@@ -377,7 +377,7 @@
                         if (tfReturn && tfReturn.Code === "1") {
                             cfhlist.push(cfh);
                         } else {
-                            $.modalAlert("thu phí cao BHYT(Protein cao) Phê duyệt phí Thất bại:" + tfReturn.ErrorMsg + "này Lỗi có thể tạm thời bỏ qua", 'error');
+                            $.modalAlert("Thu phí cao BHYT (Protein cao) phê duyệt phí thất bại:" + tfReturn.ErrorMsg + " Lỗi này có thể tạm thời bỏ qua", 'error');
                         }
                     }
                 });
@@ -399,7 +399,7 @@
                     $.modalClose();
                     //GetApprovalXm();
                 } else {
-                    $.modalAlert("cqyb_OutPutInPar04 cập nhật Phê duyệt cờ Thất bại:" + tfReturn.ErrorMsg, 'error');
+                    $.modalAlert("cqyb_OutPutInPar04 cập nhật cờ phê duyệt thất bại:" + tfReturn.ErrorMsg, 'error');
                 }
             }
         });
