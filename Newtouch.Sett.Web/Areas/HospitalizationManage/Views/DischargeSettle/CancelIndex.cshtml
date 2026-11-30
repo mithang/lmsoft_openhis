@@ -406,7 +406,7 @@
                                 return;
                             }
                         } else {
-                            $.modalAlert('Hủyquyết toán thất bại,Bảngquyết toáncqyb_OutPut05trongkhông cóLầnquyết toánBHYTlưuDữ liệu:Mãquyết toán' + jsnm, 'warning');
+                            $.modalAlert('Hủy quyết toán thất bại, bảng quyết toán cqyb_OutPut05 trong đó không có lần quyết toán BHYT lưu dữ liệu: Mã quyết toán' + jsnm, 'warning');
                             return;
                         }
                         $.loading(false);
@@ -489,7 +489,7 @@
             error: function (request, error, ex) {
                 $.loading(false);
                 isuccer = false;
-                $.modalAlert('Gạch đỏ hóa đơn điện tử Bất thường[' + ex + ']', 'error');
+                $.modalAlert('Gạch đỏ hóa đơn điện tử Bất thường [' + ex + ']', 'error');
                 return;
             }
         });
@@ -687,7 +687,7 @@
     }
     $('#readCard i').click(function () {
         if (false) {
-            $.modalAlert("v.v.trường hợp Không thể Kích hoạt đọc thẻ", 'warning');
+            $.modalAlert("v.v. trường hợp Không thể Kích hoạt đọc thẻ", 'warning');
             return;
         }
         setTimeoutReadCard();

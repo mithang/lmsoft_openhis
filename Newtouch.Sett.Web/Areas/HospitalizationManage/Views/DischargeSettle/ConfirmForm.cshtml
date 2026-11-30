@@ -127,7 +127,7 @@
                     </div>
                 </td>
                 <td class="formValue" id="td_accountcharge">
-                    <input type="button" class="btn btn-default" id="btn_czyjj" style="color: red;" value="Số dư không đủ,trướcVàonạp tiền" onclick="InpAccountDeposit();"  />
+                    <input type="button" class="btn btn-default" id="btn_czyjj" style="color: red;" value="Số dư không đủ, trước vào nạp tiền" onclick="InpAccountDeposit();"  />
                 </td>
             </tr>
             <tr>
@@ -586,7 +586,7 @@
                 $.modalAlert("không thểsử dụngkhấu trừ tài khoản:"+yibaoZhdy.ErrorMsg, 'error');
             }
         } else {
-            $.modalAlert("BHYT không trả về dữ liệu,lúc nàyKhông thểbiếtBHYTlàkhôngđãđãkhấu trừThành công, Vui lòng đóng cửa sổ vàquyết toán lại!", 'error');
+            $.modalAlert("BHYT không trả về dữ liệu, lúc này không thể biết BHYT đã khấu trừ thành công hay chưa, Vui lòng đóng cửa sổ và quyết toán lại!", 'error');
         }
     }
     function initPage() {
