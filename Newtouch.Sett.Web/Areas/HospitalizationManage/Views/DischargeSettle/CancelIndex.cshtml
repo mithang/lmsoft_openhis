@@ -327,11 +327,11 @@
     //GửiHủyquyết toán
     function newtouch_event_f8() {
         if (!zyh) {
-            $.modalAlert("Mã nhập việnlàtrống, Vui lòng xác nhận", 'warning');
+            $.modalAlert("Mã nhập viện là trống, Vui lòng xác nhận", 'warning');
             return;
         }
         if (!jsnm) {
-            $.modalAlert("Lỗi,Thiếu mãquyết toán", 'warning');
+            $.modalAlert("Lỗi, Thiếu mã quyết toán", 'warning');
             return;
         }
         if (isYbjyjz) {
@@ -346,7 +346,7 @@
                 async: false,
                 success: function (canceldata) {
                     if (canceldata.state == "error") {
-                        $.modalAlert("Lấy thông tin hủyquyết toán của bệnh nhân BHYT thất bại:" + canceldata.message, 'warning');
+                        $.modalAlert("Lấy thông tin hủy quyết toán của bệnh nhân BHYT thất bại:" + canceldata.message, 'warning');
                         return;
                     }
                     if (cqPatInfo.ybVer == "shanghaiV5") {
@@ -369,7 +369,7 @@
                         if (DenySettleReturn.xxfhm === "P001") {
                             shybhisSubmit(DenySettleReturn.xxnr.translsh);
                         } else {
-                            $.modalAlert('Đảo ngược quyết toán nhập viện thất bại:' + DenySettleReturn.fhxx + '【lúc nàyBHYTđã quyết toán thành công, Vui lòng liên hệ nhà phát triển HIS xử lý】', 'success');
+                            $.modalAlert('Đảo ngược quyết toán nhập viện thất bại:' + DenySettleReturn.fhxx + '【lúc này BHYT đã quyết toán thành công, Vui lòng liên hệ nhà phát triển HIS xử lý】', 'success');
                         }
                     } else {
                         if (canceldata) {
@@ -489,7 +489,7 @@
             error: function (request, error, ex) {
                 $.loading(false);
                 isuccer = false;
-                $.modalAlert('Gạch đỏ hóa đơn điện tửBất thường[' + ex + ']', 'error');
+                $.modalAlert('Gạch đỏ hóa đơn điện tử Bất thường[' + ex + ']', 'error');
                 return;
             }
         });
@@ -681,13 +681,13 @@
                 $.modalAlert("Quẹt thẻ thất bại:" + yibaoCardInfo.err_msg, 'error');
             }
         } else {
-            $.modalAlert("Quẹt thẻ lấy thông tin BHYT thất bại!Lý do thất bại:Trung tâm BHYT không trả về thông tin, Vui lòng thử lại!", 'error');
+            $.modalAlert("Quẹt thẻ lấy thông tin BHYT thất bại! Lý do thất bại: Trung tâm BHYT không trả về thông tin, Vui lòng thử lại!", 'error');
         }
 
     }
     $('#readCard i').click(function () {
         if (false) {
-            $.modalAlert("v.v.trường hợpKhông thểKích hoạt đọc thẻ", 'warning');
+            $.modalAlert("v.v.trường hợp Không thể Kích hoạt đọc thẻ", 'warning');
             return;
         }
         setTimeoutReadCard();
@@ -714,7 +714,7 @@
                         ajaxLoadDataResult({ zyh: resp.data });
                     }
                     else {
-                        $.modalAlert("Mã nhập viện【" + resp.data + "】cònChưaquyết toán,Không thể hủyquyết toán xuất viện!", 'warning');
+                        $.modalAlert("Mã nhập viện【" + resp.data + "】còn Chưa quyết toán, Không thể hủy quyết toán xuất viện!", 'warning');
                         return;
                     }
                 }

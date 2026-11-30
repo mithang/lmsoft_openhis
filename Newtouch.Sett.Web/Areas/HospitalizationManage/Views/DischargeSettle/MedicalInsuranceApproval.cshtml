@@ -102,7 +102,7 @@
                                         }
                                     });
                                 } else {
-                                    $.modalAlert("Truyền lại đơn thuốc,Hoàn đơn thuốc đã tải lên thất bại:" + tfReturn.ErrorMsg + "này Lỗi có thể tạm thời bỏ qua", 'error');
+                                    $.modalAlert("Truyền lại đơn thuốc, Hoàn đơn thuốc đã tải lên thất bại:" + tfReturn.ErrorMsg + " Lỗi này có thể tạm thời bỏ qua", 'error');
                                 }
                             }
                         });
@@ -307,7 +307,7 @@
             }).trigger('reloadGrid');
         } else {
             $.loading(false);
-            $.modalAlert("GọiBHYT22Giao diện thất bại", 'error');
+            $.modalAlert("Gọi BHYT22 Giao diện thất bại", 'error');
             return;
         }
     }
@@ -358,7 +358,7 @@
         $.each(gridListData, function () {    //Loại bỏaction
             for (var i = 0; i < $(this).length; i++) {
                 if (this.spbj == undefined || this.spbj == "" || this.spbj == "Vui lòng chọn") {
-                    $.modalAlert("Dấu hiệu phê duyệtChưa chọn", "warning");
+                    $.modalAlert("Dấu hiệu phê duyệt Chưa chọn", "warning");
                     flag = true;
                     return false;
                 }

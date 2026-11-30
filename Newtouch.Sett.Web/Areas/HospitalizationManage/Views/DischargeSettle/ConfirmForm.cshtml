@@ -33,14 +33,14 @@
                 <td class="formValue">₫<label id="cq_fyze">0.00</label></td>
                 <th class="formTitle">Tổng thanh toán tiền mặt:</th>
                 <td class="formValue">₫<label id="cq_xjzf">0.00</label></td>
-                <th class="formTitle">khôngTính phí tiền mặt BHYT:</th>
+                <th class="formTitle">Không Tính phí tiền mặt BHYT:</th>
                 <td class="formValue">₫<label id="zf_xjzf">0.00</label></td>
                
             </tr>
             <tr>
                 <th class="formTitle">Tính phí tiền mặt BHYT:</th>
                 <td class="formValue">₫<label id="yb_xjzf">0.00</label></td>
-                <th class="formTitle">Thanh toánquỹ chung:</th>
+                <th class="formTitle">Thanh toán quỹ chung:</th>
                 <td class="formValue">₫<label id="cq_tczf">0.00</label></td>
                 <th class="formTitle">Trợ cấp công chức:</th>
                 <td class="formValue">₫<label id="cq_gwybz">0.00</label></td>
@@ -65,7 +65,7 @@
                 <td class="formValue">₫<label id="cq_mzbz">0.00</label></td>
             </tr>
             <tr>
-                <th class="formTitle">Thanh toánđồng chi trả tài khoản:</th>
+                <th class="formTitle">Thanh toán đồng chi trả tài khoản:</th>
                 <td class="formValue">₫<label id="cq_zhgjzf">0.00</label></td>
                 <th class="formTitle">Khác:</th>
                 <td class="formValue">₫<label id="cq_qt">0.00</label></td>
@@ -117,7 +117,7 @@
                 </td>
             </tr>
             <tr id="trYjjzf" style="display:none;">
-                <th class="formTitle">Số dưtạm ứng:</th>
+                <th class="formTitle">Số dư tạm ứng:</th>
                 <td class="formValue">
                     ₫<label id="yjjye"></label>
                 </td>
@@ -143,7 +143,7 @@
                 </td>
             </tr>
             <tr class="isShowZFFS" style="display:none;">
-                <th class="formTitle">Thứ haiPhương thức thanh toán:</th>
+                <th class="formTitle">Thứ hai Phương thức thanh toán:</th>
                 <td class="formValue">
                     <select id="zffs2" class="form-control form-an" style="width:90%">
                         <option value="">==Có thể chọn==</option>
@@ -498,7 +498,7 @@
                  if (cqyibaoCardInfo.Code === "1") {
                      var cqcardInfo = cqyibaoCardInfo.Data; //Phản hồi BHYTĐối tượng
                      if (!cqcardInfo.sbkh) {
-                         $.modalAlert("Đọc thẻ thất bại:Không lấy được số thẻ BHXH", 'error');
+                         $.modalAlert("Đọc thẻ thất bại: Không lấy được số thẻ BHXH", 'error');
                          return;
                      }
                      sbkh = cqcardInfo.sbkh;
@@ -531,20 +531,20 @@
                  $.modalAlert("Quẹt thẻ thất bại:" + yibaoCardInfo.ErrorMsg, 'error');
              }
          } else {
-             $.modalAlert("Quẹt thẻ lấy thông tin BHYT thất bại!Lý do thất bại:Trung tâm BHYT không trả về thông tin, Vui lòng thử lại!", 'error');
+             $.modalAlert("Quẹt thẻ lấy thông tin BHYT thất bại! Lý do thất bại: Trung tâm BHYT không trả về thông tin, Vui lòng thử lại!", 'error');
          }
     }
     function CQzydy() {
         if (!$("#zhdy").val()) {
-            $.modalAlert("Vui lòng nhập số thẻkhấu trừ tài khoản!", 'error');
+            $.modalAlert("Vui lòng nhập số thẻ khấu trừ tài khoản!", 'error');
             return;
         }
         if (zhdyList.length>0) {
-            $.modalAlert("Bệnh nhân này đãkhấu trừ!", 'error');
+            $.modalAlert("Bệnh nhân này đã khấu trừ!", 'error');
             return;
         }
         if (cqPatInfo.zymzh != zyh) {
-            $.modalAlert("Thông tin mã nhập viện bất thường, Vui lòng đóng cửa sổ bật lên rồi,Thoát trình duyệt, xóa bộ nhớ đệm rồi thử lại!", 'error');
+            $.modalAlert("Thông tin mã nhập viện bất thường, Vui lòng đóng cửa sổ bật lên rồi, Thoát trình duyệt, xóa bộ nhớ đệm rồi thử lại!", 'error');
             return;
         }
         var yibaoZhdy;
@@ -649,7 +649,7 @@
             return;
         }
         if ($.getDate() < cyrq) {
-            $.modalAlert('Ngày xuất việnLỗi', 'warning');
+            $.modalAlert('Ngày xuất viện Lỗi', 'warning');
             return false;
         }
         var fph = $('#txtfph').html();
@@ -659,7 +659,7 @@
         zfje1 = (!!zffs1 || zffs1 == '0') && !!ovpraseFloat(zfje1) ? ovpraseFloat(zfje1) : 0;
         if (zffs1 == '3' && yjjye) {
             if (!(zfje1 == yjjye || zfje1 <= xjzfys)) {
-                $.modalAlert("Số tiền thanh toán tài khoảntạm ứng bất thường", "error");
+                $.modalAlert("Số tiền thanh toán tài khoản tạm ứng bất thường", "error");
                 return false;
             }
         }
@@ -670,11 +670,11 @@
         zfje2 = (!!zffs2 || zffs2 == '0') && !!ovpraseFloat(zfje2) ? ovpraseFloat(zfje2) : 0;
         //
         if (zffs1 === zffs2 && !!zffs2) {
-            $.modalAlert('Phương thức thanh toánChọnLỗi', 'error');
+            $.modalAlert('Phương thức thanh toán Chọn Lỗi', 'error');
             return false;    //Phương thức thanh toánChọnLỗi
         }
         if (!!!zffs1 && !!zffs2) {
-            $.modalAlert('Phương thức thanh toánChọnLỗi', 'error');
+            $.modalAlert('Phương thức thanh toán Chọn Lỗi', 'error');
             return false;    //Phương thức thanh toánChọnLỗi
         }
         //
@@ -694,7 +694,7 @@
         }
         //
         if (ovpraseFloat(hjssk).toFixed(2) != ovpraseFloat(ovpraseFloat(zfje1) + ovpraseFloat(zfje2)).toFixed(2)) {
-            $.modalAlert("Số tiền thuBất thường", "error");
+            $.modalAlert("Số tiền thu Bất thường", "error");
             return false;
         }
         if (ovpraseFloat(hjssk).toFixed(2) != $.addNum(xjzfys, zhaoling).toFixed(2) || zhaoling < 0) {
@@ -813,7 +813,7 @@
             }
         }
         if (alipayMoney > 0 && wechatMoney > 0) {
-            $.modalAlert('Phương thức thanh toánChọnLỗi', 'error');
+            $.modalAlert('Phương thức thanh toán Chọn Lỗi', 'error');
             return false;    //Phương thức thanh toánChọnLỗi
         }
         payMoney = alipayMoney + wechatMoney;
@@ -823,11 +823,11 @@
             return true;
         }
         if (payMoney > 0 && !!settInfo.zffs1 && !!settInfo.zffs2) {
-            $.modalAlert('Thanh toán di động<br/>không hỗ trợChọnNhiều phương thức thanh toán', 'error');
+            $.modalAlert('Thanh toán di động<br/>không hỗ trợ Chọn Nhiều phương thức thanh toán', 'error');
             return false;    //Phương thức thanh toánChọnLỗi
         }
         if (payMoney > 0 && settInfo.zhaoling != 0) {
-            $.modalAlert('Thanh toán di độngKhông thểcóTiền thừa', 'error');
+            $.modalAlert('Thanh toán di động Không thể có Tiền thừa', 'error');
             return false;
         }
         if ((payingOrFailed === null || payingOrFailed === true) && needPay && payMoney > 0) {
