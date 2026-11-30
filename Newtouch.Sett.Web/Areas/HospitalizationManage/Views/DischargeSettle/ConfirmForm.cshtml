@@ -184,17 +184,17 @@
                 <td></td>
             </tr>
             <tr style="border-top:">
-                <th class="formTitle">Ngườikhấu trừ:</th>
+                <th class="formTitle">Người khấu trừ:</th>
                 <td class="formValue" style="font-size:large"><label id="dyzhxm"></label></td>
-                <th class="formTitle" colspan="2">Số dư tài khoản trướckhấu trừ:</th>
+                <th class="formTitle" colspan="2">Số dư tài khoản trước khấu trừ:</th>
                 <td class="formValue" style="font-size:large">₫<label id="dyzhye">0.00</label></td>
             </tr>
             <tr style="border-top:" class="cqyb">
-                <th class="formTitle">Số tiềnkhấu trừ:</th>
+                <th class="formTitle">Số tiền khấu trừ:</th>
                 <td class="formValue" style="font-size:large">₫<label id="dyje">0.00</label></td>
-                <th class="formTitle" colspan="2">Số dư tài khoản saukhấu trừ:</th>
+                <th class="formTitle" colspan="2">Số dư tài khoản sau khấu trừ:</th>
                 <td class="formValue" style="font-size: large">₫<label id="dyhzhye">0.00</label></td>
-                <th class="formTitle">Số tiềnkhấu trừ lũy kế:</th>
+                <th class="formTitle">Số tiền khấu trừ lũy kế:</th>
                 <td class="formValue" style="font-size:large">₫<label id="ljdyje">0.00</label></td>
             </tr>
         </table>
@@ -583,7 +583,7 @@
                     }
                 });
             } else {
-                $.modalAlert("không thểsử dụngkhấu trừ tài khoản:"+yibaoZhdy.ErrorMsg, 'error');
+                $.modalAlert("Không thể sử dụng khấu trừ tài khoản:"+yibaoZhdy.ErrorMsg, 'error');
             }
         } else {
             $.modalAlert("BHYT không trả về dữ liệu, lúc này không thể biết BHYT đã khấu trừ thành công hay chưa, Vui lòng đóng cửa sổ và quyết toán lại!", 'error');
@@ -880,7 +880,7 @@
         var czje = ovpraseFloat(xjzfys.toFixed(2) - yjjye.toFixed(2)).toFixed(2);
         $.modalOpen({
             id: "YjjDeposit",
-            title: "Giá trị bổ sungtạm ứng",
+            title: "Giá trị bổ sung tạm ứng",
             url: "/HospitalizationManage/DischargeSettle/HosAccountDeposit?je="+czje,
             width: "350px",
             height: "240px",
