@@ -884,7 +884,7 @@
 
                     var sl = caltakeslobj(this);
                     if (!sl && savetodb == '1') {
-                        $.modalAlert("Tính toánSố lượngthất bại", "warning");
+                        $.modalAlert("Tính toán Số lượng thất bại", "warning");
                         flag = true;
                         return false;
                     } else if (sl) {
@@ -893,7 +893,7 @@
 
                     if (savetodb=='1') {
                         if (this.xmmc == undefined || this.xmmc == "") {
-                            $.modalAlert("ThiếuMục", "warning");
+                            $.modalAlert("Thiếu Mục", "warning");
                             flag = true;
                             return false;
                         } else if (this.kssj == undefined || this.kssj == "") {
@@ -901,11 +901,11 @@
                             flag = true;
                             return false;
                         } else if (this.kssj < window.currentobj.ryrq) {
-                            $.modalAlert("["+this.xmmc+"]Thời gian bắt đầuKhông được sớm hơnNhập việnThời gian Ngày nhập viện:" + window.currentobj.ryrq, "warning");
+                            $.modalAlert("["+this.xmmc+"]Thời gian bắt đầu Không được sớm hơn Nhập viện Thời gian Ngày nhập viện:" + window.currentobj.ryrq, "warning");
                             flag = true;
                             return false;
                         } else if (this.ypgg == undefined || this.ypgg == "") {
-                            $.modalAlert("ThiếuQuy cách", "warning");
+                            $.modalAlert("Thiếu Quy cách", "warning");
                             flag = true;
                             return false;
                         } else if (this.ypjl == undefined || this.ypjl == "") {
@@ -917,23 +917,23 @@
                             flag = true;
                             return false;
                         } else if (this.yfmc == undefined || this.yfmc == "" || this.yfmc == "Vui lòng chọn") {
-                            $.modalAlert("ThiếuCách dùng", "warning");
+                            $.modalAlert("Thiếu Cách dùng", "warning");
                             flag = true;
                             return false;
                         } else if (this.pcmc == undefined || this.pcmc == "" ) {
-                            $.modalAlert("ThiếuTần suất", "warning");
+                            $.modalAlert("Thiếu Tần suất", "warning");
                             flag = true;
                             return false;
                         } else if (this.yldw == undefined || this.yldw == "") {
-                            $.modalAlert("ThiếuLiều dùngĐơn vị", "warning");
+                            $.modalAlert("Thiếu Liều dùng Đơn vị", "warning");
                             flag = true;
                             return false;
                         } else if (this.yldwwwwwww=="1"&&(this.yl == undefined || this.yl == "")) {
-                            $.modalAlert("ThiếuSố ngày", "warning");
+                            $.modalAlert("Thiếu Số ngày", "warning");
                             flag = true;
                             return false;
                         } else if (this.sl == undefined || this.sl == "") {
-                            $.modalAlert("ThiếuTổng lượng", "warning");
+                            $.modalAlert("Thiếu Tổng lượng", "warning");
                             flag = true;
                             return false;
                         }
