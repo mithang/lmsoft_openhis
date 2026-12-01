@@ -218,7 +218,7 @@
                     loadJfmxByZyh(ajaxresp.data.GroupFeeVOList);
                 }
                 else {
-                    $.modalAlert("cònchưaphát sinh phí,Không thểquyết toán", 'warning');
+                    $.modalAlert("còn chưa phát sinh phí, Không thể quyết toán", 'warning');
                     return false;
                 }
             },
@@ -284,16 +284,16 @@
     //Lưuquyết toán
     function newtouch_event_f8() {
         if (!patModel || !patModel.zyh) {
-            $.modalAlert("Mã nhập việnlàtrống", 'warning');
+            $.modalAlert("Mã nhập viện là trống", 'warning');
             return;
         }
         var data = $("#gridList").jqGrid('getRowData_AllLine');
         if (!(data && data.length)) {
-            $.modalAlert("cònchưaphát sinh phí,Không thểquyết toán.", 'warning')
+            $.modalAlert("còn chưa phát sinh phí, Không thể quyết toán.", 'warning')
             return;
         }
         if (!patModel.ryrq) {
-            $.modalAlert("Ngày nhập việnlàtrống", 'warning');
+            $.modalAlert("Ngày nhập viện là trống", 'warning');
             return;
         }
 
@@ -314,7 +314,7 @@
                             setTimeout(function() {
                                 CQmxsc(jzxx,
                                     function (mxxx) {
-                                        $.loading(true, 'Đangquyết toán BHYT, Vui lòng đợi...');
+                                        $.loading(true, 'Đang quyết toán BHYT, Vui lòng đợi...');
                                         setTimeout(function () {
                                             CQybjs(jzxx,mxxx);
                                             });
@@ -333,7 +333,7 @@
                 return;
             }
             if (medicalInsurance == "guian") {
-                $.loading(true, 'Đangquyết toán trước BHYT, Vui lòng đợi…');
+                $.loading(true, 'Đang quyết toán trước BHYT, Vui lòng đợi…');
                 $.najax({
                     url: "/HospitalizationManage/DischargeSettle/GuiAnXnhSettlement?zyh=" + patModel.zyh,
                     data: { format: "dd/MM/yyyy HH:mm:ss" },
@@ -357,20 +357,20 @@
     }
     function newtouch_event_f9() {
         if (!patModel || !patModel.zyh) {
-            $.modalAlert("Mã nhập việnlàtrống", 'warning');
+            $.modalAlert("Mã nhập viện là trống", 'warning');
             return;
         }
         var data = $("#gridList").jqGrid('getRowData_AllLine');
         if (!(data && data.length)) {
-            $.modalAlert("cònchưaphát sinh phí,Không thểquyết toán.", 'warning')
+            $.modalAlert("còn chưa phát sinh phí, Không thể quyết toán.", 'warning')
             return;
         }
         if (!patModel.ryrq) {
-            $.modalAlert("Ngày nhập việnlàtrống", 'warning');
+            $.modalAlert("Ngày nhập viện là trống", 'warning');
             return;
         }
         if (!isYbjyjz) {
-            $.modalAlert("Bệnh nhân này không phải bệnh nhân BHYT,Không cần chuyển tự phí, Vui lòngthu phí trực tiếp", 'warning');
+            $.modalAlert("Bệnh nhân này không phải bệnh nhân BHYT, Không cần chuyển tự phí, Vui lòng thu phí trực tiếp", 'warning');
             return;
         }
         var xmzje = waitSubmitItems();
@@ -481,7 +481,7 @@
                     	if (cqybjyDenySettleReturn.infcode == "0") {
                     	    UpOutMdtrtinfo(payoptype);
 	                    } else {
-                    	    $.modalAlert('Đảo ngược quyết toán nhập viện thất bại:' + cqybjyDenySettleReturn.err_msg + '【lúc nàyBHYTđã quyết toán thành công, Vui lòng liên hệ nhà phát triển HIS xử lý】', 'success');
+                    	    $.modalAlert('Đảo ngược quyết toán nhập viện thất bại:' + cqybjyDenySettleReturn.err_msg + '【lúc này BHYT đã quyết toán thành công, Vui lòng liên hệ nhà phát triển HIS xử lý】', 'success');
 	                    }
 	                    $.loading(false);
 	                }
@@ -786,12 +786,12 @@
         if (!!spGsfReturn && !!spBdbReturn && spGsfReturn.Code === "1" && spBdbReturn.Code === "1") {
             if (!!spGsfReturn.Data && spGsfReturn.Data.cfmxlshList.length > 0) {
                 $.loading(false);
-                $.modalAlert("Bệnh nhân có mụcthu phí cao chưa phê duyệt, Vui lòng liên hệ phòng BHYT phê duyệt rồiquyết toán lại!", 'error');
+                $.modalAlert("Bệnh nhân có mục thu phí cao chưa phê duyệt, Vui lòng liên hệ phòng BHYT phê duyệt rồi quyết toán lại!", 'error');
                 return;
             }
             if (!!spGsfReturn.Data && spBdbReturn.Data.cfmxlshList.length > 0) {
                 $.loading(false);
-                $.modalAlert("Bệnh nhân có mục Albumin chưa phê duyệt, Vui lòng liên hệ phòng BHYT phê duyệt rồiquyết toán lại!", 'error');
+                $.modalAlert("Bệnh nhân có mục Albumin chưa phê duyệt, Vui lòng liên hệ phòng BHYT phê duyệt rồi quyết toán lại!", 'error');
                 return;
             }
         } else {
@@ -873,7 +873,7 @@
 							    }
 						    } else {
 							    $.loading(false);
-							    $.modalAlert("Gọiquyết toán BHYT【2304】Giao diện thất bại, Vui lòng hủy làm thủ tục xuất viện trong menu giao dịch bất thường BHYT rồi thử lại!", 'error');
+							    $.modalAlert("Gọi quyết toán BHYT【2304】Giao diện thất bại, Vui lòng hủy làm thủ tục xuất viện trong menu giao dịch bất thường BHYT rồi thử lại!", 'error');
 							    return;
 						    }
 				        } else {
@@ -890,7 +890,7 @@
 				    }
 				   
 			    } else {
-				    $.modalAlert('Lấy thông tin bệnh nhânquyết toán thất bại, Vui lòng thử lại', 'warning');
+				    $.modalAlert('Lấy thông tin bệnh nhân quyết toán thất bại, Vui lòng thử lại', 'warning');
 				    return;
 			    }
 			    $.loading(false);
@@ -1086,7 +1086,7 @@
     function gzyb_Cybl(funcSuccCallback) {
         if (!patModel.cyrq) {
             $.loading(false);
-            $.modalAlert("Ngày xuất việnlàtrống", 'error');
+            $.modalAlert("Ngày xuất viện là trống", 'error');
             return;
         }
         var isSuccess = false;
