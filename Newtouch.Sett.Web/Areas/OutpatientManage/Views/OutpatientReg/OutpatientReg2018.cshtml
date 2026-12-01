@@ -1341,16 +1341,16 @@
                     if (medicalReg){
                         if (medicalReg.infcode == "0" || medicalReg.infcode == 0){
                         }else{
-                            MZJS.msg=  "Dịch vụ BHYT(Tải lên thông tin khám ngoại trúA) Thất bại:" + medicalReg.err_msg;
+                            MZJS.msg=  "Dịch vụ BHYT(Tải lên thông tin khám ngoại trú A) Thất bại:" + medicalReg.err_msg;
                             ref=false;
                         }
                     }else {
-                        MZJS.msg=  "Dịch vụ BHYT(Tải lên thông tin khám ngoại trúA) Thông tin trả về trống";
+                        MZJS.msg=  "Dịch vụ BHYT(Tải lên thông tin khám ngoại trú A) Thông tin trả về trống";
                         ref=false;
                     }
                 },
                 error: function (request, error, ex) {
-                    MZJS.msg= "Dịch vụ BHYT(Tải lên thông tin khám ngoại trúA) Không thể truy cập:[" + ex + "]";
+                    MZJS.msg= "Dịch vụ BHYT(Tải lên thông tin khám ngoại trú A) Không thể truy cập:[" + ex + "]";
                     ref=false;
                 }
             });

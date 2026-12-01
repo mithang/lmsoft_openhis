@@ -374,7 +374,7 @@
             return;
         }
         var xmzje = waitSubmitItems();
-        $.modalConfirm("sẽChuyển thànhquyết toán tự phí,Có xác nhậnquyết toán tự phí hay không?",
+        $.modalConfirm("sẽ Chuyển thành quyết toán tự phí, Có xác nhận quyết toán tự phí hay không?",
             function (flag) {
                 if (!flag) {
                     return;
@@ -690,7 +690,7 @@
 	            if (xmmc) {
 	                $.loading(false);
 	                isuccer = false;
-	                $.modalAlert(xmmc + "chưađối vớitheo quốc giaMã BHYT!Vui lòng kiểm tra lại", 'error');
+	                $.modalAlert(xmmc + "chưa đối với theo quốc gia Mã BHYT! Vui lòng kiểm tra lại", 'error');
 	                return;
 	            }
 	            else {
@@ -796,7 +796,7 @@
             }
         } else {
             $.loading(false);
-            $.modalAlert("GọiBHYT22Giao diện thất bại", 'error');
+            $.modalAlert("Gọi BHYT22 Giao diện thất bại", 'error');
             return;
         } 
         if (funcSuccCallback) {
@@ -885,7 +885,7 @@
 					    }
 				    } else {
 					    $.loading(false);
-					    $.modalAlert("Gọi quyết toán trước BHYT【2303】 Thất bại,, Vui lòng hủy làm thủ tục xuất viện trong menu giao dịch bất thường BHYT rồi thử lại!!", 'error');
+					    $.modalAlert("Gọi quyết toán trước BHYT【2303】 Thất bại, Vui lòng hủy làm thủ tục xuất viện trong menu giao dịch bất thường BHYT rồi thử lại!!", 'error');
 					    return;
 				    }
 				   
@@ -1259,7 +1259,7 @@
 
     $('#readCard i').click(function () {
         if (false) {
-            $.modalAlert("v.v.trường hợpKhông thểKích hoạt đọc thẻ", 'warning');
+            $.modalAlert("v.v. trường hợp Không thể Kích hoạt đọc thẻ", 'warning');
             return;
         }
         setTimeoutReadCard();

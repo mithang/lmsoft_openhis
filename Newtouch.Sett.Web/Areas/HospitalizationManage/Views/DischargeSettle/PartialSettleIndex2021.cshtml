@@ -114,7 +114,7 @@
             <table id="gridList2"></table>
         </div>
         <div style="margin:3px 0;">
-            <span style="color:red;font-weight:bold;">*.Giới hạn chức năng hủylàHủy bỏDanh sáchtrongquyết toán gần nhất</span>
+            <span style="color:red;font-weight:bold;">*.Giới hạn chức năng hủy là Hủy bỏ Danh sách trong quyết toán gần nhất</span>
         </div>
     </div>
 </div>
@@ -438,7 +438,7 @@
                     top.frames[iframeId].AcceptClick(function (feeRelated, outTradeNo) {
                         var startTime = $('#startTime').html();
                         if (!!!startTime) {
-                            $.modalAlert("chưachỉ địnhThời gian bắt đầuquyết toán", 'error');
+                            $.modalAlert("chưa chỉ định Thời gian bắt đầu quyết toán", 'error');
                             return;
                         }
                         if (!!!zyh) {
@@ -447,7 +447,7 @@
                         }
                         var thisSettEndTime = $('#endTime').val();
                         if (!!!thisSettEndTime) {
-                            $.modalAlert("chưachỉ địnhThời gian kết thúcquyết toán", 'error');
+                            $.modalAlert("chưa chỉ định Thời gian kết thúc quyết toán", 'error');
                             return;
                         }
 
@@ -634,7 +634,7 @@
 
         var startTime = $('#startTime').html();
         if (!!!startTime) {
-            $.modalAlert("chưachỉ địnhThời gian bắt đầuquyết toán", 'error');
+            $.modalAlert("chưa chỉ định Thời gian bắt đầu quyết toán", 'error');
             return;
         }
         if (!!!zyh) {
@@ -643,7 +643,7 @@
         }
         var thisSettEndTime = $('#endTime').val();
         if (!!!thisSettEndTime) {
-            $.modalAlert("chưachỉ địnhThời gian kết thúcquyết toán", 'error');
+            $.modalAlert("chưa chỉ định Thời gian kết thúc quyết toán", 'error');
             return;
         }
 
@@ -825,7 +825,7 @@
             }
         } else {
             $.loading(false);
-            $.modalAlert("GọiBHYT22Giao diện thất bại", 'error');
+            $.modalAlert("Gọi BHYT22 Giao diện thất bại", 'error');
             return;
         }
         if (funcSuccCallback) {
@@ -865,7 +865,7 @@
 	            if (xmmc) {
 	                $.loading(false);
 	                isuccer = false;
-	                $.modalAlert(xmmc + "chưađối vớitheo quốc giaMã BHYT!Vui lòng kiểm tra lại", 'error');
+	                $.modalAlert(xmmc + "chưa đối với theo quốc gia Mã BHYT! Vui lòng kiểm tra lại", 'error');
 	                return;
 	            }
 	            else {
@@ -1146,7 +1146,7 @@
 
     $('#readCard i').click(function () {
         if (false) {
-            $.modalAlert("v.v.trường hợpKhông thểKích hoạt đọc thẻ", 'warning');
+            $.modalAlert("v.v. trường hợp Không thể Kích hoạt đọc thẻ", 'warning');
             return;
         }
         setTimeoutReadCard();

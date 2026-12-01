@@ -100,7 +100,7 @@
             <table id="gridList2"></table>
         </div>
         <div style="margin:3px 0;">
-            <span style="color:red;font-weight:bold;">*.Giới hạn chức năng hủylàHủy bỏDanh sáchtrongquyết toán gần nhất</span>
+            <span style="color:red;font-weight:bold;">*.Giới hạn chức năng hủy là Hủy bỏ Danh sách trong quyết toán gần nhất</span>
         </div>
     </div>
 </div>
@@ -421,7 +421,7 @@
                     top.frames[iframeId].AcceptClick(function (feeRelated, outTradeNo) {
                         var startTime = $('#startTime').html();
                         if (!!!startTime) {
-                            $.modalAlert("chưachỉ địnhThời gian bắt đầuquyết toán", 'error');
+                            $.modalAlert("chưa chỉ định Thời gian bắt đầu quyết toán", 'error');
                             return;
                         }
                         if (!!!zyh) {
@@ -430,7 +430,7 @@
                         }
                         var thisSettEndTime = $('#endTime').val();
                         if (!!!thisSettEndTime) {
-                            $.modalAlert("chưachỉ địnhThời gian kết thúcquyết toán", 'error');
+                            $.modalAlert("chưa chỉ định Thời gian kết thúc quyết toán", 'error');
                             return;
                         }
 
@@ -643,7 +643,7 @@
 
         var startTime = $('#startTime').html();
         if (!!!startTime) {
-            $.modalAlert("chưachỉ địnhThời gian bắt đầuquyết toán", 'error');
+            $.modalAlert("chưa chỉ định Thời gian bắt đầu quyết toán", 'error');
             return;
         }
         if (!!!zyh) {
@@ -652,7 +652,7 @@
         }
         var thisSettEndTime = $('#endTime').val();
         if (!!!thisSettEndTime) {
-            $.modalAlert("chưachỉ địnhThời gian kết thúcquyết toán", 'error');
+            $.modalAlert("chưa chỉ định Thời gian kết thúc quyết toán", 'error');
             return;
         }
 
@@ -955,18 +955,18 @@
             async: false,
             success: function (data) {
                 if (!!!data) {
-                    msg = "HISdịch vụ(lấySố hóa đơn) Thông tin trả về trống";
+                    msg = "HIS dịch vụ (lấy Số hóa đơn) Thông tin trả về trống";
                     return;
                 }
                 if (data.indexOf("{") >= 0 || data.indexOf("<") >= 0) {
-                    msg = "HISdịch vụ(lấySố hóa đơn) Nội dung trả về lỗi:" + data;
+                    msg = "HIS dịch vụ (lấy Số hóa đơn) Nội dung trả về lỗi:" + data;
                     return;
                 }
                 rs = true;
                 fph = data;
             },
             error: function (request, error, ex) {
-                msg = "HISdịch vụ(lấySố hóa đơn)không thể truy cập:[" + ex + "]";
+                msg = "HIS dịch vụ (lấy Số hóa đơn) không thể truy cập:[" + ex + "]";
             }
         });
 

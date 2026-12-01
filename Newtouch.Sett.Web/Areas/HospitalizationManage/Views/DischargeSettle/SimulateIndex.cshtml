@@ -514,7 +514,7 @@
                                    $('#zy_cx').click();
                                }
                                else {
-                                   errmsg = "toàn bộHoàn trả phí thất bại:" + qbDataReturn.fhxx;
+                                   errmsg = "toàn bộ Hoàn trả phí thất bại:" + qbDataReturn.fhxx;
                                    setTimeout(function () {
                                        errorInfo(errmsg);
                                    }, 50);
@@ -542,7 +542,7 @@
                                    setTimeout("succInfo();", 50);
                                }
                                else {
-                                   errmsg = "toàn bộHoàn trả phí thất bại:" + qbDataReturn.err_msg;
+                                   errmsg = "toàn bộ Hoàn trả phí thất bại:" + qbDataReturn.err_msg;
                                    setTimeout(function () {
                                        errorInfo(errmsg);
                                    }, 50);
@@ -562,7 +562,7 @@
     })
     function succInfo()
     {
-        $.modalAlert("toàn bộHoàn trả phí thành công!", 'success');
+        $.modalAlert("toàn bộ Hoàn trả phí thành công!", 'success');
     }
     function errorInfo(errmsg) {
         $.modalAlert(errmsg, 'error');
@@ -827,7 +827,7 @@
             var sfdl = rowData.dlCode;
             $.modalOpen({
                 id: "Sfdlfeedetail",
-                title: "Chi tiếtMụcTruy vấn",
+                title: "Chi tiết Mục Truy vấn",
                 url: "/HospitalizationManage/DischargeSettle/SimulateFeeItems?dlCode=" + sfdl + "&zyh=" + $("#zyh").val(),
                 width: "800px",
                 height: "600px",
@@ -983,7 +983,7 @@
                             if (xmmc) {
                                 $.loading(false);
                                 isuccer = false;
-                                $.modalAlert(xmmc + "chưađối vớitheo quốc giaMã BHYT!Vui lòng kiểm tra lại", 'error');
+                                $.modalAlert(xmmc + "chưa đối với theo quốc gia Mã BHYT! Vui lòng kiểm tra lại", 'error');
                                 return;
                             }
                             else {

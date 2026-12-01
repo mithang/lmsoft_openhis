@@ -74,7 +74,7 @@
                 <td class="formValue">₫<label id="cq_fyze">0.00</label></td>
                 <th class="formTitle">Tổng thanh toán tiền mặt:</th>
                 <td class="formValue">₫<label id="cq_xjzf">0.00</label></td>
-                <th class="formTitle">khôngTính phí tiền mặt BHYT:</th>
+                <th class="formTitle">không Tính phí tiền mặt BHYT:</th>
                 <td class="formValue">₫<label id="zf_xjzf">0.00</label></td>
 
             </tr>
@@ -131,7 +131,7 @@
 
             </tr>
             <tr>
-                <th class="formTitle">khôngTính phí tiền mặt BHYT:</th><!--Số tiền không có mã BHYT-->
+                <th class="formTitle">không Tính phí tiền mặt BHYT:</th><!--Số tiền không có mã BHYT-->
                 <td class="formValue">₫<label id="ZFJF">0.00</label></td>
                 <th class="formTitle">Số thanh toán tài khoản năm nay:</th>
                 <td class="formValue">₫<label id="curaccountpay">0.00</label></td>
@@ -168,7 +168,7 @@
                 <td class="formValue">₫<label id="hisaccountamt">0.00</label></td>
                 <th class="formTitle">Thanh toán tài khoảnđồng chi trả đoạnbổ sung:</th>
                 <td class="formValue">₫<label id="fjdgjzhzfs">0.00</label></td>
-                <th class="formTitle">đoạn khởi trảđồng chi trảThanh toán tài khoản:</th>
+                <th class="formTitle">đoạn khởi trả đồng chi trả Thanh toán tài khoản:</th>
                 <td class="formValue">₫<label id="qfdgjzhzfs">0.00</label></td>
                 @*
                     <th class="formTitle">quyết toán BHYTtổng số phạm vi:</th>
@@ -264,7 +264,7 @@
                 </td>
             </tr>
             <tr class="isShowZFFS" style="display:none;">
-                <th class="formTitle">Thứ haiPhương thức thanh toán:</th>
+                <th class="formTitle">Thứ hai Phương thức thanh toán:</th>
                 <td class="formValue">
                     <select id="zffs2" class="form-control form-an" style="width:90%">
                         <option value="">==Có thể chọn==</option>
@@ -285,7 +285,7 @@
                 <td class="formValue ztjsyc" style="font-size:large" colspan="2">₫<label id="yjjzfje">0.00</label></td>
             </tr>
             <tr>
-                <th class="formTitle ztjsyc" style="color:red;">ChờnộpSố tiền:</th>
+                <th class="formTitle ztjsyc" style="color:red;">Chờ nộp Số tiền:</th>
                 <td class="formValue ztjsyc" style="font-size:large" colspan="2">₫<label id="djje">0.00</label></td>
             </tr>
             <tr class="trUseZk" style="display:none;">
@@ -352,7 +352,7 @@
             <tr id="tr_yjjtye" hidden>
                 <th></th>
                 <td colspan="2"></td>
-                <th class="formTitle ztjsyc" style="color:red;font-weight:bold;">Trong đó:bao gồmtạm ứnghoànSố dư</th>
+                <th class="formTitle ztjsyc" style="color:red;font-weight:bold;">Trong đó: bao gồm tạm ứng hoàn Số dư</th>
                 <td class="formValue ztjsyc" style="font-weight:bold;">( ₫<label id="yjjtye">0.00</label> )</td>
             </tr>
         </table>
@@ -813,7 +813,7 @@
         zfje1 = (!!zffs1 || zffs1 == '0') && !!ovpraseFloat(zfje1) ? ovpraseFloat(zfje1) : 0;
         if (zffs1 == '3' && yjjye) {
             if (!(parseFloat(zfje1) <= parseFloat(yjjye) || parseFloat(zfje1) <= parseFloat(xjzfys))) {
-                $.modalAlert("Không đủtạm ứng,Không thể tiến hànhquyết toán, Vui lòngnạp tiềntạm ứnghoặcChọnnónóPhương thức thanh toán", "error");
+                $.modalAlert("Không đủ tạm ứng, Không thể tiến hành quyết toán, Vui lòng nạp tiền tạm ứng hoặc Chọn nó nó Phương thức thanh toán", "error");
                 return false;
             }
         }
@@ -848,7 +848,7 @@
         }
         //
         if (ovpraseFloat(hjssk).toFixed(2) != ovpraseFloat(ovpraseFloat(zfje1) + ovpraseFloat(zfje2)).toFixed(2)) {
-            $.modalAlert("Số tiền thuBất thường", "error");
+            $.modalAlert("Số tiền thu Bất thường", "error");
             return false;
         }
         if (ovpraseFloat(hjssk).toFixed(2) != $.addNum(xjzfys, zhaoling).toFixed(2) || zhaoling < 0) {
@@ -1291,7 +1291,7 @@
         var isAdd=verifyZfje();
         if(isAdd==false)
         {
-            $.modalAlert("Tổng thực thu tại cửa sổ hiện tại lớn hơn hoặc bằng số tiền chờ nộp,không thểThêmmớiPhương thức thanh toán", 'error');
+            $.modalAlert("Tổng thực thu tại cửa sổ hiện tại lớn hơn hoặc bằng số tiền chờ nộp, không thể Thêm mới Phương thức thanh toán", 'error');
             return;
         }
         var vcn = 0;
