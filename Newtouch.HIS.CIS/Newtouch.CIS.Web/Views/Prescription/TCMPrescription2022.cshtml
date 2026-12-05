@@ -1,7 +1,10 @@
 @using Newtouch.Infrastructure;
 @{
     ViewBag.Title = "Đơn thuốc Đông y-Phiên bản mới";
-    Layout = null;
+    // K3-01: Layout = null khong nap jQuery/framework-ui -> top-level $("#cfzt").ztFloatingSelector()
+    // o dong 1032 throw "$ is not defined" khi mo trang doc lap. Dung _Index.cshtml nhu
+    // WMPrescription (view anh em); khi nhung qua Partial (CisEmbeddedPartial=true) giu null.
+    Layout = (ViewData["CisEmbeddedPartial"] as bool?) == true ? null : "~/Views/Shared/_Index.cshtml";
     //ThuốcTìm kiếm,ThuốcCóKhôngNhà thuốc liên quanTồn kho
     var isMedicineSearchRelatedKC = (ViewBag.ISMedicineSearchRelatedKC as bool?) ?? false;
 }

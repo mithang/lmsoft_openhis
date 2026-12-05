@@ -236,6 +236,14 @@ app.UseEndpoints(endpoints =>
       name: "areas",
       pattern: "{area:exists}/{controller=Home}/{action=Index}/{id?}"
     );
+    // K3-07: alias cho URL catalog /SystemManage/BaseData/Index — controller that la
+    // SysBaseDataController (khong co BaseDataController) nen URL nay 404 than rong.
+    // Route that /SystemManage/SysBaseData/Index da redirect 302 ve AuxiliaryDictionary.
+    endpoints.MapControllerRoute(
+      name: "basedata-alias",
+      pattern: "SystemManage/BaseData/{action=Index}/{id?}",
+      defaults: new { area = "SystemManage", controller = "SysBaseData" }
+    );
 });
 
 app.Run();

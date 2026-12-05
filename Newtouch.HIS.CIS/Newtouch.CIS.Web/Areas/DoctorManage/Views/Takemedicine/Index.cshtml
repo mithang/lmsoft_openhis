@@ -1,5 +1,10 @@
 @using Newtouch.Infrastructure;
 @{
+    // K3-03: QA-phase2 CIS-02 da chuyen Medicine/Index sang _Index.cshtml vi DoctorManage/_Layout
+    // chi co jQuery + bootstrap, khong co framework-ui.js ($.itemDetails) -> dong 63 top-level
+    // $.itemDetails.getItems('kssReason') throw khi mo trang doc lap. Nhung qua Partial thi
+    // Layout bi bo qua nen flow cha (tab DoctorsAdvice) khong doi.
+    Layout = "~/Views/Shared/_Index.cshtml";
     ViewBag.Title = "Xuất viện Mang thuốc";
     var IsQyKssKz = (ViewBag.IsQyKssKz as bool?) ?? false;
     var qxjb = ViewBag.qxjb;

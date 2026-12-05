@@ -94,6 +94,14 @@
                 document.body.style.transform = 'scale(' + s + ',' + s + ')';
                 document.body.style.width = window.innerWidth / s + 'px';
                 document.body.style.height = window.innerHeight / s + 'px';
+                // K3-05 (attempt 2, tiep K1-01): body cao theo ti le (innerHeight/s) nhung
+                // .login-con chi calc(100vh-70px) -> nen bj-01 dung giua man hinh, dai trang
+                // phia duoi (do lan 1: bg ket thuc ~640px/900px). Keo .login-con theo chieu
+                // cao body da co dan; chi desktop (>991px) de khong pha hanh vi mobile R-24.
+                if (window.innerWidth > 991) {
+                    var con = document.querySelector('.login-con');
+                    if (con) { con.style.height = (window.innerHeight / s - 70) + 'px'; }
+                }
             }
             window.onresize = function () {
                 resize();
