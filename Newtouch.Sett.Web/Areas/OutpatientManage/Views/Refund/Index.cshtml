@@ -118,6 +118,7 @@
 @Html.Partial("_BottomButtonsView", new Newtouch.Sett.Web.Models.BottomButtonViewModel()
 {
     ShowKeyList = new int[] { 4, 6 },
+    F4Text = "Xóa trống",
     F6Text = "Hoàn phí"
 })
 
@@ -275,10 +276,10 @@
                     { label: 'Tên khoản mục', name: 'YPMC', width: 150, align: 'left' },
                     { label: 'Đơn vị', name: 'DANWEI', width: 80, align: 'left' },
                     { label: 'Đơn giá', name: 'DJ', width: 80, align: 'left' },
-                    { label: 'Tỷ lệ tự chi trả', name: 'ZFBL', width: 80, align: 'left' },
+                    { label: 'Tỷ lệ tự chi trả', name: 'ZFBL', width: 100, align: 'left' },
                     { label: 'Số lượng', name: 'SL', width: 80, align: 'left' },
                     {
-                        label: 'Số lượng hoàn', name: 'RETURNS_SL', width: 80, align: 'left',
+                        label: 'Số lượng hoàn', name: 'RETURNS_SL', width: 100, align: 'left',
                         formatter: function (cellvalue) {
                             return "<input name='IS_RETURN' type='text' class='tuishuliang' style='height: 30px; width: 35px;line-height: 30px;' checked value='" +
                                 cellvalue +

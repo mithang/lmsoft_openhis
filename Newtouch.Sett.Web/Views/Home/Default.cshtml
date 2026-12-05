@@ -157,6 +157,26 @@
             .panel-body .menuItem .dashboard-stats-item .menuName b {
                 font-size: larger;
             }
+
+        /* K13-02/K13-04 (mobile, iframe Default): xep chong 2 panel chart
+           thay vi 69%/30% canh nhau (panel phai chi con ~110px, noi dung
+           bi cat); dua nut #reset ve trong viewport (right:-730px day
+           no ra ngoai man hinh mobile). */
+        @@media (max-width: 767px) {
+            .home-chart-left,
+            .home-chart-right {
+                float: none !important;
+                width: 100% !important;
+            }
+
+            #reset {
+                position: static !important;
+                top: auto !important;
+                right: auto !important;
+                float: right;
+                margin: 8px 0;
+            }
+        }
     </style>
 </head>
 <body>
@@ -187,14 +207,14 @@
             </div>
         </div>
         <div class="rows" style="margin-bottom: 1%; overflow: hidden;">
-            <div style="float: left; width: 69%;">
+            <div class="home-chart-left" style="float: left; width: 69%;">
                 <div style="height: 350px; border: 1px solid #e6e6e6; background-color: #fff;">
                     <div id="personcntchart" style="height: 350px; width: 100%; padding-right: 10px;"></div>
                     <div id="monthcntchart" style="height: 350px; width: 100%; padding-right: 10px;display:none"></div>
                 </div>
-                <input class="form-control btn btn-default" id="reset" type="button" value="Theo tuần" style="width: 50px;height: 25px;position: relative;top: -30px;right: -730px;">
+                <input class="form-control btn btn-default" id="reset" type="button" value="Theo tuần" style="width: 80px;height: 25px;position: relative;top: -30px;right: -730px;">
             </div>
-            <div style="float: right; width: 30%;">
+            <div class="home-chart-right" style="float: right; width: 30%;">
                 <div style="height: 350px; border: 1px solid #e6e6e6; background-color: #fff;">
                     <div class="panel panel-default">
                         <div id="leavechart" style="height: 350px; width: 100%;"></div>

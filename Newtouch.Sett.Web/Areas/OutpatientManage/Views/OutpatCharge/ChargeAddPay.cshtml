@@ -3,7 +3,17 @@
     ViewBag.Title = "Thu phí bổ sung"; 
 }
 
-<div class="panel panel-default">
+<style>
+    /* K13-03: table.form table-layout:fixed + th.formTitle 225px x5 an het
+       be rong, chi chua 58px cho moi td (select2 "Tiền mặt" thanh "Tiền m…",
+       ngay "2026-12-05" bi cat). Thu hep nhan xuong 90px + wrap 2 dong,
+       td du ~178px. Chi ap dung trong panel nay (class charge-add-pay). */
+    .charge-add-pay table.form th.formTitle {
+        width: 90px;
+        white-space: normal;
+    }
+</style>
+<div class="panel panel-default charge-add-pay">
     <div class="panel-heading navb-bg">
         Thu phí
     </div>
