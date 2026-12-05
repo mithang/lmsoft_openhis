@@ -5,6 +5,19 @@
     Layout = "~/Views/Shared/_Index.cshtml";
 }
 
+@* K5-03: mobile — xep chong hang loc cua bang tim kiem (mot <tr> 5 o, rong
+   co dinh 120px + 75px + 180px) de o nhap tu khoa + nut tim kiem khong bi
+   cat o mep phai viewport 390px (baseline p-m01: input bi cat, nut tim
+   kiem nam ngoai man hinh). Chi anh huong <=767px; desktop khong doi. *@
+<style>
+    @@media (max-width: 767px) {
+        .topPanel .search table, .topPanel .search table tbody, .topPanel .search table tr { display: block; width: 100%; }
+        .topPanel .search table td { display: block; width: 100% !important; padding: 2px 0 !important; }
+        .topPanel .search table td .input-group { width: 100% !important; }
+        .topPanel .search table td input.form-control { width: 100% !important; }
+    }
+</style>
+
 <div class="topPanel">
     <div class="toolbar">
         <div class="btn-group">

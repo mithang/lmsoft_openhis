@@ -51,6 +51,11 @@
             #theme-wrapper #content-wrapper .content-iframe { clear: both; }
             #theme-wrapper #content-wrapper iframe.Newtouch_iframe { width: 100% !important; max-width: 100% !important; min-width: 0; }
             #theme-wrapper .content-tabs { max-width: 100%; }
+            /* K5-02: footer .login-foot co inline width:14% (chi ~55px o
+               mobile 390px, chu ban quyen ep thanh cot hep o goc tren —
+               do live F0/R21: footW 55px, rect -3-52 x 50-180). Ep rong
+               100% o mobile (mau K4-04); desktop khong doi (ngoai 991px). */
+            #theme-wrapper #page-wrapper > .row > #nav-col.login-foot { width: 100% !important; }
         }
     </style>
 </head>
