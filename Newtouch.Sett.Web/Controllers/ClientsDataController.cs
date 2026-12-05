@@ -19,9 +19,12 @@ namespace Newtouch.Sett.Web.Controllers
     /// </summary>
     public class ClientsDataController : ClientsDataBaseController
     {
+        private readonly ISystemAppService _sysApp;
+
         public ClientsDataController(ISystemAppService systemApp, ISysConfigDmnService sysConfigDmn)
             : base(systemApp, sysConfigDmn)
         {
+            _sysApp = systemApp;
         }
 
         [HttpGet]
@@ -53,11 +56,17 @@ namespace Newtouch.Sett.Web.Controllers
         /// </summary>
         [HttpGet]
         [HandlerAjaxOnly]
-        public IActionResult GetAsyncClientsDataJson()
+        public async Task<IActionResult> GetAsyncClientsDataJson()
         {
             var data = new
             {
                 itemDetails = this.GetItemDetailsList(),
+                // K2-01: cash-pay method list. SSO/CIS populate SysForCashPayList
+                // in their ClientsData; Sett never did, so every Sett view doing
+                // $.each(top.clients.SysForCashPayList, ...) threw on load
+                // (DischargeSettle/ConfirmForm proven 2/2 + stack). Null on
+                // failure so the endpoint still answers; views guard with || [].
+                SysForCashPayList = await GetSysForCashPayListSafeAsync(),
                 // Sett area enums are added here by the area ports if their pages
                 // call GetAsyncClientsDataJson (MRQC's ApplyType/ApplyStatus enums removed).
                 // PayManage enums (Infrastructure ns, no clash with Domain enums).
@@ -68,6 +77,18 @@ namespace Newtouch.Sett.Web.Controllers
                 },
             };
             return Content(data.ToJson());
+        }
+
+        private async Task<object> GetSysForCashPayListSafeAsync()
+        {
+            try
+            {
+                return await _sysApp.GetSysForCashPayAsync("");
+            }
+            catch
+            {
+                return null;
+            }
         }
 
         private static List<object> EnumItems<T>() where T : Enum

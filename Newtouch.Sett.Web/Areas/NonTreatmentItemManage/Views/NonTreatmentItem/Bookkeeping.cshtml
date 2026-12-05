@@ -5,6 +5,13 @@
 
     var opr = OperatorProvider.GetCurrent();
 }
+<style>
+    /* K2-03: nhãn dài (*Nhân viên bán hàng:, *Khoa bán hàng:) vượt quá ô formTitle
+       90px (white-space: nowrap) nên bị cắt; cho phép xuống dòng trong trang này. */
+    form[name="form1"] .formTitle { white-space: normal; }
+    /* K2-07: jqGrid khởi tạo hẹp 228px trong khi .gridPanel rộng 1440px; ép full-width. */
+    #gbox_gridList { width: 100% !important; }
+</style>
 <form name="form1">
     <div class="panel panel-default" style="margin-bottom: -1px;">
         <div class="panel-heading navb-bg">
@@ -141,6 +148,9 @@
         //Nạp lại khi thay đổi kích thước cửa sổ trình duyệtjqGridChiều rộng
         $(window).resize(function () {
             initLayout("MyTabGrid");
+            // K2-07: re-assert grid width on resize (reSetGridWidth skips this
+            // grid — no rel attribute — so it would stay at its init width).
+            $("#gridList").jqGrid("setGridWidth", $(".gridPanel").width(), true);
         });
         $('#btn_bottombutton_f3').attr('disabled', 'disabled');
         $('#btn_bottombutton_f6').attr('disabled', 'disabled');
@@ -148,6 +158,10 @@
         //initZffs();
 
         gridList([]);
+        // K2-07: jqGrid khởi tạo hẹp 228px trong khi .gridPanel rộng 1440px
+        // (autowidth đo sai lúc khởi tạo); ép lại full-width, shrinkToFit
+        // để chia đều 12 cột (mẫu K1-08 attempt 2).
+        $("#gridList").jqGrid("setGridWidth", $(".gridPanel").width(), true);
     })
 
     //Công tắc số nhập viện

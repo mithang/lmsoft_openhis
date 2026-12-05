@@ -18,7 +18,7 @@
                 $.ajax({
                     url: "/ClientsData/GetAsyncClientsDataJson", type: "GET", dataType: "json",
                     async: false, timeout: 5000,
-                    success: function (d) { window.clients = { enums: d.enums, itemDetails: d.itemDetails }; },
+                    success: function (d) { window.clients = { enums: d.enums, itemDetails: d.itemDetails, SysForCashPayList: d.SysForCashPayList }; },
                     error: function () { window.clients = { enums: [], itemDetails: null }; }
                 });
             }

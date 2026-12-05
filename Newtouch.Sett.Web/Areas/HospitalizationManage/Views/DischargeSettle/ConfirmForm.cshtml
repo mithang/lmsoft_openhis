@@ -400,7 +400,7 @@
         $("#zffs1").newtouchBindSelect({
             datasource: function () {
                 var resultObjArr = new Array();
-                $.each(top.clients.SysForCashPayList, function (key, value) {
+                $.each((top.clients && top.clients.SysForCashPayList) || [], function (key, value) {
                     if (!yjjye && value.xjzffs == '3') {
                         return; //Tài khoản hiện tại không còn số dưtạm ứng,Thì không hiển thị phương thức thanh toán này
                     }
@@ -437,7 +437,7 @@
         $("#zffs2").newtouchBindSelect({
             datasource: function () {
                 var resultObjArr = new Array();
-                $.each(top.clients.SysForCashPayList, function (key, value) {
+                $.each((top.clients && top.clients.SysForCashPayList) || [], function (key, value) {
                     if (value.xjzffs == '3') {
                         return; //Không hiển thị phương thức thanh toán này
                     }

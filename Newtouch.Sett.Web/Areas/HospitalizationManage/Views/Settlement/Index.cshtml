@@ -18,6 +18,9 @@
             margin-left: 0 !important;
         }
     }
+    /* K2-02: nhãn dài (BHYT số chứng nhận:, Số tiền quyết toán:) vượt quá ô
+       formTitle 90px (white-space: nowrap) nên bị cắt; cho phép xuống dòng. */
+    table.form td.formTitle { white-space: normal; }
 </style>
 
 <div class="topPanel">
