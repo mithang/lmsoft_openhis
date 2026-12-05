@@ -16,6 +16,15 @@
         margin-left: 1%;
         width: 33%;
     }
+
+    /* K9-05: formTitle mặc định 93px cắt nhãn dài ("Loại kiểm soát chất
+       lượng:" cần 154px, "Khoa bệnh nhân:" cần 98px — đo rect D4c).
+       width:auto để cột nhãn vừa nội dung dài nhất; wrap khi cần. */
+    .form th.formTitle {
+        width: auto !important;
+        min-width: 95px;
+        white-space: normal !important;
+    }
 </style>
 <ul class="nav nav-tabs navb-bg" role="tablist">
     <li class="active">

@@ -18,6 +18,30 @@
         width: 77%;
     }
 
+    /* K9-02: formTitle 50px cắt nhãn tiếng Việt (filter "Từ ngày nhập viện:"
+       cần 117px, info "Số nhập viện / khám:" cần 120px — đo rect D1).
+       width cố định/min-width + wrap; !important thắng inline width:50px. */
+    .dv-left th.formTitle {
+        width: 115px !important;
+        min-width: 115px;
+        white-space: normal !important;
+    }
+
+    .dv-right th.formTitle {
+        width: auto !important;
+        min-width: 60px;
+        white-space: normal !important;
+    }
+
+    /* K9-03: jqGrid header wrap — nhãn cột dài hơn cột hẹp (Số giường,
+       Giới tính, Số (ngoại trú) nhập viện...) bị cắt; wrap 2 dòng thay vì
+       mở rộng cột (panel 317px không đủ chỗ cho 25 cột). */
+    .ui-jqgrid .ui-jqgrid-htable th div {
+        white-space: normal !important;
+        height: auto !important;
+        line-height: 1.3;
+    }
+
     /* QA-phase2 (MRQC-05, mobile only): at 390px the 22% filter column
        squeezed the filter fields until they overlapped. Stack the columns
        instead; desktop layout unchanged. */
@@ -35,6 +59,14 @@
            inline width the handler sets; desktop behaviour unchanged. */
         .dv-body {
             width: auto !important;
+        }
+
+        /* K9-06 (mobile only): date inputs float:left làm TD co chiều cao,
+           input tràn 14px sang nhãn hàng dưới (đo rect V5: txt_kssj 75-101
+           vs thjsrq 87-123). float:none chỉ trên mobile; desktop không đổi.
+           Không sửa dòng input (blame user 1d15b68c) — override bằng CSS. */
+        .dv-left .input-wdatepicker {
+            float: none !important;
         }
     }
 </style>
@@ -334,7 +366,10 @@
         $gridListPat.dataGrid({
             url: "/QualityControlManage/MedicalCenter/GetPatList",
             postData: getSearchPostData(),
-            height: $(window).height() - 75,
+            // K9-03: grid cao window-75 (825px) đẩy scrollbar ngang xuống dưới
+            // fold (~955px); hạ xuống window-280 để scrollbar lọt trong viewport
+            // (filter ~185px + header wrap ~70px + 620 = ~875 < 900).
+            height: $(window).height() - 280,
             unwritten: false,
             colModel: [
                 //{ label: 'ID', name: 'Id', hidden: true, key: true },

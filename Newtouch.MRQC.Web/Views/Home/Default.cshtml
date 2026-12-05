@@ -17,7 +17,7 @@
         function GetSalaryChart() {
             var randomScalingFactor = function () { return Math.round(Math.random() * 100) };
             var lineChartData = {
-                labels: ["1 tháng", "2 tháng", "3 tháng", "4 tháng", "5 tháng", "6 tháng", "7 tháng", "8 tháng", "8 tháng", "10 tháng", "11 tháng", "12 tháng"],
+                labels: ["1 tháng", "2 tháng", "3 tháng", "4 tháng", "5 tháng", "6 tháng", "7 tháng", "8 tháng", "9 tháng", "10 tháng", "11 tháng", "12 tháng"],
                 datasets: [
                     {
                         label: "My First dataset",
@@ -358,6 +358,10 @@
                         line-height: 27px;
                         list-style-type: none;
                         white-space: nowrap;
+                        /* K9-08: text-overflow:ellipsis chỉ có tác dụng khi
+                           chính li có overflow:hidden (trước đây chỉ ul có) —
+                           tiêu đề dài chạy đè lên ngày. */
+                        overflow: hidden;
                         text-overflow: ellipsis;
                     }
 

@@ -19,6 +19,15 @@
         width: 75%;
         padding-left: 7px;
     }
+
+    /* K9-04: jqGrid header wrap — nhãn dài hơn cột hẹp (Hạng mục kiểm soát
+       chất lượng 183px vs cột 154px; Điểm kiểm soát chất lượng 155px vs 94px)
+       bị cắt; wrap 2 dòng thay vì mở rộng cột (panel không đủ chỗ). */
+    .ui-jqgrid .ui-jqgrid-htable th div {
+        white-space: normal !important;
+        height: auto !important;
+        line-height: 1.3;
+    }
 </style>
 
 <div id="leftPart" class="rows">
