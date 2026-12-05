@@ -42,6 +42,22 @@
         line-height: 1.3;
     }
 
+    /* K9-03-scroll (verify prod): lưới bệnh nhân không cuộn ngang được dù
+       bảng rộng 1979px trong bdiv 315px — root cause: jqGrid tự tạo 1 DIV
+       bọc (position:relative, không class) giữa bdiv và table
+       (jqgrid.source.js ~:3935: bdiv.append(div > div + table)); DIV bọc
+       rộng đúng 315px (bằng bdiv) nên bdiv.scrollWidth = 315, scrollLeft
+       set 500 → 0. Bằng chứng live: hdiv (table là con trực tiếp) có
+       scrollWidth 1999, còn bdiv (table qua DIV bọc) chỉ 315; tiêm live
+       width:max-content vào DIV bọc → bdiv sw 1979, scrollLeft 500 → 500,
+       header đồng bộ (hdiv scrollLeft 500). Fix: cho DIV bọc rộng bằng
+       nội dung (max-content) để bdiv thấy tràn và cuộn, header vẫn đồng
+       bộ qua scroll handler của jqGrid; áp dụng cho mọi lưới trong view
+       (cùng cấu trúc bdiv). Visual-only, không đổi logic/dataGrid. */
+    .ui-jqgrid-bdiv > div {
+        width: max-content !important;
+    }
+
     /* QA-phase2 (MRQC-05, mobile only): at 390px the 22% filter column
        squeezed the filter fields until they overlapped. Stack the columns
        instead; desktop layout unchanged. */
