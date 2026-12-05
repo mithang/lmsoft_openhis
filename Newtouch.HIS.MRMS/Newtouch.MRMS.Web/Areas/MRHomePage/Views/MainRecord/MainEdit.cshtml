@@ -1,7 +1,11 @@
 
 @{
-    Layout = null;
+    Layout = (ViewData["MrmsEmbeddedPartial"] as bool?) == true ? null : "~/Views/Shared/_Index.cshtml";
 }
+@* K7-02b: keep the flag set for the nested partials below (MainPatInfo,
+   MainDiag, MainOplist, MainZyInfo, MainFeeInfo) even if ViewData is copied
+   rather than shared by Html.Partial. *@
+@{ ViewData["MrmsEmbeddedPartial"] = true; }
 <style>
     .divtab {
         padding-top: 50px;

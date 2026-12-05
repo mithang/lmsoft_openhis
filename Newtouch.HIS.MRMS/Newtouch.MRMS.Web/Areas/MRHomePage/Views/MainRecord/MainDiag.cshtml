@@ -1,6 +1,6 @@
 
 @{
-    Layout = null;
+    Layout = (ViewData["MrmsEmbeddedPartial"] as bool?) == true ? null : "~/Views/Shared/_Index.cshtml";
 }
 <div id="dv_edit_diag">
     <div style="width:65%;float:left;padding-left:10px;">

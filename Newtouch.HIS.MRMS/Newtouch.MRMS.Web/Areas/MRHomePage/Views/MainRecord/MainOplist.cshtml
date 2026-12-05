@@ -1,7 +1,9 @@
 
 @{
-    Layout = null;
+    Layout = (ViewData["MrmsEmbeddedPartial"] as bool?) == true ? null : "~/Views/Shared/_Index.cshtml";
 }
+@* K7-02b: keep the flag set for the nested MainOpEdit partial below. *@
+@{ ViewData["MrmsEmbeddedPartial"] = true; }
 <style>
     /*.ui-jqgrid .ui-jqgrid-bdiv{
         border-top:1px solid #74e8b5;

@@ -1,6 +1,6 @@
 
 @{
-    Layout = null;
+    Layout = (ViewData["MrmsEmbeddedPartial"] as bool?) == true ? null : "~/Views/Shared/_Index.cshtml";
 }
 
 <style>

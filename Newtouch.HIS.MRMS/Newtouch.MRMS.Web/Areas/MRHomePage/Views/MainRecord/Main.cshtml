@@ -2,6 +2,10 @@
 @{
     ViewBag.Title = "Trang đầu bệnh án";
     Layout = "~/Views/Shared/_Index.cshtml";
+    // K7-02b: MainEdit is rendered via @Html.Partial — the partials must keep
+    // Layout=null when embedded (else _Index nests 7x and re-loads jQuery,
+    // wiping jQuery.validator). Direct navigation leaves the flag unset.
+    ViewData["MrmsEmbeddedPartial"] = true;
 }
 <script src="@MvcHelper.GetStaticResourceScriptUrl("~/js/validate/jquery.validate.min.js")"></script>
 <div id="dv_main">

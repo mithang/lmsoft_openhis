@@ -1,8 +1,11 @@
 
 @{
-    Layout = null;
+    Layout = (ViewData["MrmsEmbeddedPartial"] as bool?) == true ? null : "~/Views/Shared/_Index.cshtml";
 }
 <style>
+    /* K7-03: form table is wider than its container (1783px) — scroll inside
+       instead of clipping the right-edge fields. */
+    #dv_edit_pat { overflow-x: auto; }
     #dv_edit_pat input {
         border-top: none;
         border-left: none;
