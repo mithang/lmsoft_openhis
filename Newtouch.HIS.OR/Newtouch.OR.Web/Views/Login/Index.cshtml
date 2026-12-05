@@ -97,6 +97,10 @@
                 document.body.style.transform = 'scale(' + s + ',' + s + ')';
                 document.body.style.width = window.innerWidth / s + 'px';
                 document.body.style.height = window.innerHeight / s + 'px';
+                // K8-01: pull .login-con to the scaled body height (CSS calc alone
+                // is not enough — resize() sets body height explicitly, K3-05/K5-01/K7-01).
+                var con = document.querySelector('.login-con');
+                if (con) { con.style.height = (window.innerHeight / s - 70) + 'px'; }
             }
             window.onresize = function () {
                 resize();

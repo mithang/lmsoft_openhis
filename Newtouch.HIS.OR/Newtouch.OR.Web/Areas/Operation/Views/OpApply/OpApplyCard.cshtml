@@ -1,6 +1,8 @@
 ﻿
 @{
-    Layout = null;
+    // K8-03: Layout co dieu kien theo ViewData-flag (mau K3-01/K7-02):
+    // nhung trong ApplyIndex -> null; mo truc tiep -> _Index (du jQuery).
+    Layout = (ViewData["OrEmbeddedPartial"] as bool?) == true ? null : "~/Views/Shared/_Index.cshtml";
 }
 
 <form id="formapply" class="form-horizontal" role="form">

@@ -1,7 +1,8 @@
 ﻿
 @{
-    
-    Layout = null;
+    // K8-03: Layout co dieu kien theo ViewData-flag (mau K3-01/K7-02):
+    // nhung trong OpRegister/Index -> null; mo truc tiep -> _Index (du jQuery).
+    Layout = (ViewData["OrEmbeddedPartial"] as bool?) == true ? null : "~/Views/Shared/_Index.cshtml";
 }
 
 <script src="@MvcHelper.GetStaticResourceScriptUrl("~/js/validate/jquery.validate.min.js")"></script>

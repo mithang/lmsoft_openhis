@@ -50,6 +50,7 @@
         </ul>
         <div class="tab-content" >
             <div id="dv-pat" style="display: none; padding: 50px 10px 10px 10px;" >
+                @{ ViewData["OrEmbeddedPartial"] = true; }
                 @Html.Partial("ApplyCard")
             </div>
             <div id="dv-op" style="display: none; padding: 50px 10px 10px 10px;">

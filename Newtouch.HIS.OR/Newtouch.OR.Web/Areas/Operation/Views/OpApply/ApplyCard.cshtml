@@ -1,10 +1,10 @@
 ﻿@using Newtouch.OR.ManageSystem.Infrastructure
 @{
-    // T-02: fragment nay vua la partial trong OpApply/Index (khi render partial,
-    // Layout bi bo qua) vua mo duoc bang URL truc tiep. De URL standalone co
-    // du jQuery/framework-ui (truoc day: "$ is not defined"), dung layout
-    // _Index cho duong render full-view; duong partial khong doi.
-    Layout = "~/Views/Shared/_Index.cshtml";
+    // K8-03: Layout co dieu kien theo ViewData-flag (mau K3-01/K7-02).
+    // Html.Partial AP DUNG Layout cua partial (K7-L2) nen Layout vo dieu
+    // kien o day long _Index trong OpApply/Index. Host set flag truoc
+    // Partial -> Layout=null khi nhung; mo truc tiep -> _Index (du jQuery).
+    Layout = (ViewData["OrEmbeddedPartial"] as bool?) == true ? null : "~/Views/Shared/_Index.cshtml";
 }
 @*<div class="panel-heading">
     <span style="font-weight:bold;">Chi tiết bệnh nhân</span>

@@ -83,7 +83,7 @@
 </style>
 <div class="container">
     <div class="row heightfull">
-        <div class="col-xs-6 col-sm-4 heightfull">
+        <div class="col-xs-12 col-sm-4 heightfull">
             <div class="row toolbar" id="toolbar" style="height:5%;">
                 <div class="col-sm-5">
                     <select id="bqlist" name="bqlist" class="form-control ">
@@ -107,7 +107,7 @@
             
         </div>
 
-        <div class="col-xs-6 col-sm-8 heightfull" style="overflow-y:auto;">
+        <div class="col-xs-12 col-sm-8 heightfull" style="overflow-y:auto;">
              
                 @Html.Partial("_PatientCard")
             <div class="row" style="padding-top: 10px; padding-left: 10px; height: 70%; width: 99%;">
@@ -130,6 +130,7 @@
                         </div>
                     </div>
                     <div id="dv-op" style="display: none; width: 95%;height:90%;">
+                        @{ ViewData["OrEmbeddedPartial"] = true; }
                         @Html.Partial("OpApplyCard")
                     </div>
                 </div>
