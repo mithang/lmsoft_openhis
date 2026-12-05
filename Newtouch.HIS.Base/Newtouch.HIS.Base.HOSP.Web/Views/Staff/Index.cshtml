@@ -89,7 +89,11 @@
                 {
                     label: "Chức danh", name: "zc", width: 50, align: "left",
                     formatter: function (cellvalue, options, rowObject) {
-                        return top.clients.dataItems['DoctorTitle'][cellvalue] == null ? "" : top.clients.dataItems['DoctorTitle'][cellvalue];
+                        // K10-02: top.clients chi ton tai trong khung portal; mo standalone
+                        // thi hien thi ma goc thay vi vo script vi top.clients undefined.
+                        var items = (typeof top !== 'undefined' && top.clients && top.clients.dataItems) ? top.clients.dataItems['DoctorTitle'] : null;
+                        if (!items) { return cellvalue == null ? "" : cellvalue; }
+                        return items[cellvalue] == null ? "" : items[cellvalue];
                     }
                 },
                 {
@@ -151,7 +155,11 @@
 				{
 					label: "Chức danh", name: "zc", width: 50, align: "left",
 					formatter: function (cellvalue, options, rowObject) {
-						return top.clients.dataItems['DoctorTitle'][cellvalue] == null ? "" : top.clients.dataItems['DoctorTitle'][cellvalue];
+						// K10-02: top.clients chi ton tai trong khung portal; mo standalone
+						// thi hien thi ma goc thay vi vo script vi top.clients undefined.
+						var items = (typeof top !== 'undefined' && top.clients && top.clients.dataItems) ? top.clients.dataItems['DoctorTitle'] : null;
+						if (!items) { return cellvalue == null ? "" : cellvalue; }
+						return items[cellvalue] == null ? "" : items[cellvalue];
 					}
 				},
 				{

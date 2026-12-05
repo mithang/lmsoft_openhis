@@ -157,9 +157,13 @@
         $('#cwdj').newtouchBindSelect({
             datasource: function () {
                 var resultObjArr = new Array();
-                $.each(top.clients.dataItems.BedGrade, function (idx, val) {
-                    $('#cwdj').append('<option value="' + idx + '">' + val + '</option>');
-                });
+                // K10-02: top.clients chi ton tai trong khung portal; guard de form
+                // khong vo script khi mo standalone.
+                if (typeof top !== 'undefined' && top.clients && top.clients.dataItems && top.clients.dataItems.BedGrade) {
+                    $.each(top.clients.dataItems.BedGrade, function (idx, val) {
+                        $('#cwdj').append('<option value="' + idx + '">' + val + '</option>');
+                    });
+                }
                 return resultObjArr;
             }
         });
