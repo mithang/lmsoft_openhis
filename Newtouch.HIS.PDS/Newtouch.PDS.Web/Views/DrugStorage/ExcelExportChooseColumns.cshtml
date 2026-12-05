@@ -31,7 +31,7 @@
     </label>
 </div>
 <div style="padding:20px 20px 0;">
-    <label>Chọn xuấtExcelCó bao gồm điều kiện lọc không</label>
+    <label>Chọn xuất Excel Có bao gồm điều kiện lọc không</label>
     <div class="checkbox">
         <label>
             <input id="ckContainFilter" type="checkbox">Bao gồm điều kiện lọc
@@ -40,13 +40,16 @@
 </div>
 
 <script>
+    // K15-03: mo truc tiep (khong co ?cols=) thi $.request tra "" -> JSON.parse("") nem
+    // SyntaxError, ca script chet. Chi parse/render khi co param; dialog truyen
+    // ?cols= nhu cu van chay binh thuong (xem D3b).
     var cols = $.request("cols");
-    cols = decodeURIComponent(cols);
-    cols = JSON.parse(cols);
-
-    $.each(cols, function () {
-        $('#colsWarp').append('<div class="checkbox"><label><input type="checkbox" value="' + this.Name + '">' + this.Heading + '</label></div>');
-    });
+    if (cols) {
+        cols = JSON.parse(decodeURIComponent(cols));
+        $.each(cols, function () {
+            $('#colsWarp').append('<div class="checkbox"><label><input type="checkbox" value="' + this.Name + '">' + this.Heading + '</label></div>');
+        });
+    }
 
     $('#lbl1 [type=checkbox]').click(function () {
         if (!$('#colsWarp #ckChooseAll').is(':checked')) {

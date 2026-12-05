@@ -348,8 +348,12 @@ and cc.Code = @dutyCode";
         /// <returns></returns>
         public IList<SysMSGQueryVO> MSGQuery(string yfbmcode, string orgid, int gqyj, string kcyj)
 		{
+            // K15-01: cot kcyjz khong ton tai trong dbo.xt_yp_bmypxx (demo + STG) nen
+            // MSGQuery luon nem SqlException. Dung nguong canh bao ton kho @kcyj
+            // (Sys_Config GET_YFKCYG, da truyen vao ham) thay cho cot — giu nguyen
+            // ngu nghia canh bao kykc < nguong, khong DDL, khong doi hanh vi khac.
             string sql = @"select ypCode,pc,ph,kykc,kcsl,yxq,typeas from (
-SELECT  bmypxx.Ypdm ypCode,''pc,''ph,kcyjz
+SELECT  bmypxx.Ypdm ypCode,''pc,''ph,@kcyj AS kcyjz
 	,SUM(ISNULL((kcxx.kcsl-kcxx.djsl),0)) kykc,SUM(ISNULL(kcxx.kcsl,0)) kcsl,''yxq,'1'typeas
 	FROM dbo.xt_yp_bmypxx(NOLOCK) bmypxx
 	INNER JOIN NewtouchHIS_Base.dbo.V_S_xt_yp yp ON yp.ypCode=bmypxx.Ypdm AND yp.OrganizeId=bmypxx.OrganizeId 
@@ -358,7 +362,7 @@ SELECT  bmypxx.Ypdm ypCode,''pc,''ph,kcyjz
 	AND bmypxx.OrganizeId=@orgId
 	AND kcxx.zt='1'
 	AND bmypxx.zt='1'
-	GROUP BY  bmypxx.Ypdm,kcyjz
+	GROUP BY  bmypxx.Ypdm
 	)a where a.kykc<kcyjz--@kcyj
 union all
 select * from (

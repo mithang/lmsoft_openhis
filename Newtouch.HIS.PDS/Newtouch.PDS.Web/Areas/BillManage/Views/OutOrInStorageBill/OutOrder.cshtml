@@ -206,17 +206,17 @@
                 { label: "Loại thuốc", name: "dlmc", width: 75, align: 'center', editable: true, editwidth: "100%" },
                 { label: '<span class="required">*</span>Lô', name: 'pc', width: 95, align: 'center', editable: true, editwidth: "100%" },
                 { label: 'Tồn kho', name: 'slStr', width: 70, align: 'center', editable: true, editwidth: "100%" },
-                { label: 'Số lượng', name: 'sl', width: 45, align: 'center', editable: true, editwidth: "100%", },
+                { label: 'Số lượng', name: 'sl', width: 60, align: 'center', editable: true, editwidth: "100%", },
                 { label: 'Đơn vị', name: 'dw', width: 50, align: 'center', formatter: function (cellvalue, options) { return "<select name=\"dw\" id=\"sel_dw_" + options.rowId + "\" rowid=" + options.rowId + " class=\"editable inline-edit-cell form-control\" style=\"padding:0; border-radius: 0px; border: 0px;\" ></select>"; } },
                 { label: 'Lý do trả hàng', name: 'thyy', width: 100, align: 'center', editable: true, editwidth: "100%", },
 				{ label: 'Quy cách', name: 'ypgg', width: 80, align: 'center', editable: true, editwidth: "100%" },
                 { label: 'Số lô', name: 'ph', width: 95, align: 'center', editable: true, editwidth: "100%" },
-                { label: 'Hạn sử dụng', name: 'yxq', width: 70, align: 'center', editable: true, editwidth: "100%" },
+                { label: 'Hạn sử dụng', name: 'yxq', width: 80, align: 'center', editable: true, editwidth: "100%" },
 				{ label: 'Nhà sản xuất', name: 'ycmc', width: 105, align: 'center', editable: true, editwidth: "100%" },
-                { label: 'Giá bán buôn', name: 'pfj', width: 75, align: 'center', editable: true, editwidth: "100%" },
-                { label: 'Tổng giá bán buôn', name: 'pfjze', width: 80, align: 'center', editable: true, editwidth: "100%" },
+                { label: 'Giá bán buôn', name: 'pfj', width: 85, align: 'center', editable: true, editwidth: "100%" },
+                { label: 'Tổng giá bán buôn', name: 'pfjze', width: 115, align: 'center', editable: true, editwidth: "100%" },
                 { label: 'Đơn giá lẻ', name: 'lsjdjdw', width: 75, align: 'center', editable: true, editwidth: "100%" },
-                { label: 'Tổng tiền bán lẻ', name: 'lsze', width: 80, align: 'center', editable: true, editwidth: "100%" },
+                { label: 'Tổng tiền bán lẻ', name: 'lsze', width: 100, align: 'center', editable: true, editwidth: "100%" },
                 { label: 'Giá nhập', name: 'jj', width: 70, align: 'center', editable: true, editwidth: "100%" },
                 { label: 'bzs', name: 'bzs', hidden: true, editable: true },
                 { label: 'kykc', name: 'kykc', hidden: true, editable: true },
@@ -406,10 +406,9 @@
 	}
 
 	function tt(rowid) {
-		debugger
 		var crkmxid = $("#" + rowid + "_crkmxId").val()
 		var pc = $("#" + rowid + "_pc").val()
-		if (crkmxid != null) {
+		if (crkmxid) {
 			var ypdm = $("#" + rowid + "_ypdm").val()
 			$.ajax({
 				url: "/StorageManage/DrugStockSearch/DrugAndStockSearch",
@@ -418,13 +417,13 @@
 				async: false,
 				cache: false,
 				success: function (res) {
-					if (res != null) {
+					if (res != null && res.length) {
 						$("#" + rowid + "_lsjdjdw").val(res[0].lsjdjdw);
 						$("#" + rowid + "_zxdwlsj").val(res[0].zxdwlsj);
 						$("#sel_dw_" + rowid).empty();
 						$("#sel_dw_" + rowid).append('<option value="bzdw" data-zhyz="' + res[0].bzs + '" selected>' + res[0].bzdw + '</option>');
 					}
-					else {
+					else if (res && res.message) {
 						$.modalAlert(res.message, 'error');
 					}
 				}
@@ -436,11 +435,11 @@
 				async: false,
 				cache: false,
 				success: function (res) {
-					if (res != null) {
+					if (res != null && res.length) {
 						$("#" + rowid + "_slStr").val(res[0].slStr);
 						$("#" + rowid + "_kykc").val(res[0].kykc);
 					}
-					else {
+					else if (res && res.message) {
 						$.modalAlert(res.message, 'error');
 					}
 				}
@@ -691,7 +690,7 @@
 					$("#gysCode").val(res.gyscode);
 					$("#gysmc").val(res.gysmc);
 				}
-				else {
+				else if (res && res.message) {
 					$.modalAlert(res.message, 'error');
 				}
 			}
