@@ -9,8 +9,8 @@
 .login .login-head .login-head-a img{}
 .login .login-head .login-head-a p{font-size: 20px;margin: 0;}
 .login .login-head .login-head-b{border-left: 1px solid #666666;float: left;height: 75px;line-height: 75px;margin-left: 20px;padding-left: 30px;width: 200px;font-size: 25px;}
-.login .login-con{text-align: center;background-color: #fff;height:686px;}
-.login .login-con .login-a{background: url(../img/bj-01.jpg)no-repeat center;text-align: left;padding-top: 0px;min-height: 600px;  position: relative;}
+.login .login-con{text-align: center;background-color: #fff;height:calc(100vh - 70px);min-height:600px;}
+.login .login-con .login-a{background: url(../img/bj-01.jpg)no-repeat center;text-align: left;padding-top: 0px;min-height: 600px;height: 100%;background-size: cover;background-position: left center;position: relative;}
 .login .login-con .login-a form{}
 .login .login-con .login-a .login-b{float: right;width: 280px;height:300px;margin-right: 100px;margin-top: 100px;background: #fff; border-radius: 5px; padding: 0 40px;}
 .login .login-con .login-a .login-b .login-b-a{height: 46px;line-height: 46px;font-size: 16px;font-weight: bold; text-align: center;width: 100%; border-bottom: 2px solid  #eee; position: relative; }
@@ -120,3 +120,15 @@ font-weight:bolder;
    
 }  
 #input1{width: 100px;}   
+
+/* K11-01: mobile — login card (280px + 40px padding x2 + margin-right 100px) ran off-screen left at 390px; center it.
+   Padding-top on .login-a (not margin-top on the card): the card is in-flow on mobile, so its top margin would collapse
+   through .login-a/.login-con and push the whole bg down ~90px (verify run 1: aBottom 934/844). */
+@media (max-width: 768px) {
+    .login .login-con .login-a { padding-top: 100px; box-sizing: border-box; }
+    .login .login-con .login-a .login-b { float: none; margin: 0 auto; width: calc(100% - 80px); max-width: 280px; box-sizing: border-box; }
+    /* Card inner width is now 200px; the fixed 226px inputs + 39px icon no longer
+       fit on one line, so the input wrapped below the icon and overlapped the
+       login button by 22px (verify run 2). Shrink inputs to the icon remainder. */
+    .login .login-con .login-a .login-b .login-b-b ul li input { width: calc(100% - 39px); box-sizing: border-box; }
+}

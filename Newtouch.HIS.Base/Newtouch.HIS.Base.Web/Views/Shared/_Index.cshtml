@@ -22,6 +22,11 @@
     <script src="/js/jqgrid/grid.locale-vi.js"></script>
     <link href="@MvcHelper.GetStaticResourceScriptUrl("~/css/framework-ui.css")" rel="stylesheet" />
     <script src="@MvcHelper.GetStaticResourceScriptUrl("~/js/framework-ui.js")"></script>
+    @* K11-02: load layer.js here too (Home shell already loads it) — standalone
+       pages have no top.layer, so $.modalOpen threw "top.layer is undefined" and
+       no modal ever opened. With this, window.layer exists standalone and
+       in-portal behaviour (top.layer from the shell) is unchanged. *@
+    <script src="@MvcHelper.GetStaticResourceScriptUrl("~/js/dialog/dialog.js")"></script>
     <script src="/js/baseweb-vi.js"></script>
     <script src="@MvcHelper.GetStaticResourceScriptUrl("~/js/datepicker/bootstrap-datetimepicker.js")"></script>
     <link href="@MvcHelper.GetStaticResourceScriptUrl("~/css/bootstrap-datetimepicker.css")" rel="stylesheet" />
@@ -34,6 +39,15 @@
     <script src="@MvcHelper.GetStaticResourceScriptUrl("~/js/redesign-grid.js", false)"></script>
     <script src="@MvcHelper.GetStaticResourceScriptUrl("~/js/datepicker/WdatePicker.js")"></script>
     <link href="@MvcHelper.GetStaticResourceScriptUrl("~/js/datepicker/skin/WdatePicker.css")" rel="stylesheet" />
+    <style>
+        /* K11-03: mobile — .topPanel .search floats left and wraps below the fixed
+           50px topPanel, intruding into .gridPanel; the BFC wrapper .rd-grid-scroll
+           is then squeezed to viewport-250px (140px at 390px) and reSetGridWidth
+           locks the grid to that width. Clear the float so the grid starts below it. */
+        @@media (max-width: 768px) {
+            .gridPanel { clear: both; }
+        }
+    </style>
     <script type="text/javascript">
         if (window.isIElte8()) {
             var cssurl = '@MvcHelper.GetStaticResourceScriptUrl("~/css/framework-ui-ie-lte8.css")';
