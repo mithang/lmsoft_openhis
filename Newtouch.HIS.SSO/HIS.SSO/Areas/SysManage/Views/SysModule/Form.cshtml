@@ -1,6 +1,13 @@
 ﻿@{
     Layout = "~/Views/Shared/_Form.cshtml";
 }
+<style>
+    /* K1-05: nhan dai ("menu tieng Anh:", "ung dung ben ngoai:") vuot 90px cua .formTitle
+       (right + nowrap) nen bi cat ben trai; cho xuong dong trong form nay. */
+    #form1 .formTitle {
+        white-space: normal;
+    }
+</style>
 <form id="form1">
     <div style="padding-top: 20px; margin-right: 30px;">
         <table class="form">
