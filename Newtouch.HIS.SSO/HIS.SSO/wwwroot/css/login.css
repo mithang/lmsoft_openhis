@@ -287,8 +287,17 @@
         margin: 10px 0;
     }
 
+    /* K12-01: padding-top tren .login-a thay cho margin-top cua card —
+       margin-top 40px cua card (in-flow sau K1-02) collapse xuyen .login-a/
+       .login-con (khong padding/border), day .login-a xuong 30px
+       (top 70->100, bottom 874 > viewport 844). */
+    .login .login-con .login-a {
+        padding-top: 40px;
+        box-sizing: border-box;
+    }
+
     .login .login-con .login-a .login-b {
         float: none;
-        margin: 40px auto 0;
+        margin: 0 auto;
     }
 }

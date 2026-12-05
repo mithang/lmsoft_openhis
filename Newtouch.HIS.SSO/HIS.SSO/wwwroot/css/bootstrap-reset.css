@@ -1,5 +1,7 @@
 .dv-table-container {
-    width: 99%;
+    /* K12-03: width 99% content-box + margin 10px hai ben = right 396 > 390
+       tren mobile (nut "nhap menu" bi cat 6px); tru margin vao width. */
+    width: calc(100% - 20px);
     margin-left: 10px;
     margin-right: 10px;
 }
