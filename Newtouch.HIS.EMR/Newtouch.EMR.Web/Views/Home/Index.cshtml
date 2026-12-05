@@ -1,4 +1,4 @@
-@{
+﻿@{
     Layout = null;
     //Có bắt buộc chọn ngay khi tải trang khôngOrg
     var mediOrgList = ViewBag.MediOrgList as IList<Newtouch.EMR.Web.Models.SysOrganizeV>;
@@ -54,6 +54,9 @@
             #theme-wrapper #content-wrapper .content-iframe { clear: both; }
             #theme-wrapper #content-wrapper iframe.Newtouch_iframe { width: 100% !important; max-width: 100% !important; min-width: 0; }
             #theme-wrapper .content-tabs { max-width: 100%; }
+            /* K6-07 (mau K5-02): footer sidebar bi ep 55px o mobile do inline
+               width:14% trong _IndexNavCol; cho full-width khi <=991px. */
+            .login-foot { width: 100% !important; }
         }
     </style>
 </head>

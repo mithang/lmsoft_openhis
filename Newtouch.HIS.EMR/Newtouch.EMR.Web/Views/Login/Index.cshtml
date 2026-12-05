@@ -99,6 +99,12 @@
                 document.body.style.transform = 'scale(' + s + ',' + s + ')';
                 document.body.style.width = window.innerWidth / s + 'px';
                 document.body.style.height = window.innerHeight / s + 'px';
+                // K6-01: keo .login-con theo chieu cao body da co dan (ca desktop
+                // lan mobile — ca hai deu bi nen cat o 476px truoc fix); CSS
+                // calc(100vh-70px) mot minh khong du vi resize() dat body height
+                // theo ti le (mau K3-05/K4-03/K5-01).
+                var con = document.querySelector('.login-con');
+                if (con) { con.style.height = (window.innerHeight / s - 70) + 'px'; }
             }
             window.onresize = function () {
                 resize();

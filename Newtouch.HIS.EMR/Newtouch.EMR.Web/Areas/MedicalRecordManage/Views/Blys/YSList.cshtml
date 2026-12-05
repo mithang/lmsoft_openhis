@@ -2,6 +2,30 @@
     Layout = null;
 }
 
+<script>
+    // K6-02 (mau E-04 nhu CTGLList/RecordList): Layout = null nen trang nay
+    // khong co jQuery cua layout; nap co dieu kien de khong nap de khi nhung
+    // trong trang chu. Truoc fix: $(function(){...}) nem "$ is not defined",
+    // trang trang khi mo truc tiep.
+    if (typeof jQuery === 'undefined') {
+        document.write('<script src="@MvcHelper.GetStaticResourceScriptUrl("~/js/jquery/jquery-2.1.1.min.js")"><\/script>');
+    }
+</script>
+<script>
+    // K6-02b: grid dung $.fn.dataGrid (framework-ui.js) tren nen jqGrid; ca hai
+    // deu chi co o layout nen mo truc tiep nem "$gridList.dataGrid is not a
+    // function". Nap co dieu kien theo thu tu phu thuoc (jqGrid -> locale ->
+    // framework-ui); moi block chay sau block truoc nen thu tu duoc giu.
+    if (typeof $.fn.jqGrid === 'undefined') {
+        document.write('<script src="@MvcHelper.GetStaticResourceScriptUrl("~/js/jqgrid/jqgrid.min.js")"><\/script>');
+    }
+</script>
+<script src="/js/jqgrid/grid.locale-vi.js"></script>
+<script>
+    if (typeof $.fn.dataGrid === 'undefined') {
+        document.write('<script src="@MvcHelper.GetStaticResourceScriptUrl("~/js/framework-ui.js")"><\/script>');
+    }
+</script>
 <script src="@MvcHelper.GetStaticResourceScriptUrl(" ~/js/wdtree/tree.js")"></script>
 <link href="@MvcHelper.GetStaticResourceScriptUrl(" ~/js/wdtree/tree.css")" rel="stylesheet" />
 <div class="topPanel">

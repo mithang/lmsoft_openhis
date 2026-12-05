@@ -20,6 +20,14 @@
     .newgridrow {
         background-color: #d4e220;
     }
+
+    /* K6-08: nhan formTitle bi cat o desktop ("Phuong thuc thanh toan y te" ->
+       "Phuong thuc than", "Tinh trang hon nhan" -> "Tinh trang hon nh");
+       cho xuong dong + min-width de hien du. */
+    #frm_edit table.form th.formTitle {
+        white-space: normal !important;
+        min-width: 120px;
+    }
 </style>
 <form id="frm_edit">
     <div id="dv_edit" style="background-color:#ffffff;">
