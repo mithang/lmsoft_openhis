@@ -2,6 +2,25 @@
     ViewBag.Title = "Danh sách";
     Layout = "~/Views/Shared/_Index.cshtml";
 }
+<style>
+    /* K1-08b: trên mobile 390px, jqGrid bị set width 36px (p.width=36,
+       gbox 36px ở left 354 — đo live DIAG-K108; shrinkToFit:true ở
+       attempt 1 chỉ co cột 1179->398, không sửa left 36). Nghi phạm:
+       reSetGridWidth (Newtouch-ui.js, chạy mỗi lần resize) đo
+       gbox.parent().width() rồi setGridWidth(w, false) — chỉ set box,
+       không co cột — tự củng cố ở 36px. Ép wrapper + gbox + hdiv/bdiv
+       về 100% container (guard CSS, thắng inline width), và khẳng
+       định lại setGridWidth đúng sau load/resize (xem cuối file).
+       View-local, không đổi cột/dữ liệu/hành vi. */
+    .gridPanel .rd-grid-scroll,
+    .gridPanel #gbox_gridList,
+    .gridPanel #gbox_gridList .ui-jqgrid-hdiv,
+    .gridPanel #gbox_gridList .ui-jqgrid-bdiv,
+    .gridPanel #gbox_gridList .ui-jqgrid-pager {
+        width: 100% !important;
+        max-width: 100%;
+    }
+</style>
 <div>
     vui lòng duy trì cho cơ sở y tế một vai trò <span style="color:red;">quản trị viên bệnh viện</span>, mã hóa <span style="color:red;">HospAdministrator</span>, nếu cần thì dựa theo <span style="color:red;">mã vai trò đặc biệt đó</span> xác định có phải là quản trị viên bệnh viện hay không
 </div>
@@ -75,6 +94,19 @@
             }).trigger('reloadGrid');
         });
     }
+
+    /* K1-08b: khẳng định lại chiều rộng lưới đúng sau khi mọi helper
+       (redesign-grid.js, Newtouch-ui.js reSetGridWidth) đã chạy, và
+       mỗi lần resize (handler này bind sau reSetGridWidth nên chạy sau
+       nó). Đo .gridPanel (container 390px ổn định), không đo wrapper.
+       setGridWidth với shrinkToFit=true co lại cột vừa container. */
+    function fixRoleGridWidth() {
+        var w = $(".gridPanel").width();
+        if (w > 0) { $("#gridList").jqGrid("setGridWidth", w); }
+    }
+    setTimeout(fixRoleGridWidth, 1200);
+    $(window).on("load", function () { setTimeout(fixRoleGridWidth, 800); });
+    $(window).on("resize", fixRoleGridWidth);
 
     //sự kiện nhấn Enter
     $('#txt_keyword').keydownEnterEvent(function () {

@@ -165,6 +165,17 @@
     .bootstrap-table .fixed-table-container.fixed-height:not(.has-footer) {
         border-bottom: none;
     }
+
+    /* K1-06b: 5 cột tollman đã 19% (attempt 1) nhưng tiêu đề vẫn nowrap
+       (bootstrap-table .th-inner white-space:nowrap) -> min-width nội
+       dung ~181px ("số lượng hủy đăng ký khám") -> bảng 680px > panel
+       598px, cột 5 "số tiền hoàn trả" bị cắt ở biên panel (đo live
+       DIAG-K106: .fixed-table-header scrollW 680, last th right 679).
+       Cho tiêu đề xuống 2 dòng để min-width về từ dài nhất (~45px),
+       5 cột vừa 19% x 598 ~= 570px. View-local, không đổi cột/dữ liệu. */
+    #dv_table .fixed-table-container .table thead th .th-inner {
+        white-space: normal;
+    }
 </style>
 <script src="@MvcHelper.GetStaticResourceScriptUrl("~/js/highcharts/highcharts.js")"></script>
 
