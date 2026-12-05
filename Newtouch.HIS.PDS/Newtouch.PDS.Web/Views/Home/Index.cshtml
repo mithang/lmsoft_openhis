@@ -104,6 +104,10 @@
             body.pds-mobile-nav-open #theme-wrapper .pds-sidebar-col #sidebar-nav { display: block !important; }
             body.pds-mobile-nav-open #theme-wrapper .pds-sidebar-col #col-left,
             body.pds-mobile-nav-open #theme-wrapper .pds-sidebar-col #col-left-inner { height: auto; overflow: visible; }
+            /* K4-04: footer .login-foot co width:14% inline nen tren mobile
+               390px chi rong ~55px, chu ban quyen bi ep thanh cot hep o goc
+               tren. Cho full-width tren mobile (desktop giu nguyen). */
+            #theme-wrapper #page-wrapper > .row > #nav-col.login-foot { width: 100% !important; }
         }
     </style>
 </head>

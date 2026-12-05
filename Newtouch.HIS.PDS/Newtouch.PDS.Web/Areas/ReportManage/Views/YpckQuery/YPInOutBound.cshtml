@@ -77,10 +77,12 @@
         $.loading(false);
     });
 
+    // K4-02: goi init() lac — ham init khong ton tai trong file nay hay
+    // layout chung (goc tu migration bdbf9bfe; trang anh em YprkQuery
+    // khong goi init, chi co gian iframe). Xoa de het pageerror.
     $(function () {
         var h = $(window).height() - 55
         $('#layout iframe').css('height', h);
-        init();
     });
 
     //Làm mới danh sách

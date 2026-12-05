@@ -91,6 +91,11 @@
             document.body.style.transform = 'scale(' + s + ',' + s + ')';
             document.body.style.width = window.innerWidth / s + 'px';
             document.body.style.height = window.innerHeight / s + 'px';
+            // K4-03: keo .login-con theo chieu cao body da co dan (nhu K3-05):
+            // CSS calc(100vh-70px) khong du vi resize() dat body height theo
+            // ti le. Ap dung ca mobile vi nen login PDS mobile cung bi trang.
+            var con = document.querySelector('.login-con');
+            if (con) { con.style.height = (window.innerHeight / s - 70) + 'px'; }
         }
         window.onresize = function () {
             resize();
