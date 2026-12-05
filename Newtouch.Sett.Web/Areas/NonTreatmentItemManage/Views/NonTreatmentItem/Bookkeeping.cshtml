@@ -11,6 +11,16 @@
     form[name="form1"] .formTitle { white-space: normal; }
     /* K2-07: jqGrid khởi tạo hẹp 228px trong khi .gridPanel rộng 1440px; ép full-width. */
     #gbox_gridList { width: 100% !important; }
+    /* K2-07 attempt 2 (verify round): nguyên nhân thật đo live — wrapper
+       .rd-grid-scroll do redesign-grid.js bọc quanh .ui-jqgrid chỉ rộng
+       228px (cha trực tiếp của #gbox_gridList, trong khi .gridPanel rộng
+       1440px); rule attempt 1 chỉ bằng 100% của wrapper 228px nên vô hiệu,
+       và setGridWidth cũng bị rule đó chặn (inline 1440px thua !important,
+       computed vẫn 228px). Ép wrapper full-width thì mọi cơ chế còn lại
+       (setGridWidth / reSetGridWidth / refreshGridWidths) tự ổn định ở
+       ~1438-1440px — đã chứng minh live: inject rule → gbox 1440, resize
+       ổn định, gỡ rule → về 228. */
+    .gridPanel > .rd-grid-scroll { width: 100% !important; }
 </style>
 <form name="form1">
     <div class="panel panel-default" style="margin-bottom: -1px;">
