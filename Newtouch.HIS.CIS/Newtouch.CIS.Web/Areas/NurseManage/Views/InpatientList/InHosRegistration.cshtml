@@ -238,7 +238,7 @@
                     <td class="td-info" id="labsex"></td>
                     <td>&nbsp;&nbsp;Số nhập viện:</td>
                     <td class="td-info" id="labzyh"></td>
-                    <td>&nbsp;&nbsp;&nbsp;&nbsp;Giường bệnhHiển thị:</td>
+                    <td>&nbsp;&nbsp;&nbsp;&nbsp;Giường bệnh Hiển thị:</td>
                     <td>
                         <label><input type="radio" name="optionsRadios" class="optionsRadios formClearIgnore" checked value="0" />Tất cả</label>
                         &nbsp;
@@ -386,7 +386,7 @@
 
         $.najax({
             type: "GET",
-            url: "/EntryRegistration/GetPatList",
+            url: "/NurseManage/EntryRegistration/GetPatList",
             data: { bqdm: bqdm, qqlx: qqlx },
             dataType: "json",
             async: true,
@@ -425,7 +425,7 @@
         var strdata = "bqdm=" + bqdm + "&cwlb=" + cwlb;
         $.najax({
             type: "GET",
-            url: "/EntryRegistration/GetBedList",
+            url: "/NurseManage/EntryRegistration/GetBedList",
             dataType: "json",
             data: strdata,
             async: true,
@@ -469,7 +469,7 @@
                             if (item.cwlx == "3") {
                                 cwlx = "Hỗn hợp";
                             }
-                            $("#ul_bed").append("<li bedNo=\"" + item.bfNo + "-" + item.cwmc + "\" cwCode=\"" + item.cwCode + "\" noPatient=\"true\" menuclick=\"true\"  patXb=\"" + cwlx + "\">\<div class=\"dv-bed dv-bedNo\"><span class=\"dv-sp\" style=\"vertical-align: -50%;\">" + item.bfNo + "-" + item.cwmc + "</span></div><div class=\"dv-bed \"><i class=\"fa fa-bed border\" aria-hidden=\"true\" style=\"font-size:1.8rem; color:#ffffff\"></i><span class=\"dv-sp patName\">Giường trống(" + cwlx + ")</span><i class=\"fa  patxb\" aria-hidden=\"true\" style=\"color:#ffffff\"></i></div><div class=\"dv-bed\"><i class=\"fa fa-user-md\" aria-hidden=\"true\" style=\"font-size:1.8rem;margin:7px 8px 5px 8px; color:#00a0e9\"></i><span class=\"dv-sp patDoctor\"></span></div><div class=\"dv-bed\"><span class=\"dv-sp patType\"></span></div><input type=\"hidden\" name=\"hid_patInfo\" value='" + hidInfo + "' /></li>");
+                            $("#ul_bed").append("<li bedNo=\"" + item.bfNo + "-" + item.cwmc + "\" cwCode=\"" + item.cwCode + "\" noPatient=\"true\" menuclick=\"true\"  patXb=\"" + cwlx + "\">\<div class=\"dv-bed dv-bedNo\"><span class=\"dv-sp\" style=\"vertical-align: -50%;\">" + item.bfNo + "-" + item.cwmc + "</span></div><div class=\"dv-bed \"><i class=\"fa fa-bed border\" aria-hidden=\"true\" style=\"font-size:1.8rem; color:#ffffff\"></i><span class=\"dv-sp patName\">Giường trống (" + cwlx + ")</span><i class=\"fa  patxb\" aria-hidden=\"true\" style=\"color:#ffffff\"></i></div><div class=\"dv-bed\"><i class=\"fa fa-user-md\" aria-hidden=\"true\" style=\"font-size:1.8rem;margin:7px 8px 5px 8px; color:#00a0e9\"></i><span class=\"dv-sp patDoctor\"></span></div><div class=\"dv-bed\"><span class=\"dv-sp patType\"></span></div><input type=\"hidden\" name=\"hid_patInfo\" value='" + hidInfo + "' /></li>");
                         }
 
                     })
@@ -492,8 +492,10 @@
         //$(".dv-body").width($(window).width());
         //var rightWidth = $(".Newtouch_iframe", parent.document).width() - $(".dv-left").width() - 5;
         //$(".dv-right").width(rightWidth - 20);
-        $(".dv-right-pat").height($(".Newtouch_iframe", parent.document).height() / 5 );
-        $(".dv-right-bed").height($(".Newtouch_iframe", parent.document).height() - $(".dv-right-pat").height() - 140);
+        // K14-02: như EntryRegistration — fallback sang cửa sổ khi không có iframe cha.
+        var frameH = $(".Newtouch_iframe", parent.document).height() || $(window).height();
+        $(".dv-right-pat").height(frameH / 5 );
+        $(".dv-right-bed").height(frameH - $(".dv-right-pat").height() - 140);
     }
     CalculationHW();
     //$(function () {

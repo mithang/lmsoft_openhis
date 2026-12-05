@@ -3,11 +3,19 @@
     ViewBag.Title = "Dị ứng Thông tin Quản lý";
     Layout = "~/Views/Shared/_Form.cshtml";
 }
+<style>
+    /* K14-04: th.formTitle mặc định white-space:nowrap (framework-ui.css) khiến nhãn dài
+       "Dị ứng với loại thuốc này" tràn cột 105px (sw 145) và đè lên checkbox; cho phép
+       ngắt dòng tại ranh giới từ trong form này (đã chứng minh bằng injection live). */
+    th.formTitle {
+        white-space: normal !important;
+    }
+</style>
 <form id="form1">
     <div style="margin: 10px; margin-bottom: 0px;">
         <div class="alert alert-danger" style="text-align: left; margin-bottom: 10px;">
             <i class="fa fa-warning alert-dismissible" style="position: relative; top: 1px; font-size: 15px; padding-right: 5px;"></i>
-            Vui lòng điềnThông tin dị ứng!
+            Vui lòng điền Thông tin dị ứng!
         </div>
         <div class="panel panel-default">
             <table class="form">
@@ -68,7 +76,7 @@
 
         //gắn Kháng sinh
         $("#ypCode").bindSelect({
-            url: "@Url.Action("GetKssYpListJson")",
+            url: "/NurseManage/Allergy/GetKssYpListJson", // K14-01a: literal path — Url.Action sinh URL không area (route "default" đăng ký trước "areas", area thành query ?area=... -> 404)
             id: "ypCode",
             text: "ypmc"
         });

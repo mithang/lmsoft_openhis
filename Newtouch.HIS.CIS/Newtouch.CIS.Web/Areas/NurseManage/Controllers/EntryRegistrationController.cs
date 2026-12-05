@@ -213,7 +213,11 @@ namespace Newtouch.CIS.Web.Areas.NurseManage.Controllers
                 //kéo lấy chờ vào khu Thông tin bệnh nhân
                 var apiResp = SiteSettAPIHelper.Request<APIRequestHelper.DefaultResponse<InPatientQueryResponseVO>>(
                     "/api/patient/InPatientQuery", reqObj);
-                if (apiResp.data != null)
+                // K14-01b: Sett.API trả data != null nhưng list == null khi không có bệnh nhân
+                // chờ vào khu -> foreach trên list null gây NRE (đã thấy live). Guard thêm list.
+                // K14-01b-2: SiteSettAPIHelper.Request trả null khi Sett.API lỗi/thiếu endpoint
+                // (apiResp null) -> guard cả apiResp, không chỉ data/list.
+                if (apiResp != null && apiResp.data != null && apiResp.data.list != null)
                 {
                     foreach (var item in apiResp.data.list)
                     {

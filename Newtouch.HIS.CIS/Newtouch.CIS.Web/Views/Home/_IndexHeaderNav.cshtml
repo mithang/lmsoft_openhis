@@ -20,10 +20,10 @@
                 <span class="hidden-xs" style="width:120px">@OperatorProvider.GetCurrent().UserName【@OperatorProvider.GetCurrent().UserCode】</span>
             </a>
             <ul class="dropdown-menu pull-right">
-                <li><a class="menuItem" data-id="userInfo" href="/SystemManage/SysUser/PersonalInfo"><i class="fa fa-user"></i>Cá nhânThông tin</a></li>
-                <li><a href="javascript:void();" onclick="layer.msg('Xóa sạch bộ nhớ đệm trình duyệt thành công');"><i class="fa fa-trash-o"></i>Xóa trắngBộ nhớ đệm</a></li>
+                <li><a class="menuItem" data-id="userInfo" href="/SystemManage/SysUser/PersonalInfo"><i class="fa fa-user"></i>Cá nhân Thông tin</a></li>
+                <li><a href="javascript:void();" onclick="layer.msg('Xóa sạch bộ nhớ đệm trình duyệt thành công');"><i class="fa fa-trash-o"></i>Xóa sạch Bộ nhớ đệm</a></li>
                 <li>
-                    <a href="javascript:void();"><i class="fa fa-paint-brush"></i>DaCài đặt</a>
+                    <a href="javascript:void();"><i class="fa fa-paint-brush"></i>Cài đặt giao diện</a>
                     <div class="tab-pane" id="control-sidebar-home-tab">
                     </div>
                 </li>
@@ -31,7 +31,7 @@
                     if (loginFromFlag == "SSO")
                     {
                         <li class="divider" style="margin: 0px 0;"></li>
-                        <li><a href="~/Login/ReturnSSOHome"><i class="fa fa-undo"></i>Quay lạiTrang chủ</a></li>
+                        <li><a href="~/Login/ReturnSSOHome"><i class="fa fa-undo"></i>Quay lại Trang chủ</a></li>
                         <li class="divider" style="margin: 0px 0;"></li>
                     }
                     else
@@ -39,7 +39,7 @@
                         <li class="divider"></li>
                     }
                 }
-                <li><a href="~/Login/OutLogin"><i class="ace-icon fa fa-power-off"></i>An toànThoát</a></li>
+                <li><a href="~/Login/OutLogin"><i class="ace-icon fa fa-power-off"></i>An toàn Thoát</a></li>
             </ul>
         </li>
     </ul>
@@ -48,10 +48,10 @@
     <ul class="nav nav-pills nav-stacked">
         <!-- kr.ver -->
         <li role="presentation" class="active" style="display:block">
-            <a href="#" class="hidden-xs" style="padding-top:15px" data-toggle="dropdown">Tin nhắnDanh sách<span class="badge" id="badge1"></span></a>
+            <a href="#" class="hidden-xs" style="padding-top:15px" data-toggle="dropdown">Tin nhắn Danh sách<span class="badge" id="badge1"></span></a>
             <ul class="dropdown-menu pull-right" style="width:100%;" id="uldiv">
-                <li style="height:25px;"><a style="width:100%;text-align:center;" id="yzsh">Y lệnhDuyệt<span class="badge" style="margin-left:5px;" id="badge2"></span></a></li>
-                <li style="height:25px;"><a style="width:100%;text-align:center;" id="yzzx">Y lệnhThực hiện<span class="badge" style="margin-left:5px;" id="badge3"></span></a></li>
+                <li style="height:25px;"><a style="width:100%;text-align:center;" id="yzsh">Y lệnh Duyệt<span class="badge" style="margin-left:5px;" id="badge2"></span></a></li>
+                <li style="height:25px;"><a style="width:100%;text-align:center;" id="yzzx">Y lệnh Thực hiện<span class="badge" style="margin-left:5px;" id="badge3"></span></a></li>
             </ul>
         </li>
         <!-- Notifications Dropdown Menu -->
@@ -245,7 +245,7 @@
             $('#txtb').stop().fadeOut();
             $('#txtb').hide();
         }
-        top.top.$.Newtouchtab.addTabWithOutMenu({ name: "Y lệnhDuyệt(Tin nhắnNhắc nhở)", enName: "", url: "/NurseManage/OrderAudit/Index?data=" + yzshzyh });
+        top.top.$.Newtouchtab.addTabWithOutMenu({ name: "Y lệnh Duyệt (Tin nhắn Nhắc nhở)", enName: "", url: "/NurseManage/OrderAudit/Index?data=" + yzshzyh });
     }
 
     function YZZX() {
@@ -260,7 +260,7 @@
             $('#txtb').stop().fadeOut();
             $('#txtb').hide();
         }
-        top.top.$.Newtouchtab.addTabWithOutMenu({ name: "Y lệnhThực hiện(Tin nhắnNhắc nhở)", enName: "", url: "/NurseManage/OrderExecution/Index?data=" + yzzxzyh });
+        top.top.$.Newtouchtab.addTabWithOutMenu({ name: "Y lệnh Thực hiện (Tin nhắn Nhắc nhở)", enName: "", url: "/NurseManage/OrderExecution/Index?data=" + yzzxzyh });
     }
 
 

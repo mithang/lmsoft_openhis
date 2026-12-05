@@ -172,5 +172,21 @@ namespace Newtouch.CIS.Web.Areas.SystemManage.Controllers
             var data = _outpatientConsultDmnService.SelectConsultList(ksCode, keyword,this.OrganizeId );
             return Content(data.ToJson());
         }
+
+        /// <summary>
+        /// Dropdown buồng theo quyền của nhân viên hiện tại (bindSelect cần {id, text}).
+        /// K14-01c: các view Inpatient/InpatientList/Drug_Inquiry/InPatSearchView gọi
+        /// /SystemManage/BaseData/GetAuthedWardSelectJson (route alias K3-07) nhưng CIS
+        /// chưa có action này nên 404 + toast "Not Found". Dùng IBaseDataDmnService
+        /// .GetWardListByStaffGh (đã dùng ở InpatientListController) — trả đúng các
+        /// buồng nhân viên được quyền, theo tiền lệ EMR T-44 / Sett T-12.
+        /// </summary>
+        public IActionResult GetAuthedWardSelectJson()
+        {
+            var data = _baseDataDmnService.GetWardListByStaffGh(UserIdentity.rygh, this.OrganizeId)
+                .Select(w => new { id = w.bqCode, text = w.bqmc })
+                .ToList();
+            return Content(data.ToJson());
+        }
     }
 }
