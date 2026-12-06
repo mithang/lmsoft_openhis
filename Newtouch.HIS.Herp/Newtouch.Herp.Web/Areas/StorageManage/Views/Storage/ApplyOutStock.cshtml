@@ -202,7 +202,7 @@
             postData: getSearchPostData(),
             colModel: [
                 {
-                    label: 'Trạng thái xử lý', name: 'applyProcess', width: 60, align: 'center', formatter: function (val) {
+                    label: 'Trạng thái xử lý', name: 'applyProcess', width: 100, align: 'center', formatter: function (val) {
                         switch (val) {
                         case @((int)EnumApplyProcess.Waiting):
                             return "@EnumApplyProcess.Waiting.GetDescription()";
@@ -224,7 +224,7 @@
                     }
                 },
                 {
-                    label: 'Kho nhập kho/Khoa', name: 'rkbmmc', width: 80, align: 'center', formatter: function (val, options, rowObject) {
+                    label: 'Kho nhập kho/Khoa', name: 'rkbmmc', width: 125, align: 'center', formatter: function (val, options, rowObject) {
                         if (rowObject != null) {
                             switch (rowObject.applyType) {
                             case @((int)EnumApplyType.DepartmentApply):
@@ -317,11 +317,11 @@
             height: $(window).height() - 265,
             editurl: "clientArray",  //Chỉnh sửa dòng không gửi dữ liệu lên máy chủ
             colModel: [
-                { label: 'Số lượng phát hiện tại', name: 'xfsl', width: 55, align: 'center', editable: true, editwidth:"88%"},
+                { label: 'Số lượng phát hiện tại', name: 'xfsl', width: 140, align: 'center', editable: true, editwidth:"88%"},
                 { label: 'Đơn vị', name: 'bmdwmc', width: 40, align: 'left' },
-                { label: 'Số lượng đã phát', name: 'yfslStr', width: 55, align: 'right' },
-                { label: 'Số lượng lĩnh', name: 'slStr', width: 55, align: 'right' },
-                { label: 'Tồn kho hiện tại', name: 'kyslStr', width: 80, align: 'center' },
+                { label: 'Số lượng đã phát', name: 'yfslStr', width: 110, align: 'right' },
+                { label: 'Số lượng lĩnh', name: 'slStr', width: 90, align: 'right' },
+                { label: 'Tồn kho hiện tại', name: 'kyslStr', width: 105, align: 'center' },
                 { label: 'Tên vật tư', name: 'wzmc', width: 110, align: 'left' },
                 { label: 'Quy cách', name: 'gg', width: 110, align: 'left' },
                 { label: 'Thương hiệu', name: 'brand', width: 110, align: 'left' },

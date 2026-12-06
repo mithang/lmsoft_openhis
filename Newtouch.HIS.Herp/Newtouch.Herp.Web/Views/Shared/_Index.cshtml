@@ -46,6 +46,18 @@
     <script src="@MvcHelper.GetStaticResourceScriptUrl("~/js/redesign-grid.js", false)"></script>
     <script src="@MvcHelper.GetStaticResourceScriptUrl("~/js/datepicker/WdatePicker.js")"></script>
     <script src="@MvcHelper.GetStaticResourceScriptUrl("~/Content/js/page.common.js", false)"></script>
+    <style>
+        /* Vietnamese labels are longer than the short Chinese labels the shared
+           framework CSS sizes .formTitle for (90px, table-layout:fixed). Widen
+           label columns so the full label shows instead of clipping.
+           (K16-03: same override as _Form.cshtml; _Index pages had no override.) */
+        table.form th.formTitle, table.form td.formTitle { width: 210px; }
+        /* K16-03b: InventoryAction filter labels are clipped by inline width:70px
+           on lines blamed 1d15b68c (user code — must NOT be edited, K9-L2 precedent:
+           work around with a scoped CSS override). .dv-navigation is unique to
+           InventoryAction; 110px covers the two clipped labels (98/95px). */
+        .dv-navigation + .panel table.form th.formTitle { width: 110px !important; }
+    </style>
     @Html.Partial("_BrowseAdaptiveSupport")
 </head>
 <body>

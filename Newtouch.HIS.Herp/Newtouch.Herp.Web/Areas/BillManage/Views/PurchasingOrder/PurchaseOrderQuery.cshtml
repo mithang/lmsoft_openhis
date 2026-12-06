@@ -80,7 +80,7 @@
             height: gridListhigh,
             colModel: [
                 {
-                    label: 'Loại đơn hàng', name: 'orderType', width: 80, formatter: function (val) {
+                    label: 'Loại đơn hàng', name: 'orderType', width: 95, formatter: function (val) {
                         switch (val) {
                         case @((int)EnumOrderTypeHrp.TempOrder):
                             return "@EnumOrderTypeHrp.TempOrder.GetDescription()";
@@ -119,7 +119,7 @@
                 { label: 'Ghi chú', name: 'remark', width: 250 },
                 { label: 'Người tạo', name: 'CreatorName', width: 80 },
                 { label: 'Thời gian tạo', name: 'CreateTime', width: 130, formatter: "date", formatoptions: { srcformat: 'Y-m-d H:i:s', newformat: 'Y-m-d H:i:s' } },
-                { label: 'Người sửa gần nhất', name: 'LastModifierName', width: 80 },
+                { label: 'Người sửa gần nhất', name: 'LastModifierName', width: 125 },
                 { label: 'Thời gian sửa', name: 'LastModifyTime', width: 130, formatter: "date", formatoptions: { srcformat: 'Y-m-d H:i:s', newformat: 'Y-m-d H:i:s' } }
             ],
             pager: "#gridPager",
@@ -205,9 +205,9 @@
             colModel: [
                 { label: 'Số đơn hàng con', name: 'subOrderNo', width: 140 },
                 { label: 'Kế hoạch mua sắm', name: 'cgdh', width: 140 },
-                { label: 'Bộ phận mua sắm', name: 'deptName', width: 100 },
+                { label: 'Bộ phận mua sắm', name: 'deptName', width: 115 },
                 { label: 'Vật tư', name: 'wzmc', width: 120 },
-                { label: 'Số lượng mua', name: 'slStr', width: 80 },
+                { label: 'Số lượng mua', name: 'slStr', width: 95 },
                 { label: 'Quy cách', name: 'gg', width: 90 },
                 { label: 'Nhãn hiệu', name: 'brand', width: 100 },
                 { label: 'Giá nhập', name: 'jjStr', width: 100 },
@@ -226,7 +226,7 @@
             height: gridMxListhigh,
             colModel: [
                 { label: 'Vật tư', name: 'wzmc', width: 150 },
-                { label: 'Số lượng mua', name: 'slStr', width: 100 },
+                { label: 'Số lượng mua', name: 'slStr', width: 105 },
                 { label: 'Quy cách', name: 'gg', width: 120 },
                 { label: 'Nhãn hiệu', name: 'brand', width: 100 },
                 { label: 'Giá nhập', name: 'jjStr', width: 120 },

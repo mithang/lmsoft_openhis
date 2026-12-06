@@ -142,11 +142,11 @@
             colModel: [
                 { label: 'Tên vật tư', name: 'wzmc', width: 120, align: 'left' },
                 { label: 'Quy cách', name: 'gg', width: 80, align: 'left' },
-                { label: 'Kết chuyển số lượng', name: 'jzsl', width: 60, align: 'left' },
+                { label: 'Kết chuyển số lượng', name: 'jzsl', width: 135, align: 'left' },
                 { label: 'Lô', name: 'pc', width: 120, align: 'left' },
                 { label: 'Số lô', name: 'ph', width: 110, align: 'left' },
                 {
-                    label: 'Đơn giá bán lẻ', name: 'lsj', width: 80, align: 'right',
+                    label: 'Đơn giá bán lẻ', name: 'lsj', width: 95, align: 'right',
                     formatter: function (val) {
                         return val.toFixed(4);
                     }
@@ -159,7 +159,7 @@
                     }
                 },
                 { label: 'Nhà sản xuất', name: 'supplierName', width: 120, align: 'left' },
-                { label: 'Thời gian tạo', name: 'CreateTime', width: 50, align: 'left', formatter: "date", formatoptions: { srcformat: 'Y-m-d H:i', newformat: 'Y-m-d H:i' } },
+                { label: 'Thời gian tạo', name: 'CreateTime', width: 90, align: 'left', formatter: "date", formatoptions: { srcformat: 'Y-m-d H:i', newformat: 'Y-m-d H:i' } },
                 { label: 'Kết chuyển tồn kho số lượng', name: 'kcsl', hidden: true },
                 { label: 'productId', name: 'productId', hidden: true }
             ],

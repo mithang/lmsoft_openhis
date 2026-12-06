@@ -53,7 +53,7 @@
             colModel: [
                 { label: "Khóa chính", name: "Id", hidden: true, key: true },
                 {
-                    label: "Loại công ty", name: "supplierType", width: 70, align: "center",
+                    label: "Loại công ty", name: "supplierType", width: 85, align: "center",
                     formatter: function (cellvalue) {
                         switch (cellvalue) {
                             case @((int)EnumSupplierType.Other):
@@ -73,7 +73,7 @@
                 { label: 'Điện thoại', name: 'tel', width: 80, align: 'left' },
                 { label: 'Fax', name: 'fax', width: 80, align: 'left' },
                 { label: 'Ngân hàng', name: 'khh', width: 110, align: 'left' },
-                { label: 'Số tài khoản ngân hàng', name: 'khhzh', width: 100, align: 'left' },
+                { label: 'Số tài khoản ngân hàng', name: 'khhzh', width: 150, align: 'left' },
                 {
                     label: "Hiệu lực", name: "zt", width: 50, align: "center",
                     formatter: function (cellvalue) { return cellvalue === "1" ? "<i class=\"fa fa-toggle-on\"></i>" : "<i class=\"fa fa-toggle-off\"></i>"; }

@@ -264,28 +264,28 @@
             unwritten: false,
             colModel: [
                 { label: 'Loại vật tư', name: 'lbmc', width: 70, align: 'left' },
-                { label: 'Số phiếu giao hàng', name: 'deliveryNo', width: 80, align: 'left' },
+                { label: 'Số phiếu giao hàng', name: 'deliveryNo', width: 125, align: 'left' },
                 { label: 'Tên vật tư', name: 'wzmc', width: 110, align: 'left' },
                 { label: 'Quy cách', name: 'gg', width: 80, align: 'left' },
                 { label: 'Số lượng', name: 'sl', width: 60, align: 'left' },
                 { label: 'Đơn vị', name: 'unitName', width: 50, align: 'center' },
-                { label: 'Tồn kho hiện tại', name: 'slstr', width: 70, align: 'right' },
-                { label: 'Đơn giá bán lẻ', name: 'lsj', width: 70, align: 'right' },
+                { label: 'Tồn kho hiện tại', name: 'slstr', width: 105, align: 'right' },
+                { label: 'Đơn giá bán lẻ', name: 'lsj', width: 95, align: 'right' },
                 { label: 'Tổng bán lẻ', name: 'lsze', width: 70, align: 'right' },
-                { label: 'Đơn giá xuất kho', name: 'jj', width: 70, align: 'right' },
+                { label: 'Đơn giá xuất kho', name: 'jj', width: 110, align: 'right' },
                 {
-                    label: 'Số tiền xuất kho', name: 'zje', width: 80, align: 'right',
+                    label: 'Số tiền xuất kho', name: 'zje', width: 105, align: 'right',
                     formatter: function (cellvalue) {
                         return cellvalue ? parseFloat(cellvalue).toFixed(2) : "0.00";
                     }
                 },
-                { label: 'Hệ số quy đổi', name: 'zhyz', width: 60, align: 'center' },
+                { label: 'Hệ số quy đổi', name: 'zhyz', width: 90, align: 'center' },
                 { label: 'Số lô', name: 'ph', width: 100, align: 'center' },
                 { label: 'Lô', name: 'pc', width: 100, align: 'center' },
-                { label: 'Hạn sử dụng', name: 'yxq', width: 70, align: 'center' },
+                { label: 'Hạn sử dụng', name: 'yxq', width: 85, align: 'center' },
                 { label: 'Ghi chú', name: 'remark', width: 100, align: 'left' },
                 { label: 'Nhà sản xuất', name: 'sccj', width: 100, align: 'left' },
-                { label: 'Ngày sản xuất', name: 'scrq', width: 70, align: 'left' },
+                { label: 'Ngày sản xuất', name: 'scrq', width: 95, align: 'left' },
                 { label: 'productId', name: 'productId', hidden: true },
                 { label: "kykcsl", name: "kykcsl", hidden: true },
                 { label: 'bmdwmc', name: 'bmdwmc', hidden: true },
@@ -487,7 +487,7 @@
                 return "keyword=" + $("#deliveryNo").val();
             },
             colModel: [
-                { label: 'Số phiếu giao hàng', name: 'deliveryNo', width: 150, align: "center" },
+                { label: 'Số phiếu giao hàng', name: 'deliveryNo', width: 155, align: "center" },
                 { label: 'Số phiếu', name: 'djh', width: 180, align: "center" },
                 {
                     label: 'Trạng thái duyệt', name: 'shzt', width: 80, align: 'left', formatter: function (val) {
@@ -622,8 +622,8 @@
                 label: 'Tổng giá nhập', name: 'jjzje', width: 90,
                 formatter: function (cellvalue) { return cellvalue.toFixed(2); }
             },
-            { label: 'Hạn sử dụng', name: 'yxq', width: 100, formatter: "date", formatoptions: { srcformat: 'Y-m-d', newformat: 'Y-m-d' } },
-            { label: 'Ngày sản xuất', name: 'scrq', width: 100, formatter: "date", formatoptions: { srcformat: 'Y-m-d', newformat: 'Y-m-d' } },
+            { label: 'Hạn sử dụng', name: 'yxq', width: 105, formatter: "date", formatoptions: { srcformat: 'Y-m-d', newformat: 'Y-m-d' } },
+            { label: 'Ngày sản xuất', name: 'scrq', width: 105, formatter: "date", formatoptions: { srcformat: 'Y-m-d', newformat: 'Y-m-d' } },
             { label: 'kykcsl', name: 'kykcsl', hidden: true },
             { label: 'fph', name: 'fph', hidden: true },
             { label: 'kcsl', name: 'kcsl', hidden: true }

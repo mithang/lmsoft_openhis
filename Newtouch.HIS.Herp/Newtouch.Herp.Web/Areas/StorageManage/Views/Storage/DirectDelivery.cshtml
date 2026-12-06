@@ -174,9 +174,9 @@
             colModel: [
                 { label: "Loại", name: "lbmc", width: 80, align: 'left' },
                 { label: 'Tên vật tư', name: 'wzmc', width: 170, align: 'left' },
-                { label: 'Số lượng', name: 'sl', width: 50, align: 'right' },
+                { label: 'Số lượng', name: 'sl', width: 65, align: 'right' },
                 { label: 'Đơn vị', name: 'unitName', width: 40, align: 'center' },
-                { label: 'Tồn kho khả dụng', name: 'slstr', width: 60, align: 'right' },
+                { label: 'Tồn kho khả dụng', name: 'slstr', width: 115, align: 'right' },
                 {
                     label: 'Giá bán lẻ', name: 'lsj', width: 70, align: 'right',
                     formatter: function (cellvalue) {
@@ -184,15 +184,15 @@
                     }
                 },
                 {
-                    label: 'Tổng giá bán lẻ', name: 'lsze', width: 70, align: 'right',
+                    label: 'Tổng giá bán lẻ', name: 'lsze', width: 100, align: 'right',
                     formatter: function (cellvalue) {
                         return cellvalue ? parseFloat(cellvalue).toFixed(2) : "0.00";
                     }
                 },
-                { label: 'Quy cách', name: 'gg', width: 50, align: 'left' },
+                { label: 'Quy cách', name: 'gg', width: 65, align: 'left' },
                 { label: 'Số lô', name: 'ph', width: 100, align: 'center' },
                 { label: 'Lô', name: 'pc', width: 110, align: 'center' },
-                { label: 'Hạn sử dụng', name: 'yxq', width: 70, align: 'center' },
+                { label: 'Hạn sử dụng', name: 'yxq', width: 85, align: 'center' },
                 { label: 'Nhà sản xuất', name: 'sccj', width: 120, align: 'left' },
                 { label: "productId", name: "productId", hidden: true, key: true },
                 { label: "rkbm", name: "rkbm", hidden: true },
@@ -486,7 +486,7 @@
             { label: 'Loại', name: 'lbmc', width: 120, align: "left" },
             { label: 'Tên', name: 'name', width: 200, align: "left" },
             { label: 'Tồn kho', name: 'slstr', width: 100, align: "right" },
-            { label: 'Quy cách', name: 'gg', width: 120, align: "right" },
+            { label: 'Quy cách', name: 'gg', width: 125, align: "right" },
             {
                 label: 'Giá bán lẻ', name: 'bmlsj', width: 90, align: "right",
                 formatter: function (cellvalue) { return cellvalue.toFixed(4); }
@@ -558,7 +558,7 @@
         colModel: [
             { label: 'Số lô', name: 'ph', width: 120 },
             { label: 'Lô', name: 'pc', width: 200 },
-            { label: 'Số lượng', name: 'slstr', width: 100 },
+            { label: 'Số lượng', name: 'slstr', width: 105 },
             {
                 label: 'Giá nhập', name: 'bmjj', width: 90,
                 formatter: function (cellvalue) { return cellvalue.toFixed(4); }
@@ -567,7 +567,7 @@
                 label: 'Tổng giá nhập', name: 'jjzje', width: 90,
                 formatter: function (cellvalue) { return cellvalue.toFixed(2); }
             },
-            { label: 'Hạn sử dụng', name: 'yxq', width: 80, formatter: "date", formatoptions: { srcformat: 'Y-m-d', newformat: 'Y-m-d' } },
+            { label: 'Hạn sử dụng', name: 'yxq', width: 85, formatter: "date", formatoptions: { srcformat: 'Y-m-d', newformat: 'Y-m-d' } },
             { label: 'Ngày sản xuất', name: 'scrq', width: 100, formatter: "date", formatoptions: { srcformat: 'Y-m-d', newformat: 'Y-m-d' } },
             { label: 'kykcsl', name: 'kykcsl', hidden: true },
             { label: 'fph', name: 'fph', hidden: true },

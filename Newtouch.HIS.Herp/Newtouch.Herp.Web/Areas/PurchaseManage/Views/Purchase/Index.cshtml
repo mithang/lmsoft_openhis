@@ -156,8 +156,8 @@
                     }
                 },
                 { label: 'Số đơn hàng', name: 'ddbh', width: 120, align: 'left' },
-                { label: 'Số kế hoạch của bệnh viện', name: 'yyjhdh', width: 120, align: 'left' },
-                { label: 'Ngày giao hàng muộn nhất', name: 'zwdhrq', width: 120, align: 'left' },
+                { label: 'Số kế hoạch của bệnh viện', name: 'yyjhdh', width: 165, align: 'left' },
+                { label: 'Ngày giao hàng muộn nhất', name: 'zwdhrq', width: 165, align: 'left' },
                 {
                     label: 'Trạng thái đơn hàng', name: 'ddzt', width: 120, align: 'left', formatter: function (cellvalue) {
                         if (cellvalue == 1) return 'Đã lưu';
@@ -167,7 +167,7 @@
                     }
                 },
                 {
-                    label: 'Phương thức mua sắm', name: 'cgfs', width: 120, align: 'left', formatter: function (cellvalue) {
+                    label: 'Phương thức mua sắm', name: 'cgfs', width: 145, align: 'left', formatter: function (cellvalue) {
                         if (cellvalue == 1) return 'Mua sắm ngoài hệ thống';
                         else if (cellvalue == 2) return 'Mua sắm theo hệ thống';
                         else return '';
@@ -175,7 +175,7 @@
                 },
                 { label: 'Mã hệ thống', name: 'xtbm', width: 120, align: 'left' },
                 {
-                    label: 'Có kèm dịch vụ đi kèm không', name: 'cgfs', width: 120, align: 'left', formatter: function (cellvalue) {
+                    label: 'Có kèm dịch vụ đi kèm không', name: 'cgfs', width: 180, align: 'left', formatter: function (cellvalue) {
                         if (cellvalue == 0) return 'Không';
                         else if (cellvalue == 1) return 'Có';
                         else return '';
@@ -241,19 +241,19 @@
             { label: 'Số thứ tự', name: 'sxh', width: 60, align: 'left' },
             { label: 'Tên vật tư', name: 'productmc', width: 80, align: 'left' },
             { label: 'Loại mua sắm', name: 'cglxmc', width: 80, align: 'left' },
-            { label: 'Mã thống nhất vật tư tiêu hao', name: 'hctbdm', width: 80, align: 'left' },
-            { label: 'Mã phân loại vật tư tiêu hao', name: 'hcxfdm', width: 80, align: 'left' },
-            { label: 'Mã nội bộ bệnh viện', name: 'yybddm', width: 80, align: 'left' },
-            { label: 'Quy cách mẫu mã mua sắm', name: 'cgggxh', width: 80, align: 'left' },
-            { label: 'Giải thích giao hàng', name: 'pssm', width: 80, align: 'left' },
-            { label: 'Số lượng mua sắm', name: 'cgsl', width: 80, align: 'left' },
-            { label: 'Đơn giá mua sắm', name: 'cgdj', width: 80, align: 'left' },
-            { label: 'Mã doanh nghiệp', name: 'qybm', width: 80, align: 'left' },
+            { label: 'Mã thống nhất vật tư tiêu hao', name: 'hctbdm', width: 180, align: 'left' },
+            { label: 'Mã phân loại vật tư tiêu hao', name: 'hcxfdm', width: 170, align: 'left' },
+            { label: 'Mã nội bộ bệnh viện', name: 'yybddm', width: 125, align: 'left' },
+            { label: 'Quy cách mẫu mã mua sắm', name: 'cgggxh', width: 170, align: 'left' },
+            { label: 'Giải thích giao hàng', name: 'pssm', width: 125, align: 'left' },
+            { label: 'Số lượng mua sắm', name: 'cgsl', width: 120, align: 'left' },
+            { label: 'Đơn giá mua sắm', name: 'cgdj', width: 115, align: 'left' },
+            { label: 'Mã doanh nghiệp', name: 'qybm', width: 110, align: 'left' },
             { label: 'Có gấp không', name: 'sfjjmc', width: 80, align: 'left' },
-            { label: 'Yêu cầu giao hàng', name: 'psyqmc', width: 80, align: 'left' },
-            { label: 'Dấu hiệu giao hàng nhiều lần', name: 'dcpsbsmc', width: 80, align: 'left' },
-            { label: 'Thông tin vị trí kho', name: 'cwxx', width: 80, align: 'left' },
-            { label: 'Giải thích ghi chú', name: 'bzsm', width: 80, align: 'left' },
+            { label: 'Yêu cầu giao hàng', name: 'psyqmc', width: 120, align: 'left' },
+            { label: 'Dấu hiệu giao hàng nhiều lần', name: 'dcpsbsmc', width: 180, align: 'left' },
+            { label: 'Thông tin vị trí kho', name: 'cwxx', width: 120, align: 'left' },
+            { label: 'Giải thích ghi chú', name: 'bzsm', width: 115, align: 'left' },
         ]
     });
 

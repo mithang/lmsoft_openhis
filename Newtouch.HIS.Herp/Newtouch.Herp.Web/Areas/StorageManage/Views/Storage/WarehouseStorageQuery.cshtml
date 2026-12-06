@@ -225,7 +225,7 @@
                         return val.toFixed(4);
                     }
                 },
-                { label: 'Đơn vị đơn giá', name: 'bmdwmc', width: 60, align: 'center', hidden: true },
+                { label: 'Đơn vị đơn giá', name: 'bmdwmc', width: 95, align: 'center', hidden: true },
                 {
                     label: 'Tổng bán lẻ', name: 'lsze', width: 80, align: 'right', hidden: true,
                     formatter: function (val) {
@@ -233,13 +233,13 @@
                     }
                 },
                 {
-                    label: 'Tổng giá nhập', name: 'jjze', width: 80, align: 'right',
+                    label: 'Tổng giá nhập', name: 'jjze', width: 95, align: 'right',
                     formatter: function (val) {
                         return val.toFixed(2);
                     }
                 },
                 { label: 'Thương hiệu', name: 'brand', width: 100, align: 'center' },
-                { label: 'Hạn sử dụng', name: 'yxqStr', width: 70, align: 'left', hidden: true },
+                { label: 'Hạn sử dụng', name: 'yxqStr', width: 85, align: 'left', hidden: true },
                 { label: 'Nhà sản xuất', name: 'sccj', width: 150, align: 'left' },
                 { label: "productId", name: "productId", hidden: true, key: true }
             ],
@@ -274,24 +274,24 @@
                 { label: 'Tên', name: 'wzmc', width: 180, align: 'left' },
                 { label: 'Số lô', name: 'ph', width: 120, align: 'left' },
                 { label: 'Lô', name: 'pc', width: 120, align: 'left' },
-                { label: 'Số lượng tồn kho', name: 'bmkcslStr', width: 80, align: 'right' },
-                { label: 'Số lượng đóng băng', name: 'bmdjslStr', width: 80, align: 'right' },
+                { label: 'Số lượng tồn kho', name: 'bmkcslStr', width: 115, align: 'right' },
+                { label: 'Số lượng đóng băng', name: 'bmdjslStr', width: 130, align: 'right' },
                 {
                     label: 'Đơn giá nhập', name: 'jj', width: 80, align: 'right',
                     formatter: function (cellvalue) {
                         return cellvalue ? parseFloat(cellvalue).toFixed(4) : "0.0000";
                     }
                 },
-                { label: 'Đơn vị đơn giá', name: 'bmdwmc', width: 70, align: 'center' },
+                { label: 'Đơn vị đơn giá', name: 'bmdwmc', width: 95, align: 'center' },
                 {
-                    label: 'Tổng giá nhập', name: 'jjze', width: 80, align: 'right',
+                    label: 'Tổng giá nhập', name: 'jjze', width: 95, align: 'right',
                     formatter: function (cellvalue) {
                         return cellvalue ? parseFloat(cellvalue).toFixed(2) : "0.00";
                     }
                 },
-                { label: 'Hạn sử dụng', name: 'yxq', width: 70, align: 'left', formatter: "date", formatoptions: { srcformat: 'Y-m-d', newformat: 'Y-m-d' } },
+                { label: 'Hạn sử dụng', name: 'yxq', width: 85, align: 'left', formatter: "date", formatoptions: { srcformat: 'Y-m-d', newformat: 'Y-m-d' } },
                 {
-                    label: 'Trạng thái', name: 'zt', width: 50, align: 'center', formatter: function (val, options) {
+                    label: 'Trạng thái', name: 'zt', width: 70, align: 'center', formatter: function (val, options) {
                         return val === "1" ? "<i rowId=" + options.rowId + " onclick='operateZt(this)' class=\"fa fa-toggle-on\"></i>" : "<i rowId=" + options.rowId + " onclick='operateZt(this)' class=\"fa fa-toggle-off\"></i>";
                     }
                 },

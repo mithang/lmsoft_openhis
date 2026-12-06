@@ -250,7 +250,7 @@
                 { label: 'Thao tác', name: 'operate', width: 50, align: 'center' },
 
                 {
-                    label: 'Số thứ tự', name: 'sxh', width: 51, align: 'center', formatter: function (cellvalue, options, cell) {
+                    label: 'Số thứ tự', name: 'sxh', width: 65, align: 'center', formatter: function (cellvalue, options, cell) {
                         var rowId = options.rowId;
                         var sxh = rowId.replace("jqg", "");
                         return sxh;
@@ -275,17 +275,17 @@
                         ]
                     }
                 },
-                { label: 'Mã thống nhất vật tư tiêu hao', name: 'hctbdm', width: 75, align: 'center', editable: true, editwidth: '100%' },
-                { label: 'Mã phân loại vật tư tiêu hao', name: 'hcxfdm', width: 75, align: 'center', editable: true, editwidth: '100%' },
-                { label: 'Mã nội bộ bệnh viện', name: 'yybddm', width: 75, align: 'center', editable: true, editwidth: '100%' },
-                { label: 'Quy cách mẫu mã mua sắm', name: 'cgggxh', width: 75, align: 'center', editable: true, editwidth: '100%' },
-                { label: 'Giải thích giao hàng', name: 'pssm', width: 75, align: 'center', editable: true, editwidth: '100%' },
-                { label: 'Số lượng mua sắm', name: 'cgsl', width: 75, align: 'center', editable: true, editwidth: '100%' },
-                { label: 'Đơn giá mua sắm', name: 'cgdj', width: 75, align: 'center', editable: true, editwidth: '100%' },
+                { label: 'Mã thống nhất vật tư tiêu hao', name: 'hctbdm', width: 180, align: 'center', editable: true, editwidth: '100%' },
+                { label: 'Mã phân loại vật tư tiêu hao', name: 'hcxfdm', width: 170, align: 'center', editable: true, editwidth: '100%' },
+                { label: 'Mã nội bộ bệnh viện', name: 'yybddm', width: 125, align: 'center', editable: true, editwidth: '100%' },
+                { label: 'Quy cách mẫu mã mua sắm', name: 'cgggxh', width: 170, align: 'center', editable: true, editwidth: '100%' },
+                { label: 'Giải thích giao hàng', name: 'pssm', width: 125, align: 'center', editable: true, editwidth: '100%' },
+                { label: 'Số lượng mua sắm', name: 'cgsl', width: 120, align: 'center', editable: true, editwidth: '100%' },
+                { label: 'Đơn giá mua sắm', name: 'cgdj', width: 115, align: 'center', editable: true, editwidth: '100%' },
                 { label: 'Mã doanh nghiệp', name: 'qybm', width: 75, align: 'center', editable: true, editwidth: '100%', hidden: true, },
                 { label: 'sfjjjjjjjj', name: 'sfjjjjjjjj', editwidth: '', align: 'center', editable: true, hidden: true },  //Không được bỏ
                 {
-                    label: '<span class="required">*</span>Có gấp không', name: 'sfjj', width: 80, align: 'center', editable: true, editwidth: "100%", edittype: "select", editoptions: {
+                    label: '<span class="required">*</span>Có gấp không', name: 'sfjj', width: 110, align: 'center', editable: true, editwidth: "100%", edittype: "select", editoptions: {
                         dataEvents: [
                             {
                                 type: 'change',
@@ -319,7 +319,7 @@
                 },
                 { label: 'dcpsbsssssss', name: 'dcpsbsssssss', editwidth: '', align: 'center', editable: true, hidden: true },  //Không được bỏ
                 {
-                    label: '<span class="required">*</span>Giao hàng nhiều lần', name: 'dcpsbs', width: 60, align: 'center', editable: true, editwidth: "100%", edittype: "select", editoptions: {
+                    label: '<span class="required">*</span>Giao hàng nhiều lần', name: 'dcpsbs', width: 150, align: 'center', editable: true, editwidth: "100%", edittype: "select", editoptions: {
                         dataEvents: [
                             {
                                 type: 'change',
@@ -334,8 +334,8 @@
                         ]
                     }
                 },
-                { label: 'Thông tin vị trí kho', name: 'cwxx', width: 75, align: 'center', editable: true, editwidth: '100%' },
-                { label: 'Giải thích ghi chú', name: 'bzsm', width: 75, align: 'center', editable: true, editwidth: '100%' },
+                { label: 'Thông tin vị trí kho', name: 'cwxx', width: 120, align: 'center', editable: true, editwidth: '100%' },
+                { label: 'Giải thích ghi chú', name: 'bzsm', width: 115, align: 'center', editable: true, editwidth: '100%' },
 
 
                 
@@ -506,9 +506,9 @@
                     }
                 },
                 { label: 'Đơn vị', name: 'bmdwmc', width: 50 },
-                { label: 'Mã thống nhất vật tư tiêu hao', name: 'gjybdm', width: 50, hidden: true},
-                { label: 'Mã phân loại vật tư tiêu hao', name: 'hcgjybdm', width: 50, hidden: true},
-                { label: 'Mã nội bộ bệnh viện', name: 'productCode', width: 50, hidden: true},
+                { label: 'Mã thống nhất vật tư tiêu hao', name: 'gjybdm', width: 180, hidden: true},
+                { label: 'Mã phân loại vật tư tiêu hao', name: 'hcgjybdm', width: 170, hidden: true},
+                { label: 'Mã nội bộ bệnh viện', name: 'productCode', width: 125, hidden: true},
                 { label: 'Id', name: 'Id', hidden: true },
                 { label: 'kykcsl', name: 'kykcsl', hidden: true },
                 { label: 'zhyz', name: 'zhyz', hidden: true },
