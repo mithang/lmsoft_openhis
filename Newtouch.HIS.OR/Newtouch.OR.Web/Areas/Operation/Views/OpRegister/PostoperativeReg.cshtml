@@ -5,6 +5,13 @@
     Layout = (ViewData["OrEmbeddedPartial"] as bool?) == true ? null : "~/Views/Shared/_Index.cshtml";
 }
 
+<style>
+    /* K19-02e: nhan formTitle 105px cat (toi 177px) — wrap giu nguyen layout 3 cot */
+    table.form th.formTitle {
+        white-space: normal !important;
+    }
+</style>
+
 <script src="@MvcHelper.GetStaticResourceScriptUrl("~/js/validate/jquery.validate.min.js")"></script>
 
 <form id="formregister">

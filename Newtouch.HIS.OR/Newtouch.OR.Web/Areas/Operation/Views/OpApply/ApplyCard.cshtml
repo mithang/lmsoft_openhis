@@ -6,6 +6,13 @@
     // Partial -> Layout=null khi nhung; mo truc tiep -> _Index (du jQuery).
     Layout = (ViewData["OrEmbeddedPartial"] as bool?) == true ? null : "~/Views/Shared/_Index.cshtml";
 }
+<style>
+    /* K19-02a: nhan formTitle 105px cat 'Chẩn đoán nhập viện:' (125px) — wrap + min-width 130px */
+    table.form th.formTitle {
+        white-space: normal !important;
+        min-width: 130px;
+    }
+</style>
 @*<div class="panel-heading">
     <span style="font-weight:bold;">Chi tiết bệnh nhân</span>
 </div>*@

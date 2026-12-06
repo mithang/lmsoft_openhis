@@ -4,6 +4,11 @@
 	Layout = "~/Views/Shared/_Index.cshtml";
 }
 <style>
+	/* K19-02d: nhan formTitle 105px cat (toi 141px) + 216px cat 'Thời gian phẫu thuật được đăng ký:' (224px) */
+	table.form th.formTitle {
+		white-space: normal !important;
+		min-width: 145px;
+	}
 	body {
 		filter: drop-shadow(0 1em 1em rgba(0, 0, 0, 0.2));
 		background: #fff;

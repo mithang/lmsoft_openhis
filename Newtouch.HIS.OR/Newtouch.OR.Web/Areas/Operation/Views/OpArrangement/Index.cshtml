@@ -5,6 +5,10 @@
     Layout = "~/Views/Shared/_Index.cshtml";
 }
 <style>
+    /* K19-02c: nhan filter 90px cat — wrap (td 'Ngày phẫu thuật:'/'Trạng thái phẫu thuật:', th 'Tên bệnh nhân/Số nhập viện:') */
+    #toolbar table.form th.formTitle, #toolbar table.form td.formTitle {
+        white-space: normal !important;
+    }
     .container {
         background-color: #ffffff !important;
         height: 100vh; /*Chiều cao của phần tử bằng window chiều cao*/

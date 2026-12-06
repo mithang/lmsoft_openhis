@@ -202,14 +202,14 @@
                 { label: "Id", name: "Id", hidden: true },
                 { label: "ApplyId", name: "ApplyId", key: true, hidden: true },
                 { label: "Họ tên", name: "xm", width: 50, align: 'left' },
-                { label: "Số nhập viện", name: "zyh", width: 50, align: 'left' },
+                { label: "Số nhập viện", name: "zyh", width: 85, align: 'left' },
                 //{ label: "Khoa", name: "bq", width: 80, align: 'left' },
                 //{ label: "Số giường", name: "ch", width: 60, align: 'left' },
                 { label: "Ngày phẫu thuật", name: "sssj", width: 120, align: 'left', formatter: "date", formatoptions: { srcformat: 'Y-m-d H:i:s', newformat: 'Y-m-d H:i:s' } },
                 //{ label: "Số đăng ký", name: "ssxh", width: 110, align: 'left' },
                 { label: "Tên phẫu thuật", name: "ssmc", width: 100, align: 'left' },
                 {
-                    label: "Trạng thái đăng ký", name: "djzt", width: 60, align: 'left', formatter: function (val) {
+                    label: "Trạng thái đăng ký", name: "djzt", width: 115, align: 'left', formatter: function (val) {
                         if (val == 1) {
                             return "Chờ đăng ký";
                         }
