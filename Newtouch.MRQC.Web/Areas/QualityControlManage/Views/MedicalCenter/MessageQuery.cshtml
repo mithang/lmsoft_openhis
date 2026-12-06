@@ -62,32 +62,32 @@
                 { label: "Người gửi", name: "SendFrom", width: 80, align: "left", },
                 { label: "Thời gian gửi", name: "CreateTime", width: 120, align: "left", formatter: "date", formatoptions: { srcformat: 'Y-m-d H:i:s', newformat: 'Y-m-d H:i:s' } },
                 { label: "Người nhận", name: "Recipient", width: 80, align: "left", },
-                { label: "Loại người nhận", name: "RecipientType", width: 80, align: "left", formatter: function (val) {
+                { label: "Loại người nhận", name: "RecipientType", width: 105, align: "left", formatter: function (val) {
                     return $.enum.getDescByValue("RecipientTypeEnum", val);
                 } },
                 { label: "Nội dung chi tiết", name: "Content", width: 200, align: "left", },
                 { label: "Dữ liệu liên quan nội dung", name: "ContentData", width: 200, align: "left", },
                 {
-                    label: "Trạng thái tin nhắn", name: "NoticeStu", width: 80, align: "left", formatter: function (val) {
+                    label: "Trạng thái tin nhắn", name: "NoticeStu", width: 120, align: "left", formatter: function (val) {
                         return $.enum.getDescByValue("NoticeStuEnum",val);
                     }
                 },
                 {
-                    label: "Loại nghiệp vụ nhóm tin nhắn", name: "GroupYwlx", width: 80, align: "left", formatter: function (val) {
+                    label: "Loại nghiệp vụ nhóm tin nhắn", name: "GroupYwlx", width: 185, align: "left", formatter: function (val) {
                         return $.enum.getDescByValue("GroupYwlxEnum", val);
                     }
                 },
                 {
-                    label: "Phạm vi thông báo tin nhắn", name: "NoticeRange", width: 80, align: "left", formatter: function (val) {
+                    label: "Phạm vi thông báo tin nhắn", name: "NoticeRange", width: 170, align: "left", formatter: function (val) {
                         return $.enum.getDescByValue("MsgNoticeRangeEnum", val);
                     }
                 },
                 {
-                    label: "Loại thực thi hàng đợi", name: "QueueExecType", width: 80, align: "left", formatter: function (val) {
+                    label: "Loại thực thi hàng đợi", name: "QueueExecType", width: 140, align: "left", formatter: function (val) {
                         return $.enum.getDescByValue("MsgQueueExecTypeEnum", val);
                     }
                 },
-                { label: "Biểu thức thực thi", name: "ExecCron", width: 100, align: "left", },
+                { label: "Biểu thức thực thi", name: "ExecCron", width: 115, align: "left", },
             ],
             pager: "#gridPager",
             sortname: " CreateTime desc",

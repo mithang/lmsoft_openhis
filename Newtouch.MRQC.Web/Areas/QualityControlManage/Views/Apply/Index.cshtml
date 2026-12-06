@@ -60,26 +60,26 @@
             colModel: [
                 { label: "Id", name: "Id", hidden: true, key: true },
                 { label: "Khoa đăng ký", name: "ApplyDeptName", width: 100, align: "left", },
-                { label: "Số giường", name: "Bed", width: 60, align: "left", },
+                { label: "Số giường", name: "Bed", width: 75, align: "left", },
                 { label: "Họ tên", name: "PatName", width: 80, align: "left", },
-                { label: "Bác sĩ đăng ký", name: "ApplyDoctorName", width: 80, align: "left", },
+                { label: "Bác sĩ đăng ký", name: "ApplyDoctorName", width: 95, align: "left", },
                 {
                     label: "Loại đăng ký", name: "ApplyType", width: 80, align: "left", formatter: function (val) {
                         return $.enum.getDescByValue("ApplyTypeEnum", val);
                     }
                 },
                 { label: "Tên hồ sơ đăng ký", name: "MedicalName", width: 120, align: "left", },
-                { label: "Thời gian hoàn thành kiểm soát chất lượng hồ sơ", name: "CompletionDate", width: 120, align: "left", formatter: "date", formatoptions: { srcformat: 'Y-m-d H:i:s', newformat: 'Y-m-d H:i:s' } },
+                { label: "Thời gian hoàn thành kiểm soát chất lượng hồ sơ", name: "CompletionDate", width: 295, align: "left", formatter: "date", formatoptions: { srcformat: 'Y-m-d H:i:s', newformat: 'Y-m-d H:i:s' } },
                 { label: "Thời gian đăng ký", name: "ApplyDate", width: 120, align: "left", formatter: "date", formatoptions: { srcformat: 'Y-m-d H:i:s', newformat: 'Y-m-d H:i:s' } },
-                { label: "Thời gian hoàn thành đăng ký", name: "ApplyCompletionDate", width: 120, align: "left", formatter: "date", formatoptions: { srcformat: 'Y-m-d H:i:s', newformat: 'Y-m-d H:i:s' } },
-                { label: "Lý do đăng ký", name: "ApplyReason", width: 80, align: "left", },
+                { label: "Thời gian hoàn thành đăng ký", name: "ApplyCompletionDate", width: 185, align: "left", formatter: "date", formatoptions: { srcformat: 'Y-m-d H:i:s', newformat: 'Y-m-d H:i:s' } },
+                { label: "Lý do đăng ký", name: "ApplyReason", width: 95, align: "left", },
                 {
-                    label: "Trạng thái đăng ký", name: "ApplyStatus", width: 80, align: "left", formatter: function (val) {
+                    label: "Trạng thái đăng ký", name: "ApplyStatus", width: 120, align: "left", formatter: function (val) {
                         return $.enum.getDescByValue("ApplyStatusEnum", val);
                     }
                 },
-                { label: "Khoa phê duyệt", name: "ApproverDeptName", width: 80, align: "left", },
-                { label: "Người phê duyệt", name: "ApproverName", width: 80, align: "left", },
+                { label: "Khoa phê duyệt", name: "ApproverDeptName", width: 100, align: "left", },
+                { label: "Người phê duyệt", name: "ApproverName", width: 110, align: "left", },
                 {
                     label: "Thời gian phê duyệt", name: "ApprovalDate", width: 120, align: "left", formatter: "date", formatoptions: { srcformat: 'Y-m-d H:i:s', newformat: 'Y-m-d H:i:s' }
                 },
