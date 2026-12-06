@@ -4,6 +4,14 @@
     Layout = "~/Views/Shared/_Form.cshtml";
 }
 
+<style>
+    /* K17-04: 2 nhan formTitle bi cat (rộng nhất 115px trong ô 105px); cho xuong dong + min-width (mau K6-04). */
+    #form1 table.form th.formTitle {
+        white-space: normal;
+        min-width: 150px;
+    }
+</style>
+
 <form id="form1">
     <table class="form" style="width:95%;">
         <tr>

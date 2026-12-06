@@ -36,6 +36,11 @@
     .hide {
         display: none;
     }
+    /* K17-06b: nhan "Khoảng thời gian phiếu yêu cầu:" bi cat 187>105 (2 cho); dong label la user-code (1d15b68c) nen workaround bang CSS override (mau K16-L3), KHONG sua dong do. */
+    #formPatSer table.form th.formTitle {
+        white-space: normal;
+        min-width: 190px;
+    }
 </style>
 <form id="formPatSer" style="margin:2px;margin-top:10px;">
 	<div style="background-color: #e9f6fe !important;height:36px;width:100%">

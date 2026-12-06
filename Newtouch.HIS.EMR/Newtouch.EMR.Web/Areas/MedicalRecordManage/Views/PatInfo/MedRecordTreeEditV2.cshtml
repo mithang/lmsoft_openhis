@@ -184,7 +184,7 @@
                     label: 'Mẫu tên', name: 'mbmc', width: 230, align: 'left'
                 },
                 {
-                    label: "Nguồn", name: "Memo", width: 30, align: 'left', formatter: function (val) {
+                    label: "Nguồn", name: "Memo", width: 50, align: 'left', formatter: function (val) {
                         if (val != "" && val != null) {
                             return "[Chuyển]";
                         }
@@ -194,7 +194,7 @@
                     }
                 },
                 {
-                    label: "Tính chất mẫu", name: "Isempty", width: 60, align: "center", formatter: function (cellvalue) {
+                    label: "Tính chất mẫu", name: "Isempty", width: 95, align: "center", formatter: function (cellvalue) {
                         if (cellvalue == "1")
                             return "Mẫu trống";
                         else

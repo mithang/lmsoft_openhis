@@ -434,22 +434,22 @@
             height: $(window).height() - 150,
             colModel: [
                 { label: 'jzId', name: 'jzId', hidden: true, key: true },
-                { label: 'Loại bệnh nhân', name: 'brxzmc', width: 60, align: 'left' },                
+                { label: 'Loại bệnh nhân', name: 'brxzmc', width: 100, align: 'left' },                
                 { label: 'Họ tên', name: 'xm', width: 80, align: 'left' },
                 {
-                    label: 'Giới tính', name: 'xb', width: 30, align: 'center'
+                    label: 'Giới tính', name: 'xb', width: 60, align: 'center'
                 },
                 { label: 'Tuổi', name: 'nlshow', width: 50, align: 'center' },
                 //{ label: 'Ngày tháng năm sinh', name: 'csny', width: 100, align: 'center', formatter: "date", formatoptions: { srcformat: 'Y-m-d', newformat: 'Y-m-d' } },
-                { label: 'Ngày đăng ký khám', name: 'ghsj', width: 100, align: 'left', formatter: "date", formatoptions: { srcformat: 'Y-m-d', newformat: 'Y-m-d' }},
+                { label: 'Ngày đăng ký khám', name: 'ghsj', width: 125, align: 'left', formatter: "date", formatoptions: { srcformat: 'Y-m-d', newformat: 'Y-m-d' }},
                 { label: 'Khoa', name: 'ghksmc', width: 100, align: 'left' },
                 { label: 'Bác sĩ', name: 'ghys', width: 60, align: 'left' },
                 {
-                    label: 'Trạng thái khám bệnh', name: 'jzzt', width: 50, align: 'left', formatter: function (val, option, row) {
+                    label: 'Trạng thái khám bệnh', name: 'jzzt', width: 135, align: 'left', formatter: function (val, option, row) {
                         return $.enum.getDescByValue("EnumJzzt", val);
                     }
                 },
-                { label: 'Số khám ngoại trú', name: 'mzh', width: 50, align: 'left' },
+                { label: 'Số khám ngoại trú', name: 'mzh', width: 115, align: 'left' },
                 { label: 'RecordStu', name: 'RecordStu', hidden: true },
             ],
             pager: "#gridPagerPat",
