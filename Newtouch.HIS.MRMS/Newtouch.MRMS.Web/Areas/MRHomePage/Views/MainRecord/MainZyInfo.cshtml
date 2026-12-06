@@ -3,6 +3,8 @@
     Layout = (ViewData["MrmsEmbeddedPartial"] as bool?) == true ? null : "~/Views/Shared/_Index.cshtml";
 }
 <style>
+    /* K18-02: form labels clipped at 105px (15 labels, longest 379px) — allow wrap. */
+    #dv_zyinfo table.form th.formTitle { white-space: normal; }
     #dv_zyinfo input {
         border-top: none;
         border-left: none;

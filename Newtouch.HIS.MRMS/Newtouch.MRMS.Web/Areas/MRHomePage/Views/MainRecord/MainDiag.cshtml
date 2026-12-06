@@ -2,6 +2,10 @@
 @{
     Layout = (ViewData["MrmsEmbeddedPartial"] as bool?) == true ? null : "~/Views/Shared/_Index.cshtml";
 }
+<style>
+    /* K18-03: form labels clipped at 105px (3 labels) — allow wrap. */
+    #dv_edit_diag table.form th.formTitle { white-space: normal; }
+</style>
 <div id="dv_edit_diag">
     <div style="width:65%;float:left;padding-left:10px;">
         <table id="gridzdList"></table>

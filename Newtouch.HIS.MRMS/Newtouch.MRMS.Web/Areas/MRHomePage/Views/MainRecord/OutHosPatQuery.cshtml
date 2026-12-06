@@ -3,6 +3,10 @@
     ViewBag.Title = "Truy vấn bệnh nhân xuất viện";
     Layout = "~/Views/Shared/_Index.cshtml";
 }
+<style>
+    /* K18-04: form label clipped 109>105 — allow wrap + min-width. */
+    .panel table.form td.formTitle { white-space: normal; min-width: 115px; }
+</style>
 <div class="panel" style="padding-left:5px;">
     <table class="form">
         <tr>

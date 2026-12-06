@@ -4,6 +4,10 @@
     var reportUrl = AppSettings.GetConfig("ReportUrl");
     var reportSystemCode = AppSettings.GetConfig("ReportSystemCode");
 }
+<style>
+    /* K18-04: filter label clipped 130>125 — allow wrap + min-width. */
+    table.form th.formTitle { white-space: normal; min-width: 135px; }
+</style>
 
 <div class="rows">
 	<div class="panel panel-default">

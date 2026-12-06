@@ -3,6 +3,10 @@
     ViewBag.Title = "Báo cáo thống kê nội trú";
     Layout = "~/Views/Shared/_Index.cshtml";
 }
+<style>
+    /* K18-04: filter label 'Thoi gian ket thuc' clipped 108>105 — allow wrap + min-width. */
+    table.form th.formTitle { white-space: normal; min-width: 115px; }
+</style>
 
 
 <div class="rows">

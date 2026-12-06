@@ -6,6 +6,8 @@
     /* K7-03: form table is wider than its container (1783px) — scroll inside
        instead of clipping the right-edge fields. */
     #dv_edit_pat { overflow-x: auto; }
+    /* K18-01: form labels clipped at 105px (8 labels, longest 224px) — allow wrap + min-width. */
+    #dv_edit_pat table.form th.formTitle { white-space: normal; min-width: 130px; }
     #dv_edit_pat input {
         border-top: none;
         border-left: none;

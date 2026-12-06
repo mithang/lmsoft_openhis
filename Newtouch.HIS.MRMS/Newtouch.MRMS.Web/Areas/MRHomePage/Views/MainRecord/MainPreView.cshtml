@@ -3,6 +3,8 @@
     Layout = (ViewData["MrmsEmbeddedPartial"] as bool?) == true ? null : "~/Views/Shared/_Index.cshtml";
 }
 <style>
+    /* K18-04: form label 'Phuong thuc thanh toan y te' clipped 170>105 — allow wrap. */
+    #dv_prvew table.form th.formTitle { white-space: normal; }
     #dv_prvew input {
         border: none;   
         background:none;

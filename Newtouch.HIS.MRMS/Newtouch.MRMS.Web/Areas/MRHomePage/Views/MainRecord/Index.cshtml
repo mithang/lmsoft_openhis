@@ -44,6 +44,9 @@
                 right: 0;
             }
 
+    /* K18-04: filter labels clipped on desktop (110>105, 165>105) — allow wrap + min-width. */
+    .panel table.form th.formTitle { white-space: normal; min-width: 170px; }
+
     /* K7-04: filter form stacks on narrow screens — the table.form row
        (date range + CMND + Khoa + button) clipped at 390px. Scoped to
        .panel table.form so the jqGrid below is untouched. */
