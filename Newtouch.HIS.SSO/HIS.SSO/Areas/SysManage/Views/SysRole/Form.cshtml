@@ -5,6 +5,22 @@
 }
 <script src="@MvcHelper.GetStaticResourceScriptUrl("~/js/wdtree/tree.js")"></script>
 <link href="@MvcHelper.GetStaticResourceScriptUrl("~/js/wdtree/tree.css")" rel="stylesheet" />
+<style>
+    /* K34-01: mobile panel-body overflow (bsw 402 -> 390). .panel-body has inline
+       width:98% + content-box padding 15px, so its border-box exceeds the viewport
+       and inputs are cut 3.6px under overflow-x:hidden. border-box keeps width:98%
+       inside the padding. Mobile-only; desktop unchanged (bsw 1440). */
+    @@media (max-width: 768px) {
+        #form1 .panel-body {
+            box-sizing: border-box;
+        }
+
+        #form1 .form-control {
+            box-sizing: border-box;
+            max-width: 100%;
+        }
+    }
+</style>
 <form id="form1">
     <div class="widget-body">
         <div id="wizard" class="wizard" data-target="#wizard-steps" style="border-left: none; border-top: none; border-right: none;">
