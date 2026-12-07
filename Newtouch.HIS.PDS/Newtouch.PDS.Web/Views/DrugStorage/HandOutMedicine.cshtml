@@ -198,7 +198,7 @@
             { label: 'Nhà sản xuất', name: 'sccj', width: 200, align: 'left' },
             { label: 'Số đăng ký', name: 'pzwh', width: 150, align: 'left' },
             { label: 'Giá bán lẻ', name: 'lsj', width: 70 },
-            { label: 'Giá bán buôn', name: 'pfj', width: 70 },
+            { label: 'Giá bán buôn', name: 'pfj', width: 85 },
             { label: 'bzs', name: 'bzs', hidden: true },
             { label: 'zxdw', name: 'zxdw', hidden: true },
             { label: 'xykc', name: 'xykc', hidden: true }
@@ -307,33 +307,33 @@
             colModel: [
                 { label: "Loại thuốc", name: "yplb", width: 80, align: 'left' },
                 { label: 'Tên thuốc', name: 'ypmc', width: 190, align: 'left' },
-                { label: 'Số lượng', name: 'fysl', width: 50, align: 'left' },
+                { label: 'Số lượng', name: 'fysl', width: 60, align: 'left' },
                 { label: 'Đơn vị', name: 'bzdw', width: 50, align: 'left' },
-                { label: 'Tồn kho có thể trả', name: 'kykc', width: 50, align: 'left' },
-                { label: 'Quy cách', name: 'gg', width: 50, align: 'left' },
+                { label: 'Tồn kho có thể trả', name: 'kykc', width: 110, align: 'left' },
+                { label: 'Quy cách', name: 'gg', width: 60, align: 'left' },
                 { label: 'Số lô', name: 'ph', width: 50, align: 'left' },
                 { label: 'Lô', name: 'pc', width: 50, align: 'left' },
                 { label: 'Hạn sử dụng', name: 'yxq', width: 100, align: 'left' },
                 { label: 'Nhà sản xuất', name: 'sccj', width: 190, align: 'left' },
                 {
-                    label: 'Giá bán buôn', name: 'pfj', width: 50, align: 'left', formatter: function (cellvalue) {
+                    label: 'Giá bán buôn', name: 'pfj', width: 85, align: 'left', formatter: function (cellvalue) {
                         return cellvalue ? parseFloat(cellvalue).toFixed(2) : "0.00";
                     }
                 },
                 {
-                    label: 'Giá bán lẻ', name: 'lsj', width: 50, align: 'left',
+                    label: 'Giá bán lẻ', name: 'lsj', width: 65, align: 'left',
                     formatter: function (cellvalue) {
                         return cellvalue ? parseFloat(cellvalue).toFixed(2) : "0.00";
                     }
                 },
                 {
-                    label: 'Tổng giá bán buôn', name: 'pfje', width: 50, align: 'left',
+                    label: 'Tổng giá bán buôn', name: 'pfje', width: 115, align: 'left',
                     formatter: function (cellvalue) {
                         return cellvalue ? parseFloat(cellvalue).toFixed(2) : "0.00";
                     }
                 },
                 {
-                    label: 'Tổng giá lẻ', name: 'lsje', width: 50, align: 'left',
+                    label: 'Tổng giá lẻ', name: 'lsje', width: 70, align: 'left',
                     formatter: function (cellvalue) {
                         return cellvalue ? parseFloat(cellvalue).toFixed(2) : "0.00";
                     }

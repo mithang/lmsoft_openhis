@@ -8,6 +8,8 @@
     .gridPanel {
         margin-bottom: 5px;
     }
+    /* K26-02: form labels wrap instead of clipping (th.formTitle 105px) */
+    th.formTitle { white-space: normal !important; }
 </style>
 <form id="form1">
     <div class="panel panel-default" style="margin-bottom:5px;">
@@ -70,7 +72,7 @@
                 { label: 'sldId', name: 'sldId', hidden: true, align: 'left' },
                 { label: 'Số đơn lĩnh', name: 'Sldh', width: 150, align: 'left' },
                 //{ label: 'Bộ phận lĩnh', name: 'slbmmc', width: 80, align: 'left' },
-                { label: 'Khoa phát thuốc', name: 'ckbmmc', width: 80, align: 'left' },
+                { label: 'Khoa phát thuốc', name: 'ckbmmc', width: 100, align: 'left' },
                 { label: 'Thời gian lĩnh', name: 'CreateTime', width: 150, align: 'left', formatter: 'date', formatoptions: { srcformat: 'y-m-d H:i', newformat: 'y-m-d H:i' }},
                 {
                     label: 'Trạng thái phát thuốc', name: 'ffzt', width: 50, align: 'left',

@@ -31,6 +31,8 @@
         border: 2px solid #007bff;
         padding: 5px;
     }
+    /* K26-02: form labels wrap instead of clipping (th.formTitle 105px) */
+    th.formTitle { white-space: normal !important; }
 </style>
 <div style="float:left;width:20%;">
     <div class="dv-left-title">Danh sách bệnh nhân</div>
@@ -359,9 +361,9 @@
             },
             colModel: [
                 { label: 'Họ tên', name: 'patientName', width: 70, align: 'left' },
-                { label: 'Số giường', name: 'cw', width: 60, align: 'left' },
+                { label: 'Số giường', name: 'cw', width: 70, align: 'left' },
                 { label: 'Thuốc', name: 'ypmc', width: 100, align: 'left' },
-                { label: 'Số lượng trả', name: 'tysl', width: 60, align: 'left', editable: true, editwidth: "85%", classes: "quantity" },
+                { label: 'Số lượng trả', name: 'tysl', width: 80, align: 'left', editable: true, editwidth: "85%", classes: "quantity" },
                 { label: 'Đơn vị', name: 'bmdw', width: 45, align: 'center' },
                 { label: 'Số có thể trả', name: 'slStr', width: 80, align: 'left' },
                 {
@@ -371,7 +373,7 @@
                     }
                 },
                 {
-                    label: '<span class="required">*</span>Có tách lẻ không', name: 'sfcl', width: 80, align: 'center',
+                    label: '<span class="required">*</span>Có tách lẻ không', name: 'sfcl', width: 110, align: 'center',
                     formatter: function (cellvalue, options) {
                         return "<select name=\"sfcl\" id=\"sel_sfcl_" + options.rowId + "\" rowid=" + options.rowId + " class=\"sfcl editable inline-edit-cell form-control\" style=\"padding:0; border-radius: 0px; border: 0px;\" ><option value=\"1\">Có</option><option value=\"2\">Không</option></select>";
                     }
@@ -379,10 +381,10 @@
                 { label: "Lô", name: 'pc', width: 100, align: 'center' },
                 { label: "Số lô", name: 'ph', width: 100, align: 'center' },
                 { label: 'Quy cách', name: 'ypgg', width: 100, align: 'left' },
-                { label: 'Liều lượng', name: 'ylStr', width: 60, align: 'left' },
-                { label: 'Số nhóm', name: 'zh', width: 50, align: 'left' },
+                { label: 'Liều lượng', name: 'ylStr', width: 70, align: 'left' },
+                { label: 'Số nhóm', name: 'zh', width: 60, align: 'left' },
                 { label: "Số đơn trả thuốc", name: 'zytyapplyno', width: 100, align: 'center' },
-                { label: 'Tính chất y lệnh', name: 'yzxzmc', width: 80, align: 'left' },
+                { label: 'Tính chất y lệnh', name: 'yzxzmc', width: 100, align: 'left' },
                 { label: 'Nhà sản xuất', name: 'ycmc', width: 100, align: 'left' },
                 { label: "Số đơn xin trả thuốc", name: 'applyNo', hidden: true },
                 { label: 'Đơn giá', name: 'djStr', hidden: true },
@@ -416,10 +418,10 @@
             },
             colModel: [
                 { label: 'Họ tên', name: 'patientName', width: 70, align: 'left' },
-                { label: 'Số giường', name: 'cw', width: 60, align: 'center' },
+                { label: 'Số giường', name: 'cw', width: 70, align: 'center' },
                 { label: 'Thuốc', name: 'ypmc', width: 100, align: 'left' },
-                { label: 'Số lượng trả', name: 'tyslStr', width: 70, align: 'right' },
-                { label: 'Tối đa có thể trả', name: 'slStr', width: 70, align: 'right' },
+                { label: 'Số lượng trả', name: 'tyslStr', width: 80, align: 'right' },
+                { label: 'Tối đa có thể trả', name: 'slStr', width: 100, align: 'right' },
                 {
                     label: '<span class="required">*</span>Mã truy xuất', name: 'zsm', width: 80, align: 'center',
                     formatter: function (cellvalue, options) {
@@ -427,16 +429,16 @@
                     }
                 },
                 {
-                    label: '<span class="required">*</span>Có tách lẻ không', name: 'sfcl', width: 80, align: 'center',
+                    label: '<span class="required">*</span>Có tách lẻ không', name: 'sfcl', width: 110, align: 'center',
                     formatter: function (cellvalue, options) {
                         return "<select name=\"sfcl\" id=\"sel_sfcl_" + options.rowId + "\" rowid=" + options.rowId + " class=\"sfcl editable inline-edit-cell form-control\" style=\"padding:0; border-radius: 0px; border: 0px;\" ><option value=\"1\">Có</option><option value=\"2\">Không</option></select>";
                     }
                 },
                 { label: 'Quy cách', name: 'ypgg', width: 100, align: 'center' },
-                { label: 'Liều lượng', name: 'ylStr', width: 60, align: 'right' },
+                { label: 'Liều lượng', name: 'ylStr', width: 70, align: 'right' },
                 { label: 'Số tiền', name: 'je', width: 60, align: 'center' },
-                { label: 'Số nhóm', name: 'zh', width: 50, align: 'center' },
-                { label: 'Tính chất y lệnh', name: 'yzxzmc', width: 80, align: 'center' },
+                { label: 'Số nhóm', name: 'zh', width: 60, align: 'center' },
+                { label: 'Tính chất y lệnh', name: 'yzxzmc', width: 100, align: 'center' },
                 { label: 'Nhà sản xuất', name: 'ycmc', width: 100, align: 'left' },
                 { label: "Số đơn trả thuốc", name: 'zytyapplyno', width: 100, align: 'center' },
                 { label: "Số đơn xin trả thuốc", name: 'applyNo', hidden: true},

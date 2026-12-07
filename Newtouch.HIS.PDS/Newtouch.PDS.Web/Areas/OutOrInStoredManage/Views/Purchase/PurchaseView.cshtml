@@ -12,6 +12,8 @@
     .ui-jqgrid .ui-jqgrid-pager .ui-pager-table {
         width: 90%;
     }
+    /* K26-02: form labels wrap instead of clipping (th.formTitle 105px) */
+    th.formTitle { white-space: normal !important; }
 </style>
 
 <div class="topPanel" style="border-bottom:1px solid rgb(221, 221, 221);margin-bottom: 1%;">
@@ -81,14 +83,14 @@
             colModel: [
 
                 { label: 'cgId', name: 'cgId', hidden: true },
-                { label: 'Thời gian đơn hàng', name: 'ddsj', width: 110, align: 'left' },
+                { label: 'Thời gian đơn hàng', name: 'ddsj', width: 120, align: 'left' },
                 {
                     label: 'Điểm phân phối', name: 'psdbm', width: 120,hidden: true , align: 'left', formatter: function (cellvalue) {
                         return "";
                     }
                 },
                 {
-                    label: 'Loại đơn hàng', name: 'ddlx', width: 80, align: 'center', formatter: function (cellvalue) {
+                    label: 'Loại đơn hàng', name: 'ddlx', width: 90, align: 'center', formatter: function (cellvalue) {
                         if (cellvalue == 1) return 'Mua thường xuyên';
                         else if (cellvalue == 2) return 'Mua khẩn cấp';
                         else return '';
@@ -105,8 +107,8 @@
                         else return '';
                     }
                 },
-                { label: 'Số bản ghi chi tiết', name: 'jls', width: 80, align: 'center' },
-                { label: 'Số tiền chứng từ', name: 'zje', width: 80, align: 'center' },
+                { label: 'Số bản ghi chi tiết', name: 'jls', width: 110, align: 'center' },
+                { label: 'Số tiền chứng từ', name: 'zje', width: 105, align: 'center' },
                 { label: 'fph', name: 'fph', width: 80, align: 'center',hidden:true},
                  {
                      label: 'Số hóa đơn', name: 'ddbh', width: 100, align: 'center',

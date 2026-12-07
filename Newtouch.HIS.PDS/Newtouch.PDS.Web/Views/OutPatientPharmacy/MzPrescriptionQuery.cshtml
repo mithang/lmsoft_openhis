@@ -13,6 +13,8 @@
         font-weight: bolder;
     }
 
+    /* K26-02: form labels wrap instead of clipping (th.formTitle 105px) */
+    th.formTitle { white-space: normal !important; }
 </style>
 <div class="rows">
     <form id="form1">
@@ -118,10 +120,10 @@
                     label: 'Thời gian lập đơn', name: 'kssj', width: 120, align: 'left',
                     formatter: "date", formatoptions: { srcformat: 'Y-m-d H:i:s', newformat: 'Y-m-d H:i:s' }
                 },
-                { label: 'Đơn thuốc đặc biệt', name: 'cftag', width: 80, align: 'left',hidden:true },
-                { label: 'Đơn thuốc đặc biệt', name: 'cftagName', width: 80, align: 'left' },
+                { label: 'Đơn thuốc đặc biệt', name: 'cftag', width: 115, align: 'left',hidden:true },
+                { label: 'Đơn thuốc đặc biệt', name: 'cftagName', width: 115, align: 'left' },
                 {
-                    label: 'Cờ phát thuốc', name: 'fybz', width: 50, align: 'center', formatter: function (val, options, rowData) {
+                    label: 'Cờ phát thuốc', name: 'fybz', width: 90, align: 'center', formatter: function (val, options, rowData) {
                         // Kiểm tra cờ phát thuốc
                         var statusText = val == "2" ? "Đã phát thuốc" : (val == "3" ? "Đã trả thuốc" : "Chưa phát thuốc");
                         return statusText;
@@ -212,7 +214,7 @@
                 { label: 'Mã thuốc', name: 'ypcode', align: 'center', width: 120 },
                 { label: 'Tên thuốc', name: 'ypmc', align: 'center', width: 180 },
                 { label: 'Đơn vị', name: 'dw', align: 'center', width: 60 },
-                { label: 'Số lượng', name: 'sl', align: 'center', width: 50 },
+                { label: 'Số lượng', name: 'sl', align: 'center', width: 60 },
                 {
                     label: 'Đơn giá', name: 'dj', align: 'center', width: 80, formatter: "number"
                     , formatoptions: { decimalPlaces: 4, defaultValue: '0.0000' }

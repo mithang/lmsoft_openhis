@@ -5,6 +5,11 @@
 	Layout = "~/Views/Shared/_Index.cshtml";
 }
 <input hidden id="OrganizeId" value="@OperatorProvider.GetCurrent().OrganizeId">
+<style>
+    /* K26-02: form labels wrap instead of clipping (th.formTitle 105px) */
+    th.formTitle { white-space: normal !important; }
+</style>
+
 <form id="form1">
 	<div class="panel panel-default" style="margin-top:10px;">
 		<div class="panel-heading">
@@ -303,7 +308,7 @@
             unwritten: false,
             height: $(window).height() - document.getElementById('gridSYXX').offsetTop - 85,
             colModel: [
-                { label: 'Tình hình lãi/lỗ', name: 'syqk', width: 70, align: 'left' },
+                { label: 'Tình hình lãi/lỗ', name: 'syqk', width: 90, align: 'left' },
                 { label: 'Mã thuốc', name: 'ypdm', width: 70, align: 'left' },
                 { label: 'Tên thuốc', name: 'ypmc', width: 100, align: 'left' },
                 { label: 'Quy cách', name: 'ypgg', width: 100, align: 'left' },
@@ -317,9 +322,9 @@
                 { label: 'Nhà sản xuất', name: 'sccj', width: 100, align: 'left' },
                 { label: 'Giá bán buôn', name: 'pfj', width: 100, align: 'left' },
                 { label: 'Giá bán lẻ', name: 'lsj', width: 100, align: 'left' },
-                { label: 'Nguyên nhân lãi/lỗ', name: 'syyymc', width: 100, align: 'left' },
+                { label: 'Nguyên nhân lãi/lỗ', name: 'syyymc', width: 115, align: 'left' },
                 { label: 'Ghi chú', name: 'remark', width: 100, align: 'left' },
-                { label: 'Người chịu trách nhiệm', name: 'zrr', width: 100, align: 'left' },
+                { label: 'Người chịu trách nhiệm', name: 'zrr', width: 145, align: 'left' },
                 { label: 'Số chứng từ', name: 'djh', width: 100, align: 'left' },
                 { label: 'Jj', name: 'Jj', hidden: true },
                 { label: 'Yklsj', name: 'Yklsj', hidden: true },

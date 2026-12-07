@@ -4,6 +4,11 @@
     Layout = "~/Views/Shared/_Index.cshtml";
 }
 
+<style>
+    /* K26-02: form labels wrap instead of clipping (th.formTitle 105px) */
+    th.formTitle { white-space: normal !important; }
+</style>
+
 <form id="form1">
     <div class="panel panel-default">
         <div class="panel-heading">
@@ -124,12 +129,12 @@
                 { label: 'Tên thuốc', name: 'ypmc', width: 180, align: 'left' },
                 { label: 'Mã thuốc', name: 'ypdm', width: 65, align: 'left' },
                 { label: 'Quy cách', name: 'gg', width: 70, align: 'left' },
-                { label: 'Số lượng kết chuyển', name: 'jzslstr', width: 60, align: 'right' },
+                { label: 'Số lượng kết chuyển', name: 'jzslstr', width: 125, align: 'right' },
                 { label: 'Đơn vị', name: 'dw', width: 50, align: 'center' },
                 { label: 'Lô', name: 'pc', width: 110, align: 'left' },
                 { label: 'Nhà sản xuất', name: 'sccj', width: 150, align: 'left' },
                 {
-                    label: 'Giá bán buôn', name: 'pfj', width: 70, align: 'right', formatter: function (cellvalue) {
+                    label: 'Giá bán buôn', name: 'pfj', width: 85, align: 'right', formatter: function (cellvalue) {
                         return cellvalue ? parseFloat(cellvalue).toFixed(4) : "0";
                     }
                 },
@@ -139,7 +144,7 @@
                     }
                 },
                 {
-                    label: 'Tổng giá bán buôn', name: 'pfze', width: 90, align: 'right', formatter: function (cellvalue) {
+                    label: 'Tổng giá bán buôn', name: 'pfze', width: 115, align: 'right', formatter: function (cellvalue) {
                         return cellvalue ? parseFloat(cellvalue).toFixed(2) : "0";
                     }
                 },

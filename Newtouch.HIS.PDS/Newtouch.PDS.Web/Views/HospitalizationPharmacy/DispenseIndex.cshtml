@@ -32,6 +32,8 @@
         border: 2px solid #007bff;
         padding: 5px;
     }
+    /* K26-02: form labels wrap instead of clipping (th.formTitle 105px) */
+    th.formTitle { white-space: normal !important; }
 </style>
 <div style="float:left;width:20%; display: block;">
     <div class="dv-left-title">Danh sách bệnh nhân</div>
@@ -297,7 +299,7 @@ else
             colModel: [
                 { label: 'zyh', name: 'zyh', hidden:true },
                 { label: 'Họ tên', name: 'patientName', width: 60, align: 'left' },
-                { label: 'Số giường', name: 'cw', width: 60, align: 'center' },
+                { label: 'Số giường', name: 'cw', width: 70, align: 'center' },
                 {
                     label: 'Thuốc', name: 'ypmc', width: 100, align: 'left', formatter: function (val) {
                         if (val != null) {
@@ -311,9 +313,9 @@ else
                         else return "";
                     }
                 },
-                { label: 'Mã BHYT quốc gia', name: 'gjybdm', width: 100, align: 'left' },
+                { label: 'Mã BHYT quốc gia', name: 'gjybdm', width: 115, align: 'left' },
                 { label: 'Quy cách', name: 'ypgg', width: 100, align: 'left' },
-                { label: 'Số lượng phát thuốc', name: 'slStr', width: 60, align: 'right' },
+                { label: 'Số lượng phát thuốc', name: 'slStr', width: 125, align: 'right' },
                 { label: 'Số lượng', name: 'sl', width: 60, align: 'right', hidden: true, classes: "quantity" },
                 {
                     label: '<span class="required">*</span>Mã truy xuất', name: 'zsm', width: 80, align: 'center',
@@ -322,7 +324,7 @@ else
                     }
                 },
                 {
-                    label: '<span class="required">*</span>Có tách lẻ không', name: 'sfcl', width: 80, align: 'center',
+                    label: '<span class="required">*</span>Có tách lẻ không', name: 'sfcl', width: 110, align: 'center',
                     formatter: function (cellvalue, options) {
                         return "<select name=\"sfcl\" id=\"sel_sfcl_" + options.rowId + "\" rowid=" + options.rowId + " class=\"sfcl editable inline-edit-cell form-control\" style=\"padding:0; border-radius: 0px; border: 0px;\" ><option value=\"1\">Có</option><option value=\"2\">Không</option></select>";
                     }
@@ -340,14 +342,14 @@ else
                         }
                     }
                 },
-                { label: 'Số lượng sử dụng', name: 'yl', width: 60, align: 'right' },
-                { label: 'Đơn vị sử dụng', name: 'yldw', width: 60, align: 'center' },
-                { label: 'Tính chất y lệnh', name: 'yzxzmc', width: 80, align: 'center' },
+                { label: 'Số lượng sử dụng', name: 'yl', width: 110, align: 'right' },
+                { label: 'Đơn vị sử dụng', name: 'yldw', width: 95, align: 'center' },
+                { label: 'Tính chất y lệnh', name: 'yzxzmc', width: 100, align: 'center' },
                 { label: 'Nhà sản xuất', name: 'ycmc', width: 100, align: 'left' },
-                { label: 'Cách dùng', name: 'zlff', width: 60, align: 'left' },
-                { label: 'Số nhóm', name: 'zh', width: 50, align: 'center' },
-                { label: 'Nhân viên xếp thuốc', name: 'pyry', width: 70, align: 'center' },
-                { label: 'Thời gian xếp thuốc', name: 'pyrq', width: 100, align: 'center', formatter: "date", formatoptions: { srcformat: 'Y-m-d H:i', newformat: 'Y-m-d H:i' } },
+                { label: 'Cách dùng', name: 'zlff', width: 70, align: 'left' },
+                { label: 'Số nhóm', name: 'zh', width: 60, align: 'center' },
+                { label: 'Nhân viên xếp thuốc', name: 'pyry', width: 125, align: 'center' },
+                { label: 'Thời gian xếp thuốc', name: 'pyrq', width: 120, align: 'center', formatter: "date", formatoptions: { srcformat: 'Y-m-d H:i', newformat: 'Y-m-d H:i' } },
                 { label: "zxId", name: 'zxId', hidden: true },
                 { label: "yzId", name: 'yzId', hidden: true },
                 { label: "zyh", name: 'zyh', hidden: true },

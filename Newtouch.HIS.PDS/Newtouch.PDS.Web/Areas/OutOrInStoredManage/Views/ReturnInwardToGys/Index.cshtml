@@ -238,11 +238,11 @@
             colModel: [
                 { label: 'Thao tác', name: 'operate', width: 50, align: 'center' },
                 { label: '<span class="required">*</span>Tên thuốc', name: 'ypmc', width: 105, align: 'center', editable: true, editwidth: "100%" },
-                { label: "Mã BHYT quốc gia", name: "gjybdm", width: 75, align: 'center', editable: true, editwidth: "100%" },
+                { label: "Mã BHYT quốc gia", name: "gjybdm", width: 110, align: 'center', editable: true, editwidth: "100%" },
                 { label: "Loại thuốc", name: "dlmc", width: 75, align: 'center', editable: true, editwidth: "100%" },
                 { label: '<span class="required">*</span>Lô', name: 'pc', width: 95, align: 'center', editable: true, editwidth: "100%" },
                 { label: 'Tồn kho', name: 'slStr', width: 70, align: 'center', editable: true, editwidth: "100%" },
-                { label: 'Số lượng', name: 'sl', width: 45, align: 'center', editable: true, editwidth: "100%", classes: 'quantity' },
+                { label: 'Số lượng', name: 'sl', width: 60, align: 'center', editable: true, editwidth: "100%", classes: 'quantity' },
                 { label: 'Đơn vị', name: 'dw', width: 50, align: 'center', formatter: function (cellvalue, options) { return "<select name=\"dw\" id=\"sel_dw_" + options.rowId + "\" rowid=" + options.rowId + " class=\"editable inline-edit-cell form-control\" style=\"padding:0; border-radius: 0px; border: 0px;\" ></select>"; } },
                 {
                     label: '<span class="required">*</span>Mã truy xuất', name: 'zsm', width: 80, align: 'center',
@@ -251,7 +251,7 @@
                     }
                 },
                 {
-                    label: '<span class="required">*</span>Có tách lẻ không', name: 'sfcl', width: 80, align: 'center',
+                    label: '<span class="required">*</span>Có tách lẻ không', name: 'sfcl', width: 110, align: 'center',
                     formatter: function (cellvalue, options) {
                         return "<select name=\"sfcl\" id=\"sel_sfcl_" + options.rowId + "\" rowid=" + options.rowId + " class=\"sfcl editable inline-edit-cell form-control\" style=\"padding:0; border-radius: 0px; border: 0px;\" ><option value=\"1\">Có</option><option value=\"2\">Không</option></select>";
                     }
@@ -259,12 +259,12 @@
                 { label: 'Lý do trả hàng', name: 'thyy', width: 100, align: 'center', editable: true, editwidth: "100%", },
                 { label: 'Quy cách', name: 'gg', width: 80, align: 'center', editable: true, editwidth: "100%" },
                 { label: 'Số lô', name: 'ph', width: 95, align: 'center', editable: true, editwidth: "100%" },
-                { label: 'Hạn sử dụng', name: 'yxq', width: 70, align: 'center', editable: true, editwidth: "100%" },
+                { label: 'Hạn sử dụng', name: 'yxq', width: 80, align: 'center', editable: true, editwidth: "100%" },
                 { label: 'Nhà sản xuất', name: 'sccj', width: 105, align: 'center', editable: true, editwidth: "100%" },
-                { label: 'Giá bán buôn', name: 'pfj', width: 75, align: 'center', editable: true, editwidth: "100%" },
-                { label: 'Tổng giá bán buôn', name: 'pfjze', width: 80, align: 'center', editable: true, editwidth: "100%" },
+                { label: 'Giá bán buôn', name: 'pfj', width: 85, align: 'center', editable: true, editwidth: "100%" },
+                { label: 'Tổng giá bán buôn', name: 'pfjze', width: 115, align: 'center', editable: true, editwidth: "100%" },
                 { label: 'Đơn giá lẻ', name: 'lsjdjdw', width: 75, align: 'center', editable: true, editwidth: "100%" },
-                { label: 'Tổng tiền bán lẻ', name: 'lsze', width: 80, align: 'center', editable: true, editwidth: "100%" },
+                { label: 'Tổng tiền bán lẻ', name: 'lsze', width: 100, align: 'center', editable: true, editwidth: "100%" },
                 { label: 'Giá nhập', name: 'jj', width: 70, align: 'center', editable: true, editwidth: "100%" },
                 { label: 'bzs', name: 'bzs', hidden: true, editable: true },
                 { label: 'kykc', name: 'kykc', hidden: true, editable: true },

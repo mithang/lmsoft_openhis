@@ -5,6 +5,11 @@
     var reportUrl = Newtouch.Core.Common.Utils.ConfigurationHelper.GetAppConfigValue("ReportUrl");
     var opeator = OperatorProvider.GetCurrent();
 }
+<style>
+    /* K26-02: form labels wrap instead of clipping (th.formTitle 105px) */
+    th.formTitle { white-space: normal !important; }
+</style>
+
 <form id="form1">
     <div class="panel panel-default" style="margin-top:10px;">
         <div class="panel-heading">
@@ -84,7 +89,7 @@
                 { label: 'Số đơn thuốc', name: 'cfh', width: 100, align: 'left' },
                 { label: 'Bác sĩ', name: 'ysmc', width: 70, align: 'left' },
                 { label: 'Khoa', name: 'ksmc', width: 80, align: 'left' },
-                { label: 'Thời gian phát thuốc', name: 'fysj', width: 100, align: 'left', formatter: "date", formatoptions: { srcformat: 'Y-m-d H:i', newformat: 'Y-m-d H:i' } },
+                { label: 'Thời gian phát thuốc', name: 'fysj', width: 125, align: 'left', formatter: "date", formatoptions: { srcformat: 'Y-m-d H:i', newformat: 'Y-m-d H:i' } },
                 { label: 'Số ngoại trú', name: 'mzh', width: 80, align: 'left' }
             ],
             onSelectRow_page: function (rowid, status) {
@@ -144,7 +149,7 @@
                     }
                 },
                 { label: 'Liều dùng', name: 'jl', width: 70, align: 'right' },
-                { label: 'Đơn vị liều', name: 'jldw', width: 60, align: 'left' },
+                { label: 'Đơn vị liều', name: 'jldw', width: 70, align: 'left' },
                 { label: 'Cách dùng', name: 'yfmc', width: 100, align: 'left' },
                 { label: 'Lời dặn bác sĩ', name: 'bz', width: 100, align: 'left' },
                 { label: 'Nhà sản xuất', name: 'ycmc', width: 120, align: 'left' },

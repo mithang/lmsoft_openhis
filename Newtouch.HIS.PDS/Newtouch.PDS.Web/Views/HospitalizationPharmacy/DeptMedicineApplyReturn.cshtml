@@ -27,6 +27,8 @@
         border-color: #ddd;
         background-color: white;
     }
+    /* K26-02: form labels wrap instead of clipping (th.formTitle 105px) */
+    th.formTitle { white-space: normal !important; }
 </style>
 <div style="float:left;width:20%; display: block;">
     <div class="panel panel-default">
@@ -168,7 +170,7 @@
                 { label: 'Tên thuốc', name: 'ypmc', width: 100, align: 'center' },
                 { label: 'Quy cách thuốc', name: 'ypgg', width: 100, align: 'center' },
                 { label: 'sl', name: 'sl', hidden: true },
-                { label: 'Số lượng trả thuốc', name: 'sqslStr', width: 80, align: 'center' },
+                { label: 'Số lượng trả thuốc', name: 'sqslStr', width: 115, align: 'center' },
                 { label: 'Hạn sử dụng', name: 'yxq', width: 90, align: 'center', formatter: "date", formatoptions: { srcformat: 'Y-m-d H:i:s', newformat: 'Y-m-d H:i:s' } },
                 { label: 'Nhà sản xuất', name: 'ycmc', width: 120, align: 'center' },
                 { label: "ksbm", name: 'ksbm', hidden: true },

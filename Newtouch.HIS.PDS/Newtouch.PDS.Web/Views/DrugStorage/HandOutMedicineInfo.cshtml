@@ -97,7 +97,7 @@
             colModel: [
                 { label: "Khóa chính", name: "crkId", hidden: true, key: true },
                 {
-                    label: "Loại chứng từ", name: "djlx", width: 80, align: 'left',
+                    label: "Loại chứng từ", name: "djlx", width: 90, align: 'left',
                     formatter: function (cellvalue) {
                         switch (cellvalue) {
                         case 1: return "Nhập kho thuốc";
@@ -108,32 +108,32 @@
                         }
                     }
                 },
-                { label: "Khoa xuất kho", name: "ckbm", width: 80, align: 'left' },
+                { label: "Khoa xuất kho", name: "ckbm", width: 90, align: 'left' },
                 { label: 'Tên thuốc', name: 'ypmc', width: 100, align: 'left' },
-                { label: 'Số lượng', name: 'fysl', width: 50, align: 'left' },
-                { label: 'Dạng bào chế', name: 'jxmc', width: 50, align: 'left' },
+                { label: 'Số lượng', name: 'fysl', width: 60, align: 'left' },
+                { label: 'Dạng bào chế', name: 'jxmc', width: 85, align: 'left' },
                 //{ label: 'thuộc tính', name: 'sx', width: 50, align: 'left' },
-                { label: 'Loại thuốc', name: 'Yplbmc', width: 60, align: 'left' },
+                { label: 'Loại thuốc', name: 'Yplbmc', width: 70, align: 'left' },
                 { label: 'Ngày xuất kho', name: 'Cksj', width: 120, align: 'left', formatter: 'date', formatoptions: { srcformat: 'y-m-d H:i', newformat: 'y-m-d H:i' }},
                 { label: 'Số chứng từ', name: 'Pdh', width: 120, align: 'left' },
-                { label: 'Bộ phận nhận hàng', name: 'rkbm', width: 50, align: 'left' },
-                { label: 'Quy cách', name: 'ypgg', width: 50, align: 'left' },
+                { label: 'Bộ phận nhận hàng', name: 'rkbm', width: 120, align: 'left' },
+                { label: 'Quy cách', name: 'ypgg', width: 60, align: 'left' },
                 //{ label: 'Đơn vị', name: 'Dw', width: 50, align: 'left' },
                 { label: 'Số lô', name: 'Ph', width: 100, align: 'left' },
-                { label: 'Hạn sử dụng', name: 'Yxq', width: 70, align: 'left' },
+                { label: 'Hạn sử dụng', name: 'Yxq', width: 80, align: 'left' },
                 { label: 'Nhà sản xuất', name: 'ycmc', width: 150, align: 'left' },
                 { label: 'Pinyin', name: 'py', width: 50, align: 'left' },
-                { label: 'Giá bán buôn', name: 'Pfj', width: 50, align: 'left' },
-                { label: 'Giá bán lẻ', name: 'Lsj', width: 50, align: 'left' },
-                { label: 'Giá nhập', name: 'JJ', width: 50, align: 'left' },
-                { label: 'Tổng số tiền', name: 'Zje', width: 50, align: 'left' },
+                { label: 'Giá bán buôn', name: 'Pfj', width: 85, align: 'left' },
+                { label: 'Giá bán lẻ', name: 'Lsj', width: 65, align: 'left' },
+                { label: 'Giá nhập', name: 'JJ', width: 60, align: 'left' },
+                { label: 'Tổng số tiền', name: 'Zje', width: 80, align: 'left' },
                 //{
                 // label: 'Số tiền xuất kho', name: 'ckje', width: 50, align: 'left',
                 // formatter: function (val, opts, rowdata) {
                 // return (rowdata.Lsj * rowdata.Sl).toFixed(2);
                 // }
                 //},
-                { label: 'Nhân viên xuất kho', name: 'Ckczy', width: 50, align: 'left' }
+                { label: 'Nhân viên xuất kho', name: 'Ckczy', width: 115, align: 'left' }
             ],
             pager: "#gridPager",
             sortname: 'cksj desc',

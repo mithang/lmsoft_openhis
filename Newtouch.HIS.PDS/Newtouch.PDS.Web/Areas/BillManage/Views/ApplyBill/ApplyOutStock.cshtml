@@ -141,7 +141,7 @@
             postData: getSearchPostData(),
             colModel: [
                 {
-                    label: 'Trạng thái phát thuốc', name: 'ffzt', width: 60, align: 'left',
+                    label: 'Trạng thái phát thuốc', name: 'ffzt', width: 130, align: 'left',
                     formatter: function (cellvalue) {
                         switch (cellvalue) {
                             case @((int)EnumSLDDeliveryStatus.None): return "@EnumSLDDeliveryStatus.None.GetDescription()";
@@ -253,16 +253,16 @@
             height: $(window).height() - 230,
             editurl: "clientArray", //Chỉnh sửa dòng không gửi dữ liệu lên máy chủ
             colModel: [
-                { label: 'Số lượng phát hiện tại', name: 'xfsl', width: 60, align: 'center', editable: true, editwidth:"90%"},
+                { label: 'Số lượng phát hiện tại', name: 'xfsl', width: 135, align: 'center', editable: true, editwidth:"90%"},
                 { label: 'Đơn vị', name: 'zxdw', width: 50, align: 'left' },
-                { label: 'Số lượng đã phát', name: 'yfslStr', width: 55, align: 'right' },
-                { label: 'Số lượng lĩnh', name: 'slslStr', width: 55, align: 'right' },
-                { label: 'Tồn kho hiện có', name: 'kyslStr', width: 80, align: 'center' },
+                { label: 'Số lượng đã phát', name: 'yfslStr', width: 105, align: 'right' },
+                { label: 'Số lượng lĩnh', name: 'slslStr', width: 85, align: 'right' },
+                { label: 'Tồn kho hiện có', name: 'kyslStr', width: 100, align: 'center' },
                 { label: 'Tên thuốc', name: 'ypmc', width: 110, align: 'left' },
                 { label: 'Nhà sản xuất', name: 'sccj', width: 110, align: 'left' },
-                { label: 'Đơn giá bán buôn', name: 'pfjdwdj', width: 80, align: 'right' },
+                { label: 'Đơn giá bán buôn', name: 'pfjdwdj', width: 110, align: 'right' },
                 { label: 'Đơn giá lẻ', name: 'lsjdwdj', width: 80, align: 'right' },
-                { label: 'Tổng giá bán buôn', name: 'pjze', width: 70, align: 'right', formatter: function (val) { return val.toFixed(2); }},
+                { label: 'Tổng giá bán buôn', name: 'pjze', width: 115, align: 'right', formatter: function (val) { return val.toFixed(2); }},
                 { label: 'Tổng giá lẻ', name: 'lsze', width: 70, align: 'right', formatter: function (val) { return val.toFixed(2); } },
                 { label: "slbm", name: "slbm", hidden: true },
                 { label: "sldmxId", name: "sldmxId", hidden: true },

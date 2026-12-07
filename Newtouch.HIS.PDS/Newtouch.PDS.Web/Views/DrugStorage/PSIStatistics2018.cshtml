@@ -5,6 +5,11 @@
     var reportUrl = Newtouch.Core.Common.Utils.ConfigurationHelper.GetAppConfigValue("ReportUrl");
 }
 
+<style>
+    /* K26-02: form labels wrap instead of clipping (th.formTitle 105px) */
+    th.formTitle { white-space: normal !important; }
+</style>
+
 <form id="form1">
     <div class="panel panel-default" style="margin-bottom:5px;">
         <div class="panel-heading">
@@ -148,59 +153,59 @@
                 { label: 'Tên thuốc', name: 'ypmc', width: 110, align: 'left' },
                 { label: 'Quy cách', name: 'ypgg', width: 70, align: 'left' },
                 { label: 'Đơn vị', name: 'dw', width: 50, align: 'center' },
-                { label: 'Giá nhập', name: 'jj', width: 50, align: 'center' },
-                { label: 'Giá bán lẻ', name: 'lsj', width: 50, align: 'center' },
-                { label: 'Số lượng đầu kỳ', name: 'qcsl', width: 80, align: 'right' },
+                { label: 'Giá nhập', name: 'jj', width: 60, align: 'center' },
+                { label: 'Giá bán lẻ', name: 'lsj', width: 65, align: 'center' },
+                { label: 'Số lượng đầu kỳ', name: 'qcsl', width: 100, align: 'right' },
                 {
-                    label: 'Tổng giá bán buôn đầu kỳ', name: 'qcpfze', width: 80, align: 'right',
+                    label: 'Tổng giá bán buôn đầu kỳ', name: 'qcpfze', width: 155, align: 'right',
                     formatter: function (val) {
                         return val.toFixed(2);
                     }
                 },
-                { label: 'Số lượng nhập kho', name: 'rksl', width: 70, align: 'right' },
+                { label: 'Số lượng nhập kho', name: 'rksl', width: 120, align: 'right' },
                 {
-                    label: 'Tổng giá bán buôn nhập kho', name: 'rkpfze', width: 80, align: 'right',
+                    label: 'Tổng giá bán buôn nhập kho', name: 'rkpfze', width: 170, align: 'right',
                     formatter: function (val) {
                         return val.toFixed(2);
                     }
                 },
-                { label: 'Số lượng xuất kho', name: 'cksl', width: 70, align: 'right' },
+                { label: 'Số lượng xuất kho', name: 'cksl', width: 115, align: 'right' },
                 {
-                    label: 'Tổng giá bán buôn xuất kho', name: 'ckpfze', width: 80, align: 'right',
+                    label: 'Tổng giá bán buôn xuất kho', name: 'ckpfze', width: 165, align: 'right',
                     formatter: function (val) {
                         return val.toFixed(2);
                     }
                 },
-                { label: 'Số lượng lãi/lỗ', name: 'sysl', width: 70, align: 'right' },
+                { label: 'Số lượng lãi/lỗ', name: 'sysl', width: 90, align: 'right' },
                 {
-                    label: 'Tổng giá bán buôn thừa thiếu', name: 'sypfze', width: 80, align: 'right',
+                    label: 'Tổng giá bán buôn thừa thiếu', name: 'sypfze', width: 175, align: 'right',
                     formatter: function (val) {
                         return val.toFixed(2);
                     }
                 },
-                { label: 'Số lượng thừa', name: 'pysl', width: 70, align: 'right' },
+                { label: 'Số lượng thừa', name: 'pysl', width: 90, align: 'right' },
                 {
-                    label: 'Tổng giá bán buôn thừa', name: 'pyze', width: 80, align: 'right',
+                    label: 'Tổng giá bán buôn thừa', name: 'pyze', width: 145, align: 'right',
                     formatter: function (val) {
                         return val.toFixed(2);
                     }
                 },
-                { label: 'Số lượng thiếu hụt', name: 'pksl', width: 70, align: 'right' },
+                { label: 'Số lượng thiếu hụt', name: 'pksl', width: 115, align: 'right' },
                 {
-                    label: 'Tổng giá bán buôn thiếu hụt', name: 'pkze', width: 80, align: 'right',
+                    label: 'Tổng giá bán buôn thiếu hụt', name: 'pkze', width: 170, align: 'right',
                     formatter: function (val) {
                         return val.toFixed(2);
                     }
                 },
-                { label: 'Số lượng cuối kỳ', name: 'qmsl', width: 70, align: 'right' },
+                { label: 'Số lượng cuối kỳ', name: 'qmsl', width: 105, align: 'right' },
                 {
-                    label: 'Tổng giá bán buôn cuối kỳ', name: 'qmpfze', width: 80, align: 'right',
+                    label: 'Tổng giá bán buôn cuối kỳ', name: 'qmpfze', width: 160, align: 'right',
                     formatter: function (val) {
                         return val.toFixed(2);
                     }
                 },
                 {
-                    label: 'Tổng thừa thiếu do điều chỉnh giá', name: 'tjsyze', width: 80, align: 'right',
+                    label: 'Tổng thừa thiếu do điều chỉnh giá', name: 'tjsyze', width: 200, align: 'right',
                     formatter: function (val) {
                         return val.toFixed(2);
                     }

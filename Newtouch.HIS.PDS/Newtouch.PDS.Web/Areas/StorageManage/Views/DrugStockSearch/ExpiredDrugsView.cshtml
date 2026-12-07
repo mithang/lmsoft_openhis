@@ -163,14 +163,14 @@
                 { label: 'Pinyin', name: 'py', width: 80, align: 'left' },
 				{ label: 'Nhà sản xuất', name: 'sccj', width: 150, align: 'left' },
 				{ label: 'Tên nhà cung cấp', name: 'gysmc', width: 150, align: 'left' },
-                { label: 'Hạn sử dụng', name: 'yxq', width: 70, align: 'center', formatter: "date", formatoptions: { srcformat: 'Y-m-d', newformat: 'Y-m-d' } },
+                { label: 'Hạn sử dụng', name: 'yxq', width: 80, align: 'center', formatter: "date", formatoptions: { srcformat: 'Y-m-d', newformat: 'Y-m-d' } },
                 { label: 'Số lô', name: 'ph', width: 94, align: 'center' },
                 { label: 'Lô', name: 'pc', width: 100, align: 'center' },
-                { label: 'Số lượng tồn kho', name: 'kcslStr', width: 80, align: 'center' },
-                { label: 'Số lượng đóng băng', name: 'djslStr', width: 80, align: 'center' },
+                { label: 'Số lượng tồn kho', name: 'kcslStr', width: 110, align: 'center' },
+                { label: 'Số lượng đóng băng', name: 'djslStr', width: 125, align: 'center' },
                 { label: 'Đơn vị giá nhập', name: 'jjdjdw', width: 100, align: 'center' },
                 {
-                    label: 'Tổng giá nhập', name: 'jjze', width: 80, align: 'center',
+                    label: 'Tổng giá nhập', name: 'jjze', width: 90, align: 'center',
                     formatter: function (cellvalue) {
                         return cellvalue ? parseFloat(cellvalue).toFixed(2) : "0.00";
                     }

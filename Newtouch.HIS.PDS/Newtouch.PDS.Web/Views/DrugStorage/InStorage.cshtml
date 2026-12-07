@@ -7,6 +7,8 @@
     .req {
         color: red;
     }
+    /* K26-02: form labels wrap instead of clipping (th.formTitle 105px) */
+    th.formTitle { white-space: normal !important; }
 </style>
 <div id="all" style="position:fixed;top:0px;bottom:0px;">
     <form id="form1" style="overflow:auto;height:50%">
@@ -268,7 +270,7 @@
             { label: 'Nhà sản xuất', name: 'sccj', width: 200, align: 'left' },
             { label: 'Số đăng ký', name: 'pzwh', width: 150, align: 'left' },
             { label: 'Giá bán lẻ', name: 'lsj', width: 70 },
-            { label: 'Giá bán buôn', name: 'pfj', width: 70 },
+            { label: 'Giá bán buôn', name: 'pfj', width: 85 },
             { label: 'bzs', name: 'bzs', hidden: true },
             { label: 'zxdw', name: 'zxdw', hidden: true },
             { label: 'xykc', name: 'xykc', hidden: true }
@@ -347,18 +349,18 @@
                 { label: 'Đơn vị', name: 'dw', width: 60, align: 'left' },
                 { label: 'Số lô', name: 'ph', width: 100, align: 'left' },
                 { label: 'Lô', name: 'pc', width: 100, align: 'left' },
-                { label: 'Hạn sử dụng', name: 'yxq', width: 70, align: 'left' },
-                { label: 'Giá bán buôn', name: 'pfj', width: 70, align: 'left' },
+                { label: 'Hạn sử dụng', name: 'yxq', width: 80, align: 'left' },
+                { label: 'Giá bán buôn', name: 'pfj', width: 85, align: 'left' },
                 { label: 'Giá bán lẻ', name: 'lsj', width: 70, align: 'left' },
                 { label: 'Giá nhập', name: 'jj', width: 70, align: 'left' },
                 { label: 'Tiền giá nhập', name: 'zje', width: 80, align: 'left' },
-                { label: 'Tỷ lệ chiết khấu', name: 'kl', width: 55, align: 'left' },
-                { label: 'Tồn kho hiện có', name: 'rkbmkcstr', width: 70, align: 'left' },
-                { label: 'Ngày lập hóa đơn', name: 'kprq', width: 75, align: 'left' },
+                { label: 'Tỷ lệ chiết khấu', name: 'kl', width: 95, align: 'left' },
+                { label: 'Tồn kho hiện có', name: 'rkbmkcstr', width: 100, align: 'left' },
+                { label: 'Ngày lập hóa đơn', name: 'kprq', width: 110, align: 'left' },
                 { label: 'Ngoại quan', name: 'wg', width: 100, align: 'left' },
                 { label: 'Số đăng ký', name: 'pzwh', width: 100, align: 'left' },
                 { label: 'Nhà sản xuất', name: 'sccj', width: 100, align: 'left' },
-                { label: 'Ngày sản xuất', name: 'scrq', width: 70, align: 'left' },
+                { label: 'Ngày sản xuất', name: 'scrq', width: 90, align: 'left' },
                 { label: 'pfze', name: 'pfze', hidden: true, align: 'left' },
                 { label: 'lsze', name: 'lsze', hidden: true, align: 'left' },
                 { label: 'Rkzhyz', name: 'Rkzhyz', hidden: true, align: 'left' },

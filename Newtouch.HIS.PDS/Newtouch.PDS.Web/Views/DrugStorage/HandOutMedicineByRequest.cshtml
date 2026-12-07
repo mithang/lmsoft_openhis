@@ -77,16 +77,16 @@
                         {
                             label: 'Tên thuốc', name: 'ypmc', width: 250, align: 'left'
                         },
-                        { label: 'Số lượng phát thuốc', name: 'Sl', width: 50, align: 'left' },
+                        { label: 'Số lượng phát thuốc', name: 'Sl', width: 125, align: 'left' },
                         { label: 'Đơn vị', name: 'bzdw', width: 50, align: 'left' },
                         {
-                            label: 'Giá bán buôn', name: 'Pfj', width: 50, align: 'left',
+                            label: 'Giá bán buôn', name: 'Pfj', width: 85, align: 'left',
                             formatter: function (cellvalue) {
                                 return cellvalue ? cellvalue.toFixed(2) : "0.00";
                             }
                         },
                         {
-                            label: 'Giá bán lẻ', name: 'lsj', width: 50, align: 'left',
+                            label: 'Giá bán lẻ', name: 'lsj', width: 65, align: 'left',
                             formatter: function (cellvalue) {
                                 return cellvalue ? cellvalue.toFixed(2) : "0.00";
                             }
@@ -97,25 +97,25 @@
                         { label: 'Số lô', name: 'pc', hidden: true, width: 50, align: 'left' },
                         { label: 'Mã thuốc', name: 'ypCode', hidden: true, width: 50, align: 'left' },
                         {
-                            label: 'Giá bán lẻ', name: 'pfj', hidden: true, width: 50, align: 'left',
+                            label: 'Giá bán lẻ', name: 'pfj', hidden: true, width: 65, align: 'left',
                             formatter: function (cellvalue) {
                                 return cellvalue ? cellvalue.toFixed(2) : "0.00";
                             }
                         },
                         {
-                            label: 'Giá bán buôn', name: 'lsj', hidden: true, width: 50, align: 'left',
+                            label: 'Giá bán buôn', name: 'lsj', hidden: true, width: 85, align: 'left',
                             formatter: function (cellvalue) {
                                 return cellvalue ? cellvalue.toFixed(2) : "0.00";
                             }
                         },
                         {
-                            label: 'Tổng giá bán buôn', name: 'Pjze', width: 50, align: 'left',
+                            label: 'Tổng giá bán buôn', name: 'Pjze', width: 115, align: 'left',
                             formatter: function (cellvalue) {
                                 return cellvalue ? cellvalue.toFixed(2) : "0.00";
                             }
                         },
                         {
-                            label: 'Tổng giá lẻ', name: 'Ljze', width: 50, align: 'left',
+                            label: 'Tổng giá lẻ', name: 'Ljze', width: 70, align: 'left',
                             formatter: function (cellvalue) {
                                 return cellvalue ? cellvalue.toFixed(2) : "0.00";
                             }
@@ -236,21 +236,21 @@
             height: 300,
             colModel: [
                 { label: "Khóa chính", name: "sldmxId", hidden: true, key: true },
-                { label: 'Số lượng phát', name: 'ffsl', width: 50, align: 'left' },
+                { label: 'Số lượng phát', name: 'ffsl', width: 90, align: 'left' },
                 { label: 'Tên thuốc', name: 'ypmc', width: 250, align: 'left' },
-                { label: 'Số lượng phát thuốc', name: 'Sl', width: 50, align: 'left' },
+                { label: 'Số lượng phát thuốc', name: 'Sl', width: 125, align: 'left' },
                 { label: 'Đơn vị', name: 'bzdw', width: 50, align: 'left' },
-                { label: 'Giá bán buôn', name: 'Pfj', width: 50, align: 'left' },
-                { label: 'Giá bán lẻ', name: 'lsj', width: 50, align: 'left' },
+                { label: 'Giá bán buôn', name: 'Pfj', width: 85, align: 'left' },
+                { label: 'Giá bán lẻ', name: 'lsj', width: 65, align: 'left' },
                 { label: 'Nhà sản xuất', name: 'ycmc', width: 250, align: 'left' },
                 { label: 'Số lô', name: 'Ph', width: 100, align: 'left' },
                 { label: 'Ngày hiệu lực', name: 'Yxrq', width: 120, align: 'left' },
                 { label: 'Số lô', name: 'pc', hidden: true, width: 50, align: 'left' },
                 { label: 'Mã thuốc', name: 'ypCode', hidden: true, width: 50, align: 'left' },
-                { label: 'Giá bán lẻ', name: 'pfj', hidden: true, width: 50, align: 'left' },
-                { label: 'Giá bán buôn', name: 'lsj', hidden: true, width: 50, align: 'left' },
-                { label: 'Tổng giá bán buôn', name: 'Pjze', width: 50, align: 'left' },
-                { label: 'Tổng giá lẻ', name: 'Ljze', width: 50, align: 'left' },
+                { label: 'Giá bán lẻ', name: 'pfj', hidden: true, width: 65, align: 'left' },
+                { label: 'Giá bán buôn', name: 'lsj', hidden: true, width: 85, align: 'left' },
+                { label: 'Tổng giá bán buôn', name: 'Pjze', width: 115, align: 'left' },
+                { label: 'Tổng giá lẻ', name: 'Ljze', width: 70, align: 'left' },
                 { label: 'Số đơn lĩnh', name: 'sldh', width: 50, align: 'left', hidden: true, },
                 { label: 'Hệ số chuyển đổi', name: 'Zhyz', align: 'left', hidden: true, }
             ],

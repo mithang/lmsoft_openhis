@@ -7,6 +7,8 @@
     .req {
         color: red;
     }
+    /* K26-02: form labels wrap instead of clipping (th.formTitle 105px) */
+    th.formTitle { white-space: normal !important; }
 </style>
 <form id="form1">
     <div class="panel panel-default">
@@ -230,7 +232,7 @@
         caption: "Thông tin hóa đơn",
         colModel: [
             { label: 'Số hóa đơn', name: 'fph', width: 110 },
-            { label: 'Ngày lập hóa đơn', name: 'kprq', width: 80 },
+            { label: 'Ngày lập hóa đơn', name: 'kprq', width: 110 },
             { label: 'Mã nhà cung cấp', name: 'gysCode', width: 100 },
             { label: 'Tên nhà cung cấp', name: 'gysmc', width: 180, align: 'left' }
         ],
@@ -275,7 +277,7 @@
             { label: 'Số lô', name: 'ph', width: 150, align: 'left' },
             { label: 'Lô', name: 'pc', width: 150, align: 'left' },
             { label: 'Đơn giá nhập kho', name: 'jj', width: 70, align: 'center' },
-            { label: 'Tỷ lệ chiết khấu', name: 'kl', width: 60, align: 'center' },
+            { label: 'Tỷ lệ chiết khấu', name: 'kl', width: 95, align: 'center' },
             { label: 'Nhà sản xuất', name: 'sccj', width: 190, align: 'left' },
             { label: 'Đơn vị', name: 'ykdw', hidden: true },
             { label: 'Mã', name: 'ypCode', hidden: true },
@@ -345,21 +347,21 @@
                 { label: 'Quy cách', name: 'gg', width: 80, align: 'left' },
                 { label: 'Số lượng', name: 'tusl', width: 70, align: 'left' },
                 { label: 'Đơn vị', name: 'dw', width: 60, align: 'left' },
-                { label: 'Tồn kho khả dụng', name: 'kykc', width: 80, align: 'left' },
+                { label: 'Tồn kho khả dụng', name: 'kykc', width: 110, align: 'left' },
                 { label: 'Số lô', name: 'ph', width: 120, align: 'left' },
                 { label: 'Lô', name: 'pc', width: 120, align: 'left' },
-                { label: 'Hạn sử dụng', name: 'yxq', width: 70, align: 'left', formatter: "date", formatoptions: { srcformat: 'Y-m-d', newformat: 'Y-m-d' } },
+                { label: 'Hạn sử dụng', name: 'yxq', width: 80, align: 'left', formatter: "date", formatoptions: { srcformat: 'Y-m-d', newformat: 'Y-m-d' } },
                 { label: 'Đơn giá xuất kho', name: 'jj', width: 100, align: 'left' },
                 { label: 'Giá bán buôn', name: 'pfj', width: 80, align: 'left' },
                 { label: 'Giá bán lẻ', name: 'lsj', width: 80, align: 'left' },
                 {
-                    label: 'Số tiền xuất kho', name: 'zje', width: 80, align: 'left'
+                    label: 'Số tiền xuất kho', name: 'zje', width: 100, align: 'left'
                     //formatter: function (val) {
                     // return val.toFixed(4);
                     //}
                 },
-                { label: 'Tỷ lệ chiết khấu', name: 'kl', width: 80, align: 'left' },
-                { label: 'Ngày lập hóa đơn', name: 'kprq', width: 70, align: 'left' },
+                { label: 'Tỷ lệ chiết khấu', name: 'kl', width: 95, align: 'left' },
+                { label: 'Ngày lập hóa đơn', name: 'kprq', width: 110, align: 'left' },
                 { label: 'Số đăng ký', name: 'pzwh', width: 100, align: 'left' },
                 { label: 'Nhà sản xuất', name: 'sccj', width: 180, align: 'left' },
                 { label: 'Mã thuốc', name: 'ypdm', hidden: true },

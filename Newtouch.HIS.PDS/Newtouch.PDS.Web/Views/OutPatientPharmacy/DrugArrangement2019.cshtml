@@ -178,8 +178,8 @@
                 { label: 'Số hóa đơn', name: 'fph', align: 'left', width: 80 },
                 { label: 'Số đơn thuốc', name: 'cfh', align: 'left', width: 120 },
                 { label: 'Tên thuốc', name: 'ypmc', align: 'left', width: 110 },
-                { label: 'Quy cách', name: 'gg', align: 'left', width: 50 },
-                { label: 'Số lượng', name: 'sl', align: 'right', width: 40 },
+                { label: 'Quy cách', name: 'gg', align: 'left', width: 60 },
+                { label: 'Số lượng', name: 'sl', align: 'right', width: 60 },
                 { label: 'Đơn vị', name: 'dw', align: 'left', width: 55 },
                 {
                     label: 'Đơn giá', name: 'dj', align: 'right', width: 50,
@@ -195,14 +195,14 @@
                 },
                 { label: 'Nhà sản xuất', name: 'ycmc', align: 'left', width: 110 },
                 { label: 'Liều dùng', name: 'jl', align: 'right', width: 60 },
-                { label: 'Đơn vị liều', name: 'jldw', align: 'left', width: 55 },
-                { label: 'Cách dùng', name: 'yfmc', align: 'left', width: 60 },
+                { label: 'Đơn vị liều', name: 'jldw', align: 'left', width: 70 },
+                { label: 'Cách dùng', name: 'yfmc', align: 'left', width: 70 },
                 { label: 'Lời dặn bác sĩ', name: 'yszt', align: 'left', width: 100 },
-                { label: 'Bác sĩ thực hiện', name: 'CreatorCode', align: 'center', width: 60 },
+                { label: 'Bác sĩ thực hiện', name: 'CreatorCode', align: 'center', width: 100 },
                 {
                     label: 'Thời gian thu phí', name: 'sfsj', align: 'left', width: 100, formatter: "date", formatoptions: { srcformat: 'Y-m-d H:i', newformat: 'Y-m-d H:i' }
                 },
-                { label: 'Nhóm thuốc', name: 'czh', align: 'left', width: 50 }
+                { label: 'Nhóm thuốc', name: 'czh', align: 'left', width: 75 }
             ],
             loadComplete: function (e) {
                 var id = $gridPatients.jqGrid('getGridParam', 'selrow');

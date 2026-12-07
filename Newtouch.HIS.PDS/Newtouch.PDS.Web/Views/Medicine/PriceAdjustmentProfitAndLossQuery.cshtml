@@ -3,6 +3,11 @@
     Layout = "~/Views/Shared/_Index.cshtml";
 }
 
+<style>
+    /* K26-02: form labels wrap instead of clipping (th.formTitle 105px) */
+    th.formTitle { white-space: normal !important; }
+</style>
+
 <form id="form1">
     <div class="panel panel-default">
         <div class="panel-heading">
@@ -57,17 +62,17 @@
                 { label: 'Tên thuốc', name: 'ypmc', width: 120, align: 'left' },
                 { label: 'Tên hàng hóa', name: 'spm', width: 120, align: 'left' },
                 { label: 'Pinyin', name: 'py', width: 50, align: 'left' },
-                { label: 'Quy cách', name: 'ypgg', width: 50, align: 'left' },
+                { label: 'Quy cách', name: 'ypgg', width: 60, align: 'left' },
                 { label: 'Xuất xứ', name: 'ycmc', width: 50, align: 'left' },
-                { label: 'Số lượng lúc đó', name: 'Dssl', width: 50, align: 'left' },
+                { label: 'Số lượng lúc đó', name: 'Dssl', width: 100, align: 'left' },
                 { label: 'Đơn vị', name: 'dw', width: 50, align: 'left' },
-                { label: 'Tệp điều chỉnh giá', name: 'Tjwj', width: 70, align: 'left' },
-                { label: 'Giá bán buôn gốc', name: 'Ypfj', width: 60, align: 'left' },
-                { label: 'Giá bán buôn mới', name: 'Xpfj', width: 70, align: 'left' },
-                { label: 'Lợi nhuận giá bán buôn', name: 'Pfjtjlr', width: 50, align: 'left' },
+                { label: 'Tệp điều chỉnh giá', name: 'Tjwj', width: 110, align: 'left' },
+                { label: 'Giá bán buôn gốc', name: 'Ypfj', width: 110, align: 'left' },
+                { label: 'Giá bán buôn mới', name: 'Xpfj', width: 110, align: 'left' },
+                { label: 'Lợi nhuận giá bán buôn', name: 'Pfjtjlr', width: 145, align: 'left' },
                 { label: 'Giá lẻ gốc', name: 'Ylsj', width: 60, align: 'left' },
                 { label: 'Giá lẻ mới', name: 'Xlsj', width: 70, align: 'left' },
-                { label: 'Lợi nhuận giá lẻ', name: 'Lsjtjlr', width: 50, align: 'left' },
+                { label: 'Lợi nhuận giá lẻ', name: 'Lsjtjlr', width: 100, align: 'left' },
                 {
                     label: 'Phạm vi', name: 'mzzybz', width: 80, align: 'left',
                     formatter: function (cellvalue) {
@@ -92,9 +97,9 @@
                         }
                     }
                 },
-                { label: 'Nhân viên thao tác', name: 'CreatorCode', width: 50, align: 'left' },
+                { label: 'Nhân viên thao tác', name: 'CreatorCode', width: 115, align: 'left' },
                 {
-                    label: 'Thời gian điều chỉnh', name: 'Tjsj', width: 50, align: 'left',
+                    label: 'Thời gian điều chỉnh', name: 'Tjsj', width: 125, align: 'left',
                     formatter: "date", formatoptions: { srcformat: 'Y-m-d', newformat: 'Y-m-d' }
                 }
             ],

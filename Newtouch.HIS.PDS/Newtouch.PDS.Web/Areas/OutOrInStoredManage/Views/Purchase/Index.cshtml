@@ -43,6 +43,8 @@
             -moz-opacity: 0.92;
             opacity: 0.92;
         }
+    /* K26-02: form labels wrap instead of clipping (th.formTitle 105px) */
+    th.formTitle { white-space: normal !important; }
 </style>
 <html lang="vi">
 <head>
@@ -159,8 +161,8 @@
                     }
                 },
                 { label: 'Số đơn hàng', name: 'ddbh', width: 120, align: 'left' },
-                { label: 'Số kế hoạch của bệnh viện', name: 'yyjhdh', width: 120, align: 'left' },
-                { label: 'Ngày giao hàng muộn nhất', name: 'zwdhrq', width: 120, align: 'left' },
+                { label: 'Số kế hoạch của bệnh viện', name: 'yyjhdh', width: 160, align: 'left' },
+                { label: 'Ngày giao hàng muộn nhất', name: 'zwdhrq', width: 160, align: 'left' },
                 {
                     label: 'Trạng thái đơn hàng', name: 'ddzt', width: 120, align: 'left', formatter: function (cellvalue) {
                         //if (cellvalue == 1) return 'Lưu';
@@ -238,15 +240,15 @@
             { label: 'Tên thuốc', name: 'ypmc', width: 180, align: 'left' },
             { label: 'Mã thuốc', name: 'ypCode', width: 60, align: 'right' },
             { label: 'Mã thống nhất hàng hóa', name: 'zxspbm', width: 150, align: 'right' },
-            { label: 'Đơn giá mua', name: 'cgdj', width: 60, align: 'right' },
-            { label: 'Số lượng mua', name: 'cgsl', width: 60, align: 'right' },
+            { label: 'Đơn giá mua', name: 'cgdj', width: 80, align: 'right' },
+            { label: 'Số lượng mua', name: 'cgsl', width: 90, align: 'right' },
             { label: 'Đơn vị', name: 'dw', width: 80, align: 'left' },
             { label: 'Quy cách BHYT', name: 'ggbz', width: 90, align: 'center' },
             { label: 'Loại mua hàng', name: 'cglxmc', width: 90, align: 'right' },
-            { label: 'Loại hàng hóa', name: 'splxmc', width: 60, align: 'right' },
+            { label: 'Loại hàng hóa', name: 'splxmc', width: 90, align: 'right' },
             { label: 'Đơn vị đo mua', name: 'cgjldwmc', width: 100, align: 'right' },
-            { label: 'Phân phối nhiều lần', name: 'dcpsbsmc', width: 60, align: 'right' },
-            { label: 'Ghi chú giải thích', name: 'bzsm', width: 60, align: 'right' },
+            { label: 'Phân phối nhiều lần', name: 'dcpsbsmc', width: 120, align: 'right' },
+            { label: 'Ghi chú giải thích', name: 'bzsm', width: 110, align: 'right' },
             //{ label: 'Hạn dùng', name: 'yxq', width: 70, align: 'center', formatter: "date", formatoptions: { srcformat: 'Y-m-d', newformat: 'Y-m-d' } },
         ]
     });

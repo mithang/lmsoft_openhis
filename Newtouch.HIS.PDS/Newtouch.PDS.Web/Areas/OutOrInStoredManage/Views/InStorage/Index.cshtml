@@ -73,7 +73,7 @@
                 <td class="formValue">
                     <input id="txtRKZE" type="text" class="form-control newtouch_Readonly" />
                 </td>
-                <th class="formTitle">
+                <th class="formTitle" style="width: 185px;">
                     <input type="button" id="btn_add" class="btn btn-md btn-primary" value="Thêm" />
                     <input type="button" id="btn_import" class="btn btn-md btn-primary" value="Nhập đơn mua hàng" />
                 </th>
@@ -186,9 +186,9 @@
             colModel: [
                 { label: 'Thao tác', name: 'operate', width: 50, align: 'center' },
                 { label: '<span class="required">*</span>Tên thuốc', name: 'ypmc', width: 105, align: 'center', editable: true, editwidth: "100%" },
-                { label: "Mã BHYT quốc gia", name: "gjybdm", width: 75, align: 'center', editable: true, editwidth: "100%" },
+                { label: "Mã BHYT quốc gia", name: "gjybdm", width: 110, align: 'center', editable: true, editwidth: "100%" },
                 { label: "Loại thuốc", name: "dlmc", width: 75, align: 'center', editable: true, editwidth: "100%" },
-                { label: '<span class="required">*</span>Số lượng', name: 'sl', width: 45, align: 'center', editable: true, editwidth: "100%", classes:'quantity' },
+                { label: '<span class="required">*</span>Số lượng', name: 'sl', width: 65, align: 'center', editable: true, editwidth: "100%", classes:'quantity' },
                 {
                     label: 'Đơn vị', name: 'dw', width: 50, align: 'center',
                     formatter: function (cellvalue, options) {
@@ -202,12 +202,12 @@
                     }
                 },
                 {
-                    label: '<span class="required">*</span>Có tách lẻ không', name: 'sfcl', width: 80, align: 'center',
+                    label: '<span class="required">*</span>Có tách lẻ không', name: 'sfcl', width: 110, align: 'center',
                     formatter: function (cellvalue, options) {
                         return "<select name=\"sfcl\" id=\"sel_sfcl_" + options.rowId + "\" rowid=" + options.rowId + " class=\"sfcl editable inline-edit-cell form-control\" style=\"padding:0; border-radius: 0px; border: 0px;\" ><option value=\"2\">Không</option><option value=\"1\">Có</option></select>";
                     }
                 },
-                { label: '<span class="required">*</span>Tổng giá nhập', name: 'jjze', width: 80, align: 'center', editable: true, editwidth: "100%" },
+                { label: '<span class="required">*</span>Tổng giá nhập', name: 'jjze', width: 95, align: 'center', editable: true, editwidth: "100%" },
                 { label: '<span class="required">*</span>Số lô', name: 'ph', width: 80, align: 'center', editable: true, editwidth: "100%" },
                 { label: 'Hóa đơn', name: 'fph', width: 80, align: 'center', editable: true, editwidth: "100%" },
                 {
@@ -223,16 +223,16 @@
                     }
                 },
                 {
-                    label: 'Ngày lập hóa đơn', name: 'kprq', width: 100, align: 'center',
+                    label: 'Ngày lập hóa đơn', name: 'kprq', width: 110, align: 'center',
                     formatter: function (cellvalue, options) {
                         return "<input id=\"kprq_" + options.rowId + "\" type=\"text\" class=\"form-control input-wdatepicker input-wdatepicker-native\" value=\"@DateTime.Now.ToString("dd/MM/yyyy")\" onfocus=\"WdatePicker({ dateFmt: 'dd/MM/yyyy' })\" />";
                     }
                 },
-                { label: 'Giá bán buôn', name: 'pfj', width: 75, align: 'center', editable: true, editwidth: "100%" },
-                { label: 'Tổng giá bán buôn', name: 'pfjze', width: 80, align: 'center', editable: true, editwidth: "100%" },
+                { label: 'Giá bán buôn', name: 'pfj', width: 85, align: 'center', editable: true, editwidth: "100%" },
+                { label: 'Tổng giá bán buôn', name: 'pfjze', width: 115, align: 'center', editable: true, editwidth: "100%" },
                 { label: 'Đơn giá lẻ', name: 'lsjdjdw', width: 75, align: 'center', editable: true, editwidth: "100%" },
-                { label: 'Tổng tiền bán lẻ', name: 'lsze', width: 80, align: 'center', editable: true, editwidth: "100%" },
-                { label: 'Tỷ lệ chiết khấu', name: 'kl', width: 60, align: 'center', editable: true, editwidth: "100%" },
+                { label: 'Tổng tiền bán lẻ', name: 'lsze', width: 100, align: 'center', editable: true, editwidth: "100%" },
+                { label: 'Tỷ lệ chiết khấu', name: 'kl', width: 95, align: 'center', editable: true, editwidth: "100%" },
                 { label: 'Tồn kho', name: 'slStr', width: 70, align: 'center', editable: true, editwidth: "100%" },
                 { label: 'Quy cách', name: 'gg', width: 80, align: 'center', editable: true, editwidth: "100%" },
                 { label: 'Nhà sản xuất', name: 'sccj', width: 105, align: 'center', editable: true, editwidth: "100%" },

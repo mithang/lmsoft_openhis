@@ -12,6 +12,8 @@
         color: #00a9ea;
         font-weight: bolder;
     }
+    /* K26-02: form labels wrap instead of clipping (th.formTitle 105px) */
+    th.formTitle { white-space: normal !important; }
 </style>
 <div class="rows">
     <form id="form1">
@@ -106,7 +108,7 @@
                 { label: 'Họ tên', name: 'hzxm', width: 80, align: 'center' },
                 { label: 'Khu bệnh', name: 'bqmc', width: 110, align: 'center' },
                 { label: 'yzxz', name: 'yzxz', width: 80, align: 'left', hidden:true},
-                { label: 'Tính chất đơn thuốc', name: 'yzxzmc', width: 50, align: 'center' },
+                { label: 'Tính chất đơn thuốc', name: 'yzxzmc', width: 125, align: 'center' },
                 { label: 'Bác sĩ', name: 'ysmc', width: 80, align: 'center' },
                 { label: 'Tổng số tiền', name: 'je', width: 80, align: 'center' },
                 { label: 'Số thứ tự lĩnh thuốc', name: 'lyxh', width: 80, align: 'center', hidden: true },
@@ -189,12 +191,12 @@
             colModel: [
                 { label: 'Số nội trú', name: 'zyh', align: 'center', width: 80 },
                 { label: 'Họ tên', name: 'hzxm', align: 'center', width: 80 },
-                { label: 'Tính chất đơn thuốc', name: 'yzxzmc', align: 'center', width: 50 },
+                { label: 'Tính chất đơn thuốc', name: 'yzxzmc', align: 'center', width: 125 },
                 { label: 'Khu bệnh', name: 'bqmc', align: 'center', width: 120 },
-                { label: 'Mã khoản mục', name: 'xmdm', align: 'center', width: 80 },
+                { label: 'Mã khoản mục', name: 'xmdm', align: 'center', width: 90 },
                 { label: 'Tên hạng mục', name: 'xmmc', align: 'center', width: 120 },
-                  { label: 'Đơn thuốc đặc biệt', name: 'yztag', width: 80, align: 'left', hidden: true },
-                { label: 'Đơn thuốc đặc biệt', name: 'yztagName', width: 80, align: 'center' },
+                  { label: 'Đơn thuốc đặc biệt', name: 'yztag', width: 115, align: 'left', hidden: true },
+                { label: 'Đơn thuốc đặc biệt', name: 'yztagName', width: 115, align: 'center' },
                 { label: 'Đơn vị', name: 'dw', align: 'center', width: 60 },
                  { label: 'Số lượng', name: 'sl', align: 'center', width: 60 },
                 {

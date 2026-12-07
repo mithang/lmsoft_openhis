@@ -39,6 +39,8 @@
     #gridList .ckbox label {
         margin-top: 24px;
     }
+    /* K26-02: form labels wrap instead of clipping (th.formTitle 105px) */
+    th.formTitle { white-space: normal !important; }
 </style>
 <form id="form1">
     <div class="panel panel-default" style="margin-bottom:10px;">
@@ -151,11 +153,11 @@
                 { label: "Loại thuốc", name: "dlmc", width: 60, align: 'center', editable: true, editwidth: "100%" },
                 { label: '<span class="required">*</span>Lô', name: 'pc', width: 95, align: 'center', editable: true, editwidth: "100%", editrules: { required: true } },
                 { label: 'Số có thể trả', name: 'slStr', width: 70, align: 'center', editable: true, editwidth: "100%" },
-                { label: 'Số lượng trả thuốc', name: 'tysl', width: 45, align: 'center', editable: true, editwidth: "100%", editrules: { required: true } },
+                { label: 'Số lượng trả thuốc', name: 'tysl', width: 115, align: 'center', editable: true, editwidth: "100%", editrules: { required: true } },
                 { label: 'Đơn vị', name: 'dw', width: 50, align: 'center', formatter: function (cellvalue, options) { return "<select name=\"dw\" id=\"sel_dw_" + options.rowId + "\" rowid=" + options.rowId + " class=\"editable inline-edit-cell form-control\" style=\"padding:0; border-radius: 0px; border: 0px;\" ></select>"; } },
                 { label: 'Quy cách', name: 'gg', width: 80, align: 'center', editable: true, editwidth: "100%" },
                 { label: 'Số lô', name: 'ph', width: 95, align: 'center', editable: true, editwidth: "100%" },
-                { label: 'Hạn sử dụng', name: 'yxq', width: 70, align: 'center', editable: true, editwidth: "100%" },
+                { label: 'Hạn sử dụng', name: 'yxq', width: 80, align: 'center', editable: true, editwidth: "100%" },
                 { label: 'Nhà sản xuất', name: 'sccj', width: 105, align: 'center', editable: true, editwidth: "100%" },
                 { label: 'Đơn giá lẻ', name: 'lsjdjdw', width: 75, align: 'center', editable: true, editwidth: "100%" },
                 { label: 'Tổng tiền bán lẻ', name: 'lsze', width: 80, align: 'center', editable: true, editwidth: "100%" },

@@ -12,6 +12,8 @@
         color: #00a9ea;
         font-weight: bolder;
     }
+    /* K26-02: form labels wrap instead of clipping (th.formTitle 105px) */
+    th.formTitle { white-space: normal !important; }
 </style>
 <input hidden id="OrganizeId" value="@ViewBag.OrganizeId">
 <div class="rows">
@@ -137,19 +139,19 @@
                 { label: 'Họ tên', name: 'patientName', width: 65, align: 'left' },
                 { label: 'Lô', name: 'pc', width: 100, align: 'left' },
                 { label: 'Thuốc', name: 'ypmc', width: 100, align: 'left' },
-                { label: 'Số giường', name: 'cw', width: 60, align: 'center' },
-                { label: 'Phát/Số lượng trả', name: 'slStr', width: 60, align: 'right' },
-                { label: 'Dạng bào chế', name: 'jxmc', width: 60, align: 'center' },
+                { label: 'Số giường', name: 'cw', width: 70, align: 'center' },
+                { label: 'Phát/Số lượng trả', name: 'slStr', width: 110, align: 'right' },
+                { label: 'Dạng bào chế', name: 'jxmc', width: 85, align: 'center' },
                 { label: 'Quy cách', name: 'ypgg', width: 100, align: 'left' },
                 { label: 'Tần suất', name: 'pcmc', width: 50, align: 'center' },
-                { label: 'Số nhóm', name: 'zh', width: 40, align: 'center' },
-                { label: 'Liều lượng', name: 'ylStr', width: 60, align: 'center' },
-                { label: 'Tính chất y lệnh', name: 'yzxzmc', width: 60, align: 'center' },
+                { label: 'Số nhóm', name: 'zh', width: 60, align: 'center' },
+                { label: 'Liều lượng', name: 'ylStr', width: 70, align: 'center' },
+                { label: 'Tính chất y lệnh', name: 'yzxzmc', width: 100, align: 'center' },
                 { label: 'Nhà sản xuất', name: 'ycmc', width: 100, align: 'left' },
-                { label: 'Cách dùng', name: 'zlff', width: 50, align: 'center' },
-                { label: 'Số đơn đăng ký trả thuốc', name: 'zytyapplyno', width: 126, align: 'center' },
-                { label: 'Người thao tác', name: 'CreatorCode', width: 70, align: 'center' },
-                { label: 'Thời gian thao tác', name: 'CreateTime', width: 100, align: 'center', formatter: "date", formatoptions: { srcformat: 'Y-m-d H:i', newformat: 'Y-m-d H:i' } },
+                { label: 'Cách dùng', name: 'zlff', width: 70, align: 'center' },
+                { label: 'Số đơn đăng ký trả thuốc', name: 'zytyapplyno', width: 150, align: 'center' },
+                { label: 'Người thao tác', name: 'CreatorCode', width: 95, align: 'center' },
+                { label: 'Thời gian thao tác', name: 'CreateTime', width: 110, align: 'center', formatter: "date", formatoptions: { srcformat: 'Y-m-d H:i', newformat: 'Y-m-d H:i' } },
                 { label: "Y lệnhID", name: 'zxId', hidden: true },
                 { label: 'Đơn giá', name: 'djStr', hidden: true },
                 { label: 'Số tiền', name: 'je', hidden: true },

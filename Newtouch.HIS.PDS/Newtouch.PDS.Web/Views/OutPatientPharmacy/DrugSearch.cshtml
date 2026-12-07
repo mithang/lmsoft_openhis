@@ -107,7 +107,7 @@
             colModel: [
                 { label: 'Họ tên', name: 'xm', width: 60, align: 'left' },
                 { label: 'Số đơn thuốc', name: 'cfh', width: 130, align: 'left' },
-                { label: 'Trạng thái', name: 'fybz', width: 40, align: 'left',
+                { label: 'Trạng thái', name: 'fybz', width: 65, align: 'left',
                     formatter: function (cellvalue) {
                         switch (cellvalue) {
                         case "@((int)EnumFybz.Yf)":
@@ -122,8 +122,8 @@
                 { label: 'Số hóa đơn', name: 'Fph', width: 90, align: 'left' },
                 { label: 'Số thẻ', name: 'CardNo', width: 60, align: 'left' },
                 { label: 'Tuổi', name: 'nl', width: 40, align: 'left' },
-                { label: 'Loại bệnh nhân', name: 'brxzmc', width: 75, align: 'left' },
-                { label: 'Người phát thuốc', name: 'fyry', width: 65, align: 'left' },
+                { label: 'Loại bệnh nhân', name: 'brxzmc', width: 95, align: 'left' },
+                { label: 'Người phát thuốc', name: 'fyry', width: 110, align: 'left' },
                 { label: 'Mã nội bộ đơn thuốc', name: 'cfnm', hidden: true }
             ],
             pager: "#gridListPager",
@@ -191,7 +191,7 @@
                 { label: 'Số lượng', name: 'slstr', width: 80, align: 'center' },
                 { label: 'Số lượng', name: 'sl', width: 50, align: 'right', hidden: true },
                 { label: 'Đơn vị', name: 'dw', width: 50, align: 'left', hidden: true },
-                { label: 'Quy cách', name: 'gg', width: 50, align: 'center' },
+                { label: 'Quy cách', name: 'gg', width: 60, align: 'center' },
                 { label: 'Số lô', name: 'ph', width: 90, align: 'center' },
                 { label: 'Lô', name: 'pc', width: 100, align: 'left' },
                 {
@@ -204,13 +204,13 @@
                     formatter: function (cellvalue) {
                         return cellvalue ? parseFloat(cellvalue).toFixed(2) : "0.00";
                     } },
-                { label: 'Liều dùng', name: 'jl', width: 50, align: 'right' },
-                { label: 'Đơn vị liều', name: 'jldw', width: 50, align: 'left' },
-                { label: 'Cách dùng', name: 'yfmc', width: 60, align: 'center' },
+                { label: 'Liều dùng', name: 'jl', width: 65, align: 'right' },
+                { label: 'Đơn vị liều', name: 'jldw', width: 70, align: 'left' },
+                { label: 'Cách dùng', name: 'yfmc', width: 70, align: 'center' },
                 { label: 'Lời dặn bác sĩ', name: 'yszt', width: 120, align: 'left' },
                 { label: 'Nhà sản xuất', name: 'ycmc', width: 120, align: 'left' },
                 { label: 'Nhóm thuốc', name: 'czh', width: 70, align: 'center' },
-                { label: 'Thời gian thao tác', name: 'CreateTime', width: 100, align: 'center', formatter: "date", formatoptions: { srcformat: 'Y-m-d H:i', newformat: 'Y-m-d H:i' } },
+                { label: 'Thời gian thao tác', name: 'CreateTime', width: 110, align: 'center', formatter: "date", formatoptions: { srcformat: 'Y-m-d H:i', newformat: 'Y-m-d H:i' } },
                 { label: 'Mã thuốc', name: 'ypCode', hidden: true }
             ]
         });

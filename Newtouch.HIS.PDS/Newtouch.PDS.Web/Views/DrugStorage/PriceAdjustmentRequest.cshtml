@@ -4,6 +4,11 @@
     Layout = "~/Views/Shared/_Index.cshtml";
 }
 
+<style>
+    /* K26-02: form labels wrap instead of clipping (th.formTitle 105px) */
+    th.formTitle { white-space: normal !important; }
+</style>
+
 <form id="form1">
     <div class="panel panel-default">
         <div class="panel-heading">
@@ -100,7 +105,7 @@
                 { label: "Mã thuốc", name: "ypCode", width: 80, align: 'left' },
                 { label: 'Tên thuốc', name: 'ypmc', width: 120, align: 'left' },
                 { label: 'Quy cách thuốc', name: 'ypgg', width: 120, align: 'left' },
-                { label: 'Đơn vị định giá', name: 'djdw', width: 80, align: 'left' },
+                { label: 'Đơn vị định giá', name: 'djdw', width: 95, align: 'left' },
                 {
                     label: 'Giá bán buôn', name: 'pfj', width: 100, align: 'left',
                     formatter: function (val) {
@@ -113,23 +118,23 @@
                         return val.toFixed(4);
                     }
                 },
-                { label: 'Thuộc tính thuốc', name: 'yptssxmc', width: 80, align: 'left' },
+                { label: 'Thuộc tính thuốc', name: 'yptssxmc', width: 105, align: 'left' },
                 { label: 'Loại thuốc', name: 'yplb', width: 80, align: 'left' },
                 { label: 'Liều dùng', name: 'jl', width: 80, align: 'left' },
                 { label: 'Đơn vị liều', name: 'jldw', width: 80, align: 'left' },
-                { label: 'Số lượng đóng gói kho thuốc', name: 'bzs', width: 80, align: 'left' },
-                { label: 'Đơn vị đóng gói kho thuốc', name: 'bzdw', width: 80, align: 'left' },
-                { label: 'Số lẻ ngoại trú', name: 'mzcls', width: 80, align: 'left' },
-                { label: 'Đơn vị lẻ ngoại trú', name: 'mzcldw', width: 80, align: 'left' },
+                { label: 'Số lượng đóng gói kho thuốc', name: 'bzs', width: 175, align: 'left' },
+                { label: 'Đơn vị đóng gói kho thuốc', name: 'bzdw', width: 160, align: 'left' },
+                { label: 'Số lẻ ngoại trú', name: 'mzcls', width: 90, align: 'left' },
+                { label: 'Đơn vị lẻ ngoại trú', name: 'mzcldw', width: 115, align: 'left' },
                 { label: 'Số lẻ nội trú', name: 'zycls', width: 80, align: 'left' },
-                { label: 'Đơn vị lẻ nội trú', name: 'zycldw', width: 80, align: 'left' },
+                { label: 'Đơn vị lẻ nội trú', name: 'zycldw', width: 100, align: 'left' },
                 { label: 'Tỷ lệ tự trả', name: 'zfbl', width: 80, align: 'left' },
-                { label: 'Tính chất tự trả', name: 'zfxz', width: 80, align: 'left' },
+                { label: 'Tính chất tự trả', name: 'zfxz', width: 95, align: 'left' },
                 { label: 'Dạng bào chế', name: 'jxmc', width: 100, align: 'left' },
                 { label: 'Nhà sản xuất', name: 'ycmc', width: 150, align: 'left' },
                 { label: 'Trạng thái', name: 'zt', width: 80, align: 'left' },
                 { label: 'Loại ghi sổ', name: 'jzlx', width: 100, align: 'left' },
-                { label: 'Hạn bảo quản mặc định', name: 'mrbzq', width: 80, align: 'left' }
+                { label: 'Hạn bảo quản mặc định', name: 'mrbzq', width: 140, align: 'left' }
             ],
             multiselect: false,
             pager: "#gridPager",

@@ -5,6 +5,11 @@
     Layout = "~/Views/Shared/_Index.cshtml";
 }
 
+<style>
+    /* K26-02: form labels wrap instead of clipping (th.formTitle 105px) */
+    th.formTitle { white-space: normal !important; }
+</style>
+
 <form id="form1">
     <div class="panel panel-default" style="margin-top:5px;">
         <div class="panel-heading">
@@ -178,7 +183,7 @@
             { label: 'Quy cách', name: 'gg', width: 110, align: 'center' },
             { label: 'Tồn kho', name: 'slStr', width: 100, align: 'center' },
             { label: 'Giá bán lẻ', name: 'lsj', width: 60, align: 'center' },
-            { label: 'Giá bán buôn', name: 'pfj', width: 60, align: 'center' },
+            { label: 'Giá bán buôn', name: 'pfj', width: 85, align: 'center' },
             { label: 'Nhà sản xuất', name: 'sccj', width: 190, align: 'left' },
             { label: 'bzdw', name: 'bzdw', hidden: true },
             { label: 'bzdwsl', name: 'bzdwsl', hidden: true },
@@ -233,14 +238,14 @@
             { label: 'Mã thuốc', name: 'ypCode', width: 100, align: 'left' },
             { label: 'Tên thuốc', name: 'ypmc', width: 110, align: 'left' },
             { label: 'Quy cách', name: 'ypgg', width: 110, align: 'left' },
-            { label: 'Số lượng có thể lĩnh', name: 'klslandDw', width: 80, align: 'left' },
+            { label: 'Số lượng có thể lĩnh', name: 'klslandDw', width: 125, align: 'left' },
             { label: 'Tồn kho hiện có', name: 'xykcslandDw', width: 80, align: 'left', hidden: true },
-            { label: 'Số lượng lĩnh', name: 'slsl', width: 70, align: 'left' }, //Số lượng nhà thuốc
+            { label: 'Số lượng lĩnh', name: 'slsl', width: 85, align: 'left' }, //Số lượng nhà thuốc
             { label: 'Đơn vị', name: 'lqdw', width: 60, align: 'left' }, //Đơn vị nhà thuốc
             { label: 'Nhà sản xuất', name: 'ycmc', width: 180, align: 'left' },
-            { label: 'Giá bán buôn', name: 'pfj', width: 70, align: 'left' },
+            { label: 'Giá bán buôn', name: 'pfj', width: 85, align: 'left' },
             { label: 'Giá bán lẻ', name: 'lsj', width: 70, align: 'left' },
-            { label: 'Tổng giá bán buôn', name: 'pfjze', width: 80, align: 'left' },
+            { label: 'Tổng giá bán buôn', name: 'pfjze', width: 115, align: 'left' },
             { label: 'Tổng tiền bán lẻ', name: 'lsjze', width: 80, align: 'left' },
             { label: 'Hệ số chuyển đổi kho thuốc', name: 'ykzhyz', hidden: true },
             { label: 'bzdw', name: 'bzdw', hidden: true },

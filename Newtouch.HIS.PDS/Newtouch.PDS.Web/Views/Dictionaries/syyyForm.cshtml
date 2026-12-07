@@ -5,6 +5,11 @@
     Layout = "~/Views/Shared/_Form.cshtml";
 }
 @using Newtouch.HIS.Web.Core.Extensions;
+<style>
+    /* K26-02: form labels wrap instead of clipping (th.formTitle 105px) */
+    th.formTitle { white-space: normal !important; }
+</style>
+
 <form id="form1">
     <div style="margin: 10px; margin-bottom: 0px;">
         <div class="alert alert-danger" style="text-align: left; margin-bottom: 10px;">
