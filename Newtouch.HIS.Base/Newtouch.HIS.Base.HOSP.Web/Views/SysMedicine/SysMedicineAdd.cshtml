@@ -3,6 +3,8 @@
     Layout = "~/Views/Shared/_Form.cshtml";
 }
 <style>
+    /* K21-02: form labels clipped at 105px (7 labels, longest 131px) — allow wrap + min-width. */
+    #form1 table.form th.formTitle, #form1 table.form td.formTitle { white-space: normal; min-width: 130px; }
     #myTab {
         margin-top: 5px;
     }

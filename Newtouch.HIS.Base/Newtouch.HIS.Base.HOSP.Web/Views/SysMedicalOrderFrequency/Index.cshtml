@@ -61,7 +61,7 @@
             { label: "Số lần thực hiện", name: "zxcs", width: 100, align: "left" },
             { label: "Chu kỳ thực hiện", name: "zxzq", width: 100, align: "left" },
             {
-                label: "Đơn vị thời gian chu kỳ thực hiện", name: "zxzqdw", width: 100, align: "left", formatter: function (cellvalue) {
+                label: "Đơn vị thời gian chu kỳ thực hiện", name: "zxzqdw", width: 205, align: "left", formatter: function (cellvalue) {
                     if (cellvalue == "1")
                         return "ngày";
                     else if (cellvalue == "2")
@@ -71,12 +71,12 @@
                 }
             },
             { label: "Cờ tuần", name: "zbz", width: 100, align: "left" },
-            { label: "Thời gian thực hiện", name: "zxsj", width: 100, align: "left" },
+            { label: "Thời gian thực hiện", name: "zxsj", width: 125, align: "left" },
             { label: "Hiệu lực", name: "zt", width: 60, align: "center", formatter: function (cellvalue) { return cellvalue == "1" ? "<i class=\"fa fa-toggle-on\"></i>" : "<i class=\"fa fa-toggle-off\"></i>"; } },
             { label: 'Người tạo', name: 'CreatorCode', width: 60, align: 'left' },
             { label: 'Thời gian tạo', name: 'CreateTime', width: 80, align: 'left', formatter: "date", formatoptions: { srcformat: 'Y-m-d', newformat: 'Y-m-d' } },
             { label: 'Sửa cuối', name: 'LastModifierCode', width: 60, align: 'left' },
-            { label: 'Thời gian sửa cuối', name: 'LastModifyTime', width: 80, align: 'left', formatter: "date", formatoptions: { srcformat: 'Y-m-d', newformat: 'Y-m-d' } }
+            { label: 'Thời gian sửa cuối', name: 'LastModifyTime', width: 120, align: 'left', formatter: "date", formatoptions: { srcformat: 'Y-m-d', newformat: 'Y-m-d' } }
             ]
         });
         $("#btn_search").click(function () {

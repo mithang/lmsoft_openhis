@@ -296,15 +296,15 @@
                 { label: "Mã thuốc", name: "ypCode", width: 100, align: 'left' },
                 { label: 'Tên thuốc', name: 'ypmc', width: 150, align: 'left' },
                 { label: "Mã BHYT", name: "ybdm", width: 100, align: 'left' },
-                { label: "Tên BHYT quốc gia", name: "gjybmc", width: 100, align: 'left' },
-                { label: "Mã BHYT quốc gia", name: "gjybdm", width: 100, align: 'left' },
+                { label: "Tên BHYT quốc gia", name: "gjybmc", width: 120, align: 'left' },
+                { label: "Mã BHYT quốc gia", name: "gjybdm", width: 115, align: 'left' },
                 { label: "Mã BHYT nông thôn mới", name: "xnhybdm", width: 100, align: 'left', hidden: true },
-                { label: 'Quy cách thuốc', name: 'ypgg', width: 70, align: 'center' },
-                { label: 'Số chuẩn thuốc quốc gia', name: 'ypzsm', width: 70, align: 'center' },
+                { label: 'Quy cách thuốc', name: 'ypgg', width: 100, align: 'center' },
+                { label: 'Số chuẩn thuốc quốc gia', name: 'ypzsm', width: 155, align: 'center' },
                 { label: 'Tên thương mại', name: 'spm', width: 100, align: 'left', hidden: true },
                 { label: 'Mã đầu chữ', name: 'py', width: 100, align: 'left', hidden: true },
                 {
-                    label: "Tính chất tự trả", name: "zfxz", width: 60, align: 'left', formatter: function (cellVallue) {
+                    label: "Tính chất tự trả", name: "zfxz", width: 100, align: 'left', formatter: function (cellVallue) {
                         return cellVallue == 0 ? "Được thanh toán" : (cellVallue == 1 ? "Tự trả" : (cellVallue == 2 ? "Tự trả theo loại" : (cellVallue == 3 ? "Tự túc hoàn toàn" : (cellVallue == 4 ? "Loại A" : (cellVallue == 5 ? "Loại B" : (cellVallue == 6 ? "Loại C" : ""))))));
                     }
                 },
@@ -312,18 +312,18 @@
                     label: "Giá bán lẻ", name: "lsj", width: 60, align: 'left', formatter: "number"
                     , formatoptions: { decimalPlaces: 4, defaultValue: '0.0000' }
                 },
-                { label: 'Đơn vị đóng gói', name: 'bzdw', width: 80, align: 'left' },
-                { label: 'Số lượng lẻ ngoại trú', name: 'mzcls', width: 70, align: 'left' },
-                { label: 'Đơn vị lẻ ngoại trú', name: 'mzcldw', width: 70, align: 'left' },
-                { label: 'Số lượng lẻ nội trú', name: 'zycls', width: 70, align: 'left' },
-                { label: 'Đơn vị lẻ nội trú', name: 'zycldw', width: 80, align: 'left' },
-                { label: 'Đơn vị định giá', name: 'djdw', width: 50, align: 'left' },
-                { label: 'Tỷ lệ tự trả', name: 'zfbl', width: 50, align: 'left' },
-                { label: 'Nhóm lớn', name: 'sfdlMc', width: 50, align: 'left' },
-                { label: 'Tên nhà sản xuất', name: 'ycmc', width: 80, align: 'left' },
-                { label: 'Mã đóng gói thuốc', name: 'ypbzdm', width: 80, align: 'left' },
+                { label: 'Đơn vị đóng gói', name: 'bzdw', width: 105, align: 'left' },
+                { label: 'Số lượng lẻ ngoại trú', name: 'mzcls', width: 135, align: 'left' },
+                { label: 'Đơn vị lẻ ngoại trú', name: 'mzcldw', width: 120, align: 'left' },
+                { label: 'Số lượng lẻ nội trú', name: 'zycls', width: 120, align: 'left' },
+                { label: 'Đơn vị lẻ nội trú', name: 'zycldw', width: 105, align: 'left' },
+                { label: 'Đơn vị định giá', name: 'djdw', width: 100, align: 'left' },
+                { label: 'Tỷ lệ tự trả', name: 'zfbl', width: 75, align: 'left' },
+                { label: 'Nhóm lớn', name: 'sfdlMc', width: 70, align: 'left' },
+                { label: 'Tên nhà sản xuất', name: 'ycmc', width: 110, align: 'left' },
+                { label: 'Mã đóng gói thuốc', name: 'ypbzdm', width: 120, align: 'left' },
                 {
-                    label: 'Cờ ngoại trú/nội trú', name: 'mzzybz', width: 80, align: 'left',
+                    label: 'Cờ ngoại trú/nội trú', name: 'mzzybz', width: 125, align: 'left',
                     formatter: function (cellvalue) {
                         if (cellvalue == "0") {
                             return "Chung";
@@ -337,7 +337,7 @@
                     }
                 },
                 {
-                    label: 'Giá trần BHYT', name: 'cxjje', width: 80, align: 'left',
+                    label: 'Giá trần BHYT', name: 'cxjje', width: 95, align: 'left',
                     formatter: function (cxjje) {
                         if (cxjje == 0 || cxjje == null) {
                             return "0.00";
@@ -350,7 +350,7 @@
                 { label: 'Người tạo', name: 'CreatorCode', width: 60, align: 'left' },
                 { label: 'Thời gian tạo', name: 'CreateTime', width: 80, align: 'left', formatter: "date", formatoptions: { srcformat: 'Y-m-d', newformat: 'Y-m-d' } },
                 { label: 'Sửa cuối', name: 'LastModifierCode', width: 60, align: 'center' },
-                { label: 'Thời gian sửa cuối', name: 'LastModifyTime', width: 80, align: 'center', formatter: "date", formatoptions: { srcformat: 'Y-m-d', newformat: 'Y-m-d' } },
+                { label: 'Thời gian sửa cuối', name: 'LastModifyTime', width: 120, align: 'center', formatter: "date", formatoptions: { srcformat: 'Y-m-d', newformat: 'Y-m-d' } },
                 { label: 'Thứ tự', name: 'px', width: 40, align: 'left' }
             ],
             pager: "#gridPager1",
@@ -542,7 +542,7 @@
                 { label: 'Tên', name: 'dlmc', width: 150, align: 'left' },
                 { label: "Mã", name: "dlCode", width: 100, align: 'left' },
                 {
-                    label: "Cờ ngoại trú/nội trú", name: "mzzybz", width: 100, align: "left",
+                    label: "Cờ ngoại trú/nội trú", name: "mzzybz", width: 125, align: "left",
                     formatter: function (cellvalue) {
                         if (cellvalue == "0") {
                             return "Chung"
@@ -585,7 +585,7 @@
                 { label: 'Người tạo', name: 'CreatorCode', width: 100, align: 'left' },
                 { label: 'Thời gian tạo', name: 'CreateTime', width: 100, align: 'left', formatter: "date", formatoptions: { srcformat: 'Y-m-d', newformat: 'Y-m-d' } },
                 { label: 'Sửa cuối', name: 'LastModifierCode', width: 100, align: 'left' },
-                { label: 'Thời gian sửa cuối', name: 'LastModifyTime', width: 100, align: 'left', formatter: "date", formatoptions: { srcformat: 'Y-m-d', newformat: 'Y-m-d' } },
+                { label: 'Thời gian sửa cuối', name: 'LastModifyTime', width: 120, align: 'left', formatter: "date", formatoptions: { srcformat: 'Y-m-d', newformat: 'Y-m-d' } },
                 { label: 'Thứ tự', name: 'px', width: 85, align: 'left' }
             ],
             multiselect: true, // Bật hộp chọn nhiều
@@ -683,15 +683,15 @@
                 { label: "Mã thuốc", name: "ypCode", width: 100, align: 'left' },
                 { label: 'Tên thuốc', name: 'ypmc', width: 150, align: 'left' },
                 { label: "Mã BHYT", name: "ybdm", width: 100, align: 'left' },
-                { label: "Tên BHYT quốc gia", name: "gjybmc", width: 100, align: 'left' },
-                { label: "Mã BHYT quốc gia", name: "gjybdm", width: 100, align: 'left' },
+                { label: "Tên BHYT quốc gia", name: "gjybmc", width: 120, align: 'left' },
+                { label: "Mã BHYT quốc gia", name: "gjybdm", width: 115, align: 'left' },
                 { label: "Mã BHYT nông thôn mới", name: "xnhybdm", width: 100, align: 'left', hidden: true },
-                { label: 'Quy cách thuốc', name: 'ypgg', width: 70, align: 'center' },
-                { label: 'Số chuẩn thuốc quốc gia', name: 'ypzsm', width: 70, align: 'center' },
+                { label: 'Quy cách thuốc', name: 'ypgg', width: 100, align: 'center' },
+                { label: 'Số chuẩn thuốc quốc gia', name: 'ypzsm', width: 155, align: 'center' },
                 { label: 'Tên thương mại', name: 'spm', width: 100, align: 'left', hidden: true },
                 { label: 'Mã đầu chữ', name: 'py', width: 100, align: 'left', hidden: true },
                 {
-                    label: "Tính chất tự trả", name: "zfxz", width: 60, align: 'left', formatter: function (cellVallue) {
+                    label: "Tính chất tự trả", name: "zfxz", width: 100, align: 'left', formatter: function (cellVallue) {
                         return cellVallue == 0 ? "Được thanh toán" : (cellVallue == 1 ? "Tự trả" : (cellVallue == 2 ? "Tự trả theo loại" : (cellVallue == 3 ? "Tự túc hoàn toàn" : (cellVallue == 4 ? "Loại A" : (cellVallue == 5 ? "Loại B" : (cellVallue == 6 ? "Loại C" : ""))))));
                     }
                 },
@@ -699,18 +699,18 @@
                     label: "Giá bán lẻ", name: "lsj", width: 60, align: 'left', formatter: "number"
                     , formatoptions: { decimalPlaces: 4, defaultValue: '0.0000' }
                 },
-                { label: 'Đơn vị đóng gói', name: 'bzdw', width: 80, align: 'left' },
-                { label: 'Số lượng lẻ ngoại trú', name: 'mzcls', width: 70, align: 'left' },
-                { label: 'Đơn vị lẻ ngoại trú', name: 'mzcldw', width: 70, align: 'left' },
-                { label: 'Số lượng lẻ nội trú', name: 'zycls', width: 70, align: 'left' },
-                { label: 'Đơn vị lẻ nội trú', name: 'zycldw', width: 80, align: 'left' },
-                { label: 'Đơn vị định giá', name: 'djdw', width: 50, align: 'left' },
-                { label: 'Tỷ lệ tự trả', name: 'zfbl', width: 50, align: 'left' },
-                { label: 'Nhóm lớn', name: 'sfdlMc', width: 50, align: 'left' },
-                { label: 'Tên nhà sản xuất', name: 'ycmc', width: 80, align: 'left' },
-                { label: 'Mã đóng gói thuốc', name: 'ypbzdm', width: 80, align: 'left' },
+                { label: 'Đơn vị đóng gói', name: 'bzdw', width: 105, align: 'left' },
+                { label: 'Số lượng lẻ ngoại trú', name: 'mzcls', width: 135, align: 'left' },
+                { label: 'Đơn vị lẻ ngoại trú', name: 'mzcldw', width: 120, align: 'left' },
+                { label: 'Số lượng lẻ nội trú', name: 'zycls', width: 120, align: 'left' },
+                { label: 'Đơn vị lẻ nội trú', name: 'zycldw', width: 105, align: 'left' },
+                { label: 'Đơn vị định giá', name: 'djdw', width: 100, align: 'left' },
+                { label: 'Tỷ lệ tự trả', name: 'zfbl', width: 75, align: 'left' },
+                { label: 'Nhóm lớn', name: 'sfdlMc', width: 70, align: 'left' },
+                { label: 'Tên nhà sản xuất', name: 'ycmc', width: 110, align: 'left' },
+                { label: 'Mã đóng gói thuốc', name: 'ypbzdm', width: 120, align: 'left' },
                 {
-                    label: 'Cờ ngoại trú/nội trú', name: 'mzzybz', width: 80, align: 'left',
+                    label: 'Cờ ngoại trú/nội trú', name: 'mzzybz', width: 125, align: 'left',
                     formatter: function (cellvalue) {
                         if (cellvalue == "0") {
                             return "Chung";
@@ -724,7 +724,7 @@
                     }
                 },
                 {
-                    label: 'Giá trần BHYT', name: 'cxjje', width: 80, align: 'left',
+                    label: 'Giá trần BHYT', name: 'cxjje', width: 95, align: 'left',
                     formatter: function (cxjje) {
                         if (cxjje == 0 || cxjje == null) {
                             return "0.00";
@@ -737,7 +737,7 @@
                 { label: 'Người tạo', name: 'CreatorCode', width: 60, align: 'left' },
                 { label: 'Thời gian tạo', name: 'CreateTime', width: 80, align: 'left', formatter: "date", formatoptions: { srcformat: 'Y-m-d', newformat: 'Y-m-d' } },
                 { label: 'Sửa cuối', name: 'LastModifierCode', width: 60, align: 'center' },
-                { label: 'Thời gian sửa cuối', name: 'LastModifyTime', width: 80, align: 'center', formatter: "date", formatoptions: { srcformat: 'Y-m-d', newformat: 'Y-m-d' } },
+                { label: 'Thời gian sửa cuối', name: 'LastModifyTime', width: 120, align: 'center', formatter: "date", formatoptions: { srcformat: 'Y-m-d', newformat: 'Y-m-d' } },
                 { label: 'Thứ tự', name: 'px', width: 40, align: 'left' }
             ],
             pager: "#gridPager3",
@@ -820,13 +820,13 @@
                 { label: 'Quy cách', name: 'gg', width: 30, align: 'left' },
                 { label: "Mã", name: "sfxmCode", width: 75, align: 'left' },
                 { label: "Mã BHYT", name: "ybdm", width: 75, align: 'left' },
-                { label: "Mã BHYT quốc gia", name: "gjybdm", width: 90, align: 'left' },
+                { label: "Mã BHYT quốc gia", name: "gjybdm", width: 115, align: 'left' },
                 { label: "Mã BHYT nông thôn mới", name: "xnhybdm", width: 90, align: 'left', hidden: true },
                 { label: "Mã đầu chữ", name: "py", hidden: true },
-                { label: 'Tên BHYT quốc gia', name: 'gjybmc', width: 150, align: 'left' },
+                { label: 'Tên BHYT quốc gia', name: 'gjybmc', width: 155, align: 'left' },
                 { label: 'Nhà sản xuất', name: 'sccj', width: 150, align: 'left' },
                 {
-                    label: "Tính chất tự trả", name: "zfxz", width: 60, align: 'left', formatter: function (cellVallue) {
+                    label: "Tính chất tự trả", name: "zfxz", width: 100, align: 'left', formatter: function (cellVallue) {
                         return cellVallue == 0 ? "Được thanh toán" : (cellVallue == 1 ? "Tự trả" : (cellVallue == 2 ? "Tự trả theo loại" : (cellVallue == 3 ? "Tự túc hoàn toàn" : (cellVallue == 4 ? "Loại A" : (cellVallue == 5 ? "Loại B" : (cellVallue == 6 ? "Loại C" : ""))))));
                     }
                 },
@@ -849,7 +849,7 @@
                 { label: 'Người tạo', name: 'CreatorCode', width: 100, align: 'left' },
                 { label: 'Thời gian tạo', name: 'CreateTime', width: 100, align: 'left', formatter: "date", formatoptions: { srcformat: 'Y-m-d', newformat: 'Y-m-d' } },
                 { label: 'Sửa cuối', name: 'LastModifierCode', width: 100, align: 'left' },
-                { label: 'Thời gian sửa cuối', name: 'LastModifyTime', width: 100, align: 'left', formatter: "date", formatoptions: { srcformat: 'Y-m-d', newformat: 'Y-m-d' } },
+                { label: 'Thời gian sửa cuối', name: 'LastModifyTime', width: 120, align: 'left', formatter: "date", formatoptions: { srcformat: 'Y-m-d', newformat: 'Y-m-d' } },
                 { label: 'Thứ tự', name: 'px', width: 40, align: 'left' },
                 { label: "Có phải dữ liệu đồng bộ vật tư không", name: "iswzsame", hidden: true },
             ],
@@ -957,7 +957,7 @@
                 { label: 'Người tạo', name: 'CreatorCode', width: 60, align: 'left' },
                 { label: 'Thời gian tạo', name: 'CreateTime', width: 80, align: 'left', formatter: "date", formatoptions: { srcformat: 'Y-m-d', newformat: 'Y-m-d' } },
                 { label: 'Sửa cuối', name: 'LastModifierCode', width: 60, align: 'left' },
-                { label: 'Thời gian sửa cuối', name: 'LastModifyTime', width: 80, align: 'left', formatter: "date", formatoptions: { srcformat: 'Y-m-d', newformat: 'Y-m-d' } }
+                { label: 'Thời gian sửa cuối', name: 'LastModifyTime', width: 120, align: 'left', formatter: "date", formatoptions: { srcformat: 'Y-m-d', newformat: 'Y-m-d' } }
             ],
             viewrecords: true,
             multiselect: true, // Bật chọn nhiều

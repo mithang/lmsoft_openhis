@@ -67,7 +67,7 @@
                     }
                 },
                 {
-                    label: 'Thời hạn ủy quyền', name: 'AuthorizedPeriod', width: 100, align: 'left', formatter: function (cellvalue) {
+                    label: 'Thời hạn ủy quyền', name: 'AuthorizedPeriod', width: 120, align: 'left', formatter: function (cellvalue) {
                         if (cellvalue ==@((int)EnumAuthorizedPeriod.longtime)) {
                             return "Hiệu lực vĩnh viễn";
                         }
@@ -84,7 +84,7 @@
                 { label: 'Người tạo', name: 'CreatorCode', width: 60, align: 'left' },
                 { label: 'Thời gian tạo', name: 'CreateTime', width: 80, align: 'left', formatter: "date", formatoptions: { srcformat: 'Y-m-d', newformat: 'Y-m-d' } },
                 { label: 'Sửa cuối', name: 'LastModifierCode', width: 60, align: 'left' },
-                { label: 'Thời gian sửa cuối', name: 'LastModifyTime', width: 80, align: 'left', formatter: "date", formatoptions: { srcformat: 'Y-m-d', newformat: 'Y-m-d' } },
+                { label: 'Thời gian sửa cuối', name: 'LastModifyTime', width: 120, align: 'left', formatter: "date", formatoptions: { srcformat: 'Y-m-d', newformat: 'Y-m-d' } },
                 { label: 'Thứ tự', name: 'px', width: 40, align: 'left' }
             ],
             pager: "#gridPager",

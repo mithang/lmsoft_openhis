@@ -133,10 +133,10 @@
 				{ label: "Tên BHYT quốc gia", name: "gjybmc", width: 200, align: 'center', sortable: false },
 				{ label: 'Quy cách thuốc', name: 'ypgg', width: 110, align: 'center', sortable: false},
 				{ label: 'Số đăng ký', name: 'pzwh', width: 140, align: 'center', sortable: false },
-				{ label: 'Dạng bào chế', name: 'jxmc', width: 60, align: 'center', sortable: false },
+				{ label: 'Dạng bào chế', name: 'jxmc', width: 90, align: 'center', sortable: false },
 				{ label: 'Nhà sản xuất', name: 'ycmc', width: 180, align: 'center', sortable: false },
 				{
-					label: 'Tính chất tự trả', name: 'zfxz', width: 60, align: 'center', sortable: false, formatter: function (cellvalue, a, b) {
+					label: 'Tính chất tự trả', name: 'zfxz', width: 100, align: 'center', sortable: false, formatter: function (cellvalue, a, b) {
 						switch (parseInt(b.zfxz)) {
 						case @((int)EnumZiFuXingZhi.ZF):
                             return "@EnumZiFuXingZhi.ZF.GetDescription()";
@@ -190,21 +190,21 @@
 		colModel: [
 			{ label: 'Mã BHYT quốc gia', name: 'ypdm', width: 180, align: 'center' },
 			{ label: 'Tên BHYT', name: 'zcmc', width: 200, align: 'center'},
-			{ label: 'Tên thuốc BHYT', name: 'ybypmc', width: 80, align: 'center' },
+			{ label: 'Tên thuốc BHYT', name: 'ybypmc', width: 105, align: 'center' },
 			{ label: 'Quy cách', name: 'sjgg', width: 110, align: 'center' },
 			{ label: 'Số đăng ký', name: 'pzwh', width: 130, align: 'center' },
-			{ label: 'Dạng bào chế', name: 'sjjx', width: 60, align: 'center' },
+			{ label: 'Dạng bào chế', name: 'sjjx', width: 90, align: 'center' },
 			{ label: 'Doanh nghiệp sản xuất', name: 'scqy', width: 180, align: 'center' },
 			{ label: 'Loại A/B', name: 'jyl', width: 80, align: 'center' },
 			{ label: 'Tên thương mại', name: 'spmc', width: 100, align: 'center' },
 			{ label: 'Doanh nghiệp dược', name: 'ypqy', width: 180, align: 'center' },
-			{ label: 'Dạng bào chế BHYT', name: 'ybjx', width: 80, align: 'center' },
+			{ label: 'Dạng bào chế BHYT', name: 'ybjx', width: 125, align: 'center' },
 			{ label: 'Ghi chú', name: 'bz', width: 80, align: 'center' },
-			{ label: 'Nguồn dữ liệu', name: 'sjly', width: 60, align: 'center' },
-			{ label: 'Chất liệu bao bì', name: 'bzcz', width: 80, align: 'center' },
-			{ label: 'Số lượng đóng gói nhỏ nhất', name: 'zxbzsl', width: 40, align: 'center' },
-			{ label: 'Đơn vị bào chế nhỏ nhất', name: 'zxzjdw', width: 40, align: 'center' },
-			{ label: 'Đơn vị đóng gói nhỏ nhất', name: 'zxbzdw', width: 80, align: 'center' },
+			{ label: 'Nguồn dữ liệu', name: 'sjly', width: 95, align: 'center' },
+			{ label: 'Chất liệu bao bì', name: 'bzcz', width: 100, align: 'center' },
+			{ label: 'Số lượng đóng gói nhỏ nhất', name: 'zxbzsl', width: 175, align: 'center' },
+			{ label: 'Đơn vị bào chế nhỏ nhất', name: 'zxzjdw', width: 155, align: 'center' },
+			{ label: 'Đơn vị đóng gói nhỏ nhất', name: 'zxbzdw', width: 160, align: 'center' },
 			{ label: 'Số hiệu', name: 'bh', width: 80, align: 'center' },
 
 

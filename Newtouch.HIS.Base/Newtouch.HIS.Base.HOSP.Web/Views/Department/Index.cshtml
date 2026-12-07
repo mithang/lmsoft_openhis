@@ -67,7 +67,7 @@
                 { label: 'Mã', name: 'Code', width: 60, align: 'left' },
                 { label: 'Tên cơ sở', name: 'OrganizeName', width: 200, align: 'left' },
                 {
-                    label: "Cờ ngoại trú/nội trú", name: "mzzybz", width: 80, align: "left",
+                    label: "Cờ ngoại trú/nội trú", name: "mzzybz", width: 125, align: "left",
                     formatter: function (cellvalue) {
                         if (cellvalue == "0") {
                             return "Chung"
@@ -78,10 +78,10 @@
                         }
                     }
                 },
-                { label: "Tên khoa quốc gia", width: 80, name: "gjksmc" },
-                { label: "Mã khoa quốc gia", width: 80, name: "ybksbm" },
+                { label: "Tên khoa quốc gia", width: 115, name: "gjksmc" },
+                { label: "Mã khoa quốc gia", width: 115, name: "ybksbm" },
                 {
-                    label: 'Tải lên BHYT', name: 'UploadYB', width: 60, align: 'left',
+                    label: 'Tải lên BHYT', name: 'UploadYB', width: 85, align: 'left',
                     formatter: function (cellvalue) {
                         if (cellvalue == "1") {
                             return "Đã tải lên"
@@ -92,7 +92,7 @@
                     }
                 },
                 {
-                    label: 'Thu hồi khỏi BHYT', name: 'RevokeYB', width: 60, align: 'left',
+                    label: 'Thu hồi khỏi BHYT', name: 'RevokeYB', width: 120, align: 'left',
                     formatter: function (cellvalue) {
                         if (cellvalue == "1") {
                             return "Đã thu hồi"
@@ -106,7 +106,7 @@
                 { label: 'Người tạo', name: 'CreatorCode', width: 100, align: 'left' },
                 { label: 'Thời gian tạo', name: 'CreateTime', width: 100, align: 'left', formatter: "date", formatoptions: { srcformat: 'Y-m-d', newformat: 'Y-m-d' } },
                 { label: 'Sửa cuối', name: 'LastModifierCode', width: 100, align: 'left' },
-                { label: 'Thời gian sửa cuối', name: 'LastModifyTime', width: 100, align: 'left', formatter: "date", formatoptions: { srcformat: 'Y-m-d', newformat: 'Y-m-d' } },
+                { label: 'Thời gian sửa cuối', name: 'LastModifyTime', width: 120, align: 'left', formatter: "date", formatoptions: { srcformat: 'Y-m-d', newformat: 'Y-m-d' } },
                 { label: 'Thứ tự', name: 'px', width: 40, align: 'left' }
             ]
         });

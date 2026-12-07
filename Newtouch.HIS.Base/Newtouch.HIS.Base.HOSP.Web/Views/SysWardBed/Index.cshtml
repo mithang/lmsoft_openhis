@@ -57,7 +57,7 @@
             { label: "Tên", name: "cwmc", width: 100, align: "left" },
             { label: "Khu bệnh", name: "bqmc", width: 100, align: "left" },
             { label: "Phòng bệnh", name: "bfNo", width: 100, align: "left" },
-            { label: "Loại giường bệnh", name: "cwlx", width: 80, align: "left", formatter: function (cellvalue) { if(cellvalue == 1) return "Nam"; if (cellvalue ==2) return "Nữ";if(cellvalue ==3) return "Hỗn hợp";} },
+            { label: "Loại giường bệnh", name: "cwlx", width: 115, align: "left", formatter: function (cellvalue) { if(cellvalue == 1) return "Nam"; if (cellvalue ==2) return "Nữ";if(cellvalue ==3) return "Hỗn hợp";} },
             //{ label: "Phí giường bệnh", name: "cwf", width: 100, align: "left" },
             //{ label: "Phụ thu bệnh viện theo hạng", name: "djyyjsf", width: 100, align: "left" },
             //{ label: "Phí điều trị phòng bệnh", name: "bszlf", width: 100, align: "left" },
@@ -66,7 +66,7 @@
             { label: 'Người tạo', name: 'CreatorCode', width: 100, align: 'left' },
             { label: 'Thời gian tạo', name: 'CreateTime', width: 100, align: 'left', formatter: "date", formatoptions: { srcformat: 'Y-m-d', newformat: 'Y-m-d' } },
             { label: 'Sửa cuối', name: 'LastModifierCode', width: 100, align: 'left' },
-            { label: 'Thời gian sửa cuối', name: 'LastModifyTime', width: 100, align: 'left', formatter: "date", formatoptions: { srcformat: 'Y-m-d', newformat: 'Y-m-d' } }
+            { label: 'Thời gian sửa cuối', name: 'LastModifyTime', width: 120, align: 'left', formatter: "date", formatoptions: { srcformat: 'Y-m-d', newformat: 'Y-m-d' } }
             ],
             pager: "#gridPager",
             sortname: 'CreateTime desc',

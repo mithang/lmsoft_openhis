@@ -6,6 +6,10 @@
     var opr = NewtouchHIS.Lib.Framework.Operator.OperatorProvider.GetCurrent();
 }
 
+<style>
+    /* K21-02: form labels clipped at 105px (1 labels, longest 109px) — allow wrap + min-width. */
+    .panel table.form th.formTitle, .panel table.form td.formTitle { white-space: normal; min-width: 130px; }
+</style>
 <form>
     <div class="panel panel-default">
         <div class="panel-heading">
@@ -70,11 +74,11 @@
             postData: { genname: $("#genname").val(), medListCodg: $("#medListCodg").val(), listType: $("#listType").val(), zt: $("#zt").val() },
             colModel: [
                 { label: 'Mã danh mục y tế', name: 'medListCodg', width: 180, align: 'left' },
-                { label: 'Số hiệu thuốc quốc gia', name: 'natDrugNo', width: 120, align: 'left' },
+                { label: 'Số hiệu thuốc quốc gia', name: 'natDrugNo', width: 145, align: 'left' },
                 { label: 'Tên chung', name: 'genname', width: 150, align: 'left' },
                 { label: 'Tên thương mại', name: 'prodname', width: 150, align: 'left' },
                 { label: 'Tên đăng ký', name: 'regName', width: 150, align: 'left' },
-                { label: 'Loại danh mục', name: 'listType', width: 80, align: 'left' },
+                { label: 'Loại danh mục', name: 'listType', width: 95, align: 'left' },
                 {
                     label: 'Tên loại danh mục', name: 'listTypeName', width: 120, align: 'left', formatter: function (cellVallue) {
                         return cellVallue == "" ? "Thuốc thang Đông y" : cellVallue;
@@ -83,16 +87,16 @@
                 { label: 'Tên quy cách', name: 'specName', width: 100, align: 'left' },
                 { label: 'Nhà sản xuất', name: 'prdrName', width: 150, align: 'left' },
                 { label: 'Số đăng ký', name: 'aprvno', width: 150, align: 'left' },
-                { label: 'Tên dạng bào chế', name: 'dosformName', width: 100, align: 'left' },
-                { label: 'Đơn vị đóng gói nhỏ nhất', name: 'minPacunt', width: 80, align: 'left' },
-                { label: 'Số lượng đóng gói nhỏ nhất', name: 'minPacCnt', width: 80, align: 'left' },
-                { label: 'Đơn vị bào chế nhỏ nhất', name: 'minPrepunt', width: 80, align: 'left' },
-                { label: 'Mã vùng quỹ chung', name: 'poolareaNo', width: 80, align: 'left' },
-                { label: 'Tên vùng quỹ chung', name: 'poolareaName', width: 80, align: 'left' },
+                { label: 'Tên dạng bào chế', name: 'dosformName', width: 115, align: 'left' },
+                { label: 'Đơn vị đóng gói nhỏ nhất', name: 'minPacunt', width: 160, align: 'left' },
+                { label: 'Số lượng đóng gói nhỏ nhất', name: 'minPacCnt', width: 175, align: 'left' },
+                { label: 'Đơn vị bào chế nhỏ nhất', name: 'minPrepunt', width: 155, align: 'left' },
+                { label: 'Mã vùng quỹ chung', name: 'poolareaNo', width: 125, align: 'left' },
+                { label: 'Tên vùng quỹ chung', name: 'poolareaName', width: 130, align: 'left' },
                 { label: 'Cờ hai kênh', name: 'dualchnlFlag', width: 80, align: 'left' },
                 { label: 'Cờ quỹ chung ngoại trú', name: 'oppoolFlag', hidden: true, width: 80, align: 'left' },
-                { label: 'Thời gian bắt đầu', name: 'begntime', width: 80, align: 'left' },
-                { label: 'Thời gian kết thúc', name: 'endtime', width: 80, align: 'left' },
+                { label: 'Thời gian bắt đầu', name: 'begntime', width: 115, align: 'left' },
+                { label: 'Thời gian kết thúc', name: 'endtime', width: 115, align: 'left' },
             ],
             multiselect: false,
             pager: "#gridPager",

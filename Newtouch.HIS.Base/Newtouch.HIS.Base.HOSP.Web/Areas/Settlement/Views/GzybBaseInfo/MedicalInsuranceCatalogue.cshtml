@@ -4,6 +4,10 @@
     var opr = NewtouchHIS.Lib.Framework.Operator.OperatorProvider.GetCurrent();
 }
 
+<style>
+    /* K21-02: form labels clipped at 105px (1 labels, longest 117px) — allow wrap + min-width. */
+    #myTabContent table.form th.formTitle, #myTabContent table.form td.formTitle { white-space: normal; min-width: 130px; }
+</style>
 <ul id="myTab" class="nav nav-tabs">
     <li class="active"><a href="#xz" data-toggle="tab">Danh mục loại tải xuống</a></li>
     <li><a href="#cx" data-toggle="tab">Danh mục loại truy vấn</a></li>

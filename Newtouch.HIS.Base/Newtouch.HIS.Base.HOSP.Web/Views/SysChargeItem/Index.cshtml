@@ -81,16 +81,16 @@
                  //    }
                  //},
                  { label: 'Tên', name: 'sfxmmc', width: 150, align: 'left' },
-                 { label: 'Quy cách', name: 'gg', width: 30, align: 'left' },
+                 { label: 'Quy cách', name: 'gg', width: 65, align: 'left' },
                  { label: "Mã", name: "sfxmCode", width: 75, align: 'left' },
                 { label: "Mã BHYT", name: "ybdm", width: 75, align: 'left' },
-                { label: "Mã BHYT quốc gia", name: "gjybdm", width: 90, align: 'left' },
+                { label: "Mã BHYT quốc gia", name: "gjybdm", width: 120, align: 'left' },
                 { label: "Mã BHYT nông thôn mới", name: "xnhybdm", width: 90, align: 'left', hidden: true },
                  { label: "Mã đầu chữ", name: "py", hidden: true },
                 { label: 'Tên BHYT quốc gia', name: 'gjybmc', width: 150, align: 'left' },
                 { label: 'Nhà sản xuất', name: 'sccj', width: 150, align: 'left' },
                 {
-                    label: "Tính chất tự trả", name: "zfxz", width: 60, align: 'left', formatter: function (cellVallue) {
+                    label: "Tính chất tự trả", name: "zfxz", width: 100, align: 'left', formatter: function (cellVallue) {
                         return cellVallue == 0 ? "Được thanh toán" : (cellVallue == 1 ? "Tự trả" : (cellVallue == 2 ? "Tự trả theo loại" : (cellVallue == 3 ? "Tự túc hoàn toàn" : (cellVallue == 4 ? "Loại A" : (cellVallue == 5 ? "Loại B" : (cellVallue == 6 ? "Loại C" : ""))))));
                     }
                 },
@@ -100,7 +100,7 @@
                 },
                 { label: "Nhóm thu phí lớn", name: "sfdlmc", width: 100, align: 'left' },
                 {
-                    label: 'Số tiền vượt giá trần', name: 'cxjje', width: 80, align: 'left',
+                    label: 'Số tiền vượt giá trần', name: 'cxjje', width: 130, align: 'left',
                     formatter: function (cxjje) {
                         if (cxjje == 0 || cxjje == null) {
                             return "0.00";
@@ -119,7 +119,7 @@
                  { label: 'Người tạo', name: 'CreatorCode', width: 100, align: 'left' },
                  { label: 'Thời gian tạo', name: 'CreateTime', width: 100, align: 'left', formatter: "date", formatoptions: { srcformat: 'Y-m-d', newformat: 'Y-m-d' } },
                  { label: 'Sửa cuối', name: 'LastModifierCode', width: 100, align: 'left' },
-                 { label: 'Thời gian sửa cuối', name: 'LastModifyTime', width: 100, align: 'left', formatter: "date", formatoptions: { srcformat: 'Y-m-d', newformat: 'Y-m-d' } },
+                 { label: 'Thời gian sửa cuối', name: 'LastModifyTime', width: 120, align: 'left', formatter: "date", formatoptions: { srcformat: 'Y-m-d', newformat: 'Y-m-d' } },
 				{ label: 'Thứ tự', name: 'px', width: 40, align: 'left' },
 				{ label: "Có phải dữ liệu đồng bộ vật tư không", name: "iswzsame", hidden: true },
             ],

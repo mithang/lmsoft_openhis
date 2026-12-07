@@ -61,7 +61,7 @@
                     { label: 'Tên', name: 'dlmc', width: 150, align: 'left', frozen: true },
                   { label: "Mã", name: "dlCode", width: 100, align: 'left' },
                  {
-                     label: "Cờ ngoại trú/nội trú", name: "mzzybz", width: 100, align: "left",
+                     label: "Cờ ngoại trú/nội trú", name: "mzzybz", width: 125, align: "left",
                     formatter: function (cellvalue) {
                         if (cellvalue == "0") {
                             return "Chung"
@@ -89,9 +89,9 @@
                     }
                 }
                 },
-				{ label: 'Phân loại sở thuộc', name: 'fjmc', width: 100, align: 'left' },
+				{ label: 'Phân loại sở thuộc', name: 'fjmc', width: 120, align: 'left' },
 				{
-					label: 'Thuế suất', name: 'sn', width: 40, align: 'left', formatter: function (cellvalue) {
+					label: 'Thuế suất', name: 'sn', width: 70, align: 'left', formatter: function (cellvalue) {
 						if (cellvalue == null) {
 							return 0
 						}
@@ -109,7 +109,7 @@
                 { label: 'Người tạo', name: 'CreatorCode', width: 100, align: 'left' },
                 { label: 'Thời gian tạo', name: 'CreateTime', width: 100, align: 'left', formatter: "date", formatoptions: { srcformat: 'Y-m-d', newformat: 'Y-m-d' } },
                 { label: 'Sửa cuối', name: 'LastModifierCode', width: 100, align: 'left' },
-                { label: 'Thời gian sửa cuối', name: 'LastModifyTime', width: 100, align: 'left', formatter: "date", formatoptions: { srcformat: 'Y-m-d', newformat: 'Y-m-d' } },
+                { label: 'Thời gian sửa cuối', name: 'LastModifyTime', width: 120, align: 'left', formatter: "date", formatoptions: { srcformat: 'Y-m-d', newformat: 'Y-m-d' } },
                 { label: 'Thứ tự', name: 'px', width: 85, align: 'left' }
             ],
         });

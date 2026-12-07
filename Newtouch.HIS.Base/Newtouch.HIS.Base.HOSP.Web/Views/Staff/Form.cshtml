@@ -3,6 +3,10 @@
     Layout = "~/Views/Shared/_Form.cshtml";
 }
 
+<style>
+    /* K21-02: form labels clipped at 105px (5 labels, longest 183px) — allow wrap + min-width. */
+    #form1 table.form th.formTitle, #form1 table.form td.formTitle { white-space: normal; min-width: 145px; }
+</style>
 <form id="form1" enctype="multipart/form-data">
     <div class="widget-body">
         <div id="wizard" class="wizard" data-target="#wizard-steps" style="border-left: none; border-top: none; border-right: none;">
@@ -168,7 +172,7 @@
                 </div>
             </div>
         </div>
-        <div class="form-button" id="wizard-actions" style="height:30px;bottom:auto;margin-top:auto">
+        <div class="form-button" id="wizard-actions" style="height:30px;bottom:auto;margin-top:auto;box-sizing: border-box;"><!-- K21-03: border-box de padding 6px khong day rong 1440 -> 1446 (K7-L5 class, nhu K10-05) -->
             <a id="btn_last" disabled class="btn btn-default btn-prev">Bước trước</a>
             <a id="btn_next" class="btn btn-default btn-next" style="margin-right: 10px;">Bước tiếp theo</a>
             <a id="btn_finish" class="btn btn-default" style="display: none;margin-right: 10px;" onclick="submitForm()">Hoàn thành</a>
