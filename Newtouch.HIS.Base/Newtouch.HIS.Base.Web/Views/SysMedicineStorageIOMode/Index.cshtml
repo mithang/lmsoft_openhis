@@ -48,14 +48,14 @@
                 { label: "Tên", name: "crkfsmc", width: 100, align: 'left' },
                 { label: "Mã", name: "crkfsCode", width: 100, align: 'left' },
                 {
-                    label: "Cờ xuất/nhập kho", name: "crkbz", width: 60, align: "center", formatter: function (cellvalue) {
+                    label: "Cờ xuất/nhập kho", name: "crkbz", width: 115, align: "center", formatter: function (cellvalue) {
                         return cellvalue == "0" ? "Nhập kho" : "Xuất kho";
                     }
                 },
                 { label: 'Thứ tự', name: 'px', width: 100, align: 'left' },
                    { label: "Hiệu lực", name: "zt", width: 60, align: "center", formatter: function (cellvalue) { return cellvalue == "1" ? "<i class=\"fa fa-toggle-on\"></i>" : "<i class=\"fa fa-toggle-off\"></i>"; } },
                 { label: 'Thời gian tạo', name: 'CreateTime', width: 80, align: 'left', formatter: "date", formatoptions: { srcformat: 'Y-m-d', newformat: 'Y-m-d' } },
-                { label: 'Thời gian sửa cuối', name: 'LastModifyTime', width: 80, align: 'left', formatter: "date", formatoptions: { srcformat: 'Y-m-d', newformat: 'Y-m-d' } },
+                { label: 'Thời gian sửa cuối', name: 'LastModifyTime', width: 120, align: 'left', formatter: "date", formatoptions: { srcformat: 'Y-m-d', newformat: 'Y-m-d' } },
             ],
         });
         $("#btn_search").click(function () {
