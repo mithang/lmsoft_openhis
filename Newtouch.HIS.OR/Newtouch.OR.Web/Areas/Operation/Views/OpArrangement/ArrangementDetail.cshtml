@@ -9,6 +9,13 @@
 		white-space: normal !important;
 		min-width: 145px;
 	}
+	/* K30-02b: mobile .form-control content-box + padding tran 390px (bodyScrollW 396) — border-box */
+	@@media (max-width: 480px) {
+		.form-control {
+			box-sizing: border-box !important;
+			max-width: 100% !important;
+		}
+	}
 	body {
 		filter: drop-shadow(0 1em 1em rgba(0, 0, 0, 0.2));
 		background: #fff;

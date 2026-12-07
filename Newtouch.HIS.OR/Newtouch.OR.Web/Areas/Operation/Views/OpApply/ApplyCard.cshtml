@@ -12,6 +12,20 @@
         white-space: normal !important;
         min-width: 130px;
     }
+    /* K30-02e: mobile Bootstrap .row negative margin + #dv_opdetail tran 390px (bodyScrollW 405) */
+    @@media (max-width: 480px) {
+        .row, .form-group {
+            margin-left: 0 !important;
+            margin-right: 0 !important;
+        }
+        #dv_opdetail {
+            box-sizing: border-box !important;
+            max-width: 100% !important;
+        }
+        #dv_opdetail .ui-jqgrid-view {
+            max-width: 100% !important;
+        }
+    }
 </style>
 @*<div class="panel-heading">
     <span style="font-weight:bold;">Chi tiết bệnh nhân</span>
@@ -97,7 +111,7 @@ $(function () {
                 { label: "Id", name: "Id", hidden: true },
                 { label: "Applyno", name: "Applyno", hidden: true },
                 { label: "Tên phẫu thuật", name: "ssmcn", width: 150, align: 'left' },
-                { label: "Thời gian phẫu thuật", name: "sssj", width: 120, align: 'left', formatter: "date", formatoptions: { srcformat: 'Y-m-d H:i:s', newformat: 'Y-m-d H:i:s' } },
+                { label: "Thời gian phẫu thuật", name: "sssj", width: 130, align: 'left', formatter: "date", formatoptions: { srcformat: 'Y-m-d H:i:s', newformat: 'Y-m-d H:i:s' } },
                 { label: "Bác sĩ mổ chính", name: "ysxm", width: 115, align: 'left' },
                 //{ label: "Phòng phẫu thuật", name: "ssj", width: 50, align: 'left' },
                 //{ label: "Lượt mổ", name: "sstc", width: 30, align: 'left' },

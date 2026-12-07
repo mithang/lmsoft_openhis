@@ -104,6 +104,13 @@
     .btnopr {
         margin: 2px 3px;
     }
+    /* K30-02d: mobile Bootstrap .row/.form-group negative margin tran 390px (bodyScrollW 416) */
+    @@media (max-width: 480px) {
+        .row, .form-group {
+            margin-left: 0 !important;
+            margin-right: 0 !important;
+        }
+    }
 </style>
 <div class="container heightfull">
     <div class="row heightfull">

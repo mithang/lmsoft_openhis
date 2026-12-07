@@ -10,6 +10,20 @@
     table.form th.formTitle {
         white-space: normal !important;
     }
+    /* K30-02a: mobile .form-control content-box + padding tran 390px (bodyScrollW 397) — border-box */
+    @@media (max-width: 480px) {
+        .form-control {
+            box-sizing: border-box !important;
+            max-width: 100% !important;
+        }
+    }
+    /* K30-03: nut #cancel/#submit width:80px cat nhan ca desktop + mobile (sw 123/122 > cw 92) — rong 115px + container 270px */
+    #cancel, #submit {
+        width: 115px !important;
+    }
+    div:has(> #cancel) {
+        width: 270px !important;
+    }
 </style>
 
 <script src="@MvcHelper.GetStaticResourceScriptUrl("~/js/validate/jquery.validate.min.js")"></script>

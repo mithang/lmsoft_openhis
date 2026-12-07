@@ -16,6 +16,26 @@
         white-space: normal !important;
         min-width: 130px;
     }
+    /* K30-02c: mobile Bootstrap .row/.form-group negative margin + #dv_opdetail padding tran 390px (bodyScrollW 404) */
+    @@media (max-width: 480px) {
+        .row, .form-group {
+            margin-left: 0 !important;
+            margin-right: 0 !important;
+        }
+        #dv_opdetail {
+            padding-left: 0 !important;
+            padding-right: 0 !important;
+        }
+        #dv_opdetailpat {
+            box-sizing: border-box !important;
+            max-width: 100% !important;
+            margin-left: 0 !important;
+            margin-right: 0 !important;
+        }
+        #dv_opdetailpat table.form {
+            max-width: 100% !important;
+        }
+    }
 </style>
 <script src="@MvcHelper.GetStaticResourceScriptUrl("~/js/validate/jquery.validate.min.js")"></script>
 <link href="~/Content/css/card.css" rel="stylesheet" />
