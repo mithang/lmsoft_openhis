@@ -79,11 +79,13 @@
                 { label: 'người tạo', name: 'CreatorCode', width: 100, align: 'left' },
                 { label: 'thời gian tạo', name: 'CreateTime', width: 100, align: 'left', formatter: "date", formatoptions: { srcformat: 'Y-m-d', newformat: 'Y-m-d' } },
                 { label: 'sửa đổi lần cuối', name: 'LastModifierCode', width: 100, align: 'left' },
-                { label: 'thời gian sửa đổi lần cuối', name: 'LastModifyTime', width: 100, align: 'left', formatter: "date", formatoptions: { srcformat: 'Y-m-d', newformat: 'Y-m-d' } },
-                { label: 'sắp xếp', name: 'px', width: 40, align: 'left' }
+                { label: 'thời gian sửa đổi lần cuối', name: 'LastModifyTime', width: 160, align: 'left', formatter: "date", formatoptions: { srcformat: 'Y-m-d', newformat: 'Y-m-d' } }, // K23-01: width 100->160 (header div sw 147 > cw 103)
+                { label: 'sắp xếp', name: 'px', width: 55, align: 'left' } // K23-02b: width 40->55 (mobile header div sw 45 > cw 39)
             ],
             pager: "#gridPager",
-            shrinkToFit: true,
+            // K23-02: shrinkToFit only when the grid fits the viewport (total colModel 1145 + rownumber 36 ~= 1185).
+            // On narrow screens shrinkToFit squeezes every header (mobile: 7 headers clipped, scroll cannot reveal them).
+            shrinkToFit: $(window).width() >= 1185,
             sortname: 'CreateTime desc',
             viewrecords: true,
             rowNum: '10',
@@ -102,7 +104,7 @@
        setGridWidth với shrinkToFit=true co lại cột vừa container. */
     function fixRoleGridWidth() {
         var w = $(".gridPanel").width();
-        if (w > 0) { $("#gridList").jqGrid("setGridWidth", w); }
+        if (w > 0) { $("#gridList").jqGrid("setGridWidth", w, w >= 1185); } // K23-02: same shrink decision as init
     }
     setTimeout(fixRoleGridWidth, 1200);
     $(window).on("load", function () { setTimeout(fixRoleGridWidth, 800); });
