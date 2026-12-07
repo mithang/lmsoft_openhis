@@ -83,18 +83,18 @@
             height: $(window).height() - document.getElementById('gridList').offsetTop - 70,
             colModel: [
                 {
-                    label: 'Cờ kiểm soát', name: 'kzbz', width: 60, align: 'center',
+                    label: 'Cờ kiểm soát', name: 'kzbz', width: 90, align: 'center',
                     formatter: function (cellvalue) { return cellvalue === "1" ? "Bình thường" : "Kiểm soát"; }
                 },
                 {
-                    label: 'Trạng thái vật tư', name: 'wzzt', width: 60, align: 'center',
+                    label: 'Trạng thái vật tư', name: 'wzzt', width: 105, align: 'center',
                     formatter: function (cellvalue) { return cellvalue === "1" ? "Có thể dùng" : "Không hiệu lực"; }
                 },
                 { label: 'Tên', name: 'wzmc', width: 180, align: 'left' },
-                { label: 'Mã bảo hiểm y tế quốc gia', name: 'gjybdm', width: 100, align: 'left' },
+                { label: 'Mã bảo hiểm y tế quốc gia', name: 'gjybdm', width: 160, align: 'left' },
                 { label: 'Pinyin', name: 'py', width: 70, align: 'left' },
                 { label: 'Loại', name: 'lb', width: 100, align: 'left' },
-                { label: 'Số lượng đặt tối thiểu', name: 'zxqds', width: 70, align: 'left' },
+                { label: 'Số lượng đặt tối thiểu', name: 'zxqds', width: 135, align: 'left' },
                 {
                     label: 'Giá bán lẻ', name: 'lsj', width: 80, hidden: true,
                     formatter: function (val) {
@@ -105,15 +105,15 @@
                 { label: 'Thương hiệu', name: 'brand', width: 150, align: 'left' },
                 { label: 'Nhà sản xuất', name: 'sccj', width: 150, align: 'left' },
                 {
-                    label: 'Có tồn kho bằng 0 không', name: 'sflkc', width: 70, align: 'center',
+                    label: 'Có tồn kho bằng 0 không', name: 'sflkc', width: 155, align: 'center',
                     formatter: function (cellvalue) { return cellvalue === "1" ? "Có" : "Không"; }
                 },
                 {
-                    label: 'Có tái sử dụng không', name: 'sffy', width: 60, align: 'center',
+                    label: 'Có tái sử dụng không', name: 'sffy', width: 135, align: 'center',
                     formatter: function (cellvalue) { return cellvalue === "1" ? "Có" : "Không"; }
                 },
                 {
-                    label: 'Có theo ca không', name: 'sfgt', width: 55, align: 'center',
+                    label: 'Có theo ca không', name: 'sfgt', width: 115, align: 'center',
                     formatter: function (cellvalue) { return cellvalue === "1" ? "Có" : "Không"; }
                 },
                 { label: "productId", name: "productId", hidden: true, key: true }

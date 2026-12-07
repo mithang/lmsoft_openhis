@@ -63,7 +63,7 @@
             height: $(window).height() - document.getElementById('gridXSHYPInfoList').offsetTop - 115,
             colModel: [
                 {
-                    label: "Trạng thái duyệt", name: "shzt", width: 60, align: 'left', formatter: function (val) {
+                    label: "Trạng thái duyệt", name: "shzt", width: 105, align: 'left', formatter: function (val) {
                         switch (val) {
                         case '@((int)EnumTjShzt.Audited)':
                             return "@EnumTjShzt.Audited.GetDescription()";
@@ -93,19 +93,19 @@
                 { label: 'Tên vật tư', name: 'wzmc', width: 120, align: 'left' },
                 { label: 'Quy cách', name: 'gg', width: 100, align: 'left' },
                 {
-                    label: 'Giá bán lẻ cũ', name: 'ylsj', width: 70, align: 'right',
+                    label: 'Giá bán lẻ cũ', name: 'ylsj', width: 85, align: 'right',
                     formatter: function (val) {
                         return val.toFixed(4);
                     }},
                 {
-                    label: 'Giá bán lẻ mới', name: 'lsj', width: 70, align: 'right',
+                    label: 'Giá bán lẻ mới', name: 'lsj', width: 95, align: 'right',
                     formatter: function (val) {
                         return val.toFixed(4);
                     }},
-                { label: 'Đơn vị định giá', name: 'dwmc', width: 70, align: 'center' },
-                { label: 'Hệ số chuyển đổi', name: 'zhyz', width: 70, align: 'center' },
-                { label: 'Văn bản điều chỉnh', name: 'tzwj', width: 80, align: 'left' },
-                { label: 'Thời gian thực hiện dự kiến', name: 'zxsj', width: 100, align: 'left', formatter: "date", formatoptions: { srcformat: 'Y-m-d H:i', newformat: 'Y-m-d H:i' } },
+                { label: 'Đơn vị định giá', name: 'dwmc', width: 100, align: 'center' },
+                { label: 'Hệ số chuyển đổi', name: 'zhyz', width: 110, align: 'center' },
+                { label: 'Văn bản điều chỉnh', name: 'tzwj', width: 120, align: 'left' },
+                { label: 'Thời gian thực hiện dự kiến', name: 'zxsj', width: 170, align: 'left', formatter: "date", formatoptions: { srcformat: 'Y-m-d H:i', newformat: 'Y-m-d H:i' } },
                 {
                     label: 'Đã quá hạn?', name: 'Isgq', width: 80, align: 'left', hidden: true ,
                     formatter: function (val) {

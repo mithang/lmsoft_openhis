@@ -121,13 +121,13 @@
             caption: "Lãi lỗ Chi tiết&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span id='yeCon'>Tổng giá 0 của trang hiện tại:" + "0.00" + "đ</span>",
             colModel: [
                 {
-                    label: "Dấu hiệu lãi lỗ", name: "sybz", width: 55, align: "center",
+                    label: "Dấu hiệu lãi lỗ", name: "sybz", width: 95, align: "center",
                     formatter: function (cellvalue) { return cellvalue === "1" ? "Báo thừa" : "Báo hỏng"; }
                 },
                 { label: 'Nguyên nhân lãi lỗ', name: 'syyy', width: 120, align: 'left' },
                 { label: 'Số phiếu', name: 'djh', width: 160, align: 'left' },
                 { label: 'Tên vật tư', name: 'wzmc', width: 120, align: 'left' },
-                { label: 'Số lượng lãi lỗ', name: 'syslStr', width: 55, align: 'right' },//kèm Đơn vị
+                { label: 'Số lượng lãi lỗ', name: 'syslStr', width: 95, align: 'right' },//kèm Đơn vị
                 {
                     label: 'Giá nhập', name: 'jj', width: 70, align: 'right',
                     formatter: function (val) { return val.toFixed(4); }},
@@ -137,13 +137,13 @@
                 {
                     label: 'Tổng bán lẻ', name: 'ljze', width: 70, align: 'right',
                     formatter: function (val) { return val.toFixed(2); } },
-                { label: 'Thời gian báo cáo', name: 'Bgsj', width: 100, align: 'center', formatter: "date", formatoptions: { srcformat: 'Y-m-d H:i', newformat: 'Y-m-d H:i' }},
+                { label: 'Thời gian báo cáo', name: 'Bgsj', width: 115, align: 'center', formatter: "date", formatoptions: { srcformat: 'Y-m-d H:i', newformat: 'Y-m-d H:i' }},
                 { label: 'Loại vật tư', name: 'lb', width: 80, align: 'left' },
                 { label: 'Quy cách', name: 'gg', width: 120, align: 'left' },
                 { label: 'Xuất xứ', name: 'cd', width: 120, align: 'left' },
                 { label: 'Số lô', name: 'Ph', width: 80, align: 'left' },
-                { label: 'Hạn sử dụng', name: 'Yxq', width: 70, align: 'center', formatter: "date", formatoptions: { srcformat: 'Y-m-d', newformat: 'Y-m-d' } },
-                { label: 'Người chịu trách nhiệm', name: 'Zrr', width: 66, align: 'left' },
+                { label: 'Hạn sử dụng', name: 'Yxq', width: 85, align: 'center', formatter: "date", formatoptions: { srcformat: 'Y-m-d', newformat: 'Y-m-d' } },
+                { label: 'Người chịu trách nhiệm', name: 'Zrr', width: 150, align: 'left' },
                 { label: 'productId', name: 'productId', hidden: true }
             ],
             multiselect: false,
