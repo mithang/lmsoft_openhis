@@ -76,14 +76,14 @@
             rownumbers: true,
             colModel: [
                 { label: 'Y lệnh iD', name: 'Id', align: 'center', hidden: true },
-                { label: 'Loại y lệnh', name: 'yzlb', align: 'center', width: 50 },
+                { label: 'Loại y lệnh', name: 'yzlb', align: 'center', width: 75 },
                 {
-                    label: 'Kiểu y lệnh', name: 'yzlx', align: 'center', width: 50, formatter: function (val) {
+                    label: 'Kiểu y lệnh', name: 'yzlx', align: 'center', width: 75, formatter: function (val) {
                         return $.enum.getDescByValue("EnumYzlx", val);
                     }
                 },
                 {
-                    label: 'Trạng thái', name: 'yzzt', align: 'center', width: 30, formatter: function (val, options, rowObject) {
+                    label: 'Trạng thái', name: 'yzzt', align: 'center', width: 70, formatter: function (val, options, rowObject) {
                         if (rowObject["yzzt"] ==@Html.Raw(((int) EnumYzzt.DC).ToString())) {//DCT rạng thái
                             //Có thời gian thực hiện, lấy trạng thái đã thực hiện, Có thời gian kiểm duyệt, lấy trạng thái đã kiểm duyệt
                             if (rowObject["zxsj"] && rowObject["zxsj"] !== typeof (undefined) && rowObject["zxsj"] !== "") {
@@ -104,16 +104,16 @@
                 { label: 'Thời gian bắt đầu', name: 'kssj', align: 'center', width: 109, formatter: "date", formatoptions: { srcformat: 'Y-m-d H:i:s', newformat: 'Y-m-d H:i:s' } },
                 { label: 'Bác sĩ', name: 'ysmc', align: 'center', width: 40 },
                 { label: 'Y lệnh', name: 'yznr', align: 'center', width: 205 },
-                { label: 'Cùng nhóm', name: 'zh', align: 'center', width: 30 },
+                { label: 'Cùng nhóm', name: 'zh', align: 'center', width: 80 },
                 {
                     label: 'Dừng thời gian', name: 'tzsj', align: 'center', width: 110, formatter: "date",
                     formatoptions: { srcformat: 'Y-m-d H:i:s', newformat: 'Y-m-d H:i:s' }
                 },
-                { label: 'Liều dùng', name: 'yl', align: 'center', width: 50 },
+                { label: 'Liều dùng', name: 'yl', align: 'center', width: 70 },
                 { label: 'Đơn vị liều', name: 'yldw', align: 'center', width: 80 },
-                { label: 'Cách dùng', name: 'yf', align: 'center', width: 50 },
+                { label: 'Cách dùng', name: 'yf', align: 'center', width: 75 },
                 { label: 'Tần suất', name: 'pc', align: 'center', width: 50 },
-                { label: 'Lời dặn y lệnh', name: 'yzt', align: 'center', width: 30 },
+                { label: 'Lời dặn y lệnh', name: 'yzt', align: 'center', width: 95 },
             ],
             multiselect: true
         });

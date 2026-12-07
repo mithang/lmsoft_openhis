@@ -25,6 +25,8 @@
             border: 1px #eee solid;
             line-height: 30px;
         }
+
+    #form1 table.form th.formTitle { white-space: normal !important; min-width: 130px; }
 </style>
 <form id="form1">
     <div style="padding-top:18px; margin-right: 30px;">
@@ -179,7 +181,7 @@
                     label: 'Mẫu tên', name: 'mbmc', width: 230, align: 'left'
                 },
                 {
-                    label: "Nguồn", name: "Memo", width: 30, align: 'left', formatter: function (val) {
+                    label: "Nguồn", name: "Memo", width: 50, align: 'left', formatter: function (val) {
                         if (val != "" && val != null) {
                             return "[Chuyển]";
                         }

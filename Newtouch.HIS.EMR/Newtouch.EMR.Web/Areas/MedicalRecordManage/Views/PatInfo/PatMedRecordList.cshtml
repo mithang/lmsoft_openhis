@@ -932,7 +932,7 @@
                 { label: 'ID', name: 'Id', hidden: true, key: true },
                 { label: 'zybz', name: 'zybz', hidden: true},
                 {
-                    label: "Nộp hồ sơ bệnh án", name: "RecordStusm", width: 50, align: "center", formatter: function (cellvalue, option, row) {
+                    label: "Nộp hồ sơ bệnh án", name: "RecordStusm", width: 120, align: "center", formatter: function (cellvalue, option, row) {
                         if (row.RecordStu == '@((int)EnumRecordStu.wtj)')
                             return "Không";
                         else if (row.RecordStu == '@((int)EnumRecordStu.ytj)')
@@ -950,7 +950,7 @@
                     }
                 },
                 {
-                    label: 'Trạng thái', name: 'zybzmc', width: 40, align: 'left', formatter: function (val,option,row) {
+                    label: 'Trạng thái', name: 'zybzmc', width: 70, align: 'left', formatter: function (val,option,row) {
                         if (row.zybz == '@((int)EnumZYBZ.Djz)' || row.zybz == '@((int)EnumZYBZ.Ycy)') {
                             return "Ra viện";
                         }
@@ -967,8 +967,8 @@
                         else{ return "Khác"; }
                     }
                 },
-                { label: 'Số nhập viện', name: 'zyh', width: 50, align: 'left' },
-                { label: 'Số giường', name: 'cwmc', width: 50, align: 'left' },
+                { label: 'Số nhập viện', name: 'zyh', width: 85, align: 'left' },
+                { label: 'Số giường', name: 'cwmc', width: 75, align: 'left' },
                 @*{
                     label: 'Cấp độ điều dưỡng', name: 'hljb', width:20, align: 'left', formatter: function (val) {
                         if (val == '@((int)EnumHljb.I)') {
@@ -989,7 +989,7 @@
                 },*@
                 { label: 'Họ tên', name: 'xm', width: 80, align: 'left' },
                 {
-                    label: 'Giới tính', name: 'sex', width: 40, align: 'left', formatter: function (val) {
+                    label: 'Giới tính', name: 'sex', width: 60, align: 'left', formatter: function (val) {
                         if (val == '@((int)EnumSex.F)') {
                             return "Nữ";
                         }
@@ -1000,9 +1000,9 @@
                     }
                 },
                 { label: 'Số thẻ', name: 'cardno', hidden: true },
-                { label: 'Chẩn đoán nhập viện', name: 'zdmc', width: 120, align: 'left' },
+                { label: 'Chẩn đoán nhập viện', name: 'zdmc', width: 135, align: 'left' },
                 { label: 'Chẩn đoán ra viện', name: 'cyzdmc', width: 120, align: 'left' },
-                { label: 'Số ngày ra viện', name: 'cyts', width: 60, align: 'left' },
+                { label: 'Số ngày ra viện', name: 'cyts', width: 100, align: 'left' },
                 { label: 'RecordStu', name: 'RecordStu', hidden: true },
                 { label: 'Ngày ra khỏi khu', name: 'cqrq', width: 130, align: 'center', formatter: "date", formatoptions: { srcformat: 'Y-m-d H:i:s', newformat: 'Y-m-d H:i:s' } },
                 { label: 'Ngày nộp', name: 'CommitTime', width: 130, align: 'center', formatter: "date", formatoptions: { srcformat: 'Y-m-d H:i:s', newformat: 'Y-m-d H:i:s' } },
