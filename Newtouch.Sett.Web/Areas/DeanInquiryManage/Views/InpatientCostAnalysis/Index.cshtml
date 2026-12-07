@@ -4,7 +4,7 @@
 }
 <head>
     <meta charset="utf-8">
-    <script src="~/Content/js/echarts.min.js"></script>
+    <script src="@MvcHelper.GetStaticResourceScriptUrl("~/js/echarts/echarts.min.js")"></script> <!-- K24-02: echarts.min.js missing from Sett wwwroot (404); load v3.0.1 from static host -->
 
     <style>
         .banner {
@@ -237,6 +237,7 @@
             dataType: "json",
             data: getSearchData(),
             success: function (ajaxresp) {
+                if (!ajaxresp) return; // K24-03: GetTitleData returns null when demo has no rows
                 if ($("#dateType").val() == "2") {
                     document.getElementById('zfy').innerText = ajaxresp.zfy;
                     document.getElementById('zfy_hb').innerText = "So với kỳ trước" + ajaxresp.zfy_hb;
@@ -280,7 +281,7 @@
             url: "/DeanInquiryManage/InpatientCostAnalysis/ZYFYFX_KSFYFXDTO",
             postData: getSearchData(),
             colModel: [
-                { label: 'Khoa nhập viện', name: 'zyks',align: 'left' },
+                { label: 'Khoa nhập viện', name: 'zyks',width: 95, align: 'left' },
                 { label: 'Tổng chi phí nội trú(đồng)', name: 'zfy',align: 'left' },
                 { label: 'Thuốc phí(đồng)', name: 'ypf',align: 'left' },
                 { label: 'Tỷ trọng thuốc(%)', name: 'ypf_zb',align: 'left' },
@@ -303,9 +304,9 @@
             url: "/DeanInquiryManage/InpatientCostAnalysis/GetCYHZFYFData",
             postData: getSearchData(),
             colModel: [
-                { label: 'Phân loại chi phí bình quân mỗi lượt', name: 'cjfyfl', align: 'left' },
+                { label: 'Phân loại chi phí bình quân mỗi lượt', name: 'cjfyfl', width: 215, align: 'left' },
                 { label: 'Số tiền(đồng)', name: 'je', align: 'left' },
-                { label: 'Tỷ trọng(%)', name: 'zb', align: 'left' }
+                { label: 'Tỷ trọng(%)', name: 'zb', width: 65, align: 'left' }
             ],
             sortname: gridSort,
             viewrecords: true,
@@ -328,6 +329,7 @@
             data: getSearchData(),
             dataType: "json",
             success: function (ajaxresp) {
+                if (!ajaxresp || ajaxresp.length === 0) return; // K24-03: endpoint returns null when demo has no rows
                 var arr = [];
                 arr.push('product')
                 for (var i = 0; i < ajaxresp.length; i++) {
@@ -337,12 +339,12 @@
                 let stat1 = [];
                 stat1.push(arr)
                 if (ajaxresp.length > 0) {
-                    stat1.push(['Tổng chi phí bình quân mỗi lượt', ajaxresp[0].Tổng chi phí bình quân mỗi lượt, ajaxresp[1].Tổng chi phí bình quân mỗi lượt, ajaxresp[2].Tổng chi phí bình quân mỗi lượt, ajaxresp[3].Tổng chi phí bình quân mỗi lượt, ajaxresp[4].Tổng chi phí bình quân mỗi lượt, ajaxresp[5].Tổng chi phí bình quân mỗi lượt, ajaxresp[6].Tổng chi phí bình quân mỗi lượt]);
-                    stat1.push(['Phí thuốc bình quân mỗi lượt', ajaxresp[0].Phí thuốc bình quân mỗi lượt, ajaxresp[1].Phí thuốc bình quân mỗi lượt, ajaxresp[2].Phí thuốc bình quân mỗi lượt, ajaxresp[3].Phí thuốc bình quân mỗi lượt, ajaxresp[4].Phí thuốc bình quân mỗi lượt, ajaxresp[5].Phí thuốc bình quân mỗi lượt, ajaxresp[6].Phí thuốc bình quân mỗi lượt]);
-                    stat1.push(['Phí vật tư tiêu hao bình quân mỗi lượt', ajaxresp[0].Phí vật tư tiêu hao bình quân mỗi lượt, ajaxresp[1].Phí vật tư tiêu hao bình quân mỗi lượt, ajaxresp[2].Phí vật tư tiêu hao bình quân mỗi lượt, ajaxresp[3].Phí vật tư tiêu hao bình quân mỗi lượt, ajaxresp[4].Phí vật tư tiêu hao bình quân mỗi lượt, ajaxresp[5].Phí vật tư tiêu hao bình quân mỗi lượt, ajaxresp[6].Phí vật tư tiêu hao bình quân mỗi lượt]);
-                    stat1.push(['Phí xét nghiệm kiểm tra bình quân mỗi lượt', ajaxresp[0].Phí xét nghiệm kiểm tra bình quân mỗi lượt, ajaxresp[1].Phí xét nghiệm kiểm tra bình quân mỗi lượt, ajaxresp[2].Phí xét nghiệm kiểm tra bình quân mỗi lượt, ajaxresp[3].Phí xét nghiệm kiểm tra bình quân mỗi lượt, ajaxresp[4].Phí xét nghiệm kiểm tra bình quân mỗi lượt, ajaxresp[5].Phí xét nghiệm kiểm tra bình quân mỗi lượt, ajaxresp[6].Phí xét nghiệm kiểm tra bình quân mỗi lượt]);
-                    stat1.push(['Phí điều trị bình quân mỗi lượt', ajaxresp[0].Phí điều trị bình quân mỗi lượt, ajaxresp[1].Phí điều trị bình quân mỗi lượt, ajaxresp[2].Phí điều trị bình quân mỗi lượt, ajaxresp[3].Phí điều trị bình quân mỗi lượt, ajaxresp[4].Phí điều trị bình quân mỗi lượt, ajaxresp[5].Phí điều trị bình quân mỗi lượt, ajaxresp[6].Phí điều trị bình quân mỗi lượt]);
-                    stat1.push(['Phí khác bình quân mỗi lượt', ajaxresp[0].Phí khác bình quân mỗi lượt, ajaxresp[1].Phí khác bình quân mỗi lượt, ajaxresp[2].Phí khác bình quân mỗi lượt, ajaxresp[3].Phí khác bình quân mỗi lượt, ajaxresp[4].Phí khác bình quân mỗi lượt, ajaxresp[5].Phí khác bình quân mỗi lượt, ajaxresp[6].Phí khác bình quân mỗi lượt]);
+                    stat1.push(['Tổng chi phí bình quân mỗi lượt', ajaxresp[0]['Tổng chi phí bình quân mỗi lượt'], ajaxresp[1]['Tổng chi phí bình quân mỗi lượt'], ajaxresp[2]['Tổng chi phí bình quân mỗi lượt'], ajaxresp[3]['Tổng chi phí bình quân mỗi lượt'], ajaxresp[4]['Tổng chi phí bình quân mỗi lượt'], ajaxresp[5]['Tổng chi phí bình quân mỗi lượt'], ajaxresp[6]['Tổng chi phí bình quân mỗi lượt']]);
+                    stat1.push(['Phí thuốc bình quân mỗi lượt', ajaxresp[0]['Phí thuốc bình quân mỗi lượt'], ajaxresp[1]['Phí thuốc bình quân mỗi lượt'], ajaxresp[2]['Phí thuốc bình quân mỗi lượt'], ajaxresp[3]['Phí thuốc bình quân mỗi lượt'], ajaxresp[4]['Phí thuốc bình quân mỗi lượt'], ajaxresp[5]['Phí thuốc bình quân mỗi lượt'], ajaxresp[6]['Phí thuốc bình quân mỗi lượt']]);
+                    stat1.push(['Phí vật tư tiêu hao bình quân mỗi lượt', ajaxresp[0]['Phí vật tư tiêu hao bình quân mỗi lượt'], ajaxresp[1]['Phí vật tư tiêu hao bình quân mỗi lượt'], ajaxresp[2]['Phí vật tư tiêu hao bình quân mỗi lượt'], ajaxresp[3]['Phí vật tư tiêu hao bình quân mỗi lượt'], ajaxresp[4]['Phí vật tư tiêu hao bình quân mỗi lượt'], ajaxresp[5]['Phí vật tư tiêu hao bình quân mỗi lượt'], ajaxresp[6]['Phí vật tư tiêu hao bình quân mỗi lượt']]);
+                    stat1.push(['Phí xét nghiệm kiểm tra bình quân mỗi lượt', ajaxresp[0]['Phí xét nghiệm kiểm tra bình quân mỗi lượt'], ajaxresp[1]['Phí xét nghiệm kiểm tra bình quân mỗi lượt'], ajaxresp[2]['Phí xét nghiệm kiểm tra bình quân mỗi lượt'], ajaxresp[3]['Phí xét nghiệm kiểm tra bình quân mỗi lượt'], ajaxresp[4]['Phí xét nghiệm kiểm tra bình quân mỗi lượt'], ajaxresp[5]['Phí xét nghiệm kiểm tra bình quân mỗi lượt'], ajaxresp[6]['Phí xét nghiệm kiểm tra bình quân mỗi lượt']]);
+                    stat1.push(['Phí điều trị bình quân mỗi lượt', ajaxresp[0]['Phí điều trị bình quân mỗi lượt'], ajaxresp[1]['Phí điều trị bình quân mỗi lượt'], ajaxresp[2]['Phí điều trị bình quân mỗi lượt'], ajaxresp[3]['Phí điều trị bình quân mỗi lượt'], ajaxresp[4]['Phí điều trị bình quân mỗi lượt'], ajaxresp[5]['Phí điều trị bình quân mỗi lượt'], ajaxresp[6]['Phí điều trị bình quân mỗi lượt']]);
+                    stat1.push(['Phí khác bình quân mỗi lượt', ajaxresp[0]['Phí khác bình quân mỗi lượt'], ajaxresp[1]['Phí khác bình quân mỗi lượt'], ajaxresp[2]['Phí khác bình quân mỗi lượt'], ajaxresp[3]['Phí khác bình quân mỗi lượt'], ajaxresp[4]['Phí khác bình quân mỗi lượt'], ajaxresp[5]['Phí khác bình quân mỗi lượt'], ajaxresp[6]['Phí khác bình quân mỗi lượt']]);
                 }
                 var myChart = echarts.init(document.getElementById('main'));
                 window.addEventListener('resize', function () {

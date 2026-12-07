@@ -4,7 +4,7 @@
 }
 <head>
     <meta charset="utf-8">
-    <script src="~/Content/js/echarts.min.js"></script>
+    <script src="@MvcHelper.GetStaticResourceScriptUrl("~/js/echarts/echarts.min.js")"></script> <!-- K24-02: echarts.min.js missing from Sett wwwroot (404); load v3.0.1 from static host -->
     <style>
         .content {
             height: 49.5%;
@@ -133,6 +133,7 @@
             data: getSearchData(),
             dataType: "json",
             success: function (ajaxresp) {
+                if (!ajaxresp || ajaxresp.length === 0) return; // K24-03: endpoint returns null when demo has no rows
                 var Titledata = ['product'];
                 var valuedata = ajaxresp;
                 for (var i = 0; i < ajaxresp.length; i++) {
@@ -157,12 +158,12 @@
                         dataset: {
                             source: [
                                 Titledata,
-                                ['Tổng chi phí', valuedata[0].Tổng chi phí, valuedata[1].Tổng chi phí, valuedata[2].Tổng chi phí, valuedata[3].Tổng chi phí, valuedata[4].Tổng chi phí, valuedata[5].Tổng chi phí, valuedata[6].Tổng chi phí],
-                                ['Thuốc phí', valuedata[0].Thuốc phí, valuedata[1].Thuốc phí, valuedata[2].Thuốc phí, valuedata[3].Thuốc phí, valuedata[4].Thuốc phí, valuedata[5].Thuốc phí, valuedata[6].Thuốc phí],
-                                ['Vật tư tiêu hao phí', valuedata[0].Vật tư tiêu hao phí, valuedata[1].Vật tư tiêu hao phí, valuedata[2].Vật tư tiêu hao phí, valuedata[3].Vật tư tiêu hao phí, valuedata[4].Vật tư tiêu hao phí, valuedata[5].Vật tư tiêu hao phí, valuedata[6].Vật tư tiêu hao phí],
-                                ['xét nghiệm phí', valuedata[0].xét nghiệm phí, valuedata[1].xét nghiệm phí, valuedata[2].xét nghiệm phí, valuedata[3].xét nghiệm phí, valuedata[4].xét nghiệm phí, valuedata[5].xét nghiệm phí, valuedata[6].xét nghiệm phí],
-                                ['kiểm tra phí', valuedata[0].kiểm tra phí, valuedata[1].kiểm tra phí, valuedata[2].kiểm tra phí, valuedata[3].kiểm tra phí, valuedata[4].kiểm tra phí, valuedata[5].kiểm tra phí, valuedata[6].kiểm tra phí],
-                                ['Phí dữ liệu', valuedata[0].Phí dữ liệu, valuedata[1].Phí dữ liệu, valuedata[2].Phí dữ liệu, valuedata[3].Phí dữ liệu, valuedata[4].Phí dữ liệu, valuedata[5].Phí dữ liệu, valuedata[6].Phí dữ liệu],
+                                ['Tổng chi phí', valuedata[0]['Tổng chi phí'], valuedata[1]['Tổng chi phí'], valuedata[2]['Tổng chi phí'], valuedata[3]['Tổng chi phí'], valuedata[4]['Tổng chi phí'], valuedata[5]['Tổng chi phí'], valuedata[6]['Tổng chi phí']],
+                                ['Thuốc phí', valuedata[0]['Thuốc phí'], valuedata[1]['Thuốc phí'], valuedata[2]['Thuốc phí'], valuedata[3]['Thuốc phí'], valuedata[4]['Thuốc phí'], valuedata[5]['Thuốc phí'], valuedata[6]['Thuốc phí']],
+                                ['Vật tư tiêu hao phí', valuedata[0]['Vật tư tiêu hao phí'], valuedata[1]['Vật tư tiêu hao phí'], valuedata[2]['Vật tư tiêu hao phí'], valuedata[3]['Vật tư tiêu hao phí'], valuedata[4]['Vật tư tiêu hao phí'], valuedata[5]['Vật tư tiêu hao phí'], valuedata[6]['Vật tư tiêu hao phí']],
+                                ['xét nghiệm phí', valuedata[0]['xét nghiệm phí'], valuedata[1]['xét nghiệm phí'], valuedata[2]['xét nghiệm phí'], valuedata[3]['xét nghiệm phí'], valuedata[4]['xét nghiệm phí'], valuedata[5]['xét nghiệm phí'], valuedata[6]['xét nghiệm phí']],
+                                ['kiểm tra phí', valuedata[0]['kiểm tra phí'], valuedata[1]['kiểm tra phí'], valuedata[2]['kiểm tra phí'], valuedata[3]['kiểm tra phí'], valuedata[4]['kiểm tra phí'], valuedata[5]['kiểm tra phí'], valuedata[6]['kiểm tra phí']],
+                                ['Phí dữ liệu', valuedata[0]['Phí dữ liệu'], valuedata[1]['Phí dữ liệu'], valuedata[2]['Phí dữ liệu'], valuedata[3]['Phí dữ liệu'], valuedata[4]['Phí dữ liệu'], valuedata[5]['Phí dữ liệu'], valuedata[6]['Phí dữ liệu']],
                                 ['Khác', valuedata[0].Khác, valuedata[1].Khác, valuedata[2].Khác, valuedata[3].Khác, valuedata[4].Khác, valuedata[5].Khác, valuedata[6].Khác]
                             ]
                         },
@@ -262,6 +263,7 @@
             data: getSearchData(),
             dataType: "json",
             success: function (ajaxresp) {
+                if (!ajaxresp || ajaxresp.length === 0) return; // K24-03: endpoint returns null when demo has no rows
                 var Titledata = ['product'];
                 var valuedata = ajaxresp;
                 for (var i = 0; i < ajaxresp.length; i++) {
@@ -286,12 +288,12 @@
                         dataset: {
                             source: [
                                 Titledata,
-                                ['Tổng chi phí bình quân đầu người', valuedata[0].Tổng chi phí, valuedata[1].Tổng chi phí, valuedata[2].Tổng chi phí, valuedata[3].Tổng chi phí, valuedata[4].Tổng chi phí, valuedata[5].Tổng chi phí, valuedata[6].Tổng chi phí],
-                                ['Phí thuốc bình quân đầu người', valuedata[0].Thuốc phí, valuedata[1].Thuốc phí, valuedata[2].Thuốc phí, valuedata[3].Thuốc phí, valuedata[4].Thuốc phí, valuedata[5].Thuốc phí, valuedata[6].Thuốc phí],
-                                ['Phí vật tư tiêu hao bình quân đầu người', valuedata[0].Vật tư tiêu hao phí, valuedata[1].Vật tư tiêu hao phí, valuedata[2].Vật tư tiêu hao phí, valuedata[3].Vật tư tiêu hao phí, valuedata[4].Vật tư tiêu hao phí, valuedata[5].Vật tư tiêu hao phí, valuedata[6].Vật tư tiêu hao phí],
-                                ['Phí xét nghiệm bình quân đầu người', valuedata[0].xét nghiệm phí, valuedata[1].xét nghiệm phí, valuedata[2].xét nghiệm phí, valuedata[3].xét nghiệm phí, valuedata[4].xét nghiệm phí, valuedata[5].xét nghiệm phí, valuedata[6].xét nghiệm phí],
-                                ['Phí kiểm tra bình quân đầu người', valuedata[0].kiểm tra phí, valuedata[1].kiểm tra phí, valuedata[2].kiểm tra phí, valuedata[3].kiểm tra phí, valuedata[4].kiểm tra phí, valuedata[5].kiểm tra phí, valuedata[6].kiểm tra phí],
-                                ['Phí dữ liệu bình quân đầu người', valuedata[0].Phí dữ liệu, valuedata[1].Phí dữ liệu, valuedata[2].Phí dữ liệu, valuedata[3].Phí dữ liệu, valuedata[4].Phí dữ liệu, valuedata[5].Phí dữ liệu, valuedata[6].Phí dữ liệu],
+                                ['Tổng chi phí bình quân đầu người', valuedata[0]['Tổng chi phí'], valuedata[1]['Tổng chi phí'], valuedata[2]['Tổng chi phí'], valuedata[3]['Tổng chi phí'], valuedata[4]['Tổng chi phí'], valuedata[5]['Tổng chi phí'], valuedata[6]['Tổng chi phí']],
+                                ['Phí thuốc bình quân đầu người', valuedata[0]['Thuốc phí'], valuedata[1]['Thuốc phí'], valuedata[2]['Thuốc phí'], valuedata[3]['Thuốc phí'], valuedata[4]['Thuốc phí'], valuedata[5]['Thuốc phí'], valuedata[6]['Thuốc phí']],
+                                ['Phí vật tư tiêu hao bình quân đầu người', valuedata[0]['Vật tư tiêu hao phí'], valuedata[1]['Vật tư tiêu hao phí'], valuedata[2]['Vật tư tiêu hao phí'], valuedata[3]['Vật tư tiêu hao phí'], valuedata[4]['Vật tư tiêu hao phí'], valuedata[5]['Vật tư tiêu hao phí'], valuedata[6]['Vật tư tiêu hao phí']],
+                                ['Phí xét nghiệm bình quân đầu người', valuedata[0]['xét nghiệm phí'], valuedata[1]['xét nghiệm phí'], valuedata[2]['xét nghiệm phí'], valuedata[3]['xét nghiệm phí'], valuedata[4]['xét nghiệm phí'], valuedata[5]['xét nghiệm phí'], valuedata[6]['xét nghiệm phí']],
+                                ['Phí kiểm tra bình quân đầu người', valuedata[0]['kiểm tra phí'], valuedata[1]['kiểm tra phí'], valuedata[2]['kiểm tra phí'], valuedata[3]['kiểm tra phí'], valuedata[4]['kiểm tra phí'], valuedata[5]['kiểm tra phí'], valuedata[6]['kiểm tra phí']],
+                                ['Phí dữ liệu bình quân đầu người', valuedata[0]['Phí dữ liệu'], valuedata[1]['Phí dữ liệu'], valuedata[2]['Phí dữ liệu'], valuedata[3]['Phí dữ liệu'], valuedata[4]['Phí dữ liệu'], valuedata[5]['Phí dữ liệu'], valuedata[6]['Phí dữ liệu']],
                                 ['Khác bình quân đầu người', valuedata[0].Khác, valuedata[1].Khác, valuedata[2].Khác, valuedata[3].Khác, valuedata[4].Khác, valuedata[5].Khác, valuedata[6].Khác]
                             ]
                         },
@@ -405,8 +407,8 @@
             url: "/DeanInquiryManage/OutpatientCostAnalysis/GetMzfyflfx",
             postData: getSearchData(),
             colModel: [
-                { label: 'Thu nhập Phân loại', name: 'srfl', align: 'left' },
-                { label: 'Số tiền', name: 'je', align: 'left' }
+                { label: 'Thu nhập Phân loại', name: 'srfl', width: 120, align: 'left' },
+                { label: 'Số tiền', name: 'je', width: 55, align: 'left' }
             ],
             sortname: gridSort,
             viewrecords: true
@@ -421,8 +423,8 @@
             url: "/DeanInquiryManage/OutpatientCostAnalysis/GetHzrjfyfx",
             postData: getSearchData(),
             colModel: [
-                { label: 'Phân loại chi phí bình quân đầu người', name: 'srfl', align: 'left' },
-                { label: 'Số tiền', name: 'je', align: 'left' }
+                { label: 'Phân loại chi phí bình quân đầu người', name: 'srfl', width: 230, align: 'left' }, <!-- K24-05b: sw 219 > cw 214 (W-6) -->
+                { label: 'Số tiền', name: 'je', width: 55, align: 'left' }
             ],
             sortname: gridSort,
             viewrecords: true

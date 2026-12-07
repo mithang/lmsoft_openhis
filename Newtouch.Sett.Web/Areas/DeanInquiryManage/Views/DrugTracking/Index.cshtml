@@ -4,7 +4,7 @@
 }
 <head>
     <meta charset="utf-8">
-    <script src="~/Content/js/echarts.min.js"></script>
+    <script src="@MvcHelper.GetStaticResourceScriptUrl("~/js/echarts/echarts.min.js")"></script> <!-- K24-02: echarts.min.js missing from Sett wwwroot (404); load v3.0.1 from static host -->
     <style>
 
         .content {
@@ -154,7 +154,7 @@
                 }).trigger('reloadGrid');
 
             }, loadComplete: function (data) {
-                if (data.length >0) {
+                if (data && data.length >0) { // K24-03: endpoint returns null when demo has no rows (SETT-05 pattern)
                     var firstRow = data[0];
                     //var $gridysList = $("#gridJSListyskdl");
                     //$gridysList.jqGrid('setGridParam', {

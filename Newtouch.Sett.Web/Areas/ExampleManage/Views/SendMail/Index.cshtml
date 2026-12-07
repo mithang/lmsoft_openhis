@@ -3,10 +3,10 @@
     Layout = "~/Views/Shared/_Form.cshtml";
 }
 
-<link href="~/Content/js/simditor/css/simditor.css" rel="stylesheet" />
-<script src="~/Content/js/simditor/js/module.min.js"></script>
-<script src="~/Content/js/simditor/js/hotkeys.min.js"></script>
-<script src="~/Content/js/simditor/js/simditor.min.js"></script>
+<link href="@MvcHelper.GetStaticResourceScriptUrl("~/js/simditor/css/simditor.css")" rel="stylesheet" /> <!-- K24-04: simditor missing from Sett wwwroot (404) -->
+<script src="@MvcHelper.GetStaticResourceScriptUrl("~/js/simditor/js/module.min.js")"></script>
+<script src="@MvcHelper.GetStaticResourceScriptUrl("~/js/simditor/js/hotkeys.min.js")"></script>
+<script src="@MvcHelper.GetStaticResourceScriptUrl("~/js/simditor/js/simditor.min.js")"></script>
 <style>
     .simditor {
         border-left: none;

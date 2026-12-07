@@ -2,12 +2,12 @@
     ViewBag.Title = "Chữ ký điện tử";
     Layout = "~/Views/Shared/_Form.cshtml";
 }
-<link href="~/Content/js/zsign/jquery.zsign.css" rel="stylesheet" />
-<script src="~/Content/js/zsign/jquery.zsign.js"></script>
+<link href="@MvcHelper.GetStaticResourceScriptUrl("~/js/zsign/jquery.zsign.css")" rel="stylesheet" /> <!-- K24-04: zsign missing from Sett wwwroot (404) -->
+<script src="@MvcHelper.GetStaticResourceScriptUrl("~/js/zsign/jquery.zsign.js")"></script>
 <script>
     $(function () {
         top.$(".content-iframe").css("background-color", "#f9f9f9");
-        $(".price-box").zSign({ img: '/Content/js/zsign/signet.gif' });
+        $(".price-box").zSign({ img: '@MvcHelper.GetStaticResourceScriptUrl("~/js/zsign/signet.gif")' }); // K24-04: signet.gif also on static host
     })
 </script>
 <div class="price-box">

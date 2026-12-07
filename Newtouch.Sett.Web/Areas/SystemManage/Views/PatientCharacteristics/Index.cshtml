@@ -20,23 +20,23 @@
                 { label: 'Tính chất bệnh nhân', name: 'brxzmc', width: 170, algin: 'left' },
                 { label: 'Mã', name: 'brxz', width: 100, algin: 'left' },
                 {
-                    label: 'Dấu hiệu ngoại trú/nội trú', name: 'mzzybz', width: 100, algin: 'left',
+                    label: 'Dấu hiệu ngoại trú/nội trú', name: 'mzzybz', width: 150, algin: 'left',
                     formatter: function (cellvalue) {
                         return $.enum.getDescByValue("Enummzzybz", cellvalue);
                     }
                 },
                  {
-                     label: 'Tính chất Loại(thẻ)', name: 'brxzlb', width: 100, algin: 'left',
+                     label: 'Tính chất Loại(thẻ)', name: 'brxzlb', width: 115, algin: 'left',
                      formatter: function (cellvalue) {
                          return $.enum.getDescByValue("EnumJykxzlx", cellvalue);
                      }
                  },
                 {
-                    label: 'loại giao dịch BHYT', name: 'ybjylx', width: 100, algin: 'left', formatter: function (cellvalue) {
+                    label: 'loại giao dịch BHYT', name: 'ybjylx', width: 120, algin: 'left', formatter: function (cellvalue) {
                         return $.enum.getDescByValue("EnumYBJYLX", cellvalue);
                     }
                 },
-                { label: 'BHYT Loại bảo hiểm dấu hiệu', name: 'insutype', width: 80, algin: 'left', },
+                { label: 'BHYT Loại bảo hiểm dấu hiệu', name: 'insutype', width: 175, algin: 'left', },
                 { label: 'Ghi chú', name: 'bz', width: 100, algin: 'left', }
             ],
             pager: "#gridPager",

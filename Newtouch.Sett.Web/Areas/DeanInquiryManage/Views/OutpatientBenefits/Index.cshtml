@@ -4,7 +4,7 @@
 }
 <head>
     <meta charset="utf-8">
-    <script src="~/Content/js/echarts.min.js"></script>
+    <script src="@MvcHelper.GetStaticResourceScriptUrl("~/js/echarts/echarts.min.js")"></script> <!-- K24-02: echarts.min.js missing from Sett wwwroot (404); load v3.0.1 from static host -->
     <style>
         .bk {
             border-radius: 10px;
@@ -193,7 +193,7 @@
             dataType: "json",
             data: getSearchData(type),
             success: function (ajaxresp) {
-
+                if (!ajaxresp || ajaxresp.length === 0) return; // K24-03b: GetLsqs/GetKSXYPM return null on demo (no rows); v3.0.1 dataset setOption throws on null
                 var myChart2 = echarts.init(document.getElementById('main2'));
                 var option2 = {
                     legend: {},
@@ -237,6 +237,7 @@
             dataType: "json",
             data: getSearchData(type),
             success: function (ajaxresp) {
+                if (!ajaxresp || ajaxresp.length === 0) return; // K24-03b: GetLsqs/GetKSXYPM return null on demo (no rows); v3.0.1 dataset setOption throws on null
                 var myChart1 = echarts.init(document.getElementById('main1'));
                 var option1 = {
                     legend: {},
@@ -272,6 +273,7 @@
             dataType: "json",
             data: getSearchData(type),
             success: function (ajaxresp) {
+                if (!ajaxresp || ajaxresp.length === 0) return; // K24-03b: GetLsqs/GetKSXYPM return null on demo (no rows); v3.0.1 dataset setOption throws on null
                 var myChart1 = echarts.init(document.getElementById('main1'));
                 var option1 = {
                     legend: {},
@@ -309,14 +311,14 @@
             url: "/DeanInquiryManage/OutpatientBenefits/GetMzxymx",
             postData: getSearchData(),
             colModel: [
-                { label: 'Ngoại trú Khoa', name: 'mzks',align: 'left' },
-                { label: 'Lượt người ngoại trú', name: 'mzzlrc',align: 'left' },
+                { label: 'Ngoại trú Khoa', name: 'mzks',width: 170, align: 'left' },
+                { label: 'Lượt người ngoại trú', name: 'mzzlrc',width: 170, align: 'left' },
                 { label: 'Thu nhập ngoại trú(đồng)', name: 'mzsr',align: 'left' },
                 { label: 'Chi phí trị liệu bình quân đầu người(đồng)', name: 'rjfy', align: 'left' },
                 { label: 'Tự chi trả Chi phí Tỷ trọng(%)', name: 'zffyzb', align: 'left' },
                 { label: 'Chi phí BHYT Tỷ trọng(%)', name: 'ybfyzb', align: 'left' },
-                { label: 'Bình quân Thời lượng trị liệu', name: 'pjzlsc',align: 'left' },
-                { label: 'Tỷ lệ tái khám', name: 'fzl', align: 'left' },
+                { label: 'Bình quân Thời lượng trị liệu', name: 'pjzlsc',width: 175, align: 'left' },
+                { label: 'Tỷ lệ tái khám', name: 'fzl', width: 170, align: 'left' },
                 { label: 'DeptmentCode', name: 'DeptmentCode', align: 'left', hidden: true }
             ],
             onSelectRow: function (rowid) {
@@ -353,14 +355,14 @@
             url: "/DeanInquiryManage/OutpatientBenefits/GetYsxy",
             postData: getSearchData(dpCode),
             colModel: [
-                { label: 'Bác sĩ', name: 'mzks', align: 'left' },
-                { label: 'Lượt người ngoại trú', name: 'mzzlrc', align: 'left' },
+                { label: 'Bác sĩ', name: 'mzks', width: 170, align: 'left' },
+                { label: 'Lượt người ngoại trú', name: 'mzzlrc', width: 170, align: 'left' },
                 { label: 'Thu nhập ngoại trú(đồng)', name: 'mzsr', align: 'left' },
                 { label: 'Chi phí trị liệu bình quân đầu người(đồng)', name: 'rjzlfy', align: 'left' },
                 { label: 'Tự chi trả Chi phí Tỷ trọng(%)', name: 'zffyzb', align: 'left' },
                 { label: 'Chi phí BHYT Tỷ trọng(%)', name: 'ybfyzb', align: 'left' },
-                { label: 'Bình quân Thời lượng trị liệu', name: 'pjzlsc', align: 'left' },
-                { label: 'Tỷ lệ tái khám', name: 'fzl', align: 'left' }
+                { label: 'Bình quân Thời lượng trị liệu', name: 'pjzlsc', width: 175, align: 'left' },
+                { label: 'Tỷ lệ tái khám', name: 'fzl', width: 170, align: 'left' }
             ],
             sortname: gridSort,
             viewrecords: true

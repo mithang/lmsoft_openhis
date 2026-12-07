@@ -14,7 +14,7 @@
             colModel: [
                 { label: "Khóa chính", name: "Id", hidden: true, key: true },
                 {
-                    label: 'Loại chính sách', name: 'F_Type', width: 80, align: 'left',
+                    label: 'Loại chính sách', name: 'F_Type', width: 95, align: 'left',
                     formatter: function (cellvalue, options, rowObject) {
                         if (cellvalue == true) {
                             return '<span class=\"label label-success\">Cho phép truy cập</span>';
@@ -27,7 +27,7 @@
                 { label: 'Kết thúc IP', name: 'F_EndIP', width: 200, align: 'left' },
                 { label: 'Người tạo', name: 'CreatorUserId', width: 100, align: 'left' },
                 {
-                    label: 'Thời gian tạo mới', name: 'CreatorTime', width: 100, align: 'left',
+                    label: 'Thời gian tạo mới', name: 'CreatorTime', width: 110, align: 'left',
                     formatter: "date", formatoptions: { srcformat: 'Y-m-d H:i', newformat: 'Y-m-d H:i' }
                 },
                 { label: 'Ghi chú', name: 'F_Description', width: 300, align: 'left' }

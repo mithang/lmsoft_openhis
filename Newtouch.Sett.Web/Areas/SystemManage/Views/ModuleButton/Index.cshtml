@@ -45,17 +45,17 @@
                     { label: 'Liên kết', name: 'UrlAddress', width: 200, align: 'left' },
                 { label: 'Mã', name: 'Code', width: 50, align: 'left' },
                 {
-                    label: "Có mở hay không", name: "IsOpenToOrg", width: 60, align: "center",
+                    label: "Có mở hay không", name: "IsOpenToOrg", width: 110, align: "center",
                     formatter: function (cellvalue) {
                         return cellvalue == 1 ? "<i class=\"fa fa-toggle-on\"></i>" : "<i class=\"fa fa-toggle-off\"></i>";
                     }
                 },
                 { label: 'Giới thiệu', name: 'Description', width: 180, align: 'left' },
-                   { label: 'Sắp xếp', name: 'px', width: 40, align: 'left' },
+                   { label: 'Sắp xếp', name: 'px', width: 50, align: 'left' },
                 { label: "Hiệu lực", name: "zt", width: 60, align: "center", formatter: function (cellvalue) { return cellvalue == "1" ? "<i class=\"fa fa-toggle-on\"></i>" : "<i class=\"fa fa-toggle-off\"></i>"; } },
                 { label: 'Người tạo', name: 'CreatorCode', width: 60, align: 'left' },
-                { label: 'Thời gian tạo mới', name: 'CreateTime', width: 80, align: 'left', formatter: "date", formatoptions: { srcformat: 'Y-m-d', newformat: 'Y-m-d' } },
-                { label: 'Cuối cùng Sửa', name: 'LastModifierCode', width: 60, align: 'left' },
+                { label: 'Thời gian tạo mới', name: 'CreateTime', width: 110, align: 'left', formatter: "date", formatoptions: { srcformat: 'Y-m-d', newformat: 'Y-m-d' } },
+                { label: 'Cuối cùng Sửa', name: 'LastModifierCode', width: 90, align: 'left' },
                 { label: 'Cuối cùng Sửa Thời gian', name: 'LastModifyTime', width: 80, align: 'left', formatter: "date", formatoptions: { srcformat: 'Y-m-d', newformat: 'Y-m-d' } },
 
             ]

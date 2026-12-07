@@ -4,7 +4,7 @@
 }
 <head>
     <meta charset="utf-8">
-    <script src="~/Content/js/echarts.min.js"></script>
+    <script src="@MvcHelper.GetStaticResourceScriptUrl("~/js/echarts/echarts.min.js")"></script> <!-- K24-02: echarts.min.js missing from Sett wwwroot (404); load v3.0.1 from static host -->
 
     <style>
         /*Viền*/
@@ -175,6 +175,7 @@
             dataType: "json",
             data: getSearchData(),
             success: function (ajaxresp) {
+                if (!ajaxresp) return; // K24-03: endpoint returns null when demo has no rows
                 if ($("#dateType").val() == "2") {
                     document.getElementById('mzrc').innerText = ajaxresp.mzrc;
                     document.getElementById('mzrc_hb').innerText = "So với kỳ trước" + ajaxresp.mzrc_hb + "%";
@@ -234,6 +235,7 @@
             data: getSearchData(),
             dataType: "json",
             success: function (ajaxresp) {
+                if (!ajaxresp) return; // K24-03: endpoint returns null when demo has no rows
                 var myChart2 = echarts.init(document.getElementById('main2'));
                 var myChart3 = echarts.init(document.getElementById('main3'));
                 var myChart1 = echarts.init(document.getElementById('main1'));
