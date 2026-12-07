@@ -22,6 +22,12 @@
         background-color: #FFF;
     }
 
+    /* K32-04: mobile search overflow — qxList search table 220px fixed (bsw 426). */
+    @@media (max-width: 768px) {
+        #qxList .search { max-width: 100% !important; box-sizing: border-box !important; }
+        #qxList .search table { max-width: 100% !important; }
+        #qxList .search input.form-control { box-sizing: border-box !important; width: 120px !important; }
+    }
 </style>
 
 

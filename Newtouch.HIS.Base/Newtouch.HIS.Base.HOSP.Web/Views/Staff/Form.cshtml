@@ -6,6 +6,12 @@
 <style>
     /* K21-02: form labels clipped at 105px (5 labels, longest 183px) — allow wrap + min-width. */
     #form1 table.form th.formTitle, #form1 table.form td.formTitle { white-space: normal; min-width: 145px; }
+    /* K32-03: mobile wizard form overflow — .panel-body content-box padding
+       (Role/Form bsw 402, Staff/Form bsw 394) — border-box within viewport. */
+    @@media (max-width: 768px) {
+        .panel-body { box-sizing: border-box !important; max-width: 100% !important; }
+        #wizard-actions { box-sizing: border-box !important; max-width: 100% !important; }
+    }
 </style>
 <form id="form1" enctype="multipart/form-data">
     <div class="widget-body">

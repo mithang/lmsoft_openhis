@@ -2,6 +2,14 @@
     ViewBag.Title = "Biểu mẫu";
     Layout = "~/Views/Shared/_Form.cshtml";
 }
+<style>
+    /* K32-03: mobile wizard form overflow — .panel-body content-box padding
+       (Role/Form bsw 402, Staff/Form bsw 394) — border-box within viewport. */
+    @@media (max-width: 768px) {
+        .panel-body { box-sizing: border-box !important; max-width: 100% !important; }
+        #wizard-actions { box-sizing: border-box !important; max-width: 100% !important; }
+    }
+</style>
 <form id="form1">
     <div class="widget-body">
         <div id="wizard" class="wizard" data-target="#wizard-steps" style="border-left: none; border-top: none; border-right: none;">

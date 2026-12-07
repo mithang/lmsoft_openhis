@@ -7,6 +7,10 @@
 <style>
     /* K21-02: form labels clipped at 105px (1 labels, longest 117px) — allow wrap + min-width. */
     #myTabContent table.form th.formTitle, #myTabContent table.form td.formTitle { white-space: normal; min-width: 130px; }
+    /* K32-04: mobile input overflow — .form-control content-box (bsw 396, K31-03 class). */
+    @@media (max-width: 768px) {
+        .form-control { box-sizing: border-box !important; max-width: 100% !important; }
+    }
 </style>
 <ul id="myTab" class="nav nav-tabs">
     <li class="active"><a href="#xz" data-toggle="tab">Danh mục loại tải xuống</a></li>
