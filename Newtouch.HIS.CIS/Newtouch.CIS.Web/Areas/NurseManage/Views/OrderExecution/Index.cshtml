@@ -56,6 +56,13 @@
     .rd-grid-scroll {
         width: 100% !important;
     }
+    /* K25-06: mobile — xếp chồng dv-left trên dv-right thay vì ép dv-right về 100px. */
+    @@media (max-width: 768px) {
+        .dv-left { width: 100% !important; float: none !important; }
+        .dv-left-tree { height: 200px !important; }
+        .dv-right { width: 100% !important; float: none !important; margin-left: 0 !important; }
+    }
+
 </style>
 <div class="dv-body">
     <div class="dv-left">
@@ -136,7 +143,8 @@
     $(".dv-body").width($(window).width());
     // K14-02: fallback sang cửa sổ khi mở độc lập (không có iframe cha -> width() null -> NaN -> .dv-right co về 0).
     var frameW = $(".Newtouch_iframe", parent.document).width() || $(window).width();
-    var rightWidth = frameW - $(".dv-left").width() - 90;
+    // K25-06: mobile 390px — dv-left 260 + dv-right (frameW-290) không vừa viewport; xếp chồng thay vì ép co.
+    var rightWidth = frameW >= 768 ? frameW - $(".dv-left").width() - 90 : $(window).width();
     $(".dv-right").width(rightWidth);
     $(".dv-left").width(260);
     $(".dv-left-tree").height($(window).height() - 70);

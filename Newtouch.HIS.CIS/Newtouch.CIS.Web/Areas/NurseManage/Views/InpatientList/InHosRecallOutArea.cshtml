@@ -115,7 +115,7 @@
         //alert(bqdm);
         $gridList.dataGrid({
             //Lấyra khỏi khuchờquyết toánThông tin bệnh nhân
-            url: "/EntryRegistration/GetOutAreaPatlist",
+            url: "/NurseManage/EntryRegistration/GetOutAreaPatlist",
             postData: Querydata,
             dataType: "json",
             height: $(window).height() - 155,
@@ -163,7 +163,7 @@
             if (flag) {
                 $.ajax({
                     type: "POST",
-                    url: "/EntryRegistration/SaveRecallOutArea",
+                    url: "/NurseManage/EntryRegistration/SaveRecallOutArea",
                     data: { zyh: zyh, bqdm: bqdm },
                     dataType: "json",
                     success: function (ajaxresp) {

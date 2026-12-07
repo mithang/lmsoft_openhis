@@ -743,7 +743,7 @@
                         if (flag) {
                             $.ajax({
                                 type: "GET",
-                                url: "/EntryRegistration/PatCancelEntry?zyh=" + row[0].zyh,
+                                url: "/NurseManage/EntryRegistration/PatCancelEntry?zyh=" + row[0].zyh,
                                 dataType: "json",
                                 success: function (ajaxresp) {
                                     if (ajaxresp.state == "success") {
@@ -809,7 +809,7 @@
 
                 $.najax({
                     type: "POST",
-                    url: "/EntryRegistration/EnterArea",
+                    url: "/NurseManage/EntryRegistration/EnterArea",
                     data: { enterArea: enterData },
                     dataType: "json",
                     loadingtext: "Bệnh nhân đang vào khu, vui lòng đợi trong giây lát...",
@@ -840,7 +840,7 @@
             if (flag) {
                 $.najax({
                     type: "POST",
-                    url: "/EntryRegistration/ChangeBed",
+                    url: "/NurseManage/EntryRegistration/ChangeBed",
                     data: { zyh: zyh, bedCode: bedCode, wardCode: bqdm },
                     dataType: "json",
                     loadingtext: "Bệnh nhân đang chuyển giường, vui lòng đợi trong giây lát...",

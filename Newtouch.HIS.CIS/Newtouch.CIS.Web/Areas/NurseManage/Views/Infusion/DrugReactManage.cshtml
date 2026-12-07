@@ -51,6 +51,12 @@
         border-right: 0px;
         border-radius: 0px !important;
     }
+    /* K25-03: jqGrid bdiv không cuộn ngang vì wrapper DIV nội bộ của jqGrid
+       (xem K9-L7) — ép wrapper theo nội dung để body cuộn theo header. */
+    .ui-jqgrid-bdiv > div {
+        width: max-content !important;
+    }
+
 </style>
 <div class="panel panel-default">
     <div class="panel-heading navb-bg">
@@ -587,15 +593,15 @@
                 { label: 'Id', name: 'Id', key: true, hidden: true },
                 { label: 'Số thẻ', name: 'Name', width: 50, align: 'center' },
                 { label: 'Họ tên', name: 'py', width: 100, align: 'center' },
-                { label: 'Phản ứng bất lợiGhi chép', name: 'py', width: 50, align: 'center' },
-                { label: 'Số khám ngoại trú', name: 'py', width: 100, align: 'center' },
+                { label: 'Phản ứng bất lợi Ghi chép', name: 'py', width: 155, align: 'center' },
+                { label: 'Số khám ngoại trú', name: 'py', width: 110, align: 'center' },
                 { label: 'Số bệnh án', name: 'py', width: 100, align: 'center' },
-                { label: 'Bệnh nhânLoại', name: 'py', width: 50, align: 'center' },
-                { label: 'BHYT nông thônSố thẻ', name: 'py', width: 100, align: 'center' },
-                { label: 'Giới tính', name: 'py', width: 50, align: 'center' },
-                { label: 'Điện thoại', name: 'py', width: 50, align: 'center' },
+                { label: 'Bệnh nhân Loại', name: 'py', width: 95, align: 'center' },
+                { label: 'BHYT nông thôn Số thẻ', name: 'py', width: 140, align: 'center' },
+                { label: 'Giới tính', name: 'py', width: 55, align: 'center' },
+                { label: 'Điện thoại', name: 'py', width: 65, align: 'center' },
                 { label: 'Địa chỉ gia đình', name: 'py', width: 100, align: 'center' },
-                { label: 'Gia đìnhMã bưu điện', name: 'py', width: 50, align: 'center' },
+                { label: 'Gia đình Mã bưu điện', name: 'py', width: 125, align: 'center' },
                 { label: 'Tạo Ngày', name: 'py', width: 100, align: 'center' }
             ],
             pager: "#gridPager1",

@@ -14,11 +14,22 @@
     .sp-dw {
         line-height: 25px;
     }
+    /* K25-03: jqGrid bdiv không cuộn ngang vì wrapper DIV nội bộ của jqGrid
+       (xem K9-L7) — ép wrapper theo nội dung để body cuộn theo header. */
+    .ui-jqgrid-bdiv > div {
+        width: max-content !important;
+    }
+    /* K25-05: th.formTitle mặc định white-space:nowrap (framework-ui.css) khiến nhãn dài
+       bị cắt (K14-04) — cho phép ngắt dòng tại ranh giới từ trong form này. */
+    th.formTitle {
+        white-space: normal !important;
+    }
+
 </style>
 <form id="form1">
     <div class="panel panel-default">
         <div class="panel-heading">
-            Thừa thiếuThông tin
+            Thừa thiếu Thông tin
         </div>
         <div style="padding-right:20px;">
             <table class="form">
@@ -49,7 +60,7 @@
         <div style="padding-right:20px;">
             <table class="form">
                 <tr>
-                    <th class="formTitle"><span class="required">*</span>Vật tưTên:</th>
+                    <th class="formTitle"><span class="required">*</span>Vật tư Tên:</th>
                     <td class="formValue">
                         <input type="text" id="wzmc" class="form-control" />
                         <input type="hidden" id="productId" value="" />
@@ -60,7 +71,7 @@
                     <td class="formValue">
                         <input type="text" id="pc" class="form-control" />
                     </td>
-                    <th class="formTitle"><span class="required">*</span>Thừa thiếuSố lượng:</th>
+                    <th class="formTitle"><span class="required">*</span>Thừa thiếu Số lượng:</th>
                     <td class="formValue">
                         <div class="row">
                             <div hidden id="div_sy" class="col-md-4">
@@ -78,7 +89,7 @@
                             </div>
                         </div>
                     </td>
-                    <th class="formTitle"><span class="required">*</span>Người chịu trách nhiệmMã nhân viên:</th>
+                    <th class="formTitle"><span class="required">*</span>Người chịu trách nhiệm Mã nhân viên:</th>
                     <td class="formValue">
                         <input type="text" id="zrrmc" class="form-control" />
                         <input type="text" id="zrr" hidden />
@@ -93,7 +104,7 @@
                     <td class="formValue">
                         <input type="text" id="gg" class="form-control newtouch_Readonly" />
                     </td>
-                    <th class="formTitle">Hiện cóTồn kho:</th>
+                    <th class="formTitle">Hiện có Tồn kho:</th>
                     <td class="formValue">
                         <input type="text" id="slstr" class="form-control newtouch_Readonly" />
                         <input id="Sykc" type="text" hidden="hidden" />
@@ -140,7 +151,7 @@
     F7Text = "Đặt lại",
     F8Text = "Lưu"
 })
-<span class="sp-syze">Thừa thiếuTổng số tiền:&nbsp;<span id="txtSYZE"></span> &nbsp;</span>
+<span class="sp-syze">Thừa thiếu Tổng số tiền:&nbsp;<span id="txtSYZE"></span> &nbsp;</span>
 <script>
     var Sysl = 0;
     $(function () {
@@ -438,23 +449,23 @@
             unwritten: false,
             height: $(window).height() - document.getElementById('gridSYXX').offsetTop - 85,
             colModel: [
-                { label: "Dấu hiệu thừa thiếu", name: "syqk", width: 55, align: "center" },
+                { label: "Dấu hiệu thừa thiếu", name: "syqk", width: 120, align: "center" },
                 { label: 'Nguyên nhân thừa thiếu', name: 'syyy', width: 150, align: 'left' },
                 { label: 'Số chứng từ', name: 'Djh', width: 140, align: 'left' },
-                { label: 'Vật tưTên', name: 'wzmc', width: 180, align: 'left' },
-                { label: 'Thừa thiếuSố lượng', name: 'Sysl', width: 55, align: 'left' },//Đơn vị nhỏ nhất
+                { label: 'Vật tư Tên', name: 'wzmc', width: 180, align: 'left' },
+                { label: 'Thừa thiếu Số lượng', name: 'Sysl', width: 125, align: 'left' },//Đơn vị nhỏ nhất
                 { label: 'Giá nhập', name: 'Jj', width: 70, align: 'left' },
                 { label: 'Giá bán lẻ', name: 'Lsj', width: 70, align: 'left' },
-                { label: 'Tổng tiền bán lẻ', name: 'Lsjze', width: 70, align: 'left' },
+                { label: 'Tổng tiền bán lẻ', name: 'Lsjze', width: 100, align: 'left' },
                 { label: 'Đơn vị', name: 'zxdw', width: 55, align: 'left' },
-                { label: 'Hiện cóTồn kho', name: 'Sykc', width: 70, align: 'left' },
-                { label: 'Hệ số chuyển đổi', name: 'zhyz', width: 60, align: 'left' },
+                { label: 'Hiện có Tồn kho', name: 'Sykc', width: 95, align: 'left' },
+                { label: 'Hệ số chuyển đổi', name: 'zhyz', width: 105, align: 'left' },
                 { label: 'Số lô', name: 'Ph', width: 80, align: 'left' },
                 { label: 'Lô', name: 'pc', width: 80, align: 'left' },
                 { label: 'Quy cách', name: 'gg', width: 100, align: 'left' },
                 { label: 'Nơi sản xuất', name: 'sccj', width: 150, align: 'left' },
-                { label: 'Hạn hiệu lực', name: 'Yxq', width: 70, align: 'left', formatter: "date", formatoptions: { srcformat: 'Y-m-d', newformat: 'Y-m-d' } },
-                { label: 'Người chịu trách nhiệm', name: 'zrrmc', width: 66, align: 'left' },
+                { label: 'Hạn hiệu lực', name: 'Yxq', width: 80, align: 'left', formatter: "date", formatoptions: { srcformat: 'Y-m-d', newformat: 'Y-m-d' } },
+                { label: 'Người chịu trách nhiệm', name: 'zrrmc', width: 145, align: 'left' },
                 { label: 'productId', name: 'productId', hidden: true },
                 { label: "sybz", name: "sybz", hidden: true },
                 { label: 'syyyId', name: 'syyyId', hidden: true },
@@ -605,7 +616,7 @@
             return false;
         }
         if ($("#bmsl").val() === "" && $("#zxsl").val() === "") {
-            $.modalAlert("Thừa thiếuSố lượngđể trống", 'warning');
+            $.modalAlert("Thừa thiếu Số lượng để trống", 'warning');
             return false;
         }
         var sysl = CalculationSysl();
@@ -620,7 +631,7 @@
             }
         }
         if ($("#syyy").val() === "") {
-            $.modalAlert("Nguyên nhân thừa thiếuđể trống", 'warning');
+            $.modalAlert("Nguyên nhân thừa thiếu để trống", 'warning');
             return false;
         }
         var syyy = $("#syyy").find("option:selected").text();
@@ -631,7 +642,7 @@
             }
         }
         if ($("#zrr").val() === "") {
-            $.modalAlert("Người chịu trách nhiệmMã nhân viênđể trống", 'warning');
+            $.modalAlert("Người chịu trách nhiệm Mã nhân viên để trống", 'warning');
             return false;
         }
         if ($("#zrrmc").val() === "") {

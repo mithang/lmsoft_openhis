@@ -120,7 +120,9 @@
     var checkArray = [];
     $(".dv-body").height($(window).height());
     $(".dv-body").width($(window).width());
-    var rightWidth = $(".Newtouch_iframe", parent.document).width() - $(".dv-left").width() - 90;
+    // K25-02: fallback sang cửa sổ khi mở độc lập (không có iframe cha -> width() null -> NaN -> .dv-right co về 0; xem K14-02).
+    var frameW = $(".Newtouch_iframe", parent.document).width() || $(window).width();
+    var rightWidth = frameW - $(".dv-left").width() - 90;
     $(".dv-right").width(rightWidth);
     $(".dv-left").width(260);
     $(".dv-left-tree").height($(window).height() - 70);

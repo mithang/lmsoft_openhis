@@ -56,7 +56,7 @@
         $(tabName).treeview({
             height: $(window).height() - 100,
             slimscroll: false,
-            url: "/PresTemplate/GetTreeList?mblx=" + $('#current').attr('data-type') + "&cflx=" + 0 + "&expandCflx=" + tempExpandCflx + "&mbKeyword=" + $("#mbKeyword").val(),
+            url: "/TemplateManage/PresTemplate/GetTreeList?mblx=" + $('#current').attr('data-type') + "&cflx=" + 0 + "&expandCflx=" + tempExpandCflx + "&mbKeyword=" + $("#mbKeyword").val(),
             onnodeclick: function (item) {
                 if (!item.value) {
                     return;

@@ -60,6 +60,12 @@
 		#floatLisReportDiv { width: 26px !important; right: 0 !important; }
 		#floatLisReportDiv div span { display: block; width: 26px; overflow: hidden; word-break: break-all; }
 	}
+    /* K25-03: jqGrid bdiv không cuộn ngang vì wrapper DIV nội bộ của jqGrid
+       (xem K9-L7) — ép wrapper theo nội dung để body cuộn theo header. */
+    .ui-jqgrid-bdiv > div {
+        width: max-content !important;
+    }
+
 </style>
 <div id="linkyzcx" role="tabpanel" class="tab-pane">
     <div class="topPanel" style="width: 99%; margin-top: -15px; border-radius: 5px;height:unset !important">
@@ -214,7 +220,7 @@
         });
 
         $("#yzlx").bindSelect({
-            url: "@Url.Action("GetyzlxContain")",
+            url: "/DoctorManage/DoctorsAdvice/GetyzlxContain",
         });
     });
 
@@ -235,7 +241,7 @@
                 $.modalConfirm("Xác nhận sao chép tạo mới y lệnh này?",function(flag){
                     if(flag){
                         $.najax({
-                            url: "@Url.Action("RegistTzyz")",
+                            url: "/DoctorManage/DoctorsAdvice/RegistTzyz",
                             dataType: "json",
                             data: { zyh:currentobj.zyh ,yzId: tt.Id,yzlb:tt.yzlb},
                             type: "POST",
@@ -253,7 +259,7 @@
 
 	function gridPatientList() {
         $('#gridPatientList').dataGrid({
-            url:"@Url.Action("AdviceGridView")",
+            url:"/DoctorManage/DoctorsAdvice/AdviceGridView",
             height: $(window).height() - 220,
             postData: getSearchPostData(),
             unwritten: false,
@@ -265,54 +271,54 @@
 			rownumbers: true,
 			colModel: [
 				{ label: 'Y lệnh ID', name: 'Id', align: 'center', hidden: true },
-				{ label: 'Loại y lệnh', name: 'yzlb', align: 'center', width: 50 },
+				{ label: 'Loại y lệnh', name: 'yzlb', align: 'center', width: 70 },
 				{
-					label: 'Loại y lệnh', name: 'yzlx', align: 'center', width: 50, formatter: function (val) {
+					label: 'Loại y lệnh', name: 'yzlx', align: 'center', width: 70, formatter: function (val) {
 						return $.enum.getDescByValue("EnumYzlx", val);
 					}
 				},
 				{ label: 'Thời gian bắt đầu', name: 'kssj', align: 'center', width: 109, formatter: "date", formatoptions: { srcformat: 'Y-m-d H:i:s', newformat: 'Y-m-d H:i:s' } },
 				{ label: 'Bác sĩ', name: 'ysmc', align: 'center', width: 40 },
                 { label: 'Y lệnh Tên', name: 'yzmc', align: 'left', width: 150 },
-                { label: 'Liều lượng', name: 'yzjl', align: 'center', width: 30 },
-                { label: 'Cách dùng', name: 'yfmc', align: 'center', width: 30 },
-                { label: 'Tần suất', name: 'yzpcmc', align: 'center', width: 30 },
-				{ label: 'Cùng nhóm', name: 'zh', align: 'center', width: 30 },
+                { label: 'Liều lượng', name: 'yzjl', align: 'center', width: 70 },
+                { label: 'Cách dùng', name: 'yfmc', align: 'center', width: 70 },
+                { label: 'Tần suất', name: 'yzpcmc', align: 'center', width: 55 },
+				{ label: 'Cùng nhóm', name: 'zh', align: 'center', width: 75 },
 				{
 					label: 'Thời gian dừng', name: 'tzsj', align: 'center', width: 110, formatter: "date",
 					formatoptions: { srcformat: 'Y-m-d H:i:s', newformat: 'Y-m-d H:i:s' }
 				},
-				{ label: 'Dừng Bác sĩ', name: 'tzr', align: 'center', width: 50 },
-				{ label: 'Người thực hiện', name: 'zxr', align: 'center', width: 50 },
-				{ label: 'Khoa thực hiện', name: 'deptName', align: 'center', width: 60 },
+				{ label: 'Dừng Bác sĩ', name: 'tzr', align: 'center', width: 80 },
+				{ label: 'Người thực hiện', name: 'zxr', align: 'center', width: 100 },
+				{ label: 'Khoa thực hiện', name: 'deptName', align: 'center', width: 95 },
                 { label: 'Số y lệnh', name: 'yzh', align: 'center', width: 60, hidden: true },
 				{ label: 'yztag', name: 'yztag', align: 'center', hidden: true },
                 { label: 'iszt', name: 'iszt', align: 'center', hidden: true },
                 { label: 'yfztbs', name: 'yfztbs', align: 'center', hidden: true },
-				{ label: 'Thuốc gây nghiện - hướng thần', name: 'yztagName', align: 'center', width: 30 },
+				{ label: 'Thuốc gây nghiện - hướng thần', name: 'yztagName', align: 'center', width: 190 },
 				{
-					label: 'Tổng số lượng thuốc', name: 'zycldw', align: 'center', width: 50
+					label: 'Tổng số lượng thuốc', name: 'zycldw', align: 'center', width: 130
 				},
 				{
-					label: 'Tính phí', name: 'isjf', align: 'center', width: 30, formatter: function (val) {
+					label: 'Tính phí', name: 'isjf', align: 'center', width: 55, formatter: function (val) {
                     return $.enum.getDescByValue("EnumSF", val);
                 }
                 },
                 {
-                    label: 'Test da', name: 'ispscs', align: 'center', width: 30, formatter: function (val) {
+                    label: 'Test da', name: 'ispscs', align: 'center', width: 50, formatter: function (val) {
                         return $.enum.getDescByValue("EnumSF", val);
                     }
                 },
-                { label: 'Chuyển sang tự chi trả', name: 'zzfbz', align: 'center', width: 40,formatter:function(val){
+                { label: 'Chuyển sang tự chi trả', name: 'zzfbz', align: 'center', width: 140,formatter:function(val){
                     return $.enum.getDescByValue("EnumSF", val);
                 }
                 },
-                { label: 'Thuốc Nguồn', name: 'yply', align: 'center', width: 50,formatter:function(val){
+                { label: 'Thuốc Nguồn', name: 'yply', align: 'center', width: 85,formatter:function(val){
                     return $.enum.getDescByValue("EnumYply", val);
                 }},
-                { label: 'Cuối cùng<br/>Thời gian thực hiện', name: 'zxsj', align: 'center', width: 110, formatter: "date", formatoptions: { srcformat: 'Y-m-d H:i:s', newformat: 'Y-m-d H:i:s' }  },
+                { label: 'Cuối cùng<br/>Thời gian thực hiện', name: 'zxsj', align: 'center', width: 120, formatter: "date", formatoptions: { srcformat: 'Y-m-d H:i:s', newformat: 'Y-m-d H:i:s' }  },
                 {
-                    label: 'Trạng thái', name: 'yzzt', align: 'center', width: 30, formatter: function (val, options, rowObject) {
+                    label: 'Trạng thái', name: 'yzzt', align: 'center', width: 65, formatter: function (val, options, rowObject) {
                         if (rowObject["yzzt"] ==@Html.Raw(((int)EnumYzzt.DC).ToString())) {//DCTrạng thái
                             //cóThực hiệnThời gian,lấyĐã thực hiệnTrạng thái,cóPhê duyệtThời gian,lấyĐã duyệtTrạng thái
                             if (rowObject["zxsj"]&&rowObject["zxsj"] !== typeof (undefined) && rowObject["zxsj"] !== "") {
@@ -452,7 +458,7 @@
         last = "";
         $("#gridPatientList").clearGridData();
         $("#gridPatientList").jqGrid('setGridParam', {
-            url: "@Url.Action("AdviceGridView")",
+            url: "/DoctorManage/DoctorsAdvice/AdviceGridView",
             postData: getSearchPostData()
         }).trigger("reloadGrid");
     }
@@ -510,7 +516,7 @@
             function (flag) {
                 if (flag) {
                     $.najax({
-                        url: "@Url.Action("DelForm")",
+                        url: "/DoctorManage/DoctorsAdvice/DelForm",
                         dataType: "json",
                         data: { yzId: yzid,yzlx:yzlx,zyh:currentobj.zyh,iszt:iszt},
                         type: "POST",
@@ -557,7 +563,7 @@
                            if (flag2) {
                                var data = { yzId: yzId ,zyh:currentobj.zyh,iszt:iszt};
                                $.najax({
-                                   url: "@Url.Action("StopSubmitForm")",
+                                   url: "/DoctorManage/DoctorsAdvice/StopSubmitForm",
                                    dataType: "json",
                                    data: data,
                                    type: "POST",
@@ -580,7 +586,7 @@
                     } else {
                         var data = { yzId: yzId,yzlx:yzlx,zyh:currentobj.zyh,iszt:iszt };
                         $.najax({
-                            url: "@Url.Action("StopSubmitForm")",
+                            url: "/DoctorManage/DoctorsAdvice/StopSubmitForm",
                             dataType: "json",
                             data: data,
                             type: "POST",
@@ -721,7 +727,7 @@
     //Hủy DC
     function advicedc(yzId,yzlx,iszt) {
         $.najax({
-            url: "@Url.Action("advicedc")",
+            url: "/DoctorManage/DoctorsAdvice/advicedc",
             dataType: "json",
             data: { yzId: yzId,yzlx:yzlx,zyh:currentobj.zyh,isFeeGroup:iszt},
             type: "POST",
@@ -813,7 +819,7 @@
     ///kiểm trahiện tạibệnh ngườiCóKhôngtồn tạiởchưaPhê duyệtcủaY lệnh dài hạn
     function boolwsh(zyh, callback) {
         $.najax({
-            url: "@Url.Action("boolwsh")",
+            url: "/DoctorManage/DoctorsAdvice/boolwsh",
             dataType: "json",
             data: { zyh: zyh },
             async: true,

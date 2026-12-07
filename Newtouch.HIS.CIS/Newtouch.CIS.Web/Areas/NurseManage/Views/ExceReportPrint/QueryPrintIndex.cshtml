@@ -59,7 +59,7 @@
                         </td>
                     </tr>
                     <tr>
-                        <th class="formTitle">Đang nằm việnTrạng thái:</th>
+                        <th class="formTitle">Đang nằm viện Trạng thái:</th>
                         <td class="formValue formDdlSelectorTd">
                             <select class="form-control" id="zyzt">
                                 <option value="">Tất cả</option>
@@ -143,7 +143,9 @@
 <script type="text/javascript">
     $(".dv-body").height($(window).height());
     $(".dv-body").width($(window).width());
-    var rightWidth = $(".Newtouch_iframe", parent.document).width() - $(".dv-left").width() - 35;
+    // K25-02: fallback sang cửa sổ khi mở độc lập (không có iframe cha -> width() null -> NaN -> .dv-right co về 0; xem K14-02).
+    var frameW = $(".Newtouch_iframe", parent.document).width() || $(window).width();
+    var rightWidth = frameW - $(".dv-left").width() - 35;
     $(".dv-right").width(rightWidth);
     $(".dv-left").width(240);
     $(".dv-left-tree").height($(window).height() - 70);
@@ -317,7 +319,7 @@
         $gridList.dataGrid({
             multiselect: true,
             postData: { zyh: zyh, zxsj: $('#txt_zxrq').val(), zxsjend: $('#txt_zxrqend').val(), zxdlb: $('#zxdlb').val(), yzxz: $('input[name="optionsRadios"]:checked').val() },
-            url: "@Url.Action("QueryExecDetailGridJson")",
+            url: "/NurseManage/ExceReportPrint/QueryExecDetailGridJson",
             height: $(window).height() - 125,
             colModel: [
                 { label: 'Y lệnhID', name: 'yzId', align: 'center', width: 50, key: true, hidden: true },

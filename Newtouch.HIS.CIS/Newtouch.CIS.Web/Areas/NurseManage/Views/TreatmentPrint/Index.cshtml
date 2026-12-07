@@ -86,7 +86,9 @@
     
     $(".dv-body").height($(window).height());
     $(".dv-body").width($(window).width());
-    var rightWidth = $(".Newtouch_iframe", parent.document).width() - $(".dv-left").width() - 25;
+    // K25-02: fallback sang cửa sổ khi mở độc lập (không có iframe cha -> width() null -> NaN -> .dv-right co về 0; xem K14-02).
+    var frameW = $(".Newtouch_iframe", parent.document).width() || $(window).width();
+    var rightWidth = frameW - $(".dv-left").width() - 25;
     $(".dv-right").width(rightWidth);
     $(".dv-left-tree").height($(window).height() - 70);
     $(function () {
@@ -110,7 +112,7 @@
             height: $(".dv-body").height() - 40,
             slimscroll: false,
             showcheck: true,
-            url: "@Url.Action("GetPatWardTree")",
+            url: "/NurseManage/TreatmentPrint/GetPatWardTree",
             oncheckboxclick: function (item, s) {
                 getOrderExecutionList(item, s);
             }
@@ -209,7 +211,7 @@
         var $gridList = $("#gridList");
         $gridList.dataGrid({
             postData: { zyh: patzyh,kssj: $('#txt_ksrq').val(), jssj: $('#txt_jsrq').val(), zyxz: $('#clyz').val()-1 },
-            url: "@Url.Action("GetGridJson")",
+            url: "/NurseManage/TreatmentPrint/GetGridJson",
             height: $(window).height() - 155,
             colModel: [
                 { label: 'Số nhập viện', name: 'zyh', align: 'center', width: 50},

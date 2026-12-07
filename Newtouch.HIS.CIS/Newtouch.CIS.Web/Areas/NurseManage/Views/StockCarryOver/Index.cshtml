@@ -22,6 +22,12 @@
         font-weight: bolder;
         float: left;
     }
+    /* K25-05: th.formTitle mặc định white-space:nowrap (framework-ui.css) khiến nhãn dài
+       bị cắt (K14-04) — cho phép ngắt dòng tại ranh giới từ trong form này. */
+    th.formTitle {
+        white-space: normal !important;
+    }
+
 </style>
 <form id="form1">
     <div class="panel panel-default">

@@ -48,6 +48,12 @@
         width: 100%;
     }
     
+    /* K25-03: jqGrid bdiv không cuộn ngang vì wrapper DIV nội bộ của jqGrid
+       (xem K9-L7) — ép wrapper theo nội dung để body cuộn theo header. */
+    .ui-jqgrid-bdiv > div {
+        width: max-content !important;
+    }
+
 </style>
 
 
@@ -103,7 +109,9 @@
 <script type="text/javascript">
     $(".dv-body").height($(window).height());
     $(".dv-body").width($(window).width());
-    var rightWidth = $(".Newtouch_iframe", parent.document).width() - $(".dv-left").width() - 90;
+    // K25-02: fallback sang cửa sổ khi mở độc lập (không có iframe cha -> width() null -> NaN -> .dv-right co về 0; xem K14-02).
+    var frameW = $(".Newtouch_iframe", parent.document).width() || $(window).width();
+    var rightWidth = frameW - $(".dv-left").width() - 90;
     $(".dv-right").width(rightWidth);
     $(".dv-left").width(260);
     $(".dv-left-tree").height($(window).height()-70);
@@ -247,11 +255,11 @@
             colModel: [
                 { label: 'Y lệnh ID', name: 'yzid', align: 'center', width: 30, hidden: true, key: true },
                 { label: 'zyh', name: 'zyh', align: 'center', hidden: true },
-                { label: 'Tên bệnh nhân', name: 'hzxm', align: 'center', width: 60 },
+                { label: 'Tên bệnh nhân', name: 'hzxm', align: 'center', width: 90 },
                 { label: 'Mục y lệnh', name: 'xmmc', align: 'center', width: 150 },
-                { label: 'Tính chất y lệnh', name: 'yzxzsm', align: 'center', width: 50 },
+                { label: 'Tính chất y lệnh', name: 'yzxzsm', align: 'center', width: 100 },
                 {
-                    label: 'Loại y lệnh', name: 'yzlx', align: 'center', width: 50, formatter: function (val) {
+                    label: 'Loại y lệnh', name: 'yzlx', align: 'center', width: 70, formatter: function (val) {
                         return $.enum.getDescByValue("EnumYzlx",val);
                     }
                 },
@@ -270,32 +278,32 @@
                         else return "";
                     }
                 },
-                { label: 'Liều lượng', name: 'yzjl', align: 'center', width: 40 },
-                { label: 'Cách dùng', name: 'yfmc', align: 'center', width: 30 },
-                { label: 'Tần suất', name: 'yzpcmc', align: 'center', width: 30 },
+                { label: 'Liều lượng', name: 'yzjl', align: 'center', width: 70 },
+                { label: 'Cách dùng', name: 'yfmc', align: 'center', width: 70 },
+                { label: 'Tần suất', name: 'yzpcmc', align: 'center', width: 55 },
                 { label: 'Đơn giá', name: 'dj', align: 'center', width: 50 },
                 { label: 'Số lượng', name: 'sl', align: 'center', width: 50 ,hidden:true},
-                { label: 'Số lượng', name: 'slstr', align: 'center', width: 50 },
+                { label: 'Số lượng', name: 'slstr', align: 'center', width: 60 },
                 { label: 'Số tiền', name: 'je', align: 'center', width: 50 },
-                { label: 'Thời gian dừng/hủy bỏ', name: 'tzsj', align: 'center', width: 100, formatter: function (val) { if (val != null) return $.getTime({ date: val }); else return ""; } },
+                { label: 'Thời gian dừng/hủy bỏ', name: 'tzsj', align: 'center', width: 140, formatter: function (val) { if (val != null) return $.getTime({ date: val }); else return ""; } },
                 {
-                    label: 'Nguồn thuốc', name: 'yply', align: 'center', width: 50, formatter: function (val) {
+                    label: 'Nguồn thuốc', name: 'yply', align: 'center', width: 80, formatter: function (val) {
                         return $.enum.getDescByValue("EnumYply", val);
                     }
                 },
-                { label: 'Thuốc gây nghiện - hướng thần', name: 'yztagName', align: 'center', width: 50 },
+                { label: 'Thuốc gây nghiện - hướng thần', name: 'yztagName', align: 'center', width: 190 },
                  {
-                     label: 'Có tính phí không', name: 'isjf', align: 'center', width: 50, formatter: function (val) {
+                     label: 'Có tính phí không', name: 'isjf', align: 'center', width: 110, formatter: function (val) {
                          return $.enum.getDescByValue("EnumSF", val);
                      }
                 },
                 {
-                    label: 'Có hay không test da', name: 'ispscs', align: 'center', width: 50, formatter: function (val) {
+                    label: 'Có hay không test da', name: 'ispscs', align: 'center', width: 130, formatter: function (val) {
                          return $.enum.getDescByValue("EnumSF", val);
                      }
                 },
-                { label: 'Kết quả test da', name: 'psjgms', align: 'center', width: 50, formatter: function (val) { if (val == "Dương tính") return "<span style='color:red;'>" + val + "</span>"; else if (!!val) return val; else return ""; } },
-                { label: 'Người nhập', name: 'Creator', align: 'center', width: 50 },
+                { label: 'Kết quả test da', name: 'psjgms', align: 'center', width: 95, formatter: function (val) { if (val == "Dương tính") return "<span style='color:red;'>" + val + "</span>"; else if (!!val) return val; else return ""; } },
+                { label: 'Người nhập', name: 'Creator', align: 'center', width: 75 },
                 { label: 'Mã tính chất y lệnh', name: 'yzxz', align: 'center', hidden: true },
                 { label: 'Số nhóm', name: 'zh', align: 'center', width: 70, formatter: function (val) { if (val != null) return val; else return ""; } },
                 { label: 'zh1', name: 'zh1', align: 'center', width: 70, hidden: true , formatter: function (val) { if (val != null) return val; else return ""; } }

@@ -56,7 +56,7 @@
 </style>
 <div class="dv-body">
     <div class="dv-left">
-        <div class="dv-left-title">Khu bệnhDanh sách</div>
+        <div class="dv-left-title">Khu bệnh Danh sách</div>
         <table id="gridBqList"></table>
     </div>
     <div class="dv-right">
@@ -205,7 +205,9 @@
     ];
     $(".dv-body").height($(window).height());
     $(".dv-body").width($(window).width());
-    var rightWidth = $(".Newtouch_iframe", parent.document).width() - $(".dv-left").width() - 25;
+    // K25-02: fallback sang cửa sổ khi mở độc lập (không có iframe cha -> width() null -> NaN -> .dv-right co về 0; xem K14-02).
+    var frameW = $(".Newtouch_iframe", parent.document).width() || $(window).width();
+    var rightWidth = frameW - $(".dv-left").width() - 25;
     $(".dv-right").width(rightWidth);
     $(function() {
         $(window).resize(function() { //Khi thay đổi kích thước cửa sổ trình duyệt, tính lại rộng cao
