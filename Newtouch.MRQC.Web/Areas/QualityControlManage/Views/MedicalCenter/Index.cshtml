@@ -84,6 +84,14 @@
         .dv-left .input-wdatepicker {
             float: none !important;
         }
+
+        /* K31-03 (mobile only): .input-wdatepicker/.form-control content-box + width:100%
+           + padding/border = tràn 6px (baseline M02: bodyScrollW 396>390, input right=396).
+           border-box để vừa viewport; desktop không đổi. */
+        .dv-left .input-wdatepicker, .dv-left .form-control {
+            box-sizing: border-box !important;
+            max-width: 100% !important;
+        }
     }
 </style>
 <div class="dv-body">

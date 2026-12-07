@@ -29,6 +29,27 @@
             line-height: 20px;
             float: right;
         }
+
+        /* K31-02 (mobile only): .text cố định 529px tràn viewport 390px — ảnh lỗi + dòng
+           "Đã xảy ra sự cố…" bị cắt, link "Chi tiết ngoại lệ" ngoài màn hình (đo M16:
+           bodyScrollW 529, link right=529). Thu hẹp + cho ảnh co theo chiều rộng. */
+        @@media (max-width: 600px) {
+            .text {
+                width: auto !important;
+                max-width: 529px;
+                height: auto !important;
+                margin: 20px 10px !important;
+            }
+
+            .text img {
+                max-width: 100% !important;
+                height: auto !important;
+            }
+
+            .Prompt {
+                float: none !important;
+            }
+        }
     </style>
 </head>
 <body>

@@ -25,6 +25,23 @@
         min-width: 95px;
         white-space: normal !important;
     }
+
+    /* K31-01 (mobile only): .dv-left 66% + .dv-right 33% float không stack trên mobile
+       — panel phải bị cắt ở mép viewport (đo baseline M08: maxR 491, grid "Tên kiểm soát
+       chất lượng" cắt, bodyScrollW 397). Stack 2 cột + border-box cho .form-control
+       content-box (input tràn 7px: right=397>390). Desktop không đổi. */
+    @@media (max-width: 768px) {
+        .dv-left, .dv-right {
+            width: 100% !important;
+            float: none !important;
+            margin-left: 0 !important;
+        }
+
+        .dv-left .form-control, .dv-right .form-control {
+            box-sizing: border-box !important;
+            max-width: 100% !important;
+        }
+    }
 </style>
 <ul class="nav nav-tabs navb-bg" role="tablist">
     <li class="active">
