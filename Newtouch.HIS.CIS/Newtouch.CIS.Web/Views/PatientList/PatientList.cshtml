@@ -22,6 +22,15 @@
 }
 @Html.Partial("_YibaoCommonView")
 
+<style>
+    /* K36-02b: mobile <=768px — .row (Bootstrap margin am -15px) tran 4px (BSW 394);
+       #txt_keyword tran theo. */
+    @@media (max-width: 768px) {
+        #linkbrlb .row { margin-left: 0 !important; margin-right: 0 !important; }
+        #linkbrlb #txt_keyword { width: 100% !important; box-sizing: border-box !important; }
+    }
+</style>
+
 <div id="linkbrlb" role="tabpanel" class="tab-pane">
     @* RS-07 + RS-05 (cung goc): khung filter bi cat/che vi chieu cao co
        dinh. Ban dau la height:75px inline; framework-ui.css con dat
@@ -35,7 +44,7 @@
     <div class="topPanel" style="width: 99%; margin-top: 15px; border-radius: 5px; height:auto; min-height:75px">
         <table class="form">
             <tr>
-                <th class="formTitle">Khám bệnhLoại:</th>
+                <th class="formTitle">Khám bệnh Loại:</th>
                 <td class="formValue" style="width:10%;">
                     <select id="mjzbz" name="mjzbz" class="form-control formClearIgnore" data-EnumType="EnumOutPatientType">
                     </select>
@@ -54,7 +63,7 @@
                 <td class="formValue" style="width:18%;">
                     <div class="row">
                         <div class="col-md-10">
-                            <input id="txt_keyword" type="text" class="form-control formClearIgnore" placeholder="Vui lòng nhậpSố khám ngoại trú,Số bệnh án,Họ tên">
+                            <input id="txt_keyword" type="text" class="form-control formClearIgnore" placeholder="Vui lòng nhập Số khám ngoại trú, Số bệnh án, Họ tên">
                         </div>
                         <div class="col-md-2" style="line-height:26px;">
                             <button id="btn_search" type="button" class="btn btn-info"><i class="fa fa-search"></i></button>
@@ -130,10 +139,10 @@
             caption: "Đăng ký khámThông tin",
             colModel: [
                 { label: 'jzId', name: 'jzId', width: 80, align: 'left', hidden: true },
-                { label: 'Số khám ngoại trú', name: 'mzh', width: 100, align: 'left' },
-                { label: 'Số thứ tự', name: 'queno', width: 30, align: 'left' },
+                { label: 'Số khám ngoại trú', name: 'mzh', width: 110, align: 'left' },
+                { label: 'Số thứ tự', name: 'queno', width: 60, align: 'left' },
                 {
-                    label: 'Khám bệnhLoại', name: 'mjzbz', width: 70, align: 'left',
+                    label: 'Khám bệnh Loại', name: 'mjzbz', width: 100, align: 'left',
                     formatter: function (celvalue) {
                         return $.enum.getDescByValue("EnumOutPatientType", celvalue);
                     }
@@ -150,14 +159,14 @@
                     }
                 },
                 { label: 'xm', name: 'xm', hidden: true},
-                { label: 'Giới tính', name: 'xb', width: 50, align: 'left' },
+                { label: 'Giới tính', name: 'xb', width: 55, align: 'left' },
                 { label: 'Ngày sinh', name: 'csny', width: 100, align: 'left', formatter: "date", formatoptions: { srcformat: 'Y-m-d', newformat: 'Y-m-d' } },
                 { label: 'Loại phí', name: 'brxzmc', width: 80, align: 'left' },
-                { label: 'Đăng ký khámKhoa', name: 'ghksmc', width: 80, align: 'left' },
-                { label: 'Đăng ký khámBác sĩ', name: 'ghys', width: 80, align: 'left' },
-                { label: 'Đăng ký khám Ngày', name: 'ghsj', width: 100, align: 'left', formatter: "date", formatoptions: { srcformat: 'Y-m-d', newformat: 'Y-m-d' } },
-                { label: 'Đăng ký khámThao tácThời gian', name: 'ghczsj', width: 120, align: 'left', formatter: "date", formatoptions: { srcformat: 'Y-m-d H:i:s', newformat: 'Y-m-d H:i:s' } },
-                { label: 'Khám bệnhBác sĩ', name: 'ghys', width: 80, align: 'left' },
+                { label: 'Đăng ký khám Khoa', name: 'ghksmc', width: 120, align: 'left' },
+                { label: 'Đăng ký khám Bác sĩ', name: 'ghys', width: 125, align: 'left' },
+                { label: 'Đăng ký khám Ngày', name: 'ghsj', width: 120, align: 'left', formatter: "date", formatoptions: { srcformat: 'Y-m-d', newformat: 'Y-m-d' } },
+                { label: 'Đăng ký khám Thao tác Thời gian', name: 'ghczsj', width: 200, align: 'left', formatter: "date", formatoptions: { srcformat: 'Y-m-d H:i:s', newformat: 'Y-m-d H:i:s' } },
+                { label: 'Khám bệnh Bác sĩ', name: 'ghys', width: 110, align: 'left' },
                 {
                     label: 'Thao tác', name: 'action', width: 150, align: 'center', formatter: function (val, option, rows) {
 

@@ -157,19 +157,19 @@
                 },
                 { label: 'Số giấy tờ', name: 'zjh', width: 120, align: 'left' },
                 {
-                    label: 'DuyệtTrạng thái', name: 'shzt', width: 80, align: 'left', formatter: function (cellvalue) {
+                    label: 'Duyệt Trạng thái', name: 'shzt', width: 100, align: 'left', formatter: function (cellvalue) {
                         if (cellvalue == 'Không hiệu lực') return 'Chưa duyệt';
                         else if (cellvalue == 'Hiệu lực') return 'Đã duyệt';
                         else return cellvalue;
                     }
                 },
-                { label: 'Dược sĩDuyệtÝ kiến', name: 'ysshyj', width: 80, align: 'left' },
-                { label: 'Lấy thuốcTrạng thái', name: 'qyzt', width: 80, align: 'left' },
-                { label: 'Đơn thuốcTrạng thái', name: 'cfzt', width: 80, align: 'left' },
-                { label: 'Đăng ký khámKhoa', name: 'ghks', width: 120, align: 'left' },
-                { label: 'Lập phiếuKhoa', name: 'kdks', width: 120, align: 'left' },
+                { label: 'Dược sĩ Duyệt Ý kiến', name: 'ysshyj', width: 130, align: 'left' },
+                { label: 'Lấy thuốc Trạng thái', name: 'qyzt', width: 125, align: 'left' },
+                { label: 'Đơn thuốc Trạng thái', name: 'cfzt', width: 130, align: 'left' },
+                { label: 'Đăng ký khám Khoa', name: 'ghks', width: 120, align: 'left' },
+                { label: 'Lập phiếu Khoa', name: 'kdks', width: 120, align: 'left' },
                 { label: 'Đăng ký khám Ngày', name: 'ghsj', width: 120, align: 'left', formatter: "date", formatoptions: { srcformat: 'Y-m-d', newformat: 'Y-m-d' } },
-                { label: 'Đơn thuốcKê Ngày', name: 'cfklrq', width: 120, align: 'left', formatter: "date", formatoptions: { srcformat: 'Y-m-d', newformat: 'Y-m-d' } },
+                { label: 'Đơn thuốc Kê Ngày', name: 'cfklrq', width: 120, align: 'left', formatter: "date", formatoptions: { srcformat: 'Y-m-d', newformat: 'Y-m-d' } },
             ],
 
             multiselect: false,

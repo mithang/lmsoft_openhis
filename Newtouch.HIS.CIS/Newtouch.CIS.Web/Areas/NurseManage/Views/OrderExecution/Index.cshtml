@@ -352,7 +352,7 @@
                 { label: 'Y lệnh Số nhóm', name: 'zh', align: 'center', width: 100, formatter: function (val) { if (val != null) return val; else return ""; } },
                 { label: 'zh1', name: 'zh1', align: 'center', width: 70, hidden: true, formatter: function (val) { if (val != null) return val; else return ""; } },
                 {
-                    label: 'Y lệnh phụ', name: 'isfsyz', align: 'center', width: 60, formatter: function (val, option, row) {
+                    label: 'Y lệnh phụ', name: 'isfsyz', align: 'center', width: 70, formatter: function (val, option, row) {
                         if (row.isfsyz != null && row.isfsyz != "") {
                             return " <label style='color:red'>(Y lệnh phụ)</label>";
                         }
@@ -372,7 +372,7 @@
                 { label: 'Tần suất', name: 'yzpcmc', align: 'center', width: 65 },
                 { label: 'Đơn giá', name: 'dj', align: 'center', width: 50 },
                 { label: 'Số lượng', name: 'sl', align: 'center', width: 50,hidden:true },
-                { label: 'Số lượng', name: 'slstr', align: 'center', width: 50 },
+                { label: 'Số lượng', name: 'slstr', align: 'center', width: 60 },
                 { label: 'Số tiền', name: 'je', align: 'center', width: 50 },
                 { label: 'yzlx', name: 'yzlx', align: 'center', hidden: true },
                 { label: 'deptCode', name: 'deptCode', align: 'center', width: 50, hidden: true },
@@ -386,14 +386,14 @@
                 { label: 'Mục thu phíĐơn giá', name: 'dj', align: 'center', width: 100, hidden: true },
                 { label: 'Y lệnh', name: 'yzmc', align: 'left', width: 300 },
                 { label: 'Thời gian bắt đầu', name: 'kssj', align: 'center', width: 110, formatter: "date", formatoptions: { srcformat: 'Y-m-d H:i:s', newformat: 'Y-m-d H:i:s' } },
-                { label: 'Thời gian thực hiện lần cuối', name: 'zxsj', align: 'center', width: 110, formatter: "date", formatoptions: { srcformat: 'Y-m-d H:i:s', newformat: 'Y-m-d H:i:s' } },
+                { label: 'Thời gian thực hiện lần cuối', name: 'zxsj', align: 'center', width: 170, formatter: "date", formatoptions: { srcformat: 'Y-m-d H:i:s', newformat: 'Y-m-d H:i:s' } },
                 { label: 'Dừng/Hủy bỏ Thời gian', name: 'tzsj', align: 'center', width: 140, formatter: "date", formatoptions: { srcformat: 'Y-m-d H:i:s', newformat: 'Y-m-d H:i:s' } },
                 {
                      label: 'Thuốc Nguồn', name: 'yply', align: 'center', width: 80, formatter: function (val) {
                          return $.enum.getDescByValue("EnumYply", val);
                      }
                  },
-                { label: 'Thuốc gây nghiện - hướng thần', name: 'yztagName', align: 'center', width: 180 },
+                { label: 'Thuốc gây nghiện - hướng thần', name: 'yztagName', align: 'center', width: 190 },
                  {
                      label: 'Có tính phí không', name: 'isjf', align: 'center', width: 110, formatter: function (val) {
                          return $.enum.getDescByValue("EnumSF", val);
@@ -691,7 +691,7 @@
         //allbtndisabled();
         var selPatTrees = $("#BqTreeList").getCheckedNodeObjArray();
         if (selPatTrees == null || selPatTrees.length < 1) {
-            let res = confirm('Y lệnh phụChưa tick chọnBệnh nhân Có tiếp tục không?');
+            let res = confirm('Y lệnh phụ Chưa tick chọn Bệnh nhân Có tiếp tục không?');
             if (res == true) {
                 $.modalOpen({
                     id: "BindingFeeForm",
@@ -733,7 +733,7 @@
         var strYZID = [];
         var selRowIds = jQuery("#gridList").jqGrid("getGridParam", "selarrrow");//Đã chọncủaid
         if (selRowIds == null || selRowIds.length === 0) {
-            let res = confirm('Y lệnh phụChưa tick chọnThuốc/Mục Có tiếp tục không?');
+            let res = confirm('Y lệnh phụ Chưa tick chọn Thuốc/Mục Có tiếp tục không?');
             if (res == true) {//chưachọnY lệnhhoặcThuốcThêm mớiY lệnh
                 $.modalOpen({
                     id: "BindingFeeForm",
@@ -848,7 +848,7 @@
             return;
         }
         if (zyharr.length > 1) {
-            $.modalAlert("Hủy bỏY lệnh phụChỉ có thểĐã chọnmộtBệnh nhân", 'warning');
+            $.modalAlert("Hủy bỏ Y lệnh phụ Chỉ có thể Đã chọn một Bệnh nhân", 'warning');
             return;
         }
         var strYZID = [];
@@ -903,7 +903,7 @@
 
         }
         else {
-            $.modalAlert("Vui lòng chọnY lệnh phụTiến hànhHủy bỏ!", 'warning');
+            $.modalAlert("Vui lòng chọn Y lệnh phụ Tiến hành Hủy bỏ!", 'warning');
             return;
         }
     }

@@ -21,6 +21,14 @@
 	#pretb td {
 		padding: 3px 5px;
 	}
+    /* K36-02g: mobile <=768px — .search (BSW 397): #ks inline width:200px +
+       #txt_keyword margin-left:20px day TABLE.form ra ngoai viewport. */
+    @@media (max-width: 768px) {
+        .search { width: 100% !important; box-sizing: border-box !important; }
+        .search table.form { width: 100% !important; }
+        .search #ks { width: 100% !important; box-sizing: border-box !important; }
+        .search #txt_keyword { width: 100% !important; box-sizing: border-box !important; margin-left: 0 !important; }
+    }
 </style>
 
 <div class="topPanel">
@@ -117,9 +125,9 @@
                             return '';
                     },
                 },*@
-                { label: 'Số thứ tự', name: 'jzxh', width: 30, align: 'center' },
-                { label: 'Họ tên bệnh nhân', name: 'xm', width: 60, align: 'left'},
-                { label: 'Đăng ký khám Thời gian', name: 'ghrq', width: 120, formatter: function (val) { return $.getTime({ date: val }); } },
+                { label: 'Số thứ tự', name: 'jzxh', width: 65, align: 'center' },
+                { label: 'Họ tên bệnh nhân', name: 'xm', width: 110, align: 'left'},
+                { label: 'Đăng ký khám Thời gian', name: 'ghrq', width: 145, formatter: function (val) { return $.getTime({ date: val }); } },
                 { label: 'Khoa', name: 'ksmc', width: 80, },
                 { label: 'Mã khoa', name: 'ksCode', hidden: true, },
                 { label: 'Bác sĩ', name: 'ysmc', width: 50,   },
@@ -129,7 +137,7 @@
             pager: "#gridPager",
             sortname: 'ghrq asc',
             viewrecords: true,
-            caption: "Chuyên giaPhòng khám",
+            caption: "Chuyên gia Phòng khám",
             autoScroll: false,//khiautoScrollvàshrinkToFitđềulàfalsekhi,sẽ xuất hiệndòngthanh cuộn
             shrinkToFit: false,//Có hay không độ rộng cột tự thích ứng. true = thích ứng, false = không thích ứng
         });
@@ -183,7 +191,7 @@
                 { label: 'Id', name: 'ghzsId', hidden: true, },
                 { label: 'Đăng ký khám Mã nội bộ', name: 'ghnm', hidden: true, },
                 {
-                    label: 'Khu thao tác', name: 'action', width: 40, align: 'center', formatter: function (cellvalue, op, row) {
+                    label: 'Khu thao tác', name: 'action', width: 80, align: 'center', formatter: function (cellvalue, op, row) {
                         if (row.ghzsId==0) {
                             return '';
                         }
@@ -198,9 +206,9 @@
                             return '';
                     },
                 },
-                { label: 'Số thứ tự', name: 'jzxh', width: 30, align: 'center' },
-                { label: 'Họ tên bệnh nhân', name: 'xm', width: 60, align: 'left' },
-                { label: 'Đăng ký khám Thời gian', name: 'ghrq', width: 120, formatter: function (val) { return $.getTime({ date: val }); } },
+                { label: 'Số thứ tự', name: 'jzxh', width: 65, align: 'center' },
+                { label: 'Họ tên bệnh nhân', name: 'xm', width: 110, align: 'left' },
+                { label: 'Đăng ký khám Thời gian', name: 'ghrq', width: 145, formatter: function (val) { return $.getTime({ date: val }); } },
 				{ label: 'Khoa', name: 'ksmc', width: 80 },
 				{ label: 'Mã khoa', name: 'ksCode', hidden: true, editwidth: '93%', editable: true },
 				{ label: 'Bác sĩ', name: 'ysmc', width: 50,  },

@@ -8,6 +8,12 @@
 		width: 45px;
 		font-weight: bolder;
 	}
+	@@media (max-width: 768px) {
+		#txtxm, #txtkh, #sel_jzlx, #sel_jszt {
+			width: 100% !important;
+			box-sizing: border-box;
+		}
+	}
 </style>
 <div class="panel panel-default">
 	<div class="panel-heading navb-bg">
@@ -15,7 +21,7 @@
 	</div>
 	<table class="form">
 		<tr>
-			<td class="formTitle"><span style="color:#ff0000;">*</span>Khám bệnhThời gian:</td>
+			<td class="formTitle"><span style="color:#ff0000;">*</span>Khám bệnh Thời gian:</td>
 			<td class="formValue">
 				<input id="txt_kssj" type="text" class="form-control input-wdatepicker" style="width:90%; float:left;" onclick="WdatePicker({ dateFmt: 'dd/MM/yyyy' })" onfocus="    WdatePicker({ dateFmt: 'dd/MM/yyyy' })" value="@DateTime.Now.AddMonths(-12).ToString("dd/MM/yyyy")">
 			</td>
@@ -23,7 +29,7 @@
 			<td class="formValue">
 				<input id="txt_jssj" type="text" class="form-control input-wdatepicker" style="width:90%; float:left;" onclick="WdatePicker({ dateFmt: 'dd/MM/yyyy' })" onfocus="    WdatePicker({ dateFmt: 'dd/MM/yyyy' })" value="@DateTime.Now.ToString("dd/MM/yyyy")">
 			</td>
-			<td class="formTitle">Khám bệnhLoại:</td>
+			<td class="formTitle">Khám bệnh Loại:</td>
 			<td class="formValue formDdlSelectorTd">
 				<select class="form-control" id="sel_jzlx">
 					<option value="">===Tất cả===</option>
@@ -31,7 +37,7 @@
 					<option value="1">Nhập viện</option>
 				</select>
 			</td>
-			<td class="formTitle">Quyết toánTrạng thái:</td>
+			<td class="formTitle">Quyết toán Trạng thái:</td>
 			<td class="formValue formDdlSelectorTd">
 				<select class="form-control" id="sel_jszt">
 					<option value="">===Tất cả===</option>
@@ -425,15 +431,15 @@
             postData: getGridPatPar(),
             height: $(window).height() - document.getElementById('gridPatList').offsetTop - 70,
 			colModel: [
-				{ label: 'Khám bệnhLoại', name: 'jzlxmc', width: 80, align: 'center' },
+				{ label: 'Khám bệnh Loại', name: 'jzlxmc', width: 100, align: 'center' },
 				{ label: 'jzlx', name: 'jzlx', width: 100, align: 'center', hidden: true },
                 { label: 'Họ tên', name: 'xm', width: 80, align: 'center' },
 				{ label: 'Khoa', name: 'ksmc', width: 150, align: 'center' },
 				{ label: 'Ngày', name: 'sj', width: 80, align: 'left', formatter: "date", formatoptions: { srcformat: 'Y-m-d', newformat: 'Y-m-d' } },
-				{ label: 'Quyết toánTrạng thái', name: 'jsztmc', width: 100, align: 'center' },
+				{ label: 'Quyết toán Trạng thái', name: 'jsztmc', width: 130, align: 'center' },
 				{ label: 'Số thẻ', name: 'kh', width: 100, align: 'center' },
 				{ label: 'jzId', name: 'jzId', width: 100, align: 'center', hidden: true },
-				{ label: 'Ngoại trú/Số nhập viện', name: 'mzzyh', width: 100, align: 'center' },
+				{ label: 'Ngoại trú/Số nhập viện', name: 'mzzyh', width: 140, align: 'center' },
             ],
             pager: "#gridPatPager",
             rowNum: '20',

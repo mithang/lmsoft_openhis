@@ -20,6 +20,12 @@
             
         }
   
+    /* K36-02c: mobile <=768px — #ks (form-control, width:100% cua TD) tran 7px
+       (BSW 397) vi TABLE.form rong hon viewport; ep form + input vua 390px. */
+    @@media (max-width: 768px) {
+        table.form { width: 100% !important; }
+        #ks { width: 100% !important; box-sizing: border-box !important; }
+    }
 </style>
 <div class="topPanel">
     <div class="search">
@@ -157,12 +163,12 @@
                         }
                     },
                 },
-                { label: 'Số thứ tự', name: 'queno', width: 30, align: 'center', frozen: true },
+                { label: 'Số thứ tự', name: 'queno', width: 65, align: 'center', frozen: true },
                 { label: 'Họ tên', name: 'xm', width: 80, align: 'left', frozen: true },
                 { label: 'Khóa chính', name: 'Id', hidden: true },
                 { label: 'ywbz', name: 'ywbz', hidden: true },
                 {
-                    label: 'Loại nguồn số', name: 'ywlx', width: 50, align: 'left',
+                    label: 'Loại nguồn số', name: 'ywlx', width: 90, align: 'left',
                     formatter: function (cellvalue, op, rows) {
                         if (rows.ywbz == 1) {
                             return $.enum.getDescByValue("EnumOutPatientType", cellvalue);
@@ -173,7 +179,7 @@
                     }
                 },
                 { label: 'Khoa khám', name: 'czksmc', width: 80, align: 'left' },
-                { label: 'Bác sĩ khám', name: 'czysxm', width: 60, align: 'center' },
+                { label: 'Bác sĩ khám', name: 'czysxm', width: 80, align: 'center' },
             ],
             pager: "#gridPager",
             sortname: 'czksmc,Period,queno asc',
@@ -274,12 +280,12 @@
                             //return '<input type="button" class="btn btn-default"  onclick="jiaohao(' + row.ywlsh + ',' + @Html.Raw(((int)EmunQueueCalledStu.call).ToString()) + ')" value="Gọi số" /> <input type="button" class="btn btn-default"  onclick="jiaohao(' + row.ywlsh + ',' + @Html.Raw(((int)EmunQueueCalledStu.pass).ToString()) + ')" value="quasố" />';
                     },
                 },
-                { label: 'Số thứ tự', name: 'queno', width: 30, align: 'center', frozen: true },
+                { label: 'Số thứ tự', name: 'queno', width: 65, align: 'center', frozen: true },
                 { label: 'Họ tên', name: 'xm', width: 80, align: 'left', frozen: true },
                 { label: 'Khóa chính', name: 'Id', hidden: true },
                 { label: 'ywbz', name: 'ywbz', hidden: true },
                 {
-                    label: 'Loại nguồn số', name: 'ywlx', width: 50, align: 'left',
+                    label: 'Loại nguồn số', name: 'ywlx', width: 90, align: 'left',
                     formatter: function (cellvalue, op, rows) {
                         if (rows.ywbz == 1) {
                             return $.enum.getDescByValue("EnumOutPatientType", cellvalue);
@@ -290,9 +296,9 @@
                     }
                 },
                 { label: 'Khoa khám', name: 'czksmc', width: 80, align: 'left' },
-                { label: 'Bác sĩ khám', name: 'czysxm', width: 60, align: 'center' },
+                { label: 'Bác sĩ khám', name: 'czysxm', width: 80, align: 'center' },
                 {
-                    label: 'Trạng thái', name: 'calledstu', width: 50, align: 'center', formatter: function (cellvalue, op, row) {
+                    label: 'Trạng thái', name: 'calledstu', width: 65, align: 'center', formatter: function (cellvalue, op, row) {
                         if (cellvalue == '@((int)EmunQueueCalledStu.reply)') {
                             return "Đang Khám bệnh";
                         }
@@ -311,7 +317,7 @@
                 //{ label: 'bệnh ngườiđếnnguồn', name: 'brly', width: 50, align: 'left', },
                 //{ label: 'Số lần gọi', name: 'calledtimes', width: 50, align: 'left' },
                 {
-                    label: 'Có quá số không', name: 'ispassed', width: 50, align: 'center', formatter: function (cellvalue, op, row) {
+                    label: 'Có quá số không', name: 'ispassed', width: 105, align: 'center', formatter: function (cellvalue, op, row) {
                         if (cellvalue == 1) {
                             return "Có";
                         }

@@ -25,7 +25,7 @@
                     <span style="margin-left: 2%; float: left;">—</span>
                     <input id="txtjssj" type="text" class="form-control input-wdatepicker formClearIgnore" style="width: 41%; float: left; margin-left: 2%;" value="@DateTime.Now.ToString("dd/MM/yyyy 23:59:59")" onfocus="WdatePicker({ dateFmt: 'dd/MM/yyyy HH:mm:ss' })" />
                 </td>
-                <th class="formTitle">Bệnh nhânLoại:</th>
+                <th class="formTitle">Bệnh nhân Loại:</th>
                 <td class="formValue" >
                     <select class="form-control" id="hzlx">
                         <option value="qb" selected>Tất cả</option>
@@ -105,17 +105,17 @@
         $gridList.dataGrid({
             postData: getSearchPostData(),
             height: $(window).height() - 120,
-            url: "@Url.Action("GetJyjcExecRecordJson")",
+            url: "/NurseManage/OrderExecution/GetJyjcExecRecordJson",
             multiselect: true,
             colModel: [
                 { label: 'Id', name: 'Id', align: 'center', width: 50, key: true, hidden: true },
                 {
-                    label: 'Bệnh nhânLoại', name: 'hzlx', width: 60, align: 'center', formatter: function (val) {
+                    label: 'Bệnh nhân Loại', name: 'hzlx', width: 95, align: 'center', formatter: function (val) {
                         return val=="1"?"Ngoại trú":"Nhập viện"
                     }
                 },
-                { label: 'Số khám bệnh/Số nhập viện', name: 'mzzyh', width: 90, align: 'center' },
-                { label: 'Tên bệnh nhân', name: 'hzxm', align: 'center', width: 80 },
+                { label: 'Số khám bệnh/Số nhập viện', name: 'mzzyh', width: 165, align: 'center' },
+                { label: 'Tên bệnh nhân', name: 'hzxm', align: 'center', width: 90 },
                 { label: 'CMND/CCCD', name: 'zjh', align: 'center', width: 120 },
                 {
                     label: 'Loại chi phí', name: 'fylx', align: 'center', width: 80, formatter: function (val) {
@@ -128,15 +128,15 @@
                 { label: 'Số phiếu', name: 'sqdh', align: 'center', width: 130 },
                 { label: 'PhiếuLoại', name: 'sqdlx', align: 'center', width: 70 },
                 { label: 'Tên mục', name: 'ztmc', width: 90, align: 'center' },
-                { label: 'Quy cách', name: 'gg', width: 50, align: 'center' },
+                { label: 'Quy cách', name: 'gg', width: 60, align: 'center' },
                 { label: 'Đơn vị', name: 'dw', width: 50, align: 'center' },
-                { label: 'Chi phíSố lượng', name: 'sl', width: 50, align: 'center' },
+                { label: 'Chi phí Số lượng', name: 'sl', width: 100, align: 'center' },
                 { label: 'Số tiền', name: 'je', width: 50, align: 'center' },
-                { label: 'Người ghi nhận chi phí', name: 'jzr', width: 80, align: 'center' },
-                { label: 'Ghi nhận chi phíThời gian', name: 'kdrq', width: 120, align: 'center', formatter: "date", formatoptions: { srcformat: 'Y-m-d H:i:s', newformat: 'Y-m-d H:i:s' } },
-                { label: 'Lập phiếuKhoa', name: 'kdksmc', width: 100, align: 'center' },
-                { label: 'Lập phiếuBác sĩ', name: 'kdysmc', width: 100, align: 'center' },
-                { label: 'Người thực hiện', name: 'zxr', width: 80, align: 'center' },
+                { label: 'Người ghi nhận chi phí', name: 'jzr', width: 140, align: 'center' },
+                { label: 'Ghi nhận chi phí Thời gian', name: 'kdrq', width: 155, align: 'center', formatter: "date", formatoptions: { srcformat: 'Y-m-d H:i:s', newformat: 'Y-m-d H:i:s' } },
+                { label: 'Lập phiếu Khoa', name: 'kdksmc', width: 100, align: 'center' },
+                { label: 'Lập phiếu Bác sĩ', name: 'kdysmc', width: 100, align: 'center' },
+                { label: 'Người thực hiện', name: 'zxr', width: 100, align: 'center' },
                 { label: 'Thời gian thực hiện', name: 'zxrq', width: 120, align: 'center', formatter: "date", formatoptions: { srcformat: 'Y-m-d H:i:s', newformat: 'Y-m-d H:i:s' } },
                 { label: 'Khoa thực hiện', name: 'zxksmc', width: 100, align: 'center' },
             ],
@@ -203,7 +203,7 @@
         $('#gridList').jqGrid("clearGridData");//Xóa trắng chi tiết trước
         $("#gridList").jqGrid('setGridParam', {
             postData: getSearchPostData(),
-            url: '@Url.Action("GetJyjcExecRecordJson")'
+            url: '/NurseManage/OrderExecution/GetJyjcExecRecordJson'
         }).trigger('reloadGrid');
     }
 

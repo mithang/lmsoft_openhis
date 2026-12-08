@@ -33,7 +33,7 @@
                         <option value="1">Đã thực hiện</option>
                     </select>
                 </td>
-                <td class="formTitle">Khám bệnhThời gian:</td>
+                <td class="formTitle">Khám bệnh Thời gian:</td>
                 <td class="formValue">
                     <input id="txt_kssj" type="text" class="form-control input-wdatepicker" style="width:95%; float:left;" onclick="WdatePicker({ dateFmt: 'dd/MM/yyyy' })" onfocus="WdatePicker({ dateFmt: 'dd/MM/yyyy' })" value="@DateTime.Now.ToString("yyyy-MM-01")">
                 </td>
@@ -96,7 +96,7 @@
                 //{ label: 'đếnnguồn', name: 'Name', width: 30, align: 'center' },
                 { label: 'Số bệnh án', name: 'blh', width: 100, align: 'center' },
                 { label: 'Họ tên', name: 'xm', width: 70, align: 'center' },
-                { label: 'Giới tính', name: 'xb', width: 30, align: 'center' },
+                { label: 'Giới tính', name: 'xb', width: 55, align: 'center' },
                 { label: 'Ngày sinh', name: 'csny', width: 80, align: 'center', formatter: "date", formatoptions: { srcformat: 'Y-m-d', newformat: 'Y-m-d' } },
                 { label: 'Khoa', name: 'ghksmc', width: 80, align: 'center' },
                 { label: 'Pinyin', name: 'py', width: 50, align: 'center' }
@@ -154,11 +154,11 @@
                 { label: 'Số bệnh án', name: 'blh', hidden: true },
                 { label: 'Thông tin dị ứngId', name: 'gmxxId', hidden: true },
                 { label: 'Tên mục', name: 'xmmc', width: 100, align: 'center' },
-                { label: 'Số lượng', name: 'sl', width: 30, align: 'center' },
+                { label: 'Số lượng', name: 'sl', width: 60, align: 'center' },
                 { label: 'Đơn giá', name: 'dj', width: 50, align: 'center' },
                 { label: 'Số tiền', name: 'je', width: 50, align: 'center' },
                 { label: 'Đơn vị', name: 'dw', width: 50, align: 'center' },
-                { label: 'Người thực hiện', name: 'CreatorName', width: 50, align: 'center' },
+                { label: 'Người thực hiện', name: 'CreatorName', width: 100, align: 'center' },
                 { label: 'Kết quả', name: 'Result', width: 50, align: 'center' },
                 { label: 'Ghi chú', name: 'Remark', width: 100, align: 'center' }
             ],

@@ -49,6 +49,14 @@
         white-space: normal !important;
     }
 
+    /* K36-02d: mobile <=768px — form loc 1 hang (BSW 396): #txt_doctor tran 6px.
+       Xep doc form nhu K35-06 + nut Tra cuu full-width. */
+    @@media (max-width: 768px) {
+        table.form tr { display: block !important; }
+        table.form th.formTitle, table.form td.formValue { display: block !important; width: 100% !important; float: none !important; box-sizing: border-box !important; }
+        table.form input, table.form select { width: 100% !important; box-sizing: border-box !important; }
+        #btn_search { width: 100% !important; box-sizing: border-box !important; margin-left: 0 !important; }
+    }
 </style>
 <form name="form1">
     <div class="panel panel-default">
@@ -174,7 +182,7 @@
                 { label: 'Bác sĩ', name: 'ysgh', width: 120, align: 'center', hidden: true },
                 { label: 'Khoa nộp đơn', name: 'deptName', width: 120, align: 'center' },
                 { label: 'Bác sĩ nộp đơn', name: 'ysxm', width: 120, align: 'center' },
-                { label: 'Thời gian khám chữa bệnh', name: 'jzsj', width: 120, align: 'center', formatter: "date", formatoptions: { srcformat: 'Y-m-d', newformat: 'Y-m-d' } },
+                { label: 'Thời gian khám chữa bệnh', name: 'jzsj', width: 160, align: 'center', formatter: "date", formatoptions: { srcformat: 'Y-m-d', newformat: 'Y-m-d' } },
                 { label: 'Thời gian tạo', name: 'CreateTime', width: 120, align: 'center', formatter: "date", formatoptions: { srcformat: 'Y-m-d', newformat: 'Y-m-d' } },
                 {
                     label: 'Trạng thái', name: 'sqzt', align: 'center', width: 120, formatter: function (val) {

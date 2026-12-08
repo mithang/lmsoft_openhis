@@ -516,7 +516,7 @@
     function BindingFee() {
         var selPatTrees = $("#PatTreeList").getCheckedNodeObjArray();
         if (selPatTrees == null || selPatTrees.length < 1) {
-            let res = confirm('Y lệnh phụChưa tick chọnBệnh nhân Có tiếp tục không?');
+            let res = confirm('Y lệnh phụ Chưa tick chọn Bệnh nhân Có tiếp tục không?');
             if (res == true) {
                 $.modalOpen({
                     id: "BindingFeeForm",
@@ -557,7 +557,7 @@
         var strYZID = [];
         var selRowIds = jQuery("#gridYzzxList").jqGrid("getGridParam", "selarrrow");//Đã chọncủaid
         if (selRowIds == null || selRowIds.length === 0) {
-            let res = confirm('Y lệnh phụChưa tick chọnThuốc/Mục Có tiếp tục không?');
+            let res = confirm('Y lệnh phụ Chưa tick chọn Thuốc/Mục Có tiếp tục không?');
             if (res == true) {//chưachọnY lệnhhoặcThuốcThêm mớiY lệnh
                 $.modalOpen({
                     id: "BindingFeeForm",
@@ -671,7 +671,7 @@
             return;
         }
         if (zyharr.length > 1) {
-            $.modalAlert("Hủy bỏY lệnh phụChỉ có thểĐã chọnmộtBệnh nhân", 'warning');
+            $.modalAlert("Hủy bỏ Y lệnh phụ Chỉ có thể Đã chọn một Bệnh nhân", 'warning');
             return;
         }
         var strYZID = [];
@@ -726,7 +726,7 @@
 
         }
         else {
-            $.modalAlert("Vui lòng chọnY lệnh phụTiến hànhHủy bỏ!", 'warning');
+            $.modalAlert("Vui lòng chọn Y lệnh phụ Tiến hành Hủy bỏ!", 'warning');
             return;
         }
     }

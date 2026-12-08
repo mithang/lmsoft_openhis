@@ -28,6 +28,11 @@
         white-space: normal !important;
     }
 
+    /* K36-02e: mobile <=768px — #txtSRM tran 6px (BSW 396). */
+    @@media (max-width: 768px) {
+        table.form { width: 100% !important; }
+        #txtSRM { width: 100% !important; box-sizing: border-box !important; }
+    }
 </style>
 <form id="form1">
     <div class="panel panel-default">
@@ -148,11 +153,11 @@
             colModel: [
                 { label: 'Vật tư Tên', name: 'wzmc', width: 120, align: 'left' },
                 { label: 'Quy cách', name: 'gg', width: 80, align: 'left' },
-                { label: 'Kết chuyển Số lượng', name: 'jzsl', width: 60, align: 'left' },
+                { label: 'Kết chuyển Số lượng', name: 'jzsl', width: 130, align: 'left' },
                 { label: 'Lô', name: 'pc', width: 120, align: 'left' },
                 { label: 'Số lô', name: 'ph', width: 110, align: 'left' },
                 {
-                    label: 'Đơn giá bán lẻ', name: 'lsj', width: 80, align: 'right',
+                    label: 'Đơn giá bán lẻ', name: 'lsj', width: 90, align: 'right',
                     formatter: function (val) {
                         return val.toFixed(4);
                     }
@@ -165,7 +170,7 @@
                     }
                 },
                 { label: 'Nhà sản xuất', name: 'supplierName', width: 120, align: 'left' },
-                { label: 'Thời gian tạo', name: 'CreateTime', width: 50, align: 'left', formatter: "date", formatoptions: { srcformat: 'Y-m-d H:i', newformat: 'Y-m-d H:i' } },
+                { label: 'Thời gian tạo', name: 'CreateTime', width: 80, align: 'left', formatter: "date", formatoptions: { srcformat: 'Y-m-d H:i', newformat: 'Y-m-d H:i' } },
                 { label: 'Kết chuyển Tồn kho Số lượng', name: 'kcsl', hidden: true },
                 { label: 'productId', name: 'productId', hidden: true }
             ],

@@ -41,6 +41,17 @@
         width: max-content !important;
     }
 
+    /* K36-02a (Look): mobile <=768px — nhu AdviceList: legend table 420px
+       (khong max-width) + #floatLisReportDiv + table.form tran, BSW 430. */
+    @@media (max-width: 768px) {
+        #linkyzcx .topPanel { width: 100% !important; }
+        #linkyzcx .topPanel table.form { width: 100%; margin-left: 0 !important; }
+        #linkyzcx .topPanel table.form td.formValue { margin-left: 0 !important; }
+        #linkyzcx .topPanel table.form input.form-control { box-sizing: border-box !important; }
+        #linkyzcx > table { margin-left: 0 !important; max-width: 100% !important; }
+        #floatLisReportDiv { width: 26px !important; right: 0 !important; }
+        #floatLisReportDiv div span { display: block; width: 26px; overflow: hidden; word-break: break-all; }
+    }
 </style>
 <div id="linkyzcx" role="tabpanel" class="tab-pane">
     <div class="topPanel" style="width: 99%; margin-top: -15px; border-radius: 5px;height:unset !important">

@@ -11,6 +11,14 @@
     var IsQyKssKz = (ViewBag.IsQyKssKz as bool?) ?? false;
     var qxjb = ViewBag.qxjb;
 }
+
+<style>
+    /* K36-02f: mobile <=768px — #linkyplr width:100% + margin-right:5px + border
+       (content-box) tran 2px (BSW 397). */
+    @@media (max-width: 768px) {
+        #linkyplr { box-sizing: border-box !important; margin-right: 0 !important; }
+    }
+</style>
 <!--Script tự động tạo của SignalR (Hub) cho tập lệnh dùng cụ. Khi chạy dòng chờ trên trình duyệt, có thể xem mã nguồn của công cụ bên dưới. -->
 <script src="~/Content/js/index.js"></script>
 <div id="linkyplr" role="tabpanel" class="tab-pane" style="width:100%;margin-right: 5px; border:solid 1px #ddd; margin-top: 3px;">

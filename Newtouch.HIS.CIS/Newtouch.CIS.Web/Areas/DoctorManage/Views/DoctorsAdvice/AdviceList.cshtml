@@ -57,6 +57,13 @@
 		#linkyzcx .topPanel { width: 100% !important; }
 		#linkyzcx .topPanel table.form { width: 100%; }
 		#yzztRadio { margin-left: 0 !important; }
+		/* K36-02a: legend table (420px + margin-left:10px) va table.form
+		   (margin-left:5px inline) + TD radio (margin-left:10px inline) +
+		   input ngay (content-box, border tran 7px) day BSW len 405. */
+		#linkyzcx > table { margin-left: 0 !important; }
+		#linkyzcx .topPanel table.form { margin-left: 0 !important; }
+		#linkyzcx .topPanel table.form td.formValue { margin-left: 0 !important; }
+		#linkyzcx .topPanel table.form input.form-control { box-sizing: border-box !important; }
 		#floatLisReportDiv { width: 26px !important; right: 0 !important; }
 		#floatLisReportDiv div span { display: block; width: 26px; overflow: hidden; word-break: break-all; }
 	}
