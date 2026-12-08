@@ -12,6 +12,13 @@
             width: 100px;
         }
     }
+
+    /* K35-05: mobile — the search table keeps its 10px left padding and its
+       select2 is 392px wide, so the table renders 400px on a 390px viewport
+       (MC05). Drop the padding on narrow screens. */
+    @@media (max-width: 768px) {
+        table.form.search { padding-left: 0 !important; }
+    }
 </style>
 <script>
     var Editing_ysList = []; //Nhân viên trong vùng soạn thảo

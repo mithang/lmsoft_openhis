@@ -3,6 +3,18 @@
     ViewBag.Title = "Thu phí ngoại trú";
     Layout = "~/Views/Shared/_Index.cshtml";
 }
+<style>
+    /* K35-04: mobile — the totals panel (#panelZje) is pushed right by
+       margin-left:40% and its table is 532px wide, so the totals labels
+       render off-screen (lbldqxmje right 503, lblzje right 682, body 690).
+       Stack the totals table on narrow screens. */
+    @@media (max-width: 768px) {
+        #panelZje > div { margin-left: 0 !important; }
+        #panelZje table { width: 100% !important; }
+        #panelZje tr { display: block !important; }
+        #panelZje th, #panelZje td { display: inline-block !important; width: auto !important; }
+    }
+</style>
 <div class="topPanel">
     <div class="toolbar">
         <div class="btn-group">

@@ -15,6 +15,13 @@
         vertical-align: text-top;
         padding-top: 2px;
     }
+
+    /* K35-07: mobile — the legend table is positioned relative; left:235px,
+       so it renders at x=235..625 on a 390px viewport (M17). Reset it to
+       static, full-width on narrow screens. */
+    @@media (max-width: 768px) {
+        table.form[style*="left:235px"] { position: static !important; left: 0 !important; bottom: 0 !important; width: 100% !important; }
+    }
 </style>
 <form>
     <div class="panel panel-default">

@@ -60,6 +60,18 @@
            framework CSS sizes .formTitle for (90px, table-layout:fixed). Widen
            label columns so the full label shows instead of clipping. */
         table.form th.formTitle { width: 210px; }
+        /* K35-03: mobile — .form-control is content-box with width:100%, so its
+           padding pushes search inputs past the 390px viewport (M03 input#xm111
+           right 464, M04/M06 inputs right 396, M07/M12/MC01/MC02 TD.formValue
+           right 409, MC03 input#mzzyh right 396, M18 right 398). border-box +
+           max-width keeps controls inside; .fa_icontoggle is capped the same way. */
+        @@media (max-width: 768px) {
+            .form-control { box-sizing: border-box !important; max-width: 100% !important; }
+            td.formValue { box-sizing: border-box !important; max-width: 100% !important; }
+            table.form { max-width: 100% !important; }
+            .select2-container { max-width: 100% !important; box-sizing: border-box !important; }
+            .fa_icontoggle { max-width: 100% !important; }
+        }
     </style>
     @Html.Partial("_BrowseAdaptiveSupport")
 </head>

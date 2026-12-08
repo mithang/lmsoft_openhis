@@ -131,6 +131,11 @@ img {
     overflow-x: auto;
     -webkit-overflow-scrolling: touch;
     max-width: 100%;
+    /* K35-02: wrapper must fill its container. Without an explicit width it
+       shrink-to-fits the grid content, so a grid initialised narrow (263px,
+       C05 ArrangeWork) self-locks: refreshGridWidths() measures the wrapper
+       and re-sets the same narrow width forever. width:100% breaks the loop. */
+    width: 100%;
 }
 
 /* ---- 6. Lưới jqGrid + toolbar + form + panel (pilot U2) ----------------

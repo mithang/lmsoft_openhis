@@ -19,6 +19,13 @@
         .down_border {
             border-bottom: 1px solid #e6e6e6;
         }
+
+        /* K35-06: mobile — the search form table is 408px wide (TD.formValue
+           408, input#rSJ right 396) on a 390px viewport. Stack label/value
+           rows on narrow screens so controls fit. */
+        @@media (max-width: 768px) {
+            table.form th.formTitle, table.form td.formValue { display: block !important; width: 100% !important; box-sizing: border-box !important; }
+        }
     </style>
 
 </head>
