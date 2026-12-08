@@ -278,6 +278,16 @@ div.panel {
         width: 100%;
     }
 
+    /* K40-01: content-box + width:100% + padding tràn mobile (td.formValue 408,
+       .form-control 395 trên ~15 trang báo cáo/MainZyInfo) — gộp padding vào
+       width; trong @media mobile nên desktop giữ nguyên. */
+    table.form th.formTitle,
+    table.form td.formValue,
+    table.form .form-control,
+    .panel-body {
+        box-sizing: border-box;
+    }
+
     /* Form div-based dùng class opt-in (trang mới / trang được sửa
        ở chặng sau): nhãn trên trường, một cột. */
     .rd-form-stack .control-label {

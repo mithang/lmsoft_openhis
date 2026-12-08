@@ -10,6 +10,35 @@
         text-wrap: normal;
         border-bottom-color: #74e8b5;
     }
+    /* K40-03: bảng phí nhiều cột rộng 1261px trên mobile (Layout=null, không nạp
+       tokens) — xếp dọc từng cặp nhãn–trường trong file này. */
+    @@media (max-width: 767px) {
+        #dv_fee table.form,
+        #dv_fee table.form tbody,
+        #dv_fee table.form tr,
+        #dv_fee table.form th.formTitle,
+        #dv_fee table.form td.formValue {
+            display: block;
+            width: 100% !important;
+            box-sizing: border-box;
+        }
+
+        #dv_fee table.form th.formTitle {
+            text-align: left;
+            white-space: normal;
+            height: auto !important;
+            padding: 0 0 4px 0;
+        }
+
+        #dv_fee table.form td.formValue {
+            padding: 0 0 12px 0;
+        }
+
+        #dv_fee table.form .form-control {
+            width: 100%;
+            box-sizing: border-box;
+        }
+    }
 </style>
 <div id="dv_fee">
     <table class="form">

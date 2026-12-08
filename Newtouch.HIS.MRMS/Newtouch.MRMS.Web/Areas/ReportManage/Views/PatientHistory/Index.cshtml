@@ -7,6 +7,9 @@
 <style>
     /* K18-04: filter label clipped 168>105 — allow wrap + min-width. */
     table.form th.formTitle { white-space: normal; min-width: 170px; }
+    /* K40-02: gridPanel 50% + border-left:5px content-box tràn 5px desktop (1445)
+       và mobile (395) — gộp border vào 50%. */
+    .gridPanel { box-sizing: border-box; }
 </style>
 
 <form name="form1"  style="background-color: #fff;">

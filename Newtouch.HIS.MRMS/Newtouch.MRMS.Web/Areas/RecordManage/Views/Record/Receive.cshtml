@@ -63,6 +63,36 @@
     .clearboth {
         clear: both;
     }
+
+    /* K40-04: mobile giữ 2 cột dv-left 58% + dv-right 40% khiến toolbar tìm kiếm
+       (396px) tràn khỏi panel 226px, date input chìa tới 418 — xếp dọc 2 panel
+       + xếp dọc các ô tìm kiếm. */
+    @@media (max-width: 767px) {
+        #patList.dv-left,
+        #dv_Medlist.dv-right {
+            width: 100% !important;
+            float: none !important;
+            margin-left: 0 !important;
+        }
+
+        #patList .topPanel .search {
+            padding-left: 0;
+            box-sizing: border-box;
+        }
+
+        #patList .topPanel .search table,
+        #patList .topPanel .search table tbody,
+        #patList .topPanel .search table tr,
+        #patList .topPanel .search table td {
+            display: block;
+            width: 100% !important;
+            box-sizing: border-box;
+        }
+
+        #patList .topPanel .search table td {
+            padding: 0 0 8px 0;
+        }
+    }
 </style>
 <div id="patList" class="gridPanel dv-left">
     <div class="topPanel">
