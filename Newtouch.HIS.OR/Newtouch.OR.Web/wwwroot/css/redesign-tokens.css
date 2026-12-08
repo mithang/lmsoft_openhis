@@ -270,12 +270,17 @@ div.panel {
         padding: 0 0 4px 0;
     }
 
+    /* K41-01: TD nut tim kiem co inline style="padding-left:20px;" (OpFeeReport/Index:29,
+       OpRegisterReport/Index:27) thang rule khong !important -> TD 408px, bsw 409 mobile.
+       !important + border-box de thang inline (chi mobile; desktop giu nguyen). */
     table.form td.formValue {
-        padding: 0 0 12px 0;
+        padding: 0 0 12px 0 !important;
+        box-sizing: border-box !important;
     }
 
     table.form .form-control {
         width: 100%;
+        box-sizing: border-box !important;
     }
 
     /* Form div-based dùng class opt-in (trang mới / trang được sửa

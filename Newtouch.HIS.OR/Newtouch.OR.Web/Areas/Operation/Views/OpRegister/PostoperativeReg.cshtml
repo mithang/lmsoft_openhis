@@ -17,6 +17,15 @@
             max-width: 100% !important;
         }
     }
+    /* K41-03: desktop .form-control content-box + padding tran 1440
+       (INPUT #zlys2name/#mzysname 1447, #nl/#ch/#shbq/#memo 1442) — border-box chi desktop;
+       K30-02a giu nguyen mobile (max-width:480px) */
+    @@media (min-width: 481px) {
+        .form-control {
+            box-sizing: border-box !important;
+            max-width: 100% !important;
+        }
+    }
     /* K30-03: nut #cancel/#submit width:80px cat nhan ca desktop + mobile (sw 123/122 > cw 92) — rong 115px + container 270px */
     #cancel, #submit {
         width: 115px !important;

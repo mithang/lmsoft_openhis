@@ -80,6 +80,18 @@
     .btnopr {
         margin: 2px 3px;
     }
+    /* K41-04: mobile .container content-box + padding (400) va .row margin -15 (403)
+       lam input tim kiem #xm cat 7px (19..397) — border-box + margin 0 (chi mobile) */
+    @@media (max-width: 480px) {
+        .row {
+            margin-left: 0 !important;
+            margin-right: 0 !important;
+        }
+
+        .container {
+            box-sizing: border-box !important;
+        }
+    }
 </style>
 <div class="container">
     <div class="row heightfull">

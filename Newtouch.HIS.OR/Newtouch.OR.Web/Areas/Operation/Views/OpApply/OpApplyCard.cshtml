@@ -5,6 +5,15 @@
     Layout = (ViewData["OrEmbeddedPartial"] as bool?) == true ? null : "~/Views/Shared/_Index.cshtml";
 }
 
+<style>
+    /* K41-02: .form-group margin -15px tran 2 ben (FIELDSET/FORM 390, form-group 420):
+       mobile SELECT #sel_ssmc -7..405 (bsw 405), desktop 238..1455 (bsw 1455) — margin 0 ca 2 viewport */
+    #formapply .form-group {
+        margin-left: 0 !important;
+        margin-right: 0 !important;
+    }
+</style>
+
 <form id="formapply" class="form-horizontal" role="form">
     <fieldset>
         <div class="form-group">
