@@ -278,6 +278,44 @@ div.panel {
         width: 100%;
     }
 
+    /* K37-02 — Mobile form overflow: các ô table.form xếp chồng thành
+       display:block + width:100% nhưng box-sizing vẫn content-box nên
+       padding inline (padding-left:20px / padding-right:50px) cộng thêm
+       vào 100% -> td rộng 408/430px trên viewport 390 (GqYpcx,
+       PurchaseBillDetailQuery, ExpiredDateForm, PSIStatistics2018).
+       Tương tự .form-control width:100% + content-box -> input rộng
+       395px (hầu hết trang mobile), và nút .multiselect 402px.
+       border-box gộp padding/border vào 100% nên vừa đúng viewport. */
+    table.form th.formTitle,
+    table.form td.formValue,
+    table.form .form-control,
+    .form-control,
+    button.multiselect {
+        box-sizing: border-box;
+    }
+
+    /* K37-02c — Td có inline margin-left (KsYpckQuery L34
+       style="width:15%;margin-left:10px") bị đẩy sang phải 10px khi xếp
+       chồng (td x=11, right 399). Inline style thắng rule thường nên
+       phải reset margin bằng !important (chỉ dưới 767px, td xếp chồng
+       không cần margin). */
+    table.form th.formTitle,
+    table.form td.formValue {
+        margin: 0 !important;
+    }
+
+    button.multiselect {
+        max-width: 100%;
+    }
+
+    /* K37-02b — Bootstrap .row (margin âm -15px) tràn 7px mỗi bên trên
+       mobile (HandOutMedicineToks, RequestOfReturn: row 404px, right 397).
+       Chỉ trong .panel (khung form tìm kiếm), desktop không đổi. */
+    .panel .row {
+        margin-left: 0;
+        margin-right: 0;
+    }
+
     /* Form div-based dùng class opt-in (trang mới / trang được sửa
        ở chặng sau): nhãn trên trường, một cột. */
     .rd-form-stack .control-label {
