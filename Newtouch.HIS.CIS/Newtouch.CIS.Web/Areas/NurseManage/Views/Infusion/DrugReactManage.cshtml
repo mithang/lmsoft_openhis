@@ -57,6 +57,14 @@
         width: max-content !important;
     }
 
+    /* K47-01: mobile #cardno content-box overflow (BSW 394 -> 390, inject-proved). */
+    @@media (max-width:768px) {
+        #cardno {
+            box-sizing: border-box !important;
+            max-width: 100% !important;
+        }
+    }
+
 </style>
 <div class="panel panel-default">
     <div class="panel-heading navb-bg">
