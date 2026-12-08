@@ -4,6 +4,14 @@
     Layout = "~/Views/Shared/_Index.cshtml";
     var opeator = OperatorProvider.GetCurrent();
 }
+<style>
+    /* K39-03: .row mang margin âm (-8px mỗi bên) làm table.form rộng
+       406 tràn mobile 405 (đã inject-prove: bsw 405 -> 390 với rule này
+       + border-box chung trong redesign-tokens.css). Chỉ dưới 768px. */
+    @@media (max-width: 767px) {
+        .row { margin-left: 0 !important; margin-right: 0 !important; }
+    }
+</style>
 
 <div class="gridPanel">
     <table id="gridList" style="width:100%;"></table>

@@ -2,6 +2,19 @@
 @{
 	Layout = null;
 }
+<style>
+    /* K39-02: mobile xếp chồng 2 cột float (65%/30%) + stack table.form
+       (đã inject-prove: bsw 513 -> 390). Chỉ dưới 768px, desktop giữ nguyên. */
+    @@media (max-width: 767px) {
+        #dv_edit_diag > div { width: 100% !important; float: none !important; box-sizing: border-box; }
+        #dv_edit_diag .dv_tip { height: auto !important; box-sizing: border-box; }
+        #dv_edit_diag table.form, #dv_edit_diag table.form tbody, #dv_edit_diag table.form tr,
+        #dv_edit_diag table.form th.formTitle, #dv_edit_diag table.form td.formValue { display: block; width: 100% !important; max-width: none; }
+        #dv_edit_diag table.form th.formTitle { text-align: left; white-space: normal; height: auto !important; padding: 0 0 4px 0; box-sizing: border-box; }
+        #dv_edit_diag table.form td.formValue { padding: 0 0 12px 0; box-sizing: border-box; }
+        #dv_edit_diag table.form .form-control { width: 100%; box-sizing: border-box; }
+    }
+</style>
 <div id="dv_edit_diag">
 	<div style="width:65%;float:left;padding-left:10px;">
 		<table id="gridzdList"></table>

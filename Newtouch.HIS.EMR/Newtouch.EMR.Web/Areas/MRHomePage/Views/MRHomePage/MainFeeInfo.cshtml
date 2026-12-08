@@ -10,6 +10,17 @@
         text-wrap: normal;
         border-bottom-color: #74e8b5;
     }
+
+    /* K39-02: mobile stack table.form (đã inject-prove: bsw 1397 -> 390).
+       Chỉ dưới 768px, desktop giữ nguyên. */
+    @@media (max-width: 767px) {
+        #dv_fee table.form, #dv_fee table.form tbody, #dv_fee table.form tr,
+        #dv_fee table.form th, #dv_fee table.form td { display: block; width: 100% !important; max-width: none; float: none !important; }
+        #dv_fee table.form th { text-align: left; white-space: normal; height: auto !important; padding: 0 0 4px 0; }
+        #dv_fee table.form td { padding: 0 0 12px 0; box-sizing: border-box; }
+        #dv_fee table.form span, #dv_fee table.form div { float: none !important; width: auto !important; max-width: 100%; }
+        #dv_fee table.form .form-control { width: 100%; box-sizing: border-box; }
+    }
 </style>
 <div id="dv_fee">
     <table class="form">

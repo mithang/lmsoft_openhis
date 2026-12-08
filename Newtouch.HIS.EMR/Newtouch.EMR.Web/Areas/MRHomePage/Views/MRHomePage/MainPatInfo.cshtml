@@ -34,6 +34,18 @@
         border-bottom: 1px solid #74e8b5;
         float: left;
     }
+
+    /* K39-02: mobile stack table.form + bỏ float inline của div/span
+       (đã inject-prove: bsw 2190 -> 390). Chỉ dưới 768px, desktop giữ nguyên. */
+    @@media (max-width: 767px) {
+        #dv_edit_pat table.form, #dv_edit_pat table.form tbody, #dv_edit_pat table.form tr,
+        #dv_edit_pat table.form th, #dv_edit_pat table.form td { display: block; width: 100% !important; max-width: none; float: none !important; }
+        #dv_edit_pat table.form th { text-align: left; white-space: normal; height: auto !important; padding: 0 0 4px 0; }
+        #dv_edit_pat table.form td { padding: 0 0 12px 0; box-sizing: border-box; }
+        #dv_edit_pat table.form span, #dv_edit_pat table.form div { float: none !important; width: auto !important; max-width: 100%; margin-left: 0 !important; padding-left: 0 !important; }
+        #dv_edit_pat table.form .form-control, #dv_edit_pat table.form select.form-control { width: 100%; box-sizing: border-box; }
+        #dv_edit_pat p * { float: none !important; }
+    }
 </style>
 <script src="~/Content/js/jquery.citys.js"></script>
 <div id="dv_edit_pat">

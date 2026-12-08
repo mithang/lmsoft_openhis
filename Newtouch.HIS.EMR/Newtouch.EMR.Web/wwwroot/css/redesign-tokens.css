@@ -289,6 +289,37 @@ div.panel {
         width: 100%;
     }
 
+    /* K39-01: .rd-grid-scroll sập width 0 trên mobile (lưới RecordType
+       lệch x=390–780, không thấy được — đã inject-prove: grid về
+       [0,390]) — ép rộng bằng khung chứa. */
+    .rd-grid-scroll {
+        width: 100% !important;
+    }
+
+    /* K39-03: họ tràn mobile nhỏ do content-box + width:100% (input
+       0–397, td padding-left:40px 10–410, panel-body 11–402, table
+       padding-right 84–395) — border-box gộp padding/border vào
+       width nên vừa viewport 390. Chỉ dưới 768px. */
+    table.form,
+    table.form td.formValue,
+    table.form th.formTitle,
+    .form-control,
+    .panel-body {
+        box-sizing: border-box;
+    }
+
+    /* K39-03 (YZForm): các td thường (không class formValue, vd các
+       nút tìm kiếm) không được rule stack cũ bao phủ nên giữ dạng
+       table-cell gây tràn 456 — xếp chồng như td.formValue.
+       NGOẠI TRỪ td.formTitle (fix-loop 1): td.formTitle trong panel
+       lọc ẩn (width 0, vd NursingRecord/Index) mà thành block width:100%
+       thì clip giả 29>15 / 94>15 — giữ table-cell như trước K39. */
+    table.form > tbody > tr > td:not(.formTitle) {
+        display: block;
+        width: 100% !important;
+        max-width: none;
+    }
+
     /* Form div-based dùng class opt-in (trang mới / trang được sửa
        ở chặng sau): nhãn trên trường, một cột. */
     .rd-form-stack .control-label {
