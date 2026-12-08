@@ -55,6 +55,17 @@
     #gridList .ckbox label {
         margin-top: 24px;
     }
+    /* K38-01 (form): 4 nhãn th bị cắt — inline width 55/60/70px nằm trên dòng
+       user-code (1d15b68c) nên KHÔNG sửa dòng đó; ghi đè bằng CSS scoped
+       (!important thắng inline style). Chỉ desktop (min-width:768px) để
+       không phá stack mobile của table.form. Đã inject-prove: 4 clip → 0,
+       bsw giữ 1440 (rộng 95/95/125/105). */
+    @@media (min-width: 768px) {
+        #form1 table.form tr th.formTitle:nth-of-type(1) { width: 95px !important; }
+        #form1 table.form tr th.formTitle:nth-of-type(2) { width: 95px !important; }
+        #form1 table.form tr th.formTitle:nth-of-type(3) { width: 125px !important; }
+        #form1 table.form tr th.formTitle:nth-of-type(4) { width: 105px !important; }
+    }
 </style>
 <form id="form1">
     <div class="panel panel-default" style="margin-bottom:10px;">
@@ -321,22 +332,22 @@
                 { label: '<span class="required">*</span>Tên vật tư', name: 'wzmc', width: 105, align: 'center', editable: true, editwidth: "100%" },
                 { label: "Loại vật tư", name: "lbmc", width: 75, align: 'center', editable: true, editwidth: "100%" },
                 { label: '<span class="required">*</span>Lô', name: 'pc', width: 80, align: 'center', editable: true, editwidth: "100%" },
-                { label: '<span class="required">*</span>Số lượng', name: 'sl', width: 45, align: 'center', editable: true, editwidth: "100%" },
+                { label: '<span class="required">*</span>Số lượng', name: 'sl', width: 70, align: 'center', editable: true, editwidth: "100%" },
                 {
                     label: 'Đơn vị', name: 'unitName', width: 50, align: 'center',
                     formatter: function (cellvalue, options) {
                         return "<select name=\"dw\" id=\"sel_dw_" + options.rowId + "\" rowid=" + options.rowId + " class=\"editable inline-edit-cell form-control\" style=\"padding:0; border-radius: 0px; border: 0px;\" ></select>";
                     }
                 },
-                { label: '<span class="required">*</span>Tổng giá nhập', name: 'zje', width: 80, align: 'center', editable: true, editwidth: "100%" },
+                { label: '<span class="required">*</span>Tổng giá nhập', name: 'zje', width: 100, align: 'center', editable: true, editwidth: "100%" },
                 { label: '<span class="required">*</span>Số lô', name: 'ph', width: 80, align: 'center', editable: true, editwidth: "100%" },
                 { label: 'Tồn kho', name: 'slstr', width: 70, align: 'center', editable: true, editwidth: "100%" },
                 { label: 'Quy cách', name: 'gg', width: 80, align: 'center', editable: true, editwidth: "100%" },
-                { label: 'Hệ số quy đổi', name: 'zhyz', width: 55, align: 'center', editable: true, editwidth: "100%" },
-                { label: 'Ngày sản xuất', name: 'scrq', width: 70, align: 'center', editable: true, editwidth: "100%" },
-                { label: 'Hạn sử dụng', name: 'yxq', width: 70, align: 'center', editable: true, editwidth: "100%" },
+                { label: 'Hệ số quy đổi', name: 'zhyz', width: 90, align: 'center', editable: true, editwidth: "100%" },
+                { label: 'Ngày sản xuất', name: 'scrq', width: 95, align: 'center', editable: true, editwidth: "100%" },
+                { label: 'Hạn sử dụng', name: 'yxq', width: 85, align: 'center', editable: true, editwidth: "100%" },
                 { label: 'Nhà sản xuất', name: 'sccj', width: 105, align: 'center', editable: true, editwidth: "100%" },
-                { label: 'Đơn giá bán lẻ', name: 'lsj', width: 75, align: 'center', editable: true, editwidth: "100%" },
+                { label: 'Đơn giá bán lẻ', name: 'lsj', width: 95, align: 'center', editable: true, editwidth: "100%" },
                 { label: 'Tổng bán lẻ', name: 'lsze', width: 80, align: 'center', editable: true, editwidth: "100%" },
                 { label: 'kykcsl', name: 'kykcsl', hidden: true, editable: true },
                 { label: 'ckbmkc', name: 'ckbmkc', hidden: true, editable: true },

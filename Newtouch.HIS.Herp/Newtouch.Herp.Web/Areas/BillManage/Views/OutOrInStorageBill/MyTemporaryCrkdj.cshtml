@@ -191,7 +191,7 @@
             url: "/OutOrInStorageBill/SelectReceiptMainInfo?from=approval",
             colModel: [
                 {
-                    label: 'Trạng thái duyệt', name: 'shzt', width: 60, align: 'left', formatter: function (val) {
+                    label: 'Trạng thái duyệt', name: 'shzt', width: 105, align: 'left', formatter: function (val) {
                         switch (val) {
                             case '@((int)EnumAuditState.Temporary)':
                                 return "@EnumAuditState.Temporary.GetDescription()";
@@ -228,11 +228,11 @@
                 { label: 'Số phiếu giao hàng', name: 'deliveryNo', width: 130, align: 'left' },
                 { label: 'Kho xuất', name: 'ckbmmc', width: 130, align: 'left' },
                 { label: 'Kho nhập', name: 'rkbmmc', width: 130, align: 'left' },
-                { label: 'Hình thức xuất/nhập kho', name: 'crkfsmc', width: 100, align: 'left' },
+                { label: 'Hình thức xuất/nhập kho', name: 'crkfsmc', width: 155, align: 'left' },
                 { label: 'Thời gian thao tác', name: 'czsj', width: 110, align: 'left', formatter: "date", formatoptions: { srcformat: 'Y-m-d H:s', newformat: 'Y-m-d H:s' } },
-                { label: 'Tổng giá bán lẻ', name: 'ljze', width: 80, align: 'right', formatter: function (val) { return val.toFixed(2); } },
-                { label: 'Tổng giá nhập', name: 'jjze', width: 80, align: 'right', formatter: function (val) { return val.toFixed(2); }},
-                { label: 'Chênh lệch giá nhập-bán', name: 'jxcj', width: 80, align: 'right', formatter: function (val) { return val.toFixed(2); }},
+                { label: 'Tổng giá bán lẻ', name: 'ljze', width: 100, align: 'right', formatter: function (val) { return val.toFixed(2); } },
+                { label: 'Tổng giá nhập', name: 'jjze', width: 95, align: 'right', formatter: function (val) { return val.toFixed(2); }},
+                { label: 'Chênh lệch giá nhập-bán', name: 'jxcj', width: 155, align: 'right', formatter: function (val) { return val.toFixed(2); }},
                 { label: 'crkId', name: 'crkId', hidden: true },
                 { label: 'rkbmId', name: 'rkbmId', hidden: true },
                 { label: 'ckbmId', name: 'ckbmId', hidden: true },
@@ -298,9 +298,9 @@
             { label: 'Tên', name: 'wzmc', width: 150, align: 'left' },
             { label: 'Số lượng', name: 'slStr', width: 60, align: 'right' },
             { label: 'Số lượng', name: 'sl', hidden: true },
-            { label: 'Tổng giá bán lẻ', name: 'ljze', width: 70, align: 'right', formatter: function (val) { return val.toFixed(2); } },
-            { label: 'Tổng giá nhập', name: 'jjze', width: 70, align: 'right', formatter: function (val) { return val.toFixed(2); }},
-            { label: 'Chênh lệch giá nhập-bán', name: 'jxcj', width: 60, align: 'right', formatter: function (val) { return val.toFixed(2); }},
+            { label: 'Tổng giá bán lẻ', name: 'ljze', width: 100, align: 'right', formatter: function (val) { return val.toFixed(2); } },
+            { label: 'Tổng giá nhập', name: 'jjze', width: 95, align: 'right', formatter: function (val) { return val.toFixed(2); }},
+            { label: 'Chênh lệch giá nhập-bán', name: 'jxcj', width: 155, align: 'right', formatter: function (val) { return val.toFixed(2); }},
             { label: 'Đơn vị', name: 'dw', hidden: true },
             { label: 'Quy cách', name: 'gg', width: 80, align: 'left' },
             { label: 'Số lô', name: 'ph', width: 90, align: 'center' },

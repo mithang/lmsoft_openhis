@@ -130,7 +130,20 @@ img {
 .rd-grid-scroll {
     overflow-x: auto;
     -webkit-overflow-scrolling: touch;
+    width: 100%;
     max-width: 100%;
+}
+
+/* K38-02 — Bdiv lưới jqGrid bị khóa cuộn ngang: reSetGridWidth() /
+   refreshGridWidths() ghim .ui-jqgrid-bdiv > div = chiều rộng lưới trong
+   khi bảng rộng hơn (1137–2493px); bdiv scrollWidth == clientWidth nên
+   không cuộn được, body/html lại overflow-x:hidden trên mobile → cột phải
+   viewport không tới được. max-content cho inner div theo chiều rộng bảng
+   thật để bdiv cuộn nội bộ; header đồng bộ qua scroll handler sẵn có của
+   jqGrid (đã chứng minh live: bdivSL == hdivSL). Áp dụng mọi viewport:
+   desktop đã đo không hồi quy (A08/A20, 0 clip mới). */
+.ui-jqgrid-bdiv > div {
+    width: max-content !important;
 }
 
 /* ---- 6. Lưới jqGrid + toolbar + form + panel (pilot U2) ----------------
@@ -268,14 +281,24 @@ div.panel {
         white-space: normal;
         height: auto !important;
         padding: 0 0 4px 0;
+        /* K38-03 (c3): content-box + padding ngang làm ô form tràn
+           (M04 TD 398px → bsw 399); border-box giữ đúng 100%. */
+        box-sizing: border-box;
     }
 
     table.form td.formValue {
-        padding: 0 0 12px 0;
+        /* K38-03 (c2): !important để thắng padding-right inline
+           (BillForm/BillPayForm td inline padding-right:50px làm ô 430px). */
+        padding: 0 0 12px 0 !important;
+        /* K38-03 (c3): xem ghi chú ở th.formTitle. */
+        box-sizing: border-box;
     }
 
     table.form .form-control {
         width: 100%;
+        /* K38-03 (c1): content-box + width:100% tràn 6px (right=396);
+           border-box giữ input trong ô 388px. */
+        box-sizing: border-box;
     }
 
     /* Form div-based dùng class opt-in (trang mới / trang được sửa
@@ -288,6 +311,18 @@ div.panel {
 
     .rd-form-stack .form-control {
         width: 100%;
+    }
+
+    /* K38-03 (d): #dv_left/#dv_right position:absolute (25.5%/74%) ngồi
+       cạnh nhau trên mobile (GeneratingPurchaseOrder 101+289px,
+       ApplyOutStock tương tự) — xếp chồng full-width dưới 768px,
+       desktop giữ nguyên bố cục 2 pane. */
+    #dv_left,
+    #dv_right {
+        position: static !important;
+        float: none !important;
+        width: 100% !important;
+        margin-top: 0 !important;
     }
 }
 

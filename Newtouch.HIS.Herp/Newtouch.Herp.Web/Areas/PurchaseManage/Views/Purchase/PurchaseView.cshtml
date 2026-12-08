@@ -84,25 +84,25 @@
             colModel: [
 
                 { label: 'cgId', name: 'cgId', hidden: true },
-                { label: 'Thời gian đơn hàng', name: 'ddsj', width: 60, align: 'left' },
+                { label: 'Thời gian đơn hàng', name: 'ddsj', width: 125, align: 'left' },
                 {
                     label: 'Điểm giao hàng', name: 'psdbm', width: 120, align: 'left', formatter: function (cellvalue) {
                         return "Bệnh viện Đa khoa Minh Đức";
                     }
                 },
                 {
-                    label: 'Loại đơn hàng', name: 'ddlx', width: 80, align: 'left', formatter: function (cellvalue) {
+                    label: 'Loại đơn hàng', name: 'ddlx', width: 95, align: 'left', formatter: function (cellvalue) {
                         if (cellvalue == 1) return 'Đơn hàng tự thực hiện của bệnh viện';
                         else if (cellvalue == 2) return 'Đơn hàng kho thuốc ủy thác';
                         else if (cellvalue == 3) return 'Đơn hàng thuốc đặc biệt';
                         else return '';
                     }
                 },
-                { label: 'Số đơn hàng', name: 'ddbh', width: 60, align: 'left' },
-                { label: 'Số kế hoạch của bệnh viện', name: 'yyjhdh', width: 60, align: 'left' },
-                { label: 'Ngày giao hàng muộn nhất', name: 'zwdhrq', width: 60, align: 'left' },
+                { label: 'Số đơn hàng', name: 'ddbh', width: 85, align: 'left' },
+                { label: 'Số kế hoạch của bệnh viện', name: 'yyjhdh', width: 165, align: 'left' },
+                { label: 'Ngày giao hàng muộn nhất', name: 'zwdhrq', width: 165, align: 'left' },
                 {
-                    label: 'Trạng thái đơn hàng', name: 'ddzt', width: 60, align: 'left', formatter: function (cellvalue) {
+                    label: 'Trạng thái đơn hàng', name: 'ddzt', width: 130, align: 'left', formatter: function (cellvalue) {
                         //if (cellvalue == 1) return 'Lưu';
                         //else if (cellvalue == 3) return 'Nộp';
                         //else if (cellvalue == 5) return 'Thu hồi';
@@ -114,7 +114,7 @@
                         else return '';
                     }
                 },
-                { label: 'Số dòng chi tiết', name: 'jls', width: 80, align: 'left' },
+                { label: 'Số dòng chi tiết', name: 'jls', width: 100, align: 'left' },
                 { label: 'yfbm', name: 'yfbm', hidden: true },
                 { label: 'bqbm', name: 'bqbm', hidden: true },
 

@@ -187,7 +187,7 @@
                 { label: 'Loại', name: 'lb', width: 90, align: 'left' },
                 { label: 'Quy cách', name: 'gg', width: 80, align: 'left' },
                 { label: 'Tồn kho', name: 'slStr', width: 80, align: 'center' },
-                { label: 'Số lượng mua', name: 'cgsl', width: 60, align: 'center', editable: true, editwidth: "90%" },
+                { label: 'Số lượng mua', name: 'cgsl', width: 95, align: 'center', editable: true, editwidth: "90%" },
                  {
                      label: 'Đơn vị', name: 'unitName', width: 70, align: 'center',
                      formatter: function (cellvalue, options) {
@@ -208,13 +208,13 @@
                   },
                 { label: 'gysId', name: 'gysId', hidden: true },
                 {
-                    label: 'Đơn giá bán lẻ tối thiểu', name: 'wzlsj', width: 80, align: 'center', 
+                    label: 'Đơn giá bán lẻ tối thiểu', name: 'wzlsj', width: 145, align: 'center', 
                     formatter: function (val) {
                         return val.toFixed(4);
                     }
                 },
                  {
-                     label: 'Đơn giá nhập tối thiểu', name: 'wzjj', width: 80, align: 'center', 
+                     label: 'Đơn giá nhập tối thiểu', name: 'wzjj', width: 140, align: 'center', 
                      formatter: function (val) {
                          return val.toFixed(4);
                      }
@@ -233,7 +233,7 @@
                     }
                 },
                 {
-                    label: ' Giá trị cảnh báo tồn kho(Đơn vị nhỏ)', name: 'kcyjz', width: 110, align: 'center',formatter:function(val){
+                    label: ' Giá trị cảnh báo tồn kho(Đơn vị nhỏ)', name: 'kcyjz', width: 220, align: 'center',formatter:function(val){
                         return val?val:0;
                     } 
                 },
@@ -315,24 +315,24 @@
                 { label: 'Tên', name: 'wzmc', width: 180, align: 'left' },
                 { label: 'Số lô', name: 'ph', width: 120, align: 'left' },
                 { label: 'Lô', name: 'pc', width: 120, align: 'left' },
-                { label: 'Số lượng tồn kho', name: 'bmkcslStr', width: 80, align: 'right' },
-                { label: 'Số lượng đóng băng', name: 'bmdjslStr', width: 80, align: 'right' },
+                { label: 'Số lượng tồn kho', name: 'bmkcslStr', width: 115, align: 'right' },
+                { label: 'Số lượng đóng băng', name: 'bmdjslStr', width: 130, align: 'right' },
                 {
                     label: 'Đơn giá nhập', name: 'jj', width: 80, align: 'right',
                     formatter: function (cellvalue) {
                         return cellvalue ? parseFloat(cellvalue).toFixed(4) : "0.0000";
                     }
                 },
-                { label: 'Đơn vị tính đơn giá', name: 'bmdwmc', width: 70, align: 'center' },
+                { label: 'Đơn vị tính đơn giá', name: 'bmdwmc', width: 120, align: 'center' },
                 {
-                    label: 'Tổng giá nhập', name: 'jjze', width: 80, align: 'right',
+                    label: 'Tổng giá nhập', name: 'jjze', width: 95, align: 'right',
                     formatter: function (cellvalue) {
                         return cellvalue ? parseFloat(cellvalue).toFixed(2) : "0.00";
                     }
                 },
-                { label: 'Hạn sử dụng', name: 'yxq', width: 70, align: 'left', formatter: "date", formatoptions: { srcformat: 'Y-m-d', newformat: 'Y-m-d' } },
+                { label: 'Hạn sử dụng', name: 'yxq', width: 85, align: 'left', formatter: "date", formatoptions: { srcformat: 'Y-m-d', newformat: 'Y-m-d' } },
                 {
-                    label: 'Trạng thái', name: 'zt', width: 50, align: 'center', formatter: function (val, options) {
+                    label: 'Trạng thái', name: 'zt', width: 70, align: 'center', formatter: function (val, options) {
                         return val === "1" ? "<i rowId=" + options.rowId + " onclick='operateZt(this)' class=\"fa fa-toggle-on\"></i>" : "<i rowId=" + options.rowId + " onclick='operateZt(this)' class=\"fa fa-toggle-off\"></i>";
                     }
                 },
