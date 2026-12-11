@@ -1,0 +1,196 @@
+{
+  "login": "OK",
+  "results": [
+    {
+      "url": "http://127.0.0.1:3020/login",
+      "title": "MRQC — Kiểm soát chất lượng hồ sơ bệnh án | Viet HIS",
+      "h1": "MRQC — Kiểm soát chất lượng hồ sơ bệnh án",
+      "h_overflow_px": 0,
+      "file": "/home/hatch/workspace/openhis-next/apps/web-mrqc/shots/p1/desktop-login.png"
+    },
+    {
+      "url": "http://127.0.0.1:3020/login",
+      "title": "MRQC — Kiểm soát chất lượng hồ sơ bệnh án | Viet HIS",
+      "h1": "MRQC — Kiểm soát chất lượng hồ sơ bệnh án",
+      "h_overflow_px": 0,
+      "file": "/home/hatch/workspace/openhis-next/apps/web-mrqc/shots/p1/mobile-login.png"
+    },
+    {
+      "url": "http://127.0.0.1:3020/",
+      "title": "MRQC — Kiểm soát chất lượng hồ sơ bệnh án | Viet HIS",
+      "h1": "Tổng quan — Kiểm soát chất lượng hồ sơ bệnh án",
+      "h_overflow_px": 0,
+      "file": "/home/hatch/workspace/openhis-next/apps/web-mrqc/shots/p1/desktop-dashboard.png",
+      "http_status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3020/ho-so",
+      "title": "MRQC — Kiểm soát chất lượng hồ sơ bệnh án | Viet HIS",
+      "h1": "Trung tâm kiểm soát chất lượng",
+      "h_overflow_px": 0,
+      "file": "/home/hatch/workspace/openhis-next/apps/web-mrqc/shots/p1/desktop-ho-so.png",
+      "http_status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3020/ho-so/xem-truoc",
+      "title": "MRQC — Kiểm soát chất lượng hồ sơ bệnh án | Viet HIS",
+      "h1": "Xem trước hồ sơ",
+      "h_overflow_px": 0,
+      "file": "/home/hatch/workspace/openhis-next/apps/web-mrqc/shots/p1/desktop-ho-so-xem-truoc.png",
+      "http_status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3020/tin-nhan",
+      "title": "MRQC — Kiểm soát chất lượng hồ sơ bệnh án | Viet HIS",
+      "h1": "Tin nhắn kiểm soát chất lượng",
+      "h_overflow_px": 0,
+      "file": "/home/hatch/workspace/openhis-next/apps/web-mrqc/shots/p1/desktop-tin-nhan.png",
+      "http_status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3020/nguoi-dung",
+      "title": "MRQC — Kiểm soát chất lượng hồ sơ bệnh án | Viet HIS",
+      "h1": "Người dùng hệ thống",
+      "h_overflow_px": 0,
+      "file": "/home/hatch/workspace/openhis-next/apps/web-mrqc/shots/p1/desktop-nguoi-dung.png",
+      "http_status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3020/don-xin",
+      "title": "MRQC — Kiểm soát chất lượng hồ sơ bệnh án | Viet HIS",
+      "h1": "Đơn xin bệnh án",
+      "h_overflow_px": 0,
+      "file": "/home/hatch/workspace/openhis-next/apps/web-mrqc/shots/p1/desktop-don-xin.png",
+      "http_status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3020/thong-bao",
+      "title": "MRQC — Kiểm soát chất lượng hồ sơ bệnh án | Viet HIS",
+      "h1": "Hộp tin nhắn",
+      "h_overflow_px": 0,
+      "file": "/home/hatch/workspace/openhis-next/apps/web-mrqc/shots/p1/desktop-thong-bao.png",
+      "http_status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3020/ho-so/cham-diem",
+      "title": "MRQC — Kiểm soát chất lượng hồ sơ bệnh án | Viet HIS",
+      "h1": "Chấm điểm kiểm soát chất lượng",
+      "h_overflow_px": 0,
+      "file": "/home/hatch/workspace/openhis-next/apps/web-mrqc/shots/p1/desktop-ho-so-cham-diem.png",
+      "http_status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3020/hang-muc",
+      "title": "MRQC — Kiểm soát chất lượng hồ sơ bệnh án | Viet HIS",
+      "h1": "Bảo trì hạng mục kiểm soát chất lượng",
+      "h_overflow_px": 0,
+      "file": "/home/hatch/workspace/openhis-next/apps/web-mrqc/shots/p1/desktop-hang-muc.png",
+      "http_status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3020/cai-dat",
+      "title": "MRQC — Kiểm soát chất lượng hồ sơ bệnh án | Viet HIS",
+      "h1": "Cài đặt hệ thống",
+      "h_overflow_px": 0,
+      "file": "/home/hatch/workspace/openhis-next/apps/web-mrqc/shots/p1/desktop-cai-dat.png",
+      "http_status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3020/trang-khong-ton-tai",
+      "title": "MRQC — Kiểm soát chất lượng hồ sơ bệnh án | Viet HIS",
+      "h1": "Không tìm thấy trang",
+      "h_overflow_px": 0,
+      "file": "/home/hatch/workspace/openhis-next/apps/web-mrqc/shots/p1/desktop-404.png",
+      "http_status": 404
+    },
+    {
+      "url": "http://127.0.0.1:3020/",
+      "title": "MRQC — Kiểm soát chất lượng hồ sơ bệnh án | Viet HIS",
+      "h1": "Tổng quan — Kiểm soát chất lượng hồ sơ bệnh án",
+      "h_overflow_px": 0,
+      "file": "/home/hatch/workspace/openhis-next/apps/web-mrqc/shots/p1/mobile-dashboard.png",
+      "http_status": 200,
+      "note": "Fix visual-only 2026-12-11: grid thẻ số liệu grid-cols-2 -> grid-cols-1 ở mobile (thẻ thứ 2 min-content 201px do token GetDrugFormulationUsageList không ngắt được gây tràn 31px); nav mobile overflow-x-auto -> flex-wrap, nhãn 'Xem trước hồ sơ' hiện đủ. Chụp lại 2026-12-11 ~22:00 ICT, tràn 0px cả 2 trang x 2 viewport."
+    },
+    {
+      "url": "http://127.0.0.1:3020/ho-so",
+      "title": "MRQC — Kiểm soát chất lượng hồ sơ bệnh án | Viet HIS",
+      "h1": "Trung tâm kiểm soát chất lượng",
+      "h_overflow_px": 0,
+      "file": "/home/hatch/workspace/openhis-next/apps/web-mrqc/shots/p1/mobile-ho-so.png",
+      "http_status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3020/ho-so/xem-truoc",
+      "title": "MRQC — Kiểm soát chất lượng hồ sơ bệnh án | Viet HIS",
+      "h1": "Xem trước hồ sơ",
+      "h_overflow_px": 0,
+      "file": "/home/hatch/workspace/openhis-next/apps/web-mrqc/shots/p1/mobile-ho-so-xem-truoc.png",
+      "http_status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3020/tin-nhan",
+      "title": "MRQC — Kiểm soát chất lượng hồ sơ bệnh án | Viet HIS",
+      "h1": "Tin nhắn kiểm soát chất lượng",
+      "h_overflow_px": 0,
+      "file": "/home/hatch/workspace/openhis-next/apps/web-mrqc/shots/p1/mobile-tin-nhan.png",
+      "http_status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3020/nguoi-dung",
+      "title": "MRQC — Kiểm soát chất lượng hồ sơ bệnh án | Viet HIS",
+      "h1": "Người dùng hệ thống",
+      "h_overflow_px": 0,
+      "file": "/home/hatch/workspace/openhis-next/apps/web-mrqc/shots/p1/mobile-nguoi-dung.png",
+      "http_status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3020/don-xin",
+      "title": "MRQC — Kiểm soát chất lượng hồ sơ bệnh án | Viet HIS",
+      "h1": "Đơn xin bệnh án",
+      "h_overflow_px": 0,
+      "file": "/home/hatch/workspace/openhis-next/apps/web-mrqc/shots/p1/mobile-don-xin.png",
+      "http_status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3020/thong-bao",
+      "title": "MRQC — Kiểm soát chất lượng hồ sơ bệnh án | Viet HIS",
+      "h1": "Hộp tin nhắn",
+      "h_overflow_px": 0,
+      "file": "/home/hatch/workspace/openhis-next/apps/web-mrqc/shots/p1/mobile-thong-bao.png",
+      "http_status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3020/ho-so/cham-diem",
+      "title": "MRQC — Kiểm soát chất lượng hồ sơ bệnh án | Viet HIS",
+      "h1": "Chấm điểm kiểm soát chất lượng",
+      "h_overflow_px": 0,
+      "file": "/home/hatch/workspace/openhis-next/apps/web-mrqc/shots/p1/mobile-ho-so-cham-diem.png",
+      "http_status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3020/hang-muc",
+      "title": "MRQC — Kiểm soát chất lượng hồ sơ bệnh án | Viet HIS",
+      "h1": "Bảo trì hạng mục kiểm soát chất lượng",
+      "h_overflow_px": 0,
+      "file": "/home/hatch/workspace/openhis-next/apps/web-mrqc/shots/p1/mobile-hang-muc.png",
+      "http_status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3020/cai-dat",
+      "title": "MRQC — Kiểm soát chất lượng hồ sơ bệnh án | Viet HIS",
+      "h1": "Cài đặt hệ thống",
+      "h_overflow_px": 0,
+      "file": "/home/hatch/workspace/openhis-next/apps/web-mrqc/shots/p1/mobile-cai-dat.png",
+      "http_status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3020/trang-khong-ton-tai",
+      "title": "MRQC — Kiểm soát chất lượng hồ sơ bệnh án | Viet HIS",
+      "h1": "Không tìm thấy trang",
+      "h_overflow_px": 0,
+      "file": "/home/hatch/workspace/openhis-next/apps/web-mrqc/shots/p1/mobile-404.png",
+      "http_status": 404
+    }
+  ]
+}
