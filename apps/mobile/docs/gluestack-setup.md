@@ -17,7 +17,10 @@
 
 ## Setup (đã code sẵn, chưa chạy — cần `pnpm install` sau khi lockfile Sett xong)
 
-1. `babel.config.js` — `babel-preset-expo` + plugin `nativewind/babel`.
+1. `babel.config.js` — `babel-preset-expo` (`jsxImportSource: 'nativewind'`) +
+   plugin `react-native-reanimated/plugin`. KHÔNG dùng `nativewind/babel`
+   (đó là preset factory của css-interop, không phải plugin — dùng sai thì
+   Babel báo ".plugins is not a valid Plugin property", jest fail hết).
 2. `metro.config.js` — `withNativeWind(config, { input: './global.css' })`.
 3. `tailwind.config.js` — content `app/` + `src/`, preset NativeWind, màu `brand`
    teal đồng bộ `design-tokens`.

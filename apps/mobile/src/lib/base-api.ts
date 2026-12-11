@@ -35,8 +35,8 @@ import {
   SysUserVSchema,
 } from '@his-next/shared-types';
 import { z } from 'zod';
-import { baseApiAppId, baseApiUrl } from './env.js';
-import { md5 } from './md5.js';
+import { baseApiAppId, baseApiUrl } from './env';
+import { md5 } from './md5';
 
 let _client: ApiClient | null = null;
 

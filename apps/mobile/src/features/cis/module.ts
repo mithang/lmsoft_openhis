@@ -5,7 +5,7 @@
  * endpoint CIS.API — cả hai đều chưa mở (xem docs/limitations.md).
  * Không mock bệnh nhân, không mock đơn thuốc.
  */
-import type { FeatureModule } from '../../lib/modules.js';
+import type { FeatureModule } from '../../lib/modules';
 
 export const cisModule: FeatureModule = {
   id: 'cis',

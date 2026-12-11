@@ -6,9 +6,9 @@ import { Box, ScrollView, Text } from '@gluestack-ui/themed';
 import { tokens } from '@his-next/design-tokens';
 import { AppButton } from '@his-next/ui-mobile';
 import { useRouter } from 'expo-router';
-import { BlockedBanner } from '../../src/components/BlockedBanner.js';
-import { useAuth } from '../../src/lib/auth.js';
-import { baseApiAppId, baseApiUrl, ssoUrl } from '../../src/lib/env.js';
+import { BlockedBanner } from '../../src/components/BlockedBanner';
+import { useAuth } from '../../src/lib/auth';
+import { baseApiAppId, baseApiUrl, ssoUrl } from '../../src/lib/env';
 
 export default function AccountScreen() {
   const router = useRouter();

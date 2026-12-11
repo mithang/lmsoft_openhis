@@ -10,8 +10,8 @@ import type { DrugFormulationUsage, DrugUsage } from '@his-next/shared-types';
 import { AppButton, AppTextInput } from '@his-next/ui-mobile';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
-import { EmptyState, ErrorState, LoadingState } from '../../src/components/ScreenStates.js';
-import { getDrugFormulationUsageList, getMediUsageList } from '../../src/lib/base-api.js';
+import { EmptyState, ErrorState, LoadingState } from '../../src/components/ScreenStates';
+import { getDrugFormulationUsageList, getMediUsageList } from '../../src/lib/base-api';
 
 function yplxLabel(yplx: string | null | undefined): string {
   if (yplx === '1') return 'Thuốc tây';
@@ -114,8 +114,8 @@ export default function DrugLookupScreen() {
       ) : (
         <FlatList
           data={usageQuery.data}
-          keyExtractor={(item) => item.yfId}
-          renderItem={({ item }) => <UsageRow item={item} />}
+          keyExtractor={(item) => (item as DrugUsage).yfId}
+          renderItem={({ item }) => <UsageRow item={item as DrugUsage} />}
           scrollEnabled={false}
         />
       )}
@@ -138,8 +138,8 @@ export default function DrugLookupScreen() {
       ) : (
         <FlatList
           data={formulationQuery.data}
-          keyExtractor={(item, index) => `${item.jxCode ?? ''}-${item.yfCode ?? ''}-${index}`}
-          renderItem={({ item }) => <FormulationRow item={item} />}
+          keyExtractor={(item, index) => `${(item as DrugFormulationUsage).jxCode ?? ''}-${(item as DrugFormulationUsage).yfCode ?? ''}-${index}`}
+          renderItem={({ item }) => <FormulationRow item={item as DrugFormulationUsage} />}
           scrollEnabled={false}
         />
       )}

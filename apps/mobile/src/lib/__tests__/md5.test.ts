@@ -2,7 +2,7 @@
  * Vector kiểm chứng MD5 theo RFC 1321 — chạy bằng Jest (jest-expo).
  * Đối chiếu bằng `md5sum` hệ thống khi cần.
  */
-import { md5 } from '../md5.js';
+import { md5 } from '../md5';
 
 describe('md5 (RFC 1321)', () => {
   it.each([

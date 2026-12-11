@@ -7,7 +7,7 @@
  * được thật ở tab Tra cứu thuốc — không phải dữ liệu QC (xem web-mrqc README).
  * Không mock hồ sơ, không mock điểm QC.
  */
-import type { FeatureModule } from '../../lib/modules.js';
+import type { FeatureModule } from '../../lib/modules';
 
 export const mrqcModule: FeatureModule = {
   id: 'mrqc',

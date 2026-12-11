@@ -1,5 +1,11 @@
 /** @type {import('tailwindcss').Config} */
 module.exports = {
+  // darkMode 'class' (không phải 'media' mặc định): NativeWind v4 ghi flag
+  // này vào CSS; css-interop web đọc flag muộn qua MutationObserver và gọi
+  // colorScheme.set(...) — với 'media' thì set() THROW "Cannot manually set
+  // color scheme..." làm Expo web hiện error overlay và chặn mọi tương tác.
+  // App chưa dùng class `dark:` nào nên đổi sang 'class' không đổi giao diện.
+  darkMode: 'class',
   content: ['./app/**/*.{js,jsx,ts,tsx}', './src/**/*.{js,jsx,ts,tsx}'],
   presets: [require('nativewind/preset')],
   theme: {

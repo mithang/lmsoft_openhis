@@ -8,7 +8,7 @@ import {
   saveIdentity,
   SESSION_KEY,
   type SessionStorage,
-} from '../session.js';
+} from '../session';
 
 function memoryStorage(): SessionStorage & { raw(): Map<string, string> } {
   const map = new Map<string, string>();

@@ -1,4 +1,4 @@
-import { FEATURE_MODULES, getFeatureModule } from '../modules.js';
+import { FEATURE_MODULES, getFeatureModule } from '../modules';
 
 describe('feature modules (9 portal)', () => {
   it('đủ 9 mô-đun, id duy nhất, đúng port .NET gốc', () => {

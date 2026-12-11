@@ -3,16 +3,16 @@
  * Mỗi module là SHELL cho tới khi blocker của nó được mở khóa (xem từng file
  * `src/features/<portal>/module.ts`). Không mock dữ liệu nghiệp vụ.
  */
-import type { BlockKind } from './blocked.js';
-import { baseModule } from '../features/base/module.js';
-import { cisModule } from '../features/cis/module.js';
-import { emrModule } from '../features/emr/module.js';
-import { herpModule } from '../features/herp/module.js';
-import { mrmsModule } from '../features/mrms/module.js';
-import { mrqcModule } from '../features/mrqc/module.js';
-import { orModule } from '../features/or/module.js';
-import { pdsModule } from '../features/pds/module.js';
-import { settModule } from '../features/sett/module.js';
+import type { BlockKind } from './blocked';
+import { baseModule } from '../features/base/module';
+import { cisModule } from '../features/cis/module';
+import { emrModule } from '../features/emr/module';
+import { herpModule } from '../features/herp/module';
+import { mrmsModule } from '../features/mrms/module';
+import { mrqcModule } from '../features/mrqc/module';
+import { orModule } from '../features/or/module';
+import { pdsModule } from '../features/pds/module';
+import { settModule } from '../features/sett/module';
 
 export type ModuleStatus = 'DONE' | 'SHELL' | 'BLOCKED';
 

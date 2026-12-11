@@ -14,6 +14,7 @@
  * Logout xóa sạch key này. `TokenStore` dưới đây là bộ nhớ đệm token trong RAM
  * cho token AuthCenter tương lai — hiện luôn rỗng, chỉ để sẵn interface.
  */
+import { Platform } from 'react-native';
 import * as SecureStore from 'expo-secure-store';
 
 export const SESSION_KEY = 'his-next.session.v1' as const;
@@ -45,9 +46,44 @@ const secureStoreStorage: SessionStorage = {
   deleteItemAsync: (key) => SecureStore.deleteItemAsync(key),
 };
 
+/**
+ * Web: `expo-secure-store` KHÔNG hỗ trợ web — file `ExpoSecureStore.web.js`
+ * của nó là `export default {};` nên `getItemAsync` throw
+ * "ExpoSecureStore.default.getValueWithKeyAsync is not a function" ngay ở
+ * màn gate. Dùng localStorage làm storage cho web (chuẩn Expo cho web),
+ * SecureStore chỉ dùng trên native. Không lưu mật khẩu ở cả hai nơi.
+ */
+const webStorage: SessionStorage = {
+  async getItemAsync(key) {
+    try {
+      return (globalThis as { localStorage?: Storage }).localStorage?.getItem(key) ?? null;
+    } catch {
+      return null;
+    }
+  },
+  async setItemAsync(key, value) {
+    try {
+      (globalThis as { localStorage?: Storage }).localStorage?.setItem(key, value);
+    } catch {
+      // localStorage không ghi được (private mode...) — phiên chỉ còn trong RAM.
+    }
+  },
+  async deleteItemAsync(key) {
+    try {
+      (globalThis as { localStorage?: Storage }).localStorage?.removeItem(key);
+    } catch {
+      // Bỏ qua — key đã coi như xóa.
+    }
+  },
+};
+
+/** Storage mặc định theo platform (test inject storage giả qua tham số). */
+const defaultStorage: SessionStorage =
+  Platform.OS === 'web' ? webStorage : secureStoreStorage;
+
 export async function saveIdentity(
   identity: Omit<VerifiedIdentity, 'verifiedAt' | 'token'>,
-  storage: SessionStorage = secureStoreStorage,
+  storage: SessionStorage = defaultStorage,
 ): Promise<VerifiedIdentity> {
   const record: VerifiedIdentity = {
     ...identity,
@@ -59,7 +95,7 @@ export async function saveIdentity(
 }
 
 export async function getIdentity(
-  storage: SessionStorage = secureStoreStorage,
+  storage: SessionStorage = defaultStorage,
 ): Promise<VerifiedIdentity | null> {
   const raw = await storage.getItemAsync(SESSION_KEY);
   if (raw === null) return null;
@@ -82,7 +118,7 @@ export async function getIdentity(
 
 /** Logout: xóa sạch phiên khỏi SecureStore. */
 export async function clearSession(
-  storage: SessionStorage = secureStoreStorage,
+  storage: SessionStorage = defaultStorage,
 ): Promise<void> {
   await storage.deleteItemAsync(SESSION_KEY);
 }

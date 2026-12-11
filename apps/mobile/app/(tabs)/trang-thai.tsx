@@ -7,10 +7,10 @@ import { ScrollView, Text } from '@gluestack-ui/themed';
 import { tokens } from '@his-next/design-tokens';
 import { AppButton } from '@his-next/ui-mobile';
 import { useQuery } from '@tanstack/react-query';
-import { BlockedBanner } from '../../src/components/BlockedBanner.js';
-import { ErrorState, LoadingState } from '../../src/components/ScreenStates.js';
-import { StatusCard } from '../../src/components/StatusCard.js';
-import { probeConnection } from '../../src/lib/connection.js';
+import { BlockedBanner } from '../../src/components/BlockedBanner';
+import { ErrorState, LoadingState } from '../../src/components/ScreenStates';
+import { StatusCard } from '../../src/components/StatusCard';
+import { probeConnection } from '../../src/lib/connection';
 
 export default function ConnectionStatusScreen() {
   const query = useQuery({ queryKey: ['connection-status'], queryFn: () => probeConnection() });

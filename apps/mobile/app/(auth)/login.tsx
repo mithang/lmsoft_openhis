@@ -15,9 +15,9 @@ import { useRouter } from 'expo-router';
 import * as Linking from 'expo-linking';
 import { useState } from 'react';
 import { z } from 'zod';
-import { BlockedBanner } from '../../src/components/BlockedBanner.js';
-import { useAuth } from '../../src/lib/auth.js';
-import { ssoUrl } from '../../src/lib/env.js';
+import { BlockedBanner } from '../../src/components/BlockedBanner';
+import { useAuth } from '../../src/lib/auth';
+import { ssoUrl } from '../../src/lib/env';
 
 const LoginFormSchema = z.object({
   username: z.string().trim().min(1, 'Tên đăng nhập là bắt buộc'),

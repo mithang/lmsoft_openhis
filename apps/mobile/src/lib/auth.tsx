@@ -9,15 +9,15 @@
  */
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
-import { checkPwd } from './base-api.js';
-import { baseApiAppId } from './env.js';
+import { checkPwd } from './base-api';
+import { baseApiAppId } from './env';
 import {
   clearMemoryToken,
   clearSession,
   getIdentity,
   saveIdentity,
   type VerifiedIdentity,
-} from './session.js';
+} from './session';
 
 export interface AuthState {
   /** null = chưa đăng nhập (hoặc phiên đã hết/không đọc được). */
@@ -39,6 +39,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     getIdentity()
       .then((saved) => {
         if (alive) setIdentity(saved);
+      })
+      // Đọc phiên lỗi (storage hỏng/không khả dụng) = coi như chưa đăng nhập.
+      .catch(() => {
+        if (alive) setIdentity(null);
       })
       .finally(() => {
         if (alive) setInitializing(false);

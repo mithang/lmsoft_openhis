@@ -11,7 +11,7 @@ import {
   probeMenuList,
   probeOrgList,
   probeSysUserPage,
-} from './base-api.js';
+} from './base-api';
 
 export type ProbeStatus = 'ok' | 'blocked' | 'error';
 

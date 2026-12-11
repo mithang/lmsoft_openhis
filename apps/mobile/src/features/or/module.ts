@@ -6,7 +6,7 @@
  * OR.API GetToken là stub GETTOKEN_DISABLED có chủ đích (HARD-BAN, không tự mở).
  * Không mock ca mổ.
  */
-import type { FeatureModule } from '../../lib/modules.js';
+import type { FeatureModule } from '../../lib/modules';
 
 export const orModule: FeatureModule = {
   id: 'or',

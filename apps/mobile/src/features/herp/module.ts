@@ -4,7 +4,7 @@
  * Herp.API 5336 chỉ có Auth/GetToken (+ GetTokenbyProxy) — không endpoint nghiệp vụ
  * kho nào (xem ROUTE-INVENTORY.md web-herp). Không mock vật tư, không mock tồn kho.
  */
-import type { FeatureModule } from '../../lib/modules.js';
+import type { FeatureModule } from '../../lib/modules';
 
 export const herpModule: FeatureModule = {
   id: 'herp',

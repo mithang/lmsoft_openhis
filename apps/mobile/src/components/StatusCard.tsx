@@ -4,7 +4,7 @@
  */
 import { Box, Text } from '@gluestack-ui/themed';
 import { tokens } from '@his-next/design-tokens';
-import type { ProbeResult } from '../lib/connection.js';
+import type { ProbeResult } from '../lib/connection';
 
 const STATUS_TEXT: Record<ProbeResult['status'], string> = {
   ok: 'Hoạt động',

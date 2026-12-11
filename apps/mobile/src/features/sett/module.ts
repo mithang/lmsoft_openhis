@@ -5,7 +5,7 @@
  * vì rủi ro tiền tệ/số thập phân vi-VN (37.5 → 375 nếu sai culture).
  * Dữ liệu viện phí cần JWT + Sett.API. Không mock hóa đơn, không mock số tiền.
  */
-import type { FeatureModule } from '../../lib/modules.js';
+import type { FeatureModule } from '../../lib/modules';
 
 export const settModule: FeatureModule = {
   id: 'sett',

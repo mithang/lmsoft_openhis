@@ -5,7 +5,7 @@
  * JWT BaseAPI (OrgList, GetsysDepartList, GetSysUserPage, GetMenuList → 401
  * khi không có Bearer, đã verify ở Phase 0). Không mock tổ chức/người dùng.
  */
-import type { FeatureModule } from '../../lib/modules.js';
+import type { FeatureModule } from '../../lib/modules';
 
 export const baseModule: FeatureModule = {
   id: 'base',

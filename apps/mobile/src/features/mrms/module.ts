@@ -4,7 +4,7 @@
  * Dữ liệu hồ sơ nằm ở DB MRMS nội bộ, chỉ MRMS Web 5232 đọc được (đang shed);
  * MRMS.API không có endpoint hồ sơ. Không mock hồ sơ.
  */
-import type { FeatureModule } from '../../lib/modules.js';
+import type { FeatureModule } from '../../lib/modules';
 
 export const mrmsModule: FeatureModule = {
   id: 'mrms',

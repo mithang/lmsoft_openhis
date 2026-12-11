@@ -8,7 +8,7 @@ export default function TabsLayout() {
         name="index"
         options={{
           title: 'Trang chủ',
-          tabBarIcon: ({ color, size }) => <Ionicons name="home-outline" color={color} size={size} />,
+          tabBarIcon: ({ color, size }) => <Ionicons name="home-outline" color={typeof color === "string" ? color : undefined} size={size} />,
         }}
       />
       <Tabs.Screen
@@ -16,7 +16,7 @@ export default function TabsLayout() {
         options={{
           title: 'Tra cứu thuốc',
           tabBarIcon: ({ color, size }) => (
-            <Ionicons name="medkit-outline" color={color} size={size} />
+            <Ionicons name="medkit-outline" color={typeof color === "string" ? color : undefined} size={size} />
           ),
         }}
       />
@@ -25,7 +25,7 @@ export default function TabsLayout() {
         options={{
           title: 'Trạng thái',
           tabBarIcon: ({ color, size }) => (
-            <Ionicons name="pulse-outline" color={color} size={size} />
+            <Ionicons name="pulse-outline" color={typeof color === "string" ? color : undefined} size={size} />
           ),
         }}
       />
@@ -34,7 +34,7 @@ export default function TabsLayout() {
         options={{
           title: 'Tài khoản',
           tabBarIcon: ({ color, size }) => (
-            <Ionicons name="person-outline" color={color} size={size} />
+            <Ionicons name="person-outline" color={typeof color === "string" ? color : undefined} size={size} />
           ),
         }}
       />

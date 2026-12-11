@@ -6,8 +6,8 @@
  */
 import { Redirect } from 'expo-router';
 import { Box } from '@gluestack-ui/themed';
-import { useAuth } from './src/lib/auth.js';
-import { LoadingState } from './src/components/ScreenStates.js';
+import { useAuth } from '../src/lib/auth';
+import { LoadingState } from '../src/components/ScreenStates';
 
 export default function Index() {
   const { identity, initializing } = useAuth();

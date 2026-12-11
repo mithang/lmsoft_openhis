@@ -5,7 +5,7 @@
  * 8 template EMR là HARD-BAN trong toàn chương trình (giữ nguyên template,
  * không migrate) — module này không động tới template. Không mock bệnh án.
  */
-import type { FeatureModule } from '../../lib/modules.js';
+import type { FeatureModule } from '../../lib/modules';
 
 export const emrModule: FeatureModule = {
   id: 'emr',

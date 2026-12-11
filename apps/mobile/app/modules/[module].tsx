@@ -7,9 +7,9 @@
 import { Box, ScrollView, Text } from '@gluestack-ui/themed';
 import { tokens } from '@his-next/design-tokens';
 import { useLocalSearchParams } from 'expo-router';
-import { BlockedBanner } from '../../src/components/BlockedBanner.js';
-import { EmptyState } from '../../src/components/ScreenStates.js';
-import { getFeatureModule } from '../../src/lib/modules.js';
+import { BlockedBanner } from '../../src/components/BlockedBanner';
+import { EmptyState } from '../../src/components/ScreenStates';
+import { getFeatureModule } from '../../src/lib/modules';
 
 export default function ModuleScreen() {
   const { module: moduleId } = useLocalSearchParams<{ module?: string }>();

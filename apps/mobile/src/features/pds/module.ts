@@ -6,7 +6,7 @@
  * Tra cứu cách dùng thuốc / dạng bào chế (AllowAnonymous) nằm ở tab "Tra cứu thuốc",
  * không phải module này. Không mock thuốc, không mock tồn kho.
  */
-import type { FeatureModule } from '../../lib/modules.js';
+import type { FeatureModule } from '../../lib/modules';
 
 export const pdsModule: FeatureModule = {
   id: 'pds',

@@ -1,4 +1,4 @@
-import { BLOCKED_INTEGRATIONS, BLOCK_KIND_LABEL, getBlockedIntegration } from '../blocked.js';
+import { BLOCKED_INTEGRATIONS, BLOCK_KIND_LABEL, getBlockedIntegration } from '../blocked';
 
 describe('blocked integrations', () => {
   it('mọi mục đều có kind + endpoint + cách mở khóa (không mục trống)', () => {

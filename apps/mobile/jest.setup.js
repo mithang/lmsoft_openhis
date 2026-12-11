@@ -1,4 +1,6 @@
-import '@testing-library/react-native/extend-expect';
+// RNTL 14 tự đăng ký matcher khi import package (dist/index.js require
+// ./matchers/extend-expect) — subpath '@testing-library/react-native/extend-expect'
+// không còn tồn tại nên KHÔNG import riêng nữa.
 
 // Mock expo-secure-store: test không chạm SecureStore thật của máy.
 jest.mock('expo-secure-store', () => {

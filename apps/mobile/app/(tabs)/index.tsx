@@ -7,11 +7,11 @@ import { Box, Pressable, ScrollView, Text } from '@gluestack-ui/themed';
 import { tokens } from '@his-next/design-tokens';
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
-import { BlockedBanner } from '../../src/components/BlockedBanner.js';
-import { ErrorState, LoadingState } from '../../src/components/ScreenStates.js';
-import { getDrugFormulationUsageList, getMediUsageList } from '../../src/lib/base-api.js';
-import { FEATURE_MODULES } from '../../src/lib/modules.js';
-import { useAuth } from '../../src/lib/auth.js';
+import { BlockedBanner } from '../../src/components/BlockedBanner';
+import { ErrorState, LoadingState } from '../../src/components/ScreenStates';
+import { getDrugFormulationUsageList, getMediUsageList } from '../../src/lib/base-api';
+import { FEATURE_MODULES } from '../../src/lib/modules';
+import { useAuth } from '../../src/lib/auth';
 
 export default function HomeScreen() {
   const router = useRouter();
