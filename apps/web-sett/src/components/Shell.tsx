@@ -17,7 +17,7 @@ import { LogoutButton } from './LogoutButton';
  * DaySettleManage / ReportManage / DeanInquiryManage / SystemManage /
  * SystemSecurity / TherapeutistManage / BusinessManage + controller root,
  * giữ đúng tên mục gốc đã dịch.
- * Mobile: nav 45 mục đóng mặc định sau nút "Mở menu" (mẫu CIS đợt 4 — nav
+ * Mobile: nav 49 mục đóng mặc định sau nút "Mở menu" (mẫu CIS đợt 4 — nav
  * luôn mở chiếm hết màn hình mobile đầu tiên); desktop sidebar luôn hiện.
  */
 const NAV: { href: string; label: string; note?: string }[] = [
@@ -43,6 +43,7 @@ const NAV: { href: string; label: string; note?: string }[] = [
   { href: '/ho-so-benh-nhan', label: 'Hồ sơ bệnh án bệnh nhân', note: 'SysPatientMedicalRecord' },
   { href: '/tra-cuu-benh-nhan', label: 'Tra cứu bệnh nhân (tổng hợp)', note: 'PatientLookup' },
   { href: '/lich-su-kham', label: 'Lịch sử khám ngoại trú', note: 'VisitTimeline' },
+  { href: '/tom-tat-nam-vien', label: 'Tóm tắt đợt nằm viện', note: 'InHosSummary' },
   { href: '/xac-nhan-phi', label: 'Xác nhận phí', note: 'FeeConfirm' },
   { href: '/phieu-dieu-tri', label: 'Phiếu điều trị', note: 'TherapistAdvice' },
   { href: '/danh-sach-hoan-thanh', label: 'Danh sách điều trị hoàn thành', note: 'TherapeutistCompleteList' },
@@ -73,9 +74,9 @@ const NAV: { href: string; label: string; note?: string }[] = [
 
 export function Shell({ userCode, children }: { userCode: string; children: ReactNode }) {
   const pathname = usePathname();
-  // Mobile: nav 45 mục đóng mặc định (mở ra mới thấy đủ nhãn, không cắt chữ);
+  // Mobile: nav 49 mục đóng mặc định (mở ra mới thấy đủ nhãn, không cắt chữ);
   // desktop: sidebar luôn hiện. Không dùng overflow-x-auto (cắt nhãn) hay
-  // flex-wrap luôn mở (44 mục chiếm hết màn hình mobile đầu tiên).
+  // flex-wrap luôn mở (48 mục chiếm hết màn hình mobile đầu tiên).
   const [navOpen, setNavOpen] = useState(false);
   return (
     <div className="flex min-h-screen flex-col bg-slate-50 text-slate-900 lg:flex-row">

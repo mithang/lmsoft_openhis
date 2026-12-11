@@ -1,0 +1,55 @@
+{
+  "generatedAt": "2026-12-11T21:58:47+07:00",
+  "round": "dot-11",
+  "routes": 4,
+  "shots": [
+    {
+      "route": "/login",
+      "viewport": "1440x900",
+      "file": "desktop/00-login.png",
+      "overflowX": 0
+    },
+    {
+      "route": "/",
+      "viewport": "1440x900",
+      "file": "desktop/01-dashboard.png",
+      "overflowX": 0
+    },
+    {
+      "route": "/tom-tat-nam-vien",
+      "viewport": "1440x900",
+      "file": "desktop/50-tom-tat-nam-vien.png",
+      "overflowX": 0
+    },
+    {
+      "route": "/tom-tat-nam-vien?lookup=01000",
+      "viewport": "1440x900",
+      "file": "desktop/51-tom-tat-nam-vien-01000.png",
+      "overflowX": 0
+    },
+    {
+      "route": "/login",
+      "viewport": "390x844",
+      "file": "mobile/00-login.png",
+      "overflowX": 0
+    },
+    {
+      "route": "/",
+      "viewport": "390x844",
+      "file": "mobile/01-dashboard.png",
+      "overflowX": 0
+    },
+    {
+      "route": "/tom-tat-nam-vien",
+      "viewport": "390x844",
+      "file": "mobile/50-tom-tat-nam-vien.png",
+      "overflowX": 0
+    },
+    {
+      "route": "/tom-tat-nam-vien?lookup=01000",
+      "viewport": "390x844",
+      "file": "mobile/51-tom-tat-nam-vien-01000.png",
+      "overflowX": 0
+    }
+  ]
+}

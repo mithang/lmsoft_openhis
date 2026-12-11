@@ -414,3 +414,57 @@ test.describe('Sett — lịch sử khám ngoại trú /lich-su-kham (tính năn
     await expect(page.getByTestId('visit-timeline-item')).toHaveCount(0);
   });
 });
+
+test.describe('Sett — tóm tắt đợt nằm viện /tom-tat-nam-vien (tính năng #7, dot-11)', () => {
+  /**
+   * Dữ liệu thật đã probe live 2026-12-12 ~04:43 ICT (coordinator, qua BFF
+   * Sett 3521 — dùng đúng số này, không bịa thêm):
+   * - InHosPatientQuery zyh=01000 -> 1 dòng thật: xm "阿炳" (giữ chữ Trung
+   *   thô), kh "10000", bqmc "Khu 1 Khoa Noi", cw "01", ryrq 2024-10-16
+   *   16:28:56, cyrq 2024-10-24 00:00:00, zyts 8, xb "1", zybz "3"
+   *   (đã xuất viện), brxzmc "Tu chi tra", nl "25岁".
+   * - InHosBillUnpaid zyh=01000 -> [] (0 dòng — CHƯA CÓ dữ liệu tiền thật,
+   *   hiện empty, KHÔNG hiện 0 ₫ giả thành tiền đã trả).
+   * - PatientLisReport ywlx=2 zyh=01000 -> [] "Không tìm thấy báo cáo xét
+   *   nghiệm" (CHƯA CÓ dữ liệu, hiện empty, KHÔNG bịa xét nghiệm).
+   * Không test sai mật khẩu (lệnh cấm tích lũy).
+   */
+  test('zyh=01000 -> đủ field hành chính thật + 2 khối tiền/xét nghiệm empty đúng + link sang #2', async ({ page }) => {
+    await login(page);
+    await page.goto('/tom-tat-nam-vien');
+    await expect(page.getByRole('heading', { name: /Tóm tắt đợt nằm viện/ })).toBeVisible();
+    await expect(page.getByText(/không phải bản tóm tắt ra viện lâm sàng/i).first()).toBeVisible();
+    await page.getByLabel('Số nội trú (zyh) hoặc số thẻ (kh)').fill('01000');
+    await page.getByRole('button', { name: 'Xem tóm tắt đợt nằm viện' }).click();
+    const result = page.getByTestId('in-hos-summary-result');
+    // Khung hành chính thật (zyh 01000) — giữ giá trị thô, không tự dịch.
+    const admin = page.getByTestId('in-hos-summary-admin');
+    await expect(admin).toContainText('阿炳');
+    await expect(admin).toContainText('01000');
+    await expect(admin).toContainText('10000');
+    await expect(admin).toContainText('Khu 1 Khoa Noi');
+    await expect(admin).toContainText('16/10/2024');
+    await expect(admin).toContainText('24/10/2024');
+    await expect(admin).toContainText('Tu chi tra');
+    await expect(admin).toContainText('Đã xuất viện');
+    // 2 khối chờ dữ liệu thật: rỗng đúng, không bịa số tiền / xét nghiệm.
+    await expect(page.getByTestId('in-hos-summary-bills')).toContainText('Chưa có hóa đơn chưa thanh toán cho đợt này');
+    await expect(page.getByTestId('in-hos-summary-bills')).not.toContainText('0 ₫');
+    await expect(page.getByTestId('in-hos-summary-lis')).toContainText('Chưa có báo cáo xét nghiệm trong đợt này');
+    // Panel chặn thanh toán/quyết toán ra viện hiện đúng, không nút giả.
+    await expect(result.getByTestId('blocked-panel').first()).toHaveAttribute('data-block-kind', 'BLOCKED-NO-API');
+    // Link sang #2: mã zyh điền sẵn ở trang tra cứu tổng hợp.
+    await admin.getByRole('link', { name: 'Xem tra cứu tổng hợp bệnh nhân này' }).click();
+    await expect(page).toHaveURL(/\/tra-cuu-benh-nhan\?code=01000/);
+    await expect(page.getByLabel('Mã tra cứu (kh / mzh / zyh)')).toHaveValue('01000');
+  });
+
+  test('zyh không có -> tóm tắt rỗng thật, không bịa đợt nằm viện', async ({ page }) => {
+    await login(page);
+    await page.goto('/tom-tat-nam-vien');
+    await page.getByLabel('Số nội trú (zyh) hoặc số thẻ (kh)').fill('99999999');
+    await page.getByRole('button', { name: 'Xem tóm tắt đợt nằm viện' }).click();
+    await expect(page.getByTestId('in-hos-summary-result')).toContainText('Không tìm thấy đợt nằm viện nào');
+    await expect(page.getByTestId('in-hos-summary-admin')).toHaveCount(0);
+  });
+});
