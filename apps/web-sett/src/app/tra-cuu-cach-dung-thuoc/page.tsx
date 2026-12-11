@@ -1,0 +1,31 @@
+import { Shell } from '@/components/Shell';
+import { DrugUsageDictionary } from '@/components/DrugUsageDictionary';
+import { requireOperator } from '@/lib/require-operator';
+
+export const dynamic = 'force-dynamic';
+
+/**
+ * /tra-cuu-cach-dung-thuoc — Tra cứu cách dùng thuốc, TỪ ĐIỂN DANH MỤC (tính năng #8, dot-9).
+ * Dữ liệu THẬT qua BFF đã có /api/drug-usage + /api/drug-formulations
+ * (BaseAPI AllowAnonymous GetMediUsageList 43 dòng + GetDrugFormulationUsageList 36 dòng).
+ * Đây KHÔNG phải đơn thuốc của bệnh nhân: không có liều cụ thể, không tác dụng
+ * phụ/lưu ý, không refill. Tên dạng bào chế (jxCode) không có nguồn đọc công
+ * khai nên hiển thị mã thô.
+ */
+export default async function TraCuuCachDungThuocPage() {
+  const operator = await requireOperator();
+  return (
+    <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
+      <h1 className="text-2xl font-bold text-slate-900">Tra cứu cách dùng thuốc</h1>
+      <p className="mt-1 text-sm text-slate-600">
+        Từ điển danh mục cách dùng thuốc và dạng bào chế dùng kèm — để dược sĩ/bác sĩ tra cứu khi kê
+        đơn/phát thuốc, bệnh nhân đối chiếu tên cách dùng trên đơn. Đây là danh mục chung,{' '}
+        <strong>không phải đơn thuốc của một bệnh nhân</strong>: không có liều cụ thể cho từng người,
+        không có tác dụng phụ/lưu ý, không có chức năng xin cấp lại thuốc (refill).
+      </p>
+      <div className="mt-4">
+        <DrugUsageDictionary />
+      </div>
+    </Shell>
+  );
+}

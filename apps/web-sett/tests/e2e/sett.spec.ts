@@ -302,3 +302,56 @@ test.describe('Sett — bảng hàng đợi khám ngoại trú /hang-doi-kham (t
     await expect(board).toContainText('Đã gọi');
   });
 });
+
+test.describe('Sett — tra cứu cách dùng thuốc /tra-cuu-cach-dung-thuoc (tính năng #8, dot-9)', () => {
+  test('tự tải 43 cách dùng + 36 dạng bào chế, tìm kiếm + lọc yplx + empty + join hiển thị đúng', async ({ page }) => {
+    await login(page);
+    await page.goto('/tra-cuu-cach-dung-thuoc');
+    await expect(page.getByRole('heading', { name: /Tra cứu cách dùng thuốc/ })).toBeVisible();
+    await expect(page.getByText(/không phải đơn thuốc của một bệnh nhân/)).toBeVisible();
+    const usage = page.getByTestId('drug-usage-board');
+    const forms = page.getByTestId('drug-formulation-board');
+    // Tự tải khi mở trang: 43 cách dùng thật (30 tây + 13 đông), 36 dạng bào chế.
+    await expect(usage.getByTestId('drug-usage-row').first()).toBeVisible();
+    await expect(page.getByText('Tổng 43 cách dùng')).toBeVisible();
+    await expect(usage.getByTestId('drug-usage-row')).toHaveCount(10);
+    await expect(usage.getByTestId('drug-usage-pageinfo')).toContainText('Trang 1 / 5');
+    await expect(forms.getByTestId('drug-formulation-row').first()).toBeVisible();
+    await expect(page.getByText('Tổng 36 dạng bào chế')).toBeVisible();
+    // Join hiển thị đúng: các dạng bào chế kèm tên cách dùng đã join ("Uong"
+    // có trong danh sách của 34/36 dạng; jxCode 33 chỉ có 13 tên đông y).
+    await expect(forms).toContainText('Uong');
+    await expect(forms.getByRole('row', { name: /Uong/ }).first()).toBeVisible();
+    // Phân trang bảng cách dùng: sang trang 2.
+    await usage.getByRole('button', { name: 'Trang sau' }).click();
+    await expect(usage.getByTestId('drug-usage-pageinfo')).toContainText('Trang 2 / 5');
+    await usage.getByRole('button', { name: 'Trang trước' }).click();
+    await expect(usage.getByTestId('drug-usage-pageinfo')).toContainText('Trang 1 / 5');
+    // Tìm kiếm "Sac truoc": đúng 1 cách dùng (yfCode 00001, đông y) + chỉ dạng
+    // bào chế jxCode 33 chứa mã 00001 trong chuỗi yfCode của nó.
+    await page.getByPlaceholder(/Ví dụ: Sac truoc/).fill('Sac truoc');
+    await page.getByRole('button', { name: 'Tìm', exact: true }).click();
+    await expect(usage.getByTestId('drug-usage-row')).toHaveCount(1);
+    await expect(usage).toContainText('Sac truoc');
+    await expect(forms.getByTestId('drug-formulation-row')).toHaveCount(1);
+    await expect(forms.getByRole('row', { name: /Sac truoc/ })).toHaveCount(1);
+    await expect(forms.getByRole('row', { name: /Sac truoc/ }).first()).toContainText('Goi sac');
+    // Empty thật: từ khóa không khớp.
+    await page.getByPlaceholder(/Ví dụ: Sac truoc/).fill('khong-co-cach-dung-nay');
+    await page.getByRole('button', { name: 'Tìm', exact: true }).click();
+    await expect(usage.getByTestId('drug-usage-empty')).toContainText('Không tìm thấy cách dùng thuốc nào');
+    await expect(forms.getByTestId('drug-formulation-empty')).toContainText('Không tìm thấy dạng bào chế nào');
+    // Lọc thuốc đông y: 13 cách dùng + chỉ 1 dạng bào chế (jxCode 33).
+    await page.getByPlaceholder(/Ví dụ: Sac truoc/).fill('');
+    await page.getByRole('button', { name: 'Tìm', exact: true }).click();
+    await page.getByRole('button', { name: /Thuốc đông y/ }).click();
+    await expect(page.getByText('Tổng 13 cách dùng')).toBeVisible();
+    await expect(usage.getByTestId('drug-usage-row')).toHaveCount(10);
+    await expect(page.getByText('Tổng 1 dạng bào chế')).toBeVisible();
+    await expect(forms.getByTestId('drug-formulation-row')).toHaveCount(1);
+    // Lọc thuốc tây: 30 cách dùng, dạng bào chế còn 35 (trừ jxCode 33).
+    await page.getByRole('button', { name: /Thuốc tây/ }).click();
+    await expect(page.getByText('Tổng 30 cách dùng')).toBeVisible();
+    await expect(page.getByText('Tổng 35 dạng bào chế')).toBeVisible();
+  });
+});

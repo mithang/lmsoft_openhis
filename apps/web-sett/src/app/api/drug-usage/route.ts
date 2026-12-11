@@ -1,11 +1,16 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getMediUsageList } from '@/lib/baseapi';
 import { getSession, SESSION_COOKIE } from '@/lib/session';
+import { filterDrugUsage } from '@/lib/drug-usage-dict';
+import type { YplxFilter } from '@/lib/drug-usage-dict';
 
 /**
  * GET /api/drug-usage?q=&page=&rows=&yplx= — cách dùng thuốc thật từ BaseAPI.
  * API gốc không có phân trang: BFF lọc + phân trang trên danh sách trả về
  * (ghi rõ trong response: `pagedByBff: true`).
+ * LƯU Ý (dot-9): service gốc chỉ áp dụng `yplx` khi gửi kèm `code`
+ * (SysMedicineService.cs:77-85) nên BFF PHẢI tự lọc yplx phía client —
+ * trước dot-9 route này nhận yplx nhưng không lọc, trả đủ 43 dòng.
  */
 export async function GET(req: NextRequest) {
   if (!getSession(req.cookies.get(SESSION_COOKIE)?.value)) {
@@ -15,12 +20,11 @@ export async function GET(req: NextRequest) {
   const q = (sp.get('q') ?? '').trim().toLowerCase();
   const page = Math.max(1, Number(sp.get('page') ?? '1') || 1);
   const rows = Math.min(50, Math.max(1, Number(sp.get('rows') ?? '10') || 10));
-  const yplx = sp.get('yplx') ? Number(sp.get('yplx')) : undefined;
+  const rawYplx = sp.get('yplx') ?? '';
+  const yplx: YplxFilter = rawYplx === '1' || rawYplx === '2' ? rawYplx : '';
   try {
-    const all = await getMediUsageList(undefined, yplx);
-    const filtered = q
-      ? all.filter((r) => `${r.yfmc ?? ''} ${r.yfCode ?? ''} ${r.py ?? ''}`.toLowerCase().includes(q))
-      : all;
+    const all = await getMediUsageList();
+    const filtered = filterDrugUsage(all, q, yplx);
     const total = filtered.length;
     const pageRows = filtered.slice((page - 1) * rows, page * rows);
     return NextResponse.json({ ok: true, pagedByBff: true, data: { rows: pageRows, total, page, records: total } });
