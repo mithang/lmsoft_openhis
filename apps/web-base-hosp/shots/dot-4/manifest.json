@@ -1,0 +1,359 @@
+{
+  "base_url": "http://127.0.0.1:3533",
+  "pages": [
+    {
+      "slug": "00-login",
+      "route": "/login",
+      "desktop_overflow_px": 0,
+      "mobile_overflow_px": 0
+    },
+    {
+      "slug": "01-dashboard",
+      "route": "/",
+      "desktop_overflow_px": 0,
+      "mobile_overflow_px": 0
+    },
+    {
+      "slug": "02-gioi-thieu",
+      "route": "/gioi-thieu",
+      "desktop_overflow_px": 0,
+      "mobile_overflow_px": 0
+    },
+    {
+      "slug": "03-chon-co-so",
+      "route": "/chon-co-so",
+      "desktop_overflow_px": 0,
+      "mobile_overflow_px": 0
+    },
+    {
+      "slug": "04-thong-bao",
+      "route": "/thong-bao",
+      "desktop_overflow_px": 0,
+      "mobile_overflow_px": 0
+    },
+    {
+      "slug": "05-to-chuc",
+      "route": "/to-chuc",
+      "desktop_overflow_px": 0,
+      "mobile_overflow_px": 0
+    },
+    {
+      "slug": "06-khoa-phong",
+      "route": "/to-chuc/khoa-phong",
+      "desktop_overflow_px": 0,
+      "mobile_overflow_px": 0
+    },
+    {
+      "slug": "07-nhan-vien",
+      "route": "/to-chuc/nhan-vien",
+      "desktop_overflow_px": 0,
+      "mobile_overflow_px": 0
+    },
+    {
+      "slug": "08-chuc-vu",
+      "route": "/to-chuc/chuc-vu",
+      "desktop_overflow_px": 0,
+      "mobile_overflow_px": 0
+    },
+    {
+      "slug": "09-vai-tro",
+      "route": "/to-chuc/vai-tro",
+      "desktop_overflow_px": 0,
+      "mobile_overflow_px": 0
+    },
+    {
+      "slug": "10-phan-quyen",
+      "route": "/to-chuc/phan-quyen",
+      "desktop_overflow_px": 0,
+      "mobile_overflow_px": 0
+    },
+    {
+      "slug": "11-nguoi-dung",
+      "route": "/to-chuc/nguoi-dung",
+      "desktop_overflow_px": 0,
+      "mobile_overflow_px": 0
+    },
+    {
+      "slug": "12-menu",
+      "route": "/to-chuc/menu",
+      "desktop_overflow_px": 0,
+      "mobile_overflow_px": 0
+    },
+    {
+      "slug": "13-nut-chuc-nang",
+      "route": "/to-chuc/nut-chuc-nang",
+      "desktop_overflow_px": 0,
+      "mobile_overflow_px": 0
+    },
+    {
+      "slug": "14-ung-dung",
+      "route": "/to-chuc/ung-dung",
+      "desktop_overflow_px": 0,
+      "mobile_overflow_px": 0
+    },
+    {
+      "slug": "15-to-hop",
+      "route": "/to-chuc/to-hop",
+      "desktop_overflow_px": 0,
+      "mobile_overflow_px": 0
+    },
+    {
+      "slug": "16-du-an",
+      "route": "/to-chuc/du-an",
+      "desktop_overflow_px": 0,
+      "mobile_overflow_px": 0
+    },
+    {
+      "slug": "17-tu-dien",
+      "route": "/tu-dien",
+      "desktop_overflow_px": 0,
+      "mobile_overflow_px": 0
+    },
+    {
+      "slug": "18-loai-tu-dien",
+      "route": "/tu-dien/loai-tu-dien",
+      "desktop_overflow_px": 0,
+      "mobile_overflow_px": 0
+    },
+    {
+      "slug": "19-dan-toc",
+      "route": "/du-lieu-co-ban/dan-toc",
+      "desktop_overflow_px": 0,
+      "mobile_overflow_px": 0
+    },
+    {
+      "slug": "20-quoc-tich",
+      "route": "/du-lieu-co-ban/quoc-tich",
+      "desktop_overflow_px": 0,
+      "mobile_overflow_px": 0
+    },
+    {
+      "slug": "21-chan-doan",
+      "route": "/du-lieu-co-ban/chan-doan",
+      "desktop_overflow_px": 0,
+      "mobile_overflow_px": 0
+    },
+    {
+      "slug": "22-chung-hau-dong-y",
+      "route": "/du-lieu-co-ban/chung-hau-dong-y",
+      "desktop_overflow_px": 0,
+      "mobile_overflow_px": 0
+    },
+    {
+      "slug": "23-cach-dung-thuoc",
+      "route": "/du-lieu-co-ban/cach-dung-thuoc",
+      "desktop_overflow_px": 0,
+      "mobile_overflow_px": 0
+    },
+    {
+      "slug": "24-dang-bao-che",
+      "route": "/du-lieu-co-ban/dang-bao-che",
+      "desktop_overflow_px": 0,
+      "mobile_overflow_px": 0
+    },
+    {
+      "slug": "25-don-vi-thuoc",
+      "route": "/du-lieu-co-ban/don-vi-thuoc",
+      "desktop_overflow_px": 0,
+      "mobile_overflow_px": 0
+    },
+    {
+      "slug": "26-phan-loai-thuoc",
+      "route": "/du-lieu-co-ban/phan-loai-thuoc",
+      "desktop_overflow_px": 0,
+      "mobile_overflow_px": 0
+    },
+    {
+      "slug": "27-phuong-thuc-nhap-xuat",
+      "route": "/du-lieu-co-ban/phuong-thuc-nhap-xuat",
+      "desktop_overflow_px": 0,
+      "mobile_overflow_px": 0
+    },
+    {
+      "slug": "28-thuoc",
+      "route": "/du-lieu-co-ban/thuoc",
+      "desktop_overflow_px": 0,
+      "mobile_overflow_px": 0
+    },
+    {
+      "slug": "29-nha-cung-cap-thuoc",
+      "route": "/du-lieu-co-ban/nha-cung-cap-thuoc",
+      "desktop_overflow_px": 0,
+      "mobile_overflow_px": 0
+    },
+    {
+      "slug": "30-khoa-duoc",
+      "route": "/du-lieu-co-ban/khoa-duoc",
+      "desktop_overflow_px": 0,
+      "mobile_overflow_px": 0
+    },
+    {
+      "slug": "31-cua-so-phat-thuoc",
+      "route": "/du-lieu-co-ban/cua-so-phat-thuoc",
+      "desktop_overflow_px": 0,
+      "mobile_overflow_px": 0
+    },
+    {
+      "slug": "32-loai-khang-sinh",
+      "route": "/du-lieu-co-ban/loai-khang-sinh",
+      "desktop_overflow_px": 0,
+      "mobile_overflow_px": 0
+    },
+    {
+      "slug": "33-don-thuoc-dien-tu",
+      "route": "/du-lieu-co-ban/don-thuoc-dien-tu",
+      "desktop_overflow_px": 0,
+      "mobile_overflow_px": 0
+    },
+    {
+      "slug": "34-phan-loai-phi",
+      "route": "/thanh-toan/phan-loai-phi",
+      "desktop_overflow_px": 0,
+      "mobile_overflow_px": 0
+    },
+    {
+      "slug": "35-danh-muc-phan-loai-phi",
+      "route": "/thanh-toan/danh-muc-phan-loai-phi",
+      "desktop_overflow_px": 0,
+      "mobile_overflow_px": 0
+    },
+    {
+      "slug": "36-hang-muc-phi",
+      "route": "/thanh-toan/hang-muc-phi",
+      "desktop_overflow_px": 0,
+      "mobile_overflow_px": 0
+    },
+    {
+      "slug": "37-quan-he-phan-loai-phi",
+      "route": "/thanh-toan/quan-he-phan-loai-phi",
+      "desktop_overflow_px": 0,
+      "mobile_overflow_px": 0
+    },
+    {
+      "slug": "38-tan-suat-y-lenh",
+      "route": "/thanh-toan/tan-suat-y-lenh",
+      "desktop_overflow_px": 0,
+      "mobile_overflow_px": 0
+    },
+    {
+      "slug": "39-phan-loai-bao-hiem-nong-nghiep",
+      "route": "/thanh-toan/phan-loai-bao-hiem-nong-nghiep",
+      "desktop_overflow_px": 0,
+      "mobile_overflow_px": 0
+    },
+    {
+      "slug": "40-phan-loai-phi-benh-an",
+      "route": "/thanh-toan/phan-loai-phi-benh-an",
+      "desktop_overflow_px": 0,
+      "mobile_overflow_px": 0
+    },
+    {
+      "slug": "41-uy-quyen-thuoc",
+      "route": "/thanh-toan/uy-quyen-thuoc",
+      "desktop_overflow_px": 0,
+      "mobile_overflow_px": 0
+    },
+    {
+      "slug": "42-quan-he-uy-quyen-thuoc",
+      "route": "/thanh-toan/quan-he-uy-quyen-thuoc",
+      "desktop_overflow_px": 0,
+      "mobile_overflow_px": 0
+    },
+    {
+      "slug": "43-khu-phong",
+      "route": "/thanh-toan/khu-phong",
+      "desktop_overflow_px": 0,
+      "mobile_overflow_px": 0
+    },
+    {
+      "slug": "44-phong-benh",
+      "route": "/thanh-toan/phong-benh",
+      "desktop_overflow_px": 0,
+      "mobile_overflow_px": 0
+    },
+    {
+      "slug": "45-giuong-benh",
+      "route": "/thanh-toan/giuong-benh",
+      "desktop_overflow_px": 0,
+      "mobile_overflow_px": 0
+    },
+    {
+      "slug": "46-du-lieu-bao-hiem-y-te",
+      "route": "/thanh-toan/du-lieu-bao-hiem-y-te",
+      "desktop_overflow_px": 0,
+      "mobile_overflow_px": 0
+    },
+    {
+      "slug": "47-co-so-bao-hiem-y-te",
+      "route": "/thanh-toan/co-so-bao-hiem-y-te",
+      "desktop_overflow_px": 0,
+      "mobile_overflow_px": 0
+    },
+    {
+      "slug": "48-phan-loai-phi-phuc-hoi",
+      "route": "/phuc-hoi/phan-loai-phi",
+      "desktop_overflow_px": 0,
+      "mobile_overflow_px": 0
+    },
+    {
+      "slug": "49-hang-muc-phi-phuc-hoi",
+      "route": "/phuc-hoi/hang-muc-phi",
+      "desktop_overflow_px": 0,
+      "mobile_overflow_px": 0
+    },
+    {
+      "slug": "50-doi-chieu-hang-muc",
+      "route": "/phuc-hoi/doi-chieu-hang-muc",
+      "desktop_overflow_px": 0,
+      "mobile_overflow_px": 0
+    },
+    {
+      "slug": "51-loai-san-pham",
+      "route": "/san-pham/loai-san-pham",
+      "desktop_overflow_px": 0,
+      "mobile_overflow_px": 0
+    },
+    {
+      "slug": "52-don-vi-san-pham",
+      "route": "/san-pham/don-vi-san-pham",
+      "desktop_overflow_px": 0,
+      "mobile_overflow_px": 0
+    },
+    {
+      "slug": "53-phuong-thuc-nhap-xuat-sp",
+      "route": "/san-pham/phuong-thuc-nhap-xuat",
+      "desktop_overflow_px": 0,
+      "mobile_overflow_px": 0
+    },
+    {
+      "slug": "54-cau-hinh-toan-cuc",
+      "route": "/he-thong/cau-hinh-toan-cuc",
+      "desktop_overflow_px": 0,
+      "mobile_overflow_px": 0
+    },
+    {
+      "slug": "55-dang-ky-truy-cap",
+      "route": "/he-thong/dang-ky-truy-cap",
+      "desktop_overflow_px": 0,
+      "mobile_overflow_px": 0
+    },
+    {
+      "slug": "56-bao-cao",
+      "route": "/he-thong/bao-cao",
+      "desktop_overflow_px": 0,
+      "mobile_overflow_px": 0
+    },
+    {
+      "slug": "57-thu-vien-chung",
+      "route": "/he-thong/thu-vien-chung",
+      "desktop_overflow_px": 0,
+      "mobile_overflow_px": 0
+    },
+    {
+      "slug": "58-tu-van",
+      "route": "/he-thong/tu-van",
+      "desktop_overflow_px": 0,
+      "mobile_overflow_px": 0
+    }
+  ]
+}
