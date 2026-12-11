@@ -1,0 +1,434 @@
+'use client';
+
+import { useState } from 'react';
+import { AppButton, AppTable } from '@his-next/ui-web';
+import { BlockedPanel } from './BlockedPanel';
+import { BLOCKED_INTEGRATIONS } from '@/lib/blocked';
+import { formatCountVi, formatDateTimeVi, formatDecimalVi, formatVND } from '@/lib/money';
+import { dedupeRows, lookupQuerySets, normalizeLookupCode, orderNoOf, sqdhOf, type Row } from '@/lib/patient-lookup';
+
+type SectionData = { rows: Row[]; note: string | null };
+type Sections = Record<string, SectionData>;
+
+const SECTION_ORDER = ['registration', 'reg-record', 'orders', 'in-hos-patients', 'in-hos-bill-unpaid', 'lis-report'] as const;
+
+const SECTION_META: Record<string, { title: string; empty: string }> = {
+  registration: { title: 'Đăng ký chờ khám — số thứ tự, khoa, bác sĩ, giờ đăng ký', empty: 'Không có ca chờ khám khớp mã này.' },
+  'reg-record': { title: 'Hồ sơ đăng ký — phí khám đã trả (ghf / zlf)', empty: 'Không có hồ sơ đăng ký khớp mã này.' },
+  orders: { title: 'Đơn hàng', empty: 'Không tìm thấy đơn hàng — demo chưa có đơn hàng nào, không có đơn khớp là kết quả đúng.' },
+  'in-hos-patients': { title: 'Bệnh nhân nội trú', empty: 'Không có bệnh nhân nội trú khớp mã này.' },
+  'in-hos-bill-unpaid': { title: 'Hóa đơn nội trú chưa thanh toán', empty: 'Không có hóa đơn nội trú chưa thanh toán khớp mã này.' },
+  'lis-report': { title: 'Kết quả xét nghiệm', empty: 'Không tìm thấy báo cáo xét nghiệm — demo chưa có báo cáo xét nghiệm nào, không có báo cáo khớp là kết quả đúng.' },
+};
+
+function blockedById(id: string) {
+  return BLOCKED_INTEGRATIONS.find((b) => b.id === id);
+}
+
+/**
+ * Cổng tra cứu bệnh nhân tự phục vụ (bản nội bộ — tính năng #2, nghiên cứu
+ * 2026-12-12). 1 ô nhập kh/mzh/zyh -> 6 khối kết quả trong 1 màn hình, gọi
+ * CHỈ các BFF đã có sẵn (8/8 endpoint đọc Sett.API 7002, xem
+ * lib/patient-lookup.ts — fan-out + gộp, không endpoint mới, không endpoint
+ * ghi). Mỗi BFF trả 40004 "không có bản ghi" thì khối đó rỗng thật.
+ *
+ * Hiển thị field thật đã biết (ghf/zlf tiền VND vi-VN, queno, ksmc, ysxm,
+ * ghsj); các khối passthrough (đơn hàng, nợ nội trú, xét nghiệm) render đúng
+ * key/value Sett.API trả về như /tra-cuu-xet-nghiem đã làm — không hardcode
+ * tên cột tiền. Nút thanh toán/đặt lịch KHÔNG có dạng bấm được: chỉ panel
+ * chặn thật sett-write / sett-booking (xem lib/blocked.ts).
+ */
+export function PatientLookup() {
+  const [code, setCode] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [detailLoading, setDetailLoading] = useState(false);
+  const [sections, setSections] = useState<Sections | null>(null);
+  const [searchedCode, setSearchedCode] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [orderDetail, setOrderDetail] = useState<{ orderNo: string; rows: Row[]; note: string | null } | null>(null);
+  const [orderDetailError, setOrderDetailError] = useState<string | null>(null);
+  const [lisDetail, setLisDetail] = useState<{ sqdh: string; rows: Row[]; note: string | null } | null>(null);
+  const [lisDetailError, setLisDetailError] = useState<string | null>(null);
+  /** ywlx theo từng sqdh (1 ngoại trú / 2 nội trú) — chi tiết LIS bắt buộc đúng ywlx của dòng gốc. */
+  const [lisYwlxBySqdh, setLisYwlxBySqdh] = useState<Record<string, '1' | '2'>>({});
+
+  const val = (v: unknown): string => {
+    if (v === null || v === undefined) return '—';
+    if (typeof v === 'number') return Number.isInteger(v) ? formatCountVi(v) : formatDecimalVi(v, 2);
+    if (typeof v === 'boolean') return v ? 'Có' : 'Không';
+    return String(v);
+  };
+
+  /** Cột bảng = hợp các key Sett.API trả về (thứ tự xuất hiện), không đoán trước. */
+  const columnsOf = (rs: Row[]) => {
+    const keys: string[] = [];
+    for (const r of rs) for (const k of Object.keys(r)) if (!keys.includes(k)) keys.push(k);
+    return keys.map((k) => ({ key: k, header: k, render: (r: Row) => val(r[k]) }));
+  };
+
+  async function fetchJson(url: string): Promise<{ ok: boolean; data?: unknown; note?: string; error?: string }> {
+    const res = await fetch(url);
+    return (await res.json()) as { ok: boolean; data?: unknown; note?: string; error?: string };
+  }
+
+  async function onSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    const c = normalizeLookupCode(code);
+    if (!c) {
+      setError('Nhập mã thẻ (kh), số khám bệnh (mzh) hoặc số nhập viện (zyh) để tra cứu.');
+      return;
+    }
+    setLoading(true);
+    setError(null);
+    setSections(null);
+    setSearchedCode(null);
+    setOrderDetail(null);
+    setOrderDetailError(null);
+    setLisDetail(null);
+    setLisDetailError(null);
+    setLisYwlxBySqdh({});
+    try {
+      const calls = lookupQuerySets(c);
+      const results = await Promise.all(
+        calls.map(async (call) => {
+          try {
+            const json = await fetchJson(call.url);
+            if (json.ok && Array.isArray(json.data)) return { section: call.section, rows: json.data as Row[], note: json.note ?? null, url: call.url };
+            // BFF registration trả {list, pagination}; các BFF còn lại trả mảng.
+            if (json.ok && json.data && typeof json.data === 'object' && Array.isArray((json.data as { list?: unknown[] }).list)) {
+              return { section: call.section, rows: (json.data as { list: Row[] }).list, note: json.note ?? null, url: call.url };
+            }
+            // 40004 "không có bản ghi" đã được BFF chuyển thành [] ở 7/8 BFF;
+            // reg-record trả 502 kèm code 40004 thì coi là rỗng thật, không phải lỗi chặn.
+            return { section: call.section, rows: [] as Row[], note: json.note ?? json.error ?? null, url: call.url };
+          } catch {
+            return { section: call.section, rows: [] as Row[], note: 'Không kết nối được máy chủ BFF cho phần này.', url: call.url };
+          }
+        }),
+      );
+      const merged: Sections = {};
+      for (const s of SECTION_ORDER) {
+        const parts = results.filter((r) => r.section === s);
+        merged[s] = { rows: dedupeRows(parts.flatMap((p) => p.rows)), note: parts.map((p) => p.note).find((n) => n) ?? null };
+      }
+      // Ghi nhớ ywlx gốc của từng báo cáo xét nghiệm để tra chi tiết đúng.
+      const ywlxMap: Record<string, '1' | '2'> = {};
+      for (const p of results.filter((r) => r.section === 'lis-report')) {
+        const ywlx = new URLSearchParams(p.url.split('?')[1] ?? '').get('ywlx');
+        if (ywlx !== '1' && ywlx !== '2') continue;
+        for (const row of p.rows) {
+          const sqdh = sqdhOf(row);
+          if (sqdh && !ywlxMap[sqdh]) ywlxMap[sqdh] = ywlx;
+        }
+      }
+      setLisYwlxBySqdh(ywlxMap);
+      setSections(merged);
+      setSearchedCode(c);
+    } catch {
+      setError('Không kết nối được máy chủ BFF, vui lòng thử lại');
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function fetchOrderDetail(orderNo: string) {
+    setDetailLoading(true);
+    setOrderDetailError(null);
+    setOrderDetail(null);
+    try {
+      const json = await fetchJson(`/api/sett/order-detail?${new URLSearchParams({ orderNo }).toString()}`);
+      if (!json.ok || !Array.isArray(json.data)) {
+        setOrderDetailError(json.error ?? 'Không tải được chi tiết đơn hàng');
+        return;
+      }
+      setOrderDetail({ orderNo, rows: json.data as Row[], note: json.note ?? null });
+    } catch {
+      setOrderDetailError('Không kết nối được máy chủ BFF, vui lòng thử lại');
+    } finally {
+      setDetailLoading(false);
+    }
+  }
+
+  async function fetchLisDetail(sqdh: string, ywlx: '1' | '2') {
+    setDetailLoading(true);
+    setLisDetailError(null);
+    setLisDetail(null);
+    try {
+      const json = await fetchJson(`/api/sett/lis-report-detail?${new URLSearchParams({ sqdh, ywlx }).toString()}`);
+      if (!json.ok || !Array.isArray(json.data)) {
+        setLisDetailError(json.error ?? 'Không tải được chi tiết báo cáo');
+        return;
+      }
+      setLisDetail({ sqdh, rows: json.data as Row[], note: json.note ?? null });
+    } catch {
+      setLisDetailError('Không kết nối được máy chủ BFF, vui lòng thử lại');
+    } finally {
+      setDetailLoading(false);
+    }
+  }
+
+  const writeBlock = blockedById('sett-write');
+  const bookingBlock = blockedById('sett-booking');
+
+  return (
+    <div className="mt-4">
+      <form onSubmit={onSubmit} className="flex flex-col gap-4 rounded-md border border-slate-200 bg-white p-4" role="search">
+        <p className="text-sm text-slate-600">
+          Nhập một mã duy nhất — số thẻ (kh), số khám bệnh (mzh) hoặc số nhập viện (zyh) — hệ thống tra cứu chéo hồ sơ
+          đăng ký, số thứ tự chờ khám, đơn hàng, nợ nội trú và kết quả xét nghiệm trong một màn hình.
+        </p>
+        <label className="flex flex-col gap-1 text-sm font-medium text-slate-800">
+          Mã tra cứu (kh / mzh / zyh)
+          <input
+            value={code}
+            onChange={(e) => setCode(e.target.value)}
+            placeholder="Ví dụ: 10000 (số thẻ) hoặc 2410120860003 (số khám bệnh)"
+            className="min-h-[44px] rounded-md border border-slate-300 px-3 text-base outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-600"
+          />
+        </label>
+        <div>
+          <AppButton type="submit" disabled={loading}>
+            {loading ? 'Đang tra cứu...' : 'Tra cứu bệnh nhân'}
+          </AppButton>
+        </div>
+      </form>
+
+      {error ? (
+        <div data-testid="patient-lookup-result" className="mt-4">
+          <BlockedPanel
+            kind="BLOCKED-NO-API"
+            title="Chưa tải được dữ liệu"
+            endpoint="Sett.API 7002 — 8 endpoint đọc qua BFF /api/sett/*"
+            unlock="Kiểm tra Sett.API 7002 đang chạy; nhập đúng mã kh/mzh/zyh."
+          >
+            <p className="mt-2 text-sm text-slate-600">{error}</p>
+          </BlockedPanel>
+        </div>
+      ) : null}
+
+      {loading ? <p className="mt-4 text-sm text-slate-600">Đang tra cứu qua Sett.API — hồ sơ đăng ký, đơn hàng, nội trú, xét nghiệm...</p> : null}
+
+      {sections && searchedCode ? (
+        <div data-testid="patient-lookup-result" className="mt-4 flex flex-col gap-6">
+          <p className="text-sm text-slate-600">
+            Kết quả tra cứu cho mã <strong className="text-slate-900">{searchedCode}</strong> (dữ liệu thật từ Sett.API
+            7002 qua BFF — phần nào không có bản ghi khớp thì hiển thị rỗng thật, không phải lỗi).
+          </p>
+
+          <section data-testid="section-registration" aria-label="Đăng ký chờ khám">
+            <h2 className="text-lg font-semibold text-slate-900">{SECTION_META.registration.title}</h2>
+            <div className="mt-2 overflow-x-auto">
+              <AppTable
+                caption="Đăng ký chờ khám"
+                columns={[
+                  { key: 'mzh', header: 'Số khám bệnh (mzh)', render: (r: Row) => val(r.mzh) },
+                  { key: 'brxm', header: 'Họ tên (brxm)', render: (r: Row) => val(r.brxm) },
+                  { key: 'blh', header: 'Số bệnh án (blh)', render: (r: Row) => val(r.blh) },
+                  { key: 'ksmc', header: 'Khoa (ksmc)', render: (r: Row) => val(r.ksmc) },
+                  { key: 'ysxm', header: 'Bác sĩ (ysxm)', render: (r: Row) => val(r.ysxm) },
+                  { key: 'ghsj', header: 'Giờ đăng ký (ghsj)', render: (r: Row) => formatDateTimeVi(typeof r.ghsj === 'string' ? r.ghsj : null) },
+                  { key: 'mjzbzValue', header: 'Loại khám (mjzbz)', render: (r: Row) => val(r.mjzbzValue ?? r.mjzbz) },
+                  { key: 'brxzmc', header: 'Đối tượng (brxzmc)', render: (r: Row) => val(r.brxzmc) },
+                  { key: 'queno', header: 'Số thứ tự (queno)', render: (r: Row) => val(r.queno) },
+                ]}
+                rows={sections.registration.rows}
+                emptyTitle="Không có ca chờ khám khớp mã này"
+                emptyDescription={sections.registration.note ?? SECTION_META.registration.empty}
+              />
+            </div>
+            {sections.registration.rows.length === 0 && sections.registration.note ? <p className="mt-2 text-sm text-slate-600">Sett.API: {sections.registration.note}</p> : null}
+          </section>
+
+          <section data-testid="section-reg-record" aria-label="Hồ sơ đăng ký">
+            <h2 className="text-lg font-semibold text-slate-900">{SECTION_META['reg-record'].title}</h2>
+            <div className="mt-2 overflow-x-auto">
+              <AppTable
+                caption="Hồ sơ đăng ký"
+                columns={[
+                  { key: 'xm', header: 'Họ tên (xm)', render: (r: Row) => val(r.xm) },
+                  { key: 'mzh', header: 'Số khám bệnh (mzh)', render: (r: Row) => val(r.mzh) },
+                  { key: 'kh', header: 'Số thẻ (kh)', render: (r: Row) => val(r.kh) },
+                  { key: 'blh', header: 'Số bệnh án (blh)', render: (r: Row) => val(r.blh) },
+                  { key: 'ghf', header: 'Phí khám (ghf)', render: (r: Row) => formatVND(typeof r.ghf === 'number' ? r.ghf : null) },
+                  { key: 'zlf', header: 'Phí chẩn đoán (zlf)', render: (r: Row) => formatVND(typeof r.zlf === 'number' ? r.zlf : null) },
+                  { key: 'ghrq', header: 'Ngày đăng ký (ghrq)', render: (r: Row) => formatDateTimeVi(typeof r.ghrq === 'string' ? r.ghrq : null) },
+                  { key: 'brxz', header: 'Đối tượng (brxz)', render: (r: Row) => val(r.brxz) },
+                ]}
+                rows={sections['reg-record'].rows}
+                emptyTitle="Không có hồ sơ đăng ký khớp mã này"
+                emptyDescription={sections['reg-record'].note ?? SECTION_META['reg-record'].empty}
+              />
+            </div>
+            {sections['reg-record'].rows.length === 0 && sections['reg-record'].note ? <p className="mt-2 text-sm text-slate-600">Sett.API: {sections['reg-record'].note}</p> : null}
+          </section>
+
+          <section data-testid="section-orders" aria-label="Đơn hàng">
+            <h2 className="text-lg font-semibold text-slate-900">{SECTION_META.orders.title}</h2>
+            <div className="mt-2 overflow-x-auto">
+              <AppTable
+                caption="Đơn hàng"
+                columns={[
+                  ...columnsOf(sections.orders.rows),
+                  {
+                    key: '__detail',
+                    header: 'Chi tiết',
+                    render: (r: Row) => {
+                      const orderNo = orderNoOf(r);
+                      return orderNo ? (
+                        <AppButton type="button" disabled={detailLoading} onClick={() => fetchOrderDetail(orderNo)}>
+                          Xem chi tiết
+                        </AppButton>
+                      ) : (
+                        '—'
+                      );
+                    },
+                  },
+                ]}
+                rows={sections.orders.rows}
+                emptyTitle="Không tìm thấy đơn hàng"
+                emptyDescription={sections.orders.note ?? SECTION_META.orders.empty}
+              />
+            </div>
+            {sections.orders.rows.length === 0 && sections.orders.note ? <p className="mt-2 text-sm text-slate-600">Sett.API: {sections.orders.note}</p> : null}
+          </section>
+
+          {orderDetailError ? (
+            <div data-testid="order-detail-result" className="mt-4">
+              <BlockedPanel
+                kind="BLOCKED-NO-API"
+                title="Chưa tải được chi tiết đơn hàng"
+                endpoint="Sett.API 7002 — POST api/OrderCenter/OrderDetailQuery"
+                unlock="Kiểm tra Sett.API 7002 đang chạy; OrderNo phải là số đơn có trong đơn hàng."
+              >
+                <p className="mt-2 text-sm text-slate-600">{orderDetailError}</p>
+              </BlockedPanel>
+            </div>
+          ) : null}
+          {orderDetail ? (
+            <div data-testid="order-detail-result" className="mt-4">
+              <h2 className="text-lg font-semibold text-slate-900">Chi tiết đơn hàng — {orderDetail.orderNo}</h2>
+              <div className="mt-2 overflow-x-auto">
+                <AppTable
+                  caption="Chi tiết đơn hàng"
+                  columns={columnsOf(orderDetail.rows)}
+                  rows={orderDetail.rows}
+                  emptyTitle="Không tìm thấy chi tiết đơn hàng"
+                  emptyDescription={orderDetail.note ?? 'Đơn này không có chi tiết — kết quả đúng, không phải lỗi.'}
+                />
+              </div>
+              {orderDetail.note ? <p className="mt-2 text-sm text-slate-600">Sett.API: {orderDetail.note}</p> : null}
+            </div>
+          ) : null}
+
+          <section data-testid="section-in-hos" aria-label="Bệnh nhân nội trú">
+            <h2 className="text-lg font-semibold text-slate-900">{SECTION_META['in-hos-patients'].title}</h2>
+            <div className="mt-2 overflow-x-auto">
+              <AppTable
+                caption="Bệnh nhân nội trú"
+                columns={[
+                  { key: 'zyh', header: 'Số nhập viện (zyh)', render: (r: Row) => val(r.zyh) },
+                  { key: 'xm', header: 'Họ tên (xm)', render: (r: Row) => val(r.xm) },
+                  { key: 'kh', header: 'Số thẻ (kh)', render: (r: Row) => val(r.kh) },
+                  { key: 'bqmc', header: 'Khoa (bqmc)', render: (r: Row) => val(r.bqmc) },
+                  { key: 'cw', header: 'Giường (cw)', render: (r: Row) => val(r.cw) },
+                  { key: 'ryrq', header: 'Ngày nhập viện (ryrq)', render: (r: Row) => formatDateTimeVi(typeof r.ryrq === 'string' ? r.ryrq : null) },
+                  { key: 'zyts', header: 'Số ngày nằm viện (zyts)', render: (r: Row) => val(r.zyts) },
+                ]}
+                rows={sections['in-hos-patients'].rows}
+                emptyTitle="Không có bệnh nhân nội trú khớp mã này"
+                emptyDescription={sections['in-hos-patients'].note ?? SECTION_META['in-hos-patients'].empty}
+              />
+            </div>
+            {sections['in-hos-patients'].rows.length === 0 && sections['in-hos-patients'].note ? <p className="mt-2 text-sm text-slate-600">Sett.API: {sections['in-hos-patients'].note}</p> : null}
+          </section>
+
+          <section data-testid="section-in-hos-bill" aria-label="Hóa đơn nội trú chưa thanh toán">
+            <h2 className="text-lg font-semibold text-slate-900">{SECTION_META['in-hos-bill-unpaid'].title}</h2>
+            <div className="mt-2 overflow-x-auto">
+              <AppTable
+                caption="Hóa đơn nội trú chưa thanh toán"
+                columns={columnsOf(sections['in-hos-bill-unpaid'].rows)}
+                rows={sections['in-hos-bill-unpaid'].rows}
+                emptyTitle="Không có hóa đơn nội trú chưa thanh toán"
+                emptyDescription={sections['in-hos-bill-unpaid'].note ?? SECTION_META['in-hos-bill-unpaid'].empty}
+              />
+            </div>
+            {sections['in-hos-bill-unpaid'].rows.length === 0 && sections['in-hos-bill-unpaid'].note ? <p className="mt-2 text-sm text-slate-600">Sett.API: {sections['in-hos-bill-unpaid'].note}</p> : null}
+          </section>
+
+          <section data-testid="section-lis-report" aria-label="Kết quả xét nghiệm">
+            <h2 className="text-lg font-semibold text-slate-900">{SECTION_META['lis-report'].title}</h2>
+            <div className="mt-2 overflow-x-auto">
+              <AppTable
+                caption="Báo cáo xét nghiệm"
+                columns={[
+                  ...columnsOf(sections['lis-report'].rows),
+                  {
+                    key: '__detail',
+                    header: 'Chi tiết',
+                    render: (r: Row) => {
+                      const sqdh = sqdhOf(r);
+                      return sqdh ? (
+                        <AppButton type="button" disabled={detailLoading} onClick={() => fetchLisDetail(sqdh, lisYwlxBySqdh[sqdh] ?? '1')}>
+                          Xem chi tiết
+                        </AppButton>
+                      ) : (
+                        '—'
+                      );
+                    },
+                  },
+                ]}
+                rows={sections['lis-report'].rows}
+                emptyTitle="Không tìm thấy báo cáo xét nghiệm"
+                emptyDescription={sections['lis-report'].note ?? SECTION_META['lis-report'].empty}
+              />
+            </div>
+            {sections['lis-report'].rows.length === 0 && sections['lis-report'].note ? <p className="mt-2 text-sm text-slate-600">Sett.API: {sections['lis-report'].note}</p> : null}
+          </section>
+
+          {lisDetailError ? (
+            <div data-testid="lis-report-detail-result" className="mt-4">
+              <BlockedPanel
+                kind="BLOCKED-NO-API"
+                title="Chưa tải được chi tiết báo cáo"
+                endpoint="Sett.API 7002 — POST api/PatientAnon/PatientLisReportDetail"
+                unlock="Kiểm tra Sett.API 7002 đang chạy; sqdh phải là số phiếu có trong báo cáo."
+              >
+                <p className="mt-2 text-sm text-slate-600">{lisDetailError}</p>
+              </BlockedPanel>
+            </div>
+          ) : null}
+          {lisDetail ? (
+            <div data-testid="lis-report-detail-result" className="mt-4">
+              <h2 className="text-lg font-semibold text-slate-900">Chi tiết báo cáo xét nghiệm — số phiếu {lisDetail.sqdh}</h2>
+              <div className="mt-2 overflow-x-auto">
+                <AppTable
+                  caption="Chi tiết báo cáo xét nghiệm"
+                  columns={columnsOf(lisDetail.rows)}
+                  rows={lisDetail.rows}
+                  emptyTitle="Không tìm thấy chi tiết báo cáo xét nghiệm"
+                  emptyDescription={lisDetail.note ?? 'Số phiếu này không có chi tiết xét nghiệm — kết quả đúng, không phải lỗi.'}
+                />
+              </div>
+              {lisDetail.note ? <p className="mt-2 text-sm text-slate-600">Sett.API: {lisDetail.note}</p> : null}
+            </div>
+          ) : null}
+
+          <div>
+            <h2 className="text-lg font-semibold text-slate-900">Thanh toán / đặt lịch — trạng thái chặn thật</h2>
+            <p className="mt-1 text-sm text-slate-600">
+              Tra cứu ở trang này chỉ đọc dữ liệu. Thanh toán viện phí và đặt lịch khám là ghi tiền thật, chưa được mở
+              — không có nút giả, không lưu giả.
+            </p>
+            {writeBlock ? (
+              <BlockedPanel kind={writeBlock.kind} title={writeBlock.name} endpoint={writeBlock.endpoint} unlock={writeBlock.unlock} />
+            ) : null}
+            {bookingBlock ? (
+              <BlockedPanel kind={bookingBlock.kind} title={bookingBlock.name} endpoint={bookingBlock.endpoint} unlock={bookingBlock.unlock} />
+            ) : null}
+          </div>
+        </div>
+      ) : null}
+    </div>
+  );
+}

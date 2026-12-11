@@ -218,3 +218,56 @@ test.describe('Sett — BFF API chưa login', () => {
     expect(res.status()).toBe(401);
   });
 });
+
+test.describe('Sett — cổng tra cứu bệnh nhân tổng hợp /tra-cuu-benh-nhan (dot-7)', () => {
+  /**
+   * 1 test = 1 lần login đúng duy nhất cho cả 3 lần tra cứu + 1 probe BFF
+   * trong cùng phiên (không login lại từng lần). Không test sai mật khẩu.
+   * - mzh 2410120860003: đăng ký chờ khám thật (A Binh, queno 3) + hồ sơ đăng ký.
+   * - kh 10000: hồ sơ đăng ký thật (4 dòng, có mzh 2410221740001).
+   * - NOPE: cả 6 khối rỗng thật, panel chặn thanh toán/đặt lịch hiện đúng.
+   * - BFF /api/sett/reg-record?kh=NOPE: 200, [] (sửa dot-7: 40004 -> rỗng, không còn 502).
+   */
+  test('tra cứu mzh -> kh -> mã không có, đủ 6 khối + chặn thanh toán/đặt lịch', async ({ page }) => {
+    await login(page);
+    await page.goto('/tra-cuu-benh-nhan');
+    await expect(page.getByRole('heading', { name: /Tra cứu bệnh nhân/ })).toBeVisible();
+
+    // 1) mzh thật 2410120860003 — đăng ký chờ khám + hồ sơ đăng ký có dòng thật.
+    await page.getByLabel('Mã tra cứu (kh / mzh / zyh)').fill('2410120860003');
+    await page.getByRole('button', { name: 'Tra cứu bệnh nhân' }).click();
+    await expect(page.getByTestId('section-registration')).toContainText('A Binh');
+    await expect(page.getByTestId('section-registration')).toContainText('Khoa Noi');
+    await expect(page.getByTestId('section-orders')).toContainText('Không tìm thấy đơn hàng');
+    await expect(page.getByTestId('section-lis-report')).toContainText('Không tìm thấy báo cáo xét nghiệm');
+
+    // 2) kh thật 10000 — hồ sơ đăng ký có dòng thật.
+    await page.getByLabel('Mã tra cứu (kh / mzh / zyh)').fill('10000');
+    await page.getByRole('button', { name: 'Tra cứu bệnh nhân' }).click();
+    await expect(page.getByTestId('section-reg-record')).toContainText('2410221740001');
+    await expect(page.getByTestId('section-reg-record')).toContainText('A Binh');
+
+    // 3) mã không có — cả 6 khối rỗng thật, không lỗi chặn sai chỗ.
+    await page.getByLabel('Mã tra cứu (kh / mzh / zyh)').fill('NOPE');
+    await page.getByRole('button', { name: 'Tra cứu bệnh nhân' }).click();
+    await expect(page.getByTestId('section-registration')).toContainText('Không có ca chờ khám khớp mã này');
+    await expect(page.getByTestId('section-reg-record')).toContainText('Không có hồ sơ đăng ký khớp mã này');
+    await expect(page.getByTestId('section-in-hos')).toContainText('Không có bệnh nhân nội trú khớp mã này');
+    await expect(page.getByTestId('section-in-hos-bill')).toContainText('Không có hóa đơn nội trú chưa thanh toán');
+    await expect(page.getByTestId('section-lis-report')).toContainText('Không tìm thấy báo cáo xét nghiệm');
+
+    // 4) Panel chặn thanh toán/đặt lịch hiện đúng id chặn thật (không nút giả).
+    await expect(page.getByTestId('patient-lookup-result')).toContainText('Ghi đơn / thanh toán qua Sett.API');
+    await expect(page.getByTestId('patient-lookup-result')).toContainText('Đặt lịch qua Sett.API');
+    await expect(page.getByTestId('blocked-panel').first()).toHaveAttribute('data-block-kind', 'BLOCKED-NO-API');
+
+    // 5) BFF reg-record với mã không có: 200 + [] (40004 -> rỗng, dot-7).
+    const json = await page.evaluate(async () => {
+      const res = await fetch('/api/sett/reg-record?kh=NOPE');
+      return { status: res.status, body: await res.json() };
+    });
+    expect(json.status).toBe(200);
+    expect(json.body.ok).toBe(true);
+    expect(json.body.data).toEqual([]);
+  });
+});

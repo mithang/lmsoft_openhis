@@ -7,6 +7,9 @@ import { SettApiError } from '@/lib/settapi';
  * (POST api/PatientAnon/OutpatRegRecord — KHÔNG cần JWT, đã probe live với
  * kh=10000: 4 dòng thật, tiền ghf/zlf thật). Cần OrganizeId (lấy từ session
  * CheckPwd — không gửi thì Sett.API trả 40004, đã đo trực tiếp).
+ * 40004 "không có bản ghi" -> 200 với danh sách rỗng + note (nhất quán với
+ * 7 BFF còn lại; sửa ở vòng dot-7 — trước đó trả 502, làm cổng tra cứu tổng
+ * hợp phải coi 502 là rỗng).
  */
 import { getOutpatRegRecord } from '@/lib/settapi';
 
@@ -25,6 +28,9 @@ export async function GET(req: NextRequest) {
     const data = await getOutpatRegRecord(operator.topOrganizeId ?? '', kh || undefined, mzh || undefined);
     return NextResponse.json({ ok: true, data });
   } catch (e) {
+    if (e instanceof SettApiError && e.code === 40004) {
+      return NextResponse.json({ ok: true, data: [], note: e.message });
+    }
     if (e instanceof SettApiError) {
       return NextResponse.json({ ok: false, error: e.message, code: e.code }, { status: 502 });
     }

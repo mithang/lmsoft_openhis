@@ -1,0 +1,54 @@
+{
+  "generatedAt": "2026-12-11T20:08:37.551180+00:00",
+  "routes": 4,
+  "shots": [
+    {
+      "route": "/login",
+      "viewport": "1440x900",
+      "file": "desktop/00-login.png",
+      "overflowX": 0
+    },
+    {
+      "route": "/",
+      "viewport": "1440x900",
+      "file": "desktop/01-dashboard.png",
+      "overflowX": 0
+    },
+    {
+      "route": "/tra-cuu-benh-nhan",
+      "viewport": "1440x900",
+      "file": "desktop/45-tra-cuu-benh-nhan.png",
+      "overflowX": 0
+    },
+    {
+      "route": "/tra-cuu-benh-nhan?mzh=2410120860003",
+      "viewport": "1440x900",
+      "file": "desktop/46-tra-cuu-benh-nhan-ket-qua.png",
+      "overflowX": 0
+    },
+    {
+      "route": "/login",
+      "viewport": "390x844",
+      "file": "mobile/00-login.png",
+      "overflowX": 0
+    },
+    {
+      "route": "/",
+      "viewport": "390x844",
+      "file": "mobile/01-dashboard.png",
+      "overflowX": 0
+    },
+    {
+      "route": "/tra-cuu-benh-nhan",
+      "viewport": "390x844",
+      "file": "mobile/45-tra-cuu-benh-nhan.png",
+      "overflowX": 0
+    },
+    {
+      "route": "/tra-cuu-benh-nhan?mzh=2410120860003",
+      "viewport": "390x844",
+      "file": "mobile/46-tra-cuu-benh-nhan-ket-qua.png",
+      "overflowX": 0
+    }
+  ]
+}
