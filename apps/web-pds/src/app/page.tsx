@@ -1,0 +1,270 @@
+import Link from 'next/link';
+import { AppAlert, AppCard, AppTable, ErrorState } from '@his-next/ui-web';
+import { formatNumber } from '@his-next/i18n';
+import { getDepartList, getDrugFormulationUsageList, getMediUsageList, getMenuList, getOrgList, getSysUserPage } from '@/lib/baseapi';
+import { requireOperator } from '@/lib/require-operator';
+import { BlockedPanel } from '@/components/BlockedPanel';
+import { Shell } from '@/components/Shell';
+
+export const dynamic = 'force-dynamic';
+
+interface PageProps {
+  searchParams: Promise<{ q?: string; page?: string; yplx?: string }>;
+}
+
+/**
+ * Dashboard PDS — chỉ hiển thị số liệu THẬT đã verify:
+ * - Cách dùng thuốc / dạng bào chế: AllowAnonymous, dữ liệu thật từ BaseAPI
+ *   (dữ liệu tham chiếu, không phải số liệu dược — ghi rõ nhãn).
+ * - Trạng thái kết nối: probe LIVE từng endpoint cần JWT (401 thật thì ghi 401).
+ * - Mô-đun dược (nhập kho, mua thuốc, phát thuốc, tồn kho, kiểm kê, duyệt giá):
+ *   KHÔNG có số liệu thật trong đợt 3 hạn chế (BLOCKED-JWT / BLOCKED-NO-API) nên chỉ
+ *   liệt kê trạng thái + link tới trang shell. Home/Default .NET của PDS là dashboard
+ *   thật (số liệu từ HomePageStatisticsApp: chờ xử lý, duyệt điều chỉnh giá...) —
+ *   không copy số nào sang đây khi chưa mở khóa; chỉ giữ khung bảng cảnh báo.
+ * - Luồng dược chuẩn Epic Willow / Cerner PharmNet: nhập thuốc → tồn kho →
+ *   phát thuốc (kiểm tra dị ứng/liều) → kiểm kê → giá bán → cảnh báo hết hạn.
+ * - Bảng cảnh báo thuốc + phát thuốc hôm nay (pattern Epic Willow / Cerner
+ *   PharmNet): khung bảng cảnh báo hết hạn + hàng đợi phát thuốc, dữ liệu
+ *   BLOCKED-NO-API / BLOCKED-JWT — không thuốc hay đơn thuốc giả.
+ */
+export default async function DashboardPage({ searchParams }: PageProps) {
+  const operator = await requireOperator();
+  const sp = await searchParams;
+  const q = (sp.q ?? '').trim();
+  const page = Math.max(1, Number(sp.page ?? '1') || 1);
+  const rowsPerPage = 10;
+  const yplx = sp.yplx === '1' || sp.yplx === '2' ? Number(sp.yplx) : undefined;
+
+  const [drugRes, formRes, orgRes, deptRes, userRes, menuRes] = await Promise.allSettled([
+    getMediUsageList(undefined, yplx),
+    getDrugFormulationUsageList(),
+    getOrgList(),
+    getDepartList(),
+    getSysUserPage(1, 1),
+    getMenuList(operator),
+  ]);
+
+  const drugs = drugRes.status === 'fulfilled' ? drugRes.value : null;
+  const formulations = formRes.status === 'fulfilled' ? formRes.value : null;
+  const filtered = drugs
+    ? q
+      ? drugs.filter((r) => `${r.yfmc ?? ''} ${r.yfCode ?? ''} ${r.py ?? ''}`.toLowerCase().includes(q.toLowerCase()))
+      : drugs
+    : null;
+  const totalPages = filtered ? Math.max(1, Math.ceil(filtered.length / rowsPerPage)) : 1;
+  const pageRows = filtered ? filtered.slice((page - 1) * rowsPerPage, page * rowsPerPage) : [];
+
+  const gated: { name: string; endpoint: string; status: string; detail: string; unlock: string }[] = [
+    {
+      name: 'Tổ chức',
+      endpoint: 'POST api/organize/OrgList',
+      status: orgRes.status,
+      detail: orgRes.status === 'rejected' ? String(orgRes.reason) : `${orgRes.value.length} tổ chức`,
+      unlock: 'Cần JWT BaseAPI (credential app nội bộ + AuthCenter).',
+    },
+    {
+      name: 'Khoa / Phòng',
+      endpoint: 'POST api/organize/GetsysDepartList',
+      status: deptRes.status,
+      detail: deptRes.status === 'rejected' ? String(deptRes.reason) : `${deptRes.value.length} khoa`,
+      unlock: 'Cần JWT BaseAPI (credential app nội bộ + AuthCenter).',
+    },
+    {
+      name: 'Người dùng',
+      endpoint: 'POST api/sysuser/GetSysUserPage',
+      status: userRes.status,
+      detail: userRes.status === 'rejected' ? String(userRes.reason) : `${userRes.value.total} người dùng`,
+      unlock: 'Cần JWT BaseAPI (credential app nội bộ + AuthCenter).',
+    },
+    {
+      name: 'Menu theo vai trò',
+      endpoint: 'POST api/system/GetMenuList',
+      status: menuRes.status,
+      detail: menuRes.status === 'rejected' ? String(menuRes.reason) : `${menuRes.value.length} node`,
+      unlock: 'Cần JWT BaseAPI (credential app nội bộ + AuthCenter).',
+    },
+  ];
+  const blockedCount = gated.filter((g) => g.status === 'rejected').length;
+
+  const pdsModules: { href: string; name: string; desc: string; status: string }[] = [
+    { href: '/nhap-kho', name: 'Nhập kho thuốc', desc: 'Phiếu nhập kho (crkdj/crkdjmx), nhập theo đơn mua, xác nhận nhập kho.', status: 'BLOCKED-NO-API' },
+    { href: '/mua-thuoc', name: 'Mua thuốc / Đặt hàng', desc: 'Kế hoạch mua (yyjhdh), đơn đặt hàng (ddbh), nhà cung cấp (gysCode), trạng thái đơn (ddzt).', status: 'BLOCKED-NO-API' },
+    { href: '/phat-thuoc-ngoai-tru', name: 'Phát thuốc ngoại trú', desc: 'Đơn thuốc chờ phát (cfh), tra cứu theo bệnh nhân (xm/mzh) — dữ liệu qua Sett.API, cần token Sett.API.', status: 'BLOCKED-JWT' },
+    { href: '/phat-thuoc-noi-tru', name: 'Phát thuốc nội trú', desc: 'Phát thuốc theo y lệnh nội trú (zyh), lĩnh thuốc khoa, trả thuốc.', status: 'BLOCKED-NO-API' },
+    { href: '/ton-kho', name: 'Tồn kho thuốc', desc: 'Tồn kho theo thuốc (ypCode) và dược (fybm), số lượng tồn (kcsl), lô/hạn dùng.', status: 'BLOCKED-NO-API' },
+    { href: '/kiem-ke', name: 'Kiểm kê kho', desc: 'Kiểm kê định kỳ (StockInventoryV3), đối chiếu tồn thực tế với sổ sách.', status: 'BLOCKED-NO-API' },
+    { href: '/duyet-gia', name: 'Duyệt điều chỉnh giá', desc: 'Yêu cầu điều chỉnh giá bán/lẻ (pfj/lsj), duyệt theo trạng thái (shzt).', status: 'BLOCKED-NO-API' },
+    { href: '/thuoc-qua-han', name: 'Thuốc quá hạn / sắp hết hạn', desc: 'Cảnh báo thuốc quá hạn và sắp hết hạn theo lô — alert cố định, không toast.', status: 'BLOCKED-NO-API' },
+    { href: '/bao-cao', name: 'Báo cáo dược', desc: 'Báo cáo tồn kho, sử dụng thuốc theo khoa, doanh thu dược.', status: 'BLOCKED-NO-API' },
+    { href: '/he-thong', name: 'Quản trị hệ thống', desc: 'Người dùng hệ thống, vai trò, thông tin cá nhân.', status: 'BLOCKED-JWT' },
+  ];
+
+  return (
+    <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
+      <header className="mb-6">
+        <h1 className="text-2xl font-bold text-slate-900">Tổng quan — Hệ thống dược</h1>
+        <p className="mt-1 text-sm text-slate-600">
+          Xin chào <strong>{operator.userName ?? operator.userCode ?? ''}</strong>
+          {operator.userCode ? ` (${operator.userCode})` : ''} — dữ liệu thật từ BaseAPI .NET qua BFF.
+          Vai trò/khoa chưa hiển thị được vì `BuildLoginStatusOpr` cần JWT (BLOCKED-JWT).
+        </p>
+      </header>
+
+      {blockedCount > 0 ? (
+        <div className="mb-6" data-testid="jwt-blocked-banner">
+          <AppAlert tone="danger" title={`Chưa kết nối được — ${blockedCount}/4 endpoint cần JWT đang chặn (BLOCKED-JWT)`}>
+            BaseAPI yêu cầu JWT Bearer cho các endpoint có phân quyền; AuthCenter (8015/8016) đang dừng và
+            credential app nội bộ đang chờ user quyết. BFF không tự tạo token. Các mô-đun dược bên dưới vì vậy
+            chưa có dữ liệu thật — xem chi tiết ở từng trang.
+          </AppAlert>
+        </div>
+      ) : null}
+
+      <div className="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-3 [&_*]:min-w-0 [&_p]:break-words">
+        <AppCard title="Cách dùng thuốc (tham chiếu)" subtitle="api/system/GetMediUsageList — dữ liệu thật (PDS dùng cách dùng thuốc khi phát thuốc ngoại trú)">
+          {drugs ? <p className="text-3xl font-bold text-teal-700">{formatNumber(drugs.length)}</p> : <ErrorState title="Không tải được" />}
+        </AppCard>
+        <AppCard title="Dạng bào chế ↔ cách dùng" subtitle="api/system/GetDrugFormulationUsageList — dữ liệu thật">
+          {formulations ? <p className="text-3xl font-bold text-teal-700">{formatNumber(formulations.length)}</p> : <ErrorState title="Không tải được" />}
+        </AppCard>
+        <AppCard title="Thuốc đông y" subtitle="Cách dùng có yplx = 2 (dữ liệu thật)">
+          {drugs ? <p className="text-3xl font-bold text-teal-700">{formatNumber(drugs.filter((d) => d.yplx === '2').length)}</p> : <ErrorState title="Không tải được" />}
+        </AppCard>
+      </div>
+
+      <section aria-label="Mô-đun dược" className="mb-6">
+        <AppCard title="Mô-đun dược" subtitle="Luồng chuẩn Willow / PharmNet: nhập thuốc → tồn kho → phát thuốc → kiểm kê → giá bán → cảnh báo. Chưa có số liệu thật trong đợt 3 hạn chế — bấm vào từng mô-đun để xem lý do chặn.">
+          <ul className="divide-y divide-slate-100">
+            {pdsModules.map((m) => (
+              <li key={m.href} className="flex flex-wrap items-start justify-between gap-2 py-3">
+                <div>
+                  <Link href={m.href} className="font-medium text-teal-800 underline hover:text-teal-900">
+                    {m.name}
+                  </Link>
+                  <p className="text-sm text-slate-600">{m.desc}</p>
+                </div>
+                <span className="rounded-full bg-red-100 px-2 py-1 text-xs font-semibold text-red-800">{m.status}</span>
+              </li>
+            ))}
+          </ul>
+        </AppCard>
+      </section>
+
+      <section aria-label="Bảng cảnh báo thuốc và phát thuốc hôm nay" className="mb-6">
+        <AppCard title="Cảnh báo thuốc + phát thuốc hôm nay" subtitle="Pattern Epic Willow / Cerner PharmNet: cảnh báo hết hạn là alert cố định, không toast dismiss được; phát thuốc theo trạng thái Chờ phát → Đang phát → Đã phát.">
+          <BlockedPanel
+            kind="BLOCKED-NO-API"
+            title="Chưa tải được cảnh báo thuốc quá hạn / sắp hết hạn"
+            endpoint="DB PDS nội bộ — GqYpcx / JsYpcx / MedicineController.GetExpiredDrugsGridJson (chỉ PDS Web 5237 đọc được)"
+            unlock="Chạy lại PDS Web 5237 (quyết RAM/shed) hoặc thêm endpoint cảnh báo vào PDS.API 5337."
+          />
+          <p className="mt-3 text-sm text-slate-600">
+            Khi mở khóa, bảng này hiển thị thuốc quá hạn và sắp hết hạn theo lô/hạn dùng, cùng hàng đợi
+            phát thuốc ngoại trú (Sett.API) và nội trú — không hiển thị thuốc hay đơn thuốc giả trước lúc đó.
+            Mục chờ xử lý trên dashboard gốc (Home/GetNeedDealDiv) gồm cả &ldquo;Duyệt điều chỉnh giá&rdquo;.
+          </p>
+          <BlockedPanel
+            kind="BLOCKED-JWT"
+            title="Chưa tải được hàng đợi phát thuốc ngoại trú"
+            endpoint="Sett.API api/OutpatientPharmacy/WaitingDispenseMedicineQuery (qua SiteSettAPIHelper — cần token Sett.API)"
+            unlock="Cần token Sett.API: GetTokenFromApi (quyết F-API-01 localhost-trust đang chờ user) + Sett.API 7002 đang chạy."
+          />
+        </AppCard>
+      </section>
+
+      <section aria-label="Trạng thái kết nối API" className="mb-6" data-testid="connection-status">
+        <AppCard title="Trạng thái kết nối API (probe trực tiếp khi tải trang)" subtitle="Endpoint nào trả 401 là chặn thật — không giấu, không bịa số.">
+          <div className="overflow-x-auto">
+          <AppTable
+            caption="Trạng thái kết nối các endpoint BaseAPI"
+            columns={[
+              { key: 'name', header: 'Dữ liệu', render: (r) => r.name },
+              { key: 'endpoint', header: 'Endpoint', render: (r) => r.endpoint },
+              {
+                key: 'status',
+                header: 'Trạng thái',
+                render: (r) => (r.status === 'fulfilled' ? 'Kết nối được' : 'Chưa kết nối được — chờ credential app nội bộ (BLOCKED-JWT)'),
+              },
+              { key: 'detail', header: 'Chi tiết', render: (r) => r.detail },
+            ]}
+            rows={gated}
+            emptyTitle="Không có endpoint để probe"
+          />
+          </div>
+        </AppCard>
+      </section>
+
+      <section aria-label="Cách dùng thuốc">
+        <AppCard title="Cách dùng thuốc (tham chiếu)" subtitle="Tìm kiếm + phân trang server-side (BFF) trên danh sách thật từ BaseAPI">
+          <form method="get" className="mb-4 flex flex-wrap gap-2" role="search">
+            <label className="sr-only" htmlFor="q">
+              Tìm kiếm cách dùng thuốc
+            </label>
+            <input
+              id="q"
+              name="q"
+              defaultValue={q}
+              placeholder="Tìm theo tên / mã / pinyin..."
+              className="min-h-[44px] flex-1 rounded-md border border-slate-300 px-3 text-base outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-600"
+            />
+            <label className="sr-only" htmlFor="yplx">
+              Loại thuốc
+            </label>
+            <select
+              id="yplx"
+              name="yplx"
+              defaultValue={sp.yplx ?? ''}
+              className="min-h-[44px] rounded-md border border-slate-300 px-3 text-base outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-600"
+            >
+              <option value="">Tất cả loại thuốc</option>
+              <option value="1">Thuốc tây</option>
+              <option value="2">Thuốc đông y</option>
+            </select>
+            <button type="submit" className="inline-flex min-h-[44px] items-center justify-center rounded-md bg-teal-700 px-4 py-2 text-sm font-medium text-white hover:bg-teal-800">
+              Tìm kiếm
+            </button>
+          </form>
+          {filtered ? (
+            <>
+              <div className="overflow-x-auto">
+              <AppTable
+                caption="Danh sách cách dùng thuốc"
+                columns={[
+                  { key: 'yfCode', header: 'Mã', render: (r) => r.yfCode },
+                  { key: 'yfmc', header: 'Tên cách dùng', render: (r) => r.yfmc },
+                  { key: 'py', header: 'Pinyin', render: (r) => r.py ?? '—' },
+                  { key: 'yplx', header: 'Loại', render: (r) => (r.yplx === '1' ? 'Thuốc tây' : r.yplx === '2' ? 'Thuốc đông y' : `yplx=${r.yplx ?? '—'}`) },
+                  { key: 'zt', header: 'Hiệu lực', render: (r) => (r.zt === '1' ? '✓ Hiệu lực' : `zt=${r.zt ?? '—'}`) },
+                ]}
+                rows={pageRows}
+                emptyTitle="Không tìm thấy cách dùng thuốc"
+                emptyDescription={q ? `Không có kết quả cho “${q}”. Thử từ khóa khác.` : 'Chưa có dữ liệu.'}
+              />
+              </div>
+              <nav aria-label="Phân trang cách dùng thuốc" className="mt-4 flex items-center justify-between text-sm text-slate-700">
+                <span>
+                  Trang {formatNumber(page)} trên {formatNumber(totalPages)} — tổng {formatNumber(filtered.length)} cách dùng
+                </span>
+                <span className="flex gap-2">
+                  {page > 1 ? (
+                    <Link href={`/?q=${encodeURIComponent(q)}&page=${page - 1}${yplx ? `&yplx=${yplx}` : ''}`} className="rounded-md border border-slate-300 px-3 py-2 hover:bg-slate-100">
+                      Trước
+                    </Link>
+                  ) : null}
+                  {page < totalPages ? (
+                    <Link href={`/?q=${encodeURIComponent(q)}&page=${page + 1}${yplx ? `&yplx=${yplx}` : ''}`} className="rounded-md border border-slate-300 px-3 py-2 hover:bg-slate-100">
+                      Sau
+                    </Link>
+                  ) : null}
+                </span>
+              </nav>
+            </>
+          ) : (
+            <ErrorState title="Không tải được danh sách cách dùng thuốc" description="BaseAPI không trả dữ liệu. Thử tải lại trang." />
+          )}
+        </AppCard>
+      </section>
+    </Shell>
+  );
+}

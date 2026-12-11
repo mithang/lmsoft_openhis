@@ -1,0 +1,38 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { getMenuList } from '@/lib/baseapi';
+import { getSession, SESSION_COOKIE } from '@/lib/session';
+
+/**
+ * GET /api/menu — menu theo vai trò (BaseAPI POST api/system/GetMenuList).
+ * Gốc PDS: ClientsDataController kế thừa ClientsDataBaseController
+ * (GetModuleDataJson đọc Sys_Module qua domain service; BFF tương đương là
+ * BaseAPI GetMenuList). Endpoint cần JWT nên ở đợt 3 hạn chế luôn trả
+ * 503 BLOCKED-JWT với lý do thật — không trả menu giả.
+ * Lưu ý: GetMenuList còn yêu cầu OrganizeId + RoleIdList không rỗng; session
+ * BFF hiện chỉ có danh tính CheckPwd (không có vai trò vì BuildLoginStatusOpr
+ * cũng cần JWT) nên kể cả khi có JWT, route này vẫn cần operator đầy đủ.
+ * PDS-07 menu cleanup script (dọn menu thừa trong demo DB) cần phê duyệt riêng —
+ * không chạy ở vòng này.
+ */
+export async function GET(req: NextRequest) {
+  const operator = getSession(req.cookies.get(SESSION_COOKIE)?.value);
+  if (!operator) {
+    return NextResponse.json({ ok: false, error: 'Phiên đăng nhập không hợp lệ' }, { status: 401 });
+  }
+  try {
+    const menu = await getMenuList(operator);
+    return NextResponse.json({ ok: true, data: menu });
+  } catch (e) {
+    const detail = e instanceof Error ? e.message : 'Lỗi máy chủ';
+    return NextResponse.json(
+      {
+        ok: false,
+        kind: 'BLOCKED-JWT',
+        error: 'Chưa kết nối được — chờ credential app nội bộ (BLOCKED-JWT)',
+        detail,
+        unlock: 'Cần JWT BaseAPI: user quyết credential app nội bộ + chạy lại AuthCenter (8015/8016).',
+      },
+      { status: 503 },
+    );
+  }
+}
