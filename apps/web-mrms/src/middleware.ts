@@ -1,0 +1,36 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { SESSION_COOKIE } from '@/lib/cookies';
+
+/**
+ * Route protection (lớp 1 — nhanh): mọi route trừ /login, /api/auth/* và
+ * asset tĩnh đều yêu cầu có cookie session. Lớp 2 (chắc chắn): page/API route
+ * tự validate session qua getSession() (hết hạn/sliding) — middleware KHÔNG
+ * tự nó là đủ, vì middleware không đọc được store in-memory.
+ *
+ * N-01 (đã verify live): Next.js 15.5.4 tự suy ra host là `localhost` cho
+ * req.url/redirect (bất kể Host header, --hostname hay HOSTNAME env).
+ * - API không cookie -> 401 JSON (không redirect).
+ * - Page không cookie -> REWRITE sang /login (không redirect): browser giữ
+ *   nguyên address bar (127.0.0.1:3000) nên cookie SSO host-bound 127.0.0.1
+ *   không vỡ. Nhược: URL vẫn hiển thị `/` trong lúc ở trang login.
+ */
+export function middleware(req: NextRequest) {
+  const { pathname } = req.nextUrl;
+  if (
+    pathname === '/login' ||
+    pathname.startsWith('/api/auth/') ||
+    pathname.startsWith('/_next/') ||
+    pathname === '/favicon.ico'
+  ) {
+    return NextResponse.next();
+  }
+  if (!req.cookies.get(SESSION_COOKIE)?.value) {
+    if (pathname.startsWith('/api/')) {
+      return NextResponse.json({ ok: false, error: 'Phiên đăng nhập không hợp lệ' }, { status: 401 });
+    }
+    return NextResponse.rewrite(new URL('/login', req.url));
+  }
+  return NextResponse.next();
+}
+
+export const config = { matcher: ['/((?!_next/static|_next/image|favicon.ico).*)'] };
