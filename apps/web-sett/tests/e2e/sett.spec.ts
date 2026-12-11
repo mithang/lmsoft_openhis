@@ -271,3 +271,34 @@ test.describe('Sett — cổng tra cứu bệnh nhân tổng hợp /tra-cuu-benh
     expect(json.body.data).toEqual([]);
   });
 });
+
+test.describe('Sett — bảng hàng đợi khám ngoại trú /hang-doi-kham (tính năng #3, dot-8)', () => {
+  test('tự tải hàng đợi thật, nhóm theo khoa, tìm nhanh + gọi số cục bộ', async ({ page }) => {
+    await login(page);
+    await page.goto('/hang-doi-kham');
+    await expect(page.getByRole('heading', { name: /Bảng hàng đợi khám ngoại trú/ })).toBeVisible();
+    // Tự tải khi mở trang (không cần bấm tìm): dòng thật đã probe live.
+    const board = page.getByTestId('queue-board');
+    await expect(board.getByTestId('queue-row').first()).toBeVisible();
+    await expect(board).toContainText('A Binh');
+    await expect(board).toContainText('Khoa Noi');
+    await expect(board.getByTestId('queue-group').first()).toHaveAttribute('data-dept', 'Khoa Noi');
+    await expect(board).toContainText('Tổng 1 ca chờ khám');
+    // Nút "Làm mới ngay" tải lại được (kiểu Oracle Patient Queue Refresh Now).
+    await page.getByRole('button', { name: 'Làm mới ngay' }).click();
+    await expect(board.getByTestId('queue-row').first()).toBeVisible();
+    await expect(board).toContainText('A Binh');
+    // Tìm nhanh theo tên: khớp thì còn 1 dòng; không khớp thì empty thật.
+    await page.getByPlaceholder(/Ví dụ: A Binh/).fill('A Binh');
+    await page.getByRole('button', { name: 'Tìm', exact: true }).click();
+    await expect(board.getByTestId('queue-row')).toHaveCount(1);
+    await page.getByPlaceholder(/Ví dụ: A Binh/).fill('khong-co-benh-nhan-nay');
+    await page.getByRole('button', { name: 'Tìm', exact: true }).click();
+    await expect(board.getByTestId('queue-empty')).toContainText('Không có ca chờ khám');
+    // Quay lại tất cả, gọi số chỉ hiển thị cục bộ (không ghi DB).
+    await page.getByPlaceholder(/Ví dụ: A Binh/).fill('');
+    await page.getByRole('button', { name: 'Tìm', exact: true }).click();
+    await page.getByRole('button', { name: 'Gọi số' }).first().click();
+    await expect(board).toContainText('Đã gọi');
+  });
+});

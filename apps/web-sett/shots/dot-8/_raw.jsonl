@@ -1,0 +1,8 @@
+{"route": "/login", "viewport": "1440x900", "file": "desktop/00-login.png", "overflowX": 0, "url": "http://127.0.0.1:3521/login", "h1": "Sett — Kế toán viện phí"}
+{"route": "/", "viewport": "1440x900", "file": "desktop/01-dashboard.png", "overflowX": 0, "url": "http://127.0.0.1:3521/", "h1": "Tổng quan — Kế toán viện phí"}
+{"route": "/hang-doi-kham", "viewport": "1440x900", "file": "desktop/47-hang-doi-kham.png", "overflowX": 0, "url": "http://127.0.0.1:3521/hang-doi-kham", "h1": "Bảng hàng đợi khám ngoại trú"}
+{"route": "/dang-ky-ngoai-tru", "viewport": "1440x900", "file": "desktop/48-dang-ky-ngoai-tru.png", "overflowX": 0, "url": "http://127.0.0.1:3521/dang-ky-ngoai-tru", "h1": "Đăng ký khám ngoại trú"}
+{"route": "/login", "viewport": "390x844", "file": "mobile/00-login.png", "overflowX": 0, "url": "http://127.0.0.1:3521/login", "h1": "Sett — Kế toán viện phí"}
+{"route": "/", "viewport": "390x844", "file": "mobile/01-dashboard.png", "overflowX": 0, "url": "http://127.0.0.1:3521/", "h1": "Tổng quan — Kế toán viện phí"}
+{"route": "/hang-doi-kham", "viewport": "390x844", "file": "mobile/47-hang-doi-kham.png", "overflowX": 0, "url": "http://127.0.0.1:3521/hang-doi-kham", "h1": "Bảng hàng đợi khám ngoại trú"}
+{"route": "/dang-ky-ngoai-tru", "viewport": "390x844", "file": "mobile/48-dang-ky-ngoai-tru.png", "overflowX": 0, "url": "http://127.0.0.1:3521/dang-ky-ngoai-tru", "h1": "Đăng ký khám ngoại trú"}

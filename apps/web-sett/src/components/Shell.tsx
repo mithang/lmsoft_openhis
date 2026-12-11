@@ -23,6 +23,7 @@ import { LogoutButton } from './LogoutButton';
 const NAV: { href: string; label: string; note?: string }[] = [
   { href: '/', label: 'Tổng quan' },
   { href: '/dang-ky-ngoai-tru', label: 'Đăng ký khám ngoại trú', note: 'OutpatientReg' },
+  { href: '/hang-doi-kham', label: 'Bảng hàng đợi khám', note: 'QueueBoard' },
   { href: '/dat-lich-kham', label: 'Đặt lịch khám', note: 'OutBook' },
   { href: '/huy-dang-ky', label: 'Hủy đăng ký khám', note: 'CancelOutpatientReg' },
   { href: '/dang-ky-giu-cho', label: 'Đăng ký giữ chỗ chưa xác nhận', note: 'DealGuiAnNotConfirm' },
