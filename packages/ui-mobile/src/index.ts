@@ -1,9 +1,17 @@
 /**
- * ui-mobile — PLACEHOLDER Phase 0.
- * Gluestack UI wrappers (cùng tên/quy ước với ui-web: AppButton, AppAlert,
- * AppTable→AppList, AppCard, Loading/Empty/Error states) được dựng ở P2,
- * sau khi chốt auth mobile (plan §7-Q4, F-API-01) và dựng app Expo.
- * Token dùng chung đã có ở @his-next/design-tokens (gluestackTokens).
- * KHÔNG tạo component giả ở đây — app mobile chưa tồn tại thì không có gì để wrap.
+ * ui-mobile — component mobile dùng chung (Gluestack UI wrappers).
+ * Cùng tên/quy ước với ui-web: AppButton, AppCard, AppAlert, AppStates,
+ * AppTextInput; cùng token (@his-next/design-tokens), cùng dictionary
+ * (@his-next/i18n), cùng chuẩn 4 trạng thái và touch target 44px.
+ *
+ * Gluestack UI v2 (`@gluestack-ui/themed`) + NativeWind là UI chính —
+ * KHÔNG dùng song song React Native Paper.
  */
-export const UI_MOBILE_STATUS = 'placeholder-phase-0' as const;
+export * from './components/AppAlert.js';
+export * from './components/AppButton.js';
+export * from './components/AppCard.js';
+export * from './components/AppStates.js';
+export * from './components/AppTextInput.js';
+
+/** Trạng thái gói: 'gluestack-wrappers' khi đã có component thật (không còn placeholder). */
+export const UI_MOBILE_STATUS = 'gluestack-wrappers' as const;

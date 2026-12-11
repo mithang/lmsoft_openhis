@@ -1,29 +1,35 @@
 {
-  "name": "@his-next/ui-mobile",
-  "version": "0.1.0",
-  "private": true,
-  "description": "Component mobile dùng chung (Gluestack UI wrappers) — dựng ở P2 sau khi chốt auth mobile",
-  "main": "./dist/index.js",
-  "types": "./dist/index.d.ts",
-  "exports": {
-    ".": {
-      "types": "./dist/index.d.ts",
-      "default": "./dist/index.js"
-    }
-  },
-  "scripts": {
-    "build": "tsc -b",
-    "typecheck": "tsc -b --pretty false",
-    "lint": "eslint src",
-    "test": "vitest run --passWithNoTests",
-    "clean": "rm -rf dist *.tsbuildinfo"
-  },
   "dependencies": {
     "@his-next/design-tokens": "workspace:*",
     "@his-next/i18n": "workspace:*"
   },
+  "description": "Component mobile dùng chung (Gluestack UI wrappers) — cùng tên/quy ước với ui-web",
   "devDependencies": {
+    "@types/react": "^19.3.3",
     "typescript": "^5.9.2",
     "vitest": "^3.2.4"
-  }
+  },
+  "exports": {
+    ".": {
+      "default": "./dist/index.js",
+      "types": "./dist/index.d.ts"
+    }
+  },
+  "main": "./dist/index.js",
+  "name": "@his-next/ui-mobile",
+  "peerDependencies": {
+    "@gluestack-ui/themed": "^1.1.73",
+    "react": "^19.3.1",
+    "react-native": "~0.89.0"
+  },
+  "private": true,
+  "scripts": {
+    "build": "tsc -b",
+    "clean": "rm -rf dist *.tsbuildinfo",
+    "lint": "eslint src",
+    "test": "vitest run --passWithNoTests",
+    "typecheck": "tsc -b --pretty false"
+  },
+  "types": "./dist/index.d.ts",
+  "version": "0.1.0"
 }
