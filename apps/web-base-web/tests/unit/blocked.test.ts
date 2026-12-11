@@ -1,0 +1,55 @@
+import { describe, expect, it } from 'vitest';
+import { BLOCKED_INTEGRATIONS, blockKindExplainer, blockKindLabel, findBlocked } from '@/lib/blocked';
+
+describe('blocked.ts — trạng thái chặn tích hợp Base Web', () => {
+  it('mọi integration đều có kind hợp lệ + endpoint + cách mở khóa', () => {
+    expect(BLOCKED_INTEGRATIONS.length).toBeGreaterThan(0);
+    for (const b of BLOCKED_INTEGRATIONS) {
+      expect(['BLOCKED-JWT', 'BLOCKED-NO-API', 'HARD-BAN']).toContain(b.kind);
+      expect(b.endpoint.length).toBeGreaterThan(0);
+      expect(b.unlock.length).toBeGreaterThan(0);
+    }
+  });
+
+  it('nhãn BLOCKED-JWT nêu rõ chờ credential app nội bộ', () => {
+    expect(blockKindLabel('BLOCKED-JWT')).toContain('BLOCKED-JWT');
+    expect(blockKindLabel('BLOCKED-JWT')).toContain('credential app nội bộ');
+    expect(blockKindLabel('BLOCKED-NO-API')).toContain('BLOCKED-NO-API');
+    expect(blockKindLabel('HARD-BAN')).toContain('HARD-BAN');
+  });
+
+  it('giải thích BLOCKED-JWT nói rõ BFF không tự tạo token', () => {
+    expect(blockKindExplainer('BLOCKED-JWT')).toContain('không tự tạo token');
+    expect(blockKindExplainer('BLOCKED-NO-API')).toContain('không ghi/đọc trực tiếp DB');
+  });
+
+  it('findBlocked tìm đúng integration Base Web chính', () => {
+    expect(findBlocked('menu')?.kind).toBe('BLOCKED-JWT');
+    expect(findBlocked('reg-apps')?.kind).toBe('BLOCKED-JWT');
+    expect(findBlocked('sso-adopt')?.kind).toBe('BLOCKED-JWT');
+    expect(findBlocked('visit-num')?.kind).toBe('BLOCKED-NO-API');
+    expect(findBlocked('clients-data')?.kind).toBe('BLOCKED-NO-API');
+    expect(findBlocked('master-data')?.kind).toBe('BLOCKED-NO-API');
+    expect(findBlocked('unique-value')?.kind).toBe('HARD-BAN');
+    expect(findBlocked('authcode')?.kind).toBe('HARD-BAN');
+    expect(findBlocked('khong-co')).toBeUndefined();
+  });
+
+  it('không có integration nào bịa dữ liệu production (không chứa số KPI demo)', () => {
+    const text = JSON.stringify(BLOCKED_INTEGRATIONS);
+    expect(text).not.toContain('268');
+  });
+
+  it('nhận phiên SSO ghi rõ Base Web CÓ action UALogin (khác SSO)', () => {
+    expect(findBlocked('sso-adopt')?.unlock).toContain('UALogin');
+    expect(findBlocked('sso-adopt')?.unlock).toContain('CÓ action UALogin');
+  });
+
+  it('sinh giá trị duy nhất là HARD-BAN vì ghi DB Sett', () => {
+    expect(findBlocked('unique-value')?.unlock).toContain('GHI vào DB Sett');
+  });
+
+  it('menu tĩnh được ghi rõ trong integration menu', () => {
+    expect(findBlocked('menu')?.unlock).toContain('menu TĨNH');
+  });
+});

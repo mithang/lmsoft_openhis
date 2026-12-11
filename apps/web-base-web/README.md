@@ -1,12 +1,56 @@
-# web-base-web — PLACEHOLDER (chưa migrate)
+# web-base-web — Portal Base Web Next.js (đợt 2, PHẠM VI HẠN CHẾ)
 
-Portal Next.js thật cho website .NET tương ứng (port .NET hiện tại: 5238).
-Migrate ở phase tương ứng theo plan §4 (pilot MRQC ở P1, Sett cuối cùng ở P6).
+Portal Next.js cho website .NET `Newtouch.HIS.Base.Web` (port .NET **5238 — đang SHED**)
+— Quản trị dữ liệu cơ sở: từ điển, cơ sở, ứng dụng, cấu hình toàn cục, dữ liệu cơ bản
+(thuốc, chẩn đoán, quốc tịch/dân tộc, chứng hậu Đông y), phục hồi chức năng.
+AppId BFF: `BASE.BASE` (verify trong `Newtouch.HIS.Base.Web/appsettings.json`).
+Port staging Next.js: **3538** (không dùng 5238).
 
-- KHÔNG code gì ở đây trong Phase 0.
-- Khi mở portal này: đối chiếu route inventory với controller .NET, BFF gọi API
-  thật qua `@his-next/api-client`, type qua `@his-next/shared-types`,
-  UI theo `@his-next/design-tokens` + `@his-next/ui-web`, text vi-VN qua
-  `@his-next/i18n`. Xem mẫu ở `apps/web-sample/`.
-- DOD: plan §5. Không nút giả, không trang trống, đủ trạng thái
-  loading/empty/error/success, E2E Playwright pass rồi mới cutover.
+## Phạm vi làm được thật
+
+- **Login qua BFF** (`POST /api/auth/login` → BaseAPI `CheckPwd`, AllowAnonymous,
+  AppId `BASE.BASE`); session httpOnly, sliding 30 phút (chỉ danh tính đã verify,
+  không bịa vai trò/khoa vì `BuildLoginStatusOpr` cần JWT).
+- **Trang chủ** (`/` = `Home/Default`): menu tĩnh 3 nhóm giữ nguyên như bản .NET +
+  dữ liệu tham chiếu thật (cách dùng thuốc / dạng bào chế, AllowAnonymous) +
+  probe live 5 endpoint JWT.
+- **Trang tĩnh giới thiệu** (`/gioi-thieu` = `Home/About`): DONE.
+- **21 trang shell danh mục** (đủ trạng thái chặn, form đúng trường gốc `.NET`,
+  submit hiện trạng thái chặn thật — không nút giả, không số liệu giả).
+- **BFF probe/blocked**: `GET /api/connection-status` (5 endpoint JWT),
+  `GET /api/menu` → 503 BLOCKED-JWT, `GET /api/clients-data`,
+  `GET /api/visit-num`, `GET /api/applications` → 503 BLOCKED-NO-API,
+  `GET /api/drug-usage`, `GET /api/drug-formulations` (dữ liệu thật).
+
+## Trạng thái chặn (xem `ROUTE-INVENTORY.md`)
+
+- **BLOCKED-JWT** (2 action Web + 23 endpoint BaseAPI): menu theo vai trò, tổ chức,
+  khoa, người dùng, nhận phiên SSO (`Login/UALogin` — Base Web CÓ action này,
+  cần `GetUserInfo` + JWT). Mở khóa: user quyết credential app nội bộ + chạy lại
+  AuthCenter 8015/8016. BFF không tự mint JWT, không đoán credential.
+- **BLOCKED-NO-API** (67 action Web): toàn bộ dữ liệu danh mục đọc repository /
+  domain service trực tiếp trong Base Web 5238 (từ điển, cơ sở, ứng dụng, cấu hình,
+  thuốc, phục hồi, chẩn đoán, lượt khám, dữ liệu client). Mở khóa: thêm endpoint
+  hoặc giữ trang ở bản .NET.
+- **HARD-BAN** (2): `Login/GetAuthCode` (captcha tắt, trả 404);
+  `Home/GetNewFieldUniqueValue` (**ghi vào live Sett DB — không bao giờ gọi như probe**).
+
+## Số liệu đối chiếu (sửa plan §2)
+
+Plan ghi Base HOSP + Base Web “chung 72 controllers / 184 views” — đếm thật:
+**Base Web: 21 file controller (20 concrete + ControllerBase), 51 view `.cshtml`,
+131 action routable** (80 khai báo + 51 kế thừa Index/Form/Details).
+Menu tĩnh đo thật: **3 nhóm** (không phải 6 như ghi nhớ cũ) — Quản trị hệ thống,
+Tổ chức, Dữ liệu cơ bản. Base HOSP là project riêng (52 controller / 131 view),
+không thuộc phạm vi này.
+
+## Chạy
+
+```bash
+cp apps/web-base-web/.env.local.example apps/web-base-web/.env.local  # sửa BFF_SESSION_SECRET
+pnpm --filter @his-next/web-base-web dev     # 127.0.0.1:3538
+pnpm --filter @his-next/web-base-web test    # vitest
+pnpm --filter @his-next/web-base-web test:e2e  # cần BASEWEB_E2E_PASSWORD (đọc từ README vận hành .NET lúc chạy, KHÔNG ghi vào file)
+```
+
+E2E **không test sai mật khẩu** (đã có 2 lần sai tích lũy ở P1 — lần thứ 3 khóa tài khoản demo 000000).

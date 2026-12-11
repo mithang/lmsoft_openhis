@@ -1,0 +1,19 @@
+/** Env server-side cho BFF. Lỗi rõ ràng nếu thiếu — không default lén sang host khác. */
+export function baseApiUrl(): string {
+  const v = process.env.BASE_API_URL;
+  if (!v) throw new Error('Thiếu env BASE_API_URL (vd http://127.0.0.1:7001)');
+  return v.replace(/\/+$/, '');
+}
+export function baseApiAppId(): string {
+  // AppId Base Web đã verify trong Newtouch.HIS.Base.Web/appsettings.json: "AppId": "BASE.BASE"
+  // (BusinessConfig). CheckPwd với AppId này là đường login của Base Web .NET 5238.
+  return process.env.BASE_API_APP_ID || 'BASE.BASE';
+}
+export function ssoUrl(): string {
+  const v = process.env.SSO_URL;
+  if (!v) throw new Error('Thiếu env SSO_URL (vd http://127.0.0.1:5208)');
+  return v.replace(/\/+$/, '');
+}
+export function sessionSecret(): string {
+  return process.env.BFF_SESSION_SECRET || 'dev-only-change-me';
+}
