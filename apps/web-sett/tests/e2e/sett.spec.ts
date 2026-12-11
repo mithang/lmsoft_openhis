@@ -498,7 +498,10 @@ test.describe.serial('Sett — lịch khám sắp tới /lich-kham-sap-toi (tín
       fs.writeFileSync(AUTH_STATE, JSON.stringify({ cookies: [], origins: [] }));
       return;
     }
-    const ctx = await browser.newContext();
+    // test.use({ storageState }) ở cấp describe cũng áp lên beforeAll: phải
+    // ghi đè storageState: undefined ở đây, nếu không newContext() đọc file
+    // auth chưa tồn tại và fail trước cả khi login.
+    const ctx = await browser.newContext({ storageState: undefined });
     const page = await ctx.newPage();
     await page.goto('/login');
     await page.getByLabel('Tên đăng nhập').fill(DEMO_USER);

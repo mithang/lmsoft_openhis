@@ -1,8 +1,8 @@
 {
   "generatedAt": "2026-12-12T05:20:00+07:00",
   "round": "dot-12",
-  "routes": 1,
-  "note": "CHI CHUP DUOC /login (2 anh): SETT_E2E_PASSWORD khong co trong session agent nen khong login duoc; / va /lich-kham-sap-toi (trong + sau tra cuu) x desktop + mobile = 6 anh con thieu, cho coordinator chup lai khi co env. Khong login sai, khong doan mat khau.",
+  "routes": 3,
+  "note": "Du 8 anh: /login (agent) + / + /lich-kham-sap-toi (trong + sau tra cuu mzh 2410120860003, rong that 0 lich sap toi) x desktop + mobile; tran 0px. Coordinator chup lai 6 anh thieu bang phien login cua E2E (1 login duy nhat cho ca vong).",
   "shots": [
     {
       "route": "/login",
@@ -17,6 +17,48 @@
       "file": "mobile/00-login.png",
       "overflowX": 0,
       "ts": 1797027441.1965487
+    },
+    {
+      "route": "/",
+      "viewport": "1440x900",
+      "file": "desktop/01-dashboard.png",
+      "overflowX": 0,
+      "ts": 1797028526.2672486
+    },
+    {
+      "route": "/lich-kham-sap-toi",
+      "viewport": "1440x900",
+      "file": "desktop/50-lich-kham-sap-toi.png",
+      "overflowX": 0,
+      "ts": 1797028528.1002858
+    },
+    {
+      "route": "/lich-kham-sap-toi?code=2410120860003",
+      "viewport": "1440x900",
+      "file": "desktop/51-lich-kham-sap-toi-2410120860003.png",
+      "overflowX": 0,
+      "ts": 1797028530.2563097
+    },
+    {
+      "route": "/",
+      "viewport": "390x844",
+      "file": "mobile/01-dashboard.png",
+      "overflowX": 0,
+      "ts": 1797028531.860868
+    },
+    {
+      "route": "/lich-kham-sap-toi",
+      "viewport": "390x844",
+      "file": "mobile/50-lich-kham-sap-toi.png",
+      "overflowX": 0,
+      "ts": 1797028533.2061875
+    },
+    {
+      "route": "/lich-kham-sap-toi?code=2410120860003",
+      "viewport": "390x844",
+      "file": "mobile/51-lich-kham-sap-toi-2410120860003.png",
+      "overflowX": 0,
+      "ts": 1797028534.6994154
     }
   ]
 }
