@@ -112,6 +112,21 @@ test.describe('Sett — shell + trạng thái chặn (đã login)', () => {
     await page.getByRole('button', { name: 'Tra cứu đơn hàng' }).click();
     await expect(page.getByTestId('order-search-result')).toContainText('Không tìm thấy đơn hàng');
   });
+
+  test('trang tra cứu xét nghiệm trả rỗng thật (demo chưa có báo cáo)', async ({ page }) => {
+    await page.goto('/tra-cuu-xet-nghiem');
+    await expect(page.getByRole('heading', { name: /Tra cứu báo cáo xét nghiệm/ })).toBeVisible();
+    await page.getByLabel('Số khám bệnh (mzh)').fill('2410120860003');
+    await page.getByRole('button', { name: 'Tra cứu báo cáo xét nghiệm' }).click();
+    await expect(page.getByTestId('lis-report-result')).toContainText('Không tìm thấy báo cáo xét nghiệm');
+  });
+
+  test('trang tra cứu xét nghiệm: tra chi tiết sqdh không có trả rỗng thật', async ({ page }) => {
+    await page.goto('/tra-cuu-xet-nghiem');
+    await page.getByLabel('Số phiếu xét nghiệm (sqdh) — tra chi tiết trực tiếp').fill('NOPE');
+    await page.getByRole('button', { name: 'Tra cứu báo cáo xét nghiệm' }).click();
+    await expect(page.getByTestId('lis-report-detail-result')).toContainText('Không tìm thấy chi tiết báo cáo xét nghiệm');
+  });
 });
 
 test.describe('Sett — BFF API (đã login, fetch trong trang)', () => {
@@ -140,6 +155,28 @@ test.describe('Sett — BFF API (đã login, fetch trong trang)', () => {
     expect(json.body.data.map((r: { mzh: string }) => r.mzh)).toContain('2410221740001');
   });
 
+  test('/api/sett/lis-report?ywlx=1&mzh=2410120860003 trả rỗng thật (40004 -> [])', async ({ page }) => {
+    const json = await page.evaluate(async () => {
+      const res = await fetch('/api/sett/lis-report?ywlx=1&mzh=2410120860003');
+      return { status: res.status, body: await res.json() };
+    });
+    expect(json.status).toBe(200);
+    expect(json.body.ok).toBe(true);
+    expect(json.body.data).toEqual([]);
+    expect(json.body.note).toContain('Không tìm thấy báo cáo xét nghiệm');
+  });
+
+  test('/api/sett/lis-report-detail?sqdh=NOPE trả rỗng thật (40004 -> [])', async ({ page }) => {
+    const json = await page.evaluate(async () => {
+      const res = await fetch('/api/sett/lis-report-detail?sqdh=NOPE&ywlx=1');
+      return { status: res.status, body: await res.json() };
+    });
+    expect(json.status).toBe(200);
+    expect(json.body.ok).toBe(true);
+    expect(json.body.data).toEqual([]);
+    expect(json.body.note).toContain('Không tìm thấy chi tiết báo cáo xét nghiệm');
+  });
+
   test('/api/menu trả 503 BLOCKED-JWT', async ({ page }) => {
     const json = await page.evaluate(async () => {
       const res = await fetch('/api/menu');
@@ -163,6 +200,16 @@ test.describe('Sett — BFF API (đã login, fetch trong trang)', () => {
 test.describe('Sett — BFF API chưa login', () => {
   test('/api/sett/registration không cookie trả 401', async ({ request }) => {
     const res = await request.get('/api/sett/registration');
+    expect(res.status()).toBe(401);
+  });
+
+  test('/api/sett/lis-report không cookie trả 401', async ({ request }) => {
+    const res = await request.get('/api/sett/lis-report?ywlx=1&mzh=2410120860003');
+    expect(res.status()).toBe(401);
+  });
+
+  test('/api/sett/lis-report-detail không cookie trả 401', async ({ request }) => {
+    const res = await request.get('/api/sett/lis-report-detail?sqdh=NOPE&ywlx=1');
     expect(res.status()).toBe(401);
   });
 

@@ -1,5 +1,24 @@
 import { describe, expect, it } from 'vitest';
-import { RegistrationListSchema, RegRecordRowSchema, SettApiCode } from '@/lib/settapi';
+import {
+  getPatientLisReport,
+  getPatientLisReportDetail,
+  LisReportRowSchema,
+  RegistrationListSchema,
+  RegRecordRowSchema,
+  SettApiCode,
+  SettApiError,
+} from '@/lib/settapi';
+
+const ORG = '6d5752a7-234a-403e-aa1c-df8b45d3469f';
+
+/** Mock fetch Sett.API: trả envelope {code,msg,data} với HTTP 200 như thật. */
+function mockSettFetch(envelope: unknown) {
+  const orig = globalThis.fetch;
+  globalThis.fetch = (async () => ({ ok: true, json: async () => envelope })) as unknown as typeof fetch;
+  return () => {
+    globalThis.fetch = orig;
+  };
+}
 
 describe('settapi.ts — envelope Sett.API + dữ liệu thật đã probe live', () => {
   it('mã code Sett.API: 10000 OK, 40004 không tìm thấy, 20000 lỗi', () => {
@@ -54,5 +73,78 @@ describe('settapi.ts — envelope Sett.API + dữ liệu thật đã probe live'
     const parsed = RegistrationListSchema.parse({ list: [], pagination: { page: 1, rows: 10, records: 0, total: 0 } });
     expect(parsed.list).toHaveLength(0);
     expect(parsed.pagination?.records).toBe(0);
+  });
+
+  it('LisReportRowSchema passthrough: không đoán field (cột thật chỉ biết khi có dòng)', () => {
+    // Dòng giả định đúng dạng `select *` từ Lis_Report_MZ — schema giữ nguyên mọi key.
+    const parsed = LisReportRowSchema.parse({ sqdh: 'SQ001', xh: 1, ghnm: 'GH001', kq: 5.2 });
+    expect(parsed).toEqual({ sqdh: 'SQ001', xh: 1, ghnm: 'GH001', kq: 5.2 });
+  });
+
+  it('getPatientLisReport: code 10000 trả đúng mảng dòng (mock fetch Sett.API)', async () => {
+    const restore = mockSettFetch({
+      code: 10000,
+      msg: '',
+      data: [{ sqdh: 'SQ001', xh: 1 }],
+      sub_code: '',
+      sub_msg: '',
+    });
+    try {
+      const rows = await getPatientLisReport(ORG, { ywlx: '1', mzh: '2410120860003' });
+      expect(rows).toHaveLength(1);
+      expect(rows[0]?.sqdh).toBe('SQ001');
+    } finally {
+      restore();
+    }
+  });
+
+  it('getPatientLisReport: code 40004 ném SettApiError (BFF chuyển thành danh sách rỗng)', async () => {
+    const restore = mockSettFetch({
+      code: 40004,
+      msg: 'Không tìm thấy báo cáo xét nghiệm',
+      data: null,
+      sub_code: 'SETT_FAIL',
+      sub_msg: '',
+    });
+    try {
+      await expect(getPatientLisReport(ORG, { ywlx: '1', mzh: '2410120860003' })).rejects.toBeInstanceOf(SettApiError);
+      await expect(getPatientLisReport(ORG, { ywlx: '1', mzh: '2410120860003' })).rejects.toMatchObject({
+        code: 40004,
+      });
+    } finally {
+      restore();
+    }
+  });
+
+  it('getPatientLisReportDetail: code 10000 trả đúng mảng chi tiết (mock fetch)', async () => {
+    const restore = mockSettFetch({
+      code: 10000,
+      msg: '',
+      data: [{ sqdh: 'SQ001', xh: 1, xmmc: 'Huyết học' }],
+      sub_code: '',
+      sub_msg: '',
+    });
+    try {
+      const rows = await getPatientLisReportDetail(ORG, 'SQ001', '1');
+      expect(rows).toHaveLength(1);
+      expect(rows[0]?.sqdh).toBe('SQ001');
+    } finally {
+      restore();
+    }
+  });
+
+  it('getPatientLisReportDetail: code 40004 ném SettApiError 40004 (không có chi tiết)', async () => {
+    const restore = mockSettFetch({
+      code: 40004,
+      msg: 'Không tìm thấy chi tiết báo cáo xét nghiệm',
+      data: null,
+      sub_code: 'SETT_FAIL',
+      sub_msg: '',
+    });
+    try {
+      await expect(getPatientLisReportDetail(ORG, 'NOPE', '1')).rejects.toMatchObject({ code: 40004 });
+    } finally {
+      restore();
+    }
   });
 });

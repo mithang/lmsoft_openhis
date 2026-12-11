@@ -17,7 +17,7 @@ import { LogoutButton } from './LogoutButton';
  * DaySettleManage / ReportManage / DeanInquiryManage / SystemManage /
  * SystemSecurity / TherapeutistManage / BusinessManage + controller root,
  * giữ đúng tên mục gốc đã dịch.
- * Mobile: nav 44 mục đóng mặc định sau nút "Mở menu" (mẫu CIS đợt 4 — nav
+ * Mobile: nav 45 mục đóng mặc định sau nút "Mở menu" (mẫu CIS đợt 4 — nav
  * luôn mở chiếm hết màn hình mobile đầu tiên); desktop sidebar luôn hiện.
  */
 const NAV: { href: string; label: string; note?: string }[] = [
@@ -49,6 +49,7 @@ const NAV: { href: string; label: string; note?: string }[] = [
   { href: '/drg', label: 'Tải lên DRG / JG', note: 'DRGUpload' },
   { href: '/thanh-toan-vi', label: 'Thanh toán ví (MicroPay)', note: 'MicroPay' },
   { href: '/don-hang', label: 'Tra cứu đơn hàng', note: 'OrderCenter' },
+  { href: '/tra-cuu-xet-nghiem', label: 'Tra cứu báo cáo xét nghiệm', note: 'PatientLisReport' },
   { href: '/quyet-toan-ngay', label: 'Quyết toán ngày', note: 'DaySettle' },
   { href: '/bao-cao', label: 'Báo cáo viện phí', note: 'Report' },
   { href: '/bao-cao-thang', label: 'Báo cáo tháng', note: 'MonthReport' },
@@ -68,7 +69,7 @@ const NAV: { href: string; label: string; note?: string }[] = [
 
 export function Shell({ userCode, children }: { userCode: string; children: ReactNode }) {
   const pathname = usePathname();
-  // Mobile: nav 44 mục đóng mặc định (mở ra mới thấy đủ nhãn, không cắt chữ);
+  // Mobile: nav 45 mục đóng mặc định (mở ra mới thấy đủ nhãn, không cắt chữ);
   // desktop: sidebar luôn hiện. Không dùng overflow-x-auto (cắt nhãn) hay
   // flex-wrap luôn mở (44 mục chiếm hết màn hình mobile đầu tiên).
   const [navOpen, setNavOpen] = useState(false);

@@ -17,14 +17,28 @@ import { settApiUrl } from './env';
  * - POST api/PatientAnon/InHosPatientQuery / InHosBillUnpaid,
  *   POST api/OrderCenter/OrderQuery: endpoint trả lời thật (40004 khi
  *   không có bản ghi khớp — đó là kết quả đúng, không phải lỗi kết nối).
+ * - POST api/PatientAnon/PatientLisReport {paradata:{ywlx:"1", mzh:"2410120860003"}}
+ *   -> code 40004 "Không tìm thấy báo cáo xét nghiệm" (probe 2026-12-12,
+ *   cả mzh + kh ngoại trú và kh nội trú đều 40004 — demo KHÔNG có dòng nào
+ *   trong Lis_Report_MZ/ZY; 0 dòng là kết quả đúng, BFF chuyển thành []).
+ * - POST api/PatientAnon/PatientLisReportDetail {paradata:{sqdh:"NOPE", ywlx:"1"}}
+ *   -> code 40004 "Không tìm thấy chi tiết báo cáo xét nghiệm"; thiếu
+ *   sqdh/ywlx -> 40004 "Thông tin quan trọng(sqdh,ywlx) không được để trống".
+ *   (ResponseBaseOld.Fail có code = ResultCode.FAIL = 40004 — xem
+ *   BookingModels.cs:12; 40004 ở đây là "không có bản ghi", KHÔNG phải lỗi
+ *   kết nối. BFF chuyển 40004 của 2 endpoint LIS thành danh sách rỗng + note,
+ *   giống OrderQuery.)
  *
  * Envelope Sett.API: {code, msg, data, sub_code, sub_msg} — code 10000 = OK,
  * 40004 = không tìm thấy / thiếu tham số, 20000 = lỗi. LUÔN HTTP 200.
  *
  * CHỈ ĐỌC trong vòng này: 8 endpoint đọc đã mở (registration, reg-record,
  * in-hos-patients, in-hos-bill-unpaid, lis-report, lis-report-detail,
- * order-query, order-detail-query). 5 endpoint GHI (OrderCreate, LockerApply,
- * PayOrder, PayOutpOrder, PayInHosOrder) + BookingESB (dispatch hỗn hợp
+ * order-query, order-detail-query) — CẢ 8 ĐÃ WIRED (lis-report +
+ * lis-report-detail wire ở vòng dot-6, 2026-12-12; probe thật đều 40004 vì
+ * demo không có báo cáo xét nghiệm — BFF trả danh sách rỗng, không bịa dòng).
+ * 5 endpoint GHI (OrderCreate, LockerApply, PayOrder, PayOutpOrder,
+ * PayInHosOrder) + BookingESB (dispatch hỗn hợp
  * đọc/ghi theo methodcode) KHÔNG gọi live — ghi đơn/thanh toán tiền thật
  * cần quyết mở khóa ghi riêng (xem blocked.ts id sett-write / sett-booking).
  */
@@ -166,5 +180,50 @@ export async function getOrderDetailQuery(organizeId: string, orderNo: string) {
     '/api/OrderCenter/OrderDetailQuery',
     { AppId: 'Sett', OrganizeId: organizeId, methodcode: 'OrderDetailQuery', paradata: { OrderNo: orderNo } },
     z.array(z.object({}).passthrough()),
+  );
+}
+
+/**
+ * Báo cáo xét nghiệm — POST api/PatientAnon/PatientLisReport.
+ * Nguồn tham số (chỉ đọc):
+ * ~/workspace/lmsoft_openhis/Newtouch.HIS.Sett/Newtouch.Sett.API/Services/PatientAnonService.cs
+ * (PatientLisReport): ywlx "1" = ngoại trú (tra Lis_Report_MZ qua mzh -> ghnm
+ * hoặc kh -> ghnm mới nhất), ywlx "2" = nội trú (Lis_Report_ZY qua zyh, hoặc
+ * kh -> zyh mới nhất). Không có báo cáo khớp -> Fail 40004 "Không tìm thấy
+ * báo cáo xét nghiệm" (postSett ném SettApiError 40004; BFF chuyển thành []).
+ * KHÔNG đoán field dòng trả về: Sett.API trả `select *` từ Lis_Report_MZ/ZY
+ * (cột thật chỉ biết khi có dòng — demo 0 dòng, probe 2026-12-12) nên schema
+ * là passthrough; trang hiển thị đúng key/value Sett.API trả về.
+ */
+export const LisReportRowSchema = z.object({}).passthrough();
+export type LisReportRow = z.infer<typeof LisReportRowSchema>;
+
+export async function getPatientLisReport(
+  organizeId: string,
+  params: { ywlx: '1' | '2'; mzh?: string; kh?: string; zyh?: string },
+) {
+  return postSett(
+    '/api/PatientAnon/PatientLisReport',
+    { AppId: 'Sett', OrganizeId: organizeId, methodcode: 'PatientLisReport', paradata: params },
+    z.array(LisReportRowSchema),
+  );
+}
+
+/**
+ * Chi tiết báo cáo xét nghiệm — POST api/PatientAnon/PatientLisReportDetail.
+ * Nguồn (PatientLisReportDetail, cùng file): bắt buộc sqdh + ywlx (thiếu ->
+ * Fail 40004 "Thông tin quan trọng(sqdh,ywlx) không được để trống"); ywlx "2"
+ * đọc Lis_Report_ZY, còn lại Lis_Report_MZ, lọc sqdh + OrganizeId. Không có
+ * dòng khớp -> Fail 40004 "Không tìm thấy chi tiết báo cáo xét nghiệm"
+ * (BFF chuyển thành [] + note, giống LisReport).
+ */
+export const LisReportDetailRowSchema = z.object({}).passthrough();
+export type LisReportDetailRow = z.infer<typeof LisReportDetailRowSchema>;
+
+export async function getPatientLisReportDetail(organizeId: string, sqdh: string, ywlx: '1' | '2') {
+  return postSett(
+    '/api/PatientAnon/PatientLisReportDetail',
+    { AppId: 'Sett', OrganizeId: organizeId, methodcode: 'PatientLisReportDetail', paradata: { sqdh, ywlx } },
+    z.array(LisReportDetailRowSchema),
   );
 }

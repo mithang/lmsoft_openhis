@@ -16,11 +16,14 @@ hạn chế** theo plan §11 — xem `~/workspace/research-loop/PORTAL-NEXTJS-EX
   thật (đăng ký chờ khám, hồ sơ đăng ký + tiền ghf/zlf, bệnh nhân nội trú,
   đơn hàng). 5 endpoint ghi tiền (OrderCreate/PayOrder/...) + BookingESB
   KHÔNG gọi live — cần quyết mở khóa ghi riêng.
-- **Phạm vi vòng này:** 44 route Next.js (`/login`, `/` dashboard, `/gioi-thieu`,
+- **Phạm vi vòng này:** 45 route Next.js (`/login`, `/` dashboard, `/gioi-thieu`,
   `/chon-co-so` + 40 trang shell theo luồng viện phí: đăng ký → thu ngân →
-  ghi sổ nội trú → quyết toán → bảo hiểm → báo cáo). BFF cho endpoint
+  ghi sổ nội trú → quyết toán → bảo hiểm → báo cáo + `/tra-cuu-xet-nghiem`
+  dữ liệu thật mới ở vòng dot-6). BFF cho endpoint
   AllowAnonymous đã verify (CheckPwd login + GetMediUsageList/
-  GetDrugFormulationUsageList) + 6 route Sett.API đọc. Vùng cần JWT hiển thị
+  GetDrugFormulationUsageList) + 8 route Sett.API đọc (đủ 8/8 endpoint đọc —
+  lis-report + lis-report-detail wire ở dot-6, probe thật đều 40004 vì demo
+  không có báo cáo xét nghiệm). Vùng cần JWT hiển thị
   trạng thái thật "chưa kết nối được — chờ credential app nội bộ
   (BLOCKED-JWT)"; vùng dữ liệu chỉ Sett Web .NET đọc được thì BLOCKED-NO-API.
   Không mock data production, không placeholder số liệu giả.

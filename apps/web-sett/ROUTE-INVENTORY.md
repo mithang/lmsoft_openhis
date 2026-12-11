@@ -257,7 +257,7 @@ Quy tắc (áp cho 1340 action, theo thứ tự ưu tiên):
    `ClientsData/GetModuleDataJson` (gọi `GetMenuList()` kế thừa),
    `ClientsData/GetMenuList` (kế thừa — cần `OrganizeId` + `RoleIdList`
    không rỗng, tức cần cả `BuildLoginStatusOpr`).
-4. **SHELL (538)** — trang đã code trong Next.js (44 route, xem §7): mọi
+4. **SHELL (538)** — trang đã code trong Next.js (45 route, xem §7): mọi
    action có `return View(`/`PartialView(` trong thân (309 khai báo) + Index/
    Form kế thừa (209) + `ClientsData/GetClientsDataJson` (trả `{}` rỗng —
    trang nào cũng load được, không có dữ liệu). Form đúng tên field gốc,
@@ -328,8 +328,8 @@ Quy tắc (áp cho 1340 action, theo thứ tự ưu tiên):
 | 2 | `POST api/PatientAnon/OutpatRegRecord` | Đọc | **200, code 10000, 4 dòng thật** (kh=10000 + OrganizeId Top; ghf 0.00, zlf 5.00/15.00 thật). Không gửi OrganizeId → 40004 "Không tìm thấy bản ghi liên quan" (đã đo) | DONE — `/api/sett/reg-record` |
 | 3 | `POST api/PatientAnon/InHosPatientQuery` | Đọc | 200, code 40004 "Không tìm thấy bản ghi liên quan" khi không có bản ghi khớp (kết quả đúng) | DONE — `/api/sett/in-hos-patients` |
 | 4 | `POST api/PatientAnon/InHosBillUnpaid` | Đọc | 200, code 40004 "Không tìm thấy bệnh nhân nội trú" (kh=10000, không có hóa đơn chưa trả) | DONE — `/api/sett/in-hos-bill-unpaid` |
-| 5 | `POST api/PatientAnon/PatientLisReport` | Đọc | Chưa probe (cần tham số xét nghiệm) — endpoint mở, không cần JWT | Chưa wire (ghi rõ) |
-| 6 | `POST api/PatientAnon/PatientLisReportDetail` | Đọc | Chưa probe — như trên | Chưa wire (ghi rõ) |
+| 5 | `POST api/PatientAnon/PatientLisReport` | Đọc | **200, code 40004 "Không tìm thấy báo cáo xét nghiệm"** (probe 2026-12-12: ywlx "1" + mzh 2410120860003, ywlx "1" + kh 10000, ywlx "2" + kh 10000 đều 40004 — demo 0 dòng trong Lis_Report_MZ/ZY, kết quả đúng) | DONE — `/api/sett/lis-report` (40004 → `[]` + note) |
+| 6 | `POST api/PatientAnon/PatientLisReportDetail` | Đọc | **200, code 40004 "Không tìm thấy chi tiết báo cáo xét nghiệm"** (probe 2026-12-12: sqdh=NOPE + ywlx "1"; thiếu sqdh/ywlx → 40004 "Thông tin quan trọng(sqdh,ywlx) không được để trống") | DONE — `/api/sett/lis-report-detail` (40004 → `[]` + note) |
 | 7 | `POST api/OrderCenter/OrderQuery` | Đọc | 200, code 40004 "Không tìm thấy đơn hàng" (CardNo=10000 / VisitNo=2410120860003 — demo chưa có đơn hàng nào, kết quả đúng); thiếu cả 3 khóa → 40004 "Thông tin khám bệnh không được để trống" | DONE — `/api/sett/orders` |
 | 8 | `POST api/OrderCenter/OrderDetailQuery` | Đọc | Chưa probe riêng (cần OrderNo thật; demo không có đơn) — endpoint mở | DONE — `/api/sett/order-detail` |
 | 9 | `POST api/OutpBook/BookingESB` (+ `api/Booking/BookingESB`) | Hỗn hợp | **KHÔNG probe** — dispatch theo `methodcode`, có thể ghi | KHÔNG wire (cần quyết ghi) |
@@ -404,7 +404,7 @@ trong DB demo còn tiếng Trung chưa dịch (vd "待就诊", "普通门诊") �
 | 6 | K4-01 Lib.Base stale `5a54af46` (Sett/PDS/Herp/EMR/MRMS) | Hạ tầng, vòng riêng — BFF đi qua đường API đã verify, không động Lib. |
 | 7 | `SubmitMR` không có transaction (D-G20-SUBMITMR-TX-001) | EMR, không phải Sett — ghi rõ để khỏi nhầm. |
 
-## §7. Route Next.js đã code (44 route, port staging 3521)
+## §7. Route Next.js đã code (45 route, port staging 3521)
 
 | Route Next.js | Gốc .NET | Trạng thái |
 |---|---|---|
@@ -439,6 +439,7 @@ trong DB demo còn tiếng Trung chưa dịch (vd "待就诊", "普通门诊") �
 | `/drg` | DRGUpload (+ JGUpload, TradUpload) | SHELL |
 | `/thanh-toan-vi` | MicroPay | SHELL |
 | `/don-hang` | Sett.API OrderCenter | DỮ LIỆU THẬT (Sett.API orders — demo 0 đơn) + ghi/thanh toán KHÔNG mở |
+| `/tra-cuu-xet-nghiem` | Sett.API PatientAnon | DỮ LIỆU THẬT (Sett.API lis-report + lis-report-detail — demo 0 báo cáo, 40004 → rỗng thật) + ghi/thanh toán KHÔNG mở — thêm ở vòng dot-6 (2026-12-12) |
 | `/quyet-toan-ngay` | DaySettle | SHELL |
 | `/bao-cao` | Report | SHELL |
 | `/bao-cao-thang` | Report.MonthReport* | SHELL |
@@ -457,7 +458,9 @@ BFF: `/api/auth/*` (login/logout/session), `/api/connection-status` (probe live
 4 endpoint JWT), `/api/drug-usage`, `/api/drug-formulations`, `/api/menu`
 (503 BLOCKED-JWT), `/api/sett/registration`, `/api/sett/reg-record`,
 `/api/sett/in-hos-patients`, `/api/sett/in-hos-bill-unpaid`, `/api/sett/orders`,
-`/api/sett/order-detail` (6 route Sett.API — xem §4).
+`/api/sett/order-detail`, `/api/sett/lis-report`, `/api/sett/lis-report-detail`
+(8 route Sett.API — đủ 8/8 endpoint đọc, xem §4; lis-report +
+lis-report-detail wire ở vòng dot-6, 2026-12-12).
 
 ## §8. Tiền tệ / số thập phân vi-VN (Sett là portal viện phí — bắt buộc)
 
