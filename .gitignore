@@ -9,3 +9,6 @@ out/
 .env.*.local
 coverage/
 .DS_Store
+
+# Playwright test output (coordinator 2026-12-11: ca 3 app dot 2 deu sinh ra)
+test-results/
