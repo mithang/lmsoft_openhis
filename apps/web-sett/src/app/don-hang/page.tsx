@@ -1,0 +1,31 @@
+import { Shell } from '@/components/Shell';
+import { BlockedPanel } from '@/components/BlockedPanel';
+import { OrderSearch } from '@/components/OrderSearch';
+import { requireOperator } from '@/lib/require-operator';
+
+export const dynamic = 'force-dynamic';
+
+/**
+ * /don-hang — Tra cứu đơn hàng.
+ * Gốc .NET: không có controller đơn hàng riêng trong Sett Web (đơn hàng nằm ở
+ * Sett.API OrderCenter). Tra cứu ở đây là DỮ LIỆU THẬT qua Sett.API 7002
+ * (OrderQuery, không cần JWT — đã probe live: demo chưa có đơn hàng nào nên
+ * không có đơn khớp là kết quả đúng). Ghi đơn / thanh toán (OrderCreate,
+ * PayOrder...) KHÔNG gọi live — cần quyết mở khóa ghi riêng.
+ */
+export default async function DonHangPage() {
+  const operator = await requireOperator();
+  return (
+    <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
+      <h1 className="text-2xl font-bold text-slate-900">Tra cứu đơn hàng</h1>
+      <p className="mt-1 text-sm text-slate-600">Tra cứu đơn hàng thật từ Sett.API (OrderCenter/OrderQuery). Demo chưa có đơn hàng nào — không có đơn khớp là kết quả đúng.</p>
+      <OrderSearch />
+      <BlockedPanel
+        kind="BLOCKED-NO-API"
+        title="Ghi đơn / thanh toán chưa mở"
+        endpoint="Sett.API 7002 — POST api/OrderCenter/OrderCreate, PayOrder, PayOutpOrder, PayInHosOrder, LockerApply"
+        unlock="Ghi đơn / thanh toán tiền thật qua Sett.API: cần quyết mở khóa ghi riêng — vòng này không gọi live."
+      />
+    </Shell>
+  );
+}

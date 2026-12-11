@@ -1,0 +1,173 @@
+import { expect, test } from '@playwright/test';
+
+/**
+ * E2E luồng chính làm được ở vòng Sett (portal cuối, phạm vi hạn chế):
+ * - Chưa đăng nhập -> vào trang shell bị đưa về /login (middleware rewrite).
+ * - Đúng mật khẩu (env SETT_E2E_PASSWORD) -> vào dashboard, thấy dữ liệu thật
+ *   (đăng ký chờ khám qua Sett.API + cách dùng thuốc) + banner BLOCKED-JWT +
+ *   điều hướng các trang shell đều hiển thị trạng thái chặn đúng.
+ * - /api/sett/registration khi đã login -> 200, danh sách thật (1 ca chờ khám).
+ * - /api/sett/reg-record?kh=10000 khi đã login -> 200, 4 dòng thật (tiền ghf/zlf).
+ * - /api/sett/orders?visitNo=2410120860003 khi đã login -> 200, danh sách rỗng
+ *   (demo chưa có đơn hàng — kết quả đúng).
+ * - /api/menu khi đã login -> 503 BLOCKED-JWT.
+ * - /api/connection-status khi đã login -> 200, 4 endpoint JWT đều blocked.
+ *   LƯU Ý HARNESS: Playwright 1.55 `page.request`/`context.request` KHÔNG tự
+ *   gắn cookie của browser context — các test API đã login dùng `fetch` trong
+ *   `page.evaluate` (giống browser thật), xem web-mrqc mrqc.spec.ts:84-87.
+ *
+ * KHÔNG test sai mật khẩu: đã có 2 lần sai mật khẩu tích lũy ở P1 — lần thứ 3
+ * khóa tài khoản demo 000000. Thông điệp 40004 đã verify live ở Phase 0/P1
+ * qua cùng đường CheckPwd (AppId khác nhau, cùng BaseAPI).
+ */
+
+const DEMO_USER = '000000';
+
+async function login(page: import('@playwright/test').Page) {
+  const password = process.env.SETT_E2E_PASSWORD;
+  test.skip(!password, 'Thiếu env SETT_E2E_PASSWORD — bỏ qua test login đúng');
+  await page.goto('/login');
+  await page.getByLabel('Tên đăng nhập').fill(DEMO_USER);
+  await page.getByLabel('Mật khẩu').fill(password!);
+  await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click();
+  await expect(page.getByRole('heading', { name: /Tổng quan — Kế toán viện phí/i })).toBeVisible();
+}
+
+test.describe('Sett — login qua BFF', () => {
+  test('chưa đăng nhập vào / thì thấy trang login', async ({ page }) => {
+    await page.goto('/');
+    await expect(page.getByRole('heading', { name: /Sett — Kế toán viện phí/i })).toBeVisible();
+  });
+
+  test('đúng mật khẩu vào được dashboard thật', async ({ page }) => {
+    await login(page);
+    await expect(page.getByTestId('jwt-blocked-banner')).toContainText('BLOCKED-JWT');
+    await expect(page.getByTestId('connection-status')).toContainText('Chưa kết nối được');
+    // Dữ liệu thật: đăng ký chờ khám qua Sett.API (1 ca) + bảng cách dùng thuốc (AllowAnonymous).
+    await expect(page.getByRole('table', { name: 'Danh sách đăng ký chờ khám' })).toBeVisible();
+    await expect(page.getByRole('table', { name: 'Danh sách cách dùng thuốc' })).toBeVisible();
+    // Biểu đồ lượt khám: khung Resolute có mặt, không biểu đồ giả.
+    await expect(page.getByRole('heading', { name: 'Biểu đồ lượt khám (Home/Default)' })).toBeVisible();
+  });
+});
+
+test.describe('Sett — shell + trạng thái chặn (đã login)', () => {
+  test.beforeEach(async ({ page }) => {
+    await login(page);
+  });
+
+  test('điều hướng các trang shell đều hiển thị trạng thái chặn đúng', async ({ page }) => {
+    const shells: { href: string; heading: RegExp; kind: string }[] = [
+      { href: '/dat-lich-kham', heading: /Đặt lịch khám/, kind: 'BLOCKED-NO-API' },
+      { href: '/thu-ngan-ngoai-tru', heading: /Thu ngân ngoại trú/, kind: 'BLOCKED-NO-API' },
+      { href: '/hoan-tien-ngoai-tru', heading: /Hoàn tiền ngoại trú/, kind: 'BLOCKED-NO-API' },
+      { href: '/quyet-toan-ngoai-tru', heading: /Quyết toán ngoại trú/, kind: 'BLOCKED-NO-API' },
+      { href: '/tra-cuu-thu-phi', heading: /Tra cứu thu phí ngoại trú/, kind: 'BLOCKED-NO-API' },
+      { href: '/ghi-so-noi-tru', heading: /Ghi sổ nội trú/, kind: 'BLOCKED-NO-API' },
+      { href: '/quyet-toan-ra-vien', heading: /Quyết toán ra viện/, kind: 'BLOCKED-NO-API' },
+      { href: '/hoan-tien-noi-tru', heading: /Hoàn tiền nội trú/, kind: 'BLOCKED-NO-API' },
+      { href: '/xac-nhan-phi', heading: /Xác nhận phí/, kind: 'BLOCKED-NO-API' },
+      { href: '/phieu-dieu-tri', heading: /Phiếu điều trị/, kind: 'BLOCKED-NO-API' },
+      { href: '/bao-hiem', heading: /Bảo hiểm thương mại/, kind: 'BLOCKED-NO-API' },
+      { href: '/drg', heading: /Tải lên DRG \/ JG/, kind: 'BLOCKED-NO-API' },
+      { href: '/thanh-toan-vi', heading: /Thanh toán ví \(MicroPay\)/, kind: 'BLOCKED-NO-API' },
+      { href: '/quyet-toan-ngay', heading: /Quyết toán ngày/, kind: 'BLOCKED-NO-API' },
+      { href: '/bao-cao', heading: /Báo cáo viện phí/, kind: 'BLOCKED-NO-API' },
+      { href: '/vien-truong', heading: /Tra cứu viện trưởng/, kind: 'BLOCKED-NO-API' },
+      { href: '/he-thong', heading: /Quản trị hệ thống/, kind: 'BLOCKED-NO-API' },
+      { href: '/danh-muc-phi', heading: /Danh mục phí \/ Giá dịch vụ/, kind: 'BLOCKED-NO-API' },
+      { href: '/nguoi-dung', heading: /Người dùng/, kind: 'BLOCKED-NO-API' },
+      { href: '/vai-tro', heading: /Vai trò \/ Phân quyền/, kind: 'BLOCKED-NO-API' },
+      { href: '/bao-mat', heading: /Bảo mật hệ thống/, kind: 'BLOCKED-NO-API' },
+      { href: '/vi-du', heading: /Trang ví dụ \(vendor\)/, kind: 'HARD-BAN' },
+      { href: '/bieu-do', heading: /Biểu đồ mẫu \(vendor\)/, kind: 'HARD-BAN' },
+    ];
+    for (const s of shells) {
+      await page.goto(s.href);
+      await expect(page.getByRole('heading', { name: s.heading }).first()).toBeVisible();
+      await expect(page.getByTestId('blocked-panel').first()).toHaveAttribute('data-block-kind', s.kind);
+    }
+  });
+
+  test('trang đăng ký ngoại trú tra cứu thật qua Sett.API', async ({ page }) => {
+    await page.goto('/dang-ky-ngoai-tru');
+    await expect(page.getByRole('heading', { name: /Đăng ký khám ngoại trú/ })).toBeVisible();
+    await page.getByRole('button', { name: 'Tra cứu đăng ký chờ khám' }).click();
+    await expect(page.getByTestId('registration-search-result')).toContainText('2410120860003');
+    await expect(page.getByTestId('registration-search-result')).toContainText('A Binh');
+  });
+
+  test('trang tài khoản bệnh nhân tra cứu hồ sơ đăng ký thật', async ({ page }) => {
+    await page.goto('/tai-khoan-benh-nhan');
+    await expect(page.getByRole('heading', { name: /Tài khoản bệnh nhân/ })).toBeVisible();
+    await page.getByPlaceholder('Số thẻ (kh)').fill('10000');
+    await page.getByRole('button', { name: 'Tra cứu hồ sơ đăng ký' }).click();
+    await expect(page.getByTestId('reg-record-result')).toContainText('2410221740001');
+    await expect(page.getByTestId('reg-record-result')).toContainText('A Binh');
+  });
+
+  test('trang đơn hàng trả danh sách rỗng đúng (demo chưa có đơn)', async ({ page }) => {
+    await page.goto('/don-hang');
+    await page.getByLabel('Số khám bệnh (VisitNo)').fill('2410120860003');
+    await page.getByRole('button', { name: 'Tra cứu đơn hàng' }).click();
+    await expect(page.getByTestId('order-search-result')).toContainText('Không tìm thấy đơn hàng');
+  });
+});
+
+test.describe('Sett — BFF API (đã login, fetch trong trang)', () => {
+  test.beforeEach(async ({ page }) => {
+    await login(page);
+  });
+
+  test('/api/sett/registration trả danh sách thật', async ({ page }) => {
+    const json = await page.evaluate(async () => {
+      const res = await fetch('/api/sett/registration?rows=5&page=1');
+      return { status: res.status, body: await res.json() };
+    });
+    expect(json.status).toBe(200);
+    expect(json.body.ok).toBe(true);
+    expect(json.body.data.list[0].mzh).toBe('2410120860003');
+  });
+
+  test('/api/sett/reg-record?kh=10000 trả danh sách thật', async ({ page }) => {
+    const json = await page.evaluate(async () => {
+      const res = await fetch('/api/sett/reg-record?kh=10000');
+      return { status: res.status, body: await res.json() };
+    });
+    expect(json.status).toBe(200);
+    expect(json.body.ok).toBe(true);
+    expect(json.body.data.length).toBeGreaterThanOrEqual(3);
+    expect(json.body.data.map((r: { mzh: string }) => r.mzh)).toContain('2410221740001');
+  });
+
+  test('/api/menu trả 503 BLOCKED-JWT', async ({ page }) => {
+    const json = await page.evaluate(async () => {
+      const res = await fetch('/api/menu');
+      return { status: res.status, body: await res.json() };
+    });
+    expect(json.status).toBe(503);
+    expect(json.body.kind).toBe('BLOCKED-JWT');
+  });
+
+  test('/api/connection-status trả 200, 4 endpoint JWT đều blocked', async ({ page }) => {
+    const json = await page.evaluate(async () => {
+      const res = await fetch('/api/connection-status');
+      return { status: res.status, body: await res.json() };
+    });
+    expect(json.status).toBe(200);
+    expect(json.body.ok).toBe(true);
+    expect(json.body.data.filter((d: { blocked: boolean }) => d.blocked)).toHaveLength(4);
+  });
+});
+
+test.describe('Sett — BFF API chưa login', () => {
+  test('/api/sett/registration không cookie trả 401', async ({ request }) => {
+    const res = await request.get('/api/sett/registration');
+    expect(res.status()).toBe(401);
+  });
+
+  test('/api/menu không cookie trả 401', async ({ request }) => {
+    const res = await request.get('/api/menu');
+    expect(res.status()).toBe(401);
+  });
+});

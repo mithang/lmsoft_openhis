@@ -1,0 +1,117 @@
+'use client';
+
+import { useState } from 'react';
+import { AppButton, AppTable } from '@his-next/ui-web';
+import { BlockedPanel } from './BlockedPanel';
+import { formatDateTimeVi } from '@/lib/money';
+
+/**
+ * Tra cứu đăng ký chờ khám — dữ liệu THẬT qua BFF /api/sett/registration
+ * (Sett.API 7002 OutPatientRegistrationQuery, không cần JWT).
+ * Đúng tên field gốc .NET: keyword (tên/mzh/blh/py), pagination rows/page.
+ * Giá trị jiuzhenbzValue/brxzmc... là dữ liệu demo thật trong DB (có cả
+ * tiếng Trung chưa dịch) — hiển thị đúng như DB trả về, không tự dịch bừa.
+ */
+interface RegRow {
+  mzh?: string | null;
+  blh?: string | null;
+  brxm?: string | null;
+  ksmc?: string | null;
+  ysxm?: string | null;
+  ghsj?: string | null;
+  mjzbzValue?: string | null;
+  brxzmc?: string | null;
+  zjh?: string | null;
+  queno?: number | null;
+}
+
+export function RegistrationSearch() {
+  const [loading, setLoading] = useState(false);
+  const [rows, setRows] = useState<RegRow[] | null>(null);
+  const [total, setTotal] = useState<number | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [keyword, setKeyword] = useState('');
+
+  async function onSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setLoading(true);
+    setError(null);
+    setRows(null);
+    try {
+      const qs = new URLSearchParams({ q: keyword, rows: '10', page: '1' });
+      const res = await fetch(`/api/sett/registration?${qs.toString()}`);
+      const json = (await res.json()) as {
+        ok: boolean;
+        error?: string;
+        data?: { list: RegRow[]; pagination?: { records?: number } };
+      };
+      if (!json.ok || !json.data) {
+        setError(json.error ?? 'Không tải được dữ liệu');
+        return;
+      }
+      setRows(json.data.list);
+      setTotal(json.data.pagination?.records ?? json.data.list.length);
+    } catch {
+      setError('Không kết nối được máy chủ BFF, vui lòng thử lại');
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  return (
+    <div className="mt-4">
+      <form onSubmit={onSubmit} className="flex flex-col gap-4 rounded-md border border-slate-200 bg-white p-4" role="search">
+        <label className="flex flex-col gap-1 text-sm font-medium text-slate-800">
+          Từ khóa — tên / số khám bệnh / số bệnh án / pinyin (keyword)
+          <input
+            value={keyword}
+            onChange={(e) => setKeyword(e.target.value)}
+            placeholder="Để trống để xem tất cả ca chờ khám..."
+            className="min-h-[44px] rounded-md border border-slate-300 px-3 text-base outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-600"
+          />
+        </label>
+        <div>
+          <AppButton type="submit" disabled={loading}>{loading ? 'Đang tra cứu...' : 'Tra cứu đăng ký chờ khám'}</AppButton>
+        </div>
+      </form>
+      {error ? (
+        <div data-testid="registration-search-result" className="mt-4">
+          <BlockedPanel
+            kind="BLOCKED-NO-API"
+            title="Chưa tải được dữ liệu"
+            endpoint="Sett.API 7002 — POST api/Patient/OutPatientRegistrationQuery"
+            unlock="Kiểm tra Sett.API 7002 đang chạy; nếu DB Sett trống thì danh sách chờ khám rỗng là kết quả đúng."
+          >
+            <p className="mt-2 text-sm text-slate-600">{error}</p>
+          </BlockedPanel>
+        </div>
+      ) : null}
+      {rows ? (
+        <div data-testid="registration-search-result" className="mt-4">
+          <div className="overflow-x-auto">
+            <AppTable
+              caption="Danh sách đăng ký chờ khám"
+              columns={[
+                { key: 'mzh', header: 'Số khám bệnh (mzh)', render: (r) => r.mzh ?? '—' },
+                { key: 'brxm', header: 'Họ tên (brxm)', render: (r) => r.brxm ?? '—' },
+                { key: 'blh', header: 'Số bệnh án (blh)', render: (r) => r.blh ?? '—' },
+                { key: 'ksmc', header: 'Khoa (ksmc)', render: (r) => r.ksmc ?? '—' },
+                { key: 'ysxm', header: 'Bác sĩ (ysxm)', render: (r) => r.ysxm ?? '—' },
+                { key: 'ghsj', header: 'Giờ đăng ký (ghsj)', render: (r) => formatDateTimeVi(r.ghsj) },
+                { key: 'mjzbzValue', header: 'Loại khám (mjzbz)', render: (r) => r.mjzbzValue ?? '—' },
+                { key: 'brxzmc', header: 'Đối tượng (brxzmc)', render: (r) => r.brxzmc ?? '—' },
+                { key: 'queno', header: 'Số thứ tự (queno)', render: (r) => (r.queno ?? '—').toString() },
+              ]}
+              rows={rows}
+              emptyTitle="Không có ca chờ khám khớp từ khóa"
+              emptyDescription="Danh sách rỗng là kết quả đúng khi không có ca chờ khám — không phải lỗi."
+            />
+          </div>
+          <p className="mt-2 text-sm text-slate-600">
+            Tổng {total ?? rows.length} ca chờ khám (dữ liệu thật từ Sett.API).
+          </p>
+        </div>
+      ) : null}
+    </div>
+  );
+}
