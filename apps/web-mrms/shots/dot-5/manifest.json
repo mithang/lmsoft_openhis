@@ -1,0 +1,694 @@
+{
+  "generatedAt": "2026-12-11T17:53:29.227508+00:00",
+  "routes": 43,
+  "shots": [
+    {
+      "route": "/login",
+      "viewport": "1440x900",
+      "file": "desktop/00-login.png",
+      "overflowX": 0,
+      "status": 200,
+      "finalUrl": "http://127.0.0.1:3532/login"
+    },
+    {
+      "route": "/chon-co-so",
+      "viewport": "1440x900",
+      "file": "desktop/02-chon-co-so.png",
+      "overflowX": 0,
+      "status": 200,
+      "finalUrl": "http://127.0.0.1:3532/chon-co-so"
+    },
+    {
+      "route": "/cai-dat",
+      "viewport": "1440x900",
+      "file": "desktop/03-cai-dat.png",
+      "overflowX": 0,
+      "status": 200,
+      "finalUrl": "http://127.0.0.1:3532/cai-dat"
+    },
+    {
+      "route": "/trang-dau-benh-an",
+      "viewport": "1440x900",
+      "file": "desktop/04-trang-dau-benh-an.png",
+      "overflowX": 0,
+      "status": 200,
+      "finalUrl": "http://127.0.0.1:3532/trang-dau-benh-an"
+    },
+    {
+      "route": "/trang-dau-benh-an/xem-truoc",
+      "viewport": "1440x900",
+      "file": "desktop/05-xem-truoc.png",
+      "overflowX": 0,
+      "status": 200,
+      "finalUrl": "http://127.0.0.1:3532/trang-dau-benh-an/xem-truoc"
+    },
+    {
+      "route": "/trang-dau-benh-an/chinh-sua",
+      "viewport": "1440x900",
+      "file": "desktop/06-chinh-sua.png",
+      "overflowX": 0,
+      "status": 200,
+      "finalUrl": "http://127.0.0.1:3532/trang-dau-benh-an/chinh-sua"
+    },
+    {
+      "route": "/trang-dau-benh-an/thong-tin-benh-nhan",
+      "viewport": "1440x900",
+      "file": "desktop/07-thong-tin-benh-nhan.png",
+      "overflowX": 0,
+      "status": 200,
+      "finalUrl": "http://127.0.0.1:3532/trang-dau-benh-an/thong-tin-benh-nhan"
+    },
+    {
+      "route": "/trang-dau-benh-an/chan-doan",
+      "viewport": "1440x900",
+      "file": "desktop/08-chan-doan.png",
+      "overflowX": 0,
+      "status": 200,
+      "finalUrl": "http://127.0.0.1:3532/trang-dau-benh-an/chan-doan"
+    },
+    {
+      "route": "/trang-dau-benh-an/phau-thuat",
+      "viewport": "1440x900",
+      "file": "desktop/09-phau-thuat.png",
+      "overflowX": 0,
+      "status": 200,
+      "finalUrl": "http://127.0.0.1:3532/trang-dau-benh-an/phau-thuat"
+    },
+    {
+      "route": "/trang-dau-benh-an/sua-phau-thuat",
+      "viewport": "1440x900",
+      "file": "desktop/10-sua-phau-thuat.png",
+      "overflowX": 0,
+      "status": 200,
+      "finalUrl": "http://127.0.0.1:3532/trang-dau-benh-an/sua-phau-thuat"
+    },
+    {
+      "route": "/trang-dau-benh-an/thong-tin-noi-tru",
+      "viewport": "1440x900",
+      "file": "desktop/11-thong-tin-noi-tru.png",
+      "overflowX": 0,
+      "status": 200,
+      "finalUrl": "http://127.0.0.1:3532/trang-dau-benh-an/thong-tin-noi-tru"
+    },
+    {
+      "route": "/trang-dau-benh-an/tra-cuu-xuat-vien",
+      "viewport": "1440x900",
+      "file": "desktop/13-tra-cuu-xuat-vien.png",
+      "overflowX": 0,
+      "status": 200,
+      "finalUrl": "http://127.0.0.1:3532/trang-dau-benh-an/tra-cuu-xuat-vien"
+    },
+    {
+      "route": "/nhan-ho-so",
+      "viewport": "1440x900",
+      "file": "desktop/14-nhan-ho-so.png",
+      "overflowX": 0,
+      "status": 200,
+      "finalUrl": "http://127.0.0.1:3532/nhan-ho-so"
+    },
+    {
+      "route": "/nhan-ho-so/xem-truoc",
+      "viewport": "1440x900",
+      "file": "desktop/15-xem-truoc.png",
+      "overflowX": 0,
+      "status": 200,
+      "finalUrl": "http://127.0.0.1:3532/nhan-ho-so/xem-truoc"
+    },
+    {
+      "route": "/nhan-ho-so/xem-truoc-v2",
+      "viewport": "1440x900",
+      "file": "desktop/16-xem-truoc-v2.png",
+      "overflowX": 0,
+      "status": 200,
+      "finalUrl": "http://127.0.0.1:3532/nhan-ho-so/xem-truoc-v2"
+    },
+    {
+      "route": "/danh-muc/khoa",
+      "viewport": "1440x900",
+      "file": "desktop/17-danh-muc-khoa.png",
+      "overflowX": 0,
+      "status": 200,
+      "finalUrl": "http://127.0.0.1:3532/danh-muc/khoa"
+    },
+    {
+      "route": "/danh-muc/phi",
+      "viewport": "1440x900",
+      "file": "desktop/18-danh-muc-phi.png",
+      "overflowX": 0,
+      "status": 200,
+      "finalUrl": "http://127.0.0.1:3532/danh-muc/phi"
+    },
+    {
+      "route": "/danh-muc/chi-tiet-phi",
+      "viewport": "1440x900",
+      "file": "desktop/19-danh-muc-chi-tiet-phi.png",
+      "overflowX": 0,
+      "status": 200,
+      "finalUrl": "http://127.0.0.1:3532/danh-muc/chi-tiet-phi"
+    },
+    {
+      "route": "/danh-muc/lien-ket-phi",
+      "viewport": "1440x900",
+      "file": "desktop/20-danh-muc-lien-ket-phi.png",
+      "overflowX": 0,
+      "status": 200,
+      "finalUrl": "http://127.0.0.1:3532/danh-muc/lien-ket-phi"
+    },
+    {
+      "route": "/danh-muc/bao-cao-benh-vien",
+      "viewport": "1440x900",
+      "file": "desktop/21-danh-muc-bao-cao-benh-vien.png",
+      "overflowX": 0,
+      "status": 200,
+      "finalUrl": "http://127.0.0.1:3532/danh-muc/bao-cao-benh-vien"
+    },
+    {
+      "route": "/bao-cao/tu-vong",
+      "viewport": "1440x900",
+      "file": "desktop/22-bao-cao-tu-vong.png",
+      "overflowX": 0,
+      "status": 200,
+      "finalUrl": "http://127.0.0.1:3532/bao-cao/tu-vong"
+    },
+    {
+      "route": "/bao-cao/benh-tat",
+      "viewport": "1440x900",
+      "file": "desktop/23-bao-cao-benh-tat.png",
+      "overflowX": 0,
+      "status": 200,
+      "finalUrl": "http://127.0.0.1:3532/bao-cao/benh-tat"
+    },
+    {
+      "route": "/bao-cao/noi-tru",
+      "viewport": "1440x900",
+      "file": "desktop/24-bao-cao-noi-tru.png",
+      "overflowX": 0,
+      "status": 200,
+      "finalUrl": "http://127.0.0.1:3532/bao-cao/noi-tru"
+    },
+    {
+      "route": "/bao-cao/noi-tru/thong-ke-nam-vien",
+      "viewport": "1440x900",
+      "file": "desktop/25-thong-ke-nam-vien.png",
+      "overflowX": 0,
+      "status": 200,
+      "finalUrl": "http://127.0.0.1:3532/bao-cao/noi-tru/thong-ke-nam-vien"
+    },
+    {
+      "route": "/bao-cao/noi-tru/chuyen-vien-khoa",
+      "viewport": "1440x900",
+      "file": "desktop/26-chuyen-vien-khoa.png",
+      "overflowX": 0,
+      "status": 200,
+      "finalUrl": "http://127.0.0.1:3532/bao-cao/noi-tru/chuyen-vien-khoa"
+    },
+    {
+      "route": "/bao-cao/noi-tru/chuyen-vien-khu-vuc",
+      "viewport": "1440x900",
+      "file": "desktop/27-chuyen-vien-khu-vuc.png",
+      "overflowX": 0,
+      "status": 200,
+      "finalUrl": "http://127.0.0.1:3532/bao-cao/noi-tru/chuyen-vien-khu-vuc"
+    },
+    {
+      "route": "/bao-cao/noi-tru/sap-xep",
+      "viewport": "1440x900",
+      "file": "desktop/28-sap-xep.png",
+      "overflowX": 0,
+      "status": 200,
+      "finalUrl": "http://127.0.0.1:3532/bao-cao/noi-tru/sap-xep"
+    },
+    {
+      "route": "/bao-cao/noi-tru/tom-tat-benh-an",
+      "viewport": "1440x900",
+      "file": "desktop/29-tom-tat-benh-an.png",
+      "overflowX": 0,
+      "status": 200,
+      "finalUrl": "http://127.0.0.1:3532/bao-cao/noi-tru/tom-tat-benh-an"
+    },
+    {
+      "route": "/bao-cao/dang-ky-phau-thuat",
+      "viewport": "1440x900",
+      "file": "desktop/30-dang-ky-phau-thuat.png",
+      "overflowX": 0,
+      "status": 200,
+      "finalUrl": "http://127.0.0.1:3532/bao-cao/dang-ky-phau-thuat"
+    },
+    {
+      "route": "/bao-cao/phau-thuat",
+      "viewport": "1440x900",
+      "file": "desktop/31-bao-cao-phau-thuat.png",
+      "overflowX": 0,
+      "status": 200,
+      "finalUrl": "http://127.0.0.1:3532/bao-cao/phau-thuat"
+    },
+    {
+      "route": "/bao-cao/lich-su-benh-nhan",
+      "viewport": "1440x900",
+      "file": "desktop/32-lich-su-benh-nhan.png",
+      "overflowX": 0,
+      "status": 200,
+      "finalUrl": "http://127.0.0.1:3532/bao-cao/lich-su-benh-nhan"
+    },
+    {
+      "route": "/bao-cao/bao-cao",
+      "viewport": "1440x900",
+      "file": "desktop/33-bao-cao.png",
+      "overflowX": 0,
+      "status": 200,
+      "finalUrl": "http://127.0.0.1:3532/bao-cao/bao-cao"
+    },
+    {
+      "route": "/bao-cao/bao-cao/trang-dau",
+      "viewport": "1440x900",
+      "file": "desktop/34-bao-cao-trang-dau.png",
+      "overflowX": 0,
+      "status": 200,
+      "finalUrl": "http://127.0.0.1:3532/bao-cao/bao-cao/trang-dau"
+    },
+    {
+      "route": "/bao-cao/bao-cao/in-trang-dau",
+      "viewport": "1440x900",
+      "file": "desktop/35-in-trang-dau.png",
+      "overflowX": 0,
+      "status": 200,
+      "finalUrl": "http://127.0.0.1:3532/bao-cao/bao-cao/in-trang-dau"
+    },
+    {
+      "route": "/bao-cao/khoa",
+      "viewport": "1440x900",
+      "file": "desktop/36-bao-cao-khoa.png",
+      "overflowX": 0,
+      "status": 200,
+      "finalUrl": "http://127.0.0.1:3532/bao-cao/khoa"
+    },
+    {
+      "route": "/he-thong/tham-so",
+      "viewport": "1440x900",
+      "file": "desktop/37-he-thong-tham-so.png",
+      "overflowX": 0,
+      "status": 200,
+      "finalUrl": "http://127.0.0.1:3532/he-thong/tham-so"
+    },
+    {
+      "route": "/he-thong/nhat-ky",
+      "viewport": "1440x900",
+      "file": "desktop/38-he-thong-nhat-ky.png",
+      "overflowX": 0,
+      "status": 200,
+      "finalUrl": "http://127.0.0.1:3532/he-thong/nhat-ky"
+    },
+    {
+      "route": "/he-thong/module",
+      "viewport": "1440x900",
+      "file": "desktop/39-he-thong-module.png",
+      "overflowX": 0,
+      "status": 200,
+      "finalUrl": "http://127.0.0.1:3532/he-thong/module"
+    },
+    {
+      "route": "/he-thong/vai-tro",
+      "viewport": "1440x900",
+      "file": "desktop/40-he-thong-vai-tro.png",
+      "overflowX": 0,
+      "status": 200,
+      "finalUrl": "http://127.0.0.1:3532/he-thong/vai-tro"
+    },
+    {
+      "route": "/he-thong/chon-nhan-vien",
+      "viewport": "1440x900",
+      "file": "desktop/41-he-thong-chon-nhan-vien.png",
+      "overflowX": 0,
+      "status": 200,
+      "finalUrl": "http://127.0.0.1:3532/he-thong/chon-nhan-vien"
+    },
+    {
+      "route": "/he-thong/nguoi-dung",
+      "viewport": "1440x900",
+      "file": "desktop/42-he-thong-nguoi-dung.png",
+      "overflowX": 0,
+      "status": 200,
+      "finalUrl": "http://127.0.0.1:3532/he-thong/nguoi-dung"
+    },
+    {
+      "route": "/",
+      "viewport": "1440x900",
+      "file": "desktop/01-dashboard.png",
+      "overflowX": 0,
+      "status": 200,
+      "finalUrl": "http://127.0.0.1:3532/"
+    },
+    {
+      "route": "/trang-dau-benh-an/thong-tin-phi",
+      "viewport": "1440x900",
+      "file": "desktop/12-thong-tin-phi.png",
+      "overflowX": 0,
+      "status": 200,
+      "finalUrl": "http://127.0.0.1:3532/trang-dau-benh-an/thong-tin-phi"
+    },
+    {
+      "route": "/login",
+      "viewport": "390x844",
+      "file": "mobile/00-login.png",
+      "overflowX": 0,
+      "status": 304,
+      "finalUrl": "http://127.0.0.1:3532/login"
+    },
+    {
+      "route": "/",
+      "viewport": "390x844",
+      "file": "mobile/01-dashboard.png",
+      "overflowX": 0,
+      "status": 200,
+      "finalUrl": "http://127.0.0.1:3532/"
+    },
+    {
+      "route": "/chon-co-so",
+      "viewport": "390x844",
+      "file": "mobile/02-chon-co-so.png",
+      "overflowX": 0,
+      "status": 200,
+      "finalUrl": "http://127.0.0.1:3532/chon-co-so"
+    },
+    {
+      "route": "/cai-dat",
+      "viewport": "390x844",
+      "file": "mobile/03-cai-dat.png",
+      "overflowX": 0,
+      "status": 200,
+      "finalUrl": "http://127.0.0.1:3532/cai-dat"
+    },
+    {
+      "route": "/trang-dau-benh-an",
+      "viewport": "390x844",
+      "file": "mobile/04-trang-dau-benh-an.png",
+      "overflowX": 0,
+      "status": 200,
+      "finalUrl": "http://127.0.0.1:3532/trang-dau-benh-an"
+    },
+    {
+      "route": "/trang-dau-benh-an/xem-truoc",
+      "viewport": "390x844",
+      "file": "mobile/05-xem-truoc.png",
+      "overflowX": 0,
+      "status": 200,
+      "finalUrl": "http://127.0.0.1:3532/trang-dau-benh-an/xem-truoc"
+    },
+    {
+      "route": "/trang-dau-benh-an/chinh-sua",
+      "viewport": "390x844",
+      "file": "mobile/06-chinh-sua.png",
+      "overflowX": 0,
+      "status": 200,
+      "finalUrl": "http://127.0.0.1:3532/trang-dau-benh-an/chinh-sua"
+    },
+    {
+      "route": "/trang-dau-benh-an/thong-tin-benh-nhan",
+      "viewport": "390x844",
+      "file": "mobile/07-thong-tin-benh-nhan.png",
+      "overflowX": 0,
+      "status": 200,
+      "finalUrl": "http://127.0.0.1:3532/trang-dau-benh-an/thong-tin-benh-nhan"
+    },
+    {
+      "route": "/trang-dau-benh-an/chan-doan",
+      "viewport": "390x844",
+      "file": "mobile/08-chan-doan.png",
+      "overflowX": 0,
+      "status": 200,
+      "finalUrl": "http://127.0.0.1:3532/trang-dau-benh-an/chan-doan"
+    },
+    {
+      "route": "/trang-dau-benh-an/phau-thuat",
+      "viewport": "390x844",
+      "file": "mobile/09-phau-thuat.png",
+      "overflowX": 0,
+      "status": 200,
+      "finalUrl": "http://127.0.0.1:3532/trang-dau-benh-an/phau-thuat"
+    },
+    {
+      "route": "/trang-dau-benh-an/sua-phau-thuat",
+      "viewport": "390x844",
+      "file": "mobile/10-sua-phau-thuat.png",
+      "overflowX": 0,
+      "status": 200,
+      "finalUrl": "http://127.0.0.1:3532/trang-dau-benh-an/sua-phau-thuat"
+    },
+    {
+      "route": "/trang-dau-benh-an/thong-tin-noi-tru",
+      "viewport": "390x844",
+      "file": "mobile/11-thong-tin-noi-tru.png",
+      "overflowX": 0,
+      "status": 200,
+      "finalUrl": "http://127.0.0.1:3532/trang-dau-benh-an/thong-tin-noi-tru"
+    },
+    {
+      "route": "/trang-dau-benh-an/thong-tin-phi",
+      "viewport": "390x844",
+      "file": "mobile/12-thong-tin-phi.png",
+      "overflowX": 0,
+      "status": 200,
+      "finalUrl": "http://127.0.0.1:3532/trang-dau-benh-an/thong-tin-phi"
+    },
+    {
+      "route": "/trang-dau-benh-an/tra-cuu-xuat-vien",
+      "viewport": "390x844",
+      "file": "mobile/13-tra-cuu-xuat-vien.png",
+      "overflowX": 0,
+      "status": 200,
+      "finalUrl": "http://127.0.0.1:3532/trang-dau-benh-an/tra-cuu-xuat-vien"
+    },
+    {
+      "route": "/nhan-ho-so",
+      "viewport": "390x844",
+      "file": "mobile/14-nhan-ho-so.png",
+      "overflowX": 0,
+      "status": 200,
+      "finalUrl": "http://127.0.0.1:3532/nhan-ho-so"
+    },
+    {
+      "route": "/nhan-ho-so/xem-truoc",
+      "viewport": "390x844",
+      "file": "mobile/15-xem-truoc.png",
+      "overflowX": 0,
+      "status": 200,
+      "finalUrl": "http://127.0.0.1:3532/nhan-ho-so/xem-truoc"
+    },
+    {
+      "route": "/nhan-ho-so/xem-truoc-v2",
+      "viewport": "390x844",
+      "file": "mobile/16-xem-truoc-v2.png",
+      "overflowX": 0,
+      "status": 200,
+      "finalUrl": "http://127.0.0.1:3532/nhan-ho-so/xem-truoc-v2"
+    },
+    {
+      "route": "/danh-muc/khoa",
+      "viewport": "390x844",
+      "file": "mobile/17-danh-muc-khoa.png",
+      "overflowX": 0,
+      "status": 200,
+      "finalUrl": "http://127.0.0.1:3532/danh-muc/khoa"
+    },
+    {
+      "route": "/danh-muc/phi",
+      "viewport": "390x844",
+      "file": "mobile/18-danh-muc-phi.png",
+      "overflowX": 0,
+      "status": 200,
+      "finalUrl": "http://127.0.0.1:3532/danh-muc/phi"
+    },
+    {
+      "route": "/danh-muc/chi-tiet-phi",
+      "viewport": "390x844",
+      "file": "mobile/19-danh-muc-chi-tiet-phi.png",
+      "overflowX": 0,
+      "status": 200,
+      "finalUrl": "http://127.0.0.1:3532/danh-muc/chi-tiet-phi"
+    },
+    {
+      "route": "/danh-muc/lien-ket-phi",
+      "viewport": "390x844",
+      "file": "mobile/20-danh-muc-lien-ket-phi.png",
+      "overflowX": 0,
+      "status": 200,
+      "finalUrl": "http://127.0.0.1:3532/danh-muc/lien-ket-phi"
+    },
+    {
+      "route": "/danh-muc/bao-cao-benh-vien",
+      "viewport": "390x844",
+      "file": "mobile/21-danh-muc-bao-cao-benh-vien.png",
+      "overflowX": 0,
+      "status": 200,
+      "finalUrl": "http://127.0.0.1:3532/danh-muc/bao-cao-benh-vien"
+    },
+    {
+      "route": "/bao-cao/tu-vong",
+      "viewport": "390x844",
+      "file": "mobile/22-bao-cao-tu-vong.png",
+      "overflowX": 0,
+      "status": 200,
+      "finalUrl": "http://127.0.0.1:3532/bao-cao/tu-vong"
+    },
+    {
+      "route": "/bao-cao/benh-tat",
+      "viewport": "390x844",
+      "file": "mobile/23-bao-cao-benh-tat.png",
+      "overflowX": 0,
+      "status": 200,
+      "finalUrl": "http://127.0.0.1:3532/bao-cao/benh-tat"
+    },
+    {
+      "route": "/bao-cao/noi-tru",
+      "viewport": "390x844",
+      "file": "mobile/24-bao-cao-noi-tru.png",
+      "overflowX": 0,
+      "status": 200,
+      "finalUrl": "http://127.0.0.1:3532/bao-cao/noi-tru"
+    },
+    {
+      "route": "/bao-cao/noi-tru/thong-ke-nam-vien",
+      "viewport": "390x844",
+      "file": "mobile/25-thong-ke-nam-vien.png",
+      "overflowX": 0,
+      "status": 200,
+      "finalUrl": "http://127.0.0.1:3532/bao-cao/noi-tru/thong-ke-nam-vien"
+    },
+    {
+      "route": "/bao-cao/noi-tru/chuyen-vien-khoa",
+      "viewport": "390x844",
+      "file": "mobile/26-chuyen-vien-khoa.png",
+      "overflowX": 0,
+      "status": 200,
+      "finalUrl": "http://127.0.0.1:3532/bao-cao/noi-tru/chuyen-vien-khoa"
+    },
+    {
+      "route": "/bao-cao/noi-tru/chuyen-vien-khu-vuc",
+      "viewport": "390x844",
+      "file": "mobile/27-chuyen-vien-khu-vuc.png",
+      "overflowX": 0,
+      "status": 200,
+      "finalUrl": "http://127.0.0.1:3532/bao-cao/noi-tru/chuyen-vien-khu-vuc"
+    },
+    {
+      "route": "/bao-cao/noi-tru/sap-xep",
+      "viewport": "390x844",
+      "file": "mobile/28-sap-xep.png",
+      "overflowX": 0,
+      "status": 200,
+      "finalUrl": "http://127.0.0.1:3532/bao-cao/noi-tru/sap-xep"
+    },
+    {
+      "route": "/bao-cao/noi-tru/tom-tat-benh-an",
+      "viewport": "390x844",
+      "file": "mobile/29-tom-tat-benh-an.png",
+      "overflowX": 0,
+      "status": 200,
+      "finalUrl": "http://127.0.0.1:3532/bao-cao/noi-tru/tom-tat-benh-an"
+    },
+    {
+      "route": "/bao-cao/dang-ky-phau-thuat",
+      "viewport": "390x844",
+      "file": "mobile/30-dang-ky-phau-thuat.png",
+      "overflowX": 0,
+      "status": 200,
+      "finalUrl": "http://127.0.0.1:3532/bao-cao/dang-ky-phau-thuat"
+    },
+    {
+      "route": "/bao-cao/phau-thuat",
+      "viewport": "390x844",
+      "file": "mobile/31-bao-cao-phau-thuat.png",
+      "overflowX": 0,
+      "status": 200,
+      "finalUrl": "http://127.0.0.1:3532/bao-cao/phau-thuat"
+    },
+    {
+      "route": "/bao-cao/lich-su-benh-nhan",
+      "viewport": "390x844",
+      "file": "mobile/32-lich-su-benh-nhan.png",
+      "overflowX": 0,
+      "status": 200,
+      "finalUrl": "http://127.0.0.1:3532/bao-cao/lich-su-benh-nhan"
+    },
+    {
+      "route": "/bao-cao/bao-cao",
+      "viewport": "390x844",
+      "file": "mobile/33-bao-cao.png",
+      "overflowX": 0,
+      "status": 200,
+      "finalUrl": "http://127.0.0.1:3532/bao-cao/bao-cao"
+    },
+    {
+      "route": "/bao-cao/bao-cao/trang-dau",
+      "viewport": "390x844",
+      "file": "mobile/34-bao-cao-trang-dau.png",
+      "overflowX": 0,
+      "status": 200,
+      "finalUrl": "http://127.0.0.1:3532/bao-cao/bao-cao/trang-dau"
+    },
+    {
+      "route": "/bao-cao/bao-cao/in-trang-dau",
+      "viewport": "390x844",
+      "file": "mobile/35-in-trang-dau.png",
+      "overflowX": 0,
+      "status": 200,
+      "finalUrl": "http://127.0.0.1:3532/bao-cao/bao-cao/in-trang-dau"
+    },
+    {
+      "route": "/bao-cao/khoa",
+      "viewport": "390x844",
+      "file": "mobile/36-bao-cao-khoa.png",
+      "overflowX": 0,
+      "status": 200,
+      "finalUrl": "http://127.0.0.1:3532/bao-cao/khoa"
+    },
+    {
+      "route": "/he-thong/tham-so",
+      "viewport": "390x844",
+      "file": "mobile/37-he-thong-tham-so.png",
+      "overflowX": 0,
+      "status": 200,
+      "finalUrl": "http://127.0.0.1:3532/he-thong/tham-so"
+    },
+    {
+      "route": "/he-thong/nhat-ky",
+      "viewport": "390x844",
+      "file": "mobile/38-he-thong-nhat-ky.png",
+      "overflowX": 0,
+      "status": 200,
+      "finalUrl": "http://127.0.0.1:3532/he-thong/nhat-ky"
+    },
+    {
+      "route": "/he-thong/module",
+      "viewport": "390x844",
+      "file": "mobile/39-he-thong-module.png",
+      "overflowX": 0,
+      "status": 200,
+      "finalUrl": "http://127.0.0.1:3532/he-thong/module"
+    },
+    {
+      "route": "/he-thong/vai-tro",
+      "viewport": "390x844",
+      "file": "mobile/40-he-thong-vai-tro.png",
+      "overflowX": 0,
+      "status": 200,
+      "finalUrl": "http://127.0.0.1:3532/he-thong/vai-tro"
+    },
+    {
+      "route": "/he-thong/chon-nhan-vien",
+      "viewport": "390x844",
+      "file": "mobile/41-he-thong-chon-nhan-vien.png",
+      "overflowX": 0,
+      "status": 200,
+      "finalUrl": "http://127.0.0.1:3532/he-thong/chon-nhan-vien"
+    },
+    {
+      "route": "/he-thong/nguoi-dung",
+      "viewport": "390x844",
+      "file": "mobile/42-he-thong-nguoi-dung.png",
+      "overflowX": 0,
+      "status": 200,
+      "finalUrl": "http://127.0.0.1:3532/he-thong/nguoi-dung"
+    }
+  ]
+}

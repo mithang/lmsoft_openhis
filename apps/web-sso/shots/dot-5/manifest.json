@@ -1,0 +1,214 @@
+{
+  "generatedAt": "2026-12-11T17:36:58.115355+00:00",
+  "routes": 13,
+  "shots": [
+    {
+      "route": "/login",
+      "viewport": "1440x900",
+      "file": "desktop/00-login.png",
+      "overflowX": 0,
+      "status": 200,
+      "finalUrl": "http://127.0.0.1:3520/login"
+    },
+    {
+      "route": "/privacy",
+      "viewport": "1440x900",
+      "file": "desktop/03-privacy.png",
+      "overflowX": 0,
+      "status": 200,
+      "finalUrl": "http://127.0.0.1:3520/privacy"
+    },
+    {
+      "route": "/workspace",
+      "viewport": "1440x900",
+      "file": "desktop/04-workspace.png",
+      "overflowX": 0,
+      "status": 200,
+      "finalUrl": "http://127.0.0.1:3520/workspace"
+    },
+    {
+      "route": "/sso-index",
+      "viewport": "1440x900",
+      "file": "desktop/05-sso-index.png",
+      "overflowX": 0,
+      "status": 200,
+      "finalUrl": "http://127.0.0.1:3520/sso-index"
+    },
+    {
+      "route": "/quan-tri/menu",
+      "viewport": "1440x900",
+      "file": "desktop/06-quan-tri-menu.png",
+      "overflowX": 0,
+      "status": 200,
+      "finalUrl": "http://127.0.0.1:3520/quan-tri/menu"
+    },
+    {
+      "route": "/quan-tri/thong-bao",
+      "viewport": "1440x900",
+      "file": "desktop/07-quan-tri-thong-bao.png",
+      "overflowX": 0,
+      "status": 200,
+      "finalUrl": "http://127.0.0.1:3520/quan-tri/thong-bao"
+    },
+    {
+      "route": "/quan-tri/vai-tro",
+      "viewport": "1440x900",
+      "file": "desktop/08-quan-tri-vai-tro.png",
+      "overflowX": 0,
+      "status": 200,
+      "finalUrl": "http://127.0.0.1:3520/quan-tri/vai-tro"
+    },
+    {
+      "route": "/quan-tri/nguoi-dung",
+      "viewport": "1440x900",
+      "file": "desktop/09-quan-tri-nguoi-dung.png",
+      "overflowX": 0,
+      "status": 200,
+      "finalUrl": "http://127.0.0.1:3520/quan-tri/nguoi-dung"
+    },
+    {
+      "route": "/quan-tri/nguoi-dung/chon",
+      "viewport": "1440x900",
+      "file": "desktop/10-quan-tri-nguoi-dung-chon.png",
+      "overflowX": 0,
+      "status": 200,
+      "finalUrl": "http://127.0.0.1:3520/quan-tri/nguoi-dung/chon"
+    },
+    {
+      "route": "/quan-tri/nguoi-dung/vai-tro",
+      "viewport": "1440x900",
+      "file": "desktop/11-quan-tri-nguoi-dung-vai-tro.png",
+      "overflowX": 0,
+      "status": 200,
+      "finalUrl": "http://127.0.0.1:3520/quan-tri/nguoi-dung/vai-tro"
+    },
+    {
+      "route": "/quan-tri/ung-dung",
+      "viewport": "1440x900",
+      "file": "desktop/12-quan-tri-ung-dung.png",
+      "overflowX": 0,
+      "status": 200,
+      "finalUrl": "http://127.0.0.1:3520/quan-tri/ung-dung"
+    },
+    {
+      "route": "/",
+      "viewport": "1440x900",
+      "file": "desktop/01-cong-ung-dung.png",
+      "overflowX": 0,
+      "status": 200,
+      "finalUrl": "http://127.0.0.1:3520/"
+    },
+    {
+      "route": "/dashboard",
+      "viewport": "1440x900",
+      "file": "desktop/02-dashboard-redirect.png",
+      "overflowX": 0,
+      "status": 200,
+      "finalUrl": "http://127.0.0.1:3520/"
+    },
+    {
+      "route": "/login",
+      "viewport": "390x844",
+      "file": "mobile/00-login.png",
+      "overflowX": 0,
+      "status": 304,
+      "finalUrl": "http://127.0.0.1:3520/login"
+    },
+    {
+      "route": "/",
+      "viewport": "390x844",
+      "file": "mobile/01-cong-ung-dung.png",
+      "overflowX": 0,
+      "status": 200,
+      "finalUrl": "http://127.0.0.1:3520/"
+    },
+    {
+      "route": "/dashboard",
+      "viewport": "390x844",
+      "file": "mobile/02-dashboard-redirect.png",
+      "overflowX": 0,
+      "status": 200,
+      "finalUrl": "http://127.0.0.1:3520/"
+    },
+    {
+      "route": "/privacy",
+      "viewport": "390x844",
+      "file": "mobile/03-privacy.png",
+      "overflowX": 0,
+      "status": 200,
+      "finalUrl": "http://127.0.0.1:3520/privacy"
+    },
+    {
+      "route": "/workspace",
+      "viewport": "390x844",
+      "file": "mobile/04-workspace.png",
+      "overflowX": 0,
+      "status": 200,
+      "finalUrl": "http://127.0.0.1:3520/workspace"
+    },
+    {
+      "route": "/sso-index",
+      "viewport": "390x844",
+      "file": "mobile/05-sso-index.png",
+      "overflowX": 0,
+      "status": 200,
+      "finalUrl": "http://127.0.0.1:3520/sso-index"
+    },
+    {
+      "route": "/quan-tri/menu",
+      "viewport": "390x844",
+      "file": "mobile/06-quan-tri-menu.png",
+      "overflowX": 0,
+      "status": 200,
+      "finalUrl": "http://127.0.0.1:3520/quan-tri/menu"
+    },
+    {
+      "route": "/quan-tri/thong-bao",
+      "viewport": "390x844",
+      "file": "mobile/07-quan-tri-thong-bao.png",
+      "overflowX": 0,
+      "status": 200,
+      "finalUrl": "http://127.0.0.1:3520/quan-tri/thong-bao"
+    },
+    {
+      "route": "/quan-tri/vai-tro",
+      "viewport": "390x844",
+      "file": "mobile/08-quan-tri-vai-tro.png",
+      "overflowX": 0,
+      "status": 200,
+      "finalUrl": "http://127.0.0.1:3520/quan-tri/vai-tro"
+    },
+    {
+      "route": "/quan-tri/nguoi-dung",
+      "viewport": "390x844",
+      "file": "mobile/09-quan-tri-nguoi-dung.png",
+      "overflowX": 0,
+      "status": 200,
+      "finalUrl": "http://127.0.0.1:3520/quan-tri/nguoi-dung"
+    },
+    {
+      "route": "/quan-tri/nguoi-dung/chon",
+      "viewport": "390x844",
+      "file": "mobile/10-quan-tri-nguoi-dung-chon.png",
+      "overflowX": 0,
+      "status": 200,
+      "finalUrl": "http://127.0.0.1:3520/quan-tri/nguoi-dung/chon"
+    },
+    {
+      "route": "/quan-tri/nguoi-dung/vai-tro",
+      "viewport": "390x844",
+      "file": "mobile/11-quan-tri-nguoi-dung-vai-tro.png",
+      "overflowX": 0,
+      "status": 200,
+      "finalUrl": "http://127.0.0.1:3520/quan-tri/nguoi-dung/vai-tro"
+    },
+    {
+      "route": "/quan-tri/ung-dung",
+      "viewport": "390x844",
+      "file": "mobile/12-quan-tri-ung-dung.png",
+      "overflowX": 0,
+      "status": 200,
+      "finalUrl": "http://127.0.0.1:3520/quan-tri/ung-dung"
+    }
+  ]
+}
