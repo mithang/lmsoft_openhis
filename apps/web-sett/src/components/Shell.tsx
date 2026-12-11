@@ -42,6 +42,7 @@ const NAV: { href: string; label: string; note?: string }[] = [
   { href: '/trung-tam-benh-nhan', label: 'Trung tâm bệnh nhân', note: 'PatientCenter' },
   { href: '/ho-so-benh-nhan', label: 'Hồ sơ bệnh án bệnh nhân', note: 'SysPatientMedicalRecord' },
   { href: '/tra-cuu-benh-nhan', label: 'Tra cứu bệnh nhân (tổng hợp)', note: 'PatientLookup' },
+  { href: '/lich-su-kham', label: 'Lịch sử khám ngoại trú', note: 'VisitTimeline' },
   { href: '/xac-nhan-phi', label: 'Xác nhận phí', note: 'FeeConfirm' },
   { href: '/phieu-dieu-tri', label: 'Phiếu điều trị', note: 'TherapistAdvice' },
   { href: '/danh-sach-hoan-thanh', label: 'Danh sách điều trị hoàn thành', note: 'TherapeutistCompleteList' },

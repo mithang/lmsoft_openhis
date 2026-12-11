@@ -15,8 +15,14 @@ export const dynamic = 'force-dynamic';
  * dòng là kết quả đúng, trang hiển thị trạng thái rỗng thật, không bịa dòng).
  * Endpoint GHI tiền/thanh toán KHÔNG mở ở trang này.
  */
-export default async function TraCuuXetNghiemPage() {
+export default async function TraCuuXetNghiemPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ mzh?: string }>;
+}) {
   const operator = await requireOperator();
+  const sp = await searchParams;
+  const initialMzh = typeof sp.mzh === 'string' ? sp.mzh : '';
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Tra cứu báo cáo xét nghiệm</h1>
@@ -24,7 +30,7 @@ export default async function TraCuuXetNghiemPage() {
         Tra cứu báo cáo xét nghiệm thật từ Sett.API (PatientAnon/PatientLisReport + PatientLisReportDetail). Demo chưa
         có báo cáo xét nghiệm nào — không có báo cáo khớp là kết quả đúng.
       </p>
-      <LisReportSearch />
+      <LisReportSearch initialMzh={initialMzh} />
       <BlockedPanel
         kind="BLOCKED-NO-API"
         title="Ghi tiền / thanh toán chưa mở"

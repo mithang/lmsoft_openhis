@@ -21,7 +21,7 @@ type Row = Record<string, unknown>;
  * thập phân -> formatDecimalVi, KHÔNG gán đơn vị tiền — đây là kết quả xét
  * nghiệm, không phải số tiền).
  */
-export function LisReportSearch() {
+export function LisReportSearch({ initialMzh = '' }: { initialMzh?: string }) {
   const [loading, setLoading] = useState(false);
   const [detailLoading, setDetailLoading] = useState(false);
   const [rows, setRows] = useState<Row[] | null>(null);
@@ -31,7 +31,7 @@ export function LisReportSearch() {
   const [detailNote, setDetailNote] = useState<string | null>(null);
   const [detailError, setDetailError] = useState<string | null>(null);
   const [detailSqdh, setDetailSqdh] = useState<string | null>(null);
-  const [filters, setFilters] = useState({ ywlx: '1', mzh: '', kh: '', zyh: '', sqdh: '' });
+  const [filters, setFilters] = useState({ ywlx: '1', mzh: initialMzh, kh: '', zyh: '', sqdh: '' });
 
   async function fetchDetail(sqdh: string, ywlx: string) {
     setDetailLoading(true);

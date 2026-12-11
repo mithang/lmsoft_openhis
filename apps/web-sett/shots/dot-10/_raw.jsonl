@@ -1,0 +1,6 @@
+{"route": "/login", "viewport": "1440x900", "file": "desktop/00-login.png", "overflowX": 0, "ts": 1797024806.1089094}
+{"route": "/", "viewport": "1440x900", "file": "desktop/01-dashboard.png", "overflowX": 0, "ts": 1797024807.953787}
+{"route": "/lich-su-kham", "viewport": "1440x900", "file": "desktop/50-lich-su-kham.png", "overflowX": 0, "ts": 1797024810.8131788}
+{"route": "/login", "viewport": "390x844", "file": "mobile/00-login.png", "overflowX": 0, "ts": 1797024815.9469483}
+{"route": "/", "viewport": "390x844", "file": "mobile/01-dashboard.png", "overflowX": 0, "ts": 1797024817.7542572}
+{"route": "/lich-su-kham", "viewport": "390x844", "file": "mobile/50-lich-su-kham.png", "overflowX": 0, "ts": 1797024820.1823435}

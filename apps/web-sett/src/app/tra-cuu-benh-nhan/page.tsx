@@ -20,8 +20,14 @@ export const dynamic = 'force-dynamic';
  * Nút thanh toán/đặt lịch chỉ hiển thị chặn thật (sett-write/sett-booking),
  * không nút giả, không lưu giả.
  */
-export default async function TraCuuBenhNhanPage() {
+export default async function TraCuuBenhNhanPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ code?: string }>;
+}) {
   const operator = await requireOperator();
+  const sp = await searchParams;
+  const initialCode = typeof sp.code === 'string' ? sp.code : '';
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Tra cứu bệnh nhân</h1>
@@ -30,7 +36,7 @@ export default async function TraCuuBenhNhanPage() {
         khám, đơn hàng, nợ nội trú và kết quả xét nghiệm trong một màn hình. Dữ liệu thật từ Sett.API; phần nào không
         có bản ghi khớp thì hiển thị rỗng thật.
       </p>
-      <PatientLookup />
+      <PatientLookup initialCode={initialCode} />
     </Shell>
   );
 }

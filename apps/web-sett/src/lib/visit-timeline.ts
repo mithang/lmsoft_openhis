@@ -1,0 +1,232 @@
+/**
+ * Lịch sử khám ngoại trú — timeline hành chính (tính năng #6, nghiên cứu
+ * 2026-12-12). Logic thuần, dễ unit test; không gọi BFF/Sett.API ở đây.
+ *
+ * Gộp 2 BFF ĐÃ WIRE, không endpoint mới, không endpoint ghi:
+ * - reg-record: GET /api/sett/reg-record?kh=…&mzh=… -> OutpatRegRecord
+ *   (mzh/kh/xm/blh/ghf/zlf/ghrq/brxz; probe live kh=10000 -> 4 dòng thật).
+ * - registration: GET /api/sett/registration?q=… -> OutPatientRegistrationQuery
+ *   (ksmc/ysxm/queno/mjzbz/mjzbzValue/brxzmc/ghsj; probe live
+ *   q=2410120860003 -> 1 dòng thật "A Binh", Khoa Noi, queno 3).
+ *
+ * Gộp theo khóa mzh ở phía client (mẫu lib/patient-lookup.ts: đúng field gốc
+ * kh/mzh, dedupe, 40004 -> rỗng thật). Vì registration chỉ tìm theo keyword
+ * (q=10000 trả 0 dòng — keyword không khớp kh), phải tra registration theo
+ * TỪNG mzh lấy từ reg-record thì mới bổ sung được khoa/bác sĩ/số thứ tự cho
+ * đủ các lần khám (2 pha: reg-record trước, registration theo mzh sau).
+ *
+ * Lần khám chỉ có ở 1 trong 2 nguồn thì hiển thị đúng field có được, ghi rõ
+ * field nào chưa có (visitMissingLabels) — không bịa thêm lần khám, không
+ * bịa khoa/bác sĩ/số thứ tự. Chỉ hành chính + phí: KHÔNG có chẩn đoán/ghi
+ * chú/vitals/đơn thuốc -> là "timeline hành chính", KHÔNG gắn nhãn
+ * "After Visit Summary" hay "Tóm tắt sau khám". Giá trị thô Sett.API giữ
+ * nguyên (vd mjzbzValue có thể còn chữ Trung) — không tự dịch bừa.
+ */
+
+import { dedupeRows, normalizeLookupCode, type Row } from './patient-lookup';
+
+/** Một lần khám ngoại trú sau khi gộp 2 nguồn theo khóa mzh. */
+export interface VisitTimelineEntry {
+  mzh: string | null;
+  kh: string | null;
+  /** Họ tên: xm (reg-record) hoặc brxm (registration). */
+  name: string | null;
+  blh: string | null;
+  /** Ngày/giờ đăng ký: ghrq (reg-record) ưu tiên, ghsj (registration) nếu không có. */
+  visitDate: string | null;
+  ksmc: string | null;
+  ysxm: string | null;
+  queno: number | null;
+  /** Phí khám đã trả (ghf) / phí chẩn đoán (zlf), VND. */
+  ghf: number | null;
+  zlf: number | null;
+  /** Đối tượng: mã brxz (reg-record) + tên brxzmc (registration). */
+  brxz: string | null;
+  brxzmc: string | null;
+  /** Loại khám / trạng thái đăng ký: mã mjzbz + giá trị thô mjzbzValue. */
+  mjzbz: string | null;
+  mjzbzValue: string | null;
+  /** Trạng thái hồ sơ đăng ký (ghzt, reg-record) — mã thô, không dịch. */
+  ghzt: string | null;
+  /** Nguồn nào có lần khám này (đủ 2 nguồn = đầy đủ field nhất). */
+  sources: ('reg-record' | 'registration')[];
+}
+
+/** Lấy giá trị field không phân biệt hoa/thường (Sett.API trả key lẫn lộn). */
+function field(row: Row, name: string): unknown {
+  const k = Object.keys(row).find((x) => x.toLowerCase() === name.toLowerCase());
+  return k ? row[k] : undefined;
+}
+
+function asString(v: unknown): string | null {
+  if (typeof v === 'string' && v.trim()) return v.trim();
+  if (typeof v === 'number') return String(v);
+  return null;
+}
+
+function asNumber(v: unknown): number | null {
+  return typeof v === 'number' && !Number.isNaN(v) ? v : null;
+}
+
+/** Khóa gộp: mzh; dòng không có mzh thì khóa riêng theo kh + ngày đăng ký. */
+export function visitKeyOf(row: Row): string {
+  const mzh = asString(field(row, 'mzh'));
+  if (mzh) return `mzh:${mzh}`;
+  const kh = asString(field(row, 'kh')) ?? '';
+  const d = asString(field(row, 'ghrq')) ?? asString(field(row, 'ghsj')) ?? '';
+  return `nokey:${kh}|${d}`;
+}
+
+/** Pha 1 — gọi BFF reg-record theo đúng vai trò field kh và mzh. */
+export function timelineRegRecordCalls(code: string): { section: string; url: string }[] {
+  const c = normalizeLookupCode(code);
+  const q = (p: Record<string, string>) => new URLSearchParams(p).toString();
+  return [
+    { section: 'reg-record', url: `/api/sett/reg-record?${q({ kh: c })}` },
+    { section: 'reg-record', url: `/api/sett/reg-record?${q({ mzh: c })}` },
+  ];
+}
+
+/** Pha 2 — gọi BFF registration theo từng mzh riêng (dedupe, tối đa 50 mzh). */
+export function registrationCallsForMzhs(mzhs: string[]): { section: string; url: string }[] {
+  const seen = new Set<string>();
+  const out: { section: string; url: string }[] = [];
+  for (const raw of mzhs) {
+    const mzh = normalizeLookupCode(raw);
+    if (!mzh || seen.has(mzh)) continue;
+    seen.add(mzh);
+    if (out.length >= 50) break;
+    out.push({
+      section: 'registration',
+      url: `/api/sett/registration?${new URLSearchParams({ q: mzh, rows: '50', page: '1' }).toString()}`,
+    });
+  }
+  return out;
+}
+
+/** Các mzh riêng biệt trong danh sách dòng reg-record (để gọi pha 2). */
+export function distinctMzhs(rows: Row[]): string[] {
+  const out: string[] = [];
+  for (const r of rows) {
+    const mzh = asString(field(r, 'mzh'));
+    if (mzh && !out.includes(mzh)) out.push(mzh);
+  }
+  return out;
+}
+
+/**
+ * Parse ngày/giờ Sett.API ("2024-10-22 17:33:16", giờ Việt Nam, không kèm
+ * múi giờ) thành ms epoch để sắp xếp; chuỗi không parse được -> null.
+ * Cùng quy ước múi giờ với lib/money.ts formatDateTimeVi (naive = +07:00).
+ */
+export function parseVisitDate(value: string | null | undefined): number | null {
+  if (!value) return null;
+  const s = value.trim();
+  let d: Date;
+  if (/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}(:\d{2})?$/.test(s)) {
+    d = new Date(`${s.replace(' ', 'T')}+07:00`);
+  } else if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2})?(\.\d+)?$/.test(s)) {
+    d = new Date(`${s}+07:00`);
+  } else {
+    d = new Date(s);
+  }
+  return Number.isNaN(d.getTime()) ? null : d.getTime();
+}
+
+/** Gộp reg-record + registration theo khóa mzh, mới nhất lên đầu. */
+export function mergeVisitTimeline(regRecords: Row[], registrations: Row[]): VisitTimelineEntry[] {
+  const byKey = new Map<string, VisitTimelineEntry>();
+  const order: string[] = [];
+  const ensure = (row: Row): VisitTimelineEntry | null => {
+    const key = visitKeyOf(row);
+    let e = byKey.get(key);
+    if (!e) {
+      e = {
+        mzh: null,
+        kh: null,
+        name: null,
+        blh: null,
+        visitDate: null,
+        ksmc: null,
+        ysxm: null,
+        queno: null,
+        ghf: null,
+        zlf: null,
+        brxz: null,
+        brxzmc: null,
+        mjzbz: null,
+        mjzbzValue: null,
+        ghzt: null,
+        sources: [],
+      };
+      byKey.set(key, e);
+      order.push(key);
+    }
+    return e;
+  };
+  const take = (e: VisitTimelineEntry, source: 'reg-record' | 'registration') => {
+    if (!e.sources.includes(source)) e.sources.push(source);
+  };
+
+  for (const row of dedupeRows(regRecords)) {
+    const e = ensure(row);
+    if (!e) continue;
+    take(e, 'reg-record');
+    e.mzh = e.mzh ?? asString(field(row, 'mzh'));
+    e.kh = e.kh ?? asString(field(row, 'kh'));
+    e.name = e.name ?? asString(field(row, 'xm'));
+    e.blh = e.blh ?? asString(field(row, 'blh'));
+    e.visitDate = e.visitDate ?? asString(field(row, 'ghrq'));
+    e.ghf = e.ghf ?? asNumber(field(row, 'ghf'));
+    e.zlf = e.zlf ?? asNumber(field(row, 'zlf'));
+    e.brxz = e.brxz ?? asString(field(row, 'brxz'));
+    e.mjzbz = e.mjzbz ?? asString(field(row, 'mjzbz'));
+    e.ghzt = e.ghzt ?? asString(field(row, 'ghzt'));
+  }
+  for (const row of dedupeRows(registrations)) {
+    const e = ensure(row);
+    if (!e) continue;
+    take(e, 'registration');
+    e.mzh = e.mzh ?? asString(field(row, 'mzh'));
+    e.kh = e.kh ?? asString(field(row, 'kh'));
+    e.name = e.name ?? asString(field(row, 'brxm'));
+    e.blh = e.blh ?? asString(field(row, 'blh'));
+    e.visitDate = e.visitDate ?? asString(field(row, 'ghsj'));
+    e.ksmc = e.ksmc ?? asString(field(row, 'ksmc'));
+    e.ysxm = e.ysxm ?? asString(field(row, 'ysxm'));
+    e.queno = e.queno ?? asNumber(field(row, 'queno'));
+    e.brxz = e.brxz ?? asString(field(row, 'brxz'));
+    e.brxzmc = e.brxzmc ?? asString(field(row, 'brxzmc'));
+    e.mjzbz = e.mjzbz ?? asString(field(row, 'mjzbz'));
+    e.mjzbzValue = e.mjzbzValue ?? asString(field(row, 'mjzbzValue'));
+  }
+
+  const entries = order.map((k) => byKey.get(k)!);
+  entries.sort((a, b) => {
+    const da = parseVisitDate(a.visitDate);
+    const db = parseVisitDate(b.visitDate);
+    if (da === null && db === null) return 0;
+    if (da === null) return 1;
+    if (db === null) return -1;
+    return db - da;
+  });
+  return entries;
+}
+
+/** Nhãn các field chưa có ở lần khám này (hiển thị rõ, không giấu). */
+export function visitMissingLabels(entry: VisitTimelineEntry): string[] {
+  const missing: string[] = [];
+  if (!entry.ksmc) missing.push('khoa');
+  if (!entry.ysxm) missing.push('bác sĩ');
+  if (entry.queno === null) missing.push('số thứ tự');
+  if (entry.ghf === null && entry.zlf === null) missing.push('phí khám đã trả');
+  if (!entry.brxzmc && !entry.brxz) missing.push('loại đối tượng');
+  if (!entry.mjzbzValue && !entry.mjzbz) missing.push('loại khám / trạng thái đăng ký');
+  return missing;
+}
+
+/** Tổng phí khám đã trả (ghf + zlf); null khi cả hai đều chưa có. */
+export function visitTotalFee(entry: VisitTimelineEntry): number | null {
+  if (entry.ghf === null && entry.zlf === null) return null;
+  return (entry.ghf ?? 0) + (entry.zlf ?? 0);
+}

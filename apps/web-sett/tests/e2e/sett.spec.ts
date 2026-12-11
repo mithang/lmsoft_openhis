@@ -355,3 +355,62 @@ test.describe('Sett — tra cứu cách dùng thuốc /tra-cuu-cach-dung-thuoc (
     await expect(page.getByText('Tổng 35 dạng bào chế')).toBeVisible();
   });
 });
+
+test.describe('Sett — lịch sử khám ngoại trú /lich-su-kham (tính năng #6, dot-10)', () => {
+  /**
+   * Dữ liệu thật đã probe live 2026-12-12 (Sett.API 7002):
+   * - kh=10000: reg-record 4 dòng thật (A Binh; mzh 2410221740001 zlf 5,
+   *   2410221410001 / 2410150920001 / 2410120860003 zlf 15 mỗi dòng, ghf 0).
+   * - Chỉ mzh 2410120860003 có thêm registration (Khoa Noi, queno 3,
+   *   mjzbzValue "普通门诊" thô, brxzmc "Tu chi tra"); 3 lần khám còn lại
+   *   chỉ có hồ sơ đăng ký -> ghi rõ field chưa có, không bịa khoa/bác sĩ.
+   * - Tổng phí 4 lần khám: (0+5) + (0+15) x 3 = 50 -> "50 ₫".
+   * Không test sai mật khẩu (lệnh cấm tích lũy).
+   */
+  test('kh=10000 -> 4 lần khám mới nhất lên đầu, đủ phí thật + link sang #2/#5', async ({ page }) => {
+    await login(page);
+    await page.goto('/lich-su-kham');
+    await expect(page.getByRole('heading', { name: /Lịch sử khám ngoại trú/ })).toBeVisible();
+    await expect(page.getByText(/timeline hành chính/)).toBeVisible();
+    await page.getByLabel('Số thẻ (kh) hoặc số khám bệnh (mzh)').fill('10000');
+    await page.getByRole('button', { name: 'Xem lịch sử khám' }).click();
+    const result = page.getByTestId('visit-timeline-result');
+    await expect(result).toContainText('4 lần khám');
+    await expect(result).toContainText('50 ₫');
+    const items = result.getByTestId('visit-timeline-item');
+    await expect(items).toHaveCount(4);
+    // Mới nhất lên đầu: 2410221740001 (22/10 17:33) trước 2410120860003 (12/10).
+    await expect(items.nth(0)).toHaveAttribute('data-mzh', '2410221740001');
+    await expect(items.nth(0)).toContainText('22/10/2024');
+    await expect(items.nth(3)).toHaveAttribute('data-mzh', '2410120860003');
+    await expect(items.nth(3)).toContainText('Khoa Noi');
+    await expect(items.nth(3)).toContainText('Số thứ tự');
+    // 3 lần khám chỉ có reg-record: ghi rõ field chưa có, không bịa.
+    await expect(items.nth(0)).toContainText('Chưa có ở lần khám này');
+    await expect(items.nth(0)).toContainText('khoa');
+    // Giá trị thô Sett.API giữ nguyên, không tự dịch.
+    await expect(items.nth(3)).toContainText('普通门诊');
+    // Panel chặn thanh toán/đặt lịch hiện đúng, không nút giả.
+    await expect(result.getByTestId('blocked-panel').first()).toHaveAttribute('data-block-kind', 'BLOCKED-NO-API');
+    // Link sang #2: mã mzh điền sẵn ở trang tra cứu tổng hợp.
+    await items.nth(3).getByRole('link', { name: 'Xem chi tiết lần khám này' }).click();
+    await expect(page).toHaveURL(/\/tra-cuu-benh-nhan\?code=2410120860003/);
+    await expect(page.getByLabel('Mã tra cứu (kh / mzh / zyh)')).toHaveValue('2410120860003');
+    // Quay lại timeline, link sang #5: mzh điền sẵn ở trang xét nghiệm.
+    await page.goto('/lich-su-kham');
+    await page.getByLabel('Số thẻ (kh) hoặc số khám bệnh (mzh)').fill('10000');
+    await page.getByRole('button', { name: 'Xem lịch sử khám' }).click();
+    await page.getByTestId('visit-timeline-item').nth(3).getByRole('link', { name: 'Xem xét nghiệm lần khám này' }).click();
+    await expect(page).toHaveURL(/\/tra-cuu-xet-nghiem\?mzh=2410120860003/);
+    await expect(page.getByLabel('Số khám bệnh (mzh)')).toHaveValue('2410120860003');
+  });
+
+  test('mã không có -> timeline rỗng thật, không bịa lần khám', async ({ page }) => {
+    await login(page);
+    await page.goto('/lich-su-kham');
+    await page.getByLabel('Số thẻ (kh) hoặc số khám bệnh (mzh)').fill('99999999');
+    await page.getByRole('button', { name: 'Xem lịch sử khám' }).click();
+    await expect(page.getByTestId('visit-timeline-result')).toContainText('Không tìm thấy lần khám ngoại trú nào');
+    await expect(page.getByTestId('visit-timeline-item')).toHaveCount(0);
+  });
+});

@@ -38,8 +38,8 @@ function blockedById(id: string) {
  * tên cột tiền. Nút thanh toán/đặt lịch KHÔNG có dạng bấm được: chỉ panel
  * chặn thật sett-write / sett-booking (xem lib/blocked.ts).
  */
-export function PatientLookup() {
-  const [code, setCode] = useState('');
+export function PatientLookup({ initialCode = '' }: { initialCode?: string }) {
+  const [code, setCode] = useState(initialCode);
   const [loading, setLoading] = useState(false);
   const [detailLoading, setDetailLoading] = useState(false);
   const [sections, setSections] = useState<Sections | null>(null);
