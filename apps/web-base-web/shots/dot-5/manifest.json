@@ -1,0 +1,282 @@
+{
+  "generatedAt": "2026-12-11T17:30:14.828773Z",
+  "routes": 23,
+  "shots": [
+    {
+      "route": "/login",
+      "viewport": "1440x900",
+      "file": "desktop/00-login.png",
+      "overflowX": 0
+    },
+    {
+      "route": "/",
+      "viewport": "1440x900",
+      "file": "desktop/01-trang-chu.png",
+      "overflowX": 0
+    },
+    {
+      "route": "/gioi-thieu",
+      "viewport": "1440x900",
+      "file": "desktop/02-gioi-thieu.png",
+      "overflowX": 0
+    },
+    {
+      "route": "/tu-dien",
+      "viewport": "1440x900",
+      "file": "desktop/03-tu-dien.png",
+      "overflowX": 0
+    },
+    {
+      "route": "/co-so",
+      "viewport": "1440x900",
+      "file": "desktop/04-co-so.png",
+      "overflowX": 0
+    },
+    {
+      "route": "/co-so/chi-tiet",
+      "viewport": "1440x900",
+      "file": "desktop/05-co-so-chi-tiet.png",
+      "overflowX": 0
+    },
+    {
+      "route": "/co-so/ung-dung",
+      "viewport": "1440x900",
+      "file": "desktop/06-co-so-ung-dung.png",
+      "overflowX": 0
+    },
+    {
+      "route": "/du-lieu-co-ban/don-vi-thuoc",
+      "viewport": "1440x900",
+      "file": "desktop/07-don-vi-thuoc.png",
+      "overflowX": 0
+    },
+    {
+      "route": "/du-lieu-co-ban/dang-bao-che",
+      "viewport": "1440x900",
+      "file": "desktop/08-dang-bao-che.png",
+      "overflowX": 0
+    },
+    {
+      "route": "/du-lieu-co-ban/dang-bao-che/lien-he-cach-dung",
+      "viewport": "1440x900",
+      "file": "desktop/09-dang-bao-che-lien-he.png",
+      "overflowX": 0
+    },
+    {
+      "route": "/du-lieu-co-ban/cach-dung-thuoc",
+      "viewport": "1440x900",
+      "file": "desktop/10-cach-dung-thuoc.png",
+      "overflowX": 0
+    },
+    {
+      "route": "/du-lieu-co-ban/phan-loai-thuoc",
+      "viewport": "1440x900",
+      "file": "desktop/11-phan-loai-thuoc.png",
+      "overflowX": 0
+    },
+    {
+      "route": "/du-lieu-co-ban/vi-tri",
+      "viewport": "1440x900",
+      "file": "desktop/12-vi-tri.png",
+      "overflowX": 0
+    },
+    {
+      "route": "/du-lieu-co-ban/chan-doan",
+      "viewport": "1440x900",
+      "file": "desktop/13-chan-doan.png",
+      "overflowX": 0
+    },
+    {
+      "route": "/du-lieu-co-ban/quoc-tich",
+      "viewport": "1440x900",
+      "file": "desktop/14-quoc-tich.png",
+      "overflowX": 0
+    },
+    {
+      "route": "/du-lieu-co-ban/dan-toc",
+      "viewport": "1440x900",
+      "file": "desktop/15-dan-toc.png",
+      "overflowX": 0
+    },
+    {
+      "route": "/du-lieu-co-ban/phuong-thuc-nhap-xuat",
+      "viewport": "1440x900",
+      "file": "desktop/16-phuong-thuc-nhap-xuat.png",
+      "overflowX": 0
+    },
+    {
+      "route": "/du-lieu-co-ban/chung-hau-dong-y",
+      "viewport": "1440x900",
+      "file": "desktop/17-chung-hau-dong-y.png",
+      "overflowX": 0
+    },
+    {
+      "route": "/cau-hinh-toan-cuc",
+      "viewport": "1440x900",
+      "file": "desktop/18-cau-hinh-toan-cuc.png",
+      "overflowX": 0
+    },
+    {
+      "route": "/phuc-hoi/phan-loai-phi",
+      "viewport": "1440x900",
+      "file": "desktop/19-phuc-hoi-phan-loai-phi.png",
+      "overflowX": 0
+    },
+    {
+      "route": "/phuc-hoi/khoan-thu",
+      "viewport": "1440x900",
+      "file": "desktop/20-phuc-hoi-khoan-thu.png",
+      "overflowX": 0
+    },
+    {
+      "route": "/ung-dung",
+      "viewport": "1440x900",
+      "file": "desktop/21-ung-dung.png",
+      "overflowX": 0
+    },
+    {
+      "route": "/ung-dung/co-so",
+      "viewport": "1440x900",
+      "file": "desktop/22-ung-dung-co-so.png",
+      "overflowX": 0
+    },
+    {
+      "route": "/login",
+      "viewport": "390x844",
+      "file": "mobile/00-login.png",
+      "overflowX": 0
+    },
+    {
+      "route": "/",
+      "viewport": "390x844",
+      "file": "mobile/01-trang-chu.png",
+      "overflowX": 0
+    },
+    {
+      "route": "/gioi-thieu",
+      "viewport": "390x844",
+      "file": "mobile/02-gioi-thieu.png",
+      "overflowX": 0
+    },
+    {
+      "route": "/tu-dien",
+      "viewport": "390x844",
+      "file": "mobile/03-tu-dien.png",
+      "overflowX": 0
+    },
+    {
+      "route": "/co-so",
+      "viewport": "390x844",
+      "file": "mobile/04-co-so.png",
+      "overflowX": 0
+    },
+    {
+      "route": "/co-so/chi-tiet",
+      "viewport": "390x844",
+      "file": "mobile/05-co-so-chi-tiet.png",
+      "overflowX": 0
+    },
+    {
+      "route": "/co-so/ung-dung",
+      "viewport": "390x844",
+      "file": "mobile/06-co-so-ung-dung.png",
+      "overflowX": 0
+    },
+    {
+      "route": "/du-lieu-co-ban/don-vi-thuoc",
+      "viewport": "390x844",
+      "file": "mobile/07-don-vi-thuoc.png",
+      "overflowX": 0
+    },
+    {
+      "route": "/du-lieu-co-ban/dang-bao-che",
+      "viewport": "390x844",
+      "file": "mobile/08-dang-bao-che.png",
+      "overflowX": 0
+    },
+    {
+      "route": "/du-lieu-co-ban/dang-bao-che/lien-he-cach-dung",
+      "viewport": "390x844",
+      "file": "mobile/09-dang-bao-che-lien-he.png",
+      "overflowX": 0
+    },
+    {
+      "route": "/du-lieu-co-ban/cach-dung-thuoc",
+      "viewport": "390x844",
+      "file": "mobile/10-cach-dung-thuoc.png",
+      "overflowX": 0
+    },
+    {
+      "route": "/du-lieu-co-ban/phan-loai-thuoc",
+      "viewport": "390x844",
+      "file": "mobile/11-phan-loai-thuoc.png",
+      "overflowX": 0
+    },
+    {
+      "route": "/du-lieu-co-ban/vi-tri",
+      "viewport": "390x844",
+      "file": "mobile/12-vi-tri.png",
+      "overflowX": 0
+    },
+    {
+      "route": "/du-lieu-co-ban/chan-doan",
+      "viewport": "390x844",
+      "file": "mobile/13-chan-doan.png",
+      "overflowX": 0
+    },
+    {
+      "route": "/du-lieu-co-ban/quoc-tich",
+      "viewport": "390x844",
+      "file": "mobile/14-quoc-tich.png",
+      "overflowX": 0
+    },
+    {
+      "route": "/du-lieu-co-ban/dan-toc",
+      "viewport": "390x844",
+      "file": "mobile/15-dan-toc.png",
+      "overflowX": 0
+    },
+    {
+      "route": "/du-lieu-co-ban/phuong-thuc-nhap-xuat",
+      "viewport": "390x844",
+      "file": "mobile/16-phuong-thuc-nhap-xuat.png",
+      "overflowX": 0
+    },
+    {
+      "route": "/du-lieu-co-ban/chung-hau-dong-y",
+      "viewport": "390x844",
+      "file": "mobile/17-chung-hau-dong-y.png",
+      "overflowX": 0
+    },
+    {
+      "route": "/cau-hinh-toan-cuc",
+      "viewport": "390x844",
+      "file": "mobile/18-cau-hinh-toan-cuc.png",
+      "overflowX": 0
+    },
+    {
+      "route": "/phuc-hoi/phan-loai-phi",
+      "viewport": "390x844",
+      "file": "mobile/19-phuc-hoi-phan-loai-phi.png",
+      "overflowX": 0
+    },
+    {
+      "route": "/phuc-hoi/khoan-thu",
+      "viewport": "390x844",
+      "file": "mobile/20-phuc-hoi-khoan-thu.png",
+      "overflowX": 0
+    },
+    {
+      "route": "/ung-dung",
+      "viewport": "390x844",
+      "file": "mobile/21-ung-dung.png",
+      "overflowX": 0
+    },
+    {
+      "route": "/ung-dung/co-so",
+      "viewport": "390x844",
+      "file": "mobile/22-ung-dung-co-so.png",
+      "overflowX": 0
+    }
+  ]
+}

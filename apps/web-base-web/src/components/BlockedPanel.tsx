@@ -27,12 +27,12 @@ export function BlockedPanel({
         <dl className="mt-3 text-sm">
           <div className="flex flex-wrap gap-1">
             <dt className="font-semibold">Nguồn dữ liệu gốc:</dt>
-            <dd>{endpoint}</dd>
+            <dd className="min-w-0 break-words">{endpoint}</dd>
           </div>
           {unlock ? (
             <div className="mt-1 flex flex-wrap gap-1">
               <dt className="font-semibold">Mở khóa bằng:</dt>
-              <dd>{unlock}</dd>
+              <dd className="min-w-0 break-words">{unlock}</dd>
             </div>
           ) : null}
         </dl>
