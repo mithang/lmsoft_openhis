@@ -43,6 +43,7 @@ const NAV: { href: string; label: string; note?: string }[] = [
   { href: '/ho-so-benh-nhan', label: 'Hồ sơ bệnh án bệnh nhân', note: 'SysPatientMedicalRecord' },
   { href: '/tra-cuu-benh-nhan', label: 'Tra cứu bệnh nhân (tổng hợp)', note: 'PatientLookup' },
   { href: '/lich-su-kham', label: 'Lịch sử khám ngoại trú', note: 'VisitTimeline' },
+  { href: '/lich-kham-sap-toi', label: 'Lịch khám sắp tới', note: 'UpcomingAppointments' },
   { href: '/tom-tat-nam-vien', label: 'Tóm tắt đợt nằm viện', note: 'InHosSummary' },
   { href: '/xac-nhan-phi', label: 'Xác nhận phí', note: 'FeeConfirm' },
   { href: '/phieu-dieu-tri', label: 'Phiếu điều trị', note: 'TherapistAdvice' },

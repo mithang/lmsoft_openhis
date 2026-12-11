@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import * as fs from 'node:fs';
 
 /**
  * E2E luồng chính làm được ở vòng Sett (portal cuối, phạm vi hạn chế):
@@ -466,5 +467,83 @@ test.describe('Sett — tóm tắt đợt nằm viện /tom-tat-nam-vien (tính 
     await page.getByRole('button', { name: 'Xem tóm tắt đợt nằm viện' }).click();
     await expect(page.getByTestId('in-hos-summary-result')).toContainText('Không tìm thấy đợt nằm viện nào');
     await expect(page.getByTestId('in-hos-summary-admin')).toHaveCount(0);
+  });
+});
+
+test.describe.serial('Sett — lịch khám sắp tới /lich-kham-sap-toi (tính năng #10, dot-12)', () => {
+  /**
+   * Dữ liệu thật đã probe live 2026-12-12 qua Sett.API 7002 (không cần JWT):
+   * - q=2410120860003 -> 1 dòng registration thật duy nhất: "A Binh", Khoa Noi,
+   *   queno 3, ghsj 2024-10-12 17:08:11 (ĐÃ QUA), mjzbzValue "普通门诊" thô.
+   * - q=10000 -> 0 dòng (keyword không khớp kh) nên phải đi 2 pha như dot-10:
+   *   reg-record kh=10000 -> 4 dòng thật (4 mzh) -> registration theo từng mzh
+   *   chỉ còn 1 dòng (2410120860003) trong danh sách chờ khám; 3 lần khám còn
+   *   lại không còn trong danh sách chờ khám.
+   * Hệ quả: danh sách "sắp tới" trên demo RỖNG THẬT ở cả 2 mã — test assert
+   * đúng trạng thái rỗng + lý do (ngày 12/10/2024 đã qua), không bịa lịch
+   * tương lai. Logic lọc đúng chứng minh bằng unit test fixture 2030-01-15.
+   *
+   * CHỈ 1 LẦN LOGIN cho cả 2 test: beforeAll login 1 lần rồi lưu storageState
+   * (test-results/dot12-auth.json — đã gitignore, không commit), 2 test dùng
+   * chung phiên đó. Không test sai mật khẩu (lệnh cấm tích lũy).
+   */
+  const AUTH_STATE = 'test-results/dot12-auth.json';
+
+  test.use({ storageState: AUTH_STATE });
+
+  test.beforeAll(async ({ browser }) => {
+    fs.mkdirSync('test-results', { recursive: true });
+    const password = process.env.SETT_E2E_PASSWORD;
+    if (!password) {
+      fs.writeFileSync(AUTH_STATE, JSON.stringify({ cookies: [], origins: [] }));
+      return;
+    }
+    const ctx = await browser.newContext();
+    const page = await ctx.newPage();
+    await page.goto('/login');
+    await page.getByLabel('Tên đăng nhập').fill(DEMO_USER);
+    await page.getByLabel('Mật khẩu').fill(password);
+    await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click();
+    await expect(page.getByRole('heading', { name: /Tổng quan — Kế toán viện phí/i })).toBeVisible();
+    await ctx.storageState({ path: AUTH_STATE });
+    await ctx.close();
+  });
+
+  test('mzh=2410120860003 -> 0 lịch sắp tới, rỗng thật đúng lý do (lần duy nhất 12/10/2024 đã qua)', async ({ page }) => {
+    test.skip(!process.env.SETT_E2E_PASSWORD, 'Thiếu env SETT_E2E_PASSWORD — bỏ qua test login đúng');
+    await page.goto('/lich-kham-sap-toi');
+    await expect(page.getByRole('heading', { name: /Lịch khám sắp tới/ })).toBeVisible();
+    await page.getByLabel('Số thẻ (kh) hoặc số khám bệnh (mzh)').fill('2410120860003');
+    await page.getByRole('button', { name: 'Xem lịch khám sắp tới' }).click();
+    const result = page.getByTestId('upcoming-appointments-result');
+    await expect(result).toContainText('0 lịch khám sắp tới');
+    await expect(result).toContainText('Không có lịch khám sắp tới');
+    // Lý do rỗng thật: lần đăng ký duy nhất ngày 12/10/2024 đã qua.
+    await expect(result).toContainText('12/10/2024');
+    await expect(result).toContainText('đã qua');
+    await expect(result.getByTestId('upcoming-appointment-item')).toHaveCount(0);
+    // Panel chặn nhắc hẹn + hủy/đổi lịch hiện đúng, không nút giả.
+    const panels = result.getByTestId('blocked-panel');
+    await expect(panels).toHaveCount(2);
+    await expect(panels.nth(0)).toHaveAttribute('data-block-kind', 'BLOCKED-NO-API');
+    await expect(panels.nth(0)).toContainText('Nhắc hẹn tự động');
+    await expect(panels.nth(1)).toContainText('Đăng ký khám / đặt lịch hẹn');
+    // Link sang #6: lịch sử khám ngoại trú.
+    await expect(result.getByRole('link', { name: 'Lịch sử khám ngoại trú' }).first()).toHaveAttribute('href', '/lich-su-kham');
+  });
+
+  test('kh=10000 (?code= prefill) -> đúng flow 2 pha: 4 hồ sơ, 1 đăng ký chờ khám, 0 sắp tới', async ({ page }) => {
+    test.skip(!process.env.SETT_E2E_PASSWORD, 'Thiếu env SETT_E2E_PASSWORD — bỏ qua test login đúng');
+    await page.goto('/lich-kham-sap-toi?code=10000');
+    await expect(page.getByRole('heading', { name: /Lịch khám sắp tới/ })).toBeVisible();
+    await expect(page.getByLabel('Số thẻ (kh) hoặc số khám bệnh (mzh)')).toHaveValue('10000');
+    await page.getByRole('button', { name: 'Xem lịch khám sắp tới' }).click();
+    const result = page.getByTestId('upcoming-appointments-result');
+    await expect(result).toContainText('0 lịch khám sắp tới');
+    // 2 pha: 4 hồ sơ đăng ký (kh=10000) -> chỉ 1 còn trong danh sách chờ khám.
+    await expect(result).toContainText('tìm thấy 1 đăng ký chờ khám, 4 hồ sơ đăng ký');
+    await expect(result).toContainText('3 lần khám trong hồ sơ đăng ký không còn trong danh sách chờ khám');
+    await expect(result).toContainText('12/10/2024');
+    await expect(result.getByTestId('upcoming-appointment-item')).toHaveCount(0);
   });
 });

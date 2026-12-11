@@ -1,0 +1,22 @@
+{
+  "generatedAt": "2026-12-12T05:20:00+07:00",
+  "round": "dot-12",
+  "routes": 1,
+  "note": "CHI CHUP DUOC /login (2 anh): SETT_E2E_PASSWORD khong co trong session agent nen khong login duoc; / va /lich-kham-sap-toi (trong + sau tra cuu) x desktop + mobile = 6 anh con thieu, cho coordinator chup lai khi co env. Khong login sai, khong doan mat khau.",
+  "shots": [
+    {
+      "route": "/login",
+      "viewport": "1440x900",
+      "file": "desktop/00-login.png",
+      "overflowX": 0,
+      "ts": 1797027438.9922383
+    },
+    {
+      "route": "/login",
+      "viewport": "390x844",
+      "file": "mobile/00-login.png",
+      "overflowX": 0,
+      "ts": 1797027441.1965487
+    }
+  ]
+}
