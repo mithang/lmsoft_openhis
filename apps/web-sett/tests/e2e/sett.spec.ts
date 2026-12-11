@@ -470,6 +470,102 @@ test.describe('Sett — tóm tắt đợt nằm viện /tom-tat-nam-vien (tính 
   });
 });
 
+test.describe.serial('Sett — sao kê chi tiết viện phí /sao-ke-vien-phi (tính năng #9, dot-13)', () => {
+  /**
+   * Dữ liệu thật đã probe live 2026-12-12 qua Sett.API 7002 (không cần JWT)
+   * + verify lại bằng curl BFF trong vòng dot-13:
+   * - /api/sett/orders?visitNo=2410120860003 -> 200, [], note "Không tìm thấy
+   *   đơn hàng"; cardNo=10000 và orderNo=NOPE cũng 200 [] cùng note.
+   * - /api/sett/order-detail?orderNo=NOPE -> 200, [], note "Không tìm thấy
+   *   đơn hàng hợp lệ".
+   * Hệ quả: sao kê trên demo RỖNG THẬT ở mọi khóa — test assert đúng trạng
+   * thái rỗng + lý do (demo chưa có đơn hàng nào), không bịa đơn mẫu; logic
+   * cột động + lấy OrderNo chứng minh bằng unit test fixture.
+   * Không có nút "Thanh toán" (sett-write bị chặn #1) và không có nút in
+   * khi chưa có dữ liệu thật — assert cả 2 nút đều vắng mặt trên trang rỗng.
+   *
+   * CHỈ 1 LẦN LOGIN cho cả 2 test: beforeAll login 1 lần rồi lưu storageState
+   * (test-results/dot13-auth.json — đã gitignore, không commit), 2 test dùng
+   * chung phiên đó (mẫu dot-12). Không test sai mật khẩu (lệnh cấm tích lũy).
+   */
+  const AUTH_STATE = 'test-results/dot13-auth.json';
+
+  test.use({ storageState: AUTH_STATE });
+
+  test.beforeAll(async ({ browser }) => {
+    fs.mkdirSync('test-results', { recursive: true });
+    const password = process.env.SETT_E2E_PASSWORD;
+    if (!password) {
+      fs.writeFileSync(AUTH_STATE, JSON.stringify({ cookies: [], origins: [] }));
+      return;
+    }
+    // test.use({ storageState }) ở cấp describe cũng áp lên beforeAll: phải
+    // ghi đè storageState: undefined ở đây, nếu không newContext() đọc file
+    // auth chưa tồn tại và fail trước cả login (bài học dot-12).
+    const ctx = await browser.newContext({ storageState: undefined });
+    const page = await ctx.newPage();
+    await page.goto('/login');
+    await page.getByLabel('Tên đăng nhập').fill(DEMO_USER);
+    await page.getByLabel('Mật khẩu').fill(password);
+    await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click();
+    await expect(page.getByRole('heading', { name: /Tổng quan — Kế toán viện phí/i })).toBeVisible();
+    await ctx.storageState({ path: AUTH_STATE });
+    await ctx.close();
+  });
+
+  test('visitNo=2410120860003 -> 0 đơn, rỗng thật đúng lý do (demo chưa có đơn hàng nào)', async ({ page }) => {
+    test.skip(!process.env.SETT_E2E_PASSWORD, 'Thiếu env SETT_E2E_PASSWORD — bỏ qua test login đúng');
+    await page.goto('/sao-ke-vien-phi');
+    await expect(page.getByRole('heading', { name: /Sao kê chi tiết viện phí/ })).toBeVisible();
+    await page.getByLabel('Số khám bệnh (VisitNo)').fill('2410120860003');
+    await page.getByRole('button', { name: 'Tra cứu sao kê' }).click();
+    const result = page.getByTestId('itemized-statement-result');
+    await expect(result).toContainText('không có đơn hàng nào');
+    await expect(result).toContainText('Không tìm thấy đơn hàng');
+    await expect(result).toContainText('Demo chưa có đơn hàng nào');
+    // Không nút "Xem chi tiết" nào (0 đơn) và không nút in khi chưa có dữ liệu thật.
+    await expect(result.getByRole('button', { name: 'Xem chi tiết' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'In sao kê' })).toHaveCount(0);
+    // Không có nút "Thanh toán" nào trên trang (sett-write bị chặn #1).
+    await expect(page.getByRole('button', { name: 'Thanh toán', exact: true })).toHaveCount(0);
+    // Panel chặn ghi đơn/thanh toán hiện đúng, không nút giả.
+    const panels = page.getByTestId('blocked-panel');
+    await expect(panels.first()).toHaveAttribute('data-block-kind', 'BLOCKED-NO-API');
+    await expect(panels.first()).toContainText('Ghi đơn / thanh toán qua Sett.API');
+    // Link sang #2: tra cứu bệnh nhân tổng hợp.
+    await expect(page.getByRole('link', { name: 'Tra cứu bệnh nhân (tổng hợp)', exact: true })).toHaveAttribute('href', '/tra-cuu-benh-nhan');
+  });
+
+  test('orderNo=NOPE + BFF probe: rỗng thật cả 2 đường orders/order-detail', async ({ page }) => {
+    test.skip(!process.env.SETT_E2E_PASSWORD, 'Thiếu env SETT_E2E_PASSWORD — bỏ qua test login đúng');
+    await page.goto('/sao-ke-vien-phi?code=2410120860003');
+    await expect(page.getByLabel('Số khám bệnh (VisitNo)')).toHaveValue('2410120860003');
+    await page.getByLabel('Số đơn hàng (OrderNo)').fill('NOPE');
+    await page.getByRole('button', { name: 'Tra cứu sao kê' }).click();
+    const result = page.getByTestId('itemized-statement-result');
+    await expect(result).toContainText('Không tìm thấy đơn hàng');
+    await expect(result).toContainText('Demo chưa có đơn hàng nào');
+    // BFF orders với mã không có: 200 + [] + note (40004 -> rỗng).
+    const ordersJson = await page.evaluate(async () => {
+      const res = await fetch('/api/sett/orders?orderNo=NOPE');
+      return { status: res.status, body: await res.json() };
+    });
+    expect(ordersJson.status).toBe(200);
+    expect(ordersJson.body.ok).toBe(true);
+    expect(ordersJson.body.data).toEqual([]);
+    expect(ordersJson.body.note).toContain('Không tìm thấy đơn hàng');
+    // BFF order-detail với mã không có: 200 + [] + note (40004 -> rỗng).
+    const detailJson = await page.evaluate(async () => {
+      const res = await fetch('/api/sett/order-detail?orderNo=NOPE');
+      return { status: res.status, body: await res.json() };
+    });
+    expect(detailJson.status).toBe(200);
+    expect(detailJson.body.ok).toBe(true);
+    expect(detailJson.body.data).toEqual([]);
+    expect(detailJson.body.note).toContain('Không tìm thấy đơn hàng hợp lệ');
+  });
+});
+
 test.describe.serial('Sett — lịch khám sắp tới /lich-kham-sap-toi (tính năng #10, dot-12)', () => {
   /**
    * Dữ liệu thật đã probe live 2026-12-12 qua Sett.API 7002 (không cần JWT):
