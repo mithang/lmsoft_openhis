@@ -1,0 +1,17 @@
+{
+  "name": "@his-next/design-tokens",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Design tokens dùng chung Web (Tailwind) + Mobile (Gluestack) — 1 nguồn duy nhất",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": { ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" } },
+  "scripts": {
+    "build": "tsc -b",
+    "typecheck": "tsc -b --pretty false",
+    "lint": "eslint src",
+    "test": "vitest run",
+    "clean": "rm -rf dist *.tsbuildinfo"
+  },
+  "devDependencies": { "typescript": "^5.9.2", "vitest": "^3.2.4" }
+}

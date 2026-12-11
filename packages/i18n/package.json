@@ -1,0 +1,17 @@
+{
+  "name": "@his-next/i18n",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Dictionary tiếng Việt (vi-VN) dùng chung + format ngày/tiền/số đúng vi-VN",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": { ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" } },
+  "scripts": {
+    "build": "tsc -b",
+    "typecheck": "tsc -b --pretty false",
+    "lint": "eslint src",
+    "test": "vitest run",
+    "clean": "rm -rf dist *.tsbuildinfo"
+  },
+  "devDependencies": { "typescript": "^5.9.2", "vitest": "^3.2.4" }
+}

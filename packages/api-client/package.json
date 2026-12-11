@@ -1,0 +1,18 @@
+{
+  "name": "@his-next/api-client",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Fetch client tập trung cho API .NET: timeout, retry có giới hạn, error mapping, trace-id, log không chứa secret",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": { ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" } },
+  "scripts": {
+    "build": "tsc -b",
+    "typecheck": "tsc -b --pretty false",
+    "lint": "eslint src",
+    "test": "vitest run",
+    "clean": "rm -rf dist *.tsbuildinfo"
+  },
+  "dependencies": { "@his-next/shared-types": "workspace:*", "zod": "^3.24.1" },
+  "devDependencies": { "typescript": "^5.9.2", "vitest": "^3.2.4" }
+}
