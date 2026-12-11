@@ -1,0 +1,116 @@
+import { expect, test } from '@playwright/test';
+
+/**
+ * E2E luồng chính làm được ở P2 hạn chế:
+ * - Chưa đăng nhập -> vào trang shell bị đưa về /login (middleware rewrite).
+ * - Đúng mật khẩu (env SSO_E2E_PASSWORD) -> vào cổng ứng dụng, thấy dữ liệu thật
+ *   (cách dùng thuốc) + banner BLOCKED-JWT + điều hướng các trang shell đều
+ *   hiển thị trạng thái chặn đúng.
+ * - /api/apps, /api/menu khi đã login -> 503 BLOCKED-JWT (không danh sách giả).
+ * - /api/clients-data khi đã login -> 503 BLOCKED-NO-API.
+ * - /api/connection-status khi đã login -> 200, 5 endpoint JWT đều blocked.
+ * - /dashboard redirect về / (đúng hành vi Home/DashBoard .NET).
+ *
+ * KHÔNG có test sai mật khẩu trong suite này — đã có 2 lần sai mật khẩu tích
+ * lũy ở P1 (1 probe + 1 E2E), lần sai thứ 3 = ngưỡng khóa tài khoản demo 000000
+ * (LoginFailedTimesLimit_Count=3, bài học 2026-11-07). Thông điệp sai mật khẩu
+ * đã được verify live ở Phase 0/P1 qua cùng đường CheckPwd.
+ */
+
+const DEMO_USER = '000000';
+
+async function login(page: import('@playwright/test').Page) {
+  const password = process.env.SSO_E2E_PASSWORD;
+  test.skip(!password, 'Thiếu env SSO_E2E_PASSWORD — bỏ qua test cần login đúng');
+  await page.goto('/login');
+  await page.getByLabel('Tên đăng nhập').fill(DEMO_USER);
+  await page.getByLabel('Mật khẩu').fill(password!);
+  await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click();
+  await expect(page.getByRole('heading', { name: /Cổng ứng dụng — Viet HIS/i })).toBeVisible();
+}
+
+test.describe('SSO — login qua BFF', () => {
+  test('chưa đăng nhập vào / thì thấy trang login', async ({ page }) => {
+    await page.goto('/');
+    await expect(page.getByRole('heading', { name: /Cổng đăng nhập tập trung \(SSO\)/i })).toBeVisible();
+  });
+
+  test('đúng mật khẩu vào được cổng ứng dụng thật', async ({ page }) => {
+    await login(page);
+    await expect(page.getByTestId('jwt-blocked-banner')).toContainText('BLOCKED-JWT');
+    await expect(page.getByTestId('connection-status')).toContainText('Chưa kết nối được');
+    // Dữ liệu thật: bảng cách dùng thuốc có dòng (AllowAnonymous).
+    await expect(page.getByRole('table', { name: 'Danh sách cách dùng thuốc' })).toBeVisible();
+    // Launcher: đủ 11 portal, có trạng thái sống probe live.
+    await expect(page.getByTestId('portal-status-His.SSO')).toContainText('Bản .NET');
+    await expect(page.getByTestId('portal-status-MRQC')).toContainText('Bản Next.js staging');
+  });
+
+  test('/dashboard redirect về cổng ứng dụng', async ({ page }) => {
+    await login(page);
+    await page.goto('/dashboard');
+    await expect(page.getByRole('heading', { name: /Cổng ứng dụng — Viet HIS/i })).toBeVisible();
+  });
+});
+
+test.describe('SSO — shell + trạng thái chặn (đã login)', () => {
+  test.beforeEach(async ({ page }) => {
+    await login(page);
+  });
+
+  test('điều hướng các trang shell đều hiển thị trạng thái chặn đúng', async ({ page }) => {
+    const shells: { href: string; heading: RegExp; kind: string }[] = [
+      { href: '/workspace', heading: /Bàn làm việc/, kind: 'BLOCKED-NO-API' },
+      { href: '/sso-index', heading: /Cổng SSO \(giao diện cũ\)/, kind: 'BLOCKED-JWT' },
+      { href: '/quan-tri/menu', heading: /Quản trị menu hệ thống/, kind: 'BLOCKED-JWT' },
+      { href: '/quan-tri/vai-tro', heading: /Vai trò hệ thống/, kind: 'BLOCKED-NO-API' },
+      { href: '/quan-tri/nguoi-dung', heading: /Người dùng hệ thống/, kind: 'BLOCKED-NO-API' },
+      { href: '/quan-tri/nguoi-dung/chon', heading: /Chọn người dùng/, kind: 'BLOCKED-NO-API' },
+      { href: '/quan-tri/nguoi-dung/vai-tro', heading: /Vai trò người dùng/, kind: 'BLOCKED-NO-API' },
+      { href: '/quan-tri/thong-bao', heading: /Thông báo hệ thống/, kind: 'BLOCKED-NO-API' },
+      { href: '/quan-tri/ung-dung', heading: /Ứng dụng đã đăng ký/, kind: 'BLOCKED-JWT' },
+    ];
+    for (const s of shells) {
+      await page.goto(s.href);
+      await expect(page.getByRole('heading', { name: s.heading }).first()).toBeVisible();
+      await expect(page.getByTestId('blocked-panel').first()).toHaveAttribute('data-block-kind', s.kind);
+    }
+  });
+
+  test('trang tĩnh cổng công việc hiển thị được (DONE)', async ({ page }) => {
+    await page.goto('/privacy');
+    await expect(page.getByRole('heading', { name: /Cổng công việc/ }).first()).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Cổng ứng dụng', exact: true })).toBeVisible();
+  });
+
+  test('BFF /api/apps và /api/menu trả 503 BLOCKED-JWT khi đã login', async ({ page }) => {
+    for (const path of ['/api/apps', '/api/menu']) {
+      const { status, json } = await page.evaluate(async (p) => {
+        const r = await fetch(p);
+        return { status: r.status, json: (await r.json()) as { kind: string } };
+      }, path);
+      expect(status).toBe(503);
+      expect(json.kind).toBe('BLOCKED-JWT');
+    }
+  });
+
+  test('BFF /api/clients-data trả 503 BLOCKED-NO-API khi đã login', async ({ page }) => {
+    const { status, json } = await page.evaluate(async () => {
+      const r = await fetch('/api/clients-data');
+      return { status: r.status, json: (await r.json()) as { kind: string } };
+    });
+    expect(status).toBe(503);
+    expect(json.kind).toBe('BLOCKED-NO-API');
+  });
+
+  test('BFF /api/connection-status probe 5 endpoint JWT đều blocked', async ({ page }) => {
+    const { status, json } = await page.evaluate(async () => {
+      const r = await fetch('/api/connection-status');
+      return { status: r.status, json: (await r.json()) as { ok: boolean; data: { id: string; blocked: boolean }[] } };
+    });
+    expect(status).toBe(200);
+    expect(json.ok).toBe(true);
+    expect(json.data.map((d) => d.id).sort()).toEqual(['departments', 'menu', 'orgs', 'reg-apps', 'users']);
+    expect(json.data.every((d) => d.blocked)).toBe(true);
+  });
+});
