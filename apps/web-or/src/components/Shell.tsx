@@ -41,7 +41,7 @@ export function Shell({ userCode, children }: { userCode: string; children: Reac
           <p className="text-lg font-bold text-teal-800">Viet HIS — OR</p>
           <p className="text-xs text-slate-500">Hệ thống phòng mổ</p>
         </div>
-        <nav aria-label="Điều hướng chính OR" className="flex gap-1 overflow-x-auto px-2 pb-2 lg:flex-col lg:overflow-visible lg:pb-0">
+        <nav aria-label="Điều hướng chính OR" className="flex flex-wrap gap-1 px-2 pb-2 lg:flex-col lg:pb-0">
           {NAV.map((item) => {
             const active = pathname === item.href;
             return (
