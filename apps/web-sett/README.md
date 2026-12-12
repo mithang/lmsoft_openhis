@@ -43,11 +43,18 @@ pnpm --filter @his-next/web-sett dev   # http://127.0.0.1:3521
 pnpm --filter @his-next/web-sett lint
 pnpm --filter @his-next/web-sett typecheck
 pnpm --filter @his-next/web-sett test
-SETT_E2E_PASSWORD=<mật khẩu tài khoản demo 000000, đọc lúc chạy — KHÔNG ghi vào file> pnpm --filter @his-next/web-sett test:e2e
+SETT_E2E_PASSWORD=<lấy lúc chạy, KHÔNG ghi vào file — dòng này KHÔNG chứa mật khẩu> pnpm --filter @his-next/web-sett test:e2e
 ```
 
 Lưu ý môi trường: `pnpm --filter` có thể treo — nếu treo thì dùng binary
 trực tiếp trong `apps/web-sett/node_modules/.bin/` (eslint/tsc/vitest/next/playwright).
+CẢNH BÁO MẬT KHẨU DEMO (bài học cứng, đã khóa tài khoản 3 lần: NX21, dot-14, dot-18):
+mật khẩu gốc của 000000 KHÔNG có trong repo này và KHÔNG có trong README này.
+Lấy read-only từ `Sys_UserLogOn.UserPwdPlaintext` của 000000 bằng sqlcmd chỉ-đọc
+(cách coordinator dot-12 đã làm), rồi export làm `SETT_E2E_PASSWORD` lúc chạy.
+TUYỆT ĐỐI KHÔNG dùng chuỗi placeholder trong README, chuỗi đã che, hay text lỗi
+làm mật khẩu; kiểm tra `Locked=0` bằng SQL chỉ-đọc trước khi login; 401 thì DỪNG
+và điều tra, không retry; KHÔNG tự UPDATE mở khóa — việc mở khóa do parent làm.
 VM reboot ~2h/lần — kiểm tra stack lõi trước khi làm (`ss -ltn` cổng
 1433/6379/41142/7001/7002/5208); nếu stack down thì chạy `bash ~/workspace/recovery.sh`.
 `pnpm` global có thể mất sau reboot — cài lại `npm install -g pnpm@9.15.4`.
