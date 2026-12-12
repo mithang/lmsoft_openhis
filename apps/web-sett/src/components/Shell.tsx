@@ -38,6 +38,7 @@ const NAV: { href: string; label: string; note?: string }[] = [
   { href: '/tra-cuu-quyet-toan', label: 'Tra cứu quyết toán', note: 'QueryForSettle' },
   { href: '/nhap-vien', label: 'Nhập viện / Bệnh nhân nội trú', note: 'Inpatient' },
   { href: '/danh-sach-noi-tru', label: 'Danh sách bệnh nhân nội trú', note: 'PatientInHosList' },
+  { href: '/danh-sach-ra-vien', label: 'Danh sách ra viện', note: 'PatientOutOfHosList' },
   { href: '/danh-sach-ra-vien', label: 'Danh sách bệnh nhân ra viện', note: 'PatientOutOfHosList' },
   { href: '/ghi-so-noi-tru', label: 'Ghi sổ nội trú', note: 'BookkeepInHos' },
   { href: '/quyet-toan-ra-vien', label: 'Quyết toán ra viện', note: 'DischargeSettle' },
