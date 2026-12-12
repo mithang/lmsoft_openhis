@@ -23,6 +23,7 @@ import {
 } from '@/lib/offline-snapshot';
 import { deptLabel, filterQueueRows, groupQueueByDept, queueRowKey } from '@/lib/queue-board';
 import type { QueueRow } from '@/lib/queue-board';
+import { TV_AUTO_REFRESH_MS } from '@/lib/waiting-room';
 import { maskPatientName } from '@/lib/kiosk';
 import { QueueTicketButton } from './QueueTicketButton';
 
@@ -52,12 +53,13 @@ import { QueueTicketButton } from './QueueTicketButton';
  * (không có khoa thì hành vi mặc định không đổi). CSV #28 chỉ xuất các
  * dòng đang hiển thị nên tự đúng khi lọc theo khoa.
  *
- * Chế độ kiosk #22 (dot-31): prop kiosk=true — ẨN panel "Gọi số bằng giọng
- * nói" (thao tác nhân viên), ẨN nút Xuất CSV, ẨN ô tìm nhanh theo tên (tránh
- * lộ danh sách khi gõ tên người khác — chỉ còn lọc ?khoa= nếu có), tên BN
- * hiện đã che (maskPatientName), mỗi dòng có nút "In phiếu số chờ". Giữ tự
- * làm mới 30 giây + queno lớn. Mặc định kiosk=false: hành vi trang thường
- * không đổi (dot-27/dot-28 nguyên vẹn).
+ * Chế độ TV phòng chờ #43 (dot-38): prop tv=true — bảng số lớn + tự làm
+ * mới 60 giây (TV_AUTO_REFRESH_MS), ẨN ô tìm nhanh + nút Xuất CSV (màn hình
+ * công khai), giữ nguyên panel "Gọi số bằng giọng nói" (khung "vừa gọi" +
+ * TTS là phần (b) của màn hình TV) và nút "Gọi số" trên từng ca. Tên BN
+ * hiện đầy đủ theo spec #43 (queno + tên + khoa) — như bảng chờ thường;
+ * chỉ kiosk mới che tên (maskPatientName). Mặc định tv=false: hành vi
+ * trang thường / kiosk không đổi.
  */
 const AUTO_REFRESH_MS = 30_000;
 
@@ -80,7 +82,16 @@ function playAttentionChime(ctx: AudioContext) {
   });
 }
 
-export function QueueBoard({ initialDept = '', kiosk = false }: { initialDept?: string; kiosk?: boolean }) {
+export function QueueBoard({
+  initialDept = '',
+  kiosk = false,
+  tv = false,
+}: {
+  initialDept?: string;
+  kiosk?: boolean;
+  /** Màn hình phòng chờ #43: số lớn + tự làm mới 60 giây, ẩn tìm/CSV. */
+  tv?: boolean;
+}) {
   const [rows, setRows] = useState<QueueRow[] | null>(null);
   const [total, setTotal] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
@@ -181,13 +192,16 @@ export function QueueBoard({ initialDept = '', kiosk = false }: { initialDept?: 
     void load('');
   }, [load]);
 
+  // Chế độ TV #43: tự làm mới mỗi 60 giây (wall mode, như #11); thường 30 giây.
+  const refreshMs = tv ? TV_AUTO_REFRESH_MS : AUTO_REFRESH_MS;
+
   useEffect(() => {
     if (!autoRefresh) return;
     const id = setInterval(() => {
       if (document.visibilityState === 'visible') void load(keywordRef.current);
-    }, AUTO_REFRESH_MS);
+    }, refreshMs);
     return () => clearInterval(id);
-  }, [autoRefresh, load]);
+  }, [autoRefresh, load, refreshMs]);
 
   function onSearch(e: React.FormEvent) {
     e.preventDefault();
@@ -323,7 +337,7 @@ export function QueueBoard({ initialDept = '', kiosk = false }: { initialDept?: 
   const deptFilterActive = deptFilter !== '';
 
   return (
-    <div data-testid="queue-board" className="mt-4">
+    <div data-testid="queue-board" data-mode={tv ? 'tv' : undefined} className="mt-4">
       {/* Lọc theo khoa #34: banner rõ ràng + xóa lọc + về danh sách khoa. */}
       {deptFilterActive ? (
         <div
@@ -347,13 +361,38 @@ export function QueueBoard({ initialDept = '', kiosk = false }: { initialDept?: 
           )}
         </div>
       ) : null}
+      {/* Chế độ TV #43: ẨN form tìm kiếm — màn hình treo tường không gõ
+          tên; chỉ còn dải trạng thái gọn (giờ cập nhật + tổng ca + làm mới).
+          Chế độ kiosk #22: ẨN ô tìm nhanh theo tên — gõ tên người khác sẽ lộ
+          danh sách BN chung trên màn hình công khai. Chỉ còn lọc ?khoa= (nếu có). */}
+      {tv ? (
+        <div
+          data-testid="queue-tv-status"
+          role="status"
+          className="flex flex-wrap items-center gap-3 rounded-md border border-slate-200 bg-white p-4"
+        >
+          <button
+            type="button"
+            disabled={loading}
+            onClick={() => void load(keywordRef.current)}
+            className="min-h-[44px] rounded-md border border-teal-700 px-4 text-sm font-semibold text-teal-800 disabled:opacity-50"
+          >
+            Làm mới ngay
+          </button>
+          <p className="text-sm text-slate-600">
+            {lastRefresh
+              ? `Cập nhật lần cuối: ${lastRefresh.toLocaleTimeString('vi-VN', { hour12: false })}`
+              : 'Chưa cập nhật.'}
+            {total !== null ? ` · Tổng ${total} ca chờ khám (dữ liệu thật từ Sett.API).` : ''}
+            {` · Tự làm mới mỗi 60 giây.`}
+          </p>
+        </div>
+      ) : (
       <form
         onSubmit={onSearch}
         role={kiosk ? undefined : 'search'}
         className="flex flex-col gap-3 rounded-md border border-slate-200 bg-white p-4"
       >
-        {/* Chế độ kiosk #22: ẨN ô tìm nhanh theo tên — gõ tên người khác sẽ lộ
-            danh sách BN chung trên màn hình công khai. Chỉ còn lọc ?khoa= (nếu có). */}
         {kiosk ? null : (
           <label className="flex min-w-0 flex-col gap-1 text-sm font-medium text-slate-800">
             Tìm nhanh theo tên / số khám bệnh / số bệnh án / mã pinyin
@@ -401,6 +440,7 @@ export function QueueBoard({ initialDept = '', kiosk = false }: { initialDept?: 
           {total !== null ? ` · Tổng ${total} ca chờ khám (dữ liệu thật từ Sett.API).` : ''}
         </p>
       </form>
+      )}
 
       {/* Snapshot offline #30: mất mạng thì hiện dữ liệu đã tải gần nhất, KÈM RÕ GIỜ — không bao giờ hiện dữ liệu cũ mà không ghi giờ. */}
       {showingSnapshot && snapshotAt ? (
@@ -423,8 +463,8 @@ export function QueueBoard({ initialDept = '', kiosk = false }: { initialDept?: 
       ) : null}
 
       {/* Xuất CSV — tính năng #28: chỉ các dòng ĐANG HIỂN THỊ (đã lọc theo từ khóa).
-          Chế độ kiosk #22: ẨN — file CSV chứa tên BN đầy đủ, không xuất từ màn hình công khai. */}
-      {kiosk ? null : (
+          Chế độ kiosk #22 / TV #43: ẨN — file CSV chứa tên BN đầy đủ, không xuất từ màn hình công khai. */}
+      {kiosk || tv ? null : (
         <CsvExportButton
           csv={buildCsvDocument({
             source: 'Bảng hàng đợi khám ngoại trú (/hang-doi-kham)',
@@ -631,7 +671,11 @@ export function QueueBoard({ initialDept = '', kiosk = false }: { initialDept?: 
       ) : null}
 
       {groups.length > 0 ? (
-        <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+        <div
+          className={`mt-4 grid grid-cols-1 gap-4 ${
+            tv ? 'md:grid-cols-2' : 'md:grid-cols-2 xl:grid-cols-3'
+          }`}
+        >
           {groups.map((g) => (
             <section
               key={g.dept}
@@ -641,7 +685,13 @@ export function QueueBoard({ initialDept = '', kiosk = false }: { initialDept?: 
               className="min-w-0 rounded-md border border-slate-200 bg-white"
             >
               <header className="flex min-w-0 flex-wrap items-baseline justify-between gap-2 border-b border-slate-200 bg-teal-50 px-4 py-3">
-                <h2 className="min-w-0 break-words text-lg font-bold text-slate-900">{deptLabel(g.dept)}</h2>
+                <h2
+                  className={`min-w-0 break-words font-bold text-slate-900 ${
+                    tv ? 'text-2xl' : 'text-lg'
+                  }`}
+                >
+                  {deptLabel(g.dept)}
+                </h2>
                 <span className="shrink-0 rounded-full bg-teal-700 px-2 py-0.5 text-xs font-semibold text-white">
                   {g.rows.length} ca chờ
                 </span>
@@ -651,13 +701,27 @@ export function QueueBoard({ initialDept = '', kiosk = false }: { initialDept?: 
                   const key = queueRowKey(r);
                   const calledAt = called[key];
                   return (
-                    <li key={key} data-testid="queue-row" className="flex min-w-0 items-start gap-3 px-4 py-3">
-                      <span className="w-12 shrink-0 text-center text-4xl font-bold leading-none text-teal-800">
+                    <li
+                      key={key}
+                      data-testid="queue-row"
+                      className={`flex min-w-0 items-start gap-3 ${
+                        tv ? 'px-5 py-5' : 'px-4 py-3'
+                      }`}
+                    >
+                      <span
+                        className={`w-12 shrink-0 text-center font-bold leading-none text-teal-800 ${
+                          tv ? 'text-7xl' : 'text-4xl'
+                        }`}
+                      >
                         <span className="sr-only">Số thứ tự: </span>
                         {r.queno ?? '—'}
                       </span>
                       <span className="min-w-0 flex-1">
-                        <span className="block break-words text-base font-semibold text-slate-900">
+                        <span
+                          className={`block break-words font-semibold text-slate-900 ${
+                            tv ? 'text-2xl' : 'text-base'
+                          }`}
+                        >
                           {kiosk ? maskPatientName(r.brxm) : (r.brxm ?? '—')}
                         </span>
                         <span className="mt-0.5 block break-words text-sm text-slate-600">
