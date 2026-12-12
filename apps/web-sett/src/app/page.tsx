@@ -3,6 +3,7 @@ import { AppAlert, AppCard, AppTable, ErrorState } from '@his-next/ui-web';
 import { formatNumber } from '@his-next/i18n';
 import { getDepartList, getDrugFormulationUsageList, getMediUsageList, getMenuList, getOrgList, getSysUserPage } from '@/lib/baseapi';
 import { getOutPatientRegistration } from '@/lib/settapi';
+import { HOSPITAL_NOTICES, SAMPLE_BADGE } from '@/lib/hospital-notices';
 import { requireOperator } from '@/lib/require-operator';
 import { BlockedPanel } from '@/components/BlockedPanel';
 import { Shell } from '@/components/Shell';
@@ -138,6 +139,28 @@ export default async function DashboardPage({ searchParams }: PageProps) {
           {formulations ? <p className="text-3xl font-bold text-teal-700">{formatNumber(formulations.length)}</p> : <ErrorState title="Không tải được" />}
         </AppCard>
       </div>
+
+      <section aria-label="Thông báo quan trọng" className="mb-6" data-testid="dashboard-hospital-notices">
+        <AppCard title="Thông báo quan trọng" subtitle="Thông báo của bệnh viện — tối đa 2 tin mới nhất. Toàn bộ tin hiện tại đều là nội dung mẫu, chờ bệnh viện duyệt.">
+          <ul className="divide-y divide-slate-100">
+            {HOSPITAL_NOTICES.slice(0, 2).map((notice) => (
+              <li key={notice.id} className="py-3">
+                <p className="font-medium text-slate-900">{notice.title}</p>
+                <p className="mt-1 text-sm text-slate-600">{notice.dateLabel}</p>
+                <p className="mt-1 inline-block rounded bg-amber-100 px-2 py-1 text-xs font-semibold text-amber-800">
+                  {SAMPLE_BADGE}
+                </p>
+                <p className="mt-1 text-sm text-slate-700">{notice.summary}</p>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-3 text-sm">
+            <Link href="/thong-bao" data-testid="link-all-hospital-notices" className="font-semibold text-teal-700 hover:underline">
+              Xem tất cả thông báo
+            </Link>
+          </p>
+        </AppCard>
+      </section>
 
       <section aria-label="Đăng ký chờ khám hôm nay" className="mb-6">
         <AppCard title="Đăng ký chờ khám (dữ liệu thật qua Sett.API)" subtitle="Danh sách chờ khám từ proc usp_interface_OutPatientRegistrationQuery — không cần JWT. Xem đủ danh sách ở trang Đăng ký khám ngoại trú.">

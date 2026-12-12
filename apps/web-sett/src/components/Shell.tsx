@@ -75,6 +75,7 @@ const NAV: { href: string; label: string; note?: string }[] = [
   { href: '/chon-co-so', label: 'Chọn cơ sở y tế' },
   { href: '/huong-dan', label: 'Hướng dẫn bệnh nhân', note: 'PatientGuide' },
   { href: '/so-tay-nhan-vien', label: 'Sổ tay nhân viên', note: 'StaffHandbook' },
+  { href: '/thong-bao', label: 'Thông báo', note: 'HospitalNotices' },
   { href: '/gioi-thieu', label: 'Giới thiệu' },
 ];
 
@@ -112,7 +113,7 @@ export function Shell({ userCode, children }: { userCode: string; children: Reac
         <nav
           id="sett-main-nav"
           aria-label="Điều hướng chính Sett"
-          className={`${navOpen ? 'flex' : 'hidden'} flex-wrap gap-1 px-2 pb-2 lg:flex lg:flex-col lg:flex-nowrap lg:overflow-visible lg:pb-0`}
+          className={`${navOpen ? 'flex' : 'hidden'} flex-wrap gap-1 px-2 pb-2 lg:flex lg:min-h-0 lg:flex-col lg:flex-nowrap lg:overflow-y-auto lg:pb-0`}
         >
           {NAV.map((item) => {
             const active = pathname === item.href;

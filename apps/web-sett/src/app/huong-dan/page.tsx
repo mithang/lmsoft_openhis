@@ -95,6 +95,21 @@ export default async function PatientGuidePage() {
           </p>
         </div>
 
+        <div className="mt-4 rounded-md border border-teal-200 bg-teal-50 p-4">
+          <p className="text-sm text-slate-700">
+            Thông báo mới của bệnh viện (lịch nghỉ lễ, cổng tra cứu mới) xem tại{' '}
+            <a
+              href="/thong-bao"
+              data-testid="link-hospital-notices"
+              className="font-semibold text-teal-700 hover:underline"
+            >
+              Bảng tin — Thông báo bệnh viện
+            </a>{' '}
+            (chỉ nhân viên đăng nhập). Các tin hiện tại đều là
+            nội dung mẫu, chờ bệnh viện duyệt.
+          </p>
+        </div>
+
         <section id="truoc-khi-kham" aria-labelledby="h-truoc-khi-kham" className="mt-6 scroll-mt-4 rounded-md border border-slate-200 bg-white p-4">
           <h2 id="h-truoc-khi-kham" className="text-lg font-semibold text-slate-900">
             1. Trước khi khám

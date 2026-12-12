@@ -1,0 +1,56 @@
+{
+  "generatedAt": "2026-12-12",
+  "round": "dot-23",
+  "note": "Anh #32 Bang tin / thong bao benh vien: /thong-bao, /, /huong-dan x desktop 1440x900 + mobile 390x844 (viewport thuong, khong is_mobile), full_page. Anh dung session test-results/dot23-auth.json tu luot chay E2E cuoi (moi luot chay E2E login dung 1 lan; tong vong dot-23 login dung 3 lan, sai 0 lan). Tran ngang do documentElement.scrollWidth-clientWidth moi anh.",
+  "routes": 3,
+  "shots": [
+    {
+      "route": "/thong-bao",
+      "viewport": "1440x900",
+      "file": "desktop/00-thong-bao.png",
+      "overflowX": 0,
+      "ts": 1797052015.7586758,
+      "note": "Bang tin noi bo #32: du 2 tin mau + phan loai + nguon + pham vi + 4 pending box + gioi han."
+    },
+    {
+      "route": "/",
+      "viewport": "1440x900",
+      "file": "desktop/01-dashboard.png",
+      "overflowX": 0,
+      "ts": 1797052017.6904016,
+      "note": "Dashboard: khoi Thong bao quan trong toi da 2 tin mau + link xem tat ca."
+    },
+    {
+      "route": "/huong-dan",
+      "viewport": "1440x900",
+      "file": "desktop/02-huong-dan.png",
+      "overflowX": 0,
+      "ts": 1797052019.7112668,
+      "note": "Huong dan benh nhan: box link toi Bang tin (chi nhan vien dang nhap)."
+    },
+    {
+      "route": "/thong-bao",
+      "viewport": "390x844",
+      "file": "mobile/00-thong-bao.png",
+      "overflowX": 0,
+      "ts": 1797052021.0139623,
+      "note": "Bang tin noi bo #32: du 2 tin mau + phan loai + nguon + pham vi + 4 pending box + gioi han."
+    },
+    {
+      "route": "/",
+      "viewport": "390x844",
+      "file": "mobile/01-dashboard.png",
+      "overflowX": 0,
+      "ts": 1797052022.4995048,
+      "note": "Dashboard: khoi Thong bao quan trong toi da 2 tin mau + link xem tat ca."
+    },
+    {
+      "route": "/huong-dan",
+      "viewport": "390x844",
+      "file": "mobile/02-huong-dan.png",
+      "overflowX": 0,
+      "ts": 1797052023.9517531,
+      "note": "Huong dan benh nhan: box link toi Bang tin (chi nhan vien dang nhap)."
+    }
+  ]
+}
