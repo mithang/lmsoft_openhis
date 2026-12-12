@@ -27,6 +27,7 @@ const NAV: { href: string; label: string; note?: string }[] = [
   { href: '/ghi-chep/xem-truoc', label: 'Xem trước ghi chép' },
   { href: '/ghi-chep/y-lenh', label: 'Y lệnh' },
   { href: '/dieu-duong', label: 'Hồ sơ điều dưỡng', note: 'NursingRecord' },
+  { href: '/tra-cuu-cach-dung-thuoc', label: 'Tra cứu cách dùng thuốc', note: 'DrugUsage' },
   { href: '/benh-an-ngoai-tru', label: 'Bệnh án ngoại trú', note: 'Outpatient' },
   { href: '/quan-ly-benh-an', label: 'Quản lý bệnh án', note: 'Blctgl' },
   { href: '/benh-an/cau-truc', label: 'Cấu trúc bệnh án', note: 'Bljgh' },

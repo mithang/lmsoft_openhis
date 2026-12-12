@@ -22,6 +22,7 @@ const NAV: { href: string; label: string; note?: string }[] = [
   { href: '/ca-mo', label: 'Quản lý ca mổ', note: 'OpOperation' },
   { href: '/ca-mo/dang-ky-sau-mo', label: 'Đăng ký sau mổ', note: 'OpRegister' },
   { href: '/gay-me', label: 'Gây mê', note: 'OPAnesthesia' },
+  { href: '/tra-cuu-cach-dung-thuoc', label: 'Tra cứu cách dùng thuốc', note: 'DrugUsage' },
   { href: '/phong-mo', label: 'Phòng mổ', note: 'OpRoom' },
   { href: '/nhan-vien', label: 'Nhân viên phòng mổ', note: 'OPStaff' },
   { href: '/cap-bac', label: 'Cấp bậc vết mổ', note: 'OpNotchGrade' },
