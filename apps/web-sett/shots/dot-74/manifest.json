@@ -1,0 +1,53 @@
+{
+  "route": "dot-74: /ca-truc-hom-nay + login",
+  "shots": [
+    {
+      "name": "desktop-00-login",
+      "viewport": "1440x900",
+      "overflow_px": 0,
+      "files": [
+        "/home/hatch/workspace/openhis-next-wt-dot74/apps/web-sett/shots/dot-74/desktop/00-login.png"
+      ]
+    },
+    {
+      "name": "desktop-01-ca-truc-hom-nay",
+      "viewport": "1440x900",
+      "overflow_px": 0,
+      "files": [
+        "/home/hatch/workspace/openhis-next-wt-dot74/apps/web-sett/shots/dot-74/desktop/01-ca-truc-hom-nay.png"
+      ]
+    },
+    {
+      "name": "desktop-02-ca-truc-hom-nay-full",
+      "viewport": "1440x900",
+      "overflow_px": 0,
+      "files": [
+        "/home/hatch/workspace/openhis-next-wt-dot74/apps/web-sett/shots/dot-74/desktop/02-ca-truc-hom-nay-full.png"
+      ]
+    },
+    {
+      "name": "mobile-00-login",
+      "viewport": "390x844",
+      "overflow_px": 0,
+      "files": [
+        "/home/hatch/workspace/openhis-next-wt-dot74/apps/web-sett/shots/dot-74/mobile/00-login.png"
+      ]
+    },
+    {
+      "name": "mobile-01-ca-truc-hom-nay",
+      "viewport": "390x844",
+      "overflow_px": 0,
+      "files": [
+        "/home/hatch/workspace/openhis-next-wt-dot74/apps/web-sett/shots/dot-74/mobile/01-ca-truc-hom-nay.png"
+      ]
+    },
+    {
+      "name": "mobile-02-ca-truc-hom-nay-full",
+      "viewport": "390x844",
+      "overflow_px": 0,
+      "files": [
+        "/home/hatch/workspace/openhis-next-wt-dot74/apps/web-sett/shots/dot-74/mobile/02-ca-truc-hom-nay-full.png"
+      ]
+    }
+  ]
+}
