@@ -11,9 +11,13 @@ import os
 
 from playwright.sync_api import sync_playwright
 
-BASE = "http://127.0.0.1:3523"
+BASE = f"http://127.0.0.1:{os.environ.get('DOT30_PORT', '3525')}"
 OUT = "shots/dot-30"
 AUTH = "test-results/dot30-auth.json"
+# Reuse existing screenshots when both files are present (keeps the 2
+# desktop #2 shots from follow-up 1); still navigates + measures overflow
+# so the manifest records a fresh overflow value for every shot.
+SKIP_EXISTING = os.environ.get("DOT30_SKIP_EXISTING", "1") == "1"
 
 PAGES = [
     {
@@ -44,17 +48,65 @@ def overflow_px(page) -> int:
     )
 
 
+def fill_code(page, spec) -> None:
+    """Fill the lookup code and verify it stuck in React state.
+
+    The pages use controlled inputs: a fill issued before hydration is
+    discarded when React hydrates (input resets to the empty state), so a
+    submit then fails client-side validation ("Nhập số thẻ...") and the
+    error panel shows — which looked like an intermittent BLOCKED-NO-API
+    failure on #6. Re-fill until input_value() matches (max 3 tries).
+    """
+    field = page.get_by_label(spec["label"])
+    for attempt in range(3):
+        field.fill(spec["code"])
+        page.wait_for_timeout(400)
+        try:
+            if field.input_value() == spec["code"]:
+                return
+        except Exception:
+            pass
+        print(f"  fill attempt {attempt + 1} did not stick — refilling", flush=True)
+    raise RuntimeError(f"could not fill lookup code for {spec['name']} after 3 attempts")
+
+
+def wait_block(page, spec, timeout_ms: int = 30000) -> None:
+    """Wait for the contact block; on a transient BLOCKED-NO-API error panel
+    (seen intermittently on #6: BFF lookup fails once, succeeds on retry),
+    re-fill the code (the first submit may have raced hydration) and click
+    the lookup button once more, then wait again. Raises TimeoutError
+    with the panel's error text if the block still does not appear."""
+    try:
+        page.get_by_test_id("contact-identity-block").wait_for(state="visible", timeout=timeout_ms)
+        return
+    except Exception as first_err:
+        err_panel = page.get_by_text("Chưa tải được dữ liệu")
+        if err_panel.count() == 0:
+            raise
+        try:
+            err_text = page.locator("[data-testid='visit-timeline-result'] p").last.inner_text()[:200]
+        except Exception:
+            err_text = "?"
+        print(f"  lookup error panel ({err_text!r}) — refilling code + retrying lookup once", flush=True)
+        fill_code(page, spec)
+        page.get_by_role("button", name=spec["button"], exact=True).click()
+        page.get_by_test_id("contact-identity-block").wait_for(state="visible", timeout=timeout_ms)
+
+
 def shoot(page, spec, vp_name: str, width: int, height: int):
     page.set_viewport_size({"width": width, "height": height})
-    page.goto(BASE + spec["url"], wait_until="domcontentloaded", timeout=60000)
-    page.get_by_label(spec["label"]).fill(spec["code"])
+    page.goto(BASE + spec["url"], wait_until="load", timeout=60000)
+    fill_code(page, spec)
     page.get_by_role("button", name=spec["button"], exact=True).click()
-    page.get_by_test_id("contact-identity-block").wait_for(state="visible", timeout=30000)
+    wait_block(page, spec)
     page.wait_for_timeout(800)
     ov = overflow_px(page)
     name = spec["name"]
     vp_path = f"{OUT}/{vp_name}-{name}.png"
     full_path = f"{OUT}/{vp_name}-{name}-full.png"
+    if SKIP_EXISTING and os.path.exists(vp_path) and os.path.exists(full_path):
+        print(f"{vp_name} {name}: overflow={ov}px -> REUSE {vp_path} + {full_path}", flush=True)
+        return ov
     page.screenshot(path=vp_path, full_page=False)
     page.screenshot(path=full_path, full_page=True)
     print(f"{vp_name} {name}: overflow={ov}px -> {vp_path} + {full_path}", flush=True)
@@ -90,6 +142,10 @@ def main():
     with open(f"{OUT}/manifest.json", "w", encoding="utf-8") as f:
         json.dump(manifest, f, ensure_ascii=False, indent=2)
     print("manifest written:", f"{OUT}/manifest.json", flush=True)
+    with open(f"{OUT}/_raw.jsonl", "w", encoding="utf-8") as f:
+        for shot in manifest["shots"]:
+            f.write(json.dumps(shot, ensure_ascii=False) + "\n")
+    print("raw log written:", f"{OUT}/_raw.jsonl", flush=True)
     bad = [s for s in manifest["shots"] if s["overflow_px"] != 0]
     if bad:
         raise SystemExit(f"HORIZONTAL OVERFLOW: {bad}")
