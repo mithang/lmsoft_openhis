@@ -1,9 +1,11 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   buildCallAnnouncement,
+  createSpeakingFallback,
   pickVietnameseVoice,
   pushRecentCall,
   speakAnnouncement,
+  SPEAKING_FALLBACK_MS,
 } from '@/lib/call-number';
 import type { CalledEntry, SpeechSynthLike, UtteranceLike } from '@/lib/call-number';
 
@@ -173,5 +175,132 @@ describe('call-number.ts — đọc to qua speechSynthesis (mock)', () => {
     speakAnnouncement(synth, text, { audioUnlocked: true, muted: false, createUtterance: factory });
     expect(factory).toHaveBeenCalledTimes(1);
     expect(factory).toHaveBeenCalledWith(text);
+  });
+});
+
+describe('call-number.ts — fallback tắt chỉ báo "Đang đọc…" sau 20s (dot-32)', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('SPEAKING_FALLBACK_MS = 20_000', () => {
+    expect(SPEAKING_FALLBACK_MS).toBe(20_000);
+  });
+
+  it('hẹn fallback: chưa tới 20s thì chưa chạy, tới 20s thì chạy đúng 1 lần', () => {
+    const cb = vi.fn();
+    const fb = createSpeakingFallback(cb);
+    fb.arm();
+    vi.advanceTimersByTime(19_999);
+    expect(cb).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(1);
+    expect(cb).toHaveBeenCalledTimes(1);
+    vi.advanceTimersByTime(60_000);
+    expect(cb).toHaveBeenCalledTimes(1);
+  });
+
+  it('hủy trước 20s (mô phỏng onend/onerror): callback KHÔNG chạy', () => {
+    const cb = vi.fn();
+    const fb = createSpeakingFallback(cb);
+    fb.arm();
+    vi.advanceTimersByTime(5_000);
+    fb.cancel();
+    vi.advanceTimersByTime(60_000);
+    expect(cb).not.toHaveBeenCalled();
+  });
+
+  it('hẹn mới hủy hẹn cũ: arm lại sau 5s thì callback chỉ chạy ở mốc arm mới + 20s', () => {
+    const cb = vi.fn();
+    const fb = createSpeakingFallback(cb);
+    fb.arm();
+    vi.advanceTimersByTime(5_000);
+    fb.arm(); // gọi số mới
+    vi.advanceTimersByTime(19_999);
+    expect(cb).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(1);
+    expect(cb).toHaveBeenCalledTimes(1);
+  });
+
+  it('cancel nhiều lần vẫn an toàn; arm sau cancel hẹn lại bình thường', () => {
+    const cb = vi.fn();
+    const fb = createSpeakingFallback(cb);
+    fb.cancel();
+    fb.cancel();
+    fb.arm();
+    vi.advanceTimersByTime(20_000);
+    expect(cb).toHaveBeenCalledTimes(1);
+  });
+
+  it('timer inject được: dùng timer giả lập riêng + delay tùy chọn', () => {
+    let saved: (() => void) | null = null;
+    let cleared = false;
+    const timer = {
+      setTimeout: (fn: () => void) => {
+        saved = fn;
+        return 1 as unknown as ReturnType<typeof setTimeout>;
+      },
+      clearTimeout: () => {
+        saved = null;
+        cleared = true;
+      },
+    };
+    const cb = vi.fn();
+    const fb = createSpeakingFallback(cb, timer, 1_000);
+    fb.arm();
+    expect(saved).not.toBeNull();
+    saved!();
+    expect(cb).toHaveBeenCalledTimes(1);
+    fb.arm();
+    fb.cancel();
+    expect(cleared).toBe(true);
+    expect(saved).toBeNull();
+  });
+});
+
+describe('call-number.ts — ysxm qua "Vừa gọi" / recall (dot-32)', () => {
+  it('entry có ysxm giữ nguyên qua pushRecentCall, kể cả khi dồn dòng cùng ca', () => {
+    const withDoctor: CalledEntry = {
+      key: 'k1',
+      queno: 3,
+      brxm: 'A Binh',
+      ksmc: 'Khoa Noi',
+      ysxm: 'Nguyen Van A',
+      calledAt: '10:00:00',
+    };
+    let list = pushRecentCall([], withDoctor);
+    expect(list[0]?.ysxm).toBe('Nguyen Van A');
+    // Gọi lại cùng ca: entry mới (spread từ entry cũ, như recallEntry) vẫn
+    // giữ ysxm, dồn về 1 dòng mới nhất.
+    const recalled: CalledEntry = { ...withDoctor, calledAt: '10:01:00' };
+    list = pushRecentCall(list, recalled);
+    expect(list).toHaveLength(1);
+    expect(list[0]?.ysxm).toBe('Nguyen Van A');
+    expect(list[0]?.calledAt).toBe('10:01:00');
+  });
+
+  it('entry không có ysxm vẫn hợp lệ (tương thích ngược): push + dồn không thêm field bịa', () => {
+    const legacy = entry('k1'); // helper cũ không có ysxm
+    const list = pushRecentCall(pushRecentCall([], legacy), {
+      ...legacy,
+      calledAt: '10:01:00',
+    });
+    expect(list).toHaveLength(1);
+    expect(list[0]?.ysxm).toBeUndefined();
+  });
+
+  it('entry ysxm null (dữ liệu thật không phân bác sĩ) giữ null, không thành chuỗi rỗng', () => {
+    const noDoctor: CalledEntry = {
+      key: 'k1',
+      queno: 3,
+      brxm: 'A Binh',
+      ksmc: 'Khoa Noi',
+      ysxm: null,
+      calledAt: '10:00:00',
+    };
+    const list = pushRecentCall([], noDoctor);
+    expect(list[0]?.ysxm).toBeNull();
   });
 });

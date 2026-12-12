@@ -7,6 +7,7 @@ import { CsvExportButton } from './CsvExportButton';
 import { buildCsvDocument, csvFileName, queueRowsToSection } from '@/lib/csv-export';
 import {
   buildCallAnnouncement,
+  createSpeakingFallback,
   pushRecentCall,
   speakAnnouncement,
 } from '@/lib/call-number';
@@ -102,6 +103,17 @@ export function QueueBoard({ initialDept = '', kiosk = false }: { initialDept?: 
   } | null>(null);
   const [recentCalls, setRecentCalls] = useState<CalledEntry[]>([]);
   const audioCtxRef = useRef<AudioContext | null>(null);
+  // Fallback "Đang đọc…" (dot-32): 1 instance cho cả component, arm lại mỗi
+  // lần đọc mới (arm hủy hẹn cũ), cancel khi onend/onerror hoặc unmount.
+  const speakingFallbackRef = useRef<ReturnType<typeof createSpeakingFallback> | null>(null);
+
+  // Unmount: hủy hẹn fallback đang chờ (không setState sau unmount).
+  useEffect(() => {
+    return () => {
+      speakingFallbackRef.current?.cancel();
+      speakingFallbackRef.current = null;
+    };
+  }, []);
 
   // Phát hiện hỗ trợ TTS sau khi mount (tránh lệch SSR).
   useEffect(() => {
@@ -200,7 +212,10 @@ export function QueueBoard({ initialDept = '', kiosk = false }: { initialDept?: 
     setTtsNote('Đã bật âm thanh — bấm “Gọi số” để gọi một ca đang chờ.');
   }
 
-  /** Đọc to câu gọi qua Web Speech API; trả ghi chú trạng thái để hiển thị. */
+  /** Đọc to câu gọi qua Web Speech API; trả ghi chú trạng thái để hiển thị.
+   *  Fallback (dot-32): khi đọc thật, hẹn 20s tắt chỉ báo "Đang đọc…" phòng
+   *  trình duyệt không kích hoạt onend/onerror (Firefox headless không có
+   *  giọng vi-VN); onend/onerror hủy hẹn, gọi số mới arm lại (hủy hẹn cũ). */
   function speakText(text: string) {
     if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
       setTtsNote('Trình duyệt này không hỗ trợ đọc to (không có Web Speech API) — chỉ hiện bảng gọi số.');
@@ -212,13 +227,28 @@ export function QueueBoard({ initialDept = '', kiosk = false }: { initialDept?: 
       muted,
       createUtterance: (t) => {
         const u = new SpeechSynthesisUtterance(t);
-        u.onend = () => setSpeaking(false);
-        u.onerror = () => setSpeaking(false);
+        u.onend = () => {
+          speakingFallbackRef.current?.cancel();
+          setSpeaking(false);
+        };
+        u.onerror = () => {
+          speakingFallbackRef.current?.cancel();
+          setSpeaking(false);
+        };
         return u;
       },
     });
     if (res.status === 'spoken') {
       setSpeaking(true);
+      if (!speakingFallbackRef.current) {
+        speakingFallbackRef.current = createSpeakingFallback(() => {
+          setSpeaking(false);
+          setTtsNote(
+            'Không nhận được tín hiệu kết thúc đọc từ trình duyệt — đã tự tắt chỉ báo sau 20 giây.',
+          );
+        });
+      }
+      speakingFallbackRef.current.arm();
       setTtsNote(
         res.voice
           ? `Đang đọc bằng giọng tiếng Việt: ${res.voice.name ?? ''} (${res.voice.lang ?? 'vi-VN'}).`
@@ -252,6 +282,7 @@ export function QueueBoard({ initialDept = '', kiosk = false }: { initialDept?: 
       queno: row.queno ?? null,
       brxm: row.brxm ?? null,
       ksmc: row.ksmc ?? null,
+      ysxm: row.ysxm ?? null,
       calledAt: now,
     };
     const text = buildCallAnnouncement(row);
@@ -278,7 +309,9 @@ export function QueueBoard({ initialDept = '', kiosk = false }: { initialDept?: 
       ksmc: entry.ksmc,
     });
     setCalled((prev) => ({ ...prev, [entry.key]: now }));
-    setCurrentCall({ row: { queno: entry.queno, brxm: entry.brxm, ksmc: entry.ksmc }, entry: next, text });
+    // dot-32: dựng lại row KÈM ysxm từ entry (entry giữ ysxm qua spread) để
+    // bảng lớn vẫn hiện dòng "BS …" sau khi gọi lại từ "Vừa gọi".
+    setCurrentCall({ row: { queno: entry.queno, brxm: entry.brxm, ksmc: entry.ksmc, ysxm: entry.ysxm ?? null }, entry: next, text });
     setRecentCalls((prev) => pushRecentCall(prev, next, 5));
     chime();
     speakText(text);

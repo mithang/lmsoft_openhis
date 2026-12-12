@@ -46,6 +46,9 @@ export interface CalledEntry {
   queno: number | null;
   brxm: string | null;
   ksmc: string | null;
+  /** Bác sĩ phân công của ca lúc gọi (dot-32) — optional để tương thích ngược
+   *  với entry cũ chưa có field này; null = dữ liệu thật không phân bác sĩ. */
+  ysxm?: string | null;
   calledAt: string;
 }
 
@@ -77,6 +80,59 @@ export type SpeakResult =
   | { status: 'unsupported' }
   | { status: 'locked' }
   | { status: 'muted' };
+
+/**
+ * Fallback tắt chỉ báo "Đang đọc…" (dot-32): Firefox headless không có giọng
+ * vi-VN nên utterance có thể không bao giờ kích hoạt onend/onerror — chỉ báo
+ * đọng lại mãi. Hẹn 20 giây: hết hạn mà chưa có onend/onerror thì component
+ * tự tắt chỉ báo + ghi chú rõ. onend/onerror hoặc gọi số mới hoặc unmount
+ * thì hủy hẹn (arm mới hủy hẹn cũ).
+ */
+export const SPEAKING_FALLBACK_MS = 20_000;
+
+/** Timer tối thiểu cần cho fallback — inject được để unit test fake timer. */
+export interface SpeakingFallbackTimer {
+  setTimeout: (cb: () => void, ms: number) => ReturnType<typeof setTimeout>;
+  clearTimeout: (id: ReturnType<typeof setTimeout>) => void;
+}
+
+/** Timer mặc định: gọi globalThis lúc chạy để vi.useFakeTimers() bắt được. */
+const defaultSpeakingFallbackTimer: SpeakingFallbackTimer = {
+  setTimeout: (cb, ms) => globalThis.setTimeout(cb, ms),
+  clearTimeout: (id) => globalThis.clearTimeout(id),
+};
+
+export interface SpeakingFallback {
+  /** Hẹn fallback (hủy hẹn cũ nếu có rồi hẹn mới). */
+  arm: () => void;
+  /** Hủy hẹn đang chờ (nếu có); gọi nhiều lần vẫn an toàn. */
+  cancel: () => void;
+}
+
+/** Tạo fallback "Đang đọc…" cho một phiên đọc; timer inject được cho test. */
+export function createSpeakingFallback(
+  onFallback: () => void,
+  timer: SpeakingFallbackTimer = defaultSpeakingFallbackTimer,
+  delayMs: number = SPEAKING_FALLBACK_MS,
+): SpeakingFallback {
+  let id: ReturnType<typeof setTimeout> | null = null;
+  const cancel = () => {
+    if (id !== null) {
+      timer.clearTimeout(id);
+      id = null;
+    }
+  };
+  return {
+    arm() {
+      cancel();
+      id = timer.setTimeout(() => {
+        id = null;
+        onFallback();
+      }, delayMs);
+    },
+    cancel,
+  };
+}
 
 /**
  * Đọc to câu gọi số. Trả trạng thái để giao diện ghi chú đúng lý do khi

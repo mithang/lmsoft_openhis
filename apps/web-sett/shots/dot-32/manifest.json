@@ -1,0 +1,53 @@
+{
+  "route": "dot-32: hang-doi-kham truoc/sau goi + 404",
+  "shots": [
+    {
+      "name": "desktop-01-hang-doi-kham-truoc-goi",
+      "viewport": "1440x900",
+      "overflow_px": 0,
+      "files": [
+        "/home/hatch/workspace/openhis-next-wt-dot32/apps/web-sett/shots/dot-32/desktop/01-hang-doi-kham-truoc-goi.png"
+      ]
+    },
+    {
+      "name": "desktop-02-hang-doi-kham-sau-goi",
+      "viewport": "1440x900",
+      "overflow_px": 0,
+      "files": [
+        "/home/hatch/workspace/openhis-next-wt-dot32/apps/web-sett/shots/dot-32/desktop/02-hang-doi-kham-sau-goi.png"
+      ]
+    },
+    {
+      "name": "desktop-03-trang-404",
+      "viewport": "1440x900",
+      "overflow_px": 0,
+      "files": [
+        "/home/hatch/workspace/openhis-next-wt-dot32/apps/web-sett/shots/dot-32/desktop/03-trang-404.png"
+      ]
+    },
+    {
+      "name": "mobile-01-hang-doi-kham-truoc-goi",
+      "viewport": "390x844",
+      "overflow_px": 0,
+      "files": [
+        "/home/hatch/workspace/openhis-next-wt-dot32/apps/web-sett/shots/dot-32/mobile/01-hang-doi-kham-truoc-goi.png"
+      ]
+    },
+    {
+      "name": "mobile-02-hang-doi-kham-sau-goi",
+      "viewport": "390x844",
+      "overflow_px": 0,
+      "files": [
+        "/home/hatch/workspace/openhis-next-wt-dot32/apps/web-sett/shots/dot-32/mobile/02-hang-doi-kham-sau-goi.png"
+      ]
+    },
+    {
+      "name": "mobile-03-trang-404",
+      "viewport": "390x844",
+      "overflow_px": 0,
+      "files": [
+        "/home/hatch/workspace/openhis-next-wt-dot32/apps/web-sett/shots/dot-32/mobile/03-trang-404.png"
+      ]
+    }
+  ]
+}

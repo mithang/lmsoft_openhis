@@ -121,6 +121,72 @@ test.describe('Sett — #23 gọi số bằng giọng nói (đã login)', () => 
   });
 });
 
+test.describe('Sett — #23 dot-32: recall giữ dòng bác sĩ + fallback TTS 20s (đã login)', () => {
+  test.use({ storageState: AUTH_FILE });
+
+  test('gọi lại từ "Vừa gọi" giữ nguyên dòng bác sĩ trên bảng lớn', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto('/hang-doi-kham');
+    await expect(page.getByTestId('queue-row').first()).toBeVisible();
+    const panel = page.getByTestId('call-number-panel');
+    await panel.getByRole('button', { name: 'Bật âm thanh' }).click();
+
+    await page
+      .getByRole('button', { name: 'Gọi số 3 bệnh nhân A Binh', exact: true })
+      .click();
+    const display = page.getByTestId('call-display');
+    await expect(display).toContainText('A Binh');
+    await expect(display).toContainText('Khoa Noi');
+
+    // Dòng bác sĩ TRƯỚC khi gọi lại (phần "· BS …" trong dòng "Đã gọi lúc …").
+    // LƯU Ý — KHÔNG assert cứng "BS …" xuất hiện: ca thật duy nhất (queno 3,
+    // A Binh) có ysxm null — ảnh dot-27
+    // shots/dot-27/desktop/02-hang-doi-kham-sau-goi.png hiện "Chưa phân bác
+    // sĩ" — nên dòng BS vắng là dữ liệu thật đúng, không phải lỗi. Chỉ assert
+    // BẢO TOÀN trạng thái dòng bác sĩ qua recall (null vẫn null, có tên thì
+    // giữ đúng tên); unit test dot-32 chứng minh ysxm chảy qua recall khi có.
+    const doctorOf = async (): Promise<string | null> => {
+      const line = await display.locator('p', { hasText: 'Đã gọi lúc' }).innerText();
+      const m = line.match(/· BS (.+)$/);
+      return m ? m[1]!.trim() : null;
+    };
+    const before = await doctorOf();
+
+    await page
+      .getByTestId('recent-calls')
+      .getByRole('button', { name: 'Gọi lại', exact: true })
+      .first()
+      .click();
+    await expect(display).toContainText('3');
+    await expect(display).toContainText('A Binh');
+    await expect(display).toContainText('Khoa Noi');
+    expect(await doctorOf()).toBe(before);
+    // Vẫn dồn 1 dòng trong "Vừa gọi".
+    await expect(page.getByTestId('recent-calls').getByTestId('recent-call')).toHaveCount(1);
+  });
+
+  test('fallback TTS 20s: "Đang đọc…" tự biến mất khi trình duyệt không báo kết thúc đọc', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto('/hang-doi-kham');
+    await expect(page.getByTestId('queue-row').first()).toBeVisible();
+    const panel = page.getByTestId('call-number-panel');
+    await panel.getByRole('button', { name: 'Bật âm thanh' }).click();
+
+    await page
+      .getByRole('button', { name: 'Gọi số 3 bệnh nhân A Binh', exact: true })
+      .click();
+    await expect(page.getByTestId('call-display')).toContainText('A Binh');
+    // Firefox headless không có giọng vi-VN nên onend không chạy — đúng hiện
+    // tượng dot-27 đã thấy. Chỉ báo phải xuất hiện, rồi fallback 20s tự tắt
+    // (chờ tối đa ~35s; test chạy ~20s+ là bình thường).
+    await expect(panel.getByText('Đang đọc…')).toBeVisible();
+    await expect(panel.getByText('Đang đọc…')).toBeHidden({ timeout: 35_000 });
+    await expect(panel).toContainText('Không nhận được tín hiệu kết thúc đọc');
+  });
+});
+
 test.describe('Sett — #23 chụp ảnh dot-27 (đã login)', () => {
   test.use({ storageState: AUTH_FILE });
 
