@@ -29,6 +29,10 @@ const REG_RECORDS = [
 ];
 
 // 1 dòng registration thật q=2410120860003 (Khoa Noi, queno 3, mjzbzValue thô).
+// Field #37: giá trị thật đã đối chiếu qua BFF 2026-12-12 (sexValue "男",
+// zjlxValue "身份证", maritalStatusValue "不详", statusValue "正常挂号";
+// birth "2000-01-01", nlshow "25 tuoi", province "Thanh pho Thuong Hai",
+// county/ADDRESS "Khu moi Pho Dong", sbbh "10000"; contPer*, city, ybjsh null).
 const REGISTRATIONS = [
   {
     mzh: '2410120860003',
@@ -42,6 +46,27 @@ const REGISTRATIONS = [
     brxz: '0',
     brxzmc: 'Tu chi tra',
     queno: 3,
+    sex: '1',
+    sexValue: '男',
+    birth: '2000-01-01',
+    nlshow: '25 tuoi',
+    province: 'Thanh pho Thuong Hai',
+    city: null,
+    county: 'Khu moi Pho Dong',
+    ADDRESS: 'Khu moi Pho Dong',
+    contPerName: null,
+    contPerPhoneNum: null,
+    contPerRel: null,
+    contPerRelValue: null,
+    zjlx: '01',
+    zjlxValue: '身份证',
+    zjh: '142726200001010001',
+    maritalStatus: '9',
+    maritalStatusValue: '不详',
+    status: '1',
+    statusValue: '正常挂号',
+    ybjsh: null,
+    sbbh: '10000',
   },
 ];
 
@@ -128,6 +153,58 @@ describe('mergeVisitTimeline', () => {
     expect(last.ghf).toBe(0);
     expect(last.zlf).toBe(15);
   });
+  it('#37: lần khám 2410120860003 giữ đủ field liên hệ/nhân thân từ registration, null giữ null', () => {
+    const timeline = mergeVisitTimeline(REG_RECORDS, REGISTRATIONS);
+    const last = timeline.find((e) => e.mzh === '2410120860003')!;
+    expect(last.sex).toBe('1');
+    expect(last.sexValue).toBe('男');
+    expect(last.birth).toBe('2000-01-01');
+    expect(last.nlshow).toBe('25 tuoi');
+    expect(last.province).toBe('Thanh pho Thuong Hai');
+    expect(last.city).toBeNull();
+    expect(last.county).toBe('Khu moi Pho Dong');
+    expect(last.address).toBe('Khu moi Pho Dong');
+    expect(last.contPerName).toBeNull();
+    expect(last.contPerPhone).toBeNull();
+    expect(last.contPerRel).toBeNull();
+    expect(last.contPerRelValue).toBeNull();
+    expect(last.contactNum).toBeNull();
+    expect(last.zjlx).toBe('01');
+    expect(last.zjlxValue).toBe('身份证');
+    expect(last.zjh).toBe('142726200001010001');
+    expect(last.maritalStatus).toBe('9');
+    expect(last.maritalStatusValue).toBe('不详');
+    expect(last.status).toBe('1');
+    expect(last.statusValue).toBe('正常挂号');
+    expect(last.ybjsh).toBeNull();
+    expect(last.sbbh).toBe('10000');
+  });
+  it('#37: lần khám chỉ có reg-record thì field liên hệ/nhân thân null hết (reg-record không trả)', () => {
+    const timeline = mergeVisitTimeline(REG_RECORDS, REGISTRATIONS);
+    const first = timeline.find((e) => e.mzh === '2410221740001')!;
+    expect(first.sex).toBeNull();
+    expect(first.sexValue).toBeNull();
+    expect(first.birth).toBeNull();
+    expect(first.nlshow).toBeNull();
+    expect(first.province).toBeNull();
+    expect(first.city).toBeNull();
+    expect(first.county).toBeNull();
+    expect(first.address).toBeNull();
+    expect(first.contPerName).toBeNull();
+    expect(first.contPerPhone).toBeNull();
+    expect(first.contPerRel).toBeNull();
+    expect(first.contPerRelValue).toBeNull();
+    expect(first.contactNum).toBeNull();
+    expect(first.zjlx).toBeNull();
+    expect(first.zjlxValue).toBeNull();
+    expect(first.zjh).toBeNull();
+    expect(first.maritalStatus).toBeNull();
+    expect(first.maritalStatusValue).toBeNull();
+    expect(first.status).toBeNull();
+    expect(first.statusValue).toBeNull();
+    expect(first.ybjsh).toBeNull();
+    expect(first.sbbh).toBeNull();
+  });
   it('lần khám chỉ có reg-record thì field đăng ký để trống, ghi rõ nguồn', () => {
     const timeline = mergeVisitTimeline(REG_RECORDS, REGISTRATIONS);
     const first = timeline.find((e) => e.mzh === '2410221740001')!;
@@ -182,6 +259,28 @@ describe('visitTotalFee', () => {
       mjzbz: null,
       mjzbzValue: null,
       ghzt: null,
+      sex: null,
+      sexValue: null,
+      birth: null,
+      nlshow: null,
+      province: null,
+      city: null,
+      county: null,
+      address: null,
+      contPerName: null,
+      contPerPhone: null,
+      contPerRel: null,
+      contPerRelValue: null,
+      contactNum: null,
+      zjlx: null,
+      zjlxValue: null,
+      zjh: null,
+      maritalStatus: null,
+      maritalStatusValue: null,
+      status: null,
+      statusValue: null,
+      ybjsh: null,
+      sbbh: null,
       sources: ['reg-record'],
     };
     expect(visitTotalFee(base)).toBe(5);

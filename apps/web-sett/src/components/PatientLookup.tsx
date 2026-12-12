@@ -3,7 +3,9 @@
 import { useEffect, useState } from 'react';
 import { AppButton, AppTable } from '@his-next/ui-web';
 import { BlockedPanel } from './BlockedPanel';
+import { ContactIdentityBlock } from './ContactIdentityBlock';
 import { CsvExportButton } from './CsvExportButton';
+import { contactIdentityFromRow } from '@/lib/contact-identity';
 import { buildCsvDocument, csvFileName, genericRowsToSection } from '@/lib/csv-export';
 import { PrintButton, PrintFooter, PrintHeader } from './PrintButton';
 import { hasPrintableData, printSectionClassName } from '@/lib/print';
@@ -336,6 +338,17 @@ export function PatientLookup({ initialCode = '' }: { initialCode?: string }) {
             </div>
             {sections.registration.rows.length === 0 && sections.registration.note ? <p className="mt-2 text-sm text-slate-600">Sett.API: {sections.registration.note}</p> : null}
           </section>
+
+          {/* #37 — Thông tin liên hệ & nhân thân, từ dòng registration đầu tiên
+              (demo chỉ có 1 dòng). 0 dòng registration thì khối không hiện —
+              section trên đã hiện trạng thái rỗng thật. */}
+          {sections.registration.rows.length > 0 ? (
+            <ContactIdentityBlock
+              identity={contactIdentityFromRow(sections.registration.rows[0])}
+              mzh={typeof sections.registration.rows[0].mzh === 'string' ? sections.registration.rows[0].mzh : null}
+              sourceLabel="Lấy từ dòng đăng ký chờ khám đầu tiên — dữ liệu thật từ Sett.API (OutPatientRegistrationQuery), không gọi thêm."
+            />
+          ) : null}
 
           <section
             data-testid="section-reg-record"
