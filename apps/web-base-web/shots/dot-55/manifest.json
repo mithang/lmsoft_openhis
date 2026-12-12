@@ -1,0 +1,185 @@
+{
+  "base": "http://127.0.0.1:3529",
+  "pages": [
+    {
+      "slug": "khoa",
+      "href": "/du-lieu-co-ban/khoa",
+      "expected_rows": 17,
+      "shots": {
+        "desktop-1440x900": {
+          "file": "khoa-desktop-1440x900.png",
+          "overflow_px": 0,
+          "count_text": "Tổng số: 17 / 17 dòng"
+        },
+        "mobile-390x844": {
+          "file": "khoa-mobile-390x844.png",
+          "overflow_px": 0,
+          "count_text": "Tổng số: 17 / 17 dòng"
+        }
+      }
+    },
+    {
+      "slug": "dan-toc",
+      "href": "/du-lieu-co-ban/dan-toc",
+      "expected_rows": 71,
+      "shots": {
+        "desktop-1440x900": {
+          "file": "dan-toc-desktop-1440x900.png",
+          "overflow_px": 0,
+          "count_text": "Tổng số: 71 / 71 dòng"
+        },
+        "mobile-390x844": {
+          "file": "dan-toc-mobile-390x844.png",
+          "overflow_px": 0,
+          "count_text": "Tổng số: 71 / 71 dòng"
+        }
+      }
+    },
+    {
+      "slug": "quoc-tich",
+      "href": "/du-lieu-co-ban/quoc-tich",
+      "expected_rows": 262,
+      "shots": {
+        "desktop-1440x900": {
+          "file": "quoc-tich-desktop-1440x900.png",
+          "overflow_px": 0,
+          "count_text": "Tổng số: 262 / 262 dòng"
+        },
+        "mobile-390x844": {
+          "file": "quoc-tich-mobile-390x844.png",
+          "overflow_px": 0,
+          "count_text": "Tổng số: 262 / 262 dòng"
+        }
+      }
+    },
+    {
+      "slug": "tinh-chat-benh-nhan",
+      "href": "/du-lieu-co-ban/tinh-chat-benh-nhan",
+      "expected_rows": 3,
+      "shots": {
+        "desktop-1440x900": {
+          "file": "tinh-chat-benh-nhan-desktop-1440x900.png",
+          "overflow_px": 0,
+          "count_text": "Tổng số: 3 / 3 dòng"
+        },
+        "mobile-390x844": {
+          "file": "tinh-chat-benh-nhan-mobile-390x844.png",
+          "overflow_px": 0,
+          "count_text": "Tổng số: 3 / 3 dòng"
+        }
+      }
+    },
+    {
+      "slug": "chuc-vu",
+      "href": "/du-lieu-co-ban/chuc-vu",
+      "expected_rows": 10,
+      "shots": {
+        "desktop-1440x900": {
+          "file": "chuc-vu-desktop-1440x900.png",
+          "overflow_px": 0,
+          "count_text": "Tổng số: 10 / 10 dòng"
+        },
+        "mobile-390x844": {
+          "file": "chuc-vu-mobile-390x844.png",
+          "overflow_px": 0,
+          "count_text": "Tổng số: 10 / 10 dòng"
+        },
+        "bac-si-desktop-1440x900": {
+          "file": "chuc-vu-bac-si-desktop-1440x900.png",
+          "overflow_px": 0,
+          "count_text": "duty-doctors-empty (vendor tra rong)"
+        },
+        "bac-si-mobile-390x844": {
+          "file": "chuc-vu-bac-si-mobile-390x844.png",
+          "overflow_px": 0,
+          "count_text": "duty-doctors-empty (vendor tra rong)"
+        }
+      }
+    },
+    {
+      "slug": "khu-benh",
+      "href": "/du-lieu-co-ban/khu-benh",
+      "expected_rows": 3,
+      "shots": {
+        "desktop-1440x900": {
+          "file": "khu-benh-desktop-1440x900.png",
+          "overflow_px": 0,
+          "count_text": "Tổng số: 3 / 3 dòng"
+        },
+        "mobile-390x844": {
+          "file": "khu-benh-mobile-390x844.png",
+          "overflow_px": 0,
+          "count_text": "Tổng số: 3 / 3 dòng"
+        }
+      }
+    },
+    {
+      "slug": "nhom-thu-phi",
+      "href": "/du-lieu-co-ban/nhom-thu-phi",
+      "expected_rows": 57,
+      "shots": {
+        "desktop-1440x900": {
+          "file": "nhom-thu-phi-desktop-1440x900.png",
+          "overflow_px": 0,
+          "count_text": "Tổng số: 57 / 57 dòng"
+        },
+        "mobile-390x844": {
+          "file": "nhom-thu-phi-mobile-390x844.png",
+          "overflow_px": 0,
+          "count_text": "Tổng số: 57 / 57 dòng"
+        }
+      }
+    },
+    {
+      "slug": "phuong-thuc-tra-tien-mat",
+      "href": "/du-lieu-co-ban/phuong-thuc-tra-tien-mat",
+      "expected_rows": 3,
+      "shots": {
+        "desktop-1440x900": {
+          "file": "phuong-thuc-tra-tien-mat-desktop-1440x900.png",
+          "overflow_px": 0,
+          "count_text": "Tổng số: 3 / 3 dòng"
+        },
+        "mobile-390x844": {
+          "file": "phuong-thuc-tra-tien-mat-mobile-390x844.png",
+          "overflow_px": 0,
+          "count_text": "Tổng số: 3 / 3 dòng"
+        }
+      }
+    },
+    {
+      "slug": "sys-items",
+      "href": "/du-lieu-co-ban/sys-items",
+      "expected_rows": 72,
+      "shots": {
+        "desktop-1440x900": {
+          "file": "sys-items-desktop-1440x900.png",
+          "overflow_px": 0,
+          "count_text": "Tổng số: 72 / 72 dòng"
+        },
+        "mobile-390x844": {
+          "file": "sys-items-mobile-390x844.png",
+          "overflow_px": 0,
+          "count_text": "Tổng số: 72 / 72 dòng"
+        }
+      }
+    },
+    {
+      "slug": "ma-loi",
+      "href": "/du-lieu-co-ban/ma-loi",
+      "expected_rows": 0,
+      "shots": {
+        "desktop-1440x900": {
+          "file": "ma-loi-desktop-1440x900.png",
+          "overflow_px": 0,
+          "count_text": "Tổng số: 0 / 0 dòng"
+        },
+        "mobile-390x844": {
+          "file": "ma-loi-mobile-390x844.png",
+          "overflow_px": 0,
+          "count_text": "Tổng số: 0 / 0 dòng"
+        }
+      }
+    }
+  ]
+}

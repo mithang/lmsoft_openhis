@@ -1,0 +1,86 @@
+import { z } from 'zod';
+import { ApiClient } from '@his-next/api-client';
+import { formatDotNetTimestamp } from '@his-next/shared-types';
+import type { OperatorModel } from '@his-next/shared-types';
+import { authCenterUrl } from './env';
+
+/**
+ * JWT theo user thật từ AuthCenter 8015 — dùng chung cho các BFF route cần
+ * gọi BaseAPI có phân quyền (mẫu đầu tiên: GetRegAppList, dot-53 #58 ở
+ * web-sso; dot-55 #60 danh mục dùng chung dùng lại y nguyên ở Base Web).
+ *
+ * Luồng (đã verify sống vòng BFF-APP-REG + probe dot-55):
+ * - BFF gọi `POST /api/Auth/GetUserToken`, caller `His.NextJS` (app BFF đã
+ *   đăng ký trong Sys_Auth_App + dòng friend → HIS.BaseAPI), Data
+ *   `{KeyLicense:"HIS.BaseAPI", Account, UserCode, OrganizeId}` theo user
+ *   thật trong session BFF (CheckPwd đã verify) → JWT Web, TTL 1h.
+ * - Token CHỈ giữ ở phía server (cache in-memory theo user) — KHÔNG BAO GIỜ
+ *   trả token ra browser, không ghi token vào log.
+ * - KHÔNG dùng GetAppToken cho trang admin: token app không mang user nên
+ *   không lấy được dữ liệu cần phân quyền.
+ * - BFF KHÔNG tự mint JWT (cần AppSecret), KHÔNG đoán credential.
+ */
+
+export const BFF_APP_ID = 'His.NextJS';
+export const BASE_API_LICENSE = 'HIS.BaseAPI';
+
+const TokenSchema = z.object({ Token: z.string().min(1) });
+
+let _authClient: ApiClient | null = null;
+function authClient(): ApiClient {
+  _authClient ??= new ApiClient({ baseUrl: authCenterUrl(), timeoutMs: 15000, maxRetries: 1 });
+  return _authClient;
+}
+
+/**
+ * Đọc `exp` (giây epoch) từ payload JWT — chỉ đọc hạn để biết khi nào xin
+ * lại, KHÔNG verify chữ ký (BFF không giữ secret của AuthCenter).
+ */
+export function decodeJwtExp(token: string): number | null {
+  try {
+    const parts = token.split('.');
+    if (parts.length !== 3 || !parts[1]) return null;
+    const payload = JSON.parse(
+      Buffer.from(parts[1].replace(/-/g, '+').replace(/_/g, '/'), 'base64').toString('utf8'),
+    ) as { exp?: unknown };
+    return typeof payload.exp === 'number' ? payload.exp : null;
+  } catch {
+    return null;
+  }
+}
+
+interface CachedToken {
+  token: string;
+  expiresAtMs: number;
+}
+const cache = new Map<string, CachedToken>();
+
+/** JWT theo user thật; tự xin lại khi hết hạn (theo `exp`, xin lại trước 60s). */
+export async function getUserToken(operator: OperatorModel): Promise<string> {
+  const key = `${operator.userId ?? operator.userCode ?? ''}@${operator.topOrganizeId ?? ''}`;
+  const cached = cache.get(key);
+  if (cached && cached.expiresAtMs - Date.now() > 60_000) return cached.token;
+  const account = operator.userCode ?? operator.userName ?? '';
+  if (!account) throw new Error('Phiên đăng nhập thiếu mã người dùng');
+  const organizeId = operator.topOrganizeId ?? '';
+  const res = await authClient().post(
+    '/api/Auth/GetUserToken',
+    {
+      AppId: BFF_APP_ID,
+      OrganizeId: organizeId,
+      Timestamp: formatDotNetTimestamp(),
+      Data: {
+        TopOrganizeId: organizeId,
+        UserCode: account,
+        UserName: operator.userName ?? account,
+        Account: account,
+        Timestamp: formatDotNetTimestamp(),
+        KeyLicense: BASE_API_LICENSE,
+      },
+    },
+    TokenSchema,
+  );
+  const exp = decodeJwtExp(res.Token);
+  cache.set(key, { token: res.Token, expiresAtMs: exp ? exp * 1000 : Date.now() + 60_000 });
+  return res.Token;
+}

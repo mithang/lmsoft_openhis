@@ -1,0 +1,29 @@
+import { requireOperator } from '@/lib/require-operator';
+import { CatalogPageShell } from '../CatalogPageShell';
+import { ChucVuClient } from './ChucVuClient';
+
+export const dynamic = 'force-dynamic';
+
+/**
+ * Chức vụ (GetsysStaffDutyList) — 10 dòng thật qua BaseAPI POST api/organize/GetsysStaffDutyList.
+ * Cột thật: dutyCode / dutyName / staffName / staffGh. Bấm 1 chức vụ → bảng bác sĩ
+ * ngoại trú qua GetStaffByDutyCode (hiện trả rỗng do lỗi vendor — xem DutyDoctors).
+ */
+export default async function Page() {
+  const operator = await requireOperator();
+  return (
+    <CatalogPageShell
+      userCode={operator.userCode ?? operator.userName ?? ''}
+      title="Chức vụ"
+      intro={
+        <>
+          Danh sách 10 chức vụ nhân viên (bác sĩ khám sức khỏe, nhân viên thu phí…) — dùng khi phân công
+          nhân viên theo chức vụ. Dữ liệu thật qua BaseAPI{' '}
+          <code>POST api/organize/GetsysStaffDutyList</code>.
+        </>
+      }
+    >
+      <ChucVuClient />
+    </CatalogPageShell>
+  );
+}
