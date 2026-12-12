@@ -130,7 +130,7 @@ export function Shell({ userCode, children }: { userCode: string; children: Reac
         </div>
       </aside>
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6">
-        <div className="mb-4 flex items-center justify-between gap-3 lg:hidden">
+        <div className="no-print mb-4 flex items-center justify-between gap-3 lg:hidden">
           <p className="text-sm text-slate-600">
             Đã đăng nhập: <strong>{userCode}</strong>
           </p>

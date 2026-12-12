@@ -5,3 +5,60 @@
 body {
   @apply bg-slate-50 text-slate-900 antialiased;
 }
+
+/* Chỉ dùng cho bản in — ẩn trên màn hình, hiện khi in. */
+.print-only {
+  display: none;
+}
+
+@media print {
+  @page {
+    margin: 16mm;
+  }
+
+  /* Chỉ in đúng vùng nội dung đang hiển thị: ẩn nav Shell (aside), form tra
+     cứu, mọi nút bấm/link điều hướng và panel chặn (.no-print). */
+  aside,
+  form[role='search'],
+  button,
+  a,
+  .no-print {
+    display: none !important;
+  }
+
+  /* Đầu/cuối bản in: tiêu đề + disclaimer bắt buộc + giới hạn lâm sàng. */
+  .print-only {
+    display: block !important;
+  }
+  .print-header-title {
+    font-size: 14pt;
+    font-weight: 700;
+    color: #000;
+  }
+  .print-header-sub {
+    font-size: 10pt;
+    color: #333;
+  }
+  .print-footer-text {
+    margin-top: 4pt;
+    font-size: 9pt;
+    color: #333;
+  }
+
+  /* Khối rỗng (0 dòng) ẩn hẳn khỏi bản in — không in bảng trống. */
+  .print-empty-section {
+    display: none !important;
+  }
+
+  body {
+    background: #fff;
+  }
+  main {
+    max-width: none;
+    padding: 0;
+  }
+  /* Bảng trong khung cuộn ngang: hiện đủ cột trên bản in, không cắt. */
+  .overflow-x-auto {
+    overflow: visible !important;
+  }
+}

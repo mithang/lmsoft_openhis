@@ -4,6 +4,8 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { AppButton, AppTable } from '@his-next/ui-web';
 import { BlockedPanel } from './BlockedPanel';
+import { PrintButton, PrintFooter, PrintHeader } from './PrintButton';
+import { printSectionClassName } from '@/lib/print';
 import { BLOCKED_INTEGRATIONS } from '@/lib/blocked';
 import {
   columnsOf,
@@ -35,9 +37,13 @@ function blockedById(id: string) {
  * key/value ĐỘNG (như dot-6): không hardcode tên cột tiền — tổng tiền và
  * trạng thái đã/chưa trả chỉ hiện khi có dữ liệu thật (nằm trong chính các
  * cột Sett.API trả về). KHÔNG có nút "Thanh toán" (sett-write bị chặn #1);
- * lịch sử đã thu tiền không có endpoint đọc nên không hiển thị. Nút in chỉ
- * dùng in trình duyệt (window.print) trên dữ liệu thật, không sinh file giả
- * — và chỉ hiện khi có chi tiết thật để in.
+ * lịch sử đã thu tiền không có endpoint đọc nên không hiển thị.
+ *
+ * In/tải hồ sơ (tính năng #18, dot-16): nút "In / Lưu PDF" dùng chung
+ * (components/PrintButton.tsx) thay cho nút "In sao kê" window.print() riêng
+ * của dot-13 — MỘT nút duy nhất trên trang, chỉ BẬT khi có đơn hàng hoặc
+ * chi tiết dòng phí thật; demo 0 đơn nên nút disabled kèm ghi chú; khối rỗng
+ * ẩn khỏi bản in; disclaimer bản sao hiện dưới nút + ở đầu/cuối bản in.
  */
 export function ItemizedStatement({ initialVisitNo = '' }: { initialVisitNo?: string }) {
   const [filters, setFilters] = useState({ orderNo: '', cardNo: '', visitNo: initialVisitNo });
@@ -166,14 +172,21 @@ export function ItemizedStatement({ initialVisitNo = '' }: { initialVisitNo?: st
       {loading ? <p className="mt-4 text-sm text-slate-600">Đang tra cứu đơn hàng qua Sett.API...</p> : null}
 
       {orders && searchedKeys ? (
-        <div data-testid="itemized-statement-result" className="mt-4">
-          <p className="text-sm text-slate-600">
-            Sao kê theo khóa <strong className="text-slate-900">{searchedKeys}</strong> —{' '}
-            <strong className="text-slate-900">
-              {orders.length === 0 ? 'không có đơn hàng nào' : `tìm thấy ${orders.length} đơn hàng`}
-            </strong>
-            .
-          </p>
+        <>
+          <PrintHeader title="Sao kê chi tiết viện phí" />
+          <div data-testid="itemized-statement-result" className={`mt-4 ${printSectionClassName(orders.length)}`}>
+            <p className="text-sm text-slate-600">
+              Sao kê theo khóa <strong className="text-slate-900">{searchedKeys}</strong> —{' '}
+              <strong className="text-slate-900">
+                {orders.length === 0 ? 'không có đơn hàng nào' : `tìm thấy ${orders.length} đơn hàng`}
+              </strong>
+              .
+            </p>
+            <PrintButton
+              hasData={orders.length > 0 || (detailRows?.length ?? 0) > 0}
+              loading={loading || detailLoading}
+              error={error !== null}
+            />
           <div className="mt-2 overflow-x-auto">
             <AppTable
               caption="Bảng sao kê từng đơn hàng"
@@ -221,7 +234,8 @@ export function ItemizedStatement({ initialVisitNo = '' }: { initialVisitNo?: st
             </p>
           )}
           {note ? <p className="mt-2 text-sm text-slate-600">Sett.API: {note}</p> : null}
-        </div>
+          </div>
+        </>
       ) : null}
 
       {detailError ? (
@@ -238,7 +252,7 @@ export function ItemizedStatement({ initialVisitNo = '' }: { initialVisitNo?: st
       ) : null}
 
       {detailRows ? (
-        <div data-testid="itemized-statement-detail-result" className="mt-4">
+        <div data-testid="itemized-statement-detail-result" className={`mt-4 ${printSectionClassName(detailRows.length)}`}>
           <h2 className="text-lg font-semibold text-slate-900">
             Chi tiết từng dòng phí{detailOrderNo ? ` — đơn ${detailOrderNo}` : ''}
           </h2>
@@ -259,20 +273,12 @@ export function ItemizedStatement({ initialVisitNo = '' }: { initialVisitNo?: st
             />
           </div>
           {detailNote ? <p className="mt-2 text-sm text-slate-600">Sett.API: {detailNote}</p> : null}
-          {detailRows.length > 0 ? (
-            <div className="mt-3">
-              <AppButton type="button" onClick={() => window.print()}>
-                In sao kê
-              </AppButton>
-              <p className="mt-1 text-xs text-slate-500">
-                In bằng trình duyệt trên dữ liệu thật đang hiển thị — không sinh file giả, không lưu bản in.
-              </p>
-            </div>
-          ) : null}
         </div>
       ) : null}
 
-      <div className="mt-6">
+      {orders && searchedKeys ? <PrintFooter /> : null}
+
+      <div className="no-print mt-6">
         <h2 className="text-lg font-semibold text-slate-900">Thanh toán / lịch sử đã thu tiền — trạng thái chặn thật</h2>
         <p className="mt-1 text-sm text-slate-600">
           Trang này chỉ xem sao kê. Thanh toán đơn hàng chưa được mở, và lịch sử đã thu tiền không có endpoint đọc nên

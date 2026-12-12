@@ -3,6 +3,8 @@
 import { useState } from 'react';
 import { AppButton, AppTable } from '@his-next/ui-web';
 import { BlockedPanel } from './BlockedPanel';
+import { PrintButton, PrintFooter, PrintHeader } from './PrintButton';
+import { hasPrintableData, printSectionClassName } from '@/lib/print';
 import { BLOCKED_INTEGRATIONS } from '@/lib/blocked';
 import { formatCountVi, formatDateTimeVi, formatDecimalVi, formatVND } from '@/lib/money';
 import { dedupeRows, lookupQuerySets, normalizeLookupCode, orderNoOf, sqdhOf, type Row } from '@/lib/patient-lookup';
@@ -37,6 +39,11 @@ function blockedById(id: string) {
  * key/value Sett.API trả về như /tra-cuu-xet-nghiem đã làm — không hardcode
  * tên cột tiền. Nút thanh toán/đặt lịch KHÔNG có dạng bấm được: chỉ panel
  * chặn thật sett-write / sett-booking (xem lib/blocked.ts).
+ *
+ * In/tải hồ sơ (tính năng #18, dot-16): nút "In / Lưu PDF" dùng chung
+ * (components/PrintButton.tsx) — chỉ BẬT khi ít nhất một khối có dữ liệu
+ * thật; khối 0 dòng ẩn khỏi bản in (print-empty-section); disclaimer bản sao
+ * hiện dưới nút + ở đầu/cuối bản in.
  */
 export function PatientLookup({ initialCode = '' }: { initialCode?: string }) {
   const [code, setCode] = useState(initialCode);
@@ -169,6 +176,14 @@ export function PatientLookup({ initialCode = '' }: { initialCode?: string }) {
 
   const writeBlock = blockedById('sett-write');
   const bookingBlock = blockedById('sett-booking');
+  /** Có dữ liệu thật để in khi ít nhất một khối (kể cả chi tiết đơn/xét nghiệm) có dòng. */
+  const hasPrintData = sections
+    ? hasPrintableData([
+        ...Object.values(sections).map((s) => s.rows.length),
+        orderDetail?.rows.length ?? 0,
+        lisDetail?.rows.length ?? 0,
+      ])
+    : false;
 
   return (
     <div className="mt-4">
@@ -210,12 +225,18 @@ export function PatientLookup({ initialCode = '' }: { initialCode?: string }) {
 
       {sections && searchedCode ? (
         <div data-testid="patient-lookup-result" className="mt-4 flex flex-col gap-6">
+          <PrintHeader title="Tra cứu bệnh nhân" />
           <p className="text-sm text-slate-600">
             Kết quả tra cứu cho mã <strong className="text-slate-900">{searchedCode}</strong> (dữ liệu thật từ Sett.API
             7002 qua BFF — phần nào không có bản ghi khớp thì hiển thị rỗng thật, không phải lỗi).
           </p>
+          <PrintButton hasData={hasPrintData} loading={loading} error={error !== null} />
 
-          <section data-testid="section-registration" aria-label="Đăng ký chờ khám">
+          <section
+            data-testid="section-registration"
+            aria-label="Đăng ký chờ khám"
+            className={printSectionClassName(sections.registration.rows.length)}
+          >
             <h2 className="text-lg font-semibold text-slate-900">{SECTION_META.registration.title}</h2>
             <div className="mt-2 overflow-x-auto">
               <AppTable
@@ -239,7 +260,11 @@ export function PatientLookup({ initialCode = '' }: { initialCode?: string }) {
             {sections.registration.rows.length === 0 && sections.registration.note ? <p className="mt-2 text-sm text-slate-600">Sett.API: {sections.registration.note}</p> : null}
           </section>
 
-          <section data-testid="section-reg-record" aria-label="Hồ sơ đăng ký">
+          <section
+            data-testid="section-reg-record"
+            aria-label="Hồ sơ đăng ký"
+            className={printSectionClassName(sections['reg-record'].rows.length)}
+          >
             <h2 className="text-lg font-semibold text-slate-900">{SECTION_META['reg-record'].title}</h2>
             <div className="mt-2 overflow-x-auto">
               <AppTable
@@ -262,7 +287,11 @@ export function PatientLookup({ initialCode = '' }: { initialCode?: string }) {
             {sections['reg-record'].rows.length === 0 && sections['reg-record'].note ? <p className="mt-2 text-sm text-slate-600">Sett.API: {sections['reg-record'].note}</p> : null}
           </section>
 
-          <section data-testid="section-orders" aria-label="Đơn hàng">
+          <section
+            data-testid="section-orders"
+            aria-label="Đơn hàng"
+            className={printSectionClassName(sections.orders.rows.length)}
+          >
             <h2 className="text-lg font-semibold text-slate-900">{SECTION_META.orders.title}</h2>
             <div className="mt-2 overflow-x-auto">
               <AppTable
@@ -305,7 +334,10 @@ export function PatientLookup({ initialCode = '' }: { initialCode?: string }) {
             </div>
           ) : null}
           {orderDetail ? (
-            <div data-testid="order-detail-result" className="mt-4">
+            <div
+              data-testid="order-detail-result"
+              className={`mt-4 ${printSectionClassName(orderDetail.rows.length)}`}
+            >
               <h2 className="text-lg font-semibold text-slate-900">Chi tiết đơn hàng — {orderDetail.orderNo}</h2>
               <div className="mt-2 overflow-x-auto">
                 <AppTable
@@ -320,7 +352,11 @@ export function PatientLookup({ initialCode = '' }: { initialCode?: string }) {
             </div>
           ) : null}
 
-          <section data-testid="section-in-hos" aria-label="Bệnh nhân nội trú">
+          <section
+            data-testid="section-in-hos"
+            aria-label="Bệnh nhân nội trú"
+            className={printSectionClassName(sections['in-hos-patients'].rows.length)}
+          >
             <h2 className="text-lg font-semibold text-slate-900">{SECTION_META['in-hos-patients'].title}</h2>
             <div className="mt-2 overflow-x-auto">
               <AppTable
@@ -342,7 +378,11 @@ export function PatientLookup({ initialCode = '' }: { initialCode?: string }) {
             {sections['in-hos-patients'].rows.length === 0 && sections['in-hos-patients'].note ? <p className="mt-2 text-sm text-slate-600">Sett.API: {sections['in-hos-patients'].note}</p> : null}
           </section>
 
-          <section data-testid="section-in-hos-bill" aria-label="Hóa đơn nội trú chưa thanh toán">
+          <section
+            data-testid="section-in-hos-bill"
+            aria-label="Hóa đơn nội trú chưa thanh toán"
+            className={printSectionClassName(sections['in-hos-bill-unpaid'].rows.length)}
+          >
             <h2 className="text-lg font-semibold text-slate-900">{SECTION_META['in-hos-bill-unpaid'].title}</h2>
             <div className="mt-2 overflow-x-auto">
               <AppTable
@@ -356,7 +396,11 @@ export function PatientLookup({ initialCode = '' }: { initialCode?: string }) {
             {sections['in-hos-bill-unpaid'].rows.length === 0 && sections['in-hos-bill-unpaid'].note ? <p className="mt-2 text-sm text-slate-600">Sett.API: {sections['in-hos-bill-unpaid'].note}</p> : null}
           </section>
 
-          <section data-testid="section-lis-report" aria-label="Kết quả xét nghiệm">
+          <section
+            data-testid="section-lis-report"
+            aria-label="Kết quả xét nghiệm"
+            className={printSectionClassName(sections['lis-report'].rows.length)}
+          >
             <h2 className="text-lg font-semibold text-slate-900">{SECTION_META['lis-report'].title}</h2>
             <div className="mt-2 overflow-x-auto">
               <AppTable
@@ -399,7 +443,10 @@ export function PatientLookup({ initialCode = '' }: { initialCode?: string }) {
             </div>
           ) : null}
           {lisDetail ? (
-            <div data-testid="lis-report-detail-result" className="mt-4">
+            <div
+              data-testid="lis-report-detail-result"
+              className={`mt-4 ${printSectionClassName(lisDetail.rows.length)}`}
+            >
               <h2 className="text-lg font-semibold text-slate-900">Chi tiết báo cáo xét nghiệm — số phiếu {lisDetail.sqdh}</h2>
               <div className="mt-2 overflow-x-auto">
                 <AppTable
@@ -414,7 +461,7 @@ export function PatientLookup({ initialCode = '' }: { initialCode?: string }) {
             </div>
           ) : null}
 
-          <div>
+          <div className="no-print">
             <h2 className="text-lg font-semibold text-slate-900">Thanh toán / đặt lịch — trạng thái chặn thật</h2>
             <p className="mt-1 text-sm text-slate-600">
               Tra cứu ở trang này chỉ đọc dữ liệu. Thanh toán viện phí và đặt lịch khám là ghi tiền thật, chưa được mở
@@ -427,6 +474,7 @@ export function PatientLookup({ initialCode = '' }: { initialCode?: string }) {
               <BlockedPanel kind={bookingBlock.kind} title={bookingBlock.name} endpoint={bookingBlock.endpoint} unlock={bookingBlock.unlock} />
             ) : null}
           </div>
+          <PrintFooter />
         </div>
       ) : null}
     </div>

@@ -4,6 +4,8 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { AppButton, AppTable } from '@his-next/ui-web';
 import { BlockedPanel } from './BlockedPanel';
+import { PrintButton, PrintFooter, PrintHeader } from './PrintButton';
+import { printSectionClassName } from '@/lib/print';
 import { BLOCKED_INTEGRATIONS } from '@/lib/blocked';
 import { formatCountVi, formatDateTimeVi, formatDecimalVi } from '@/lib/money';
 import { dedupeRows, normalizeLookupCode, type Row } from '@/lib/patient-lookup';
@@ -49,6 +51,11 @@ function cellValue(v: unknown): string {
  * zyh 01000) — hiển thị đúng trạng thái empty, không bịa số tiền, không
  * hiện 0 ₫ giả thành tiền đã trả. Nút thanh toán/quyết toán ra viện KHÔNG
  * có dạng bấm được: chỉ panel chặn thật sett-write / sett-booking.
+ *
+ * In/tải hồ sơ (tính năng #18, dot-16): nút "In / Lưu PDF" dùng chung
+ * (components/PrintButton.tsx) — chỉ BẬT khi có đợt nằm viện thật; 2 khối
+ * rỗng (hóa đơn, xét nghiệm) ẩn khỏi bản in; disclaimer bản sao hiện dưới
+ * nút + ở đầu/cuối bản in.
  */
 export function InHosSummary() {
   const [code, setCode] = useState('');
@@ -163,7 +170,9 @@ export function InHosSummary() {
 
       {entry === null && searchedCode && unpaidBills !== null && lisReports !== null ? (
         <div data-testid="in-hos-summary-result" className="mt-4">
-          <div className="rounded-md border border-slate-200 bg-white p-4">
+          <PrintHeader title="Tóm tắt đợt nằm viện" />
+          <PrintButton hasData={false} loading={loading} error={error !== null} />
+          <div className="mt-4 rounded-md border border-slate-200 bg-white p-4">
             <p className="font-semibold text-slate-900">Không tìm thấy đợt nằm viện nào</p>
             <p className="mt-1 text-sm text-slate-600">
               Không có bệnh nhân nội trú nào khớp mã <strong className="text-slate-900">{searchedCode}</strong> — kết
@@ -171,11 +180,13 @@ export function InHosSummary() {
               {notes.patients.length > 0 ? ` Sett.API: ${notes.patients.join(' ')}` : ''}
             </p>
           </div>
+          <PrintFooter />
         </div>
       ) : null}
 
       {entry && searchedCode ? (
         <div data-testid="in-hos-summary-result" className="mt-4">
+          <PrintHeader title="Tóm tắt đợt nằm viện" />
           <article className="min-w-0 rounded-md border border-slate-200 bg-white p-4" data-testid="in-hos-summary-admin">
             <header className="flex min-w-0 flex-wrap items-baseline justify-between gap-2">
               <h2 className="min-w-0 break-words text-lg font-bold text-slate-900">
@@ -246,7 +257,12 @@ export function InHosSummary() {
             </div>
           </article>
 
-          <section className="mt-4 rounded-md border border-slate-200 bg-white p-4" data-testid="in-hos-summary-bills">
+          <PrintButton hasData={entry !== null} loading={loading} error={error !== null} />
+
+          <section
+            className={`mt-4 rounded-md border border-slate-200 bg-white p-4 ${printSectionClassName(unpaidBills?.length ?? 0)}`}
+            data-testid="in-hos-summary-bills"
+          >
             <h2 className="text-lg font-semibold text-slate-900">Hóa đơn chưa thanh toán</h2>
             {unpaidBills === null ? (
               <p className="mt-1 text-sm text-slate-600">Đang tải hóa đơn chưa thanh toán...</p>
@@ -279,7 +295,10 @@ export function InHosSummary() {
             )}
           </section>
 
-          <section className="mt-4 rounded-md border border-slate-200 bg-white p-4" data-testid="in-hos-summary-lis">
+          <section
+            className={`mt-4 rounded-md border border-slate-200 bg-white p-4 ${printSectionClassName(lisReports?.length ?? 0)}`}
+            data-testid="in-hos-summary-lis"
+          >
             <h2 className="text-lg font-semibold text-slate-900">Xét nghiệm trong đợt</h2>
             {lisReports === null ? (
               <p className="mt-1 text-sm text-slate-600">Đang tải báo cáo xét nghiệm trong đợt...</p>
@@ -318,7 +337,7 @@ export function InHosSummary() {
             Sett.API (vd họ tên còn chữ Trung) giữ nguyên, không tự dịch.
           </p>
 
-          <div className="mt-4">
+          <div className="no-print mt-4">
             <h2 className="text-lg font-semibold text-slate-900">Thanh toán / quyết toán ra viện — trạng thái chặn thật</h2>
             <p className="mt-1 text-sm text-slate-600">
               Xem tóm tắt ở trang này chỉ đọc dữ liệu. Thanh toán viện phí và quyết toán ra viện là ghi tiền thật,
@@ -331,6 +350,7 @@ export function InHosSummary() {
               <BlockedPanel kind={bookingBlock.kind} title={bookingBlock.name} endpoint={bookingBlock.endpoint} unlock={bookingBlock.unlock} />
             ) : null}
           </div>
+          <PrintFooter />
         </div>
       ) : null}
     </div>

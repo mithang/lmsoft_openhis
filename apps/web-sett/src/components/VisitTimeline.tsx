@@ -4,6 +4,8 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { AppButton } from '@his-next/ui-web';
 import { BlockedPanel } from './BlockedPanel';
+import { PrintButton, PrintFooter, PrintHeader } from './PrintButton';
+import { printSectionClassName } from '@/lib/print';
 import { BLOCKED_INTEGRATIONS } from '@/lib/blocked';
 import { formatDateTimeVi, formatVND } from '@/lib/money';
 import { dedupeRows, normalizeLookupCode, type Row } from '@/lib/patient-lookup';
@@ -50,6 +52,12 @@ function sourceLabel(entry: VisitTimelineEntry): string {
  * /tra-cuu-benh-nhan (#2) và /tra-cuu-xet-nghiem (#5) với mã mzh điền sẵn.
  * Nút thanh toán/đặt lịch KHÔNG có dạng bấm được: chỉ panel chặn thật
  * sett-write / sett-booking (xem lib/blocked.ts).
+ *
+ * In/tải hồ sơ (tính năng #18, dot-16): nút "In / Lưu PDF" dùng chung
+ * (components/PrintButton.tsx) — chỉ BẬT khi có ít nhất một lần khám; khối
+ * rỗng ẩn khỏi bản in; disclaimer bản sao hiện dưới nút + ở đầu/cuối bản in.
+ * Giới hạn lâm sàng (không chẩn đoán/ghi chú/vitals/đơn thuốc) đã ghi rõ
+ * trên trang + ở cuối bản in.
  */
 export function VisitTimeline() {
   const [code, setCode] = useState('');
@@ -166,6 +174,7 @@ export function VisitTimeline() {
 
       {entries && searchedCode ? (
         <div data-testid="visit-timeline-result" className="mt-4">
+          <PrintHeader title="Lịch sử khám ngoại trú" />
           <p className="text-sm text-slate-600">
             Lịch sử khám ngoại trú của mã <strong className="text-slate-900">{searchedCode}</strong> —{' '}
             <strong className="text-slate-900">{entries.length} lần khám</strong>
@@ -177,9 +186,10 @@ export function VisitTimeline() {
               </>
             ) : null}
           </p>
+          <PrintButton hasData={entries.length > 0} loading={loading} error={error !== null} />
 
           {entries.length === 0 ? (
-            <div className="mt-4 rounded-md border border-slate-200 bg-white p-4">
+            <div className={`mt-4 rounded-md border border-slate-200 bg-white p-4 ${printSectionClassName(0)}`}>
               <p className="font-semibold text-slate-900">Không tìm thấy lần khám ngoại trú nào</p>
               <p className="mt-1 text-sm text-slate-600">
                 Không có hồ sơ đăng ký nào khớp mã này — kết quả đúng, không phải lỗi. Kiểm tra lại số thẻ (kh) hoặc
@@ -284,7 +294,7 @@ export function VisitTimeline() {
             (After Visit Summary). Giá trị thô từ Sett.API (vd mjzbzValue) giữ nguyên, không tự dịch.
           </p>
 
-          <div className="mt-4">
+          <div className="no-print mt-4">
             <h2 className="text-lg font-semibold text-slate-900">Thanh toán / đặt lịch — trạng thái chặn thật</h2>
             <p className="mt-1 text-sm text-slate-600">
               Xem lịch sử ở trang này chỉ đọc dữ liệu. Thanh toán viện phí và đặt lịch khám là ghi tiền thật, chưa được
@@ -297,6 +307,7 @@ export function VisitTimeline() {
               <BlockedPanel kind={bookingBlock.kind} title={bookingBlock.name} endpoint={bookingBlock.endpoint} unlock={bookingBlock.unlock} />
             ) : null}
           </div>
+          <PrintFooter />
         </div>
       ) : null}
     </div>

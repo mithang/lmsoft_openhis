@@ -824,3 +824,169 @@ test.describe.serial('Sett — hướng dẫn bệnh nhân /huong-dan (tính nă
     );
   });
 });
+
+test.describe.serial('Sett — in/tải hồ sơ (tính năng #18, dot-16)', () => {
+  /**
+   * Nút "In / Lưu PDF" dùng chung (components/PrintButton.tsx) trên 5 trang
+   * tra cứu: chỉ BẬT khi có dữ liệu thật; rỗng thì disabled kèm ghi chú;
+   * bấm nút gọi window.print (stub trong test, KHÔNG in thật ra giấy);
+   * disclaimer bản sao hiện trên trang + ở đầu/cuối bản in; print stylesheet
+   * ẩn form tra cứu/nav/nút bấm, khối rỗng ẩn khỏi bản in.
+   *
+   * CHỈ 1 LẦN LOGIN cho cả describe: beforeAll login 1 lần rồi lưu
+   * storageState (test-results/dot16-auth.json — đã gitignore, không commit),
+   * các test dùng chung phiên đó (mẫu dot-12/dot-14/dot-15). Không test sai
+   * mật khẩu (lệnh cấm tích lũy).
+   */
+  const AUTH_STATE = 'test-results/dot16-auth.json';
+  const DISCLAIMER = 'KHÔNG phải bản sao hồ sơ chính thức có đóng dấu';
+
+  test.use({ storageState: AUTH_STATE });
+
+  test.beforeAll(async ({ browser }) => {
+    fs.mkdirSync('test-results', { recursive: true });
+    const password = process.env.SETT_E2E_PASSWORD;
+    if (!password) {
+      fs.writeFileSync(AUTH_STATE, JSON.stringify({ cookies: [], origins: [] }));
+      return;
+    }
+    const ctx = await browser.newContext({ storageState: undefined });
+    const page = await ctx.newPage();
+    await page.goto('/login');
+    await page.getByLabel('Tên đăng nhập').fill(DEMO_USER);
+    await page.getByLabel('Mật khẩu').fill(password);
+    await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click();
+    await expect(page.getByRole('heading', { name: /Tổng quan — Kế toán viện phí/i })).toBeVisible();
+    await ctx.storageState({ path: AUTH_STATE });
+    await ctx.close();
+  });
+
+  /** Stub window.print trước khi bấm nút in, rồi đọc cờ đã gọi hay chưa. */
+  async function stubPrint(page: import('@playwright/test').Page) {
+    await page.evaluate(() => {
+      (window as unknown as { __dot16PrintCalled: boolean }).__dot16PrintCalled = false;
+      window.print = () => {
+        (window as unknown as { __dot16PrintCalled: boolean }).__dot16PrintCalled = true;
+      };
+    });
+  }
+
+  async function printCalled(page: import('@playwright/test').Page) {
+    return page.evaluate(
+      () => (window as unknown as { __dot16PrintCalled?: boolean }).__dot16PrintCalled === true,
+    );
+  }
+
+  test('tra-cuu-benh-nhan có dữ liệu: nút in bật, bấm gọi window.print, khối rỗng ẩn khỏi bản in', async ({
+    page,
+  }) => {
+    test.skip(!process.env.SETT_E2E_PASSWORD, 'Thiếu env SETT_E2E_PASSWORD — bỏ qua test login đúng');
+    await page.goto('/tra-cuu-benh-nhan?code=2410120860003');
+    await page.getByRole('button', { name: 'Tra cứu bệnh nhân' }).click();
+    const root = page.getByTestId('patient-lookup-result');
+    await expect(root).toContainText('2410120860003');
+    await expect(root).toContainText('Khoa Noi');
+    // Nút in dùng chung: bật khi có dữ liệu thật (registration 1 + reg-record 4 dòng).
+    const printBtn = page.getByTestId('print-button');
+    await expect(printBtn).toBeEnabled();
+    await expect(page.getByTestId('print-button-disclaimer')).toContainText(DISCLAIMER);
+    await expect(page.getByTestId('print-button-empty-note')).toHaveCount(0);
+    // Khối rỗng (đơn hàng, demo 0 dòng) mang class ẩn khỏi bản in.
+    await expect(page.getByTestId('section-orders')).toHaveClass(/print-empty-section/);
+    await expect(page.getByTestId('section-registration')).not.toHaveClass(/print-empty-section/);
+    // Bấm nút in -> window.print được gọi (stub, không in thật).
+    await stubPrint(page);
+    await printBtn.click();
+    expect(await printCalled(page)).toBe(true);
+  });
+
+  test('tra-cuu-xet-nghiem rỗng thật: nút in disabled kèm ghi chú, không in khối rỗng', async ({ page }) => {
+    test.skip(!process.env.SETT_E2E_PASSWORD, 'Thiếu env SETT_E2E_PASSWORD — bỏ qua test login đúng');
+    await page.goto('/tra-cuu-xet-nghiem?mzh=2410120860003');
+    await page.getByRole('button', { name: 'Tra cứu báo cáo xét nghiệm' }).click();
+    const root = page.getByTestId('lis-report-result');
+    await expect(root).toContainText('Không tìm thấy báo cáo xét nghiệm');
+    const printBtn = page.getByTestId('print-button');
+    await expect(printBtn).toBeDisabled();
+    await expect(page.getByTestId('print-button-empty-note')).toContainText('Chưa có dữ liệu để in');
+    await expect(page.getByTestId('print-button-disclaimer')).toContainText(DISCLAIMER);
+  });
+
+  test('lich-su-kham có dữ liệu: nút in bật, bấm gọi window.print, ghi rõ giới hạn lâm sàng', async ({
+    page,
+  }) => {
+    test.skip(!process.env.SETT_E2E_PASSWORD, 'Thiếu env SETT_E2E_PASSWORD — bỏ qua test login đúng');
+    await page.goto('/lich-su-kham');
+    await page.getByLabel('Số thẻ (kh) hoặc số khám bệnh (mzh)').fill('10000');
+    await page.getByRole('button', { name: 'Xem lịch sử khám' }).click();
+    const root = page.getByTestId('visit-timeline-result');
+    await expect(root).toContainText('4 lần khám');
+    await expect(root).toContainText('Không có chẩn đoán');
+    const printBtn = page.getByTestId('print-button');
+    await expect(printBtn).toBeEnabled();
+    await expect(page.getByTestId('print-button-disclaimer')).toContainText(DISCLAIMER);
+    await stubPrint(page);
+    await printBtn.click();
+    expect(await printCalled(page)).toBe(true);
+  });
+
+  test('tom-tat-nam-vien có dữ liệu: nút in bật, 2 khối rỗng ẩn khỏi bản in', async ({ page }) => {
+    test.skip(!process.env.SETT_E2E_PASSWORD, 'Thiếu env SETT_E2E_PASSWORD — bỏ qua test login đúng');
+    await page.goto('/tom-tat-nam-vien');
+    await page.getByLabel('Số nội trú (zyh) hoặc số thẻ (kh)').fill('01000');
+    await page.getByRole('button', { name: 'Xem tóm tắt đợt nằm viện' }).click();
+    const root = page.getByTestId('in-hos-summary-result');
+    await expect(page.getByTestId('in-hos-summary-admin')).toBeVisible();
+    await expect(root).toContainText('8');
+    await expect(page.getByTestId('print-button')).toBeEnabled();
+    await expect(page.getByTestId('print-button-disclaimer')).toContainText(DISCLAIMER);
+    // Hóa đơn + xét nghiệm demo 0 dòng: 2 khối rỗng mang class ẩn khỏi bản in.
+    await expect(page.getByTestId('in-hos-summary-bills')).toHaveClass(/print-empty-section/);
+    await expect(page.getByTestId('in-hos-summary-lis')).toHaveClass(/print-empty-section/);
+  });
+
+  test('sao-ke-vien-phi rỗng thật: CHỈ 1 nút in trên trang, disabled, không còn nút "In sao kê" cũ', async ({
+    page,
+  }) => {
+    test.skip(!process.env.SETT_E2E_PASSWORD, 'Thiếu env SETT_E2E_PASSWORD — bỏ qua test login đúng');
+    await page.goto('/sao-ke-vien-phi?code=2410120860003');
+    await page.getByRole('button', { name: 'Tra cứu sao kê' }).click();
+    const root = page.getByTestId('itemized-statement-result');
+    await expect(root).toContainText('không có đơn hàng nào');
+    // Một nút in duy nhất (pattern chung dot-16), không còn nút riêng dot-13.
+    await expect(page.getByRole('button', { name: 'In / Lưu PDF' })).toHaveCount(1);
+    await expect(page.getByRole('button', { name: 'In sao kê' })).toHaveCount(0);
+    await expect(page.getByTestId('print-button')).toBeDisabled();
+    await expect(page.getByTestId('print-button-empty-note')).toContainText('Chưa có dữ liệu để in');
+    await expect(page.getByTestId('print-button-disclaimer')).toContainText(DISCLAIMER);
+    // Ngay cả khi rỗng: bản in (Ctrl+P) vẫn có đầu/cuối — header/footer nằm
+    // NGOÀI khối rỗng nên không bị print-empty-section ẩn theo.
+    await page.emulateMedia({ media: 'print' });
+    await expect(page.getByTestId('print-header')).toBeVisible();
+    await expect(page.getByTestId('print-header')).toContainText('Bản in sao dữ liệu tra cứu');
+    await expect(page.getByTestId('print-footer')).toBeVisible();
+    await expect(page.getByTestId('print-footer')).toContainText(DISCLAIMER);
+    await expect(page.getByTestId('print-footer')).toContainText('Không in được nội dung lâm sàng');
+    await page.emulateMedia({ media: 'screen' });
+  });
+
+  test('bản in (print media): form tra cứu + nút bấm ẩn, đầu/cuối bản in hiện', async ({ page }) => {
+    test.skip(!process.env.SETT_E2E_PASSWORD, 'Thiếu env SETT_E2E_PASSWORD — bỏ qua test login đúng');
+    await page.goto('/tra-cuu-benh-nhan?code=2410120860003');
+    await page.getByRole('button', { name: 'Tra cứu bệnh nhân' }).click();
+    await expect(page.getByTestId('patient-lookup-result')).toContainText('2410120860003');
+    // Trên màn hình: đầu/cuối bản in ẩn (chỉ hiện khi in).
+    await expect(page.getByTestId('print-header')).toBeHidden();
+    await expect(page.getByTestId('print-footer')).toBeHidden();
+    // Chuyển sang print media: form + nút in ẩn, đầu/cuối bản in hiện.
+    await page.emulateMedia({ media: 'print' });
+    await expect(page.locator('form[role="search"]')).toBeHidden();
+    await expect(page.getByTestId('print-button')).toBeHidden();
+    await expect(page.getByTestId('print-header')).toBeVisible();
+    await expect(page.getByTestId('print-header')).toContainText('Bản in sao dữ liệu tra cứu');
+    await expect(page.getByTestId('print-footer')).toBeVisible();
+    await expect(page.getByTestId('print-footer')).toContainText(DISCLAIMER);
+    await expect(page.getByTestId('print-footer')).toContainText('Không in được nội dung lâm sàng');
+    await page.emulateMedia({ media: 'screen' });
+  });
+});

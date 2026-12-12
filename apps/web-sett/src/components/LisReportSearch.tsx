@@ -3,6 +3,8 @@
 import { useState } from 'react';
 import { AppButton, AppTable } from '@his-next/ui-web';
 import { BlockedPanel } from './BlockedPanel';
+import { PrintButton, PrintFooter, PrintHeader } from './PrintButton';
+import { printSectionClassName } from '@/lib/print';
 import { formatCountVi, formatDecimalVi } from '@/lib/money';
 
 type Row = Record<string, unknown>;
@@ -20,6 +22,10 @@ type Row = Record<string, unknown>;
  * Số hiển thị theo vi-VN qua lib/money.ts (số nguyên -> formatCountVi, số
  * thập phân -> formatDecimalVi, KHÔNG gán đơn vị tiền — đây là kết quả xét
  * nghiệm, không phải số tiền).
+ *
+ * In/tải hồ sơ (tính năng #18, dot-16): nút "In / Lưu PDF" dùng chung
+ * (components/PrintButton.tsx) — chỉ BẬT khi có báo cáo/chi tiết thật; demo
+ * 0 dòng nên nút disabled kèm ghi chú, khối rỗng ẩn khỏi bản in.
  */
 export function LisReportSearch({ initialMzh = '' }: { initialMzh?: string }) {
   const [loading, setLoading] = useState(false);
@@ -184,8 +190,19 @@ export function LisReportSearch({ initialMzh = '' }: { initialMzh?: string }) {
         </div>
       ) : null}
 
+      {rows !== null || detailRows !== null ? (
+        <>
+          <PrintButton
+            hasData={(rows?.length ?? 0) > 0 || (detailRows?.length ?? 0) > 0}
+            loading={loading || detailLoading}
+            error={error !== null}
+          />
+          <PrintHeader title="Tra cứu báo cáo xét nghiệm" />
+        </>
+      ) : null}
+
       {rows ? (
-        <div data-testid="lis-report-result" className="mt-4">
+        <div data-testid="lis-report-result" className={`mt-4 ${printSectionClassName(rows.length)}`}>
           <div className="overflow-x-auto">
             <AppTable
               caption="Danh sách báo cáo xét nghiệm"
@@ -232,7 +249,7 @@ export function LisReportSearch({ initialMzh = '' }: { initialMzh?: string }) {
       ) : null}
 
       {detailRows ? (
-        <div data-testid="lis-report-detail-result" className="mt-4">
+        <div data-testid="lis-report-detail-result" className={`mt-4 ${printSectionClassName(detailRows.length)}`}>
           <h2 className="text-lg font-semibold text-slate-900">
             Chi tiết báo cáo xét nghiệm{detailSqdh ? ` — số phiếu ${detailSqdh}` : ''}
           </h2>
@@ -252,6 +269,8 @@ export function LisReportSearch({ initialMzh = '' }: { initialMzh?: string }) {
           {detailNote ? <p className="mt-2 text-sm text-slate-600">Sett.API: {detailNote}</p> : null}
         </div>
       ) : null}
+
+      {rows !== null || detailRows !== null ? <PrintFooter /> : null}
     </div>
   );
 }
