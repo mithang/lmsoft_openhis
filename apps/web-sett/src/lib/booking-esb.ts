@@ -1,0 +1,194 @@
+import { formatDecimalVi } from './money';
+
+/**
+ * BookingESB chỉ-đọc — logic thuần (dot-34, user duyệt 2026-12-12:
+ * Y028/Y029/Y009 ~16:53 ICT, Y021 ~17:01 ICT — xem
+ * booking-esb-probe-report.md). Không gọi Sett.API thật, không gọi BFF.
+ *
+ * Nguồn tham số (chỉ đọc):
+ * ~/workspace/openhis-core/Newtouch.HIS.Sett/Newtouch.Sett.API/Services/BookingService.cs
+ * - Y028 BillUnpaidByMzh (dòng 679–701): paradata.mzh; trả cfnm, cfh, cflx,
+ *   cflxmc, zje, ksmc, ysmc, klsj. Demo TRỐNG THẬT (4 đơn thuốc đều
+ *   cfzt='1' đã thu phí).
+ * - Y029 BillItemDetail (dòng 703–737): paradata.PresId bắt buộc (danh sách
+ *   cfnm cách nhau bằng dấu phẩy), mzh tùy chọn; trả mz_cfmx.* + cfh/cflx/
+ *   cflxmc. Dữ liệu thật đã probe: PresId=100000 -> 1 dòng (yp 00001899,
+ *   dj 6.50, sl 1.00, je 6.50, dw 盒).
+ * - Y009 Schedule (dòng 344–437): paradata ksrq/jsrq (từ/đến ngày), ks,
+ *   ysgh, optype=1 + pagination chuỗi JSON {page, rows, sidx, sord};
+ *   sub_msg mang Pagination {page, rows, records}. Demo TRỐNG THẬT (206
+ *   dòng lịch trực toàn 2024-10-12 → 2024-11-21, đã qua).
+ * - Y021 BookRecord (dòng 441–499): paradata kh/ksrq/jsrq/ks/ys(ysgh)/
+ *   yyzt/bookId; trả BookId, yyzt (chữ Việt sẵn: 'Đã đặt hẹn'/'Đã hết
+ *   hạn'/'Đã đăng ký'/'Đã hủy đặt hẹn'), OutDate, ks, ys, QueueNo, RegFee,
+ *   PayFee, mzh... Demo TRỐNG THẬT (mz_gh_book 0 dòng — đã đối chiếu DB
+ *   trực tiếp + probe live 40004).
+ */
+
+export type BookingRow = Record<string, unknown>;
+
+/** Đọc field của 1 dòng không phân biệt hoa/thường (Sett.API trả key lẫn lộn). */
+export function fieldOf(row: BookingRow, name: string): unknown {
+  const key = Object.keys(row).find((k) => k.toLowerCase() === name.toLowerCase());
+  return key ? row[key] : undefined;
+}
+
+function textOf(row: BookingRow, name: string): string | null {
+  const v = fieldOf(row, name);
+  return typeof v === 'string' && v.trim() ? v.trim() : null;
+}
+
+function numOf(row: BookingRow, name: string): number | null {
+  const v = fieldOf(row, name);
+  if (typeof v === 'number' && !Number.isNaN(v)) return v;
+  if (typeof v === 'string' && v.trim() !== '' && !Number.isNaN(Number(v.trim()))) return Number(v.trim());
+  return null;
+}
+
+/** Mã đơn thuốc (cfnm) của 1 dòng Y028 — khóa để gọi Y029. cfnm có thể là số (probe Y029: cfnm 100000) hoặc chuỗi. */
+export function presIdOf(row: BookingRow): string | null {
+  const v = fieldOf(row, 'cfnm');
+  if (typeof v === 'string' && v.trim()) return v.trim();
+  if (typeof v === 'number' && !Number.isNaN(v)) return String(v);
+  return null;
+}
+
+/** Tổng tiền các đơn chưa thanh toán (zje) — số, chưa format. */
+export function unpaidTotal(rows: BookingRow[]): number {
+  return rows.reduce((sum, r) => sum + (numOf(r, 'zje') ?? 0), 0);
+}
+
+/** Tổng thành tiền các hạng mục Y029 (je). */
+export function billItemsTotal(rows: BookingRow[]): number {
+  return rows.reduce((sum, r) => sum + (numOf(r, 'je') ?? 0), 0);
+}
+
+/** Giá trị tiền hiển thị: số -> "6,50 ₫" (vi-VN); chuỗi số -> parse rồi format; khác -> thô. */
+export function formatBookingMoney(v: unknown): string {
+  if (typeof v === 'number') return `${formatDecimalVi(v, 2)} ₫`;
+  if (typeof v === 'string' && v.trim() !== '' && !Number.isNaN(Number(v.trim()))) {
+    return `${formatDecimalVi(Number(v.trim()), 2)} ₫`;
+  }
+  if (v === null || v === undefined || v === '') return '—';
+  return String(v);
+}
+
+/** Ngày hôm nay (yyyy-MM-dd, giờ địa phương) — mặc định lọc lịch trực. */
+export function todayStr(d = new Date()): string {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
+/** Cộng n ngày vào chuỗi yyyy-MM-dd (vd mặc định đến ngày = hôm nay + 30). */
+export function addDaysStr(dateStr: string, days: number): string | null {
+  const m = dateStr.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!m) return null;
+  const d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]) + days);
+  return todayStr(d);
+}
+
+/** Paradata Y028: chỉ mzh. */
+export function buildBillUnpaidParadata(mzh: string): Record<string, unknown> {
+  return { mzh: mzh.trim() };
+}
+
+/** Paradata Y029: PresId bắt buộc (1 hoặc nhiều cfnm cách nhau bằng dấu phẩy), mzh tùy chọn. */
+export function buildBillItemsParadata(presId: string, mzh?: string): Record<string, unknown> {
+  const paradata: Record<string, unknown> = { PresId: presId.trim() };
+  if (mzh && mzh.trim()) paradata.mzh = mzh.trim();
+  return paradata;
+}
+
+/** Paradata Y009 optype=1: ksrq/jsrq/ks/ysgh + pagination chuỗi JSON. */
+export function buildScheduleParadata(params: {
+  fromDate?: string;
+  toDate?: string;
+  ks?: string;
+  ysgh?: string;
+  page?: number;
+  rows?: number;
+}): Record<string, unknown> {
+  const page = params.page && params.page >= 1 ? params.page : 1;
+  const rows = params.rows && params.rows >= 1 ? params.rows : 20;
+  const paradata: Record<string, unknown> = {
+    pagination: JSON.stringify({ page, rows, sidx: '', sord: '' }),
+  };
+  if (params.fromDate) paradata.ksrq = params.fromDate;
+  if (params.toDate) paradata.jsrq = params.toDate;
+  if (params.ks) paradata.ks = params.ks;
+  if (params.ysgh) paradata.ysgh = params.ysgh;
+  return paradata;
+}
+
+/** Paradata Y021: kh/ksrq/jsrq/ks/ysgh/yyzt/bookId (đều tùy chọn). */
+export function buildBookRecordParadata(params: {
+  kh?: string;
+  ksrq?: string;
+  jsrq?: string;
+  ks?: string;
+  ysgh?: string;
+  yyzt?: string;
+  bookId?: string;
+}): Record<string, unknown> {
+  const paradata: Record<string, unknown> = {};
+  if (params.kh) paradata.kh = params.kh;
+  if (params.ksrq) paradata.ksrq = params.ksrq;
+  if (params.jsrq) paradata.jsrq = params.jsrq;
+  if (params.ks) paradata.ks = params.ks;
+  if (params.ysgh) paradata.ysgh = params.ysgh;
+  if (params.yyzt) paradata.yyzt = params.yyzt;
+  if (params.bookId) paradata.bookId = params.bookId;
+  return paradata;
+}
+
+/** Parse sub_msg Pagination của Y009 optype=1 -> {page, rows, records} hoặc null khi không parse được. */
+export function parseSchedulePagination(
+  subMsg: string | null | undefined,
+): { page: number; rows: number; records: number } | null {
+  if (!subMsg) return null;
+  try {
+    const parsed = JSON.parse(subMsg) as { page?: unknown; rows?: unknown; records?: unknown };
+    if (typeof parsed.page === 'number' && typeof parsed.rows === 'number' && typeof parsed.records === 'number') {
+      return { page: parsed.page, rows: parsed.rows, records: parsed.records };
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+/** Ngày OutDate (yyyy-MM-dd) của 1 dòng Y021/Y009, null khi không đọc được. */
+export function outDateOf(row: BookingRow): string | null {
+  const v = textOf(row, 'OutDate');
+  if (!v) return null;
+  const m = v.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  return m ? `${m[1]}-${m[2]}-${m[3]}` : null;
+}
+
+/** Ngày yyyy-MM-dd -> "12/10/2024" (chỉ đổi thứ tự, không parse Date — tránh lệch múi giờ). */
+export function formatDateVi(value: string | null | undefined): string {
+  if (!value) return '—';
+  const m = value.trim().match(/^(\d{4})-(\d{2})-(\d{2})/);
+  return m ? `${m[3]}/${m[2]}/${m[1]}` : value.trim();
+}
+
+/** 1 bản ghi đặt lịch còn trong tương lai không (OutDate >= hôm nay, so chuỗi yyyy-MM-dd). */
+export function isUpcomingBookRecord(row: BookingRow, today: string): boolean {
+  const d = outDateOf(row);
+  return d !== null && d >= today;
+}
+
+/** Tách bản ghi đặt lịch thành sắp tới / đã qua (sắp tới lên đầu, theo OutDate tăng dần). */
+export function partitionBookRecords(
+  rows: BookingRow[],
+  today: string,
+): { upcoming: BookingRow[]; past: BookingRow[] } {
+  const upcoming = rows.filter((r) => isUpcomingBookRecord(r, today));
+  const past = rows.filter((r) => !isUpcomingBookRecord(r, today));
+  const byDate = (a: BookingRow, b: BookingRow) => (outDateOf(a) ?? '').localeCompare(outDateOf(b) ?? '');
+  upcoming.sort(byDate);
+  past.sort((a, b) => byDate(b, a));
+  return { upcoming, past };
+}

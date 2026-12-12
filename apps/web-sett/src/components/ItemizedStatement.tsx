@@ -13,6 +13,12 @@ import {
   orderNoOf,
   type StatementRow,
 } from '@/lib/itemized-statement';
+import {
+  formatBookingMoney,
+  presIdOf,
+  unpaidTotal,
+  type BookingRow,
+} from '@/lib/booking-esb';
 
 function blockedById(id: string) {
   return BLOCKED_INTEGRATIONS.find((b) => b.id === id);
@@ -58,6 +64,68 @@ export function ItemizedStatement({ initialVisitNo = '' }: { initialVisitNo?: st
   const [detailError, setDetailError] = useState<string | null>(null);
   const [detailOrderNo, setDetailOrderNo] = useState<string | null>(null);
 
+  // Đơn thuốc chưa thanh toán (Y028/Y029, dot-34) — theo số khám bệnh đã
+  // tra cứu ở form trên (visitNo). Chỉ tra khi có visitNo; demo rỗng thật.
+  const [unpaidMzh, setUnpaidMzh] = useState<string | null>(null);
+  const [unpaidLoading, setUnpaidLoading] = useState(false);
+  const [unpaidRows, setUnpaidRows] = useState<BookingRow[] | null>(null);
+  const [unpaidNote, setUnpaidNote] = useState<string | null>(null);
+  const [unpaidError, setUnpaidError] = useState<string | null>(null);
+  const [unpaidDetailLoading, setUnpaidDetailLoading] = useState(false);
+  const [unpaidDetailRows, setUnpaidDetailRows] = useState<BookingRow[] | null>(null);
+  const [unpaidDetailNote, setUnpaidDetailNote] = useState<string | null>(null);
+  const [unpaidDetailError, setUnpaidDetailError] = useState<string | null>(null);
+  const [unpaidDetailPresId, setUnpaidDetailPresId] = useState<string | null>(null);
+
+  async function fetchUnpaidDetail(presId: string, forMzh: string) {
+    setUnpaidDetailLoading(true);
+    setUnpaidDetailError(null);
+    setUnpaidDetailNote(null);
+    setUnpaidDetailRows(null);
+    setUnpaidDetailPresId(presId);
+    try {
+      const qs = new URLSearchParams({ presId, mzh: forMzh });
+      const res = await fetch(`/api/sett/bill-items?${qs.toString()}`);
+      const json = (await res.json()) as { ok: boolean; error?: string; note?: string; data?: BookingRow[] };
+      if (!json.ok || !json.data) {
+        setUnpaidDetailError(json.error ?? 'Không tải được chi tiết đơn thuốc');
+        return;
+      }
+      setUnpaidDetailRows(json.data);
+      setUnpaidDetailNote(json.note ?? null);
+    } catch {
+      setUnpaidDetailError('Không kết nối được máy chủ BFF, vui lòng thử lại');
+    } finally {
+      setUnpaidDetailLoading(false);
+    }
+  }
+
+  async function fetchUnpaid(forMzh: string) {
+    setUnpaidLoading(true);
+    setUnpaidError(null);
+    setUnpaidNote(null);
+    setUnpaidRows(null);
+    setUnpaidDetailRows(null);
+    setUnpaidDetailNote(null);
+    setUnpaidDetailError(null);
+    setUnpaidDetailPresId(null);
+    setUnpaidMzh(forMzh);
+    try {
+      const res = await fetch(`/api/sett/bill-unpaid?mzh=${encodeURIComponent(forMzh)}`);
+      const json = (await res.json()) as { ok: boolean; error?: string; note?: string; data?: BookingRow[] };
+      if (!json.ok || !json.data) {
+        setUnpaidError(json.error ?? 'Không tải được đơn chưa thanh toán');
+        return;
+      }
+      setUnpaidRows(json.data);
+      setUnpaidNote(json.note ?? null);
+    } catch {
+      setUnpaidError('Không kết nối được máy chủ BFF, vui lòng thử lại');
+    } finally {
+      setUnpaidLoading(false);
+    }
+  }
+
   async function fetchDetail(orderNo: string) {
     setDetailLoading(true);
     setDetailError(null);
@@ -97,6 +165,14 @@ export function ItemizedStatement({ initialVisitNo = '' }: { initialVisitNo?: st
     setDetailError(null);
     setDetailOrderNo(null);
     setSearchedKeys(null);
+    setUnpaidRows(null);
+    setUnpaidNote(null);
+    setUnpaidError(null);
+    setUnpaidDetailRows(null);
+    setUnpaidDetailNote(null);
+    setUnpaidDetailError(null);
+    setUnpaidDetailPresId(null);
+    setUnpaidMzh(null);
     try {
       const qs = new URLSearchParams(keys);
       const res = await fetch(`/api/sett/orders?${qs.toString()}`);
@@ -112,6 +188,12 @@ export function ItemizedStatement({ initialVisitNo = '' }: { initialVisitNo?: st
           .map(([k, v]) => `${k}=${v}`)
           .join(', '),
       );
+      // Mục bổ sung dot-34: đơn thuốc chưa thanh toán (Y028) theo số khám
+      // bệnh vừa tra cứu — chỉ khi tra theo visitNo; demo rỗng thật.
+      const visitNo = (keys as Record<string, string>).visitNo;
+      if (visitNo && visitNo.trim()) {
+        await fetchUnpaid(visitNo.trim());
+      }
     } catch {
       setError('Không kết nối được máy chủ BFF, vui lòng thử lại');
     } finally {
@@ -236,6 +318,160 @@ export function ItemizedStatement({ initialVisitNo = '' }: { initialVisitNo?: st
           {note ? <p className="mt-2 text-sm text-slate-600">Sett.API: {note}</p> : null}
           </div>
         </>
+      ) : null}
+
+      {unpaidMzh ? (
+        <div data-testid="itemized-statement-unpaid-result" className="mt-6">
+          <h2 className="text-lg font-semibold text-slate-900">
+            Đơn thuốc chưa thanh toán — số khám bệnh {unpaidMzh}
+          </h2>
+          <p className="mt-1 text-sm text-slate-600">
+            Bổ sung dot-34 (BookingESB Y028/Y029, chỉ đọc): đơn thuốc ngoại trú chưa thu phí của lần khám vừa tra
+            cứu — bấm một đơn để xem chi tiết từng hạng mục (mã thuốc, đơn giá, số lượng, thành tiền, đơn vị). Chỉ
+            tra cứu, không thanh toán.
+          </p>
+          {unpaidLoading ? (
+            <p role="status" className="mt-2 text-sm text-slate-600">Đang tra cứu đơn chưa thanh toán qua Sett.API...</p>
+          ) : null}
+          {unpaidError ? (
+            <BlockedPanel
+              kind="BLOCKED-NO-API"
+              title="Chưa tải được đơn chưa thanh toán"
+              endpoint="Sett.API 7002 — POST api/OutpBook/BookingESB (Y028)"
+              unlock="Kiểm tra Sett.API 7002 đang chạy; số khám bệnh phải đúng."
+            >
+              <p className="mt-2 text-sm text-slate-600">{unpaidError}</p>
+            </BlockedPanel>
+          ) : null}
+          {unpaidRows ? (
+            <>
+              <p className="mt-2 text-sm text-slate-600">
+                {unpaidRows.length === 0 ? (
+                  <>Không có đơn thuốc chưa thanh toán nào cho lần khám này.</>
+                ) : (
+                  <>
+                    Tìm thấy <strong className="text-slate-900">{unpaidRows.length} đơn</strong> · tổng tiền chưa
+                    thanh toán{' '}
+                    <strong className="text-slate-900">{formatBookingMoney(unpaidTotal(unpaidRows))}</strong>.
+                  </>
+                )}
+              </p>
+              <div className="mt-2 overflow-x-auto">
+                <AppTable
+                  caption="Đơn thuốc chưa thanh toán của lần khám"
+                  columns={[
+                    {
+                      key: 'cfh',
+                      header: 'Số đơn (cfh)',
+                      render: (r: BookingRow) => formatStatementValue(r.cfh ?? r.CFH),
+                    },
+                    {
+                      key: 'cflxmc',
+                      header: 'Loại đơn',
+                      render: (r: BookingRow) => formatStatementValue(r.cflxmc ?? r.CFLXMC),
+                    },
+                    {
+                      key: 'zje',
+                      header: 'Tổng tiền đơn',
+                      render: (r: BookingRow) => formatBookingMoney(r.zje ?? r.ZJE),
+                    },
+                    {
+                      key: 'ksmc',
+                      header: 'Khoa',
+                      render: (r: BookingRow) => formatStatementValue(r.ksmc ?? r.KSMC),
+                    },
+                    {
+                      key: 'ysmc',
+                      header: 'Bác sĩ',
+                      render: (r: BookingRow) => formatStatementValue(r.ysmc ?? r.YSMC),
+                    },
+                    {
+                      key: '__detail',
+                      header: 'Chi tiết từng hạng mục',
+                      render: (r: BookingRow) => {
+                        const pid = presIdOf(r);
+                        return pid ? (
+                          <AppButton
+                            type="button"
+                            disabled={unpaidDetailLoading}
+                            onClick={() => fetchUnpaidDetail(pid, unpaidMzh)}
+                          >
+                            Xem chi tiết
+                          </AppButton>
+                        ) : (
+                          '—'
+                        );
+                      },
+                    },
+                  ]}
+                  rows={unpaidRows}
+                  emptyTitle="Không có đơn thuốc chưa thanh toán"
+                  emptyDescription={
+                    unpaidNote ??
+                    'Lần khám này không có đơn thuốc nào chưa thu phí — kết quả đúng, không phải lỗi. Demo hiện tại: cả 4 đơn thuốc đều đã thu phí nên mục này rỗng thật.'
+                  }
+                />
+              </div>
+              {unpaidNote ? <p className="mt-2 text-sm text-slate-600">Sett.API: {unpaidNote}</p> : null}
+            </>
+          ) : null}
+          {unpaidDetailError ? (
+            <div data-testid="itemized-statement-unpaid-detail-result" className="mt-4">
+              <BlockedPanel
+                kind="BLOCKED-NO-API"
+                title="Chưa tải được chi tiết đơn thuốc"
+                endpoint="Sett.API 7002 — POST api/OutpBook/BookingESB (Y029)"
+                unlock="Kiểm tra Sett.API 7002 đang chạy; mã đơn phải là mã đơn có trong dữ liệu (cfnm)."
+              >
+                <p className="mt-2 text-sm text-slate-600">{unpaidDetailError}</p>
+              </BlockedPanel>
+            </div>
+          ) : null}
+          {unpaidDetailRows ? (
+            <div data-testid="itemized-statement-unpaid-detail-result" className="mt-4">
+              <h3 className="text-base font-semibold text-slate-900">
+                Chi tiết từng hạng mục{unpaidDetailPresId ? ` — đơn ${unpaidDetailPresId}` : ''}
+              </h3>
+              {unpaidDetailLoading ? <p role="status" className="mt-2 text-sm text-slate-600">Đang tải chi tiết...</p> : null}
+              <div className="mt-2 overflow-x-auto">
+                <AppTable
+                  caption="Chi tiết từng hạng mục của đơn thuốc chưa thanh toán"
+                  columns={[
+                    {
+                      key: 'yp',
+                      header: 'Mã thuốc (yp)',
+                      render: (r: BookingRow) => formatStatementValue(r.yp ?? r.YP),
+                    },
+                    {
+                      key: 'dj',
+                      header: 'Đơn giá',
+                      render: (r: BookingRow) => formatBookingMoney(r.dj ?? r.DJ),
+                    },
+                    {
+                      key: 'sl',
+                      header: 'Số lượng',
+                      render: (r: BookingRow) => formatStatementValue(r.sl ?? r.SL),
+                    },
+                    {
+                      key: 'je',
+                      header: 'Thành tiền',
+                      render: (r: BookingRow) => formatBookingMoney(r.je ?? r.JE),
+                    },
+                    {
+                      key: 'dw',
+                      header: 'Đơn vị',
+                      render: (r: BookingRow) => formatStatementValue(r.dw ?? r.DW),
+                    },
+                  ]}
+                  rows={unpaidDetailRows}
+                  emptyTitle="Không tìm thấy chi tiết đơn thuốc"
+                  emptyDescription={unpaidDetailNote ?? 'Đơn này không có hạng mục chi tiết — kết quả đúng, không phải lỗi.'}
+                />
+              </div>
+              {unpaidDetailNote ? <p className="mt-2 text-sm text-slate-600">Sett.API: {unpaidDetailNote}</p> : null}
+            </div>
+          ) : null}
+        </div>
       ) : null}
 
       {detailError ? (

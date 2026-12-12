@@ -12,6 +12,12 @@ export const dynamic = 'force-dynamic';
  * Dữ liệu THẬT qua CHỈ 1 BFF đã wire (registration, Sett.API 7002, không
  * cần JWT); lọc ghsj tương lai ở phía client (2 pha như /lich-su-kham).
  *
+ * BỔ SUNG dot-34 — mục "Lịch hẹn đã đặt — sổ đặt lịch" qua BookingESB
+ * Y021 (CHỈ ĐỌC — user duyệt 2026-12-12 ~17:01 ICT): nguồn đúng cho lịch
+ * hẹn của bệnh nhân (mz_gh_book), tra theo số thẻ từ hồ sơ đăng ký vừa
+ * tra. Nội dung đăng ký chờ khám GIỮ NGUYÊN (Y021 không thay thế được nó:
+ * demo mz_gh_book 0 dòng nên mục Y021 rỗng thật).
+ *
  * Bản nội bộ cho lễ tân/thu ngân/bác sĩ (session nhân viên qua
  * requireOperator). Bản công khai cho bệnh nhân tự xem cần quyết riêng về
  * xác thực khách — chưa có quyết nên không làm ở đây.

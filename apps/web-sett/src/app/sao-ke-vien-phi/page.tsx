@@ -13,6 +13,12 @@ export const dynamic = 'force-dynamic';
  * Dữ liệu THẬT qua CHỈ 2 BFF đã wire (OrderQuery + OrderDetailQuery,
  * Sett.API 7002, không cần JWT).
  *
+ * BỔ SUNG dot-34 — mục "Đơn thuốc chưa thanh toán" (BookingESB Y028/Y029,
+ * CHỈ ĐỌC — user duyệt 2026-12-12 ~16:53 ICT): sau khi tra cứu sao kê theo
+ * số khám bệnh (visitNo), trang tự tra thêm đơn thuốc chưa thu phí của lần
+ * khám đó + chi tiết từng hạng mục theo mã đơn. Demo rỗng thật ở cả 2 mục
+ * (0 đơn hàng + 0 đơn chưa thanh toán).
+ *
  * Bản nội bộ cho lễ tân/thu ngân/bác sĩ (session nhân viên qua
  * requireOperator). Bản công khai cho bệnh nhân tự xem cần quyết riêng về
  * xác thực khách — chưa có quyết nên không làm ở đây.
