@@ -1,0 +1,52 @@
+{
+  "shots": [
+    {
+      "file": "desktop/lis-his.png",
+      "route": "/tra-cuu-lis-pacs/lis-his",
+      "viewport": "desktop",
+      "width": 1440,
+      "height": 900,
+      "overflow_px": 0
+    },
+    {
+      "file": "desktop/lis-tu-dien.png",
+      "route": "/tra-cuu-lis-pacs/lis-tu-dien",
+      "viewport": "desktop",
+      "width": 1440,
+      "height": 900,
+      "overflow_px": 0
+    },
+    {
+      "file": "desktop/pacs.png",
+      "route": "/tra-cuu-lis-pacs/pacs",
+      "viewport": "desktop",
+      "width": 1440,
+      "height": 900,
+      "overflow_px": 0
+    },
+    {
+      "file": "mobile/lis-his.png",
+      "route": "/tra-cuu-lis-pacs/lis-his",
+      "viewport": "mobile",
+      "width": 390,
+      "height": 844,
+      "overflow_px": 0
+    },
+    {
+      "file": "mobile/lis-tu-dien.png",
+      "route": "/tra-cuu-lis-pacs/lis-tu-dien",
+      "viewport": "mobile",
+      "width": 390,
+      "height": 844,
+      "overflow_px": 0
+    },
+    {
+      "file": "mobile/pacs.png",
+      "route": "/tra-cuu-lis-pacs/pacs",
+      "viewport": "mobile",
+      "width": 390,
+      "height": 844,
+      "overflow_px": 0
+    }
+  ]
+}
