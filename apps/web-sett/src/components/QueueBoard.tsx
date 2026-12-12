@@ -1,9 +1,11 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import Link from 'next/link';
 import { BlockedPanel } from './BlockedPanel';
 import { CsvExportButton } from './CsvExportButton';
 import { buildCsvDocument, csvFileName, queueRowsToSection } from '@/lib/csv-export';
+import { filterQueueRowsByDept } from '@/lib/dept-waiting';
 import { formatDateTimeVi } from '@/lib/money';
 import {
   formatSnapshotTimeVi,
@@ -27,10 +29,15 @@ import type { QueueRow } from '@/lib/queue-board';
  * check-in là ghi đăng ký mới, BLOCKED-NO-API `sett-register`
  * (OutpatientReg/mz_gh chỉ Sett Web 5221 ghi được). Giá trị mjzbzValue có
  * thể còn chữ Trung trong dữ liệu thật — hiển thị nguyên, không tự dịch.
+ *
+ * Lọc theo khoa (tính năng #34, dot-28): prop initialDept từ ?khoa= của
+ * /khoa-dang-kham — lọc client-side SAU khi fetch, cùng với lọc keyword
+ * (không có khoa thì hành vi mặc định không đổi). CSV #28 chỉ xuất các
+ * dòng đang hiển thị nên tự đúng khi lọc theo khoa.
  */
 const AUTO_REFRESH_MS = 30_000;
 
-export function QueueBoard() {
+export function QueueBoard({ initialDept = '' }: { initialDept?: string }) {
   const [rows, setRows] = useState<QueueRow[] | null>(null);
   const [total, setTotal] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
@@ -121,11 +128,34 @@ export function QueueBoard() {
     setCalled((prev) => ({ ...prev, [key]: new Date().toLocaleTimeString('vi-VN', { hour12: false }) }));
   }
 
-  const visibleRows = rows ? filterQueueRows(rows, appliedKeyword) : [];
+  const visibleRows = rows ? filterQueueRowsByDept(filterQueueRows(rows, appliedKeyword), initialDept) : [];
   const groups = groupQueueByDept(visibleRows);
+  const deptFilter = initialDept.trim();
+  const deptFilterActive = deptFilter !== '';
 
   return (
     <div data-testid="queue-board" className="mt-4">
+      {/* Lọc theo khoa #34: banner rõ ràng + xóa lọc + về danh sách khoa. */}
+      {deptFilterActive ? (
+        <div
+          data-testid="queue-dept-filter-banner"
+          role="status"
+          className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-md border border-teal-300 bg-teal-50 p-4"
+        >
+          <p className="text-sm font-semibold text-teal-900">
+            Đang lọc theo khoa: {deptFilter} — {visibleRows.length} ca
+          </p>
+          <Link
+            href="/hang-doi-kham"
+            className="inline-block min-h-[44px] rounded-md border border-teal-700 px-3 py-2 text-sm font-semibold text-teal-800"
+          >
+            Xóa lọc
+          </Link>
+          <Link href="/khoa-dang-kham" className="text-sm font-medium text-teal-700 hover:underline">
+            ← Về danh sách khoa
+          </Link>
+        </div>
+      ) : null}
       <form
         onSubmit={onSearch}
         role="search"
@@ -230,10 +260,22 @@ export function QueueBoard() {
         <div data-testid="queue-empty" role="status" className="mt-4 rounded-md border border-slate-200 bg-white p-4">
           <p className="font-semibold text-slate-900">Không có ca chờ khám</p>
           <p className="mt-1 text-sm text-slate-600">
-            {appliedKeyword
-              ? `Không có ca nào khớp từ khóa “${appliedKeyword}”.`
-              : 'Danh sách rỗng là kết quả đúng khi không có ca chờ khám — không phải lỗi.'}
+            {deptFilterActive
+              ? `Không có ca chờ ở khoa ${deptFilter} lúc này — danh sách rỗng là kết quả đúng, không phải lỗi.`
+              : appliedKeyword
+                ? `Không có ca nào khớp từ khóa “${appliedKeyword}”.`
+                : 'Danh sách rỗng là kết quả đúng khi không có ca chờ khám — không phải lỗi.'}
           </p>
+          {deptFilterActive ? (
+            <p className="mt-3">
+              <Link
+                href="/hang-doi-kham"
+                className="inline-block min-h-[44px] rounded-md border border-teal-700 px-3 py-2 text-sm font-semibold text-teal-800"
+              >
+                Xóa lọc
+              </Link>
+            </p>
+          ) : null}
         </div>
       ) : null}
 
