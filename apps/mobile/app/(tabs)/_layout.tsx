@@ -48,6 +48,15 @@ export default function TabsLayout() {
         }}
       />
       <Tabs.Screen
+        name="noi-tru"
+        options={{
+          title: 'Nội trú',
+          tabBarIcon: ({ color, size }) => (
+            <Ionicons name="bed-outline" color={typeof color === "string" ? color : undefined} size={size} />
+          ),
+        }}
+      />
+      <Tabs.Screen
         name="trang-thai"
         options={{
           title: 'Trạng thái',
