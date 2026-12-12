@@ -3,6 +3,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { dedupeRows, lookupQuerySets, normalizeLookupCode, type Row } from '@/lib/patient-lookup';
 import {
+  buildVisitChoices,
+  distinctMzhs,
+  registrationCallsForMzhs,
+  registrationRowsForMzh,
+  type KioskVisitChoice,
+} from '@/lib/kiosk-derive';
+import {
   MASK_RULE_NOTE,
   maskPatientName,
   normalizeScannedCode,
@@ -33,12 +40,15 @@ import { QueueTicketButton } from './QueueTicketButton';
  * cũng nhìn thấy — chỉ hiện đúng phần bệnh nhân cần để biết số chờ của mình.
  * Không có chế độ "xem tất cả" — kiosk không bao giờ lộ danh sách BN chung.
  *
- * GIỚI HẠN THẬT (probe live dot-31): OutPatientRegistrationQuery với q là
- * số thẻ (kh) KHÔNG khớp ca chờ — proc chỉ LIKE theo tên/mzh/py/blh nên
- * q=10000 trả 0 dòng dù ca chờ mzh 2410120860003 đúng là của kh 10000
- * (reg-record?mzh=2410120860003 trả kh 10000). Nhập mzh thì khớp ngay.
- * Kiosk giữ đúng hành vi #2 (không tự suy mzh từ reg-record — đó là logic
- * mới, cần quyết riêng); trang ghi rõ gợi ý thử mzh khi tra cứu rỗng.
+ * SUY SỐ KHÁM TỪ SỐ THẺ (dot-33, quyết user 2026-12-12 ~16:53 ICT):
+ * OutPatientRegistrationQuery với q là số thẻ (kh) KHÔNG khớp ca chờ — proc
+ * chỉ LIKE theo tên/mzh/py/blh nên q=10000 trả 0 dòng dù ca chờ
+ * mzh 2410120860003 đúng là của kh 10000 (probe live dot-31). Khi đăng ký
+ * trả rỗng mà reg-record (đã gọi trong fan-out #2) có dòng, kiosk tự gọi
+ * registration theo từng mzh rồi hiện danh sách lần khám (ngày/giờ, khoa,
+ * mzh) để bệnh nhân chọn — chọn xong hiện đăng ký của mzh đó. Không có
+ * lần khám nào thì hiện trống trung thực. Nhập mzh trực tiếp vẫn khớp ngay
+ * như trước, không qua bước suy ra.
  */
 
 declare global {
@@ -74,6 +84,11 @@ export function KioskLookup() {
   const [error, setError] = useState<string | null>(null);
   const [registrationRows, setRegistrationRows] = useState<QueueRow[] | null>(null);
   const [searchedCode, setSearchedCode] = useState<string | null>(null);
+  // Suy mzh từ kh (dot-33): danh sách lần khám để bệnh nhân chọn + mã gốc đã nhập.
+  const [visitChoices, setVisitChoices] = useState<KioskVisitChoice[] | null>(null);
+  const [derivedFromCode, setDerivedFromCode] = useState<string | null>(null);
+  const [selectedVisitMzh, setSelectedVisitMzh] = useState<string | null>(null);
+  const [phase2Registrations, setPhase2Registrations] = useState<Row[]>([]);
   const [cameraStatus, setCameraStatus] = useState<CameraStatus>('idle');
   const [cameraSupported, setCameraSupported] = useState<boolean | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
@@ -108,46 +123,101 @@ export function KioskLookup() {
     streamRef.current = null;
   }
 
-  /** Chạy tra cứu mới cho 1 mã — đúng fan-out 13 lần gọi BFF của #2, chỉ giữ khối đăng ký chờ khám. */
+  /** Chạy 1 lần gọi BFF đã wire, trả dòng (rỗng thật khi 40004) + cờ lỗi mạng/BFF. */
+  async function fetchCallRows(call: { section: string; url: string }) {
+    try {
+      const json = await fetchJson(call.url);
+      if (json.ok && Array.isArray(json.data))
+        return { section: call.section, rows: json.data as Row[], failed: false };
+      if (
+        json.ok &&
+        json.data &&
+        typeof json.data === 'object' &&
+        Array.isArray((json.data as { list?: unknown[] }).list)
+      ) {
+        return { section: call.section, rows: (json.data as { list: Row[] }).list, failed: false };
+      }
+      return { section: call.section, rows: [] as Row[], failed: false };
+    } catch {
+      return { section: call.section, rows: [] as Row[], failed: true };
+    }
+  }
+
+  /**
+   * Chạy tra cứu mới cho 1 mã — fan-out 13 lần gọi BFF của #2, chỉ giữ khối
+   * đăng ký chờ khám. Nếu registration rỗng mà reg-record có dòng (vd nhập
+   * số thẻ kh — proc q không khớp theo kh) thì tự suy mzh từ reg-record
+   * (dot-33): gọi registration theo từng mzh rồi hiện danh sách lần khám
+   * để bệnh nhân chọn. Không có lần khám nào thì trống trung thực.
+   */
   async function runLookup(c: string) {
     setLoading(true);
     setError(null);
     setRegistrationRows(null);
     setSearchedCode(null);
+    setVisitChoices(null);
+    setDerivedFromCode(null);
+    setSelectedVisitMzh(null);
+    setPhase2Registrations([]);
     try {
-      const calls = lookupQuerySets(c);
-      const results = await Promise.all(
-        calls.map(async (call) => {
-          try {
-            const json = await fetchJson(call.url);
-            if (json.ok && Array.isArray(json.data))
-              return { section: call.section, rows: json.data as Row[], failed: false };
-            if (
-              json.ok &&
-              json.data &&
-              typeof json.data === 'object' &&
-              Array.isArray((json.data as { list?: unknown[] }).list)
-            ) {
-              return { section: call.section, rows: (json.data as { list: Row[] }).list, failed: false };
-            }
-            return { section: call.section, rows: [] as Row[], failed: false };
-          } catch {
-            return { section: call.section, rows: [] as Row[], failed: true };
-          }
-        }),
-      );
+      const results = await Promise.all(lookupQuerySets(c).map(fetchCallRows));
       const regParts = results.filter((r) => r.section === 'registration');
       if (regParts.every((r) => r.failed)) {
         setError('Không kết nối được máy chủ BFF, vui lòng thử lại');
         return;
       }
-      setRegistrationRows(dedupeRows(regParts.flatMap((p) => p.rows)) as QueueRow[]);
+      const regRows = dedupeRows(regParts.flatMap((p) => p.rows)) as QueueRow[];
+      if (regRows.length > 0) {
+        setRegistrationRows(regRows);
+        setSearchedCode(c);
+        return;
+      }
+      // Registration rỗng — suy mzh từ reg-record đã gọi trong fan-out.
+      const recordRows = dedupeRows(
+        results.filter((r) => r.section === 'reg-record').flatMap((p) => p.rows),
+      );
+      if (recordRows.length === 0) {
+        setRegistrationRows([]);
+        setSearchedCode(c);
+        return;
+      }
+      const mzhs = distinctMzhs(recordRows);
+      const phase2 = await Promise.all(registrationCallsForMzhs(mzhs).map(fetchCallRows));
+      if (mzhs.length > 0 && phase2.length > 0 && phase2.every((r) => r.failed)) {
+        setError('Không kết nối được máy chủ BFF, vui lòng thử lại');
+        return;
+      }
+      const phase2Rows = dedupeRows(phase2.flatMap((p) => p.rows));
+      const choices = buildVisitChoices(recordRows, phase2Rows);
+      if (choices.length === 0) {
+        setRegistrationRows([]);
+        setSearchedCode(c);
+        return;
+      }
+      setPhase2Registrations(phase2Rows);
+      setVisitChoices(choices);
+      setDerivedFromCode(c);
       setSearchedCode(c);
     } catch {
       setError('Không kết nối được máy chủ BFF, vui lòng thử lại');
     } finally {
       setLoading(false);
     }
+  }
+
+  /** Bệnh nhân chọn 1 lần khám trong danh sách đã suy ra — hiện đăng ký của mzh đó. */
+  function chooseVisit(mzh: string) {
+    const rows = dedupeRows(registrationRowsForMzh(phase2Registrations, mzh)) as QueueRow[];
+    setSelectedVisitMzh(mzh);
+    setRegistrationRows(rows);
+    setSearchedCode(mzh);
+  }
+
+  /** Quay lại danh sách lần khám đã suy ra (chọn lần khác). */
+  function backToChoices() {
+    setSelectedVisitMzh(null);
+    setRegistrationRows(null);
+    setSearchedCode(derivedFromCode);
   }
 
   async function onSubmit(e: React.FormEvent) {
@@ -307,6 +377,42 @@ export function KioskLookup() {
         </p>
       ) : null}
 
+      {visitChoices !== null && selectedVisitMzh === null && derivedFromCode ? (
+        <div data-testid="kiosk-visit-picker" aria-live="polite" className="mt-4">
+          <h2 className="text-xl font-bold text-slate-900">Chọn lần khám của bạn</h2>
+          <p className="mt-1 text-base text-slate-600">
+            Không tìm thấy ca chờ khớp trực tiếp mã{' '}
+            <strong className="text-slate-900">{derivedFromCode}</strong> — tìm thấy {visitChoices.length} lần khám
+            của mã này trong hồ sơ đăng ký (dữ liệu thật từ Sett.API). Chọn 1 lần khám để xem số thứ tự chờ khám
+            của lần đó.
+          </p>
+          <ul className="mt-3 flex flex-col gap-3">
+            {visitChoices.map((v) => (
+              <li key={v.mzh}>
+                <button
+                  type="button"
+                  onClick={() => chooseVisit(v.mzh)}
+                  data-testid="kiosk-visit-choice"
+                  data-mzh={v.mzh}
+                  className="flex w-full min-h-[64px] flex-col items-start gap-1 rounded-md border border-slate-300 bg-white px-4 py-3 text-left hover:border-teal-700 focus:border-teal-700 focus:outline-none focus:ring-2 focus:ring-teal-600"
+                >
+                  <span className="text-lg font-bold text-slate-900">
+                    {formatDateTimeVi(v.visitDate)}
+                    {v.queno !== null ? ` · Số chờ ${v.queno}` : ''}
+                  </span>
+                  <span className="break-words text-base text-slate-700">
+                    {v.ksmc ?? 'Chưa phân khoa'} · Số khám: {v.mzh}
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-3 text-base text-slate-600">
+            Không thấy lần khám của mình? Kiểm tra lại mã đã nhập, hoặc hỏi quầy lễ tân.
+          </p>
+        </div>
+      ) : null}
+
       {registrationRows !== null && searchedCode ? (
         <div data-testid="kiosk-lookup-result" aria-live="polite" className="mt-4">
           <h2 className="text-xl font-bold text-slate-900">Số thứ tự chờ khám</h2>
@@ -314,14 +420,35 @@ export function KioskLookup() {
             Kết quả cho mã <strong className="text-slate-900">{searchedCode}</strong> — chỉ hiện khối đăng ký chờ
             khám trên màn hình công khai này.
           </p>
+          {selectedVisitMzh ? (
+            <button
+              type="button"
+              onClick={backToChoices}
+              data-testid="kiosk-back-to-visits"
+              className="mt-3 min-h-[48px] rounded-md border border-teal-700 px-5 text-base font-semibold text-teal-800"
+            >
+              Chọn lần khám khác
+            </button>
+          ) : null}
           {registrationRows.length === 0 ? (
             <div data-testid="kiosk-lookup-empty" role="status" className="mt-3 rounded-md border border-slate-200 bg-white p-4">
-              <p className="font-semibold text-slate-900">Không có ca chờ khám khớp mã này</p>
-              <p className="mt-1 text-sm text-slate-600">
-                Nếu bạn nhập số thẻ (kh), hãy thử nhập số khám bệnh (mzh) trên phiếu đăng ký — bảng chờ chỉ khớp
-                theo tên, số khám bệnh, số bệnh án hoặc mã pinyin, không khớp trực tiếp theo số thẻ. Chi tiết hồ sơ
-                xem tại quầy lễ tân.
-              </p>
+              {selectedVisitMzh ? (
+                <>
+                  <p className="font-semibold text-slate-900">Lần khám này hiện không có ca chờ khám</p>
+                  <p className="mt-1 text-sm text-slate-600">
+                    Lần khám {selectedVisitMzh} không có ca chờ khớp — có thể lần khám đã kết thúc hoặc chưa tới
+                    lượt đăng ký. Chọn lần khám khác, hoặc hỏi quầy lễ tân.
+                  </p>
+                </>
+              ) : (
+                <>
+                  <p className="font-semibold text-slate-900">Không có ca chờ khám khớp mã này</p>
+                  <p className="mt-1 text-sm text-slate-600">
+                    Không tìm thấy lần khám nào khớp mã này — kiểm tra lại mã đã nhập, hoặc hỏi quầy lễ tân. Chi
+                    tiết hồ sơ xem tại quầy lễ tân.
+                  </p>
+                </>
+              )}
             </div>
           ) : (
             <ul className="mt-3 flex flex-col gap-4">
