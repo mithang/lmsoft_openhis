@@ -6,7 +6,9 @@ import { expect, test } from '@playwright/test';
  *
  * LOGIN — ĐÚNG 1 LẦN CHO CẢ FILE (quy tắc cứng sau 3 lần khóa tài khoản):
  * file-level beforeAll login 1 lần qua form UI, lưu storageState vào
- * test-results/dot31-auth.json (gitignore); các describe đã login dùng
+ * tests/e2e/.auth/dot33-auth.json (NGOÀI test-results/ — Playwright xóa
+ * test-results/ khi bắt đầu mỗi lần chạy `playwright test` nên file auth
+ * trong đó sẽ mất; xem bài học dot-31); các describe đã login dùng
  * test.use({ storageState }) — KHÔNG gọi login() trong từng test.
  * Mật khẩu từ env SETT_E2E_PASSWORD (đọc lúc chạy, không ghi vào file/test).
  * Nguồn mật khẩu DUY NHẤT là read-only Sys_UserLogOn.UserPwdPlaintext —
@@ -17,17 +19,18 @@ import { expect, test } from '@playwright/test';
  * Dữ liệu thật: ca chờ duy nhất mzh 2410120860003, queno 3, "A Binh",
  * Khoa Noi, ghsj 2024-10-12 17:08:11, kh 10000 (reg-record?mzh=... trả
  * kh 10000) qua BFF /api/sett/registration đã wire cho #2/#3. LƯU Ý DỮ
- * LIỆU (probe live dot-31): q=10000 (số thẻ) trả 0 dòng ở registration —
- * proc chỉ LIKE theo tên/mzh/py/blh, không khớp theo kh — nên test dương
- * dùng mzh 2410120860003, và có 1 test riêng ghi nhận kh 10000 → rỗng thật
- * (đúng hành vi #2, không phải lỗi kiosk). Lưu ý: "A Binh" che tên vẫn là
- * "A Binh" (từ "A" chỉ có 1 chữ cái, từ cuối "Binh" giữ nguyên theo quy
+ * LIỆU (probe live dot-31 + dot-33): q=10000 (số thẻ) trả 0 dòng ở
+ * registration — proc chỉ LIKE theo tên/mzh/py/blh, không khớp theo kh —
+ * nhưng reg-record?kh=10000 trả 4 lần khám (mới nhất 2410221740001
+ * 22/10/2024 17:33, chỉ 2410120860003 có ca chờ) nên từ dot-33 kiosk TỰ
+ * SUY mzh từ reg-record rồi cho bệnh nhân chọn lần khám (quyết user
+ * 2026-12-12 ~16:53 ICT). Lưu ý: "A Binh" che tên vẫn là "A Binh" (từ "A" chỉ có 1 chữ cái, từ cuối "Binh" giữ nguyên theo quy
  * tắc che) — test assert quy tắc che qua dòng ghi chú trên trang thay vì
  * tên đã đổi.
  */
 
 const DEMO_USER = '000000';
-const AUTH_FILE = 'test-results/dot31-auth.json';
+const AUTH_FILE = 'tests/e2e/.auth/dot33-auth.json';
 
 test.beforeAll(async ({ browser }) => {
   // Auth đã lưu từ lần chạy trước thì tái dùng — KHÔNG login lại (giữ mức
@@ -105,18 +108,29 @@ test.describe('Sett — #22 kiosk tự phục vụ (đã login)', () => {
     await expect(row.getByTestId('queue-ticket-button')).toBeVisible();
   });
 
-  test('tra cứu kiosk: gõ số thẻ 10000 → rỗng thật (proc q không khớp theo kh), có gợi ý thử mzh', async ({
+  test('tra cứu kiosk: gõ số thẻ 10000 → tự suy ra 4 lần khám, chọn mzh 2410120860003 → đúng ca chờ thật', async ({
     page,
   }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto('/kiosk/tra-cuu');
     await page.getByTestId('kiosk-code-input').fill('10000');
     await page.getByTestId('kiosk-lookup-submit').click();
-    await expect(page.getByTestId('kiosk-lookup-result')).toBeVisible();
-    await expect(page.getByTestId('kiosk-lookup-empty')).toBeVisible();
-    await expect(page.getByTestId('kiosk-lookup-empty')).toContainText('Không có ca chờ khám khớp mã này');
-    await expect(page.getByTestId('kiosk-lookup-empty')).toContainText('thử nhập số khám bệnh (mzh)');
-    await expect(page.getByTestId('kiosk-registration-row')).toHaveCount(0);
+    // Đăng ký trả rỗng với số thẻ (proc q không khớp theo kh) → kiosk tự suy
+    // mzh từ reg-record, hiện danh sách 4 lần khám để bệnh nhân chọn.
+    const picker = page.getByTestId('kiosk-visit-picker');
+    await expect(picker).toBeVisible();
+    await expect(picker).toContainText('4 lần khám');
+    await expect(page.getByTestId('kiosk-visit-choice')).toHaveCount(4);
+    await expect(page.getByTestId('kiosk-lookup-result')).toHaveCount(0);
+    // Chọn lần khám đang chờ (mzh 2410120860003) → đúng ca chờ thật như nhập mzh trực tiếp.
+    await page.getByTestId('kiosk-visit-choice').filter({ hasText: '2410120860003' }).click();
+    const row = page.getByTestId('kiosk-registration-row').first();
+    await expect(row).toBeVisible();
+    await expect(row).toContainText('3');
+    await expect(row).toContainText('Khoa Noi');
+    await expect(row).toContainText('A Binh');
+    await expect(row).toContainText('12/10/2024');
+    await expect(row.getByTestId('queue-ticket-button')).toBeVisible();
   });
 
   test('in phiếu số chờ: stub window.print, assert nội dung phiếu (tra cứu)', async ({ page }) => {
