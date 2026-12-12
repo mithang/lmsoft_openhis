@@ -1,0 +1,59 @@
+import { Shell } from '@/components/Shell';
+import { ManageBrowse } from '@/components/ManageBrowse';
+import { requireOperator } from '@/lib/require-operator';
+
+export const dynamic = 'force-dynamic';
+
+/**
+ * /chan-doan — Chẩn đoán bệnh nhân trung tâm (dot-60 #2, GetMedicalCenterDiag).
+ * Dữ liệu thật từ WebAPI.Manage 8016 qua app-token AuthCenter. Chỉ đọc.
+ * Mặc định zyh=01000 (BN nội trú duy nhất của org demo, đã probe PASS: 1 dòng).
+ * Lưu ý dữ liệu: Zdmc "Cho xac dinh" không dấu là dữ liệu demo gốc — hiển thị
+ * đúng như API trả, không tự dịch/sửa.
+ */
+export default async function CenterDiagPage() {
+  const operator = await requireOperator();
+  return (
+    <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
+      <h1 className="text-2xl font-bold text-slate-900">Chẩn đoán bệnh nhân trung tâm</h1>
+      <p className="mt-1 text-sm text-slate-600">
+        Danh sách chẩn đoán của một bệnh nhân theo số nhập viện (zyh). Dữ liệu thật từ WebAPI.Manage
+        (cổng 8016) qua app-token AuthCenter — tổ chức demo, chỉ đọc, không ghi. Tên chẩn đoán là dữ liệu
+        gốc (vd. &quot;Cho xac dinh&quot; không dấu) — hiển thị đúng như API trả.
+      </p>
+      <ManageBrowse
+        apiPath="/api/qc/chan-doan"
+        defaultParams={{ zyh: '01000' }}
+        fields={[
+          {
+            name: 'zyh',
+            label: 'Số nhập viện (zyh)',
+            placeholder: 'vd. 01000',
+          },
+        ]}
+        columns={[
+          { key: 'ZdOrder', label: 'Thứ tự', field: 'ZdOrder' },
+          { key: 'ZdType', label: 'Loại chẩn đoán', field: 'ZdType' },
+          { key: 'Zddm', label: 'Mã chẩn đoán', field: 'Zddm' },
+          { key: 'Zdmc', label: 'Tên chẩn đoán', field: 'Zdmc' },
+          { key: 'Zdrq', label: 'Ngày chẩn đoán', field: 'Zdrq' },
+          { key: 'Zdys', label: 'Bác sĩ chẩn đoán', field: 'Zdys' },
+        ]}
+        details={[
+          { key: 'Zyh', label: 'Số nhập viện (zyh)', field: 'Zyh' },
+          { key: 'ZdOrder', label: 'Thứ tự', field: 'ZdOrder' },
+          { key: 'ZdType', label: 'Loại chẩn đoán', field: 'ZdType' },
+          { key: 'Zddm', label: 'Mã chẩn đoán', field: 'Zddm' },
+          { key: 'Zdmc', label: 'Tên chẩn đoán', field: 'Zdmc' },
+          { key: 'Zdrq', label: 'Ngày chẩn đoán', field: 'Zdrq' },
+          { key: 'Zdys', label: 'Bác sĩ chẩn đoán', field: 'Zdys' },
+        ]}
+        rowKeyFields={['Zyh', 'ZdOrder']}
+        caption="Danh sách chẩn đoán"
+        emptyTitle="Không tìm thấy chẩn đoán nào"
+        emptyDescription="Bệnh nhân này chưa có chẩn đoán, hoặc số nhập viện (zyh) không đúng. Thử zyh=01000 (BN demo)."
+        searchLabel="Tìm chẩn đoán"
+      />
+    </Shell>
+  );
+}
