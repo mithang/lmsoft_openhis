@@ -33,6 +33,7 @@ const NAV: { href: string; label: string; note?: string }[] = [
   { href: "/ton-kho", label: "Tồn kho thuốc", note: "DrugStorage" },
   { href: "/kiem-ke", label: "Kiểm kê kho", note: "StockInventoryV3" },
   { href: "/tra-cuu-ton-kho", label: "Tra cứu tồn kho", note: "DrugStockSearch" },
+  { href: "/tra-cuu-bo-phan-nha-thuoc", label: "Tra cứu bộ phận nhà thuốc theo thuốc", note: "DrugStockSearch #82" },
   { href: "/thuoc-qua-han", label: "Thuốc quá hạn", note: "GqYpcx" },
   { href: "/thuoc-sap-het-han", label: "Thuốc sắp hết hạn", note: "JsYpcx" },
   { href: "/duyet-gia", label: "Duyệt điều chỉnh giá", note: "PriceAdjustmentApproval" },
