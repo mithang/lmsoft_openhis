@@ -1,0 +1,26 @@
+{
+  "round": "dot-44",
+  "feature": "#49 Danh sach benh nhan noi tru",
+  "shots": [
+    {
+      "file": "desktop/01-danh-sach-noi-tru.png",
+      "overflow_px": 0,
+      "full_page": false
+    },
+    {
+      "file": "desktop/01-danh-sach-noi-tru-full.png",
+      "overflow_px": 0,
+      "full_page": true
+    },
+    {
+      "file": "mobile/01-danh-sach-noi-tru.png",
+      "overflow_px": 0,
+      "full_page": false
+    },
+    {
+      "file": "mobile/01-danh-sach-noi-tru-full.png",
+      "overflow_px": 0,
+      "full_page": true
+    }
+  ]
+}

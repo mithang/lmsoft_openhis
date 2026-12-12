@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppButton } from '@his-next/ui-web';
 import { CsvExportButton } from './CsvExportButton';
@@ -278,7 +279,14 @@ export function OpsDashboard() {
           <section aria-label="Chỉ số vận hành chính" className="grid grid-cols-2 gap-4 lg:grid-cols-4">
             <Kpi label="Ca đang chờ khám (ngoại trú)" value={opd.total} big={kpiNumber} />
             <Kpi label="BN đang nằm (nội trú)" value={inh.currentlyIn} big={kpiNumber} />
-            <Kpi label="BN đã xuất viện (trong dữ liệu)" value={inh.discharged} big={kpiNumber} />
+            {/* #49 — ô "BN đã xuất viện" link sang danh sách ra viện #45 để khép luồng. */}
+            <Kpi
+              label="BN đã xuất viện (trong dữ liệu)"
+              value={inh.discharged}
+              big={kpiNumber}
+              href="/danh-sach-ra-vien"
+              hrefLabel="Xem danh sách ra viện →"
+            />
             <Kpi
               label="Tổng BN nội trú (trong dữ liệu)"
               value={inh.total}
@@ -480,13 +488,37 @@ export function OpsDashboard() {
   );
 }
 
-function Kpi({ label, value, big }: { label: string; value: number; big: string }) {
-  return (
-    <div className="min-w-0 rounded-md border border-slate-200 bg-white p-4">
+function Kpi({
+  label,
+  value,
+  big,
+  href,
+  hrefLabel,
+}: {
+  label: string;
+  value: number;
+  big: string;
+  href?: string;
+  hrefLabel?: string;
+}) {
+  const body = (
+    <>
       <p className={`font-bold text-slate-900 ${big}`}>{value}</p>
       <p className="mt-1 min-w-0 break-words text-sm text-slate-600">{label}</p>
-    </div>
+      {href && hrefLabel ? <p className="mt-1 text-sm font-semibold text-teal-700">{hrefLabel}</p> : null}
+    </>
   );
+  if (href) {
+    return (
+      <Link
+        href={href}
+        className="block min-w-0 rounded-md border border-slate-200 bg-white p-4 hover:border-teal-700"
+      >
+        {body}
+      </Link>
+    );
+  }
+  return <div className="min-w-0 rounded-md border border-slate-200 bg-white p-4">{body}</div>;
 }
 
 function GroupTable({
