@@ -13,7 +13,7 @@ export function LoadingState({ label = 'Đang tải...' }: { label?: string }) {
 
 export function EmptyState({ title = 'Chưa có dữ liệu', description, action }: { title?: string | undefined; description?: string | undefined; action?: ReactNode }) {
   return (
-    <div className="flex min-h-[160px] flex-col items-center justify-center gap-2 py-8 text-center">
+    <div role="status" className="flex min-h-[160px] flex-col items-center justify-center gap-2 py-8 text-center">
       <span aria-hidden="true" className="text-2xl">🗂️</span>
       <p className="text-sm font-medium text-slate-800">{title}</p>
       {description ? <p className="max-w-md text-sm text-slate-600">{description}</p> : null}

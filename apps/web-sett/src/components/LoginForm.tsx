@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { AppAlert } from '@his-next/ui-web';
 import { AppButton } from '@his-next/ui-web';
+import { AccessibilityToolbar } from './AccessibilityToolbar';
 
 const SSO_URL = process.env.NEXT_PUBLIC_SSO_URL ?? 'http://127.0.0.1:5208';
 
@@ -40,7 +41,11 @@ export function LoginForm() {
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center px-4 py-8">
+    <main className="flex min-h-screen flex-col px-4 py-8">
+      <div className="mx-auto w-full max-w-md">
+        <AccessibilityToolbar />
+      </div>
+      <div className="flex flex-1 items-center justify-center">
       <div className="w-full max-w-md rounded-lg border border-slate-200 bg-white p-6 shadow-md">
         <h1 className="text-xl font-bold text-slate-900">Sett — Kế toán viện phí</h1>
         <p className="mt-1 text-sm text-slate-600">
@@ -96,6 +101,7 @@ export function LoginForm() {
             </p>
           </div>
         </div>
+      </div>
       </div>
     </main>
   );

@@ -169,7 +169,7 @@ export function ItemizedStatement({ initialVisitNo = '' }: { initialVisitNo?: st
         </div>
       ) : null}
 
-      {loading ? <p className="mt-4 text-sm text-slate-600">Đang tra cứu đơn hàng qua Sett.API...</p> : null}
+      {loading ? <p role="status" className="mt-4 text-sm text-slate-600">Đang tra cứu đơn hàng qua Sett.API...</p> : null}
 
       {orders && searchedKeys ? (
         <>
@@ -256,7 +256,7 @@ export function ItemizedStatement({ initialVisitNo = '' }: { initialVisitNo?: st
           <h2 className="text-lg font-semibold text-slate-900">
             Chi tiết từng dòng phí{detailOrderNo ? ` — đơn ${detailOrderNo}` : ''}
           </h2>
-          {detailLoading ? <p className="mt-2 text-sm text-slate-600">Đang tải chi tiết...</p> : null}
+          {detailLoading ? <p role="status" className="mt-2 text-sm text-slate-600">Đang tải chi tiết...</p> : null}
           <div className="mt-2 overflow-x-auto">
             <AppTable
               caption="Chi tiết từng dòng phí của đơn hàng"

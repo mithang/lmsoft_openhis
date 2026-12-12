@@ -143,7 +143,7 @@ export function DrugUsageDictionary() {
           {yplx ? ` — loại ${yplxLabel(yplx)}` : ''}
         </p>
         <div data-testid="drug-usage-board" className="mt-3">
-          {usageLoading && <p data-testid="drug-usage-loading">Đang tải danh mục cách dùng…</p>}
+          {usageLoading && <p data-testid="drug-usage-loading" role="status">Đang tải danh mục cách dùng…</p>}
           {usageError && (
             <p data-testid="drug-usage-error" role="alert" className="text-sm text-red-700">
               {usageError}
@@ -216,7 +216,7 @@ export function DrugUsageDictionary() {
           chủ đạo của dạng bào chế (loại chiếm đa số cách dùng kèm theo).
         </p>
         <div data-testid="drug-formulation-board" className="mt-3">
-          {formLoading && <p data-testid="drug-formulation-loading">Đang tải quan hệ dạng bào chế…</p>}
+          {formLoading && <p data-testid="drug-formulation-loading" role="status">Đang tải quan hệ dạng bào chế…</p>}
           {formError && (
             <p data-testid="drug-formulation-error" role="alert" className="text-sm text-red-700">
               {formError}

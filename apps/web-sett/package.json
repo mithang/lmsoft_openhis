@@ -12,6 +12,7 @@
   },
   "description": "Portal Sett Next.js — Kế toán viện phí (đợt cuối, phạm vi hạn chế: login + shell + probe trạng thái + dữ liệu đăng ký thật qua Sett.API; dữ liệu viện phí nghiệp vụ BLOCKED-JWT / BLOCKED-NO-API, xem ROUTE-INVENTORY.md).",
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@playwright/test": "1.55.0",
     "@types/node": "^24.0.0",
     "@types/react": "^19.2.0",

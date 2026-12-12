@@ -221,10 +221,10 @@ export function PatientLookup({ initialCode = '' }: { initialCode?: string }) {
         </div>
       ) : null}
 
-      {loading ? <p className="mt-4 text-sm text-slate-600">Đang tra cứu qua Sett.API — hồ sơ đăng ký, đơn hàng, nội trú, xét nghiệm...</p> : null}
+      {loading ? <p role="status" className="mt-4 text-sm text-slate-600">Đang tra cứu qua Sett.API — hồ sơ đăng ký, đơn hàng, nội trú, xét nghiệm...</p> : null}
 
       {sections && searchedCode ? (
-        <div data-testid="patient-lookup-result" className="mt-4 flex flex-col gap-6">
+        <div data-testid="patient-lookup-result" aria-live="polite" className="mt-4 flex flex-col gap-6">
           <PrintHeader title="Tra cứu bệnh nhân" />
           <p className="text-sm text-slate-600">
             Kết quả tra cứu cho mã <strong className="text-slate-900">{searchedCode}</strong> (dữ liệu thật từ Sett.API

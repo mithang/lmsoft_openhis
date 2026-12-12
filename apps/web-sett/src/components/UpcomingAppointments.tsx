@@ -172,7 +172,7 @@ export function UpcomingAppointments({ initialCode = '' }: { initialCode?: strin
         </div>
       ) : null}
 
-      {loading ? <p className="mt-4 text-sm text-slate-600">Đang tra cứu qua Sett.API — hồ sơ đăng ký rồi đăng ký chờ khám theo từng mã khám bệnh...</p> : null}
+      {loading ? <p role="status" className="mt-4 text-sm text-slate-600">Đang tra cứu qua Sett.API — hồ sơ đăng ký rồi đăng ký chờ khám theo từng mã khám bệnh...</p> : null}
 
       {upcoming && searchedCode ? (
         <div data-testid="upcoming-appointments-result" className="mt-4">

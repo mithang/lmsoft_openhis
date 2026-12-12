@@ -151,13 +151,13 @@ export function QueueBoard() {
       ) : null}
 
       {loading && rows === null ? (
-        <p data-testid="queue-loading" className="mt-4 text-sm text-slate-600">
+        <p data-testid="queue-loading" role="status" className="mt-4 text-sm text-slate-600">
           Đang tải bảng hàng đợi...
         </p>
       ) : null}
 
       {!loading && rows !== null && visibleRows.length === 0 ? (
-        <div data-testid="queue-empty" className="mt-4 rounded-md border border-slate-200 bg-white p-4">
+        <div data-testid="queue-empty" role="status" className="mt-4 rounded-md border border-slate-200 bg-white p-4">
           <p className="font-semibold text-slate-900">Không có ca chờ khám</p>
           <p className="mt-1 text-sm text-slate-600">
             {appliedKeyword
@@ -189,10 +189,8 @@ export function QueueBoard() {
                   const calledAt = called[key];
                   return (
                     <li key={key} data-testid="queue-row" className="flex min-w-0 items-start gap-3 px-4 py-3">
-                      <span
-                        aria-label={`Số thứ tự ${r.queno ?? '—'}`}
-                        className="w-12 shrink-0 text-center text-4xl font-bold leading-none text-teal-800"
-                      >
+                      <span className="w-12 shrink-0 text-center text-4xl font-bold leading-none text-teal-800">
+                        <span className="sr-only">Số thứ tự: </span>
                         {r.queno ?? '—'}
                       </span>
                       <span className="min-w-0 flex-1">

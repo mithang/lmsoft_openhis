@@ -253,7 +253,7 @@ export function LisReportSearch({ initialMzh = '' }: { initialMzh?: string }) {
           <h2 className="text-lg font-semibold text-slate-900">
             Chi tiết báo cáo xét nghiệm{detailSqdh ? ` — số phiếu ${detailSqdh}` : ''}
           </h2>
-          {detailLoading ? <p className="mt-2 text-sm text-slate-600">Đang tải chi tiết...</p> : null}
+          {detailLoading ? <p role="status" className="mt-2 text-sm text-slate-600">Đang tải chi tiết...</p> : null}
           <div className="mt-2 overflow-x-auto">
             <AppTable
               caption="Chi tiết báo cáo xét nghiệm"

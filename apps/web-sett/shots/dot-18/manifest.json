@@ -1,0 +1,49 @@
+{
+  "generatedAt": "2026-12-12",
+  "round": "dot-18",
+  "note": "Chi /login — khong login duoc (tai khoan demo Locked=1 sau su co E2E); cac trang can login cho parent mo khoa.",
+  "shots": [
+    {
+      "route": "/login [default]",
+      "viewport": "1440x900",
+      "file": "desktop/00-login-default.png",
+      "overflowX": 0,
+      "ts": 1797041531.797
+    },
+    {
+      "route": "/login [font150]",
+      "viewport": "1440x900",
+      "file": "desktop/00-login-font150.png",
+      "overflowX": 0,
+      "ts": 1797041534.516
+    },
+    {
+      "route": "/login [hc]",
+      "viewport": "1440x900",
+      "file": "desktop/00-login-hc.png",
+      "overflowX": 0,
+      "ts": 1797041537.069
+    },
+    {
+      "route": "/login [default]",
+      "viewport": "390x844",
+      "file": "mobile/00-login-default.png",
+      "overflowX": 0,
+      "ts": 1797041539.83
+    },
+    {
+      "route": "/login [font150]",
+      "viewport": "390x844",
+      "file": "mobile/00-login-font150.png",
+      "overflowX": 0,
+      "ts": 1797041542.16
+    },
+    {
+      "route": "/login [hc]",
+      "viewport": "390x844",
+      "file": "mobile/00-login-hc.png",
+      "overflowX": 0,
+      "ts": 1797041544.38
+    }
+  ]
+}

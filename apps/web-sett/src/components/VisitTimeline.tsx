@@ -170,7 +170,7 @@ export function VisitTimeline() {
         </div>
       ) : null}
 
-      {loading ? <p className="mt-4 text-sm text-slate-600">Đang tra cứu qua Sett.API — hồ sơ đăng ký rồi đăng ký chờ khám theo từng lần khám...</p> : null}
+      {loading ? <p role="status" className="mt-4 text-sm text-slate-600">Đang tra cứu qua Sett.API — hồ sơ đăng ký rồi đăng ký chờ khám theo từng lần khám...</p> : null}
 
       {entries && searchedCode ? (
         <div data-testid="visit-timeline-result" className="mt-4">

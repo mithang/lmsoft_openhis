@@ -1,6 +1,8 @@
 import { Shell } from '@/components/Shell';
 import { requireOperator } from '@/lib/require-operator';
 import {
+  A11Y_GUIDE_STEPS,
+  A11Y_LIMITS,
   BEFORE_VISIT_DOCS,
   BHYT_DOCS,
   BHYT_INVALID_CASES,
@@ -49,6 +51,7 @@ const TOC = [
   { href: '#nam-vien', label: '2. Nằm viện và thăm bệnh' },
   { href: '#bhyt', label: '3. Bảo hiểm y tế (NĐ 188/2025)' },
   { href: '#faq-lien-he', label: '4. Câu hỏi thường gặp và liên hệ' },
+  { href: '#tro-nang', label: '5. Trợ năng (cỡ chữ, tương phản cao, screen reader)' },
 ];
 
 export default async function PatientGuidePage() {
@@ -184,6 +187,29 @@ export default async function PatientGuidePage() {
           <p className="mt-3 text-sm text-slate-600">
             Tổng số mục đang chờ bệnh viện cung cấp trên trang này: {PENDING_FIELDS.length}.
           </p>
+        </section>
+
+        <section id="tro-nang" aria-labelledby="h-tro-nang" className="mt-6 scroll-mt-4 rounded-md border border-slate-200 bg-white p-4">
+          <h2 id="h-tro-nang" className="text-lg font-semibold text-slate-900">
+            5. Trợ năng — cỡ chữ lớn, tương phản cao, screen reader
+          </h2>
+          <p className="mt-1 text-sm text-slate-600">
+            Mục “Trợ năng” ở đầu mỗi trang (cả trang đăng nhập) cho phép chỉnh cỡ chữ, bật tương phản cao
+            và chế độ tối. Lựa chọn được lưu trên máy này, không cần tài khoản.
+          </p>
+          <ol className="mt-3 list-decimal space-y-2 pl-5 text-sm text-slate-700">
+            {A11Y_GUIDE_STEPS.map((s) => (
+              <li key={s.title}>
+                <span className="font-semibold text-slate-900">{s.title}:</span> {s.detail}
+              </li>
+            ))}
+          </ol>
+          <h3 className="mt-4 font-semibold text-slate-900">Giới hạn thật — cần biết trước khi dùng</h3>
+          <ul className="mt-1 list-disc space-y-1 pl-5 text-sm text-slate-700">
+            {A11Y_LIMITS.map((l) => (
+              <li key={l}>{l}</li>
+            ))}
+          </ul>
         </section>
 
         <section aria-labelledby="h-gioi-han" className="mt-6 rounded-md border border-slate-200 bg-white p-4">
