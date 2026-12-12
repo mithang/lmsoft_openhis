@@ -1,0 +1,197 @@
+'use client';
+
+import { useRef, useState } from 'react';
+import { AppButton, AppTable } from '@his-next/ui-web';
+
+/**
+ * Tra cứu bộ phận nhà thuốc theo thuốc — dữ liệu THẬT qua BFF
+ * /api/pds/pharmacy-departments (dot-73 #82, mở lại #39 đợt 4).
+ * Nhập ypId trực tiếp, hoặc tìm thuốc theo tên/mã để lấy ypId thật
+ * (qua /api/pds/medicines). Chỉ đọc.
+ */
+interface MedicinePick {
+  ypId: number | null;
+  ypCode: string | null;
+  ypmc: string | null;
+  ypgg: string | null;
+  zxdw: string | null;
+}
+
+interface DeptRow {
+  yfbmId: number | null;
+  yfbmmc: string | null;
+  yfbmCode: string | null;
+  mzzybz: string | null;
+  yjbmjb: number | null;
+  ksCode: string | null;
+  zt: string | null;
+}
+
+interface DeptResult {
+  ypId: string;
+  drug: MedicinePick | null;
+  rows: DeptRow[];
+  total: number;
+  notes: string[];
+}
+
+export function PharmacyDeptSearch() {
+  const [ypId, setYpId] = useState('');
+  const [drugKeyword, setDrugKeyword] = useState('');
+  const [picks, setPicks] = useState<MedicinePick[] | null>(null);
+  const [pickLoading, setPickLoading] = useState(false);
+  const [result, setResult] = useState<DeptResult | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const seqRef = useRef(0);
+
+  async function searchDrug() {
+    const q = drugKeyword.trim();
+    if (!q) return;
+    setPickLoading(true);
+    setPicks(null);
+    try {
+      const res = await fetch(`/api/pds/medicines?keyword=${encodeURIComponent(q)}&pageSize=10`);
+      const json = (await res.json()) as { ok: boolean; error?: string; rows?: MedicinePick[] };
+      if (!json.ok) setError(json.error ?? 'Không tải được danh mục thuốc');
+      else setPicks(json.rows ?? []);
+    } catch {
+      setError('Không kết nối được máy chủ BFF, vui lòng thử lại');
+    } finally {
+      setPickLoading(false);
+    }
+  }
+
+  async function lookup(id: string) {
+    const seq = ++seqRef.current;
+    const isLatest = () => seq === seqRef.current;
+    setLoading(true);
+    setError(null);
+    setResult(null);
+    try {
+      const res = await fetch(`/api/pds/pharmacy-departments?ypId=${encodeURIComponent(id)}`);
+      const json = (await res.json()) as { ok: boolean; error?: string } & Partial<DeptResult>;
+      if (!isLatest()) return;
+      if (!json.ok) setError(json.error ?? 'Không tải được bộ phận nhà thuốc');
+      else setResult(json as DeptResult);
+    } catch {
+      if (isLatest()) setError('Không kết nối được máy chủ BFF, vui lòng thử lại');
+    } finally {
+      if (isLatest()) setLoading(false);
+    }
+  }
+
+  function onSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!/^\d+$/.test(ypId.trim())) {
+      setError('ypId phải là số (ví dụ: 980).');
+      return;
+    }
+    void lookup(ypId.trim());
+  }
+
+  return (
+    <div className="mt-4">
+      <form onSubmit={onSubmit} className="flex flex-col gap-4 rounded-md border border-slate-200 bg-white p-4" role="search">
+        <label className="flex flex-col gap-1 text-sm font-medium text-slate-800">
+          Mã thuốc nội bộ (ypId)
+          <input
+            value={ypId}
+            onChange={(e) => setYpId(e.target.value)}
+            placeholder="Ví dụ: 980"
+            inputMode="numeric"
+            className="min-h-[44px] rounded-md border border-slate-300 px-3 text-base outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-600"
+          />
+        </label>
+        <div>
+          <AppButton type="submit" disabled={loading}>
+            {loading ? 'Đang tải…' : 'Tra cứu bộ phận nhà thuốc'}
+          </AppButton>
+        </div>
+      </form>
+
+      <div className="mt-4 rounded-md border border-slate-200 bg-white p-4">
+        <h2 className="font-semibold text-slate-900">Chưa biết ypId? Tìm thuốc để lấy ypId</h2>
+        <div className="mt-2 flex flex-col gap-2 sm:flex-row">
+          <input
+            value={drugKeyword}
+            onChange={(e) => setDrugKeyword(e.target.value)}
+            placeholder="Tên / mã / mã PY thuốc, ví dụ: Hong hoa"
+            aria-label="Tìm thuốc theo tên hoặc mã"
+            className="min-h-[44px] flex-1 rounded-md border border-slate-300 px-3 text-base outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-600"
+          />
+          <AppButton type="button" variant="secondary" disabled={pickLoading || !drugKeyword.trim()} onClick={() => void searchDrug()}>
+            {pickLoading ? 'Đang tìm…' : 'Tìm thuốc'}
+          </AppButton>
+        </div>
+        {picks && picks.length === 0 ? (
+          <p className="mt-2 text-sm text-slate-600">Không tìm thấy thuốc nào khớp — thử từ khóa khác.</p>
+        ) : picks ? (
+          <ul className="mt-2 space-y-1" data-testid="dept-picks">
+            {picks.map((m) => (
+              <li key={String(m.ypId)}>
+                <button
+                  type="button"
+                  className="w-full rounded-md border border-slate-200 px-3 py-2 text-left text-sm text-slate-800 hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-teal-600"
+                  onClick={() => {
+                    setYpId(String(m.ypId ?? ''));
+                    void lookup(String(m.ypId ?? ''));
+                  }}
+                >
+                  {m.ypmc} <span className="font-mono text-slate-500">({m.ypCode})</span> — ypId{' '}
+                  <strong>{m.ypId}</strong>
+                  {m.ypgg ? ` · ${m.ypgg}` : ''}
+                  {m.zxdw ? ` · ${m.zxdw}` : ''}
+                </button>
+              </li>
+            ))}
+          </ul>
+        ) : null}
+      </div>
+
+      {error ? (
+        <div role="alert" className="mt-4 rounded-md border border-red-200 bg-red-50 p-4 text-sm text-red-800" data-testid="dept-error">
+          {error}
+        </div>
+      ) : null}
+
+      {result ? (
+        <div className="mt-4">
+          <p className="text-sm text-slate-700" data-testid="dept-summary">
+            ypId <strong>{result.ypId}</strong>
+            {result.drug ? (
+              <>
+                {' '}— {result.drug.ypmc} <span className="font-mono">({result.drug.ypCode})</span>
+              </>
+            ) : (
+              ' — không tìm thấy thuốc này trong danh mục (chỉ tra bộ phận theo ypId đã nhập)'
+            )}
+            : <strong>{result.total}</strong> bộ phận nhà thuốc được ủy quyền.
+          </p>
+          <div className="mt-3">
+            <AppTable<DeptRow>
+              caption="Danh sách bộ phận nhà thuốc theo thuốc"
+              columns={[
+                { key: 'yfbmmc', header: 'Bộ phận nhà thuốc', render: (r) => r.yfbmmc ?? '—' },
+                { key: 'yfbmCode', header: 'Mã dược', render: (r) => <span className="whitespace-nowrap font-mono">{r.yfbmCode ?? '—'}</span> },
+                { key: 'mzzybz', header: 'Ngoại trú/nội trú', render: (r) => r.mzzybz ?? '—' },
+                { key: 'yjbmjb', header: 'Cấp', align: 'center', render: (r) => (r.yjbmjb == null ? '—' : String(r.yjbmjb)) },
+                { key: 'ksCode', header: 'Mã khoa', render: (r) => r.ksCode ?? '—' },
+                { key: 'zt', header: 'Trạng thái', render: (r) => (r.zt === '1' ? 'Đang dùng' : (r.zt ?? '—')) },
+              ]}
+              rows={result.rows}
+              emptyTitle="Thuốc này chưa được ủy quyền cho dược nào"
+              emptyDescription="Danh sách rỗng thật — không phải lỗi. Thử ypId khác."
+              getRowKey={(r) => r.yfbmCode ?? String(r.yfbmId)}
+            />
+          </div>
+          <ul className="mt-4 list-disc space-y-1 pl-5 text-sm text-slate-600">
+            {result.notes.map((n) => (
+              <li key={n}>{n}</li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+    </div>
+  );
+}
