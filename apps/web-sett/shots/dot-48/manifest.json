@@ -1,0 +1,22 @@
+{
+  "round": "dot-48",
+  "feature": "In/PDF (#18) + CSV (#28) sang danh sach ra vien #45",
+  "route": "/danh-sach-ra-vien",
+  "viewports": {
+    "desktop": [
+      1440,
+      900
+    ],
+    "mobile": [
+      390,
+      844
+    ]
+  },
+  "max_horizontal_overflow_px": 0,
+  "shots": [
+    "desktop/01-danh-sach-ra-vien.png",
+    "desktop/01-danh-sach-ra-vien-full.png",
+    "mobile/01-danh-sach-ra-vien.png",
+    "mobile/01-danh-sach-ra-vien-full.png"
+  ]
+}
