@@ -23,6 +23,7 @@ const NAV: { href: string; label: string; note?: string }[] = [
   { href: '/sso-index', label: 'Cổng SSO (giao diện cũ)' },
   { href: '/privacy', label: 'Cổng công việc' },
   { href: '/quan-tri/menu', label: 'Quản trị menu', note: 'SysModule' },
+  { href: '/quan-tri/menu/dong-bo', label: 'Đồng bộ menu', note: 'SysModule' },
   { href: '/quan-tri/vai-tro', label: 'Vai trò hệ thống', note: 'SysRole' },
   { href: '/quan-tri/nguoi-dung', label: 'Người dùng', note: 'SysUser' },
   { href: '/quan-tri/nguoi-dung/chon', label: 'Chọn người dùng', note: 'Selector' },

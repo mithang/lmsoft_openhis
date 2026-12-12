@@ -66,6 +66,8 @@ const NAV: { group: string; items: { href: string; label: string; note?: string 
       { href: '/du-lieu-co-ban/phuong-thuc-tra-tien-mat', label: 'Phương thức trả tiền mặt', note: 'GetSysForCashPayList' },
       { href: '/du-lieu-co-ban/sys-items', label: 'Sys_Items — từ điển dùng chung', note: 'GetItemDetailsList' },
       { href: '/du-lieu-co-ban/ma-loi', label: 'Map mã lỗi', note: 'GetSysFailedCodeMessageMapList' },
+      { href: '/danh-muc-thuoc', label: 'Danh mục thuốc', note: 'BaseData/GetMedicineList' },
+      { href: '/danh-muc-thu-phi', label: 'Danh mục thu phí', note: 'BaseData/GetChargeItemPage' },
     ],
   },
   {
