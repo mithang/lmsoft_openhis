@@ -1,0 +1,92 @@
+{
+  "feature": "#22 kiosk tu phuc vu (dot-31)",
+  "routes": [
+    "/kiosk",
+    "/kiosk/tra-cuu",
+    "/kiosk/hang-doi",
+    "/hang-doi-kham (hoi quy QueueBoard)"
+  ],
+  "code": "2410120860003 (mzh ca cho); kh 10000 tra registration rong that (xem bao cao)",
+  "shots": [
+    {
+      "name": "desktop-kiosk",
+      "viewport": "1440x900",
+      "overflow_px": 0,
+      "files": [
+        "/home/hatch/workspace/openhis-next-wt-dot31/apps/web-sett/shots/dot-31/desktop-kiosk.png"
+      ]
+    },
+    {
+      "name": "mobile-kiosk",
+      "viewport": "390x844",
+      "overflow_px": 0,
+      "files": [
+        "/home/hatch/workspace/openhis-next-wt-dot31/apps/web-sett/shots/dot-31/mobile-kiosk.png"
+      ]
+    },
+    {
+      "name": "desktop-kiosk-tra-cuu",
+      "viewport": "1440x900",
+      "overflow_px": 0,
+      "files": [
+        "/home/hatch/workspace/openhis-next-wt-dot31/apps/web-sett/shots/dot-31/desktop-kiosk-tra-cuu.png"
+      ]
+    },
+    {
+      "name": "mobile-kiosk-tra-cuu",
+      "viewport": "390x844",
+      "overflow_px": 0,
+      "files": [
+        "/home/hatch/workspace/openhis-next-wt-dot31/apps/web-sett/shots/dot-31/mobile-kiosk-tra-cuu.png"
+      ]
+    },
+    {
+      "name": "desktop-kiosk-tra-cuu-result",
+      "viewport": "1440x900",
+      "overflow_px": 0,
+      "files": [
+        "/home/hatch/workspace/openhis-next-wt-dot31/apps/web-sett/shots/dot-31/desktop-kiosk-tra-cuu-result.png"
+      ]
+    },
+    {
+      "name": "mobile-kiosk-tra-cuu-result",
+      "viewport": "390x844",
+      "overflow_px": 0,
+      "files": [
+        "/home/hatch/workspace/openhis-next-wt-dot31/apps/web-sett/shots/dot-31/mobile-kiosk-tra-cuu-result.png"
+      ]
+    },
+    {
+      "name": "desktop-kiosk-hang-doi",
+      "viewport": "1440x900",
+      "overflow_px": 0,
+      "files": [
+        "/home/hatch/workspace/openhis-next-wt-dot31/apps/web-sett/shots/dot-31/desktop-kiosk-hang-doi.png"
+      ]
+    },
+    {
+      "name": "mobile-kiosk-hang-doi",
+      "viewport": "390x844",
+      "overflow_px": 0,
+      "files": [
+        "/home/hatch/workspace/openhis-next-wt-dot31/apps/web-sett/shots/dot-31/mobile-kiosk-hang-doi.png"
+      ]
+    },
+    {
+      "name": "desktop-hang-doi-kham",
+      "viewport": "1440x900",
+      "overflow_px": 0,
+      "files": [
+        "/home/hatch/workspace/openhis-next-wt-dot31/apps/web-sett/shots/dot-31/desktop-hang-doi-kham.png"
+      ]
+    },
+    {
+      "name": "mobile-hang-doi-kham",
+      "viewport": "390x844",
+      "overflow_px": 0,
+      "files": [
+        "/home/hatch/workspace/openhis-next-wt-dot31/apps/web-sett/shots/dot-31/mobile-hang-doi-kham.png"
+      ]
+    }
+  ]
+}

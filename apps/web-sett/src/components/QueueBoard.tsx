@@ -22,6 +22,8 @@ import {
 } from '@/lib/offline-snapshot';
 import { deptLabel, filterQueueRows, groupQueueByDept, queueRowKey } from '@/lib/queue-board';
 import type { QueueRow } from '@/lib/queue-board';
+import { maskPatientName } from '@/lib/kiosk';
+import { QueueTicketButton } from './QueueTicketButton';
 
 /**
  * Bảng hàng đợi khám ngoại trú — dữ liệu THẬT qua BFF /api/sett/registration
@@ -48,6 +50,13 @@ import type { QueueRow } from '@/lib/queue-board';
  * /khoa-dang-kham — lọc client-side SAU khi fetch, cùng với lọc keyword
  * (không có khoa thì hành vi mặc định không đổi). CSV #28 chỉ xuất các
  * dòng đang hiển thị nên tự đúng khi lọc theo khoa.
+ *
+ * Chế độ kiosk #22 (dot-31): prop kiosk=true — ẨN panel "Gọi số bằng giọng
+ * nói" (thao tác nhân viên), ẨN nút Xuất CSV, ẨN ô tìm nhanh theo tên (tránh
+ * lộ danh sách khi gõ tên người khác — chỉ còn lọc ?khoa= nếu có), tên BN
+ * hiện đã che (maskPatientName), mỗi dòng có nút "In phiếu số chờ". Giữ tự
+ * làm mới 30 giây + queno lớn. Mặc định kiosk=false: hành vi trang thường
+ * không đổi (dot-27/dot-28 nguyên vẹn).
  */
 const AUTO_REFRESH_MS = 30_000;
 
@@ -70,7 +79,7 @@ function playAttentionChime(ctx: AudioContext) {
   });
 }
 
-export function QueueBoard({ initialDept = '' }: { initialDept?: string }) {
+export function QueueBoard({ initialDept = '', kiosk = false }: { initialDept?: string; kiosk?: boolean }) {
   const [rows, setRows] = useState<QueueRow[] | null>(null);
   const [total, setTotal] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
@@ -293,39 +302,47 @@ export function QueueBoard({ initialDept = '' }: { initialDept?: string }) {
             Đang lọc theo khoa: {deptFilter} — {visibleRows.length} ca
           </p>
           <Link
-            href="/hang-doi-kham"
+            href={kiosk ? '/kiosk/hang-doi' : '/hang-doi-kham'}
             className="inline-block min-h-[44px] rounded-md border border-teal-700 px-3 py-2 text-sm font-semibold text-teal-800"
           >
             Xóa lọc
           </Link>
-          <Link href="/khoa-dang-kham" className="text-sm font-medium text-teal-700 hover:underline">
-            ← Về danh sách khoa
-          </Link>
+          {kiosk ? null : (
+            <Link href="/khoa-dang-kham" className="text-sm font-medium text-teal-700 hover:underline">
+              ← Về danh sách khoa
+            </Link>
+          )}
         </div>
       ) : null}
       <form
         onSubmit={onSearch}
-        role="search"
+        role={kiosk ? undefined : 'search'}
         className="flex flex-col gap-3 rounded-md border border-slate-200 bg-white p-4"
       >
-        <label className="flex min-w-0 flex-col gap-1 text-sm font-medium text-slate-800">
-          Tìm nhanh theo tên / số khám bệnh / số bệnh án / mã pinyin
-          <input
-            value={keyword}
-            onChange={(e) => setKeyword(e.target.value)}
-            placeholder="Ví dụ: A Binh, AB (mã pinyin), 2410120860003..."
-            aria-label="Tìm nhanh theo tên, số khám bệnh, số bệnh án hoặc mã pinyin"
-            className="min-h-[44px] min-w-0 rounded-md border border-slate-300 px-3 text-base outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-600"
-          />
-        </label>
+        {/* Chế độ kiosk #22: ẨN ô tìm nhanh theo tên — gõ tên người khác sẽ lộ
+            danh sách BN chung trên màn hình công khai. Chỉ còn lọc ?khoa= (nếu có). */}
+        {kiosk ? null : (
+          <label className="flex min-w-0 flex-col gap-1 text-sm font-medium text-slate-800">
+            Tìm nhanh theo tên / số khám bệnh / số bệnh án / mã pinyin
+            <input
+              value={keyword}
+              onChange={(e) => setKeyword(e.target.value)}
+              placeholder="Ví dụ: A Binh, AB (mã pinyin), 2410120860003..."
+              aria-label="Tìm nhanh theo tên, số khám bệnh, số bệnh án hoặc mã pinyin"
+              className="min-h-[44px] min-w-0 rounded-md border border-slate-300 px-3 text-base outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-600"
+            />
+          </label>
+        )}
         <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="submit"
-            disabled={loading}
-            className="min-h-[44px] rounded-md bg-teal-700 px-4 text-sm font-semibold text-white disabled:opacity-50"
-          >
-            {loading ? 'Đang tải...' : 'Tìm'}
-          </button>
+          {kiosk ? null : (
+            <button
+              type="submit"
+              disabled={loading}
+              className="min-h-[44px] rounded-md bg-teal-700 px-4 text-sm font-semibold text-white disabled:opacity-50"
+            >
+              {loading ? 'Đang tải...' : 'Tìm'}
+            </button>
+          )}
           <button
             type="button"
             disabled={loading}
@@ -372,19 +389,24 @@ export function QueueBoard({ initialDept = '' }: { initialDept?: string }) {
         </div>
       ) : null}
 
-      {/* Xuất CSV — tính năng #28: chỉ các dòng ĐANG HIỂN THỊ (đã lọc theo từ khóa). */}
-      <CsvExportButton
-        csv={buildCsvDocument({
-          source: 'Bảng hàng đợi khám ngoại trú (/hang-doi-kham)',
-          sections: [queueRowsToSection(visibleRows)],
-        })}
-        fileName={csvFileName('hang-doi-kham')}
-        hasData={visibleRows.length > 0}
-        loading={loading}
-        error={error !== null}
-      />
+      {/* Xuất CSV — tính năng #28: chỉ các dòng ĐANG HIỂN THỊ (đã lọc theo từ khóa).
+          Chế độ kiosk #22: ẨN — file CSV chứa tên BN đầy đủ, không xuất từ màn hình công khai. */}
+      {kiosk ? null : (
+        <CsvExportButton
+          csv={buildCsvDocument({
+            source: 'Bảng hàng đợi khám ngoại trú (/hang-doi-kham)',
+            sections: [queueRowsToSection(visibleRows)],
+          })}
+          fileName={csvFileName('hang-doi-kham')}
+          hasData={visibleRows.length > 0}
+          loading={loading}
+          error={error !== null}
+        />
+      )}
 
-      {/* Gọi số #23 — chế độ màn hình phòng chờ (pattern LineQ/BridgeERP). */}
+      {/* Gọi số #23 — chế độ màn hình phòng chờ (pattern LineQ/BridgeERP).
+          Chế độ kiosk #22: ẨN toàn bộ panel — gọi số là thao tác nhân viên. */}
+      {kiosk ? null : (
       <section
         data-testid="call-number-panel"
         aria-label="Gọi số bằng giọng nói"
@@ -531,6 +553,7 @@ export function QueueBoard({ initialDept = '' }: { initialDept?: string }) {
           bấm “Bật âm thanh” một lần trước khi gọi số.
         </p>
       </section>
+      )}
 
       {error ? (
         <div className="mt-4">
@@ -564,7 +587,7 @@ export function QueueBoard({ initialDept = '' }: { initialDept?: string }) {
           {deptFilterActive ? (
             <p className="mt-3">
               <Link
-                href="/hang-doi-kham"
+                href={kiosk ? '/kiosk/hang-doi' : '/hang-doi-kham'}
                 className="inline-block min-h-[44px] rounded-md border border-teal-700 px-3 py-2 text-sm font-semibold text-teal-800"
               >
                 Xóa lọc
@@ -602,7 +625,7 @@ export function QueueBoard({ initialDept = '' }: { initialDept?: string }) {
                       </span>
                       <span className="min-w-0 flex-1">
                         <span className="block break-words text-base font-semibold text-slate-900">
-                          {r.brxm ?? '—'}
+                          {kiosk ? maskPatientName(r.brxm) : (r.brxm ?? '—')}
                         </span>
                         <span className="mt-0.5 block break-words text-sm text-slate-600">
                           {r.ysxm ? `BS ${r.ysxm}` : 'Chưa phân bác sĩ'} · {formatDateTimeVi(r.ghsj)}
@@ -619,14 +642,27 @@ export function QueueBoard({ initialDept = '' }: { initialDept?: string }) {
                             Đã gọi {calledAt}
                           </span>
                         ) : null}
-                        <button
-                          type="button"
-                          onClick={() => callNumber(r)}
-                          aria-label={`Gọi số ${r.queno ?? ''} bệnh nhân ${r.brxm ?? ''}`}
-                          className="min-h-[44px] rounded-md border border-slate-300 px-3 text-sm font-semibold text-slate-800"
-                        >
-                          Gọi số
-                        </button>
+                        {kiosk ? (
+                          <QueueTicketButton
+                            ticket={{
+                              queno: r.queno,
+                              ksmc: r.ksmc,
+                              ysxm: r.ysxm,
+                              ghsj: r.ghsj,
+                              code: r.mzh,
+                            }}
+                            testId="queue-ticket-button"
+                          />
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => callNumber(r)}
+                            aria-label={`Gọi số ${r.queno ?? ''} bệnh nhân ${r.brxm ?? ''}`}
+                            className="min-h-[44px] rounded-md border border-slate-300 px-3 text-sm font-semibold text-slate-800"
+                          >
+                            Gọi số
+                          </button>
+                        )}
                       </span>
                     </li>
                   );
@@ -637,10 +673,12 @@ export function QueueBoard({ initialDept = '' }: { initialDept?: string }) {
         </div>
       ) : null}
 
-      <p className="mt-4 text-xs text-slate-500">
-        Nút “Gọi số” chỉ hiển thị lượt gọi trên màn hình này, không ghi vào cơ sở dữ liệu — đổi trạng thái
-        check-in cần ghi đăng ký mới (BLOCKED-NO-API `sett-register`, chỉ Sett Web 5221 làm được).
-      </p>
+      {kiosk ? null : (
+        <p className="mt-4 text-xs text-slate-500">
+          Nút “Gọi số” chỉ hiển thị lượt gọi trên màn hình này, không ghi vào cơ sở dữ liệu — đổi trạng thái
+          check-in cần ghi đăng ký mới (BLOCKED-NO-API `sett-register`, chỉ Sett Web 5221 làm được).
+        </p>
+      )}
     </div>
   );
 }

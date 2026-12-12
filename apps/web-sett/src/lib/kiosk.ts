@@ -1,0 +1,155 @@
+/**
+ * Logic thuần cho chế độ kiosk tự phục vụ #22 (Sett dot-31, nghiên cứu
+ * 2026-12-12 §3 #22 — pattern TSB Healthcare / Medbot Docs / POSAIO /
+ * FPT eHospital: kiosk quét mã → tra cứu, khóa điều hướng, in phiếu 1 mã/BN).
+ *
+ * Kiosk chạy dưới 1 phiên nhân viên đăng nhập từ đầu ca (requireOperator
+ * như #2/#3) — bản công khai không cần đăng nhập nhân viên cần quyết riêng
+ * về xác thực khách, chưa có quyết nên không làm ở đây.
+ *
+ * GIỚI HẠN THẬT: kiosk CHỈ tra cứu + in phiếu số chờ. KHÔNG tự đăng ký khám
+ * mới, KHÔNG đổi trạng thái check-in — đăng ký mới là ghi, `sett-register`
+ * BLOCKED-NO-API, cần quyết mở khóa ghi #1. Tự reset + che tên là logic
+ * client-side, cần kiểm thử trên máy kiosk thật.
+ *
+ * File này KHÔNG chứa dữ liệu bệnh nhân/doanh nghiệp thật, không gọi API.
+ * Logic thuần để unit test được (vitest, môi trường node, không có window).
+ */
+
+import type { QueueRow } from './queue-board';
+
+/** Thời gian không chạm mặc định trước khi kiosk tự reset về màn hình chào (giây). */
+export const KIOSK_IDLE_SECONDS_DEFAULT = 60;
+
+/** Giới hạn cho phép của ?idle= (giây) — ngoài khoảng thì về mặc định 60. */
+export const KIOSK_IDLE_SECONDS_MIN = 10;
+export const KIOSK_IDLE_SECONDS_MAX = 300;
+
+/**
+ * Parse ?idle= thành số giây: số nguyên trong [10, 300] thì nhận, còn lại
+ * (thiếu, không phải số, ngoài khoảng) → 60 mặc định. E2E dùng ?idle=10
+ * (giá trị nhỏ nhất hợp lệ) để test reset mà không phải chờ 60 giây.
+ */
+export function parseIdleSeconds(raw: string | null | undefined): number {
+  if (raw === null || raw === undefined) return KIOSK_IDLE_SECONDS_DEFAULT;
+  const n = Number.parseInt(raw.trim(), 10);
+  if (!Number.isFinite(n)) return KIOSK_IDLE_SECONDS_DEFAULT;
+  if (n < KIOSK_IDLE_SECONDS_MIN || n > KIOSK_IDLE_SECONDS_MAX) return KIOSK_IDLE_SECONDS_DEFAULT;
+  return n;
+}
+
+/**
+ * Che tên bệnh nhân trên màn hình công khai: giữ chữ cái đầu mỗi từ, che
+ * phần còn lại bằng `***` cố định (không lộ độ dài tên thật), giữ nguyên từ
+ * cuối (tên gọi).
+ * Vd: "Nguyễn Văn An" → "N*** V*** An"; "A Binh" → "A Binh" (từ "A" chỉ có
+ * 1 chữ cái nên không có gì để che, từ cuối "Binh" giữ nguyên); 1 từ duy
+ * nhất là tên gọi nên giữ nguyên; rỗng/null → "—".
+ */
+export function maskPatientName(name: string | null | undefined): string {
+  if (name === null || name === undefined) return '—';
+  const words = name.trim().split(/\s+/).filter((w) => w !== '');
+  if (words.length === 0) return '—';
+  if (words.length === 1) return words[0] as string;
+  return words
+    .map((w, i) => {
+      if (i === words.length - 1) return w;
+      const chars = [...w];
+      // Từ 1 chữ cái không có phần còn lại để che → giữ nguyên.
+      if (chars.length <= 1) return w;
+      return chars[0] + '***';
+    })
+    .join(' ');
+}
+
+/** Quy tắc che tên — hiện rõ trên trang kiosk để bệnh nhân biết màn hình đã che gì. */
+export const MASK_RULE_NOTE =
+  'Tên bệnh nhân đã che: chỉ hiện chữ cái đầu mỗi từ, giữ nguyên tên gọi — ví dụ Nguyễn Văn An hiện thành N*** V*** An.';
+
+/**
+ * Che một phần mã tra cứu trên phiếu in: giữ 2 ký tự đầu + 1 ký tự cuối,
+ * che giữa bằng `*` ("10000" → "10**0"). Mã ngắn (≤3 ký tự) giữ ký tự đầu,
+ * che phần còn lại. Rỗng → "—".
+ */
+export function maskLookupCode(code: string | null | undefined): string {
+  if (code === null || code === undefined) return '—';
+  const c = code.trim();
+  if (c === '') return '—';
+  if (c.length <= 3) return c[0] + '*'.repeat(c.length - 1);
+  return c.slice(0, 2) + '*'.repeat(c.length - 3) + c.slice(-1);
+}
+
+/** Đầu vào phiếu số chờ — đúng dữ liệu đã hiển thị, KHÔNG gọi thêm API. */
+export interface QueueTicketInput {
+  queno?: number | null;
+  ksmc?: string | null;
+  ysxm?: string | null;
+  ghsj?: string | null;
+  /** Mã tra cứu người dùng đã nhập/quét (kh/mzh) — in dạng đã che một phần. */
+  code?: string | null;
+}
+
+/** Phiếu số chờ đã dựng sẵn để in (mã đã che một phần, tên không in). */
+export interface QueueTicket {
+  queno: number | null;
+  ksmc: string | null;
+  ysxm: string | null;
+  ghsj: string | null;
+  maskedCode: string;
+}
+
+/**
+ * Dựng phiếu số chờ từ 1 dòng đăng ký đang hiển thị (tra cứu #2 hoặc hàng
+ * đợi #3): chỉ queno + khoa + bác sĩ + giờ đăng ký + mã tra cứu đã che một
+ * phần. Tên bệnh nhân KHÔNG in lên phiếu (phiếu công khai, tránh lộ tên).
+ */
+export function buildQueueTicket(input: QueueTicketInput): QueueTicket {
+  return {
+    queno: input.queno ?? null,
+    ksmc: input.ksmc ?? null,
+    ysxm: input.ysxm ?? null,
+    ghsj: input.ghsj ?? null,
+    maskedCode: maskLookupCode(input.code),
+  };
+}
+
+/** Lấy dữ liệu phiếu từ 1 dòng hàng đợi (QueueRow) + mã tra cứu đã nhập. */
+export function ticketFromQueueRow(row: QueueRow, code: string | null | undefined): QueueTicket {
+  return buildQueueTicket({
+    queno: row.queno,
+    ksmc: row.ksmc,
+    ysxm: row.ysxm,
+    ghsj: row.ghsj,
+    code,
+  });
+}
+
+/**
+ * Chuẩn hóa mã vừa quét: cắt khoảng trắng 2 đầu + bỏ ký tự điều khiển ở cuối
+ * mã (máy quét mã vạch dạng keyboard-wedge thường thêm CR/LF sau mã; trình
+ * duyệt cũng có thể giữ ký tự điều khiển trong chuỗi quét). Không bỏ ký tự
+ * giữa mã — mã quét nguyên vẹn mới tra cứu đúng.
+ */
+export function normalizeScannedCode(raw: string): string {
+  // Bỏ ký tự điều khiển ở cuối mã (CR/LF máy quét keyboard-wedge thường thêm
+  // sau mã) bằng vòng lặp charCode — không dùng regex chứa ký tự điều khiển
+  // (eslint no-control-regex). trim() cuối dọn khoảng trắng 2 đầu.
+  let end = raw.length;
+  while (end > 0) {
+    const c = raw.charCodeAt(end - 1);
+    if (c <= 0x1f || c === 0x7f) end -= 1;
+    else break;
+  }
+  return raw.slice(0, end).trim();
+}
+
+/** Banner giới hạn thật — hiện trên MỌI trang kiosk (amber) + footer bản in. */
+export const KIOSK_LIMITS: string[] = [
+  'Kiosk này CHỈ tra cứu + in phiếu số chờ. KHÔNG tự đăng ký khám mới, KHÔNG đổi trạng thái check-in — đăng ký mới là ghi, sett-register BLOCKED-NO-API, cần quyết mở khóa ghi #1.',
+  'Quét mã bằng camera cần quyền camera + ánh sáng tốt.',
+  'Mã thẻ demo chỉ có 1 bệnh nhân (kh 10000).',
+];
+
+/** Ghi chú phiên nhân viên — kiosk chạy dưới 1 phiên đăng nhập từ đầu ca. */
+export const KIOSK_OPERATOR_NOTE =
+  'Kiosk chạy dưới phiên nhân viên đã đăng nhập từ đầu ca — bản công khai không cần đăng nhập nhân viên cần quyết riêng về xác thực khách (chưa có quyết).';
