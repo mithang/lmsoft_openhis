@@ -80,6 +80,21 @@ export default async function PatientGuidePage() {
           </ul>
         </nav>
 
+        <div className="mt-4 rounded-md border border-teal-200 bg-teal-50 p-4">
+          <p className="text-sm text-slate-700">
+            Nhân viên lễ tân / thu ngân xem thêm{' '}
+            <a
+              href="/so-tay-nhan-vien"
+              data-testid="link-staff-handbook"
+              className="font-semibold text-teal-700 hover:underline"
+            >
+              Sổ tay nhân viên
+            </a>{' '}
+            — quy trình đăng ký khám, bảng mã trạng thái, quy tắc 2 định danh
+            và đường dây leo thang.
+          </p>
+        </div>
+
         <section id="truoc-khi-kham" aria-labelledby="h-truoc-khi-kham" className="mt-6 scroll-mt-4 rounded-md border border-slate-200 bg-white p-4">
           <h2 id="h-truoc-khi-kham" className="text-lg font-semibold text-slate-900">
             1. Trước khi khám

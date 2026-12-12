@@ -394,7 +394,7 @@ export function OpsDashboard() {
             <h2 className="text-lg font-semibold text-slate-900">Giới hạn thật — dashboard này không có gì sau đây</h2>
             <ul className="mt-2 list-disc pl-5 text-sm text-slate-700">
               <li>Không có tỉ lệ lấp đầy hay số giường trống — không endpoint nào trả số giường trống.</li>
-              <li>Không có doanh thu — dashboard này không đọc đơn hàng hay viện phí.</li>
+              <li>Không có doanh thu tổng — chỉ phí khám đã trả của ca đang chờ, không đọc đơn hàng.</li>
               <li>Không có dự báo — chỉ đếm dữ liệu thật đã có, không đoán ca khám hay lượt nằm viện sắp tới.</li>
               <li>
                 Dữ liệu demo hiện chỉ có 1 ca chờ khám (mzh 2410120860003, Khoa Noi, 12/10/2024) + 1 BN nội trú (zyh

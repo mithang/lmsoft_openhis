@@ -74,12 +74,13 @@ const NAV: { href: string; label: string; note?: string }[] = [
   { href: '/bieu-do', label: 'Biểu đồ mẫu (vendor)', note: 'Highcharts' },
   { href: '/chon-co-so', label: 'Chọn cơ sở y tế' },
   { href: '/huong-dan', label: 'Hướng dẫn bệnh nhân', note: 'PatientGuide' },
+  { href: '/so-tay-nhan-vien', label: 'Sổ tay nhân viên', note: 'StaffHandbook' },
   { href: '/gioi-thieu', label: 'Giới thiệu' },
 ];
 
 export function Shell({ userCode, children }: { userCode: string; children: ReactNode }) {
   const pathname = usePathname();
-  // Mobile: nav 49 mục đóng mặc định (mở ra mới thấy đủ nhãn, không cắt chữ);
+  // Mobile: nav 50 mục đóng mặc định (mở ra mới thấy đủ nhãn, không cắt chữ);
   // desktop: sidebar luôn hiện. Không dùng overflow-x-auto (cắt nhãn) hay
   // flex-wrap luôn mở (48 mục chiếm hết màn hình mobile đầu tiên).
   const [navOpen, setNavOpen] = useState(false);
