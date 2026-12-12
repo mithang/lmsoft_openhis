@@ -16,9 +16,9 @@ export const settModule: FeatureModule = {
   status: 'SHELL',
   blockedKind: 'BLOCKED-JWT',
   summary:
-    'Thu viện phí, quyết toán BHYT, tra cứu hóa đơn — làm cuối cùng theo plan §4 (rủi ro tiền tệ vi-VN cao nhất, phải test kỹ số/tiền/ngày).',
+    'Thu viện phí, quyết toán BHYT, tra cứu hóa đơn — làm cuối cùng theo plan §4 (rủi ro tiền tệ vi-VN cao nhất, phải test kỹ số/tiền/ngày). Đã mở trên mobile cho nhân viên: tra cứu bệnh nhân + hàng đợi (tab Bệnh nhân / Hàng đợi, dữ liệu thật qua Sett.API tokenless, không cần JWT); phần còn lại của mô-đun vẫn chặn.',
   unlock:
-    'Cần JWT BaseAPI (user quyết credential app nội bộ + chạy lại AuthCenter 8015/8016) và Sett.API 7002; test tiền tệ/số thập phân vi-VN là mục bắt buộc trước khi mở.',
+    'Tra cứu bệnh nhân + hàng đợi đã dùng được (không cần JWT). Phần còn lại cần JWT BaseAPI (user quyết credential app nội bộ + chạy lại AuthCenter 8015/8016) và Sett.API 7002; test tiền tệ/số thập phân vi-VN là mục bắt buộc trước khi mở.',
   actions: [
     'Tra cứu hóa đơn viện phí',
     'Thu viện phí',

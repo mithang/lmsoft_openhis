@@ -12,6 +12,24 @@ export default function TabsLayout() {
         }}
       />
       <Tabs.Screen
+        name="benh-nhan"
+        options={{
+          title: 'Bệnh nhân',
+          tabBarIcon: ({ color, size }) => (
+            <Ionicons name="people-outline" color={typeof color === "string" ? color : undefined} size={size} />
+          ),
+        }}
+      />
+      <Tabs.Screen
+        name="hang-doi"
+        options={{
+          title: 'Hàng đợi',
+          tabBarIcon: ({ color, size }) => (
+            <Ionicons name="list-outline" color={typeof color === "string" ? color : undefined} size={size} />
+          ),
+        }}
+      />
+      <Tabs.Screen
         name="thuoc"
         options={{
           title: 'Tra cứu thuốc',

@@ -1,0 +1,5 @@
+{"file": "desktop/01-benhnan-form.png", "label": "patient lookup form", "overflow_px": 0, "url": "http://localhost:8081/benh-nhan"}
+{"file": "desktop/02-benhnan-result.png", "label": "patient lookup result kh=10000 (fixed)", "overflow_px": 0, "url": "http://localhost:8081/benh-nhan"}
+{"file": "desktop/03-hangdoi.png", "label": "queue board", "overflow_px": 0, "url": "http://localhost:8081/hang-doi"}
+{"file": "mobile/02-benhnan-result.png", "label": "patient lookup result mobile (fixed)", "overflow_px": 0, "url": "http://localhost:8081/benh-nhan"}
+{"file": "mobile/03-hangdoi.png", "label": "queue board mobile", "overflow_px": 0, "url": "http://localhost:8081/hang-doi"}
