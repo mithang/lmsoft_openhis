@@ -1,0 +1,41 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { getSession, SESSION_COOKIE } from '@/lib/session';
+import { SettApiError, getBookingSchedule } from '@/lib/settapi';
+
+/**
+ * GET /api/sett/booking-schedule?ksrq=&jsrq=&ks=&ysgh=&page=&rows= — lịch
+ * trực bác sĩ (BookingESB Y009 optype=1, CHỈ ĐỌC — user duyệt 2026-12-12
+ * ~16:53 ICT). Phân trang phía server (mặc định page=1, rows=20); trả thêm
+ * pagination {page, rows, records} từ sub_msg của Sett.API.
+ * 40004 "không tìm thấy bản ghi" -> 200 với danh sách rỗng + note (demo
+ * TRỐNG THẬT: 206 dòng lịch trực toàn 2024, đã qua — xem
+ * booking-esb-probe-report.md §2 Y009).
+ */
+export async function GET(req: NextRequest) {
+  const operator = getSession(req.cookies.get(SESSION_COOKIE)?.value);
+  if (!operator) {
+    return NextResponse.json({ ok: false, error: 'Phiên đăng nhập không hợp lệ' }, { status: 401 });
+  }
+  const sp = req.nextUrl.searchParams;
+  const page = Number(sp.get('page') ?? '1');
+  const rows = Number(sp.get('rows') ?? '20');
+  try {
+    const { rows: data, pagination } = await getBookingSchedule(operator.topOrganizeId ?? '', {
+      fromDate: (sp.get('ksrq') ?? '').trim() || undefined,
+      toDate: (sp.get('jsrq') ?? '').trim() || undefined,
+      ks: (sp.get('ks') ?? '').trim() || undefined,
+      ysgh: (sp.get('ysgh') ?? '').trim() || undefined,
+      page: Number.isFinite(page) && page >= 1 ? page : 1,
+      rows: Number.isFinite(rows) && rows >= 1 ? rows : 20,
+    });
+    return NextResponse.json({ ok: true, data, pagination });
+  } catch (e) {
+    if (e instanceof SettApiError && e.code === 40004) {
+      return NextResponse.json({ ok: true, data: [], pagination: { page: 1, rows: 20, records: 0 }, note: e.message });
+    }
+    if (e instanceof SettApiError) {
+      return NextResponse.json({ ok: false, error: e.message, code: e.code }, { status: 502 });
+    }
+    return NextResponse.json({ ok: false, error: e instanceof Error ? e.message : 'Lỗi máy chủ' }, { status: 502 });
+  }
+}

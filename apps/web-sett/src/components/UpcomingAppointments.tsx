@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { AppButton } from '@his-next/ui-web';
+import { AppButton, AppTable } from '@his-next/ui-web';
 import { BlockedPanel } from './BlockedPanel';
 import { BLOCKED_INTEGRATIONS } from '@/lib/blocked';
 import { formatDateTimeVi } from '@/lib/money';
@@ -18,6 +18,14 @@ import {
   registrationCallsForMzhs,
   timelineRegRecordCalls,
 } from '@/lib/visit-timeline';
+import {
+  formatBookingMoney,
+  formatDateVi,
+  outDateOf,
+  partitionBookRecords,
+  todayStr,
+  type BookingRow,
+} from '@/lib/booking-esb';
 
 function blockedById(id: string) {
   return BLOCKED_INTEGRATIONS.find((b) => b.id === id);
@@ -46,6 +54,14 @@ function blockedById(id: string) {
  * Giá trị thô Sett.API giữ nguyên (vd mjzbzValue còn chữ Trung), không tự
  * dịch. Đây là view con của #3 (/hang-doi-kham) và #2 (/tra-cuu-benh-nhan):
  * cùng 1 endpoint đăng ký, khác chiều gom (chỉ các lần trong tương lai).
+ *
+ * BỔ SUNG dot-34 — mục "Lịch hẹn đã đặt — sổ đặt lịch (Y021)": nguồn đúng
+ * cho lịch hẹn của bệnh nhân là mz_gh_book qua BookingESB Y021 (CHỈ ĐỌC,
+ * user duyệt 2026-12-12 ~17:01 ICT), tra theo số thẻ (kh) lấy từ hồ sơ
+ * đăng ký vừa tra (không tra Y021 bằng mzh — Y021 không có filter mzh).
+ * Nội dung đăng ký chờ khám ở trên GIỮ NGUYÊN (Y021 không thay thế được
+ * nó: demo mz_gh_book 0 dòng nên mục Y021 rỗng thật, còn đăng ký chờ khám
+ * vẫn có 1 lần đã qua để đối chiếu).
  */
 export function UpcomingAppointments({ initialCode = '' }: { initialCode?: string }) {
   const [code, setCode] = useState(initialCode);
@@ -58,6 +74,9 @@ export function UpcomingAppointments({ initialCode = '' }: { initialCode?: strin
   const [regRecordTotal, setRegRecordTotal] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [notes, setNotes] = useState<string[]>([]);
+  const [bookRecords, setBookRecords] = useState<BookingRow[] | null>(null);
+  const [bookNote, setBookNote] = useState<string | null>(null);
+  const [bookKh, setBookKh] = useState<string | null>(null);
 
   async function fetchJson(url: string): Promise<{ ok: boolean; data?: unknown; note?: string; error?: string }> {
     const res = await fetch(url);
@@ -80,6 +99,9 @@ export function UpcomingAppointments({ initialCode = '' }: { initialCode?: strin
     setFoundRegistrations(0);
     setRegRecordTotal(0);
     setNotes([]);
+    setBookRecords(null);
+    setBookNote(null);
+    setBookKh(null);
     try {
       // Pha 1 — hồ sơ đăng ký (kh + mzh), gộp khử trùng, lấy các mzh.
       const phase1 = await Promise.all(
@@ -112,6 +134,33 @@ export function UpcomingAppointments({ initialCode = '' }: { initialCode?: strin
         }),
       );
       registrations.push(...phase2.flatMap((p) => p.rows));
+      // Bổ sung dot-34 — sổ đặt lịch Y021 theo số thẻ (kh) lấy từ hồ sơ
+      // đăng ký vừa tra (Y021 không có filter mzh; không có kh thì dùng mã
+      // vừa nhập làm kh). Chạy sau pha 1/2, không chặn kết quả đăng ký.
+      const khs = [
+        ...new Set(
+          regRecords
+            .map((r) => (typeof r.kh === 'string' ? r.kh.trim() : ''))
+            .filter((k): k is string => k !== ''),
+        ),
+      ];
+      const bookKhValue = khs[0] ?? c;
+      let bookRows: BookingRow[] = [];
+      let bookNoteText: string | null = null;
+      try {
+        const bookJson = await fetchJson(`/api/sett/book-record?kh=${encodeURIComponent(bookKhValue)}`);
+        if (bookJson.ok && Array.isArray(bookJson.data)) {
+          bookRows = bookJson.data as BookingRow[];
+          bookNoteText = bookJson.note ?? null;
+        } else {
+          bookNoteText = bookJson.note ?? bookJson.error ?? null;
+        }
+      } catch {
+        bookNoteText = 'Không kết nối được máy chủ BFF cho sổ đặt lịch.';
+      }
+      setBookRecords(bookRows);
+      setBookNote(bookNoteText);
+      setBookKh(bookKhValue);
       const part = partitionAppointments(dedupeRows(registrations), Date.now());
       setNotes(collectedNotes);
       setRegRecordTotal(regRecords.length);
@@ -130,6 +179,7 @@ export function UpcomingAppointments({ initialCode = '' }: { initialCode?: strin
   const reminderBlock = blockedById('sett-reminder');
   const registerBlock = blockedById('sett-register');
   const nowMs = Date.now();
+  const bookPart = bookRecords ? partitionBookRecords(bookRecords, todayStr()) : null;
 
   return (
     <div className="mt-4">
@@ -296,6 +346,96 @@ export function UpcomingAppointments({ initialCode = '' }: { initialCode?: strin
               })}
             </ol>
           )}
+
+          {bookRecords && bookKh && bookPart ? (
+            <div data-testid="book-record-result" className="mt-6">
+              <h2 className="text-lg font-semibold text-slate-900">Lịch hẹn đã đặt — sổ đặt lịch</h2>
+              <p className="mt-1 text-sm text-slate-600">
+                Lịch hẹn đã đặt của bệnh nhân từ sổ đặt lịch (mz_gh_book, BookingESB Y021 — chỉ đọc), tra theo số thẻ{' '}
+                <strong className="text-slate-900">{bookKh}</strong> —{' '}
+                <strong className="text-slate-900">
+                  {bookRecords.length === 0
+                    ? 'không có lịch hẹn đã đặt nào'
+                    : `${bookPart.upcoming.length} lịch hẹn sắp tới / ${bookRecords.length} bản ghi đặt lịch`}
+                </strong>
+                . Trạng thái yyzt đã là chữ Việt do Sett.API trả về. Đây là nguồn đặt lịch thật (khác với đăng ký chờ
+                khám ở trên — hai nguồn giữ riêng, không gộp).
+              </p>
+              <div className="mt-2 overflow-x-auto">
+                <AppTable
+                  caption="Lịch hẹn đã đặt — sổ đặt lịch"
+                  columns={[
+                    {
+                      key: 'OutDate',
+                      header: 'Ngày hẹn',
+                      render: (r: BookingRow) => formatDateVi(outDateOf(r)),
+                    },
+                    {
+                      key: 'yyzt',
+                      header: 'Trạng thái',
+                      render: (r: BookingRow) =>
+                        typeof r.yyzt === 'string' && r.yyzt.trim() ? r.yyzt.trim() : '—',
+                    },
+                    {
+                      key: 'ks',
+                      header: 'Khoa',
+                      render: (r: BookingRow) => (typeof r.ks === 'string' && r.ks.trim() ? r.ks.trim() : '—'),
+                    },
+                    {
+                      key: 'ys',
+                      header: 'Bác sĩ',
+                      render: (r: BookingRow) => (typeof r.ys === 'string' && r.ys.trim() ? r.ys.trim() : '—'),
+                    },
+                    {
+                      key: 'QueueNo',
+                      header: 'Số thứ tự',
+                      render: (r: BookingRow) =>
+                        r.QueueNo !== null && r.QueueNo !== undefined && String(r.QueueNo).trim() !== ''
+                          ? String(r.QueueNo)
+                          : '—',
+                    },
+                    {
+                      key: 'RegFee',
+                      header: 'Phí khám',
+                      render: (r: BookingRow) => formatBookingMoney(r.RegFee),
+                    },
+                    {
+                      key: 'PayFee',
+                      header: 'Đã trả',
+                      render: (r: BookingRow) => formatBookingMoney(r.PayFee),
+                    },
+                    {
+                      key: 'mzh',
+                      header: 'Số khám bệnh (mzh)',
+                      render: (r: BookingRow) =>
+                        typeof r.mzh === 'string' && r.mzh.trim() ? r.mzh.trim() : '—',
+                    },
+                    {
+                      key: 'BookId',
+                      header: 'Mã đặt lịch',
+                      render: (r: BookingRow) =>
+                        r.BookId !== null && r.BookId !== undefined && String(r.BookId).trim() !== ''
+                          ? String(r.BookId)
+                          : '—',
+                    },
+                  ]}
+                  rows={bookRecords}
+                  emptyTitle="Không có lịch hẹn đã đặt nào"
+                  emptyDescription={
+                    bookNote ??
+                    'Sổ đặt lịch chưa có bản ghi nào cho số thẻ này — kết quả đúng, không phải lỗi. Dữ liệu demo hiện chưa có bản ghi đặt lịch nào (mz_gh_book 0 dòng).'
+                  }
+                />
+              </div>
+              {bookRecords.length === 0 ? (
+                <p className="mt-2 text-sm text-slate-600">
+                  {bookNote ? `Sett.API: ${bookNote}. ` : ''}
+                  Trên dữ liệu demo, sổ đặt lịch (mz_gh_book) chưa có bản ghi nào nên mục này rỗng thật — khi bệnh
+                  viện có lịch hẹn đã đặt, bảng trên sẽ liệt kê kèm trạng thái và phí khám.
+                </p>
+              ) : null}
+            </div>
+          ) : null}
 
           <p className="mt-4 text-xs text-slate-500">
             Giới hạn thật: trang này chỉ xem lịch khám sắp tới từ đăng ký chờ khám (OutPatientRegistrationQuery) —
