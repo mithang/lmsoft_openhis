@@ -24,6 +24,7 @@ import type { QueueRow } from './queue-board';
 import type { InHosRow, OpdRow } from './ops-dashboard';
 import type { PaymentObjectGroup } from './payment-object-groups';
 import type { VisitTimelineEntry } from './visit-timeline';
+import { formatDischargeDate, type DischargeEntry } from './discharge-list';
 import { formatDateVi, outDateOf, type BookingRow } from './booking-esb';
 
 /** Tra cứu ô theo tên cột, không phân biệt hoa/thường — như các component Sett.API. */
@@ -331,6 +332,26 @@ export function bookRecordsToSection(rows: BookingRow[]): CsvSection {
       text(cell(r, 'PayFee')),
       text(cell(r, 'mzh')),
       text(cell(r, 'BookId')),
+    ]),
+  };
+}
+
+/** Danh sách ra viện #45 (dot-48): đúng các dòng ĐANG HIỂN THỊ ở /danh-sach-ra-vien.
+ * Ngày vào/ra dùng formatDischargeDate — đúng chuỗi đang hiển thị trên trang
+ * (vd "16:28:56 16/10/2024" / "24/10/2024", không sinh giờ giả). */
+export function dischargeEntriesToSection(entries: DischargeEntry[]): CsvSection {
+  return {
+    title: 'Danh sách ra viện',
+    headers: ['Họ tên', 'Số nội trú (zyh)', 'Ngày nhập viện', 'Ngày ra viện', 'Số ngày nằm', 'Khu', 'Giường', 'Đối tượng'],
+    rows: entries.map((e) => [
+      text(e.xm),
+      text(e.zyh),
+      formatDischargeDate(e.ryrq),
+      formatDischargeDate(e.cyrq),
+      e.zyts === null ? '' : e.zyts,
+      text(e.bqmc),
+      text(e.cw),
+      text(e.brxzmc),
     ]),
   };
 }

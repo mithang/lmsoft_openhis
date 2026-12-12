@@ -10,6 +10,9 @@ import {
   toDischargeEntry,
   type DischargeEntry,
 } from '@/lib/discharge-list';
+import { PrintButton, PrintFooter, PrintHeader } from '@/components/PrintButton';
+import { CsvExportButton } from '@/components/CsvExportButton';
+import { buildCsvDocument, csvFileName, dischargeEntriesToSection } from '@/lib/csv-export';
 import type { Row } from '@/lib/patient-lookup';
 
 /**
@@ -60,8 +63,31 @@ export function DischargeList() {
     void load();
   }, [load]);
 
+  // In/PDF (#18) + CSV (#28) — dot-48 (#55), đúng mẫu dot-37 (#42): chỉ
+  // in/xuất đúng các dòng ĐANG HIỂN THỊ (đã lọc zybz=3), thuần client-side.
+  const hasData = entries !== null && entries.length > 0;
+  const csv =
+    entries === null
+      ? ''
+      : buildCsvDocument({
+          source: 'Danh sách ra viện (/danh-sach-ra-vien) — Viet HIS Sett',
+          sections: [dischargeEntriesToSection(entries)],
+        });
+
   return (
     <div data-testid="discharge-list" className="mt-4">
+      <PrintHeader title="Danh sách ra viện" />
+      <div className="no-print mt-3 flex flex-wrap items-start gap-4">
+        <PrintButton testId="discharge-print-button" hasData={hasData} loading={loading} error={error !== null} />
+        <CsvExportButton
+          testId="discharge-csv-button"
+          csv={csv}
+          fileName={csvFileName('danh-sach-ra-vien')}
+          hasData={hasData}
+          loading={loading}
+          error={error !== null}
+        />
+      </div>
       <div className="flex flex-wrap items-center gap-3">
         <button
           type="button"
@@ -144,6 +170,8 @@ export function DischargeList() {
         viện vẫn chờ dòng tiền thật như tính năng #4. Tên bệnh nhân demo còn tiếng Trung (阿炳) — hiển thị thô, chưa
         dịch; số ngày nằm (zyts) và ngày ra viện (cyrq) là dữ liệu thật từ Sett.API.
       </p>
+
+      <PrintFooter />
     </div>
   );
 }
