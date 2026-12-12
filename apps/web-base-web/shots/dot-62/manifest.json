@@ -1,0 +1,53 @@
+{
+  "base": "http://127.0.0.1:3522",
+  "shots": [
+    {
+      "file": "desktop/01-danh-muc-thuoc.png",
+      "page": "/danh-muc-thuoc",
+      "viewport": "1440x900",
+      "overflow_px": 0
+    },
+    {
+      "file": "desktop/02-chi-tiet-thuoc.png",
+      "page": "/danh-muc-thuoc/00001904-1",
+      "viewport": "1440x900",
+      "overflow_px": 0
+    },
+    {
+      "file": "desktop/03-danh-muc-thu-phi.png",
+      "page": "/danh-muc-thu-phi",
+      "viewport": "1440x900",
+      "overflow_px": 0
+    },
+    {
+      "file": "desktop/04-chi-tiet-hang-muc.png",
+      "page": "/danh-muc-thu-phi/20240613",
+      "viewport": "1440x900",
+      "overflow_px": 0
+    },
+    {
+      "file": "mobile/01-danh-muc-thuoc.png",
+      "page": "/danh-muc-thuoc",
+      "viewport": "390x844",
+      "overflow_px": 0
+    },
+    {
+      "file": "mobile/02-chi-tiet-thuoc.png",
+      "page": "/danh-muc-thuoc/00001904-1",
+      "viewport": "390x844",
+      "overflow_px": 0
+    },
+    {
+      "file": "mobile/03-danh-muc-thu-phi.png",
+      "page": "/danh-muc-thu-phi",
+      "viewport": "390x844",
+      "overflow_px": 0
+    },
+    {
+      "file": "mobile/04-chi-tiet-hang-muc.png",
+      "page": "/danh-muc-thu-phi/20240613",
+      "viewport": "390x844",
+      "overflow_px": 0
+    }
+  ]
+}

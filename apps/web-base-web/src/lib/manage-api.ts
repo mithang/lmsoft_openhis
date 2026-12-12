@@ -1,0 +1,274 @@
+import { z } from 'zod';
+import { ApiClient } from '@his-next/api-client';
+import { authCenterUrl, manageApiUrl } from './env';
+import { decodeJwtExp } from './user-token';
+
+/**
+ * Client BFF gọi WebAPI.Manage 8016 — dot-62 #81: danh mục thuốc / thu phí thật
+ * (BaseData), portal Base Web. COPY pattern dot-60 (web-mrqc/src/lib/manage-api.ts):
+ *
+ * Luồng xác thực (đúng mẫu vendor `AuthenManageHelper.GetToken()`):
+ * - BFF gọi AuthCenter 8015 `POST /api/Auth/GetAppToken`
+ *   `{AppId:"MRQC", Data:"API.Manage"}` → app-token target `API.Manage`,
+ *   TTL 1h (đã verify ở vòng probe dot-62: BusData.code=10000, JWT 1101 ký tự).
+ *   Token CHỈ giữ trong bộ nhớ (cache in-memory theo `exp`),
+ *   KHÔNG ghi file/log/commit, KHÔNG trả ra browser.
+ * - Mỗi request 8016 bọc envelope vendor `RequestBus<T>`:
+ *   `{AppId:"MRQC", OrganizeId, Timestamp:"yyyy-MM-dd HH:mm:ss", Data}`
+ *   + header `Authorization: Bearer <app-token>` (ApiClient tự redact
+ *   header này khi log lỗi).
+ * - BFF KHÔNG tự mint JWT, KHÔNG dùng token user cho central API (token app
+ *   không mang user — đúng phạm vi chỉ-đọc danh mục trung tâm).
+ * - Route thật: `/api/BaseData/<Action>` — KHÔNG có segment `System`
+ *   (`/api/System/BaseData/...` → 404, đã xác minh ở probe).
+ *
+ * VẬT TƯ DỪNG (probe FAIL): `GetMaterialItemList`/`GetMaterialItemPage` trả
+ * code 10000 nhưng 0 dòng — demo có 0 `xt_sfxm` nào `sfdlCode='18'`.
+ * KHÔNG có hàm vật tư ở đây, không bịa dữ liệu.
+ */
+
+/** AppId MRQC đã đăng ký friend → API.Manage (Sys_Auth_AppFriend zt=1, đã verify ở probe dot-62). Base Web chưa có friend row — xem báo cáo vòng, chờ parent quyết. */
+export const MANAGE_APP_ID = 'MRQC';
+/** Target token cho WebAPI.Manage. */
+export const MANAGE_TOKEN_TARGET = 'API.Manage';
+/** Tổ chức demo — giá trị mặc định đã probe (dùng khi session thiếu TopOrganizeId). */
+export const DEMO_ORGANIZE_ID = '6d5752a7-234a-403e-aa1c-df8b45d3469f';
+
+const AppTokenSchema = z.object({ Token: z.string().min(1) }).passthrough();
+
+let _authClient: ApiClient | null = null;
+function authClient(): ApiClient {
+  _authClient ??= new ApiClient({ baseUrl: authCenterUrl(), timeoutMs: 15000, maxRetries: 1 });
+  return _authClient;
+}
+
+let _manageClient: ApiClient | null = null;
+function manageClient(): ApiClient {
+  _manageClient ??= new ApiClient({ baseUrl: manageApiUrl(), timeoutMs: 15000, maxRetries: 1 });
+  return _manageClient;
+}
+
+interface CachedAppToken {
+  token: string;
+  expiresAtMs: number;
+}
+let cachedAppToken: CachedAppToken | null = null;
+
+/** App-token target API.Manage; tự xin lại khi hết hạn (theo `exp`, xin lại trước 60s). */
+export async function getAppToken(): Promise<string> {
+  if (cachedAppToken && cachedAppToken.expiresAtMs - Date.now() > 60_000) return cachedAppToken.token;
+  const res = await authClient().post(
+    '/api/Auth/GetAppToken',
+    { AppId: MANAGE_APP_ID, Data: MANAGE_TOKEN_TARGET },
+    AppTokenSchema,
+  );
+  const exp = decodeJwtExp(res.Token);
+  cachedAppToken = { token: res.Token, expiresAtMs: exp ? exp * 1000 : Date.now() + 60_000 };
+  return res.Token;
+}
+
+/** Timestamp envelope vendor: "yyyy-MM-dd HH:mm:ss" (đúng format probe đã gọi thành công). */
+export function formatManageTimestamp(d = new Date()): string {
+  const p = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
+}
+
+/** Envelope `RequestBus<T>` gửi WebAPI.Manage. */
+export function manageEnvelope<T>(data: T, organizeId: string) {
+  return { AppId: MANAGE_APP_ID, OrganizeId: organizeId, Timestamp: formatManageTimestamp(), Data: data };
+}
+
+async function callManage<T>(path: string, data: unknown, schema: z.ZodType<T>, organizeId: string): Promise<T> {
+  const token = await getAppToken();
+  return manageClient().post(path, manageEnvelope(data, organizeId), schema, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Schemas — khớp đúng field response thật đã probe (raw JSON /tmp/dot62-probe/).
+// Mọi field đều nullable/optional theo đúng dữ liệu trả về; KHÔNG đổi tên,
+// KHÔNG dịch giá trị dữ liệu (tên nhà sản xuất / hạng mục còn tiếng Trung gốc
+// giữ nguyên như API trả). `.passthrough()` giữ lại field chưa khai.
+// ---------------------------------------------------------------------------
+
+const nullableStr = z.string().nullable().optional();
+const nullableNum = z.number().nullable().optional();
+
+/** Nhóm thu phí — ep1-charge-category.json (57 dòng, SysChargeCategoryEntity/xt_sfdl). */
+export const ChargeCategorySchema = z
+  .object({
+    dlId: nullableNum,
+    dlCode: nullableStr,
+    dlmc: nullableStr,
+    ParentId: nullableStr,
+    mzzybz: nullableStr,
+    py: nullableStr,
+    px: nullableNum,
+    dllb: nullableNum,
+    fjCode: nullableStr,
+    fjmc: nullableStr,
+    mzprintbillcode: nullableStr,
+    mzprintreportcode: nullableStr,
+    reportdlcode: nullableStr,
+    sn: nullableNum,
+    OrganizeId: nullableStr,
+  })
+  .passthrough();
+export type ChargeCategory = z.infer<typeof ChargeCategorySchema>;
+
+/** Thuốc — ep2-medicine-list.json (300 dòng, SysMedicineVVO/V_C_xt_yp, 58 field). */
+export const MedicineSchema = z
+  .object({
+    ypId: nullableNum,
+    ypCode: nullableStr,
+    ypmc: nullableStr,
+    spm: nullableStr,
+    py: nullableStr,
+    ypbzdm: nullableStr,
+    pzwh: nullableStr,
+    jx: nullableStr,
+    jl: nullableNum,
+    jldw: nullableStr,
+    ypgg: nullableStr,
+    bzs: nullableNum,
+    bzdw: nullableStr,
+    cfl: nullableNum,
+    cfdw: nullableStr,
+    jzlx: nullableStr,
+    ycmc: nullableStr,
+    ghdw: nullableStr,
+    dlCode: nullableStr,
+    yfCode: nullableStr,
+    zt: nullableStr,
+    /** lsbz là boolean trong dữ liệu thật (214/300 dòng true/false, còn lại null) — không phải string. */
+    lsbz: z.boolean().nullable().optional(),
+    ybbz: nullableStr,
+    ybdm: nullableStr,
+    lsj: nullableNum,
+    pfj: nullableNum,
+    zfbl: nullableNum,
+    zfxz: nullableStr,
+    ypcd: nullableNum,
+    ypflCode: nullableStr,
+    OrganizeId: nullableStr,
+  })
+  .passthrough();
+export type Medicine = z.infer<typeof MedicineSchema>;
+
+/** Hạng mục thu phí — ep5-chargeitem-page.json (SysChargeItemVO/V_S_xt_sfxm). */
+export const ChargeItemSchema = z
+  .object({
+    sfxmId: nullableNum,
+    sfxmCode: nullableStr,
+    sfxmmc: nullableStr,
+    sfdlCode: nullableStr,
+    dllx: nullableStr,
+    py: nullableStr,
+    dw: nullableStr,
+    dj: nullableNum,
+    zfbl: nullableNum,
+    zfxz: nullableStr,
+    ybdm: nullableStr,
+    gjybdm: nullableStr,
+    gjybmc: nullableStr,
+    mzzybz: nullableStr,
+    ssbz: nullableStr,
+    tsbz: nullableStr,
+    sfbz: nullableStr,
+    zxks: nullableStr,
+    gg: nullableStr,
+    sccj: nullableStr,
+    bz: nullableStr,
+    ybbz: nullableStr,
+    xnhybdm: nullableStr,
+    pzwh: nullableStr,
+    flCode: nullableStr,
+    badlCode: nullableStr,
+    nbdlCode: nullableStr,
+    OrganizeId: nullableStr,
+  })
+  .passthrough();
+export type ChargeItem = z.infer<typeof ChargeItemSchema>;
+
+/** Trang phân trang `OLPagination<T>`: `{rows, total}` (limit != 0 bắt buộc). */
+export const MedicinePageSchema = z.object({ rows: z.array(MedicineSchema), total: z.number() }).passthrough();
+export type MedicinePage = z.infer<typeof MedicinePageSchema>;
+export const ChargeItemPageSchema = z
+  .object({ rows: z.array(ChargeItemSchema), total: z.number() })
+  .passthrough();
+export type ChargeItemPage = z.infer<typeof ChargeItemPageSchema>;
+
+// ---------------------------------------------------------------------------
+// Hàm đọc — mỗi hàm = 1 endpoint probe PASS. Param mặc định lấy từ probe.
+// GetChargeItemList (23949 dòng) KHÔNG có hàm ở đây: BFF trang thu phí PHẢI
+// dùng GetChargeItemPage (phân trang server), tuyệt đối không đổ List vào bảng.
+// ---------------------------------------------------------------------------
+
+export interface MedicinePageQuery {
+  keyword?: string;
+  /** dlCode — lọc theo nhóm thuốc (QueryParamsBase.code). */
+  code?: string;
+  offset?: number;
+  limit?: number;
+}
+
+export async function getMedicinePage(q: MedicinePageQuery, organizeId: string): Promise<MedicinePage> {
+  const queryParams: Record<string, string> = { keyword: q.keyword ?? '' };
+  if (q.code) queryParams.code = q.code;
+  return callManage(
+    '/api/BaseData/GetMedicinePage',
+    { offset: q.offset ?? 0, limit: q.limit ?? 15, queryParams },
+    MedicinePageSchema,
+    organizeId,
+  );
+}
+
+/** Chi tiết 1 thuốc: `GetMedicineList` với `ypdm=ypCode` (probe ep2b → đúng 1 dòng). */
+export async function getMedicineByCode(ypCode: string, organizeId: string): Promise<Medicine | null> {
+  const rows = await callManage(
+    '/api/BaseData/GetMedicineList',
+    { ypdm: ypCode },
+    z.array(MedicineSchema),
+    organizeId,
+  );
+  return rows.find((r) => r.ypCode === ypCode) ?? rows[0] ?? null;
+}
+
+/** 57 nhóm thu phí (probe ep1). `keyword` khớp `dlCode ==` hoặc `dlmc Contains`. */
+export async function getChargeCategory(keyword: string, organizeId: string): Promise<ChargeCategory[]> {
+  return callManage(
+    '/api/BaseData/GetChargeCategory',
+    keyword ? { keyword } : {},
+    z.array(ChargeCategorySchema),
+    organizeId,
+  );
+}
+
+export interface ChargeItemPageQuery {
+  keyword?: string;
+  /** sfdlCode (lọc theo nhóm) hoặc sfxmCode (đường chi tiết) — QueryParamsBase.code. */
+  code?: string;
+  offset?: number;
+  limit?: number;
+}
+
+export async function getChargeItemPage(q: ChargeItemPageQuery, organizeId: string): Promise<ChargeItemPage> {
+  const queryParams: Record<string, string> = { keyword: q.keyword ?? '' };
+  if (q.code) queryParams.code = q.code;
+  return callManage(
+    '/api/BaseData/GetChargeItemPage',
+    { offset: q.offset ?? 0, limit: q.limit ?? 15, queryParams },
+    ChargeItemPageSchema,
+    organizeId,
+  );
+}
+
+/**
+ * Chi tiết 1 hạng mục: `GetChargeItemPage` với `code=sfxmCode`
+ * (probe ep5b chứng minh `code` khớp `sfxmCode`), lấy dòng khớp đúng mã.
+ */
+export async function getChargeItemByCode(sfxmCode: string, organizeId: string): Promise<ChargeItem | null> {
+  const page = await getChargeItemPage({ code: sfxmCode, offset: 0, limit: 5 }, organizeId);
+  return page.rows.find((r) => r.sfxmCode === sfxmCode) ?? null;
+}
