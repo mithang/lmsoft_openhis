@@ -22,8 +22,16 @@ import {
   QUEUE_SNAPSHOT_KEY,
   saveOfflineSnapshot,
 } from '@/lib/offline-snapshot';
-import { deptLabel, filterQueueRows, groupQueueByDept, queueRowKey } from '@/lib/queue-board';
-import type { QueueRow } from '@/lib/queue-board';
+import {
+  compareQueueByGhsj,
+  compareQueueByQueno,
+  deptLabel,
+  filterQueueRows,
+  groupQueueByDept,
+  queueRowKey,
+  sortQueueRows,
+} from '@/lib/queue-board';
+import type { QueueRow, QueueSortMode } from '@/lib/queue-board';
 import { TV_AUTO_REFRESH_MS } from '@/lib/waiting-room';
 import { maskPatientName } from '@/lib/kiosk';
 import { QueueTicketButton } from './QueueTicketButton';
@@ -61,6 +69,17 @@ import { QueueTicketButton } from './QueueTicketButton';
  * hiển thị nên tự đúng khi lọc theo bác sĩ. GIỚI HẠN THẬT: demo chỉ 1 ca
  * chờ, ysxm null -> dropdown demo chỉ có 1 mục "Chưa phân bác sĩ"; không
  * có danh bạ bác sĩ đầy đủ (Y003 chỉ trả 2 tài khoản admin, #17 vẫn loại).
+ *
+ * Sắp xếp theo thời gian chờ (tính năng #56, dot-51): dropdown "Sắp xếp"
+ * — "Mặc định (theo số thứ tự)" (giữ thứ tự cũ theo queno) hoặc "Chờ lâu
+ * nhất trước" (sắp theo ghsj tăng dần — ca đăng ký sớm nhất lên đầu).
+ * Sắp xếp client-side SAU các lọc hiện có (keyword + khoa + bác sĩ), trước
+ * khi nhóm theo khoa; CSV #28 chỉ xuất dòng đang hiển thị nên tự đúng.
+ * GIỚI HẠN THẬT: demo chỉ 1 ca chờ nên thứ tự sắp xếp chỉ chứng minh được
+ * tầm thường trên demo (1 dòng thì mọi thứ tự đều như nhau); giá trị chỉ
+ * hiện ở bệnh viện thật có nhiều ca chờ. Không làm huy hiệu thời gian chờ
+ * (đã loại — dữ liệu demo 2024 nên mọi huy hiệu đều đỏ vô nghĩa; sắp xếp
+ * chỉ cần thứ tự tương đối của ghsj nên vẫn đúng).
  *
  * Chế độ TV phòng chờ #43 (dot-38): prop tv=true — bảng số lớn + tự làm
  * mới 60 giây (TV_AUTO_REFRESH_MS), ẨN ô tìm nhanh + nút Xuất CSV (màn hình
@@ -109,6 +128,8 @@ export function QueueBoard({
   const [appliedKeyword, setAppliedKeyword] = useState('');
   // Lọc theo bác sĩ #47: '' = tất cả bác sĩ (mặc định, không lọc).
   const [doctor, setDoctor] = useState('');
+  // Sắp xếp #56: 'queno' = mặc định theo số thứ tự (giữ thứ tự cũ).
+  const [sort, setSort] = useState<QueueSortMode>('queno');
   const [autoRefresh, setAutoRefresh] = useState(true);
   const [lastRefresh, setLastRefresh] = useState<Date | null>(null);
   const [called, setCalled] = useState<Record<string, string>>({});
@@ -342,10 +363,16 @@ export function QueueBoard({
     speakText(text);
   }
 
+  // Sắp xếp #56: SAU các lọc hiện có (keyword + khoa + bác sĩ), trước khi
+  // nhóm theo khoa; comparator tương ứng truyền vào groupQueueByDept để
+  // thứ tự trong khoa khớp thứ tự đã sắp.
   const visibleRows = rows
-    ? filterQueueRowsByDoctor(
-        filterQueueRowsByDept(filterQueueRows(rows, appliedKeyword), initialDept),
-        doctor,
+    ? sortQueueRows(
+        filterQueueRowsByDoctor(
+          filterQueueRowsByDept(filterQueueRows(rows, appliedKeyword), initialDept),
+          doctor,
+        ),
+        sort,
       )
     : [];
   // Bác sĩ đang có ca chờ — tính từ danh sách đã tải (trước khi lọc bác sĩ).
@@ -355,7 +382,10 @@ export function QueueBoard({
     const d = doctorLabel(r.ysxm);
     doctorCounts.set(d, (doctorCounts.get(d) ?? 0) + 1);
   }
-  const groups = groupQueueByDept(visibleRows);
+  const groups = groupQueueByDept(
+    visibleRows,
+    sort === 'ghsj' ? compareQueueByGhsj : compareQueueByQueno,
+  );
   const deptFilter = initialDept.trim();
   const deptFilterActive = deptFilter !== '';
   const doctorFilter = doctor.trim();
@@ -485,9 +515,27 @@ export function QueueBoard({
               Xóa lọc bác sĩ
             </button>
           ) : null}
+          <label className="flex min-h-[44px] items-center gap-2 text-sm font-medium text-slate-800">
+            Sắp xếp
+            <select
+              value={sort}
+              onChange={(e) => setSort(e.target.value as QueueSortMode)}
+              data-testid="queue-sort-select"
+              aria-label="Sắp xếp bảng hàng đợi"
+              className="min-h-[44px] min-w-0 rounded-md border border-slate-300 bg-white px-3 text-base outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-600"
+            >
+              <option value="queno">Mặc định (theo số thứ tự)</option>
+              <option value="ghsj">Chờ lâu nhất trước</option>
+            </select>
+          </label>
         </div>
         <p className="text-sm text-slate-600">
           Chỉ liệt kê bác sĩ đang có ca chờ trong danh sách này — chưa có danh bạ bác sĩ đầy đủ.
+        </p>
+        <p className="text-sm text-slate-600">
+          Sắp xếp “Chờ lâu nhất trước” đưa ca đăng ký sớm nhất lên đầu — demo chỉ có 1 ca chờ nên
+          thứ tự sắp xếp chỉ chứng minh được tầm thường trên demo (1 dòng thì mọi thứ tự đều như
+          nhau); giá trị chỉ hiện ở bệnh viện thật có nhiều ca chờ.
         </p>
         <p className="text-sm text-slate-600">
           {lastRefresh

@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { deptLabel, filterQueueRows, groupQueueByDept, queueRowKey } from '@/lib/queue-board';
+import {
+  compareQueueByGhsj,
+  deptLabel,
+  filterQueueRows,
+  groupQueueByDept,
+  queueRowKey,
+  sortQueueRows,
+} from '@/lib/queue-board';
 import type { QueueRow } from '@/lib/queue-board';
 
 /** Dòng thật đã probe live (Sett.API 7002, mzh 2410120860003, queno 3). */
@@ -73,5 +80,79 @@ describe('queue-board.ts — nhóm theo khoa + sắp xếp + lọc (tính năng 
   it('queueRowKey ưu tiên mzh, fallback tên + queno khi thiếu mzh', () => {
     expect(queueRowKey(REAL_ROW)).toBe('2410120860003');
     expect(queueRowKey({ brxm: 'A Binh', queno: 3 })).toBe('A Binh|3');
+  });
+});
+
+describe('queue-board.ts — sắp xếp theo thời gian chờ #56 (dot-51)', () => {
+  // Dòng giả định CHỈ dùng trong test (không hardcode vào app): cùng khoa
+  // Khoa Noi, ghsj khác nhau để chứng minh thứ tự; dòng thật demo giữ
+  // ghsj 2024-10-12 17:08:11, queno 3.
+  const EARLY: QueueRow = { ...REAL_ROW, mzh: '100', brxm: 'Som Nhat', ghsj: '2024-10-12 08:00:00', queno: 1 };
+  const LATE: QueueRow = { ...REAL_ROW, mzh: '101', brxm: 'Muon Nhat', ghsj: '2024-10-12 18:30:00', queno: 2 };
+  const NO_TIME: QueueRow = { ...REAL_ROW, mzh: '102', brxm: 'Khong Gio', ghsj: null, queno: 4 };
+  const BAD_TIME: QueueRow = { ...REAL_ROW, mzh: '103', brxm: 'Gio Loi', ghsj: 'khong-phai-gio', queno: 5 };
+
+  it('mode ghsj: ca đăng ký sớm nhất lên đầu (kể cả khi queno lớn hơn)', () => {
+    const rows = [LATE, REAL_ROW, EARLY];
+    expect(sortQueueRows(rows, 'ghsj').map((r) => r.brxm)).toEqual([
+      'Som Nhat',
+      'A Binh',
+      'Muon Nhat',
+    ]);
+  });
+
+  it('mode ghsj: ghsj null / không parse được xuống cuối (null trước vì queno nhỏ hơn)', () => {
+    const rows = [NO_TIME, LATE, BAD_TIME, EARLY];
+    expect(sortQueueRows(rows, 'ghsj').map((r) => r.brxm)).toEqual([
+      'Som Nhat',
+      'Muon Nhat',
+      'Khong Gio',
+      'Gio Loi',
+    ]);
+  });
+
+  it('mode ghsj: hòa ghsj thì queno nhỏ trước, queno null cuối', () => {
+    const a: QueueRow = { ...REAL_ROW, mzh: '110', brxm: 'Hoa A', ghsj: '2024-10-12 09:00:00', queno: 7 };
+    const b: QueueRow = { ...REAL_ROW, mzh: '111', brxm: 'Hoa B', ghsj: '2024-10-12 09:00:00', queno: 2 };
+    const c: QueueRow = { ...REAL_ROW, mzh: '112', brxm: 'Hoa C', ghsj: '2024-10-12 09:00:00', queno: null };
+    expect(sortQueueRows([a, c, b], 'ghsj').map((r) => r.brxm)).toEqual(['Hoa B', 'Hoa A', 'Hoa C']);
+  });
+
+  it('mode ghsj: ghsj dạng ngày "2024-10-12" (không giờ) vẫn parse được', () => {
+    const dayOnly: QueueRow = { ...REAL_ROW, mzh: '113', brxm: 'Chi Ngay', ghsj: '2024-10-11', queno: 9 };
+    expect(sortQueueRows([REAL_ROW, dayOnly], 'ghsj').map((r) => r.brxm)).toEqual([
+      'Chi Ngay',
+      'A Binh',
+    ]);
+  });
+
+  it('mode queno: giữ thứ tự cũ theo queno tăng dần, null cuối', () => {
+    const rows = [LATE, NO_TIME, EARLY, REAL_ROW];
+    expect(sortQueueRows(rows, 'queno').map((r) => r.brxm)).toEqual([
+      'Som Nhat',
+      'Muon Nhat',
+      'A Binh',
+      'Khong Gio',
+    ]);
+  });
+
+  it('sortQueueRows không mutate mảng gốc; groupQueueByDept nhận comparator ghsj', () => {
+    const rows = [LATE, EARLY, REAL_ROW];
+    const before = [...rows];
+    const sorted = sortQueueRows(rows, 'ghsj');
+    expect(sorted).not.toBe(rows);
+    expect(rows).toEqual(before);
+    const groups = groupQueueByDept(rows, compareQueueByGhsj);
+    expect(groups.find((g) => g.dept === 'Khoa Noi')?.rows.map((r) => r.brxm)).toEqual([
+      'Som Nhat',
+      'A Binh',
+      'Muon Nhat',
+    ]);
+    // Mặc định groupQueueByDept không đổi hành vi (queno).
+    expect(groupQueueByDept(rows).find((g) => g.dept === 'Khoa Noi')?.rows.map((r) => r.brxm)).toEqual([
+      'Som Nhat',
+      'Muon Nhat',
+      'A Binh',
+    ]);
   });
 });
