@@ -26,6 +26,8 @@ export interface OpdRow {
   mjzbz?: string | null;
   mjzbzValue?: string | null;
   queno?: number | null;
+  /** Đối tượng thanh toán thô (brxzmc) — dùng cho #36, giữ nguyên giá trị Sett.API. */
+  brxzmc?: string | null;
 }
 
 export interface InHosRow {

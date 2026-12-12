@@ -22,6 +22,7 @@
 
 import type { QueueRow } from './queue-board';
 import type { InHosRow, OpdRow } from './ops-dashboard';
+import type { PaymentObjectGroup } from './payment-object-groups';
 import type { VisitTimelineEntry } from './visit-timeline';
 
 /** Nhãn nút xuất CSV dùng chung cho 4 trang. */
@@ -206,6 +207,21 @@ export function opsDashboardToSections(opdRows: OpdRow[], inHosRows: InHosRow[])
       ]),
     },
   ];
+}
+
+/** Dashboard #36: nhóm chờ khám theo đối tượng thanh toán + phí khám (đã gom). */
+export function paymentObjectGroupsToSection(groups: PaymentObjectGroup[]): CsvSection {
+  return {
+    title: 'Chờ khám + phí khám theo đối tượng thanh toán (góc nhìn thu ngân)',
+    headers: ['Đối tượng thanh toán', 'Số ca chờ khám', 'Số ca có dữ liệu phí', 'Tổng phí khám đã trả (VND)', 'Phí trung bình/ca (VND)'],
+    rows: groups.map((g) => [
+      text(g.label),
+      g.count,
+      g.feeCases,
+      g.totalFee,
+      g.avgFee === null ? '' : g.avgFee,
+    ]),
+  };
 }
 
 /** Timeline #6: các lần khám ngoại trú đang hiển thị, mới nhất lên đầu như trên trang. */

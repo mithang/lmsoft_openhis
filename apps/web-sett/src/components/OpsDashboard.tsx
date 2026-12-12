@@ -3,8 +3,19 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppButton } from '@his-next/ui-web';
 import { CsvExportButton } from './CsvExportButton';
-import { buildCsvDocument, csvFileName, opsDashboardToSections } from '@/lib/csv-export';
-import { formatDateTimeVi } from '@/lib/money';
+import {
+  buildCsvDocument,
+  csvFileName,
+  opsDashboardToSections,
+  paymentObjectGroupsToSection,
+} from '@/lib/csv-export';
+import { formatDateTimeVi, formatVND } from '@/lib/money';
+import {
+  groupByPaymentObject,
+  regRecordCallsForMzhs,
+  type PaymentObjectGroup,
+  type PaymentObjectRegRecordRow,
+} from '@/lib/payment-object-groups';
 import {
   summarizeInHos,
   summarizeOpd,
@@ -41,6 +52,10 @@ export function OpsDashboard() {
   const [opdError, setOpdError] = useState<string | null>(null);
   const [inHosError, setInHosError] = useState<string | null>(null);
   const [inHosNote, setInHosNote] = useState<string | null>(null);
+  // #36 — phí khám theo đối tượng: reg-record theo từng mzh (pha 2, tối đa 50 mzh).
+  const [feeGroups, setFeeGroups] = useState<PaymentObjectGroup[] | null>(null);
+  const [feeLoading, setFeeLoading] = useState(false);
+  const [feeError, setFeeError] = useState<string | null>(null);
   const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
   const [wallMode, setWallMode] = useState(false);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
@@ -49,6 +64,7 @@ export function OpsDashboard() {
     setLoading(true);
     setOpdError(null);
     setInHosError(null);
+    setFeeError(null);
     try {
       const [regRes, inhRes] = await Promise.all([
         fetch('/api/sett/registration?rows=50&page=1'),
@@ -59,11 +75,14 @@ export function OpsDashboard() {
         error?: string;
         data?: { list?: OpdRow[] };
       };
+      let loadedOpd: OpdRow[] | null = null;
       if (!regJson.ok || !regJson.data || !Array.isArray(regJson.data.list)) {
         setOpdRows(null);
         setOpdError(regJson.error ?? 'Không tải được danh sách chờ khám');
+        setFeeGroups(null);
       } else {
-        setOpdRows(regJson.data.list);
+        loadedOpd = regJson.data.list;
+        setOpdRows(loadedOpd);
       }
       const inhJson = (await inhRes.json()) as {
         ok: boolean;
@@ -79,11 +98,40 @@ export function OpsDashboard() {
         setInHosNote(inhJson.note ?? null);
       }
       setLastUpdated(new Date());
+      // #36 — pha 2: reg-record theo từng mzh của các ca đang chờ (tái dùng
+      // chu kỳ refresh 60s của dashboard, không timer riêng).
+      if (loadedOpd) {
+        setFeeLoading(true);
+        try {
+          const calls = regRecordCallsForMzhs(loadedOpd.map((r) => r.mzh ?? ''));
+          const allRecords: PaymentObjectRegRecordRow[] = [];
+          for (const call of calls) {
+            const res = await fetch(call.url);
+            const json = (await res.json()) as {
+              ok: boolean;
+              error?: string;
+              data?: PaymentObjectRegRecordRow[];
+            };
+            if (!json.ok || !Array.isArray(json.data)) {
+              throw new Error(json.error ?? 'Không tải được hồ sơ đăng ký (reg-record)');
+            }
+            allRecords.push(...json.data);
+          }
+          setFeeGroups(groupByPaymentObject(loadedOpd, allRecords));
+        } catch (e) {
+          setFeeGroups(null);
+          setFeeError(e instanceof Error ? e.message : 'Không tải được phí khám theo đối tượng');
+        } finally {
+          setFeeLoading(false);
+        }
+      }
     } catch {
       setOpdRows(null);
       setInHosRows(null);
+      setFeeGroups(null);
       setOpdError('Không kết nối được máy chủ BFF, vui lòng thử lại');
       setInHosError('Không kết nối được máy chủ BFF, vui lòng thử lại');
+      setFeeError('Không kết nối được máy chủ BFF, vui lòng thử lại');
     } finally {
       setLoading(false);
     }
@@ -122,16 +170,19 @@ export function OpsDashboard() {
         </p>
       </div>
 
-      {/* Xuất CSV — tính năng #28: danh sách ca chờ khám + BN nội trú đang hiển thị. */}
+      {/* Xuất CSV — tính năng #28: danh sách ca chờ khám + BN nội trú + nhóm #36 đang hiển thị. */}
       <CsvExportButton
         csv={buildCsvDocument({
           source: 'Dashboard vận hành (/dashboard-van-hanh)',
-          sections: opsDashboardToSections(opdRows ?? [], inHosRows ?? []),
+          sections: [
+            ...opsDashboardToSections(opdRows ?? [], inHosRows ?? []),
+            paymentObjectGroupsToSection(feeGroups ?? []),
+          ],
         })}
         fileName={csvFileName('dashboard-van-hanh')}
-        hasData={(opdRows?.length ?? 0) + (inHosRows?.length ?? 0) > 0}
-        loading={loading}
-        error={opdError !== null || inHosError !== null}
+        hasData={(opdRows?.length ?? 0) + (inHosRows?.length ?? 0) + (feeGroups?.length ?? 0) > 0}
+        loading={loading || feeLoading}
+        error={opdError !== null || inHosError !== null || feeError !== null}
       />
 
       {wallMode ? (
@@ -203,6 +254,91 @@ export function OpsDashboard() {
                 ) : null}
               </>
             )}
+          </section>
+
+          {/* #36 — Chờ khám + phí khám theo đối tượng thanh toán (góc nhìn thu ngân) */}
+          <section
+            aria-label="Chờ khám và phí khám theo đối tượng thanh toán"
+            data-testid="payment-object-groups"
+            className="mt-6 rounded-md border border-slate-200 bg-white p-4"
+          >
+            <h2 className="min-w-0 break-words text-lg font-semibold text-slate-900">
+              Chờ khám + phí khám theo đối tượng thanh toán (góc nhìn thu ngân)
+            </h2>
+            <p className="mt-1 text-sm text-slate-600">
+              Gom các ca đang chờ khám theo đối tượng (brxzmc) — mỗi nhóm hiện số ca, tổng phí khám đã trả
+              (ghf + zlf từ hồ sơ đăng ký, gộp theo số khám bệnh) và phí trung bình/ca. Giá trị đối tượng giữ
+              nguyên như Sett.API trả (vd “Tu chi tra”), không tự dịch.
+            </p>
+            <p className="mt-1 text-sm text-slate-600">
+              Giới hạn dữ liệu demo: hiện chỉ có 1 ca chờ khám (mzh 2410120860003, đối tượng “Tu chi tra”) nên
+              bảng chỉ có 1 nhóm — giá trị chỉ chứng minh được ở bệnh viện thật. Tổng 50 ₫ của 4 lần khám trong
+              lịch sử khám (#6) không phải tổng phí của ca đang chờ.
+            </p>
+            {feeLoading && !feeGroups ? (
+              <p role="status" className="mt-2 text-sm text-slate-600">
+                Đang tải phí khám theo đối tượng...
+              </p>
+            ) : null}
+            {feeError ? (
+              <div data-testid="payment-object-groups-error" className="mt-2 rounded-md border border-red-300 bg-red-50 p-3">
+                <p className="text-sm font-semibold text-red-800">Chưa tải được phí khám theo đối tượng</p>
+                <p className="mt-1 text-sm text-slate-600">{feeError}</p>
+                <p className="mt-1 text-sm text-slate-600">Bấm “Cập nhật ngay” để thử lại.</p>
+              </div>
+            ) : null}
+            {!feeLoading && !feeError && feeGroups ? (
+              feeGroups.length === 0 ? (
+                <p className="mt-2 text-sm text-slate-600">
+                  Không có ca chờ khám nào nên không có nhóm đối tượng nào — kết quả đúng, không phải lỗi.
+                </p>
+              ) : (
+                <div className="min-w-0 overflow-x-auto">
+                  <table className="mt-2 w-full text-sm">
+                    <caption className="sr-only">
+                      Chờ khám và phí khám theo đối tượng thanh toán
+                    </caption>
+                    <thead>
+                      <tr className="text-left text-slate-500">
+                        <th scope="col" className="py-1 pr-2 font-medium">
+                          Đối tượng thanh toán
+                        </th>
+                        <th scope="col" className="py-1 pr-2 text-right font-medium">
+                          Số ca
+                        </th>
+                        <th scope="col" className="py-1 pr-2 text-right font-medium">
+                          Tổng phí khám đã trả
+                        </th>
+                        <th scope="col" className="py-1 text-right font-medium">
+                          Trung bình/ca
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {feeGroups.map((g) => (
+                        <tr key={g.label} className="border-t border-slate-100">
+                          <td className="min-w-0 break-words py-1 pr-2 text-slate-800">
+                            {g.label}
+                            {g.feeCases < g.count ? (
+                              <span className="block text-xs text-slate-500">
+                                {g.feeCases} ca có dữ liệu phí / tổng {g.count} ca
+                              </span>
+                            ) : null}
+                          </td>
+                          <td className="py-1 pr-2 text-right font-semibold text-slate-900">{g.count}</td>
+                          <td className="py-1 pr-2 text-right font-semibold text-slate-900">
+                            {g.feeCases === 0 ? 'Chưa có dữ liệu phí' : formatVND(g.totalFee)}
+                          </td>
+                          <td className="py-1 text-right font-semibold text-slate-900">
+                            {g.avgFee === null ? 'Chưa có dữ liệu phí' : formatVND(g.avgFee)}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )
+            ) : null}
           </section>
 
           {/* Nội trú */}
