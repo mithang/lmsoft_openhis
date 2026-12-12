@@ -1,0 +1,26 @@
+{
+  "round": "dot-51",
+  "feature": "Sap xep bang hang doi theo thoi gian cho #56 (mac dinh theo so thu tu / cho lau nhat truoc)",
+  "route": "/hang-doi-kham",
+  "viewports": {
+    "desktop": [
+      1440,
+      900
+    ],
+    "mobile": [
+      390,
+      844
+    ]
+  },
+  "max_horizontal_overflow_px": 0,
+  "shots": [
+    "desktop/01-hang-doi-kham-mac-dinh.png",
+    "desktop/01-hang-doi-kham-mac-dinh-full.png",
+    "desktop/02-hang-doi-kham-cho-lau-nhat.png",
+    "desktop/02-hang-doi-kham-cho-lau-nhat-full.png",
+    "mobile/01-hang-doi-kham-mac-dinh.png",
+    "mobile/01-hang-doi-kham-mac-dinh-full.png",
+    "mobile/02-hang-doi-kham-cho-lau-nhat.png",
+    "mobile/02-hang-doi-kham-cho-lau-nhat-full.png"
+  ]
+}

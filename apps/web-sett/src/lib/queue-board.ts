@@ -33,8 +33,12 @@ export function deptLabel(ksmc: string | null | undefined): string {
   return s === '' ? 'Chưa phân khoa' : s;
 }
 
-/** Nhóm theo khoa (ksmc); khoa xếp theo tên (vi-VN), dòng trong khoa xếp theo queno tăng dần (null xuống cuối). */
-export function groupQueueByDept(rows: QueueRow[]): QueueGroup[] {
+/** Nhóm theo khoa (ksmc); khoa xếp theo tên (vi-VN), dòng trong khoa xếp theo
+ * comparator (mặc định queno tăng dần, null cuối — hành vi cũ). */
+export function groupQueueByDept(
+  rows: QueueRow[],
+  compare: (a: QueueRow, b: QueueRow) => number = compareQueueByQueno,
+): QueueGroup[] {
   const map = new Map<string, QueueRow[]>();
   for (const r of rows) {
     const dept = deptLabel(r.ksmc);
@@ -44,14 +48,50 @@ export function groupQueueByDept(rows: QueueRow[]): QueueGroup[] {
   }
   const groups: QueueGroup[] = [...map.entries()].map(([dept, list]) => ({
     dept,
-    rows: [...list].sort((a, b) => {
-      const qa = a.queno ?? Number.POSITIVE_INFINITY;
-      const qb = b.queno ?? Number.POSITIVE_INFINITY;
-      return qa - qb;
-    }),
+    rows: [...list].sort(compare),
   }));
   groups.sort((a, b) => a.dept.localeCompare(b.dept, 'vi-VN'));
   return groups;
+}
+
+/** Chế độ sắp xếp bảng hàng đợi #56 (dot-51): 'queno' = mặc định theo số thứ
+ * tự; 'ghsj' = chờ lâu nhất trước (theo thời gian đăng ký tăng dần). */
+export type QueueSortMode = 'queno' | 'ghsj';
+
+/** So sánh theo số thứ tự tăng dần (null xuống cuối) — thứ tự mặc định cũ. */
+export function compareQueueByQueno(a: QueueRow, b: QueueRow): number {
+  const qa = a.queno ?? Number.POSITIVE_INFINITY;
+  const qb = b.queno ?? Number.POSITIVE_INFINITY;
+  return qa - qb;
+}
+
+/** Parse ghsj thành timestamp; null/rỗng/không parse được -> null (xếp cuối
+ * khi sắp theo ghsj). Dạng thật: "2024-10-12 17:08:11" hoặc "2024-10-12". */
+function ghsjTime(ghsj: string | null | undefined): number | null {
+  const s = (ghsj ?? '').trim();
+  if (s === '') return null;
+  const t = Date.parse(s.replace(' ', 'T'));
+  return Number.isNaN(t) ? null : t;
+}
+
+/** So sánh theo thời gian đăng ký tăng dần (ca đăng ký sớm nhất lên đầu);
+ * null/không parse được xuống cuối; hòa ghsj thì queno nhỏ trước (null cuối).
+ * Chỉ cần thứ tự tương đối của ghsj nên vẫn đúng dù dữ liệu demo từ 2024. */
+export function compareQueueByGhsj(a: QueueRow, b: QueueRow): number {
+  const ta = ghsjTime(a.ghsj);
+  const tb = ghsjTime(b.ghsj);
+  if (ta === null && tb === null) return compareQueueByQueno(a, b);
+  if (ta === null) return 1;
+  if (tb === null) return -1;
+  if (ta !== tb) return ta - tb;
+  return compareQueueByQueno(a, b);
+}
+
+/** Sắp xếp hàng đợi theo chế độ — KHÔNG mutate mảng gốc (trả mảng mới).
+ * 'queno' giữ thứ tự cũ; 'ghsj' đưa ca đăng ký sớm nhất lên đầu. */
+export function sortQueueRows<T extends QueueRow>(rows: T[], mode: QueueSortMode): T[] {
+  const compare = mode === 'ghsj' ? compareQueueByGhsj : compareQueueByQueno;
+  return [...rows].sort(compare);
 }
 
 /** Lọc nhanh theo tên bệnh nhân / mã khám (mzh) / số bệnh án (blh) / mã pinyin
