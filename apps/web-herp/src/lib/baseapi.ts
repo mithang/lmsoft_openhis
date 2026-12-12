@@ -17,6 +17,8 @@ import {
 } from '@his-next/shared-types';
 import { z } from 'zod';
 import { baseApiAppId, baseApiUrl } from './env';
+import { getUserToken } from './user-token';
+import type { OperatorModel } from '@his-next/shared-types';
 
 /**
  * BFF client gọi BaseAPI .NET THẬT (http://127.0.0.1:7001) — portal Herp.
@@ -31,15 +33,17 @@ import { baseApiAppId, baseApiUrl } from './env';
  *  - POST api/system/GetMediUsageList {Request<DrugUsageRequest>} -> BusResult<DrugUsageEntity[]>
  *  - POST api/system/GetDrugFormulationUsageList {Request<string>} -> BusResult<DrugFormulationUsageVO[]>
  *
- *  CẦN JWT (401 "Xác thực token thất bại" khi không có Bearer) — BLOCKED:
- *  - POST api/login/BuildLoginStatusOpr, GetUserInfo
- *  - POST api/organize/OrgList, GetsysDepartList
+ *  CẦN JWT (401 "Xác thực token thất bại" khi không có Bearer) — ĐÃ MỞ KHÓA
+ *  cho OrgList + BuildLoginStatusOpr ở dot-58 (#63): BFF xin JWT theo user
+ *  thật từ AuthCenter 8015 (`@/lib/user-token`, GetUserToken caller His.NextJS)
+ *  rồi gọi kèm `Authorization: Bearer <token>` (xem getOrgListForOperator /
+ *  buildLoginStatusOprForOperator dưới đây). Các hàm không-token cũ
+ *  (buildLoginStatusOpr/getOrgList/getDepartList) chỉ còn dùng cho route
+ *  /api/connection-status probe trạng thái thật — không xóa để khỏi phá probe.
+ *  Các hàm còn lại vẫn BLOCKED cho tới khi có vòng mở tương tự:
+ *  - POST api/login/GetUserInfo
+ *  - POST api/organize/GetsysDepartList
  *  - POST api/sysuser/GetSysUserPage, api/system/GetMenuList, ...
- *  JWT do AuthCenter cấp (GetAppToken, port 8015/8016 — đang SHED) và cần app
- *  đã đăng ký + key (quyết định "internal-client credential source" của user
- *  đang chờ từ 2026-10-27). BFF KHÔNG tự mint JWT (cần AppSecret),
- *  KHÔNG đoán credential. Các hàm JWT-gated dưới đây chỉ dùng để PROBE
- *  trạng thái thật (route /api/connection-status) — không bịa dữ liệu từ lỗi 401.
  *
  *  Wire format (verify live): response bọc
  *  {httpStatus, message, busData:{code,msg,data}, timeOut}; body camelCase;
@@ -77,6 +81,43 @@ export async function getDrugFormulationUsageList() {
 
 export async function buildLoginStatusOpr(userId: string) {
   return baseApi().post('/api/login/BuildLoginStatusOpr', envelope(userId), OperatorModelSchema);
+}
+
+/**
+ * OrgList + BuildLoginStatusOpr — ĐÃ MỞ KHÓA ở dot-58 (#63).
+ * - JWT theo user thật (AuthCenter GetUserToken, caller His.NextJS) + Bearer.
+ * - Envelope bắt buộc OrganizeId (lấy từ session server-side, KHÔNG từ
+ *   client/body); Timestamp ISO 8601.
+ * - Đã probe sống 2026-12-13: OrgList → code 10000, data [] (rỗng đúng trên
+ *   demo đơn cơ sở); BuildLoginStatusOpr → code 10000, OperatorModel
+ *   organizeId = topOrganizeId, needChooseOrgFlag = false.
+ * - GIỚI HẠN THẬT (probe FAIL): envelope OrganizeId bị API bỏ qua — đổi
+ *   context sang org khác KHÔNG làm được; xem src/lib/orgs.ts.
+ */
+export async function getOrgListForOperator(operator: OperatorModel) {
+  const token = await getUserToken(operator);
+  const organizeId = operator.topOrganizeId ?? operator.organizeId ?? '';
+  if (!organizeId) throw new Error('Phiên đăng nhập thiếu Id tổ chức');
+  return baseApi().post(
+    '/api/organize/OrgList',
+    { AppId: baseApiAppId(), OrganizeId: organizeId, Timestamp: formatDotNetTimestamp(), Data: '' },
+    z.array(SysOrgVoSchema),
+    { headers: { Authorization: `Bearer ${token}` } },
+  );
+}
+
+export async function buildLoginStatusOprForOperator(operator: OperatorModel) {
+  const token = await getUserToken(operator);
+  const userId = operator.userId ?? '';
+  if (!userId) throw new Error('Phiên đăng nhập thiếu Id người dùng');
+  const organizeId = operator.topOrganizeId ?? operator.organizeId ?? '';
+  if (!organizeId) throw new Error('Phiên đăng nhập thiếu Id tổ chức');
+  return baseApi().post(
+    '/api/login/BuildLoginStatusOpr',
+    { AppId: baseApiAppId(), OrganizeId: organizeId, Timestamp: formatDotNetTimestamp(), Data: userId },
+    OperatorModelSchema,
+    { headers: { Authorization: `Bearer ${token}` } },
+  );
 }
 
 export async function getUserInfoByToken(accessToken: string): Promise<boolean> {
