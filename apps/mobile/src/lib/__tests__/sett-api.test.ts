@@ -18,10 +18,17 @@ import {
   formatQueueTime,
   getBillItemDetail,
   getBillUnpaidByMzh,
+  buildOrderQueryParadata,
+  columnsOf,
+  formatStatementValue,
   getBookRecords,
   getDoctorSchedule,
   getInHosPatients,
+  getOrderDetailQuery,
+  getOrderQuery,
   getOutPatientRegistration,
+  orderNoOf,
+  statementRowKey,
   getOutpatRegRecord,
   groupQueueByDepartment,
   inHosStatusText,
@@ -685,5 +692,163 @@ describe('todayStr / addDaysStr / buildScheduleParadata / buildBookRecordParadat
     expect(scheduleOutDateOf({ OutDate: '2024-10-12 08:00:00' })).toBe('2024-10-12');
     expect(scheduleOutDateOf({})).toBeNull();
     expect(scheduleOutDateOf({ OutDate: 'không phải ngày' })).toBeNull();
+  });
+});
+
+/**
+ * Fixture OrderQuery/OrderDetailQuery GIẢ ĐỊNH theo đúng schema passthrough
+ * (demo thật 0 đơn hàng — VisitNo/CardNo đều 40004 đã probe các đợt trước;
+ * chưa có dòng thật nào để biết tên cột tiền/trạng thái). Chỉ dùng trong test.
+ */
+const ORDER_ROW = {
+  OrderNo: 'ORD-20241016-0001',
+  CardNo: '10000',
+  VisitNo: '2410120860003',
+  OrderDate: '2024-10-16 10:20:00',
+  TotalAmount: 12500,
+  Quantity: 3,
+  IsPaid: true,
+};
+
+const ORDER_DETAIL_ROW = {
+  OrderNo: 'ORD-20241016-0001',
+  ItemName: 'Kham benh',
+  Price: 6.5,
+  Qty: 1,
+  Amount: 6.5,
+};
+
+describe('getOrderQuery (dot-50, #53)', () => {
+  it('gửi đúng URL + body {AppId Sett, OrganizeId, methodcode OrderQuery, paradata {VisitNo}}, parse rows', async () => {
+    fetchMock.mockResolvedValueOnce(settResponse(10000, [ORDER_ROW]));
+    const out = await getOrderQuery('6d5752a7-234a-403e-aa1c-df8b45d3469f', { VisitNo: '2410120860003' });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const { url, body } = lastBody();
+    expect(url).toBe('http://127.0.0.1:7002/api/OrderCenter/OrderQuery');
+    expect(body).toEqual({
+      AppId: 'Sett',
+      OrganizeId: '6d5752a7-234a-403e-aa1c-df8b45d3469f',
+      methodcode: 'OrderQuery',
+      paradata: { VisitNo: '2410120860003' },
+    });
+    expect(out).toHaveLength(1);
+    expect(out[0]?.OrderNo).toBe('ORD-20241016-0001');
+  });
+
+  it('paradata chỉ gửi mã đã nhập (OrderNo + CardNo, bỏ VisitNo rỗng)', async () => {
+    fetchMock.mockResolvedValueOnce(settResponse(10000, [ORDER_ROW]));
+    await getOrderQuery('org-1', { OrderNo: ' ORD-1 ', CardNo: '10000', VisitNo: '   ' });
+    const { body } = lastBody();
+    expect(body.paradata).toEqual({ OrderNo: 'ORD-1', CardNo: '10000' });
+  });
+
+  it('40004 (demo 0 đơn hàng) -> [] (không ném)', async () => {
+    fetchMock.mockResolvedValueOnce(settResponse(40004, null, 'Không tìm thấy đơn hàng'));
+    const out = await getOrderQuery('org-1', { VisitNo: '2410120860003' });
+    expect(out).toEqual([]);
+  });
+
+  it('thiếu OrganizeId -> ném lỗi, không gọi fetch', async () => {
+    await expect(getOrderQuery('', { VisitNo: '2410120860003' })).rejects.toThrow('OrganizeId');
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('không có mã nào -> ném lỗi rõ ràng, không gọi fetch', async () => {
+    await expect(getOrderQuery('org-1', {})).rejects.toThrow('ít nhất một mã');
+    await expect(getOrderQuery('org-1', { VisitNo: '   ' })).rejects.toThrow('ít nhất một mã');
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('lỗi 20000 -> ném SettApiError', async () => {
+    fetchMock.mockResolvedValueOnce(settResponse(20000, null, 'Lỗi máy chủ'));
+    await expect(getOrderQuery('org-1', { OrderNo: 'ORD-1' })).rejects.toBeInstanceOf(SettApiError);
+  });
+});
+
+describe('getOrderDetailQuery (dot-50, #53)', () => {
+  it('gửi đúng URL + body {methodcode OrderDetailQuery, paradata {OrderNo}}, parse rows', async () => {
+    fetchMock.mockResolvedValueOnce(settResponse(10000, [ORDER_DETAIL_ROW]));
+    const out = await getOrderDetailQuery('6d5752a7-234a-403e-aa1c-df8b45d3469f', 'ORD-20241016-0001');
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const { url, body } = lastBody();
+    expect(url).toBe('http://127.0.0.1:7002/api/OrderCenter/OrderDetailQuery');
+    expect(body).toEqual({
+      AppId: 'Sett',
+      OrganizeId: '6d5752a7-234a-403e-aa1c-df8b45d3469f',
+      methodcode: 'OrderDetailQuery',
+      paradata: { OrderNo: 'ORD-20241016-0001' },
+    });
+    expect(out).toHaveLength(1);
+    expect(out[0]?.Amount).toBe(6.5);
+  });
+
+  it('40004 -> []', async () => {
+    fetchMock.mockResolvedValueOnce(settResponse(40004, null, 'Không tìm thấy chi tiết đơn'));
+    const out = await getOrderDetailQuery('org-1', 'ORD-NOPE');
+    expect(out).toEqual([]);
+  });
+
+  it('thiếu OrganizeId -> ném lỗi, không gọi fetch', async () => {
+    await expect(getOrderDetailQuery('', 'ORD-1')).rejects.toThrow('OrganizeId');
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('thiếu OrderNo -> ném lỗi, không gọi fetch', async () => {
+    await expect(getOrderDetailQuery('org-1', '   ')).rejects.toThrow('OrderNo');
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('lỗi 20000 -> ném SettApiError', async () => {
+    fetchMock.mockResolvedValueOnce(settResponse(20000, null, 'Lỗi máy chủ'));
+    await expect(getOrderDetailQuery('org-1', 'ORD-1')).rejects.toBeInstanceOf(SettApiError);
+  });
+});
+
+describe('orderNoOf / columnsOf / formatStatementValue / statementRowKey / buildOrderQueryParadata (dot-50, port web #9)', () => {
+  it('orderNoOf: tìm OrderNo không phân biệt hoa/thường, rỗng/thiếu -> null', () => {
+    expect(orderNoOf(ORDER_ROW)).toBe('ORD-20241016-0001');
+    expect(orderNoOf({ orderno: '  ORD-2 ' })).toBe('ORD-2');
+    expect(orderNoOf({ ORDERNO: 'ORD-3' })).toBe('ORD-3');
+    expect(orderNoOf({ CardNo: '10000' })).toBeNull();
+    expect(orderNoOf({ OrderNo: '   ' })).toBeNull();
+    expect(orderNoOf({ OrderNo: 123 })).toBeNull();
+  });
+
+  it('columnsOf: hợp các key theo thứ tự xuất hiện, không trùng', () => {
+    expect(columnsOf([ORDER_ROW, { OrderNo: 'X', Extra: 1 }])).toEqual([
+      'OrderNo',
+      'CardNo',
+      'VisitNo',
+      'OrderDate',
+      'TotalAmount',
+      'Quantity',
+      'IsPaid',
+      'Extra',
+    ]);
+    expect(columnsOf([])).toEqual([]);
+  });
+
+  it('formatStatementValue: số nguyên -> đếm vi-VN, thập phân -> 2 chữ số, bool -> Có/Không, null -> —', () => {
+    expect(formatStatementValue(12500)).toBe('12.500');
+    expect(formatStatementValue(3)).toBe('3');
+    expect(formatStatementValue(6.5)).toBe('6,50');
+    expect(formatStatementValue(true)).toBe('Có');
+    expect(formatStatementValue(false)).toBe('Không');
+    expect(formatStatementValue(null)).toBe('—');
+    expect(formatStatementValue(undefined)).toBe('—');
+    expect(formatStatementValue('ORD-1')).toBe('ORD-1');
+  });
+
+  it('statementRowKey: OrderNo thật, không có thì dong-<index>', () => {
+    expect(statementRowKey(ORDER_ROW, 0)).toBe('ORD-20241016-0001');
+    expect(statementRowKey({ CardNo: '10000' }, 2)).toBe('dong-2');
+  });
+
+  it('buildOrderQueryParadata: trim + bỏ mã rỗng, rỗng -> {}', () => {
+    expect(buildOrderQueryParadata({ OrderNo: ' ORD-1 ', CardNo: '', VisitNo: 'V1' })).toEqual({
+      OrderNo: 'ORD-1',
+      VisitNo: 'V1',
+    });
+    expect(buildOrderQueryParadata({})).toEqual({});
   });
 });
