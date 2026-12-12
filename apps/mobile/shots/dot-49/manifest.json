@@ -1,0 +1,30 @@
+{
+  "round": "dot-49",
+  "feature": "#52 mobile lich truc bac si Y009 + lich hen da dat Y021",
+  "shots": [
+    {
+      "path": "/home/hatch/workspace/openhis-next-wt-dot49/apps/mobile/shots/dot-49/desktop/01-lich-truc.png",
+      "full_page": false,
+      "overflow_px": 0
+    },
+    {
+      "path": "/home/hatch/workspace/openhis-next-wt-dot49/apps/mobile/shots/dot-49/desktop/01-lich-truc-full.png",
+      "full_page": true,
+      "overflow_px": 0
+    },
+    {
+      "path": "/home/hatch/workspace/openhis-next-wt-dot49/apps/mobile/shots/dot-49/mobile/01-lich-truc.png",
+      "full_page": false,
+      "overflow_px": 0
+    },
+    {
+      "path": "/home/hatch/workspace/openhis-next-wt-dot49/apps/mobile/shots/dot-49/mobile/01-lich-truc-full.png",
+      "full_page": true,
+      "overflow_px": 0
+    }
+  ],
+  "console_errors": 0,
+  "page_errors": 0,
+  "failed_requests": 0,
+  "retake_note": "Anh mobile chup lai sau khi font ionicons timeout 12s o lan chup dau (nhieu tai Metro); lan chup lai 0 pageerror, icons hien dung."
+}

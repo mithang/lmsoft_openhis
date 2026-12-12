@@ -6,7 +6,10 @@
  */
 import {
   dedupeRows,
+  addDaysStr,
   billItemsTotal,
+  buildBookRecordParadata,
+  buildScheduleParadata,
   filterDischargedInHos,
   formatDateVi,
   formatInHosDate,
@@ -15,6 +18,8 @@ import {
   formatQueueTime,
   getBillItemDetail,
   getBillUnpaidByMzh,
+  getBookRecords,
+  getDoctorSchedule,
   getInHosPatients,
   getOutPatientRegistration,
   getOutpatRegRecord,
@@ -22,6 +27,10 @@ import {
   inHosStatusText,
   isDischargedRow,
   lookupPatient,
+  parseSchedulePagination,
+  scheduleOutDateOf,
+  scheduleTimeRange,
+  todayStr,
   unpaidTotal,
   presIdOf,
   SettApiError,
@@ -454,5 +463,227 @@ describe('isDischargedRow / filterDischargedInHos / inHosStatusText / formatInHo
     expect(formatInHosDate('2024-10-24')).toBe('24/10/2024');
     expect(formatInHosDate(null)).toBe('—');
     expect(formatInHosDate('không parse được')).toBe('không parse được');
+  });
+});
+
+/** Fixture Y009 GIẢ ĐỊNH theo đúng cột SQL GetSchedule (demo thật TRỐNG — 40004 đã probe live dot-49). */
+const SCHEDULE_ROW = {
+  ScheduId: '12345',
+  OrganizeId: '6d5752a7-234a-403e-aa1c-df8b45d3469f',
+  OutDate: '2024-10-12',
+  ysgh: '1001',
+  ysxm: 'BS Nguyen Van A',
+  czks: '01',
+  czksmc: 'Khoa Noi',
+  RegType: '1',
+  Title: 'Kham thuong',
+  Period: 'Sang',
+  PeriodDesc: 'Buoi sang',
+  TotalNum: 20,
+  PeriodStart: '08:00',
+  PeriodEnd: '11:30',
+  RegFee: 6.5,
+  IsCancel: '0',
+  CancelReason: null,
+  CancelTime: null,
+  YYNum: 3,
+  ghpbid: '7',
+  IsBook: '1',
+  ghlx: 'GH01',
+  zlxm: null,
+  weekdd: '6',
+  ghxmmc: 'Kham benh',
+  zlxmmc: null,
+};
+
+/** Fixture Y021 GIẢ ĐỊNH theo đúng cột SQL BookRecordQuery (demo thật TRỐNG — mz_gh_book 0 dòng). */
+const BOOK_RECORD_ROW = {
+  OrganizeId: '6d5752a7-234a-403e-aa1c-df8b45d3469f',
+  BookId: '5001',
+  yyzt: 'Đã đặt hẹn',
+  ScheduId: '12345',
+  ghxz: 'Tu chi tra',
+  patid: 'P10000',
+  xm: 'Nguyen Van B',
+  xb: 'Nam',
+  lxdh: '0900000000',
+  kh: '10000',
+  ks: 'Khoa Noi',
+  ys: 'BS Nguyen Van A',
+  OutDate: '2024-10-15',
+  RegType: 'Kham thuong',
+  Period: 'Sang',
+  PeriodStart: '08:00',
+  PeriodEnd: '11:30',
+  QueueNo: 5,
+  RegFee: 6.5,
+  PayFee: 6.5,
+  PayLsh: 'LSH001',
+  PayTime: '2024-10-14 09:00:00',
+  CancelReason: null,
+  CancelTime: null,
+  mzh: '2410120860003',
+  ghrq: '2024-10-14',
+  AppId: 'Sett',
+  yynr: null,
+};
+
+function settResponseWithSubMsg(code: number, data: unknown, subMsg: string | null, msg = '') {
+  return {
+    ok: true,
+    status: 200,
+    json: async () => ({ code, msg, data, sub_code: null, sub_msg: subMsg }),
+  };
+}
+
+describe('getDoctorSchedule (Y009, dot-49)', () => {
+  it('gửi đúng body {optype "1", paradata ksrq/jsrq + pagination JSON}, parse 1 dòng + pagination từ sub_msg', async () => {
+    fetchMock.mockResolvedValueOnce(
+      settResponseWithSubMsg(10000, [SCHEDULE_ROW], '{"page":1,"rows":20,"sidx":"","sord":"","records":1}'),
+    );
+    const out = await getDoctorSchedule('6d5752a7-234a-403e-aa1c-df8b45d3469f', {
+      fromDate: '2026-12-12',
+      toDate: '2027-01-11',
+      page: 1,
+      rows: 20,
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const { url, body } = lastBody();
+    expect(url).toBe('http://127.0.0.1:7002/api/OutpBook/BookingESB');
+    expect(body).toEqual({
+      AppId: 'Sett',
+      OrganizeId: '6d5752a7-234a-403e-aa1c-df8b45d3469f',
+      methodcode: 'Y009',
+      optype: '1',
+      paradata: {
+        pagination: '{"page":1,"rows":20,"sidx":"","sord":""}',
+        ksrq: '2026-12-12',
+        jsrq: '2027-01-11',
+      },
+    });
+    expect(out.rows).toHaveLength(1);
+    expect(out.rows[0]?.ysxm).toBe('BS Nguyen Van A');
+    expect(out.rows[0]?.OutDate).toBe('2024-10-12');
+    expect(out.pagination).toEqual({ page: 1, rows: 20, records: 1 });
+  });
+
+  it('40004 (demo trống thật) -> {rows: [], pagination records 0}, không ném', async () => {
+    fetchMock.mockResolvedValueOnce(settResponse(40004, null, 'Không tìm thấy bản ghi liên quan'));
+    const out = await getDoctorSchedule('6d5752a7-234a-403e-aa1c-df8b45d3469f', {
+      fromDate: '2026-12-12',
+      toDate: '2027-01-11',
+    });
+    expect(out).toEqual({ rows: [], pagination: { page: 1, rows: 20, records: 0 } });
+  });
+
+  it('thiếu OrganizeId -> ném lỗi, không gọi fetch', async () => {
+    await expect(
+      getDoctorSchedule('', { fromDate: '2026-12-12', toDate: '2027-01-11' }),
+    ).rejects.toThrow('Thiếu OrganizeId');
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('lỗi 20000 -> ném SettApiError', async () => {
+    fetchMock.mockResolvedValueOnce(settResponse(20000, null, 'Lỗi máy chủ'));
+    await expect(
+      getDoctorSchedule('6d5752a7-234a-403e-aa1c-df8b45d3469f', {
+        fromDate: '2026-12-12',
+        toDate: '2027-01-11',
+      }),
+    ).rejects.toBeInstanceOf(SettApiError);
+  });
+});
+
+describe('getBookRecords (Y021, dot-49)', () => {
+  it('gửi đúng body {methodcode Y021, KHÔNG có key optype, paradata {kh}}, parse 1 dòng thật dạng', async () => {
+    fetchMock.mockResolvedValueOnce(settResponse(10000, [BOOK_RECORD_ROW]));
+    const out = await getBookRecords('6d5752a7-234a-403e-aa1c-df8b45d3469f', { kh: '10000' });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const { url, body } = lastBody();
+    expect(url).toBe('http://127.0.0.1:7002/api/OutpBook/BookingESB');
+    expect(body).toEqual({
+      AppId: 'Sett',
+      OrganizeId: '6d5752a7-234a-403e-aa1c-df8b45d3469f',
+      methodcode: 'Y021',
+      paradata: { kh: '10000' },
+    });
+    expect('optype' in body).toBe(false);
+    expect(out).toHaveLength(1);
+    expect(out[0]?.xm).toBe('Nguyen Van B');
+    expect(out[0]?.yyzt).toBe('Đã đặt hẹn');
+    expect(out[0]?.OutDate).toBe('2024-10-15');
+  });
+
+  it('40004 (mz_gh_book 0 dòng) -> []', async () => {
+    fetchMock.mockResolvedValueOnce(settResponse(40004, null, 'Không tìm thấy bản ghi đặt hẹn'));
+    const out = await getBookRecords('6d5752a7-234a-403e-aa1c-df8b45d3469f', { kh: '10000' });
+    expect(out).toEqual([]);
+  });
+
+  it('thiếu OrganizeId -> ném lỗi, không gọi fetch', async () => {
+    await expect(getBookRecords('', { kh: '10000' })).rejects.toThrow('Thiếu OrganizeId');
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+});
+
+describe('todayStr / addDaysStr / buildScheduleParadata / buildBookRecordParadata / parseSchedulePagination / scheduleTimeRange / scheduleOutDateOf (dot-49)', () => {
+  it('todayStr: ngày hiện tại dạng yyyy-MM-dd; addDaysStr: cộng ngày, sai định dạng -> null', () => {
+    expect(todayStr(new Date(2026, 11, 12))).toBe('2026-12-12');
+    expect(addDaysStr('2026-12-12', 30)).toBe('2027-01-11');
+    expect(addDaysStr('2026-12-12', 0)).toBe('2026-12-12');
+    expect(addDaysStr('12/12/2026', 30)).toBeNull();
+  });
+
+  it('buildScheduleParadata: mặc định page 1 rows 20, pagination là chuỗi JSON, chỉ gửi field có giá trị', () => {
+    expect(buildScheduleParadata({ fromDate: '2026-12-12', toDate: '2027-01-11' })).toEqual({
+      pagination: '{"page":1,"rows":20,"sidx":"","sord":""}',
+      ksrq: '2026-12-12',
+      jsrq: '2027-01-11',
+    });
+    expect(buildScheduleParadata({})).toEqual({
+      pagination: '{"page":1,"rows":20,"sidx":"","sord":""}',
+    });
+    expect(buildScheduleParadata({ page: 2, rows: 5, ks: '01', ysgh: '1001' })).toEqual({
+      pagination: '{"page":2,"rows":5,"sidx":"","sord":""}',
+      ks: '01',
+      ysgh: '1001',
+    });
+  });
+
+  it('buildBookRecordParadata: chỉ gửi field có giá trị, rỗng -> {}', () => {
+    expect(buildBookRecordParadata({ kh: '10000' })).toEqual({ kh: '10000' });
+    expect(buildBookRecordParadata({})).toEqual({});
+    expect(buildBookRecordParadata({ kh: '10000', yyzt: '1', bookId: '5001' })).toEqual({
+      kh: '10000',
+      yyzt: '1',
+      bookId: '5001',
+    });
+  });
+
+  it('parseSchedulePagination: sub_msg JSON đúng -> {page, rows, records}; sai/rỗng -> null', () => {
+    expect(parseSchedulePagination('{"page":1,"rows":20,"sidx":"","sord":"","records":206}')).toEqual({
+      page: 1,
+      rows: 20,
+      records: 206,
+    });
+    expect(parseSchedulePagination('')).toBeNull();
+    expect(parseSchedulePagination(null)).toBeNull();
+    expect(parseSchedulePagination('không phải JSON')).toBeNull();
+    expect(parseSchedulePagination('{"page":1}')).toBeNull();
+  });
+
+  it('scheduleTimeRange: "Buổi (giờ – giờ)", không desc -> "giờ – giờ", thiếu giờ -> —', () => {
+    expect(scheduleTimeRange(SCHEDULE_ROW)).toBe('Buoi sang (08:00 – 11:30)');
+    expect(scheduleTimeRange({ PeriodStart: '08:00', PeriodEnd: '11:30' })).toBe('08:00 – 11:30');
+    expect(scheduleTimeRange({ PeriodDesc: 'Buoi sang' })).toBe('Buoi sang (—)');
+    expect(scheduleTimeRange({})).toBe('—');
+  });
+
+  it('scheduleOutDateOf: OutDate yyyy-MM-dd -> giữ nguyên ngày, sai/thiếu -> null', () => {
+    expect(scheduleOutDateOf(SCHEDULE_ROW)).toBe('2024-10-12');
+    expect(scheduleOutDateOf(BOOK_RECORD_ROW)).toBe('2024-10-15');
+    expect(scheduleOutDateOf({ OutDate: '2024-10-12 08:00:00' })).toBe('2024-10-12');
+    expect(scheduleOutDateOf({})).toBeNull();
+    expect(scheduleOutDateOf({ OutDate: 'không phải ngày' })).toBeNull();
   });
 });
