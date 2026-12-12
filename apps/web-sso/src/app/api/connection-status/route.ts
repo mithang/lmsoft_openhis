@@ -17,7 +17,7 @@ export async function GET(req: NextRequest) {
   const probes = await Promise.allSettled([
     getOrgList(),
     getDepartList(),
-    getSysUserPage(1, 1),
+    getSysUserPage(operator, 1, 1),
     getMenuList(operator),
     getRegAppList(operator),
   ]);
