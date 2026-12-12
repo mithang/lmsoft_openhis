@@ -829,3 +829,137 @@ export function formatDateVi(s: string | null | undefined): string {
   if (!m) return s;
   return `${m[3]}/${m[2]}/${m[1]}`;
 }
+
+// ---------------------------------------------------------------------------
+// Sao kê viện phí — dot-50 (tính năng #53, nghiên cứu đợt 6 §3 #53; bản
+// mobile của #9 trên web, đã wire ở web dot-13):
+// POST api/OrderCenter/OrderQuery {AppId:"Sett", OrganizeId,
+//   methodcode:"OrderQuery", paradata:{OrderNo?|CardNo?|VisitNo?}} — cần
+//   1 trong 3 mã; POST api/OrderCenter/OrderDetailQuery {paradata:{OrderNo}}.
+// Envelope Sett.API {code,msg,data,sub_code,sub_msg}: 10000 OK, 40004 =
+// không có bản ghi (rỗng, không phải lỗi), 20000 = lỗi.
+// Schema passthrough z.object({}).passthrough() vì Sett.API trả select * —
+// schema chỉ biết khi có dòng thật. Demo 0 đơn hàng (probe các đợt trước:
+// VisitNo/CardNo đều 40004) nên KHÔNG hardcode tên cột tiền/trạng thái.
+// Ghi đơn / thanh toán (OrderCreate, PayOrder...) KHÔNG gọi — chờ quyết
+// mở khóa ghi #1, chỉ tra cứu.
+// ---------------------------------------------------------------------------
+
+/** 1 dòng đơn hàng / 1 dòng chi tiết đơn — schema passthrough (select *). */
+export const OrderRowSchema = z.object({}).passthrough();
+
+export type OrderRow = z.infer<typeof OrderRowSchema>;
+
+/** 1 dòng sao kê — alias của OrderRow, cùng kiểu với web itemized-statement.ts. */
+export type StatementRow = Record<string, unknown>;
+
+export interface OrderQueryParams {
+  OrderNo?: string;
+  CardNo?: string;
+  VisitNo?: string;
+}
+
+/** Paradata OrderQuery: chỉ gửi mã đã nhập (trim), bỏ mã rỗng. */
+export function buildOrderQueryParadata(params: OrderQueryParams): Record<string, string> {
+  const paradata: Record<string, string> = {};
+  if (params.OrderNo && params.OrderNo.trim()) paradata.OrderNo = params.OrderNo.trim();
+  if (params.CardNo && params.CardNo.trim()) paradata.CardNo = params.CardNo.trim();
+  if (params.VisitNo && params.VisitNo.trim()) paradata.VisitNo = params.VisitNo.trim();
+  return paradata;
+}
+
+/**
+ * Sao kê đơn hàng — POST api/OrderCenter/OrderQuery.
+ * OrganizeId bắt buộc (lấy từ session CheckPwd); cần ít nhất 1 trong 3 mã
+ * (OrderNo/CardNo/VisitNo) — thiếu thì ném lỗi rõ ràng, không gọi fetch.
+ * 40004 -> [] (demo 0 đơn hàng: không có đơn khớp là kết quả đúng).
+ */
+export async function getOrderQuery(organizeId: string, params: OrderQueryParams): Promise<OrderRow[]> {
+  if (!organizeId || organizeId.trim() === '') {
+    throw new Error('Thiếu OrganizeId — cần phiên đăng nhập CheckPwd (topOrganizeId).');
+  }
+  const paradata = buildOrderQueryParadata(params);
+  if (Object.keys(paradata).length === 0) {
+    throw new Error('Cần ít nhất một mã tra cứu: mã đơn (OrderNo), mã thẻ (CardNo) hoặc mã lần khám (VisitNo).');
+  }
+  try {
+    return await postSett(
+      '/api/OrderCenter/OrderQuery',
+      { AppId: 'Sett', OrganizeId: organizeId, methodcode: 'OrderQuery', paradata },
+      z.array(OrderRowSchema),
+    );
+  } catch (e) {
+    if (e instanceof SettApiError && e.code === SettApiCode.NOT_FOUND) {
+      return [];
+    }
+    throw e;
+  }
+}
+
+/**
+ * Chi tiết đơn hàng — POST api/OrderCenter/OrderDetailQuery.
+ * OrganizeId + OrderNo bắt buộc. 40004 -> [].
+ */
+export async function getOrderDetailQuery(organizeId: string, orderNo: string): Promise<OrderRow[]> {
+  if (!organizeId || organizeId.trim() === '') {
+    throw new Error('Thiếu OrganizeId — cần phiên đăng nhập CheckPwd (topOrganizeId).');
+  }
+  const no = orderNo?.trim() ?? '';
+  if (no === '') {
+    throw new Error('Thiếu mã đơn (OrderNo) — cần mã đơn để tra chi tiết.');
+  }
+  try {
+    return await postSett(
+      '/api/OrderCenter/OrderDetailQuery',
+      { AppId: 'Sett', OrganizeId: organizeId, methodcode: 'OrderDetailQuery', paradata: { OrderNo: no } },
+      z.array(OrderRowSchema),
+    );
+  } catch (e) {
+    if (e instanceof SettApiError && e.code === SettApiCode.NOT_FOUND) {
+      return [];
+    }
+    throw e;
+  }
+}
+
+/**
+ * Helper thuần port từ web `itemized-statement.ts` (dot-13) — KHÔNG gán
+ * đơn vị tiền cho field chưa biết là tiền; field ĐÃ biết là tiền thì màn
+ * hình dùng formatMoneyVnd/formatMoneyVndFixed.
+ */
+
+/** Số đơn hàng của 1 dòng (tìm key `OrderNo` không phân biệt hoa/thường). */
+export function orderNoOf(row: StatementRow): string | null {
+  const key = Object.keys(row).find((k) => k.toLowerCase() === 'orderno');
+  const v = key ? row[key] : undefined;
+  return typeof v === 'string' && v.trim() ? v.trim() : null;
+}
+
+/** Cột bảng = hợp các key Sett.API trả về (thứ tự xuất hiện), không đoán trước. */
+export function columnsOf(rows: StatementRow[]): string[] {
+  const keys: string[] = [];
+  for (const r of rows) {
+    for (const k of Object.keys(r)) {
+      if (!keys.includes(k)) keys.push(k);
+    }
+  }
+  return keys;
+}
+
+/** Giá trị 1 ô: số nguyên -> đếm vi-VN, số thập phân -> 2 chữ số, bool -> Có/Không. */
+export function formatStatementValue(v: unknown): string {
+  if (v === null || v === undefined) return '—';
+  if (typeof v === 'number') {
+    if (Number.isNaN(v)) return '—';
+    return Number.isInteger(v)
+      ? v.toLocaleString('vi-VN', { maximumFractionDigits: 0 })
+      : v.toLocaleString('vi-VN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+  if (typeof v === 'boolean') return v ? 'Có' : 'Không';
+  return String(v);
+}
+
+/** Key React ổn định cho 1 dòng đơn: OrderNo thật, nếu không có thì theo vị trí. */
+export function statementRowKey(row: StatementRow, index: number): string {
+  return orderNoOf(row) ?? `dong-${index}`;
+}
