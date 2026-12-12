@@ -1,0 +1,35 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { z } from 'zod';
+import { getSession, SESSION_COOKIE } from '@/lib/session';
+import { DEMO_ORGANIZE_ID, getCenterDiaglist } from '@/lib/manage-api';
+
+/**
+ * GET /api/qc/chan-doan?zyh=01000 — Chẩn đoán bệnh nhân trung tâm (dot-60 #2).
+ * BFF gọi WebAPI.Manage 8016 `POST api/MedicalBl/MedicalCenterDiaglist` bằng
+ * app-token AuthCenter (xem lib/manage-api.ts). Chỉ đọc, yêu cầu đã login.
+ * zyh mặc định 01000 = BN nội trú duy nhất của org demo (đã probe PASS).
+ */
+const QuerySchema = z.object({ zyh: z.string().optional() });
+
+export async function GET(req: NextRequest) {
+  const operator = getSession(req.cookies.get(SESSION_COOKIE)?.value);
+  if (!operator) {
+    return NextResponse.json({ ok: false, error: 'Phiên đăng nhập không hợp lệ' }, { status: 401 });
+  }
+  const parsed = QuerySchema.safeParse({ zyh: req.nextUrl.searchParams.get('zyh') ?? undefined });
+  if (!parsed.success) {
+    return NextResponse.json({ ok: false, error: 'Tham số truy vấn không hợp lệ' }, { status: 400 });
+  }
+  try {
+    const data = await getCenterDiaglist(
+      parsed.data.zyh ?? '01000',
+      operator.topOrganizeId ?? DEMO_ORGANIZE_ID,
+    );
+    return NextResponse.json({ ok: true, data, count: data.length });
+  } catch (e) {
+    return NextResponse.json(
+      { ok: false, error: e instanceof Error ? e.message : 'Không tải được danh sách chẩn đoán' },
+      { status: 502 },
+    );
+  }
+}
