@@ -1,8 +1,8 @@
 {"route": "/login", "viewport": "1440x900", "file": "desktop/00-login.png", "overflowX": 0, "ts": 1797034881.845977}
 {"route": "/", "viewport": "1440x900", "file": "desktop/01-dashboard.png", "overflowX": 0, "ts": 1797034885.7207596}
-{"route": "/dashboard-van-hanh", "viewport": "1440x900", "file": "desktop/70-dashboard-van-hanh.png", "overflowX": 0, "ts": 1797034890.4631689}
-{"route": "/dashboard-van-hanh (wall mode)", "viewport": "1440x900", "file": "desktop/71-dashboard-van-hanh-wall.png", "overflowX": 0, "ts": 1797034891.404701}
+{"route": "/dashboard-van-hanh", "viewport": "1440x900", "file": "desktop/70-dashboard-van-hanh.png", "overflowX": 0, "ts": 1797036393.9765048}
+{"route": "/dashboard-van-hanh (wall mode)", "viewport": "1440x900", "file": "desktop/71-dashboard-van-hanh-wall.png", "overflowX": 0, "ts": 1797036395.321595}
 {"route": "/login", "viewport": "390x844", "file": "mobile/00-login.png", "overflowX": 0, "ts": 1797034892.5912979}
 {"route": "/", "viewport": "390x844", "file": "mobile/01-dashboard.png", "overflowX": 0, "ts": 1797034895.19457}
-{"route": "/dashboard-van-hanh", "viewport": "390x844", "file": "mobile/70-dashboard-van-hanh.png", "overflowX": 0, "ts": 1797034899.604446}
-{"route": "/dashboard-van-hanh (wall mode)", "viewport": "390x844", "file": "mobile/71-dashboard-van-hanh-wall.png", "overflowX": 0, "ts": 1797034900.4935493}
+{"route": "/dashboard-van-hanh", "viewport": "390x844", "file": "mobile/70-dashboard-van-hanh.png", "overflowX": 0, "ts": 1797036398.651803}
+{"route": "/dashboard-van-hanh (wall mode)", "viewport": "390x844", "file": "mobile/71-dashboard-van-hanh-wall.png", "overflowX": 0, "ts": 1797036399.9703982}
