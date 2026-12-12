@@ -240,7 +240,8 @@ export function PatientLookup({ initialCode = '' }: { initialCode?: string }) {
       <form onSubmit={onSubmit} className="flex flex-col gap-4 rounded-md border border-slate-200 bg-white p-4" role="search">
         <p className="text-sm text-slate-600">
           Nhập một mã duy nhất — số thẻ (kh), số khám bệnh (mzh) hoặc số nhập viện (zyh) — hệ thống tra cứu chéo hồ sơ
-          đăng ký, số thứ tự chờ khám, đơn hàng, nợ nội trú và kết quả xét nghiệm trong một màn hình.
+          đăng ký, số thứ tự chờ khám, đơn hàng, nợ nội trú và kết quả xét nghiệm trong một màn hình. Khối “Đăng ký chờ
+          khám” còn khớp theo tên hoặc mã pinyin (vd AB cho A Binh); các khối khác cần mã chính xác.
         </p>
         <label className="flex flex-col gap-1 text-sm font-medium text-slate-800">
           Mã tra cứu (kh / mzh / zyh)
