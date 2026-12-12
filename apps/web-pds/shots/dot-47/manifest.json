@@ -1,0 +1,18 @@
+{
+  "round": "dot-47",
+  "feature": "#54 dashboard loc yplx (CIS/PDS/EMR/OR)",
+  "portal": "PDS",
+  "base_url": "http://127.0.0.1:3537",
+  "shots": [
+    {
+      "file": "desktop/01-dashboard-yplx2.png",
+      "viewport": "1440x900",
+      "overflow_px": 0
+    },
+    {
+      "file": "mobile/01-dashboard-yplx2.png",
+      "viewport": "390x844",
+      "overflow_px": 0
+    }
+  ]
+}

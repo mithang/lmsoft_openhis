@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { AppAlert, AppCard, AppTable, ErrorState } from '@his-next/ui-web';
 import { formatNumber } from '@his-next/i18n';
 import { getDepartList, getDrugFormulationUsageList, getMediUsageList, getMenuList, getOrgList, getSysUserPage } from '@/lib/baseapi';
+import { filterDrugUsage, type YplxFilter } from '@/lib/drug-usage-dict';
 import { requireOperator } from '@/lib/require-operator';
 import { BlockedPanel } from '@/components/BlockedPanel';
 import { Shell } from '@/components/Shell';
@@ -47,11 +48,12 @@ export default async function DashboardPage({ searchParams }: PageProps) {
 
   const drugs = drugRes.status === 'fulfilled' ? drugRes.value : null;
   const formulations = formRes.status === 'fulfilled' ? formRes.value : null;
-  const filtered = drugs
-    ? q
-      ? drugs.filter((r) => `${r.yfmc ?? ''} ${r.yfCode ?? ''} ${r.py ?? ''}`.toLowerCase().includes(q.toLowerCase()))
-      : drugs
-    : null;
+  // Lọc yplx client-side (dot-47, #54): service gốc bỏ qua yplx khi không
+  // kèm `code` nên GetMediUsageList trả đủ 43 dòng dù chọn tây/đông y —
+  // đúng mẫu BFF dot-17/dot-39 đã dùng filterDrugUsage. Card "Thuốc đông y"
+  // vẫn đếm trên toàn bộ `drugs` nên không đổi.
+  const yplxFilter: YplxFilter = yplx === undefined ? '' : (String(yplx) as YplxFilter);
+  const filtered = drugs ? filterDrugUsage(drugs, q, yplxFilter) : null;
   const totalPages = filtered ? Math.max(1, Math.ceil(filtered.length / rowsPerPage)) : 1;
   const pageRows = filtered ? filtered.slice((page - 1) * rowsPerPage, page * rowsPerPage) : [];
 
