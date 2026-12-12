@@ -1,49 +1,330 @@
 {
   "generatedAt": "2026-12-12",
   "round": "dot-18",
-  "note": "Chi /login — khong login duoc (tai khoan demo Locked=1 sau su co E2E); cac trang can login cho parent mo khoa.",
+  "routes": 9,
+  "note": "Anh #24 tro nang: /login + 8 trang chinh x desktop 1440x900 + mobile 390x844 (viewport thuong, khong is_mobile), full_page. 3 trang thai: default / font150 (co chu 150%) / hc (tuong phan cao); trang chi sua a11y nho chi chup default + font150. Login dung 1 lan, tai dung session cho desktop + mobile. Tran ngang do documentElement.scrollWidth-clientWidth moi anh.",
   "shots": [
     {
       "route": "/login [default]",
       "viewport": "1440x900",
       "file": "desktop/00-login-default.png",
       "overflowX": 0,
-      "ts": 1797041531.797
+      "ts": 1797042682.9986293
     },
     {
       "route": "/login [font150]",
       "viewport": "1440x900",
       "file": "desktop/00-login-font150.png",
       "overflowX": 0,
-      "ts": 1797041534.516
+      "ts": 1797042684.598424
     },
     {
       "route": "/login [hc]",
       "viewport": "1440x900",
       "file": "desktop/00-login-hc.png",
       "overflowX": 0,
-      "ts": 1797041537.069
+      "ts": 1797042686.168607
+    },
+    {
+      "route": "/ [default]",
+      "viewport": "1440x900",
+      "file": "desktop/01-dashboard-default.png",
+      "overflowX": 0,
+      "ts": 1797042688.9436278
+    },
+    {
+      "route": "/ [font150]",
+      "viewport": "1440x900",
+      "file": "desktop/01-dashboard-font150.png",
+      "overflowX": 0,
+      "ts": 1797042691.6597176
+    },
+    {
+      "route": "/ [hc]",
+      "viewport": "1440x900",
+      "file": "desktop/01-dashboard-hc.png",
+      "overflowX": 0,
+      "ts": 1797042694.1031718
+    },
+    {
+      "route": "/hang-doi-kham [default]",
+      "viewport": "1440x900",
+      "file": "desktop/02-hang-doi-kham-default.png",
+      "overflowX": 0,
+      "ts": 1797042696.45262
+    },
+    {
+      "route": "/hang-doi-kham [font150]",
+      "viewport": "1440x900",
+      "file": "desktop/02-hang-doi-kham-font150.png",
+      "overflowX": 0,
+      "ts": 1797042698.5727375
+    },
+    {
+      "route": "/hang-doi-kham [hc]",
+      "viewport": "1440x900",
+      "file": "desktop/02-hang-doi-kham-hc.png",
+      "overflowX": 0,
+      "ts": 1797042700.810474
+    },
+    {
+      "route": "/tra-cuu-benh-nhan?code=2410120860003 [default]",
+      "viewport": "1440x900",
+      "file": "desktop/03-tra-cuu-benh-nhan-default.png",
+      "overflowX": 0,
+      "ts": 1797042702.8230267
+    },
+    {
+      "route": "/tra-cuu-benh-nhan?code=2410120860003 [font150]",
+      "viewport": "1440x900",
+      "file": "desktop/03-tra-cuu-benh-nhan-font150.png",
+      "overflowX": 0,
+      "ts": 1797042704.9424584
+    },
+    {
+      "route": "/tra-cuu-benh-nhan?code=2410120860003 [hc]",
+      "viewport": "1440x900",
+      "file": "desktop/03-tra-cuu-benh-nhan-hc.png",
+      "overflowX": 0,
+      "ts": 1797042707.1280215
+    },
+    {
+      "route": "/huong-dan [default]",
+      "viewport": "1440x900",
+      "file": "desktop/04-huong-dan-default.png",
+      "overflowX": 0,
+      "ts": 1797042709.352994
+    },
+    {
+      "route": "/huong-dan [font150]",
+      "viewport": "1440x900",
+      "file": "desktop/04-huong-dan-font150.png",
+      "overflowX": 0,
+      "ts": 1797042711.7078056
+    },
+    {
+      "route": "/huong-dan [hc]",
+      "viewport": "1440x900",
+      "file": "desktop/04-huong-dan-hc.png",
+      "overflowX": 0,
+      "ts": 1797042714.0536184
+    },
+    {
+      "route": "/tra-cuu-cach-dung-thuoc [default]",
+      "viewport": "1440x900",
+      "file": "desktop/05-tra-cuu-cach-dung-thuoc-default.png",
+      "overflowX": 0,
+      "ts": 1797042717.6392255
+    },
+    {
+      "route": "/tra-cuu-cach-dung-thuoc [font150]",
+      "viewport": "1440x900",
+      "file": "desktop/05-tra-cuu-cach-dung-thuoc-font150.png",
+      "overflowX": 0,
+      "ts": 1797042721.2279606
+    },
+    {
+      "route": "/lich-su-kham [default]",
+      "viewport": "1440x900",
+      "file": "desktop/06-lich-su-kham-default.png",
+      "overflowX": 0,
+      "ts": 1797042724.3412566
+    },
+    {
+      "route": "/lich-su-kham [font150]",
+      "viewport": "1440x900",
+      "file": "desktop/06-lich-su-kham-font150.png",
+      "overflowX": 0,
+      "ts": 1797042726.4366152
+    },
+    {
+      "route": "/sao-ke-vien-phi?code=2410120860003 [default]",
+      "viewport": "1440x900",
+      "file": "desktop/07-sao-ke-vien-phi-default.png",
+      "overflowX": 0,
+      "ts": 1797042728.650844
+    },
+    {
+      "route": "/sao-ke-vien-phi?code=2410120860003 [font150]",
+      "viewport": "1440x900",
+      "file": "desktop/07-sao-ke-vien-phi-font150.png",
+      "overflowX": 0,
+      "ts": 1797042730.86479
+    },
+    {
+      "route": "/dashboard-van-hanh [default]",
+      "viewport": "1440x900",
+      "file": "desktop/08-dashboard-van-hanh-default.png",
+      "overflowX": 0,
+      "ts": 1797042732.9462187
+    },
+    {
+      "route": "/dashboard-van-hanh [font150]",
+      "viewport": "1440x900",
+      "file": "desktop/08-dashboard-van-hanh-font150.png",
+      "overflowX": 0,
+      "ts": 1797042735.6235826
     },
     {
       "route": "/login [default]",
       "viewport": "390x844",
       "file": "mobile/00-login-default.png",
       "overflowX": 0,
-      "ts": 1797041539.83
+      "ts": 1797042738.2836156
     },
     {
       "route": "/login [font150]",
       "viewport": "390x844",
       "file": "mobile/00-login-font150.png",
       "overflowX": 0,
-      "ts": 1797041542.16
+      "ts": 1797042739.9931273
     },
     {
       "route": "/login [hc]",
       "viewport": "390x844",
       "file": "mobile/00-login-hc.png",
       "overflowX": 0,
-      "ts": 1797041544.38
+      "ts": 1797042741.7395072
+    },
+    {
+      "route": "/ [default]",
+      "viewport": "390x844",
+      "file": "mobile/01-dashboard-default.png",
+      "overflowX": 0,
+      "ts": 1797042744.2335677
+    },
+    {
+      "route": "/ [font150]",
+      "viewport": "390x844",
+      "file": "mobile/01-dashboard-font150.png",
+      "overflowX": 88,
+      "ts": 1797042747.5389297
+    },
+    {
+      "route": "/ [hc]",
+      "viewport": "390x844",
+      "file": "mobile/01-dashboard-hc.png",
+      "overflowX": 0,
+      "ts": 1797042750.9246123
+    },
+    {
+      "route": "/hang-doi-kham [default]",
+      "viewport": "390x844",
+      "file": "mobile/02-hang-doi-kham-default.png",
+      "overflowX": 0,
+      "ts": 1797042753.3371234
+    },
+    {
+      "route": "/hang-doi-kham [font150]",
+      "viewport": "390x844",
+      "file": "mobile/02-hang-doi-kham-font150.png",
+      "overflowX": 0,
+      "ts": 1797042755.756137
+    },
+    {
+      "route": "/hang-doi-kham [hc]",
+      "viewport": "390x844",
+      "file": "mobile/02-hang-doi-kham-hc.png",
+      "overflowX": 0,
+      "ts": 1797042757.7908244
+    },
+    {
+      "route": "/tra-cuu-benh-nhan?code=2410120860003 [default]",
+      "viewport": "390x844",
+      "file": "mobile/03-tra-cuu-benh-nhan-default.png",
+      "overflowX": 0,
+      "ts": 1797042759.7406042
+    },
+    {
+      "route": "/tra-cuu-benh-nhan?code=2410120860003 [font150]",
+      "viewport": "390x844",
+      "file": "mobile/03-tra-cuu-benh-nhan-font150.png",
+      "overflowX": 0,
+      "ts": 1797042761.6678505
+    },
+    {
+      "route": "/tra-cuu-benh-nhan?code=2410120860003 [hc]",
+      "viewport": "390x844",
+      "file": "mobile/03-tra-cuu-benh-nhan-hc.png",
+      "overflowX": 0,
+      "ts": 1797042763.441666
+    },
+    {
+      "route": "/huong-dan [default]",
+      "viewport": "390x844",
+      "file": "mobile/04-huong-dan-default.png",
+      "overflowX": 0,
+      "ts": 1797042765.5654814
+    },
+    {
+      "route": "/huong-dan [font150]",
+      "viewport": "390x844",
+      "file": "mobile/04-huong-dan-font150.png",
+      "overflowX": 0,
+      "ts": 1797042768.241347
+    },
+    {
+      "route": "/huong-dan [hc]",
+      "viewport": "390x844",
+      "file": "mobile/04-huong-dan-hc.png",
+      "overflowX": 0,
+      "ts": 1797042770.4368186
+    },
+    {
+      "route": "/tra-cuu-cach-dung-thuoc [default]",
+      "viewport": "390x844",
+      "file": "mobile/05-tra-cuu-cach-dung-thuoc-default.png",
+      "overflowX": 0,
+      "ts": 1797042772.6642697
+    },
+    {
+      "route": "/tra-cuu-cach-dung-thuoc [font150]",
+      "viewport": "390x844",
+      "file": "mobile/05-tra-cuu-cach-dung-thuoc-font150.png",
+      "overflowX": 0,
+      "ts": 1797042774.6457727
+    },
+    {
+      "route": "/lich-su-kham [default]",
+      "viewport": "390x844",
+      "file": "mobile/06-lich-su-kham-default.png",
+      "overflowX": 0,
+      "ts": 1797042776.6503875
+    },
+    {
+      "route": "/lich-su-kham [font150]",
+      "viewport": "390x844",
+      "file": "mobile/06-lich-su-kham-font150.png",
+      "overflowX": 0,
+      "ts": 1797042778.4506762
+    },
+    {
+      "route": "/sao-ke-vien-phi?code=2410120860003 [default]",
+      "viewport": "390x844",
+      "file": "mobile/07-sao-ke-vien-phi-default.png",
+      "overflowX": 0,
+      "ts": 1797042780.4522395
+    },
+    {
+      "route": "/sao-ke-vien-phi?code=2410120860003 [font150]",
+      "viewport": "390x844",
+      "file": "mobile/07-sao-ke-vien-phi-font150.png",
+      "overflowX": 0,
+      "ts": 1797042782.4629247
+    },
+    {
+      "route": "/dashboard-van-hanh [default]",
+      "viewport": "390x844",
+      "file": "mobile/08-dashboard-van-hanh-default.png",
+      "overflowX": 0,
+      "ts": 1797042784.5419848
+    },
+    {
+      "route": "/dashboard-van-hanh [font150]",
+      "viewport": "390x844",
+      "file": "mobile/08-dashboard-van-hanh-font150.png",
+      "overflowX": 0,
+      "ts": 1797042787.15053
     }
   ]
 }
