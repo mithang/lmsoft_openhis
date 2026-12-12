@@ -22,7 +22,7 @@
     },
     {
       "file": "mobile/02-quan-tri-menu-dong-bo.png",
-      "overflow_px": 280
+      "overflow_px": 0
     },
     {
       "file": "mobile/03-quan-tri-nguoi-dung.png",
@@ -33,5 +33,5 @@
       "overflow_px": 0
     }
   ],
-  "max_overflow_px": 280
+  "max_overflow_px": 0
 }
