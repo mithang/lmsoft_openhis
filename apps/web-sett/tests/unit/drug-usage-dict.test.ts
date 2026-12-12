@@ -1,10 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import {
+  dedupeFormulationsByJxCode,
   filterDrugUsage,
   filterJoinedFormulations,
   joinFormulationUsage,
   paginate,
+  reverseFormulations,
   splitYfCodes,
+  usagesForFormulation,
   yplxLabel,
 } from '@/lib/drug-usage-dict';
 import type { DrugFormulationUsage, DrugUsage } from '@his-next/shared-types';
@@ -118,5 +121,78 @@ describe('drug-usage-dict.ts — từ điển cách dùng thuốc (tính năng #
     expect(paginate(rows, 2, 2)).toEqual({ pageRows: [3, 4], total: 5, page: 2, totalPages: 3 });
     expect(paginate(rows, 99, 2)).toEqual({ pageRows: [5], total: 5, page: 3, totalPages: 3 });
     expect(paginate([], 1, 10)).toEqual({ pageRows: [], total: 0, page: 1, totalPages: 1 });
+  });
+});
+
+describe('drug-usage-dict.ts — tra cứu ngược #31 (jxCode -> cách dùng đi kèm)', () => {
+  const joined = joinFormulationUsage(REAL_FORMS, REAL_USAGES);
+
+  it('joinFormulationUsage ghi kèm yplx từng cách dùng (yfYplx song song yfNames)', () => {
+    const jx33 = joined.find((r) => r.jxCode === '33')!;
+    expect(jx33.yfYplx).toEqual(['2', '2', '2', '2', '2']);
+    const jx77 = joined.find((r) => r.jxCode === '77')!;
+    expect(jx77.yfYplx).toEqual(['1', '1', '2']);
+    const jx99 = joined.find((r) => r.jxCode === '99')!;
+    expect(jx99.yfYplx).toEqual(['1', null]);
+  });
+
+  it('usagesForFormulation: jxCode 33 -> đủ 5 cách dùng đông y, đúng thứ tự chuỗi gốc', () => {
+    const jx33 = joined.find((r) => r.jxCode === '33')!;
+    expect(usagesForFormulation(jx33, '').map((u) => u.yfCode)).toEqual([
+      '00001',
+      '00002',
+      '00003',
+      '603',
+      '604',
+    ]);
+    expect(usagesForFormulation(jx33, '').map((u) => u.yfmc)).toEqual([
+      'Sac truoc',
+      'Cho vao sau',
+      'Goi sac',
+      'Dap ngoai',
+      'May sac thuoc',
+    ]);
+  });
+
+  it('usagesForFormulation: mã không khớp -> yfmc null, vẫn giữ mã để hiển thị', () => {
+    const jx99 = joined.find((r) => r.jxCode === '99')!;
+    expect(usagesForFormulation(jx99, '')).toEqual([
+      { yfCode: '1', yfmc: 'Uong', yplx: '1' },
+      { yfCode: 'NOPE', yfmc: null, yplx: null },
+    ]);
+  });
+
+  it('usagesForFormulation: lọc theo loại của TỪNG cách dùng (dạng trộn loại vẫn tách được)', () => {
+    // jx 77: 2 tây + 1 đông (604 May sac thuoc) — lọc đông y chỉ còn 604.
+    const jx77 = joined.find((r) => r.jxCode === '77')!;
+    expect(usagesForFormulation(jx77, '2').map((u) => u.yfCode)).toEqual(['604']);
+    expect(usagesForFormulation(jx77, '1').map((u) => u.yfCode)).toEqual(['1', '2']);
+    expect(usagesForFormulation(jx77, '').map((u) => u.yfCode)).toEqual(['1', '2', '604']);
+  });
+
+  it('reverseFormulations: danh sách dạng bào chế lọc theo loại CHỦ ĐẠO như #8', () => {
+    expect(reverseFormulations(joined, '2').map((r) => r.jxCode)).toEqual(['33']);
+    expect(reverseFormulations(joined, '1').map((r) => r.jxCode)).toEqual(['1', '99', '77']);
+    expect(reverseFormulations(joined, '').map((r) => r.jxCode)).toEqual(['1', '33', '99', '77']);
+  });
+
+  it('dedupeFormulationsByJxCode: jxCode 34 lặp 2 lần y hệt nhau -> chỉ giữ 1 (tránh key React trùng gây option stale)', () => {
+    // Fixture mô phỏng dữ liệu thật: GetDrugFormulationUsageList trả jxCode
+    // "34" 2 lần với cùng chuỗi 27 mã (probe live 2026-12-12).
+    const dup = joinFormulationUsage(
+      [
+        { jxCode: '1', yfCode: '5,1,2', zt: '1' },
+        { jxCode: '34', yfCode: '5,1,2', zt: '1' },
+        { jxCode: '33', yfCode: '00001,00002', zt: '1' },
+        { jxCode: '34', yfCode: '5,1,2', zt: '1' },
+      ],
+      REAL_USAGES,
+    );
+    expect(dup.map((r) => r.jxCode)).toEqual(['1', '34', '33', '34']);
+    const deduped = dedupeFormulationsByJxCode(dup);
+    expect(deduped.map((r) => r.jxCode)).toEqual(['1', '34', '33']);
+    // Giữ dòng đầu, giữ nguyên thứ tự; không đổi dữ liệu của các dòng còn lại.
+    expect(deduped.find((r) => r.jxCode === '34')!.yfCode).toBe('5,1,2');
+    expect(dedupeFormulationsByJxCode([])).toEqual([]);
   });
 });

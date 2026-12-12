@@ -21,7 +21,8 @@ export default async function TraCuuCachDungThuocPage() {
         Từ điển danh mục cách dùng thuốc và dạng bào chế dùng kèm — để dược sĩ/bác sĩ tra cứu khi kê
         đơn/phát thuốc, bệnh nhân đối chiếu tên cách dùng trên đơn. Đây là danh mục chung,{' '}
         <strong>không phải đơn thuốc của một bệnh nhân</strong>: không có liều cụ thể cho từng người,
-        không có tác dụng phụ/lưu ý, không có chức năng xin cấp lại thuốc (refill).
+        không có tác dụng phụ/lưu ý, không có chức năng xin cấp lại thuốc (refill). Tab 1 tra cứu theo
+        cách dùng (#8); tab 2 tra cứu ngược — chọn dạng bào chế để xem các cách dùng đi kèm (#31).
       </p>
       <div className="mt-4">
         <DrugUsageDictionary />

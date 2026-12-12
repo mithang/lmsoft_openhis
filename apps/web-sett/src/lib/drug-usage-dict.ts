@@ -52,6 +52,8 @@ export interface JoinedFormulation {
   yfCodes: string[];
   /** Tên cách dùng (yfmc) tương ứng từng mã, theo đúng thứ tự; null khi mã không khớp usage nào. */
   yfNames: (string | null)[];
+  /** Loại thuốc (yplx) tương ứng từng mã, theo đúng thứ tự; null khi mã không khớp usage nào. */
+  yfYplx: (string | null)[];
   /** Các giá trị yplx phân biệt của những cách dùng đã khớp. */
   yplxValues: string[];
   /**
@@ -97,6 +99,7 @@ export function joinFormulationUsage(
       yfCode: f.yfCode ?? '',
       yfCodes: codes,
       yfNames: matched.map((m) => m?.yfmc ?? null),
+      yfYplx: matched.map((m) => m?.yplx ?? null),
       yplxValues: [...new Set(present.map((m) => m.yplx ?? '').filter((v) => v !== ''))],
       yplxDominant: dominant,
       zt: f.zt ?? null,
@@ -118,6 +121,57 @@ export function filterJoinedFormulations(rows: JoinedFormulation[], q: string, y
     if (needle === '') return true;
     const hay = `${r.jxCode} ${r.yfCode} ${r.yfNames.filter((n): n is string => n !== null).join(' ')}`.toLowerCase();
     return hay.includes(needle);
+  });
+}
+
+/**
+ * #31 — Tra cứu ngược (tab thứ 2 trong trang #8): chọn một dạng bào chế
+ * (jxCode) -> liệt kê tất cả cách dùng đi kèm. Dùng đúng dữ liệu đã join
+ * của #8 (cùng 79 dòng thật: 43 cách dùng + 36 dạng bào chế), không endpoint
+ * mới — chỉ là chiều ngược của joinFormulationUsage.
+ */
+export interface ReverseUsage {
+  yfCode: string;
+  /** Tên cách dùng; null khi mã không khớp usage nào (giữ mã để hiển thị). */
+  yfmc: string | null;
+  /** Loại thuốc của cách dùng này ("1" tây / "2" đông); null khi không khớp. */
+  yplx: string | null;
+}
+
+/** Các cách dùng đi kèm một dạng bào chế, theo đúng thứ tự chuỗi yfCode gốc. */
+export function usagesForFormulation(row: JoinedFormulation, yplx: YplxFilter): ReverseUsage[] {
+  const all = row.yfCodes.map((code, i) => ({
+    yfCode: code,
+    yfmc: row.yfNames[i] ?? null,
+    yplx: row.yfYplx[i] ?? null,
+  }));
+  if (yplx === '') return all;
+  // Lọc theo loại của TỪNG cách dùng (khác lọc danh sách dạng bào chế ở
+  // dưới — dạng bào chế trộn loại nên 1 dạng có thể chứa cả 2 loại).
+  return all.filter((u) => (u.yplx ?? '') === yplx);
+}
+
+/** Danh sách dạng bào chế cho tab ngược: lọc theo loại thuốc CHỦ ĐẠO như #8. */
+export function reverseFormulations(rows: JoinedFormulation[], yplx: YplxFilter): JoinedFormulation[] {
+  return filterJoinedFormulations(rows, '', yplx);
+}
+
+/**
+ * #31 — khử trùng dạng bào chế theo jxCode (giữ dòng đầu, giữ nguyên thứ tự).
+ * BẮT BUỘC vì dữ liệu thật có jxCode "34" lặp 2 lần Y HỆT NHAU (cùng chuỗi
+ * 27 mã yfCode, cùng loại chủ đạo tây): 36 dòng quan hệ chỉ có 35 dạng riêng
+ * biệt. Nếu để trùng, <select> render 2 <option> cùng key/value "34" —
+ * React reconciliation với key trùng để lại option stale khi lọc (đã gặp
+ * live: lọc đông y chỉ còn [33] nhưng option "34" vẫn hiện). Chỉ khử trùng
+ * ở tab ngược (#31, chọn theo jxCode); tab #8 giữ nguyên 36 dòng để không
+ * đổi số liệu đã probe của #8.
+ */
+export function dedupeFormulationsByJxCode(rows: JoinedFormulation[]): JoinedFormulation[] {
+  const seen = new Set<string>();
+  return rows.filter((r) => {
+    if (seen.has(r.jxCode)) return false;
+    seen.add(r.jxCode);
+    return true;
   });
 }
 

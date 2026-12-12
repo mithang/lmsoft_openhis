@@ -24,6 +24,7 @@
  */
 
 import { dedupeRows, normalizeLookupCode, type Row } from './patient-lookup';
+import { formatDateTimeVi, formatVND } from './money';
 
 /** Một lần khám ngoại trú sau khi gộp 2 nguồn theo khóa mzh. */
 export interface VisitTimelineEntry {
@@ -229,4 +230,109 @@ export function visitMissingLabels(entry: VisitTimelineEntry): string[] {
 export function visitTotalFee(entry: VisitTimelineEntry): number | null {
   if (entry.ghf === null && entry.zlf === null) return null;
   return (entry.ghf ?? 0) + (entry.zlf ?? 0);
+}
+
+/**
+ * #33 — So sánh 2 lần khám ngoại trú, đặt cạnh nhau. CHỈ hành chính + phí
+ * (ngày/giờ đăng ký, khoa, bác sĩ, số thứ tự, ghf, zlf, tổng phí, loại đối
+ * tượng, trạng thái đăng ký) — KHÔNG có chẩn đoán/vitals/đơn thuốc (Sett.API
+ * không trả dữ liệu lâm sàng). Ô nào khác nhau thì `different: true` để giao
+ * diện tô đậm. Thiếu phí hiển thị "—" (formatVND(null)); so sánh khác nhau
+ * tính trên giá trị thô (null khác 0, cả hai null thì giống nhau).
+ */
+export interface VisitCompareField {
+  key: 'visitDate' | 'ksmc' | 'ysxm' | 'queno' | 'ghf' | 'zlf' | 'totalFee' | 'brxzmc' | 'status';
+  label: string;
+  a: string;
+  b: string;
+  different: boolean;
+}
+
+function compareStatusOf(e: VisitTimelineEntry): string | null {
+  return e.mjzbzValue ?? (e.mjzbz ? `Mã ${e.mjzbz}` : null);
+}
+
+function compareObjectOf(e: VisitTimelineEntry): string | null {
+  return e.brxzmc ?? (e.brxz ? `Mã ${e.brxz}` : null);
+}
+
+function dash(v: string | null): string {
+  return v ?? '—';
+}
+
+export function compareVisits(a: VisitTimelineEntry, b: VisitTimelineEntry): VisitCompareField[] {
+  const totalA = visitTotalFee(a);
+  const totalB = visitTotalFee(b);
+  return [
+    {
+      key: 'visitDate',
+      label: 'Ngày/giờ đăng ký',
+      a: formatDateTimeVi(a.visitDate),
+      b: formatDateTimeVi(b.visitDate),
+      different: (a.visitDate ?? null) !== (b.visitDate ?? null),
+    },
+    {
+      key: 'ksmc',
+      label: 'Khoa',
+      a: dash(a.ksmc),
+      b: dash(b.ksmc),
+      different: (a.ksmc ?? null) !== (b.ksmc ?? null),
+    },
+    {
+      key: 'ysxm',
+      label: 'Bác sĩ',
+      a: a.ysxm ? `BS ${a.ysxm}` : '—',
+      b: b.ysxm ? `BS ${b.ysxm}` : '—',
+      different: (a.ysxm ?? null) !== (b.ysxm ?? null),
+    },
+    {
+      key: 'queno',
+      label: 'Số thứ tự',
+      a: a.queno === null ? '—' : String(a.queno),
+      b: b.queno === null ? '—' : String(b.queno),
+      different: a.queno !== b.queno,
+    },
+    {
+      key: 'ghf',
+      label: 'Phí khám (ghf)',
+      a: formatVND(a.ghf),
+      b: formatVND(b.ghf),
+      different: a.ghf !== b.ghf,
+    },
+    {
+      key: 'zlf',
+      label: 'Phí chẩn đoán (zlf)',
+      a: formatVND(a.zlf),
+      b: formatVND(b.zlf),
+      different: a.zlf !== b.zlf,
+    },
+    {
+      key: 'totalFee',
+      label: 'Tổng phí khám',
+      a: formatVND(totalA),
+      b: formatVND(totalB),
+      different: totalA !== totalB,
+    },
+    {
+      key: 'brxzmc',
+      label: 'Loại đối tượng',
+      a: dash(compareObjectOf(a)),
+      b: dash(compareObjectOf(b)),
+      different: compareObjectOf(a) !== compareObjectOf(b),
+    },
+    {
+      key: 'status',
+      label: 'Trạng thái đăng ký',
+      a: dash(compareStatusOf(a)),
+      b: dash(compareStatusOf(b)),
+      different: compareStatusOf(a) !== compareStatusOf(b),
+    },
+  ];
+}
+
+/** Bật/tắt chọn một lần khám để so sánh: tối đa 2; đủ 2 rồi thì không thêm nữa. */
+export function toggleCompareSelection(selected: string[], key: string): string[] {
+  if (selected.includes(key)) return selected.filter((k) => k !== key);
+  if (selected.length >= 2) return selected;
+  return [...selected, key];
 }

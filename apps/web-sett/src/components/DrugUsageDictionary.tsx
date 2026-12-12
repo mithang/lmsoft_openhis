@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppButton, AppTable } from '@his-next/ui-web';
-import { yplxLabel } from '@/lib/drug-usage-dict';
+import { dedupeFormulationsByJxCode, reverseFormulations, usagesForFormulation, yplxLabel } from '@/lib/drug-usage-dict';
 import type { JoinedFormulation } from '@/lib/drug-usage-dict';
 import type { DrugUsage } from '@his-next/shared-types';
 
@@ -32,6 +32,12 @@ export function DrugUsageDictionary() {
   const [forms, setForms] = useState<FormPage | null>(null);
   const [formLoading, setFormLoading] = useState(true);
   const [formError, setFormError] = useState<string | null>(null);
+  // #31 — tab tra cứu ngược: chọn jxCode -> xem các cách dùng đi kèm.
+  const [tab, setTab] = useState<'forward' | 'reverse'>('forward');
+  const [reverseForms, setReverseForms] = useState<JoinedFormulation[] | null>(null);
+  const [reverseLoading, setReverseLoading] = useState(false);
+  const [reverseError, setReverseError] = useState<string | null>(null);
+  const [selectedJx, setSelectedJx] = useState<string | null>(null);
   // Chặn ghi đè cũ (race): bấm Tìm/lọc liên tiếp tạo nhiều lần load song song;
   // chỉ lần load mới nhất được phép cập nhật state.
   const seqRef = useRef(0);
@@ -85,6 +91,41 @@ export function DrugUsageDictionary() {
     void load('', '', 1, 1);
   }, [load]);
 
+  /**
+   * #31 — tải TOÀN BỘ 36 dạng bào chế đã join (rows=50, không phân trang)
+   * để làm danh sách chọn jxCode; BFF đã lọc theo loại chủ đạo khi kèm yplx,
+   * client lọc lại lần nữa cho chắc (reverseFormulations).
+   */
+  const loadReverse = useCallback(async (y: '' | '1' | '2') => {
+    setReverseLoading(true);
+    setReverseError(null);
+    try {
+      const qs = new URLSearchParams({ page: '1', rows: '50', ...(y ? { yplx: y } : {}) });
+      const res = await fetch(`/api/drug-formulations?${qs}`);
+      const json = (await res.json()) as { ok: boolean; error?: string; data?: FormPage };
+      if (!json.ok || !json.data) {
+        setReverseError(json.error ?? 'Không tải được quan hệ dạng bào chế');
+        setReverseForms(null);
+        return;
+      }
+      const rows = dedupeFormulationsByJxCode(reverseFormulations(json.data.rows, y));
+      setReverseForms(rows);
+      setSelectedJx((prev) => (prev && rows.some((r) => r.jxCode === prev) ? prev : (rows[0]?.jxCode ?? null)));
+    } catch {
+      setReverseError('Không kết nối được máy chủ BFF, vui lòng thử lại');
+      setReverseForms(null);
+    } finally {
+      setReverseLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (tab === 'reverse') void loadReverse(yplx);
+  }, [tab, yplx, loadReverse]);
+
+  const reverseSelected = reverseForms?.find((r) => r.jxCode === selectedJx) ?? null;
+  const reverseUsages = reverseSelected ? usagesForFormulation(reverseSelected, yplx) : [];
+
   function onSearch(e: React.FormEvent) {
     e.preventDefault();
     const q = keyword.trim();
@@ -106,6 +147,31 @@ export function DrugUsageDictionary() {
 
   return (
     <div className="space-y-6">
+      <div role="tablist" aria-label="Chiều tra cứu" className="flex flex-wrap gap-2">
+        <AppButton
+          type="button"
+          role="tab"
+          aria-selected={tab === 'forward'}
+          data-testid="drug-tab-forward"
+          variant={tab === 'forward' ? 'primary' : 'secondary'}
+          onClick={() => setTab('forward')}
+        >
+          Tab 1 — Cách dùng → dạng bào chế (#8)
+        </AppButton>
+        <AppButton
+          type="button"
+          role="tab"
+          aria-selected={tab === 'reverse'}
+          data-testid="drug-tab-reverse"
+          variant={tab === 'reverse' ? 'primary' : 'secondary'}
+          onClick={() => setTab('reverse')}
+        >
+          Tab 2 — Dạng bào chế → cách dùng (#31)
+        </AppButton>
+      </div>
+
+      {tab === 'forward' && (
+        <>
       <form onSubmit={onSearch} className="flex flex-wrap items-end gap-3 rounded-lg border border-slate-200 bg-white p-4">
         <label className="min-w-0 flex-1 basis-64">
           <span className="mb-1 block text-sm font-medium text-slate-700">Từ khóa (tên / mã / mã PY)</span>
@@ -285,6 +351,98 @@ export function DrugUsageDictionary() {
           )}
         </div>
       </section>
+        </>
+      )}
+
+      {tab === 'reverse' && (
+        <section aria-labelledby="reverse-heading" data-testid="drug-reverse-board">
+          <h2 id="reverse-heading" className="text-lg font-semibold text-slate-900">
+            Tra cứu ngược — chọn dạng bào chế, xem các cách dùng đi kèm
+          </h2>
+          <p className="mt-1 text-sm text-slate-600">
+            Đây là chiều ngược của #8 trên cùng 79 dòng thật (43 cách dùng + 36 dạng bào chế): chọn một dạng
+            bào chế (jxCode) để liệt kê tất cả cách dùng (yfmc) đi kèm dạng đó. jxCode chỉ hiện mã thô —
+            chưa có tên dạng bào chế từ nguồn công khai. Lọc loại thuốc áp dụng theo loại chủ đạo của dạng
+            bào chế, như #8; tab này chọn theo dạng bào chế nên không dùng ô từ khóa. Dữ liệu thật có 36 dòng
+            quan hệ nhưng jxCode 34 lặp lại 2 lần y hệt nhau nên danh sách chọn chỉ có 35 dạng riêng biệt.
+            Không có liều cụ thể, không có tác dụng phụ.
+          </p>
+          <div className="mt-3 flex flex-wrap items-end gap-3 rounded-lg border border-slate-200 bg-white p-4">
+            <fieldset>
+              <legend className="mb-1 block text-sm font-medium text-slate-700">Loại thuốc</legend>
+              <div className="flex flex-wrap gap-2">
+                <AppButton type="button" variant={yplx === '' ? 'primary' : 'secondary'} aria-pressed={yplx === ''} onClick={() => onYplx('')}>
+                  Tất cả
+                </AppButton>
+                <AppButton type="button" variant={yplx === '1' ? 'primary' : 'secondary'} aria-pressed={yplx === '1'} onClick={() => onYplx('1')}>
+                  Thuốc tây (yplx=1)
+                </AppButton>
+                <AppButton type="button" variant={yplx === '2' ? 'primary' : 'secondary'} aria-pressed={yplx === '2'} onClick={() => onYplx('2')}>
+                  Thuốc đông y (yplx=2)
+                </AppButton>
+              </div>
+            </fieldset>
+            <label className="min-w-0 flex-1 basis-64">
+              <span className="mb-1 block text-sm font-medium text-slate-700">Dạng bào chế (jxCode — mã thô)</span>
+              <select
+                value={selectedJx ?? ''}
+                onChange={(e) => setSelectedJx(e.target.value || null)}
+                disabled={reverseLoading || !reverseForms || reverseForms.length === 0}
+                data-testid="reverse-jxcode-select"
+                className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
+              >
+                {(reverseForms ?? []).map((r) => (
+                  <option key={r.jxCode} value={r.jxCode}>
+                    {r.jxCode} — {r.usageCount} cách dùng ({yplxLabel(r.yplxDominant)})
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+          <div className="mt-3">
+            {reverseLoading && <p data-testid="reverse-loading" role="status">Đang tải danh sách dạng bào chế…</p>}
+            {reverseError && (
+              <p data-testid="reverse-error" role="alert" className="text-sm text-red-700">
+                {reverseError}
+              </p>
+            )}
+            {!reverseLoading && !reverseError && reverseForms && reverseForms.length === 0 && (
+              <p data-testid="reverse-empty">Không có dạng bào chế nào khớp loại thuốc đã chọn.</p>
+            )}
+            {!reverseLoading && !reverseError && reverseSelected && (
+              <>
+                <p data-testid="reverse-summary" className="break-words text-sm text-slate-600">
+                  Dạng bào chế <strong className="text-slate-900">{reverseSelected.jxCode}</strong> có{' '}
+                  <strong className="text-slate-900">{reverseUsages.length} cách dùng</strong>
+                  {yplx ? ` — loại ${yplxLabel(yplx)}` : ''} (mã gốc: {reverseSelected.yfCode}).
+                </p>
+                {reverseUsages.length === 0 ? (
+                  <p data-testid="reverse-usage-empty" className="mt-2 text-sm text-slate-600">
+                    Dạng bào chế này không có cách dùng nào khớp loại thuốc đã chọn.
+                  </p>
+                ) : (
+                  <div className="mt-3 overflow-x-auto">
+                    <AppTable
+                      caption="Các cách dùng đi kèm dạng bào chế đã chọn"
+                      rows={reverseUsages}
+                      getRowKey={(r) => r.yfCode}
+                      columns={[
+                        {
+                          key: 'yfCode',
+                          header: 'Mã cách dùng',
+                          render: (r) => <span data-testid="reverse-usage-row">{r.yfCode}</span>,
+                        },
+                        { key: 'yfmc', header: 'Tên cách dùng', render: (r) => r.yfmc ?? r.yfCode },
+                        { key: 'yplx', header: 'Loại thuốc', render: (r) => yplxLabel(r.yplx) },
+                      ]}
+                    />
+                  </div>
+                )}
+              </>
+            )}
+          </div>
+        </section>
+      )}
     </div>
   );
 }

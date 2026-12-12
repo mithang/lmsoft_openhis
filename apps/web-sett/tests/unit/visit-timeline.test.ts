@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import {
+  compareVisits,
   distinctMzhs,
   mergeVisitTimeline,
   parseVisitDate,
   registrationCallsForMzhs,
   timelineRegRecordCalls,
+  toggleCompareSelection,
   visitKeyOf,
   visitMissingLabels,
   visitTotalFee,
@@ -185,5 +187,84 @@ describe('visitTotalFee', () => {
     expect(visitTotalFee(base)).toBe(5);
     expect(visitTotalFee({ ...base, ghf: null, zlf: null })).toBeNull();
     expect(visitTotalFee({ ...base, ghf: 20000, zlf: 15000 })).toBe(35000);
+  });
+});
+
+describe('compareVisits — so sánh 2 lần khám #33 (chỉ hành chính + phí)', () => {
+  const timeline = mergeVisitTimeline(REG_RECORDS, REGISTRATIONS);
+  const newest = timeline.find((e) => e.mzh === '2410221740001')!;
+  const withDept = timeline.find((e) => e.mzh === '2410120860003')!;
+
+  it('đủ 9 field hành chính + phí, không field lâm sàng nào (chẩn đoán/vitals/đơn thuốc)', () => {
+    const rows = compareVisits(newest, withDept);
+    expect(rows.map((r) => r.key)).toEqual([
+      'visitDate',
+      'ksmc',
+      'ysxm',
+      'queno',
+      'ghf',
+      'zlf',
+      'totalFee',
+      'brxzmc',
+      'status',
+    ]);
+    expect(rows.map((r) => r.label).join(' ')).not.toMatch(/vitals|đơn thuốc|chẩn đoán lâm sàng/i);
+  });
+
+  it('ô khác nhau -> different=true (ngày, khoa, số thứ tự, phí, đối tượng, trạng thái); ô giống -> false', () => {
+    const rows = compareVisits(newest, withDept);
+    const byKey = Object.fromEntries(rows.map((r) => [r.key, r]));
+    // 22/10 17:33 vs 12/10 17:08 — khác ngày.
+    expect(byKey.visitDate.different).toBe(true);
+    expect(byKey.visitDate.a).toContain('22/10/2024');
+    expect(byKey.visitDate.b).toContain('12/10/2024');
+    // Khoa: lần mới chỉ có reg-record (null) vs Khoa Noi.
+    expect(byKey.ksmc.a).toBe('—');
+    expect(byKey.ksmc.b).toBe('Khoa Noi');
+    expect(byKey.ksmc.different).toBe(true);
+    // Số thứ tự: null vs 3.
+    expect(byKey.queno.a).toBe('—');
+    expect(byKey.queno.b).toBe('3');
+    expect(byKey.queno.different).toBe(true);
+    // ghf 0 = 0 giống nhau; zlf 5 vs 15 khác nhau; tổng 5 ₫ vs 15 ₫ khác nhau.
+    expect(byKey.ghf.a).toBe(byKey.ghf.b);
+    expect(byKey.ghf.different).toBe(false);
+    expect(byKey.zlf.different).toBe(true);
+    // formatVND dùng NBSP (U+00A0) trước ₫ theo Intl vi-VN — chuẩn hóa khoảng trắng khi assert.
+    expect(byKey.totalFee.a.replace(/\s/g, ' ')).toContain('5 ₫');
+    expect(byKey.totalFee.b.replace(/\s/g, ' ')).toContain('15 ₫');
+    expect(byKey.totalFee.different).toBe(true);
+    // Đối tượng: lần mới chỉ có mã brxz "0" vs "Tu chi tra".
+    expect(byKey.brxzmc.b).toBe('Tu chi tra');
+    expect(byKey.brxzmc.different).toBe(true);
+    // Trạng thái: lần mới mjzbz 12 (chưa có giá trị) vs "普通门诊" thô — giữ nguyên, không dịch.
+    expect(byKey.status.b).toBe('普通门诊');
+    expect(byKey.status.different).toBe(true);
+  });
+
+  it('hai lần khám giống hệt nhau -> không ô nào khác; thiếu phí cả hai -> "—" và không khác', () => {
+    const same = compareVisits(newest, { ...newest });
+    expect(same.every((r) => r.different === false)).toBe(true);
+    const noFeeA: VisitTimelineEntry = { ...newest, ghf: null, zlf: null };
+    const noFeeB: VisitTimelineEntry = { ...withDept, ghf: null, zlf: null };
+    const rows = compareVisits(noFeeA, noFeeB);
+    const byKey = Object.fromEntries(rows.map((r) => [r.key, r]));
+    expect(byKey.ghf.a).toBe('—');
+    expect(byKey.ghf.b).toBe('—');
+    expect(byKey.ghf.different).toBe(false);
+    expect(byKey.totalFee.a).toBe('—');
+    expect(byKey.totalFee.different).toBe(false);
+    // Thiếu phí một bên thì khác nhau (null vs 15).
+    const oneMissing = compareVisits(noFeeA, withDept);
+    expect(oneMissing.find((r) => r.key === 'zlf')!.different).toBe(true);
+    expect(oneMissing.find((r) => r.key === 'totalFee')!.different).toBe(true);
+  });
+
+  it('toggleCompareSelection: tối đa 2, bấm lại để bỏ chọn', () => {
+    expect(toggleCompareSelection([], 'A')).toEqual(['A']);
+    expect(toggleCompareSelection(['A'], 'B')).toEqual(['A', 'B']);
+    expect(toggleCompareSelection(['A', 'B'], 'C')).toEqual(['A', 'B']);
+    expect(toggleCompareSelection(['A', 'B'], 'A')).toEqual(['B']);
+    expect(toggleCompareSelection(['A'], 'A')).toEqual([]);
   });
 });

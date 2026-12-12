@@ -20,10 +20,12 @@ import {
   type RecentLookup,
 } from '@/lib/recent-lookups';
 import {
+  compareVisits,
   distinctMzhs,
   mergeVisitTimeline,
   registrationCallsForMzhs,
   timelineRegRecordCalls,
+  toggleCompareSelection,
   visitMissingLabels,
   visitTotalFee,
   type VisitTimelineEntry,
@@ -80,6 +82,8 @@ export function VisitTimeline() {
   const [notes, setNotes] = useState<string[]>([]);
   /** Lịch sử tra cứu gần đây (#27): lưu cục bộ, nạp sau mount (tránh SSR). */
   const [recent, setRecent] = useState<RecentLookup[]>([]);
+  /** #33 — so sánh 2 lần khám: khóa = mzh (duy nhất sau khi gộp), tối đa 2. */
+  const [compareKeys, setCompareKeys] = useState<string[]>([]);
   useEffect(() => {
     setRecent(loadRecentLookups());
   }, []);
@@ -96,6 +100,7 @@ export function VisitTimeline() {
     setEntries(null);
     setSearchedCode(null);
     setNotes([]);
+    setCompareKeys([]);
     try {
       // Pha 1 — hồ sơ đăng ký (kh + mzh), gộp khử trùng.
       const phase1 = await Promise.all(
@@ -175,6 +180,14 @@ export function VisitTimeline() {
   const totalFees = entries ? entries.reduce((sum, e) => sum + (visitTotalFee(e) ?? 0), 0) : 0;
   const writeBlock = blockedById('sett-write');
   const bookingBlock = blockedById('sett-booking');
+  /** #33 — khóa so sánh của 1 lần khám (mzh duy nhất; lần không có mzh khóa theo vị trí). */
+  const compareKeyOf = (entry: VisitTimelineEntry, idx: number): string =>
+    entry.mzh ?? `nokey-${idx}`;
+  const compareEntries = entries
+    ? entries.filter((e, i) => compareKeys.includes(compareKeyOf(e, i)))
+    : [];
+  const compareRows =
+    compareEntries.length === 2 ? compareVisits(compareEntries[0], compareEntries[1]) : [];
 
   return (
     <div className="mt-4">
@@ -327,6 +340,20 @@ export function VisitTimeline() {
                           trả thêm; hiển thị đúng field có được.
                         </p>
                       ) : null}
+                      {/* #33 — chọn tối đa 2 lần khám để so sánh cạnh nhau (bảng bên dưới). */}
+                      <label className="mt-3 flex min-h-[44px] cursor-pointer items-center gap-2 text-sm font-medium text-slate-800">
+                        <input
+                          type="checkbox"
+                          data-testid="visit-compare-checkbox"
+                          checked={compareKeys.includes(compareKeyOf(entry, idx))}
+                          disabled={compareKeys.length >= 2 && !compareKeys.includes(compareKeyOf(entry, idx))}
+                          onChange={() =>
+                            setCompareKeys((prev) => toggleCompareSelection(prev, compareKeyOf(entry, idx)))
+                          }
+                          className="h-5 w-5 accent-teal-700"
+                        />
+                        Chọn để so sánh
+                      </label>
                       {entry.mzh ? (
                         <div className="mt-3 flex flex-wrap gap-2">
                           <Link
@@ -349,6 +376,71 @@ export function VisitTimeline() {
               })}
             </ol>
           )}
+
+          {/* #33 — So sánh 2 lần khám (chế độ xem thêm trong #6, không trang riêng). */}
+          {entries.length > 0 ? (
+            <section aria-labelledby="visit-compare-heading" data-testid="visit-compare-section" className="mt-6">
+              <h2 id="visit-compare-heading" className="text-lg font-semibold text-slate-900">
+                So sánh 2 lần khám
+              </h2>
+              <p className="mt-1 text-sm text-slate-600">
+                Đánh dấu “Chọn để so sánh” ở 2 lần khám trong timeline trên để xem cạnh nhau trong một bảng:
+                ngày/giờ đăng ký, khoa, bác sĩ, số thứ tự, phí khám (ghf/zlf), loại đối tượng, trạng thái đăng
+                ký — ô nào khác nhau thì tô đậm. Chỉ so sánh dữ liệu hành chính + phí: không so sánh chẩn
+                đoán, vitals hay đơn thuốc (Sett.API không trả các dữ liệu lâm sàng này).
+              </p>
+              {compareEntries.length < 2 ? (
+                <p data-testid="visit-compare-hint" className="mt-3 rounded-md border border-slate-200 bg-white p-4 text-sm text-slate-600">
+                  Đã chọn {compareEntries.length}/2 lần khám — chọn thêm {2 - compareEntries.length} lần khám
+                  nữa trong timeline trên để xem bảng so sánh.
+                </p>
+              ) : (
+                <div className="mt-3 overflow-x-auto">
+                  <table data-testid="visit-compare-table" className="w-full border-collapse border border-slate-300 bg-white text-sm">
+                    <caption className="py-2 text-left font-semibold text-slate-900">
+                      So sánh 2 lần khám — {formatDateTimeVi(compareEntries[0].visitDate)} (mzh{' '}
+                      {compareEntries[0].mzh ?? '—'}) và {formatDateTimeVi(compareEntries[1].visitDate)} (mzh{' '}
+                      {compareEntries[1].mzh ?? '—'})
+                    </caption>
+                    <thead>
+                      <tr className="bg-slate-100">
+                        <th scope="col" className="border border-slate-300 px-3 py-2 text-left font-semibold text-slate-900">
+                          Tiêu chí
+                        </th>
+                        <th scope="col" className="border border-slate-300 px-3 py-2 text-left font-semibold text-slate-900">
+                          Lần khám 1 — {formatDateTimeVi(compareEntries[0].visitDate)}
+                        </th>
+                        <th scope="col" className="border border-slate-300 px-3 py-2 text-left font-semibold text-slate-900">
+                          Lần khám 2 — {formatDateTimeVi(compareEntries[1].visitDate)}
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {compareRows.map((row) => (
+                        <tr key={row.key} data-testid="visit-compare-row" data-field={row.key} data-different={row.different ? 'true' : 'false'}>
+                          <th scope="row" className="border border-slate-300 px-3 py-2 text-left font-semibold text-slate-900">
+                            {row.label}
+                          </th>
+                          <td
+                            data-testid={row.different ? 'visit-compare-cell-diff' : 'visit-compare-cell'}
+                            className={`border border-slate-300 px-3 py-2 break-words text-slate-700 ${row.different ? 'font-bold text-slate-900' : ''}`}
+                          >
+                            {row.a}
+                          </td>
+                          <td
+                            data-testid={row.different ? 'visit-compare-cell-diff' : 'visit-compare-cell'}
+                            className={`border border-slate-300 px-3 py-2 break-words text-slate-700 ${row.different ? 'font-bold text-slate-900' : ''}`}
+                          >
+                            {row.b}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </section>
+          ) : null}
 
           <p className="mt-4 text-xs text-slate-500">
             Giới hạn thật: đây là timeline hành chính — chỉ ngày/giờ đăng ký, khoa, bác sĩ, số thứ tự, phí khám đã trả

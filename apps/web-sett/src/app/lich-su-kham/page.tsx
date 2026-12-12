@@ -30,7 +30,7 @@ export default async function LichSuKhamPage() {
         Dòng thời gian các lần khám ngoại trú của một bệnh nhân — mới nhất lên đầu. Đây là timeline hành chính (ngày
         giờ đăng ký, khoa, bác sĩ, số thứ tự, phí khám đã trả, loại đối tượng, trạng thái đăng ký); không có chẩn đoán,
         ghi chú hay đơn thuốc. Bấm vào một lần khám để xem chi tiết lần đó (tra cứu tổng hợp) hoặc xét nghiệm của lần
-        đó.
+        đó. Đánh dấu “Chọn để so sánh” ở 2 lần khám để xem bảng so sánh cạnh nhau (chỉ hành chính + phí).
       </p>
       <VisitTimeline />
     </Shell>
