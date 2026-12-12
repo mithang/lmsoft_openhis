@@ -6,13 +6,19 @@
  */
 import {
   dedupeRows,
+  billItemsTotal,
   formatDateVi,
   formatMoneyVnd,
+  formatMoneyVndFixed,
   formatQueueTime,
+  getBillItemDetail,
+  getBillUnpaidByMzh,
   getOutPatientRegistration,
   getOutpatRegRecord,
   groupQueueByDepartment,
   lookupPatient,
+  unpaidTotal,
+  presIdOf,
   SettApiError,
   type RegistrationRow,
 } from '../sett-api';
@@ -228,5 +234,127 @@ describe('formatMoneyVnd / formatQueueTime / formatDateVi', () => {
   it('ngày: "2024-10-12T00:00:00" -> "12/10/2024"', () => {
     expect(formatDateVi('2024-10-12T00:00:00')).toBe('12/10/2024');
     expect(formatDateVi(null)).toBe('—');
+  });
+});
+
+/** Fixture Y029 thật (probe live dot-45: PresId=100000 -> 1 dòng). */
+const BILL_ITEM_ROW = {
+  cfmxId: 100000,
+  OrganizeId: '6d5752a7-234a-403e-aa1c-df8b45d3469f',
+  cfnm: 100000,
+  yp: '00001899',
+  dl: '01',
+  dj: 6.5,
+  sl: 1.0,
+  je: 6.5,
+  zfbl: 0.0,
+  zfxz: '4',
+  dw: '盒',
+  cfh: 'R20241016N000002',
+  cflx: 1,
+  cflxmc: 'Tay y Don thuoc',
+};
+
+/** Fixture Y028 GIẢ ĐỊNH chỉ dùng trong test (demo thật TRỐNG — Y028 trả 40004). */
+const BILL_UNPAID_ROW = {
+  cfnm: 100001,
+  cfh: 'R20241016N000003',
+  cflx: 1,
+  cflxmc: 'Tay y Don thuoc',
+  zje: 12.5,
+  ksmc: 'Khoa Noi',
+  ysmc: 'BS A',
+  klsj: '2024-10-16T10:20:00',
+};
+
+describe('getBillUnpaidByMzh (Y028, dot-45)', () => {
+  it('gửi đúng URL + body {AppId, OrganizeId, methodcode Y028, paradata {mzh}}, parse rows', async () => {
+    fetchMock.mockResolvedValueOnce(settResponse(10000, [BILL_UNPAID_ROW]));
+    const out = await getBillUnpaidByMzh('6d5752a7-234a-403e-aa1c-df8b45d3469f', '2410120860003');
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const { url, body } = lastBody();
+    expect(url).toBe('http://127.0.0.1:7002/api/OutpBook/BookingESB');
+    expect(body).toEqual({
+      AppId: 'Sett',
+      OrganizeId: '6d5752a7-234a-403e-aa1c-df8b45d3469f',
+      methodcode: 'Y028',
+      paradata: { mzh: '2410120860003' },
+    });
+    expect(out).toHaveLength(1);
+    expect(out[0]?.cfh).toBe('R20241016N000003');
+    expect(presIdOf(out[0] as unknown as Record<string, unknown>)).toBe('100001');
+  });
+
+  it('40004 (demo trống thật) -> []', async () => {
+    fetchMock.mockResolvedValueOnce(settResponse(40004, null, 'Không tìm thấy hóa đơn chưa thanh toán liên quan'));
+    const out = await getBillUnpaidByMzh('6d5752a7-234a-403e-aa1c-df8b45d3469f', '2410120860003');
+    expect(out).toEqual([]);
+  });
+
+  it('thiếu OrganizeId -> ném lỗi, không gọi fetch', async () => {
+    await expect(getBillUnpaidByMzh('', '2410120860003')).rejects.toThrow('Thiếu OrganizeId');
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+});
+
+describe('getBillItemDetail (Y029, dot-45)', () => {
+  it('gửi đúng body {PresId} + mzh tùy chọn, parse dòng thật 6,50 ₫', async () => {
+    fetchMock.mockResolvedValueOnce(settResponse(10000, [BILL_ITEM_ROW]));
+    const out = await getBillItemDetail('6d5752a7-234a-403e-aa1c-df8b45d3469f', '100000');
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const { url, body } = lastBody();
+    expect(url).toBe('http://127.0.0.1:7002/api/OutpBook/BookingESB');
+    expect(body).toEqual({
+      AppId: 'Sett',
+      OrganizeId: '6d5752a7-234a-403e-aa1c-df8b45d3469f',
+      methodcode: 'Y029',
+      paradata: { PresId: '100000' },
+    });
+    expect(out).toHaveLength(1);
+    expect(out[0]?.yp).toBe('00001899');
+    expect(out[0]?.je).toBe(6.5);
+    expect(billItemsTotal(out)).toBe(6.5);
+  });
+
+  it('mzh tùy chọn được gửi kèm khi có', async () => {
+    fetchMock.mockResolvedValueOnce(settResponse(10000, [BILL_ITEM_ROW]));
+    await getBillItemDetail('6d5752a7-234a-403e-aa1c-df8b45d3469f', '100000', '2410120860003');
+    const { body } = lastBody();
+    expect(body.paradata).toEqual({ PresId: '100000', mzh: '2410120860003' });
+  });
+
+  it('40004 -> []', async () => {
+    fetchMock.mockResolvedValueOnce(settResponse(40004, null, 'Không tìm thấy'));
+    const out = await getBillItemDetail('6d5752a7-234a-403e-aa1c-df8b45d3469f', '999999');
+    expect(out).toEqual([]);
+  });
+
+  it('lỗi 20000 -> ném SettApiError', async () => {
+    fetchMock.mockResolvedValueOnce(settResponse(20000, null, 'Lỗi máy chủ'));
+    await expect(getBillItemDetail('6d5752a7-234a-403e-aa1c-df8b45d3469f', '100000')).rejects.toBeInstanceOf(
+      SettApiError,
+    );
+  });
+});
+
+describe('presIdOf / unpaidTotal / billItemsTotal / formatMoneyVndFixed (dot-45)', () => {
+  it('presIdOf: cfnm số -> chuỗi, chuỗi -> giữ nguyên, thiếu -> null', () => {
+    expect(presIdOf({ cfnm: 100000 })).toBe('100000');
+    expect(presIdOf({ cfnm: ' 100001 ' })).toBe('100001');
+    expect(presIdOf({ cfh: 'x' })).toBeNull();
+    expect(presIdOf({ CFNM: 100002 })).toBe('100002');
+  });
+
+  it('tổng: zje Y028 + je Y029, chuỗi số cũng cộng được, thiếu -> 0', () => {
+    expect(unpaidTotal([{ zje: 12.5 }, { zje: '7.5' }, {}])).toBe(20);
+    expect(billItemsTotal([{ je: 6.5 }, { je: 3.25 }])).toBe(9.75);
+    expect(billItemsTotal([])).toBe(0);
+  });
+
+  it('tiền 2 chữ số thập phân: 6.5 -> "6,50 ₫", null -> —', () => {
+    expect(formatMoneyVndFixed(6.5)).toBe('6,50 ₫');
+    expect(formatMoneyVndFixed(15000)).toBe('15.000,00 ₫');
+    expect(formatMoneyVndFixed(null)).toBe('—');
+    expect(formatMoneyVndFixed(undefined)).toBe('—');
   });
 });

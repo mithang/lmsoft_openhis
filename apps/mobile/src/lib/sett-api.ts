@@ -176,6 +176,153 @@ export async function getOutpatRegRecord(
   }
 }
 
+// ---------------------------------------------------------------------------
+// BookingESB CHỈ-ĐỌC — dot-45 (user duyệt 2026-12-12 ~16:53 ICT, dot-34):
+// CHỈ 2 methodcode Y028 (đơn thuốc chưa thanh toán theo mzh) + Y029 (chi
+// tiết hạng mục đơn). Gọi trực tiếp từ app (không qua BFF web-sett), envelope
+// {AppId:"Sett", OrganizeId, methodcode, paradata} qua POST
+// api/OutpBook/BookingESB. KHÔNG gọi methodcode ghi nào (Y022/Y023/Y024) —
+// type-level chặn mã khác. ĐÃ PROBE LIVE (dot-34 + dot-45): Y029
+// PresId=100000 -> 1 dòng thật (yp 00001899, dj 6.50, sl 1.00, je 6.50,
+// dw 盒); Y028 demo TRỐNG THẬT (4 đơn thuốc đều cfzt='1' đã thu phí) —
+// 40004 -> [] (cờ "không nợ" là đúng dữ liệu, không phải lỗi).
+// ---------------------------------------------------------------------------
+
+/** Methodcode BookingESB chỉ-đọc đã duyệt — type-level chặn mã khác. */
+export type BookingReadMethodcode = 'Y028' | 'Y029';
+
+/** 1 dòng đơn thuốc chưa thanh toán (Y028): cfnm, cfh, cflx, cflxmc, zje, ksmc, ysmc, klsj. */
+export const BillUnpaidRowSchema = z
+  .object({
+    cfnm: z.union([z.string(), z.number()]).nullable().optional(),
+    cfh: z.string().nullable().optional(),
+    cflx: z.union([z.string(), z.number()]).nullable().optional(),
+    cflxmc: z.string().nullable().optional(),
+    zje: z.number().nullable().optional(),
+    ksmc: z.string().nullable().optional(),
+    ysmc: z.string().nullable().optional(),
+    klsj: z.string().nullable().optional(),
+  })
+  .passthrough();
+
+export type BillUnpaidRow = z.infer<typeof BillUnpaidRowSchema>;
+
+/** 1 dòng chi tiết hạng mục đơn thuốc (Y029): mz_cfmx.* + cfh/cflx/cflxmc. */
+export const BillItemRowSchema = z
+  .object({
+    cfmxId: z.union([z.string(), z.number()]).nullable().optional(),
+    cfnm: z.union([z.string(), z.number()]).nullable().optional(),
+    yp: z.string().nullable().optional(),
+    dl: z.string().nullable().optional(),
+    dj: z.number().nullable().optional(),
+    sl: z.number().nullable().optional(),
+    je: z.number().nullable().optional(),
+    zfbl: z.number().nullable().optional(),
+    zfxz: z.string().nullable().optional(),
+    dw: z.string().nullable().optional(),
+    jl: z.number().nullable().optional(),
+    jldw: z.string().nullable().optional(),
+    yfCode: z.string().nullable().optional(),
+    cfh: z.string().nullable().optional(),
+    cflx: z.union([z.string(), z.number()]).nullable().optional(),
+    cflxmc: z.string().nullable().optional(),
+  })
+  .passthrough();
+
+export type BillItemRow = z.infer<typeof BillItemRowSchema>;
+
+/** Đọc field của 1 dòng không phân biệt hoa/thường (Sett.API trả key lẫn lộn). */
+export function bookingFieldOf(row: Record<string, unknown>, name: string): unknown {
+  const key = Object.keys(row).find((k) => k.toLowerCase() === name.toLowerCase());
+  return key ? row[key] : undefined;
+}
+
+function bookingNumOf(row: Record<string, unknown>, name: string): number | null {
+  const v = bookingFieldOf(row, name);
+  if (typeof v === 'number' && !Number.isNaN(v)) return v;
+  if (typeof v === 'string' && v.trim() !== '' && !Number.isNaN(Number(v.trim()))) return Number(v.trim());
+  return null;
+}
+
+/** Mã đơn thuốc (cfnm) của 1 dòng Y028 — khóa để gọi Y029. cfnm có thể là số hoặc chuỗi. */
+export function presIdOf(row: Record<string, unknown>): string | null {
+  const v = bookingFieldOf(row, 'cfnm');
+  if (typeof v === 'string' && v.trim()) return v.trim();
+  if (typeof v === 'number' && !Number.isNaN(v)) return String(v);
+  return null;
+}
+
+/** Tổng tiền các đơn chưa thanh toán (zje) — số, chưa format. */
+export function unpaidTotal(rows: Record<string, unknown>[]): number {
+  return rows.reduce((sum, r) => sum + (bookingNumOf(r, 'zje') ?? 0), 0);
+}
+
+/** Tổng thành tiền các hạng mục Y029 (je) — số, chưa format. */
+export function billItemsTotal(rows: Record<string, unknown>[]): number {
+  return rows.reduce((sum, r) => sum + (bookingNumOf(r, 'je') ?? 0), 0);
+}
+
+/** Tiền VND vi-VN, luôn 2 chữ số thập phân (dòng phí: "6,50 ₫"). */
+export function formatMoneyVndFixed(v: number | null | undefined): string {
+  if (v === null || v === undefined || Number.isNaN(v)) return '—';
+  return `${v.toLocaleString('vi-VN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ₫`;
+}
+
+/**
+ * Gọi BookingESB (POST api/OutpBook/BookingESB, không cần JWT — controller
+ * [IgnoreTokenDecrypt], đã probe live). OrganizeId bắt buộc (lấy từ session
+ * CheckPwd). 40004 -> ném SettApiError (caller chuyển thành []).
+ */
+async function callBookingESB<T>(
+  organizeId: string,
+  methodcode: BookingReadMethodcode,
+  paradata: Record<string, unknown>,
+  dataSchema: z.ZodType<T>,
+): Promise<T> {
+  if (!organizeId || organizeId.trim() === '') {
+    throw new Error('Thiếu OrganizeId — cần phiên đăng nhập CheckPwd (topOrganizeId).');
+  }
+  const { data } = await postSettEnvelope(
+    '/api/OutpBook/BookingESB',
+    { AppId: 'Sett', OrganizeId: organizeId, methodcode, paradata },
+    dataSchema,
+  );
+  return data;
+}
+
+/** Y028 — đơn thuốc ngoại trú chưa thanh toán theo mzh (cfzt='0'). 40004 -> []. */
+export async function getBillUnpaidByMzh(organizeId: string, mzh: string): Promise<BillUnpaidRow[]> {
+  try {
+    return await callBookingESB(organizeId, 'Y028', { mzh: mzh.trim() }, z.array(BillUnpaidRowSchema));
+  } catch (e) {
+    if (e instanceof SettApiError && e.code === SettApiCode.NOT_FOUND) {
+      return [];
+    }
+    throw e;
+  }
+}
+
+/**
+ * Y029 — chi tiết hạng mục đơn thuốc theo mã đơn (PresId = cfnm, 1 hoặc
+ * nhiều mã cách nhau bằng dấu phẩy) + mzh tùy chọn. 40004 -> [].
+ */
+export async function getBillItemDetail(
+  organizeId: string,
+  presId: string,
+  mzh?: string,
+): Promise<BillItemRow[]> {
+  const paradata: Record<string, unknown> = { PresId: presId.trim() };
+  if (mzh && mzh.trim()) paradata.mzh = mzh.trim();
+  try {
+    return await callBookingESB(organizeId, 'Y029', paradata, z.array(BillItemRowSchema));
+  } catch (e) {
+    if (e instanceof SettApiError && e.code === SettApiCode.NOT_FOUND) {
+      return [];
+    }
+    throw e;
+  }
+}
+
 /** 1 dòng hồ sơ đăng ký kèm số chờ hôm nay (nếu ca đó đang chờ khám). */
 export interface PatientLookupRecord extends RegRecordRow {
   queue?: {
