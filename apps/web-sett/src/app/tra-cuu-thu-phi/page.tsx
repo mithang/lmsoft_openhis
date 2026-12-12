@@ -16,8 +16,14 @@ export const dynamic = 'force-dynamic';
  * Demo TRỐNG THẬT ở Y028 (4 đơn thuốc đều đã thu phí) nhưng Y029 có dữ
  * liệu thật (PresId=100000 -> 1 dòng) — xem booking-esb-probe-report.md.
  */
-export default async function Page() {
+export default async function Page({
+  searchParams,
+}: {
+  searchParams: Promise<{ mzh?: string }>;
+}) {
   const operator = await requireOperator();
+  const sp = await searchParams;
+  const initialMzh = typeof sp.mzh === 'string' ? sp.mzh : '';
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Tra cứu thu phí ngoại trú</h1>
@@ -25,7 +31,7 @@ export default async function Page() {
         Tra cứu đơn thuốc ngoại trú chưa thanh toán và chi tiết từng hạng mục (mã thuốc, đơn giá, số lượng, thành
         tiền, đơn vị) qua Sett.API — chỉ tra cứu, chưa mở thanh toán.
       </p>
-      <BillUnpaidLookup />
+      <BillUnpaidLookup initialMzh={initialMzh} />
     </Shell>
   );
 }

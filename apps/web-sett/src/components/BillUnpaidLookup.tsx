@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppButton, AppTable } from '@his-next/ui-web';
 import { BlockedPanel } from './BlockedPanel';
 import { BLOCKED_INTEGRATIONS } from '@/lib/blocked';
@@ -42,9 +42,13 @@ function dateCell(row: BookingRow, name: string): string {
  * thái rỗng + giải thích, không bịa đơn mẫu. Chi tiết đơn hiện đúng field
  * Sett.API trả về; tên thuốc tiếng Việt không có trong Y029 (chỉ có mã yp)
  * nên chỉ hiện mã thuốc, không bịa tên.
+ *
+ * Drill-down từ bàn thu ngân (#41, dot-36): prop initialMzh (từ
+ * ?mzh= của /tra-cuu-thu-phi) thì ô nhập được điền sẵn VÀ tự tra cứu 1 lần
+ * khi mở trang — không có initialMzh thì hành vi cũ giữ nguyên.
  */
-export function BillUnpaidLookup() {
-  const [mzh, setMzh] = useState('');
+export function BillUnpaidLookup({ initialMzh = '' }: { initialMzh?: string }) {
+  const [mzh, setMzh] = useState(initialMzh);
   const [loading, setLoading] = useState(false);
   const [unpaid, setUnpaid] = useState<BookingRow[] | null>(null);
   const [unpaidNote, setUnpaidNote] = useState<string | null>(null);
@@ -84,13 +88,7 @@ export function BillUnpaidLookup() {
     }
   }
 
-  async function onSubmitUnpaid(e: React.FormEvent) {
-    e.preventDefault();
-    const m = mzh.trim();
-    if (!m) {
-      setError('Nhập số khám bệnh (mzh) để tra cứu đơn thuốc chưa thanh toán.');
-      return;
-    }
+  const fetchUnpaid = useCallback(async (m: string) => {
     setLoading(true);
     setError(null);
     setUnpaidNote(null);
@@ -116,7 +114,28 @@ export function BillUnpaidLookup() {
     } finally {
       setLoading(false);
     }
+  }, []);
+
+  async function onSubmitUnpaid(e: React.FormEvent) {
+    e.preventDefault();
+    const m = mzh.trim();
+    if (!m) {
+      setError('Nhập số khám bệnh (mzh) để tra cứu đơn thuốc chưa thanh toán.');
+      return;
+    }
+    await fetchUnpaid(m);
   }
+
+  // Drill-down từ bàn thu ngân (#41): ?mzh= thì tự tra cứu 1 lần khi mở
+  // trang. Ref guard chống chạy 2 lần (StrictMode double-effect).
+  const autoSearchedRef = useRef(false);
+  useEffect(() => {
+    const m = initialMzh.trim();
+    if (m && !autoSearchedRef.current) {
+      autoSearchedRef.current = true;
+      void fetchUnpaid(m);
+    }
+  }, [fetchUnpaid, initialMzh]);
 
   async function onSubmitDetail(e: React.FormEvent) {
     e.preventDefault();
