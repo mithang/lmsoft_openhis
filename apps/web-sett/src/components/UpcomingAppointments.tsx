@@ -5,6 +5,10 @@ import Link from 'next/link';
 import { AppButton, AppTable } from '@his-next/ui-web';
 import { BlockedPanel } from './BlockedPanel';
 import { BLOCKED_INTEGRATIONS } from '@/lib/blocked';
+import { PrintButton, PrintFooter, PrintHeader } from './PrintButton';
+import { CsvExportButton } from './CsvExportButton';
+import { bookRecordsToSection, buildCsvDocument, csvFileName } from '@/lib/csv-export';
+import { printSectionClassName } from '@/lib/print';
 import { formatDateTimeVi } from '@/lib/money';
 import { dedupeRows, normalizeLookupCode, type Row } from '@/lib/patient-lookup';
 import {
@@ -349,6 +353,7 @@ export function UpcomingAppointments({ initialCode = '' }: { initialCode?: strin
 
           {bookRecords && bookKh && bookPart ? (
             <div data-testid="book-record-result" className="mt-6">
+              <PrintHeader title="Lịch hẹn đã đặt — sổ đặt lịch" />
               <h2 className="text-lg font-semibold text-slate-900">Lịch hẹn đã đặt — sổ đặt lịch</h2>
               <p className="mt-1 text-sm text-slate-600">
                 Lịch hẹn đã đặt của bệnh nhân từ sổ đặt lịch (mz_gh_book, BookingESB Y021 — chỉ đọc), tra theo số thẻ{' '}
@@ -361,7 +366,25 @@ export function UpcomingAppointments({ initialCode = '' }: { initialCode?: strin
                 . Trạng thái yyzt đã là chữ Việt do Sett.API trả về. Đây là nguồn đặt lịch thật (khác với đăng ký chờ
                 khám ở trên — hai nguồn giữ riêng, không gộp).
               </p>
-              <div className="mt-2 overflow-x-auto">
+              {/* In / Lưu PDF + Xuất CSV — tính năng #42 (dot-37, mẫu #18/#28):
+                  chỉ các bản ghi đặt lịch đang hiển thị; rỗng thì nút disabled,
+                  không in/xuất khối rỗng. Demo rỗng thật (mz_gh_book 0 dòng). */}
+              <PrintButton
+                hasData={bookRecords.length > 0}
+                loading={loading}
+                testId="book-record-print-button"
+              />
+              <CsvExportButton
+                csv={buildCsvDocument({
+                  source: `Lịch hẹn đã đặt — sổ đặt lịch (/lich-kham-sap-toi) — số thẻ ${bookKh}`,
+                  sections: [bookRecordsToSection(bookRecords)],
+                })}
+                fileName={csvFileName('lich-kham-sap-toi-so-dat-lich')}
+                hasData={bookRecords.length > 0}
+                loading={loading}
+                testId="book-record-csv-button"
+              />
+              <div className={`mt-2 overflow-x-auto ${printSectionClassName(bookRecords.length)}`}>
                 <AppTable
                   caption="Lịch hẹn đã đặt — sổ đặt lịch"
                   columns={[
@@ -434,6 +457,7 @@ export function UpcomingAppointments({ initialCode = '' }: { initialCode?: strin
                   viện có lịch hẹn đã đặt, bảng trên sẽ liệt kê kèm trạng thái và phí khám.
                 </p>
               ) : null}
+              <PrintFooter />
             </div>
           ) : null}
 

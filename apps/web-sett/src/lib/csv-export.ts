@@ -24,6 +24,25 @@ import type { QueueRow } from './queue-board';
 import type { InHosRow, OpdRow } from './ops-dashboard';
 import type { PaymentObjectGroup } from './payment-object-groups';
 import type { VisitTimelineEntry } from './visit-timeline';
+import { formatDateVi, outDateOf, type BookingRow } from './booking-esb';
+
+/** Tra cứu ô theo tên cột, không phân biệt hoa/thường — như các component Sett.API. */
+function cell(row: BookingRow, name: string): unknown {
+  const key = Object.keys(row).find((k) => k.toLowerCase() === name.toLowerCase());
+  return key ? row[key] : undefined;
+}
+
+/** Chuỗi buổi trực Y009: mô tả + khoảng giờ (vd "Buổi sáng (07:30 – 11:30)"). */
+function schedulePeriod(row: BookingRow): string {
+  const start = cell(row, 'PeriodStart');
+  const end = cell(row, 'PeriodEnd');
+  const desc = cell(row, 'PeriodDesc');
+  const span =
+    typeof start === 'string' && start.trim() && typeof end === 'string' && end.trim()
+      ? `${start.trim()} – ${end.trim()}`
+      : '—';
+  return typeof desc === 'string' && desc.trim() ? `${desc.trim()} (${span})` : span;
+}
 
 /** Nhãn nút xuất CSV dùng chung cho 4 trang. */
 export const CSV_BUTTON_LABEL = 'Xuất CSV';
@@ -152,9 +171,10 @@ export function downloadCsv(fileName: string, content: string): boolean {
 }
 
 /** Giá trị thô Sett.API -> chuỗi hiển thị trong CSV: null -> '' (ô trống). */
-function text(v: string | number | null | undefined): string | number | '' {
+function text(v: unknown): string | number | '' {
   if (v === null || v === undefined) return '';
-  return v;
+  if (typeof v === 'string' || typeof v === 'number') return v;
+  return String(v);
 }
 
 /** Hàng đợi #3: đúng các dòng ĐANG HIỂN THỊ (đã lọc theo từ khóa ở component). */
@@ -255,6 +275,62 @@ export function visitTimelineToSection(entries: VisitTimelineEntry[]): CsvSectio
       e.ghf === null && e.zlf === null ? '' : (e.ghf ?? 0) + (e.zlf ?? 0),
       text(e.brxzmc ?? e.brxz),
       text(e.mjzbzValue ?? e.mjzbz),
+    ]),
+  };
+}
+
+/** Chi tiết đơn thuốc Y029 (dot-37): đúng các hạng mục đang hiển thị ở /tra-cuu-thu-phi. */
+export function billItemsToSection(rows: BookingRow[], presId: string | null): CsvSection {
+  return {
+    title: `Chi tiết đơn thuốc — đơn ${presId ?? '—'}`,
+    headers: ['Mã thuốc (yp)', 'Đơn giá', 'Số lượng', 'Thành tiền', 'Đơn vị', 'Liều dùng', 'Mã cách dùng', 'Số đơn (cfh)', 'Loại đơn'],
+    rows: rows.map((r) => [
+      text(cell(r, 'yp')),
+      text(cell(r, 'dj')),
+      text(cell(r, 'sl')),
+      text(cell(r, 'je')),
+      text(cell(r, 'dw')),
+      text(cell(r, 'yl')),
+      text(cell(r, 'yfCode')),
+      text(cell(r, 'cfh')),
+      text(cell(r, 'cflxmc')),
+    ]),
+  };
+}
+
+/** Lịch trực bác sĩ Y009 (dot-37): chỉ các dòng ĐANG HIỂN THỊ ở trang hiện tại (20 dòng/trang). */
+export function doctorScheduleToSection(rows: BookingRow[]): CsvSection {
+  return {
+    title: 'Lịch trực bác sĩ (trang đang xem)',
+    headers: ['Ngày trực', 'Bác sĩ', 'Khoa', 'Hạng mục khám', 'Buổi trực', 'Phí khám', 'Số khám tối đa', 'Đã đặt hẹn'],
+    rows: rows.map((r) => [
+      text(cell(r, 'OutDate')),
+      text(cell(r, 'ysxm')),
+      text(cell(r, 'czksmc')),
+      text(cell(r, 'ghxmmc')),
+      schedulePeriod(r),
+      text(cell(r, 'RegFee')),
+      text(cell(r, 'TotalNum')),
+      text(cell(r, 'YYNum')),
+    ]),
+  };
+}
+
+/** Sổ đặt lịch Y021 (dot-37): đúng các bản ghi đặt lịch đang hiển thị ở /lich-kham-sap-toi. */
+export function bookRecordsToSection(rows: BookingRow[]): CsvSection {
+  return {
+    title: 'Lịch hẹn đã đặt — sổ đặt lịch',
+    headers: ['Ngày hẹn', 'Trạng thái', 'Khoa', 'Bác sĩ', 'Số thứ tự', 'Phí khám', 'Đã trả', 'Số khám bệnh (mzh)', 'Mã đặt lịch'],
+    rows: rows.map((r) => [
+      formatDateVi(outDateOf(r)),
+      text(cell(r, 'yyzt')),
+      text(cell(r, 'ks')),
+      text(cell(r, 'ys')),
+      text(cell(r, 'QueueNo')),
+      text(cell(r, 'RegFee')),
+      text(cell(r, 'PayFee')),
+      text(cell(r, 'mzh')),
+      text(cell(r, 'BookId')),
     ]),
   };
 }

@@ -6,6 +6,10 @@ import { BlockedPanel } from './BlockedPanel';
 import { addDaysStr, todayStr, type BookingRow } from '@/lib/booking-esb';
 import { formatBookingMoney } from '@/lib/booking-esb';
 import { formatStatementValue } from '@/lib/itemized-statement';
+import { PrintButton, PrintFooter, PrintHeader } from './PrintButton';
+import { CsvExportButton } from './CsvExportButton';
+import { buildCsvDocument, csvFileName, doctorScheduleToSection } from '@/lib/csv-export';
+import { printSectionClassName } from '@/lib/print';
 
 function cell(row: BookingRow, name: string): unknown {
   const key = Object.keys(row).find((k) => k.toLowerCase() === name.toLowerCase());
@@ -176,6 +180,7 @@ export function DoctorSchedule() {
 
       {rows && searched ? (
         <div data-testid="doctor-schedule-result" className="mt-4">
+          <PrintHeader title="Lịch trực bác sĩ" />
           <p className="text-sm text-slate-600">
             Lịch trực bác sĩ {searched} —{' '}
             <strong className="text-slate-900">
@@ -187,7 +192,22 @@ export function DoctorSchedule() {
             </strong>
             .
           </p>
-          <div className="mt-2 overflow-x-auto">
+          {/* In / Lưu PDF + Xuất CSV — tính năng #42 (dot-37, mẫu #18/#28): chỉ
+              các dòng ĐANG HIỂN THỊ ở trang hiện tại; rỗng thì nút disabled,
+              không in/xuất khối rỗng. Demo rỗng thật (lịch 2024 đã qua). */}
+          <PrintButton hasData={rows.length > 0} loading={loading} error={error !== null} testId="schedule-print-button" />
+          <CsvExportButton
+            csv={buildCsvDocument({
+              source: `Lịch trực bác sĩ (/dat-lich-kham) — ${searched} (trang ${pagination?.page ?? 1})`,
+              sections: [doctorScheduleToSection(rows)],
+            })}
+            fileName={csvFileName('dat-lich-kham-lich-truc')}
+            hasData={rows.length > 0}
+            loading={loading}
+            error={error !== null}
+            testId="schedule-csv-button"
+          />
+          <div className={`mt-2 overflow-x-auto ${printSectionClassName(rows.length)}`}>
             <AppTable
               caption="Lịch trực bác sĩ"
               columns={[
@@ -228,6 +248,7 @@ export function DoctorSchedule() {
               </AppButton>
             </div>
           ) : null}
+          <PrintFooter />
         </div>
       ) : null}
     </div>

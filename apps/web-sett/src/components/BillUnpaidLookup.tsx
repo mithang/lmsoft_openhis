@@ -7,6 +7,10 @@ import { BLOCKED_INTEGRATIONS } from '@/lib/blocked';
 import { formatBookingMoney, presIdOf, unpaidTotal, billItemsTotal, type BookingRow } from '@/lib/booking-esb';
 import { formatStatementValue } from '@/lib/itemized-statement';
 import { formatDateTimeVi } from '@/lib/money';
+import { PrintButton, PrintFooter, PrintHeader } from './PrintButton';
+import { CsvExportButton } from './CsvExportButton';
+import { billItemsToSection, buildCsvDocument, csvFileName } from '@/lib/csv-export';
+import { printSectionClassName } from '@/lib/print';
 
 function blockedById(id: string) {
   return BLOCKED_INTEGRATIONS.find((b) => b.id === id);
@@ -292,6 +296,7 @@ export function BillUnpaidLookup({ initialMzh = '' }: { initialMzh?: string }) {
 
       {detailRows ? (
         <div data-testid="bill-items-result" className="mt-4">
+          <PrintHeader title="Chi tiết đơn thuốc ngoại trú" />
           <h2 className="text-lg font-semibold text-slate-900">
             Chi tiết từng hạng mục{detailPresId ? ` — đơn ${detailPresId}` : ''}
             {detailMzh ? ` (số khám bệnh ${detailMzh})` : ''}
@@ -302,7 +307,26 @@ export function BillUnpaidLookup({ initialMzh = '' }: { initialMzh?: string }) {
               ? 'Đơn này không có hạng mục chi tiết nào — kết quả đúng, không phải lỗi.'
               : `Tìm thấy ${detailRows.length} hạng mục · tổng thành tiền ${formatBookingMoney(billItemsTotal(detailRows))}. Tên thuốc tiếng Việt không có trong dữ liệu Y029 (chỉ có mã thuốc yp) nên bảng chỉ hiện mã thuốc, không bịa tên.`}
           </p>
-          <div className="mt-2 overflow-x-auto">
+          {/* In / Lưu PDF + Xuất CSV — tính năng #42 (dot-37, mẫu #18/#28): đúng
+              các hạng mục đang hiển thị; rỗng thì nút disabled, không in/xuất khối rỗng. */}
+          <PrintButton
+            hasData={detailRows.length > 0}
+            loading={detailLoading}
+            error={detailError !== null}
+            testId="bill-items-print-button"
+          />
+          <CsvExportButton
+            csv={buildCsvDocument({
+              source: `Chi tiết đơn thuốc ngoại trú (/tra-cuu-thu-phi) — đơn ${detailPresId ?? '—'}`,
+              sections: [billItemsToSection(detailRows, detailPresId)],
+            })}
+            fileName={csvFileName('tra-cuu-thu-phi-chi-tiet-don')}
+            hasData={detailRows.length > 0}
+            loading={detailLoading}
+            error={detailError !== null}
+            testId="bill-items-csv-button"
+          />
+          <div className={`mt-2 overflow-x-auto ${printSectionClassName(detailRows.length)}`}>
             <AppTable
               caption="Chi tiết từng hạng mục của đơn thuốc"
               columns={[
@@ -322,6 +346,7 @@ export function BillUnpaidLookup({ initialMzh = '' }: { initialMzh?: string }) {
             />
           </div>
           {detailNote ? <p className="mt-2 text-sm text-slate-600">Sett.API: {detailNote}</p> : null}
+          <PrintFooter />
         </div>
       ) : null}
 

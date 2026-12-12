@@ -17,6 +17,7 @@ import {
 import { formatDateTimeVi } from '@/lib/money';
 import type { QueueRow } from '@/lib/queue-board';
 import { QueueTicketButton } from './QueueTicketButton';
+import { PrintButton, PrintFooter, PrintHeader } from './PrintButton';
 
 /**
  * Tra cứu kiosk #22 — đặt trên cổng tra cứu #2 (không sửa PatientLookup).
@@ -378,7 +379,7 @@ export function KioskLookup() {
       ) : null}
 
       {visitChoices !== null && selectedVisitMzh === null && derivedFromCode ? (
-        <div data-testid="kiosk-visit-picker" aria-live="polite" className="mt-4">
+        <div data-testid="kiosk-visit-picker" aria-live="polite" className="no-print mt-4">
           <h2 className="text-xl font-bold text-slate-900">Chọn lần khám của bạn</h2>
           <p className="mt-1 text-base text-slate-600">
             Không tìm thấy ca chờ khớp trực tiếp mã{' '}
@@ -415,11 +416,20 @@ export function KioskLookup() {
 
       {registrationRows !== null && searchedCode ? (
         <div data-testid="kiosk-lookup-result" aria-live="polite" className="mt-4">
+          <PrintHeader title="Kiosk — Số thứ tự chờ khám" />
           <h2 className="text-xl font-bold text-slate-900">Số thứ tự chờ khám</h2>
           <p className="mt-1 text-base text-slate-600">
             Kết quả cho mã <strong className="text-slate-900">{searchedCode}</strong> — chỉ hiện khối đăng ký chờ
             khám trên màn hình công khai này.
           </p>
+          {/* In / Lưu PDF — tính năng #42 (dot-37, mẫu #18): in phiếu lần khám
+              đã chọn (kết quả suy ra dot-33 hoặc khớp trực tiếp), nối với nút
+              "In phiếu số chờ" dot-31 đã có trên từng dòng — nút này in toàn
+              bộ kết quả đang hiển thị, nút phiếu in phiếu gọn từng ca. Chỉ
+              bật khi có ca chờ thật; rỗng thì disabled, không in trang trắng.
+              KHÔNG có Xuất CSV trên màn hình kiosk công khai (tên bệnh nhân
+              trong file tải về là rủi ro riêng tư). */}
+          <PrintButton hasData={registrationRows.length > 0} loading={loading} testId="kiosk-print-button" />
           {selectedVisitMzh ? (
             <button
               type="button"
@@ -497,6 +507,7 @@ export function KioskLookup() {
             Chi tiết hồ sơ xem tại quầy lễ tân — kiosk chỉ hiện số thứ tự chờ khám, không hiện hồ sơ đăng ký, đơn
             hàng, nội trú hay xét nghiệm trên màn hình công khai.
           </p>
+          <PrintFooter />
         </div>
       ) : null}
     </div>
