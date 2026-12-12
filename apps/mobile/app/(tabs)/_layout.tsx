@@ -39,6 +39,15 @@ export default function TabsLayout() {
         }}
       />
       <Tabs.Screen
+        name="thu-phi"
+        options={{
+          title: 'Thu phí',
+          tabBarIcon: ({ color, size }) => (
+            <Ionicons name="cash-outline" color={typeof color === "string" ? color : undefined} size={size} />
+          ),
+        }}
+      />
+      <Tabs.Screen
         name="trang-thai"
         options={{
           title: 'Trạng thái',
