@@ -1,0 +1,122 @@
+/**
+ * Danh sách ra viện — tính năng #45 (nghiên cứu đợt 5 §3 #45;
+ * RESEARCH-FEATURES-5-2026-12-12.md §3 #45). Logic thuần, dễ unit test;
+ * không gọi BFF/Sett.API ở đây.
+ *
+ * Nguồn dữ liệu DUY NHẤT: BFF đã wire GET /api/sett/in-hos-patients (không
+ * tham số -> toàn bộ danh sách nội trú qua Sett.API 7002
+ * POST api/PatientAnon/InHosPatientQuery, không cần JWT). Lọc `zybz=3`
+ * client-side SAU khi lấy danh sách — probe live 2026-12-12 ~17:26 ICT:
+ * paradata rỗng trả code 10000, đúng 1 dòng (zyh 01000, zybz "3" đã xuất
+ * viện, cyrq 2024-10-24, ryrq 2024-10-16, zyts 8, bqmc "Khu 1 Khoa Noi",
+ * cw "01"). Không endpoint mới, không endpoint ghi, không sửa BFF.
+ *
+ * GIỚI HẠN THẬT (ghi rõ trên trang): demo chỉ 1 BN nội trú nên danh sách
+ * demo chỉ có 1 dòng; không có lọc ngày — đây là snapshot "đã xuất viện
+ * trong dữ liệu", không phải "ra viện hôm nay"; khối công nợ ra viện vẫn
+ * chờ dòng tiền thật như #4; tên BN demo còn tiếng Trung (阿炳) — hiển thị
+ * thô, ghi rõ chưa dịch (như #37). Chỉ mã zybz "3" đã được probe live xác
+ * nhận là đã xuất viện; mã khác giữ mã thô, không đoán nghĩa.
+ */
+
+import { dedupeRows, type Row } from './patient-lookup';
+import { formatDateTimeVi } from './money';
+
+/** Mã trạng thái nội trú = đã xuất viện (đã probe live, zyh 01000). */
+export const DISCHARGED_ZYBZ = '3';
+
+/** Một dòng trong danh sách ra viện (sau khi lọc zybz=3). */
+export interface DischargeEntry {
+  zyh: string | null;
+  xm: string | null;
+  kh: string | null;
+  /** Ngày nhập viện (ryrq) / ngày ra viện (cyrq), chuỗi naive Sett.API. */
+  ryrq: string | null;
+  cyrq: string | null;
+  /** Số ngày nằm viện (zyts). */
+  zyts: number | null;
+  /** Khu (bqmc) / giường (cw) — mã thô, vd cw "01". */
+  bqmc: string | null;
+  cw: string | null;
+  /** Trạng thái nội trú (zybz) — luôn "3" sau khi lọc. */
+  zybz: string | null;
+  /** Đối tượng (brxzmc), vd "Tu chi tra". */
+  brxzmc: string | null;
+  /** Tuổi (nl) — chuỗi thô Sett.API, vd "25岁". */
+  nl: string | null;
+}
+
+/** Lấy giá trị field không phân biệt hoa/thường (Sett.API trả key lẫn lộn). */
+function field(row: Row, name: string): unknown {
+  const k = Object.keys(row).find((x) => x.toLowerCase() === name.toLowerCase());
+  return k ? row[k] : undefined;
+}
+
+function asString(v: unknown): string | null {
+  if (typeof v === 'string' && v.trim()) return v.trim();
+  if (typeof v === 'number') return String(v);
+  return null;
+}
+
+function asNumber(v: unknown): number | null {
+  return typeof v === 'number' && !Number.isNaN(v) ? v : null;
+}
+
+/** True khi dòng là BN đã xuất viện (zybz === "3", chuỗi hoặc số). */
+export function isDischarged(row: Row): boolean {
+  const v = field(row, 'zybz');
+  return v === DISCHARGED_ZYBZ || v === 3;
+}
+
+/**
+ * Lọc danh sách nội trú chỉ giữ BN đã xuất viện (zybz=3), khử trùng theo
+ * mẫu dot-11 (dedupeRows). Thứ tự giữ nguyên thứ tự Sett.API trả về.
+ */
+export function filterDischarged(rows: Row[]): Row[] {
+  return dedupeRows(rows).filter(isDischarged);
+}
+
+/** Chuyển 1 dòng InHosPatientQuery thành 1 mục danh sách ra viện. */
+export function toDischargeEntry(row: Row): DischargeEntry {
+  return {
+    zyh: asString(field(row, 'zyh')),
+    xm: asString(field(row, 'xm')),
+    kh: asString(field(row, 'kh')),
+    ryrq: asString(field(row, 'ryrq')),
+    cyrq: asString(field(row, 'cyrq')),
+    zyts: asNumber(field(row, 'zyts')),
+    bqmc: asString(field(row, 'bqmc')),
+    cw: asString(field(row, 'cw')),
+    zybz: asString(field(row, 'zybz')),
+    brxzmc: asString(field(row, 'brxzmc')),
+    nl: asString(field(row, 'nl')),
+  };
+}
+
+/**
+ * Ngày ra/vào viện -> "24/10/2024" (ngày) hoặc "16/10/2024 16:28:56"
+ * (ngày + giờ). Sett.API trả ngày giờ địa phương KHÔNG kèm múi giờ; chuỗi
+ * chỉ-ngày ("2024-10-24") KHÔNG được parse thành Date rồi cộng giờ (sẽ
+ * sinh giờ 07:00 giả) — hiển thị đúng ngày, không thêm giờ.
+ */
+export function formatDischargeDate(value: string | null | undefined): string {
+  if (!value) return '—';
+  const s = value.trim();
+  if (!s) return '—';
+  if (/^\d{4}-\d{2}-\d{2}$/.test(s)) {
+    const [y, m, d] = s.split('-');
+    return `${d}/${m}/${y}`;
+  }
+  return formatDateTimeVi(s);
+}
+
+/**
+ * Link sang tóm tắt đợt nằm viện #7 cho 1 mục ra viện. Trang #7 hỗ trợ
+ * deep-link `?zyh=` (tự điền + tự tra cứu khi mở trang, xem InHosSummary);
+ * khi không có zyh thì dùng số thẻ kh qua `?code=`.
+ */
+export function dischargeSummaryUrl(entry: DischargeEntry): string {
+  if (entry.zyh) return `/tom-tat-nam-vien?zyh=${encodeURIComponent(entry.zyh)}`;
+  if (entry.kh) return `/tom-tat-nam-vien?code=${encodeURIComponent(entry.kh)}`;
+  return '/tom-tat-nam-vien';
+}

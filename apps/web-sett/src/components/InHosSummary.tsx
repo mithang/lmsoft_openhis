@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { AppButton, AppTable } from '@his-next/ui-web';
 import { BlockedPanel } from './BlockedPanel';
@@ -70,6 +70,8 @@ export function InHosSummary() {
     bills: [],
     lis: [],
   });
+  /** Deep-link đã tự chạy 1 lần chưa (tránh chạy lại khi StrictMode gọi effect 2 lần). */
+  const autoRanRef = useRef(false);
 
   async function fetchJson(url: string): Promise<{ ok: boolean; data?: unknown; note?: string; error?: string }> {
     const res = await fetch(url);
@@ -86,13 +88,7 @@ export function InHosSummary() {
     }
   }
 
-  async function onSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    const c = normalizeLookupCode(code);
-    if (!c) {
-      setError('Nhập số nội trú (zyh) hoặc số thẻ (kh) để xem tóm tắt đợt nằm viện.');
-      return;
-    }
+  async function runLookup(c: string) {
     setLoading(true);
     setError(null);
     setEntry(null);
@@ -123,6 +119,34 @@ export function InHosSummary() {
       setLoading(false);
     }
   }
+
+  async function onSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    const c = normalizeLookupCode(code);
+    if (!c) {
+      setError('Nhập số nội trú (zyh) hoặc số thẻ (kh) để xem tóm tắt đợt nằm viện.');
+      return;
+    }
+    await runLookup(c);
+  }
+
+  /**
+   * Deep-link từ danh sách ra viện #45 (dot-41): `/tom-tat-nam-vien?zyh=01000`
+   * (hoặc `?code=`) tự điền mã + tự tra cứu ngay khi mở trang, để bấm một
+   * dòng ở danh sách ra viện là xem được tóm tắt đợt nằm viện, không phải
+   * gõ lại mã. Đọc `window.location.search` trong effect thay vì
+   * useSearchParams để không cần bọc <Suspense> ở page server (Next yêu cầu
+   * Suspense boundary cho useSearchParams). Chỉ chạy 1 lần.
+   */
+  useEffect(() => {
+    if (autoRanRef.current) return;
+    const params = new URLSearchParams(window.location.search);
+    const deepCode = normalizeLookupCode(params.get('zyh') ?? params.get('code') ?? '');
+    if (!deepCode) return;
+    autoRanRef.current = true;
+    setCode(deepCode);
+    void runLookup(deepCode);
+  }, []);
 
   const missing = entry ? summaryMissingLabels(entry) : [];
   const writeBlock = blockedById('sett-write');
