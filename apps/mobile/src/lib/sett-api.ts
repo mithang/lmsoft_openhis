@@ -1,7 +1,8 @@
 /**
  * Client gọi Sett.API .NET THẬT (http://127.0.0.1:7002) từ app mobile —
- * chỉ 2 endpoint đọc đã wire ở web (dot-6/dot-7, đã probe live), KHÔNG
- * endpoint mới, KHÔNG endpoint ghi.
+ * chỉ các endpoint đọc đã wire ở web (dot-6/dot-7, dot-45 BookingESB
+ * Y028/Y029, dot-46 InHosPatientQuery), đã probe live, KHÔNG endpoint
+ * mới, KHÔNG endpoint ghi.
  *
  * KHÁC BaseAPI: Sett.API KHÔNG có auth middleware (Program.cs không
  * UseAuthentication/UseAuthorization, controller không có [Authorize]) —
@@ -321,6 +322,116 @@ export async function getBillItemDetail(
     }
     throw e;
   }
+}
+
+// ---------------------------------------------------------------------------
+// Nội trú — dot-46 (tính năng #51, nghiên cứu đợt 6): InHosPatientQuery
+// qua POST api/PatientAnon/InHosPatientQuery (đã wire ở web dot-7/dot-41/
+// dot-44, không cần JWT). paradata rỗng = toàn bộ danh sách nội trú;
+// paradata {zyh} = lọc theo số nội trú. 40004 -> [] (rỗng thật).
+// Probe live dot-46: paradata {} -> 1 dòng thật (zyh 01000, zybz "3",
+// ryrq 2024-10-16 16:28:56, cyrq 2024-10-24 00:00:00, zyts 8,
+// bqmc "Khu 1 Khoa Noi", cw "01", brxzmc "Tu chi tra", xm 阿炳).
+// ---------------------------------------------------------------------------
+
+/** 1 dòng bệnh nhân nội trú (đúng cột proc InHosPatientQuery trả về). */
+export const InHosPatientRowSchema = z
+  .object({
+    zyh: z.string().nullable().optional(),
+    xm: z.string().nullable().optional(),
+    kh: z.string().nullable().optional(),
+    bqmc: z.string().nullable().optional(),
+    cw: z.string().nullable().optional(),
+    ryrq: z.string().nullable().optional(),
+    cyrq: z.string().nullable().optional(),
+    zyts: z.number().nullable().optional(),
+    zybz: z.union([z.string(), z.number()]).nullable().optional(),
+    brxzmc: z.string().nullable().optional(),
+    nl: z.string().nullable().optional(),
+  })
+  .passthrough();
+
+export type InHosPatientRow = z.infer<typeof InHosPatientRowSchema>;
+
+/**
+ * Danh sách bệnh nhân nội trú — POST api/PatientAnon/InHosPatientQuery.
+ * OrganizeId bắt buộc (lấy từ session CheckPwd). zyh tùy chọn: có thì lọc
+ * theo số nội trú, không có thì lấy toàn bộ danh sách. 40004 -> [].
+ */
+export async function getInHosPatients(
+  organizeId: string,
+  zyh?: string,
+): Promise<InHosPatientRow[]> {
+  if (!organizeId || organizeId.trim() === '') {
+    throw new Error('Thiếu OrganizeId — cần phiên đăng nhập CheckPwd (topOrganizeId).');
+  }
+  const paradata: Record<string, unknown> = {};
+  if (zyh && zyh.trim()) paradata.zyh = zyh.trim();
+  try {
+    return await postSett(
+      '/api/PatientAnon/InHosPatientQuery',
+      { AppId: 'Sett', OrganizeId: organizeId, methodcode: 'InHosPatientQuery', paradata },
+      z.array(InHosPatientRowSchema),
+    );
+  } catch (e) {
+    if (e instanceof SettApiError && e.code === SettApiCode.NOT_FOUND) {
+      return [];
+    }
+    throw e;
+  }
+}
+
+/** Lấy giá trị field của 1 dòng nội trú không phân biệt hoa/thường. */
+export function inHosFieldOf(row: Record<string, unknown>, name: string): unknown {
+  const key = Object.keys(row).find((k) => k.toLowerCase() === name.toLowerCase());
+  return key ? row[key] : undefined;
+}
+
+/** Mã trạng thái nội trú = đã xuất viện (đã probe live, zyh 01000). */
+export const DISCHARGED_ZYBZ = '3';
+
+/** True khi dòng là BN đã xuất viện (zybz === "3", chuỗi hoặc số). */
+export function isDischargedRow(row: Record<string, unknown>): boolean {
+  const v = inHosFieldOf(row, 'zybz');
+  return v === DISCHARGED_ZYBZ || v === 3;
+}
+
+/** Lọc danh sách nội trú chỉ giữ BN đã xuất viện (zybz=3), khử trùng. */
+export function filterDischargedInHos(rows: InHosPatientRow[]): InHosPatientRow[] {
+  return dedupeRows(rows).filter((r) => isDischargedRow(r as unknown as Record<string, unknown>));
+}
+
+/**
+ * Nhãn trạng thái hiển thị cho 1 dòng nội trú. Đã xuất viện thì ghi rõ
+ * "(mã 3)" như web #45; đang nằm thì ghi rõ mã zybz thô (không đoán nghĩa
+ * mã khác) — vd "Đang nằm (mã zybz: 1)".
+ */
+export function inHosStatusText(row: InHosPatientRow): string {
+  if (isDischargedRow(row as unknown as Record<string, unknown>)) return 'Đã xuất viện (mã 3)';
+  const zybz = inHosFieldOf(row as unknown as Record<string, unknown>, 'zybz');
+  if (zybz !== null && zybz !== undefined && String(zybz).trim() !== '') {
+    return `Đang nằm (mã zybz: ${String(zybz).trim()})`;
+  }
+  return 'Đang nằm';
+}
+
+/**
+ * Ngày ra/vào viện -> "24/10/2024" (chỉ ngày) hoặc "16:28:56 16/10/2024"
+ * (ngày + giờ). Sett.API trả ngày giờ địa phương KHÔNG kèm múi giờ; chuỗi
+ * chỉ-ngày KHÔNG được parse thành Date rồi cộng giờ (sẽ sinh giờ 07:00
+ * giả) — hiển thị đúng ngày, không thêm giờ (như web `formatDischargeDate`).
+ */
+export function formatInHosDate(value: string | null | undefined): string {
+  if (!value) return '—';
+  const s = value.trim();
+  if (!s) return '—';
+  if (/^\d{4}-\d{2}-\d{2}$/.test(s)) {
+    const [y, m, d] = s.split('-');
+    return `${d}/${m}/${y}`;
+  }
+  const m = s.match(/^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2}):(\d{2})/);
+  if (m) return `${m[4]}:${m[5]}:${m[6]} ${m[3]}/${m[2]}/${m[1]}`;
+  return s;
 }
 
 /** 1 dòng hồ sơ đăng ký kèm số chờ hôm nay (nếu ca đó đang chờ khám). */

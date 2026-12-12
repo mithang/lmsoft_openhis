@@ -7,15 +7,20 @@
 import {
   dedupeRows,
   billItemsTotal,
+  filterDischargedInHos,
   formatDateVi,
+  formatInHosDate,
   formatMoneyVnd,
   formatMoneyVndFixed,
   formatQueueTime,
   getBillItemDetail,
   getBillUnpaidByMzh,
+  getInHosPatients,
   getOutPatientRegistration,
   getOutpatRegRecord,
   groupQueueByDepartment,
+  inHosStatusText,
+  isDischargedRow,
   lookupPatient,
   unpaidTotal,
   presIdOf,
@@ -356,5 +361,98 @@ describe('presIdOf / unpaidTotal / billItemsTotal / formatMoneyVndFixed (dot-45)
     expect(formatMoneyVndFixed(15000)).toBe('15.000,00 ₫');
     expect(formatMoneyVndFixed(null)).toBe('—');
     expect(formatMoneyVndFixed(undefined)).toBe('—');
+  });
+});
+
+/** Fixture InHosPatientQuery THẬT (probe live dot-46: paradata {} -> 1 dòng). */
+const IN_HOS_ROW = {
+  zyh: '01000',
+  xm: '阿炳',
+  xb: '1',
+  zybz: '3',
+  brxzmc: 'Tu chi tra',
+  kh: '10000',
+  nl: '25岁',
+  cw: '01',
+  ryrq: '2024-10-16 16:28:56',
+  cyrq: '2024-10-24 00:00:00',
+  bqmc: 'Khu 1 Khoa Noi',
+  zyts: 8,
+};
+
+/** Dòng "đang nằm" GIẢ ĐỊNH chỉ dùng trong test (demo thật chỉ có 1 BN đã xuất viện). */
+const IN_HOS_IN_ROW = { ...IN_HOS_ROW, zyh: '01001', xm: 'BN Dang Nam', zybz: '1', cyrq: null, zyts: 3 };
+
+describe('getInHosPatients (dot-46)', () => {
+  it('không zyh: paradata rỗng, parse 1 dòng thật (zyh 01000, zybz "3", 8 ngày)', async () => {
+    fetchMock.mockResolvedValueOnce(settResponse(10000, [IN_HOS_ROW]));
+    const out = await getInHosPatients('6d5752a7-234a-403e-aa1c-df8b45d3469f');
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const { url, body } = lastBody();
+    expect(url).toBe('http://127.0.0.1:7002/api/PatientAnon/InHosPatientQuery');
+    expect(body).toEqual({
+      AppId: 'Sett',
+      OrganizeId: '6d5752a7-234a-403e-aa1c-df8b45d3469f',
+      methodcode: 'InHosPatientQuery',
+      paradata: {},
+    });
+    expect(out).toHaveLength(1);
+    expect(out[0]?.zyh).toBe('01000');
+    expect(out[0]?.zybz).toBe('3');
+    expect(out[0]?.zyts).toBe(8);
+  });
+
+  it('có zyh: paradata {zyh} đúng wire format web-sett', async () => {
+    fetchMock.mockResolvedValueOnce(settResponse(10000, [IN_HOS_ROW]));
+    await getInHosPatients('6d5752a7-234a-403e-aa1c-df8b45d3469f', '01000');
+    const { body } = lastBody();
+    expect(body.paradata).toEqual({ zyh: '01000' });
+  });
+
+  it('40004 -> [] (không ném)', async () => {
+    fetchMock.mockResolvedValueOnce(settResponse(40004, null, 'Không tìm thấy bản ghi'));
+    const out = await getInHosPatients('6d5752a7-234a-403e-aa1c-df8b45d3469f', '99999');
+    expect(out).toEqual([]);
+  });
+
+  it('thiếu OrganizeId -> ném lỗi, không gọi fetch', async () => {
+    await expect(getInHosPatients('', '01000')).rejects.toThrow('Thiếu OrganizeId');
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('lỗi 20000 -> ném SettApiError', async () => {
+    fetchMock.mockResolvedValueOnce(settResponse(20000, null, 'Lỗi máy chủ'));
+    await expect(getInHosPatients('6d5752a7-234a-403e-aa1c-df8b45d3469f')).rejects.toBeInstanceOf(
+      SettApiError,
+    );
+  });
+});
+
+describe('isDischargedRow / filterDischargedInHos / inHosStatusText / formatInHosDate (dot-46)', () => {
+  it('zybz "3" hoặc số 3 -> đã xuất viện; "1"/thiếu -> đang nằm', () => {
+    expect(isDischargedRow(IN_HOS_ROW)).toBe(true);
+    expect(isDischargedRow({ ...IN_HOS_ROW, zybz: 3 })).toBe(true);
+    expect(isDischargedRow(IN_HOS_IN_ROW)).toBe(false);
+    expect(isDischargedRow({ zyh: '01002' })).toBe(false);
+  });
+
+  it('lọc ra viện: khử trùng + chỉ giữ zybz=3, giữ thứ tự', () => {
+    const out = filterDischargedInHos([IN_HOS_IN_ROW, IN_HOS_ROW, IN_HOS_ROW]);
+    expect(out).toHaveLength(1);
+    expect(out[0]?.zyh).toBe('01000');
+  });
+
+  it('nhãn trạng thái: đã ra ghi "(mã 3)", đang nằm ghi mã thô, không đoán nghĩa mã khác', () => {
+    expect(inHosStatusText(IN_HOS_ROW)).toBe('Đã xuất viện (mã 3)');
+    expect(inHosStatusText(IN_HOS_IN_ROW)).toBe('Đang nằm (mã zybz: 1)');
+    expect(inHosStatusText({ zyh: '01002' })).toBe('Đang nằm');
+  });
+
+  it('ngày: datetime -> "16:28:56 16/10/2024", chỉ-ngày -> "24/10/2024", null -> —', () => {
+    expect(formatInHosDate('2024-10-16 16:28:56')).toBe('16:28:56 16/10/2024');
+    expect(formatInHosDate('2024-10-24 00:00:00')).toBe('00:00:00 24/10/2024');
+    expect(formatInHosDate('2024-10-24')).toBe('24/10/2024');
+    expect(formatInHosDate(null)).toBe('—');
+    expect(formatInHosDate('không parse được')).toBe('không parse được');
   });
 });
