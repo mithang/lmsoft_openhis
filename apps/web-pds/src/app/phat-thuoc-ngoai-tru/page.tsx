@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { Shell } from '@/components/Shell';
 import { BlockedPanel } from '@/components/BlockedPanel';
 import { BlockedActionForm } from '@/components/BlockedActionForm';
@@ -19,6 +20,23 @@ export default async function DispenseOutPage() {
       <p className="mt-1 text-sm text-slate-600">
         Phát thuốc ngoại trú: đơn thuốc chờ phát, kiểm tra đơn (cfh), phát thuốc và cập nhật trạng thái phát (fyzt). Dữ liệu qua Sett.API — cần token Sett.API.
       </p>
+
+      <div data-testid="drug-usage-link-panel" className="mt-4 rounded-lg border border-teal-200 bg-teal-50 p-4">
+        <p className="text-sm font-medium text-teal-900">
+          Tra cứu cách dùng thuốc (từ điển danh mục, dữ liệu thật — dùng được ngay)
+        </p>
+        <p className="mt-1 text-sm text-slate-600">
+          Gõ tên cách dùng (ví dụ “Sac truoc”) để xem cách dùng và dạng bào chế đi kèm, rồi bấm “Chép
+          mã” để chép mã <code>yfCode</code> vào ô nhập. Chỉ là từ điển tham chiếu — không phải đơn
+          thuốc của bệnh nhân, không liều/tác dụng phụ, không thay thế màn hình phát thuốc dưới đây.
+        </p>
+        <Link
+          href="/tra-cuu-cach-dung-thuoc"
+          className="mt-2 inline-flex min-h-[44px] items-center rounded-md bg-teal-700 px-4 py-2 text-sm font-medium text-white hover:bg-teal-800"
+        >
+          Mở tra cứu cách dùng thuốc
+        </Link>
+      </div>
 
       <BlockedPanel
         kind="BLOCKED-JWT"

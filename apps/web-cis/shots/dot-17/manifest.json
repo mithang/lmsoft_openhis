@@ -1,0 +1,28 @@
+{
+  "pages": [
+    {
+      "page": "/tra-cuu-cach-dung-thuoc",
+      "viewport": "desktop",
+      "overflow_px": 0,
+      "shot": "shots/dot-17/desktop/tra-cuu-cach-dung-thuoc.png"
+    },
+    {
+      "page": "/don-thuoc",
+      "viewport": "desktop",
+      "overflow_px": 0,
+      "shot": "shots/dot-17/desktop/don-thuoc.png"
+    },
+    {
+      "page": "/tra-cuu-cach-dung-thuoc",
+      "viewport": "mobile",
+      "overflow_px": 0,
+      "shot": "shots/dot-17/mobile/tra-cuu-cach-dung-thuoc.png"
+    },
+    {
+      "page": "/don-thuoc",
+      "viewport": "mobile",
+      "overflow_px": 0,
+      "shot": "shots/dot-17/mobile/don-thuoc.png"
+    }
+  ]
+}

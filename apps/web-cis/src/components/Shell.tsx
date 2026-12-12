@@ -23,6 +23,7 @@ const NAV: { href: string; label: string; note?: string }[] = [
   { href: "/danh-sach-benh-nhan", label: "Danh sách bệnh nhân", note: "PatientList" },
   { href: "/kham-benh", label: "Khám bệnh (Encounter)", note: "MedicalRecord" },
   { href: "/don-thuoc", label: "Đơn thuốc", note: "Prescription" },
+  { href: "/tra-cuu-cach-dung-thuoc", label: "Tra cứu cách dùng thuốc", note: "DrugUsage #26" },
   { href: "/don-thuoc-dien-tu", label: "Đơn thuốc điện tử", note: "ElectronicPrescription" },
   { href: "/chi-dinh", label: "Chỉ định / Y lệnh", note: "DoctorsAdvice" },
   { href: "/chi-dinh-xet-nghiem", label: "Chỉ định xét nghiệm / CĐHA", note: "Apply/LIS/PACS" },

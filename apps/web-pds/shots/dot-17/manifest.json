@@ -1,0 +1,66 @@
+{
+  "generated": "2026-12-12T01:40:02.176Z",
+  "base": "http://127.0.0.1:3537",
+  "pages": [
+    {
+      "viewport": "desktop",
+      "slug": "login",
+      "file": "desktop-login.png",
+      "overflowPx": 0
+    },
+    {
+      "viewport": "desktop",
+      "slug": "dashboard",
+      "file": "desktop-dashboard.png",
+      "overflowPx": 0
+    },
+    {
+      "viewport": "desktop",
+      "slug": "tra-cuu-cach-dung-thuoc",
+      "file": "desktop-tra-cuu-cach-dung-thuoc.png",
+      "overflowPx": 0
+    },
+    {
+      "viewport": "desktop",
+      "slug": "phat-thuoc-ngoai-tru",
+      "file": "desktop-phat-thuoc-ngoai-tru.png",
+      "overflowPx": 0
+    },
+    {
+      "viewport": "desktop",
+      "slug": "phat-thuoc-noi-tru",
+      "file": "desktop-phat-thuoc-noi-tru.png",
+      "overflowPx": 0
+    },
+    {
+      "viewport": "mobile",
+      "slug": "login",
+      "file": "mobile-login.png",
+      "overflowPx": 0
+    },
+    {
+      "viewport": "mobile",
+      "slug": "dashboard",
+      "file": "mobile-dashboard.png",
+      "overflowPx": 0
+    },
+    {
+      "viewport": "mobile",
+      "slug": "tra-cuu-cach-dung-thuoc",
+      "file": "mobile-tra-cuu-cach-dung-thuoc.png",
+      "overflowPx": 0
+    },
+    {
+      "viewport": "mobile",
+      "slug": "phat-thuoc-ngoai-tru",
+      "file": "mobile-phat-thuoc-ngoai-tru.png",
+      "overflowPx": 0
+    },
+    {
+      "viewport": "mobile",
+      "slug": "phat-thuoc-noi-tru",
+      "file": "mobile-phat-thuoc-noi-tru.png",
+      "overflowPx": 0
+    }
+  ]
+}

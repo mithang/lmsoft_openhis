@@ -184,3 +184,85 @@ test.describe('CIS — shell + trạng thái chặn (đã login)', () => {
     expect(json.data.every((d) => d.blocked)).toBe(true);
   });
 });
+
+test.describe('CIS — tra cứu cách dùng thuốc #26 (dot-17)', () => {
+  test.beforeEach(async ({ page }) => {
+    const password = process.env.CIS_E2E_PASSWORD;
+    test.skip(!password, 'Thiếu env CIS_E2E_PASSWORD — bỏ qua nhóm test đã login');
+    await page.goto('/login');
+    await page.getByLabel('Tên đăng nhập').fill(DEMO_USER);
+    await page.getByLabel('Mật khẩu').fill(password!);
+    await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click();
+    await expect(page.getByRole('heading', { name: /Tổng quan — Khám chữa bệnh ngoại trú/i })).toBeVisible();
+  });
+
+  test('trang tra cứu hiện 43 cách dùng + 36 dạng bào chế thật, ghi rõ phạm vi từ điển', async ({ page }) => {
+    await page.goto('/tra-cuu-cach-dung-thuoc');
+    await expect(page.getByRole('heading', { name: 'Tra cứu cách dùng thuốc' })).toBeVisible();
+    await expect(page.getByText('không phải đơn thuốc của một bệnh nhân')).toBeVisible();
+    await expect(page.getByText('không có cảnh báo tương tác thuốc')).toBeVisible();
+    await expect(page.getByText('Tổng 43 cách dùng')).toBeVisible();
+    await expect(page.getByText('Tổng 36 dạng bào chế')).toBeVisible();
+    await expect(page.getByRole('table', { name: 'Danh sách cách dùng thuốc' })).toBeVisible();
+    await expect(page.getByTestId('drug-usage-row').first()).toBeVisible();
+  });
+
+  test('tìm "Sac truoc" trả đúng 1 cách dùng; lọc đông y trả 13 cách dùng', async ({ page }) => {
+    await page.goto('/tra-cuu-cach-dung-thuoc');
+    await expect(page.getByText('Tổng 43 cách dùng')).toBeVisible();
+    await page.getByLabel('Từ khóa (tên / mã / mã PY)').fill('Sac truoc');
+    await page.getByRole('button', { name: 'Tìm', exact: true }).click();
+    await expect(page.getByText('Tổng 1 cách dùng')).toBeVisible();
+    await expect(page.getByTestId('drug-usage-row')).toHaveText('00001');
+    // Xóa từ khóa rồi lọc đông y (yplx=2): 13 dòng — lọc giữ từ khóa nên
+    // phải xóa "Sac truoc" trước, nếu không tổng vẫn là 1.
+    await page.getByLabel('Từ khóa (tên / mã / mã PY)').fill('');
+    await page.getByRole('button', { name: 'Tìm', exact: true }).click();
+    await expect(page.getByText('Tổng 43 cách dùng')).toBeVisible();
+    await page.getByRole('button', { name: 'Thuốc đông y (yplx=2)' }).click();
+    await expect(page.getByText('Tổng 13 cách dùng')).toBeVisible();
+  });
+
+  test('bấm Chép mã chép yfCode vào ô "Mã đã chép" (copy client-side, không ghi DB)', async ({ page }) => {
+    await page.goto('/tra-cuu-cach-dung-thuoc');
+    await page.getByLabel('Từ khóa (tên / mã / mã PY)').fill('Sac truoc');
+    await page.getByRole('button', { name: 'Tìm', exact: true }).click();
+    await expect(page.getByTestId('drug-usage-row')).toHaveText('00001');
+    await page.getByRole('button', { name: 'Chép mã 00001' }).click();
+    await expect(page.getByTestId('copied-yfcode')).toHaveValue('00001');
+    await expect(page.getByRole('button', { name: 'Đã chép' })).toBeVisible();
+  });
+
+  test('/don-thuoc có link nổi bật sang trang tra cứu cách dùng thuốc', async ({ page }) => {
+    await page.goto('/don-thuoc');
+    await expect(page.getByRole('heading', { name: 'Đơn thuốc' }).first()).toBeVisible();
+    await page.getByRole('link', { name: 'Mở tra cứu cách dùng thuốc' }).click();
+    await expect(page.getByRole('heading', { name: 'Tra cứu cách dùng thuốc' })).toBeVisible();
+    await expect(page.getByText('Tổng 43 cách dùng')).toBeVisible();
+  });
+
+  test('/api/drug-usage?yplx=2 trả 13 dòng; /api/drug-formulations?yplx=2 trả 1 dạng (jxCode 33)', async ({ page, context }) => {
+    const session = (await context.cookies()).find((c) => c.name === 'ohis_next_session');
+    const headers = { Cookie: `ohis_next_session=${session?.value ?? ''}` };
+    const uRes = await page.request.get('/api/drug-usage?yplx=2&rows=50', { headers });
+    expect(uRes.status()).toBe(200);
+    const uJson = (await uRes.json()) as { ok: boolean; pagedByBff: boolean; data: { total: number } };
+    expect(uJson.ok).toBe(true);
+    expect(uJson.pagedByBff).toBe(true);
+    expect(uJson.data.total).toBe(13);
+    const fRes = await page.request.get('/api/drug-formulations?yplx=2&rows=50', { headers });
+    expect(fRes.status()).toBe(200);
+    const fJson = (await fRes.json()) as { ok: boolean; pagedByBff: boolean; data: { total: number; rows: { jxCode: string; yfNames: (string | null)[] }[] } };
+    expect(fJson.ok).toBe(true);
+    expect(fJson.pagedByBff).toBe(true);
+    expect(fJson.data.total).toBe(1);
+    expect(fJson.data.rows[0].jxCode).toBe('33');
+    expect(fJson.data.rows[0].yfNames).toContain('Sac truoc');
+  });
+
+  test('/api/drug-usage không login trả 401', async ({ page }) => {
+    const res = await page.request.get('/api/drug-usage');
+    expect(res.status()).toBe(401);
+  });
+});
+

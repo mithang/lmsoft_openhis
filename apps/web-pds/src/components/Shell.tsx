@@ -26,6 +26,7 @@ const NAV: { href: string; label: string; note?: string }[] = [
   { href: "/tra-kho", label: "Trả lại kho", note: "ReturnInward" },
   { href: "/phat-thuoc-ngoai-tru", label: "Phát thuốc ngoại trú", note: "OutPatientPharmacy" },
   { href: "/phat-thuoc-noi-tru", label: "Phát thuốc nội trú", note: "HospitalizationPharmacy" },
+  { href: "/tra-cuu-cach-dung-thuoc", label: "Tra cứu cách dùng thuốc", note: "DrugUsage" },
   { href: "/linh-thuoc", label: "Yêu cầu lĩnh thuốc", note: "Pharmacy" },
   { href: "/duoc-khoa", label: "Dược khoa / Kho thuốc khoa", note: "PharmacyDrugStorage" },
   { href: "/quay-thuoc", label: "Quầy thuốc / Cửa sổ phát", note: "PharmacyWindow" },
