@@ -58,7 +58,7 @@ export function groupQueueByDept(rows: QueueRow[]): QueueGroup[] {
  * (py, vd "AB" cho "A Binh"), không phân biệt hoa thường. Khớp py ở client
  * là bắt buộc: BFF đã trả dòng khớp py từ proc, nhưng lọc cũ chỉ xét
  * brxm/mzh/blh nên "AB" bị loại khỏi danh sách đang hiển thị. */
-export function filterQueueRows(rows: QueueRow[], keyword: string): QueueRow[] {
+export function filterQueueRows<T extends QueueRow>(rows: T[], keyword: string): T[] {
   const q = keyword.trim().toLowerCase();
   if (q === '') return rows;
   return rows.filter((r) =>

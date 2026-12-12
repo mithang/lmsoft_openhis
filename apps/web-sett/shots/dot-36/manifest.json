@@ -1,0 +1,41 @@
+{
+  "route": "dot-36: Ban thu ngan ngoai tru #41",
+  "shots": [
+    {
+      "name": "desktop-01-ban-thu-ngan",
+      "viewport": "1440x900",
+      "overflow_px": 0,
+      "files": [
+        "/home/hatch/workspace/openhis-next-wt-dot36/apps/web-sett/shots/dot-36/desktop/desktop-01-ban-thu-ngan.png",
+        "/home/hatch/workspace/openhis-next-wt-dot36/apps/web-sett/shots/dot-36/desktop/desktop-01-ban-thu-ngan-full.png"
+      ]
+    },
+    {
+      "name": "mobile-01-ban-thu-ngan",
+      "viewport": "390x844",
+      "overflow_px": 0,
+      "files": [
+        "/home/hatch/workspace/openhis-next-wt-dot36/apps/web-sett/shots/dot-36/mobile/mobile-01-ban-thu-ngan.png",
+        "/home/hatch/workspace/openhis-next-wt-dot36/apps/web-sett/shots/dot-36/mobile/mobile-01-ban-thu-ngan-full.png"
+      ]
+    },
+    {
+      "name": "desktop-02-thu-phi-mzh-prefill",
+      "viewport": "1440x900",
+      "overflow_px": 0,
+      "files": [
+        "/home/hatch/workspace/openhis-next-wt-dot36/apps/web-sett/shots/dot-36/desktop/desktop-02-thu-phi-mzh-prefill.png",
+        "/home/hatch/workspace/openhis-next-wt-dot36/apps/web-sett/shots/dot-36/desktop/desktop-02-thu-phi-mzh-prefill-full.png"
+      ]
+    },
+    {
+      "name": "mobile-02-thu-phi-mzh-prefill",
+      "viewport": "390x844",
+      "overflow_px": 0,
+      "files": [
+        "/home/hatch/workspace/openhis-next-wt-dot36/apps/web-sett/shots/dot-36/mobile/mobile-02-thu-phi-mzh-prefill.png",
+        "/home/hatch/workspace/openhis-next-wt-dot36/apps/web-sett/shots/dot-36/mobile/mobile-02-thu-phi-mzh-prefill-full.png"
+      ]
+    }
+  ]
+}
