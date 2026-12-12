@@ -11,6 +11,13 @@ import {
 } from '@/lib/csv-export';
 import { formatDateTimeVi, formatVND } from '@/lib/money';
 import {
+  formatSnapshotTimeVi,
+  isOpsSnapshotData,
+  loadOfflineSnapshot,
+  OPS_SNAPSHOT_KEY,
+  saveOfflineSnapshot,
+} from '@/lib/offline-snapshot';
+import {
   groupByPaymentObject,
   regRecordCallsForMzhs,
   type PaymentObjectGroup,
@@ -59,6 +66,28 @@ export function OpsDashboard() {
   const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
   const [wallMode, setWallMode] = useState(false);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  // Snapshot offline #30: giờ lưu snapshot đang hiển thị (null = dữ liệu tươi).
+  const [snapshotAt, setSnapshotAt] = useState<string | null>(null);
+  const [showingSnapshot, setShowingSnapshot] = useState(false);
+
+  /**
+   * Khôi phục snapshot dashboard đã lưu (dữ liệu công khai: ca chờ khám + BN
+   * nội trú + phí khám theo đối tượng của ca đang chờ). Trả true khi có snapshot.
+   */
+  const restoreSnapshot = useCallback((): boolean => {
+    const snap = loadOfflineSnapshot(OPS_SNAPSHOT_KEY, isOpsSnapshotData);
+    if (!snap) return false;
+    setOpdRows(snap.data.opdRows);
+    setInHosRows(snap.data.inHosRows);
+    setFeeGroups(snap.data.feeGroups);
+    setSnapshotAt(snap.savedAt);
+    setShowingSnapshot(true);
+    setOpdError(null);
+    setInHosError(null);
+    setFeeError(null);
+    setInHosNote(null);
+    return true;
+  }, []);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -90,16 +119,19 @@ export function OpsDashboard() {
         note?: string;
         data?: InHosRow[];
       };
+      let loadedInh: InHosRow[] | null = null;
       if (!inhJson.ok || !Array.isArray(inhJson.data)) {
         setInHosRows(null);
         setInHosError(inhJson.error ?? 'Không tải được danh sách nội trú');
       } else {
-        setInHosRows(inhJson.data);
+        loadedInh = inhJson.data;
+        setInHosRows(loadedInh);
         setInHosNote(inhJson.note ?? null);
       }
       setLastUpdated(new Date());
       // #36 — pha 2: reg-record theo từng mzh của các ca đang chờ (tái dùng
       // chu kỳ refresh 60s của dashboard, không timer riêng).
+      let loadedFees: PaymentObjectGroup[] | null = null;
       if (loadedOpd) {
         setFeeLoading(true);
         try {
@@ -117,7 +149,8 @@ export function OpsDashboard() {
             }
             allRecords.push(...json.data);
           }
-          setFeeGroups(groupByPaymentObject(loadedOpd, allRecords));
+          loadedFees = groupByPaymentObject(loadedOpd, allRecords);
+          setFeeGroups(loadedFees);
         } catch (e) {
           setFeeGroups(null);
           setFeeError(e instanceof Error ? e.message : 'Không tải được phí khám theo đối tượng');
@@ -125,17 +158,31 @@ export function OpsDashboard() {
           setFeeLoading(false);
         }
       }
+      // Snapshot offline #30: chỉ lưu khi cả 2 BFF chính đều tải tươi thành
+      // công (đủ dữ liệu vẽ dashboard); phí #36 kèm theo nếu đã tải xong.
+      if (loadedOpd && loadedInh) {
+        saveOfflineSnapshot(OPS_SNAPSHOT_KEY, {
+          opdRows: loadedOpd,
+          inHosRows: loadedInh,
+          feeGroups: loadedFees,
+        });
+        setSnapshotAt(null);
+        setShowingSnapshot(false);
+      }
     } catch {
-      setOpdRows(null);
-      setInHosRows(null);
-      setFeeGroups(null);
-      setOpdError('Không kết nối được máy chủ BFF, vui lòng thử lại');
-      setInHosError('Không kết nối được máy chủ BFF, vui lòng thử lại');
-      setFeeError('Không kết nối được máy chủ BFF, vui lòng thử lại');
+      // Mất mạng / không tới được BFF: hiện snapshot đã tải gần nhất (kèm giờ).
+      if (!restoreSnapshot()) {
+        setOpdRows(null);
+        setInHosRows(null);
+        setFeeGroups(null);
+        setOpdError('Không kết nối được máy chủ BFF, vui lòng thử lại');
+        setInHosError('Không kết nối được máy chủ BFF, vui lòng thử lại');
+        setFeeError('Không kết nối được máy chủ BFF, vui lòng thử lại');
+      }
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [restoreSnapshot]);
 
   useEffect(() => {
     void load();
@@ -169,6 +216,26 @@ export function OpsDashboard() {
           {lastUpdated ? ` Cập nhật lần cuối: ${lastUpdated.toLocaleString('vi-VN')}.` : ''}
         </p>
       </div>
+
+      {/* Snapshot offline #30: mất mạng thì hiện dữ liệu đã tải gần nhất, KÈM RÕ GIỜ — không bao giờ hiện dữ liệu cũ mà không ghi giờ. */}
+      {showingSnapshot && snapshotAt ? (
+        <div
+          data-testid="ops-offline-banner"
+          role="status"
+          className="mt-4 rounded-md border border-amber-300 bg-amber-50 p-4"
+        >
+          <p className="font-semibold text-amber-900">
+            Bạn đang ngoại tuyến — hiển thị dữ liệu đã tải trước đó
+          </p>
+          <p className="mt-1 text-sm text-amber-800">
+            Dữ liệu lúc {formatSnapshotTimeVi(snapshotAt)}, chưa cập nhật — kiểm tra lại khi có mạng.
+          </p>
+          <p className="mt-1 text-sm text-amber-800">
+            Chỉ số ca chờ khám + BN nội trú công khai mới được lưu — không lưu dữ liệu tra cứu cá nhân.
+            Bấm “Cập nhật ngay” để thử tải lại khi có mạng.
+          </p>
+        </div>
+      ) : null}
 
       {/* Xuất CSV — tính năng #28: danh sách ca chờ khám + BN nội trú + nhóm #36 đang hiển thị. */}
       <CsvExportButton
