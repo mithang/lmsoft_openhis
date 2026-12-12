@@ -1,0 +1,309 @@
+'use client';
+
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { AppButton } from '@his-next/ui-web';
+import { formatDateTimeVi } from '@/lib/money';
+import {
+  summarizeInHos,
+  summarizeOpd,
+  type CountGroup,
+  type InHosRow,
+  type OpdRow,
+} from '@/lib/ops-dashboard';
+
+const AUTO_REFRESH_MS = 60_000;
+
+/**
+ * Dashboard vận hành / Command Center snapshot — tính năng #11 (nghiên cứu
+ * 2026-12-12 §3 #11). Pattern: Epic Capacity Command Center, EloERP Command
+ * Center (OPD Today + số đang chờ, Ward Occupancy từng khoa, Today by
+ * Department, Live Queue, Headline KPI length of stay) — chỉ học
+ * pattern/flow, không copy thiết kế.
+ *
+ * Chỉ đọc, không nút ghi, không nút giả: 2 BFF ĐÃ WIRE (Sett.API 7002,
+ * không cần JWT) — registration (OutPatientRegistrationQuery, không lọc)
+ * + in-hos-patients (InHosPatientQuery, không lọc). Tự cập nhật 60 giây
+ * + nút "Cập nhật ngay" (đọc lại thật) + chế độ treo tường (số lớn, tối
+ * giản, tự cập nhật, không cần tương tác — bật/tắt bằng nút thật).
+ *
+ * GIỚI HẠN THẬT (ghi rõ trên giao diện, không giấu): demo chỉ có 1 ca chờ
+ * khám + 1 BN nội trú (đã xuất viện) nên mọi số trên trang đều nhỏ — hiển
+ * thị đúng số thật, không phóng đại. Không % lấp đầy/giường trống (không
+ * endpoint giường trống), không doanh thu, không dự báo. Giá trị thô
+ * Sett.API giữ nguyên (vd mjzbzValue, xm còn chữ Trung), không tự dịch.
+ */
+export function OpsDashboard() {
+  const [loading, setLoading] = useState(true);
+  const [opdRows, setOpdRows] = useState<OpdRow[] | null>(null);
+  const [inHosRows, setInHosRows] = useState<InHosRow[] | null>(null);
+  const [opdError, setOpdError] = useState<string | null>(null);
+  const [inHosError, setInHosError] = useState<string | null>(null);
+  const [inHosNote, setInHosNote] = useState<string | null>(null);
+  const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
+  const [wallMode, setWallMode] = useState(false);
+  const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    setOpdError(null);
+    setInHosError(null);
+    try {
+      const [regRes, inhRes] = await Promise.all([
+        fetch('/api/sett/registration?rows=50&page=1'),
+        fetch('/api/sett/in-hos-patients'),
+      ]);
+      const regJson = (await regRes.json()) as {
+        ok: boolean;
+        error?: string;
+        data?: { list?: OpdRow[] };
+      };
+      if (!regJson.ok || !regJson.data || !Array.isArray(regJson.data.list)) {
+        setOpdRows(null);
+        setOpdError(regJson.error ?? 'Không tải được danh sách chờ khám');
+      } else {
+        setOpdRows(regJson.data.list);
+      }
+      const inhJson = (await inhRes.json()) as {
+        ok: boolean;
+        error?: string;
+        note?: string;
+        data?: InHosRow[];
+      };
+      if (!inhJson.ok || !Array.isArray(inhJson.data)) {
+        setInHosRows(null);
+        setInHosError(inhJson.error ?? 'Không tải được danh sách nội trú');
+      } else {
+        setInHosRows(inhJson.data);
+        setInHosNote(inhJson.note ?? null);
+      }
+      setLastUpdated(new Date());
+    } catch {
+      setOpdRows(null);
+      setInHosRows(null);
+      setOpdError('Không kết nối được máy chủ BFF, vui lòng thử lại');
+      setInHosError('Không kết nối được máy chủ BFF, vui lòng thử lại');
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void load();
+    timerRef.current = setInterval(() => void load(), AUTO_REFRESH_MS);
+    return () => {
+      if (timerRef.current) clearInterval(timerRef.current);
+    };
+  }, [load]);
+
+  const opd = opdRows ? summarizeOpd(opdRows) : null;
+  const inh = inHosRows ? summarizeInHos(inHosRows) : null;
+  const kpiNumber = wallMode ? 'text-6xl' : 'text-4xl';
+
+  return (
+    <div className="mt-4" data-testid="ops-dashboard">
+      <div className="flex flex-wrap items-center gap-2">
+        <AppButton type="button" disabled={loading} onClick={() => void load()}>
+          {loading ? 'Đang cập nhật...' : 'Cập nhật ngay'}
+        </AppButton>
+        <button
+          type="button"
+          aria-pressed={wallMode}
+          data-testid="ops-dashboard-wall-toggle"
+          onClick={() => setWallMode((v) => !v)}
+          className="inline-flex min-h-[44px] items-center rounded-md border border-teal-700 px-4 text-sm font-semibold text-teal-800"
+        >
+          {wallMode ? 'Tắt chế độ treo tường' : 'Bật chế độ treo tường'}
+        </button>
+        <p className="text-sm text-slate-600">
+          Tự động cập nhật mỗi 60 giây.
+          {lastUpdated ? ` Cập nhật lần cuối: ${lastUpdated.toLocaleString('vi-VN')}.` : ''}
+        </p>
+      </div>
+
+      {wallMode ? (
+        <p className="mt-2 text-sm font-semibold text-slate-800">
+          Chế độ treo tường đang bật — số lớn, tối giản, tự cập nhật, không cần tương tác.
+        </p>
+      ) : null}
+
+      {loading && !opd && !inh ? <p className="mt-4 text-sm text-slate-600">Đang tải dữ liệu vận hành qua Sett.API...</p> : null}
+
+      {opdError || inHosError ? (
+        <div data-testid="ops-dashboard-error" className="mt-4 rounded-md border border-red-300 bg-red-50 p-4">
+          <p className="font-semibold text-red-800">Chưa tải được dữ liệu vận hành</p>
+          {opdError ? <p className="mt-1 text-sm text-slate-600">Ngoại trú: {opdError}</p> : null}
+          {inHosError ? <p className="mt-1 text-sm text-slate-600">Nội trú: {inHosError}</p> : null}
+          <p className="mt-1 text-sm text-slate-600">
+            Kiểm tra Sett.API 7002 đang chạy rồi bấm “Cập nhật ngay” để thử lại.
+          </p>
+        </div>
+      ) : null}
+
+      {opd && inh ? (
+        <div className={wallMode ? 'mt-6' : 'mt-4'}>
+          {/* Headline KPI */}
+          <section aria-label="Chỉ số vận hành chính" className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+            <Kpi label="Ca đang chờ khám (ngoại trú)" value={opd.total} big={kpiNumber} />
+            <Kpi label="BN đang nằm (nội trú)" value={inh.currentlyIn} big={kpiNumber} />
+            <Kpi label="BN đã xuất viện (trong dữ liệu)" value={inh.discharged} big={kpiNumber} />
+            <Kpi
+              label="Tổng BN nội trú (trong dữ liệu)"
+              value={inh.total}
+              big={kpiNumber}
+            />
+          </section>
+
+          {/* Ngoại trú */}
+          <section aria-label="Ngoại trú — đang chờ khám" className="mt-6 rounded-md border border-slate-200 bg-white p-4">
+            <h2 className="text-lg font-semibold text-slate-900">Ngoại trú — đang chờ khám</h2>
+            {opd.total === 0 ? (
+              <p className="mt-1 text-sm text-slate-600">
+                Không có ca chờ khám nào trong dữ liệu tra cứu — kết quả đúng, không phải lỗi.
+              </p>
+            ) : (
+              <>
+                <p className="mt-1 text-sm text-slate-600">
+                  {opd.total} ca đang chờ khám
+                  {opd.earliestGhsj ? ` — giờ đăng ký sớm nhất ${formatDateTimeVi(opd.earliestGhsj)}` : ''}
+                  {opd.latestGhsj && opd.latestGhsj !== opd.earliestGhsj
+                    ? `, muộn nhất ${formatDateTimeVi(opd.latestGhsj)}`
+                    : ''}
+                  {opd.earliestGhsj ? '.' : ' (không đọc được giờ đăng ký).'}
+                  {opd.unknownTimeCount > 0 ? ` ${opd.unknownTimeCount} ca không đọc được giờ đăng ký nên không xếp vào sớm/muộn.` : ''}
+                </p>
+                <div className="mt-4 grid gap-4 md:grid-cols-3">
+                  <GroupTable title="Theo khoa (ksmc)" groups={opd.byDept} />
+                  <GroupTable title="Theo bác sĩ (ysxm)" groups={opd.byDoctor} />
+                  <GroupTable title="Theo trạng thái đăng ký (mjzbz)" groups={opd.byStatus} />
+                </div>
+                {!wallMode && opdRows ? (
+                  <ul className="mt-4 flex flex-col gap-2 text-sm text-slate-600">
+                    {opdRows.map((r) => (
+                      <li key={r.mzh ?? `${r.brxm ?? ''}|${r.queno ?? ''}`} className="min-w-0 break-words">
+                        {r.brxm ?? '—'} · Số khám bệnh {r.mzh ?? '—'} · {r.ksmc ?? 'Chưa phân khoa'}
+                        {r.ysxm ? ` · BS ${r.ysxm}` : ' · Chưa phân bác sĩ'} · Số thứ tự {r.queno ?? '—'} ·{' '}
+                        {formatDateTimeVi(r.ghsj)}
+                      </li>
+                    ))}
+                  </ul>
+                ) : null}
+              </>
+            )}
+          </section>
+
+          {/* Nội trú */}
+          <section aria-label="Nội trú" className="mt-6 rounded-md border border-slate-200 bg-white p-4">
+            <h2 className="text-lg font-semibold text-slate-900">Nội trú</h2>
+            {inh.total === 0 ? (
+              <p className="mt-1 text-sm text-slate-600">
+                Không có bệnh nhân nội trú nào trong dữ liệu tra cứu — kết quả đúng, không phải lỗi.
+                {inHosNote ? ` Sett.API: ${inHosNote}` : ''}
+              </p>
+            ) : (
+              <>
+                <p className="mt-1 text-sm text-slate-600">
+                  {inh.total} BN nội trú trong dữ liệu — {inh.currentlyIn} đang nằm, {inh.discharged} đã xuất viện
+                  (zybz=3).
+                  {inHosNote ? ` Sett.API: ${inHosNote}` : ''}
+                </p>
+                <div className="mt-4 grid gap-4 md:grid-cols-2">
+                  <GroupTable
+                    title="BN đang nằm theo khu/buồng (bqmc)"
+                    groups={inh.byWard}
+                    emptyText={
+                      inh.currentlyIn === 0
+                        ? 'Không có BN đang nằm nên không có khu/buồng nào có BN — BN duy nhất trong dữ liệu đã xuất viện, không chiếm khu nữa.'
+                        : undefined
+                    }
+                  />
+                  <GroupTable title="Phân bố số ngày nằm (zyts)" groups={inh.stayDistribution} />
+                </div>
+                {!wallMode && inHosRows ? (
+                  <ul className="mt-4 flex flex-col gap-2 text-sm text-slate-600">
+                    {inHosRows.map((r) => (
+                      <li key={r.zyh ?? `${r.xm ?? ''}|${r.ryrq ?? ''}`} className="min-w-0 break-words">
+                        {r.xm ?? '—'} · Số nội trú {r.zyh ?? '—'} · {r.bqmc ?? 'Chưa phân khu'}
+                        {r.cw ? ` · Giường ${r.cw}` : ''} · Vào viện {formatDateTimeVi(r.ryrq)}
+                        {r.cyrq ? ` · Ra viện ${formatDateTimeVi(r.cyrq)}` : ''} ·{' '}
+                        {typeof r.zyts === 'number' ? `${r.zyts} ngày nằm` : 'Chưa rõ số ngày nằm'} ·{' '}
+                        {r.zybz === '3' ? 'Đã xuất viện (mã 3)' : r.zybz ? `Mã zybz: ${r.zybz}` : 'Chưa rõ trạng thái'}
+                      </li>
+                    ))}
+                  </ul>
+                ) : null}
+              </>
+            )}
+          </section>
+
+          {/* Giới hạn thật — luôn hiển thị, kể cả chế độ treo tường */}
+          <section
+            aria-label="Giới hạn thật của dashboard"
+            data-testid="ops-dashboard-limits"
+            className="mt-6 rounded-md border border-amber-300 bg-amber-50 p-4"
+          >
+            <h2 className="text-lg font-semibold text-slate-900">Giới hạn thật — dashboard này không có gì sau đây</h2>
+            <ul className="mt-2 list-disc pl-5 text-sm text-slate-700">
+              <li>Không có tỉ lệ lấp đầy hay số giường trống — không endpoint nào trả số giường trống.</li>
+              <li>Không có doanh thu — dashboard này không đọc đơn hàng hay viện phí.</li>
+              <li>Không có dự báo — chỉ đếm dữ liệu thật đã có, không đoán ca khám hay lượt nằm viện sắp tới.</li>
+              <li>
+                Dữ liệu demo hiện chỉ có 1 ca chờ khám (mzh 2410120860003, Khoa Noi, 12/10/2024) + 1 BN nội trú (zyh
+                01000, vào 16/10/2024, ra 24/10/2024, 8 ngày) — mọi số trên trang đều nhỏ là đúng dữ liệu thật, không
+                phải lỗi hiển thị.
+              </li>
+            </ul>
+          </section>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+function Kpi({ label, value, big }: { label: string; value: number; big: string }) {
+  return (
+    <div className="min-w-0 rounded-md border border-slate-200 bg-white p-4">
+      <p className={`font-bold text-slate-900 ${big}`}>{value}</p>
+      <p className="mt-1 min-w-0 break-words text-sm text-slate-600">{label}</p>
+    </div>
+  );
+}
+
+function GroupTable({
+  title,
+  groups,
+  emptyText,
+}: {
+  title: string;
+  groups: CountGroup[];
+  emptyText?: string;
+}) {
+  return (
+    <div className="min-w-0">
+      <h3 className="font-semibold text-slate-900">{title}</h3>
+      {groups.length === 0 ? (
+        <p className="mt-1 text-sm text-slate-600">{emptyText ?? 'Chưa có dữ liệu.'}</p>
+      ) : (
+        <table className="mt-2 w-full text-sm">
+          <thead>
+            <tr className="text-left text-slate-500">
+              <th scope="col" className="py-1 pr-2 font-medium">
+                Nhóm
+              </th>
+              <th scope="col" className="py-1 text-right font-medium">
+                Số lượng
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {groups.map((g) => (
+              <tr key={g.label} className="border-t border-slate-100">
+                <td className="min-w-0 break-words py-1 pr-2 text-slate-800">{g.label}</td>
+                <td className="py-1 text-right font-semibold text-slate-900">{g.count}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+    </div>
+  );
+}

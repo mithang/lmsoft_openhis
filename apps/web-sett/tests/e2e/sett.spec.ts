@@ -646,3 +646,96 @@ test.describe.serial('Sett — lịch khám sắp tới /lich-kham-sap-toi (tín
     await expect(result.getByTestId('upcoming-appointment-item')).toHaveCount(0);
   });
 });
+
+test.describe.serial('Sett — dashboard vận hành /dashboard-van-hanh (tính năng #11, dot-14)', () => {
+  /**
+   * Dữ liệu thật đã probe live 2026-12-12 qua BFF sau login 1 lần đúng
+   * (Sett.API 7002, không cần JWT) + verify lại bằng curl BFF trong vòng
+   * dot-14:
+   * - /api/sett/registration?rows=50 -> 200, 1 dòng (mzh 2410120860003,
+   *   Khoa Noi KS01, ghsj 2024-10-12 17:08:11, mjzbzValue "普通门诊" thô,
+   *   ysxm null, queno 3).
+   * - /api/sett/in-hos-patients (không lọc) -> 200, 1 dòng (zyh 01000,
+   *   bqmc "Khu 1 Khoa Noi", ryrq 2024-10-16, cyrq 2024-10-24, zyts 8,
+   *   zybz "3" = đã xuất viện).
+   * Hệ quả: dashboard trên demo hiển thị đúng 1 ca chờ + 1 BN nội trú
+   * (0 đang nằm, 1 đã xuất viện, zyts >7 ngày: 1) — test assert đúng các
+   * số thật này, không bịa thêm chỉ số. Không nút ghi, không nút giả:
+   * chỉ có "Cập nhật ngay" (đọc lại thật) + bật/tắt chế độ treo tường.
+   *
+   * CHỈ 1 LẦN LOGIN cho cả 2 test: beforeAll login 1 lần rồi lưu storageState
+   * (test-results/dot14-auth.json — đã gitignore, không commit), 2 test dùng
+   * chung phiên đó (mẫu dot-12/dot-13). Không test sai mật khẩu (lệnh cấm
+   * tích lũy). Không chờ đủ 60s để kiểm chứng auto-refresh — chỉ assert
+   * có ghi "Tự động cập nhật mỗi 60 giây" + nút "Cập nhật ngay" đọc lại được.
+   */
+  const AUTH_STATE = 'test-results/dot14-auth.json';
+
+  test.use({ storageState: AUTH_STATE });
+
+  test.beforeAll(async ({ browser }) => {
+    fs.mkdirSync('test-results', { recursive: true });
+    const password = process.env.SETT_E2E_PASSWORD;
+    if (!password) {
+      fs.writeFileSync(AUTH_STATE, JSON.stringify({ cookies: [], origins: [] }));
+      return;
+    }
+    // test.use({ storageState }) ở cấp describe cũng áp lên beforeAll: phải
+    // ghi đè storageState: undefined ở đây, nếu không newContext() đọc file
+    // auth chưa tồn tại và fail trước cả khi login (bài học dot-12).
+    const ctx = await browser.newContext({ storageState: undefined });
+    const page = await ctx.newPage();
+    await page.goto('/login');
+    await page.getByLabel('Tên đăng nhập').fill(DEMO_USER);
+    await page.getByLabel('Mật khẩu').fill(password);
+    await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click();
+    await expect(page.getByRole('heading', { name: /Tổng quan — Kế toán viện phí/i })).toBeVisible();
+    await ctx.storageState({ path: AUTH_STATE });
+    await ctx.close();
+  });
+
+  test('hiển thị đúng số thật: 1 ca chờ khám + 1 BN nội trú (0 đang nằm, 1 đã xuất viện)', async ({ page }) => {
+    test.skip(!process.env.SETT_E2E_PASSWORD, 'Thiếu env SETT_E2E_PASSWORD — bỏ qua test login đúng');
+    await page.goto('/dashboard-van-hanh');
+    await expect(page.getByRole('heading', { name: 'Dashboard vận hành' })).toBeVisible();
+    const root = page.getByTestId('ops-dashboard');
+    await expect(root).toContainText('Tự động cập nhật mỗi 60 giây');
+    // Ngoại trú: 1 ca chờ, Khoa Noi, giờ đăng ký 12/10/2024 17:08.
+    await expect(root).toContainText('1 ca đang chờ khám');
+    await expect(root).toContainText('Khoa Noi');
+    await expect(root).toContainText('12/10/2024');
+    // Nội trú: tổng 1, 0 đang nằm, 1 đã xuất viện, zyts 8 ngày -> >7 ngày: 1.
+    await expect(root).toContainText('1 BN nội trú trong dữ liệu — 0 đang nằm, 1 đã xuất viện');
+    await expect(root).toContainText('Khu 1 Khoa Noi');
+    await expect(root).toContainText('8 ngày nằm');
+    await expect(root).toContainText('Đã xuất viện (mã 3)');
+    // Giới hạn thật luôn hiển thị: không % lấp đầy, không doanh thu, không dự báo.
+    const limits = page.getByTestId('ops-dashboard-limits');
+    await expect(limits).toContainText('Không có tỉ lệ lấp đầy hay số giường trống');
+    await expect(limits).toContainText('Không có doanh thu');
+    await expect(limits).toContainText('Không có dự báo');
+    // Không nút ghi / thanh toán nào trên trang.
+    await expect(page.getByRole('button', { name: 'Thanh toán', exact: true })).toHaveCount(0);
+  });
+
+  test('chế độ treo tường bật/tắt được + nút Cập nhật ngay đọc lại dữ liệu thật', async ({ page }) => {
+    test.skip(!process.env.SETT_E2E_PASSWORD, 'Thiếu env SETT_E2E_PASSWORD — bỏ qua test login đúng');
+    await page.goto('/dashboard-van-hanh');
+    const root = page.getByTestId('ops-dashboard');
+    await expect(root).toContainText('1 ca đang chờ khám');
+    const toggle = page.getByTestId('ops-dashboard-wall-toggle');
+    await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+    await toggle.click();
+    await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+    await expect(root).toContainText('Chế độ treo tường đang bật');
+    // Số thật vẫn hiển thị ở chế độ treo tường; giới hạn thật vẫn hiển thị.
+    await expect(root).toContainText('1 ca đang chờ khám');
+    await expect(page.getByTestId('ops-dashboard-limits')).toContainText('Không có dự báo');
+    await toggle.click();
+    await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+    // Cập nhật ngay: đọc lại thật, số không đổi (dữ liệu demo ổn định).
+    await page.getByRole('button', { name: 'Cập nhật ngay' }).click();
+    await expect(root).toContainText('1 ca đang chờ khám');
+    await expect(root).toContainText('1 BN nội trú trong dữ liệu — 0 đang nằm, 1 đã xuất viện');
+  });
+});

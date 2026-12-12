@@ -55,6 +55,7 @@ const NAV: { href: string; label: string; note?: string }[] = [
   { href: '/thanh-toan-vi', label: 'Thanh toán ví (MicroPay)', note: 'MicroPay' },
   { href: '/don-hang', label: 'Tra cứu đơn hàng', note: 'OrderCenter' },
   { href: '/sao-ke-vien-phi', label: 'Sao kê chi tiết viện phí', note: 'ItemizedStatement' },
+  { href: '/dashboard-van-hanh', label: 'Dashboard vận hành', note: 'OpsDashboard' },
   { href: '/tra-cuu-xet-nghiem', label: 'Tra cứu báo cáo xét nghiệm', note: 'PatientLisReport' },
   { href: '/tra-cuu-cach-dung-thuoc', label: 'Tra cứu cách dùng thuốc', note: 'DrugUsage' },
   { href: '/quyet-toan-ngay', label: 'Quyết toán ngày', note: 'DaySettle' },
