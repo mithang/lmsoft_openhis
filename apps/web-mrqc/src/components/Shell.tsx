@@ -30,6 +30,8 @@ const NAV: { href: string; label: string; note?: string }[] = [
   { href: '/cay-benh-an', label: 'Cây bệnh án', note: 'Trung tâm QC' },
   { href: '/y-lenh', label: 'Y lệnh', note: 'Trung tâm QC' },
   { href: '/cay-loai-mau-benh-an', label: 'Cây loại mẫu bệnh án', note: 'Trung tâm QC' },
+  { href: '/loai-benh-an', label: 'Loại bệnh án', note: 'Trung tâm QC' },
+  { href: '/mau-benh-an', label: 'Mẫu bệnh án', note: 'Trung tâm QC' },
   { href: '/don-xin', label: 'Đơn xin bệnh án' },
   { href: '/tin-nhan', label: 'Tin nhắn QC' },
   { href: '/hang-muc', label: 'Hạng mục QC' },
