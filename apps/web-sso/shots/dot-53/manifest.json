@@ -1,0 +1,60 @@
+{
+  "generatedAt": "2026-12-12T17:04:06.367864+00:00",
+  "routes": 1,
+  "shots": [
+    {
+      "route": "/quan-tri/ung-dung",
+      "viewport": "1440x900",
+      "file": "desktop/01-list.png",
+      "overflowX": 0,
+      "status": 200,
+      "finalUrl": "http://127.0.0.1:3522/quan-tri/ung-dung",
+      "consoleErrors": []
+    },
+    {
+      "route": "/quan-tri/ung-dung (chi tiet His.NextJS)",
+      "viewport": "1440x900",
+      "file": "desktop/02-detail.png",
+      "overflowX": 0,
+      "status": 200,
+      "finalUrl": "http://127.0.0.1:3522/quan-tri/ung-dung",
+      "consoleErrors": []
+    },
+    {
+      "route": "/quan-tri/ung-dung (trang 2)",
+      "viewport": "1440x900",
+      "file": "desktop/03-page2.png",
+      "overflowX": 0,
+      "status": 200,
+      "finalUrl": "http://127.0.0.1:3522/quan-tri/ung-dung",
+      "consoleErrors": []
+    },
+    {
+      "route": "/quan-tri/ung-dung",
+      "viewport": "390x844",
+      "file": "mobile/01-list.png",
+      "overflowX": 0,
+      "status": 200,
+      "finalUrl": "http://127.0.0.1:3522/quan-tri/ung-dung",
+      "consoleErrors": []
+    },
+    {
+      "route": "/quan-tri/ung-dung (chi tiet His.NextJS)",
+      "viewport": "390x844",
+      "file": "mobile/02-detail.png",
+      "overflowX": 0,
+      "status": 200,
+      "finalUrl": "http://127.0.0.1:3522/quan-tri/ung-dung",
+      "consoleErrors": []
+    },
+    {
+      "route": "/quan-tri/ung-dung (trang 2)",
+      "viewport": "390x844",
+      "file": "mobile/03-page2.png",
+      "overflowX": 0,
+      "status": 200,
+      "finalUrl": "http://127.0.0.1:3522/quan-tri/ung-dung",
+      "consoleErrors": []
+    }
+  ]
+}

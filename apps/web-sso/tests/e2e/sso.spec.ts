@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { readFileSync } from 'node:fs';
 
 /**
  * E2E luồng chính làm được ở P2 hạn chế:
@@ -6,7 +7,8 @@ import { expect, test } from '@playwright/test';
  * - Đúng mật khẩu (env SSO_E2E_PASSWORD) -> vào cổng ứng dụng, thấy dữ liệu thật
  *   (cách dùng thuốc) + banner BLOCKED-JWT + điều hướng các trang shell đều
  *   hiển thị trạng thái chặn đúng.
- * - /api/apps, /api/menu khi đã login -> 503 BLOCKED-JWT (không danh sách giả).
+ * - /api/apps khi đã login -> 200 danh sách thật (dot-53 #58, GetRegAppList
+ *   bằng JWT theo user thật); /api/menu vẫn 503 BLOCKED-JWT.
  * - /api/clients-data khi đã login -> 503 BLOCKED-NO-API.
  * - /api/connection-status khi đã login -> 200, 5 endpoint JWT đều blocked.
  * - /dashboard redirect về / (đúng hành vi Home/DashBoard .NET).
@@ -20,6 +22,16 @@ import { expect, test } from '@playwright/test';
 const DEMO_USER = '000000';
 
 async function login(page: import('@playwright/test').Page) {
+  // Tái dùng phiên đã login (dot-53: login đúng 1 lần/vòng, lưu ở
+  // /tmp/dot53-auth.json) thay vì login lại từng test.
+  const authFile = process.env.SSO_E2E_AUTH_FILE;
+  if (authFile) {
+    const state = JSON.parse(readFileSync(authFile, 'utf8')) as { cookies: import('@playwright/test').Cookie[] };
+    await page.context().addCookies(state.cookies);
+    await page.goto('/');
+    await expect(page.getByRole('heading', { name: /Cổng ứng dụng — Viet HIS/i })).toBeVisible();
+    return;
+  }
   const password = process.env.SSO_E2E_PASSWORD;
   test.skip(!password, 'Thiếu env SSO_E2E_PASSWORD — bỏ qua test cần login đúng');
   await page.goto('/login');
@@ -68,7 +80,6 @@ test.describe('SSO — shell + trạng thái chặn (đã login)', () => {
       { href: '/quan-tri/nguoi-dung/chon', heading: /Chọn người dùng/, kind: 'BLOCKED-NO-API' },
       { href: '/quan-tri/nguoi-dung/vai-tro', heading: /Vai trò người dùng/, kind: 'BLOCKED-NO-API' },
       { href: '/quan-tri/thong-bao', heading: /Thông báo hệ thống/, kind: 'BLOCKED-NO-API' },
-      { href: '/quan-tri/ung-dung', heading: /Ứng dụng đã đăng ký/, kind: 'BLOCKED-JWT' },
     ];
     for (const s of shells) {
       await page.goto(s.href);
@@ -83,15 +94,24 @@ test.describe('SSO — shell + trạng thái chặn (đã login)', () => {
     await expect(page.getByRole('link', { name: 'Cổng ứng dụng', exact: true })).toBeVisible();
   });
 
-  test('BFF /api/apps và /api/menu trả 503 BLOCKED-JWT khi đã login', async ({ page }) => {
-    for (const path of ['/api/apps', '/api/menu']) {
-      const { status, json } = await page.evaluate(async (p) => {
-        const r = await fetch(p);
-        return { status: r.status, json: (await r.json()) as { kind: string } };
-      }, path);
-      expect(status).toBe(503);
-      expect(json.kind).toBe('BLOCKED-JWT');
-    }
+  test('BFF /api/apps trả 200 danh sách thật khi đã login (dot-53 #58)', async ({ page }) => {
+    const { status, json } = await page.evaluate(async () => {
+      const r = await fetch('/api/apps');
+      return { status: r.status, json: (await r.json()) as { ok: boolean; data: { appId: string }[] } };
+    });
+    expect(status).toBe(200);
+    expect(json.ok).toBe(true);
+    expect(json.data).toHaveLength(12);
+    expect(json.data.map((a) => a.appId)).toContain('His.NextJS');
+  });
+
+  test('BFF /api/menu trả 503 BLOCKED-JWT khi đã login', async ({ page }) => {
+    const { status, json } = await page.evaluate(async () => {
+      const r = await fetch('/api/menu');
+      return { status: r.status, json: (await r.json()) as { kind: string } };
+    });
+    expect(status).toBe(503);
+    expect(json.kind).toBe('BLOCKED-JWT');
   });
 
   test('BFF /api/clients-data trả 503 BLOCKED-NO-API khi đã login', async ({ page }) => {
@@ -103,7 +123,7 @@ test.describe('SSO — shell + trạng thái chặn (đã login)', () => {
     expect(json.kind).toBe('BLOCKED-NO-API');
   });
 
-  test('BFF /api/connection-status probe 5 endpoint JWT đều blocked', async ({ page }) => {
+  test('BFF /api/connection-status: reg-apps đã mở (dot-53 #58), 4 endpoint còn lại blocked', async ({ page }) => {
     const { status, json } = await page.evaluate(async () => {
       const r = await fetch('/api/connection-status');
       return { status: r.status, json: (await r.json()) as { ok: boolean; data: { id: string; blocked: boolean }[] } };
@@ -111,6 +131,8 @@ test.describe('SSO — shell + trạng thái chặn (đã login)', () => {
     expect(status).toBe(200);
     expect(json.ok).toBe(true);
     expect(json.data.map((d) => d.id).sort()).toEqual(['departments', 'menu', 'orgs', 'reg-apps', 'users']);
-    expect(json.data.every((d) => d.blocked)).toBe(true);
+    const byId = new Map(json.data.map((d) => [d.id, d.blocked]));
+    expect(byId.get('reg-apps')).toBe(false);
+    expect(['departments', 'menu', 'orgs', 'users'].every((id) => byId.get(id) === true)).toBe(true);
   });
 });

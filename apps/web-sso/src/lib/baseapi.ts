@@ -17,6 +17,10 @@ import {
 } from '@his-next/shared-types';
 import { z } from 'zod';
 import { baseApiAppId, baseApiUrl } from './env';
+import { BFF_APP_ID, getUserToken } from './user-token';
+import { normalizeRegApp, type RegApp } from './reg-apps';
+export { authTypeLabel, normalizeRegApp, type RegApp } from './reg-apps';
+import type { OperatorModel } from '@his-next/shared-types';
 
 /**
  * BFF client gọi BaseAPI .NET THẬT (http://127.0.0.1:7001) — portal SSO.
@@ -32,16 +36,18 @@ import { baseApiAppId, baseApiUrl } from './env';
  *  - POST api/system/GetMediUsageList {Request<DrugUsageRequest>} -> BusResult<DrugUsageEntity[]>
  *  - POST api/system/GetDrugFormulationUsageList {Request<string>} -> BusResult<DrugFormulationUsageVO[]>
  *
- *  CẦN JWT (401 "Xác thực token thất bại" khi không có Bearer) — BLOCKED:
+ *  CẦN JWT (401 "Xác thực token thất bại" khi không có Bearer) — đã mở khóa
+ *  cho GetRegAppList ở dot-53 (#58): BFF xin JWT theo user thật từ AuthCenter
+ *  8015 (`@/lib/user-token`, GetUserToken caller His.NextJS) rồi gọi kèm
+ *  `Authorization: Bearer <token>`; các hàm còn lại vẫn BLOCKED cho tới khi
+ *  có vòng mở tương tự:
  *  - POST api/login/BuildLoginStatusOpr, GetUserInfo
  *  - POST api/organize/OrgList, GetsysDepartList
  *  - POST api/sysuser/GetSysUserPage, api/system/GetMenuList,
- *    api/system/GetRegAppList, api/system/GetAppMenuList
- *  JWT do AuthCenter cấp (GetAppToken, port 8015/8016 — đang SHED) và cần app
- *  đã đăng ký + key (quyết định "internal-client credential source" của user
- *  đang chờ từ 2026-10-27). BFF KHÔNG tự mint JWT (cần AppSecret),
- *  KHÔNG đoán credential. Các hàm JWT-gated dưới đây chỉ dùng để PROBE
- *  trạng thái thật (route /api/connection-status) — không bịa dữ liệu từ lỗi 401.
+ *    api/system/GetAppMenuList
+ *  BFF KHÔNG tự mint JWT (cần AppSecret), KHÔNG đoán credential. Các hàm
+ *  JWT-gated chưa mở dưới đây chỉ dùng để PROBE trạng thái thật (route
+ *  /api/connection-status) — không bịa dữ liệu từ lỗi 401.
  *
  *  Wire format (verify live): response bọc
  *  {httpStatus, message, busData:{code,msg,data}, timeOut}; body camelCase;
@@ -53,8 +59,8 @@ export function baseApi(): ApiClient {
   return _client;
 }
 
-function envelope<T>(data: T) {
-  return { AppId: baseApiAppId(), Timestamp: formatDotNetTimestamp(), Data: data };
+function envelope<T>(data: T, appId = baseApiAppId()) {
+  return { AppId: appId, Timestamp: formatDotNetTimestamp(), Data: data };
 }
 
 /** CheckPwd — AllowAnonymous. Password MD5 ở server (mật khẩu gốc không log/không lưu). */
@@ -123,13 +129,27 @@ export async function getMenuList(operator: { userId?: string | null; roleIdList
 }
 
 /**
- * Danh sách ứng dụng đã đăng ký — JWT-gated, chỉ dùng để PROBE.
- * AuthAppVO chưa có schema trong @his-next/shared-types (chưa kiểm chứng field)
- * nên validate data passthrough; khi mở khóa mới đối chiếu field thật với
- * Base.Domain rồi thêm schema.
+ * Danh sách ứng dụng đã đăng ký — ĐÃ MỞ KHÓA ở dot-53 (#58).
+ * - Gọi `POST api/system/GetRegAppList` bằng JWT theo user thật (không dùng
+ *   token app): AuthCenter GetUserToken caller His.NextJS → HIS.BaseAPI.
+ * - Envelope AppId = `His.NextJS` (app BFF đã đăng ký) — đúng body đã verify
+ *   sống 2 lần ở vòng BFF-APP-REG (`{"AppId":"His.NextJS"}` → code 10000,
+ *   12 app); `{}` → 40004 "AppId bắt buộc phải truyền".
+ * - AuthAppVO (code vendor, Sys_Auth_App zt=1): AuthId, AppId, AppName,
+ *   Domain, Host, AuthType (1=Web, 2=WebApi). Endpoint KHÔNG trả zt — service
+ *   lọc zt=1 ở server (`GetByWhere(p => p.zt == "1")`) nên mọi dòng trả về
+ *   đều là ứng dụng đang hoạt động; UI hiển thị đúng trạng thái đó, không bịa
+ *   thêm cột zt.
  */
-export async function getRegAppList() {
-  return baseApi().post('/api/system/GetRegAppList', envelope(''), z.array(z.object({}).passthrough()));
+export async function getRegAppList(operator: OperatorModel): Promise<RegApp[]> {
+  const token = await getUserToken(operator);
+  const raw = await baseApi().post(
+    '/api/system/GetRegAppList',
+    envelope('', BFF_APP_ID),
+    z.array(z.object({}).passthrough()),
+    { headers: { Authorization: `Bearer ${token}` } },
+  );
+  return raw.map(normalizeRegApp);
 }
 
 /** Menu theo ứng dụng (GetAppMenuList) — JWT-gated, chỉ dùng để PROBE. */

@@ -1,56 +1,45 @@
-import { AppTable } from '@his-next/ui-web';
+import { ErrorState } from '@his-next/ui-web';
 import { Shell } from '@/components/Shell';
-import { BlockedPanel } from '@/components/BlockedPanel';
-import { getRegAppList } from '@/lib/baseapi';
+import { getRegAppList, type RegApp } from '@/lib/baseapi';
 import { requireOperator } from '@/lib/require-operator';
+import { AppsClient } from './AppsClient';
 
 export const dynamic = 'force-dynamic';
 
 /**
- * /quan-tri/ung-dung — Ứng dụng đã đăng ký (SysManage/Common/GetRegAppList
- * + GetOrgTreeSelectJson).
- * Danh sách ứng dụng đã đăng ký trong hệ thống (dùng cho cổng chọn ứng dụng +
- * cấp token UALogin) qua BaseAPI POST api/system/GetRegAppList — cần JWT.
- * Cây tổ chức (GetOrgTreeSelectJson) qua BaseAPI OrgList — cũng cần JWT.
- * Trang probe LIVE GetRegAppList khi tải và hiển thị kết quả thật.
+ * /quan-tri/ung-dung — Ứng dụng đã đăng ký (SysManage/Common/GetRegAppList).
+ * ĐÃ MỞ KHÓA ở dot-53 (#58): BFF gọi BaseAPI POST api/system/GetRegAppList
+ * bằng JWT theo user thật (AuthCenter GetUserToken, caller His.NextJS).
+ * Bảng thật 12 app (demo) + tìm kiếm theo tên/AppId + phân trang client-side
+ * + xem chi tiết 1 app. Chỉ đọc — không nút sửa/xóa (ghi, chờ quyết riêng).
  */
 export default async function RegAppsPage() {
   const operator = await requireOperator();
-  const probe = await Promise.allSettled([getRegAppList()]);
-  const appsRes = probe[0];
-  const detail = appsRes.status === 'rejected' ? String(appsRes.reason) : `${appsRes.value.length} ứng dụng`;
+  let apps: RegApp[] = [];
+  let loadError: string | null = null;
+  try {
+    apps = await getRegAppList(operator);
+  } catch (e) {
+    loadError = e instanceof Error ? e.message : 'Không tải được danh sách ứng dụng đã đăng ký';
+  }
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Ứng dụng đã đăng ký</h1>
       <p className="mt-1 text-sm text-slate-600">
-        Các ứng dụng đã đăng ký trong hệ thống SSO (AppId + host + tên) — nguồn dữ liệu cho cổng
-        chọn ứng dụng ở trang chủ và cho việc cấp địa chỉ UALogin (`Login/GetUALoginAddres`).
-        Cây tổ chức dùng chung ở đây lấy qua `OrgList`, cũng đang chờ JWT.
+        Các ứng dụng đã đăng ký trong hệ thống SSO (AppId + tên + loại cấp quyền + trạng thái) — nguồn
+        dữ liệu cho cổng chọn ứng dụng ở trang chủ và cho việc cấp địa chỉ UALogin
+        (`Login/GetUALoginAddres`). Dữ liệu thật qua BaseAPI{' '}
+        <code>POST api/system/GetRegAppList</code>.
       </p>
-      <BlockedPanel
-        kind="BLOCKED-JWT"
-        title="Chưa tải được danh sách ứng dụng đã đăng ký"
-        endpoint="POST api/system/GetRegAppList (BaseAPI, cần JWT)"
-        unlock="Cần JWT BaseAPI: user quyết credential app nội bộ + chạy lại AuthCenter (8015/8016)."
-      />
-      <div className="mt-4" data-testid="apps-probe">
-        <AppTable
-          caption="Kết quả probe endpoint ứng dụng đã đăng ký"
-          columns={[
-            { key: 'name', header: 'Dữ liệu', render: (r) => r.name },
-            { key: 'endpoint', header: 'Endpoint', render: (r) => r.endpoint },
-            { key: 'status', header: 'Trạng thái', render: (r) => r.status },
-            { key: 'detail', header: 'Chi tiết', render: (r) => r.detail },
-          ]}
-          rows={[{ name: 'Ứng dụng đã đăng ký', endpoint: 'POST api/system/GetRegAppList', status: appsRes.status === 'fulfilled' ? 'Kết nối được' : 'Chưa kết nối được — chờ credential app nội bộ (BLOCKED-JWT)', detail }]}
-          emptyTitle="Không có kết quả probe"
-        />
-      </div>
-      <p className="mt-4 text-sm text-slate-600">
-        Trang chủ (cổng ứng dụng) vì vậy đang dùng danh sách portal theo cấu hình appsettings SSO
-        .NET (AppAPIHost/AppAPIHostName) kèm probe trạng thái sống từng cổng — không phải danh sách
-        đăng ký thật từ `GetRegAppList`.
-      </p>
+      {loadError ? (
+        <div className="mt-4" data-testid="apps-error">
+          <ErrorState title="Không tải được danh sách ứng dụng đã đăng ký" description={loadError} />
+        </div>
+      ) : (
+        <div className="mt-4">
+          <AppsClient apps={apps} />
+        </div>
+      )}
     </Shell>
   );
 }

@@ -4,9 +4,10 @@ import { getSession, SESSION_COOKIE } from '@/lib/session';
 
 /**
  * GET /api/apps — ứng dụng đã đăng ký (Common/GetRegAppList → BaseAPI
- * POST api/system/GetRegAppList). Endpoint cần JWT nên ở P2 hạn chế luôn trả
- * 503 BLOCKED-JWT với lý do thật — không trả danh sách ứng dụng giả.
- * Khi mở khóa (có JWT), route này trả danh sách thật cho cổng chọn ứng dụng.
+ * POST api/system/GetRegAppList).
+ * ĐÃ MỞ KHÓA ở dot-53 (#58): BFF gọi BaseAPI bằng JWT theo user thật
+ * (AuthCenter GetUserToken, caller His.NextJS) — không dùng token app.
+ * Trả danh sách thật (12 app trên demo, gồm His.NextJS). 401 khi chưa login.
  */
 export async function GET(req: NextRequest) {
   const operator = getSession(req.cookies.get(SESSION_COOKIE)?.value);
@@ -14,19 +15,13 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ ok: false, error: 'Phiên đăng nhập không hợp lệ' }, { status: 401 });
   }
   try {
-    const apps = await getRegAppList();
+    const apps = await getRegAppList(operator);
     return NextResponse.json({ ok: true, data: apps });
   } catch (e) {
     const detail = e instanceof Error ? e.message : 'Lỗi máy chủ';
     return NextResponse.json(
-      {
-        ok: false,
-        kind: 'BLOCKED-JWT',
-        error: 'Chưa kết nối được — chờ credential app nội bộ (BLOCKED-JWT)',
-        detail,
-        unlock: 'Cần JWT BaseAPI: user quyết credential app nội bộ + chạy lại AuthCenter (8015/8016).',
-      },
-      { status: 503 },
+      { ok: false, error: 'Không tải được danh sách ứng dụng đã đăng ký', detail },
+      { status: 502 },
     );
   }
 }
