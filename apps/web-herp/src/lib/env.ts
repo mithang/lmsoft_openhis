@@ -12,6 +12,12 @@ export function ssoUrl(): string {
   if (!v) throw new Error('Thiếu env SSO_URL (vd http://127.0.0.1:5208)');
   return v.replace(/\/+$/, '');
 }
+/** AuthCenter (8015) — cấp JWT theo user thật (GetUserToken, dot-58 #63, theo mẫu dot-54 CIS). */
+export function authCenterUrl(): string {
+  const v = process.env.AUTHCENTER_URL;
+  if (!v) throw new Error('Thiếu env AUTHCENTER_URL (vd http://127.0.0.1:8015)');
+  return v.replace(/\/+$/, '');
+}
 export function sessionSecret(): string {
   return process.env.BFF_SESSION_SECRET || 'dev-only-change-me';
 }
