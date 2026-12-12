@@ -8,6 +8,7 @@ using System;
 using System.Collections.Generic;
 using System.Data;
 using System.Data.Common;
+using System.Globalization;
 using SqlSugar;
 using System.Linq;
 using System.Text;
@@ -21,8 +22,42 @@ namespace Newtouch.HIS.DomainServices
 {
     public class MedicineDmnService : DmnServiceBase, IMedicineDmnService
     {
+        /// <summary>
+        /// D-K103-1: các view PDS gửi ngày dạng dd/MM/yyyy HH:mm:ss (WdatePicker);
+        /// truyền chuỗi thô làm tham số SQL thì SQL Server convert theo mdy
+        /// (ngày 13–31 lỗi out-of-range, ngày 1–12 sai khoảng thầm lặng).
+        /// Parse về DateTime trước khi đưa vào tham số để SQL so sánh datetime
+        /// với datetime. Danh sách format giữ đúng thứ tự của DateTimeModelBinder
+        /// (PDS Web, cycle 27): dd/MM/yyyy trước, rồi ISO, rồi US.
+        /// Chuỗi không parse được thì giữ nguyên (hành vi cũ).
+        /// </summary>
+        private static readonly string[] DateParamFormats = new[]
+        {
+            "dd/MM/yyyy", "d/M/yyyy", "dd/M/yyyy", "d/MM/yyyy",
+            "dd/MM/yyyy HH:mm:ss", "d/M/yyyy H:mm:ss", "dd/MM/yyyy H:mm:ss", "d/M/yyyy HH:mm:ss",
+            "dd/MM/yyyy HH:mm", "d/M/yyyy H:mm",
+            "yyyy-MM-dd", "yyyy-M-d", "yyyy-MM-dd HH:mm:ss", "yyyy-M-d H:mm:ss", "yyyy-MM-dd H:mm:ss", "yyyy-M-d HH:mm:ss",
+            "yyyy-MM-dd HH:mm", "yyyy-M-d H:mm",
+            "yyyy-MM-ddTHH:mm:ss", "yyyy-MM-ddTHH:mm",
+            "MM/dd/yyyy", "M/d/yyyy", "MM/d/yyyy", "M/dd/yyyy",
+            "MM/dd/yyyy HH:mm:ss", "M/d/yyyy H:mm:ss", "MM/dd/yyyy H:mm:ss", "M/d/yyyy HH:mm:ss",
+            "MM/dd/yyyy HH:mm", "M/d/yyyy H:mm",
+        };
 
-        
+        private static object ToDateParam(string value)
+        {
+            if (string.IsNullOrWhiteSpace(value))
+            {
+                return value;
+            }
+            var normalized = System.Text.RegularExpressions.Regex.Replace(value.Trim(), @"\s+", " ");
+            if (DateTime.TryParseExact(normalized, DateParamFormats, CultureInfo.InvariantCulture, DateTimeStyles.None, out var parsed))
+            {
+                return parsed;
+            }
+            return value;
+        }
+
         #region Báo hỏng báo thừa
         /// <summary>
         /// Truy vấn thuốc lãi lỗ list
@@ -209,12 +244,12 @@ order by a.ypcode,a.kcsl,a.yxq
             if (!string.IsNullOrEmpty(startTime))
             {
                 strSql.Append(@" AND syxx.bgsj >= @startTime ");
-                inSugarParameterList.Add(new SugarParameter("@startTime", startTime));
+                inSugarParameterList.Add(new SugarParameter("@startTime", ToDateParam(startTime)));
             }
             if (!string.IsNullOrEmpty(endTime))
             {
                 strSql.Append(@" AND syxx.bgsj <= @endTime ");
-                inSugarParameterList.Add(new SugarParameter("@endTime", endTime));
+                inSugarParameterList.Add(new SugarParameter("@endTime", ToDateParam(endTime)));
             }
             if (!string.IsNullOrEmpty(syyy))
             {
@@ -278,12 +313,12 @@ FROM (
             if (!string.IsNullOrEmpty(startTime))
             {
                 strSql.AppendLine(@"AND syxx.bgsj >= @startTime ");
-                inSugarParameterList.Add(new SugarParameter("@startTime", startTime));
+                inSugarParameterList.Add(new SugarParameter("@startTime", ToDateParam(startTime)));
             }
             if (!string.IsNullOrEmpty(endTime))
             {
                 strSql.AppendLine(@"AND syxx.bgsj <= @endTime ");
-                inSugarParameterList.Add(new SugarParameter("@endTime", endTime));
+                inSugarParameterList.Add(new SugarParameter("@endTime", ToDateParam(endTime)));
             }
             if (!string.IsNullOrEmpty(syyy))
             {
@@ -412,12 +447,12 @@ FROM (
             if (!string.IsNullOrEmpty(startTime))
             {
                 strSql.Append(@" AND syxx.bgsj >= @startTime ");
-                inSugarParameterList.Add(new SugarParameter("@startTime", startTime));
+                inSugarParameterList.Add(new SugarParameter("@startTime", ToDateParam(startTime)));
             }
             if (!string.IsNullOrEmpty(endTime))
             {
                 strSql.Append(@" AND syxx.bgsj <= @endTime ");
-                inSugarParameterList.Add(new SugarParameter("@endTime", endTime));
+                inSugarParameterList.Add(new SugarParameter("@endTime", ToDateParam(endTime)));
             }
             if (!string.IsNullOrEmpty(syyy))
             {
