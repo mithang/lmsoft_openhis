@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
+  BllxDataSchema,
   BllxTreeDataSchema,
+  BlmbDataSchema,
   CenterBlwsNodeSchema,
   CenterDiagSchema,
   CenterPatientSchema,
@@ -11,8 +13,8 @@ import {
 } from '@/lib/manage-api';
 
 /**
- * Unit dot-60 — schema khớp đúng dữ liệu thật đã probe (mẫu rút từ raw JSON
- * /tmp/dot60-probe/, không token/không secret). Không gọi mạng, không login.
+ * Unit dot-60 + dot-64 — schema khớp đúng dữ liệu thật đã probe (mẫu rút từ raw JSON
+ * /tmp/dot60-probe/ và /tmp/dot64-probe/, không token/không secret). Không gọi mạng, không login.
  */
 describe('manage-api.ts — schema dữ liệu thật WebAPI.Manage', () => {
   it('CenterPatient parse đúng 1 dòng demo ep1 (Zyh=01000, Khoa Noi, TotalFee/Cyrq null)', () => {
@@ -149,6 +151,52 @@ describe('manage-api.ts — schema dữ liệu thật WebAPI.Manage', () => {
     });
     expect(parsed.bllxmbRecord).toHaveLength(1);
     expect(parsed.bllxmbRecord[0]?.bllxmc).toBe('Y lenh don');
+  });
+
+  it('BllxData parse đúng bllxRecord 6 dòng ep1 dot-64 (cùng 6 loại cây dot-60)', () => {
+    const parsed = BllxDataSchema.parse({
+      bllxRecord: [
+        {
+          Id: '217d4a10-ab85-4f92-bc85-38fb06621a26',
+          OrganizeId: '6d5752a7-234a-403e-aa1c-df8b45d3469f',
+          Bllx: 'yzd',
+          Bllxmc: 'Y lenh don',
+          ParentId: null,
+          IsRoot: '1',
+        },
+        {
+          Id: '4dd08e85-5ee8-4d0d-9497-39af74a4d565',
+          OrganizeId: '6d5752a7-234a-403e-aa1c-df8b45d3469f',
+          Bllx: '1',
+          Bllxmc: 'Vao/ra vien Ghi chep',
+          ParentId: null,
+          IsRoot: '1',
+        },
+      ],
+    });
+    expect(parsed.bllxRecord).toHaveLength(2);
+    expect(parsed.bllxRecord[0]?.Bllxmc).toBe('Y lenh don');
+    expect(parsed.bllxRecord[0]?.ParentId).toBeNull();
+  });
+
+  it('BlmbData parse đúng blmbRecord 14 dòng ep2 dot-64 (Mblj tiếng Trung giữ nguyên)', () => {
+    const parsed = BlmbDataSchema.parse({
+      blmbRecord: [
+        {
+          Id: '4a25944b-02fe-47a1-9553-4b561cbe8f0e',
+          OrganizeId: '6d5752a7-234a-403e-aa1c-df8b45d3469f',
+          Mbbm: '00338',
+          Mbmc: 'Nhap vien Ghi chep',
+          BllxId: '4dd08e85-5ee8-4d0d-9497-39af74a4d565',
+          Bllxmc: 'Van thu Noi tru',
+          Mblj: '\\\\File\\\\Template\\\\住院文书\\\\入院记录.xml',
+          Bllx: '1',
+        },
+      ],
+    });
+    expect(parsed.blmbRecord).toHaveLength(1);
+    expect(parsed.blmbRecord[0]?.Mbmc).toBe('Nhap vien Ghi chep');
+    expect(parsed.blmbRecord[0]?.Mblj).toContain('住院文书');
   });
 
   it('formatManageTimestamp đúng dạng vendor "yyyy-MM-dd HH:mm:ss"', () => {

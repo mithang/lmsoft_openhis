@@ -18,8 +18,13 @@ import { decodeJwtExp } from './user-token';
  *   header này khi log lỗi).
  * - BFF KHÔNG tự mint JWT, KHÔNG dùng token user cho central API (token app
  *   không mang user — đúng phạm vi chỉ-đọc dữ liệu trung tâm).
- * - Chỉ 5 endpoint đọc đã probe PASS mới có hàm ở đây. #5 kiểm tra/CĐHA và
+ * - Chỉ 7 endpoint đọc đã probe PASS mới có hàm ở đây. #5 kiểm tra/CĐHA và
  *   #6 NoticeQuery DỪNG (0 dữ liệu demo) — không có hàm, không có route.
+ *   dot-64 thêm #8/#9 (loại + mẫu bệnh án, probe PASS 6/14 dòng); cây mẫu
+ *   bệnh án (MedicalbllxTreeRecord) đã có từ dot-60 — KHÔNG thêm lại.
+ *   dot-64 DỪNG: GetNoticeInfo (Msg_NoticeQueue 0 dòng → 40004) và
+ *   GetMrqcScore (Mr_Qc_Score 0 dòng → 10000, danh sách rỗng) — không hàm,
+ *   không route, không trang.
  */
 
 /** AppId MRQC đã đăng ký friend → API.Manage (Sys_Auth_AppFriend zt=1, đã verify ở probe). */
@@ -202,8 +207,45 @@ export const BllxTreeRecordSchema = z
 export type BllxTreeRecord = z.infer<typeof BllxTreeRecordSchema>;
 export const BllxTreeDataSchema = z.object({ bllxmbRecord: z.array(BllxTreeRecordSchema) }).passthrough();
 
+/**
+ * #8 (dot-64) — Loại bệnh án (ep1-bllx.json, bllxRecord 6 dòng: bl_bllx zt=1).
+ * Cùng 6 loại với cây dot-60 nhưng là bản ghi loại đầy đủ (có ParentId).
+ */
+export const BllxRecordSchema = z
+  .object({
+    Id: nullableStr,
+    OrganizeId: nullableStr,
+    Bllx: nullableStr,
+    Bllxmc: nullableStr,
+    ParentId: nullableStr,
+    IsRoot: nullableStrNum,
+  })
+  .passthrough();
+export type BllxRecord = z.infer<typeof BllxRecordSchema>;
+export const BllxDataSchema = z.object({ bllxRecord: z.array(BllxRecordSchema) }).passthrough();
+
+/**
+ * #9 (dot-64) — Mẫu bệnh án (ep2-blmb.json, blmbRecord 14 dòng: bl_mblb zt=1).
+ * Mblj là đường dẫn template gốc (còn tiếng Trung, vd \\File\\Template\\住院文书\\...),
+ * hiển thị đúng như API trả, không dịch, không suy ra file thật.
+ */
+export const BlmbRecordSchema = z
+  .object({
+    Id: nullableStr,
+    OrganizeId: nullableStr,
+    Mbbm: nullableStr,
+    Mbmc: nullableStr,
+    BllxId: nullableStr,
+    Bllxmc: nullableStr,
+    Mblj: nullableStr,
+    Bllx: nullableStr,
+  })
+  .passthrough();
+export type BlmbRecord = z.infer<typeof BlmbRecordSchema>;
+export const BlmbDataSchema = z.object({ blmbRecord: z.array(BlmbRecordSchema) }).passthrough();
+
 // ---------------------------------------------------------------------------
-// 5 hàm đọc — mỗi hàm = 1 endpoint probe PASS. Param mặc định lấy từ probe.
+// 7 hàm đọc — mỗi hàm = 1 endpoint probe PASS. Param mặc định lấy từ probe.
 // ---------------------------------------------------------------------------
 
 export interface CenterPatientQuery {
@@ -241,4 +283,24 @@ export async function getDoctorAdviceRecord(
 export async function getBllxTreeRecord(organizeId: string): Promise<BllxTreeRecord[]> {
   const data = await callManage('/api/MedicalBl/MedicalbllxTreeRecord', '', BllxTreeDataSchema, organizeId);
   return data.bllxmbRecord;
+}
+
+/**
+ * dot-64 #8 — Loại bệnh án. Route thật là `MedicalbllxRecord` (method vendor
+ * `MedicalbllxRecordAsync`); Data="" vì MedicalTypeItemRequest là class rỗng
+ * (đúng mẫu SysItemController đã dùng cho cây dot-60).
+ */
+export async function getBllxRecord(organizeId: string): Promise<BllxRecord[]> {
+  const data = await callManage('/api/MedicalBl/MedicalbllxRecord', '', BllxDataSchema, organizeId);
+  return data.bllxRecord;
+}
+
+/**
+ * dot-64 #9 — Mẫu bệnh án. Route thật là `MedicalblmbRecord` (method vendor
+ * `MedicalblmbRecordgAsync` — tên method có hậu tố "g", route thì không).
+ * Data="" vì MedicalTypeItemRequest là class rỗng.
+ */
+export async function getBlmbRecord(organizeId: string): Promise<BlmbRecord[]> {
+  const data = await callManage('/api/MedicalBl/MedicalblmbRecord', '', BlmbDataSchema, organizeId);
+  return data.blmbRecord;
 }
