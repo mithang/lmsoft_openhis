@@ -34,6 +34,7 @@ const NAV: { href: string; label: string; note?: string }[] = [
   { href: '/hoan-tien-ngoai-tru', label: 'Hoàn tiền ngoại trú', note: 'OutpatientRefund' },
   { href: '/quyet-toan-ngoai-tru', label: 'Quyết toán ngoại trú', note: 'OutpatientAccounting' },
   { href: '/tra-cuu-thu-phi', label: 'Tra cứu thu phí ngoại trú', note: 'OutpatientChargeQuery' },
+  { href: '/ban-thu-ngan', label: 'Bàn thu ngân ngoại trú', note: 'CashierDesk' },
   { href: '/tra-cuu-quyet-toan', label: 'Tra cứu quyết toán', note: 'QueryForSettle' },
   { href: '/nhap-vien', label: 'Nhập viện / Bệnh nhân nội trú', note: 'Inpatient' },
   { href: '/danh-sach-noi-tru', label: 'Danh sách bệnh nhân nội trú', note: 'PatientInHosList' },
