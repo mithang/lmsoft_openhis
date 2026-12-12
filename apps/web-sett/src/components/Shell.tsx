@@ -72,6 +72,7 @@ const NAV: { href: string; label: string; note?: string }[] = [
   { href: '/vi-du', label: 'Trang ví dụ (vendor)', note: 'ExampleManage' },
   { href: '/bieu-do', label: 'Biểu đồ mẫu (vendor)', note: 'Highcharts' },
   { href: '/chon-co-so', label: 'Chọn cơ sở y tế' },
+  { href: '/huong-dan', label: 'Hướng dẫn bệnh nhân', note: 'PatientGuide' },
   { href: '/gioi-thieu', label: 'Giới thiệu' },
 ];
 

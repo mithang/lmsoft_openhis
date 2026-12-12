@@ -739,3 +739,88 @@ test.describe.serial('Sett — dashboard vận hành /dashboard-van-hanh (tính 
     await expect(root).toContainText('1 BN nội trú trong dữ liệu — 0 đang nằm, 1 đã xuất viện');
   });
 });
+
+test.describe.serial('Sett — hướng dẫn bệnh nhân /huong-dan (tính năng #16, dot-15)', () => {
+  /**
+   * Trang tĩnh, không BFF/endpoint mới. Nội dung chung đã đối chiếu nguồn live
+   * 2026-12-12: quy trình BHYT 7 bước (Bệnh viện Bạc Hà) + giấy tờ xuất trình
+   * theo NĐ 188/2025/NĐ-CP (BHXH Việt Nam). Nội dung riêng của bệnh viện
+   * (giờ làm việc, giờ thăm theo khoa, số khách, giờ yên tĩnh, SĐT từng khoa,
+   * địa chỉ) KHÔNG bịa — hiển thị "Chưa có thông tin — chờ bệnh viện cung cấp".
+   *
+   * CHỈ 1 LẦN LOGIN cho cả describe: beforeAll login 1 lần rồi lưu storageState
+   * (test-results/dot15-auth.json — đã gitignore, không commit), các test dùng
+   * chung phiên đó (mẫu dot-12/dot-14). Không test sai mật khẩu (lệnh cấm
+   * tích lũy).
+   */
+  const AUTH_STATE = 'test-results/dot15-auth.json';
+
+  test.use({ storageState: AUTH_STATE });
+
+  test.beforeAll(async ({ browser }) => {
+    fs.mkdirSync('test-results', { recursive: true });
+    const password = process.env.SETT_E2E_PASSWORD;
+    if (!password) {
+      fs.writeFileSync(AUTH_STATE, JSON.stringify({ cookies: [], origins: [] }));
+      return;
+    }
+    const ctx = await browser.newContext({ storageState: undefined });
+    const page = await ctx.newPage();
+    await page.goto('/login');
+    await page.getByLabel('Tên đăng nhập').fill(DEMO_USER);
+    await page.getByLabel('Mật khẩu').fill(password);
+    await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click();
+    await expect(page.getByRole('heading', { name: /Tổng quan — Kế toán viện phí/i })).toBeVisible();
+    await ctx.storageState({ path: AUTH_STATE });
+    await ctx.close();
+  });
+
+  test('hiển thị đủ 4 mục + quy trình 7 bước + mục chờ điền, không nút giả', async ({ page }) => {
+    test.skip(!process.env.SETT_E2E_PASSWORD, 'Thiếu env SETT_E2E_PASSWORD — bỏ qua test login đúng');
+    await page.goto('/huong-dan');
+    await expect(page.getByRole('heading', { name: 'Hướng dẫn bệnh nhân' })).toBeVisible();
+    const root = page.getByTestId('patient-guide');
+    // 4 mục hub.
+    await expect(root).toContainText('Trước khi khám');
+    await expect(root).toContainText('Nằm viện và thăm bệnh');
+    await expect(root).toContainText('Bảo hiểm y tế — theo Nghị định 188/2025');
+    await expect(root).toContainText('Câu hỏi thường gặp và liên hệ');
+    // Giấy tờ mang theo + quy trình 7 bước (nguồn Bạc Hà).
+    await expect(root).toContainText('Căn cước / căn cước công dân');
+    await expect(root).toContainText('Bước 1: Lấy số thứ tự tại quầy lễ tân.');
+    await expect(root).toContainText('Bước 7: Lĩnh thuốc BHYT.');
+    // BHYT NĐ 188/2025: VNeID mức 2, thẻ điện tử/bản giấy, trẻ <6 tuổi, cấp cứu.
+    await expect(root).toContainText('VNeID');
+    await expect(root).toContainText('Thẻ BHYT bản điện tử hoặc bản giấy');
+    await expect(root).toContainText('Trẻ em dưới 6 tuổi');
+    await expect(root).toContainText('Cấp cứu');
+    // 9 mục chờ bệnh viện điền — hiển thị rõ, không số giả.
+    await expect(root).toContainText('Chưa có thông tin — chờ bệnh viện cung cấp');
+    await expect(page.getByTestId('pending-gio-tham-benh')).toBeVisible();
+    await expect(page.getByTestId('pending-sdt-tung-khoa')).toBeVisible();
+    await expect(page.getByTestId('pending-dia-chi')).toBeVisible();
+    await expect(root).toContainText('Tổng số mục đang chờ bệnh viện cung cấp trên trang này: 9');
+    // Ngày cập nhật + nguồn + giới hạn thật.
+    await expect(root).toContainText('Cập nhật ngày 12/12/2026');
+    await expect(root).toContainText('Nghị định 188/2025');
+    await expect(root).toContainText('không tra cứu được mức hưởng');
+    await expect(root).toContainText('không thay thế tư vấn y khoa');
+    // Không số điện thoại giả (không link tel:) và không nút ghi/thanh toán.
+    await expect(page.locator('a[href^="tel:"]')).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Thanh toán', exact: true })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Đặt lịch', exact: true })).toHaveCount(0);
+  });
+
+  test('mục lục anchor điều hướng đúng section + nav Shell có mục mới', async ({ page }) => {
+    test.skip(!process.env.SETT_E2E_PASSWORD, 'Thiếu env SETT_E2E_PASSWORD — bỏ qua test login đúng');
+    await page.goto('/huong-dan');
+    await page.getByRole('link', { name: '3. Bảo hiểm y tế (NĐ 188/2025)' }).click();
+    await expect(page).toHaveURL(/#bhyt$/);
+    await expect(page.locator('#bhyt')).toBeVisible();
+    // Nav Shell: mục "Hướng dẫn bệnh nhân" dẫn đúng route.
+    await expect(page.getByRole('link', { name: /Hướng dẫn bệnh nhân/ }).first()).toHaveAttribute(
+      'href',
+      '/huong-dan',
+    );
+  });
+});
