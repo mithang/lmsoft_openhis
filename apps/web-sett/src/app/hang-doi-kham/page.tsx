@@ -12,6 +12,8 @@ export const dynamic = 'force-dynamic';
  * Tự làm mới 30 giây + nút "Làm mới ngay" (kiểu Oracle Patient Queue
  * Refresh Now) + tìm nhanh theo tên/mã (keyword). "Gọi số" chỉ hiển thị
  * cục bộ, không ghi DB (sett-register BLOCKED-NO-API).
+ * Xuất CSV (tính năng #28, dot-19): nút "Xuất CSV" trong QueueBoard, chỉ
+ * các dòng đang hiển thị (đã lọc), thuần client-side, chống công thức ẩn.
  */
 export default async function HangDoiKhamPage() {
   const operator = await requireOperator();

@@ -19,6 +19,8 @@ export const dynamic = 'force-dynamic';
  * (zyh 01000, vào 16/10/2024, ra 24/10/2024, 8 ngày, đã xuất viện) nên
  * mọi số đều nhỏ là đúng dữ liệu thật. Không % lấp đầy/giường trống
  * (không endpoint giường trống), không doanh thu, không dự báo.
+ * Xuất CSV (tính năng #28, dot-19): nút "Xuất CSV" trong OpsDashboard,
+ * chỉ các dòng đang hiển thị, thuần client-side, chống công thức ẩn.
  */
 export default async function DashboardVanHanhPage() {
   const operator = await requireOperator();

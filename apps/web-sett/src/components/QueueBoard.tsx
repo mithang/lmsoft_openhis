@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { BlockedPanel } from './BlockedPanel';
+import { CsvExportButton } from './CsvExportButton';
+import { buildCsvDocument, csvFileName, queueRowsToSection } from '@/lib/csv-export';
 import { formatDateTimeVi } from '@/lib/money';
 import { deptLabel, filterQueueRows, groupQueueByDept, queueRowKey } from '@/lib/queue-board';
 import type { QueueRow } from '@/lib/queue-board';
@@ -136,6 +138,18 @@ export function QueueBoard() {
           {total !== null ? ` · Tổng ${total} ca chờ khám (dữ liệu thật từ Sett.API).` : ''}
         </p>
       </form>
+
+      {/* Xuất CSV — tính năng #28: chỉ các dòng ĐANG HIỂN THỊ (đã lọc theo từ khóa). */}
+      <CsvExportButton
+        csv={buildCsvDocument({
+          source: 'Bảng hàng đợi khám ngoại trú (/hang-doi-kham)',
+          sections: [queueRowsToSection(visibleRows)],
+        })}
+        fileName={csvFileName('hang-doi-kham')}
+        hasData={visibleRows.length > 0}
+        loading={loading}
+        error={error !== null}
+      />
 
       {error ? (
         <div className="mt-4">

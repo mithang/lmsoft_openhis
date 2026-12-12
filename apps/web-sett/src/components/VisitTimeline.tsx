@@ -4,6 +4,8 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { AppButton } from '@his-next/ui-web';
 import { BlockedPanel } from './BlockedPanel';
+import { CsvExportButton } from './CsvExportButton';
+import { buildCsvDocument, csvFileName, visitTimelineToSection } from '@/lib/csv-export';
 import { PrintButton, PrintFooter, PrintHeader } from './PrintButton';
 import { printSectionClassName } from '@/lib/print';
 import { BLOCKED_INTEGRATIONS } from '@/lib/blocked';
@@ -58,6 +60,8 @@ function sourceLabel(entry: VisitTimelineEntry): string {
  * rỗng ẩn khỏi bản in; disclaimer bản sao hiện dưới nút + ở đầu/cuối bản in.
  * Giới hạn lâm sàng (không chẩn đoán/ghi chú/vitals/đơn thuốc) đã ghi rõ
  * trên trang + ở cuối bản in.
+ * Xuất CSV (tính năng #28, dot-19): nút "Xuất CSV" cạnh nút in, chỉ các
+ * lần khám đang hiển thị, thuần client-side, chống công thức ẩn.
  */
 export function VisitTimeline() {
   const [code, setCode] = useState('');
@@ -187,6 +191,17 @@ export function VisitTimeline() {
             ) : null}
           </p>
           <PrintButton hasData={entries.length > 0} loading={loading} error={error !== null} />
+          {/* Xuất CSV — tính năng #28: các lần khám đang hiển thị, mới nhất lên đầu. */}
+          <CsvExportButton
+            csv={buildCsvDocument({
+              source: `Lịch sử khám ngoại trú (/lich-su-kham) — mã ${searchedCode}`,
+              sections: [visitTimelineToSection(entries)],
+            })}
+            fileName={csvFileName('lich-su-kham')}
+            hasData={entries.length > 0}
+            loading={loading}
+            error={error !== null}
+          />
 
           {entries.length === 0 ? (
             <div className={`mt-4 rounded-md border border-slate-200 bg-white p-4 ${printSectionClassName(0)}`}>

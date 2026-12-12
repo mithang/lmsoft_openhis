@@ -1,0 +1,259 @@
+/**
+ * Xuất CSV — tính năng #28 (Sett dot-19, nghiên cứu 2026-12-12 §3 #28).
+ *
+ * Thuần client-side, KHÔNG endpoint mới, KHÔNG BFF mới, KHÔNG endpoint ghi:
+ * chỉ xuất đúng dữ liệu đã fetch về và ĐANG HIỂN THỊ trên trang (dòng đã lọc
+ * theo từ khóa, không phải toàn bộ DB). File mở được bằng Excel (BOM UTF-8),
+ * kèm 3 dòng tiêu đề ghi nguồn trang + ngày giờ xuất (giờ Việt Nam).
+ *
+ * Chống công thức ẩn (formula injection — pattern Medicura/HealthOS, xem
+ * RESEARCH-FEATURES-4 §#28): ô bắt đầu bằng `=`, `+`, `-`, `@` (kể cả sau
+ * khoảng trắng đầu) được thêm tiền tố `'` để Excel coi là văn bản, không
+ * chạy công thức. Ô chứa `,`, `"`, xuống dòng thì bọc ngoặc kép theo RFC 4180.
+ *
+ * RIÊNG TƯ: file CSV chứa tên bệnh nhân — giao diện phải ghi rõ không gửi
+ * qua kênh không an toàn; KHÔNG có audit log phía server cho lần xuất (không
+ * endpoint ghi log nào trong 8+3) nên không giả vờ có audit — chỉ ghi rõ
+ * "file xuất từ máy này" trong tiêu đề file.
+ *
+ * File này KHÔNG chứa dữ liệu bệnh nhân/doanh nghiệp thật, không gọi API.
+ * Logic thuần để unit test được (vitest, môi trường node, không có window).
+ */
+
+import type { QueueRow } from './queue-board';
+import type { InHosRow, OpdRow } from './ops-dashboard';
+import type { VisitTimelineEntry } from './visit-timeline';
+
+/** Nhãn nút xuất CSV dùng chung cho 4 trang. */
+export const CSV_BUTTON_LABEL = 'Xuất CSV';
+
+/** Cảnh báo riêng tư bắt buộc: hiện ngay dưới nút xuất trên giao diện. */
+export const CSV_WARNING =
+  'File CSV chứa tên bệnh nhân — chỉ lưu trên máy làm việc, không gửi qua kênh không an toàn ' +
+  '(email cá nhân, tin nhắn công khai, USB lạ). File xuất từ máy này, không có nhật ký xuất phía máy chủ.';
+
+/** Ghi chú khi nút xuất bị vô hiệu vì chưa có dòng nào đang hiển thị. */
+export const CSV_EMPTY_NOTE = 'Chưa có dữ liệu để xuất — chỉ xuất các dòng đang hiển thị trên trang này.';
+
+/** Một bảng trong file CSV: tiêu đề khối + tiêu đề cột + các dòng (giá trị thô). */
+export interface CsvSection {
+  title: string;
+  headers: string[];
+  rows: unknown[][];
+}
+
+/** Ngày giờ xuất định dạng vi-VN, múi giờ Asia/Ho_Chi_Minh. */
+export function formatExportTimestamp(date: Date): string {
+  return new Intl.DateTimeFormat('vi-VN', {
+    timeZone: 'Asia/Ho_Chi_Minh',
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    hour12: false,
+  }).format(date);
+}
+
+/**
+ * Escape một ô CSV: null/undefined -> ''; số giữ nguyên dạng số (Excel đọc
+ * được, không bị coi là công thức); chuỗi bắt đầu bằng `= + - @` (kể cả sau
+ * khoảng trắng/tab đầu) thêm tiền tố `'`; chuỗi chứa `, " \n \r` thì bọc
+ * ngoặc kép, ngoặc kép trong chuỗi nhân đôi (RFC 4180).
+ */
+export function escapeCsvCell(value: unknown): string {
+  if (value === null || value === undefined) return '';
+  if (typeof value === 'number') return Number.isFinite(value) ? String(value) : '';
+  if (typeof value === 'boolean') return value ? 'Có' : 'Không';
+  let s = String(value);
+  if (/^[\s]*[=+\-@]/.test(s)) s = `'${s}`;
+  if (/[",\n\r]/.test(s)) return `"${s.replace(/"/g, '""')}"`;
+  return s;
+}
+
+/** Một dòng CSV từ các ô đã escape, nối bằng dấu phẩy. */
+export function csvLine(cells: unknown[]): string {
+  return cells.map(escapeCsvCell).join(',');
+}
+
+/**
+ * Dựng toàn bộ nội dung file CSV: BOM UTF-8 (Excel mở đúng tiếng Việt) +
+ * 3 dòng tiêu đề `# ...` (nguồn trang, ngày giờ xuất giờ Việt Nam, phạm vi
+ * chỉ các dòng đang hiển thị) + từng khối: dòng `# <tiêu đề khối>`, dòng tiêu
+ * đề cột, các dòng dữ liệu. Khối 0 dòng bị bỏ qua (không xuất khối rỗng);
+ * mọi khối đều rỗng -> chỉ còn phần tiêu đề (nút xuất đã disabled ở UI).
+ */
+export function buildCsvDocument(args: {
+  source: string;
+  exportedAt?: Date;
+  sections: CsvSection[];
+}): string {
+  const exportedAt = args.exportedAt ?? new Date();
+  const lines: string[] = [
+    `# Xuất từ: ${args.source}`,
+    `# Ngày giờ xuất: ${formatExportTimestamp(exportedAt)} (giờ Việt Nam)`,
+    '# Chỉ gồm các dòng đang hiển thị trên trang lúc xuất — file xuất từ máy này, không có nhật ký xuất phía máy chủ.',
+  ];
+  for (const section of args.sections) {
+    if (section.rows.length === 0) continue;
+    lines.push('');
+    lines.push(`# ${section.title}`);
+    lines.push(csvLine(section.headers));
+    for (const row of section.rows) lines.push(csvLine(row));
+  }
+  return `\uFEFF${lines.join('\r\n')}\r\n`;
+}
+
+/** Tên file gợi ý: <tên trang>_<yyyy-MM-dd_HHmm>.csv (giờ Việt Nam). */
+export function csvFileName(pageSlug: string, date = new Date()): string {
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Ho_Chi_Minh',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  }).formatToParts(date);
+  const get = (type: string) => parts.find((p) => p.type === type)?.value ?? '';
+  const slug = pageSlug.trim().replace(/[^a-z0-9-]+/gi, '-');
+  return `${slug}_${get('year')}-${get('month')}-${get('day')}_${get('hour')}${get('minute')}.csv`;
+}
+
+/**
+ * Nút xuất chỉ BẬT khi có dòng đang hiển thị, không loading, không lỗi.
+ * Khi rỗng: nút vẫn render nhưng disabled kèm CSV_EMPTY_NOTE — KHÔNG xuất
+ * file rỗng, không xuất dữ liệu không hiển thị.
+ */
+export function shouldEnableCsvExport(args: { hasData: boolean; loading: boolean; error: boolean }): boolean {
+  return args.hasData && !args.loading && !args.error;
+}
+
+/**
+ * Tải file CSV về máy người dùng (tạo Blob + thẻ <a> tạm, thuần client-side).
+ * Trả false khi không có document/window (vd unit test node) — không ném lỗi.
+ */
+export function downloadCsv(fileName: string, content: string): boolean {
+  if (typeof document === 'undefined' || typeof URL === 'undefined' || typeof URL.createObjectURL !== 'function') {
+    return false;
+  }
+  const blob = new Blob([content], { type: 'text/csv;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = fileName;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  return true;
+}
+
+/** Giá trị thô Sett.API -> chuỗi hiển thị trong CSV: null -> '' (ô trống). */
+function text(v: string | number | null | undefined): string | number | '' {
+  if (v === null || v === undefined) return '';
+  return v;
+}
+
+/** Hàng đợi #3: đúng các dòng ĐANG HIỂN THỊ (đã lọc theo từ khóa ở component). */
+export function queueRowsToSection(rows: QueueRow[]): CsvSection {
+  return {
+    title: 'Bảng hàng đợi khám ngoại trú',
+    headers: ['Số thứ tự', 'Họ tên', 'Số khám bệnh', 'Số bệnh án', 'Khoa', 'Bác sĩ', 'Giờ đăng ký', 'Loại khám', 'Đối tượng'],
+    rows: rows.map((r) => [
+      text(r.queno),
+      text(r.brxm),
+      text(r.mzh),
+      text(r.blh),
+      text(r.ksmc),
+      text(r.ysxm),
+      text(r.ghsj),
+      text(r.mjzbzValue ?? r.mjzbz),
+      text(r.brxzmc),
+    ]),
+  };
+}
+
+/** Dashboard vận hành #11: 2 khối — ca chờ khám ngoại trú + BN nội trú đang hiển thị. */
+export function opsDashboardToSections(opdRows: OpdRow[], inHosRows: InHosRow[]): CsvSection[] {
+  return [
+    {
+      title: 'Ngoại trú — đang chờ khám',
+      headers: ['Họ tên', 'Số khám bệnh', 'Khoa', 'Bác sĩ', 'Số thứ tự', 'Giờ đăng ký', 'Trạng thái'],
+      rows: opdRows.map((r) => [
+        text(r.brxm),
+        text(r.mzh),
+        text(r.ksmc),
+        text(r.ysxm),
+        text(r.queno),
+        text(r.ghsj),
+        text(r.mjzbzValue ?? r.mjzbz),
+      ]),
+    },
+    {
+      title: 'Nội trú',
+      headers: ['Họ tên', 'Số nhập viện', 'Khu/buồng', 'Giường', 'Ngày vào viện', 'Ngày ra viện', 'Số ngày nằm', 'Trạng thái'],
+      rows: inHosRows.map((r) => [
+        text(r.xm),
+        text(r.zyh),
+        text(r.bqmc),
+        text(r.cw),
+        text(r.ryrq),
+        text(r.cyrq),
+        text(r.zyts),
+        r.zybz === '3' ? 'Đã xuất viện (mã 3)' : text(r.zybz),
+      ]),
+    },
+  ];
+}
+
+/** Timeline #6: các lần khám ngoại trú đang hiển thị, mới nhất lên đầu như trên trang. */
+export function visitTimelineToSection(entries: VisitTimelineEntry[]): CsvSection {
+  return {
+    title: 'Lịch sử khám ngoại trú',
+    headers: [
+      'Ngày đăng ký',
+      'Họ tên',
+      'Số khám bệnh',
+      'Số bệnh án',
+      'Khoa',
+      'Bác sĩ',
+      'Số thứ tự',
+      'Phí khám (ghf) VND',
+      'Phí chẩn đoán (zlf) VND',
+      'Tổng phí VND',
+      'Đối tượng',
+      'Trạng thái',
+    ],
+    rows: entries.map((e) => [
+      text(e.visitDate),
+      text(e.name),
+      text(e.mzh),
+      text(e.blh),
+      text(e.ksmc),
+      text(e.ysxm),
+      text(e.queno),
+      text(e.ghf),
+      text(e.zlf),
+      e.ghf === null && e.zlf === null ? '' : (e.ghf ?? 0) + (e.zlf ?? 0),
+      text(e.brxzmc ?? e.brxz),
+      text(e.mjzbzValue ?? e.mjzbz),
+    ]),
+  };
+}
+
+/**
+ * Bảng tra cứu #2: cột = hợp các key Sett.API trả về (thứ tự xuất hiện),
+ * giống cách AppTable render — không đoán trước tên cột. Giá trị thô, số
+ * giữ dạng số, null -> ô trống.
+ */
+export function genericRowsToSection(title: string, rows: Record<string, unknown>[]): CsvSection {
+  const keys: string[] = [];
+  for (const r of rows) for (const k of Object.keys(r)) if (!keys.includes(k)) keys.push(k);
+  return {
+    title,
+    headers: keys,
+    rows: rows.map((r) => keys.map((k) => text(r[k] as string | number | null | undefined))),
+  };
+}

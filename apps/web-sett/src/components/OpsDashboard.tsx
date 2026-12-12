@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppButton } from '@his-next/ui-web';
+import { CsvExportButton } from './CsvExportButton';
+import { buildCsvDocument, csvFileName, opsDashboardToSections } from '@/lib/csv-export';
 import { formatDateTimeVi } from '@/lib/money';
 import {
   summarizeInHos,
@@ -119,6 +121,18 @@ export function OpsDashboard() {
           {lastUpdated ? ` Cập nhật lần cuối: ${lastUpdated.toLocaleString('vi-VN')}.` : ''}
         </p>
       </div>
+
+      {/* Xuất CSV — tính năng #28: danh sách ca chờ khám + BN nội trú đang hiển thị. */}
+      <CsvExportButton
+        csv={buildCsvDocument({
+          source: 'Dashboard vận hành (/dashboard-van-hanh)',
+          sections: opsDashboardToSections(opdRows ?? [], inHosRows ?? []),
+        })}
+        fileName={csvFileName('dashboard-van-hanh')}
+        hasData={(opdRows?.length ?? 0) + (inHosRows?.length ?? 0) > 0}
+        loading={loading}
+        error={opdError !== null || inHosError !== null}
+      />
 
       {wallMode ? (
         <p className="mt-2 text-sm font-semibold text-slate-800">

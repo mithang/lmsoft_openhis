@@ -3,6 +3,8 @@
 import { useState } from 'react';
 import { AppButton, AppTable } from '@his-next/ui-web';
 import { BlockedPanel } from './BlockedPanel';
+import { CsvExportButton } from './CsvExportButton';
+import { buildCsvDocument, csvFileName, genericRowsToSection } from '@/lib/csv-export';
 import { PrintButton, PrintFooter, PrintHeader } from './PrintButton';
 import { hasPrintableData, printSectionClassName } from '@/lib/print';
 import { BLOCKED_INTEGRATIONS } from '@/lib/blocked';
@@ -44,6 +46,8 @@ function blockedById(id: string) {
  * (components/PrintButton.tsx) — chỉ BẬT khi ít nhất một khối có dữ liệu
  * thật; khối 0 dòng ẩn khỏi bản in (print-empty-section); disclaimer bản sao
  * hiện dưới nút + ở đầu/cuối bản in.
+ * Xuất CSV (tính năng #28, dot-19): nút "Xuất CSV" cạnh nút in, chỉ các
+ * khối kết quả đang hiển thị (khối 0 dòng không xuất), thuần client-side.
  */
 export function PatientLookup({ initialCode = '' }: { initialCode?: string }) {
   const [code, setCode] = useState(initialCode);
@@ -231,6 +235,27 @@ export function PatientLookup({ initialCode = '' }: { initialCode?: string }) {
             7002 qua BFF — phần nào không có bản ghi khớp thì hiển thị rỗng thật, không phải lỗi).
           </p>
           <PrintButton hasData={hasPrintData} loading={loading} error={error !== null} />
+          {/* Xuất CSV — tính năng #28: các khối kết quả đang hiển thị (khối 0 dòng không xuất). */}
+          <CsvExportButton
+            csv={buildCsvDocument({
+              source: `Tra cứu bệnh nhân (/tra-cuu-benh-nhan) — mã ${searchedCode}`,
+              sections: [
+                ...SECTION_ORDER.map((s) =>
+                  genericRowsToSection(SECTION_META[s].title, sections[s].rows as Record<string, unknown>[]),
+                ),
+                ...(orderDetail
+                  ? [genericRowsToSection(`Chi tiết đơn hàng — ${orderDetail.orderNo}`, orderDetail.rows as Record<string, unknown>[])]
+                  : []),
+                ...(lisDetail
+                  ? [genericRowsToSection(`Chi tiết báo cáo xét nghiệm — số phiếu ${lisDetail.sqdh}`, lisDetail.rows as Record<string, unknown>[])]
+                  : []),
+              ],
+            })}
+            fileName={csvFileName('tra-cuu-benh-nhan')}
+            hasData={hasPrintData}
+            loading={loading}
+            error={error !== null}
+          />
 
           <section
             data-testid="section-registration"
