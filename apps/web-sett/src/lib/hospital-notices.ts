@@ -78,7 +78,7 @@ export const HOSPITAL_NOTICES: HospitalNotice[] = [
   },
 ];
 
-/** 2 tin mới nhất — dashboard chỉ hiện tối đa 2 tin (đúng số tin mẫu hiện có). */
+/** 3 tin mới nhất — dashboard #46 hiện tối đa 3 tin (hiện chỉ có 2 tin mẫu nên trả 2). */
 export function latestNotices(count = 2): HospitalNotice[] {
   return HOSPITAL_NOTICES.slice(0, count);
 }
