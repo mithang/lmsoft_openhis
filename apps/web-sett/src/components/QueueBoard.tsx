@@ -97,11 +97,12 @@ export function QueueBoard() {
         className="flex flex-col gap-3 rounded-md border border-slate-200 bg-white p-4"
       >
         <label className="flex min-w-0 flex-col gap-1 text-sm font-medium text-slate-800">
-          Tìm nhanh theo tên / số khám bệnh / số bệnh án
+          Tìm nhanh theo tên / số khám bệnh / số bệnh án / mã pinyin
           <input
             value={keyword}
             onChange={(e) => setKeyword(e.target.value)}
-            placeholder="Ví dụ: A Binh, 2410120860003..."
+            placeholder="Ví dụ: A Binh, AB (mã pinyin), 2410120860003..."
+            aria-label="Tìm nhanh theo tên, số khám bệnh, số bệnh án hoặc mã pinyin"
             className="min-h-[44px] min-w-0 rounded-md border border-slate-300 px-3 text-base outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-600"
           />
         </label>

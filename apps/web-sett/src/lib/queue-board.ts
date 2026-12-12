@@ -17,6 +17,9 @@ export interface QueueRow {
   brxzmc?: string | null;
   zjh?: string | null;
   queno?: number | null;
+  /** Mã pinyin/tên viết tắt của bệnh nhân (vd "AB" cho "A Binh") — proc
+   * OutPatientRegistrationQuery LIKE theo py, Sett.API trả về trong dòng. */
+  py?: string | null;
 }
 
 export interface QueueGroup {
@@ -51,12 +54,15 @@ export function groupQueueByDept(rows: QueueRow[]): QueueGroup[] {
   return groups;
 }
 
-/** Lọc nhanh theo tên bệnh nhân / mã khám (mzh) / số bệnh án (blh), không phân biệt hoa thường. */
+/** Lọc nhanh theo tên bệnh nhân / mã khám (mzh) / số bệnh án (blh) / mã pinyin
+ * (py, vd "AB" cho "A Binh"), không phân biệt hoa thường. Khớp py ở client
+ * là bắt buộc: BFF đã trả dòng khớp py từ proc, nhưng lọc cũ chỉ xét
+ * brxm/mzh/blh nên "AB" bị loại khỏi danh sách đang hiển thị. */
 export function filterQueueRows(rows: QueueRow[], keyword: string): QueueRow[] {
   const q = keyword.trim().toLowerCase();
   if (q === '') return rows;
   return rows.filter((r) =>
-    [r.brxm, r.mzh, r.blh].some((v) => (v ?? '').toLowerCase().includes(q)),
+    [r.brxm, r.mzh, r.blh, r.py].some((v) => (v ?? '').toLowerCase().includes(q)),
   );
 }
 

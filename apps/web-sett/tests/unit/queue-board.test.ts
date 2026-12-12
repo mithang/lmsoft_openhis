@@ -14,6 +14,7 @@ const REAL_ROW: QueueRow = {
   mjzbzValue: '普通门诊',
   brxzmc: 'Tu chi tra',
   queno: 3,
+  py: 'AB',
 };
 
 describe('queue-board.ts — nhóm theo khoa + sắp xếp + lọc (tính năng #3)', () => {
@@ -39,13 +40,27 @@ describe('queue-board.ts — nhóm theo khoa + sắp xếp + lọc (tính năng 
     expect(groups[0]?.rows.map((r) => r.queno)).toEqual([1, null]);
   });
 
-  it('lọc theo tên / mzh / blh, không phân biệt hoa thường; từ khóa rỗng trả tất cả', () => {
-    const rows: QueueRow[] = [REAL_ROW, { ...REAL_ROW, mzh: '999', brxm: 'Nguyen Van C', blh: 'BLH-7' }];
+  it('lọc theo tên / mzh / blh / mã pinyin, không phân biệt hoa thường; từ khóa rỗng trả tất cả', () => {
+    const rows: QueueRow[] = [REAL_ROW, { ...REAL_ROW, mzh: '999', brxm: 'Nguyen Van C', blh: 'BLH-7', py: 'NVC' }];
     expect(filterQueueRows(rows, 'a binh')).toHaveLength(1);
     expect(filterQueueRows(rows, '2410120860003')).toHaveLength(1);
     expect(filterQueueRows(rows, 'blh-7')).toHaveLength(1);
     expect(filterQueueRows(rows, 'khong-co')).toHaveLength(0);
     expect(filterQueueRows(rows, '  ')).toHaveLength(2);
+  });
+
+  it('lọc theo mã pinyin: "AB" khớp A Binh (py "AB"), "ab" thường cũng khớp; dòng không có py thì không khớp "AB"', () => {
+    const rows: QueueRow[] = [
+      REAL_ROW,
+      { ...REAL_ROW, mzh: '999', brxm: 'Nguyen Van C', blh: 'BLH-7', py: 'NVC' },
+      { ...REAL_ROW, mzh: '998', brxm: 'Tran Thi D', blh: 'BLH-8', py: null },
+    ];
+    // "AB" là substring của "A Binh"? Không — "a binh" không chứa "ab" liền nhau,
+    // nên chỉ py mới khớp: đây chính là lỗi cũ (dòng khớp ở proc bị lọc client loại).
+    expect(filterQueueRows(rows, 'AB').map((r) => r.mzh)).toEqual(['2410120860003']);
+    expect(filterQueueRows(rows, 'ab').map((r) => r.mzh)).toEqual(['2410120860003']);
+    expect(filterQueueRows(rows, 'nvc').map((r) => r.mzh)).toEqual(['999']);
+    expect(filterQueueRows(rows, 'ttd')).toHaveLength(0);
   });
 
   it('danh sách rỗng -> không nhóm nào; deptLabel giữ nguyên chữ Trung mjzbzValue', () => {
