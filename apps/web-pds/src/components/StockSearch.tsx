@@ -1,0 +1,347 @@
+'use client';
+
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { AppButton, AppTable } from '@his-next/ui-web';
+
+/**
+ * Tra cứu tồn kho thuốc — dữ liệu THẬT qua BFF /api/pds/stock (dot-73 #82).
+ * Pattern Willow Inventory / PIS: tồn theo 3 trục kho → thuốc → (lô/hạn);
+ * 2 cảnh báo đọc được ngay trên bảng (sắp hết hàng = khả dụng <= ngưỡng).
+ * FEFO là quy tắc sắp xếp hiển thị — NHƯNG API không trả lô/hạn dùng nên
+ * trang này KHÔNG sắp xếp FEFO được và KHÔNG có lịch sử nhập/xuất của lô
+ * (ghi rõ ở cuối trang + trong response `notes`).
+ * Bấm "Xem" 1 dòng → chi tiết thuốc + bộ phận nhà thuốc đã ủy quyền cho thuốc
+ * đó (qua /api/pds/pharmacy-departments, ypId thật từ danh mục).
+ */
+interface StockRow {
+  ypCode: string;
+  ypmc: string;
+  lyyf: string;
+  lyyfmc: string;
+  kscl: number;
+  djsl: number;
+  kysl: number;
+  ypId: number | null;
+  ypgg: string | null;
+  zxdw: string | null;
+  ycmc: string | null;
+  lsj: number | null;
+  py: string | null;
+}
+
+interface StockPage {
+  rows: StockRow[];
+  total: number;
+  page: number;
+  pageSize: number;
+  totalPages: number;
+  kho: { code: string; name: string };
+  pharmacies: { code: string; name: string }[];
+  counts: { medicinesTotal: number; stockRows: number; low: number; zero: number; frozen: number };
+  lowThreshold: number;
+  notes: string[];
+}
+
+interface DeptRow {
+  yfbmId: number | null;
+  yfbmmc: string | null;
+  yfbmCode: string | null;
+  mzzybz: string | null;
+  yjbmjb: number | null;
+  ksCode: string | null;
+  zt: string | null;
+}
+
+const PAGE_SIZE = 15;
+
+export function StockSearch() {
+  const [yfbm, setYfbm] = useState('00000018');
+  const [keyword, setKeyword] = useState('');
+  const [appliedKeyword, setAppliedKeyword] = useState('');
+  const [lowOnly, setLowOnly] = useState(false);
+  const [lowThreshold, setLowThreshold] = useState(10);
+  const [data, setData] = useState<StockPage | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [selected, setSelected] = useState<StockRow | null>(null);
+  const [depts, setDepts] = useState<DeptRow[] | null>(null);
+  const [deptLoading, setDeptLoading] = useState(false);
+  const [deptError, setDeptError] = useState<string | null>(null);
+  const seqRef = useRef(0);
+
+  const load = useCallback(async (fb: string, q: string, low: boolean, th: number, p: number) => {
+    const seq = ++seqRef.current;
+    const isLatest = () => seq === seqRef.current;
+    setLoading(true);
+    setError(null);
+    try {
+      const qs = new URLSearchParams({
+        yfbm: fb,
+        keyword: q,
+        lowOnly: low ? '1' : '0',
+        lowThreshold: String(th),
+        page: String(p),
+        pageSize: String(PAGE_SIZE),
+      });
+      const res = await fetch(`/api/pds/stock?${qs.toString()}`);
+      const json = (await res.json()) as { ok: boolean; error?: string } & Partial<StockPage>;
+      if (!isLatest()) return;
+      if (!json.ok) setError(json.error ?? 'Không tải được tồn kho');
+      else setData(json as StockPage);
+    } catch {
+      if (isLatest()) setError('Không kết nối được máy chủ BFF, vui lòng thử lại');
+    } finally {
+      if (isLatest()) setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void load('00000018', '', false, 10, 1);
+  }, [load]);
+
+  function onSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setAppliedKeyword(keyword);
+    setSelected(null);
+    setDepts(null);
+    void load(yfbm, keyword, lowOnly, lowThreshold, 1);
+  }
+
+  function onPage(p: number) {
+    void load(yfbm, appliedKeyword, lowOnly, lowThreshold, p);
+  }
+
+  async function onViewDetail(row: StockRow) {
+    setSelected(row);
+    setDepts(null);
+    setDeptError(null);
+    if (row.ypId == null) return;
+    setDeptLoading(true);
+    try {
+      const res = await fetch(`/api/pds/pharmacy-departments?ypId=${row.ypId}`);
+      const json = (await res.json()) as { ok: boolean; error?: string; rows?: DeptRow[] };
+      if (!json.ok) setDeptError(json.error ?? 'Không tải được bộ phận nhà thuốc');
+      else setDepts(json.rows ?? []);
+    } catch {
+      setDeptError('Không kết nối được máy chủ BFF, vui lòng thử lại');
+    } finally {
+      setDeptLoading(false);
+    }
+  }
+
+  const khoName = data?.kho.name ?? '';
+  const threshold = data?.lowThreshold ?? lowThreshold;
+
+  return (
+    <div className="mt-4">
+      <form onSubmit={onSubmit} className="flex flex-col gap-4 rounded-md border border-slate-200 bg-white p-4" role="search">
+        <div className="grid gap-4 md:grid-cols-2">
+          <label className="flex flex-col gap-1 text-sm font-medium text-slate-800">
+            Kho / nhà thuốc (yfbm)
+            <select
+              value={yfbm}
+              onChange={(e) => setYfbm(e.target.value)}
+              className="min-h-[44px] rounded-md border border-slate-300 px-3 text-base outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-600"
+            >
+              {(data?.pharmacies ?? [
+                { code: '00000018', name: 'Nha thuoc Y hoc co truyen' },
+                { code: '00000019', name: 'Nha thuoc Tay y' },
+                { code: '00000020', name: 'Kho thuoc Tay y' },
+                { code: '00000021', name: 'Kho thuoc Y hoc co truyen' },
+              ]).map((p) => (
+                <option key={p.code} value={p.code}>
+                  {p.name} ({p.code})
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="flex flex-col gap-1 text-sm font-medium text-slate-800">
+            Từ khóa (tên / mã / mã PY)
+            <input
+              value={keyword}
+              onChange={(e) => setKeyword(e.target.value)}
+              placeholder="Ví dụ: Hong hoa, 01002022"
+              className="min-h-[44px] rounded-md border border-slate-300 px-3 text-base outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-600"
+            />
+          </label>
+          <label className="flex items-center gap-2 text-sm font-medium text-slate-800">
+            <input
+              type="checkbox"
+              checked={lowOnly}
+              onChange={(e) => setLowOnly(e.target.checked)}
+              className="h-5 w-5 accent-teal-700"
+            />
+            Chỉ thuốc sắp hết hàng (khả dụng ≤ ngưỡng)
+          </label>
+          <label className="flex flex-col gap-1 text-sm font-medium text-slate-800">
+            Ngưỡng sắp hết (đơn vị nhỏ)
+            <input
+              type="number"
+              min={0}
+              max={10000}
+              value={lowThreshold}
+              onChange={(e) => setLowThreshold(Math.max(0, Number(e.target.value) || 0))}
+              className="min-h-[44px] rounded-md border border-slate-300 px-3 text-base outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-600"
+            />
+          </label>
+        </div>
+        <div>
+          <AppButton type="submit" disabled={loading}>
+            {loading ? 'Đang tải…' : 'Tra cứu tồn kho'}
+          </AppButton>
+        </div>
+      </form>
+
+      {error ? (
+        <div role="alert" className="mt-4 rounded-md border border-red-200 bg-red-50 p-4 text-sm text-red-800" data-testid="stock-error">
+          {error}
+        </div>
+      ) : null}
+
+      {data && !error ? (
+        <div className="mt-4">
+          <p className="text-sm text-slate-700" data-testid="stock-summary">
+            Kho <strong>{khoName}</strong> ({data.kho.code}) — tổng {data.counts.stockRows} thuốc có bản ghi tồn
+            trong {data.counts.medicinesTotal} thuốc danh mục · {data.counts.low} sắp hết (≤ {threshold}) ·{' '}
+            {data.counts.zero} hết hàng · {data.counts.frozen} có số đóng băng.
+          </p>
+          <p className="mt-1 text-sm text-slate-600" data-testid="stock-pageinfo">
+            Trang {data.page} / {data.totalPages} — tổng {data.total} dòng khớp lọc.
+          </p>
+          <div className="mt-3">
+            <AppTable<StockRow>
+              caption="Danh sách tồn kho thuốc"
+              columns={[
+                { key: 'ypCode', header: 'Mã thuốc', render: (r) => <span className="whitespace-nowrap font-mono">{r.ypCode}</span> },
+                {
+                  key: 'ypmc',
+                  header: 'Tên thuốc',
+                  render: (r) => (
+                    <span>
+                      {r.ypmc}
+                      {r.kysl === 0 ? (
+                        <span className="ml-2 rounded bg-red-100 px-2 py-0.5 text-xs font-semibold text-red-800">Hết hàng</span>
+                      ) : r.kysl <= threshold ? (
+                        <span className="ml-2 rounded bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-800">Sắp hết</span>
+                      ) : null}
+                    </span>
+                  ),
+                },
+                { key: 'ypgg', header: 'Quy cách', render: (r) => r.ypgg ?? '—' },
+                { key: 'zxdw', header: 'Đơn vị', render: (r) => r.zxdw ?? '—' },
+                { key: 'kscl', header: 'Tồn kho', align: 'right', render: (r) => r.kscl.toLocaleString('vi-VN') },
+                { key: 'djsl', header: 'Đóng băng', align: 'right', render: (r) => r.djsl.toLocaleString('vi-VN') },
+                { key: 'kysl', header: 'Khả dụng', align: 'right', render: (r) => r.kysl.toLocaleString('vi-VN') },
+                {
+                  key: 'detail',
+                  header: '',
+                  render: (r) => (
+                    <AppButton type="button" variant="secondary" onClick={() => void onViewDetail(r)}>
+                      Xem
+                    </AppButton>
+                  ),
+                },
+              ]}
+              rows={data.rows}
+              loading={loading}
+              emptyTitle="Không có thuốc nào khớp lọc"
+              emptyDescription={
+                lowOnly
+                  ? 'Không có thuốc nào khả dụng dưới ngưỡng ở kho này — không phải lỗi.'
+                  : 'Kho này chưa có bản ghi tồn cho thuốc khớp lọc, hoặc từ khóa không khớp tên/mã thuốc nào.'
+              }
+              getRowKey={(r) => `${r.lyyf}:${r.ypCode}`}
+            />
+          </div>
+          <div className="mt-3 flex items-center gap-3">
+            <AppButton type="button" variant="secondary" disabled={data.page <= 1 || loading} onClick={() => onPage(data.page - 1)}>
+              Trước
+            </AppButton>
+            <AppButton
+              type="button"
+              variant="secondary"
+              disabled={data.page >= data.totalPages || loading}
+              onClick={() => onPage(data.page + 1)}
+            >
+              Sau
+            </AppButton>
+          </div>
+        </div>
+      ) : null}
+
+      {selected ? (
+        <section aria-label="Chi tiết thuốc" className="mt-6 rounded-md border border-slate-200 bg-white p-4" data-testid="stock-detail">
+          <h2 className="text-lg font-bold text-slate-900">
+            {selected.ypmc} <span className="font-mono text-sm font-normal text-slate-600">({selected.ypCode})</span>
+          </h2>
+          <dl className="mt-2 grid gap-2 text-sm text-slate-700 sm:grid-cols-2">
+            <div>
+              <dt className="font-medium">Quy cách</dt>
+              <dd>{selected.ypgg ?? '—'}</dd>
+            </div>
+            <div>
+              <dt className="font-medium">Đơn vị (nhỏ nhất)</dt>
+              <dd>{selected.zxdw ?? '—'}</dd>
+            </div>
+            <div>
+              <dt className="font-medium">Nhà sản xuất (tên gốc)</dt>
+              <dd className="break-words">{selected.ycmc ?? '—'}</dd>
+            </div>
+            <div>
+              <dt className="font-medium">Giá bán lẻ (lsj)</dt>
+              <dd>{selected.lsj == null ? '—' : selected.lsj.toLocaleString('vi-VN')}</dd>
+            </div>
+            <div>
+              <dt className="font-medium">Tồn kho / Đóng băng / Khả dụng</dt>
+              <dd>
+                {selected.kscl.toLocaleString('vi-VN')} / {selected.djsl.toLocaleString('vi-VN')} /{' '}
+                {selected.kysl.toLocaleString('vi-VN')}
+              </dd>
+            </div>
+            <div>
+              <dt className="font-medium">Mã thuốc nội bộ (ypId)</dt>
+              <dd>{selected.ypId ?? '—'}</dd>
+            </div>
+          </dl>
+          <h3 className="mt-4 font-semibold text-slate-900">Bộ phận nhà thuốc đã ủy quyền cho thuốc này</h3>
+          {selected.ypId == null ? (
+            <p className="mt-1 text-sm text-slate-600">
+              Thuốc này không có ypId trong danh mục nên chưa tra được bộ phận nhà thuốc.
+            </p>
+          ) : deptLoading ? (
+            <p className="mt-1 text-sm text-slate-600">Đang tải bộ phận nhà thuốc…</p>
+          ) : deptError ? (
+            <p role="alert" className="mt-1 text-sm text-red-700">
+              {deptError}
+            </p>
+          ) : depts && depts.length === 0 ? (
+            <p className="mt-1 text-sm text-slate-600">
+              Thuốc này chưa được ủy quyền cho dược nào (danh sách rỗng thật — không phải lỗi).
+            </p>
+          ) : depts ? (
+            <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-slate-700" data-testid="stock-depts">
+              {depts.map((d) => (
+                <li key={d.yfbmCode ?? String(d.yfbmId)}>
+                  {d.yfbmmc} ({d.yfbmCode}) — ngoại trú/nội trú: {d.mzzybz ?? '—'}, cấp: {d.yjbmjb ?? '—'}, mã khoa:{' '}
+                  {d.ksCode ?? '—'}
+                </li>
+              ))}
+            </ul>
+          ) : null}
+          <p className="mt-4 text-sm text-slate-600">
+            Chưa có lịch sử nhập/xuất theo lô cho thuốc này: PDS.API không có endpoint trả lô, hạn dùng hay
+            lịch sử nhập/xuất — nhập/xuất/điều chỉnh/kiểm kê là ghi, chờ quyết #1.
+          </p>
+        </section>
+      ) : null}
+
+      {data?.notes ? (
+        <ul className="mt-4 list-disc space-y-1 pl-5 text-sm text-slate-600">
+          {data.notes.map((n) => (
+            <li key={n}>{n}</li>
+          ))}
+        </ul>
+      ) : null}
+    </div>
+  );
+}

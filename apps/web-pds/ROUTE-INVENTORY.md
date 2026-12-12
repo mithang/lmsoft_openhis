@@ -883,19 +883,19 @@ nội bộ đang chờ). `GetTokenbyProxy` giữ quirk gốc: code vẫn SUCCESS
 | 4 | Home — `Index` | **BLOCKED-NO-API** | Trang mặc định API — không phải dữ liệu dược. |
 | 5 | Hospitalization — `ZYTYInterface` | **BLOCKED-NO-API** | Trả thuốc nội trú — join `NewtouchHIS_Base.dbo.V_C_xt_yp`; cần token PDS.API. |
 | 6 | Outpatient — `SupplementPatientBaseInfo` | **BLOCKED-NO-API** | Bổ sung thông tin bệnh nhân ngoại trú — cần token PDS.API. |
-| 7 | PharmacyDepartment — `EmpowermentPharmacyDepartmentQuery` / `EmpowermentPharmacyDepartment` / `EmpowermentPharmacyDepartmentAndRemoveOld` | **BLOCKED-NO-API** | Ủy quyền dược — cần token PDS.API. |
+| 7 | PharmacyDepartment — `EmpowermentPharmacyDepartmentQuery` | **DONE (dot-73 #82)** | Bộ phận nhà thuốc theo ypId — BFF `/api/pds/pharmacy-departments` + trang `/tra-cuu-bo-phan-nha-thuoc` (probe ep6/ep9: ypId 980 → 2 dòng). `EmpowermentPharmacyDepartment` / `EmpowermentPharmacyDepartmentAndRemoveOld` (ghi) vẫn BLOCKED — chờ quyết #1. |
 | 8 | ResourcesOperate — `OutpatientBook` / `OutpatientBookModify` / `OutpatientCancelPartBook` / `OutpatientCancelAllBook` / `OutpatientCancelDjYpReturn` / `OutpatientCommit` / `OutpatientPartReturnBeforeDispensingMedicine` / `OutpatientCancelArrangement` / `HospitalizatiionReturnDispensingMedicine` (9) | **BLOCKED-NO-API** | Đặt / hủy / trả thuốc ngoại trú + nội trú — cần token PDS.API. |
-| 9 | Stock — `Query` / `PrepareMedicine` / `WithdrawalPreparation` / `PrepareMedicineReturn` / `WithdrawalPreparationReturn` (5) | **BLOCKED-NO-API** | Tồn kho + chuẩn bị thuốc — cần token PDS.API. BFF `/api/pds/inventory` trả 503 thay vì gọi. |
+| 9 | Stock — `Query` | **DONE (dot-73 #82)** | Tồn kho thuốc — BFF `/api/pds/stock` + trang `/tra-cuu-ton-kho` (app-token AuthCenter; probe ep1/ep12: kho 18 → 216/300 dòng; KHÔNG có lô/hạn dùng nên không lọc "sắp hết hạn", không có lịch sử nhập/xuất lô). `PrepareMedicine` / `WithdrawalPreparation` / `PrepareMedicineReturn` / `WithdrawalPreparationReturn` (ghi) vẫn BLOCKED — chờ quyết #1. BFF `/api/pds/inventory` (đường DrugStorage nội bộ) vẫn trả 503 — trang `/ton-kho` giữ BLOCKED như cũ. |
 | 10 | Test — `TestMultithreadTrans` / `TestEFDbTransaction` | **HARD-BAN** | Endpoint test transaction — không phải nghiệp vụ, không gọi. |
 | 11 | Values — `Get` / `Get(id)` / `Post` / `Put` / `Delete` (scaffold) | **HARD-BAN** | Controller scaffold mặc định — không phải dữ liệu dược. |
 | 12 | Zyypyz — `Yzzx` | **BLOCKED-NO-API** | Thực hiện y lệnh thuốc nội trú — cần token PDS.API. |
 
 ## 48. Tổng kết phân loại (536 action Web + 32 endpoint PDS.API)
 
-- **DONE: 4** (Login/Index, CheckLogin, OutLogin, Home/About) + 3 endpoint BFF AllowAnonymous (`CheckPwd`, `GetMediUsageList`, `GetDrugFormulationUsageList`).
+- **DONE: 4** (Login/Index, CheckLogin, OutLogin, Home/About) + 3 endpoint BFF AllowAnonymous (`CheckPwd`, `GetMediUsageList`, `GetDrugFormulationUsageList`) + 2 endpoint PDS.API dot-73 #82 (`Stock/query`, `PharmacyDepartment/EmpowermentPharmacyDepartmentQuery`).
 - **SHELL: 202** trang Next.js (32 route: `/`, `/login`, `/chon-co-so`, `/gioi-thieu` + 28 trang shell dược — xem `src/app/`).
 - **BLOCKED-JWT: 14** action Web (9 gọi Sett.API + UALogin + GetUALoginAddres + SwithOrg + SyncSysConfigParams + GetMenuList) + 2 endpoint Auth PDS.API.
-- **BLOCKED-NO-API: 314** action Web + 9 nhóm endpoint PDS.API (27 endpoint).
+- **BLOCKED-NO-API: 314** action Web + 8 nhóm endpoint PDS.API (25 endpoint; 2 endpoint đã DONE ở dot-73 #82).
 - **HARD-BAN: 2** (`testPrint/Index`, `GetAuthCode`) + Test/Values PDS.API (7 endpoint scaffold/test).
 - **Tổng: 536 action Web** — khớp 449 tự viết + 77 kế thừa Index/Form + 4 kế thừa Login + 6 kế thừa ClientsData.
 
