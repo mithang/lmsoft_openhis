@@ -1,15 +1,20 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getMenuList } from '@/lib/baseapi';
+import { getMenuListbyAppId } from '@/lib/baseapi';
+import { baseApiAppId } from '@/lib/env';
 import { getSession, SESSION_COOKIE } from '@/lib/session';
-import { blockKindExplainer, findBlocked } from '@/lib/blocked';
 
 /**
- * GET /api/menu — menu theo vai trò (ClientsData/GetModuleDataJson).
- *
- * TRẠNG THÁI THẬT: BLOCKED-JWT. BFF tương đương là BaseAPI
- * `POST api/system/GetMenuList` — cần JWT Bearer (401 “Xác thực token thất bại”
- * khi không có). BFF không tự mint JWT, không đoán credential. Route tồn tại để
- * các trang shell gọi và nhận đúng trạng thái chặn (không menu giả).
+ * GET /api/menu — menu thật theo AppId EMR (BaseAPI POST api/System/GetMenuListbyAppId).
+ * ĐÃ MỞ KHÓA ở dot-54 (#59, phần admin): BFF xin JWT theo user thật từ AuthCenter
+ * (GetUserToken, caller His.NextJS) rồi gọi kèm Bearer; token chỉ giữ ở server
+ * (cache in-memory theo user trong user-token.ts, tự xin lại theo exp 1h),
+ * KHÔNG BAO GIỜ trả token ra browser. UserId + OrganizeId lấy từ session
+ * server-side — KHÔNG BAO GIỜ lấy từ client/body request.
+ * Đã probe sống 2026-12-13: AppId EMR → code 10000, 17 node, tất cả zt=1.
+ * GIỚI HẠN THẬT: endpoint chỉ dùng được với user HospAdmin và trả toàn bộ
+ * module zt=1, KHÔNG lọc theo role — sidebar hiển thị ghi chú này; user thường
+ * vẫn dùng menu tĩnh cho tới khi #62 (BuildLoginStatusOpr → GetMenuList) xong.
+ * 401 khi chưa login. Không trả menu giả.
  */
 export async function GET(req: NextRequest) {
   const operator = getSession(req.cookies.get(SESSION_COOKIE)?.value);
@@ -17,22 +22,18 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ ok: false, error: 'Phiên đăng nhập không hợp lệ' }, { status: 401 });
   }
   try {
-    const menu = await getMenuList(operator);
-    return NextResponse.json({ ok: true, data: menu });
-  } catch (e) {
-    const blocked = findBlocked('menu');
-    return NextResponse.json(
-      {
-        ok: false,
-        blocked: true,
-        kind: 'BLOCKED-JWT',
-        error: 'Chưa kết nối được — chờ credential app nội bộ (BLOCKED-JWT)',
-        detail: blockKindExplainer('BLOCKED-JWT'),
-        cause: String(e),
-        endpoint: blocked?.endpoint ?? '',
-        unlock: blocked?.unlock ?? '',
+    const nodes = await getMenuListbyAppId(operator);
+    return NextResponse.json({
+      ok: true,
+      data: {
+        nodes,
+        total: nodes.length,
+        appId: baseApiAppId(),
+        organizeId: operator.topOrganizeId ?? operator.organizeId ?? null,
       },
-      { status: 503 },
-    );
+    });
+  } catch (e) {
+    const detail = e instanceof Error ? e.message : 'Lỗi máy chủ';
+    return NextResponse.json({ ok: false, error: 'Không tải được menu thật', detail }, { status: 502 });
   }
 }

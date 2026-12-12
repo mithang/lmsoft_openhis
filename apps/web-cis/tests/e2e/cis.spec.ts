@@ -9,7 +9,7 @@ import { expect, test } from '@playwright/test';
  * - /api/cis/patients khi đã login -> 503 BLOCKED-NO-API (không bệnh nhân giả).
  * - /api/cis/encounter khi đã login -> 503 BLOCKED-NO-API (không bệnh án giả).
  * - /api/cis/sett-query khi đã login -> 503 BLOCKED-JWT (token Sett.API).
- * - /api/menu khi đã login -> 503 BLOCKED-JWT.
+ * - /api/menu khi đã login -> 200, đúng 69 node thật (dot-54 #59, GetMenuListbyAppId).
  * - /api/connection-status khi đã login -> 200, 4 endpoint JWT đều blocked.
  *   LƯU Ý HARNESS: Playwright 1.55 `page.request`/`context.request` KHÔNG tự
  *   gắn cookie của browser context — các test API đã login phải gắn header
@@ -162,14 +162,17 @@ test.describe('CIS — shell + trạng thái chặn (đã login)', () => {
     expect(json.kind).toBe('BLOCKED-JWT');
   });
 
-  test('/api/menu khi đã login trả 503 BLOCKED-JWT', async ({ page, context }) => {
+  test('/api/menu khi đã login trả 200, đúng 69 node thật (dot-54 #59)', async ({ page, context }) => {
     const session = (await context.cookies()).find((c) => c.name === 'ohis_next_session');
     const res = await page.request.get('/api/menu', {
       headers: { Cookie: `ohis_next_session=${session?.value ?? ''}` },
     });
-    expect(res.status()).toBe(503);
-    const json = (await res.json()) as { kind: string };
-    expect(json.kind).toBe('BLOCKED-JWT');
+    expect(res.status()).toBe(200);
+    const json = (await res.json()) as { ok: boolean; data: { nodes: unknown[]; total: number; appId: string } };
+    expect(json.ok).toBe(true);
+    expect(json.data.total).toBe(69);
+    expect(json.data.appId).toBe('CIS');
+    expect(json.data.nodes).toHaveLength(69);
   });
 
   test('/api/connection-status khi đã login trả 200, 4 endpoint JWT đều blocked', async ({ page, context }) => {
