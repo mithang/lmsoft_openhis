@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { AppButton } from '@his-next/ui-web';
 import { BlockedPanel } from './BlockedPanel';
@@ -11,6 +11,14 @@ import { printSectionClassName } from '@/lib/print';
 import { BLOCKED_INTEGRATIONS } from '@/lib/blocked';
 import { formatDateTimeVi, formatVND } from '@/lib/money';
 import { dedupeRows, normalizeLookupCode, type Row } from '@/lib/patient-lookup';
+import { RecentLookups } from './RecentLookups';
+import {
+  clearRecentLookups,
+  loadRecentLookups,
+  nameFromRows,
+  recordRecentLookup,
+  type RecentLookup,
+} from '@/lib/recent-lookups';
 import {
   distinctMzhs,
   mergeVisitTimeline,
@@ -70,19 +78,19 @@ export function VisitTimeline() {
   const [searchedCode, setSearchedCode] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notes, setNotes] = useState<string[]>([]);
+  /** Lịch sử tra cứu gần đây (#27): lưu cục bộ, nạp sau mount (tránh SSR). */
+  const [recent, setRecent] = useState<RecentLookup[]>([]);
+  useEffect(() => {
+    setRecent(loadRecentLookups());
+  }, []);
 
   async function fetchJson(url: string): Promise<{ ok: boolean; data?: unknown; note?: string; error?: string }> {
     const res = await fetch(url);
     return (await res.json()) as { ok: boolean; data?: unknown; note?: string; error?: string };
   }
 
-  async function onSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    const c = normalizeLookupCode(code);
-    if (!c) {
-      setError('Nhập số thẻ (kh) hoặc số khám bệnh (mzh) để xem lịch sử khám.');
-      return;
-    }
+  /** Chạy tra cứu mới cho 1 mã (dùng chung cho submit form + chọn từ lịch sử gần đây). */
+  async function runLookup(c: string) {
     setLoading(true);
     setError(null);
     setEntries(null);
@@ -94,10 +102,10 @@ export function VisitTimeline() {
         timelineRegRecordCalls(c).map(async (call) => {
           try {
             const json = await fetchJson(call.url);
-            if (json.ok && Array.isArray(json.data)) return { rows: json.data as Row[], note: json.note ?? null };
-            return { rows: [] as Row[], note: json.note ?? json.error ?? null };
+            if (json.ok && Array.isArray(json.data)) return { rows: json.data as Row[], note: json.note ?? null, failed: false };
+            return { rows: [] as Row[], note: json.note ?? json.error ?? null, failed: false };
           } catch {
-            return { rows: [] as Row[], note: 'Không kết nối được máy chủ BFF cho hồ sơ đăng ký.' };
+            return { rows: [] as Row[], note: 'Không kết nối được máy chủ BFF cho hồ sơ đăng ký.', failed: true };
           }
         }),
       );
@@ -111,11 +119,11 @@ export function VisitTimeline() {
           try {
             const json = await fetchJson(call.url);
             if (json.ok && json.data && typeof json.data === 'object' && Array.isArray((json.data as { list?: unknown[] }).list)) {
-              return { rows: (json.data as { list: Row[] }).list, note: json.note ?? null };
+              return { rows: (json.data as { list: Row[] }).list, note: json.note ?? null, failed: false };
             }
-            return { rows: [] as Row[], note: json.note ?? json.error ?? null };
+            return { rows: [] as Row[], note: json.note ?? json.error ?? null, failed: false };
           } catch {
-            return { rows: [] as Row[], note: 'Không kết nối được máy chủ BFF cho đăng ký chờ khám.' };
+            return { rows: [] as Row[], note: 'Không kết nối được máy chủ BFF cho đăng ký chờ khám.', failed: true };
           }
         }),
       );
@@ -123,11 +131,45 @@ export function VisitTimeline() {
       setNotes(collectedNotes);
       setEntries(mergeVisitTimeline(regRecords, registrations));
       setSearchedCode(c);
+      // Lịch sử tra cứu gần đây (#27): chỉ ghi khi tra cứu đã chạy xong (kể
+      // cả 0 lần khám) và ít nhất một BFF đã trả lời — nếu TẤT CẢ đều lỗi
+      // kết nối thì tra cứu chưa chạy, không ghi lịch sử. BFF trả ok:false
+      // ở 1 pha (vd reg-record 502 kèm 40004 "không có bản ghi") vẫn là kết
+      // quả rỗng thật, không chặn ghi khi pha còn lại đã trả lời. Tên lấy
+      // từ hồ sơ đăng ký, null khi không có tên thật.
+      if ([...phase1, ...phase2].some((p) => !p.failed)) {
+        setRecent(
+          recordRecentLookup({ code: c, name: nameFromRows(regRecords), at: new Date().toISOString() }),
+        );
+      }
     } catch {
       setError('Không kết nối được máy chủ BFF, vui lòng thử lại');
     } finally {
       setLoading(false);
     }
+  }
+
+  async function onSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    const c = normalizeLookupCode(code);
+    if (!c) {
+      setError('Nhập số thẻ (kh) hoặc số khám bệnh (mzh) để xem lịch sử khám.');
+      return;
+    }
+    await runLookup(c);
+  }
+
+  /** Bấm 1 dòng trong "Tra cứu gần đây": điền mã + chạy LẠI tra cứu mới (dữ liệu tươi, không snapshot cũ). */
+  async function onSelectRecent(entry: RecentLookup) {
+    const c = normalizeLookupCode(entry.code);
+    if (!c) return;
+    setCode(c);
+    await runLookup(c);
+  }
+
+  function onClearRecent() {
+    clearRecentLookups();
+    setRecent([]);
   }
 
   const totalFees = entries ? entries.reduce((sum, e) => sum + (visitTotalFee(e) ?? 0), 0) : 0;
@@ -160,6 +202,11 @@ export function VisitTimeline() {
           </AppButton>
         </div>
       </form>
+
+      {/* Lịch sử tra cứu gần đây (#27): dropdown chung, lưu cục bộ trên máy này. */}
+      <div className="mt-4">
+        <RecentLookups lookups={recent} onSelect={onSelectRecent} onClear={onClearRecent} />
+      </div>
 
       {error ? (
         <div data-testid="visit-timeline-result" className="mt-4">

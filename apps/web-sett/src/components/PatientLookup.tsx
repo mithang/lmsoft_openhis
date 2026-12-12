@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { AppButton, AppTable } from '@his-next/ui-web';
 import { BlockedPanel } from './BlockedPanel';
 import { CsvExportButton } from './CsvExportButton';
@@ -10,6 +10,14 @@ import { hasPrintableData, printSectionClassName } from '@/lib/print';
 import { BLOCKED_INTEGRATIONS } from '@/lib/blocked';
 import { formatCountVi, formatDateTimeVi, formatDecimalVi, formatVND } from '@/lib/money';
 import { dedupeRows, lookupQuerySets, normalizeLookupCode, orderNoOf, sqdhOf, type Row } from '@/lib/patient-lookup';
+import { RecentLookups } from './RecentLookups';
+import {
+  clearRecentLookups,
+  loadRecentLookups,
+  nameFromRows,
+  recordRecentLookup,
+  type RecentLookup,
+} from '@/lib/recent-lookups';
 
 type SectionData = { rows: Row[]; note: string | null };
 type Sections = Record<string, SectionData>;
@@ -62,6 +70,11 @@ export function PatientLookup({ initialCode = '' }: { initialCode?: string }) {
   const [lisDetailError, setLisDetailError] = useState<string | null>(null);
   /** ywlx theo từng sqdh (1 ngoại trú / 2 nội trú) — chi tiết LIS bắt buộc đúng ywlx của dòng gốc. */
   const [lisYwlxBySqdh, setLisYwlxBySqdh] = useState<Record<string, '1' | '2'>>({});
+  /** Lịch sử tra cứu gần đây (#27): lưu cục bộ, nạp sau mount (tránh SSR). */
+  const [recent, setRecent] = useState<RecentLookup[]>([]);
+  useEffect(() => {
+    setRecent(loadRecentLookups());
+  }, []);
 
   const val = (v: unknown): string => {
     if (v === null || v === undefined) return '—';
@@ -82,13 +95,8 @@ export function PatientLookup({ initialCode = '' }: { initialCode?: string }) {
     return (await res.json()) as { ok: boolean; data?: unknown; note?: string; error?: string };
   }
 
-  async function onSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    const c = normalizeLookupCode(code);
-    if (!c) {
-      setError('Nhập mã thẻ (kh), số khám bệnh (mzh) hoặc số nhập viện (zyh) để tra cứu.');
-      return;
-    }
+  /** Chạy tra cứu mới cho 1 mã (dùng chung cho submit form + chọn từ lịch sử gần đây). */
+  async function runLookup(c: string) {
     setLoading(true);
     setError(null);
     setSections(null);
@@ -104,16 +112,16 @@ export function PatientLookup({ initialCode = '' }: { initialCode?: string }) {
         calls.map(async (call) => {
           try {
             const json = await fetchJson(call.url);
-            if (json.ok && Array.isArray(json.data)) return { section: call.section, rows: json.data as Row[], note: json.note ?? null, url: call.url };
+            if (json.ok && Array.isArray(json.data)) return { section: call.section, rows: json.data as Row[], note: json.note ?? null, url: call.url, failed: false };
             // BFF registration trả {list, pagination}; các BFF còn lại trả mảng.
             if (json.ok && json.data && typeof json.data === 'object' && Array.isArray((json.data as { list?: unknown[] }).list)) {
-              return { section: call.section, rows: (json.data as { list: Row[] }).list, note: json.note ?? null, url: call.url };
+              return { section: call.section, rows: (json.data as { list: Row[] }).list, note: json.note ?? null, url: call.url, failed: false };
             }
             // 40004 "không có bản ghi" đã được BFF chuyển thành [] ở 7/8 BFF;
             // reg-record trả 502 kèm code 40004 thì coi là rỗng thật, không phải lỗi chặn.
-            return { section: call.section, rows: [] as Row[], note: json.note ?? json.error ?? null, url: call.url };
+            return { section: call.section, rows: [] as Row[], note: json.note ?? json.error ?? null, url: call.url, failed: false };
           } catch {
-            return { section: call.section, rows: [] as Row[], note: 'Không kết nối được máy chủ BFF cho phần này.', url: call.url };
+            return { section: call.section, rows: [] as Row[], note: 'Không kết nối được máy chủ BFF cho phần này.', url: call.url, failed: true };
           }
         }),
       );
@@ -135,11 +143,49 @@ export function PatientLookup({ initialCode = '' }: { initialCode?: string }) {
       setLisYwlxBySqdh(ywlxMap);
       setSections(merged);
       setSearchedCode(c);
+      // Lịch sử tra cứu gần đây (#27): chỉ ghi khi tra cứu đã chạy xong (kể
+      // cả 0 dòng) và ít nhất một BFF đã trả lời — nếu TẤT CẢ các BFF đều
+      // lỗi kết nối thì tra cứu chưa chạy, không ghi lịch sử. Lưu ý: BFF trả
+      // ok:false ở 1 khối (vd reg-record 502 kèm 40004 "không có bản ghi")
+      // vẫn là kết quả rỗng thật của khối đó, không chặn ghi khi các khối
+      // khác đã trả lời. Tên lấy từ dòng kết quả, null khi không có tên thật.
+      if (results.some((r) => !r.failed)) {
+        setRecent(
+          recordRecentLookup({
+            code: c,
+            name: nameFromRows([...merged.registration.rows, ...merged['reg-record'].rows]),
+            at: new Date().toISOString(),
+          }),
+        );
+      }
     } catch {
       setError('Không kết nối được máy chủ BFF, vui lòng thử lại');
     } finally {
       setLoading(false);
     }
+  }
+
+  async function onSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    const c = normalizeLookupCode(code);
+    if (!c) {
+      setError('Nhập mã thẻ (kh), số khám bệnh (mzh) hoặc số nhập viện (zyh) để tra cứu.');
+      return;
+    }
+    await runLookup(c);
+  }
+
+  /** Bấm 1 dòng trong "Tra cứu gần đây": điền mã + chạy LẠI tra cứu mới (dữ liệu tươi, không snapshot cũ). */
+  async function onSelectRecent(entry: RecentLookup) {
+    const c = normalizeLookupCode(entry.code);
+    if (!c) return;
+    setCode(c);
+    await runLookup(c);
+  }
+
+  function onClearRecent() {
+    clearRecentLookups();
+    setRecent([]);
   }
 
   async function fetchOrderDetail(orderNo: string) {
@@ -211,6 +257,11 @@ export function PatientLookup({ initialCode = '' }: { initialCode?: string }) {
           </AppButton>
         </div>
       </form>
+
+      {/* Lịch sử tra cứu gần đây (#27): dropdown chung, lưu cục bộ trên máy này. */}
+      <div className="mt-4">
+        <RecentLookups lookups={recent} onSelect={onSelectRecent} onClear={onClearRecent} />
+      </div>
 
       {error ? (
         <div data-testid="patient-lookup-result" className="mt-4">

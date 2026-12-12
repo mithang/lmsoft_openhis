@@ -1,11 +1,19 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { AppButton, AppTable } from '@his-next/ui-web';
 import { BlockedPanel } from './BlockedPanel';
 import { PrintButton, PrintFooter, PrintHeader } from './PrintButton';
 import { printSectionClassName } from '@/lib/print';
 import { formatCountVi, formatDecimalVi } from '@/lib/money';
+import { RecentLookups } from './RecentLookups';
+import {
+  clearRecentLookups,
+  loadRecentLookups,
+  nameFromRows,
+  recordRecentLookup,
+  type RecentLookup,
+} from '@/lib/recent-lookups';
 
 type Row = Record<string, unknown>;
 
@@ -38,6 +46,11 @@ export function LisReportSearch({ initialMzh = '' }: { initialMzh?: string }) {
   const [detailError, setDetailError] = useState<string | null>(null);
   const [detailSqdh, setDetailSqdh] = useState<string | null>(null);
   const [filters, setFilters] = useState({ ywlx: '1', mzh: initialMzh, kh: '', zyh: '', sqdh: '' });
+  /** Lịch sử tra cứu gần đây (#27): lưu cục bộ, nạp sau mount (tránh SSR). */
+  const [recent, setRecent] = useState<RecentLookup[]>([]);
+  useEffect(() => {
+    setRecent(loadRecentLookups());
+  }, []);
 
   async function fetchDetail(sqdh: string, ywlx: string) {
     setDetailLoading(true);
@@ -62,8 +75,8 @@ export function LisReportSearch({ initialMzh = '' }: { initialMzh?: string }) {
     }
   }
 
-  async function onSubmit(e: React.FormEvent) {
-    e.preventDefault();
+  /** Chạy tra cứu mới với 1 bộ lọc (dùng chung cho submit form + chọn từ lịch sử gần đây). */
+  async function runLookup(f: typeof filters) {
     setLoading(true);
     setError(null);
     setNote(null);
@@ -72,12 +85,12 @@ export function LisReportSearch({ initialMzh = '' }: { initialMzh?: string }) {
     setDetailSqdh(null);
     try {
       // Nhập thẳng sqdh -> tra chi tiết luôn (đúng field gốc Detail).
-      if (filters.sqdh.trim()) {
-        await fetchDetail(filters.sqdh.trim(), filters.ywlx);
+      if (f.sqdh.trim()) {
+        await fetchDetail(f.sqdh.trim(), f.ywlx);
         return;
       }
       const qs = new URLSearchParams(
-        Object.fromEntries(Object.entries(filters).filter(([k, v]) => k !== 'sqdh' && v !== '')),
+        Object.fromEntries(Object.entries(f).filter(([k, v]) => k !== 'sqdh' && v !== '')),
       );
       const res = await fetch(`/api/sett/lis-report?${qs.toString()}`);
       const json = (await res.json()) as { ok: boolean; error?: string; note?: string; data?: Row[] };
@@ -87,11 +100,66 @@ export function LisReportSearch({ initialMzh = '' }: { initialMzh?: string }) {
       }
       setRows(json.data);
       setNote(json.note ?? null);
+      // Lịch sử tra cứu gần đây (#27): chỉ ghi khi tra cứu đã chạy xong (kể
+      // cả 0 dòng) và có mã BN (mzh/kh/zyh); tra thẳng sqdh thì không ghi
+      // (sqdh là số phiếu, không phải mã BN). Ghi kèm TRƯỜNG đã dùng
+      // (field: ưu tiên mzh rồi kh rồi zyh — đúng thứ tự code lấy mã ở trên)
+      // + ywlx đang dùng, để bấm lại dòng này thì gọi đúng trường đó:
+      // lịch sử dùng chung giữa các trang (VisitTimeline ghi kh='10000'),
+      // ép mọi mã thành mzh sẽ gọi sai trường và trả 0 dòng. Tên lấy từ
+      // dòng kết quả, null khi không có tên thật (demo 0 báo cáo nên thường
+      // là null).
+      const patientCode = f.mzh.trim() || f.kh.trim() || f.zyh.trim();
+      if (patientCode) {
+        const field = f.mzh.trim() ? 'mzh' : f.kh.trim() ? 'kh' : 'zyh';
+        setRecent(
+          recordRecentLookup({
+            code: patientCode,
+            name: nameFromRows(json.data),
+            at: new Date().toISOString(),
+            field,
+            ywlx: f.ywlx === '2' ? '2' : '1',
+          }),
+        );
+      }
     } catch {
       setError('Không kết nối được máy chủ BFF, vui lòng thử lại');
     } finally {
       setLoading(false);
     }
+  }
+
+  async function onSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    await runLookup(filters);
+  }
+
+  /**
+   * Bấm 1 dòng trong "Tra cứu gần đây": tra LẠI đúng TRƯỜNG + ywlx đã dùng
+   * khi tra cứu trước đó (entry.field / entry.ywlx — vd dòng kh='10000' ghi
+   * từ /lich-su-kham phải gọi lại bằng kh, không được ép thành mzh).
+   * Entry cũ (trước dot-20) không có field/ywlx thì fallback mzh + ywlx '1'
+   * như hành vi cũ. Dữ liệu tươi, không snapshot cũ.
+   */
+  async function onSelectRecent(entry: RecentLookup) {
+    const c = entry.code.trim();
+    if (!c) return;
+    const field = entry.field ?? 'mzh';
+    const ywlx = entry.ywlx ?? '1';
+    const next = {
+      ywlx,
+      mzh: field === 'mzh' ? c : '',
+      kh: field === 'kh' ? c : '',
+      zyh: field === 'zyh' ? c : '',
+      sqdh: '',
+    };
+    setFilters(next);
+    await runLookup(next);
+  }
+
+  function onClearRecent() {
+    clearRecentLookups();
+    setRecent([]);
   }
 
   const val = (v: unknown): string => {
@@ -176,6 +244,11 @@ export function LisReportSearch({ initialMzh = '' }: { initialMzh?: string }) {
           </AppButton>
         </div>
       </form>
+
+      {/* Lịch sử tra cứu gần đây (#27): dropdown chung, lưu cục bộ trên máy này. */}
+      <div className="mt-4">
+        <RecentLookups lookups={recent} onSelect={onSelectRecent} onClear={onClearRecent} />
+      </div>
 
       {error ? (
         <div data-testid="lis-report-result" className="mt-4">
