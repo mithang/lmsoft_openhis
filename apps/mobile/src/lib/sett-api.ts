@@ -179,18 +179,21 @@ export async function getOutpatRegRecord(
 
 // ---------------------------------------------------------------------------
 // BookingESB CHỈ-ĐỌC — dot-45 (user duyệt 2026-12-12 ~16:53 ICT, dot-34):
-// CHỈ 2 methodcode Y028 (đơn thuốc chưa thanh toán theo mzh) + Y029 (chi
-// tiết hạng mục đơn). Gọi trực tiếp từ app (không qua BFF web-sett), envelope
-// {AppId:"Sett", OrganizeId, methodcode, paradata} qua POST
-// api/OutpBook/BookingESB. KHÔNG gọi methodcode ghi nào (Y022/Y023/Y024) —
-// type-level chặn mã khác. ĐÃ PROBE LIVE (dot-34 + dot-45): Y029
-// PresId=100000 -> 1 dòng thật (yp 00001899, dj 6.50, sl 1.00, je 6.50,
-// dw 盒); Y028 demo TRỐNG THẬT (4 đơn thuốc đều cfzt='1' đã thu phí) —
-// 40004 -> [] (cờ "không nợ" là đúng dữ liệu, không phải lỗi).
+// 4 methodcode đã duyệt — Y028 (đơn thuốc chưa thanh toán theo mzh) +
+// Y029 (chi tiết hạng mục đơn) + Y009 (lịch trực bác sĩ, optype=1) +
+// Y021 (bản ghi đặt lịch; user duyệt riêng ~17:01 ICT, dot-34). Gọi trực
+// tiếp từ app (không qua BFF web-sett), envelope {AppId:"Sett",
+// OrganizeId, methodcode, paradata} qua POST api/OutpBook/BookingESB.
+// KHÔNG gọi methodcode ghi nào (Y022/Y023/Y024) — type-level chặn mã khác.
+// ĐÃ PROBE LIVE (dot-34 + dot-45 + dot-49): Y029 PresId=100000 -> 1 dòng
+// thật (yp 00001899, dj 6.50, sl 1.00, je 6.50, dw 盒); Y028 demo TRỐNG
+// THẬT (4 đơn thuốc đều cfzt='1' đã thu phí); Y009/Y021 demo TRỐNG THẬT
+// (lịch trực toàn 2024, OutDate >= today lọc cứng; mz_gh_book 0 dòng) —
+// 40004 -> [] (rỗng thật, không phải lỗi).
 // ---------------------------------------------------------------------------
 
 /** Methodcode BookingESB chỉ-đọc đã duyệt — type-level chặn mã khác. */
-export type BookingReadMethodcode = 'Y028' | 'Y029';
+export type BookingReadMethodcode = 'Y028' | 'Y029' | 'Y009' | 'Y021';
 
 /** 1 dòng đơn thuốc chưa thanh toán (Y028): cfnm, cfh, cflx, cflxmc, zje, ksmc, ysmc, klsj. */
 export const BillUnpaidRowSchema = z
@@ -272,29 +275,35 @@ export function formatMoneyVndFixed(v: number | null | undefined): string {
 /**
  * Gọi BookingESB (POST api/OutpBook/BookingESB, không cần JWT — controller
  * [IgnoreTokenDecrypt], đã probe live). OrganizeId bắt buộc (lấy từ session
- * CheckPwd). 40004 -> ném SettApiError (caller chuyển thành []).
+ * CheckPwd). Trả {data, subMsg} (subMsg cần cho Y009 optype=1: Pagination
+ * JSON). optype=null/undefined thì không gửi key optype. 40004 -> ném
+ * SettApiError (caller chuyển thành []).
  */
 async function callBookingESB<T>(
   organizeId: string,
   methodcode: BookingReadMethodcode,
   paradata: Record<string, unknown>,
   dataSchema: z.ZodType<T>,
-): Promise<T> {
+  optype?: string | null,
+): Promise<{ data: T; subMsg: string | null }> {
   if (!organizeId || organizeId.trim() === '') {
     throw new Error('Thiếu OrganizeId — cần phiên đăng nhập CheckPwd (topOrganizeId).');
   }
-  const { data } = await postSettEnvelope(
-    '/api/OutpBook/BookingESB',
-    { AppId: 'Sett', OrganizeId: organizeId, methodcode, paradata },
-    dataSchema,
-  );
-  return data;
+  const body: Record<string, unknown> = {
+    AppId: 'Sett',
+    OrganizeId: organizeId,
+    methodcode,
+    paradata,
+  };
+  if (optype !== null && optype !== undefined) body.optype = optype;
+  return postSettEnvelope('/api/OutpBook/BookingESB', body, dataSchema);
 }
 
 /** Y028 — đơn thuốc ngoại trú chưa thanh toán theo mzh (cfzt='0'). 40004 -> []. */
 export async function getBillUnpaidByMzh(organizeId: string, mzh: string): Promise<BillUnpaidRow[]> {
   try {
-    return await callBookingESB(organizeId, 'Y028', { mzh: mzh.trim() }, z.array(BillUnpaidRowSchema));
+    const { data } = await callBookingESB(organizeId, 'Y028', { mzh: mzh.trim() }, z.array(BillUnpaidRowSchema));
+    return data;
   } catch (e) {
     if (e instanceof SettApiError && e.code === SettApiCode.NOT_FOUND) {
       return [];
@@ -315,7 +324,250 @@ export async function getBillItemDetail(
   const paradata: Record<string, unknown> = { PresId: presId.trim() };
   if (mzh && mzh.trim()) paradata.mzh = mzh.trim();
   try {
-    return await callBookingESB(organizeId, 'Y029', paradata, z.array(BillItemRowSchema));
+    const { data } = await callBookingESB(organizeId, 'Y029', paradata, z.array(BillItemRowSchema));
+    return data;
+  } catch (e) {
+    if (e instanceof SettApiError && e.code === SettApiCode.NOT_FOUND) {
+      return [];
+    }
+    throw e;
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Lịch trực + lịch hẹn — dot-49 (tính năng #52, nghiên cứu đợt 6; bản
+// mobile của dot-34 Y009/Y021, đã wire ở web): Y009 lịch trực bác sĩ
+// (optype=1: phân trang phía server, sub_msg mang Pagination JSON),
+// Y021 bản ghi đặt lịch (tra theo kh). Không endpoint mới, không
+// endpoint ghi. ĐÃ PROBE LIVE dot-49: Y009 (ksrq hôm nay -> +30 ngày)
+// và Y021 (paradata {}) đều trả 40004 — TRỐNG THẬT trên demo
+// (Y009: SQL lọc cứng OutDate >= today, 206 dòng demo toàn 2024;
+// Y021: bảng mz_gh_book 0 dòng toàn bộ) — 40004 -> [].
+// ---------------------------------------------------------------------------
+
+/** Ngày hôm nay (yyyy-MM-dd, giờ địa phương) — mặc định lọc lịch trực. */
+export function todayStr(d = new Date()): string {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
+/** Cộng n ngày vào chuỗi yyyy-MM-dd (vd mặc định đến ngày = hôm nay + 30). */
+export function addDaysStr(dateStr: string, days: number): string | null {
+  const m = dateStr.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!m) return null;
+  const d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]) + days);
+  return todayStr(d);
+}
+
+/** Paradata Y009 optype=1: ksrq/jsrq/ks/ysgh + pagination chuỗi JSON. */
+export function buildScheduleParadata(params: {
+  fromDate?: string;
+  toDate?: string;
+  ks?: string;
+  ysgh?: string;
+  page?: number;
+  rows?: number;
+}): Record<string, unknown> {
+  const page = params.page && params.page >= 1 ? params.page : 1;
+  const rows = params.rows && params.rows >= 1 ? params.rows : 20;
+  const paradata: Record<string, unknown> = {
+    pagination: JSON.stringify({ page, rows, sidx: '', sord: '' }),
+  };
+  if (params.fromDate) paradata.ksrq = params.fromDate;
+  if (params.toDate) paradata.jsrq = params.toDate;
+  if (params.ks) paradata.ks = params.ks;
+  if (params.ysgh) paradata.ysgh = params.ysgh;
+  return paradata;
+}
+
+/** Paradata Y021: kh/ksrq/jsrq/ks/ysgh/yyzt/bookId (đều tùy chọn). */
+export function buildBookRecordParadata(params: {
+  kh?: string;
+  ksrq?: string;
+  jsrq?: string;
+  ks?: string;
+  ysgh?: string;
+  yyzt?: string;
+  bookId?: string;
+}): Record<string, unknown> {
+  const paradata: Record<string, unknown> = {};
+  if (params.kh) paradata.kh = params.kh;
+  if (params.ksrq) paradata.ksrq = params.ksrq;
+  if (params.jsrq) paradata.jsrq = params.jsrq;
+  if (params.ks) paradata.ks = params.ks;
+  if (params.ysgh) paradata.ysgh = params.ysgh;
+  if (params.yyzt) paradata.yyzt = params.yyzt;
+  if (params.bookId) paradata.bookId = params.bookId;
+  return paradata;
+}
+
+/** Parse sub_msg Pagination của Y009 optype=1 -> {page, rows, records} hoặc null khi không parse được. */
+export function parseSchedulePagination(
+  subMsg: string | null | undefined,
+): { page: number; rows: number; records: number } | null {
+  if (!subMsg) return null;
+  try {
+    const parsed = JSON.parse(subMsg) as { page?: unknown; rows?: unknown; records?: unknown };
+    if (typeof parsed.page === 'number' && typeof parsed.rows === 'number' && typeof parsed.records === 'number') {
+      return { page: parsed.page, rows: parsed.rows, records: parsed.records };
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * 1 dòng lịch trực bác sĩ (Y009 — đúng cột proc GetSchedule trả về:
+ * ScheduId, OutDate yyyy-MM-dd, ysgh, ysxm, czks, czksmc, RegType,
+ * Title, Period, PeriodDesc, TotalNum, PeriodStart, PeriodEnd, RegFee,
+ * IsCancel, CancelReason, CancelTime, YYNum, ghpbid, IsBook, ghlx, zlxm,
+ * weekdd, ghxmmc, zlxmmc).
+ */
+export const ScheduleRowSchema = z
+  .object({
+    ScheduId: z.union([z.string(), z.number()]).nullable().optional(),
+    OutDate: z.string().nullable().optional(),
+    ysgh: z.string().nullable().optional(),
+    ysxm: z.string().nullable().optional(),
+    czks: z.string().nullable().optional(),
+    czksmc: z.string().nullable().optional(),
+    RegType: z.string().nullable().optional(),
+    Title: z.string().nullable().optional(),
+    Period: z.string().nullable().optional(),
+    PeriodDesc: z.string().nullable().optional(),
+    TotalNum: z.union([z.string(), z.number()]).nullable().optional(),
+    PeriodStart: z.string().nullable().optional(),
+    PeriodEnd: z.string().nullable().optional(),
+    RegFee: z.union([z.string(), z.number()]).nullable().optional(),
+    IsCancel: z.union([z.string(), z.number()]).nullable().optional(),
+    CancelReason: z.string().nullable().optional(),
+    CancelTime: z.string().nullable().optional(),
+    YYNum: z.union([z.string(), z.number()]).nullable().optional(),
+    ghpbid: z.union([z.string(), z.number()]).nullable().optional(),
+    IsBook: z.union([z.string(), z.number()]).nullable().optional(),
+    ghlx: z.string().nullable().optional(),
+    zlxm: z.string().nullable().optional(),
+    weekdd: z.union([z.string(), z.number()]).nullable().optional(),
+    ghxmmc: z.string().nullable().optional(),
+    zlxmmc: z.string().nullable().optional(),
+  })
+  .passthrough();
+
+export type ScheduleRow = z.infer<typeof ScheduleRowSchema>;
+
+/**
+ * 1 bản ghi đặt lịch (Y021 — đúng cột proc BookRecordQuery trả về:
+ * BookId, yyzt (chữ Việt sẵn: 'Đã đặt hẹn'/'Đã hết hạn'/'Đã đăng ký'/
+ * 'Đã hủy đặt hẹn'), ScheduId, ghxz, patid, xm, xb ('Nam'/'Nữ'), lxdh,
+ * kh, ks (tên khoa), ys (tên bác sĩ), OutDate, RegType (tên loại),
+ * Period, PeriodStart, PeriodEnd, QueueNo, RegFee, PayFee, PayLsh,
+ * PayTime, CancelReason, CancelTime, mzh, ghrq, AppId, yynr).
+ */
+export const BookRecordRowSchema = z
+  .object({
+    BookId: z.union([z.string(), z.number()]).nullable().optional(),
+    yyzt: z.string().nullable().optional(),
+    ScheduId: z.union([z.string(), z.number()]).nullable().optional(),
+    ghxz: z.string().nullable().optional(),
+    patid: z.string().nullable().optional(),
+    xm: z.string().nullable().optional(),
+    xb: z.string().nullable().optional(),
+    lxdh: z.string().nullable().optional(),
+    kh: z.string().nullable().optional(),
+    ks: z.string().nullable().optional(),
+    ys: z.string().nullable().optional(),
+    OutDate: z.string().nullable().optional(),
+    RegType: z.string().nullable().optional(),
+    Period: z.string().nullable().optional(),
+    PeriodStart: z.string().nullable().optional(),
+    PeriodEnd: z.string().nullable().optional(),
+    QueueNo: z.union([z.string(), z.number()]).nullable().optional(),
+    RegFee: z.union([z.string(), z.number()]).nullable().optional(),
+    PayFee: z.union([z.string(), z.number()]).nullable().optional(),
+    PayLsh: z.string().nullable().optional(),
+    PayTime: z.string().nullable().optional(),
+    CancelReason: z.string().nullable().optional(),
+    CancelTime: z.string().nullable().optional(),
+    mzh: z.string().nullable().optional(),
+    ghrq: z.string().nullable().optional(),
+    AppId: z.string().nullable().optional(),
+    yynr: z.string().nullable().optional(),
+  })
+  .passthrough();
+
+export type BookRecordRow = z.infer<typeof BookRecordRowSchema>;
+
+/** Khung giờ trực của 1 dòng Y009 — như web `periodCell`: "Buổi (giờ – giờ)" hoặc "giờ – giờ" hoặc "—". */
+export function scheduleTimeRange(row: Record<string, unknown>): string {
+  const start = bookingFieldOf(row, 'PeriodStart');
+  const end = bookingFieldOf(row, 'PeriodEnd');
+  const desc = bookingFieldOf(row, 'PeriodDesc');
+  const span =
+    typeof start === 'string' && start.trim() && typeof end === 'string' && end.trim()
+      ? `${start.trim()} – ${end.trim()}`
+      : '—';
+  return typeof desc === 'string' && desc.trim() ? `${desc.trim()} (${span})` : span;
+}
+
+/** Ngày OutDate (yyyy-MM-dd) của 1 dòng Y009/Y021, null khi không đọc được. */
+export function scheduleOutDateOf(row: Record<string, unknown>): string | null {
+  const v = bookingFieldOf(row, 'OutDate');
+  if (typeof v !== 'string' || !v.trim()) return null;
+  const m = v.trim().match(/^(\d{4})-(\d{2})-(\d{2})/);
+  return m ? `${m[1]}-${m[2]}-${m[3]}` : null;
+}
+
+/**
+ * Y009 — lịch trực bác sĩ (optype=1: phân trang phía server, sub_msg mang
+ * Pagination). Mặc định từ ngày = hôm nay, đến ngày = hôm nay + 30 (như
+ * web dot-34). 40004 -> {rows: [], pagination records 0} (rỗng thật).
+ */
+export async function getDoctorSchedule(
+  organizeId: string,
+  params: { fromDate?: string; toDate?: string; ks?: string; ysgh?: string; page?: number; rows?: number },
+): Promise<{ rows: ScheduleRow[]; pagination: { page: number; rows: number; records: number } }> {
+  const page = params.page && params.page >= 1 ? params.page : 1;
+  const rowsPerPage = params.rows && params.rows >= 1 ? params.rows : 20;
+  try {
+    const { data, subMsg } = await callBookingESB(
+      organizeId,
+      'Y009',
+      buildScheduleParadata(params),
+      z.array(ScheduleRowSchema),
+      '1',
+    );
+    return { rows: data, pagination: parseSchedulePagination(subMsg) ?? { page, rows: rowsPerPage, records: data.length } };
+  } catch (e) {
+    if (e instanceof SettApiError && e.code === SettApiCode.NOT_FOUND) {
+      return { rows: [], pagination: { page, rows: rowsPerPage, records: 0 } };
+    }
+    throw e;
+  }
+}
+
+/**
+ * Y021 — bản ghi đặt lịch (mz_gh_book, chỉ-đọc). paradata: kh / ksrq /
+ * jsrq / ks / ysgh / yyzt / bookId (đều tùy chọn; không ksrq+jsrq thì
+ * mặc định OutDate từ 3 tháng trước đến 15 ngày tới — xem code gốc).
+ * LƯU Ý: SQL lọc a.AppId='Sett' (AppId gửi) — đặt lịch qua kênh khác có
+ * AppId khác sẽ không hiện ở đây (đúng thiết kế gốc của 8016). Y021
+ * KHÔNG có filter mzh — tra theo kh (số thẻ) hoặc bookId. 40004 -> [].
+ */
+export async function getBookRecords(
+  organizeId: string,
+  params: { kh?: string; ksrq?: string; jsrq?: string; ks?: string; ysgh?: string; yyzt?: string; bookId?: string },
+): Promise<BookRecordRow[]> {
+  try {
+    const { data } = await callBookingESB(
+      organizeId,
+      'Y021',
+      buildBookRecordParadata(params),
+      z.array(BookRecordRowSchema),
+    );
+    return data;
   } catch (e) {
     if (e instanceof SettApiError && e.code === SettApiCode.NOT_FOUND) {
       return [];

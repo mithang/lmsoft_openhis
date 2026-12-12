@@ -57,6 +57,15 @@ export default function TabsLayout() {
         }}
       />
       <Tabs.Screen
+        name="lich-truc"
+        options={{
+          title: 'Lịch trực',
+          tabBarIcon: ({ color, size }) => (
+            <Ionicons name="calendar-outline" color={typeof color === "string" ? color : undefined} size={size} />
+          ),
+        }}
+      />
+      <Tabs.Screen
         name="trang-thai"
         options={{
           title: 'Trạng thái',
