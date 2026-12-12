@@ -1,0 +1,25 @@
+import { NextRequest } from 'next/server';
+import {
+  catalogError,
+  catalogOk,
+  catalogUnauthorized,
+  fetchCatalog,
+  getCatalogOperator,
+  MajorClassSchema,
+} from '@/lib/catalog';
+
+/** GET /api/danh-muc/nhom-thu-phi — nhóm thu phí (BaseAPI GetsysMajorClassList, 57 dòng probe). */
+export async function GET(req: NextRequest) {
+  const operator = getCatalogOperator(req);
+  if (!operator) return catalogUnauthorized();
+  try {
+    const rows = await fetchCatalog(
+      operator,
+      { path: 'api/organize/GetsysMajorClassList', name: 'GetsysMajorClassList', withOrganizeId: true },
+      MajorClassSchema,
+    );
+    return catalogOk(rows, 'GetsysMajorClassList');
+  } catch (e) {
+    return catalogError(e, 'danh sách nhóm thu phí');
+  }
+}

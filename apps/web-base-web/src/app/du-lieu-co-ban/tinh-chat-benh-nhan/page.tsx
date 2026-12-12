@@ -1,0 +1,42 @@
+import { requireOperator } from '@/lib/require-operator';
+import { CatalogClient } from '../CatalogClient';
+import { CatalogPageShell } from '../CatalogPageShell';
+
+export const dynamic = 'force-dynamic';
+
+/**
+ * Tính chất bệnh nhân (GetsysPatientNatureList) — 3 dòng thật qua
+ * BaseAPI POST api/organize/GetsysPatientNatureList. Cột thật: brxz / brxzmc / py / brxzlb.
+ */
+export default async function Page() {
+  const operator = await requireOperator();
+  return (
+    <CatalogPageShell
+      userCode={operator.userCode ?? operator.userName ?? ''}
+      title="Tính chất bệnh nhân"
+      intro={
+        <>
+          Danh sách 3 tính chất bệnh nhân (tự chi trả, bảo hiểm y tế…) — dùng khi phân loại đối tượng
+          khám chữa bệnh. Dữ liệu thật qua BaseAPI{' '}
+          <code>POST api/organize/GetsysPatientNatureList</code>.
+        </>
+      }
+    >
+      <CatalogClient
+        slug="tinh-chat-benh-nhan"
+        testId="tinh-chat-benh-nhan"
+        caption="Danh sách tính chất bệnh nhân"
+        searchKeys={['brxzmc', 'brxz', 'py']}
+        searchPlaceholder="Tìm kiếm tính chất bệnh nhân (tên / mã / mã vần)"
+        columns={[
+          { key: 'brxz', header: 'Mã tính chất', mono: true },
+          { key: 'brxzmc', header: 'Tên tính chất' },
+          { key: 'py', header: 'Mã vần', mono: true },
+          { key: 'brxzlb', header: 'Loại', mono: true },
+        ]}
+        rowKeyFields={['brxzbh']}
+        source="BaseAPI POST api/organize/GetsysPatientNatureList qua BFF GET /api/danh-muc/tinh-chat-benh-nhan."
+      />
+    </CatalogPageShell>
+  );
+}

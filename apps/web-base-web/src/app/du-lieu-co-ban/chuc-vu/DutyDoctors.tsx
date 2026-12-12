@@ -1,0 +1,87 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import { AppTable, ErrorState, LoadingState } from '@his-next/ui-web';
+import type { Row } from '../CatalogClient';
+
+/**
+ * Bảng bác sĩ ngoại trú theo chức vụ — tải qua BFF
+ * GET /api/danh-muc/bac-si-theo-chuc-vu?dutyCode=...
+ * LƯU Ý TRUNG THỰC: endpoint BaseAPI GetStaffByDutyCode hiện trả rỗng với mọi
+ * chức vụ (lỗi vendor: controller không truyền DutyCode, service lọc DutyCode=NULL
+ * nên không bao giờ khớp — probe dot-55 đã thử cả Data="gatjys" vẫn 0 dòng).
+ * Khi 0 dòng, trang hiện đúng trạng thái rỗng kèm ghi chú này, không bịa dòng nào.
+ */
+export function DutyDoctors({ dutyCode, dutyName }: { dutyCode: string; dutyName: string }) {
+  const [rows, setRows] = useState<Row[] | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    setRows(null);
+    setLoadError(null);
+    fetch(`/api/danh-muc/bac-si-theo-chuc-vu?dutyCode=${encodeURIComponent(dutyCode)}`, {
+      credentials: 'same-origin',
+    })
+      .then(async (r) => {
+        const body = (await r.json().catch(() => null)) as { ok?: boolean; data?: unknown; error?: string } | null;
+        if (!r.ok || !body?.ok) {
+          throw new Error(body?.error ?? `Không tải được dữ liệu (HTTP ${r.status})`);
+        }
+        if (!Array.isArray(body.data)) throw new Error('BFF trả dữ liệu không phải danh sách.');
+        if (!cancelled) setRows(body.data as Row[]);
+      })
+      .catch((e: unknown) => {
+        if (!cancelled) setLoadError(e instanceof Error ? e.message : 'Không tải được dữ liệu');
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [dutyCode]);
+
+  return (
+    <section aria-label="Bác sĩ ngoại trú theo chức vụ" className="mt-6" data-testid="duty-doctors">
+      <h2 className="text-lg font-semibold text-slate-900">
+        Bác sĩ ngoại trú — chức vụ “{dutyName}” ({dutyCode})
+      </h2>
+      {loadError ? (
+        <div data-testid="duty-doctors-error">
+          <ErrorState title="Không tải được danh sách bác sĩ" description={loadError} />
+        </div>
+      ) : rows === null ? (
+        <div data-testid="duty-doctors-loading">
+          <LoadingState label="Đang tải danh sách bác sĩ…" />
+        </div>
+      ) : rows.length === 0 ? (
+        <div data-testid="duty-doctors-empty">
+          <p className="mt-2 rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-700">
+            Chưa có bác sĩ ngoại trú nào cho chức vụ này — endpoint hiện trả rỗng (lỗi vendor: không truyền
+            DutyCode). Không phải do chưa chọn chức vụ.
+          </p>
+          <p className="mt-2 text-sm text-slate-600">
+            Nguồn: BaseAPI POST api/organize/GetStaffByDutyCode qua BFF GET
+            /api/danh-muc/bac-si-theo-chuc-vu?dutyCode={dutyCode}.
+          </p>
+        </div>
+      ) : (
+        <div className="mt-2" data-testid="duty-doctors-table">
+          <AppTable
+            caption="Danh sách bác sĩ ngoại trú theo chức vụ"
+            columns={[
+              { key: 'staffName', header: 'Tên bác sĩ', render: (r: Row) => String(r.staffName ?? '—') },
+              { key: 'staffGh', header: 'Mã nhân viên', render: (r: Row) => String(r.staffGh ?? '—') },
+              { key: 'staffPY', header: 'Mã vần', render: (r: Row) => String(r.staffPY ?? '—') },
+              { key: 'dutyName', header: 'Chức vụ', render: (r: Row) => String(r.dutyName ?? '—') },
+            ]}
+            rows={rows}
+            getRowKey={(r, i) => String(r.staffId ?? i)}
+            emptyTitle="Chưa có bác sĩ ngoại trú nào"
+          />
+          <p className="mt-2 text-sm text-slate-600" data-testid="duty-doctors-count">
+            Tổng số: {rows.length} bác sĩ.
+          </p>
+        </div>
+      )}
+    </section>
+  );
+}
