@@ -1,0 +1,139 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import Link from 'next/link';
+import { ErrorState, LoadingState } from '@his-next/ui-web';
+import { lockText, type UserRow } from '../UsersClient';
+
+interface DetailResponse {
+  ok?: boolean;
+  data?: UserRow;
+  error?: string;
+}
+
+function Field({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="flex flex-col gap-0.5 border-b border-slate-100 py-2 last:border-0 sm:flex-row sm:gap-4">
+      <dt className="w-48 shrink-0 text-sm font-medium text-slate-600">{label}</dt>
+      <dd className="min-w-0 break-all text-sm text-slate-900">{value}</dd>
+    </div>
+  );
+}
+
+function text(v: unknown): string {
+  if (v === null || v === undefined || v === '') return '—';
+  return String(v);
+}
+
+/**
+ * Chi tiết người dùng chỉ-đọc (dot-56 #61): hồ sơ đầy đủ từ row thật qua
+ * BFF GET /api/nguoi-dung/[account]. Mục Role và Session ghi rõ chưa có dữ
+ * liệu — KHÔNG bịa role, KHÔNG bịa session.
+ */
+export function UserDetailClient({ account }: { account: string }) {
+  const [row, setRow] = useState<UserRow | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    setRow(null);
+    setLoadError(null);
+    fetch(`/api/nguoi-dung/${encodeURIComponent(account)}`, { credentials: 'same-origin' })
+      .then(async (r) => {
+        const body = (await r.json().catch(() => null)) as DetailResponse | null;
+        if (!r.ok || !body?.ok || !body.data) {
+          throw new Error(
+            body?.error ??
+              (r.status === 401
+                ? 'Phiên đăng nhập đã hết hạn — đăng nhập lại.'
+                : r.status === 404
+                  ? `Không tìm thấy người dùng có Account “${account}”.`
+                  : `Không tải được dữ liệu (HTTP ${r.status})`),
+          );
+        }
+        if (!cancelled) setRow(body.data);
+      })
+      .catch((e: unknown) => {
+        if (!cancelled) setLoadError(e instanceof Error ? e.message : 'Không tải được dữ liệu');
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [account]);
+
+  if (loadError) {
+    return (
+      <div data-testid="nguoi-dung-detail-error">
+        <ErrorState title="Không tải được hồ sơ người dùng" description={loadError} />
+        <p className="mt-4">
+          <Link href="/quan-tri/nguoi-dung" className="text-sm font-medium text-teal-800 underline hover:text-teal-900">
+            ← Quay lại danh sách người dùng
+          </Link>
+        </p>
+      </div>
+    );
+  }
+  if (row === null) {
+    return (
+      <div data-testid="nguoi-dung-detail-loading">
+        <LoadingState label="Đang tải hồ sơ người dùng…" />
+      </div>
+    );
+  }
+
+  return (
+    <div data-testid="nguoi-dung-detail">
+      <dl className="rounded-md border border-slate-200 bg-white px-4 py-2">
+        <Field label="Account" value={text(row.account)} />
+        <Field label="Tên nhân viên" value={text(row.name)} />
+        <Field label="Mã nhân viên (gh)" value={text(row.gh)} />
+        <Field
+          label="Khoa"
+          value={row.departmentName ? `${row.departmentName} (${text(row.departmentCode)})` : text(row.departmentCode)}
+        />
+        <Field label="Mã tổ chức (organizeId)" value={text(row.organizeId)} />
+        <Field
+          label="Tên tổ chức"
+          value={row.organizeName ?? '— (dữ liệu gốc trả null — xem ghi chú ở trang danh sách)'}
+        />
+        <Field label="Id người dùng" value={text(row.id)} />
+        <Field label="Tổ chức cấp trên (topOrganizeId)" value={text(row.topOrganizeId)} />
+        <Field label="Ngôn ngữ (languageType)" value={text(row.languageType)} />
+        <Field
+          label="Trạng thái khóa"
+          value={`${lockText(row.locked)}${row.zt !== null && row.zt !== undefined && row.zt !== '' ? ` (zt=${row.zt})` : ''}`}
+        />
+      </dl>
+
+      <section className="mt-6" aria-labelledby="roles-heading">
+        <h2 id="roles-heading" className="text-lg font-semibold text-slate-900">
+          Role đang giữ
+        </h2>
+        <p className="mt-1 rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-700" data-testid="nguoi-dung-roles">
+          Chưa có dữ liệu — qua #62, chưa làm.
+        </p>
+      </section>
+
+      <section className="mt-6" aria-labelledby="sessions-heading">
+        <h2 id="sessions-heading" className="text-lg font-semibold text-slate-900">
+          Session đang mở
+        </h2>
+        <p className="mt-1 rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-700" data-testid="nguoi-dung-sessions">
+          Không có endpoint nào trả session.
+        </p>
+      </section>
+
+      <p className="mt-6 text-sm text-slate-600">
+        Nguồn: BFF GET /api/nguoi-dung/{account} (BaseAPI POST api/sysuser/GetSysUserPage).
+      </p>
+      <p className="mt-4">
+        <Link
+          href="/quan-tri/nguoi-dung"
+          className="inline-flex min-h-[44px] items-center justify-center rounded-md border border-slate-300 px-4 text-sm font-medium text-slate-800 hover:bg-slate-100"
+        >
+          ← Quay lại danh sách người dùng
+        </Link>
+      </p>
+    </div>
+  );
+}

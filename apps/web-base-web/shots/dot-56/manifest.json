@@ -1,0 +1,35 @@
+{
+  "base": "http://127.0.0.1:3522",
+  "pages": [
+    {
+      "slug": "nguoi-dung",
+      "href": "/quan-tri/nguoi-dung",
+      "shots": {
+        "desktop-1440x900": {
+          "file": "nguoi-dung-desktop-1440x900.png",
+          "overflow_px": 0,
+          "count_text": "Tổng số: 5 / 6 user"
+        },
+        "mobile-390x844": {
+          "file": "nguoi-dung-mobile-390x844.png",
+          "overflow_px": 0,
+          "count_text": "Tổng số: 5 / 6 user"
+        }
+      }
+    },
+    {
+      "slug": "nguoi-dung-chi-tiet",
+      "href": "/quan-tri/nguoi-dung/000000",
+      "shots": {
+        "desktop-1440x900": {
+          "file": "nguoi-dung-chi-tiet-desktop-1440x900.png",
+          "overflow_px": 0
+        },
+        "mobile-390x844": {
+          "file": "nguoi-dung-chi-tiet-mobile-390x844.png",
+          "overflow_px": 0
+        }
+      }
+    }
+  ]
+}
