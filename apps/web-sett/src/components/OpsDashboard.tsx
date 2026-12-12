@@ -23,6 +23,7 @@ import {
   type PaymentObjectGroup,
   type PaymentObjectRegRecordRow,
 } from '@/lib/payment-object-groups';
+import { LatestNotices } from './LatestNotices';
 import {
   summarizeInHos,
   summarizeOpd,
@@ -284,6 +285,9 @@ export function OpsDashboard() {
               big={kpiNumber}
             />
           </section>
+
+          {/* #46 — Thông báo mới nhất (từ trang #32, tối đa 3 tin, không endpoint mới) */}
+          <LatestNotices />
 
           {/* Ngoại trú */}
           <section aria-label="Ngoại trú — đang chờ khám" className="mt-6 rounded-md border border-slate-200 bg-white p-4">
