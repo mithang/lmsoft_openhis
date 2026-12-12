@@ -8,9 +8,11 @@ import { readFileSync } from 'node:fs';
  *   (cách dùng thuốc) + banner BLOCKED-JWT + điều hướng các trang shell đều
  *   hiển thị trạng thái chặn đúng.
  * - /api/apps khi đã login -> 200 danh sách thật (dot-53 #58, GetRegAppList
- *   bằng JWT theo user thật); /api/menu vẫn 503 BLOCKED-JWT.
+ *   bằng JWT theo user thật); /api/menu đã mở ở dot-63 (#85, mục 4) -> 200,
+ *   88 node thô.
  * - /api/clients-data khi đã login -> 503 BLOCKED-NO-API.
- * - /api/connection-status khi đã login -> 200, 5 endpoint JWT đều blocked.
+ * - /api/connection-status khi đã login -> 200, menu + users đã mở ở dot-63,
+ *   chỉ orgs/departments còn blocked.
  * - /dashboard redirect về / (đúng hành vi Home/DashBoard .NET).
  *
  * KHÔNG có test sai mật khẩu trong suite này — đã có 2 lần sai mật khẩu tích
@@ -74,9 +76,10 @@ test.describe('SSO — shell + trạng thái chặn (đã login)', () => {
     const shells: { href: string; heading: RegExp; kind: string }[] = [
       { href: '/workspace', heading: /Bàn làm việc/, kind: 'BLOCKED-NO-API' },
       { href: '/sso-index', heading: /Cổng SSO \(giao diện cũ\)/, kind: 'BLOCKED-JWT' },
-      { href: '/quan-tri/menu', heading: /Quản trị menu hệ thống/, kind: 'BLOCKED-JWT' },
+      { href: '/quan-tri/menu', heading: /Quản trị menu hệ thống/, kind: 'BLOCKED-NO-API' },
       { href: '/quan-tri/vai-tro', heading: /Vai trò hệ thống/, kind: 'BLOCKED-NO-API' },
-      { href: '/quan-tri/nguoi-dung', heading: /Người dùng hệ thống/, kind: 'BLOCKED-NO-API' },
+      // /quan-tri/nguoi-dung KHÔNG còn trong list chặn: đã mở khóa ở dot-63
+      // (#85, mục 6) thành lưới user thật — xem dot63.spec.ts.
       { href: '/quan-tri/nguoi-dung/chon', heading: /Chọn người dùng/, kind: 'BLOCKED-NO-API' },
       { href: '/quan-tri/nguoi-dung/vai-tro', heading: /Vai trò người dùng/, kind: 'BLOCKED-NO-API' },
       { href: '/quan-tri/thong-bao', heading: /Thông báo hệ thống/, kind: 'BLOCKED-NO-API' },
@@ -105,13 +108,16 @@ test.describe('SSO — shell + trạng thái chặn (đã login)', () => {
     expect(json.data.map((a) => a.appId)).toContain('His.NextJS');
   });
 
-  test('BFF /api/menu trả 503 BLOCKED-JWT khi đã login', async ({ page }) => {
+  test('BFF /api/menu trả 200 menu thật khi đã login (dot-63 #85, mục 4)', async ({ page }) => {
     const { status, json } = await page.evaluate(async () => {
       const r = await fetch('/api/menu');
-      return { status: r.status, json: (await r.json()) as { kind: string } };
+      return { status: r.status, json: (await r.json()) as { ok: boolean; data: { id: string; name: string }[] } };
     });
-    expect(status).toBe(503);
-    expect(json.kind).toBe('BLOCKED-JWT');
+    expect(status).toBe(200);
+    expect(json.ok).toBe(true);
+    // GetMenuList thô: 88 node (trùng đúng 2×) — dedupe ở route /api/quan-tri/menu-luoi.
+    expect(json.data).toHaveLength(88);
+    expect(json.data.map((n) => n.name)).toContain('Quan ly he thong');
   });
 
   test('BFF /api/clients-data trả 503 BLOCKED-NO-API khi đã login', async ({ page }) => {
@@ -123,7 +129,7 @@ test.describe('SSO — shell + trạng thái chặn (đã login)', () => {
     expect(json.kind).toBe('BLOCKED-NO-API');
   });
 
-  test('BFF /api/connection-status: reg-apps đã mở (dot-53 #58), 4 endpoint còn lại blocked', async ({ page }) => {
+  test('BFF /api/connection-status: reg-apps đã mở (dot-53 #58), menu + users đã mở ở dot-63 (#85), orgs/departments còn chặn', async ({ page }) => {
     const { status, json } = await page.evaluate(async () => {
       const r = await fetch('/api/connection-status');
       return { status: r.status, json: (await r.json()) as { ok: boolean; data: { id: string; blocked: boolean }[] } };
@@ -133,6 +139,8 @@ test.describe('SSO — shell + trạng thái chặn (đã login)', () => {
     expect(json.data.map((d) => d.id).sort()).toEqual(['departments', 'menu', 'orgs', 'reg-apps', 'users']);
     const byId = new Map(json.data.map((d) => [d.id, d.blocked]));
     expect(byId.get('reg-apps')).toBe(false);
-    expect(['departments', 'menu', 'orgs', 'users'].every((id) => byId.get(id) === true)).toBe(true);
+    expect(byId.get('menu')).toBe(false);
+    expect(byId.get('users')).toBe(false);
+    expect(['departments', 'orgs'].every((id) => byId.get(id) === true)).toBe(true);
   });
 });

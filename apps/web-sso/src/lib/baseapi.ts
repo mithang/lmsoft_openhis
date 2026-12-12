@@ -12,7 +12,6 @@ import {
   QueryParamsBaseSchema,
   SysDepartmentSchema,
   SysOrgVoSchema,
-  SysUserVOSchema,
   SysUserVSchema,
 } from '@his-next/shared-types';
 import { z } from 'zod';
@@ -21,6 +20,7 @@ import { BFF_APP_ID, getUserToken } from './user-token';
 import { normalizeRegApp, type RegApp } from './reg-apps';
 export { authTypeLabel, normalizeRegApp, type RegApp } from './reg-apps';
 import type { OperatorModel } from '@his-next/shared-types';
+import { normalizeMenuNode, normalizeSysUser, type MenuNode, type SysUserRow } from './menu-admin';
 
 /**
  * BFF client gọi BaseAPI .NET THẬT (http://127.0.0.1:7001) — portal SSO.
@@ -37,14 +37,14 @@ import type { OperatorModel } from '@his-next/shared-types';
  *  - POST api/system/GetDrugFormulationUsageList {Request<string>} -> BusResult<DrugFormulationUsageVO[]>
  *
  *  CẦN JWT (401 "Xác thực token thất bại" khi không có Bearer) — đã mở khóa
- *  cho GetRegAppList ở dot-53 (#58): BFF xin JWT theo user thật từ AuthCenter
- *  8015 (`@/lib/user-token`, GetUserToken caller His.NextJS) rồi gọi kèm
- *  `Authorization: Bearer <token>`; các hàm còn lại vẫn BLOCKED cho tới khi
- *  có vòng mở tương tự:
- *  - POST api/login/BuildLoginStatusOpr, GetUserInfo
+ *  cho GetRegAppList ở dot-53 (#58) và cho GetMenuListbyAppId ở dot-54 (#59,
+ *  CIS), GetMenuList + GetSysUserPage + BuildLoginStatusOpr ở dot-63 (#85):
+ *  BFF xin JWT theo user thật từ AuthCenter 8015 (`@/lib/user-token`,
+ *  GetUserToken caller His.NextJS) rồi gọi kèm `Authorization: Bearer
+ *  <token>` + `OrganizeId` ở mức request (mẫu dot-54); các hàm còn lại vẫn
+ *  BLOCKED cho tới khi có vòng mở tương tự:
  *  - POST api/organize/OrgList, GetsysDepartList
- *  - POST api/sysuser/GetSysUserPage, api/system/GetMenuList,
- *    api/system/GetAppMenuList
+ *  - POST api/system/GetAppMenuList
  *  BFF KHÔNG tự mint JWT (cần AppSecret), KHÔNG đoán credential. Các hàm
  *  JWT-gated chưa mở dưới đây chỉ dùng để PROBE trạng thái thật (route
  *  /api/connection-status) — không bịa dữ liệu từ lỗi 401.
@@ -59,8 +59,26 @@ export function baseApi(): ApiClient {
   return _client;
 }
 
-function envelope<T>(data: T, appId = baseApiAppId()) {
-  return { AppId: appId, Timestamp: formatDotNetTimestamp(), Data: data };
+function envelope<T>(data: T, appId = baseApiAppId(), organizeId?: string) {
+  // Chỉ kèm OrganizeId khi caller truyền — CheckPwd (AllowAnonymous) giữ
+  // nguyên body cũ không có field này, tránh đổi hành vi đã verify.
+  return organizeId
+    ? { AppId: appId, OrganizeId: organizeId, Timestamp: formatDotNetTimestamp(), Data: data }
+    : { AppId: appId, Timestamp: formatDotNetTimestamp(), Data: data };
+}
+
+/** OrganizeId ở mức request — bắt buộc cho các endpoint JWT-gated (mẫu dot-54). */
+function requestOrganizeId(operator: OperatorModel): string {
+  const organizeId = operator.topOrganizeId ?? operator.organizeId ?? '';
+  if (!organizeId) throw new Error('Phiên đăng nhập thiếu Id tổ chức');
+  return organizeId;
+}
+
+/** UserId GUID bắt buộc — BẪY dot-63: endpoint tra theo Sys_User.Id, KHÔNG phải Account "000000". */
+function requestUserId(operator: OperatorModel): string {
+  const userId = operator.userId ?? '';
+  if (!userId) throw new Error('Phiên đăng nhập thiếu Id người dùng');
+  return userId;
 }
 
 /** CheckPwd — AllowAnonymous. Password MD5 ở server (mật khẩu gốc không log/không lưu). */
@@ -81,10 +99,25 @@ export async function getDrugFormulationUsageList() {
   return baseApi().post('/api/system/GetDrugFormulationUsageList', envelope(''), z.array(DrugFormulationUsageSchema));
 }
 
-/* ---- JWT-GATED (401 khi chưa có JWT — chỉ dùng để probe trạng thái thật) ---- */
+/* ---- JWT-GATED (401 khi chưa có JWT) ---- */
 
-export async function buildLoginStatusOpr(userId: string) {
-  return baseApi().post('/api/login/BuildLoginStatusOpr', envelope(userId), OperatorModelSchema);
+/**
+ * Operator đầy đủ (vai trò/khoa) — ĐÃ MỞ KHÓA ở dot-63 (#85).
+ * Session BFF chỉ có danh tính CheckPwd (userId GUID + topOrganizeId, không
+ * roleIdList) nên các hàm cần phân quyền tự gọi hàm này để enrich trước.
+ * Dùng JWT theo user thật + OrganizeId ở mức request; UserId PHẢI là GUID
+ * Sys_User.Id (bẫy dot-63: truyền Account "000000" → data=null).
+ */
+export async function buildLoginStatusOpr(operator: OperatorModel): Promise<OperatorModel> {
+  const token = await getUserToken(operator);
+  const userId = requestUserId(operator);
+  const organizeId = requestOrganizeId(operator);
+  return baseApi().post(
+    '/api/login/BuildLoginStatusOpr',
+    envelope(userId, BFF_APP_ID, organizeId),
+    OperatorModelSchema,
+    { headers: { Authorization: `Bearer ${token}` } },
+  );
 }
 
 export async function getUserInfoByToken(accessToken: string): Promise<boolean> {
@@ -104,7 +137,22 @@ export async function getDepartList() {
   return baseApi().post('/api/organize/GetsysDepartList', envelope(''), z.array(SysDepartmentSchema));
 }
 
-export async function getSysUserPage(page: number, rows: number, keyword?: string) {
+/**
+ * Lưới người dùng — ĐÃ MỞ KHÓA ở dot-63 (#85, mục 6).
+ * `POST api/sysuser/GetSysUserPage` bằng JWT theo user thật + OrganizeId ở
+ * mức request. Demo: total=6 user.
+ * Caveat: action SSO gốc dùng `GetSatffVOListByOrgorKeyvalue` (không có
+ * endpoint BaseAPI) — đường build là GetSysUserPage phân trang, shape khác,
+ * BFF map lại field qua `normalizeSysUser` (loại userPassword/userSecretkey).
+ */
+export async function getSysUserPage(
+  operator: OperatorModel,
+  page: number,
+  rows: number,
+  keyword?: string,
+): Promise<{ total: number; rows: SysUserRow[] }> {
+  const token = await getUserToken(operator);
+  const organizeId = requestOrganizeId(operator);
   const req = OLPaginationSchema(QueryParamsBaseSchema).parse({
     order: 'asc',
     sort: 'Account',
@@ -113,19 +161,75 @@ export async function getSysUserPage(page: number, rows: number, keyword?: strin
     search: keyword ?? '',
     queryParams: { keyword: keyword ?? '' },
   });
-  return baseApi().post('/api/sysuser/GetSysUserPage', envelope(req), z.object({ total: z.number(), rows: z.array(SysUserVOSchema).nullable().optional() }));
+  const res = await baseApi().post(
+    '/api/sysuser/GetSysUserPage',
+    envelope(req, BFF_APP_ID, organizeId),
+    z.object({ total: z.number(), rows: z.array(z.object({}).passthrough()).nullable().optional() }),
+    { headers: { Authorization: `Bearer ${token}` } },
+  );
+  return { total: res.total, rows: (res.rows ?? []).map(normalizeSysUser) };
 }
 
-export async function getMenuList(operator: { userId?: string | null; roleIdList?: string[] | null; isRoot?: boolean; isAdministrator?: boolean }) {
+/**
+ * Menu theo vai trò (nhánh non-root) — ĐÃ MỞ KHÓA ở dot-63 (#85, mục 4;
+ * sửa luôn điểm dot-57 §4.3: trước đây KHÔNG kèm OrganizeId ở envelope).
+ * `POST api/system/GetMenuList` bằng JWT theo user thật + OrganizeId.
+ * Session BFF không có roleIdList nên tự enrich qua BuildLoginStatusOpr
+ * khi cần. Demo: 88 node (trùng đúng 2×) — TRẢ NGUYÊN 88 node, BFF route
+ * dedupe theo `id` → 44 distinct (xem `@/lib/menu-admin`).
+ * Nhánh root (IsRoot) không có user để probe — KHÔNG build; trang chỉ hiện
+ * nhánh non-root.
+ */
+export async function getMenuList(operator: OperatorModel): Promise<MenuNode[]> {
+  const token = await getUserToken(operator);
+  const organizeId = requestOrganizeId(operator);
+  const full: OperatorModel =
+    operator.roleIdList && operator.roleIdList.length > 0
+      ? operator
+      : await buildLoginStatusOpr(operator);
   const req = MenuAuthRequestSchema.parse({
-    RoleIdList: operator.roleIdList ?? [],
-    IsRoot: operator.isRoot ?? false,
-    IsAdministrator: operator.isAdministrator ?? false,
-    UserId: operator.userId ?? undefined,
+    RoleIdList: full.roleIdList ?? [],
+    IsRoot: full.isRoot ?? false,
+    IsAdministrator: full.isAdministrator ?? false,
+    UserId: requestUserId(full),
     ValidLimit: true,
   });
-  // SysModuleVO chưa kiểm chứng field -> validate BusResult với data passthrough.
-  return baseApi().post('/api/system/GetMenuList', envelope(req), z.array(z.object({}).passthrough()));
+  const raw = await baseApi().post(
+    '/api/system/GetMenuList',
+    envelope(req, BFF_APP_ID, organizeId),
+    z.array(z.object({}).passthrough()),
+    { headers: { Authorization: `Bearer ${token}` } },
+  );
+  return raw.map(normalizeMenuNode);
+}
+
+/**
+ * Menu theo ứng dụng — ĐÃ MỞ KHÓA ở dot-63 (#85, mục 1/2/3), theo mẫu
+ * dot-54 của web-cis (`getMenuListbyAppId`, JWT user token, OrganizeId ở
+ * mức request, UserId GUID từ session). `menuAppId` là tham số, không
+ * hardcode portal: His.SSO → 200 node / 27 root; CIS → 69 node / 10 root.
+ * Caveat: service luôn loại subtree "Quan ly he thong" (15 dòng) — qua
+ * BaseAPI không tắt được exclusion; trang hiển thị ghi rõ giới hạn này.
+ */
+export async function getMenuListbyAppId(
+  operator: OperatorModel,
+  menuAppId: string,
+  validLimit = true,
+): Promise<MenuNode[]> {
+  const token = await getUserToken(operator);
+  const organizeId = requestOrganizeId(operator);
+  const req = MenuAuthRequestSchema.parse({
+    UserId: requestUserId(operator),
+    MenuAppId: menuAppId,
+    ValidLimit: validLimit,
+  });
+  const raw = await baseApi().post(
+    '/api/System/GetMenuListbyAppId',
+    envelope(req, BFF_APP_ID, organizeId),
+    z.array(z.object({}).passthrough()),
+    { headers: { Authorization: `Bearer ${token}` } },
+  );
+  return raw.map(normalizeMenuNode);
 }
 
 /**

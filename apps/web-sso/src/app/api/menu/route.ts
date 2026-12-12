@@ -4,11 +4,12 @@ import { getSession, SESSION_COOKIE } from '@/lib/session';
 
 /**
  * GET /api/menu — menu theo vai trò (ClientsData/GetModuleDataJson → BaseAPI
- * POST api/system/GetMenuList). Endpoint cần JWT nên ở P2 hạn chế luôn trả
- * 503 BLOCKED-JWT với lý do thật — không trả menu giả.
- * Lưu ý: GetMenuList còn yêu cầu OrganizeId + RoleIdList không rỗng; session
- * BFF hiện chỉ có danh tính CheckPwd (không có vai trò vì BuildLoginStatusOpr
- * cũng cần JWT) nên kể cả khi có JWT, route này vẫn cần operator đầy đủ.
+ * POST api/system/GetMenuList).
+ * ĐÃ MỞ KHÓA ở dot-63 (#85, mục 4): `getMenuList` giờ gọi bằng JWT theo user
+ * thật + OrganizeId ở mức request, tự enrich roleIdList qua
+ * BuildLoginStatusOpr khi session thiếu. Trả 88 node thô (trùng 2×) — client
+ * dedupe theo `id` → 44 distinct (xem `@/lib/menu-admin`); route chuyên
+ * biệt `/api/quan-tri/menu-luoi` đã dedupe sẵn.
  */
 export async function GET(req: NextRequest) {
   const operator = getSession(req.cookies.get(SESSION_COOKIE)?.value);
@@ -21,14 +22,8 @@ export async function GET(req: NextRequest) {
   } catch (e) {
     const detail = e instanceof Error ? e.message : 'Lỗi máy chủ';
     return NextResponse.json(
-      {
-        ok: false,
-        kind: 'BLOCKED-JWT',
-        error: 'Chưa kết nối được — chờ credential app nội bộ (BLOCKED-JWT)',
-        detail,
-        unlock: 'Cần JWT BaseAPI: user quyết credential app nội bộ + chạy lại AuthCenter (8015/8016).',
-      },
-      { status: 503 },
+      { ok: false, error: 'Không tải được menu theo vai trò', detail },
+      { status: 502 },
     );
   }
 }

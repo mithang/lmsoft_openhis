@@ -146,7 +146,7 @@ test.describe('dot-53 #58 — bảng ứng dụng đã đăng ký thật', () =>
     await ctx.dispose();
   });
 
-  test('BFF /api/connection-status: reg-apps đã mở, 4 endpoint còn lại vẫn chặn', async ({ browser }) => {
+  test('BFF /api/connection-status: reg-apps đã mở, menu + users đã mở ở dot-63 (#85), orgs/departments còn chặn', async ({ browser }) => {
     const { context, page } = await authedPage(browser);
     try {
       await page.goto('/quan-tri/ung-dung');
@@ -158,10 +158,10 @@ test.describe('dot-53 #58 — bảng ứng dụng đã đăng ký thật', () =>
       expect(json.ok).toBe(true);
       const byId = new Map(json.data.map((d) => [d.id, d.blocked]));
       expect(byId.get('reg-apps')).toBe(false);
+      expect(byId.get('menu')).toBe(false);
+      expect(byId.get('users')).toBe(false);
       expect(byId.get('orgs')).toBe(true);
       expect(byId.get('departments')).toBe(true);
-      expect(byId.get('users')).toBe(true);
-      expect(byId.get('menu')).toBe(true);
     } finally {
       await context.close();
     }

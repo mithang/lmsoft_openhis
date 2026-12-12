@@ -1,0 +1,37 @@
+{
+  "shots": [
+    {
+      "file": "desktop/01-quan-tri-menu.png",
+      "overflow_px": 0
+    },
+    {
+      "file": "desktop/02-quan-tri-menu-dong-bo.png",
+      "overflow_px": 0
+    },
+    {
+      "file": "desktop/03-quan-tri-nguoi-dung.png",
+      "overflow_px": 0
+    },
+    {
+      "file": "desktop/04-quan-tri-nguoi-dung-chon.png",
+      "overflow_px": 0
+    },
+    {
+      "file": "mobile/01-quan-tri-menu.png",
+      "overflow_px": 0
+    },
+    {
+      "file": "mobile/02-quan-tri-menu-dong-bo.png",
+      "overflow_px": 280
+    },
+    {
+      "file": "mobile/03-quan-tri-nguoi-dung.png",
+      "overflow_px": 0
+    },
+    {
+      "file": "mobile/04-quan-tri-nguoi-dung-chon.png",
+      "overflow_px": 0
+    }
+  ],
+  "max_overflow_px": 280
+}

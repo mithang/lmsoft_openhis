@@ -64,7 +64,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
     getDrugFormulationUsageList(),
     getOrgList(),
     getDepartList(),
-    getSysUserPage(1, 1),
+    getSysUserPage(operator, 1, 1),
     getMenuList(operator),
     getRegAppList(operator),
     Promise.all(PORTALS.map(async (p) => ({ appId: p.appId, dotnet: await probeUrl(p.dotnetUrl), next: p.nextUrl ? await probeUrl(p.nextUrl) : null }))),
@@ -97,18 +97,18 @@ export default async function DashboardPage({ searchParams }: PageProps) {
         <p className="mt-1 text-sm text-slate-600">
           Xin chào <strong>{operator.userName ?? operator.userCode ?? ''}</strong>
           {operator.userCode ? ` (${operator.userCode})` : ''} — đăng nhập 1 lần ở cổng SSO, chọn ứng dụng bên dưới để mở.
-          Vai trò/khoa chưa hiển thị được vì `BuildLoginStatusOpr` cần JWT (BLOCKED-JWT).
+          Vai trò/khoa lấy được qua `BuildLoginStatusOpr` (đã mở khóa ở dot-63) nhưng trang chủ
+          chưa hiển thị — xem /quan-tri/menu.
         </p>
       </header>
 
       {blockedCount > 0 ? (
         <div className="mb-6" data-testid="jwt-blocked-banner">
           <AppAlert tone="danger" title={`Chưa kết nối được — ${blockedCount}/5 endpoint cần JWT đang chặn (BLOCKED-JWT)`}>
-            BaseAPI yêu cầu JWT Bearer cho các endpoint có phân quyền; AuthCenter (8015/8016) đang dừng và
-            credential app nội bộ đang chờ user quyết. BFF không tự tạo token. Vì vậy menu theo vai trò
-            chưa tải được — launcher bên dưới dùng danh sách cấu hình
-            từ appsettings SSO .NET và probe trạng thái sống từng cổng, không phải dữ liệu phân quyền thật.
-            Danh sách ứng dụng đã đăng ký đã mở khóa ở dot-53 (#58) — xem /quan-tri/ung-dung.
+            BaseAPI yêu cầu JWT Bearer cho các endpoint có phân quyền. Tổ chức và Khoa/Phòng vẫn
+            chặn (chưa có JWT cho 2 endpoint này); menu theo vai trò + người dùng đã mở khóa ở
+            dot-63 (#85), danh sách ứng dụng đã đăng ký mở ở dot-53 (#58) — xem /quan-tri/menu,
+            /quan-tri/nguoi-dung, /quan-tri/ung-dung.
           </AppAlert>
         </div>
       ) : null}
