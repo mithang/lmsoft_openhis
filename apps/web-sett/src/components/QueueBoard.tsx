@@ -13,6 +13,7 @@ import {
 } from '@/lib/call-number';
 import type { CalledEntry } from '@/lib/call-number';
 import { filterQueueRowsByDept } from '@/lib/dept-waiting';
+import { distinctDoctors, doctorLabel, filterQueueRowsByDoctor } from '@/lib/doctor-queue';
 import { formatDateTimeVi } from '@/lib/money';
 import {
   formatSnapshotTimeVi,
@@ -52,6 +53,14 @@ import { QueueTicketButton } from './QueueTicketButton';
  * /khoa-dang-kham — lọc client-side SAU khi fetch, cùng với lọc keyword
  * (không có khoa thì hành vi mặc định không đổi). CSV #28 chỉ xuất các
  * dòng đang hiển thị nên tự đúng khi lọc theo khoa.
+ *
+ * Lọc theo bác sĩ (tính năng #47, dot-42): dropdown "Bác sĩ" liệt kê các
+ * bác sĩ đang có ca chờ (distinct ysxm từ chính các dòng đang hiển thị,
+ * null -> "Chưa phân bác sĩ"), chọn một bác sĩ thì lọc client-side SAU khi
+ * fetch, cùng với lọc keyword + lọc khoa. CSV #28 chỉ xuất các dòng đang
+ * hiển thị nên tự đúng khi lọc theo bác sĩ. GIỚI HẠN THẬT: demo chỉ 1 ca
+ * chờ, ysxm null -> dropdown demo chỉ có 1 mục "Chưa phân bác sĩ"; không
+ * có danh bạ bác sĩ đầy đủ (Y003 chỉ trả 2 tài khoản admin, #17 vẫn loại).
  *
  * Chế độ TV phòng chờ #43 (dot-38): prop tv=true — bảng số lớn + tự làm
  * mới 60 giây (TV_AUTO_REFRESH_MS), ẨN ô tìm nhanh + nút Xuất CSV (màn hình
@@ -98,6 +107,8 @@ export function QueueBoard({
   const [error, setError] = useState<string | null>(null);
   const [keyword, setKeyword] = useState('');
   const [appliedKeyword, setAppliedKeyword] = useState('');
+  // Lọc theo bác sĩ #47: '' = tất cả bác sĩ (mặc định, không lọc).
+  const [doctor, setDoctor] = useState('');
   const [autoRefresh, setAutoRefresh] = useState(true);
   const [lastRefresh, setLastRefresh] = useState<Date | null>(null);
   const [called, setCalled] = useState<Record<string, string>>({});
@@ -331,10 +342,24 @@ export function QueueBoard({
     speakText(text);
   }
 
-  const visibleRows = rows ? filterQueueRowsByDept(filterQueueRows(rows, appliedKeyword), initialDept) : [];
+  const visibleRows = rows
+    ? filterQueueRowsByDoctor(
+        filterQueueRowsByDept(filterQueueRows(rows, appliedKeyword), initialDept),
+        doctor,
+      )
+    : [];
+  // Bác sĩ đang có ca chờ — tính từ danh sách đã tải (trước khi lọc bác sĩ).
+  const doctors = rows ? distinctDoctors(rows) : [];
+  const doctorCounts = new Map<string, number>();
+  for (const r of rows ?? []) {
+    const d = doctorLabel(r.ysxm);
+    doctorCounts.set(d, (doctorCounts.get(d) ?? 0) + 1);
+  }
   const groups = groupQueueByDept(visibleRows);
   const deptFilter = initialDept.trim();
   const deptFilterActive = deptFilter !== '';
+  const doctorFilter = doctor.trim();
+  const doctorFilterActive = doctorFilter !== '';
 
   return (
     <div data-testid="queue-board" data-mode={tv ? 'tv' : undefined} className="mt-4">
@@ -433,6 +458,37 @@ export function QueueBoard({
             Tự làm mới mỗi 30 giây
           </label>
         </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <label className="flex min-h-[44px] items-center gap-2 text-sm font-medium text-slate-800">
+            Bác sĩ
+            <select
+              value={doctor}
+              onChange={(e) => setDoctor(e.target.value)}
+              data-testid="queue-doctor-filter"
+              aria-label="Lọc theo bác sĩ"
+              className="min-h-[44px] min-w-0 rounded-md border border-slate-300 bg-white px-3 text-base outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-600"
+            >
+              <option value="">Tất cả bác sĩ</option>
+              {doctors.map((d) => (
+                <option key={d} value={d}>
+                  {d} ({doctorCounts.get(d) ?? 0} ca)
+                </option>
+              ))}
+            </select>
+          </label>
+          {doctorFilterActive ? (
+            <button
+              type="button"
+              onClick={() => setDoctor('')}
+              className="min-h-[44px] rounded-md border border-teal-700 px-3 text-sm font-semibold text-teal-800"
+            >
+              Xóa lọc bác sĩ
+            </button>
+          ) : null}
+        </div>
+        <p className="text-sm text-slate-600">
+          Chỉ liệt kê bác sĩ đang có ca chờ trong danh sách này — chưa có danh bạ bác sĩ đầy đủ.
+        </p>
         <p className="text-sm text-slate-600">
           {lastRefresh
             ? `Cập nhật lần cuối: ${lastRefresh.toLocaleTimeString('vi-VN', { hour12: false })}`
@@ -653,9 +709,11 @@ export function QueueBoard({
           <p className="mt-1 text-sm text-slate-600">
             {deptFilterActive
               ? `Không có ca chờ ở khoa ${deptFilter} lúc này — danh sách rỗng là kết quả đúng, không phải lỗi.`
-              : appliedKeyword
-                ? `Không có ca nào khớp từ khóa “${appliedKeyword}”.`
-                : 'Danh sách rỗng là kết quả đúng khi không có ca chờ khám — không phải lỗi.'}
+              : doctorFilterActive
+                ? `Không có ca chờ của ${doctorFilter} lúc này — danh sách rỗng là kết quả đúng, không phải lỗi.`
+                : appliedKeyword
+                  ? `Không có ca nào khớp từ khóa “${appliedKeyword}”.`
+                  : 'Danh sách rỗng là kết quả đúng khi không có ca chờ khám — không phải lỗi.'}
           </p>
           {deptFilterActive ? (
             <p className="mt-3">
@@ -665,6 +723,17 @@ export function QueueBoard({
               >
                 Xóa lọc
               </Link>
+            </p>
+          ) : null}
+          {doctorFilterActive ? (
+            <p className="mt-3">
+              <button
+                type="button"
+                onClick={() => setDoctor('')}
+                className="min-h-[44px] rounded-md border border-teal-700 px-3 py-2 text-sm font-semibold text-teal-800"
+              >
+                Xóa lọc bác sĩ
+              </button>
             </p>
           ) : null}
         </div>
