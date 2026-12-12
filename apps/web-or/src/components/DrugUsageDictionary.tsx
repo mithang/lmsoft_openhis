@@ -1,0 +1,345 @@
+'use client';
+
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { AppButton, AppTable } from '@his-next/ui-web';
+import { yplxLabel } from '@/lib/drug-usage-dict';
+import type { JoinedFormulation } from '@/lib/drug-usage-dict';
+import type { DrugUsage } from '@his-next/shared-types';
+
+const ROWS_PER_PAGE = 10;
+
+type UsagePage = { rows: DrugUsage[]; total: number; page: number; records: number; totalPages?: number };
+type FormPage = { rows: JoinedFormulation[]; total: number; page: number; records: number; totalPages?: number };
+
+/**
+ * Tra cứu cách dùng thuốc — TỪ ĐIỂN DANH MỤC, dữ liệu THẬT qua BFF
+ * /api/drug-usage + /api/drug-formulations (BaseAPI AllowAnonymous).
+ * Tính năng #44 (dot-39 OR): tái dùng mẫu #26 của dot-17 (CIS/PDS), đặt cạnh
+ * trang gây mê (/gay-me → link sang /tra-cuu-cach-dung-thuoc).
+ * Pattern: Epic MyChart Medications "Learn more" — nhưng ở đây CHỈ có danh
+ * mục cách dùng / dạng bào chế, KHÔNG có đơn thuốc của bệnh nhân, KHÔNG liều
+ * cụ thể, KHÔNG tác dụng phụ/lưu ý, KHÔNG refill, KHÔNG cảnh báo tương tác.
+ * Tên dạng bào chế (jxCode) không có nguồn đọc công khai -> hiển thị mã thô.
+ * Nút "Chép mã" chỉ chép yfCode vào clipboard + hiện vào ô "Mã đã chép" để
+ * bác sĩ gây mê dán vào ô nhập mã cách dùng trên phiếu gây mê — copy client-side,
+ * KHÔNG ghi DB, KHÔNG gọi endpoint ghi.
+ */
+export function DrugUsageDictionary() {
+  const [keyword, setKeyword] = useState('');
+  const [appliedQ, setAppliedQ] = useState('');
+  const [yplx, setYplx] = useState<'' | '1' | '2'>('');
+  const [usagePage, setUsagePage] = useState(1);
+  const [formPage, setFormPage] = useState(1);
+  const [usage, setUsage] = useState<UsagePage | null>(null);
+  const [usageLoading, setUsageLoading] = useState(true);
+  const [usageError, setUsageError] = useState<string | null>(null);
+  const [forms, setForms] = useState<FormPage | null>(null);
+  const [formLoading, setFormLoading] = useState(true);
+  const [formError, setFormError] = useState<string | null>(null);
+  // Mã yfCode vừa chép (client-side, không ghi DB).
+  const [copiedCode, setCopiedCode] = useState<string | null>(null);
+  // Chặn ghi đè cũ (race): bấm Tìm/lọc liên tiếp tạo nhiều lần load song song;
+  // chỉ lần load mới nhất được phép cập nhật state.
+  const seqRef = useRef(0);
+
+  const load = useCallback(async (q: string, y: '' | '1' | '2', up: number, fp: number) => {
+    const seq = ++seqRef.current;
+    const isLatest = () => seq === seqRef.current;
+    setUsageLoading(true);
+    setFormLoading(true);
+    setUsageError(null);
+    setFormError(null);
+    const usageQs = new URLSearchParams({ q, page: String(up), rows: String(ROWS_PER_PAGE), ...(y ? { yplx: y } : {}) });
+    const formQs = new URLSearchParams({ q, page: String(fp), rows: String(ROWS_PER_PAGE), ...(y ? { yplx: y } : {}) });
+    const [uRes, fRes] = await Promise.allSettled([fetch(`/api/drug-usage?${usageQs}`), fetch(`/api/drug-formulations?${formQs}`)]);
+    if (!isLatest()) return;
+    if (uRes.status === 'fulfilled') {
+      try {
+        const json = (await uRes.value.json()) as { ok: boolean; error?: string; data?: UsagePage };
+        if (!isLatest()) return;
+        if (!json.ok || !json.data) setUsageError(json.error ?? 'Không tải được danh mục cách dùng');
+        else setUsage(json.data);
+      } catch {
+        if (!isLatest()) return;
+        setUsageError('Không kết nối được máy chủ BFF, vui lòng thử lại');
+      } finally {
+        if (isLatest()) setUsageLoading(false);
+      }
+    } else {
+      setUsageError('Không kết nối được máy chủ BFF, vui lòng thử lại');
+      setUsageLoading(false);
+    }
+    if (fRes.status === 'fulfilled') {
+      try {
+        const json = (await fRes.value.json()) as { ok: boolean; error?: string; data?: FormPage };
+        if (!isLatest()) return;
+        if (!json.ok || !json.data) setFormError(json.error ?? 'Không tải được quan hệ dạng bào chế');
+        else setForms(json.data);
+      } catch {
+        if (!isLatest()) return;
+        setFormError('Không kết nối được máy chủ BFF, vui lòng thử lại');
+      } finally {
+        if (isLatest()) setFormLoading(false);
+      }
+    } else {
+      setFormError('Không kết nối được máy chủ BFF, vui lòng thử lại');
+      setFormLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void load('', '', 1, 1);
+  }, [load]);
+
+  function onSearch(e: React.FormEvent) {
+    e.preventDefault();
+    const q = keyword.trim();
+    setAppliedQ(q);
+    setUsagePage(1);
+    setFormPage(1);
+    void load(q, yplx, 1, 1);
+  }
+
+  function onYplx(y: '' | '1' | '2') {
+    setYplx(y);
+    setUsagePage(1);
+    setFormPage(1);
+    void load(appliedQ, y, 1, 1);
+  }
+
+  /** Chép mã yfCode vào clipboard (client-side, không ghi DB). */
+  async function copyYfCode(code: string) {
+    try {
+      if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(code);
+      } else {
+        const ta = document.createElement('textarea');
+        ta.value = code;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+      }
+    } catch {
+      // Clipboard bị chặn (quyền trình duyệt): vẫn hiện mã vào ô "Mã đã chép"
+      // để bác sĩ tự sao chép thủ công — không báo thành công giả.
+    } finally {
+      setCopiedCode(code);
+    }
+  }
+
+  const usageTotalPages = usage ? Math.max(1, Math.ceil(usage.total / ROWS_PER_PAGE)) : 1;
+  const formTotalPages = forms ? Math.max(1, Math.ceil(forms.total / ROWS_PER_PAGE)) : 1;
+
+  return (
+    <div className="space-y-6">
+      <form onSubmit={onSearch} className="flex flex-wrap items-end gap-3 rounded-lg border border-slate-200 bg-white p-4">
+        <label className="min-w-0 flex-1 basis-64">
+          <span className="mb-1 block text-sm font-medium text-slate-700">Từ khóa (tên / mã / mã PY)</span>
+          <input
+            value={keyword}
+            onChange={(e) => setKeyword(e.target.value)}
+            placeholder="Ví dụ: Sac truoc hoặc Uong"
+            className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
+          />
+        </label>
+        <fieldset>
+          <legend className="mb-1 block text-sm font-medium text-slate-700">Loại thuốc</legend>
+          <div className="flex flex-wrap gap-2">
+            <AppButton type="button" variant={yplx === '' ? 'primary' : 'secondary'} aria-pressed={yplx === ''} onClick={() => onYplx('')}>
+              Tất cả
+            </AppButton>
+            <AppButton type="button" variant={yplx === '1' ? 'primary' : 'secondary'} aria-pressed={yplx === '1'} onClick={() => onYplx('1')}>
+              Thuốc tây (yplx=1)
+            </AppButton>
+            <AppButton type="button" variant={yplx === '2' ? 'primary' : 'secondary'} aria-pressed={yplx === '2'} onClick={() => onYplx('2')}>
+              Thuốc đông y (yplx=2)
+            </AppButton>
+          </div>
+        </fieldset>
+        <AppButton type="submit">Tìm</AppButton>
+      </form>
+
+      {copiedCode !== null && (
+        <div className="rounded-lg border border-teal-200 bg-teal-50 p-4">
+          <label className="block text-sm font-medium text-slate-700" htmlFor="copied-yfcode">
+            Mã cách dùng đã chép — dán vào ô nhập mã cách dùng trên phiếu gây mê
+          </label>
+          <input
+            id="copied-yfcode"
+            data-testid="copied-yfcode"
+            readOnly
+            value={copiedCode}
+            className="mt-1 w-full max-w-xs rounded-md border border-slate-300 bg-white px-3 py-2 text-sm"
+          />
+          <p className="mt-1 text-xs text-slate-600">Chỉ chép mã (copy client-side), không ghi vào cơ sở dữ liệu.</p>
+        </div>
+      )}
+
+      <section aria-labelledby="usage-heading">
+        <h2 id="usage-heading" className="text-lg font-semibold text-slate-900">
+          Danh mục cách dùng thuốc
+        </h2>
+        <p className="mt-1 text-sm text-slate-600">
+          {usage ? `Tổng ${usage.total} cách dùng` : 'Đang tải danh mục cách dùng…'}
+          {appliedQ ? ` — khớp từ khóa “${appliedQ}”` : ''}
+          {yplx ? ` — loại ${yplxLabel(yplx)}` : ''}
+        </p>
+        <p className="mt-1 text-sm text-slate-600">
+          Bấm “Chép mã” ở một cách dùng để chép mã yfCode rồi dán vào ô nhập trên phiếu gây mê.
+        </p>
+        <div data-testid="drug-usage-board" className="mt-3">
+          {usageLoading && <p data-testid="drug-usage-loading">Đang tải danh mục cách dùng…</p>}
+          {usageError && (
+            <p data-testid="drug-usage-error" role="alert" className="text-sm text-red-700">
+              {usageError}
+            </p>
+          )}
+          {!usageLoading && !usageError && usage && usage.rows.length === 0 && (
+            <p data-testid="drug-usage-empty">Không tìm thấy cách dùng thuốc nào khớp điều kiện tìm kiếm.</p>
+          )}
+          {!usageLoading && !usageError && usage && usage.rows.length > 0 && (
+            <>
+              <div className="overflow-x-auto">
+                <AppTable
+                  caption="Danh sách cách dùng thuốc"
+                  rows={usage.rows}
+                  getRowKey={(r) => r.yfCode}
+                  columns={[
+                    {
+                      key: 'yfCode',
+                      header: 'Mã cách dùng',
+                      render: (r) => <span data-testid="drug-usage-row">{r.yfCode}</span>,
+                    },
+                    { key: 'yfmc', header: 'Tên cách dùng', render: (r) => r.yfmc },
+                    { key: 'py', header: 'Mã PY', render: (r) => r.py ?? '' },
+                    { key: 'yplx', header: 'Loại thuốc', render: (r) => yplxLabel(r.yplx) },
+                    {
+                      key: 'copy',
+                      header: 'Chép mã',
+                      render: (r) => (
+                        <AppButton type="button" variant="secondary" onClick={() => void copyYfCode(r.yfCode)}>
+                          {copiedCode === r.yfCode ? 'Đã chép' : `Chép mã ${r.yfCode}`}
+                        </AppButton>
+                      ),
+                    },
+                  ]}
+                />
+              </div>
+              <div className="mt-3 flex flex-wrap items-center gap-3">
+                <AppButton
+                  type="button"
+                  variant="secondary"
+                  disabled={usagePage <= 1}
+                  onClick={() => {
+                    const p = usagePage - 1;
+                    setUsagePage(p);
+                    void load(appliedQ, yplx, p, formPage);
+                  }}
+                >
+                  Trang trước
+                </AppButton>
+                <span data-testid="drug-usage-pageinfo">
+                  Trang {usagePage} / {usageTotalPages}
+                </span>
+                <AppButton
+                  type="button"
+                  variant="secondary"
+                  disabled={usagePage >= usageTotalPages}
+                  onClick={() => {
+                    const p = usagePage + 1;
+                    setUsagePage(p);
+                    void load(appliedQ, yplx, p, formPage);
+                  }}
+                >
+                  Trang sau
+                </AppButton>
+              </div>
+            </>
+          )}
+        </div>
+      </section>
+
+      <section aria-labelledby="form-heading">
+        <h2 id="form-heading" className="text-lg font-semibold text-slate-900">
+          Dạng bào chế ↔ cách dùng
+        </h2>
+        <p className="mt-1 text-sm text-slate-600">
+          {forms ? `Tổng ${forms.total} dạng bào chế` : 'Đang tải quan hệ dạng bào chế…'} — mỗi dạng bào chế dùng
+          kèm một danh sách cách dùng (tên đã join từ danh mục trên). Chưa có tên dạng bào chế từ nguồn đọc
+          công khai nên cột đầu hiển thị mã dạng bào chế (jxCode) thô. Lọc loại thuốc áp dụng theo loại
+          chủ đạo của dạng bào chế (loại chiếm đa số cách dùng kèm theo).
+        </p>
+        <div data-testid="drug-formulation-board" className="mt-3">
+          {formLoading && <p data-testid="drug-formulation-loading">Đang tải quan hệ dạng bào chế…</p>}
+          {formError && (
+            <p data-testid="drug-formulation-error" role="alert" className="text-sm text-red-700">
+              {formError}
+            </p>
+          )}
+          {!formLoading && !formError && forms && forms.rows.length === 0 && (
+            <p data-testid="drug-formulation-empty">Không tìm thấy dạng bào chế nào khớp điều kiện tìm kiếm.</p>
+          )}
+          {!formLoading && !formError && forms && forms.rows.length > 0 && (
+            <>
+              <div className="overflow-x-auto">
+                <AppTable
+                  caption="Quan hệ dạng bào chế và cách dùng"
+                  rows={forms.rows}
+                  getRowKey={(r, i) => `${r.jxCode}-${i}`}
+                  columns={[
+                    {
+                      key: 'jxCode',
+                      header: 'Mã dạng bào chế (jxCode)',
+                      render: (r) => <span data-testid="drug-formulation-row">{r.jxCode}</span>,
+                    },
+                    {
+                      key: 'yfNames',
+                      header: 'Cách dùng kèm theo (tên đã join)',
+                      render: (r) => (
+                        <span className="break-words">
+                          {r.yfNames.map((n, i) => n ?? r.yfCodes[i] ?? '').join(', ')}
+                          <span className="block text-xs text-slate-500">Mã: {r.yfCode}</span>
+                        </span>
+                      ),
+                    },
+                    { key: 'usageCount', header: 'Số cách dùng', render: (r) => String(r.usageCount) },
+                  ]}
+                />
+              </div>
+              <div className="mt-3 flex flex-wrap items-center gap-3">
+                <AppButton
+                  type="button"
+                  variant="secondary"
+                  disabled={formPage <= 1}
+                  onClick={() => {
+                    const p = formPage - 1;
+                    setFormPage(p);
+                    void load(appliedQ, yplx, usagePage, p);
+                  }}
+                >
+                  Trang trước
+                </AppButton>
+                <span data-testid="drug-formulation-pageinfo">
+                  Trang {formPage} / {formTotalPages}
+                </span>
+                <AppButton
+                  type="button"
+                  variant="secondary"
+                  disabled={formPage >= formTotalPages}
+                  onClick={() => {
+                    const p = formPage + 1;
+                    setFormPage(p);
+                    void load(appliedQ, yplx, usagePage, p);
+                  }}
+                >
+                  Trang sau
+                </AppButton>
+              </div>
+            </>
+          )}
+        </div>
+      </section>
+    </div>
+  );
+}
