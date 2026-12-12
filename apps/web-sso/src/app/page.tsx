@@ -66,7 +66,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
     getDepartList(),
     getSysUserPage(1, 1),
     getMenuList(operator),
-    getRegAppList(),
+    getRegAppList(operator),
     Promise.all(PORTALS.map(async (p) => ({ appId: p.appId, dotnet: await probeUrl(p.dotnetUrl), next: p.nextUrl ? await probeUrl(p.nextUrl) : null }))),
   ]);
 
@@ -105,9 +105,10 @@ export default async function DashboardPage({ searchParams }: PageProps) {
         <div className="mb-6" data-testid="jwt-blocked-banner">
           <AppAlert tone="danger" title={`Chưa kết nối được — ${blockedCount}/5 endpoint cần JWT đang chặn (BLOCKED-JWT)`}>
             BaseAPI yêu cầu JWT Bearer cho các endpoint có phân quyền; AuthCenter (8015/8016) đang dừng và
-            credential app nội bộ đang chờ user quyết. BFF không tự tạo token. Vì vậy danh sách ứng dụng
-            đã đăng ký và menu theo vai trò chưa tải được — launcher bên dưới dùng danh sách cấu hình
+            credential app nội bộ đang chờ user quyết. BFF không tự tạo token. Vì vậy menu theo vai trò
+            chưa tải được — launcher bên dưới dùng danh sách cấu hình
             từ appsettings SSO .NET và probe trạng thái sống từng cổng, không phải dữ liệu phân quyền thật.
+            Danh sách ứng dụng đã đăng ký đã mở khóa ở dot-53 (#58) — xem /quan-tri/ung-dung.
           </AppAlert>
         </div>
       ) : null}

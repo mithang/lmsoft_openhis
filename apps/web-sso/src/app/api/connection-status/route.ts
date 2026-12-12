@@ -19,7 +19,7 @@ export async function GET(req: NextRequest) {
     getDepartList(),
     getSysUserPage(1, 1),
     getMenuList(operator),
-    getRegAppList(),
+    getRegAppList(operator),
   ]);
   const defs = [
     { id: 'orgs', name: 'Tổ chức', endpoint: 'POST api/organize/OrgList' },

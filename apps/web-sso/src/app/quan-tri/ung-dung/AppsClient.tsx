@@ -1,0 +1,164 @@
+'use client';
+
+import { useMemo, useState } from 'react';
+import { AppTable } from '@his-next/ui-web';
+import { authTypeLabel, type RegApp } from '@/lib/reg-apps';
+
+const PAGE_SIZE = 10;
+
+/**
+ * Bảng ứng dụng đã đăng ký — tìm kiếm theo tên/AppId + phân trang
+ * client-side + xem chi tiết 1 app. Chỉ đọc: không có nút sửa/xóa
+ * (thêm/sửa/xóa app và dòng friend đều là ghi — chờ quyết riêng).
+ * Trạng thái: GetRegAppList chỉ trả ứng dụng zt=1 nên mọi dòng đều là
+ * "Đang hoạt động" — endpoint không trả zt, không bịa thêm cột.
+ */
+export function AppsClient({ apps }: { apps: RegApp[] }) {
+  const [query, setQuery] = useState('');
+  const [page, setPage] = useState(1);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!q) return apps;
+    return apps.filter((a) => `${a.appName} ${a.appId}`.toLowerCase().includes(q));
+  }, [apps, query]);
+
+  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  const safePage = Math.min(page, totalPages);
+  const pageRows = filtered.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
+  const selected = selectedId ? apps.find((a) => a.appId === selectedId) ?? null : null;
+
+  function onSearch(value: string) {
+    setQuery(value);
+    setPage(1);
+  }
+
+  return (
+    <div>
+      <div className="mb-4 flex flex-wrap items-end gap-2">
+        <label className="flex grow flex-col gap-1 text-sm font-medium text-slate-800">
+          Tìm kiếm ứng dụng (tên / AppId)
+          <input
+            data-testid="apps-search"
+            value={query}
+            onChange={(e) => onSearch(e.target.value)}
+            placeholder="Ví dụ: His.NextJS"
+            className="min-h-[44px] rounded-md border border-slate-300 px-3 text-base outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-600"
+          />
+        </label>
+      </div>
+
+      <p className="mb-2 text-sm text-slate-600" data-testid="apps-count">
+        Tổng số: {filtered.length} / {apps.length} ứng dụng
+        {query.trim() ? ` — khớp từ khóa “${query.trim()}”` : ''}
+      </p>
+
+      <div data-testid="apps-table">
+        <AppTable
+          caption="Danh sách ứng dụng đã đăng ký"
+          columns={[
+            { key: 'appName', header: 'Tên ứng dụng', render: (r) => r.appName || '(chưa đặt tên)' },
+            { key: 'appId', header: 'AppId', render: (r) => <span className="break-all font-mono text-[13px]">{r.appId}</span> },
+            { key: 'authType', header: 'Loại', render: (r) => authTypeLabel(r.authType) },
+            { key: 'zt', header: 'Trạng thái', render: () => 'Đang hoạt động' },
+            {
+              key: 'detail',
+              header: 'Chi tiết',
+              render: (r) => (
+                <button
+                  type="button"
+                  data-testid={`app-detail-btn-${r.appId}`}
+                  onClick={() => setSelectedId(r.appId)}
+                  className="inline-flex min-h-[44px] items-center justify-center rounded-md border border-slate-300 px-3 text-sm font-medium text-slate-800 hover:bg-slate-100"
+                >
+                  Xem
+                </button>
+              ),
+            },
+          ]}
+          rows={pageRows}
+          getRowKey={(r) => r.appId || r.authId}
+          emptyTitle="Không tìm thấy ứng dụng nào"
+          emptyDescription="Thử từ khóa khác hoặc xóa bộ lọc tìm kiếm."
+        />
+      </div>
+
+      {totalPages > 1 ? (
+        <p className="mt-2 flex flex-wrap items-center gap-2 text-sm text-slate-600" data-testid="apps-pagination">
+          Trang {safePage} / {totalPages} — {filtered.length} ứng dụng.
+          <button
+            type="button"
+            disabled={safePage <= 1}
+            onClick={() => setPage(safePage - 1)}
+            className="inline-flex min-h-[44px] items-center justify-center rounded-md border border-slate-300 px-3 text-sm font-medium text-slate-800 hover:bg-slate-100 disabled:opacity-40"
+          >
+            Trang trước
+          </button>
+          <button
+            type="button"
+            disabled={safePage >= totalPages}
+            onClick={() => setPage(safePage + 1)}
+            className="inline-flex min-h-[44px] items-center justify-center rounded-md border border-slate-300 px-3 text-sm font-medium text-slate-800 hover:bg-slate-100 disabled:opacity-40"
+          >
+            Trang sau
+          </button>
+        </p>
+      ) : null}
+
+      {selected ? (
+        <section aria-label="Chi tiết ứng dụng" className="mt-6 rounded-md border border-slate-200 bg-slate-50 p-4" data-testid="app-detail">
+          <div className="flex flex-wrap items-start justify-between gap-2">
+            <h2 className="text-lg font-semibold text-slate-900">{selected.appName || '(chưa đặt tên)'}</h2>
+            <button
+              type="button"
+              onClick={() => setSelectedId(null)}
+              className="inline-flex min-h-[44px] items-center justify-center rounded-md border border-slate-300 bg-white px-3 text-sm font-medium text-slate-800 hover:bg-slate-100"
+            >
+              Đóng chi tiết
+            </button>
+          </div>
+          <dl className="mt-3 grid grid-cols-1 gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
+            <div>
+              <dt className="font-medium text-slate-600">AppId</dt>
+              <dd className="break-all font-mono text-[13px] text-slate-900">{selected.appId}</dd>
+            </div>
+            <div>
+              <dt className="font-medium text-slate-600">Tên ứng dụng</dt>
+              <dd className="text-slate-900">{selected.appName || '(chưa đặt tên)'}</dd>
+            </div>
+            <div>
+              <dt className="font-medium text-slate-600">Loại cấp quyền (AuthType)</dt>
+              <dd className="text-slate-900">
+                {authTypeLabel(selected.authType)}
+                {selected.authType !== null ? ` (${selected.authType})` : ''}
+              </dd>
+            </div>
+            <div>
+              <dt className="font-medium text-slate-600">Trạng thái</dt>
+              <dd className="text-slate-900">Đang hoạt động (chỉ liệt kê ứng dụng zt=1)</dd>
+            </div>
+            <div>
+              <dt className="font-medium text-slate-600">Tên miền (Domain)</dt>
+              <dd className="break-all text-slate-900">{selected.domain || '—'}</dd>
+            </div>
+            <div>
+              <dt className="font-medium text-slate-600">Host</dt>
+              <dd className="break-all text-slate-900">{selected.host || '—'}</dd>
+            </div>
+            <div>
+              <dt className="font-medium text-slate-600">AuthId</dt>
+              <dd className="break-all font-mono text-[13px] text-slate-900">{selected.authId || '—'}</dd>
+            </div>
+          </dl>
+        </section>
+      ) : null}
+
+      <p className="mt-4 text-sm text-slate-600">
+        Nguồn: BaseAPI <code>POST api/system/GetRegAppList</code> qua BFF bằng JWT theo người dùng đã đăng
+        nhập. Danh sách chỉ gồm ứng dụng đang hoạt động. Thêm/sửa/xóa ứng dụng và dòng friend là thao
+        tác ghi — chưa mở, chờ quyết riêng.
+      </p>
+    </div>
+  );
+}

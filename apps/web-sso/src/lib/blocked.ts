@@ -32,13 +32,6 @@ export const BLOCKED_INTEGRATIONS: BlockedIntegration[] = [
     unlock: 'Cần JWT BaseAPI: user quyết credential app nội bộ + chạy lại AuthCenter (8015/8016).',
   },
   {
-    id: 'reg-apps',
-    name: 'Ứng dụng đã đăng ký (chọn ứng dụng để mở)',
-    endpoint: 'POST api/system/GetRegAppList',
-    kind: 'BLOCKED-JWT',
-    unlock: 'Cần JWT BaseAPI: user quyết credential app nội bộ + chạy lại AuthCenter (8015/8016).',
-  },
-  {
     id: 'orgs',
     name: 'Tổ chức',
     endpoint: 'POST api/organize/OrgList',
