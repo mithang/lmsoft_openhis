@@ -1,13 +1,20 @@
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
+import { ServiceWorkerRegister } from '@/components/ServiceWorkerRegister';
 import './globals.css';
 
 export const metadata: Metadata = {
   title: 'Sett — Kế toán viện phí | Viet HIS',
   description:
     'Portal Sett Next.js: đăng ký khám, thu ngân ngoại trú, ghi sổ nội trú, quyết toán ra viện, bảo hiểm, báo cáo viện phí. Dữ liệu thật qua BFF — BaseAPI .NET + Sett.API.',
+  // PWA #30 (dot-26): manifest để cài lên màn hình chính; icon Apple cho iOS.
+  manifest: '/manifest.webmanifest',
+  icons: { apple: '/icons/icon-192.png' },
   robots: { index: false, follow: false },
 };
+
+// PWA #30: màu theme cho thanh trình duyệt / màn hình chờ khi cài app.
+export const viewport: Viewport = { themeColor: '#0f766e' };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
@@ -26,7 +33,10 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           }}
         />
       </head>
-      <body>{children}</body>
+      <body>
+        <ServiceWorkerRegister />
+        {children}
+      </body>
     </html>
   );
 }
