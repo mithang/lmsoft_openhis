@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { LogoutButton } from './LogoutButton';
+import { RealMenu } from './RealMenu';
 
 /**
  * Shell portal EMR — pattern cockpit 3-pane (Epic Hyperspace chart review /
@@ -54,7 +55,7 @@ export function Shell({ userCode, children }: { userCode: string; children: Reac
           <p className="text-lg font-bold text-teal-800">Viet HIS — EMR</p>
           <p className="text-xs text-slate-500">Bệnh án điện tử</p>
         </div>
-        <nav aria-label="Điều hướng chính EMR" className="flex gap-1 overflow-x-auto px-2 pb-2 lg:flex-col lg:overflow-visible lg:overflow-y-auto lg:pb-0">
+        <nav aria-label="Điều hướng chính EMR" className="flex gap-1 overflow-x-auto px-2 pb-2 lg:min-h-0 lg:flex-1 lg:flex-col lg:overflow-y-auto lg:pb-0">
           {NAV.map((item) => {
             const active = pathname === item.href;
             return (
@@ -70,6 +71,9 @@ export function Shell({ userCode, children }: { userCode: string; children: Reac
             );
           })}
         </nav>
+        <div className="border-t border-slate-200 lg:h-[320px] lg:shrink-0 lg:overflow-y-auto">
+          <RealMenu />
+        </div>
         <div className="mt-auto hidden px-4 py-4 lg:block">
           <p className="text-sm text-slate-600">
             Đã đăng nhập: <strong>{userCode}</strong>

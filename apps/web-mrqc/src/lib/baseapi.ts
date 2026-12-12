@@ -17,6 +17,9 @@ import {
 } from '@his-next/shared-types';
 import { z } from 'zod';
 import { baseApiAppId, baseApiUrl } from './env';
+import { getUserToken } from './user-token';
+import { normalizeMenuNode, type MenuNode } from './menu';
+import type { OperatorModel } from '@his-next/shared-types';
 
 /**
  * BFF client gọi BaseAPI .NET THẬT (http://127.0.0.1:7001) — portal MRQC.
@@ -35,6 +38,9 @@ import { baseApiAppId, baseApiUrl } from './env';
  *  - POST api/login/BuildLoginStatusOpr, GetUserInfo
  *  - POST api/organize/OrgList, GetsysDepartList
  *  - POST api/sysuser/GetSysUserPage, api/system/GetMenuList, ...
+ *  ĐÃ MỞ dot-54 (#59, phần admin): POST api/system/GetMenuListbyAppId
+ *  (getMenuListbyAppId — JWT theo user thật, xem cuối file). Các hàm còn lại
+ *  vẫn BLOCKED cho tới khi có vòng mở tương tự.
  *  JWT do AuthCenter cấp (GetAppToken, port 8015/8016 — đang SHED) và cần app
  *  đã đăng ký + key (quyết định "internal-client credential source" của user
  *  đang chờ từ 2026-10-27). BFF KHÔNG tự mint JWT (cần AppSecret),
@@ -118,4 +124,40 @@ export async function getMenuList(operator: { userId?: string | null; roleIdList
   });
   // SysModuleVO chưa kiểm chứng field -> validate BusResult với data passthrough.
   return baseApi().post('/api/system/GetMenuList', envelope(req), z.array(z.object({}).passthrough()));
+}
+
+/* ---- ĐÃ MỞ KHÓA dot-54 (#59, phần admin) ---- */
+
+/**
+ * Menu thật theo ứng dụng (GetMenuListbyAppId) — BFF gọi BaseAPI bằng JWT
+ * theo user thật (AuthCenter GetUserToken, caller His.NextJS; xem
+ * src/lib/user-token.ts). ĐÃ VERIFY SỐNG dot-54: AppId MR → 26 node,
+ * MRQC → 5 node, user 000000 (HospAdmin).
+ *
+ * Giới hạn thật (đặc tả #59 §1.2 điểm 4): endpoint chỉ dùng được với user
+ * HospAdmin và trả TOÀN BỘ Sys_Module zt=1, KHÔNG lọc theo role — menu này
+ * chỉ dành cho quản trị viên; user thường vẫn dùng menu tĩnh tới khi #62
+ * (BuildLoginStatusOpr → GetMenuList) xong. UserId/OrganizeId lấy từ session
+ * server-side — KHÔNG BAO GIỜ lấy từ client/body request. MenuAppId lấy từ
+ * env BASE_API_APP_ID của từng app (MR / MRQC), không hardcode app khác.
+ */
+export async function getMenuListbyAppId(operator: OperatorModel): Promise<MenuNode[]> {
+  const userId = operator.userId ?? undefined;
+  if (!userId) throw new Error('Phiên đăng nhập thiếu mã người dùng (UserId)');
+  const token = await getUserToken(operator);
+  const req = MenuAuthRequestSchema.parse({
+    RoleIdList: [],
+    IsRoot: false,
+    IsAdministrator: false,
+    UserId: userId,
+    ValidLimit: true,
+    MenuAppId: baseApiAppId(),
+  });
+  const raw = await baseApi().post(
+    '/api/system/GetMenuListbyAppId',
+    { ...envelope(req), OrganizeId: operator.topOrganizeId ?? undefined },
+    z.array(z.object({}).passthrough()),
+    { headers: { Authorization: `Bearer ${token}` } },
+  );
+  return raw.map(normalizeMenuNode);
 }

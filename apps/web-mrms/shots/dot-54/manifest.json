@@ -1,0 +1,24 @@
+{
+  "round": "dot-54",
+  "feature": "#59 menu that sidebar (BFF /api/menu, GetMenuListbyAppId, user HospAdmin 000000)",
+  "portal": "MRMS",
+  "base_url": "http://127.0.0.1:3527",
+  "route": "/",
+  "viewports": {
+    "desktop": [
+      1440,
+      900
+    ],
+    "mobile": [
+      390,
+      844
+    ]
+  },
+  "max_horizontal_overflow_px": 0,
+  "shots": [
+    "desktop/01-dashboard-menu-that.png",
+    "desktop/01-dashboard-menu-that-full.png",
+    "mobile/01-dashboard-menu-that.png",
+    "mobile/01-dashboard-menu-that-full.png"
+  ]
+}
