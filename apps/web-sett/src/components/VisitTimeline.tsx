@@ -4,6 +4,8 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { AppButton } from '@his-next/ui-web';
 import { BlockedPanel } from './BlockedPanel';
+import { ContactIdentityBlock } from './ContactIdentityBlock';
+import { contactIdentityFromEntry, newestEntryWithContactIdentity } from '@/lib/contact-identity';
 import { CsvExportButton } from './CsvExportButton';
 import { buildCsvDocument, csvFileName, visitTimelineToSection } from '@/lib/csv-export';
 import { PrintButton, PrintFooter, PrintHeader } from './PrintButton';
@@ -188,6 +190,15 @@ export function VisitTimeline() {
     : [];
   const compareRows =
     compareEntries.length === 2 ? compareVisits(compareEntries[0], compareEntries[1]) : [];
+  /**
+   * #37 — khối liên hệ & nhân thân duy nhất ở đầu kết quả: lấy từ lần khám
+   * mới nhất CÓ dữ liệu liên hệ (timeline đã sắp mới nhất lên đầu); không
+   * lần nào có dữ liệu thì lấy lần khám mới nhất để hiện trạng thái trống
+   * thật (không giấu khối, không bịa). Không đụng logic so sánh #33.
+   */
+  const identitySourceEntry =
+    entries && entries.length > 0 ? newestEntryWithContactIdentity(entries) : null;
+  const identityEntry = identitySourceEntry ?? (entries && entries.length > 0 ? entries[0] : null);
 
   return (
     <div className="mt-4">
@@ -262,6 +273,17 @@ export function VisitTimeline() {
             loading={loading}
             error={error !== null}
           />
+
+          {/* #37 — Thông tin liên hệ & nhân thân (MỘT khối ở đầu kết quả). */}
+          {identityEntry ? (
+            <div className="mt-4">
+              <ContactIdentityBlock
+                identity={contactIdentityFromEntry(identityEntry)}
+                mzh={identityEntry.mzh}
+                sourceLabel={`Lấy từ lần khám ${identitySourceEntry ? 'mới nhất có dữ liệu liên hệ' : 'mới nhất'}${identityEntry.mzh ? ` (mzh ${identityEntry.mzh})` : ''}${identityEntry.visitDate ? ` — ${formatDateTimeVi(identityEntry.visitDate)}` : ''} — dữ liệu thật từ Sett.API (OutPatientRegistrationQuery), không gọi thêm.`}
+              />
+            </div>
+          ) : null}
 
           {entries.length === 0 ? (
             <div className={`mt-4 rounded-md border border-slate-200 bg-white p-4 ${printSectionClassName(0)}`}>

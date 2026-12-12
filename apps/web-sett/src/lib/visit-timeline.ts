@@ -49,6 +49,32 @@ export interface VisitTimelineEntry {
   mjzbzValue: string | null;
   /** Trạng thái hồ sơ đăng ký (ghzt, reg-record) — mã thô, không dịch. */
   ghzt: string | null;
+  /**
+   * Liên hệ & nhân thân (#37) — CHỈ từ dòng registration (OutPatientRegistrationQuery),
+   * reg-record không trả các field này. Null khi dòng registration không có.
+   */
+  sex: string | null;
+  sexValue: string | null;
+  birth: string | null;
+  nlshow: string | null;
+  province: string | null;
+  city: string | null;
+  county: string | null;
+  address: string | null;
+  contPerName: string | null;
+  contPerPhone: string | null;
+  contPerRel: string | null;
+  contPerRelValue: string | null;
+  contactNum: string | null;
+  zjlx: string | null;
+  zjlxValue: string | null;
+  zjh: string | null;
+  maritalStatus: string | null;
+  maritalStatusValue: string | null;
+  status: string | null;
+  statusValue: string | null;
+  ybjsh: string | null;
+  sbbh: string | null;
   /** Nguồn nào có lần khám này (đủ 2 nguồn = đầy đủ field nhất). */
   sources: ('reg-record' | 'registration')[];
 }
@@ -158,6 +184,28 @@ export function mergeVisitTimeline(regRecords: Row[], registrations: Row[]): Vis
         mjzbz: null,
         mjzbzValue: null,
         ghzt: null,
+        sex: null,
+        sexValue: null,
+        birth: null,
+        nlshow: null,
+        province: null,
+        city: null,
+        county: null,
+        address: null,
+        contPerName: null,
+        contPerPhone: null,
+        contPerRel: null,
+        contPerRelValue: null,
+        contactNum: null,
+        zjlx: null,
+        zjlxValue: null,
+        zjh: null,
+        maritalStatus: null,
+        maritalStatusValue: null,
+        status: null,
+        statusValue: null,
+        ybjsh: null,
+        sbbh: null,
         sources: [],
       };
       byKey.set(key, e);
@@ -200,6 +248,32 @@ export function mergeVisitTimeline(regRecords: Row[], registrations: Row[]): Vis
     e.brxzmc = e.brxzmc ?? asString(field(row, 'brxzmc'));
     e.mjzbz = e.mjzbz ?? asString(field(row, 'mjzbz'));
     e.mjzbzValue = e.mjzbzValue ?? asString(field(row, 'mjzbzValue'));
+    // #37 — liên hệ & nhân thân, chỉ từ dòng registration (passthrough giữ
+    // lại toàn bộ key proc trả về; giá trị null thì giữ null = trống thật).
+    e.sex = e.sex ?? asString(field(row, 'sex'));
+    e.sexValue = e.sexValue ?? asString(field(row, 'sexValue'));
+    e.birth = e.birth ?? asString(field(row, 'birth'));
+    e.nlshow = e.nlshow ?? asString(field(row, 'nlshow'));
+    e.province = e.province ?? asString(field(row, 'province'));
+    e.city = e.city ?? asString(field(row, 'city'));
+    e.county = e.county ?? asString(field(row, 'county'));
+    e.address = e.address ?? asString(field(row, 'ADDRESS'));
+    e.contPerName = e.contPerName ?? asString(field(row, 'contPerName'));
+    // Key thật là contPerPhoneNum (brief ghi contPerPhone); fallback key cũ.
+    e.contPerPhone =
+      e.contPerPhone ?? asString(field(row, 'contPerPhoneNum')) ?? asString(field(row, 'contPerPhone'));
+    e.contPerRel = e.contPerRel ?? asString(field(row, 'contPerRel'));
+    e.contPerRelValue = e.contPerRelValue ?? asString(field(row, 'contPerRelValue'));
+    e.contactNum = e.contactNum ?? asString(field(row, 'ContactNum'));
+    e.zjlx = e.zjlx ?? asString(field(row, 'zjlx'));
+    e.zjlxValue = e.zjlxValue ?? asString(field(row, 'zjlxValue'));
+    e.zjh = e.zjh ?? asString(field(row, 'zjh'));
+    e.maritalStatus = e.maritalStatus ?? asString(field(row, 'maritalStatus'));
+    e.maritalStatusValue = e.maritalStatusValue ?? asString(field(row, 'maritalStatusValue'));
+    e.status = e.status ?? asString(field(row, 'status'));
+    e.statusValue = e.statusValue ?? asString(field(row, 'statusValue'));
+    e.ybjsh = e.ybjsh ?? asString(field(row, 'ybjsh'));
+    e.sbbh = e.sbbh ?? asString(field(row, 'sbbh'));
   }
 
   const entries = order.map((k) => byKey.get(k)!);
