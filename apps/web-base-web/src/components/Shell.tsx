@@ -32,7 +32,10 @@ const NAV: { group: string; items: { href: string; label: string; note?: string 
   },
   {
     group: 'Quản trị hệ thống',
-    items: [{ href: '/tu-dien', label: 'Quản lý từ điển', note: 'ItemsData' }],
+    items: [
+      { href: '/tu-dien', label: 'Quản lý từ điển', note: 'ItemsData' },
+      { href: '/quan-tri/nguoi-dung', label: 'Quản trị người dùng', note: 'SysUser' },
+    ],
   },
   {
     group: 'Tổ chức',
@@ -55,6 +58,14 @@ const NAV: { group: string; items: { href: string; label: string; note?: string 
       { href: '/du-lieu-co-ban/dan-toc', label: 'Dân tộc hệ thống', note: 'SysNation' },
       { href: '/du-lieu-co-ban/phuong-thuc-nhap-xuat', label: 'Phương thức nhập/xuất thuốc', note: 'SysMedicineStorageIOMode' },
       { href: '/du-lieu-co-ban/chung-hau-dong-y', label: 'Chứng hậu Đông y', note: 'SysTCMSyndrome' },
+      { href: '/du-lieu-co-ban/khoa', label: 'Khoa', note: 'GetsysDepartList' },
+      { href: '/du-lieu-co-ban/tinh-chat-benh-nhan', label: 'Tính chất bệnh nhân', note: 'GetsysPatientNatureList' },
+      { href: '/du-lieu-co-ban/chuc-vu', label: 'Chức vụ', note: 'GetsysStaffDutyList' },
+      { href: '/du-lieu-co-ban/khu-benh', label: 'Khu bệnh', note: 'GetsysPatiAreaList' },
+      { href: '/du-lieu-co-ban/nhom-thu-phi', label: 'Nhóm thu phí', note: 'GetsysMajorClassList' },
+      { href: '/du-lieu-co-ban/phuong-thuc-tra-tien-mat', label: 'Phương thức trả tiền mặt', note: 'GetSysForCashPayList' },
+      { href: '/du-lieu-co-ban/sys-items', label: 'Sys_Items — từ điển dùng chung', note: 'GetItemDetailsList' },
+      { href: '/du-lieu-co-ban/ma-loi', label: 'Map mã lỗi', note: 'GetSysFailedCodeMessageMapList' },
     ],
   },
   {
