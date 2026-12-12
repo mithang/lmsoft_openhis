@@ -137,7 +137,7 @@ export function Shell({ userCode, children }: { userCode: string; children: Reac
           </div>
         </div>
       </aside>
-      <main id="sett-main-content" tabIndex={-1} className="mx-auto w-full max-w-6xl flex-1 px-4 py-6">
+      <main id="sett-main-content" tabIndex={-1} className="mx-auto w-full max-w-6xl min-w-0 flex-1 px-4 py-6">
         <AccessibilityToolbar />
         <div className="no-print mb-4 flex items-center justify-between gap-3 lg:hidden">
           <p className="text-sm text-slate-600">
