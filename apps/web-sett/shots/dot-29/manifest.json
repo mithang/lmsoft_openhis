@@ -1,0 +1,24 @@
+{
+  "route": "/tom-tat-ho-so",
+  "code": "10000",
+  "shots": [
+    {
+      "name": "desktop",
+      "viewport": "1440x900",
+      "overflow_px": 0,
+      "files": [
+        "/home/hatch/workspace/openhis-next-wt-dot29/apps/web-sett/shots/dot-29/desktop-tom-tat-ho-so.png",
+        "/home/hatch/workspace/openhis-next-wt-dot29/apps/web-sett/shots/dot-29/desktop-tom-tat-ho-so-full.png"
+      ]
+    },
+    {
+      "name": "mobile",
+      "viewport": "390x844",
+      "overflow_px": 0,
+      "files": [
+        "/home/hatch/workspace/openhis-next-wt-dot29/apps/web-sett/shots/dot-29/mobile-tom-tat-ho-so.png",
+        "/home/hatch/workspace/openhis-next-wt-dot29/apps/web-sett/shots/dot-29/mobile-tom-tat-ho-so-full.png"
+      ]
+    }
+  ]
+}
