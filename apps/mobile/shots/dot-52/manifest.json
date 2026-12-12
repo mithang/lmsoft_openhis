@@ -1,0 +1,49 @@
+{
+  "round": "dot-52",
+  "feature": "#57 mobile thong bao benh vien (2 tin mau #32, xem chi tiet trong tab)",
+  "shots": [
+    {
+      "path": "/home/hatch/workspace/openhis-next-wt-dot52/apps/mobile/shots/dot-52/desktop/01-thong-bao.png",
+      "full_page": false,
+      "overflow_px": 0
+    },
+    {
+      "path": "/home/hatch/workspace/openhis-next-wt-dot52/apps/mobile/shots/dot-52/desktop/01-thong-bao-full.png",
+      "full_page": true,
+      "overflow_px": 0
+    },
+    {
+      "path": "/home/hatch/workspace/openhis-next-wt-dot52/apps/mobile/shots/dot-52/desktop/02-thong-bao-chi-tiet.png",
+      "full_page": false,
+      "overflow_px": 0
+    },
+    {
+      "path": "/home/hatch/workspace/openhis-next-wt-dot52/apps/mobile/shots/dot-52/desktop/02-thong-bao-chi-tiet-full.png",
+      "full_page": true,
+      "overflow_px": 0
+    },
+    {
+      "path": "/home/hatch/workspace/openhis-next-wt-dot52/apps/mobile/shots/dot-52/mobile/01-thong-bao.png",
+      "full_page": false,
+      "overflow_px": 0
+    },
+    {
+      "path": "/home/hatch/workspace/openhis-next-wt-dot52/apps/mobile/shots/dot-52/mobile/01-thong-bao-full.png",
+      "full_page": true,
+      "overflow_px": 0
+    },
+    {
+      "path": "/home/hatch/workspace/openhis-next-wt-dot52/apps/mobile/shots/dot-52/mobile/02-thong-bao-chi-tiet.png",
+      "full_page": false,
+      "overflow_px": 0
+    },
+    {
+      "path": "/home/hatch/workspace/openhis-next-wt-dot52/apps/mobile/shots/dot-52/mobile/02-thong-bao-chi-tiet-full.png",
+      "full_page": true,
+      "overflow_px": 0
+    }
+  ],
+  "console_errors": 0,
+  "page_errors": 0,
+  "failed_requests": 0
+}
