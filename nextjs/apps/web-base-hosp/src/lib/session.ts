@@ -6,12 +6,16 @@ import type { OperatorModel } from '@his-next/shared-types';
  * - Tạo sau khi BFF verify qua BaseAPI CheckPwd (AllowAnonymous).
  *   BuildLoginStatusOpr (OperatorModel đầy đủ) CẦN JWT nên BLOCKED — session
  *   chỉ chứa danh tính đã verify (UserId/UserCode/TopOrganizeId), không bịa vai trò.
+ *   (Session nhận từ SSO qua /api/auth/sso-adopt thì CÓ OperatorModel đầy đủ
+ *   từ Redis — xem src/lib/sso-adopt.ts, dot-95 theo mẫu dot-84.)
  * - Sliding 30 phút, giống SSO .NET (OperatorProvider._LoginStatusKeepMinute=30).
  * - Cookie httpOnly `ohis_next_session`, SameSite=Lax, Path=/.
- * - Đây là session BFF-LOCAL, không phải token Redis của SSO. Portal Base HOSP Next.js
- *   này cũng CHƯA nhận được phiên SSO .NET (cần GetUserInfo + JWT để xác thực
- *   token — BLOCKED-JWT, xem ROUTE-INVENTORY.md §1.1); route nhận phiên đã xóa
- *   ở Phase 0 thay vì để chạy giả, giữ nguyên cách đó.
+ * - Đây là session BFF-LOCAL, không phải token Redis của SSO. Nhận phiên SSO
+ *   .NET qua /api/auth/sso-adopt (dot-95): đọc Redis `OHIS:<token>` theo đúng
+ *   hợp đồng UA + mẫu HOSP NX2-002 — xem src/lib/sso-adopt.ts (vì sao không
+ *   qua BaseAPI GetUserInfo: lỗi điều kiện ngược trong GetUserDataCache).
+ *   Ghi chú cũ "cần GetUserInfo (JWT), BLOCKED-JWT" là sai — đã đính chính
+ *   trong vòng này (như dot-87..94).
  * - Production: phải dùng store bền (Redis) + cookie Secure + HTTPS; in-memory
  *   chỉ đủ cho app mẫu Phase 0 trên 1 instance.
  */

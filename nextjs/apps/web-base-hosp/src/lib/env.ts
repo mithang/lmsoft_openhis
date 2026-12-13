@@ -50,3 +50,17 @@ export function svcNextjsPassword(): string {
   if (!v) throw new Error('Thiếu env SVC_NEXTJS_PASSWORD (mật khẩu tài khoản dịch vụ cho BFF)');
   return v;
 }
+/** Redis chứa phiên SSO .NET (cùng Redis với stack .NET: 127.0.0.1:6379). */
+export function redisUrl(): string {
+  const v = process.env.REDIS_URL;
+  if (!v) throw new Error('Thiếu env REDIS_URL (vd redis://127.0.0.1:6379)');
+  return v.replace(/\/+$/, '');
+}
+/**
+ * Mật khẩu Redis của stack (đã có trong ~/workspace/.redis.env, .NET dùng qua
+ * RedisConfig__Connection). Tùy chọn ở code — nhưng trên VM này Redis bắt
+ * buộc auth nên thiếu là adopt thất bại (về form login, không crash).
+ */
+export function redisPassword(): string {
+  return process.env.REDIS_PASSWORD || '';
+}
