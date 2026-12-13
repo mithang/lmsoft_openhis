@@ -1,0 +1,72 @@
+{
+  "probe": "dot-79-supplement",
+  "ts": "2026-12-13T00:56:10.281761+00:00",
+  "endpoints": {
+    "OutPatientRegistrationQuery_list": {
+      "http_status": 200,
+      "code": 10000,
+      "list_rows": 1,
+      "pagination": {
+        "page": 1,
+        "rows": 50,
+        "sidx": "operatingTime",
+        "sord": "",
+        "records": 1,
+        "total": 1
+      },
+      "sample": {
+        "mzh": "2410120860003",
+        "brxm": "A Binh",
+        "ksmc": "Khoa Noi",
+        "ysxm": null,
+        "ghsj": "2024-10-12 17:08:11",
+        "mjzbz": "1",
+        "mjzbzValue": "普通门诊",
+        "queno": 3
+      }
+    },
+    "GetAppToken_shape": {
+      "http_status": 200,
+      "bus_code": null,
+      "top_keys": [
+        "BusData",
+        "HttpStatus",
+        "Message",
+        "TimeOut"
+      ],
+      "bus_keys": null,
+      "data_type": "NoneType",
+      "data_keys": null,
+      "data_len": null
+    },
+    "InHosBillUnpaid_zyh01000": {
+      "http_status": 200,
+      "code": 10000,
+      "msg": "",
+      "rows": 0
+    },
+    "OrderQuery_VisitNo2410120860003": {
+      "http_status": 200,
+      "code": 40004,
+      "msg": "Không tìm thấy đơn hàng",
+      "rows": null
+    },
+    "OutpatRegRecord_kh10000": {
+      "http_status": 200,
+      "code": 10000,
+      "msg": "",
+      "rows": 4,
+      "fee_sums": {
+        "ghf": 0.0,
+        "zlf": 50.0,
+        "total": 50.0
+      },
+      "mzh_list": [
+        "2410221740001",
+        "2410221410001",
+        "2410150920001",
+        "2410120860003"
+      ]
+    }
+  }
+}

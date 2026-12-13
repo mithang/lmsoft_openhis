@@ -404,12 +404,13 @@ trong DB demo còn tiếng Trung chưa dịch (vd "待就诊", "普通门诊") �
 | 6 | K4-01 Lib.Base stale `5a54af46` (Sett/PDS/Herp/EMR/MRMS) | Hạ tầng, vòng riêng — BFF đi qua đường API đã verify, không động Lib. |
 | 7 | `SubmitMR` không có transaction (D-G20-SUBMITMR-TX-001) | EMR, không phải Sett — ghi rõ để khỏi nhầm. |
 
-## §7. Route Next.js đã code (46 route, port staging 3521)
+## §7. Route Next.js đã code (47 route, port staging 3521)
 
 | Route Next.js | Gốc .NET | Trạng thái |
 |---|---|---|
 | `/login` | Login/Index + CheckLogin | DONE (BFF CheckPwd AppId `Sett`, MD5 ở server) |
 | `/` (dashboard) | Home/Index + Home/Default (biểu đồ) | DONE 1 phần: đăng ký chờ khám thật (Sett.API) + cách dùng thuốc thật (BaseAPI); biểu đồ lượt khám BLOCKED-NO-API; 4 probe JWT BLOCKED-JWT |
+| `/dashboard-van-hanh` | — (dashboard vận hành #11 + góc quản trị #77, nghiên cứu đợt 8) | DỮ LIỆU THẬT (#11: Sett.API registration + in-hos-patients, demo 1 ca chờ + 1 BN đã ra viện; #77 dot-79: KPI tổng + widget theo khoa + BN chờ lâu nhất, BFF mới /api/danh-muc/khoa\|khu-benh\|khu-theo-khoa qua BaseAPI app-token — 18 khoa / 3 khu / 4 quan hệ; reg-record kh=10000 4 lần 50đ; thuốc 43/36; % lấp đầy LOẠI + thuốc hết hạn CHƯA CÓ DỮ LIỆU #82) |
 | `/gioi-thieu` | — (trang tĩnh mô tả luồng) | DONE (tĩnh, không cần BFF) |
 | `/chon-co-so` | Home/UserOrgChoose + SwithOrg | SHELL (đơn cơ sở; SwithOrg BLOCKED-NO-API) |
 | `/dang-ky-ngoai-tru` | OutpatientReg | DỮ LIỆU THẬT (Sett.API registration) + ghi mới BLOCKED-NO-API |
@@ -461,7 +462,10 @@ BFF: `/api/auth/*` (login/logout/session), `/api/connection-status` (probe live
 `/api/sett/in-hos-patients`, `/api/sett/in-hos-bill-unpaid`, `/api/sett/orders`,
 `/api/sett/order-detail`, `/api/sett/lis-report`, `/api/sett/lis-report-detail`
 (8 route Sett.API — đủ 8/8 endpoint đọc, xem §4; lis-report +
-lis-report-detail wire ở vòng dot-6, 2026-12-12).
+lis-report-detail wire ở vòng dot-6, 2026-12-12), `/api/danh-muc/khoa`,
+`/api/danh-muc/khu-benh`, `/api/danh-muc/khu-theo-khoa` (3 route danh mục
+BaseAPI qua app-token AuthCenter — GetsysDepartList 18 khoa / GetsysPatiAreaList
+3 khu / GetsysWardDeptRelation 4 dòng, wire ở vòng dot-79 #77, 2026-12-13).
 
 ## §8. Tiền tệ / số thập phân vi-VN (Sett là portal viện phí — bắt buộc)
 

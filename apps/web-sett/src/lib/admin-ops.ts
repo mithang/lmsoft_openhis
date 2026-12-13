@@ -1,0 +1,169 @@
+import { z } from 'zod';
+import { ApiClient } from '@his-next/api-client';
+import { formatDotNetTimestamp } from '@his-next/shared-types';
+import { authCenterUrl, baseApiUrl } from './env';
+
+/**
+ * Client BFF cho danh mục khoa/khu bệnh — dot-79 (#77, portal Sett), CHỈ ĐỌC.
+ *
+ * Luồng xác thực (đã verify bằng probe-gate 2026-12-13 ~07:55 ICT,
+ * `tmp-dot79-probe/probe-results-2.json` + `probe-results-3.json`):
+ * - GetsysDepartList / GetsysPatiAreaList / GetsysWardDeptRelation: BaseAPI
+ *   7001 bằng **app-token** AuthCenter 8015 `POST /api/Auth/GetAppToken`
+ *   `{AppId:"His.NextJS", Data:"HIS.BaseAPI"}` → JWT, TTL 1h.
+ *   Token CHỈ giữ trong bộ nhớ (cache in-memory theo `exp`),
+ *   KHÔNG ghi file/log/commit, KHÔNG trả ra browser.
+ *   KHÔNG cần JWT user, KHÔNG cần login để gọi upstream; BFF route
+ *   vẫn yêu cầu session như các trang khác.
+ * - Envelope BaseAPI cho endpoint danh mục: `{AppId:"His.NextJS",
+ *   Timestamp ISO8601, OrganizeId}` (mẫu `ward-bed.ts` dot-78 — KHÔNG
+ *   bọc `Data`, đã probe 18 khoa / 3 khu / 4 quan hệ).
+ *
+ * GIỚI HẠN THẬT (đọc code vendor + probe, KHÔNG bịa):
+ * - GetsysWardDeptRelation chỉ nhận OrganizeId, KHÔNG lọc theo DeptId
+ *   (bug vendor: `GetWardbyDept(OrganizeId, null, null)` — dot-78).
+ * - 1 khu có thể gắn với NHIỀU khoa (demo: khu 00000012 "Khu 1 Khoa Noi"
+ *   gắn cả KS01 Khoa Noi lẫn KS09 Khoa Noi tru tong hop) — BN nội trú ở
+ *   khu đó được đếm ở cả 2 widget khoa, UI ghi rõ (xem admin-ops-dashboard.ts).
+ * - KHÔNG có endpoint đọc tổng số giường / trạng thái giường (xem
+ *   blocked.ts `bed-occupancy-pct`) nên không tính % lấp đầy.
+ */
+
+export const ADMIN_OPS_APP_ID = 'His.NextJS';
+export const BASE_API_LICENSE = 'HIS.BaseAPI';
+
+let _authClient: ApiClient | null = null;
+function authClient(): ApiClient {
+  _authClient ??= new ApiClient({ baseUrl: authCenterUrl(), timeoutMs: 15000, maxRetries: 1 });
+  return _authClient;
+}
+
+let _baseClient: ApiClient | null = null;
+function baseClient(): ApiClient {
+  _baseClient ??= new ApiClient({ baseUrl: baseApiUrl(), timeoutMs: 15000, maxRetries: 1 });
+  return _baseClient;
+}
+
+/** Đọc `exp` (giây epoch) từ payload JWT — chỉ đọc hạn để xin lại, KHÔNG verify chữ ký. */
+export function decodeJwtExp(token: string): number | null {
+  try {
+    const parts = token.split('.');
+    if (parts.length !== 3 || !parts[1]) return null;
+    const payload = JSON.parse(
+      Buffer.from(parts[1].replace(/-/g, '+').replace(/_/g, '/'), 'base64').toString('utf8'),
+    ) as { exp?: unknown };
+    return typeof payload.exp === 'number' ? payload.exp : null;
+  } catch {
+    return null;
+  }
+}
+
+const AppTokenSchema = z.object({ Token: z.string().min(1) }).passthrough();
+
+interface CachedAppToken {
+  token: string;
+  expiresAtMs: number;
+}
+let cachedAppToken: CachedAppToken | null = null;
+
+/** App-token target HIS.BaseAPI; tự xin lại khi hết hạn (theo `exp`, xin lại trước 60s). */
+export async function getAppToken(): Promise<string> {
+  if (cachedAppToken && cachedAppToken.expiresAtMs - Date.now() > 60_000) return cachedAppToken.token;
+  const res = await authClient().post(
+    '/api/Auth/GetAppToken',
+    { AppId: ADMIN_OPS_APP_ID, Data: BASE_API_LICENSE },
+    AppTokenSchema,
+  );
+  const exp = decodeJwtExp(res.Token);
+  cachedAppToken = { token: res.Token, expiresAtMs: exp ? exp * 1000 : Date.now() + 60_000 };
+  return res.Token;
+}
+
+/** Envelope BaseAPI cho endpoint danh mục khoa/khu (probe đã verify). */
+export function adminOpsEnvelope(organizeId: string) {
+  return { AppId: ADMIN_OPS_APP_ID, Timestamp: formatDotNetTimestamp(), OrganizeId: organizeId };
+}
+
+// ---------------------------------------------------------------------------
+// Schemas — khớp đúng field response thật đã probe (mọi field nullable/optional,
+// `.passthrough()`; vendor có thể trả null ở bất kỳ cột nào).
+// ---------------------------------------------------------------------------
+
+const looseStr = z.union([z.string(), z.number(), z.boolean()]).nullable().optional();
+const optStr = z.string().nullable().optional();
+
+/** 1 khoa/phòng — GetsysDepartList, 18 dòng zt=1 đã probe (KS01 Khoa Noi…). */
+export const DepartmentSchema = z
+  .object({
+    id: optStr,
+    code: optStr,
+    name: optStr,
+    organizeId: optStr,
+    parentId: optStr,
+    py: optStr,
+    zt: looseStr,
+  })
+  .passthrough();
+export type Department = z.infer<typeof DepartmentSchema>;
+
+/** 1 khu bệnh — GetsysPatiAreaList, 3 dòng đã probe (dot-78). */
+export const PatiAreaSchema = z
+  .object({
+    bqId: z.number().nullable().optional(),
+    bqCode: optStr,
+    bqmc: optStr,
+    organizeId: optStr,
+    py: optStr,
+    zt: looseStr,
+  })
+  .passthrough();
+export type PatiArea = z.infer<typeof PatiAreaSchema>;
+
+/** 1 quan hệ khoa–khu — GetsysWardDeptRelation, 4 dòng đã probe (dot-78). */
+export const WardDeptRelationSchema = z
+  .object({
+    ks: optStr,
+    ksmc: optStr,
+    kspy: optStr,
+    bq: optStr,
+    bqmc: optStr,
+    bqpy: optStr,
+  })
+  .passthrough();
+export type WardDeptRelation = z.infer<typeof WardDeptRelationSchema>;
+
+/** Khoa/phòng — GetsysDepartList qua BaseAPI bằng app-token. */
+export async function getDepartList(organizeId: string): Promise<Department[]> {
+  const token = await getAppToken();
+  const rows = await baseClient().post(
+    '/api/organize/GetsysDepartList',
+    adminOpsEnvelope(organizeId),
+    z.array(DepartmentSchema).nullable(),
+    { headers: { Authorization: `Bearer ${token}` } },
+  );
+  return rows ?? [];
+}
+
+/** Khu bệnh — GetsysPatiAreaList qua BaseAPI bằng app-token. */
+export async function getPatiAreas(organizeId: string): Promise<PatiArea[]> {
+  const token = await getAppToken();
+  const rows = await baseClient().post(
+    '/api/organize/GetsysPatiAreaList',
+    adminOpsEnvelope(organizeId),
+    z.array(PatiAreaSchema).nullable(),
+    { headers: { Authorization: `Bearer ${token}` } },
+  );
+  return rows ?? [];
+}
+
+/** Quan hệ khoa–khu — GetsysWardDeptRelation qua BaseAPI bằng app-token. */
+export async function getWardDeptRelations(organizeId: string): Promise<WardDeptRelation[]> {
+  const token = await getAppToken();
+  const rows = await baseClient().post(
+    '/api/organize/GetsysWardDeptRelation',
+    adminOpsEnvelope(organizeId),
+    z.array(WardDeptRelationSchema).nullable(),
+    { headers: { Authorization: `Bearer ${token}` } },
+  );
+  return rows ?? [];
+}

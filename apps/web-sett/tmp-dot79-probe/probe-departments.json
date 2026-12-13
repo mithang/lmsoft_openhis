@@ -1,0 +1,148 @@
+{
+  "departments": [
+    {
+      "code": "KS04",
+      "name": "Khoa Phu san",
+      "py": "FK",
+      "zt": "1",
+      "organizeId": "6d5752a7-234a-403e-aa1c-df8b45d3469f",
+      "parentId": null
+    },
+    {
+      "code": "KS18",
+      "name": "Phong Xet nghiem",
+      "py": "HYS",
+      "zt": "1",
+      "organizeId": "6d5752a7-234a-403e-aa1c-df8b45d3469f",
+      "parentId": null
+    },
+    {
+      "code": "03",
+      "name": "Nha thuoc Y hoc co truyen",
+      "py": "ZYF",
+      "zt": "1",
+      "organizeId": "6d5752a7-234a-403e-aa1c-df8b45d3469f",
+      "parentId": null
+    },
+    {
+      "code": "04",
+      "name": "Kho thuoc Y hoc co truyen",
+      "py": "ZYK",
+      "zt": "1",
+      "organizeId": "6d5752a7-234a-403e-aa1c-df8b45d3469f",
+      "parentId": null
+    },
+    {
+      "code": "KS03",
+      "name": "Khoa Ngoai",
+      "py": "WK",
+      "zt": "1",
+      "organizeId": "6d5752a7-234a-403e-aa1c-df8b45d3469f",
+      "parentId": null
+    },
+    {
+      "code": "KS21",
+      "name": "Kho thuoc",
+      "py": "yaoku",
+      "zt": "1",
+      "organizeId": "6d5752a7-234a-403e-aa1c-df8b45d3469f",
+      "parentId": null
+    },
+    {
+      "code": "KS09",
+      "name": "Khoa Noi tru tong hop",
+      "py": "ZHZYB",
+      "zt": "1",
+      "organizeId": "6d5752a7-234a-403e-aa1c-df8b45d3469f",
+      "parentId": null
+    },
+    {
+      "code": "KS90",
+      "name": "Phong Tai vu",
+      "py": "CWke",
+      "zt": "1",
+      "organizeId": "6d5752a7-234a-403e-aa1c-df8b45d3469f",
+      "parentId": null
+    },
+    {
+      "code": "KS91",
+      "name": "Phong Thong tin",
+      "py": "XXke",
+      "zt": "1",
+      "organizeId": "6d5752a7-234a-403e-aa1c-df8b45d3469f",
+      "parentId": null
+    },
+    {
+      "code": "KS17",
+      "name": "Phong Dieu duong",
+      "py": "HLB",
+      "zt": "1",
+      "organizeId": "6d5752a7-234a-403e-aa1c-df8b45d3469f",
+      "parentId": null
+    },
+    {
+      "code": "01",
+      "name": "Nha thuoc Tay y",
+      "py": "XYF",
+      "zt": "1",
+      "organizeId": "6d5752a7-234a-403e-aa1c-df8b45d3469f",
+      "parentId": null
+    },
+    {
+      "code": "0001",
+      "name": "Nha thuoc chi nhanh Minyang",
+      "py": "MYFYYF",
+      "zt": "1",
+      "organizeId": "77b15b1e-d867-4317-b65b-7c534920d4ff",
+      "parentId": null
+    },
+    {
+      "code": "KS92",
+      "name": "Phong Bao hiem y te",
+      "py": "YBke",
+      "zt": "1",
+      "organizeId": "6d5752a7-234a-403e-aa1c-df8b45d3469f",
+      "parentId": null
+    },
+    {
+      "code": "KS01",
+      "name": "Khoa Noi",
+      "py": "neike",
+      "zt": "1",
+      "organizeId": "6d5752a7-234a-403e-aa1c-df8b45d3469f",
+      "parentId": null
+    },
+    {
+      "code": "KS20",
+      "name": "Phong X-quang",
+      "py": "FSS",
+      "zt": "1",
+      "organizeId": "6d5752a7-234a-403e-aa1c-df8b45d3469f",
+      "parentId": null
+    },
+    {
+      "code": "KS22",
+      "name": "Phong Thu phi",
+      "py": "SFS",
+      "zt": "1",
+      "organizeId": "6d5752a7-234a-403e-aa1c-df8b45d3469f",
+      "parentId": null
+    },
+    {
+      "code": "KS07",
+      "name": "Khoa Y hoc co truyen",
+      "py": "ZYk",
+      "zt": "1",
+      "organizeId": "6d5752a7-234a-403e-aa1c-df8b45d3469f",
+      "parentId": null
+    },
+    {
+      "code": "KS19",
+      "name": "Phong Sieu am va Dien tim",
+      "py": "BCXDS",
+      "zt": "1",
+      "organizeId": "6d5752a7-234a-403e-aa1c-df8b45d3469f",
+      "parentId": null
+    }
+  ]
+}

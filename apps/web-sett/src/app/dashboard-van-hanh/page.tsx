@@ -1,4 +1,5 @@
 import { Shell } from '@/components/Shell';
+import { AdminOpsDashboard } from '@/components/AdminOpsDashboard';
 import { OpsDashboard } from '@/components/OpsDashboard';
 import { requireOperator } from '@/lib/require-operator';
 
@@ -21,6 +22,14 @@ export const dynamic = 'force-dynamic';
  * (không endpoint giường trống), không doanh thu, không dự báo.
  * Xuất CSV (tính năng #28, dot-19): nút "Xuất CSV" trong OpsDashboard,
  * chỉ các dòng đang hiển thị, thuần client-side, chống công thức ẩn.
+ *
+ * Góc quản trị (tính năng #77, dot-79): section `AdminOpsDashboard` phía
+ * dưới phần #11 — KPI tổng (mỗi KPI có "so với cái gì") + widget theo
+ * khoa (chờ khám / đang nằm / đã ra viện; % lấp đầy LOẠI) + việc cần chú
+ * ý (BN chờ lâu nhất + thuốc sắp hết hạn CHƯA CÓ DỮ LIỆU #82). BFF mới
+ * /api/danh-muc/khoa|khu-benh|khu-theo-khoa (app-token AuthCenter, xem
+ * lib/admin-ops.ts); tái dùng BFF registration / in-hos-patients /
+ * reg-record?kh=10000 / drug-usage / drug-formulations.
  */
 export default async function DashboardVanHanhPage() {
   const operator = await requireOperator();
@@ -32,6 +41,7 @@ export default async function DashboardVanHanhPage() {
         Sett.API, tự cập nhật mỗi 60 giây. Chỉ xem, không ghi.
       </p>
       <OpsDashboard />
+      <AdminOpsDashboard />
     </Shell>
   );
 }
