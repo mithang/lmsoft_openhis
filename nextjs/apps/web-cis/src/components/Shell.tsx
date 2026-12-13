@@ -36,6 +36,7 @@ const NAV: { href: string; label: string; note?: string }[] = [
   { href: "/tu-van-dinh-duong", label: "Tư vấn dinh dưỡng", note: "DietaryAdvice" },
   { href: "/tra-cuu-ngoai-tru", label: "Tra cứu ngoại trú", note: "OutpatientQuery" },
   { href: "/tra-cuu-ngoai-tru/dieu-tri", label: "Thông tin điều trị ngoại trú", note: "PatientTreatmentInfo #84" },
+  { href: "/ho-so-benh-nhan-360", label: "Hồ sơ bệnh nhân 360°", note: "PatientRecord360 #116" },
   { href: "/dieu-duong-ngoai-tru", label: "Điều dưỡng ngoại trú", note: "OutpatientNurse" },
   { href: "/hang-doi", label: "Hàng đợi / Gọi số", note: "QueueInfo" },
   { href: "/truyen-dich", label: "Truyền dịch / Tiêm", note: "Infusion" },
