@@ -1,34 +1,29 @@
 import { Shell } from '@/components/Shell';
-import { BlockedActionForm } from '@/components/BlockedActionForm';
-import { BlockedPanel } from '@/components/BlockedPanel';
+import { WardBedClient } from '@/components/WardBedClient';
 import { requireOperator } from '@/lib/require-operator';
 
 export const dynamic = 'force-dynamic';
 
 /**
- * /quan-ly-giuong — Quản lý giường / Mức phí giường.
- * Gốc .NET: WardMaintenanceController (31 action) + BedLevelChargeController (4 action)
+ * /quan-ly-giuong — Khu bệnh / quan hệ khoa–khu CHỈ-ĐỌC (dot-117 #130).
+ *
+ * Dữ liệu thật qua BFF `GET /api/quan-ly-giuong`: BaseAPI
+ * `GetsysPatiAreaList` (probe 3 khu) + `GetsysWardDeptRelation`
+ * (probe 4 dòng) bằng app-token His.NextJS → HIS.BaseAPI.
+ * KHÔNG suy tổng số giường / giường trống / giường đã dùng (API không
+ * trả). Ghi giường (WardMaintenance/BedLevelCharge, cột BedNo) chờ
+ * quyết #1 + quyết BedNo của user — không tự sửa.
  */
 export default async function QuanLyGiuongPage() {
   const operator = await requireOperator();
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
-      <h1 className="text-2xl font-bold text-slate-900">Quản lý giường / Mức phí giường</h1>
-      <p className="mt-1 text-sm text-slate-600">Quản lý giường bệnh (WardMaintenance, 31 action) và mức phí giường (BedLevelCharge). Ghi chú: cột BedNo còn thiếu là quyết chờ user (deferred) — không tự sửa.</p>
-      <BlockedPanel
-        kind="BLOCKED-NO-API"
-        title="Chưa tải được dữ liệu"
-        endpoint="DB CIS nội bộ — WardMaintenance / BedLevelCharge (chỉ CIS Web 5234 đọc được)"
-        unlock="Chạy lại CIS Web 5234 (quyết RAM/shed) hoặc thêm endpoint khám ngoại trú vào CIS.API 5334."
-      />
-      <BlockedActionForm
-        fields={[{"name": "bq", "label": "Buồng (bq)", "type": "text"}]}
-        submitLabel="Tra cứu giường"
-        kind="BLOCKED-NO-API"
-        endpoint="DB CIS nội bộ — WardMaintenance / BedLevelCharge (chỉ CIS Web 5234 đọc được)"
-        unlock="Chạy lại CIS Web 5234 (quyết RAM/shed) hoặc thêm endpoint khám ngoại trú vào CIS.API 5334."
-        hint="Form nhập đúng tên field gốc .NET; submit chỉ hiển thị trạng thái chặn thật, không gửi dữ liệu đi đâu."
-      />
+      <h1 className="text-2xl font-bold text-slate-900">Quản lý giường — Khu bệnh</h1>
+      <p className="mt-1 text-sm text-slate-600">
+        Sơ đồ khu bệnh và quan hệ khoa–khu bệnh nội trú (chỉ đọc, dữ liệu thật từ BaseAPI). Tổng số giường /
+        giường trống chưa có dữ liệu vì API không trả các số đó.
+      </p>
+      <WardBedClient />
     </Shell>
   );
 }
