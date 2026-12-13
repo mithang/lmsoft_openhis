@@ -96,10 +96,10 @@ tưởng đã xong.
 
 | # | Action .NET | Route Next.js | Trạng thái | Ghi chú |
 |---|---|---|---|---|
-| 1 | `Index` | /trang-bia | **SHELL** |  |
-| 2 | `Main` | /trang-bia | **SHELL** |  |
+| 1 | `Index` | /benh-an/trang-bia | **SHELL** | dot-85: sửa đường dẫn — trước ghi `/trang-bia`, trang thật ở `/benh-an/trang-bia` (đã có từ trước). |
+| 2 | `Main` | /benh-an/trang-bia | **SHELL** | dot-85: sửa đường dẫn như #1. |
 | 3 | `MainPreView` | /benh-an/xem-truoc | **SHELL** |  |
-| 4 | `MainEdit` | /trang-bia/soan | **SHELL** |  |
+| 4 | `MainEdit` | /benh-an/trang-bia/soan | **SHELL** | dot-85: sửa đường dẫn — trước ghi `/trang-bia/soan`, trang thật ở `/benh-an/trang-bia/soan` (đã có từ trước). |
 | 5 | `MainPatInfo` | /benh-an/thong-tin | **SHELL** |  |
 | 6 | `MainDiag` | /benh-an/chan-doan | **SHELL** |  |
 | 7 | `MainOplist` | /benh-an/phau-thuat | **SHELL** |  |
@@ -141,7 +141,7 @@ tưởng đã xong.
 | 33 | `GetFormJson` | — | **BLOCKED-NO-API** |  |
 | 34 | `SubmitForm` | — | **BLOCKED-NO-API** |  |
 | 35 | `DeleteForm` | — | **BLOCKED-NO-API** |  |
-| 36 | `ShowTab` | /quan-ly-benh-an/xem | **SHELL** |  |
+| 36 | `ShowTab` | /quan-ly-benh-an/xem | **SHELL** | dot-85: đã tạo trang (F-EMR-1) — 2 tab Từ Dòng / Chẩn đoán đúng field gốc Blctgl/ShowTab, dữ liệu BLOCKED-NO-API. |
 | 37 | `DiagList` | /quan-ly-benh-an/chan-doan | **SHELL** |  |
 | 38 | `ShowDiagList` | /quan-ly-benh-an/chan-doan | **SHELL** |  |
 | 39 | `GetDiagnosisList` | — | **BLOCKED-NO-API** |  |
@@ -153,7 +153,7 @@ tưởng đã xong.
 | # | Action .NET | Route Next.js | Trạng thái | Ghi chú |
 |---|---|---|---|---|
 | 42 | `Index` | /benh-an/cau-truc | **SHELL** |  |
-| 43 | `BlmlAdd` | /benh-an/cau-truc/them | **SHELL** |  |
+| 43 | `BlmlAdd` | /benh-an/cau-truc/them | **SHELL** | dot-85: đã tạo trang (F-EMR-1) — form đúng 4 trường gốc Bljgh/BlmlAdd, submit chặn trung thực. |
 | 44 | `Form` | /benh-an/cau-truc | **SHELL** |  |
 | 45 | `GetElementTree` | — | **BLOCKED-NO-API** |  |
 | 46 | `GetGridJson` | — | **BLOCKED-NO-API** |  |
@@ -380,8 +380,8 @@ tưởng đã xong.
 |---|---|---|---|---|
 | 213 | `Index` | /cau-hinh | **SHELL** |  |
 | 214 | `Form` | /cau-hinh | **SHELL** |  |
-| 215 | `TemplateIndex` | /mau-benh-an/cau-hinh | **HARD-BAN** |  |
-| 216 | `TemplateForm` | /mau-benh-an/cau-hinh | **HARD-BAN** |  |
+| 215 | `TemplateIndex` | /mau-benh-an/cau-hinh | **HARD-BAN** | dot-85: đã tạo trang (F-EMR-1) — chỉ hiện panel HARD-BAN, không có trình soạn mẫu. |
+| 216 | `TemplateForm` | /mau-benh-an/cau-hinh | **HARD-BAN** | dot-85: như #215. |
 
 ### `SysLogController`
 
