@@ -47,6 +47,9 @@ export default async function BlmbPage() {
         emptyTitle="Không tìm thấy mẫu bệnh án nào"
         emptyDescription="Chưa có mẫu bệnh án nào trong tổ chức demo."
         searchLabel="Tải lại danh sách"
+        clientSearchFields={['Mbmc', 'Mbbm']}
+        clientSearchLabel="Tìm kiếm mẫu bệnh án (tên hoặc mã mẫu)"
+        clientFilter={{ field: 'Bllx', labelField: 'Bllxmc', label: 'Lọc theo loại bệnh án' }}
       />
     </Shell>
   );

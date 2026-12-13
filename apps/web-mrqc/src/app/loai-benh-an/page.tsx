@@ -44,6 +44,8 @@ export default async function BllxPage() {
         emptyTitle="Không tìm thấy loại bệnh án nào"
         emptyDescription="Chưa có loại bệnh án nào trong tổ chức demo."
         searchLabel="Tải lại danh sách"
+        clientSearchFields={['Bllxmc', 'Bllx']}
+        clientSearchLabel="Tìm kiếm loại bệnh án (tên hoặc mã)"
       />
     </Shell>
   );

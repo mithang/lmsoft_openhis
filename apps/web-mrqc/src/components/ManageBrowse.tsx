@@ -1,8 +1,9 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 import { AppButton, AppTable, ErrorState, LoadingState } from '@his-next/ui-web';
+import { distinctFilterOptions, filterRows } from '@/lib/browse-filter';
 
 /**
  * Khung duyệt dữ liệu chỉ-đọc từ WebAPI.Manage (dot-60) — dùng chung cho 5 trang:
@@ -53,6 +54,18 @@ export interface ManageBrowseProps {
   emptyTitle: string;
   emptyDescription: string;
   searchLabel: string;
+  /**
+   * (dot-83, tùy chọn) Tìm kiếm client-side trên dữ liệu ĐÃ tải: chuỗi con
+   * không phân biệt hoa/thường trong các field này. Không gọi lại BFF.
+   */
+  clientSearchFields?: string[];
+  /** Nhãn ô tìm kiếm client-side (mặc định "Tìm kiếm"). */
+  clientSearchLabel?: string;
+  /**
+   * (dot-83, tùy chọn) Lọc đúng bằng client-side trên 1 field: options suy từ
+   * giá trị distinct trong dữ liệu đã tải (nhãn từ labelField). Không gọi lại BFF.
+   */
+  clientFilter?: { field: string; labelField?: string; label: string; allLabel?: string };
 }
 
 type Row = Record<string, unknown>;
@@ -96,6 +109,9 @@ export function ManageBrowse({
   emptyTitle,
   emptyDescription,
   searchLabel,
+  clientSearchFields,
+  clientSearchLabel,
+  clientFilter,
 }: ManageBrowseProps) {
   const [params, setParams] = useState<Record<string, string>>(defaultParams);
   const [rows, setRows] = useState<Row[] | null>(null);
@@ -103,6 +119,8 @@ export function ManageBrowse({
   const [error, setError] = useState<string | null>(null);
   const [selected, setSelected] = useState<Row | null>(null);
   const [page, setPage] = useState(1);
+  const [clientQuery, setClientQuery] = useState('');
+  const [clientFilterValue, setClientFilterValue] = useState('');
 
   const fetchRows = useCallback(
     async (p: Record<string, string>) => {
@@ -131,8 +149,32 @@ export function ManageBrowse({
     // Chỉ tải 1 lần lúc mở trang với param mặc định.
   }, []);
 
-  const totalPages = Math.max(1, Math.ceil((rows?.length ?? 0) / PAGE_SIZE));
-  const pageRows = (rows ?? []).slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+  // (dot-83) Lọc client-side trên dữ liệu đã tải — không gọi lại BFF.
+  const hasClientFilter = Boolean(clientSearchFields?.length) || Boolean(clientFilter);
+  const filterOptions = useMemo(
+    () =>
+      clientFilter && rows ? distinctFilterOptions(rows, clientFilter.field, clientFilter.labelField) : [],
+    [clientFilter, rows],
+  );
+  const filteredRows = useMemo(
+    () =>
+      hasClientFilter
+        ? filterRows(rows ?? [], {
+            query: clientQuery,
+            searchFields: clientSearchFields,
+            filterField: clientFilter?.field,
+            filterValue: clientFilterValue,
+          })
+        : (rows ?? []),
+    [hasClientFilter, rows, clientQuery, clientSearchFields, clientFilter, clientFilterValue],
+  );
+  const filteredTotalPages = Math.max(1, Math.ceil(filteredRows.length / PAGE_SIZE));
+  const filteredPageRows = filteredRows.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+  const totalPages = filteredTotalPages;
+  const pageRows = filteredPageRows;
+  useEffect(() => {
+    setPage(1);
+  }, [clientQuery, clientFilterValue]);
 
   function onSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -188,6 +230,46 @@ export function ManageBrowse({
         </div>
       </form>
 
+      {hasClientFilter ? (
+        <div
+          className="mt-4 flex flex-col gap-4 rounded-md border border-slate-200 bg-white p-4"
+          data-testid="manage-client-filter"
+        >
+          {clientSearchFields && clientSearchFields.length > 0 ? (
+            <label className="flex flex-col gap-1 text-sm font-medium text-slate-800">
+              {clientSearchLabel ?? 'Tìm kiếm trong danh sách đã tải'}
+              <input
+                type="text"
+                value={clientQuery}
+                onChange={(e) => setClientQuery(e.target.value)}
+                placeholder="Nhập tên hoặc mã để lọc…"
+                aria-label={clientSearchLabel ?? 'Tìm kiếm trong danh sách đã tải'}
+                className="min-h-[44px] rounded-md border border-slate-300 px-3 text-base outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-600"
+              />
+            </label>
+          ) : null}
+          {clientFilter ? (
+            <label className="flex flex-col gap-1 text-sm font-medium text-slate-800">
+              {clientFilter.label}
+              <select
+                value={clientFilterValue}
+                onChange={(e) => setClientFilterValue(e.target.value)}
+                aria-label={clientFilter.label}
+                className="min-h-[44px] rounded-md border border-slate-300 bg-white px-3 text-base outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-600"
+              >
+                <option value="">{clientFilter.allLabel ?? 'Tất cả'}</option>
+                {filterOptions.map((o) => (
+                  <option key={o.value} value={o.value}>
+                    {o.label}
+                    {o.label !== o.value ? ` (${o.value})` : ''}
+                  </option>
+                ))}
+              </select>
+            </label>
+          ) : null}
+        </div>
+      ) : null}
+
       <div className="mt-4" data-testid="manage-browse-result">
         {loading ? (
           <LoadingState label="Đang tải dữ liệu thật từ WebAPI.Manage..." />
@@ -196,9 +278,9 @@ export function ManageBrowse({
         ) : (
           <>
             <p className="mb-2 text-sm text-slate-600" data-testid="manage-browse-count">
-              {(rows?.length ?? 0) === 0
+              {filteredRows.length === 0
                 ? 'Không tìm thấy dòng dữ liệu nào với điều kiện trên.'
-                : `Tìm thấy ${rows?.length} dòng dữ liệu thật.`}
+                : `Tìm thấy ${filteredRows.length} dòng dữ liệu thật.`}
             </p>
             <AppTable
               caption={caption}
@@ -223,7 +305,7 @@ export function ManageBrowse({
               emptyTitle={emptyTitle}
               emptyDescription={emptyDescription}
             />
-            {(rows?.length ?? 0) > PAGE_SIZE ? (
+            {filteredRows.length > PAGE_SIZE ? (
               <div className="mt-3 flex flex-wrap items-center gap-2" data-testid="manage-pagination">
                 <AppButton variant="secondary" disabled={page <= 1} onClick={() => setPage(page - 1)}>
                   Trang trước
