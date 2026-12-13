@@ -117,12 +117,13 @@ E1/E2/E3 (`MzBespeakRegister*` — `mz_yygh` + `xt_bespeakRegister` rỗng toàn
 bảng demo, mở lại khi có dữ liệu hẹn thật); E6 `GetBaShData` (không expose qua
 BFF — bản chất gọi duyệt/ghi audit, chờ quyết luồng duyệt riêng).
 
-**Lưu ý 4 — UALogin:** CIS **có** action `Login/UALogin` thật (kế thừa `LoginBaseController`,
+**Lưu ý 4 — UALogin (DONE dot-87, theo mẫu dot-84 đã merge ở web-sso):** CIS **có** action `Login/UALogin` thật (kế thừa `LoginBaseController`,
 đọc `OperatorModel` từ Redis theo `access_token`, giống OR/MRMS/HOSP — khác SSO).
-Nhận phiên SSO về Next.js vẫn BLOCKED-JWT (cần `GetUserInfo` + JWT để xác thực
-token đó). `ReturnSSOHome` có thật. `GetUALoginAddres` kế thừa từ `LoginBaseController`.
-`UALoginPre` / `SSOCallback` không có trong cây CIS (xem comment `LoginController.cs:28-35`).
-Portal Next.js đăng nhập bằng form riêng qua BFF CheckPwd, không nhận phiên SSO .NET.
+Portal Next.js NHẬN phiên SSO .NET: route `GET /api/auth/sso-adopt?next=...` + middleware rewrite khi có cookie SSO
+(đọc Redis `OHIS:<token>` trực tiếp, từ chối `SIDELINED`, map OperatorModel tường minh — KHÔNG qua BaseAPI `GetUserInfo`
+vì đã chứng minh trả 40001 cả với token sống, lỗi điều kiện ngược của vendor, ngoài phạm vi). `ReturnSSOHome` có thật.
+`GetUALoginAddres` kế thừa từ `LoginBaseController`. `UALoginPre` / `SSOCallback` không có trong cây CIS
+(xem comment `LoginController.cs:28-35`). Đăng nhập trực tiếp bằng form BFF CheckPwd giữ nguyên.
 
 **Lưu ý 5 — không có form đổi mật khẩu:** `RevisePassword` = 0 kết quả trong cây CIS
 (comment `SysUserController.cs:25` ghi rõ không port form đổi mật khẩu). Không port
@@ -276,7 +277,7 @@ dữ liệu gốc, không tự sửa bừa.
 ## 4. Những gì KHÔNG làm ở đợt 4 (ghi rõ, không giấu)
 
 - Dữ liệu khám thật (bệnh án, đơn thuốc, y lệnh, hàng đợi, sinh hiệu...): BLOCKED-NO-API / BLOCKED-JWT — chờ mở khóa (§0).
-- Nhận phiên SSO .NET về Next.js (`UALogin`): BLOCKED-JWT (cần `GetUserInfo` + JWT).
+- Nhận phiên SSO .NET về Next.js (`UALogin`): DONE dot-87 (route adopt + middleware rewrite, theo mẫu dot-84).
 - Form đổi mật khẩu: không tồn tại ở CIS (RevisePassword = 0) — không port.
 - `Home/Default`: HARD-BAN (trang trống gốc).
 - `Home/GetNewFieldUniqueValue`: HARD-BAN (ghi live DB).
