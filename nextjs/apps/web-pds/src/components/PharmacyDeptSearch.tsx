@@ -2,6 +2,7 @@
 
 import { useRef, useState } from 'react';
 import { AppButton, AppTable } from '@his-next/ui-web';
+import { formatMzzybz } from '@/lib/pds-api';
 
 /**
  * Tra cứu bộ phận nhà thuốc theo thuốc — dữ liệu THẬT qua BFF
@@ -174,7 +175,7 @@ export function PharmacyDeptSearch() {
               columns={[
                 { key: 'yfbmmc', header: 'Bộ phận nhà thuốc', render: (r) => r.yfbmmc ?? '—' },
                 { key: 'yfbmCode', header: 'Mã dược', render: (r) => <span className="whitespace-nowrap font-mono">{r.yfbmCode ?? '—'}</span> },
-                { key: 'mzzybz', header: 'Ngoại trú/nội trú', render: (r) => r.mzzybz ?? '—' },
+                { key: 'mzzybz', header: 'Ngoại trú/nội trú', render: (r) => formatMzzybz(r.mzzybz) },
                 { key: 'yjbmjb', header: 'Cấp', align: 'center', render: (r) => (r.yjbmjb == null ? '—' : String(r.yjbmjb)) },
                 { key: 'ksCode', header: 'Mã khoa', render: (r) => r.ksCode ?? '—' },
                 { key: 'zt', header: 'Trạng thái', render: (r) => (r.zt === '1' ? 'Đang dùng' : (r.zt ?? '—')) },
