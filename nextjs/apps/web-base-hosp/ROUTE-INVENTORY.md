@@ -32,9 +32,9 @@ chung cho cả Base) — con số này **đúng cho riêng project HOSP** (72 fi
 
 | Trạng thái | Số action | Nghĩa |
 |---|---:|---|
-| DONE | **13** | Làm được thật qua BFF AllowAnonymous hoặc trang tĩnh / trang lỗi |
+| DONE | **14** | Làm được thật qua BFF AllowAnonymous hoặc trang tĩnh / trang lỗi |
 | SHELL | **195** | Có trang Next.js shell (form đúng trường gốc, submit hiện chặn thật, không dữ liệu giả) |
-| BLOCKED-JWT | **2** | `Login/UALogin`, `Login/GetUALoginAddres` — cần JWT/token SSO |
+| BLOCKED-JWT | **1** | `Login/GetUALoginAddres` — cần JWT/token SSO |
 | BLOCKED-NO-API | **284** | Đọc/ghi DB trực tiếp qua repository/domain service trong HOSP .NET 5233, không có endpoint API cho BFF |
 | HARD-BAN | **4** | Không bao giờ gọi: `GetAuthCode` (captcha tắt → 404), `Home/GetNewFieldUniqueValue` (ghi DB Sett live), `SysChargeItem/YibaoUploadApi`, `SysMedicine/YibaoUploadApi` (gọi API BHYT ngoài) |
 
@@ -52,6 +52,13 @@ Xem danh sách ở §4.6 — đây là khiếm khuyết của code gốc, không
   `Login/OutLogin`, `Login/ReturnSSOHome` (redirect về SSOHomeHost đã cấu hình,
   fallback về `/login`), `Login/GetWebClientIp` (đọc `X-Forwarded-For` rồi
   `RemoteIpAddress` — BFF trả IP từ request).
+- `Login/UALogin` (dot-95): nhận phiên SSO đã đăng nhập qua BFF
+  `GET /api/auth/sso-adopt?next=...` (theo mẫu dot-84 + fix deep link dot-91):
+  middleware rewrite khi có cookie SSO (kèm header `x-adopt-next` giữ deep
+  link), route đọc Redis `OHIS:<token>`, từ chối `SIDELINED`, refresh TTL
+  30 phút, mint session BFF. Ghi chú cũ "cần `GetUserInfo` (JWT) để xác thực
+  token, BLOCKED-JWT" là **sai** — đã đính chính trong vòng này (như
+  dot-87..94).
 - `Home/About` (trang tĩnh `/gioi-thieu`).
 - `Error/HttpError`, `Error/NotFound`, `Error/Forbidden` (`error.tsx` /
   `not-found.tsx`).
@@ -85,13 +92,16 @@ Xem danh sách ở §4.6 — đây là khiếm khuyết của code gốc, không
   của hạng mục/vật tư dùng `LIKE '%'+@keyword+'%'` nên keyword rỗng → 0 dòng —
   chỉ dùng action `Page`.
 
-### BLOCKED-JWT (2)
-- `Login/UALogin` — CÓ action thật, mint trực tiếp từ Redis (đọc token SSO trong
-  Redis Db 0 + `AddCurrent`, không gọi API ngoài — giống MRMS, khác CIS/EMR/OR).
-  Portal Next.js không đọc được Redis SSO và cần JWT BaseAPI (`GetUserInfo`) để
-  xác thực token → BFF **không tự mint phiên** từ token chưa kiểm chứng.
+### BLOCKED-JWT (1)
 - `Login/GetUALoginAddres` (kế thừa `LoginBaseController`) — trả địa chỉ nhận
   phiên SSO, cùng chờ JWT.
+- `Login/UALogin` — ĐÃ DONE (dot-95): CÓ action thật, mint trực tiếp từ Redis
+  (đọc token SSO trong Redis Db 0 + `AddCurrent`, không gọi API ngoài — giống
+  MRMS, khác CIS/EMR/OR). Next.js nhận phiên SSO đã đăng nhập qua BFF
+  `GET /api/auth/sso-adopt?next=...` (mẫu dot-84 + fix deep link dot-91):
+  đọc Redis `OHIS:<token>`, từ chối `SIDELINED`, refresh TTL 30 phút, mint
+  session BFF. Ghi chú cũ "cần `GetUserInfo` (JWT), BLOCKED-JWT" là **sai** —
+  đã đính chính trong vòng này.
 
 ### HARD-BAN (4)
 - `Login/GetAuthCode` — captcha đang TẮT (`Is_CheckChkCode=false`), bản .NET trả
@@ -144,7 +154,7 @@ BLOCKED-JWT / BLOCKED-NO-API / HARD-BAN.
 | Home | 8 | 1 | 4 | 0 | 2 | 1 | `/` + `/chon-co-so` + `/gioi-thieu` + `/thong-bao` |
 | ItemsData | 7 | 0 | 3 | 0 | 4 | 0 | `/tu-dien` |
 | ItemsType | 8 | 0 | 3 | 0 | 5 | 0 | `/tu-dien/loai-tu-dien` |
-| Login | 8 | 5 | 0 | 2 | 0 | 1 | `/login` |
+| Login | 8 | 6 | 0 | 1 | 0 | 1 | `/login` |
 | MedicineSupplier | 6 | 2 | 1 | 0 | 3 | 0 | `/du-lieu-co-ban/nha-cung-cap-thuoc` (+ chi tiết `[gysCode]`) — DONE dot-77 #70 (bảng + chi tiết qua HOSP.API Query); Form thêm/sửa vẫn SHELL-ghi (chờ quyết #1) |
 | Module | 8 | 0 | 3 | 0 | 5 | 0 | `/to-chuc/menu` |
 | ModuleButton | 11 | 0 | 3 | 0 | 8 | 0 | `/to-chuc/nut-chuc-nang` |
@@ -209,8 +219,12 @@ BLOCKED-JWT / BLOCKED-NO-API / HARD-BAN.
   trong Redis Db 0 — đọc JSON, kiểm tra `UserId`/`UserCode`, `AddCurrent` rồi về
   `returnUrl`; token hết hạn / `SIDELINED` / JSON rỗng → về trang Login. Không gọi
   API ngoài, không tạo identity từ token chưa kiểm chứng.
-- Nhận phiên SSO về Next.js vẫn BLOCKED-JWT (cần `GetUserInfo` + JWT để xác thực
-  token; BFF không đọc được Redis SSO).
+- Nhận phiên SSO về Next.js ĐÃ DONE (dot-95): BFF `GET /api/auth/sso-adopt?next=...`
+  (mẫu dot-84 + fix deep link dot-91) — middleware rewrite khi có cookie SSO
+  (kèm header `x-adopt-next` giữ deep link), route đọc Redis `OHIS:<token>`,
+  từ chối `SIDELINED`, refresh TTL 30 phút, mint session BFF. Ghi chú cũ
+  "cần `GetUserInfo` (JWT), BLOCKED-JWT" là **sai** — đã đính chính trong
+  vòng này (như dot-87..94).
 
 ### 4.3. Home/Default là biểu đồ thật (không phải số demo cứng)
 - `Views/Home/Default.cshtml` vẽ biểu đồ đường 12 tháng từ `Home/GetVisitNum`
