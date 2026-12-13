@@ -1,0 +1,222 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { z } from 'zod';
+import { ApiClient, ApiError } from '@his-next/api-client';
+import { formatDotNetTimestamp } from '@his-next/shared-types';
+import type { OperatorModel } from '@his-next/shared-types';
+import { baseApi } from './baseapi';
+import { authCenterUrl } from './env';
+import { getSession, SESSION_COOKIE } from './session';
+import { decodeJwtExp } from './user-token';
+
+/**
+ * Danh mục dùng chung chỉ-đọc — dot-112 (#124, CIS), mở rộng dot-55 (#60).
+ *
+ * Port `web-base-web/src/lib/catalog.ts` (schema + lọc org + response chuẩn),
+ * nhưng gọi BaseAPI bằng **app-token** AuthCenter 8015
+ * (His.NextJS → HIS.BaseAPI) thay vì JWT user thật — probe-gate dot-112:
+ * 13g + probe112.py PASS 5/5 bằng app-token, số dòng khớp đúng probe
+ * user-token dot-55 (GetsysDepartList 18 → lọc org → 17).
+ *
+ * LƯU Ý: `manage-api.ts getAppToken()` target `API.Manage` (8016), KHÔNG
+ * dùng được cho BaseAPI 7001 — helper app-token ở đây xin token riêng
+ * target `HIS.BaseAPI` (mẫu `ward-bed.ts` của HOSP, dot-78). Token CHỈ giữ
+ * trong bộ nhớ (cache in-memory theo `exp`), KHÔNG ghi file/log/commit.
+ *
+ * Nguồn field: `~/workspace/goals/openhis-local-runtime-and-role-screenshots/hidden_files/dot-112-probe/112-sample-rows.json`
+ * (dòng thật probe sống 2026-12-13). Mọi schema đều lỏng (field optional +
+ * `.passthrough()`): vendor có thể trả null ở bất kỳ cột nào, và `zt` lúc
+ * là `"1"` (string) lúc là số — schema không được vỡ vì một field.
+ *
+ * Envelope gửi BaseAPI: `{AppId:"His.NextJS", Timestamp ISO8601, OrganizeId?, Data?}`.
+ * KHÔNG để client tự truyền OrganizeId/UserId — chỉ lấy từ session
+ * server-side (`operator.topOrganizeId`, đã verify = org demo 6d5752a7-…).
+ *
+ * LỆCH ĐÃ BIẾT (ghi rõ ở route, không bịa dữ liệu):
+ * - GetsysDepartList trả TOÀN BỘ khoa zt=1 (17 org demo + 1 org khác) vì
+ *   service bỏ qua OrganizeId → BFF PHẢI lọc bằng `filterByOrg`.
+ * - GetMenubyId FAIL 40004 (lệch DB UnionDb vs BaseDb) → KHÔNG build route.
+ */
+
+/** AppId BFF gọi BaseAPI — đúng body probe đã verify. */
+export const CATALOG_APP_ID = 'His.NextJS';
+/** Target token cho HIS.BaseAPI. */
+export const CATALOG_TOKEN_TARGET = 'HIS.BaseAPI';
+
+const AppTokenSchema = z.object({ Token: z.string().min(1) }).passthrough();
+
+let _authClient: ApiClient | null = null;
+function authClient(): ApiClient {
+  _authClient ??= new ApiClient({ baseUrl: authCenterUrl(), timeoutMs: 15000, maxRetries: 1 });
+  return _authClient;
+}
+
+interface CachedAppToken {
+  token: string;
+  expiresAtMs: number;
+}
+let cachedAppToken: CachedAppToken | null = null;
+
+/** App-token target HIS.BaseAPI; tự xin lại khi hết hạn (theo `exp`, xin lại trước 60s). */
+export async function getCatalogAppToken(): Promise<string> {
+  if (cachedAppToken && cachedAppToken.expiresAtMs - Date.now() > 60_000) return cachedAppToken.token;
+  const res = await authClient().post(
+    '/api/Auth/GetAppToken',
+    { AppId: CATALOG_APP_ID, Data: CATALOG_TOKEN_TARGET },
+    AppTokenSchema,
+  );
+  const exp = decodeJwtExp(res.Token);
+  cachedAppToken = { token: res.Token, expiresAtMs: exp ? exp * 1000 : Date.now() + 60_000 };
+  return res.Token;
+}
+
+/* ---- Kiểu lỏng dùng chung: string/number/bool đều chấp nhận, null OK ---- */
+const looseStr = z.union([z.string(), z.number(), z.boolean()]).nullable().optional();
+const optStr = z.string().nullable().optional();
+const optNum = z.number().nullable().optional();
+const optBool = z.boolean().nullable().optional();
+
+/** Khoa — GetsysDepartList, 18 dòng probe (17 org demo + 1 org khác). */
+export const DepartSchema = z
+  .object({
+    id: optStr,
+    organizeId: optStr,
+    topOrganizeId: optStr,
+    parentId: optStr,
+    name: optStr,
+    code: optStr,
+    py: optStr,
+    mzzybz: optNum,
+    yjbz: optBool,
+    creatorCode: optStr,
+    createTime: optStr,
+    lastModifyTime: optStr,
+    lastModifierCode: optStr,
+    px: looseStr,
+    zt: looseStr,
+    zxks: looseStr,
+    ybksbm: optStr,
+    iscz: looseStr,
+    ybksbm2: optStr,
+    zlks: looseStr,
+  })
+  .passthrough();
+export type Depart = z.infer<typeof DepartSchema>;
+
+/* ---- Envelope + lọc org ---- */
+
+/**
+ * Envelope gửi BaseAPI cho endpoint danh mục — đúng body probe đã verify:
+ * `{AppId:"His.NextJS", Timestamp ISO8601, OrganizeId?, Data?}`.
+ */
+export function catalogEnvelope(organizeId?: string | null, data?: unknown) {
+  const body: Record<string, unknown> = {
+    AppId: CATALOG_APP_ID,
+    Timestamp: formatDotNetTimestamp(),
+  };
+  if (organizeId) body['OrganizeId'] = organizeId;
+  if (data !== undefined) body['Data'] = data;
+  return body;
+}
+
+/** OrganizeId gửi upstream = org của user trong session (topOrganizeId). */
+export function resolveOrganizeId(operator: OperatorModel): string {
+  return operator.organizeId ?? operator.topOrganizeId ?? '';
+}
+
+type OrgRow = Record<string, unknown>;
+
+/**
+ * Lọc danh mục theo org của user. GetsysDepartList trả toàn bộ khoa mọi org
+ * (service bỏ qua OrganizeId) nên BFF phải tự lọc: giữ dòng có `organizeId`
+ * hoặc `topOrganizeId` trùng org user (so sánh không phân biệt hoa/thường).
+ * Dòng không có cả hai cột thì giữ lại (không đủ thông tin để loại).
+ */
+export function filterByOrg<T extends OrgRow>(rows: T[], organizeId: string): T[] {
+  if (!organizeId) return rows;
+  const want = organizeId.toLowerCase();
+  return rows.filter((r) => {
+    const org = typeof r['organizeId'] === 'string' ? r['organizeId'].toLowerCase() : null;
+    const top = typeof r['topOrganizeId'] === 'string' ? r['topOrganizeId'].toLowerCase() : null;
+    if (!org && !top) return true;
+    return org === want || top === want;
+  });
+}
+
+/* ---- Gọi BaseAPI kèm app-token ---- */
+
+export interface CatalogCall {
+  /** Đường dẫn BaseAPI, vd `api/organize/GetsysDepartList`. */
+  path: string;
+  /** Tên endpoint ghi vào `source.endpoint`, vd `GetsysDepartList`. */
+  name: string;
+  /** Có gửi OrganizeId top-level không (endpoint yêu cầu). */
+  withOrganizeId: boolean;
+}
+
+/**
+ * Gọi 1 endpoint danh mục bằng app-token His.NextJS → HIS.BaseAPI.
+ * Trả mảng dòng (null → []). KHÔNG bao giờ trả token ra ngoài, KHÔNG log token.
+ * Ném ApiError khi upstream lỗi — route map thành `{ok:false, kind}`.
+ */
+export async function fetchCatalog<T>(
+  operator: OperatorModel,
+  call: CatalogCall,
+  rowSchema: z.ZodType<T>,
+): Promise<T[]> {
+  const organizeId = call.withOrganizeId ? resolveOrganizeId(operator) : '';
+  if (call.withOrganizeId && !organizeId) {
+    throw new ApiError('Phiên đăng nhập thiếu thông tin cơ sở', { code: 'NO_ORGANIZE', status: 401 });
+  }
+  const token = await getCatalogAppToken();
+  const rows = await baseApi().post(
+    `/${call.path.replace(/^\/+/, '')}`,
+    catalogEnvelope(call.withOrganizeId ? organizeId : undefined),
+    z.array(rowSchema).nullable(),
+    { headers: { Authorization: `Bearer ${token}` } },
+  );
+  return rows ?? [];
+}
+
+/* ---- Response chuẩn (hợp đồng với dot-55 — không đổi shape) ---- */
+
+/** Lấy operator từ session BFF; null khi chưa login/hết hạn. */
+export function getCatalogOperator(req: NextRequest): OperatorModel | null {
+  return getSession(req.cookies.get(SESSION_COOKIE)?.value);
+}
+
+/** Response 401 chuẩn khi chưa login (dùng chung cho mọi route danh mục). */
+export function catalogUnauthorized(): NextResponse {
+  return NextResponse.json(
+    { ok: false, error: 'Phiên đăng nhập không hợp lệ', kind: 'AUTH' },
+    { status: 401 },
+  );
+}
+
+export function catalogOk(
+  data: unknown[],
+  endpoint: string,
+  extra?: Record<string, unknown>,
+): NextResponse {
+  return NextResponse.json({
+    ok: true,
+    data,
+    total: data.length,
+    source: { endpoint },
+    ...extra,
+  });
+}
+
+/** Map lỗi upstream/auth thành `{ok:false, error, kind, detail?}`. */
+export function catalogError(e: unknown, label: string): NextResponse {
+  if (e instanceof ApiError && (e.status === 401 || e.code === 40000 || e.code === 40001)) {
+    return NextResponse.json(
+      { ok: false, error: 'Phiên đăng nhập không hợp lệ, vui lòng đăng nhập lại', kind: 'AUTH' },
+      { status: 401 },
+    );
+  }
+  const detail = e instanceof Error ? e.message : 'Lỗi máy chủ';
+  return NextResponse.json(
+    { ok: false, error: `Không tải được ${label}`, kind: 'UPSTREAM', detail },
+    { status: 502 },
+  );
+}

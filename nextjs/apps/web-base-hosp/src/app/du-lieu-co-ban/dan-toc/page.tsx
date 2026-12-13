@@ -1,30 +1,41 @@
-import { MasterDataPage } from '@/components/MasterDataPage';
+import { Shell } from '@/components/Shell';
+import { CatalogClient } from '@/components/CatalogClient';
 import { requireOperator } from '@/lib/require-operator';
 
 export const dynamic = 'force-dynamic';
 
 /**
- * Dân tộc (SysNation).
- * Dữ liệu gốc: SysNation/GetGridJson + GetFormJson + SubmitForm → repository/domain service (Base HOSP 5233) — BLOCKED-NO-API (xem ROUTE-INVENTORY.md).
+ * Dân tộc (SysNation) — 71 dòng thật qua BaseAPI POST api/system/GetsysNationList.
+ * Cột thật: mzCode / mzmc / py. Viết lại từ trang stub BLOCKED-NO-API (dot-112 #124,
+ * bằng app-token His.NextJS → HIS.BaseAPI).
+ * Chỉ đọc — thêm/sửa/khóa là ghi, chờ quyết #1.
  */
 export default async function Page() {
   const operator = await requireOperator();
   return (
-    <MasterDataPage
-      userCode={operator.userCode ?? operator.userName ?? ''}
-      title="Dân tộc"
-      intro="Dân tộc (SysNation): danh mục dân tộc dùng trong hồ sơ bệnh nhân."
-      controller="SysNation"
-      kind="BLOCKED-NO-API"
-      endpoint="SysNation/GetGridJson + GetFormJson + SubmitForm → repository/domain service (Base HOSP 5233)"
-      unlock="Dữ liệu nằm trong DB qua repository/domain service của Base HOSP .NET 5233, không có endpoint API cho BFF. Cần thêm endpoint (BaseAPI hoặc HOSP.API) hoặc giữ trang này ở bản .NET."
-      fields={[{ name: "mzmc", label: "Tên dân tộc", placeholder: "Tên dân tộc" },
-          { name: "mzCode", label: "Mã dân tộc", placeholder: "Mã dân tộc" },
-          { name: "py", label: "Mã vần", placeholder: "Mã vần" },
-          { name: "px", label: "Thứ tự", placeholder: "Thứ tự" },
-          { name: "zt", label: "Trạng thái", placeholder: "Trạng thái" }]}
-      submitLabel="Lưu dân tộc"
-      gridCaption="Danh sách dân tộc"
-    />
+    <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
+      <h1 className="text-2xl font-bold text-slate-900">Dân tộc</h1>
+      <p className="mt-1 text-sm text-slate-600">
+        Danh sách 71 dân tộc trong hệ thống — dùng khi khai báo dân tộc của bệnh nhân. Dữ liệu thật qua
+        BaseAPI <code>POST api/system/GetsysNationList</code>. Chỉ đọc — thêm/sửa/khóa là ghi, chờ quyết #1.
+        Tên dân tộc demo còn tiếng Trung ở vài dòng — hiển thị thô, không tự dịch.
+      </p>
+      <div className="mt-4">
+        <CatalogClient
+          slug="dan-toc"
+          testId="dan-toc"
+          caption="Danh sách dân tộc"
+          searchKeys={['mzmc', 'mzCode', 'py']}
+          searchPlaceholder="Tìm kiếm dân tộc (tên / mã / mã vần)"
+          columns={[
+            { key: 'mzCode', header: 'Mã dân tộc', mono: true },
+            { key: 'mzmc', header: 'Tên dân tộc' },
+            { key: 'py', header: 'Mã vần', mono: true },
+          ]}
+          rowKeyFields={['mzCode']}
+          source="BaseAPI POST api/system/GetsysNationList qua BFF GET /api/danh-muc/dan-toc."
+        />
+      </div>
+    </Shell>
   );
 }
