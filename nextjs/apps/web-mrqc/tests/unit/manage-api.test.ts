@@ -10,6 +10,7 @@ import {
   DoctorAdviceSchema,
   formatManageTimestamp,
   manageEnvelope,
+  MsgNoticeQueueSchema,
 } from '@/lib/manage-api';
 
 /**
@@ -210,5 +211,51 @@ describe('manage-api.ts — schema dữ liệu thật WebAPI.Manage', () => {
     expect(env.OrganizeId).toBe('6d5752a7-234a-403e-aa1c-df8b45d3469f');
     expect(env.Data).toEqual({ zyh: '01000' });
     expect(env.Timestamp).toMatch(/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/);
+  });
+
+  it('MsgNoticeQueue parse đúng 1 dòng mẫu #101 (NoticeStu=9 Chờ xử lý, GroupYwlx=2 Nằm viện)', () => {
+    const parsed = MsgNoticeQueueSchema.parse({
+      Id: 'q-0001',
+      NoticeId: 'n-0001',
+      SendFrom: '000000',
+      NoticeGroupId: 'g-1',
+      GroupYwlx: 2,
+      NoticeRange: 1,
+      Title: 'Bạn có thông báo kiểm soát chất lượng mới, vui lòng xem ngay',
+      Content: 'Hồ sơ 01000 cần chấm điểm QC.',
+      ContentData: null,
+      OpenPath: '/ho-so/cham-diem',
+      OpenPathPara: 'zyh=01000',
+      Recipient: '000000',
+      RecipientType: 1,
+      QueueExecType: 1,
+      ExecCron: null,
+      NoticeStu: 9,
+      px: 1,
+      AppId: 'MRQC',
+      OrganizeId: '6d5752a7-234a-403e-aa1c-df8b45d3469f',
+      CreateTime: '2026-12-13 10:00:00',
+      LastModifyTime: '2026-12-13 10:00:00',
+      CreatorCode: '000000',
+      LastModifierCode: null,
+      zt: '1',
+    });
+    expect(parsed.Title).toContain('kiểm soát chất lượng');
+    expect(parsed.NoticeStu).toBe(9);
+    expect(parsed.GroupYwlx).toBe(2);
+    expect(parsed.RecipientType).toBe(1);
+  });
+
+  it('MsgNoticeQueue chấp nhận dòng thiếu field tùy chọn (demo 0 dòng nên shape thật chưa từng thấy)', () => {
+    const parsed = MsgNoticeQueueSchema.parse({ Id: 'q-0002', Title: 'Tin test', NoticeStu: 1 });
+    expect(parsed.Title).toBe('Tin test');
+    expect(parsed.NoticeStu).toBe(1);
+    expect(parsed.Content).toBeUndefined();
+    expect(parsed.CreateTime).toBeUndefined();
+  });
+
+  it('MsgNoticeQueue: mảng rỗng [] (UnReadProc demo) và null (WaitProc demo) đều là 0 tin', () => {
+    expect(MsgNoticeQueueSchema.array().parse([])).toHaveLength(0);
+    expect(MsgNoticeQueueSchema.array().nullable().parse(null)).toBeNull();
   });
 });
