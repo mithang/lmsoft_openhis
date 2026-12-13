@@ -1,35 +1,28 @@
-import { MasterDataPage } from '@/components/MasterDataPage';
+import { Shell } from '@/components/Shell';
+import { SupplierSearch } from '@/components/SupplierSearch';
 import { requireOperator } from '@/lib/require-operator';
 
 export const dynamic = 'force-dynamic';
 
 /**
- * Nhà cung cấp thuốc (MedicineSupplier).
- * Dữ liệu gốc: MedicineSupplier/GetGridJson + GetFormJson + SubmitForm → repository/domain service (Base HOSP 5233) — BLOCKED-NO-API (xem ROUTE-INVENTORY.md).
+ * /du-lieu-co-ban/nha-cung-cap-thuoc — Nhà cung cấp thuốc (dot-77 #70).
+ * Danh mục NCC qua BFF /api/hosp/suppliers ← HOSP.API 5333 `MedicineSupplier/Query`
+ * (token GUID tài khoản dịch vụ). Bảng NCC có tìm kiếm + phân trang; bấm 1 NCC →
+ * trang chi tiết. Chỉ đọc; không nút thêm/sửa NCC, không đặt hàng (ghi, chờ quyết #1).
  */
 export default async function Page() {
   const operator = await requireOperator();
   return (
-    <MasterDataPage
-      userCode={operator.userCode ?? operator.userName ?? ''}
-      title="Nhà cung cấp thuốc"
-      intro="Nhà cung cấp thuốc (SysMedicineSupplier): danh mục nhà cung cấp dược."
-      controller="MedicineSupplier"
-      kind="BLOCKED-NO-API"
-      endpoint="MedicineSupplier/GetGridJson + GetFormJson + SubmitForm → repository/domain service (Base HOSP 5233)"
-      unlock="Dữ liệu nằm trong DB qua repository/domain service của Base HOSP .NET 5233, không có endpoint API cho BFF. Cần thêm endpoint (BaseAPI hoặc HOSP.API) hoặc giữ trang này ở bản .NET."
-      fields={[{ name: "OrganizeId", label: "Cơ sở", placeholder: "Cơ sở" },
-          { name: "gysmc", label: "Tên nhà cung cấp", placeholder: "Tên nhà cung cấp" },
-          { name: "gysCode", label: "Mã nhà cung cấp", placeholder: "Mã nhà cung cấp" },
-          { name: "Dz", label: "Địa chỉ", placeholder: "Địa chỉ" },
-          { name: "Lxdh", label: "Điện thoại", placeholder: "Điện thoại" },
-          { name: "py", label: "Mã vần", placeholder: "Mã vần" },
-          { name: "px", label: "Thứ tự", placeholder: "Thứ tự" },
-          { name: "zt", label: "Trạng thái", placeholder: "Trạng thái" },
-          { name: "Bz", label: "Ghi chú", placeholder: "Ghi chú" },
-          { name: "gymsc", label: "Tên cung ứng", placeholder: "Tên cung ứng" }]}
-      submitLabel="Lưu nhà cung cấp"
-      gridCaption="Danh sách nhà cung cấp"
-    />
+    <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
+      <h1 className="text-2xl font-bold text-slate-900">Nhà cung cấp thuốc</h1>
+      <p className="mt-1 text-sm text-slate-600">
+        Danh mục nhà cung cấp thuốc (SysMedicineSupplier): bảng NCC có tìm kiếm theo tên/mã/mã vần và phân
+        trang. Dữ liệu thật từ HOSP.API 5333 qua BFF, chỉ đọc. Bấm “Xem chi tiết” để xem thông tin một nhà
+        cung cấp.
+      </p>
+      <div className="mt-4">
+        <SupplierSearch />
+      </div>
+    </Shell>
   );
 }

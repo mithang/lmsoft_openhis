@@ -19,6 +19,10 @@
  *   tương đương cho BFF gọi (BLOCKED-NO-API). HOSP.API 5333 có 9 controller
  *   nhưng các endpoint nghiệp vụ đều [DefaultAuthorize] (token HOSP.API qua
  *   GetToken — cần app đã đăng ký + credential, cùng họ blocker JWT).
+ *   Ngoại lệ dot-77: `MedicineSupplier/Query` đã MỞ bằng token GUID qua
+ *   `Auth/GetToken` + tài khoản dịch vụ `svc-nextjs` (GetToken kiểm tra
+ *   credential thật qua BaseAPI CheckPwd, KHÔNG qua `Authorized()`/
+ *   `xt_accessregistor` — chỉ `GetTokenbyProxy` mới dùng `Authorized()`).
  */
 
 export type BlockKind = 'BLOCKED-JWT' | 'BLOCKED-NO-API' | 'HARD-BAN';
@@ -94,7 +98,7 @@ export const BLOCKED_INTEGRATIONS: BlockedIntegration[] = [
     endpoint: 'HOSP.API 5333 Notice/Get + SendNoticeToUser [DefaultAuthorize]',
     kind: 'BLOCKED-JWT',
     unlock:
-      'Cần token HOSP.API qua Auth/GetToken — token này chỉ cấp cho app đã đăng ký (Authorized kiểm tra xt_accessregistor) nên cùng chờ quyết credential app nội bộ như JWT BaseAPI.',
+      'Cần token HOSP.API qua Auth/GetToken bằng tài khoản dịch vụ svc-nextjs (đường này đã verify sống ở dot-77 cho MedicineSupplier/Query: GetToken kiểm tra credential thật qua BaseAPI CheckPwd, KHÔNG qua Authorized()/xt_accessregistor — chỉ GetTokenbyProxy mới dùng Authorized()).',
   },
   {
     id: 'visit-num',

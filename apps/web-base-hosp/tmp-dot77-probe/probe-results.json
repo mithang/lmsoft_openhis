@@ -1,0 +1,151 @@
+{
+  "results": [
+    {
+      "id": "A1",
+      "endpoint": "POST 8015 /api/Auth/GetAppToken (AppId base.api)",
+      "params": {
+        "AppId": "base.api",
+        "Data": "API.Manage"
+      },
+      "http_status": 200,
+      "code": null,
+      "sub_code": null,
+      "sub_msg": null,
+      "rows": 0,
+      "data_is_null": true,
+      "note": "token_obtained=False (ky vong FAIL: base.api khong co trong Sys_Auth_App)"
+    },
+    {
+      "id": "B1",
+      "endpoint": "api/Auth/GetToken (svc-nextjs, credential dich vu)",
+      "params": {
+        "Account": "svc-nextjs",
+        "Password": "***md5***",
+        "TokenType": "base.api"
+      },
+      "http_status": 200,
+      "code": 10000,
+      "sub_code": null,
+      "sub_msg": null,
+      "rows": 1,
+      "data_is_null": false,
+      "note": "token_obtained=True"
+    },
+    {
+      "id": "B2",
+      "endpoint": "api/MedicineSupplier/Query",
+      "params": {},
+      "http_status": 200,
+      "code": 10000,
+      "sub_code": null,
+      "sub_msg": null,
+      "rows": 3,
+      "data_is_null": false,
+      "note": "khong keyword: ky vong 10000 + 3 dong (doi chieu DB)"
+    },
+    {
+      "id": "B2b",
+      "endpoint": "api/MedicineSupplier/Query (bo OrganizeId)",
+      "params": {},
+      "http_status": 200,
+      "code": 10000,
+      "sub_code": null,
+      "sub_msg": null,
+      "rows": 3,
+      "data_is_null": false,
+      "note": "MapIdentityToRequest dien tu identity: ky vong 10000 + 3 dong"
+    },
+    {
+      "id": "B3",
+      "endpoint": "api/MedicineSupplier/Query",
+      "params": {
+        "keyword": "skyy"
+      },
+      "http_status": 200,
+      "code": 10000,
+      "sub_code": null,
+      "sub_msg": null,
+      "rows": 1,
+      "data_is_null": false,
+      "note": "keyword py 'skyy': ky vong 1 dong (3527/00000032)"
+    },
+    {
+      "id": "B4",
+      "endpoint": "api/MedicineSupplier/Query",
+      "params": {
+        "keyword": "00000032"
+      },
+      "http_status": 200,
+      "code": 10000,
+      "sub_code": null,
+      "sub_msg": null,
+      "rows": 1,
+      "data_is_null": false,
+      "note": "keyword gysCode '00000032': ky vong 1 dong (3527)"
+    },
+    {
+      "id": "B5",
+      "endpoint": "api/MedicineSupplier/Query",
+      "params": {
+        "keyword": "新致"
+      },
+      "http_status": 200,
+      "code": 10000,
+      "sub_code": null,
+      "sub_msg": null,
+      "rows": 2,
+      "data_is_null": false,
+      "note": "keyword gysmc '新致': ky vong 2 dong (3527, 3528)"
+    },
+    {
+      "id": "B6",
+      "endpoint": "api/MedicineSupplier/Query",
+      "params": {
+        "keyword": "ZZZNOPE"
+      },
+      "http_status": 200,
+      "code": 10000,
+      "sub_code": null,
+      "sub_msg": null,
+      "rows": 0,
+      "data_is_null": false,
+      "note": "keyword 'ZZZNOPE': ky vong 10000 + 0 dong"
+    },
+    {
+      "id": "B7",
+      "endpoint": "api/MedicineSupplier/Query (khong token)",
+      "params": {},
+      "http_status": 200,
+      "code": 40004,
+      "sub_code": "TOKEN_IS_REQUIRED",
+      "sub_msg": "Token truy cập trống",
+      "rows": 0,
+      "data_is_null": true,
+      "note": "ky vong 40004 TOKEN_IS_REQUIRED"
+    },
+    {
+      "id": "B8",
+      "endpoint": "api/MedicineSupplier/Query (thieu Timestamp)",
+      "params": {},
+      "http_status": 200,
+      "code": 40004,
+      "sub_code": "TIMESTAMP_IS_REQUIRED",
+      "sub_msg": null,
+      "rows": 0,
+      "data_is_null": true,
+      "note": "ky vong 40004 TIMESTAMP_IS_REQUIRED"
+    },
+    {
+      "id": "B9",
+      "endpoint": "api/MedicineSupplier/Query (sai TokenType)",
+      "params": {},
+      "http_status": 200,
+      "code": 40004,
+      "sub_code": "TOKEN_TYPE_NOT_MATCH",
+      "sub_msg": "Loại token truy cập không khớp",
+      "rows": 0,
+      "data_is_null": true,
+      "note": "ky vong 40004 TOKEN_TYPE_NOT_MATCH"
+    }
+  ]
+}
