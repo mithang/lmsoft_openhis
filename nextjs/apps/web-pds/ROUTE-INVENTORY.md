@@ -72,11 +72,15 @@ ghi/đọc trực tiếp DB, và tuyệt đối không làm write test trên dem
 BFF `GET /api/pds/dispense` trả 503 BLOCKED-JWT thay vì danh sách đơn giả.
 
 **Lưu ý 4 — UALogin:** PDS **có** action `Login/UALogin` thật (khác SSO — SSO không có).
-Nó đọc `OperatorModel` từ Redis theo `access_token` rồi đổi phiên. Nhận phiên SSO về
-Next.js vẫn BLOCKED-JWT (cần `GetUserInfo` + JWT để xác thực token đó).
+Nó đọc `OperatorModel` từ Redis theo `access_token` rồi đổi phiên.
 `LoginController.cs:185-191` ghi chú: PDS cố ý KHÔNG override `GetUALoginAddres` vì
-appsettings PDS không có key `{appId}_UALoginAddress` — gọi sẽ HTTP 500. Portal Next.js
-đăng nhập bằng form riêng qua BFF CheckPwd, không nhận phiên SSO .NET.
+appsettings PDS không có key `{appId}_UALoginAddress` — gọi sẽ HTTP 500.
+**dot-88 DONE:** portal Next.js nhận phiên SSO đã đăng nhập qua route
+`GET /api/auth/sso-adopt?next=...` + middleware rewrite khi có cookie SSO — đọc Redis
+`OHIS:<token>` (đúng hợp đồng UA + mẫu NX2-002, theo mẫu dot-84), mint session BFF từ
+OperatorModel đầy đủ, giữ deep link qua `?next=`. Token hết hạn/bị đá/Redis lỗi → về
+form login. GetUserInfo (JWT) KHÔNG dùng được — probe live dot-84: token sống vẫn 40001
+(lỗi điều kiện ngược GetUserDataCache).
 
 **Lưu ý 5 — đổi mật khẩu:** PDS **không có form đổi mật khẩu riêng** — chỉ có
 `SysUserExDmnService.RevisePassword` được `Base/UserController.cs:169` gọi (quản trị đổi
@@ -623,7 +627,7 @@ JS-level) — ghi rõ ở trang `/duyet-gia` và `/kiem-ke`, không tự sửa �
 | # | Action .NET | Route Next.js | Trạng thái | Ghi chú |
 |---|---|---|---|---|
 | 1 | `Index` | /login | **DONE** | Form đăng nhập → BFF `POST /api/auth/login` → BaseAPI `CheckPwd` (AllowAnonymous, AppId `PDS`). Session BFF httpOnly, sliding 30 phút (chỉ danh tính đã verify — không bịa vai trò/khoa vì `BuildLoginStatusOpr` cần JWT). Không captcha. |
-| 2 | `UALogin` | — | **BLOCKED-JWT** | Đọc `OperatorModel` từ Redis theo `access_token` rồi đổi phiên — nhận phiên SSO về Next.js cần `GetUserInfo` + JWT. |
+| 2 | `UALogin` | `GET /api/auth/sso-adopt?next=...` + middleware rewrite khi có cookie SSO | **DONE (dot-88)** | Nhận phiên SSO đã đăng nhập: đọc Redis `OHIS:<token>` (đúng hợp đồng UA + mẫu NX2-002, theo mẫu dot-84), mint session BFF từ OperatorModel đầy đủ, giữ deep link qua `?next=`. Token hết hạn/bị đá/Redis lỗi → về form login. GetUserInfo (JWT) KHÔNG dùng được — probe live dot-84 token sống vẫn 40001. |
 | 3 | `GetAuthCode` (kế thừa `LoginBaseController`) | — | **HARD-BAN** | Captcha đang TẮT (`Is_CheckChkCode=false` ở appsettings PDS); code .NET trả 404 khi tắt. Không bật lại captcha trong portal mới. |
 | 4 | `CheckLogin` (kế thừa `LoginBaseController`) | BFF `POST /api/auth/login` | **DONE** | Xem `Index` #1. Gốc còn gọi `BuildLoginStatusOpr` sau CheckPwd — bước này BLOCKED-JWT nên BFF bỏ qua, ghi rõ trong session. |
 | 5 | `OutLogin` (kế thừa `LoginBaseController`) | BFF `POST /api/auth/logout` + nút Đăng xuất | **DONE** | Xóa session BFF + cookie. Chỉ hết phiên portal này; phiên SSO .NET 5208 của các portal khác giữ nguyên. |

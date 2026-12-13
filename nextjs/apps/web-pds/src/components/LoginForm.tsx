@@ -89,10 +89,8 @@ export function LoginForm() {
               Mở trang đăng nhập SSO .NET (127.0.0.1:5208)
             </a>
             <p className="text-xs text-slate-500">
-              Lưu ý: nhận phiên SSO đã đăng nhập về portal này cần JWT BaseAPI để xác thực
-              token (AuthCenter + credential app nội bộ — đang chờ user quyết, BLOCKED-JWT).
-              Sau khi đăng nhập SSO xong, hãy đăng nhập lại bằng form trên — cùng tài khoản,
-              cùng hệ xác thực (CheckPwd).
+              Nếu đã đăng nhập ở cổng SSO .NET rồi, quay lại portal này sẽ vào thẳng đã
+              đăng nhập (nhận phiên SSO — dot-88), không cần nhập lại form trên.
             </p>
           </div>
         </div>

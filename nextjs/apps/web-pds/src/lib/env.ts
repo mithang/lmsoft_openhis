@@ -33,3 +33,17 @@ export function pdsApiUrl(): string {
   if (!v) throw new Error('Thiếu env PDS_API_URL (vd http://127.0.0.1:5337)');
   return v.replace(/\/+$/, '');
 }
+/** Redis chứa phiên SSO .NET (cùng Redis với stack .NET: 127.0.0.1:6379). (dot-88, theo mẫu dot-84.) */
+export function redisUrl(): string {
+  const v = process.env.REDIS_URL;
+  if (!v) throw new Error('Thiếu env REDIS_URL (vd redis://127.0.0.1:6379)');
+  return v.replace(/\/+$/, '');
+}
+/**
+ * Mật khẩu Redis của stack (đã có trong ~/.redis.env, .NET dùng qua
+ * RedisConfig__Connection). Tùy chọn ở code — nhưng trên VM này Redis bắt
+ * buộc auth nên thiếu là adopt thất bại (về form login, không crash).
+ */
+export function redisPassword(): string {
+  return process.env.REDIS_PASSWORD || '';
+}
