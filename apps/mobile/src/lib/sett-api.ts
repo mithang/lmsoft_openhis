@@ -653,6 +653,51 @@ export function filterDischargedInHos(rows: InHosPatientRow[]): InHosPatientRow[
   return dedupeRows(rows).filter((r) => isDischargedRow(r as unknown as Record<string, unknown>));
 }
 
+// ---------------------------------------------------------------------------
+// Sơ đồ giường mobile — dot-80 (tính năng #79, nghiên cứu đợt 8; bản
+// mobile của #71/#49, mở rộng tab Nội trú #51): lọc theo khu (bqmc) +
+// danh sách BN đang nằm. Lọc hoàn toàn client-side trên danh sách đã tải
+// qua getInHosPatients — KHÔNG endpoint mới, KHÔNG đoán mã khoa (phiên
+// đăng nhập CheckPwd không trả mã khoa; xem tab noi-tru.tsx).
+// ---------------------------------------------------------------------------
+
+/** Lọc danh sách nội trú chỉ giữ BN ĐANG NẰM (zybz khác "3"), khử trùng. */
+export function filterInpatientInHos(rows: InHosPatientRow[]): InHosPatientRow[] {
+  return dedupeRows(rows).filter((r) => !isDischargedRow(r as unknown as Record<string, unknown>));
+}
+
+/** Tên khu (bqmc) của 1 dòng, đã trim; rỗng khi không có khu. */
+export function wardOf(row: InHosPatientRow): string {
+  return (row.bqmc ?? '').trim();
+}
+
+/**
+ * Các khu (bqmc) DISTINCT có trong danh sách đã tải, xếp theo tiếng Việt;
+ * khu rỗng/không có tên bị bỏ (không hiện chip rỗng). Demo chỉ có
+ * "Khu 1 Khoa Noi" — danh sách này KHÔNG phải danh sách khoa của bệnh viện.
+ */
+export function distinctWards(rows: InHosPatientRow[]): string[] {
+  const seen = new Set<string>();
+  for (const r of rows) {
+    const w = wardOf(r);
+    if (w !== '') seen.add(w);
+  }
+  return [...seen].sort((a, b) => a.localeCompare(b, 'vi'));
+}
+
+/** Nhãn chip "Tất cả" — lọc khu tắt (hiện mọi khu có trong danh sách). */
+export const ALL_WARDS = 'Tất cả';
+
+/**
+ * Lọc danh sách nội trú theo khu đã chọn. `ALL_WARDS` (hoặc rỗng) = giữ
+ * toàn bộ; khu khác = chỉ giữ dòng có bqmc đúng tên khu đó.
+ */
+export function filterInHosByWard(rows: InHosPatientRow[], ward: string): InHosPatientRow[] {
+  const w = ward.trim();
+  if (w === '' || w === ALL_WARDS) return [...rows];
+  return rows.filter((r) => wardOf(r) === w);
+}
+
 /**
  * Nhãn trạng thái hiển thị cho 1 dòng nội trú. Đã xuất viện thì ghi rõ
  * "(mã 3)" như web #45; đang nằm thì ghi rõ mã zybz thô (không đoán nghĩa

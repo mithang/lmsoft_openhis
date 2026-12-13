@@ -5,12 +5,16 @@
  * khoa, format tiền/giờ.
  */
 import {
+  ALL_WARDS,
   dedupeRows,
+  distinctWards,
   addDaysStr,
   billItemsTotal,
   buildBookRecordParadata,
   buildScheduleParadata,
   filterDischargedInHos,
+  filterInHosByWard,
+  filterInpatientInHos,
   formatDateVi,
   formatInHosDate,
   formatMoneyVnd,
@@ -470,6 +474,55 @@ describe('isDischargedRow / filterDischargedInHos / inHosStatusText / formatInHo
     expect(formatInHosDate('2024-10-24')).toBe('24/10/2024');
     expect(formatInHosDate(null)).toBe('—');
     expect(formatInHosDate('không parse được')).toBe('không parse được');
+  });
+});
+
+/** Dòng khu khác GIẢ ĐỊNH chỉ dùng trong test (demo thật chỉ có 1 khu). */
+const IN_HOS_OTHER_WARD_ROW = {
+  ...IN_HOS_IN_ROW,
+  zyh: '01002',
+  xm: 'BN Khu Khac',
+  bqmc: 'Khu 2 Khoa Ngoai',
+  cw: '05',
+};
+
+describe('filterInpatientInHos / distinctWards / filterInHosByWard (dot-80, #79)', () => {
+  it('đang nằm: chỉ giữ zybz khác "3", khử trùng; demo thật -> 0 dòng', () => {
+    expect(filterInpatientInHos([IN_HOS_ROW])).toEqual([]);
+    const out = filterInpatientInHos([IN_HOS_ROW, IN_HOS_IN_ROW, IN_HOS_IN_ROW]);
+    expect(out).toHaveLength(1);
+    expect(out[0]?.zyh).toBe('01001');
+  });
+
+  it('khu distinct: lấy từ bqmc đã tải, xếp tiếng Việt, bỏ khu rỗng', () => {
+    expect(distinctWards([IN_HOS_ROW])).toEqual(['Khu 1 Khoa Noi']);
+    expect(distinctWards([IN_HOS_OTHER_WARD_ROW, IN_HOS_ROW, IN_HOS_ROW])).toEqual([
+      'Khu 1 Khoa Noi',
+      'Khu 2 Khoa Ngoai',
+    ]);
+    expect(distinctWards([{ ...IN_HOS_ROW, bqmc: '  ' }, { ...IN_HOS_ROW, bqmc: null }])).toEqual([]);
+    expect(distinctWards([])).toEqual([]);
+  });
+
+  it('lọc theo khu: "Tất cả" giữ nguyên, khu cụ thể chỉ giữ đúng bqmc', () => {
+    const rows = [IN_HOS_ROW, IN_HOS_IN_ROW, IN_HOS_OTHER_WARD_ROW];
+    expect(filterInHosByWard(rows, ALL_WARDS)).toHaveLength(3);
+    expect(filterInHosByWard(rows, '')).toHaveLength(3);
+    const ward1 = filterInHosByWard(rows, 'Khu 1 Khoa Noi');
+    expect(ward1).toHaveLength(2);
+    expect(ward1.map((r) => r.zyh)).toEqual(['01000', '01001']);
+    const ward2 = filterInHosByWard(rows, 'Khu 2 Khoa Ngoai');
+    expect(ward2).toHaveLength(1);
+    expect(ward2[0]?.zyh).toBe('01002');
+    expect(filterInHosByWard(rows, 'Khu không có')).toEqual([]);
+  });
+
+  it('kết hợp: đang nằm + theo khu — demo thật: khu 1 -> 0 dòng đang nằm, 1 dòng đã ra', () => {
+    const rows = [IN_HOS_ROW, IN_HOS_IN_ROW, IN_HOS_OTHER_WARD_ROW];
+    expect(filterInHosByWard(filterInpatientInHos(rows), 'Khu 1 Khoa Noi')).toHaveLength(1);
+    expect(filterInHosByWard(filterInpatientInHos(rows), 'Khu 2 Khoa Ngoai')).toHaveLength(1);
+    expect(filterInHosByWard(filterDischargedInHos(rows), 'Khu 1 Khoa Noi')).toHaveLength(1);
+    expect(filterInHosByWard(filterDischargedInHos(rows), 'Khu 2 Khoa Ngoai')).toEqual([]);
   });
 });
 

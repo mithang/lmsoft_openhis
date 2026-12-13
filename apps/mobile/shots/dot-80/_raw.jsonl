@@ -1,0 +1,22 @@
+{"t": "02:01:26", "kind": "check", "name": "session seed -> vao duoc tab sau dang nhap (home-screen)", "ok": true, "detail": ""}
+{"t": "02:01:32", "kind": "check", "name": "loc khu hien dung 1 khu that", "ok": true, "detail": "Tóm tắt đợt nằm viện\nNhập số nội trú để xem tóm tắt đợt nằm viện, hoặc chọn một bệnh nhân trong danh sách đang nằm hay danh sách ra viện bên dưới — dữ liệu thật từ Sett.API (không cần JWT). Tên bệnh n"}
+{"t": "02:01:32", "kind": "check", "name": "chip Tat ca hien", "ok": true, "detail": ""}
+{"t": "02:01:32", "kind": "check", "name": "dang nam 0 dong + ghi ro", "ok": true, "detail": ""}
+{"t": "02:01:32", "kind": "check", "name": "ra vien 1 dong 01000", "ok": true, "detail": ""}
+{"t": "02:01:32", "kind": "check", "name": "khong co nut chuyen giuong", "ok": true, "detail": ""}
+{"t": "02:01:32", "kind": "check", "name": "desktop tran 0px", "ok": true, "detail": "overflow=0px"}
+{"t": "02:01:32", "kind": "shot", "path": "/home/hatch/workspace/openhis-next-wt-dot80/apps/mobile/shots/dot-80/desktop/01-noi-tru.png"}
+{"t": "02:01:35", "kind": "check", "name": "tom tat: 01000 + Khu 1 Khoa Noi + Giuong 01 + 8 ngay", "ok": true, "detail": "阿炳 · Đã xuất viện (mã 3)\nSố nội trú 01000 · Thẻ 10000\nNhập viện: 16:28:56 16/10/2024\nRa viện: 00:00:00 24/10/2024\nSố ngày nằm: 8 ngày · Khu 1 Khoa Noi · Giường 01\nĐối tượng: Tu chi tra"}
+{"t": "02:01:35", "kind": "check", "name": "tom tat: da xuat vien (ma 3)", "ok": true, "detail": ""}
+{"t": "02:01:35", "kind": "check", "name": "panel gioi han dot-80 hien", "ok": true, "detail": ""}
+{"t": "02:01:36", "kind": "shot", "path": "/home/hatch/workspace/openhis-next-wt-dot80/apps/mobile/shots/dot-80/desktop/02-tom-tat.png"}
+{"t": "02:01:36", "kind": "check", "name": "desktop tom tat tran 0px", "ok": true, "detail": "overflow=0px"}
+{"t": "02:01:42", "kind": "check", "name": "hoi quy dot-35: kh=10000 -> Dang cho: so 3", "ok": true, "detail": "Tra cứu bệnh nhân\nHồ sơ đăng ký + phí khám + số thứ tự chờ — dữ liệu thật từ Sett.API (không cần JWT). Demo chỉ có 1 bệnh nhân (số thẻ 10000).\nSố thẻ (kh) hoặc số khám (mzh)\nTra cứu\nHồ sơ đăng ký\nA Binh\nSố khám 2410221740001 · Thẻ 10000 · Bệnh án 11000\nNgày đăng ký 22/10/2024 · Đối tượng 0\nPhí khám:"}
+{"t": "02:01:43", "kind": "check", "name": "hoi quy dot-51: zyh 01000 -> tom tat", "ok": true, "detail": ""}
+{"t": "02:01:48", "kind": "check", "name": "mobile tran 0px (danh sach)", "ok": true, "detail": "overflow=0px"}
+{"t": "02:01:48", "kind": "shot", "path": "/home/hatch/workspace/openhis-next-wt-dot80/apps/mobile/shots/dot-80/mobile/01-noi-tru.png"}
+{"t": "02:01:52", "kind": "check", "name": "mobile tran 0px (tom tat)", "ok": true, "detail": "overflow=0px"}
+{"t": "02:01:52", "kind": "shot", "path": "/home/hatch/workspace/openhis-next-wt-dot80/apps/mobile/shots/dot-80/mobile/02-tom-tat.png"}
+{"t": "02:01:54", "kind": "check", "name": "0 console error", "ok": true, "detail": "[]"}
+{"t": "02:01:54", "kind": "check", "name": "0 pageerror", "ok": true, "detail": "[]"}
+{"t": "02:01:54", "kind": "console", "console_errors": [], "page_errors": [], "failed_requests": ["http://127.0.0.1:7001/api/system/GetMediUsageList NS_BINDING_ABORTED", "http://127.0.0.1:7001/api/system/GetDrugFormulationUsageList NS_BINDING_ABORTED"]}
