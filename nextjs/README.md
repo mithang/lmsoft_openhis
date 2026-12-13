@@ -11,18 +11,23 @@ Plan đầy đủ: `~/workspace/research-loop/PORTAL-NEXTJS-EXPO-PLAN.md`
 ## Cấu trúc
 
 ```
-apps/
-  web-sample/     # App Next.js MẪU (Phase 0) — chứng minh BFF + auth SSO, KHÔNG phải portal thật
-  web-sso/ web-sett/ web-cis/ web-pds/ web-herp/ web-emr/
-  web-mrms/ web-or/ web-mrqc/ web-base-hosp/ web-base-web/  # scaffold trống, migrate ở P1+
-  mobile/         # App Expo — skeleton ở P2 (sau khi chốt auth mobile, §7-Q4)
-packages/
-  shared-types/   # type + enum + Zod schema, sinh từ DTO .NET thật (có nguồn trích dẫn)
-  api-client/     # fetch client tập trung: env base URL, timeout, retry, error mapping, trace-id
-  design-tokens/  # 1 nguồn token cho Web (Tailwind) + Mobile (Gluestack)
-  ui-web/         # component web (shadcn-style, không phụ thuộc Radix ở Phase 0)
-  ui-mobile/      # component mobile (Gluestack wrappers — ở P2)
-  i18n/           # dictionary vi-VN + format ngày/tiền/số Intl vi-VN
+nextjs/            # mọi code Next.js/Expo gom trong 1 thư mục (từ 2026-12-13; repo root giữ code .NET)
+  apps/
+    web-sample/     # App Next.js MẪU (Phase 0) — chứng minh BFF + auth SSO, KHÔNG phải portal thật
+    web-sso/ web-sett/ web-cis/ web-pds/ web-herp/ web-emr/
+    web-mrms/ web-or/ web-mrqc/ web-base-hosp/ web-base-web/  # scaffold trống, migrate ở P1+
+    mobile/         # App Expo — skeleton ở P2 (sau khi chốt auth mobile, §7-Q4)
+  packages/
+    shared-types/   # type + enum + Zod schema, sinh từ DTO .NET thật (có nguồn trích dẫn)
+    api-client/     # fetch client tập trung: env base URL, timeout, retry, error mapping, trace-id
+    design-tokens/  # 1 nguồn token cho Web (Tailwind) + Mobile (Gluestack)
+    ui-web/         # component web (shadcn-style, không phụ thuộc Radix ở Phase 0)
+    ui-mobile/      # component mobile (Gluestack wrappers — ở P2)
+    i18n/           # dictionary vi-VN + format ngày/tiền/số Intl vi-VN
+  package.json pnpm-workspace.yaml pnpm-lock.yaml eslint.config.mjs tsconfig.base.json .env.example
+```
+`docs/` (repo root) và `proxy/nginx.conf` (repo root) không thuộc monorepo JS nên vẫn ở ngoài:
+```
 docs/
   architecture/frontend-architecture.md
   architecture/research-references.md   # §10.1 — pattern HIS/EMR hiện đại đã tham khảo
@@ -52,7 +57,7 @@ pnpm build         # build toàn workspace (từng app một, không song song �
 App mẫu:
 
 ```bash
-cp apps/web-sample/.env.local.example apps/web-sample/.env.local
+cp nextjs/apps/web-sample/.env.local.example nextjs/apps/web-sample/.env.local
 pnpm --filter @his-next/web-sample dev   # http://127.0.0.1:3000
 ```
 
@@ -60,7 +65,7 @@ pnpm --filter @his-next/web-sample dev   # http://127.0.0.1:3000
 > `@his-next/api-client`, `@his-next/web-sample`).
 
 Đăng nhập app mẫu bằng tài khoản demo của hệ .NET (xem
-`apps/web-sample/README.md` — credential **không** ghi trong repo này).
+`nextjs/apps/web-sample/README.md` — credential **không** ghi trong repo này).
 
 ## Quy tắc (bắt buộc)
 
@@ -72,5 +77,5 @@ pnpm --filter @his-next/web-sample dev   # http://127.0.0.1:3000
   đã redact header `Authorization` và mọi trường chứa token/password.
 - **Không commit/push lên GitHub** từ repo này nếu chưa có lệnh rõ ràng.
 - Tiền tệ/số thập phân: **luôn** dùng `Intl.NumberFormat('vi-VN')` qua
-  `packages/i18n` — bài học xương máu: sai culture biến `37.5` thành `375`.
+  `nextjs/packages/i18n` — bài học xương máu: sai culture biến `37.5` thành `375`.
 - `~/workspace/openhis-core` là **chỉ đọc** đối với chương trình này.
