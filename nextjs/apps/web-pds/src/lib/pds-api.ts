@@ -336,3 +336,69 @@ export function formatMzzybz(value: string | number | null | undefined): string 
       return value == null || String(value).trim() === '' ? '—' : String(value);
   }
 }
+
+// ---------------------------------------------------------------------------
+// Chi tiết thuốc 360° — #112 (dot-106): 2 tab trên trang chi tiết thuốc.
+// Tab (a) "Nhà thuốc cấp phát" (#107, dữ liệu thật, không cần token).
+// Tab (b) "Tồn kho theo nhà thuốc" (#106) — CHƯA MỞ ĐƯỢC, xem hằng dưới:
+// Stock/query cần app-token đúng đích PDS (friend row His.NextJS→PDS);
+// quyết này đang chờ user (hỏi ~18:45 ICT 2026-12-13, chưa trả lời).
+// Token cross-aud AppId PDS → API.Manage (PDS.API không kiểm aud) CHỈ
+// dùng để probe, KHÔNG dùng làm đường production cho tính năng mới —
+// nên tab (b) hiện thông báo chờ quyết trung thực, KHÔNG gọi Stock/query,
+// KHÔNG hiện số 0 giả, KHÔNG bịa dữ liệu.
+// ---------------------------------------------------------------------------
+
+/** Dạng tối thiểu của 1 dược mà tab (a) cần — khớp cả PharmacyDept lẫn DeptRow nội bộ của StockSearch. */
+export interface DeptRowLike {
+  yfbmCode: string | null | undefined;
+  yfbmmc: string | null | undefined;
+  mzzybz: string | number | null | undefined;
+  yjbmjb: number | null | undefined;
+  ksCode: string | null | undefined;
+  zt: string | null | undefined;
+}
+
+/** 1 dược đã chuẩn hóa để hiển thị ở tab (a) — nhãn mzzybz theo form vendor (dot-105). */
+export interface DeptDisplayRow {
+  yfbmCode: string;
+  yfbmmc: string;
+  typeLabel: string;
+  yjbmjb: number | null;
+  ksCode: string;
+  zt: string;
+}
+
+/** Map danh sách dược thô → dòng hiển thị tab (a); null/rỗng → "—" (không bịa). */
+export function toDeptDisplayRows(depts: DeptRowLike[]): DeptDisplayRow[] {
+  return depts.map((d) => ({
+    yfbmCode: d.yfbmCode ?? '—',
+    yfbmmc: d.yfbmmc ?? '—',
+    typeLabel: formatMzzybz(d.mzzybz),
+    yjbmjb: d.yjbmjb ?? null,
+    ksCode: d.ksCode ?? '—',
+    zt: d.zt ?? '—',
+  }));
+}
+
+/**
+ * Nội dung chờ quyết của tab (b) "Tồn kho theo nhà thuốc" — #112/#106.
+ * Một nguồn duy nhất cho component + test, để nội dung không lệch nhau.
+ * Khi có quyết friend row, tab (b) sẽ gọi Stock/query lặp theo từng yfbmCode
+ * của tab (a) và hiện kysl + djsl từng dược, gắn cờ "Hết hàng" khi kysl = 0;
+ * thuốc mồ côi (vd ypCode 00001949 — có kcxx nhưng không có trong danh mục
+ * chuẩn V_S_xt_yp nên Stock/query trả []) hiện danh sách rỗng kèm ghi chú
+ * "thuốc chưa có trong danh mục chuẩn", không báo lỗi.
+ */
+export const STOCK_BY_PHARMACY_WAITING = {
+  title: 'Chưa xem được tồn kho theo nhà thuốc',
+  endpoint: 'PDS.API 5337 api/Stock/query (cần app-token đúng đích PDS)',
+  unlock:
+    'Chờ quyết đường token #106: đăng ký friend row His.NextJS→PDS rồi đổi BFF sang xin token đúng đích.',
+  lines: [
+    'Tồn kho theo nhà thuốc chưa mở được vì BFF chưa có quyền gọi PDS.API Stock/query bằng token đúng đích — quyết đăng ký friend row His.NextJS→PDS (#106) đang chờ user.',
+    'Khi mở khóa, tab này hiện tồn khả dụng (kysl) + lượng đóng băng (djsl) của thuốc ở từng nhà thuốc, gắn cờ "Hết hàng" khi khả dụng bằng 0; chỉ hiện kysl/djsl (kscl của endpoint luôn bằng 0 nên không hiện).',
+    'Thuốc chưa có trong danh mục chuẩn (ví dụ ypCode 00001949) sẽ hiện danh sách rỗng kèm ghi chú, không báo lỗi.',
+    'Trong lúc chờ, tab này không hiện số 0 giả và không gọi Stock/query. Tồn của thuốc này ở kho đang xem đã hiện ở mục "Tồn kho / Đóng băng / Khả dụng" phía trên.',
+  ],
+} as const;

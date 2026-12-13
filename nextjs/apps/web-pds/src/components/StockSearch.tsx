@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppButton, AppTable } from '@his-next/ui-web';
+import { STOCK_BY_PHARMACY_WAITING, toDeptDisplayRows } from '@/lib/pds-api';
 
 /**
  * Tra cứu tồn kho thuốc — dữ liệu THẬT qua BFF /api/pds/stock (dot-73 #82).
@@ -67,6 +68,8 @@ export function StockSearch() {
   const [depts, setDepts] = useState<DeptRow[] | null>(null);
   const [deptLoading, setDeptLoading] = useState(false);
   const [deptError, setDeptError] = useState<string | null>(null);
+  /** Tab chi tiết thuốc 360° (#112, dot-106): 'depts' = nhà thuốc cấp phát, 'stock' = tồn kho theo nhà thuốc. */
+  const [activeTab, setActiveTab] = useState<'depts' | 'stock'>('depts');
   const seqRef = useRef(0);
 
   const load = useCallback(async (fb: string, q: string, low: boolean, th: number, p: number) => {
@@ -115,6 +118,7 @@ export function StockSearch() {
     setSelected(row);
     setDepts(null);
     setDeptError(null);
+    setActiveTab('depts');
     if (row.ypId == null) return;
     setDeptLoading(true);
     try {
@@ -303,31 +307,101 @@ export function StockSearch() {
               <dd>{selected.ypId ?? '—'}</dd>
             </div>
           </dl>
-          <h3 className="mt-4 font-semibold text-slate-900">Bộ phận nhà thuốc đã ủy quyền cho thuốc này</h3>
-          {selected.ypId == null ? (
-            <p className="mt-1 text-sm text-slate-600">
-              Thuốc này không có ypId trong danh mục nên chưa tra được bộ phận nhà thuốc.
-            </p>
-          ) : deptLoading ? (
-            <p className="mt-1 text-sm text-slate-600">Đang tải bộ phận nhà thuốc…</p>
-          ) : deptError ? (
-            <p role="alert" className="mt-1 text-sm text-red-700">
-              {deptError}
-            </p>
-          ) : depts && depts.length === 0 ? (
-            <p className="mt-1 text-sm text-slate-600">
-              Thuốc này chưa được ủy quyền cho dược nào (danh sách rỗng thật — không phải lỗi).
-            </p>
-          ) : depts ? (
-            <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-slate-700" data-testid="stock-depts">
-              {depts.map((d) => (
-                <li key={d.yfbmCode ?? String(d.yfbmId)}>
-                  {d.yfbmmc} ({d.yfbmCode}) — ngoại trú/nội trú: {d.mzzybz ?? '—'}, cấp: {d.yjbmjb ?? '—'}, mã khoa:{' '}
-                  {d.ksCode ?? '—'}
-                </li>
-              ))}
-            </ul>
-          ) : null}
+          {/* Chi tiết thuốc 360° (#112, dot-106): 2 tab trên cùng trang chi tiết 1 thuốc. */}
+          <div role="tablist" aria-label="Chi tiết thuốc 360 độ" className="mt-4 flex flex-wrap gap-2 border-b border-slate-200">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === 'depts'}
+              aria-controls="drug-detail-tab-depts"
+              id="drug-detail-tab-btn-depts"
+              data-testid="drug-detail-tab-depts"
+              onClick={() => setActiveTab('depts')}
+              className={`rounded-t-md px-3 py-2 text-sm font-semibold outline-none focus:ring-2 focus:ring-teal-600 ${
+                activeTab === 'depts' ? 'bg-teal-700 text-white' : 'bg-slate-100 text-slate-800 hover:bg-slate-200'
+              }`}
+            >
+              Nhà thuốc cấp phát{depts ? ` (${depts.length})` : ''}
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === 'stock'}
+              aria-controls="drug-detail-tab-stock"
+              id="drug-detail-tab-btn-stock"
+              data-testid="drug-detail-tab-stock"
+              onClick={() => setActiveTab('stock')}
+              className={`rounded-t-md px-3 py-2 text-sm font-semibold outline-none focus:ring-2 focus:ring-teal-600 ${
+                activeTab === 'stock' ? 'bg-teal-700 text-white' : 'bg-slate-100 text-slate-800 hover:bg-slate-200'
+              }`}
+            >
+              Tồn kho theo nhà thuốc
+            </button>
+          </div>
+
+          {activeTab === 'depts' ? (
+            <div role="tabpanel" id="drug-detail-tab-depts" aria-labelledby="drug-detail-tab-btn-depts" data-testid="stock-depts" className="mt-3">
+              <h3 className="font-semibold text-slate-900">Bộ phận nhà thuốc đã ủy quyền cho thuốc này</h3>
+              {selected.ypId == null ? (
+                <p className="mt-1 text-sm text-slate-600">
+                  Thuốc này không có ypId trong danh mục nên chưa tra được bộ phận nhà thuốc.
+                </p>
+              ) : deptLoading ? (
+                <p className="mt-1 text-sm text-slate-600">Đang tải bộ phận nhà thuốc…</p>
+              ) : deptError ? (
+                <p role="alert" className="mt-1 text-sm text-red-700">
+                  {deptError}
+                </p>
+              ) : depts && depts.length === 0 ? (
+                <p className="mt-1 text-sm text-slate-600">
+                  Thuốc này chưa được ủy quyền cho dược nào (danh sách rỗng thật — không phải lỗi).
+                </p>
+              ) : depts ? (
+                <div className="mt-2">
+                  <AppTable
+                    caption="Nhà thuốc được cấp phát thuốc này"
+                    columns={[
+                      { key: 'yfbmmc', header: 'Tên dược', render: (r) => r.yfbmmc },
+                      { key: 'yfbmCode', header: 'Mã dược', render: (r) => <span className="whitespace-nowrap font-mono">{r.yfbmCode}</span> },
+                      { key: 'typeLabel', header: 'Loại hình', render: (r) => r.typeLabel },
+                      { key: 'yjbmjb', header: 'Cấp', align: 'right', render: (r) => (r.yjbmjb == null ? '—' : String(r.yjbmjb)) },
+                      { key: 'ksCode', header: 'Mã khoa', render: (r) => r.ksCode },
+                      { key: 'zt', header: 'Trạng thái', render: (r) => r.zt },
+                    ]}
+                    rows={toDeptDisplayRows(depts)}
+                    emptyTitle="Thuốc này chưa được ủy quyền cho dược nào"
+                    emptyDescription="Danh sách rỗng thật — không phải lỗi."
+                    getRowKey={(r) => r.yfbmCode}
+                  />
+                </div>
+              ) : null}
+            </div>
+          ) : (
+            <div role="tabpanel" id="drug-detail-tab-stock" aria-labelledby="drug-detail-tab-btn-stock" className="mt-3">
+              <div
+                role="status"
+                data-testid="drug-stock-waiting"
+                className="rounded-md border border-amber-200 bg-amber-50 p-4 text-sm text-slate-700"
+              >
+                <p className="font-semibold text-slate-900">{STOCK_BY_PHARMACY_WAITING.title}</p>
+                <dl className="mt-2">
+                  <div className="flex flex-wrap gap-1">
+                    <dt className="font-semibold">Nguồn dữ liệu gốc:</dt>
+                    <dd>{STOCK_BY_PHARMACY_WAITING.endpoint}</dd>
+                  </div>
+                  <div className="mt-1 flex flex-wrap gap-1">
+                    <dt className="font-semibold">Mở khóa bằng:</dt>
+                    <dd>{STOCK_BY_PHARMACY_WAITING.unlock}</dd>
+                  </div>
+                </dl>
+                {STOCK_BY_PHARMACY_WAITING.lines.map((line) => (
+                  <p key={line.slice(0, 32)} className="mt-2">
+                    {line}
+                  </p>
+                ))}
+              </div>
+            </div>
+          )}
           <p className="mt-4 text-sm text-slate-600">
             Chưa có lịch sử nhập/xuất theo lô cho thuốc này: PDS.API không có endpoint trả lô, hạn dùng hay
             lịch sử nhập/xuất — nhập/xuất/điều chỉnh/kiểm kê là ghi, chờ quyết #1.
