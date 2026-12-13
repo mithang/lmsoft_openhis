@@ -81,6 +81,7 @@ const NAV: { href: string; label: string; note?: string }[] = [
   { href: '/huong-dan', label: 'Hướng dẫn bệnh nhân', note: 'PatientGuide' },
   { href: '/so-tay-nhan-vien', label: 'Sổ tay nhân viên', note: 'StaffHandbook' },
   { href: '/thong-bao', label: 'Thông báo', note: 'HospitalNotices' },
+  { href: '/ca-truc-hom-nay', label: 'Ca trực hôm nay', note: 'ShiftHandover' },
   { href: '/gioi-thieu', label: 'Giới thiệu' },
 ];
 
