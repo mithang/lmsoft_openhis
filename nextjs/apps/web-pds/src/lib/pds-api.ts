@@ -141,7 +141,13 @@ export const StockRowSchema = z
   .passthrough();
 export type StockRow = z.infer<typeof StockRowSchema>;
 
-/** 1 thuốc trong danh mục — GetMedicineList ep11 (300 dòng; chỉ khai field dùng tới). */
+/**
+ * 1 thuốc trong danh mục — GetMedicineList ep11 / GetMedicinePage (300 dòng;
+ * chỉ khai field dùng tới). Field bổ sung dot-115 #127 khớp response thật
+ * GetMedicinePage đã probe (2026-12-14: Aspirin 00001904-1 jx '3').
+ * Dạng bào chế chỉ có mã `jx` (không tên dạng — drug-formulations dot-113
+ * cũng chỉ có jxCode mã thô); tên nhà sản xuất `ycmc` giữ nguyên văn.
+ */
 export const MedicineSchema = z
   .object({
     ypId: nullableNum,
@@ -152,6 +158,20 @@ export const MedicineSchema = z
     zxdw: nullableStr,
     ycmc: nullableStr,
     lsj: nullableNum,
+    djdw: nullableStr,
+    pfj: nullableNum,
+    jx: nullableStr,
+    yfCode: nullableStr,
+    jl: nullableNum,
+    jldw: nullableStr,
+    bzs: nullableNum,
+    bzdw: nullableStr,
+    ybdm: nullableStr,
+    zt: nullableStr,
+    ybbz: nullableStr,
+    dlCode: nullableStr,
+    zfxz: nullableStr,
+    zfbl: nullableNum,
   })
   .passthrough();
 export type Medicine = z.infer<typeof MedicineSchema>;
@@ -202,6 +222,89 @@ export async function getMedicineList(organizeId: string): Promise<Medicine[]> {
       { headers: { Authorization: `Bearer ${token}` } },
     );
   });
+}
+
+// ---------------------------------------------------------------------------
+// Danh mục thuốc phân trang — dot-115 #127 (mẫu HOSP dot-81 manage-api.ts,
+// gộp vào pds-api.ts vì PDS đã có sẵn app-token/envelope/client 8016 dot-73).
+// Probe-gate 2026-12-14: AppId PDS → API.Manage GetMedicinePage code 10000,
+// total 300; keyword 'Aspirin' → 1 (00001904-1); keyword/mã giả → total 0;
+// queryParams.ypdm tra đúng 1 thuốc. Keyword khớp ypCode == keyword hoặc
+// ypmc.Contains(keyword) phía vendor. Chỉ đọc — thêm/sửa thuốc chờ ghi #1.
+// ---------------------------------------------------------------------------
+
+const MedicinePageDataSchema = z
+  .object({ rows: z.array(MedicineSchema).nullable().optional(), total: z.number().int().nonnegative() })
+  .passthrough();
+
+export interface MedicinePage {
+  rows: Medicine[];
+  total: number;
+  page: number;
+  pageSize: number;
+  totalPages: number;
+}
+
+/** Kiểm tra + chuẩn hóa page/pageSize query (page 1-based, pageSize 1–100). Sai → throw (BFF trả 400). */
+export function parsePageParams(searchParams: URLSearchParams): { page: number; pageSize: number } {
+  const rawPage = searchParams.get('page');
+  const rawSize = searchParams.get('pageSize');
+  const page = rawPage === null ? 1 : Number(rawPage);
+  const pageSize = rawSize === null ? 20 : Number(rawSize);
+  if (!Number.isInteger(page) || page < 1) throw new Error('Tham số page không hợp lệ (phải là số nguyên ≥ 1)');
+  if (!Number.isInteger(pageSize) || pageSize < 1 || pageSize > 100)
+    throw new Error('Tham số pageSize không hợp lệ (phải là số nguyên 1–100)');
+  return { page, pageSize };
+}
+
+/** Body Data cho GetMedicinePage: offset/limit + keyword qua queryParams.keyword. */
+export function buildMedicinePageQuery(keyword: string, page: number, pageSize: number) {
+  const kw = keyword.trim();
+  return {
+    offset: (page - 1) * pageSize,
+    limit: pageSize,
+    queryParams: kw ? { keyword: kw } : {},
+  };
+}
+
+/** Chọn đúng 1 thuốc theo mã trong các dòng trả về. */
+export function findMedicineByCode(rows: Medicine[], ypCode: string): Medicine | null {
+  return rows.find((r) => r.ypCode === ypCode) ?? null;
+}
+
+/** Trang thuốc — GetMedicinePage (phân trang server-side, total 300 demo). */
+export async function getMedicinePage(
+  organizeId: string,
+  opts: { keyword?: string; page?: number; pageSize?: number } = {},
+): Promise<MedicinePage> {
+  const page = opts.page ?? 1;
+  const pageSize = opts.pageSize ?? 20;
+  const token = await getAppToken();
+  const data = await manageClient().post(
+    '/api/BaseData/GetMedicinePage',
+    manageEnvelope(buildMedicinePageQuery(opts.keyword ?? '', page, pageSize), organizeId),
+    MedicinePageDataSchema,
+    { headers: { Authorization: `Bearer ${token}` } },
+  );
+  return {
+    rows: data.rows ?? [],
+    total: data.total,
+    page,
+    pageSize,
+    totalPages: Math.max(1, Math.ceil(data.total / pageSize)),
+  };
+}
+
+/** 1 thuốc theo mã — GetMedicinePage với queryParams.ypdm (đã verify live). */
+export async function getMedicineByCode(organizeId: string, ypCode: string): Promise<Medicine | null> {
+  const token = await getAppToken();
+  const data = await manageClient().post(
+    '/api/BaseData/GetMedicinePage',
+    manageEnvelope({ offset: 0, limit: 20, queryParams: { ypdm: ypCode } }, organizeId),
+    MedicinePageDataSchema,
+    { headers: { Authorization: `Bearer ${token}` } },
+  );
+  return findMedicineByCode(data.rows ?? [], ypCode);
 }
 
 /**
