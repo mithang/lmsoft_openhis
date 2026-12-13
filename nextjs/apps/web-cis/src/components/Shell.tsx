@@ -62,6 +62,7 @@ const NAV: { href: string; label: string; note?: string }[] = [
   { href: "/danh-muc-xet-nghiem-lis", label: "Danh mục xét nghiệm LIS", note: "LisFeeItem #99a" },
   { href: "/danh-muc", label: "Danh mục hệ thống", note: "BaseData" },
   { href: "/khoa-phong", label: "Khoa / Phòng", note: "SysDepartment" },
+  { href: "/nguoi-dung", label: "Danh bạ người dùng", note: "SysUser #126" },
   { href: "/he-thong", label: "Quản trị hệ thống", note: "SystemManage" },
   { href: "/kho-khoa", label: "Kho khoa / Vật tư khoa", note: "DepartmentSupplies" },
   { href: "/in-an", label: "In ấn điều trị", note: "TreatmentPrint" },
