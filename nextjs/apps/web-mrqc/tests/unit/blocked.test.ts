@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { BLOCKED_INTEGRATIONS, blockKindExplainer, blockKindLabel, findBlocked } from '@/lib/blocked';
+import {
+  BLOCKED_INTEGRATIONS,
+  COMPLETED_INTEGRATIONS,
+  STOPPED_INTEGRATIONS,
+  blockKindExplainer,
+  blockKindLabel,
+  findBlocked,
+  findCompleted,
+  findStopped,
+} from '@/lib/blocked';
 
 describe('blocked.ts — trạng thái chặn tích hợp MRQC', () => {
   it('mọi integration đều có kind hợp lệ + endpoint + cách mở khóa', () => {
@@ -33,5 +42,14 @@ describe('blocked.ts — trạng thái chặn tích hợp MRQC', () => {
   it('không có integration nào bịa dữ liệu production (không chứa số KPI demo)', () => {
     const text = JSON.stringify(BLOCKED_INTEGRATIONS);
     expect(text).not.toContain('268');
+  });
+
+  it('dot-86 #90: 2 endpoint nhóm DRG DONE + DrgGroupByXls DỪNG (file upload thật)', () => {
+    expect(findCompleted('drg-group')?.endpoint).toContain('DrgGroupByMedRecord');
+    expect(findCompleted('drg-group-list')?.endpoint).toContain('DrgGroupByMedRecordList');
+    expect(COMPLETED_INTEGRATIONS).toHaveLength(2);
+    expect(findStopped('drg-group-xls')?.endpoint).toContain('DrgGroupByXls');
+    expect(STOPPED_INTEGRATIONS).toHaveLength(1);
+    expect(findCompleted('drg-group-xls')).toBeUndefined();
   });
 });

@@ -130,3 +130,49 @@ export function blockKindExplainer(kind: BlockKind): string {
 export function findBlocked(id: string): BlockedIntegration | undefined {
   return BLOCKED_INTEGRATIONS.find((b) => b.id === id);
 }
+
+// ---------------------------------------------------------------------------
+// Tích hợp ĐÃ XONG / ĐÃ DỪNG (dot-86 #90) — tách khỏi BLOCKED_INTEGRATIONS
+// (chỉ chứa mục đang chặn) để unit test đếm chặn không đổi.
+// ---------------------------------------------------------------------------
+
+export interface CompletedIntegration {
+  id: string;
+  name: string;
+  endpoint: string;
+  note: string;
+}
+
+/** Tính năng đã làm được thật (DONE) — ghi rõ giới hạn, không bịa thêm. */
+export const COMPLETED_INTEGRATIONS: CompletedIntegration[] = [
+  {
+    id: 'drg-group',
+    name: 'Nhóm DRG theo hồ sơ',
+    endpoint: 'POST api/DRGGrouper/DrgGroupByMedRecord',
+    note: 'DONE dot-86 #90 — chỉ mã nhóm mdc/adrg/drg + status/messages, không có tên DRG.',
+  },
+  {
+    id: 'drg-group-list',
+    name: 'Nhóm DRG hàng loạt',
+    endpoint: 'POST api/DRGGrouper/DrgGroupByMedRecordList',
+    note: 'DONE dot-86 #90 — 2 hồ sơ kiểm chứng (01000 thật + 22058878 ví dụ vendor).',
+  },
+];
+
+/** Tính năng ĐÃ DỪNG có chủ đích (không làm, ghi rõ lý do). */
+export const STOPPED_INTEGRATIONS: CompletedIntegration[] = [
+  {
+    id: 'drg-group-xls',
+    name: 'Nhóm DRG từ file Excel',
+    endpoint: 'POST api/DRGGrouper/DrgGroupByXls',
+    note: 'DỪNG dot-86 #90 — cần file upload thật, chưa có.',
+  },
+];
+
+export function findCompleted(id: string): CompletedIntegration | undefined {
+  return COMPLETED_INTEGRATIONS.find((b) => b.id === id);
+}
+
+export function findStopped(id: string): CompletedIntegration | undefined {
+  return STOPPED_INTEGRATIONS.find((b) => b.id === id);
+}

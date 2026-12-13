@@ -1,0 +1,83 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { getSession, SESSION_COOKIE } from '@/lib/session';
+import { DEMO_ORGANIZE_ID, groupByMedRecord, groupByMedRecordList } from '@/lib/manage-api';
+import { buildDrgRecord, DrgRecordNotFoundError, VENDOR_EXAMPLE_RECORD } from '@/lib/drg-group';
+
+/**
+ * GET /api/qc/nhom-drg — Nhóm DRG (dot-86 #90, chỉ đọc).
+ * BFF gọi WebAPI.Manage 8016 `POST api/DRGGrouper/DrgGroupByMedRecord` /
+ * `DrgGroupByMedRecordList` bằng app-token AuthCenter (xem lib/manage-api.ts).
+ * Yêu cầu đã login.
+ *
+ * - `?zyh=<zyh>`: dựng record thật từ zyh (nhân khẩu + chẩn đoán qua 8016)
+ *   rồi nhóm 1 hồ sơ. Trả {ok, zyh, input, result} — KHÔNG trả tên DRG
+ *   (engine chỉ trả mã), KHÔNG tự dịch status/messages (chuỗi engine
+ *   tiếng Trung giữ nguyên văn).
+ * - `?batch=1`: nhóm hàng loạt 2 hồ sơ đã xác minh ở probe: (a) hồ sơ thật
+ *   01000 dựng live từ 8016, (b) ví dụ vendor 22058878 trong comment
+ *   controller — kèm cờ isVendorExample để UI ghi rõ (b) là dữ liệu mẫu
+ *   của vendor, KHÔNG phải hồ sơ thật.
+ * - zyh không có trong hệ thống → 404 trung thực (không bịa record).
+ * - zyh sai định dạng → 400; upstream lỗi → 502.
+ */
+const ZYH_RE = /^[A-Za-z0-9]{1,20}$/;
+
+export async function GET(req: NextRequest) {
+  const operator = getSession(req.cookies.get(SESSION_COOKIE)?.value);
+  if (!operator) {
+    return NextResponse.json({ ok: false, error: 'Phiên đăng nhập không hợp lệ' }, { status: 401 });
+  }
+  const organizeId = operator.topOrganizeId ?? DEMO_ORGANIZE_ID;
+  const sp = req.nextUrl.searchParams;
+
+  try {
+    if (sp.get('batch') === '1') {
+      const real = await buildDrgRecord('01000', organizeId);
+      const results = await groupByMedRecordList([real, VENDOR_EXAMPLE_RECORD], organizeId);
+      return NextResponse.json({
+        ok: true,
+        results: results.map((r) => ({
+          ...r,
+          isVendorExample: r.Index === VENDOR_EXAMPLE_RECORD.Index,
+        })),
+      });
+    }
+
+    const zyh = sp.get('zyh');
+    if (!zyh || !ZYH_RE.test(zyh)) {
+      return NextResponse.json(
+        { ok: false, error: 'Tham số zyh bắt buộc: 1–20 ký tự chữ/số (trừ khi batch=1)' },
+        { status: 400 },
+      );
+    }
+    const record = await buildDrgRecord(zyh, organizeId);
+    const result = await groupByMedRecord(record, organizeId);
+    return NextResponse.json({
+      ok: true,
+      zyh,
+      input: {
+        gender: record.gender,
+        age: record.age,
+        dept: record.dept,
+        inHospitalTime: record.inHospitalTime,
+        zdList: record.zdList,
+      },
+      result: {
+        Index: result.Index,
+        status: result.status,
+        mdc: result.mdc,
+        adrg: result.adrg,
+        drg: result.drg,
+        messages: result.messages,
+      },
+    });
+  } catch (e) {
+    if (e instanceof DrgRecordNotFoundError) {
+      return NextResponse.json({ ok: false, error: e.message }, { status: 404 });
+    }
+    return NextResponse.json(
+      { ok: false, error: e instanceof Error ? e.message : 'Không nhóm được DRG' },
+      { status: 502 },
+    );
+  }
+}
