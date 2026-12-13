@@ -8,8 +8,10 @@ import type { OperatorModel } from '@his-next/shared-types';
  *   chỉ chứa danh tính đã verify (UserId/UserCode/TopOrganizeId), không bịa vai trò.
  * - Sliding 30 phút, giống SSO .NET (OperatorProvider._LoginStatusKeepMinute=30).
  * - Cookie httpOnly `ohis_next_session`, SameSite=Lax, Path=/.
- * - Đây là session BFF-LOCAL, không phải token Redis của SSO. P2 (portal SSO)
- *   sẽ thay bằng việc đọc/validate trực tiếp SSO cookie + Redis.
+ * - Đây là session BFF-LOCAL, không phải token Redis của SSO. Nhận phiên SSO
+ *   .NET qua /api/auth/sso-adopt (dot-89): đọc Redis `OHIS:<token>` theo đúng
+ *   hợp đồng UA + mẫu HOSP NX2-002 — xem src/lib/sso-adopt.ts (vì sao không
+ *   qua BaseAPI GetUserInfo: lỗi điều kiện ngược trong GetUserDataCache).
  * - Production: phải dùng store bền (Redis) + cookie Secure + HTTPS; in-memory
  *   chỉ đủ cho app mẫu Phase 0 trên 1 instance.
  */

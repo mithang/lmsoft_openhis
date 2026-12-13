@@ -250,10 +250,8 @@ Quy tắc (áp cho 1340 action, theo thứ tự ưu tiên):
    - HighchartsController `Sample1`–`Sample16` (16): trả view Samples với dữ
      liệu biểu đồ mẫu cứng của vendor (vd Sample3: 35000, 33000, 31000...).
      Trang `/bieu-do` hiển thị đúng trạng thái HARD-BAN.
-3. **BLOCKED-JWT (3)** — cần JWT BaseAPI (AuthCenter + credential app nội bộ
+3. **BLOCKED-JWT (2)** — cần JWT BaseAPI (AuthCenter + credential app nội bộ
    — chờ user quyết từ 2026-10-27; BFF không tự mint JWT):
-   `Login/UALogin` (nhận phiên SSO — mint trực tiếp từ Redis như HOSP, nhưng
-   xác thực token SSO cần `GetUserInfo` + JWT nên vẫn chặn),
    `ClientsData/GetModuleDataJson` (gọi `GetMenuList()` kế thừa),
    `ClientsData/GetMenuList` (kế thừa — cần `OrganizeId` + `RoleIdList`
    không rỗng, tức cần cả `BuildLoginStatusOpr`).
@@ -360,8 +358,11 @@ trong DB demo còn tiếng Trung chưa dịch (vd "待就诊", "普通门诊") �
   `MultipleLoginLimit_Count: 10`, `Top_OrganizeId: 6d5752a7-234a-403e-aa1c-df8b45d3469f`,
   DB: BaseDb `NewtouchHIS_Base`, SettDb `NewtouchHIS_Sett`, MainDB `UnionDb`.
 - **Login có `UALogin` thật** (`LoginController.cs:51`, mint trực tiếp từ
-  Redis như HOSP — comment NX16-001) nhưng nhận phiên SSO về Next.js vẫn
-  BLOCKED-JWT (cần `GetUserInfo` + JWT). `CheckLogin`/`OutLogin`/`GetAuthCode`
+  Redis như HOSP — comment NX16-001); nhận phiên SSO về Next.js đã DONE
+  (dot-89, 2026-12-13): route `/api/auth/sso-adopt` đọc Redis `OHIS:<token>`
+  trực tiếp, mint session BFF — không cần `GetUserInfo` (đã chứng minh trả
+  40001 cả với token sống, lỗi điều kiện ngược của vendor, dot-84).
+  `CheckLogin`/`OutLogin`/`GetAuthCode`
   kế thừa `LoginBaseController` (Framework).
 - **`User/RevisePassword` có thật** (SystemManage `UserController` — action
   trả View, SHELL): Sett là portal duy nhất có form đổi mật khẩu riêng
