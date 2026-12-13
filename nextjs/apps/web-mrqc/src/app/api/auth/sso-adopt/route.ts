@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { SSO_COOKIE, SESSION_COOKIE } from '@/lib/cookies';
 import { createSession, getSession, sessionCookieHeader } from '@/lib/session';
-import { resolveAdoptTarget, validateSsoToken } from '@/lib/sso-adopt';
+import { adoptTargetFromRequest, validateSsoToken } from '@/lib/sso-adopt';
 
 /**
  * GET /api/auth/sso-adopt?next=/... — nhận phiên SSO .NET đã đăng nhập
@@ -28,7 +28,7 @@ function redirectTo(location: string, setCookie?: string): NextResponse {
 }
 
 export async function GET(req: NextRequest) {
-  const target = resolveAdoptTarget(req.nextUrl.searchParams.get('next'));
+  const target = adoptTargetFromRequest(req);
   const loginLocation = `/login?next=${encodeURIComponent(target)}`;
 
   if (getSession(req.cookies.get(SESSION_COOKIE)?.value)) {
