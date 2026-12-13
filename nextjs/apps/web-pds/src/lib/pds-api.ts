@@ -313,3 +313,26 @@ export function paginateRows<T>(rows: T[], page: number, pageSize: number): { ro
     totalPages,
   };
 }
+
+/**
+ * Nhãn cờ ngoại trú/nội trú của dược (xt_yfbm.mzzybz) — dot-105 #107.
+ * Nghĩa lấy từ chính form vendor PDS
+ * (Newtouch.PDS.Web/Views/PharmacyDepartment/Form.cshtml, select #mzzybz —
+ * đã dịch trong cây .NET): 0 = Không phát thuốc, 1 = Thuốc ngoại trú,
+ * 2 = Thuốc nội trú, 3 = Dùng chung ngoại trú/nội trú. Giá trị lạ/null
+ * trả nguyên như API trả (không bịa nhãn).
+ */
+export function formatMzzybz(value: string | number | null | undefined): string {
+  switch (String(value ?? '').trim()) {
+    case '0':
+      return 'Không phát thuốc';
+    case '1':
+      return 'Thuốc ngoại trú';
+    case '2':
+      return 'Thuốc nội trú';
+    case '3':
+      return 'Dùng chung ngoại trú/nội trú';
+    default:
+      return value == null || String(value).trim() === '' ? '—' : String(value);
+  }
+}
