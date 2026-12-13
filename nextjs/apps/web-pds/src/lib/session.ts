@@ -8,8 +8,10 @@ import type { OperatorModel } from '@his-next/shared-types';
  *   chỉ chứa danh tính đã verify (UserId/UserCode/TopOrganizeId), không bịa vai trò.
  * - Sliding 30 phút, giống SSO .NET (OperatorProvider._LoginStatusKeepMinute=30).
  * - Cookie httpOnly `ohis_next_session`, SameSite=Lax, Path=/.
- * - Đây là session BFF-LOCAL, không phải token Redis của SSO. P2 (portal SSO)
- *   sẽ thay bằng việc đọc/validate trực tiếp SSO cookie + Redis.
+ * - Đây là session BFF-LOCAL, không phải token Redis của SSO. dot-88 đã thêm
+ *   route `GET /api/auth/sso-adopt` nhận phiên SSO (đọc Redis `OHIS:<token>`
+ *   theo mẫu dot-84) — mint session BFF từ OperatorModel đầy đủ, không còn
+ *   BLOCKED-JWT ở luồng nhận phiên.
  * - Production: phải dùng store bền (Redis) + cookie Secure + HTTPS; in-memory
  *   chỉ đủ cho app mẫu Phase 0 trên 1 instance.
  */
