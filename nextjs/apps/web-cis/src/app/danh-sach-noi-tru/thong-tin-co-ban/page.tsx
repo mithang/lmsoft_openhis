@@ -10,9 +10,16 @@ export const dynamic = 'force-dynamic';
  * đều bắt buộc, khớp chính xác — qua BFF /api/cis/inpatient-info
  * ← CIS.API 5334 `InpatientBaseInfo` (token GUID tài khoản dịch vụ).
  * Chỉ đọc; không nút cập nhật bệnh nhân.
+ * Deep-link (dot-108): `?zyh=&xm=` từ trang Hồ sơ bệnh nhân 360° — có đủ
+ * 2 tham số thì tự tra cứu ngay khi mở trang.
  */
-export default async function ThongTinCoBanPage() {
+export default async function ThongTinCoBanPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ zyh?: string; xm?: string }>;
+}) {
   const operator = await requireOperator();
+  const sp = await searchParams;
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Thông tin cơ bản nội trú</h1>
@@ -21,7 +28,7 @@ export default async function ThongTinCoBanPage() {
         CIS.API 5334 qua BFF, chỉ đọc. Số CCCD không hiển thị.
       </p>
       <div className="mt-4">
-        <InpatientInfoSearch />
+        <InpatientInfoSearch initialZyh={sp.zyh} initialXm={sp.xm} />
       </div>
     </Shell>
   );

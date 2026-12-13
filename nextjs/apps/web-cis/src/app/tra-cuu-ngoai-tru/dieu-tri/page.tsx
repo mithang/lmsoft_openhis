@@ -9,9 +9,16 @@ export const dynamic = 'force-dynamic';
  * Tra cứu 1 lượt khám theo số khám bệnh (mzh) qua BFF /api/cis/treatment-info
  * ← CIS.API 5334 `PatientTreatmentInfoQuery` (token GUID tài khoản dịch vụ).
  * Chỉ đọc; không nút giữ chỗ hẹn / cập nhật đơn thuốc.
+ * Deep-link (dot-108): `?mzh=` từ trang Hồ sơ bệnh nhân 360° — có tham số
+ * thì tự tra cứu ngay khi mở trang.
  */
-export default async function DieuTriPage() {
+export default async function DieuTriPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ mzh?: string }>;
+}) {
   const operator = await requireOperator();
+  const sp = await searchParams;
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Thông tin điều trị ngoại trú</h1>
@@ -20,7 +27,7 @@ export default async function DieuTriPage() {
         chỉ đọc. Số giấy tờ không hiển thị.
       </p>
       <div className="mt-4">
-        <TreatmentInfoSearch />
+        <TreatmentInfoSearch initialMzh={sp.mzh} />
       </div>
     </Shell>
   );

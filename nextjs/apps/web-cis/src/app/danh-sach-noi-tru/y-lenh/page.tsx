@@ -14,9 +14,19 @@ export const dynamic = 'force-dynamic';
  * BFF /api/cis/y-lenh-noi-tru ← WebAPI.Manage 8016
  * `GetDoctorAdviceRecore` (zy_cqyz + zy_lsyz, CIS DB). Chỉ đọc; không
  * nút kê/sửa/dừng y lệnh.
+ * Deep-link (dot-108): `?zyh=&yzlx=` từ trang Hồ sơ bệnh nhân 360° — có
+ * zyh thì tự tra cứu ngay khi mở trang (đúng tab loại đã chọn).
  */
-export default async function DoctorAdvicePage() {
+export default async function DoctorAdvicePage({
+  searchParams,
+}: {
+  searchParams: Promise<{ zyh?: string; yzlx?: string }>;
+}) {
   const operator = await requireOperator();
+  const sp = await searchParams;
+  const yzlx = (['cq', 'ls', 'dr', 'zx'] as const).includes(sp.yzlx as 'cq' | 'ls' | 'dr' | 'zx')
+    ? (sp.yzlx as 'cq' | 'ls' | 'dr' | 'zx')
+    : undefined;
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Y lệnh nội trú</h1>
@@ -25,7 +35,7 @@ export default async function DoctorAdvicePage() {
         thời / Hôm nay / Đã thực hiện. Dữ liệu thật từ WebAPI.Manage 8016 qua BFF, chỉ đọc.
       </p>
       <div className="mt-4">
-        <DoctorAdviceSearch />
+        <DoctorAdviceSearch initialZyh={sp.zyh} initialYzlx={yzlx} />
       </div>
     </Shell>
   );

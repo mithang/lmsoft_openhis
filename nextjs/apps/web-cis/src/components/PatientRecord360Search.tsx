@@ -1,0 +1,625 @@
+'use client';
+
+import { useRef, useState } from 'react';
+import Link from 'next/link';
+import { AppButton } from '@his-next/ui-web';
+import {
+  DOCTOR_ADVICE_TABS,
+  YZZT_LABELS,
+  yzztLabel,
+  type DoctorAdvice,
+  type DoctorAdviceYzlx,
+} from '@/lib/manage-api';
+import type { InpatientBaseInfo, TreatmentInfo } from '@/lib/cis-api';
+import { sexLabel } from '@/components/InpatientInfoSearch';
+import {
+  PATIENT_360_LIMITS,
+  PATIENT_360_TABS,
+  buildPatientBanner,
+  type Patient360TabId,
+} from '@/lib/patient-360';
+import { adviceTime } from '@/components/DoctorAdviceSearch';
+
+function cell(v: unknown): string {
+  if (v === null || v === undefined || v === '') return '—';
+  return String(v);
+}
+
+function field(label: string, value: unknown, testId?: string) {
+  return (
+    <div className="min-w-0">
+      <dt className="text-xs font-medium uppercase tracking-wide text-slate-500">{label}</dt>
+      <dd className="mt-1 break-words text-sm text-slate-900" data-testid={testId}>
+        {cell(value)}
+      </dd>
+    </div>
+  );
+}
+
+interface TabState<T> {
+  status: 'idle' | 'loading' | 'error' | 'empty' | 'found';
+  error: string | null;
+  data: T | null;
+}
+
+const idleTab = <T,>(): TabState<T> => ({ status: 'idle', error: null, data: null });
+
+interface DrgResult {
+  Index: string;
+  status: string;
+  messages: string[];
+  mdc: string;
+  adrg: string;
+  drg: string;
+}
+
+interface DrgPayload {
+  input: { gender: string; age: number; dept: string; inHospitalTime: number; zdList: string[] };
+  result: DrgResult;
+}
+
+/**
+ * Hồ sơ bệnh nhân 360° (dot-108 #116) — 1 trang gộp 4 tab dữ liệu thật
+ * (E4 lượt khám / E5 nội trú / y lệnh #96 / DRG #90) + tab Xét nghiệm
+ * chỉ link sang trang tra cứu LIS/PACS đã có. Chỉ đọc; mỗi tab hiện đúng
+ * trạng thái của nó (có dữ liệu / rỗng thật / chặn), không gộp số liệu của
+ * 2 bệnh nhân khác nhau. Bấm 1 dòng trong tab → trang chi tiết đã có của
+ * tab đó (link-out kèm mã tra cứu, KHÔNG viết lại trang chi tiết).
+ * mzh và zyh là 2 ô nhập riêng — không tự suy zyh từ mzh. E5 yêu cầu cả
+ * zyh + xm khớp chính xác nên ô họ tên là bắt buộc khi tra nội trú.
+ */
+export function PatientRecord360Search() {
+  const [mzh, setMzh] = useState('');
+  const [zyh, setZyh] = useState('');
+  const [xm, setXm] = useState('');
+  const [tab, setTab] = useState<Patient360TabId>('treatment');
+  const [adviceTab, setAdviceTab] = useState<DoctorAdviceYzlx>('cq');
+  const [searched, setSearched] = useState(false);
+  const [searchedMzh, setSearchedMzh] = useState('');
+  const [searchedZyh, setSearchedZyh] = useState('');
+  const [searchedXm, setSearchedXm] = useState('');
+  const [treatment, setTreatment] = useState<TabState<TreatmentInfo[]>>(idleTab());
+  const [inpatient, setInpatient] = useState<TabState<InpatientBaseInfo>>(idleTab());
+  const [advice, setAdvice] = useState<TabState<DoctorAdvice[]>>(idleTab());
+  const [drg, setDrg] = useState<TabState<DrgPayload>>(idleTab());
+  const seqRef = useRef(0);
+
+  async function fetchTreatment(m: string, seq: number) {
+    setTreatment({ status: 'loading', error: null, data: null });
+    try {
+      const res = await fetch(`/api/cis/treatment-info?mzh=${encodeURIComponent(m)}`);
+      const json = (await res.json()) as { ok: boolean; error?: string; data?: TreatmentInfo[] };
+      if (seq !== seqRef.current) return;
+      if (!res.ok || !json.ok || !Array.isArray(json.data)) {
+        setTreatment({ status: 'error', error: json.error ?? `Không tải được lượt khám (HTTP ${res.status})`, data: null });
+      } else if (json.data.length === 0) {
+        setTreatment({ status: 'empty', error: null, data: [] });
+      } else {
+        setTreatment({ status: 'found', error: null, data: json.data });
+      }
+    } catch {
+      if (seq !== seqRef.current) return;
+      setTreatment({ status: 'error', error: 'Không kết nối được máy chủ BFF, vui lòng thử lại', data: null });
+    }
+  }
+
+  async function fetchInpatient(z: string, x: string, seq: number) {
+    setInpatient({ status: 'loading', error: null, data: null });
+    try {
+      const qs = new URLSearchParams({ zyh: z, xm: x });
+      const res = await fetch(`/api/cis/inpatient-info?${qs}`);
+      const json = (await res.json()) as { ok: boolean; error?: string; data?: InpatientBaseInfo | null };
+      if (seq !== seqRef.current) return;
+      if (!res.ok || !json.ok) {
+        setInpatient({ status: 'error', error: json.error ?? `Không tải được thông tin nội trú (HTTP ${res.status})`, data: null });
+      } else if (!json.data) {
+        setInpatient({ status: 'empty', error: null, data: null });
+      } else {
+        setInpatient({ status: 'found', error: null, data: json.data });
+      }
+    } catch {
+      if (seq !== seqRef.current) return;
+      setInpatient({ status: 'error', error: 'Không kết nối được máy chủ BFF, vui lòng thử lại', data: null });
+    }
+  }
+
+  async function fetchAdvice(z: string, t: DoctorAdviceYzlx, seq: number) {
+    setAdvice({ status: 'loading', error: null, data: null });
+    try {
+      const qs = new URLSearchParams({ zyh: z, yzlx: t, pageSize: '100' });
+      const res = await fetch(`/api/cis/y-lenh-noi-tru?${qs}`);
+      const json = (await res.json()) as { ok: boolean; error?: string; data?: DoctorAdvice[] };
+      if (seq !== seqRef.current) return;
+      if (!res.ok || !json.ok || !Array.isArray(json.data)) {
+        setAdvice({ status: 'error', error: json.error ?? `Không tải được y lệnh (HTTP ${res.status})`, data: null });
+      } else if (json.data.length === 0) {
+        setAdvice({ status: 'empty', error: null, data: [] });
+      } else {
+        setAdvice({ status: 'found', error: null, data: json.data });
+      }
+    } catch {
+      if (seq !== seqRef.current) return;
+      setAdvice({ status: 'error', error: 'Không kết nối được máy chủ BFF, vui lòng thử lại', data: null });
+    }
+  }
+
+  async function fetchDrg(z: string, seq: number) {
+    setDrg({ status: 'loading', error: null, data: null });
+    try {
+      const res = await fetch(`/api/cis/nhom-drg?zyh=${encodeURIComponent(z)}`);
+      const json = (await res.json()) as { ok: boolean; error?: string; input?: DrgPayload['input']; result?: DrgResult };
+      if (seq !== seqRef.current) return;
+      if (res.status === 404 || (!res.ok && res.status !== 502)) {
+        setDrg({ status: 'empty', error: null, data: null });
+      } else if (!res.ok || !json.ok || !json.result || !json.input) {
+        setDrg({ status: 'error', error: json.error ?? `Không nhóm được DRG (HTTP ${res.status})`, data: null });
+      } else {
+        setDrg({ status: 'found', error: null, data: { input: json.input, result: json.result } });
+      }
+    } catch {
+      if (seq !== seqRef.current) return;
+      setDrg({ status: 'error', error: 'Không kết nối được máy chủ BFF, vui lòng thử lại', data: null });
+    }
+  }
+
+  function onSearch(e: React.FormEvent) {
+    e.preventDefault();
+    const m = mzh.trim();
+    const z = zyh.trim();
+    const x = xm.trim();
+    if (!m && !z) return;
+    if (z && !x) return;
+    const seq = ++seqRef.current;
+    setSearchedMzh(m);
+    setSearchedZyh(z);
+    setSearchedXm(x);
+    setSearched(true);
+    if (m) void fetchTreatment(m, seq);
+    else setTreatment(idleTab());
+    if (z && x) void fetchInpatient(z, x, seq);
+    else setInpatient(idleTab());
+    if (z) {
+      void fetchAdvice(z, adviceTab, seq);
+      void fetchDrg(z, seq);
+    } else {
+      setAdvice(idleTab());
+      setDrg(idleTab());
+    }
+  }
+
+  function onAdviceTab(t: DoctorAdviceYzlx) {
+    setAdviceTab(t);
+    if (searchedZyh) void fetchAdvice(searchedZyh, t, ++seqRef.current);
+  }
+
+  const banner = buildPatientBanner(
+    treatment.status === 'found' ? (treatment.data?.[0] ?? null) : null,
+    inpatient.status === 'found' ? inpatient.data : null,
+  );
+
+  const tabCount = (id: Patient360TabId): string => {
+    if (!searched) return '';
+    if (id === 'treatment' && treatment.status === 'found') return ` (${treatment.data?.length ?? 0})`;
+    if (id === 'advice' && advice.status === 'found') return ` (${advice.data?.length ?? 0})`;
+    return '';
+  };
+
+  return (
+    <div className="space-y-4">
+      <form
+        onSubmit={onSearch}
+        className="flex flex-wrap items-end gap-3 rounded-lg border border-slate-200 bg-white p-4"
+      >
+        <label className="min-w-0 flex-1 basis-48">
+          <span className="mb-1 block text-sm font-medium text-slate-700">Số khám bệnh ngoại trú (mzh)</span>
+          <input
+            value={mzh}
+            onChange={(e) => setMzh(e.target.value)}
+            placeholder="Ví dụ: 2410221410001"
+            className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
+            aria-label="Số khám bệnh ngoại trú (mzh)"
+            data-testid="patient-360-mzh"
+          />
+        </label>
+        <label className="min-w-0 flex-1 basis-48">
+          <span className="mb-1 block text-sm font-medium text-slate-700">Số nhập viện (zyh)</span>
+          <input
+            value={zyh}
+            onChange={(e) => setZyh(e.target.value)}
+            placeholder="Ví dụ: 01000"
+            className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
+            aria-label="Số nhập viện (zyh)"
+            data-testid="patient-360-zyh"
+          />
+        </label>
+        <label className="min-w-0 flex-1 basis-48">
+          <span className="mb-1 block text-sm font-medium text-slate-700">Họ tên bệnh nhân (xm) — bắt buộc khi tra nội trú</span>
+          <input
+            value={xm}
+            onChange={(e) => setXm(e.target.value)}
+            placeholder="Ví dụ: A Binh"
+            className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
+            aria-label="Họ tên bệnh nhân (xm)"
+            data-testid="patient-360-xm"
+          />
+        </label>
+        <AppButton type="submit" disabled={(!mzh.trim() && !zyh.trim()) || (!!zyh.trim() && !xm.trim())}>
+          Tra cứu
+        </AppButton>
+      </form>
+      <p className="text-sm text-slate-600">
+        Nhập mã ngoại trú (mzh) hoặc mã nội trú (zyh) — 2 mã khác nhau, không tự suy mã này từ mã kia. Tra nội trú
+        cần thêm họ tên (xm) khớp chính xác. Không nhập gì thì mỗi tab báo chưa có mã tra cứu, không hiện dữ liệu giả.
+      </p>
+
+      {searched && banner && (
+        <section
+          aria-label="Thông tin bệnh nhân"
+          className="rounded-lg border border-teal-700 bg-teal-50 p-4"
+          data-testid="patient-360-banner"
+        >
+          <h2 className="text-lg font-semibold text-slate-900" data-testid="patient-360-banner-name">
+            {cell(banner.name)}
+          </h2>
+          <dl className="mt-2 grid grid-cols-1 gap-4 sm:grid-cols-3">
+            {field('Khoa', banner.dept)}
+            {field(banner.source === 'treatment' ? 'Ngày khám' : 'Ngày nhập viện', banner.date)}
+            {field('Tuổi / cân nặng / dị ứng', 'Chưa có dữ liệu')}
+          </dl>
+          <p className="mt-2 text-xs text-slate-600">
+            Banner lấy từ lượt khám ngoại trú (E4) / thông tin nội trú (E5). Tuổi, cân nặng và dị ứng chưa có endpoint
+            nên ghi rõ là chưa có dữ liệu — không hiện số liệu giả.
+          </p>
+        </section>
+      )}
+      {searched && !banner && treatment.status !== 'loading' && inpatient.status !== 'loading' && (
+        <p className="rounded-lg border border-slate-200 bg-white p-4 text-sm text-slate-600" data-testid="patient-360-no-patient">
+          Không tìm thấy bệnh nhân nào với mã đã nhập — các tab dưới đây hiện đúng trạng thái rỗng của chúng.
+        </p>
+      )}
+
+      <div className="flex flex-wrap items-center gap-2" role="tablist" aria-label="Hồ sơ bệnh nhân 360 độ">
+        {PATIENT_360_TABS.map((t) => (
+          <button
+            key={t.id}
+            type="button"
+            role="tab"
+            aria-selected={tab === t.id}
+            onClick={() => setTab(t.id)}
+            data-testid={`patient-360-tab-${t.id}`}
+            className={`rounded-full border px-3 py-1.5 text-sm font-medium ${
+              tab === t.id
+                ? 'border-teal-700 bg-teal-700 text-white'
+                : 'border-slate-300 bg-white text-slate-700 hover:border-teal-700'
+            }`}
+          >
+            {t.label}
+            {tabCount(t.id)}
+          </button>
+        ))}
+      </div>
+
+      {tab === 'treatment' && (
+        <div role="tabpanel" aria-label="Lượt khám" data-testid="patient-360-panel-treatment">
+          {treatment.status === 'idle' && (
+            <p className="rounded-lg border border-slate-200 bg-white p-4 text-sm text-slate-600">
+              {searched
+                ? 'Chưa nhập mã ngoại trú (mzh) — tab này không có dữ liệu để tra.'
+                : 'Nhập mã ngoại trú (mzh) rồi bấm Tra cứu để xem lượt khám.'}
+            </p>
+          )}
+          {treatment.status === 'loading' && <p data-testid="patient-360-treatment-loading">Đang tải dữ liệu…</p>}
+          {treatment.status === 'error' && (
+            <p role="alert" className="text-sm text-red-700" data-testid="patient-360-treatment-error">
+              {treatment.error}
+            </p>
+          )}
+          {treatment.status === 'empty' && (
+            <p className="rounded-lg border border-slate-200 bg-white p-4 text-sm text-slate-600" data-testid="patient-360-treatment-empty">
+              Không tìm thấy lượt khám nào với số khám bệnh {searchedMzh}.
+            </p>
+          )}
+          {treatment.status === 'found' &&
+            (treatment.data ?? []).map((row) => (
+              <section
+                key={row.jzId ?? row.mzh ?? ''}
+                aria-label="Thông tin lượt khám"
+                className="rounded-lg border border-slate-200 bg-white p-4"
+                data-testid="patient-360-treatment-row"
+              >
+                <h3 className="text-lg font-semibold text-slate-900">
+                  {cell(row.xm)} — {cell(row.mzh)}
+                </h3>
+                <p className="mt-1 text-sm text-slate-600">
+                  Nguồn: CIS.API 5334 POST api/PatientSeekingInfo/PatientTreatmentInfoQuery. Số giấy tờ không hiển thị.
+                </p>
+                <dl className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                  {field('Số khám bệnh (mzh)', row.mzh)}
+                  {field('Họ tên (xm)', row.xm)}
+                  {field('Giới tính (xb)', row.xb)}
+                  {field('Ngày sinh (csny)', row.csny)}
+                  {field('Tuổi (nlshow)', row.nlshow)}
+                  {field('Số bệnh án (blh)', row.blh)}
+                  {field('Ngày khám (ghsj)', row.ghsj)}
+                  {field('Khoa khám (ghksmc)', row.ghksmc)}
+                  {field('Bác sĩ khám (jzysmc)', row.jzysmc)}
+                  {field('Đối tượng chi trả (brxzmc)', row.brxzmc)}
+                  {field('Chẩn đoán chính (zyzdmc)', row.zyzdmc)}
+                  {field('Chẩn đoán phụ (xyzdmc)', row.xyzdmc)}
+                </dl>
+                <p className="mt-3 text-sm">
+                  <Link
+                    className="font-medium text-teal-700 underline"
+                    href={`/tra-cuu-ngoai-tru/dieu-tri?mzh=${encodeURIComponent(row.mzh ?? searchedMzh)}`}
+                    data-testid="patient-360-treatment-detail-link"
+                  >
+                    Xem chi tiết lượt khám →
+                  </Link>
+                </p>
+              </section>
+            ))}
+        </div>
+      )}
+
+      {tab === 'inpatient' && (
+        <div role="tabpanel" aria-label="Nội trú" data-testid="patient-360-panel-inpatient">
+          {inpatient.status === 'idle' && (
+            <p className="rounded-lg border border-slate-200 bg-white p-4 text-sm text-slate-600">
+              {searched
+                ? 'Chưa nhập đủ mã nội trú (zyh) + họ tên (xm) — tab này không có dữ liệu để tra.'
+                : 'Nhập mã nội trú (zyh) và họ tên (xm) rồi bấm Tra cứu để xem thông tin nội trú.'}
+            </p>
+          )}
+          {inpatient.status === 'loading' && <p data-testid="patient-360-inpatient-loading">Đang tải dữ liệu…</p>}
+          {inpatient.status === 'error' && (
+            <p role="alert" className="text-sm text-red-700" data-testid="patient-360-inpatient-error">
+              {inpatient.error}
+            </p>
+          )}
+          {inpatient.status === 'empty' && (
+            <p className="rounded-lg border border-slate-200 bg-white p-4 text-sm text-slate-600" data-testid="patient-360-inpatient-empty">
+              Không tìm thấy bệnh nhân nội trú nào khớp số nhập viện {searchedZyh} và họ tên đã nhập.
+            </p>
+          )}
+          {inpatient.status === 'found' && inpatient.data && (
+            <section
+              aria-label="Thông tin bệnh nhân nội trú"
+              className="rounded-lg border border-slate-200 bg-white p-4"
+              data-testid="patient-360-inpatient-row"
+            >
+              <h3 className="text-lg font-semibold text-slate-900">
+                {cell(inpatient.data.xm)} — {cell(inpatient.data.zyh)}
+              </h3>
+              <p className="mt-1 text-sm text-slate-600">
+                Nguồn: CIS.API 5334 POST api/PatInfo/InpatientBaseInfo — 1 bệnh nhân theo zyh + xm khớp chính xác. Số
+                CCCD không hiển thị.
+              </p>
+              <dl className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                {field('Số nhập viện (zyh)', inpatient.data.zyh)}
+                {field('Họ tên (xm)', inpatient.data.xm)}
+                {field('Giới tính (sex)', sexLabel(inpatient.data.sex))}
+                {field('Ngày sinh (birth)', inpatient.data.birth)}
+                {field('Số bệnh án (blh)', inpatient.data.blh)}
+                {field('Ngày nhập viện (ryrq)', inpatient.data.ryrq)}
+                {field('Khoa (mã DeptCode)', inpatient.data.DeptCode)}
+                {field('Buồng (mã WardCode)', inpatient.data.WardCode)}
+                {field('Giường (mã BedCode)', inpatient.data.BedCode)}
+                {field('Đối tượng chi trả (brxzmc)', inpatient.data.brxzmc)}
+                {field('Chẩn đoán (zdmc)', inpatient.data.zdmc)}
+                {field('Trạng thái nội trú (mã zybz)', inpatient.data.zybz)}
+              </dl>
+              <p className="mt-3 text-sm">
+                <Link
+                  className="font-medium text-teal-700 underline"
+                  href={`/danh-sach-noi-tru/thong-tin-co-ban?zyh=${encodeURIComponent(inpatient.data.zyh ?? searchedZyh)}&xm=${encodeURIComponent(inpatient.data.xm ?? searchedXm)}`}
+                  data-testid="patient-360-inpatient-detail-link"
+                >
+                  Xem chi tiết nội trú →
+                </Link>
+              </p>
+            </section>
+          )}
+        </div>
+      )}
+
+      {tab === 'advice' && (
+        <div role="tabpanel" aria-label="Y lệnh" data-testid="patient-360-panel-advice">
+          <div className="flex flex-wrap items-center gap-2" role="tablist" aria-label="Loại y lệnh">
+            {DOCTOR_ADVICE_TABS.map((t) => (
+              <button
+                key={t.value}
+                type="button"
+                role="tab"
+                aria-selected={adviceTab === t.value}
+                onClick={() => onAdviceTab(t.value)}
+                data-testid={`patient-360-advice-tab-${t.value}`}
+                className={`rounded-full border px-3 py-1.5 text-sm font-medium ${
+                  adviceTab === t.value
+                    ? 'border-teal-700 bg-teal-700 text-white'
+                    : 'border-slate-300 bg-white text-slate-700 hover:border-teal-700'
+                }`}
+              >
+                {t.label}
+              </button>
+            ))}
+          </div>
+          {advice.status === 'idle' && (
+            <p className="mt-3 rounded-lg border border-slate-200 bg-white p-4 text-sm text-slate-600">
+              {searched
+                ? 'Chưa nhập mã nội trú (zyh) — tab này không có dữ liệu để tra.'
+                : 'Nhập mã nội trú (zyh) rồi bấm Tra cứu để xem y lệnh.'}
+            </p>
+          )}
+          {advice.status === 'loading' && <p className="mt-3" data-testid="patient-360-advice-loading">Đang tải dữ liệu…</p>}
+          {advice.status === 'error' && (
+            <p role="alert" className="mt-3 text-sm text-red-700" data-testid="patient-360-advice-error">
+              {advice.error}
+            </p>
+          )}
+          {advice.status === 'empty' && (
+            <p className="mt-3 rounded-lg border border-slate-200 bg-white p-4 text-sm text-slate-600" data-testid="patient-360-advice-empty">
+              Không có y lệnh {DOCTOR_ADVICE_TABS.find((t) => t.value === adviceTab)?.label.toLowerCase()} cho số nhập
+              viện {searchedZyh} — dữ liệu demo rỗng thật, không phải lỗi tải.
+            </p>
+          )}
+          {advice.status === 'found' && (
+            <div className="mt-3 overflow-x-auto rounded-lg border border-slate-200 bg-white">
+              <table className="w-full min-w-[900px] text-left text-sm">
+                <thead>
+                  <tr className="border-b border-slate-200 bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
+                    <th className="px-3 py-2">Tên y lệnh</th>
+                    <th className="px-3 py-2">Liều</th>
+                    <th className="px-3 py-2">Đường dùng</th>
+                    <th className="px-3 py-2">Tần suất</th>
+                    <th className="px-3 py-2">Bác sĩ kê</th>
+                    <th className="px-3 py-2">Trạng thái</th>
+                    <th className="px-3 py-2">Bắt đầu</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {(advice.data ?? []).map((r, i) => (
+                    <tr key={`${r.Xmdm ?? ''}-${i}`} className="border-b border-slate-100 last:border-0" data-testid="patient-360-advice-row">
+                      <td className="px-3 py-2 font-medium text-slate-900">
+                        <Link
+                          className="text-teal-700 underline"
+                          href={`/danh-sach-noi-tru/y-lenh?zyh=${encodeURIComponent(searchedZyh)}&yzlx=${adviceTab}`}
+                        >
+                          {cell(r.Yzmc)}
+                        </Link>
+                        {r.YztagName ? (
+                          <span className="ml-2 rounded bg-amber-100 px-1.5 py-0.5 text-xs font-normal text-amber-800">
+                            {r.YztagName}
+                          </span>
+                        ) : null}
+                        <span className="block text-xs font-normal text-slate-500">{cell(r.Yzlb)}</span>
+                      </td>
+                      <td className="whitespace-nowrap px-3 py-2">{cell(r.Yzjl)}</td>
+                      <td className="whitespace-nowrap px-3 py-2">{cell(r.Yfmc)}</td>
+                      <td className="whitespace-nowrap px-3 py-2">{cell(r.Yzpcmc)}</td>
+                      <td className="whitespace-nowrap px-3 py-2">{cell(r.Ysmc)}</td>
+                      <td className="whitespace-nowrap px-3 py-2">{yzztLabel(r.Yzzt)}</td>
+                      <td className="whitespace-nowrap px-3 py-2">{adviceTime(r.Kssj)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+          {advice.status === 'found' && (
+            <p className="mt-2 text-sm text-slate-600" data-testid="patient-360-advice-count">
+              {advice.data?.length ?? 0} y lệnh{' '}
+              {DOCTOR_ADVICE_TABS.find((t) => t.value === adviceTab)?.label.toLowerCase()} cho số nhập viện{' '}
+              {searchedZyh}. Bấm tên 1 y lệnh để mở trang y lệnh nội trú đầy đủ.
+            </p>
+          )}
+        </div>
+      )}
+
+      {tab === 'drg' && (
+        <div role="tabpanel" aria-label="Nhóm DRG" data-testid="patient-360-panel-drg">
+          {drg.status === 'idle' && (
+            <p className="rounded-lg border border-slate-200 bg-white p-4 text-sm text-slate-600">
+              {searched
+                ? 'Chưa nhập mã nội trú (zyh) — tab này không có dữ liệu để tra.'
+                : 'Nhập mã nội trú (zyh) rồi bấm Tra cứu để xem nhóm DRG.'}
+            </p>
+          )}
+          {drg.status === 'loading' && <p data-testid="patient-360-drg-loading">Đang tải dữ liệu…</p>}
+          {drg.status === 'error' && (
+            <p role="alert" className="text-sm text-red-700" data-testid="patient-360-drg-error">
+              {drg.error}
+            </p>
+          )}
+          {drg.status === 'empty' && (
+            <p className="rounded-lg border border-slate-200 bg-white p-4 text-sm text-slate-600" data-testid="patient-360-drg-empty">
+              Không nhóm được DRG cho số nhập viện {searchedZyh} — hồ sơ không có trong hệ thống hoặc không có chẩn
+              đoán để nhóm (không bịa mã nhóm).
+            </p>
+          )}
+          {drg.status === 'found' && drg.data && (
+            <section
+              aria-label="Kết quả nhóm DRG"
+              className="rounded-lg border border-slate-200 bg-white p-4"
+              data-testid="patient-360-drg-row"
+            >
+              <h3 className="text-lg font-semibold text-slate-900">
+                Mã DRG: <span data-testid="patient-360-drg-code">{cell(drg.data.result.drg)}</span>
+              </h3>
+              <p className="mt-1 text-sm text-slate-600">
+                Nguồn: WebAPI.Manage 8016 POST api/DRGGrouper/DrgGroupByMedRecord (engine chs_drg_11). Engine chỉ trả
+                mã nhóm — không có tên nhóm DRG. Trạng thái và thông báo của engine giữ nguyên văn, không dịch.
+              </p>
+              <dl className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                {field('Mã DRG (drg)', drg.data.result.drg)}
+                {field('Nhóm MDC (mdc)', drg.data.result.mdc)}
+                {field('Nhóm ADRG (adrg)', drg.data.result.adrg)}
+                {field('Trạng thái engine (status)', drg.data.result.status)}
+                {field('Giới tính (gender)', drg.data.input.gender)}
+                {field('Tuổi (age)', drg.data.input.age)}
+                {field('Mã khoa (dept)', drg.data.input.dept)}
+                {field('Số ngày nội trú', drg.data.input.inHospitalTime)}
+                {field('Chẩn đoán (zdList)', drg.data.input.zdList.join(', '))}
+              </dl>
+              {drg.data.result.messages.length > 0 && (
+                <div className="mt-3">
+                  <p className="text-xs font-medium uppercase tracking-wide text-slate-500">Thông báo engine</p>
+                  <ul className="mt-1 list-disc space-y-1 pl-5 text-sm text-slate-900">
+                    {drg.data.result.messages.map((m, i) => (
+                      <li key={i}>{m}</li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+              <p className="mt-3 text-sm text-slate-600">
+                Trang chi tiết nhóm DRG đầy đủ nằm ở portal MRQC (/nhom-drg) — portal CIS chỉ hiện kết quả nhóm của hồ
+                sơ đang xem, không viết lại trang đó ở đây.
+              </p>
+            </section>
+          )}
+        </div>
+      )}
+
+      {tab === 'lab' && (
+        <div role="tabpanel" aria-label="Xét nghiệm" data-testid="patient-360-panel-lab">
+          <section className="rounded-lg border border-slate-200 bg-white p-4">
+            <h3 className="text-lg font-semibold text-slate-900">Xét nghiệm / chẩn đoán hình ảnh</h3>
+            <p className="mt-1 text-sm text-slate-600">
+              Không có báo cáo xét nghiệm theo bệnh nhân: <code>PatientLisReport</code> trả 40004 (bảng
+              Lis_Report_MZ/ZY 0 dòng demo) và <code>PACSPatientReportV2</code> là stub trả danh sách rỗng. Tab này
+              không hiện bảng kết quả giả — dùng trang tra cứu LIS/PACS đã có:
+            </p>
+            <ul className="mt-3 list-disc space-y-2 pl-5 text-sm">
+              <li>
+                <Link className="font-medium text-teal-700 underline" href="/tra-cuu-lis-pacs/lis-his">
+                  Tra cứu LIS — thông tin bệnh nhân HIS →
+                </Link>
+              </li>
+              <li>
+                <Link className="font-medium text-teal-700 underline" href="/tra-cuu-lis-pacs/pacs">
+                  Tra cứu PACS — khoa / bác sĩ chẩn đoán hình ảnh →
+                </Link>
+              </li>
+              <li>
+                <Link className="font-medium text-teal-700 underline" href="/tra-cuu-lis-pacs/lis-tu-dien">
+                  Tra cứu LIS — từ điển →
+                </Link>
+              </li>
+            </ul>
+          </section>
+        </div>
+      )}
+
+      <div className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+        <p className="font-medium">Giới hạn dữ liệu thật (demo)</p>
+        <ul className="mt-1 list-disc space-y-1 pl-5">
+          {PATIENT_360_LIMITS.map((l) => (
+            <li key={l}>{l}</li>
+          ))}
+        </ul>
+        <p className="mt-2 text-xs">
+          Nhãn trạng thái y lệnh: {Object.entries(YZZT_LABELS).map(([v, label]) => `${v} ${label}`).join(' · ')}.
+        </p>
+      </div>
+    </div>
+  );
+}

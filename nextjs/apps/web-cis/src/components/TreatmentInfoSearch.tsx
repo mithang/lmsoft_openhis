@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { AppButton } from '@his-next/ui-web';
 
 /** 1 lượt khám ngoại trú đã strip zjh + kh (xem lib/cis-api.ts publicTreatmentInfo). */
@@ -45,19 +45,19 @@ function field(label: string, value: unknown, testId?: string) {
  * Form 1 field mzh → BFF /api/cis/treatment-info → CIS.API
  * PatientTreatmentInfoQuery. Chỉ đọc; đủ 4 trạng thái loading / không tìm
  * thấy / lỗi / có dữ liệu. Số giấy tờ zjh đã strip ở BFF, không hiển thị.
+ * `initialMzh` (dot-108): link-out từ trang Hồ sơ bệnh nhân 360° — có giá
+ * trị thì tự tra cứu ngay khi mở trang; không có thì giữ hành vi cũ.
  */
-export function TreatmentInfoSearch() {
-  const [mzh, setMzh] = useState('');
+export function TreatmentInfoSearch({ initialMzh }: { initialMzh?: string }) {
+  const [mzh, setMzh] = useState(initialMzh ?? '');
   const [rows, setRows] = useState<TreatmentRow[] | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [searched, setSearched] = useState(false);
   const seqRef = useRef(0);
+  const didAutoSearch = useRef(false);
 
-  async function onSearch(e: React.FormEvent) {
-    e.preventDefault();
-    const value = mzh.trim();
-    if (!value) return;
+  async function searchWith(value: string) {
     const seq = ++seqRef.current;
     setLoading(true);
     setError(null);
@@ -85,6 +85,21 @@ export function TreatmentInfoSearch() {
     } finally {
       if (seq === seqRef.current) setLoading(false);
     }
+  }
+
+  useEffect(() => {
+    if (initialMzh?.trim() && !didAutoSearch.current) {
+      didAutoSearch.current = true;
+      void searchWith(initialMzh.trim());
+    }
+    // Chỉ chạy 1 lần lúc mở trang (deep-link) — không chạy lại khi gõ.
+  }, []);
+
+  async function onSearch(e: React.FormEvent) {
+    e.preventDefault();
+    const value = mzh.trim();
+    if (!value) return;
+    await searchWith(value);
   }
 
   const row = rows?.[0] ?? null;
