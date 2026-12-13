@@ -1,0 +1,234 @@
+'use client';
+
+import { useEffect, useMemo, useState } from 'react';
+import { AppTable, ErrorState, LoadingState } from '@his-next/ui-web';
+
+export type Row = Record<string, unknown>;
+
+export interface CatalogColumn {
+  key: string;
+  header: string;
+  mono?: boolean;
+  /** Field dữ liệu trong row; mặc định = key. */
+  field?: string;
+  /** 'text' mặc định; 'count' = đếm key của object; 'keys' = liệt kê key của object. */
+  format?: 'text' | 'count' | 'keys';
+}
+
+function cellText(value: unknown, format: CatalogColumn['format']): string {
+  if (value === null || value === undefined || value === '') return '—';
+  if (format === 'count') {
+    if (typeof value === 'object') return `${Object.keys(value as Record<string, unknown>).length} mục`;
+    return String(value);
+  }
+  if (format === 'keys') {
+    if (typeof value === 'object') {
+      const keys = Object.keys(value as Record<string, unknown>);
+      if (keys.length === 0) return '—';
+      const joined = keys.join(', ');
+      return joined.length > 150 ? `${joined.slice(0, 150)}…` : joined;
+    }
+    return String(value);
+  }
+  if (typeof value === 'boolean') return value ? 'Có' : 'Không';
+  return String(value);
+}
+
+/**
+ * Bảng danh mục dùng chung chỉ-đọc (dot-55 #60): tải qua BFF
+ * GET /api/danh-muc/<slug> → {ok:true, data:[...]} hoặc {ok:false, error}.
+ * Tìm kiếm theo tên/mã + phân trang client-side. Trạng thái
+ * loading / empty / error / success đầy đủ. Không nút thêm/sửa/xóa.
+ */
+export function CatalogClient({
+  slug,
+  testId,
+  columns,
+  searchKeys,
+  searchPlaceholder,
+  caption,
+  pageSize = 10,
+  emptyTitle = 'Chưa có dữ liệu',
+  emptyDescription,
+  rowKeyFields,
+  source,
+  onSelectRow,
+  selectLabel = 'Xem',
+}: {
+  slug: string;
+  testId: string;
+  columns: CatalogColumn[];
+  searchKeys: string[];
+  searchPlaceholder: string;
+  caption: string;
+  pageSize?: number;
+  emptyTitle?: string;
+  emptyDescription?: string;
+  /** Các field ghép thành key dòng (không truyền function qua ranh giới server/client). */
+  rowKeyFields: string[];
+  source: string;
+  onSelectRow?: (row: Row) => void;
+  selectLabel?: string;
+}) {
+  const [rows, setRows] = useState<Row[] | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [query, setQuery] = useState('');
+  const [page, setPage] = useState(1);
+
+  useEffect(() => {
+    let cancelled = false;
+    setRows(null);
+    setLoadError(null);
+    setPage(1);
+    setQuery('');
+    fetch(`/api/danh-muc/${slug}`, { credentials: 'same-origin' })
+      .then(async (r) => {
+        const body = (await r.json().catch(() => null)) as { ok?: boolean; data?: unknown; error?: string } | null;
+        if (!r.ok || !body?.ok) {
+          throw new Error(
+            body?.error ??
+              (r.status === 401 ? 'Phiên đăng nhập đã hết hạn — đăng nhập lại.' : `Không tải được dữ liệu (HTTP ${r.status})`),
+          );
+        }
+        if (!Array.isArray(body.data)) throw new Error('BFF trả dữ liệu không phải danh sách.');
+        if (!cancelled) setRows(body.data as Row[]);
+      })
+      .catch((e: unknown) => {
+        if (!cancelled) setLoadError(e instanceof Error ? e.message : 'Không tải được dữ liệu');
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [slug]);
+
+  const filtered = useMemo(() => {
+    if (!rows) return [];
+    const q = query.trim().toLowerCase();
+    if (!q) return rows;
+    return rows.filter((r) =>
+      searchKeys
+        .map((k) => cellText(r[k], 'text'))
+        .join(' ')
+        .toLowerCase()
+        .includes(q),
+    );
+  }, [rows, query, searchKeys]);
+
+  const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
+  const safePage = Math.min(page, totalPages);
+  const pageRows = filtered.slice((safePage - 1) * pageSize, safePage * pageSize);
+
+  if (loadError) {
+    return (
+      <div data-testid={`${testId}-error`}>
+        <ErrorState title="Không tải được danh sách" description={loadError} />
+        <p className="mt-2 text-sm text-slate-600">Nguồn: {source}</p>
+      </div>
+    );
+  }
+  if (rows === null) {
+    return (
+      <div data-testid={`${testId}-loading`}>
+        <LoadingState label="Đang tải danh sách…" />
+      </div>
+    );
+  }
+
+  return (
+    <div>
+      <div className="mb-4 flex flex-wrap items-end gap-2">
+        <label className="flex grow flex-col gap-1 text-sm font-medium text-slate-800">
+          {searchPlaceholder}
+          <input
+            data-testid={`${testId}-search`}
+            value={query}
+            onChange={(e) => {
+              setQuery(e.target.value);
+              setPage(1);
+            }}
+            placeholder={searchPlaceholder}
+            className="min-h-[44px] rounded-md border border-slate-300 px-3 text-base outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-600"
+          />
+        </label>
+      </div>
+
+      <p className="mb-2 text-sm text-slate-600" data-testid={`${testId}-count`}>
+        Tổng số: {filtered.length} / {rows.length} dòng
+        {query.trim() ? ` — khớp từ khóa “${query.trim()}”` : ''}
+      </p>
+
+      <div data-testid={`${testId}-table`}>
+        <AppTable
+          caption={caption}
+          columns={[
+            ...columns.map((c) => ({
+              key: c.key,
+              header: c.header,
+              render: (r: Row) =>
+                c.mono ? (
+                  <span className="break-all font-mono text-[13px]">{cellText(r[c.field ?? c.key], c.format)}</span>
+                ) : (
+                  cellText(r[c.field ?? c.key], c.format)
+                ),
+            })),
+            ...(onSelectRow
+              ? [
+                  {
+                    key: '__select',
+                    header: '',
+                    render: (r: Row) => (
+                      <button
+                        type="button"
+                        data-testid={`${testId}-select-${String(r[searchKeys[0] ?? ''] ?? '')}`}
+                        onClick={() => onSelectRow(r)}
+                        className="inline-flex min-h-[44px] items-center justify-center rounded-md border border-slate-300 px-3 text-sm font-medium text-slate-800 hover:bg-slate-100"
+                      >
+                        {selectLabel}
+                      </button>
+                    ),
+                  },
+                ]
+              : []),
+          ]}
+          rows={pageRows}
+          getRowKey={(row, i) => {
+            const k = rowKeyFields.map((f) => String(row[f] ?? '')).join('|');
+            return k.replace(/\|+$/, '') || String(i);
+          }}
+          emptyTitle={query.trim() ? 'Không tìm thấy dòng nào' : emptyTitle}
+          emptyDescription={
+            query.trim()
+              ? 'Thử từ khóa khác hoặc xóa bộ lọc tìm kiếm.'
+              : (emptyDescription ?? 'Danh sách hiện đang trống.')
+          }
+        />
+      </div>
+
+      {totalPages > 1 ? (
+        <p className="mt-2 flex flex-wrap items-center gap-2 text-sm text-slate-600" data-testid={`${testId}-pagination`}>
+          Trang {safePage} / {totalPages} — {filtered.length} dòng.
+          <button
+            type="button"
+            data-testid={`${testId}-prev`}
+            disabled={safePage <= 1}
+            onClick={() => setPage(safePage - 1)}
+            className="inline-flex min-h-[44px] items-center justify-center rounded-md border border-slate-300 px-3 text-sm font-medium text-slate-800 hover:bg-slate-100 disabled:opacity-40"
+          >
+            Trang trước
+          </button>
+          <button
+            type="button"
+            data-testid={`${testId}-next`}
+            disabled={safePage >= totalPages}
+            onClick={() => setPage(safePage + 1)}
+            className="inline-flex min-h-[44px] items-center justify-center rounded-md border border-slate-300 px-3 text-sm font-medium text-slate-800 hover:bg-slate-100 disabled:opacity-40"
+          >
+            Trang sau
+          </button>
+        </p>
+      ) : null}
+
+      <p className="mt-4 text-sm text-slate-600">Nguồn: {source}</p>
+    </div>
+  );
+}

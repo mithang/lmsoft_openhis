@@ -1,30 +1,41 @@
-import { MasterDataPage } from '@/components/MasterDataPage';
+import { Shell } from '@/components/Shell';
+import { CatalogClient } from '@/components/CatalogClient';
 import { requireOperator } from '@/lib/require-operator';
 
 export const dynamic = 'force-dynamic';
 
 /**
- * Quốc tịch (SysNationality).
- * Dữ liệu gốc: SysNationality/GetGridJson + GetFormJson + SubmitForm → repository/domain service (Base HOSP 5233) — BLOCKED-NO-API (xem ROUTE-INVENTORY.md).
+ * Quốc tịch (SysNationality) — 262 dòng thật qua BaseAPI POST api/system/GetsysNationalityList.
+ * Cột thật: gjCode / gjmc / py. Viết lại từ trang stub BLOCKED-NO-API (dot-112 #124,
+ * bằng app-token His.NextJS → HIS.BaseAPI).
+ * Chỉ đọc — thêm/sửa/khóa là ghi, chờ quyết #1.
  */
 export default async function Page() {
   const operator = await requireOperator();
   return (
-    <MasterDataPage
-      userCode={operator.userCode ?? operator.userName ?? ''}
-      title="Quốc tịch"
-      intro="Quốc tịch (SysNationality): danh mục quốc tịch dùng trong hồ sơ bệnh nhân."
-      controller="SysNationality"
-      kind="BLOCKED-NO-API"
-      endpoint="SysNationality/GetGridJson + GetFormJson + SubmitForm → repository/domain service (Base HOSP 5233)"
-      unlock="Dữ liệu nằm trong DB qua repository/domain service của Base HOSP .NET 5233, không có endpoint API cho BFF. Cần thêm endpoint (BaseAPI hoặc HOSP.API) hoặc giữ trang này ở bản .NET."
-      fields={[{ name: "gjmc", label: "Tên quốc tịch", placeholder: "Tên quốc tịch" },
-          { name: "gjCode", label: "Mã quốc tịch", placeholder: "Mã quốc tịch" },
-          { name: "py", label: "Mã vần", placeholder: "Mã vần" },
-          { name: "px", label: "Thứ tự", placeholder: "Thứ tự" },
-          { name: "zt", label: "Trạng thái", placeholder: "Trạng thái" }]}
-      submitLabel="Lưu quốc tịch"
-      gridCaption="Danh sách quốc tịch"
-    />
+    <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
+      <h1 className="text-2xl font-bold text-slate-900">Quốc tịch</h1>
+      <p className="mt-1 text-sm text-slate-600">
+        Danh sách 262 quốc tịch trong hệ thống — dùng khi khai báo quốc tịch của bệnh nhân. Dữ liệu thật qua
+        BaseAPI <code>POST api/system/GetsysNationalityList</code>. Chỉ đọc — thêm/sửa/khóa là ghi, chờ quyết #1.
+        Tên quốc tịch demo còn tiếng Trung ở vài dòng — hiển thị thô, không tự dịch.
+      </p>
+      <div className="mt-4">
+        <CatalogClient
+          slug="quoc-tich"
+          testId="quoc-tich"
+          caption="Danh sách quốc tịch"
+          searchKeys={['gjmc', 'gjCode', 'py']}
+          searchPlaceholder="Tìm kiếm quốc tịch (tên / mã / mã vần)"
+          columns={[
+            { key: 'gjCode', header: 'Mã quốc tịch', mono: true },
+            { key: 'gjmc', header: 'Tên quốc tịch' },
+            { key: 'py', header: 'Mã vần', mono: true },
+          ]}
+          rowKeyFields={['gjCode']}
+          source="BaseAPI POST api/system/GetsysNationalityList qua BFF GET /api/danh-muc/quoc-tich."
+        />
+      </div>
+    </Shell>
   );
 }
