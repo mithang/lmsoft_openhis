@@ -1,31 +1,54 @@
-import { MasterDataPage } from '@/components/MasterDataPage';
 import { requireOperator } from '@/lib/require-operator';
+import { CatalogClient } from '../CatalogClient';
+import { CatalogPageShell } from '../CatalogPageShell';
+import { DRUG_USAGE_BFF_ROWS } from '@/lib/drug-dictionary';
 
 export const dynamic = 'force-dynamic';
 
 /**
- * Cách dùng thuốc (SysMedicineUsage/Index + Form).
- * Dữ liệu gốc: SysMedicineUsage/GetGridJson + GetFormJson + SubmitForm + DeleteForm → ISysMedicineUsageRepo (Base Web 5238) — BLOCKED-NO-API (xem ROUTE-INVENTORY.md).
+ * Cách dùng thuốc (SysMedicineUsage) — 43 dòng thật qua BaseAPI
+ * POST api/system/GetMediUsageList (AllowAnonymous, không cần token),
+ * qua BFF GET /api/drug-usage đã có sẵn. Viết lại từ trang stub BLOCKED-NO-API (dot-113 #125).
+ * Chỉ đọc — thêm/sửa/khóa là ghi, chờ quyết #1.
+ * Dữ liệu tham chiếu: 43 dòng này KHÔNG phải danh mục đầy đủ của SysMedicineUsage
+ * (bảng gốc còn trường quản trị mà AllowAnonymous không trả).
+ * Loại thuốc: yplx "1" = thuốc tây, "2" = thuốc đông y (theo schema DrugUsage).
+ * Trạng thái: zt "1" = đang dùng. Tên cách dùng demo còn tiếng Trung ở vài dòng — hiển thị thô, không tự dịch.
  */
 export default async function Page() {
   const operator = await requireOperator();
   return (
-    <MasterDataPage
+    <CatalogPageShell
       userCode={operator.userCode ?? operator.userName ?? ''}
       title="Cách dùng thuốc"
-      intro="Cách dùng thuốc (SysMedicineUsage): uống, tiêm, bôi... Lưu ý: danh sách THẬT đã hiển thị ở trang chủ qua BaseAPI GetMediUsageList (AllowAnonymous); bảng quản trị ở đây (thêm/sửa/xóa) vẫn chặn vì ghi qua repo Base Web."
-      controller="SysMedicineUsage"
-      kind="BLOCKED-NO-API"
-      endpoint="SysMedicineUsage/GetGridJson + GetFormJson + SubmitForm + DeleteForm → ISysMedicineUsageRepo (Base Web 5238)"
-      unlock="Dữ liệu nằm trong DB qua repository/domain service của Base Web .NET 5238, không có endpoint API cho BFF. Cần thêm endpoint (BaseAPI hoặc API riêng) hoặc giữ trang này ở bản .NET."
-      fields={[
-          { name: 'yfCode', label: 'Mã cách dùng', placeholder: 'Mã duy nhất' },
-          { name: 'yfmc', label: 'Tên cách dùng', placeholder: 'VD: Uống' },
-          { name: 'py', label: 'Mã vần', placeholder: 'Mã pinyin/vần' },
-          { name: 'zt', label: 'Trạng thái', placeholder: '1 = đang dùng, 0 = vô hiệu' },
-      ]}
-      submitLabel="Lưu cách dùng thuốc"
-      gridCaption="Danh sách cách dùng thuốc (quản trị)"
-    />
+      intro={
+        <>
+          Danh sách 43 cách dùng thuốc (uống, tiêm, bôi...) — dùng khi kê đơn và ghi y lệnh. Dữ liệu thật qua
+          BaseAPI <code>POST api/system/GetMediUsageList</code> (AllowAnonymous, qua BFF{' '}
+          <code>GET /api/drug-usage</code> đã có sẵn). Đây là dữ liệu tham chiếu, không phải danh mục đầy đủ
+          của <code>SysMedicineUsage</code>. Loại thuốc: “1” = thuốc tây, “2” = thuốc đông y; trạng thái “1” =
+          đang dùng. Tên cách dùng demo còn tiếng Trung ở vài dòng — hiển thị thô, không tự dịch.
+        </>
+      }
+    >
+      <CatalogClient
+        slug="cach-dung-thuoc"
+        testId="cach-dung-thuoc"
+        caption="Danh sách cách dùng thuốc"
+        searchKeys={['yfmc', 'yfCode', 'py']}
+        searchPlaceholder="Tìm kiếm cách dùng (tên / mã / mã vần)"
+        columns={[
+          { key: 'yfCode', header: 'Mã cách dùng', mono: true },
+          { key: 'yfmc', header: 'Tên cách dùng' },
+          { key: 'yplx', header: 'Loại thuốc', mono: true },
+          { key: 'py', header: 'Mã vần', mono: true },
+          { key: 'px', header: 'Thứ tự', mono: true },
+          { key: 'zt', header: 'Trạng thái', mono: true },
+        ]}
+        rowKeyFields={['yfCode']}
+        source="BaseAPI POST api/system/GetMediUsageList (AllowAnonymous) qua BFF GET /api/drug-usage?page=1&rows=50 (BFF phân trang sẵn, trang lấy hết 43 dòng rồi tìm kiếm/phân trang client-side)."
+        fetchUrl={`/api/drug-usage?page=1&rows=${DRUG_USAGE_BFF_ROWS}`}
+      />
+    </CatalogPageShell>
   );
 }
