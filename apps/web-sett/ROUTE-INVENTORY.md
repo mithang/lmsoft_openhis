@@ -257,7 +257,7 @@ Quy tắc (áp cho 1340 action, theo thứ tự ưu tiên):
    `ClientsData/GetModuleDataJson` (gọi `GetMenuList()` kế thừa),
    `ClientsData/GetMenuList` (kế thừa — cần `OrganizeId` + `RoleIdList`
    không rỗng, tức cần cả `BuildLoginStatusOpr`).
-4. **SHELL (538)** — trang đã code trong Next.js (45 route, xem §7): mọi
+4. **SHELL (538)** — trang đã code trong Next.js (46 route, xem §7): mọi
    action có `return View(`/`PartialView(` trong thân (309 khai báo) + Index/
    Form kế thừa (209) + `ClientsData/GetClientsDataJson` (trả `{}` rỗng —
    trang nào cũng load được, không có dữ liệu). Form đúng tên field gốc,
@@ -404,7 +404,7 @@ trong DB demo còn tiếng Trung chưa dịch (vd "待就诊", "普通门诊") �
 | 6 | K4-01 Lib.Base stale `5a54af46` (Sett/PDS/Herp/EMR/MRMS) | Hạ tầng, vòng riêng — BFF đi qua đường API đã verify, không động Lib. |
 | 7 | `SubmitMR` không có transaction (D-G20-SUBMITMR-TX-001) | EMR, không phải Sett — ghi rõ để khỏi nhầm. |
 
-## §7. Route Next.js đã code (45 route, port staging 3521)
+## §7. Route Next.js đã code (46 route, port staging 3521)
 
 | Route Next.js | Gốc .NET | Trạng thái |
 |---|---|---|
@@ -424,6 +424,7 @@ trong DB demo còn tiếng Trung chưa dịch (vd "待就诊", "普通门诊") �
 | `/nhap-vien` | Inpatient | DỮ LIỆU THẬT (Sett.API in-hos-patients) + nhập mới BLOCKED-NO-API |
 | `/danh-sach-noi-tru` | PatientInHosList | SHELL |
 | `/danh-sach-ra-vien` | PatientOutOfHosList | SHELL |
+| `/ca-truc-hom-nay` | — (bảng tin ca trực / bàn giao ca #74, nghiên cứu đợt 6) | DỮ LIỆU THẬT (BFF đã wire: booking-schedule Y009 + in-hos-patients; demo lịch trực hôm nay rỗng thật, 0 BN đang nằm / 1 BN đã ra viện; thông báo DỪNG — thêm ở vòng dot-74, 2026-12-13) |
 | `/ghi-so-noi-tru` | BookkeepInHos | SHELL |
 | `/quyet-toan-ra-vien` | DischargeSettle (+ Settlement) | SHELL |
 | `/hoan-tien-noi-tru` | InpatientRefund (+ HospitalRefund) | SHELL |
