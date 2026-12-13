@@ -1,0 +1,26 @@
+{
+  "round": "dot-107",
+  "feature": "#59 menu that OR + PDS (trang /login — anh tinh nang cho parent adopt sau merge)",
+  "staging": {
+    "web-or": 3531,
+    "web-pds": 3537
+  },
+  "shots": [
+    {
+      "app": "web-or",
+      "view": "login",
+      "viewport": "1440x900",
+      "file": "web-or-login-desktop-1440.png",
+      "overflow_px": 0,
+      "console_errors": 0
+    },
+    {
+      "app": "web-or",
+      "view": "login",
+      "viewport": "390x844",
+      "file": "web-or-login-mobile-390.png",
+      "overflow_px": 0,
+      "console_errors": 0
+    }
+  ]
+}
