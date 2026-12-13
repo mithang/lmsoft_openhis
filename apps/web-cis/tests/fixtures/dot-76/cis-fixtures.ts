@@ -1,0 +1,72 @@
+/**
+ * Fixture dot-76 — VÀI DÒNG THẬT copy từ probe CIS.API 5334
+ * (apps/web-cis/tmp-dot76-probe/probe-results.json, E4a/E4b/E5a/E5b).
+ * Số giấy tờ đã che "***" ngay trong probe; test KHÔNG đọc /tmp, KHÔNG gọi mạng.
+ * Chỉ khóa schema, strip zjh/sfzh, mapping sex và format timestamp.
+ */
+export const TREATMENT_ROWS = [
+  {
+    jzId: '2e368ee7-c1fe-487e-82f0-05651f1dd06f',
+    OrganizeId: '6d5752a7-234a-403e-aa1c-df8b45d3469f',
+    mzh: '2410221410001',
+    mjzbz: 1,
+    blh: '11000',
+    xm: 'A Binh',
+    xb: 'Nam',
+    csny: '2000-01-01 00:00:00',
+    brxzmc: 'Tu chi tra',
+    zjlx: 1,
+    zjh: '***',
+    ghksmc: 'Khoa Noi',
+    ghsj: '2024-10-22 00:00:00',
+    jzks: 'KS01',
+    jzysmc: '管理员',
+    nlshow: '25 tuoi',
+    zyzdmc: 'Benh Thai am',
+    xyzdmc: null,
+    kh: '10000',
+  },
+  {
+    jzId: '7771af90-b4fa-484d-a97e-552e16ffdc6e',
+    OrganizeId: '6d5752a7-234a-403e-aa1c-df8b45d3469f',
+    mzh: '2410150920001',
+    mjzbz: 1,
+    blh: '11000',
+    xm: 'A Binh',
+    xb: 'Nam',
+    csny: '2000-01-01 00:00:00',
+    brxzmc: 'Tu chi tra',
+    zjlx: 1,
+    zjh: '***',
+    ghksmc: 'Khoa Noi',
+    ghsj: '2024-10-15 00:00:00',
+    jzks: 'KS01',
+    jzysmc: '管理员',
+    nlshow: '25 tuoi',
+    zyzdmc: 'Benh Thai am',
+    xyzdmc: null,
+    kh: '10000',
+  },
+];
+
+export const INPATIENT_ROW = {
+  Id: 'ded8d17e-316c-47c4-98a0-cab819d3f4c9',
+  OrganizeId: '6d5752a7-234a-403e-aa1c-df8b45d3469f',
+  zyh: '01000',
+  blh: '11000',
+  xm: 'A Binh',
+  py: 'AB',
+  wb: '',
+  sfzh: '***',
+  sex: '1',
+  birth: '2000-01-01 00:00:00',
+  zybz: 2,
+  sfqj: null,
+  DeptCode: 'KS01',
+  WardCode: '00000012',
+  BedCode: '0537',
+  ryrq: '2024-10-16 16:28:56',
+  brxzmc: 'Tu chi tra',
+  zdmc: 'Cho xac dinh',
+  cardno: '***',
+};

@@ -1,0 +1,179 @@
+'use client';
+
+import { useRef, useState } from 'react';
+import { AppButton } from '@his-next/ui-web';
+
+/** 1 bệnh nhân nội trú đã strip sfzh + cardno (xem lib/cis-api.ts publicInpatientBaseInfo). */
+export interface InpatientRow {
+  Id?: string | null;
+  zyh?: string | null;
+  blh?: string | null;
+  xm?: string | null;
+  py?: string | null;
+  wb?: string | null;
+  sex?: string | null;
+  birth?: string | null;
+  zybz?: string | null;
+  sfqj?: string | null;
+  DeptCode?: string | null;
+  WardCode?: string | null;
+  BedCode?: string | null;
+  ryrq?: string | null;
+  brxzmc?: string | null;
+  zdmc?: string | null;
+  [key: string]: unknown;
+}
+
+function cell(v: unknown): string {
+  if (v === null || v === undefined || v === '') return '—';
+  return String(v);
+}
+
+/**
+ * Giới tính theo mã `sex` của `zy_brxxk` — đúng mapping SQL gốc của vendor
+ * (EntryRegistrationDmnService.cs:206): 1 → Nam, 2 → Nữ, khác → Không rõ.
+ */
+export function sexLabel(sex: string | null | undefined): string {
+  if (sex === '1') return 'Nam';
+  if (sex === '2') return 'Nữ';
+  if (sex === null || sex === undefined || sex === '') return '—';
+  return 'Không rõ';
+}
+
+function field(label: string, value: unknown, testId?: string) {
+  return (
+    <div className="min-w-0">
+      <dt className="text-xs font-medium uppercase tracking-wide text-slate-500">{label}</dt>
+      <dd className="mt-1 break-words text-sm text-slate-900" data-testid={testId}>
+        {cell(value)}
+      </dd>
+    </div>
+  );
+}
+
+/**
+ * Tra cứu thông tin cơ bản nội trú theo zyh + xm (dot-76 E5).
+ * Cả 2 field đều bắt buộc (đúng điều kiện WHERE của endpoint:
+ * zyh=@zyh AND xm=@xm) → BFF /api/cis/inpatient-info → CIS.API
+ * PatInfo/InpatientBaseInfo. Chỉ đọc; đủ 4 trạng thái loading / không tìm
+ * thấy / lỗi / có dữ liệu. Số CCCD sfzh đã strip ở BFF, không hiển thị.
+ */
+export function InpatientInfoSearch() {
+  const [zyh, setZyh] = useState('');
+  const [xm, setXm] = useState('');
+  const [row, setRow] = useState<InpatientRow | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [searched, setSearched] = useState(false);
+  const seqRef = useRef(0);
+
+  async function onSearch(e: React.FormEvent) {
+    e.preventDefault();
+    const z = zyh.trim();
+    const x = xm.trim();
+    if (!z || !x) return;
+    const seq = ++seqRef.current;
+    setLoading(true);
+    setError(null);
+    try {
+      const qs = new URLSearchParams({ zyh: z, xm: x });
+      const res = await fetch(`/api/cis/inpatient-info?${qs}`);
+      const json = (await res.json()) as { ok: boolean; error?: string; found?: boolean; data?: InpatientRow | null };
+      if (seq !== seqRef.current) return;
+      if (!res.ok || !json.ok) {
+        setError(json.error ?? `Không tải được thông tin nội trú (HTTP ${res.status})`);
+        setRow(null);
+      } else {
+        setRow(json.data ?? null);
+      }
+      setSearched(true);
+    } catch {
+      if (seq !== seqRef.current) return;
+      setError('Không kết nối được máy chủ BFF, vui lòng thử lại');
+      setRow(null);
+      setSearched(true);
+    } finally {
+      if (seq === seqRef.current) setLoading(false);
+    }
+  }
+
+  return (
+    <div className="space-y-4">
+      <form
+        onSubmit={onSearch}
+        className="flex flex-wrap items-end gap-3 rounded-lg border border-slate-200 bg-white p-4"
+      >
+        <label className="min-w-0 flex-1 basis-48">
+          <span className="mb-1 block text-sm font-medium text-slate-700">Số nhập viện (zyh)</span>
+          <input
+            value={zyh}
+            onChange={(e) => setZyh(e.target.value)}
+            placeholder="Ví dụ: 01000"
+            className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
+            aria-label="Số nhập viện (zyh)"
+            data-testid="inpatient-search-zyh"
+          />
+        </label>
+        <label className="min-w-0 flex-1 basis-48">
+          <span className="mb-1 block text-sm font-medium text-slate-700">Họ tên bệnh nhân (xm)</span>
+          <input
+            value={xm}
+            onChange={(e) => setXm(e.target.value)}
+            placeholder="Ví dụ: A Binh"
+            className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
+            aria-label="Họ tên bệnh nhân (xm)"
+            data-testid="inpatient-search-xm"
+          />
+        </label>
+        <AppButton type="submit" disabled={loading || !zyh.trim() || !xm.trim()}>
+          Tra cứu
+        </AppButton>
+      </form>
+
+      <div data-testid="inpatient-search-board">
+        {loading && <p data-testid="inpatient-search-loading">Đang tải dữ liệu…</p>}
+        {!loading && error && (
+          <p data-testid="inpatient-search-error" role="alert" className="text-sm text-red-700">
+            {error}
+          </p>
+        )}
+        {!loading && !error && searched && !row && (
+          <p data-testid="inpatient-search-empty">
+            Không tìm thấy bệnh nhân nội trú nào khớp số nhập viện và họ tên đã nhập.
+          </p>
+        )}
+        {!loading && !error && row && (
+          <section aria-label="Thông tin bệnh nhân nội trú" className="rounded-lg border border-slate-200 bg-white p-4">
+            <h2 className="text-lg font-semibold text-slate-900" data-testid="inpatient-search-name">
+              {cell(row.xm)} — {cell(row.zyh)}
+            </h2>
+            <p className="mt-1 text-sm text-slate-600">
+              Nguồn: CIS.API 5334 POST api/PatInfo/InpatientBaseInfo — 1 bệnh nhân theo zyh + xm khớp chính xác.
+              Số CCCD không hiển thị.
+            </p>
+            <dl className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {field('Số nhập viện (zyh)', row.zyh, 'inpatient-search-zyh-value')}
+              {field('Họ tên (xm)', row.xm)}
+              {field('Giới tính (sex)', sexLabel(row.sex))}
+              {field('Ngày sinh (birth)', row.birth)}
+              {field('Số bệnh án (blh)', row.blh)}
+              {field('Ngày nhập viện (ryrq)', row.ryrq)}
+              {field('Khoa (mã DeptCode)', row.DeptCode)}
+              {field('Buồng (mã WardCode)', row.WardCode)}
+              {field('Giường (mã BedCode)', row.BedCode, 'inpatient-search-bed-value')}
+              {field('Đối tượng chi trả (brxzmc)', row.brxzmc)}
+              {field('Chẩn đoán (zdmc)', row.zdmc)}
+              {field('Mã pinyin (py)', row.py)}
+              {field('Mã wubi (wb)', row.wb)}
+              {field('Trạng thái nội trú (mã zybz)', row.zybz)}
+              {field('Mã bệnh nhân (Id)', row.Id)}
+            </dl>
+          </section>
+        )}
+        {!loading && !error && !searched && (
+          <p className="text-sm text-slate-600">Nhập số nhập viện (zyh) và họ tên (xm) rồi bấm Tra cứu.</p>
+        )}
+      </div>
+    </div>
+  );
+}

@@ -1,0 +1,217 @@
+import { createHash } from 'node:crypto';
+import { z } from 'zod';
+import { ApiClient } from '@his-next/api-client';
+import { cisApiUrl, svcNextjsAccount, svcNextjsPassword } from './env';
+import { DEMO_ORGANIZE_ID } from './manage-api';
+
+/**
+ * Client BFF gọi CIS.API 5334 — dot-76 (E4 + E5, chỉ đọc).
+ *
+ * Luồng xác thực (đã verify sống ở auth-probe, xem
+ * apps/web-cis/tmp-dot76-probe/auth-probe.json):
+ * - JWT AuthCenter KHÔNG dùng được cho CIS.API (A3 `TOKEN_TYPE_IS_REQUIRED`
+ *   khi thiếu TokenType; A4 `TOKEN_IS_REQUIRED` — CIS.API không có Bearer
+ *   filter, token phải nằm trong body). `GetTokenbyProxy` chết 20000
+ *   (bảng `xt_accessregistor` thiếu trên demo DB).
+ * - Đường dùng được: `Auth/GetToken` bằng tài khoản dịch vụ `svc-nextjs`
+ *   (credential chỉ qua env `SVC_NEXTJS_*`, BFF tự MD5 mật khẩu lúc gọi;
+ *   token GUID Redis, TTL 20 phút trượt — `TokenStore.SaveIdentity` +
+ *   `GetIdentity` gia hạn mỗi lần dùng). Token CHỈ giữ trong bộ nhớ
+ *   server-side (cache dưới đây), KHÔNG ghi file/log/commit, KHÔNG trả ra
+ *   browser.
+ * - Mỗi request nghiệp vụ bọc envelope `RequestBase`:
+ *   `{Token, TokenType:"CIS", Timestamp ISO "yyyy-MM-ddTHH:mm:ss"}` — đúng
+ *   format probe đã gọi thành công (Timestamp bắt buộc, thiếu → 40004
+ *   `TIMESTAMP_IS_REQUIRED`; sai TokenType → 40004 `TOKEN_TYPE_NOT_MATCH`).
+ * - ApiClient tự unwrap `{code, msg?, data}` và throw khi code != 10000
+ *   (CIS.API trả `sub_code`/`sub_msg` kèm theo — zod strip, không ảnh hưởng).
+ *
+ * KHÔNG BUILD (probe-gate dot-76): E1/E2/E3 (`mz_yygh` + `xt_bespeakRegister`
+ * rỗng toàn bảng demo) và E6 `GetBaShData` (không expose qua BFF — bản chất
+ * gọi duyệt/ghi audit, chờ quyết luồng duyệt riêng).
+ */
+
+/** TokenType nhất quán giữa lúc cấp (GetToken) và lúc gọi (E4/E5). */
+export const CIS_TOKEN_TYPE = 'CIS';
+/** Tổ chức demo — fallback khi session thiếu TopOrganizeId (như manage-api.ts). */
+export { DEMO_ORGANIZE_ID };
+
+/**
+ * Field hiển thị: string, nhưng dữ liệu thật có cả number/boolean
+ * (đối chiếu live 2026-12-13: E4 `mjzbz`/`zjlx`/`jzzt` là int, `fzbz` là
+ * bool; E5 `zybz` là int — probe rút gọn đã ép hết sang string nên che mất
+ * kiểu thật). Coerce về string để UI hiển thị thống nhất; null giữ null.
+ */
+const nullableStr = z
+  .union([z.string(), z.number(), z.boolean()])
+  .nullable()
+  .optional()
+  .transform((v) => (v === null || v === undefined ? v : String(v)));
+
+/**
+ * 1 lượt khám ngoại trú — E4 `PatientTreatmentInfoQuery` (data là LIST).
+ * Field khai đúng sample probe E4a/E4b (mzh 2410221410001 / 2410150920001,
+ * BN A Binh / Khoa Noi / Tự chi trả); `.passthrough()` giữ field chưa khai
+ * (`jz.*` + join `xt_xyzd`/`xt_zyzd` trả nhiều cột hơn sample rút gọn).
+ * `zjh` (số giấy tờ) CÓ trong dữ liệu thô nhưng BFF strip trước khi trả
+ * browser — xem `publicTreatmentInfo` (ẩn hẳn, không hiện cả dạng che).
+ */
+export const TreatmentInfoSchema = z
+  .object({
+    jzId: nullableStr,
+    OrganizeId: nullableStr,
+    mzh: nullableStr,
+    mjzbz: nullableStr,
+    blh: nullableStr,
+    xm: nullableStr,
+    xb: nullableStr,
+    csny: nullableStr,
+    brxzmc: nullableStr,
+    zjlx: nullableStr,
+    zjh: nullableStr,
+    ghksmc: nullableStr,
+    ghsj: nullableStr,
+    jzks: nullableStr,
+    jzysmc: nullableStr,
+    nlshow: nullableStr,
+    zyzdmc: nullableStr,
+    xyzdmc: nullableStr,
+    kh: nullableStr,
+  })
+  .passthrough();
+export type TreatmentInfo = z.infer<typeof TreatmentInfoSchema>;
+
+/**
+ * 1 bệnh nhân nội trú — E5 `InpatientBaseInfo` (data là OBJECT hoặc null).
+ * Field khai đúng sample probe E5a (zyh 01000 / A Binh); `sfzh` (số CCCD)
+ * CÓ trong dữ liệu thô nhưng BFF strip trước khi trả browser — xem
+ * `publicInpatientBaseInfo`. xm sai → code 10000 + data null (không tìm thấy,
+ * KHÔNG phải lỗi).
+ */
+export const InpatientBaseInfoSchema = z
+  .object({
+    Id: nullableStr,
+    OrganizeId: nullableStr,
+    zyh: nullableStr,
+    blh: nullableStr,
+    xm: nullableStr,
+    py: nullableStr,
+    wb: nullableStr,
+    sfzh: nullableStr,
+    sex: nullableStr,
+    birth: nullableStr,
+    zybz: nullableStr,
+    sfqj: nullableStr,
+    DeptCode: nullableStr,
+    WardCode: nullableStr,
+    BedCode: nullableStr,
+    ryrq: nullableStr,
+    brxzmc: nullableStr,
+    zdmc: nullableStr,
+    cardno: nullableStr,
+  })
+  .passthrough();
+export type InpatientBaseInfo = z.infer<typeof InpatientBaseInfoSchema>;
+
+const GetTokenDataSchema = z.object({ token: z.string().min(1) }).passthrough();
+
+let _cisClient: ApiClient | null = null;
+function cisClient(): ApiClient {
+  _cisClient ??= new ApiClient({ baseUrl: cisApiUrl(), timeoutMs: 15000, maxRetries: 1 });
+  return _cisClient;
+}
+
+/** Timestamp CIS.API: ISO local "yyyy-MM-ddTHH:mm:ss" (đúng format probe). */
+export function formatCisTimestamp(d = new Date()): string {
+  const p = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
+}
+
+/** Envelope `RequestBase` gửi CIS.API (token GUID + TokenType + Timestamp). */
+export function cisEnvelope<T>(data: T, token: string) {
+  return { ...data, Token: token, TokenType: CIS_TOKEN_TYPE, Timestamp: formatCisTimestamp() };
+}
+
+const CIS_TOKEN_TTL_MS = 20 * 60 * 1000;
+const CIS_TOKEN_REFRESH_BEFORE_MS = 60_000;
+interface CachedCisToken {
+  token: string;
+  expiresAtMs: number;
+}
+let cachedCisToken: CachedCisToken | null = null;
+
+/**
+ * GUID token CIS.API qua tài khoản dịch vụ; tự xin lại khi sắp hết hạn
+ * (xin lại trước 60s). Mỗi lần dùng thành công gia hạn cache theo đúng
+ * TTL trượt 20 phút phía server (`TokenStore.GetIdentity` KeyExpire).
+ * Mật khẩu chỉ MD5 trong bộ nhớ lúc gọi — không log, không lưu.
+ */
+export async function getCisToken(): Promise<string> {
+  if (cachedCisToken && cachedCisToken.expiresAtMs - Date.now() > CIS_TOKEN_REFRESH_BEFORE_MS) {
+    cachedCisToken.expiresAtMs = Date.now() + CIS_TOKEN_TTL_MS;
+    return cachedCisToken.token;
+  }
+  const passwordMd5 = createHash('md5').update(svcNextjsPassword(), 'utf-8').digest('hex');
+  const res = await cisClient().post(
+    '/api/Auth/GetToken',
+    {
+      Account: svcNextjsAccount(),
+      Password: passwordMd5,
+      TokenType: CIS_TOKEN_TYPE,
+      Timestamp: formatCisTimestamp(),
+    },
+    GetTokenDataSchema,
+  );
+  cachedCisToken = { token: res.token, expiresAtMs: Date.now() + CIS_TOKEN_TTL_MS };
+  return res.token;
+}
+
+/** E4 — tra cứu thông tin điều trị ngoại trú theo mzh (trả list, thường 1 dòng). */
+export async function getTreatmentInfo(mzh: string, organizeId: string): Promise<TreatmentInfo[]> {
+  const token = await getCisToken();
+  return cisClient().post(
+    '/api/PatientSeekingInfo/PatientTreatmentInfoQuery',
+    cisEnvelope({ mzh, OrganizeId: organizeId }, token),
+    // Schema có .transform (input string|number|boolean → output string) nên
+    // input/output khác nhau; ApiClient chỉ cần ZodType<Output> để safeParse.
+    z.array(TreatmentInfoSchema) as unknown as z.ZodType<TreatmentInfo[]>,
+  );
+}
+
+/** E5 — thông tin cơ bản nội trú theo zyh + xm (trả 1 object, null nếu không khớp). */
+export async function getInpatientBaseInfo(
+  zyh: string,
+  xm: string,
+  organizeId: string,
+): Promise<InpatientBaseInfo | null> {
+  const token = await getCisToken();
+  return cisClient().post(
+    '/api/PatInfo/InpatientBaseInfo',
+    cisEnvelope({ zyh, xm, OrganizeId: organizeId }, token),
+    // Như getTreatmentInfo: schema có .transform nên cast về ZodType<Output>.
+    InpatientBaseInfoSchema as unknown as z.ZodType<InpatientBaseInfo>,
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Strip số giấy tờ / số thẻ nhạy cảm trước khi trả dữ liệu ra browser.
+// - E4: `zjh` (số giấy tờ) + `kh` (số thẻ) — ẨN HẲN, không hiện cả dạng che.
+// - E5: `sfzh` (số CCCD) + `cardno` (số thẻ, cùng giá trị với số giấy tờ)
+//   — ẨN HẲN, không hiện cả dạng che.
+// ---------------------------------------------------------------------------
+
+/** Lượt khám ngoại trú đã bỏ `zjh` + `kh` — dữ liệu trả browser. */
+export function publicTreatmentInfo(row: TreatmentInfo): Omit<TreatmentInfo, 'zjh' | 'kh'> {
+  const { zjh: _zjh, kh: _kh, ...rest } = row;
+  void _zjh;
+  void _kh;
+  return rest;
+}
+
+/** Bệnh nhân nội trú đã bỏ `sfzh` + `cardno` — dữ liệu trả browser. */
+export function publicInpatientBaseInfo(row: InpatientBaseInfo): Omit<InpatientBaseInfo, 'sfzh' | 'cardno'> {
+  const { sfzh: _sfzh, cardno: _cardno, ...rest } = row;
+  void _sfzh;
+  void _cardno;
+  return rest;
+}

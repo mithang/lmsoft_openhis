@@ -1,0 +1,332 @@
+{
+  "token_kind": "GetToken CIS.API (credential 000000)",
+  "token_type_used": "CIS",
+  "org_id": "6d5752a7-234a-403e-aa1c-df8b45d3469f",
+  "results": [
+    {
+      "id": "A1",
+      "endpoint": "POST 8015 /api/Auth/GetAppToken",
+      "params": {
+        "AppId": "CIS",
+        "Data": "API.Manage"
+      },
+      "http_status": 200,
+      "code": null,
+      "sub_code": null,
+      "sub_msg": null,
+      "rows": 0,
+      "data_is_null": true,
+      "sample": null,
+      "note": "token_obtained=True"
+    },
+    {
+      "id": "A2",
+      "endpoint": "api/MzBespeakRegister/MzBespeakRegisterQuery (app-token, TokenType=CIS)",
+      "params": {
+        "blh": "11000",
+        "zjh": "***",
+        "kh": "10000",
+        "zjlx": 1
+      },
+      "http_status": 200,
+      "code": 40004,
+      "sub_code": "TOKEN_IS_EXPIRED",
+      "sub_msg": "Token truy cập đã hết hạn hoặc không hợp lệ",
+      "rows": 0,
+      "data_is_null": true,
+      "sample": null,
+      "note": "app-token thu nghiem"
+    },
+    {
+      "id": "B1",
+      "endpoint": "api/Auth/GetToken (credential that 000000, 1 lan dung)",
+      "params": {
+        "Account": "000000",
+        "Password": "***md5***",
+        "TokenType": "CIS"
+      },
+      "http_status": 200,
+      "code": 10000,
+      "sub_code": null,
+      "sub_msg": null,
+      "rows": 1,
+      "data_is_null": false,
+      "sample": {
+        "token": "***"
+      },
+      "note": "token_obtained=True"
+    },
+    {
+      "id": "E1a",
+      "endpoint": "api/MzBespeakRegister/MzBespeakRegisterQuery",
+      "params": {
+        "blh": "11000",
+        "zjh": "***",
+        "kh": "10000",
+        "zjlx": 1
+      },
+      "http_status": 200,
+      "code": 10000,
+      "sub_code": null,
+      "sub_msg": null,
+      "rows": 0,
+      "data_is_null": false,
+      "sample": null,
+      "note": "DB doi chieu: Newtouch_CIS..mz_yygh 0 dong (tat ca), xt_bespeakRegister 0 dong"
+    },
+    {
+      "id": "E1b",
+      "endpoint": "api/MzBespeakRegister/MzBespeakRegisterQuery (blh-only)",
+      "params": {
+        "blh": "11000"
+      },
+      "http_status": 200,
+      "code": 40004,
+      "sub_code": "ZJH_IS_REQUIRED",
+      "sub_msg": null,
+      "rows": 0,
+      "data_is_null": true,
+      "sample": null,
+      "note": "zjh la [Required] -> ky vong ZJH_IS_REQUIRED"
+    },
+    {
+      "id": "E2a",
+      "endpoint": "api/MzBespeakRegister/MzBespeakRegisterSchedulingQuery",
+      "params": {
+        "ksCode": "KS01",
+        "ysgh": "000000",
+        "regDate": "2026-12-13"
+      },
+      "http_status": 200,
+      "code": 10000,
+      "sub_code": null,
+      "sub_msg": null,
+      "rows": 0,
+      "data_is_null": false,
+      "sample": null,
+      "note": "DB doi chieu: xt_bespeakRegister 0 dong"
+    },
+    {
+      "id": "E2b",
+      "endpoint": "api/MzBespeakRegister/MzBespeakRegisterSchedulingQuery",
+      "params": {
+        "ksCode": "KS01",
+        "ysgh": "000000",
+        "regDate": "2024-10-22"
+      },
+      "http_status": 200,
+      "code": 10000,
+      "sub_code": null,
+      "sub_msg": null,
+      "rows": 0,
+      "data_is_null": false,
+      "sample": null,
+      "note": "DB doi chieu: xt_bespeakRegister 0 dong"
+    },
+    {
+      "id": "E3a",
+      "endpoint": "api/MzBespeakRegister/MzAlreadyBespeakRegisterCountQuery",
+      "params": {
+        "ksCode": "KS01",
+        "ysgh": "000000",
+        "regDate": "2026-12-13",
+        "regTime": ""
+      },
+      "http_status": 200,
+      "code": 10000,
+      "sub_code": null,
+      "sub_msg": null,
+      "rows": 0,
+      "data_is_null": true,
+      "sample": null,
+      "note": "DB doi chieu: xt_bespeakRegister 0 dong -> service tra null"
+    },
+    {
+      "id": "E3b",
+      "endpoint": "api/MzBespeakRegister/MzAlreadyBespeakRegisterCountQuery",
+      "params": {
+        "ksCode": "KS01",
+        "ysgh": "000000",
+        "regDate": "2024-10-22",
+        "regTime": "08:00"
+      },
+      "http_status": 200,
+      "code": 10000,
+      "sub_code": null,
+      "sub_msg": null,
+      "rows": 0,
+      "data_is_null": true,
+      "sample": null,
+      "note": "DB doi chieu: xt_bespeakRegister 0 dong -> service tra null"
+    },
+    {
+      "id": "E4a",
+      "endpoint": "api/PatientSeekingInfo/PatientTreatmentInfoQuery",
+      "params": {
+        "mzh": "2410221410001",
+        "OrganizeId": "6d5752a7-234a-403e-aa1c-df8b45d3469f"
+      },
+      "http_status": 200,
+      "code": 10000,
+      "sub_code": null,
+      "sub_msg": null,
+      "rows": 1,
+      "data_is_null": false,
+      "sample": {
+        "jzId": "2e368ee7-c1fe-487e-82f0-05651f1dd06f",
+        "OrganizeId": "6d5752a7-234a-403e-aa1c-df8b45d3469f",
+        "mzh": "2410221410001",
+        "mjzbz": "1",
+        "blh": "11000",
+        "xm": "A Binh",
+        "xb": "Nam",
+        "csny": "2000-01-01 00:00:00",
+        "brxzmc": "Tu chi tra",
+        "zjlx": "1",
+        "zjh": "***",
+        "ghksmc": "Khoa Noi"
+      },
+      "note": "DB doi chieu: Newtouch_CIS..xt_jz zt=1 co 3 dong"
+    },
+    {
+      "id": "E4b",
+      "endpoint": "api/PatientSeekingInfo/PatientTreatmentInfoQuery",
+      "params": {
+        "mzh": "2410150920001",
+        "OrganizeId": "6d5752a7-234a-403e-aa1c-df8b45d3469f"
+      },
+      "http_status": 200,
+      "code": 10000,
+      "sub_code": null,
+      "sub_msg": null,
+      "rows": 1,
+      "data_is_null": false,
+      "sample": {
+        "jzId": "7771af90-b4fa-484d-a97e-552e16ffdc6e",
+        "OrganizeId": "6d5752a7-234a-403e-aa1c-df8b45d3469f",
+        "mzh": "2410150920001",
+        "mjzbz": "1",
+        "blh": "11000",
+        "xm": "A Binh",
+        "xb": "Nam",
+        "csny": "2000-01-01 00:00:00",
+        "brxzmc": "Tu chi tra",
+        "zjlx": "1",
+        "zjh": "***",
+        "ghksmc": "Khoa Noi"
+      },
+      "note": "DB doi chieu: Newtouch_CIS..xt_jz zt=1 co 3 dong"
+    },
+    {
+      "id": "E5a",
+      "endpoint": "api/PatInfo/InpatientBaseInfo",
+      "params": {
+        "zyh": "01000",
+        "xm": "A Binh",
+        "OrganizeId": "6d5752a7-234a-403e-aa1c-df8b45d3469f"
+      },
+      "http_status": 200,
+      "code": 10000,
+      "sub_code": null,
+      "sub_msg": null,
+      "rows": 1,
+      "data_is_null": false,
+      "sample": {
+        "Id": "ded8d17e-316c-47c4-98a0-cab819d3f4c9",
+        "OrganizeId": "6d5752a7-234a-403e-aa1c-df8b45d3469f",
+        "zyh": "01000",
+        "blh": "11000",
+        "xm": "A Binh",
+        "py": "AB",
+        "wb": "",
+        "sfzh": "***",
+        "sex": "1",
+        "birth": "2000-01-01 00:00:00",
+        "zybz": "2",
+        "sfqj": null
+      },
+      "note": "DB doi chieu: Newtouch_CIS..zy_brxxk zt=1 co 1 dong (01000/A Binh)"
+    },
+    {
+      "id": "E5b",
+      "endpoint": "api/PatInfo/InpatientBaseInfo (xm sai)",
+      "params": {
+        "zyh": "01000",
+        "xm": "Sai Ten",
+        "OrganizeId": "6d5752a7-234a-403e-aa1c-df8b45d3469f"
+      },
+      "http_status": 200,
+      "code": 10000,
+      "sub_code": null,
+      "sub_msg": null,
+      "rows": 0,
+      "data_is_null": true,
+      "sample": null,
+      "note": "ky vong data null, code 10000"
+    },
+    {
+      "id": "E6",
+      "endpoint": "api/Review/GetBaShData",
+      "params": {
+        "orgId": "6d5752a7-234a-403e-aa1c-df8b45d3469f",
+        "zyh": "01000",
+        "rygh": "000000",
+        "username": "000000",
+        "GetMAC": ""
+      },
+      "http_status": 200,
+      "code": 10000,
+      "sub_code": null,
+      "sub_msg": null,
+      "rows": 0,
+      "data_is_null": true,
+      "sample": null,
+      "note": "chi goi 1 lan; GetMAC rong + mr_basy 0 dong -> khong ghi audit; action khong set resp.data (xem code ReviewController)"
+    },
+    {
+      "id": "N1",
+      "endpoint": "api/MzBespeakRegister/MzBespeakRegisterQuery (khong token)",
+      "params": {
+        "blh": "11000"
+      },
+      "http_status": 200,
+      "code": 40004,
+      "sub_code": "TOKEN_IS_REQUIRED",
+      "sub_msg": "Token truy cập trống",
+      "rows": 0,
+      "data_is_null": true,
+      "sample": null,
+      "note": "ky vong 40004 TOKEN_IS_REQUIRED"
+    },
+    {
+      "id": "N2",
+      "endpoint": "api/MzBespeakRegister/MzBespeakRegisterQuery (thieu Timestamp)",
+      "params": {
+        "blh": "11000"
+      },
+      "http_status": 200,
+      "code": 40004,
+      "sub_code": "TIMESTAMP_IS_REQUIRED",
+      "sub_msg": null,
+      "rows": 0,
+      "data_is_null": true,
+      "sample": null,
+      "note": "ky vong 40004 TIMESTAMP_IS_REQUIRED"
+    },
+    {
+      "id": "N3",
+      "endpoint": "api/MzBespeakRegister/MzBespeakRegisterQuery (sai TokenType)",
+      "params": {
+        "blh": "11000"
+      },
+      "http_status": 200,
+      "code": 40004,
+      "sub_code": "TOKEN_TYPE_NOT_MATCH",
+      "sub_msg": "Loại token truy cập không khớp",
+      "rows": 0,
+      "data_is_null": true,
+      "sample": null,
+      "note": "ky vong 40004 TOKEN_TYPE_NOT_MATCH"
+    }
+  ]
+}
