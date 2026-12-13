@@ -25,6 +25,10 @@ import { decodeJwtExp } from './user-token';
  *   dot-64 DỪNG: GetNoticeInfo (Msg_NoticeQueue 0 dòng → 40004) và
  *   GetMrqcScore (Mr_Qc_Score 0 dòng → 10000, danh sách rỗng) — không hàm,
  *   không route, không trang.
+ *   dot-86 thêm #90 (Nhóm DRG qua DRGGrouper, probe PASS 3/3 endpoint):
+ *   DrgGroupByMedRecord + DrgGroupByMedRecordList — chỉ mã nhóm
+ *   mdc/adrg/drg + status/messages, KHÔNG tên DRG (377 tên vẫn chặn).
+ *   dot-86 DỪNG: DrgGroupByXls (cần file upload thật) — không hàm, không route.
  */
 
 /** AppId MRQC đã đăng ký friend → API.Manage (Sys_Auth_AppFriend zt=1, đã verify ở probe). */
@@ -303,4 +307,70 @@ export async function getBllxRecord(organizeId: string): Promise<BllxRecord[]> {
 export async function getBlmbRecord(organizeId: string): Promise<BlmbRecord[]> {
   const data = await callManage('/api/MedicalBl/MedicalblmbRecord', '', BlmbDataSchema, organizeId);
   return data.blmbRecord;
+}
+
+// ---------------------------------------------------------------------------
+// #90 — Nhóm DRG (dot-86, DRGGrouper, engine chs_drg_11). Route THẬT là
+// `DrgGroupByMedRecord` / `DrgGroupByMedRecordList` — tên method nghiên cứu
+// `GroupRecord`/`GroupRecordList` trả 404 (đã chứng minh ở dot-83), KHÔNG dùng.
+// Probe PASS 2026-12-13 (raw JSON tests/fixtures/dot86-probe/): hồ sơ thật
+// 01000 → status "无法入组", mdc 0000/adrg 00/drg 0000 (chẩn đoán demo 0.001
+// không phải mã ICD-10 thật nên engine không vào được nhóm — đó là kết quả
+// trung thực của engine, không phải lỗi); ví dụ vendor 22058878 → MDCH/HC1/HC15.
+// Chỉ hiện MÃ nhóm do engine trả — KHÔNG có tên DRG, KHÔNG tự dịch
+// status/messages (chuỗi engine tiếng Trung giữ nguyên văn).
+// ---------------------------------------------------------------------------
+
+/** Record đầu vào engine DRG — khớp đúng field payload đã probe. */
+export const DrgMedRecordSchema = z.object({
+  Index: z.string(),
+  gender: z.string(),
+  age: z.number(),
+  ageDay: z.number(),
+  weight: z.number(),
+  dept: z.string(),
+  inHospitalTime: z.number(),
+  leavingType: z.string(),
+  zdList: z.array(z.string()),
+  ssList: z.array(z.string()),
+  remark: z.string(),
+  version: z.string(),
+});
+export type DrgMedRecord = z.infer<typeof DrgMedRecordSchema>;
+
+/**
+ * Kết quả 1 dòng engine trả — khớp đúng field response thật đã probe
+ * (90-group-real.json / 90-group-example.json). `record` luôn null ở probe.
+ */
+export const DrgGroupResultSchema = z
+  .object({
+    Index: z.string(),
+    status: z.string(),
+    messages: z.array(z.string()),
+    mdc: z.string(),
+    adrg: z.string(),
+    drg: z.string(),
+    record: z.unknown().nullable(),
+  })
+  .passthrough();
+export type DrgGroupResult = z.infer<typeof DrgGroupResultSchema>;
+
+const DrgGroupListSchema = z.array(DrgGroupResultSchema);
+
+/** Nhóm DRG 1 hồ sơ: POST api/DRGGrouper/DrgGroupByMedRecord. */
+export async function groupByMedRecord(record: DrgMedRecord, organizeId: string): Promise<DrgGroupResult> {
+  return callManage('/api/DRGGrouper/DrgGroupByMedRecord', record, DrgGroupResultSchema, organizeId);
+}
+
+/** Nhóm DRG hàng loạt: POST api/DRGGrouper/DrgGroupByMedRecordList. */
+export async function groupByMedRecordList(
+  records: DrgMedRecord[],
+  organizeId: string,
+): Promise<DrgGroupResult[]> {
+  return callManage(
+    '/api/DRGGrouper/DrgGroupByMedRecordList',
+    { medicalList: records, medicalArr: [], version: 'chs_drg_11' },
+    DrgGroupListSchema,
+    organizeId,
+  );
 }

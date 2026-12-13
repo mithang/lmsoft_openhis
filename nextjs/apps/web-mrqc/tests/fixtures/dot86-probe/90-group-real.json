@@ -1,0 +1,24 @@
+{
+  "http": 200,
+  "response": {
+    "HttpStatus": 200,
+    "Message": "Yêu cầu thành công",
+    "BusData": {
+      "code": 10000,
+      "msg": "",
+      "data": {
+        "Index": "01000",
+        "status": "无法入组",
+        "messages": [
+          "0.001 未知名称",
+          "不符合所有MDC的入组条件，无法入组"
+        ],
+        "mdc": "0000",
+        "adrg": "00",
+        "drg": "0000",
+        "record": null
+      }
+    },
+    "TimeOut": 1095
+  }
+}

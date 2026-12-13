@@ -1,0 +1,54 @@
+{
+  "base": "http://127.0.0.1:3522",
+  "shots": [
+    {
+      "file": "desktop/01-nhom-drg-truoc-tra-cuu.png",
+      "page": "/nhom-drg",
+      "viewport": "1440x900",
+      "overflow_px": 0,
+      "sample_loaded": true,
+      "state": "chua-tra-cuu"
+    },
+    {
+      "file": "desktop/02-nhom-drg-sau-tra-cuu-01000.png",
+      "page": "/nhom-drg",
+      "viewport": "1440x900",
+      "overflow_px": 0,
+      "sample_loaded": true,
+      "state": "sau-tra-cuu-01000"
+    },
+    {
+      "file": "desktop/03-nhom-drg-batch.png",
+      "page": "/nhom-drg",
+      "viewport": "1440x900",
+      "overflow_px": 0,
+      "sample_loaded": true,
+      "state": "batch"
+    },
+    {
+      "file": "mobile/01-nhom-drg-truoc-tra-cuu.png",
+      "page": "/nhom-drg",
+      "viewport": "390x844",
+      "overflow_px": 0,
+      "sample_loaded": true,
+      "state": "chua-tra-cuu"
+    },
+    {
+      "file": "mobile/02-nhom-drg-sau-tra-cuu-01000.png",
+      "page": "/nhom-drg",
+      "viewport": "390x844",
+      "overflow_px": 0,
+      "sample_loaded": true,
+      "state": "sau-tra-cuu-01000"
+    },
+    {
+      "file": "mobile/03-nhom-drg-batch.png",
+      "page": "/nhom-drg",
+      "viewport": "390x844",
+      "overflow_px": 0,
+      "sample_loaded": true,
+      "state": "batch"
+    }
+  ],
+  "worst_overflow_px": 0
+}

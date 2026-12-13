@@ -177,6 +177,21 @@ View: không có view vendor nào — cả 4 action view đều trả
 | 45 | `GET SysUser/GetSysUserSelectorTree?...` | (khi mở khóa) | **BLOCKED-JWT** | Như #43. |
 | 46 | `POST SysUser/UpdateUserRole` | (không có nút — chưa làm) | **BLOCKED-JWT** | Đổi vai trò user (cần `UserIdentity` + JWT + antiforgery). Không làm nút giả. |
 
+## 3.3 WebAPI.Manage — DRGGrouper (central API, cổng 8016, dot-86 #90)
+
+Không thuộc controller MRQC Web — endpoint central `DRGGrouperController` gọi
+qua app-token AuthCenter (như các endpoint dot-60/dot-64). Engine `chs_drg_11`
+chạy thật, chỉ trả MÃ nhóm (`mdc`/`adrg`/`drg`) + `status`/`messages` — không
+có tên DRG (377 tên DRG vẫn chặn). Route thật là `DrgGroupByMedRecord` /
+`DrgGroupByMedRecordList`; tên method nghiên cứu `GroupRecord`/`GroupRecordList`
+trả 404 (đã chứng minh ở dot-83), không dùng.
+
+| # | Endpoint | Route Next.js / BFF | Trạng thái | Ghi chú |
+|---|---|---|---|---|
+| 90a | `POST api/DRGGrouper/DrgGroupByMedRecord` | BFF `GET /api/qc/nhom-drg?zyh=` + trang `/nhom-drg` | **DONE** | Probe PASS 2026-12-13: hồ sơ thật 01000 → `status` “无法入组”, `mdc` 0000 / `adrg` 00 / `drg` 0000 (chẩn đoán demo 0.001 không phải mã ICD-10 thật — kết quả trung thực của engine, không phải lỗi); ví dụ vendor 22058878 → MDCH/HC1/HC15. Record dựng live từ `MedicalCenterPatInfo` (srz=zyh) + `MedicalCenterDiaglist`. |
+| 90b | `POST api/DRGGrouper/DrgGroupByMedRecordList` | BFF `GET /api/qc/nhom-drg?batch=1` + section batch ở `/nhom-drg` | **DONE** | Probe PASS 2026-12-13: 2 dòng (01000 → 0000, 22058878 → HC15), đúng thứ tự. Dòng 22058878 là ví dụ mẫu của vendor trong comment controller — UI ghi rõ, không phải hồ sơ thật. |
+| 90c | `POST api/DRGGrouper/DrgGroupByXls` | — (không route) | **DỪNG** | Cần file upload thật — đã DỪNG ở dot-86, không hàm, không route, không trang. |
+
 ## 4. MRQC.API — `Newtouch.MRQC.API` (port 5320, đang SHED)
 
 | # | Endpoint | Trạng thái | Ghi chú |
@@ -191,6 +206,7 @@ View: không có view vendor nào — cả 4 action view đều trả
 | Nhóm | Số lượng | DONE | SHELL | BLOCKED-JWT | BLOCKED-NO-API | BLOCKED-NO-DATA | HARD-BAN |
 |---|---:|---:|---:|---:|---:|---:|---:|
 | Action Web (controller) | 48 (+1 helper `GetMessageSendData` không phải action; +3 endpoint central #47–#49 dot-83) | 9 (#1, #8, #9, #10, #12, #34, #47, #48, #49) | 14 | 12 | 9 | 2 (#16, #18 — tin nhắn #86b) | 2 (#4, #19) |
+| Endpoint DRGGrouper (central 8016, dot-86 #90) | 3 (#90a–#90c) | 2 (#90a, #90b) | 0 | 0 | 0 | 0 | 1 DỪNG (#90c — cần file upload thật) |
 | Endpoint MRQC.API | 4 nhóm (A1–A4) | 0 | 1 (`/cai-dat` shell) | 0* | 2 (A1, A3) | 0 | 1 (A4) |
 | View `.cshtml` | 30 file (19 root + 11 area) | — | — | — | — | — | — |
 
