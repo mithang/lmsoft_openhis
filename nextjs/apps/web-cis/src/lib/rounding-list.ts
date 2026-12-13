@@ -1,0 +1,124 @@
+import type { InHosPatientRow } from './settapi';
+
+/**
+ * Danh sách đi buồng nội trú (rounding list) — tính năng #121 (nghiên
+ * cứu đợt 12 §3 #121). Logic thuần, dễ unit test; không gọi BFF/Sett.API
+ * ở đây.
+ *
+ * Nguồn dữ liệu DUY NHẤT: BFF mới GET /api/cis/danh-sach-noi-tru =
+ * Sett.API 7002 `InHosPatientQuery` không tham số (tokenless) + số y lệnh
+ * dài hạn (`yzlx=cq`, BFF dot-101) đếm theo từng zyh. 1 dòng/BN nội trú.
+ *
+ * GIỚI HẠN THẬT (ghi rõ trên trang, không giấu):
+ * - Demo chỉ 1 BN nội trú và ĐÃ RA VIỆN (zybz=3) — lọc "Đang nằm" rỗng
+ *   thật trên demo, không bịa BN đang nằm.
+ * - KHÔNG có sinh hiệu/lab/xét nghiệm trong danh sách — cột "việc cần
+ *   làm" chỉ có số y lệnh dài hạn + link, không hiện sinh hiệu/lab giả.
+ * - `cw` là mã khu/buồng thô từ Sett.API (vd "01"), KHÔNG phải số giường
+ *   thật (vd 0537 từ E5 `InpatientBaseInfo` — xem tab Nội trú trang
+ *   360°). Không tự suy số giường từ `cw`.
+ * - Tên BN demo còn tiếng Trung (阿炳) — hiển thị thô như #49, không tự dịch.
+ * - Chỉ đọc — không nút kê/sửa/dừng y lệnh, không nút xuất viện/chuyển
+ *   khoa (chờ quyết #1). 15 action còn lại của InpatientListController
+ *   gốc (phí, hoàn phí, trả thuốc, in ấn) vẫn chặn — trang này chỉ làm
+ *   phần danh sách.
+ */
+
+/** 1 dòng trong danh sách đi buồng = dòng census + số y lệnh dài hạn. */
+export interface RoundingRow extends InHosPatientRow {
+  /** Số y lệnh dài hạn đang có (yzlx=cq); null = BFF y-lệnh lỗi, chưa đếm được. */
+  cqCount: number | null;
+}
+
+/** Chuyển 1 dòng census thành dòng rounding list (gắn số y lệnh đã đếm). */
+export function toRoundingRow(row: InHosPatientRow, cqCount: number | null): RoundingRow {
+  return { ...row, cqCount };
+}
+
+/** Trạng thái lọc của danh sách đi buồng: tất cả / đang nằm / đã ra viện. */
+export type RoundingFilter = 'all' | 'in' | 'discharged';
+
+/** Nhãn nút lọc trạng thái (dùng cho cả UI lẫn test). */
+export const ROUNDING_FILTER_LABELS: Record<RoundingFilter, string> = {
+  all: 'Tất cả',
+  in: 'Đang nằm',
+  discharged: 'Đã ra viện',
+};
+
+/**
+ * Trạng thái nội trú của 1 dòng: 'discharged' khi zybz=3 (chuỗi — đã
+ * probe live; chấp nhận cả số 3 phòng khi service trả số), còn lại là
+ * 'in' — cùng định nghĩa với #49 (web-sett in-hos-list.ts).
+ */
+export function roundingStatus(row: InHosPatientRow): 'in' | 'discharged' {
+  return String(row.zybz ?? '') === '3' ? 'discharged' : 'in';
+}
+
+/** Lọc danh sách đi buồng theo trạng thái + khu/buồng (bqmc, '' = tất cả). */
+export function filterRoundingRows(
+  rows: RoundingRow[],
+  status: RoundingFilter,
+  ward: string,
+): RoundingRow[] {
+  let out = rows;
+  if (status === 'discharged') out = out.filter((r) => roundingStatus(r) === 'discharged');
+  else if (status === 'in') out = out.filter((r) => roundingStatus(r) === 'in');
+  if (ward) out = out.filter((r) => (r.bqmc ?? '') === ward);
+  return out;
+}
+
+/** Danh sách khu/buồng (bqmc) distinct, đã sắp xếp — cho ô lọc theo khu. */
+export function wardOptions(rows: RoundingRow[]): string[] {
+  return [...new Set(rows.map((r) => r.bqmc ?? '').filter(Boolean))].sort((a, b) =>
+    a.localeCompare(b, 'vi-VN'),
+  );
+}
+
+/**
+ * Nhãn trạng thái hiển thị cho 1 dòng. Đã ra viện thì ghi rõ "(mã 3)";
+ * đang nằm thì ghi rõ mã zybz thô (không đoán nghĩa mã khác).
+ */
+export function roundingStatusText(row: InHosPatientRow): string {
+  if (String(row.zybz ?? '') === '3') return 'Đã ra viện (mã 3)';
+  if (row.zybz) return `Đang nằm (mã zybz: ${row.zybz})`;
+  return 'Đang nằm';
+}
+
+/** Link sang trang Hồ sơ bệnh nhân 360° #116 (deep-link ?zyh=&xm=). */
+export function patient360Url(row: InHosPatientRow): string {
+  const qs = new URLSearchParams();
+  if (row.zyh) qs.set('zyh', row.zyh);
+  if (row.xm) qs.set('xm', row.xm);
+  const q = qs.toString();
+  return q ? `/ho-so-benh-nhan-360?${q}` : '/ho-so-benh-nhan-360';
+}
+
+/** Link sang trang Y lệnh nội trú của BN đó, tab Dài hạn (dot-101). */
+export function doctorAdviceUrl(row: InHosPatientRow): string {
+  const qs = new URLSearchParams();
+  if (row.zyh) qs.set('zyh', row.zyh);
+  qs.set('yzlx', 'cq');
+  return `/danh-sach-noi-tru/y-lenh?${qs.toString()}`;
+}
+
+/**
+ * Ngày nhập viện dạng hiển thị VN (dd/mm/yyyy). Input gốc dạng
+ * 'YYYY-MM-DD HH:mm:ss' (SQL convert 120); chuỗi khác giữ nguyên văn,
+ * rỗng/null -> '—'. Không tự suy giờ/ngày khác.
+ */
+export function formatRoundingDate(value: string | null | undefined): string {
+  if (!value) return '—';
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(value.trim());
+  if (!m) return value;
+  return `${m[3]}/${m[2]}/${m[1]}`;
+}
+
+/** Ghi chú giới hạn dữ liệu thật hiển thị dưới bảng (1 nguồn duy nhất cho component + test). */
+export const ROUNDING_LIMITS: string[] = [
+  'Trang chỉ đọc — không có nút kê / sửa / dừng y lệnh, không có nút xuất viện / chuyển khoa (chờ quyết #1).',
+  'Demo chỉ có 1 bệnh nhân nội trú và đã ra viện (zybz=3) — lọc "Đang nằm" rỗng thật trên demo, không phải lỗi; không bịa bệnh nhân đang nằm.',
+  'Không có sinh hiệu / lab / xét nghiệm trong danh sách — cột "việc cần làm" chỉ có số y lệnh dài hạn + link, không hiện sinh hiệu/lab giả.',
+  'Cột "Giường" hiện đúng mã khu/buồng thô (cw) từ Sett.API — không phải số giường thật (vd 0537, xem tab Nội trú ở trang Hồ sơ 360°); không tự suy số giường từ mã cw.',
+  'Tên bệnh nhân demo còn tiếng Trung (阿炳) — hiển thị thô, chưa dịch.',
+  '15 action còn lại của InpatientListController gốc (phí nội trú, hoàn phí, trả thuốc, in ấn…) vẫn chặn — trang này chỉ làm phần danh sách.',
+];
