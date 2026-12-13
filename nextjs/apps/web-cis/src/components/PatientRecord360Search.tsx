@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { AppButton } from '@his-next/ui-web';
 import {
@@ -67,11 +67,20 @@ interface DrgPayload {
  * tab đó (link-out kèm mã tra cứu, KHÔNG viết lại trang chi tiết).
  * mzh và zyh là 2 ô nhập riêng — không tự suy zyh từ mzh. E5 yêu cầu cả
  * zyh + xm khớp chính xác nên ô họ tên là bắt buộc khi tra nội trú.
+ * Deep-link (dot-110 #121): mở trang với `?zyh=&xm=` thì tự điền 2 ô
+ * và tự tra cứu 1 lần — để link từ danh sách đi buồng mở thẳng hồ sơ
+ * của BN đó thay vì mở trang trắng.
  */
-export function PatientRecord360Search() {
+export function PatientRecord360Search({
+  initialZyh = '',
+  initialXm = '',
+}: {
+  initialZyh?: string;
+  initialXm?: string;
+} = {}) {
   const [mzh, setMzh] = useState('');
-  const [zyh, setZyh] = useState('');
-  const [xm, setXm] = useState('');
+  const [zyh, setZyh] = useState(initialZyh);
+  const [xm, setXm] = useState(initialXm);
   const [tab, setTab] = useState<Patient360TabId>('treatment');
   const [adviceTab, setAdviceTab] = useState<DoctorAdviceYzlx>('cq');
   const [searched, setSearched] = useState(false);
@@ -83,6 +92,18 @@ export function PatientRecord360Search() {
   const [advice, setAdvice] = useState<TabState<DoctorAdvice[]>>(idleTab());
   const [drg, setDrg] = useState<TabState<DrgPayload>>(idleTab());
   const seqRef = useRef(0);
+  const formRef = useRef<HTMLFormElement>(null);
+  const autoSearchedRef = useRef(false);
+
+  // Deep-link dot-110: đủ zyh + xm từ URL thì tự tra cứu 1 lần khi mở
+  // trang (đi qua đúng onSearch — không fetch riêng). Thiếu 1 trong 2
+  // thì không tự chạy (E5 bắt buộc cả 2 khớp chính xác).
+  useEffect(() => {
+    if (autoSearchedRef.current) return;
+    if (!initialZyh.trim() || !initialXm.trim()) return;
+    autoSearchedRef.current = true;
+    formRef.current?.requestSubmit();
+  }, [initialZyh, initialXm]);
 
   async function fetchTreatment(m: string, seq: number) {
     setTreatment({ status: 'loading', error: null, data: null });
@@ -207,6 +228,7 @@ export function PatientRecord360Search() {
   return (
     <div className="space-y-4">
       <form
+        ref={formRef}
         onSubmit={onSearch}
         className="flex flex-wrap items-end gap-3 rounded-lg border border-slate-200 bg-white p-4"
       >

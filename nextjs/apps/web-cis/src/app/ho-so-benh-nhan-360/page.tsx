@@ -12,8 +12,13 @@ export const dynamic = 'force-dynamic';
  * Bấm 1 dòng trong tab → trang chi tiết đã có của tab đó (link-out kèm mã
  * tra cứu). Trang này không viết lại trang chi tiết nào.
  */
-export default async function PatientRecord360Page() {
+export default async function PatientRecord360Page({
+  searchParams,
+}: {
+  searchParams: Promise<{ zyh?: string; xm?: string }>;
+}) {
   const operator = await requireOperator();
+  const sp = await searchParams;
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Hồ sơ bệnh nhân 360°</h1>
@@ -22,7 +27,7 @@ export default async function PatientRecord360Page() {
         thay vì mở 4 trang rời rạc. Dữ liệu thật qua BFF, chỉ đọc; mỗi tab hiện đúng trạng thái của nó.
       </p>
       <div className="mt-4">
-        <PatientRecord360Search />
+        <PatientRecord360Search initialZyh={sp.zyh} initialXm={sp.xm} />
       </div>
     </Shell>
   );

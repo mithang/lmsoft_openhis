@@ -31,6 +31,18 @@ export function cisApiUrl(): string {
   return v.replace(/\/+$/, '');
 }
 /**
+ * Sett.API — cổng đọc chỉ-đọc (port 7002, dot-110 #121): BFF CIS gọi
+ * `POST api/PatientAnon/InHosPatientQuery` tokenless để lấy danh sách
+ * nội trú (cùng endpoint web-sett đã wire ở #49). Sett.API KHÔNG có auth
+ * middleware — các route PatientAnon đều [IgnoreTokenDecrypt], không yêu
+ * cầu JWT/token (xem web-sett src/lib/settapi.ts).
+ */
+export function settApiUrl(): string {
+  const v = process.env.SETT_API_URL;
+  if (!v) throw new Error('Thiếu env SETT_API_URL (vd http://127.0.0.1:7002)');
+  return v.replace(/\/+$/, '');
+}
+/**
  * Tài khoản dịch vụ cho BFF gọi CIS.API Auth/GetToken (dot-76, đường (b)).
  * Credential chỉ nằm ở env do người triển khai cấp (vd source từ file env
  * mode 600 ngoài repo) — KHÔNG commit, KHÔNG ghi log. BFF tự MD5 mật khẩu
