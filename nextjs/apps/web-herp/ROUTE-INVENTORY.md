@@ -36,7 +36,7 @@
 | BLOCKED-NO-API | Dữ liệu nằm ở DB `NewtouchHIS_herp` / `NewtouchHIS_Base` qua domain service/repo của Herp Web .NET 5236, không có endpoint API nào cho BFF gọi | Chạy lại Herp Web 5236 (quyết RAM/shed) hoặc thêm endpoint vào Herp.API 5336 |
 | HARD-BAN | Bản .NET gốc cũng không làm được / cấm làm | Không mở |
 
-**Phân loại tổng (333 action): DONE 6, SHELL 62, BLOCKED-JWT 1, BLOCKED-NO-API 259, HARD-BAN 5.**
+**Phân loại tổng (333 action): DONE 7, SHELL 62, BLOCKED-JWT 0, BLOCKED-NO-API 259, HARD-BAN 5.** (dot-93: UALogin DONE, xem Lưu ý 3)
 Cách đếm SHELL: 57 action tự viết có `return View(...)` (trừ 6 action DONE/HARD-BAN trong số đó:
 Test/Index, Report×2, Error/HttpError, Home/About, Home/Index) + 5 action `Index`/`Form` kế thừa
 từ `ControllerBase` (Purchase Index/Form, ProductCrkfs Index, ProductType Index, ProductUnit Index).
@@ -72,9 +72,13 @@ Herp.API 5336 cũng không cứu được: chỉ có `Auth/GetToken` (+ `GetToke
 `Default/Query` scaffold (xem §4) — không có endpoint nghiệp vụ kho nào.
 
 **Lưu ý 3 — UALogin:** Herp có action `Login/UALogin` thật (đọc `OperatorModel` từ Redis
-theo `access_token` rồi đổi phiên, giống HOSP/MRMS/OR). Nhận phiên SSO về Next.js vẫn
-BLOCKED-JWT (cần `GetUserInfo` + JWT để xác thực token đó). Portal Next.js đăng nhập
-bằng form riêng qua BFF CheckPwd, không nhận phiên SSO .NET.
+theo `access_token` rồi đổi phiên, giống HOSP/MRMS/OR — `LoginController.cs:91`, NX16-001:
+`RedisHelper.GetString(access_token)`, từ chối `SIDELINED`, kiểm tra UserId/UserCode).
+Ghi chú cũ "nhận phiên SSO về Next.js vẫn BLOCKED-JWT (cần `GetUserInfo` + JWT)" là
+**sai** — đã đính chính ở dot-93: portal Next.js NHẬN phiên SSO qua BFF
+`GET /api/auth/sso-adopt?next=...` (đọc Redis `OHIS:<token>` theo đúng hợp đồng UA +
+mẫu HOSP NX2-002, theo mẫu dot-84 + fix deep link dot-91: middleware rewrite kèm
+header `x-adopt-next`). Portal vẫn đăng nhập được bằng form riêng qua BFF CheckPwd.
 
 **Lưu ý 4 — đổi mật khẩu:** Herp **không có action đổi mật khẩu nào**
 (grep `RevisePassword` trong `Newtouch.HIS.Herp/` = 0 kết quả). Không port form
@@ -230,7 +234,7 @@ Cột “Trạng thái” tóm tắt phân loại của controller; cột “Act
 - **Action:** `Index`, `Default`, `UserOrgChoose`, `SwithOrg`, `About`, `KfChange`, `SwithKf`, `GetNeedDealDiv`, `GetPendingCount`, `GetPsiByKf`, `GetRkCountByLx`, `getmesquery`, `SyncSysConfigParams`
 
 ### Login — area `(root)` (2 action) → Next `/login`
-- **Trạng thái:** DONE 1 (Index → /login, BFF CheckPwd AppId Herp) + BLOCKED-JWT 1 (UALogin — nhận phiên SSO, cần GetUserInfo + JWT)
+- **Trạng thái:** DONE 2 (Index → /login, BFF CheckPwd AppId Herp; UALogin → DONE dot-93, nhận phiên SSO qua BFF `/api/auth/sso-adopt?next=...`, theo mẫu dot-84 + fix deep link dot-91)
 - **Action:** `UALogin`, `Index`
 
 ### Report — area `(root)` (2 action) → Next `/bao-cao`
