@@ -1,0 +1,209 @@
+{
+  "R1-token": {
+    "His.NextJS": {
+      "http": 200,
+      "code": 40004,
+      "msg": "Ứng dụng đích chưa cấp quyền mở quyền (có đăng ký, chưa có friend-relation tới API.Manage)",
+      "gotToken": false
+    },
+    "PDS": {
+      "http": 200,
+      "code": 10000,
+      "gotToken": true
+    },
+    "CIS": {
+      "http": 200,
+      "code": 10000,
+      "gotToken": true
+    },
+    "Sett": {
+      "http": 200,
+      "code": 10000,
+      "gotToken": true
+    },
+    "EMR": {
+      "http": 200,
+      "code": 10000,
+      "gotToken": true
+    },
+    "MRQC": {
+      "http": 200,
+      "code": 10000,
+      "gotToken": true
+    },
+    "HOSP/OR/Herp/Manage/Base/HIS/base.api": {
+      "http": 200,
+      "code": 40004,
+      "msg": "Không tìm thấy ứng dụng xin cấp quyền",
+      "gotToken": false
+    }
+  },
+  "ep01-medicine-list-CIS.json": {
+    "http": 200,
+    "code": 10000,
+    "msg": "",
+    "n": 300
+  },
+  "ep01-medicine-list-PDS.json": {
+    "http": 200,
+    "code": 10000,
+    "msg": "",
+    "n": 300
+  },
+  "ep02-medicine-list-kw-CIS.json": {
+    "http": 200,
+    "code": 10000,
+    "msg": "",
+    "n": 4
+  },
+  "ep02-medicine-list-kw-PDS.json": {
+    "http": 200,
+    "code": 10000,
+    "msg": "",
+    "n": 4
+  },
+  "ep03-medicine-page-CIS.json": {
+    "http": 200,
+    "code": 10000,
+    "msg": "",
+    "n": {
+      "rows": 20,
+      "total": 300
+    }
+  },
+  "ep03-medicine-page-PDS.json": {
+    "http": 200,
+    "code": 10000,
+    "msg": "",
+    "n": {
+      "rows": 20,
+      "total": 300
+    }
+  },
+  "ep04-medicine-page-p2-CIS.json": {
+    "http": 200,
+    "code": 10000,
+    "msg": "",
+    "n": {
+      "rows": 20,
+      "total": 300
+    }
+  },
+  "ep04-medicine-page-p2-PDS.json": {
+    "http": 200,
+    "code": 10000,
+    "msg": "",
+    "n": {
+      "rows": 20,
+      "total": 300
+    }
+  },
+  "ep05-charge-category-CIS.json": {
+    "http": 200,
+    "code": 10000,
+    "msg": "",
+    "n": 57
+  },
+  "ep05-charge-category-PDS.json": {
+    "http": 200,
+    "code": 10000,
+    "msg": "",
+    "n": 57
+  },
+  "ep06-charge-item-list-CIS.json": {
+    "http": 200,
+    "code": 10000,
+    "msg": "",
+    "n": 0
+  },
+  "ep06-charge-item-list-PDS.json": {
+    "http": 200,
+    "code": 10000,
+    "msg": "",
+    "n": 0
+  },
+  "ep07-charge-item-page-CIS.json": {
+    "http": 200,
+    "code": 10000,
+    "msg": "",
+    "n": {
+      "rows": 20,
+      "total": 23949
+    }
+  },
+  "ep07-charge-item-page-PDS.json": {
+    "http": 200,
+    "code": 10000,
+    "msg": "",
+    "n": {
+      "rows": 20,
+      "total": 23949
+    }
+  },
+  "ep08-material-list-CIS.json": {
+    "http": 200,
+    "code": 10000,
+    "msg": "",
+    "n": 0
+  },
+  "ep08-material-list-PDS.json": {
+    "http": 200,
+    "code": 10000,
+    "msg": "",
+    "n": 0
+  },
+  "ep09-material-page-CIS.json": {
+    "http": 200,
+    "code": 10000,
+    "msg": "",
+    "n": {
+      "rows": 0,
+      "total": 0
+    }
+  },
+  "ep09-material-page-PDS.json": {
+    "http": 200,
+    "code": 10000,
+    "msg": "",
+    "n": {
+      "rows": 0,
+      "total": 0
+    }
+  },
+  "ep10-charge-item-kw-CIS.json": {
+    "http": 200,
+    "code": 10000,
+    "msg": "",
+    "n": 0
+  },
+  "ep10-charge-item-kw-PDS.json": {
+    "http": 200,
+    "code": 10000,
+    "msg": "",
+    "n": 0
+  },
+  "ep11-material-kw-CIS.json": {
+    "http": 200,
+    "code": 10000,
+    "msg": "",
+    "n": 0
+  },
+  "ep11-material-kw-PDS.json": {
+    "http": 200,
+    "code": 10000,
+    "msg": "",
+    "n": 0
+  },
+  "ep12-charge-list-kw-cn.json": {
+    "http": 200,
+    "code": 10000,
+    "msg": "",
+    "n": 72
+  },
+  "ep13-charge-category-kw.json": {
+    "http": 200,
+    "code": 10000,
+    "msg": "",
+    "n": 54
+  }
+}

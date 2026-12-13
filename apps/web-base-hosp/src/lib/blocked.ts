@@ -30,6 +30,14 @@
  *   giường (chuyển/đặt/khóa, `Ward/UpdateBedOccupy`) vẫn chặn, chờ quyết #1
  *   (mục `ward-bed-write` dưới đây). KHÔNG có endpoint đọc trạng thái giường
  *   / tổng số giường — xem ROUTE-INVENTORY.md §2.
+ * - NGOẠI LỆ ĐÃ MỞ (dot-81): phần ĐỌC danh mục thuốc / nhóm thu phí / hạng mục
+ *   thu phí / vật tư qua WebAPI.Manage 8016 `BaseData/*` bằng app-token
+ *   AuthCenter (AppId `PDS` → `API.Manage`, tái dùng tạm vì `His.NextJS`
+ *   chưa có friend-relation tới `API.Manage` — phương án đúng lâu dài là cấp
+ *   friend-relation, quyết admin/vendor, KHÔNG tự ghi DB). Phần GHI
+ *   (thêm/sửa/xóa thuốc, hạng mục, vật tư) vẫn chặn, chờ quyết #1.
+ *   KHÔNG dùng HOSP.API `Medicine/Get`, `MedicineFormulation/Get`,
+ *   `ChargeCategory/Get` (scaffold hardcode "value1"/"value2", không đọc DB).
  */
 
 export type BlockKind = 'BLOCKED-JWT' | 'BLOCKED-NO-API' | 'HARD-BAN';
@@ -126,7 +134,7 @@ export const BLOCKED_INTEGRATIONS: BlockedIntegration[] = [
     name: 'Dữ liệu danh mục quản trị (60 class controller: tổ chức, khoa/phòng, nhân viên, vai trò/quyền, thuốc, thanh toán, phục hồi, sản phẩm...)',
     endpoint: '*/GetGridJson + GetFormJson + SubmitForm + DeleteForm → repository/domain service Base HOSP 5233',
     kind: 'BLOCKED-NO-API',
-    unlock: NO_API_UNLOCK,
+    unlock: `${NO_API_UNLOCK} Ngoại lệ đã mở ở dot-81: phần ĐỌC danh mục thuốc / nhóm thu phí / hạng mục thu phí / vật tư qua WebAPI.Manage 8016 BaseData (app-token PDS → API.Manage); phần GHI của các danh mục này vẫn chặn, chờ quyết #1.`,
   },
   {
     id: 'unique-value',
