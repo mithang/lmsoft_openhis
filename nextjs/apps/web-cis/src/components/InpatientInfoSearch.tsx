@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { AppButton } from '@his-next/ui-web';
 
 /** 1 bệnh nhân nội trú đã strip sfzh + cardno (xem lib/cis-api.ts publicInpatientBaseInfo). */
@@ -57,21 +57,20 @@ function field(label: string, value: unknown, testId?: string) {
  * zyh=@zyh AND xm=@xm) → BFF /api/cis/inpatient-info → CIS.API
  * PatInfo/InpatientBaseInfo. Chỉ đọc; đủ 4 trạng thái loading / không tìm
  * thấy / lỗi / có dữ liệu. Số CCCD sfzh đã strip ở BFF, không hiển thị.
+ * `initialZyh`/`initialXm` (dot-108): link-out từ trang Hồ sơ bệnh nhân
+ * 360° — đủ cả 2 thì tự tra cứu ngay khi mở trang; không có thì giữ hành vi cũ.
  */
-export function InpatientInfoSearch() {
-  const [zyh, setZyh] = useState('');
-  const [xm, setXm] = useState('');
+export function InpatientInfoSearch({ initialZyh, initialXm }: { initialZyh?: string; initialXm?: string }) {
+  const [zyh, setZyh] = useState(initialZyh ?? '');
+  const [xm, setXm] = useState(initialXm ?? '');
   const [row, setRow] = useState<InpatientRow | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [searched, setSearched] = useState(false);
   const seqRef = useRef(0);
+  const didAutoSearch = useRef(false);
 
-  async function onSearch(e: React.FormEvent) {
-    e.preventDefault();
-    const z = zyh.trim();
-    const x = xm.trim();
-    if (!z || !x) return;
+  async function searchWith(z: string, x: string) {
     const seq = ++seqRef.current;
     setLoading(true);
     setError(null);
@@ -95,6 +94,22 @@ export function InpatientInfoSearch() {
     } finally {
       if (seq === seqRef.current) setLoading(false);
     }
+  }
+
+  useEffect(() => {
+    if (initialZyh?.trim() && initialXm?.trim() && !didAutoSearch.current) {
+      didAutoSearch.current = true;
+      void searchWith(initialZyh.trim(), initialXm.trim());
+    }
+    // Chỉ chạy 1 lần lúc mở trang (deep-link) — không chạy lại khi gõ.
+  }, []);
+
+  async function onSearch(e: React.FormEvent) {
+    e.preventDefault();
+    const z = zyh.trim();
+    const x = xm.trim();
+    if (!z || !x) return;
+    await searchWith(z, x);
   }
 
   return (

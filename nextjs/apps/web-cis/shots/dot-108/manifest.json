@@ -1,0 +1,16 @@
+[
+  {
+    "file": "login-desktop.png",
+    "url": "http://127.0.0.1:3632/login",
+    "viewport": "1440x900",
+    "overflow_px": 0,
+    "console_errors": []
+  },
+  {
+    "file": "login-mobile.png",
+    "url": "http://127.0.0.1:3632/login",
+    "viewport": "390x844",
+    "overflow_px": 0,
+    "console_errors": []
+  }
+]

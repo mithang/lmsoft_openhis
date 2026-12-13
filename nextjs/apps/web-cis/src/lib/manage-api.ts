@@ -486,3 +486,117 @@ export async function getDoctorAdvice(
     organizeId,
   );
 }
+
+// ---------------------------------------------------------------------------
+// Nhóm DRG — dot-108 #116 (DRGGrouper, engine chs_drg_11). Sao chép đúng
+// mẫu dot-86 web-mrqc (lib/manage-api.ts + lib/drg-group.ts): route THẬT là
+// `DrgGroupByMedRecord` — tên method nghiên cứu `GroupRecord` trả 404
+// (đã chứng minh ở dot-83), KHÔNG dùng. Probe PASS dot-86 + probe-gate
+// dot-108 (2026-12-13): hồ sơ thật 01000 → status "无法入组",
+// mdc 0000/adrg 00/drg 0000 (chẩn đoán demo 0.001 không phải mã ICD-10 thật
+// nên engine không vào được nhóm — kết quả trung thực của engine, không
+// phải lỗi). Chỉ hiện MÃ nhóm do engine trả — KHÔNG có tên DRG, KHÔNG tự
+// dịch status/messages (chuỗi engine tiếng Trung giữ nguyên văn).
+// ---------------------------------------------------------------------------
+
+/** #1 — DS bệnh nhân trung tâm (MedicalCenterPatInfo, 1 dòng demo zyh 01000). */
+export const CenterPatientSchema = z
+  .object({
+    DeptCode: nullableStr,
+    DeptName: nullableStr,
+    BedCode: nullableStr,
+    BedName: nullableStr,
+    Xm: nullableStr,
+    Sex: z.union([z.string(), z.number()]).nullable().optional(),
+    Age: nullableStr,
+    Ryrq: nullableStr,
+    Cyrq: nullableStr,
+    HealthCardNo: nullableStr,
+    Zyh: nullableStr,
+    Fylb: nullableStr,
+    TotalFee: z.union([z.string(), z.number()]).nullable().optional(),
+    RyysGh: nullableStr,
+    Zyys: nullableStr,
+    Zzys1: nullableStr,
+    Zrys: nullableStr,
+    Sfzh: nullableStr,
+    Csrq: nullableStr,
+    Csd: nullableStr,
+    Lxrxm: nullableStr,
+    Lxrdh: nullableStr,
+    Lxrdz: nullableStr,
+    Gzdwjdz: nullableStr,
+    Bazt: nullableStr,
+    Ylzh: nullableStr,
+    Sbkh: nullableStr,
+  })
+  .passthrough();
+export type CenterPatient = z.infer<typeof CenterPatientSchema>;
+
+/** #2 — Chẩn đoán (MedicalCenterDiaglist, 1 dòng demo: Zddm 0.001). */
+export const CenterDiagSchema = z
+  .object({
+    Zyh: nullableStr,
+    ZdOrder: z.union([z.string(), z.number()]).nullable().optional(),
+    ZdType: z.union([z.string(), z.number()]).nullable().optional(),
+    Zddm: nullableStr,
+    Zdmc: nullableStr,
+    Zdrq: nullableStr,
+    Zdys: nullableStr,
+  })
+  .passthrough();
+export type CenterDiag = z.infer<typeof CenterDiagSchema>;
+
+export interface CenterPatientQuery {
+  brbz: string;
+  ksrq: string;
+  jsrq: string;
+  srz: string;
+}
+
+export async function getCenterPatients(q: CenterPatientQuery, organizeId: string): Promise<CenterPatient[]> {
+  return callManage('/api/MedicalBl/MedicalCenterPatInfo', q, z.array(CenterPatientSchema), organizeId);
+}
+
+export async function getCenterDiaglist(zyh: string, organizeId: string): Promise<CenterDiag[]> {
+  return callManage('/api/MedicalBl/MedicalCenterDiaglist', { zyh }, z.array(CenterDiagSchema), organizeId);
+}
+
+/** Record đầu vào engine DRG — khớp đúng field payload đã probe (dot-86). */
+export const DrgMedRecordSchema = z.object({
+  Index: z.string(),
+  gender: z.string(),
+  age: z.number(),
+  ageDay: z.number(),
+  weight: z.number(),
+  dept: z.string(),
+  inHospitalTime: z.number(),
+  leavingType: z.string(),
+  zdList: z.array(z.string()),
+  ssList: z.array(z.string()),
+  remark: z.string(),
+  version: z.string(),
+});
+export type DrgMedRecord = z.infer<typeof DrgMedRecordSchema>;
+
+/**
+ * Kết quả 1 dòng engine trả — khớp đúng field response thật đã probe
+ * (90-group-real.json). `record` luôn null ở probe.
+ */
+export const DrgGroupResultSchema = z
+  .object({
+    Index: z.string(),
+    status: z.string(),
+    messages: z.array(z.string()),
+    mdc: z.string(),
+    adrg: z.string(),
+    drg: z.string(),
+    record: z.unknown().nullable(),
+  })
+  .passthrough();
+export type DrgGroupResult = z.infer<typeof DrgGroupResultSchema>;
+
+/** Nhóm DRG 1 hồ sơ: POST api/DRGGrouper/DrgGroupByMedRecord. */
+export async function groupByMedRecord(record: DrgMedRecord, organizeId: string): Promise<DrgGroupResult> {
+  return callManage('/api/DRGGrouper/DrgGroupByMedRecord', record, DrgGroupResultSchema, organizeId);
+}

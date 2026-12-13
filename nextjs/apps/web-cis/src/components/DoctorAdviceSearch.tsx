@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { AppButton } from '@his-next/ui-web';
 import {
   DOCTOR_ADVICE_TABS,
@@ -27,10 +27,13 @@ export function adviceTime(v: string | null | undefined): string {
  * `GetDoctorAdviceRecore`. Chỉ đọc; không nút kê/sửa/dừng y lệnh.
  * Lọc trạng thái là trục chính (pattern Willow/MAR): lọc BFF-side trên
  * dữ liệu 1 tab đã lấy về (select "Tất cả trạng thái" + 5 trạng thái Yzzt).
+ * `initialZyh`/`initialYzlx` (dot-108): link-out từ trang Hồ sơ bệnh nhân
+ * 360° — có zyh thì tự tra cứu ngay khi mở trang (đúng tab loại đã chọn);
+ * không có thì giữ hành vi cũ.
  */
-export function DoctorAdviceSearch() {
-  const [zyh, setZyh] = useState('');
-  const [tab, setTab] = useState<DoctorAdviceYzlx>('cq');
+export function DoctorAdviceSearch({ initialZyh, initialYzlx }: { initialZyh?: string; initialYzlx?: DoctorAdviceYzlx }) {
+  const [zyh, setZyh] = useState(initialZyh ?? '');
+  const [tab, setTab] = useState<DoctorAdviceYzlx>(initialYzlx ?? 'cq');
   const [status, setStatus] = useState<string>('all');
   const [rows, setRows] = useState<DoctorAdvice[]>([]);
   const [loading, setLoading] = useState(false);
@@ -38,6 +41,7 @@ export function DoctorAdviceSearch() {
   const [searched, setSearched] = useState(false);
   const [searchedZyh, setSearchedZyh] = useState('');
   const seqRef = useRef(0);
+  const didAutoSearch = useRef(false);
 
   async function fetchTab(z: string, t: DoctorAdviceYzlx, seq: number) {
     setLoading(true);
@@ -71,6 +75,15 @@ export function DoctorAdviceSearch() {
     setSearchedZyh(z);
     void fetchTab(z, tab, ++seqRef.current);
   }
+
+  useEffect(() => {
+    if (initialZyh?.trim() && !didAutoSearch.current) {
+      didAutoSearch.current = true;
+      setSearchedZyh(initialZyh.trim());
+      void fetchTab(initialZyh.trim(), initialYzlx ?? 'cq', ++seqRef.current);
+    }
+    // Chỉ chạy 1 lần lúc mở trang (deep-link) — không chạy lại khi gõ.
+  }, []);
 
   function onTab(t: DoctorAdviceYzlx) {
     setTab(t);
