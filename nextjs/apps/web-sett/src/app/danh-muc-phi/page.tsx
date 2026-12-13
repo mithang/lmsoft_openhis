@@ -1,12 +1,16 @@
 import { Shell } from '@/components/Shell';
-import { BlockedActionForm } from '@/components/BlockedActionForm';
-import { BlockedPanel } from '@/components/BlockedPanel';
+import { ChargeItemCatalog } from '@/components/ChargeItemCatalog';
 import { requireOperator } from '@/lib/require-operator';
 
 export const dynamic = 'force-dynamic';
 
 /**
- * /danh-muc-phi — Danh mục phí / Giá dịch vụ.
+ * /danh-muc-phi — Danh mục phí / Giá dịch vụ (dot-116 #128, lấp stub cũ).
+ * Dữ liệu thật qua BFF /api/danh-muc/phi ← WebAPI.Manage 8016
+ * `GetChargeItemPage` (app-token His.NextJS → API.Manage), phân trang
+ * server-side + tìm kiếm. Chỉ đọc — thêm/sửa giá chờ quyết ghi #1.
+ * Cùng mã phí có thể lặp nhiều dòng do join loại đại loại (dllx);
+ * tên khoản phí chưa dịch hiển thị nguyên văn.
  * Gốc .NET: SysChargeItemController.
  */
 export default async function Page() {
@@ -14,21 +18,12 @@ export default async function Page() {
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Danh mục phí / Giá dịch vụ</h1>
-      <p className="mt-1 text-sm text-slate-600">Danh mục phí / giá dịch vụ khám chữa bệnh (SysChargeItem / SysChargeCategory / SysChargeClassify).</p>
-      <BlockedPanel
-        kind="BLOCKED-NO-API"
-        title="Chưa tải được dữ liệu"
-        endpoint="DB Sett nội bộ — SysChargeItem (danh mục phí) (chỉ Sett Web 5221 đọc được)"
-        unlock="Chạy lại Sett Web 5221 (quyết RAM/shed) hoặc thêm endpoint viện phí vào Sett.API 7002."
-      />
-      <BlockedActionForm
-        fields={[{"name": "sfxmmc", "label": "Tên khoản phí (sfxmmc)", "type": "text"}, {"name": "sfdl", "label": "Phân loại lớn (sfdl)", "type": "text"}, {"name": "sfxm", "label": "Mã khoản phí (sfxm)", "type": "text"}]}
-        submitLabel="Tra cứu"
-        kind="BLOCKED-NO-API"
-        endpoint="DB Sett nội bộ — SysChargeItem (danh mục phí) (chỉ Sett Web 5221 đọc được)"
-        unlock="Chạy lại Sett Web 5221 (quyết RAM/shed) hoặc thêm endpoint viện phí vào Sett.API 7002."
-        hint="Form nhập đúng tên field gốc .NET; submit chỉ hiển thị trạng thái chặn thật, không gửi dữ liệu đi đâu."
-      />
+      <p className="mt-1 mb-4 text-sm text-slate-600">
+        Danh mục phí / giá dịch vụ khám chữa bệnh (dữ liệu thật, phân trang phía máy chủ). Trang
+        chỉ đọc — thêm/sửa giá chờ quyết mở khóa ghi. Cùng một mã phí có thể xuất hiện nhiều dòng
+        theo loại đại loại (dllx); tên khoản phí chưa dịch được hiển thị nguyên văn.
+      </p>
+      <ChargeItemCatalog />
     </Shell>
   );
 }

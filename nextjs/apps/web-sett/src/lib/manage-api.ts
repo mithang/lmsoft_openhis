@@ -1,0 +1,197 @@
+import { z } from 'zod';
+import { ApiClient } from '@his-next/api-client';
+import { authCenterUrl, manageApiUrl } from './env';
+
+/**
+ * Client BFF gọi WebAPI.Manage 8016 (`BaseData`) — dot-116 #128, CHỈ ĐỌC.
+ * Danh mục phí / giá dịch vụ cho portal Sett, copy RÚT GỌN từ
+ * web-base-hosp/src/lib/manage-api.ts (dot-81) — chỉ phần hạng mục thu phí.
+ *
+ * Luồng xác thực (probe research-14 14f, 2026-12-14): AuthCenter 8015
+ * `POST /api/Auth/GetAppToken` `{AppId:"His.NextJS", Data:"API.Manage"}`
+ * → app-token (JWT, TTL 1h; friend His.NextJS→API.Manage đã đăng ký
+ * 2026-12-13). Token CHỈ giữ trong bộ nhớ server, KHÔNG ghi file/log,
+ * KHÔNG trả ra browser. Envelope gửi 8016: `{AppId, OrganizeId,
+ * Timestamp:"yyyy-MM-dd HH:mm:ss", Data:{...}}` + Bearer token.
+ *
+ * GIỚI HẠN THẬT (probe + dot-81, KHÔNG bịa):
+ * - `GetChargeItemPage` total 23949 demo → BẮT BUỘC phân trang
+ *   server-side + tìm kiếm, không tải hết về browser. Keyword khớp
+ *   tên/mã phía API (keyword "门诊" → 72 dòng, dot-81 verify live).
+ * - Cùng `sfxmCode` có thể lặp nhiều dòng do join nhiều `dllx`
+ *   (vd 20240613 → 5 dòng) — UI hiển thị trung thực từng dòng kèm
+ *   cột dllx, KHÔNG tự khử trùng.
+ * - Tên khoản phí `sfxmmc` demo còn tiếng Trung — hiển thị nguyên văn,
+ *   không tự dịch. Thêm/sửa phí chờ quyết mở khóa ghi #1.
+ */
+
+/** AppId BFF His.NextJS — friend → API.Manage (đăng ký 2026-12-13). */
+export const MANAGE_APP_ID = 'His.NextJS';
+/** Target token cho WebAPI.Manage. */
+export const MANAGE_TOKEN_TARGET = 'API.Manage';
+/** Tổ chức demo — fallback khi session thiếu organizeId/topOrganizeId. */
+export const DEMO_ORGANIZE_ID = '6d5752a7-234a-403e-aa1c-df8b45d3469f';
+
+const AppTokenSchema = z.object({ Token: z.string().min(1) }).passthrough();
+
+let _authClient: ApiClient | null = null;
+function authClient(): ApiClient {
+  _authClient ??= new ApiClient({ baseUrl: authCenterUrl(), timeoutMs: 15000, maxRetries: 1 });
+  return _authClient;
+}
+
+let _manageClient: ApiClient | null = null;
+function manageClient(): ApiClient {
+  _manageClient ??= new ApiClient({ baseUrl: manageApiUrl(), timeoutMs: 30000, maxRetries: 1 });
+  return _manageClient;
+}
+
+/** Đọc `exp` (giây epoch) từ payload JWT — chỉ đọc hạn để xin lại, KHÔNG verify chữ ký. */
+export function decodeJwtExp(token: string): number | null {
+  try {
+    const parts = token.split('.');
+    if (parts.length !== 3 || !parts[1]) return null;
+    const payload = JSON.parse(
+      Buffer.from(parts[1].replace(/-/g, '+').replace(/_/g, '/'), 'base64').toString('utf8'),
+    ) as { exp?: unknown };
+    return typeof payload.exp === 'number' ? payload.exp : null;
+  } catch {
+    return null;
+  }
+}
+
+interface CachedAppToken {
+  token: string;
+  expiresAtMs: number;
+}
+let cachedAppToken: CachedAppToken | null = null;
+
+/** App-token target API.Manage; tự xin lại khi hết hạn (theo `exp`, xin lại trước 60s). */
+export async function getManageAppToken(): Promise<string> {
+  if (cachedAppToken && cachedAppToken.expiresAtMs - Date.now() > 60_000) return cachedAppToken.token;
+  const res = await authClient().post(
+    '/api/Auth/GetAppToken',
+    { AppId: MANAGE_APP_ID, Data: MANAGE_TOKEN_TARGET },
+    AppTokenSchema,
+  );
+  const exp = decodeJwtExp(res.Token);
+  cachedAppToken = { token: res.Token, expiresAtMs: exp ? exp * 1000 : Date.now() + 60_000 };
+  return res.Token;
+}
+
+/** Timestamp envelope vendor: "yyyy-MM-dd HH:mm:ss" (đúng format probe đã gọi thành công). */
+export function formatManageTimestamp(d = new Date()): string {
+  const p = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
+}
+
+/** Envelope `RequestBus<T>` gửi WebAPI.Manage. */
+export function manageEnvelope<T>(data: T, organizeId: string) {
+  return { AppId: MANAGE_APP_ID, OrganizeId: organizeId, Timestamp: formatManageTimestamp(), Data: data };
+}
+
+// ---------------------------------------------------------------------------
+// Schemas — khớp field response thật đã probe (14f). Mọi field
+// nullable/optional + `.passthrough()`; chỉ khai field dùng tới.
+// ---------------------------------------------------------------------------
+
+const optStr = z.string().nullable().optional();
+const optNum = z.number().nullable().optional();
+
+/** 1 hạng mục thu phí — SysChargeItemVO, GetChargeItemPage (total 23949). */
+export const ChargeItemSchema = z
+  .object({
+    sfxmId: optNum,
+    sfxmCode: optStr,
+    sfxmmc: optStr,
+    sfdlCode: optStr,
+    py: optStr,
+    dw: optStr,
+    dj: optNum,
+    zfbl: optNum,
+    zfxz: optStr,
+    mzzybz: optStr,
+    sfbz: optStr,
+    ybdm: optStr,
+    gg: optStr,
+    sccj: optStr,
+    dllx: optStr,
+  })
+  .passthrough();
+export type ChargeItem = z.infer<typeof ChargeItemSchema>;
+
+const PageDataSchema = <T extends z.ZodTypeAny>(rowSchema: T) =>
+  z.object({ rows: z.array(rowSchema).nullable().optional(), total: z.number().int().nonnegative() }).passthrough();
+
+export interface CatalogPage<T> {
+  rows: T[];
+  total: number;
+  page: number;
+  pageSize: number;
+  totalPages: number;
+}
+
+// ---------------------------------------------------------------------------
+// Hàm thuần (unit-test được).
+// ---------------------------------------------------------------------------
+
+/** Kiểm tra + chuẩn hóa page/pageSize query (page 1-based, pageSize 1–100). Sai → throw (BFF trả 400). */
+export function parsePageParams(searchParams: URLSearchParams): { page: number; pageSize: number } {
+  const rawPage = searchParams.get('page');
+  const rawSize = searchParams.get('pageSize');
+  const page = rawPage === null ? 1 : Number(rawPage);
+  const pageSize = rawSize === null ? 20 : Number(rawSize);
+  if (!Number.isInteger(page) || page < 1) throw new Error('Tham số page không hợp lệ (phải là số nguyên ≥ 1)');
+  if (!Number.isInteger(pageSize) || pageSize < 1 || pageSize > 100)
+    throw new Error('Tham số pageSize không hợp lệ (phải là số nguyên 1–100)');
+  return { page, pageSize };
+}
+
+/** Offset 0-based cho action Page từ page 1-based. */
+export function pageOffset(page: number, pageSize: number): number {
+  return (page - 1) * pageSize;
+}
+
+/** Gói kết quả Page thành CatalogPage (totalPages ≥ 1 kể cả total 0). */
+export function toCatalogPage<T>(rows: T[], total: number, page: number, pageSize: number): CatalogPage<T> {
+  return { rows, total, page, pageSize, totalPages: Math.max(1, Math.ceil(total / pageSize)) };
+}
+
+/** Body Data cho GetChargeItemPage: keyword qua queryParams.keyword. */
+export function buildChargeItemPageQuery(keyword: string, page: number, pageSize: number) {
+  const kw = keyword.trim();
+  return {
+    offset: pageOffset(page, pageSize),
+    limit: pageSize,
+    queryParams: kw ? { keyword: kw } : {},
+  };
+}
+
+/** Nhãn ngoại/nội trú từ mzzybz: 0 chung / 1 ngoại trú / 2 nội trú; khác → mã gốc. */
+export function mzzybzLabel(code: string | null | undefined): string {
+  if (code === '0') return 'Chung (ngoại + nội trú)';
+  if (code === '1') return 'Ngoại trú';
+  if (code === '2') return 'Nội trú';
+  return code ? `Mã ${code} (chưa xác minh ý nghĩa)` : 'Chưa có dữ liệu';
+}
+
+// ---------------------------------------------------------------------------
+// Gọi WebAPI.Manage 8016 (qua app-token His.NextJS).
+// ---------------------------------------------------------------------------
+
+/** Trang hạng mục thu phí — GetChargeItemPage (phân trang server-side, total 23949 demo). */
+export async function getChargeItemPage(
+  organizeId: string,
+  opts: { keyword?: string; page?: number; pageSize?: number } = {},
+): Promise<CatalogPage<ChargeItem>> {
+  const page = opts.page ?? 1;
+  const pageSize = opts.pageSize ?? 20;
+  const token = await getManageAppToken();
+  const data = await manageClient().post(
+    '/api/BaseData/GetChargeItemPage',
+    manageEnvelope(buildChargeItemPageQuery(opts.keyword ?? '', page, pageSize), organizeId),
+    PageDataSchema(ChargeItemSchema),
+    { headers: { Authorization: `Bearer ${token}` } },
+  );
+  return toCatalogPage(data.rows ?? [], data.total, page, pageSize);
+}

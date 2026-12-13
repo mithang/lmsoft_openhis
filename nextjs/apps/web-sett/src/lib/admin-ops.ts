@@ -99,9 +99,17 @@ export const DepartmentSchema = z
     code: optStr,
     name: optStr,
     organizeId: optStr,
+    topOrganizeId: optStr,
     parentId: optStr,
     py: optStr,
     zt: looseStr,
+    // Field hiển thị danh mục khoa (dot-116 #128, probe 14e): mã BHYT,
+    // khoa thực hiện/điều trị, ngoại-nội trú, khoa cấp cứu.
+    ybksbm: optStr,
+    zxks: looseStr,
+    zlks: looseStr,
+    mzzybz: looseStr,
+    yjbz: looseStr,
   })
   .passthrough();
 export type Department = z.infer<typeof DepartmentSchema>;
