@@ -1,0 +1,105 @@
+import { z } from 'zod';
+
+/**
+ * Khu bệnh / quan hệ khoa–khu CHỈ-ĐỌC — dot-117 (#130, CIS), lấp stub
+ * `/quan-ly-giuong`. Mẫu HOSP `ward-bed.ts` (dot-71/78) rút gọn: chỉ 2
+ * endpoint BaseAPI bằng app-token His.NextJS → HIS.BaseAPI qua helper
+ * `fetchCatalog` sẵn có của CIS (dot-112) ở BFF route, KHÔNG xin token riêng.
+ * File này client-safe (chỉ schema + hàm thuần) để WardBedClient import được.
+ *
+ * Probe thật 2026-12-14 (hidden_files/dot-117-probe/probe.json):
+ * - `POST api/organize/GetsysPatiAreaList` → code 10000, 3 khu
+ *   (00000012 Khu 1 Khoa Noi, 00000014 Khu 1 Khoa Ngoai,
+ *   00000015 Khu 1 Khoa Y hoc co truyen), field bqId/bqCode/bqmc/
+ *   organizeId/py/zt.
+ * - `POST api/organize/GetsysWardDeptRelation` → code 10000, 4 quan hệ
+ *   khoa–khu, field ks/ksmc/kspy/bq/bqmc/bqpy (kspy/bqpy null thật).
+ *   Endpoint chỉ nhận OrganizeId, KHÔNG lọc theo DeptId (lệch vendor
+ *   đã xác nhận ở dot-78) — BFF lọc phía client khi cần.
+ *
+ * GIỚI HẠN THẬT: 2 endpoint này KHÔNG trả tổng số giường, giường
+ * trống/đã dùng hay trạng thái giường — trang KHÔNG suy diễn các số
+ * đó. Chuyển/thêm/sửa giường + mức phí giường là thao tác ghi, chờ
+ * quyết mở khóa ghi (#1); cột BedNo còn thiếu cũng là quyết chờ user.
+ */
+
+const looseStr = z.union([z.string(), z.number(), z.boolean()]).nullable().optional();
+const optStr = z.string().nullable().optional();
+const optNum = z.number().nullable().optional();
+
+/** 1 khu bệnh — GetsysPatiAreaList, 3 dòng probe dot-117. */
+export const PatiAreaSchema = z
+  .object({
+    bqId: optNum,
+    bqCode: optStr,
+    bqmc: optStr,
+    organizeId: optStr,
+    py: optStr,
+    zt: looseStr,
+  })
+  .passthrough();
+export type PatiArea = z.infer<typeof PatiAreaSchema>;
+
+/** 1 quan hệ khoa–khu — GetsysWardDeptRelation, 4 dòng probe dot-117. */
+export const WardDeptRelationSchema = z
+  .object({
+    ks: optStr,
+    ksmc: optStr,
+    kspy: optStr,
+    bq: optStr,
+    bqmc: optStr,
+    bqpy: optStr,
+  })
+  .passthrough();
+export type WardDeptRelation = z.infer<typeof WardDeptRelationSchema>;
+
+
+// ---------------------------------------------------------------------------
+// Hàm thuần (unit-test được): nhóm khoa theo khu, lọc theo khu/từ khóa.
+// ---------------------------------------------------------------------------
+
+export interface AreaWithDepts {
+  area: PatiArea;
+  relations: WardDeptRelation[];
+}
+
+/** Gắn quan hệ khoa–khu vào từng khu theo mã khu (`bq` = `bqCode`). */
+export function groupRelationsByArea(
+  areas: PatiArea[],
+  relations: WardDeptRelation[],
+): AreaWithDepts[] {
+  return areas.map((area) => ({
+    area,
+    relations: relations.filter((r) => (r.bq ?? '') === (area.bqCode ?? '')),
+  }));
+}
+
+/** Quan hệ thuộc khu không có trong danh sách khu (dữ liệu lệch, hiện rõ). */
+export function orphanRelations(
+  areas: PatiArea[],
+  relations: WardDeptRelation[],
+): WardDeptRelation[] {
+  const codes = new Set(areas.map((a) => a.bqCode ?? ''));
+  return relations.filter((r) => !codes.has(r.bq ?? ''));
+}
+
+/** Lọc quan hệ theo mã khu; `areaCode=null` = tất cả các khu. */
+export function filterRelationsByArea(
+  relations: WardDeptRelation[],
+  areaCode: string | null,
+): WardDeptRelation[] {
+  if (!areaCode) return relations;
+  return relations.filter((r) => (r.bq ?? '') === areaCode);
+}
+
+/** Lọc quan hệ theo từ khóa trên mã/tên khoa + mã/tên khu (contains). */
+export function filterRelationsByKeyword(
+  relations: WardDeptRelation[],
+  keyword: string,
+): WardDeptRelation[] {
+  const kw = keyword.trim().toLowerCase();
+  if (!kw) return relations;
+  return relations.filter((r) =>
+    [r.ks, r.ksmc, r.bq, r.bqmc].some((v) => (v ?? '').toLowerCase().includes(kw)),
+  );
+}
