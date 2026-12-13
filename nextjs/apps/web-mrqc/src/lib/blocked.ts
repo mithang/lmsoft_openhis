@@ -5,7 +5,7 @@
  * probe trực tiếp khi tải trang.
  */
 
-export type BlockKind = 'BLOCKED-JWT' | 'BLOCKED-NO-API' | 'HARD-BAN';
+export type BlockKind = 'BLOCKED-JWT' | 'BLOCKED-NO-API' | 'HARD-BAN' | 'BLOCKED-NO-DATA';
 
 export interface BlockedIntegration {
   id: string;
@@ -78,14 +78,24 @@ export const BLOCKED_INTEGRATIONS: BlockedIntegration[] = [
     name: 'Hạng mục kiểm soát chất lượng',
     endpoint: 'DB MRQC nội bộ (QcItemData) + central api/MedicalBl/MedicalbllxTreeRecord',
     kind: 'BLOCKED-NO-API',
-    unlock: 'Danh sách local: chạy lại MRQC Web 5220 hoặc thêm endpoint MRQC.API; cây loại mẫu thêm cần JWT.',
+    unlock:
+      'Cây loại mẫu bệnh án đã DONE dot-83 (BFF /api/qc/cay-loai-mau: 6 loại + 14 mẫu thật qua 8016). Hạng mục QC local vẫn chặn: chạy lại MRQC Web 5220 hoặc thêm endpoint MRQC.API.',
   },
   {
     id: 'qc-messages',
     name: 'Tin nhắn kiểm soát chất lượng',
-    endpoint: 'Central api/MsgQueue/* (qua MRQC Web 5220)',
-    kind: 'BLOCKED-JWT',
-    unlock: 'Cần token AuthCenter (8015/8016 đang dừng) + quyết credential app nội bộ.',
+    endpoint: 'Central api/MsgQueue/NoticeQuery + GetNoticeInfo (qua MRQC Web 5220)',
+    kind: 'BLOCKED-NO-DATA',
+    unlock:
+      'Endpoint chạy được (app-token AuthCenter đã có từ dot-60) nhưng Msg_NoticeQueue demo = 0 dòng → 40004 "Không tìm thấy dữ liệu khả dụng" — DỪNG dot-83 (#86b), cần bổ sung dữ liệu demo (quyết user, không tự ghi).',
+  },
+  {
+    id: 'mrqc-score',
+    name: 'Điểm kiểm soát chất lượng',
+    endpoint: 'Central api/MRQCScore/GetMrqcScore',
+    kind: 'BLOCKED-NO-DATA',
+    unlock:
+      'Endpoint chạy được (code 10000) nhưng Mr_Qc_Score zt=1 demo = 0 dòng → data=[] — DỪNG dot-83 (#86c), mở lại khi demo có điểm QC.',
   },
   {
     id: 'mrqc-api',
@@ -110,6 +120,8 @@ export function blockKindLabel(kind: BlockKind): string {
       return 'Chưa kết nối được — chờ credential app nội bộ (BLOCKED-JWT)';
     case 'BLOCKED-NO-API':
       return 'Chưa có đường API — chờ chạy lại dịch vụ .NET hoặc thêm endpoint (BLOCKED-NO-API)';
+    case 'BLOCKED-NO-DATA':
+      return 'Endpoint chạy được nhưng demo chưa có dữ liệu thật để hiển thị (BLOCKED-NO-DATA)';
     case 'HARD-BAN':
       return 'Không hỗ trợ trong phiên bản này (HARD-BAN)';
   }
@@ -122,6 +134,8 @@ export function blockKindExplainer(kind: BlockKind): string {
       return 'Dữ liệu này cần JWT BaseAPI / token AuthCenter. AuthCenter đang dừng và credential app nội bộ đang chờ user quyết — BFF không tự tạo token, không đoán credential, nên trang hiển thị trạng thái chặn thật thay vì số liệu giả.';
     case 'BLOCKED-NO-API':
       return 'Dữ liệu nằm trong DB MRQC nội bộ, chỉ cổng .NET MRQC Web 5220 (đang dừng) mới đọc được và MRQC.API 5320 chưa có endpoint cho nó. BFF không ghi/đọc trực tiếp DB, nên trang hiển thị trạng thái chặn thật thay vì số liệu giả.';
+    case 'BLOCKED-NO-DATA':
+      return 'Endpoint và xác thực đều chạy được, nhưng bảng dữ liệu demo đang rỗng nên API trả rỗng/không tìm thấy dữ liệu. Trang hiển thị trạng thái chặn thật thay vì số liệu giả; mở lại khi demo có dữ liệu thật (quyết user, không tự ghi dữ liệu giả).';
     case 'HARD-BAN':
       return 'Chức năng này bản .NET gốc cũng không làm được (giới hạn nhà cung cấp / Windows-only). Không giả vờ chạy được.';
   }

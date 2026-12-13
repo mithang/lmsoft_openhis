@@ -19,6 +19,7 @@
 | DONE | Làm được thật, đã verify live qua BFF → BaseAPI .NET | — |
 | SHELL | UI shell Next.js đã có (đủ loading/empty/error/success, không nút giả); dữ liệu thật chưa về được | Theo từng dòng dưới |
 | BLOCKED-JWT | Dữ liệu cần JWT BaseAPI hoặc token AuthCenter; BFF không tự mint JWT, không đoán credential | User quyết “internal-client credential source” (chờ từ 2026-10-27) + chạy lại AuthCenter 8015/8016 |
+| BLOCKED-NO-DATA | Endpoint + xác thực chạy được, nhưng bảng dữ liệu demo đang rỗng nên API trả rỗng/không tìm thấy | Bổ sung dữ liệu demo thật (quyết user, không tự ghi) |
 | BLOCKED-NO-API | Dữ liệu nằm ở DB MRQC nội bộ, chỉ .NET Web 5220 (đang shed) hoặc domain service mới đọc được; MRQC.API 5320 không có endpoint nào cho nó | Khởi động lại .NET Web/API (quyết RAM/shed) hoặc thêm endpoint MRQC.API — ngoài phạm vi P1 hạn chế |
 | HARD-BAN | Bản .NET gốc cũng không làm được / cấm làm | Không mở |
 
@@ -30,6 +31,14 @@
 `GetUserInfo`, `OrgList`, `GetsysDepartList`, `GetSysUserPage` không JWT → 401
 “Xác thực token thất bại” (đã verify ở Phase 0, probe lại live qua BFF
 `/api/connection-status` ở app này).
+
+**Đã verify live 2026-12-13 (dot-83, #86a):** `POST /api/qc/cay-loai-mau` (BFF gộp
+`MedicalbllxRecord` + `MedicalblmbRecord` qua 8016, app-token AuthCenter) → 200,
+**6 loại + 14 mẫu** (`bl_bllx zt=1` = 6, `bl_mblb zt=1` = 14, khớp SQL EMR DB);
+`/loai-benh-an` 6 dòng, `/mau-benh-an` 14 dòng; không session → 401 cả 3 route.
+**DỪNG dot-83:** #86(b) tin nhắn (`Msg_NoticeQueue` demo = 0 dòng → 40004) và
+#86(c) điểm QC (`Mr_Qc_Score zt=1` = 0 dòng → `data=[]`) — endpoint chạy được,
+0 dữ liệu demo (BLOCKED-NO-DATA), không build trang giả.
 
 **Lưu ý:** MRQC không có controller nào gọi `GetMediUsageList` /
 `GetDrugFormulationUsageList`. Hai endpoint này chỉ dùng ở dashboard làm
@@ -84,9 +93,9 @@ View: `Index` (“Trung tâm kiểm soát chất lượng”), `PreView` (“Xem
 |---|---|---|---|---|
 | 14 | `GET MedicalCenter/Index` | `/ho-so` | **SHELL** | Worklist hồ sơ 3-pane (danh sách bệnh nhân — cây văn bản — chi tiết), theo pattern chart-review của Epic/Cerner: danh sách → xem hồ sơ → chấm điểm → thiếu sót → phản hồi. Form lọc (`brbz`, `ksrq`, `jsrq`, `srz`) có thật; submit gọi BFF `/api/qc/patients` và nhận trạng thái chặn thật (không bảng giả). |
 | 15 | `GET MedicalCenter/PreView` | `/ho-so/xem-truoc` | **SHELL** | Xem trước hồ sơ. Nội dung hồ sơ lấy qua `GetMedicalCenterBlTree` (central API) → BLOCKED-JWT. Trang ghi rõ cần mở khóa mới xem được. |
-| 16 | `GET MedicalCenter/MessageQuery` | `/tin-nhan` | **SHELL** | Tra cứu tin nhắn QC đã gửi (`MessageSendQuery` / `NoticeQuery` central API) → BLOCKED-JWT. |
-| 17 | `GET MedicalCenter/ScoreFrom` | `/ho-so/cham-diem` | **SHELL** | Form chấm điểm QC. Dữ liệu chấm (`Getybbxbldata`) + lưu điểm (`SaveScoreDate`) đi qua domain service DB MRQC nội bộ → BLOCKED-NO-API (web 5220 shed, MRQC.API không có endpoint). Form hiển thị cấu trúc thật (tiêu chí chấm theo `bllx`/`zyh`) nhưng nút lưu trả trạng thái chặn thật, không lưu giả. |
-| 18 | `GET MedicalCenter/QcMessageManage` | `/tin-nhan/quan-ly` (gộp vào `/tin-nhan`) | **SHELL** | Quản lý tin nhắn QC (`GetDclMsgJson` — lọc `GroupTag` chứa `ZKNoticeBl`) → BLOCKED-JWT (central `MsgQueue`). Gộp tab vào `/tin-nhan`, không làm trang riêng rỗng. |
+| 16 | `GET MedicalCenter/MessageQuery` | `/tin-nhan` | **BLOCKED-NO-DATA** | Tra cứu tin nhắn QC đã gửi (`MessageSendQuery` / `NoticeQuery` central API) — endpoint chạy được (app-token đã có từ dot-60) nhưng `Msg_NoticeQueue` demo = 0 dòng → 40004. **DỪNG dot-83 #86(b)**, cần dữ liệu demo thật. |
+| 17 | `GET MedicalCenter/ScoreFrom` | `/ho-so/cham-diem` | **SHELL** | Form chấm điểm QC. Dữ liệu chấm (`Getybbxbldata`) + lưu điểm (`SaveScoreDate`) đi qua domain service DB MRQC nội bộ → BLOCKED-NO-API (web 5220 shed, MRQC.API không có endpoint). Điểm QC central (`GetMrqcScore`) **DỪNG dot-83 #86(c)**: `Mr_Qc_Score zt=1` demo = 0 dòng. Form hiển thị cấu trúc thật (tiêu chí chấm theo `bllx`/`zyh`) nhưng nút lưu trả trạng thái chặn thật, không lưu giả. |
+| 18 | `GET MedicalCenter/QcMessageManage` | `/tin-nhan/quan-ly` (gộp vào `/tin-nhan`) | **BLOCKED-NO-DATA** | Quản lý tin nhắn QC (`GetDclMsgJson` — lọc `GroupTag` chứa `ZKNoticeBl`) — cùng nguyên nhân #16: `Msg_NoticeQueue` demo = 0 dòng. **DỪNG dot-83 #86(b)**. Gộp tab vào `/tin-nhan`, không làm trang riêng rỗng. |
 | 19 | `MedicalCenter/MoreHandleDCWriterServicePage` | — (không route) | **HARD-BAN** | Trình soạn thảo DCSoft.Writer (ActiveX, Windows/IE-only). Bản .NET cũng trả lỗi tường minh “tạm thời chưa được hỗ trợ trong phiên bản .NET Core”. Không giả vờ có trình soạn thảo. |
 | 20 | `GET MedicalCenter/GetPatList?brbz&ksrq&jsrq&srz` | BFF `GET /api/qc/patients` | **BLOCKED-JWT** | Gọi central API `api/MedicalBl/MedicalCenterPatInfo` với token `AuthenManageHelper.GetToken()` (AuthCenter 8015/8016 đang SHED) + `SiteConmonAPIHost`. BFF trả 503 + lý do chặn thật. |
 | 21 | `GET MedicalCenter/GetMedicalCenterDiag?zyh` | (qua BFF khi mở khóa) | **BLOCKED-JWT** | Central `api/MedicalBl/MedicalCenterDiaglist`, cần token AuthCenter. |
@@ -94,7 +103,7 @@ View: `Index` (“Trung tâm kiểm soát chất lượng”), `PreView` (“Xem
 | 23 | `GET MedicalCenter/GetDoctorsAdviceRecord?zyh&yzlx` | (qua BFF khi mở khóa) | **BLOCKED-JWT** | Central `api/MedicalDoctorsAdvice/GetDoctorAdviceRecore`, cần `UserIdentity` (JWT). |
 | 24 | `GET MedicalCenter/GetInspectionExaminationRecore?jzh&ksrq&jsrq&reportType&mzzybz` | (qua BFF khi mở khóa) | **BLOCKED-JWT** | Central `api/MedicalDoctorsAdvice/GetInspectionExaminationRecore`, cần `UserIdentity` (JWT). |
 | 25 | `GET MedicalCenter/GetTyzkxm?bllx&keyword` | (qua BFF khi mở khóa) | **BLOCKED-NO-API** | Đọc trực tiếp repo QC nội bộ (`QcItemData`, DB MRQC). Không qua central API, nhưng web 5220 shed + MRQC.API không có endpoint → chưa có đường cho BFF. |
-| 26 | `MedicalCenter/SendMsg` (+ `GetMessageSendData`, `MessageSendQuery`, `GetDclMsgJson`) | `/tin-nhan` (form gửi) | **BLOCKED-JWT** | Gửi tin nhắn QC qua central `api/MsgQueue/GetNoticeGroup` / `NewNoticeGroup` / `NewNotice` (cần `UserIdentity` = JWT). Form gửi hiển thị đủ trường thật (người nhận `zyysgh`, nội dung phản hồi, mức độ, hạn xử lý) nhưng submit trả trạng thái chặn thật. |
+| 26 | `MedicalCenter/SendMsg` (+ `GetMessageSendData`, `MessageSendQuery`, `GetDclMsgJson`) | `/tin-nhan` (form gửi) | **BLOCKED-JWT** | Gửi tin nhắn QC qua central `api/MsgQueue/GetNoticeGroup` / `NewNoticeGroup` / `NewNotice` (cần `UserIdentity` = JWT). Đọc tin đã gửi **DỪNG dot-83 #86(b)** (`Msg_NoticeQueue` demo = 0 dòng). Form gửi hiển thị đủ trường thật (người nhận `zyysgh`, nội dung phản hồi, mức độ, hạn xử lý) nhưng submit trả trạng thái chặn thật. |
 | 27 | `GET MedicalCenter/Getybbxbldata?bllx&zyh` | `/ho-so/cham-diem` (dữ liệu chấm) | **BLOCKED-NO-API** | Domain service DB MRQC nội bộ (`_qcblzkDmn`). Xem #17. |
 | 28 | `MedicalCenter/SaveScoreDate` | `/ho-so/cham-diem` (nút lưu) | **BLOCKED-NO-API** | Ghi điểm vào DB MRQC (`_qcblzkDmn.SaveScoreDate`). Viết dữ liệu thật chỉ được làm khi có đường API thật — không lưu giả, không ghi trực tiếp DB từ BFF. |
 
@@ -121,11 +130,28 @@ Views: `Index` (“Bảo trì hạng mục kiểm soát chất lượng”), `Fo
 |---|---|---|---|---|
 | 32 | `GET SysItem/Index` | `/hang-muc` | **SHELL** | Cây loại mẫu bệnh án + danh sách hạng mục QC (theo `BlmbId`, sắp xếp `Px`). Dữ liệu thật chưa về được (xem #34–36). |
 | 33 | `GET SysItem/Form` | `/hang-muc/bieu-mau` (gộp vào `/hang-muc`) | **SHELL** | Form thêm/sửa hạng mục QC. Submit trả trạng thái chặn thật (#36). |
-| 34 | `GET SysItem/GetQcBllxMbTree?keyword` | (qua BFF khi mở khóa) | **BLOCKED-JWT** | Central `api/MedicalBl/MedicalbllxTreeRecord`, cần `UserIdentity` (JWT). |
+| 34 | `GET SysItem/GetQcBllxMbTree?keyword` | (qua BFF khi mở khóa) | **DONE** (dot-83) | Central `api/MedicalBl/MedicalbllxTreeRecord` qua app-token AuthCenter (không cần JWT user). BFF `/api/qc/cay-loai-mau-benh-an` (dot-60, 6 dòng phẳng) + BFF gộp `/api/qc/cay-loai-mau` và trang cây thật `/cay-loai-mau-benh-an` (dot-83: 6 loại → 14 mẫu con, ghép bằng `Bllx`). |
 | 35 | `GET SysItem/GetZkxmList?keyword` | `/hang-muc` (danh sách) | **BLOCKED-NO-API** | Repo QC nội bộ (`BlmbId` + `OrganizeId` + `zt=1`, order `Px`). |
 | 36 | `GET SysItem/GetItemMXData?Id` | `/hang-muc` (chi tiết) | **BLOCKED-NO-API** | Repo QC nội bộ theo `Id`. |
 | 37 | `SysItem/SubmitForm` | `/hang-muc` (nút lưu) | **BLOCKED-NO-API** | Ghi DB MRQC (`_qcblzkdmnservice.SubmitForm`). Không ghi giả. |
 | 38 | `SysItem/ZkDetailDel?Id` | `/hang-muc` (nút xóa) | **BLOCKED-NO-API** | Xóa DB MRQC (`DeleteForm`). Không xóa giả. |
+
+### 2.4 #86(a) — Loại / mẫu / cây bệnh án qua WebAPI.Manage 8016 (dot-83, DONE)
+
+Endpoint central `MedicalBl` (app-token AuthCenter, không cần JWT user). Tên route
+thật đã đính chính ở probe dot-83 (tên nghiên cứu đợt 8 là tên method C#, probe
+trả 404 — phải dùng route thật).
+
+| # | Endpoint central (route thật) | Route Next.js / BFF | Trạng thái | Ghi chú |
+|---|---|---|---|---|
+| 47 | `POST api/MedicalBl/MedicalbllxRecord` (`Data:""`) | `/loai-benh-an` + BFF `GET /api/qc/loai-benh-an` | **DONE** (dot-83; trang + BFF dot-64, tìm kiếm dot-83) | 6 loại (`bllxRecord`, `bl_bllx zt=1` org demo). Bảng có tìm kiếm client-side theo tên/mã + phân trang 5/trang; bấm 1 dòng → chi tiết (dữ liệu đã tải). Chỉ đọc. |
+| 48 | `POST api/MedicalBl/MedicalblmbRecord` (`Data:""`) | `/mau-benh-an` + BFF `GET /api/qc/mau-benh-an` | **DONE** (dot-83; trang + BFF dot-64, lọc/tìm dot-83) | 14 mẫu (`blmbRecord`, `bl_mblb zt=1` org demo). Bảng có lọc theo loại `Bllx` + tìm kiếm theo tên/mã mẫu + phân trang 5/trang; bấm 1 dòng → chi tiết gồm `Mblj` nguyên văn. Chỉ đọc. |
+| 49 | `POST api/MedicalBl/MedicalbllxTreeRecord` (`Data:""`) + 2 endpoint trên | `/cay-loai-mau-benh-an` + BFF `GET /api/qc/cay-loai-mau` | **DONE** (dot-83) | Cây thật 6 node loại → mẫu con (ghép bằng `Bllx`: 1→4, 3→4, 2→2, yzd→2, 5→1, 4→1; 0 mẫu lạc). BFF gộp trả `{types, templates}`; cây expandable + tìm mẫu theo tên/mã; bấm loại/mẫu → chi tiết (dữ liệu đã tải). BFF dot-60 `/api/qc/cay-loai-mau-benh-an` (6 dòng phẳng) giữ nguyên. `/cay-benh-an` (cây văn bản theo BN, `zyh=01000`) đã DONE dot-60, không đổi. |
+
+**DỪNG dot-83 (không trang, không BFF):** #86(b) tin nhắn — `NoticeQuery` /
+`GetNoticeInfo` 40004, `Msg_NoticeQueue` demo = 0 dòng; #86(c) điểm QC —
+`GetMrqcScore` 10000 nhưng `data=[]`, `Mr_Qc_Score zt=1` demo = 0 dòng. Cả hai
+đều BLOCKED-NO-DATA (xem `src/lib/blocked.ts`: `qc-messages`, `mrqc-score`).
 
 ## 3. Area `SystemManage`
 
@@ -162,22 +188,24 @@ View: không có view vendor nào — cả 4 action view đều trả
 
 ## 5. Tổng kết đếm
 
-| Nhóm | Số lượng | DONE | SHELL | BLOCKED-JWT | BLOCKED-NO-API | HARD-BAN |
-|---|---:|---:|---:|---:|---:|---:|
-| Action Web (controller) | 45 (+1 helper `GetMessageSendData` không phải action) | 5 (#1, #8, #9, #10, #12) | 14 | 15 | 9 | 2 (#4, #19) |
-| Endpoint MRQC.API | 4 nhóm (A1–A4) | 0 | 1 (`/cai-dat` shell) | 0* | 2 (A1, A3) | 1 (A4) |
-| View `.cshtml` | 30 file (19 root + 11 area) | — | — | — | — | — |
+| Nhóm | Số lượng | DONE | SHELL | BLOCKED-JWT | BLOCKED-NO-API | BLOCKED-NO-DATA | HARD-BAN |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Action Web (controller) | 48 (+1 helper `GetMessageSendData` không phải action; +3 endpoint central #47–#49 dot-83) | 9 (#1, #8, #9, #10, #12, #34, #47, #48, #49) | 14 | 12 | 9 | 2 (#16, #18 — tin nhắn #86b) | 2 (#4, #19) |
+| Endpoint MRQC.API | 4 nhóm (A1–A4) | 0 | 1 (`/cai-dat` shell) | 0* | 2 (A1, A3) | 0 | 1 (A4) |
+| View `.cshtml` | 30 file (19 root + 11 area) | — | — | — | — | — | — |
 
 \* A2 `GetTokenbyProxy` vừa BLOCKED (API shed) vừa phụ thuộc quyết định credential —
 ghi “chưa rõ” trong bảng §4.
 
-**Kết luận phạm vi P1 hạn chế:** portal làm được thật login + shell điều hướng +
-dashboard dữ liệu tham chiếu thật + probe trạng thái kết nối live. Toàn bộ dữ liệu
-nghiệp vụ QC (danh sách hồ sơ, chấm điểm, tin nhắn, đơn xin, hạng mục, người dùng)
+**Kết luận phạm vi P1 hạn chế (cập nhật dot-83):** portal làm được thật login + shell điều hướng +
+dashboard dữ liệu tham chiếu thật + probe trạng thái kết nối live + **loại/mẫu/cây bệnh án
+#86(a) qua WebAPI.Manage 8016 (6 loại, 14 mẫu, cây loại → mẫu con)**. Toàn bộ dữ liệu
+nghiệp vụ QC còn lại (danh sách hồ sơ, chấm điểm, tin nhắn, đơn xin, hạng mục, người dùng)
 đều chặn ở JWT/AuthCenter hoặc ở API/web .NET đang shed — không có đường nào làm
 được thật trong P1 mà không vi phạm blocker (không tự mint JWT, không đoán
 credential, không ghi trực tiếp DB từ BFF, không khởi động lại service shed khi
-chưa có lệnh). Mở khóa cần, theo thứ tự: (1) user quyết credential app nội bộ +
+chưa có lệnh). Riêng #86(b) tin nhắn + #86(c) điểm QC: endpoint chạy được nhưng
+demo 0 dữ liệu (BLOCKED-NO-DATA) — mở lại khi có dữ liệu demo thật. Mở khóa cần, theo thứ tự: (1) user quyết credential app nội bộ +
 chạy lại AuthCenter 8015/8016 → mở BLOCKED-JWT; (2) quyết định chạy lại
 MRQC Web 5220 / MRQC.API 5320 (RAM) hoặc thêm endpoint QC vào MRQC.API →
 mở BLOCKED-NO-API.

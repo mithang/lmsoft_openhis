@@ -5,7 +5,7 @@ describe('blocked.ts — trạng thái chặn tích hợp MRQC', () => {
   it('mọi integration đều có kind hợp lệ + endpoint + cách mở khóa', () => {
     expect(BLOCKED_INTEGRATIONS.length).toBeGreaterThan(0);
     for (const b of BLOCKED_INTEGRATIONS) {
-      expect(['BLOCKED-JWT', 'BLOCKED-NO-API', 'HARD-BAN']).toContain(b.kind);
+      expect(['BLOCKED-JWT', 'BLOCKED-NO-API', 'HARD-BAN', 'BLOCKED-NO-DATA']).toContain(b.kind);
       expect(b.endpoint.length).toBeGreaterThan(0);
       expect(b.unlock.length).toBeGreaterThan(0);
     }
@@ -15,7 +15,14 @@ describe('blocked.ts — trạng thái chặn tích hợp MRQC', () => {
     expect(blockKindLabel('BLOCKED-JWT')).toContain('BLOCKED-JWT');
     expect(blockKindLabel('BLOCKED-JWT')).toContain('credential app nội bộ');
     expect(blockKindLabel('BLOCKED-NO-API')).toContain('BLOCKED-NO-API');
+    expect(blockKindLabel('BLOCKED-NO-DATA')).toContain('BLOCKED-NO-DATA');
     expect(blockKindLabel('HARD-BAN')).toContain('HARD-BAN');
+  });
+
+  it('nhãn BLOCKED-NO-DATA nói rõ demo chưa có dữ liệu', () => {
+    expect(blockKindExplainer('BLOCKED-NO-DATA')).toContain('đang rỗng');
+    expect(findBlocked('qc-messages')?.kind).toBe('BLOCKED-NO-DATA');
+    expect(findBlocked('mrqc-score')?.kind).toBe('BLOCKED-NO-DATA');
   });
 
   it('giải thích BLOCKED-JWT nói rõ BFF không tự tạo token', () => {
