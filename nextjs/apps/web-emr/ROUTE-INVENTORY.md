@@ -67,10 +67,17 @@ Không controller nào trong số đó gọi BaseAPI hay EMR.API. Vì vậy dữ
 có đường nào lấy được danh sách bệnh nhân / bệnh án. EMR.API 5335 cũng không cứu được:
 endpoint duy nhất có dữ liệu bệnh án là `BljghDataDealwith` — HARD-BAN vì SQLi (xem §5).
 
-**Lưu ý 3 — UALogin:** EMR có action `Login/UALogin` thật (kế thừa `LoginBaseController`,
-giống OR/MRMS/HOSP — khác SSO không có). Nhận phiên SSO về Next.js vẫn BLOCKED-JWT
-(cần `GetUserInfo` + JWT để xác thực token đó) — xem §1.1. Portal Next.js đăng nhập
-bằng form riêng qua BFF CheckPwd, không nhận phiên SSO .NET.
+**Lưu ý 3 — UALogin:** EMR có action `Login/UALogin` thật, định nghĩa trực tiếp
+trong `Newtouch.EMR.Web/Controllers/LoginController.cs:58` (`UALogin(string
+access_token, string returnUrl)` — chỉ `GetUALoginAddress` mới kế thừa
+`LoginBaseController`; ghi chú cũ "kế thừa `LoginBaseController`" là sai).
+Giống OR/MRMS/HOSP — khác SSO không có. Next.js nhận phiên SSO đã đăng nhập
+qua BFF `GET /api/auth/sso-adopt?next=...` (**DONE dot-94**, theo mẫu dot-84 +
+fix deep link dot-91): middleware rewrite khi có cookie SSO (kèm header
+`x-adopt-next` giữ deep link), route đọc Redis `OHIS:<token>`, từ chối
+`SIDELINED`, refresh TTL 30 phút, mint session BFF. Ghi chú cũ "cần
+`GetUserInfo` (JWT) để xác thực token, BLOCKED-JWT" là **sai** — đã đính
+chính trong vòng này (như dot-90/91/92/93).
 
 **Lưu ý 4 — đổi mật khẩu:** EMR **không có action đổi mật khẩu nào**
 (grep `RevisePassword` trong `Newtouch.HIS.EMR/` = 0 kết quả). Không port form đổi mật khẩu,
@@ -462,7 +469,7 @@ tưởng đã xong.
 | # | Action .NET | Route Next.js | Trạng thái | Ghi chú |
 |---|---|---|---|---|
 | 246 | `Index` | /login | **DONE** |  |
-| 247 | `UALogin` | — (không route) | **BLOCKED-JWT** | Nhận phiên SSO: đọc `OperatorModel` từ Redis theo `access_token`. Cần `GetUserInfo` (JWT) để xác thực token từ phía BFF — BFF không tự tin token client đưa. Portal Next.js đăng nhập bằng form riêng qua BFF CheckPwd. |
+| 247 | `UALogin` | BFF `GET /api/auth/sso-adopt?next=...` | **DONE** (dot-94, theo mẫu dot-84 + fix deep link dot-91) | EMR **có** `UALogin` thật (`LoginController.cs:58`, định nghĩa trực tiếp — chỉ `GetUALoginAddress` kế thừa `LoginBaseController`; appsettings `UALoginAddress: "Login/UALogin"`): đọc `RedisHelper.GetString(access_token)`, từ chối `SIDELINED`, deserialize `OperatorModel`, kiểm tra `UserId`/`UserCode`, `AddCurrent`, returnUrl chỉ qua `Url.IsLocalUrl`. Next.js nhận phiên SSO đã đăng nhập: middleware rewrite sang `/api/auth/sso-adopt` khi có cookie SSO (kèm header `x-adopt-next` giữ deep link, fix dot-91), route đọc Redis `OHIS:<token>`, từ chối `SIDELINED`, refresh TTL 30 phút, mint session BFF. Ghi chú cũ "cần GetUserInfo (JWT), BLOCKED-JWT" là **sai** — đã đính chính trong vòng này (như dot-90/91/92/93). |
 
 ## 3. Template bệnh án — HARD-BAN (không migrate)
 
@@ -521,9 +528,9 @@ bằng DCWriter. Mở khóa cần thay thế trình soạn văn bản bệnh án
 
 | Trạng thái | Số lượng | Gồm |
 |---|---|---|
-| **DONE** | 4 action | |
+| **DONE** | 5 action | |
 | **SHELL** | 70 action | |
-| **BLOCKED-JWT** | 3 action | |
+| **BLOCKED-JWT** | 2 action | |
 | **BLOCKED-NO-API** | 133 action | |
 | **HARD-BAN** | 37 action | |
 
@@ -532,8 +539,8 @@ Trang Next.js: `apps/web-emr/src/app` — dashboard + 50 trang shell theo luồn
 
 **Chưa làm trong vòng này (ghi rõ, không giấu):** dữ liệu bệnh nhân/bệnh án thật (danh sách
 bệnh nhân, trang bìa, ghi chép lâm sàng, chẩn đoán, phẫu thuật, điều dưỡng, chỉ định, kết quả LIS/PACS,
-ký duyệt) — tất cả BLOCKED-NO-API; menu/tổ chức/khoa/người dùng thật — BLOCKED-JWT; nhận phiên
-SSO — BLOCKED-JWT; mẫu bệnh án + trình soạn DCSoft — HARD-BAN; cutover — DOD §5 chưa đạt (chưa có
+ký duyệt) — tất cả BLOCKED-NO-API; menu/tổ chức/khoa/người dùng thật — BLOCKED-JWT;
+mẫu bệnh án + trình soạn DCSoft — HARD-BAN; cutover — DOD §5 chưa đạt (chưa có
 dữ liệu bệnh án thật, chưa UAT). Mở khóa cần: (1) user quyết credential app nội bộ + chạy lại AuthCenter
 cho JWT; (2) chạy lại EMR Web 5235 (quyết RAM/shed) hoặc thêm endpoint bệnh án vào EMR.API 5335;
 (3) quyết thay thế DCSoft DCWriter cho trình soạn bệnh án; (4) quyết template bệnh án (8 items hard-ban).
