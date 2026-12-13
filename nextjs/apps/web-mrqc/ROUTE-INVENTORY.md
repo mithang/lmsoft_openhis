@@ -52,7 +52,7 @@ web-sample), ghi rõ nhãn — không phải dữ liệu kiểm soát chất lư
 | # | Action .NET | Route Next.js | Trạng thái | Ghi chú |
 |---|---|---|---|---|
 | 1 | `GET Login/Index` | `/login` | **DONE** | Form đăng nhập → BFF `POST /api/auth/login` → BaseAPI `CheckPwd` (AllowAnonymous). Sai mật khẩu trả đúng thông điệp .NET 40004. Session BFF httpOnly, sliding 30 phút (chỉ danh tính đã verify Id/Account/TopOrganizeId — không bịa vai trò/khoa vì `BuildLoginStatusOpr` cần JWT). |
-| 2 | `Login/UALogin?access_token=&returnUrl=` | — (không có route riêng) | **BLOCKED-JWT** | Nhận phiên SSO cần đọc token Redis + `GetUserInfo` (cần JWT). Trang `/login` chỉ link sang SSO .NET 5208 và ghi rõ phải đăng nhập lại bằng form — theo mẫu Phase 0, route `sso-adopt` đã xóa chứ không chạy giả. |
+| 2 | `Login/UALogin?access_token=&returnUrl=` | BFF `GET /api/auth/sso-adopt?next=...` (+ middleware rewrite khi có cookie SSO) | **DONE** (dot-90, theo mẫu dot-84) | Nhận phiên SSO: đọc Redis `OHIS:<token>` (đúng hợp đồng UA + đúng mẫu UALogin .NET MRQC NX16-001 — Redis-trực-tiếp, từ chối `SIDELINED`, refresh TTL 30 phút), mint session BFF từ OperatorModel đầy đủ, giữ deep link. Không qua BaseAPI `GetUserInfo` (trả 40001 cả với token sống — lỗi điều kiện ngược của vendor, đã chứng minh ở dot-84). `.NET MRQC CÓ UALogin thật` (LoginController.cs:51, NX16-001) — ghi chú P1 cũ "MRQC không có UALogin" là sai, đã sửa ở đây. |
 
 ### 1.2 `HomeController`
 
