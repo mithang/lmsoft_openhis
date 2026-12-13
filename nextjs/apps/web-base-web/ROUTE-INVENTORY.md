@@ -105,7 +105,7 @@ không phải nhóm thật. Đây là vendor design, không phải defect — gi
 | 2 | `GET Login/GetAuthCode` | — (không route) | **HARD-BAN** | Captcha đang TẮT (`Is_CheckChkCode=false` ở appsettings Base Web); code .NET trả 404 khi tắt. Không bật lại captcha trong portal mới. |
 | 3 | `POST Login/CheckLogin` | BFF `POST /api/auth/login` | **DONE** | Xem #1. Gốc còn gọi `BuildLoginStatusOpr` sau CheckPwd — bước này BLOCKED-JWT nên BFF bỏ qua, ghi rõ trong session (xem `src/lib/session.ts`). |
 | 4 | `GET Login/OutLogin` | BFF `POST /api/auth/logout` + nút Đăng xuất | **DONE** | Xóa session BFF + cookie. Lưu ý: chỉ hết phiên portal này; phiên SSO .NET 5208 của các portal khác giữ nguyên (ghi rõ ở form login). |
-| 5 | `GET Login/UALogin?access_token=&returnUrl=` | — (không route nhận phiên) | **BLOCKED-JWT** | Base Web CÓ action UALogin (đọc token SSO trực tiếp từ Redis + `AddCurrent`; token hết hạn / `SIDELINED` / JSON rỗng → về Login). Portal Next.js không đọc được Redis SSO và cần JWT BaseAPI để xác thực token (`GetUserInfo`) — xem Lưu ý ở §0. Trang `/login` chỉ link sang SSO .NET 5208 và ghi rõ phải đăng nhập lại bằng form. |
+| 5 | `GET Login/UALogin?access_token=&returnUrl=` | — (không route nhận phiên) | **DONE** (dot-96) | Base Web CÓ action UALogin (đọc token SSO trực tiếp từ Redis + `AddCurrent`; token hết hạn / `SIDELINED` / JSON rỗng → về Login). ĐÃ DONE (dot-96): nhận phiên SSO đã đăng nhập qua BFF `GET /api/auth/sso-adopt?next=...` (mẫu dot-84 + fix deep link dot-91): middleware rewrite khi có cookie SSO (kèm header `x-adopt-next` giữ deep link), route đọc Redis `OHIS:<token>`, từ chối `SIDELINED`, refresh TTL 30 phút, mint session BFF. Ghi chú cũ "cần `GetUserInfo` (JWT), BLOCKED-JWT" là **sai** — đã đính chính trong vòng này (như dot-87..95). |
 | 6 | `GET Login/GetUALoginAddres?appId=` | — (không route riêng) | **BLOCKED-JWT** | Kế thừa `LoginBaseController`: trả địa chỉ `Login/UALogin?access_token=` của portal đích. Cần token SSO đang sống + `GetUserInfo` (JWT). |
 | 7 | `GET Login/ReturnSSOHome` | BFF `POST /api/auth/logout` + link về SSO .NET 5208 | **DONE** | Gốc: ghi log thoát, xóa cookie `LoginFlag`, redirect về `SSOHomeHost` trong cấu hình (appsettings Base Web không đặt `SSOHomeHost` → fallback về `/Login/Index`). Portal mới: đăng xuất BFF + link về `http://127.0.0.1:5208/Login/Index`. |
 
@@ -188,11 +188,11 @@ lỗi thiếu view; không tạo trang Next.js cho 16 action này (ghi rõ ở �
 
 | Nhóm | Số lượng | DONE | SHELL | BLOCKED-JWT | BLOCKED-NO-API | HARD-BAN | Không view |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| Action Web (controller Base Web) | 131 | 6 (#1, #3, #4, #7, #8, #10) | 38 (17 Index + 17 Form + #9, #16-Details, #17-Organizes, #19-CorrelationUsage) | 2 (#5, #6) | 67 (#11, #13 + 65 action dữ liệu) | 2 (#2, #12) | 16 (Details không view, §3.4) |
+| Action Web (controller Base Web) | 131 | 7 (#1, #3, #4, #5, #7, #8, #10) | 38 (17 Index + 17 Form + #9, #16-Details, #17-Organizes, #19-CorrelationUsage) | 1 (#6) | 67 (#11, #13 + 65 action dữ liệu) | 2 (#2, #12) | 16 (Details không view, §3.4) |
 | Endpoint BaseAPI (Base Web dùng tới) | 26 | 3 (B1, B23, B24) | 0 | 23 | 0 | 0 | — |
 | View `.cshtml` | 51 file (21 trang + 17 Form + 4 phụ + 7 Shared + 2 cấu hình) | — | — | — | — | — | — |
 
-Kiểm tra tổng: 6 + 38 + 2 + 67 + 2 + 16 = 131 ✓ (80 action khai báo tường minh
+Kiểm tra tổng: 7 + 38 + 1 + 67 + 2 + 16 = 131 ✓ (80 action khai báo tường minh
 + 51 action kế thừa Index/Form/Details của 17 controller).
 
 **Kết luận phạm vi đợt 2 hạn chế:** portal làm được thật login (AppId `BASE.BASE`) +
@@ -202,8 +202,8 @@ chặn, form đúng trường gốc, không nút giả) + BFF probe/blocked cho 
 chưa mở. Toàn bộ dữ liệu danh mục (từ điển, cơ sở, ứng dụng, cấu hình, thuốc,
 phục hồi, chẩn đoán, biểu đồ lượt khám, dữ liệu client) chặn ở “không có endpoint
 API” (đọc repository/domain service trực tiếp trong Base Web 5238); toàn bộ dữ
-liệu có phân quyền (menu/vai trò, tổ chức/khoa/người dùng, nhận phiên SSO) chặn
-ở JWT/AuthCenter. Không có đường nào làm được thật trong đợt 2 mà không vi phạm
+liệu có phân quyền (menu/vai trò, tổ chức/khoa/người dùng) chặn
+ở JWT/AuthCenter; nhận phiên SSO đã DONE (dot-96, xem #5). Không có đường nào làm được thật trong đợt 2 mà không vi phạm
 blocker (không tự mint JWT, không đoán credential, không ghi/đọc trực tiếp DB
 từ BFF, không gọi `GetNewFieldUniqueValue`, không động Base Web .NET đang SHED).
 Mở khóa cần, theo thứ tự: (1) user quyết credential app nội bộ + chạy lại

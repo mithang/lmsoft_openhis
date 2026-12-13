@@ -15,8 +15,9 @@ const SSO_URL = process.env.NEXT_PUBLIC_SSO_URL ?? 'http://127.0.0.1:5208';
  *
  * Xác thực qua BFF POST /api/auth/login → BaseAPI CheckPwd (AppId BASE.BASE,
  * AllowAnonymous, đã verify). Đăng nhập 1 lần ở đây mở được portal này;
- * mở portal .NET khác vẫn cần đăng nhập lại ở SSO .NET 5208
- * vì nhận phiên SSO về Next.js cần JWT (BLOCKED-JWT).
+ * mở portal .NET khác vẫn cần đăng nhập lại ở SSO .NET 5208,
+ * nhưng ngược lại đã đăng nhập SSO rồi thì mở portal này sẽ tự vào thẳng
+ * (nhận phiên SSO qua Redis — dot-96, BFF /api/auth/sso-adopt).
  */
 export function LoginForm() {
   const router = useRouter();
@@ -106,10 +107,9 @@ export function LoginForm() {
               Mở trang đăng nhập SSO .NET (127.0.0.1:5208)
             </a>
             <p className="text-xs text-slate-500">
-              Lưu ý: nhận phiên SSO đã đăng nhập về portal này cần JWT BaseAPI để xác thực token
-              (GetUserInfo + AuthCenter + credential app nội bộ — đang chờ user quyết, BLOCKED-JWT).
-              Sau khi đăng nhập SSO xong, hãy đăng nhập lại bằng form trên — cùng tài khoản, cùng hệ
-              xác thực (CheckPwd, AppId BASE.BASE).
+              Lưu ý: đã đăng nhập SSO rồi thì mở portal này sẽ tự vào thẳng (nhận phiên
+              SSO qua Redis, dot-96). Chưa đăng nhập SSO thì dùng form trên — cùng tài
+              khoản, cùng hệ xác thực (CheckPwd, AppId BASE.BASE).
             </p>
           </div>
         </div>
