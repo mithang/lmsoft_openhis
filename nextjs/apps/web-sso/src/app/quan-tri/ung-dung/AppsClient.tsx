@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useMemo, useState } from 'react';
 import { AppTable } from '@his-next/ui-web';
 import { authTypeLabel, type RegApp } from '@/lib/reg-apps';
@@ -110,13 +111,22 @@ export function AppsClient({ apps }: { apps: RegApp[] }) {
         <section aria-label="Chi tiết ứng dụng" className="mt-6 rounded-md border border-slate-200 bg-slate-50 p-4" data-testid="app-detail">
           <div className="flex flex-wrap items-start justify-between gap-2">
             <h2 className="text-lg font-semibold text-slate-900">{selected.appName || '(chưa đặt tên)'}</h2>
-            <button
-              type="button"
-              onClick={() => setSelectedId(null)}
-              className="inline-flex min-h-[44px] items-center justify-center rounded-md border border-slate-300 bg-white px-3 text-sm font-medium text-slate-800 hover:bg-slate-100"
-            >
-              Đóng chi tiết
-            </button>
+            <div className="flex flex-wrap items-center gap-2">
+              <Link
+                href={`/quan-tri/ung-dung/${encodeURIComponent(selected.appId)}`}
+                data-testid={`app-detail-page-link-${selected.appId}`}
+                className="inline-flex min-h-[44px] items-center justify-center rounded-md border border-teal-700 bg-teal-700 px-3 text-sm font-medium text-white hover:bg-teal-800"
+              >
+                Mở trang chi tiết →
+              </Link>
+              <button
+                type="button"
+                onClick={() => setSelectedId(null)}
+                className="inline-flex min-h-[44px] items-center justify-center rounded-md border border-slate-300 bg-white px-3 text-sm font-medium text-slate-800 hover:bg-slate-100"
+              >
+                Đóng chi tiết
+              </button>
+            </div>
           </div>
           <dl className="mt-3 grid grid-cols-1 gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
             <div>

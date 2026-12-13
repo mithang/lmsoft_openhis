@@ -177,6 +177,7 @@ không tới được qua route; SSO `UserController` đã tự triển khai l�
 |---|---|---|---|---|
 | 48 | `Common/GetOrgTreeSelectJson?orgId` | `/quan-tri/ung-dung` (cây org, gộp) | **BLOCKED-NO-API** | Qua `_sysOrgDmn.GetOrganizeTree` (domain service SSO Web). BaseAPI có endpoint tương đương (`OrgList`, cần JWT). |
 | 49 | `Common/GetRegAppList` | `/quan-tri/ung-dung` | **BLOCKED-JWT** | Kế thừa `SystemBaseController.GetRegAppList` → `ISystemAppService.GetRegAppListAsync` → BaseAPI `POST api/system/GetRegAppList` (cần JWT → 401). Trang probe LIVE endpoint này khi tải. |
+| 50 | `AppManage/ApplicationQuery` (WebAPI.Manage 8016) | `/quan-tri/ung-dung/[appId]` | **DONE** (dot-103 #102) | Chi tiết 1 ứng dụng đã đăng ký (mở rộng #58): BFF gọi `POST api/AppManage/ApplicationQuery` bằng app-token His.NextJS → API.Manage (AuthCenter 8015). Envelope `RequestBus.AppId` = AppId cần tra cứu (service dùng nó làm khóa — khác các action khác). 6 field thật: AuthId/AppId/AppName/AuthType/Domain/Host; AppId lạ → 40004 "Không tìm thấy ứng dụng đích" → trang 404. Chỉ-đọc; thêm/xóa app là ghi, chờ quyết #1. |
 
 ## 3. BaseAPI — `HIS.BaseAPI` (port 7001) mà SSO dùng tới
 
