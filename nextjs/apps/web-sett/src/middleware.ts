@@ -44,7 +44,12 @@ export function middleware(req: NextRequest) {
     if (req.cookies.get(SSO_COOKIE)?.value) {
       const adopt = new URL('/api/auth/sso-adopt', req.url);
       adopt.searchParams.set('next', pathname + req.nextUrl.search);
-      return NextResponse.rewrite(adopt);
+      // Rewrite làm mất searchParams đặt trên URL (chứng minh live
+      // 2026-12-13: deep link rơi về `/`) — mang đích theo bằng header
+      // request, route adopt đọc làm dự phòng (xem adoptTargetFromRequest).
+      const requestHeaders = new Headers(req.headers);
+      requestHeaders.set('x-adopt-next', pathname + req.nextUrl.search);
+      return NextResponse.rewrite(adopt, { request: { headers: requestHeaders } });
     }
     return NextResponse.rewrite(new URL('/login', req.url));
   }

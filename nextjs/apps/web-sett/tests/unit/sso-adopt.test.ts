@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import {
   REDIS_KEY_PREFIX,
   SSO_SESSION_TTL_SECONDS,
+  adoptTargetFromRequest,
   normalizeOperator,
   resolveAdoptTarget,
   ssoRedisKey,
@@ -134,5 +135,50 @@ describe('sso-adopt — resolveAdoptTarget (chống open-redirect)', () => {
     expect(resolveAdoptTarget('/\\evil')).toBe('/');
     expect(resolveAdoptTarget('')).toBe('/');
     expect(resolveAdoptTarget(null)).toBe('/');
+  });
+});
+
+describe('sso-adopt — adoptTargetFromRequest (deep link qua middleware rewrite)', () => {
+  const fakeReq = (nextParam: string | null, rawUrl: string, header: string | null) => ({
+    nextUrl: {
+      searchParams: new URLSearchParams(
+        nextParam ? `next=${encodeURIComponent(nextParam)}` : '',
+      ),
+    },
+    url: rawUrl,
+    headers: { get: (_name: string) => header },
+  });
+  it('query next thắng', () => {
+    expect(
+      adoptTargetFromRequest(
+        fakeReq('/dashboard-van-hanh', 'http://127.0.0.1:3521/api/auth/sso-adopt', null),
+      ),
+    ).toBe('/dashboard-van-hanh');
+  });
+  it('query trống -> lấy next trong URL thô', () => {
+    expect(
+      adoptTargetFromRequest(
+        fakeReq(null, 'http://127.0.0.1:3521/api/auth/sso-adopt?next=%2Fdashboard-van-hanh', null),
+      ),
+    ).toBe('/dashboard-van-hanh');
+  });
+  it('cả hai trống -> lấy header x-adopt-next', () => {
+    expect(
+      adoptTargetFromRequest(
+        fakeReq(null, 'http://127.0.0.1:3521/api/auth/sso-adopt', '/dashboard-van-hanh'),
+      ),
+    ).toBe('/dashboard-van-hanh');
+  });
+  it('không nguồn nào -> /; header độc hại -> /', () => {
+    expect(
+      adoptTargetFromRequest(
+        fakeReq(null, 'http://127.0.0.1:3521/api/auth/sso-adopt', null),
+      ),
+    ).toBe('/');
+    expect(
+      adoptTargetFromRequest(
+        fakeReq(null, 'http://127.0.0.1:3521/api/auth/sso-adopt', 'https://evil.example/'),
+      ),
+    ).toBe('/');
   });
 });
