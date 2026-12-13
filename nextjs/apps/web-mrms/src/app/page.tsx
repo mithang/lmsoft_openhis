@@ -84,8 +84,8 @@ export default async function DashboardPage({ searchParams }: PageProps) {
     { href: '/trang-dau-benh-an', name: 'Trang đầu bệnh án', desc: 'Lưu trữ hồ sơ: danh sách trang đầu, thông tin bệnh nhân, chẩn đoán, phẫu thuật, phí — lưu trữ / hủy lưu trữ.', status: 'BLOCKED-NO-API' },
     { href: '/nhan-ho-so', name: 'Ký nhận bệnh án', desc: 'Mượn / trả hồ sơ: danh sách chờ ký nhận, cây văn bản, xem trước, khóa / mở khóa bệnh án.', status: 'BLOCKED-NO-API' },
     { href: '/trang-dau-benh-an/tra-cuu-xuat-vien', name: 'Tra cứu BN xuất viện', desc: 'Danh sách bệnh nhân đã xuất viện theo EMR (trang đầu bệnh án EMR).', status: 'BLOCKED-NO-API' },
-    { href: '/danh-muc/khoa', name: 'Danh mục khoa', desc: 'Đối chiếu khoa HIS với khoa lưu trữ bệnh án.', status: 'BLOCKED-NO-API' },
-    { href: '/danh-muc/phi', name: 'Danh mục phí', desc: 'Phí trang đầu bệnh án, chi tiết phí, liên kết phí.', status: 'BLOCKED-NO-API' },
+    { href: '/danh-muc/khoa', name: 'Danh mục khoa', desc: 'Danh mục khoa/phòng HIS thật (chỉ đọc); đối chiếu khoa lưu trữ MrDept nội bộ chưa mở.', status: 'READY-READONLY' },
+    { href: '/danh-muc/phi', name: 'Danh mục phí', desc: 'Danh mục phí/giá dịch vụ HIS thật (chỉ đọc); phí trang đầu MrFee nội bộ + chi tiết phí chưa mở.', status: 'READY-READONLY' },
     { href: '/bao-cao/noi-tru', name: 'Báo cáo nội trú', desc: 'Thống kê nằm viện, chuyển viện theo khoa / khu vực, sắp xếp, tóm tắt bệnh án.', status: 'BLOCKED-NO-API' },
     { href: '/bao-cao/tu-vong', name: 'Sổ đăng ký tử vong', desc: 'Báo cáo tử vong qua report server (nhúng iframe).', status: 'BLOCKED-NO-API' },
     { href: '/bao-cao/lich-su-benh-nhan', name: 'Lịch sử bệnh nhân', desc: 'Lịch sử nội trú / ngoại trú / phẫu thuật của bệnh nhân.', status: 'BLOCKED-NO-API' },
@@ -136,7 +136,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
                   </Link>
                   <p className="text-sm text-slate-600">{m.desc}</p>
                 </div>
-                <span className="rounded-full bg-red-100 px-2 py-1 text-xs font-semibold text-red-800">{m.status}</span>
+                <span className={`rounded-full px-2 py-1 text-xs font-semibold ${m.status.startsWith('READY') ? 'bg-teal-100 text-teal-800' : 'bg-red-100 text-red-800'}`}>{m.status}</span>
               </li>
             ))}
           </ul>
