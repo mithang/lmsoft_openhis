@@ -14,6 +14,18 @@ export function ssoUrl(): string {
   if (!v) throw new Error('Thiếu env SSO_URL (vd http://127.0.0.1:5208)');
   return v.replace(/\/+$/, '');
 }
+/** AuthCenter (8015) — cấp app-token cho BFF (dot-78: GetsysPatiAreaList + GetsysWardDeptRelation). */
+export function authCenterUrl(): string {
+  const v = process.env.AUTHCENTER_URL;
+  if (!v) throw new Error('Thiếu env AUTHCENTER_URL (vd http://127.0.0.1:8015)');
+  return v.replace(/\/+$/, '');
+}
+/** Sett.API (7002) — bệnh nhân nội trú InHosPatientQuery, tokenless (dot-78). */
+export function settApiUrl(): string {
+  const v = process.env.SETT_API_URL;
+  if (!v) throw new Error('Thiếu env SETT_API_URL (vd http://127.0.0.1:7002)');
+  return v.replace(/\/+$/, '');
+}
 export function sessionSecret(): string {
   return process.env.BFF_SESSION_SECRET || 'dev-only-change-me';
 }

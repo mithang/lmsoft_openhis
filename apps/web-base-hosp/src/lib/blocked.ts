@@ -23,6 +23,13 @@
  *   `Auth/GetToken` + tài khoản dịch vụ `svc-nextjs` (GetToken kiểm tra
  *   credential thật qua BaseAPI CheckPwd, KHÔNG qua `Authorized()`/
  *   `xt_accessregistor` — chỉ `GetTokenbyProxy` mới dùng `Authorized()`).
+ * - NGOẠI LỆ ĐÃ MỞ (dot-78): phần ĐỌC của sơ đồ giường — khu bệnh
+ *   (GetsysPatiAreaList) + quan hệ khoa–khu (GetsysWardDeptRelation) qua
+ *   BaseAPI bằng app-token AuthCenter (His.NextJS → HIS.BaseAPI), BN nội trú
+ *   + giường đang dùng qua Sett.API InHosPatientQuery (tokenless). Phần GHI
+ *   giường (chuyển/đặt/khóa, `Ward/UpdateBedOccupy`) vẫn chặn, chờ quyết #1
+ *   (mục `ward-bed-write` dưới đây). KHÔNG có endpoint đọc trạng thái giường
+ *   / tổng số giường — xem ROUTE-INVENTORY.md §2.
  */
 
 export type BlockKind = 'BLOCKED-JWT' | 'BLOCKED-NO-API' | 'HARD-BAN';
@@ -136,6 +143,14 @@ export const BLOCKED_INTEGRATIONS: BlockedIntegration[] = [
     kind: 'HARD-BAN',
     unlock:
       'Không mở được: captcha đang TẮT (Is_CheckChkCode=false) ở appsettings Base HOSP và bản .NET trả 404 khi tắt; không bật lại captcha trong portal mới.',
+  },
+  {
+    id: 'ward-bed-write',
+    name: 'Ghi giường bệnh (chuyển / đặt / khóa giường)',
+    endpoint: 'HOSP.API 5333 Ward/UpdateBedOccupy + SysWardBed/SubmitForm + DeleteForm',
+    kind: 'BLOCKED-NO-API',
+    unlock:
+      'Phần ĐỌC của sơ đồ giường đã mở ở dot-78 (khu bệnh + quan hệ khoa–khu qua BaseAPI app-token, BN nội trú qua Sett.API InHosPatientQuery). Phần GHI vẫn chặn: chuyển/đặt/khóa giường là ghi, cần quyết mở khóa ghi riêng (#1); endpoint ghi HOSP.API Ward/UpdateBedOccupy chưa được gọi. KHÔNG có endpoint đọc trạng thái giường / tổng số giường (bảng xt_cw) nên UI không hiện tổng số.',
   },
   {
     id: 'yibao-upload',

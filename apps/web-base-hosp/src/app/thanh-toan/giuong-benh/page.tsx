@@ -1,34 +1,35 @@
-import { MasterDataPage } from '@/components/MasterDataPage';
+import { Shell } from '@/components/Shell';
+import { WardBedClient } from '@/components/WardBedClient';
 import { requireOperator } from '@/lib/require-operator';
 
 export const dynamic = 'force-dynamic';
 
 /**
- * Giường bệnh (SysWardBed).
- * Dữ liệu gốc: SysWardBed/GetGridJson + GetFormJson + SubmitForm → repository/domain service (Base HOSP 5233) — BLOCKED-NO-API (xem ROUTE-INVENTORY.md).
+ * Giường bệnh (SysWardBed) — sơ đồ giường CHỈ ĐỌC, vòng 1 (dot-78).
+ *
+ * Dữ liệu thật:
+ * - Khu bệnh: BaseAPI `POST api/organize/GetsysPatiAreaList` qua BFF
+ *   `GET /api/danh-muc/khu-benh` (app-token AuthCenter His.NextJS → HIS.BaseAPI, 3 khu).
+ * - Quan hệ khoa–khu: BaseAPI `POST api/organize/GetsysWardDeptRelation` qua BFF
+ *   `GET /api/danh-muc/khu-theo-khoa` (4 dòng; endpoint không lọc theo DeptId).
+ * - BN nội trú + giường đang dùng: Sett.API `POST api/PatientAnon/InHosPatientQuery`
+ *   qua BFF `GET /api/noi-tru/benh-nhan` (tokenless, demo 1 BN: zyh 01000, giường 01).
+ *
+ * KHÔNG có endpoint đọc trạng thái giường / tổng số giường (HOSP.API WardController
+ * chỉ có `UpdateBedOccupy` ghi; BaseAPI không có endpoint đọc giường) — trang chỉ
+ * hiện giường đang có BN, không bịa tổng số, không tính % chiếm. Ghi giường
+ * (chuyển/đặt/khóa) chờ quyết #1 — xem ROUTE-INVENTORY.md §2.
  */
 export default async function Page() {
   const operator = await requireOperator();
   return (
-    <MasterDataPage
-      userCode={operator.userCode ?? operator.userName ?? ''}
-      title="Giường bệnh"
-      intro="Giường bệnh (SysWardBed): danh mục giường trong phòng + cấp giường + phí giường."
-      controller="SysWardBed"
-      kind="BLOCKED-NO-API"
-      endpoint="SysWardBed/GetGridJson + GetFormJson + SubmitForm → repository/domain service (Base HOSP 5233)"
-      unlock="Dữ liệu nằm trong DB qua repository/domain service của Base HOSP .NET 5233, không có endpoint API cho BFF. Cần thêm endpoint (BaseAPI hoặc HOSP.API) hoặc giữ trang này ở bản .NET."
-      fields={[{ name: "OrganizeId", label: "Cơ sở", placeholder: "Cơ sở" },
-          { name: "bqCode", label: "Mã khu", placeholder: "Mã khu" },
-          { name: "bfCode", label: "Mã phòng", placeholder: "Mã phòng" },
-          { name: "cwCode", label: "Mã giường", placeholder: "Mã giường" },
-          { name: "cwmc", label: "Tên giường", placeholder: "Tên giường" },
-          { name: "cwdj", label: "Cấp giường", placeholder: "Cấp giường" },
-          { name: "jcbz", label: "Cờ giường", placeholder: "Cờ giường" },
-          { name: "cwf", label: "Phí giường", placeholder: "Phí giường" },
-          { name: "djyyjsf", label: "Phí y tế", placeholder: "Phí y tế" }]}
-      submitLabel="Lưu giường bệnh"
-      gridCaption="Danh sách giường bệnh"
-    />
+    <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
+      <h1 className="text-2xl font-bold text-slate-900">Giường bệnh</h1>
+      <p className="mt-1 text-sm text-slate-600">
+        Sơ đồ giường bệnh nội trú theo khu (SysWardBed) — giường đang có bệnh nhân, đếm từ Sett.API. Tổng số
+        giường / giường trống chưa có dữ liệu vì không có endpoint đọc trạng thái giường.
+      </p>
+      <WardBedClient />
+    </Shell>
   );
 }
