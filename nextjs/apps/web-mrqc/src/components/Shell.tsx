@@ -5,6 +5,7 @@ import type { ReactNode } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { LogoutButton } from './LogoutButton';
+import { UnreadNoticeBadge } from './UnreadNoticeBadge';
 import { groupMenuByWorkspace, normalizeMenuNode, type MenuNode } from '@/lib/menu';
 
 /**
@@ -40,6 +41,7 @@ const NAV: { href: string; label: string; note?: string }[] = [
   { href: '/cai-dat', label: 'Cài đặt hệ thống' },
   { href: '/chon-co-so', label: 'Chọn cơ sở y tế' },
   { href: '/thong-bao', label: 'Hộp tin nhắn' },
+  { href: '/thong-bao-chua-doc', label: 'Thông báo chưa đọc' },
 ];
 
 interface RealMenu {
@@ -171,6 +173,7 @@ export function Shell({ userCode, children }: { userCode: string; children: Reac
                     className={`min-h-[44px] shrink-0 rounded-md px-3 py-2 text-sm font-medium ${active ? 'bg-teal-700 text-white' : 'text-slate-800 hover:bg-slate-100'}`}
                   >
                     {item.label}
+                    {item.href === '/thong-bao-chua-doc' ? <UnreadNoticeBadge /> : null}
                     {item.note ? <span className={`ml-1 text-xs ${active ? 'text-teal-100' : 'text-slate-500'}`}>· {item.note}</span> : null}
                   </Link>
                 );
