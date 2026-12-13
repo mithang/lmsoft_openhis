@@ -258,6 +258,9 @@ dữ liệu gốc, không tự sửa bừa.
 | `/tra-cuu-ngoai-tru/dieu-tri` | CIS.API `PatientTreatmentInfoQuery` (E4, mzh) | DONE (dot-76, dữ liệu thật) |
 | `/danh-sach-noi-tru/thong-tin-co-ban` | CIS.API `InpatientBaseInfo` (E5, zyh+xm) | DONE (dot-76, dữ liệu thật) |
 | `/danh-sach-noi-tru/y-lenh` | WebAPI.Manage 8016 `GetDoctorAdviceRecore` (zyh + yzlx cq/ls/dr/zx; gốc `InpatientListController.MedicalorderQuery`) | DONE (dot-101 #96, dữ liệu thật: 4 y lệnh dài hạn zyh 01000, đều Dừng; 3 tab còn lại rỗng thật) |
+| `/tu-dien-chan-doan` | WebAPI.Manage 8016 `HisDiagnoseQuery` (V_HIS_DIAGNOSE, 37.781 dòng; ô tìm kiếm lớn + phân trang server-side, BFF cache 60s) | DONE (dot-102 #98, dữ liệu thật; ZDDM_ICD10 = ZDDM ở mọi dòng — không phải map ICD-10 chuẩn; lẫn mã Đông y ZY*/ZZ*) |
+| `/tu-dien-thu-thuat` | WebAPI.Manage 8016 `HisOperationQuery` (V_HIS_OPERATION, 13.470 dòng; mã ICD-9-CM + SSJB) | DONE (dot-102 #98, dữ liệu thật; toàn bộ SSJB=1 ở demo) |
+| `/danh-muc-xet-nghiem-lis` | WebAPI.Manage 8016 `LisFeeItemQuery` (V_Lis_FeeItem, 20 hạng mục có giá LIS) | DONE (dot-102 #99a, dữ liệu thật; chỉ 20 hạng mục LIS, không phải toàn bộ danh mục xét nghiệm; #99b HisFeeItemQuery DỪNG — 0 dòng) |
 | 39 trang shell (§1) | Toàn bộ 65 controller (§1.1–1.6) | SHELL — panel chặn đúng loại (NO-API / JWT) + form đúng tên field gốc, submit hiện chặn thật |
 
 ## 3. BFF (Route Handlers)
@@ -273,6 +276,9 @@ dữ liệu gốc, không tự sửa bừa.
 | `GET /api/cis/treatment-info` (`mzh`) | CIS.API `PatientSeekingInfo/PatientTreatmentInfoQuery` (E4) | DONE (dot-76, dữ liệu thật; `zjh`/`kh` strip ở BFF) |
 | `GET /api/cis/inpatient-info` (`zyh/xm`) | CIS.API `PatInfo/InpatientBaseInfo` (E5) | DONE (dot-76, dữ liệu thật; `sfzh`/`cardno` strip ở BFF; data null = không tìm thấy) |
 | `GET /api/cis/y-lenh-noi-tru` (`zyh/yzlx/yzzt/page/pageSize`) | WebAPI.Manage 8016 `MedicalDoctorsAdvice/GetDoctorAdviceRecore` (app-token His.NextJS) | DONE (dot-101 #96, dữ liệu thật; 4 tab cq/ls/dr/zx, lọc Yzzt BFF-side; yzlx 6/7 bị service lọc cứng nên không hiện) |
+| `GET /api/lis-pacs/his-diagnose` (`keyword/page/pageSize`) | WebAPI.Manage 8016 `lis/HisDiagnoseQuery` (app-token His.NextJS) | DONE (dot-72 route + dot-102 trang riêng; 37.781 dòng, cache full list 60s + lọc/phân trang BFF-side) |
+| `GET /api/lis-pacs/his-operation` (`keyword/page/pageSize`) | WebAPI.Manage 8016 `lis/HisOperationQuery` (app-token His.NextJS) | DONE (dot-72 route + dot-102 trang riêng; 13.470 dòng, cache full list 60s + lọc/phân trang BFF-side) |
+| `GET /api/lis-pacs/lis-fee-item` (`keyword/page/pageSize`) | WebAPI.Manage 8016 `lis/LisFeeItemQuery` (app-token His.NextJS) | DONE (dot-72 route + dot-102 trang riêng; 20 hạng mục LIS có giá) |
 | `GET /api/cis/encounter` (`jzId/mzh/xm`) | `MedicalRecord.OutpatientPatientQuery` (DB CIS) | 503 BLOCKED-NO-API |
 | `GET /api/cis/sett-query` (`action/mzh/zyh`) | Sett.API qua `SiteSettAPIHelper` (6 action §0 lưu ý 2) | 503 BLOCKED-JWT |
 
