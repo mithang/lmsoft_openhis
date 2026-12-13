@@ -18,8 +18,9 @@ import { decodeJwtExp } from './user-token';
  *   header này khi log lỗi).
  * - BFF KHÔNG tự mint JWT, KHÔNG dùng token user cho central API (token app
  *   không mang user — đúng phạm vi chỉ-đọc dữ liệu trung tâm).
- * - Chỉ 7 endpoint đọc đã probe PASS mới có hàm ở đây. #5 kiểm tra/CĐHA và
+ * - Chỉ 11 endpoint đọc đã probe PASS mới có hàm ở đây. #5 kiểm tra/CĐHA và
  *   #6 NoticeQuery DỪNG (0 dữ liệu demo) — không có hàm, không có route.
+ *   dot-104 thêm #101 (NoticeJob, 2 đọc, probe PASS 0 tin — xem cuối file).
  *   dot-64 thêm #8/#9 (loại + mẫu bệnh án, probe PASS 6/14 dòng); cây mẫu
  *   bệnh án (MedicalbllxTreeRecord) đã có từ dot-60 — KHÔNG thêm lại.
  *   dot-64 DỪNG: GetNoticeInfo (Msg_NoticeQueue 0 dòng → 40004) và
@@ -373,4 +374,90 @@ export async function groupByMedRecordList(
     DrgGroupListSchema,
     organizeId,
   );
+}
+
+// ---------------------------------------------------------------------------
+// #101 — Thông báo chưa đọc / chờ xử lý (dot-104, NoticeJobController,
+// HisJob, Areas/HisJob/Controllers/NoticeJobController.cs). Cả 2 action đọc
+// đều [AllowAnonymous] — KHÔNG cần JWT/app-token (khác MsgQueue/NoticeQuery
+// cần token). Probe-gate dot-104 (2026-12-13, KHÔNG token, raw JSON
+// tests/fixtures/dot104-probe/): WaitProc → 10000 + data=null (0 tin chờ xử
+// lý); UnReadProc → 10000 + data=[] (0 tin chưa đọc). Đối chiếu SQL:
+// Msg_NoticeQueue = 0 dòng toàn bảng ở demo Base DB (cùng blocker dữ liệu
+// với #86 #5/#6). BFF vẫn đi qua callManage (app-token chuẩn) cho đồng nhất
+// với mọi hàm khác — probe đợt 9 đã chứng minh đường có token cũng PASS.
+// CHỈ ĐỌC: NoticeRead/NoticeListRead (ghi NoticeStu=Read) + NoticeProcSuccess/
+// Failed + NoticeSendSuccess/Failed là GHI, chờ quyết #1 — KHÔNG có hàm.
+// ---------------------------------------------------------------------------
+
+/**
+ * 1 tin trong hàng đợi thông báo — khớp đúng field `MsgNoticeQueueVO`
+ * (NewtouchHIS.Base.Domain/ValueObjects/MsgQueue/MsgNoticeQueueVO.cs) +
+ * field audit của entity (CreateTime/LastModifyTime/CreatorCode/zt — action
+ * UnReadProc lọc bằng LastModifyTime nên field này có trong JSON trả về).
+ * Demo 0 dòng nên shape thật chưa từng thấy 1 dòng nào — mọi field đều
+ * nullable/optional + .passthrough() để dữ liệu thật về sau không vỡ parse.
+ * Enum vendor (BaseEnum.cs, KHÔNG tự dịch giá trị): NoticeStu 0=Chưa gửi,
+ * 1=Đã gửi, 2=Đã đọc, 9=Chờ xử lý; GroupYwlx 0=Chung, 1=Ngoại trú, 2=Nằm
+ * viện; QueueExecType 1=Ngay lập tức, 2=Trì hoãn, 3=Định kỳ; RecipientType
+ * 1=Người dùng, 2=Nhóm người dùng. `px` là thứ tự sắp xếp của vendor.
+ */
+export const MsgNoticeQueueSchema = z
+  .object({
+    Id: nullableStr,
+    NoticeId: nullableStr,
+    SendFrom: nullableStr,
+    NoticeGroupId: nullableStr,
+    GroupYwlx: nullableNum,
+    NoticeRange: nullableNum,
+    Title: nullableStr,
+    Content: nullableStr,
+    ContentData: nullableStr,
+    OpenPath: nullableStr,
+    OpenPathPara: nullableStr,
+    Recipient: nullableStr,
+    RecipientType: nullableNum,
+    QueueExecType: nullableNum,
+    ExecCron: nullableStr,
+    NoticeStu: nullableNum,
+    px: nullableNum,
+    AppId: nullableStr,
+    OrganizeId: nullableStr,
+    CreateTime: nullableStr,
+    LastModifyTime: nullableStr,
+    CreatorCode: nullableStr,
+    LastModifierCode: nullableStr,
+    zt: nullableStr,
+  })
+  .passthrough();
+export type MsgNoticeQueue = z.infer<typeof MsgNoticeQueueSchema>;
+
+/**
+ * Tin chờ xử lý: POST api/NoticeJob/NoticeImmediatelyWaitProc
+ * (NoticeStu=Wait=9, QueueExecType=Immediately). Data="" vì Request<string>.
+ * Vendor trả Data=null khi 0 tin — chuẩn hóa về [] để UI không phân biệt.
+ */
+export async function getNoticeWaitProc(organizeId: string): Promise<MsgNoticeQueue[]> {
+  const data = await callManage(
+    '/api/NoticeJob/NoticeImmediatelyWaitProc',
+    '',
+    z.array(MsgNoticeQueueSchema).nullable(),
+    organizeId,
+  );
+  return data ?? [];
+}
+
+/**
+ * Tin đã gửi chưa đọc: POST api/NoticeJob/NoticeUnReadProc (NoticeStu=Send=1,
+ * quá 1 giờ theo LastModifyTime). Data="" vì Request<string>. Vendor trả
+ * Data=[] khi 0 tin — chuẩn hóa null về [] cho đồng nhất với WaitProc.
+ */
+export async function getNoticeUnReadProc(organizeId: string): Promise<MsgNoticeQueue[]> {
+  const data = await callManage(
+    '/api/NoticeJob/NoticeUnReadProc',
+    '',
+    z.array(MsgNoticeQueueSchema).nullable(),
+    organizeId,
+  );
+  return data ?? [];
 }

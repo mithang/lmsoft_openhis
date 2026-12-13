@@ -153,6 +153,25 @@ trả 404 — phải dùng route thật).
 `GetMrqcScore` 10000 nhưng `data=[]`, `Mr_Qc_Score zt=1` demo = 0 dòng. Cả hai
 đều BLOCKED-NO-DATA (xem `src/lib/blocked.ts`: `qc-messages`, `mrqc-score`).
 
+### 2.5 #101 — Thông báo chưa đọc / chờ xử lý qua WebAPI.Manage 8016 (dot-104, DONE — empty thật)
+
+Endpoint central `NoticeJobController` (HisJob, cả 2 action đọc đều
+`[AllowAnonymous]` — không cần JWT/app-token, khác `MsgQueue/NoticeQuery`
+cần token). Mở rộng #86 (cùng bảng `Msg_NoticeQueue`, khác action đọc);
+không trùng tab "Thông báo" tĩnh #57 (`/thong-bao`).
+
+| # | Endpoint central (route thật) | Route Next.js / BFF | Trạng thái | Ghi chú |
+|---|---|---|---|---|
+| 101a | `POST api/NoticeJob/NoticeImmediatelyWaitProc` (`Data:""`) | `/thong-bao-chua-doc` (tab Chờ xử lý) + BFF `GET /api/qc/thong-bao/cho-xu-ly` | **DONE** (dot-104, empty thật) | Probe-gate 2026-12-13 (không token): 10000 + `Data=null` (0 tin). SQL đối chiếu: `Msg_NoticeQueue` = 0 dòng toàn bảng ở demo Base DB. Vendor trả null khi 0 tin — BFF chuẩn hóa về `[]`. Chỉ đọc. |
+| 101b | `POST api/NoticeJob/NoticeUnReadProc` (`Data:""`) | `/thong-bao-chua-doc` (tab Chưa đọc) + BFF `GET /api/qc/thong-bao/chua-doc` | **DONE** (dot-104, empty thật) | Probe-gate 2026-12-13 (không token): 10000 + `Data=[]` (0 tin). Badge sidebar (`src/components/UnreadNoticeBadge.tsx`) đọc CHÍNH route này nên số badge = số tab, hiện `(0)` trung thực khi 0 tin. Chỉ đọc. |
+
+**Không làm (ghi, chờ quyết #1):** `NoticeRead` / `NoticeListRead` (ghi
+`NoticeStu=Read`) + `NoticeProcSuccess/Failed` + `NoticeSendSuccess/Failed`
+(ghi trạng thái job) — không hàm, không route, không nút. Nav + badge trên
+sidebar do parent gắn vào `Shell.tsx` lúc merge (coordinator không chạm
+`Shell.tsx`, §10.6); component badge đã có sẵn
+(`UnreadNoticeBadge`, fetch `/api/qc/thong-bao/chua-doc`).
+
 ## 3. Area `SystemManage`
 
 ### 3.1 `CommonController`

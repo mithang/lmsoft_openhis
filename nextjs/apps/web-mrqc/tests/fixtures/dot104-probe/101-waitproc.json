@@ -1,0 +1,11 @@
+{
+  "HttpStatus": 200,
+  "Message": "Yêu cầu thành công",
+  "BusData": {
+    "code": 10000,
+    "msg": "",
+    "data": null
+  },
+  "TimeOut": 91
+}
+HTTP:200
