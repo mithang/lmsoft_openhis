@@ -15,3 +15,17 @@ export function ssoUrl(): string {
 export function sessionSecret(): string {
   return process.env.BFF_SESSION_SECRET || 'dev-only-change-me';
 }
+/** Redis chứa phiên SSO .NET (cùng Redis với stack .NET: 127.0.0.1:6379). */
+export function redisUrl(): string {
+  const v = process.env.REDIS_URL;
+  if (!v) throw new Error('Thiếu env REDIS_URL (vd redis://127.0.0.1:6379)');
+  return v.replace(/\/+$/, '');
+}
+/**
+ * Mật khẩu Redis của stack (đã có trong ~/.redis.env, .NET dùng qua
+ * RedisConfig__Connection). Tùy chọn ở code — nhưng trên VM này Redis bắt
+ * buộc auth nên thiếu là adopt thất bại (về form login, không crash).
+ */
+export function redisPassword(): string {
+  return process.env.REDIS_PASSWORD || '';
+}
