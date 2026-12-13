@@ -90,14 +90,32 @@ BFF `GET /api/cis/sett-query` trả 503 BLOCKED-JWT thay vì dữ liệu giả.
 không có `SiteCisAPIHost` (chỉ có `SiteYfykAPIHost` 5337 — PDS.API, dùng cho
 `MedicalRecord.SyncToPDSRequest`); CIS Web không gọi CIS.API. CIS.API phục vụ
 client ngoài/mobile: 24 endpoint, hầu hết `[DefaultAuthorize]` — cần token Redis do
-CIS.API `Auth/GetToken` cấp, kiểm tra credential thật qua
-`IAccessAuthDmnService.Authorized` (bảng `xt_accessregistor`; `Authorized()` false
-vẫn trả SUCCESS nhưng `sub_msg` khác — client phải kiểm tra `sub_msg`).
-`GetTokenbyProxy` tương tự. Ngoại lệ không gắn `[DefaultAuthorize]` ở cấp
+CIS.API `Auth/GetToken` cấp (kiểm tra credential thật qua BaseAPI CheckPwd;
+`GetTokenbyProxy` thì kiểm tra qua `IAccessAuthDmnService.Authorized` — bảng
+`xt_accessregistor`; `Authorized()` false vẫn trả SUCCESS nhưng `sub_msg` khác
+— client phải kiểm tra `sub_msg`). Ngoại lệ không gắn `[DefaultAuthorize]` ở cấp
 controller: `UAController` (`GetUserInfo`), `InsideGeneralController`;
 `CmmTestsController` và `DefaultController` cũng không gắn ở cấp controller
 (chưa xác minh `ApiControllerBase` có bắt token không).
-`TestsController` 0 action (scaffold trống). BFF không gọi CIS.API.
+`TestsController` 0 action (scaffold trống).
+
+**dot-76 — BFF ĐÃ gọi CIS.API cho 2 tra cứu chỉ-đọc (E4 + E5):** JWT AuthCenter
+không dùng được cho CIS.API (probe `auth-probe.json`: JWT trong body thiếu
+TokenType → 40004 `TOKEN_TYPE_IS_REQUIRED`; JWT qua header Bearer →
+40004 `TOKEN_IS_REQUIRED` — CIS.API không có Bearer filter; token phải nằm
+trong body). `GetTokenbyProxy` chết 20000 (bảng `xt_accessregistor` thiếu trên
+demo DB). Đường dùng được: `Auth/GetToken` bằng tài khoản dịch vụ `svc-nextjs`
+(credential chỉ qua env `SVC_NEXTJS_*`, BFF tự MD5; token GUID Redis, TTL 20
+phút trượt; `GetToken` kiểm tra credential thật qua BaseAPI CheckPwd — KHÔNG
+qua `Authorized()`/`xt_accessregistor`, chỉ `GetTokenbyProxy` mới dùng
+`Authorized()`). BFF: `GET /api/cis/treatment-info?mzh=` ←
+`PatientTreatmentInfoQuery` (E4, 1 lượt khám; demo 3 mzh) và
+`GET /api/cis/inpatient-info?zyh=&xm=` ← `InpatientBaseInfo` (E5, 1 BN;
+demo duy nhất 01000/A Binh; xm sai → 10000 + data null = không tìm thấy).
+Số giấy tờ `zjh`/`sfzh` + số thẻ `kh`/`cardno` strip ở BFF, không trả browser. **Không build:**
+E1/E2/E3 (`MzBespeakRegister*` — `mz_yygh` + `xt_bespeakRegister` rỗng toàn
+bảng demo, mở lại khi có dữ liệu hẹn thật); E6 `GetBaShData` (không expose qua
+BFF — bản chất gọi duyệt/ghi audit, chờ quyết luồng duyệt riêng).
 
 **Lưu ý 4 — UALogin:** CIS **có** action `Login/UALogin` thật (kế thừa `LoginBaseController`,
 đọc `OperatorModel` từ Redis theo `access_token`, giống OR/MRMS/HOSP — khác SSO).
@@ -228,7 +246,7 @@ dữ liệu gốc, không tự sửa bừa.
 | `MRecordTemplateController` | 4 | `/mau-benh-an` | BLOCKED-NO-API |
 | `DiagnosticTemplateController` (chỉ kế thừa Index/Form) | 2 | `/mau-benh-an` | BLOCKED-NO-API |
 
-## 2. Route Next.js đã làm (43 route)
+## 2. Route Next.js đã làm (45 route)
 
 | Route | Nguồn .NET | Trạng thái |
 |---|---|---|
@@ -236,6 +254,8 @@ dữ liệu gốc, không tự sửa bừa.
 | `/` (dashboard) | `Home/Index` + dữ liệu tham chiếu thật + probe live 4 endpoint JWT | DONE |
 | `/gioi-thieu` | Trang tĩnh mô tả luồng khám (CIS không có action About riêng) | DONE |
 | `/chon-co-so` | `Home/UserOrgChoose` + SwithOrg (đơn cơ sở) | DONE |
+| `/tra-cuu-ngoai-tru/dieu-tri` | CIS.API `PatientTreatmentInfoQuery` (E4, mzh) | DONE (dot-76, dữ liệu thật) |
+| `/danh-sach-noi-tru/thong-tin-co-ban` | CIS.API `InpatientBaseInfo` (E5, zyh+xm) | DONE (dot-76, dữ liệu thật) |
 | 39 trang shell (§1) | Toàn bộ 65 controller (§1.1–1.6) | SHELL — panel chặn đúng loại (NO-API / JWT) + form đúng tên field gốc, submit hiện chặn thật |
 
 ## 3. BFF (Route Handlers)
@@ -248,6 +268,8 @@ dữ liệu gốc, không tự sửa bừa.
 | `GET /api/drug-usage`, `GET /api/drug-formulations` | BaseAPI AllowAnonymous | DONE (dữ liệu thật 43 / 36) |
 | `GET /api/menu` | BaseAPI `GetMenuList` | 503 BLOCKED-JWT |
 | `GET /api/cis/patients` (`mzh/xm/ksrq/jsrq`) | `PatientListController` (DB CIS) | 503 BLOCKED-NO-API |
+| `GET /api/cis/treatment-info` (`mzh`) | CIS.API `PatientSeekingInfo/PatientTreatmentInfoQuery` (E4) | DONE (dot-76, dữ liệu thật; `zjh`/`kh` strip ở BFF) |
+| `GET /api/cis/inpatient-info` (`zyh/xm`) | CIS.API `PatInfo/InpatientBaseInfo` (E5) | DONE (dot-76, dữ liệu thật; `sfzh`/`cardno` strip ở BFF; data null = không tìm thấy) |
 | `GET /api/cis/encounter` (`jzId/mzh/xm`) | `MedicalRecord.OutpatientPatientQuery` (DB CIS) | 503 BLOCKED-NO-API |
 | `GET /api/cis/sett-query` (`action/mzh/zyh`) | Sett.API qua `SiteSettAPIHelper` (6 action §0 lưu ý 2) | 503 BLOCKED-JWT |
 
@@ -270,12 +292,12 @@ API phục vụ client ngoài/mobile. Hầu hết endpoint cần token Redis do
 | Controller (CIS.API) | Endpoint | Auth | Ghi chú |
 |---|---|---|---|
 | `AuthController` | `GetToken`, `GetTokenbyProxy` | Kiểm tra credential thật (`Authorized()`, `xt_accessregistor`) | Cấp token Redis; `Authorized()` false vẫn SUCCESS nhưng `sub_msg` khác |
-| `PatInfoController` | `UpdateInpatientBasicInfo`, `UpdatebrxzInfo`, `InpatientBaseInfo` | `[DefaultAuthorize]` | Thông tin bệnh nhân nội trú |
+| `PatInfoController` | `UpdateInpatientBasicInfo`, `UpdatebrxzInfo`, `InpatientBaseInfo` | `[DefaultAuthorize]` | Thông tin bệnh nhân nội trú; `InpatientBaseInfo` (E5) ĐÃ MỞ qua BFF dot-76 (token GUID svc-nextjs); 2 action Update là ghi — không build |
 | `PrescriptionController` | `UpdateChargeStatus`, `UpdateChargeStatusApi`, `UpdateChargeTbz` | `[DefaultAuthorize]` | Cập nhật trạng thái thu phí đơn thuốc; caller hợp pháp là Sett Web |
-| `MzBespeakRegisterController` | `MzBespeakRegisterQuery`, `MzBespeakRegisterSchedulingQuery`, `MzAlreadyBespeakRegisterCountQuery`, `KeepAnAppointment` | `[DefaultAuthorize]` (4 action) | Đặt lịch hẹn khám ngoại trú |
+| `MzBespeakRegisterController` | `MzBespeakRegisterQuery`, `MzBespeakRegisterSchedulingQuery`, `MzAlreadyBespeakRegisterCountQuery`, `KeepAnAppointment` | `[DefaultAuthorize]` (4 action) | Đặt lịch hẹn khám ngoại trú; E1/E2/E3 KHÔNG build (dot-76: `mz_yygh` + `xt_bespeakRegister` rỗng toàn bảng demo — mở lại khi có dữ liệu hẹn thật); `KeepAnAppointment` là ghi — không build |
 | `HospitalizedBusinessController` | 2 endpoint | `[DefaultAuthorize]` | Nghiệp vụ nội trú |
-| `PatientTreatmentInfoController` | 1 endpoint | `[DefaultAuthorize]` | Thông tin điều trị bệnh nhân |
-| `ReviewController` | `GetBaShData` | `[DefaultAuthorize]` | Review bệnh án |
+| `PatientTreatmentInfoController` | 1 endpoint | `[DefaultAuthorize]` | Thông tin điều trị bệnh nhân; `PatientTreatmentInfoQuery` (E4) ĐÃ MỞ qua BFF dot-76 (token GUID svc-nextjs) |
+| `ReviewController` | `GetBaShData` | `[DefaultAuthorize]` | Review bệnh án; E6 KHÔNG expose qua BFF (dot-76: bản chất gọi duyệt/ghi audit, chờ quyết luồng duyệt riêng) |
 | `CQKRLIsController` | `GetLisReport` | Chưa xác minh (không gắn `[DefaultAuthorize]` ở controller; `ApiControllerBase` có thể bắt token) | Kết quả LIS |
 | `InsideGeneralController` | `MqGeneralTask` | Không gắn `[DefaultAuthorize]` | `MqGeneralTask` chạy thật |
 | `UAController` | `GetUserInfo` | Không gắn `[DefaultAuthorize]` | Lấy thông tin user theo token UA |
@@ -283,9 +305,10 @@ API phục vụ client ngoài/mobile. Hầu hết endpoint cần token Redis do
 | `DefaultController` | `Get`, `Post`, `Put`, `Delete` | Chưa xác minh (không gắn `[DefaultAuthorize]` ở controller) | Scaffold mặc định |
 | `TestsController` | 0 endpoint | — | Scaffold trống (48 dòng, không action) |
 
-**BFF không gọi CIS.API** — mọi endpoint nghiệp vụ đều cần token Redis
-(`[DefaultAuthorize]`) hoặc là scaffold/test; chờ quyết credential app nội bộ
-+ chạy lại CIS.API 5334 (đang dừng theo lệnh RAM).
+**BFF gọi CIS.API cho 2 tra cứu chỉ-đọc (dot-76, E4 + E5)** — token GUID do
+`Auth/GetToken` cấp bằng tài khoản dịch vụ `svc-nextjs` (xem §0 lưu ý 3).
+Các endpoint CIS.API còn lại vẫn cần token Redis; E1/E2/E3 demo 0 dòng,
+E6 chờ quyết luồng duyệt.
 
 ## 6. Deferred — chờ user quyết (không tự quyết, không tự sửa)
 

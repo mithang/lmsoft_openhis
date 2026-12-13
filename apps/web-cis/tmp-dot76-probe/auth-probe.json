@@ -1,0 +1,94 @@
+{
+  "results": [
+    {
+      "id": "A1p",
+      "endpoint": "POST 8015 /api/Auth/GetAppToken (lay JWT moi)",
+      "params": {
+        "AppId": "CIS",
+        "Data": "API.Manage"
+      },
+      "http_status": 200,
+      "code": null,
+      "sub_code": null,
+      "sub_msg": null,
+      "rows": 0,
+      "data_is_null": true,
+      "note": "token_obtained=True"
+    },
+    {
+      "id": "A3",
+      "endpoint": "api/PatInfo/InpatientBaseInfo (JWT trong body, KHONG TokenType)",
+      "params": {
+        "zyh": "01000",
+        "xm": "A Binh"
+      },
+      "http_status": 200,
+      "code": 40004,
+      "sub_code": "TOKEN_TYPE_IS_REQUIRED",
+      "sub_msg": "Loại token truy cập trống",
+      "rows": 0,
+      "data_is_null": true,
+      "note": "bien the (a) 1: JWT body khong TokenType"
+    },
+    {
+      "id": "A4",
+      "endpoint": "api/PatInfo/InpatientBaseInfo (JWT header Bearer, body khong TokenType)",
+      "params": {
+        "zyh": "01000",
+        "xm": "A Binh"
+      },
+      "http_status": 200,
+      "code": 40004,
+      "sub_code": "TOKEN_IS_REQUIRED",
+      "sub_msg": "Token truy cập trống",
+      "rows": 0,
+      "data_is_null": true,
+      "note": "bien the (a) 2: Bearer header kieu PDS dot-73"
+    },
+    {
+      "id": "B1",
+      "endpoint": "api/Auth/GetToken (svc-nextjs, credential dich vu)",
+      "params": {
+        "Account": "svc-nextjs",
+        "Password": "***md5***",
+        "TokenType": "CIS"
+      },
+      "http_status": 200,
+      "code": 10000,
+      "sub_code": null,
+      "sub_msg": null,
+      "rows": 1,
+      "data_is_null": false,
+      "note": "token_obtained=True"
+    },
+    {
+      "id": "B2",
+      "endpoint": "api/PatInfo/InpatientBaseInfo (token GUID svc-nextjs)",
+      "params": {
+        "zyh": "01000",
+        "xm": "A Binh"
+      },
+      "http_status": 200,
+      "code": 10000,
+      "sub_code": null,
+      "sub_msg": null,
+      "rows": 1,
+      "data_is_null": false,
+      "note": "E5 voi token dich vu: ky vong 10000 + 1 dong"
+    },
+    {
+      "id": "B3",
+      "endpoint": "api/PatientSeekingInfo/PatientTreatmentInfoQuery (token GUID svc-nextjs)",
+      "params": {
+        "mzh": "2410221410001"
+      },
+      "http_status": 200,
+      "code": 10000,
+      "sub_code": null,
+      "sub_msg": null,
+      "rows": 1,
+      "data_is_null": false,
+      "note": "E4 voi token dich vu: ky vong 10000 + 1 dong"
+    }
+  ]
+}

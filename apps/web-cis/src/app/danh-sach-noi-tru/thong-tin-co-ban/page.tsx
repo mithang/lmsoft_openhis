@@ -1,0 +1,28 @@
+import { Shell } from '@/components/Shell';
+import { InpatientInfoSearch } from '@/components/InpatientInfoSearch';
+import { requireOperator } from '@/lib/require-operator';
+
+export const dynamic = 'force-dynamic';
+
+/**
+ * /danh-sach-noi-tru/thong-tin-co-ban — Thông tin cơ bản nội trú (dot-76 E5).
+ * Tra cứu 1 bệnh nhân nội trú theo số nhập viện (zyh) + họ tên (xm) — cả 2
+ * đều bắt buộc, khớp chính xác — qua BFF /api/cis/inpatient-info
+ * ← CIS.API 5334 `InpatientBaseInfo` (token GUID tài khoản dịch vụ).
+ * Chỉ đọc; không nút cập nhật bệnh nhân.
+ */
+export default async function ThongTinCoBanPage() {
+  const operator = await requireOperator();
+  return (
+    <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
+      <h1 className="text-2xl font-bold text-slate-900">Thông tin cơ bản nội trú</h1>
+      <p className="mt-1 text-sm text-slate-600">
+        Tra cứu thông tin cơ bản của một bệnh nhân nội trú theo số nhập viện (zyh) và họ tên (xm). Dữ liệu thật từ
+        CIS.API 5334 qua BFF, chỉ đọc. Số CCCD không hiển thị.
+      </p>
+      <div className="mt-4">
+        <InpatientInfoSearch />
+      </div>
+    </Shell>
+  );
+}
