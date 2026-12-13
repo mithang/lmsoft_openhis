@@ -18,6 +18,12 @@ export function authCenterUrl(): string {
   if (!v) throw new Error('Thiếu env AUTHCENTER_URL (vd http://127.0.0.1:8015)');
   return v.replace(/\/+$/, '');
 }
+/** WebAPI.Manage 8016 — danh mục phí GetChargeItemPage (dot-116 #128). */
+export function manageApiUrl(): string {
+  const v = process.env.MANAGE_API_URL;
+  if (!v) throw new Error('Thiếu env MANAGE_API_URL (vd http://127.0.0.1:8016)');
+  return v.replace(/\/+$/, '');
+}
 /** Sett.API .NET thật (http://127.0.0.1:7002) — không yêu cầu JWT (xem lib/settapi.ts). */
 export function settApiUrl(): string {
   return (process.env.SETT_API_URL || 'http://127.0.0.1:7002').replace(/\/+$/, '');
