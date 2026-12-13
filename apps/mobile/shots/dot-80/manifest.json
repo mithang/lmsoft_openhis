@@ -1,0 +1,147 @@
+{
+  "round": "dot-80",
+  "feature": "#79 mobile so do giuong + BN noi tru cua khoa minh",
+  "base_url": "http://localhost:28341",
+  "login": {
+    "correct": 0,
+    "wrong": 0,
+    "round_total_logins": 2,
+    "seeded_session": true,
+    "note": "lan chay nay seed session da verify, 0 login moi; 2 submit form truoc do (mat khau dung LEN=6) khong thay loi server"
+  },
+  "checks": [
+    {
+      "name": "session seed -> vao duoc tab sau dang nhap (home-screen)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "loc khu hien dung 1 khu that",
+      "ok": true,
+      "detail": "Tóm tắt đợt nằm viện\nNhập số nội trú để xem tóm tắt đợt nằm viện, hoặc chọn một bệnh nhân trong danh sách đang nằm hay danh sách ra viện bên dưới — dữ liệu thật từ Sett.API (không cần JWT). Tên bệnh n"
+    },
+    {
+      "name": "chip Tat ca hien",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "dang nam 0 dong + ghi ro",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "ra vien 1 dong 01000",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "khong co nut chuyen giuong",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "desktop tran 0px",
+      "ok": true,
+      "detail": "overflow=0px"
+    },
+    {
+      "name": "tom tat: 01000 + Khu 1 Khoa Noi + Giuong 01 + 8 ngay",
+      "ok": true,
+      "detail": "阿炳 · Đã xuất viện (mã 3)\nSố nội trú 01000 · Thẻ 10000\nNhập viện: 16:28:56 16/10/2024\nRa viện: 00:00:00 24/10/2024\nSố ngày nằm: 8 ngày · Khu 1 Khoa Noi · Giường 01\nĐối tượng: Tu chi tra"
+    },
+    {
+      "name": "tom tat: da xuat vien (ma 3)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "panel gioi han dot-80 hien",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "desktop tom tat tran 0px",
+      "ok": true,
+      "detail": "overflow=0px"
+    },
+    {
+      "name": "hoi quy dot-35: kh=10000 -> Dang cho: so 3",
+      "ok": true,
+      "detail": "Tra cứu bệnh nhân\nHồ sơ đăng ký + phí khám + số thứ tự chờ — dữ liệu thật từ Sett.API (không cần JWT). Demo chỉ có 1 bệnh nhân (số thẻ 10000).\nSố thẻ (kh) hoặc số khám (mzh)\nTra cứu\nHồ sơ đăng ký\nA Binh\nSố khám 2410221740001 · Thẻ 10000 · Bệnh án 11000\nNgày đăng ký 22/10/2024 · Đối tượng 0\nPhí khám:"
+    },
+    {
+      "name": "hoi quy dot-51: zyh 01000 -> tom tat",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "mobile tran 0px (danh sach)",
+      "ok": true,
+      "detail": "overflow=0px"
+    },
+    {
+      "name": "mobile tran 0px (tom tat)",
+      "ok": true,
+      "detail": "overflow=0px"
+    },
+    {
+      "name": "0 console error",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "0 pageerror",
+      "ok": true,
+      "detail": "[]"
+    }
+  ],
+  "console_errors": 0,
+  "page_errors": 0,
+  "failed_requests": 2,
+  "shots": [
+    {
+      "path": "/home/hatch/workspace/openhis-next-wt-dot80/apps/mobile/shots/dot-80/desktop/01-noi-tru-full.png",
+      "full_page": true,
+      "overflow_px": 0
+    },
+    {
+      "path": "/home/hatch/workspace/openhis-next-wt-dot80/apps/mobile/shots/dot-80/desktop/01-noi-tru.png",
+      "full_page": false,
+      "overflow_px": 0
+    },
+    {
+      "path": "/home/hatch/workspace/openhis-next-wt-dot80/apps/mobile/shots/dot-80/desktop/02-tom-tat-full.png",
+      "full_page": true,
+      "overflow_px": 0
+    },
+    {
+      "path": "/home/hatch/workspace/openhis-next-wt-dot80/apps/mobile/shots/dot-80/desktop/02-tom-tat.png",
+      "full_page": false,
+      "overflow_px": 0
+    },
+    {
+      "path": "/home/hatch/workspace/openhis-next-wt-dot80/apps/mobile/shots/dot-80/mobile/01-noi-tru-full.png",
+      "full_page": true,
+      "overflow_px": 0
+    },
+    {
+      "path": "/home/hatch/workspace/openhis-next-wt-dot80/apps/mobile/shots/dot-80/mobile/01-noi-tru.png",
+      "full_page": false,
+      "overflow_px": 0
+    },
+    {
+      "path": "/home/hatch/workspace/openhis-next-wt-dot80/apps/mobile/shots/dot-80/mobile/02-tom-tat-full.png",
+      "full_page": true,
+      "overflow_px": 0
+    },
+    {
+      "path": "/home/hatch/workspace/openhis-next-wt-dot80/apps/mobile/shots/dot-80/mobile/02-tom-tat.png",
+      "full_page": false,
+      "overflow_px": 0
+    }
+  ],
+  "desktop_viewport": "1440x900",
+  "mobile_viewport": "390x844",
+  "note": "Desktop PNGs re-shot at 1440x900 per plan §10.5 (original script used 1280x800; overflow 0px at both 1280x800 and 1440x900). Mobile PNGs at 390x844. Base URL for final pass: http://localhost:28341 (origin allowed by BaseAPI CorsWithOrigins)."
+}

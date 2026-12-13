@@ -1,24 +1,38 @@
 /**
- * Tóm tắt đợt nằm viện + danh sách ra viện — màn nhân viên (tính năng #51,
- * nghiên cứu đợt 6). (a) nhập số nội trú (zyh) -> tóm tắt đợt nằm viện
- * (ngày vào/ra, số ngày nằm, khu/giường, đối tượng — như web #7); (b) danh
- * sách ra viện (lọc `zybz=3` client-side — như web #45), bấm một dòng thì
- * sang tóm tắt của BN đó (điền số nội trú lên mục a để xem tóm tắt).
+ * Tóm tắt đợt nằm viện + danh sách BN nội trú của khu mình — màn nhân viên
+ * (tính năng #51 dot-46 + mở rộng #79 dot-80, nghiên cứu đợt 6/đợt 8).
+ * (a) nhập số nội trú (zyh) -> tóm tắt đợt nằm viện (ngày vào/ra, số ngày
+ * nằm, khu/giường, đối tượng — như web #7); (b) lọc theo khu (chips: Tất cả
+ * + từng khu bqmc DISTINCT có trong danh sách đã tải — demo chỉ có
+ * "Khu 1 Khoa Noi") + danh sách BN ĐANG NẰM của khu đã chọn (lọc zybz != 3
+ * client-side); (c) danh sách ra viện (lọc `zybz=3` client-side — như web
+ * #45); bấm 1 BN (đang nằm hay đã ra) -> tóm tắt đợt nằm viện của BN đó.
  * Dữ liệu THẬT qua Sett.API 7002 tokenless (InHosPatientQuery, đã wire ở
- * web dot-7/dot-41/dot-44, đã probe live dot-46), gọi trực tiếp từ app
- * (không qua BFF web-sett). Không endpoint mới, không endpoint ghi.
- * Bản công khai cho bệnh nhân tự tra cứu vẫn chờ quyết xác thực khách —
- * màn này chỉ sau đăng nhập nhân viên.
+ * web dot-7/dot-41/dot-44, đã probe live dot-46/dot-80), gọi trực tiếp từ
+ * app (không qua BFF web-sett). Không endpoint mới, không endpoint ghi.
+ * KHÔNG quét mã vòng tay (DỪNG — xem panel giới hạn): grep toàn bộ
+ * openhis-core không có chuỗi 腕带 nào trong code (.cs/.cshtml), bảng
+ * mzzy_barcode chỉ lưu barcode theo yzh (số y lệnh), InHosPatientQuery
+ * chỉ nhận kh/zjh/xm/zyh — format mã vòng tay demo không xác minh được.
+ * Ô nhập số nội trú là lối vào thay thế. KHÔNG lọc theo khoa nhân viên
+ * (phiên đăng nhập không trả mã khoa) — lọc theo khu có trong danh sách.
+ * KHÔNG trạng thái giường trống/đang dọn (chờ HOSP.API như #71), KHÔNG
+ * nút chuyển giường. Bản công khai cho bệnh nhân tự tra cứu vẫn chờ quyết
+ * xác thực khách — màn này chỉ sau đăng nhập nhân viên.
  */
-import { Box, FlatList, ScrollView, Text } from '@gluestack-ui/themed';
+import { Box, FlatList, Pressable, ScrollView, Text } from '@gluestack-ui/themed';
 import { tokens } from '@his-next/design-tokens';
 import { AppButton, AppTextInput } from '@his-next/ui-mobile';
 import { useQuery } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { EmptyState, ErrorState, LoadingState } from '../../src/components/ScreenStates';
 import { useAuth } from '../../src/lib/auth';
 import {
+  ALL_WARDS,
+  distinctWards,
   filterDischargedInHos,
+  filterInHosByWard,
+  filterInpatientInHos,
   formatInHosDate,
   getInHosPatients,
   inHosStatusText,
@@ -55,6 +69,81 @@ function InHosSummaryCard({ row }: { row: InHosPatientRow }) {
       <Text fontSize="$sm" color={tokens.colors.text.primary}>
         Đối tượng: {row.brxzmc ?? '—'}
       </Text>
+    </Box>
+  );
+}
+
+function WardChip({
+  label,
+  selected,
+  onSelect,
+}: {
+  label: string;
+  selected: boolean;
+  onSelect: (ward: string) => void;
+}) {
+  return (
+    <Pressable
+      testID={`in-hos-ward-${label === ALL_WARDS ? 'all' : label}`}
+      onPress={() => onSelect(label)}
+      accessibilityRole="button"
+      accessibilityState={{ selected }}
+    >
+      <Box
+        backgroundColor={selected ? tokens.colors.surface.card : tokens.colors.surface.muted}
+        borderWidth={1}
+        borderColor={selected ? tokens.colors.border.strong : tokens.colors.border.subtle}
+        borderRadius="$full"
+        paddingHorizontal="$3"
+        paddingVertical="$2"
+        marginRight="$2"
+        marginBottom="$2"
+      >
+        <Text
+          fontSize="$sm"
+          fontWeight={selected ? '$bold' : '$normal'}
+          color={tokens.colors.text.primary}
+        >
+          {label}
+        </Text>
+      </Box>
+    </Pressable>
+  );
+}
+
+function InpatientRow({
+  row,
+  onSelect,
+}: {
+  row: InHosPatientRow;
+  onSelect: (zyh: string) => void;
+}) {
+  const zyh = row.zyh ?? '';
+  return (
+    <Box
+      backgroundColor={tokens.colors.surface.card}
+      borderWidth={1}
+      borderColor={tokens.colors.border.subtle}
+      borderRadius="$md"
+      padding="$3"
+      marginBottom="$2"
+      testID={`in-hos-inpatient-row-${zyh || 'unknown'}`}
+    >
+      <Text fontWeight="$bold" color={tokens.colors.text.primary}>
+        {row.xm ?? '—'} · {inHosStatusText(row)}
+      </Text>
+      <Text fontSize="$sm" color={tokens.colors.text.secondary}>
+        Số nội trú {zyh || '—'} · {row.bqmc ?? '—'}
+        {row.cw ? ` · Giường ${row.cw}` : ''}
+      </Text>
+      <Text fontSize="$sm" color={tokens.colors.text.primary}>
+        Nhập viện: {formatInHosDate(row.ryrq)} · {row.zyts ?? '—'} ngày nằm · {row.brxzmc ?? '—'}
+      </Text>
+      {zyh !== '' ? (
+        <AppButton onPress={() => onSelect(zyh)} testID={`in-hos-view-in-${zyh}`}>
+          Xem tóm tắt đợt nằm viện
+        </AppButton>
+      ) : null}
     </Box>
   );
 }
@@ -116,7 +205,17 @@ export default function InHosSummaryScreen() {
     enabled: orgId !== '',
     staleTime: 0,
   });
-  const discharged = dischargedQuery.data ? filterDischargedInHos(dischargedQuery.data) : [];
+  const allRows = dischargedQuery.data ?? [];
+  const wards = useMemo(() => distinctWards(allRows), [allRows]);
+  const [selectedWard, setSelectedWard] = useState<string>(ALL_WARDS);
+  const discharged = useMemo(
+    () => filterDischargedInHos(filterInHosByWard(allRows, selectedWard)),
+    [allRows, selectedWard],
+  );
+  const inpatients = useMemo(
+    () => filterInHosByWard(filterInpatientInHos(allRows), selectedWard),
+    [allRows, selectedWard],
+  );
 
   const selectRow = (selectedZyh: string) => {
     setZyh(selectedZyh);
@@ -129,9 +228,9 @@ export default function InHosSummaryScreen() {
         Tóm tắt đợt nằm viện
       </Text>
       <Text color={tokens.colors.text.secondary} marginBottom="$4">
-        Nhập số nội trú để xem tóm tắt đợt nằm viện, hoặc chọn một bệnh nhân trong danh sách ra viện bên
-        dưới — dữ liệu thật từ Sett.API (không cần JWT). Tên bệnh nhân demo còn tiếng Trung (阿炳) — hiển
-        thị thô, chưa dịch.
+        Nhập số nội trú để xem tóm tắt đợt nằm viện, hoặc chọn một bệnh nhân trong danh sách đang nằm
+        hay danh sách ra viện bên dưới — dữ liệu thật từ Sett.API (không cần JWT). Tên bệnh nhân demo
+        còn tiếng Trung (阿炳) — hiển thị thô, chưa dịch.
       </Text>
 
       <Text fontSize="$lg" fontWeight="$bold" marginBottom="$2">
@@ -182,6 +281,52 @@ export default function InHosSummaryScreen() {
       )}
 
       <Text fontSize="$lg" fontWeight="$bold" marginTop="$4" marginBottom="$2">
+        Bệnh nhân đang nằm
+      </Text>
+      <Text color={tokens.colors.text.secondary} marginBottom="$2">
+        Lọc theo khu có trong danh sách đã tải — chưa xác định được khoa của tài khoản đăng nhập (phiên
+        đăng nhập không trả mã khoa), nên không lọc theo khoa nhân viên; khu dưới đây là khu (bqmc) từ
+        dữ liệu Sett.API, không phải danh sách khoa của bệnh viện.
+      </Text>
+      <Box testID="in-hos-ward-filter" flexDirection="row" flexWrap="wrap" marginBottom="$2">
+        <WardChip label={ALL_WARDS} selected={selectedWard === ALL_WARDS} onSelect={setSelectedWard} />
+        {wards.map((w) => (
+          <WardChip key={w} label={w} selected={selectedWard === w} onSelect={setSelectedWard} />
+        ))}
+      </Box>
+
+      {identity === null ? null : dischargedQuery.isPending ? (
+        <LoadingState label="Đang tải danh sách bệnh nhân đang nằm..." />
+      ) : dischargedQuery.isError ? (
+        <ErrorState
+          title="Không tải được danh sách bệnh nhân đang nằm"
+          description={dischargedQuery.error instanceof Error ? dischargedQuery.error.message : undefined}
+          onRetry={() => void dischargedQuery.refetch()}
+        />
+      ) : inpatients.length === 0 ? (
+        <Box testID="in-hos-inpatient-list">
+          <EmptyState
+            title="Không có bệnh nhân đang nằm"
+            description={
+              selectedWard === ALL_WARDS
+                ? 'Không có bệnh nhân nào đang nằm trong dữ liệu đã tải (demo: bệnh nhân duy nhất đã ra viện).'
+                : `Không có bệnh nhân nào đang nằm ở khu "${selectedWard}" trong dữ liệu đã tải.`
+            }
+          />
+        </Box>
+      ) : (
+        <FlatList
+          testID="in-hos-inpatient-list"
+          data={inpatients}
+          keyExtractor={(item, index) => `${(item as InHosPatientRow).zyh ?? ''}-${index}`}
+          renderItem={({ item }) => (
+            <InpatientRow row={item as InHosPatientRow} onSelect={selectRow} />
+          )}
+          scrollEnabled={false}
+        />
+      )}
+
+      <Text fontSize="$lg" fontWeight="$bold" marginTop="$4" marginBottom="$2">
         Danh sách ra viện
       </Text>
       <Text color={tokens.colors.text.secondary} marginBottom="$2">
@@ -215,11 +360,33 @@ export default function InHosSummaryScreen() {
         />
       )}
 
-      <Text color={tokens.colors.text.secondary} marginTop="$4">
-        Giới hạn thật: demo chỉ có 1 bệnh nhân nội trú nên cả 2 mục trên đều chỉ có 1 dòng; không có lọc
-        ngày — đây là snapshot “trong dữ liệu”, không phải “đang nằm hôm nay”; khối công nợ ra viện vẫn
-        chờ dòng tiền thật (như tính năng #4).
+      <Text fontSize="$lg" fontWeight="$bold" marginTop="$4" marginBottom="$2">
+        Giới hạn thật (dot-80)
       </Text>
+      <Box testID="in-hos-limits" marginBottom="$2">
+        <Text color={tokens.colors.text.secondary} marginBottom="$1">
+          · Demo chỉ có 1 bệnh nhân nội trú (số 01000) và bệnh nhân này đã ra viện — danh sách đang nằm
+          là 0 dòng thật, danh sách ra viện là 1 dòng thật; không bịa bệnh nhân đang nằm.
+        </Text>
+        <Text color={tokens.colors.text.secondary} marginBottom="$1">
+          · Chưa xác định được khoa của tài khoản đăng nhập (phiên đăng nhập không trả mã khoa) — lọc
+          theo khu có trong danh sách, không hardcode danh sách khoa.
+        </Text>
+        <Text color={tokens.colors.text.secondary} marginBottom="$1">
+          · Quét mã vòng tay chưa làm được: không có chuỗi mã vòng tay nào trong code vendor, bảng
+          barcode chỉ lưu mã theo số y lệnh (không phải vòng tay bệnh nhân), và InHosPatientQuery không
+          nhận mã vòng tay — dùng ô nhập số nội trú ở trên để mở tóm tắt thay thế.
+        </Text>
+        <Text color={tokens.colors.text.secondary} marginBottom="$1">
+          · Trạng thái giường (trống / đang dọn / khóa) chưa có dữ liệu — chờ HOSP.API như #71; không
+          có nút chuyển giường.
+        </Text>
+        <Text color={tokens.colors.text.secondary} marginBottom="$1">
+          · Tóm tắt chỉ hiện thông tin hành chính (ngày vào/ra, khu/giường, đối tượng) — phần lâm sàng
+          (note, y lệnh, kết quả) vẫn chặn; không lọc ngày — đây là snapshot “trong dữ liệu”, không phải
+          “đang nằm hôm nay”; khối công nợ ra viện vẫn chờ dòng tiền thật (như tính năng #4).
+        </Text>
+      </Box>
     </ScrollView>
   );
 }
