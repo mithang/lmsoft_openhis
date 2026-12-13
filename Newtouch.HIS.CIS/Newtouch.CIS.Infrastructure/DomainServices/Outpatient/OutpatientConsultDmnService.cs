@@ -22,6 +22,22 @@ namespace Newtouch.DomainServices.Outpatient
 
         }
 
+        /// <summary>Chuẩn hoá ngày ghrq về ISO yyyy-MM-dd trước khi đưa vào SQL.
+        /// Trang OutpatientConsult gửi dd/MM/yyyy (vd 13/12/2026); SQL Server CONVERT
+        /// theo định dạng MM/dd/yyyy nên ngày &gt; 12 lỗi out-of-range, ngày ≤ 12 bị
+        /// hiểu sai tháng/ngày (K113-01, chứng minh live 2026-12-13). ParseExact
+        /// dd/MM/yyyy rồi yyyy-MM-dd; không parse được thì giữ nguyên (hành vi cũ).</summary>
+        private static string NormalizeGhrq(string ghrq)
+        {
+            if (string.IsNullOrWhiteSpace(ghrq)) return ghrq;
+            var t = ghrq.Trim();
+            if (DateTime.TryParseExact(t, "dd/MM/yyyy", System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var d))
+                return d.ToString("yyyy-MM-dd");
+            if (DateTime.TryParseExact(t, "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var d2))
+                return d2.ToString("yyyy-MM-dd");
+            return ghrq;
+        }
+
         public IList<OutpatientConsultVO> GetExpertInfo(Pagination pagination, string ksCode, string keyword, string ghrq, string orgId)
         {
             string sql = @" select 
@@ -51,7 +67,7 @@ and ghrq >=@ghrq+' 00:00:00' and ghrq<=@ghrq+' 23:59:59'
             return this.QueryWithPage<OutpatientConsultVO>(sql, pagination, new[] {
                 new SqlParameter("@ksCode", ksCode),
                 new SqlParameter("@keyword", "%"+(keyword ?? "").Trim()+"%"),
-                new SqlParameter("@ghrq", ghrq),
+                new SqlParameter("@ghrq", NormalizeGhrq(ghrq)),
                 new SqlParameter("@orgId", orgId)
             }, false);
         }
@@ -86,7 +102,7 @@ and ghrq >=@ghrq+' 00:00:00' and ghrq<=@ghrq+' 23:59:59'
             return this.QueryWithPage<OutpatientConsultVO>(sql, pagination, new[] {
                 new SqlParameter("@ksCode", ksCode),
                 new SqlParameter("@keyword", "%"+(keyword ?? "").Trim()+"%"),
-                new SqlParameter("@ghrq", ghrq),
+                new SqlParameter("@ghrq", NormalizeGhrq(ghrq)),
                 new SqlParameter("@orgId", orgId)
             }, false);
         }
@@ -152,7 +168,7 @@ and ghrq >=@ghrq+' 00:00:00' and ghrq<=@ghrq+' 23:59:59'
             var par = new List<SqlParameter>();
             par.Add(new SqlParameter("@orgId", orgId));
             par.Add(new SqlParameter("@ksCode", ksCode));
-            par.Add(new SqlParameter("@ghrq", ghrq));
+            par.Add(new SqlParameter("@ghrq", NormalizeGhrq(ghrq)));
             return this.FindList<OutpatientConsultCountVO>(sql.ToString(), par.ToArray());
         }
 
