@@ -113,7 +113,7 @@ demo sang dashboard mới (giống MRQC `Home/Default`).
 
 | # | Action .NET | Route Next.js | Trạng thái | Ghi chú |
 |---|---|---|---|---|
-| 12 | `GetModuleDataJson` | BFF `GET /api/menu` | **BLOCKED-JWT** | Menu theo vai trò: gốc đọc `Sys_Module` (UnionDb) qua domain service; BFF tương đương là BaseAPI `GetMenuList` — cần JWT (401 đã verify). Không có route BFF riêng trong vòng này (dashboard probe qua `/api/connection-status`). |
+| 12 | `GetModuleDataJson` | BFF `GET /api/menu` | **DONE (dot-107 #59)** | Menu thật theo AppId OR: BFF `GET /api/menu` qua BaseAPI `GetMenuListbyAppId` bằng JWT theo user thật (GetUserToken, caller His.NextJS) — probe-gate dot-107 2026-12-13: code 10000, 17 node / 3 nhóm gốc / 2 node mồ côi, tất cả zt=1. Component `RealMenu.tsx` (copy mẫu dot-54) nhóm theo workspace + mục mồ côi riêng; chỉ HospAdmin thấy menu thật, user thường giữ menu tĩnh tới #62. `Shell.tsx` chưa nối `<RealMenu />` — parent nối lúc merge. Menu theo vai trò (`GetMenuList`) vẫn BLOCKED — cần #62. |
 | 13 | `GetClientsDataJson` | — | **BLOCKED-NO-API** | Từ điển client (tổ chức/khoa/người dùng…) đọc qua domain service của OR Web — không có endpoint API. |
 | 14 | `GetAsyncClientsDataJson` | — | **BLOCKED-NO-API** | Như #13, bản async. |
 

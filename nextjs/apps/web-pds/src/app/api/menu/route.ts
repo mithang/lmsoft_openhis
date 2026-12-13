@@ -1,18 +1,22 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getMenuList } from '@/lib/baseapi';
+import { getMenuListbyAppId } from '@/lib/baseapi';
+import { baseApiAppId } from '@/lib/env';
 import { getSession, SESSION_COOKIE } from '@/lib/session';
 
 /**
- * GET /api/menu — menu theo vai trò (BaseAPI POST api/system/GetMenuList).
- * Gốc PDS: ClientsDataController kế thừa ClientsDataBaseController
- * (GetModuleDataJson đọc Sys_Module qua domain service; BFF tương đương là
- * BaseAPI GetMenuList). Endpoint cần JWT nên ở đợt 3 hạn chế luôn trả
- * 503 BLOCKED-JWT với lý do thật — không trả menu giả.
- * Lưu ý: GetMenuList còn yêu cầu OrganizeId + RoleIdList không rỗng; session
- * BFF hiện chỉ có danh tính CheckPwd (không có vai trò vì BuildLoginStatusOpr
- * cũng cần JWT) nên kể cả khi có JWT, route này vẫn cần operator đầy đủ.
- * PDS-07 menu cleanup script (dọn menu thừa trong demo DB) cần phê duyệt riêng —
- * không chạy ở vòng này.
+ * GET /api/menu — menu thật theo AppId PDS (BaseAPI POST api/System/GetMenuListbyAppId).
+ * ĐÃ MỞ KHÓA ở dot-107 (#59, phần admin): BFF xin JWT theo user thật từ AuthCenter
+ * (GetUserToken, caller His.NextJS) rồi gọi kèm Bearer; token chỉ giữ ở server
+ * (cache in-memory theo user trong user-token.ts, tự xin lại theo exp 1h),
+ * KHÔNG BAO GIỜ trả token ra browser. UserId + OrganizeId lấy từ session
+ * server-side — KHÔNG BAO GIỜ lấy từ client/body request.
+ * Thay thế stub P2 cũ (trả 503 BLOCKED-JWT qua `getMenuList` với session-only
+ * operator) — stub đã xóa ở vòng này, không giữ đường cũ.
+ * Đã probe sống 2026-12-13: AppId PDS → code 10000, 93 node, tất cả zt=1.
+ * GIỚI HẠN THẬT: endpoint chỉ dùng được với user HospAdmin và trả toàn bộ
+ * module zt=1, KHÔNG lọc theo role — sidebar hiển thị ghi chú này; user thường
+ * vẫn dùng menu tĩnh cho tới khi #62 (BuildLoginStatusOpr → GetMenuList) xong.
+ * 401 khi chưa login. Không trả menu giả.
  */
 export async function GET(req: NextRequest) {
   const operator = getSession(req.cookies.get(SESSION_COOKIE)?.value);
@@ -20,19 +24,18 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ ok: false, error: 'Phiên đăng nhập không hợp lệ' }, { status: 401 });
   }
   try {
-    const menu = await getMenuList(operator);
-    return NextResponse.json({ ok: true, data: menu });
+    const nodes = await getMenuListbyAppId(operator);
+    return NextResponse.json({
+      ok: true,
+      data: {
+        nodes,
+        total: nodes.length,
+        appId: baseApiAppId(),
+        organizeId: operator.topOrganizeId ?? operator.organizeId ?? null,
+      },
+    });
   } catch (e) {
     const detail = e instanceof Error ? e.message : 'Lỗi máy chủ';
-    return NextResponse.json(
-      {
-        ok: false,
-        kind: 'BLOCKED-JWT',
-        error: 'Chưa kết nối được — chờ credential app nội bộ (BLOCKED-JWT)',
-        detail,
-        unlock: 'Cần JWT BaseAPI: user quyết credential app nội bộ + chạy lại AuthCenter (8015/8016).',
-      },
-      { status: 503 },
-    );
+    return NextResponse.json({ ok: false, error: 'Không tải được menu thật', detail }, { status: 502 });
   }
 }
