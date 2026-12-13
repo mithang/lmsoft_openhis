@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { SESSION_COOKIE } from '@/lib/cookies';
+import { SESSION_COOKIE, SSO_COOKIE } from '@/lib/cookies';
 
 /**
  * Route protection (lớp 1 — nhanh): mọi route trừ /login, /api/auth/* và
@@ -13,6 +13,15 @@ import { SESSION_COOKIE } from '@/lib/cookies';
  * - Page không cookie -> REWRITE sang /login (không redirect): browser giữ
  *   nguyên address bar (127.0.0.1:3000) nên cookie SSO host-bound 127.0.0.1
  *   không vỡ. Nhược: URL vẫn hiển thị `/` trong lúc ở trang login.
+ *
+ * dot-87 (UALogin portal CIS — theo mẫu dot-84 đã merge, brief vòng này
+ * cho phép sửa middleware của riêng web-cis, khác lệnh cấm chung §10.6):
+ * page không session BFF nhưng CÓ cookie SSO .NET -> REWRITE sang
+ * /api/auth/sso-adopt?next=<đường gốc> để route adopt validate phiên SSO
+ * và mint session BFF. REWRITE (không redirect) để browser giữ nguyên host
+ * 127.0.0.1 — cookie SSO host-bound vẫn đi kèm sang route adopt; route
+ * adopt trả 302 với Location TƯƠNG ĐỐI nên cũng không vỡ host. Không có
+ * cookie SSO -> rewrite /login như cũ.
  */
 export function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
@@ -27,6 +36,11 @@ export function middleware(req: NextRequest) {
   if (!req.cookies.get(SESSION_COOKIE)?.value) {
     if (pathname.startsWith('/api/')) {
       return NextResponse.json({ ok: false, error: 'Phiên đăng nhập không hợp lệ' }, { status: 401 });
+    }
+    if (req.cookies.get(SSO_COOKIE)?.value) {
+      const adopt = new URL('/api/auth/sso-adopt', req.url);
+      adopt.searchParams.set('next', pathname + req.nextUrl.search);
+      return NextResponse.rewrite(adopt);
     }
     return NextResponse.rewrite(new URL('/login', req.url));
   }
