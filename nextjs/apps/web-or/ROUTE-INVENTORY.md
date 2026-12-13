@@ -69,11 +69,13 @@ kể cả khi có JWT BaseAPI thì BFF vẫn không có đường nào lấy đ�
 OR.API 5331 cũng không cứu được: endpoint duy nhất có dữ liệu mổ là
 `ORPatList` (cần token Redis mà `GetToken` từ chối cấp — xem §4).
 
-**Lưu ý 3 — UALogin:** OR có action `Login/UALogin` thật (khác SSO — SSO
-không có). Nó đọc `OperatorModel` từ Redis theo `access_token` rồi đổi phiên.
-Nhận phiên SSO về Next.js vẫn BLOCKED-JWT (cần `GetUserInfo` + JWT để xác
-thực token đó) — xem §1.1 #5. Portal Next.js đăng nhập bằng form riêng qua
-BFF CheckPwd, không nhận phiên SSO .NET.
+**Lưu ý 3 — UALogin:** OR có action `Login/UALogin` thật (`LoginController.cs:53`,
+khác SSO — SSO không có). Nó đọc `OperatorModel` từ Redis theo `access_token`
+(`RedisHelper.GetString`, từ chối `SIDELINED`) rồi đổi phiên — đúng mẫu HOSP
+NX2-002. Nhận phiên SSO về Next.js đã DONE ở dot-91 (theo mẫu dot-84: route
+BFF `GET /api/auth/sso-adopt` đọc Redis `OHIS:<token>` trực tiếp, không qua
+`GetUserInfo` — lỗi điều kiện ngược của vendor, xem §1.1 #5). Portal Next.js
+vẫn đăng nhập bằng form riêng qua BFF CheckPwd khi chưa có phiên SSO.
 
 **Lưu ý 4 — đổi mật khẩu:** OR **không có action đổi mật khẩu nào**
 (grep `RevisePassword` trong `Newtouch.HIS.OR/` = 0 kết quả). Không port form
@@ -94,7 +96,7 @@ demo sang dashboard mới (giống MRQC `Home/Default`).
 | 2 | `GET Login/GetAuthCode` (kế thừa) | — (không route) | **HARD-BAN** | Captcha đang TẮT (`Is_CheckChkCode=false` ở appsettings OR); code .NET trả 404 khi tắt. Không bật lại captcha trong portal mới. |
 | 3 | `POST Login/CheckLogin` (kế thừa) | BFF `POST /api/auth/login` | **DONE** | Xem #1. Gốc còn gọi `BuildLoginStatusOpr` sau CheckPwd — bước này BLOCKED-JWT nên BFF bỏ qua, ghi rõ trong session (xem `src/lib/session.ts`). |
 | 4 | `GET Login/OutLogin` (kế thừa) | BFF `POST /api/auth/logout` + nút Đăng xuất | **DONE** | Xóa session BFF + cookie. Lưu ý: chỉ hết phiên portal này; phiên SSO .NET 5208 của các portal khác giữ nguyên (ghi rõ ở form login). |
-| 5 | `GET Login/UALogin?access_token=&returnUrl=` | — (không route) | **BLOCKED-JWT** | Nhận phiên SSO: đọc `OperatorModel` từ Redis theo token, đối chiếu `token == access_token`. Cần `GetUserInfo` (JWT) để xác thực token đó từ phía BFF — BFF không tự tin token client đưa. Portal Next.js đăng nhập bằng form riêng. |
+| 5 | `GET Login/UALogin?access_token=&returnUrl=` | BFF `GET /api/auth/sso-adopt?next=...` | **DONE (dot-91, theo mẫu dot-84)** | .NET có UALogin thật (`LoginController.cs:53`: Redis-direct, từ chối `SIDELINED`). BFF adopt tương đương: middleware rewrite sang `/api/auth/sso-adopt` khi có cookie SSO, đọc Redis `OHIS:<token>`, mint session BFF, 302 về đích (giữ deep link). Không qua `GetUserInfo` (lỗi điều kiện ngược của vendor). |
 | 6 | `GET Login/GetUALoginAddres?appId=` (kế thừa) | — (không route riêng) | **BLOCKED-JWT** | Trả địa chỉ `Login/UALogin?access_token=…` của portal đích. Cần token SSO đang sống + `GetUserInfo` (JWT). Trang `/login` chỉ link sang SSO .NET 5208 và ghi rõ phải đăng nhập lại bằng form. |
 
 ### 1.2 `HomeController` (kế thừa `OrgControllerBase`)

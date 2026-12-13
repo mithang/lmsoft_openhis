@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { SESSION_COOKIE } from '@/lib/cookies';
+import { SESSION_COOKIE, SSO_COOKIE } from '@/lib/cookies';
 
 /**
  * Route protection (lớp 1 — nhanh): mọi route trừ /login, /api/auth/* và
@@ -13,6 +13,28 @@ import { SESSION_COOKIE } from '@/lib/cookies';
  * - Page không cookie -> REWRITE sang /login (không redirect): browser giữ
  *   nguyên address bar (127.0.0.1:3000) nên cookie SSO host-bound 127.0.0.1
  *   không vỡ. Nhược: URL vẫn hiển thị `/` trong lúc ở trang login.
+ *
+ * dot-91 (UALogin OR — theo mẫu dot-84 đã chốt và merge ở web-sso, đã
+ * áp dụng ở dot-87 CIS / dot-88 PDS / dot-89 Sett / dot-90 MRQC; brief
+ * vòng này cho phép sửa middleware của riêng web-or): page không session
+ * BFF nhưng CÓ cookie SSO .NET -> REWRITE sang /api/auth/sso-adopt để
+ * route adopt validate phiên SSO và mint session BFF. Đích deep link
+ * được truyền qua request header `x-adopt-next` (không qua `?next=`
+ * trên URL rewrite, không qua 302 thủ công):
+ * - THỬ 1 (mẫu dot-84/90): rewrite `/api/auth/sso-adopt?next=<đích>` —
+ *   THẤT BẠI live dot-91: route handler đọc `req.nextUrl` là URL GỐC
+ *   (pre-rewrite) nên `?next=` do rewrite gắn thêm bị mất, adopt luôn
+ *   302 về `/` (deep link mất; bằng chứng: `curl /lich-mo` -> 302 `/`,
+ *   còn `/lich-mo?next=/phong-mo` -> 302 `/phong-mo`).
+ * - THỬ 2: 302 thủ công với Location TƯƠNG ĐỐI — THẤT BẠI live dot-91:
+ *   pipeline middleware của Next 15.5.4 `new URL(Location)` không base
+ *   -> 500 `ERR_INVALID_URL` (`/api/auth/sso-adopt?next=%2Flich-mo`).
+ *   (Không dùng NextResponse.redirect — N-01: nó sinh Location tuyệt
+ *   đối host `localhost` làm mất cookie host-bound 127.0.0.1.)
+ * - THỬ 3 (hiện tại): rewrite + header `x-adopt-next`; route adopt đọc
+ *   header trước, `?next=` làm fallback cho gọi trực tiếp. REWRITE giữ
+ *   nguyên host 127.0.0.1 nên cookie SSO host-bound còn nguyên.
+ * Không có cookie SSO -> rewrite /login như cũ.
  */
 export function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
@@ -27,6 +49,15 @@ export function middleware(req: NextRequest) {
   if (!req.cookies.get(SESSION_COOKIE)?.value) {
     if (pathname.startsWith('/api/')) {
       return NextResponse.json({ ok: false, error: 'Phiên đăng nhập không hợp lệ' }, { status: 401 });
+    }
+    if (req.cookies.get(SSO_COOKIE)?.value) {
+      const target = pathname + req.nextUrl.search;
+      const adopt = new URL('/api/auth/sso-adopt', req.url);
+      const requestHeaders = new Headers(req.headers);
+      requestHeaders.set('x-adopt-next', target);
+      return NextResponse.rewrite(adopt, {
+        request: { headers: requestHeaders },
+      });
     }
     return NextResponse.rewrite(new URL('/login', req.url));
   }
