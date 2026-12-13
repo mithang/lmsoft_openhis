@@ -73,6 +73,9 @@ test.describe('EMR — shell + trạng thái chặn (đã login)', () => {
       { href: '/dieu-duong', heading: /Hồ sơ điều dưỡng/, kind: 'BLOCKED-NO-API' },
       { href: '/benh-an-ngoai-tru', heading: /Bệnh án ngoại trú/, kind: 'BLOCKED-NO-API' },
       { href: '/quan-ly-benh-an', heading: /Quản lý bệnh án/, kind: 'BLOCKED-NO-API' },
+      { href: '/quan-ly-benh-an/xem', heading: /Tab từ dòng \/ chẩn đoán/, kind: 'BLOCKED-NO-API' },
+      { href: '/benh-an/cau-truc/them', heading: /Thêm bảng cấu trúc/, kind: 'BLOCKED-NO-API' },
+      { href: '/mau-benh-an/cau-hinh', heading: /Cấu hình mẫu bệnh án/, kind: 'HARD-BAN' },
       { href: '/quy-tac', heading: /Quy tắc bệnh án/, kind: 'BLOCKED-NO-API' },
       { href: '/bao-cao', heading: /Báo cáo bệnh án/, kind: 'BLOCKED-NO-API' },
       { href: '/mau-benh-an', heading: /Mẫu bệnh án/, kind: 'HARD-BAN' },
@@ -100,6 +103,14 @@ test.describe('EMR — shell + trạng thái chặn (đã login)', () => {
     await page.goto('/benh-an/trang-bia/soan');
     await page.getByLabel('Số nhập viện (zyh)').fill('00000001');
     await page.getByRole('button', { name: 'Lưu trang bìa' }).click();
+    await expect(page.getByTestId('blocked-action-result')).toContainText('BLOCKED-NO-API');
+  });
+
+  test('form thêm bảng cấu trúc bị chặn hiện đúng trạng thái, không lưu giả', async ({ page }) => {
+    await page.goto('/benh-an/cau-truc/them');
+    await page.getByLabel('Tên bảng (tiếng Anh) *').fill('TestTable');
+    await page.getByLabel('Tên bảng *').fill('Bảng kiểm tra');
+    await page.getByRole('button', { name: 'Lưu bảng cấu trúc' }).click();
     await expect(page.getByTestId('blocked-action-result')).toContainText('BLOCKED-NO-API');
   });
 
