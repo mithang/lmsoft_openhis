@@ -1,0 +1,522 @@
+{
+  "generatedAt": "2026-12-11T15:45:17.287Z",
+  "routes": 43,
+  "shots": [
+    {
+      "route": "/login",
+      "viewport": "1440x900",
+      "file": "desktop/00-login.png",
+      "overflowX": 0
+    },
+    {
+      "route": "/login",
+      "viewport": "390x844",
+      "file": "mobile/00-login.png",
+      "overflowX": 0
+    },
+    {
+      "route": "/",
+      "viewport": "1440x900",
+      "file": "desktop/01-dashboard.png",
+      "overflowX": 0
+    },
+    {
+      "route": "/",
+      "viewport": "390x844",
+      "file": "mobile/01-dashboard.png",
+      "overflowX": 0
+    },
+    {
+      "route": "/gioi-thieu",
+      "viewport": "1440x900",
+      "file": "desktop/02-gioi-thieu.png",
+      "overflowX": 0
+    },
+    {
+      "route": "/gioi-thieu",
+      "viewport": "390x844",
+      "file": "mobile/02-gioi-thieu.png",
+      "overflowX": 0
+    },
+    {
+      "route": "/chon-co-so",
+      "viewport": "1440x900",
+      "file": "desktop/03-chon-co-so.png",
+      "overflowX": 0
+    },
+    {
+      "route": "/chon-co-so",
+      "viewport": "390x844",
+      "file": "mobile/03-chon-co-so.png",
+      "overflowX": 0
+    },
+    {
+      "route": "/dang-ky-kham",
+      "viewport": "1440x900",
+      "file": "desktop/04-dang-ky-kham.png",
+      "overflowX": 0
+    },
+    {
+      "route": "/dang-ky-kham",
+      "viewport": "390x844",
+      "file": "mobile/04-dang-ky-kham.png",
+      "overflowX": 0
+    },
+    {
+      "route": "/danh-sach-benh-nhan",
+      "viewport": "1440x900",
+      "file": "desktop/05-danh-sach-benh-nhan.png",
+      "overflowX": 0
+    },
+    {
+      "route": "/danh-sach-benh-nhan",
+      "viewport": "390x844",
+      "file": "mobile/05-danh-sach-benh-nhan.png",
+      "overflowX": 0
+    },
+    {
+      "route": "/kham-benh",
+      "viewport": "1440x900",
+      "file": "desktop/06-kham-benh.png",
+      "overflowX": 0
+    },
+    {
+      "route": "/kham-benh",
+      "viewport": "390x844",
+      "file": "mobile/06-kham-benh.png",
+      "overflowX": 0
+    },
+    {
+      "route": "/don-thuoc",
+      "viewport": "1440x900",
+      "file": "desktop/07-don-thuoc.png",
+      "overflowX": 0
+    },
+    {
+      "route": "/don-thuoc",
+      "viewport": "390x844",
+      "file": "mobile/07-don-thuoc.png",
+      "overflowX": 0
+    },
+    {
+      "route": "/don-thuoc-dien-tu",
+      "viewport": "1440x900",
+      "file": "desktop/08-don-thuoc-dien-tu.png",
+      "overflowX": 0
+    },
+    {
+      "route": "/don-thuoc-dien-tu",
+      "viewport": "390x844",
+      "file": "mobile/08-don-thuoc-dien-tu.png",
+      "overflowX": 0
+    },
+    {
+      "route": "/chi-dinh",
+      "viewport": "1440x900",
+      "file": "desktop/09-chi-dinh.png",
+      "overflowX": 0
+    },
+    {
+      "route": "/chi-dinh",
+      "viewport": "390x844",
+      "file": "mobile/09-chi-dinh.png",
+      "overflowX": 0
+    },
+    {
+      "route": "/chi-dinh-xet-nghiem",
+      "viewport": "1440x900",
+      "file": "desktop/10-chi-dinh-xet-nghiem.png",
+      "overflowX": 0
+    },
+    {
+      "route": "/chi-dinh-xet-nghiem",
+      "viewport": "390x844",
+      "file": "mobile/10-chi-dinh-xet-nghiem.png",
+      "overflowX": 0
+    },
+    {
+      "route": "/chi-dinh-phau-thuat",
+      "viewport": "1440x900",
+      "file": "desktop/11-chi-dinh-phau-thuat.png",
+      "overflowX": 0
+    },
+    {
+      "route": "/chi-dinh-phau-thuat",
+      "viewport": "390x844",
+      "file": "mobile/11-chi-dinh-phau-thuat.png",
+      "overflowX": 0
+    },
+    {
+      "route": "/vat-ly-tri-lieu",
+      "viewport": "1440x900",
+      "file": "desktop/12-vat-ly-tri-lieu.png",
+      "overflowX": 0
+    },
+    {
+      "route": "/vat-ly-tri-lieu",
+      "viewport": "390x844",
+      "file": "mobile/12-vat-ly-tri-lieu.png",
+      "overflowX": 0
+    },
+    {
+      "route": "/tu-van-dinh-duong",
+      "viewport": "1440x900",
+      "file": "desktop/13-tu-van-dinh-duong.png",
+      "overflowX": 0
+    },
+    {
+      "route": "/tu-van-dinh-duong",
+      "viewport": "390x844",
+      "file": "mobile/13-tu-van-dinh-duong.png",
+      "overflowX": 0
+    },
+    {
+      "route": "/tra-cuu-ngoai-tru",
+      "viewport": "1440x900",
+      "file": "desktop/14-tra-cuu-ngoai-tru.png",
+      "overflowX": 0
+    },
+    {
+      "route": "/tra-cuu-ngoai-tru",
+      "viewport": "390x844",
+      "file": "mobile/14-tra-cuu-ngoai-tru.png",
+      "overflowX": 0
+    },
+    {
+      "route": "/dieu-duong-ngoai-tru",
+      "viewport": "1440x900",
+      "file": "desktop/15-dieu-duong-ngoai-tru.png",
+      "overflowX": 0
+    },
+    {
+      "route": "/dieu-duong-ngoai-tru",
+      "viewport": "390x844",
+      "file": "mobile/15-dieu-duong-ngoai-tru.png",
+      "overflowX": 0
+    },
+    {
+      "route": "/hang-doi",
+      "viewport": "1440x900",
+      "file": "desktop/16-hang-doi.png",
+      "overflowX": 0
+    },
+    {
+      "route": "/hang-doi",
+      "viewport": "390x844",
+      "file": "mobile/16-hang-doi.png",
+      "overflowX": 0
+    },
+    {
+      "route": "/truyen-dich",
+      "viewport": "1440x900",
+      "file": "desktop/17-truyen-dich.png",
+      "overflowX": 0
+    },
+    {
+      "route": "/truyen-dich",
+      "viewport": "390x844",
+      "file": "mobile/17-truyen-dich.png",
+      "overflowX": 0
+    },
+    {
+      "route": "/nhap-vien",
+      "viewport": "1440x900",
+      "file": "desktop/18-nhap-vien.png",
+      "overflowX": 0
+    },
+    {
+      "route": "/nhap-vien",
+      "viewport": "390x844",
+      "file": "mobile/18-nhap-vien.png",
+      "overflowX": 0
+    },
+    {
+      "route": "/danh-sach-noi-tru",
+      "viewport": "1440x900",
+      "file": "desktop/19-danh-sach-noi-tru.png",
+      "overflowX": 0
+    },
+    {
+      "route": "/danh-sach-noi-tru",
+      "viewport": "390x844",
+      "file": "mobile/19-danh-sach-noi-tru.png",
+      "overflowX": 0
+    },
+    {
+      "route": "/sinh-hieu",
+      "viewport": "1440x900",
+      "file": "desktop/20-sinh-hieu.png",
+      "overflowX": 0
+    },
+    {
+      "route": "/sinh-hieu",
+      "viewport": "390x844",
+      "file": "mobile/20-sinh-hieu.png",
+      "overflowX": 0
+    },
+    {
+      "route": "/thuc-hien-y-lenh",
+      "viewport": "1440x900",
+      "file": "desktop/21-thuc-hien-y-lenh.png",
+      "overflowX": 0
+    },
+    {
+      "route": "/thuc-hien-y-lenh",
+      "viewport": "390x844",
+      "file": "mobile/21-thuc-hien-y-lenh.png",
+      "overflowX": 0
+    },
+    {
+      "route": "/duyet-y-lenh",
+      "viewport": "1440x900",
+      "file": "desktop/22-duyet-y-lenh.png",
+      "overflowX": 0
+    },
+    {
+      "route": "/duyet-y-lenh",
+      "viewport": "390x844",
+      "file": "mobile/22-duyet-y-lenh.png",
+      "overflowX": 0
+    },
+    {
+      "route": "/di-ung",
+      "viewport": "1440x900",
+      "file": "desktop/23-di-ung.png",
+      "overflowX": 0
+    },
+    {
+      "route": "/di-ung",
+      "viewport": "390x844",
+      "file": "mobile/23-di-ung.png",
+      "overflowX": 0
+    },
+    {
+      "route": "/chuan-bi-thuoc",
+      "viewport": "1440x900",
+      "file": "desktop/24-chuan-bi-thuoc.png",
+      "overflowX": 0
+    },
+    {
+      "route": "/chuan-bi-thuoc",
+      "viewport": "390x844",
+      "file": "mobile/24-chuan-bi-thuoc.png",
+      "overflowX": 0
+    },
+    {
+      "route": "/tra-thuoc-noi-tru",
+      "viewport": "1440x900",
+      "file": "desktop/25-tra-thuoc-noi-tru.png",
+      "overflowX": 0
+    },
+    {
+      "route": "/tra-thuoc-noi-tru",
+      "viewport": "390x844",
+      "file": "mobile/25-tra-thuoc-noi-tru.png",
+      "overflowX": 0
+    },
+    {
+      "route": "/bao-cao",
+      "viewport": "1440x900",
+      "file": "desktop/26-bao-cao.png",
+      "overflowX": 0
+    },
+    {
+      "route": "/bao-cao",
+      "viewport": "390x844",
+      "file": "mobile/26-bao-cao.png",
+      "overflowX": 0
+    },
+    {
+      "route": "/mau-benh-an",
+      "viewport": "1440x900",
+      "file": "desktop/27-mau-benh-an.png",
+      "overflowX": 0
+    },
+    {
+      "route": "/mau-benh-an",
+      "viewport": "390x844",
+      "file": "mobile/27-mau-benh-an.png",
+      "overflowX": 0
+    },
+    {
+      "route": "/mau-don-thuoc",
+      "viewport": "1440x900",
+      "file": "desktop/28-mau-don-thuoc.png",
+      "overflowX": 0
+    },
+    {
+      "route": "/mau-don-thuoc",
+      "viewport": "390x844",
+      "file": "mobile/28-mau-don-thuoc.png",
+      "overflowX": 0
+    },
+    {
+      "route": "/mau-chi-dinh",
+      "viewport": "1440x900",
+      "file": "desktop/29-mau-chi-dinh.png",
+      "overflowX": 0
+    },
+    {
+      "route": "/mau-chi-dinh",
+      "viewport": "390x844",
+      "file": "mobile/29-mau-chi-dinh.png",
+      "overflowX": 0
+    },
+    {
+      "route": "/lich-hen-phong-kham",
+      "viewport": "1440x900",
+      "file": "desktop/30-lich-hen-phong-kham.png",
+      "overflowX": 0
+    },
+    {
+      "route": "/lich-hen-phong-kham",
+      "viewport": "390x844",
+      "file": "mobile/30-lich-hen-phong-kham.png",
+      "overflowX": 0
+    },
+    {
+      "route": "/tu-dien-phu",
+      "viewport": "1440x900",
+      "file": "desktop/31-tu-dien-phu.png",
+      "overflowX": 0
+    },
+    {
+      "route": "/tu-dien-phu",
+      "viewport": "390x844",
+      "file": "mobile/31-tu-dien-phu.png",
+      "overflowX": 0
+    },
+    {
+      "route": "/danh-muc",
+      "viewport": "1440x900",
+      "file": "desktop/32-danh-muc.png",
+      "overflowX": 0
+    },
+    {
+      "route": "/danh-muc",
+      "viewport": "390x844",
+      "file": "mobile/32-danh-muc.png",
+      "overflowX": 0
+    },
+    {
+      "route": "/khoa-phong",
+      "viewport": "1440x900",
+      "file": "desktop/33-khoa-phong.png",
+      "overflowX": 0
+    },
+    {
+      "route": "/khoa-phong",
+      "viewport": "390x844",
+      "file": "mobile/33-khoa-phong.png",
+      "overflowX": 0
+    },
+    {
+      "route": "/he-thong",
+      "viewport": "1440x900",
+      "file": "desktop/34-he-thong.png",
+      "overflowX": 0
+    },
+    {
+      "route": "/he-thong",
+      "viewport": "390x844",
+      "file": "mobile/34-he-thong.png",
+      "overflowX": 0
+    },
+    {
+      "route": "/kho-khoa",
+      "viewport": "1440x900",
+      "file": "desktop/35-kho-khoa.png",
+      "overflowX": 0
+    },
+    {
+      "route": "/kho-khoa",
+      "viewport": "390x844",
+      "file": "mobile/35-kho-khoa.png",
+      "overflowX": 0
+    },
+    {
+      "route": "/in-an",
+      "viewport": "1440x900",
+      "file": "desktop/36-in-an.png",
+      "overflowX": 0
+    },
+    {
+      "route": "/in-an",
+      "viewport": "390x844",
+      "file": "mobile/36-in-an.png",
+      "overflowX": 0
+    },
+    {
+      "route": "/quan-ly-giuong",
+      "viewport": "1440x900",
+      "file": "desktop/37-quan-ly-giuong.png",
+      "overflowX": 0
+    },
+    {
+      "route": "/quan-ly-giuong",
+      "viewport": "390x844",
+      "file": "mobile/37-quan-ly-giuong.png",
+      "overflowX": 0
+    },
+    {
+      "route": "/tu-van-benh-nhan",
+      "viewport": "1440x900",
+      "file": "desktop/38-tu-van-benh-nhan.png",
+      "overflowX": 0
+    },
+    {
+      "route": "/tu-van-benh-nhan",
+      "viewport": "390x844",
+      "file": "mobile/38-tu-van-benh-nhan.png",
+      "overflowX": 0
+    },
+    {
+      "route": "/hoi-chan",
+      "viewport": "1440x900",
+      "file": "desktop/39-hoi-chan.png",
+      "overflowX": 0
+    },
+    {
+      "route": "/hoi-chan",
+      "viewport": "390x844",
+      "file": "mobile/39-hoi-chan.png",
+      "overflowX": 0
+    },
+    {
+      "route": "/tu-vung-bac-si",
+      "viewport": "1440x900",
+      "file": "desktop/40-tu-vung-bac-si.png",
+      "overflowX": 0
+    },
+    {
+      "route": "/tu-vung-bac-si",
+      "viewport": "390x844",
+      "file": "mobile/40-tu-vung-bac-si.png",
+      "overflowX": 0
+    },
+    {
+      "route": "/benh-an-goc",
+      "viewport": "1440x900",
+      "file": "desktop/41-benh-an-goc.png",
+      "overflowX": 0
+    },
+    {
+      "route": "/benh-an-goc",
+      "viewport": "390x844",
+      "file": "mobile/41-benh-an-goc.png",
+      "overflowX": 0
+    },
+    {
+      "route": "/nghiep-vu-chinh",
+      "viewport": "1440x900",
+      "file": "desktop/42-nghiep-vu-chinh.png",
+      "overflowX": 0
+    },
+    {
+      "route": "/nghiep-vu-chinh",
+      "viewport": "390x844",
+      "file": "mobile/42-nghiep-vu-chinh.png",
+      "overflowX": 0
+    }
+  ]
+}

@@ -1,0 +1,166 @@
+import { createHash } from 'node:crypto';
+import { z } from 'zod';
+import { ApiClient } from '@his-next/api-client';
+import { hospApiUrl, svcNextjsAccount, svcNextjsPassword } from './env';
+
+/**
+ * Client BFF gọi HOSP.API 5333 — dot-77 (#70, chỉ đọc).
+ *
+ * Luồng xác thực (đã verify sống ở probe-gate, xem
+ * apps/web-base-hosp/tmp-dot77-probe/probe-results.json):
+ * - JWT AuthCenter KHÔNG dùng được cho HOSP.API (A1: `base.api` không có
+ *   trong `Sys_Auth_App` — chỉ có His.NextJS, API.Manage... — nên
+ *   `GetAppToken` không cấp token cho AppId này).
+ * - Đường dùng được: `Auth/GetToken` bằng tài khoản dịch vụ `svc-nextjs`
+ *   (credential chỉ qua env `SVC_NEXTJS_*`, BFF tự MD5 mật khẩu lúc gọi;
+ *   token GUID Redis — `TokenStore.SaveIdentity` TTL 120 phút lúc cấp,
+ *   `GetIdentity` gia hạn 20 phút mỗi lần dùng). Token CHỈ giữ trong bộ nhớ
+ *   server-side (cache dưới đây), KHÔNG ghi file/log/commit, KHÔNG trả ra
+ *   browser. `GetToken` kiểm tra credential thật qua BaseAPI CheckPwd,
+ *   KHÔNG qua `Authorized()`/`xt_accessregistor` (chỉ `GetTokenbyProxy`
+ *   mới dùng `Authorized()` — tài liệu cũ ROUTE-INVENTORY.md §2 ghi sai,
+ *   dot-77 đã sửa).
+ * - Mỗi request nghiệp vụ bọc envelope `RequestBase`:
+ *   `{Token, TokenType:"base.api", Timestamp ISO "yyyy-MM-ddTHH:mm:ss"}`
+ *   — đúng format probe đã gọi thành công (Timestamp bắt buộc, thiếu →
+ *   40004 `TIMESTAMP_IS_REQUIRED`; sai TokenType → 40004
+ *   `TOKEN_TYPE_NOT_MATCH`; không token → 40004 `TOKEN_IS_REQUIRED`).
+ * - ApiClient tự unwrap `{code, sub_msg?, data}` và throw khi code != 10000.
+ *
+ * Endpoint duy nhất vòng này: `MedicineSupplier/Query`
+ * (`ISysMedicineSupplierRepo` → `xt_ypgys`, lọc `zt="1" AND OrganizeId`,
+ * keyword theo `gysmc/gysCode/py`, chỉ trả `gysId, gysCode, gysmc, py`).
+ * KHÔNG có endpoint trả thuốc theo NCC (xem SupplierDetail — trang chi
+ * tiết chỉ hiện thông tin NCC + ghi rõ "chưa có dữ liệu thuốc theo NCC").
+ * `MedicineStorageIOMode/Query` chỉ trả phương thức nhập/xuất (`xt_ypcrkfs`),
+ * không phải số tồn — không dùng cho mục này.
+ */
+
+/** TokenType nhất quán giữa lúc cấp (GetToken) và lúc gọi (Query). */
+export const HOSP_TOKEN_TYPE = 'base.api';
+/** Tổ chức demo — fallback khi session thiếu TopOrganizeId. */
+export const DEMO_ORGANIZE_ID = '6d5752a7-234a-403e-aa1c-df8b45d3469f';
+
+/**
+ * Field hiển thị: string, nhưng dữ liệu thật có `gysId` là int
+ * (đối chiếu probe B2: 3526/3527/3528). Coerce về string để UI hiển thị
+ * thống nhất; null giữ null. `.passthrough()` giữ field chưa khai.
+ */
+const nullableStr = z
+  .union([z.string(), z.number(), z.boolean()])
+  .nullable()
+  .optional()
+  .transform((v) => (v === null || v === undefined ? v : String(v)));
+
+/**
+ * 1 nhà cung cấp thuốc — `MedicineSupplier/Query` (data là LIST).
+ * Field khai đúng sample probe B2 (3 dòng demo); tên NCC `gysmc` là giá trị
+ * gốc tiếng Trung chưa dịch — UI hiển thị nguyên văn + gắn nhãn, không tự dịch.
+ * API chỉ trả 4 field này: KHÔNG có liên hệ/địa chỉ/điện thoại, KHÔNG có
+ * danh sách thuốc theo NCC.
+ */
+export const SupplierSchema = z
+  .object({
+    gysId: nullableStr,
+    gysCode: nullableStr,
+    gysmc: nullableStr,
+    py: nullableStr,
+  })
+  .passthrough();
+export type Supplier = z.infer<typeof SupplierSchema>;
+
+const GetTokenDataSchema = z.object({ token: z.string().min(1) }).passthrough();
+
+let _hospClient: ApiClient | null = null;
+function hospClient(): ApiClient {
+  _hospClient ??= new ApiClient({ baseUrl: hospApiUrl(), timeoutMs: 15000, maxRetries: 1 });
+  return _hospClient;
+}
+
+/** Timestamp HOSP.API: ISO local "yyyy-MM-ddTHH:mm:ss" (đúng format probe). */
+export function formatHospTimestamp(d = new Date()): string {
+  const p = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
+}
+
+/** Envelope `RequestBase` gửi HOSP.API (token GUID + TokenType + Timestamp). */
+export function hospEnvelope<T>(data: T, token: string) {
+  return { ...data, Token: token, TokenType: HOSP_TOKEN_TYPE, Timestamp: formatHospTimestamp() };
+}
+
+const HOSP_TOKEN_TTL_MS = 20 * 60 * 1000;
+const HOSP_TOKEN_REFRESH_BEFORE_MS = 60_000;
+interface CachedHospToken {
+  token: string;
+  expiresAtMs: number;
+}
+let cachedHospToken: CachedHospToken | null = null;
+
+/**
+ * GUID token HOSP.API qua tài khoản dịch vụ; tự xin lại khi sắp hết hạn
+ * (xin lại trước 60s). Mỗi lần dùng thành công gia hạn cache theo đúng
+ * TTL trượt 20 phút phía server (`TokenStore.GetIdentity` KeyExpire).
+ * Mật khẩu chỉ MD5 trong bộ nhớ lúc gọi — không log, không lưu.
+ */
+export async function getHospToken(): Promise<string> {
+  if (cachedHospToken && cachedHospToken.expiresAtMs - Date.now() > HOSP_TOKEN_REFRESH_BEFORE_MS) {
+    cachedHospToken.expiresAtMs = Date.now() + HOSP_TOKEN_TTL_MS;
+    return cachedHospToken.token;
+  }
+  const passwordMd5 = createHash('md5').update(svcNextjsPassword(), 'utf-8').digest('hex');
+  const res = await hospClient().post(
+    '/api/Auth/GetToken',
+    {
+      Account: svcNextjsAccount(),
+      Password: passwordMd5,
+      TokenType: HOSP_TOKEN_TYPE,
+      Timestamp: formatHospTimestamp(),
+    },
+    GetTokenDataSchema,
+  );
+  cachedHospToken = { token: res.token, expiresAtMs: Date.now() + HOSP_TOKEN_TTL_MS };
+  return res.token;
+}
+
+/**
+ * Danh sách NCC — `MedicineSupplier/Query` (trả list; keyword rỗng = tất cả).
+ * Keyword khớp `gysmc` (contains) hoặc `gysCode`/`py` (contains, uppercase)
+ * theo đúng SQL vendor; OrganizeId bắt buộc (BFF luôn truyền rõ).
+ */
+export async function getSuppliers(keyword: string, organizeId: string): Promise<Supplier[]> {
+  const token = await getHospToken();
+  return hospClient().post(
+    '/api/MedicineSupplier/Query',
+    hospEnvelope({ keyword, OrganizeId: organizeId }, token),
+    // Schema có .transform nên cast về ZodType<Output> (như dot-76 cis-api.ts).
+    z.array(SupplierSchema) as unknown as z.ZodType<Supplier[]>,
+  );
+}
+
+export interface SupplierPage {
+  rows: Supplier[];
+  total: number;
+  page: number;
+  pageSize: number;
+  totalPages: number;
+}
+
+/**
+ * Phân trang BFF-side (HOSP.API không có tham số phân trang — Query trả toàn
+ * bộ danh sách khớp keyword; demo 3 dòng, bệnh viện thật có thể vài trăm dòng
+ * nên vẫn cắt trang ở BFF để UI ổn định). page 1-based, pageSize 1–100.
+ */
+export function paginateSuppliers(all: Supplier[], page: number, pageSize: number): SupplierPage {
+  const safePageSize = Math.min(100, Math.max(1, Math.floor(pageSize) || 10));
+  const total = all.length;
+  const totalPages = Math.max(1, Math.ceil(total / safePageSize));
+  const safePage = Math.min(totalPages, Math.max(1, Math.floor(page) || 1));
+  const start = (safePage - 1) * safePageSize;
+  return {
+    rows: all.slice(start, start + safePageSize),
+    total,
+    page: safePage,
+    pageSize: safePageSize,
+    totalPages,
+  };
+}

@@ -1,0 +1,64 @@
+{
+  "generatedAt": "2026-12-12",
+  "round": "dot-19",
+  "note": "Anh #28 xuat CSV: 4 trang da sua x desktop 1440x900 + mobile 390x844 (viewport thuong, khong is_mobile), full_page. lich-su-kham tra cuu kh=10000 (4 lan kham); tra-cuu-benh-nhan tra cuu mzh 2410120860003. Login dung 1 lan, tai dung session (mobile lich-su-kham chup lai lan 2 do timeout thoang qua o lan 1, khong login them). Tran ngang do documentElement.scrollWidth-clientWidth moi anh: 0px ca 8.",
+  "routes": 4,
+  "shots": [
+    {
+      "route": "/hang-doi-kham",
+      "viewport": "1440x900",
+      "file": "desktop/02-hang-doi-kham.png",
+      "overflowX": 0,
+      "ts": 1797044530.6660376
+    },
+    {
+      "route": "/dashboard-van-hanh",
+      "viewport": "1440x900",
+      "file": "desktop/08-dashboard-van-hanh.png",
+      "overflowX": 0,
+      "ts": 1797044532.1127403
+    },
+    {
+      "route": "/lich-su-kham",
+      "viewport": "1440x900",
+      "file": "desktop/06-lich-su-kham.png",
+      "overflowX": 0,
+      "ts": 1797044534.3212256
+    },
+    {
+      "route": "/tra-cuu-benh-nhan?code=2410120860003",
+      "viewport": "1440x900",
+      "file": "desktop/03-tra-cuu-benh-nhan.png",
+      "overflowX": 0,
+      "ts": 1797044536.3800375
+    },
+    {
+      "route": "/hang-doi-kham",
+      "viewport": "390x844",
+      "file": "mobile/02-hang-doi-kham.png",
+      "overflowX": 0,
+      "ts": 1797044538.2492485
+    },
+    {
+      "route": "/dashboard-van-hanh",
+      "viewport": "390x844",
+      "file": "mobile/08-dashboard-van-hanh.png",
+      "overflowX": 0,
+      "ts": 1797044539.6452258
+    },
+    {
+      "route": "/lich-su-kham",
+      "viewport": "390x844",
+      "file": "mobile/06-lich-su-kham.png",
+      "overflowX": 0,
+      "ts": 1797044602.7493339
+    },
+    {
+      "route": "/tra-cuu-benh-nhan?code=2410120860003",
+      "viewport": "390x844",
+      "file": "mobile/03-tra-cuu-benh-nhan.png",
+      "overflowX": 0,
+      "ts": 1797044604.8160374
+    }
+  ]
+}

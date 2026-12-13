@@ -1,0 +1,60 @@
+{
+  "round": "dot-39",
+  "feature": "#44 Tra cứu cách dùng thuốc (EMR/OR)",
+  "portal": "OR",
+  "viewports": {
+    "desktop": "1440x900",
+    "mobile": "390x844"
+  },
+  "overflow_rule": "0px horizontal overflow required (§10.5)",
+  "shots": [
+    {
+      "file": "desktop/01-tra-cuu-cach-dung-thuoc.png",
+      "viewport": "desktop",
+      "state": "panel tra cứu",
+      "overflow_px": 0
+    },
+    {
+      "file": "desktop/01-tra-cuu-cach-dung-thuoc-full.png",
+      "viewport": "desktop",
+      "state": "panel tra cứu (full-page)",
+      "overflow_px": 0
+    },
+    {
+      "file": "desktop/02-sau-khi-chep-ma.png",
+      "viewport": "desktop",
+      "state": "sau khi chép mã 00001",
+      "overflow_px": 0
+    },
+    {
+      "file": "desktop/02-sau-khi-chep-ma-full.png",
+      "viewport": "desktop",
+      "state": "sau khi chép mã 00001 (full-page)",
+      "overflow_px": 0
+    },
+    {
+      "file": "mobile/01-tra-cuu-cach-dung-thuoc.png",
+      "viewport": "mobile",
+      "state": "panel tra cứu",
+      "overflow_px": 0
+    },
+    {
+      "file": "mobile/01-tra-cuu-cach-dung-thuoc-full.png",
+      "viewport": "mobile",
+      "state": "panel tra cứu (full-page)",
+      "overflow_px": 0
+    },
+    {
+      "file": "mobile/02-sau-khi-chep-ma.png",
+      "viewport": "mobile",
+      "state": "sau khi chép mã 00001",
+      "overflow_px": 0
+    },
+    {
+      "file": "mobile/02-sau-khi-chep-ma-full.png",
+      "viewport": "mobile",
+      "state": "sau khi chép mã 00001 (full-page)",
+      "overflow_px": 0
+    }
+  ]
+}

@@ -1,0 +1,253 @@
+'use client';
+
+import { useCallback, useEffect, useState } from 'react';
+import Link from 'next/link';
+import { AppButton, AppTable, ErrorState, LoadingState } from '@his-next/ui-web';
+
+/**
+ * Khung duyệt dữ liệu chỉ-đọc, PHÂN TRANG SERVER (dot-62) — BFF trả
+ * `{ok, data, total, offset, limit}`; component chỉ xin đúng 1 trang
+ * (offset/limit) mỗi lần, không đổ cả danh sách vào bảng.
+ * Dùng cho thuốc (300) và hạng mục thu phí (23949 — tuyệt đối không dùng List).
+ *
+ * QUAN TRỌNG (RSC): mọi prop từ Server Component sang Client Component phải
+ * serializable — cột khai bằng TÊN FIELD (không truyền function render).
+ * Bấm 1 dòng → trang chi tiết riêng (link), không panel chi tiết inline.
+ */
+
+export interface BrowseField {
+  name: string;
+  label: string;
+  placeholder?: string;
+  type?: 'text' | 'date';
+  options?: { value: string; label: string }[];
+}
+
+/** Một cột — chỉ lấy giá trị từ field của dòng, không function. */
+export interface BrowseCell {
+  key: string;
+  label: string;
+  field?: string;
+  /** Nhiều field nối bằng " / ". */
+  fields?: string[];
+  /** Ánh xạ giá trị thô → nhãn hiển thị. */
+  map?: Record<string, string>;
+}
+
+export interface ServerPagedBrowseProps {
+  /** BFF route GET (vd /api/danh-muc/thuoc). */
+  apiPath: string;
+  /** Param mặc định lúc mở trang. */
+  defaultParams: Record<string, string>;
+  fields: BrowseField[];
+  columns: BrowseCell[];
+  /** Field làm key dòng + làm mã chi tiết (vd ypCode / sfxmCode). */
+  rowKeyField: string;
+  /** Tiền tố link chi tiết (vd /danh-muc-thuoc/ — cộng mã đã encode). */
+  detailHrefPrefix: string;
+  /** Số dòng/trang (mặc định 15). */
+  pageSize?: number;
+  caption: string;
+  emptyTitle: string;
+  emptyDescription: string;
+  searchLabel: string;
+}
+
+type Row = Record<string, unknown>;
+
+function fmt(v: unknown): string {
+  return v === null || v === undefined || v === '' ? '—' : String(v);
+}
+
+function cellText(row: Row, cell: BrowseCell): string {
+  let s: string;
+  if (cell.fields && cell.fields.length > 0) {
+    const parts = cell.fields.map((f) => fmt(row[f])).filter((p) => p !== '—');
+    s = parts.length > 0 ? parts.join(' / ') : '—';
+  } else if (cell.field) {
+    s = fmt(row[cell.field]);
+  } else {
+    s = '—';
+  }
+  if (cell.map && s !== '—') s = cell.map[s] ?? s;
+  return s;
+}
+
+export function ServerPagedBrowse({
+  apiPath,
+  defaultParams,
+  fields,
+  columns,
+  rowKeyField,
+  detailHrefPrefix,
+  pageSize = 15,
+  caption,
+  emptyTitle,
+  emptyDescription,
+  searchLabel,
+}: ServerPagedBrowseProps) {
+  const [params, setParams] = useState<Record<string, string>>(defaultParams);
+  const [rows, setRows] = useState<Row[] | null>(null);
+  const [total, setTotal] = useState(0);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [page, setPage] = useState(1);
+
+  const fetchPage = useCallback(
+    async (p: Record<string, string>, pageNum: number) => {
+      setLoading(true);
+      setError(null);
+      try {
+        const qs = new URLSearchParams({
+          ...Object.fromEntries(Object.entries(p).filter(([, v]) => v !== '')),
+          offset: String((pageNum - 1) * pageSize),
+          limit: String(pageSize),
+        });
+        const res = await fetch(`${apiPath}?${qs.toString()}`);
+        const json = (await res.json()) as {
+          ok: boolean;
+          data?: Row[];
+          total?: number;
+          error?: string;
+        };
+        if (!res.ok || !json.ok) throw new Error(json.error ?? `Tải dữ liệu thất bại (HTTP ${res.status})`);
+        setRows(Array.isArray(json.data) ? json.data : []);
+        setTotal(typeof json.total === 'number' ? json.total : 0);
+      } catch (e) {
+        setRows(null);
+        setError(e instanceof Error ? e.message : 'Không tải được dữ liệu');
+      } finally {
+        setLoading(false);
+      }
+    },
+    [apiPath, pageSize],
+  );
+
+  useEffect(() => {
+    void fetchPage(defaultParams, 1);
+    // Chỉ tải 1 lần lúc mở trang với param mặc định.
+  }, []);
+
+  const totalPages = Math.max(1, Math.ceil(total / pageSize));
+
+  function onSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setPage(1);
+    void fetchPage(params, 1);
+  }
+
+  function gotoPage(next: number) {
+    setPage(next);
+    void fetchPage(params, next);
+  }
+
+  return (
+    <div className="mt-4" data-testid="server-paged-browse">
+      <form
+        onSubmit={onSubmit}
+        className="flex flex-col gap-4 rounded-md border border-slate-200 bg-white p-4"
+        role="search"
+      >
+        {fields.length > 0 ? (
+          <div className="grid gap-4 md:grid-cols-2">
+            {fields.map((f) => (
+              <label key={f.name} className="flex flex-col gap-1 text-sm font-medium text-slate-800">
+                {f.label}
+                {f.options ? (
+                  <select
+                    value={params[f.name] ?? ''}
+                    onChange={(e) => setParams({ ...params, [f.name]: e.target.value })}
+                    className="min-h-[44px] w-full rounded-md border border-slate-300 bg-white px-3 text-base outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-600"
+                  >
+                    {f.options.map((o) => (
+                      <option key={o.value} value={o.value}>
+                        {o.label}
+                      </option>
+                    ))}
+                  </select>
+                ) : (
+                  <input
+                    type={f.type === 'date' ? 'date' : 'text'}
+                    value={params[f.name] ?? ''}
+                    onChange={(e) => setParams({ ...params, [f.name]: e.target.value })}
+                    placeholder={f.placeholder}
+                    className="min-h-[44px] w-full rounded-md border border-slate-300 px-3 text-base outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-600"
+                  />
+                )}
+              </label>
+            ))}
+          </div>
+        ) : null}
+        <div>
+          <AppButton type="submit" loading={loading}>
+            {searchLabel}
+          </AppButton>
+        </div>
+      </form>
+
+      <div className="mt-4" data-testid="server-paged-result">
+        {loading ? (
+          <LoadingState label="Đang tải dữ liệu thật từ WebAPI.Manage..." />
+        ) : error ? (
+          <ErrorState
+            title="Không tải được dữ liệu"
+            description={error}
+            onRetry={() => void fetchPage(params, page)}
+          />
+        ) : (
+          <>
+            <p className="mb-2 text-sm text-slate-600" data-testid="server-paged-count">
+              {total === 0
+                ? 'Không tìm thấy dòng dữ liệu nào với điều kiện trên.'
+                : `Tìm thấy ${total} dòng dữ liệu thật (đang xem trang ${page} / ${totalPages}).`}
+            </p>
+            <AppTable
+              caption={caption}
+              columns={[
+                ...columns.map((c) => ({
+                  key: c.key,
+                  header: c.label,
+                  render: (row: Row) => cellText(row, c),
+                })),
+                {
+                  key: '__detail',
+                  header: 'Chi tiết',
+                  render: (row: Row) => {
+                    const code = fmt(row[rowKeyField]);
+                    return code === '—' ? (
+                      '—'
+                    ) : (
+                      <Link
+                        href={`${detailHrefPrefix}${encodeURIComponent(code)}`}
+                        className="font-medium text-teal-700 underline hover:text-teal-900"
+                      >
+                        Xem
+                      </Link>
+                    );
+                  },
+                },
+              ]}
+              rows={rows ?? []}
+              getRowKey={(row, i) => `${fmt(row[rowKeyField])}-${i}`}
+              emptyTitle={emptyTitle}
+              emptyDescription={emptyDescription}
+            />
+            {totalPages > 1 ? (
+              <div className="mt-3 flex flex-wrap items-center gap-2" data-testid="server-pagination">
+                <AppButton variant="secondary" disabled={page <= 1} onClick={() => gotoPage(page - 1)}>
+                  Trang trước
+                </AppButton>
+                <span className="text-sm text-slate-700">
+                  Trang {page} / {totalPages} — tổng {total} dòng
+                </span>
+                <AppButton variant="secondary" disabled={page >= totalPages} onClick={() => gotoPage(page + 1)}>
+                  Trang sau
+                </AppButton>
+              </div>
+            ) : null}
+          </>
+        )}
+      </div>
+    </div>
+  );
+}

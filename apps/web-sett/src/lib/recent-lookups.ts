@@ -1,0 +1,176 @@
+/**
+ * Lịch sử tra cứu gần đây — tính năng #27, Sett dot-20 (nghiên cứu đợt 4,
+ * pattern "Recent Patients" iSalus OfficeEMR + "Recent Requests" PMP AWARxE).
+ *
+ * Lưu CỤC BỘ trên máy nhân viên (localStorage), KHÔNG lưu lên server, không
+ * endpoint mới, không đồng bộ giữa các máy. Mỗi entry chỉ lưu mã đã tra cứu
+ * (kh/mzh/zyh) + tên BN lấy từ kết quả tra cứu + giờ tra cứu; bấm một dòng
+ * thì chạy LẠI tra cứu mới qua đúng BFF đã wire (lấy dữ liệu tươi — không
+ * hiện snapshot cũ, vì lib này không lưu kết quả).
+ *
+ * Giới hạn riêng tư (ghi rõ trên giao diện ở RecentLookups.tsx): máy dùng
+ * chung nhiều ca thì lịch sử ca trước có thể lộ tên BN cho ca sau — PHẢI
+ * xóa khi đăng xuất (LogoutButton gọi clearRecentLookups) + mã chỉ hiện 4
+ * ký tự cuối (maskLookupCode).
+ */
+
+/** Khóa localStorage cho lịch sử tra cứu (đổi version nếu đổi hình dạng entry). */
+export const RECENT_LOOKUPS_KEY = 'his-sett-recent-lookups-v1';
+
+/** Tối đa 10 BN vừa tra cứu (đúng pattern Recent Patients). */
+export const MAX_RECENT_LOOKUPS = 10;
+
+export type LookupField = 'mzh' | 'kh' | 'zyh';
+export type LookupYwlx = '1' | '2';
+
+export interface RecentLookup {
+  /** Mã đã tra cứu (kh / mzh / zyh) — lưu nguyên để gọi lại BFF. */
+  code: string;
+  /** Tên BN lấy từ kết quả tra cứu; null khi tra cứu 0 dòng / không có tên. */
+  name: string | null;
+  /** Giờ tra cứu, ISO 8601. */
+  at: string;
+  /**
+   * Trường đã dùng khi tra cứu ở /tra-cuu-xet-nghiem (LisReportSearch):
+   * mzh / kh / zyh — BẮT BUỘC để gọi lại đúng trường, vì lịch sử dùng chung
+   * giữa các trang (vd VisitTimeline ghi kh='10000', PatientLookup ghi
+   * mzh='2410120860003'; ép kh=10000 thành mzh sẽ trả 0 dòng sai).
+   * Tùy chọn để tương thích ngược với entry cũ (không có field -> mặc định
+   * 'mzh' khi đọc lại ở LisReportSearch). PatientLookup / VisitTimeline
+   * không ghi field vì BFF của chúng nhận mã chung kh/mzh/zyh.
+   */
+  field?: LookupField;
+  /** Loại nghiệp vụ đã dùng khi tra cứu ở /tra-cuu-xet-nghiem ('1' ngoại trú / '2' nội trú). */
+  ywlx?: LookupYwlx;
+}
+
+/** Kiểu tối thiểu của storage để test được trong môi trường node (vitest). */
+export interface StorageLike {
+  getItem(key: string): string | null;
+  setItem(key: string, value: string): void;
+  removeItem(key: string): void;
+}
+
+function browserStorage(): StorageLike | null {
+  try {
+    if (typeof window !== 'undefined' && window.localStorage) return window.localStorage;
+  } catch {
+    return null;
+  }
+  return null;
+}
+
+function isRecord(v: unknown): v is Record<string, unknown> {
+  return typeof v === 'object' && v !== null && !Array.isArray(v);
+}
+
+/** Kiểm tra 1 entry đã parse có đúng hình dạng RecentLookup không. */
+export function isRecentLookup(v: unknown): v is RecentLookup {
+  if (!isRecord(v)) return false;
+  const fieldOk =
+    v.field === undefined || v.field === 'mzh' || v.field === 'kh' || v.field === 'zyh';
+  const ywlxOk = v.ywlx === undefined || v.ywlx === '1' || v.ywlx === '2';
+  return (
+    typeof v.code === 'string' &&
+    v.code.trim().length > 0 &&
+    (v.name === null || typeof v.name === 'string') &&
+    typeof v.at === 'string' &&
+    Number.isFinite(Date.parse(v.at)) &&
+    fieldOk &&
+    ywlxOk
+  );
+}
+
+/**
+ * Parse chuỗi JSON đã lưu thành danh sách entry hợp lệ (lọc entry hỏng, cắt
+ * tối đa 10). JSON hỏng / không phải mảng -> [].
+ */
+export function parseRecentLookups(raw: string | null): RecentLookup[] {
+  if (!raw) return [];
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter(isRecentLookup).slice(0, MAX_RECENT_LOOKUPS);
+  } catch {
+    return [];
+  }
+}
+
+/** Đọc danh sách đã lưu (mặc định từ localStorage của browser). */
+export function loadRecentLookups(storage: StorageLike | null = browserStorage()): RecentLookup[] {
+  if (!storage) return [];
+  try {
+    return parseRecentLookups(storage.getItem(RECENT_LOOKUPS_KEY));
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * Thêm 1 lần tra cứu vào đầu danh sách: dedupe theo mã (mã tra lại thì lên
+ * đầu, cập nhật tên + giờ mới + trường/ywlx mới nếu có), tối đa 10 (dòng cũ
+ * nhất rớt). Entry cũ không có field/ywlx thì giữ nguyên (không bịa field).
+ */
+export function addRecentLookup(list: RecentLookup[], entry: RecentLookup): RecentLookup[] {
+  const code = entry.code.trim();
+  if (!code) return list;
+  const clean: RecentLookup = { code, name: entry.name, at: entry.at };
+  if (entry.field === 'mzh' || entry.field === 'kh' || entry.field === 'zyh') clean.field = entry.field;
+  if (entry.ywlx === '1' || entry.ywlx === '2') clean.ywlx = entry.ywlx;
+  return [clean, ...list.filter((e) => e.code !== code)].slice(0, MAX_RECENT_LOOKUPS);
+}
+
+/** Ghi danh sách xuống storage (mặc định localStorage). */
+export function saveRecentLookups(list: RecentLookup[], storage: StorageLike | null = browserStorage()): void {
+  if (!storage) return;
+  try {
+    storage.setItem(RECENT_LOOKUPS_KEY, JSON.stringify(list.slice(0, MAX_RECENT_LOOKUPS)));
+  } catch {
+    // localStorage đầy / bị chặn: lịch sử chỉ là tiện ích, không chặn tra cứu.
+  }
+}
+
+/** Ghi 1 lần tra cứu mới vào storage, trả về danh sách mới. */
+export function recordRecentLookup(entry: RecentLookup, storage: StorageLike | null = browserStorage()): RecentLookup[] {
+  const next = addRecentLookup(loadRecentLookups(storage), entry);
+  saveRecentLookups(next, storage);
+  return next;
+}
+
+/** Xóa toàn bộ lịch sử (nút "Xóa lịch sử" + tự xóa khi đăng xuất). */
+export function clearRecentLookups(storage: StorageLike | null = browserStorage()): void {
+  if (!storage) return;
+  try {
+    storage.removeItem(RECENT_LOOKUPS_KEY);
+  } catch {
+    // Không chặn được thì thôi — lịch sử không phải dữ liệu nghiệp vụ.
+  }
+}
+
+/**
+ * Che mã để hiển thị: chỉ hiện 4 ký tự cuối, phần trước thay bằng '•'.
+ * Mã ngắn (<= 4 ký tự) thì che toàn bộ trừ ký tự cuối — không lộ mã ngắn.
+ */
+export function maskLookupCode(code: string): string {
+  const c = code.trim();
+  if (c.length === 0) return '';
+  if (c.length <= 4) return '•'.repeat(c.length - 1) + c.slice(-1);
+  return '•'.repeat(c.length - 4) + c.slice(-4);
+}
+
+/**
+ * Lấy tên BN từ 1 dòng kết quả Sett.API: thử các khóa tên theo thứ tự
+ * (không phân biệt hoa/thường): brxm (đăng ký chờ khám) rồi xm (hồ sơ).
+ * Trả null khi không có tên thật — KHÔNG bịa tên.
+ */
+export function nameFromRows(rows: Record<string, unknown>[], keys: string[] = ['brxm', 'xm']): string | null {
+  const wanted = keys.map((k) => k.toLowerCase());
+  for (const row of rows) {
+    for (const k of Object.keys(row)) {
+      if (!wanted.includes(k.toLowerCase())) continue;
+      const v = row[k];
+      if (typeof v === 'string' && v.trim()) return v.trim();
+    }
+  }
+  return null;
+}

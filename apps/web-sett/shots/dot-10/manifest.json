@@ -1,0 +1,43 @@
+{
+  "generatedAt": "2026-12-11T21:33:20+07:00",
+  "round": "dot-10",
+  "routes": 3,
+  "shots": [
+    {
+      "route": "/login",
+      "viewport": "1440x900",
+      "file": "desktop/00-login.png",
+      "overflowX": 0
+    },
+    {
+      "route": "/",
+      "viewport": "1440x900",
+      "file": "desktop/01-dashboard.png",
+      "overflowX": 0
+    },
+    {
+      "route": "/lich-su-kham",
+      "viewport": "1440x900",
+      "file": "desktop/50-lich-su-kham.png",
+      "overflowX": 0
+    },
+    {
+      "route": "/login",
+      "viewport": "390x844",
+      "file": "mobile/00-login.png",
+      "overflowX": 0
+    },
+    {
+      "route": "/",
+      "viewport": "390x844",
+      "file": "mobile/01-dashboard.png",
+      "overflowX": 0
+    },
+    {
+      "route": "/lich-su-kham",
+      "viewport": "390x844",
+      "file": "mobile/50-lich-su-kham.png",
+      "overflowX": 0
+    }
+  ]
+}

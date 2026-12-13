@@ -1,0 +1,12 @@
+{
+  "round": "dot-35",
+  "screens": [
+    "desktop/01-benhnan-form.png",
+    "desktop/02-benhnan-result.png",
+    "desktop/03-hangdoi.png",
+    "mobile/02-benhnan-result.png",
+    "mobile/03-hangdoi.png"
+  ],
+  "overflow_px_max": 0,
+  "session_reused": true
+}

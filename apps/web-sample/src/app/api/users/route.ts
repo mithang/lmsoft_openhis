@@ -1,0 +1,19 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { getSysUserPage } from '@/lib/baseapi';
+import { getSession, SESSION_COOKIE } from '@/lib/session';
+
+export async function GET(req: NextRequest) {
+  if (!getSession(req.cookies.get(SESSION_COOKIE)?.value)) {
+    return NextResponse.json({ ok: false, error: 'Phiên đăng nhập không hợp lệ' }, { status: 401 });
+  }
+  const sp = req.nextUrl.searchParams;
+  const page = Math.max(1, Number(sp.get('page') ?? '1') || 1);
+  const rows = Math.min(50, Math.max(1, Number(sp.get('rows') ?? '10') || 10));
+  const keyword = sp.get('q') ?? '';
+  try {
+    const data = await getSysUserPage(page, rows, keyword);
+    return NextResponse.json({ ok: true, data: { rows: data.rows ?? [], total: data.total, page, records: data.total } });
+  } catch (e) {
+    return NextResponse.json({ ok: false, error: e instanceof Error ? e.message : 'Lỗi máy chủ' }, { status: 502 });
+  }
+}

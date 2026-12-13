@@ -1,0 +1,31 @@
+{
+  "round": "dot-73",
+  "feature": "Tra cuu ton kho thuoc + bo phan nha thuoc theo thuoc (#82, portal PDS)",
+  "routes": [
+    "/tra-cuu-ton-kho",
+    "/tra-cuu-bo-phan-nha-thuoc"
+  ],
+  "viewports": {
+    "desktop": [
+      1440,
+      900
+    ],
+    "mobile": [
+      390,
+      844
+    ]
+  },
+  "max_horizontal_overflow_px": 0,
+  "shots": [
+    "desktop/01-login.png",
+    "desktop/02-ton-kho.png",
+    "desktop/03-ton-kho-chi-tiet.png",
+    "desktop/04-bo-phan-nha-thuoc.png",
+    "desktop/05-bo-phan-nha-thuoc-980.png",
+    "mobile/01-login.png",
+    "mobile/02-ton-kho.png",
+    "mobile/03-ton-kho-chi-tiet.png",
+    "mobile/04-bo-phan-nha-thuoc.png",
+    "mobile/05-bo-phan-nha-thuoc-980.png"
+  ]
+}

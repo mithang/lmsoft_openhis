@@ -1,0 +1,35 @@
+import { Shell } from '@/components/Shell';
+import { WardBedClient } from '@/components/WardBedClient';
+import { requireOperator } from '@/lib/require-operator';
+
+export const dynamic = 'force-dynamic';
+
+/**
+ * Giường bệnh (SysWardBed) — sơ đồ giường CHỈ ĐỌC, vòng 1 (dot-78).
+ *
+ * Dữ liệu thật:
+ * - Khu bệnh: BaseAPI `POST api/organize/GetsysPatiAreaList` qua BFF
+ *   `GET /api/danh-muc/khu-benh` (app-token AuthCenter His.NextJS → HIS.BaseAPI, 3 khu).
+ * - Quan hệ khoa–khu: BaseAPI `POST api/organize/GetsysWardDeptRelation` qua BFF
+ *   `GET /api/danh-muc/khu-theo-khoa` (4 dòng; endpoint không lọc theo DeptId).
+ * - BN nội trú + giường đang dùng: Sett.API `POST api/PatientAnon/InHosPatientQuery`
+ *   qua BFF `GET /api/noi-tru/benh-nhan` (tokenless, demo 1 BN: zyh 01000, giường 01).
+ *
+ * KHÔNG có endpoint đọc trạng thái giường / tổng số giường (HOSP.API WardController
+ * chỉ có `UpdateBedOccupy` ghi; BaseAPI không có endpoint đọc giường) — trang chỉ
+ * hiện giường đang có BN, không bịa tổng số, không tính % chiếm. Ghi giường
+ * (chuyển/đặt/khóa) chờ quyết #1 — xem ROUTE-INVENTORY.md §2.
+ */
+export default async function Page() {
+  const operator = await requireOperator();
+  return (
+    <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
+      <h1 className="text-2xl font-bold text-slate-900">Giường bệnh</h1>
+      <p className="mt-1 text-sm text-slate-600">
+        Sơ đồ giường bệnh nội trú theo khu (SysWardBed) — giường đang có bệnh nhân, đếm từ Sett.API. Tổng số
+        giường / giường trống chưa có dữ liệu vì không có endpoint đọc trạng thái giường.
+      </p>
+      <WardBedClient />
+    </Shell>
+  );
+}

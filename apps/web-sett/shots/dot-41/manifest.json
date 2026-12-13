@@ -1,0 +1,26 @@
+{
+  "round": "dot-41",
+  "feature": "#45 Danh sach ra vien",
+  "shots": [
+    {
+      "file": "desktop/01-danh-sach-ra-vien.png",
+      "overflow_px": 0,
+      "full_page": false
+    },
+    {
+      "file": "desktop/01-danh-sach-ra-vien-full.png",
+      "overflow_px": 0,
+      "full_page": true
+    },
+    {
+      "file": "mobile/01-danh-sach-ra-vien.png",
+      "overflow_px": 0,
+      "full_page": false
+    },
+    {
+      "file": "mobile/01-danh-sach-ra-vien-full.png",
+      "overflow_px": 0,
+      "full_page": true
+    }
+  ]
+}

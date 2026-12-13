@@ -1,0 +1,348 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { z } from 'zod';
+import { ApiError } from '@his-next/api-client';
+import { formatDotNetTimestamp } from '@his-next/shared-types';
+import type { OperatorModel } from '@his-next/shared-types';
+import { baseApi } from './baseapi';
+import { getSession, SESSION_COOKIE } from './session';
+import { BFF_APP_ID, getUserToken } from './user-token';
+
+/**
+ * Danh mục dùng chung chỉ-đọc — dot-55 (#60, Base Web).
+ *
+ * Nguồn field: `/tmp/dot55-probe-results.json` (probe sống 12/13 endpoint
+ * BaseAPI 7001 bằng token user thật 000000, 2026-12-12). Mọi schema đều lỏng
+ * (field optional + `.passthrough()`): vendor có thể trả null ở bất kỳ cột
+ * nào (probe đã gặp `px: null`, `zt: null`, `lastModifyTime: null`…), và
+ * `zt` lúc là `"1"` (string) lúc là số — schema không được vỡ vì một field.
+ *
+ * Envelope gửi BaseAPI (khác `baseapi.ts`: endpoint danh mục yêu cầu
+ * `OrganizeId` ở TOP-LEVEL, và probe đã verify với `AppId: "His.NextJS"`):
+ * `{AppId:"His.NextJS", Timestamp ISO8601, OrganizeId?, Data?}`.
+ * KHÔNG để client tự truyền OrganizeId/UserId — chỉ lấy từ session
+ * server-side (`operator.topOrganizeId`, đã verify = org demo 6d5752a7-…).
+ *
+ * LỆCH ĐÃ BIẾT (ghi rõ ở route, không bịa dữ liệu):
+ * - GetsysDepartList trả TOÀN BỘ khoa zt=1 (17 org demo + 1 org khác) vì
+ *   service bỏ qua OrganizeId → BFF PHẢI lọc bằng `filterByOrg`.
+ * - GetStaffByDutyCode luôn trả rỗng (bug vendor: controller không truyền
+ *   DutyCode; probe lại với Data="gatjys" vẫn 0 dòng).
+ * - GetsysWardDeptRelation chỉ nhận OrganizeId, không nhận DeptId.
+ * - GetSysFailedCodeMessageMapList 0 dòng là dữ liệu thật (bảng đang trống).
+ * - GetMenubyId FAIL 40004 (lệch DB UnionDb vs BaseDb) → KHÔNG build route.
+ */
+
+/* ---- Kiểu lỏng dùng chung: string/number/bool đều chấp nhận, null OK ---- */
+const looseStr = z.union([z.string(), z.number(), z.boolean()]).nullable().optional();
+const optStr = z.string().nullable().optional();
+const optNum = z.number().nullable().optional();
+const optBool = z.boolean().nullable().optional();
+
+/** Khoa — GetsysDepartList, 18 dòng probe (17 org demo + 1 org khác). */
+export const DepartSchema = z
+  .object({
+    id: optStr,
+    organizeId: optStr,
+    topOrganizeId: optStr,
+    parentId: optStr,
+    name: optStr,
+    code: optStr,
+    py: optStr,
+    mzzybz: optNum,
+    yjbz: optBool,
+    creatorCode: optStr,
+    createTime: optStr,
+    lastModifyTime: optStr,
+    lastModifierCode: optStr,
+    px: looseStr,
+    zt: looseStr,
+    zxks: looseStr,
+    ybksbm: optStr,
+    iscz: looseStr,
+    ybksbm2: optStr,
+    zlks: looseStr,
+  })
+  .passthrough();
+export type Depart = z.infer<typeof DepartSchema>;
+
+/** Dân tộc — GetsysNationList, 71 dòng. */
+export const NationSchema = z
+  .object({
+    mzId: optNum,
+    mzCode: optStr,
+    mzmc: optStr,
+    py: optStr,
+    zt: looseStr,
+    createTime: optStr,
+    creatorCode: optStr,
+    lastModifyTime: optStr,
+    lastModifierCode: optStr,
+  })
+  .passthrough();
+export type Nation = z.infer<typeof NationSchema>;
+
+/** Quốc tịch — GetsysNationalityList, 262 dòng. */
+export const NationalitySchema = z
+  .object({
+    gjId: optNum,
+    gjCode: optStr,
+    gjmc: optStr,
+    py: optStr,
+    zt: looseStr,
+    createTime: optStr,
+    creatorCode: optStr,
+    lastModifyTime: optStr,
+    lastModifierCode: optStr,
+  })
+  .passthrough();
+export type Nationality = z.infer<typeof NationalitySchema>;
+
+/** Tính chất bệnh nhân — GetsysPatientNatureList, 3 dòng. */
+export const PatientNatureSchema = z
+  .object({
+    brxzbh: optNum,
+    organizeId: optStr,
+    brxz: looseStr,
+    brxzmc: optStr,
+    py: optStr,
+    brxzlb: looseStr,
+    ybjylx: optStr,
+    ybtsdy: optStr,
+    jyfyfw: optStr,
+    pzbz: looseStr,
+    mzzybz: looseStr,
+    bzs: optStr,
+    sqjmbz: optStr,
+    zhxz: optStr,
+    zt: looseStr,
+    syybbf: optStr,
+    brxxpz: optStr,
+    fpdymb: optStr,
+    fpdyghmb: optStr,
+    creatorCode: optStr,
+    createTime: optStr,
+    lastModifyTime: optStr,
+    lastModifierCode: optStr,
+    px: looseStr,
+    bz: optStr,
+    parentId: optStr,
+    insutype: optStr,
+  })
+  .passthrough();
+export type PatientNature = z.infer<typeof PatientNatureSchema>;
+
+/** Chức vụ / nhân viên theo chức vụ — GetsysStaffDutyList, 10 dòng. */
+export const StaffDutySchema = z
+  .object({
+    staffId: optStr,
+    staffName: optStr,
+    staffPY: optStr,
+    staffGh: optStr,
+    organizeId: optStr,
+    dutyCode: optStr,
+    dutyName: optStr,
+    zt: looseStr,
+    kflb: optStr,
+  })
+  .passthrough();
+export type StaffDuty = z.infer<typeof StaffDutySchema>;
+
+/** Bác sĩ theo chức vụ — GetStaffByDutyCode, LUÔN 0 dòng (bug vendor). */
+export const DutyStaffSchema = z.object({}).passthrough();
+export type DutyStaff = z.infer<typeof DutyStaffSchema>;
+
+/** Khu bệnh — GetsysPatiAreaList, 3 dòng. */
+export const PatiAreaSchema = z
+  .object({
+    bqId: optNum,
+    bqCode: optStr,
+    bqmc: optStr,
+    organizeId: optStr,
+    py: optStr,
+    zt: looseStr,
+  })
+  .passthrough();
+export type PatiArea = z.infer<typeof PatiAreaSchema>;
+
+/** Quan hệ khoa–khu — GetsysWardDeptRelation, 4 dòng. */
+export const WardDeptRelationSchema = z
+  .object({
+    ks: optStr,
+    ksmc: optStr,
+    kspy: optStr,
+    bq: optStr,
+    bqmc: optStr,
+    bqpy: optStr,
+  })
+  .passthrough();
+export type WardDeptRelation = z.infer<typeof WardDeptRelationSchema>;
+
+/** Nhóm thu phí — GetsysMajorClassList, 57 dòng. */
+export const MajorClassSchema = z
+  .object({
+    dlId: optNum,
+    dlCode: optStr,
+    dlmc: optStr,
+    organizeId: optStr,
+    py: optStr,
+    mzprintreportcode: optStr,
+    mzprintbillcode: optStr,
+    parentId: optStr,
+    reportdlcode: optStr,
+    dllb: optNum,
+    zt: looseStr,
+  })
+  .passthrough();
+export type MajorClass = z.infer<typeof MajorClassSchema>;
+
+/** Hình thức trả tiền mặt — GetSysForCashPayList, 3 dòng. */
+export const CashPaySchema = z
+  .object({
+    xjzffsbh: optNum,
+    xjzffs: looseStr,
+    xjzffsmc: optStr,
+    zhxz: optStr,
+    zt: looseStr,
+    creatorCode: optStr,
+    createTime: optStr,
+    lastModifyTime: optStr,
+    lastModifierCode: optStr,
+    px: optNum,
+  })
+  .passthrough();
+export type CashPay = z.infer<typeof CashPaySchema>;
+
+/**
+ * Từ điển hệ thống — GetItemDetailsList, 72 dòng nhóm theo `type`
+ * (vd `OrganizeType`, `XT_YP_TSSX`). `items` là object lồng nhau, probe chỉ
+ * ghi nhận là object nên giữ nguyên không parse sâu.
+ */
+export const SysItemSchema = z
+  .object({ type: z.string(), items: z.unknown().optional() })
+  .passthrough();
+export type SysItem = z.infer<typeof SysItemSchema>;
+
+/** Mã lỗi — GetSysFailedCodeMessageMapList, 0 dòng (bảng đang trống). */
+export const FailedCodeMessageSchema = z.object({}).passthrough();
+export type FailedCodeMessage = z.infer<typeof FailedCodeMessageSchema>;
+
+/* ---- Envelope + lọc org ---- */
+
+/**
+ * Envelope gửi BaseAPI cho endpoint danh mục — đúng body probe đã verify:
+ * `{AppId:"His.NextJS", Timestamp ISO8601, OrganizeId?, Data?}`.
+ * `OrganizeId` chỉ kèm khi endpoint yêu cầu (dan-toc/quoc-tich/tra-tien-mat
+ * probe KHÔNG gửi OrganizeId vì action không nhận request).
+ */
+export function catalogEnvelope(organizeId?: string | null, data?: unknown) {
+  const body: Record<string, unknown> = {
+    AppId: BFF_APP_ID,
+    Timestamp: formatDotNetTimestamp(),
+  };
+  if (organizeId) body['OrganizeId'] = organizeId;
+  if (data !== undefined) body['Data'] = data;
+  return body;
+}
+
+/** OrganizeId gửi upstream = org của user trong session (topOrganizeId). */
+export function resolveOrganizeId(operator: OperatorModel): string {
+  return operator.organizeId ?? operator.topOrganizeId ?? '';
+}
+
+type OrgRow = Record<string, unknown>;
+
+/**
+ * Lọc danh mục theo org của user. GetsysDepartList trả toàn bộ khoa mọi org
+ * (service bỏ qua OrganizeId) nên BFF phải tự lọc: giữ dòng có `organizeId`
+ * hoặc `topOrganizeId` trùng org user (so sánh không phân biệt hoa/thường).
+ * Dòng không có cả hai cột thì giữ lại (không đủ thông tin để loại).
+ */
+export function filterByOrg<T extends OrgRow>(rows: T[], organizeId: string): T[] {
+  if (!organizeId) return rows;
+  const want = organizeId.toLowerCase();
+  return rows.filter((r) => {
+    const org = typeof r['organizeId'] === 'string' ? r['organizeId'].toLowerCase() : null;
+    const top = typeof r['topOrganizeId'] === 'string' ? r['topOrganizeId'].toLowerCase() : null;
+    if (!org && !top) return true;
+    return org === want || top === want;
+  });
+}
+
+/* ---- Gọi BaseAPI kèm Bearer token user thật ---- */
+
+export interface CatalogCall {
+  /** Đường dẫn BaseAPI, vd `api/organize/GetsysDepartList`. */
+  path: string;
+  /** Tên endpoint ghi vào `source.endpoint`, vd `GetsysDepartList`. */
+  name: string;
+  /** Có gửi OrganizeId top-level không (endpoint yêu cầu). */
+  withOrganizeId: boolean;
+}
+
+/**
+ * Gọi 1 endpoint danh mục bằng JWT theo user thật. Trả mảng dòng (null → []).
+ * KHÔNG bao giờ trả token ra ngoài, KHÔNG log token (ApiClient đã redact).
+ * Ném ApiError khi upstream lỗi — route map thành `{ok:false, kind}`.
+ */
+export async function fetchCatalog<T>(
+  operator: OperatorModel,
+  call: CatalogCall,
+  rowSchema: z.ZodType<T>,
+): Promise<T[]> {
+  const organizeId = call.withOrganizeId ? resolveOrganizeId(operator) : '';
+  if (call.withOrganizeId && !organizeId) {
+    throw new ApiError('Phiên đăng nhập thiếu thông tin cơ sở', { code: 'NO_ORGANIZE', status: 401 });
+  }
+  const token = await getUserToken(operator);
+  const rows = await baseApi().post(
+    `/${call.path.replace(/^\/+/, '')}`,
+    catalogEnvelope(call.withOrganizeId ? organizeId : undefined),
+    z.array(rowSchema).nullable(),
+    { headers: { Authorization: `Bearer ${token}` } },
+  );
+  return rows ?? [];
+}
+
+/* ---- Response chuẩn (hợp đồng với builder B — không đổi shape) ---- */
+
+/** Lấy operator từ session BFF; null khi chưa login/hết hạn. */
+export function getCatalogOperator(req: NextRequest): OperatorModel | null {
+  return getSession(req.cookies.get(SESSION_COOKIE)?.value);
+}
+
+/** Response 401 chuẩn khi chưa login (dùng chung cho mọi route danh mục). */
+export function catalogUnauthorized(): NextResponse {
+  return NextResponse.json(
+    { ok: false, error: 'Phiên đăng nhập không hợp lệ', kind: 'AUTH' },
+    { status: 401 },
+  );
+}
+
+export function catalogOk(
+  data: unknown[],
+  endpoint: string,
+  extra?: Record<string, unknown>,
+): NextResponse {
+  return NextResponse.json({
+    ok: true,
+    data,
+    total: data.length,
+    source: { endpoint },
+    ...extra,
+  });
+}
+
+/** Map lỗi upstream/auth thành `{ok:false, error, kind, detail?}`. */
+export function catalogError(e: unknown, label: string): NextResponse {
+  if (e instanceof ApiError && (e.status === 401 || e.code === 40000 || e.code === 40001)) {
+    return NextResponse.json(
+      { ok: false, error: 'Phiên đăng nhập không hợp lệ, vui lòng đăng nhập lại', kind: 'AUTH' },
+      { status: 401 },
+    );
+  }
+  const detail = e instanceof Error ? e.message : 'Lỗi máy chủ';
+  return NextResponse.json(
+    { ok: false, error: `Không tải được ${label}`, kind: 'UPSTREAM', detail },
+    { status: 502 },
+  );
+}

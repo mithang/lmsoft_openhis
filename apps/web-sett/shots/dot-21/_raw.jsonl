@@ -1,0 +1,9 @@
+{"route":"/login","viewport":"1440x900","file":"desktop/00-login.png","overflowX":0,"ts":1797048048.48}
+{"route":"/login","viewport":"390x844","file":"mobile/00-login.png","overflowX":0,"ts":1797048049.691}
+{"route":"/","viewport":"1440x900","file":"desktop/01-home.png","overflowX":0,"ts":1797048051.809}
+{"route":"/dashboard-van-hanh","viewport":"1440x900","file":"desktop/02-dashboard-van-hanh.png","overflowX":0,"ts":1797048053.437}
+{"route":"/dashboard-van-hanh","viewport":"1440x900","file":"desktop/02b-dashboard-van-hanh-wall.png","overflowX":0,"ts":1797048055.679}
+{"route":"/","viewport":"390x844","file":"mobile/01-home.png","overflowX":0,"ts":1797048057.316}
+{"route":"/dashboard-van-hanh","viewport":"390x844","file":"mobile/02-dashboard-van-hanh.png","overflowX":0,"ts":1797048058.594}
+{"route":"/dashboard-van-hanh","viewport":"390x844","file":"mobile/02b-dashboard-van-hanh-wall.png","overflowX":0,"ts":1797048060.372}
+{"route":"/dashboard-van-hanh","viewport":"390x844","file":"mobile/02c-dashboard-van-hanh-font150.png","overflowX":0,"extra":{"a11y":"fontSize 150"},"ts":1797048062.269}

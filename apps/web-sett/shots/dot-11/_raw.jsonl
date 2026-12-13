@@ -1,0 +1,8 @@
+{"route": "/login", "viewport": "1440x900", "file": "desktop/00-login.png", "overflowX": 0, "ts": 1797026332.2457054}
+{"route": "/", "viewport": "1440x900", "file": "desktop/01-dashboard.png", "overflowX": 0, "ts": 1797026336.5879247}
+{"route": "/tom-tat-nam-vien", "viewport": "1440x900", "file": "desktop/50-tom-tat-nam-vien.png", "overflowX": 0, "ts": 1797026339.9276845}
+{"route": "/tom-tat-nam-vien?lookup=01000", "viewport": "1440x900", "file": "desktop/51-tom-tat-nam-vien-01000.png", "overflowX": 0, "ts": 1797026344.7068489}
+{"route": "/login", "viewport": "390x844", "file": "mobile/00-login.png", "overflowX": 0, "ts": 1797026346.5992537}
+{"route": "/", "viewport": "390x844", "file": "mobile/01-dashboard.png", "overflowX": 0, "ts": 1797026349.5199435}
+{"route": "/tom-tat-nam-vien", "viewport": "390x844", "file": "mobile/50-tom-tat-nam-vien.png", "overflowX": 0, "ts": 1797026352.4914231}
+{"route": "/tom-tat-nam-vien?lookup=01000", "viewport": "390x844", "file": "mobile/51-tom-tat-nam-vien-01000.png", "overflowX": 0, "ts": 1797026356.4722629}

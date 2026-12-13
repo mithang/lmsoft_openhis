@@ -1,0 +1,26 @@
+{
+  "round": "dot-42",
+  "feature": "#47 Loc hang doi theo bac si",
+  "shots": [
+    {
+      "file": "desktop/01-hang-doi-kham-loc-bac-si.png",
+      "overflow_px": 0,
+      "full_page": false
+    },
+    {
+      "file": "desktop/01-hang-doi-kham-loc-bac-si-full.png",
+      "overflow_px": 0,
+      "full_page": true
+    },
+    {
+      "file": "mobile/01-hang-doi-kham-loc-bac-si.png",
+      "overflow_px": 0,
+      "full_page": false
+    },
+    {
+      "file": "mobile/01-hang-doi-kham-loc-bac-si-full.png",
+      "overflow_px": 0,
+      "full_page": true
+    }
+  ]
+}

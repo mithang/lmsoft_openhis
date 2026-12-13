@@ -1,0 +1,54 @@
+{
+  "generatedAt": "2026-12-11T20:24:59.455215+00:00",
+  "routes": 4,
+  "shots": [
+    {
+      "route": "/login",
+      "viewport": "1440x900",
+      "file": "desktop/00-login.png",
+      "overflowX": 0
+    },
+    {
+      "route": "/",
+      "viewport": "1440x900",
+      "file": "desktop/01-dashboard.png",
+      "overflowX": 0
+    },
+    {
+      "route": "/hang-doi-kham",
+      "viewport": "1440x900",
+      "file": "desktop/47-hang-doi-kham.png",
+      "overflowX": 0
+    },
+    {
+      "route": "/dang-ky-ngoai-tru",
+      "viewport": "1440x900",
+      "file": "desktop/48-dang-ky-ngoai-tru.png",
+      "overflowX": 0
+    },
+    {
+      "route": "/login",
+      "viewport": "390x844",
+      "file": "mobile/00-login.png",
+      "overflowX": 0
+    },
+    {
+      "route": "/",
+      "viewport": "390x844",
+      "file": "mobile/01-dashboard.png",
+      "overflowX": 0
+    },
+    {
+      "route": "/hang-doi-kham",
+      "viewport": "390x844",
+      "file": "mobile/47-hang-doi-kham.png",
+      "overflowX": 0
+    },
+    {
+      "route": "/dang-ky-ngoai-tru",
+      "viewport": "390x844",
+      "file": "mobile/48-dang-ky-ngoai-tru.png",
+      "overflowX": 0
+    }
+  ]
+}

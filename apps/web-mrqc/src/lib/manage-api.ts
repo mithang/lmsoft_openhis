@@ -1,0 +1,306 @@
+import { z } from 'zod';
+import { ApiClient } from '@his-next/api-client';
+import { authCenterUrl, manageApiUrl } from './env';
+import { decodeJwtExp } from './user-token';
+
+/**
+ * Client BFF gọi WebAPI.Manage 8016 (central API MRQC) — dot-60.
+ *
+ * Luồng xác thực (đúng mẫu vendor `AuthenManageHelper.GetToken()`):
+ * - BFF gọi AuthCenter 8015 `POST /api/Auth/GetAppToken`
+ *   `{AppId:"MRQC", Data:"API.Manage"}` → app-token target `API.Manage`,
+ *   TTL 1h (đã verify ở vòng probe dot-60: BusData.code=10000, JWT 3 phần,
+ *   aud=API.Manage). Token CHỈ giữ trong bộ nhớ (cache in-memory theo `exp`),
+ *   KHÔNG ghi file/log/commit, KHÔNG trả ra browser.
+ * - Mỗi request 8016 bọc envelope vendor `RequestBus<T>`:
+ *   `{AppId:"MRQC", OrganizeId, Timestamp:"yyyy-MM-dd HH:mm:ss", Data}`
+ *   + header `Authorization: Bearer <app-token>` (ApiClient tự redact
+ *   header này khi log lỗi).
+ * - BFF KHÔNG tự mint JWT, KHÔNG dùng token user cho central API (token app
+ *   không mang user — đúng phạm vi chỉ-đọc dữ liệu trung tâm).
+ * - Chỉ 7 endpoint đọc đã probe PASS mới có hàm ở đây. #5 kiểm tra/CĐHA và
+ *   #6 NoticeQuery DỪNG (0 dữ liệu demo) — không có hàm, không có route.
+ *   dot-64 thêm #8/#9 (loại + mẫu bệnh án, probe PASS 6/14 dòng); cây mẫu
+ *   bệnh án (MedicalbllxTreeRecord) đã có từ dot-60 — KHÔNG thêm lại.
+ *   dot-64 DỪNG: GetNoticeInfo (Msg_NoticeQueue 0 dòng → 40004) và
+ *   GetMrqcScore (Mr_Qc_Score 0 dòng → 10000, danh sách rỗng) — không hàm,
+ *   không route, không trang.
+ */
+
+/** AppId MRQC đã đăng ký friend → API.Manage (Sys_Auth_AppFriend zt=1, đã verify ở probe). */
+export const MANAGE_APP_ID = 'MRQC';
+/** Target token cho WebAPI.Manage. */
+export const MANAGE_TOKEN_TARGET = 'API.Manage';
+/** Tổ chức demo — giá trị mặc định đã probe (dùng khi session thiếu TopOrganizeId). */
+export const DEMO_ORGANIZE_ID = '6d5752a7-234a-403e-aa1c-df8b45d3469f';
+
+const AppTokenSchema = z.object({ Token: z.string().min(1) }).passthrough();
+
+let _authClient: ApiClient | null = null;
+function authClient(): ApiClient {
+  _authClient ??= new ApiClient({ baseUrl: authCenterUrl(), timeoutMs: 15000, maxRetries: 1 });
+  return _authClient;
+}
+
+let _manageClient: ApiClient | null = null;
+function manageClient(): ApiClient {
+  _manageClient ??= new ApiClient({ baseUrl: manageApiUrl(), timeoutMs: 15000, maxRetries: 1 });
+  return _manageClient;
+}
+
+interface CachedAppToken {
+  token: string;
+  expiresAtMs: number;
+}
+let cachedAppToken: CachedAppToken | null = null;
+
+/** App-token target API.Manage; tự xin lại khi hết hạn (theo `exp`, xin lại trước 60s). */
+export async function getAppToken(): Promise<string> {
+  if (cachedAppToken && cachedAppToken.expiresAtMs - Date.now() > 60_000) return cachedAppToken.token;
+  const res = await authClient().post(
+    '/api/Auth/GetAppToken',
+    { AppId: MANAGE_APP_ID, Data: MANAGE_TOKEN_TARGET },
+    AppTokenSchema,
+  );
+  const exp = decodeJwtExp(res.Token);
+  cachedAppToken = { token: res.Token, expiresAtMs: exp ? exp * 1000 : Date.now() + 60_000 };
+  return res.Token;
+}
+
+/** Timestamp envelope vendor: "yyyy-MM-dd HH:mm:ss" (đúng format probe đã gọi thành công). */
+export function formatManageTimestamp(d = new Date()): string {
+  const p = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
+}
+
+/** Envelope `RequestBus<T>` gửi WebAPI.Manage. */
+export function manageEnvelope<T>(data: T, organizeId: string) {
+  return { AppId: MANAGE_APP_ID, OrganizeId: organizeId, Timestamp: formatManageTimestamp(), Data: data };
+}
+
+async function callManage<T>(path: string, data: unknown, schema: z.ZodType<T>, organizeId: string): Promise<T> {
+  const token = await getAppToken();
+  return manageClient().post(path, manageEnvelope(data, organizeId), schema, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Schemas — khớp đúng field response thật đã probe (raw JSON /tmp/dot60-probe/).
+// Mọi field đều nullable/optional theo đúng dữ liệu trả về; KHÔNG đổi tên,
+// KHÔNG dịch giá trị dữ liệu (tên thuốc/chẩn đoán tiếng Trung, Yzlb mojibake
+// "Dài h?n" giữ nguyên như API trả).
+// ---------------------------------------------------------------------------
+
+const nullableStr = z.string().nullable().optional();
+const nullableNum = z.number().nullable().optional();
+const nullableStrNum = z.union([z.string(), z.number()]).nullable().optional();
+
+/** #1 — DS bệnh nhân trung tâm (ep1-patinfo.json, 1 dòng demo). */
+export const CenterPatientSchema = z
+  .object({
+    DeptCode: nullableStr,
+    DeptName: nullableStr,
+    BedCode: nullableStr,
+    BedName: nullableStr,
+    Xm: nullableStr,
+    Sex: nullableStrNum,
+    Age: nullableStr,
+    Ryrq: nullableStr,
+    Cyrq: nullableStr,
+    HealthCardNo: nullableStr,
+    Zyh: nullableStr,
+    Fylb: nullableStr,
+    TotalFee: nullableStrNum,
+    RyysGh: nullableStr,
+    Zyys: nullableStr,
+    Zzys1: nullableStr,
+    Zrys: nullableStr,
+    Sfzh: nullableStr,
+    Csrq: nullableStr,
+    Csd: nullableStr,
+    Lxrxm: nullableStr,
+    Lxrdh: nullableStr,
+    Lxrdz: nullableStr,
+    Gzdwjdz: nullableStr,
+    Bazt: nullableStr,
+    Ylzh: nullableStr,
+    Sbkh: nullableStr,
+  })
+  .passthrough();
+export type CenterPatient = z.infer<typeof CenterPatientSchema>;
+
+/** #2 — Chẩn đoán (ep2-diaglist.json, 1 dòng demo). */
+export const CenterDiagSchema = z
+  .object({
+    Zyh: nullableStr,
+    ZdOrder: nullableStrNum,
+    ZdType: nullableStrNum,
+    Zddm: nullableStr,
+    Zdmc: nullableStr,
+    Zdrq: nullableStr,
+    Zdys: nullableStr,
+  })
+  .passthrough();
+export type CenterDiag = z.infer<typeof CenterDiagSchema>;
+
+/** #3 — Cây bệnh án (ep3-blwstree.json, 7 node: 6 gốc + 1 văn bản). */
+export const CenterBlwsNodeSchema = z
+  .object({
+    Id: nullableStr,
+    Blzt: nullableStrNum,
+    Blmc: nullableStr,
+    ParentId: nullableStr,
+    Bllx: nullableStr,
+    Zyh: nullableStr,
+    BlId: nullableStr,
+    MbId: nullableStr,
+    Doccode: nullableStr,
+    Docname: nullableStr,
+    Blrq: nullableStr,
+    Mblj: nullableStr,
+    IsRoot: nullableStrNum,
+  })
+  .passthrough();
+export type CenterBlwsNode = z.infer<typeof CenterBlwsNodeSchema>;
+
+/** #4 — Y lệnh (ep4-advice.json, 4 dòng demo, yzlx=cq). */
+export const DoctorAdviceSchema = z
+  .object({
+    Yzlb: nullableStr,
+    Yzlx: nullableStrNum,
+    Kssj: nullableStr,
+    Ysmc: nullableStr,
+    Yzmc: nullableStr,
+    Yzjl: nullableStr,
+    Yfmc: nullableStr,
+    Yzpcmc: nullableStr,
+    Zh: nullableStr,
+    Tzsj: nullableStr,
+    Tzr: nullableStr,
+    Zxr: nullableStr,
+    Yzzt: nullableNum,
+    Shsj: nullableStr,
+    Zxsj: nullableStr,
+    DeptName: nullableStr,
+    Yztag: nullableStr,
+    YztagName: nullableStr,
+    Xmdm: nullableStr,
+    Sl: nullableNum,
+    Zycldw: nullableStr,
+  })
+  .passthrough();
+export type DoctorAdvice = z.infer<typeof DoctorAdviceSchema>;
+
+/** #7 — Cây loại mẫu bệnh án (ep7-bllxtree.json, bllxmbRecord 6 dòng). */
+export const BllxTreeRecordSchema = z
+  .object({
+    Id: nullableStr,
+    OrganizeId: nullableStr,
+    parentId: nullableStr,
+    bllx: nullableStr,
+    bllxmc: nullableStr,
+    isroot: nullableStrNum,
+    ly: nullableStrNum,
+  })
+  .passthrough();
+export type BllxTreeRecord = z.infer<typeof BllxTreeRecordSchema>;
+export const BllxTreeDataSchema = z.object({ bllxmbRecord: z.array(BllxTreeRecordSchema) }).passthrough();
+
+/**
+ * #8 (dot-64) — Loại bệnh án (ep1-bllx.json, bllxRecord 6 dòng: bl_bllx zt=1).
+ * Cùng 6 loại với cây dot-60 nhưng là bản ghi loại đầy đủ (có ParentId).
+ */
+export const BllxRecordSchema = z
+  .object({
+    Id: nullableStr,
+    OrganizeId: nullableStr,
+    Bllx: nullableStr,
+    Bllxmc: nullableStr,
+    ParentId: nullableStr,
+    IsRoot: nullableStrNum,
+  })
+  .passthrough();
+export type BllxRecord = z.infer<typeof BllxRecordSchema>;
+export const BllxDataSchema = z.object({ bllxRecord: z.array(BllxRecordSchema) }).passthrough();
+
+/**
+ * #9 (dot-64) — Mẫu bệnh án (ep2-blmb.json, blmbRecord 14 dòng: bl_mblb zt=1).
+ * Mblj là đường dẫn template gốc (còn tiếng Trung, vd \\File\\Template\\住院文书\\...),
+ * hiển thị đúng như API trả, không dịch, không suy ra file thật.
+ */
+export const BlmbRecordSchema = z
+  .object({
+    Id: nullableStr,
+    OrganizeId: nullableStr,
+    Mbbm: nullableStr,
+    Mbmc: nullableStr,
+    BllxId: nullableStr,
+    Bllxmc: nullableStr,
+    Mblj: nullableStr,
+    Bllx: nullableStr,
+  })
+  .passthrough();
+export type BlmbRecord = z.infer<typeof BlmbRecordSchema>;
+export const BlmbDataSchema = z.object({ blmbRecord: z.array(BlmbRecordSchema) }).passthrough();
+
+// ---------------------------------------------------------------------------
+// 7 hàm đọc — mỗi hàm = 1 endpoint probe PASS. Param mặc định lấy từ probe.
+// ---------------------------------------------------------------------------
+
+export interface CenterPatientQuery {
+  brbz: string;
+  ksrq: string;
+  jsrq: string;
+  srz: string;
+}
+
+export async function getCenterPatients(q: CenterPatientQuery, organizeId: string): Promise<CenterPatient[]> {
+  return callManage('/api/MedicalBl/MedicalCenterPatInfo', q, z.array(CenterPatientSchema), organizeId);
+}
+
+export async function getCenterDiaglist(zyh: string, organizeId: string): Promise<CenterDiag[]> {
+  return callManage('/api/MedicalBl/MedicalCenterDiaglist', { zyh }, z.array(CenterDiagSchema), organizeId);
+}
+
+export async function getCenterBlwsTree(zyh: string, organizeId: string): Promise<CenterBlwsNode[]> {
+  return callManage('/api/MedicalBl/MedicalCenterBlwsTree', { zyh }, z.array(CenterBlwsNodeSchema), organizeId);
+}
+
+export async function getDoctorAdviceRecord(
+  zyh: string,
+  yzlx: string,
+  organizeId: string,
+): Promise<DoctorAdvice[]> {
+  return callManage(
+    '/api/MedicalDoctorsAdvice/GetDoctorAdviceRecore',
+    { zyh, yzlx },
+    z.array(DoctorAdviceSchema),
+    organizeId,
+  );
+}
+
+export async function getBllxTreeRecord(organizeId: string): Promise<BllxTreeRecord[]> {
+  const data = await callManage('/api/MedicalBl/MedicalbllxTreeRecord', '', BllxTreeDataSchema, organizeId);
+  return data.bllxmbRecord;
+}
+
+/**
+ * dot-64 #8 — Loại bệnh án. Route thật là `MedicalbllxRecord` (method vendor
+ * `MedicalbllxRecordAsync`); Data="" vì MedicalTypeItemRequest là class rỗng
+ * (đúng mẫu SysItemController đã dùng cho cây dot-60).
+ */
+export async function getBllxRecord(organizeId: string): Promise<BllxRecord[]> {
+  const data = await callManage('/api/MedicalBl/MedicalbllxRecord', '', BllxDataSchema, organizeId);
+  return data.bllxRecord;
+}
+
+/**
+ * dot-64 #9 — Mẫu bệnh án. Route thật là `MedicalblmbRecord` (method vendor
+ * `MedicalblmbRecordgAsync` — tên method có hậu tố "g", route thì không).
+ * Data="" vì MedicalTypeItemRequest là class rỗng.
+ */
+export async function getBlmbRecord(organizeId: string): Promise<BlmbRecord[]> {
+  const data = await callManage('/api/MedicalBl/MedicalblmbRecord', '', BlmbDataSchema, organizeId);
+  return data.blmbRecord;
+}

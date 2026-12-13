@@ -1,0 +1,36 @@
+{
+  "shots": [
+    {
+      "file": "desktop/dieu-tri.png",
+      "route": "/tra-cuu-ngoai-tru/dieu-tri",
+      "viewport": "desktop",
+      "width": 1440,
+      "height": 900,
+      "overflow_px": 0
+    },
+    {
+      "file": "desktop/thong-tin-co-ban.png",
+      "route": "/danh-sach-noi-tru/thong-tin-co-ban",
+      "viewport": "desktop",
+      "width": 1440,
+      "height": 900,
+      "overflow_px": 0
+    },
+    {
+      "file": "mobile/dieu-tri.png",
+      "route": "/tra-cuu-ngoai-tru/dieu-tri",
+      "viewport": "mobile",
+      "width": 390,
+      "height": 844,
+      "overflow_px": 0
+    },
+    {
+      "file": "mobile/thong-tin-co-ban.png",
+      "route": "/danh-sach-noi-tru/thong-tin-co-ban",
+      "viewport": "mobile",
+      "width": 390,
+      "height": 844,
+      "overflow_px": 0
+    }
+  ]
+}

@@ -1,0 +1,40 @@
+import { requireOperator } from '@/lib/require-operator';
+import { CatalogClient } from '../CatalogClient';
+import { CatalogPageShell } from '../CatalogPageShell';
+
+export const dynamic = 'force-dynamic';
+
+/**
+ * Dân tộc (SysNation) — 71 dòng thật qua BaseAPI POST api/system/GetsysNationList.
+ * Cột thật: mzCode / mzmc / py. Viết lại từ trang shell BLOCKED-NO-API (dot-55 #60).
+ */
+export default async function Page() {
+  const operator = await requireOperator();
+  return (
+    <CatalogPageShell
+      userCode={operator.userCode ?? operator.userName ?? ''}
+      title="Dân tộc"
+      intro={
+        <>
+          Danh sách 71 dân tộc trong hệ thống — dùng khi khai báo dân tộc của bệnh nhân. Dữ liệu thật qua
+          BaseAPI <code>POST api/system/GetsysNationList</code>.
+        </>
+      }
+    >
+      <CatalogClient
+        slug="dan-toc"
+        testId="dan-toc"
+        caption="Danh sách dân tộc"
+        searchKeys={['mzmc', 'mzCode', 'py']}
+        searchPlaceholder="Tìm kiếm dân tộc (tên / mã / mã vần)"
+        columns={[
+          { key: 'mzCode', header: 'Mã dân tộc', mono: true },
+          { key: 'mzmc', header: 'Tên dân tộc' },
+          { key: 'py', header: 'Mã vần', mono: true },
+        ]}
+        rowKeyFields={['mzCode']}
+        source="BaseAPI POST api/system/GetsysNationList qua BFF GET /api/danh-muc/dan-toc."
+      />
+    </CatalogPageShell>
+  );
+}

@@ -1,0 +1,228 @@
+import Link from 'next/link';
+import { AppAlert, AppCard, AppTable, ErrorState } from '@his-next/ui-web';
+import { formatNumber } from '@his-next/i18n';
+import { getDepartList, getDrugFormulationUsageList, getMediUsageList, getMenuList, getOrgList, getRegAppList, getSysUserPage } from '@/lib/baseapi';
+import { requireOperator } from '@/lib/require-operator';
+import { Shell } from '@/components/Shell';
+
+export const dynamic = 'force-dynamic';
+
+interface PageProps {
+  searchParams: Promise<{ q?: string; page?: string; yplx?: string }>;
+}
+
+/**
+ * Cổng ứng dụng SSO (Home/Index .NET) — trang chủ portal SSO Next.js.
+ * Pattern cổng SSO chuẩn (Okta/Azure AD/Keycloak): sau đăng nhập 1 lần, người
+ * dùng thấy danh sách ứng dụng được cấp + bấm để mở (UALogin bằng token).
+ *
+ * Chỉ hiển thị dữ liệu THẬT đã verify:
+ * - Launcher: danh sách 11 portal lấy từ cấu hình appsettings SSO .NET
+ *   (AppAPIHost + AppAPIHostName — cấu hình, không phải dữ liệu nghiệp vụ),
+ *   kèm trạng thái sống probe LIVE bằng HTTP GET từng host lúc tải trang.
+ *   Mở portal đích bằng link (tab mới) — UALogin bằng token vẫn BLOCKED-JWT
+ *   nên mỗi portal đích sẽ yêu cầu đăng nhập lại ở SSO .NET, ghi rõ.
+ * - Cách dùng thuốc / dạng bào chế: AllowAnonymous, dữ liệu thật từ BaseAPI
+ *   (dữ liệu tham chiếu, không phải số liệu SSO — ghi rõ nhãn).
+ * - Trạng thái kết nối: probe LIVE 5 endpoint cần JWT (401 thật thì ghi 401).
+ * - TUYỆT ĐỐI không copy số KPI demo, không bịa danh sách ứng dụng đã đăng ký
+ *   (GetRegAppList cần JWT — probe ở dưới, đang chặn).
+ */
+const PORTALS: { appId: string; name: string; desc: string; dotnetUrl: string; nextUrl?: string }[] = [
+  { appId: 'His.SSO', name: 'SSO — Cổng đăng nhập tập trung', desc: 'Chính portal này (Next.js staging 3520, song song SSO .NET 5208).', dotnetUrl: 'http://127.0.0.1:5208/Login/Index', nextUrl: 'http://127.0.0.1:3520/login' },
+  { appId: 'MRQC', name: 'MRQC — Kiểm soát chất lượng hồ sơ', desc: 'Portal MRQC (pilot P1 Next.js).', dotnetUrl: 'http://127.0.0.1:5220/Login/Index', nextUrl: 'http://127.0.0.1:3020/login' },
+  { appId: 'SETT', name: 'Sett — Kế toán viện phí', desc: 'Portal Sett (lớn nhất, làm cuối cùng theo plan §4).', dotnetUrl: 'http://127.0.0.1:5221/Login/Index' },
+  { appId: 'CIS', name: 'CIS — Lâm sàng ngoại trú', desc: 'Portal CIS.', dotnetUrl: 'http://127.0.0.1:5234/Login/Index' },
+  { appId: 'PDS', name: 'PDS — Dược', desc: 'Portal dược.', dotnetUrl: 'http://127.0.0.1:5237/Login/Index' },
+  { appId: 'HERP', name: 'Herp — Vật tư / Kho', desc: 'Portal vật tư/kho.', dotnetUrl: 'http://127.0.0.1:5236/Login/Index' },
+  { appId: 'EMR', name: 'EMR — Bệnh án điện tử', desc: 'Portal bệnh án điện tử.', dotnetUrl: 'http://127.0.0.1:5235/Login/Index' },
+  { appId: 'MR', name: 'MRMS — Quản lý hồ sơ', desc: 'Portal quản lý hồ sơ.', dotnetUrl: 'http://127.0.0.1:5232/Login/Index' },
+  { appId: 'OR', name: 'OR — Phòng mổ', desc: 'Portal phòng mổ.', dotnetUrl: 'http://127.0.0.1:5231/Login/Index' },
+  { appId: 'HOSP', name: 'Base HOSP — Quản trị nền tảng', desc: 'Portal quản trị nền tảng.', dotnetUrl: 'http://127.0.0.1:5233/Login/Index' },
+  { appId: 'BASE', name: 'Base Web — Quản trị cơ sở', desc: 'Portal quản trị cơ sở (menu tĩnh).', dotnetUrl: 'http://127.0.0.1:5238/Login/Index' },
+];
+
+async function probeUrl(url: string): Promise<{ ok: boolean; status: string }> {
+  try {
+    const res = await fetch(url, { signal: AbortSignal.timeout(2000), redirect: 'manual' });
+    return { ok: res.status < 500, status: `HTTP ${res.status}` };
+  } catch (e) {
+    return { ok: false, status: e instanceof Error ? e.message : 'Không kết nối được' };
+  }
+}
+
+export default async function DashboardPage({ searchParams }: PageProps) {
+  const operator = await requireOperator();
+  const sp = await searchParams;
+  const q = (sp.q ?? '').trim();
+  const page = Math.max(1, Number(sp.page ?? '1') || 1);
+  const rowsPerPage = 10;
+  const yplx = sp.yplx === '1' || sp.yplx === '2' ? Number(sp.yplx) : undefined;
+
+  const [drugRes, formRes, orgRes, deptRes, userRes, menuRes, appsRes, portalProbes] = await Promise.allSettled([
+    getMediUsageList(undefined, yplx),
+    getDrugFormulationUsageList(),
+    getOrgList(),
+    getDepartList(),
+    getSysUserPage(operator, 1, 1),
+    getMenuList(operator),
+    getRegAppList(operator),
+    Promise.all(PORTALS.map(async (p) => ({ appId: p.appId, dotnet: await probeUrl(p.dotnetUrl), next: p.nextUrl ? await probeUrl(p.nextUrl) : null }))),
+  ]);
+
+  const drugs = drugRes.status === 'fulfilled' ? drugRes.value : null;
+  const formulations = formRes.status === 'fulfilled' ? formRes.value : null;
+  const filtered = drugs
+    ? q
+      ? drugs.filter((r) => `${r.yfmc ?? ''} ${r.yfCode ?? ''} ${r.py ?? ''}`.toLowerCase().includes(q.toLowerCase()))
+      : drugs
+    : null;
+  const totalPages = filtered ? Math.max(1, Math.ceil(filtered.length / rowsPerPage)) : 1;
+  const pageRows = filtered ? filtered.slice((page - 1) * rowsPerPage, page * rowsPerPage) : [];
+  const probes = portalProbes.status === 'fulfilled' ? portalProbes.value : [];
+
+  const gated: { name: string; endpoint: string; status: string; detail: string; unlock: string }[] = [
+    { name: 'Tổ chức', endpoint: 'POST api/organize/OrgList', status: orgRes.status, detail: orgRes.status === 'rejected' ? String(orgRes.reason) : `${orgRes.value.length} tổ chức`, unlock: 'Cần JWT BaseAPI (credential app nội bộ + AuthCenter).' },
+    { name: 'Khoa / Phòng', endpoint: 'POST api/organize/GetsysDepartList', status: deptRes.status, detail: deptRes.status === 'rejected' ? String(deptRes.reason) : `${deptRes.value.length} khoa`, unlock: 'Cần JWT BaseAPI (credential app nội bộ + AuthCenter).' },
+    { name: 'Người dùng', endpoint: 'POST api/sysuser/GetSysUserPage', status: userRes.status, detail: userRes.status === 'rejected' ? String(userRes.reason) : `${userRes.value.total} người dùng`, unlock: 'Cần JWT BaseAPI (credential app nội bộ + AuthCenter).' },
+    { name: 'Menu theo vai trò', endpoint: 'POST api/system/GetMenuList', status: menuRes.status, detail: menuRes.status === 'rejected' ? String(menuRes.reason) : `${menuRes.value.length} node`, unlock: 'Cần JWT BaseAPI (credential app nội bộ + AuthCenter).' },
+    { name: 'Ứng dụng đã đăng ký', endpoint: 'POST api/system/GetRegAppList', status: appsRes.status, detail: appsRes.status === 'rejected' ? String(appsRes.reason) : `${appsRes.value.length} ứng dụng`, unlock: 'Cần JWT BaseAPI (credential app nội bộ + AuthCenter).' },
+  ];
+  const blockedCount = gated.filter((g) => g.status === 'rejected').length;
+
+  return (
+    <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
+      <header className="mb-6">
+        <h1 className="text-2xl font-bold text-slate-900">Cổng ứng dụng — Viet HIS</h1>
+        <p className="mt-1 text-sm text-slate-600">
+          Xin chào <strong>{operator.userName ?? operator.userCode ?? ''}</strong>
+          {operator.userCode ? ` (${operator.userCode})` : ''} — đăng nhập 1 lần ở cổng SSO, chọn ứng dụng bên dưới để mở.
+          Vai trò/khoa lấy được qua `BuildLoginStatusOpr` (đã mở khóa ở dot-63) nhưng trang chủ
+          chưa hiển thị — xem /quan-tri/menu.
+        </p>
+      </header>
+
+      {blockedCount > 0 ? (
+        <div className="mb-6" data-testid="jwt-blocked-banner">
+          <AppAlert tone="danger" title={`Chưa kết nối được — ${blockedCount}/5 endpoint cần JWT đang chặn (BLOCKED-JWT)`}>
+            BaseAPI yêu cầu JWT Bearer cho các endpoint có phân quyền. Tổ chức và Khoa/Phòng vẫn
+            chặn (chưa có JWT cho 2 endpoint này); menu theo vai trò + người dùng đã mở khóa ở
+            dot-63 (#85), danh sách ứng dụng đã đăng ký mở ở dot-53 (#58) — xem /quan-tri/menu,
+            /quan-tri/nguoi-dung, /quan-tri/ung-dung.
+          </AppAlert>
+        </div>
+      ) : null}
+
+      <section aria-label="Cổng chọn ứng dụng" className="mb-6">
+        <AppCard title="Chọn ứng dụng để mở" subtitle="Danh sách theo cấu hình AppAPIHost/AppAPIHostName trong appsettings SSO .NET. Trạng thái sống probe bằng HTTP GET lúc tải trang. Mở ứng dụng đích bằng token (UALogin) đang BLOCKED-JWT — mỗi portal đích sẽ yêu cầu đăng nhập lại ở SSO .NET 5208.">
+          <ul className="divide-y divide-slate-100">
+            {PORTALS.map((p) => {
+              const probe = probes.find((x) => x.appId === p.appId);
+              return (
+                <li key={p.appId} className="flex flex-wrap items-start justify-between gap-2 py-3">
+                  <div>
+                    <p className="font-medium text-slate-900">{p.name}</p>
+                    <p className="text-sm text-slate-600">{p.desc}</p>
+                    <p className="mt-1 text-xs text-slate-500" data-testid={`portal-status-${p.appId}`}>
+                      Bản .NET: {probe ? `${probe.dotnet.ok ? 'đang chạy' : 'không phản hồi'} (${probe.dotnet.status})` : 'chưa probe'}
+                      {p.nextUrl ? ` · Bản Next.js staging: ${probe?.next ? `${probe.next.ok ? 'đang chạy' : 'không phản hồi'} (${probe.next.status})` : 'chưa probe'}` : ' · Chưa có bản Next.js'}
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    {p.nextUrl ? (
+                      <a href={p.nextUrl} target="_blank" rel="noreferrer" className="inline-flex min-h-[44px] items-center justify-center rounded-md bg-teal-700 px-4 py-2 text-sm font-medium text-white hover:bg-teal-800">
+                        Mở bản Next.js
+                      </a>
+                    ) : null}
+                    <a href={p.dotnetUrl} target="_blank" rel="noreferrer" className="inline-flex min-h-[44px] items-center justify-center rounded-md border border-slate-300 px-4 py-2 text-sm font-medium text-slate-800 hover:bg-slate-100">
+                      Mở bản .NET
+                    </a>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        </AppCard>
+      </section>
+
+      <div className="mb-6 grid grid-cols-1 gap-4 lg:grid-cols-3">
+        <AppCard title="Cách dùng thuốc (tham chiếu)" subtitle="api/system/GetMediUsageList — dữ liệu thật, không phải số liệu SSO">
+          {drugs ? <p className="text-3xl font-bold text-teal-700">{formatNumber(drugs.length)}</p> : <ErrorState title="Không tải được" />}
+        </AppCard>
+        <AppCard title="Dạng bào chế ↔ cách dùng" subtitle="api/system/GetDrugFormulationUsageList — dữ liệu thật">
+          {formulations ? <p className="text-3xl font-bold text-teal-700">{formatNumber(formulations.length)}</p> : <ErrorState title="Không tải được" />}
+        </AppCard>
+        <AppCard title="Thuốc đông y" subtitle="Cách dùng có yplx = 2 (dữ liệu thật)">
+          {drugs ? <p className="text-3xl font-bold text-teal-700">{formatNumber(drugs.filter((d) => d.yplx === '2').length)}</p> : <ErrorState title="Không tải được" />}
+        </AppCard>
+      </div>
+
+      <section aria-label="Trạng thái kết nối" className="mb-6">
+        <div data-testid="connection-status">
+          <AppTable
+            caption="Trạng thái kết nối các endpoint cần JWT (probe live)"
+            columns={[
+              { key: 'name', header: 'Dữ liệu', render: (r) => r.name },
+              { key: 'endpoint', header: 'Endpoint', render: (r) => r.endpoint },
+              { key: 'status', header: 'Trạng thái', render: (r) => (r.status === 'fulfilled' ? 'Kết nối được' : 'Chưa kết nối được') },
+              { key: 'detail', header: 'Chi tiết', render: (r) => r.detail },
+            ]}
+            rows={gated}
+            emptyTitle="Không có kết quả probe"
+          />
+        </div>
+      </section>
+
+      <section aria-label="Danh sách cách dùng thuốc">
+        <AppCard title="Danh sách cách dùng thuốc (tham chiếu)" subtitle="Dữ liệu thật qua BFF — tìm kiếm + phân trang ở server, không phải số liệu SSO.">
+          <form method="get" className="mb-4 flex flex-wrap gap-2" role="search">
+            <label className="flex grow flex-col gap-1 text-sm font-medium text-slate-800">
+              Tìm cách dùng thuốc (tên / mã / mã phiên âm)
+              <input name="q" defaultValue={q} className="min-h-[44px] rounded-md border border-slate-300 px-3 text-base outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-600" />
+            </label>
+            <label className="flex flex-col gap-1 text-sm font-medium text-slate-800">
+              Loại thuốc
+              <select name="yplx" defaultValue={yplx ? String(yplx) : ''} className="min-h-[44px] rounded-md border border-slate-300 px-3 text-base outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-600">
+                <option value="">Tất cả</option>
+                <option value="1">Tây y</option>
+                <option value="2">Đông y</option>
+              </select>
+            </label>
+            <button type="submit" className="inline-flex min-h-[44px] items-end justify-center rounded-md bg-teal-700 px-4 py-2 text-sm font-medium text-white hover:bg-teal-800">
+              Tìm kiếm
+            </button>
+          </form>
+          {filtered ? (
+            <>
+              <AppTable
+                caption="Danh sách cách dùng thuốc"
+                columns={[
+                  { key: 'yfmc', header: 'Tên cách dùng', render: (r) => r.yfmc ?? '' },
+                  { key: 'yfCode', header: 'Mã', render: (r) => r.yfCode ?? '' },
+                  { key: 'py', header: 'Mã phiên âm', render: (r) => r.py ?? '' },
+                  { key: 'yplx', header: 'Loại', render: (r) => (r.yplx === '2' ? 'Đông y' : 'Tây y') },
+                ]}
+                rows={pageRows}
+                emptyTitle="Không tìm thấy cách dùng thuốc nào"
+                emptyDescription="Thử từ khóa khác hoặc bỏ lọc loại thuốc."
+              />
+              <p className="mt-2 text-sm text-slate-600">
+                Trang {page}/{totalPages} — {formatNumber(filtered.length)} mục.
+                {totalPages > 1 ? (
+                  <span>
+                    {' '}
+                    <Link href={`/?q=${encodeURIComponent(q)}&page=${Math.max(1, page - 1)}${yplx ? `&yplx=${yplx}` : ''}`} className="text-teal-800 underline">Trang trước</Link>
+                    {' · '}
+                    <Link href={`/?q=${encodeURIComponent(q)}&page=${Math.min(totalPages, page + 1)}${yplx ? `&yplx=${yplx}` : ''}`} className="text-teal-800 underline">Trang sau</Link>
+                  </span>
+                ) : null}
+              </p>
+            </>
+          ) : (
+            <ErrorState title="Không tải được danh sách cách dùng thuốc" />
+          )}
+        </AppCard>
+      </section>
+    </Shell>
+  );
+}

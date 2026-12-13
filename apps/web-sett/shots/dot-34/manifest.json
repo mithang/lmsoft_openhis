@@ -1,0 +1,95 @@
+{
+  "route": "dot-34: BookingESB chi-doc Y028/Y029/Y009/Y021",
+  "shots": [
+    {
+      "name": "desktop-01-thu-phi-rong",
+      "viewport": "1440x900",
+      "overflow_px": 0,
+      "files": [
+        "/home/hatch/workspace/openhis-next-wt-dot34/apps/web-sett/shots/dot-34/desktop/01-thu-phi-rong.png",
+        "/home/hatch/workspace/openhis-next-wt-dot34/apps/web-sett/shots/dot-34/desktop/01-thu-phi-rong-full.png"
+      ]
+    },
+    {
+      "name": "mobile-01-thu-phi-rong",
+      "viewport": "390x844",
+      "overflow_px": 0,
+      "files": [
+        "/home/hatch/workspace/openhis-next-wt-dot34/apps/web-sett/shots/dot-34/mobile/01-thu-phi-rong.png",
+        "/home/hatch/workspace/openhis-next-wt-dot34/apps/web-sett/shots/dot-34/mobile/01-thu-phi-rong-full.png"
+      ]
+    },
+    {
+      "name": "desktop-02-thu-phi-chi-tiet-that",
+      "viewport": "1440x900",
+      "overflow_px": 0,
+      "files": [
+        "/home/hatch/workspace/openhis-next-wt-dot34/apps/web-sett/shots/dot-34/desktop/02-thu-phi-chi-tiet-that.png",
+        "/home/hatch/workspace/openhis-next-wt-dot34/apps/web-sett/shots/dot-34/desktop/02-thu-phi-chi-tiet-that-full.png"
+      ]
+    },
+    {
+      "name": "mobile-02-thu-phi-chi-tiet-that",
+      "viewport": "390x844",
+      "overflow_px": 0,
+      "files": [
+        "/home/hatch/workspace/openhis-next-wt-dot34/apps/web-sett/shots/dot-34/mobile/02-thu-phi-chi-tiet-that.png",
+        "/home/hatch/workspace/openhis-next-wt-dot34/apps/web-sett/shots/dot-34/mobile/02-thu-phi-chi-tiet-that-full.png"
+      ]
+    },
+    {
+      "name": "desktop-03-dat-lich-lich-truc-rong",
+      "viewport": "1440x900",
+      "overflow_px": 0,
+      "files": [
+        "/home/hatch/workspace/openhis-next-wt-dot34/apps/web-sett/shots/dot-34/desktop/03-dat-lich-lich-truc-rong.png",
+        "/home/hatch/workspace/openhis-next-wt-dot34/apps/web-sett/shots/dot-34/desktop/03-dat-lich-lich-truc-rong-full.png"
+      ]
+    },
+    {
+      "name": "mobile-03-dat-lich-lich-truc-rong",
+      "viewport": "390x844",
+      "overflow_px": 0,
+      "files": [
+        "/home/hatch/workspace/openhis-next-wt-dot34/apps/web-sett/shots/dot-34/mobile/03-dat-lich-lich-truc-rong.png",
+        "/home/hatch/workspace/openhis-next-wt-dot34/apps/web-sett/shots/dot-34/mobile/03-dat-lich-lich-truc-rong-full.png"
+      ]
+    },
+    {
+      "name": "desktop-04-sao-ke-don-chua-thanh-toan-rong",
+      "viewport": "1440x900",
+      "overflow_px": 0,
+      "files": [
+        "/home/hatch/workspace/openhis-next-wt-dot34/apps/web-sett/shots/dot-34/desktop/04-sao-ke-don-chua-thanh-toan-rong.png",
+        "/home/hatch/workspace/openhis-next-wt-dot34/apps/web-sett/shots/dot-34/desktop/04-sao-ke-don-chua-thanh-toan-rong-full.png"
+      ]
+    },
+    {
+      "name": "mobile-04-sao-ke-don-chua-thanh-toan-rong",
+      "viewport": "390x844",
+      "overflow_px": 0,
+      "files": [
+        "/home/hatch/workspace/openhis-next-wt-dot34/apps/web-sett/shots/dot-34/mobile/04-sao-ke-don-chua-thanh-toan-rong.png",
+        "/home/hatch/workspace/openhis-next-wt-dot34/apps/web-sett/shots/dot-34/mobile/04-sao-ke-don-chua-thanh-toan-rong-full.png"
+      ]
+    },
+    {
+      "name": "desktop-05-lich-kham-sap-toi-y021-rong",
+      "viewport": "1440x900",
+      "overflow_px": 0,
+      "files": [
+        "/home/hatch/workspace/openhis-next-wt-dot34/apps/web-sett/shots/dot-34/desktop/05-lich-kham-sap-toi-y021-rong.png",
+        "/home/hatch/workspace/openhis-next-wt-dot34/apps/web-sett/shots/dot-34/desktop/05-lich-kham-sap-toi-y021-rong-full.png"
+      ]
+    },
+    {
+      "name": "mobile-05-lich-kham-sap-toi-y021-rong",
+      "viewport": "390x844",
+      "overflow_px": 0,
+      "files": [
+        "/home/hatch/workspace/openhis-next-wt-dot34/apps/web-sett/shots/dot-34/mobile/05-lich-kham-sap-toi-y021-rong.png",
+        "/home/hatch/workspace/openhis-next-wt-dot34/apps/web-sett/shots/dot-34/mobile/05-lich-kham-sap-toi-y021-rong-full.png"
+      ]
+    }
+  ]
+}

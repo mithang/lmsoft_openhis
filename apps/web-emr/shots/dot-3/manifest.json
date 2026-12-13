@@ -1,0 +1,884 @@
+[
+  {
+    "viewport": "desktop",
+    "route": "/",
+    "file": "desktop/home.png",
+    "url": "http://127.0.0.1:3535/",
+    "h1": "Tổng quan — Bệnh án điện tử",
+    "h_overflow": false,
+    "blocked_kind": "BLOCKED-NO-API"
+  },
+  {
+    "viewport": "desktop",
+    "route": "/bao-cao",
+    "file": "desktop/bao-cao.png",
+    "url": "http://127.0.0.1:3535/bao-cao",
+    "h1": "Báo cáo bệnh án",
+    "h_overflow": false,
+    "blocked_kind": "BLOCKED-NO-API"
+  },
+  {
+    "viewport": "desktop",
+    "route": "/benh-an",
+    "file": "desktop/benh-an.png",
+    "url": "http://127.0.0.1:3535/benh-an",
+    "h1": "Bệnh nhân / Bệnh án",
+    "h_overflow": false,
+    "blocked_kind": "BLOCKED-NO-API"
+  },
+  {
+    "viewport": "desktop",
+    "route": "/benh-an-ngoai-tru",
+    "file": "desktop/benh-an-ngoai-tru.png",
+    "url": "http://127.0.0.1:3535/benh-an-ngoai-tru",
+    "h1": "Bệnh án ngoại trú",
+    "h_overflow": false,
+    "blocked_kind": "BLOCKED-NO-API"
+  },
+  {
+    "viewport": "desktop",
+    "route": "/benh-an/cau-truc",
+    "file": "desktop/benh-an__cau-truc.png",
+    "url": "http://127.0.0.1:3535/benh-an/cau-truc",
+    "h1": "Cấu trúc bệnh án",
+    "h_overflow": false,
+    "blocked_kind": "BLOCKED-NO-API"
+  },
+  {
+    "viewport": "desktop",
+    "route": "/benh-an/cay-benh-an",
+    "file": "desktop/benh-an__cay-benh-an.png",
+    "url": "http://127.0.0.1:3535/benh-an/cay-benh-an",
+    "h1": "Cây bệnh án",
+    "h_overflow": false,
+    "blocked_kind": "BLOCKED-NO-API"
+  },
+  {
+    "viewport": "desktop",
+    "route": "/benh-an/chan-doan",
+    "file": "desktop/benh-an__chan-doan.png",
+    "url": "http://127.0.0.1:3535/benh-an/chan-doan",
+    "h1": "Chẩn đoán",
+    "h_overflow": false,
+    "blocked_kind": "BLOCKED-NO-API"
+  },
+  {
+    "viewport": "desktop",
+    "route": "/benh-an/danh-sach",
+    "file": "desktop/benh-an__danh-sach.png",
+    "url": "http://127.0.0.1:3535/benh-an/danh-sach",
+    "h1": "Danh sách bệnh án của bệnh nhân",
+    "h_overflow": false,
+    "blocked_kind": "BLOCKED-NO-API"
+  },
+  {
+    "viewport": "desktop",
+    "route": "/benh-an/gui-duyet",
+    "file": "desktop/benh-an__gui-duyet.png",
+    "url": "http://127.0.0.1:3535/benh-an/gui-duyet",
+    "h1": "Gửi duyệt bệnh án",
+    "h_overflow": false,
+    "blocked_kind": "BLOCKED-NO-API"
+  },
+  {
+    "viewport": "desktop",
+    "route": "/benh-an/lich-su",
+    "file": "desktop/benh-an__lich-su.png",
+    "url": "http://127.0.0.1:3535/benh-an/lich-su",
+    "h1": "Bệnh án lịch sử",
+    "h_overflow": false,
+    "blocked_kind": "BLOCKED-NO-API"
+  },
+  {
+    "viewport": "desktop",
+    "route": "/benh-an/noi-tru",
+    "file": "desktop/benh-an__noi-tru.png",
+    "url": "http://127.0.0.1:3535/benh-an/noi-tru",
+    "h1": "Thông tin nội trú",
+    "h_overflow": false,
+    "blocked_kind": "BLOCKED-NO-API"
+  },
+  {
+    "viewport": "desktop",
+    "route": "/benh-an/nop-duyet",
+    "file": "desktop/benh-an__nop-duyet.png",
+    "url": "http://127.0.0.1:3535/benh-an/nop-duyet",
+    "h1": "Nộp duyệt bệnh án",
+    "h_overflow": false,
+    "blocked_kind": "BLOCKED-NO-API"
+  },
+  {
+    "viewport": "desktop",
+    "route": "/benh-an/phau-thuat",
+    "file": "desktop/benh-an__phau-thuat.png",
+    "url": "http://127.0.0.1:3535/benh-an/phau-thuat",
+    "h1": "Phẫu thuật",
+    "h_overflow": false,
+    "blocked_kind": "BLOCKED-NO-API"
+  },
+  {
+    "viewport": "desktop",
+    "route": "/benh-an/phau-thuat/soan",
+    "file": "desktop/benh-an__phau-thuat__soan.png",
+    "url": "http://127.0.0.1:3535/benh-an/phau-thuat/soan",
+    "h1": "Soạn phẫu thuật",
+    "h_overflow": false,
+    "blocked_kind": "BLOCKED-NO-API"
+  },
+  {
+    "viewport": "desktop",
+    "route": "/benh-an/phi",
+    "file": "desktop/benh-an__phi.png",
+    "url": "http://127.0.0.1:3535/benh-an/phi",
+    "h1": "Thông tin phí",
+    "h_overflow": false,
+    "blocked_kind": "BLOCKED-NO-API"
+  },
+  {
+    "viewport": "desktop",
+    "route": "/benh-an/phi-bao-hiem",
+    "file": "desktop/benh-an__phi-bao-hiem.png",
+    "url": "http://127.0.0.1:3535/benh-an/phi-bao-hiem",
+    "h1": "Thông tin phí bảo hiểm",
+    "h_overflow": false,
+    "blocked_kind": "BLOCKED-NO-API"
+  },
+  {
+    "viewport": "desktop",
+    "route": "/benh-an/them-mrqc",
+    "file": "desktop/benh-an__them-mrqc.png",
+    "url": "http://127.0.0.1:3535/benh-an/them-mrqc",
+    "h1": "Thêm vào kiểm soát chất lượng",
+    "h_overflow": false,
+    "blocked_kind": "BLOCKED-NO-API"
+  },
+  {
+    "viewport": "desktop",
+    "route": "/benh-an/thong-tin",
+    "file": "desktop/benh-an__thong-tin.png",
+    "url": "http://127.0.0.1:3535/benh-an/thong-tin",
+    "h1": "Thông tin bệnh nhân",
+    "h_overflow": false,
+    "blocked_kind": "BLOCKED-NO-API"
+  },
+  {
+    "viewport": "desktop",
+    "route": "/benh-an/trang-bia",
+    "file": "desktop/benh-an__trang-bia.png",
+    "url": "http://127.0.0.1:3535/benh-an/trang-bia",
+    "h1": "Trang bìa bệnh án",
+    "h_overflow": false,
+    "blocked_kind": "BLOCKED-NO-API"
+  },
+  {
+    "viewport": "desktop",
+    "route": "/benh-an/trang-bia/soan",
+    "file": "desktop/benh-an__trang-bia__soan.png",
+    "url": "http://127.0.0.1:3535/benh-an/trang-bia/soan",
+    "h1": "Soạn trang bìa bệnh án",
+    "h_overflow": false,
+    "blocked_kind": "BLOCKED-NO-API"
+  },
+  {
+    "viewport": "desktop",
+    "route": "/benh-an/xem-truoc",
+    "file": "desktop/benh-an__xem-truoc.png",
+    "url": "http://127.0.0.1:3535/benh-an/xem-truoc",
+    "h1": "Xem trước trang bìa",
+    "h_overflow": false,
+    "blocked_kind": "BLOCKED-NO-API"
+  },
+  {
+    "viewport": "desktop",
+    "route": "/cau-hinh",
+    "file": "desktop/cau-hinh.png",
+    "url": "http://127.0.0.1:3535/cau-hinh",
+    "h1": "Cấu hình hệ thống",
+    "h_overflow": false,
+    "blocked_kind": "BLOCKED-NO-API"
+  },
+  {
+    "viewport": "desktop",
+    "route": "/chon-co-so",
+    "file": "desktop/chon-co-so.png",
+    "url": "http://127.0.0.1:3535/chon-co-so",
+    "h1": "Chọn cơ sở y tế",
+    "h_overflow": false,
+    "blocked_kind": ""
+  },
+  {
+    "viewport": "desktop",
+    "route": "/danh-muc",
+    "file": "desktop/danh-muc.png",
+    "url": "http://127.0.0.1:3535/danh-muc",
+    "h1": "Danh mục dùng chung",
+    "h_overflow": false,
+    "blocked_kind": "BLOCKED-NO-API"
+  },
+  {
+    "viewport": "desktop",
+    "route": "/danh-muc/bac-si",
+    "file": "desktop/danh-muc__bac-si.png",
+    "url": "http://127.0.0.1:3535/danh-muc/bac-si",
+    "h1": "Bác sĩ",
+    "h_overflow": false,
+    "blocked_kind": "BLOCKED-NO-API"
+  },
+  {
+    "viewport": "desktop",
+    "route": "/danh-muc/loai-benh-an",
+    "file": "desktop/danh-muc__loai-benh-an.png",
+    "url": "http://127.0.0.1:3535/danh-muc/loai-benh-an",
+    "h1": "Loại bệnh án",
+    "h_overflow": false,
+    "blocked_kind": "BLOCKED-NO-API"
+  },
+  {
+    "viewport": "desktop",
+    "route": "/dieu-duong",
+    "file": "desktop/dieu-duong.png",
+    "url": "http://127.0.0.1:3535/dieu-duong",
+    "h1": "Hồ sơ điều dưỡng",
+    "h_overflow": false,
+    "blocked_kind": "BLOCKED-NO-API"
+  },
+  {
+    "viewport": "desktop",
+    "route": "/dieu-duong/ra",
+    "file": "desktop/dieu-duong__ra.png",
+    "url": "http://127.0.0.1:3535/dieu-duong/ra",
+    "h1": "Phiếu điều dưỡng ra viện",
+    "h_overflow": false,
+    "blocked_kind": "BLOCKED-NO-API"
+  },
+  {
+    "viewport": "desktop",
+    "route": "/dieu-duong/sau-mo",
+    "file": "desktop/dieu-duong__sau-mo.png",
+    "url": "http://127.0.0.1:3535/dieu-duong/sau-mo",
+    "h1": "Phiếu điều dưỡng sau mổ",
+    "h_overflow": false,
+    "blocked_kind": "BLOCKED-NO-API"
+  },
+  {
+    "viewport": "desktop",
+    "route": "/dieu-duong/theo-doi",
+    "file": "desktop/dieu-duong__theo-doi.png",
+    "url": "http://127.0.0.1:3535/dieu-duong/theo-doi",
+    "h1": "Phiếu theo dõi điều dưỡng",
+    "h_overflow": false,
+    "blocked_kind": "BLOCKED-NO-API"
+  },
+  {
+    "viewport": "desktop",
+    "route": "/dieu-duong/vao",
+    "file": "desktop/dieu-duong__vao.png",
+    "url": "http://127.0.0.1:3535/dieu-duong/vao",
+    "h1": "Phiếu điều dưỡng vào viện",
+    "h_overflow": false,
+    "blocked_kind": "BLOCKED-NO-API"
+  },
+  {
+    "viewport": "desktop",
+    "route": "/ghi-chep",
+    "file": "desktop/ghi-chep.png",
+    "url": "http://127.0.0.1:3535/ghi-chep",
+    "h1": "Ghi chép lâm sàng",
+    "h_overflow": false,
+    "blocked_kind": "BLOCKED-NO-API"
+  },
+  {
+    "viewport": "desktop",
+    "route": "/ghi-chep/bac-si",
+    "file": "desktop/ghi-chep__bac-si.png",
+    "url": "http://127.0.0.1:3535/ghi-chep/bac-si",
+    "h1": "Bác sĩ ghi chép",
+    "h_overflow": false,
+    "blocked_kind": "BLOCKED-NO-API"
+  },
+  {
+    "viewport": "desktop",
+    "route": "/ghi-chep/gop",
+    "file": "desktop/ghi-chep__gop.png",
+    "url": "http://127.0.0.1:3535/ghi-chep/gop",
+    "h1": "Gộp bệnh án",
+    "h_overflow": false,
+    "blocked_kind": "BLOCKED-NO-API"
+  },
+  {
+    "viewport": "desktop",
+    "route": "/ghi-chep/in",
+    "file": "desktop/ghi-chep__in.png",
+    "url": "http://127.0.0.1:3535/ghi-chep/in",
+    "h1": "In bệnh án",
+    "h_overflow": false,
+    "blocked_kind": "BLOCKED-NO-API"
+  },
+  {
+    "viewport": "desktop",
+    "route": "/ghi-chep/soan-thao",
+    "file": "desktop/ghi-chep__soan-thao.png",
+    "url": "http://127.0.0.1:3535/ghi-chep/soan-thao",
+    "h1": "Soạn ghi chép lâm sàng",
+    "h_overflow": false,
+    "blocked_kind": "HARD-BAN"
+  },
+  {
+    "viewport": "desktop",
+    "route": "/ghi-chep/xem-truoc",
+    "file": "desktop/ghi-chep__xem-truoc.png",
+    "url": "http://127.0.0.1:3535/ghi-chep/xem-truoc",
+    "h1": "Xem trước ghi chép",
+    "h_overflow": false,
+    "blocked_kind": "BLOCKED-NO-API"
+  },
+  {
+    "viewport": "desktop",
+    "route": "/ghi-chep/y-lenh",
+    "file": "desktop/ghi-chep__y-lenh.png",
+    "url": "http://127.0.0.1:3535/ghi-chep/y-lenh",
+    "h1": "Y lệnh",
+    "h_overflow": false,
+    "blocked_kind": "BLOCKED-NO-API"
+  },
+  {
+    "viewport": "desktop",
+    "route": "/mau-benh-an",
+    "file": "desktop/mau-benh-an.png",
+    "url": "http://127.0.0.1:3535/mau-benh-an",
+    "h1": "Mẫu bệnh án",
+    "h_overflow": false,
+    "blocked_kind": "HARD-BAN"
+  },
+  {
+    "viewport": "desktop",
+    "route": "/module",
+    "file": "desktop/module.png",
+    "url": "http://127.0.0.1:3535/module",
+    "h1": "Module hệ thống",
+    "h_overflow": false,
+    "blocked_kind": "BLOCKED-JWT"
+  },
+  {
+    "viewport": "desktop",
+    "route": "/nguoi-dung",
+    "file": "desktop/nguoi-dung.png",
+    "url": "http://127.0.0.1:3535/nguoi-dung",
+    "h1": "Người dùng hệ thống",
+    "h_overflow": false,
+    "blocked_kind": "BLOCKED-JWT"
+  },
+  {
+    "viewport": "desktop",
+    "route": "/nhan-vien",
+    "file": "desktop/nhan-vien.png",
+    "url": "http://127.0.0.1:3535/nhan-vien",
+    "h1": "Nhân viên",
+    "h_overflow": false,
+    "blocked_kind": "BLOCKED-NO-API"
+  },
+  {
+    "viewport": "desktop",
+    "route": "/nhat-ky",
+    "file": "desktop/nhat-ky.png",
+    "url": "http://127.0.0.1:3535/nhat-ky",
+    "h1": "Nhật ký hệ thống",
+    "h_overflow": false,
+    "blocked_kind": "BLOCKED-NO-API"
+  },
+  {
+    "viewport": "desktop",
+    "route": "/quan-ly-benh-an",
+    "file": "desktop/quan-ly-benh-an.png",
+    "url": "http://127.0.0.1:3535/quan-ly-benh-an",
+    "h1": "Quản lý bệnh án",
+    "h_overflow": false,
+    "blocked_kind": "BLOCKED-NO-API"
+  },
+  {
+    "viewport": "desktop",
+    "route": "/quan-ly-benh-an/chan-doan",
+    "file": "desktop/quan-ly-benh-an__chan-doan.png",
+    "url": "http://127.0.0.1:3535/quan-ly-benh-an/chan-doan",
+    "h1": "Chẩn đoán (quản lý bệnh án)",
+    "h_overflow": false,
+    "blocked_kind": "BLOCKED-NO-API"
+  },
+  {
+    "viewport": "desktop",
+    "route": "/quan-ly-benh-an/hieu-luc",
+    "file": "desktop/quan-ly-benh-an__hieu-luc.png",
+    "url": "http://127.0.0.1:3535/quan-ly-benh-an/hieu-luc",
+    "h1": "Hiệu lực bệnh án",
+    "h_overflow": false,
+    "blocked_kind": "BLOCKED-NO-API"
+  },
+  {
+    "viewport": "desktop",
+    "route": "/quy-tac",
+    "file": "desktop/quy-tac.png",
+    "url": "http://127.0.0.1:3535/quy-tac",
+    "h1": "Quy tắc bệnh án",
+    "h_overflow": false,
+    "blocked_kind": "BLOCKED-NO-API"
+  },
+  {
+    "viewport": "desktop",
+    "route": "/vai-tro",
+    "file": "desktop/vai-tro.png",
+    "url": "http://127.0.0.1:3535/vai-tro",
+    "h1": "Vai trò",
+    "h_overflow": false,
+    "blocked_kind": "BLOCKED-JWT"
+  },
+  {
+    "viewport": "desktop",
+    "route": "/xem-y-lenh",
+    "file": "desktop/xem-y-lenh.png",
+    "url": "http://127.0.0.1:3535/xem-y-lenh",
+    "h1": "Xem trước y lệnh",
+    "h_overflow": false,
+    "blocked_kind": "BLOCKED-NO-API"
+  },
+  {
+    "viewport": "mobile",
+    "route": "/",
+    "file": "mobile/home.png",
+    "url": "http://127.0.0.1:3535/",
+    "h1": "Tổng quan — Bệnh án điện tử",
+    "h_overflow": false,
+    "blocked_kind": "BLOCKED-NO-API"
+  },
+  {
+    "viewport": "mobile",
+    "route": "/bao-cao",
+    "file": "mobile/bao-cao.png",
+    "url": "http://127.0.0.1:3535/bao-cao",
+    "h1": "Báo cáo bệnh án",
+    "h_overflow": false,
+    "blocked_kind": "BLOCKED-NO-API"
+  },
+  {
+    "viewport": "mobile",
+    "route": "/benh-an",
+    "file": "mobile/benh-an.png",
+    "url": "http://127.0.0.1:3535/benh-an",
+    "h1": "Bệnh nhân / Bệnh án",
+    "h_overflow": false,
+    "blocked_kind": "BLOCKED-NO-API"
+  },
+  {
+    "viewport": "mobile",
+    "route": "/benh-an-ngoai-tru",
+    "file": "mobile/benh-an-ngoai-tru.png",
+    "url": "http://127.0.0.1:3535/benh-an-ngoai-tru",
+    "h1": "Bệnh án ngoại trú",
+    "h_overflow": false,
+    "blocked_kind": "BLOCKED-NO-API"
+  },
+  {
+    "viewport": "mobile",
+    "route": "/benh-an/cau-truc",
+    "file": "mobile/benh-an__cau-truc.png",
+    "url": "http://127.0.0.1:3535/benh-an/cau-truc",
+    "h1": "Cấu trúc bệnh án",
+    "h_overflow": false,
+    "blocked_kind": "BLOCKED-NO-API"
+  },
+  {
+    "viewport": "mobile",
+    "route": "/benh-an/cay-benh-an",
+    "file": "mobile/benh-an__cay-benh-an.png",
+    "url": "http://127.0.0.1:3535/benh-an/cay-benh-an",
+    "h1": "Cây bệnh án",
+    "h_overflow": false,
+    "blocked_kind": "BLOCKED-NO-API"
+  },
+  {
+    "viewport": "mobile",
+    "route": "/benh-an/chan-doan",
+    "file": "mobile/benh-an__chan-doan.png",
+    "url": "http://127.0.0.1:3535/benh-an/chan-doan",
+    "h1": "Chẩn đoán",
+    "h_overflow": false,
+    "blocked_kind": "BLOCKED-NO-API"
+  },
+  {
+    "viewport": "mobile",
+    "route": "/benh-an/danh-sach",
+    "file": "mobile/benh-an__danh-sach.png",
+    "url": "http://127.0.0.1:3535/benh-an/danh-sach",
+    "h1": "Danh sách bệnh án của bệnh nhân",
+    "h_overflow": false,
+    "blocked_kind": "BLOCKED-NO-API"
+  },
+  {
+    "viewport": "mobile",
+    "route": "/benh-an/gui-duyet",
+    "file": "mobile/benh-an__gui-duyet.png",
+    "url": "http://127.0.0.1:3535/benh-an/gui-duyet",
+    "h1": "Gửi duyệt bệnh án",
+    "h_overflow": false,
+    "blocked_kind": "BLOCKED-NO-API"
+  },
+  {
+    "viewport": "mobile",
+    "route": "/benh-an/lich-su",
+    "file": "mobile/benh-an__lich-su.png",
+    "url": "http://127.0.0.1:3535/benh-an/lich-su",
+    "h1": "Bệnh án lịch sử",
+    "h_overflow": false,
+    "blocked_kind": "BLOCKED-NO-API"
+  },
+  {
+    "viewport": "mobile",
+    "route": "/benh-an/noi-tru",
+    "file": "mobile/benh-an__noi-tru.png",
+    "url": "http://127.0.0.1:3535/benh-an/noi-tru",
+    "h1": "Thông tin nội trú",
+    "h_overflow": false,
+    "blocked_kind": "BLOCKED-NO-API"
+  },
+  {
+    "viewport": "mobile",
+    "route": "/benh-an/nop-duyet",
+    "file": "mobile/benh-an__nop-duyet.png",
+    "url": "http://127.0.0.1:3535/benh-an/nop-duyet",
+    "h1": "Nộp duyệt bệnh án",
+    "h_overflow": false,
+    "blocked_kind": "BLOCKED-NO-API"
+  },
+  {
+    "viewport": "mobile",
+    "route": "/benh-an/phau-thuat",
+    "file": "mobile/benh-an__phau-thuat.png",
+    "url": "http://127.0.0.1:3535/benh-an/phau-thuat",
+    "h1": "Phẫu thuật",
+    "h_overflow": false,
+    "blocked_kind": "BLOCKED-NO-API"
+  },
+  {
+    "viewport": "mobile",
+    "route": "/benh-an/phau-thuat/soan",
+    "file": "mobile/benh-an__phau-thuat__soan.png",
+    "url": "http://127.0.0.1:3535/benh-an/phau-thuat/soan",
+    "h1": "Soạn phẫu thuật",
+    "h_overflow": false,
+    "blocked_kind": "BLOCKED-NO-API"
+  },
+  {
+    "viewport": "mobile",
+    "route": "/benh-an/phi",
+    "file": "mobile/benh-an__phi.png",
+    "url": "http://127.0.0.1:3535/benh-an/phi",
+    "h1": "Thông tin phí",
+    "h_overflow": false,
+    "blocked_kind": "BLOCKED-NO-API"
+  },
+  {
+    "viewport": "mobile",
+    "route": "/benh-an/phi-bao-hiem",
+    "file": "mobile/benh-an__phi-bao-hiem.png",
+    "url": "http://127.0.0.1:3535/benh-an/phi-bao-hiem",
+    "h1": "Thông tin phí bảo hiểm",
+    "h_overflow": false,
+    "blocked_kind": "BLOCKED-NO-API"
+  },
+  {
+    "viewport": "mobile",
+    "route": "/benh-an/them-mrqc",
+    "file": "mobile/benh-an__them-mrqc.png",
+    "url": "http://127.0.0.1:3535/benh-an/them-mrqc",
+    "h1": "Thêm vào kiểm soát chất lượng",
+    "h_overflow": false,
+    "blocked_kind": "BLOCKED-NO-API"
+  },
+  {
+    "viewport": "mobile",
+    "route": "/benh-an/thong-tin",
+    "file": "mobile/benh-an__thong-tin.png",
+    "url": "http://127.0.0.1:3535/benh-an/thong-tin",
+    "h1": "Thông tin bệnh nhân",
+    "h_overflow": false,
+    "blocked_kind": "BLOCKED-NO-API"
+  },
+  {
+    "viewport": "mobile",
+    "route": "/benh-an/trang-bia",
+    "file": "mobile/benh-an__trang-bia.png",
+    "url": "http://127.0.0.1:3535/benh-an/trang-bia",
+    "h1": "Trang bìa bệnh án",
+    "h_overflow": false,
+    "blocked_kind": "BLOCKED-NO-API"
+  },
+  {
+    "viewport": "mobile",
+    "route": "/benh-an/trang-bia/soan",
+    "file": "mobile/benh-an__trang-bia__soan.png",
+    "url": "http://127.0.0.1:3535/benh-an/trang-bia/soan",
+    "h1": "Soạn trang bìa bệnh án",
+    "h_overflow": false,
+    "blocked_kind": "BLOCKED-NO-API"
+  },
+  {
+    "viewport": "mobile",
+    "route": "/benh-an/xem-truoc",
+    "file": "mobile/benh-an__xem-truoc.png",
+    "url": "http://127.0.0.1:3535/benh-an/xem-truoc",
+    "h1": "Xem trước trang bìa",
+    "h_overflow": false,
+    "blocked_kind": "BLOCKED-NO-API"
+  },
+  {
+    "viewport": "mobile",
+    "route": "/cau-hinh",
+    "file": "mobile/cau-hinh.png",
+    "url": "http://127.0.0.1:3535/cau-hinh",
+    "h1": "Cấu hình hệ thống",
+    "h_overflow": false,
+    "blocked_kind": "BLOCKED-NO-API"
+  },
+  {
+    "viewport": "mobile",
+    "route": "/chon-co-so",
+    "file": "mobile/chon-co-so.png",
+    "url": "http://127.0.0.1:3535/chon-co-so",
+    "h1": "Chọn cơ sở y tế",
+    "h_overflow": false,
+    "blocked_kind": ""
+  },
+  {
+    "viewport": "mobile",
+    "route": "/danh-muc",
+    "file": "mobile/danh-muc.png",
+    "url": "http://127.0.0.1:3535/danh-muc",
+    "h1": "Danh mục dùng chung",
+    "h_overflow": false,
+    "blocked_kind": "BLOCKED-NO-API"
+  },
+  {
+    "viewport": "mobile",
+    "route": "/danh-muc/bac-si",
+    "file": "mobile/danh-muc__bac-si.png",
+    "url": "http://127.0.0.1:3535/danh-muc/bac-si",
+    "h1": "Bác sĩ",
+    "h_overflow": false,
+    "blocked_kind": "BLOCKED-NO-API"
+  },
+  {
+    "viewport": "mobile",
+    "route": "/danh-muc/loai-benh-an",
+    "file": "mobile/danh-muc__loai-benh-an.png",
+    "url": "http://127.0.0.1:3535/danh-muc/loai-benh-an",
+    "h1": "Loại bệnh án",
+    "h_overflow": false,
+    "blocked_kind": "BLOCKED-NO-API"
+  },
+  {
+    "viewport": "mobile",
+    "route": "/dieu-duong",
+    "file": "mobile/dieu-duong.png",
+    "url": "http://127.0.0.1:3535/dieu-duong",
+    "h1": "Hồ sơ điều dưỡng",
+    "h_overflow": false,
+    "blocked_kind": "BLOCKED-NO-API"
+  },
+  {
+    "viewport": "mobile",
+    "route": "/dieu-duong/ra",
+    "file": "mobile/dieu-duong__ra.png",
+    "url": "http://127.0.0.1:3535/dieu-duong/ra",
+    "h1": "Phiếu điều dưỡng ra viện",
+    "h_overflow": false,
+    "blocked_kind": "BLOCKED-NO-API"
+  },
+  {
+    "viewport": "mobile",
+    "route": "/dieu-duong/sau-mo",
+    "file": "mobile/dieu-duong__sau-mo.png",
+    "url": "http://127.0.0.1:3535/dieu-duong/sau-mo",
+    "h1": "Phiếu điều dưỡng sau mổ",
+    "h_overflow": false,
+    "blocked_kind": "BLOCKED-NO-API"
+  },
+  {
+    "viewport": "mobile",
+    "route": "/dieu-duong/theo-doi",
+    "file": "mobile/dieu-duong__theo-doi.png",
+    "url": "http://127.0.0.1:3535/dieu-duong/theo-doi",
+    "h1": "Phiếu theo dõi điều dưỡng",
+    "h_overflow": false,
+    "blocked_kind": "BLOCKED-NO-API"
+  },
+  {
+    "viewport": "mobile",
+    "route": "/dieu-duong/vao",
+    "file": "mobile/dieu-duong__vao.png",
+    "url": "http://127.0.0.1:3535/dieu-duong/vao",
+    "h1": "Phiếu điều dưỡng vào viện",
+    "h_overflow": false,
+    "blocked_kind": "BLOCKED-NO-API"
+  },
+  {
+    "viewport": "mobile",
+    "route": "/ghi-chep",
+    "file": "mobile/ghi-chep.png",
+    "url": "http://127.0.0.1:3535/ghi-chep",
+    "h1": "Ghi chép lâm sàng",
+    "h_overflow": false,
+    "blocked_kind": "BLOCKED-NO-API"
+  },
+  {
+    "viewport": "mobile",
+    "route": "/ghi-chep/bac-si",
+    "file": "mobile/ghi-chep__bac-si.png",
+    "url": "http://127.0.0.1:3535/ghi-chep/bac-si",
+    "h1": "Bác sĩ ghi chép",
+    "h_overflow": false,
+    "blocked_kind": "BLOCKED-NO-API"
+  },
+  {
+    "viewport": "mobile",
+    "route": "/ghi-chep/gop",
+    "file": "mobile/ghi-chep__gop.png",
+    "url": "http://127.0.0.1:3535/ghi-chep/gop",
+    "h1": "Gộp bệnh án",
+    "h_overflow": false,
+    "blocked_kind": "BLOCKED-NO-API"
+  },
+  {
+    "viewport": "mobile",
+    "route": "/ghi-chep/in",
+    "file": "mobile/ghi-chep__in.png",
+    "url": "http://127.0.0.1:3535/ghi-chep/in",
+    "h1": "In bệnh án",
+    "h_overflow": false,
+    "blocked_kind": "BLOCKED-NO-API"
+  },
+  {
+    "viewport": "mobile",
+    "route": "/ghi-chep/soan-thao",
+    "file": "mobile/ghi-chep__soan-thao.png",
+    "url": "http://127.0.0.1:3535/ghi-chep/soan-thao",
+    "h1": "Soạn ghi chép lâm sàng",
+    "h_overflow": false,
+    "blocked_kind": "HARD-BAN"
+  },
+  {
+    "viewport": "mobile",
+    "route": "/ghi-chep/xem-truoc",
+    "file": "mobile/ghi-chep__xem-truoc.png",
+    "url": "http://127.0.0.1:3535/ghi-chep/xem-truoc",
+    "h1": "Xem trước ghi chép",
+    "h_overflow": false,
+    "blocked_kind": "BLOCKED-NO-API"
+  },
+  {
+    "viewport": "mobile",
+    "route": "/ghi-chep/y-lenh",
+    "file": "mobile/ghi-chep__y-lenh.png",
+    "url": "http://127.0.0.1:3535/ghi-chep/y-lenh",
+    "h1": "Y lệnh",
+    "h_overflow": false,
+    "blocked_kind": "BLOCKED-NO-API"
+  },
+  {
+    "viewport": "mobile",
+    "route": "/mau-benh-an",
+    "file": "mobile/mau-benh-an.png",
+    "url": "http://127.0.0.1:3535/mau-benh-an",
+    "h1": "Mẫu bệnh án",
+    "h_overflow": false,
+    "blocked_kind": "HARD-BAN"
+  },
+  {
+    "viewport": "mobile",
+    "route": "/module",
+    "file": "mobile/module.png",
+    "url": "http://127.0.0.1:3535/module",
+    "h1": "Module hệ thống",
+    "h_overflow": false,
+    "blocked_kind": "BLOCKED-JWT"
+  },
+  {
+    "viewport": "mobile",
+    "route": "/nguoi-dung",
+    "file": "mobile/nguoi-dung.png",
+    "url": "http://127.0.0.1:3535/nguoi-dung",
+    "h1": "Người dùng hệ thống",
+    "h_overflow": false,
+    "blocked_kind": "BLOCKED-JWT"
+  },
+  {
+    "viewport": "mobile",
+    "route": "/nhan-vien",
+    "file": "mobile/nhan-vien.png",
+    "url": "http://127.0.0.1:3535/nhan-vien",
+    "h1": "Nhân viên",
+    "h_overflow": false,
+    "blocked_kind": "BLOCKED-NO-API"
+  },
+  {
+    "viewport": "mobile",
+    "route": "/nhat-ky",
+    "file": "mobile/nhat-ky.png",
+    "url": "http://127.0.0.1:3535/nhat-ky",
+    "h1": "Nhật ký hệ thống",
+    "h_overflow": false,
+    "blocked_kind": "BLOCKED-NO-API"
+  },
+  {
+    "viewport": "mobile",
+    "route": "/quan-ly-benh-an",
+    "file": "mobile/quan-ly-benh-an.png",
+    "url": "http://127.0.0.1:3535/quan-ly-benh-an",
+    "h1": "Quản lý bệnh án",
+    "h_overflow": false,
+    "blocked_kind": "BLOCKED-NO-API"
+  },
+  {
+    "viewport": "mobile",
+    "route": "/quan-ly-benh-an/chan-doan",
+    "file": "mobile/quan-ly-benh-an__chan-doan.png",
+    "url": "http://127.0.0.1:3535/quan-ly-benh-an/chan-doan",
+    "h1": "Chẩn đoán (quản lý bệnh án)",
+    "h_overflow": false,
+    "blocked_kind": "BLOCKED-NO-API"
+  },
+  {
+    "viewport": "mobile",
+    "route": "/quan-ly-benh-an/hieu-luc",
+    "file": "mobile/quan-ly-benh-an__hieu-luc.png",
+    "url": "http://127.0.0.1:3535/quan-ly-benh-an/hieu-luc",
+    "h1": "Hiệu lực bệnh án",
+    "h_overflow": false,
+    "blocked_kind": "BLOCKED-NO-API"
+  },
+  {
+    "viewport": "mobile",
+    "route": "/quy-tac",
+    "file": "mobile/quy-tac.png",
+    "url": "http://127.0.0.1:3535/quy-tac",
+    "h1": "Quy tắc bệnh án",
+    "h_overflow": false,
+    "blocked_kind": "BLOCKED-NO-API"
+  },
+  {
+    "viewport": "mobile",
+    "route": "/vai-tro",
+    "file": "mobile/vai-tro.png",
+    "url": "http://127.0.0.1:3535/vai-tro",
+    "h1": "Vai trò",
+    "h_overflow": false,
+    "blocked_kind": "BLOCKED-JWT"
+  },
+  {
+    "viewport": "mobile",
+    "route": "/xem-y-lenh",
+    "file": "mobile/xem-y-lenh.png",
+    "url": "http://127.0.0.1:3535/xem-y-lenh",
+    "h1": "Xem trước y lệnh",
+    "h_overflow": false,
+    "blocked_kind": "BLOCKED-NO-API"
+  }
+]

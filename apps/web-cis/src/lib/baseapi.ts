@@ -1,0 +1,160 @@
+import { createHash } from 'node:crypto';
+import { ApiClient } from '@his-next/api-client';
+import {
+  DrugFormulationUsageSchema,
+  DrugUsageRequestSchema,
+  DrugUsageSchema,
+  formatDotNetTimestamp,
+  LoginBOSchema,
+  MenuAuthRequestSchema,
+  OLPaginationSchema,
+  OperatorModelSchema,
+  QueryParamsBaseSchema,
+  SysDepartmentSchema,
+  SysOrgVoSchema,
+  SysUserVOSchema,
+  SysUserVSchema,
+} from '@his-next/shared-types';
+import { z } from 'zod';
+import { baseApiAppId, baseApiUrl } from './env';
+import { getUserToken } from './user-token';
+import { normalizeMenuNode, type MenuNode } from './menu';
+import type { OperatorModel } from '@his-next/shared-types';
+
+/**
+ * BFF client gọi BaseAPI .NET THẬT (http://127.0.0.1:7001) — portal CIS.
+ * Sao theo mẫu web-pds (đợt 3), đổi AppId mặc định sang CIS
+ * (AppId đọc trong Newtouch.CIS.Web/appsettings.json BusinessConfig.AppId="CIS"; CheckPwd với AppId=CIS sẽ verify live ở E2E vòng này — chưa từng verify trước đây).
+ *
+ * RANH GIỚI AUTH — đã verify live (BaseAPI có global AuthorizeFilter,
+ * mọi controller mặc định yêu cầu JWT, trừ [AllowAnonymous]):
+ *
+ *  KHÔNG CẦN JWT (AllowAnonymous) — dùng được ngay:
+ *  - POST api/login/CheckPwd {Request<LoginBO>} -> BusResult<SysUserVEntity>
+ *  - POST api/system/GetMediUsageList {Request<DrugUsageRequest>} -> BusResult<DrugUsageEntity[]>
+ *  - POST api/system/GetDrugFormulationUsageList {Request<string>} -> BusResult<DrugFormulationUsageVO[]>
+ *
+ *  CẦN JWT (401 "Xác thực token thất bại" khi không có Bearer) — ĐÃ MỞ KHÓA
+ *  cho GetMenuListbyAppId ở dot-54 (#59, phần admin): BFF xin JWT theo user
+ *  thật từ AuthCenter 8015 (`@/lib/user-token`, GetUserToken caller His.NextJS)
+ *  rồi gọi kèm `Authorization: Bearer <token>` (xem getMenuListbyAppId dưới đây).
+ *  Các hàm còn lại vẫn BLOCKED cho tới khi có vòng mở tương tự:
+ *  - POST api/login/BuildLoginStatusOpr, GetUserInfo
+ *  - POST api/organize/OrgList, GetsysDepartList
+ *  - POST api/sysuser/GetSysUserPage, api/system/GetMenuList,
+ *    api/system/GetAppMenuList
+ *
+ *  Wire format (verify live): response bọc
+ *  {httpStatus, message, busData:{code,msg,data}, timeOut}; body camelCase;
+ *  Timestamp PHẢI là ISO 8601.
+ */
+let _client: ApiClient | null = null;
+export function baseApi(): ApiClient {
+  _client ??= new ApiClient({ baseUrl: baseApiUrl(), timeoutMs: 15000, maxRetries: 1 });
+  return _client;
+}
+
+function envelope<T>(data: T) {
+  return { AppId: baseApiAppId(), Timestamp: formatDotNetTimestamp(), Data: data };
+}
+
+/** CheckPwd — AllowAnonymous. Password MD5 ở server (mật khẩu gốc không log/không lưu). */
+export async function checkPwd(username: string, passwordPlain: string) {
+  const md5 = createHash('md5').update(passwordPlain, 'utf8').digest('hex');
+  const parsed = LoginBOSchema.parse({ Username: username, Password: md5 });
+  return baseApi().post('/api/login/CheckPwd', envelope(parsed), SysUserVSchema);
+}
+
+/** Cách dùng thuốc — AllowAnonymous. Dữ liệu tham chiếu thật (CIS dùng cách dùng thuốc khi kê đơn ngoại trú — xem ROUTE-INVENTORY.md §0). */
+export async function getMediUsageList(code?: string, yplx?: number) {
+  const req = DrugUsageRequestSchema.parse({ code: code ?? undefined, yplx: yplx ?? undefined });
+  return baseApi().post('/api/system/GetMediUsageList', envelope(req), z.array(DrugUsageSchema));
+}
+
+/** Dạng bào chế ↔ cách dùng — AllowAnonymous (Data là string rỗng). */
+export async function getDrugFormulationUsageList() {
+  return baseApi().post('/api/system/GetDrugFormulationUsageList', envelope(''), z.array(DrugFormulationUsageSchema));
+}
+
+/* ---- JWT-GATED (401 khi chưa có JWT) ----
+ * Các hàm dưới đây (trừ getMenuListbyAppId, đã mở ở dot-54) chỉ dùng để
+ * PROBE trạng thái thật (route /api/connection-status) — không bịa dữ liệu
+ * từ lỗi 401. BFF KHÔNG tự mint JWT (cần AppSecret), KHÔNG đoán credential. */
+
+export async function buildLoginStatusOpr(userId: string) {
+  return baseApi().post('/api/login/BuildLoginStatusOpr', envelope(userId), OperatorModelSchema);
+}
+
+export async function getUserInfoByToken(accessToken: string): Promise<boolean> {
+  try {
+    const raw = await baseApi().post('/api/login/GetUserInfo', envelope({ access_token: accessToken }), z.unknown());
+    return raw !== null && raw !== undefined;
+  } catch {
+    return false;
+  }
+}
+
+export async function getOrgList() {
+  return baseApi().post('/api/organize/OrgList', envelope(''), z.array(SysOrgVoSchema));
+}
+
+export async function getDepartList() {
+  return baseApi().post('/api/organize/GetsysDepartList', envelope(''), z.array(SysDepartmentSchema));
+}
+
+export async function getSysUserPage(page: number, rows: number, keyword?: string) {
+  const req = OLPaginationSchema(QueryParamsBaseSchema).parse({
+    order: 'asc',
+    sort: 'Account',
+    offset: (page - 1) * rows,
+    limit: rows,
+    search: keyword ?? '',
+    queryParams: { keyword: keyword ?? '' },
+  });
+  return baseApi().post('/api/sysuser/GetSysUserPage', envelope(req), z.object({ total: z.number(), rows: z.array(SysUserVOSchema).nullable().optional() }));
+}
+
+export async function getMenuList(operator: { userId?: string | null; roleIdList?: string[] | null; isRoot?: boolean; isAdministrator?: boolean }) {
+  const req = MenuAuthRequestSchema.parse({
+    RoleIdList: operator.roleIdList ?? [],
+    IsRoot: operator.isRoot ?? false,
+    IsAdministrator: operator.isAdministrator ?? false,
+    UserId: operator.userId ?? undefined,
+    ValidLimit: true,
+  });
+  // SysModuleVO chưa kiểm chứng field -> validate BusResult với data passthrough.
+  return baseApi().post('/api/system/GetMenuList', envelope(req), z.array(z.object({}).passthrough()));
+}
+
+/**
+ * Menu thật theo ứng dụng — ĐÃ MỞ KHÓA ở dot-54 (#59, phần admin).
+ * - Gọi `POST api/System/GetMenuListbyAppId` bằng JWT theo user thật (không dùng
+ *   token app): AuthCenter GetUserToken caller His.NextJS → HIS.BaseAPI.
+ * - Controller bắt buộc `OrganizeId` ở mức request + `Data.UserId` — cả hai lấy
+ *   từ session server-side của operator (CheckPwd đã verify), KHÔNG BAO GIỜ lấy
+ *   UserId từ client/body request. Envelope AppId = AppId của portal này
+ *   (`CIS`/`EMR`, đọc từ env BASE_API_APP_ID qua baseApiAppId()).
+ * - Đã probe sống 2026-12-13: CIS → code 10000, 69 node; EMR → code 10000,
+ *   17 node; tất cả zt=1. Endpoint chỉ dùng được với user HospAdmin và trả
+ *   toàn bộ module zt=1, KHÔNG lọc theo role — menu theo role cho user thường
+ *   cần #62 (BuildLoginStatusOpr → GetMenuList, chưa probe).
+ */
+export async function getMenuListbyAppId(operator: OperatorModel): Promise<MenuNode[]> {
+  const token = await getUserToken(operator);
+  const userId = operator.userId ?? '';
+  if (!userId) throw new Error('Phiên đăng nhập thiếu Id người dùng');
+  const organizeId = operator.topOrganizeId ?? operator.organizeId ?? '';
+  if (!organizeId) throw new Error('Phiên đăng nhập thiếu Id tổ chức');
+  const req = MenuAuthRequestSchema.parse({
+    UserId: userId,
+    MenuAppId: baseApiAppId(),
+    ValidLimit: true,
+  });
+  const raw = await baseApi().post(
+    '/api/System/GetMenuListbyAppId',
+    { AppId: baseApiAppId(), OrganizeId: organizeId, Timestamp: formatDotNetTimestamp(), Data: req },
+    z.array(z.object({}).passthrough()),
+    { headers: { Authorization: `Bearer ${token}` } },
+  );
+  return raw.map(normalizeMenuNode);
+}

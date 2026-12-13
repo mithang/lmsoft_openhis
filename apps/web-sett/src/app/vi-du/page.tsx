@@ -1,0 +1,27 @@
+import { Shell } from '@/components/Shell';
+import { BlockedPanel } from '@/components/BlockedPanel';
+import { requireOperator } from '@/lib/require-operator';
+
+export const dynamic = 'force-dynamic';
+
+/**
+ * /vi-du — Trang ví dụ (ExampleManage) — HARD-BAN.
+ * Gốc .NET: 5 controller BarCode / Print / SendMail / SendMessages / Signet —
+ * 0 action tự viết, chỉ có view Index.cshtml ví dụ của vendor (mã vạch, in ấn,
+ * gửi mail/tin nhắn, con dấu). Không phải nghiệp vụ viện phí — không migrate.
+ */
+export default async function ViDuPage() {
+  const operator = await requireOperator();
+  return (
+    <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
+      <h1 className="text-2xl font-bold text-slate-900">Trang ví dụ (vendor)</h1>
+      <p className="mt-1 text-sm text-slate-600">Mã vạch, in ấn, gửi mail, gửi tin nhắn, con dấu — trang ví dụ của vendor trong Sett Web.</p>
+      <BlockedPanel
+        kind="HARD-BAN"
+        title="Không hỗ trợ trong phiên bản này"
+        endpoint="Sett Web Areas/ExampleManage — 5 controller, 0 action tự viết, chỉ có view ví dụ của vendor"
+        unlock="Không mở: trang ví dụ của vendor, không phải nghiệp vụ viện phí."
+      />
+    </Shell>
+  );
+}

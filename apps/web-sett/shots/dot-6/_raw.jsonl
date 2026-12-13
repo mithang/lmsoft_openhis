@@ -1,0 +1,10 @@
+{"route": "/login", "viewport": "1440x900", "file": "desktop/00-login.png", "overflowX": 0, "url": "http://127.0.0.1:3521/login", "h1": "Sett — Kế toán viện phí"}
+{"route": "/login", "viewport": "390x844", "file": "mobile/00-login.png", "overflowX": 0, "url": "http://127.0.0.1:3521/login", "h1": "Sett — Kế toán viện phí"}
+{"route": "/", "viewport": "1440x900", "file": "desktop/01-dashboard.png", "overflowX": 0, "url": "http://127.0.0.1:3521/", "h1": "Tổng quan — Kế toán viện phí"}
+{"route": "/", "viewport": "390x844", "file": "mobile/01-dashboard.png", "overflowX": 0, "url": "http://127.0.0.1:3521/", "h1": "Tổng quan — Kế toán viện phí"}
+{"route": "/tra-cuu-xet-nghiem", "viewport": "1440x900", "file": "desktop/44-tra-cuu-xet-nghiem.png", "overflowX": 0, "url": "http://127.0.0.1:3521/tra-cuu-xet-nghiem", "h1": "Tra cứu báo cáo xét nghiệm"}
+{"route": "/tra-cuu-xet-nghiem", "viewport": "390x844", "file": "mobile/44-tra-cuu-xet-nghiem.png", "overflowX": 0, "url": "http://127.0.0.1:3521/tra-cuu-xet-nghiem", "h1": "Tra cứu báo cáo xét nghiệm"}
+{"route": "/don-hang", "viewport": "1440x900", "file": "desktop/30-don-hang.png", "overflowX": 0, "url": "http://127.0.0.1:3521/don-hang", "h1": "Tra cứu đơn hàng"}
+{"route": "/don-hang", "viewport": "390x844", "file": "mobile/30-don-hang.png", "overflowX": 0, "url": "http://127.0.0.1:3521/don-hang", "h1": "Tra cứu đơn hàng"}
+{"route": "/tai-khoan-benh-nhan", "viewport": "1440x900", "file": "desktop/19-tai-khoan-benh-nhan.png", "overflowX": 0, "url": "http://127.0.0.1:3521/tai-khoan-benh-nhan", "h1": "Tài khoản bệnh nhân"}
+{"route": "/tai-khoan-benh-nhan", "viewport": "390x844", "file": "mobile/19-tai-khoan-benh-nhan.png", "overflowX": 0, "url": "http://127.0.0.1:3521/tai-khoan-benh-nhan", "h1": "Tài khoản bệnh nhân"}

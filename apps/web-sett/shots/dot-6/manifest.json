@@ -1,0 +1,66 @@
+{
+  "generatedAt": "2026-12-11T19:45:46.735988+00:00",
+  "routes": 5,
+  "shots": [
+    {
+      "route": "/login",
+      "viewport": "1440x900",
+      "file": "desktop/00-login.png",
+      "overflowX": 0
+    },
+    {
+      "route": "/login",
+      "viewport": "390x844",
+      "file": "mobile/00-login.png",
+      "overflowX": 0
+    },
+    {
+      "route": "/",
+      "viewport": "1440x900",
+      "file": "desktop/01-dashboard.png",
+      "overflowX": 0
+    },
+    {
+      "route": "/",
+      "viewport": "390x844",
+      "file": "mobile/01-dashboard.png",
+      "overflowX": 0
+    },
+    {
+      "route": "/tra-cuu-xet-nghiem",
+      "viewport": "1440x900",
+      "file": "desktop/44-tra-cuu-xet-nghiem.png",
+      "overflowX": 0
+    },
+    {
+      "route": "/tra-cuu-xet-nghiem",
+      "viewport": "390x844",
+      "file": "mobile/44-tra-cuu-xet-nghiem.png",
+      "overflowX": 0
+    },
+    {
+      "route": "/don-hang",
+      "viewport": "1440x900",
+      "file": "desktop/30-don-hang.png",
+      "overflowX": 0
+    },
+    {
+      "route": "/don-hang",
+      "viewport": "390x844",
+      "file": "mobile/30-don-hang.png",
+      "overflowX": 0
+    },
+    {
+      "route": "/tai-khoan-benh-nhan",
+      "viewport": "1440x900",
+      "file": "desktop/19-tai-khoan-benh-nhan.png",
+      "overflowX": 0
+    },
+    {
+      "route": "/tai-khoan-benh-nhan",
+      "viewport": "390x844",
+      "file": "mobile/19-tai-khoan-benh-nhan.png",
+      "overflowX": 0
+    }
+  ]
+}

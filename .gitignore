@@ -30,3 +30,14 @@ shots-roles.zip
 # Docker setup (local secrets — never commit)
 .env
 .env.local
+
+# Next.js / Expo (merged from branch nextjs, 2026-12-13)
+node_modules/
+.pnpm-store/
+dist/
+.next/
+*.tsbuildinfo
+.env.*.local
+coverage/
+# Playwright test output (coordinator 2026-12-11: ca 3 app dot 2 deu sinh ra)
+test-results/

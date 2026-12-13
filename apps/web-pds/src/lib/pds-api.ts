@@ -1,0 +1,315 @@
+import { z } from 'zod';
+import { ApiClient } from '@his-next/api-client';
+import { authCenterUrl, manageApiUrl, pdsApiUrl } from './env';
+
+/**
+ * Client BFF gọi PDS.API 5337 + WebAPI.Manage 8016 — dot-73 #82: tra cứu tồn
+ * kho thuốc + bộ phận nhà thuốc theo thuốc (portal PDS). COPY pattern dot-72
+ * (web-cis/src/lib/manage-api.ts):
+ *
+ * Luồng xác thực (đã verify bằng re-probe 2026-12-13 ~05:36 ICT, /tmp/dot73-reprobe.py):
+ * - BFF gọi AuthCenter 8015 `POST /api/Auth/GetAppToken`
+ *   `{AppId:"PDS", Data:"API.Manage"}` → app-token (JWT), TTL 1h.
+ *   Token CHỈ giữ trong bộ nhớ (cache in-memory theo `exp`),
+ *   KHÔNG ghi file/log/commit, KHÔNG trả ra browser.
+ * - `Stock/query` (5337) chấp nhận JWT AuthCenter qua header Bearer — nhưng
+ *   body KHÔNG được kèm `TokenType`: kèm `TokenType:"PDS"` → 40004
+ *   TOKEN_TYPE_NOT_MATCH (re-probe R3); bỏ TokenType → code 10000 (R3b).
+ *   Token GUID của `Auth/GetToken` (cần mật khẩu user) KHÔNG dùng ở BFF —
+ *   BFF không giữ mật khẩu user sau login.
+ * - `EmpowermentPharmacyDepartmentQuery` KHÔNG có `[DefaultAuthorize]` —
+ *   gọi không token vẫn code 10000 (re-probe R4, ep6/ep9).
+ * - Danh mục thuốc `GetMedicineList` (8016) dùng cùng app-token, envelope
+ *   `RequestBus<T>` `{AppId, OrganizeId, Timestamp, Data}`.
+ *
+ * GIỚI HẠN THẬT (đọc code vendor + probe, KHÔNG bịa):
+ * - `Stock/query` chỉ trả 7 field: ypCode/ypmc/lyyf/lyyfmc/kscl/djsl/kysl
+ *   (StockQueryResponseDTO: kscl = tồn kho đơn vị nhỏ, djsl = đóng băng đơn
+ *   vị nhỏ, kysl = khả dụng đơn vị nhỏ). KHÔNG có lô (ph), hạn dùng (yxq),
+ *   nhà cung cấp — nên trang tồn kho KHÔNG lọc được "sắp hết hạn" và KHÔNG
+ *   có lịch sử nhập/xuất của lô (không endpoint nào trả 2 thứ đó).
+ * - Đơn vị (zxdw), quy cách (ypgg), nhà sản xuất (ycmc), giá bán lẻ (lsj),
+ *   ypId lấy từ danh mục thuốc 8016, join theo ypCode.
+ * - Thuốc chưa từng có bản ghi tồn ở kho đó thì KHÔNG có dòng trong kết quả
+ *   (probe ep12: hỏi 300 mã ở kho 00000018 → trả 216 dòng); trang ghi rõ.
+ * - Danh sách kho: KHÔNG có endpoint liệt kê kho. 4 kho dưới đây là 4 dòng
+ *   zt=1 của view `NewtouchHIS_Base.dbo.V_S_xt_yfbm` với OrganizeId demo
+ *   (đếm read-only 2026-12-13); bệnh viện thêm kho mới thì cần bổ sung tay.
+ */
+
+/** AppId PDS đã verify: POST 8015 /api/Auth/GetAppToken {AppId:"PDS", Data:"API.Manage"} → code 10000. */
+export const PDS_APP_ID = 'PDS';
+/** Target token cho WebAPI.Manage (dùng chung cho cả PDS.API 5337 — cùng JWT AuthCenter). */
+export const MANAGE_TOKEN_TARGET = 'API.Manage';
+/** Tổ chức demo — giá trị mặc định đã probe (dùng khi session thiếu TopOrganizeId). */
+export const DEMO_ORGANIZE_ID = '6d5752a7-234a-403e-aa1c-df8b45d3469f';
+/** Ngưỡng "sắp hết hàng" mặc định hiển thị (kysl <= ngưỡng). Bệnh viện chưa đặt ngưỡng qua API. */
+export const LOW_STOCK_DEFAULT_THRESHOLD = 10;
+
+/** Kho/dược (yfbm) — 4 dòng zt=1 của V_S_xt_yfbm, OrganizeId demo (xem ghi chú đầu file). */
+export const PHARMACIES: ReadonlyArray<{ code: string; name: string }> = [
+  { code: '00000018', name: 'Nha thuoc Y hoc co truyen' },
+  { code: '00000019', name: 'Nha thuoc Tay y' },
+  { code: '00000020', name: 'Kho thuoc Tay y' },
+  { code: '00000021', name: 'Kho thuoc Y hoc co truyen' },
+];
+
+const AppTokenSchema = z.object({ Token: z.string().min(1) }).passthrough();
+
+let _authClient: ApiClient | null = null;
+function authClient(): ApiClient {
+  _authClient ??= new ApiClient({ baseUrl: authCenterUrl(), timeoutMs: 15000, maxRetries: 1 });
+  return _authClient;
+}
+
+let _manageClient: ApiClient | null = null;
+function manageClient(): ApiClient {
+  _manageClient ??= new ApiClient({ baseUrl: manageApiUrl(), timeoutMs: 30000, maxRetries: 1 });
+  return _manageClient;
+}
+
+let _pdsClient: ApiClient | null = null;
+function pdsClient(): ApiClient {
+  _pdsClient ??= new ApiClient({ baseUrl: pdsApiUrl(), timeoutMs: 60000, maxRetries: 1 });
+  return _pdsClient;
+}
+
+/** Đọc `exp` (giây epoch) từ payload JWT — chỉ đọc hạn để xin lại, KHÔNG verify chữ ký. */
+export function decodeJwtExp(token: string): number | null {
+  try {
+    const parts = token.split('.');
+    if (parts.length !== 3 || !parts[1]) return null;
+    const payload = JSON.parse(
+      Buffer.from(parts[1].replace(/-/g, '+').replace(/_/g, '/'), 'base64').toString('utf8'),
+    ) as { exp?: unknown };
+    return typeof payload.exp === 'number' ? payload.exp : null;
+  } catch {
+    return null;
+  }
+}
+
+interface CachedAppToken {
+  token: string;
+  expiresAtMs: number;
+}
+let cachedAppToken: CachedAppToken | null = null;
+
+/** App-token target API.Manage; tự xin lại khi hết hạn (theo `exp`, xin lại trước 60s). */
+export async function getAppToken(): Promise<string> {
+  if (cachedAppToken && cachedAppToken.expiresAtMs - Date.now() > 60_000) return cachedAppToken.token;
+  const res = await authClient().post(
+    '/api/Auth/GetAppToken',
+    { AppId: PDS_APP_ID, Data: MANAGE_TOKEN_TARGET },
+    AppTokenSchema,
+  );
+  const exp = decodeJwtExp(res.Token);
+  cachedAppToken = { token: res.Token, expiresAtMs: exp ? exp * 1000 : Date.now() + 60_000 };
+  return res.Token;
+}
+
+/** Timestamp envelope vendor: "yyyy-MM-dd HH:mm:ss" (đúng format probe đã gọi thành công). */
+export function formatPdsTimestamp(d = new Date()): string {
+  const p = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
+}
+
+/** Envelope `RequestBus<T>` gửi WebAPI.Manage. */
+export function manageEnvelope<T>(data: T, organizeId: string) {
+  return { AppId: PDS_APP_ID, OrganizeId: organizeId, Timestamp: formatPdsTimestamp(), Data: data };
+}
+
+// ---------------------------------------------------------------------------
+// Schemas — khớp đúng field response thật đã probe (raw JSON /tmp/dot73-probe/).
+// Mọi field đều nullable/optional theo đúng dữ liệu trả về; KHÔNG đổi tên,
+// KHÔNG dịch giá trị dữ liệu (tên nhà sản xuất tiếng Trung giữ nguyên như API trả).
+// ---------------------------------------------------------------------------
+
+const nullableStr = z.string().nullable().optional();
+const nullableNum = z.number().nullable().optional();
+
+/** 1 dòng tồn kho — Stock/query ep1/ep12 (chỉ 7 field, xem ghi chú đầu file). */
+export const StockRowSchema = z
+  .object({
+    ypCode: nullableStr,
+    ypmc: nullableStr,
+    lyyf: nullableStr,
+    lyyfmc: nullableStr,
+    kscl: nullableNum,
+    djsl: nullableNum,
+    kysl: nullableNum,
+  })
+  .passthrough();
+export type StockRow = z.infer<typeof StockRowSchema>;
+
+/** 1 thuốc trong danh mục — GetMedicineList ep11 (300 dòng; chỉ khai field dùng tới). */
+export const MedicineSchema = z
+  .object({
+    ypId: nullableNum,
+    ypCode: nullableStr,
+    ypmc: nullableStr,
+    py: nullableStr,
+    ypgg: nullableStr,
+    zxdw: nullableStr,
+    ycmc: nullableStr,
+    lsj: nullableNum,
+  })
+  .passthrough();
+export type Medicine = z.infer<typeof MedicineSchema>;
+
+/** 1 bộ phận nhà thuốc — EmpowermentPharmacyDepartmentQuery ep6/ep9. */
+export const PharmacyDeptSchema = z
+  .object({
+    yfbmId: nullableNum,
+    yfbmmc: nullableStr,
+    yfbmCode: nullableStr,
+    OrganizeId: nullableStr,
+    mzzybz: nullableStr,
+    yjbmjb: nullableNum,
+    ksCode: nullableStr,
+    zt: nullableStr,
+  })
+  .passthrough();
+export type PharmacyDept = z.infer<typeof PharmacyDeptSchema>;
+
+/** Response Stock/query: { drugStockInfos: [...] } hoặc data null (yplist rỗng — ep2). */
+const StockQueryDataSchema = z
+  .object({ drugStockInfos: z.array(StockRowSchema).nullable().optional() })
+  .passthrough();
+
+const FULL_LIST_TTL_MS = 60_000;
+interface CachedFullList {
+  rows: unknown[];
+  fetchedAtMs: number;
+}
+const fullListCache = new Map<string, CachedFullList>();
+
+async function getCachedFullList<T>(key: string, loader: () => Promise<T[]>): Promise<T[]> {
+  const cached = fullListCache.get(key);
+  if (cached && Date.now() - cached.fetchedAtMs < FULL_LIST_TTL_MS) return cached.rows as T[];
+  const rows = await loader();
+  fullListCache.set(key, { rows, fetchedAtMs: Date.now() });
+  return rows;
+}
+
+/** Danh mục thuốc đầy đủ (300 dòng demo) qua 8016, cache 60s. */
+export async function getMedicineList(organizeId: string): Promise<Medicine[]> {
+  return getCachedFullList(`medlist:${organizeId}`, async () => {
+    const token = await getAppToken();
+    return manageClient().post(
+      '/api/BaseData/GetMedicineList',
+      manageEnvelope({}, organizeId),
+      z.array(MedicineSchema),
+      { headers: { Authorization: `Bearer ${token}` } },
+    );
+  });
+}
+
+/**
+ * Tồn kho 1 kho: Stock/query với toàn bộ ypCode của danh mục.
+ * Body KHÔNG kèm TokenType (kèm → 40004 TOKEN_TYPE_NOT_MATCH với JWT app-token).
+ */
+export async function queryStock(organizeId: string, yfbm: string, ypCodes: string[]): Promise<StockRow[]> {
+  const token = await getAppToken();
+  const data = await pdsClient().post(
+    '/api/Stock/query',
+    {
+      AppId: PDS_APP_ID,
+      OrganizeId: organizeId,
+      Timestamp: formatPdsTimestamp(),
+      yplist: ypCodes.map((ypCode) => ({ ypCode, lyyf: yfbm })),
+    },
+    StockQueryDataSchema,
+    { headers: { Authorization: `Bearer ${token}` } },
+  );
+  return data?.drugStockInfos ?? [];
+}
+
+/** Bộ phận nhà thuốc theo ypId — KHÔNG cần token (không [DefaultAuthorize]). */
+export async function queryPharmacyDepartments(organizeId: string, ypId: string): Promise<PharmacyDept[]> {
+  const data = await pdsClient().post(
+    '/api/PharmacyDepartment/EmpowermentPharmacyDepartmentQuery',
+    { AppId: PDS_APP_ID, organizeId, ypId, Timestamp: formatPdsTimestamp() },
+    z.array(PharmacyDeptSchema),
+  );
+  return data ?? [];
+}
+
+// ---------------------------------------------------------------------------
+// Hàm thuần (unit-test được): join + lọc + phân trang.
+// ---------------------------------------------------------------------------
+
+export interface EnrichedStockRow {
+  ypCode: string;
+  ypmc: string;
+  lyyf: string;
+  lyyfmc: string;
+  kscl: number;
+  djsl: number;
+  kysl: number;
+  ypId: number | null;
+  ypgg: string | null;
+  zxdw: string | null;
+  ycmc: string | null;
+  lsj: number | null;
+  py: string | null;
+}
+
+/** Join dòng tồn với danh mục thuốc theo ypCode (thuốc không có trong danh mục giữ nguyên, ypId null). */
+export function joinStockWithMedicines(stockRows: StockRow[], medicines: Medicine[]): EnrichedStockRow[] {
+  const byCode = new Map<string, Medicine>();
+  for (const m of medicines) {
+    const code = (m.ypCode ?? '').trim();
+    if (code && !byCode.has(code)) byCode.set(code, m);
+  }
+  return stockRows.map((r) => {
+    const m = byCode.get((r.ypCode ?? '').trim());
+    return {
+      ypCode: r.ypCode ?? '',
+      ypmc: r.ypmc ?? '',
+      lyyf: r.lyyf ?? '',
+      lyyfmc: r.lyyfmc ?? '',
+      kscl: r.kscl ?? 0,
+      djsl: r.djsl ?? 0,
+      kysl: r.kysl ?? 0,
+      ypId: m?.ypId ?? null,
+      ypgg: m?.ypgg ?? null,
+      zxdw: m?.zxdw ?? null,
+      ycmc: m?.ycmc ?? null,
+      lsj: m?.lsj ?? null,
+      py: m?.py ?? null,
+    };
+  });
+}
+
+/** Lọc theo từ khóa (tên/mã/mã PY) + chỉ thuốc sắp hết (kysl <= ngưỡng). */
+export function filterStockRows(
+  rows: EnrichedStockRow[],
+  keyword: string,
+  lowOnly: boolean,
+  lowThreshold: number,
+): EnrichedStockRow[] {
+  const q = keyword.trim().toLowerCase();
+  return rows.filter((r) => {
+    if (lowOnly && r.kysl > lowThreshold) return false;
+    if (!q) return true;
+    return (
+      r.ypmc.toLowerCase().includes(q) ||
+      r.ypCode.toLowerCase().includes(q) ||
+      (r.py ?? '').toLowerCase().includes(q)
+    );
+  });
+}
+
+/** Phân trang BFF-side (API gốc không có phân trang). */
+export function paginateRows<T>(rows: T[], page: number, pageSize: number): { rows: T[]; total: number; page: number; pageSize: number; totalPages: number } {
+  const total = rows.length;
+  const totalPages = Math.max(1, Math.ceil(total / pageSize));
+  const safePage = Math.min(Math.max(1, page), totalPages);
+  return {
+    rows: rows.slice((safePage - 1) * pageSize, safePage * pageSize),
+    total,
+    page: safePage,
+    pageSize,
+    totalPages,
+  };
+}

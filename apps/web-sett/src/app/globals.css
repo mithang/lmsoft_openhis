@@ -1,0 +1,256 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+body {
+  @apply bg-slate-50 text-slate-900 antialiased;
+}
+
+/* Chỉ dùng cho bản in — ẩn trên màn hình, hiện khi in. */
+.print-only {
+  display: none;
+}
+
+@media print {
+  @page {
+    margin: 16mm;
+  }
+
+  /* Chỉ in đúng vùng nội dung đang hiển thị: ẩn nav Shell (aside), form tra
+     cứu, mọi nút bấm/link điều hướng và panel chặn (.no-print). */
+  aside,
+  form[role='search'],
+  button,
+  a,
+  .no-print {
+    display: none !important;
+  }
+
+  /* Đầu/cuối bản in: tiêu đề + disclaimer bắt buộc + giới hạn lâm sàng. */
+  .print-only {
+    display: block !important;
+  }
+  .print-header-title {
+    font-size: 14pt;
+    font-weight: 700;
+    color: #000;
+  }
+  .print-header-sub {
+    font-size: 10pt;
+    color: #333;
+  }
+  .print-footer-text {
+    margin-top: 4pt;
+    font-size: 9pt;
+    color: #333;
+  }
+
+  /* Khối rỗng (0 dòng) ẩn hẳn khỏi bản in — không in bảng trống. */
+  .print-empty-section {
+    display: none !important;
+  }
+
+  body {
+    background: #fff;
+  }
+  main {
+    max-width: none;
+    padding: 0;
+  }
+  /* Bảng trong khung cuộn ngang: hiện đủ cột trên bản in, không cắt. */
+  .overflow-x-auto {
+    overflow: visible !important;
+  }
+}
+
+/* ==========================================================================
+   Trợ năng #24 (Sett dot-18) — lớp trợ năng 100% client-side (S9):
+   cỡ chữ / tương phản cao / chế độ tối qua class trên <html>.
+   - Cỡ chữ đổi font-size gốc: mọi đơn vị rem (Tailwind) to theo.
+   - Chế độ tối: chỉ đổi màu nền/chữ/viền của các utility Tailwind đang dùng
+     (danh sách rà từ grep src + ui-web); nút nền teal-700 giữ nguyên vì
+     chữ trắng trên teal-700 đã đạt 5.0:1.
+   - Tương phản cao đặt SAU chế độ tối nên khi bật cả hai thì tương phản cao
+     thắng ở những thuộc tính trùng (nền trắng + chữ đen).
+   - Focus nhìn rõ khi điều hướng bàn phím (WCAG 2.4.7).
+   ========================================================================== */
+
+:focus-visible {
+  outline: 3px solid #0f766e;
+  outline-offset: 2px;
+}
+
+/* Cỡ chữ — đổi font-size gốc (16px mặc định → 20px / 24px). */
+html.a11y-font-125 {
+  font-size: 125%;
+}
+html.a11y-font-150 {
+  font-size: 150%;
+}
+
+/* Chế độ tối. */
+html.a11y-dark {
+  color-scheme: dark;
+}
+html.a11y-dark body {
+  background-color: #0f172a;
+  color: #e2e8f0;
+}
+html.a11y-dark .bg-white {
+  background-color: #1e293b !important;
+}
+html.a11y-dark .bg-slate-50 {
+  background-color: #0f172a !important;
+}
+html.a11y-dark .bg-slate-100 {
+  background-color: #334155 !important;
+}
+html.a11y-dark .bg-teal-50,
+html.a11y-dark .bg-teal-100 {
+  background-color: #134e4a !important;
+}
+html.a11y-dark .bg-amber-50 {
+  background-color: #451a03 !important;
+}
+html.a11y-dark .bg-amber-100 {
+  background-color: #78350f !important;
+}
+html.a11y-dark .bg-red-50 {
+  background-color: #450a0a !important;
+}
+html.a11y-dark .bg-red-100 {
+  background-color: #7f1d1d !important;
+}
+html.a11y-dark .text-slate-900,
+html.a11y-dark .text-slate-800 {
+  color: #f1f5f9 !important;
+}
+html.a11y-dark .text-slate-700,
+html.a11y-dark .text-slate-600 {
+  color: #cbd5e1 !important;
+}
+html.a11y-dark .text-slate-500 {
+  color: #94a3b8 !important;
+}
+html.a11y-dark .text-teal-800 {
+  color: #99f6e4 !important;
+}
+html.a11y-dark .text-teal-700 {
+  color: #5eead4 !important;
+}
+html.a11y-dark .text-teal-900 {
+  color: #ccfbf1 !important;
+}
+html.a11y-dark .text-red-800,
+html.a11y-dark .text-red-700 {
+  color: #fca5a5 !important;
+}
+html.a11y-dark .text-amber-800,
+html.a11y-dark .text-amber-900 {
+  color: #fcd34d !important;
+}
+html.a11y-dark .text-amber-700 {
+  color: #fde68a !important;
+}
+html.a11y-dark .text-green-800 {
+  color: #86efac !important;
+}
+html.a11y-dark .text-blue-800 {
+  color: #93c5fd !important;
+}
+html.a11y-dark .border-slate-200,
+html.a11y-dark .border-slate-300 {
+  border-color: #475569 !important;
+}
+html.a11y-dark .border-slate-100,
+html.a11y-dark .divide-slate-100 > :not([hidden]) ~ :not([hidden]) {
+  border-color: #334155 !important;
+}
+html.a11y-dark .border-amber-300 {
+  border-color: #b45309 !important;
+}
+html.a11y-dark .border-red-300 {
+  border-color: #b91c1c !important;
+}
+html.a11y-dark .border-green-300 {
+  border-color: #15803d !important;
+}
+html.a11y-dark .border-blue-300 {
+  border-color: #1d4ed8 !important;
+}
+html.a11y-dark .hover\:bg-slate-100:hover {
+  background-color: #334155 !important;
+}
+html.a11y-dark .hover\:bg-slate-50:hover {
+  background-color: #1e293b !important;
+}
+html.a11y-dark input,
+html.a11y-dark select,
+html.a11y-dark textarea {
+  background-color: #0f172a;
+  color: #e2e8f0;
+}
+html.a11y-dark input::placeholder,
+html.a11y-dark textarea::placeholder {
+  color: #94a3b8;
+}
+html.a11y-dark :focus-visible {
+  outline-color: #5eead4;
+}
+
+/* Tương phản cao — đặt sau chế độ tối nên thắng khi bật cả hai. */
+html.a11y-high-contrast body {
+  background-color: #fff;
+  color: #000;
+}
+html.a11y-high-contrast .bg-white,
+html.a11y-high-contrast .bg-slate-50,
+html.a11y-high-contrast .bg-slate-100,
+html.a11y-high-contrast .bg-teal-50,
+html.a11y-high-contrast .bg-amber-50,
+html.a11y-high-contrast .bg-red-50,
+html.a11y-high-contrast .bg-teal-100,
+html.a11y-high-contrast .bg-amber-100,
+html.a11y-high-contrast .bg-red-100 {
+  background-color: #fff !important;
+}
+html.a11y-high-contrast .text-slate-900,
+html.a11y-high-contrast .text-slate-800,
+html.a11y-high-contrast .text-slate-700,
+html.a11y-high-contrast .text-slate-600,
+html.a11y-high-contrast .text-slate-500,
+html.a11y-high-contrast .text-teal-800,
+html.a11y-high-contrast .text-teal-700,
+html.a11y-high-contrast .text-teal-900,
+html.a11y-high-contrast .text-red-800,
+html.a11y-high-contrast .text-red-700,
+html.a11y-high-contrast .text-amber-800,
+html.a11y-high-contrast .text-amber-900,
+html.a11y-high-contrast .text-amber-700,
+html.a11y-high-contrast .text-green-800,
+html.a11y-high-contrast .text-blue-800 {
+  color: #000 !important;
+}
+html.a11y-high-contrast .border-slate-200,
+html.a11y-high-contrast .border-slate-300,
+html.a11y-high-contrast .border-slate-100,
+html.a11y-high-contrast .border-amber-300,
+html.a11y-high-contrast .border-red-300,
+html.a11y-high-contrast .border-green-300,
+html.a11y-high-contrast .border-blue-300,
+html.a11y-high-contrast .border-teal-700 {
+  border-color: #000 !important;
+}
+html.a11y-high-contrast .divide-slate-100 > :not([hidden]) ~ :not([hidden]) {
+  border-color: #000 !important;
+}
+html.a11y-high-contrast .hover\:bg-slate-100:hover,
+html.a11y-high-contrast .hover\:bg-slate-50:hover {
+  background-color: #e5e5e5 !important;
+}
+html.a11y-high-contrast a {
+  text-decoration: underline;
+}
+html.a11y-high-contrast :focus-visible {
+  outline-color: #000;
+}

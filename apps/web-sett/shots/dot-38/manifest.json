@@ -1,0 +1,23 @@
+{
+  "round": "dot-38",
+  "feature": "Man hinh phong cho ket hop #43 (hang doi so lon + goi so TTS + thong bao xoay vong)",
+  "route": "/man-hinh-phong-cho",
+  "viewports": {
+    "desktop": [
+      1440,
+      900
+    ],
+    "mobile": [
+      390,
+      844
+    ]
+  },
+  "max_horizontal_overflow_px": 0,
+  "shots": [
+    "desktop/01-man-hinh-phong-cho.png",
+    "desktop/01-man-hinh-phong-cho-full.png",
+    "desktop/02-man-hinh-phong-cho-da-goi.png",
+    "mobile/01-man-hinh-phong-cho.png",
+    "mobile/01-man-hinh-phong-cho-full.png"
+  ]
+}

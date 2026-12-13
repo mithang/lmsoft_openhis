@@ -1,0 +1,8 @@
+{"route": "/login", "viewport": "1440x900", "file": "desktop/00-login.png", "overflowX": 0, "ts": 1797033220.4327734}
+{"route": "/", "viewport": "1440x900", "file": "desktop/01-dashboard.png", "overflowX": 0, "ts": 1797033223.0848808}
+{"route": "/sao-ke-vien-phi", "viewport": "1440x900", "file": "desktop/60-sao-ke-vien-phi.png", "overflowX": 0, "ts": 1797033225.0907257}
+{"route": "/sao-ke-vien-phi?visitNo=2410120860003 (sau tra cứu)", "viewport": "1440x900", "file": "desktop/61-sao-ke-vien-phi-2410120860003.png", "overflowX": 0, "ts": 1797033226.2096848}
+{"route": "/login", "viewport": "390x844", "file": "mobile/00-login.png", "overflowX": 0, "ts": 1797033227.4772863}
+{"route": "/", "viewport": "390x844", "file": "mobile/01-dashboard.png", "overflowX": 0, "ts": 1797033229.0122278}
+{"route": "/sao-ke-vien-phi", "viewport": "390x844", "file": "mobile/60-sao-ke-vien-phi.png", "overflowX": 0, "ts": 1797033230.6001916}
+{"route": "/sao-ke-vien-phi?visitNo=2410120860003 (sau tra cứu)", "viewport": "390x844", "file": "mobile/61-sao-ke-vien-phi-2410120860003.png", "overflowX": 0, "ts": 1797033231.6044564}

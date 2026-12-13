@@ -1,0 +1,55 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { z } from 'zod';
+import { getSession, SESSION_COOKIE } from '@/lib/session';
+import { DEMO_ORGANIZE_ID, getSuppliers, paginateSuppliers } from '@/lib/hosp-api';
+
+/**
+ * GET /api/hosp/suppliers?keyword=&page=&pageSize= — danh sách nhà cung cấp thuốc (dot-77 #70).
+ * BFF gọi HOSP.API 5333 `POST api/MedicineSupplier/Query` bằng GUID token tài khoản dịch vụ
+ * (xem lib/hosp-api.ts). Chỉ đọc, yêu cầu đã login. API không có tham số phân trang nên BFF
+ * lấy toàn bộ danh sách khớp keyword rồi cắt trang (paginateSuppliers). API chỉ trả 4 field
+ * (gysId, gysCode, gysmc, py) — không có liên hệ/địa chỉ/danh sách thuốc theo NCC.
+ * List rỗng → `found:false` ("không tìm thấy", KHÔNG phải lỗi).
+ */
+const QuerySchema = z.object({
+  keyword: z.string().trim().max(100).optional().default(''),
+  page: z.coerce.number().int().min(1).max(10000).optional().default(1),
+  pageSize: z.coerce.number().int().min(1).max(100).optional().default(10),
+});
+
+export async function GET(req: NextRequest) {
+  const operator = getSession(req.cookies.get(SESSION_COOKIE)?.value);
+  if (!operator) {
+    return NextResponse.json({ ok: false, error: 'Phiên đăng nhập không hợp lệ' }, { status: 401 });
+  }
+  const sp = req.nextUrl.searchParams;
+  const parsed = QuerySchema.safeParse({
+    keyword: sp.get('keyword') ?? undefined,
+    page: sp.get('page') ?? undefined,
+    pageSize: sp.get('pageSize') ?? undefined,
+  });
+  if (!parsed.success) {
+    return NextResponse.json({ ok: false, error: 'Tham số phân trang không hợp lệ' }, { status: 400 });
+  }
+  try {
+    const all = await getSuppliers(
+      parsed.data.keyword,
+      operator.topOrganizeId ?? DEMO_ORGANIZE_ID,
+    );
+    const page = paginateSuppliers(all, parsed.data.page, parsed.data.pageSize);
+    return NextResponse.json({
+      ok: true,
+      found: page.total > 0,
+      data: page.rows,
+      total: page.total,
+      page: page.page,
+      pageSize: page.pageSize,
+      totalPages: page.totalPages,
+    });
+  } catch (e) {
+    return NextResponse.json(
+      { ok: false, error: e instanceof Error ? e.message : 'Không tải được danh sách nhà cung cấp' },
+      { status: 502 },
+    );
+  }
+}

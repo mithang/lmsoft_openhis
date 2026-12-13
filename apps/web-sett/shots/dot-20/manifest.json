@@ -1,0 +1,88 @@
+{
+  "generatedAt": "2026-12-12",
+  "round": "dot-20",
+  "note": "Anh #27 Tra cuu gan day: 3 trang da sua/gan x desktop 1440x900 + mobile 390x844 (viewport thuong, khong is_mobile), full_page. Login dung 1 lan, tai dung session. Lich su gieo san 1 dong qua localStorage (entry that tra cuu that se ghi; E2E da chung minh tra cuu that ghi dung) — demo chi co 1 BN nen 1 dong; /tra-cuu-xet-nghiem ten null vi demo 0 bao cao (hien 'Khong ro ten', khong bia ten). Tran ngang do documentElement.scrollWidth-clientWidth moi anh.",
+  "routes": 3,
+  "shots": [
+    {
+      "route": "/tra-cuu-benh-nhan",
+      "viewport": "1440x900",
+      "file": "desktop/03-tra-cuu-benh-nhan.png",
+      "overflowX": 0,
+      "seed": {
+        "code": "2410120860003",
+        "name": "A Binh",
+        "field": "mzh",
+        "ywlx": "1",
+        "at": "2026-12-12T03:42:53.000Z"
+      },
+      "ts": 1797046975.0288231
+    },
+    {
+      "route": "/lich-su-kham",
+      "viewport": "1440x900",
+      "file": "desktop/06-lich-su-kham.png",
+      "overflowX": 0,
+      "seed": {
+        "code": "10000",
+        "name": "A Binh",
+        "at": "2026-12-12T03:42:55.000Z"
+      },
+      "ts": 1797046977.060839
+    },
+    {
+      "route": "/tra-cuu-xet-nghiem",
+      "viewport": "1440x900",
+      "file": "desktop/05-tra-cuu-xet-nghiem.png",
+      "overflowX": 0,
+      "seed": {
+        "code": "2410120860003",
+        "name": null,
+        "field": "mzh",
+        "ywlx": "1",
+        "at": "2026-12-12T03:42:57.000Z"
+      },
+      "ts": 1797046979.0481968
+    },
+    {
+      "route": "/tra-cuu-benh-nhan",
+      "viewport": "390x844",
+      "file": "mobile/03-tra-cuu-benh-nhan.png",
+      "overflowX": 0,
+      "seed": {
+        "code": "2410120860003",
+        "name": "A Binh",
+        "field": "mzh",
+        "ywlx": "1",
+        "at": "2026-12-12T03:43:01.000Z"
+      },
+      "ts": 1797046982.4182382
+    },
+    {
+      "route": "/lich-su-kham",
+      "viewport": "390x844",
+      "file": "mobile/06-lich-su-kham.png",
+      "overflowX": 0,
+      "seed": {
+        "code": "10000",
+        "name": "A Binh",
+        "at": "2026-12-12T03:43:03.000Z"
+      },
+      "ts": 1797046983.9724128
+    },
+    {
+      "route": "/tra-cuu-xet-nghiem",
+      "viewport": "390x844",
+      "file": "mobile/05-tra-cuu-xet-nghiem.png",
+      "overflowX": 0,
+      "seed": {
+        "code": "2410120860003",
+        "name": null,
+        "field": "mzh",
+        "ywlx": "1",
+        "at": "2026-12-12T03:43:04.000Z"
+      },
+      "ts": 1797046985.3221748
+    }
+  ]
+}

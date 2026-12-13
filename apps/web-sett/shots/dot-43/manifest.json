@@ -1,0 +1,26 @@
+{
+  "round": "dot-43",
+  "feature": "#48 Trang gioi thieu benh vien (tinh, cho noi dung)",
+  "shots": [
+    {
+      "file": "desktop/01-gioi-thieu.png",
+      "overflow_px": 0,
+      "full_page": false
+    },
+    {
+      "file": "desktop/01-gioi-thieu-full.png",
+      "overflow_px": 0,
+      "full_page": true
+    },
+    {
+      "file": "mobile/01-gioi-thieu.png",
+      "overflow_px": 0,
+      "full_page": false
+    },
+    {
+      "file": "mobile/01-gioi-thieu-full.png",
+      "overflow_px": 0,
+      "full_page": true
+    }
+  ]
+}

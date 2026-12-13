@@ -1,0 +1,28 @@
+import { Shell } from '@/components/Shell';
+import { SupplierSearch } from '@/components/SupplierSearch';
+import { requireOperator } from '@/lib/require-operator';
+
+export const dynamic = 'force-dynamic';
+
+/**
+ * /du-lieu-co-ban/nha-cung-cap-thuoc — Nhà cung cấp thuốc (dot-77 #70).
+ * Danh mục NCC qua BFF /api/hosp/suppliers ← HOSP.API 5333 `MedicineSupplier/Query`
+ * (token GUID tài khoản dịch vụ). Bảng NCC có tìm kiếm + phân trang; bấm 1 NCC →
+ * trang chi tiết. Chỉ đọc; không nút thêm/sửa NCC, không đặt hàng (ghi, chờ quyết #1).
+ */
+export default async function Page() {
+  const operator = await requireOperator();
+  return (
+    <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
+      <h1 className="text-2xl font-bold text-slate-900">Nhà cung cấp thuốc</h1>
+      <p className="mt-1 text-sm text-slate-600">
+        Danh mục nhà cung cấp thuốc (SysMedicineSupplier): bảng NCC có tìm kiếm theo tên/mã/mã vần và phân
+        trang. Dữ liệu thật từ HOSP.API 5333 qua BFF, chỉ đọc. Bấm “Xem chi tiết” để xem thông tin một nhà
+        cung cấp.
+      </p>
+      <div className="mt-4">
+        <SupplierSearch />
+      </div>
+    </Shell>
+  );
+}

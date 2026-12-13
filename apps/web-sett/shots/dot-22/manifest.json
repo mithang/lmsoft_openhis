@@ -1,0 +1,72 @@
+{
+  "generatedAt": "2026-12-12",
+  "round": "dot-22",
+  "note": "Anh #29 So tay nhan vien: /login, /so-tay-nhan-vien, /huong-dan, /dashboard-van-hanh x desktop 1440x900 + mobile 390x844 (viewport thuong, khong is_mobile), full_page. Login dung 1 lan, tai dung session /tmp/dot22-shot-auth.json. Tran ngang do documentElement.scrollWidth-clientWidth moi anh.",
+  "routes": 4,
+  "shots": [
+    {
+      "route": "/login",
+      "viewport": "1440x900",
+      "file": "desktop/00-login.png",
+      "overflowX": 0,
+      "ts": 1797049602.285805,
+      "note": "Trang login render dep, toolbar tro nang day du."
+    },
+    {
+      "route": "/so-tay-nhan-vien",
+      "viewport": "1440x900",
+      "file": "desktop/01-so-tay-nhan-vien.png",
+      "overflowX": 0,
+      "ts": 1797049604.2715356,
+      "note": "So tay nhan vien moi: du 5 muc, bang ma trang thai dung gia tri that, pending box leo thang."
+    },
+    {
+      "route": "/huong-dan",
+      "viewport": "1440x900",
+      "file": "desktop/02-huong-dan.png",
+      "overflowX": 0,
+      "ts": 1797049605.9278255,
+      "note": "Huong dan benh nhan sau khi them box link toi So tay nhan vien."
+    },
+    {
+      "route": "/dashboard-van-hanh",
+      "viewport": "1440x900",
+      "file": "desktop/03-dashboard-van-hanh.png",
+      "overflowX": 0,
+      "ts": 1797049607.5338376,
+      "note": "Dashboard sau khi sua copy Gioi han that theo #36 (khong doanh thu tong)."
+    },
+    {
+      "route": "/login",
+      "viewport": "390x844",
+      "file": "mobile/00-login.png",
+      "overflowX": 0,
+      "ts": 1797049609.438484,
+      "note": "Trang login render dep, toolbar tro nang day du."
+    },
+    {
+      "route": "/so-tay-nhan-vien",
+      "viewport": "390x844",
+      "file": "mobile/01-so-tay-nhan-vien.png",
+      "overflowX": 0,
+      "ts": 1797049611.1213048,
+      "note": "So tay nhan vien moi: du 5 muc, bang ma trang thai dung gia tri that, pending box leo thang."
+    },
+    {
+      "route": "/huong-dan",
+      "viewport": "390x844",
+      "file": "mobile/02-huong-dan.png",
+      "overflowX": 0,
+      "ts": 1797049612.8314645,
+      "note": "Huong dan benh nhan sau khi them box link toi So tay nhan vien."
+    },
+    {
+      "route": "/dashboard-van-hanh",
+      "viewport": "390x844",
+      "file": "mobile/03-dashboard-van-hanh.png",
+      "overflowX": 0,
+      "ts": 1797049614.290526,
+      "note": "Dashboard sau khi sua copy Gioi han that theo #36 (khong doanh thu tong)."
+    }
+  ]
+}

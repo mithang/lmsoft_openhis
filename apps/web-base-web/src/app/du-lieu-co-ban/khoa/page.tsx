@@ -1,0 +1,44 @@
+import { requireOperator } from '@/lib/require-operator';
+import { CatalogClient } from '../CatalogClient';
+import { CatalogPageShell } from '../CatalogPageShell';
+
+export const dynamic = 'force-dynamic';
+
+/**
+ * Khoa (GetsysDepartList) — 17 dòng thật sau khi BFF lọc theo tổ chức hiện tại
+ * (probe thô trả 18 = 17 org demo + 1 org khác; BFF lọc bỏ dòng org khác).
+ * Cột thật: code / name / py (+ organizeId). BFF đã lọc theo tổ chức hiện tại
+ * (endpoint gốc trả toàn bộ khoa zt=1, BFF chỉ giữ dòng thuộc org của phiên đăng nhập).
+ */
+export default async function Page() {
+  const operator = await requireOperator();
+  return (
+    <CatalogPageShell
+      userCode={operator.userCode ?? operator.userName ?? ''}
+      title="Khoa"
+      intro={
+        <>
+          Danh sách 17 khoa/phòng của tổ chức hiện tại (BFF đã lọc theo tổ chức của phiên đăng nhập —
+          endpoint gốc trả 18 dòng gồm 1 khoa của tổ chức khác).
+          Dữ liệu thật qua BaseAPI <code>POST api/organize/GetsysDepartList</code>.
+        </>
+      }
+    >
+      <CatalogClient
+        slug="khoa"
+        testId="khoa"
+        caption="Danh sách khoa"
+        searchKeys={['name', 'code', 'py']}
+        searchPlaceholder="Tìm kiếm khoa (tên / mã / mã vần)"
+        columns={[
+          { key: 'code', header: 'Mã khoa', mono: true },
+          { key: 'name', header: 'Tên khoa' },
+          { key: 'py', header: 'Mã vần', mono: true },
+          { key: 'organizeId', header: 'Tổ chức', mono: true },
+        ]}
+        rowKeyFields={['id']}
+        source="BaseAPI POST api/organize/GetsysDepartList qua BFF GET /api/danh-muc/khoa (BFF lọc theo OrganizeId của phiên)."
+      />
+    </CatalogPageShell>
+  );
+}

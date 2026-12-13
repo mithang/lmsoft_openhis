@@ -1,0 +1,120 @@
+{
+  "generatedAt": "2026-12-12",
+  "round": "dot-16",
+  "routes": 7,
+  "note": "Du 16 anh: /login + / + 5 trang tra cuu (#18) x desktop + mobile; tran 0px (xem tung anh). 2 anh ban in (print/) chup bang page.emulateMedia({media:'print'}) + screenshot — khong in that, khong dung page.pdf (Firefox khong ho tro). Login form UI 1 lan, tai dung phien cho mobile. Trang xet-nghiem + sao-ke chup dung trang thai rong that (demo 0 dong).",
+  "shots": [
+    {
+      "route": "/login",
+      "viewport": "1440x900",
+      "file": "desktop/00-login.png",
+      "overflowX": 0,
+      "ts": 1797037952.7843719
+    },
+    {
+      "route": "/",
+      "viewport": "1440x900",
+      "file": "desktop/01-dashboard.png",
+      "overflowX": 0,
+      "ts": 1797037957.0607758
+    },
+    {
+      "route": "/tra-cuu-benh-nhan?code=2410120860003",
+      "viewport": "1440x900",
+      "file": "desktop/10-tra-cuu-benh-nhan.png",
+      "overflowX": 0,
+      "ts": 1797037958.9996727
+    },
+    {
+      "route": "/tra-cuu-xet-nghiem?mzh=2410120860003",
+      "viewport": "1440x900",
+      "file": "desktop/11-tra-cuu-xet-nghiem.png",
+      "overflowX": 0,
+      "ts": 1797037960.7530096
+    },
+    {
+      "route": "/lich-su-kham",
+      "viewport": "1440x900",
+      "file": "desktop/12-lich-su-kham.png",
+      "overflowX": 0,
+      "ts": 1797037962.6586432
+    },
+    {
+      "route": "/tom-tat-nam-vien",
+      "viewport": "1440x900",
+      "file": "desktop/13-tom-tat-nam-vien.png",
+      "overflowX": 0,
+      "ts": 1797037964.3792894
+    },
+    {
+      "route": "/sao-ke-vien-phi?code=2410120860003",
+      "viewport": "1440x900",
+      "file": "desktop/14-sao-ke-vien-phi.png",
+      "overflowX": 0,
+      "ts": 1797037966.152262
+    },
+    {
+      "route": "/tra-cuu-benh-nhan?code=2410120860003 (print media)",
+      "viewport": "1440x900 print",
+      "file": "print/10-tra-cuu-benh-nhan-print.png",
+      "overflowX": 0,
+      "ts": 1797037968.5113616
+    },
+    {
+      "route": "/sao-ke-vien-phi?code=2410120860003 (print media)",
+      "viewport": "1440x900 print",
+      "file": "print/14-sao-ke-vien-phi-print.png",
+      "overflowX": 0,
+      "ts": 1797037970.4594326
+    },
+    {
+      "route": "/login",
+      "viewport": "390x844",
+      "file": "mobile/00-login.png",
+      "overflowX": 0,
+      "ts": 1797037971.6173189
+    },
+    {
+      "route": "/",
+      "viewport": "390x844",
+      "file": "mobile/01-dashboard.png",
+      "overflowX": 0,
+      "ts": 1797037972.9786212
+    },
+    {
+      "route": "/tra-cuu-benh-nhan?code=2410120860003",
+      "viewport": "390x844",
+      "file": "mobile/10-tra-cuu-benh-nhan.png",
+      "overflowX": 0,
+      "ts": 1797037974.5344245
+    },
+    {
+      "route": "/tra-cuu-xet-nghiem?mzh=2410120860003",
+      "viewport": "390x844",
+      "file": "mobile/11-tra-cuu-xet-nghiem.png",
+      "overflowX": 0,
+      "ts": 1797037975.8985991
+    },
+    {
+      "route": "/lich-su-kham",
+      "viewport": "390x844",
+      "file": "mobile/12-lich-su-kham.png",
+      "overflowX": 0,
+      "ts": 1797037977.4705758
+    },
+    {
+      "route": "/tom-tat-nam-vien",
+      "viewport": "390x844",
+      "file": "mobile/13-tom-tat-nam-vien.png",
+      "overflowX": 0,
+      "ts": 1797037978.8725142
+    },
+    {
+      "route": "/sao-ke-vien-phi?code=2410120860003",
+      "viewport": "390x844",
+      "file": "mobile/14-sao-ke-vien-phi.png",
+      "overflowX": 0,
+      "ts": 1797037980.1553693
+    }
+  ]
+}

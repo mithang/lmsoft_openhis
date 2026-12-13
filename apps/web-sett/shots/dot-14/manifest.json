@@ -1,0 +1,64 @@
+{
+  "generatedAt": "2026-12-12T07:47:29+07:00",
+  "round": "dot-14",
+  "routes": 4,
+  "note": "Du 8 anh: /login + / + /dashboard-van-hanh (thuong + wall mode) x desktop + mobile; tran 0px. 4 anh 70/71 chup lai boi coordinator verify doc lap (build dot-14 moi, session dung chung); BFF cross-check trong phien: registration 1 dong, in-hos-patients 1 dong.",
+  "shots": [
+    {
+      "route": "/login",
+      "viewport": "1440x900",
+      "file": "desktop/00-login.png",
+      "overflowX": 0,
+      "ts": 1797034881.845977
+    },
+    {
+      "route": "/",
+      "viewport": "1440x900",
+      "file": "desktop/01-dashboard.png",
+      "overflowX": 0,
+      "ts": 1797034885.7207596
+    },
+    {
+      "route": "/dashboard-van-hanh",
+      "viewport": "1440x900",
+      "file": "desktop/70-dashboard-van-hanh.png",
+      "overflowX": 0,
+      "ts": 1797036393.9765048
+    },
+    {
+      "route": "/dashboard-van-hanh (wall mode)",
+      "viewport": "1440x900",
+      "file": "desktop/71-dashboard-van-hanh-wall.png",
+      "overflowX": 0,
+      "ts": 1797036395.321595
+    },
+    {
+      "route": "/login",
+      "viewport": "390x844",
+      "file": "mobile/00-login.png",
+      "overflowX": 0,
+      "ts": 1797034892.5912979
+    },
+    {
+      "route": "/",
+      "viewport": "390x844",
+      "file": "mobile/01-dashboard.png",
+      "overflowX": 0,
+      "ts": 1797034895.19457
+    },
+    {
+      "route": "/dashboard-van-hanh",
+      "viewport": "390x844",
+      "file": "mobile/70-dashboard-van-hanh.png",
+      "overflowX": 0,
+      "ts": 1797036398.651803
+    },
+    {
+      "route": "/dashboard-van-hanh (wall mode)",
+      "viewport": "390x844",
+      "file": "mobile/71-dashboard-van-hanh-wall.png",
+      "overflowX": 0,
+      "ts": 1797036399.9703982
+    }
+  ]
+}

@@ -1,0 +1,66 @@
+{
+  "base": "http://127.0.0.1:3522",
+  "shots": [
+    {
+      "file": "desktop/01-benh-nhan-trung-tam.png",
+      "page": "/benh-nhan-trung-tam",
+      "viewport": "1440x900",
+      "overflow_px": 0
+    },
+    {
+      "file": "desktop/02-chan-doan.png",
+      "page": "/chan-doan",
+      "viewport": "1440x900",
+      "overflow_px": 0
+    },
+    {
+      "file": "desktop/03-cay-benh-an.png",
+      "page": "/cay-benh-an",
+      "viewport": "1440x900",
+      "overflow_px": 0
+    },
+    {
+      "file": "desktop/04-y-lenh.png",
+      "page": "/y-lenh",
+      "viewport": "1440x900",
+      "overflow_px": 0
+    },
+    {
+      "file": "desktop/05-cay-loai-mau-benh-an.png",
+      "page": "/cay-loai-mau-benh-an",
+      "viewport": "1440x900",
+      "overflow_px": 0
+    },
+    {
+      "file": "mobile/01-benh-nhan-trung-tam.png",
+      "page": "/benh-nhan-trung-tam",
+      "viewport": "390x844",
+      "overflow_px": 0
+    },
+    {
+      "file": "mobile/02-chan-doan.png",
+      "page": "/chan-doan",
+      "viewport": "390x844",
+      "overflow_px": 0
+    },
+    {
+      "file": "mobile/03-cay-benh-an.png",
+      "page": "/cay-benh-an",
+      "viewport": "390x844",
+      "overflow_px": 0
+    },
+    {
+      "file": "mobile/04-y-lenh.png",
+      "page": "/y-lenh",
+      "viewport": "390x844",
+      "overflow_px": 0
+    },
+    {
+      "file": "mobile/05-cay-loai-mau-benh-an.png",
+      "page": "/cay-loai-mau-benh-an",
+      "viewport": "390x844",
+      "overflow_px": 0
+    }
+  ],
+  "worst_overflow_px": 0
+}

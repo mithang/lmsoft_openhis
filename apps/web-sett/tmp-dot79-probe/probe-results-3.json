@@ -1,0 +1,49 @@
+{
+  "GetsysDepartList_app_token": {
+    "http_status": 200,
+    "http_status_field": 200,
+    "bus_code": 10000,
+    "bus_msg": "",
+    "rows": 18,
+    "sample_keys": [
+      "code",
+      "createTime",
+      "creatorCode",
+      "id",
+      "iscz",
+      "lastModifierCode",
+      "lastModifyTime",
+      "mzzybz",
+      "name",
+      "organizeId",
+      "parentId",
+      "px",
+      "py",
+      "topOrganizeId",
+      "ybksbm",
+      "ybksbm2",
+      "yjbz",
+      "zlks",
+      "zt",
+      "zxks"
+    ],
+    "sample": {
+      "py": "FK",
+      "zt": "1"
+    },
+    "dept_names": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ]
+  }
+}

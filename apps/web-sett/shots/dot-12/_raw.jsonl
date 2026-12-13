@@ -1,0 +1,8 @@
+{"route": "/login", "viewport": "1440x900", "file": "desktop/00-login.png", "overflowX": 0, "ts": 1797027438.9922383}
+{"route": "/login", "viewport": "390x844", "file": "mobile/00-login.png", "overflowX": 0, "ts": 1797027441.1965487}
+{"route": "/", "viewport": "1440x900", "file": "desktop/01-dashboard.png", "overflowX": 0, "ts": 1797028526.2672486}
+{"route": "/lich-kham-sap-toi", "viewport": "1440x900", "file": "desktop/50-lich-kham-sap-toi.png", "overflowX": 0, "ts": 1797028528.1002858}
+{"route": "/lich-kham-sap-toi?code=2410120860003", "viewport": "1440x900", "file": "desktop/51-lich-kham-sap-toi-2410120860003.png", "overflowX": 0, "ts": 1797028530.2563097}
+{"route": "/", "viewport": "390x844", "file": "mobile/01-dashboard.png", "overflowX": 0, "ts": 1797028531.860868}
+{"route": "/lich-kham-sap-toi", "viewport": "390x844", "file": "mobile/50-lich-kham-sap-toi.png", "overflowX": 0, "ts": 1797028533.2061875}
+{"route": "/lich-kham-sap-toi?code=2410120860003", "viewport": "390x844", "file": "mobile/51-lich-kham-sap-toi-2410120860003.png", "overflowX": 0, "ts": 1797028534.6994154}

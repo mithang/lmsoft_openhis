@@ -1,0 +1,37 @@
+import { Shell } from '@/components/Shell';
+import { BillUnpaidLookup } from '@/components/BillUnpaidLookup';
+import { requireOperator } from '@/lib/require-operator';
+
+export const dynamic = 'force-dynamic';
+
+/**
+ * /tra-cuu-thu-phi — Tra cứu thu phí ngoại trú.
+ * Gốc .NET: OutpatientChargeQueryController.
+ *
+ * Dữ liệu THẬT qua 2 BFF đã wire (BookingESB Y028 + Y029, Sett.API 7002,
+ * CHỈ ĐỌC — user duyệt 2026-12-12 ~16:53 ICT, dot-34): nhập mzh -> Y028
+ * liệt kê đơn thuốc chưa thanh toán -> bấm 1 đơn -> Y029 chi tiết từng hạng
+ * mục; hoặc nhập thẳng mã đơn (cfnm) để xem chi tiết. Thanh toán chưa mở
+ * (sett-write bị chặn #1) — trang chỉ tra cứu.
+ * Demo TRỐNG THẬT ở Y028 (4 đơn thuốc đều đã thu phí) nhưng Y029 có dữ
+ * liệu thật (PresId=100000 -> 1 dòng) — xem booking-esb-probe-report.md.
+ */
+export default async function Page({
+  searchParams,
+}: {
+  searchParams: Promise<{ mzh?: string }>;
+}) {
+  const operator = await requireOperator();
+  const sp = await searchParams;
+  const initialMzh = typeof sp.mzh === 'string' ? sp.mzh : '';
+  return (
+    <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
+      <h1 className="text-2xl font-bold text-slate-900">Tra cứu thu phí ngoại trú</h1>
+      <p className="mt-1 text-sm text-slate-600">
+        Tra cứu đơn thuốc ngoại trú chưa thanh toán và chi tiết từng hạng mục (mã thuốc, đơn giá, số lượng, thành
+        tiền, đơn vị) qua Sett.API — chỉ tra cứu, chưa mở thanh toán.
+      </p>
+      <BillUnpaidLookup initialMzh={initialMzh} />
+    </Shell>
+  );
+}

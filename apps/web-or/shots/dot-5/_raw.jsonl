@@ -1,0 +1,36 @@
+{"route": "/login", "viewport": "1440x900", "file": "desktop/00-login.png", "overflowX": 0, "url": "http://127.0.0.1:3531/login", "h1": "OR — Hệ thống phòng mổ"}
+{"route": "/login", "viewport": "390x844", "file": "mobile/00-login.png", "overflowX": 0, "url": "http://127.0.0.1:3531/login", "h1": "OR — Hệ thống phòng mổ"}
+{"route": "/chon-co-so", "viewport": "1440x900", "file": "desktop/02-chon-co-so.png", "overflowX": 0, "url": "http://127.0.0.1:3531/chon-co-so", "h1": "Chọn cơ sở y tế"}
+{"route": "/chon-co-so", "viewport": "390x844", "file": "mobile/02-chon-co-so.png", "overflowX": 0, "url": "http://127.0.0.1:3531/chon-co-so", "h1": "Chọn cơ sở y tế"}
+{"route": "/lich-mo", "viewport": "1440x900", "file": "desktop/03-lich-mo.png", "overflowX": 0, "url": "http://127.0.0.1:3531/lich-mo", "h1": "Đơn xin mổ / Lịch mổ"}
+{"route": "/lich-mo", "viewport": "390x844", "file": "mobile/03-lich-mo.png", "overflowX": 0, "url": "http://127.0.0.1:3531/lich-mo", "h1": "Đơn xin mổ / Lịch mổ"}
+{"route": "/lich-mo/dang-ky", "viewport": "1440x900", "file": "desktop/04-lich-mo-dang-ky.png", "overflowX": 0, "url": "http://127.0.0.1:3531/lich-mo/dang-ky", "h1": "Đăng ký đơn mổ"}
+{"route": "/lich-mo/dang-ky", "viewport": "390x844", "file": "mobile/04-lich-mo-dang-ky.png", "overflowX": 0, "url": "http://127.0.0.1:3531/lich-mo/dang-ky", "h1": "Đăng ký đơn mổ"}
+{"route": "/lich-mo/chi-tiet", "viewport": "1440x900", "file": "desktop/05-lich-mo-chi-tiet.png", "overflowX": 0, "url": "http://127.0.0.1:3531/lich-mo/chi-tiet", "h1": "Chi tiết đơn mổ"}
+{"route": "/lich-mo/chi-tiet", "viewport": "390x844", "file": "mobile/05-lich-mo-chi-tiet.png", "overflowX": 0, "url": "http://127.0.0.1:3531/lich-mo/chi-tiet", "h1": "Chi tiết đơn mổ"}
+{"route": "/sap-xep", "viewport": "1440x900", "file": "desktop/06-sap-xep.png", "overflowX": 0, "url": "http://127.0.0.1:3531/sap-xep", "h1": "Sắp xếp ca mổ"}
+{"route": "/sap-xep", "viewport": "390x844", "file": "mobile/06-sap-xep.png", "overflowX": 0, "url": "http://127.0.0.1:3531/sap-xep", "h1": "Sắp xếp ca mổ"}
+{"route": "/ca-mo", "viewport": "1440x900", "file": "desktop/08-ca-mo.png", "overflowX": 0, "url": "http://127.0.0.1:3531/ca-mo", "h1": "Quản lý ca mổ"}
+{"route": "/ca-mo", "viewport": "390x844", "file": "mobile/08-ca-mo.png", "overflowX": 0, "url": "http://127.0.0.1:3531/ca-mo", "h1": "Quản lý ca mổ"}
+{"route": "/gay-me", "viewport": "1440x900", "file": "desktop/10-gay-me.png", "overflowX": 0, "url": "http://127.0.0.1:3531/gay-me", "h1": "Gây mê"}
+{"route": "/gay-me", "viewport": "390x844", "file": "mobile/10-gay-me.png", "overflowX": 0, "url": "http://127.0.0.1:3531/gay-me", "h1": "Gây mê"}
+{"route": "/phong-mo", "viewport": "1440x900", "file": "desktop/11-phong-mo.png", "overflowX": 0, "url": "http://127.0.0.1:3531/phong-mo", "h1": "Phòng mổ"}
+{"route": "/phong-mo", "viewport": "390x844", "file": "mobile/11-phong-mo.png", "overflowX": 0, "url": "http://127.0.0.1:3531/phong-mo", "h1": "Phòng mổ"}
+{"route": "/nhan-vien", "viewport": "1440x900", "file": "desktop/12-nhan-vien.png", "overflowX": 0, "url": "http://127.0.0.1:3531/nhan-vien", "h1": "Nhân viên phòng mổ"}
+{"route": "/nhan-vien", "viewport": "390x844", "file": "mobile/12-nhan-vien.png", "overflowX": 0, "url": "http://127.0.0.1:3531/nhan-vien", "h1": "Nhân viên phòng mổ"}
+{"route": "/cap-bac", "viewport": "1440x900", "file": "desktop/13-cap-bac.png", "overflowX": 0, "url": "http://127.0.0.1:3531/cap-bac", "h1": "Cấp bậc vết mổ"}
+{"route": "/cap-bac", "viewport": "390x844", "file": "mobile/13-cap-bac.png", "overflowX": 0, "url": "http://127.0.0.1:3531/cap-bac", "h1": "Cấp bậc vết mổ"}
+{"route": "/phi-mo", "viewport": "1440x900", "file": "desktop/14-phi-mo.png", "overflowX": 0, "url": "http://127.0.0.1:3531/phi-mo", "h1": "Báo cáo phí mổ"}
+{"route": "/phi-mo", "viewport": "390x844", "file": "mobile/14-phi-mo.png", "overflowX": 0, "url": "http://127.0.0.1:3531/phi-mo", "h1": "Báo cáo phí mổ"}
+{"route": "/bao-cao", "viewport": "1440x900", "file": "desktop/15-bao-cao.png", "overflowX": 0, "url": "http://127.0.0.1:3531/bao-cao", "h1": "Báo cáo đăng ký / Thông báo mổ"}
+{"route": "/bao-cao", "viewport": "390x844", "file": "mobile/15-bao-cao.png", "overflowX": 0, "url": "http://127.0.0.1:3531/bao-cao", "h1": "Báo cáo đăng ký / Thông báo mổ"}
+{"route": "/nguoi-dung", "viewport": "1440x900", "file": "desktop/17-nguoi-dung.png", "overflowX": 0, "url": "http://127.0.0.1:3531/nguoi-dung", "h1": "Người dùng hệ thống"}
+{"route": "/nguoi-dung", "viewport": "390x844", "file": "mobile/17-nguoi-dung.png", "overflowX": 0, "url": "http://127.0.0.1:3531/nguoi-dung", "h1": "Người dùng hệ thống"}
+{"route": "/", "viewport": "1440x900", "file": "desktop/01-tong-quan.png", "overflowX": 0, "url": "http://127.0.0.1:3531/", "h1": "Tổng quan — Hệ thống phòng mổ"}
+{"route": "/", "viewport": "390x844", "file": "mobile/01-tong-quan.png", "overflowX": 0, "url": "http://127.0.0.1:3531/", "h1": "Tổng quan — Hệ thống phòng mổ"}
+{"route": "/sap-xep/chi-tiet", "viewport": "1440x900", "file": "desktop/07-sap-xep-chi-tiet.png", "overflowX": 0, "url": "http://127.0.0.1:3531/sap-xep/chi-tiet", "h1": "Chi tiết sắp xếp"}
+{"route": "/sap-xep/chi-tiet", "viewport": "390x844", "file": "mobile/07-sap-xep-chi-tiet.png", "overflowX": 0, "url": "http://127.0.0.1:3531/sap-xep/chi-tiet", "h1": "Chi tiết sắp xếp"}
+{"route": "/ca-mo/dang-ky-sau-mo", "viewport": "1440x900", "file": "desktop/09-ca-mo-dang-ky-sau-mo.png", "overflowX": 0, "url": "http://127.0.0.1:3531/ca-mo/dang-ky-sau-mo", "h1": "Đăng ký sau mổ"}
+{"route": "/ca-mo/dang-ky-sau-mo", "viewport": "390x844", "file": "mobile/09-ca-mo-dang-ky-sau-mo.png", "overflowX": 0, "url": "http://127.0.0.1:3531/ca-mo/dang-ky-sau-mo", "h1": "Đăng ký sau mổ"}
+{"route": "/mau-phi", "viewport": "1440x900", "file": "desktop/16-mau-phi.png", "overflowX": 0, "url": "http://127.0.0.1:3531/mau-phi", "h1": "Mẫu phí mổ"}
+{"route": "/mau-phi", "viewport": "390x844", "file": "mobile/16-mau-phi.png", "overflowX": 0, "url": "http://127.0.0.1:3531/mau-phi", "h1": "Mẫu phí mổ"}

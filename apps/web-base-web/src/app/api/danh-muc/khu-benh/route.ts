@@ -1,0 +1,25 @@
+import { NextRequest } from 'next/server';
+import {
+  catalogError,
+  catalogOk,
+  catalogUnauthorized,
+  fetchCatalog,
+  getCatalogOperator,
+  PatiAreaSchema,
+} from '@/lib/catalog';
+
+/** GET /api/danh-muc/khu-benh — khu bệnh (BaseAPI GetsysPatiAreaList, 3 dòng probe). */
+export async function GET(req: NextRequest) {
+  const operator = getCatalogOperator(req);
+  if (!operator) return catalogUnauthorized();
+  try {
+    const rows = await fetchCatalog(
+      operator,
+      { path: 'api/organize/GetsysPatiAreaList', name: 'GetsysPatiAreaList', withOrganizeId: true },
+      PatiAreaSchema,
+    );
+    return catalogOk(rows, 'GetsysPatiAreaList');
+  } catch (e) {
+    return catalogError(e, 'danh sách khu bệnh');
+  }
+}

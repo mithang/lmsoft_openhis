@@ -1,0 +1,83 @@
+{
+  "generatedAt": "2026-12-12",
+  "round": "dot-21",
+  "note": "Anh #36 Cho kham + phi kham theo doi tuong thanh toan: /login, / (home), /dashboard-van-hanh thuong + wall mode x desktop 1440x900 + mobile 390x844 (viewport thuong, khong is_mobile), full_page + 1 anh font150 mobile. Login dung 1 lan o E2E beforeAll, tai dung session dot21-auth.json. Tran ngang do documentElement.scrollWidth-clientWidth moi anh.",
+  "routes": 3,
+  "shots": [
+    {
+      "route": "/login",
+      "viewport": "1440x900",
+      "file": "desktop/00-login.png",
+      "overflowX": 0,
+      "ts": 1797048048.48,
+      "note": "Trang login render dep, toolbar tro nang day du, khong tran."
+    },
+    {
+      "route": "/login",
+      "viewport": "390x844",
+      "file": "mobile/00-login.png",
+      "overflowX": 0,
+      "ts": 1797048049.691,
+      "note": "Login mobile render dep, form vua man hinh, khong tran."
+    },
+    {
+      "route": "/",
+      "viewport": "1440x900",
+      "file": "desktop/01-home.png",
+      "overflowX": 0,
+      "ts": 1797048051.809,
+      "note": "Home render dep, bang dang ky cho kham day du."
+    },
+    {
+      "route": "/dashboard-van-hanh",
+      "viewport": "1440x900",
+      "file": "desktop/02-dashboard-van-hanh.png",
+      "overflowX": 0,
+      "ts": 1797048053.437,
+      "note": "Dashboard dep: khoi #36 moi hien ro duoi khoi #11, 1 nhom \"Tu chi tra\", 1 ca, tong 15 d, trung binh 15 d/ca, ghi chu gioi han demo day du."
+    },
+    {
+      "route": "/dashboard-van-hanh",
+      "viewport": "1440x900",
+      "file": "desktop/02b-dashboard-van-hanh-wall.png",
+      "overflowX": 0,
+      "ts": 1797048055.679,
+      "note": "Wall mode: KPI so lon, khoi #36 van hien day du, khong tran."
+    },
+    {
+      "route": "/",
+      "viewport": "390x844",
+      "file": "mobile/01-home.png",
+      "overflowX": 0,
+      "ts": 1797048057.316,
+      "note": "Home mobile render dep, bang xuong dong gon, khong tran."
+    },
+    {
+      "route": "/dashboard-van-hanh",
+      "viewport": "390x844",
+      "file": "mobile/02-dashboard-van-hanh.png",
+      "overflowX": 0,
+      "ts": 1797048058.594,
+      "note": "Dashboard mobile dep: khoi #36 bang vua man hinh, so 15 d hien ro, khong tran."
+    },
+    {
+      "route": "/dashboard-van-hanh",
+      "viewport": "390x844",
+      "file": "mobile/02b-dashboard-van-hanh-wall.png",
+      "overflowX": 0,
+      "ts": 1797048060.372,
+      "note": "Wall mode mobile dep, khoi #36 van hien, khong tran."
+    },
+    {
+      "route": "/dashboard-van-hanh",
+      "viewport": "390x844",
+      "file": "mobile/02c-dashboard-van-hanh-font150.png",
+      "overflowX": 0,
+      "extra": {
+        "a11y": "fontSize 150"
+      },
+      "ts": 1797048062.269,
+      "note": "Font150 mobile: chu lon, tieu de/bang xuong dong gon, khoi #36 van doc duoc, tran ngang 0px (dot-18 tung tran 88px o day — da het)."
+    }
+  ]
+}

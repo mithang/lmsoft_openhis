@@ -1,0 +1,35 @@
+{
+  "name": "@his-next/web-sample",
+  "version": "0.1.0",
+  "private": true,
+  "description": "App Next.js MẪU Phase 0 — chứng minh BFF + auth SSO qua API .NET thật. KHÔNG phải portal thật.",
+  "scripts": {
+    "dev": "next dev --hostname 127.0.0.1 --port 3000",
+    "build": "next build",
+    "start": "next start --hostname 127.0.0.1 --port 3000",
+    "lint": "eslint src tests",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@his-next/api-client": "workspace:*",
+    "@his-next/design-tokens": "workspace:*",
+    "@his-next/i18n": "workspace:*",
+    "@his-next/shared-types": "workspace:*",
+    "@his-next/ui-web": "workspace:*",
+    "next": "15.5.4",
+    "react": "19.2.0",
+    "react-dom": "19.2.0",
+    "zod": "^3.24.1"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "autoprefixer": "^10.4.20",
+    "postcss": "^8.4.49",
+    "tailwindcss": "^3.4.17",
+    "typescript": "^5.9.2",
+    "vitest": "^3.2.4"
+  }
+}

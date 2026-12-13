@@ -1,0 +1,43 @@
+import { describe, expect, it } from 'vitest';
+import { BLOCKED_INTEGRATIONS, blockKindExplainer, blockKindLabel, findBlocked } from '@/lib/blocked';
+
+describe('blocked.ts — trạng thái chặn tích hợp CIS', () => {
+  it('mọi integration đều có kind hợp lệ + endpoint + cách mở khóa', () => {
+    expect(BLOCKED_INTEGRATIONS.length).toBeGreaterThan(0);
+    for (const b of BLOCKED_INTEGRATIONS) {
+      expect(['BLOCKED-JWT', 'BLOCKED-NO-API', 'HARD-BAN']).toContain(b.kind);
+      expect(b.endpoint.length).toBeGreaterThan(0);
+      expect(b.unlock.length).toBeGreaterThan(0);
+    }
+  });
+
+  it('nhãn BLOCKED-JWT nêu rõ chờ credential app nội bộ', () => {
+    expect(blockKindLabel('BLOCKED-JWT')).toContain('BLOCKED-JWT');
+    expect(blockKindLabel('BLOCKED-JWT')).toContain('credential app nội bộ');
+    expect(blockKindLabel('BLOCKED-NO-API')).toContain('BLOCKED-NO-API');
+    expect(blockKindLabel('HARD-BAN')).toContain('HARD-BAN');
+  });
+
+  it('giải thích BLOCKED-JWT nói rõ BFF không tự tạo token', () => {
+    expect(blockKindExplainer('BLOCKED-JWT')).toContain('không tự tạo token');
+    expect(blockKindExplainer('BLOCKED-NO-API')).toContain('không ghi/đọc trực tiếp DB');
+  });
+
+  it('findBlocked tìm đúng integration CIS chính', () => {
+    expect(findBlocked('cis-patients')?.kind).toBe('BLOCKED-NO-API');
+    expect(findBlocked('cis-encounter')?.kind).toBe('BLOCKED-NO-API');
+    expect(findBlocked('cis-sett')?.kind).toBe('BLOCKED-JWT');
+    expect(findBlocked('cis-api')?.kind).toBe('BLOCKED-NO-API');
+    expect(findBlocked('cis-default')?.kind).toBe('HARD-BAN');
+    expect(findBlocked('cis-unique')?.kind).toBe('HARD-BAN');
+    expect(findBlocked('menu')?.kind).toBe('BLOCKED-JWT');
+    expect(findBlocked('khong-co')).toBeUndefined();
+  });
+
+  it('không có integration nào bịa dữ liệu production', () => {
+    // Không số KPI demo, không số khám / bệnh nhân / đơn thuốc giả ở bất kỳ integration nào.
+    const text = JSON.stringify(BLOCKED_INTEGRATIONS);
+    expect(text).not.toContain('8/12/2/6');
+    expect(text).not.toContain('268');
+  });
+});

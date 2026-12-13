@@ -1,0 +1,34 @@
+{
+  "base": "http://127.0.0.1:3524",
+  "shots": [
+    {
+      "file": "desktop/01-loai-benh-an.png",
+      "page": "/loai-benh-an",
+      "viewport": "1440x900",
+      "overflow_px": 0,
+      "sample_loaded": true
+    },
+    {
+      "file": "mobile/01-loai-benh-an.png",
+      "page": "/loai-benh-an",
+      "viewport": "390x844",
+      "overflow_px": 0,
+      "sample_loaded": true
+    },
+    {
+      "file": "desktop/02-mau-benh-an.png",
+      "page": "/mau-benh-an",
+      "viewport": "1440x900",
+      "overflow_px": 0,
+      "sample_loaded": true
+    },
+    {
+      "file": "mobile/02-mau-benh-an.png",
+      "page": "/mau-benh-an",
+      "viewport": "390x844",
+      "overflow_px": 0,
+      "sample_loaded": true
+    }
+  ],
+  "worst_overflow_px": 0
+}

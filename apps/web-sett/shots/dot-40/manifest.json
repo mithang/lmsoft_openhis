@@ -1,0 +1,22 @@
+{
+  "round": "dot-40",
+  "feature": "Khoi Thong bao moi nhat tren dashboard van hanh #46 (toi da 3 tin tu trang #32)",
+  "route": "/dashboard-van-hanh",
+  "viewports": {
+    "desktop": [
+      1440,
+      900
+    ],
+    "mobile": [
+      390,
+      844
+    ]
+  },
+  "max_horizontal_overflow_px": 0,
+  "shots": [
+    "desktop/01-dashboard-van-hanh.png",
+    "desktop/01-dashboard-van-hanh-full.png",
+    "mobile/01-dashboard-van-hanh.png",
+    "mobile/01-dashboard-van-hanh-full.png"
+  ]
+}
