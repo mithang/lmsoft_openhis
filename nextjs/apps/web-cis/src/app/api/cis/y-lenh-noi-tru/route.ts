@@ -1,0 +1,65 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { z } from 'zod';
+import { getSession, SESSION_COOKIE } from '@/lib/session';
+import {
+  DEMO_ORGANIZE_ID,
+  DOCTOR_ADVICE_YZLX,
+  filterByYzzt,
+  getDoctorAdvice,
+  normalizeDoctorAdviceYzlb,
+  paginateRows,
+  type DoctorAdviceYzlx,
+} from '@/lib/manage-api';
+
+/**
+ * GET /api/cis/y-lenh-noi-tru?zyh=&yzlx=cq|ls|dr|zx&yzzt=&page=&pageSize=
+ * — y lệnh nội trú thật (dot-101 #96). BFF gọi WebAPI.Manage 8016
+ * `POST api/MedicalDoctorsAdvice/GetDoctorAdviceRecore` bằng app-token
+ * AuthCenter (xem lib/manage-api.ts). Chỉ đọc, yêu cầu đã login.
+ * yzlx: cq = Dài hạn, ls = Tạm thời, dr = Hôm nay, zx = Đã thực hiện
+ * (đúng 4 giá trị service chấp nhận). yzzt lọc theo trạng thái BFF-side
+ * (0 Chờ duyệt, 1 Duyệt, 2 Thực hiện, 3 DC, 4 Dừng — EnumYzzt vendor).
+ */
+const QuerySchema = z.object({
+  zyh: z.string().trim().min(1),
+  yzlx: z.enum(DOCTOR_ADVICE_YZLX).default('cq'),
+  yzzt: z.coerce.number().int().min(0).max(4).optional(),
+  page: z.coerce.number().int().min(1).default(1),
+  pageSize: z.coerce.number().int().min(1).max(100).default(50),
+});
+
+export async function GET(req: NextRequest) {
+  const operator = getSession(req.cookies.get(SESSION_COOKIE)?.value);
+  if (!operator) {
+    return NextResponse.json({ ok: false, error: 'Phiên đăng nhập không hợp lệ' }, { status: 401 });
+  }
+  const sp = req.nextUrl.searchParams;
+  const parsed = QuerySchema.safeParse({
+    zyh: sp.get('zyh') ?? undefined,
+    yzlx: sp.get('yzlx') ?? undefined,
+    yzzt: sp.get('yzzt') ?? undefined,
+    page: sp.get('page') ?? undefined,
+    pageSize: sp.get('pageSize') ?? undefined,
+  });
+  if (!parsed.success) {
+    return NextResponse.json({ ok: false, error: 'Tham số truy vấn không hợp lệ' }, { status: 400 });
+  }
+  try {
+    const rows = await getDoctorAdvice(
+      parsed.data.zyh,
+      parsed.data.yzlx as DoctorAdviceYzlx,
+      operator.topOrganizeId ?? DEMO_ORGANIZE_ID,
+    );
+    // Yzlb service trả bị lỗi mã hóa ('Dài h?n') — chuẩn hóa bằng nhãn tab
+    // (Yzlb xác định bởi yzlx, xem lib/manage-api.ts).
+    const normalized = normalizeDoctorAdviceYzlb(rows, parsed.data.yzlx as DoctorAdviceYzlx);
+    const filtered = filterByYzzt(normalized, parsed.data.yzzt ?? null);
+    const page = paginateRows(filtered, parsed.data.page, parsed.data.pageSize);
+    return NextResponse.json({ ok: true, yzlx: parsed.data.yzlx, ...page });
+  } catch (e) {
+    return NextResponse.json(
+      { ok: false, error: e instanceof Error ? e.message : 'Không tải được y lệnh nội trú' },
+      { status: 502 },
+    );
+  }
+}

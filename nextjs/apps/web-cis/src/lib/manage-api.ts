@@ -385,3 +385,104 @@ export async function getCachedFullList<T>(key: string, loader: () => Promise<T[
   fullListCache.set(key, { rows, fetchedAtMs: Date.now() });
   return rows;
 }
+
+// ---------------------------------------------------------------------------
+// Y lệnh nội trú — dot-101 #96 (MedicalDoctorsAdvice/GetDoctorAdviceRecore).
+// Khớp đúng MedicalDoctorsAdviceVo (vendor) + probe dot-101 (101a–101d):
+// Yzlb 'Dài hạn' (zy_cqyz) / 'Tạm thời' (zy_lsyz); Yzlx=2 thuốc; Yzjl =
+// CONCAT(float ypjl, dw); DeptName null thật ở demo (zxksdm không join
+// được); tên y lệnh tiếng Trung giữ nguyên văn, không dịch.
+// Trạng thái Yzzt theo EnumYzzt (HisEnum.cs): 0 Chờ duyệt, 1 Duyệt,
+// 2 Thực hiện, 3 DC, 4 Dừng. Lọc yzlx ở service: cq → Yzlb='Dài hạn',
+// ls → 'Tạm thời', dr → CreateTime hôm nay, zx → Yzzt=2; y lệnh XN/KT
+// (yzlx 6/7) bị service `delete ... where yzlx='6' or yzlx='7'` —
+// không bao giờ hiện ở trang này.
+// ---------------------------------------------------------------------------
+
+/** 1 y lệnh nội trú — field khớp đúng Vo + JSON probe thật. */
+export const DoctorAdviceSchema = z
+  .object({
+    Yzlb: nullableStr,
+    Yzlx: nullableNum,
+    Kssj: nullableStr,
+    Ysmc: nullableStr,
+    Yzmc: nullableStr,
+    Yzjl: nullableStr,
+    Yfmc: nullableStr,
+    Yzpcmc: nullableStr,
+    Zh: nullableNum,
+    Tzsj: nullableStr,
+    Tzr: nullableStr,
+    Zxr: nullableStr,
+    Yzzt: z.number().nullable().optional(),
+    Shsj: nullableStr,
+    Zxsj: nullableStr,
+    DeptName: nullableStr,
+    Yztag: nullableStr,
+    YztagName: nullableStr,
+    Xmdm: nullableStr,
+    Sl: nullableNum,
+    Zycldw: nullableStr,
+  })
+  .passthrough();
+export type DoctorAdvice = z.infer<typeof DoctorAdviceSchema>;
+
+/** 4 tab y lệnh — đúng 4 giá trị yzlx service chấp nhận (xem service SQL). */
+export const DOCTOR_ADVICE_YZLX = ['cq', 'ls', 'dr', 'zx'] as const;
+export type DoctorAdviceYzlx = (typeof DOCTOR_ADVICE_YZLX)[number];
+export const DOCTOR_ADVICE_TABS: { value: DoctorAdviceYzlx; label: string }[] = [
+  { value: 'cq', label: 'Dài hạn' },
+  { value: 'ls', label: 'Tạm thời' },
+  { value: 'dr', label: 'Hôm nay' },
+  { value: 'zx', label: 'Đã thực hiện' },
+];
+
+/** Nhãn trạng thái y lệnh — đúng EnumYzzt (HisEnum.cs) + Description vendor. */
+export const YZZT_LABELS: Record<number, string> = {
+  0: 'Chờ duyệt',
+  1: 'Duyệt',
+  2: 'Thực hiện',
+  3: 'DC',
+  4: 'Dừng',
+};
+export function yzztLabel(v: number | null | undefined): string {
+  if (v === null || v === undefined) return 'Không rõ';
+  return YZZT_LABELS[v] ?? `Không rõ (${v})`;
+}
+
+/** Lọc theo trạng thái Yzzt (BFF-side, trên dữ liệu 1 tab đã lấy về). */
+export function filterByYzzt(rows: DoctorAdvice[], yzzt: number | null): DoctorAdvice[] {
+  if (yzzt === null) return rows;
+  return rows.filter((r) => r.Yzzt === yzzt);
+}
+
+/**
+ * Chuẩn hóa `Yzlb` trả về (dot-101, verify live): service trả Yzlb bị lỗi
+ * mã hóa — `ạ` (U+1EA1) thành `?`, vd `'Dài h?n'` thay vì `'Dài hạn'`
+ * (cùng họ lỗi mojibake C-G39-2). Theo SQL service, Yzlb HOÀN TOÀN xác
+ * định bởi yzlx đã hỏi (cq → 'Dài hạn', ls → 'Tạm thời'; dr/zx cũng chỉ
+ * trả 2 giá trị này), nên BFF thay bằng nhãn chuẩn của tab đã hỏi thay vì
+ * hiện ký tự lỗi cho người dùng. Giá trị lạ khác giữ nguyên văn.
+ */
+export function normalizeDoctorAdviceYzlb(
+  rows: DoctorAdvice[],
+  yzlx: DoctorAdviceYzlx,
+): DoctorAdvice[] {
+  const label = DOCTOR_ADVICE_TABS.find((t) => t.value === yzlx)?.label;
+  if (!label) return rows;
+  return rows.map((r) => ({ ...r, Yzlb: label }));
+}
+
+/** Y lệnh nội trú của 1 số nhập viện (zyh) theo loại (yzlx). */
+export async function getDoctorAdvice(
+  zyh: string,
+  yzlx: DoctorAdviceYzlx,
+  organizeId: string,
+): Promise<DoctorAdvice[]> {
+  return callManage(
+    '/api/MedicalDoctorsAdvice/GetDoctorAdviceRecore',
+    { zyh, yzlx },
+    z.array(DoctorAdviceSchema),
+    organizeId,
+  );
+}

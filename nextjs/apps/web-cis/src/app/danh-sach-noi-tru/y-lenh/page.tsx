@@ -1,0 +1,32 @@
+import { Shell } from '@/components/Shell';
+import { DoctorAdviceSearch } from '@/components/DoctorAdviceSearch';
+import { requireOperator } from '@/lib/require-operator';
+
+export const dynamic = 'force-dynamic';
+
+/**
+ * /danh-sach-noi-tru/y-lenh — Y lệnh nội trú (dot-101 #96).
+ * Gốc .NET: InpatientListController.MedicalorderQuery (y lệnh nội trú) —
+ * trang con của /danh-sach-noi-tru, theo đúng mẫu dot-76
+ * (/danh-sach-noi-tru/thong-tin-co-ban). KHÔNG trùng /duyet-y-lenh
+ * (OrderAudit — luồng duyệt/ghi, chờ quyết #1) hay /thuc-hien-y-lenh
+ * (OrderExecution — luồng thực hiện/ghi): trang này chỉ XEM y lệnh qua
+ * BFF /api/cis/y-lenh-noi-tru ← WebAPI.Manage 8016
+ * `GetDoctorAdviceRecore` (zy_cqyz + zy_lsyz, CIS DB). Chỉ đọc; không
+ * nút kê/sửa/dừng y lệnh.
+ */
+export default async function DoctorAdvicePage() {
+  const operator = await requireOperator();
+  return (
+    <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
+      <h1 className="text-2xl font-bold text-slate-900">Y lệnh nội trú</h1>
+      <p className="mt-1 text-sm text-slate-600">
+        Tra cứu y lệnh nội trú của một bệnh nhân theo số nhập viện (zyh), tách theo loại y lệnh: Dài hạn / Tạm
+        thời / Hôm nay / Đã thực hiện. Dữ liệu thật từ WebAPI.Manage 8016 qua BFF, chỉ đọc.
+      </p>
+      <div className="mt-4">
+        <DoctorAdviceSearch />
+      </div>
+    </Shell>
+  );
+}

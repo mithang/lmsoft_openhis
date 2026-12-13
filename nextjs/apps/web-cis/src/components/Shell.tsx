@@ -42,6 +42,7 @@ const NAV: { href: string; label: string; note?: string }[] = [
   { href: "/nhap-vien", label: "Nhập viện / Vào khu", note: "EntryRegistration" },
   { href: "/danh-sach-noi-tru", label: "Danh sách nội trú", note: "InpatientList" },
   { href: "/danh-sach-noi-tru/thong-tin-co-ban", label: "Thông tin cơ bản nội trú", note: "InpatientBaseInfo #84" },
+  { href: "/danh-sach-noi-tru/y-lenh", label: "Y lệnh nội trú", note: "MedicalDoctorsAdvice #96" },
   { href: "/sinh-hieu", label: "Sinh hiệu nội trú", note: "InpatientVitalSigns" },
   { href: "/thuc-hien-y-lenh", label: "Thực hiện y lệnh", note: "OrderExecution" },
   { href: "/duyet-y-lenh", label: "Duyệt y lệnh", note: "OrderAudit" },
