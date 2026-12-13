@@ -59,6 +59,14 @@ web-sample / web-mrqc), ghi rõ nhãn — không phải số liệu SSO.
 `{host}{UALoginAddress}?access_token={token}`); portal đích tự nhận token bằng
 filter/session của nó. Vì vậy portal Next.js này không có route nhận phiên SSO
 — tương đương `sso-adopt` đã **xóa** ở Phase 0 thay vì chạy giả (cần `GetUserInfo` + JWT).
+**dot-84 DONE thí điểm:** route `GET /api/auth/sso-adopt?next=...` nhận phiên SSO
+đã đăng nhập (middleware rewrite khi có cookie SSO, Location tương đối để
+không vỡ host 127.0.0.1 — N-01). Vì sao không qua BaseAPI `GetUserInfo`:
+`SysCacheDmnService.GetUserDataCache` chỉ SUCCESS khi UserCode VÀ OrganizeId
+đều trống (điều kiện ngược — lỗi vendor), probe live dot-84 với token SSO vừa
+login xong vẫn trả 40001 "Không tìm thấy thông tin người dùng"; sửa nó là sửa
+code .NET (ngoài phạm vi). Route adopt đọc Redis trực tiếp `OHIS:<token>` theo
+đúng hợp đồng UA + mẫu HOSP NX2-002 (xem `src/lib/sso-adopt.ts`).
 
 **Lưu ý 3 — đổi mật khẩu:** SSO **không có action đổi mật khẩu nào**
 (grep `RevisePassword` trong `Newtouch.HIS.SSO/` = 0 kết quả). Không port form
@@ -74,7 +82,7 @@ filter/session của nó. Vì vậy portal Next.js này không có route nhận 
 | 2 | `GET Login/GetAuthCode` | — (không route) | **HARD-BAN** | Captcha đang TẮT (`Is_CheckChkCode=false` ở appsettings SSO); code .NET trả 404 khi tắt. Không bật lại captcha trong portal mới. |
 | 3 | `POST Login/CheckLogin` | BFF `POST /api/auth/login` | **DONE** | Xem #1. Gốc còn gọi `BuildLoginStatusOpr` sau CheckPwd — bước này BLOCKED-JWT nên BFF bỏ qua, ghi rõ trong session (xem `src/lib/session.ts`). |
 | 4 | `GET Login/OutLogin` | BFF `POST /api/auth/logout` + nút Đăng xuất | **DONE** | Xóa session BFF + cookie. Lưu ý: chỉ hết phiên portal này; phiên SSO .NET 5208 của các portal khác giữ nguyên (ghi rõ ở form login). |
-| 5 | `Login/GetUALoginAddres?appId=` | — (không route riêng) | **BLOCKED-JWT** | Trả địa chỉ `Login/UALogin?access_token=` của portal đích (đọc từ `AppAPIHost`/`AppAPIHostName` trong appsettings). Cần token SSO đang sống + `GetUserInfo` (JWT) để nhận phiên về Next.js — xem Lưu ý 2. Trang `/login` chỉ link sang SSO .NET 5208 và ghi rõ phải đăng nhập lại bằng form. |
+| 5 | `Login/GetUALoginAddres?appId=` | `GET /api/auth/sso-adopt?next=...` + middleware rewrite khi có cookie SSO | **DONE (dot-84, thí điểm)** | Nhận phiên SSO đã đăng nhập: đọc Redis `OHIS:<token>` (đúng hợp đồng UA + mẫu NX2-002), mint session BFF từ OperatorModel đầy đủ, giữ deep link qua `?next=`. Token hết hạn/bị đá/Redis lỗi → về form login. GetUserInfo (JWT) KHÔNG dùng được — probe live token sống vẫn 40001 (lỗi điều kiện ngược GetUserDataCache, xem Lưu ý 2). Trang `/login` vẫn link sang SSO .NET 5208 và ghi rõ phải đăng nhập lại bằng form khi chưa có phiên SSO. |
 
 ### 1.2 `HomeController` (SSO, kế thừa `OrgControllerBase`; override `Index`/`DashBoard` của framework `HomeController`)
 
