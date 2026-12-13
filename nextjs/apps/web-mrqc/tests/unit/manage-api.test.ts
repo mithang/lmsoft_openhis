@@ -206,7 +206,7 @@ describe('manage-api.ts — schema dữ liệu thật WebAPI.Manage', () => {
 
   it('manageEnvelope bọc đúng RequestBus (AppId MRQC + OrganizeId + Data)', () => {
     const env = manageEnvelope({ zyh: '01000' }, DEMO_ORGANIZE_ID);
-    expect(env.AppId).toBe('MRQC');
+    expect(env.AppId).toBe('His.NextJS');
     expect(env.OrganizeId).toBe('6d5752a7-234a-403e-aa1c-df8b45d3469f');
     expect(env.Data).toEqual({ zyh: '01000' });
     expect(env.Timestamp).toMatch(/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/);

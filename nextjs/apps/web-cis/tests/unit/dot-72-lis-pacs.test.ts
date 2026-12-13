@@ -153,7 +153,7 @@ describe('dot-72 envelope + cache', () => {
 
   it('manageEnvelope: AppId CIS, OrganizeId + Data giữ nguyên', () => {
     const env = manageEnvelope({ keyword: 'Khoa' }, '6d5752a7-234a-403e-aa1c-df8b45d3469f');
-    expect(env.AppId).toBe('CIS');
+    expect(env.AppId).toBe('His.NextJS');
     expect(env.OrganizeId).toBe('6d5752a7-234a-403e-aa1c-df8b45d3469f');
     expect(env.Data).toEqual({ keyword: 'Khoa' });
     expect(env.Timestamp).toMatch(/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/);

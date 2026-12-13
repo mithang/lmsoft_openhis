@@ -8,7 +8,7 @@ import { decodeJwtExp } from './user-token';
  *
  * Luồng xác thực (đúng mẫu vendor `AuthenManageHelper.GetToken()`):
  * - BFF gọi AuthCenter 8015 `POST /api/Auth/GetAppToken`
- *   `{AppId:"MRQC", Data:"API.Manage"}` → app-token target `API.Manage`,
+ *   `{AppId:"His.NextJS", Data:"API.Manage"}` → app-token target `API.Manage`,
  *   TTL 1h (đã verify ở vòng probe dot-60: BusData.code=10000, JWT 3 phần,
  *   aud=API.Manage). Token CHỈ giữ trong bộ nhớ (cache in-memory theo `exp`),
  *   KHÔNG ghi file/log/commit, KHÔNG trả ra browser.
@@ -31,8 +31,8 @@ import { decodeJwtExp } from './user-token';
  *   dot-86 DỪNG: DrgGroupByXls (cần file upload thật) — không hàm, không route.
  */
 
-/** AppId MRQC đã đăng ký friend → API.Manage (Sys_Auth_AppFriend zt=1, đã verify ở probe). */
-export const MANAGE_APP_ID = 'MRQC';
+/** AppId BFF His.NextJS — friend → API.Manage (Sys_Auth_AppFriend zt=1, parent đăng ký 2026-12-13 theo lệnh user; trước đây mượn tạm 'MRQC'). */
+export const MANAGE_APP_ID = 'His.NextJS';
 /** Target token cho WebAPI.Manage. */
 export const MANAGE_TOKEN_TARGET = 'API.Manage';
 /** Tổ chức demo — giá trị mặc định đã probe (dùng khi session thiếu TopOrganizeId). */

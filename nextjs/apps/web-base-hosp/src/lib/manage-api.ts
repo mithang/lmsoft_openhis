@@ -54,8 +54,8 @@ import { authCenterUrl, manageApiUrl } from './env';
  *   `ChargeCategory/Get` — scaffold hardcode "value1"/"value2", không đọc DB.
  */
 
-/** AppId đã verify cho target API.Manage (tái dùng tạm — xem ghi chú đầu file). */
-export const MANAGE_APP_ID = 'PDS';
+/** AppId BFF His.NextJS — friend → API.Manage (Sys_Auth_AppFriend zt=1, parent đăng ký 2026-12-13 theo lệnh user; trước đây mượn tạm 'PDS'). */
+export const MANAGE_APP_ID = 'His.NextJS';
 /** Target token cho WebAPI.Manage. */
 export const MANAGE_TOKEN_TARGET = 'API.Manage';
 /** Tổ chức demo — fallback khi session thiếu TopOrganizeId. */

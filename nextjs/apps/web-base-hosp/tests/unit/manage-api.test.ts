@@ -133,7 +133,7 @@ describe('manage-api schema (fixture thật đã probe)', () => {
 describe('manage-api hàm thuần', () => {
   it('manageEnvelope: AppId PDS + OrganizeId + Timestamp yyyy-MM-dd HH:mm:ss + Data', () => {
     const env = manageEnvelope({}, '6d5752a7-234a-403e-aa1c-df8b45d3469f');
-    expect(env.AppId).toBe('PDS');
+    expect(env.AppId).toBe('His.NextJS');
     expect(env.OrganizeId).toBe('6d5752a7-234a-403e-aa1c-df8b45d3469f');
     expect(env.Timestamp).toMatch(/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/);
     expect(env.Data).toEqual({});

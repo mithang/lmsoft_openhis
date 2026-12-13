@@ -27,8 +27,8 @@ import { decodeJwtExp } from './user-token';
  * KHÔNG có hàm vật tư ở đây, không bịa dữ liệu.
  */
 
-/** AppId MRQC đã đăng ký friend → API.Manage (Sys_Auth_AppFriend zt=1, đã verify ở probe dot-62). Base Web chưa có friend row — xem báo cáo vòng, chờ parent quyết. */
-export const MANAGE_APP_ID = 'MRQC';
+/** AppId BFF His.NextJS — friend → API.Manage (Sys_Auth_AppFriend zt=1, parent đăng ký 2026-12-13 theo lệnh user; F-BW-3 xong: trước đây mượn tạm 'MRQC'). */
+export const MANAGE_APP_ID = 'His.NextJS';
 /** Target token cho WebAPI.Manage. */
 export const MANAGE_TOKEN_TARGET = 'API.Manage';
 /** Tổ chức demo — giá trị mặc định đã probe (dùng khi session thiếu TopOrganizeId). */

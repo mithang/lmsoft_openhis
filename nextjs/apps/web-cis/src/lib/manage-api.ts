@@ -42,8 +42,8 @@ import { decodeJwtExp } from './user-token';
  *   0 dòng demo+STG ("Không tìm thấy báo cáo xét nghiệm").
  */
 
-/** AppId CIS đã verify: POST 8015 /api/Auth/GetAppToken {AppId:"CIS", Data:"API.Manage"} → code 10000. */
-export const MANAGE_APP_ID = 'CIS';
+/** AppId BFF His.NextJS — friend → API.Manage (Sys_Auth_AppFriend zt=1, parent đăng ký 2026-12-13 theo lệnh user; trước đây mượn tạm 'CIS'). */
+export const MANAGE_APP_ID = 'His.NextJS';
 /** Target token cho WebAPI.Manage. */
 export const MANAGE_TOKEN_TARGET = 'API.Manage';
 /** Tổ chức demo — giá trị mặc định đã probe (dùng khi session thiếu TopOrganizeId). */
