@@ -1,0 +1,19 @@
+{
+  "base": "http://127.0.0.1:3528",
+  "results": [
+    {
+      "file": "01-desktop.png",
+      "viewport": "1440x900",
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "overflow": 0
+    },
+    {
+      "file": "02-mobile.png",
+      "viewport": "390x844",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "overflow": 0
+    }
+  ]
+}

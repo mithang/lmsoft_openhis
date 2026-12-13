@@ -5,8 +5,10 @@
  * probe trực tiếp khi tải trang.
  *
  * Phân loại theo nơi đọc dữ liệu thật trong code Sett Web .NET:
- * - BLOCKED-JWT: dữ liệu qua BaseAPI 7001, cần JWT (menu/tổ chức/khoa/người
- *   dùng/thông tin người dùng; UALogin nhận phiên SSO). Sett Web KHÔNG gọi
+ * - BLOCKED-JWT: dữ liệu qua BaseAPI 7001, cần JWT (menu/tổ chức/người
+ *   dùng/thông tin người dùng; UALogin nhận phiên SSO). Khoa/phòng KHÔNG
+ *   còn chặn từ dot-79 (#77): GetsysDepartList đọc được bằng app-token
+ *   AuthCenter (không cần JWT user) — xem /api/danh-muc/khoa. Sett Web KHÔNG gọi
  *   Sett.API (grep SiteSettAPIHelper/GetTokenFromApi = 0 kết quả) — dữ liệu
  *   viện phí không đi qua Sett.API ở bản .NET.
  * - BLOCKED-NO-API: dữ liệu qua domain service/repo của Sett Web 5221 đọc thẳng
@@ -48,7 +50,8 @@ const WRITE_UNLOCK = 'Ghi đơn / thanh toán tiền thật qua Sett.API: cần 
 export const BLOCKED_INTEGRATIONS: BlockedIntegration[] = [
   { id: 'menu', name: 'Menu theo vai trò', endpoint: 'POST api/system/GetMenuList', kind: 'BLOCKED-JWT', unlock: JWT_UNLOCK },
   { id: 'orgs', name: 'Tổ chức', endpoint: 'POST api/organize/OrgList', kind: 'BLOCKED-JWT', unlock: JWT_UNLOCK },
-  { id: 'departments', name: 'Khoa / Phòng', endpoint: 'POST api/organize/GetsysDepartList', kind: 'BLOCKED-JWT', unlock: JWT_UNLOCK },
+  { id: 'bed-occupancy-pct', name: '% lấp đầy giường / tổng số giường / trạng thái giường', endpoint: 'Không có endpoint đọc trạng thái giường / tổng số giường trong BaseAPI 7001 (ISysWardBedRepo chỉ có ghi SubmitForm/DeleteForm/UpdateOccupyByCode) và HOSP.API 5333 chỉ có POST Ward/UpdateBedOccupy (ghi) — xem dot-78', kind: 'BLOCKED-NO-API', unlock: 'Cần endpoint đọc mới (quyết vendor / thêm endpoint đọc xt_cw) hoặc quyết dùng dữ liệu DB trực tiếp — dashboard #77 chỉ đếm giường đang có BN từ InHosPatientQuery, KHÔNG tính % lấp đầy, KHÔNG hiện giường trống giả.' },
+  { id: 'drug-expiry', name: 'Thuốc sắp hết hạn (#82)', endpoint: 'Không có endpoint đọc hạn dùng thuốc trong BaseAPI 7001 / Sett.API 7002 đã rà soát', kind: 'BLOCKED-NO-API', unlock: 'Chờ #82 có nguồn dữ liệu hạn dùng (endpoint mới hoặc DB trực tiếp) — panel "Thuốc sắp hết hạn" trên /dashboard-van-hanh ghi rõ chưa có dữ liệu, không hiện danh sách giả.' },
   { id: 'users', name: 'Người dùng', endpoint: 'POST api/sysuser/GetSysUserPage', kind: 'BLOCKED-JWT', unlock: JWT_UNLOCK },
   { id: 'user-info', name: 'Thông tin người dùng (vai trò/khoa)', endpoint: 'POST api/login/GetUserInfo + BuildLoginStatusOpr', kind: 'BLOCKED-JWT', unlock: JWT_UNLOCK },
   { id: 'sett-reminder', name: 'Nhắc hẹn tự động (SMS / email / push)', endpoint: 'Không có endpoint gửi SMS/email/push nào trong 8 endpoint đọc Sett.API 7002 + 3 endpoint AllowAnonymous BaseAPI 7001 đã rà soát (xem RESEARCH-FEATURES-2-2026-12-12.md §3 #10)', kind: 'BLOCKED-NO-API', unlock: 'Cần hạ tầng gửi tin (SMS/email/push) + endpoint nhắc hẹn riêng — chờ quyết riêng, tách khỏi quyết mở khóa ghi; vòng này chỉ xem lịch, không gửi nhắc hẹn giả.' },

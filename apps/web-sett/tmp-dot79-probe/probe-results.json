@@ -1,0 +1,160 @@
+{
+  "probe": "dot-79",
+  "ts": "2026-12-13T00:55:15.432495+00:00",
+  "demo_organize_id": "6d5752a7-234a-403e-aa1c-df8b45d3469f",
+  "endpoints": {
+    "OutPatientRegistrationQuery": {
+      "url": "http://127.0.0.1:7002/api/Patient/OutPatientRegistrationQuery",
+      "auth": "none",
+      "http_status": 200,
+      "code": 10000,
+      "msg": "",
+      "rows": null
+    },
+    "InHosPatientQuery": {
+      "url": "http://127.0.0.1:7002/api/PatientAnon/InHosPatientQuery",
+      "auth": "none",
+      "http_status": 200,
+      "code": 10000,
+      "msg": "",
+      "rows": 1,
+      "sample_keys": [
+        "bqmc",
+        "brxzmc",
+        "cw",
+        "cyrq",
+        "kh",
+        "nl",
+        "ryrq",
+        "xb",
+        "xm",
+        "zybz",
+        "zyh",
+        "zyts"
+      ],
+      "sample": {
+        "zyh": "01000",
+        "bqmc": "Khu 1 Khoa Noi",
+        "cw": "01",
+        "ryrq": "2024-10-16 16:28:56",
+        "cyrq": "2024-10-24 00:00:00",
+        "zyts": 8,
+        "zybz": "3"
+      },
+      "crosscheck_zyh01000_same_rows": true
+    },
+    "InHosPatientQuery_zyh01000": {
+      "url": "http://127.0.0.1:7002/api/PatientAnon/InHosPatientQuery",
+      "auth": "none",
+      "http_status": 200,
+      "code": 10000,
+      "msg": "",
+      "rows": 1,
+      "sample_keys": [
+        "bqmc",
+        "brxzmc",
+        "cw",
+        "cyrq",
+        "kh",
+        "nl",
+        "ryrq",
+        "xb",
+        "xm",
+        "zybz",
+        "zyh",
+        "zyts"
+      ],
+      "sample": {
+        "zyh": "01000",
+        "bqmc": "Khu 1 Khoa Noi",
+        "cw": "01",
+        "ryrq": "2024-10-16 16:28:56",
+        "cyrq": "2024-10-24 00:00:00",
+        "zyts": 8,
+        "zybz": "3"
+      }
+    },
+    "GetMediUsageList": {
+      "url": "http://127.0.0.1:7001/api/system/GetMediUsageList",
+      "auth": "none",
+      "http_status": 200,
+      "bus_code": 10000,
+      "rows": 43
+    },
+    "GetDrugFormulationUsageList": {
+      "url": "http://127.0.0.1:7001/api/system/GetDrugFormulationUsageList",
+      "auth": "none",
+      "http_status": 200,
+      "bus_code": 10000,
+      "rows": 36
+    },
+    "GetsysDepartList_no_token": {
+      "url": "http://127.0.0.1:7001/api/organize/GetsysDepartList",
+      "auth": "none",
+      "http_status": 200,
+      "http_status_field": null,
+      "bus_code": null,
+      "message": null
+    },
+    "GetAppToken_HisNextJS_HIS_BaseAPI": {
+      "url": "http://127.0.0.1:8015/api/Auth/GetAppToken",
+      "http_status": 200,
+      "token_obtained": false,
+      "bus_code": 10000
+    },
+    "InHosBillUnpaid": {
+      "url": "http://127.0.0.1:7002/api/PatientAnon/InHosBillUnpaid",
+      "auth": "none",
+      "http_status": 200,
+      "code": 40004,
+      "msg": "Thông tin quan trọng không được để trống",
+      "rows": null
+    },
+    "OrderQuery": {
+      "url": "http://127.0.0.1:7002/api/OrderCenter/OrderQuery",
+      "auth": "none",
+      "http_status": 200,
+      "code": 40004,
+      "msg": "Thông tin khám bệnh không được để trống",
+      "rows": null
+    },
+    "OutpatRegRecord_mzh2410120860003": {
+      "url": "http://127.0.0.1:7002/api/PatientAnon/OutpatRegRecord",
+      "auth": "none",
+      "http_status": 200,
+      "code": 10000,
+      "msg": "",
+      "rows": 1,
+      "sample_keys": [
+        "ScheduId",
+        "blh",
+        "brxz",
+        "ckf",
+        "gbf",
+        "ghf",
+        "ghly",
+        "ghnm",
+        "ghrq",
+        "ghzt",
+        "jsrq",
+        "kh",
+        "ks",
+        "mjzbz",
+        "mzh",
+        "patid",
+        "xb",
+        "xm",
+        "ys",
+        "zlf"
+      ],
+      "sample": {
+        "mzh": "2410120860003"
+      },
+      "fee_sums": {
+        "ghf": 0.0,
+        "zlf": 15.0,
+        "total": 15.0
+      }
+    }
+  }
+}
