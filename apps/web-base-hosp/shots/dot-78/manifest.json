@@ -1,0 +1,49 @@
+{
+  "dot": "dot-78",
+  "page": "/thanh-toan/giuong-benh",
+  "base": "http://127.0.0.1:3527",
+  "shots": [
+    {
+      "file": "01-desktop-mac-dinh.png",
+      "viewport": "1440x900",
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "overflow": 0
+    },
+    {
+      "file": "02-desktop-chon-giuong-01.png",
+      "viewport": "1440x900",
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "overflow": 0
+    },
+    {
+      "file": "03-desktop-cho-xep-giuong.png",
+      "viewport": "1440x900",
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "overflow": 0
+    },
+    {
+      "file": "04-mobile-mac-dinh.png",
+      "viewport": "390x844",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "overflow": 0
+    },
+    {
+      "file": "05-mobile-chon-giuong-01.png",
+      "viewport": "390x844",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "overflow": 0
+    },
+    {
+      "file": "06-mobile-cho-xep-giuong.png",
+      "viewport": "390x844",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "overflow": 0
+    }
+  ]
+}

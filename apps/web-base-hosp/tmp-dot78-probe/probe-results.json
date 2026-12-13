@@ -1,0 +1,233 @@
+{
+  "probe": "dot-78",
+  "ts": "2026-12-13T00:28:39.453034+00:00",
+  "demo_organize_id": "6d5752a7-234a-403e-aa1c-df8b45d3469f",
+  "endpoints": {
+    "GetsysPatiAreaList_no_token": {
+      "url": "http://127.0.0.1:7001/api/organize/GetsysPatiAreaList",
+      "auth": "none",
+      "http_status": 200,
+      "bus_code": null,
+      "bus_msg": null,
+      "http_status_field": 401,
+      "message": "Xác thực token thất bại:",
+      "rows": 0,
+      "verdict": "GATE-401-CONFIRMED",
+      "note": "HTTP 200 nhưng envelope HttpStatus=401, BusData=null (PascalCase keys — script đọc camelCase nên null)."
+    },
+    "GetAppToken_HisNextJS_HIS_BaseAPI": {
+      "url": "http://127.0.0.1:8015/api/Auth/GetAppToken",
+      "http_status": 200,
+      "token_obtained": true,
+      "bus_code": 10000,
+      "bus_msg": "",
+      "http_status_field": null,
+      "token_claims": {
+        "aud": "HIS.BaseAPI",
+        "iss": "Newtouch.OpenHIS",
+        "exp": 1797125320,
+        "exp_iso": "2026-12-13T01:28:40+00:00",
+        "has_user_claims": true
+      }
+    },
+    "GetsysPatiAreaList": {
+      "url": "http://127.0.0.1:7001/api/organize/GetsysPatiAreaList",
+      "auth": "app-token",
+      "http_status": 200,
+      "rows": 3,
+      "verdict": "PASS",
+      "bus_code": 10000,
+      "bus_msg": "",
+      "http_status_field": 200,
+      "sample_keys": [
+        "bqCode",
+        "bqId",
+        "bqmc",
+        "organizeId",
+        "py",
+        "zt"
+      ],
+      "sample": [
+        {
+          "bqId": 1,
+          "bqCode": "00000012",
+          "bqmc": "Khu 1 Khoa Noi",
+          "organizeId": "6d5752a7-234a-403e-aa1c-df8b45d3469f",
+          "py": "NKyiBQ",
+          "zt": "1"
+        },
+        {
+          "bqId": 2,
+          "bqCode": "00000014",
+          "bqmc": "Khu 1 Khoa Ngoai",
+          "organizeId": "6d5752a7-234a-403e-aa1c-df8b45d3469f",
+          "py": "WKyiBQ",
+          "zt": "1"
+        }
+      ]
+    },
+    "GetsysWardDeptRelation": {
+      "url": "http://127.0.0.1:7001/api/organize/GetsysWardDeptRelation",
+      "auth": "app-token",
+      "http_status": 200,
+      "rows": 4,
+      "verdict": "PASS",
+      "bus_code": 10000,
+      "bus_msg": "",
+      "http_status_field": 200,
+      "sample_keys": [
+        "bq",
+        "bqmc",
+        "bqpy",
+        "ks",
+        "ksmc",
+        "kspy"
+      ],
+      "sample": [
+        {
+          "ks": "KS09",
+          "ksmc": "Khoa Noi tru tong hop",
+          "kspy": null,
+          "bq": "00000012",
+          "bqmc": "Khu 1 Khoa Noi",
+          "bqpy": null
+        },
+        {
+          "ks": "KS01",
+          "ksmc": "Khoa Noi",
+          "kspy": null,
+          "bq": "00000012",
+          "bqmc": "Khu 1 Khoa Noi",
+          "bqpy": null
+        }
+      ]
+    },
+    "InHosPatientQuery_all": {
+      "url": "http://127.0.0.1:7002/api/PatientAnon/InHosPatientQuery",
+      "auth": "none-tokenless",
+      "http_status": 200,
+      "rows": 1,
+      "code": 10000,
+      "msg": "",
+      "sample_keys": [
+        "bqmc",
+        "brxzmc",
+        "cw",
+        "cyrq",
+        "kh",
+        "nl",
+        "ryrq",
+        "xb",
+        "xm",
+        "zybz",
+        "zyh",
+        "zyts"
+      ],
+      "sample_redacted": [
+        {
+          "zyh": "01000",
+          "xb": "1",
+          "zybz": "3",
+          "brxzmc": "Tu chi tra",
+          "kh": "10000",
+          "nl": "25岁",
+          "cw": "01",
+          "ryrq": "2024-10-16 16:28:56",
+          "cyrq": "2024-10-24 00:00:00",
+          "bqmc": "Khu 1 Khoa Noi",
+          "zyts": 8
+        }
+      ],
+      "verdict": "PASS"
+    },
+    "InHosPatientQuery_zyh01000_control": {
+      "url": "http://127.0.0.1:7002/api/PatientAnon/InHosPatientQuery",
+      "auth": "none-tokenless",
+      "http_status": 200,
+      "rows": 1,
+      "code": 10000,
+      "msg": "",
+      "sample_keys": [
+        "bqmc",
+        "brxzmc",
+        "cw",
+        "cyrq",
+        "kh",
+        "nl",
+        "ryrq",
+        "xb",
+        "xm",
+        "zybz",
+        "zyh",
+        "zyts"
+      ],
+      "sample_redacted": [
+        {
+          "zyh": "01000",
+          "xb": "1",
+          "zybz": "3",
+          "brxzmc": "Tu chi tra",
+          "kh": "10000",
+          "nl": "25岁",
+          "cw": "01",
+          "ryrq": "2024-10-16 16:28:56",
+          "cyrq": "2024-10-24 00:00:00",
+          "bqmc": "Khu 1 Khoa Noi",
+          "zyts": 8
+        }
+      ],
+      "verdict": "PASS"
+    }
+  },
+  "code_grep": {
+    "hosp_api_ward_controller": "Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.API/Controllers/WardController.cs — CHI 1 action: POST api/Ward/UpdateBedOccupy (GHI, UpdateOccupyByCode). KHONG co endpoint doc trang thai giuong/tong so giuong.",
+    "baseapi_controllers": "grep WardBed|SysWard trong HIS.BaseAPI/Controllers: KHONG co endpoint doc giuong nao (chi OrgServiceController dung _sysWardDmnService cho GetsysPatiAreaList/GetsysWardDeptRelation).",
+    "isyswardbedrepo": "ISysWardBedRepo chi co SubmitForm/DeleteForm/UpdateOccupyByCode — toan GHI, khong co ham doc.",
+    "syswardbedentity": "SysWardBedEntity -> bang xt_cw; field sfzy bool? (Co bi chiem khong), bqCode, cwCode, cwmc, bfCode, cwlx, zt.",
+    "baseapi_orgservice": "OrgServiceController.GetsysPatiAreaList -> GetbqList(OrganizeId); GetsysWardDeptRelation -> GetWardbyDept(OrganizeId, null, null) — xac nhan bug vendor: khong nhan DeptId."
+  },
+  "db_crosscheck_sqlcmd_readonly": {
+    "db": "NewtouchHIS_Base",
+    "organize_id": "6d5752a7-234a-403e-aa1c-df8b45d3469f",
+    "xt_bq_zt1": 3,
+    "xt_bq_rows": [
+      [
+        "00000012",
+        "Khu 1 Khoa Noi",
+        "1"
+      ],
+      [
+        "00000014",
+        "Khu 1 Khoa Ngoai",
+        "1"
+      ],
+      [
+        "00000015",
+        "Khu 1 Khoa Y hoc co truyen",
+        "1"
+      ]
+    ],
+    "xt_cw_total": 20,
+    "xt_cw_zt1": 20,
+    "xt_cw_by_bq": [
+      {
+        "bqCode": "00000012",
+        "beds": 8,
+        "sfzy_1": 0
+      },
+      {
+        "bqCode": "00000014",
+        "beds": 4,
+        "sfzy_1": 0
+      },
+      {
+        "bqCode": "00000015",
+        "beds": 8,
+        "sfzy_1": 0
+      }
+    ],
+    "ward_dept_relation_table": "NOT-LOCATED — implementation GetWardbyDept khong co trong cay source (referenced lib); khong doi chieu DB duoc; live 4 dong khop dot-55.",
+    "inconsistency_flag": "InHosPatientQuery tra 1 BN o giuong 01/khu 00000012, nhung xt_cw.sfzy=1 = 0 o moi khu. BN duy nhat co cyrq=2024-10-24 (da co ngay xuat vien) va zybz=3 (y nghia chua xac minh — khong suy dien). Du lieu chiem giuong tren demo khong nhat quan giua Sett.API va xt_cw.sfzy."
+  },
+  "logins_used": 0
+}

@@ -32,10 +32,10 @@ chung cho cả Base) — con số này **đúng cho riêng project HOSP** (72 fi
 
 | Trạng thái | Số action | Nghĩa |
 |---|---:|---|
-| DONE | **9** | Làm được thật qua BFF AllowAnonymous hoặc trang tĩnh / trang lỗi |
-| SHELL | **199** | Có trang Next.js shell (form đúng trường gốc, submit hiện chặn thật, không dữ liệu giả) |
+| DONE | **11** | Làm được thật qua BFF AllowAnonymous hoặc trang tĩnh / trang lỗi |
+| SHELL | **197** | Có trang Next.js shell (form đúng trường gốc, submit hiện chặn thật, không dữ liệu giả) |
 | BLOCKED-JWT | **2** | `Login/UALogin`, `Login/GetUALoginAddres` — cần JWT/token SSO |
-| BLOCKED-NO-API | **286** | Đọc/ghi DB trực tiếp qua repository/domain service trong HOSP .NET 5233, không có endpoint API cho BFF |
+| BLOCKED-NO-API | **285** | Đọc/ghi DB trực tiếp qua repository/domain service trong HOSP .NET 5233, không có endpoint API cho BFF |
 | HARD-BAN | **4** | Không bao giờ gọi: `GetAuthCode` (captcha tắt → 404), `Home/GetNewFieldUniqueValue` (ghi DB Sett live), `SysChargeItem/YibaoUploadApi`, `SysMedicine/YibaoUploadApi` (gọi API BHYT ngoài) |
 
 Quy tắc phân loại (giống các vòng trước): action trả view (`Index`/`Form`/`Details`
@@ -47,7 +47,7 @@ nhưng **57 action trong số đó không có file `.cshtml` cùng tên** (chủ
 ModuleButton, Role, Staff, User) nên trong .NET chúng sẽ lỗi lookup view khi gọi.
 Xem danh sách ở §4.6 — đây là khiếm khuyết của code gốc, không phải của inventory.
 
-### DONE (9)
+### DONE (11)
 - `Login/Index`, `Login/CheckLogin` (BFF CheckPwd, AppId `newtouch.base.web`),
   `Login/OutLogin`, `Login/ReturnSSOHome` (redirect về SSOHomeHost đã cấu hình,
   fallback về `/login`), `Login/GetWebClientIp` (đọc `X-Forwarded-For` rồi
@@ -55,6 +55,16 @@ Xem danh sách ở §4.6 — đây là khiếm khuyết của code gốc, không
 - `Home/About` (trang tĩnh `/gioi-thieu`).
 - `Error/HttpError`, `Error/NotFound`, `Error/Forbidden` (`error.tsx` /
   `not-found.tsx`).
+- `SysWardBed/Index` + `SysWardBed/GetGridJson` (dot-78, `/thanh-toan/giuong-benh`):
+  trang sơ đồ giường chỉ-đọc thật — khu bệnh qua BaseAPI `GetsysPatiAreaList`
+  (app-token AuthCenter His.NextJS → HIS.BaseAPI, 3 khu), quan hệ khoa–khu qua
+  `GetsysWardDeptRelation` (4 dòng, không lọc DeptId), BN nội trú + giường đang
+  dùng qua Sett.API `InHosPatientQuery` (tokenless, demo 1 BN zyh 01000, giường 01).
+  `Form`/`Details` vẫn SHELL; `GetFormJson`/`GetWardBindSelect`/`SubmitForm`/
+  `DeleteForm` vẫn BLOCKED-NO-API (ghi chờ quyết #1). **Không có endpoint đọc
+  trạng thái giường / tổng số giường** (HOSP.API `WardController` chỉ có
+  `UpdateBedOccupy` ghi; BaseAPI không có endpoint đọc giường) — UI chỉ hiện
+  giường đang có BN, không bịa tổng số, không tính % chiếm.
 
 ### BLOCKED-JWT (2)
 - `Login/UALogin` — CÓ action thật, mint trực tiếp từ Redis (đọc token SSO trong
@@ -84,7 +94,7 @@ Xem danh sách ở §4.6 — đây là khiếm khuyết của code gốc, không
 | `MedicineStorageIOMode` | `Query` | BLOCKED-JWT (`[DefaultAuthorize]`) |
 | `MedicineSupplier` | `Query` | BLOCKED-JWT (`[DefaultAuthorize]`) |
 | `Notice` | `Get`, `SendNoticeToUser` | BLOCKED-JWT (`[DefaultAuthorize]`) — BFF `/api/hosp/notice` trả 503 BLOCKED-JWT |
-| `Ward` | `UpdateBedOccupy` | BLOCKED-JWT (`[DefaultAuthorize]`) |
+| `Ward` | `UpdateBedOccupy` | BLOCKED-JWT (`[DefaultAuthorize]`) — ghi, chờ quyết #1 (không gọi ở dot-78). KHÔNG có endpoint đọc trạng thái giường / tổng số giường trong HOSP.API hay BaseAPI — phần đọc của sơ đồ giường đi qua BaseAPI `GetsysPatiAreaList`/`GetsysWardDeptRelation` + Sett.API `InHosPatientQuery` (DONE dot-78, xem §3 SysWardBed). |
 
 HOSP.API đang SHED (không chạy trên VM). Kể cả khi chạy lại, BFF vẫn cần token
 qua `Auth/GetToken` (app đã đăng ký) — cùng họ blocker JWT, không tự mint.
@@ -152,11 +162,11 @@ BLOCKED-JWT / BLOCKED-NO-API / HARD-BAN.
 | SysNation | 6 | 0 | 3 | 0 | 3 | 0 | `/du-lieu-co-ban/dan-toc` |
 | SysNationality | 6 | 0 | 3 | 0 | 3 | 0 | `/du-lieu-co-ban/quoc-tich` |
 | SysTCMSyndrome | 6 | 0 | 3 | 0 | 3 | 0 | `/du-lieu-co-ban/chung-hau-dong-y` |
-| SysWardBed | 8 | 0 | 3 | 0 | 5 | 0 | `/thanh-toan/giuong-benh` |
+| SysWardBed | 8 | 2 | 1 | 0 | 4 | 0 | `/thanh-toan/giuong-benh` |
 | SysWardRoom | 7 | 0 | 3 | 0 | 4 | 0 | `/thanh-toan/phong-benh` |
 | User | 20 | 0 | 8 | 0 | 12 | 0 | `/to-chuc/nguoi-dung` |
 | Ward | 7 | 0 | 3 | 0 | 4 | 0 | `/thanh-toan/khu-phong` |
-| **Tổng** | **500** | **9** | **199** | **2** | **286** | **4** | **59 route Next.js** |
+| **Tổng** | **500** | **11** | **197** | **2** | **285** | **4** | **59 route Next.js** |
 
 ## §4. Phát hiện đối chiếu (ghi đúng trạng thái, không tự sửa logic .NET)
 
@@ -266,6 +276,9 @@ thực tế phụ thuộc area routing của .NET — không tự kết luận f
 | `POST /api/auth/login` | BaseAPI `CheckPwd` (AppId `newtouch.base.web`) | DONE — 200 khi đúng mật khẩu |
 | `GET /api/auth/session`, `POST /api/auth/logout` | Session BFF httpOnly, sliding 30 phút | DONE |
 | `GET /api/drug-usage`, `GET /api/drug-formulations` | `GetMediUsageList`, `GetDrugFormulationUsageList` | DONE — dữ liệu thật (43 / 36 mục) |
+| `GET /api/danh-muc/khu-benh` | BaseAPI `GetsysPatiAreaList` (app-token His.NextJS → HIS.BaseAPI) | DONE dot-78 — dữ liệu thật (3 khu) |
+| `GET /api/danh-muc/khu-theo-khoa` | BaseAPI `GetsysWardDeptRelation` (app-token His.NextJS → HIS.BaseAPI) | DONE dot-78 — dữ liệu thật (4 dòng; không lọc DeptId — lệch vendor) |
+| `GET /api/noi-tru/benh-nhan` | Sett.API `InHosPatientQuery` (tokenless) | DONE dot-78 — dữ liệu thật (demo 1 BN zyh 01000, giường 01; 40004 → rỗng) |
 | `GET /api/connection-status` | Probe live 5 endpoint JWT | DONE — 200, 5/5 blocked với lỗi 401 thật |
 | `GET /api/menu` | `POST api/system/GetMenuList` | 503 BLOCKED-JWT (không cookie → 401) |
 | `GET /api/hosp/notice` | HOSP.API `Notice/Get` `[DefaultAuthorize]` | 503 BLOCKED-JWT |

@@ -1,0 +1,21 @@
+{
+  "endpoint": "InHosPatientQuery",
+  "organize_id": "6d5752a7-234a-403e-aa1c-df8b45d3469f",
+  "count": 1,
+  "rows": [
+    {
+      "zyh": "01000",
+      "xm": "阿炳",
+      "xb": "1",
+      "zybz": "3",
+      "brxzmc": "Tu chi tra",
+      "kh": "10000",
+      "nl": "25岁",
+      "cw": "01",
+      "ryrq": "2024-10-16 16:28:56",
+      "cyrq": "2024-10-24 00:00:00",
+      "bqmc": "Khu 1 Khoa Noi",
+      "zyts": 8
+    }
+  ]
+}
