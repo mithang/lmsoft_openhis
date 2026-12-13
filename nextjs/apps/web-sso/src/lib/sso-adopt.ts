@@ -153,3 +153,31 @@ export function resolveAdoptTarget(next: string | null | undefined): string {
   if (!next.startsWith('/') || next.startsWith('//') || next.includes('\\')) return '/';
   return next;
 }
+
+/**
+ * Dích adopt lấy từ request — theo thứ tự: query `next`, rồi `next` trong
+ * URL thô, rồi header `x-adopt-next` do middleware đặt. Cả ba đều qua
+ * resolveAdoptTarget (chống open-redirect).
+ *
+ * Bối cảnh (parent verify 2026-12-13): middleware rewrite sang
+ * `/api/auth/sso-adopt?next=<đường gốc>` làm mất `next` ở
+ * `req.nextUrl.searchParams` — deep link rơi về `/` trên cả web-sso
+ * (/workspace) và web-cis (/dang-ky-kham), dù gọi thẳng adopt URL với
+ * `?next=` thì giữ đúng. URL thô + header là hai kênh dự phòng độc lập
+ * với cơ chế rewrite của Next.js.
+ */
+export function adoptTargetFromRequest(req: {
+  nextUrl: { searchParams: URLSearchParams };
+  url: string;
+  headers: { get(name: string): string | null };
+}): string {
+  const fromNextUrl = req.nextUrl.searchParams.get('next');
+  if (fromNextUrl) return resolveAdoptTarget(fromNextUrl);
+  try {
+    const fromRawUrl = new URL(req.url).searchParams.get('next');
+    if (fromRawUrl) return resolveAdoptTarget(fromRawUrl);
+  } catch {
+    // URL thô không parse được — rơi xuống header.
+  }
+  return resolveAdoptTarget(req.headers.get('x-adopt-next'));
+}
