@@ -50,7 +50,7 @@ HARD-BAN, không gọi .NET, không ghi file; nút “Xuất” trên giao diệ
 | # | Action .NET | Route Next.js | Trạng thái | Ghi chú |
 |---|---|---|---|---|
 | 1 | `GET Login/Index` | `/login` | **DONE** | Form đăng nhập → BFF `POST /api/auth/login` → BaseAPI `CheckPwd` (AllowAnonymous, `AppId=MR`). Session BFF httpOnly, sliding 30 phút (chỉ danh tính đã verify Id/Account/TopOrganizeId — không bịa vai trò/khoa vì `BuildLoginStatusOpr` cần JWT). |
-| 2 | `Login/UALogin?access_token=&returnUrl=` | — (không có route riêng) | **BLOCKED-JWT** | Khác MRQC/SSO: MRMS **có** `UALogin` thật (NX16-001, mint trực tiếp từ Redis như HOSP). Nhưng nhận phiên SSO về Next.js vẫn cần `GetUserInfo` (JWT) để xác thực token — trang `/login` chỉ link sang SSO .NET 5208 và ghi rõ phải đăng nhập lại bằng form, theo mẫu Phase 0. |
+| 2 | `Login/UALogin?access_token=&returnUrl=` | BFF `GET /api/auth/sso-adopt?next=...` | **DONE** (dot-92, theo mẫu dot-84 + fix deep link dot-91) | MRMS **có** `UALogin` thật (NX16-001, `LoginController.cs`: đọc `RedisHelper.GetString(access_token)`, từ chối `SIDELINED`, mint trực tiếp từ Redis như HOSP). Next.js nhận phiên SSO đã đăng nhập: middleware rewrite sang `/api/auth/sso-adopt` khi có cookie SSO (kèm header `x-adopt-next` giữ deep link, fix dot-91), route đọc Redis `OHIS:<token>`, từ chối `SIDELINED`, refresh TTL 30 phút, mint session BFF. Ghi chú cũ "cần GetUserInfo (JWT), BLOCKED-JWT" là **sai** — đã đính chính trong vòng này (như dot-90/91). |
 
 ### 1.2 `HomeController`
 
