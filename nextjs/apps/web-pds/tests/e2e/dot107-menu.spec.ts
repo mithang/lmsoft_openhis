@@ -86,7 +86,7 @@ test.describe('dot-107 #59 — BFF menu thật PDS', () => {
   // Test không-cookie nằm ở file riêng dot107-menu-anon.spec.ts (chạy được
   // không cần mật khẩu — beforeAll ở file này skip toàn bộ khi thiếu env).
 
-  test.skip('sidebar hiện đúng 93 mục thật (chờ parent nối <RealMenu /> vào Shell lúc merge)', async ({ browser }) => {
+  test('sidebar hiện đúng 93 mục thật (parent đã nối <RealMenu /> vào Shell lúc merge)', async ({ browser }) => {
     test.setTimeout(180_000);
     const { context, page } = await authedPage(browser);
     try {
