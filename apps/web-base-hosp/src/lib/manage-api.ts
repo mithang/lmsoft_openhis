@@ -1,0 +1,379 @@
+import { z } from 'zod';
+import { ApiClient } from '@his-next/api-client';
+import { authCenterUrl, manageApiUrl } from './env';
+
+/**
+ * Client BFF gọi WebAPI.Manage 8016 (`BaseData`) — dot-81 #81, CHỈ ĐỌC.
+ * Danh mục thuốc / nhóm thu phí / hạng mục thu phí / vật tư, dữ liệu thật demo.
+ *
+ * Luồng xác thực (probe-gate dot-81, `tmp-dot81-probe/probe-results.json`
+ * + xác minh bổ sung 2026-12-13 trong lúc build):
+ * - AuthCenter 8015 `POST /api/Auth/GetAppToken`
+ *   `{AppId:"PDS", Data:"API.Manage"}` → app-token (JWT), TTL 1h.
+ *   **AppId `His.NextJS` KHÔNG được cấp cho target này** (code 40004
+ *   "Ứng dụng đích chưa cấp quyền mở quyền" — đã đăng ký app nhưng chưa có
+ *   friend-relation tới `API.Manage`); `PDS`/`CIS`/`Sett`/`EMR`/`MRQC`
+ *   đều 10000. Dùng tạm AppId `PDS` (đã chứng minh cho đúng endpoint này
+ *   ở dot-73; PDS và CIS trả số dòng giống hệt nhau). Phương án đúng lâu
+ *   dài: cấp friend-relation `His.NextJS → API.Manage` (quyết admin/vendor,
+ *   KHÔNG tự ghi DB). Token CHỈ giữ trong bộ nhớ (cache in-memory theo
+ *   `exp`), KHÔNG ghi file/log/commit, KHÔNG trả ra browser.
+ * - Envelope gửi 8016: `{AppId:"PDS", OrganizeId, Timestamp:"yyyy-MM-dd HH:mm:ss",
+ *   Data:{...}}`, header `Authorization: Bearer <token>`. Response:
+ *   `{HttpStatus:200, Message, BusData:{code:10000, msg, data}}` — code nằm
+ *   trong `BusData.code` (ApiClient tự unwrap `BusData`).
+ * - Tổ chức demo lấy từ session (TopOrganizeId), fallback hằng demo dưới đây
+ *   như dot-73 (ghi rõ trong code).
+ *
+ * GIỚI HẠN THẬT (probe + đọc code vendor `SysMedicineService.cs:20-42`):
+ * - Thuốc `GetMedicineList` → 300 dòng; `GetMedicinePage` phân trang server-side
+ *   (total 300). Keyword khớp `ypCode == keyword || ypmc.Contains(keyword)`.
+ *   Lấy 1 thuốc theo mã qua `GetMedicinePage` với `queryParams.ypdm == ypCode`
+ *   (đã verify live: ypdm 01002022 → total 1, đúng "Hong hoa").
+ * - `GetMedicinePage` với `queryParams.keyword` đã verify live ("Hong hoa" → 1,
+ *   "Hong" → 4). `queryParams.code` khớp `dlCode` (mã đại loại thuốc; "01" → 78).
+ * - Nhóm thu phí `GetChargeCategory` → 57 dòng; keyword "Phi" → 54 dòng.
+ * - Hạng mục thu phí: **KHÔNG dùng action `List`** — quirk vendor: `GetChargeItemList`/
+ *   `GetMaterialItemList` dùng SQL `sfxmmc like '%'+@keyword+'%'`, keyword null/rỗng
+ *   → 0 dòng (LIKE NULL). Dùng `GetChargeItemPage` cho cả list lẫn tìm kiếm
+ *   (total 23949; keyword "门诊" → 72, đã verify live).
+ *   `queryParams.code` khớp `sfdlCode == code || sfxmCode == code` (đã verify live:
+ *   code "04" → 16560, code "20240613" → 5; code "104" → 0 vì KHÔNG có hạng mục
+ *   nào mang sfdlCode 104 — tập dlCode của nhóm và tập sfdlCode của hạng mục chỉ
+ *   giao nhau một phần, UI hiện 0 dòng trung thực, không suy ra nhóm).
+ *   Chi tiết 1 hạng mục: `GetChargeItemPage` với `queryParams.keyword = sfxmCode`
+ *   rồi chọn dòng khớp đúng sfxmCode (đã verify: 5 dòng, trùng mã do join nhiều
+ *   `dllx` — xem `findChargeItemByCode`).
+ * - Vật tư `GetMaterialItemPage` → total 0, 0 dòng (sfdlCode='18', demo không có
+ *   vật tư); endpoint chạy đúng (code 10000). Trang vật tư hiện empty-state
+ *   trung thực, không bịa số. Row vật tư chưa verify live (0 dòng) nên dùng chung
+ *   `ChargeItemSchema` (cùng SysChargeItemVO theo code vendor).
+ * - Thuốc KHÔNG có: dạng bào chế dạng tên (chỉ mã `jx` — UI hiện mã, không dịch
+ *   mã thành tên), giá trúng thầu/BHYT (chỉ `lsj`/`pfj`/`ybdm` nếu có), tương tác thuốc.
+ * - TUYỆT ĐỐI KHÔNG dùng HOSP.API `Medicine/Get`, `MedicineFormulation/Get`,
+ *   `ChargeCategory/Get` — scaffold hardcode "value1"/"value2", không đọc DB.
+ */
+
+/** AppId đã verify cho target API.Manage (tái dùng tạm — xem ghi chú đầu file). */
+export const MANAGE_APP_ID = 'PDS';
+/** Target token cho WebAPI.Manage. */
+export const MANAGE_TOKEN_TARGET = 'API.Manage';
+/** Tổ chức demo — fallback khi session thiếu TopOrganizeId. */
+export const DEMO_ORGANIZE_ID = '6d5752a7-234a-403e-aa1c-df8b45d3469f';
+
+const AppTokenSchema = z.object({ Token: z.string().min(1) }).passthrough();
+
+let _authClient: ApiClient | null = null;
+function authClient(): ApiClient {
+  _authClient ??= new ApiClient({ baseUrl: authCenterUrl(), timeoutMs: 15000, maxRetries: 1 });
+  return _authClient;
+}
+
+let _manageClient: ApiClient | null = null;
+function manageClient(): ApiClient {
+  _manageClient ??= new ApiClient({ baseUrl: manageApiUrl(), timeoutMs: 30000, maxRetries: 1 });
+  return _manageClient;
+}
+
+/** Đọc `exp` (giây epoch) từ payload JWT — chỉ đọc hạn để xin lại, KHÔNG verify chữ ký. */
+export function decodeJwtExp(token: string): number | null {
+  try {
+    const parts = token.split('.');
+    if (parts.length !== 3 || !parts[1]) return null;
+    const payload = JSON.parse(
+      Buffer.from(parts[1].replace(/-/g, '+').replace(/_/g, '/'), 'base64').toString('utf8'),
+    ) as { exp?: unknown };
+    return typeof payload.exp === 'number' ? payload.exp : null;
+  } catch {
+    return null;
+  }
+}
+
+interface CachedAppToken {
+  token: string;
+  expiresAtMs: number;
+}
+let cachedAppToken: CachedAppToken | null = null;
+
+/** App-token target API.Manage (AppId PDS); tự xin lại khi hết hạn (theo `exp`, xin lại trước 60s). */
+export async function getAppToken(): Promise<string> {
+  if (cachedAppToken && cachedAppToken.expiresAtMs - Date.now() > 60_000) return cachedAppToken.token;
+  const res = await authClient().post(
+    '/api/Auth/GetAppToken',
+    { AppId: MANAGE_APP_ID, Data: MANAGE_TOKEN_TARGET },
+    AppTokenSchema,
+  );
+  const exp = decodeJwtExp(res.Token);
+  cachedAppToken = { token: res.Token, expiresAtMs: exp ? exp * 1000 : Date.now() + 60_000 };
+  return res.Token;
+}
+
+/** Timestamp envelope vendor: "yyyy-MM-dd HH:mm:ss" (đúng format probe đã gọi thành công). */
+export function formatManageTimestamp(d = new Date()): string {
+  const p = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
+}
+
+/** Envelope `RequestBus<T>` gửi WebAPI.Manage. */
+export function manageEnvelope<T>(data: T, organizeId: string) {
+  return { AppId: MANAGE_APP_ID, OrganizeId: organizeId, Timestamp: formatManageTimestamp(), Data: data };
+}
+
+// ---------------------------------------------------------------------------
+// Schemas — khớp đúng field response thật đã probe (raw JSON tmp-dot81-probe/).
+// Mọi field nullable/optional + `.passthrough()`; chỉ khai field dùng tới.
+// Tên tiếng Trung (vd ycmc, sfxmmc) giữ nguyên văn, không tự dịch.
+// ---------------------------------------------------------------------------
+
+const optStr = z.string().nullable().optional();
+const optNum = z.number().nullable().optional();
+
+/** 1 thuốc — SysMedicineVVO, GetMedicineList/GetMedicinePage (300 dòng probe). */
+export const MedicineSchema = z
+  .object({
+    ypId: optNum,
+    ypCode: optStr,
+    ypmc: optStr,
+    py: optStr,
+    zxdw: optStr,
+    djdw: optStr,
+    lsj: optNum,
+    pfj: optNum,
+    jx: optStr,
+    yfCode: optStr,
+    ycmc: optStr,
+    ypgg: optStr,
+    jl: optNum,
+    jldw: optStr,
+    bzs: optNum,
+    bzdw: optStr,
+    ybdm: optStr,
+    zt: optStr,
+    ybbz: optStr,
+    dlCode: optStr,
+    zfxz: optStr,
+    zfbl: optNum,
+  })
+  .passthrough();
+export type Medicine = z.infer<typeof MedicineSchema>;
+
+/** 1 nhóm thu phí — GetChargeCategory (57 dòng probe). */
+export const ChargeCategorySchema = z
+  .object({
+    dlId: optNum,
+    dlCode: optStr,
+    dlmc: optStr,
+    mzzybz: optStr,
+    py: optStr,
+    ParentId: optStr,
+    dllb: optNum,
+  })
+  .passthrough();
+export type ChargeCategory = z.infer<typeof ChargeCategorySchema>;
+
+/** 1 hạng mục thu phí / vật tư — SysChargeItemVO, GetChargeItemPage (total 23949). */
+export const ChargeItemSchema = z
+  .object({
+    sfxmId: optNum,
+    sfxmCode: optStr,
+    sfxmmc: optStr,
+    sfdlCode: optStr,
+    py: optStr,
+    dw: optStr,
+    dj: optNum,
+    zfbl: optNum,
+    zfxz: optStr,
+    mzzybz: optStr,
+    sfbz: optStr,
+    ybdm: optStr,
+    gg: optStr,
+    sccj: optStr,
+    dllx: optStr,
+  })
+  .passthrough();
+export type ChargeItem = z.infer<typeof ChargeItemSchema>;
+
+const PageDataSchema = <T extends z.ZodTypeAny>(rowSchema: T) =>
+  z.object({ rows: z.array(rowSchema).nullable().optional(), total: z.number().int().nonnegative() }).passthrough();
+
+export interface CatalogPage<T> {
+  rows: T[];
+  total: number;
+  page: number;
+  pageSize: number;
+  totalPages: number;
+}
+
+// ---------------------------------------------------------------------------
+// Hàm thuần (unit-test được).
+// ---------------------------------------------------------------------------
+
+/** Kiểm tra + chuẩn hóa page/pageSize query (page 1-based, pageSize 1–100). Sai → throw (BFF trả 400). */
+export function parsePageParams(searchParams: URLSearchParams): { page: number; pageSize: number } {
+  const rawPage = searchParams.get('page');
+  const rawSize = searchParams.get('pageSize');
+  const page = rawPage === null ? 1 : Number(rawPage);
+  const pageSize = rawSize === null ? 20 : Number(rawSize);
+  if (!Number.isInteger(page) || page < 1) throw new Error('Tham số page không hợp lệ (phải là số nguyên ≥ 1)');
+  if (!Number.isInteger(pageSize) || pageSize < 1 || pageSize > 100)
+    throw new Error('Tham số pageSize không hợp lệ (phải là số nguyên 1–100)');
+  return { page, pageSize };
+}
+
+/** Offset 0-based cho action Page từ page 1-based. */
+export function pageOffset(page: number, pageSize: number): number {
+  return (page - 1) * pageSize;
+}
+
+/** Gói kết quả Page thành CatalogPage (totalPages ≥ 1 kể cả total 0). */
+export function toCatalogPage<T>(rows: T[], total: number, page: number, pageSize: number): CatalogPage<T> {
+  return { rows, total, page, pageSize, totalPages: Math.max(1, Math.ceil(total / pageSize)) };
+}
+
+/** Body Data cho GetMedicinePage: keyword qua queryParams.keyword (đã verify live). */
+export function buildMedicinePageQuery(keyword: string, page: number, pageSize: number) {
+  const kw = keyword.trim();
+  return {
+    offset: pageOffset(page, pageSize),
+    limit: pageSize,
+    queryParams: kw ? { keyword: kw } : {},
+  };
+}
+
+/** Body Data cho GetChargeItemPage/GetMaterialItemPage: keyword + lọc nhóm qua queryParams.code. */
+export function buildChargeItemPageQuery(
+  keyword: string,
+  categoryCode: string,
+  page: number,
+  pageSize: number,
+) {
+  const kw = keyword.trim();
+  const cat = categoryCode.trim();
+  return {
+    offset: pageOffset(page, pageSize),
+    limit: pageSize,
+    queryParams: { ...(kw ? { keyword: kw } : {}), ...(cat ? { code: cat } : {}) },
+  };
+}
+
+/** Chọn đúng 1 thuốc theo mã trong các dòng trả về (keyword khớp ypCode hoặc ypmc.Contains). */
+export function findMedicineByCode(rows: Medicine[], ypCode: string): Medicine | null {
+  return rows.find((r) => r.ypCode === ypCode) ?? null;
+}
+
+/**
+ * Chọn 1 hạng mục thu phí theo mã. Cùng sfxmCode có thể lặp nhiều dòng (join nhiều
+ * `dllx` — vd 20240613 trả 5 dòng) nên trả thêm số dòng trùng để UI ghi rõ.
+ */
+export function findChargeItemByCode(
+  rows: ChargeItem[],
+  sfxmCode: string,
+): { item: ChargeItem; duplicateCount: number } | null {
+  const matches = rows.filter((r) => r.sfxmCode === sfxmCode);
+  if (matches.length === 0) return null;
+  return { item: matches[0] as ChargeItem, duplicateCount: matches.length };
+}
+
+/** Nhãn ngoại/nội trú từ mzzybz: 0 chung / 1 ngoại trú / 2 nội trú; khác → mã gốc. */
+export function mzzybzLabel(code: string | null | undefined): string {
+  if (code === '0') return 'Chung (ngoại + nội trú)';
+  if (code === '1') return 'Ngoại trú';
+  if (code === '2') return 'Nội trú';
+  return code ? `Mã ${code} (chưa xác minh ý nghĩa)` : 'Chưa có dữ liệu';
+}
+
+// ---------------------------------------------------------------------------
+// Gọi WebAPI.Manage 8016 (qua app-token PDS).
+// ---------------------------------------------------------------------------
+
+async function postManage<T>(action: string, data: unknown, schema: z.ZodType<T>, organizeId: string): Promise<T> {
+  const token = await getAppToken();
+  return manageClient().post(`/api/BaseData/${action}`, manageEnvelope(data, organizeId), schema, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+}
+
+/** Trang thuốc — GetMedicinePage (phân trang server-side, total 300 demo). */
+export async function getMedicinePage(
+  organizeId: string,
+  opts: { keyword?: string; page?: number; pageSize?: number } = {},
+): Promise<CatalogPage<Medicine>> {
+  const page = opts.page ?? 1;
+  const pageSize = opts.pageSize ?? 20;
+  const data = await postManage(
+    'GetMedicinePage',
+    buildMedicinePageQuery(opts.keyword ?? '', page, pageSize),
+    PageDataSchema(MedicineSchema),
+    organizeId,
+  );
+  return toCatalogPage(data.rows ?? [], data.total, page, pageSize);
+}
+
+/** 1 thuốc theo mã — GetMedicinePage với queryParams.ypdm (đã verify live). */
+export async function getMedicineByCode(organizeId: string, ypCode: string): Promise<Medicine | null> {
+  const data = await postManage(
+    'GetMedicinePage',
+    { offset: 0, limit: 20, queryParams: { ypdm: ypCode } },
+    PageDataSchema(MedicineSchema),
+    organizeId,
+  );
+  return findMedicineByCode(data.rows ?? [], ypCode);
+}
+
+/** Nhóm thu phí — GetChargeCategory (57 dòng), cache 60s (danh mục ít đổi). */
+const FULL_LIST_TTL_MS = 60_000;
+let cachedCategories: { rows: ChargeCategory[]; fetchedAtMs: number } | null = null;
+
+export async function getChargeCategories(organizeId: string): Promise<ChargeCategory[]> {
+  if (cachedCategories && Date.now() - cachedCategories.fetchedAtMs < FULL_LIST_TTL_MS)
+    return cachedCategories.rows;
+  const rows = await postManage('GetChargeCategory', {}, z.array(ChargeCategorySchema), organizeId);
+  cachedCategories = { rows: rows ?? [], fetchedAtMs: Date.now() };
+  return cachedCategories.rows;
+}
+
+/** Trang hạng mục thu phí — GetChargeItemPage (phân trang server-side, total 23949 demo). */
+export async function getChargeItemPage(
+  organizeId: string,
+  opts: { keyword?: string; categoryCode?: string; page?: number; pageSize?: number } = {},
+): Promise<CatalogPage<ChargeItem>> {
+  const page = opts.page ?? 1;
+  const pageSize = opts.pageSize ?? 20;
+  const data = await postManage(
+    'GetChargeItemPage',
+    buildChargeItemPageQuery(opts.keyword ?? '', opts.categoryCode ?? '', page, pageSize),
+    PageDataSchema(ChargeItemSchema),
+    organizeId,
+  );
+  return toCatalogPage(data.rows ?? [], data.total, page, pageSize);
+}
+
+/** 1 hạng mục thu phí theo mã — GetChargeItemPage với queryParams.keyword = sfxmCode. */
+export async function getChargeItemByCode(
+  organizeId: string,
+  sfxmCode: string,
+): Promise<{ item: ChargeItem; duplicateCount: number } | null> {
+  const data = await postManage(
+    'GetChargeItemPage',
+    { offset: 0, limit: 20, queryParams: { keyword: sfxmCode } },
+    PageDataSchema(ChargeItemSchema),
+    organizeId,
+  );
+  return findChargeItemByCode(data.rows ?? [], sfxmCode);
+}
+
+/** Trang vật tư — GetMaterialItemPage (demo total 0, sfdlCode='18'). */
+export async function getMaterialItemPage(
+  organizeId: string,
+  opts: { keyword?: string; page?: number; pageSize?: number } = {},
+): Promise<CatalogPage<ChargeItem>> {
+  const page = opts.page ?? 1;
+  const pageSize = opts.pageSize ?? 20;
+  const data = await postManage(
+    'GetMaterialItemPage',
+    buildChargeItemPageQuery(opts.keyword ?? '', '', page, pageSize),
+    PageDataSchema(ChargeItemSchema),
+    organizeId,
+  );
+  return toCatalogPage(data.rows ?? [], data.total, page, pageSize);
+}

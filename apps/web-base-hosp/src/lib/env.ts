@@ -26,6 +26,12 @@ export function settApiUrl(): string {
   if (!v) throw new Error('Thiếu env SETT_API_URL (vd http://127.0.0.1:7002)');
   return v.replace(/\/+$/, '');
 }
+/** WebAPI.Manage (8016) — danh mục thuốc / thu phí / vật tư BaseData (dot-81). */
+export function manageApiUrl(): string {
+  const v = process.env.MANAGE_API_URL;
+  if (!v) throw new Error('Thiếu env MANAGE_API_URL (vd http://127.0.0.1:8016)');
+  return v.replace(/\/+$/, '');
+}
 export function sessionSecret(): string {
   return process.env.BFF_SESSION_SECRET || 'dev-only-change-me';
 }

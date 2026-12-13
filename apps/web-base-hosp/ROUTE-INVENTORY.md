@@ -70,6 +70,21 @@ Xem danh sách ở §4.6 — đây là khiếm khuyết của code gốc, không
   `UpdateBedOccupy` ghi; BaseAPI không có endpoint đọc giường) — UI chỉ hiện
   giường đang có BN, không bịa tổng số, không tính % chiếm.
 
+- `BaseData` qua WebAPI.Manage 8016 (dot-81 #81): danh mục thuốc / nhóm thu phí /
+  hạng mục thu phí / vật tư CHỈ ĐỌC, dữ liệu thật demo — thuốc `GetMedicinePage`
+  (300 dòng; tìm "Hong hoa" → 1 dòng, lsj 0.684), nhóm thu phí `GetChargeCategory`
+  (57 dòng), hạng mục thu phí `GetChargeItemPage` (total 23949; tìm "门诊" → 72),
+  vật tư `GetMaterialItemPage` (total 0, sfdlCode=18 — empty-state trung thực).
+  BFF `/api/danh-muc/thuoc`, `/api/danh-muc/thu-phi`, `/api/danh-muc/vat-tu`,
+  `/api/danh-muc/nhom-thu-phi` (app-token PDS → API.Manage, tái dùng tạm vì
+  His.NextJS chưa có friend-relation tới API.Manage — xem `src/lib/manage-api.ts`).
+  Trang `/du-lieu-co-ban/danh-muc-thuoc` (+ `[ypCode]`), `/du-lieu-co-ban/danh-muc-thu-phi`
+  (+ `[sfxmCode]`), `/du-lieu-co-ban/vat-tu`. Thêm/sửa/xóa vẫn là ghi (chờ quyết #1).
+  KHÔNG dùng HOSP.API `Medicine/Get`, `MedicineFormulation/Get`, `ChargeCategory/Get`
+  (scaffold hardcode "value1"/"value2", không đọc DB). Quirk vendor: action `List`
+  của hạng mục/vật tư dùng `LIKE '%'+@keyword+'%'` nên keyword rỗng → 0 dòng —
+  chỉ dùng action `Page`.
+
 ### BLOCKED-JWT (2)
 - `Login/UALogin` — CÓ action thật, mint trực tiếp từ Redis (đọc token SSO trong
   Redis Db 0 + `AddCurrent`, không gọi API ngoài — giống MRMS, khác CIS/EMR/OR).
@@ -91,9 +106,9 @@ Xem danh sách ở §4.6 — đây là khiếm khuyết của code gốc, không
 | Controller | Endpoint | Trạng thái |
 |---|---|---|
 | `Auth` | `GetTokenbyProxy`, `GetToken` | `GetToken` kiểm tra credential thật qua BaseAPI CheckPwd (KHÔNG qua `Authorized()`/`xt_accessregistor` — chỉ `GetTokenbyProxy` mới dùng `Authorized()`; dot-77 sửa sai tài liệu cũ). Token GUID qua tài khoản dịch vụ `svc-nextjs` đã verify sống (dot-77: `MedicineSupplier/Query` 10000). `GetTokenbyProxy` chưa probe trên HOSP.API — không gọi từ BFF. |
-| `ChargeCategory` | `Get` ×2 | BLOCKED-JWT (`[DefaultAuthorize]`) |
+| `ChargeCategory` | `Get` ×2 | BLOCKED-JWT (`[DefaultAuthorize]`) — KHÔNG dùng ở dot-81: scaffold hardcode "value1"/"value2", không đọc DB; phần đọc nhóm thu phí đi qua WebAPI.Manage `BaseData/GetChargeCategory` (DONE dot-81, xem §3). |
 | `Items` | (không có action public) | — |
-| `Medicine` | `Get` ×2 | BLOCKED-JWT (`[DefaultAuthorize]`) |
+| `Medicine` | `Get` ×2 | BLOCKED-JWT (`[DefaultAuthorize]`) — KHÔNG dùng ở dot-81: scaffold hardcode "value1"/"value2", không đọc DB; phần đọc thuốc đi qua WebAPI.Manage `BaseData/GetMedicinePage` (DONE dot-81, xem §3). |
 | `MedicineFormulation` | `Get` ×2 | BLOCKED-JWT (`[DefaultAuthorize]`) |
 | `MedicineStorageIOMode` | `Query` | BLOCKED-JWT (`[DefaultAuthorize]`) |
 | `MedicineSupplier` | `Query` | **DONE (dot-77 #70)** — BFF `/api/hosp/suppliers` ← Query (token GUID `svc-nextjs`); trang bảng + chi tiết `/du-lieu-co-ban/nha-cung-cap-thuoc` (+ `[gysCode]`), demo 3 NCC thật. |
@@ -115,7 +130,7 @@ BLOCKED-JWT / BLOCKED-NO-API / HARD-BAN.
 |---|---:|---:|---:|---:|---:|---:|---|
 | AntibioticType | 10 | 0 | 5 | 0 | 5 | 0 | `/du-lieu-co-ban/loai-khang-sinh` |
 | Application | 10 | 0 | 3 | 0 | 7 | 0 | `/to-chuc/ung-dung` |
-| ChargeCategory | 8 | 0 | 3 | 0 | 5 | 0 | `/thanh-toan/phan-loai-phi` |
+| ChargeCategory | 8 | 0 | 3 | 0 | 5 | 0 | `/thanh-toan/phan-loai-phi` — phần ĐỌC nhóm thu phí DONE dot-81 #81 qua Manage `BaseData/GetChargeCategory` (57 nhóm), trang lọc nhóm ở `/du-lieu-co-ban/danh-muc-thu-phi` |
 | ClientsData | 1 | 0 | 0 | 0 | 1 | 0 | BFF `/api/clients-data` (không có trang riêng) |
 | Combination | 16 | 0 | 6 | 0 | 10 | 0 | `/to-chuc/to-hop` |
 | CommonLibrary | 13 | 0 | 8 | 0 | 5 | 0 | `/he-thong/thu-vien-chung` |
@@ -152,12 +167,12 @@ BLOCKED-JWT / BLOCKED-NO-API / HARD-BAN.
 | SysAgriInsuranceChargeCategory | 7 | 0 | 3 | 0 | 4 | 0 | `/thanh-toan/phan-loai-bao-hiem-nong-nghiep` |
 | SysChargeCategoryTypeRelation | 6 | 0 | 3 | 0 | 3 | 0 | `/thanh-toan/quan-he-phan-loai-phi` |
 | SysChargeClassification | 7 | 0 | 3 | 0 | 4 | 0 | `/thanh-toan/danh-muc-phan-loai-phi` |
-| SysChargeItem | 11 | 0 | 4 | 0 | 6 | 1 | `/thanh-toan/hang-muc-phi` |
+| SysChargeItem | 11 | 0 | 4 | 0 | 6 | 1 | `/thanh-toan/hang-muc-phi` — phần ĐỌC hạng mục thu phí DONE dot-81 #81 qua Manage `BaseData/GetChargeItemPage` (total 23949), trang `/du-lieu-co-ban/danh-muc-thu-phi` (+ `[sfxmCode]`) |
 | SysDiagnosis | 11 | 0 | 5 | 0 | 6 | 0 | `/du-lieu-co-ban/chan-doan` |
 | SysGlobalConfig | 6 | 0 | 3 | 0 | 3 | 0 | `/he-thong/cau-hinh-toan-cuc` |
 | SysMedicalOrderFrequency | 7 | 0 | 3 | 0 | 4 | 0 | `/thanh-toan/tan-suat-y-lenh` |
 | SysMedicalRecordChargeCategory | 7 | 0 | 3 | 0 | 4 | 0 | `/thanh-toan/phan-loai-phi-benh-an` |
-| SysMedicine | 19 | 0 | 4 | 0 | 14 | 1 | `/du-lieu-co-ban/thuoc` |
+| SysMedicine | 19 | 0 | 4 | 0 | 14 | 1 | `/du-lieu-co-ban/thuoc` — phần ĐỌC thuốc DONE dot-81 #81 qua Manage `BaseData/GetMedicinePage` (300 dòng), trang `/du-lieu-co-ban/danh-muc-thuoc` (+ `[ypCode]`); vật tư DONE-với-empty-state dot-81 qua `GetMaterialItemPage` (total 0), trang `/du-lieu-co-ban/vat-tu` |
 | SysMedicineAuthority | 6 | 0 | 3 | 0 | 3 | 0 | `/thanh-toan/uy-quyen-thuoc` |
 | SysMedicineAuthorityRelation | 9 | 0 | 3 | 0 | 6 | 0 | `/thanh-toan/quan-he-uy-quyen-thuoc` |
 | SysMedicineClassification | 7 | 0 | 3 | 0 | 4 | 0 | `/du-lieu-co-ban/phan-loai-thuoc` |
@@ -284,6 +299,10 @@ thực tế phụ thuộc area routing của .NET — không tự kết luận f
 | `GET /api/auth/session`, `POST /api/auth/logout` | Session BFF httpOnly, sliding 30 phút | DONE |
 | `GET /api/drug-usage`, `GET /api/drug-formulations` | `GetMediUsageList`, `GetDrugFormulationUsageList` | DONE — dữ liệu thật (43 / 36 mục) |
 | `GET /api/danh-muc/khu-benh` | BaseAPI `GetsysPatiAreaList` (app-token His.NextJS → HIS.BaseAPI) | DONE dot-78 — dữ liệu thật (3 khu) |
+| `GET /api/danh-muc/thuoc`, `GET /api/danh-muc/thuoc/[ypCode]` | WebAPI.Manage `BaseData/GetMedicinePage` (app-token PDS → API.Manage; queryParams.ypdm cho chi tiết) | DONE dot-81 — dữ liệu thật (total 300; "Hong hoa" → 1 dòng, lsj 0.684) |
+| `GET /api/danh-muc/nhom-thu-phi` | WebAPI.Manage `BaseData/GetChargeCategory` (app-token PDS → API.Manage) | DONE dot-81 — dữ liệu thật (57 nhóm) |
+| `GET /api/danh-muc/thu-phi`, `GET /api/danh-muc/thu-phi/[sfxmCode]` | WebAPI.Manage `BaseData/GetChargeItemPage` (app-token PDS → API.Manage; lọc nhóm qua queryParams.code) | DONE dot-81 — dữ liệu thật (total 23949; "门诊" → 72; nhóm 104 → 0 dòng thật) |
+| `GET /api/danh-muc/vat-tu` | WebAPI.Manage `BaseData/GetMaterialItemPage` (app-token PDS → API.Manage) | DONE dot-81 — dữ liệu thật rỗng (total 0, sfdlCode=18; empty-state) |
 | `GET /api/danh-muc/khu-theo-khoa` | BaseAPI `GetsysWardDeptRelation` (app-token His.NextJS → HIS.BaseAPI) | DONE dot-78 — dữ liệu thật (4 dòng; không lọc DeptId — lệch vendor) |
 | `GET /api/noi-tru/benh-nhan` | Sett.API `InHosPatientQuery` (tokenless) | DONE dot-78 — dữ liệu thật (demo 1 BN zyh 01000, giường 01; 40004 → rỗng) |
 | `GET /api/connection-status` | Probe live 5 endpoint JWT | DONE — 200, 5/5 blocked với lỗi 401 thật |

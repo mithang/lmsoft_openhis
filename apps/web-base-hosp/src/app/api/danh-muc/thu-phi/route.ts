@@ -1,0 +1,52 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { getSession, SESSION_COOKIE } from '@/lib/session';
+import { DEMO_ORGANIZE_ID, getChargeItemPage, parsePageParams } from '@/lib/manage-api';
+
+/**
+ * GET /api/danh-muc/thu-phi — hạng mục thu phí THẬT qua WebAPI.Manage 8016
+ * `POST /api/BaseData/GetChargeItemPage` (app-token PDS → API.Manage, dot-81).
+ * Phân trang server-side; keyword khớp sfxmCode hoặc sfxmmc.Contains; lọc nhóm
+ * theo `category` qua queryParams.code (khớp sfdlCode hoặc sfxmCode — nhóm 104
+ * trả 0 dòng thật vì không có hạng mục nào mang sfdlCode 104).
+ * KHÔNG dùng GetChargeItemList (quirk vendor: keyword rỗng → LIKE NULL → 0 dòng).
+ * Chưa login → 401; tham số phân trang sai → 400; lỗi upstream → 502.
+ */
+export async function GET(req: NextRequest) {
+  const operator = getSession(req.cookies.get(SESSION_COOKIE)?.value);
+  if (!operator) {
+    return NextResponse.json({ ok: false, error: 'Phiên đăng nhập không hợp lệ' }, { status: 401 });
+  }
+  let params: { page: number; pageSize: number };
+  try {
+    params = parsePageParams(req.nextUrl.searchParams);
+  } catch (e) {
+    return NextResponse.json(
+      { ok: false, error: e instanceof Error ? e.message : 'Tham số không hợp lệ' },
+      { status: 400 },
+    );
+  }
+  try {
+    const organizeId = operator.topOrganizeId?.trim() ? operator.topOrganizeId : DEMO_ORGANIZE_ID;
+    const page = await getChargeItemPage(organizeId, {
+      keyword: req.nextUrl.searchParams.get('keyword') ?? '',
+      categoryCode: req.nextUrl.searchParams.get('category') ?? '',
+      page: params.page,
+      pageSize: params.pageSize,
+    });
+    return NextResponse.json({
+      ok: true,
+      data: page.rows,
+      total: page.total,
+      page: page.page,
+      pageSize: page.pageSize,
+      totalPages: page.totalPages,
+      found: page.rows.length > 0,
+      source: { endpoint: 'GetChargeItemPage' },
+    });
+  } catch (e) {
+    return NextResponse.json(
+      { ok: false, error: e instanceof Error ? e.message : 'Lỗi máy chủ' },
+      { status: 502 },
+    );
+  }
+}

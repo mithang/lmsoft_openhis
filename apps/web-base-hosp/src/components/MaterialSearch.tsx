@@ -1,0 +1,192 @@
+'use client';
+
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { AppButton } from '@his-next/ui-web';
+import type { ChargeItemRow } from './ChargeItemSearch';
+import { mzzybzLabelClient } from './ChargeItemSearch';
+
+function cell(v: unknown): string {
+  if (v === null || v === undefined || v === '') return '—';
+  return String(v);
+}
+
+/**
+ * Danh mục vật tư (dot-81 #81).
+ * Bảng qua BFF /api/danh-muc/vat-tu ← WebAPI.Manage 8016 `GetMaterialItemPage`
+ * (app-token PDS → API.Manage), phân trang server-side. Chỉ đọc.
+ * Demo total 0 (sfdlCode='18', không có vật tư) — endpoint chạy đúng (code 10000)
+ * nên trang hiện empty-state trung thực "chưa có dữ liệu vật tư trên demo
+ * (sfdlCode=18, 0 dòng)", không bịa số. KHÔNG dùng GetMaterialItemList
+ * (quirk vendor: keyword rỗng → LIKE NULL → 0 dòng).
+ */
+export function MaterialSearch() {
+  const [keyword, setKeyword] = useState('');
+  const [rows, setRows] = useState<ChargeItemRow[] | null>(null);
+  const [total, setTotal] = useState(0);
+  const [page, setPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [searched, setSearched] = useState(false);
+  const seqRef = useRef(0);
+
+  const load = useCallback(async (kw: string, p: number) => {
+    const seq = ++seqRef.current;
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await fetch(
+        `/api/danh-muc/vat-tu?keyword=${encodeURIComponent(kw)}&page=${p}&pageSize=20`,
+      );
+      const json = (await res.json()) as {
+        ok: boolean;
+        error?: string;
+        data?: ChargeItemRow[];
+        total?: number;
+        page?: number;
+        totalPages?: number;
+      };
+      if (seq !== seqRef.current) return;
+      if (!res.ok || !json.ok || !Array.isArray(json.data)) {
+        setError(json.error ?? `Không tải được danh sách vật tư (HTTP ${res.status})`);
+        setRows(null);
+      } else {
+        setRows(json.data);
+        setTotal(json.total ?? json.data.length);
+        setPage(json.page ?? p);
+        setTotalPages(json.totalPages ?? 1);
+      }
+      setSearched(true);
+    } catch {
+      if (seq !== seqRef.current) return;
+      setError('Không kết nối được máy chủ BFF, vui lòng thử lại');
+      setRows(null);
+      setSearched(true);
+    } finally {
+      if (seq === seqRef.current) setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void load('', 1);
+  }, [load]);
+
+  function onSearch(e: React.FormEvent) {
+    e.preventDefault();
+    void load(keyword.trim(), 1);
+  }
+
+  function gotoPage(p: number) {
+    if (p < 1 || p > totalPages || p === page) return;
+    void load(keyword.trim(), p);
+  }
+
+  return (
+    <div className="space-y-4">
+      <form
+        onSubmit={onSearch}
+        className="flex flex-wrap items-end gap-3 rounded-lg border border-slate-200 bg-white p-4"
+      >
+        <label className="min-w-0 flex-1 basis-64">
+          <span className="mb-1 block text-sm font-medium text-slate-700">
+            Tìm vật tư (tên / mã)
+          </span>
+          <input
+            value={keyword}
+            onChange={(e) => setKeyword(e.target.value)}
+            placeholder="Ví dụ: bông, gạc"
+            className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
+            aria-label="Từ khóa tìm vật tư"
+            data-testid="material-search-keyword"
+          />
+        </label>
+        <AppButton type="submit" disabled={loading}>
+          Tìm kiếm
+        </AppButton>
+      </form>
+
+      <div data-testid="material-search-board">
+        {loading && <p data-testid="material-search-loading">Đang tải dữ liệu…</p>}
+        {!loading && error && (
+          <p data-testid="material-search-error" role="alert" className="text-sm text-red-700">
+            {error}
+          </p>
+        )}
+        {!loading && !error && searched && (!rows || rows.length === 0) && (
+          <p data-testid="material-search-empty">
+            Chưa có dữ liệu vật tư trên demo (sfdlCode=18, 0 dòng) — endpoint
+            GetMaterialItemPage chạy đúng, chỉ là demo không có vật tư.
+          </p>
+        )}
+        {!loading && !error && rows && rows.length > 0 && (
+          <section aria-label="Danh sách vật tư" className="rounded-lg border border-slate-200 bg-white">
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[900px] text-left text-sm">
+                <thead>
+                  <tr className="border-b border-slate-200 text-slate-500">
+                    <th className="px-4 py-3 font-medium">Mã vật tư</th>
+                    <th className="px-4 py-3 font-medium">Tên vật tư</th>
+                    <th className="px-4 py-3 font-medium">Nhóm thu phí</th>
+                    <th className="px-4 py-3 font-medium">Đơn vị</th>
+                    <th className="px-4 py-3 font-medium">Đơn giá</th>
+                    <th className="px-4 py-3 font-medium">Tự trả</th>
+                    <th className="px-4 py-3 font-medium">Ngoại / nội trú</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {rows.map((row, i) => (
+                    <tr
+                      key={`${row.sfxmId ?? row.sfxmCode ?? row.sfxmmc}-${i}`}
+                      className="border-b border-slate-100 last:border-0"
+                      data-testid="material-search-row"
+                    >
+                      <td className="whitespace-nowrap px-4 py-3 text-slate-700">{cell(row.sfxmCode)}</td>
+                      <td className="break-words px-4 py-3 font-medium text-slate-900">{cell(row.sfxmmc)}</td>
+                      <td className="break-words px-4 py-3 text-slate-700">
+                        {cell(row.sfdlCode)}
+                        {row.dllx ? ` — ${row.dllx}` : ''}
+                      </td>
+                      <td className="whitespace-nowrap px-4 py-3 text-slate-700">{cell(row.dw)}</td>
+                      <td className="whitespace-nowrap px-4 py-3 text-slate-700">{cell(row.dj)}</td>
+                      <td className="whitespace-nowrap px-4 py-3 text-slate-700">
+                        zfxz={cell(row.zfxz)} · zfbl={cell(row.zfbl)}
+                      </td>
+                      <td className="whitespace-nowrap px-4 py-3 text-slate-700">
+                        {mzzybzLabelClient(row.mzzybz)}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 px-4 py-3">
+              <p className="text-sm text-slate-600" data-testid="material-search-count">
+                Tổng {total} vật tư — trang {page}/{totalPages}
+              </p>
+              <div className="flex items-center gap-2">
+                <AppButton type="button" disabled={loading || page <= 1} onClick={() => gotoPage(page - 1)}>
+                  Trang trước
+                </AppButton>
+                <AppButton
+                  type="button"
+                  disabled={loading || page >= totalPages}
+                  onClick={() => gotoPage(page + 1)}
+                >
+                  Trang sau
+                </AppButton>
+              </div>
+            </div>
+          </section>
+        )}
+        {!loading && !error && !searched && (
+          <p className="text-sm text-slate-600">Đang tải danh sách vật tư…</p>
+        )}
+      </div>
+
+      <p className="text-xs text-slate-500">
+        Nguồn: WebAPI.Manage 8016 POST api/BaseData/GetMaterialItemPage — chỉ đọc. Demo hiện có 0 dòng
+        vật tư (sfdlCode=18); endpoint trả code 10000 nên đây là dữ liệu thật rỗng, không phải lỗi.
+      </p>
+    </div>
+  );
+}
