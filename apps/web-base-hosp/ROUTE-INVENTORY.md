@@ -32,8 +32,8 @@ chung cho cả Base) — con số này **đúng cho riêng project HOSP** (72 fi
 
 | Trạng thái | Số action | Nghĩa |
 |---|---:|---|
-| DONE | **9** | Làm được thật qua BFF AllowAnonymous hoặc trang tĩnh / trang lỗi |
-| SHELL | **199** | Có trang Next.js shell (form đúng trường gốc, submit hiện chặn thật, không dữ liệu giả) |
+| DONE | **11** | Làm được thật qua BFF AllowAnonymous hoặc trang tĩnh / trang lỗi |
+| SHELL | **197** | Có trang Next.js shell (form đúng trường gốc, submit hiện chặn thật, không dữ liệu giả) |
 | BLOCKED-JWT | **2** | `Login/UALogin`, `Login/GetUALoginAddres` — cần JWT/token SSO |
 | BLOCKED-NO-API | **286** | Đọc/ghi DB trực tiếp qua repository/domain service trong HOSP .NET 5233, không có endpoint API cho BFF |
 | HARD-BAN | **4** | Không bao giờ gọi: `GetAuthCode` (captcha tắt → 404), `Home/GetNewFieldUniqueValue` (ghi DB Sett live), `SysChargeItem/YibaoUploadApi`, `SysMedicine/YibaoUploadApi` (gọi API BHYT ngoài) |
@@ -55,6 +55,10 @@ Xem danh sách ở §4.6 — đây là khiếm khuyết của code gốc, không
 - `Home/About` (trang tĩnh `/gioi-thieu`).
 - `Error/HttpError`, `Error/NotFound`, `Error/Forbidden` (`error.tsx` /
   `not-found.tsx`).
+- `MedicineSupplier` (dot-77 #70): trang bảng `/du-lieu-co-ban/nha-cung-cap-thuoc`
+  + trang chi tiết `[gysCode]` qua BFF `/api/hosp/suppliers` ← HOSP.API 5333
+  `MedicineSupplier/Query` (token GUID tài khoản dịch vụ `svc-nextjs`); chỉ đọc,
+  demo 3 NCC thật. Form thêm/sửa NCC vẫn là ghi (chờ quyết #1).
 
 ### BLOCKED-JWT (2)
 - `Login/UALogin` — CÓ action thật, mint trực tiếp từ Redis (đọc token SSO trong
@@ -76,18 +80,21 @@ Xem danh sách ở §4.6 — đây là khiếm khuyết của code gốc, không
 
 | Controller | Endpoint | Trạng thái |
 |---|---|---|
-| `Auth` | `GetTokenbyProxy`, `GetToken` | BLOCKED-JWT — `GetToken` kiểm tra credential thật qua BaseAPI CheckPwd + `Authorized()` (xt_accessregistor); chỉ cấp cho app đã đăng ký. Cùng chờ quyết credential app nội bộ. Không gọi từ BFF. |
+| `Auth` | `GetTokenbyProxy`, `GetToken` | `GetToken` kiểm tra credential thật qua BaseAPI CheckPwd (KHÔNG qua `Authorized()`/`xt_accessregistor` — chỉ `GetTokenbyProxy` mới dùng `Authorized()`; dot-77 sửa sai tài liệu cũ). Token GUID qua tài khoản dịch vụ `svc-nextjs` đã verify sống (dot-77: `MedicineSupplier/Query` 10000). `GetTokenbyProxy` chưa probe trên HOSP.API — không gọi từ BFF. |
 | `ChargeCategory` | `Get` ×2 | BLOCKED-JWT (`[DefaultAuthorize]`) |
 | `Items` | (không có action public) | — |
 | `Medicine` | `Get` ×2 | BLOCKED-JWT (`[DefaultAuthorize]`) |
 | `MedicineFormulation` | `Get` ×2 | BLOCKED-JWT (`[DefaultAuthorize]`) |
 | `MedicineStorageIOMode` | `Query` | BLOCKED-JWT (`[DefaultAuthorize]`) |
-| `MedicineSupplier` | `Query` | BLOCKED-JWT (`[DefaultAuthorize]`) |
+| `MedicineSupplier` | `Query` | **DONE (dot-77 #70)** — BFF `/api/hosp/suppliers` ← Query (token GUID `svc-nextjs`); trang bảng + chi tiết `/du-lieu-co-ban/nha-cung-cap-thuoc` (+ `[gysCode]`), demo 3 NCC thật. |
 | `Notice` | `Get`, `SendNoticeToUser` | BLOCKED-JWT (`[DefaultAuthorize]`) — BFF `/api/hosp/notice` trả 503 BLOCKED-JWT |
 | `Ward` | `UpdateBedOccupy` | BLOCKED-JWT (`[DefaultAuthorize]`) |
 
-HOSP.API đang SHED (không chạy trên VM). Kể cả khi chạy lại, BFF vẫn cần token
-qua `Auth/GetToken` (app đã đăng ký) — cùng họ blocker JWT, không tự mint.
+HOSP.API 5333 đã chạy lại ngày 2026-12-13 (dot-77, launcher chuẩn
+`run-base-api.sh`, Release DLL) sau thời gian SHED; BFF lấy token qua
+`Auth/GetToken` bằng tài khoản dịch vụ `svc-nextjs` (đã verify sống cho
+`MedicineSupplier/Query`) — không tự mint, không dùng app-token AuthCenter
+(`base.api` không có trong `Sys_Auth_App`).
 
 ## §3. Bảng từng controller → route Next.js → trạng thái
 
@@ -113,7 +120,7 @@ BLOCKED-JWT / BLOCKED-NO-API / HARD-BAN.
 | ItemsData | 7 | 0 | 3 | 0 | 4 | 0 | `/tu-dien` |
 | ItemsType | 8 | 0 | 3 | 0 | 5 | 0 | `/tu-dien/loai-tu-dien` |
 | Login | 8 | 5 | 0 | 2 | 0 | 1 | `/login` |
-| MedicineSupplier | 6 | 0 | 3 | 0 | 3 | 0 | `/du-lieu-co-ban/nha-cung-cap-thuoc` |
+| MedicineSupplier | 6 | 2 | 1 | 0 | 3 | 0 | `/du-lieu-co-ban/nha-cung-cap-thuoc` (+ chi tiết `[gysCode]`) — DONE dot-77 #70 (bảng + chi tiết qua HOSP.API Query); Form thêm/sửa vẫn SHELL-ghi (chờ quyết #1) |
 | Module | 8 | 0 | 3 | 0 | 5 | 0 | `/to-chuc/menu` |
 | ModuleButton | 11 | 0 | 3 | 0 | 8 | 0 | `/to-chuc/nut-chuc-nang` |
 | Notice | 2 | 0 | 0 | 0 | 2 | 0 | `/thong-bao` (kèm panel HOSP.API BLOCKED-JWT) |

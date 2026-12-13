@@ -1,0 +1,37 @@
+{
+  "round": "dot-77",
+  "pages": {
+    "desktop/nha-cung-cap-thuoc": {
+      "url": "/du-lieu-co-ban/nha-cung-cap-thuoc",
+      "viewport": "1440x900",
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "overflowX": 0,
+      "file": "shots/dot77/desktop/nha-cung-cap-thuoc.png"
+    },
+    "desktop/chi-tiet-00000032": {
+      "url": "/du-lieu-co-ban/nha-cung-cap-thuoc/00000032",
+      "viewport": "1440x900",
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "overflowX": 0,
+      "file": "shots/dot77/desktop/chi-tiet-00000032.png"
+    },
+    "mobile/nha-cung-cap-thuoc": {
+      "url": "/du-lieu-co-ban/nha-cung-cap-thuoc",
+      "viewport": "390x844",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "overflowX": 0,
+      "file": "shots/dot77/mobile/nha-cung-cap-thuoc.png"
+    },
+    "mobile/chi-tiet-00000032": {
+      "url": "/du-lieu-co-ban/nha-cung-cap-thuoc/00000032",
+      "viewport": "390x844",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "overflowX": 0,
+      "file": "shots/dot77/mobile/chi-tiet-00000032.png"
+    }
+  }
+}
