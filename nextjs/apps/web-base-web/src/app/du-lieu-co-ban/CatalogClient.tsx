@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { AppTable, ErrorState, LoadingState } from '@his-next/ui-web';
+import { extractCatalogRows } from '@/lib/drug-dictionary';
 
 export type Row = Record<string, unknown>;
 
@@ -54,6 +55,8 @@ export function CatalogClient({
   source,
   onSelectRow,
   selectLabel = 'Xem',
+  /** URL BFF khác mặc định /api/danh-muc/<slug> (dot-113: /api/drug-usage, /api/drug-formulations). */
+  fetchUrl,
 }: {
   slug: string;
   testId: string;
@@ -69,6 +72,7 @@ export function CatalogClient({
   source: string;
   onSelectRow?: (row: Row) => void;
   selectLabel?: string;
+  fetchUrl?: string;
 }) {
   const [rows, setRows] = useState<Row[] | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -81,7 +85,7 @@ export function CatalogClient({
     setLoadError(null);
     setPage(1);
     setQuery('');
-    fetch(`/api/danh-muc/${slug}`, { credentials: 'same-origin' })
+    fetch(fetchUrl ?? `/api/danh-muc/${slug}`, { credentials: 'same-origin' })
       .then(async (r) => {
         const body = (await r.json().catch(() => null)) as { ok?: boolean; data?: unknown; error?: string } | null;
         if (!r.ok || !body?.ok) {
@@ -90,8 +94,10 @@ export function CatalogClient({
               (r.status === 401 ? 'Phiên đăng nhập đã hết hạn — đăng nhập lại.' : `Không tải được dữ liệu (HTTP ${r.status})`),
           );
         }
-        if (!Array.isArray(body.data)) throw new Error('BFF trả dữ liệu không phải danh sách.');
-        if (!cancelled) setRows(body.data as Row[]);
+        // Chấp nhận cả data mảng lẫn data {rows} (BFF /api/drug-usage trả dạng phân trang).
+        const rows = extractCatalogRows(body);
+        if (!rows) throw new Error('BFF trả dữ liệu không phải danh sách.');
+        if (!cancelled) setRows(rows as Row[]);
       })
       .catch((e: unknown) => {
         if (!cancelled) setLoadError(e instanceof Error ? e.message : 'Không tải được dữ liệu');
@@ -99,7 +105,7 @@ export function CatalogClient({
     return () => {
       cancelled = true;
     };
-  }, [slug]);
+  }, [slug, fetchUrl]);
 
   const filtered = useMemo(() => {
     if (!rows) return [];
@@ -193,7 +199,10 @@ export function CatalogClient({
           rows={pageRows}
           getRowKey={(row, i) => {
             const k = rowKeyFields.map((f) => String(row[f] ?? '')).join('|');
-            return k.replace(/\|+$/, '') || String(i);
+            // Hậu tố :i để key luôn duy nhất — dữ liệu thật có dòng trùng key
+            // (dot-113: dạng bào chế mã 34 xuất hiện 2 lần với cùng nội dung).
+            const base = k.replace(/\|+$/, '') || String(i);
+            return `${base}::${i}`;
           }}
           emptyTitle={query.trim() ? 'Không tìm thấy dòng nào' : emptyTitle}
           emptyDescription={

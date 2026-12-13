@@ -1,32 +1,68 @@
-import { MasterDataPage } from '@/components/MasterDataPage';
 import { requireOperator } from '@/lib/require-operator';
+import { CatalogClient } from '../CatalogClient';
+import { CatalogPageShell } from '../CatalogPageShell';
+import { DrugFormulationTabs } from './DrugFormulationTabs';
+import { FormulationUsageLink } from './FormulationUsageLink';
 
 export const dynamic = 'force-dynamic';
 
 /**
- * Dạng bào chế thuốc (SysMedicineFormulation/Index + Form).
- * Dữ liệu gốc: SysMedicineFormulation/GetGridJson + GetFormJson + SubmitForm → ISysMedicineFormulationRepo (Base Web 5238) — BLOCKED-NO-API (xem ROUTE-INVENTORY.md).
+ * Dạng bào chế thuốc (SysMedicineFormulation) — 36 dòng thật qua BaseAPI
+ * POST api/system/GetDrugFormulationUsageList (AllowAnonymous, không cần token),
+ * qua BFF GET /api/drug-formulations đã có sẵn. Viết lại từ trang stub BLOCKED-NO-API (dot-113 #125).
+ * Chỉ đọc — thêm/sửa/khóa là ghi, chờ quyết #1.
+ *
+ * GIỚI HẠN THẬT (ghi rõ trên trang):
+ * - Response AllowAnonymous CHỈ có 3 field (jxCode / yfCode / zt) — KHÔNG có tên
+ *   dạng bào chế (jxmc); cột "cách dùng liên hệ" là đúng trường yfCode (danh sách mã
+ *   cách dùng ngăn bởi dấu phẩy), không suy thêm quan hệ.
+ * - 36 dòng gồm 35 mã dạng bào chế riêng biệt — mã 34 xuất hiện 2 lần với cùng nội dung
+ *   trong dữ liệu gốc, hiển thị đúng như response.
+ * - 36 dòng này là dữ liệu tham chiếu, không phải danh mục đầy đủ của SysMedicineFormulation.
+ * - Tab "Liên hệ cách dùng" gộp trang con cũ /lien-he-cach-dung vào đây (cùng dữ liệu
+ *   liên hệ jxCode ↔ yfCode; route cũ redirect sang ?tab=lien-he-cach-dung).
  */
-export default async function Page() {
+export default async function Page({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
   const operator = await requireOperator();
+  const sp = await searchParams;
+  const defaultTab = sp.tab === 'lien-he-cach-dung' ? 'lien-he' : 'bang';
   return (
-    <MasterDataPage
+    <CatalogPageShell
       userCode={operator.userCode ?? operator.userName ?? ''}
       title="Dạng bào chế thuốc"
-      intro="Dạng bào chế của thuốc (SysMedicineFormulation): viên nén, dung dịch... Trang gốc .NET có thêm trang liên hệ dạng bào chế – cách dùng (CorrelationUsage)."
-      controller="SysMedicineFormulation"
-      kind="BLOCKED-NO-API"
-      endpoint="SysMedicineFormulation/GetGridJson + GetFormJson + SubmitForm → ISysMedicineFormulationRepo (Base Web 5238)"
-      unlock="Dữ liệu nằm trong DB qua repository/domain service của Base Web .NET 5238, không có endpoint API cho BFF. Cần thêm endpoint (BaseAPI hoặc API riêng) hoặc giữ trang này ở bản .NET."
-      fields={[
-          { name: 'jxCode', label: 'Mã dạng bào chế', placeholder: 'Mã duy nhất' },
-          { name: 'jxmc', label: 'Tên dạng bào chế', placeholder: 'VD: Viên nén' },
-          { name: 'px', label: 'Thứ tự', placeholder: 'Số thứ tự hiển thị' },
-          { name: 'py', label: 'Mã vần', placeholder: 'Mã pinyin/vần' },
-          { name: 'zt', label: 'Trạng thái', placeholder: '1 = đang dùng, 0 = vô hiệu' },
-      ]}
-      submitLabel="Lưu dạng bào chế"
-      gridCaption="Danh sách dạng bào chế thuốc"
-    />
+      intro={
+        <>
+          Danh sách 36 dạng bào chế ↔ cách dùng — dùng khi nhập danh mục thuốc và đối chiếu dạng bào chế.
+          Dữ liệu thật qua BaseAPI <code>POST api/system/GetDrugFormulationUsageList</code> (AllowAnonymous,
+          qua BFF <code>GET /api/drug-formulations</code> đã có sẵn). Đây là dữ liệu tham chiếu, không phải
+          danh mục đầy đủ của <code>SysMedicineFormulation</code>. Lưu ý: response chỉ trả 3 trường{' '}
+          <code>jxCode</code> / <code>yfCode</code> / <code>zt</code> — không có tên dạng bào chế; cột “cách
+          dùng liên hệ” là đúng trường <code>yfCode</code> (danh sách mã ngăn bởi dấu phẩy). Mã 34 xuất hiện
+          2 lần với cùng nội dung trong dữ liệu gốc — hiển thị đúng như response.
+        </>
+      }
+    >
+      <DrugFormulationTabs
+        defaultTab={defaultTab}
+        table={
+          <CatalogClient
+            slug="dang-bao-che"
+            testId="dang-bao-che"
+            caption="Danh sách dạng bào chế"
+            searchKeys={['jxCode', 'yfCode']}
+            searchPlaceholder="Tìm kiếm dạng bào chế (mã dạng / mã cách dùng liên hệ)"
+            columns={[
+              { key: 'jxCode', header: 'Mã dạng bào chế', mono: true },
+              { key: 'yfCode', header: 'Cách dùng liên hệ (mã)', mono: true },
+              { key: 'zt', header: 'Trạng thái', mono: true },
+            ]}
+            rowKeyFields={['jxCode']}
+            source="BaseAPI POST api/system/GetDrugFormulationUsageList (AllowAnonymous) qua BFF GET /api/drug-formulations."
+            fetchUrl="/api/drug-formulations"
+          />
+        }
+        link={<FormulationUsageLink />}
+      />
+    </CatalogPageShell>
   );
 }
