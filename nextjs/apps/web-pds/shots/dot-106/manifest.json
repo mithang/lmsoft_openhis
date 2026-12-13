@@ -1,0 +1,16 @@
+[
+  {
+    "file": "01-desktop-login.png",
+    "url": "/login",
+    "viewport": "1440x900",
+    "overflowPx": 0,
+    "consoleErrors": []
+  },
+  {
+    "file": "02-mobile-login.png",
+    "url": "/login",
+    "viewport": "390x844",
+    "overflowPx": 0,
+    "consoleErrors": []
+  }
+]
