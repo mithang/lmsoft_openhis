@@ -257,6 +257,7 @@ dữ liệu gốc, không tự sửa bừa.
 | `/chon-co-so` | `Home/UserOrgChoose` + SwithOrg (đơn cơ sở) | DONE |
 | `/tra-cuu-ngoai-tru/dieu-tri` | CIS.API `PatientTreatmentInfoQuery` (E4, mzh) | DONE (dot-76, dữ liệu thật) |
 | `/danh-sach-noi-tru/thong-tin-co-ban` | CIS.API `InpatientBaseInfo` (E5, zyh+xm) | DONE (dot-76, dữ liệu thật) |
+| `/danh-sach-noi-tru/y-lenh` | WebAPI.Manage 8016 `GetDoctorAdviceRecore` (zyh + yzlx cq/ls/dr/zx; gốc `InpatientListController.MedicalorderQuery`) | DONE (dot-101 #96, dữ liệu thật: 4 y lệnh dài hạn zyh 01000, đều Dừng; 3 tab còn lại rỗng thật) |
 | 39 trang shell (§1) | Toàn bộ 65 controller (§1.1–1.6) | SHELL — panel chặn đúng loại (NO-API / JWT) + form đúng tên field gốc, submit hiện chặn thật |
 
 ## 3. BFF (Route Handlers)
@@ -271,6 +272,7 @@ dữ liệu gốc, không tự sửa bừa.
 | `GET /api/cis/patients` (`mzh/xm/ksrq/jsrq`) | `PatientListController` (DB CIS) | 503 BLOCKED-NO-API |
 | `GET /api/cis/treatment-info` (`mzh`) | CIS.API `PatientSeekingInfo/PatientTreatmentInfoQuery` (E4) | DONE (dot-76, dữ liệu thật; `zjh`/`kh` strip ở BFF) |
 | `GET /api/cis/inpatient-info` (`zyh/xm`) | CIS.API `PatInfo/InpatientBaseInfo` (E5) | DONE (dot-76, dữ liệu thật; `sfzh`/`cardno` strip ở BFF; data null = không tìm thấy) |
+| `GET /api/cis/y-lenh-noi-tru` (`zyh/yzlx/yzzt/page/pageSize`) | WebAPI.Manage 8016 `MedicalDoctorsAdvice/GetDoctorAdviceRecore` (app-token His.NextJS) | DONE (dot-101 #96, dữ liệu thật; 4 tab cq/ls/dr/zx, lọc Yzzt BFF-side; yzlx 6/7 bị service lọc cứng nên không hiện) |
 | `GET /api/cis/encounter` (`jzId/mzh/xm`) | `MedicalRecord.OutpatientPatientQuery` (DB CIS) | 503 BLOCKED-NO-API |
 | `GET /api/cis/sett-query` (`action/mzh/zyh`) | Sett.API qua `SiteSettAPIHelper` (6 action §0 lưu ý 2) | 503 BLOCKED-JWT |
 

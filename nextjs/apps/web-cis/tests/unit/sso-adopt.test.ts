@@ -146,7 +146,7 @@ describe('sso-adopt — adoptTargetFromRequest (deep link qua middleware rewrite
       ),
     },
     url: rawUrl,
-    headers: { get: (_name: string) => header },
+    headers: { get: () => header },
   });
   it('query next thắng', () => {
     expect(
