@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { AppButton } from '@his-next/ui-web';
+import { filterMedicines, jxCounts, type JxCount } from '@/lib/medicine-jx-filter';
 
 /** 1 thuốc — đúng field WebAPI.Manage `GetMedicinePage` trả (SysMedicineVVO). */
 export interface MedicineRow {
@@ -31,16 +32,25 @@ function dose(row: MedicineRow): string {
 }
 
 /**
- * Danh mục thuốc (dot-81 #81).
+ * Danh mục thuốc (dot-81 #81 + dot-109 #118 lọc theo mã dạng bào chế `jx`).
  * Bảng thuốc qua BFF /api/danh-muc/thuoc ← WebAPI.Manage 8016 `GetMedicinePage`
  * (app-token PDS → API.Manage). Tìm theo tên/mã (keyword khớp ypCode hoặc
  * ypmc.Contains phía API), phân trang server-side. Chỉ đọc; đủ 4 trạng thái
  * loading / không tìm thấy / lỗi / có dữ liệu.
  * Dạng bào chế chỉ có mã `jx` — bảng hiện mã, KHÔNG dịch mã thành tên.
  * Nhà sản xuất `ycmc` hiển thị đúng giá trị gốc (demo còn tiếng Trung chưa dịch).
+ *
+ * Lọc `jx` (dot-109): vendor `GetMedicinePage` KHÔNG hỗ trợ lọc jx server-side
+ * (chỉ keyword/code/ypdm) nên lọc client-side trên toàn bộ 300 dòng đã tải
+ * (BFF pageSize=100 × 3 trang, tải 1 lần lúc mở trang để đếm số thuốc/mã).
+ * Không chọn mã = hành vi cũ (phân trang server-side, đủ 300 thuốc);
+ * chọn 1 mã = bảng chuyển sang lọc client-side (jx + từ khóa đã tìm) với
+ * phân trang client-side 20 dòng/trang. Nếu tải toàn bộ thất bại, bộ lọc tắt
+ * nhưng bảng thuốc vẫn dùng được như cũ.
  */
 export function MedicineSearch() {
   const [keyword, setKeyword] = useState('');
+  const [searchedKeyword, setSearchedKeyword] = useState('');
   const [rows, setRows] = useState<MedicineRow[] | null>(null);
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
@@ -48,7 +58,27 @@ export function MedicineSearch() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [searched, setSearched] = useState(false);
+  const [selectedJx, setSelectedJx] = useState('');
+  const [allRows, setAllRows] = useState<MedicineRow[] | null>(null);
+  const [jxOptions, setJxOptions] = useState<JxCount[]>([]);
+  const [jxLoading, setJxLoading] = useState(true);
+  const [jxError, setJxError] = useState<string | null>(null);
   const seqRef = useRef(0);
+  const allRowsRef = useRef<MedicineRow[] | null>(null);
+
+  /** Lọc client-side (chế độ đã chọn mã jx): jx + từ khóa đã tìm, 20 dòng/trang. */
+  const applyClientFilter = useCallback((jx: string, kw: string, p: number) => {
+    const current = allRowsRef.current;
+    if (!current) return;
+    const filtered = filterMedicines(current, { jx, keyword: kw });
+    const pages = Math.max(1, Math.ceil(filtered.length / 20));
+    const safePage = Math.min(Math.max(1, p), pages);
+    setRows(filtered.slice((safePage - 1) * 20, safePage * 20));
+    setTotal(filtered.length);
+    setPage(safePage);
+    setTotalPages(pages);
+    setSearched(true);
+  }, []);
 
   const load = useCallback(async (kw: string, p: number) => {
     const seq = ++seqRef.current;
@@ -91,14 +121,72 @@ export function MedicineSearch() {
     void load('', 1);
   }, [load]);
 
+  /** Tải toàn bộ danh mục (pageSize=100) 1 lần để đếm số thuốc/mã jx. */
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const collected: MedicineRow[] = [];
+        let p = 1;
+        let pages = 1;
+        while (p <= pages) {
+          const res = await fetch(`/api/danh-muc/thuoc?keyword=&page=${p}&pageSize=100`);
+          const json = (await res.json()) as {
+            ok: boolean;
+            error?: string;
+            data?: MedicineRow[];
+            totalPages?: number;
+          };
+          if (!res.ok || !json.ok || !Array.isArray(json.data)) {
+            throw new Error(json.error ?? `Không tải được danh mục thuốc (HTTP ${res.status})`);
+          }
+          collected.push(...json.data);
+          pages = json.totalPages ?? 1;
+          p += 1;
+        }
+        if (cancelled) return;
+        allRowsRef.current = collected;
+        setAllRows(collected);
+        setJxOptions(jxCounts(collected));
+      } catch (e) {
+        if (cancelled) return;
+        setJxError(e instanceof Error ? e.message : 'Không tải được danh sách mã dạng bào chế');
+      } finally {
+        if (!cancelled) setJxLoading(false);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   function onSearch(e: React.FormEvent) {
     e.preventDefault();
-    void load(keyword.trim(), 1);
+    const kw = keyword.trim();
+    setSearchedKeyword(kw);
+    if (selectedJx !== '' && allRowsRef.current) {
+      applyClientFilter(selectedJx, kw, 1);
+    } else {
+      void load(kw, 1);
+    }
+  }
+
+  function onSelectJx(jx: string) {
+    setSelectedJx(jx);
+    if (jx === '') {
+      void load(searchedKeyword, 1);
+    } else if (allRowsRef.current) {
+      applyClientFilter(jx, searchedKeyword, 1);
+    }
   }
 
   function gotoPage(p: number) {
     if (p < 1 || p > totalPages || p === page) return;
-    void load(keyword.trim(), p);
+    if (selectedJx !== '' && allRowsRef.current) {
+      applyClientFilter(selectedJx, searchedKeyword, p);
+    } else {
+      void load(searchedKeyword, p);
+    }
   }
 
   return (
@@ -120,10 +208,38 @@ export function MedicineSearch() {
             data-testid="medicine-search-keyword"
           />
         </label>
+        <label className="min-w-0 basis-56">
+          <span className="mb-1 block text-sm font-medium text-slate-700">
+            Dạng bào chế (mã jx)
+          </span>
+          <select
+            value={selectedJx}
+            onChange={(e) => onSelectJx(e.target.value)}
+            disabled={jxLoading || jxError !== null || allRows === null}
+            aria-label="Lọc theo mã dạng bào chế"
+            data-testid="medicine-search-jx-filter"
+            className="w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm disabled:bg-slate-100 disabled:text-slate-400"
+          >
+            <option value="">
+              Tất cả dạng bào chế{allRows ? ` (${allRows.length} thuốc)` : ''}
+            </option>
+            {jxOptions.map((o) => (
+              <option key={o.jx} value={o.jx}>
+                Mã {o.jx} — {o.count} thuốc
+              </option>
+            ))}
+          </select>
+        </label>
         <AppButton type="submit" disabled={loading}>
           Tìm kiếm
         </AppButton>
       </form>
+      {jxError && (
+        <p data-testid="medicine-search-jx-error" role="alert" className="text-sm text-amber-700">
+          Không tải được danh sách mã dạng bào chế nên bộ lọc tạm tắt — bảng thuốc bên dưới vẫn dùng
+          được như thường.
+        </p>
+      )}
 
       <div data-testid="medicine-search-board">
         {loading && <p data-testid="medicine-search-loading">Đang tải dữ liệu…</p>}
@@ -133,7 +249,11 @@ export function MedicineSearch() {
           </p>
         )}
         {!loading && !error && searched && (!rows || rows.length === 0) && (
-          <p data-testid="medicine-search-empty">Không tìm thấy thuốc nào với từ khóa đã nhập.</p>
+          <p data-testid="medicine-search-empty">
+            {selectedJx !== ''
+              ? `Không có thuốc nào mang mã dạng bào chế ${selectedJx}${searchedKeyword ? ` với từ khóa “${searchedKeyword}”` : ''}.`
+              : 'Không tìm thấy thuốc nào với từ khóa đã nhập.'}
+          </p>
         )}
         {!loading && !error && rows && rows.length > 0 && (
           <section aria-label="Danh sách thuốc" className="rounded-lg border border-slate-200 bg-white">
@@ -185,7 +305,9 @@ export function MedicineSearch() {
             </div>
             <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 px-4 py-3">
               <p className="text-sm text-slate-600" data-testid="medicine-search-count">
-                Tổng {total} thuốc — trang {page}/{totalPages}
+                {selectedJx !== ''
+                  ? `Mã dạng bào chế ${selectedJx}: Tổng ${total} thuốc — trang ${page}/${totalPages}`
+                  : `Tổng ${total} thuốc — trang ${page}/${totalPages}`}
               </p>
               <div className="flex items-center gap-2">
                 <AppButton type="button" disabled={loading || page <= 1} onClick={() => gotoPage(page - 1)}>
@@ -209,8 +331,10 @@ export function MedicineSearch() {
 
       <p className="text-xs text-slate-500">
         Nguồn: WebAPI.Manage 8016 POST api/BaseData/GetMedicinePage — chỉ đọc. Dạng bào chế chỉ có mã
-        jx (không có tên dạng nên bảng hiện mã, không dịch mã thành tên). Nhà sản xuất hiển thị đúng dữ
-        liệu gốc (chưa dịch). Không có giá trúng thầu/BHYT — chỉ có giá bán lẻ (lsj) và giá bán buôn (pfj).
+        jx (không có tên dạng nên dropdown lọc và bảng đều hiện mã thô, không dịch mã thành tên).
+        Chọn 1 mã để chỉ hiện thuốc có mã đó (lọc trên toàn bộ danh mục đã tải); chọn “Tất cả dạng
+        bào chế” để xem đủ danh mục. Nhà sản xuất hiển thị đúng dữ liệu gốc (chưa dịch). Không có giá
+        trúng thầu/BHYT — chỉ có giá bán lẻ (lsj) và giá bán buôn (pfj).
       </p>
     </div>
   );

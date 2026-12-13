@@ -16,9 +16,9 @@ export default async function Page() {
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Danh mục thuốc</h1>
       <p className="mt-1 text-sm text-slate-600">
-        Danh mục thuốc (SysMedicineVVO): bảng thuốc có tìm kiếm theo tên/mã/mã vần và phân trang
-        server-side. Dữ liệu thật từ WebAPI.Manage 8016 qua BFF, chỉ đọc. Bấm “Xem chi tiết” để xem
-        thông tin một thuốc.
+        Danh mục thuốc (SysMedicineVVO): bảng thuốc có tìm kiếm theo tên/mã/mã vần, lọc theo mã dạng
+        bào chế (jx) và phân trang server-side. Dữ liệu thật từ WebAPI.Manage 8016 qua BFF, chỉ đọc.
+        Bấm “Xem chi tiết” để xem thông tin một thuốc.
       </p>
       <div className="mt-4">
         <MedicineSearch />
