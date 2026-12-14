@@ -33,7 +33,7 @@ const NAV: { group: string; items: { href: string; label: string; note?: string 
   {
     group: 'Quản trị hệ thống',
     items: [
-      { href: '/tu-dien', label: 'Quản lý từ điển', note: 'ItemsData' },
+      { href: '/tu-dien', label: 'Quản lý từ điển', note: 'ItemsData → Sys_Items' },
       { href: '/quan-tri/nguoi-dung', label: 'Quản trị người dùng', note: 'SysUser' },
     ],
   },
