@@ -1,31 +1,45 @@
-import { MasterDataPage } from '@/components/MasterDataPage';
+import { BlockedPanel } from '@/components/BlockedPanel';
+import { Shell } from '@/components/Shell';
+import { SysDictionary } from '@/components/SysDictionary';
 import { requireOperator } from '@/lib/require-operator';
 
 export const dynamic = 'force-dynamic';
 
 /**
- * Quản lý từ điển (ItemsData).
- * Dữ liệu gốc: ItemsData/GetGridJson + GetFormJson + SubmitForm → repository/domain service (Base HOSP 5233) — BLOCKED-NO-API (xem ROUTE-INVENTORY.md).
+ * /tu-dien — Quản lý từ điển (dot-127 #140, lấp stub ItemsData DB Base HOSP
+ * nội bộ). Bảng loại/mục chỉ-đọc qua BFF /api/tu-dien ← BaseAPI
+ * `POST api/system/GetItemDetailsList` (app-token His.NextJS, probe-gate
+ * 2026-12-14: code 10000, 72 loại / 388 mục, OrganizeType 7, XT_YP_TSSX 5,
+ * DoctorTitle 9). Deep-link `?type=XT_YP_TSSX` mở thẳng mục của loại đó.
+ * Giới hạn trung thực: tên loại là mã hệ thống (OrganizeType, XT_YP_TSSX…)
+ * hiển thị nguyên văn, không tự dịch; vài loại 0 mục hoặc loại test
+ * (test1803151207…) hiện đúng dữ liệu gốc, không lọc giả; tên mục hiển thị
+ * đúng như hệ thống gốc trả về. Chỉ đọc — thêm/sửa/xóa mục từ điển là ghi,
+ * chờ quyết #1 (BlockedPanel dưới), không nút giả.
  */
-export default async function Page() {
+export default async function DictionaryPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ type?: string }>;
+}) {
   const operator = await requireOperator();
+  const { type } = await searchParams;
   return (
-    <MasterDataPage
-      userCode={operator.userCode ?? operator.userName ?? ''}
-      title="Quản lý từ điển"
-      intro="Từ điển dùng chung (SysItems): các mục từ điển key–value theo cơ sở (bao gồm cả mục vô hiệu)."
-      controller="ItemsData"
-      kind="BLOCKED-NO-API"
-      endpoint="ItemsData/GetGridJson + GetFormJson + SubmitForm → repository/domain service (Base HOSP 5233)"
-      unlock="Dữ liệu nằm trong DB qua repository/domain service của Base HOSP .NET 5233, không có endpoint API cho BFF. Cần thêm endpoint (BaseAPI hoặc HOSP.API) hoặc giữ trang này ở bản .NET."
-      fields={[{ name: "OrganizeId", label: "Cơ sở", placeholder: "Cơ sở" },
-          { name: "Name", label: "Tên mục", placeholder: "Tên mục" },
-          { name: "Code", label: "Mã mục", placeholder: "Mã mục" },
-          { name: "px", label: "Thứ tự", placeholder: "Thứ tự" },
-          { name: "zt", label: "Trạng thái", placeholder: "Trạng thái" },
-          { name: "Description", label: "Mô tả", placeholder: "Mô tả" }]}
-      submitLabel="Lưu mục từ điển"
-      gridCaption="Danh sách từ điển"
-    />
+    <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
+      <h1 className="text-2xl font-bold text-slate-900">Quản lý từ điển</h1>
+      <p className="mt-1 text-sm text-slate-600">
+        Từ điển dùng chung (SysItems) phục vụ các form nghiệp vụ: tra cứu theo loại từ điển (mã hệ
+        thống hiển thị nguyên văn, ví dụ XT_YP_TSSX) rồi xem các mục con gồm tên, mã và trạng thái.
+        Dữ liệu thật từ BaseAPI qua BFF, chỉ đọc — thêm/sửa mục từ điển chưa mở. Vài loại hiện 0 mục
+        hoặc là loại test của hệ thống gốc, hiển thị đúng dữ liệu, không lọc bỏ.
+      </p>
+      <SysDictionary initialType={type ?? null} />
+      <BlockedPanel
+        kind="BLOCKED-NO-API"
+        title="Thêm/sửa/xóa mục từ điển — chưa mở (ghi)"
+        endpoint="ItemsData/GetFormJson + SubmitForm + DeleteForm → repository/domain service (Base HOSP 5233)"
+        unlock="Phần đọc đã mở qua BaseAPI GetItemDetailsList (bảng trên). Phần ghi cần quyết mở khóa ghi #1 + endpoint ghi chính thức (BaseAPI hoặc HOSP.API); BFF không ghi trực tiếp DB, không nút giả."
+      />
+    </Shell>
   );
 }
