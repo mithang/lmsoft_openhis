@@ -1,31 +1,41 @@
-import { MasterDataPage } from '@/components/MasterDataPage';
+import { Shell } from '@/components/Shell';
+import { SystemAppsClient } from '@/components/SystemAppsClient';
 import { requireOperator } from '@/lib/require-operator';
 
 export const dynamic = 'force-dynamic';
 
 /**
- * Ứng dụng hệ thống (Application/Index + Form).
- * Dữ liệu gốc: Application/GetGridJson + GetFormJson + SubmitForm → ISysApplicationRepo (Base Web 5238) — BLOCKED-NO-API (xem ROUTE-INVENTORY.md).
+ * /ung-dung — Ứng dụng hệ thống (dot-123 #135, research-15).
+ * Trước đây stub BLOCKED-NO-API (Application/GetGridJson, Base Web .NET);
+ * nay bảng chỉ-đọc qua BFF /api/applications ← BaseAPI
+ * POST api/system/GetRegAppList bằng JWT theo user thật (catalog.ts fetchCatalog/getUserToken, mẫu dot-55 + SSO dot-53) (probe-gate dot-123:
+ * 12 ứng dụng). Mẫu SSO quan-tri/ung-dung (dot-53/103).
+ *
+ * GIỚI HẠN TRUNG THỰC:
+ * - Trùng chức năng quản trị SSO (quan-tri/ung-dung đã có trang tương
+ *   đương) — trang này chỉ để tra cứu tại Base Web.
+ * - Chỉ đọc — thêm/sửa/xóa ứng dụng và dòng friend là ghi, chờ quyết #1,
+ *   không nút giả.
+ * - Chỉ liệt kê ứng dụng đang hoạt động (zt=1); endpoint không trả zt.
+ * - Domain/Host nguyên văn từ API (nhiều dòng rỗng, hiện —), tên ứng dụng
+ *   giữ nguyên văn dữ liệu gốc, không tự dịch.
  */
 export default async function Page() {
   const operator = await requireOperator();
   return (
-    <MasterDataPage
-      userCode={operator.userCode ?? operator.userName ?? ''}
-      title="Ứng dụng hệ thống"
-      intro="Ứng dụng đã đăng ký trong hệ thống (SysApplication): tên + host + trạng thái. Trang gốc .NET có thêm trang cơ sở được cấp quyền cho ứng dụng (Organizes). Không nhầm với GetRegAppList của BaseAPI (cần JWT) — đây là bảng SysApplication của Base Web."
-      controller="Application"
-      kind="BLOCKED-NO-API"
-      endpoint="Application/GetGridJson + GetFormJson + SubmitForm → ISysApplicationRepo (Base Web 5238)"
-      unlock="Dữ liệu nằm trong DB qua repository/domain service của Base Web .NET 5238, không có endpoint API cho BFF. Cần thêm endpoint (BaseAPI hoặc API riêng) hoặc giữ trang này ở bản .NET."
-      fields={[
-          { name: 'Name', label: 'Tên ứng dụng', placeholder: 'Tên hiển thị' },
-          { name: 'Host', label: 'Host', placeholder: 'VD: http://127.0.0.1:5238' },
-          { name: 'Id', label: 'Id ứng dụng', placeholder: 'Khóa chính' },
-          { name: 'zt', label: 'Trạng thái', placeholder: '1 = đang dùng, 0 = vô hiệu' },
-      ]}
-      submitLabel="Lưu ứng dụng"
-      gridCaption="Danh sách ứng dụng hệ thống"
-    />
+    <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
+      <h1 className="text-2xl font-bold text-slate-900">Ứng dụng hệ thống</h1>
+      <p className="mt-1 text-sm text-slate-600">
+        Các ứng dụng đã đăng ký trong hệ thống (AppId + tên + loại cấp quyền + domain) — dữ liệu thật qua
+        BaseAPI <code>POST api/system/GetRegAppList</code>, chỉ đọc, chỉ gồm ứng dụng đang hoạt động.
+      </p>
+      <p className="mt-1 text-sm text-slate-600">
+        Lưu ý: cổng SSO (quan-tri/ung-dung) đã có trang quản trị tương đương; trang này chỉ tra cứu tại 
+        Base Web. Thêm/sửa/xóa ứng dụng chưa mở (chờ quyết ghi #1). Domain/Host nguyên văn từ API, rỗng hiện —.
+      </p>
+      <div className="mt-4">
+        <SystemAppsClient />
+      </div>
+    </Shell>
   );
 }

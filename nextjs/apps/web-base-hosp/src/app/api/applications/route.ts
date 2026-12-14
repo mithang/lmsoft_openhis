@@ -1,25 +1,28 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { getSession, SESSION_COOKIE } from '@/lib/session';
+import type { NextRequest } from 'next/server';
+import { z } from 'zod';
+import { catalogError, catalogOk, catalogUnauthorized, fetchCatalog, getCatalogOperator } from '@/lib/catalog';
+import { normalizeRegApp } from '@/lib/reg-apps';
 
 /**
- * GET /api/applications — ứng dụng hệ thống (Application/GetGridJson).
- * Controller .NET đọc ISysApplicationRepo (bảng SysApplication của Base DB,
- * Base HOSP 5233) — không có endpoint API cho BFF nên luôn trả 503
- * BLOCKED-NO-API với lý do thật.
+ * GET /api/applications — ứng dụng hệ thống đã đăng ký (dot-123 #135).
+ * Trước đây stub 503 BLOCKED-NO-API (Application/GetGridJson đọc
+ * ISysApplicationRepo của Base HOSP 5233 .NET); nay dữ liệu thật qua BaseAPI
+ * `POST api/system/GetRegAppList` bằng app-token His.NextJS → HIS.BaseAPI (catalog.ts fetchCatalog, mẫu dot-112)
+ * (probe-gate dot-123: code 10000, 12 ứng dụng, envelope
+ * {AppId:His.NextJS, OrganizeId, Timestamp}). Chỉ đọc, yêu cầu đã login,
+ * không trả token ra browser. Endpoint chỉ trả ứng dụng zt=1, không có zt.
  */
 export async function GET(req: NextRequest) {
-  const operator = getSession(req.cookies.get(SESSION_COOKIE)?.value);
-  if (!operator) {
-    return NextResponse.json({ ok: false, error: 'Phiên đăng nhập không hợp lệ' }, { status: 401 });
+  const operator = getCatalogOperator(req);
+  if (!operator) return catalogUnauthorized();
+  try {
+    const rows = await fetchCatalog(
+      operator,
+      { path: 'api/system/GetRegAppList', name: 'GetRegAppList', withOrganizeId: true },
+      z.object({}).passthrough(),
+    );
+    return catalogOk(rows.map(normalizeRegApp), 'GetRegAppList');
+  } catch (e) {
+    return catalogError(e, 'danh sách ứng dụng hệ thống');
   }
-  return NextResponse.json(
-    {
-      ok: false,
-      kind: 'BLOCKED-NO-API',
-      error: 'Chưa có đường API — chờ thêm endpoint hoặc giữ ở bản .NET (BLOCKED-NO-API)',
-      detail: 'Application/GetGridJson đọc ISysApplicationRepo của Base HOSP .NET 5233, không có endpoint API cho BFF.',
-      unlock: 'Dữ liệu nằm trong DB qua repository của Base HOSP .NET 5233, không có endpoint API cho BFF. Cần thêm endpoint hoặc giữ trang này ở bản .NET.',
-    },
-    { status: 503 },
-  );
 }
