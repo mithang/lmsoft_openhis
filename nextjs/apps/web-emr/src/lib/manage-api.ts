@@ -1,0 +1,167 @@
+import { z } from 'zod';
+import { ApiClient } from '@his-next/api-client';
+import { authCenterUrl, manageApiUrl } from './env';
+import { decodeJwtExp } from './user-token';
+
+/**
+ * Client BFF gọi WebAPI.Manage 8016 — dot-120 (#132, EMR), rút gọn từ
+ * web-cis manage-api dot-72 + web-mrqc dot-60/64. App-token AuthCenter 8015
+ * His.NextJS → API.Manage, cache in-memory theo exp, KHÔNG ghi file/log,
+ * KHÔNG trả ra browser. Envelope {AppId, OrganizeId, Timestamp, Data}.
+ * Probe-gate dot-120: HisDoctorQuery 14 dòng (trùng 1 người 000000 theo
+ * chức vụ), MedicalbllxTreeRecord/MedicalbllxRecord 6/6, HisDiagnoseQuery
+ * 37781, HisOperationQuery 13470 — code 10000. Tên tiếng Trung giữ nguyên.
+ * Bảng lớn (chẩn đoán/phẫu thuật) cache full list 60s ở BFF, lọc + phân
+ * trang server-side, TUYỆT ĐỐI không trả full list về browser.
+ */
+
+export const MANAGE_APP_ID = 'His.NextJS';
+export const MANAGE_TOKEN_TARGET = 'API.Manage';
+export const DEMO_ORGANIZE_ID = '6d5752a7-234a-403e-aa1c-df8b45d3469f';
+
+const AppTokenSchema = z.object({ Token: z.string().min(1) }).passthrough();
+
+let _authClient: ApiClient | null = null;
+function authClient(): ApiClient {
+  _authClient ??= new ApiClient({ baseUrl: authCenterUrl(), timeoutMs: 15000, maxRetries: 1 });
+  return _authClient;
+}
+
+let _manageClient: ApiClient | null = null;
+function manageClient(): ApiClient {
+  _manageClient ??= new ApiClient({ baseUrl: manageApiUrl(), timeoutMs: 30000, maxRetries: 1 });
+  return _manageClient;
+}
+
+let cachedAppToken: { token: string; expiresAtMs: number } | null = null;
+
+/** App-token target API.Manage; tự xin lại khi hết hạn (theo exp, trước 60s). */
+export async function getAppToken(): Promise<string> {
+  if (cachedAppToken && cachedAppToken.expiresAtMs - Date.now() > 60_000) return cachedAppToken.token;
+  const res = await authClient().post(
+    '/api/Auth/GetAppToken',
+    { AppId: MANAGE_APP_ID, Data: MANAGE_TOKEN_TARGET },
+    AppTokenSchema,
+  );
+  const exp = decodeJwtExp(res.Token);
+  cachedAppToken = { token: res.Token, expiresAtMs: exp ? exp * 1000 : Date.now() + 60_000 };
+  return res.Token;
+}
+
+export function formatManageTimestamp(d = new Date()): string {
+  const p = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
+}
+
+export function manageEnvelope<T>(data: T, organizeId: string) {
+  return { AppId: MANAGE_APP_ID, OrganizeId: organizeId, Timestamp: formatManageTimestamp(), Data: data };
+}
+
+async function callManage<T>(path: string, data: unknown, schema: z.ZodType<T>, organizeId: string): Promise<T> {
+  const token = await getAppToken();
+  return manageClient().post(path, manageEnvelope(data, organizeId), schema, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+}
+
+const nullableStr = z.string().nullable().optional();
+const nullableStrNum = z.union([z.string(), z.number()]).nullable().optional();
+
+/** Bác sĩ HIS — 14 dòng probe; RYLXDH toàn null. */
+export const HisDoctorSchema = z
+  .object({
+    RYDM: nullableStr, RYXM: nullableStr, RYGW: nullableStr, RYDM_HIS: nullableStr,
+    RYLXDH: nullableStr, RYKSJS: nullableStr, RYZC: nullableStr,
+  })
+  .passthrough();
+export type HisDoctor = z.infer<typeof HisDoctorSchema>;
+
+/** Chẩn đoán HIS — 37781 dòng; ZDMC tiếng Trung giữ nguyên, ZDDM_ICD10 = ZDDM. */
+export const HisDiagnoseSchema = z
+  .object({ ZDDM: nullableStr, ZDMC: nullableStr, ZDDM_ICD10: nullableStr })
+  .passthrough();
+export type HisDiagnose = z.infer<typeof HisDiagnoseSchema>;
+
+/** Phẫu thuật HIS — 13470 dòng; SSJB string, SSMC tiếng Trung giữ nguyên. */
+export const HisOperationSchema = z
+  .object({ SSDM: nullableStr, SSMC: nullableStr, SSJB: nullableStr, SSDM_HIS: nullableStr })
+  .passthrough();
+export type HisOperation = z.infer<typeof HisOperationSchema>;
+
+/** Cây loại bệnh án — bllxmbRecord 6 dòng. */
+export const BllxTreeRecordSchema = z
+  .object({
+    Id: nullableStr, OrganizeId: nullableStr, parentId: nullableStr,
+    bllx: nullableStr, bllxmc: nullableStr, isroot: nullableStrNum, ly: nullableStrNum,
+  })
+  .passthrough();
+export type BllxTreeRecord = z.infer<typeof BllxTreeRecordSchema>;
+export const BllxTreeDataSchema = z.object({ bllxmbRecord: z.array(BllxTreeRecordSchema) }).passthrough();
+
+/** Loại bệnh án — bllxRecord 6 dòng. */
+export const BllxRecordSchema = z
+  .object({
+    Id: nullableStr, OrganizeId: nullableStr, Bllx: nullableStr,
+    Bllxmc: nullableStr, ParentId: nullableStr, IsRoot: nullableStrNum,
+  })
+  .passthrough();
+export type BllxRecord = z.infer<typeof BllxRecordSchema>;
+export const BllxDataSchema = z.object({ bllxRecord: z.array(BllxRecordSchema) }).passthrough();
+
+export async function getHisDoctor(organizeId: string): Promise<HisDoctor[]> {
+  return callManage('/api/lis/HisDoctorQuery', {}, z.array(HisDoctorSchema), organizeId);
+}
+
+export async function getHisDiagnose(organizeId: string): Promise<HisDiagnose[]> {
+  return callManage('/api/lis/HisDiagnoseQuery', {}, z.array(HisDiagnoseSchema), organizeId);
+}
+
+export async function getHisOperation(organizeId: string): Promise<HisOperation[]> {
+  return callManage('/api/lis/HisOperationQuery', {}, z.array(HisOperationSchema), organizeId);
+}
+
+export async function getBllxTreeRecord(organizeId: string): Promise<BllxTreeRecord[]> {
+  const data = await callManage('/api/MedicalBl/MedicalbllxTreeRecord', '', BllxTreeDataSchema, organizeId);
+  return data.bllxmbRecord;
+}
+
+export async function getBllxRecord(organizeId: string): Promise<BllxRecord[]> {
+  const data = await callManage('/api/MedicalBl/MedicalbllxRecord', '', BllxDataSchema, organizeId);
+  return data.bllxRecord;
+}
+
+/** Lọc contains, không phân biệt hoa/thường, trên các field cho trước. */
+export function filterByKeyword<T extends Record<string, unknown>>(
+  rows: T[],
+  keyword: string,
+  fields: readonly string[],
+): T[] {
+  const kw = keyword.trim().toLowerCase();
+  if (!kw) return rows;
+  return rows.filter((row) =>
+    fields.some((f) => {
+      const v = row[f];
+      return v !== null && v !== undefined && String(v).toLowerCase().includes(kw);
+    }),
+  );
+}
+
+/** Phân trang server-side: page>=1, pageSize 1..100. Trả {data,total,count}. */
+export function paginateRows<T>(rows: T[], page: number, pageSize: number): { data: T[]; total: number; count: number } {
+  const total = rows.length;
+  const start = (page - 1) * pageSize;
+  const data = rows.slice(start, start + pageSize);
+  return { data, total, count: data.length };
+}
+
+const FULL_LIST_TTL_MS = 60_000;
+const fullListCache = new Map<string, { rows: unknown[]; fetchedAtMs: number }>();
+
+/** Full list có cache 60s (bảng lớn chẩn đoán/phẫu thuật). Loader tiêm được để test. */
+export async function getCachedFullList<T>(key: string, loader: () => Promise<T[]>): Promise<T[]> {
+  const cached = fullListCache.get(key);
+  if (cached && Date.now() - cached.fetchedAtMs < FULL_LIST_TTL_MS) return cached.rows as T[];
+  const rows = await loader();
+  fullListCache.set(key, { rows, fetchedAtMs: Date.now() });
+  return rows;
+}
