@@ -2,14 +2,18 @@ import { AppTable } from '@his-next/ui-web';
 import { Shell } from '@/components/Shell';
 import { BlockedPanel } from '@/components/BlockedPanel';
 import { BlockedActionForm } from '@/components/BlockedActionForm';
+import { HangMucTypes } from '@/components/HangMucTypes';
 import { requireOperator } from '@/lib/require-operator';
 
 export const dynamic = 'force-dynamic';
 
 /**
  * /hang-muc — Bảo trì hạng mục kiểm soát chất lượng (SysItem/Index + Form).
- * Cây loại mẫu: BLOCKED-JWT (#34, central MedicalbllxTreeRecord);
- * danh sách/chi tiết/lưu/xóa hạng mục: BLOCKED-NO-API (#35–38, repo QC nội bộ).
+ * dot-129 #142: cây loại mẫu bệnh án thật (6 loại + 14 mẫu, BFF sẵn có
+ * /api/qc/cay-loai-mau qua app-token — research-17 probe PASS, thay stub
+ * BLOCKED-JWT cũ đã lỗi thời) + link cây đầy đủ /cay-loai-mau-benh-an.
+ * Danh sách/chi tiết/lưu/xóa hạng mục chấm điểm: vẫn BLOCKED-NO-API
+ * (#35–38, DB MRQC nội bộ) — chặn trung thực, không hạng mục giả.
  */
 export default async function ItemsPage() {
   const operator = await requireOperator();
@@ -17,15 +21,19 @@ export default async function ItemsPage() {
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Bảo trì hạng mục kiểm soát chất lượng</h1>
       <p className="mt-1 text-sm text-slate-600">
-        Cây loại mẫu bệnh án và danh sách hạng mục chấm điểm theo từng loại mẫu (sắp xếp theo thứ tự
-        hiển thị Px). Chỉ hạng mục đang hiệu lực (zt = 1) mới được dùng khi chấm điểm.
+        Cây loại mẫu bệnh án thật từ WebAPI.Manage (cổng 8016) qua app-token — chỉ đọc. Danh sách
+        hạng mục chấm điểm theo từng loại mẫu (thứ tự Px, chỉ zt = 1 mới dùng khi chấm) vẫn nằm ở
+        DB MRQC nội bộ, chưa có API đọc.
       </p>
-      <BlockedPanel
-        kind="BLOCKED-NO-API"
-        title="Chưa tải được hạng mục kiểm soát"
-        endpoint="DB MRQC nội bộ — QcItemData (GetZkxmList / GetItemMXData, chỉ MRQC Web 5220 đọc được); cây loại mẫu qua central api/MedicalBl/MedicalbllxTreeRecord (BLOCKED-JWT)"
-        unlock="Danh sách local: chạy lại MRQC Web 5220 hoặc thêm endpoint MRQC.API; cây loại mẫu thêm cần JWT."
-      />
+      <HangMucTypes />
+      <div className="mt-4">
+        <BlockedPanel
+          kind="BLOCKED-NO-API"
+          title="Chưa tải được hạng mục chấm điểm"
+          endpoint="DB MRQC nội bộ — QcItemData (GetZkxmList / GetItemMXData, chỉ MRQC Web 5220 đọc được)"
+          unlock="Chạy lại MRQC Web 5220 hoặc thêm endpoint hạng mục vào MRQC.API."
+        />
+      </div>
       <div className="mt-4">
         <AppTable
           caption="Hạng mục kiểm soát chất lượng"
