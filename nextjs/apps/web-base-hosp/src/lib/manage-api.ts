@@ -455,3 +455,33 @@ export async function getCachedHisDiagnose(
   diagnoseCache.set(organizeId, { rows, fetchedAtMs: Date.now() });
   return rows;
 }
+
+// ---------------------------------------------------------------------------
+// Cơ sở y tế — dot-124 #136 (research-15).
+// WebAPI.Manage 8016 `POST /api/SysOrg/GetOrgList`, Data={}, app-token
+// His.NextJS → API.Manage. Probe-gate dot-124: code 10000, 1 dòng
+// {OrganizeId:null, Name:"Benh vien Newtouch HIS"} — upstream không trả
+// mã cơ sở ở dữ liệu demo, không chọn/chuyển cơ sở thật được. Chỉ đọc;
+// thêm/sửa cơ sở chờ ghi #1. Tên giữ nguyên văn, không tự dịch.
+// ---------------------------------------------------------------------------
+
+/** 1 cơ sở y tế — field khớp đúng probe dot-124 (mọi field nullable). */
+export const SysOrgSchema = z
+  .object({
+    OrganizeId: z.string().nullable().optional(),
+    Name: z.string().nullable().optional(),
+  })
+  .passthrough();
+export type SysOrg = z.infer<typeof SysOrgSchema>;
+
+/** Danh sách cơ sở y tế từ 8016 (1 dòng probe dot-124). */
+export async function getOrgList(organizeId: string): Promise<SysOrg[]> {
+  const token = await getAppToken();
+  const rows = await manageClient().post(
+    '/api/SysOrg/GetOrgList',
+    manageEnvelope({}, organizeId),
+    z.array(SysOrgSchema),
+    { headers: { Authorization: `Bearer ${token}` } },
+  );
+  return rows ?? [];
+}
