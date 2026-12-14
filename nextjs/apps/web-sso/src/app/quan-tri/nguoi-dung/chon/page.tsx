@@ -1,4 +1,11 @@
+import Link from 'next/link';
 import { Shell } from '@/components/Shell';
+import {
+  CHON_NGUOI_DUNG_LIMIT_NOTE,
+  CHON_NGUOI_DUNG_TARGET_HREF,
+  CHON_NGUOI_DUNG_TARGET_LABEL,
+  CHON_NGUOI_DUNG_TARGET_SOURCE,
+} from '@/lib/chon-nguoi-dung';
 import { BlockedPanel } from '@/components/BlockedPanel';
 import { requireOperator } from '@/lib/require-operator';
 
@@ -26,6 +33,16 @@ export default async function UserSelectorPage() {
         thông báo, chọn bác sĩ. JWT BaseAPI đã mở (dot-63) nhưng endpoint tương đương trả dữ liệu
         rỗng vì thiếu dữ liệu demo (xem panel chặn bên dưới) — không có cây giả.
       </p>
+      <div className="mb-4 mt-4 rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+        <p>{CHON_NGUOI_DUNG_LIMIT_NOTE}</p>
+        <Link
+          href={CHON_NGUOI_DUNG_TARGET_HREF}
+          className="mt-2 inline-block rounded-md bg-teal-700 px-3 py-1.5 font-medium text-white hover:bg-teal-800"
+        >
+          {CHON_NGUOI_DUNG_TARGET_LABEL}
+        </Link>
+        <p className="mt-2 text-xs">Nguồn dữ liệu trang đích: {CHON_NGUOI_DUNG_TARGET_SOURCE}.</p>
+      </div>
       <BlockedPanel
         kind="BLOCKED-NO-API"
         title="Chưa tải được cây tổ chức / người dùng — thiếu dữ liệu demo"
