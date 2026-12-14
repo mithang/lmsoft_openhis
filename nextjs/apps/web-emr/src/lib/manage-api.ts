@@ -65,6 +65,7 @@ async function callManage<T>(path: string, data: unknown, schema: z.ZodType<T>, 
 }
 
 const nullableStr = z.string().nullable().optional();
+const nullableNum = z.number().nullable().optional();
 const nullableStrNum = z.union([z.string(), z.number()]).nullable().optional();
 
 /** Bác sĩ HIS — 14 dòng probe; RYLXDH toàn null. */
@@ -107,6 +108,53 @@ export const BllxRecordSchema = z
   .passthrough();
 export type BllxRecord = z.infer<typeof BllxRecordSchema>;
 export const BllxDataSchema = z.object({ bllxRecord: z.array(BllxRecordSchema) }).passthrough();
+
+/**
+ * Y lệnh bệnh nhân (dot-134 #147) — copy nguyên DoctorAdviceSchema MRQC
+ * dot-60. Probe-gate dot-134: zyh 01000 yzlx cq = 4 dòng, code 10000, keys
+ * khớp schema. Yzlb mojibake "Dài h?n" + tên thuốc tiếng Trung gốc giữ
+ * nguyên văn API trả, không tự dịch/sửa.
+ */
+export const DoctorAdviceSchema = z
+  .object({
+    Yzlb: nullableStr,
+    Yzlx: nullableStrNum,
+    Kssj: nullableStr,
+    Ysmc: nullableStr,
+    Yzmc: nullableStr,
+    Yzjl: nullableStr,
+    Yfmc: nullableStr,
+    Yzpcmc: nullableStr,
+    Zh: nullableStr,
+    Tzsj: nullableStr,
+    Tzr: nullableStr,
+    Zxr: nullableStr,
+    Yzzt: nullableNum,
+    Shsj: nullableStr,
+    Zxsj: nullableStr,
+    DeptName: nullableStr,
+    Yztag: nullableStr,
+    YztagName: nullableStr,
+    Xmdm: nullableStr,
+    Sl: nullableNum,
+    Zycldw: nullableStr,
+  })
+  .passthrough();
+export type DoctorAdvice = z.infer<typeof DoctorAdviceSchema>;
+
+/** Y lệnh theo số nhập viện + loại (cq/ls/dr/zx) — chỉ đọc, mẫu MRQC dot-60. */
+export async function getDoctorAdviceRecord(
+  zyh: string,
+  yzlx: string,
+  organizeId: string,
+): Promise<DoctorAdvice[]> {
+  return callManage(
+    '/api/MedicalDoctorsAdvice/GetDoctorAdviceRecore',
+    { zyh, yzlx },
+    z.array(DoctorAdviceSchema),
+    organizeId,
+  );
+}
 
 export async function getHisDoctor(organizeId: string): Promise<HisDoctor[]> {
   return callManage('/api/lis/HisDoctorQuery', {}, z.array(HisDoctorSchema), organizeId);

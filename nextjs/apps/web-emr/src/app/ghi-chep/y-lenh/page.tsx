@@ -18,6 +18,14 @@ export default async function YZFormPage() {
       <p className="mt-1 text-sm text-slate-600">
         Y lệnh của bệnh nhân (YZForm / AdviceGridView): y lệnh dài hạn, y lệnh tạm thời, trạng thái thực hiện.
       </p>
+      <p className="mt-2 text-sm text-slate-600">
+        Phần xem y lệnh chỉ-đọc đã có tại{' '}
+        <a href="/xem-y-lenh" className="font-medium text-teal-700 underline hover:text-teal-800">
+          Xem y lệnh
+        </a>{' '}
+        (dữ liệu thật qua WebAPI.Manage). Phần ghi chép y lệnh trong EMR vẫn chưa có API, xem bên
+        dưới.
+      </p>
       <BlockedPanel
         kind={blocked?.kind ?? 'BLOCKED-NO-API'}
         title="Chưa tải được dữ liệu"
