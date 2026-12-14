@@ -20,7 +20,7 @@ import { RealMenu } from './RealMenu';
  */
 const NAV: { href: string; label: string; note?: string }[] = [
   { href: "/", label: "Tổng quan" },
-  { href: "/dang-ky-kham", label: "Đăng ký khám", note: "BespeakRegister" },
+  { href: "/dang-ky-kham", label: "Đăng ký khám", note: "OutpRegQuery #139" },
   { href: "/danh-sach-benh-nhan", label: "Danh sách bệnh nhân", note: "PatientList" },
   { href: "/kham-benh", label: "Khám bệnh (Encounter)", note: "MedicalRecord" },
   { href: "/don-thuoc", label: "Đơn thuốc", note: "Prescription" },

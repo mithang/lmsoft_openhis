@@ -92,7 +92,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
   const blockedCount = gated.filter((g) => g.status === 'rejected').length;
 
   const cisModules: { href: string; name: string; desc: string; status: string }[] = [
-    { href: '/dang-ky-kham', name: 'Đăng ký khám', desc: 'Đặt lịch hẹn khám (yyrq), khoa khám (ks), số khám bệnh (mzh).', status: 'BLOCKED-NO-API' },
+    { href: '/dang-ky-kham', name: 'Đăng ký khám', desc: 'Tra cứu đăng ký khám thật theo kh/mzh (OutpRegQuery #139, chỉ đọc); đặt lịch/đăng ký mới chờ ghi #1.', status: 'Dữ liệu thật (chỉ đọc)' },
     { href: '/danh-sach-benh-nhan', name: 'Danh sách bệnh nhân', desc: 'Bệnh nhân chờ khám; danh sách chờ qua Sett.API (SelectNotYetTreateList) cần token riêng.', status: 'BLOCKED-NO-API' },
     { href: '/kham-benh', name: 'Khám bệnh (Encounter)', desc: 'Bệnh án ngoại trú 1 trang (jzId): chẩn đoán, chỉ định, đơn thuốc; lưu bệnh án ký qua Sett.API.', status: 'BLOCKED-NO-API' },
     { href: '/don-thuoc', name: 'Đơn thuốc', desc: 'Đơn thuốc ngoại trú (cfh), kiểm tra dị ứng/liều trước khi kê.', status: 'BLOCKED-NO-API' },
