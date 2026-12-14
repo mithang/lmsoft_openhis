@@ -1,31 +1,41 @@
-import { MasterDataPage } from '@/components/MasterDataPage';
+import { BlockedPanel } from '@/components/BlockedPanel';
+import { Shell } from '@/components/Shell';
+import { SysDictionary } from '@/components/SysDictionary';
 import { requireOperator } from '@/lib/require-operator';
 
 export const dynamic = 'force-dynamic';
 
 /**
- * Loại từ điển (ItemsType).
- * Dữ liệu gốc: ItemsType/GetGridJson + GetFormJson + SubmitForm → repository/domain service (Base HOSP 5233) — BLOCKED-NO-API (xem ROUTE-INVENTORY.md).
+ * /tu-dien/loai-tu-dien — Loại từ điển (dot-127 #140, lấp stub ItemsType DB
+ * Base HOSP nội bộ). Danh sách loại chỉ-đọc qua BFF /api/tu-dien ← BaseAPI
+ * `POST api/system/GetItemDetailsList` (app-token His.NextJS, probe-gate
+ * 2026-12-14: code 10000, 72 loại / 388 mục) — dùng chung component
+ * SysDictionary với /tu-dien: mức 1 là danh sách loại kèm số mục, bấm
+ * "Xem mục" xem mục con tại chỗ, không nhân bản logic.
+ * Giới hạn trung thực: tên loại là mã hệ thống hiển thị nguyên văn, không tự
+ * dịch; vài loại 0 mục hoặc loại test (test1803151207…) hiện đúng dữ liệu
+ * gốc; cây cha–con của ItemsType gốc không có trong dữ liệu GetItemDetailsList
+ * nên không vẽ cây giả. Chỉ đọc — thêm/sửa/xóa loại là ghi, chờ quyết #1
+ * (BlockedPanel dưới), không nút giả.
  */
-export default async function Page() {
+export default async function DictionaryTypesPage() {
   const operator = await requireOperator();
   return (
-    <MasterDataPage
-      userCode={operator.userCode ?? operator.userName ?? ''}
-      title="Loại từ điển"
-      intro="Loại từ điển (SysItemsType): cây loại từ điển (cha–con) để nhóm các mục từ điển."
-      controller="ItemsType"
-      kind="BLOCKED-NO-API"
-      endpoint="ItemsType/GetGridJson + GetFormJson + SubmitForm → repository/domain service (Base HOSP 5233)"
-      unlock="Dữ liệu nằm trong DB qua repository/domain service của Base HOSP .NET 5233, không có endpoint API cho BFF. Cần thêm endpoint (BaseAPI hoặc HOSP.API) hoặc giữ trang này ở bản .NET."
-      fields={[{ name: "ParentId", label: "Loại cha", placeholder: "Loại cha" },
-          { name: "Name", label: "Tên loại", placeholder: "Tên loại" },
-          { name: "Code", label: "Mã loại", placeholder: "Mã loại" },
-          { name: "px", label: "Thứ tự", placeholder: "Thứ tự" },
-          { name: "zt", label: "Trạng thái", placeholder: "Trạng thái" },
-          { name: "Description", label: "Mô tả", placeholder: "Mô tả" }]}
-      submitLabel="Lưu loại từ điển"
-      gridCaption="Danh sách loại từ điển"
-    />
+    <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
+      <h1 className="text-2xl font-bold text-slate-900">Loại từ điển</h1>
+      <p className="mt-1 text-sm text-slate-600">
+        Loại từ điển (SysItemsType) nhóm các mục từ điển dùng chung: danh sách loại kèm số mục con,
+        mã loại là mã hệ thống hiển thị nguyên văn (ví dụ OrganizeType, DoctorTitle). Dữ liệu thật
+        từ BaseAPI qua BFF, chỉ đọc — thêm/sửa loại từ điển chưa mở. Vài loại hiện 0 mục hoặc là
+        loại test của hệ thống gốc, hiển thị đúng dữ liệu, không lọc bỏ.
+      </p>
+      <SysDictionary />
+      <BlockedPanel
+        kind="BLOCKED-NO-API"
+        title="Thêm/sửa/xóa loại từ điển — chưa mở (ghi)"
+        endpoint="ItemsType/GetFormJson + SubmitForm + DeleteForm → repository/domain service (Base HOSP 5233)"
+        unlock="Phần đọc đã mở qua BaseAPI GetItemDetailsList (bảng trên). Phần ghi cần quyết mở khóa ghi #1 + endpoint ghi chính thức (BaseAPI hoặc HOSP.API); BFF không ghi trực tiếp DB, không nút giả."
+      />
+    </Shell>
   );
 }

@@ -242,3 +242,46 @@ export function catalogError(e: unknown, label: string): NextResponse {
     { status: 502 },
   );
 }
+
+/* ---- Từ điển dùng chung — dot-127 (#140, copy mẫu PDS dot-121 #133) ---- */
+
+/** 1 mục từ điển — probe dot-127: {name:"Tap doan", code:"001", zt:"1"}. */
+export const SysItemDetailSchema = z
+  .object({ name: optStr, code: looseStr, zt: looseStr })
+  .passthrough();
+export type SysItemDetail = z.infer<typeof SysItemDetailSchema>;
+
+/**
+ * 1 loại từ điển — GetItemDetailsList, 72 dòng probe dot-127 2026-12-14
+ * (vd `OrganizeType` 7 mục, `XT_YP_TSSX` 5 mục, `DoctorTitle` 9 mục; tổng
+ * 388 mục; 10 loại 0 mục). `type` là mã hệ thống, hiển thị nguyên văn
+ * (probe có cả type trailing-space như `YB_DLBM ` — không trim, tránh lệch
+ * khóa hệ thống; vài loại test như `test1803151207` hiện đúng dữ liệu).
+ */
+export const SysItemGroupSchema = z
+  .object({
+    type: z.string(),
+    items: z.array(SysItemDetailSchema).nullable().optional(),
+  })
+  .passthrough();
+export type SysItemGroup = z.infer<typeof SysItemGroupSchema>;
+
+/**
+ * Lấy toàn bộ từ điển dùng chung bằng app-token His.NextJS → HIS.BaseAPI:
+ * `POST api/system/GetItemDetailsList`, envelope {AppId, Timestamp,
+ * OrganizeId} KHÔNG có field Data (L14-1, probe-gate dot-127 code 10000).
+ * Ném lỗi khi upstream lỗi — route map thành 502. OrganizeId rỗng → caller
+ * truyền fallback demo (thiếu OrganizeId upstream trả 40004, probe dot-121).
+ * Token chỉ ở server, không trả ra browser, không log.
+ */
+export async function fetchSysItems(organizeId: string): Promise<SysItemGroup[]> {
+  if (!organizeId) throw new Error('Phiên đăng nhập thiếu thông tin cơ sở');
+  const token = await getAppToken();
+  const rows = await baseApi().post(
+    '/api/system/GetItemDetailsList',
+    catalogEnvelope(organizeId),
+    z.array(SysItemGroupSchema).nullable(),
+    { headers: { Authorization: `Bearer ${token}` } },
+  );
+  return rows ?? [];
+}
