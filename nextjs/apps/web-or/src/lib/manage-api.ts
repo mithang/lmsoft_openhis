@@ -75,3 +75,105 @@ export async function getHisDoctor(organizeId: string): Promise<HisDoctor[]> {
     { headers: { Authorization: `Bearer ${token}` } },
   );
 }
+
+// ---------------------------------------------------------------------------
+// Hạng mục thu phí — dot-133 (#146, OR /mau-phi), copy mẫu HOSP dot-81/116
+// đã chứng minh: POST /api/BaseData/GetChargeItemPage, Data {offset, limit,
+// queryParams:{keyword?}}; probe-gate dot-133 (2026-12-14): code 10000,
+// total 23949, keyword "门诊" → 72. KHÔNG dùng GetChargeItemList (quirk
+// vendor: keyword rỗng → LIKE NULL → 0 dòng). Đây là danh mục phí CHUNG
+// (trùng chức năng HOSP), KHÔNG phải mẫu phí mổ nội bộ OR (SysChargeTemplate
+// vẫn BLOCKED-NO-API).
+// ---------------------------------------------------------------------------
+
+const optNum = z.number().nullable().optional();
+
+/** 1 hạng mục thu phí — SysChargeItemVO, GetChargeItemPage (total 23949). */
+export const ChargeItemSchema = z
+  .object({
+    sfxmId: optNum,
+    sfxmCode: nullableStr,
+    sfxmmc: nullableStr,
+    sfdlCode: nullableStr,
+    py: nullableStr,
+    dw: nullableStr,
+    dj: optNum,
+    zfbl: optNum,
+    zfxz: nullableStr,
+    mzzybz: nullableStr,
+    sfbz: nullableStr,
+    ybdm: nullableStr,
+    gg: nullableStr,
+    sccj: nullableStr,
+    dllx: nullableStr,
+  })
+  .passthrough();
+export type ChargeItem = z.infer<typeof ChargeItemSchema>;
+
+const PageDataSchema = <T extends z.ZodTypeAny>(rowSchema: T) =>
+  z.object({ rows: z.array(rowSchema).nullable().optional(), total: z.number().int().nonnegative() }).passthrough();
+
+export interface CatalogPage<T> {
+  rows: T[];
+  total: number;
+  page: number;
+  pageSize: number;
+  totalPages: number;
+}
+
+/** Kiểm tra + chuẩn hóa page/pageSize query (page 1-based, pageSize 1–100). Sai → throw (BFF trả 400). */
+export function parsePageParams(searchParams: URLSearchParams): { page: number; pageSize: number } {
+  const rawPage = searchParams.get('page');
+  const rawSize = searchParams.get('pageSize');
+  const page = rawPage === null ? 1 : Number(rawPage);
+  const pageSize = rawSize === null ? 20 : Number(rawSize);
+  if (!Number.isInteger(page) || page < 1) throw new Error('Tham số page không hợp lệ (phải là số nguyên ≥ 1)');
+  if (!Number.isInteger(pageSize) || pageSize < 1 || pageSize > 100)
+    throw new Error('Tham số pageSize không hợp lệ (phải là số nguyên 1–100)');
+  return { page, pageSize };
+}
+
+/** Offset 0-based cho action Page từ page 1-based. */
+export function pageOffset(page: number, pageSize: number): number {
+  return (page - 1) * pageSize;
+}
+
+/** Gói kết quả Page thành CatalogPage (totalPages ≥ 1 kể cả total 0). */
+export function toCatalogPage<T>(rows: T[], total: number, page: number, pageSize: number): CatalogPage<T> {
+  return { rows, total, page, pageSize, totalPages: Math.max(1, Math.ceil(total / pageSize)) };
+}
+
+/** Body Data cho GetChargeItemPage: keyword qua queryParams.keyword (đã verify live). */
+export function buildChargeItemPageQuery(keyword: string, page: number, pageSize: number) {
+  const kw = keyword.trim();
+  return {
+    offset: pageOffset(page, pageSize),
+    limit: pageSize,
+    queryParams: kw ? { keyword: kw } : {},
+  };
+}
+
+/** Nhãn ngoại/nội trú từ mzzybz: 0 chung / 1 ngoại trú / 2 nội trú; khác → mã gốc. */
+export function mzzybzLabel(code: string | null | undefined): string {
+  if (code === '0') return 'Chung (ngoại + nội trú)';
+  if (code === '1') return 'Ngoại trú';
+  if (code === '2') return 'Nội trú';
+  return code ? `Mã ${code} (chưa xác minh ý nghĩa)` : 'Chưa có dữ liệu';
+}
+
+/** Trang hạng mục thu phí — GetChargeItemPage (phân trang server-side, total 23949 demo). */
+export async function getChargeItemPage(
+  organizeId: string,
+  opts: { keyword?: string; page?: number; pageSize?: number } = {},
+): Promise<CatalogPage<ChargeItem>> {
+  const page = opts.page ?? 1;
+  const pageSize = opts.pageSize ?? 20;
+  const token = await getAppToken();
+  const data = await manageClient().post(
+    '/api/BaseData/GetChargeItemPage',
+    manageEnvelope(buildChargeItemPageQuery(opts.keyword ?? '', page, pageSize), organizeId),
+    PageDataSchema(ChargeItemSchema),
+    { headers: { Authorization: `Bearer ${token}` } },
+  );
+  return toCatalogPage(data.rows ?? [], data.total, page, pageSize);
+}
