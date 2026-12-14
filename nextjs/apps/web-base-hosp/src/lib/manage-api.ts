@@ -485,3 +485,38 @@ export async function getOrgList(organizeId: string): Promise<SysOrg[]> {
   );
   return rows ?? [];
 }
+
+// ---------------------------------------------------------------------------
+// Nhân viên/bác sĩ theo chức vụ — dot-131 #144 (research-17, mẫu EMR
+// dot-120 / OR dot-125). WebAPI.Manage 8016 `POST /api/lis/HisDoctorQuery`,
+// Data={}, app-token His.NextJS → API.Manage. Probe-gate dot-131: 14 dòng /
+// 6 người duy nhất, field RYDM/RYXM/RYGW/RYDM_HIS/RYLXDH(toàn null)/
+// RYKSJS/RYZC. GIỚI HẠN: KHÔNG phải hồ sơ SysStaff đầy đủ (khoa/giường/hội
+// chẩn/xuất Excel vẫn BLOCKED-NO-API). Chỉ đọc; ghi chờ quyết ghi #1.
+// ---------------------------------------------------------------------------
+
+/** 1 dòng nhân viên theo chức vụ — field khớp probe dot-131 (nullable). */
+export const HisDoctorSchema = z
+  .object({
+    RYDM: z.string().nullable().optional(),
+    RYXM: z.string().nullable().optional(),
+    RYGW: z.string().nullable().optional(),
+    RYDM_HIS: z.string().nullable().optional(),
+    RYLXDH: z.string().nullable().optional(),
+    RYKSJS: z.string().nullable().optional(),
+    RYZC: z.string().nullable().optional(),
+  })
+  .passthrough();
+export type HisDoctor = z.infer<typeof HisDoctorSchema>;
+
+/** Toàn bộ danh sách nhân viên theo chức vụ từ 8016 (14 dòng probe dot-131). */
+export async function getHisDoctor(organizeId: string): Promise<HisDoctor[]> {
+  const token = await getAppToken();
+  const rows = await manageClient().post(
+    '/api/lis/HisDoctorQuery',
+    manageEnvelope({}, organizeId),
+    z.array(HisDoctorSchema),
+    { headers: { Authorization: `Bearer ${token}` } },
+  );
+  return rows ?? [];
+}
