@@ -27,7 +27,7 @@ export default async function VatTuPage() {
         hint='Form dưới đây thể hiện đúng các trường lọc gốc. Bấm “Tìm vật tư” khi chưa mở khóa sẽ chỉ hiện trạng thái chặn — không trả danh sách giả.'
         fields={[
           { name: 'productCode', label: 'Mã vật tư (productCode)', placeholder: 'Mã vật tư' },
-          { name: 'py', label: 'Mã拼音/py (py)', placeholder: 'Mã tra nhanh' },
+          { name: 'py', label: 'Mã tra nhanh (py)', placeholder: 'Mã tra nhanh' },
           { name: 'type', label: 'Loại vật tư (type)', placeholder: 'Mã loại vật tư' }
         ]}
         submitLabel='Tìm vật tư'
