@@ -1,0 +1,49 @@
+/**
+ * Logic thuần nhóm thông báo MRQC (dot-122 #134) — chuẩn hóa/sắp xếp/lọc
+ * danh sách nhóm từ MsgQueue/GetNoticeGroup. Không gọi mạng, test độc lập.
+ * Giá trị dữ liệu giữ nguyên văn hệ thống (tên nhóm không dấu như API trả),
+ * không tự dịch. GroupYwlx theo enum vendor đã xác nhận dot-104
+ * (0=Chung, 1=Ngoại trú, 2=Nằm viện); NoticeRange chưa có tài liệu enum
+ * trong repo nên chỉ hiện mã thô, không bịa nhãn.
+ */
+export interface NoticeGroupRow {
+  Id?: string | null;
+  GroupTag?: string | null;
+  GroupName?: string | null;
+  GroupDesc?: string | null;
+  GroupYwlx?: number | null;
+  NoticeRange?: number | null;
+  DefaultTitle?: string | null;
+  DefaultContent?: string | null;
+  AppId?: string | null;
+  zt?: string | null;
+  [k: string]: unknown;
+}
+
+export const GROUP_YWLX_LABELS: Record<string, string> = {
+  '0': 'Chung',
+  '1': 'Ngoại trú',
+  '2': 'Nằm viện',
+};
+
+export function groupYwlxLabel(v: number | null | undefined): string {
+  if (v === null || v === undefined) return '—';
+  return GROUP_YWLX_LABELS[String(v)] ?? String(v);
+}
+
+/** Chỉ giữ nhóm đang hiệu lực (zt='1' hoặc thiếu zt), sắp theo GroupTag. */
+export function normalizeNoticeGroups(rows: NoticeGroupRow[]): NoticeGroupRow[] {
+  return rows
+    .filter((r) => r.zt === null || r.zt === undefined || r.zt === '1')
+    .slice()
+    .sort((a, b) => String(a.GroupTag ?? '').localeCompare(String(b.GroupTag ?? '')));
+}
+
+/** Lọc client-side theo từ khóa trên mã/tên/mô tả nhóm (không phân biệt hoa thường). */
+export function filterNoticeGroups(rows: NoticeGroupRow[], keyword: string): NoticeGroupRow[] {
+  const k = keyword.trim().toLowerCase();
+  if (!k) return rows;
+  return rows.filter((r) =>
+    [r.GroupTag, r.GroupName, r.GroupDesc].some((v) => String(v ?? '').toLowerCase().includes(k)),
+  );
+}

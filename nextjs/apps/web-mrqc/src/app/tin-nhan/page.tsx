@@ -1,15 +1,17 @@
-import { AppTable } from '@his-next/ui-web';
+import Link from 'next/link';
 import { Shell } from '@/components/Shell';
-import { BlockedPanel } from '@/components/BlockedPanel';
-import { BlockedActionForm } from '@/components/BlockedActionForm';
+import { NoticeGroups } from '@/components/NoticeGroups';
 import { requireOperator } from '@/lib/require-operator';
 
 export const dynamic = 'force-dynamic';
 
 /**
- * /tin-nhan — Tin nhắn kiểm soát chất lượng (MedicalCenter/MessageQuery +
- * QcMessageManage). Tra cứu + gửi phản hồi thiếu sót cho bác sĩ điều trị qua
- * central api/MsgQueue/* — BLOCKED-JWT (xem ROUTE-INVENTORY.md #26).
+ * /tin-nhan — Tin nhắn kiểm soát chất lượng (dot-122 #134).
+ * Hiện cấu hình nhóm thông báo thật từ MsgQueue/GetNoticeGroup (3 nhóm:
+ * ZKNotice01, ZKNotice02, ZKNoticeBl000000). Gửi phản hồi thiếu sót
+ * (NewNotice/NewNoticeGroup) là thao tác GHI, chờ quyết #1 — không có nút
+ * gửi giả. Hộp tin đã gửi: GetNoticeInfo 40004 + Msg_NoticeQueue=0 nên
+ * chưa có tin nào; xem thêm trang Thông báo chưa đọc (dot-104).
  */
 export default async function MessagesPage() {
   const operator = await requireOperator();
@@ -17,42 +19,23 @@ export default async function MessagesPage() {
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Tin nhắn kiểm soát chất lượng</h1>
       <p className="mt-1 text-sm text-slate-600">
-        Phản hồi thiếu sót hồ sơ cho bác sĩ điều trị và tra cứu tin nhắn đã gửi (nhóm tin nhắn
-        “ZKNoticeBl” + mã người dùng). Tin nhắn đã gửi là bản ghi thật — không gửi giả khi chưa mở khóa.
+        Cấu hình nhóm thông báo phản hồi thiếu sót hồ sơ cho bác sĩ điều trị — dữ liệu thật từ
+        WebAPI.Manage (cổng 8016, MsgQueue/GetNoticeGroup) qua app-token AuthCenter, chỉ đọc.
+        Tên nhóm và mẫu tin hiển thị nguyên văn như hệ thống lưu.
       </p>
-      <BlockedPanel
-        kind="BLOCKED-JWT"
-        title="Chưa tải được tin nhắn"
-        endpoint="Central api/MsgQueue/NoticeQuery + GetNoticeGroup / NewNotice (qua MRQC Web 5220, cần UserIdentity = JWT)"
-        unlock="Cần JWT BaseAPI: user quyết credential app nội bộ + chạy lại AuthCenter (8015/8016)."
-      />
-      <div className="mt-4">
-        <AppTable
-          caption="Tin nhắn kiểm soát chất lượng đã gửi"
-          columns={[
-            { key: 'title', header: 'Tiêu đề', render: () => '—' },
-            { key: 'recipient', header: 'Người nhận', render: () => '—' },
-            { key: 'status', header: 'Trạng thái', render: () => '—' },
-            { key: 'time', header: 'Thời gian gửi', render: () => '—' },
-          ]}
-          rows={[]}
-          emptyTitle="Chưa có tin nhắn để hiển thị"
-          emptyDescription="Tin nhắn thật chỉ tải được khi central MsgQueue mở khóa (BLOCKED-JWT)."
-        />
+      <div className="mt-3 rounded-md bg-amber-50 px-3 py-2 text-sm leading-relaxed text-amber-900">
+        <p className="font-semibold">Chưa gửi được tin từ trang này.</p>
+        <p>
+          Gửi phản hồi thiếu sót (NewNotice / NewNoticeGroup) là thao tác ghi, đang chờ quyết #1
+          nên trang không có nút gửi. Hộp tin hiện chưa có tin nào (Msg_NoticeQueue đang 0 dòng
+          trên bản demo) — xem trạng thái tin tại{' '}
+          <Link className="underline" href="/thong-bao-chua-doc">
+            Thông báo chưa đọc
+          </Link>
+          .
+        </p>
       </div>
-      <BlockedActionForm
-        hint="Gửi phản hồi thiếu sót: nhập đúng các trường gốc (mã bác sĩ nhận, nội dung phản hồi, mức độ vấn đề, hạn xử lý). Bấm gửi khi chưa mở khóa chỉ hiện trạng thái chặn — không gửi tin giả."
-        fields={[
-          { name: 'zyysgh', label: 'Mã bác sĩ nhận (zyysgh)', placeholder: 'Mã nhân viên bác sĩ điều trị' },
-          { name: 'fknr', label: 'Nội dung phản hồi', placeholder: 'Mô tả thiếu sót của hồ sơ' },
-          { name: 'wtdj', label: 'Mức độ vấn đề', placeholder: 'vd. nhẹ / trung bình / nghiêm trọng' },
-          { name: 'qxclsj', label: 'Thời hạn xử lý', placeholder: 'vd. 2026-12-20' },
-        ]}
-        submitLabel="Gửi tin nhắn"
-        kind="BLOCKED-JWT"
-        endpoint="Central api/MsgQueue/NewNoticeGroup + NewNotice (cần UserIdentity = JWT)"
-        unlock="Cần JWT BaseAPI: user quyết credential app nội bộ + chạy lại AuthCenter (8015/8016)."
-      />
+      <NoticeGroups />
     </Shell>
   );
 }
