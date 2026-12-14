@@ -1,0 +1,130 @@
+import { z } from 'zod';
+import { ApiClient, ApiError } from '@his-next/api-client';
+import { manageApiUrl } from './env';
+import { getAppToken, manageEnvelope } from './manage-api';
+
+/**
+ * Thông báo hệ thống chỉ-đọc — dot-130 #143 (research-17 mục 2).
+ * Nguồn thật: WebAPI.Manage 8016 `MsgQueue` qua app-token His.NextJS
+ * (manage-api.ts getAppToken/manageEnvelope, token chỉ ở server/RAM):
+ * - `POST /api/MsgQueue/GetNoticeGroup` Data={} → code 10000, 3 nhóm
+ *   (ZKNotice01/02/Bl000000, AppId MRQC — probe-gate 2026-12-14 khớp
+ *   research-17 17f). Tên nhóm/mô tả nguyên văn API (không dấu), không tự dịch.
+ * - `POST /api/MsgQueue/NoticeQuery` Data={} → code 40004 "Không tìm thấy
+ *   dữ liệu khả dụng" (hộp tin rỗng). Vendor lọc thêm `b.AppId == AppId`
+ *   của request ("His.NextJS") trong MsgQueueDmnService.NoticeQuery, trong
+ *   khi 3 nhóm thuộc MRQC — hộp tin rỗng là thật, UI ghi rõ, không bịa tin.
+ * Field theo VO vendor (chỉ đọc): MsgNoticeGroupVO / MsgNoticeQueueQueryRspoVO.
+ * Không hiện DefaultContent (template placeholder {0}…) như nội dung thật.
+ */
+
+const optStr = z.string().nullable().optional();
+const optNum = z.number().nullable().optional();
+const looseStr = z.union([z.string(), z.number(), z.boolean()]).nullable().optional();
+
+export const NoticeGroupSchema = z
+  .object({
+    Id: optStr,
+    GroupTag: optStr,
+    GroupName: optStr,
+    GroupDesc: optStr,
+    GroupYwlx: optNum,
+    NoticeRange: optNum,
+    DefaultTitle: optStr,
+    AppId: optStr,
+    OrganizeId: optStr,
+    CreateTime: optStr,
+    zt: looseStr,
+  })
+  .passthrough();
+export type NoticeGroup = z.infer<typeof NoticeGroupSchema>;
+
+export const NoticeItemSchema = z
+  .object({
+    Id: optStr,
+    NoticeId: optStr,
+    GroupTag: optStr,
+    GroupName: optStr,
+    Title: optStr,
+    Content: optStr,
+    SendFrom: optStr,
+    SendFromName: optStr,
+    Recipient: optStr,
+    RecipientName: optStr,
+    NoticeStu: optNum,
+    AppId: optStr,
+    AppName: optStr,
+    CreateTime: optStr,
+    zt: looseStr,
+  })
+  .passthrough();
+export type NoticeItem = z.infer<typeof NoticeItemSchema>;
+
+/** Code vendor "không có dữ liệu" — MsgQueueController trả FAIL khi Count==0. */
+export const NO_DATA_CODE = 40004;
+
+export function isNoDataError(e: unknown): boolean {
+  return e instanceof ApiError && e.code === NO_DATA_CODE;
+}
+
+/** Chuẩn hóa nhóm: bỏ dòng không có cả GroupTag lẫn GroupName, giữ nguyên văn còn lại. */
+export function normalizeNoticeGroups(rows: NoticeGroup[] | null | undefined): NoticeGroup[] {
+  if (!Array.isArray(rows)) return [];
+  return rows.filter((r) => Boolean(r?.GroupTag?.trim() || r?.GroupName?.trim()));
+}
+
+export function normalizeNoticeItems(rows: NoticeItem[] | null | undefined): NoticeItem[] {
+  if (!Array.isArray(rows)) return [];
+  return rows.filter((r) => Boolean(r?.Id?.trim() || r?.NoticeId?.trim() || r?.Title?.trim()));
+}
+
+export interface NoticeSummary {
+  groupCount: number;
+  inboxCount: number;
+  /** AppId phân biệt của các nhóm, nguyên văn API, thứ tự xuất hiện. */
+  groupAppIds: string[];
+}
+
+export function summarizeNotice(groups: NoticeGroup[], inbox: NoticeItem[]): NoticeSummary {
+  const appIds: string[] = [];
+  for (const g of groups) {
+    const app = g.AppId?.trim();
+    if (app && !appIds.includes(app)) appIds.push(app);
+  }
+  return { groupCount: groups.length, inboxCount: inbox.length, groupAppIds: appIds };
+}
+
+let _client: ApiClient | null = null;
+function manageClient(): ApiClient {
+  _client ??= new ApiClient({ baseUrl: manageApiUrl(), timeoutMs: 30000, maxRetries: 1 });
+  return _client;
+}
+
+async function postMsgQueue<T>(action: string, schema: z.ZodType<T>, organizeId: string): Promise<T> {
+  const token = await getAppToken();
+  return manageClient().post(`/api/MsgQueue/${action}`, manageEnvelope({}, organizeId), schema, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+}
+
+/** Nhóm thông báo thật; vendor trả 40004 khi 0 nhóm → danh sách rỗng trung thực. */
+export async function getNoticeGroups(organizeId: string): Promise<NoticeGroup[]> {
+  try {
+    const rows = await postMsgQueue('GetNoticeGroup', z.array(NoticeGroupSchema).nullable(), organizeId);
+    return normalizeNoticeGroups(rows);
+  } catch (e) {
+    if (isNoDataError(e)) return [];
+    throw e;
+  }
+}
+
+/** Hộp tin thật; 40004 (rỗng) → [] trung thực, lỗi khác ném lên cho BFF trả 502. */
+export async function getNoticeInbox(organizeId: string): Promise<NoticeItem[]> {
+  try {
+    const rows = await postMsgQueue('NoticeQuery', z.array(NoticeItemSchema).nullable(), organizeId);
+    return normalizeNoticeItems(rows);
+  } catch (e) {
+    if (isNoDataError(e)) return [];
+    throw e;
+  }
+}
