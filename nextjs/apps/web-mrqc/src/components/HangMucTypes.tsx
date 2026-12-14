@@ -1,0 +1,97 @@
+'use client';
+
+import { useEffect, useMemo, useState } from 'react';
+import Link from 'next/link';
+import { ErrorState, LoadingState } from '@his-next/ui-web';
+import type { BllxRecord, BlmbRecord } from '@/lib/manage-api';
+import { summarizeHangMucTypes } from '@/lib/hang-muc';
+
+/**
+ * Cây loại mẫu bệnh án tóm tắt cho /hang-muc (dot-129 #142).
+ * Tải từ BFF sẵn có `/api/qc/cay-loai-mau` (6 loại + 14 mẫu thật qua
+ * WebAPI.Manage 8016 app-token, dot-83/research-17 probe PASS) — không
+ * endpoint mới. Chỉ đọc; cây đầy đủ + chi tiết mẫu ở /cay-loai-mau-benh-an.
+ * Đủ loading / empty / error / success. Tên loại giữ nguyên văn API.
+ */
+interface TreeResponse {
+  ok: boolean;
+  data?: { types: BllxRecord[]; templates: BlmbRecord[] };
+  error?: string;
+}
+
+export function HangMucTypes() {
+  const [data, setData] = useState<{ types: BllxRecord[]; templates: BlmbRecord[] } | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await fetch('/api/qc/cay-loai-mau');
+        const json = (await res.json()) as TreeResponse;
+        if (!res.ok || !json.ok || !json.data)
+          throw new Error(json.error ?? `Tải dữ liệu thất bại (HTTP ${res.status})`);
+        if (!cancelled) setData(json.data);
+      } catch (e) {
+        if (!cancelled) setError(e instanceof Error ? e.message : 'Không tải được cây loại mẫu bệnh án');
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const summary = useMemo(
+    () => (data ? summarizeHangMucTypes(data.types, data.templates) : null),
+    [data],
+  );
+
+  if (loading) return <LoadingState label="Đang tải cây loại mẫu bệnh án thật từ WebAPI.Manage..." />;
+  if (error || !summary)
+    return (
+      <ErrorState
+        title="Không tải được cây loại mẫu bệnh án"
+        description={error ?? 'Không tải được dữ liệu'}
+        onRetry={() => window.location.reload()}
+      />
+    );
+
+  return (
+    <section aria-label="Cây loại mẫu bệnh án" className="mt-4" data-testid="hang-muc-types">
+      <p className="mb-2 text-sm text-slate-600" data-testid="hang-muc-count">
+        {`Có ${summary.totalTypes} loại bệnh án, ${summary.totalTemplates} mẫu bệnh án thật. `}
+        <Link href="/cay-loai-mau-benh-an" className="font-medium text-teal-800 underline underline-offset-2">
+          Xem cây loại mẫu bệnh án đầy đủ
+        </Link>
+      </p>
+      {summary.types.length === 0 ? (
+        <p className="rounded-md border border-slate-200 bg-white p-4 text-sm text-slate-700" role="status">
+          Chưa có loại bệnh án nào trong dữ liệu trả về.
+        </p>
+      ) : (
+        <ul className="flex flex-col gap-2">
+          {summary.types.map((t) => (
+            <li
+              key={t.id || t.code}
+              data-testid="hang-muc-type-node"
+              className="flex flex-wrap items-center gap-2 rounded-md border border-slate-200 bg-white p-3"
+            >
+              <span className="text-base font-semibold text-slate-900">{t.name || '—'}</span>
+              <span className="text-sm text-slate-600">
+                Mã loại {t.code || '—'} · {t.templateCount} mẫu
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+      {summary.unmatchedTemplates > 0 ? (
+        <p className="mt-3 rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900" role="status">
+          {`Có ${summary.unmatchedTemplates} mẫu không ghép được vào loại nào (mã loại lạ trong dữ liệu gốc).`}
+        </p>
+      ) : null}
+    </section>
+  );
+}
