@@ -461,3 +461,49 @@ export async function getNoticeUnReadProc(organizeId: string): Promise<MsgNotice
   );
   return data ?? [];
 }
+
+// ---------------------------------------------------------------------------
+// #134 — Nhóm thông báo MRQC (dot-122, MsgQueue/GetNoticeGroup).
+// Probe-gate dot-122 (2026-12-14, app-token His.NextJS, Data={}): 10000,
+// 3 nhóm thật ZKNotice01 / ZKNotice02 / ZKNoticeBl000000 (AppId=MRQC,
+// GroupYwlx=0, NoticeRange=2, zt=1). GetNoticeInfo cùng probe → 40004
+// data=null (Msg_NoticeQueue=0) nên KHÔNG có hàm đọc hộp tin ở đây —
+// trang hiện hộp tin rỗng trung thực. Gửi tin NewNotice/NewNoticeGroup
+// là GHI, chờ quyết #1 — không có hàm, không nút giả.
+// Giá trị dữ liệu nguyên văn (tên/mẫu tin không dấu như hệ thống lưu).
+// ---------------------------------------------------------------------------
+
+export const NoticeGroupSchema = z
+  .object({
+    Id: nullableStr,
+    GroupTag: nullableStr,
+    GroupName: nullableStr,
+    GroupDesc: nullableStr,
+    GroupYwlx: nullableNum,
+    NoticeRange: nullableNum,
+    DefaultTitle: nullableStr,
+    DefaultContent: nullableStr,
+    DefaultContentData: nullableStr,
+    DefaultOpenPath: nullableStr,
+    DefaultOpenPathPara: nullableStr,
+    AppId: nullableStr,
+    OrganizeId: nullableStr,
+    CreateTime: nullableStr,
+    CreatorCode: nullableStr,
+    LastModifyTime: nullableStr,
+    LastModifierCode: nullableStr,
+    zt: nullableStr,
+  })
+  .passthrough();
+export type NoticeGroup = z.infer<typeof NoticeGroupSchema>;
+
+/** Nhóm thông báo: POST api/MsgQueue/GetNoticeGroup, Data={} như probe. */
+export async function getNoticeGroups(organizeId: string): Promise<NoticeGroup[]> {
+  const data = await callManage(
+    '/api/MsgQueue/GetNoticeGroup',
+    {},
+    z.array(NoticeGroupSchema).nullable(),
+    organizeId,
+  );
+  return data ?? [];
+}
