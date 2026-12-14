@@ -1,34 +1,43 @@
-import { MasterDataPage } from '@/components/MasterDataPage';
+import { Shell } from '@/components/Shell';
+import { DiagnoseLookup } from '@/components/DiagnoseLookup';
 import { requireOperator } from '@/lib/require-operator';
 
 export const dynamic = 'force-dynamic';
 
 /**
- * Chẩn đoán (SysDiagnosis).
- * Dữ liệu gốc: SysDiagnosis/GetGridJson + GetFormJson + SubmitForm → repository/domain service (Base HOSP 5233) — BLOCKED-NO-API (xem ROUTE-INVENTORY.md).
+ * /du-lieu-co-ban/chan-doan — Danh mục chẩn đoán (dot-119 #131, research-15).
+ * Trước đây stub BLOCKED-NO-API (SysDiagnosis Base HOSP 5233); nay bảng chỉ-đọc
+ * qua BFF /api/danh-muc/chan-doan ← WebAPI.Manage 8016
+ * POST api/lis/HisDiagnoseQuery (app-token His.NextJS → API.Manage),
+ * 37781 dòng thật đã probe lại ở probe-gate dot-119. Mẫu CIS dot-72/102:
+ * BFF cache full list tối đa 60 giây, lọc keyword + phân trang server-side,
+ * trình duyệt chỉ nhận 15 dòng/trang.
+ *
+ * GIỚI HẠN TRUNG THỰC:
+ * - Chỉ đọc — thêm/sửa/xóa chẩn đoán chờ quyết ghi #1, không nút giả.
+ * - Tên chẩn đoán tiếng Trung giữ nguyên văn như dữ liệu gốc, không tự dịch.
+ * - Cột ZDDM_ICD10 của API bằng đúng ZDDM ở cả 37781 dòng — không phải bảng
+ *   map sang mã ICD-10 quốc tế.
+ * - Danh mục lẫn mã hội chứng Đông y (ZY/ZZ, vd ZYXH20) — hiện đúng mã gốc,
+ *   endpoint không phân biệt Đông y/Tây y.
  */
-export default async function Page() {
+export default async function ChanDoanPage() {
   const operator = await requireOperator();
   return (
-    <MasterDataPage
-      userCode={operator.userCode ?? operator.userName ?? ''}
-      title="Chẩn đoán"
-      intro="Chẩn đoán hệ thống (SysDiagnosis): danh mục chẩn đoán + ICD-10 + mã BHYT; có thêm trang phẫu thuật (Surgery/SurgeryFrom)."
-      controller="SysDiagnosis"
-      kind="BLOCKED-NO-API"
-      endpoint="SysDiagnosis/GetGridJson + GetFormJson + SubmitForm → repository/domain service (Base HOSP 5233)"
-      unlock="Dữ liệu nằm trong DB qua repository/domain service của Base HOSP .NET 5233, không có endpoint API cho BFF. Cần thêm endpoint (BaseAPI hoặc HOSP.API) hoặc giữ trang này ở bản .NET."
-      fields={[{ name: "OrganizeId", label: "Cơ sở", placeholder: "Cơ sở" },
-          { name: "zdmc", label: "Tên chẩn đoán", placeholder: "Tên chẩn đoán" },
-          { name: "zdCode", label: "Mã chẩn đoán", placeholder: "Mã chẩn đoán" },
-          { name: "zdlx", label: "Loại chẩn đoán", placeholder: "Loại chẩn đoán" },
-          { name: "icd10", label: "Mã ICD-10", placeholder: "Mã ICD-10" },
-          { name: "icd10fjm", label: "Mã phụ ICD-10", placeholder: "Mã phụ ICD-10" },
-          { name: "gjybdm", label: "Mã BHYT quốc gia", placeholder: "Mã BHYT quốc gia" },
-          { name: "py", label: "Mã vần", placeholder: "Mã vần" },
-          { name: "zdmc_yb", label: "Tên BHYT", placeholder: "Tên BHYT" }]}
-      submitLabel="Lưu chẩn đoán"
-      gridCaption="Danh sách chẩn đoán"
-    />
+    <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
+      <h1 className="text-2xl font-bold text-slate-900">Danh mục chẩn đoán</h1>
+      <p className="mt-1 text-sm text-slate-600">
+        Tra cứu mã chẩn đoán theo mã hoặc tên — dữ liệu thật từ WebAPI.Manage 8016 qua BFF, chỉ đọc, 15
+        dòng/trang. Tên chẩn đoán tiếng Trung giữ nguyên văn như dữ liệu gốc.
+      </p>
+      <p className="mt-1 text-sm text-slate-600">
+        Lưu ý: cột mã ICD-10 của API (ZDDM_ICD10) bằng đúng mã gốc ZDDM ở toàn bộ danh mục, không phải bảng map
+        sang ICD-10 quốc tế; danh mục có lẫn mã hội chứng Đông y (ZY/ZZ), hiện đúng mã gốc. Thêm/sửa chẩn đoán
+        chưa mở (chờ quyết ghi #1).
+      </p>
+      <div className="mt-4">
+        <DiagnoseLookup />
+      </div>
+    </Shell>
   );
 }
