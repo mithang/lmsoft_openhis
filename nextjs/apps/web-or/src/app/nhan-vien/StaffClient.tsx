@@ -1,0 +1,148 @@
+'use client';
+
+import { useCallback, useEffect, useState } from 'react';
+import { AppTable, ErrorState, LoadingState } from '@his-next/ui-web';
+
+/**
+ * Bảng nhân viên chỉ-đọc qua BFF GET /api/nhan-vien (API.Manage
+ * HisDoctorQuery, dot-125 #137). Mỗi dòng là một chức vụ của một người —
+ * cùng một người có thể xuất hiện nhiều dòng (demo: 14 dòng / 6 người).
+ * Không nút thêm/sửa/xóa (chờ quyết ghi #1).
+ */
+export interface StaffRow {
+  code: string | null;
+  name: string | null;
+  position: string | null;
+  title: string | null;
+  deptRole: string | null;
+  hisCode: string | null;
+  phone: string | null;
+}
+
+interface ListResponse {
+  ok?: boolean;
+  data?: StaffRow[];
+  total?: number;
+  distinctPeople?: number;
+  upstreamTotal?: number;
+  error?: string;
+}
+
+function text(v: unknown): string {
+  if (v === null || v === undefined || v === '') return '—';
+  return String(v);
+}
+
+export function StaffClient() {
+  const [rows, setRows] = useState<StaffRow[] | null>(null);
+  const [total, setTotal] = useState(0);
+  const [distinctPeople, setDistinctPeople] = useState(0);
+  const [upstreamTotal, setUpstreamTotal] = useState(0);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [keyword, setKeyword] = useState('');
+  const [appliedKeyword, setAppliedKeyword] = useState('');
+
+  const load = useCallback(async () => {
+    setRows(null);
+    setLoadError(null);
+    const params = new URLSearchParams();
+    if (appliedKeyword.trim()) params.set('keyword', appliedKeyword.trim());
+    try {
+      const qs = params.toString();
+      const r = await fetch(`/api/nhan-vien${qs ? `?${qs}` : ''}`, { credentials: 'same-origin' });
+      const body = (await r.json().catch(() => null)) as ListResponse | null;
+      if (!r.ok || !body?.ok || !Array.isArray(body.data)) {
+        throw new Error(
+          body?.error ??
+            (r.status === 401 ? 'Phiên đăng nhập đã hết hạn — đăng nhập lại.' : `Không tải được dữ liệu (HTTP ${r.status})`),
+        );
+      }
+      setRows(body.data);
+      setTotal(typeof body.total === 'number' ? body.total : body.data.length);
+      setDistinctPeople(typeof body.distinctPeople === 'number' ? body.distinctPeople : 0);
+      setUpstreamTotal(typeof body.upstreamTotal === 'number' ? body.upstreamTotal : body.data.length);
+    } catch (e: unknown) {
+      setLoadError(e instanceof Error ? e.message : 'Không tải được dữ liệu');
+    }
+  }, [appliedKeyword]);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  if (loadError) {
+    return (
+      <div data-testid="nhan-vien-error">
+        <ErrorState title="Không tải được danh sách nhân viên" description={loadError} onRetry={() => void load()} />
+        <p className="mt-2 text-sm text-slate-600">
+          Nguồn: BFF GET /api/nhan-vien (API.Manage POST api/lis/HisDoctorQuery).
+        </p>
+      </div>
+    );
+  }
+  if (rows === null) {
+    return (
+      <div data-testid="nhan-vien-loading">
+        <LoadingState label="Đang tải danh sách nhân viên…" />
+      </div>
+    );
+  }
+
+  return (
+    <div>
+      <form
+        className="mb-4 flex flex-wrap items-end gap-2"
+        onSubmit={(e) => {
+          e.preventDefault();
+          setAppliedKeyword(keyword);
+        }}
+      >
+        <label className="flex grow flex-col gap-1 text-sm font-medium text-slate-800">
+          Tìm kiếm theo mã / họ tên / chức vụ
+          <input
+            data-testid="nhan-vien-search"
+            value={keyword}
+            onChange={(e) => setKeyword(e.target.value)}
+            placeholder="Nhập mã nhân viên, họ tên hoặc chức vụ"
+            className="min-h-[44px] rounded-md border border-slate-300 px-3 text-base outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-600"
+          />
+        </label>
+        <button
+          type="submit"
+          data-testid="nhan-vien-search-btn"
+          className="inline-flex min-h-[44px] items-center justify-center rounded-md bg-teal-700 px-4 text-sm font-medium text-white hover:bg-teal-800"
+        >
+          Tìm kiếm
+        </button>
+      </form>
+
+      <p className="mb-2 text-sm text-slate-600" data-testid="nhan-vien-count">
+        Tổng số: {total} / {upstreamTotal} dòng chức vụ · {distinctPeople} người
+        {appliedKeyword.trim() ? ` — khớp từ khóa “${appliedKeyword.trim()}”` : ''}
+      </p>
+
+      <div data-testid="nhan-vien-table">
+        <AppTable
+          caption="Danh sách nhân viên theo chức vụ"
+          columns={[
+            { key: 'code', header: 'Mã nhân viên', render: (r: StaffRow) => <span className="font-mono text-[13px]">{text(r.code)}</span> },
+            { key: 'name', header: 'Họ tên', render: (r: StaffRow) => text(r.name) },
+            { key: 'position', header: 'Chức vụ / vị trí', render: (r: StaffRow) => text(r.position) },
+            { key: 'title', header: 'Chức danh', render: (r: StaffRow) => text(r.title) },
+            { key: 'deptRole', header: 'Vai trò khoa (LIS)', render: (r: StaffRow) => text(r.deptRole) },
+            { key: 'hisCode', header: 'Mã HIS', render: (r: StaffRow) => <span className="font-mono text-[13px]">{text(r.hisCode)}</span> },
+            { key: 'phone', header: 'Điện thoại', render: (r: StaffRow) => text(r.phone) },
+          ]}
+          rows={rows}
+          getRowKey={(row, i) => `${row.code ?? ''}-${row.position ?? ''}-${i}`}
+          emptyTitle={appliedKeyword.trim() ? 'Không tìm thấy nhân viên nào' : 'Chưa có nhân viên nào'}
+          emptyDescription={
+            appliedKeyword.trim()
+              ? 'Thử từ khóa khác.'
+              : 'Danh sách nhân viên hiện đang trống.'
+          }
+        />
+      </div>
+    </div>
+  );
+}

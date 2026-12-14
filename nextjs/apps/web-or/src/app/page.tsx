@@ -92,7 +92,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
     { href: '/ca-mo/dang-ky-sau-mo', name: 'Đăng ký sau mổ', desc: 'Ghi nhận sau mổ: đăng ký ca đã mổ, trạng thái đăng ký (djzt), hồ sơ sau mổ.', status: 'BLOCKED-NO-API' },
     { href: '/gay-me', name: 'Gây mê', desc: 'Danh mục phương pháp gây mê (mzys) và bác sĩ gây mê cho ca mổ.', status: 'BLOCKED-NO-API' },
     { href: '/phong-mo', name: 'Phòng mổ', desc: 'Danh mục phòng mổ, trạng thái sử dụng phòng theo ca.', status: 'BLOCKED-NO-API' },
-    { href: '/nhan-vien', name: 'Nhân viên phòng mổ', desc: 'Nhân viên phòng mổ, nhân viên lưu động (GetFloatStaffList).', status: 'BLOCKED-NO-API' },
+    { href: '/nhan-vien', name: 'Nhân viên phòng mổ', desc: 'Nhân viên theo chức vụ (HisDoctor, chỉ đọc); danh mục OPStaff/GetFloatStaffList vẫn chưa có API.', status: 'Dữ liệu thật (chỉ đọc)' },
     { href: '/bao-cao', name: 'Báo cáo đăng ký / Thông báo mổ', desc: 'Báo cáo qua Report Server: danh sách đăng ký mổ, thông báo mổ theo số nhập viện (zyh) và số đơn (applyno).', status: 'BLOCKED-NO-API' },
     { href: '/nguoi-dung', name: 'Người dùng', desc: 'Người dùng hệ thống, vai trò, thông tin cá nhân.', status: 'BLOCKED-JWT' },
   ];

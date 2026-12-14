@@ -35,3 +35,9 @@ export function redisUrl(): string {
 export function redisPassword(): string {
   return process.env.REDIS_PASSWORD || '';
 }
+/** WebAPI.Manage — central API (port 8016, dot-125 #137: HisDoctorQuery nhân viên). */
+export function manageApiUrl(): string {
+  const v = process.env.MANAGE_API_URL;
+  if (!v) throw new Error('Thiếu env MANAGE_API_URL (vd http://127.0.0.1:8016)');
+  return v.replace(/\/+$/, '');
+}
