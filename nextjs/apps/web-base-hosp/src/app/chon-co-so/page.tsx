@@ -1,17 +1,23 @@
-import { requireOperator } from '@/lib/require-operator';
 import { Shell } from '@/components/Shell';
-import { BlockedPanel } from '@/components/BlockedPanel';
-import { BlockedActionForm } from '@/components/BlockedActionForm';
+import { OrgsClient } from '@/components/OrgsClient';
+import { requireOperator } from '@/lib/require-operator';
 
 export const dynamic = 'force-dynamic';
 
 /**
- * Chọn cơ sở y tế (Home/UserOrgChoose + SwithOrg .NET).
- * Dữ liệu gốc: ISysOrganizeDmnService.GetMedicalOrganizeListByUserId (đọc DB
- * trực tiếp trong Base HOSP 5233) — BLOCKED-NO-API. Chuyển cơ sở (SwithOrg)
- * cần session + vai trò đầy đủ nên cũng BLOCKED-NO-API (BFF không tự viết
- * lại session OperatorModel). Trang hiển thị đúng trạng thái chặn, không liệt
- * kê cơ sở giả, form chọn chỉ hiện chặn thật.
+ * /chon-co-so — Chọn cơ sở y tế (dot-124 #136, research-15).
+ * Trước đây stub BLOCKED-NO-API (Home/UserOrgChoose đọc DB trực tiếp
+ * trong Base HOSP 5233); nay bảng chỉ-đọc qua BFF /api/co-so ←
+ * API.Manage 8016 POST /api/SysOrg/GetOrgList bằng app-token
+ * His.NextJS → API.Manage (probe-gate dot-124: code 10000, 1 dòng).
+ *
+ * GIỚI HẠN TRUNG THỰC:
+ * - Upstream hiện chỉ trả 1 cơ sở demo và OrganizeId=null (không trả
+ *   mã) nên KHÔNG chọn/chuyển cơ sở thật được ở trang này — chuyển cơ
+ *   sở (Home/SwithOrg, cần session OperatorModel đầy đủ theo cơ sở
+ *   đích) vẫn BLOCKED-NO-API, giữ ở bản .NET. Không nút chọn giả.
+ * - Chỉ đọc — thêm/sửa cơ sở là ghi, chờ quyết #1.
+ * - Tên cơ sở nguyên văn từ API, không tự dịch; mã rỗng hiện —.
  */
 export default async function ChooseOrgPage() {
   const operator = await requireOperator();
@@ -19,23 +25,17 @@ export default async function ChooseOrgPage() {
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Chọn cơ sở y tế</h1>
       <p className="mt-1 text-sm text-slate-600">
-        Bản .NET liệt kê các cơ sở y tế của tài khoản rồi chuyển phiên sang cơ sở đã chọn
-        (Home/UserOrgChoose → Home/SwithOrg). Người dùng không phải root/admin mới thấy danh sách này.
+        Danh sách cơ sở y tế trong hệ thống — dữ liệu thật qua API.Manage{' '}
+        <code>POST /api/SysOrg/GetOrgList</code>, chỉ đọc.
       </p>
-      <BlockedPanel
-        kind="BLOCKED-NO-API"
-        title="Chưa tải được danh sách cơ sở"
-        endpoint="Home/UserOrgChoose → ISysOrganizeDmnService.GetMedicalOrganizeListByUserId (Base HOSP 5233)"
-        unlock="Dữ liệu nằm trong DB qua domain service của Base HOSP .NET 5233, không có endpoint API cho BFF. Cần thêm endpoint hoặc giữ bước chọn cơ sở ở bản .NET."
-      />
-      <BlockedActionForm
-        fields={[{ name: 'dstnOrgId', label: 'Cơ sở đích', placeholder: 'Id cơ sở y tế đích' }]}
-        submitLabel="Chuyển cơ sở"
-        kind="BLOCKED-NO-API"
-        endpoint="Home/SwithOrg?dstnOrgId → ISysUserDmnService.GetStaffListByUserId + IUserRoleAuthDmnService (Base HOSP 5233)"
-        unlock="Chuyển cơ sở cần session OperatorModel đầy đủ (vai trò theo cơ sở đích) — session BFF hiện chỉ có danh tính CheckPwd. Cần thêm endpoint hoặc giữ ở bản .NET."
-        hint="Form gốc (Home/SwithOrg) chỉ có đúng trường trên; nút chuyển ở portal mới chỉ hiện trạng thái chặn, không chuyển giả."
-      />
+      <p className="mt-1 text-sm text-slate-600">
+        Lưu ý: hệ thống hiện chỉ trả 1 cơ sở và không trả mã cơ sở (OrganizeId trống), nên chưa chọn/chuyển
+        cơ sở thật được tại đây — việc chuyển cơ sở (Home/SwithOrg) vẫn thực hiện ở bản .NET. Thêm/sửa cơ sở
+        chưa mở (chờ quyết ghi #1). Tên cơ sở nguyên văn từ API.
+      </p>
+      <div className="mt-4">
+        <OrgsClient />
+      </div>
     </Shell>
   );
 }
