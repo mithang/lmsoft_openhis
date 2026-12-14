@@ -29,7 +29,7 @@ const NAV: { href: string; label: string; note?: string }[] = [
   { href: '/cap-bac', label: 'Cấp bậc vết mổ', note: 'OpNotchGrade' },
   { href: '/phi-mo', label: 'Báo cáo phí mổ', note: 'OpFeeReport' },
   { href: '/bao-cao', label: 'Báo cáo đăng ký / Thông báo mổ' },
-  { href: '/mau-phi', label: 'Mẫu phí mổ', note: 'SysChargeTemplate' },
+  { href: '/mau-phi', label: 'Mẫu phí mổ', note: 'GetChargeItemPage' },
   { href: '/nguoi-dung', label: 'Người dùng' },
   { href: '/chon-co-so', label: 'Chọn cơ sở y tế' },
 ];
