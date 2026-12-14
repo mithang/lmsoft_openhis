@@ -600,3 +600,65 @@ export type DrgGroupResult = z.infer<typeof DrgGroupResultSchema>;
 export async function groupByMedRecord(record: DrgMedRecord, organizeId: string): Promise<DrgGroupResult> {
   return callManage('/api/DRGGrouper/DrgGroupByMedRecord', record, DrgGroupResultSchema, organizeId);
 }
+
+// ---------------------------------------------------------------------------
+// Tra cứu đăng ký khám — dot-126 #139 (Outpatient/OutpRegQuery).
+// Probe-gate dot-126 khớp research-16 16f: kh demo → 4 dòng, mzh demo →
+// 1 dòng, code 10000; Data rỗng → code 40004 "Thông tin quan trọng
+// (kh/mzh) không được để trống tất cả" (controller vendor bắt buộc ít
+// nhất 1 trong kh/mzh — không liệt kê toàn viện được).
+// Nhãn ghzt có bằng chứng vendor: OutpatientRegistEntity.cs —
+// "0 Chờ quyết toán 1 Đã quyết toán 2 Đã trả". Các mã khác (brxz, xb,
+// ghly, mjzbz) hiển thị thô, không suy diễn nhãn.
+// ---------------------------------------------------------------------------
+
+/** 1 đăng ký khám ngoại trú — field khớp đúng JSON probe 16f/dot-126. */
+export const OutpRegSchema = z
+  .object({
+    ghnm: nullableNum,
+    mzh: nullableStr,
+    kh: nullableStr,
+    patid: nullableNum,
+    ks: nullableStr,
+    ys: nullableStr,
+    ghly: nullableStr,
+    mjzbz: nullableStr,
+    ghzt: nullableStr,
+    ghf: nullableNum,
+    zlf: nullableNum,
+    ckf: nullableNum,
+    gbf: nullableNum,
+    xm: nullableStr,
+    xb: nullableStr,
+    blh: nullableStr,
+    ghrq: nullableStr,
+    jsrq: nullableStr,
+    ScheduId: nullableNum,
+    brxz: nullableStr,
+  })
+  .passthrough();
+export type OutpReg = z.infer<typeof OutpRegSchema>;
+
+/** Nhãn trạng thái đăng ký ghzt — đúng comment entity vendor. */
+export const GHZT_LABELS: Record<string, string> = {
+  '0': 'Chờ quyết toán',
+  '1': 'Đã quyết toán',
+  '2': 'Đã trả',
+};
+export function ghztLabel(v: string | null | undefined): string {
+  if (v === null || v === undefined || v === '') return 'Không rõ';
+  return GHZT_LABELS[v] ?? `Không rõ (${v})`;
+}
+
+export interface OutpRegQuery {
+  kh?: string;
+  mzh?: string;
+}
+
+/** Tra đăng ký khám theo kh và/hoặc mzh: POST api/Outpatient/OutpRegQuery. */
+export async function getOutpReg(q: OutpRegQuery, organizeId: string): Promise<OutpReg[]> {
+  const data: OutpRegQuery = {};
+  if (q.kh) data.kh = q.kh;
+  if (q.mzh) data.mzh = q.mzh;
+  return callManage('/api/Outpatient/OutpRegQuery', data, z.array(OutpRegSchema), organizeId);
+}
