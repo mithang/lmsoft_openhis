@@ -194,7 +194,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
           <>
             <form method="get" className="mb-3 flex flex-wrap gap-2" role="search">
               <label className="sr-only" htmlFor="q">Tìm cách dùng thuốc</label>
-              <input id="q" name="q" defaultValue={q} placeholder="Tìm theo tên / mã /拼音" className="min-h-[44px] flex-1 rounded-md border border-slate-300 px-3 text-base outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-600" />
+              <input id="q" name="q" defaultValue={q} placeholder="Tìm theo tên / mã / mã tra nhanh (py)" className="min-h-[44px] flex-1 rounded-md border border-slate-300 px-3 text-base outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-600" />
               <button type="submit" className="min-h-[44px] rounded-md bg-teal-700 px-4 text-sm font-semibold text-white">Tìm</button>
             </form>
             <AppTable
@@ -202,7 +202,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
               columns={[
                 { key: 'yfmc', header: 'Cách dùng', render: (r) => r.yfmc ?? '—' },
                 { key: 'code', header: 'Mã', render: (r) => r.yfCode ?? '—' },
-                { key: 'py', header: '拼音', render: (r) => r.py ?? '—' },
+                { key: 'py', header: 'Mã tra nhanh (py)', render: (r) => r.py ?? '—' },
               ]}
               rows={pageRows}
               emptyTitle="Không tìm thấy cách dùng thuốc"
