@@ -377,3 +377,81 @@ export async function getMaterialItemPage(
   );
   return toCatalogPage(data.rows ?? [], data.total, page, pageSize);
 }
+
+// ---------------------------------------------------------------------------
+// Danh mục chẩn đoán — dot-119 #131 (research-15, mẫu CIS dot-72/102).
+// WebAPI.Manage 8016 `POST api/lis/HisDiagnoseQuery`, Data={}, app-token
+// His.NextJS → API.Manage. Probe-gate dot-119: code 10000, 37781 dòng
+// {ZDDM, ZDMC, ZDDM_ICD10}; ZDDM_ICD10 bằng đúng ZDDM cả 37781 dòng (không
+// phải map ICD-10 quốc tế). Tên chẩn đoán tiếng Trung giữ nguyên văn.
+// Endpoint không có tham số tìm kiếm/phân trang, trả toàn bộ mỗi lần gọi
+// (~5 MB JSON) → BFF cache full list tối đa 60s, lọc + phân trang ở server,
+// TUYỆT ĐỐI không trả full list về browser. Chỉ đọc; thêm/sửa chờ ghi #1.
+// ---------------------------------------------------------------------------
+
+/** 1 chẩn đoán HIS — field khớp đúng probe dot-119 (mọi field nullable). */
+export const HisDiagnoseSchema = z
+  .object({
+    ZDDM: z.string().nullable().optional(),
+    ZDMC: z.string().nullable().optional(),
+    ZDDM_ICD10: z.string().nullable().optional(),
+  })
+  .passthrough();
+export type HisDiagnose = z.infer<typeof HisDiagnoseSchema>;
+
+/** Field dùng lọc keyword chẩn đoán (mã + tên + mã ICD10 gốc). */
+export const HIS_DIAGNOSE_SEARCH_FIELDS = ['ZDDM', 'ZDMC', 'ZDDM_ICD10'] as const;
+
+/** Lọc contains, không phân biệt hoa/thường; keyword rỗng trả đủ danh sách. */
+export function filterDiagnoseByKeyword(rows: HisDiagnose[], keyword: string): HisDiagnose[] {
+  const kw = keyword.trim().toLowerCase();
+  if (!kw) return rows;
+  return rows.filter((row) =>
+    HIS_DIAGNOSE_SEARCH_FIELDS.some((f) => {
+      const v = row[f];
+      return v !== null && v !== undefined && String(v).toLowerCase().includes(kw);
+    }),
+  );
+}
+
+/** Phân trang server-side chẩn đoán: page>=1, pageSize>=1. Trả {data,total,count}. */
+export function paginateDiagnose(
+  rows: HisDiagnose[],
+  page: number,
+  pageSize: number,
+): { data: HisDiagnose[]; total: number; count: number } {
+  const total = rows.length;
+  const start = (page - 1) * pageSize;
+  const data = rows.slice(start, start + pageSize);
+  return { data, total, count: data.length };
+}
+
+/** Toàn bộ danh mục chẩn đoán từ 8016 (37781 dòng probe dot-119). */
+export async function getHisDiagnose(organizeId: string): Promise<HisDiagnose[]> {
+  const token = await getAppToken();
+  const rows = await manageClient().post(
+    '/api/lis/HisDiagnoseQuery',
+    manageEnvelope({}, organizeId),
+    z.array(HisDiagnoseSchema),
+    { headers: { Authorization: `Bearer ${token}` } },
+  );
+  return rows ?? [];
+}
+
+const DIAGNOSE_CACHE_TTL_MS = 60_000;
+const diagnoseCache = new Map<string, { rows: HisDiagnose[]; fetchedAtMs: number }>();
+
+/**
+ * Danh mục chẩn đoán có cache 60s theo OrganizeId — tránh gọi lại 8016
+ * (full list ~5 MB) mỗi lần đổi trang/tìm kiếm. `loader` tiêm được để test.
+ */
+export async function getCachedHisDiagnose(
+  organizeId: string,
+  loader: () => Promise<HisDiagnose[]> = () => getHisDiagnose(organizeId),
+): Promise<HisDiagnose[]> {
+  const cached = diagnoseCache.get(organizeId);
+  if (cached && Date.now() - cached.fetchedAtMs < DIAGNOSE_CACHE_TTL_MS) return cached.rows;
+  const rows = await loader();
+  diagnoseCache.set(organizeId, { rows, fetchedAtMs: Date.now() });
+  return rows;
+}
