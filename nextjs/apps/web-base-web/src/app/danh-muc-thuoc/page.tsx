@@ -1,4 +1,5 @@
 import { Shell } from '@/components/Shell';
+import { BaseCrudClient } from '@/components/BaseCrudClient';
 import { ServerPagedBrowse } from '@/components/ServerPagedBrowse';
 import { requireOperator } from '@/lib/require-operator';
 
@@ -22,7 +23,7 @@ export default async function MedicineListPage() {
         liệu demo — hiển thị đúng như API trả, không tự dịch.
       </p>
       <p className="mt-2 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
-        Chỉ đọc — thêm/sửa/khóa danh mục là thao tác ghi, chờ quyết #1.
+        Phần ghi ở mục quản trị bên dưới.
       </p>
       <ServerPagedBrowse
         apiPath="/api/danh-muc/thuoc"
@@ -57,6 +58,7 @@ export default async function MedicineListPage() {
         emptyDescription="Thử tìm bằng từ khóa khác. Tổ chức demo có 300 thuốc."
         searchLabel="Tìm thuốc"
       />
+      <BaseCrudClient config={{ title: "Quản trị danh mục thuốc", description: "Đọc/ghi thật qua BaseController (SysMedicine) trên HOSP.API, đúng action gốc .NET Base. Phần đọc phía trên giữ nguyên.", listAction: 'SysMedicine_GetGridJson', idField: 'ypId', fields: [{ name: 'ypCode', label: 'Mã thuốc' }, { name: 'ypmc', label: 'Tên thuốc' }, { name: 'py', label: 'Mã vần' }, { name: 'jx', label: 'Dạng bào chế' }, { name: 'bzdw', label: 'Đơn vị đóng gói' }, { name: 'lsj', label: 'Giá bán lẻ' }, { name: 'px', label: 'Thứ tự' }, { name: 'zt', label: 'Trạng thái' }], formAction: 'SysMedicine_GetFormJson', submitAction: 'SysMedicine_SubmitForm', note: "YibaoUploadApi (tải lên BHYT ngoài) không mở ở portal mới — giữ chặn." }} />
     </Shell>
   );
 }

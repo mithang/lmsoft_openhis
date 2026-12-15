@@ -1,4 +1,5 @@
 import { Shell } from '@/components/Shell';
+import { BaseCrudClient } from '@/components/BaseCrudClient';
 import { CatalogClient } from '@/components/CatalogClient';
 import { requireOperator } from '@/lib/require-operator';
 
@@ -8,7 +9,7 @@ export const dynamic = 'force-dynamic';
  * Quốc tịch (SysNationality) — 262 dòng thật qua BaseAPI POST api/system/GetsysNationalityList.
  * Cột thật: gjCode / gjmc / py. Viết lại từ trang stub BLOCKED-NO-API (dot-112 #124,
  * bằng app-token His.NextJS → HIS.BaseAPI).
- * Chỉ đọc — thêm/sửa/khóa là ghi, chờ quyết #1.
+ * 
  */
 export default async function Page() {
   const operator = await requireOperator();
@@ -17,7 +18,7 @@ export default async function Page() {
       <h1 className="text-2xl font-bold text-slate-900">Quốc tịch</h1>
       <p className="mt-1 text-sm text-slate-600">
         Danh sách 262 quốc tịch trong hệ thống — dùng khi khai báo quốc tịch của bệnh nhân. Dữ liệu thật qua
-        BaseAPI <code>POST api/system/GetsysNationalityList</code>. Chỉ đọc — thêm/sửa/khóa là ghi, chờ quyết #1.
+        BaseAPI <code>POST api/system/GetsysNationalityList</code>. 
         Tên quốc tịch demo còn tiếng Trung ở vài dòng — hiển thị thô, không tự dịch.
       </p>
       <div className="mt-4">
@@ -36,6 +37,7 @@ export default async function Page() {
           source="BaseAPI POST api/system/GetsysNationalityList qua BFF GET /api/danh-muc/quoc-tich."
         />
       </div>
+      <BaseCrudClient config={{ title: "Quản trị quốc tịch", description: "Đọc/ghi thật qua BaseController (SysNationality) trên HOSP.API, đúng action gốc .NET Base. Phần đọc phía trên giữ nguyên.", listAction: 'SysNationality_GetGridJson', idField: 'gjId', fields: [{ name: 'gjCode', label: 'Mã quốc tịch' }, { name: 'gjmc', label: 'Tên quốc tịch' }, { name: 'py', label: 'Mã vần' }, { name: 'px', label: 'Thứ tự' }, { name: 'zt', label: 'Trạng thái' }], formAction: 'SysNationality_GetFormJson', submitAction: 'SysNationality_SubmitForm' }} />
     </Shell>
   );
 }

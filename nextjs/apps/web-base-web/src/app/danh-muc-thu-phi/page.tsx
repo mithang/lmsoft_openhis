@@ -1,4 +1,5 @@
 import { Shell } from '@/components/Shell';
+import { BaseCrudClient } from '@/components/BaseCrudClient';
 import { ChargeFeeBrowse } from '@/components/ChargeFeeBrowse';
 import { requireOperator } from '@/lib/require-operator';
 
@@ -22,9 +23,10 @@ export default async function ChargeFeeListPage() {
         Tên hạng mục còn tiếng Trung gốc trong dữ liệu demo — hiển thị đúng như API trả, không tự dịch.
       </p>
       <p className="mt-2 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
-        Chỉ đọc — thêm/sửa/khóa danh mục là thao tác ghi, chờ quyết #1.
+        Phần ghi ở mục quản trị bên dưới.
       </p>
       <ChargeFeeBrowse />
+      <BaseCrudClient config={{ title: "Quản trị hạng mục phí", description: "Đọc/ghi thật qua BaseController (SysChargeItem) trên HOSP.API, đúng action gốc .NET Base. Phần đọc phía trên giữ nguyên.", listAction: 'SysChargeItem_GetGridJson', idField: 'sfxmId', fields: [{ name: 'sfxmCode', label: 'Mã hạng mục' }, { name: 'sfxmmc', label: 'Tên hạng mục' }, { name: 'py', label: 'Mã vần' }, { name: 'dj', label: 'Đơn giá' }, { name: 'dw', label: 'Đơn vị' }, { name: 'sfdlCode', label: 'Mã nhóm phí' }, { name: 'zt', label: 'Trạng thái' }], formAction: 'SysChargeItem_GetFormJson', submitAction: 'SysChargeItem_SubmitForm', note: "YibaoUploadApi (BHYT ngoài) và SaveYbblValue (tỉ lệ BHYT) không mở ở portal mới — giữ chặn.", rowActions: [{ label: 'Đổi trạng thái', action: 'SysChargeItem_UpdateZt', params: { keyValue: 'sfxmId' }, promptField: { name: 'zt', label: 'Trạng thái mới (1/0)' } }] }} />
     </Shell>
   );
 }

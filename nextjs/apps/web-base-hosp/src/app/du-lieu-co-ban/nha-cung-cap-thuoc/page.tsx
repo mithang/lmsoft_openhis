@@ -1,4 +1,5 @@
 import { Shell } from '@/components/Shell';
+import { BaseCrudClient } from '@/components/BaseCrudClient';
 import { SupplierSearch } from '@/components/SupplierSearch';
 import { requireOperator } from '@/lib/require-operator';
 
@@ -23,6 +24,7 @@ export default async function Page() {
       <div className="mt-4">
         <SupplierSearch />
       </div>
+      <BaseCrudClient config={{ title: "Quản trị nhà cung cấp thuốc", description: "Đọc/ghi thật qua BaseController (MedicineSupplier) trên HOSP.API, đúng action gốc .NET Base. Phần đọc phía trên giữ nguyên.", listAction: 'MedicineSupplier_GetGridJson', idField: 'gysId', fields: [{ name: 'gysCode', label: 'Mã nhà cung cấp' }, { name: 'gysmc', label: 'Tên nhà cung cấp' }, { name: 'py', label: 'Mã vần' }, { name: 'Lxr', label: 'Người liên hệ' }, { name: 'Lxdh', label: 'Điện thoại' }, { name: 'Dz', label: 'Địa chỉ' }, { name: 'px', label: 'Thứ tự' }, { name: 'zt', label: 'Trạng thái' }], formAction: 'MedicineSupplier_GetFormJson', submitAction: 'MedicineSupplier_SubmitForm' }} />
     </Shell>
   );
 }

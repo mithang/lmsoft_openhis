@@ -1,4 +1,5 @@
 import { requireOperator } from '@/lib/require-operator';
+import { BaseCrudClient } from '@/components/BaseCrudClient';
 import { CatalogClient } from '../CatalogClient';
 import { CatalogPageShell } from '../CatalogPageShell';
 import { DrugFormulationTabs } from './DrugFormulationTabs';
@@ -10,7 +11,7 @@ export const dynamic = 'force-dynamic';
  * Dạng bào chế thuốc (SysMedicineFormulation) — 36 dòng thật qua BaseAPI
  * POST api/system/GetDrugFormulationUsageList (AllowAnonymous, không cần token),
  * qua BFF GET /api/drug-formulations đã có sẵn. Viết lại từ trang stub BLOCKED-NO-API (dot-113 #125).
- * Chỉ đọc — thêm/sửa/khóa là ghi, chờ quyết #1.
+ * 
  *
  * GIỚI HẠN THẬT (ghi rõ trên trang):
  * - Response AllowAnonymous CHỈ có 3 field (jxCode / yfCode / zt) — KHÔNG có tên
@@ -63,6 +64,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ t
         }
         link={<FormulationUsageLink />}
       />
+      <BaseCrudClient config={{ title: "Quản trị dạng bào chế", description: "Đọc/ghi thật qua BaseController (SysMedicineFormulation) trên HOSP.API, đúng action gốc .NET Base. Phần đọc phía trên giữ nguyên.", listAction: 'SysMedicineFormulation_GetGridJson', idField: 'jxId', fields: [{ name: 'jxCode', label: 'Mã dạng bào chế' }, { name: 'jxmc', label: 'Tên dạng bào chế' }, { name: 'py', label: 'Mã vần' }, { name: 'px', label: 'Thứ tự' }, { name: 'zt', label: 'Trạng thái' }], formAction: 'SysMedicineFormulation_GetFormJson', submitAction: 'SysMedicineFormulation_SubmitForm', rowActions: [{ label: 'Liên hệ cách dùng', action: 'SysMedicineFormulation_SubmitUsage', params: { keyValue: 'jxId' }, promptField: { name: 'yfCode', label: 'Mã cách dùng liên hệ' } }] }} />
     </CatalogPageShell>
   );
 }

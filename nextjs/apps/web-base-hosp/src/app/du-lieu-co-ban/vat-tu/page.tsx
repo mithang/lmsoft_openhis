@@ -1,4 +1,5 @@
 import { Shell } from '@/components/Shell';
+import { BaseCrudClient } from '@/components/BaseCrudClient';
 import { MaterialSearch } from '@/components/MaterialSearch';
 import { requireOperator } from '@/lib/require-operator';
 
@@ -24,6 +25,7 @@ export default async function Page() {
       <div className="mt-4">
         <MaterialSearch />
       </div>
+      <BaseCrudClient config={{ title: "Quản trị vật tư (hạng mục phí nhóm 18)", description: "Đọc/ghi thật qua BaseController (SysChargeItem) trên HOSP.API, đúng action gốc .NET Base. Phần đọc phía trên giữ nguyên.", listAction: 'SysChargeItem_GetGridJson', idField: 'sfxmId', fields: [{ name: 'sfxmCode', label: 'Mã hạng mục' }, { name: 'sfxmmc', label: 'Tên hạng mục' }, { name: 'py', label: 'Mã vần' }, { name: 'dj', label: 'Đơn giá' }, { name: 'dw', label: 'Đơn vị' }, { name: 'sfdlCode', label: 'Mã nhóm phí' }, { name: 'zt', label: 'Trạng thái' }], formAction: 'SysChargeItem_GetFormJson', submitAction: 'SysChargeItem_SubmitForm', note: "YibaoUploadApi (BHYT ngoài) và SaveYbblValue (tỉ lệ BHYT) không mở ở portal mới — giữ chặn.", rowActions: [{ label: 'Đổi trạng thái', action: 'SysChargeItem_UpdateZt', params: { keyValue: 'sfxmId' }, promptField: { name: 'zt', label: 'Trạng thái mới (1/0)' } }] }} />
     </Shell>
   );
 }

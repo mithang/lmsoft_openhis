@@ -1,30 +1,21 @@
-import { MasterDataPage } from '@/components/MasterDataPage';
+import { Shell } from '@/components/Shell';
+import { BaseCrudClient } from '@/components/BaseCrudClient';
 import { requireOperator } from '@/lib/require-operator';
 
 export const dynamic = 'force-dynamic';
 
 /**
- * Cửa sổ phát thuốc (PharmacyWindow).
- * Dữ liệu gốc: PharmacyWindow/GetGridJson + GetFormJson + SubmitForm → repository/domain service (Base HOSP 5233) — BLOCKED-NO-API (xem ROUTE-INVENTORY.md).
+ * Cửa sổ phát thuốc (PharmacyWindow) — dot-147 Base parity: trang thật đọc/ghi qua BFF /api/base
+ * ← BaseController trên HOSP.API (bọc controller gốc .NET Base), thay stub
+ * MasterDataPage/BlockedPanel cũ. Không nút giả: action backend không phủ
+ * thì không hiện (xem note trên trang nếu có).
  */
 export default async function Page() {
   const operator = await requireOperator();
   return (
-    <MasterDataPage
-      userCode={operator.userCode ?? operator.userName ?? ''}
-      title="Cửa sổ phát thuốc"
-      intro="Cửa sổ phát thuốc (SysPharmacyWindow): danh mục cửa sổ phát thuốc theo khoa dược."
-      controller="PharmacyWindow"
-      kind="BLOCKED-NO-API"
-      endpoint="PharmacyWindow/GetGridJson + GetFormJson + SubmitForm → repository/domain service (Base HOSP 5233)"
-      unlock="Dữ liệu nằm trong DB qua repository/domain service của Base HOSP .NET 5233, không có endpoint API cho BFF. Cần thêm endpoint (BaseAPI hoặc HOSP.API) hoặc giữ trang này ở bản .NET."
-      fields={[{ name: "OrganizeId", label: "Cơ sở", placeholder: "Cơ sở" },
-          { name: "yfckmc", label: "Tên cửa sổ", placeholder: "Tên cửa sổ" },
-          { name: "yfckCode", label: "Mã cửa sổ", placeholder: "Mã cửa sổ" },
-          { name: "px", label: "Thứ tự", placeholder: "Thứ tự" },
-          { name: "zt", label: "Trạng thái", placeholder: "Trạng thái" }]}
-      submitLabel="Lưu cửa sổ"
-      gridCaption="Danh sách cửa sổ phát thuốc"
-    />
+    <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
+      <h1 className="text-2xl font-bold text-slate-900">Cửa sổ phát thuốc</h1>
+      <BaseCrudClient config={{ title: "Cửa sổ phát thuốc", description: "Cửa sổ phát thuốc (SysPharmacyWindow): danh mục cửa sổ phát thuốc theo khoa dược. Dữ liệu thật qua BaseController (PharmacyWindow) trên HOSP.API — đọc/ghi đúng action gốc.", listAction: 'PharmacyWindow_GetWindowsInformation', idField: 'Id', fields: [{ name: 'yfckmc', label: 'Tên cửa sổ' }, { name: 'yfckCode', label: 'Mã cửa sổ' }, { name: 'px', label: 'Thứ tự' }, { name: 'zt', label: 'Trạng thái' }], formAction: 'PharmacyWindow_GetFormJson', submitAction: 'PharmacyWindow_SubmitForm' }} />
+    </Shell>
   );
 }

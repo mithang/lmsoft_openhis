@@ -1,4 +1,5 @@
 import { Shell } from '@/components/Shell';
+import { BaseCrudClient } from '@/components/BaseCrudClient';
 import { ChucVuClient } from '@/components/ChucVuClient';
 import { requireOperator } from '@/lib/require-operator';
 
@@ -9,7 +10,7 @@ export const dynamic = 'force-dynamic';
  * Cột thật: dutyCode / dutyName / staffName / staffGh. Bấm 1 chức vụ → bảng bác sĩ
  * ngoại trú qua GetStaffByDutyCode (hiện trả rỗng do lỗi vendor — xem DutyDoctors).
  * Viết lại từ trang stub BLOCKED-NO-API (dot-112 #124, bằng app-token His.NextJS → HIS.BaseAPI).
- * Chỉ đọc — thêm/sửa/khóa là ghi, chờ quyết #1.
+ * 
  */
 export default async function Page() {
   const operator = await requireOperator();
@@ -19,11 +20,12 @@ export default async function Page() {
       <p className="mt-1 text-sm text-slate-600">
         Danh sách 10 chức vụ nhân viên (bác sĩ khám sức khỏe, nhân viên thu phí…) — dùng khi phân công
         nhân viên theo chức vụ. Dữ liệu thật qua BaseAPI{' '}
-        <code>POST api/organize/GetsysStaffDutyList</code>. Chỉ đọc — thêm/sửa/khóa là ghi, chờ quyết #1.
+        <code>POST api/organize/GetsysStaffDutyList</code>. 
       </p>
       <div className="mt-4">
         <ChucVuClient />
       </div>
+      <BaseCrudClient config={{ title: "Quản trị chức vụ", description: "Đọc/ghi thật qua BaseController (Duty) trên HOSP.API, đúng action gốc .NET Base. Phần đọc phía trên giữ nguyên.", listAction: 'Duty_GetGridJson', idField: 'Id', fields: [{ name: 'Code', label: 'Mã chức vụ' }, { name: 'Name', label: 'Tên chức vụ' }, { name: 'Description', label: 'Mô tả' }, { name: 'px', label: 'Thứ tự' }, { name: 'zt', label: 'Trạng thái' }], formAction: 'Duty_GetFormJson', submitAction: 'Duty_SubmitForm' }} />
     </Shell>
   );
 }

@@ -1,0 +1,174 @@
+import type { BaseResultKind } from './base-api';
+
+/**
+ * Allowlist action BaseController (HOSP.API, dot-147) cho web-base-web — BFF chỉ
+ * gọi action khai tại đây, GET cho đọc, POST cho ghi. Tên action theo contract
+ * `<Controller>_<ActionGốc>` (vd SysMedicineUnit_GetGridJson), đối chiếu
+ * CONVERSION-INVENTORY-2026-12-15 §3 (controller/action gốc .NET Base).
+ * KHÔNG khai (giữ chặn có lý do): YibaoUploadApi/SyncYbyp (gọi BHYT ngoài),
+ * SaveYpYb/SaveYpcl/SaveYpxm + SaveCodeConstrast + SaveYbblValue (ghi đối
+ * chiếu BHYT), Registor_GetAccessKey (lộ khóa truy cập), Staff_FileUpLoad /
+ * Staff_OutpatientExport / Department_UpdateYbUpload (upload/export),
+ * DataMedicalInsurance (controller gốc chỉ có view, không action dữ liệu).
+ */
+export const BASE_READ_ACTIONS: Record<string, BaseResultKind> = {
+  'Application_GetGridJson': 'paged',
+  'Application_GetFormJson': 'row',
+  'Duty_GetGridJson': 'paged',
+  'Duty_GetFormJson': 'row',
+  'Duty_GetDutyList': 'rows',
+  'ItemsData_GetSelectJson': 'rows',
+  'ItemsData_GetGridJson': 'paged',
+  'ItemsData_GetFormJson': 'row',
+  'ItemsType_GetTreeSelectJson': 'rows',
+  'ItemsType_GetTreeJson': 'any',
+  'ItemsType_GetTreeGridJson': 'paged',
+  'ItemsType_GetFormJson': 'row',
+  'Organize_GetGridJson': 'paged',
+  'Organize_GetFormJson': 'row',
+  'Organize_GetAuthOrganizeList': 'rows',
+  'Organize_GetTreeSelectJson': 'rows',
+  'Organize_GetChildTreeSelectJson': 'rows',
+  'Organize_GetTreeGridJson': 'paged',
+  'RehabChargeClassification_GetRehabChargeClassificationList': 'paged',
+  'RehabChargeClassification_GetFormJson': 'row',
+  'RehabChargeItem_GetsfflBindSelect': 'rows',
+  'RehabChargeItem_GetRehabChargeItemList': 'paged',
+  'RehabChargeItem_GetFormJson': 'row',
+  'SysDiagnosis_GetGridJson': 'paged',
+  'SysDiagnosis_SurgeryGetGridJson': 'paged',
+  'SysDiagnosis_SurgeryUpGetGridJson': 'paged',
+  'SysDiagnosis_GetFormJson': 'row',
+  'SysGlobalConfig_GetGridJson': 'paged',
+  'SysGlobalConfig_GetFormJson': 'row',
+  'SysMedicineClassification_GetListSelectJson': 'rows',
+  'SysMedicineClassification_GetGridJson': 'paged',
+  'SysMedicineClassification_GetFormJson': 'row',
+  'SysMedicineFormulation_GetGridJson': 'paged',
+  'SysMedicineFormulation_GetFormJson': 'row',
+  'SysMedicineFormulation_GetDosageTree': 'any',
+  'SysMedicineFormulation_GetListSelectJson': 'rows',
+  'SysMedicineStorageIOMode_GetGridJson': 'paged',
+  'SysMedicineStorageIOMode_GetFormJson': 'row',
+  'SysMedicineUnit_GetGridJson': 'paged',
+  'SysMedicineUnit_GetFormJson': 'row',
+  'SysMedicineUnit_GetListSelectJson': 'rows',
+  'SysMedicineUsage_GetGridJson': 'paged',
+  'SysMedicineUsage_GetFormJson': 'row',
+  'SysNation_GetGridJson': 'paged',
+  'SysNation_GetFormJson': 'row',
+  'SysNationality_GetGridJson': 'paged',
+  'SysNationality_GetFormJson': 'row',
+  'SysTCMSyndrome_GetGridJson': 'paged',
+  'SysTCMSyndrome_GetFormJson': 'row',
+  'Department_GetTreeSelectJson': 'rows',
+  'Department_GetTreeGridJson': 'paged',
+  'Department_GetFormJson': 'row',
+  'Department_GetWardInfo': 'rows',
+  'Ward_GetGridJson': 'paged',
+  'Ward_Selectzccx': 'rows',
+  'Ward_GetFormJson': 'row',
+  'ChargeCategory_GetTreeSelectJson': 'rows',
+  'ChargeCategory_GetTreeGridJson': 'paged',
+  'ChargeCategory_GetFormJson': 'row',
+  'User_GetGridJson': 'paged',
+  'User_GetFormJson': 'row',
+  'User_GetSysUserSelectorTree': 'rows',
+  'User_GetPharmacyTree': 'rows',
+  'SysMedicine_GetGridJson': 'paged',
+  'SysMedicine_GetFormJson': 'row',
+  'SysMedicine_GetFloatingYPXXJson': 'any',
+  'SysMedicine_GetYbName': 'any',
+  'SysMedicine_GetFloatingYPXNHXXJson': 'any',
+  'SysMedicine_GetPcSelectJson': 'rows',
+  'SysMedicine_GetKssById': 'row',
+  'SysMedicine_GetAllYfbm': 'rows',
+  'SysMedicine_GetEmpowermentPharmacyDepartment': 'rows',
+  'SysMedicine_GetItemDetailsByCode': 'any',
+  'SysMedicine_GetUsageFloat': 'any',
+  'SysChargeItem_GetGridJson': 'paged',
+  'SysChargeItem_GetFormJson': 'row',
+  'SysChargeItem_GetYbbxblData': 'any',
+};
+
+export const BASE_WRITE_ACTIONS: Record<string, BaseResultKind> = {
+  'Application_AuthAllOrganize': 'ack',
+  'Application_AuthCancelAllOrganize': 'ack',
+  'Application_SubmitForm': 'ack',
+  'Application_UpdateAuthOrganizeList': 'ack',
+  'Duty_SubmitForm': 'ack',
+  'ItemsData_SubmitForm': 'ack',
+  'ItemsType_SubmitForm': 'ack',
+  'Organize_DeleteForm': 'ack',
+  'Organize_SubmitForm': 'ack',
+  'RehabChargeClassification_DeleteForm': 'ack',
+  'RehabChargeClassification_SubmitForm': 'ack',
+  'RehabChargeItem_DeleteForm': 'ack',
+  'RehabChargeItem_SubmitForm': 'ack',
+  'SysDiagnosis_SubmitForm': 'ack',
+  'SysDiagnosis_SurSubmitForm': 'ack',
+  'SysGlobalConfig_SubmitForm': 'ack',
+  'SysMedicineClassification_SubmitForm': 'ack',
+  'SysMedicineFormulation_SubmitForm': 'ack',
+  'SysMedicineFormulation_SubmitUsage': 'ack',
+  'SysMedicineStorageIOMode_DeleteForm': 'ack',
+  'SysMedicineStorageIOMode_SubmitForm': 'ack',
+  'SysMedicineUnit_SubmitForm': 'ack',
+  'SysMedicineUsage_DeleteForm': 'ack',
+  'SysMedicineUsage_SubmitForm': 'ack',
+  'SysNation_SubmitForm': 'ack',
+  'SysNationality_SubmitForm': 'ack',
+  'SysTCMSyndrome_SubmitForm': 'ack',
+  'Department_SubmitForm': 'ack',
+  'Department_UpdateDeptWard': 'ack',
+  'Ward_SubmitForm': 'ack',
+  'ChargeCategory_SubmitForm': 'ack',
+  'ChargeCategory_UpdateZt': 'ack',
+  'User_DisabledAccount': 'ack',
+  'User_EnabledAccount': 'ack',
+  'User_SubmitForm': 'ack',
+  'User_SubmitPersonalPassword': 'ack',
+  'User_UpdateUserRole': 'ack',
+  'User_SubmitUserStaff': 'ack',
+  'User_SubmitUserYfbm': 'ack',
+  'SysMedicine_SubmitEmpowermentPharmacyDepartment': 'ack',
+  'SysMedicine_SubmitKssForm': 'ack',
+  'SysMedicine_SubmitForm': 'ack',
+  'SysChargeItem_SubmitForm': 'ack',
+  'SysChargeItem_UpdateZt': 'ack',
+};
+
+/** Trường identity/envelope client không được khai (BFF tự truyền từ session). */
+export const BASE_FORBIDDEN_FIELDS = new Set([
+  'AppId', 'appId', 'Token', 'token', 'TokenType', 'tokenType', 'Timestamp', 'timestamp',
+  'OrganizeId', 'organizeId', 'TopOrganizeId', 'topOrganizeId',
+  'userCode', 'rygh', 'userName', 'CreatorCode', 'LastModifierCode', 'orgScope',
+]);
+
+function sanitizeRecord(input: Record<string, unknown>): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(input)) {
+    if (BASE_FORBIDDEN_FIELDS.has(k)) continue;
+    if (v === undefined || v === null) continue;
+    if (typeof v === 'string') {
+      if (v.length > 200_000) throw new Error(`Tham số ${k} quá dài`);
+      // Ngày rỗng bỏ khỏi payload: backend DateTime? binding '' fail (dot-145).
+      if (v === '' && /(sj|rq|time|date)$/i.test(k)) continue;
+      out[k] = v;
+    } else if (typeof v === 'number' || typeof v === 'boolean') {
+      out[k] = v;
+    } else if (Array.isArray(v)) {
+      if (v.length > 1000) throw new Error(`Tham số ${k} quá nhiều phần tử`);
+      out[k] = v;
+    } else if (typeof v === 'object') {
+      // entity lồng nhau cũng phải bỏ identity/OrganizeId client khai.
+      out[k] = sanitizeRecord(v as Record<string, unknown>);
+    }
+  }
+  return out;
+}
+
+/** Lọc payload client: bỏ trường cấm (kể cả trong entity), ngày rỗng, giới hạn kích thước. */
+export function sanitizeBasePayload(input: Record<string, unknown>): Record<string, unknown> {
+  return sanitizeRecord(input);
+}

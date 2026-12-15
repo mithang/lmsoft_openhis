@@ -1,27 +1,21 @@
-import { MasterDataPage } from '@/components/MasterDataPage';
+import { Shell } from '@/components/Shell';
+import { BaseCrudClient } from '@/components/BaseCrudClient';
 import { requireOperator } from '@/lib/require-operator';
 
 export const dynamic = 'force-dynamic';
 
 /**
- * Dự án / gói mẫu (Project).
- * Dữ liệu gốc: Project/GetGridJson + GetFormJson + SubmitForm → repository/domain service (Base HOSP 5233) — BLOCKED-NO-API (xem ROUTE-INVENTORY.md).
+ * Dự án / gói mẫu (Project) — dot-147 Base parity: trang thật đọc/ghi qua BFF /api/base
+ * ← BaseController trên HOSP.API (bọc controller gốc .NET Base), thay stub
+ * MasterDataPage/BlockedPanel cũ. Không nút giả: action backend không phủ
+ * thì không hiện (xem note trên trang nếu có).
  */
 export default async function Page() {
   const operator = await requireOperator();
   return (
-    <MasterDataPage
-      userCode={operator.userCode ?? operator.userName ?? ''}
-      title="Dự án / gói mẫu"
-      intro="Dự án / gói mẫu (SysProject): cây dự án + chi tiết mẫu gộp thuốc/vật tư."
-      controller="Project"
-      kind="BLOCKED-NO-API"
-      endpoint="Project/GetGridJson + GetFormJson + SubmitForm → repository/domain service (Base HOSP 5233)"
-      unlock="Dữ liệu nằm trong DB qua repository/domain service của Base HOSP .NET 5233, không có endpoint API cho BFF. Cần thêm endpoint (BaseAPI hoặc HOSP.API) hoặc giữ trang này ở bản .NET."
-      fields={[]}
-      submitLabel="Lưu dự án"
-      gridCaption="Danh sách dự án"
-      formNote="Controller gốc có 3 action trả View() (ProjectType/ProjectTypeForm/ProjectTypeChildForm) nhưng KHÔNG có file .cshtml nào — bản .NET lỗi lookup view; trang Next.js dựng khung theo action gốc, không bịa form."
-    />
+    <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
+      <h1 className="text-2xl font-bold text-slate-900">Dự án / gói mẫu</h1>
+      <BaseCrudClient config={{ title: "Dự án / gói mẫu", description: "Dự án / gói mẫu (SysProject): cây dự án + chi tiết mẫu gộp thuốc/vật tư. Dữ liệu thật qua BaseController (Project) trên HOSP.API — đọc/ghi đúng action gốc.", listAction: 'Project_TreeViewdata', idField: 'Id', fields: [{ name: 'Name', label: 'Tên dự án/gói mẫu' }, { name: 'Code', label: 'Mã' }, { name: 'px', label: 'Thứ tự' }, { name: 'zt', label: 'Trạng thái' }], submitAction: 'Project_InsertMl', note: "Cây dự án đọc qua TreeViewdata gốc; chi tiết mẫu (GetProjectMx/InsertProjectMx/UpdateProjectMx/deleteMl) có trong allowlist BFF.", hideKeyword: true }} />
+    </Shell>
   );
 }

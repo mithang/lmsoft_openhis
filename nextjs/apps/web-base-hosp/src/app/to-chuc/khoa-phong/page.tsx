@@ -1,4 +1,5 @@
 import { Shell } from '@/components/Shell';
+import { BaseCrudClient } from '@/components/BaseCrudClient';
 import { CatalogClient } from '@/components/CatalogClient';
 import { requireOperator } from '@/lib/require-operator';
 
@@ -9,7 +10,7 @@ export const dynamic = 'force-dynamic';
  * (probe thô trả 18 = 17 org demo + 1 org khác; BFF lọc bỏ dòng org khác).
  * Cột thật: code / name / py (+ organizeId). Viết lại từ trang stub BLOCKED-NO-API
  * (dot-112 #124, bằng app-token His.NextJS → HIS.BaseAPI).
- * Chỉ đọc — thêm/sửa/khóa là ghi, chờ quyết #1.
+ * 
  */
 export default async function Page() {
   const operator = await requireOperator();
@@ -19,7 +20,7 @@ export default async function Page() {
       <p className="mt-1 text-sm text-slate-600">
         Danh sách 17 khoa/phòng của tổ chức hiện tại (BFF đã lọc theo tổ chức của phiên đăng nhập —
         endpoint gốc trả 18 dòng gồm 1 khoa của tổ chức khác). Dữ liệu thật qua BaseAPI{' '}
-        <code>POST api/organize/GetsysDepartList</code>. Chỉ đọc — thêm/sửa/khóa là ghi, chờ quyết #1.
+        <code>POST api/organize/GetsysDepartList</code>. 
         Tên khoa demo còn tiếng Trung ở vài dòng — hiển thị thô, không tự dịch.
       </p>
       <div className="mt-4">
@@ -40,6 +41,7 @@ export default async function Page() {
           source="BaseAPI POST api/organize/GetsysDepartList qua BFF GET /api/danh-muc/khoa (BFF lọc theo OrganizeId của phiên)."
         />
       </div>
+      <BaseCrudClient config={{ title: "Quản trị khoa/phòng", description: "Đọc/ghi thật qua BaseController (Department) trên HOSP.API, đúng action gốc .NET Base. Phần đọc phía trên giữ nguyên.", listAction: 'Department_GetTreeGridJson', idField: 'Id', fields: [{ name: 'Name', label: 'Tên khoa/phòng' }, { name: 'Code', label: 'Mã khoa' }, { name: 'py', label: 'Mã vần' }, { name: 'ParentId', label: 'Khoa cha (Id)' }, { name: 'px', label: 'Thứ tự' }, { name: 'zt', label: 'Trạng thái' }], formAction: 'Department_GetFormJson', submitAction: 'Department_SubmitForm' }} />
     </Shell>
   );
 }

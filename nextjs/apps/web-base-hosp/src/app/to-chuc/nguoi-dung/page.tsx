@@ -1,4 +1,5 @@
 import { requireOperator } from '@/lib/require-operator';
+import { BaseCrudClient } from '@/components/BaseCrudClient';
 import { Shell } from '@/components/Shell';
 import { UsersClient } from './UsersClient';
 
@@ -28,7 +29,7 @@ export default async function UsersPage() {
         className="mt-2 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900"
         data-testid="readonly-note"
       >
-        Chỉ đọc — tạo/sửa user, gán/đổi role, reset mật khẩu, mở khóa tài khoản là ghi, chờ quyết #1.
+        Tạo/sửa user và khóa/mở khóa tài khoản ở mục quản trị bên dưới.
       </p>
       <p className="mt-2 rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-700">
         Cây chọn user theo org/khoa chưa có dữ liệu (GetOrgUserTreeWithDept trả null) — chờ xác minh.
@@ -36,6 +37,7 @@ export default async function UsersPage() {
       <div className="mt-4">
         <UsersClient />
       </div>
+      <BaseCrudClient config={{ title: "Quản trị người dùng", description: "Đọc/ghi thật qua BaseController (User) trên HOSP.API, đúng action gốc .NET Base. Phần đọc phía trên giữ nguyên.", listAction: 'User_GetGridJson', idField: 'Id', fields: [{ name: 'Account', label: 'Tài khoản' }, { name: 'px', label: 'Thứ tự' }, { name: 'zt', label: 'Trạng thái' }], formAction: 'User_GetFormJson', submitAction: 'User_SubmitForm', note: "Đặt lại mật khẩu người khác (SubmitRevisePassword) không mở qua API dịch vụ vì không kiểm được quyền admin của người gọi; gán vai trò (UpdateUserRole) có trong allowlist BFF. Trang này mở tạo/sửa + khóa/mở khóa.", rowActions: [{ label: 'Khóa tài khoản', action: 'User_DisabledAccount', params: { keyValue: 'Id' }, confirm: 'Khóa tài khoản này?' }, { label: 'Mở khóa', action: 'User_EnabledAccount', params: { keyValue: 'Id' } }] }} />
     </Shell>
   );
 }

@@ -1,30 +1,21 @@
-import { MasterDataPage } from '@/components/MasterDataPage';
+import { Shell } from '@/components/Shell';
+import { BaseCrudClient } from '@/components/BaseCrudClient';
 import { requireOperator } from '@/lib/require-operator';
 
 export const dynamic = 'force-dynamic';
 
 /**
- * Quản lý báo cáo (ReportManagement).
- * Dữ liệu gốc: ReportManagement/GetGridJson + GetFormJson + SubmitForm → repository/domain service (Base HOSP 5233) — BLOCKED-NO-API (xem ROUTE-INVENTORY.md).
+ * Quản lý báo cáo (ReportManagement) — dot-147 Base parity: trang thật đọc/ghi qua BFF /api/base
+ * ← BaseController trên HOSP.API (bọc controller gốc .NET Base), thay stub
+ * MasterDataPage/BlockedPanel cũ. Không nút giả: action backend không phủ
+ * thì không hiện (xem note trên trang nếu có).
  */
 export default async function Page() {
   const operator = await requireOperator();
   return (
-    <MasterDataPage
-      userCode={operator.userCode ?? operator.userName ?? ''}
-      title="Quản lý báo cáo"
-      intro="Quản lý báo cáo (SysReportManagement): danh mục báo cáo + cây chi tiết báo cáo (MianForm)."
-      controller="ReportManagement"
-      kind="BLOCKED-NO-API"
-      endpoint="ReportManagement/GetGridJson + GetFormJson + SubmitForm → repository/domain service (Base HOSP 5233)"
-      unlock="Dữ liệu nằm trong DB qua repository/domain service của Base HOSP .NET 5233, không có endpoint API cho BFF. Cần thêm endpoint (BaseAPI hoặc HOSP.API) hoặc giữ trang này ở bản .NET."
-      fields={[{ name: "HospitalCode", label: "Mã bệnh viện", placeholder: "Mã bệnh viện" },
-          { name: "ReportName", label: "Tên báo cáo", placeholder: "Tên báo cáo" },
-          { name: "Name", label: "Tên", placeholder: "Tên" },
-          { name: "ReportCode", label: "Mã báo cáo", placeholder: "Mã báo cáo" },
-          { name: "SystemCode", label: "Mã hệ thống", placeholder: "Mã hệ thống" }]}
-      submitLabel="Lưu báo cáo"
-      gridCaption="Danh sách báo cáo"
-    />
+    <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
+      <h1 className="text-2xl font-bold text-slate-900">Quản lý báo cáo</h1>
+      <BaseCrudClient config={{ title: "Quản lý báo cáo", description: "Quản lý báo cáo (SysReportManagement): danh mục báo cáo + cây chi tiết báo cáo (MianForm). Dữ liệu thật qua BaseController (ReportManagement) trên HOSP.API — đọc/ghi đúng action gốc.", listAction: 'ReportManagement_GetReportTree', idField: 'Id', fields: [{ name: 'HospitalCode', label: 'Mã bệnh viện' }, { name: 'ReportName', label: 'Tên báo cáo' }, { name: 'Name', label: 'Tên' }, { name: 'ReportCode', label: 'Mã báo cáo' }, { name: 'SystemCode', label: 'Mã hệ thống' }], formAction: 'ReportManagement_GetReportMXData', submitAction: 'ReportManagement_SubmitFormMain', deleteAction: 'ReportManagement_ReportDelMain', rowActions: [{ label: 'Bật/tắt báo cáo', action: 'ReportManagement_ReportStopOrON', params: { keyValue: 'Id' } }] }} />
+    </Shell>
   );
 }

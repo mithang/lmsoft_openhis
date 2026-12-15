@@ -1,4 +1,4 @@
-import { BlockedPanel } from '@/components/BlockedPanel';
+import { BaseCrudClient } from '@/components/BaseCrudClient';
 import { Shell } from '@/components/Shell';
 import { SysDictionary } from '@/components/SysDictionary';
 import { requireOperator } from '@/lib/require-operator';
@@ -15,8 +15,7 @@ export const dynamic = 'force-dynamic';
  * Giới hạn trung thực: tên loại là mã hệ thống hiển thị nguyên văn, không tự
  * dịch; vài loại 0 mục hoặc loại test (test1803151207…) hiện đúng dữ liệu
  * gốc; cây cha–con của ItemsType gốc không có trong dữ liệu GetItemDetailsList
- * nên không vẽ cây giả. Chỉ đọc — thêm/sửa/xóa loại là ghi, chờ quyết #1
- * (BlockedPanel dưới), không nút giả.
+ * nên không vẽ cây giả. 
  */
 export default async function DictionaryTypesPage() {
   const operator = await requireOperator();
@@ -26,16 +25,11 @@ export default async function DictionaryTypesPage() {
       <p className="mt-1 text-sm text-slate-600">
         Loại từ điển (SysItemsType) nhóm các mục từ điển dùng chung: danh sách loại kèm số mục con,
         mã loại là mã hệ thống hiển thị nguyên văn (ví dụ OrganizeType, DoctorTitle). Dữ liệu thật
-        từ BaseAPI qua BFF, chỉ đọc — thêm/sửa loại từ điển chưa mở. Vài loại hiện 0 mục hoặc là
+        từ BaseAPI qua BFF, phần ghi ở mục quản trị bên dưới. Vài loại hiện 0 mục hoặc là
         loại test của hệ thống gốc, hiển thị đúng dữ liệu, không lọc bỏ.
       </p>
       <SysDictionary />
-      <BlockedPanel
-        kind="BLOCKED-NO-API"
-        title="Thêm/sửa/xóa loại từ điển — chưa mở (ghi)"
-        endpoint="ItemsType/GetFormJson + SubmitForm + DeleteForm → repository/domain service (Base HOSP 5233)"
-        unlock="Phần đọc đã mở qua BaseAPI GetItemDetailsList (bảng trên). Phần ghi cần quyết mở khóa ghi #1 + endpoint ghi chính thức (BaseAPI hoặc HOSP.API); BFF không ghi trực tiếp DB, không nút giả."
-      />
+      <BaseCrudClient config={{ title: "Quản trị loại từ điển", description: "Đọc/ghi thật qua BaseController (ItemsType) trên HOSP.API, đúng action gốc .NET Base. Phần đọc phía trên giữ nguyên.", listAction: 'ItemsType_GetTreeGridJson', idField: 'Id', fields: [{ name: 'Name', label: 'Tên loại' }, { name: 'Code', label: 'Mã loại' }, { name: 'ParentId', label: 'Loại cha (Id)' }, { name: 'Description', label: 'Mô tả' }, { name: 'px', label: 'Thứ tự' }, { name: 'zt', label: 'Trạng thái' }], formAction: 'ItemsType_GetFormJson', submitAction: 'ItemsType_SubmitForm' }} />
     </Shell>
   );
 }

@@ -1,4 +1,5 @@
 import { requireOperator } from '@/lib/require-operator';
+import { BaseCrudClient } from '@/components/BaseCrudClient';
 import { CatalogPageShell } from '../CatalogPageShell';
 import { ChucVuClient } from './ChucVuClient';
 
@@ -24,6 +25,7 @@ export default async function Page() {
       }
     >
       <ChucVuClient />
+      <BaseCrudClient config={{ title: "Quản trị chức vụ", description: "Đọc/ghi thật qua BaseController (Duty) trên HOSP.API, đúng action gốc .NET Base. Phần đọc phía trên giữ nguyên.", listAction: 'Duty_GetGridJson', idField: 'Id', fields: [{ name: 'Code', label: 'Mã chức vụ' }, { name: 'Name', label: 'Tên chức vụ' }, { name: 'Description', label: 'Mô tả' }, { name: 'px', label: 'Thứ tự' }, { name: 'zt', label: 'Trạng thái' }], formAction: 'Duty_GetFormJson', submitAction: 'Duty_SubmitForm' }} />
     </CatalogPageShell>
   );
 }

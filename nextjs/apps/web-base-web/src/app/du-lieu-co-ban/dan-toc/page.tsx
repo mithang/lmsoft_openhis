@@ -1,4 +1,5 @@
 import { requireOperator } from '@/lib/require-operator';
+import { BaseCrudClient } from '@/components/BaseCrudClient';
 import { CatalogClient } from '../CatalogClient';
 import { CatalogPageShell } from '../CatalogPageShell';
 
@@ -35,6 +36,7 @@ export default async function Page() {
         rowKeyFields={['mzCode']}
         source="BaseAPI POST api/system/GetsysNationList qua BFF GET /api/danh-muc/dan-toc."
       />
+      <BaseCrudClient config={{ title: "Quản trị dân tộc", description: "Đọc/ghi thật qua BaseController (SysNation) trên HOSP.API, đúng action gốc .NET Base. Phần đọc phía trên giữ nguyên.", listAction: 'SysNation_GetGridJson', idField: 'mzId', fields: [{ name: 'mzCode', label: 'Mã dân tộc' }, { name: 'mzmc', label: 'Tên dân tộc' }, { name: 'py', label: 'Mã vần' }, { name: 'px', label: 'Thứ tự' }, { name: 'zt', label: 'Trạng thái' }], formAction: 'SysNation_GetFormJson', submitAction: 'SysNation_SubmitForm' }} />
     </CatalogPageShell>
   );
 }

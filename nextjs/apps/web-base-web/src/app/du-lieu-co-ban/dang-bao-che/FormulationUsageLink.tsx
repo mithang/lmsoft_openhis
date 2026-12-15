@@ -85,7 +85,7 @@ export function FormulationUsageLink() {
     <div>
       <p className="text-sm text-slate-600">
         Chọn một dạng bào chế để xem các mã cách dùng liên hệ của nó — đúng trường <code>yfCode</code> trong
-        response (danh sách mã ngăn bởi dấu phẩy). Thao tác liên hệ mới là ghi, chờ quyết #1.
+        response (danh sách mã ngăn bởi dấu phẩy). Liên hệ cách dùng mới ghi ở mục quản trị dạng bào chế bên dưới.
       </p>
       <label className="mt-3 flex max-w-sm flex-col gap-1 text-sm font-medium text-slate-800">
         Mã dạng bào chế (jxCode)

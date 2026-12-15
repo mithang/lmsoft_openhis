@@ -1,0 +1,89 @@
+import { describe, expect, it } from 'vitest';
+import {
+  buildBaseEnvelope,
+  formatBaseTimestamp,
+  baseTokenCacheValid,
+  identityFromOperator,
+  isBaseTokenInvalidError,
+  BasePagedSchema,
+  BASE_TOKEN_TYPE,
+} from '@/lib/base-api';
+import { BASE_READ_ACTIONS, BASE_WRITE_ACTIONS, sanitizeBasePayload } from '@/lib/base-actions';
+
+const identity = { userCode: '000000', userName: 'Quản trị' };
+
+describe('base-api dot-147', () => {
+  it('envelope: payload không ghi đè được identity/OrganizeId/Token, TokenType base.api', () => {
+    const env = buildBaseEnvelope(
+      { keyword: 'gạc', OrganizeId: 'fake', userCode: 'hacker', Token: 'x', entity: { Name: 'A' } },
+      'tok', identity, 'org-1', new Date(2026, 11, 15, 22, 0, 0),
+    );
+    expect(env.OrganizeId).toBe('org-1');
+    expect(env.userCode).toBe('000000');
+    expect(env.userName).toBe('Quản trị');
+    expect(env.Token).toBe('tok');
+    expect(env.TokenType).toBe('base.api');
+    expect(BASE_TOKEN_TYPE).toBe('base.api');
+    expect(env.keyword).toBe('gạc');
+    expect(env.Timestamp).toBe('2026-12-15T22:00:00');
+  });
+
+  it('timestamp + token cache + nhận diện lỗi token', () => {
+    expect(formatBaseTimestamp(new Date(2026, 0, 2, 3, 4, 5))).toBe('2026-01-02T03:04:05');
+    expect(baseTokenCacheValid(0, 10 * 60 * 1000)).toBe(true);
+    expect(baseTokenCacheValid(0, 30 * 1000)).toBe(false);
+    expect(isBaseTokenInvalidError(new Error('Token không hợp lệ hoặc đã hết hạn'))).toBe(true);
+    expect(isBaseTokenInvalidError(new Error('Không tìm thấy danh mục'))).toBe(false);
+  });
+
+  it('identity từ operator, thiếu trường để rỗng không bịa', () => {
+    const id = identityFromOperator({ userCode: '000000' } as never);
+    expect(id.userCode).toBe('000000');
+    expect(id.userName).toBe('');
+  });
+
+  it('paged schema chuẩn hóa mảng thuần và object {rows,total}', () => {
+    expect(BasePagedSchema.parse([{ a: 1 }]).records).toBe(1);
+    const p = BasePagedSchema.parse({ rows: [{ a: 1 }], total: 5 });
+    expect(p).toMatchObject({ total: 5, records: 5 });
+  });
+});
+
+describe('base-actions allowlist dot-147', () => {
+  it('đủ nhóm chức năng đọc/ghi, không trùng tên đọc-ghi', () => {
+    expect(Object.keys(BASE_READ_ACTIONS).length).toBeGreaterThan(50);
+    expect(Object.keys(BASE_WRITE_ACTIONS).length).toBeGreaterThan(30);
+    for (const a of Object.keys(BASE_WRITE_ACTIONS)) {
+      expect(BASE_READ_ACTIONS[a]).toBeUndefined();
+    }
+    for (const a of ['SysMedicineUnit_GetGridJson', 'SysNation_GetGridJson', 'Organize_GetTreeGridJson', 'ItemsData_GetGridJson']) {
+      expect(BASE_READ_ACTIONS[a]).toBeDefined();
+    }
+    for (const a of ['SysMedicineUnit_SubmitForm', 'SysNation_SubmitForm', 'Organize_SubmitForm', 'ItemsData_SubmitForm']) {
+      expect(BASE_WRITE_ACTIONS[a]).toBeDefined();
+    }
+  });
+
+  it('không khai action BHYT ngoài / GetAccessKey / upload-export', () => {
+    const all = { ...BASE_READ_ACTIONS, ...BASE_WRITE_ACTIONS };
+    for (const a of [
+      'SysMedicine_YibaoUploadApi', 'SysChargeItem_YibaoUploadApi', 'CommonLibrary_SyncYbyp',
+      'Combination_SaveYpYb', 'GzybBaseInfo_SaveCodeConstrast', 'SysChargeItem_SaveYbblValue',
+      'Registor_GetAccessKey', 'Staff_FileUpLoad', 'Staff_OutpatientExport',
+    ]) {
+      expect(all[a]).toBeUndefined();
+    }
+  });
+
+  it('sanitize bỏ trường identity/envelope kể cả trong entity, và ngày rỗng', () => {
+    const out = sanitizeBasePayload({
+      keyword: 'x', OrganizeId: 'fake', userCode: 'hacker', Token: 't',
+      kssj: '', jssj: '2026-12-15', page: 1,
+      entity: { Name: 'A', OrganizeId: 'fake2', CreatorCode: 'hacker', zt: '1' },
+    });
+    expect(out).toEqual({
+      keyword: 'x', jssj: '2026-12-15', page: 1,
+      entity: { Name: 'A', zt: '1' },
+    });
+  });
+});

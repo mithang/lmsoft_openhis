@@ -1,34 +1,21 @@
-import { MasterDataPage } from '@/components/MasterDataPage';
+import { Shell } from '@/components/Shell';
+import { BaseCrudClient } from '@/components/BaseCrudClient';
 import { requireOperator } from '@/lib/require-operator';
 
 export const dynamic = 'force-dynamic';
 
 /**
- * Phân loại phí (cây) (ChargeCategory).
- * Dữ liệu gốc: ChargeCategory/GetGridJson + GetFormJson + SubmitForm → repository/domain service (Base HOSP 5233) — BLOCKED-NO-API (xem ROUTE-INVENTORY.md).
+ * Phân loại phí (cây) (ChargeCategory) — dot-147 Base parity: trang thật đọc/ghi qua BFF /api/base
+ * ← BaseController trên HOSP.API (bọc controller gốc .NET Base), thay stub
+ * MasterDataPage/BlockedPanel cũ. Không nút giả: action backend không phủ
+ * thì không hiện (xem note trên trang nếu có).
  */
 export default async function Page() {
   const operator = await requireOperator();
   return (
-    <MasterDataPage
-      userCode={operator.userCode ?? operator.userName ?? ''}
-      title="Phân loại phí (cây)"
-      intro="Phân loại phí dạng cây (SysChargeCategory): cây phân loại phí + mã in ấn/báo cáo/BHYT."
-      controller="ChargeCategory"
-      kind="BLOCKED-NO-API"
-      endpoint="ChargeCategory/GetGridJson + GetFormJson + SubmitForm → repository/domain service (Base HOSP 5233)"
-      unlock="Dữ liệu nằm trong DB qua repository/domain service của Base HOSP .NET 5233, không có endpoint API cho BFF. Cần thêm endpoint (BaseAPI hoặc HOSP.API) hoặc giữ trang này ở bản .NET."
-      fields={[{ name: "OrganizeId", label: "Cơ sở", placeholder: "Cơ sở" },
-          { name: "dlmc", label: "Tên phân loại", placeholder: "Tên phân loại" },
-          { name: "dlCode", label: "Mã phân loại", placeholder: "Mã phân loại" },
-          { name: "py", label: "Mã vần", placeholder: "Mã vần" },
-          { name: "ParentId", label: "Phân loại cha", placeholder: "Phân loại cha" },
-          { name: "mzprintreportcode", label: "Mã in ngoại trú", placeholder: "Mã in ngoại trú" },
-          { name: "mzprintbillcode", label: "Mã hóa đơn", placeholder: "Mã hóa đơn" },
-          { name: "reportdlcode", label: "Mã báo cáo", placeholder: "Mã báo cáo" },
-          { name: "mzzybz", label: "Cờ BHYT", placeholder: "Cờ BHYT" }]}
-      submitLabel="Lưu phân loại phí"
-      gridCaption="Danh sách phân loại phí"
-    />
+    <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
+      <h1 className="text-2xl font-bold text-slate-900">Phân loại phí (cây)</h1>
+      <BaseCrudClient config={{ title: "Phân loại phí (cây)", description: "Phân loại phí dạng cây (SysChargeCategory): cây phân loại phí + mã in ấn/báo cáo/BHYT. Dữ liệu thật qua BaseController (ChargeCategory) trên HOSP.API — đọc/ghi đúng action gốc.", listAction: 'ChargeCategory_GetTreeGridJson', idField: 'Id', fields: [{ name: 'dlmc', label: 'Tên phân loại' }, { name: 'dlCode', label: 'Mã phân loại' }, { name: 'py', label: 'Mã vần' }, { name: 'ParentId', label: 'Phân loại cha' }, { name: 'mzprintreportcode', label: 'Mã in ngoại trú' }, { name: 'mzprintbillcode', label: 'Mã hóa đơn' }, { name: 'reportdlcode', label: 'Mã báo cáo' }, { name: 'mzzybz', label: 'Cờ BHYT' }, { name: 'zt', label: 'Trạng thái' }], formAction: 'ChargeCategory_GetFormJson', submitAction: 'ChargeCategory_SubmitForm', rowActions: [{ label: 'Đổi trạng thái', action: 'ChargeCategory_UpdateZt', params: { keyValue: 'Id' }, promptField: { name: 'zt', label: 'Trạng thái mới (1/0)' } }] }} />
+    </Shell>
   );
 }

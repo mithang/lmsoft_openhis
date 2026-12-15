@@ -1,4 +1,5 @@
 import { Shell } from '@/components/Shell';
+import { BaseCrudClient } from '@/components/BaseCrudClient';
 import { SystemAppsClient } from '@/components/SystemAppsClient';
 import { requireOperator } from '@/lib/require-operator';
 
@@ -14,8 +15,7 @@ export const dynamic = 'force-dynamic';
  * GIỚI HẠN TRUNG THỰC:
  * - Trùng chức năng quản trị SSO (quan-tri/ung-dung đã có trang tương
  *   đương) — trang này chỉ để tra cứu tại Base Web.
- * - Chỉ đọc — thêm/sửa/xóa ứng dụng và dòng friend là ghi, chờ quyết #1,
- *   không nút giả.
+ * - 
  * - Chỉ liệt kê ứng dụng đang hoạt động (zt=1); endpoint không trả zt.
  * - Domain/Host nguyên văn từ API (nhiều dòng rỗng, hiện —), tên ứng dụng
  *   giữ nguyên văn dữ liệu gốc, không tự dịch.
@@ -31,11 +31,12 @@ export default async function Page() {
       </p>
       <p className="mt-1 text-sm text-slate-600">
         Lưu ý: cổng SSO (quan-tri/ung-dung) đã có trang quản trị tương đương; trang này chỉ tra cứu tại 
-        Base Web. Thêm/sửa/xóa ứng dụng chưa mở (chờ quyết ghi #1). Domain/Host nguyên văn từ API, rỗng hiện —.
+        Base Web. Thêm/sửa/xóa ứng dụng ở mục quản trị bên dưới. Domain/Host nguyên văn từ API, rỗng hiện —.
       </p>
       <div className="mt-4">
         <SystemAppsClient />
       </div>
+      <BaseCrudClient config={{ title: "Quản trị ứng dụng hệ thống", description: "Đọc/ghi thật qua BaseController (Application) trên HOSP.API, đúng action gốc .NET Base. Phần đọc phía trên giữ nguyên.", listAction: 'Application_GetGridJson', idField: 'Id', fields: [{ name: 'Name', label: 'Tên ứng dụng' }, { name: 'Host', label: 'Địa chỉ host' }, { name: 'zt', label: 'Trạng thái' }], formAction: 'Application_GetFormJson', submitAction: 'Application_SubmitForm', rowActions: [{ label: 'Cấp quyền mọi cơ sở', action: 'Application_AuthAllOrganize', params: { keyValue: 'Id' } }, { label: 'Thu quyền mọi cơ sở', action: 'Application_AuthCancelAllOrganize', params: { keyValue: 'Id' } }] }} />
     </Shell>
   );
 }

@@ -1,4 +1,5 @@
 import { Shell } from '@/components/Shell';
+import { BaseCrudClient } from '@/components/BaseCrudClient';
 import { DiagnoseLookup } from '@/components/DiagnoseLookup';
 import { requireOperator } from '@/lib/require-operator';
 
@@ -33,11 +34,12 @@ export default async function ChanDoanPage() {
       <p className="mt-1 text-sm text-slate-600">
         Lưu ý: cột mã ICD-10 của API (ZDDM_ICD10) bằng đúng mã gốc ZDDM ở toàn bộ danh mục, không phải bảng map
         sang ICD-10 quốc tế; danh mục có lẫn mã hội chứng Đông y (ZY/ZZ), hiện đúng mã gốc. Thêm/sửa chẩn đoán
-        chưa mở (chờ quyết ghi #1).
+        ở mục quản trị bên dưới.
       </p>
       <div className="mt-4">
         <DiagnoseLookup />
       </div>
+      <BaseCrudClient config={{ title: "Quản trị chẩn đoán", description: "Đọc/ghi thật qua BaseController (SysDiagnosis) trên HOSP.API, đúng action gốc .NET Base. Phần đọc phía trên giữ nguyên.", listAction: 'SysDiagnosis_GetGridJson', idField: 'zdId', fields: [{ name: 'zdCode', label: 'Mã chẩn đoán' }, { name: 'zdmc', label: 'Tên chẩn đoán' }, { name: 'icd10', label: 'ICD-10' }, { name: 'py', label: 'Mã vần' }, { name: 'wb', label: 'Mã ngũ bút' }, { name: 'px', label: 'Thứ tự' }, { name: 'zt', label: 'Trạng thái' }], formAction: 'SysDiagnosis_GetFormJson', submitAction: 'SysDiagnosis_SubmitForm' }} />
     </Shell>
   );
 }

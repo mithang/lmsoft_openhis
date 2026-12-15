@@ -1,32 +1,21 @@
-import { MasterDataPage } from '@/components/MasterDataPage';
+import { Shell } from '@/components/Shell';
+import { BaseCrudClient } from '@/components/BaseCrudClient';
 import { requireOperator } from '@/lib/require-operator';
 
 export const dynamic = 'force-dynamic';
 
 /**
- * Phương thức nhập/xuất thuốc (SysMedicineStorageIOMode/Index + Form).
- * Dữ liệu gốc: SysMedicineStorageIOMode/GetGridJson + GetFormJson + SubmitForm → ISysMedicineStorageIOModeRepo (Base Web 5238) — BLOCKED-NO-API (xem ROUTE-INVENTORY.md).
+ * Phương thức nhập/xuất thuốc (SysMedicineStorageIOMode) — dot-147 Base parity: trang thật đọc/ghi qua BFF /api/base
+ * ← BaseController trên HOSP.API (bọc controller gốc .NET Base), thay stub
+ * MasterDataPage/BlockedPanel cũ. Không nút giả: action backend không phủ
+ * thì không hiện (xem note trên trang nếu có).
  */
 export default async function Page() {
   const operator = await requireOperator();
   return (
-    <MasterDataPage
-      userCode={operator.userCode ?? operator.userName ?? ''}
-      title="Phương thức nhập/xuất thuốc"
-      intro="Phương thức nhập/xuất kho thuốc (SysMedicineStorageIOMode): mã + tên + cờ nhập/xuất."
-      controller="SysMedicineStorageIOMode"
-      kind="BLOCKED-NO-API"
-      endpoint="SysMedicineStorageIOMode/GetGridJson + GetFormJson + SubmitForm → ISysMedicineStorageIOModeRepo (Base Web 5238)"
-      unlock="Dữ liệu nằm trong DB qua repository/domain service của Base Web .NET 5238, không có endpoint API cho BFF. Cần thêm endpoint (BaseAPI hoặc API riêng) hoặc giữ trang này ở bản .NET."
-      fields={[
-          { name: 'crkfsCode', label: 'Mã phương thức', placeholder: 'Mã duy nhất' },
-          { name: 'crkfsmc', label: 'Tên phương thức', placeholder: 'Tên hiển thị' },
-          { name: 'crkbz', label: 'Cờ nhập/xuất', placeholder: 'VD: 1 = nhập, 2 = xuất' },
-          { name: 'px', label: 'Thứ tự', placeholder: 'Số thứ tự hiển thị' },
-          { name: 'zt', label: 'Trạng thái', placeholder: '1 = đang dùng, 0 = vô hiệu' },
-      ]}
-      submitLabel="Lưu phương thức"
-      gridCaption="Danh sách phương thức nhập/xuất thuốc"
-    />
+    <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
+      <h1 className="text-2xl font-bold text-slate-900">Phương thức nhập/xuất thuốc</h1>
+      <BaseCrudClient config={{ title: "Phương thức nhập/xuất thuốc", description: "Phương thức nhập/xuất kho thuốc (SysMedicineStorageIOMode): mã + tên + cờ nhập/xuất. Dữ liệu thật qua BaseController (SysMedicineStorageIOMode) trên HOSP.API — đọc/ghi đúng action gốc.", listAction: 'SysMedicineStorageIOMode_GetGridJson', idField: 'Id', fields: [{ name: 'crkfsCode', label: 'Mã phương thức' }, { name: 'crkfsmc', label: 'Tên phương thức' }, { name: 'crkbz', label: 'Cờ nhập/xuất' }, { name: 'px', label: 'Thứ tự' }, { name: 'zt', label: 'Trạng thái' }], formAction: 'SysMedicineStorageIOMode_GetFormJson', submitAction: 'SysMedicineStorageIOMode_SubmitForm', deleteAction: 'SysMedicineStorageIOMode_DeleteForm' }} />
+    </Shell>
   );
 }

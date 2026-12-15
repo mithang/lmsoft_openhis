@@ -1,4 +1,5 @@
 import { Shell } from '@/components/Shell';
+import { BaseCrudClient } from '@/components/BaseCrudClient';
 import { OrgsClient } from '@/components/OrgsClient';
 import { requireOperator } from '@/lib/require-operator';
 
@@ -31,11 +32,12 @@ export default async function ChooseOrgPage() {
       <p className="mt-1 text-sm text-slate-600">
         Lưu ý: hệ thống hiện chỉ trả 1 cơ sở và không trả mã cơ sở (OrganizeId trống), nên chưa chọn/chuyển
         cơ sở thật được tại đây — việc chuyển cơ sở (Home/SwithOrg) vẫn thực hiện ở bản .NET. Thêm/sửa cơ sở
-        chưa mở (chờ quyết ghi #1). Tên cơ sở nguyên văn từ API.
+        ở mục quản trị bên dưới. Tên cơ sở nguyên văn từ API.
       </p>
       <div className="mt-4">
         <OrgsClient />
       </div>
+      <BaseCrudClient config={{ title: "Quản trị cơ sở", description: "Đọc/ghi thật qua BaseController (Organize) trên HOSP.API, đúng action gốc .NET Base. Phần đọc phía trên giữ nguyên.", listAction: 'Organize_GetTreeGridJson', idField: 'Id', fields: [{ name: 'Name', label: 'Tên cơ sở' }, { name: 'ShortName', label: 'Tên ngắn' }, { name: 'Code', label: 'Mã cơ sở' }, { name: 'ParentId', label: 'Cơ sở cha (Id)' }, { name: 'CategoryCode', label: 'Loại cơ sở' }, { name: 'TelePhone', label: 'Điện thoại' }, { name: 'Email', label: 'Email' }, { name: 'Address', label: 'Địa chỉ' }, { name: 'px', label: 'Thứ tự' }, { name: 'zt', label: 'Trạng thái' }], formAction: 'Organize_GetFormJson', submitAction: 'Organize_SubmitForm', deleteAction: 'Organize_DeleteForm' }} />
     </Shell>
   );
 }

@@ -1,33 +1,21 @@
-import { MasterDataPage } from '@/components/MasterDataPage';
+import { Shell } from '@/components/Shell';
+import { BaseCrudClient } from '@/components/BaseCrudClient';
 import { requireOperator } from '@/lib/require-operator';
 
 export const dynamic = 'force-dynamic';
 
 /**
- * Phân loại thuốc (SysMedicineClassification/Index + Form).
- * Dữ liệu gốc: SysMedicineClassification/GetGridJson + GetFormJson + submitForm → ISysMedicineClassificationRepo (Base Web 5238) — BLOCKED-NO-API (xem ROUTE-INVENTORY.md).
+ * Phân loại thuốc (SysMedicineClassification) — dot-147 Base parity: trang thật đọc/ghi qua BFF /api/base
+ * ← BaseController trên HOSP.API (bọc controller gốc .NET Base), thay stub
+ * MasterDataPage/BlockedPanel cũ. Không nút giả: action backend không phủ
+ * thì không hiện (xem note trên trang nếu có).
  */
 export default async function Page() {
   const operator = await requireOperator();
   return (
-    <MasterDataPage
-      userCode={operator.userCode ?? operator.userName ?? ''}
-      title="Phân loại thuốc"
-      intro="Phân loại thuốc (SysMedicineClassification): nhóm thuốc theo tác dụng/nhóm điều trị."
-      controller="SysMedicineClassification"
-      kind="BLOCKED-NO-API"
-      endpoint="SysMedicineClassification/GetGridJson + GetFormJson + submitForm → ISysMedicineClassificationRepo (Base Web 5238)"
-      unlock="Dữ liệu nằm trong DB qua repository/domain service của Base Web .NET 5238, không có endpoint API cho BFF. Cần thêm endpoint (BaseAPI hoặc API riêng) hoặc giữ trang này ở bản .NET."
-      fields={[
-          { name: 'ypflCode', label: 'Mã phân loại', placeholder: 'Mã duy nhất' },
-          { name: 'ypflmc', label: 'Tên phân loại', placeholder: 'Tên hiển thị' },
-          { name: 'bz', label: 'Ghi chú', placeholder: 'Ghi chú' },
-          { name: 'px', label: 'Thứ tự', placeholder: 'Số thứ tự hiển thị' },
-          { name: 'py', label: 'Mã vần', placeholder: 'Mã pinyin/vần' },
-          { name: 'zt', label: 'Trạng thái', placeholder: '1 = đang dùng, 0 = vô hiệu' },
-      ]}
-      submitLabel="Lưu phân loại thuốc"
-      gridCaption="Danh sách phân loại thuốc"
-    />
+    <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
+      <h1 className="text-2xl font-bold text-slate-900">Phân loại thuốc</h1>
+      <BaseCrudClient config={{ title: "Phân loại thuốc", description: "Phân loại thuốc (SysMedicineClassification): nhóm thuốc theo tác dụng/nhóm điều trị. Dữ liệu thật qua BaseController (SysMedicineClassification) trên HOSP.API — đọc/ghi đúng action gốc.", listAction: 'SysMedicineClassification_GetGridJson', idField: 'Id', fields: [{ name: 'ypflCode', label: 'Mã phân loại' }, { name: 'ypflmc', label: 'Tên phân loại' }, { name: 'bz', label: 'Ghi chú' }, { name: 'px', label: 'Thứ tự' }, { name: 'py', label: 'Mã vần' }, { name: 'zt', label: 'Trạng thái' }], formAction: 'SysMedicineClassification_GetFormJson', submitAction: 'SysMedicineClassification_SubmitForm' }} />
+    </Shell>
   );
 }

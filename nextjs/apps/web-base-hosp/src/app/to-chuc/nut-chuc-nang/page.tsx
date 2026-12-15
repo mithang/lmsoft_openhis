@@ -1,31 +1,21 @@
-import { MasterDataPage } from '@/components/MasterDataPage';
+import { Shell } from '@/components/Shell';
+import { BaseCrudClient } from '@/components/BaseCrudClient';
 import { requireOperator } from '@/lib/require-operator';
 
 export const dynamic = 'force-dynamic';
 
 /**
- * Nút chức năng (ModuleButton).
- * Dữ liệu gốc: ModuleButton/GetGridJson + GetFormJson + SubmitForm → repository/domain service (Base HOSP 5233) — BLOCKED-NO-API (xem ROUTE-INVENTORY.md).
+ * Nút chức năng (ModuleButton) — dot-147 Base parity: trang thật đọc/ghi qua BFF /api/base
+ * ← BaseController trên HOSP.API (bọc controller gốc .NET Base), thay stub
+ * MasterDataPage/BlockedPanel cũ. Không nút giả: action backend không phủ
+ * thì không hiện (xem note trên trang nếu có).
  */
 export default async function Page() {
   const operator = await requireOperator();
   return (
-    <MasterDataPage
-      userCode={operator.userCode ?? operator.userName ?? ''}
-      title="Nút chức năng"
-      intro="Nút chức năng trong menu (SysModuleButton): nút gắn với từng menu, có nhân bản nút (CloneButton)."
-      controller="ModuleButton"
-      kind="BLOCKED-NO-API"
-      endpoint="ModuleButton/GetGridJson + GetFormJson + SubmitForm → repository/domain service (Base HOSP 5233)"
-      unlock="Dữ liệu nằm trong DB qua repository/domain service của Base HOSP .NET 5233, không có endpoint API cho BFF. Cần thêm endpoint (BaseAPI hoặc HOSP.API) hoặc giữ trang này ở bản .NET."
-      fields={[{ name: "Name", label: "Tên nút", placeholder: "Tên nút" },
-          { name: "Code", label: "Mã nút", placeholder: "Mã nút" },
-          { name: "UrlAddress", label: "Địa chỉ URL", placeholder: "Địa chỉ URL" },
-          { name: "px", label: "Thứ tự", placeholder: "Thứ tự" },
-          { name: "zt", label: "Trạng thái", placeholder: "Trạng thái" },
-          { name: "Description", label: "Mô tả", placeholder: "Mô tả" }]}
-      submitLabel="Lưu nút chức năng"
-      gridCaption="Danh sách nút chức năng"
-    />
+    <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
+      <h1 className="text-2xl font-bold text-slate-900">Nút chức năng</h1>
+      <BaseCrudClient config={{ title: "Nút chức năng", description: "Nút chức năng trong menu (SysModuleButton): nút gắn với từng menu, có nhân bản nút (CloneButton). Dữ liệu thật qua BaseController (ModuleButton) trên HOSP.API — đọc/ghi đúng action gốc.", listAction: 'ModuleButton_GetGridJson', idField: 'Id', fields: [{ name: 'Name', label: 'Tên nút' }, { name: 'Code', label: 'Mã nút' }, { name: 'UrlAddress', label: 'Địa chỉ URL' }, { name: 'px', label: 'Thứ tự' }, { name: 'zt', label: 'Trạng thái' }, { name: 'Description', label: 'Mô tả' }], formAction: 'ModuleButton_GetFormJson', submitAction: 'ModuleButton_SubmitForm', deleteAction: 'ModuleButton_DeleteForm', toolbarActions: [{ label: 'Cấp quyền mọi cơ sở', action: 'ModuleButton_AuthAllOrganize', promptField: { name: 'keyValue', label: 'Id nút chức năng' } }, { label: 'Thu quyền mọi cơ sở', action: 'ModuleButton_AuthCancelAllOrganize', promptField: { name: 'keyValue', label: 'Id nút chức năng' } }] }} />
+    </Shell>
   );
 }

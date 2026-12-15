@@ -1,5 +1,5 @@
 import { Shell } from '@/components/Shell';
-import { BlockedPanel } from '@/components/BlockedPanel';
+import { BaseCrudClient } from '@/components/BaseCrudClient';
 import { requireOperator } from '@/lib/require-operator';
 import { StaffClient } from './StaffClient';
 
@@ -27,16 +27,10 @@ export default async function Page() {
       <p className="mb-4 mt-2 rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900">
         Lưu ý: nguồn là danh sách bác sĩ/nhân viên LIS theo chức vụ (HisDoctor) — mỗi dòng một chức
         vụ, cùng một người có thể xuất hiện nhiều dòng. Đây không phải hồ sơ nhân viên SysStaff đầy
-        đủ (khoa, giường phụ trách, hội chẩn, xuất Excel vẫn chưa có API). Chỉ đọc: thêm/sửa nhân
-        viên chưa mở. Tên và chức vụ hiển thị nguyên văn như hệ thống gốc.
+        đủ ở mục quản trị bên dưới (xuất Excel/upload ảnh không mở). Tên và chức vụ hiển thị nguyên văn như hệ thống gốc.
       </p>
       <StaffClient />
-      <BlockedPanel
-        kind="BLOCKED-NO-API"
-        title="Chưa mở: hồ sơ SysStaff đầy đủ / xuất Excel"
-        endpoint="Staff/GetGridJson + GetFormJson + SubmitForm + OutpatientExport → repository/domain service (Base HOSP 5233)"
-        unlock="Dữ liệu nằm trong DB qua repository/domain service của Base HOSP .NET 5233, không có endpoint API cho BFF. Cần thêm endpoint (BaseAPI hoặc HOSP.API) hoặc giữ phần này ở bản .NET."
-      />
+      <BaseCrudClient config={{ title: "Quản trị nhân viên", description: "Đọc/ghi thật qua BaseController (Staff) trên HOSP.API, đúng action gốc .NET Base. Phần đọc phía trên giữ nguyên.", listAction: 'Staff_GetGridJson', idField: 'Id', fields: [{ name: 'gh', label: 'Mã nhân viên' }, { name: 'Name', label: 'Họ tên' }, { name: 'py', label: 'Mã vần' }, { name: 'DepartmentCode', label: 'Mã khoa' }, { name: 'MobilePhone', label: 'Điện thoại' }, { name: 'Email', label: 'Email' }, { name: 'px', label: 'Thứ tự' }, { name: 'zt', label: 'Trạng thái' }], formAction: 'Staff_GetFormJson', submitAction: 'Staff_SubmitForm', note: "Tải ảnh/chữ ký (FileUpLoad) và xuất Excel (OutpatientExport) không mở ở portal mới — upload/export giữ chặn." }} />
     </Shell>
   );
 }

@@ -1,4 +1,5 @@
 import { requireOperator } from '@/lib/require-operator';
+import { BaseCrudClient } from '@/components/BaseCrudClient';
 import { CatalogClient } from '../CatalogClient';
 import { CatalogPageShell } from '../CatalogPageShell';
 import { DRUG_USAGE_BFF_ROWS } from '@/lib/drug-dictionary';
@@ -9,7 +10,7 @@ export const dynamic = 'force-dynamic';
  * Cách dùng thuốc (SysMedicineUsage) — 43 dòng thật qua BaseAPI
  * POST api/system/GetMediUsageList (AllowAnonymous, không cần token),
  * qua BFF GET /api/drug-usage đã có sẵn. Viết lại từ trang stub BLOCKED-NO-API (dot-113 #125).
- * Chỉ đọc — thêm/sửa/khóa là ghi, chờ quyết #1.
+ * 
  * Dữ liệu tham chiếu: 43 dòng này KHÔNG phải danh mục đầy đủ của SysMedicineUsage
  * (bảng gốc còn trường quản trị mà AllowAnonymous không trả).
  * Loại thuốc: yplx "1" = thuốc tây, "2" = thuốc đông y (theo schema DrugUsage).
@@ -49,6 +50,7 @@ export default async function Page() {
         source="BaseAPI POST api/system/GetMediUsageList (AllowAnonymous) qua BFF GET /api/drug-usage?page=1&rows=50 (BFF phân trang sẵn, trang lấy hết 43 dòng rồi tìm kiếm/phân trang client-side)."
         fetchUrl={`/api/drug-usage?page=1&rows=${DRUG_USAGE_BFF_ROWS}`}
       />
+      <BaseCrudClient config={{ title: "Quản trị cách dùng thuốc", description: "Đọc/ghi thật qua BaseController (SysMedicineUsage) trên HOSP.API, đúng action gốc .NET Base. Phần đọc phía trên giữ nguyên.", listAction: 'SysMedicineUsage_GetGridJson', idField: 'yfId', fields: [{ name: 'yfCode', label: 'Mã cách dùng' }, { name: 'yfmc', label: 'Tên cách dùng' }, { name: 'py', label: 'Mã vần' }, { name: 'px', label: 'Thứ tự' }, { name: 'zt', label: 'Trạng thái' }], formAction: 'SysMedicineUsage_GetFormJson', submitAction: 'SysMedicineUsage_SubmitForm', deleteAction: 'SysMedicineUsage_DeleteForm' }} />
     </CatalogPageShell>
   );
 }
