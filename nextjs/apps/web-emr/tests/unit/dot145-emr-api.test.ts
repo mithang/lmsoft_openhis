@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   EMR_APP_ID, EMR_TOKEN_CACHE_MS, EMR_TOKEN_TYPE, EmrAckSchema, EmrContentSchema,
   EmrPagedSchema, buildEmrEnvelope, emrTokenCacheValid, formatEmrTimestamp,
@@ -101,5 +101,78 @@ describe('dot-145 — env EMR.API', () => {
     expect(emrApiUrl()).toBe('http://127.0.0.1:5335');
     process.env.EMR_API_URL = 'http://127.0.0.1:9999/';
     expect(emrApiUrl()).toBe('http://127.0.0.1:9999');
+  });
+});
+
+describe('dot-145 fix verifier — GetToken dedupe song song + retry token invalid', () => {
+  const ctx = {
+    identity: { userCode: '000000', rygh: '000000', userName: 'Quản trị', deptCode: '', deptName: '', staffId: '' },
+    organizeId: 'org-1',
+  };
+  const jsonRes = (body: unknown) => ({ ok: true, status: 200, json: async () => body });
+
+  async function freshApi(fetchMock: ReturnType<typeof vi.fn>) {
+    vi.resetModules();
+    // Cache token nằm trên globalThis (dùng chung giữa route instances) —
+    // xóa giữa các test để không rò token test trước.
+    delete (globalThis as Record<symbol, unknown>)[Symbol.for('his-next.emr-token-store')];
+    process.env.SVC_NEXTJS_ACCOUNT = 'svc-test';
+    process.env.SVC_NEXTJS_PASSWORD = 'pw-test';
+    vi.stubGlobal('fetch', fetchMock);
+    return import('@/lib/emr-api');
+  }
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    delete process.env.SVC_NEXTJS_ACCOUNT;
+    delete process.env.SVC_NEXTJS_PASSWORD;
+  });
+
+  it('2 caller song song chỉ gọi GetToken 1 lần, cùng nhận 1 token', async () => {
+    let tokenCalls = 0;
+    const fetchMock = vi.fn(async (url: string) => {
+      if (String(url).includes('/api/Auth/GetToken')) {
+        tokenCalls += 1;
+        await new Promise((r) => setTimeout(r, 20));
+        return jsonRes({ code: 10000, msg: '', data: { token: `tok-${tokenCalls}` } });
+      }
+      return jsonRes({ code: 10000, msg: '', data: [] });
+    });
+    const api = await freshApi(fetchMock);
+    const [a, b] = await Promise.all([
+      api.getNursingPatTree('1', '', ctx),
+      api.getNursingGrid({ zyh: '01000' }, ctx),
+    ]);
+    expect(tokenCalls).toBe(1);
+    expect(a).toEqual([]);
+    expect(b.rows).toEqual([]);
+  });
+
+  it('token invalid → bỏ cache, xin token mới, retry đúng 1 lần rồi thành công', async () => {
+    let tokenCalls = 0;
+    let emrCalls = 0;
+    const fetchMock = vi.fn(async (url: string) => {
+      if (String(url).includes('/api/Auth/GetToken')) {
+        tokenCalls += 1;
+        return jsonRes({ code: 10000, msg: '', data: { token: `tok-${tokenCalls}` } });
+      }
+      emrCalls += 1;
+      if (emrCalls === 1) {
+        return jsonRes({ code: 40004, msg: 'Token không hợp lệ hoặc đã hết hạn', data: null });
+      }
+      return jsonRes({ code: 10000, msg: '', data: [{ zyh: '01000' }] });
+    });
+    const api = await freshApi(fetchMock);
+    const rows = await api.getNursingPatTree('1', '', ctx);
+    expect(rows).toEqual([{ zyh: '01000' }]);
+    expect(tokenCalls).toBe(2);
+    expect(emrCalls).toBe(2);
+  });
+
+  it('isEmrTokenInvalidError chỉ khớp lỗi token, không khớp lỗi nghiệp vụ khác', async () => {
+    const api = await freshApi(vi.fn());
+    expect(api.isEmrTokenInvalidError(new Error('Token không hợp lệ hoặc đã hết hạn'))).toBe(true);
+    expect(api.isEmrTokenInvalidError(new Error('Loại khám ngoại trú không hợp lệ.'))).toBe(false);
+    expect(api.isEmrTokenInvalidError(new Error('HTTP 500'))).toBe(false);
   });
 });

@@ -137,32 +137,64 @@ function client(): ApiClient {
   return _client;
 }
 
-let cachedToken: { token: string; expiresAtMs: number } | null = null;
+/**
+ * Cache token + promise GetToken đang bay, lưu trên globalThis (dot-145 fix
+ * verifier): Next bundle mỗi route một instance module riêng nên biến module
+ * không dùng chung giữa các BFF route — mỗi route tự GetToken sẽ ghi đè token
+ * đơn theo user của route khác → "Token không hợp lệ hoặc đã hết hạn".
+ * globalThis đảm bảo 1 cache + 1 GetToken in-flight cho toàn process.
+ */
+interface EmrTokenStore {
+  cached: { token: string; expiresAtMs: number } | null;
+  inFlight: Promise<string> | null;
+}
+const tokenStore: EmrTokenStore = (() => {
+  const g = globalThis as Record<symbol, EmrTokenStore | undefined>;
+  const key = Symbol.for('his-next.emr-token-store');
+  g[key] ??= { cached: null, inFlight: null };
+  return g[key];
+})();
 
 /** Token còn dùng được không (cache cố định, không gia hạn khi dùng). */
 export function emrTokenCacheValid(nowMs: number, expiresAtMs: number): boolean {
   return expiresAtMs - nowMs > TOKEN_REFRESH_BEFORE_MS;
 }
 
+/** Lỗi backend báo token không hợp lệ/hết hạn (để xin token mới + retry 1 lần). */
+export function isEmrTokenInvalidError(e: unknown): boolean {
+  const msg = e instanceof Error ? e.message : String(e ?? '');
+  return /token/i.test(msg) && /(không hợp lệ|hết hạn|invalid|expired)/i.test(msg);
+}
+
 /** GUID token EMR.API qua tài khoản dịch vụ; xin lại khi cache 100 phút sắp hết. */
 export async function getEmrToken(): Promise<string> {
-  if (cachedToken && emrTokenCacheValid(Date.now(), cachedToken.expiresAtMs)) {
-    return cachedToken.token;
+  if (tokenStore.cached && emrTokenCacheValid(Date.now(), tokenStore.cached.expiresAtMs)) {
+    return tokenStore.cached.token;
   }
-  const passwordMd5 = createHash('md5').update(svcNextjsPassword(), 'utf-8').digest('hex');
-  const res = await client().post(
-    '/api/Auth/GetToken',
-    {
-      AppId: EMR_APP_ID,
-      Account: svcNextjsAccount(),
-      Password: passwordMd5,
-      TokenType: EMR_TOKEN_TYPE,
-      Timestamp: formatEmrTimestamp(),
-    },
-    GetTokenDataSchema,
-  );
-  cachedToken = { token: res.token, expiresAtMs: Date.now() + EMR_TOKEN_CACHE_MS };
-  return res.token;
+  tokenStore.inFlight ??= (async () => {
+    const passwordMd5 = createHash('md5').update(svcNextjsPassword(), 'utf-8').digest('hex');
+    const res = await client().post(
+      '/api/Auth/GetToken',
+      {
+        AppId: EMR_APP_ID,
+        Account: svcNextjsAccount(),
+        Password: passwordMd5,
+        TokenType: EMR_TOKEN_TYPE,
+        Timestamp: formatEmrTimestamp(),
+      },
+      GetTokenDataSchema,
+    );
+    tokenStore.cached = { token: res.token, expiresAtMs: Date.now() + EMR_TOKEN_CACHE_MS };
+    return res.token;
+  })().finally(() => {
+    tokenStore.inFlight = null;
+  });
+  return tokenStore.inFlight;
+}
+
+/** Bỏ cache token (chỉ khi vẫn là token vừa bị backend từ chối). */
+function invalidateEmrToken(token: string): void {
+  if (tokenStore.cached?.token === token) tokenStore.cached = null;
 }
 
 /** Ngữ cảnh gọi: identity + organizeId từ session (BFF dựng, client không khai). */
@@ -178,7 +210,16 @@ async function callEmr<T>(
   schema: z.ZodType<T>,
 ): Promise<T> {
   const token = await getEmrToken();
-  return client().post(`/api/Emr/${name}`, buildEmrEnvelope(payload, token, ctx.identity, ctx.organizeId), schema);
+  try {
+    return await client().post(`/api/Emr/${name}`, buildEmrEnvelope(payload, token, ctx.identity, ctx.organizeId), schema);
+  } catch (e) {
+    // Token bị vô hiệu (vd GetToken khác ghi đè): request chưa được backend
+    // thực thi nên xin token mới và retry đúng 1 lần là an toàn cả với ghi.
+    if (!isEmrTokenInvalidError(e)) throw e;
+    invalidateEmrToken(token);
+    const fresh = await getEmrToken();
+    return client().post(`/api/Emr/${name}`, buildEmrEnvelope(payload, fresh, ctx.identity, ctx.organizeId), schema);
+  }
 }
 
 const paged = (name: string, payload: Record<string, unknown>, ctx: EmrCallContext) =>

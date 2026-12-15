@@ -320,9 +320,11 @@ export function BlctglView({ mode }: { mode: 'main' | 'xem' | 'chan-doan' | 'hie
 
 /** /benh-an-ngoai-tru — danh sách + bệnh nhân + cây văn bản ngoại trú. */
 export function OutpatientView() {
-  const [mjzbz, setMjzbz] = useState('');
+  // Mặc định mjzbz=1 (khám ngoại trú thông thường) để trang load dữ liệu
+  // ngay khi mở — backend coi rỗng là không hợp lệ (dot-145 fix verifier).
+  const [mjzbz, setMjzbz] = useState('1');
   const [keyword, setKeyword] = useState('');
-  const [url, setUrl] = useState('/api/emr/outpatient?action=list&mjzbz=&keyword=&rows=50');
+  const [url, setUrl] = useState('/api/emr/outpatient?action=list&mjzbz=1&keyword=&rows=50');
   const [mzh, setMzh] = useState('');
   const list = useBff(url);
   const pat = useBff(mzh ? `/api/emr/outpatient?action=pat&mzh=${encodeURIComponent(mzh)}` : null);
@@ -361,16 +363,47 @@ export function OutpatientView() {
   );
 }
 
-/** Render dữ liệu BASY (trang bìa + mảng lồng chẩn đoán/phẫu thuật) in được. */
+/**
+ * Render dữ liệu BASY in được. Shape payload GetBasyReportData (backend
+ * EmrController.GetBasyReportData): { main: object trang bìa, diag: mảng
+ * chẩn đoán, op: mảng phẫu thuật, fee: object viện phí } — DetailList chỉ
+ * hiện trường scalar nên phải bóc `main`/`fee`, không render thẳng payload
+ * (dot-145 fix verifier: trang trống dù API có dữ liệu).
+ */
 export function BasyReport({ data }: { data: Row }) {
-  const nested = Object.entries(data).filter(
-    (entry): entry is [string, Row[]] =>
-      Array.isArray(entry[1]) && entry[1].length > 0 && typeof entry[1][0] === 'object',
-  );
+  const asRow = (v: unknown): Row | null =>
+    v !== null && typeof v === 'object' && !Array.isArray(v) ? (v as Row) : null;
+  const asRows = (v: unknown): Row[] =>
+    Array.isArray(v) ? v.filter((r): r is Row => r !== null && typeof r === 'object') : [];
+  const main = asRow(data.main);
+  const fee = asRow(data.fee);
+  const diag = asRows(data.diag);
+  const op = asRows(data.op);
+  // Payload phẳng (không có main) vẫn render như cũ để không mất dữ liệu.
+  const flat = main ? null : data;
+  const nested = flat
+    ? Object.entries(flat).filter(
+        (entry): entry is [string, Row[]] =>
+          Array.isArray(entry[1]) && entry[1].length > 0 && typeof entry[1][0] === 'object',
+      )
+    : [];
   return (
     <div className="mt-4 rounded border border-slate-300 bg-white p-4 print:border-0 print:p-0">
       <h2 className="text-center text-lg font-bold text-slate-900">TRANG BÌA BỆNH ÁN</h2>
-      <DetailList data={data} />
+      <DetailList data={main ?? flat} />
+      {diag.length > 0 && (
+        <section className="mt-4">
+          <h3 className="text-base font-semibold text-slate-900">Chẩn đoán</h3>
+          <DataTable rows={diag} maxCols={10} />
+        </section>
+      )}
+      {op.length > 0 && (
+        <section className="mt-4">
+          <h3 className="text-base font-semibold text-slate-900">Phẫu thuật / thủ thuật</h3>
+          <DataTable rows={op} maxCols={10} />
+        </section>
+      )}
+      {fee && <DetailList data={fee} title="Viện phí" />}
       {nested.map(([k, rows]) => (
         <section key={k} className="mt-4">
           <h3 className="text-base font-semibold text-slate-900">{k}</h3>

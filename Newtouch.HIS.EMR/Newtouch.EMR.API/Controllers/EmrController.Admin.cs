@@ -487,8 +487,10 @@ namespace Newtouch.EMR.API.Controllers
         {
             return Run(par, (req, resp) =>
             {
-                int mjzbz;
-                if (!int.TryParse(req.mjzbz, out mjzbz))
+                // Rỗng = mặc định 1 (khám ngoại trú thông thường) như trang
+                // web gốc mở mặc định; giá trị khác không phải số mới là lỗi.
+                int mjzbz = 1;
+                if (!string.IsNullOrWhiteSpace(req.mjzbz) && !int.TryParse(req.mjzbz, out mjzbz))
                     throw new FailedException("Loại khám ngoại trú không hợp lệ.");
                 var pagination = Page(req.page, req.rows);
                 var rows = _outpatientDmnService.GetTreatingOrTreatedList(pagination,
