@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { HERP_READ_ACTIONS } from '@/lib/herp-actions';
 
 /**
  * View nghiệp vụ Herp dùng chung (dot-146): lưới dữ liệu thật từ BFF
@@ -24,6 +25,9 @@ export interface HerpRowAction {
   action: string;
   /** Tham số cố định + map từ dòng: {param: 'fieldName'} hoặc {param: '=literal'} */
   params?: Record<string, string>;
+  /** Payload lồng 1 cấp (vd duyệt chứng từ {dto:{djId,djlx,shzt}} dot-160);
+   * numberParams ép số cho trường long/int của backend. */
+  nestedParams?: { key: string; params: Record<string, string>; numberParams?: string[] };
   confirm?: string;
   promptField?: { name: string; label: string };
 }
@@ -203,6 +207,14 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
     for (const [param, src] of Object.entries(a.params ?? {})) {
       payload[param] = src.startsWith('=') ? src.slice(1) : row ? fmt(row[src] ?? '') : '';
     }
+    if (a.nestedParams) {
+      const nested: Record<string, unknown> = {};
+      for (const [param, src] of Object.entries(a.nestedParams.params)) {
+        const raw = src.startsWith('=') ? src.slice(1) : row ? fmt(row[src] ?? '') : '';
+        nested[param] = a.nestedParams.numberParams?.includes(param) ? Number(raw) : raw;
+      }
+      payload[a.nestedParams.key] = nested;
+    }
     if (a.promptField) {
       const v = window.prompt(a.promptField.label, '');
       if (v == null) return;
@@ -211,7 +223,13 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
     setNotice('');
     setError('');
     try {
-      const data = await bffPost(a.action, payload);
+      // dot-160: action đọc (sinh số phiếu, ngày kiểm kê...) phải đi GET
+      // theo allowlist BFF; trước đây toolbar POST nên bị 400.
+      const data = HERP_READ_ACTIONS[a.action]
+        ? await bffGet(a.action, Object.fromEntries(
+            Object.entries(payload).map(([k, v]) => [k, String(v ?? '')]),
+          ))
+        : await bffPost(a.action, payload);
       setNotice(ackMessage(data));
       await load(page, search);
     } catch (e) {

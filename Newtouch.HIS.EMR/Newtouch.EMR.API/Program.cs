@@ -30,7 +30,7 @@ System.Globalization.CultureInfo.DefaultThreadCurrentUICulture = vi;
 // ---------------------------------------------------------------------------
 
 
-builder.WebHost.UseUrls("http://127.0.0.1:5335");
+builder.WebHost.UseUrls(Environment.GetEnvironmentVariable("EMR_API_URLS") ?? "http://127.0.0.1:5335"); // dot-160: temp port cho verify, mặc định prod
 
 builder.Services.AddLibLogging();
 

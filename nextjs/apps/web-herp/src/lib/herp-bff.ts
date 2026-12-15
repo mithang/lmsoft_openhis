@@ -50,6 +50,17 @@ async function dispatch(
   }
   try {
     const payload = sanitizeHerpPayload(rawInput);
+    // ReceiptMain (dot-160): điều kiện tìm kiếm gốc nằm trong
+    // CrkdjSearchParamDTO lồng dưới `param`; BFF nhận phẳng từ query rồi
+    // bọc lại đúng contract, nếu không kssj/jssj/pdh bị backend bỏ qua.
+    if (action === 'ReceiptMain' && !payload.param) {
+      const param: Record<string, unknown> = {};
+      for (const k of ['shzt', 'kssj', 'jssj', 'fph', 'pdh', 'djlx', 'deliveryNo']) {
+        if (payload[k] !== undefined && payload[k] !== '') param[k] = payload[k];
+        delete payload[k];
+      }
+      if (Object.keys(param).length) payload.param = param;
+    }
     // page/rows từ query là chuỗi — ép số cho backend Pagination.
     for (const k of ['page', 'rows']) {
       if (typeof payload[k] === 'string') {

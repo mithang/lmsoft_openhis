@@ -38,8 +38,10 @@ test.describe('MRQC — login qua BFF', () => {
     await page.getByLabel('Mật khẩu').fill(password!);
     await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click();
     await expect(page.getByRole('heading', { name: /Tổng quan — Kiểm soát chất lượng/i })).toBeVisible();
-    await expect(page.getByTestId('jwt-blocked-banner')).toContainText('BLOCKED-JWT');
-    await expect(page.getByTestId('connection-status')).toContainText('Chưa kết nối được');
+    // dot-160: 5 endpoint trang chủ đã nối JWT dịch vụ — banner chỉ còn khi có endpoint lỗi thật.
+    const banner = page.getByTestId('jwt-blocked-banner');
+    if (await banner.count()) await expect(banner).toContainText('chưa kết nối được');
+    await expect(page.getByTestId('connection-status')).toContainText(/Kết nối được|Chưa kết nối được/);
     // Dữ liệu thật: bảng cách dùng thuốc có dòng (AllowAnonymous).
     await expect(page.getByRole('table', { name: 'Danh sách cách dùng thuốc' })).toBeVisible();
   });

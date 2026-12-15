@@ -4,17 +4,40 @@ import { requireOperator } from '@/lib/require-operator';
 
 export const dynamic = 'force-dynamic';
 
-/** chung-tu/duyet — Duyệt chứng từ (dot-146: dữ liệu thật qua Herp.API bọc logic gốc). */
+/**
+ * chung-tu/duyet — Duyệt chứng từ (dot-146 dữ liệu thật; dot-160 nút
+ * duyệt/không đạt/hủy/trả lại đúng Approval.cshtml gốc: F6 shzt=1,
+ * F7 shzt=2, F8 shzt=3, F9 BackToTemporary; payload dto BillApprovalDTO
+ * {djId=crkId, djlx, shzt}).
+ */
 export default async function Page() {
   const operator = await requireOperator();
+  const approval = (label: string, shzt: string) => ({
+    label,
+    action: 'ReceiptApproval',
+    nestedParams: {
+      key: 'dto',
+      params: { djId: 'crkId', djlx: 'djlx', shzt: `=${shzt}` },
+      numberParams: ['djId', 'djlx'],
+    },
+    confirm: `${label} chứng từ này?`,
+  });
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <HerpGridView config={{
-        title: 'Duyệt chứng từ', description: 'Duyệt/từ chối chứng từ nhập/xuất chờ duyệt — đúng OutOrInStorageBillController.Approval gốc.',
-        action: 'ReceiptMain', fixedParams: { from: 'approval' },
-        searchFields: [{ name: 'kssj', label: 'Từ ngày', type: 'date' }, { name: 'jssj', label: 'Đến ngày', type: 'date' }],
+        title: 'Duyệt chứng từ', description: 'Duyệt/từ chối/hủy/trả lại chứng từ nhập/xuất chờ duyệt — đúng OutOrInStorageBillController.SubmitReceiptApproval gốc.',
+        action: 'ReceiptMain', fixedParams: { from: 'approval' }, idField: 'crkId',
+        searchFields: [
+          { name: 'kssj', label: 'Từ ngày', type: 'date' }, { name: 'jssj', label: 'Đến ngày', type: 'date' },
+          { name: 'pdh', label: 'Số phiếu' }, { name: 'fph', label: 'Số hóa đơn' },
+        ],
         detailAction: 'ReceiptDetail', detailParam: 'crkId',
-        note: 'Duyệt chứng từ cần payload dto đầy đủ như gốc (BillApprovalDTO); nút dưới gửi dto tối thiểu theo dòng — backend kiểm tra và trả lỗi thật nếu thiếu trường.',
+        rowActions: [
+          approval('Duyệt', '1'),
+          approval('Không đạt', '2'),
+          approval('Hủy chứng từ', '3'),
+          { label: 'Trả lại đơn', action: 'BackToTemporary', params: { crkId: 'crkId' }, confirm: 'Trả chứng từ về lưu tạm?' },
+        ],
       }} />
     </Shell>
   );

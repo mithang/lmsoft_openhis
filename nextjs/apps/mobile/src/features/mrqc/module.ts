@@ -16,11 +16,11 @@ export const mrqcModule: FeatureModule = {
   dotNetPort: 5220,
   apiPort: 5320,
   status: 'SHELL',
-  blockedKind: 'BLOCKED-JWT',
+  blockedKind: 'BLOCKED-MOBILE-TOKEN',
   summary:
     'Danh sách hồ sơ chờ QC → xem hồ sơ → chấm điểm theo hạng mục → ghi thiếu sót → gửi phản hồi — theo luồng chart-review Epic/Cerner.',
   unlock:
-    'Cần JWT BaseAPI / token AuthCenter (user quyết credential + chạy lại AuthCenter 8015/8016) và chạy lại MRQC Web 5220 / MRQC.API 5320 cho dữ liệu chấm điểm.',
+    'JWT web đã mở qua BFF máy chủ (MRQC.API 5320 đã có endpoint parity + Sys_Config dot-160); app mobile cần token riêng (quyết F-API-01) mới gọi được dữ liệu chấm điểm.',
   actions: [
     'Danh sách hồ sơ chờ QC',
     'Xem trước hồ sơ',

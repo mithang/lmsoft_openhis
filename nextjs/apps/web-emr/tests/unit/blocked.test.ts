@@ -35,7 +35,8 @@ describe('blocked.ts — trạng thái chặn tích hợp EMR', () => {
     expect(findBlocked('emr-outpatient')).toBeUndefined();
     expect(findBlocked('emr-report')).toBeUndefined();
     // Còn chặn thật sau dot-145.
-    expect(findBlocked('emr-fee')?.kind).toBe('BLOCKED-NO-API');
+    // dot-160: phí/BHYT đã nối EMR.API GetPatientFeeDetail/GetPatientInsuranceFee.
+    expect(findBlocked('emr-fee')).toBeUndefined();
     expect(findBlocked('emr-mrqc')?.kind).toBe('BLOCKED-NO-API');
     expect(findBlocked('emr-config')?.kind).toBe('BLOCKED-NO-API');
     expect(findBlocked('emr-log')?.kind).toBe('BLOCKED-NO-API');

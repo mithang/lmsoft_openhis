@@ -41,6 +41,8 @@ export const PARITY_ENDPOINTS: ParityEndpoint[] = [
   r('/api/Common/GetAnesList'), r('/api/Common/GetNotchGradeList'), r('/api/Common/GetCommonList'),
   r('/api/Common/GetDepartment'), r('/api/Common/GetXtbrxz'), r('/api/Common/GetNationality'),
   r('/api/Common/GetNationas'), r('/api/Common/GetStaffListByDutyCode'), r('/api/Common/GetHisSfdl'),
+  // dot-160 Sys_Config (Default/SysConfigList+Submit, logic Sett GetConfigList/SubmitConfig)
+  r('/api/Default/SysConfigList'), w('/api/Default/SysConfigSubmit'),
   // Báo cáo thống kê dữ liệu gốc thay iframe report server
   r('/api/ReportStats/Query'), r('/api/ReportStats/getOrgId'),
   // Scaffold root

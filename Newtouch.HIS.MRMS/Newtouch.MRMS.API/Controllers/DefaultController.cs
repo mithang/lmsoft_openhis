@@ -40,6 +40,52 @@ namespace Newtouch.MRMS.API.Controllers
             return CreateResponse(par, response);
         }
 
+
+        /// <summary>
+        /// dot-160: danh sách Sys_Config của tổ chức (zt='1', lọc keyword Code/Name,
+        /// sắp px,Code, tối đa 100) — đúng logic Sett SystemManage_GetConfigList
+        /// (dot-156/158). Query gốc ở trên giữ nguyên (trả toàn bộ, không lọc).
+        /// Web MRMS gốc SysConfig/Index chỉ là trang thông báo (controller thật nằm
+        /// trong nhị phân Framework) nên đây là đường đọc/ghi thật đầu tiên.
+        /// </summary>
+        [HttpPost("SysConfigList")]
+        [DefaultAuthorize]
+        public IActionResult SysConfigList([FromBody] ParityRequest par)
+        {
+            var response = CommonExecute<ParityRequest, DefaultResponse>((req, resp) =>
+            {
+                var kw = (req.keyword ?? "").Trim();
+                var q = _sysConfigRepo.IQueryable()
+                    .Where(c => c.OrganizeId == req.OrganizeId && c.zt == "1");
+                if (kw.Length > 0) q = q.Where(c => c.Code.Contains(kw) || c.Name.Contains(kw));
+                resp.data = q.OrderBy(c => c.px).OrderBy(c => c.Code).Take(100).ToList();
+                resp.code = ResponseResultCode.SUCCESS;
+            }, par);
+            return CreateResponse(response);
+        }
+
+        /// <summary>
+        /// dot-160: cập nhật Sys_Config.Value theo Code (Sett SystemManage_SubmitConfig).
+        /// Chỉ sửa dòng zt='1' của đúng OrganizeId; đảo ngược bằng ghi lại giá trị cũ.
+        /// Không tìm thấy Code -> FAIL rõ, không tạo dòng mới.
+        /// </summary>
+        [HttpPost("SysConfigSubmit")]
+        [DefaultAuthorize]
+        public IActionResult SysConfigSubmit([FromBody] ParityRequest par)
+        {
+            var response = CommonExecute<ParityRequest, DefaultResponse>((req, resp) =>
+            {
+                if (string.IsNullOrWhiteSpace(req.code) || req.value == null)
+                    throw new FailedException("Thiếu code/value cấu hình");
+                var n = _sysConfigRepo.UpdateValue(req.code.Trim(), req.OrganizeId, req.value, req.UserCode);
+                if (n <= 0) throw new FailedException("Không tìm thấy cấu hình Code=" + req.code);
+                resp.data = new { code = req.code.Trim(), updated = n };
+                resp.sub_msg = "Đã cập nhật cấu hình hệ thống";
+                resp.code = ResponseResultCode.SUCCESS;
+            }, par);
+            return CreateResponse(response);
+        }
+
         // Các action scaffold mẫu của template WebAPI gốc (Get/Post/Put/Delete chỉ
         // trả "value"/rỗng, không có nghiệp vụ) — bản Core để stub lỗi tường minh
         // thay vì trả giá trị giả, đúng quy tắc "không thành công giả, không 404 khó hiểu".

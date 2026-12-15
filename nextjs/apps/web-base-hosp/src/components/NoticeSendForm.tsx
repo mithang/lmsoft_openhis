@@ -1,0 +1,83 @@
+'use client';
+
+import { useState } from 'react';
+
+/**
+ * Form gửi thông báo đẩy thật (dot-160) — POST /api/hosp/notice →
+ * HOSP.API api/notice/sendNoticeToUser bằng token dịch vụ svc-nextjs.
+ * Trường đúng NoticeModel gốc: user (mã người nhận, nhiều người phân tách
+ * bằng dấu phẩy) + message. Backend chỉ đẩy SignalR tới phiên đang kết nối,
+ * không ghi DB; kết quả hiện nguyên văn phản hồi BFF, không báo thành công giả.
+ */
+export function NoticeSendForm() {
+  const [user, setUser] = useState('');
+  const [message, setMessage] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [result, setResult] = useState<{ ok: boolean; text: string } | null>(null);
+
+  async function submit() {
+    setBusy(true);
+    setResult(null);
+    try {
+      const r = await fetch('/api/hosp/notice', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', accept: 'application/json' },
+        body: JSON.stringify({ user: user.trim(), message: message.trim() }),
+      });
+      const json = (await r.json().catch(() => null)) as { ok?: boolean; error?: string; detail?: string } | null;
+      if (r.ok && json?.ok) {
+        setResult({ ok: true, text: `Đã gửi thông báo tới ${user.trim()} qua HOSP.API (sendNoticeToUser).` });
+        setMessage('');
+      } else {
+        setResult({ ok: false, text: json?.detail || json?.error || `Gửi thất bại (HTTP ${r.status})` });
+      }
+    } catch (e) {
+      setResult({ ok: false, text: e instanceof Error ? e.message : 'Gửi thất bại' });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <section aria-label="Gửi thông báo" className="mt-6 rounded-md border border-slate-200 bg-white p-4">
+      <h2 className="text-lg font-semibold text-slate-900">Gửi thông báo</h2>
+      <p className="mt-1 text-sm text-slate-600">
+        Gửi thật qua HOSP.API <code>api/notice/sendNoticeToUser</code> (token dịch vụ svc-nextjs).
+        Thông báo đẩy tới phiên đang kết nối của người nhận, không lưu hộp tin.
+      </p>
+      <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <label className="text-sm text-slate-700">
+          Người nhận (mã)
+          <input
+            value={user}
+            onChange={(e) => setUser(e.target.value)}
+            placeholder="Mã người dùng nhận"
+            className="mt-1 w-full rounded border border-slate-300 px-2 py-1.5"
+          />
+        </label>
+        <label className="text-sm text-slate-700">
+          Nội dung thông báo
+          <input
+            value={message}
+            onChange={(e) => setMessage(e.target.value)}
+            placeholder="Nội dung thông báo"
+            className="mt-1 w-full rounded border border-slate-300 px-2 py-1.5"
+          />
+        </label>
+      </div>
+      <button
+        type="button"
+        disabled={busy || !user.trim() || !message.trim()}
+        onClick={submit}
+        className="mt-3 rounded bg-teal-700 px-4 py-2 text-sm font-medium text-white disabled:opacity-50"
+      >
+        {busy ? 'Đang gửi…' : 'Gửi thông báo'}
+      </button>
+      {result ? (
+        <p className={`mt-3 rounded-md border px-3 py-2 text-sm ${result.ok ? 'border-teal-300 bg-teal-50 text-teal-900' : 'border-red-300 bg-red-50 text-red-900'}`}>
+          {result.text}
+        </p>
+      ) : null}
+    </section>
+  );
+}

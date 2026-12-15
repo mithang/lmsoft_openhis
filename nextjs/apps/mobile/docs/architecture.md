@@ -21,7 +21,7 @@ apps/mobile/
     (tabs)/              # 4 tab: Trang chủ | Tra cứu thuốc | Trạng thái | Tài khoản
       index.tsx           # Home: danh tính + dữ liệu tham chiếu thật + lưới 9 mô-đun
       thuoc.tsx           # DONE: tra cứu cách dùng thuốc + dạng bào chế (thật)
-      trang-thai.tsx      # DONE: probe live 6 endpoint (2 ok + 4 BLOCKED-JWT)
+      trang-thai.tsx      # DONE: probe live 6 endpoint (2 ok + 4 BLOCKED-MOBILE-TOKEN)
       tai-khoan.tsx       # Danh tính, trạng thái token, logout
     modules/[module].tsx  # Route động: màn SHELL 1 trong 9 mô-đun
     +not-found.tsx
@@ -33,7 +33,7 @@ apps/mobile/
                           #   + probe JWT-gated (chỉ để ghi 401 thật)
       session.ts          # SecureStore: danh tính đã xác minh (token luôn null)
       connection.ts       # probeConnection() — trạng thái thật từng endpoint
-      blocked.ts          # BLOCKED-JWT / BLOCKED-NO-API / HARD-BAN + cách mở khóa
+      blocked.ts          # BLOCKED-MOBILE-TOKEN / BLOCKED-NO-API / HARD-BAN + cách mở khóa
       modules.ts          # Registry 9 mô-đun (SHELL)
       auth.tsx            # AuthProvider (React context)
     features/{cis,pds,herp,emr,mrms,or,mrqc,sett,base}/module.ts

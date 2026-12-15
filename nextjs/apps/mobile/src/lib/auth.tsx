@@ -4,7 +4,8 @@
  *
  * Luồng: form login → `checkPwd` (AllowAnonymous, MD5 ở `base-api.ts`) →
  * lưu danh tính đã xác minh vào SecureStore → state `identity`.
- * KHÔNG có token cho tới khi AuthCenter mở khóa (xem `session.ts`).
+ * KHÔNG có token API cho tới khi có quyết token mobile/F-API-01 (JWT web chỉ
+ * cấp qua BFF máy chủ — xem `blocked.ts`).
  * Logout xóa sạch SecureStore + token RAM.
  */
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';

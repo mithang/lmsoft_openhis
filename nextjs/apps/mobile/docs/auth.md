@@ -21,31 +21,34 @@ Form login (Username / Password)
 - **1 lần login thật tối đa** khi verify (lệnh cấm: đã tích lũy 2 lần sai mật
   khẩu ở P1 — lần thứ 3 khóa tài khoản demo 000000). **Không test sai mật khẩu.**
 
-## PHẦN BLOCKED — token AuthCenter / JWT (chờ quyết của user)
+## PHẦN BLOCKED — token cho app mobile (chờ quyết F-API-01; JWT web đã mở qua BFF)
 
-**CheckPwd chỉ xác minh danh tính — nó KHÔNG cấp token.** Token `OHIS:<guid>`
-của hệ .NET do SSO/AuthCenter cấp qua luồng token (`GetTokenFromApi` /
-`GetAppToken`, AuthCenter port 8015/8016 — đang SHED) và cần app đã đăng ký +
-key. Đây chính là quyết định **"internal-client credential source"** chờ user
-từ 2026-10-27 + quyết **auth mobile/F-API-01** (plan §7-Q4).
+**CheckPwd chỉ xác minh danh tính — nó KHÔNG cấp token.** dot-160 cập nhật:
+JWT phía web ĐÃ mở từ 2026-12-13 — BFF Next.js giữ credential dịch vụ
+svc-nextjs + gọi AuthCenter `GetAppToken` (AppId `His.NextJS`) ở phía máy chủ,
+token không ra browser. App mobile không có máy chủ đi kèm: nhúng secret dịch
+vụ vào client là không an toàn, route BFF đòi cookie phiên SSO mà app không
+có, danh tính CheckPwd không có chữ ký để trình cho BFF. Phần còn chờ là
+quyết **auth mobile/F-API-01** (plan §7-Q4): endpoint backend cấp token ngắn
+hạn cho mobile sau đăng nhập đã xác minh.
 
 Vì vậy:
 
 - `VerifiedIdentity.token` hiện **luôn `null`** — ghi rõ trong code, không tự
   gán giá trị giả.
 - Mọi gọi API cần JWT (menu, tổ chức, khoa/phòng, người dùng, vai trò/khoa,
-  toàn bộ dữ liệu nghiệp vụ 9 mô-đun) đều **BLOCKED-JWT** — màn hình hiển thị
+  toàn bộ dữ liệu nghiệp vụ 9 mô-đun) đều **BLOCKED-MOBILE-TOKEN** — màn hình hiển thị
   banner chặn + cách mở khóa, không gọi lén, không mock.
-- Nhận phiên SSO .NET về app cũng **BLOCKED-JWT** (cần `GetUserInfo` + JWT) —
+- Nhận phiên SSO .NET về app cũng **BLOCKED-MOBILE-TOKEN** (cần `GetUserInfo` + JWT) —
   màn login chỉ có link mở cổng SSO trên trình duyệt, không giả vờ adopt session.
 - App **KHÔNG** tự mint JWT, **KHÔNG** đoán credential, **KHÔNG** gọi trực tiếp
   DB, **KHÔNG** nhúng client secret.
 
 ## Mở khóa (khi user quyết)
 
-1. User quyết credential app nội bộ + chạy lại AuthCenter 8015/8016.
-2. Quyết auth mobile/F-API-01: endpoint cấp/refresh token cho mobile
-   (`GetTokenFromApi` hiện thiếu Password — xem plan §6-R2).
+1. Quyết auth mobile/F-API-01: endpoint backend cấp/refresh token ngắn hạn
+   cho mobile sau đăng nhập đã xác minh (không nhúng secret svc-nextjs vào app,
+   không mượn token BFF).
 3. Vòng sau: `session.ts` lưu token thật vào SecureStore (`setMemoryToken` đã
    có sẵn interface RAM), `base-api.ts` gắn `Authorization: Bearer <token>`,
    probe lại 4 endpoint JWT → phải chuyển "Hoạt động", rồi mới mở từng mô-đun.

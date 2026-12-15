@@ -17,6 +17,8 @@ namespace Newtouch.MR.ManageSystem.Domain.IRepository
         SysConfigEntity GetByCode(string code, string orgId);
         IList<SysConfigEntity> GetList(string organizeId, string zt);
         int Insert(IEnumerable<SysConfigEntity> entities);
+        /// <summary>dot-160: cập nhật Value theo Code+OrganizeId+zt='1' (logic Sett SystemManage_SubmitConfig); trả số dòng.</summary>
+        int UpdateValue(string code, string organizeId, string value, string userCode);
     }
 
     /// <summary>

@@ -104,10 +104,10 @@ export default function HomeScreen() {
       ))}
 
       <BlockedBanner
-        kind="BLOCKED-JWT"
+        kind="BLOCKED-MOBILE-TOKEN"
         title="Dữ liệu có phân quyền chưa dùng được"
         endpoint="POST api/system/GetMenuList, api/organize/OrgList, api/sysuser/GetSysUserPage..."
-        unlock="Cần JWT BaseAPI: user quyết credential app nội bộ + chạy lại AuthCenter (8015/8016) và quyết auth mobile/F-API-01."
+        unlock="JWT web đã mở qua BFF máy chủ (svc-nextjs + AuthCenter); app mobile không giữ secret nên cần quyết token mobile/F-API-01."
       />
     </ScrollView>
   );

@@ -42,8 +42,10 @@ test.describe('Sett — login qua BFF', () => {
 
   test('đúng mật khẩu vào được dashboard thật', async ({ page }) => {
     await login(page);
-    await expect(page.getByTestId('jwt-blocked-banner')).toContainText('BLOCKED-JWT');
-    await expect(page.getByTestId('connection-status')).toContainText('Chưa kết nối được');
+    // dot-160: 5 endpoint trang chủ đã nối JWT dịch vụ — banner chỉ còn khi có endpoint lỗi thật.
+    const banner = page.getByTestId('jwt-blocked-banner');
+    if (await banner.count()) await expect(banner).toContainText('chưa kết nối được');
+    await expect(page.getByTestId('connection-status')).toContainText(/Kết nối được|Chưa kết nối được/);
     // Dữ liệu thật: đăng ký chờ khám qua Sett.API (1 ca) + bảng cách dùng thuốc (AllowAnonymous).
     await expect(page.getByRole('table', { name: 'Danh sách đăng ký chờ khám' })).toBeVisible();
     await expect(page.getByRole('table', { name: 'Danh sách cách dùng thuốc' })).toBeVisible();

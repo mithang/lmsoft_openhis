@@ -28,3 +28,12 @@ describe('dot-153 MRMS parity allowlist', () => {
     expect(normalizeGrid({ rows: [{ a: 1 }], total: 5, page: 2, records: 9 }).records).toBe(9);
   });
 });
+
+describe('dot-160 Sys_Config MRMS', () => {
+  it('allowlist có SysConfigList (đọc) + SysConfigSubmit (ghi), vẫn không có export hard-ban', () => {
+    expect(findParityEndpoint('/api/Default/SysConfigList')?.write).toBeFalsy();
+    expect(findParityEndpoint('/api/Default/SysConfigSubmit')?.write).toBe(true);
+    expect(findParityEndpoint('/api/Default/Query')).toBeUndefined();
+    expect(PARITY_ENDPOINTS.some((e) => e.path.includes('MedicalRecordExportQuery'))).toBe(false);
+  });
+});

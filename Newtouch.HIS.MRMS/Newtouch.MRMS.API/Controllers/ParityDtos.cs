@@ -51,6 +51,8 @@ namespace Newtouch.MRMS.API.Controllers
         public int? index { get; set; }
         public string id { get; set; }
         public string code { get; set; }
+        // dot-160 SysConfigSubmit: giá trị mới của Sys_Config.Value
+        public string value { get; set; }
         public string hissfdl { get; set; }
         public string ids { get; set; }
         public string jkkh { get; set; }

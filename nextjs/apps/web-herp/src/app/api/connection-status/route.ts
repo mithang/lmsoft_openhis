@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getDepartList, getMenuList, getOrgList, getSysUserPage } from '@/lib/baseapi';
+import { getDepartList, getMenuList, getOrgList, getSysUserPage, getRegAppList } from '@/lib/baseapi';
 import { getSession, SESSION_COOKIE } from '@/lib/session';
 import { BLOCKED_INTEGRATIONS } from '@/lib/blocked';
 
@@ -15,16 +15,18 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ ok: false, error: 'Phiên đăng nhập không hợp lệ' }, { status: 401 });
   }
   const probes = await Promise.allSettled([
-    getOrgList(),
-    getDepartList(),
-    getSysUserPage(1, 1),
+    getOrgList(operator),
+    getDepartList(operator),
+    getSysUserPage(1, 1, undefined, operator),
     getMenuList(operator),
+    getRegAppList(operator),
   ]);
   const defs = [
     { id: 'orgs', name: 'Tổ chức', endpoint: 'POST api/organize/OrgList' },
     { id: 'departments', name: 'Khoa / Phòng', endpoint: 'POST api/organize/GetsysDepartList' },
     { id: 'users', name: 'Người dùng', endpoint: 'POST api/sysuser/GetSysUserPage' },
     { id: 'menu', name: 'Menu theo vai trò', endpoint: 'POST api/system/GetMenuList' },
+    { id: 'reg-apps', name: 'Ứng dụng đã đăng ký', endpoint: 'POST api/system/GetRegAppList' },
   ];
   const results = defs.map((d, i) => {
     const r = probes[i];

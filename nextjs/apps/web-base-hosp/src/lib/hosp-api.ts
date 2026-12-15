@@ -164,3 +164,21 @@ export function paginateSuppliers(all: Supplier[], page: number, pageSize: numbe
     totalPages,
   };
 }
+
+/**
+ * Gửi thông báo đẩy tới người dùng — HOSP.API `POST api/notice/sendNoticeToUser`
+ * ([DefaultAuthorize], dot-160). Token dịch vụ svc-nextjs qua Auth/GetToken
+ * (TokenType "base.api" như các endpoint HOSP.API khác); `orgid`/`user`/
+ * `message` theo NoticeModel gốc (user phân tách bằng dấu phẩy). Backend chỉ
+ * đẩy SignalR tới phiên đang kết nối, không ghi DB — gửi lại được, đảo ngược
+ * được. Trả message backend xác nhận.
+ */
+export async function sendNoticeToUser(orgId: string, user: string, message: string, msgId?: string): Promise<string> {
+  const token = await getHospToken();
+  const data = await hospClient().post(
+    '/api/notice/sendNoticeToUser',
+    hospEnvelope({ orgid: orgId, user, message, msgid: msgId ?? '' }, token),
+    z.string().nullable(),
+  );
+  return data ?? message;
+}

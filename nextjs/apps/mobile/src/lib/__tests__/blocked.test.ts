@@ -15,7 +15,7 @@ describe('blocked integrations', () => {
   it('mục token mobile ghi rõ BLOCKED + chờ quyết F-API-01', () => {
     const token = getBlockedIntegration('mobile-token');
     expect(token).toBeDefined();
-    expect(token?.kind).toBe('BLOCKED-JWT');
+    expect(token?.kind).toBe('BLOCKED-MOBILE-TOKEN');
     expect(token?.unlock).toMatch(/F-API-01/);
   });
 

@@ -14,11 +14,11 @@ export const settModule: FeatureModule = {
   dotNetPort: 5221,
   apiPort: 7002,
   status: 'SHELL',
-  blockedKind: 'BLOCKED-JWT',
+  blockedKind: 'BLOCKED-MOBILE-TOKEN',
   summary:
     'Thu viện phí, quyết toán BHYT, tra cứu hóa đơn — làm cuối cùng theo plan §4 (rủi ro tiền tệ vi-VN cao nhất, phải test kỹ số/tiền/ngày). Đã mở trên mobile cho nhân viên: tra cứu bệnh nhân + hàng đợi (tab Bệnh nhân / Hàng đợi, dữ liệu thật qua Sett.API tokenless, không cần JWT); phần còn lại của mô-đun vẫn chặn.',
   unlock:
-    'Tra cứu bệnh nhân + hàng đợi đã dùng được (không cần JWT). Phần còn lại cần JWT BaseAPI (user quyết credential app nội bộ + chạy lại AuthCenter 8015/8016) và Sett.API 7002; test tiền tệ/số thập phân vi-VN là mục bắt buộc trước khi mở.',
+    'Tra cứu bệnh nhân + hàng đợi đã dùng được (không cần JWT). Phần còn lại cần token mobile (quyết F-API-01; JWT web chỉ cấp qua BFF máy chủ) và Sett.API 7002; test tiền tệ/số thập phân vi-VN là mục bắt buộc trước khi mở.',
   actions: [
     'Tra cứu hóa đơn viện phí',
     'Thu viện phí',

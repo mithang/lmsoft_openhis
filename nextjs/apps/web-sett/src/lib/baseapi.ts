@@ -17,6 +17,7 @@ import {
 } from '@his-next/shared-types';
 import { z } from 'zod';
 import { baseApiAppId, baseApiUrl } from './env';
+import { getServiceToken } from './user-token';
 
 /**
  * BFF client gọi BaseAPI .NET THẬT (http://127.0.0.1:7001) — portal Sett.
@@ -88,15 +89,49 @@ export async function getUserInfoByToken(accessToken: string): Promise<boolean> 
   }
 }
 
-export async function getOrgList() {
-  return baseApi().post('/api/organize/OrgList', envelope(''), z.array(SysOrgVoSchema));
+
+/* ---- dot-160: token dịch vụ cho 5 endpoint trang chủ ---- */
+
+/** Tổ chức demo — fallback envelope khi session thiếu TopOrganizeId (mẫu các BFF parity). */
+const SVC_DEMO_ORGANIZE_ID = '6d5752a7-234a-403e-aa1c-df8b45d3469f';
+
+export interface SvcOperatorContext {
+  userId?: string | null;
+  roleIdList?: string[] | null;
+  isRoot?: boolean;
+  isAdministrator?: boolean;
+  organizeId?: string | null;
+  topOrganizeId?: string | null;
 }
 
-export async function getDepartList() {
-  return baseApi().post('/api/organize/GetsysDepartList', envelope(''), z.array(SysDepartmentSchema));
+function svcOrganizeId(operator?: SvcOperatorContext | null): string {
+  return operator?.topOrganizeId || operator?.organizeId || SVC_DEMO_ORGANIZE_ID;
 }
 
-export async function getSysUserPage(page: number, rows: number, keyword?: string) {
+/** Envelope BaseAPI khi gọi bằng JWT dịch vụ: AppId caller His.NextJS + OrganizeId của phiên. */
+function svcEnvelope<T>(data: T, operator?: SvcOperatorContext | null) {
+  return {
+    AppId: 'His.NextJS',
+    OrganizeId: svcOrganizeId(operator),
+    Timestamp: formatDotNetTimestamp(),
+    Data: data,
+  };
+}
+
+async function svcAuth(operator?: SvcOperatorContext | null) {
+  const token = await getServiceToken(svcOrganizeId(operator));
+  return { headers: { Authorization: `Bearer ${token}` } };
+}
+
+export async function getOrgList(operator?: SvcOperatorContext | null) {
+  return baseApi().post('/api/organize/OrgList', svcEnvelope('', operator), z.array(SysOrgVoSchema), await svcAuth(operator));
+}
+
+export async function getDepartList(operator?: SvcOperatorContext | null) {
+  return baseApi().post('/api/organize/GetsysDepartList', svcEnvelope('', operator), z.array(SysDepartmentSchema), await svcAuth(operator));
+}
+
+export async function getSysUserPage(page: number, rows: number, keyword?: string, operator?: SvcOperatorContext | null) {
   const req = OLPaginationSchema(QueryParamsBaseSchema).parse({
     order: 'asc',
     sort: 'Account',
@@ -105,17 +140,31 @@ export async function getSysUserPage(page: number, rows: number, keyword?: strin
     search: keyword ?? '',
     queryParams: { keyword: keyword ?? '' },
   });
-  return baseApi().post('/api/sysuser/GetSysUserPage', envelope(req), z.object({ total: z.number(), rows: z.array(SysUserVOSchema).nullable().optional() }));
+  return baseApi().post('/api/sysuser/GetSysUserPage', svcEnvelope(req, operator), z.object({ total: z.number(), rows: z.array(SysUserVOSchema).nullable().optional() }), await svcAuth(operator));
 }
 
-export async function getMenuList(operator: { userId?: string | null; roleIdList?: string[] | null; isRoot?: boolean; isAdministrator?: boolean }) {
+export async function getMenuList(operator: SvcOperatorContext) {
+  const auth = await svcAuth(operator);
+  // Session BFF chỉ có danh tính CheckPwd (không roleIdList): enrich vai trò
+  // thật của người dùng đã đăng nhập qua BuildLoginStatusOpr bằng JWT dịch vụ
+  // (mẫu web-sso dot-63), rồi mới xin menu theo vai trò — không menu giả.
+  const full: SvcOperatorContext =
+    operator.roleIdList && operator.roleIdList.length > 0
+      ? operator
+      : operator.userId
+        ? await baseApi().post('/api/login/BuildLoginStatusOpr', svcEnvelope(operator.userId, operator), OperatorModelSchema, auth)
+        : operator;
   const req = MenuAuthRequestSchema.parse({
-    RoleIdList: operator.roleIdList ?? [],
-    IsRoot: operator.isRoot ?? false,
-    IsAdministrator: operator.isAdministrator ?? false,
-    UserId: operator.userId ?? undefined,
+    RoleIdList: full.roleIdList ?? [],
+    IsRoot: full.isRoot ?? false,
+    IsAdministrator: full.isAdministrator ?? false,
+    UserId: full.userId ?? operator.userId ?? undefined,
     ValidLimit: true,
   });
-  // SysModuleVO chưa kiểm chứng field -> validate BusResult với data passthrough.
-  return baseApi().post('/api/system/GetMenuList', envelope(req), z.array(z.object({}).passthrough()));
+  return baseApi().post('/api/system/GetMenuList', svcEnvelope(req, operator), z.array(z.object({}).passthrough()), auth);
+}
+
+/** Ứng dụng đã đăng ký (GetRegAppList) — JWT dịch vụ dot-160, envelope AppId His.NextJS (mẫu verify dot-53). */
+export async function getRegAppList(operator?: SvcOperatorContext | null) {
+  return baseApi().post('/api/system/GetRegAppList', svcEnvelope('', operator), z.array(z.object({}).passthrough()), await svcAuth(operator));
 }

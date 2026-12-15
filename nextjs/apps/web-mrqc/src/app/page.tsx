@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { AppAlert, AppCard, AppTable, ErrorState } from '@his-next/ui-web';
 import { formatNumber } from '@his-next/i18n';
-import { getDepartList, getDrugFormulationUsageList, getMediUsageList, getMenuList, getOrgList, getSysUserPage } from '@/lib/baseapi';
+import { getDepartList, getDrugFormulationUsageList, getMediUsageList, getMenuList, getOrgList, getSysUserPage, getRegAppList } from '@/lib/baseapi';
 import { requireOperator } from '@/lib/require-operator';
 import { Shell } from '@/components/Shell';
 
@@ -29,13 +29,14 @@ export default async function DashboardPage({ searchParams }: PageProps) {
   const rowsPerPage = 10;
   const yplx = sp.yplx === '1' || sp.yplx === '2' ? Number(sp.yplx) : undefined;
 
-  const [drugRes, formRes, orgRes, deptRes, userRes, menuRes] = await Promise.allSettled([
+  const [drugRes, formRes, orgRes, deptRes, userRes, menuRes, appsRes] = await Promise.allSettled([
     getMediUsageList(undefined, yplx),
     getDrugFormulationUsageList(),
-    getOrgList(),
-    getDepartList(),
-    getSysUserPage(1, 1),
+    getOrgList(operator),
+    getDepartList(operator),
+    getSysUserPage(1, 1, undefined, operator),
     getMenuList(operator),
+    getRegAppList(operator),
   ]);
 
   const drugs = drugRes.status === 'fulfilled' ? drugRes.value : null;
@@ -54,28 +55,35 @@ export default async function DashboardPage({ searchParams }: PageProps) {
       endpoint: 'POST api/organize/OrgList',
       status: orgRes.status,
       detail: orgRes.status === 'rejected' ? String(orgRes.reason) : `${orgRes.value.length} tổ chức`,
-      unlock: 'Cần nối token dịch vụ His.NextJS cho endpoint này.',
+      unlock: 'Đã nối JWT dịch vụ His.NextJS qua AuthCenter (dot-160); nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.',
     },
     {
       name: 'Khoa / Phòng',
       endpoint: 'POST api/organize/GetsysDepartList',
       status: deptRes.status,
       detail: deptRes.status === 'rejected' ? String(deptRes.reason) : `${deptRes.value.length} khoa`,
-      unlock: 'Cần nối token dịch vụ His.NextJS cho endpoint này.',
+      unlock: 'Đã nối JWT dịch vụ His.NextJS qua AuthCenter (dot-160); nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.',
     },
     {
       name: 'Người dùng',
       endpoint: 'POST api/sysuser/GetSysUserPage',
       status: userRes.status,
       detail: userRes.status === 'rejected' ? String(userRes.reason) : `${userRes.value.total} người dùng`,
-      unlock: 'Cần nối token dịch vụ His.NextJS cho endpoint này.',
+      unlock: 'Đã nối JWT dịch vụ His.NextJS qua AuthCenter (dot-160); nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.',
     },
     {
       name: 'Menu theo vai trò',
       endpoint: 'POST api/system/GetMenuList',
       status: menuRes.status,
       detail: menuRes.status === 'rejected' ? String(menuRes.reason) : `${menuRes.value.length} node`,
-      unlock: 'Cần nối token dịch vụ His.NextJS cho endpoint này.',
+      unlock: 'Đã nối JWT dịch vụ His.NextJS qua AuthCenter (dot-160); nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.',
+    },
+    {
+      name: 'Ứng dụng đã đăng ký',
+      endpoint: 'POST api/system/GetRegAppList',
+      status: appsRes.status,
+      detail: appsRes.status === 'rejected' ? String(appsRes.reason) : `${appsRes.value.length} ứng dụng`,
+      unlock: 'Đã nối JWT dịch vụ His.NextJS qua AuthCenter (dot-160); nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.',
     },
   ];
   const blockedCount = gated.filter((g) => g.status === 'rejected').length;
@@ -96,14 +104,14 @@ export default async function DashboardPage({ searchParams }: PageProps) {
         <p className="mt-1 text-sm text-slate-600">
           Xin chào <strong>{operator.userName ?? operator.userCode ?? ''}</strong>
           {operator.userCode ? ` (${operator.userCode})` : ''} — dữ liệu thật từ BaseAPI .NET qua BFF.
-          Vai trò/khoa chưa hiển thị được vì `BuildLoginStatusOpr` cần JWT (BLOCKED-JWT).
+          Menu theo vai trò lấy qua `BuildLoginStatusOpr` + `GetMenuList` bằng JWT dịch vụ His.NextJS (dot-160).
         </p>
       </header>
 
       {blockedCount > 0 ? (
         <div className="mb-6" data-testid="jwt-blocked-banner">
-          <AppAlert tone="danger" title={`Chưa kết nối được — ${blockedCount}/4 endpoint cần JWT đang chặn (BLOCKED-JWT)`}>
-            BaseAPI yêu cầu JWT Bearer cho các endpoint có phân quyền; Trang chủ chưa nối token dịch vụ cho các endpoint này (AuthCenter 8015/8016 và credential app nội bộ đã có). Các mô-đun QC bên dưới vì vậy
+          <AppAlert tone="danger" title={`Chưa kết nối được — ${blockedCount}/5 endpoint chưa kết nối được`}>
+            BaseAPI yêu cầu JWT Bearer cho các endpoint có phân quyền; Trang chủ đã nối JWT dịch vụ His.NextJS qua AuthCenter (dot-160); lỗi còn lại là lỗi kết nối/backend thật. Các mô-đun QC bên dưới vì vậy
             chưa có dữ liệu thật — xem chi tiết ở từng trang.
           </AppAlert>
         </div>
@@ -149,7 +157,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
               {
                 key: 'status',
                 header: 'Trạng thái',
-                render: (r) => (r.status === 'fulfilled' ? 'Kết nối được' : 'Chưa kết nối được — chưa nối token dịch vụ ở trang chủ'),
+                render: (r) => (r.status === 'fulfilled' ? 'Kết nối được' : 'Chưa kết nối được — xem lỗi chi tiết'),
               },
               { key: 'detail', header: 'Chi tiết', render: (r) => r.detail },
             ]}

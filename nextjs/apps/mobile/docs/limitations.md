@@ -2,10 +2,12 @@
 
 ## Blocker (cần user quyết — không tự mở)
 
-1. **BLOCKED-JWT (chính):** mọi dữ liệu có phân quyền + toàn bộ nghiệp vụ 9 mô-đun
-   cần JWT BaseAPI / token AuthCenter. Cần user quyết credential app nội bộ +
-   chạy lại AuthCenter (8015/8016) + quyết auth mobile/F-API-01 (plan §7-Q4).
-   App không tự mint JWT, không đoán credential, không nhúng client secret.
+1. **BLOCKED-MOBILE-TOKEN (chính):** dữ liệu có phân quyền gọi thẳng từ app vẫn
+   401 vì app chưa có token riêng. JWT web đã mở qua BFF máy chủ (svc-nextjs +
+   AuthCenter GetAppToken, AppId His.NextJS, từ 2026-12-13) nhưng secret không
+   được nhúng vào client và BFF đòi cookie phiên SSO. Cần quyết auth
+   mobile/F-API-01 (plan §7-Q4). App không tự mint JWT, không nhúng secret.
+   Phần đọc được đã nối: CheckPwd, thuốc AllowAnonymous, Sett.API tokenless.
 2. **BLOCKED-NO-API:** dữ liệu PDS/Herp/MRMS/OR nằm ở DB nội bộ, chỉ web .NET
    đang shed đọc được, API riêng không có endpoint — cần chạy lại web/API .NET
    (quyết RAM/shed) hoặc thêm endpoint.

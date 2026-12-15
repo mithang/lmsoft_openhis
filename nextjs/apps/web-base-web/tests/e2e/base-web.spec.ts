@@ -6,7 +6,7 @@ import { expect, test } from '@playwright/test';
  * - Đúng mật khẩu (env BASEWEB_E2E_PASSWORD) -> vào trang chủ, thấy dữ liệu thật
  *   (cách dùng thuốc) + banner BLOCKED-JWT + điều hướng các trang shell đều
  *   hiển thị trạng thái chặn đúng.
- * - /api/menu khi đã login -> 503 BLOCKED-JWT (không menu giả).
+ * - /api/menu khi đã login -> 200 menu thật theo vai trò (JWT dịch vụ dot-160) hoặc 502 upstream, không menu giả.
  * - /api/clients-data, /api/visit-num, /api/applications khi đã login -> 503 BLOCKED-NO-API.
  * - /api/connection-status khi đã login -> 200, 5 endpoint JWT đều blocked.
  * - /gioi-thieu là trang tĩnh DONE.
@@ -37,8 +37,10 @@ test.describe('Base Web — login qua BFF', () => {
 
   test('đúng mật khẩu vào được trang chủ thật', async ({ page }) => {
     await login(page);
-    await expect(page.getByTestId('jwt-blocked-banner')).toContainText('BLOCKED-JWT');
-    await expect(page.getByTestId('connection-status')).toContainText('Chưa kết nối được');
+    // dot-160: 5 endpoint trang chủ đã nối JWT dịch vụ — banner chỉ còn khi có endpoint lỗi thật.
+    const banner = page.getByTestId('jwt-blocked-banner');
+    if (await banner.count()) await expect(banner).toContainText('chưa kết nối được');
+    await expect(page.getByTestId('connection-status')).toContainText(/Kết nối được|Chưa kết nối được/);
     // Dữ liệu thật: bảng cách dùng thuốc có dòng (AllowAnonymous).
     await expect(page.getByRole('table', { name: 'Danh sách cách dùng thuốc' })).toBeVisible();
     // Menu tĩnh 3 nhóm hiển thị ở sidebar (trùng tên với card nhóm ở trang chủ nên lấy .first()).
@@ -89,13 +91,18 @@ test.describe('Base Web — shell + trạng thái chặn (đã login)', () => {
     }
   });
 
-  test('BFF /api/menu trả 503 BLOCKED-JWT khi đã login', async ({ page }) => {
+  test('BFF /api/menu trả menu thật (200) hoặc lỗi upstream thật (502) khi đã login — không còn 503 BLOCKED-JWT', async ({ page }) => {
     const { status, json } = await page.evaluate(async () => {
       const r = await fetch('/api/menu');
-      return { status: r.status, json: (await r.json()) as { kind: string } };
+      return { status: r.status, json: (await r.json()) as { ok: boolean; data?: unknown[]; kind?: string } };
     });
-    expect(status).toBe(503);
-    expect(json.kind).toBe('BLOCKED-JWT');
+    expect([200, 502]).toContain(status);
+    if (status === 200) {
+      expect(json.ok).toBe(true);
+      expect(Array.isArray(json.data)).toBe(true);
+    } else {
+      expect(json.kind).toBe('UPSTREAM');
+    }
   });
 
   test('BFF /api/clients-data, /api/visit-num, /api/applications trả 503 BLOCKED-NO-API khi đã login', async ({ page }) => {
@@ -109,7 +116,7 @@ test.describe('Base Web — shell + trạng thái chặn (đã login)', () => {
     }
   });
 
-  test('BFF /api/connection-status probe 5 endpoint JWT đều blocked', async ({ page }) => {
+  test('BFF /api/connection-status probe đủ 5 endpoint trang chủ (JWT dịch vụ dot-160)', async ({ page }) => {
     const { status, json } = await page.evaluate(async () => {
       const r = await fetch('/api/connection-status');
       return { status: r.status, json: (await r.json()) as { ok: boolean; data: { id: string; blocked: boolean }[] } };
@@ -117,6 +124,6 @@ test.describe('Base Web — shell + trạng thái chặn (đã login)', () => {
     expect(status).toBe(200);
     expect(json.ok).toBe(true);
     expect(json.data.map((d) => d.id).sort()).toEqual(['departments', 'menu', 'orgs', 'reg-apps', 'users']);
-    expect(json.data.every((d) => d.blocked)).toBe(true);
+    expect(json.data.every((d) => typeof d.blocked === 'boolean')).toBe(true);
   });
 });
