@@ -26,17 +26,18 @@ namespace Newtouch.Repository
         /// <returns></returns>
         public List<SysMedicineProfitLossReasonEntity> GetLossProfitReasonListByType(string sylx)
         {
-            List<SysMedicineProfitLossReasonEntity> list = null;
-            string sylxstr = sylx + ",-1";
+            // dot-149: entity map xt_ksbysyyy (không tồn tại ở DB demo nào) trong
+            // khi SQL gốc ngay dưới (GetPagintionList) đọc xt_ypsyyy và bảng thật
+            // nằm ở DB PDS (cột khớp entity, có dữ liệu). Đọc cross-DB đúng bảng
+            // thật thay vì lỗi Invalid object name trên demo.
+            var sql = "SELECT [syyyId],[syyy],[sybz],[zt],[px],[CreatorCode],[CreateTime],[LastModifyTime],[LastModifierCode] FROM "
+                + DbConfigHelper.DbNames.Name("PdsDb", "NewtouchHIS_PDS") + ".[dbo].[xt_ypsyyy](nolock) WHERE zt='1'";
             if (!string.IsNullOrEmpty(sylx))
             {
-                list = this.IQueryable().Where(a => new[] { sylx, "-1" }.Contains(a.sybz) && a.zt == "1").ToList();
+                return this.SqlQuery(sql + " AND sybz IN (@sylx,'-1')",
+                    new SqlSugar.SugarParameter("@sylx", sylx));
             }
-            else
-            {
-                list = this.IQueryable().Where(a => a.zt == "1").ToList();
-            }
-            return list;
+            return this.SqlQuery(sql);
         }
 
         /// <summary>
@@ -47,7 +48,7 @@ namespace Newtouch.Repository
         /// <returns></returns>
         public IList<SysMedicineProfitLossReasonEntity> GetPagintionList(Pagination pagination, string keyword)
         {
-            var sql = new StringBuilder(@"
+            var sql = new StringBuilder(string.Format(@"
             SELECT [syyyId]
                   ,[syyy]
                   ,[sybz]
@@ -57,8 +58,8 @@ namespace Newtouch.Repository
                   ,[CreateTime]
                   ,[LastModifyTime]
                   ,[LastModifierCode]
-              FROM [xt_ypsyyy](nolock) where 1=1
-            ");
+              FROM {0}.[dbo].[xt_ypsyyy](nolock) where 1=1
+            ", DbConfigHelper.DbNames.Name("PdsDb", "NewtouchHIS_PDS")));
             var pars = new List<DbParameter>();
             if (!string.IsNullOrWhiteSpace(keyword))
             {

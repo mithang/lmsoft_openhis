@@ -217,12 +217,27 @@ export function publicInpatientBaseInfo(row: InpatientBaseInfo): Omit<InpatientB
 }
 
 /** dot-148: gọi domain gốc CIS qua CisController.Invoke (token svc-nextjs, envelope gốc). */
-export async function invokeCis(service: string, method: string, args: Record<string, unknown>): Promise<unknown> {
+export interface CisOperatorIdentity {
+  account?: string; userId?: string; userName?: string;
+  rygh?: string; departmentCode?: string; organizeId?: string;
+}
+
+export async function invokeCis(
+  service: string, method: string, args: Record<string, unknown>,
+  operator?: CisOperatorIdentity,
+): Promise<unknown> {
   const token = await getCisToken();
   const res = await fetch(`${cisApiUrl()}/api/Cis/Invoke`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ Token: token, TokenType: CIS_TOKEN_TYPE, Timestamp: formatCisTimestamp(), Service: service, Method: method, Args: args }),
+    body: JSON.stringify({
+      Token: token, TokenType: CIS_TOKEN_TYPE, Timestamp: formatCisTimestamp(),
+      Service: service, Method: method, Args: args,
+      // dot-149: identity người dùng thật từ session BFF (server-to-server).
+      OperatorAccount: operator?.account, OperatorUserId: operator?.userId,
+      OperatorUserName: operator?.userName, OperatorRygh: operator?.rygh,
+      OperatorDepartmentCode: operator?.departmentCode, OperatorOrganizeId: operator?.organizeId,
+    }),
     cache: 'no-store',
   });
   const json = (await res.json()) as { code?: number; sub_msg?: string; data?: unknown };
