@@ -1,34 +1,24 @@
 import { Shell } from '@/components/Shell';
-import { BlockedActionForm } from '@/components/BlockedActionForm';
-import { BlockedPanel } from '@/components/BlockedPanel';
+import { SettParityPanel } from '@/components/SettParityPanel';
 import { requireOperator } from '@/lib/require-operator';
 
 export const dynamic = 'force-dynamic';
 
-/**
- * /drg — Tải lên DRG / JG.
- * Gốc .NET: DRGUploadController.
- */
+/** dot-156 Sett phần 3 — dữ liệu/ghi thật qua Sett.API /api/Parity (allowlist 98). */
 export default async function Page() {
   const operator = await requireOperator();
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
-      <h1 className="text-2xl font-bold text-slate-900">Tải lên DRG / JG</h1>
-      <p className="mt-1 text-sm text-slate-600">Tải dữ liệu DRG / JG lên bảo hiểm (DRGUpload / JGUpload / DRGTradUpload).</p>
-      <BlockedPanel
-        kind="BLOCKED-NO-API"
-        title="Chưa tải được dữ liệu"
-        endpoint="DB Sett nội bộ — DRGUpload (tải lên DRG) (chỉ Sett Web 5221 đọc được)"
-        unlock="Chạy lại Sett Web 5221 (quyết RAM/shed) hoặc thêm endpoint viện phí vào Sett.API 7002."
-      />
-      <BlockedActionForm
-        fields={[{"name": "zyh", "label": "Số nội trú (zyh)", "type": "text"}, {"name": "kssj", "label": "Từ ngày (kssj)", "type": "date"}, {"name": "jssj", "label": "Đến ngày (jssj)", "type": "date"}, {"name": "scqk", "label": "Trạng thái tải lên (scqk)", "type": "text"}, {"name": "tradiNumber", "label": "Số giao dịch (tradiNumber)", "type": "text"}]}
-        submitLabel="Tra cứu để tải lên"
-        kind="BLOCKED-NO-API"
-        endpoint="DB Sett nội bộ — DRGUpload (tải lên DRG) (chỉ Sett Web 5221 đọc được)"
-        unlock="Chạy lại Sett Web 5221 (quyết RAM/shed) hoặc thêm endpoint viện phí vào Sett.API 7002."
-        hint="Form nhập đúng tên field gốc .NET; submit chỉ hiển thị trạng thái chặn thật, không gửi dữ liệu đi đâu."
-      />
+      <h1 className="text-2xl font-bold text-slate-900">DRG / JG — danh sách upload</h1>
+      <p className="mt-1 text-sm text-slate-600">DRGUpload gốc: đọc danh sách drg_upload thật. Upload DRG/JG/BHYT gốc stub/thiếu tích hợp cơ quan giám định — nút upload trả lỗi rõ, không giả lập.</p>
+      <SettParityPanel sections={[
+        { title: 'Danh sách DRG đã upload', action: 'DRG_GetUploadList', autoLoad: true,
+          fields: [{ name: 'keyword', label: 'Từ khóa (zyh/tên)' }],
+          columns: [{ key: 'zyh', label: 'Số nội trú' }, { key: 'brxm', label: 'Họ tên' }, { key: 'ksmc', label: 'Khoa' }, { key: 'ysmc', label: 'Bác sĩ' }, { key: 'jsqd_scrq', label: 'Ngày upload' }] },
+        { title: 'Upload DRG (gốc stub)', action: 'DRG_Upload',
+          fields: [{ name: 'zyh', label: 'Số nội trú (zyh)' }],
+          columns: [{ key: 'zyh', label: 'Số nội trú' }], submitLabel: 'Upload DRG' },
+      ]} />
     </Shell>
   );
 }

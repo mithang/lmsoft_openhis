@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { SETT_PARITY_ACTIONS, sanitizeParityParams } from '@/lib/sett-parity';
 
-describe('sett parity allowlist (dot-154+155)', () => {
-  it('có đúng 47 action, không trùng', () => {
-    expect(SETT_PARITY_ACTIONS).toHaveLength(47);
-    expect(new Set(SETT_PARITY_ACTIONS).size).toBe(47);
+describe('sett parity allowlist (dot-154+155+156)', () => {
+  it('có đúng 98 action, không trùng', () => {
+    expect(SETT_PARITY_ACTIONS).toHaveLength(98);
+    expect(new Set(SETT_PARITY_ACTIONS).size).toBe(98);
   });
   it('gồm các luồng chính đăng ký/thu ngân/nhập viện/tạm ứng/quyết toán', () => {
     for (const a of [
@@ -20,6 +20,15 @@ describe('sett parity allowlist (dot-154+155)', () => {
       'DaySettle_SaveOutpatientDaySettle',
       'Report_GetRevenueByDay',
       'SystemManage_GetCatalogList',
+      'PatientCenter_GetFeeInfoGridList',
+      'HospiterRes_SubmitCard',
+      'KPI_MedicalOrg_SubmitConfig',
+      'CommercialInsurance_SubmitForm',
+      'MedicalInsurance_SelectFilingList',
+      'FeeConfirm_GetFeeList',
+      'SystemManage_SubmitCatalog',
+      'DeanInquiry_GetDailySummary',
+      'DRG_Upload',
     ]) {
       expect(SETT_PARITY_ACTIONS).toContain(a);
     }

@@ -1,34 +1,30 @@
 import { Shell } from '@/components/Shell';
-import { BlockedActionForm } from '@/components/BlockedActionForm';
-import { BlockedPanel } from '@/components/BlockedPanel';
+import { SettParityPanel } from '@/components/SettParityPanel';
 import { requireOperator } from '@/lib/require-operator';
 
 export const dynamic = 'force-dynamic';
 
-/**
- * /bao-hiem — Bảo hiểm thương mại.
- * Gốc .NET: CommercialInsuranceController.
- */
+/** dot-156 Sett phần 3 — dữ liệu/ghi thật qua Sett.API /api/Parity (allowlist 98). */
 export default async function Page() {
   const operator = await requireOperator();
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Bảo hiểm thương mại</h1>
-      <p className="mt-1 text-sm text-slate-600">Hồ sơ bảo hiểm thương mại, đăng ký bảo hiểm (CommercialInsurance / CommercialInsuranceFiling).</p>
-      <BlockedPanel
-        kind="BLOCKED-NO-API"
-        title="Chưa tải được dữ liệu"
-        endpoint="DB Sett nội bộ — CommercialInsurance (bảo hiểm thương mại) (chỉ Sett Web 5221 đọc được)"
-        unlock="Chạy lại Sett Web 5221 (quyết RAM/shed) hoặc thêm endpoint viện phí vào Sett.API 7002."
-      />
-      <BlockedActionForm
-        fields={[{"name": "engName", "label": "Tên tiếng Anh (engName)", "type": "text"}, {"name": "code", "label": "Mã (code)", "type": "text"}, {"name": "sbbabId", "label": "Mã hồ sơ (sbbabId)", "type": "text"}]}
-        submitLabel="Tra cứu"
-        kind="BLOCKED-NO-API"
-        endpoint="DB Sett nội bộ — CommercialInsurance (bảo hiểm thương mại) (chỉ Sett Web 5221 đọc được)"
-        unlock="Chạy lại Sett Web 5221 (quyết RAM/shed) hoặc thêm endpoint viện phí vào Sett.API 7002."
-        hint="Form nhập đúng tên field gốc .NET; submit chỉ hiển thị trạng thái chặn thật, không gửi dữ liệu đi đâu."
-      />
+      <p className="mt-1 text-sm text-slate-600">CommercialInsurance/Filing gốc: danh mục bảo hiểm thương mại (xt_sybx) và hồ sơ đăng ký (xt_sbbab) — thêm/xóa mềm thật.</p>
+      <SettParityPanel sections={[
+        { title: 'Danh mục bảo hiểm thương mại', action: 'CommercialInsurance_GetListJson', autoLoad: true,
+          fields: [{ name: 'keyword', label: 'Từ khóa (mã/tên)' }],
+          columns: [{ key: 'bxCode', label: 'Mã' }, { key: 'Name', label: 'Tên' }, { key: 'EnglishName', label: 'Tên tiếng Anh' }, { key: 'bxbl', label: 'Tỷ lệ' }], rowAction: { label: 'Xóa', action: 'CommercialInsurance_DeleteForm', paramKey: 'Id', rowKey: 'Id', confirm: 'Xóa bảo hiểm này?' } },
+        { title: 'Thêm bảo hiểm thương mại', action: 'CommercialInsurance_SubmitForm',
+          fields: [{ name: 'bxCode', label: 'Mã (bxCode)' }, { name: 'Name', label: 'Tên' }, { name: 'EnglishName', label: 'Tên tiếng Anh' }, { name: 'bxbl', label: 'Tỷ lệ (bxbl)' }],
+          columns: [{ key: 'bxCode', label: 'Mã' }], submitLabel: 'Thêm', confirm: 'Thêm bảo hiểm thương mại?' },
+        { title: 'Hồ sơ bảo hiểm thương mại', action: 'CommercialInsuranceFiling_SelectList', autoLoad: true,
+          fields: [{ name: 'keyword', label: 'Từ khóa (tên/mã BN/mã BH)' }],
+          columns: [{ key: 'patId', label: 'Mã BN' }, { key: 'xm', label: 'Họ tên' }, { key: 'bxCode', label: 'Mã BH' }, { key: 'bxName', label: 'Tên BH' }, { key: 'ksrq', label: 'Từ ngày' }, { key: 'jsrq', label: 'Đến ngày' }], rowAction: { label: 'Xóa hồ sơ', action: 'CommercialInsuranceFiling_DeleteForm', paramKey: 'id', rowKey: 'id', confirm: 'Xóa hồ sơ này?' } },
+        { title: 'Đăng ký hồ sơ', action: 'CommercialInsuranceFiling_SubmitForm',
+          fields: [{ name: 'patId', label: 'Mã BN (patId)' }, { name: 'bxCode', label: 'Mã BH (bxCode)' }, { name: 'ksrq', label: 'Từ ngày', type: 'date' }, { name: 'jsrq', label: 'Đến ngày', type: 'date' }],
+          columns: [{ key: 'patId', label: 'Mã BN' }], submitLabel: 'Đăng ký', confirm: 'Đăng ký hồ sơ bảo hiểm?' },
+      ]} />
     </Shell>
   );
 }
