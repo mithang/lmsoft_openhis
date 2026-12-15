@@ -1,0 +1,211 @@
+'use client';
+
+import { useCallback, useEffect, useState } from 'react';
+
+/**
+ * dot-154: panel dùng chung cho các trang Sett parity — gọi BFF
+ * /api/sett/parity (allowlist 27 action, session bắt buộc), hiển thị dữ liệu
+ * thật Sett.API trả về đúng tên cột gốc. Không mock, không nút giả: mọi nút
+ * đều gọi action thật; ghi có xác nhận trước khi gửi.
+ */
+export interface ParityField {
+  name: string;
+  label: string;
+  type?: 'text' | 'number' | 'date';
+  defaultValue?: string;
+  placeholder?: string;
+}
+export interface ParityColumn {
+  key: string;
+  label: string;
+}
+export interface ParitySection {
+  title: string;
+  action: string;
+  fields?: ParityField[];
+  columns: ParityColumn[];
+  submitLabel?: string;
+  autoLoad?: boolean;
+  confirm?: string;
+  rowAction?: { label: string; action: string; paramKey: string; rowKey: string; confirm: string };
+}
+
+type Row = Record<string, unknown>;
+
+function toRows(data: unknown): { rows: Row[]; records: number | null } {
+  if (Array.isArray(data)) return { rows: data as Row[], records: data.length };
+  if (data && typeof data === 'object') {
+    const obj = data as Record<string, unknown>;
+    if (Array.isArray(obj.rows)) {
+      return { rows: obj.rows as Row[], records: typeof obj.records === 'number' ? obj.records : obj.rows.length };
+    }
+    return { rows: [obj], records: 1 };
+  }
+  return { rows: [], records: 0 };
+}
+
+function cell(v: unknown): string {
+  if (v === null || v === undefined) return '';
+  if (typeof v === 'object') return JSON.stringify(v);
+  return String(v);
+}
+
+async function callParity(action: string, params: Record<string, unknown>) {
+  const res = await fetch('/api/sett/parity', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ action, params }),
+  });
+  const json = (await res.json()) as { ok: boolean; data?: unknown; msg?: string; error?: string };
+  if (!json.ok) throw new Error(json.error ?? 'Không tải được dữ liệu');
+  return json;
+}
+
+function Section({ section }: { section: ParitySection }) {
+  const [values, setValues] = useState<Record<string, string>>(() =>
+    Object.fromEntries((section.fields ?? []).map((f) => [f.name, f.defaultValue ?? ''])),
+  );
+  const [rows, setRows] = useState<Row[] | null>(null);
+  const [records, setRecords] = useState<number | null>(null);
+  const [msg, setMsg] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
+
+  const run = useCallback(
+    async (params: Record<string, unknown>) => {
+      setLoading(true);
+      setError(null);
+      try {
+        const json = await callParity(section.action, params);
+        const parsed = toRows(json.data);
+        setRows(parsed.rows);
+        setRecords(parsed.records);
+        setMsg(json.msg || null);
+      } catch (e) {
+        setError(e instanceof Error ? e.message : 'Lỗi không xác định');
+        setRows(null);
+      } finally {
+        setLoading(false);
+      }
+    },
+    [section.action],
+  );
+
+  useEffect(() => {
+    if (section.autoLoad) void run(values);
+  }, [section.autoLoad]);
+
+  async function onSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    if (section.confirm && !window.confirm(section.confirm)) return;
+    await run(values);
+  }
+
+  async function onRowAction(row: Row) {
+    if (!section.rowAction) return;
+    if (!window.confirm(section.rowAction.confirm)) return;
+    setLoading(true);
+    setError(null);
+    try {
+      const json = await callParity(section.rowAction.action, {
+        [section.rowAction.paramKey]: row[section.rowAction.rowKey],
+      });
+      setMsg(json.msg || 'Đã thực hiện');
+      await run(values);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Lỗi không xác định');
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  return (
+    <section className="mt-6 rounded-md border border-slate-200 bg-white p-4">
+      <h2 className="text-lg font-semibold text-slate-900">{section.title}</h2>
+      <form onSubmit={onSubmit} className="mt-3 flex flex-wrap items-end gap-3">
+        {(section.fields ?? []).map((f) => (
+          <label key={f.name} className="flex min-w-[160px] flex-1 flex-col gap-1 text-sm font-medium text-slate-800">
+            {f.label}
+            <input
+              type={f.type ?? 'text'}
+              value={values[f.name] ?? ''}
+              placeholder={f.placeholder}
+              onChange={(e) => setValues((v) => ({ ...v, [f.name]: e.target.value }))}
+              className="min-h-[44px] rounded-md border border-slate-300 px-3 text-base outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-600"
+            />
+          </label>
+        ))}
+        <button
+          type="submit"
+          disabled={loading}
+          className="min-h-[44px] rounded-md bg-teal-700 px-4 font-medium text-white disabled:opacity-60"
+        >
+          {loading ? 'Đang xử lý…' : (section.submitLabel ?? 'Tra cứu')}
+        </button>
+      </form>
+      {msg ? <p className="mt-3 text-sm text-teal-800">{msg}</p> : null}
+      {error ? (
+        <p role="alert" className="mt-3 rounded-md bg-red-50 p-3 text-sm text-red-800">
+          {error}
+        </p>
+      ) : null}
+      {rows !== null ? (
+        <div className="mt-3">
+          <p className="text-sm text-slate-600">
+            {records !== null ? `Tổng số bản ghi: ${records}` : ''}
+            {rows.length === 0 ? ' — không có dữ liệu khớp (kết quả thật từ Sett.API).' : ''}
+          </p>
+          {rows.length > 0 ? (
+            <div className="mt-2 overflow-x-auto">
+              <table className="min-w-full border-collapse text-sm">
+                <thead>
+                  <tr>
+                    {section.columns.map((c) => (
+                      <th key={c.key} className="border-b border-slate-200 px-2 py-2 text-left font-semibold text-slate-800">
+                        {c.label}
+                      </th>
+                    ))}
+                    {section.rowAction ? <th className="border-b border-slate-200 px-2 py-2 text-left">Thao tác</th> : null}
+                  </tr>
+                </thead>
+                <tbody>
+                  {rows.map((row, i) => (
+                    <tr key={i} className="odd:bg-slate-50">
+                      {section.columns.map((c) => (
+                        <td key={c.key} className="whitespace-nowrap px-2 py-2 text-slate-800">
+                          {cell(row[c.key])}
+                        </td>
+                      ))}
+                      {section.rowAction ? (
+                        <td className="px-2 py-2">
+                          <button
+                            type="button"
+                            disabled={loading}
+                            onClick={() => void onRowAction(row)}
+                            className="min-h-[36px] rounded-md border border-red-300 px-3 text-red-700 disabled:opacity-60"
+                          >
+                            {section.rowAction.label}
+                          </button>
+                        </td>
+                      ) : null}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : null}
+        </div>
+      ) : null}
+    </section>
+  );
+}
+
+export function SettParityPanel({ sections }: { sections: ParitySection[] }) {
+  return (
+    <div>
+      {sections.map((s) => (
+        <Section key={s.title + s.action} section={s} />
+      ))}
+    </div>
+  );
+}

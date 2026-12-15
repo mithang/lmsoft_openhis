@@ -1,0 +1,53 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { getSession, SESSION_COOKIE } from '@/lib/session';
+import {
+  SETT_PARITY_ACTIONS,
+  callSettParity,
+  type SettParityAction,
+} from '@/lib/sett-parity';
+
+/**
+ * POST /api/sett/parity {action, params} — dot-154 Sett parity phần 1.
+ * Bắt buộc session; action ngoài allowlist 27 endpoint -> 403.
+ * OrganizeId/operator lấy từ session, params client không override được.
+ */
+export async function POST(req: NextRequest) {
+  const operator = getSession(req.cookies.get(SESSION_COOKIE)?.value);
+  if (!operator) {
+    return NextResponse.json({ ok: false, error: 'Phiên đăng nhập không hợp lệ' }, { status: 401 });
+  }
+  let body: { action?: unknown; params?: unknown };
+  try {
+    body = (await req.json()) as { action?: unknown; params?: unknown };
+  } catch {
+    return NextResponse.json({ ok: false, error: 'Body JSON không hợp lệ' }, { status: 400 });
+  }
+  const action = typeof body.action === 'string' ? body.action : '';
+  if (!(SETT_PARITY_ACTIONS as readonly string[]).includes(action)) {
+    return NextResponse.json({ ok: false, error: 'Action ngoài allowlist parity' }, { status: 403 });
+  }
+  const params =
+    body.params && typeof body.params === 'object' && !Array.isArray(body.params)
+      ? (body.params as Record<string, unknown>)
+      : {};
+  try {
+    const result = await callSettParity(
+      operator.topOrganizeId ?? '',
+      operator.userCode ?? '',
+      action as SettParityAction,
+      params,
+    );
+    if (result.code !== 10000) {
+      return NextResponse.json(
+        { ok: false, error: result.msg || `Sett.API trả code ${result.code}`, code: result.code },
+        { status: 502 },
+      );
+    }
+    return NextResponse.json({ ok: true, data: result.data, msg: result.msg });
+  } catch (e) {
+    return NextResponse.json(
+      { ok: false, error: e instanceof Error ? e.message : 'Lỗi máy chủ' },
+      { status: 502 },
+    );
+  }
+}

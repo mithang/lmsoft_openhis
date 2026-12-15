@@ -1,34 +1,24 @@
 import { Shell } from '@/components/Shell';
-import { BlockedActionForm } from '@/components/BlockedActionForm';
-import { BlockedPanel } from '@/components/BlockedPanel';
+import { SettParityPanel } from '@/components/SettParityPanel';
 import { requireOperator } from '@/lib/require-operator';
 
 export const dynamic = 'force-dynamic';
 
-/**
- * /quyet-toan-ngoai-tru — Quyết toán ngoại trú.
- * Gốc .NET: OutpatientAccountingController.
- */
+/** dot-154 Sett parity phần 1 — dữ liệu/ghi thật qua Sett.API /api/Parity. */
 export default async function Page() {
   const operator = await requireOperator();
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Quyết toán ngoại trú</h1>
-      <p className="mt-1 text-sm text-slate-600">Quyết toán / đối soát thu phí ngoại trú theo ngày (OutpatientAccounting).</p>
-      <BlockedPanel
-        kind="BLOCKED-NO-API"
-        title="Chưa tải được dữ liệu"
-        endpoint="DB Sett nội bộ — OutpatientAccounting (quyết toán ngoại trú) (chỉ Sett Web 5221 đọc được)"
-        unlock="Chạy lại Sett Web 5221 (quyết RAM/shed) hoặc thêm endpoint viện phí vào Sett.API 7002."
-      />
-      <BlockedActionForm
-        fields={[{"name": "ksrq", "label": "Từ ngày (ksrq)", "type": "date"}, {"name": "jsrq", "label": "Đến ngày (jsrq)", "type": "date"}, {"name": "jzzt", "label": "Trạng thái quyết toán (jzzt)", "type": "text"}]}
-        submitLabel="Quyết toán"
-        kind="BLOCKED-NO-API"
-        endpoint="DB Sett nội bộ — OutpatientAccounting (quyết toán ngoại trú) (chỉ Sett Web 5221 đọc được)"
-        unlock="Chạy lại Sett Web 5221 (quyết RAM/shed) hoặc thêm endpoint viện phí vào Sett.API 7002."
-        hint="Form nhập đúng tên field gốc .NET; submit chỉ hiển thị trạng thái chặn thật, không gửi dữ liệu đi đâu."
-      />
+      <p className="mt-1 text-sm text-slate-600">Đối soát quyết toán ngoại trú thật từ mz_js theo ngày/từ khóa.</p>
+      <SettParityPanel sections={[
+        { title: 'Danh sách quyết toán ngoại trú', action: 'OutpatCharge_GetpatientAccountList', autoLoad: true,
+          fields: [{ name: 'kh', label: 'Từ khóa (tên/blh/jsnm)' }, { name: 'kssj', label: 'Từ ngày', type: 'date' }, { name: 'jssj', label: 'Đến ngày', type: 'date' }],
+          columns: [{ key: 'jsnm', label: 'jsnm' }, { key: 'xm', label: 'Họ tên' }, { key: 'blh', label: 'Số bệnh án' }, { key: 'zje', label: 'Tổng tiền' }, { key: 'zlfy', label: 'Phí điều trị' }, { key: 'zffy', label: 'Tự trả' }, { key: 'jzfy', label: 'BHYT trả' }, { key: 'xjzf', label: 'Tiền mặt' }, { key: 'fph', label: 'Số hóa đơn' }, { key: 'jszt', label: 'Trạng thái' }, { key: 'CreateTime', label: 'Ngày quyết toán' }] },
+        { title: 'Chi tiết quyết toán', action: 'OutpatCharge_GetOutpatientSettDetailGridJson',
+          fields: [{ name: 'jsnm', label: 'jsnm quyết toán', type: 'number' }],
+          columns: [{ key: 'jsmxnm', label: 'jsmxnm' }, { key: 'mxnm', label: 'mxnm' }, { key: 'sl', label: 'Số lượng' }, { key: 'jyje', label: 'Số tiền' }] },
+      ]} />
     </Shell>
   );
 }
