@@ -1,0 +1,108 @@
+import { z } from 'zod';
+
+/**
+ * Bệnh án EMR chỉ-đọc (dot-144 parity) — nối endpoint Manage 8016 sẵn có
+ * đúng action/controller gốc .NET EMR:
+ * - PatInfoController → MedicalBl/MedicalCenterPatInfo (danh sách BN nội trú)
+ * - PatInfo/Blctgl đọc chẩn đoán → MedicalBl/MedicalCenterDiaglist
+ * - Cây văn bản bệnh án → MedicalBl/MedicalCenterBlwsTree
+ * - MRHomePageController đọc trang bìa → MedicalHome/MedicalHomeRecord
+ * - MedRecordTemplateController đọc mẫu → MedicalBl/MedicalblmbRecord
+ * Probe-gate 2026-12-15: PatInfo 1 BN (zyh 01000), Diaglist 1, BlwsTree 7
+ * nút, mẫu 14; MedicalHomeRecord zyh 01000 trả 40004 (chưa có trang bìa
+ * BASY) — BFF trả rỗng trung thực, không bịa dữ liệu. Nội dung nguyên văn
+ * API trả (kể cả tiếng Trung trong tên văn bản/mẫu), không tự dịch/sửa.
+ */
+
+const nullableStr = z.string().nullable().optional();
+const nullableNum = z.number().nullable().optional();
+
+export const MedicalPatientSchema = z
+  .object({
+    DeptCode: nullableStr, DeptName: nullableStr, BedCode: nullableStr, BedName: nullableStr,
+    Xm: nullableStr, Sex: nullableStr, Age: nullableStr, Ryrq: nullableStr, Cyrq: nullableStr,
+    HealthCardNo: nullableStr, Zyh: nullableStr, Fylb: nullableStr, TotalFee: nullableNum,
+    RyysGh: nullableStr, Zyys: nullableStr, Zzys1: nullableStr, Zrys: nullableStr,
+    Sfzh: nullableStr, Csrq: nullableStr, Csd: nullableStr,
+    Lxrxm: nullableStr, Lxrdh: nullableStr, Lxrdz: nullableStr, Gzdwjdz: nullableStr,
+    Bazt: nullableStr, Ylzh: nullableStr, Sbkh: nullableStr,
+  })
+  .passthrough();
+export type MedicalPatient = z.infer<typeof MedicalPatientSchema>;
+
+export const MedDiagSchema = z
+  .object({
+    Zyh: nullableStr, ZdOrder: nullableStr, ZdType: nullableStr,
+    Zddm: nullableStr, Zdmc: nullableStr, Zdrq: nullableStr, Zdys: nullableStr,
+  })
+  .passthrough();
+export type MedDiag = z.infer<typeof MedDiagSchema>;
+
+export const MedRecordTreeSchema = z
+  .object({
+    Id: nullableStr, Blzt: z.union([z.string(), z.number()]).nullable().optional(), Blmc: nullableStr, ParentId: nullableStr,
+    Bllx: nullableStr, Zyh: nullableStr, BlId: nullableStr, MbId: nullableStr,
+    Doccode: nullableStr, Docname: nullableStr, Blrq: nullableStr, Mblj: nullableStr,
+    IsRoot: nullableStr,
+  })
+  .passthrough();
+export type MedRecordTreeNode = z.infer<typeof MedRecordTreeSchema>;
+
+export const BlmbRecordSchema = z
+  .object({
+    Id: nullableStr, OrganizeId: nullableStr, Mbbm: nullableStr, Mbmc: nullableStr,
+    BllxId: nullableStr, Bllxmc: nullableStr, Mblj: nullableStr, Bllx: nullableStr,
+  })
+  .passthrough();
+export type BlmbRecord = z.infer<typeof BlmbRecordSchema>;
+export const BlmbDataSchema = z.object({ blmbRecord: z.array(BlmbRecordSchema) }).passthrough();
+
+/** Trang bìa BASY — object tự do, hiển thị cặp trường/giá trị nguyên văn. */
+export const MedicalHomeSchema = z.record(z.string(), z.unknown());
+
+export const DEFAULT_ZYH = '01000';
+const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+export interface PatientQuery { ksrq: string; jsrq: string; srz: string; brbz: string }
+
+/** Mặc định khoảng rộng để thấy BN demo nhập viện 2024; user lọc lại được. */
+export function parsePatientQuery(params: URLSearchParams): PatientQuery | null {
+  const ksrq = params.get('ksrq') ?? '2020-01-01';
+  const jsrq = params.get('jsrq') ?? '2026-12-31';
+  if (!DATE_RE.test(ksrq) || !DATE_RE.test(jsrq) || ksrq > jsrq) return null;
+  return { ksrq, jsrq, srz: (params.get('srz') ?? '').trim(), brbz: (params.get('brbz') ?? '').trim() };
+}
+
+export function parseZyhQuery(params: URLSearchParams): { zyh: string } | null {
+  const zyh = (params.get('zyh') ?? DEFAULT_ZYH).trim();
+  if (!zyh || zyh.length > 32) return null;
+  return { zyh };
+}
+
+/** Lọc mẫu theo loại bệnh án (bllx) + từ khóa mã/tên mẫu, phía BFF. */
+export function filterTemplates(rows: BlmbRecord[], bllx: string, keyword: string): BlmbRecord[] {
+  const kw = keyword.trim().toLowerCase();
+  return rows.filter(
+    (r) =>
+      (!bllx || r.Bllx === bllx) &&
+      (!kw || [r.Mbbm, r.Mbmc, r.Bllxmc].some((v) => v?.toLowerCase().includes(kw))),
+  );
+}
+
+/** Nhóm cây văn bản: nút gốc kèm văn bản con thật (IsRoot=0, có BlId). */
+export function groupRecordTree(nodes: MedRecordTreeNode[]) {
+  const roots = nodes.filter((n) => n.IsRoot === '1');
+  const docs = nodes.filter((n) => n.IsRoot !== '1');
+  return { roots, docs };
+}
+
+export function sexLabel(sex: string | null | undefined): string {
+  if (sex === '1') return 'Nam';
+  if (sex === '2') return 'Nữ';
+  return sex ?? '';
+}
+
+export function cellText(v: unknown): string {
+  if (v === null || v === undefined || v === '') return '—';
+  return String(v);
+}
