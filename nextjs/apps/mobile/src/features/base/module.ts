@@ -14,11 +14,11 @@ export const baseModule: FeatureModule = {
   dotNetPort: 5233,
   apiPort: 5333,
   status: 'SHELL',
-  blockedKind: 'BLOCKED-JWT',
+  blockedKind: 'BLOCKED-MOBILE-TOKEN',
   summary:
     'Quản trị tổ chức, khoa/phòng, người dùng, vai trò, danh mục dùng chung — menu tĩnh 3 nhóm của Base Web (Quản trị hệ thống / Tổ chức / Dữ liệu cơ bản).',
   unlock:
-    'Cần JWT BaseAPI: user quyết credential app nội bộ + chạy lại AuthCenter (8015/8016); riêng GetMenuList còn cần BuildLoginStatusOpr để có vai trò.',
+    'JWT web đã mở qua BFF máy chủ; app mobile cần token riêng (quyết F-API-01), riêng GetMenuList còn cần BuildLoginStatusOpr để có vai trò.',
   actions: [
     'Xem tổ chức',
     'Xem khoa / phòng',

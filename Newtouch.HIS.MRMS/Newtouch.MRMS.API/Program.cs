@@ -51,7 +51,7 @@ else
 // password). Re-adding env vars last restores the normal precedence: env > files.
 builder.Configuration.AddEnvironmentVariables();
 
-builder.WebHost.UseUrls("http://127.0.0.1:5332");
+builder.WebHost.UseUrls(Environment.GetEnvironmentVariable("MRMS_API_URLS") ?? "http://127.0.0.1:5332"); // dot-160: temp port cho verify, mặc định prod
 
 builder.Services.AddLibLogging();
 

@@ -254,3 +254,42 @@ export function getStaffByDutyCode(dutyCode: string, keyword: string, organizeId
     organizeId,
   );
 }
+
+/** SysConfigEntity — Default/SysConfigList (dot-160, Sys_Config DB Newtouch_MRQC). */
+export const SysConfigSchema = z
+  .object({
+    Id: nullableStr,
+    OrganizeId: nullableStr,
+    Code: nullableStr,
+    Name: nullableStr,
+    Value: nullableStr,
+    Memo: nullableStr,
+    CreatorCode: nullableStr,
+    CreateTime: nullableStr,
+    LastModifierCode: nullableStr,
+    LastModifyTime: nullableStr,
+    zt: nullableStr,
+    px: nullableNum,
+  })
+  .passthrough();
+export type SysConfig = z.infer<typeof SysConfigSchema>;
+
+/** Default/SysConfigList — cấu hình hệ thống của tổ chức (zt='1', lọc keyword). */
+export function getSysConfigList(keyword: string, organizeId: string): Promise<SysConfig[]> {
+  return callQc('/api/Default/SysConfigList', { keyword }, z.array(SysConfigSchema) as unknown as z.ZodType<SysConfig[]>, organizeId);
+}
+
+/** Default/SysConfigSubmit — sửa Sys_Config.Value theo Code (đảo ngược được). */
+export function submitSysConfig(
+  code: string,
+  value: string,
+  userCode: string,
+  organizeId: string,
+): Promise<{ code: string; updated: number }> {
+  return callQc(
+    '/api/Default/SysConfigSubmit',
+    { code, value, userCode },
+    z.object({ code: z.string(), updated: z.number() }).passthrough() as unknown as z.ZodType<{ code: string; updated: number }>,
+    organizeId,
+  );
+}

@@ -105,7 +105,7 @@ export default function LoginScreen() {
       </Pressable>
 
       <BlockedBanner
-        kind="BLOCKED-JWT"
+        kind="BLOCKED-MOBILE-TOKEN"
         title="Đăng nhập này chỉ xác minh danh tính — chưa cấp token API"
         endpoint="POST api/login/CheckPwd (AllowAnonymous)"
         unlock="Cần token AuthCenter để dùng dữ liệu có phân quyền: chờ user quyết auth mobile/F-API-01 (plan §7-Q4). Sau khi đăng nhập, mọi mô-đun nghiệp vụ vẫn hiển thị trạng thái chặn cho tới lúc đó."

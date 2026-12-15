@@ -47,6 +47,19 @@ namespace Newtouch.MR.ManageSystem.Infrastructure
         {
             return MrmsDb.GetConnection().Insertable(entities.ToList()).ExecuteCommand();
         }
+
+        public int UpdateValue(string code, string organizeId, string value, string userCode)
+        {
+            // dot-160: đúng SQL Sett SysConfigSubmit — chỉ sửa Value, đảo ngược được
+            // bằng cách ghi lại giá trị cũ; không tạo/xóa dòng cấu hình.
+            return MrmsDb.GetConnection().Ado.ExecuteCommand(
+                @"update Sys_Config set Value=@value,LastModifierCode=@user,LastModifyTime=getdate()
+where OrganizeId=@org and zt='1' and Code=@code",
+                new SugarParameter("@value", value ?? ""),
+                new SugarParameter("@user", userCode ?? ""),
+                new SugarParameter("@org", organizeId ?? ""),
+                new SugarParameter("@code", code ?? ""));
+        }
     }
 
     public class SysDiagnosisRepo : ISysDiagnosisRepo

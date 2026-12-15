@@ -1,5 +1,6 @@
 import { Shell } from '@/components/Shell';
 import { BaseCrudClient } from '@/components/BaseCrudClient';
+import { ChargeItemYbblForm } from '@/components/BaseDot160Tools';
 import { ChargeFeeBrowse } from '@/components/ChargeFeeBrowse';
 import { requireOperator } from '@/lib/require-operator';
 
@@ -26,7 +27,8 @@ export default async function ChargeFeeListPage() {
         Phần ghi ở mục quản trị bên dưới.
       </p>
       <ChargeFeeBrowse />
-      <BaseCrudClient config={{ title: "Quản trị hạng mục phí", description: "Đọc/ghi thật qua BaseController (SysChargeItem) trên HOSP.API, đúng action gốc .NET Base. Phần đọc phía trên giữ nguyên.", listAction: 'SysChargeItem_GetGridJson', idField: 'sfxmId', fields: [{ name: 'sfxmCode', label: 'Mã hạng mục' }, { name: 'sfxmmc', label: 'Tên hạng mục' }, { name: 'py', label: 'Mã vần' }, { name: 'dj', label: 'Đơn giá' }, { name: 'dw', label: 'Đơn vị' }, { name: 'sfdlCode', label: 'Mã nhóm phí' }, { name: 'zt', label: 'Trạng thái' }], formAction: 'SysChargeItem_GetFormJson', submitAction: 'SysChargeItem_SubmitForm', note: "YibaoUploadApi (BHYT ngoài) và SaveYbblValue (tỉ lệ BHYT) không mở ở portal mới — giữ chặn.", rowActions: [{ label: 'Đổi trạng thái', action: 'SysChargeItem_UpdateZt', params: { keyValue: 'sfxmId' }, promptField: { name: 'zt', label: 'Trạng thái mới (1/0)' } }] }} />
+      <BaseCrudClient config={{ title: "Quản trị hạng mục phí", description: "Đọc/ghi thật qua BaseController (SysChargeItem) trên HOSP.API, đúng action gốc .NET Base. Phần đọc phía trên giữ nguyên.", listAction: 'SysChargeItem_GetGridJson', idField: 'sfxmId', fields: [{ name: 'sfxmCode', label: 'Mã hạng mục' }, { name: 'sfxmmc', label: 'Tên hạng mục' }, { name: 'py', label: 'Mã vần' }, { name: 'dj', label: 'Đơn giá' }, { name: 'dw', label: 'Đơn vị' }, { name: 'sfdlCode', label: 'Mã nhóm phí' }, { name: 'zt', label: 'Trạng thái' }], formAction: 'SysChargeItem_GetFormJson', submitAction: 'SysChargeItem_SubmitForm', note: "YibaoUploadApi (BHYT ngoài) không mở ở portal mới — giữ chặn. Tỉ lệ BHYT (SaveYbblValue) sửa ở mục bên dưới.", rowActions: [{ label: 'Đổi trạng thái', action: 'SysChargeItem_UpdateZt', params: { keyValue: 'sfxmId' }, promptField: { name: 'zt', label: 'Trạng thái mới (1/0)' } }] }} />
+      <ChargeItemYbblForm />
     </Shell>
   );
 }

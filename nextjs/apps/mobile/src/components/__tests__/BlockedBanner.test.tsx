@@ -19,10 +19,10 @@ describe('BlockedBanner', () => {
     await render(
       <GluestackUIProvider config={config}>
         <BlockedBanner
-          kind="BLOCKED-JWT"
+          kind="BLOCKED-MOBILE-TOKEN"
           title="Danh sách hồ sơ chờ QC"
           endpoint="POST api/system/GetMenuList"
-          unlock="Cần JWT BaseAPI: user quyết credential app nội bộ."
+          unlock="Chờ quyết token mobile F-API-01."
         />
       </GluestackUIProvider>,
     );

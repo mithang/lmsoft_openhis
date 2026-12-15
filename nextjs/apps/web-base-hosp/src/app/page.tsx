@@ -79,11 +79,11 @@ export default async function DashboardPage({ searchParams }: PageProps) {
   const [drugRes, formRes, orgRes, deptRes, userRes, menuRes, appsRes] = await Promise.allSettled([
     getMediUsageList(),
     getDrugFormulationUsageList(),
-    getOrgList(),
-    getDepartList(),
-    getSysUserPage(1, 1),
+    getOrgList(operator),
+    getDepartList(operator),
+    getSysUserPage(1, 1, undefined, operator),
     getMenuList(operator),
-    getRegAppList(),
+    getRegAppList(operator),
   ]);
 
   const drugs = drugRes.status === 'fulfilled' ? drugRes.value : null;
@@ -97,11 +97,11 @@ export default async function DashboardPage({ searchParams }: PageProps) {
   const pageRows = filtered ? filtered.slice((page - 1) * rowsPerPage, page * rowsPerPage) : [];
 
   const gated: { name: string; endpoint: string; status: string; detail: string; unlock: string }[] = [
-    { name: 'Tổ chức', endpoint: 'POST api/organize/OrgList', status: orgRes.status, detail: orgRes.status === 'rejected' ? String(orgRes.reason) : `${orgRes.value.length} tổ chức`, unlock: 'Cần nối token dịch vụ His.NextJS cho endpoint này.' },
-    { name: 'Khoa / Phòng', endpoint: 'POST api/organize/GetsysDepartList', status: deptRes.status, detail: deptRes.status === 'rejected' ? String(deptRes.reason) : `${deptRes.value.length} khoa`, unlock: 'Cần nối token dịch vụ His.NextJS cho endpoint này.' },
-    { name: 'Người dùng', endpoint: 'POST api/sysuser/GetSysUserPage', status: userRes.status, detail: userRes.status === 'rejected' ? String(userRes.reason) : `${userRes.value.total} người dùng`, unlock: 'Cần nối token dịch vụ His.NextJS cho endpoint này.' },
-    { name: 'Menu theo vai trò', endpoint: 'POST api/system/GetMenuList', status: menuRes.status, detail: menuRes.status === 'rejected' ? String(menuRes.reason) : `${menuRes.value.length} node`, unlock: 'Cần nối token dịch vụ His.NextJS cho endpoint này.' },
-    { name: 'Ứng dụng đã đăng ký', endpoint: 'POST api/system/GetRegAppList', status: appsRes.status, detail: appsRes.status === 'rejected' ? String(appsRes.reason) : `${appsRes.value.length} ứng dụng`, unlock: 'Cần nối token dịch vụ His.NextJS cho endpoint này.' },
+    { name: 'Tổ chức', endpoint: 'POST api/organize/OrgList', status: orgRes.status, detail: orgRes.status === 'rejected' ? String(orgRes.reason) : `${orgRes.value.length} tổ chức`, unlock: 'Đã nối JWT dịch vụ His.NextJS qua AuthCenter (dot-160); nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.' },
+    { name: 'Khoa / Phòng', endpoint: 'POST api/organize/GetsysDepartList', status: deptRes.status, detail: deptRes.status === 'rejected' ? String(deptRes.reason) : `${deptRes.value.length} khoa`, unlock: 'Đã nối JWT dịch vụ His.NextJS qua AuthCenter (dot-160); nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.' },
+    { name: 'Người dùng', endpoint: 'POST api/sysuser/GetSysUserPage', status: userRes.status, detail: userRes.status === 'rejected' ? String(userRes.reason) : `${userRes.value.total} người dùng`, unlock: 'Đã nối JWT dịch vụ His.NextJS qua AuthCenter (dot-160); nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.' },
+    { name: 'Menu theo vai trò', endpoint: 'POST api/system/GetMenuList', status: menuRes.status, detail: menuRes.status === 'rejected' ? String(menuRes.reason) : `${menuRes.value.length} node`, unlock: 'Đã nối JWT dịch vụ His.NextJS qua AuthCenter (dot-160); nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.' },
+    { name: 'Ứng dụng đã đăng ký', endpoint: 'POST api/system/GetRegAppList', status: appsRes.status, detail: appsRes.status === 'rejected' ? String(appsRes.reason) : `${appsRes.value.length} ứng dụng`, unlock: 'Đã nối JWT dịch vụ His.NextJS qua AuthCenter (dot-160); nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.' },
   ];
   const blockedCount = gated.filter((g) => g.status === 'rejected').length;
 
@@ -115,18 +115,20 @@ export default async function DashboardPage({ searchParams }: PageProps) {
           Luồng quản trị: tổ chức → khoa/phòng → nhân viên → vai trò/quyền → danh mục dùng chung.
           Menu bản .NET là menu động theo vai trò (GetMenuListByTopOrg, Base DB); portal mới chưa lấy được menu động
           (BLOCKED-JWT) nên sidebar là nhóm điều hướng tĩnh theo inventory — không giả vờ lọc theo vai trò.
-          Vai trò/khoa chưa hiển thị được vì `BuildLoginStatusOpr` cần JWT (BLOCKED-JWT).
+          Menu theo vai trò lấy qua `BuildLoginStatusOpr` + `GetMenuList` bằng JWT dịch vụ His.NextJS (dot-160).
         </p>
       </header>
 
+      {blockedCount > 0 ? (
       <div data-testid="jwt-blocked-banner">
-        <AppAlert tone="danger" title={`Chưa kết nối được dữ liệu có phân quyền — ${blockedCount}/5 endpoint chặn (BLOCKED-JWT)`}>
+        <AppAlert tone="danger" title={`Chưa kết nối được dữ liệu có phân quyền — ${blockedCount}/5 endpoint chưa kết nối được`}>
           <p>
             Các danh sách tổ chức, khoa, người dùng, menu theo vai trò và ứng dụng đã đăng ký đều cần JWT BaseAPI.
-            Trang chủ chưa nối token dịch vụ cho các endpoint này (AuthCenter và credential app nội bộ đã có) — xem từng trang nghiệp vụ để dùng dữ liệu thật.
+            Trang chủ đã nối JWT dịch vụ His.NextJS qua AuthCenter (dot-160); lỗi còn lại là lỗi kết nối/backend thật — xem chi tiết từng endpoint bên dưới.
           </p>
         </AppAlert>
       </div>
+      ) : null}
 
       <section aria-label="Biểu đồ số lượng người khám" className="mt-6">
         <h2 className="text-lg font-semibold text-slate-900">Số lượng người khám (ngoại trú / nội trú, 12 tháng)</h2>
@@ -183,7 +185,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
         <p className="mt-1 text-sm text-slate-600">
           {blockedCount === 0
             ? 'Tất cả 5 endpoint đã kết nối được.'
-            : `${blockedCount}/5 endpoint chưa kết nối được — chưa nối token dịch vụ ở trang chủ. Chi tiết đầy đủ ở BFF GET /api/connection-status.`}
+            : `${blockedCount}/5 endpoint chưa kết nối được — xem lỗi chi tiết từng endpoint. Chi tiết đầy đủ ở BFF GET /api/connection-status.`}
         </p>
         <div className="mt-3 overflow-x-auto">
           <AppTable
@@ -197,7 +199,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
             rows={gated.map((g) => ({
               name: g.name,
               endpoint: g.endpoint,
-              status: g.status === 'fulfilled' ? 'Kết nối được' : 'Chưa kết nối được — chưa nối token dịch vụ ở trang chủ',
+              status: g.status === 'fulfilled' ? 'Kết nối được' : 'Chưa kết nối được — xem lỗi chi tiết',
               detail: g.detail,
             }))}
             emptyTitle="Không có kết quả probe"

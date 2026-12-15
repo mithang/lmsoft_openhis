@@ -64,15 +64,21 @@ describe('base-actions allowlist dot-147', () => {
     }
   });
 
-  it('không khai action BHYT ngoài / GetAccessKey / upload-export', () => {
+  it('không khai action BHYT ngoài / GetAccessKey / upload file', () => {
     const all = { ...BASE_READ_ACTIONS, ...BASE_WRITE_ACTIONS };
     for (const a of [
       'SysMedicine_YibaoUploadApi', 'SysChargeItem_YibaoUploadApi', 'CommonLibrary_SyncYbyp',
-      'Combination_SaveYpYb', 'GzybBaseInfo_SaveCodeConstrast', 'SysChargeItem_SaveYbblValue',
-      'Registor_GetAccessKey', 'Staff_FileUpLoad', 'Staff_OutpatientExport',
+      'Combination_SaveYpYb', 'GzybBaseInfo_SaveCodeConstrast',
+      'Registor_GetAccessKey', 'Staff_FileUpLoad',
     ]) {
       expect(all[a]).toBeUndefined();
     }
+  });
+
+  it('dot-160 mở UI thật SaveYbblValue / UpdateYbUpload / OutpatientExport', () => {
+    expect(BASE_WRITE_ACTIONS['SysChargeItem_SaveYbblValue']).toBe('ack');
+    expect(BASE_WRITE_ACTIONS['Department_UpdateYbUpload']).toBe('ack');
+    expect(BASE_WRITE_ACTIONS['Staff_OutpatientExport']).toBe('any');
   });
 
   it('sanitize bỏ trường identity/envelope kể cả trong entity, và ngày rỗng', () => {

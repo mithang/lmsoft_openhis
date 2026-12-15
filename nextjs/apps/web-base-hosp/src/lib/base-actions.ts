@@ -6,10 +6,12 @@ import type { BaseResultKind } from './base-api';
  * `<Controller>_<ActionGốc>` (vd SysMedicineUnit_GetGridJson), đối chiếu
  * CONVERSION-INVENTORY-2026-12-15 §3 (controller/action gốc .NET Base).
  * KHÔNG khai (giữ chặn có lý do): YibaoUploadApi/SyncYbyp (gọi BHYT ngoài),
- * SaveYpYb/SaveYpcl/SaveYpxm + SaveCodeConstrast + SaveYbblValue (ghi đối
- * chiếu BHYT), Registor_GetAccessKey (lộ khóa truy cập), Staff_FileUpLoad /
- * Staff_OutpatientExport / Department_UpdateYbUpload (upload/export),
+ * SaveYpYb/SaveYpcl/SaveYpxm + SaveCodeConstrast (ghi đối chiếu BHYT),
+ * Registor_GetAccessKey (lộ khóa truy cập), Staff_FileUpLoad (upload file),
  * DataMedicalInsurance (controller gốc chỉ có view, không action dữ liệu).
+ * dot-160 mở thêm UI thật: SysChargeItem_SaveYbblValue (tỉ lệ BHYT, đảo
+ * ngược được), Department_UpdateYbUpload (cờ UploadYB 1/0), và
+ * Staff_OutpatientExport (xuất .xls, không ghi DB).
  */
 export const BASE_READ_ACTIONS: Record<string, BaseResultKind> = {
   'Organize_GetGridJson': 'paged',
@@ -189,10 +191,12 @@ export const BASE_WRITE_ACTIONS: Record<string, BaseResultKind> = {
   'Organize_SubmitForm': 'ack',
   'Department_SubmitForm': 'ack',
   'Department_UpdateDeptWard': 'ack',
+  'Department_UpdateYbUpload': 'ack',
   'Staff_SubmitForm': 'ack',
   'Staff_UpdateStaffConsult': 'ack',
   'Staff_UpdateStaffDuty': 'ack',
   'Staff_UpdateStaffWard': 'ack',
+  'Staff_OutpatientExport': 'any',
   'Duty_SubmitForm': 'ack',
   'Role_DeleteForm': 'ack',
   'Role_SubmitForm': 'ack',
@@ -259,6 +263,7 @@ export const BASE_WRITE_ACTIONS: Record<string, BaseResultKind> = {
   'SysChargeClassification_SubmitForm': 'ack',
   'SysChargeItem_SubmitForm': 'ack',
   'SysChargeItem_UpdateZt': 'ack',
+  'SysChargeItem_SaveYbblValue': 'ack',
   'SysChargeCategoryTypeRelation_SubmitForm': 'ack',
   'SysMedicalOrderFrequency_DeleteForm': 'ack',
   'SysMedicalOrderFrequency_SubmitForm': 'ack',

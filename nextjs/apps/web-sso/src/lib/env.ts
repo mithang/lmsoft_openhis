@@ -43,3 +43,15 @@ export function redisUrl(): string {
 export function redisPassword(): string {
   return process.env.REDIS_PASSWORD || '';
 }
+
+/** Tài khoản dịch vụ BFF svc-nextjs (dot-160: JWT dịch vụ trang chủ qua AuthCenter). */
+export function svcNextjsAccount(): string {
+  const v = process.env.SVC_NEXTJS_ACCOUNT;
+  if (!v) throw new Error('Thiếu env SVC_NEXTJS_ACCOUNT (tài khoản dịch vụ BFF)');
+  return v;
+}
+export function svcNextjsPassword(): string {
+  const v = process.env.SVC_NEXTJS_PASSWORD;
+  if (!v) throw new Error('Thiếu env SVC_NEXTJS_PASSWORD (mật khẩu tài khoản dịch vụ BFF)');
+  return v;
+}

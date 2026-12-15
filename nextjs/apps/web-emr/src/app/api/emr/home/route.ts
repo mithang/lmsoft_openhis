@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import {
-  getBasyReportData, getHomeDiag, getHomeOp, getHomePageList, getMainRecord, getSettlement,
+  getBasyReportData, getHomeDiag, getHomeOp, getHomePageList, getMainRecord,
+  getPatientFeeDetail, getPatientInsuranceFee, getSettlement,
   submitHomeBasic, submitHomeDiag, submitHomeOp,
 } from '@/lib/emr-api';
 import {
@@ -9,7 +10,7 @@ import {
 
 /**
  * /api/emr/home — trang bìa bệnh án MRHomePage/BASY qua EMR.API, dot-145.
- * GET action=list|main|diag|op|settlement|basy-report;
+ * GET action=list|main|diag|op|settlement|fee|insurance-fee|basy-report;
  * POST action=submit-basic|submit-diag|submit-op (backend mang logic cổng
  * quyết toán như web gốc). basy-report trả dữ liệu để Next tự render bản in
  * (SSRS ngoài không có — contract).
@@ -32,6 +33,11 @@ export const GET = emrBffGet({
     (q, ctx) => getHomeOp(q.bah, q.zyh, ctx),
   ),
   settlement: emrAction(z.object({ zyh: emrReqStr }), (q, ctx) => getSettlement(q.zyh, ctx)),
+  fee: emrAction(z.object({ zyh: emrReqStr }), (q, ctx) => getPatientFeeDetail(q.zyh, ctx)),
+  'insurance-fee': emrAction(
+    z.object({ zyh: emrReqStr }),
+    (q, ctx) => getPatientInsuranceFee(q.zyh, ctx),
+  ),
   'basy-report': emrAction(
     z.object({ zyh: emrReqStr }),
     (q, ctx) => getBasyReportData(q.zyh, ctx),

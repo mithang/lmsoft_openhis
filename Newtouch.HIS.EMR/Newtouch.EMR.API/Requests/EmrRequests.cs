@@ -368,6 +368,12 @@ namespace Newtouch.EMR.API.Requests
         public string zyh { get; set; }
     }
 
+    // dot-160: phí chi tiết + phí BHYT theo số nhập viện (chỉ đọc).
+    public class GetPatFeeRequest : EmrRequestBase
+    {
+        public string zyh { get; set; }
+    }
+
     public class SubmitHomeBasicRequest : EmrRequestBase
     {
         public BasyVO vo { get; set; }

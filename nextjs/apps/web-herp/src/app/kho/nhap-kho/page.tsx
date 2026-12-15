@@ -1,5 +1,6 @@
 import { Shell } from '@/components/Shell';
 import { HerpGridView } from '@/components/HerpViews';
+import { ChungTuForm } from '@/components/ChungTuForm';
 import { requireOperator } from '@/lib/require-operator';
 
 export const dynamic = 'force-dynamic';
@@ -14,6 +15,7 @@ export default async function Page() {
  action: 'ReceiptMain',
  fixedParams: { from: 'query' }, searchFields: [{ name: 'kssj', label: 'Từ ngày', type: 'date' }, { name: 'jssj', label: 'Đến ngày', type: 'date' }], detailAction: 'ReceiptDetail', detailParam: 'crkId', toolbarActions: [{ label: 'Sinh số phiếu nhập', action: 'GenerateRkdh' }],
 }} />
+      <ChungTuForm initialMode="in" lockMode />
     </Shell>
   );
 }

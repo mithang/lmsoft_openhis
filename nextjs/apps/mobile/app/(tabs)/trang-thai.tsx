@@ -42,10 +42,10 @@ export default function ConnectionStatusScreen() {
       )}
 
       <BlockedBanner
-        kind="BLOCKED-JWT"
-        title="4 endpoint bị chặn vì thiếu JWT"
+        kind="BLOCKED-MOBILE-TOKEN"
+        title="4 endpoint bị chặn vì app chưa có token"
         endpoint="GetMenuList, OrgList, GetsysDepartList, GetSysUserPage"
-        unlock="Cần JWT BaseAPI: user quyết credential app nội bộ + chạy lại AuthCenter (8015/8016). App không tự mint JWT."
+        unlock="JWT web đã mở qua BFF máy chủ; app không có token riêng và không tự mint JWT — chờ quyết F-API-01."
       />
     </ScrollView>
   );

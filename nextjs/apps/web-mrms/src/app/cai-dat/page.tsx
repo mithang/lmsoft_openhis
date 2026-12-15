@@ -1,26 +1,40 @@
 import { Shell } from '@/components/Shell';
-import { BlockedPanel } from '@/components/BlockedPanel';
+import { ParityGrid, ParityWriteForm } from '@/components/MrmsParity';
 import { requireOperator } from '@/lib/require-operator';
 
 export const dynamic = 'force-dynamic';
 
 /**
- * /cai-dat — Cài đặt hệ thống (.NET: xem ROUTE-INVENTORY.md).
- * Dữ liệu: POST api/Default/Query (port 5332) — BLOCKED-NO-API.
+ * dot-160 — Cài đặt hệ thống: Sys_Config thật qua MRMS.API (allowlist BFF
+ * /api/Default/SysConfigList + SysConfigSubmit). Đọc + sửa Value đảo ngược được.
  */
 export default async function Page() {
   const operator = await requireOperator();
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Cài đặt hệ thống</h1>
-      <p className="mt-1 text-sm text-slate-600">Cài đặt hệ thống (Sys_Config qua MRMS.API Default/Query). MRMS.API 5332 đã chạy nhưng trang này chưa nối endpoint cấu hình.</p>
-      <BlockedPanel
-        kind="BLOCKED-NO-API"
-        title="Cài đặt hệ thống chưa kết nối được"
-        endpoint="POST api/Default/Query (port 5332)"
-        unlock="Nối endpoint cấu hình vào MRMS.API 5332 (đang chạy)."
+      <p className="mt-1 text-sm text-slate-600">Cấu hình hệ thống MRMS (bảng Sys_Config, DB Newtouch_MRMS) qua MRMS.API — đọc và sửa giá trị thật.</p>
+      <ParityGrid
+        endpoint="/api/Default/SysConfigList"
+        note="Danh sách Sys_Config của tổ chức (zt='1', tối đa 100 dòng, sắp theo thứ tự/Mã) qua MRMS.API Default/SysConfigList."
+        filters={[{ name: 'keyword', label: 'Từ khóa (Mã/Tên cấu hình)' }]}
+        columns={[
+          { key: 'Code', label: 'Mã' }, { key: 'Name', label: 'Tên' },
+          { key: 'Value', label: 'Giá trị' }, { key: 'Memo', label: 'Ghi chú' },
+          { key: 'LastModifierCode', label: 'Người sửa cuối' },
+          { key: 'LastModifyTime', label: 'Sửa cuối lúc' },
+        ]}
       />
-
+      <ParityWriteForm
+        title="Cập nhật giá trị cấu hình"
+        endpoint="/api/Default/SysConfigSubmit"
+        submitLabel="Lưu cấu hình"
+        note="Chỉ sửa Value của dòng cấu hình đã có (theo Mã, đúng tổ chức) qua MRMS.API Default/SysConfigSubmit; đảo ngược bằng cách ghi lại giá trị cũ. Mã không tồn tại sẽ báo lỗi rõ, không tạo dòng mới."
+        fields={[
+          { name: 'code', label: 'Mã cấu hình (Code)' },
+          { name: 'value', label: 'Giá trị mới (Value)' },
+        ]}
+      />
     </Shell>
   );
 }

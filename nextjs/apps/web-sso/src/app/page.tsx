@@ -62,8 +62,8 @@ export default async function DashboardPage({ searchParams }: PageProps) {
   const [drugRes, formRes, orgRes, deptRes, userRes, menuRes, appsRes, portalProbes] = await Promise.allSettled([
     getMediUsageList(undefined, yplx),
     getDrugFormulationUsageList(),
-    getOrgList(),
-    getDepartList(),
+    getOrgList(operator),
+    getDepartList(operator),
     getSysUserPage(operator, 1, 1),
     getMenuList(operator),
     getRegAppList(operator),
@@ -82,11 +82,11 @@ export default async function DashboardPage({ searchParams }: PageProps) {
   const probes = portalProbes.status === 'fulfilled' ? portalProbes.value : [];
 
   const gated: { name: string; endpoint: string; status: string; detail: string; unlock: string }[] = [
-    { name: 'Tổ chức', endpoint: 'POST api/organize/OrgList', status: orgRes.status, detail: orgRes.status === 'rejected' ? String(orgRes.reason) : `${orgRes.value.length} tổ chức`, unlock: 'Cần nối token dịch vụ His.NextJS cho endpoint này.' },
-    { name: 'Khoa / Phòng', endpoint: 'POST api/organize/GetsysDepartList', status: deptRes.status, detail: deptRes.status === 'rejected' ? String(deptRes.reason) : `${deptRes.value.length} khoa`, unlock: 'Cần nối token dịch vụ His.NextJS cho endpoint này.' },
-    { name: 'Người dùng', endpoint: 'POST api/sysuser/GetSysUserPage', status: userRes.status, detail: userRes.status === 'rejected' ? String(userRes.reason) : `${userRes.value.total} người dùng`, unlock: 'Cần nối token dịch vụ His.NextJS cho endpoint này.' },
-    { name: 'Menu theo vai trò', endpoint: 'POST api/system/GetMenuList', status: menuRes.status, detail: menuRes.status === 'rejected' ? String(menuRes.reason) : `${menuRes.value.length} node`, unlock: 'Cần nối token dịch vụ His.NextJS cho endpoint này.' },
-    { name: 'Ứng dụng đã đăng ký', endpoint: 'POST api/system/GetRegAppList', status: appsRes.status, detail: appsRes.status === 'rejected' ? String(appsRes.reason) : `${appsRes.value.length} ứng dụng`, unlock: 'Cần nối token dịch vụ His.NextJS cho endpoint này.' },
+    { name: 'Tổ chức', endpoint: 'POST api/organize/OrgList', status: orgRes.status, detail: orgRes.status === 'rejected' ? String(orgRes.reason) : `${orgRes.value.length} tổ chức`, unlock: 'Đã nối JWT dịch vụ His.NextJS qua AuthCenter (dot-160); nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.' },
+    { name: 'Khoa / Phòng', endpoint: 'POST api/organize/GetsysDepartList', status: deptRes.status, detail: deptRes.status === 'rejected' ? String(deptRes.reason) : `${deptRes.value.length} khoa`, unlock: 'Đã nối JWT dịch vụ His.NextJS qua AuthCenter (dot-160); nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.' },
+    { name: 'Người dùng', endpoint: 'POST api/sysuser/GetSysUserPage', status: userRes.status, detail: userRes.status === 'rejected' ? String(userRes.reason) : `${userRes.value.total} người dùng`, unlock: 'Đã nối JWT dịch vụ His.NextJS qua AuthCenter (dot-160); nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.' },
+    { name: 'Menu theo vai trò', endpoint: 'POST api/system/GetMenuList', status: menuRes.status, detail: menuRes.status === 'rejected' ? String(menuRes.reason) : `${menuRes.value.length} node`, unlock: 'Đã nối JWT dịch vụ His.NextJS qua AuthCenter (dot-160); nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.' },
+    { name: 'Ứng dụng đã đăng ký', endpoint: 'POST api/system/GetRegAppList', status: appsRes.status, detail: appsRes.status === 'rejected' ? String(appsRes.reason) : `${appsRes.value.length} ứng dụng`, unlock: 'Đã nối JWT dịch vụ His.NextJS qua AuthCenter (dot-160); nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.' },
   ];
   const blockedCount = gated.filter((g) => g.status === 'rejected').length;
 
@@ -104,7 +104,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
 
       {blockedCount > 0 ? (
         <div className="mb-6" data-testid="jwt-blocked-banner">
-          <AppAlert tone="danger" title={`Chưa kết nối được — ${blockedCount}/5 endpoint cần JWT đang chặn (BLOCKED-JWT)`}>
+          <AppAlert tone="danger" title={`Chưa kết nối được — ${blockedCount}/5 endpoint chưa kết nối được`}>
             BaseAPI yêu cầu JWT Bearer cho các endpoint có phân quyền. Tổ chức và Khoa/Phòng vẫn
             chặn (chưa có JWT cho 2 endpoint này); menu theo vai trò + người dùng đã mở khóa ở
             dot-63 (#85), danh sách ứng dụng đã đăng ký mở ở dot-53 (#58) — xem /quan-tri/menu,

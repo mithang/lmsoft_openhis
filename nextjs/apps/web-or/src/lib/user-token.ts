@@ -83,3 +83,54 @@ export async function getUserToken(operator: OperatorModel): Promise<string> {
   cache.set(key, { token: res.Token, expiresAtMs: exp ? exp * 1000 : Date.now() + 60_000 });
   return res.Token;
 }
+
+/**
+ * JWT dịch vụ cho các endpoint trang chủ BaseAPI (dot-160: tổ chức / khoa /
+ * người dùng / menu / ứng dụng đã đăng ký).
+ * - Ưu tiên tài khoản dịch vụ `svc-nextjs` (env `SVC_NEXTJS_ACCOUNT`, cùng
+ *   credential các BFF parity dùng qua `SVC_NEXTJS_*`): AuthCenter
+ *   `POST /api/Auth/GetUserToken`, caller `His.NextJS`, target `HIS.BaseAPI`.
+ *   GetUserToken là luồng caller tin cậy của AuthCenter (không kiểm mật khẩu
+ *   như Auth/GetToken của các API parity) nên BFF không gửi/không log mật khẩu
+ *   dịch vụ ở đây; tránh CheckPwd lặp lại gây khóa tài khoản dịch vụ.
+ * - Chưa cấu hình `SVC_NEXTJS_ACCOUNT` thì dùng app-token AuthCenter
+ *   `GetAppToken {AppId:"His.NextJS", Data:"HIS.BaseAPI"}` (mẫu đã verify
+ *   sống dot-78/79 cho GetsysDepartList) thay vì để trang chủ chặn cứng.
+ * Token chỉ giữ trong bộ nhớ server-side, cache theo `exp`, không trả ra
+ * browser, không ghi log.
+ */
+let cachedServiceToken: CachedToken | null = null;
+
+export async function getServiceToken(organizeId?: string | null): Promise<string> {
+  if (cachedServiceToken && cachedServiceToken.expiresAtMs - Date.now() > 60_000) {
+    return cachedServiceToken.token;
+  }
+  const org = organizeId?.trim() || '';
+  const account = process.env.SVC_NEXTJS_ACCOUNT?.trim();
+  const res = account
+    ? await authClient().post(
+        '/api/Auth/GetUserToken',
+        {
+          AppId: BFF_APP_ID,
+          OrganizeId: org,
+          Timestamp: formatDotNetTimestamp(),
+          Data: {
+            TopOrganizeId: org,
+            UserCode: account,
+            UserName: account,
+            Account: account,
+            Timestamp: formatDotNetTimestamp(),
+            KeyLicense: BASE_API_LICENSE,
+          },
+        },
+        TokenSchema,
+      )
+    : await authClient().post(
+        '/api/Auth/GetAppToken',
+        { AppId: BFF_APP_ID, Data: BASE_API_LICENSE },
+        TokenSchema,
+      );
+  const exp = decodeJwtExp(res.Token);
+  cachedServiceToken = { token: res.Token, expiresAtMs: exp ? exp * 1000 : Date.now() + 60_000 };
+  return res.Token;
+}

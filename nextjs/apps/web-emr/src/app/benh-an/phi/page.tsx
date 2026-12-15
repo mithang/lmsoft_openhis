@@ -1,30 +1,28 @@
 import { Shell } from '@/components/Shell';
-import { BlockedPanel } from '@/components/BlockedPanel';
+import { PatientFeeView } from '@/components/PatientFeeViews';
 import { requireOperator } from '@/lib/require-operator';
-import { findBlocked } from '@/lib/blocked';
 
 export const dynamic = 'force-dynamic';
 
 /**
- * /benh-an/phi — Thông tin phí.
- * Gốc .NET: xem ROUTE-INVENTORY.md.
+ * /benh-an/phi — Thông tin phí (dot-160 nối thật).
+ * Gốc .NET: MRHomePage/MainFeeInfo + GetFormJsonFee
+ * (GetMainRecordZyFeeDetail) qua EMR.API GetPatientFeeDetail.
  */
-export default async function FeeInfoPage() {
+export default async function FeeInfoPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ zyh?: string }>;
+}) {
   const operator = await requireOperator();
-  const blocked = findBlocked('emr-fee');
+  const zyh = (await searchParams).zyh ?? '';
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Thông tin phí</h1>
       <p className="mt-1 text-sm text-slate-600">
-        Thông tin phí điều trị trên trang bìa (MainFeeInfo / GetFormJsonFee): viện phí theo khoản mục.
+        Viện phí điều trị theo khoản mục trên trang bìa bệnh án (MainFeeInfo / GetFormJsonFee gốc), chỉ đọc.
       </p>
-      <BlockedPanel
-        kind={blocked?.kind ?? 'BLOCKED-NO-API'}
-        title="Chưa tải được dữ liệu"
-        endpoint={blocked?.endpoint ?? ''}
-        unlock={blocked?.unlock}
-      />
-
+      <PatientFeeView initialZyh={zyh} />
     </Shell>
   );
 }

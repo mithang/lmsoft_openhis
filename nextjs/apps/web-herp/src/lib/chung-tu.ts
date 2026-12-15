@@ -1,0 +1,172 @@
+/**
+ * Chứng từ kho nhiều dòng (dot-160) — payload thuần cho Herp.API
+ * SaveInStorage/TempInStorage/SaveOutStorage + ReceiptApproval, khớp
+ * contract dot-146 (CrkdjSubmitRequest {crkdj, crkdjmx[]},
+ * ReceiptApprovalRequest {dto: BillApprovalDTO}) và web .NET Herp gốc:
+ * - Nhập kho ngoài: StorageController.SaveInStorageInfo, crkdj.ckbm = nhà
+ *   cung cấp, auditState Waiting (lưu) / Temporary (lưu tạm) do API ép.
+ * - Xuất kho ngoài: StorageController.SaveOutStorageInfo, crkdj.rkbm = kho/
+ *   khoa nhận; auditState Waiting do domain ép.
+ * - Duyệt: OutOrInStorageBillController.SubmitReceiptApproval với
+ *   shzt '1' duyệt / '2' không đạt / '3' hủy (EnumAuditState).
+ * Hàm thuần, không gọi mạng — unit test ở tests/unit/chung-tu-dot160.test.ts.
+ */
+
+export type ChungTuMode = 'in' | 'out';
+
+export interface ChungTuHeader {
+  /** Số phiếu (sinh bằng GenerateRkdh/NewCkdh hoặc nhập tay như gốc). */
+  pdh: string;
+  /** Số phiếu giao hàng (deliveryNo, gốc giới hạn 50 ký tự). */
+  deliveryNo: string;
+  /** Phương thức nhập/xuất (crkfs, từ StorageIOMode crkbz 0=nhập,1=xuất). */
+  crkfs: string;
+  /** Nhập: ID nhà cung cấp (ckbm). Xuất: ID kho/khoa nhận (rkbm). */
+  partnerId: string;
+}
+
+export interface ChungTuLine {
+  productId: string;
+  /** Tên vật tư chỉ để hiển thị, không gửi (entity gốc không có cột này). */
+  wzmc: string;
+  sl: string;
+  unitId: string;
+  unitName: string;
+  zhyz: string;
+  ph: string;
+  pc: string;
+  fph: string;
+  yxq: string;
+  jj: string;
+  lsj: string;
+  scrq: string;
+  remark: string;
+}
+
+export const emptyChungTuLine = (): ChungTuLine => ({
+  productId: '', wzmc: '', sl: '', unitId: '', unitName: '', zhyz: '1',
+  ph: '', pc: '', fph: '', yxq: '', jj: '', lsj: '', scrq: '', remark: '',
+});
+
+export const CHUNG_TU_SAVE_ACTION: Record<ChungTuMode, string> = {
+  in: 'SaveInStorage',
+  out: 'SaveOutStorage',
+};
+
+/** Action sinh số phiếu gốc: nhập GenerateRkdh (Wbrk), xuất NewCkdh (Wbck). */
+export const CHUNG_TU_NUMBER_ACTION: Record<ChungTuMode, string> = {
+  in: 'GenerateRkdh',
+  out: 'NewCkdh',
+};
+
+function num(v: string, label: string, errors: string[]): number {
+  const n = Number(v.replace(',', '.'));
+  if (!Number.isFinite(n)) errors.push(`${label} không phải số hợp lệ`);
+  return Number.isFinite(n) ? n : 0;
+}
+
+export interface ChungTuPayloadResult {
+  payload?: { crkdj: Record<string, unknown>; crkdjmx: Record<string, unknown>[] };
+  errors: string[];
+}
+
+/**
+ * Dựng payload {crkdj, crkdjmx[]} đúng entity gốc KfCrkdjEntity/
+ * KfCrkmxEntity. Kiểm tra như gốc: có số phiếu, có ít nhất 1 dòng,
+ * deliveryNo ≤ 50, nhập phải chọn nhà cung cấp, dòng không trùng
+ * (productId+ph+pc như InStorage.cshtml), sl nguyên > 0, hạn dùng bắt
+ * buộc (yxq là DateTime không null trong entity).
+ */
+export function buildChungTuPayload(
+  mode: ChungTuMode,
+  header: ChungTuHeader,
+  lines: ChungTuLine[],
+): ChungTuPayloadResult {
+  const errors: string[] = [];
+  const pdh = header.pdh.trim();
+  if (!pdh) errors.push('Số phiếu không được để trống (sinh số hoặc nhập tay)');
+  if (header.deliveryNo.trim().length > 50) {
+    errors.push('Số phiếu giao hàng không được vượt quá 50 ký tự');
+  }
+  if (!header.partnerId.trim()) {
+    errors.push(mode === 'in' ? 'Vui lòng chọn nhà cung cấp' : 'Vui lòng nhập kho/khoa nhận (rkbm)');
+  }
+  const filled = lines.filter((l) => l.productId.trim() || l.wzmc.trim() || l.sl.trim());
+  if (filled.length === 0) {
+    errors.push(mode === 'in' ? 'Vui lòng thêm thông tin nhập kho trước' : 'Vui lòng thêm thông tin xuất kho trước');
+  }
+  const seen = new Set<string>();
+  const crkdjmx: Record<string, unknown>[] = [];
+  filled.forEach((l, i) => {
+    const at = `Dòng ${i + 1}`;
+    if (!l.productId.trim()) errors.push(`${at}: chưa chọn vật tư`);
+    const key = `${l.productId.trim()}|${l.ph.trim()}|${l.pc.trim()}`;
+    if (l.productId.trim() && seen.has(key)) errors.push(`${at}: không được thêm trùng vật tư/lô/mẻ`);
+    seen.add(key);
+    const sl = num(l.sl, `${at} số lượng`, errors);
+    if (!Number.isInteger(sl) || sl <= 0) errors.push(`${at}: số lượng phải là số nguyên > 0`);
+    if (!l.yxq.trim()) errors.push(`${at}: hạn dùng không được để trống`);
+    const zhyz = l.zhyz.trim() ? num(l.zhyz, `${at} hệ số quy đổi`, errors) : 1;
+    const mx: Record<string, unknown> = {
+      productId: l.productId.trim(),
+      sl,
+      unitId: l.unitId.trim(),
+      unitName: l.unitName.trim(),
+      zhyz: Number.isInteger(zhyz) && zhyz > 0 ? zhyz : 1,
+      ph: l.ph.trim(),
+      fph: l.fph.trim(),
+      yxq: l.yxq.trim(),
+      jj: l.jj.trim() ? num(l.jj, `${at} giá nhập`, errors) : 0,
+      lsj: l.lsj.trim() ? num(l.lsj, `${at} giá bán lẻ`, errors) : 0,
+      remark: l.remark.trim(),
+    };
+    // Nhập: pc do domain sinh (yyyyMMddHHmmss) như StorageApp gốc;
+    // xuất: pc là số mẻ của lô xuất, gửi khi có.
+    if (mode === 'out' && l.pc.trim()) mx.pc = l.pc.trim();
+    if (l.scrq.trim()) mx.scrq = l.scrq.trim();
+    crkdjmx.push(mx);
+  });
+  if (errors.length) return { errors };
+  const crkdj: Record<string, unknown> = {
+    Pdh: pdh,
+    deliveryNo: header.deliveryNo.trim(),
+    crkfs: header.crkfs.trim(),
+  };
+  if (mode === 'in') crkdj.ckbm = header.partnerId.trim();
+  else crkdj.rkbm = header.partnerId.trim();
+  return { payload: { crkdj, crkdjmx }, errors: [] };
+}
+
+/** Tổng tiền dòng theo giá nhập (gốc ComputeRKZE: Σ sl × jj). */
+export function chungTuTotal(lines: ChungTuLine[]): number {
+  return lines.reduce((sum, l) => {
+    const sl = Number(l.sl);
+    const jj = Number(String(l.jj).replace(',', '.'));
+    return Number.isFinite(sl) && Number.isFinite(jj) ? sum + sl * jj : sum;
+  }, 0);
+}
+
+export type ApprovalState = '1' | '2' | '3';
+
+export const APPROVAL_LABEL: Record<ApprovalState, string> = {
+  '1': 'Duyệt',
+  '2': 'Không đạt',
+  '3': 'Hủy chứng từ',
+};
+
+/**
+ * Payload duyệt đúng BillApprovalDTO gốc: djId = crkId của dòng
+ * ReceiptMain, djlx = loại chứng từ của dòng, shzt theo EnumAuditState.
+ * OrganizeId do API ép từ envelope, client không khai.
+ */
+export function buildApprovalPayload(
+  row: Record<string, unknown>,
+  shzt: ApprovalState,
+): { dto: { djId: number; djlx: number; shzt: ApprovalState } } | { error: string } {
+  const djId = Number(row.crkId ?? row.Id ?? row.id);
+  const djlx = Number(row.djlx);
+  if (!Number.isFinite(djId) || djId <= 0 || !Number.isFinite(djlx) || djlx <= 0) {
+    return { error: 'Vui lòng chọn một phiếu (dòng thiếu crkId/djlx)' };
+  }
+  return { dto: { djId, djlx, shzt } };
+}

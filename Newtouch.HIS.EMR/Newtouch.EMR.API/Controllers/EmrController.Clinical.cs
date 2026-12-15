@@ -340,6 +340,67 @@ namespace Newtouch.EMR.API.Controllers
             });
         }
 
+        /// <summary>dot-160: phí điều trị chi tiết theo khoản mục, bọc
+        /// MRHomePageController.GetFormJsonFee web gốc
+        /// (GetMainRecordZyFeeDetail: usp_sync_patfeefromSett, ZFY null thì
+        /// domain tự rơi xuống view V_HIS_InpPatFeeForBA). Proc lỗi
+        /// collation cross-DB trên demo (ghi chú dot-145 ở trang bìa) thì
+        /// fallback nhánh view gốc GetMainRecordZyFeeDetailOld và khai
+        /// source='view-fallback' — số liệu vẫn thật từ Sett, không bịa.
+        /// Trả {zyh, source, fee:{...khoản mục MainFeeInfo}}.</summary>
+        [HttpPost]
+        [Route("GetPatientFeeDetail")]
+        public ContentResult GetPatientFeeDetail([FromBody] GetPatFeeRequest par)
+        {
+            return Run(par, (req, resp) =>
+            {
+                Require(req.zyh, "Số nhập viện không được để trống.");
+                var orgId = Org(req);
+                string source = "sett-proc";
+                Newtouch.EMR.Domain.ValueObjects.MRHomePage.BasyVO vo;
+                try
+                {
+                    vo = _mrHomePageDmnService.GetMainRecordZyFeeDetail(
+                        new Newtouch.EMR.Domain.ValueObjects.MRHomePage.BasyVO(), orgId, req.zyh);
+                }
+                catch (Exception)
+                {
+                    source = "view-fallback";
+                    vo = _mrHomePageDmnService.GetMainRecordZyFeeDetailOld(
+                        new Newtouch.EMR.Domain.ValueObjects.MRHomePage.BasyVO(), orgId, req.zyh);
+                }
+                resp.data = new
+                {
+                    zyh = req.zyh,
+                    source = source,
+                    fee = new
+                    {
+                        vo.ZFY, vo.ZFJE, vo.QTFY, vo.YLFUF, vo.ZLCZF, vo.HLF,
+                        vo.BLZDF, vo.SYSZDF, vo.YXXZDF, vo.LCZDXMF, vo.FSSZLXMF,
+                        vo.WLZLF, vo.SSZLF, vo.MAF, vo.SSF, vo.KFF, vo.ZYZLF,
+                        vo.XYF, vo.KJYWF, vo.ZCYF, vo.ZCYF1, vo.XF, vo.BDBLZPF,
+                        vo.QDBLZPF, vo.NXYZLZPF, vo.XBYZLZPF, vo.HCYYCLF,
+                        vo.YYCLF, vo.YCXYYCLF, vo.QTF,
+                    },
+                };
+            });
+        }
+
+        /// <summary>dot-160: phí BHYT/quyết toán — đối tượng + các lần
+        /// quyết toán Sett zy_js (jzfy BHYT trả, zffy tự trả, xjzf tiền
+        /// mặt) qua domain GetPatInsuranceFee. Chỉ đọc; chưa quyết toán
+        /// thì settlements rỗng thật.</summary>
+        [HttpPost]
+        [Route("GetPatientInsuranceFee")]
+        public ContentResult GetPatientInsuranceFee([FromBody] GetPatFeeRequest par)
+        {
+            return Run(par, (req, resp) =>
+            {
+                Require(req.zyh, "Số nhập viện không được để trống.");
+                resp.data = _mrHomePageDmnService.GetPatInsuranceFee(Org(req), req.zyh);
+            });
+        }
+
         /// <summary>Dữ liệu trang bìa + chẩn đoán + phẫu thuật để Next tự
         /// render (SSRS ngoài không có) — thay ReportController.BasyReport.</summary>
         [HttpPost]

@@ -56,8 +56,8 @@ export default function AccountScreen() {
       </Text>
 
       <BlockedBanner
-        kind="BLOCKED-JWT"
-        title="Token cho app mobile chưa có"
+        kind="BLOCKED-MOBILE-TOKEN"
+        title="Token cho app mobile chưa có (JWT web chỉ ở BFF máy chủ)"
         endpoint="GetTokenFromApi / GetAppToken (AuthCenter 8015/8016)"
         unlock="Chờ user quyết auth mobile/F-API-01 (plan §7-Q4). App không tự mint JWT, không đoán credential, không nhúng client secret."
       />

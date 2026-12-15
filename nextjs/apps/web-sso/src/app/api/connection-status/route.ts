@@ -15,8 +15,8 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ ok: false, error: 'Phiên đăng nhập không hợp lệ' }, { status: 401 });
   }
   const probes = await Promise.allSettled([
-    getOrgList(),
-    getDepartList(),
+    getOrgList(operator),
+    getDepartList(operator),
     getSysUserPage(operator, 1, 1),
     getMenuList(operator),
     getRegAppList(operator),

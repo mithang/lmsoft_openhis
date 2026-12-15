@@ -1,5 +1,6 @@
 using NewtouchHIS.Lib.Base.Model;
 using Newtouch.EMR.Domain.DTO.InputDto;
+using Newtouch.EMR.Domain.DTO.OutputDto.MRHomePage;
 using Newtouch.EMR.Domain.DTO.OutputDto.MRUpload;
 using Newtouch.EMR.Domain.ValueObjects.MRHomePage;
 using System;
@@ -74,6 +75,13 @@ namespace Newtouch.EMR.Domain.IDomainServices
         /// <returns></returns>
         IList<YB_7600> GetHomePageforYB(string OrgId, string zyh);
         BasyVO GetMainRecordZyFeeDetail(BasyVO vo, string orgId, string zyh);
+        // dot-160: nhánh view V_HIS_InpPatFeeForBA của GetMainRecordZyFeeDetail
+        // (gốc gọi khi ZFY null) — lộ ra interface để API fallback khi
+        // usp_sync_patfeefromSett lỗi collation cross-DB trên demo.
+        BasyVO GetMainRecordZyFeeDetailOld(BasyVO vo, string orgId, string zyh);
+        // dot-160: phí BHYT/quyết toán Sett (zy_brjbxx + xt_brxz + zy_js),
+        // chỉ đọc cross-DB như SettlementQuery.
+        PatInsuranceFeeDto GetPatInsuranceFee(string orgId, string zyh);
 
         #region Bệnh nhân đã thanh toán không thể lưu chẩn đoán
         IList<PatZDListVO> SettlementQuery(string zyh, string orgId);

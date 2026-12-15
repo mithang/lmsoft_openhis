@@ -16,7 +16,7 @@ import {
 } from '@his-next/shared-types';
 import { z } from 'zod';
 import { baseApiAppId, baseApiUrl } from './env';
-import { BFF_APP_ID, getUserToken } from './user-token';
+import { BFF_APP_ID, getServiceToken, getUserToken } from './user-token';
 import { normalizeRegApp, type RegApp } from './reg-apps';
 export { authTypeLabel, normalizeRegApp, type RegApp } from './reg-apps';
 import type { OperatorModel } from '@his-next/shared-types';
@@ -129,12 +129,46 @@ export async function getUserInfoByToken(accessToken: string): Promise<boolean> 
   }
 }
 
-export async function getOrgList() {
-  return baseApi().post('/api/organize/OrgList', envelope(''), z.array(SysOrgVoSchema));
+
+/* ---- dot-160: token dịch vụ cho 5 endpoint trang chủ ---- */
+
+/** Tổ chức demo — fallback envelope khi session thiếu TopOrganizeId (mẫu các BFF parity). */
+const SVC_DEMO_ORGANIZE_ID = '6d5752a7-234a-403e-aa1c-df8b45d3469f';
+
+export interface SvcOperatorContext {
+  userId?: string | null;
+  roleIdList?: string[] | null;
+  isRoot?: boolean;
+  isAdministrator?: boolean;
+  organizeId?: string | null;
+  topOrganizeId?: string | null;
 }
 
-export async function getDepartList() {
-  return baseApi().post('/api/organize/GetsysDepartList', envelope(''), z.array(SysDepartmentSchema));
+function svcOrganizeId(operator?: SvcOperatorContext | null): string {
+  return operator?.topOrganizeId || operator?.organizeId || SVC_DEMO_ORGANIZE_ID;
+}
+
+/** Envelope BaseAPI khi gọi bằng JWT dịch vụ: AppId caller His.NextJS + OrganizeId của phiên. */
+function svcEnvelope<T>(data: T, operator?: SvcOperatorContext | null) {
+  return {
+    AppId: 'His.NextJS',
+    OrganizeId: svcOrganizeId(operator),
+    Timestamp: formatDotNetTimestamp(),
+    Data: data,
+  };
+}
+
+async function svcAuth(operator?: SvcOperatorContext | null) {
+  const token = await getServiceToken(svcOrganizeId(operator));
+  return { headers: { Authorization: `Bearer ${token}` } };
+}
+
+export async function getOrgList(operator?: SvcOperatorContext | null) {
+  return baseApi().post('/api/organize/OrgList', svcEnvelope('', operator), z.array(SysOrgVoSchema), await svcAuth(operator));
+}
+
+export async function getDepartList(operator?: SvcOperatorContext | null) {
+  return baseApi().post('/api/organize/GetsysDepartList', svcEnvelope('', operator), z.array(SysDepartmentSchema), await svcAuth(operator));
 }
 
 /**

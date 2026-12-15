@@ -3,14 +3,13 @@ import { getMenuList } from '@/lib/baseapi';
 import { getSession, SESSION_COOKIE } from '@/lib/session';
 
 /**
- * GET /api/menu — menu theo vai trò (BaseAPI POST api/system/GetMenuList).
- * Base Web KHÔNG có action GetModuleDataJson (chỉ SSO có); menu Base Web là
- * STATIC hardcode trong Views/Home/Index.cshtml (data-loadnavtree='false').
- * Endpoint cần JWT nên ở đợt 2 hạn chế luôn trả
- * 503 BLOCKED-JWT với lý do thật — không trả menu giả.
- * Lưu ý: GetMenuList còn yêu cầu OrganizeId + RoleIdList không rỗng; session
- * BFF hiện chỉ có danh tính CheckPwd (không có vai trò vì BuildLoginStatusOpr
- * cũng cần JWT) nên kể cả khi có JWT, route này vẫn cần operator đầy đủ.
+ * GET /api/menu — menu theo vai trò thật (BaseAPI POST api/system/GetMenuList).
+ * dot-160: BFF gọi bằng JWT dịch vụ His.NextJS qua AuthCenter
+ * (`getServiceToken`, env SVC_NEXTJS_*), enrich vai trò người dùng đã đăng
+ * nhập qua BuildLoginStatusOpr trước khi xin menu — không menu giả, không
+ * còn 503 BLOCKED-JWT. Session bắt buộc (401 khi chưa đăng nhập); upstream
+ * lỗi trả 502 kèm lỗi thật. Vendor có thể trả node trùng 2× (dot-63) nên
+ * BFF dedupe theo `id` khi có.
  */
 export async function GET(req: NextRequest) {
   const operator = getSession(req.cookies.get(SESSION_COOKIE)?.value);
@@ -19,18 +18,24 @@ export async function GET(req: NextRequest) {
   }
   try {
     const menu = await getMenuList(operator);
-    return NextResponse.json({ ok: true, data: menu });
+    const seen = new Set<string>();
+    const data = menu.filter((node) => {
+      const id = (node as Record<string, unknown>)?.id;
+      if (typeof id !== 'string' || !id) return true;
+      if (seen.has(id)) return false;
+      seen.add(id);
+      return true;
+    });
+    return NextResponse.json({ ok: true, data });
   } catch (e) {
-    const detail = e instanceof Error ? e.message : 'Lỗi máy chủ';
     return NextResponse.json(
       {
         ok: false,
-        kind: 'BLOCKED-JWT',
-        error: 'Chưa kết nối được — chờ credential app nội bộ (BLOCKED-JWT)',
-        detail,
-        unlock: 'Cần JWT BaseAPI: user quyết credential app nội bộ + chạy lại AuthCenter (8015/8016).',
+        kind: 'UPSTREAM',
+        error: 'Không lấy được menu theo vai trò từ BaseAPI',
+        detail: e instanceof Error ? e.message : 'Lỗi máy chủ',
       },
-      { status: 503 },
+      { status: 502 },
     );
   }
 }

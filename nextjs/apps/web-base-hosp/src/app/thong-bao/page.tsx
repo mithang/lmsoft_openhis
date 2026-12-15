@@ -1,6 +1,6 @@
 import { requireOperator } from '@/lib/require-operator';
 import { Shell } from '@/components/Shell';
-import { BlockedActionForm } from '@/components/BlockedActionForm';
+import { NoticeSendForm } from '@/components/NoticeSendForm';
 import { NoticeCenter } from '@/components/NoticeCenter';
 
 export const dynamic = 'force-dynamic';
@@ -9,9 +9,8 @@ export const dynamic = 'force-dynamic';
  * Thông báo hệ thống (Home/Notice) — dot-130 #143.
  * Nhóm thông báo + hộp tin là dữ liệu THẬT qua WebAPI.Manage MsgQueue
  * (GetNoticeGroup 3 nhóm AppId MRQC, NoticeQuery hộp tin rỗng 40004 —
- * probe-gate 2026-12-14). Gửi thông báo vẫn BLOCKED-JWT (HOSP.API 5333
- * Notice/SendNoticeToUser [DefaultAuthorize]) — form chỉ hiện chặn thật,
- * không gửi giả.
+ * probe-gate 2026-12-14). Gửi thông báo thật qua HOSP.API 5333
+ * api/notice/sendNoticeToUser bằng token dịch vụ svc-nextjs (dot-160).
  */
 export default async function NoticePage() {
   const operator = await requireOperator();
@@ -23,18 +22,7 @@ export default async function NoticePage() {
         <strong>{operator.userCode ?? operator.userName ?? ''}</strong>.
       </p>
       <NoticeCenter />
-      <BlockedActionForm
-        fields={[
-          { name: 'title', label: 'Tiêu đề thông báo', placeholder: 'Tiêu đề' },
-          { name: 'content', label: 'Nội dung', placeholder: 'Nội dung thông báo' },
-          { name: 'userCode', label: 'Người nhận (mã)', placeholder: 'Mã người dùng nhận' },
-        ]}
-        submitLabel="Gửi thông báo"
-        kind="BLOCKED-JWT"
-        endpoint="Notice/SendNoticeToUser → HOSP.API 5333 [DefaultAuthorize]"
-        unlock="Cần token HOSP.API qua Auth/GetToken (app đã đăng ký + credential app nội bộ)."
-        hint="Form gốc (Notice/SendNoticeToUser) có đúng các trường trên; nút gửi ở portal mới chỉ hiện trạng thái chặn, không gửi giả."
-      />
+      <NoticeSendForm />
     </Shell>
   );
 }

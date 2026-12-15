@@ -15,11 +15,11 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ ok: false, error: 'Phiên đăng nhập không hợp lệ' }, { status: 401 });
   }
   const probes = await Promise.allSettled([
-    getOrgList(),
-    getDepartList(),
-    getSysUserPage(1, 1),
+    getOrgList(operator),
+    getDepartList(operator),
+    getSysUserPage(1, 1, undefined, operator),
     getMenuList(operator),
-    getRegAppList(),
+    getRegAppList(operator),
   ]);
   const defs = [
     { id: 'orgs', name: 'Tổ chức', endpoint: 'POST api/organize/OrgList' },

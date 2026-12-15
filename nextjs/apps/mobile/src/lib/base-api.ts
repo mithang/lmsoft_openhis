@@ -13,13 +13,16 @@
  *  - POST api/login/CheckPwd {Request<LoginBO>} -> BusResult<SysUserVEntity>
  *  - POST api/system/GetMediUsageList {Request<DrugUsageRequest>} -> BusResult<DrugUsageEntity[]>
  *  - POST api/system/GetDrugFormulationUsageList {Request<string>} -> BusResult<DrugFormulationUsageVO[]>
- *  CẦN JWT (401 "Xác thực token thất bại" khi không có Bearer) — BLOCKED:
+ *  CẦN JWT (401 "Xác thực token thất bại" khi không có Bearer) — BLOCKED-MOBILE-TOKEN:
  *  - POST api/login/BuildLoginStatusOpr, GetUserInfo
  *  - POST api/organize/OrgList, GetsysDepartList
  *  - POST api/sysuser/GetSysUserPage, api/system/GetMenuList, ...
- *  JWT do AuthCenter cấp (GetAppToken, port 8015/8016 — đang SHED) và cần app
- *  đã đăng ký + key (quyết định "internal-client credential source" chờ user
- *  từ 2026-10-27). App KHÔNG tự mint JWT, KHÔNG đoán credential.
+ *  dot-160: JWT phía web ĐÃ mở (2026-12-13) nhưng chỉ ở BFF máy chủ — BFF giữ
+ *  credential svc-nextjs + gọi AuthCenter GetAppToken (AppId His.NextJS), token
+ *  không ra browser. App mobile không có máy chủ, không nhúng secret dịch vụ,
+ *  không có cookie phiên SSO để gọi BFF, danh tính CheckPwd không có chữ ký
+ *  trình cho BFF. Chờ quyết kiến trúc token mobile/F-API-01 (endpoint backend
+ *  cấp token ngắn hạn sau đăng nhập đã xác minh). App KHÔNG tự mint JWT.
  *
  * Wire format (verify live 2026-12-11): response bọc
  * {httpStatus, message, busData:{code,msg,data}, timeOut}; body camelCase;

@@ -14,11 +14,11 @@ export const emrModule: FeatureModule = {
   dotNetPort: 5235,
   apiPort: 5335,
   status: 'SHELL',
-  blockedKind: 'BLOCKED-JWT',
+  blockedKind: 'BLOCKED-MOBILE-TOKEN',
   summary:
     'Xem bệnh án nội trú, ghi chép điều dưỡng, xem y lệnh — theo luồng bệnh án chuẩn (nhập viện → điều trị → ra viện). Không bao gồm 8 template EMR hard-ban.',
   unlock:
-    'Cần JWT BaseAPI (user quyết credential app nội bộ + chạy lại AuthCenter 8015/8016) và chạy lại EMR Web 5235 / EMR.API 5335.',
+    'JWT web đã mở qua BFF máy chủ; app mobile cần token riêng (quyết F-API-01) và EMR.API cho dữ liệu bệnh án.',
   actions: [
     'Xem bệnh án nội trú',
     'Nhập điều dưỡng',

@@ -1,4 +1,4 @@
-using System.ComponentModel.DataAnnotations;
+﻿using System.ComponentModel.DataAnnotations;
 using Newtouch.MRQC.API.Envelope;
 
 namespace Newtouch.MRQC.API.Requests
@@ -37,5 +37,20 @@ namespace Newtouch.MRQC.API.Requests
     {
         [Required]
         public string OrganizeId { get; set; }
+    }
+
+    /// <summary>dot-160: Default/SysConfigList — keyword lọc Code/Name (Sett GetConfigList).</summary>
+    public class SysConfigListRequest : OrgJSONRequestBase
+    {
+        public string keyword { get; set; }
+    }
+
+    /// <summary>dot-160: Default/SysConfigSubmit — sửa Sys_Config.Value theo Code.</summary>
+    public class SysConfigSubmitRequest : OrgJSONRequestBase
+    {
+        [System.ComponentModel.DataAnnotations.Required]
+        public string code { get; set; }
+        public string value { get; set; }
+        public string userCode { get; set; }
     }
 }

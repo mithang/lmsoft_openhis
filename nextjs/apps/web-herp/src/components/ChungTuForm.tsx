@@ -1,0 +1,348 @@
+'use client';
+
+import { useCallback, useEffect, useState } from 'react';
+import {
+  buildChungTuPayload,
+  CHUNG_TU_NUMBER_ACTION,
+  CHUNG_TU_SAVE_ACTION,
+  chungTuTotal,
+  emptyChungTuLine,
+  type ChungTuHeader,
+  type ChungTuLine,
+  type ChungTuMode,
+} from '@/lib/chung-tu';
+
+/**
+ * Form chứng từ kho nhiều dòng (dot-160), giống gốc .NET Herp
+ * InStorage/OutStorage: đầu phiếu (số phiếu sinh từ GenerateRkdh/NewCkdh,
+ * phương thức StorageIOMode, nhà cung cấp/kho nhận, số phiếu giao hàng)
+ * + lưới dòng chi tiết thêm/xóa, chọn vật tư từ ProductList thật.
+ * Lưu = SaveInStorage/SaveOutStorage (chờ duyệt), Lưu tạm =
+ * TempInStorage (chỉ nhập, như F9 gốc). Không tự ghi khi mở trang;
+ * chỉ ghi khi người dùng bấm và xác nhận. Lỗi backend hiện nguyên văn.
+ */
+
+type Row = Record<string, unknown>;
+
+const inputCls =
+  'min-h-[40px] w-full rounded-md border border-slate-300 px-2 text-sm outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-600';
+const btnCls = 'min-h-[44px] rounded-md bg-teal-700 px-4 text-sm font-semibold text-white disabled:opacity-50';
+const btn2Cls = 'min-h-[40px] rounded-md border border-slate-300 px-3 text-sm font-medium text-slate-700 disabled:opacity-50';
+
+async function bffGet(action: string, params: Record<string, string> = {}): Promise<unknown> {
+  const qs = new URLSearchParams({ action, ...params });
+  const res = await fetch(`/api/herp?${qs.toString()}`, { headers: { accept: 'application/json' } });
+  const json = (await res.json().catch(() => null)) as { ok?: boolean; data?: unknown; error?: string } | null;
+  if (!res.ok || !json?.ok) throw new Error(json?.error || `Lỗi ${res.status}`);
+  return json.data;
+}
+
+async function bffPost(action: string, payload: Record<string, unknown>): Promise<unknown> {
+  const res = await fetch('/api/herp', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', accept: 'application/json' },
+    body: JSON.stringify({ action, ...payload }),
+  });
+  const json = (await res.json().catch(() => null)) as { ok?: boolean; data?: unknown; error?: string } | null;
+  if (!res.ok || !json?.ok) throw new Error(json?.error || `Lỗi ${res.status}`);
+  return json.data;
+}
+
+function rowsOf(data: unknown): Row[] {
+  if (Array.isArray(data)) return data as Row[];
+  if (data && typeof data === 'object' && Array.isArray((data as Row).rows)) {
+    return (data as { rows: Row[] }).rows;
+  }
+  return [];
+}
+
+const str = (v: unknown) => (v == null ? '' : String(v));
+
+export function ChungTuForm({
+  initialMode = 'in',
+  lockMode = false,
+}: {
+  initialMode?: ChungTuMode;
+  lockMode?: boolean;
+}) {
+  const [mode, setMode] = useState<ChungTuMode>(initialMode);
+  const [header, setHeader] = useState<ChungTuHeader>({ pdh: '', deliveryNo: '', crkfs: '', partnerId: '' });
+  const [lines, setLines] = useState<ChungTuLine[]>([emptyChungTuLine()]);
+  const [crkfsOptions, setCrkfsOptions] = useState<Row[]>([]);
+  const [suppliers, setSuppliers] = useState<Row[]>([]);
+  const [productHits, setProductHits] = useState<{ line: number; rows: Row[] } | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState('');
+  const [error, setError] = useState('');
+
+  const loadOptions = useCallback(async (m: ChungTuMode) => {
+    try {
+      const modes = rowsOf(await bffGet('StorageIOMode', { crkbz: m === 'in' ? '0' : '1' }));
+      setCrkfsOptions(modes);
+      if (m === 'in') setSuppliers(rowsOf(await bffGet('SupplierSelect')));
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Không tải được danh mục phương thức/nhà cung cấp');
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadOptions(mode);
+  }, [mode, loadOptions]);
+
+  function switchMode(m: ChungTuMode) {
+    setMode(m);
+    setHeader({ pdh: '', deliveryNo: '', crkfs: '', partnerId: '' });
+    setLines([emptyChungTuLine()]);
+    setNotice('');
+    setError('');
+  }
+
+  async function generateNumber() {
+    setBusy(true);
+    setError('');
+    try {
+      const data = (await bffGet(CHUNG_TU_NUMBER_ACTION[mode])) as Row | null;
+      const pdh = str(data?.pdh ?? data?.message);
+      if (!pdh) throw new Error('Hệ thống không trả số phiếu');
+      setHeader((h) => ({ ...h, pdh }));
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Không sinh được số phiếu');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function searchProduct(lineIdx: number, keyword: string) {
+    if (keyword.trim().length < 2) {
+      setProductHits(null);
+      return;
+    }
+    try {
+      const rows = rowsOf(await bffGet('ProductList', { keyWord: keyword.trim(), page: '1', rows: '10' }));
+      setProductHits({ line: lineIdx, rows });
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Không tra được vật tư');
+    }
+  }
+
+  function pickProduct(lineIdx: number, r: Row) {
+    setLines((ls) =>
+      ls.map((l, i) =>
+        i === lineIdx
+          ? {
+              ...l,
+              productId: str(r.Id ?? r.productId ?? r.id),
+              wzmc: str(r.name ?? r.wzmc),
+              jj: l.jj || str(r.jj),
+              lsj: l.lsj || str(r.lsj),
+              unitName: l.unitName || str(r.minUnit ?? r.unitName),
+            }
+          : l,
+      ),
+    );
+    setProductHits(null);
+  }
+
+  function setLine(i: number, patch: Partial<ChungTuLine>) {
+    setLines((ls) => ls.map((l, j) => (j === i ? { ...l, ...patch } : l)));
+  }
+
+  async function submit(kind: 'save' | 'temp') {
+    const { payload, errors } = buildChungTuPayload(mode, header, lines);
+    if (errors.length || !payload) {
+      setError(errors.join('; '));
+      setNotice('');
+      return;
+    }
+    const action = kind === 'temp' ? 'TempInStorage' : CHUNG_TU_SAVE_ACTION[mode];
+    const label = kind === 'temp' ? 'lưu tạm' : mode === 'in' ? 'lưu chứng từ nhập (chờ duyệt)' : 'lưu chứng từ xuất (chờ duyệt)';
+    if (!window.confirm(`Xác nhận ${label} số ${header.pdh.trim()} với ${payload.crkdjmx.length} dòng chi tiết?`)) return;
+    setBusy(true);
+    setError('');
+    setNotice('');
+    try {
+      await bffPost(action, payload as unknown as Record<string, unknown>);
+      setNotice(
+        kind === 'temp'
+          ? `Đã lưu tạm chứng từ ${header.pdh.trim()} — xem ở Chứng từ tạm lưu.`
+          : `Đã lưu chứng từ ${header.pdh.trim()} — chờ duyệt ở Duyệt chứng từ.`,
+      );
+      setHeader({ pdh: '', deliveryNo: '', crkfs: header.crkfs, partnerId: '' });
+      setLines([emptyChungTuLine()]);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Lưu chứng từ thất bại');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const total = chungTuTotal(lines);
+
+  return (
+    <section className="mt-4 rounded-md border border-slate-200 p-4" aria-label="Tạo chứng từ kho">
+      <div className="flex flex-wrap items-center gap-2">
+        <h2 className="font-semibold text-slate-900">Tạo chứng từ kho nhiều dòng</h2>
+        {!lockMode ? (
+          <>
+            <button type="button" className={mode === 'in' ? btnCls : btn2Cls} onClick={() => switchMode('in')}>
+              Nhập kho ngoài
+            </button>
+            <button type="button" className={mode === 'out' ? btnCls : btn2Cls} onClick={() => switchMode('out')}>
+              Xuất kho ngoài
+            </button>
+          </>
+        ) : null}
+      </div>
+
+      <div className="mt-3 grid gap-3 md:grid-cols-4">
+        <label className="flex flex-col gap-1 text-sm text-slate-700">
+          Số phiếu *
+          <span className="flex gap-1">
+            <input className={inputCls} value={header.pdh} placeholder="Số phiếu"
+              onChange={(e) => setHeader({ ...header, pdh: e.target.value })} />
+            <button type="button" className={btn2Cls} disabled={busy} onClick={() => void generateNumber()}>
+              Sinh số
+            </button>
+          </span>
+        </label>
+        <label className="flex flex-col gap-1 text-sm text-slate-700">
+          {mode === 'in' ? 'Phương thức nhập' : 'Phương thức xuất'}
+          <select className={inputCls} value={header.crkfs}
+            onChange={(e) => setHeader({ ...header, crkfs: e.target.value })}>
+            <option value="">— Chọn —</option>
+            {crkfsOptions.map((r) => (
+              <option key={str(r.Id ?? r.id)} value={str(r.Id ?? r.id)}>
+                {str(r.name ?? r.crkfsmc ?? r.Id ?? r.id)}
+              </option>
+            ))}
+          </select>
+        </label>
+        {mode === 'in' ? (
+          <label className="flex flex-col gap-1 text-sm text-slate-700">
+            Nhà cung cấp *
+            <select className={inputCls} value={header.partnerId}
+              onChange={(e) => setHeader({ ...header, partnerId: e.target.value })}>
+              <option value="">— Chọn nhà cung cấp —</option>
+              {suppliers.map((r) => (
+                <option key={str(r.Id ?? r.id)} value={str(r.Id ?? r.id)}>
+                  {str(r.name ?? r.Id ?? r.id)}
+                </option>
+              ))}
+            </select>
+          </label>
+        ) : (
+          <label className="flex flex-col gap-1 text-sm text-slate-700">
+            ID kho/khoa nhận (rkbm) *
+            <input className={inputCls} value={header.partnerId} placeholder="ID kho/khoa nhận"
+              onChange={(e) => setHeader({ ...header, partnerId: e.target.value })} />
+          </label>
+        )}
+        <label className="flex flex-col gap-1 text-sm text-slate-700">
+          Số phiếu giao hàng
+          <input className={inputCls} value={header.deliveryNo} maxLength={50} placeholder="deliveryNo"
+            onChange={(e) => setHeader({ ...header, deliveryNo: e.target.value })} />
+        </label>
+      </div>
+
+      <div className="mt-4 overflow-x-auto">
+        <table className="w-full min-w-[980px] border-collapse text-sm">
+          <caption className="sr-only">Dòng chi tiết chứng từ</caption>
+          <thead>
+            <tr className="border-b border-slate-200 text-left text-slate-600">
+              {['Vật tư *', 'SL *', 'Đơn vị', 'Hệ số', 'Số lô', ...(mode === 'out' ? ['Số mẻ'] : []),
+                'Số hóa đơn', 'Hạn dùng *', 'Giá nhập', 'Giá bán lẻ', 'Ngày sản xuất', 'Ghi chú', ''].map((h) => (
+                <th key={h} className="px-1 py-2 font-semibold">{h}</th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {lines.map((l, i) => (
+              <tr key={i} className="border-b border-slate-100 align-top">
+                <td className="relative px-1 py-1">
+                  <input className={inputCls} value={l.wzmc} placeholder="Gõ tên/mã vật tư để tra"
+                    onChange={(e) => {
+                      setLine(i, { wzmc: e.target.value, productId: '' });
+                      void searchProduct(i, e.target.value);
+                    }} />
+                  {l.productId ? <span className="text-xs text-teal-700">Đã chọn: {l.productId}</span> : null}
+                  {productHits?.line === i && productHits.rows.length > 0 ? (
+                    <ul className="absolute z-10 mt-1 max-h-56 w-72 overflow-auto rounded-md border border-slate-200 bg-white shadow">
+                      {productHits.rows.map((r, j) => (
+                        <li key={j}>
+                          <button type="button" className="w-full px-2 py-2 text-left text-sm hover:bg-teal-50"
+                            onClick={() => pickProduct(i, r)}>
+                            {str(r.productCode)} — {str(r.name ?? r.wzmc)} {str(r.gg)}
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : null}
+                </td>
+                <td className="px-1 py-1"><input className={inputCls} type="number" min="1" step="1" value={l.sl}
+                  onChange={(e) => setLine(i, { sl: e.target.value })} /></td>
+                <td className="px-1 py-1">
+                  <input className={inputCls} value={l.unitName} placeholder="Tên đơn vị"
+                    onChange={(e) => setLine(i, { unitName: e.target.value })} />
+                  <input className={`${inputCls} mt-1`} value={l.unitId} placeholder="ID đơn vị"
+                    onChange={(e) => setLine(i, { unitId: e.target.value })} />
+                </td>
+                <td className="px-1 py-1"><input className={inputCls} type="number" min="1" step="1" value={l.zhyz}
+                  onChange={(e) => setLine(i, { zhyz: e.target.value })} /></td>
+                <td className="px-1 py-1"><input className={inputCls} value={l.ph}
+                  onChange={(e) => setLine(i, { ph: e.target.value })} /></td>
+                {mode === 'out' ? (
+                  <td className="px-1 py-1"><input className={inputCls} value={l.pc}
+                    onChange={(e) => setLine(i, { pc: e.target.value })} /></td>
+                ) : null}
+                <td className="px-1 py-1"><input className={inputCls} value={l.fph}
+                  onChange={(e) => setLine(i, { fph: e.target.value })} /></td>
+                <td className="px-1 py-1"><input className={inputCls} type="date" value={l.yxq}
+                  onChange={(e) => setLine(i, { yxq: e.target.value })} /></td>
+                <td className="px-1 py-1"><input className={inputCls} type="number" min="0" step="any" value={l.jj}
+                  onChange={(e) => setLine(i, { jj: e.target.value })} /></td>
+                <td className="px-1 py-1"><input className={inputCls} type="number" min="0" step="any" value={l.lsj}
+                  onChange={(e) => setLine(i, { lsj: e.target.value })} /></td>
+                <td className="px-1 py-1"><input className={inputCls} type="date" value={l.scrq}
+                  onChange={(e) => setLine(i, { scrq: e.target.value })} /></td>
+                <td className="px-1 py-1"><input className={inputCls} value={l.remark}
+                  onChange={(e) => setLine(i, { remark: e.target.value })} /></td>
+                <td className="px-1 py-1">
+                  <button type="button" className={btn2Cls} disabled={lines.length <= 1}
+                    onClick={() => setLines((ls) => ls.filter((_, j) => j !== i))}>
+                    Xóa dòng
+                  </button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      <div className="mt-3 flex flex-wrap items-center gap-2">
+        <button type="button" className={btn2Cls}
+          onClick={() => setLines((ls) => [...ls, emptyChungTuLine()])}>
+          Thêm dòng
+        </button>
+        <span className="text-sm text-slate-700">
+          Tổng tiền (Σ SL × giá nhập): <strong>{total.toLocaleString('vi-VN')}</strong>
+        </span>
+        <span className="flex-1" />
+        {mode === 'in' ? (
+          <button type="button" className={btn2Cls} disabled={busy} onClick={() => void submit('temp')}>
+            Lưu tạm
+          </button>
+        ) : null}
+        <button type="button" className={btnCls} disabled={busy} onClick={() => void submit('save')}>
+          {mode === 'in' ? 'Lưu chứng từ nhập' : 'Lưu chứng từ xuất'}
+        </button>
+      </div>
+
+      {notice ? (
+        <p role="status" className="mt-3 rounded-md bg-teal-50 px-3 py-2 text-sm text-teal-800">{notice}</p>
+      ) : null}
+      {error ? (
+        <p role="alert" className="mt-3 rounded-md bg-red-50 px-3 py-2 text-sm text-red-800">{error}</p>
+      ) : null}
+    </section>
+  );
+}

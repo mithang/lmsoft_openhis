@@ -6,10 +6,12 @@
  * dot-145: EMR.API 5335 đã có endpoint Emr/* bọc domain gốc (bệnh nhân, văn
  * bản, điều dưỡng, cấu trúc, quy tắc, Blctgl, Blys, ngoại trú, trang bìa,
  * báo cáo BASY, phân công mẫu) nên các mục BLOCKED-NO-API tương ứng đã gỡ.
+ * dot-160: phí/BHYT chi tiết đã có EMR.API GetPatientFeeDetail/
+ * GetPatientInsuranceFee nên gỡ emr-fee khỏi blocked.
  * Còn chặn thật:
  * - BLOCKED-JWT: menu/tổ chức/khoa/người dùng/thông tin người dùng qua
  *   BaseAPI 7001 cần JWT.
- * - BLOCKED-NO-API: phí/BHYT chi tiết, phần MRQC ngoài, cấu hình EMR,
+ * - BLOCKED-NO-API: phần MRQC ngoài, cấu hình EMR,
  *   SysStaff đầy đủ, nhật ký EMR, YzPreView nội bộ — chưa có endpoint.
  * - HARD-BAN: Home/Default (biểu đồ random vendor), Blys/toCS (ghi file máy
  *   chủ), soạn mẫu + DCSoft DCWriter (Windows-only; editor web cơ bản ở
@@ -33,28 +35,28 @@ export const BLOCKED_INTEGRATIONS: BlockedIntegration[] = [
     name: 'Menu theo vai trò',
     endpoint: 'POST api/system/GetMenuList',
     kind: 'BLOCKED-JWT',
-    unlock: 'Cần JWT BaseAPI: user quyết credential app nội bộ + chạy lại AuthCenter (8015/8016).',
+    unlock: 'Đã nối JWT dịch vụ His.NextJS qua AuthCenter (dot-160); nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.',
   },
   {
     id: 'orgs',
     name: 'Tổ chức',
     endpoint: 'POST api/organize/OrgList',
     kind: 'BLOCKED-JWT',
-    unlock: 'Cần JWT BaseAPI: user quyết credential app nội bộ + chạy lại AuthCenter (8015/8016).',
+    unlock: 'Đã nối JWT dịch vụ His.NextJS qua AuthCenter (dot-160); nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.',
   },
   {
     id: 'departments',
     name: 'Khoa / Phòng',
     endpoint: 'POST api/organize/GetsysDepartList',
     kind: 'BLOCKED-JWT',
-    unlock: 'Cần JWT BaseAPI: user quyết credential app nội bộ + chạy lại AuthCenter (8015/8016).',
+    unlock: 'Đã nối JWT dịch vụ His.NextJS qua AuthCenter (dot-160); nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.',
   },
   {
     id: 'users',
     name: 'Người dùng',
     endpoint: 'POST api/sysuser/GetSysUserPage',
     kind: 'BLOCKED-JWT',
-    unlock: 'Cần JWT BaseAPI: user quyết credential app nội bộ + chạy lại AuthCenter (8015/8016).',
+    unlock: 'Đã nối JWT dịch vụ His.NextJS qua AuthCenter (dot-160); nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.',
   },
   {
     id: 'user-info',
@@ -62,13 +64,6 @@ export const BLOCKED_INTEGRATIONS: BlockedIntegration[] = [
     endpoint: 'POST api/login/GetUserInfo + BuildLoginStatusOpr',
     kind: 'BLOCKED-JWT',
     unlock: 'Cần JWT BaseAPI: user quyết credential app nội bộ + chạy lại AuthCenter (8015/8016).',
-  },
-  {
-    id: 'emr-fee',
-    name: 'Thông tin phí / BHYT chi tiết của bệnh án',
-    endpoint: 'DB EMR/Sett nội bộ — phí chi tiết + BHYT (contract dot-145 chỉ có GetSettlement tổng quyết toán)',
-    kind: 'BLOCKED-NO-API',
-    unlock: 'Thêm endpoint phí/BHYT chi tiết vào EMR.API hoặc nối Sett.API; tổng quyết toán đã xem được ở trang thông tin nội trú.',
   },
   {
     id: 'emr-mrqc',

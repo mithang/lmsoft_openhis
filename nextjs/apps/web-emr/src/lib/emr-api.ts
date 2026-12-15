@@ -322,6 +322,11 @@ export const getMainRecord = (zyh: string, ctx: EmrCallContext) => row('GetMainR
 export const getHomeDiag = (bah: string, zyh: string, ctx: EmrCallContext) => rows('GetHomeDiag', { bah, zyh }, ctx);
 export const getHomeOp = (bah: string, zyh: string, ctx: EmrCallContext) => rows('GetHomeOp', { bah, zyh }, ctx);
 export const getSettlement = (zyh: string, ctx: EmrCallContext) => row('GetSettlement', { zyh }, ctx);
+/** dot-160: phí chi tiết khoản mục (GetFormJsonFee gốc) + phí BHYT/quyết toán Sett. */
+export const getPatientFeeDetail = (zyh: string, ctx: EmrCallContext) =>
+  row('GetPatientFeeDetail', { zyh }, ctx);
+export const getPatientInsuranceFee = (zyh: string, ctx: EmrCallContext) =>
+  row('GetPatientInsuranceFee', { zyh }, ctx);
 
 export const getTemplateDuty = (blmbId: string, ctx: EmrCallContext) => rows('GetTemplateDuty', { blmbId }, ctx);
 /** Dữ liệu trang bìa+chẩn đoán+phẫu thuật để Next tự render (SSRS ngoài không có). */

@@ -373,6 +373,39 @@ select a.Code from [Newtouch_MRMS].[dbo].[mr_dic_bafeetype] a where a.zt='1' and
             return vo;
         }
 
+        /// <summary>
+        /// dot-160: phí BHYT/quyết toán của bệnh nhân nội trú, đọc Sett
+        /// cross-DB như SettlementQuery (DbNames SettDb): đối tượng
+        /// zy_brjbxx.brxz + tên xt_brxz.brxzmc, các lần quyết toán zy_js
+        /// (cột như Sett.API ZySettleList: zje/zlfy/zffy/flzffy/jzfy/
+        /// xjzf). Bệnh nhân không có hồ sơ nội trú Sett thì trả dto chỉ
+        /// có zyh + settlements rỗng (trống thật, không bịa). Chỉ đọc.
+        /// </summary>
+        public PatInsuranceFeeDto GetPatInsuranceFee(string orgId, string zyh)
+        {
+            var settDb = DbNames.Name("SettDb", "NewtouchHIS_Sett");
+            var patSql = @"select top 1 zy.zyh, zy.xm, zy.kh, zy.blh, zy.brxz, xz.brxzmc
+from " + settDb + @".dbo.zy_brjbxx zy with(nolock)
+left join " + settDb + @".dbo.xt_brxz xz with(nolock)
+  on xz.OrganizeId = zy.OrganizeId and xz.brxz = zy.brxz and xz.zt = '1'
+where zy.OrganizeId = @orgId and zy.zt = '1' and zy.zyh = @zyh";
+            var dto = this.FindList<PatInsuranceFeeDto>(patSql, new SugarParameter[] {
+                new SugarParameter("@orgId", orgId),
+                new SugarParameter("@zyh", zyh)
+            }).FirstOrDefault() ?? new PatInsuranceFeeDto { zyh = zyh };
+
+            var jsSql = @"select jsnm, zyh, brxz, zyts, zje, zlfy, zffy, flzffy, jzfy, xjzf, xjzffs,
+fph, jszt, jsxz, jsksrq, jsjsrq, sfrq, CreatorCode, CreateTime
+from " + settDb + @".dbo.zy_js with(nolock)
+where OrganizeId = @orgId and zt = '1' and zyh = @zyh
+order by jsnm";
+            dto.settlements = this.FindList<PatSettlementDto>(jsSql, new SugarParameter[] {
+                new SugarParameter("@orgId", orgId),
+                new SugarParameter("@zyh", zyh)
+            }).ToList();
+            return dto;
+        }
+
         public IList<PatZDListVO> GetDiagLsit(string orgId, string bah, string zyh)
         {
             string zdsql = @"SELECT Id,[BAH],[ZYH],isnull(ZDLB,'WM') ZDLB,CASE WHEN ZDLX IS NULL THEN (CASE WHEN ZDOrder='1' THEN '1' ELSE '2' END)

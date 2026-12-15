@@ -2,6 +2,7 @@ import { Shell } from '@/components/Shell';
 import { BaseCrudClient } from '@/components/BaseCrudClient';
 import { requireOperator } from '@/lib/require-operator';
 import { StaffClient } from './StaffClient';
+import { StaffExportForm } from '@/components/BaseDot160Tools';
 
 export const dynamic = 'force-dynamic';
 
@@ -30,7 +31,8 @@ export default async function Page() {
         đủ ở mục quản trị bên dưới (xuất Excel/upload ảnh không mở). Tên và chức vụ hiển thị nguyên văn như hệ thống gốc.
       </p>
       <StaffClient />
-      <BaseCrudClient config={{ title: "Quản trị nhân viên", description: "Đọc/ghi thật qua BaseController (Staff) trên HOSP.API, đúng action gốc .NET Base. Phần đọc phía trên giữ nguyên.", listAction: 'Staff_GetGridJson', idField: 'Id', fields: [{ name: 'gh', label: 'Mã nhân viên' }, { name: 'Name', label: 'Họ tên' }, { name: 'py', label: 'Mã vần' }, { name: 'DepartmentCode', label: 'Mã khoa' }, { name: 'MobilePhone', label: 'Điện thoại' }, { name: 'Email', label: 'Email' }, { name: 'px', label: 'Thứ tự' }, { name: 'zt', label: 'Trạng thái' }], formAction: 'Staff_GetFormJson', submitAction: 'Staff_SubmitForm', note: "Tải ảnh/chữ ký (FileUpLoad) và xuất Excel (OutpatientExport) không mở ở portal mới — upload/export giữ chặn." }} />
+      <BaseCrudClient config={{ title: "Quản trị nhân viên", description: "Đọc/ghi thật qua BaseController (Staff) trên HOSP.API, đúng action gốc .NET Base. Phần đọc phía trên giữ nguyên.", listAction: 'Staff_GetGridJson', idField: 'Id', fields: [{ name: 'gh', label: 'Mã nhân viên' }, { name: 'Name', label: 'Họ tên' }, { name: 'py', label: 'Mã vần' }, { name: 'DepartmentCode', label: 'Mã khoa' }, { name: 'MobilePhone', label: 'Điện thoại' }, { name: 'Email', label: 'Email' }, { name: 'px', label: 'Thứ tự' }, { name: 'zt', label: 'Trạng thái' }], formAction: 'Staff_GetFormJson', submitAction: 'Staff_SubmitForm', note: "Tải ảnh/chữ ký (FileUpLoad) không mở ở portal mới — giữ chặn. Xuất Excel nhân viên ở mục bên dưới." }} />
+      <StaffExportForm />
     </Shell>
   );
 }
