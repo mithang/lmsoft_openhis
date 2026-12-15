@@ -22,6 +22,15 @@ namespace Newtouch.EMR.DomainServices
 
         public void SubmitForm(RulesEntityVo entityvo)
         {
+            // Web: org/user từ session như cũ.
+            SubmitForm(entityvo, OperatorProvider.GetCurrent().OrganizeId,
+                OperatorProvider.GetCurrent().UserCode);
+        }
+
+        // dot-145: overload cho EMR.API — org/user tường minh (BFF truyền
+        // identity đã kiểm chứng), không phụ thuộc OperatorProvider/session.
+        public void SubmitForm(RulesEntityVo entityvo, string organizeId, string userCode)
+        {
             // G17: entityvo null / Bllx / RulesType rỗng trước đây NRE hoặc lỗi
             // SQL thô "Cannot insert NULL" (Bllx/RulesType NOT NULL).
             if (entityvo == null)
@@ -36,7 +45,11 @@ namespace Newtouch.EMR.DomainServices
             {
                 throw new FailedException("Tên quy tắc không được để trống.");
             }
-            string OrganizeId = OperatorProvider.GetCurrent().OrganizeId;
+            if (string.IsNullOrWhiteSpace(organizeId))
+            {
+                throw new FailedException("Mã tổ chức không được để trống.");
+            }
+            string OrganizeId = organizeId;
             using (var db = new EmrTransaction().BeginTrans())
             {
                 if (entityvo.czlx == "update")
@@ -55,7 +68,7 @@ namespace Newtouch.EMR.DomainServices
                     entity.Remark = entityvo.Remark;
                     entity.Px = entityvo.Px;
                     entity.LastModifyTime = DateTime.Now;
-                    entity.LastModifierCode = OperatorProvider.GetCurrent().UserCode;
+                    entity.LastModifierCode = userCode;
                     db.Update(entity);
                 }
                 else
@@ -70,7 +83,7 @@ namespace Newtouch.EMR.DomainServices
                     entity.Px = entityvo.Px;
                     entity.OrganizeId = OrganizeId;
                     entity.CreateTime = DateTime.Now;
-                    entity.CreatorCode = OperatorProvider.GetCurrent().UserCode;
+                    entity.CreatorCode = userCode;
                     entity.zt = "1";
                     db.Insert(entity);
                 }

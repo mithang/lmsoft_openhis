@@ -1,0 +1,406 @@
+import { createHash } from 'node:crypto';
+import { z } from 'zod';
+import { ApiClient } from '@his-next/api-client';
+import type { OperatorModel } from '@his-next/shared-types';
+import { emrApiUrl, svcNextjsAccount, svcNextjsPassword } from './env';
+
+/**
+ * Client BFF gọi EMR.API 5335 — dot-145 (parity web .NET EMR).
+ * Contract: ~/workspace/goals/.../hidden_files/dot-145-contract.md
+ *
+ * Xác thực theo mẫu MRQC.API (web-mrqc src/lib/mrqc-api.ts, dot-143):
+ * `Auth/GetToken` bằng tài khoản dịch vụ `svc-nextjs` (credential chỉ qua env
+ * `SVC_NEXTJS_*`, BFF tự MD5 lúc gọi), TokenType='EMR'. Khác MRQC: token EMR
+ * TTL CỐ ĐỊNH 2 giờ (không trượt) nên cache cố định 100 phút kể từ lúc xin,
+ * KHÔNG gia hạn khi dùng; envelope thêm `AppId`.
+ *
+ * Mỗi request POST `api/Emr/<Name>` bọc envelope RequestBase
+ * `{AppId, OrganizeId, Token, TokenType, Timestamp, ...}` kèm identity người
+ * dùng thật (userCode/rygh/userName/deptCode/deptName/staffId) do BFF truyền
+ * từ phiên đã kiểm chứng — client không tự khai identity/organizeId được
+ * (payload không ghi đè được envelope/identity, xem buildEmrEnvelope).
+ * Giới hạn đã ghi trong contract: backend tin identity do BFF truyền kèm
+ * svc token, nên BFF là biên tin cậy duy nhất cho danh tính người dùng.
+ *
+ * Envelope trả `{code:10000,msg,data}` do ApiClient unwrap; list phân trang
+ * trả `{rows,total,page,records}`.
+ */
+
+export const EMR_TOKEN_TYPE = 'EMR';
+export const EMR_APP_ID = 'His.NextJS';
+/** Cache token cố định 100 phút (TTL backend cố định 2h, không trượt). */
+export const EMR_TOKEN_CACHE_MS = 100 * 60 * 1000;
+const TOKEN_REFRESH_BEFORE_MS = 60_000;
+
+/** Identity người dùng thật BFF truyền từ session đã kiểm chứng. */
+export interface EmrIdentity {
+  userCode: string;
+  rygh: string;
+  userName: string;
+  deptCode: string;
+  deptName: string;
+  staffId: string;
+}
+
+/** Rút identity từ OperatorModel của session; thiếu trường thì để rỗng, không bịa. */
+export function identityFromOperator(operator: OperatorModel): EmrIdentity {
+  const extra = operator as Record<string, unknown>;
+  const str = (v: unknown) => (typeof v === 'string' ? v : v == null ? '' : String(v));
+  return {
+    userCode: str(operator.userCode),
+    rygh: str(operator.rygh),
+    userName: str(operator.userName),
+    deptCode: str(operator.departmentCode ?? extra.deptCode),
+    deptName: str(extra.departmentName ?? extra.deptName),
+    staffId: str(operator.staffId),
+  };
+}
+
+/** Timestamp EMR.API: ISO local "yyyy-MM-ddTHH:mm:ss" (mẫu MRQC/CIS.API). */
+export function formatEmrTimestamp(d = new Date()): string {
+  const p = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
+}
+
+/**
+ * Envelope request: payload nghiệp vụ trước, envelope + identity sau để
+ * payload (dù lọt qua BFF) không ghi đè được Token/AppId/identity/OrganizeId.
+ */
+export function buildEmrEnvelope(
+  payload: Record<string, unknown>,
+  token: string,
+  identity: EmrIdentity,
+  organizeId: string,
+  now = new Date(),
+): Record<string, unknown> {
+  return {
+    ...payload,
+    AppId: EMR_APP_ID,
+    OrganizeId: organizeId,
+    Token: token,
+    TokenType: EMR_TOKEN_TYPE,
+    Timestamp: formatEmrTimestamp(now),
+    userCode: identity.userCode,
+    rygh: identity.rygh,
+    userName: identity.userName,
+    deptCode: identity.deptCode,
+    deptName: identity.deptName,
+    staffId: identity.staffId,
+  };
+}
+
+/** Dòng dữ liệu domain gốc — giữ nguyên trường API trả, UI hiển thị nguyên văn. */
+export const EmrRowSchema = z.record(z.string(), z.unknown());
+export type EmrRow = z.infer<typeof EmrRowSchema>;
+
+/** List phân trang {rows,total,page,records}; backend trả mảng thuần thì chuẩn hóa. */
+export const EmrPagedSchema = z
+  .union([
+    z
+      .object({
+        rows: z.array(EmrRowSchema),
+        total: z.number().nullable().optional(),
+        page: z.number().nullable().optional(),
+        records: z.number().nullable().optional(),
+      })
+      .passthrough(),
+    z.array(EmrRowSchema),
+  ])
+  .transform((v) =>
+    Array.isArray(v)
+      ? { rows: v, total: v.length, page: 1, records: v.length }
+      : { rows: v.rows, total: v.total ?? v.rows.length, page: v.page ?? 1, records: v.records ?? v.rows.length },
+  );
+export type EmrPaged = z.infer<typeof EmrPagedSchema>;
+
+/** Nội dung văn bản/mẫu: {html, meta|template}. */
+export const EmrContentSchema = z
+  .object({
+    html: z.string().nullable().optional().transform((v) => v ?? ''),
+    meta: EmrRowSchema.nullable().optional(),
+    template: EmrRowSchema.nullable().optional(),
+  })
+  .passthrough();
+export type EmrContent = z.infer<typeof EmrContentSchema>;
+
+/** Kết quả ghi: bool/chuỗi/object (vd CreateRecord → {blid}) — chuẩn hóa {result}. */
+export const EmrAckSchema = z
+  .union([z.boolean(), z.string(), z.number(), EmrRowSchema, z.null()])
+  .transform((result) => ({ result }));
+export type EmrAck = z.infer<typeof EmrAckSchema>;
+
+const GetTokenDataSchema = z.object({ token: z.string().min(1) }).passthrough();
+
+let _client: ApiClient | null = null;
+function client(): ApiClient {
+  _client ??= new ApiClient({ baseUrl: emrApiUrl(), timeoutMs: 30000, maxRetries: 1 });
+  return _client;
+}
+
+/**
+ * Cache token + promise GetToken đang bay, lưu trên globalThis (dot-145 fix
+ * verifier): Next bundle mỗi route một instance module riêng nên biến module
+ * không dùng chung giữa các BFF route — mỗi route tự GetToken sẽ ghi đè token
+ * đơn theo user của route khác → "Token không hợp lệ hoặc đã hết hạn".
+ * globalThis đảm bảo 1 cache + 1 GetToken in-flight cho toàn process.
+ */
+interface EmrTokenStore {
+  cached: { token: string; expiresAtMs: number } | null;
+  inFlight: Promise<string> | null;
+}
+const tokenStore: EmrTokenStore = (() => {
+  const g = globalThis as Record<symbol, EmrTokenStore | undefined>;
+  const key = Symbol.for('his-next.emr-token-store');
+  g[key] ??= { cached: null, inFlight: null };
+  return g[key];
+})();
+
+/** Token còn dùng được không (cache cố định, không gia hạn khi dùng). */
+export function emrTokenCacheValid(nowMs: number, expiresAtMs: number): boolean {
+  return expiresAtMs - nowMs > TOKEN_REFRESH_BEFORE_MS;
+}
+
+/** Lỗi backend báo token không hợp lệ/hết hạn (để xin token mới + retry 1 lần). */
+export function isEmrTokenInvalidError(e: unknown): boolean {
+  const msg = e instanceof Error ? e.message : String(e ?? '');
+  return /token/i.test(msg) && /(không hợp lệ|hết hạn|invalid|expired)/i.test(msg);
+}
+
+/** GUID token EMR.API qua tài khoản dịch vụ; xin lại khi cache 100 phút sắp hết. */
+export async function getEmrToken(): Promise<string> {
+  if (tokenStore.cached && emrTokenCacheValid(Date.now(), tokenStore.cached.expiresAtMs)) {
+    return tokenStore.cached.token;
+  }
+  tokenStore.inFlight ??= (async () => {
+    const passwordMd5 = createHash('md5').update(svcNextjsPassword(), 'utf-8').digest('hex');
+    const res = await client().post(
+      '/api/Auth/GetToken',
+      {
+        AppId: EMR_APP_ID,
+        Account: svcNextjsAccount(),
+        Password: passwordMd5,
+        TokenType: EMR_TOKEN_TYPE,
+        Timestamp: formatEmrTimestamp(),
+      },
+      GetTokenDataSchema,
+    );
+    tokenStore.cached = { token: res.token, expiresAtMs: Date.now() + EMR_TOKEN_CACHE_MS };
+    return res.token;
+  })().finally(() => {
+    tokenStore.inFlight = null;
+  });
+  return tokenStore.inFlight;
+}
+
+/** Bỏ cache token (chỉ khi vẫn là token vừa bị backend từ chối). */
+function invalidateEmrToken(token: string): void {
+  if (tokenStore.cached?.token === token) tokenStore.cached = null;
+}
+
+/** Ngữ cảnh gọi: identity + organizeId từ session (BFF dựng, client không khai). */
+export interface EmrCallContext {
+  identity: EmrIdentity;
+  organizeId: string;
+}
+
+async function callEmr<T>(
+  name: string,
+  payload: Record<string, unknown>,
+  ctx: EmrCallContext,
+  schema: z.ZodType<T>,
+): Promise<T> {
+  const token = await getEmrToken();
+  try {
+    return await client().post(`/api/Emr/${name}`, buildEmrEnvelope(payload, token, ctx.identity, ctx.organizeId), schema);
+  } catch (e) {
+    // Token bị vô hiệu (vd GetToken khác ghi đè): request chưa được backend
+    // thực thi nên xin token mới và retry đúng 1 lần là an toàn cả với ghi.
+    if (!isEmrTokenInvalidError(e)) throw e;
+    invalidateEmrToken(token);
+    const fresh = await getEmrToken();
+    return client().post(`/api/Emr/${name}`, buildEmrEnvelope(payload, fresh, ctx.identity, ctx.organizeId), schema);
+  }
+}
+
+const paged = (name: string, payload: Record<string, unknown>, ctx: EmrCallContext) =>
+  callEmr(name, payload, ctx, EmrPagedSchema as unknown as z.ZodType<EmrPaged>);
+const rows = (name: string, payload: Record<string, unknown>, ctx: EmrCallContext) =>
+  callEmr(name, payload, ctx, z.array(EmrRowSchema) as unknown as z.ZodType<EmrRow[]>);
+const row = (name: string, payload: Record<string, unknown>, ctx: EmrCallContext) =>
+  callEmr(name, payload, ctx, EmrRowSchema.nullable() as unknown as z.ZodType<EmrRow | null>);
+const content = (name: string, payload: Record<string, unknown>, ctx: EmrCallContext) =>
+  callEmr(name, payload, ctx, EmrContentSchema as unknown as z.ZodType<EmrContent>);
+const ack = (name: string, payload: Record<string, unknown>, ctx: EmrCallContext) =>
+  callEmr(name, payload, ctx, EmrAckSchema as unknown as z.ZodType<EmrAck>);
+
+/* ---------------- Đọc: bệnh nhân / văn bản ---------------- */
+
+export interface MyPatientsQuery { ksrq?: string; jsrq?: string; zyh?: string; page?: number; rows?: number }
+export const getMyPatients = (q: MyPatientsQuery, ctx: EmrCallContext) => paged('GetMyPatients', { ...q }, ctx);
+
+export interface ZbqPatientsQuery { bqcode?: string; cw?: string; page?: number; rows?: number }
+export const getZbqPatients = (q: ZbqPatientsQuery, ctx: EmrCallContext) => paged('GetZbqPatients', { ...q }, ctx);
+
+export interface YcqPatientsQuery { cqksrq?: string; cqjsrq?: string; zyh?: string; page?: number; rows?: number }
+export const getYcqPatients = (q: YcqPatientsQuery, ctx: EmrCallContext) => paged('GetYcqPatients', { ...q }, ctx);
+
+export interface PatListQuery {
+  keyword?: string; zyh?: string; cyts?: string; blzt?: string; type?: string; bq?: string;
+  page?: number; rows?: number;
+}
+export const getPatList = (q: PatListQuery, ctx: EmrCallContext) => paged('GetPatList', { ...q }, ctx);
+
+export const getRecordTree = (zyh: string, ctx: EmrCallContext) => rows('GetRecordTree', { zyh }, ctx);
+export const getOutRecordTree = (mzh: string, ctx: EmrCallContext) => rows('GetOutRecordTree', { mzh }, ctx);
+export const getRecordMeta = (blid: string, bllx: string, zyh: string | undefined, ctx: EmrCallContext) =>
+  row('GetRecordMeta', { blid, bllx, zyh }, ctx);
+/** Đọc file gốc dùng chung, KHÔNG side-effect khóa/backup như web gốc (contract). */
+export const getRecordContent = (blid: string, bllx: string, zyh: string, ctx: EmrCallContext) =>
+  content('GetRecordContent', { blid, bllx, zyh }, ctx);
+export const getTemplateContent = (mbbh: string, zyh: string, ctx: EmrCallContext) =>
+  content('GetTemplateContent', { mbbh, zyh }, ctx);
+
+export interface LisPacsQuery { zymzh: string; type?: string; ztmc?: string; kssj?: string; jssj?: string }
+export const getLisData = (q: LisPacsQuery, ctx: EmrCallContext) => rows('GetLisData', { ...q }, ctx);
+export const getPacsData = (q: LisPacsQuery, ctx: EmrCallContext) => rows('GetPacsData', { ...q }, ctx);
+
+export interface AdviceQuery { zyh: string; page?: number; rows?: number }
+export const getAdvice = (q: AdviceQuery, ctx: EmrCallContext) => paged('GetAdvice', { ...q }, ctx);
+
+/* ---------------- Đọc: điều dưỡng ---------------- */
+
+export const getNursingPatTree = (zyzt: string, keyword: string, ctx: EmrCallContext) =>
+  rows('GetNursingPatTree', { zyzt, keyword }, ctx);
+
+export interface NursingGridQuery {
+  hllx?: string; kssj?: string; jsrq?: string; zyh?: string; wardCode?: string;
+  isShowDelete?: string; page?: number; rows?: number;
+}
+export const getNursingGrid = (q: NursingGridQuery, ctx: EmrCallContext) => paged('GetNursingGrid', { ...q }, ctx);
+export const getNursingForm = (hllx: string, keyValue: string, ctx: EmrCallContext) =>
+  row('GetNursingForm', { hllx, keyValue }, ctx);
+export const getSrlScl = (zyh: string, rq: string, sj: string, bllx: string, ctx: EmrCallContext) =>
+  rows('GetSrlScl', { zyh, rq, sj, bllx }, ctx);
+
+export interface HljlQuery { zyh?: string; blId?: string; kssj?: string; jssj?: string; page?: number; rows?: number }
+export const getHljlData = (q: HljlQuery, ctx: EmrCallContext) => paged('GetHljlData', { ...q }, ctx);
+
+/* ---------------- Đọc: cấu trúc / quy tắc / quản lý / bác sĩ ---------------- */
+
+export const getElementTree = (ctx: EmrCallContext) => rows('GetElementTree', {}, ctx);
+export const getElementDetail = (elementId: string, page: number, rowsPerPage: number, ctx: EmrCallContext) =>
+  paged('GetElementDetail', { elementId, page, rows: rowsPerPage }, ctx);
+export const getBlTable = (keyword: string, ctx: EmrCallContext) => rows('GetBlTable', { keyword }, ctx);
+export const getBlysList = (keyword: string, ctx: EmrCallContext) => rows('GetBlysList', { keyword }, ctx);
+export const getBlysmx = (keyword: string, ctx: EmrCallContext) => rows('GetBlysmx', { keyword }, ctx);
+
+export const getRulesBllxTree = (ctx: EmrCallContext) => rows('GetRulesBllxTree', {}, ctx);
+export const getRulesList = (bllx: string, ctx: EmrCallContext) => rows('GetRulesList', { bllx }, ctx);
+export const getRuleItem = (id: string, ctx: EmrCallContext) => row('GetRuleItem', { id }, ctx);
+
+export const getBlctglTree = (parentId: string, qx: string, ctx: EmrCallContext) =>
+  rows('GetBlctglTree', { parentId, qx }, ctx);
+export const getBlctglDiag = (keyword: string, zdlx: string, page: number, rowsPerPage: number, ctx: EmrCallContext) =>
+  paged('GetBlctglDiag', { keyword, zdlx, page, rows: rowsPerPage }, ctx);
+
+export const getBlysTree = (yssjid: string, ctx: EmrCallContext) => rows('GetBlysTree', { yssjid }, ctx);
+export const getBlysGrid = (keyword: string, page: number, rowsPerPage: number, ctx: EmrCallContext) =>
+  paged('GetBlysGrid', { keyword, page, rows: rowsPerPage }, ctx);
+
+/* ---------------- Đọc: ngoại trú / trang bìa / báo cáo / mẫu ---------------- */
+
+export const getOutpatientList = (mjzbz: string, keyword: string, page: number, rowsPerPage: number, ctx: EmrCallContext) =>
+  paged('GetOutpatientList', { mjzbz, keyword, page, rows: rowsPerPage }, ctx);
+export const getOutpatientPat = (mzh: string, ctx: EmrCallContext) => row('GetOutpatientPat', { mzh }, ctx);
+
+export interface HomePageListQuery {
+  cyksrq?: string; cyjsrq?: string; bazt?: string; keyword?: string; cyts?: string;
+  page?: number; rows?: number;
+}
+export const getHomePageList = (q: HomePageListQuery, ctx: EmrCallContext) => paged('GetHomePageList', { ...q }, ctx);
+export const getMainRecord = (zyh: string, ctx: EmrCallContext) => row('GetMainRecord', { zyh }, ctx);
+export const getHomeDiag = (bah: string, zyh: string, ctx: EmrCallContext) => rows('GetHomeDiag', { bah, zyh }, ctx);
+export const getHomeOp = (bah: string, zyh: string, ctx: EmrCallContext) => rows('GetHomeOp', { bah, zyh }, ctx);
+export const getSettlement = (zyh: string, ctx: EmrCallContext) => row('GetSettlement', { zyh }, ctx);
+
+export const getTemplateDuty = (blmbId: string, ctx: EmrCallContext) => rows('GetTemplateDuty', { blmbId }, ctx);
+/** Dữ liệu trang bìa+chẩn đoán+phẫu thuật để Next tự render (SSRS ngoài không có). */
+export const getBasyReportData = (zyh: string, ctx: EmrCallContext) => row('GetBasyReportData', { zyh }, ctx);
+
+/* ---------------- Ghi (đảo ngược được) ---------------- */
+
+export const submitNursing = (hllx: string, entity: EmrRow, keyValue: string, ctx: EmrCallContext) =>
+  ack('SubmitNursing', { hllx, entity, keyValue }, ctx);
+export const deleteNursing = (hllx: string, keyValue: string, ctx: EmrCallContext) =>
+  ack('DeleteNursing', { hllx, keyValue }, ctx);
+
+export interface SrlSclSegment { [key: string]: unknown }
+export const saveSrlScl = (
+  kind: 'srl' | 'scl', segments: SrlSclSegment[], zyh: string, rq: string, sj: string, bllx: string,
+  ctx: EmrCallContext,
+) => ack('SaveSrlScl', { kind, segments, zyh, rq, sj, bllx }, ctx);
+
+export const submitElement = (entity: EmrRow, keyValue: string, ctx: EmrCallContext) =>
+  ack('SubmitElement', { entity, keyValue }, ctx);
+export const deleteElement = (keyValue: string, ctx: EmrCallContext) => ack('DeleteElement', { keyValue }, ctx);
+export const submitElementDetail = (entity: EmrRow, keyValue: string, ctx: EmrCallContext) =>
+  ack('SubmitElementDetail', { entity, keyValue }, ctx);
+export const deleteElementDetail = (keyValue: string, ctx: EmrCallContext) =>
+  ack('DeleteElementDetail', { keyValue }, ctx);
+
+export interface RuleForm {
+  bllx?: string; rulesType?: string; rulesDay?: string; remark?: string; px?: string;
+  id?: string; czlx?: string;
+}
+export const submitRule = (form: RuleForm, ctx: EmrCallContext) => ack('SubmitRule', { ...form }, ctx);
+export const deleteRule = (id: string, ctx: EmrCallContext) => ack('DeleteRule', { id }, ctx);
+
+export interface BlctglForm {
+  entity: EmrRow; keyValue?: string; type?: string; mlqx?: string; mlmc?: string; parentId?: string;
+}
+export const submitBlctgl = (form: BlctglForm, ctx: EmrCallContext) => ack('SubmitBlctgl', { ...form }, ctx);
+export const deleteBlctgl = (keyValue: string, ctx: EmrCallContext) => ack('DeleteBlctgl', { keyValue }, ctx);
+
+export const submitBlys = (entity: EmrRow, keyValue: string, ctx: EmrCallContext) =>
+  ack('SubmitBlys', { entity, keyValue }, ctx);
+export const deleteBlys = (keyValue: string, ctx: EmrCallContext) => ack('DeleteBlys', { keyValue }, ctx);
+
+export const commitRecord = (zyh: string, ctx: EmrCallContext) => ack('CommitRecord', { zyh }, ctx);
+export const backRecord = (zyh: string, ctx: EmrCallContext) => ack('BackRecord', { zyh }, ctx);
+
+export const submitHomeBasic = (vo: EmrRow, reldto: EmrRow | null, blmbId: string, ctx: EmrCallContext) =>
+  ack('SubmitHomeBasic', { vo, reldto, blmbId }, ctx);
+export const submitHomeDiag = (list: EmrRow[], ctx: EmrCallContext) => ack('SubmitHomeDiag', { list }, ctx);
+export const submitHomeOp = (list: EmrRow[], ctx: EmrCallContext) => ack('SubmitHomeOp', { list }, ctx);
+
+export const assignTemplateDuty = (list: EmrRow[], mbId: string, ctx: EmrCallContext) =>
+  ack('AssignTemplateDuty', { list, mbId }, ctx);
+
+export const submitHljl = (data: EmrRow, blId: string, zyh: string, ctx: EmrCallContext) =>
+  ack('SubmitHljl', { data, blId, zyh }, ctx);
+export const deleteHljl = (id: string, ctx: EmrCallContext) => ack('DeleteHljl', { id }, ctx);
+
+export const lockRecord = (blid: string, bllx: string, isLock: boolean, ctx: EmrCallContext) =>
+  ack('LockRecord', { blid, bllx, isLock }, ctx);
+
+/**
+ * Lưu nội dung văn bản hiện có: backend suy đường dẫn từ DB blxtml (không
+ * nhận bllj client), containment guard, backup file trước ghi (contract).
+ */
+export const saveRecordContent = (
+  blid: string, bllx: string, zyh: string, html: string, docData: unknown[], ctx: EmrCallContext,
+) => ack('SaveRecordContent', { blid, bllx, zyh, html, docData }, ctx);
+
+/** Soạn mới V2 đơn giản qua domain gốc → {blid}. */
+export const createRecord = (
+  zyh: string, mbbh: string, blmc: string, bllx: string, html: string, docData: unknown[],
+  ctx: EmrCallContext,
+) => ack('CreateRecord', { zyh, mbbh, blmc, bllx, html, docData }, ctx);
+
+/** Xóa relation+file để đảo ngược (backend kiểm org+zyh). */
+export const deleteRecord = (blid: string, zyh: string, ctx: EmrCallContext) =>
+  ack('DeleteRecord', { blid, zyh }, ctx);
+
+/** Gộp nội dung đọc-only (không DCSoft) → {html}. */
+export const mergeRecords = (zyh: string, blids: string[], ctx: EmrCallContext) =>
+  content('MergeRecords', { zyh, blids }, ctx);

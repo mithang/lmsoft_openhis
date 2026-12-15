@@ -24,10 +24,21 @@ describe('blocked.ts — trạng thái chặn tích hợp EMR', () => {
   });
 
   it('findBlocked tìm đúng integration EMR chính', () => {
-    expect(findBlocked('emr-patients')?.kind).toBe('BLOCKED-NO-API');
-    expect(findBlocked('emr-homepage')?.kind).toBe('BLOCKED-NO-API');
-    expect(findBlocked('emr-record')?.kind).toBe('BLOCKED-NO-API');
-    expect(findBlocked('emr-nursing')?.kind).toBe('BLOCKED-NO-API');
+    // dot-145: bệnh nhân/trang bìa/ghi chép/điều dưỡng đã nối EMR.API — gỡ khỏi blocked.
+    expect(findBlocked('emr-patients')).toBeUndefined();
+    expect(findBlocked('emr-homepage')).toBeUndefined();
+    expect(findBlocked('emr-record')).toBeUndefined();
+    expect(findBlocked('emr-nursing')).toBeUndefined();
+    expect(findBlocked('emr-structure')).toBeUndefined();
+    expect(findBlocked('emr-rules')).toBeUndefined();
+    expect(findBlocked('emr-mgmt')).toBeUndefined();
+    expect(findBlocked('emr-outpatient')).toBeUndefined();
+    expect(findBlocked('emr-report')).toBeUndefined();
+    // Còn chặn thật sau dot-145.
+    expect(findBlocked('emr-fee')?.kind).toBe('BLOCKED-NO-API');
+    expect(findBlocked('emr-mrqc')?.kind).toBe('BLOCKED-NO-API');
+    expect(findBlocked('emr-config')?.kind).toBe('BLOCKED-NO-API');
+    expect(findBlocked('emr-log')?.kind).toBe('BLOCKED-NO-API');
     expect(findBlocked('emr-template')?.kind).toBe('HARD-BAN');
     expect(findBlocked('emr-dcsoft')?.kind).toBe('HARD-BAN');
     expect(findBlocked('emr-default')?.kind).toBe('HARD-BAN');

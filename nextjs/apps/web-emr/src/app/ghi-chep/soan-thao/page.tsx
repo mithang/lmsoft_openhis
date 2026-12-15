@@ -1,39 +1,18 @@
 import { Shell } from '@/components/Shell';
-import { BlockedPanel } from '@/components/BlockedPanel';
-import { BlockedActionForm } from '@/components/BlockedActionForm';
+import { EditorView } from '@/components/EmrRecordViews145';
 import { requireOperator } from '@/lib/require-operator';
-import { findBlocked } from '@/lib/blocked';
 
 export const dynamic = 'force-dynamic';
 
-/**
- * /ghi-chep/soan-thao — Soạn ghi chép lâm sàng.
- * Gốc .NET: xem ROUTE-INVENTORY.md.
- */
-export default async function RecordEditPage() {
+/** dot-145 — dữ liệu thật EMR.API 5335 qua BFF /api/emr/* (contract dot-145). */
+export default async function Page({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const operator = await requireOperator();
-  const blocked = findBlocked('emr-dcsoft');
+  const sp = await searchParams;
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Soạn ghi chép lâm sàng</h1>
-      <p className="mt-1 text-sm text-slate-600">
-        Soạn ghi chép lâm sàng (MedicalRecordEdit / MedicalRecordEdiForAdd, bản V2 tương tự). Trình soạn gốc dùng DCSoft DCWriter (Windows-only) — portal mới không giả vờ soạn được bằng DCWriter; trang này hiện form đúng trường + trạng thái chặn.
-      </p>
-      <BlockedPanel
-        kind={blocked?.kind ?? 'BLOCKED-NO-API'}
-        title="Chưa tải được dữ liệu"
-        endpoint={blocked?.endpoint ?? ''}
-        unlock={blocked?.unlock}
-      />
-      <BlockedActionForm
-        hint='Form đúng trường gốc của SavePatientBl / UpdatePatientBl (zyh, blh). Bấm “Lưu ghi chép” khi chưa mở khóa sẽ chỉ hiện trạng thái chặn — không lưu giả.'
-        fields={[{ name: 'zyh', label: 'Số nhập viện (zyh)', placeholder: 'Số nhập viện của bệnh nhân' }, { name: 'blh', label: 'Số bệnh án (blh)', placeholder: 'Số bệnh án' }]}
-        submitLabel='Lưu ghi chép'
-        kind={blocked?.kind ?? 'BLOCKED-NO-API'}
-        endpoint={blocked?.endpoint ?? ''}
-        unlock={blocked?.unlock}
-      />
-
+      <p className="mt-1 text-sm text-slate-600">Editor web cơ bản thay DCSoft DCWriter: chọn bệnh nhân/mẫu, nạp HTML mẫu hoặc văn bản hiện có, sửa và lưu CreateRecord/SaveRecordContent.</p>
+      <EditorView initial={{ zyh: sp.zyh ?? '', blid: sp.blid ?? '', bllx: sp.bllx ?? '', blmc: sp.blmc ?? '', mbbh: sp.mbbh ?? '' }} />
     </Shell>
   );
 }

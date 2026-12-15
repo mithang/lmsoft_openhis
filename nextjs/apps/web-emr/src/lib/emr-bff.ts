@@ -1,0 +1,140 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { z } from 'zod';
+import { identityFromOperator, type EmrCallContext } from './emr-api';
+import { DEMO_ORGANIZE_ID } from './manage-api';
+import { getSession, SESSION_COOKIE } from './session';
+
+/**
+ * Khung BFF EMR dot-145 dùng chung cho src/app/api/emr/<nhóm>/route.ts,
+ * theo mẫu api/benh-an/* (dot-144): session 401, zod 400, upstream 502,
+ * trả {ok:true,data,count}. Identity (userCode/rygh/userName/dept) và
+ * OrganizeId lấy từ operator session đã kiểm chứng — body/query của client
+ * KHÔNG khai được identity (schema không nhận các trường đó, envelope ghi đè).
+ *
+ * Quy ước: GET ?action=<đọc>&... cho endpoint đọc; POST {action:<ghi>,...}
+ * cho endpoint ghi. Action không thuộc nhóm → 400.
+ */
+
+export const emrStr = z.string().trim().max(512).optional().default('');
+export const emrReqStr = z.string().trim().min(1).max(512);
+// Ngày rỗng → undefined để JSON.stringify BỎ field khỏi payload: backend
+// khai DateTime? (GetNursingGrid kssj/jsrq, GetAdvice kssj/jssj) binding
+// chuỗi '' fail và bị mask thành lỗi token 40004 (dot-145 reverify).
+export const emrDate = z
+  .string()
+  .trim()
+  .regex(/^\d{4}-\d{2}-\d{2}([ T]\d{2}:\d{2}(:\d{2})?)?$/, 'Ngày phải dạng yyyy-MM-dd')
+  .optional()
+  .or(z.literal(''))
+  .transform((v) => (v ? v : undefined));
+export const emrPage = z.coerce.number().int().min(1).max(10000).optional().default(1);
+export const emrRows = z.coerce.number().int().min(1).max(500).optional().default(50);
+export const emrEntity = z.record(z.string(), z.unknown());
+export const emrEntityList = z.array(emrEntity).max(500);
+export const emrHtml = z.string().max(2_000_000);
+export const emrDocData = z.array(z.unknown()).max(1000).optional().default([]);
+
+export interface EmrActionHandler<T> {
+  schema: z.ZodType<T>;
+  run: (input: T, ctx: EmrCallContext) => Promise<unknown>;
+}
+
+export type EmrActionMap = Record<string, EmrActionHandler<unknown>>;
+
+/** Khai 1 action với schema + hàm chạy typed; dispatch kiểm zod trước khi chạy. */
+export function emrAction<S extends z.ZodTypeAny>(
+  schema: S,
+  run: (input: z.output<S>, ctx: EmrCallContext) => Promise<unknown>,
+): EmrActionHandler<unknown> {
+  return {
+    schema: schema as z.ZodType<unknown>,
+    run: run as (input: unknown, ctx: EmrCallContext) => Promise<unknown>,
+  };
+}
+
+/** Dựng ngữ cảnh gọi EMR.API từ session; organizeId thiếu thì fallback demo như dot-144. */
+export function emrContextFromSession(req: NextRequest): EmrCallContext | null {
+  const operator = getSession(req.cookies.get(SESSION_COOKIE)?.value);
+  if (!operator) return null;
+  return {
+    identity: identityFromOperator(operator),
+    organizeId: operator.topOrganizeId ?? operator.organizeId ?? DEMO_ORGANIZE_ID,
+  };
+}
+
+/** count cho {ok,data,count}: rows của paged / độ dài mảng / 1 cho object. */
+export function emrResultCount(data: unknown): number {
+  if (Array.isArray(data)) return data.length;
+  if (data && typeof data === 'object') {
+    const rows = (data as Record<string, unknown>).rows;
+    if (Array.isArray(rows)) return rows.length;
+    return 1;
+  }
+  return data == null ? 0 : 1;
+}
+
+async function dispatch(
+  req: NextRequest,
+  handlers: EmrActionMap,
+  action: string,
+  rawInput: Record<string, unknown>,
+): Promise<NextResponse> {
+  const ctx = emrContextFromSession(req);
+  if (!ctx) {
+    return NextResponse.json({ ok: false, error: 'Phiên đăng nhập không hợp lệ' }, { status: 401 });
+  }
+  const handler = handlers[action];
+  if (!handler) {
+    return NextResponse.json(
+      { ok: false, error: `Thao tác không hợp lệ: ${action || '(thiếu action)'}` },
+      { status: 400 },
+    );
+  }
+  const parsed = handler.schema.safeParse(rawInput);
+  if (!parsed.success) {
+    const detail = parsed.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('; ');
+    return NextResponse.json({ ok: false, error: `Tham số không hợp lệ (${detail})` }, { status: 400 });
+  }
+  try {
+    const data = await handler.run(parsed.data, ctx);
+    return NextResponse.json({ ok: true, data, count: emrResultCount(data) });
+  } catch (e) {
+    return NextResponse.json(
+      { ok: false, error: e instanceof Error ? e.message : 'Không gọi được EMR.API' },
+      { status: 502 },
+    );
+  }
+}
+
+/** GET /api/emr/<nhóm>?action=... — chỉ action đọc khai trong map. */
+export function emrBffGet(handlers: EmrActionMap) {
+  return async (req: NextRequest): Promise<NextResponse> => {
+    const params = Object.fromEntries(req.nextUrl.searchParams.entries());
+    const { action, ...rest } = params;
+    return dispatch(req, handlers, action ?? '', rest);
+  };
+}
+
+/** POST /api/emr/<nhóm> {action,...} — chỉ action ghi khai trong map. */
+export function emrBffPost(handlers: EmrActionMap) {
+  return async (req: NextRequest): Promise<NextResponse> => {
+    let body: unknown;
+    try {
+      body = await req.json();
+    } catch {
+      // Session kiểm trước ở dispatch; body hỏng vẫn cần 401 nếu chưa đăng nhập.
+      if (!emrContextFromSession(req)) {
+        return NextResponse.json({ ok: false, error: 'Phiên đăng nhập không hợp lệ' }, { status: 401 });
+      }
+      return NextResponse.json({ ok: false, error: 'Tham số không hợp lệ (body không phải JSON)' }, { status: 400 });
+    }
+    if (!body || typeof body !== 'object' || Array.isArray(body)) {
+      if (!emrContextFromSession(req)) {
+        return NextResponse.json({ ok: false, error: 'Phiên đăng nhập không hợp lệ' }, { status: 401 });
+      }
+      return NextResponse.json({ ok: false, error: 'Tham số không hợp lệ (body phải là object)' }, { status: 400 });
+    }
+    const { action, ...rest } = body as Record<string, unknown>;
+    return dispatch(req, handlers, typeof action === 'string' ? action : '', rest);
+  };
+}

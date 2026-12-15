@@ -1,18 +1,19 @@
 /**
  * Trạng thái chặn tích hợp — dữ liệu tĩnh mô tả (không phải dữ liệu production).
- * Nguồn: ROUTE-INVENTORY.md. UI dùng các hàm thuần này để hiển thị lý do chặn
- * nhất quán; trạng thái LIVE (401 thật hay chưa) do BFF /api/connection-status
- * probe trực tiếp khi tải trang.
+ * Nguồn: ROUTE-INVENTORY.md + contract dot-145. UI dùng các hàm thuần này để
+ * hiển thị lý do chặn nhất quán; trạng thái LIVE do BFF probe khi tải trang.
  *
- * Phân loại theo nơi đọc dữ liệu thật trong code EMR Web .NET:
- * - BLOCKED-JWT: dữ liệu qua BaseAPI 7001, cần JWT (menu/tổ chức/khoa/người
- *   dùng/thông tin người dùng; UALogin nhận phiên SSO).
- * - BLOCKED-NO-API: dữ liệu qua domain service/repo của EMR Web 5235 đọc thẳng
- *   DB Newtouch_EMR — không có endpoint API nào cho BFF gọi; EMR.API 5335 chỉ
- *   có BljghDataDealwith (HARD-BAN vì SQLi) và Default/Query (cấu hình).
- * - HARD-BAN: Home/Default (biểu đồ random vendor), GetNewFieldUniqueValue
- *   (ghi live DB), Blys/toCS (ghi file xuống đĩa máy chủ), toàn bộ template
- *   bệnh án + DCSoft DCWriter (Windows-only).
+ * dot-145: EMR.API 5335 đã có endpoint Emr/* bọc domain gốc (bệnh nhân, văn
+ * bản, điều dưỡng, cấu trúc, quy tắc, Blctgl, Blys, ngoại trú, trang bìa,
+ * báo cáo BASY, phân công mẫu) nên các mục BLOCKED-NO-API tương ứng đã gỡ.
+ * Còn chặn thật:
+ * - BLOCKED-JWT: menu/tổ chức/khoa/người dùng/thông tin người dùng qua
+ *   BaseAPI 7001 cần JWT.
+ * - BLOCKED-NO-API: phí/BHYT chi tiết, phần MRQC ngoài, cấu hình EMR,
+ *   SysStaff đầy đủ, nhật ký EMR, YzPreView nội bộ — chưa có endpoint.
+ * - HARD-BAN: Home/Default (biểu đồ random vendor), Blys/toCS (ghi file máy
+ *   chủ), soạn mẫu + DCSoft DCWriter (Windows-only; editor web cơ bản ở
+ *   /ghi-chep/soan-thao thay phần soạn văn bản, không tương đương DCWriter).
  */
 
 export type BlockKind = 'BLOCKED-JWT' | 'BLOCKED-NO-API' | 'HARD-BAN';
@@ -63,123 +64,60 @@ export const BLOCKED_INTEGRATIONS: BlockedIntegration[] = [
     unlock: 'Cần JWT BaseAPI: user quyết credential app nội bộ + chạy lại AuthCenter (8015/8016).',
   },
   {
-    id: 'emr-patients',
-    name: 'Danh sách bệnh nhân / bệnh án',
-    endpoint: 'DB EMR nội bộ — PatInfoDmnService / MRHomePage (chỉ EMR Web 5235 đọc được)',
+    id: 'emr-fee',
+    name: 'Thông tin phí / BHYT chi tiết của bệnh án',
+    endpoint: 'DB EMR/Sett nội bộ — phí chi tiết + BHYT (contract dot-145 chỉ có GetSettlement tổng quyết toán)',
     kind: 'BLOCKED-NO-API',
-    unlock: 'Chạy lại EMR Web 5235 (quyết RAM/shed) hoặc thêm endpoint bệnh nhân/bệnh án vào EMR.API 5335.',
+    unlock: 'Thêm endpoint phí/BHYT chi tiết vào EMR.API hoặc nối Sett.API; tổng quyết toán đã xem được ở trang thông tin nội trú.',
   },
   {
-    id: 'emr-homepage',
-    name: 'Trang bìa bệnh án (thông tin, chẩn đoán, phẫu thuật, phí)',
-    endpoint: 'DB EMR nội bộ — MRHomePageDmnService / BasyRepo (chỉ EMR Web 5235 đọc được)',
+    id: 'emr-mrqc',
+    name: 'Thêm hồ sơ vào QC / điểm QC (dịch vụ MRQC ngoài)',
+    endpoint: 'EMR Web MrqcAdd / GetMrqcScore — gọi sang hệ MRQC ngoài, không thuộc contract EMR.API dot-145',
     kind: 'BLOCKED-NO-API',
-    unlock: 'Chạy lại EMR Web 5235 (quyết RAM/shed) hoặc thêm endpoint trang bìa vào EMR.API 5335.',
-  },
-  {
-    id: 'emr-record',
-    name: 'Ghi chép lâm sàng (soạn, xem trước, in, gộp bệnh án)',
-    endpoint: 'DB EMR nội bộ — MedicalRecordDmnService (chỉ EMR Web 5235 đọc được); trình soạn DCSoft DCWriter Windows-only',
-    kind: 'BLOCKED-NO-API',
-    unlock: 'Chạy lại EMR Web 5235 (quyết RAM/shed) hoặc thêm endpoint ghi chép vào EMR.API 5335; trình soạn DCSoft cần quyết thay thế.',
-  },
-  {
-    id: 'emr-structure',
-    name: 'Cấu trúc bệnh án (cây yếu tố / bảng cấu trúc)',
-    endpoint: 'DB EMR nội bộ — BljghDmnService (chỉ EMR Web 5235 đọc được)',
-    kind: 'BLOCKED-NO-API',
-    unlock: 'Chạy lại EMR Web 5235 (quyết RAM/shed) hoặc thêm endpoint cấu trúc bệnh án vào EMR.API 5335.',
-  },
-  {
-    id: 'emr-nursing',
-    name: 'Hồ sơ điều dưỡng (theo dõi, sau mổ, vào/ra)',
-    endpoint: 'DB EMR nội bộ — NursingRecordDmnService (chỉ EMR Web 5235 đọc được)',
-    kind: 'BLOCKED-NO-API',
-    unlock: 'Chạy lại EMR Web 5235 (quyết RAM/shed) hoặc thêm endpoint điều dưỡng vào EMR.API 5335.',
+    unlock: 'Thêm endpoint MrqcAdd/GetMrqcScore vào EMR.API hoặc nối trực tiếp MRQC.API; phần EMR (chọn bệnh nhân + CommitRecord) đã nối ở trang này.',
   },
   {
     id: 'emr-orders',
-    name: 'Y lệnh + kết quả LIS/PACS',
-    endpoint: 'DB EMR nội bộ — MedicalRecordDmnService.GetLisSqdh*/GetPacsSqdh* + YzPreView (chỉ EMR Web 5235 đọc được)',
+    name: 'Xem trước y lệnh nội bộ YzPreView (DCWriter)',
+    endpoint: 'EMR Web YzPreView + MoreHandleDCWriterServicePage — bản xem qua DCWriter Windows-only',
     kind: 'BLOCKED-NO-API',
-    unlock: 'Chạy lại EMR Web 5235 (quyết RAM/shed) hoặc thêm endpoint y lệnh/kết quả vào EMR.API 5335.',
-  },
-  {
-    id: 'emr-mgmt',
-    name: 'Quản lý bệnh án (danh mục, hiệu lực, chẩn đoán)',
-    endpoint: 'DB EMR nội bộ — BlctglDmnService (chỉ EMR Web 5235 đọc được)',
-    kind: 'BLOCKED-NO-API',
-    unlock: 'Chạy lại EMR Web 5235 (quyết RAM/shed) hoặc thêm endpoint quản lý bệnh án vào EMR.API 5335.',
-  },
-  {
-    id: 'emr-rules',
-    name: 'Quy tắc bệnh án',
-    endpoint: 'DB EMR nội bộ — MedicalRules (chỉ EMR Web 5235 đọc được)',
-    kind: 'BLOCKED-NO-API',
-    unlock: 'Chạy lại EMR Web 5235 (quyết RAM/shed) hoặc thêm endpoint quy tắc vào EMR.API 5335.',
-  },
-  {
-    id: 'emr-outpatient',
-    name: 'Bệnh án ngoại trú',
-    endpoint: 'DB EMR nội bộ — Outpatient (chỉ EMR Web 5235 đọc được)',
-    kind: 'BLOCKED-NO-API',
-    unlock: 'Chạy lại EMR Web 5235 (quyết RAM/shed) hoặc thêm endpoint ngoại trú vào EMR.API 5335.',
-  },
-  {
-    id: 'emr-report',
-    name: 'Báo cáo bệnh án (BASY)',
-    endpoint: 'DB EMR nội bộ — Report/BasyReport (chỉ EMR Web 5235 đọc được)',
-    kind: 'BLOCKED-NO-API',
-    unlock: 'Chạy lại EMR Web 5235 (quyết RAM/shed) hoặc thêm endpoint báo cáo vào EMR.API 5335.',
-  },
-  {
-    id: 'emr-basedata',
-    name: 'Dữ liệu nền (loại bệnh án, bác sĩ, chẩn đoán, phẫu thuật)',
-    endpoint: 'DB EMR nội bộ — CommonDmnService / BlysDmnService (chỉ EMR Web 5235 đọc được)',
-    kind: 'BLOCKED-NO-API',
-    unlock: 'Chạy lại EMR Web 5235 (quyết RAM/shed) hoặc thêm endpoint dữ liệu nền vào EMR.API 5335.',
+    unlock: 'Y lệnh/LIS/PACS đã nối thật ở /ghi-chep/y-lenh (GetAdvice/GetLisData/GetPacsData); bản xem trước YzPreView qua DCWriter không mở được trên web hiện đại.',
   },
   {
     id: 'emr-config',
     name: 'Cấu hình hệ thống EMR',
     endpoint: 'DB EMR nội bộ — Sys_Config trong Newtouch_EMR (chỉ EMR Web 5235 đọc được)',
     kind: 'BLOCKED-NO-API',
-    unlock: 'Chạy lại EMR Web 5235 (quyết RAM/shed) hoặc thêm endpoint cấu hình vào EMR.API 5335.',
+    unlock: 'Thêm endpoint cấu hình vào EMR.API 5335 (contract dot-145 chưa gồm Sys_Config).',
   },
   {
     id: 'emr-staff',
-    name: 'Nhân viên (chọn nhân viên ký bệnh án)',
+    name: 'Nhân viên (hồ sơ SysStaff đầy đủ, chọn nhân viên ký bệnh án)',
     endpoint: 'DB EMR nội bộ — SysStaff (chỉ EMR Web 5235 đọc được)',
     kind: 'BLOCKED-NO-API',
-    unlock: 'Chạy lại EMR Web 5235 (quyết RAM/shed) hoặc thêm endpoint nhân viên vào EMR.API 5335.',
+    unlock: 'Thêm endpoint nhân viên vào EMR.API 5335; danh sách bác sĩ/nhân viên theo chức vụ đã xem được ở /nhan-vien.',
   },
   {
     id: 'emr-log',
     name: 'Nhật ký hệ thống EMR',
     endpoint: 'DB EMR nội bộ — SysLog (chỉ EMR Web 5235 đọc được)',
     kind: 'BLOCKED-NO-API',
-    unlock: 'Chạy lại EMR Web 5235 (quyết RAM/shed) hoặc thêm endpoint nhật ký vào EMR.API 5335.',
-  },
-  {
-    id: 'emr-api',
-    name: 'EMR.API — cấu hình hệ thống',
-    endpoint: 'POST api/Default/Query (port 5335)',
-    kind: 'BLOCKED-NO-API',
-    unlock: 'Chạy lại EMR.API 5335 (đang dừng theo lệnh RAM). Chỉ trả Sys_Config, không phải dữ liệu bệnh án.',
+    unlock: 'Thêm endpoint nhật ký vào EMR.API 5335 (contract dot-145 chưa gồm SysLog).',
   },
   {
     id: 'emr-template',
-    name: 'Mẫu bệnh án (trình soạn template DCSoft)',
-    endpoint: 'EMR Web MedRecordTemplateController / TemplateDesignController — DCSoft DCWriter Windows-only',
+    name: 'Soạn/sửa nội dung mẫu bệnh án (trình soạn template DCSoft)',
+    endpoint: 'EMR Web MedRecordTemplateController / TemplateDesignController — DCSoft DCWriter Windows-only; SaveTemplateContent không làm theo contract dot-145',
     kind: 'HARD-BAN',
-    unlock: 'Không mở được: 8 template items là HARD-BAN (LOOP-1000); trình soạn mẫu dùng DCSoft DCWriter (ActiveX/COM Windows-only) và ghi file mẫu xuống đĩa máy chủ.',
+    unlock: 'Không mở được: trình soạn mẫu dùng DCSoft DCWriter (ActiveX/COM Windows-only) và ghi file mẫu xuống đĩa máy chủ. Phân công quyền mẫu đã nối thật ở /mau-benh-an/cau-hinh; không sửa template gốc.',
   },
   {
     id: 'emr-dcsoft',
     name: 'Trình soạn bệnh án DCSoft DCWriter',
     endpoint: 'EMR Web HandleDCWriterServicePage / MoreHandleDCWriterServicePage + partial _DCSW.* — ActiveX/COM Windows-only',
     kind: 'HARD-BAN',
-    unlock: 'Không mở được trên portal web hiện đại: DCWriter chỉ chạy trên Windows + IE/Edge-IE-mode. Cần quyết thay thế trình soạn văn bản bệnh án.',
+    unlock: 'Không mở được trên portal web hiện đại: DCWriter chỉ chạy trên Windows + IE/Edge-IE-mode. Editor web cơ bản ở /ghi-chep/soan-thao thay phần soạn văn bản với giới hạn đã ghi rõ (không trường cấu trúc/ký số DCWriter).',
   },
   {
     id: 'emr-default',
