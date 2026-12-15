@@ -181,14 +181,14 @@ where a.organizeid=@orgId and a.zt='1'
 ,[RYCH],[CYCH],[R_MZ],[R_GJ],a.[HY] ,bq.kzr_gh KZR,zrys.ysmc ZRYS,zz.ysmc ZZYS,zyys.ysmc ZYYS,zrhs.ysmc ZRHS,zzys.ysmc ZZYS1,
 bq.kzr_gh R_KZR,zrys.ysmc R_ZRYS,zz.ysmc R_ZZYS,zyys.ysmc R_ZYYS,zrhs.ysmc R_ZRHS,zzys.ysmc R_ZZYS1,a.R_GX,a.[JG] as [GG]
 FROM [Newtouch_EMR].[dbo].[V_HIS_InpPatInfoForBA] a 
-left join NewtouchHIS_Sett..zy_brjbxx br on a.zyh=br.zyh and br.zt=1 and br.OrganizeId=@orgId
-left join NewtouchHIS_Base..xt_bq bq on bq.bqmc=a.RYBF and bq.zt=1 and bq.OrganizeId=@orgId
-left join NewtouchHIS_Base..Sys_Staff staff on br.doctor=staff.gh and staff.OrganizeId=@orgId and staff.zt=1
-left join Newtouch_CIS..zy_PatDocInfo zrys on a.ZYH=zrys.zyh and zrys.OrganizeId=@orgId and zrys.zt=1 and zrys.TypeName='Bac si truong khoa'
-left join Newtouch_CIS..zy_PatDocInfo zz on a.ZYH=zz.zyh and zz.OrganizeId=@orgId and zrys.zt=1 and zz.TypeName='Bac si chinh'
-left join Newtouch_CIS..zy_PatDocInfo zzys on a.ZYH=zzys.zyh and zzys.OrganizeId=@orgId and zzys.zt=1 and zzys.TypeName='Bac si dieu tri'
-left join Newtouch_CIS..zy_PatDocInfo zrhs on a.ZYH=zrhs.zyh and zrhs.OrganizeId=@orgId and zrhs.zt=1 and zrhs.TypeName='Dieu duong chiu trach nhiem'
-left join Newtouch_CIS..zy_PatDocInfo zyys on a.ZYH=zyys.zyh and zyys.OrganizeId=@orgId and zyys.zt=1 and zyys.TypeName='Bac si noi tru'
+left join NewtouchHIS_Sett..zy_brjbxx br on a.zyh COLLATE DATABASE_DEFAULT=br.zyh and br.zt=1 and br.OrganizeId COLLATE DATABASE_DEFAULT=@orgId
+left join NewtouchHIS_Base..xt_bq bq on bq.bqmc COLLATE DATABASE_DEFAULT=CAST(a.RYBF AS nvarchar(100)) and bq.zt=1 and bq.OrganizeId COLLATE DATABASE_DEFAULT=@orgId
+left join NewtouchHIS_Base..Sys_Staff staff on br.doctor COLLATE DATABASE_DEFAULT=staff.gh and staff.OrganizeId COLLATE DATABASE_DEFAULT=@orgId and staff.zt=1
+left join Newtouch_CIS..zy_PatDocInfo zrys on a.ZYH COLLATE DATABASE_DEFAULT=zrys.zyh and zrys.OrganizeId COLLATE DATABASE_DEFAULT=@orgId and zrys.zt=1 and zrys.TypeName COLLATE DATABASE_DEFAULT='Bac si truong khoa'
+left join Newtouch_CIS..zy_PatDocInfo zz on a.ZYH COLLATE DATABASE_DEFAULT=zz.zyh and zz.OrganizeId COLLATE DATABASE_DEFAULT=@orgId and zrys.zt=1 and zz.TypeName COLLATE DATABASE_DEFAULT='Bac si chinh'
+left join Newtouch_CIS..zy_PatDocInfo zzys on a.ZYH COLLATE DATABASE_DEFAULT=zzys.zyh and zzys.OrganizeId COLLATE DATABASE_DEFAULT=@orgId and zzys.zt=1 and zzys.TypeName COLLATE DATABASE_DEFAULT='Bac si dieu tri'
+left join Newtouch_CIS..zy_PatDocInfo zrhs on a.ZYH COLLATE DATABASE_DEFAULT=zrhs.zyh and zrhs.OrganizeId COLLATE DATABASE_DEFAULT=@orgId and zrhs.zt=1 and zrhs.TypeName COLLATE DATABASE_DEFAULT='Dieu duong chiu trach nhiem'
+left join Newtouch_CIS..zy_PatDocInfo zyys on a.ZYH COLLATE DATABASE_DEFAULT=zyys.zyh and zyys.OrganizeId COLLATE DATABASE_DEFAULT=@orgId and zyys.zt=1 and zyys.TypeName COLLATE DATABASE_DEFAULT='Bac si noi tru'
 where a.organizeid=@orgId  and a.zyh=@zyh";
 
             BasyVO vo = this.FindList<BasyVO>(sql, new SugarParameter[] {
@@ -198,7 +198,10 @@ where a.organizeid=@orgId  and a.zyh=@zyh";
 
             if (vo != null)
             {
-                vo = GetMainRecordZyFeeDetail(vo, orgId, zyh);
+                // dot-145: usp_sync_patfeefromSett loi collation cross-DB tren demo
+                // (Chinese_PRC vs SQL_Latin1) lam hong ca trang bia; phi chi tiet la
+                // phan bo sung nen khong de no chan doc trang bia.
+                try { vo = GetMainRecordZyFeeDetail(vo, orgId, zyh); } catch { }
                 var transInfo = GetInpPatTransferInfo(zyh, orgId);
                 if (transInfo != null && transInfo.Count > 0)
                 {

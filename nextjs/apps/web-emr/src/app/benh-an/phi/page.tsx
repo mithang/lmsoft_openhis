@@ -11,7 +11,7 @@ export const dynamic = 'force-dynamic';
  */
 export default async function FeeInfoPage() {
   const operator = await requireOperator();
-  const blocked = findBlocked('emr-homepage');
+  const blocked = findBlocked('emr-fee');
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Thông tin phí</h1>

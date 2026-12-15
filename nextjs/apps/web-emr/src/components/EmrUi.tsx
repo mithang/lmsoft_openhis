@@ -1,0 +1,312 @@
+'use client';
+
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { cellText } from '@/lib/emr-record';
+import {
+  applyEntityEdits, pickColumns, scalarEntries, type EmrUiRow,
+} from '@/lib/emr-ui-helpers';
+
+/**
+ * UI dùng chung EMR dot-145: fetch BFF /api/emr/*, 4 trạng thái
+ * loading/rỗng/lỗi/có dữ liệu, bảng cuộn ngang trong khung (tràn ngang 0px
+ * ở mobile), form entity dựng từ trường thật. Tiếng Việt, không nút giả:
+ * mọi nút đều gọi BFF thật và hiện kết quả/lỗi thật.
+ */
+
+export type Row = EmrUiRow;
+export interface BffResp {
+  ok: boolean;
+  error?: string;
+  data?: unknown;
+  count?: number;
+}
+
+export const inputCls =
+  'min-w-0 rounded border border-slate-300 bg-white px-2 py-1.5 text-sm text-slate-900';
+export const btnCls =
+  'min-h-[40px] rounded bg-teal-700 px-3 py-1.5 text-sm font-medium text-white disabled:opacity-50';
+export const ghostCls =
+  'min-h-[40px] rounded border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-800 disabled:opacity-50';
+export const dangerCls =
+  'min-h-[40px] rounded border border-red-300 bg-white px-3 py-1.5 text-sm font-medium text-red-700 disabled:opacity-50';
+
+export function useBff(url: string | null) {
+  const [res, setRes] = useState<BffResp | null>(null);
+  const [loading, setLoading] = useState(false);
+  const seqRef = useRef(0);
+  const load = useCallback(async (u: string) => {
+    const seq = ++seqRef.current;
+    setLoading(true);
+    try {
+      const r = await fetch(u);
+      const json = (await r.json()) as BffResp;
+      if (seq === seqRef.current) setRes(json);
+    } catch {
+      if (seq === seqRef.current) setRes({ ok: false, error: 'Không gọi được máy chủ' });
+    } finally {
+      if (seq === seqRef.current) setLoading(false);
+    }
+  }, []);
+  useEffect(() => {
+    if (url) void load(url);
+    else setRes(null);
+  }, [url, load]);
+  const reload = useCallback(() => {
+    if (url) void load(url);
+  }, [url, load]);
+  return { res, loading, reload };
+}
+
+export async function bffPost(url: string, body: Record<string, unknown>): Promise<BffResp> {
+  try {
+    const r = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+    return (await r.json()) as BffResp;
+  } catch {
+    return { ok: false, error: 'Không gọi được máy chủ' };
+  }
+}
+
+/** Trạng thái gửi form ghi: thông báo thành công/lỗi thật từ BFF. */
+export function useSubmit(onDone?: () => void) {
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const submit = useCallback(
+    async (url: string, body: Record<string, unknown>, okText: string) => {
+      setBusy(true);
+      setMsg(null);
+      const res = await bffPost(url, body);
+      setBusy(false);
+      if (res.ok) {
+        setMsg({ ok: true, text: okText });
+        onDone?.();
+      } else {
+        setMsg({ ok: false, text: `Lỗi: ${res.error ?? 'không rõ'}` });
+      }
+      return res;
+    },
+    [onDone],
+  );
+  return { busy, msg, setMsg, submit };
+}
+
+export function Notice({ msg }: { msg: { ok: boolean; text: string } | null }) {
+  if (!msg) return null;
+  return (
+    <p
+      role={msg.ok ? 'status' : 'alert'}
+      className={`mt-3 rounded p-3 text-sm ${msg.ok ? 'bg-teal-50 text-teal-800' : 'bg-red-50 text-red-700'}`}
+    >
+      {msg.text}
+    </p>
+  );
+}
+
+export function rowsOf(res: BffResp | null): Row[] {
+  const d = res?.data;
+  if (Array.isArray(d)) return d as Row[];
+  if (d && typeof d === 'object' && Array.isArray((d as Row).rows)) {
+    return (d as { rows: Row[] }).rows;
+  }
+  return [];
+}
+
+export function totalOf(res: BffResp | null): number | undefined {
+  const d = res?.data;
+  if (d && typeof d === 'object' && typeof (d as Row).total === 'number') {
+    return (d as { total: number }).total;
+  }
+  return undefined;
+}
+
+export function State({
+  loading, res, emptyText, hasData,
+}: {
+  loading: boolean;
+  res: BffResp | null;
+  emptyText: string;
+  hasData: boolean;
+}) {
+  if (loading) return <p className="mt-4 text-sm text-slate-600">Đang tải dữ liệu thật…</p>;
+  if (res && !res.ok) {
+    return <p className="mt-4 rounded bg-red-50 p-3 text-sm text-red-700">Lỗi: {res.error ?? 'không rõ'}</p>;
+  }
+  if (res?.ok && !hasData) {
+    return <p className="mt-4 rounded bg-amber-50 p-3 text-sm text-amber-800">{emptyText}</p>;
+  }
+  return null;
+}
+
+/** Bảng dữ liệu thật: cột chọn từ trường thật, cuộn ngang trong khung. */
+export function DataTable({
+  rows, preferred = [], maxCols = 8, actions, onRowClick,
+}: {
+  rows: Row[];
+  preferred?: string[];
+  maxCols?: number;
+  actions?: (row: Row) => ReactNode;
+  onRowClick?: (row: Row) => void;
+}) {
+  if (rows.length === 0) return null;
+  const cols = pickColumns(rows, preferred, maxCols);
+  return (
+    <div className="mt-4 max-w-full overflow-x-auto rounded border border-slate-200 bg-white">
+      <table className="min-w-full text-left text-sm">
+        <thead className="bg-slate-50 text-slate-600">
+          <tr>
+            {cols.map((c) => (
+              <th key={c} className="whitespace-nowrap px-3 py-2 font-medium">{c}</th>
+            ))}
+            {actions ? <th className="whitespace-nowrap px-3 py-2 font-medium">Thao tác</th> : null}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((r, i) => (
+            <tr
+              key={i}
+              className={`border-t border-slate-100 ${onRowClick ? 'cursor-pointer hover:bg-teal-50' : ''}`}
+              onClick={onRowClick ? () => onRowClick(r) : undefined}
+            >
+              {cols.map((c) => (
+                <td key={c} className="max-w-[16rem] truncate whitespace-nowrap px-3 py-2" title={cellText(r[c])}>
+                  {cellText(r[c])}
+                </td>
+              ))}
+              {actions ? (
+                <td className="whitespace-nowrap px-3 py-2" onClick={(e) => e.stopPropagation()}>
+                  <span className="flex flex-wrap gap-1">{actions(r)}</span>
+                </td>
+              ) : null}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+/** Danh sách cặp trường/giá trị của 1 object thật (trang bìa, form, meta…). */
+export function DetailList({ data, title }: { data: Row | null; title?: string }) {
+  if (!data) return null;
+  const entries = Object.entries(data).filter(
+    ([, v]) => v !== null && v !== '' && typeof v !== 'object',
+  );
+  if (entries.length === 0) return null;
+  return (
+    <section className="mt-4">
+      {title ? <h2 className="text-base font-semibold text-slate-900">{title}</h2> : null}
+      <dl className="mt-2 grid grid-cols-1 gap-2 rounded border border-slate-200 bg-white p-4 text-sm sm:grid-cols-2">
+        {entries.map(([k, v]) => (
+          <div key={k} className="flex min-w-0 justify-between gap-4 border-b border-slate-100 pb-1">
+            <dt className="shrink-0 text-slate-500">{k}</dt>
+            <dd className="min-w-0 break-words text-right font-medium">{cellText(v)}</dd>
+          </div>
+        ))}
+      </dl>
+    </section>
+  );
+}
+
+export function Field({
+  label, value, onChange, type = 'text', placeholder,
+}: {
+  label: string;
+  value: string;
+  onChange: (v: string) => void;
+  type?: string;
+  placeholder?: string;
+}) {
+  return (
+    <label className="flex min-w-0 flex-col gap-1 text-sm text-slate-600">
+      {label}
+      <input
+        type={type}
+        className={inputCls}
+        value={value}
+        placeholder={placeholder}
+        onChange={(e) => onChange(e.target.value)}
+      />
+    </label>
+  );
+}
+
+/**
+ * Form sửa/thêm entity: trường vô hướng thật của dòng đang sửa, hoặc danh
+ * sách trường `fields` khi thêm mới. Gửi entity đã gộp (giữ trường lồng).
+ */
+export function EntityForm({
+  title, initial, fields, submitLabel, busy, onSubmit, onCancel,
+}: {
+  title: string;
+  initial: Row;
+  fields?: string[];
+  submitLabel: string;
+  busy: boolean;
+  onSubmit: (entity: Row) => void;
+  onCancel: () => void;
+}) {
+  const keys = fields ?? scalarEntries(initial).map(([k]) => k);
+  const [edits, setEdits] = useState<Record<string, string>>(() =>
+    Object.fromEntries(keys.map((k) => [k, initial[k] == null ? '' : String(initial[k])])),
+  );
+  return (
+    <form
+      className="mt-4 rounded border border-teal-200 bg-white p-4"
+      onSubmit={(e) => {
+        e.preventDefault();
+        onSubmit(applyEntityEdits(initial, edits));
+      }}
+    >
+      <h2 className="text-base font-semibold text-slate-900">{title}</h2>
+      <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        {keys.map((k) => (
+          <Field
+            key={k}
+            label={k}
+            value={edits[k] ?? ''}
+            onChange={(v) => setEdits((s) => ({ ...s, [k]: v }))}
+          />
+        ))}
+      </div>
+      <div className="mt-4 flex flex-wrap gap-2">
+        <button type="submit" className={btnCls} disabled={busy}>{submitLabel}</button>
+        <button type="button" className={ghostCls} onClick={onCancel}>Hủy</button>
+      </div>
+    </form>
+  );
+}
+
+/** Xác nhận xóa 2 bước (không xóa ngay 1 chạm trên dữ liệu lâm sàng). */
+export function ConfirmDelete({
+  label, busy, onConfirm,
+}: {
+  label: string;
+  busy: boolean;
+  onConfirm: () => void;
+}) {
+  const [arming, setArming] = useState(false);
+  if (!arming) {
+    return (
+      <button type="button" className={dangerCls} onClick={() => setArming(true)}>{label}</button>
+    );
+  }
+  return (
+    <>
+      <button type="button" className={dangerCls} disabled={busy} onClick={onConfirm}>
+        Xác nhận {label.toLowerCase()}
+      </button>
+      <button type="button" className={ghostCls} onClick={() => setArming(false)}>Không</button>
+    </>
+  );
+}
+
+export function LimitNote({ children }: { children: ReactNode }) {
+  return (
+    <p className="mt-3 rounded border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+      {children}
+    </p>
+  );
+}

@@ -1,0 +1,232 @@
+'use client';
+
+import { useState } from 'react';
+import { DEFAULT_ZYH } from '@/lib/emr-record';
+import { fieldText, formatSegments, parseSegments, rowKeyValue } from '@/lib/emr-ui-helpers';
+import {
+  ConfirmDelete, DataTable, EntityForm, Field, LimitNote, Notice, State,
+  btnCls, ghostCls, inputCls, rowsOf, totalOf, useBff, useSubmit, type Row,
+} from './EmrUi';
+
+/**
+ * View điều dưỡng dot-145 — NursingRecord gốc qua BFF /api/emr/nursing.
+ * hllx grid gốc (NursingRecordController.GetGridJson): "1"=phiếu theo dõi
+ * (WZ), "2"=phiếu sau mổ (SS), còn lại phiếu chung (YB — vào/ra viện dùng
+ * phiếu chung). Form sửa dựng từ trường thật của GetNursingForm.
+ */
+
+export function NursingView({
+  presetHllx = '',
+  presetNote,
+}: {
+  presetHllx?: string;
+  presetNote?: string;
+}) {
+  const [hllx, setHllx] = useState(presetHllx);
+  const [zyh, setZyh] = useState(DEFAULT_ZYH);
+  const [kssj, setKssj] = useState('');
+  const [jsrq, setJsrq] = useState('');
+  const [wardCode, setWardCode] = useState('');
+  const [keyword, setKeyword] = useState('');
+  const [gridUrl, setGridUrl] = useState(
+    `/api/emr/nursing?${new URLSearchParams({ action: 'grid', hllx: presetHllx, zyh: DEFAULT_ZYH, rows: '50' })}`,
+  );
+  const [patUrl, setPatUrl] = useState('/api/emr/nursing?action=pat-tree&zyzt=&keyword=');
+  const [editing, setEditing] = useState<{ entity: Row; keyValue: string } | null>(null);
+  const grid = useBff(gridUrl);
+  const patTree = useBff(patUrl);
+  const { busy, msg, setMsg, submit } = useSubmit(() => grid.reload());
+  const rows = rowsOf(grid.res);
+  const patRows = rowsOf(patTree.res);
+  const sampleFields = rows[0]
+    ? Object.keys(rows[0]).filter((k) => rows[0][k] === null || typeof rows[0][k] !== 'object')
+    : undefined;
+
+  const search = () => {
+    setGridUrl(`/api/emr/nursing?${new URLSearchParams({
+      action: 'grid', hllx, zyh, kssj, jsrq, wardCode, rows: '50',
+    })}`);
+    setPatUrl(`/api/emr/nursing?${new URLSearchParams({ action: 'pat-tree', zyzt: '', keyword })}`);
+  };
+
+  const openForm = async (r: Row) => {
+    const keyValue = rowKeyValue(r);
+    const resp = await fetch(`/api/emr/nursing?${new URLSearchParams({ action: 'form', hllx, keyValue })}`);
+    const j = await resp.json();
+    if (j.ok && j.data) setEditing({ entity: j.data as Row, keyValue });
+    else if (j.ok) setEditing({ entity: r, keyValue });
+    else setMsg({ ok: false, text: `Lỗi: ${j.error ?? 'không rõ'}` });
+  };
+
+  return (
+    <>
+      {presetNote && <LimitNote>{presetNote}</LimitNote>}
+      <form className="mt-4 flex flex-wrap items-end gap-2" onSubmit={(e) => { e.preventDefault(); search(); }}>
+        <label className="flex min-w-0 flex-col gap-1 text-sm text-slate-600">
+          Loại phiếu (hllx)
+          <select className={inputCls} value={hllx} onChange={(e) => setHllx(e.target.value)}>
+            <option value="">Phiếu chung / vào / ra viện (YB)</option>
+            <option value="1">Phiếu theo dõi (WZ)</option>
+            <option value="2">Phiếu sau mổ (SS)</option>
+          </select>
+        </label>
+        <Field label="Số nhập viện (zyh)" value={zyh} onChange={setZyh} />
+        <Field label="Từ ngày" type="date" value={kssj} onChange={setKssj} />
+        <Field label="Đến ngày" type="date" value={jsrq} onChange={setJsrq} />
+        <Field label="Mã khoa/phòng bệnh" value={wardCode} onChange={setWardCode} />
+        <Field label="Từ khóa cây bệnh nhân" value={keyword} onChange={setKeyword} />
+        <button type="submit" className={btnCls}>Tìm phiếu</button>
+        <button type="button" className={ghostCls}
+          onClick={() => setEditing({ entity: { zyh }, keyValue: '' })}>
+          Thêm phiếu
+        </button>
+      </form>
+
+      <h2 className="mt-5 text-base font-semibold text-slate-900">Cây bệnh nhân điều dưỡng</h2>
+      <State loading={patTree.loading} res={patTree.res} hasData={patRows.length > 0}
+        emptyText="Chưa có bệnh nhân nào trong cây điều dưỡng." />
+      <DataTable rows={patRows} preferred={['text', 'xm', 'zyh', 'bqmc', 'cwmc']}
+        onRowClick={(r) => {
+          const v = fieldText(r, ['zyh', 'Zyh', 'id', 'Id']);
+          if (v) setZyh(v);
+        }} />
+
+      <h2 className="mt-5 text-base font-semibold text-slate-900">Danh sách phiếu điều dưỡng</h2>
+      <State loading={grid.loading} res={grid.res} hasData={rows.length > 0}
+        emptyText="Không có phiếu điều dưỡng nào khớp điều kiện." />
+      {rows.length > 0 && (
+        <p className="mt-2 text-sm text-slate-600">{rows.length}{totalOf(grid.res) ? ` / ${totalOf(grid.res)}` : ''} phiếu</p>
+      )}
+      <DataTable rows={rows} preferred={['zyh', 'xm', 'rq', 'sj', 'hllx', 'hsqm', 'zt']} maxCols={9}
+        actions={(r) => (
+          <>
+            <button type="button" className={ghostCls} onClick={() => void openForm(r)}>Mở phiếu</button>
+            <ConfirmDelete label="Xóa phiếu" busy={busy}
+              onConfirm={() => void submit('/api/emr/nursing',
+                { action: 'delete', hllx, keyValue: rowKeyValue(r) },
+                'Đã xóa/hủy hiệu lực phiếu điều dưỡng.')} />
+          </>
+        )} />
+      {editing && (
+        <EntityForm
+          title={editing.keyValue ? 'Sửa phiếu điều dưỡng' : 'Thêm phiếu điều dưỡng'}
+          initial={editing.entity}
+          fields={editing.keyValue ? undefined : sampleFields}
+          submitLabel="Lưu phiếu (SubmitNursing)"
+          busy={busy}
+          onCancel={() => setEditing(null)}
+          onSubmit={(entity) => {
+            void submit('/api/emr/nursing', { action: 'submit', hllx, entity, keyValue: editing.keyValue },
+              'Đã lưu phiếu điều dưỡng.').then((r) => { if (r.ok) setEditing(null); });
+          }}
+        />
+      )}
+      <Notice msg={msg} />
+      <SrlSclPanel initialZyh={zyh} />
+      <HljlPanel initialZyh={zyh} />
+    </>
+  );
+}
+
+/** Lượng vào/ra (Srl/Scl): nạp đoạn thật, sửa dạng khóa=giá trị, lưu SaveSrlScl. */
+function SrlSclPanel({ initialZyh }: { initialZyh: string }) {
+  const [zyh, setZyh] = useState(initialZyh);
+  const [rq, setRq] = useState('');
+  const [sj, setSj] = useState('');
+  const [bllx, setBllx] = useState('');
+  const [kind, setKind] = useState<'srl' | 'scl'>('srl');
+  const [text, setText] = useState('');
+  const { busy, msg, setMsg, submit } = useSubmit();
+  const load = async () => {
+    const r = await fetch(`/api/emr/nursing?${new URLSearchParams({ action: 'srlscl', zyh, rq, sj, bllx })}`);
+    const j = await r.json();
+    if (j.ok) {
+      const rows = Array.isArray(j.data) ? (j.data as Row[]) : rowsOf(j);
+      setText(formatSegments(rows));
+      setMsg({ ok: true, text: `Đã nạp ${rows.length} đoạn lượng vào/ra.` });
+    } else setMsg({ ok: false, text: `Lỗi: ${j.error ?? 'không rõ'}` });
+  };
+  return (
+    <section className="mt-6 rounded border border-slate-200 bg-white p-4">
+      <h2 className="text-base font-semibold text-slate-900">Lượng vào / lượng ra (Srl/Scl)</h2>
+      <div className="mt-3 flex flex-wrap items-end gap-2">
+        <Field label="Số nhập viện (zyh)" value={zyh} onChange={setZyh} />
+        <Field label="Ngày (rq)" type="date" value={rq} onChange={setRq} />
+        <Field label="Giờ (sj)" value={sj} onChange={setSj} placeholder="HH:mm" />
+        <Field label="Loại văn bản (bllx)" value={bllx} onChange={setBllx} />
+        <label className="flex min-w-0 flex-col gap-1 text-sm text-slate-600">
+          Loại
+          <select className={inputCls} value={kind} onChange={(e) => setKind(e.target.value as 'srl' | 'scl')}>
+            <option value="srl">Lượng vào (srl)</option>
+            <option value="scl">Lượng ra (scl)</option>
+          </select>
+        </label>
+        <button type="button" className={ghostCls} onClick={() => void load()}>Nạp đoạn</button>
+      </div>
+      <label className="mt-3 flex flex-col gap-1 text-sm text-slate-600">
+        Các đoạn (mỗi dòng: khóa=giá trị; khóa=giá trị)
+        <textarea className={`${inputCls} min-h-28 w-full font-mono`} value={text}
+          onChange={(e) => setText(e.target.value)}
+          placeholder={'vd: sllx=Dịch truyền; sl=500; dw=ml'} />
+      </label>
+      <button type="button" className={`${btnCls} mt-3`} disabled={busy}
+        onClick={() => void submit('/api/emr/nursing',
+          { action: 'save-srlscl', kind, segments: parseSegments(text), zyh, rq, sj, bllx },
+          'Đã lưu lượng vào/ra (SaveSrlScl).')}>
+        Lưu lượng vào/ra
+      </button>
+      <Notice msg={msg} />
+    </section>
+  );
+}
+
+/** Ghi chép điều dưỡng Hljl: danh sách + thêm/sửa/xóa. */
+function HljlPanel({ initialZyh }: { initialZyh: string }) {
+  const [zyh, setZyh] = useState(initialZyh);
+  const [url, setUrl] = useState(
+    `/api/emr/nursing?${new URLSearchParams({ action: 'hljl', zyh: initialZyh, rows: '50' })}`,
+  );
+  const [editing, setEditing] = useState<Row | null>(null);
+  const { res, loading, reload } = useBff(url);
+  const { busy, msg, submit } = useSubmit(reload);
+  const rows = rowsOf(res);
+  const sampleFields = rows[0]
+    ? Object.keys(rows[0]).filter((k) => rows[0][k] === null || typeof rows[0][k] !== 'object')
+    : undefined;
+  return (
+    <section className="mt-6 rounded border border-slate-200 bg-white p-4">
+      <h2 className="text-base font-semibold text-slate-900">Ghi chép điều dưỡng (Hljl)</h2>
+      <form className="mt-3 flex flex-wrap items-end gap-2" onSubmit={(e) => {
+        e.preventDefault();
+        setUrl(`/api/emr/nursing?${new URLSearchParams({ action: 'hljl', zyh, rows: '50' })}`);
+      }}>
+        <Field label="Số nhập viện (zyh)" value={zyh} onChange={setZyh} />
+        <button type="submit" className={ghostCls}>Tải ghi chép</button>
+        <button type="button" className={ghostCls} onClick={() => setEditing({ zyh })}>Thêm ghi chép</button>
+      </form>
+      <State loading={loading} res={res} hasData={rows.length > 0}
+        emptyText="Bệnh nhân chưa có ghi chép điều dưỡng Hljl nào." />
+      <DataTable rows={rows} preferred={['rq', 'sj', 'nr', 'hsqm', 'zt']} maxCols={9}
+        actions={(r) => (
+          <>
+            <button type="button" className={ghostCls} onClick={() => setEditing(r)}>Sửa</button>
+            <ConfirmDelete label="Xóa" busy={busy}
+              onConfirm={() => void submit('/api/emr/nursing',
+                { action: 'delete-hljl', id: rowKeyValue(r) }, 'Đã xóa ghi chép điều dưỡng.')} />
+          </>
+        )} />
+      {editing && (
+        <EntityForm title="Ghi chép điều dưỡng" initial={editing}
+          fields={rowKeyValue(editing) ? undefined : sampleFields}
+          submitLabel="Lưu ghi chép (SubmitHljl)" busy={busy}
+          onCancel={() => setEditing(null)}
+          onSubmit={(data) => {
+            void submit('/api/emr/nursing',
+              { action: 'submit-hljl', data, blId: fieldText(data, ['blId', 'BlId']), zyh },
+              'Đã lưu ghi chép điều dưỡng.').then((r) => { if (r.ok) setEditing(null); });
+          }} />
+      )}
+      <Notice msg={msg} />
+    </section>
+  );
+}

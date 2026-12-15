@@ -24,6 +24,28 @@ export function manageApiUrl(): string {
   if (!v) throw new Error('Thiếu env MANAGE_API_URL (vd http://127.0.0.1:8016)');
   return v.replace(/\/+$/, '');
 }
+/**
+ * EMR.API (cổng 5335, dot-145) — endpoint Emr/* bọc domain gốc EMR Web.
+ * Mặc định http://127.0.0.1:5335 theo contract dot-145; ghi đè bằng EMR_API_URL.
+ */
+export function emrApiUrl(): string {
+  return (process.env.EMR_API_URL || 'http://127.0.0.1:5335').replace(/\/+$/, '');
+}
+/**
+ * Tài khoản dịch vụ cho BFF gọi EMR.API Auth/GetToken (TokenType=EMR, mẫu
+ * MRQC.API dot-143). Credential chỉ qua env SVC_NEXTJS_*; BFF tự MD5 lúc gọi,
+ * không log/không trả ra browser.
+ */
+export function svcNextjsAccount(): string {
+  const v = process.env.SVC_NEXTJS_ACCOUNT;
+  if (!v) throw new Error('Thiếu env SVC_NEXTJS_ACCOUNT (tài khoản dịch vụ BFF)');
+  return v;
+}
+export function svcNextjsPassword(): string {
+  const v = process.env.SVC_NEXTJS_PASSWORD;
+  if (!v) throw new Error('Thiếu env SVC_NEXTJS_PASSWORD (mật khẩu tài khoản dịch vụ BFF)');
+  return v;
+}
 export function sessionSecret(): string {
   return process.env.BFF_SESSION_SECRET || 'dev-only-change-me';
 }

@@ -1,30 +1,17 @@
 import { Shell } from '@/components/Shell';
-import { BlockedPanel } from '@/components/BlockedPanel';
+import { BlctglView } from '@/components/EmrAdminViews145';
 import { requireOperator } from '@/lib/require-operator';
-import { findBlocked } from '@/lib/blocked';
 
 export const dynamic = 'force-dynamic';
 
-/**
- * /quan-ly-benh-an/hieu-luc — Hiệu lực bệnh án.
- * Gốc .NET: xem ROUTE-INVENTORY.md.
- */
-export default async function YXFHPage() {
+/** dot-145 — dữ liệu thật EMR.API 5335 qua BFF /api/emr/* (contract dot-145). */
+export default async function Page() {
   const operator = await requireOperator();
-  const blocked = findBlocked('emr-mgmt');
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
-      <h1 className="text-2xl font-bold text-slate-900">Hiệu lực bệnh án</h1>
-      <p className="mt-1 text-sm text-slate-600">
-        Danh sách bệnh án theo hiệu lực (YXFHlist / Getyxfhlist): bệnh án còn hiệu lực / đã hết hiệu lực.
-      </p>
-      <BlockedPanel
-        kind={blocked?.kind ?? 'BLOCKED-NO-API'}
-        title="Chưa tải được dữ liệu"
-        endpoint={blocked?.endpoint ?? ''}
-        unlock={blocked?.unlock}
-      />
-
+      <h1 className="text-2xl font-bold text-slate-900">Hiệu lực / quyền danh mục bệnh án</h1>
+      <p className="mt-1 text-sm text-slate-600">Cây danh mục Blctgl theo quyền (qx); sửa hiệu lực/quyền qua trường mlqx của mục.</p>
+      <BlctglView mode="hieu-luc" />
     </Shell>
   );
 }
