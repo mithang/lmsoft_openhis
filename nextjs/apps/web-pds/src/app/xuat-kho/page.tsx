@@ -1,45 +1,48 @@
 import { Shell } from '@/components/Shell';
-import { BlockedPanel } from '@/components/BlockedPanel';
-import { BlockedActionForm } from '@/components/BlockedActionForm';
-
+import { ParityPanel } from '@/components/ParityPanel';
+import { StockActionPanel } from '@/components/StockActionPanel';
 import { requireOperator } from '@/lib/require-operator';
 
 export const dynamic = 'force-dynamic';
 
-/**
- * /xuat-kho — Xuất kho trực tiếp.
- * Gốc .NET: Areas/OutOrInStoredManage DeliveryDirectController (4 action); DrugStorageController.OutStorage + SaveOutStorageInfo
-
- */
-export default async function DeliveryDirectPage() {
+/** /xuat-kho — dot-151 parity lõi kho PDS (bọc controller gốc, dữ liệu thật). */
+export default async function Page() {
   const operator = await requireOperator();
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Xuất kho trực tiếp</h1>
-      <p className="mt-1 text-sm text-slate-600">
-        Xuất kho trực tiếp: xuất thuốc khỏi kho theo phiếu xuất, ghi nhận số lượng và lô xuất.
-      </p>
+      <p className="mt-1 text-sm text-slate-600">Xuất kho thật qua SaveOutStorageInfo + DeliveryDirect gốc; danh sách thuốc chờ xuất trực tiếp theo kho nhận.</p>
 
-      <BlockedPanel
-        kind="BLOCKED-NO-API"
-        title="Chưa tải được dữ liệu"
-        endpoint="DB PDS nội bộ — DrugStorageDmnService.SaveOutStorageInfo (chỉ PDS Web 5237 đọc được)"
-        unlock="Chạy lại PDS Web 5237 (quyết RAM/shed) hoặc thêm endpoint dược vào PDS.API 5337."
-      />
-      <BlockedActionForm
-        hint='Form lọc đúng trường gốc. Bấm tìm khi chưa mở khóa chỉ hiện trạng thái chặn — không trả phiếu giả.'
-        fields={[
-          { name: 'djh', label: 'Số chứng từ (djh)', placeholder: 'Số phiếu xuất kho' },
-          { name: 'fph', label: 'Số hóa đơn (fph)', placeholder: 'Số hóa đơn kèm theo' },
-          { name: 'kssj', label: 'Từ ngày (kssj)', placeholder: '' },
-          { name: 'jssj', label: 'Đến ngày (jssj)', placeholder: '' },
-        ]}
-        submitLabel='Tìm phiếu xuất kho'
-        kind="BLOCKED-NO-API"
-        endpoint="DB PDS nội bộ — DrugStorageDmnService.SaveOutStorageInfo (chỉ PDS Web 5237 đọc được)"
-        unlock="Chạy lại PDS Web 5237 (quyết RAM/shed) hoặc thêm endpoint dược vào PDS.API 5337."
-      />
-
+      <ParityPanel config={{ 
+        listEndpoint: '/api/DrugStorage/GetDirectDeliveryDrugsList', paged: true,
+        columns: [
+          { key: 'ypCode', header: 'Mã thuốc' }, { key: 'ypmc', header: 'Tên thuốc' },
+          { key: 'kcsl', header: 'Tồn kho', align: 'right' }, { key: 'pc', header: 'Lô' },
+        ],
+        rowKey: 'ypCode', filters: [{ name: 'rkbm', label: 'Kho nhận', defaultValue: '00000019', options: [
+          { value: '00000018', label: 'Nhà thuốc Y học cổ truyền' }, { value: '00000019', label: 'Nhà thuốc Tây y' },
+          { value: '00000020', label: 'Kho thuốc Tây y' }, { value: '00000021', label: 'Kho thuốc Y học cổ truyền' },
+        ] }],
+        emptyTitle: 'Chưa có thuốc chờ xuất trực tiếp',
+      }} />
+      <StockActionPanel config={{ title: 'Tạo phiếu xuất kho (SaveOutStorageInfo)', endpoint: '/api/DrugStorage/SaveOutStorageInfo',
+        confirmText: 'Ghi phiếu xuất kho và trừ tồn kho?',
+        fields: [ { name: 'yfbmCode', label: 'Kho hiện tại (yfbmCode)', type: 'select', required: true, defaultValue: '00000020', options: [{ value: '00000018', label: 'Nhà thuốc Y học cổ truyền' }, { value: '00000019', label: 'Nhà thuốc Tây y' }, { value: '00000020', label: 'Kho thuốc Tây y' }, { value: '00000021', label: 'Kho thuốc Y học cổ truyền' }] },
+          { name: 'crkdj', label: 'Đầu phiếu (crkdj JSON)', type: 'json', required: true, placeholder: '{"djh":"...","ckbm":"00000020","crkfs":"..."}' },
+          { name: 'crkdjmx', label: 'Chi tiết thuốc (crkdjmx JSON mảng)', type: 'json', required: true, placeholder: '[{"ypCode":"...","sl":1,"pc":"..."}]' },
+        ] }} />
+      <StockActionPanel config={{ title: 'Xuất trực tiếp hàng loạt (DirectDeliveryBatchSubmit)', endpoint: '/api/DrugStorage/DirectDeliveryBatchSubmit',
+        confirmText: 'Xuất trực tiếp các thuốc đã chọn?',
+        fields: [ { name: 'yfbmCode', label: 'Kho hiện tại (yfbmCode)', type: 'select', required: true, defaultValue: '00000020', options: [{ value: '00000018', label: 'Nhà thuốc Y học cổ truyền' }, { value: '00000019', label: 'Nhà thuốc Tây y' }, { value: '00000020', label: 'Kho thuốc Tây y' }, { value: '00000021', label: 'Kho thuốc Y học cổ truyền' }] },
+          { name: 'rkbm', label: 'Kho nhận (rkbm)', required: true, placeholder: '00000019' },
+          { name: 'ypCodes', label: 'Mã thuốc (ypCodes, cách nhau dấu phẩy)', required: true },
+          { name: 'djh', label: 'Số chứng từ (djh)' }, { name: 'fyfs', label: 'Phương thức phát (fyfs)' },
+        ] }} />
+      <StockActionPanel config={{ title: 'Xuất trực tiếp theo chứng từ (SubmitDeliveryDirect)', endpoint: '/api/OutOrInStored/SubmitDeliveryDirect',
+        confirmText: 'Ghi xuất trực tiếp theo DjInfoDTO?',
+        fields: [ { name: 'yfbmCode', label: 'Kho hiện tại (yfbmCode)', type: 'select', required: true, defaultValue: '00000020', options: [{ value: '00000018', label: 'Nhà thuốc Y học cổ truyền' }, { value: '00000019', label: 'Nhà thuốc Tây y' }, { value: '00000020', label: 'Kho thuốc Tây y' }, { value: '00000021', label: 'Kho thuốc Y học cổ truyền' }] },
+          { name: 'djInfoDTO', label: 'Chứng từ (djInfoDTO JSON)', type: 'json', required: true, placeholder: '{"djh":"...","djlx":2,"mxList":[]}' },
+        ] }} />
     </Shell>
   );
 }

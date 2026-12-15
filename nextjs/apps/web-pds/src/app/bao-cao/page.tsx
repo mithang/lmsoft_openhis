@@ -1,44 +1,51 @@
 import { Shell } from '@/components/Shell';
-import { BlockedPanel } from '@/components/BlockedPanel';
-import { BlockedActionForm } from '@/components/BlockedActionForm';
-
+import { ParityPanel } from '@/components/ParityPanel';
+import { StockActionPanel } from '@/components/StockActionPanel';
 import { requireOperator } from '@/lib/require-operator';
 
 export const dynamic = 'force-dynamic';
 
-/**
- * /bao-cao — Báo cáo dược.
- * Gốc .NET: Areas/ReportManage (9 controller: YpckQuery 14 action, Ypfy, Zyfytj, Outpatient, KsYpckQuery, Purchase, GqYpcx, JsYpcx, yf) + ReportController.PrintReport
-
- */
-export default async function ReportPage() {
+/** /bao-cao — dot-151 parity lõi kho PDS (bọc controller gốc, dữ liệu thật). */
+export default async function Page() {
   const operator = await requireOperator();
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Báo cáo dược</h1>
-      <p className="mt-1 text-sm text-slate-600">
-        Báo cáo dược: tồn kho thuốc, sử dụng thuốc theo khoa, doanh thu dược và chi phí thuốc.
-      </p>
+      <p className="mt-1 text-sm text-slate-600">Báo cáo dữ liệu thật từ ReportManage + PSI gốc. Các mẫu in ReportServer của Web gốc chưa tích hợp — ghi rõ, không bịa số liệu.</p>
 
-      <BlockedPanel
-        kind="BLOCKED-NO-API"
-        title="Chưa tải được dữ liệu"
-        endpoint="DB PDS nội bộ — ReportManage (chỉ PDS Web 5237 đọc được) + ReportServer.HOST"
-        unlock="Chạy lại PDS Web 5237 + Report Server, hoặc thêm endpoint báo cáo vào PDS.API 5337."
-      />
-      <BlockedActionForm
-        hint='Form lọc đúng trường gốc. Bấm tìm khi chưa mở khóa chỉ hiện trạng thái chặn — không trả báo cáo giả.'
-        fields={[
-          { name: 'fybm', label: 'Mã dược (fybm)', placeholder: 'Mã dược báo cáo' },
-          { name: 'kssj', label: 'Từ ngày (kssj)', placeholder: '' },
-          { name: 'jssj', label: 'Đến ngày (jssj)', placeholder: '' },
-        ]}
-        submitLabel='Tìm báo cáo'
-        kind="BLOCKED-NO-API"
-        endpoint="DB PDS nội bộ — ReportManage (chỉ PDS Web 5237 đọc được) + ReportServer.HOST"
-        unlock="Chạy lại PDS Web 5237 + Report Server, hoặc thêm endpoint báo cáo vào PDS.API 5337."
-      />
-
+      <ParityPanel config={{ 
+        listEndpoint: '/api/ReportManage/GetDrugDeliveryList',
+        listParams: { startTime: '2020-01-01', endTime: '2030-01-01' },
+        columns: [
+          { key: 'xm', header: 'Bệnh nhân' }, { key: 'cfh', header: 'Số đơn thuốc' },
+          { key: 'ypmc', header: 'Tên thuốc' }, { key: 'sl', header: 'Số lượng phát', align: 'right' },
+          { key: 'fyrq', header: 'Ngày phát' },
+        ],
+        rowKey: 'cfh', filters: [{ name: 'yfbmCode', label: 'Kho / nhà thuốc', defaultValue: '00000019', options: [
+          { value: '00000018', label: 'Nhà thuốc Y học cổ truyền' },
+          { value: '00000019', label: 'Nhà thuốc Tây y' },
+          { value: '00000020', label: 'Kho thuốc Tây y' },
+          { value: '00000021', label: 'Kho thuốc Y học cổ truyền' },
+        ] }], emptyTitle: 'Chưa có số liệu phát thuốc trong kỳ',
+        note: 'Thống kê phát thuốc ngoại trú (Outpatient.GetDrugDeliveryList gốc).',
+      }} />
+      <ParityPanel config={{ 
+        listEndpoint: '/api/PharmacyDrugStorage/SelectStockTotal', paged: true,
+        listParams: { sidx: 'ypCode', sord: 'asc' },
+        columns: [
+          { key: 'ypCode', header: 'Mã thuốc' }, { key: 'ypmc', header: 'Tên thuốc' },
+          { key: 'kcsl', header: 'Tồn kho', align: 'right' }, { key: 'ypdw', header: 'Đơn vị' },
+        ],
+        rowKey: 'cfh', filters: [{ name: 'yfbmCode', label: 'Kho / nhà thuốc', defaultValue: '00000019', options: [
+          { value: '00000018', label: 'Nhà thuốc Y học cổ truyền' },
+          { value: '00000019', label: 'Nhà thuốc Tây y' },
+          { value: '00000020', label: 'Kho thuốc Tây y' },
+          { value: '00000021', label: 'Kho thuốc Y học cổ truyền' },
+        ] }], emptyTitle: 'Chưa có tồn kho',
+        note: 'Tổng tồn theo kho (SelectStockTotal gốc).',
+      }} />
+      <StockActionPanel config={{ title: 'Danh sách đại loại thuốc (GetDlList)', endpoint: '/api/ReportManage/GetDlList', fields: [] }} />
+      <StockActionPanel config={{ title: 'Phân loại thuốc (GetMedicineClassification)', endpoint: '/api/ReportManage/GetMedicineClassification', fields: [] }} />
     </Shell>
   );
 }

@@ -1,5 +1,6 @@
 import { Shell } from '@/components/Shell';
 import { ParityPanel } from '@/components/ParityPanel';
+import { StockActionPanel } from '@/components/StockActionPanel';
 import { requireOperator } from '@/lib/require-operator';
 
 export const dynamic = 'force-dynamic';
@@ -26,8 +27,16 @@ export default async function Page() {
           { value: '00000021', label: 'Kho thuốc Y học cổ truyền' },
         ] }],
         searchPlaceholder: 'Mã/tên thuốc',
-        note: 'Chi tiết một chứng từ qua endpoint QueryOutOrInStorageBillDetail / GetCrkMxAll đã bọc; duyệt chứng từ (SubmitReceiptApproval) chưa bọc vòng này.',
+        note: 'Duyệt chứng từ ở form dưới (dot-151, SubmitReceiptApproval gốc).',
       }} />
+
+      <StockActionPanel config={{ title: 'Duyệt chứng từ nhập/xuất (SubmitReceiptApproval)', endpoint: '/api/PharmacyDrugStorage/SubmitReceiptApproval',
+        confirmText: 'Duyệt chứng từ này và ghi tồn kho?',
+        fields: [
+          { name: 'crkId', label: 'Mã chứng từ (crkId)', required: true },
+          { name: 'djlx', label: 'Loại chứng từ (djlx)', type: 'number', required: true },
+          { name: 'shzt', label: 'Trạng thái duyệt (shzt)', required: true, placeholder: '1 duyệt / 2 từ chối theo gốc' },
+        ] }} />
     </Shell>
   );
 }

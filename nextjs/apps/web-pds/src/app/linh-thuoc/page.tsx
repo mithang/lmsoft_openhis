@@ -1,5 +1,6 @@
 import { Shell } from '@/components/Shell';
 import { ParityPanel } from '@/components/ParityPanel';
+import { StockActionPanel } from '@/components/StockActionPanel';
 import { requireOperator } from '@/lib/require-operator';
 
 export const dynamic = 'force-dynamic';
@@ -26,8 +27,17 @@ export default async function Page() {
           { value: '00000021', label: 'Kho thuốc Y học cổ truyền' },
         ] }],
         emptyTitle: 'Chưa có đơn lĩnh',
-        note: 'Tạo đơn lĩnh qua endpoint SubmitRequisition đã bọc nhưng chưa gắn form vòng này vì gốc không có hủy đơn và cấp số chứng từ có side-effect sequence.',
+        note: 'Tạo đơn lĩnh ở form dưới (dot-151). Lưu ý gốc không có hủy đơn lĩnh.',
       }} />
+
+      <StockActionPanel config={{ title: 'Tạo đơn lĩnh thuốc nội bộ (SubmitRequisition)', endpoint: '/api/Pharmacy/SubmitRequisition',
+        confirmText: 'Gửi đơn lĩnh thuốc nội bộ này?',
+        fields: [
+          { name: 'sldh', label: 'Số đơn lĩnh (sldh)' },
+          { name: 'fybmCode', label: 'Bộ phận xuất (fybmCode)', required: true, defaultValue: '00000020' },
+          { name: 'slbmCode', label: 'Bộ phận lĩnh (slbmCode)', required: true, defaultValue: '00000019' },
+          { name: 'slmxList', label: 'Chi tiết thuốc lĩnh (slmxList JSON mảng)', type: 'json', required: true, placeholder: '[{"ypCode":"...","sl":1}]' },
+        ] }} />
     </Shell>
   );
 }
