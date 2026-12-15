@@ -1,34 +1,30 @@
 import { Shell } from '@/components/Shell';
-import { BlockedActionForm } from '@/components/BlockedActionForm';
-import { BlockedPanel } from '@/components/BlockedPanel';
+import { SettParityPanel } from '@/components/SettParityPanel';
 import { requireOperator } from '@/lib/require-operator';
 
 export const dynamic = 'force-dynamic';
 
-/**
- * /quyet-toan-ra-vien — Quyết toán ra viện.
- * Gốc .NET: DischargeSettleController.
- */
+/** dot-154 Sett parity phần 1 — dữ liệu/ghi thật qua Sett.API /api/Parity. */
 export default async function Page() {
   const operator = await requireOperator();
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Quyết toán ra viện</h1>
-      <p className="mt-1 text-sm text-slate-600">Quyết toán ra viện, duyệt bảo hiểm, in hóa đơn (DischargeSettle / Settlement).</p>
-      <BlockedPanel
-        kind="BLOCKED-NO-API"
-        title="Chưa tải được dữ liệu"
-        endpoint="DB Sett nội bộ — DischargeSettle (quyết toán ra viện) (chỉ Sett Web 5221 đọc được)"
-        unlock="Chạy lại Sett Web 5221 (quyết RAM/shed) hoặc thêm endpoint viện phí vào Sett.API 7002."
-      />
-      <BlockedActionForm
-        fields={[{"name": "zyh", "label": "Số nội trú (zyh)", "type": "text"}, {"name": "xm", "label": "Họ tên (xm)", "type": "text"}, {"name": "cyrq", "label": "Ngày ra viện (cyrq)", "type": "date"}, {"name": "zje", "label": "Tổng tiền (zje)", "type": "text"}]}
-        submitLabel="Quyết toán"
-        kind="BLOCKED-NO-API"
-        endpoint="DB Sett nội bộ — DischargeSettle (quyết toán ra viện) (chỉ Sett Web 5221 đọc được)"
-        unlock="Chạy lại Sett Web 5221 (quyết RAM/shed) hoặc thêm endpoint viện phí vào Sett.API 7002."
-        hint="Form nhập đúng tên field gốc .NET; submit chỉ hiển thị trạng thái chặn thật, không gửi dữ liệu đi đâu."
-      />
+      <p className="mt-1 text-sm text-slate-600">Hồ sơ và quyết toán nội trú thật zy_brjbxx/zy_js/zy_jsmx. Ghi quyết toán ra viện đầy đủ (BHYT/tiền) chưa giả lập vì logic gốc trong repo chỉ có stub — thuộc vòng sau.</p>
+      <SettParityPanel sections={[
+        { title: 'Thông tin hồ sơ nội trú', action: 'DischargeSettle_GetZybrInfo',
+          fields: [{ name: 'zyh', label: 'Số nội trú (zyh)' }],
+          columns: [{ key: 'zyh', label: 'Số nội trú' }, { key: 'xm', label: 'Họ tên' }, { key: 'blh', label: 'Số bệnh án' }, { key: 'ks', label: 'Khoa' }, { key: 'bq', label: 'Khu' }, { key: 'cw', label: 'Giường' }, { key: 'zybz', label: 'Trạng thái' }, { key: 'ryrq', label: 'Ngày vào viện' }, { key: 'cyrq', label: 'Ngày ra viện' }] },
+        { title: 'Danh sách quyết toán nội trú', action: 'DischargeSettle_GetInpatientSettleStatusDetail',
+          fields: [{ name: 'zyh', label: 'Số nội trú (zyh)' }],
+          columns: [{ key: 'jsnm', label: 'jsnm' }, { key: 'zyts', label: 'Ngày nằm viện' }, { key: 'zje', label: 'Tổng tiền' }, { key: 'xjzf', label: 'Tiền mặt tự trả' }, { key: 'fph', label: 'Số hóa đơn' }, { key: 'jszt', label: 'Trạng thái' }, { key: 'jsksrq', label: 'Từ ngày' }, { key: 'jsjsrq', label: 'Đến ngày' }] },
+        { title: 'Chi tiết quyết toán', action: 'DischargeSettle_GetDetailedQuery',
+          fields: [{ name: 'jsnm', label: 'jsnm quyết toán', type: 'number' }],
+          columns: [{ key: 'jsmxbh', label: 'jsmxbh' }, { key: 'xmjfbbh', label: 'Mã ghi phí' }, { key: 'yzlx', label: 'Loại y lệnh' }, { key: 'jyje', label: 'Số tiền' }, { key: 'CreateTime', label: 'Ngày tạo' }] },
+        { title: 'Tổng hợp tiền quyết toán / tạm ứng', action: 'DischargeSettle_GetHospPreSettInfo',
+          fields: [{ name: 'zyh', label: 'Số nội trú (zyh)' }],
+          columns: [{ key: 'zyh', label: 'Số nội trú' }, { key: 'settleCount', label: 'Số lần quyết toán' }, { key: 'totalSettled', label: 'Tổng đã quyết toán' }, { key: 'totalSelfPay', label: 'Tổng tự trả' }, { key: 'depositBalance', label: 'Số dư tạm ứng' }] },
+      ]} />
     </Shell>
   );
 }

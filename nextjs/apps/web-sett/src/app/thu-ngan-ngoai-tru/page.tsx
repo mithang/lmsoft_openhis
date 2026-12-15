@@ -1,34 +1,30 @@
 import { Shell } from '@/components/Shell';
-import { BlockedActionForm } from '@/components/BlockedActionForm';
-import { BlockedPanel } from '@/components/BlockedPanel';
+import { SettParityPanel } from '@/components/SettParityPanel';
 import { requireOperator } from '@/lib/require-operator';
 
 export const dynamic = 'force-dynamic';
 
-/**
- * /thu-ngan-ngoai-tru — Thu ngân ngoại trú.
- * Gốc .NET: OutpatChargeController.
- */
+/** dot-154 Sett parity phần 1 — dữ liệu/ghi thật qua Sett.API /api/Parity. */
 export default async function Page() {
   const operator = await requireOperator();
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Thu ngân ngoại trú</h1>
-      <p className="mt-1 text-sm text-slate-600">Thu phí khám/chữa bệnh ngoại trú (OutpatCharge): phí khám (ghf), phí điều trị (zlf), tiền mặt/chuyển khoản (zffs). Số tiền nhập theo vi-VN: 37,5 không thành 375.</p>
-      <BlockedPanel
-        kind="BLOCKED-NO-API"
-        title="Chưa tải được dữ liệu"
-        endpoint="DB Sett nội bộ — OutpatCharge (thu phí ngoại trú) (chỉ Sett Web 5221 đọc được)"
-        unlock="Chạy lại Sett Web 5221 (quyết RAM/shed) hoặc thêm endpoint viện phí vào Sett.API 7002."
-      />
-      <BlockedActionForm
-        fields={[{"name": "mzh", "label": "Số khám bệnh (mzh)", "type": "text"}, {"name": "xm", "label": "Họ tên bệnh nhân (xm)", "type": "text"}, {"name": "zje", "label": "Tổng tiền (zje)", "type": "text"}, {"name": "zffs", "label": "Phương thức thanh toán (zffs)", "type": "text"}]}
-        submitLabel="Thu phí"
-        kind="BLOCKED-NO-API"
-        endpoint="DB Sett nội bộ — OutpatCharge (thu phí ngoại trú) (chỉ Sett Web 5221 đọc được)"
-        unlock="Chạy lại Sett Web 5221 (quyết RAM/shed) hoặc thêm endpoint viện phí vào Sett.API 7002."
-        hint="Form nhập đúng tên field gốc .NET; submit chỉ hiển thị trạng thái chặn thật, không gửi dữ liệu đi đâu."
-      />
+      <p className="mt-1 text-sm text-slate-600">Quyết toán ngoại trú thật từ mz_js/mz_jsmx; đơn thuốc chưa quyết toán theo mzh từ mz_cf (cfzt=0). Thu tiền quyết toán đầy đủ thuộc vòng sau, không giả lập.</p>
+      <SettParityPanel sections={[
+        { title: 'Danh sách quyết toán ngoại trú', action: 'OutpatCharge_GetpatientAccountList', autoLoad: true,
+          fields: [{ name: 'kh', label: 'Từ khóa (tên/blh/jsnm)' }, { name: 'kssj', label: 'Từ ngày', type: 'date' }, { name: 'jssj', label: 'Đến ngày', type: 'date' }],
+          columns: [{ key: 'jsnm', label: 'jsnm' }, { key: 'xm', label: 'Họ tên' }, { key: 'blh', label: 'Số bệnh án' }, { key: 'zje', label: 'Tổng tiền' }, { key: 'xjzf', label: 'Tiền mặt tự trả' }, { key: 'xjzffs', label: 'Phương thức' }, { key: 'fph', label: 'Số hóa đơn' }, { key: 'jszt', label: 'Trạng thái' }, { key: 'CreateTime', label: 'Ngày quyết toán' }] },
+        { title: 'Thông tin bệnh nhân theo số khám', action: 'OutpatCharge_GetSettPatientInfo',
+          fields: [{ name: 'mzh', label: 'Số khám (mzh)' }],
+          columns: [{ key: 'registration', label: 'Đăng ký' }, { key: 'settlements', label: 'Quyết toán' }] },
+        { title: 'Đơn thuốc chưa quyết toán', action: 'OutpatCharge_GetUnSettedPrescriptionBymzh',
+          fields: [{ name: 'mzh', label: 'Số khám (mzh)' }],
+          columns: [{ key: 'cfnm', label: 'cfnm' }, { key: 'cfh', label: 'Số đơn' }, { key: 'cflxmc', label: 'Loại đơn' }, { key: 'ksmc', label: 'Khoa' }, { key: 'ysmc', label: 'Bác sĩ' }, { key: 'zje', label: 'Tổng tiền' }, { key: 'cfzt', label: 'Trạng thái' }] },
+        { title: 'Chi tiết quyết toán', action: 'OutpatCharge_GetOutpatientSettDetailGridJson',
+          fields: [{ name: 'jsnm', label: 'jsnm quyết toán', type: 'number' }],
+          columns: [{ key: 'jsmxnm', label: 'jsmxnm' }, { key: 'mxnm', label: 'mxnm' }, { key: 'sl', label: 'Số lượng' }, { key: 'jyje', label: 'Số tiền' }, { key: 'CreateTime', label: 'Ngày tạo' }] },
+      ]} />
     </Shell>
   );
 }
