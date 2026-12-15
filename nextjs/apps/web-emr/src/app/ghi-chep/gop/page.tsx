@@ -1,5 +1,6 @@
 import { Shell } from '@/components/Shell';
 import { BlockedPanel } from '@/components/BlockedPanel';
+import { BridgePanel } from '@/components/BridgePanel';
 import { requireOperator } from '@/lib/require-operator';
 import { findBlocked } from '@/lib/blocked';
 
@@ -18,6 +19,7 @@ export default async function MergePage() {
       <p className="mt-1 text-sm text-slate-600">
         Gộp bệnh án (MergeView / MergeXML): gộp nhiều văn bản bệnh án thành một bản hoàn chỉnh để in / nộp.
       </p>
+      <BridgePanel route="/ghi-chep/gop" />
       <BlockedPanel
         kind={blocked?.kind ?? 'BLOCKED-NO-API'}
         title="Chưa tải được dữ liệu"

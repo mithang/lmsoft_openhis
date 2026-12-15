@@ -1,5 +1,6 @@
 import { Shell } from '@/components/Shell';
 import { BlockedPanel } from '@/components/BlockedPanel';
+import { BridgePanel } from '@/components/BridgePanel';
 import { requireOperator } from '@/lib/require-operator';
 import { findBlocked } from '@/lib/blocked';
 
@@ -18,6 +19,7 @@ export default async function PatInfoPage() {
       <p className="mt-1 text-sm text-slate-600">
         Thông tin cơ bản của bệnh nhân trên trang bìa (MainPatInfo): họ tên, tuổi, giới, khoa, giường, chẩn đoán vào viện.
       </p>
+      <BridgePanel route="/benh-an/thong-tin" />
       <BlockedPanel
         kind={blocked?.kind ?? 'BLOCKED-NO-API'}
         title="Chưa tải được dữ liệu"

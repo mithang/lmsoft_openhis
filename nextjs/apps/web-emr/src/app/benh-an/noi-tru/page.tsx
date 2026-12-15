@@ -1,5 +1,6 @@
 import { Shell } from '@/components/Shell';
 import { BlockedPanel } from '@/components/BlockedPanel';
+import { BridgePanel } from '@/components/BridgePanel';
 import { requireOperator } from '@/lib/require-operator';
 import { findBlocked } from '@/lib/blocked';
 
@@ -18,6 +19,7 @@ export default async function ZyInfoPage() {
       <p className="mt-1 text-sm text-slate-600">
         Thông tin nội trú của bệnh nhân (MainZyInfo): khoa, giường, ngày vào/ra viện, bác sĩ điều trị.
       </p>
+      <BridgePanel route="/benh-an/noi-tru" />
       <BlockedPanel
         kind={blocked?.kind ?? 'BLOCKED-NO-API'}
         title="Chưa tải được dữ liệu"
