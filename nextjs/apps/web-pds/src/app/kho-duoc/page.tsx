@@ -1,43 +1,43 @@
 import { Shell } from '@/components/Shell';
-import { BlockedPanel } from '@/components/BlockedPanel';
-import { BlockedActionForm } from '@/components/BlockedActionForm';
-
+import { ParityPanel } from '@/components/ParityPanel';
 import { requireOperator } from '@/lib/require-operator';
 
 export const dynamic = 'force-dynamic';
 
-/**
- * /kho-duoc — Kho dược.
- * Gốc .NET: PharmacyDepartmentController (3 action) — GetGridJson / GetFormJson / submitForm
-
- */
-export default async function PharmacyDeptPage() {
+/** /kho-duoc — dot-150 parity PharmacyDepartmentController Web (3 action). */
+export default async function Page() {
   const operator = await requireOperator();
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
-      <h1 className="text-2xl font-bold text-slate-900">Kho dược</h1>
-      <p className="mt-1 text-sm text-slate-600">
-        Kho dược: danh mục các dược (kho thuốc) trong bệnh viện và thông tin quản lý từng dược.
-      </p>
-
-      <BlockedPanel
-        kind="BLOCKED-NO-API"
-        title="Chưa tải được dữ liệu"
-        endpoint="DB PDS nội bộ — PharmacyDepartment (chỉ PDS Web 5237 đọc được)"
-        unlock="Chạy lại PDS Web 5237 (quyết RAM/shed) hoặc thêm endpoint dược vào PDS.API 5337."
-      />
-      <BlockedActionForm
-        hint='Form lọc đúng trường gốc. Bấm tìm khi chưa mở khóa chỉ hiện trạng thái chặn — không trả danh mục giả.'
-        fields={[
-          { name: 'keyword', label: 'Từ khóa (keyword)', placeholder: 'Tên dược / mã dược' },
-          { name: 'fybm', label: 'Mã dược (fybm)', placeholder: 'Mã dược' },
-        ]}
-        submitLabel='Tìm kho dược'
-        kind="BLOCKED-NO-API"
-        endpoint="DB PDS nội bộ — PharmacyDepartment (chỉ PDS Web 5237 đọc được)"
-        unlock="Chạy lại PDS Web 5237 (quyết RAM/shed) hoặc thêm endpoint dược vào PDS.API 5337."
-      />
-
+      <h1 className="text-2xl font-bold text-slate-900">Kho dược / Bộ phận nhà thuốc</h1>
+      <p className="mt-1 text-sm text-slate-600">Danh sách đầy đủ bộ phận nhà thuốc/kho dược — dữ liệu thật từ PDS.API (bọc PharmacyDepartmentController gốc), thêm/sửa đúng logic gốc. Tra cứu theo thuốc vẫn ở trang Tra cứu bộ phận nhà thuốc.</p>
+      <ParityPanel config={{ 
+        listEndpoint: '/api/PharmacyDepartment/GetGridJson', paged: true,
+        columns: [
+          { key: 'yfbmCode', header: 'Mã bộ phận' },
+          { key: 'yfbmmc', header: 'Tên bộ phận' },
+          { key: 'ksCode', header: 'Mã khoa' },
+          { key: 'mzzybz', header: 'Loại phát', labels: { '0': 'Không phát thuốc', '1': 'Thuốc ngoại trú', '2': 'Thuốc nội trú', '3': 'Dùng chung' } },
+          { key: 'yjbmjb', header: 'Cấp', align: 'center' },
+          { key: 'zt', header: 'Trạng thái', labels: { '1': 'Đang dùng', '0': 'Đã tắt' } },
+        ],
+        rowKey: 'yfbmId',
+        formFields: [
+          { name: 'yfbmCode', label: 'Mã bộ phận', required: true },
+          { name: 'yfbmmc', label: 'Tên bộ phận', required: true },
+          { name: 'ksCode', label: 'Mã khoa', required: true },
+          { name: 'py', label: 'Chữ đầu pinyin', required: true },
+          { name: 'mzzybz', label: 'Loại phát', type: 'select', required: true, options: [
+            { value: '0', label: 'Không phát thuốc' }, { value: '1', label: 'Thuốc ngoại trú' },
+            { value: '2', label: 'Thuốc nội trú' }, { value: '3', label: 'Dùng chung ngoại trú/nội trú' }] },
+          { name: 'yjbmjb', label: 'Cấp khoa dược', type: 'number', required: true },
+          { name: 'px', label: 'Thứ tự', type: 'number' },
+          { name: 'zt', label: 'Trạng thái', type: 'select', options: [{ value: '1', label: 'Đang dùng' }, { value: '0', label: 'Đã tắt' }] },
+        ],
+        submitEndpoint: '/api/PharmacyDepartment/submitForm',
+        keyParam: 'keyValue', keyField: 'yfbmId',
+        searchPlaceholder: 'Mã/tên bộ phận',
+      }} />
     </Shell>
   );
 }

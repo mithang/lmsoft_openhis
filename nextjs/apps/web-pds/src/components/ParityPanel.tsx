@@ -1,0 +1,420 @@
+'use client';
+
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { AppButton, AppTable } from '@his-next/ui-web';
+
+/**
+ * dot-150 — bảng + form dùng chung cho các trang parity PDS.
+ * Dữ liệu thật qua BFF /api/pds/parity (allowlist endpoint bọc controller gốc).
+ * Hỗ trợ: lọc từ khóa, phân trang grid backend, tạo/sửa/xóa (xác nhận),
+ * select nạp từ endpoint lookup, bộ lọc phụ (kho/trạng thái...).
+ * Không hiện dữ liệu giả: lỗi backend hiện nguyên thông điệp tiếng Việt.
+ */
+export interface ParityColumn {
+  key: string;
+  header: string;
+  align?: 'left' | 'right' | 'center';
+  /** Map giá trị thô -> nhãn hiển thị (vd zt 1 -> Đang dùng). */
+  labels?: Record<string, string>;
+}
+
+export interface ParityField {
+  name: string;
+  label: string;
+  type?: 'text' | 'number' | 'select' | 'date';
+  required?: boolean;
+  placeholder?: string;
+  options?: { value: string; label: string }[];
+  /** Endpoint lookup trả [{id,text}] hoặc rows có idField/textField. */
+  optionsEndpoint?: string;
+  optionsParams?: Record<string, unknown>;
+  idField?: string;
+  textField?: string;
+}
+
+export interface ParityFilter {
+  name: string;
+  label: string;
+  options: { value: string; label: string }[];
+  defaultValue?: string;
+}
+
+export interface ParityConfig {
+  /** Endpoint danh sách (grid {rows,total,page,records} hoặc mảng). */
+  listEndpoint: string;
+  listParams?: Record<string, unknown>;
+  /** true nếu listEndpoint nhận page/rows/keyword phân trang backend. */
+  paged?: boolean;
+  columns: ParityColumn[];
+  rowKey: string;
+  /** Form tạo/sửa; bỏ trống = chỉ đọc. */
+  formFields?: ParityField[];
+  submitEndpoint?: string;
+  /** Endpoint nạp bản ghi đầy đủ trước khi sửa (tránh ghi đè mất field không có trên form). */
+  formEndpoint?: string;
+  formKeyParam?: string;
+  /** Tên param chứa entity khi submit (mặc định 'entity'). */
+  entityParam?: string;
+  /** Param khóa khi sửa/xóa: tên param + field khóa trong row. */
+  keyParam?: string;
+  keyField?: string;
+  deleteEndpoint?: string;
+  deleteLabel?: string;
+  filters?: ParityFilter[];
+  searchPlaceholder?: string;
+  emptyTitle?: string;
+  note?: string;
+  pageSize?: number;
+}
+
+type Row = Record<string, unknown>;
+
+async function callParity<T>(endpoint: string, params: Record<string, unknown>): Promise<T> {
+  const res = await fetch('/api/pds/parity', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ endpoint, params }),
+  });
+  const json = (await res.json().catch(() => null)) as { ok?: boolean; data?: T; error?: string } | null;
+  if (!res.ok || !json?.ok) throw new Error(json?.error || `Lỗi ${res.status}`);
+  return json.data as T;
+}
+
+function displayValue(row: Row, col: ParityColumn): string {
+  const v = row[col.key];
+  if (v === null || v === undefined || v === '') return '—';
+  const s = String(v);
+  if (col.labels && col.labels[s] !== undefined) return col.labels[s];
+  // Ngày ISO -> dd/MM/yyyy
+  const m = s.match(/^(\d{4})-(\d{2})-(\d{2})T/);
+  if (m) return `${m[3]}/${m[2]}/${m[1]}`;
+  return s;
+}
+
+export function ParityPanel({ config }: { config: ParityConfig }) {
+  const pageSize = config.pageSize ?? 15;
+  const [rows, setRows] = useState<Row[]>([]);
+  const [total, setTotal] = useState(0);
+  const [page, setPage] = useState(1);
+  const [keyword, setKeyword] = useState('');
+  const [filters, setFilters] = useState<Record<string, string>>(() =>
+    Object.fromEntries((config.filters ?? []).map((f) => [f.name, f.defaultValue ?? f.options[0]?.value ?? ''])),
+  );
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
+  const [formOpen, setFormOpen] = useState(false);
+  const [editing, setEditing] = useState<Row | null>(null);
+  const [editingBase, setEditingBase] = useState<Row | null>(null);
+  const [form, setForm] = useState<Record<string, string>>({});
+  const [saving, setSaving] = useState(false);
+  const [options, setOptions] = useState<Record<string, { value: string; label: string }[]>>({});
+  const seq = useRef(0);
+
+  const load = useCallback(
+    async (p: number, kw: string, flt: Record<string, string>) => {
+      const my = ++seq.current;
+      setLoading(true);
+      setError('');
+      try {
+        const params: Record<string, unknown> = { ...(config.listParams ?? {}), ...flt };
+        if (config.paged) {
+          params.page = p;
+          params.rows = pageSize;
+          params.keyword = kw;
+        }
+        const data = await callParity<unknown>(config.listEndpoint, params);
+        if (my !== seq.current) return;
+        if (Array.isArray(data)) {
+          const q = kw.trim().toLowerCase();
+          const filtered = q
+            ? data.filter((r) =>
+                config.columns.some((c) => String((r as Row)[c.key] ?? '').toLowerCase().includes(q)),
+              )
+            : data;
+          setRows(filtered as Row[]);
+          setTotal(filtered.length);
+        } else {
+          const d = (data ?? {}) as { rows?: Row[]; records?: number; total?: number };
+          setRows(d.rows ?? []);
+          setTotal(d.records ?? d.total ?? (d.rows ?? []).length);
+        }
+        setPage(p);
+      } catch (e) {
+        if (my === seq.current) setError(e instanceof Error ? e.message : 'Không tải được dữ liệu');
+      } finally {
+        if (my === seq.current) setLoading(false);
+      }
+    },
+    [config, pageSize],
+  );
+
+  useEffect(() => {
+    void load(1, '', filters);
+  }, []);
+
+  useEffect(() => {
+    for (const f of config.formFields ?? []) {
+      if (!f.optionsEndpoint) continue;
+      void (async () => {
+        try {
+          const data = await callParity<unknown>(f.optionsEndpoint!, f.optionsParams ?? {});
+          const arr = Array.isArray(data) ? (data as Row[]) : [];
+          setOptions((prev) => ({
+            ...prev,
+            [f.name]: arr
+              .map((r) => ({
+                value: String(r[f.idField ?? 'id'] ?? ''),
+                label: String(r[f.textField ?? 'text'] ?? r[f.idField ?? 'id'] ?? ''),
+              }))
+              .filter((o) => o.value !== ''),
+          }));
+        } catch {
+          /* lookup lỗi: select trống, form vẫn gửi được giá trị nhập tay nếu text */
+        }
+      })();
+    }
+  }, []);
+
+  const totalPages = Math.max(1, Math.ceil(total / pageSize));
+
+  function openCreate() {
+    setEditing(null);
+    setEditingBase(null);
+    setForm(Object.fromEntries((config.formFields ?? []).map((f) => [f.name, ''])));
+    setFormOpen(true);
+    setNotice('');
+  }
+
+  async function openEdit(row: Row) {
+    setEditing(row);
+    setEditingBase(row);
+    let source = row;
+    if (config.formEndpoint && config.keyField) {
+      try {
+        const full = await callParity<Row>(config.formEndpoint, {
+          [config.formKeyParam ?? 'keyValue']: row[config.keyField],
+        });
+        if (full && typeof full === 'object') {
+          source = full;
+          setEditingBase(full);
+        }
+      } catch (e) {
+        setError(e instanceof Error ? e.message : 'Không nạp được bản ghi');
+        return;
+      }
+    }
+    setForm(
+      Object.fromEntries(
+        (config.formFields ?? []).map((f) => [f.name, source[f.name] == null ? '' : String(source[f.name])]),
+      ),
+    );
+    setFormOpen(true);
+    setNotice('');
+  }
+
+  async function submit() {
+    if (!config.submitEndpoint) return;
+    for (const f of config.formFields ?? []) {
+      if (f.required && !form[f.name]?.trim()) {
+        setError(`Vui lòng nhập ${f.label}`);
+        return;
+      }
+    }
+    setSaving(true);
+    setError('');
+    try {
+      const entity: Record<string, unknown> = editing && editingBase ? { ...editingBase } : {};
+      for (const f of config.formFields ?? []) {
+        const v = form[f.name] ?? '';
+        entity[f.name] = f.type === 'number' ? (v === '' ? null : Number(v)) : v === '' ? null : v;
+      }
+      const params: Record<string, unknown> = { [config.entityParam ?? 'entity']: entity };
+      if (editing && config.keyParam && config.keyField) {
+        params[config.keyParam] = editing[config.keyField];
+        // Một số submit gốc nhận khóa ngay trong entity (vd AntibioticType Id).
+        entity[config.keyField] = editing[config.keyField];
+      }
+      await callParity(config.submitEndpoint, params);
+      setNotice(editing ? 'Đã lưu thay đổi.' : 'Đã tạo mới.');
+      setFormOpen(false);
+      await load(page, keyword, filters);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Lưu thất bại');
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function remove(row: Row) {
+    if (!config.deleteEndpoint || !config.keyParam || !config.keyField) return;
+    if (!window.confirm(config.deleteLabel ?? 'Xóa bản ghi này?')) return;
+    setError('');
+    try {
+      await callParity(config.deleteEndpoint, { [config.keyParam]: row[config.keyField] });
+      setNotice('Đã xóa.');
+      await load(page, keyword, filters);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Xóa thất bại');
+    }
+  }
+
+  const columns = [
+    ...config.columns.map((c) => ({
+      key: c.key,
+      header: c.header,
+      align: c.align,
+      render: (row: Row) => displayValue(row, c),
+    })),
+    ...(config.formFields || config.deleteEndpoint
+      ? [
+          {
+            key: '__actions',
+            header: 'Thao tác',
+            render: (row: Row) => (
+              <span className="flex gap-2">
+                {config.formFields ? (
+                  <button type="button" className="text-blue-700 underline" onClick={() => void openEdit(row)}>
+                    Sửa
+                  </button>
+                ) : null}
+                {config.deleteEndpoint ? (
+                  <button type="button" className="text-red-700 underline" onClick={() => void remove(row)}>
+                    Xóa
+                  </button>
+                ) : null}
+              </span>
+            ),
+          },
+        ]
+      : []),
+  ];
+
+  return (
+    <div className="mt-4">
+      <div className="flex flex-wrap items-end gap-3">
+        <label className="flex flex-col gap-1 text-sm">
+          <span className="font-medium text-slate-700">Từ khóa</span>
+          <input
+            className="min-h-[44px] rounded-md border border-slate-300 px-3 py-2"
+            value={keyword}
+            placeholder={config.searchPlaceholder ?? 'Tìm kiếm'}
+            onChange={(e) => setKeyword(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') void load(1, keyword, filters);
+            }}
+          />
+        </label>
+        {(config.filters ?? []).map((f) => (
+          <label key={f.name} className="flex flex-col gap-1 text-sm">
+            <span className="font-medium text-slate-700">{f.label}</span>
+            <select
+              className="min-h-[44px] rounded-md border border-slate-300 px-3 py-2"
+              value={filters[f.name] ?? ''}
+              onChange={(e) => {
+                const next = { ...filters, [f.name]: e.target.value };
+                setFilters(next);
+                void load(1, keyword, next);
+              }}
+            >
+              {f.options.map((o) => (
+                <option key={o.value} value={o.value}>
+                  {o.label}
+                </option>
+              ))}
+            </select>
+          </label>
+        ))}
+        <AppButton onClick={() => void load(1, keyword, filters)}>Tìm</AppButton>
+        {config.formFields ? (
+          <AppButton variant="secondary" onClick={openCreate}>
+            Thêm mới
+          </AppButton>
+        ) : null}
+      </div>
+
+      {error ? (
+        <p role="alert" className="mt-3 rounded-md bg-red-50 px-3 py-2 text-sm text-red-800">
+          {error}
+        </p>
+      ) : null}
+      {notice ? (
+        <p className="mt-3 rounded-md bg-green-50 px-3 py-2 text-sm text-green-800">{notice}</p>
+      ) : null}
+
+      {formOpen && config.formFields ? (
+        <div className="mt-4 rounded-md border border-slate-200 p-4">
+          <h2 className="text-base font-semibold text-slate-900">{editing ? 'Sửa bản ghi' : 'Thêm mới'}</h2>
+          <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
+            {config.formFields.map((f) => (
+              <label key={f.name} className="flex flex-col gap-1 text-sm">
+                <span className="font-medium text-slate-700">
+                  {f.label}
+                  {f.required ? ' *' : ''}
+                </span>
+                {f.type === 'select' || f.optionsEndpoint ? (
+                  <select
+                    className="min-h-[44px] rounded-md border border-slate-300 px-3 py-2"
+                    value={form[f.name] ?? ''}
+                    onChange={(e) => setForm({ ...form, [f.name]: e.target.value })}
+                  >
+                    <option value="">Chưa chọn</option>
+                    {(f.options ?? options[f.name] ?? []).map((o) => (
+                      <option key={o.value} value={o.value}>
+                        {o.label}
+                      </option>
+                    ))}
+                  </select>
+                ) : (
+                  <input
+                    className="min-h-[44px] rounded-md border border-slate-300 px-3 py-2"
+                    type={f.type === 'number' ? 'number' : f.type === 'date' ? 'date' : 'text'}
+                    value={form[f.name] ?? ''}
+                    placeholder={f.placeholder}
+                    onChange={(e) => setForm({ ...form, [f.name]: e.target.value })}
+                  />
+                )}
+              </label>
+            ))}
+          </div>
+          <div className="mt-4 flex gap-3">
+            <AppButton loading={saving} onClick={() => void submit()}>
+              Lưu
+            </AppButton>
+            <AppButton variant="secondary" onClick={() => setFormOpen(false)}>
+              Hủy
+            </AppButton>
+          </div>
+        </div>
+      ) : null}
+
+      <div className="mt-4">
+        <AppTable
+          columns={columns}
+          rows={rows}
+          loading={loading}
+          emptyTitle={config.emptyTitle ?? 'Chưa có dữ liệu'}
+          emptyDescription="Không có bản ghi nào khớp điều kiện lọc."
+          getRowKey={(row, i) => String(row[config.rowKey] ?? i)}
+        />
+      </div>
+
+      <div className="mt-3 flex flex-wrap items-center gap-3 text-sm text-slate-600">
+        <span>
+          Tổng {total} bản ghi{config.paged ? ` — trang ${page}/${totalPages}` : ''}
+        </span>
+        {config.paged ? (
+          <>
+            <AppButton variant="secondary" disabled={page <= 1 || loading} onClick={() => void load(page - 1, keyword, filters)}>
+              Trang trước
+            </AppButton>
+            <AppButton variant="secondary" disabled={page >= totalPages || loading} onClick={() => void load(page + 1, keyword, filters)}>
+              Trang sau
+            </AppButton>
+          </>
+        ) : null}
+      </div>
+      {config.note ? <p className="mt-2 text-sm text-slate-500">{config.note}</p> : null}
+    </div>
+  );
+}

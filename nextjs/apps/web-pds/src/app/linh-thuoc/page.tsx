@@ -1,45 +1,33 @@
 import { Shell } from '@/components/Shell';
-import { BlockedPanel } from '@/components/BlockedPanel';
-import { BlockedActionForm } from '@/components/BlockedActionForm';
-
+import { ParityPanel } from '@/components/ParityPanel';
 import { requireOperator } from '@/lib/require-operator';
 
 export const dynamic = 'force-dynamic';
 
-/**
- * /linh-thuoc — Yêu cầu lĩnh thuốc.
- * Gốc .NET: PharmacyController (9 action) — RequisitionForm / SubmitRequisition(sldh, fybmCode, slmxList) / RequisitionGridJson(sldh, slbm, ckbm, ffzt)
-
- */
-export default async function RequisitionPage() {
+/** /linh-thuoc — dot-150 parity PharmacyController. */
+export default async function Page() {
   const operator = await requireOperator();
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
-      <h1 className="text-2xl font-bold text-slate-900">Yêu cầu lĩnh thuốc</h1>
-      <p className="mt-1 text-sm text-slate-600">
-        Yêu cầu lĩnh thuốc của khoa: lập đơn lĩnh, gửi duyệt và theo dõi trạng thái phát (ffzt).
-      </p>
-
-      <BlockedPanel
-        kind="BLOCKED-NO-API"
-        title="Chưa tải được dữ liệu"
-        endpoint="DB PDS nội bộ — PharmacyController.SubmitRequisition (chỉ PDS Web 5237 đọc được)"
-        unlock="Chạy lại PDS Web 5237 (quyết RAM/shed) hoặc thêm endpoint dược vào PDS.API 5337."
-      />
-      <BlockedActionForm
-        hint='Form lọc đúng trường gốc của RequisitionGridJson. Bấm lưu khi chưa mở khóa chỉ hiện trạng thái chặn — không ghi đơn giả.'
-        fields={[
-          { name: 'sldh', label: 'Số đơn lĩnh (sldh)', placeholder: 'Số đơn yêu cầu lĩnh' },
-          { name: 'slbm', label: 'Mã khoa lĩnh (slbm)', placeholder: 'Mã khoa / bộ môn' },
-          { name: 'fybm', label: 'Mã dược cấp (fybm)', placeholder: 'Mã dược cấp thuốc' },
-          { name: 'ffzt', label: 'Trạng thái phát (ffzt)', placeholder: '' },
-        ]}
-        submitLabel='Tìm đơn lĩnh thuốc'
-        kind="BLOCKED-NO-API"
-        endpoint="DB PDS nội bộ — PharmacyController.SubmitRequisition (chỉ PDS Web 5237 đọc được)"
-        unlock="Chạy lại PDS Web 5237 (quyết RAM/shed) hoặc thêm endpoint dược vào PDS.API 5337."
-      />
-
+      <h1 className="text-2xl font-bold text-slate-900">Yêu cầu lĩnh thuốc nội bộ</h1>
+      <p className="mt-1 text-sm text-slate-600">Đơn lĩnh nội bộ thật từ PDS.API (bọc PharmacyController gốc). Chọn bộ phận lĩnh để xem đơn đã gửi.</p>
+      <ParityPanel config={{ 
+        listEndpoint: '/api/Pharmacy/RequisitionGridJson', paged: true,
+        listParams: { from: 'query' },
+        columns: [
+          { key: 'Sldh', header: 'Số đơn lĩnh' }, { key: 'slbmmc', header: 'Bộ phận lĩnh' },
+          { key: 'ckbmmc', header: 'Bộ phận xuất' }, { key: 'ffzt', header: 'Trạng thái', align: 'center' },
+          { key: 'CreateTime', header: 'Ngày tạo' },
+        ],
+        rowKey: 'sldId', filters: [{ name: 'yfbmCode', label: 'Kho / nhà thuốc', defaultValue: '00000019', options: [
+          { value: '00000018', label: 'Nhà thuốc Y học cổ truyền' },
+          { value: '00000019', label: 'Nhà thuốc Tây y' },
+          { value: '00000020', label: 'Kho thuốc Tây y' },
+          { value: '00000021', label: 'Kho thuốc Y học cổ truyền' },
+        ] }],
+        emptyTitle: 'Chưa có đơn lĩnh',
+        note: 'Tạo đơn lĩnh qua endpoint SubmitRequisition đã bọc nhưng chưa gắn form vòng này vì gốc không có hủy đơn và cấp số chứng từ có side-effect sequence.',
+      }} />
     </Shell>
   );
 }
