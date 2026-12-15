@@ -1,0 +1,165 @@
+import { createHash } from 'node:crypto';
+import { orApiUrl, svcNextjsAccount, svcNextjsPassword } from './env';
+
+/**
+ * dot-152 — client BFF gọi OR.API 5331 (endpoint parity bọc controller gốc
+ * OR Web). Token: Auth/GetToken bằng tài khoản dịch vụ svc-nextjs (mẫu CIS
+ * dot-76; GetToken OR.API kiểm credential thật qua BaseAPI CheckPwd),
+ * TokenType "OR" nhất quán lúc cấp/lúc gọi, token GUID Redis TTL 20 phút
+ * trượt, chỉ giữ trong bộ nhớ server-side.
+ * OrganizeId/UserCode/rygh lấy từ session đăng nhập thật (BFF truyền xuống);
+ * cookie OR_newtouch_loginuserkey_2016 mang token phiên SSO để
+ * OperatorProvider phía .NET resolve CreatorCode đúng user thật (mẫu PDS).
+ */
+
+export const OR_TOKEN_TYPE = 'OR';
+export const DEMO_ORGANIZE_ID = '6d5752a7-234a-403e-aa1c-df8b45d3469f';
+
+export class ParityError extends Error {
+  code: number | string;
+  constructor(message: string, code: number | string) {
+    super(message);
+    this.code = code;
+  }
+}
+
+export interface ParityOperator {
+  organizeId?: string | null;
+  topOrganizeId?: string | null;
+  userCode?: string | null;
+}
+
+export function formatOrTimestamp(d = new Date()): string {
+  const p = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
+}
+
+const TOKEN_TTL_MS = 20 * 60 * 1000;
+const TOKEN_REFRESH_BEFORE_MS = 60_000;
+let cachedToken: { token: string; expiresAtMs: number } | null = null;
+
+async function fetchToken(): Promise<string> {
+  const passwordMd5 = createHash('md5').update(svcNextjsPassword(), 'utf-8').digest('hex');
+  const res = await fetch(`${orApiUrl()}/api/Auth/GetToken`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      Account: svcNextjsAccount(),
+      Password: passwordMd5,
+      TokenType: OR_TOKEN_TYPE,
+      Timestamp: formatOrTimestamp(),
+    }),
+    signal: AbortSignal.timeout(30000),
+  });
+  if (!res.ok) throw new ParityError(`OR.API trả HTTP ${res.status}`, `HTTP_${res.status}`);
+  const json = (await res.json()) as { code?: number; sub_msg?: string; data?: { token?: string } };
+  if (json.code !== 10000 || !json.data?.token) {
+    throw new ParityError(json.sub_msg || 'Không lấy được token OR.API', json.code ?? 'UNKNOWN');
+  }
+  return json.data.token;
+}
+
+export async function getOrToken(): Promise<string> {
+  if (cachedToken && cachedToken.expiresAtMs - Date.now() > TOKEN_REFRESH_BEFORE_MS) {
+    cachedToken.expiresAtMs = Date.now() + TOKEN_TTL_MS;
+    return cachedToken.token;
+  }
+  const token = await fetchToken();
+  cachedToken = { token, expiresAtMs: Date.now() + TOKEN_TTL_MS };
+  return token;
+}
+
+/** Envelope body chuẩn OR.API cho endpoint parity. */
+export function parityEnvelope(
+  operator: ParityOperator,
+  token: string,
+  extra: Record<string, unknown> = {},
+): Record<string, unknown> {
+  return {
+    Token: token,
+    TokenType: OR_TOKEN_TYPE,
+    Timestamp: formatOrTimestamp(),
+    OrganizeId: operator.organizeId || DEMO_ORGANIZE_ID,
+    TopOrganizeId: operator.topOrganizeId || operator.organizeId || DEMO_ORGANIZE_ID,
+    UserCode: operator.userCode || '',
+    rygh: operator.userCode || '',
+    ...extra,
+  };
+}
+
+/** Field nhạy cảm không trả ra browser (mẫu CIS strip zjh/sfzh/cardno). */
+const SENSITIVE_FIELDS = new Set(['sfzh', 'sfz', 'cardno', 'zjh']);
+
+export function stripSensitive<T>(data: T): T {
+  if (Array.isArray(data)) return data.map((d) => stripSensitive(d)) as T;
+  if (data && typeof data === 'object') {
+    const out: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(data as Record<string, unknown>)) {
+      if (SENSITIVE_FIELDS.has(k)) continue;
+      out[k] = stripSensitive(v);
+    }
+    return out as T;
+  }
+  return data;
+}
+
+/** Gọi 1 endpoint parity, trả `data` đã strip field nhạy cảm. */
+export async function callParity<T = unknown>(
+  operator: ParityOperator,
+  path: string,
+  extra: Record<string, unknown> = {},
+  ssoLoginToken?: string | null,
+): Promise<T> {
+  const token = await getOrToken();
+  const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+  if (ssoLoginToken) {
+    headers.Cookie = `OR_newtouch_loginuserkey_2016=${encodeURIComponent(ssoLoginToken)}`;
+  }
+  const res = await fetch(`${orApiUrl()}${path}`, {
+    method: 'POST',
+    headers,
+    body: JSON.stringify(parityEnvelope(operator, token, extra)),
+    signal: AbortSignal.timeout(60000),
+  });
+  if (!res.ok) throw new ParityError(`OR.API trả HTTP ${res.status}`, `HTTP_${res.status}`);
+  const json = (await res.json()) as {
+    code?: number;
+    sub_code?: string | null;
+    sub_msg?: string | null;
+    msg?: string | null;
+    data?: unknown;
+  };
+  if (json.code !== 10000) {
+    // Token hết hạn phía server: bỏ cache để lần gọi sau xin lại.
+    if (json.sub_code === 'TOKEN_IS_EXPIRED' || json.sub_code === 'TOKEN_IS_REQUIRED') {
+      cachedToken = null;
+    }
+    throw new ParityError(
+      json.sub_msg || json.msg || `OR.API lỗi mã ${json.code ?? 'không rõ'}`,
+      json.sub_code || json.code || 'UNKNOWN',
+    );
+  }
+  return stripSensitive(json.data) as T;
+}
+
+export interface ParityGrid<T = Record<string, unknown>> {
+  rows: T[];
+  total: number;
+  page: number;
+  records: number;
+}
+
+export function normalizeGrid<T = Record<string, unknown>>(data: unknown): ParityGrid<T> {
+  const d = (data ?? {}) as { rows?: unknown; total?: unknown; page?: unknown; records?: unknown };
+  const rows = Array.isArray(d.rows) ? (d.rows as T[]) : [];
+  return {
+    rows,
+    total: typeof d.total === 'number' ? d.total : rows.length,
+    page: typeof d.page === 'number' ? d.page : 1,
+    records: typeof d.records === 'number' ? d.records : rows.length,
+  };
+}
+
+export function asArray<T = Record<string, unknown>>(data: unknown): T[] {
+  return Array.isArray(data) ? (data as T[]) : [];
+}

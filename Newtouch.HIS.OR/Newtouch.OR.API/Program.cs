@@ -72,6 +72,25 @@ builder.Services.AddScoped<BaseInfra::Newtouch.HIS.Domain.IRepository.ISysStaffR
 builder.Services.AddScoped<ISysConfigRepo, SysConfigRepo>();
 builder.Services.AddScoped<IOPRegisterDmnService, OPRegisterDmnService>();
 
+// dot-152: parity controllers bọc OR Web — đăng ký cùng domain/repo như Web.
+builder.Services.AddScoped<ICommonDmnService, CommonDmnService>();
+builder.Services.AddScoped<IOPApplyDmnService, OPApplyDmnService>();
+builder.Services.AddScoped<IOpArrangementDmnService, OpArrangementDmnService>();
+builder.Services.AddScoped<ISysChargeItemDmnService, SysChargeItemDmnService>();
+builder.Services.AddScoped<IORApplyInfoRepo, ORApplyInfoRepo>();
+builder.Services.AddScoped<IORApplyInfoExpandRepo, ORApplyInfoExpandRepo>();
+builder.Services.AddScoped<IORArrangementRepo, ORArrangementRepo>();
+builder.Services.AddScoped<IORRegistrationRepo, ORRegistrationRepo>();
+builder.Services.AddScoped<IOROperationRepo, OROperationRepo>();
+builder.Services.AddScoped<IORRoomRepo, ORRoomRepo>();
+builder.Services.AddScoped<IORStaffRepo, ORStaffRepo>();
+builder.Services.AddScoped<IORAnesthesiaRepo, ORAnesthesiaRepo>();
+builder.Services.AddScoped<IORNotchGradeRepo, ORNotchGradeRepo>();
+builder.Services.AddScoped<IOROpStaffRecordRepo, OROpStaffRecordRepo>();
+builder.Services.AddScoped<ISysStaffRepo, SysStaffRepo>();
+builder.Services.AddScoped<ISysDiagnosisRepo, SysDiagnosisRepo>();
+builder.Services.AddScoped<ITemporary_ordersERepo, Temporary_ordersRepo>();
+
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("AllowAll", p => p.AllowAnyOrigin().AllowAnyMethod().AllowAnyHeader());

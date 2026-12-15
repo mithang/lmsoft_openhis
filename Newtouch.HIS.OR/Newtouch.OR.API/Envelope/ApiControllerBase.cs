@@ -99,6 +99,16 @@ namespace Newtouch.OR.API.Envelope
                 response.sub_code = (ex.Code ?? "").ToUpper();
                 response.sub_msg = ex.Msg;
             }
+            catch (NewtouchHIS.Lib.Base.Exceptions.FailedException ex)
+            {
+                // dot-152 (mẫu PDS API-07b): domain service OR ném FailedException
+                // của Lib.Base — map FAIL + Msg nghiệp vụ thật thay vì rơi vào
+                // catch chung (20000 + text mặc định của .NET).
+                response.code = ResponseResultCode.FAIL;
+                response.sub_code = !string.IsNullOrWhiteSpace(ex.Code)
+                    ? ex.Code.ToUpper() : "FAILED";
+                response.sub_msg = ex.Msg;
+            }
             catch (Exception ex)
             {
                 var inner = ex;

@@ -41,3 +41,20 @@ export function manageApiUrl(): string {
   if (!v) throw new Error('Thiếu env MANAGE_API_URL (vd http://127.0.0.1:8016)');
   return v.replace(/\/+$/, '');
 }
+
+/** OR.API (5331) — endpoint parity dot-152 bọc controller gốc OR Web. */
+export function orApiUrl(): string {
+  const v = process.env.OR_API_URL;
+  if (!v) throw new Error('Thiếu env OR_API_URL (vd http://127.0.0.1:5331)');
+  return v.replace(/\/+$/, '');
+}
+export function svcNextjsAccount(): string {
+  const v = process.env.SVC_NEXTJS_ACCOUNT;
+  if (!v) throw new Error('Thiếu env SVC_NEXTJS_ACCOUNT (tài khoản dịch vụ BFF)');
+  return v;
+}
+export function svcNextjsPassword(): string {
+  const v = process.env.SVC_NEXTJS_PASSWORD;
+  if (!v) throw new Error('Thiếu env SVC_NEXTJS_PASSWORD (mật khẩu tài khoản dịch vụ BFF)');
+  return v;
+}

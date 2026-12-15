@@ -1,0 +1,449 @@
+'use client';
+
+import { useCallback, useEffect, useRef, useState } from 'react';
+
+/**
+ * dot-152 — component parity OR: gọi BFF /api/or/parity (allowlist) tới
+ * OR.API bọc controller gốc OR Web. Dữ liệu thật, ghi thật (xác nhận trước
+ * khi ghi/xóa), đủ trạng thái loading/rỗng/lỗi. Không nút giả.
+ */
+
+export type Row = Record<string, unknown>;
+
+export async function callParity<T = unknown>(
+  endpoint: string,
+  params: Record<string, unknown> = {},
+): Promise<T> {
+  const res = await fetch('/api/or/parity', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ endpoint, params }),
+  });
+  const json = (await res.json().catch(() => null)) as
+    | { ok: boolean; data?: T; error?: string }
+    | null;
+  if (!res.ok || !json?.ok) {
+    throw new Error(json?.error || `BFF trả HTTP ${res.status}`);
+  }
+  return json.data as T;
+}
+
+export function cell(v: unknown): string {
+  if (v === null || v === undefined || v === '') return '—';
+  if (typeof v === 'boolean') return v ? 'Có' : 'Không';
+  return String(v);
+}
+
+export interface Column {
+  key: string;
+  label: string;
+}
+
+export interface Field {
+  name: string;
+  label: string;
+  placeholder?: string;
+  type?: 'text' | 'datetime-local' | 'number';
+  required?: boolean;
+}
+
+const inputCls =
+  'w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-teal-600 focus:outline-none';
+const btnCls =
+  'rounded-md bg-teal-700 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-800 disabled:opacity-50';
+const btnGhostCls =
+  'rounded-md border border-slate-300 px-3 py-1.5 text-sm hover:bg-slate-50 disabled:opacity-50';
+
+export function DataTable({ columns, rows }: { columns: Column[]; rows: Row[] }) {
+  if (rows.length === 0) {
+    return <p className="py-4 text-sm text-slate-500">Không có dữ liệu.</p>;
+  }
+  return (
+    <div className="overflow-x-auto">
+      <table className="min-w-full text-left text-sm">
+        <thead>
+          <tr className="border-b border-slate-200 text-slate-500">
+            {columns.map((c) => (
+              <th key={c.key} className="px-2 py-2 font-medium">
+                {c.label}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((r, i) => (
+            <tr key={String(r.Id ?? r.id ?? i)} className="border-b border-slate-100">
+              {columns.map((c) => (
+                <td key={c.key} className="px-2 py-2 align-top">
+                  {cell(r[c.key])}
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+interface GridData {
+  rows: Row[];
+  total: number;
+  page: number;
+  records: number;
+}
+
+function normalize(data: unknown): GridData {
+  if (Array.isArray(data)) {
+    return { rows: data as Row[], total: data.length, page: 1, records: data.length };
+  }
+  const d = (data ?? {}) as Partial<GridData>;
+  const rows = Array.isArray(d.rows) ? d.rows : [];
+  return {
+    rows,
+    total: typeof d.total === 'number' ? d.total : rows.length,
+    page: typeof d.page === 'number' ? d.page : 1,
+    records: typeof d.records === 'number' ? d.records : rows.length,
+  };
+}
+
+/** Bảng đọc thật qua 1 endpoint parity, có lọc + phân trang server. */
+export function GridPanel({
+  title,
+  endpoint,
+  columns,
+  filters = [],
+  buildParams,
+  pageSize = 20,
+}: {
+  title: string;
+  endpoint: string;
+  columns: Column[];
+  filters?: Field[];
+  buildParams?: (values: Record<string, string>, page: number) => Record<string, unknown>;
+  pageSize?: number;
+}) {
+  const [values, setValues] = useState<Record<string, string>>({});
+  const [grid, setGrid] = useState<GridData | null>(null);
+  const [page, setPage] = useState(1);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const seqRef = useRef(0);
+
+  const load = useCallback(
+    async (vals: Record<string, string>, p: number) => {
+      const seq = ++seqRef.current;
+      setLoading(true);
+      setError(null);
+      try {
+        const params = buildParams
+          ? buildParams(vals, p)
+          : { ...vals, page: p, rows: pageSize };
+        const data = await callParity(endpoint, params);
+        if (seq !== seqRef.current) return;
+        setGrid(normalize(data));
+        setPage(p);
+      } catch (e) {
+        if (seq !== seqRef.current) return;
+        setError(e instanceof Error ? e.message : 'Không tải được dữ liệu');
+        setGrid(null);
+      } finally {
+        if (seq === seqRef.current) setLoading(false);
+      }
+    },
+    [endpoint, buildParams, pageSize],
+  );
+
+  useEffect(() => {
+    void load({}, 1);
+  }, [endpoint]);
+
+  const totalPages = grid ? Math.max(1, Math.ceil((grid.records || grid.total) / pageSize)) : 1;
+
+  return (
+    <section className="mt-6 rounded-lg border border-slate-200 bg-white p-4">
+      <h2 className="text-lg font-semibold text-slate-900">{title}</h2>
+      {filters.length > 0 && (
+        <form
+          className="mt-3 flex flex-wrap items-end gap-3"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void load(values, 1);
+          }}
+        >
+          {filters.map((f) => (
+            <label key={f.name} className="min-w-40 flex-1 text-sm text-slate-600">
+              {f.label}
+              <input
+                className={inputCls}
+                type={f.type ?? 'text'}
+                placeholder={f.placeholder}
+                value={values[f.name] ?? ''}
+                onChange={(e) => setValues({ ...values, [f.name]: e.target.value })}
+              />
+            </label>
+          ))}
+          <button type="submit" className={btnCls} disabled={loading}>
+            Tìm kiếm
+          </button>
+        </form>
+      )}
+      {loading && <p className="py-4 text-sm text-slate-500">Đang tải dữ liệu thật…</p>}
+      {error && (
+        <p className="mt-3 rounded-md border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-800">
+          {error}
+        </p>
+      )}
+      {!loading && grid && (
+        <>
+          <p className="mt-3 text-sm text-slate-500">
+            Tổng {grid.records || grid.total} dòng — trang {page}/{totalPages}
+          </p>
+          <DataTable columns={columns} rows={grid.rows} />
+          <div className="mt-3 flex gap-2">
+            <button
+              className={btnGhostCls}
+              disabled={loading || page <= 1}
+              onClick={() => void load(values, page - 1)}
+            >
+              Trang trước
+            </button>
+            <button
+              className={btnGhostCls}
+              disabled={loading || page >= totalPages}
+              onClick={() => void load(values, page + 1)}
+            >
+              Trang sau
+            </button>
+            <button className={btnGhostCls} disabled={loading} onClick={() => void load(values, page)}>
+              Tải lại
+            </button>
+          </div>
+        </>
+      )}
+    </section>
+  );
+}
+
+/** Form ghi thật qua 1 endpoint parity (xác nhận trước khi gửi). */
+export function ActionForm({
+  title,
+  endpoint,
+  fields,
+  submitLabel,
+  buildParams,
+  confirmText,
+}: {
+  title: string;
+  endpoint: string;
+  fields: Field[];
+  submitLabel: string;
+  buildParams: (values: Record<string, string>) => Record<string, unknown>;
+  confirmText?: string;
+}) {
+  const [values, setValues] = useState<Record<string, string>>({});
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  return (
+    <section className="mt-6 rounded-lg border border-slate-200 bg-white p-4">
+      <h2 className="text-lg font-semibold text-slate-900">{title}</h2>
+      <form
+        className="mt-3 grid gap-3 sm:grid-cols-2"
+        onSubmit={async (e) => {
+          e.preventDefault();
+          if (confirmText && !window.confirm(confirmText)) return;
+          setBusy(true);
+          setMessage(null);
+          setError(null);
+          try {
+            const data = await callParity<{ message?: string; applyno?: string; ssxh?: string }>(
+              endpoint,
+              buildParams(values),
+            );
+            setMessage(
+              [data?.message, data?.applyno ? `Số đơn: ${data.applyno}` : '', data?.ssxh ? `Số đăng ký: ${data.ssxh}` : '']
+                .filter(Boolean)
+                .join(' — ') || 'Thao tác thành công.',
+            );
+          } catch (err) {
+            setError(err instanceof Error ? err.message : 'Thao tác thất bại');
+          } finally {
+            setBusy(false);
+          }
+        }}
+      >
+        {fields.map((f) => (
+          <label key={f.name} className="text-sm text-slate-600">
+            {f.label}
+            {f.required ? ' *' : ''}
+            <input
+              className={inputCls}
+              type={f.type ?? 'text'}
+              placeholder={f.placeholder}
+              required={f.required}
+              value={values[f.name] ?? ''}
+              onChange={(e) => setValues({ ...values, [f.name]: e.target.value })}
+            />
+          </label>
+        ))}
+        <div className="sm:col-span-2">
+          <button type="submit" className={btnCls} disabled={busy}>
+            {busy ? 'Đang gửi…' : submitLabel}
+          </button>
+        </div>
+      </form>
+      {message && (
+        <p className="mt-3 rounded-md border border-teal-300 bg-teal-50 px-3 py-2 text-sm text-teal-900">
+          {message}
+        </p>
+      )}
+      {error && (
+        <p className="mt-3 rounded-md border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-800">
+          {error}
+        </p>
+      )}
+    </section>
+  );
+}
+
+/** Tra cứu 1 bản ghi qua endpoint parity, hiện bảng trường/giá trị. */
+export function LookupPanel({
+  title,
+  endpoint,
+  fields,
+  buildParams,
+  columns,
+}: {
+  title: string;
+  endpoint: string;
+  fields: Field[];
+  buildParams: (values: Record<string, string>) => Record<string, unknown>;
+  columns?: Column[];
+}) {
+  const [values, setValues] = useState<Record<string, string>>({});
+  const [result, setResult] = useState<unknown>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  return (
+    <section className="mt-6 rounded-lg border border-slate-200 bg-white p-4">
+      <h2 className="text-lg font-semibold text-slate-900">{title}</h2>
+      <form
+        className="mt-3 flex flex-wrap items-end gap-3"
+        onSubmit={async (e) => {
+          e.preventDefault();
+          setBusy(true);
+          setError(null);
+          setResult(null);
+          try {
+            setResult(await callParity(endpoint, buildParams(values)));
+          } catch (err) {
+            setError(err instanceof Error ? err.message : 'Không tra cứu được');
+          } finally {
+            setBusy(false);
+          }
+        }}
+      >
+        {fields.map((f) => (
+          <label key={f.name} className="min-w-40 flex-1 text-sm text-slate-600">
+            {f.label}
+            <input
+              className={inputCls}
+              placeholder={f.placeholder}
+              required={f.required}
+              value={values[f.name] ?? ''}
+              onChange={(e) => setValues({ ...values, [f.name]: e.target.value })}
+            />
+          </label>
+        ))}
+        <button type="submit" className={btnCls} disabled={busy}>
+          Tra cứu
+        </button>
+      </form>
+      {error && (
+        <p className="mt-3 rounded-md border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-800">
+          {error}
+        </p>
+      )}
+      {result !== null && result !== undefined && (
+        <div className="mt-3">
+          {Array.isArray(result) ? (
+            <DataTable
+              columns={
+                columns ??
+                Object.keys((result[0] as Row) ?? {})
+                  .slice(0, 8)
+                  .map((k) => ({ key: k, label: k }))
+              }
+              rows={result as Row[]}
+            />
+          ) : typeof result === 'object' ? (
+            <DataTable
+              columns={[
+                { key: 'field', label: 'Trường' },
+                { key: 'value', label: 'Giá trị' },
+              ]}
+              rows={Object.entries(result as Row)
+                .filter(([, v]) => v !== null && v !== '' && typeof v !== 'object')
+                .map(([k, v]) => ({ field: k, value: cell(v) }))}
+            />
+          ) : (
+            <p className="text-sm">{cell(result)}</p>
+          )}
+        </div>
+      )}
+    </section>
+  );
+}
+
+/** Danh mục gốc: bảng + form thêm/sửa + xóa (đúng CRUD controller gốc). */
+export function CatalogPanel({
+  title,
+  base,
+  columns,
+  formFields,
+}: {
+  title: string;
+  base: string;
+  columns: Column[];
+  formFields: Field[];
+}) {
+  const [reloadKey, setReloadKey] = useState(0);
+  return (
+    <div key={reloadKey}>
+      <GridPanel
+        title={title}
+        endpoint={`${base}/GetPagintionList`}
+        columns={columns}
+        filters={[{ name: 'keyword', label: 'Từ khóa', placeholder: 'Mã hoặc tên' }]}
+      />
+      <ActionForm
+        title={`Thêm / sửa ${title.toLowerCase()}`}
+        endpoint={`${base}/submitForm`}
+        submitLabel="Lưu"
+        confirmText="Lưu bản ghi này vào dữ liệu thật?"
+        fields={[
+          { name: 'keyValue', label: 'Id (để trống khi thêm mới)', placeholder: 'Id bản ghi khi sửa' },
+          ...formFields,
+        ]}
+        buildParams={(v) => {
+          const { keyValue, ...entity } = v;
+          return { keyValue: keyValue || null, entity };
+        }}
+      />
+      <ActionForm
+        title={`Xóa ${title.toLowerCase()}`}
+        endpoint={`${base}/DeleteData`}
+        submitLabel="Xóa"
+        confirmText="Xóa bản ghi này khỏi dữ liệu thật?"
+        fields={[{ name: 'keyValue', label: 'Id bản ghi', required: true }]}
+        buildParams={(v) => ({ keyValue: v.keyValue })}
+      />
+      <button className={`${btnGhostCls} mt-4`} onClick={() => setReloadKey(reloadKey + 1)}>
+        Tải lại danh mục
+      </button>
+    </div>
+  );
+}
