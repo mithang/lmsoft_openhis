@@ -1,27 +1,21 @@
-import { MasterDataPage } from '@/components/MasterDataPage';
+import { Shell } from '@/components/Shell';
+import { BaseCrudClient } from '@/components/BaseCrudClient';
 import { requireOperator } from '@/lib/require-operator';
 
 export const dynamic = 'force-dynamic';
 
 /**
- * Cơ sở dữ liệu BHYT (GzybBaseInfo).
- * Dữ liệu gốc: GzybBaseInfo/GetGridJson + GetFormJson + SubmitForm → repository/domain service (Base HOSP 5233) — BLOCKED-NO-API (xem ROUTE-INVENTORY.md).
+ * Cơ sở dữ liệu BHYT (GzybBaseInfo) — dot-147 Base parity: trang thật đọc/ghi qua BFF /api/base
+ * ← BaseController trên HOSP.API (bọc controller gốc .NET Base), thay stub
+ * MasterDataPage/BlockedPanel cũ. Không nút giả: action backend không phủ
+ * thì không hiện (xem note trên trang nếu có).
  */
 export default async function Page() {
   const operator = await requireOperator();
   return (
-    <MasterDataPage
-      userCode={operator.userCode ?? operator.userName ?? ''}
-      title="Cơ sở dữ liệu BHYT"
-      intro="Cơ sở dữ liệu BHYT (SysGzybBaseInfo): danh mục BHYT + đối chiếu mã (SaveCodeConstrast)."
-      controller="GzybBaseInfo"
-      kind="BLOCKED-NO-API"
-      endpoint="GzybBaseInfo/GetGridJson + GetFormJson + SubmitForm → repository/domain service (Base HOSP 5233)"
-      unlock="Dữ liệu nằm trong DB qua repository/domain service của Base HOSP .NET 5233, không có endpoint API cho BFF. Cần thêm endpoint (BaseAPI hoặc HOSP.API) hoặc giữ trang này ở bản .NET."
-      fields={[]}
-      submitLabel="Lưu đối chiếu mã"
-      gridCaption="Danh mục BHYT"
-      formNote="Controller gốc chỉ có Index + MedicalInsuranceCatalogue (xem danh mục BHYT) + SaveCodeConstrast (lưu đối chiếu mã) — không có Form thêm/sửa."
-    />
+    <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
+      <h1 className="text-2xl font-bold text-slate-900">Cơ sở dữ liệu BHYT</h1>
+      <BaseCrudClient config={{ title: "Cơ sở dữ liệu BHYT", description: "Cơ sở dữ liệu BHYT (SysGzybBaseInfo): danh mục BHYT + đối chiếu mã (SaveCodeConstrast). Dữ liệu thật qua BaseController (GzybBaseInfo) trên HOSP.API — đọc/ghi đúng action gốc.", listAction: 'GzybBaseInfo_CatalogueData', idField: 'Id', fields: [{ name: 'Code', label: 'Mã' }, { name: 'Name', label: 'Tên danh mục BHYT' }], note: "Chỉ đọc danh mục BHYT. Lưu đối chiếu mã (SaveCodeConstrast) là ghi đối chiếu BHYT — không mở ở portal mới, giữ chặn." }} />
+    </Shell>
   );
 }

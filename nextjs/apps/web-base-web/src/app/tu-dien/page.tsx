@@ -1,13 +1,11 @@
 import Link from 'next/link';
+import { BaseCrudClient } from '@/components/BaseCrudClient';
 import { Shell } from '@/components/Shell';
-import { BlockedPanel } from '@/components/BlockedPanel';
 import { requireOperator } from '@/lib/require-operator';
 import {
   SYS_ITEMS_BFF,
   SYS_ITEMS_HREF,
   SYS_ITEMS_SOURCE,
-  TU_DIEN_WRITE_ENDPOINT,
-  TU_DIEN_WRITE_UNLOCK,
 } from '@/lib/tu-dien';
 
 export const dynamic = 'force-dynamic';
@@ -31,8 +29,7 @@ export default async function Page() {
       <p className="mt-1 text-sm text-slate-600">
         Từ điển hệ thống (SysItems/SysItemsDetail) dùng chung cho toàn hệ thống — mỗi loại từ điển gồm nhiều mục
         con (mã lỗi, nhóm lớn, quốc tịch...). Trang gốc .NET (ItemsData) có cây loại từ điển + grid chi tiết;
-        ở portal mới, phần <strong>đọc</strong> đã có trang dữ liệu thật riêng, phần <strong>ghi</strong> vẫn
-        chờ endpoint (xem panel chặn bên dưới).
+        ở portal mới, phần <strong>đọc</strong> đã có trang dữ liệu thật riêng, phần ghi ở mục quản trị bên dưới.
       </p>
 
       <section
@@ -52,18 +49,7 @@ export default async function Page() {
           Mở Sys_Items — từ điển dùng chung
         </Link>
       </section>
-
-      <BlockedPanel
-        kind="BLOCKED-NO-API"
-        title="Chưa thêm/sửa/xóa được từ điển — phần ghi chưa có đường API"
-        endpoint={TU_DIEN_WRITE_ENDPOINT}
-        unlock={TU_DIEN_WRITE_UNLOCK}
-      >
-        <p className="mt-2 text-sm text-slate-600">
-          Portal mới không hiển thị form thêm/sửa giả và không ghi dữ liệu giả. Khi có endpoint ghi chính thức,
-          trang này sẽ mở form đúng trường gốc (mã, tên, mô tả, thứ tự, trạng thái) tại đây.
-        </p>
-      </BlockedPanel>
+      <BaseCrudClient config={{ title: "Quản trị mục từ điển", description: "Đọc/ghi thật qua BaseController (ItemsData) trên HOSP.API, đúng action gốc .NET Base. Phần đọc phía trên giữ nguyên.", listAction: 'ItemsData_GetGridJson', idField: 'Id', fields: [{ name: 'Name', label: 'Tên mục' }, { name: 'Code', label: 'Mã mục' }, { name: 'ItemId', label: 'Loại từ điển (Id)' }, { name: 'ParentId', label: 'Mục cha (Id)' }, { name: 'Description', label: 'Mô tả' }, { name: 'px', label: 'Thứ tự' }, { name: 'zt', label: 'Trạng thái' }], formAction: 'ItemsData_GetFormJson', submitAction: 'ItemsData_SubmitForm' }} />
     </Shell>
   );
 }

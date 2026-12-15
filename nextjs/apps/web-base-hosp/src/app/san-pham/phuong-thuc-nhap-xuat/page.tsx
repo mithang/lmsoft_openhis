@@ -1,28 +1,21 @@
-import { MasterDataPage } from '@/components/MasterDataPage';
+import { Shell } from '@/components/Shell';
+import { BaseCrudClient } from '@/components/BaseCrudClient';
 import { requireOperator } from '@/lib/require-operator';
 
 export const dynamic = 'force-dynamic';
 
 /**
- * Phương thức nhập/xuất (ProductCrkfs).
- * Dữ liệu gốc: ProductCrkfs/GetGridJson + GetFormJson + SubmitForm → repository/domain service (Base HOSP 5233) — BLOCKED-NO-API (xem ROUTE-INVENTORY.md).
+ * Phương thức nhập/xuất (ProductCrkfs) — dot-147 Base parity: trang thật đọc/ghi qua BFF /api/base
+ * ← BaseController trên HOSP.API (bọc controller gốc .NET Base), thay stub
+ * MasterDataPage/BlockedPanel cũ. Không nút giả: action backend không phủ
+ * thì không hiện (xem note trên trang nếu có).
  */
 export default async function Page() {
   const operator = await requireOperator();
   return (
-    <MasterDataPage
-      userCode={operator.userCode ?? operator.userName ?? ''}
-      title="Phương thức nhập/xuất"
-      intro="Phương thức nhập/xuất sản phẩm (SysProductCrkfs): danh mục phương thức nhập/xuất kho sản phẩm."
-      controller="ProductCrkfs"
-      kind="BLOCKED-NO-API"
-      endpoint="ProductCrkfs/GetGridJson + GetFormJson + SubmitForm → repository/domain service (Base HOSP 5233)"
-      unlock="Dữ liệu nằm trong DB qua repository/domain service của Base HOSP .NET 5233, không có endpoint API cho BFF. Cần thêm endpoint (BaseAPI hoặc HOSP.API) hoặc giữ trang này ở bản .NET."
-      fields={[{ name: "crkbz", label: "Ghi chú nhập/xuất", placeholder: "Ghi chú nhập/xuất" },
-          { name: "crkfsmc", label: "Tên phương thức", placeholder: "Tên phương thức" },
-          { name: "zt", label: "Trạng thái", placeholder: "Trạng thái" }]}
-      submitLabel="Lưu phương thức"
-      gridCaption="Danh sách phương thức nhập/xuất"
-    />
+    <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
+      <h1 className="text-2xl font-bold text-slate-900">Phương thức nhập/xuất</h1>
+      <BaseCrudClient config={{ title: "Phương thức nhập/xuất", description: "Phương thức nhập/xuất sản phẩm (SysProductCrkfs): danh mục phương thức nhập/xuất kho sản phẩm. Dữ liệu thật qua BaseController (ProductCrkfs) trên HOSP.API — đọc/ghi đúng action gốc.", listAction: 'ProductCrkfs_GetCrkfsGridJson', idField: 'Id', fields: [{ name: 'crkbz', label: 'Ghi chú nhập/xuất' }, { name: 'crkfsmc', label: 'Tên phương thức' }, { name: 'zt', label: 'Trạng thái' }], formAction: 'ProductCrkfs_GetFormJson', submitAction: 'ProductCrkfs_SubmitForm', deleteAction: 'ProductCrkfs_DeleteForm' }} />
+    </Shell>
   );
 }

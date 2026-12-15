@@ -1,27 +1,21 @@
-import { MasterDataPage } from '@/components/MasterDataPage';
+import { Shell } from '@/components/Shell';
+import { BaseCrudClient } from '@/components/BaseCrudClient';
 import { requireOperator } from '@/lib/require-operator';
 
 export const dynamic = 'force-dynamic';
 
 /**
- * Phân quyền vai trò (RoleAuthorize).
- * Dữ liệu gốc: RoleAuthorize/GetPermissionTree?roleId → ISysModuleDmnService.GetMenuListByOrg + IRoleAuthorizeApp (Base HOSP 5233) — BLOCKED-NO-API (xem ROUTE-INVENTORY.md).
+ * Phân quyền vai trò (RoleAuthorize) — dot-147 Base parity: trang thật đọc/ghi qua BFF /api/base
+ * ← BaseController trên HOSP.API (bọc controller gốc .NET Base), thay stub
+ * MasterDataPage/BlockedPanel cũ. Không nút giả: action backend không phủ
+ * thì không hiện (xem note trên trang nếu có).
  */
 export default async function Page() {
   const operator = await requireOperator();
   return (
-    <MasterDataPage
-      userCode={operator.userCode ?? operator.userName ?? ''}
-      title="Phân quyền vai trò"
-      intro="Cây quyền hệ thống (menu + nút) theo vai trò (SysRoleAuthorize): menu hiệu lực + danh sách quyền đã gán của vai trò."
-      controller="RoleAuthorize"
-      kind="BLOCKED-NO-API"
-      endpoint="RoleAuthorize/GetPermissionTree?roleId → ISysModuleDmnService.GetMenuListByOrg + IRoleAuthorizeApp (Base HOSP 5233)"
-      unlock="Dữ liệu nằm trong DB qua repository/domain service của Base HOSP .NET 5233, không có endpoint API cho BFF. Cần thêm endpoint (BaseAPI hoặc HOSP.API) hoặc giữ trang này ở bản .NET."
-      fields={[{ name: "roleId", label: "Mã vai trò", placeholder: "Mã vai trò" }]}
-      submitLabel="Lưu phân quyền"
-      gridCaption="Cây quyền theo vai trò"
-      formNote="Controller gốc chỉ có GetPermissionTree(roleId) — không có Form thêm/sửa; trang hiển thị cây quyền menu+nút theo vai trò."
-    />
+    <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
+      <h1 className="text-2xl font-bold text-slate-900">Phân quyền vai trò</h1>
+      <BaseCrudClient config={{ title: "Phân quyền vai trò", description: "Cây quyền hệ thống (menu + nút) theo vai trò (SysRoleAuthorize): menu hiệu lực + danh sách quyền đã gán của vai trò. Dữ liệu thật qua BaseController (RoleAuthorize) trên HOSP.API — đọc/ghi đúng action gốc.", listAction: 'RoleAuthorize_GetPermissionTree', idField: 'Id', fields: [{ name: 'Name', label: 'Quyền' }, { name: 'Code', label: 'Mã quyền' }], hideKeyword: true, searchFields: [{ name: 'roleId', label: 'Id vai trò' }] }} />
+    </Shell>
   );
 }

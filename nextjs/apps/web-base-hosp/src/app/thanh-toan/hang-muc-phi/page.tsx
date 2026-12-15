@@ -1,36 +1,21 @@
-import { MasterDataPage } from '@/components/MasterDataPage';
+import { Shell } from '@/components/Shell';
+import { BaseCrudClient } from '@/components/BaseCrudClient';
 import { requireOperator } from '@/lib/require-operator';
 
 export const dynamic = 'force-dynamic';
 
 /**
- * Hạng mục phí (SysChargeItem).
- * Dữ liệu gốc: SysChargeItem/GetGridJson + GetFormJson + SubmitForm → repository/domain service (Base HOSP 5233) — BLOCKED-NO-API (xem ROUTE-INVENTORY.md).
+ * Hạng mục phí (SysChargeItem) — dot-147 Base parity: trang thật đọc/ghi qua BFF /api/base
+ * ← BaseController trên HOSP.API (bọc controller gốc .NET Base), thay stub
+ * MasterDataPage/BlockedPanel cũ. Không nút giả: action backend không phủ
+ * thì không hiện (xem note trên trang nếu có).
  */
 export default async function Page() {
   const operator = await requireOperator();
   return (
-    <MasterDataPage
-      userCode={operator.userCode ?? operator.userName ?? ''}
-      title="Hạng mục phí"
-      intro="Hạng mục phí (SysChargeItem): danh mục hạng mục thu phí + đơn giá + tỷ lệ tự trả. YibaoUploadApi tải BHYT là HARD-BAN — không bao giờ gọi như probe."
-      controller="SysChargeItem"
-      kind="BLOCKED-NO-API"
-      endpoint="SysChargeItem/GetGridJson + GetFormJson + SubmitForm → repository/domain service (Base HOSP 5233)"
-      unlock="Dữ liệu nằm trong DB qua repository/domain service của Base HOSP .NET 5233, không có endpoint API cho BFF. Cần thêm endpoint (BaseAPI hoặc HOSP.API) hoặc giữ trang này ở bản .NET."
-      fields={[{ name: "OrganizeId", label: "Cơ sở", placeholder: "Cơ sở" },
-          { name: "sfxmmc", label: "Tên hạng mục", placeholder: "Tên hạng mục" },
-          { name: "sfxmCode", label: "Mã hạng mục", placeholder: "Mã hạng mục" },
-          { name: "trSSDJ", label: "Đơn giá", placeholder: "Đơn giá" },
-          { name: "py", label: "Mã vần", placeholder: "Mã vần" },
-          { name: "ssdj", label: "Đơn giá chuẩn", placeholder: "Đơn giá chuẩn" },
-          { name: "zfbl", label: "Tỷ lệ tự trả", placeholder: "Tỷ lệ tự trả" },
-          { name: "dj", label: "Đơn giá", placeholder: "Đơn giá" },
-          { name: "dw", label: "Đơn vị", placeholder: "Đơn vị" },
-          { name: "dwjls", label: "Số lượng đơn vị", placeholder: "Số lượng đơn vị" },
-          { name: "sfdlCode", label: "Mã phân loại phí", placeholder: "Mã phân loại phí" }]}
-      submitLabel="Lưu hạng mục phí"
-      gridCaption="Danh sách hạng mục phí"
-    />
+    <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
+      <h1 className="text-2xl font-bold text-slate-900">Hạng mục phí</h1>
+      <BaseCrudClient config={{ title: "Hạng mục phí", description: "Hạng mục phí (SysChargeItem): danh mục hạng mục thu phí + đơn giá + tỷ lệ tự trả. YibaoUploadApi tải BHYT là HARD-BAN — không bao giờ gọi như probe. Dữ liệu thật qua BaseController (SysChargeItem) trên HOSP.API — đọc/ghi đúng action gốc.", listAction: 'SysChargeItem_GetGridJson', idField: 'sfxmId', fields: [{ name: 'sfxmmc', label: 'Tên hạng mục' }, { name: 'sfxmCode', label: 'Mã hạng mục' }, { name: 'trSSDJ', label: 'Đơn giá' }, { name: 'py', label: 'Mã vần' }, { name: 'ssdj', label: 'Đơn giá chuẩn' }, { name: 'zfbl', label: 'Tỷ lệ tự trả' }, { name: 'dj', label: 'Đơn giá' }, { name: 'dw', label: 'Đơn vị' }, { name: 'dwjls', label: 'Số lượng đơn vị' }, { name: 'sfdlCode', label: 'Mã phân loại phí' }, { name: 'zt', label: 'Trạng thái' }], formAction: 'SysChargeItem_GetFormJson', submitAction: 'SysChargeItem_SubmitForm', note: "YibaoUploadApi (BHYT ngoài) và SaveYbblValue (tỉ lệ BHYT) không mở ở portal mới — giữ chặn.", rowActions: [{ label: 'Đổi trạng thái', action: 'SysChargeItem_UpdateZt', params: { keyValue: 'sfxmId' }, promptField: { name: 'zt', label: 'Trạng thái mới (1/0)' } }] }} />
+    </Shell>
   );
 }

@@ -1,32 +1,21 @@
-import { MasterDataPage } from '@/components/MasterDataPage';
+import { Shell } from '@/components/Shell';
+import { BaseCrudClient } from '@/components/BaseCrudClient';
 import { requireOperator } from '@/lib/require-operator';
 
 export const dynamic = 'force-dynamic';
 
 /**
- * Vị trí hệ thống (Duty/Index + Form).
- * Dữ liệu gốc: Duty/GetGridJson + GetFormJson + SubmitForm → ISysDutyRepo (Base Web 5238) — BLOCKED-NO-API (xem ROUTE-INVENTORY.md).
+ * Vị trí hệ thống (Duty) — dot-147 Base parity: trang thật đọc/ghi qua BFF /api/base
+ * ← BaseController trên HOSP.API (bọc controller gốc .NET Base), thay stub
+ * MasterDataPage/BlockedPanel cũ. Không nút giả: action backend không phủ
+ * thì không hiện (xem note trên trang nếu có).
  */
 export default async function Page() {
   const operator = await requireOperator();
   return (
-    <MasterDataPage
-      userCode={operator.userCode ?? operator.userName ?? ''}
-      title="Vị trí hệ thống"
-      intro="Vị trí / chức danh hệ thống (SysDuty): mã + tên + mô tả + thứ tự."
-      controller="Duty"
-      kind="BLOCKED-NO-API"
-      endpoint="Duty/GetGridJson + GetFormJson + SubmitForm → ISysDutyRepo (Base Web 5238)"
-      unlock="Dữ liệu nằm trong DB qua repository/domain service của Base Web .NET 5238, không có endpoint API cho BFF. Cần thêm endpoint (BaseAPI hoặc API riêng) hoặc giữ trang này ở bản .NET."
-      fields={[
-          { name: 'Code', label: 'Mã vị trí', placeholder: 'Mã duy nhất' },
-          { name: 'Name', label: 'Tên vị trí', placeholder: 'Tên hiển thị' },
-          { name: 'Description', label: 'Mô tả', placeholder: 'Ghi chú' },
-          { name: 'px', label: 'Thứ tự', placeholder: 'Số thứ tự hiển thị' },
-          { name: 'zt', label: 'Trạng thái', placeholder: '1 = đang dùng, 0 = vô hiệu' },
-      ]}
-      submitLabel="Lưu vị trí"
-      gridCaption="Danh sách vị trí hệ thống"
-    />
+    <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
+      <h1 className="text-2xl font-bold text-slate-900">Vị trí hệ thống</h1>
+      <BaseCrudClient config={{ title: "Vị trí hệ thống", description: "Vị trí / chức danh hệ thống (SysDuty): mã + tên + mô tả + thứ tự. Dữ liệu thật qua BaseController (Duty) trên HOSP.API — đọc/ghi đúng action gốc.", listAction: 'Duty_GetGridJson', idField: 'Id', fields: [{ name: 'Code', label: 'Mã vị trí' }, { name: 'Name', label: 'Tên vị trí' }, { name: 'Description', label: 'Mô tả' }, { name: 'px', label: 'Thứ tự' }, { name: 'zt', label: 'Trạng thái' }], formAction: 'Duty_GetFormJson', submitAction: 'Duty_SubmitForm' }} />
+    </Shell>
   );
 }

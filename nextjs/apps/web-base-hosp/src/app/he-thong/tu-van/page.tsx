@@ -1,27 +1,21 @@
-import { MasterDataPage } from '@/components/MasterDataPage';
+import { Shell } from '@/components/Shell';
+import { BaseCrudClient } from '@/components/BaseCrudClient';
 import { requireOperator } from '@/lib/require-operator';
 
 export const dynamic = 'force-dynamic';
 
 /**
- * Hội chẩn / Tư vấn (Consult).
- * Dữ liệu gốc: Consult/GetGridJson + GetFormJson + SubmitForm → repository/domain service (Base HOSP 5233) — BLOCKED-NO-API (xem ROUTE-INVENTORY.md).
+ * Hội chẩn / Tư vấn (Consult) — dot-147 Base parity: trang thật đọc/ghi qua BFF /api/base
+ * ← BaseController trên HOSP.API (bọc controller gốc .NET Base), thay stub
+ * MasterDataPage/BlockedPanel cũ. Không nút giả: action backend không phủ
+ * thì không hiện (xem note trên trang nếu có).
  */
 export default async function Page() {
   const operator = await requireOperator();
   return (
-    <MasterDataPage
-      userCode={operator.userCode ?? operator.userName ?? ''}
-      title="Hội chẩn / Tư vấn"
-      intro="Hội chẩn / tư vấn (SysConsult): hội chẩn chuyên gia + hội chẩn thường theo khoa."
-      controller="Consult"
-      kind="BLOCKED-NO-API"
-      endpoint="Consult/GetGridJson + GetFormJson + SubmitForm → repository/domain service (Base HOSP 5233)"
-      unlock="Dữ liệu nằm trong DB qua repository/domain service của Base HOSP .NET 5233, không có endpoint API cho BFF. Cần thêm endpoint (BaseAPI hoặc HOSP.API) hoặc giữ trang này ở bản .NET."
-      fields={[]}
-      submitLabel="Tạo hội chẩn"
-      gridCaption="Danh sách hội chẩn"
-      formNote="Controller gốc có ExpertForm/NormalForm (hội chẩn chuyên gia/thường) nhưng không dùng name=/id= nên không trích được tên trường; các action tạo hội chẩn CreateExpertConsult/CreateNormalConsult đọc DB trực tiếp."
-    />
+    <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
+      <h1 className="text-2xl font-bold text-slate-900">Hội chẩn / Tư vấn</h1>
+      <BaseCrudClient config={{ title: "Hội chẩn / Tư vấn", description: "Hội chẩn / tư vấn (SysConsult): hội chẩn chuyên gia + hội chẩn thường theo khoa. Dữ liệu thật qua BaseController (Consult) trên HOSP.API — đọc/ghi đúng action gốc.", listAction: 'Consult_GetConsultListByDept', idField: 'zsId', fields: [{ name: 'zsCode', label: 'Mã hội chẩn' }, { name: 'zsmc', label: 'Tên hội chẩn' }, { name: 'ksCode', label: 'Mã khoa' }, { name: 'ys', label: 'Bác sĩ' }, { name: 'py', label: 'Mã vần' }, { name: 'xh', label: 'Thứ tự' }, { name: 'zt', label: 'Trạng thái' }], submitAction: 'Consult_CreateNormalConsult', note: "Tạo hội chẩn chuyên gia (CreateExpertConsult) có trong allowlist BFF; form dưới tạo hội chẩn thường theo đúng trường SysConsult gốc.", searchFields: [{ name: 'ksCode', label: 'Mã khoa' }] }} />
+    </Shell>
   );
 }

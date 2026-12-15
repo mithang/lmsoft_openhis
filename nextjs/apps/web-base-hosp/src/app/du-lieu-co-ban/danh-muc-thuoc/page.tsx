@@ -1,4 +1,5 @@
 import { Shell } from '@/components/Shell';
+import { BaseCrudClient } from '@/components/BaseCrudClient';
 import { MedicineSearch } from '@/components/MedicineSearch';
 import { requireOperator } from '@/lib/require-operator';
 
@@ -23,6 +24,7 @@ export default async function Page() {
       <div className="mt-4">
         <MedicineSearch />
       </div>
+      <BaseCrudClient config={{ title: "Quản trị danh mục thuốc", description: "Đọc/ghi thật qua BaseController (SysMedicine) trên HOSP.API, đúng action gốc .NET Base. Phần đọc phía trên giữ nguyên.", listAction: 'SysMedicine_GetGridJson', idField: 'ypId', fields: [{ name: 'ypCode', label: 'Mã thuốc' }, { name: 'ypmc', label: 'Tên thuốc' }, { name: 'py', label: 'Mã vần' }, { name: 'jx', label: 'Dạng bào chế' }, { name: 'bzdw', label: 'Đơn vị đóng gói' }, { name: 'lsj', label: 'Giá bán lẻ' }, { name: 'px', label: 'Thứ tự' }, { name: 'zt', label: 'Trạng thái' }], formAction: 'SysMedicine_GetFormJson', submitAction: 'SysMedicine_SubmitForm', note: "YibaoUploadApi (tải lên BHYT ngoài) không mở ở portal mới — giữ chặn." }} />
     </Shell>
   );
 }

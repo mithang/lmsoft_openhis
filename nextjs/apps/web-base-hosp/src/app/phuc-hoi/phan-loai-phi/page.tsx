@@ -1,31 +1,21 @@
-import { MasterDataPage } from '@/components/MasterDataPage';
+import { Shell } from '@/components/Shell';
+import { BaseCrudClient } from '@/components/BaseCrudClient';
 import { requireOperator } from '@/lib/require-operator';
 
 export const dynamic = 'force-dynamic';
 
 /**
- * Phân loại phí phục hồi (RehabChargeClassification).
- * Dữ liệu gốc: RehabChargeClassification/GetGridJson + GetFormJson + SubmitForm → repository/domain service (Base HOSP 5233) — BLOCKED-NO-API (xem ROUTE-INVENTORY.md).
+ * Phân loại phí phục hồi (RehabChargeClassification) — dot-147 Base parity: trang thật đọc/ghi qua BFF /api/base
+ * ← BaseController trên HOSP.API (bọc controller gốc .NET Base), thay stub
+ * MasterDataPage/BlockedPanel cũ. Không nút giả: action backend không phủ
+ * thì không hiện (xem note trên trang nếu có).
  */
 export default async function Page() {
   const operator = await requireOperator();
   return (
-    <MasterDataPage
-      userCode={operator.userCode ?? operator.userName ?? ''}
-      title="Phân loại phí phục hồi"
-      intro="Phân loại phí phục hồi chức năng (SysRehabChargeClassification): danh mục phân loại phí phục hồi."
-      controller="RehabChargeClassification"
-      kind="BLOCKED-NO-API"
-      endpoint="RehabChargeClassification/GetGridJson + GetFormJson + SubmitForm → repository/domain service (Base HOSP 5233)"
-      unlock="Dữ liệu nằm trong DB qua repository/domain service của Base HOSP .NET 5233, không có endpoint API cho BFF. Cần thêm endpoint (BaseAPI hoặc HOSP.API) hoặc giữ trang này ở bản .NET."
-      fields={[{ name: "OrganizeId", label: "Cơ sở", placeholder: "Cơ sở" },
-          { name: "Name", label: "Tên phân loại", placeholder: "Tên phân loại" },
-          { name: "Code", label: "Mã phân loại", placeholder: "Mã phân loại" },
-          { name: "py", label: "Mã vần", placeholder: "Mã vần" },
-          { name: "px", label: "Thứ tự", placeholder: "Thứ tự" },
-          { name: "zt", label: "Trạng thái", placeholder: "Trạng thái" }]}
-      submitLabel="Lưu phân loại phí"
-      gridCaption="Danh sách phân loại phí phục hồi"
-    />
+    <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
+      <h1 className="text-2xl font-bold text-slate-900">Phân loại phí phục hồi</h1>
+      <BaseCrudClient config={{ title: "Phân loại phí phục hồi", description: "Phân loại phí phục hồi chức năng (SysRehabChargeClassification): danh mục phân loại phí phục hồi. Dữ liệu thật qua BaseController (RehabChargeClassification) trên HOSP.API — đọc/ghi đúng action gốc.", listAction: 'RehabChargeClassification_GetRehabChargeClassificationList', idField: 'Id', fields: [{ name: 'Name', label: 'Tên phân loại' }, { name: 'Code', label: 'Mã phân loại' }, { name: 'py', label: 'Mã vần' }, { name: 'px', label: 'Thứ tự' }, { name: 'zt', label: 'Trạng thái' }], formAction: 'RehabChargeClassification_GetFormJson', submitAction: 'RehabChargeClassification_SubmitForm', deleteAction: 'RehabChargeClassification_DeleteForm' }} />
+    </Shell>
   );
 }

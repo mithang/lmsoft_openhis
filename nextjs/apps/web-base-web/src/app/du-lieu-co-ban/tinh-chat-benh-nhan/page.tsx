@@ -1,4 +1,5 @@
 import { requireOperator } from '@/lib/require-operator';
+import { BaseCrudClient } from '@/components/BaseCrudClient';
 import { CatalogClient } from '../CatalogClient';
 import { CatalogPageShell } from '../CatalogPageShell';
 
@@ -37,6 +38,7 @@ export default async function Page() {
         rowKeyFields={['brxzbh']}
         source="BaseAPI POST api/organize/GetsysPatientNatureList qua BFF GET /api/danh-muc/tinh-chat-benh-nhan."
       />
+      <BaseCrudClient config={{ title: "Quản trị mục từ điển (tính chất bệnh nhân)", description: "Đọc/ghi thật qua BaseController (ItemsData) trên HOSP.API, đúng action gốc .NET Base. Phần đọc phía trên giữ nguyên.", listAction: 'ItemsData_GetGridJson', idField: 'Id', fields: [{ name: 'Name', label: 'Tên mục' }, { name: 'Code', label: 'Mã mục' }, { name: 'ItemId', label: 'Loại từ điển (Id)' }, { name: 'ParentId', label: 'Mục cha (Id)' }, { name: 'Description', label: 'Mô tả' }, { name: 'px', label: 'Thứ tự' }, { name: 'zt', label: 'Trạng thái' }], formAction: 'ItemsData_GetFormJson', submitAction: 'ItemsData_SubmitForm' }} />
     </CatalogPageShell>
   );
 }

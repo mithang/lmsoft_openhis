@@ -1,27 +1,21 @@
-import { MasterDataPage } from '@/components/MasterDataPage';
+import { Shell } from '@/components/Shell';
+import { BaseCrudClient } from '@/components/BaseCrudClient';
 import { requireOperator } from '@/lib/require-operator';
 
 export const dynamic = 'force-dynamic';
 
 /**
- * Loại kháng sinh (AntibioticType).
- * Dữ liệu gốc: AntibioticType/GetGridJson + GetFormJson + SubmitForm → repository/domain service (Base HOSP 5233) — BLOCKED-NO-API (xem ROUTE-INVENTORY.md).
+ * Loại kháng sinh (AntibioticType) — dot-147 Base parity: trang thật đọc/ghi qua BFF /api/base
+ * ← BaseController trên HOSP.API (bọc controller gốc .NET Base), thay stub
+ * MasterDataPage/BlockedPanel cũ. Không nút giả: action backend không phủ
+ * thì không hiện (xem note trên trang nếu có).
  */
 export default async function Page() {
   const operator = await requireOperator();
   return (
-    <MasterDataPage
-      userCode={operator.userCode ?? operator.userName ?? ''}
-      title="Loại kháng sinh"
-      intro="Loại kháng sinh (SysAntibioticType): tra cứu + cấu hình loại kháng sinh."
-      controller="AntibioticType"
-      kind="BLOCKED-NO-API"
-      endpoint="AntibioticType/GetGridJson + GetFormJson + SubmitForm → repository/domain service (Base HOSP 5233)"
-      unlock="Dữ liệu nằm trong DB qua repository/domain service của Base HOSP .NET 5233, không có endpoint API cho BFF. Cần thêm endpoint (BaseAPI hoặc HOSP.API) hoặc giữ trang này ở bản .NET."
-      fields={[]}
-      submitLabel="Lưu loại kháng sinh"
-      gridCaption="Danh sách loại kháng sinh"
-      formNote="Trang gốc AntibioticTypeSettingForm không dùng name=/id= nên không trích được tên trường; controller có AntibioticTypeQuerry + submitForm_AntibioticType + DeleteData."
-    />
+    <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
+      <h1 className="text-2xl font-bold text-slate-900">Loại kháng sinh</h1>
+      <BaseCrudClient config={{ title: "Loại kháng sinh", description: "Loại kháng sinh (SysAntibioticType): tra cứu + cấu hình loại kháng sinh. Dữ liệu thật qua BaseController (AntibioticType) trên HOSP.API — đọc/ghi đúng action gốc.", listAction: 'AntibioticType_SelectGridList', idField: 'Id', fields: [{ name: 'typeName', label: 'Tên loại kháng sinh' }, { name: 'typelevel', label: 'Cấp' }, { name: 'qxjb', label: 'Cấp quyền' }, { name: 'qxjbmc', label: 'Tên cấp quyền' }, { name: 'parentId', label: 'Loại cha (Id)' }, { name: 'zt', label: 'Trạng thái' }], formAction: 'AntibioticType_GetById', submitAction: 'AntibioticType_SubmitForm_AntibioticType', deleteAction: 'AntibioticType_DeleteData' }} />
+    </Shell>
   );
 }

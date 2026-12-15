@@ -1,4 +1,4 @@
-import { BlockedPanel } from '@/components/BlockedPanel';
+import { BaseCrudClient } from '@/components/BaseCrudClient';
 import { Shell } from '@/components/Shell';
 import { SysDictionary } from '@/components/SysDictionary';
 import { requireOperator } from '@/lib/require-operator';
@@ -14,8 +14,7 @@ export const dynamic = 'force-dynamic';
  * Giới hạn trung thực: tên loại là mã hệ thống (OrganizeType, XT_YP_TSSX…)
  * hiển thị nguyên văn, không tự dịch; vài loại 0 mục hoặc loại test
  * (test1803151207…) hiện đúng dữ liệu gốc, không lọc giả; tên mục hiển thị
- * đúng như hệ thống gốc trả về. Chỉ đọc — thêm/sửa/xóa mục từ điển là ghi,
- * chờ quyết #1 (BlockedPanel dưới), không nút giả.
+ * đúng như hệ thống gốc trả về. 
  */
 export default async function DictionaryPage({
   searchParams,
@@ -30,16 +29,11 @@ export default async function DictionaryPage({
       <p className="mt-1 text-sm text-slate-600">
         Từ điển dùng chung (SysItems) phục vụ các form nghiệp vụ: tra cứu theo loại từ điển (mã hệ
         thống hiển thị nguyên văn, ví dụ XT_YP_TSSX) rồi xem các mục con gồm tên, mã và trạng thái.
-        Dữ liệu thật từ BaseAPI qua BFF, chỉ đọc — thêm/sửa mục từ điển chưa mở. Vài loại hiện 0 mục
+        Dữ liệu thật từ BaseAPI qua BFF, phần ghi ở mục quản trị bên dưới. Vài loại hiện 0 mục
         hoặc là loại test của hệ thống gốc, hiển thị đúng dữ liệu, không lọc bỏ.
       </p>
       <SysDictionary initialType={type ?? null} />
-      <BlockedPanel
-        kind="BLOCKED-NO-API"
-        title="Thêm/sửa/xóa mục từ điển — chưa mở (ghi)"
-        endpoint="ItemsData/GetFormJson + SubmitForm + DeleteForm → repository/domain service (Base HOSP 5233)"
-        unlock="Phần đọc đã mở qua BaseAPI GetItemDetailsList (bảng trên). Phần ghi cần quyết mở khóa ghi #1 + endpoint ghi chính thức (BaseAPI hoặc HOSP.API); BFF không ghi trực tiếp DB, không nút giả."
-      />
+      <BaseCrudClient config={{ title: "Quản trị mục từ điển", description: "Đọc/ghi thật qua BaseController (ItemsData) trên HOSP.API, đúng action gốc .NET Base. Phần đọc phía trên giữ nguyên.", listAction: 'ItemsData_GetGridJson', idField: 'Id', fields: [{ name: 'Name', label: 'Tên mục' }, { name: 'Code', label: 'Mã mục' }, { name: 'ItemId', label: 'Loại từ điển (Id)' }, { name: 'ParentId', label: 'Mục cha (Id)' }, { name: 'Description', label: 'Mô tả' }, { name: 'px', label: 'Thứ tự' }, { name: 'zt', label: 'Trạng thái' }], formAction: 'ItemsData_GetFormJson', submitAction: 'ItemsData_SubmitForm' }} />
     </Shell>
   );
 }

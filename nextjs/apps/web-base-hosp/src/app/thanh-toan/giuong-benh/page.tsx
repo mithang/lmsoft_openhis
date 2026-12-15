@@ -1,4 +1,5 @@
 import { Shell } from '@/components/Shell';
+import { BaseCrudClient } from '@/components/BaseCrudClient';
 import { WardBedClient } from '@/components/WardBedClient';
 import { requireOperator } from '@/lib/require-operator';
 
@@ -30,6 +31,7 @@ export default async function Page() {
         giường / giường trống chưa có dữ liệu vì không có endpoint đọc trạng thái giường.
       </p>
       <WardBedClient />
+      <BaseCrudClient config={{ title: "Quản trị giường bệnh", description: "Đọc/ghi thật qua BaseController (SysWardBed) trên HOSP.API, đúng action gốc .NET Base. Phần đọc phía trên giữ nguyên.", listAction: 'SysWardBed_GetGridJson', idField: 'cwId', fields: [{ name: 'cwCode', label: 'Mã giường' }, { name: 'cwmc', label: 'Tên giường' }, { name: 'bqCode', label: 'Mã khu bệnh' }, { name: 'bfCode', label: 'Mã phòng' }, { name: 'cwf', label: 'Phí giường' }, { name: 'px', label: 'Thứ tự' }, { name: 'zt', label: 'Trạng thái' }], formAction: 'SysWardBed_GetFormJson', submitAction: 'SysWardBed_SubmitForm', deleteAction: 'SysWardBed_DeleteForm' }} />
     </Shell>
   );
 }

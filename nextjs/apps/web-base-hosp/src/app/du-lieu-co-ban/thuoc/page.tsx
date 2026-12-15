@@ -1,27 +1,21 @@
-import { MasterDataPage } from '@/components/MasterDataPage';
+import { Shell } from '@/components/Shell';
+import { BaseCrudClient } from '@/components/BaseCrudClient';
 import { requireOperator } from '@/lib/require-operator';
 
 export const dynamic = 'force-dynamic';
 
 /**
- * Thuốc (danh mục) (SysMedicine).
- * Dữ liệu gốc: SysMedicine/GetGridJson + GetFormJson + SubmitForm → repository/domain service (Base HOSP 5233) — BLOCKED-NO-API (xem ROUTE-INVENTORY.md).
+ * Thuốc (danh mục) (SysMedicine) — dot-147 Base parity: trang thật đọc/ghi qua BFF /api/base
+ * ← BaseController trên HOSP.API (bọc controller gốc .NET Base), thay stub
+ * MasterDataPage/BlockedPanel cũ. Không nút giả: action backend không phủ
+ * thì không hiện (xem note trên trang nếu có).
  */
 export default async function Page() {
   const operator = await requireOperator();
   return (
-    <MasterDataPage
-      userCode={operator.userCode ?? operator.userName ?? ''}
-      title="Thuốc (danh mục)"
-      intro="Danh mục thuốc (SysMedicine): tra cứu thuốc, thông tin nổi (giá/BHYT), ủy quyền khoa dược và cách dùng. YibaoUploadApi tải BHYT là HARD-BAN — không bao giờ gọi như probe."
-      controller="SysMedicine"
-      kind="BLOCKED-NO-API"
-      endpoint="SysMedicine/GetGridJson + GetFormJson + SubmitForm → repository/domain service (Base HOSP 5233)"
-      unlock="Dữ liệu nằm trong DB qua repository/domain service của Base HOSP .NET 5233, không có endpoint API cho BFF. Cần thêm endpoint (BaseAPI hoặc HOSP.API) hoặc giữ trang này ở bản .NET."
-      fields={[]}
-      submitLabel="Thêm thuốc"
-      gridCaption="Danh sách thuốc"
-      formNote="Controller gốc không có Form.cshtml — chỉ có SysMedicineAdd (trang thêm thuốc riêng, không dùng name=/id= nên không trích được tên trường) + các action tra cứu/lấy giá/dược."
-    />
+    <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
+      <h1 className="text-2xl font-bold text-slate-900">Thuốc (danh mục)</h1>
+      <BaseCrudClient config={{ title: "Thuốc (danh mục)", description: "Danh mục thuốc (SysMedicine): tra cứu thuốc, thông tin nổi (giá/BHYT), ủy quyền khoa dược và cách dùng. YibaoUploadApi tải BHYT là HARD-BAN — không bao giờ gọi như probe. Dữ liệu thật qua BaseController (SysMedicine) trên HOSP.API — đọc/ghi đúng action gốc.", listAction: 'SysMedicine_GetGridJson', idField: 'ypId', fields: [{ name: 'ypCode', label: 'Mã thuốc' }, { name: 'ypmc', label: 'Tên thuốc' }, { name: 'py', label: 'Mã vần' }, { name: 'jx', label: 'Dạng bào chế' }, { name: 'bzdw', label: 'Đơn vị đóng gói' }, { name: 'lsj', label: 'Giá bán lẻ' }, { name: 'px', label: 'Thứ tự' }, { name: 'zt', label: 'Trạng thái' }], formAction: 'SysMedicine_GetFormJson', submitAction: 'SysMedicine_SubmitForm', note: "YibaoUploadApi (tải lên BHYT ngoài) không mở ở portal mới — giữ chặn." }} />
+    </Shell>
   );
 }

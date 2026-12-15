@@ -1,27 +1,21 @@
-import { MasterDataPage } from '@/components/MasterDataPage';
+import { Shell } from '@/components/Shell';
+import { BaseCrudClient } from '@/components/BaseCrudClient';
 import { requireOperator } from '@/lib/require-operator';
 
 export const dynamic = 'force-dynamic';
 
 /**
- * Đơn thuốc điện tử (SysMedicineElectronicPrescription).
- * Dữ liệu gốc: SysMedicineElectronicPrescription/GetGridJson + GetFormJson + SubmitForm → repository/domain service (Base HOSP 5233) — BLOCKED-NO-API (xem ROUTE-INVENTORY.md).
+ * Đơn thuốc điện tử (SysMedicineElectronicPrescription) — dot-147 Base parity: trang thật đọc/ghi qua BFF /api/base
+ * ← BaseController trên HOSP.API (bọc controller gốc .NET Base), thay stub
+ * MasterDataPage/BlockedPanel cũ. Không nút giả: action backend không phủ
+ * thì không hiện (xem note trên trang nếu có).
  */
 export default async function Page() {
   const operator = await requireOperator();
   return (
-    <MasterDataPage
-      userCode={operator.userCode ?? operator.userName ?? ''}
-      title="Đơn thuốc điện tử"
-      intro="Đơn thuốc điện tử (SysMedicineElectronicPrescription): tra cứu đơn thuốc điện tử theo mã thuốc/quốc gia."
-      controller="SysMedicineElectronicPrescription"
-      kind="BLOCKED-NO-API"
-      endpoint="SysMedicineElectronicPrescription/GetGridJson + GetFormJson + SubmitForm → repository/domain service (Base HOSP 5233)"
-      unlock="Dữ liệu nằm trong DB qua repository/domain service của Base HOSP .NET 5233, không có endpoint API cho BFF. Cần thêm endpoint (BaseAPI hoặc HOSP.API) hoặc giữ trang này ở bản .NET."
-      fields={[]}
-      submitLabel="Tra cứu đơn điện tử"
-      gridCaption="Danh sách đơn thuốc điện tử"
-      formNote="Controller gốc chỉ có Index + GetGridJson (lưới tra cứu đơn thuốc điện tử theo medListCodg/natDrugNo/genname/prodname) — không có Form thêm/sửa."
-    />
+    <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
+      <h1 className="text-2xl font-bold text-slate-900">Đơn thuốc điện tử</h1>
+      <BaseCrudClient config={{ title: "Đơn thuốc điện tử", description: "Đơn thuốc điện tử (SysMedicineElectronicPrescription): tra cứu đơn thuốc điện tử theo mã thuốc/quốc gia. Dữ liệu thật qua BaseController (SysMedicineElectronicPrescription) trên HOSP.API — đọc/ghi đúng action gốc.", listAction: 'SysMedicineElectronicPrescription_GetGridJson', idField: 'Id', fields: [{ name: 'medListCodg', label: 'Mã thuốc BHYT' }, { name: 'natDrugNo', label: 'Mã thuốc quốc gia' }, { name: 'genname', label: 'Tên gốc' }, { name: 'prodname', label: 'Tên sản phẩm' }], note: "Controller gốc chỉ đọc (Index + GetGridJson) — không có thêm/sửa/xóa để mở." }} />
+    </Shell>
   );
 }

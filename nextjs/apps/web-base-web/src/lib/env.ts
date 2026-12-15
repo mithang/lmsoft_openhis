@@ -43,3 +43,19 @@ export function redisUrl(): string {
 export function redisPassword(): string {
   return process.env.REDIS_PASSWORD || '';
 }
+/** HOSP.API (5333) — BaseController đọc/ghi danh mục Base (dot-147, mẫu web-base-hosp). */
+export function hospApiUrl(): string {
+  const v = process.env.HOSP_API_URL;
+  if (!v) throw new Error('Thiếu env HOSP_API_URL (vd http://127.0.0.1:5333)');
+  return v.replace(/\/+$/, '');
+}
+export function svcNextjsAccount(): string {
+  const v = process.env.SVC_NEXTJS_ACCOUNT;
+  if (!v) throw new Error('Thiếu env SVC_NEXTJS_ACCOUNT (tài khoản dịch vụ cho BFF)');
+  return v;
+}
+export function svcNextjsPassword(): string {
+  const v = process.env.SVC_NEXTJS_PASSWORD;
+  if (!v) throw new Error('Thiếu env SVC_NEXTJS_PASSWORD (mật khẩu tài khoản dịch vụ cho BFF)');
+  return v;
+}

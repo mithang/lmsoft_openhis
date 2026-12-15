@@ -1,0 +1,482 @@
+'use client';
+
+import { useCallback, useEffect, useMemo, useState } from 'react';
+
+/**
+ * CRUD danh mục Base dùng chung (dot-147): bảng dữ liệu thật từ BFF /api/base
+ * (BaseController trên HOSP.API bọc controller gốc .NET Base), tìm kiếm
+ * keyword, phân trang, form thêm/sửa theo fields khai báo (zt là select
+ * 1/0), xóa khi có deleteAction, nút thao tác dòng/toolbar theo action gốc.
+ * Không nút giả: action nào không khai (backend không phủ) thì không hiện nút.
+ * Bảng cuộn ngang trong khung (overflow-x-auto) nên trang không tràn ngang
+ * trên mobile. Cột suy từ fields khai báo; dòng rỗng hiện rỗng thật.
+ */
+
+export interface BaseField {
+  name: string;
+  label: string;
+  type?: 'text' | 'date' | 'number' | 'select';
+  options?: { value: string; label: string }[];
+  placeholder?: string;
+  required?: boolean;
+}
+
+export interface BaseRowAction {
+  label: string;
+  action: string;
+  /** Tham số cố định + map từ dòng: {param: 'fieldName'} hoặc {param: '=literal'} */
+  params?: Record<string, string>;
+  confirm?: string;
+  promptField?: { name: string; label: string };
+}
+
+export interface BaseCrudConfig {
+  title: string;
+  description: string;
+  /** Action đọc chính (GET), dạng <Controller>_<ActionGốc>. */
+  listAction: string;
+  /** Tham số cố định cho action đọc. */
+  fixedParams?: Record<string, string>;
+  /** Trường tìm kiếm phụ (ngoài keyword mặc định). */
+  searchFields?: BaseField[];
+  /** Ẩn ô keyword mặc định (action gốc không nhận keyword). */
+  hideKeyword?: boolean;
+  fields: BaseField[];
+  idField?: string;
+  /** Action đọc 1 bản ghi khi sửa (keyValue=id); thiếu thì lấy từ dòng. */
+  formAction?: string;
+  submitAction?: string;
+  deleteAction?: string;
+  rowActions?: BaseRowAction[];
+  toolbarActions?: BaseRowAction[];
+  note?: string;
+}
+
+type Row = Record<string, unknown>;
+
+function fmt(v: unknown): string {
+  if (v == null) return '—';
+  if (typeof v === 'boolean') return v ? 'Có' : 'Không';
+  if (typeof v === 'object') return JSON.stringify(v);
+  const s = String(v);
+  return s.length > 80 ? `${s.slice(0, 80)}…` : s;
+}
+
+async function bffGet(action: string, params: Record<string, string>): Promise<unknown> {
+  const qs = new URLSearchParams({ action, ...params });
+  const res = await fetch(`/api/base?${qs.toString()}`, { headers: { accept: 'application/json' } });
+  const json = (await res.json().catch(() => null)) as { ok?: boolean; data?: unknown; error?: string } | null;
+  if (!res.ok || !json?.ok) throw new Error(json?.error || `Lỗi ${res.status}`);
+  return json.data;
+}
+
+async function bffPost(action: string, payload: Record<string, unknown>): Promise<unknown> {
+  const res = await fetch('/api/base', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', accept: 'application/json' },
+    body: JSON.stringify({ action, ...payload }),
+  });
+  const json = (await res.json().catch(() => null)) as { ok?: boolean; data?: unknown; error?: string } | null;
+  if (!res.ok || !json?.ok) throw new Error(json?.error || `Lỗi ${res.status}`);
+  return json.data;
+}
+
+function ackMessage(data: unknown): string {
+  const r = (data as { result?: unknown } | null)?.result;
+  if (r && typeof r === 'object') {
+    const m = (r as Row).message ?? (r as Row).msg;
+    if (typeof m === 'string' && m) return m;
+    return 'Thao tác thành công';
+  }
+  if (typeof r === 'string' && r) return r;
+  return 'Thao tác thành công';
+}
+
+/** Chuẩn hóa data đọc: mảng / {rows,total} / object cây (children, entityJson). */
+function normalizeRows(data: unknown): { rows: Row[]; total: number } {
+  if (Array.isArray(data)) return { rows: data as Row[], total: data.length };
+  if (data && typeof data === 'object' && Array.isArray((data as Row).rows)) {
+    const rows = (data as { rows: Row[] }).rows;
+    return { rows, total: Number((data as Row).records ?? (data as Row).total ?? rows.length) };
+  }
+  if (data && typeof data === 'object') {
+    const flat: Row[] = [];
+    const walk = (n: Row) => {
+      const { children, entityJson, ...rest } = n as Row & { children?: Row[]; entityJson?: string };
+      let entity: Row = {};
+      if (typeof entityJson === 'string') {
+        try { entity = JSON.parse(entityJson) as Row; } catch { entity = {}; }
+      }
+      flat.push({ ...entity, ...rest });
+      if (Array.isArray(children)) children.forEach(walk);
+    };
+    walk(data as Row);
+    const rowsOnly = flat.filter((r) => Object.keys(r).length > 1);
+    const rows = rowsOnly.length ? rowsOnly : flat;
+    return { rows, total: rows.length };
+  }
+  return { rows: [], total: 0 };
+}
+
+const inputCls =
+  'min-h-[40px] w-full min-w-0 rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-900';
+const btnCls =
+  'inline-flex min-h-[40px] items-center rounded-md bg-teal-700 px-4 py-2 text-sm font-medium text-white hover:bg-teal-800 disabled:opacity-50';
+const btnGhostCls =
+  'inline-flex min-h-[36px] items-center rounded-md border border-slate-300 px-3 py-1.5 text-sm text-slate-700 hover:bg-slate-50 disabled:opacity-50';
+
+export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
+  const [rows, setRows] = useState<Row[]>([]);
+  const [total, setTotal] = useState(0);
+  const [page, setPage] = useState(1);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
+  const [keyword, setKeyword] = useState('');
+  const [search, setSearch] = useState<Record<string, string>>({});
+  const [form, setForm] = useState<Record<string, string> | null>(null);
+  const [editingId, setEditingId] = useState('');
+  const pageSize = 20;
+  const idField = config.idField ?? 'Id';
+
+  const load = useCallback(
+    async (p: number, kw: string, s: Record<string, string>) => {
+      setLoading(true);
+      setError('');
+      try {
+        const params: Record<string, string> = { ...(config.fixedParams ?? {}) };
+        if (!config.hideKeyword && kw.trim()) params.keyword = kw.trim();
+        for (const [k, v] of Object.entries(s)) if (v.trim()) params[k] = v.trim();
+        params.page = String(p);
+        params.rows = String(pageSize);
+        const data = await bffGet(config.listAction, params);
+        const norm = normalizeRows(data);
+        setRows(norm.rows);
+        setTotal(norm.total);
+      } catch (e) {
+        setError(e instanceof Error ? e.message : 'Không tải được dữ liệu');
+        setRows([]);
+        setTotal(0);
+      } finally {
+        setLoading(false);
+      }
+    },
+    [config],
+  );
+
+  useEffect(() => {
+    void load(1, '', {});
+    // Chỉ tải lần đầu theo listAction; tìm kiếm/phân trang gọi load trực tiếp.
+  }, [config.listAction]);
+
+  const columns = useMemo(() => {
+    if (config.fields.length) return config.fields.map((f) => ({ key: f.name, label: f.label }));
+    const keys: string[] = [];
+    for (const r of rows.slice(0, 20)) {
+      for (const k of Object.keys(r)) {
+        if (!keys.includes(k) && !/organizeid/i.test(k)) keys.push(k);
+      }
+    }
+    return keys.slice(0, 8).map((k) => ({ key: k, label: k }));
+  }, [rows, config.fields]);
+
+  const totalPages = Math.max(1, Math.ceil(total / pageSize));
+
+  function openAdd() {
+    const init: Record<string, string> = {};
+    for (const f of config.fields) init[f.name] = f.name === 'zt' ? '1' : '';
+    setEditingId('');
+    setForm(init);
+    setNotice('');
+    setError('');
+  }
+
+  async function openEdit(row: Row) {
+    const id = fmt(row[idField] ?? row.Id ?? row.id ?? '');
+    setEditingId(id === '—' ? '' : id);
+    setNotice('');
+    setError('');
+    let src: Row = row;
+    if (config.formAction && id && id !== '—') {
+      try {
+        const data = await bffGet(config.formAction, { keyValue: id });
+        if (data && typeof data === 'object' && !Array.isArray(data)) src = data as Row;
+      } catch (e) {
+        setError(e instanceof Error ? e.message : 'Không tải được bản ghi để sửa');
+      }
+    }
+    const init: Record<string, string> = {};
+    for (const f of config.fields) {
+      const v = src[f.name];
+      init[f.name] = v == null ? (f.name === 'zt' ? '1' : '') : String(v);
+    }
+    setForm(init);
+  }
+
+  async function submitForm() {
+    if (!config.submitAction || !form) return;
+    setNotice('');
+    setError('');
+    const entity: Record<string, unknown> = {};
+    for (const f of config.fields) {
+      const v = (form[f.name] ?? '').trim();
+      if (v !== '') entity[f.name] = f.type === 'number' ? Number(v) : v;
+    }
+    if (editingId) entity[idField] = editingId;
+    try {
+      const data = await bffPost(config.submitAction, {
+        ...(editingId ? { keyValue: editingId } : {}),
+        entity,
+      });
+      setNotice(ackMessage(data));
+      setForm(null);
+      setEditingId('');
+      await load(page, keyword, search);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Lưu thất bại');
+    }
+  }
+
+  async function runAction(a: BaseRowAction, row?: Row) {
+    if (a.confirm && !window.confirm(a.confirm)) return;
+    const payload: Record<string, unknown> = {};
+    for (const [param, src] of Object.entries(a.params ?? {})) {
+      payload[param] = src.startsWith('=') ? src.slice(1) : row ? fmt(row[src] ?? '') : '';
+    }
+    if (a.promptField) {
+      const v = window.prompt(a.promptField.label, '');
+      if (v == null) return;
+      payload[a.promptField.name] = v;
+    }
+    setNotice('');
+    setError('');
+    try {
+      const data = await bffPost(a.action, payload);
+      setNotice(ackMessage(data));
+      await load(page, keyword, search);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Thao tác thất bại');
+    }
+  }
+
+  async function deleteRow(row: Row) {
+    if (!config.deleteAction) return;
+    const id = fmt(row[idField] ?? row.Id ?? row.id ?? '');
+    if (!window.confirm(`Xóa bản ghi ${id}? Thao tác này ghi thật vào hệ thống.`)) return;
+    setNotice('');
+    setError('');
+    try {
+      const data = await bffPost(config.deleteAction, { keyValue: id, entity: { [idField]: id } });
+      setNotice(ackMessage(data));
+      await load(page, keyword, search);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Xóa thất bại');
+    }
+  }
+
+  const hasRowButtons = Boolean(config.submitAction || config.deleteAction || config.rowActions?.length);
+
+  return (
+    <section aria-label={config.title} className="mt-4 min-w-0 max-w-full">
+      <h2 className="text-lg font-semibold text-slate-900">{config.title}</h2>
+      <p className="mt-1 text-sm text-slate-600">{config.description}</p>
+      {config.note ? (
+        <p className="mt-2 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+          {config.note}
+        </p>
+      ) : null}
+      {error ? (
+        <p role="alert" className="mt-3 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">
+          {error}
+        </p>
+      ) : null}
+      {notice ? (
+        <p role="status" className="mt-3 rounded-md border border-teal-200 bg-teal-50 px-3 py-2 text-sm text-teal-900">
+          {notice}
+        </p>
+      ) : null}
+
+      <div className="mt-3 flex flex-wrap items-end gap-2">
+        {!config.hideKeyword ? (
+          <label className="min-w-0 flex-1 basis-48 text-sm text-slate-700">
+            Từ khóa
+            <input
+              className={inputCls}
+              value={keyword}
+              onChange={(e) => setKeyword(e.target.value)}
+              placeholder="Tìm theo mã / tên"
+            />
+          </label>
+        ) : null}
+        {(config.searchFields ?? []).map((f) => (
+          <label key={f.name} className="min-w-0 flex-1 basis-40 text-sm text-slate-700">
+            {f.label}
+            <input
+              className={inputCls}
+              value={search[f.name] ?? ''}
+              onChange={(e) => setSearch({ ...search, [f.name]: e.target.value })}
+              placeholder={f.placeholder ?? f.label}
+            />
+          </label>
+        ))}
+        <button
+          type="button"
+          className={btnCls}
+          onClick={() => {
+            setPage(1);
+            void load(1, keyword, search);
+          }}
+        >
+          Tìm kiếm
+        </button>
+        {config.submitAction ? (
+          <button type="button" className={btnGhostCls} onClick={openAdd}>
+            Thêm mới
+          </button>
+        ) : null}
+        {(config.toolbarActions ?? []).map((a) => (
+          <button key={a.action + a.label} type="button" className={btnGhostCls} onClick={() => void runAction(a)}>
+            {a.label}
+          </button>
+        ))}
+      </div>
+
+      <div className="mt-3 max-w-full overflow-x-auto rounded-md border border-slate-200">
+        <table className="min-w-[560px] w-full text-left text-sm">
+          <caption className="sr-only">{config.title}</caption>
+          <thead className="bg-slate-50 text-slate-700">
+            <tr>
+              {columns.map((c) => (
+                <th key={c.key} className="whitespace-nowrap px-3 py-2 font-semibold">{c.label}</th>
+              ))}
+              {hasRowButtons ? <th className="whitespace-nowrap px-3 py-2 font-semibold">Thao tác</th> : null}
+            </tr>
+          </thead>
+          <tbody>
+            {loading ? (
+              <tr><td className="px-3 py-3 text-slate-600" colSpan={columns.length + 1}>Đang tải dữ liệu thật…</td></tr>
+            ) : rows.length === 0 ? (
+              <tr><td className="px-3 py-3 text-slate-600" colSpan={columns.length + 1}>Chưa có dữ liệu.</td></tr>
+            ) : (
+              rows.map((row, i) => (
+                <tr key={fmt(row[idField] ?? i)} className="border-t border-slate-100">
+                  {columns.map((c) => (
+                    <td key={c.key} className="max-w-[240px] break-words px-3 py-2 text-slate-800">
+                      {c.key === 'zt'
+                        ? String(row[c.key]) === '1'
+                          ? 'Đang dùng (1)'
+                          : String(row[c.key]) === '0'
+                            ? 'Ngừng dùng (0)'
+                            : fmt(row[c.key])
+                        : fmt(row[c.key])}
+                    </td>
+                  ))}
+                  {hasRowButtons ? (
+                    <td className="whitespace-nowrap px-3 py-2">
+                      <div className="flex flex-wrap gap-1">
+                        {config.submitAction ? (
+                          <button type="button" className={btnGhostCls} onClick={() => void openEdit(row)}>Sửa</button>
+                        ) : null}
+                        {(config.rowActions ?? []).map((a) => (
+                          <button key={a.action + a.label} type="button" className={btnGhostCls} onClick={() => void runAction(a, row)}>
+                            {a.label}
+                          </button>
+                        ))}
+                        {config.deleteAction ? (
+                          <button type="button" className={btnGhostCls} onClick={() => void deleteRow(row)}>Xóa</button>
+                        ) : null}
+                      </div>
+                    </td>
+                  ) : null}
+                </tr>
+              ))
+            )}
+          </tbody>
+        </table>
+      </div>
+
+      <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-slate-600">
+        <span>
+          Tổng {total} bản ghi — trang {page}/{totalPages}
+        </span>
+        <button
+          type="button"
+          className={btnGhostCls}
+          disabled={page <= 1 || loading}
+          onClick={() => {
+            const p = page - 1;
+            setPage(p);
+            void load(p, keyword, search);
+          }}
+        >
+          Trang trước
+        </button>
+        <button
+          type="button"
+          className={btnGhostCls}
+          disabled={page >= totalPages || loading}
+          onClick={() => {
+            const p = page + 1;
+            setPage(p);
+            void load(p, keyword, search);
+          }}
+        >
+          Trang sau
+        </button>
+      </div>
+
+      {form && config.submitAction ? (
+        <div className="mt-4 rounded-md border border-slate-200 p-4">
+          <h3 className="text-base font-semibold text-slate-900">
+            {editingId ? `Sửa bản ghi ${editingId}` : 'Thêm mới'}
+          </h3>
+          <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
+            {config.fields.map((f) => (
+              <label key={f.name} className="min-w-0 text-sm text-slate-700">
+                {f.label}
+                {f.required ? ' *' : ''}
+                {f.name === 'zt' || f.type === 'select' ? (
+                  <select
+                    className={inputCls}
+                    value={form[f.name] ?? (f.name === 'zt' ? '1' : '')}
+                    onChange={(e) => setForm({ ...form, [f.name]: e.target.value })}
+                  >
+                    {(f.options ?? [
+                      { value: '1', label: 'Đang dùng (1)' },
+                      { value: '0', label: 'Ngừng dùng (0)' },
+                    ]).map((o) => (
+                      <option key={o.value} value={o.value}>{o.label}</option>
+                    ))}
+                  </select>
+                ) : (
+                  <input
+                    className={inputCls}
+                    type={f.type === 'date' ? 'date' : f.type === 'number' ? 'number' : 'text'}
+                    value={form[f.name] ?? ''}
+                    onChange={(e) => setForm({ ...form, [f.name]: e.target.value })}
+                    placeholder={f.placeholder ?? f.label}
+                  />
+                )}
+              </label>
+            ))}
+          </div>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <button type="button" className={btnCls} onClick={() => void submitForm()}>
+              Lưu
+            </button>
+            <button
+              type="button"
+              className={btnGhostCls}
+              onClick={() => {
+                setForm(null);
+                setEditingId('');
+              }}
+            >
+              Hủy
+            </button>
+          </div>
+        </div>
+      ) : null}
+    </section>
+  );
+}

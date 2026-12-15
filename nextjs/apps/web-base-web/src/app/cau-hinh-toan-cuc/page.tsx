@@ -1,33 +1,21 @@
-import { MasterDataPage } from '@/components/MasterDataPage';
+import { Shell } from '@/components/Shell';
+import { BaseCrudClient } from '@/components/BaseCrudClient';
 import { requireOperator } from '@/lib/require-operator';
 
 export const dynamic = 'force-dynamic';
 
 /**
- * Cấu hình toàn cục (SysGlobalConfig/Index + Form).
- * Dữ liệu gốc: SysGlobalConfig/GetGridJson + GetFormJson + SubmitForm → ISysGlobalConfigRepo (Base Web 5238) — BLOCKED-NO-API (xem ROUTE-INVENTORY.md).
+ * Cấu hình toàn cục (SysGlobalConfig) — dot-147 Base parity: trang thật đọc/ghi qua BFF /api/base
+ * ← BaseController trên HOSP.API (bọc controller gốc .NET Base), thay stub
+ * MasterDataPage/BlockedPanel cũ. Không nút giả: action backend không phủ
+ * thì không hiện (xem note trên trang nếu có).
  */
 export default async function Page() {
   const operator = await requireOperator();
   return (
-    <MasterDataPage
-      userCode={operator.userCode ?? operator.userName ?? ''}
-      title="Cấu hình toàn cục"
-      intro="Tham số cấu hình toàn hệ thống (SysGlobalConfig): mã + tên + giá trị + ghi chú. Các portal khác đọc các tham số này lúc chạy."
-      controller="SysGlobalConfig"
-      kind="BLOCKED-NO-API"
-      endpoint="SysGlobalConfig/GetGridJson + GetFormJson + SubmitForm → ISysGlobalConfigRepo (Base Web 5238)"
-      unlock="Dữ liệu nằm trong DB qua repository/domain service của Base Web .NET 5238, không có endpoint API cho BFF. Cần thêm endpoint (BaseAPI hoặc API riêng) hoặc giữ trang này ở bản .NET."
-      fields={[
-          { name: 'Code', label: 'Mã cấu hình', placeholder: 'Mã duy nhất' },
-          { name: 'Name', label: 'Tên cấu hình', placeholder: 'Tên hiển thị' },
-          { name: 'Value', label: 'Giá trị', placeholder: 'Giá trị tham số' },
-          { name: 'Memo', label: 'Ghi chú', placeholder: 'Ghi chú' },
-          { name: 'px', label: 'Thứ tự', placeholder: 'Số thứ tự hiển thị' },
-          { name: 'zt', label: 'Trạng thái', placeholder: '1 = đang dùng, 0 = vô hiệu' },
-      ]}
-      submitLabel="Lưu cấu hình"
-      gridCaption="Danh sách cấu hình toàn cục"
-    />
+    <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
+      <h1 className="text-2xl font-bold text-slate-900">Cấu hình toàn cục</h1>
+      <BaseCrudClient config={{ title: "Cấu hình toàn cục", description: "Tham số cấu hình toàn hệ thống (SysGlobalConfig): mã + tên + giá trị + ghi chú. Các portal khác đọc các tham số này lúc chạy. Dữ liệu thật qua BaseController (SysGlobalConfig) trên HOSP.API — đọc/ghi đúng action gốc.", listAction: 'SysGlobalConfig_GetGridJson', idField: 'Id', fields: [{ name: 'Code', label: 'Mã cấu hình' }, { name: 'Name', label: 'Tên cấu hình' }, { name: 'Value', label: 'Giá trị' }, { name: 'Memo', label: 'Ghi chú' }, { name: 'px', label: 'Thứ tự' }, { name: 'zt', label: 'Trạng thái' }], formAction: 'SysGlobalConfig_GetFormJson', submitAction: 'SysGlobalConfig_SubmitForm', note: "Cấu hình toàn cục là ghi nhạy cảm — chỉ tài khoản quản trị nên sửa." }} />
+    </Shell>
   );
 }

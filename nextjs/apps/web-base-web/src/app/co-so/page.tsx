@@ -1,4 +1,5 @@
 import { Shell } from '@/components/Shell';
+import { BaseCrudClient } from '@/components/BaseCrudClient';
 import { OrgsClient } from '@/components/OrgsClient';
 import { requireOperator } from '@/lib/require-operator';
 
@@ -16,7 +17,7 @@ export const dynamic = 'force-dynamic';
  * - Upstream hiện chỉ trả 1 cơ sở demo và OrganizeId=null (không trả
  *   mã, không địa chỉ/điện thoại/loại cơ sở) — trang chỉ hiện đúng
  *   dữ liệu trả về, không suy diễn phần còn thiếu.
- * - Chỉ đọc — thêm/sửa/xóa cơ sở là ghi, chờ quyết #1, không nút giả.
+ * - 
  *   Trang chi tiết (/co-so/chi-tiet) và ứng dụng của cơ sở
  *   (/co-so/ung-dung) vẫn stub riêng, không đổi ở vòng này.
  * - Tên cơ sở nguyên văn từ API, không tự dịch; mã rỗng hiện —.
@@ -33,11 +34,12 @@ export default async function Page() {
       <p className="mt-1 text-sm text-slate-600">
         Lưu ý: hệ thống hiện chỉ trả 1 cơ sở và không trả mã cơ sở (OrganizeId trống) cùng các thông tin
         địa chỉ/điện thoại/loại cơ sở, nên trang chỉ hiển thị đúng phần dữ liệu có thật. Thêm/sửa/xóa cơ sở
-        chưa mở (chờ quyết ghi #1). Tên cơ sở nguyên văn từ API.
+        ở mục quản trị bên dưới. Tên cơ sở nguyên văn từ API.
       </p>
       <div className="mt-4">
         <OrgsClient />
       </div>
+      <BaseCrudClient config={{ title: "Quản trị cơ sở", description: "Đọc/ghi thật qua BaseController (Organize) trên HOSP.API, đúng action gốc .NET Base. Phần đọc phía trên giữ nguyên.", listAction: 'Organize_GetTreeGridJson', idField: 'Id', fields: [{ name: 'Name', label: 'Tên cơ sở' }, { name: 'ShortName', label: 'Tên ngắn' }, { name: 'Code', label: 'Mã cơ sở' }, { name: 'ParentId', label: 'Cơ sở cha (Id)' }, { name: 'CategoryCode', label: 'Loại cơ sở' }, { name: 'TelePhone', label: 'Điện thoại' }, { name: 'Email', label: 'Email' }, { name: 'Address', label: 'Địa chỉ' }, { name: 'px', label: 'Thứ tự' }, { name: 'zt', label: 'Trạng thái' }], formAction: 'Organize_GetFormJson', submitAction: 'Organize_SubmitForm', deleteAction: 'Organize_DeleteForm' }} />
     </Shell>
   );
 }

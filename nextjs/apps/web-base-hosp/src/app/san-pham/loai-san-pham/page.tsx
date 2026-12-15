@@ -1,30 +1,21 @@
-import { MasterDataPage } from '@/components/MasterDataPage';
+import { Shell } from '@/components/Shell';
+import { BaseCrudClient } from '@/components/BaseCrudClient';
 import { requireOperator } from '@/lib/require-operator';
 
 export const dynamic = 'force-dynamic';
 
 /**
- * Loại sản phẩm (ProductType).
- * Dữ liệu gốc: ProductType/GetGridJson + GetFormJson + SubmitForm → repository/domain service (Base HOSP 5233) — BLOCKED-NO-API (xem ROUTE-INVENTORY.md).
+ * Loại sản phẩm (ProductType) — dot-147 Base parity: trang thật đọc/ghi qua BFF /api/base
+ * ← BaseController trên HOSP.API (bọc controller gốc .NET Base), thay stub
+ * MasterDataPage/BlockedPanel cũ. Không nút giả: action backend không phủ
+ * thì không hiện (xem note trên trang nếu có).
  */
 export default async function Page() {
   const operator = await requireOperator();
   return (
-    <MasterDataPage
-      userCode={operator.userCode ?? operator.userName ?? ''}
-      title="Loại sản phẩm"
-      intro="Loại sản phẩm (SysProductType): cây loại sản phẩm dùng chung."
-      controller="ProductType"
-      kind="BLOCKED-NO-API"
-      endpoint="ProductType/GetGridJson + GetFormJson + SubmitForm → repository/domain service (Base HOSP 5233)"
-      unlock="Dữ liệu nằm trong DB qua repository/domain service của Base HOSP .NET 5233, không có endpoint API cho BFF. Cần thêm endpoint (BaseAPI hoặc HOSP.API) hoặc giữ trang này ở bản .NET."
-      fields={[{ name: "parentId", label: "Loại cha", placeholder: "Loại cha" },
-          { name: "name", label: "Tên loại", placeholder: "Tên loại" },
-          { name: "remark", label: "Ghi chú", placeholder: "Ghi chú" },
-          { name: "px", label: "Thứ tự", placeholder: "Thứ tự" },
-          { name: "zt", label: "Trạng thái", placeholder: "Trạng thái" }]}
-      submitLabel="Lưu loại sản phẩm"
-      gridCaption="Danh sách loại sản phẩm"
-    />
+    <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
+      <h1 className="text-2xl font-bold text-slate-900">Loại sản phẩm</h1>
+      <BaseCrudClient config={{ title: "Loại sản phẩm", description: "Loại sản phẩm (SysProductType): cây loại sản phẩm dùng chung. Dữ liệu thật qua BaseController (ProductType) trên HOSP.API — đọc/ghi đúng action gốc.", listAction: 'ProductType_GetTypeGridJson', idField: 'Id', fields: [{ name: 'parentId', label: 'Loại cha' }, { name: 'name', label: 'Tên loại' }, { name: 'remark', label: 'Ghi chú' }, { name: 'px', label: 'Thứ tự' }, { name: 'zt', label: 'Trạng thái' }], formAction: 'ProductType_GetFormJson', submitAction: 'ProductType_SubmitForm', deleteAction: 'ProductType_DeleteForm' }} />
+    </Shell>
   );
 }

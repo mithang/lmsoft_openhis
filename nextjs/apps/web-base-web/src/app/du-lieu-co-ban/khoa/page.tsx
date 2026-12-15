@@ -1,4 +1,5 @@
 import { requireOperator } from '@/lib/require-operator';
+import { BaseCrudClient } from '@/components/BaseCrudClient';
 import { CatalogClient } from '../CatalogClient';
 import { CatalogPageShell } from '../CatalogPageShell';
 
@@ -39,6 +40,7 @@ export default async function Page() {
         rowKeyFields={['id']}
         source="BaseAPI POST api/organize/GetsysDepartList qua BFF GET /api/danh-muc/khoa (BFF lọc theo OrganizeId của phiên)."
       />
+      <BaseCrudClient config={{ title: "Quản trị khoa/phòng", description: "Đọc/ghi thật qua BaseController (Department) trên HOSP.API, đúng action gốc .NET Base. Phần đọc phía trên giữ nguyên.", listAction: 'Department_GetTreeGridJson', idField: 'Id', fields: [{ name: 'Name', label: 'Tên khoa/phòng' }, { name: 'Code', label: 'Mã khoa' }, { name: 'py', label: 'Mã vần' }, { name: 'ParentId', label: 'Khoa cha (Id)' }, { name: 'px', label: 'Thứ tự' }, { name: 'zt', label: 'Trạng thái' }], formAction: 'Department_GetFormJson', submitAction: 'Department_SubmitForm' }} />
     </CatalogPageShell>
   );
 }

@@ -1,32 +1,21 @@
-import { MasterDataPage } from '@/components/MasterDataPage';
+import { Shell } from '@/components/Shell';
+import { BaseCrudClient } from '@/components/BaseCrudClient';
 import { requireOperator } from '@/lib/require-operator';
 
 export const dynamic = 'force-dynamic';
 
 /**
- * Phân loại BH nông nghiệp (SysAgriInsuranceChargeCategory).
- * Dữ liệu gốc: SysAgriInsuranceChargeCategory/GetGridJson + GetFormJson + SubmitForm → repository/domain service (Base HOSP 5233) — BLOCKED-NO-API (xem ROUTE-INVENTORY.md).
+ * Phân loại BH nông nghiệp (SysAgriInsuranceChargeCategory) — dot-147 Base parity: trang thật đọc/ghi qua BFF /api/base
+ * ← BaseController trên HOSP.API (bọc controller gốc .NET Base), thay stub
+ * MasterDataPage/BlockedPanel cũ. Không nút giả: action backend không phủ
+ * thì không hiện (xem note trên trang nếu có).
  */
 export default async function Page() {
   const operator = await requireOperator();
   return (
-    <MasterDataPage
-      userCode={operator.userCode ?? operator.userName ?? ''}
-      title="Phân loại BH nông nghiệp"
-      intro="Phân loại phí bảo hiểm nông nghiệp (SysAgriInsuranceChargeCategory): danh mục phân loại phí BH nông thôn."
-      controller="SysAgriInsuranceChargeCategory"
-      kind="BLOCKED-NO-API"
-      endpoint="SysAgriInsuranceChargeCategory/GetGridJson + GetFormJson + SubmitForm → repository/domain service (Base HOSP 5233)"
-      unlock="Dữ liệu nằm trong DB qua repository/domain service của Base HOSP .NET 5233, không có endpoint API cho BFF. Cần thêm endpoint (BaseAPI hoặc HOSP.API) hoặc giữ trang này ở bản .NET."
-      fields={[{ name: "OrganizeId", label: "Cơ sở", placeholder: "Cơ sở" },
-          { name: "dlmc", label: "Tên phân loại", placeholder: "Tên phân loại" },
-          { name: "dlCode", label: "Mã phân loại", placeholder: "Mã phân loại" },
-          { name: "py", label: "Mã vần", placeholder: "Mã vần" },
-          { name: "mzzybz", label: "Cờ BHYT", placeholder: "Cờ BHYT" },
-          { name: "px", label: "Thứ tự", placeholder: "Thứ tự" },
-          { name: "zt", label: "Trạng thái", placeholder: "Trạng thái" }]}
-      submitLabel="Lưu phân loại"
-      gridCaption="Danh sách phân loại BH nông nghiệp"
-    />
+    <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
+      <h1 className="text-2xl font-bold text-slate-900">Phân loại BH nông nghiệp</h1>
+      <BaseCrudClient config={{ title: "Phân loại BH nông nghiệp", description: "Phân loại phí bảo hiểm nông nghiệp (SysAgriInsuranceChargeCategory): danh mục phân loại phí BH nông thôn. Dữ liệu thật qua BaseController (SysAgriInsuranceChargeCategory) trên HOSP.API — đọc/ghi đúng action gốc.", listAction: 'SysAgriInsuranceChargeCategory_GetGridJson', idField: 'Id', fields: [{ name: 'dlmc', label: 'Tên phân loại' }, { name: 'dlCode', label: 'Mã phân loại' }, { name: 'py', label: 'Mã vần' }, { name: 'mzzybz', label: 'Cờ BHYT' }, { name: 'px', label: 'Thứ tự' }, { name: 'zt', label: 'Trạng thái' }], formAction: 'SysAgriInsuranceChargeCategory_GetFormJson', submitAction: 'SysAgriInsuranceChargeCategory_SubmitForm' }} />
+    </Shell>
   );
 }

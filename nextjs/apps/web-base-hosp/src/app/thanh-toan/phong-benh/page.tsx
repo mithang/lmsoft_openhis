@@ -1,33 +1,21 @@
-import { MasterDataPage } from '@/components/MasterDataPage';
+import { Shell } from '@/components/Shell';
+import { BaseCrudClient } from '@/components/BaseCrudClient';
 import { requireOperator } from '@/lib/require-operator';
 
 export const dynamic = 'force-dynamic';
 
 /**
- * Phòng bệnh (SysWardRoom).
- * Dữ liệu gốc: SysWardRoom/GetGridJson + GetFormJson + SubmitForm → repository/domain service (Base HOSP 5233) — BLOCKED-NO-API (xem ROUTE-INVENTORY.md).
+ * Phòng bệnh (SysWardRoom) — dot-147 Base parity: trang thật đọc/ghi qua BFF /api/base
+ * ← BaseController trên HOSP.API (bọc controller gốc .NET Base), thay stub
+ * MasterDataPage/BlockedPanel cũ. Không nút giả: action backend không phủ
+ * thì không hiện (xem note trên trang nếu có).
  */
 export default async function Page() {
   const operator = await requireOperator();
   return (
-    <MasterDataPage
-      userCode={operator.userCode ?? operator.userName ?? ''}
-      title="Phòng bệnh"
-      intro="Phòng bệnh (SysWardRoom): danh mục phòng trong khu + khoa phụ trách."
-      controller="SysWardRoom"
-      kind="BLOCKED-NO-API"
-      endpoint="SysWardRoom/GetGridJson + GetFormJson + SubmitForm → repository/domain service (Base HOSP 5233)"
-      unlock="Dữ liệu nằm trong DB qua repository/domain service của Base HOSP .NET 5233, không có endpoint API cho BFF. Cần thêm endpoint (BaseAPI hoặc HOSP.API) hoặc giữ trang này ở bản .NET."
-      fields={[{ name: "OrganizeId", label: "Cơ sở", placeholder: "Cơ sở" },
-          { name: "bqCode", label: "Mã khu", placeholder: "Mã khu" },
-          { name: "bfNo", label: "Số phòng", placeholder: "Số phòng" },
-          { name: "bfCode", label: "Mã phòng", placeholder: "Mã phòng" },
-          { name: "ksCode", label: "Mã khoa", placeholder: "Mã khoa" },
-          { name: "bz", label: "Ghi chú", placeholder: "Ghi chú" },
-          { name: "px", label: "Thứ tự", placeholder: "Thứ tự" },
-          { name: "zt", label: "Trạng thái", placeholder: "Trạng thái" }]}
-      submitLabel="Lưu phòng bệnh"
-      gridCaption="Danh sách phòng bệnh"
-    />
+    <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
+      <h1 className="text-2xl font-bold text-slate-900">Phòng bệnh</h1>
+      <BaseCrudClient config={{ title: "Phòng bệnh", description: "Phòng bệnh (SysWardRoom): danh mục phòng trong khu + khoa phụ trách. Dữ liệu thật qua BaseController (SysWardRoom) trên HOSP.API — đọc/ghi đúng action gốc.", listAction: 'SysWardRoom_GetGridJson', idField: 'Id', fields: [{ name: 'bqCode', label: 'Mã khu' }, { name: 'bfNo', label: 'Số phòng' }, { name: 'bfCode', label: 'Mã phòng' }, { name: 'ksCode', label: 'Mã khoa' }, { name: 'bz', label: 'Ghi chú' }, { name: 'px', label: 'Thứ tự' }, { name: 'zt', label: 'Trạng thái' }], formAction: 'SysWardRoom_GetFormJson', submitAction: 'SysWardRoom_SubmitForm' }} />
+    </Shell>
   );
 }

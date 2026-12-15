@@ -1,27 +1,21 @@
-import { MasterDataPage } from '@/components/MasterDataPage';
+import { Shell } from '@/components/Shell';
+import { BaseCrudClient } from '@/components/BaseCrudClient';
 import { requireOperator } from '@/lib/require-operator';
 
 export const dynamic = 'force-dynamic';
 
 /**
- * Thư viện dùng chung (CommonLibrary).
- * Dữ liệu gốc: CommonLibrary/GetGridJson + GetFormJson + SubmitForm → repository/domain service (Base HOSP 5233) — BLOCKED-NO-API (xem ROUTE-INVENTORY.md).
+ * Thư viện dùng chung (CommonLibrary) — dot-147 Base parity: trang thật đọc/ghi qua BFF /api/base
+ * ← BaseController trên HOSP.API (bọc controller gốc .NET Base), thay stub
+ * MasterDataPage/BlockedPanel cũ. Không nút giả: action backend không phủ
+ * thì không hiện (xem note trên trang nếu có).
  */
 export default async function Page() {
   const operator = await requireOperator();
   return (
-    <MasterDataPage
-      userCode={operator.userCode ?? operator.userName ?? ''}
-      title="Thư viện dùng chung"
-      intro="Thư viện dùng chung (SysCommonLibrary): thuốc/vật tư/hạng mục/tần suất dùng chung + đồng bộ dữ liệu (Sync/SyncYbyp)."
-      controller="CommonLibrary"
-      kind="BLOCKED-NO-API"
-      endpoint="CommonLibrary/GetGridJson + GetFormJson + SubmitForm → repository/domain service (Base HOSP 5233)"
-      unlock="Dữ liệu nằm trong DB qua repository/domain service của Base HOSP .NET 5233, không có endpoint API cho BFF. Cần thêm endpoint (BaseAPI hoặc HOSP.API) hoặc giữ trang này ở bản .NET."
-      fields={[]}
-      submitLabel="Lưu thư viện"
-      gridCaption="Danh mục thư viện dùng chung"
-      formNote="Controller gốc không có Form.cshtml chung — các form con (ChargeItemForm, SysCommonMedicineAdd, SysCommonStuffAdd, SysCommonChargeCategoryForm, SysMedicalOrderFrequencyForm) không dùng name=/id= nên không trích được tên trường; có thêm Sync/SyncYbyp đồng bộ dữ liệu."
-    />
+    <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
+      <h1 className="text-2xl font-bold text-slate-900">Thư viện dùng chung</h1>
+      <BaseCrudClient config={{ title: "Thư viện dùng chung", description: "Thư viện dùng chung (SysCommonLibrary): thuốc/vật tư/hạng mục/tần suất dùng chung + đồng bộ dữ liệu (Sync/SyncYbyp). Dữ liệu thật qua BaseController (CommonLibrary) trên HOSP.API — đọc/ghi đúng action gốc.", listAction: 'CommonLibrary_GetGridJson', idField: 'Id', fields: [{ name: 'Name', label: 'Tên' }, { name: 'Code', label: 'Mã' }], formAction: 'CommonLibrary_GetFormJson', note: "Đồng bộ từ thư viện chung (Sync) là ghi hàng loạt; SyncYbyp gọi BHYT ngoài nên không mở. Nút đồng bộ dưới đây gọi đúng action Sync gốc.", toolbarActions: [{ label: 'Đồng bộ thư viện chung', action: 'CommonLibrary_Sync', confirm: 'Đồng bộ dữ liệu thư viện chung vào hệ thống? Đây là ghi hàng loạt.' }] }} />
+    </Shell>
   );
 }

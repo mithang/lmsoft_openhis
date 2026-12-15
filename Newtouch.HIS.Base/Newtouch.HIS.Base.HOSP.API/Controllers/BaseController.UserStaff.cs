@@ -1,0 +1,655 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Text.RegularExpressions;
+using Microsoft.AspNetCore.Mvc;
+using Newtonsoft.Json.Linq;
+using NPOI.HSSF.UserModel;
+using NPOI.SS.UserModel;
+using Newtouch.HIS.Application.Interface;
+using Newtouch.HIS.Base.HOSP.Request;
+using Newtouch.HIS.Domain;
+using Newtouch.HIS.Domain.Entity;
+using Newtouch.HIS.Domain.Entity.SystemManage;
+using Newtouch.HIS.Domain.IDomainServices;
+using Newtouch.HIS.Domain.IRepository;
+using Newtouch.HIS.Domain.IRepository.SystemManage;
+using Newtouch.HIS.Domain.ValueObjects;
+using Newtouch.Infrastructure;
+
+namespace Newtouch.HIS.Base.HOSP.API.Controllers
+{
+    /// <summary>dot-147: người dùng + nhân viên. An toàn mật khẩu:
+    /// User_SubmitRevisePassword (đặt lại mật khẩu người khác) KHÔNG mở —
+    /// backend chỉ có token dịch vụ, không kiểm được quyền admin của
+    /// caller; User_SubmitPersonalPassword chỉ đổi mật khẩu của chính
+    /// userCode trong envelope (BFF phải gọi cho session của chính người
+    /// dùng); User_SubmitForm chỉ nhận mật khẩu ban đầu khi tạo mới như
+    /// form gốc, sửa thì bỏ qua mọi field mật khẩu. Staff_FileUpLoad
+    /// (upload ảnh/chữ ký) không mở; Staff_OutpatientExport xuất .xls thật
+    /// bằng NPOI, trả base64 trong data.</summary>
+    public partial class BaseController
+    {
+        #region User (Người dùng)
+
+        [HttpPost("User_GetGridJson")]
+        public ContentResult User_GetGridJson([FromBody] BaseRequest req)
+        {
+            return Run(req, r =>
+            {
+                var pagination = Page(r, "case when px is null then 1 else 0 end asc,px asc");
+                var rows = Svc<ISysUserDmnService>().GetPagintionList(pagination, Org(r), Keyword(r));
+                return Paged(Safe(rows), pagination);
+            });
+        }
+
+        [HttpPost("User_GetFormJson")]
+        public ContentResult User_GetFormJson([FromBody] BaseRequest req)
+        {
+            return Run(req, r => Safe(Svc<ISysUserDmnService>().GetSysUserByUserId(Key(r))));
+        }
+
+        [HttpPost("User_SubmitForm")]
+        public ContentResult User_SubmitForm([FromBody] BaseRequest req)
+        {
+            return Run(req, r =>
+            {
+                var keyValue = Key(r);
+                var isEdit = !string.IsNullOrWhiteSpace(keyValue);
+                var old = isEdit ? Svc<ISysUserDmnService>().GetSysUserByUserId(keyValue) : null;
+                var userEntity = Ent<SysUserEntity>(r, old);
+                userEntity.TopOrganizeId = Constants.TopOrganizeId;
+                var langToken = EntityToken(r, "LanguageType");
+                if (langToken != null)
+                {
+                    var lang = langToken.ToString();
+                    userEntity.LanguageType =
+                        (lang == "true" || lang == "en") ? "en" : null;
+                }
+                ApplyFlag(userEntity, r, "zt", isEdit);
+                ForceIdentity(userEntity, r, null, isEdit);
+
+                var logOnToken = ExtraToken(r, "logOnEntity") ?? ExtraToken(r, "userLogOnEntity");
+                var logOnEntity = logOnToken is JObject jo
+                    ? jo.ToObject<SysUserLogOnEntity>() : new SysUserLogOnEntity();
+                logOnEntity.UserPwdPlaintext = null;
+                if (isEdit)
+                {
+                    // Sửa người dùng không đổi mật khẩu qua SubmitForm.
+                    logOnEntity.UserPassword = null;
+                    logOnEntity.UserSecretkey = null;
+                }
+                else if (string.IsNullOrWhiteSpace(logOnEntity.UserPassword))
+                {
+                    throw Fail("Vui lòng nhập mật khẩu ban đầu");
+                }
+                Svc<ISysUserDmnService>().SubmitForm(userEntity, logOnEntity, keyValue);
+                return Ok("Thao tác thành công.");
+            });
+        }
+
+        [HttpPost("User_SubmitRevisePassword")]
+        public ContentResult User_SubmitRevisePassword([FromBody] BaseRequest req)
+        {
+            return Run(req, r => Blocked(
+                "Không mở đặt lại mật khẩu người khác qua API: backend chỉ xác thực token dịch vụ, " +
+                "không kiểm được quyền quản trị của người gọi. Người dùng tự đổi mật khẩu qua " +
+                "User_SubmitPersonalPassword; đặt lại hộ cần quy trình quản trị riêng."));
+        }
+
+        [HttpPost("User_SubmitPersonalPassword")]
+        public ContentResult User_SubmitPersonalPassword([FromBody] BaseRequest req)
+        {
+            return Run(req, r =>
+            {
+                var newpwd = P(r, "newpwd", "newPassword");
+                Require(newpwd, "Vui lòng nhập mật khẩu mới");
+                var account = UserCode(r);
+                Require(account, "Không xác định được tài khoản hiện tại");
+                var user = Svc<ISysUserRepo>().GetEntity(Constants.TopOrganizeId, account);
+                if (user == null) throw Fail("Không tìm thấy tài khoản hiện tại");
+                Svc<ISysUserDmnService>().RevisePassword(newpwd, user.Id);
+                return Ok("Đặt lại mật khẩu thành công.");
+            });
+        }
+
+        [HttpPost("User_DisabledAccount")]
+        public ContentResult User_DisabledAccount([FromBody] BaseRequest req)
+        {
+            return Run(req, r =>
+            {
+                var keyValue = Key(r);
+                Require(keyValue, "Vui lòng chọn tài khoản");
+                var target = Svc<ISysUserDmnService>().GetSysUserByUserId(keyValue);
+                if (target != null && string.Equals(target.Account, UserCode(r),
+                        StringComparison.OrdinalIgnoreCase))
+                    throw Fail("Không thể vô hiệu tài khoản của chính mình.");
+                Svc<ISysUserLogOnRepository>().UpdateLockedStatus(keyValue, true);
+                return Ok("Vô hiệu tài khoản thành công.");
+            });
+        }
+
+        [HttpPost("User_EnabledAccount")]
+        public ContentResult User_EnabledAccount([FromBody] BaseRequest req)
+        {
+            return Run(req, r =>
+            {
+                var keyValue = Key(r);
+                Require(keyValue, "Vui lòng chọn tài khoản");
+                Svc<ISysUserLogOnRepository>().UpdateLockedStatus(keyValue, false);
+                return Ok("Bật tài khoản thành công.");
+            });
+        }
+
+        [HttpPost("User_GetSysUserSelectorTree")]
+        public ContentResult User_GetSysUserSelectorTree([FromBody] BaseRequest req)
+        {
+            return Run(req, r =>
+            {
+                var organizeId = Org(r);
+                var keyValue = Key(r);
+                var from = P(r, "from");
+                var isShowEmpty = PBool(r, false, "isShowEmpty");
+                var isExpand = PBool(r, true, "isExpand");
+                var isContansChildOrg = PBool(r, true, "isContansChildOrg");
+                var organizedata = Svc<ISysOrganizeRepository>().GetValidListByParentOrg(organizeId);
+                if (!isContansChildOrg)
+                    organizedata = organizedata.Where(p => p.Id == organizeId).ToList();
+                var treeList = new List<TreeNode>();
+                foreach (var orgItem in organizedata)
+                {
+                    var orgDetpData = Svc<ISysDepartmentRepository>().GetListByOrg(orgItem.Id);
+                    var orgUserStaffData = Svc<ISysUserDmnService>().GetSatffVOListByOrg(orgItem.Id);
+                    foreach (var deptItem in orgDetpData)
+                    {
+                        var deptUserStaffData = orgUserStaffData
+                            .Where(p => p.DepartmentCode == deptItem.Code).ToList();
+                        foreach (var userStaffVO in deptUserStaffData)
+                        {
+                            treeList.Add(new TreeNode
+                            {
+                                Id = userStaffVO.StaffId, Text = userStaffVO.Name,
+                                Value = userStaffVO.UserId, ParentId = deptItem.Id,
+                                Code = userStaffVO.UserCode, Showcheck = true,
+                                Checkstate = 0, Ex3 = orgItem.Id, HasChildren = false,
+                            });
+                        }
+                        treeList.Add(new TreeNode
+                        {
+                            Id = deptItem.Id, Text = deptItem.Name, Value = deptItem.Code,
+                            ParentId = deptItem.ParentId == null ? orgItem.Id : deptItem.ParentId,
+                            Isexpand = isExpand, Showcheck = false, HasChildren = true,
+                        });
+                    }
+                    treeList.Add(new TreeNode
+                    {
+                        Id = orgItem.Id, Text = orgItem.Name, Value = orgItem.Code,
+                        ParentId = orgItem.Id == organizeId ? null : orgItem.ParentId,
+                        Isexpand = true, Showcheck = false,
+                        HasChildren = orgDetpData.Count > 0 || orgUserStaffData.Count > 0
+                            || organizedata.Any(p => p.ParentId == orgItem.Id),
+                    });
+                }
+                IList<FirstSecond> checkedUserList = null;
+                if (from == "rolerelatioinuser" && !string.IsNullOrWhiteSpace(keyValue))
+                    checkedUserList = Svc<IUserRoleAuthDmnService>().GetCurUserIdListByRoleId(keyValue);
+                if (checkedUserList != null && checkedUserList.Count > 0)
+                {
+                    foreach (var treeItem in treeList)
+                    {
+                        if (treeItem.Showcheck && checkedUserList.Any(
+                                p => p.First == treeItem.Value && p.Second == treeItem.Ex3))
+                        {
+                            treeItem.Checkstate = 1;
+                            var parent = treeList.FirstOrDefault(p => p.Id == treeItem.ParentId);
+                            if (parent != null) parent.Isexpand = true;
+                        }
+                    }
+                }
+                if (!isShowEmpty)
+                    PruneEmptyTree(treeList);
+                return treeList.Select(t => t.ToNode()).ToList();
+            });
+        }
+
+        [HttpPost("User_SubmitUserStaff")]
+        public ContentResult User_SubmitUserStaff([FromBody] BaseRequest req)
+        {
+            return Run(req, r =>
+            {
+                var userId = P(r, "userId");
+                Require(userId, "Vui lòng chọn người dùng");
+                Svc<ISysUserStaffRepo>().submitUserStaff(userId,
+                    string.Join(",", PList(r, "staffIds")));
+                return Ok("Thao tác thành công");
+            });
+        }
+
+        [HttpPost("User_GetPharmacyTree")]
+        public ContentResult User_GetPharmacyTree([FromBody] BaseRequest req)
+        {
+            return Run(req, r =>
+            {
+                var keyValue = Key(r);
+                var organizeId = Org(r);
+                var organizedata = Svc<ISysOrganizeRepository>().GetValidListByParentOrg(organizeId);
+                var treeList = new List<object>();
+                foreach (var item in organizedata)
+                {
+                    var curPharmacyList = Svc<ISysPharmacyDepartmentRepo>()
+                        .GetCurPharmacyList(keyValue, item.Id);
+                    var pharmacydata = Svc<ISysPharmacyDepartmentRepo>().GetPharmacyListByOrg(item.Id);
+                    foreach (var pharmacyItem in pharmacydata)
+                    {
+                        treeList.Add(Node(
+                            pharmacyItem.OrganizeId + "a88123jkjfwe13120j" + pharmacyItem.yfbmCode,
+                            pharmacyItem.yfbmmc, null, item.Id,
+                            checkstate: curPharmacyList.Contains(pharmacyItem.yfbmCode.ToString()) ? 1 : 0,
+                            isexpand: false));
+                    }
+                    treeList.Add(Node(item.Id, item.Name, item.Code,
+                        item.Id == organizeId ? null : item.ParentId,
+                        hasChildren: pharmacydata.Count > 0 || organizedata.Any(p => p.ParentId == item.Id),
+                        showcheck: false));
+                }
+                return treeList;
+            });
+        }
+
+        [HttpPost("User_SubmitUserYfbm")]
+        public ContentResult User_SubmitUserYfbm([FromBody] BaseRequest req)
+        {
+            return Run(req, r =>
+            {
+                var userId = P(r, "userId");
+                Require(userId, "Vui lòng chọn người dùng");
+                Svc<ISysUserYfbmRepo>().submitUserYfbm(userId,
+                    string.Join(",", PList(r, "yfbmCode", "yfbmCodes")));
+                return Ok("Thao tác thành công");
+            });
+        }
+
+        [HttpPost("User_UpdateUserRole")]
+        public ContentResult User_UpdateUserRole([FromBody] BaseRequest req)
+        {
+            return Run(req, r =>
+            {
+                var keyValue = Key(r);
+                Require(keyValue, "Vui lòng chọn người dùng");
+                Svc<IUserRoleAuthDmnService>().UpdateUserRole(keyValue, Org(r),
+                    PList(r, "roleList").ToArray());
+                return Ok("Thao tác thành công.");
+            });
+        }
+
+        #endregion
+
+        #region Staff (Nhân viên)
+
+        [HttpPost("Staff_GetGridJson")]
+        public ContentResult Staff_GetGridJson([FromBody] BaseRequest req)
+        {
+            return Run(req, r =>
+            {
+                var pagination = Page(r, "DepartmentCode asc,CreateTime desc");
+                var rows = Svc<ISysStaffDmnService>().GetPaginationList(pagination, Org(r), Keyword(r));
+                return Paged(rows, pagination);
+            });
+        }
+
+        [HttpPost("Staff_GetFormJson")]
+        public ContentResult Staff_GetFormJson([FromBody] BaseRequest req)
+        {
+            return Run(req, r => Svc<ISysStaffRepo>().FindEntity(Key(r)));
+        }
+
+        [HttpPost("Staff_GetFormPicture")]
+        public ContentResult Staff_GetFormPicture([FromBody] BaseRequest req)
+        {
+            return Run(req, r =>
+            {
+                var keyValue = Key(r);
+                var data = Svc<ISysStaffSignatureRepo>().IQueryable()
+                    .Where(p => p.StaffId == keyValue && p.OrganizeId == Org(r) && p.zt == "1")
+                    .FirstOrDefault();
+                return new { image = data != null ? data.ImagePrefix + data.ImageData : null };
+            });
+        }
+
+        [HttpPost("Staff_SubmitForm")]
+        public ContentResult Staff_SubmitForm([FromBody] BaseRequest req)
+        {
+            return Run(req, r =>
+            {
+                var keyValue = Key(r);
+                var isEdit = !string.IsNullOrWhiteSpace(keyValue);
+                var old = isEdit ? Svc<ISysStaffRepo>().FindEntity(keyValue) : null;
+                var entity = Ent<SysStaffEntity>(r, old);
+                ForceIdentity(entity, r, Org(r), isEdit);
+                if (string.IsNullOrWhiteSpace(entity.Name) || string.IsNullOrWhiteSpace(entity.OrganizeId))
+                    throw Fail("Dữ liệu chưa đầy đủ, Vui lòng nhập lại và gửi");
+                ApplyFlag(entity, r, "zt", isEdit);
+                entity.TopOrganizeId = Constants.TopOrganizeId;
+                var asLoginUser = PBool(r, false, "asLoginUser");
+                Svc<ISysStaffDmnService>().SubmitForm(entity, keyValue, asLoginUser, out var staffId);
+                Svc<ISysStaffDmnService>().UpdateStaffDuty(entity.Id,
+                    PList(r, "dutyList").ToArray());
+                return Ok("Thao tác thành công.", new { staffId = staffId });
+            });
+        }
+
+        [HttpPost("Staff_FileUpLoad")]
+        public ContentResult Staff_FileUpLoad([FromBody] BaseRequest req)
+        {
+            return Run(req, r => Blocked(
+                "Không mở upload ảnh/chữ ký nhân viên qua API này (multipart file). " +
+                "Ảnh hiện có đọc qua Staff_GetFormPicture; upload cần endpoint file riêng."));
+        }
+
+        [HttpPost("Staff_UpdateStaffDuty")]
+        public ContentResult Staff_UpdateStaffDuty([FromBody] BaseRequest req)
+        {
+            return Run(req, r =>
+            {
+                var keyValue = Key(r);
+                Require(keyValue, "Vui lòng chọn nhân viên");
+                Svc<ISysStaffDmnService>().UpdateStaffDuty(keyValue,
+                    PList(r, "dutyList").ToArray());
+                return Ok("Thao tác thành công.");
+            });
+        }
+
+        [HttpPost("Staff_GetStaffSelecotrTree")]
+        public ContentResult Staff_GetStaffSelecotrTree([FromBody] BaseRequest req)
+        {
+            return Run(req, r =>
+            {
+                var organizeId = Org(r);
+                var keyValue = Key(r);
+                var from = P(r, "from");
+                var isShowEmpty = PBool(r, false, "isShowEmpty");
+                var isExpand = PBool(r, true, "isExpand");
+                var organizedata = Svc<ISysOrganizeRepository>().GetValidListByParentOrg(organizeId);
+                var treeList = new List<TreeNode>();
+                foreach (var orgItem in organizedata)
+                {
+                    var orgDetpData = Svc<ISysDepartmentRepository>().GetListByOrg(orgItem.Id);
+                    var orgStaffData = Svc<ISysStaffRepo>().GetsatffListByOrg(orgItem.Id);
+                    foreach (var deptItem in orgDetpData)
+                    {
+                        var deptStaffData = orgStaffData
+                            .Where(p => p.DepartmentCode == deptItem.Code).ToList();
+                        foreach (var staffItem in deptStaffData)
+                        {
+                            treeList.Add(new TreeNode
+                            {
+                                Id = staffItem.Id, Text = staffItem.Name, Value = staffItem.gh,
+                                ParentId = deptItem.Id, Showcheck = true, Checkstate = 0,
+                                HasChildren = false,
+                            });
+                        }
+                        treeList.Add(new TreeNode
+                        {
+                            Id = deptItem.Id, Text = deptItem.Name, Value = deptItem.Code,
+                            ParentId = deptItem.ParentId == null ? orgItem.Id : deptItem.ParentId,
+                            Isexpand = isExpand, Showcheck = false, HasChildren = true,
+                        });
+                    }
+                    treeList.Add(new TreeNode
+                    {
+                        Id = orgItem.Id, Text = orgItem.Name, Value = orgItem.Code,
+                        ParentId = orgItem.Id == organizeId ? null : orgItem.ParentId,
+                        Isexpand = true, Showcheck = false, HasChildren = true,
+                    });
+                }
+                IList<string> checkedStaffIdList = new List<string>();
+                if (from == "userrelatioinstaff" && !string.IsNullOrWhiteSpace(keyValue))
+                    checkedStaffIdList = Svc<ISysStaffRepo>().GetCurStaffIdListByUserId(keyValue);
+                var initArr = PList(r, "initIdSelected");
+                checkedStaffIdList = checkedStaffIdList.Union(initArr).Distinct().ToList();
+                if (checkedStaffIdList.Count > 0)
+                {
+                    foreach (var treeItem in treeList)
+                    {
+                        if (treeItem.Showcheck && checkedStaffIdList.Contains(treeItem.Id))
+                        {
+                            treeItem.Checkstate = 1;
+                            var parent = treeList.FirstOrDefault(p => p.Id == treeItem.ParentId);
+                            if (parent != null) parent.Isexpand = true;
+                        }
+                    }
+                }
+                if (!isShowEmpty)
+                    PruneEmptyTree(treeList);
+                return treeList.Select(t => t.ToNode()).ToList();
+            });
+        }
+
+        [HttpPost("Staff_GetWardInfo")]
+        public ContentResult Staff_GetWardInfo([FromBody] BaseRequest req)
+        {
+            return Run(req, r =>
+            {
+                var staffId = P(r, "staffId", "keyValue");
+                var staffInfo = !string.IsNullOrWhiteSpace(staffId)
+                    ? Svc<ISysStaffRepo>().FindEntity(staffId) : null;
+                if (staffInfo == null || string.IsNullOrEmpty(staffInfo.OrganizeId))
+                    return new List<object>();
+                var wardList = Svc<ISysWardRepo>().SelectWardList(staffInfo.OrganizeId);
+                var staffwards = Svc<ISysStaffWardRepo>().GetStaffWardList(staffId);
+                return wardList.Select(item => Node(item.bqCode, item.bqmc, item.bqCode, null,
+                    checkstate: staffwards.Count(t => t.bqCode == item.bqCode))).ToList();
+            });
+        }
+
+        [HttpPost("Staff_UpdateStaffWard")]
+        public ContentResult Staff_UpdateStaffWard([FromBody] BaseRequest req)
+        {
+            return Run(req, r =>
+            {
+                var keyValue = Key(r);
+                var staffInfo = !string.IsNullOrWhiteSpace(keyValue)
+                    ? Svc<ISysStaffRepo>().FindEntity(keyValue) : null;
+                if (staffInfo == null || string.IsNullOrEmpty(staffInfo.OrganizeId))
+                    throw Fail("Thao tác thất bại,Thông tin nhân viên không đúng");
+                Svc<ISysStaffDmnService>().UpdateStaffWard(keyValue,
+                    PList(r, "wardList").ToArray(), staffInfo.OrganizeId);
+                return Ok("Thao tác thành công.");
+            });
+        }
+
+        [HttpPost("Staff_CheckEamil")]
+        public ContentResult Staff_CheckEamil([FromBody] BaseRequest req)
+        {
+            return Run(req, r =>
+            {
+                var msEmail = P(r, "MsEmail", "email");
+                var valid = 0;
+                if (!string.IsNullOrEmpty(msEmail))
+                {
+                    var regex = new Regex(@"^\w+([-+.]\w+)*@\w+([-.]\w+)*\.\w+([-.]\w+)*$");
+                    valid = regex.IsMatch(msEmail) ? 1 : 0;
+                }
+                return new { valid = valid };
+            });
+        }
+
+        [HttpPost("Staff_GetConsultInfo")]
+        public ContentResult Staff_GetConsultInfo([FromBody] BaseRequest req)
+        {
+            return Run(req, r =>
+            {
+                var staffId = P(r, "staffId", "keyValue");
+                var staffInfo = !string.IsNullOrWhiteSpace(staffId)
+                    ? Svc<ISysStaffRepo>().FindEntity(staffId) : null;
+                if (staffInfo == null || string.IsNullOrEmpty(staffInfo.OrganizeId))
+                    return new List<object>();
+                var consultList = Svc<ISysConsultRepo>()
+                    .GetValidConsultListByDept(staffInfo.OrganizeId, P(r, "ksCode"));
+                var staffconsult = Svc<ISysStaffConsultRepo>().GetStaffConsultList(staffId);
+                return consultList.Select(item => Node(item.zsCode, item.zsmc, item.zsCode, null,
+                    checkstate: staffconsult.Count(t => t.zsCode == item.zsCode))).ToList();
+            });
+        }
+
+        [HttpPost("Staff_UpdateStaffConsult")]
+        public ContentResult Staff_UpdateStaffConsult([FromBody] BaseRequest req)
+        {
+            return Run(req, r =>
+            {
+                var keyValue = Key(r);
+                var staffInfo = !string.IsNullOrWhiteSpace(keyValue)
+                    ? Svc<ISysStaffRepo>().FindEntity(keyValue) : null;
+                if (staffInfo == null || string.IsNullOrEmpty(staffInfo.OrganizeId))
+                    throw Fail("Thao tác thất bại,Thông tin nhân viên không đúng");
+                Svc<ISysStaffDmnService>().UpdateStaffConsult(keyValue,
+                    string.Join(",", PList(r, "zsCode")), staffInfo.OrganizeId);
+                return Ok("Thao tác thành công.");
+            });
+        }
+
+        [HttpPost("Staff_OutpatientExport")]
+        public ContentResult Staff_OutpatientExport([FromBody] BaseRequest req)
+        {
+            return Run(req, r =>
+            {
+                var colsToken = ExtraToken(r, "cols");
+                JArray colArray = null;
+                if (colsToken is JArray ja) colArray = ja;
+                else if (colsToken != null && colsToken.Type == JTokenType.String
+                    && !string.IsNullOrWhiteSpace(colsToken.ToString()))
+                {
+                    try { colArray = JArray.Parse(colsToken.ToString()); } catch { colArray = null; }
+                }
+                if (colArray == null || colArray.Count == 0)
+                    throw Fail("Chưa chỉ định cột xuất");
+                var colStanWidth = PInt(r, "colStanWidth") ?? 70;
+                if (colStanWidth <= 0) colStanWidth = 70;
+                var isContainFilter = PBool(r, false, "isContainFilter");
+                var keyword = Keyword(r);
+
+                var pagination = new NewtouchHIS.Lib.Base.Model.Pagination
+                {
+                    sidx = "CreateTime desc",
+                    sord = "asc",
+                    rows = 65536 - 1,
+                    page = 1,
+                };
+                var list = Svc<ISysStaffDmnService>().GetPaginationList(pagination, Org(r), keyword);
+                var data = list.Select(x => new StaffExport
+                {
+                    gh = x.gh,
+                    Name = x.Name,
+                    Gender = x.Gender == true ? "Nam" : "Nữ",
+                    zc = x.zc,
+                    kflb = x.kflb == "RTM_OT" ? "Trị liệu nghề nghiệp"
+                        : x.kflb == "RTM_PT" ? "Vật lý trị liệu"
+                        : x.kflb == "RTM_ST" ? "Trị liệu ngôn ngữ" : "",
+                    MobilePhone = x.MobilePhone,
+                    gjybdm = x.gjybdm,
+                    staffNames = x.staffNames,
+                    OrganizeName = x.OrganizeName,
+                    DepartmentName = x.DepartmentName,
+                    Description = x.Description,
+                    zt = x.zt == "1" ? "Hiệu lực" : "Vô hiệu",
+                    CreatorCode = x.CreatorCode,
+                    sj1 = x.CreateTime,
+                    LastModifierCode = x.LastModifierCode,
+                    sj2 = x.LastModifyTime,
+                }).ToList();
+
+                var columns = colArray.Select(c => new
+                {
+                    Heading = c.Value<string>("Heading") ?? c.Value<string>("heading"),
+                    Name = c.Value<string>("Name") ?? c.Value<string>("name"),
+                    Width = c.Value<double?>("Width") ?? c.Value<double?>("width") ?? 0,
+                }).ToList();
+
+                IWorkbook wb = new HSSFWorkbook();
+                var ws = wb.CreateSheet("Nhân viên");
+                var row = 0;
+                if (isContainFilter && !string.IsNullOrWhiteSpace(keyword))
+                {
+                    var fr = ws.CreateRow(row++);
+                    fr.CreateCell(0).SetCellValue("Từ khóa: " + keyword);
+                }
+                var header = ws.CreateRow(row++);
+                for (var c = 0; c < columns.Count; c++)
+                {
+                    header.CreateCell(c).SetCellValue(columns[c].Heading ?? columns[c].Name ?? "");
+                    var widthTimes = columns[c].Width / colStanWidth;
+                    ws.SetColumnWidth(c, (int)(widthTimes * 2560));
+                }
+                var props = typeof(StaffExport).GetProperties();
+                foreach (var item in data)
+                {
+                    var dr = ws.CreateRow(row++);
+                    for (var c = 0; c < columns.Count; c++)
+                    {
+                        var prop = props.FirstOrDefault(p => string.Equals(p.Name,
+                            columns[c].Name, StringComparison.OrdinalIgnoreCase));
+                        var val = prop?.GetValue(item);
+                        if (val == null) continue;
+                        var cell = dr.CreateCell(c);
+                        if (val is DateTime dt) cell.SetCellValue(dt.ToString("yyyy-MM-dd HH:mm:ss"));
+                        else if (val is bool b) cell.SetCellValue(b);
+                        else if (val is int || val is long || val is double || val is decimal)
+                            cell.SetCellValue(Convert.ToDouble(val));
+                        else cell.SetCellValue(val.ToString());
+                    }
+                }
+                byte[] bytes;
+                using (var ms = new MemoryStream())
+                {
+                    wb.Write(ms);
+                    bytes = ms.ToArray();
+                }
+                var fileName = DateTime.Now.ToString("yyyyMMddHHmmssfff") + "Nhân viên.xls";
+                return new
+                {
+                    fileName = fileName,
+                    contentType = "application/x-xls",
+                    contentBase64 = Convert.ToBase64String(bytes),
+                };
+            });
+        }
+
+        #endregion
+
+        #region Tree node mutable (selector trees)
+
+        private class TreeNode
+        {
+            public string Id;
+            public string Text;
+            public string Value;
+            public string ParentId;
+            public string Code;
+            public string Ex3;
+            public bool Isexpand = true;
+            public bool Showcheck = true;
+            public int Checkstate;
+            public bool HasChildren;
+
+            public object ToNode()
+            {
+                return Node(Id, Text, Value, ParentId, checkstate: Checkstate,
+                    hasChildren: HasChildren, showcheck: Showcheck, isexpand: Isexpand,
+                    code: Code, ex3: Ex3);
+            }
+        }
+
+        private static void PruneEmptyTree(List<TreeNode> treeList)
+        {
+            var count = 1;
+            while (count > 0)
+            {
+                count = treeList.RemoveAll(p => !p.Showcheck && !p.HasChildren);
+                treeList.RemoveAll(p => !p.Showcheck && !treeList.Any(sub => sub.ParentId == p.Id));
+            }
+        }
+
+        #endregion
+    }
+}

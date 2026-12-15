@@ -1,42 +1,16 @@
 import { Shell } from '@/components/Shell';
-import { BlockedPanel } from '@/components/BlockedPanel';
-import { BlockedActionForm } from '@/components/BlockedActionForm';
+import { BaseCrudClient } from '@/components/BaseCrudClient';
 import { requireOperator } from '@/lib/require-operator';
 
 export const dynamic = 'force-dynamic';
 
-/**
- * /ung-dung/co-so — Cơ sở của ứng dụng (Application/Organizes).
- * Cấp / hủy cấp quyền cơ sở cho một ứng dụng:
- * Application/UpdateAuthOrganizeList + AuthAllOrganize + AuthCancelAllOrganize
- * → ISysApplicationDmnService — BLOCKED-NO-API (ghi DB, không ghi giả).
- */
-export default async function ApplicationOrganizesPage() {
+/** Cơ sở của ứng dụng (Application) — dot-147 Base parity: trang thật qua BFF /api/base, thay stub cũ. */
+export default async function Page() {
   const operator = await requireOperator();
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Cơ sở của ứng dụng</h1>
-      <p className="mt-1 text-sm text-slate-600">
-        Cấp quyền cơ sở cho một ứng dụng (Application/Organizes): chọn ứng dụng, chọn các cơ sở được phép dùng ứng dụng đó.
-        Mọi thao tác ghi đều qua domain service của Base Web .NET 5238 — không ghi giả.
-      </p>
-      <BlockedPanel
-        kind="BLOCKED-NO-API"
-        title="Chưa tải / chưa cấp được quyền cơ sở"
-        endpoint="Application/UpdateAuthOrganizeList + AuthAllOrganize + AuthCancelAllOrganize → ISysApplicationDmnService (Base Web 5238)"
-        unlock="Dữ liệu nằm trong DB qua domain service của Base Web .NET 5238, không có endpoint API cho BFF. Cần thêm endpoint hoặc giữ trang này ở bản .NET."
-      />
-      <BlockedActionForm
-        fields={[
-          { name: 'keyValue', label: 'Id ứng dụng (keyValue)', placeholder: 'Id ứng dụng cần cấp quyền' },
-          { name: 'orgList', label: 'Danh sách cơ sở (orgList)', placeholder: 'Danh sách Id cơ sở, phân tách bằng dấu phẩy' },
-        ]}
-        submitLabel="Lưu phân quyền cơ sở"
-        kind="BLOCKED-NO-API"
-        endpoint="Application/UpdateAuthOrganizeList → ISysApplicationDmnService (Base Web 5238)"
-        unlock="Dữ liệu nằm trong DB qua domain service của Base Web .NET 5238, không có endpoint API cho BFF."
-        hint="Form gốc (Application/Organizes) có đúng các trường trên; nút lưu ở portal mới chỉ hiện trạng thái chặn, không ghi phân quyền giả."
-      />
+      <BaseCrudClient config={{ title: "Cơ sở của ứng dụng", description: "Cơ sở của ứng dụng (Application): dữ liệu thật qua BaseController trên HOSP.API — đọc/ghi đúng action gốc, gồm cấp/thu quyền cơ sở cho ứng dụng.", listAction: 'Application_GetGridJson', idField: 'Id', fields: [{ name: 'Name', label: 'Tên ứng dụng' }, { name: 'Host', label: 'Địa chỉ host' }, { name: 'zt', label: 'Trạng thái' }], formAction: 'Application_GetFormJson', submitAction: 'Application_SubmitForm', rowActions: [{ label: 'Cấp quyền mọi cơ sở', action: 'Application_AuthAllOrganize', params: { keyValue: 'Id' } }, { label: 'Thu quyền mọi cơ sở', action: 'Application_AuthCancelAllOrganize', params: { keyValue: 'Id' } }] }} />
     </Shell>
   );
 }

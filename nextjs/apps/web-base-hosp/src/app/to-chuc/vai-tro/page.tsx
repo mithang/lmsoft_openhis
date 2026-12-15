@@ -1,32 +1,21 @@
-import { MasterDataPage } from '@/components/MasterDataPage';
+import { Shell } from '@/components/Shell';
+import { BaseCrudClient } from '@/components/BaseCrudClient';
 import { requireOperator } from '@/lib/require-operator';
 
 export const dynamic = 'force-dynamic';
 
 /**
- * Vai trò (Role).
- * Dữ liệu gốc: Role/GetGridJson + GetFormJson + SubmitForm → repository/domain service (Base HOSP 5233) — BLOCKED-NO-API (xem ROUTE-INVENTORY.md).
+ * Vai trò (Role) — dot-147 Base parity: trang thật đọc/ghi qua BFF /api/base
+ * ← BaseController trên HOSP.API (bọc controller gốc .NET Base), thay stub
+ * MasterDataPage/BlockedPanel cũ. Không nút giả: action backend không phủ
+ * thì không hiện (xem note trên trang nếu có).
  */
 export default async function Page() {
   const operator = await requireOperator();
   return (
-    <MasterDataPage
-      userCode={operator.userCode ?? operator.userName ?? ''}
-      title="Vai trò"
-      intro="Vai trò hệ thống (SysRole): vai trò + cây quyền (permissionTree) gán trong form; phân quyền chi tiết ở trang Phân quyền vai trò."
-      controller="Role"
-      kind="BLOCKED-NO-API"
-      endpoint="Role/GetGridJson + GetFormJson + SubmitForm → repository/domain service (Base HOSP 5233)"
-      unlock="Dữ liệu nằm trong DB qua repository/domain service của Base HOSP .NET 5233, không có endpoint API cho BFF. Cần thêm endpoint (BaseAPI hoặc HOSP.API) hoặc giữ trang này ở bản .NET."
-      fields={[{ name: "OrganizeId", label: "Cơ sở", placeholder: "Cơ sở" },
-          { name: "Name", label: "Tên vai trò", placeholder: "Tên vai trò" },
-          { name: "Code", label: "Mã vai trò", placeholder: "Mã vai trò" },
-          { name: "px", label: "Thứ tự", placeholder: "Thứ tự" },
-          { name: "zt", label: "Trạng thái", placeholder: "Trạng thái" },
-          { name: "Description", label: "Mô tả", placeholder: "Mô tả" },
-          { name: "permissionTree", label: "Cây quyền", placeholder: "Cây quyền" }]}
-      submitLabel="Lưu vai trò"
-      gridCaption="Danh sách vai trò"
-    />
+    <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
+      <h1 className="text-2xl font-bold text-slate-900">Vai trò</h1>
+      <BaseCrudClient config={{ title: "Vai trò", description: "Vai trò hệ thống (SysRole): vai trò + cây quyền (permissionTree) gán trong form; phân quyền chi tiết ở trang Phân quyền vai trò. Dữ liệu thật qua BaseController (Role) trên HOSP.API — đọc/ghi đúng action gốc.", listAction: 'Role_GetGridJson', idField: 'Id', fields: [{ name: 'Name', label: 'Tên vai trò' }, { name: 'Code', label: 'Mã vai trò' }, { name: 'px', label: 'Thứ tự' }, { name: 'zt', label: 'Trạng thái' }, { name: 'Description', label: 'Mô tả' }], formAction: 'Role_GetFormJson', submitAction: 'Role_SubmitForm', deleteAction: 'Role_DeleteForm', rowActions: [{ label: 'Gán người dùng', action: 'Role_SubmitRoleUser', params: { keyValue: 'Id' }, promptField: { name: 'userIds', label: 'Id người dùng (phân tách dấu phẩy)' } }] }} />
+    </Shell>
   );
 }

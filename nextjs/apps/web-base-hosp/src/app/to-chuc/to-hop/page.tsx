@@ -1,27 +1,21 @@
-import { MasterDataPage } from '@/components/MasterDataPage';
+import { Shell } from '@/components/Shell';
+import { BaseCrudClient } from '@/components/BaseCrudClient';
 import { requireOperator } from '@/lib/require-operator';
 
 export const dynamic = 'force-dynamic';
 
 /**
- * Tổ hợp (mẫu gộp) (Combination).
- * Dữ liệu gốc: Combination/GetGridJson + GetFormJson + SubmitForm → repository/domain service (Base HOSP 5233) — BLOCKED-NO-API (xem ROUTE-INVENTORY.md).
+ * Tổ hợp (mẫu gộp) (Combination) — dot-147 Base parity: trang thật đọc/ghi qua BFF /api/base
+ * ← BaseController trên HOSP.API (bọc controller gốc .NET Base), thay stub
+ * MasterDataPage/BlockedPanel cũ. Không nút giả: action backend không phủ
+ * thì không hiện (xem note trên trang nếu có).
  */
 export default async function Page() {
   const operator = await requireOperator();
   return (
-    <MasterDataPage
-      userCode={operator.userCode ?? operator.userName ?? ''}
-      title="Tổ hợp (mẫu gộp)"
-      intro="Mẫu gộp tổ hợp (SysCombination): danh sách thuốc/vật tư/hạng mục để gộp thành mẫu dùng chung (thuốc–BHYT, vật tư, hạng mục)."
-      controller="Combination"
-      kind="BLOCKED-NO-API"
-      endpoint="Combination/GetGridJson + GetFormJson + SubmitForm → repository/domain service (Base HOSP 5233)"
-      unlock="Dữ liệu nằm trong DB qua repository/domain service của Base HOSP .NET 5233, không có endpoint API cho BFF. Cần thêm endpoint (BaseAPI hoặc HOSP.API) hoặc giữ trang này ở bản .NET."
-      fields={[]}
-      submitLabel="Lưu tổ hợp"
-      gridCaption="Danh sách tổ hợp"
-      formNote="Controller gốc không có Form.cshtml — chỉ có các trang Index/materialIndex/projectIndex (danh sách thuốc/vật tư/hạng mục để gộp mẫu) + các action lưu SaveYpYb/SaveYpcl/SaveYpxm."
-    />
+    <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
+      <h1 className="text-2xl font-bold text-slate-900">Tổ hợp (mẫu gộp)</h1>
+      <BaseCrudClient config={{ title: "Tổ hợp (mẫu gộp)", description: "Mẫu gộp tổ hợp (SysCombination): danh sách thuốc/vật tư/hạng mục để gộp thành mẫu dùng chung (thuốc–BHYT, vật tư, hạng mục). Dữ liệu thật qua BaseController (Combination) trên HOSP.API — đọc/ghi đúng action gốc.", listAction: 'Combination_GetYpxxList', idField: 'ypCode', fields: [{ name: 'ypCode', label: 'Mã thuốc' }, { name: 'ypmc', label: 'Tên thuốc' }], note: "Chỉ đọc danh sách đối chiếu. Lưu đối chiếu BHYT (SaveYpYb/SaveYpcl/SaveYpxm) là ghi đối chiếu BHYT nhạy cảm — không mở ở portal mới, giữ chặn.", searchFields: [{ name: 'ybCode', label: 'Mã BHYT' }] }} />
+    </Shell>
   );
 }
