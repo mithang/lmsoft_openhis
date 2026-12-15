@@ -1,34 +1,31 @@
 import { Shell } from '@/components/Shell';
-import { BlockedActionForm } from '@/components/BlockedActionForm';
-import { BlockedPanel } from '@/components/BlockedPanel';
+import { SettParityPanel } from '@/components/SettParityPanel';
 import { requireOperator } from '@/lib/require-operator';
 
 export const dynamic = 'force-dynamic';
 
-/**
- * /quyet-toan-ngay — Quyết toán ngày.
- * Gốc .NET: DaySettleController.
- */
+/** dot-155 Sett phần 2 — dữ liệu/ghi thật qua Sett.API /api/Parity. */
 export default async function Page() {
   const operator = await requireOperator();
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Quyết toán ngày</h1>
-      <p className="mt-1 text-sm text-slate-600">Quyết toán ngày / đối soát thu chi trong ngày (DaySettle).</p>
-      <BlockedPanel
-        kind="BLOCKED-NO-API"
-        title="Chưa tải được dữ liệu"
-        endpoint="DB Sett nội bộ — DaySettle (quyết toán ngày) (chỉ Sett Web 5221 đọc được)"
-        unlock="Chạy lại Sett Web 5221 (quyết RAM/shed) hoặc thêm endpoint viện phí vào Sett.API 7002."
-      />
-      <BlockedActionForm
-        fields={[{"name": "jsrq", "label": "Ngày quyết toán (jsrq)", "type": "date"}, {"name": "jzzt", "label": "Trạng thái quyết toán (jzzt)", "type": "text"}]}
-        submitLabel="Quyết toán ngày"
-        kind="BLOCKED-NO-API"
-        endpoint="DB Sett nội bộ — DaySettle (quyết toán ngày) (chỉ Sett Web 5221 đọc được)"
-        unlock="Chạy lại Sett Web 5221 (quyết RAM/shed) hoặc thêm endpoint viện phí vào Sett.API 7002."
-        hint="Form nhập đúng tên field gốc .NET; submit chỉ hiển thị trạng thái chặn thật, không gửi dữ liệu đi đâu."
-      />
+      <p className="mt-1 text-sm text-slate-600">Quyết toán ngày ngoại trú/nội trú thật xt_daysettle (DaySettle gốc domain stub — ghi theo bảng gốc, hủy được).</p>
+      <SettParityPanel sections={[
+        { title: 'Danh sách quyết toán ngày', action: 'DaySettle_GetDaySettListJson', autoLoad: true,
+          fields: [{ name: 'mzzybz', label: 'Loại (0 ngoại trú, 1 nội trú)' }],
+          columns: [{ key: 'Id', label: 'Id' }, { key: 'mzzybz', label: 'Loại' }, { key: 'bcje', label: 'Số tiền lần này' }, { key: 'LastJsTime', label: 'Thời điểm quyết toán' }, { key: 'CreatorCode', label: 'Người tạo' }] },
+        { title: 'Lần quyết toán gần nhất', action: 'DaySettle_GetLastDaySettTime',
+          fields: [{ name: 'mzzybz', label: 'Loại (0/1)', defaultValue: '0' }],
+          columns: [{ key: 'mzzybz', label: 'Loại' }, { key: 'bcje', label: 'Số tiền' }, { key: 'LastJsTime', label: 'Thời điểm' }] },
+        { title: 'Quyết toán ngày ngoại trú', action: 'DaySettle_SaveOutpatientDaySettle', submitLabel: 'Quyết toán ngoại trú', confirm: 'Chốt quyết toán ngày ngoại trú tới hiện tại?',
+          columns: [{ key: 'Id', label: 'Id' }, { key: 'bcje', label: 'Số tiền' }, { key: 'jsCount', label: 'Số quyết toán' }] },
+        { title: 'Quyết toán ngày nội trú', action: 'DaySettle_SaveInpatientDaySettle', submitLabel: 'Quyết toán nội trú', confirm: 'Chốt quyết toán ngày nội trú tới hiện tại?',
+          columns: [{ key: 'Id', label: 'Id' }, { key: 'bcje', label: 'Số tiền' }, { key: 'jsCount', label: 'Số quyết toán' }] },
+        { title: 'Hủy quyết toán ngày', action: 'DaySettle_CancleDaySettleInfo', submitLabel: 'Hủy', confirm: 'Hủy quyết toán ngày này?',
+          fields: [{ name: 'Id', label: 'Id quyết toán ngày' }],
+          columns: [{ key: 'Id', label: 'Id' }, { key: 'cancelled', label: 'Đã hủy' }] },
+      ]} />
     </Shell>
   );
 }

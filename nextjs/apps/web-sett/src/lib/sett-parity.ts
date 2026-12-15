@@ -2,7 +2,7 @@ import { settApiUrl } from './env';
 
 /**
  * dot-154 Sett parity phần 1 — BFF client gọi Sett.API /api/Parity/{action}.
- * Allowlist đúng 27 action backend ParityService; ngoài allowlist BFF trả 403.
+ * Allowlist đúng 47 action (27 dot-154 + 20 dot-155) backend ParityService; ngoài allowlist BFF trả 403.
  * OrganizeId/operator do BFF inject từ session, client không override được
  * (strip các key identity khỏi params trước khi gửi).
  */
@@ -34,6 +34,26 @@ export const SETT_PARITY_ACTIONS = [
   'DischargeSettle_GetHospPreSettInfo',
   'BookkeepInHos_GetGridJson',
   'BookkeepInHos_GetAccountingStatusDetail',
+  'OutpatientReg_SaveChargeFee',
+  'OutpatCharge_CancelCharge',
+  'OutpatCharge_SubmitForm',
+  'Refund_btnQueryFph',
+  'Refund_GetMZJSByJsnm',
+  'Refund_GetGridViewMxByJsnm',
+  'Refund_btnReturn',
+  'InpatientRefund_InpatientRefundQuery',
+  'InpatientRefund_SaveRefund',
+  'DischargeSettle_SaveSettle',
+  'DischargeSettle_DoCancel',
+  'DaySettle_GetDaySettListJson',
+  'DaySettle_GetLastDaySettTime',
+  'DaySettle_SaveOutpatientDaySettle',
+  'DaySettle_SaveInpatientDaySettle',
+  'DaySettle_CancleDaySettleInfo',
+  'Report_GetRevenueByDay',
+  'Report_GetRevenueByDept',
+  'Report_GetRevenueByMonth',
+  'SystemManage_GetCatalogList',
 ] as const;
 
 export type SettParityAction = (typeof SETT_PARITY_ACTIONS)[number];
