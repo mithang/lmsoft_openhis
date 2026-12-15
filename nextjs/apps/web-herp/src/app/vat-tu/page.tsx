@@ -1,40 +1,33 @@
 import { Shell } from '@/components/Shell';
-import { BlockedPanel } from '@/components/BlockedPanel';
-import { BlockedActionForm } from '@/components/BlockedActionForm';
+import { HerpGridView } from '@/components/HerpViews';
 import { requireOperator } from '@/lib/require-operator';
 
 export const dynamic = 'force-dynamic';
 
-/**
- * /vat-tu — Danh mục vật tư.
- * Gốc .NET: xem ROUTE-INVENTORY.md.
- */
-export default async function VatTuPage() {
+/** vat-tu — Danh mục vật tư (dot-146: dữ liệu thật qua Herp.API bọc logic gốc). */
+export default async function Page() {
   const operator = await requireOperator();
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
-      <h1 className="text-2xl font-bold text-slate-900">Danh mục vật tư</h1>
-      <p className="mt-1 text-sm text-slate-600">
-        Danh mục vật tư y tế: tra cứu, thêm/sửa/xóa vật tư, kiểm tra trùng mã (CheckProductCode), xem chi tiết và đơn vị đi kèm.
-      </p>
-      <BlockedPanel
-        kind="BLOCKED-NO-API"
-        title="Chưa tải được dữ liệu"
-        endpoint="ProductController.GetProductGridJson / SubmitForm / GetProductCode (HerpDb wz_product)"
-        unlock="Chạy lại Herp Web 5236 (quyết RAM/shed) hoặc thêm endpoint tương ứng vào Herp.API 5336."
-      />
-      <BlockedActionForm
-        hint='Form dưới đây thể hiện đúng các trường lọc gốc. Bấm “Tìm vật tư” khi chưa mở khóa sẽ chỉ hiện trạng thái chặn — không trả danh sách giả.'
-        fields={[
-          { name: 'productCode', label: 'Mã vật tư (productCode)', placeholder: 'Mã vật tư' },
-          { name: 'py', label: 'Mã tra nhanh (py)', placeholder: 'Mã tra nhanh' },
-          { name: 'type', label: 'Loại vật tư (type)', placeholder: 'Mã loại vật tư' }
-        ]}
-        submitLabel='Tìm vật tư'
-        kind='BLOCKED-NO-API'
-        endpoint='ProductController.GetProductGridJson / SubmitForm / GetProductCode (HerpDb wz_product)'
-        unlock='Chạy lại Herp Web 5236 (quyết RAM/shed) hoặc thêm endpoint tương ứng vào Herp.API 5336.'
-      />
+      <HerpGridView config={{
+        title: 'Danh mục vật tư',
+        description: 'Tra cứu, thêm/sửa/xóa vật tư, kiểm tra trùng mã, xem đơn vị đi kèm — đúng ProductController gốc.',
+        action: 'ProductList',
+        searchFields: [{ name: 'keyWord', label: 'Từ khóa (mã/tên/py)' }, { name: 'lb', label: 'Loại vật tư' }, { name: 'zt', label: 'Trạng thái', type: 'select', options: [{ value: '1', label: 'Đang dùng' }, { value: '0', label: 'Ngừng dùng' }] }],
+        columns: [{ key: 'productCode', label: 'Mã vật tư' }, { key: 'name', label: 'Tên vật tư' }, { key: 'py', label: 'Mã tra nhanh' }, { key: 'gg', label: 'Quy cách' }, { key: 'brand', label: 'Nhãn hiệu' }, { key: 'supplierName', label: 'Nhà cung cấp' }, { key: 'jj', label: 'Giá nhập' }, { key: 'lsj', label: 'Giá bán lẻ' }, { key: 'zt', label: 'Trạng thái' }],
+        submitAction: 'ProductSubmit',
+        formFields: [
+          { name: 'productCode', label: 'Mã vật tư', required: true }, { name: 'name', label: 'Tên vật tư', required: true },
+          { name: 'typeId', label: 'Mã loại vật tư' }, { name: 'py', label: 'Mã tra nhanh (py)' },
+          { name: 'gg', label: 'Quy cách' }, { name: 'brand', label: 'Nhãn hiệu' }, { name: 'zczh', label: 'Số đăng ký' },
+          { name: 'supplierId', label: 'Mã nhà cung cấp' }, { name: 'minUnit', label: 'Đơn vị nhỏ nhất' },
+          { name: 'jj', label: 'Giá nhập', type: 'number' }, { name: 'lsj', label: 'Giá bán lẻ', type: 'number' },
+          { name: 'zt', label: 'Trạng thái (1 dùng / 0 ngừng)' },
+        ],
+        deleteAction: 'ProductDelete',
+        detailAction: 'ProductUnits', detailParam: 'productId',
+        toolbarActions: [{ label: 'Sinh mã vật tư', action: 'ProductCode' }],
+      }} />
     </Shell>
   );
 }

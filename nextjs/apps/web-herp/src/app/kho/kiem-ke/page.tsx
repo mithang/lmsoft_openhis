@@ -1,40 +1,24 @@
 import { Shell } from '@/components/Shell';
-import { BlockedPanel } from '@/components/BlockedPanel';
-import { BlockedActionForm } from '@/components/BlockedActionForm';
+import { HerpGridView } from '@/components/HerpViews';
 import { requireOperator } from '@/lib/require-operator';
 
 export const dynamic = 'force-dynamic';
 
-/**
- * /kho/kiem-ke — Kiểm kê kho.
- * Gốc .NET: xem ROUTE-INVENTORY.md.
- */
-export default async function KiemKePage() {
+/** kho/kiem-ke — Kiểm kê kho (dot-146: dữ liệu thật qua Herp.API bọc logic gốc). */
+export default async function Page() {
   const operator = await requireOperator();
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
-      <h1 className="text-2xl font-bold text-slate-900">Kiểm kê kho</h1>
-      <p className="mt-1 text-sm text-slate-600">
-        Kiểm kê định kỳ: bắt đầu kiểm kê (StartInventory), nhập số lượng thực tế theo lô, lưu và kết thúc kiểm kê (EndInventory).
-      </p>
-      <BlockedPanel
-        kind="BLOCKED-NO-API"
-        title="Chưa tải được dữ liệu"
-        endpoint="StockInventoryController.StartInventory / SaveInventory / EndInventory (HerpDb kc_pd)"
-        unlock="Chạy lại Herp Web 5236 (quyết RAM/shed) hoặc thêm endpoint tương ứng vào Herp.API 5336."
-      />
-      <BlockedActionForm
-        hint='Form dưới đây thể hiện đúng các trường lọc gốc. Bấm “Tìm phiếu kiểm kê” khi chưa mở khóa sẽ chỉ hiện trạng thái chặn — không trả danh sách giả.'
-        fields={[
-          { name: 'pddh', label: 'Số phiếu kiểm kê (pddh)', placeholder: 'Số phiếu kiểm kê' },
-          { name: 'kf', label: 'Kho (kf)', placeholder: 'Mã kho kiểm kê' },
-          { name: 'pc', label: 'Đợt kiểm kê (pc)', placeholder: 'Mã đợt kiểm kê' }
-        ]}
-        submitLabel='Tìm phiếu kiểm kê'
-        kind='BLOCKED-NO-API'
-        endpoint='StockInventoryController.StartInventory / SaveInventory / EndInventory (HerpDb kc_pd)'
-        unlock='Chạy lại Herp Web 5236 (quyết RAM/shed) hoặc thêm endpoint tương ứng vào Herp.API 5336.'
-      />
+      <HerpGridView config={{
+        title: 'Kiểm kê kho', description: 'Bắt đầu/lưu/hủy/kết thúc kiểm kê, truy vấn phiếu kiểm kê — đúng StockInventoryController gốc.',
+        action: 'InventoryQueryList',
+        searchFields: [{ name: 'warehouseId', label: 'ID kho' }, { name: 'kssj', label: 'Từ ngày', type: 'date' }, { name: 'jssj', label: 'Đến ngày', type: 'date' }],
+        toolbarActions: [{ label: 'Ngày kiểm kê', action: 'InventoryDates' }, { label: 'Bắt đầu kiểm kê', action: 'StartInventory', confirm: 'Bắt đầu đợt kiểm kê mới?' }],
+        rowActions: [
+          { label: 'Hủy kiểm kê', action: 'CancelInventory', params: { pdId: 'pdId' }, confirm: 'Hủy phiếu kiểm kê này?' },
+          { label: 'Kết thúc kiểm kê', action: 'EndInventory', params: { pdId: 'pdId', autoCarryDown: '=0' }, confirm: 'Kết thúc kiểm kê?' },
+        ],
+      }} />
     </Shell>
   );
 }

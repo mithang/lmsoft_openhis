@@ -1,50 +1,35 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { z } from 'zod';
-import { getSession, SESSION_COOKIE } from '@/lib/session';
-import { blockKindExplainer, findBlocked } from '@/lib/blocked';
+import { callHerp } from '@/lib/herp-api';
+import { herpContextFromSession, herpResultCount } from '@/lib/herp-bff';
 
 /**
- * GET /api/herp/stock — tồn kho vật tư (kf_kcxx).
- *
- * TRẠNG THÁI THẬT: BLOCKED-NO-API. Đường duy nhất là Herp Web .NET 5236
- * `StorageController.WarehouseStorageQuery / GetWarehouseStorage` đọc thẳng
- * DB NewtouchHIS_herp qua StorageManageDmnService — Herp.API 5336 không có
- * endpoint tồn kho nào. BFF trả 503 + lý do chặn thay vì danh sách giả.
- * Route tồn tại để trang /kho/ton-kho submit form lọc và nhận đúng trạng thái
- * chặn (không nút chết, không thành công giả).
- *
- * Tham số đúng QueryRequest của WarehouseStorageQuery: kf (kho), productCode
- * (mã vật tư), ksrq/jsrq (khoảng ngày).
+ * GET /api/herp/stock — tồn kho vật tư thật qua Herp.API WarehouseStorage
+ * (dot-146, bọc StorageController.GetWarehouseStorage gốc). Tham số:
+ * kf/warehouseId, keyWord/productCode, page, rows.
  */
-const QuerySchema = z.object({
-  kf: z.string().optional(),
-  productCode: z.string().optional(),
-  ksrq: z.string().optional(),
-  jsrq: z.string().optional(),
-});
-
 export async function GET(req: NextRequest) {
-  if (!getSession(req.cookies.get(SESSION_COOKIE)?.value)) {
+  const ctx = herpContextFromSession(req);
+  if (!ctx) {
     return NextResponse.json({ ok: false, error: 'Phiên đăng nhập không hợp lệ' }, { status: 401 });
   }
   const sp = req.nextUrl.searchParams;
-  QuerySchema.parse({
-    kf: sp.get('kf') ?? undefined,
-    productCode: sp.get('productCode') ?? undefined,
-    ksrq: sp.get('ksrq') ?? undefined,
-    jsrq: sp.get('jsrq') ?? undefined,
-  });
-  const blocked = findBlocked('herp-stock');
-  return NextResponse.json(
-    {
-      ok: false,
-      blocked: true,
-      kind: 'BLOCKED-NO-API',
-      error: 'Chưa có đường API — chờ chạy lại dịch vụ .NET hoặc thêm endpoint (BLOCKED-NO-API)',
-      detail: blockKindExplainer('BLOCKED-NO-API'),
-      endpoint: blocked?.endpoint ?? '',
-      unlock: blocked?.unlock ?? '',
-    },
-    { status: 503 },
-  );
+  try {
+    const data = await callHerp(
+      'WarehouseStorage',
+      {
+        warehouseId: sp.get('warehouseId') ?? sp.get('kf') ?? '',
+        keyWord: sp.get('keyWord') ?? sp.get('productCode') ?? '',
+        page: Math.max(1, Number(sp.get('page') ?? '1') || 1),
+        rows: Math.min(500, Math.max(1, Number(sp.get('rows') ?? '20') || 20)),
+      },
+      ctx,
+      'paged',
+    );
+    return NextResponse.json({ ok: true, data, count: herpResultCount(data) });
+  } catch (e) {
+    return NextResponse.json(
+      { ok: false, error: e instanceof Error ? e.message : 'Không gọi được Herp.API' },
+      { status: 502 },
+    );
+  }
 }

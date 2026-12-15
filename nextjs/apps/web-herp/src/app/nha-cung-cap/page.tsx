@@ -1,39 +1,23 @@
 import { Shell } from '@/components/Shell';
-import { BlockedPanel } from '@/components/BlockedPanel';
-import { BlockedActionForm } from '@/components/BlockedActionForm';
+import { HerpGridView } from '@/components/HerpViews';
 import { requireOperator } from '@/lib/require-operator';
 
 export const dynamic = 'force-dynamic';
 
-/**
- * /nha-cung-cap — Nhà cung cấp.
- * Gốc .NET: xem ROUTE-INVENTORY.md.
- */
-export default async function NhaCungCapPage() {
+/** nha-cung-cap — Nhà cung cấp (dot-146: dữ liệu thật qua Herp.API bọc logic gốc). */
+export default async function Page() {
   const operator = await requireOperator();
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
-      <h1 className="text-2xl font-bold text-slate-900">Nhà cung cấp</h1>
-      <p className="mt-1 text-sm text-slate-600">
-        Nhà cung cấp vật tư: tra cứu, thêm/sửa/xóa, quản lý người liên hệ, xem nhà sản xuất đi kèm.
-      </p>
-      <BlockedPanel
-        kind="BLOCKED-NO-API"
-        title="Chưa tải được dữ liệu"
-        endpoint="SupplierController.GetSupplierGridJson / SubmitForm / SubmitContacts (HerpDb gys_supplier)"
-        unlock="Chạy lại Herp Web 5236 (quyết RAM/shed) hoặc thêm endpoint tương ứng vào Herp.API 5336."
-      />
-      <BlockedActionForm
-        hint='Form dưới đây thể hiện đúng các trường lọc gốc. Bấm “Tìm nhà cung cấp” khi chưa mở khóa sẽ chỉ hiện trạng thái chặn — không trả danh sách giả.'
-        fields={[
-          { name: 'gysCode', label: 'Mã NCC (gysCode)', placeholder: 'Mã nhà cung cấp' },
-          { name: 'gysName', label: 'Tên NCC (gysName)', placeholder: 'Tên nhà cung cấp' }
-        ]}
-        submitLabel='Tìm nhà cung cấp'
-        kind='BLOCKED-NO-API'
-        endpoint='SupplierController.GetSupplierGridJson / SubmitForm / SubmitContacts (HerpDb gys_supplier)'
-        unlock='Chạy lại Herp Web 5236 (quyết RAM/shed) hoặc thêm endpoint tương ứng vào Herp.API 5336.'
-      />
+      <HerpGridView config={{
+        title: 'Nhà cung cấp', description: 'Nhà cung cấp vật tư, người liên hệ — đúng SupplierController gốc.',
+        action: 'SupplierList', searchFields: [{ name: 'keyWord', label: 'Từ khóa (mã/tên/py)' }],
+        columns: [{ key: 'name', label: 'Tên nhà cung cấp' }, { key: 'py', label: 'Mã tra nhanh' }, { key: 'address', label: 'Địa chỉ' }, { key: 'tel', label: 'Điện thoại' }, { key: 'khh', label: 'Ngân hàng' }, { key: 'zt', label: 'Trạng thái' }],
+        submitAction: 'SupplierSubmit',
+        formFields: [{ name: 'name', label: 'Tên nhà cung cấp', required: true }, { name: 'py', label: 'Mã tra nhanh' }, { name: 'supplierType', label: 'Loại nhà cung cấp' }, { name: 'address', label: 'Địa chỉ' }, { name: 'tel', label: 'Điện thoại' }, { name: 'fax', label: 'Fax' }, { name: 'khh', label: 'Ngân hàng' }, { name: 'khhzh', label: 'Số tài khoản' }, { name: 'sh', label: 'Mã số thuế' }, { name: 'zt', label: 'Trạng thái (1/0)' }],
+        deleteAction: 'SupplierDelete',
+        detailAction: 'SupplierContacts', detailParam: 'id',
+      }} />
     </Shell>
   );
 }

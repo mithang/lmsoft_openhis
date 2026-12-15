@@ -1,39 +1,23 @@
 import { Shell } from '@/components/Shell';
-import { BlockedPanel } from '@/components/BlockedPanel';
-import { BlockedActionForm } from '@/components/BlockedActionForm';
+import { HerpGridView } from '@/components/HerpViews';
 import { requireOperator } from '@/lib/require-operator';
 
 export const dynamic = 'force-dynamic';
 
-/**
- * /kho-hang — Kho hàng.
- * Gốc .NET: xem ROUTE-INVENTORY.md.
- */
-export default async function KhoHangPage() {
+/** kho-hang — Kho hàng (dot-146: dữ liệu thật qua Herp.API bọc logic gốc). */
+export default async function Page() {
   const operator = await requireOperator();
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
-      <h1 className="text-2xl font-bold text-slate-900">Kho hàng</h1>
-      <p className="mt-1 text-sm text-slate-600">
-        Danh mục kho hàng: tra cứu, thêm/sửa/xóa kho, đồng bộ vật tư vào kho (SynceProduct), xem vật tư trong kho và đơn vị theo kho.
-      </p>
-      <BlockedPanel
-        kind="BLOCKED-NO-API"
-        title="Chưa tải được dữ liệu"
-        endpoint="WarehouseController.GetWarehouseGridJson / SubmitForm / SynceProduct / WarehouseProductQuery (HerpDb kf_warehouse)"
-        unlock="Chạy lại Herp Web 5236 (quyết RAM/shed) hoặc thêm endpoint tương ứng vào Herp.API 5336."
-      />
-      <BlockedActionForm
-        hint='Form dưới đây thể hiện đúng các trường lọc gốc. Bấm “Tìm kho hàng” khi chưa mở khóa sẽ chỉ hiện trạng thái chặn — không trả danh sách giả.'
-        fields={[
-          { name: 'kf', label: 'Mã kho (kf)', placeholder: 'Mã kho hàng' },
-          { name: 'kfName', label: 'Tên kho (kfName)', placeholder: 'Tên kho hàng' }
-        ]}
-        submitLabel='Tìm kho hàng'
-        kind='BLOCKED-NO-API'
-        endpoint='WarehouseController.GetWarehouseGridJson / SubmitForm / SynceProduct / WarehouseProductQuery (HerpDb kf_warehouse)'
-        unlock='Chạy lại Herp Web 5236 (quyết RAM/shed) hoặc thêm endpoint tương ứng vào Herp.API 5336.'
-      />
+      <HerpGridView config={{
+        title: 'Kho hàng', description: 'Kho, đồng bộ vật tư kho, vật tư theo kho — đúng WarehouseController gốc.',
+        action: 'WarehouseList', paged: false, searchFields: [{ name: 'keyWord', label: 'Từ khóa' }],
+        columns: [{ key: 'name', label: 'Tên kho' }, { key: 'py', label: 'Mã tra nhanh' }, { key: 'address', label: 'Địa chỉ' }, { key: 'level', label: 'Cấp kho' }, { key: 'zt', label: 'Trạng thái' }],
+        submitAction: 'WarehouseSubmit',
+        formFields: [{ name: 'name', label: 'Tên kho', required: true }, { name: 'py', label: 'Mã tra nhanh' }, { name: 'address', label: 'Địa chỉ' }, { name: 'level', label: 'Cấp kho' }, { name: 'parentId', label: 'ID kho cha' }, { name: 'remark', label: 'Ghi chú' }, { name: 'zt', label: 'Trạng thái (1/0)' }],
+        deleteAction: 'WarehouseDelete',
+        detailAction: 'WarehouseProducts', detailParam: 'warehouseId',
+      }} />
     </Shell>
   );
 }
