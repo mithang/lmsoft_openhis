@@ -1,4 +1,4 @@
-﻿using Mapster;
+using Mapster;
 using NewtouchHIS.Base.Domain.Entity;
 using NewtouchHIS.Base.Domain.EnumExtend;
 using NewtouchHIS.Base.Domain.IDomainService;
@@ -29,6 +29,13 @@ namespace NewtouchHIS.Base.DomainService.SysManage
         {
             _roleDmn = roleDmn;
             base.Context = SqlSugarDbContext.Db.GetConnection(_mainDB);
+        }
+
+        /// <summary>dot-142: ép DB đích cho host khác MainDB cấu hình (SSO admin qua BaseAPI phải đọc/ghi UnionDb như SSO web).</summary>
+        public void UseDb(string db)
+        {
+            _mainDB = db;
+            base.Context = SqlSugarDbContext.Db.GetConnection(db);
         }
 
         public async Task<SysModuleEntity?> GetEntity(string id)
@@ -236,7 +243,10 @@ namespace NewtouchHIS.Base.DomainService.SysManage
                 if (string.IsNullOrWhiteSpace(ety.ParentId))
                 {
                     var child = await GetByWhere(p => p.ParentId == ety.Id);
-                    if (child != null)
+                    // dot-142: menu không có cấp con thì child rỗng và
+                    // UpdateRangeAsync([]) trả false khiến xóa báo thất bại
+                    // dù menu đã xóa mềm xong. Chỉ cập nhật khi có con.
+                    if (child != null && child.Count > 0)
                     {
                         child.ForEach(p =>
                         {

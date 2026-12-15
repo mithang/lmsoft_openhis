@@ -1,7 +1,8 @@
 'use client';
 
 import Link from 'next/link';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { btnCls, btnGhostCls, inputCls, labelCls, ssoAdmin } from '@/lib/sso-admin-client';
 import { AppTable } from '@his-next/ui-web';
 import { authTypeLabel, type RegApp } from '@/lib/reg-apps';
 
@@ -18,6 +19,44 @@ export function AppsClient({ apps }: { apps: RegApp[] }) {
   const [query, setQuery] = useState('');
   const [page, setPage] = useState(1);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  // dot-142: cây tổ chức (Common/GetOrgTreeSelectJson) + thêm/xóa ứng dụng
+  // (Manage AppManage/AddApplication|DelApplication).
+  const [orgTree, setOrgTree] = useState<Array<{ id: string; text: string; children?: Array<{ id: string; text: string }> }>>([]);
+  const [appForm, setAppForm] = useState({ appId: '', appName: '', domain: '', host: '', authType: 1 });
+  const [appMsg, setAppMsg] = useState<string | null>(null);
+  const [appError, setAppError] = useState<string | null>(null);
+  const [appBusy, setAppBusy] = useState(false);
+
+  useEffect(() => {
+    ssoAdmin<typeof orgTree>('GetOrgTreeSelectJson', {})
+      .then((raw) => setOrgTree(raw ?? []))
+      .catch(() => setOrgTree([]));
+  }, []);
+
+  async function addApp() {
+    setAppBusy(true); setAppMsg(null); setAppError(null);
+    try {
+      await ssoAdmin('AddApplication', { ...appForm });
+      setAppMsg(`Đã thêm ứng dụng ${appForm.appName} (${appForm.appId}) — tải lại trang để thấy trong danh sách`);
+      setAppForm({ appId: '', appName: '', domain: '', host: '', authType: 1 });
+    } catch (e) {
+      setAppError(e instanceof Error ? e.message : 'Thêm ứng dụng thất bại');
+    } finally { setAppBusy(false); }
+  }
+
+  async function delApp(app: RegApp) {
+    if (!window.confirm(`Xóa ứng dụng “${app.appName}” (${app.appId})?`)) return;
+    setAppBusy(true); setAppMsg(null); setAppError(null);
+    try {
+      await ssoAdmin('DelApplication', {
+        appId: app.appId, appName: app.appName, authId: app.authId ?? '', authType: app.authType ?? 1,
+      });
+      setAppMsg(`Đã xóa ứng dụng ${app.appName} (${app.appId}) — tải lại trang để cập nhật danh sách`);
+      setSelectedId(null);
+    } catch (e) {
+      setAppError(e instanceof Error ? e.message : 'Xóa ứng dụng thất bại');
+    } finally { setAppBusy(false); }
+  }
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -166,9 +205,63 @@ export function AppsClient({ apps }: { apps: RegApp[] }) {
 
       <p className="mt-4 text-sm text-slate-600">
         Nguồn: BaseAPI <code>POST api/system/GetRegAppList</code> qua BFF bằng JWT theo người dùng đã đăng
-        nhập. Danh sách chỉ gồm ứng dụng đang hoạt động. Thêm/sửa/xóa ứng dụng và dòng friend là thao
-        tác ghi — chưa mở, chờ quyết riêng.
+        nhập. Danh sách chỉ gồm ứng dụng đang hoạt động.
       </p>
+
+      <section aria-label="Cây tổ chức" className="mt-6" data-testid="org-tree">
+        <h2 className="text-lg font-semibold text-slate-900">Cây tổ chức</h2>
+        {orgTree.length > 0 ? (
+          <ul className="mt-2 space-y-1 text-sm text-slate-800">
+            {orgTree.map((o) => (
+              <li key={o.id}>
+                {o.text}
+                {o.children && o.children.length > 0 ? (
+                  <ul className="ml-6 list-disc">
+                    {o.children.map((c) => <li key={c.id}>{c.text}</li>)}
+                  </ul>
+                ) : null}
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="mt-2 text-sm text-slate-600">Chưa tải được cây tổ chức.</p>
+        )}
+      </section>
+
+      <section aria-label="Thêm ứng dụng" className="mt-6 rounded-md border border-slate-200 bg-slate-50 p-4" data-testid="app-write">
+        <h2 className="text-lg font-semibold text-slate-900">Thêm ứng dụng đăng ký</h2>
+        {appMsg ? <p className="mt-2 rounded-md border border-teal-300 bg-teal-50 px-3 py-2 text-sm text-teal-900" data-testid="app-msg">{appMsg}</p> : null}
+        {appError ? <p className="mt-2 rounded-md border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-900" data-testid="app-error">{appError}</p> : null}
+        <form className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2" onSubmit={(e) => { e.preventDefault(); void addApp(); }}>
+          <label className={labelCls}>AppId
+            <input data-testid="app-new-id" className={inputCls} required value={appForm.appId} onChange={(e) => setAppForm({ ...appForm, appId: e.target.value })} placeholder="Ví dụ: HIS.Demo" />
+          </label>
+          <label className={labelCls}>Tên ứng dụng
+            <input data-testid="app-new-name" className={inputCls} required value={appForm.appName} onChange={(e) => setAppForm({ ...appForm, appName: e.target.value })} />
+          </label>
+          <label className={labelCls}>Tên miền (Domain)
+            <input data-testid="app-new-domain" className={inputCls} value={appForm.domain} onChange={(e) => setAppForm({ ...appForm, domain: e.target.value })} />
+          </label>
+          <label className={labelCls}>Host
+            <input data-testid="app-new-host" className={inputCls} value={appForm.host} onChange={(e) => setAppForm({ ...appForm, host: e.target.value })} />
+          </label>
+          <label className={labelCls}>Loại cấp quyền (AuthType)
+            <select data-testid="app-new-authtype" className={inputCls} value={appForm.authType} onChange={(e) => setAppForm({ ...appForm, authType: Number(e.target.value) })}>
+              <option value={1}>Web (1)</option>
+              <option value={2}>WebApi (2)</option>
+            </select>
+          </label>
+          <div className="flex items-end">
+            <button type="submit" className={btnCls} disabled={appBusy} data-testid="app-add">Thêm ứng dụng</button>
+          </div>
+        </form>
+        {selected ? (
+          <button type="button" className={`${btnGhostCls} mt-4`} disabled={appBusy}
+            data-testid={`app-delete-${selected.appId}`} onClick={() => void delApp(selected)}>
+            Xóa ứng dụng đang xem: {selected.appName} ({selected.appId})
+          </button>
+        ) : null}
+      </section>
     </div>
   );
 }

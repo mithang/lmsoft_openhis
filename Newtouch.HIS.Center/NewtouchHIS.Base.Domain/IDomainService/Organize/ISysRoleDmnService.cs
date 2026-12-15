@@ -1,4 +1,4 @@
-﻿using NewtouchHIS.Base.Domain.Entity;
+using NewtouchHIS.Base.Domain.Entity;
 using NewtouchHIS.Base.Domain.Entity.SysManage;
 using NewtouchHIS.Base.Domain.ValueObjects;
 using NewtouchHIS.Lib.Base;
@@ -8,6 +8,8 @@ namespace NewtouchHIS.Base.Domain.Organize
 {
     public interface ISysRoleDmnService : IScopedDependency
     {
+        /// <summary>dot-142: ép DB đích (SSO web MainDB=UnionDb, BaseAPI MainDB=BaseDb).</summary>
+        void UseDb(string db);
         /// <summary>
         /// Lấy danh sách vai trò người dùng đã được ủy quyền
         /// </summary>

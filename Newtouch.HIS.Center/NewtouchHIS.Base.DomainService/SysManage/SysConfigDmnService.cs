@@ -1,4 +1,4 @@
-﻿using Mapster;
+using Mapster;
 using NewtouchHIS.Base.Domain.Entity;
 using NewtouchHIS.Base.Domain.Entity.SysManage;
 using NewtouchHIS.Base.Domain.EnumExtend;
@@ -32,6 +32,13 @@ namespace NewtouchHIS.Base.DomainService.SysManage
         {
             _roleDmn = roleDmn;
             base.Context = SqlSugarDbContext.Db.GetConnection(_mainDB);
+        }
+
+        /// <summary>dot-142: ép DB đích cho host khác MainDB cấu hình (SSO admin qua BaseAPI phải đọc/ghi UnionDb như SSO web).</summary>
+        public void UseDb(string db)
+        {
+            _mainDB = db;
+            base.Context = SqlSugarDbContext.Db.GetConnection(db);
         }
         /// <summary>
         /// Danh sách menu(Chỉ quản trị viên được xem)

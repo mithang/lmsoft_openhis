@@ -122,3 +122,75 @@ export async function getAppDetail(appId: string, operator: OperatorModel): Prom
   if (!app.appId) throw new ApiError('Không tìm thấy ứng dụng đích', { code: 40004, status: 200 });
   return app;
 }
+
+/**
+ * dot-142 — Thêm/xóa ứng dụng đăng ký qua WebAPI.Manage
+ * `POST api/AppManage/AddApplication|DelApplication` (endpoint sẵn có,
+ * AppManageController bọc IAppManageDmnService.AddAuthApp/DelAuthApp).
+ * Envelope AppId = His.NextJS (caller), Data = AuthAppVO. Response
+ * AddApplication là SysAuthAppEntity — chỉ trả field an toàn, không secret.
+ */
+export interface AppWriteInput {
+  appId: string;
+  appName: string;
+  domain?: string;
+  host?: string;
+  authType?: number;
+  authId?: string;
+}
+
+const AppWriteResultSchema = z
+  .object({
+    AuthId: z.string().nullable().optional(),
+    AppId: z.string().nullable().optional(),
+    AppName: z.string().nullable().optional(),
+    authId: z.string().nullable().optional(),
+    appId: z.string().nullable().optional(),
+    appName: z.string().nullable().optional(),
+  })
+  .passthrough();
+
+export async function addApplication(app: AppWriteInput, operator: OperatorModel) {
+  if (!app.appId.trim() || !app.appName.trim()) {
+    throw new Error('Id ứng dụng và tên ứng dụng không được để trống');
+  }
+  const organizeId = operator.topOrganizeId ?? DEMO_ORGANIZE_ID;
+  const token = await getAppToken();
+  const raw = await manageClient().post(
+    '/api/AppManage/AddApplication',
+    manageEnvelope(
+      {
+        AppId: app.appId.trim(),
+        AppName: app.appName.trim(),
+        Domain: app.domain ?? '',
+        Host: app.host ?? '',
+        AuthType: app.authType ?? 1,
+      },
+      organizeId,
+    ),
+    AppWriteResultSchema,
+    { headers: { Authorization: `Bearer ${token}` } },
+  );
+  return { authId: raw.AuthId ?? raw.authId ?? null, appId: raw.AppId ?? raw.appId ?? app.appId, appName: raw.AppName ?? raw.appName ?? app.appName };
+}
+
+export async function delApplication(app: AppWriteInput, operator: OperatorModel) {
+  if (!app.appId.trim()) throw new Error('Thiếu AppId cần xóa');
+  const organizeId = operator.topOrganizeId ?? DEMO_ORGANIZE_ID;
+  const token = await getAppToken();
+  const raw = await manageClient().post(
+    '/api/AppManage/DelApplication',
+    manageEnvelope(
+      {
+        AuthId: app.authId ?? '',
+        AppId: app.appId.trim(),
+        AppName: app.appName ?? '',
+        AuthType: app.authType ?? 1,
+      },
+      organizeId,
+    ),
+    z.unknown(),
+    { headers: { Authorization: `Bearer ${token}` } },
+  );
+  return { deleted: raw !== false, appId: app.appId };
+}

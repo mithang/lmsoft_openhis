@@ -26,6 +26,13 @@ namespace NewtouchHIS.Base.DomainService
             base.Context = SqlSugarDbContext.Db.GetConnection(_mainDB);
         }
 
+        /// <summary>dot-142: ép DB đích cho host khác MainDB cấu hình (SSO admin qua BaseAPI phải đọc/ghi UnionDb như SSO web).</summary>
+        public void UseDb(string db)
+        {
+            _mainDB = db;
+            base.Context = SqlSugarDbContext.Db.GetConnection(db);
+        }
+
         public async Task<List<SysRoleEntity>> GetUserRoleList(string userId, string orgId)
         {
             var baseUserRole = await GetByWhere<SysUserRoleEntity>(p => p.UserId == userId && p.zt == "1");

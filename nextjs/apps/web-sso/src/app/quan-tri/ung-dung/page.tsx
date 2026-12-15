@@ -11,7 +11,8 @@ export const dynamic = 'force-dynamic';
  * ĐÃ MỞ KHÓA ở dot-53 (#58): BFF gọi BaseAPI POST api/system/GetRegAppList
  * bằng JWT theo user thật (AuthCenter GetUserToken, caller His.NextJS).
  * Bảng thật 12 app (demo) + tìm kiếm theo tên/AppId + phân trang client-side
- * + xem chi tiết 1 app. Chỉ đọc — không nút sửa/xóa (ghi, chờ quyết riêng).
+ * + xem chi tiết 1 app. dot-142: thêm cây tổ chức (GetOrgTreeSelectJson) +
+ * thêm/xóa ứng dụng qua Manage AppManage/AddApplication|DelApplication.
  */
 export default async function RegAppsPage() {
   const operator = await requireOperator();

@@ -1,46 +1,41 @@
 import { Shell } from '@/components/Shell';
-import { BlockedPanel } from '@/components/BlockedPanel';
-import { BlockedActionForm } from '@/components/BlockedActionForm';
 import { requireOperator } from '@/lib/require-operator';
+import { callSsoAdmin, normalizeShortcutMenu } from '@/lib/sso-admin';
+import { WorkspaceClient } from './WorkspaceClient';
 
 export const dynamic = 'force-dynamic';
 
 /**
- * /workspace — Bàn làm việc (Home/WorkSpace .NET).
- * Gốc: trang truy cập nhanh (menu phím tắt, có thể ghim/bỏ ghim) + chọn vai trò /
- * vị trí đăng nhập (thu ngân / bác sĩ / điều dưỡng) + thống kê theo vai trò
- * (số lượt khám, tiền thu, giường...). Tất cả dữ liệu qua domain service của
- * SSO Web .NET 5208 (IShortcutMenuDmnService, ISysUserStaffDutyDmnService) —
- * không có endpoint API cho BFF nên BLOCKED-NO-API. Form dưới đây có đúng
- * trường gốc (dutycode, tjrq) nhưng submit chỉ hiện trạng thái chặn thật.
+ * /workspace — Bàn làm việc (Home/WorkSpace .NET), dot-142 đóng giống gốc:
+ * menu phím tắt (GetShortcutMenuList/SaveShortcutMenu), vị trí đăng nhập
+ * (GetUserDutyList), thống kê theo vai trò (GetDutyTotalList) qua BaseAPI
+ * api/ssoadmin bọc IShortcutMenuDmnService/ISysUserStaffDutyDmnService gốc.
  */
 export default async function WorkspacePage() {
   const operator = await requireOperator();
+  const [shortcutRes, dutyRes] = await Promise.allSettled([
+    callSsoAdmin<unknown[]>(operator, 'GetShortcutMenuList', {}),
+    callSsoAdmin<Array<{ id: string; text: string }>>(operator, 'GetUserDutyList', {}),
+  ]);
+  const shortcuts = shortcutRes.status === 'fulfilled' ? (shortcutRes.value ?? []).map(normalizeShortcutMenu) : [];
+  const duties = dutyRes.status === 'fulfilled' ? dutyRes.value ?? [] : [];
+  const loadError = [shortcutRes, dutyRes]
+    .filter((r) => r.status === 'rejected')
+    .map((r) => String((r as PromiseRejectedResult).reason))
+    .join(' | ');
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Bàn làm việc</h1>
       <p className="mt-1 text-sm text-slate-600">
-        Truy cập nhanh + thống kê theo vai trò đăng nhập (thu ngân / bác sĩ / điều dưỡng).
-        Chọn vai trò rồi xem thống kê của ngày — dữ liệu lấy từ domain service của SSO Web .NET,
-        chưa có đường API cho portal này.
+        Truy cập nhanh + thống kê theo vai trò đăng nhập (thu ngân / bác sĩ / điều dưỡng) —
+        dữ liệu thật từ domain service gốc của SSO qua BaseAPI.
       </p>
-      <BlockedPanel
-        kind="BLOCKED-NO-API"
-        title="Chưa tải được menu phím tắt"
-        endpoint="Home/GetShortcutMenuList + SaveShortcutMenu (domain service SSO Web 5208)"
-        unlock="Cần thêm endpoint (BaseAPI hoặc API riêng) cho menu phím tắt, hoặc giữ bàn làm việc ở bản .NET."
-      />
-      <BlockedActionForm
-        fields={[
-          { name: 'dutycode', label: 'Vai trò / vị trí (tollman = thu ngân, Doctor = bác sĩ, Nurse = điều dưỡng)', placeholder: 'Doctor' },
-          { name: 'tjrq', label: 'Ngày thống kê (tjrq)', type: 'date' },
-        ]}
-        submitLabel="Xem thống kê theo vai trò"
-        kind="BLOCKED-NO-API"
-        endpoint="Home/GetUserDutyList + GetDutyTotalList (domain service SSO Web 5208)"
-        unlock="Cần thêm endpoint cho thống kê theo vai trò, hoặc giữ ở bản .NET."
-        hint="Ghim menu phím tắt (SaveShortcutMenu) cũng dùng chung đường domain service này — chưa lưu được ở portal mới."
-      />
+      {loadError ? (
+        <p className="mt-4 rounded-md border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-900" data-testid="workspace-load-error">
+          Không tải được dữ liệu bàn làm việc: {loadError}
+        </p>
+      ) : null}
+      <WorkspaceClient initialShortcuts={shortcuts} duties={duties} />
     </Shell>
   );
 }
