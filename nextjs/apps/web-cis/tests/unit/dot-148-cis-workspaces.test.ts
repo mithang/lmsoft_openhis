@@ -12,6 +12,15 @@ describe('dot-148 CIS workspaces', () => {
       expect(cfg.note).toContain('gốc');
     }
   });
+  it('dot-161: danh-muc VisitDeptSet + vat-ly-tri-lieu Rehab nối method gốc', () => {
+    expect(CIS_WORKSPACES['danh-muc'].service).toBe('IVisitDeptSetDmnService');
+    expect(CIS_WORKSPACES['danh-muc'].method).toBe('SelectVisitDeptSet');
+    expect(CIS_WORKSPACES['danh-muc'].fields.map((f) => f.name)).toEqual(['keyword']);
+    expect(CIS_WORKSPACES['vat-ly-tri-lieu'].service).toBe('IDoctorserviceDmnService');
+    expect(CIS_WORKSPACES['vat-ly-tri-lieu'].method).toBe('GetSfxmZxksSelectJson');
+    // interface (zyh, kspy): zyh=orgId do BFF tiêm, field tra cứu là kspy
+    expect(CIS_WORKSPACES['vat-ly-tri-lieu'].fields.map((f) => f.name)).toEqual(['kspy']);
+  });
   it('PatientList/MedicalRecord hết stub', () => {
     expect(CIS_WORKSPACES['danh-sach-benh-nhan'].method).toBe('GetPatientVisitList');
     expect(CIS_WORKSPACES['kham-benh'].service).toBe('ITreatmentDmnService');

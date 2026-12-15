@@ -1,7 +1,6 @@
 import { Shell } from '@/components/Shell';
 import { CisWorkspace } from '@/components/CisWorkspace';
 import { CisWriteForm } from '@/components/CisWriteForm';
-import { BlockedActionForm } from '@/components/BlockedActionForm';
 import { requireOperator } from '@/lib/require-operator';
 
 export const dynamic = 'force-dynamic';
@@ -16,16 +15,8 @@ export default async function ThucHienYLenhPage() {
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Thực hiện y lệnh</h1>
       <p className="mt-1 text-sm text-slate-600">Thực hiện y lệnh nội trú: xác nhận đã thực hiện, ghi thời gian thực hiện (Vzxsj). Hai helper doOrderExecution / Validatepatryrq là [NonAction], không phải route.</p>
-      <BlockedActionForm
-        fields={[{"name": "zyh", "label": "Số nội trú (zyh)", "type": "text"}]}
-        submitLabel="Tra cứu y lệnh chờ thực hiện"
-        kind="BLOCKED-NO-API"
-        endpoint="DB CIS nội bộ — OrderExecution (chỉ CIS Web 5234 đọc được)"
-        unlock="Chạy lại CIS Web 5234 (quyết RAM/shed) hoặc thêm endpoint khám ngoại trú vào CIS.API 5334."
-        hint="Form nhập đúng tên field gốc .NET; submit chỉ hiển thị trạng thái chặn thật, không gửi dữ liệu đi đâu."
-      />
-          <CisWorkspace slug="thuc-hien-y-lenh" />
-          <CisWriteForm slug="thuc-hien-y-lenh" />
+      <CisWorkspace slug="thuc-hien-y-lenh" />
+      <CisWriteForm slug="thuc-hien-y-lenh" />
     </Shell>
   );
 }

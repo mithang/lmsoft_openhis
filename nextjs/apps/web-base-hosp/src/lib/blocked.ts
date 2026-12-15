@@ -116,13 +116,6 @@ export const BLOCKED_INTEGRATIONS: BlockedIntegration[] = [
       'Cần token HOSP.API qua Auth/GetToken bằng tài khoản dịch vụ svc-nextjs (đường này đã verify sống ở dot-77 cho MedicineSupplier/Query: GetToken kiểm tra credential thật qua BaseAPI CheckPwd, KHÔNG qua Authorized()/xt_accessregistor — chỉ GetTokenbyProxy mới dùng Authorized()).',
   },
   {
-    id: 'visit-num',
-    name: 'Số lượng người khám 12 tháng (biểu đồ trang chủ)',
-    endpoint: 'Home/GetVisitNum → ICommonDmnService.GetVisitNum',
-    kind: 'BLOCKED-NO-API',
-    unlock: NO_API_UNLOCK,
-  },
-  {
     id: 'clients-data',
     name: 'Dữ liệu dùng chung client (từ điển + menu theo vai trò)',
     endpoint: 'ClientsData/GetClientsDataJson (Base HOSP 5233)',

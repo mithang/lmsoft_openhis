@@ -2,7 +2,6 @@ import Link from 'next/link';
 import { Shell } from '@/components/Shell';
 import { CisWorkspace } from '@/components/CisWorkspace';
 import { CisWriteForm } from '@/components/CisWriteForm';
-import { BlockedActionForm } from '@/components/BlockedActionForm';
 import { requireOperator } from '@/lib/require-operator';
 
 export const dynamic = 'force-dynamic';
@@ -11,8 +10,7 @@ export const dynamic = 'force-dynamic';
  * /don-thuoc — Đơn thuốc.
  * Gốc .NET: PrescriptionController (18 action)
  * Tính năng #26 (dot-17): panel tra cứu cách dùng thuốc đặt ở route riêng
- * /tra-cuu-cach-dung-thuoc (không nhét vào form kê đơn đang BLOCKED-NO-API
- * để khỏi phá vỡ form hiện có) — link nổi bật ngay dưới tiêu đề trang này.
+ * /tra-cuu-cach-dung-thuoc (route riêng; form kê đơn thật ở CisWriteForm dot-149 bên dưới) — link nổi bật ngay dưới tiêu đề trang này.
  */
 export default async function DonThuocPage() {
   const operator = await requireOperator();
@@ -33,16 +31,8 @@ export default async function DonThuocPage() {
           Mở tra cứu cách dùng thuốc
         </Link>
       </div>
-      <BlockedActionForm
-        fields={[{"name": "cfh", "label": "Số đơn thuốc (cfh)", "type": "text"}, {"name": "mzh", "label": "Số khám bệnh (mzh)", "type": "text"}, {"name": "xm", "label": "Họ tên bệnh nhân (xm)", "type": "text"}]}
-        submitLabel="Tra cứu đơn thuốc"
-        kind="BLOCKED-NO-API"
-        endpoint="DB CIS nội bộ — Prescription (chỉ CIS Web 5234 đọc được)"
-        unlock="Chạy lại CIS Web 5234 (quyết RAM/shed) hoặc thêm endpoint khám ngoại trú vào CIS.API 5334."
-        hint="Form nhập đúng tên field gốc .NET; submit chỉ hiển thị trạng thái chặn thật, không gửi dữ liệu đi đâu."
-      />
-          <CisWorkspace slug="don-thuoc" />
-          <CisWriteForm slug="don-thuoc" />
+      <CisWorkspace slug="don-thuoc" />
+      <CisWriteForm slug="don-thuoc" />
     </Shell>
   );
 }

@@ -1,7 +1,6 @@
 import { Shell } from '@/components/Shell';
 import { CisWorkspace } from '@/components/CisWorkspace';
 import { CisWriteForm } from '@/components/CisWriteForm';
-import { BlockedActionForm } from '@/components/BlockedActionForm';
 import { requireOperator } from '@/lib/require-operator';
 
 export const dynamic = 'force-dynamic';
@@ -16,16 +15,8 @@ export default async function LichHenPhongKhamPage() {
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Lịch hẹn phòng khám / Hội chẩn</h1>
       <p className="mt-1 text-sm text-slate-600">Lịch hẹn hội chẩn (ClinicApply: GetClinicApplyGridJson, Accept, Back, EnterMetting, yczlEndOpetration) và phòng họp hội chẩn (ClinicMetting — override Index).</p>
-      <BlockedActionForm
-        fields={[{"name": "sqzt", "label": "Trạng thái duyệt (sqzt)", "type": "text"}]}
-        submitLabel="Tra cứu lịch hẹn"
-        kind="BLOCKED-NO-API"
-        endpoint="DB CIS nội bộ — ClinicApply / ClinicMetting (chỉ CIS Web 5234 đọc được)"
-        unlock="Chạy lại CIS Web 5234 (quyết RAM/shed) hoặc thêm endpoint khám ngoại trú vào CIS.API 5334."
-        hint="Form nhập đúng tên field gốc .NET; submit chỉ hiển thị trạng thái chặn thật, không gửi dữ liệu đi đâu."
-      />
-          <CisWorkspace slug="lich-hen-phong-kham" />
-          <CisWriteForm slug="lich-hen-phong-kham" />
+      <CisWorkspace slug="lich-hen-phong-kham" />
+      <CisWriteForm slug="lich-hen-phong-kham" />
     </Shell>
   );
 }

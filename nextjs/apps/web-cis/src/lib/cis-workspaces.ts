@@ -52,4 +52,12 @@ export const CIS_WORKSPACES: Record<string, CisWorkspaceConfig> = {
   'tu-van-dinh-duong': { service: 'IInpatientDietBaseRepo', method: 'GetGridList', fields: [kw], note: 'DietaryAdviceController (NurseManage) gốc' },
   'danh-sach-benh-nhan': { service: 'ITreatmentDmnService', method: 'GetPatientVisitList', fields: [xm], note: 'PatientListController.SelectPatientVisitList gốc' },
   'kham-benh': { service: 'ITreatmentDmnService', method: 'GetPatientVisitList', fields: [xm], note: 'MedicalRecordController lượt khám gốc' },
+  // dot-161: IVisitDeptSetApp chỉ có SubmitForm (ghi); đọc gốc là
+  // IVisitDeptSetDmnService.SelectVisitDeptSet(Pagination, keyword, organizeId)
+  // (DI CIS.API Program.cs:123; VisitDeptSetController.GetVisitDeptDetail cùng service).
+  'danh-muc': { service: 'IVisitDeptSetDmnService', method: 'SelectVisitDeptSet', fields: [{ name: 'keyword', label: 'Từ khóa bác sĩ ra khám (keyword — nhập để tra)' }], note: 'VisitDeptSetController cài đặt bác sĩ ra khám gốc' },
+  // dot-161: interface GetSfxmZxksSelectJson(string zyh, string kspy) — zyh
+  // thực chất là orgId (impl + RehabController truyền OrganizeId), BFF tiêm
+  // OrganizeId vào args.zyh; field tra cứu là kspy (impl: keyword).
+  'vat-ly-tri-lieu': { service: 'IDoctorserviceDmnService', method: 'GetSfxmZxksSelectJson', fields: [{ name: 'kspy', label: 'Từ khóa khoa thực hiện (kspy)' }], note: 'RehabController.GetSfxmZxksSelectJson2 khoa thực hiện gốc' },
 };

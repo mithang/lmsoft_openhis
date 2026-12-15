@@ -25,7 +25,8 @@ System.Globalization.CultureInfo.DefaultThreadCurrentUICulture = vi;
 // ---------------------------------------------------------------------------
 
 
-builder.WebHost.UseUrls("http://127.0.0.1:5333");
+// dot-161: tôn trọng ASPNETCORE_URLS (temp/staging cổng riêng), mặc định prod 5333.
+builder.WebHost.UseUrls(System.Environment.GetEnvironmentVariable("ASPNETCORE_URLS") ?? "http://127.0.0.1:5333");
 
 builder.Services.AddLibLogging();
 

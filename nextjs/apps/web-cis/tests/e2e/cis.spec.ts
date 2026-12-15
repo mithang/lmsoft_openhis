@@ -60,52 +60,54 @@ test.describe('CIS — shell + trạng thái chặn (đã login)', () => {
     await expect(page.getByRole('heading', { name: /Tổng quan — Khám chữa bệnh ngoại trú/i })).toBeVisible();
   });
 
-  test('điều hướng các trang shell đều hiển thị trạng thái chặn đúng', async ({ page }) => {
-    const shells: { href: string; heading: RegExp; kind: string }[] = [
+  test('điều hướng các trang shell: workspace thật, panel chặn chỉ ở mục còn chặn thật (dot-161)', async ({ page }) => {
+    const shells: { href: string; heading: RegExp; kind?: string }[] = [
       { href: '/dang-ky-kham', heading: /Đăng ký khám/, kind: 'BLOCKED-NO-API' },
-      { href: '/danh-sach-benh-nhan', heading: /Danh sách bệnh nhân/, kind: 'BLOCKED-NO-API' },
-      { href: '/kham-benh', heading: /Khám bệnh \(Encounter\)/, kind: 'BLOCKED-NO-API' },
-      { href: '/don-thuoc', heading: /Đơn thuốc/, kind: 'BLOCKED-NO-API' },
-      { href: '/don-thuoc-dien-tu', heading: /Đơn thuốc điện tử/, kind: 'BLOCKED-NO-API' },
-      { href: '/chi-dinh', heading: /Chỉ định \/ Y lệnh/, kind: 'BLOCKED-NO-API' },
-      { href: '/chi-dinh-xet-nghiem', heading: /Chỉ định xét nghiệm \/ CĐHA/, kind: 'BLOCKED-NO-API' },
-      { href: '/chi-dinh-phau-thuat', heading: /Chỉ định phẫu thuật/, kind: 'BLOCKED-NO-API' },
-      { href: '/vat-ly-tri-lieu', heading: /Vật lý trị liệu \/ Phục hồi chức năng/, kind: 'BLOCKED-NO-API' },
-      { href: '/tu-van-dinh-duong', heading: /Tư vấn dinh dưỡng/, kind: 'BLOCKED-NO-API' },
-      { href: '/tra-cuu-ngoai-tru', heading: /Tra cứu ngoại trú/, kind: 'BLOCKED-NO-API' },
-      { href: '/dieu-duong-ngoai-tru', heading: /Điều dưỡng ngoại trú/, kind: 'BLOCKED-NO-API' },
-      { href: '/hang-doi', heading: /Hàng đợi \/ Gọi số khám/, kind: 'BLOCKED-NO-API' },
-      { href: '/truyen-dich', heading: /Truyền dịch \/ Tiêm/, kind: 'BLOCKED-NO-API' },
-      { href: '/nhap-vien', heading: /Nhập viện \/ Vào khu/, kind: 'BLOCKED-NO-API' },
-      { href: '/danh-sach-noi-tru', heading: /Danh sách nội trú/, kind: 'BLOCKED-NO-API' },
-      { href: '/sinh-hieu', heading: /Sinh hiệu nội trú/, kind: 'BLOCKED-NO-API' },
-      { href: '/thuc-hien-y-lenh', heading: /Thực hiện y lệnh/, kind: 'BLOCKED-NO-API' },
-      { href: '/duyet-y-lenh', heading: /Duyệt y lệnh \/ Thử phản ứng/, kind: 'BLOCKED-NO-API' },
-      { href: '/di-ung', heading: /Dị ứng thuốc/, kind: 'BLOCKED-NO-API' },
-      { href: '/chuan-bi-thuoc', heading: /Chuẩn bị thuốc/, kind: 'BLOCKED-NO-API' },
-      { href: '/tra-thuoc-noi-tru', heading: /Trả thuốc nội trú/, kind: 'BLOCKED-NO-API' },
-      { href: '/bao-cao', heading: /Báo cáo khám chữa bệnh/, kind: 'BLOCKED-NO-API' },
-      { href: '/mau-benh-an', heading: /Mẫu bệnh án \/ Mẫu chẩn đoán/, kind: 'BLOCKED-NO-API' },
-      { href: '/mau-don-thuoc', heading: /Mẫu đơn thuốc/, kind: 'BLOCKED-NO-API' },
-      { href: '/mau-chi-dinh', heading: /Mẫu chỉ định \/ Gói dịch vụ/, kind: 'BLOCKED-NO-API' },
-      { href: '/lich-hen-phong-kham', heading: /Lịch hẹn phòng khám \/ Hội chẩn/, kind: 'BLOCKED-NO-API' },
-      { href: '/tu-dien-phu', heading: /Từ điển phụ \/ Bộ phận cơ thể/, kind: 'BLOCKED-NO-API' },
-      { href: '/danh-muc', heading: /Danh mục hệ thống CIS/, kind: 'BLOCKED-NO-API' },
-      { href: '/khoa-phong', heading: /Khoa \/ Phòng/, kind: 'BLOCKED-NO-API' },
-      { href: '/he-thong', heading: /Quản trị hệ thống/, kind: 'BLOCKED-NO-API' },
-      { href: '/kho-khoa', heading: /Kho khoa \/ Vật tư khoa/, kind: 'BLOCKED-NO-API' },
+      { href: '/danh-sach-benh-nhan', heading: /Danh sách bệnh nhân/ },
+      { href: '/kham-benh', heading: /Khám bệnh \(Encounter\)/ },
+      { href: '/don-thuoc', heading: /Đơn thuốc/ },
+      { href: '/don-thuoc-dien-tu', heading: /Đơn thuốc điện tử/ },
+      { href: '/chi-dinh', heading: /Chỉ định \/ Y lệnh/ },
+      { href: '/chi-dinh-xet-nghiem', heading: /Chỉ định xét nghiệm \/ CĐHA/ },
+      { href: '/chi-dinh-phau-thuat', heading: /Chỉ định phẫu thuật/ },
+      { href: '/vat-ly-tri-lieu', heading: /Vật lý trị liệu \/ Phục hồi chức năng/ },
+      { href: '/tu-van-dinh-duong', heading: /Tư vấn dinh dưỡng/ },
+      { href: '/tra-cuu-ngoai-tru', heading: /Tra cứu ngoại trú/ },
+      { href: '/dieu-duong-ngoai-tru', heading: /Điều dưỡng ngoại trú/ },
+      { href: '/hang-doi', heading: /Hàng đợi \/ Gọi số khám/ },
+      { href: '/truyen-dich', heading: /Truyền dịch \/ Tiêm/ },
+      { href: '/nhap-vien', heading: /Nhập viện \/ Vào khu/ },
+      { href: '/danh-sach-noi-tru', heading: /Danh sách đi buồng nội trú/ },
+      { href: '/sinh-hieu', heading: /Sinh hiệu nội trú/ },
+      { href: '/thuc-hien-y-lenh', heading: /Thực hiện y lệnh/ },
+      { href: '/duyet-y-lenh', heading: /Duyệt y lệnh \/ Thử phản ứng/ },
+      { href: '/di-ung', heading: /Dị ứng thuốc/ },
+      { href: '/chuan-bi-thuoc', heading: /Chuẩn bị thuốc/ },
+      { href: '/tra-thuoc-noi-tru', heading: /Trả thuốc nội trú/ },
+      { href: '/bao-cao', heading: /Báo cáo khám chữa bệnh/ },
+      { href: '/mau-benh-an', heading: /Mẫu bệnh án \/ Mẫu chẩn đoán/ },
+      { href: '/mau-don-thuoc', heading: /Mẫu đơn thuốc/ },
+      { href: '/mau-chi-dinh', heading: /Mẫu chỉ định \/ Gói dịch vụ/ },
+      { href: '/lich-hen-phong-kham', heading: /Lịch hẹn phòng khám \/ Hội chẩn/ },
+      { href: '/tu-dien-phu', heading: /Từ điển phụ \/ Bộ phận cơ thể/ },
+      { href: '/danh-muc', heading: /Danh mục nền CIS/ },
+      { href: '/khoa-phong', heading: /Khoa \/ Phòng/ },
+      { href: '/he-thong', heading: /Quản trị hệ thống/ },
+      { href: '/kho-khoa', heading: /Kho khoa \/ Vật tư khoa/ },
       { href: '/in-an', heading: /In ấn điều trị/, kind: 'BLOCKED-NO-API' },
-      { href: '/quan-ly-giuong', heading: /Quản lý giường \/ Mức phí giường/, kind: 'BLOCKED-NO-API' },
-      { href: '/tu-van-benh-nhan', heading: /Tư vấn bệnh nhân ngoại trú/, kind: 'BLOCKED-NO-API' },
-      { href: '/hoi-chan', heading: /Hội chẩn/, kind: 'BLOCKED-NO-API' },
+      { href: '/quan-ly-giuong', heading: /Quản lý giường — Khu bệnh/ },
+      { href: '/tu-van-benh-nhan', heading: /Tư vấn bệnh nhân ngoại trú/ },
+      { href: '/hoi-chan', heading: /Hội chẩn/ },
       { href: '/tu-vung-bac-si', heading: /Từ vựng bác sĩ/, kind: 'BLOCKED-NO-API' },
-      { href: '/benh-an-goc', heading: /Bệnh án gốc/, kind: 'BLOCKED-NO-API' },
-      { href: '/nghiep-vu-chinh', heading: /Nghiệp vụ chính/, kind: 'BLOCKED-NO-API' },
+      { href: '/benh-an-goc', heading: /Bệnh án gốc/ },
+      { href: '/nghiep-vu-chinh', heading: /Nghiệp vụ chính/ },
     ];
     for (const s of shells) {
       await page.goto(s.href);
       await expect(page.getByRole('heading', { name: s.heading }).first()).toBeVisible();
-      await expect(page.getByTestId('blocked-panel').first()).toHaveAttribute('data-block-kind', s.kind);
+      if (s.kind) {
+        await expect(page.getByTestId('blocked-panel').first()).toHaveAttribute('data-block-kind', s.kind);
+      }
     }
   });
 
@@ -127,11 +129,10 @@ test.describe('CIS — shell + trạng thái chặn (đã login)', () => {
     await expect(page.getByTestId('blocked-action-result')).toContainText('BLOCKED-JWT');
   });
 
-  test('form lưu y lệnh bị chặn hiện đúng trạng thái, không lưu giả', async ({ page }) => {
+  test('chi-dinh workspace y lệnh thật, không còn form chặn cũ (dot-161)', async ({ page }) => {
     await page.goto('/chi-dinh');
-    await page.getByLabel('Số nội trú (zyh)').fill('00000001');
-    await page.getByRole('button', { name: 'Tra cứu y lệnh' }).click();
-    await expect(page.getByTestId('blocked-action-result')).toContainText('BLOCKED-NO-API');
+    await expect(page.getByText(/Dữ liệu thật từ domain gốc CIS/)).toBeVisible();
+    await expect(page.getByTestId('blocked-panel')).toHaveCount(0);
   });
 
   test('/api/cis/patients khi đã login trả 503 BLOCKED-NO-API', async ({ page, context }) => {

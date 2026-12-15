@@ -118,6 +118,7 @@ namespace Newtouch.HIS.Base.HOSP.API.Controllers
                     resp.code = ResponseResultCode.FAIL;
                     resp.sub_code = ex.Code;
                     resp.sub_msg = ex.Code == "SYS_GET_ORGANIZATIONAL_FAILURE"
+                        || ex.Code == "SYS_GET_TOPORGANIZATIONAL_FAILURE"
                         ? "Không xác định được cơ sở trong phạm vi quyền hiện tại"
                         : (!string.IsNullOrWhiteSpace(ex.Msg) ? ex.Msg : ex.Code);
                     resp.data = null;

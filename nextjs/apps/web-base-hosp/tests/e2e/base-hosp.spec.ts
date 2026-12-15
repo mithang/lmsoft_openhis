@@ -7,8 +7,10 @@ import { expect, test } from '@playwright/test';
  *   (cách dùng thuốc) + banner BLOCKED-JWT + điều hướng các trang shell đều
  *   hiển thị trạng thái chặn đúng.
  * - /api/menu khi đã login -> 200 menu thật theo vai trò (JWT dịch vụ dot-160) hoặc 502 upstream, không menu giả.
- * - /api/clients-data, /api/visit-num, /api/applications, /api/hosp/organize,
+ * - /api/clients-data, /api/applications, /api/hosp/organize,
  *   /api/hosp/staff khi đã login -> 503 BLOCKED-NO-API.
+ * - /api/visit-num khi đã login -> 200 dữ liệu thật 12 tháng (dot-161,
+ *   HOSP.API Home_GetVisitNum) hoặc 502 upstream, không số giả.
  * - /api/hosp/notice GET khi đã login -> 405 (HOSP.API không có endpoint đọc); POST thiếu user/message -> 400.
  * - /api/connection-status khi đã login -> 200, 5 endpoint JWT đều blocked.
  * - /gioi-thieu là trang tĩnh DONE.
@@ -165,7 +167,7 @@ test.describe('Base HOSP — shell + trạng thái chặn (đã login)', () => {
   test('BFF các route NO-API trả 503 BLOCKED-NO-API khi đã login', async ({ page }) => {
     const results = await page.evaluate(async () => {
       const out: { url: string; status: number; kind: string }[] = [];
-      for (const url of ['/api/clients-data', '/api/visit-num', '/api/applications', '/api/hosp/organize', '/api/hosp/staff']) {
+      for (const url of ['/api/clients-data', '/api/applications', '/api/hosp/organize', '/api/hosp/staff']) {
         const r = await fetch(url);
         const j = (await r.json()) as { kind: string };
         out.push({ url, status: r.status, kind: j.kind });
@@ -175,6 +177,20 @@ test.describe('Base HOSP — shell + trạng thái chặn (đã login)', () => {
     for (const r of results) {
       expect(r.status).toBe(503);
       expect(r.kind).toBe('BLOCKED-NO-API');
+    }
+  });
+
+  test('BFF /api/visit-num trả 200 đủ 12 tháng hoặc 502 upstream khi đã login (dot-161)', async ({ page }) => {
+    const { status, json } = await page.evaluate(async () => {
+      const r = await fetch('/api/visit-num');
+      return { status: r.status, json: (await r.json()) as { ok: boolean; data?: { months: unknown[] } } };
+    });
+    if (status === 200) {
+      expect(json.ok).toBe(true);
+      expect(json.data?.months).toHaveLength(12);
+    } else {
+      expect(status).toBe(502);
+      expect(json.ok).toBe(false);
     }
   });
 
