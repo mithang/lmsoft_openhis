@@ -49,6 +49,30 @@ namespace Newtouch.Sett.API.Services
             "DaySettle_SaveOutpatientDaySettle", "DaySettle_SaveInpatientDaySettle", "DaySettle_CancleDaySettleInfo",
             "Report_GetRevenueByDay", "Report_GetRevenueByDept", "Report_GetRevenueByMonth",
             "SystemManage_GetCatalogList",
+            // dot-156 phần 3
+            "PatientCenter_PatSearchInfo", "PatientCenter_PatZyInfo",
+            "PatientCenter_GetFeeInfoGridList", "PatientCenter_GetFeeInfobySfdl",
+            "PatientCenter_GetAdvancePayment", "PatientCenter_GetZdGridList",
+            "HospiterRes_GetGridJson", "HospiterRes_GetFormJson", "HospiterRes_SubmitForm",
+            "HospiterRes_GetCardNoInfo", "HospiterRes_SubmitCard", "HospiterRes_CardVoids",
+            "KPI_MedicalOrg_GetConfigGridJson", "KPI_MedicalOrg_SubmitConfig",
+            "KPI_MedicalOrg_DeleteConfig", "KPI_MedicalOrg_CheckIsGenerated", "KPI_MedicalOrg_DoGenerate",
+            "KPI_Therapeutist_GetConfigGridJson", "KPI_Therapeutist_SubmitConfig",
+            "KPI_Therapeutist_DeleteConfig", "KPI_Therapeutist_CheckIsGenerated", "KPI_Therapeutist_DoGenerate",
+            "CommercialInsurance_GetListJson", "CommercialInsurance_SubmitForm", "CommercialInsurance_DeleteForm",
+            "CommercialInsuranceFiling_SelectList", "CommercialInsuranceFiling_SubmitForm", "CommercialInsuranceFiling_DeleteForm",
+            "MedicalInsurance_SelectFilingList", "MedicalInsurance_SubmitForm", "MedicalInsurance_DeleteForm",
+            "FeeConfirm_GetFeeList",
+            "SystemManage_SubmitCatalog", "SystemManage_DeleteCatalog",
+            "SystemManage_GetConfigList", "SystemManage_SubmitConfig",
+            "BusinessManage_SelectRegChargeQuery", "BusinessManage_GetRecordsByJsnm",
+            "DeanInquiry_GetDailySummary", "DeanInquiry_GetDeptRanking", "DeanInquiry_GetDoctorRanking",
+            "Highcharts_GetVisitNum", "Highcharts_GetInpatientVisitNum",
+            "Therapeutist_GetStaffHourList",
+            "NonTreatment_SelectPatientInfo", "NonTreatment_SelectList",
+            "IssueTreat_GetListJson", "IssueTreat_Involid",
+            "SystemSecurity_GetLogList",
+            "DRG_GetUploadList", "DRG_Upload",
         };
 
         public ResponseBaseOld Dispatch(string action, BookingRequest req, ParaData para)
@@ -105,6 +129,60 @@ namespace Newtouch.Sett.API.Services
                 case "Report_GetRevenueByDept": return ReportRevenue(org, para, "dept");
                 case "Report_GetRevenueByMonth": return ReportRevenue(org, para, "month");
                 case "SystemManage_GetCatalogList": return CatalogList(org, para);
+                // dot-156 phần 3
+                case "PatientCenter_PatSearchInfo": return PcSearch(org, para);
+                case "PatientCenter_PatZyInfo": return ZybrInfo(org, para);
+                case "PatientCenter_GetFeeInfoGridList": return PcFeeList(org, para);
+                case "PatientCenter_GetFeeInfobySfdl": return PcFeeBySfdl(org, para);
+                case "PatientCenter_GetAdvancePayment": return PcAdvance(org, para);
+                case "PatientCenter_GetZdGridList": return PcDiag(org, para);
+                case "HospiterRes_GetGridJson": return PatSearch(org, para);
+                case "HospiterRes_GetFormJson": return HospForm(org, para);
+                case "HospiterRes_SubmitForm": return HospSubmit(org, user, para);
+                case "HospiterRes_GetCardNoInfo": return CardInfo(org, para);
+                case "HospiterRes_SubmitCard": return CardSubmit(org, user, para);
+                case "HospiterRes_CardVoids": return CardVoids(org, user, para);
+                case "KPI_MedicalOrg_GetConfigGridJson": return KpiConfigList(org, para, false);
+                case "KPI_MedicalOrg_SubmitConfig": return KpiConfigSubmit(org, user, para, false);
+                case "KPI_MedicalOrg_DeleteConfig": return KpiConfigDelete(org, user, para, false);
+                case "KPI_MedicalOrg_CheckIsGenerated": return KpiCheck(org, para, false);
+                case "KPI_Therapeutist_GetConfigGridJson": return KpiConfigList(org, para, true);
+                case "KPI_Therapeutist_SubmitConfig": return KpiConfigSubmit(org, user, para, true);
+                case "KPI_Therapeutist_DeleteConfig": return KpiConfigDelete(org, user, para, true);
+                case "KPI_Therapeutist_CheckIsGenerated": return KpiCheck(org, para, true);
+                case "KPI_MedicalOrg_DoGenerate":
+                case "KPI_Therapeutist_DoGenerate":
+                    return ResponseBaseOld.Fail("Sinh KPI chia lợi nhuận tháng: logic gốc là stub/thiếu tích hợp trong repo — không giả lập. Chỉ cấu hình + kiểm tra trạng thái sinh.");
+                case "CommercialInsurance_GetListJson": return SybxList(org, para);
+                case "CommercialInsurance_SubmitForm": return SybxSubmit(org, user, para);
+                case "CommercialInsurance_DeleteForm": return SoftDelete(org, user, para, "xt_sybx", "Id");
+                case "CommercialInsuranceFiling_SelectList": return FilingList(org, para, false);
+                case "CommercialInsuranceFiling_SubmitForm": return FilingSubmit(org, user, para, false);
+                case "CommercialInsuranceFiling_DeleteForm": return SoftDelete(org, user, para, "xt_sbbab", "sbbabId");
+                case "MedicalInsurance_SelectFilingList": return FilingList(org, para, true);
+                case "MedicalInsurance_SubmitForm": return FilingSubmit(org, user, para, true);
+                case "MedicalInsurance_DeleteForm": return SoftDelete(org, user, para, "xt_ybbab", "ybbabId");
+                case "FeeConfirm_GetFeeList": return PcFeeList(org, para);
+                case "SystemManage_SubmitCatalog": return CatalogSubmit(org, user, para);
+                case "SystemManage_DeleteCatalog": return CatalogDelete(org, user, para);
+                case "SystemManage_GetConfigList": return SysConfigList(org, para);
+                case "SystemManage_SubmitConfig": return SysConfigSubmit(org, user, para);
+                case "BusinessManage_SelectRegChargeQuery": return RegChargeQuery(org, para);
+                case "BusinessManage_GetRecordsByJsnm": return OutpSettDetail(org, para);
+                case "DeanInquiry_GetDailySummary": return DailySummary(org, para);
+                case "DeanInquiry_GetDeptRanking": return ReportRevenue(org, para, "dept");
+                case "DeanInquiry_GetDoctorRanking": return DoctorRanking(org, para);
+                case "Highcharts_GetVisitNum": return VisitNum(org, para, false);
+                case "Highcharts_GetInpatientVisitNum": return VisitNum(org, para, true);
+                case "Therapeutist_GetStaffHourList": return StaffHourList(org, para);
+                case "NonTreatment_SelectPatientInfo": return PcSearch(org, para);
+                case "NonTreatment_SelectList": return PcFeeList(org, para);
+                case "IssueTreat_GetListJson": return IssueTreatList(org, para);
+                case "IssueTreat_Involid": return IssueTreatInvolid(org, user, para);
+                case "SystemSecurity_GetLogList": return SysLogList(org, para);
+                case "DRG_GetUploadList": return DrgUploadList(org, para);
+                case "DRG_Upload":
+                    return ResponseBaseOld.Fail("Upload DRG/JG/BHYT: gốc stub/thiếu tích hợp cơ quan giám định — không giả lập. Chỉ đọc danh sách drg_upload.");
                 default: return ResponseBaseOld.Fail("Endpoint parity không tồn tại: " + action);
             }
         }
@@ -864,6 +942,499 @@ group by convert(varchar(10),CreateTime,120) order by ngay desc";
                     sql = "select top 100 Code code,Name name,py from [" + _db.BaseDbName + "].dbo.Sys_Department with(nolock) where OrganizeId=@org and zt='1' and (@kw='' or Name like @like or Code=@kw) order by Code"; break;
             }
             var list = Q(sql, SettDb.P("@org", org), SettDb.P("@kw", kw), SettDb.P("@like", "%" + kw + "%"));
+            return ResponseBaseOld.Ok(list);
+        }
+
+        // ---- dot-156 phần 3 ----
+        // PatientCenter/HospiterRes/KPI/Insurance/FeeConfirm/SystemManage CRUD/
+        // BusinessManage/DeanInquiry/Highcharts/Therapeutist/NonTreatment/
+        // IssueTreat/SystemSecurity/DRG đọc. Bảng gốc đã verify schema STG:
+        // zy_xmjfb/zy_ypjfb (phí nội trú), zy_rydzd (chẩn đoán), xt_card (thẻ),
+        // medicalorgps_m_config/zlsps_m_config (KPI), xt_sybx/xt_sbbab/xt_ybbab
+        // (bảo hiểm thương mại/hồ sơ SB/hồ sơ YB), TB_Sync_TreatmentServiceRecord,
+        // Sys_Config/Sys_Log, drg_upload. DoGenerate KPI + Upload DRG/JG/BHYT gốc
+        // stub -> trả lỗi rõ, không giả lập (Dispatch). FeeConfirm gốc chỉ View
+        // gọi URL placeholder "///" -> chỉ đọc phí thật để xác nhận, không ghi giả.
+        private int Exec(string sql, params SqlParameter[] ps)
+        {
+            using (var conn = _db.OpenSett())
+            using (var cmd = new SqlCommand(sql, conn))
+            {
+                foreach (var par in ps) cmd.Parameters.Add(new SqlParameter(par.ParameterName, par.Value ?? DBNull.Value));
+                return cmd.ExecuteNonQuery();
+            }
+        }
+
+        private ResponseBaseOld PcSearch(string org, ParaData para)
+        {
+            var kw = S(para, "keyword") ?? S(para, "xm") ?? S(para, "zyh") ?? S(para, "blh") ?? "";
+            var list = Q(@"select top 50 zy.zyh,zy.patid,zy.xm,zy.xb,zy.blh,zy.kh,zy.brxz,zy.zybz,zy.ks,zy.bq,zy.cw,zy.ryrq,zy.cyrq,zy.ys
+from zy_brjbxx zy with(nolock) where zy.OrganizeId=@org and zy.zt='1'
+and (@kw='' or zy.xm like @like or zy.zyh=@kw or zy.blh=@kw or zy.kh=@kw or cast(zy.patid as varchar)=@kw)
+order by zy.ryrq desc,zy.syxh desc",
+                SettDb.P("@org", org), SettDb.P("@kw", kw), SettDb.P("@like", "%" + kw + "%"));
+            return ResponseBaseOld.Ok(list);
+        }
+
+        private ResponseBaseOld PcFeeList(string org, ParaData para)
+        {
+            var zyh = S(para, "zyh") ?? S(para, "keyword") ?? "";
+            var sfdl = S(para, "sfdl") ?? "";
+            var list = Q(@"select top 100 'xmjfb' nguon,jfbbh,zyh,sfxm,dl,ksmc,ysmc,sl,price,dj,ssrq,zt
+from zy_xmjfb with(nolock) where OrganizeId=@org and zt='1'
+and (@zyh='' or zyh=@zyh) and (@sfdl='' or dl=@sfdl)
+union all
+select top 100 'ypjfb',jfbbh,zyh,yp,dl,ksmc,ysmc,sl,price,dj,pyrq,zt
+from zy_ypjfb with(nolock) where OrganizeId=@org and zt='1'
+and (@zyh='' or zyh=@zyh) and (@sfdl='' or dl=@sfdl)
+order by ssrq desc",
+                SettDb.P("@org", org), SettDb.P("@zyh", zyh), SettDb.P("@sfdl", sfdl));
+            return ResponseBaseOld.Ok(list);
+        }
+
+        private ResponseBaseOld PcFeeBySfdl(string org, ParaData para)
+        {
+            var zyh = S(para, "zyh") ?? "";
+            var list = Q(@"select dl sfdl, count(*) soDong, sum(sl) tongSl,
+sum(isnull(price,0)*isnull(sl,0)) tongTien
+from zy_xmjfb with(nolock) where OrganizeId=@org and zt='1' and (@zyh='' or zyh=@zyh)
+group by dl order by tongTien desc",
+                SettDb.P("@org", org), SettDb.P("@zyh", zyh));
+            return ResponseBaseOld.Ok(list);
+        }
+
+        private ResponseBaseOld PcAdvance(string org, ParaData para)
+        {
+            var zyh = S(para, "zyh"); if (zyh == null) return ResponseBaseOld.Fail("Thiếu zyh");
+            var list = Q(@"select zh.zhCode,zh.patid,zh.zhye,zh.zhxz,zy.zyh,zy.xm
+from xt_zh zh with(nolock)
+inner join zy_brjbxx zy with(nolock) on zy.patid=zh.patid and zy.OrganizeId=zh.OrganizeId and zy.zt='1'
+where zh.OrganizeId=@org and zh.zt='1' and zy.zyh=@zyh order by zh.zhCode",
+                SettDb.P("@org", org), SettDb.P("@zyh", zyh));
+            return ResponseBaseOld.Ok(list);
+        }
+
+        private ResponseBaseOld PcDiag(string org, ParaData para)
+        {
+            var zyh = S(para, "zyh") ?? S(para, "bah") ?? "";
+            var list = Q(@"select top 50 rydzdId,zyh,zdCode,icd10,zdmc,zdpx,CreatorCode,CreateTime
+from zy_rydzd with(nolock) where OrganizeId=@org and zt='1' and (@zyh='' or zyh=@zyh)
+order by zdpx,CreateTime", SettDb.P("@org", org), SettDb.P("@zyh", zyh));
+            return ResponseBaseOld.Ok(list);
+        }
+
+        private ResponseBaseOld HospForm(string org, ParaData para)
+        {
+            int patid; if (!int.TryParse(S(para, "patid"), out patid)) return ResponseBaseOld.Fail("Thiếu patid");
+            var list = Q(@"select patid,blh,xm,xb,csny,zjlx,zjh,phone,dh,email,brly,bz,CreatorCode,CreateTime
+from xt_brjbxx with(nolock) where OrganizeId=@org and zt='1' and patid=@patid",
+                SettDb.P("@org", org), SettDb.P("@patid", patid));
+            return list.Count > 0 ? ResponseBaseOld.Ok(list[0]) : ResponseBaseOld.Fail("Không tìm thấy bệnh nhân patid=" + patid);
+        }
+
+        private ResponseBaseOld HospSubmit(string org, string user, ParaData para)
+        {
+            int patid; if (!int.TryParse(S(para, "patid"), out patid)) return ResponseBaseOld.Fail("Thiếu patid");
+            var xm = S(para, "xm");
+            var phone = para.Has("phone") ? (para.Get("phone") ?? "") : null;
+            if (xm == null && phone == null) return ResponseBaseOld.Fail("Thiếu xm/phone cần cập nhật");
+            var n = Exec(@"update xt_brjbxx set xm=isnull(@xm,xm), phone=isnull(@phone,phone),
+LastModifierCode=@user, LastModifyTime=getdate()
+where OrganizeId=@org and zt='1' and patid=@patid",
+                SettDb.P("@xm", xm), SettDb.P("@phone", phone), SettDb.P("@user", user),
+                SettDb.P("@org", org), SettDb.P("@patid", patid));
+            return n > 0 ? ResponseBaseOld.Ok(new { patid = patid, updated = n }, "Đã cập nhật hồ sơ bệnh nhân")
+                         : ResponseBaseOld.Fail("Không tìm thấy bệnh nhân để cập nhật");
+        }
+
+        private ResponseBaseOld CardInfo(string org, ParaData para)
+        {
+            var kw = S(para, "CardNo") ?? S(para, "keyword") ?? S(para, "patid") ?? "";
+            var list = Q(@"select top 50 CardId,CardNo,CardType,CardTypeName,hzxm,patid,brxz,accountattr,CreatorCode,CreateTime,zt
+from xt_card with(nolock) where OrganizeId=@org and zt='1'
+and (@kw='' or CardNo=@kw or cast(patid as varchar)=@kw or hzxm like @like)
+order by CreateTime desc",
+                SettDb.P("@org", org), SettDb.P("@kw", kw), SettDb.P("@like", "%" + kw + "%"));
+            return ResponseBaseOld.Ok(list);
+        }
+
+        private ResponseBaseOld CardSubmit(string org, string user, ParaData para)
+        {
+            int patid; if (!int.TryParse(S(para, "patid"), out patid)) return ResponseBaseOld.Fail("Thiếu patid");
+            var cardNo = S(para, "CardNo"); if (cardNo == null) return ResponseBaseOld.Fail("Thiếu CardNo");
+            var dup = Q("select count(*) c from xt_card with(nolock) where OrganizeId=@org and zt='1' and CardNo=@no",
+                SettDb.P("@org", org), SettDb.P("@no", cardNo));
+            if (Convert.ToInt32(dup[0]["c"]) > 0) return ResponseBaseOld.Fail("Thẻ đã tồn tại: " + cardNo);
+            var br = Q("select top 1 xm from xt_brjbxx with(nolock) where OrganizeId=@org and zt='1' and patid=@patid",
+                SettDb.P("@org", org), SettDb.P("@patid", patid));
+            if (br.Count == 0) return ResponseBaseOld.Fail("Không tìm thấy bệnh nhân patid=" + patid);
+            var id = Guid.NewGuid().ToString();
+            Exec(@"insert into xt_card (CardId,OrganizeId,CardNo,CardType,CardTypeName,hzxm,patid,brxz,CreatorCode,CreateTime,zt)
+values (@id,@org,@no,@type,@typeName,@xm,@patid,@brxz,@user,getdate(),'1')",
+                SettDb.P("@id", id), SettDb.P("@org", org), SettDb.P("@no", cardNo),
+                SettDb.P("@type", S(para, "CardType") ?? "1"), SettDb.P("@typeName", S(para, "CardTypeName") ?? "The kham"),
+                SettDb.P("@xm", SettDb.Str(br[0], "xm")), SettDb.P("@patid", patid),
+                SettDb.P("@brxz", S(para, "brxz") ?? "0"), SettDb.P("@user", user));
+            return ResponseBaseOld.Ok(new { CardId = id, CardNo = cardNo, patid = patid }, "Đã cấp thẻ bệnh nhân");
+        }
+
+        private ResponseBaseOld CardVoids(string org, string user, ParaData para)
+        {
+            var cardNo = S(para, "CardNo") ?? S(para, "keyValue");
+            if (cardNo == null) return ResponseBaseOld.Fail("Thiếu CardNo cần hủy");
+            var n = Exec(@"update xt_card set zt='0',LastModifierCode=@user,LastModifyTime=getdate()
+where OrganizeId=@org and zt='1' and CardNo=@no",
+                SettDb.P("@user", user), SettDb.P("@org", org), SettDb.P("@no", cardNo));
+            return n > 0 ? ResponseBaseOld.Ok(new { CardNo = cardNo, voided = n }, "Đã hủy thẻ")
+                         : ResponseBaseOld.Fail("Không có thẻ hiệu lực: " + cardNo);
+        }
+
+        // KPI cấu hình chia lợi nhuận: medicalorgps_m_config / zlsps_m_config
+        private ResponseBaseOld KpiConfigList(string org, ParaData para, bool therapist)
+        {
+            var kw = S(para, "keyword") ?? "";
+            var sql = therapist
+                ? @"select top 100 Id,gh,sfxmCode,dlCode,bl,blhgdje,yce,ycebl,nce,ncebl,bz,CreatorCode,CreateTime,zt
+from zlsps_m_config with(nolock) where OrganizeId=@org and zt='1'
+and (@kw='' or gh=@kw or sfxmCode like @like or dlCode=@kw) order by px,CreateTime desc"
+                : @"select top 100 Id,sfxmCode,dlCode,bl,blhgdje,xmgdcb,bz,CreatorCode,CreateTime,zt
+from medicalorgps_m_config with(nolock) where OrganizeId=@org and zt='1'
+and (@kw='' or sfxmCode like @like or dlCode=@kw) order by px,CreateTime desc";
+            return ResponseBaseOld.Ok(Q(sql, SettDb.P("@org", org), SettDb.P("@kw", kw), SettDb.P("@like", "%" + kw + "%")));
+        }
+
+        private ResponseBaseOld KpiConfigSubmit(string org, string user, ParaData para, bool therapist)
+        {
+            var sfxm = S(para, "sfxmCode"); if (sfxm == null) return ResponseBaseOld.Fail("Thiếu sfxmCode");
+            var id = S(para, "Id") ?? S(para, "keyValue");
+            var table = therapist ? "zlsps_m_config" : "medicalorgps_m_config";
+            if (id != null)
+            {
+                var n = Exec("update " + table + @" set sfxmCode=@sfxm, dlCode=@dl, bl=@bl, bz=@bz,
+LastModifierCode=@user, LastModifyTime=getdate() where OrganizeId=@org and zt='1' and Id=@id",
+                    SettDb.P("@sfxm", sfxm), SettDb.P("@dl", S(para, "dlCode")),
+                    SettDb.P("@bl", Dec(para, "bl", 0)), SettDb.P("@bz", S(para, "bz")),
+                    SettDb.P("@user", user), SettDb.P("@org", org), SettDb.P("@id", id));
+                return n > 0 ? ResponseBaseOld.Ok(new { Id = id, updated = n }, "Đã cập nhật cấu hình KPI")
+                             : ResponseBaseOld.Fail("Không tìm thấy cấu hình KPI Id=" + id);
+            }
+            id = Guid.NewGuid().ToString();
+            if (therapist)
+                Exec(@"insert into zlsps_m_config (Id,OrganizeId,gh,sfxmCode,dlCode,bl,blhgdje,bz,px,CreatorCode,CreateTime,zt)
+values (@id,@org,@gh,@sfxm,@dl,@bl,0,@bz,0,@user,getdate(),'1')",
+                    SettDb.P("@id", id), SettDb.P("@org", org), SettDb.P("@gh", S(para, "gh")),
+                    SettDb.P("@sfxm", sfxm), SettDb.P("@dl", S(para, "dlCode")),
+                    SettDb.P("@bl", Dec(para, "bl", 0)), SettDb.P("@bz", S(para, "bz")), SettDb.P("@user", user));
+            else
+                Exec(@"insert into medicalorgps_m_config (Id,OrganizeId,sfxmCode,dlCode,bl,blhgdje,xmgdcb,bz,px,CreatorCode,CreateTime,zt)
+values (@id,@org,@sfxm,@dl,@bl,0,0,@bz,0,@user,getdate(),'1')",
+                    SettDb.P("@id", id), SettDb.P("@org", org), SettDb.P("@sfxm", sfxm),
+                    SettDb.P("@dl", S(para, "dlCode")), SettDb.P("@bl", Dec(para, "bl", 0)),
+                    SettDb.P("@bz", S(para, "bz")), SettDb.P("@user", user));
+            return ResponseBaseOld.Ok(new { Id = id, sfxmCode = sfxm }, "Đã thêm cấu hình KPI");
+        }
+
+        private ResponseBaseOld KpiConfigDelete(string org, string user, ParaData para, bool therapist)
+        {
+            var id = S(para, "Id") ?? S(para, "keyValue"); if (id == null) return ResponseBaseOld.Fail("Thiếu Id cấu hình KPI");
+            var table = therapist ? "zlsps_m_config" : "medicalorgps_m_config";
+            var n = Exec("update " + table + " set zt='0',LastModifierCode=@user,LastModifyTime=getdate() where OrganizeId=@org and zt='1' and Id=@id",
+                SettDb.P("@user", user), SettDb.P("@org", org), SettDb.P("@id", id));
+            return n > 0 ? ResponseBaseOld.Ok(new { Id = id, deleted = n }, "Đã xóa cấu hình KPI")
+                         : ResponseBaseOld.Fail("Không có cấu hình KPI hiệu lực Id=" + id);
+        }
+
+        private ResponseBaseOld KpiCheck(string org, ParaData para, bool therapist)
+        {
+            int year, month;
+            int.TryParse(S(para, "year"), out year); int.TryParse(S(para, "month"), out month);
+            if (!therapist)
+            {
+                var c = Q("select count(*) c from medicalorgps_m_config with(nolock) where OrganizeId=@org and zt='1'",
+                    SettDb.P("@org", org));
+                return ResponseBaseOld.Ok(new { year = year, month = month, configCount = c[0]["c"], generated = false },
+                    "Chưa sinh KPI tổ chức y tế (bảng kết quả sinh gốc không có trong DB/demo; DoGenerate gốc stub)");
+            }
+            var list = Q(@"select count(*) c from zlsps_m_main with(nolock)
+where OrganizeId=@org and zt='1' and (@y=0 or year=@y) and (@m=0 or month=@m)",
+                SettDb.P("@org", org), SettDb.P("@y", year), SettDb.P("@m", month));
+            var cnt = Convert.ToInt32(list[0]["c"]);
+            return ResponseBaseOld.Ok(new { year = year, month = month, generatedCount = cnt, generated = cnt > 0 });
+        }
+
+        // Bảo hiểm thương mại xt_sybx + hồ sơ xt_sbbab/xt_ybbab
+        private ResponseBaseOld SybxList(string org, ParaData para)
+        {
+            var kw = S(para, "keyword") ?? S(para, "code") ?? S(para, "engName") ?? "";
+            var list = Q(@"select top 100 Id,bxCode,Name,EnglishName,bxbl,remark,CreatorCode,CreateTime,zt
+from xt_sybx with(nolock) where OrganizeId=@org and zt='1'
+and (@kw='' or bxCode=@kw or Name like @like or EnglishName like @like) order by px,CreateTime desc",
+                SettDb.P("@org", org), SettDb.P("@kw", kw), SettDb.P("@like", "%" + kw + "%"));
+            return ResponseBaseOld.Ok(list);
+        }
+
+        private ResponseBaseOld SybxSubmit(string org, string user, ParaData para)
+        {
+            var code = S(para, "bxCode") ?? S(para, "code"); var name = S(para, "Name") ?? S(para, "name");
+            if (code == null || name == null) return ResponseBaseOld.Fail("Thiếu bxCode/Name bảo hiểm thương mại");
+            var id = S(para, "Id") ?? S(para, "keyValue");
+            if (id != null)
+            {
+                var n = Exec(@"update xt_sybx set bxCode=@code,Name=@name,EnglishName=@eng,bxbl=@bl,remark=@remark,
+LastModifierCode=@user,LastModifyTime=getdate() where OrganizeId=@org and zt='1' and Id=@id",
+                    SettDb.P("@code", code), SettDb.P("@name", name), SettDb.P("@eng", S(para, "EnglishName") ?? S(para, "engName")),
+                    SettDb.P("@bl", Dec(para, "bxbl", 0)), SettDb.P("@remark", S(para, "remark")),
+                    SettDb.P("@user", user), SettDb.P("@org", org), SettDb.P("@id", id));
+                return n > 0 ? ResponseBaseOld.Ok(new { Id = id, updated = n }, "Đã cập nhật bảo hiểm thương mại")
+                             : ResponseBaseOld.Fail("Không tìm thấy bảo hiểm Id=" + id);
+            }
+            id = Guid.NewGuid().ToString();
+            Exec(@"insert into xt_sybx (Id,OrganizeId,bxCode,Name,EnglishName,bxbl,remark,px,CreatorCode,CreateTime,zt)
+values (@id,@org,@code,@name,@eng,@bl,@remark,0,@user,getdate(),'1')",
+                SettDb.P("@id", id), SettDb.P("@org", org), SettDb.P("@code", code), SettDb.P("@name", name),
+                SettDb.P("@eng", S(para, "EnglishName") ?? S(para, "engName") ?? name), SettDb.P("@bl", Dec(para, "bxbl", 0)),
+                SettDb.P("@remark", S(para, "remark") ?? ""), SettDb.P("@user", user));
+            return ResponseBaseOld.Ok(new { Id = id, bxCode = code }, "Đã thêm bảo hiểm thương mại");
+        }
+
+        private ResponseBaseOld FilingList(string org, ParaData para, bool medical)
+        {
+            var kw = S(para, "keyword") ?? "";
+            var sql = medical
+                ? @"select top 100 f.ybbabId id,f.patId,br.xm,br.blh,f.ksrq,f.jsrq,f.zcs,f.sycs,f.CreatorCode,f.CreateTime
+from xt_ybbab f with(nolock) left join xt_brjbxx br with(nolock) on br.patid=f.patId and br.OrganizeId=f.OrganizeId
+where f.OrganizeId=@org and f.zt='1' and (@kw='' or br.xm like @like or cast(f.patId as varchar)=@kw)
+order by f.CreateTime desc"
+                : @"select top 100 f.sbbabId id,f.patId,br.xm,br.blh,f.bxCode,sb.Name bxName,f.ksrq,f.jsrq,f.zcs,f.sycs,f.CreatorCode,f.CreateTime
+from xt_sbbab f with(nolock) left join xt_brjbxx br with(nolock) on br.patid=f.patId and br.OrganizeId=f.OrganizeId
+left join xt_sybx sb with(nolock) on sb.bxCode=f.bxCode and sb.OrganizeId=f.OrganizeId and sb.zt='1'
+where f.OrganizeId=@org and f.zt='1' and (@kw='' or br.xm like @like or cast(f.patId as varchar)=@kw or f.bxCode=@kw)
+order by f.CreateTime desc";
+            return ResponseBaseOld.Ok(Q(sql, SettDb.P("@org", org), SettDb.P("@kw", kw), SettDb.P("@like", "%" + kw + "%")));
+        }
+
+        private ResponseBaseOld FilingSubmit(string org, string user, ParaData para, bool medical)
+        {
+            int patid; if (!int.TryParse(S(para, "patId") ?? S(para, "patid"), out patid)) return ResponseBaseOld.Fail("Thiếu patId");
+            var id = Guid.NewGuid().ToString();
+            if (medical)
+                Exec(@"insert into xt_ybbab (ybbabId,OrganizeId,patId,ksrq,jsrq,zcs,sycs,px,CreatorCode,CreateTime,zt)
+values (@id,@org,@patid,@ksrq,@jsrq,@zcs,@sycs,0,@user,getdate(),'1')",
+                    SettDb.P("@id", id), SettDb.P("@org", org), SettDb.P("@patid", patid),
+                    SettDb.P("@ksrq", S(para, "ksrq") ?? DateTime.Now.ToString("yyyy-MM-dd")), SettDb.P("@jsrq", S(para, "jsrq") ?? DateTime.Now.AddYears(1).ToString("yyyy-MM-dd")),
+                    SettDb.P("@zcs", Dec(para, "zcs", 0)), SettDb.P("@sycs", Dec(para, "sycs", 0)), SettDb.P("@user", user));
+            else
+            {
+                var bx = S(para, "bxCode"); if (bx == null) return ResponseBaseOld.Fail("Thiếu bxCode");
+                Exec(@"insert into xt_sbbab (sbbabId,OrganizeId,patId,bxCode,ksrq,jsrq,zcs,sycs,px,CreatorCode,CreateTime,zt)
+values (@id,@org,@patid,@bx,@ksrq,@jsrq,@zcs,@sycs,0,@user,getdate(),'1')",
+                    SettDb.P("@id", id), SettDb.P("@org", org), SettDb.P("@patid", patid), SettDb.P("@bx", bx),
+                    SettDb.P("@ksrq", S(para, "ksrq") ?? DateTime.Now.ToString("yyyy-MM-dd")), SettDb.P("@jsrq", S(para, "jsrq") ?? DateTime.Now.AddYears(1).ToString("yyyy-MM-dd")),
+                    SettDb.P("@zcs", Dec(para, "zcs", 0)), SettDb.P("@sycs", Dec(para, "sycs", 0)), SettDb.P("@user", user));
+            }
+            return ResponseBaseOld.Ok(new { id = id, patId = patid },
+                medical ? "Đã thêm hồ sơ bảo hiểm y tế" : "Đã thêm hồ sơ bảo hiểm thương mại");
+        }
+
+        private ResponseBaseOld SoftDelete(string org, string user, ParaData para, string table, string idCol)
+        {
+            var id = S(para, "Id") ?? S(para, "keyValue") ?? S(para, "sbbabId") ?? S(para, "ybbabId") ?? S(para, "id");
+            if (id == null) return ResponseBaseOld.Fail("Thiếu Id cần xóa");
+            // table/idCol chỉ từ Dispatch cố định, không từ client.
+            var n = Exec("update " + table + " set zt='0',LastModifierCode=@user,LastModifyTime=getdate() where OrganizeId=@org and zt='1' and " + idCol + "=@id",
+                SettDb.P("@user", user), SettDb.P("@org", org), SettDb.P("@id", id));
+            return n > 0 ? ResponseBaseOld.Ok(new { id = id, deleted = n }, "Đã xóa (mềm zt=0)")
+                         : ResponseBaseOld.Fail("Không có bản ghi hiệu lực Id=" + id);
+        }
+
+        // SystemManage CRUD danh mục allowlist: brxz/xt_brxz, sfdl/xt_fjsfdl, xjzffs/xt_xjzffs
+        private ResponseBaseOld CatalogSubmit(string org, string user, ParaData para)
+        {
+            var catalog = (S(para, "catalog") ?? "").ToLowerInvariant();
+            var code = S(para, "code"); var name = S(para, "name");
+            if (code == null || name == null) return ResponseBaseOld.Fail("Thiếu code/name danh mục");
+            string table, codeCol, nameCol; bool hasOrg = true;
+            switch (catalog)
+            {
+                case "brxz": table = "xt_brxz"; codeCol = "brxz"; nameCol = "brxzmc"; break;
+                case "sfdl": table = "xt_fjsfdl"; codeCol = "dl"; nameCol = "dlmc"; break;
+                case "xjzffs": table = "xt_xjzffs"; codeCol = "xjzffs"; nameCol = "xjzffsmc"; hasOrg = false; break;
+                default: return ResponseBaseOld.Fail("Danh mục ngoài allowlist CRUD (brxz/sfdl/xjzffs): " + catalog);
+            }
+            var orgCond = hasOrg ? " and OrganizeId=@org" : "";
+            var existing = Q("select count(*) c from " + table + " with(nolock) where zt='1' and " + codeCol + "=@code" + orgCond,
+                SettDb.P("@code", code), SettDb.P("@org", org));
+            if (Convert.ToInt32(existing[0]["c"]) > 0)
+            {
+                var n = Exec("update " + table + " set " + nameCol + "=@name,LastModifierCode=@user,LastModifyTime=getdate() where zt='1' and " + codeCol + "=@code" + orgCond,
+                    SettDb.P("@name", name), SettDb.P("@user", user), SettDb.P("@code", code), SettDb.P("@org", org));
+                return ResponseBaseOld.Ok(new { catalog = catalog, code = code, updated = n }, "Đã cập nhật danh mục");
+            }
+            if (catalog == "brxz")
+                Exec(@"insert into xt_brxz (brxzbh,OrganizeId,brxz,brxzmc,py,pzbz,mzzybz,zt,CreatorCode,CreateTime,px)
+values ((select isnull(max(brxzbh),0)+1 from xt_brxz),@org,@code,@name,@py,'0',@mzzybz,'1',@user,getdate(),0)",
+                    SettDb.P("@org", org), SettDb.P("@code", code), SettDb.P("@name", name),
+                    SettDb.P("@py", S(para, "py") ?? ""), SettDb.P("@mzzybz", S(para, "mzzybz") ?? "0"), SettDb.P("@user", user));
+            else if (catalog == "sfdl")
+                Exec(@"insert into xt_fjsfdl (dlbh,OrganizeId,dl,dlmc,py,mzzybz,px,zt,CreatorCode,CreateTime)
+values ((select isnull(max(dlbh),0)+1 from xt_fjsfdl),@org,@code,@name,@py,@mzzybz,0,'1',@user,getdate())",
+                    SettDb.P("@org", org), SettDb.P("@code", code), SettDb.P("@name", name),
+                    SettDb.P("@py", S(para, "py") ?? ""), SettDb.P("@mzzybz", S(para, "mzzybz") ?? "0"), SettDb.P("@user", user));
+            else
+                Exec(@"insert into xt_xjzffs (xjzffsbh,xjzffs,xjzffsmc,zt,CreatorCode,CreateTime,px)
+values ((select isnull(max(xjzffsbh),0)+1 from xt_xjzffs),@code,@name,'1',@user,getdate(),0)",
+                    SettDb.P("@code", code), SettDb.P("@name", name), SettDb.P("@user", user));
+            return ResponseBaseOld.Ok(new { catalog = catalog, code = code }, "Đã thêm danh mục");
+        }
+
+        private ResponseBaseOld CatalogDelete(string org, string user, ParaData para)
+        {
+            var catalog = (S(para, "catalog") ?? "").ToLowerInvariant();
+            var code = S(para, "code"); if (code == null) return ResponseBaseOld.Fail("Thiếu code danh mục");
+            string table, codeCol; bool hasOrg = true;
+            switch (catalog)
+            {
+                case "brxz": table = "xt_brxz"; codeCol = "brxz"; break;
+                case "sfdl": table = "xt_fjsfdl"; codeCol = "dl"; break;
+                case "xjzffs": table = "xt_xjzffs"; codeCol = "xjzffs"; hasOrg = false; break;
+                default: return ResponseBaseOld.Fail("Danh mục ngoài allowlist CRUD (brxz/sfdl/xjzffs): " + catalog);
+            }
+            var orgCond = hasOrg ? " and OrganizeId=@org" : "";
+            var n = Exec("update " + table + " set zt='0',LastModifierCode=@user,LastModifyTime=getdate() where zt='1' and " + codeCol + "=@code" + orgCond,
+                SettDb.P("@user", user), SettDb.P("@code", code), SettDb.P("@org", org));
+            return n > 0 ? ResponseBaseOld.Ok(new { catalog = catalog, code = code, deleted = n }, "Đã xóa danh mục (mềm)")
+                         : ResponseBaseOld.Fail("Không có danh mục hiệu lực code=" + code);
+        }
+
+        private ResponseBaseOld SysConfigList(string org, ParaData para)
+        {
+            var kw = S(para, "keyword") ?? S(para, "code") ?? "";
+            var list = Q(@"select top 100 Id,Code,Name,Value,Memo,CreatorCode,CreateTime
+from Sys_Config with(nolock) where OrganizeId=@org and zt='1'
+and (@kw='' or Code like @like or Name like @like) order by px,Code",
+                SettDb.P("@org", org), SettDb.P("@kw", kw), SettDb.P("@like", "%" + kw + "%"));
+            return ResponseBaseOld.Ok(list);
+        }
+
+        private ResponseBaseOld SysConfigSubmit(string org, string user, ParaData para)
+        {
+            var code = S(para, "code") ?? S(para, "Code"); var value = S(para, "value") ?? S(para, "Value");
+            if (code == null || value == null) return ResponseBaseOld.Fail("Thiếu code/value cấu hình");
+            var n = Exec(@"update Sys_Config set Value=@value,LastModifierCode=@user,LastModifyTime=getdate()
+where OrganizeId=@org and zt='1' and Code=@code",
+                SettDb.P("@value", value), SettDb.P("@user", user), SettDb.P("@org", org), SettDb.P("@code", code));
+            return n > 0 ? ResponseBaseOld.Ok(new { code = code, updated = n }, "Đã cập nhật cấu hình hệ thống")
+                         : ResponseBaseOld.Fail("Không tìm thấy cấu hình Code=" + code);
+        }
+
+        private ResponseBaseOld RegChargeQuery(string org, ParaData para)
+        {
+            var kw = S(para, "keyword") ?? S(para, "xm") ?? S(para, "mzh") ?? "";
+            var list = Q(@"select top 50 gh.mzh,gh.xm,gh.blh,gh.ks,gh.ys,gh.ghf,gh.zlf,gh.ghzt,gh.ghrq,
+js.jsnm,js.zje,js.xjzf,js.fph,js.jszt
+from mz_gh gh with(nolock)
+left join mz_js js with(nolock) on js.ghnm=gh.ghnm and js.OrganizeId=gh.OrganizeId and js.zt='1'
+where gh.OrganizeId=@org and gh.zt='1'
+and (@kw='' or gh.xm like @like or gh.mzh=@kw or gh.blh=@kw)
+order by gh.ghrq desc,gh.ghnm desc",
+                SettDb.P("@org", org), SettDb.P("@kw", kw), SettDb.P("@like", "%" + kw + "%"));
+            return ResponseBaseOld.Ok(list);
+        }
+
+        private ResponseBaseOld DailySummary(string org, ParaData para)
+        {
+            var day = S(para, "ngay") ?? S(para, "kssj");
+            var list = Q(@"select
+(select count(*) from mz_gh with(nolock) where OrganizeId=@org and zt='1' and ghzt<>'2'
+  and (@day is null or convert(varchar(10),ghrq,120)=@day)) dangKyKham,
+(select count(*) from mz_js with(nolock) where OrganizeId=@org and zt='1' and jszt=1
+  and (@day is null or convert(varchar(10),CreateTime,120)=@day)) quyetToanNgoaiTru,
+(select isnull(sum(zje),0) from mz_js with(nolock) where OrganizeId=@org and zt='1' and jszt=1
+  and (@day is null or convert(varchar(10),CreateTime,120)=@day)) doanhThuNgoaiTru,
+(select count(*) from zy_brjbxx with(nolock) where OrganizeId=@org and zt='1' and zybz in ('0','1')) benhNhanNoiTru,
+(select count(*) from zy_js with(nolock) where OrganizeId=@org and zt='1' and jszt='1'
+  and (@day is null or convert(varchar(10),CreateTime,120)=@day)) quyetToanNoiTru,
+(select isnull(sum(zje),0) from zy_js with(nolock) where OrganizeId=@org and zt='1' and jszt='1'
+  and (@day is null or convert(varchar(10),CreateTime,120)=@day)) doanhThuNoiTru",
+                SettDb.P("@org", org), SettDb.P("@day", day));
+            return ResponseBaseOld.Ok(list[0]);
+        }
+
+        private ResponseBaseOld DoctorRanking(string org, ParaData para)
+        {
+            var list = Q(@"select top 50 isnull(gh.ys,'') ys, count(*) luotKham,
+isnull(sum(js.zje),0) zje
+from mz_gh gh with(nolock)
+left join mz_js js with(nolock) on js.ghnm=gh.ghnm and js.OrganizeId=gh.OrganizeId and js.zt='1' and js.jszt=1
+where gh.OrganizeId=@org and gh.zt='1' and gh.ghzt<>'2'
+group by gh.ys order by zje desc, luotKham desc", SettDb.P("@org", org));
+            return ResponseBaseOld.Ok(list);
+        }
+
+        private ResponseBaseOld VisitNum(string org, ParaData para, bool inpatient)
+        {
+            var sql = inpatient
+                ? @"select convert(varchar(7),ryrq,120) thang, count(*) luot
+from zy_brjbxx with(nolock) where OrganizeId=@org and zt='1' and ryrq is not null
+group by convert(varchar(7),ryrq,120) order by thang desc"
+                : @"select convert(varchar(7),ghrq,120) thang, count(*) luot
+from mz_gh with(nolock) where OrganizeId=@org and zt='1' and ghzt<>'2'
+group by convert(varchar(7),ghrq,120) order by thang desc";
+            return ResponseBaseOld.Ok(Q(sql, SettDb.P("@org", org)));
+        }
+
+        private ResponseBaseOld StaffHourList(string org, ParaData para)
+        {
+            var kw = S(para, "keyword") ?? "";
+            var list = Q(@"select top 50 therapistId,therapistName,count(*) soBanGhi,
+sum(isnull(minutes,0)) tongPhut,sum(isnull(units,0)) tongDonVi
+from TB_Sync_TreatmentServiceRecord with(nolock)
+where zt='1' and (@kw='' or therapistName like @like or therapistId=@kw)
+group by therapistId,therapistName order by tongPhut desc",
+                SettDb.P("@kw", kw), SettDb.P("@like", "%" + kw + "%"));
+            return ResponseBaseOld.Ok(list);
+        }
+
+        private ResponseBaseOld IssueTreatList(string org, ParaData para)
+        {
+            var kw = S(para, "keyword") ?? S(para, "xm") ?? S(para, "blh") ?? "";
+            var list = Q(@"select top 50 Id,patientId,patientName,patientType,serviceCode,serviceDescription,
+serviceDate,therapistId,therapistName,minutes,units,clzt,zt,CreatedDate
+from TB_Sync_TreatmentServiceRecord with(nolock)
+where zt='1' and (@kw='' or patientName like @like or patientId=@kw)
+order by serviceDate desc,CreatedDate desc",
+                SettDb.P("@kw", kw), SettDb.P("@like", "%" + kw + "%"));
+            return ResponseBaseOld.Ok(list);
+        }
+
+        private ResponseBaseOld IssueTreatInvolid(string org, string user, ParaData para)
+        {
+            var id = S(para, "Id") ?? S(para, "id") ?? S(para, "keyValue");
+            if (id == null) return ResponseBaseOld.Fail("Thiếu Id bản ghi điều trị");
+            var n = Exec("update TB_Sync_TreatmentServiceRecord set zt='0',ModifiedDate=getdate() where zt='1' and Id=@id",
+                SettDb.P("@id", id));
+            return n > 0 ? ResponseBaseOld.Ok(new { Id = id, invalidated = n }, "Đã hủy bản ghi phát hành điều trị")
+                         : ResponseBaseOld.Fail("Không có bản ghi điều trị hiệu lực Id=" + id);
+        }
+
+        private ResponseBaseOld SysLogList(string org, ParaData para)
+        {
+            var kw = S(para, "keyword") ?? S(para, "account") ?? "";
+            var list = Q(@"select top 50 Id,Date,Account,NickName,Type,ModuleName,Result,Description,CreateTime
+from Sys_Log with(nolock) where (OrganizeId=@org or OrganizeId is null)
+and (@kw='' or Account=@kw or ModuleName like @like or Type=@kw)
+order by CreateTime desc",
+                SettDb.P("@org", org), SettDb.P("@kw", kw), SettDb.P("@like", "%" + kw + "%"));
+            return ResponseBaseOld.Ok(list);
+        }
+
+        private ResponseBaseOld DrgUploadList(string org, ParaData para)
+        {
+            var kw = S(para, "keyword") ?? S(para, "zyh") ?? "";
+            var list = Q(@"select top 50 id,setl_id,mdtrt_id,zyh,brxm,ryrq,cyrq,jsrq,ksdm,ksmc,ysdm,ysmc,jsqd_sclsh,jsqd_scrq
+from drg_upload with(nolock) where (@kw='' or zyh=@kw or brxm like @like)
+order by jsqd_scrq desc",
+                SettDb.P("@kw", kw), SettDb.P("@like", "%" + kw + "%"));
             return ResponseBaseOld.Ok(list);
         }
 

@@ -2,7 +2,7 @@ import { settApiUrl } from './env';
 
 /**
  * dot-154 Sett parity phần 1 — BFF client gọi Sett.API /api/Parity/{action}.
- * Allowlist đúng 47 action (27 dot-154 + 20 dot-155) backend ParityService; ngoài allowlist BFF trả 403.
+ * Allowlist đúng 98 action (27 dot-154 + 20 dot-155 + 51 dot-156) backend ParityService; ngoài allowlist BFF trả 403.
  * OrganizeId/operator do BFF inject từ session, client không override được
  * (strip các key identity khỏi params trước khi gửi).
  */
@@ -54,6 +54,58 @@ export const SETT_PARITY_ACTIONS = [
   'Report_GetRevenueByDept',
   'Report_GetRevenueByMonth',
   'SystemManage_GetCatalogList',
+  // dot-156 phần 3
+  'PatientCenter_PatSearchInfo',
+  'PatientCenter_PatZyInfo',
+  'PatientCenter_GetFeeInfoGridList',
+  'PatientCenter_GetFeeInfobySfdl',
+  'PatientCenter_GetAdvancePayment',
+  'PatientCenter_GetZdGridList',
+  'HospiterRes_GetGridJson',
+  'HospiterRes_GetFormJson',
+  'HospiterRes_SubmitForm',
+  'HospiterRes_GetCardNoInfo',
+  'HospiterRes_SubmitCard',
+  'HospiterRes_CardVoids',
+  'KPI_MedicalOrg_GetConfigGridJson',
+  'KPI_MedicalOrg_SubmitConfig',
+  'KPI_MedicalOrg_DeleteConfig',
+  'KPI_MedicalOrg_CheckIsGenerated',
+  'KPI_MedicalOrg_DoGenerate',
+  'KPI_Therapeutist_GetConfigGridJson',
+  'KPI_Therapeutist_SubmitConfig',
+  'KPI_Therapeutist_DeleteConfig',
+  'KPI_Therapeutist_CheckIsGenerated',
+  'KPI_Therapeutist_DoGenerate',
+  'CommercialInsurance_GetListJson',
+  'CommercialInsurance_SubmitForm',
+  'CommercialInsurance_DeleteForm',
+  'CommercialInsuranceFiling_SelectList',
+  'CommercialInsuranceFiling_SubmitForm',
+  'CommercialInsuranceFiling_DeleteForm',
+  'MedicalInsurance_SelectFilingList',
+  'MedicalInsurance_SubmitForm',
+  'MedicalInsurance_DeleteForm',
+  'FeeConfirm_GetFeeList',
+  'SystemManage_SubmitCatalog',
+  'SystemManage_DeleteCatalog',
+  'SystemManage_GetConfigList',
+  'SystemManage_SubmitConfig',
+  'BusinessManage_SelectRegChargeQuery',
+  'BusinessManage_GetRecordsByJsnm',
+  'DeanInquiry_GetDailySummary',
+  'DeanInquiry_GetDeptRanking',
+  'DeanInquiry_GetDoctorRanking',
+  'Highcharts_GetVisitNum',
+  'Highcharts_GetInpatientVisitNum',
+  'Therapeutist_GetStaffHourList',
+  'NonTreatment_SelectPatientInfo',
+  'NonTreatment_SelectList',
+  'IssueTreat_GetListJson',
+  'IssueTreat_Involid',
+  'SystemSecurity_GetLogList',
+  'DRG_GetUploadList',
+  'DRG_Upload',
 ] as const;
 
 export type SettParityAction = (typeof SETT_PARITY_ACTIONS)[number];

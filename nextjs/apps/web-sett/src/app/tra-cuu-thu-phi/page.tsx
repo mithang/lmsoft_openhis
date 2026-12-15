@@ -1,5 +1,6 @@
 import { Shell } from '@/components/Shell';
 import { BillUnpaidLookup } from '@/components/BillUnpaidLookup';
+import { SettParityPanel } from '@/components/SettParityPanel';
 import { requireOperator } from '@/lib/require-operator';
 
 export const dynamic = 'force-dynamic';
@@ -32,6 +33,14 @@ export default async function Page({
         tiền, đơn vị) qua Sett.API — chỉ tra cứu, chưa mở thanh toán.
       </p>
       <BillUnpaidLookup initialMzh={initialMzh} />
+      <SettParityPanel sections={[
+        { title: 'BusinessManage — đăng ký + thu phí (mz_gh/mz_js)', action: 'BusinessManage_SelectRegChargeQuery', autoLoad: true,
+          fields: [{ name: 'keyword', label: 'Từ khóa (tên/mzh/blh)' }],
+          columns: [{ key: 'mzh', label: 'Mã khám' }, { key: 'xm', label: 'Họ tên' }, { key: 'ks', label: 'Khoa' }, { key: 'ghzt', label: 'Trạng thái ĐK' }, { key: 'jsnm', label: 'Quyết toán' }, { key: 'zje', label: 'Tổng tiền' }, { key: 'fph', label: 'Hóa đơn' }] },
+        { title: 'Chi tiết quyết toán theo jsnm', action: 'BusinessManage_GetRecordsByJsnm',
+          fields: [{ name: 'jsnm', label: 'Mã quyết toán (jsnm)' }],
+          columns: [{ key: 'jsmxnm', label: 'Dòng' }, { key: 'sl', label: 'SL' }, { key: 'jyje', label: 'Số tiền' }] },
+      ]} />
     </Shell>
   );
 }

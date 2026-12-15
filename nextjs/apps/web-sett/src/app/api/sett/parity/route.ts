@@ -8,7 +8,7 @@ import {
 
 /**
  * POST /api/sett/parity {action, params} — dot-154 Sett parity phần 1.
- * Bắt buộc session; action ngoài allowlist 27 endpoint -> 403.
+ * Bắt buộc session; action ngoài allowlist 98 endpoint -> 403.
  * OrganizeId/operator lấy từ session, params client không override được.
  */
 export async function POST(req: NextRequest) {
