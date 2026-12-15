@@ -7,7 +7,10 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Newtouch.MRMS.API.Services;
+using Newtouch.MR.ManageSystem.Domain.IDomainServices;
 using Newtouch.MR.ManageSystem.Domain.IRepository;
+using Newtouch.MR.ManageSystem.DomainServices;
+using Newtouch.MR.ManageSystem.Repository;
 using Newtouch.MR.ManageSystem.Infrastructure;
 using NewtouchHIS.Framework.Web.Implementation;
 using NewtouchHIS.Lib.Base.Extension;
@@ -68,6 +71,27 @@ builder.Services.AddScoped<BaseInfra::Newtouch.HIS.Domain.IDomainServices.IAcces
 builder.Services.AddScoped<BaseInfra::Newtouch.HIS.Domain.IRepository.IAccessAuthRepo, BaseInfra::Newtouch.HIS.Repository.AccessManage.AccessAuthRepo>();
 builder.Services.AddScoped<BaseInfra::Newtouch.HIS.Domain.IRepository.ISysStaffRepo, BaseInfra::Newtouch.HIS.Repository.SystemManage.SysStaffRepo>();
 builder.Services.AddScoped<ISysConfigRepo, SysConfigRepo>();
+// dot-153: domain/repo goc MRMS (nhu MRMS Web Program.cs) cho controller parity.
+builder.Services.AddScoped<ICommonDmnService, CommonDmnService>();
+builder.Services.AddScoped<IEMRDmnService, EMRDmnService>();
+builder.Services.AddScoped<IMainRecordDmnService, MainRecordDmnService>();
+builder.Services.AddScoped<IMrDeptDmnService, MrDeptDmnService>();
+builder.Services.AddScoped<IMrFeeDmnService, MrFeeDmnService>();
+builder.Services.AddScoped<IMrFeeRelDmnService, MrFeeRelDmnService>();
+builder.Services.AddScoped<IPatientHistoryDmnService, PatientHistoryDmnService>();
+builder.Services.AddScoped<IRecordDmnService, RecordDmnService>();
+builder.Services.AddScoped<IZybrjbxxDmnService, ZybrjbxxDmnService>();
+builder.Services.AddScoped<IMrbasyRepo, MrbasyRepo>();
+builder.Services.AddScoped<IMrbasyrelcodeRepo, MrbasyrelcodeRepo>();
+builder.Services.AddScoped<IMrbasyssRepo, MrbasyssRepo>();
+builder.Services.AddScoped<IMrbasyzdRepo, MrbasyzdRepo>();
+builder.Services.AddScoped<IMrdicblzdRepo, MrdicblzdRepo>();
+builder.Services.AddScoped<IMrdicdeptRepo, MrdicdeptRepo>();
+builder.Services.AddScoped<IMrreldeptRepo, MrreldeptRepo>();
+builder.Services.AddScoped<IMrFeeRepo, MrFeeRepo>();
+builder.Services.AddScoped<IMrFeeRelRepo, MrFeeRelRepo>();
+builder.Services.AddScoped<ISysDiagnosisRepo, SysDiagnosisRepo>();
+builder.Services.AddScoped<ISysDepartmentRepo, SysDepartmentRepo>();
 
 builder.Services.AddCors(options =>
 {

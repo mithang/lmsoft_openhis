@@ -41,3 +41,20 @@ export function redisUrl(): string {
 export function redisPassword(): string {
   return process.env.REDIS_PASSWORD || '';
 }
+
+/** MRMS.API (5332) — endpoint parity dot-153 bọc controller gốc MRMS Web. */
+export function mrmsApiUrl(): string {
+  const v = process.env.MRMS_API_URL;
+  if (!v) throw new Error('Thiếu env MRMS_API_URL (vd http://127.0.0.1:5332)');
+  return v.replace(/\/+$/, '');
+}
+export function svcNextjsAccount(): string {
+  const v = process.env.SVC_NEXTJS_ACCOUNT;
+  if (!v) throw new Error('Thiếu env SVC_NEXTJS_ACCOUNT (tài khoản dịch vụ BFF)');
+  return v;
+}
+export function svcNextjsPassword(): string {
+  const v = process.env.SVC_NEXTJS_PASSWORD;
+  if (!v) throw new Error('Thiếu env SVC_NEXTJS_PASSWORD (mật khẩu tài khoản dịch vụ BFF)');
+  return v;
+}

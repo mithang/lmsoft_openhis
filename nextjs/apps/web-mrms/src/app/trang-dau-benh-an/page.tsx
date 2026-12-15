@@ -1,29 +1,21 @@
 import { Shell } from '@/components/Shell';
-import { BlockedPanel } from '@/components/BlockedPanel';
+import { ParityGrid, ParityWriteForm } from '@/components/MrmsParity';
 import { requireOperator } from '@/lib/require-operator';
-import { RecordSearch } from '@/components/RecordSearch';
-import { ExportButton } from '@/components/ExportButton';
 
 export const dynamic = 'force-dynamic';
 
-/**
- * /trang-dau-benh-an — Danh sách trang đầu bệnh án (.NET: xem ROUTE-INVENTORY.md).
- * Dữ liệu: DB MRMS nội bộ (MainRecordDmnService.PatMainList — chỉ MRMS Web 5232 đọc được) — BLOCKED-NO-API.
- */
+/** dot-153: dữ liệu thật qua MRMS.API parity (bọc controller gốc MRMS Web). */
 export default async function Page() {
   const operator = await requireOperator();
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Danh sách trang đầu bệnh án</h1>
-      <p className="mt-1 text-sm text-slate-600">Lưu trữ hồ sơ: danh sách trang đầu bệnh án nội trú — tìm theo ngày, trạng thái, từ khóa, CMND/CCCD, khoa xuất viện. Chọn một hồ sơ để xem / sửa thông tin, chẩn đoán, phẫu thuật, phí rồi lưu trữ.</p>
-      <BlockedPanel
-        kind="BLOCKED-NO-API"
-        title="Danh sách trang đầu bệnh án chưa kết nối được"
-        endpoint="DB MRMS nội bộ (MainRecordDmnService.PatMainList — chỉ MRMS Web 5232 đọc được)"
-        unlock="Chạy lại MRMS Web 5232 (quyết RAM/shed) hoặc thêm endpoint hồ sơ vào MRMS.API 5332."
-      />
-      <RecordSearch />
-      <ExportButton />
+      <p className="mt-1 text-sm text-slate-600">Lưu trữ hồ sơ: danh sách trang đầu bệnh án nội trú thật từ MainRecord/GetGridList — lọc ngày, trạng thái, từ khóa, khoa xuất viện. Bấm một dòng xem chi tiết.</p>
+      <ParityGrid endpoint="/api/MainRecord/GetGridList" columns={[{"key": "bah", "label": "Số lưu trữ"}, {"key": "zyh", "label": "Số nhập viện"}, {"key": "xm", "label": "Họ tên"}, {"key": "xb", "label": "Giới"}, {"key": "nl", "label": "Tuổi"}, {"key": "ks", "label": "Khoa"}, {"key": "zd", "label": "Chẩn đoán"}, {"key": "bazt", "label": "Trạng thái BA"}]} filters={[{"name": "ksrq", "label": "Từ ngày ra viện", "type": "date"}, {"name": "jsrq", "label": "Đến ngày ra viện", "type": "date"}, {"name": "bazt", "label": "Trạng thái bệnh án"}, {"name": "keyword", "label": "Từ khóa"}, {"name": "cykb", "label": "Khoa xuất viện"}]} note="" />
+      <ParityWriteForm title="Lưu trữ / hủy lưu trữ hồ sơ (guidang/CXguidang/CXGDZT)"
+        endpoint="/api/MainRecord/guidang" submitLabel="Lưu trữ hồ sơ"
+        fields={[{name:'dataId',label:'Id hồ sơ'},{name:'zyhArchive',label:'Số nhập viện'},{name:'XM',label:'Họ tên'}]}
+        note="Hủy lưu trữ dùng cùng thông tin qua endpoint CXguidang/CXGDZT trong allowlist; nút này gọi guidang gốc." />
     </Shell>
   );
 }

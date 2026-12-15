@@ -1,27 +1,20 @@
 import { Shell } from '@/components/Shell';
-import { BlockedPanel } from '@/components/BlockedPanel';
+import { ParityGrid, ParityWriteForm } from '@/components/MrmsParity';
 import { requireOperator } from '@/lib/require-operator';
-import { ReceiveSearch } from '@/components/ReceiveSearch';
 
 export const dynamic = 'force-dynamic';
 
-/**
- * /nhan-ho-so — Ký nhận bệnh án (.NET: xem ROUTE-INVENTORY.md).
- * Dữ liệu: DB MRMS nội bộ (EMRDmnService.GetPagintionList — chỉ MRMS Web 5232 đọc được) — BLOCKED-NO-API.
- */
+/** dot-153: dữ liệu thật qua MRMS.API parity (bọc controller gốc MRMS Web). */
 export default async function Page() {
   const operator = await requireOperator();
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Ký nhận bệnh án</h1>
-      <p className="mt-1 text-sm text-slate-600">Mượn / trả hồ sơ: danh sách hồ sơ chờ ký nhận sau xuất viện — tìm theo từ khóa, số nhập viện, loại, trạng thái rồi ký nhận. Xem trước và khóa / mở khóa bệnh án ở các trang con.</p>
-      <BlockedPanel
-        kind="BLOCKED-NO-API"
-        title="Ký nhận bệnh án chưa kết nối được"
-        endpoint="DB MRMS nội bộ (EMRDmnService.GetPagintionList — chỉ MRMS Web 5232 đọc được)"
-        unlock="Chạy lại MRMS Web 5232 (quyết RAM/shed) hoặc thêm endpoint nhận hồ sơ vào MRMS.API 5332."
-      />
-      <ReceiveSearch />
+      <p className="mt-1 text-sm text-slate-600">Danh sách hồ sơ chờ ký nhận thật (Record/PatList); cập nhật trạng thái ký nhận (updateRecordStu: 1 đã gửi, 2 trả lại, 3 đã ký nhận, 4 chưa gửi).</p>
+      <ParityGrid endpoint="/api/Record/PatList" columns={[{"key": "zyh", "label": "Số nhập viện"}, {"key": "xm", "label": "Họ tên"}, {"key": "DeptName", "label": "Khoa"}, {"key": "cyzdmc", "label": "Chẩn đoán ra viện"}, {"key": "RecordStu", "label": "Trạng thái"}, {"key": "bah", "label": "Số lưu trữ"}]} filters={[{"name": "keyword", "label": "Từ khóa"}, {"name": "zyh", "label": "Số nhập viện"}, {"name": "type", "label": "Loại truy vấn"}, {"name": "blzt", "label": "Trạng thái bệnh án"}]} note="" />
+      <ParityWriteForm title="Cập nhật trạng thái ký nhận (updateRecordStu)" endpoint="/api/Record/updateRecordStu"
+        submitLabel="Cập nhật trạng thái"
+        fields={[{name:'recordId',label:'Id bệnh nhân'},{name:'blzt',label:'Trạng thái (1/2/3/4)'}]} />
     </Shell>
   );
 }
