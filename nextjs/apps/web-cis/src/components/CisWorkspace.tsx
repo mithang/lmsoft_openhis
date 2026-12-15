@@ -1,0 +1,122 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import { AppButton } from '@his-next/ui-web';
+import { CIS_WORKSPACES } from '@/lib/cis-workspaces';
+
+/**
+ * dot-148: workspace dữ liệu thật cho trang CIS — form đúng tên tham số gốc,
+ * gọi BFF /api/cis/invoke → domain gốc CIS, grid render cột từ dữ liệu thật.
+ * Lỗi backend hiện nguyên văn (không dữ liệu giả).
+ */
+export function CisWorkspace({ slug }: { slug: string }) {
+  const cfg = CIS_WORKSPACES[slug];
+  const [values, setValues] = useState<Record<string, string>>({});
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [rows, setRows] = useState<Record<string, unknown>[] | null>(null);
+  const [total, setTotal] = useState<number | null>(null);
+
+  async function load(args: Record<string, unknown>) {
+    if (!cfg) return;
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await fetch('/api/cis/invoke', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ service: cfg.service, method: cfg.method, args: { rows: 20, page: 1, ...args } }),
+      });
+      const json = (await res.json()) as { ok: boolean; error?: string; data?: unknown };
+      if (!json.ok) throw new Error(json.error || 'Lỗi tải dữ liệu');
+      const d = json.data as { rows?: unknown; records?: number } | unknown[];
+      const list = Array.isArray(d) ? d : Array.isArray(d?.rows) ? (d.rows as unknown[]) : d ? [d] : [];
+      setRows(list.map((r) => (r && typeof r === 'object' ? (r as Record<string, unknown>) : { value: r })));
+      setTotal(!Array.isArray(d) && typeof d?.records === 'number' ? d.records : list.length);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Không kết nối được máy chủ');
+      setRows(null);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    void load({});
+  }, [slug]);
+
+  if (!cfg) return null;
+  const cols = rows && rows.length > 0 ? Object.keys(rows[0]).slice(0, 10) : [];
+
+  return (
+    <div className="mt-4">
+      <p className="text-sm text-slate-600">
+        Dữ liệu thật từ domain gốc CIS ({cfg.note}: {cfg.service}.{cfg.method}).
+      </p>
+      <form
+        className="mt-3 flex flex-col gap-4 rounded-md border border-slate-200 bg-white p-4"
+        onSubmit={(e) => {
+          e.preventDefault();
+          void load(Object.fromEntries(Object.entries(values).filter(([, v]) => v !== '')));
+        }}
+      >
+        {cfg.fields.length > 0 && (
+          <div className="grid gap-4 md:grid-cols-2">
+            {cfg.fields.map((f) => (
+              <label key={f.name} className="flex flex-col gap-1 text-sm font-medium text-slate-800">
+                {f.label}
+                <input
+                  type={f.type === 'date' ? 'date' : 'text'}
+                  value={values[f.name] ?? ''}
+                  onChange={(e) => setValues({ ...values, [f.name]: e.target.value })}
+                  className="min-h-[44px] rounded-md border border-slate-300 px-3 text-base outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-600"
+                />
+              </label>
+            ))}
+          </div>
+        )}
+        <div>
+          <AppButton type="submit" disabled={loading}>
+            {loading ? 'Đang tải…' : 'Tra cứu'}
+          </AppButton>
+        </div>
+      </form>
+      {error && (
+        <p role="alert" className="mt-3 rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-800">
+          {error}
+        </p>
+      )}
+      {rows && (
+        <div className="mt-3 overflow-x-auto rounded-md border border-slate-200 bg-white">
+          <p className="border-b border-slate-200 px-3 py-2 text-sm text-slate-600">
+            {total ?? rows.length} bản ghi (hiển thị {rows.length})
+          </p>
+          {rows.length === 0 ? (
+            <p className="px-3 py-4 text-sm text-slate-600">Không có dữ liệu.</p>
+          ) : (
+            <table className="min-w-full text-left text-sm">
+              <thead>
+                <tr>
+                  {cols.map((c) => (
+                    <th key={c} className="border-b border-slate-200 px-3 py-2 font-medium text-slate-700">{c}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((r, i) => (
+                  <tr key={i} className="border-b border-slate-100">
+                    {cols.map((c) => (
+                      <td key={c} className="max-w-[240px] truncate px-3 py-2 text-slate-800">
+                        {r[c] === null || r[c] === undefined ? '' : String(r[c])}
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}

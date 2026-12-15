@@ -46,7 +46,7 @@ else
 // password). Re-adding env vars last restores the normal precedence: env > files.
 builder.Configuration.AddEnvironmentVariables();
 
-builder.WebHost.UseUrls("http://127.0.0.1:5334");
+builder.WebHost.UseUrls(Environment.GetEnvironmentVariable("CIS_API_URL") ?? "http://127.0.0.1:5334");
 
 builder.Services.AddLibLogging();
 
