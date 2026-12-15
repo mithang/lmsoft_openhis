@@ -31,7 +31,7 @@ export const GET = emrBffGet({
   ),
   srlscl: emrAction(
     z.object({ zyh: emrReqStr, rq: emrDate, sj: emrStr, bllx: emrStr }),
-    (q, ctx) => getSrlScl(q.zyh, q.rq, q.sj, q.bllx, ctx),
+    (q, ctx) => getSrlScl(q.zyh, q.rq ?? '', q.sj, q.bllx, ctx),
   ),
   hljl: emrAction(
     z.object({ zyh: emrStr, blId: emrStr, kssj: emrDate, jssj: emrDate, page: emrPage, rows: emrRows }),
@@ -54,7 +54,7 @@ export const POST = emrBffPost({
       segments: z.array(emrEntity).max(200),
       zyh: emrReqStr, rq: emrDate, sj: emrStr, bllx: emrStr,
     }),
-    (q, ctx) => saveSrlScl(q.kind, q.segments, q.zyh, q.rq, q.sj, q.bllx, ctx),
+    (q, ctx) => saveSrlScl(q.kind, q.segments, q.zyh, q.rq ?? '', q.sj, q.bllx, ctx),
   ),
   'submit-hljl': emrAction(
     z.object({ data: emrEntity, blId: emrStr, zyh: emrReqStr }),

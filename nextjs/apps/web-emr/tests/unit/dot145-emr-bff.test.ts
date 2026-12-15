@@ -16,9 +16,15 @@ describe('dot-145 — zod schema BFF /api/emr/*', () => {
     expect(emrReqStr.parse('01000')).toBe('01000');
   });
 
-  it('emrDate chỉ nhận yyyy-MM-dd (kèm giờ tùy chọn) hoặc rỗng', () => {
-    expect(emrDate.parse(undefined)).toBe('');
-    expect(emrDate.parse('')).toBe('');
+  it('emrDate chỉ nhận yyyy-MM-dd (kèm giờ tùy chọn); rỗng → undefined để bỏ field khỏi payload', () => {
+    expect(emrDate.parse(undefined)).toBeUndefined();
+    expect(emrDate.parse('')).toBeUndefined();
+    // Payload grid điều dưỡng không được chứa kssj:''/jsrq:'' (backend DateTime?
+    // binding '' fail → 40004, dot-145 reverify).
+    const payload = JSON.parse(JSON.stringify({
+      hllx: '', kssj: emrDate.parse(undefined), jsrq: emrDate.parse(''), zyh: '01000',
+    }));
+    expect(payload).toEqual({ hllx: '', zyh: '01000' });
     expect(emrDate.parse('2026-12-15')).toBe('2026-12-15');
     expect(emrDate.parse('2026-12-15 08:30:00')).toBe('2026-12-15 08:30:00');
     expect(emrDate.safeParse('15/12/2026').success).toBe(false);

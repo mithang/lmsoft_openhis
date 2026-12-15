@@ -108,7 +108,12 @@ namespace Newtouch.EMR.API.Converters
         }
     }
 
-    /// <summary>Phiên bản nullable của <see cref="ViDateTimeJsonConverter"/>: null/missing giữ null.</summary>
+    /// <summary>
+    /// Phiên bản nullable của <see cref="ViDateTimeJsonConverter"/>: null/missing
+    /// giữ null; chuỗi rỗng/khoảng trắng cũng = null (client gửi field ngày trống
+    /// nghĩa là không lọc theo ngày — trước đây '' ném JsonSerializationException
+    /// và bị mask thành lỗi token 40004 ở GetNursingGrid/GetAdvice, dot-145).
+    /// </summary>
     public class ViNullableDateTimeJsonConverter : JsonConverter<DateTime?>
     {
         private static readonly ViDateTimeJsonConverter Inner = new ViDateTimeJsonConverter();
@@ -116,6 +121,11 @@ namespace Newtouch.EMR.API.Converters
         public override DateTime? ReadJson(JsonReader reader, Type objectType, DateTime? existingValue, bool hasExistingValue, JsonSerializer serializer)
         {
             if (reader.TokenType == JsonToken.Null || reader.TokenType == JsonToken.Undefined)
+            {
+                return null;
+            }
+            if (reader.TokenType == JsonToken.String
+                && string.IsNullOrWhiteSpace(reader.Value == null ? null : reader.Value.ToString()))
             {
                 return null;
             }

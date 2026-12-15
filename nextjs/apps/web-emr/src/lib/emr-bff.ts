@@ -17,13 +17,16 @@ import { getSession, SESSION_COOKIE } from './session';
 
 export const emrStr = z.string().trim().max(512).optional().default('');
 export const emrReqStr = z.string().trim().min(1).max(512);
+// Ngày rỗng → undefined để JSON.stringify BỎ field khỏi payload: backend
+// khai DateTime? (GetNursingGrid kssj/jsrq, GetAdvice kssj/jssj) binding
+// chuỗi '' fail và bị mask thành lỗi token 40004 (dot-145 reverify).
 export const emrDate = z
   .string()
   .trim()
   .regex(/^\d{4}-\d{2}-\d{2}([ T]\d{2}:\d{2}(:\d{2})?)?$/, 'Ngày phải dạng yyyy-MM-dd')
   .optional()
   .or(z.literal(''))
-  .default('');
+  .transform((v) => (v ? v : undefined));
 export const emrPage = z.coerce.number().int().min(1).max(10000).optional().default(1);
 export const emrRows = z.coerce.number().int().min(1).max(500).optional().default(50);
 export const emrEntity = z.record(z.string(), z.unknown());
