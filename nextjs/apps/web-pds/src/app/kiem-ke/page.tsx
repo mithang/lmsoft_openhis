@@ -1,45 +1,52 @@
 import { Shell } from '@/components/Shell';
-import { BlockedPanel } from '@/components/BlockedPanel';
-import { BlockedActionForm } from '@/components/BlockedActionForm';
-
+import { ParityPanel } from '@/components/ParityPanel';
+import { StockActionPanel } from '@/components/StockActionPanel';
 import { requireOperator } from '@/lib/require-operator';
 
 export const dynamic = 'force-dynamic';
 
-/**
- * /kiem-ke — Kiểm kê kho.
- * Gốc .NET: PharmacyDrugStorageController.StockInventoryV3 (view trả về nhưng không có file .cshtml tương ứng — xem ROUTE-INVENTORY.md §3)
-
- * LƯU Ý LOOP-1000 K37-D1 (deferred): lưới chi tiết kiểm kê bị squeeze trên mobile — cần fix ở tầng JS khi mở khóa, không tự sửa ở vòng này.
- */
-export default async function InventoryPage() {
+/** /kiem-ke — dot-151 parity lõi kho PDS (bọc controller gốc, dữ liệu thật). */
+export default async function Page() {
   const operator = await requireOperator();
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Kiểm kê kho</h1>
-      <p className="mt-1 text-sm text-slate-600">
-        Kiểm kê kho định kỳ: đối chiếu tồn thực tế với sổ sách, ghi nhận chênh lệch và xử lý thừa/thiếu.
-      </p>
+      <p className="mt-1 text-sm text-slate-600">Đợt kiểm kê, tồn kiểm kê và thao tác bắt đầu/lưu/kết thúc/hủy thật từ PharmacyDrugStorage gốc.</p>
 
-      <BlockedPanel
-        kind="BLOCKED-NO-API"
-        title="Chưa tải được dữ liệu"
-        endpoint="DB PDS nội bộ — PharmacyDrugStorageDmnService.StockInventoryV3 (chỉ PDS Web 5237 đọc được)"
-        unlock="Chạy lại PDS Web 5237 (quyết RAM/shed) hoặc thêm endpoint dược vào PDS.API 5337."
-      />
-      <BlockedActionForm
-        hint='Form lọc đúng trường gốc. Bấm tìm khi chưa mở khóa chỉ hiện trạng thái chặn — không trả đợt kiểm kê giả.'
-        fields={[
-          { name: 'fybm', label: 'Mã dược kiểm kê (fybm)', placeholder: 'Mã dược / kho kiểm kê' },
-          { name: 'kssj', label: 'Từ ngày (kssj)', placeholder: '' },
-          { name: 'jssj', label: 'Đến ngày (jssj)', placeholder: '' },
-        ]}
-        submitLabel='Tìm đợt kiểm kê'
-        kind="BLOCKED-NO-API"
-        endpoint="DB PDS nội bộ — PharmacyDrugStorageDmnService.StockInventoryV3 (chỉ PDS Web 5237 đọc được)"
-        unlock="Chạy lại PDS Web 5237 (quyết RAM/shed) hoặc thêm endpoint dược vào PDS.API 5337."
-      />
-
+      <ParityPanel config={{ 
+        listEndpoint: '/api/PharmacyDrugStorage/SelectInventoryInfoList', paged: true,
+        columns: [
+          { key: 'ypCode', header: 'Mã thuốc' }, { key: 'ypmc', header: 'Tên thuốc' },
+          { key: 'kcsl', header: 'Tồn sổ sách', align: 'right' }, { key: 'pdsl', header: 'Số kiểm kê', align: 'right' },
+          { key: 'pc', header: 'Lô' },
+        ],
+        rowKey: 'ypCode', filters: [{ name: 'yfbmCode', label: 'Kho / nhà thuốc', defaultValue: '00000020', options: [
+          { value: '00000018', label: 'Nhà thuốc Y học cổ truyền' },
+          { value: '00000019', label: 'Nhà thuốc Tây y' },
+          { value: '00000020', label: 'Kho thuốc Tây y' },
+          { value: '00000021', label: 'Kho thuốc Y học cổ truyền' },
+        ] }],
+        emptyTitle: 'Chưa có dữ liệu kiểm kê',
+        note: 'Chọn kho rồi tìm; pdId/pdsj lọc qua endpoint SelectInventoryInfoList gốc khi có đợt kiểm kê.',
+      }} />
+      <StockActionPanel config={{ title: 'Bắt đầu kiểm kê (StartInventory)', endpoint: '/api/PharmacyDrugStorage/StartInventory',
+        confirmText: 'Bắt đầu đợt kiểm kê mới cho kho đã chọn?',
+        fields: [ { name: 'yfbmCode', label: 'Kho hiện tại (yfbmCode)', type: 'select', required: true, defaultValue: '00000020', options: [{ value: '00000018', label: 'Nhà thuốc Y học cổ truyền' }, { value: '00000019', label: 'Nhà thuốc Tây y' }, { value: '00000020', label: 'Kho thuốc Tây y' }, { value: '00000021', label: 'Kho thuốc Y học cổ truyền' }] } ] }} />
+      <StockActionPanel config={{ title: 'Lưu kết quả kiểm kê (SaveInventoryInfo)', endpoint: '/api/PharmacyDrugStorage/SaveInventoryInfo',
+        confirmText: 'Lưu số lượng kiểm kê thực tế?',
+        fields: [
+          { name: 'pdId', label: 'Mã đợt kiểm kê (pdId)', required: true },
+          { name: 'resultObjArr', label: 'Kết quả kiểm kê (resultObjArr JSON mảng)', type: 'json', required: true, placeholder: '[{"ypCode":"...","pdsl":0}]' },
+        ] }} />
+      <StockActionPanel config={{ title: 'Kết thúc kiểm kê (EndInventory)', endpoint: '/api/PharmacyDrugStorage/EndInventory',
+        confirmText: 'Kết thúc kiểm kê và xử lý chênh lệch tồn?',
+        fields: [ { name: 'yfbmCode', label: 'Kho hiện tại (yfbmCode)', type: 'select', required: true, defaultValue: '00000020', options: [{ value: '00000018', label: 'Nhà thuốc Y học cổ truyền' }, { value: '00000019', label: 'Nhà thuốc Tây y' }, { value: '00000020', label: 'Kho thuốc Tây y' }, { value: '00000021', label: 'Kho thuốc Y học cổ truyền' }] },
+          { name: 'pdId', label: 'Mã đợt kiểm kê (pdId)', required: true },
+          { name: 'autoCarryDown', label: 'Tự kết chuyển (autoCarryDown: 1/0)', defaultValue: '0' },
+        ] }} />
+      <StockActionPanel config={{ title: 'Hủy kiểm kê (CancelInventory)', endpoint: '/api/PharmacyDrugStorage/CancelInventory',
+        confirmText: 'Hủy đợt kiểm kê này?',
+        fields: [ { name: 'pdId', label: 'Mã đợt kiểm kê (pdId)', required: true } ] }} />
     </Shell>
   );
 }

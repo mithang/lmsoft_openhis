@@ -1,47 +1,54 @@
 import { Shell } from '@/components/Shell';
-import { BlockedPanel } from '@/components/BlockedPanel';
-import { BlockedActionForm } from '@/components/BlockedActionForm';
-
+import { ParityPanel } from '@/components/ParityPanel';
+import { StockActionPanel } from '@/components/StockActionPanel';
 import { requireOperator } from '@/lib/require-operator';
 
 export const dynamic = 'force-dynamic';
 
-/**
- * /duyet-gia — Duyệt điều chỉnh giá.
- * Gốc .NET: DrugStorageController.PriceAdjustmentRequest / PriceAdjustmentApproval / PriceAdjustmentHistory; SubmitRequuest(ypCode, pfj, lsj, ypfj, ylsj, tzwj, zxsj); MedicineAdjustPriceApproval(ypCodeStr, operationType)
-
- * LƯU Ý LOOP-1000 K26-D1 (deferred): header trang duyệt giá bị clip trên code user đã sửa — không tự sửa ở vòng này, chờ quyết.
- */
-export default async function PriceApprovalPage() {
+/** /duyet-gia — dot-151 parity lõi kho PDS (bọc controller gốc, dữ liệu thật). */
+export default async function Page() {
   const operator = await requireOperator();
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
-      <h1 className="text-2xl font-bold text-slate-900">Duyệt điều chỉnh giá</h1>
-      <p className="mt-1 text-sm text-slate-600">
-        Duyệt điều chỉnh giá thuốc: giá bán buôn (pfj), giá bán lẻ (lsj), trạng thái duyệt (shzt) và lịch sử điều chỉnh.
-      </p>
-      <p className="mt-2 rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">Lưu ý LOOP-1000 K26-D1 (deferred): tiêu đề trang duyệt giá bị clip trên phần code user đã sửa — vòng này không tự sửa, chờ quyết định.</p>
+      <h1 className="text-2xl font-bold text-slate-900">Điều chỉnh và duyệt giá thuốc</h1>
+      <p className="mt-1 text-sm text-slate-600">Yêu cầu điều chỉnh giá, duyệt và lịch sử thật từ DrugStorage gốc (SubmitRequuest / MedicineAdjustPriceApproval).</p>
 
-      <BlockedPanel
-        kind="BLOCKED-NO-API"
-        title="Chưa tải được dữ liệu"
-        endpoint="DB PDS nội bộ — DrugStorageController.PriceAdjustmentApproval (chỉ PDS Web 5237 đọc được)"
-        unlock="Chạy lại PDS Web 5237 (quyết RAM/shed) hoặc thêm endpoint dược vào PDS.API 5337."
-      />
-      <BlockedActionForm
-        hint='Form lọc đúng trường gốc. Bấm tìm khi chưa mở khóa chỉ hiện trạng thái chặn — không trả yêu cầu giả.'
-        fields={[
-          { name: 'ypCode', label: 'Mã thuốc (ypCode)', placeholder: 'Mã thuốc điều chỉnh giá' },
-          { name: 'shzt', label: 'Trạng thái duyệt (shzt)', placeholder: '0 chờ duyệt / 1 đã duyệt…' },
-          { name: 'kssj', label: 'Từ ngày (kssj)', placeholder: '' },
-          { name: 'jssj', label: 'Đến ngày (jssj)', placeholder: '' },
-        ]}
-        submitLabel='Tìm yêu cầu điều chỉnh giá'
-        kind="BLOCKED-NO-API"
-        endpoint="DB PDS nội bộ — DrugStorageController.PriceAdjustmentApproval (chỉ PDS Web 5237 đọc được)"
-        unlock="Chạy lại PDS Web 5237 (quyết RAM/shed) hoặc thêm endpoint dược vào PDS.API 5337."
-      />
-
+      <ParityPanel config={{ 
+        listEndpoint: '/api/DrugStorage/SelectMedicineAdjustPriceApprovalInfoList', paged: true,
+        columns: [
+          { key: 'ypCode', header: 'Mã thuốc' }, { key: 'ypmc', header: 'Tên thuốc' },
+          { key: 'pfj', header: 'Giá buôn mới', align: 'right' }, { key: 'lsj', header: 'Giá lẻ mới', align: 'right' },
+          { key: 'shzt', header: 'Trạng thái duyệt', align: 'center' },
+        ],
+        rowKey: 'ypCode', searchPlaceholder: 'Mã/tên thuốc (inputCode)',
+        emptyTitle: 'Chưa có yêu cầu điều chỉnh giá',
+        note: 'Danh sách chờ duyệt giá (SelectMedicineAdjustPriceApprovalInfoList gốc).',
+      }} />
+      <StockActionPanel config={{ title: 'Gửi yêu cầu điều chỉnh giá (SubmitRequuest)', endpoint: '/api/DrugStorage/SubmitRequuest',
+        confirmText: 'Gửi yêu cầu điều chỉnh giá thuốc này?',
+        fields: [ { name: 'yfbmCode', label: 'Kho hiện tại (yfbmCode)', type: 'select', required: true, defaultValue: '00000020', options: [{ value: '00000018', label: 'Nhà thuốc Y học cổ truyền' }, { value: '00000019', label: 'Nhà thuốc Tây y' }, { value: '00000020', label: 'Kho thuốc Tây y' }, { value: '00000021', label: 'Kho thuốc Y học cổ truyền' }] },
+          { name: 'ypCode', label: 'Mã thuốc (ypCode)', required: true },
+          { name: 'pfj', label: 'Giá buôn mới (pfj)', required: true }, { name: 'lsj', label: 'Giá lẻ mới (lsj)', required: true },
+          { name: 'ypfj', label: 'Giá buôn cũ (ypfj)' }, { name: 'ylsj', label: 'Giá lẻ cũ (ylsj)' },
+          { name: 'tzwj', label: 'Văn bản điều chỉnh (tzwj)' }, { name: 'zxsj', label: 'Thời gian hiệu lực (zxsj)' },
+        ] }} />
+      <StockActionPanel config={{ title: 'Duyệt điều chỉnh giá (MedicineAdjustPriceApproval)', endpoint: '/api/DrugStorage/MedicineAdjustPriceApproval',
+        confirmText: 'Thực hiện duyệt/từ chối điều chỉnh giá?',
+        note: 'operationType theo EnumPriceAdjustOperationType gốc (4 = thực thi duyệt).',
+        fields: [
+          { name: 'ypCodeStr', label: 'Mã thuốc (ypCodeStr, nhiều mã cách nhau dấu phẩy)', required: true },
+          { name: 'operationType', label: 'Loại thao tác (operationType)', type: 'number', required: true, defaultValue: '4' },
+        ] }} />
+      <ParityPanel config={{ 
+        listEndpoint: '/api/DrugStorage/SelectMedicineAdjustPriceHistoryInfoList', paged: true,
+        listParams: { startTime: '2020-01-01', endTime: '2030-01-01' },
+        columns: [
+          { key: 'ypCode', header: 'Mã thuốc' }, { key: 'ypmc', header: 'Tên thuốc' },
+          { key: 'pfj', header: 'Giá buôn', align: 'right' }, { key: 'lsj', header: 'Giá lẻ', align: 'right' },
+          { key: 'CreateTime', header: 'Ngày điều chỉnh' },
+        ],
+        rowKey: 'ypCode', emptyTitle: 'Chưa có lịch sử điều chỉnh giá',
+      }} />
     </Shell>
   );
 }

@@ -1,45 +1,48 @@
 import { Shell } from '@/components/Shell';
-import { BlockedPanel } from '@/components/BlockedPanel';
-import { BlockedActionForm } from '@/components/BlockedActionForm';
-
+import { ParityPanel } from '@/components/ParityPanel';
+import { StockActionPanel } from '@/components/StockActionPanel';
 import { requireOperator } from '@/lib/require-operator';
 
 export const dynamic = 'force-dynamic';
 
-/**
- * /cap-phat-khoa — Cấp phát cho khoa.
- * Gốc .NET: Areas/OutOrInStoredManage DeliveryToDepartmentController (1 action) + PharmacyDrugStorage (37 action); DrugStorageController.HandOutMedicine / HandOutMedicineByRequest
-
- */
-export default async function DeliveryDeptPage() {
+/** /cap-phat-khoa — dot-151 parity lõi kho PDS (bọc controller gốc, dữ liệu thật). */
+export default async function Page() {
   const operator = await requireOperator();
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Cấp phát cho khoa</h1>
-      <p className="mt-1 text-sm text-slate-600">
-        Cấp phát thuốc từ kho dược cho các khoa: theo yêu cầu lĩnh thuốc đã duyệt của từng khoa.
-      </p>
+      <p className="mt-1 text-sm text-slate-600">Phát thuốc cho khoa theo yêu cầu lĩnh thật từ DrugStorage + DeliveryToDepartment gốc.</p>
 
-      <BlockedPanel
-        kind="BLOCKED-NO-API"
-        title="Chưa tải được dữ liệu"
-        endpoint="DB PDS nội bộ — DrugStorageDmnService.HandOutMedicine (chỉ PDS Web 5237 đọc được)"
-        unlock="Chạy lại PDS Web 5237 (quyết RAM/shed) hoặc thêm endpoint dược vào PDS.API 5337."
-      />
-      <BlockedActionForm
-        hint='Form lọc đúng trường gốc. Bấm tìm khi chưa mở khóa chỉ hiện trạng thái chặn — không trả phiếu giả.'
-        fields={[
-          { name: 'fybm', label: 'Mã dược / khoa nhận (fybm)', placeholder: 'Mã dược nhận thuốc' },
-          { name: 'djh', label: 'Số chứng từ (djh)', placeholder: 'Số phiếu cấp phát' },
-          { name: 'kssj', label: 'Từ ngày (kssj)', placeholder: '' },
-          { name: 'jssj', label: 'Đến ngày (jssj)', placeholder: '' },
-        ]}
-        submitLabel='Tìm phiếu cấp phát'
-        kind="BLOCKED-NO-API"
-        endpoint="DB PDS nội bộ — DrugStorageDmnService.HandOutMedicine (chỉ PDS Web 5237 đọc được)"
-        unlock="Chạy lại PDS Web 5237 (quyết RAM/shed) hoặc thêm endpoint dược vào PDS.API 5337."
-      />
-
+      <ParityPanel config={{ 
+        listEndpoint: '/api/DrugStorage/RequestInfo', paged: true,
+        listParams: { txtStartDate: '2020-01-01', txtEndDate: '2030-01-01' },
+        columns: [
+          { key: 'sldh', header: 'Số đơn lĩnh' }, { key: 'slbmmc', header: 'Khoa lĩnh' },
+          { key: 'ckbmmc', header: 'Kho xuất' }, { key: 'ffzt', header: 'Trạng thái phát', align: 'center' },
+          { key: 'CreateTime', header: 'Ngày tạo' },
+        ],
+        rowKey: 'sldId', emptyTitle: 'Chưa có yêu cầu lĩnh của khoa',
+      }} />
+      <StockActionPanel config={{ title: 'Phát thuốc cho khoa (DispensingMedicineToKs)', endpoint: '/api/DrugStorage/DispensingMedicineToKs',
+        confirmText: 'Phát thuốc cho khoa và trừ tồn kho?',
+        fields: [
+          { name: 'lybm', label: 'Khoa lĩnh (lybm)', required: true },
+          { name: 'fydh', label: 'Số phiếu phát (fydh)' }, { name: 'fyfs', label: 'Phương thức phát (fyfs)' },
+          { name: 'type', label: 'Loại phát (type)', type: 'number', defaultValue: '1' },
+          { name: 'XT_YP_LS_NBFYMXK', label: 'Chi tiết phát (XT_YP_LS_NBFYMXK JSON mảng)', type: 'json', required: true, placeholder: '[{"ypCode":"...","sl":1}]' },
+        ] }} />
+      <StockActionPanel config={{ title: 'Cấp phát theo chứng từ (SubmitDeliveryToDepartment)', endpoint: '/api/OutOrInStored/SubmitDeliveryToDepartment',
+        confirmText: 'Ghi cấp phát cho khoa theo DjInfoDTO?',
+        fields: [ { name: 'yfbmCode', label: 'Kho hiện tại (yfbmCode)', type: 'select', required: true, defaultValue: '00000020', options: [{ value: '00000018', label: 'Nhà thuốc Y học cổ truyền' }, { value: '00000019', label: 'Nhà thuốc Tây y' }, { value: '00000020', label: 'Kho thuốc Tây y' }, { value: '00000021', label: 'Kho thuốc Y học cổ truyền' }] },
+          { name: 'djInfoDTO', label: 'Chứng từ (djInfoDTO JSON)', type: 'json', required: true, placeholder: '{"djh":"...","djlx":2,"mxList":[]}' },
+        ] }} />
+      <StockActionPanel config={{ title: 'Xuất kho theo phiếu lĩnh (SubmitApplyOutStock)', endpoint: '/api/Bill/SubmitApplyOutStock',
+        confirmText: 'Xuất kho theo phiếu lĩnh đã chọn?',
+        note: 'Giới hạn đã biết: service gốc tự đọc kho hiện tại từ phiên; nếu lỗi kho/phiên, backend hiện nguyên thông điệp.',
+        fields: [ { name: 'yfbmCode', label: 'Kho hiện tại (yfbmCode)', type: 'select', required: true, defaultValue: '00000020', options: [{ value: '00000018', label: 'Nhà thuốc Y học cổ truyền' }, { value: '00000019', label: 'Nhà thuốc Tây y' }, { value: '00000020', label: 'Kho thuốc Tây y' }, { value: '00000021', label: 'Kho thuốc Y học cổ truyền' }] },
+          { name: 'slbm', label: 'Bộ phận lĩnh (slbm)' },
+          { name: 'fymx', label: 'Chi tiết xuất (fymx JSON mảng ApplyOutStockVEntity)', type: 'json', required: true, placeholder: '[{"sldId":"...","ypCode":"...","sl":1}]' },
+        ] }} />
     </Shell>
   );
 }

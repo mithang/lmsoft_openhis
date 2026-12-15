@@ -1,5 +1,6 @@
 import { Shell } from '@/components/Shell';
 import { ParityPanel } from '@/components/ParityPanel';
+import { StockActionPanel } from '@/components/StockActionPanel';
 import { requireOperator } from '@/lib/require-operator';
 
 export const dynamic = 'force-dynamic';
@@ -22,7 +23,7 @@ export default async function Page() {
         rowKey: 'cgId',
         searchPlaceholder: 'Từ khóa đơn mua',
         emptyTitle: 'Chưa có đơn mua',
-        note: 'Demo hiện chưa có đơn mua nào trong khoảng lọc — bảng trống là dữ liệu thật, không phải lỗi. Tạo/sửa đơn qua endpoint SubmitPurchase đã bọc, chưa gắn form vòng này.',
+        note: 'Demo hiện chưa có đơn mua nào trong khoảng lọc — bảng trống là dữ liệu thật, không phải lỗi. Tạo đơn mua ở form dưới (dot-151).',
       }} />
       <h2 className="mt-8 text-lg font-semibold text-slate-900">Hóa đơn mua</h2>
       <ParityPanel config={{
@@ -35,6 +36,15 @@ export default async function Page() {
         rowKey: 'fph',
         emptyTitle: 'Chưa có hóa đơn mua',
       }} />
+
+      <StockActionPanel config={{ title: 'Tạo đơn mua thuốc (SubmitPurchase)', endpoint: '/api/Purchase/SubmitPurchase',
+        confirmText: 'Tạo đơn mua thuốc này?',
+        note: 'entity/detailList đúng PurchaseEntity/PurchaseDetailEntity gốc; để trống keyValue khi tạo mới.',
+        fields: [
+          { name: 'entity', label: 'Đơn mua (entity JSON)', type: 'json', required: true, placeholder: '{"gysCode":"...","ddbh":"..."}' },
+          { name: 'detailList', label: 'Chi tiết thuốc mua (detailList JSON mảng)', type: 'json', required: true, placeholder: '[{"ypCode":"...","sl":1}]' },
+          { name: 'keyValue', label: 'Khóa đơn khi sửa (keyValue)' },
+        ] }} />
     </Shell>
   );
 }
