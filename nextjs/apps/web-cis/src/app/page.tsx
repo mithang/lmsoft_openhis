@@ -18,18 +18,18 @@ interface PageProps {
  * - Cách dùng thuốc / dạng bào chế: AllowAnonymous, dữ liệu thật từ BaseAPI
  *   (dữ liệu tham chiếu, không phải số liệu khám — ghi rõ nhãn).
  * - Trạng thái kết nối: probe LIVE từng endpoint cần JWT (401 thật thì ghi 401).
- * - Mô-đun khám ngoại trú (đăng ký, khám, chỉ định, đơn thuốc, truyền dịch,
- *   nhập viện): KHÔNG có số liệu thật trong đợt 4 hạn chế (BLOCKED-JWT /
- *   BLOCKED-NO-API) nên chỉ liệt kê trạng thái + link tới trang shell.
+ * - Mô-đun khám ngoại trú: dữ liệu thật qua workspace dot-148 (CIS.API Invoke
+ *   → domain gốc) + ghi dot-149; trang chủ chỉ liệt kê trạng thái thật từng
+ *   mô-đun + link (dot-161 gỡ nhãn BLOCKED cũ sai).
  *   Home/Default .NET của CIS là trang trống 17 dòng (chỉ có ảnh nền) — HARD-BAN,
  *   không copy gì sang đây; dashboard Next.js này là khung mới theo chuẩn
  *   Epic Ambulatory / Athenahealth, không bịa số khám.
  * - Luồng khám chuẩn Epic Ambulatory / Athenahealth: đăng ký → khám →
  *   chỉ định → thuốc → viện phí → ra viện; encounter 1 trang + sticky header
  *   bệnh nhân (dị ứng/thuốc đang dùng luôn thấy); alert lâm sàng cố định.
- * - Hàng đợi khám hôm nay + cảnh báo dị ứng (pattern Epic Ambulatory):
- *   khung bảng hàng đợi + cảnh báo, dữ liệu BLOCKED-NO-API / BLOCKED-JWT —
- *   không bệnh nhân hay đơn thuốc giả.
+ * - Hàng đợi khám hôm nay: danh sách thật ở /hang-doi (dot-148), gọi số còn
+ *   chặn token Sett.API (F-API-01); danh sách chờ khám qua Sett.API còn chặn
+ *   JWT — không bệnh nhân hay đơn thuốc giả trên trang chủ.
  */
 export default async function DashboardPage({ searchParams }: PageProps) {
   const operator = await requireOperator();
@@ -101,15 +101,15 @@ export default async function DashboardPage({ searchParams }: PageProps) {
 
   const cisModules: { href: string; name: string; desc: string; status: string }[] = [
     { href: '/dang-ky-kham', name: 'Đăng ký khám', desc: 'Tra cứu đăng ký khám thật theo kh/mzh (OutpRegQuery #139, chỉ đọc); đặt lịch/đăng ký mới chờ ghi #1.', status: 'Dữ liệu thật (chỉ đọc)' },
-    { href: '/danh-sach-benh-nhan', name: 'Danh sách bệnh nhân', desc: 'Bệnh nhân chờ khám; danh sách chờ qua Sett.API (SelectNotYetTreateList) cần token riêng.', status: 'BLOCKED-NO-API' },
-    { href: '/kham-benh', name: 'Khám bệnh (Encounter)', desc: 'Bệnh án ngoại trú 1 trang (jzId): chẩn đoán, chỉ định, đơn thuốc; lưu bệnh án ký qua Sett.API.', status: 'BLOCKED-NO-API' },
-    { href: '/don-thuoc', name: 'Đơn thuốc', desc: 'Đơn thuốc ngoại trú (cfh), kiểm tra dị ứng/liều trước khi kê.', status: 'BLOCKED-NO-API' },
-    { href: '/chi-dinh', name: 'Chỉ định / Y lệnh', desc: 'Y lệnh, chỉ định xét nghiệm/CĐHA (sqdh), phẫu thuật (ssmc).', status: 'BLOCKED-NO-API' },
-    { href: '/hang-doi', name: 'Hàng đợi / Gọi số', desc: 'Gọi số vào khám (CallNumber) qua Sett.API SignInState.', status: 'BLOCKED-JWT' },
-    { href: '/truyen-dich', name: 'Truyền dịch / Tiêm', desc: 'Truyền dịch ngoại trú, in nhãn chai; đồng bộ toa qua Sett.API.', status: 'BLOCKED-NO-API' },
-    { href: '/nhap-vien', name: 'Nhập viện / Vào khu', desc: 'Xếp giường, chuyển khu; danh sách chờ nhập viện qua Sett.API.', status: 'BLOCKED-NO-API' },
-    { href: '/danh-sach-noi-tru', name: 'Danh sách nội trú', desc: 'Y lệnh, sinh hiệu, phí, trả thuốc nội trú theo khu/buồng.', status: 'BLOCKED-NO-API' },
-    { href: '/bao-cao', name: 'Báo cáo khám chữa bệnh', desc: 'Báo cáo khám ngoại trú/nội trú theo khoảng ngày.', status: 'BLOCKED-NO-API' },
+    { href: '/danh-sach-benh-nhan', name: 'Danh sách bệnh nhân', desc: 'Lượt khám thật qua workspace dot-148; danh sách chờ qua Sett.API (SelectNotYetTreateList) cần token riêng.', status: 'Dữ liệu thật' },
+    { href: '/kham-benh', name: 'Khám bệnh (Encounter)', desc: 'Bệnh án ngoại trú 1 trang (jzId): chẩn đoán, chỉ định, đơn thuốc; lưu bệnh án ký qua Sett.API.', status: 'Dữ liệu thật' },
+    { href: '/don-thuoc', name: 'Đơn thuốc', desc: 'Đơn thuốc ngoại trú (cfh), kiểm tra dị ứng/liều trước khi kê.', status: 'Dữ liệu thật' },
+    { href: '/chi-dinh', name: 'Chỉ định / Y lệnh', desc: 'Y lệnh, chỉ định xét nghiệm/CĐHA (sqdh), phẫu thuật (ssmc).', status: 'Dữ liệu thật' },
+    { href: '/hang-doi', name: 'Hàng đợi / Gọi số', desc: 'Danh sách hàng đợi thật (dot-148); gọi số (CallNumber) qua Sett.API SignInState còn chờ F-API-01.', status: 'Danh sách thật · gọi số chờ F-API-01' },
+    { href: '/truyen-dich', name: 'Truyền dịch / Tiêm', desc: 'Truyền dịch ngoại trú, in nhãn chai; đồng bộ toa qua Sett.API.', status: 'Dữ liệu thật' },
+    { href: '/nhap-vien', name: 'Nhập viện / Vào khu', desc: 'Danh sách nội trú thật + ghi xếp giường/chuyển khu (dot-148/149); danh sách chờ nhập viện qua Sett.API còn chặn token.', status: 'Dữ liệu thật' },
+    { href: '/danh-sach-noi-tru', name: 'Danh sách nội trú', desc: 'Danh sách đi buồng thật (Sett.API InHosPatientQuery, dot-110); phí/trả thuốc/in ấn còn giới hạn thật trong trang.', status: 'Dữ liệu thật' },
+    { href: '/bao-cao', name: 'Báo cáo khám chữa bệnh', desc: 'Báo cáo khám ngoại trú/nội trú theo khoảng ngày.', status: 'Dữ liệu thật' },
   ];
 
   return (
@@ -145,7 +145,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
       </div>
 
       <section aria-label="Mô-đun khám chữa bệnh" className="mb-6">
-        <AppCard title="Mô-đun khám chữa bệnh" subtitle="Luồng chuẩn Ambulatory: đăng ký → khám → chỉ định → thuốc → viện phí → ra viện. Chưa có số liệu thật trong đợt 4 hạn chế — bấm vào từng mô-đun để xem lý do chặn.">
+        <AppCard title="Mô-đun khám chữa bệnh" subtitle="Luồng chuẩn Ambulatory: đăng ký → khám → chỉ định → thuốc → viện phí → ra viện. Dữ liệu thật qua workspace dot-148/ghi dot-149 — bấm vào từng mô-đun để làm việc.">
           <ul className="divide-y divide-slate-100">
             {cisModules.map((m) => (
               <li key={m.href} className="flex flex-wrap items-start justify-between gap-2 py-3">
@@ -155,7 +155,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
                   </Link>
                   <p className="text-sm text-slate-600">{m.desc}</p>
                 </div>
-                <span className="rounded-full bg-red-100 px-2 py-1 text-xs font-semibold text-red-800">{m.status}</span>
+                <span className={`rounded-full px-2 py-1 text-xs font-semibold ${m.status.startsWith('BLOCKED') ? 'bg-red-100 text-red-800' : 'bg-teal-100 text-teal-800'}`}>{m.status}</span>
               </li>
             ))}
           </ul>
@@ -164,15 +164,13 @@ export default async function DashboardPage({ searchParams }: PageProps) {
 
       <section aria-label="Hàng đợi khám và cảnh báo dị ứng hôm nay" className="mb-6">
         <AppCard title="Hàng đợi khám + cảnh báo dị ứng hôm nay" subtitle="Pattern Epic Ambulatory / Athenahealth: hàng đợi theo trạng thái Chờ khám → Đang khám → Xong; dị ứng là alert cố định, không toast dismiss được.">
-          <BlockedPanel
-            kind="BLOCKED-NO-API"
-            title="Chưa tải được hàng đợi khám hôm nay"
-            endpoint="DB CIS nội bộ — PatientList / QueueInfo (chỉ CIS Web 5234 đọc được)"
-            unlock="Chạy lại CIS Web 5234 (quyết RAM/shed) hoặc thêm endpoint khám ngoại trú vào CIS.API 5334."
-          />
-          <p className="mt-3 text-sm text-slate-600">
-            Khi mở khóa, bảng này hiển thị bệnh nhân chờ khám theo phòng/khoa, cùng cảnh báo dị ứng
-            (AllergyController) — không hiển thị bệnh nhân hay đơn thuốc giả trước lúc đó.
+          <p className="text-sm text-slate-600">
+            Danh sách hàng đợi khám là dữ liệu thật ở trang{' '}
+            <Link href="/hang-doi" className="font-medium text-teal-800 underline hover:text-teal-900">
+              Hàng đợi / Gọi số
+            </Link>{' '}
+            (workspace dot-148); chỉ nút gọi số còn chờ token Sett.API (F-API-01). Cảnh báo dị ứng
+            thật ở trang Dị ứng thuốc — trang chủ không hiển thị bệnh nhân hay đơn thuốc giả.
           </p>
           <BlockedPanel
             kind="BLOCKED-JWT"

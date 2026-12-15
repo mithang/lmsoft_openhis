@@ -1,6 +1,6 @@
 import { Shell } from '@/components/Shell';
 import { CisWorkspace } from '@/components/CisWorkspace';
-import { BlockedActionForm } from '@/components/BlockedActionForm';
+import { BlockedPanel } from '@/components/BlockedPanel';
 import { requireOperator } from '@/lib/require-operator';
 
 export const dynamic = 'force-dynamic';
@@ -15,15 +15,13 @@ export default async function InAnPage() {
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">In ấn điều trị</h1>
       <p className="mt-1 text-sm text-slate-600">In phiếu điều trị (TreatmentPrint) và in báo cáo ngoại lệ (ExceReportPrint).</p>
-      <BlockedActionForm
-        fields={[{"name": "zyh", "label": "Số nội trú (zyh)", "type": "text"}]}
-        submitLabel="Tra cứu phiếu in"
+      <BlockedPanel
         kind="BLOCKED-NO-API"
-        endpoint="DB CIS nội bộ — TreatmentPrint / ExceReportPrint (chỉ CIS Web 5234 đọc được)"
-        unlock="Chạy lại CIS Web 5234 (quyết RAM/shed) hoặc thêm endpoint khám ngoại trú vào CIS.API 5334."
-        hint="Form nhập đúng tên field gốc .NET; submit chỉ hiển thị trạng thái chặn thật, không gửi dữ liệu đi đâu."
+        title="Mẫu in chưa nối — cây bệnh nhân bên dưới là dữ liệu thật"
+        endpoint="Mẫu in TreatmentPrint / ExceReportPrint render qua Report Server của bản .NET gốc; portal Next.js chưa có Report Server riêng (dot-161)."
+        unlock="Dựng Report Server / mẫu in cho Next.js; phần cây bệnh nhân (GetPatTree) đã đọc thật qua workspace dot-148."
       />
-          <CisWorkspace slug="in-an" />
+      <CisWorkspace slug="in-an" />
     </Shell>
   );
 }

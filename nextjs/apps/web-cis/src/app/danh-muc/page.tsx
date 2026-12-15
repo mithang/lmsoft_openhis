@@ -1,6 +1,6 @@
 import { Shell } from '@/components/Shell';
 import { BaseCatalogHub } from '@/components/BaseCatalogHub';
-import { BlockedPanel } from '@/components/BlockedPanel';
+import { CisWorkspace } from '@/components/CisWorkspace';
 import { requireOperator } from '@/lib/require-operator';
 
 export const dynamic = 'force-dynamic';
@@ -12,9 +12,10 @@ export const dynamic = 'force-dynamic';
  * chức vụ 10, dân tộc 71, quốc tịch 262, khu 3) + gom link trang danh mục/
  * từ điển CIS đã có. Phần thêm thật: dân tộc/quốc tịch/chức vụ.
  * Chỉ đọc — thêm/sửa danh mục là ghi, chờ quyết #1.
- * Cài đặt khoa khám (VisitDeptSet), quản lý đặt lịch (BespeakRegisterManage),
- * loại xét nghiệm (InspectionCategory) vẫn ở DB CIS nội bộ — blocked thật
- * bên dưới, không nút giả.
+ * dot-161: cài đặt bác sĩ ra khám (VisitDeptSet) đọc thật qua workspace
+ * IVisitDeptSetDmnService.SelectVisitDeptSet. Quản lý đặt lịch
+ * (BespeakRegisterManage — ghi SaveYy/CancelYy đã ở /dang-ky-kham dot-149)
+ * và loại xét nghiệm (InspectionCategory) chưa nối workspace riêng.
  */
 export default async function DanhMucPage() {
   const operator = await requireOperator();
@@ -29,12 +30,12 @@ export default async function DanhMucPage() {
       <div className="mt-4">
         <BaseCatalogHub />
       </div>
-      <BlockedPanel
-        kind="BLOCKED-NO-API"
-        title="Cài đặt khoa khám / đặt lịch chưa mở"
-        endpoint="DB CIS nội bộ — VisitDeptSet / BespeakRegisterManage / InspectionCategory (chỉ CIS Web 5234 đọc được)"
-        unlock="Chạy lại CIS Web 5234 (quyết RAM/shed) hoặc thêm endpoint vào CIS.API 5334; thao tác ghi chờ quyết #1."
-      />
+      <CisWorkspace slug="danh-muc" />
+      <p className="mt-3 text-sm text-slate-600">
+        Còn lại chưa nối workspace riêng: quản lý đặt lịch (BespeakRegisterManage — lưu/hủy hẹn
+        SaveYy/CancelYy đã có ở trang Đăng ký khám) và loại xét nghiệm (InspectionCategory).
+        Thêm/sửa cài đặt ra khám là thao tác ghi (SubmitForm), chờ quyết mở khóa ghi (#1).
+      </p>
     </Shell>
   );
 }

@@ -4,7 +4,8 @@ import { formatNumber } from '@his-next/i18n';
 import { getDepartList, getDrugFormulationUsageList, getMediUsageList, getMenuList, getOrgList, getRegAppList, getSysUserPage } from '@/lib/baseapi';
 import { requireOperator } from '@/lib/require-operator';
 import { Shell } from '@/components/Shell';
-import { BlockedPanel } from '@/components/BlockedPanel';
+import { VisitNumChart } from '@/components/VisitNumChart';
+import { fetchVisitNum } from '@/lib/visit-num';
 
 export const dynamic = 'force-dynamic';
 
@@ -18,9 +19,9 @@ interface PageProps {
  * điều hướng theo nhóm danh mục + dữ liệu tham chiếu thật.
  *
  * Chỉ hiển thị dữ liệu THẬT đã verify:
- * - Biểu đồ số lượng người khám 12 tháng (Home/GetVisitNum): BLOCKED-NO-API
- *   (ICommonDmnService.GetVisitNum, Base Web 5238) — KHÔNG vẽ biểu đồ với số
- *   bịa; hiển thị panel chặn thật. Bản .NET vẽ 12 tháng, đệm 0 khi thiếu.
+ * - Biểu đồ số lượng người khám 12 tháng (Home/GetVisitNum): dữ liệu thật
+ *   qua HOSP.API Home_GetVisitNum (dot-161), đệm 0 tháng thiếu như gốc;
+ *   API lỗi thì alert lỗi thật, không vẽ số bịa.
  * - Cách dùng thuốc / dạng bào chế: AllowAnonymous, dữ liệu thật từ BaseAPI
  *   (dữ liệu tham chiếu, không phải số liệu Base Web — ghi rõ nhãn).
  * - Trạng thái kết nối: probe LIVE 5 endpoint cần JWT (401 thật thì ghi 401).
@@ -64,7 +65,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
   const page = Math.max(1, Number(sp.page ?? '1') || 1);
   const rowsPerPage = 10;
 
-  const [drugRes, formRes, orgRes, deptRes, userRes, menuRes, appsRes] = await Promise.allSettled([
+  const [drugRes, formRes, orgRes, deptRes, userRes, menuRes, appsRes, visitRes] = await Promise.allSettled([
     getMediUsageList(),
     getDrugFormulationUsageList(),
     getOrgList(operator),
@@ -72,6 +73,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
     getSysUserPage(1, 1, undefined, operator),
     getMenuList(operator),
     getRegAppList(operator),
+    fetchVisitNum(operator),
   ]);
 
   const drugs = drugRes.status === 'fulfilled' ? drugRes.value : null;
@@ -118,17 +120,10 @@ export default async function DashboardPage({ searchParams }: PageProps) {
 
       <section aria-label="Biểu đồ số lượng người khám" className="mt-6">
         <h2 className="text-lg font-semibold text-slate-900">Số lượng người khám (ngoại trú / nội trú, 12 tháng)</h2>
-        <BlockedPanel
-          kind="BLOCKED-NO-API"
-          title="Chưa vẽ được biểu đồ — dữ liệu chưa kết nối"
-          endpoint="Home/GetVisitNum → ICommonDmnService.GetVisitNum (Base Web 5238)"
-          unlock="Dữ liệu nằm trong DB qua domain service của Base Web .NET 5238, không có endpoint API cho BFF. Cần thêm endpoint hoặc giữ biểu đồ này ở bản .NET."
-        >
-          <p className="mt-2 text-sm text-slate-600">
-            Bản .NET vẽ biểu đồ đường 12 tháng (đệm 0 khi tháng thiếu số liệu). Portal mới không vẽ biểu đồ với số bịa —
-            khi mở khóa sẽ vẽ đúng 12 tháng từ dữ liệu thật.
-          </p>
-        </BlockedPanel>
+        <VisitNumChart
+          data={visitRes.status === 'fulfilled' ? visitRes.value : null}
+          error={visitRes.status === 'rejected' ? String(visitRes.reason) : undefined}
+        />
       </section>
 
       <section aria-label="Nhóm danh mục quản trị" className="mt-6">

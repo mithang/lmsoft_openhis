@@ -80,13 +80,6 @@ export const BLOCKED_INTEGRATIONS: BlockedIntegration[] = [
       'Base Web CÓ action UALogin (đọc token SSO trực tiếp từ Redis + AddCurrent). Portal Next.js không đọc được Redis SSO và cần JWT BaseAPI để xác thực token (GetUserInfo) + credential app nội bộ. Không tự mint phiên từ token chưa kiểm chứng.',
   },
   {
-    id: 'visit-num',
-    name: 'Số lượng người khám 12 tháng (biểu đồ trang chủ)',
-    endpoint: 'Home/GetVisitNum → ICommonDmnService.GetVisitNum',
-    kind: 'BLOCKED-NO-API',
-    unlock: NO_API_UNLOCK,
-  },
-  {
     id: 'clients-data',
     name: 'Dữ liệu dùng chung client (từ điển + tổ chức cấp cao nhất)',
     endpoint: 'ClientsData/GetClientsDataJson (Base Web 5238)',
