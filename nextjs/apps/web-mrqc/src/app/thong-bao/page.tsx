@@ -1,48 +1,80 @@
 import Link from 'next/link';
-import { AppTable } from '@his-next/ui-web';
 import { Shell } from '@/components/Shell';
+import { ManageBrowse } from '@/components/ManageBrowse';
 import { NoticeGroups } from '@/components/NoticeGroups';
 import { requireOperator } from '@/lib/require-operator';
 
 export const dynamic = 'force-dynamic';
 
 /**
- * /thong-bao — Hộp tin nhắn (dot-122 #134).
- * Hộp tin rỗng trung thực: GetNoticeInfo trả 40004 không dữ liệu +
- * Msg_NoticeQueue=0 dòng (probe-gate dot-122) — không bịa tin nhắn.
- * Phần có dữ liệu thật là cấu hình nhóm thông báo (GetNoticeGroup, 3 nhóm).
- * Tin chưa đọc/chờ xử lý thật xem ở /thong-bao-chua-doc (dot-104).
+ * /thong-bao — Hộp tin nhắn (MedicalCenter/MessageQuery gốc, dot-143):
+ * tin đã gửi thật qua MsgQueue/NoticeQuery + nhóm thông báo thật.
+ * Tin chưa đọc/chờ xử lý xem ở /thong-bao-chua-doc.
  */
 export default async function MessageBoxPage() {
   const operator = await requireOperator();
+  const now = new Date();
+  const p = (n: number) => String(n).padStart(2, '0');
+  const ksrq = `${now.getFullYear()}-${p(now.getMonth() + 1)}-01`;
+  const lastDay = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+  const jsrq = `${now.getFullYear()}-${p(now.getMonth() + 1)}-${p(lastDay)}`;
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Hộp tin nhắn</h1>
       <p className="mt-1 text-sm text-slate-600">
-        Tin nhắn hệ thống gửi cho tài khoản của bạn (bao gồm tin nhắn kiểm soát chất lượng hồ sơ),
-        cùng cấu hình nhóm thông báo thật từ WebAPI.Manage (cổng 8016, MsgQueue) qua app-token
-        AuthCenter, chỉ đọc.
-      </p>
-      <div className="mt-4">
-        <AppTable
-          caption="Hộp tin nhắn"
-          columns={[
-            { key: 'title', header: 'Tiêu đề', render: () => '—' },
-            { key: 'from', header: 'Người gửi', render: () => '—' },
-            { key: 'time', header: 'Thời gian', render: () => '—' },
-          ]}
-          rows={[]}
-          emptyTitle="Hộp tin đang trống"
-          emptyDescription="Chưa có tin nhắn nào trong hệ thống (Msg_NoticeQueue 0 dòng trên bản demo). Khi có tin mới, kiểm tra thêm tại trang Thông báo chưa đọc."
-        />
-      </div>
-      <p className="mt-2 text-sm text-slate-600">
-        Tin chưa đọc / chờ xử lý:{' '}
+        Tin kiểm soát chất lượng đã gửi theo trạng thái và khoảng ngày — dữ liệu thật từ
+        WebAPI.Manage (cổng 8016, MsgQueue/NoticeQuery) qua app-token AuthCenter. Tin chưa đọc /
+        chờ xử lý:{' '}
         <Link className="underline" href="/thong-bao-chua-doc">
           Thông báo chưa đọc
         </Link>
-        . Gửi tin mới là thao tác ghi, đang chờ quyết #1.
+        .
       </p>
+      <ManageBrowse
+        apiPath="/api/qc/thong-bao/da-gui"
+        defaultParams={{ status: '', ksrq, jsrq }}
+        fields={[
+          {
+            name: 'status',
+            label: 'Trạng thái tin (status)',
+            options: [
+              { value: '', label: 'Tất cả' },
+              { value: '0', label: '0 — Chưa gửi' },
+              { value: '1', label: '1 — Đã gửi' },
+              { value: '2', label: '2 — Đã đọc' },
+              { value: '9', label: '9 — Chờ xử lý' },
+            ],
+          },
+          { name: 'ksrq', label: 'Từ ngày (ksrq)', type: 'date' },
+          { name: 'jsrq', label: 'Đến ngày (jsrq)', type: 'date' },
+        ]}
+        columns={[
+          { key: 'Title', label: 'Tiêu đề', field: 'Title' },
+          { key: 'Group', label: 'Nhóm', fields: ['GroupName', 'GroupTag'] },
+          { key: 'SendFrom', label: 'Người gửi', field: 'SendFrom' },
+          { key: 'Recipient', label: 'Người nhận', field: 'Recipient' },
+          {
+            key: 'NoticeStu',
+            label: 'Trạng thái',
+            field: 'NoticeStu',
+            map: { '0': 'Chưa gửi', '1': 'Đã gửi', '2': 'Đã đọc', '9': 'Chờ xử lý' },
+          },
+        ]}
+        details={[
+          { key: 'Title', label: 'Tiêu đề', field: 'Title' },
+          { key: 'Content', label: 'Nội dung', field: 'Content' },
+          { key: 'GroupTag', label: 'Nhóm (GroupTag)', field: 'GroupTag' },
+          { key: 'SendFrom', label: 'Người gửi', field: 'SendFrom' },
+          { key: 'Recipient', label: 'Người nhận', field: 'Recipient' },
+          { key: 'NoticeStu', label: 'Trạng thái (NoticeStu)', field: 'NoticeStu' },
+          { key: 'CreateTime', label: 'Thời gian tạo nhóm', field: 'CreateTime' },
+        ]}
+        rowKeyFields={['NoticeId', 'Title', 'Recipient']}
+        caption="Tin kiểm soát chất lượng đã gửi"
+        emptyTitle="Chưa có tin nào"
+        emptyDescription="Không có tin QC nào ở trạng thái/khoảng ngày đã chọn. Gửi tin mới ở trang Tin nhắn QC."
+        searchLabel="Tìm tin"
+      />
       <h2 className="mt-6 text-lg font-semibold text-slate-900">Nhóm thông báo đã cấu hình</h2>
       <NoticeGroups />
     </Shell>

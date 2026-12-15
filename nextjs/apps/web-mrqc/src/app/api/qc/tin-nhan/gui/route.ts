@@ -1,0 +1,51 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { z } from 'zod';
+import { getSession, SESSION_COOKIE } from '@/lib/session';
+import { DEMO_ORGANIZE_ID, sendQcNotice } from '@/lib/manage-api';
+
+/**
+ * POST /api/qc/tin-nhan/gui — gửi tin QC cho bác sĩ điều trị
+ * (MedicalCenter/SendMsg gốc, dot-143). Body {sendvo, zyysgh} đúng
+ * MsgSendVo gốc; BFF chạy nguyên luồng nhóm ZKNoticeBl + NewNotice.
+ */
+const BodySchema = z.object({
+  sendvo: z.object({
+    xm: z.string().default(''),
+    jzh: z.string().default(''),
+    ks: z.string().default(''),
+    ch: z.string().default(''),
+    zyys: z.string().default(''),
+    zklx: z.string().default(''),
+    hzwd: z.string().default(''),
+    fknr: z.string().default(''),
+    wtdj: z.string().default(''),
+    qxclsj: z.string().default(''),
+    zkrq: z.string().default(''),
+  }),
+  zyysgh: z.string().min(1),
+});
+
+export async function POST(req: NextRequest) {
+  const operator = getSession(req.cookies.get(SESSION_COOKIE)?.value);
+  if (!operator) {
+    return NextResponse.json({ ok: false, error: 'Phiên đăng nhập không hợp lệ' }, { status: 401 });
+  }
+  const parsed = BodySchema.safeParse(await req.json().catch(() => null));
+  if (!parsed.success) {
+    return NextResponse.json({ ok: false, error: 'Thiếu người nhận (zyysgh) hoặc nội dung tin' }, { status: 400 });
+  }
+  try {
+    const ids = await sendQcNotice(
+      parsed.data.sendvo,
+      parsed.data.zyysgh,
+      operator.userCode ?? operator.rygh ?? '',
+      operator.topOrganizeId ?? DEMO_ORGANIZE_ID,
+    );
+    return NextResponse.json({ ok: true, message: 'Gửi tin nhắn kiểm soát chất lượng thành công', data: ids, count: ids.length });
+  } catch (e) {
+    return NextResponse.json(
+      { ok: false, error: e instanceof Error ? e.message : 'Gửi tin nhắn thất bại' },
+      { status: 502 },
+    );
+  }
+}

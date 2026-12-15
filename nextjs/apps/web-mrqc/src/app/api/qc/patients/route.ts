@@ -1,17 +1,16 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { getSession, SESSION_COOKIE } from '@/lib/session';
-import { blockKindExplainer, findBlocked } from '@/lib/blocked';
+import { DEMO_ORGANIZE_ID, getCenterPatients } from '@/lib/manage-api';
 
 /**
- * GET /api/qc/patients — danh sách hồ sơ chờ kiểm soát chất lượng.
+ * GET /api/qc/patients — danh sách hồ sơ chờ kiểm soát chất lượng
+ * (MedicalCenter/GetPatList gốc).
  *
- * TRẠNG THÁI THẬT: BLOCKED-JWT. Gốc .NET gọi central API
- * `api/MedicalBl/MedicalCenterPatInfo` với token lấy từ AuthCenter
- * (`AuthenManageHelper.GetToken()`, port 8015/8016 — đang SHED) qua
- * `SiteConmonAPIHost`. Không có token thì không có dữ liệu thật; BFF trả 503
- * + lý do chặn thay vì danh sách giả. Route tồn tại để trang /ho-so submit
- * form lọc và nhận đúng trạng thái chặn (không nút chết, không thành công giả).
+ * dot-143 sửa F-MRQC-1: trước đây route hard-code 503 BLOCKED-JWT nói
+ * AuthCenter dừng, trong khi cùng dữ liệu đã nối thật ở
+ * /api/qc/benh-nhan-trung-tam qua Manage 8016 app-token His.NextJS.
+ * Nay gọi đúng MedicalCenterPatInfo như gốc.
  */
 const QuerySchema = z.object({
   brbz: z.string().optional(),
@@ -20,28 +19,42 @@ const QuerySchema = z.object({
   srz: z.string().optional(),
 });
 
+function toDateTime(v: string | undefined, endOfDay: boolean): string | undefined {
+  if (!v) return undefined;
+  if (/^\d{4}-\d{2}-\d{2}$/.test(v)) return endOfDay ? `${v} 23:59:59` : `${v} 00:00:00`;
+  return v;
+}
+
 export async function GET(req: NextRequest) {
-  if (!getSession(req.cookies.get(SESSION_COOKIE)?.value)) {
+  const operator = getSession(req.cookies.get(SESSION_COOKIE)?.value);
+  if (!operator) {
     return NextResponse.json({ ok: false, error: 'Phiên đăng nhập không hợp lệ' }, { status: 401 });
   }
   const sp = req.nextUrl.searchParams;
-  QuerySchema.parse({
+  const parsed = QuerySchema.safeParse({
     brbz: sp.get('brbz') ?? undefined,
     ksrq: sp.get('ksrq') ?? undefined,
     jsrq: sp.get('jsrq') ?? undefined,
     srz: sp.get('srz') ?? undefined,
   });
-  const blocked = findBlocked('qc-patients');
-  return NextResponse.json(
-    {
-      ok: false,
-      blocked: true,
-      kind: 'BLOCKED-JWT',
-      error: 'Chưa kết nối được — chờ credential app nội bộ (BLOCKED-JWT)',
-      detail: blockKindExplainer('BLOCKED-JWT'),
-      endpoint: blocked?.endpoint ?? '',
-      unlock: blocked?.unlock ?? '',
-    },
-    { status: 503 },
-  );
+  if (!parsed.success) {
+    return NextResponse.json({ ok: false, error: 'Tham số truy vấn không hợp lệ' }, { status: 400 });
+  }
+  try {
+    const data = await getCenterPatients(
+      {
+        brbz: parsed.data.brbz ?? '1',
+        ksrq: toDateTime(parsed.data.ksrq, false) ?? '2024-10-01 00:00:00',
+        jsrq: toDateTime(parsed.data.jsrq, true) ?? '2024-12-31 23:59:59',
+        srz: parsed.data.srz ?? '',
+      },
+      operator.topOrganizeId ?? DEMO_ORGANIZE_ID,
+    );
+    return NextResponse.json({ ok: true, data, count: data.length });
+  } catch (e) {
+    return NextResponse.json(
+      { ok: false, error: e instanceof Error ? e.message : 'Không tải được danh sách hồ sơ' },
+      { status: 502 },
+    );
+  }
 }

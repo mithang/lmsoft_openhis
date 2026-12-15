@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { ApiClient } from '@his-next/api-client';
+import { ApiClient, ApiError } from '@his-next/api-client';
 import { authCenterUrl, manageApiUrl } from './env';
 import { decodeJwtExp } from './user-token';
 
@@ -83,12 +83,30 @@ export function manageEnvelope<T>(data: T, organizeId: string) {
   return { AppId: MANAGE_APP_ID, OrganizeId: organizeId, Timestamp: formatManageTimestamp(), Data: data };
 }
 
-async function callManage<T>(path: string, data: unknown, schema: z.ZodType<T>, organizeId: string): Promise<T> {
+async function callManage<T>(
+  path: string,
+  data: unknown,
+  schema: z.ZodType<T>,
+  organizeId: string,
+  appId: string = MANAGE_APP_ID,
+): Promise<T> {
   const token = await getAppToken();
-  return manageClient().post(path, manageEnvelope(data, organizeId), schema, {
-    headers: { Authorization: `Bearer ${token}` },
-  });
+  return manageClient().post(
+    path,
+    { AppId: appId, OrganizeId: organizeId, Timestamp: formatManageTimestamp(), Data: data },
+    schema,
+    { headers: { Authorization: `Bearer ${token}` } },
+  );
 }
+
+/**
+ * AppId gốc của web .NET MRQC (BusinessConfig.AppId). MsgQueue lọc/ghi theo
+ * AppId trong envelope nên tin QC phải gửi/truy vấn bằng "MRQC" như gốc,
+ * nếu không cổng Next.js và web .NET không thấy tin của nhau (dot-143).
+ * Token vẫn là app-token His.NextJS→API.Manage (Manage không đối chiếu
+ * aud với AppId trong body — đúng hành vi AuthenManageHelper gốc).
+ */
+export const MRQC_APP_ID = 'MRQC';
 
 // ---------------------------------------------------------------------------
 // Schemas — khớp đúng field response thật đã probe (raw JSON /tmp/dot60-probe/).
@@ -505,5 +523,205 @@ export async function getNoticeGroups(organizeId: string): Promise<NoticeGroup[]
     z.array(NoticeGroupSchema).nullable(),
     organizeId,
   );
+  return data ?? [];
+}
+
+// ---------------------------------------------------------------------------
+// dot-143 — parity web .NET MRQC: cận lâm sàng, tin đã gửi, phê duyệt đơn,
+// gửi tin QC, danh sách bác sĩ. Đúng endpoint + DTO mà MedicalCenter/
+// Apply controller gốc gọi qua AuthenManageHelper.
+// ---------------------------------------------------------------------------
+
+/** MedicalInspectionExaminationVo — GetInspectionExaminationRecore gốc. */
+export const InspectionExamSchema = z
+  .object({
+    OrganizeId: nullableStr,
+    Xm: nullableStr,
+    Lissqdh: nullableStr,
+    Sqdh: nullableStr,
+    Sqys: nullableStr,
+    Sqxm: nullableStr,
+    SyncStatus: nullableStr,
+    Sqsj: nullableStr,
+    Bgrq: nullableStr,
+  })
+  .passthrough();
+export type InspectionExam = z.infer<typeof InspectionExamSchema>;
+
+export interface InspectionExamQuery {
+  jzh: string;
+  ksrq: string;
+  jsrq: string;
+  reportType: 'jy' | 'jc';
+  mzzybz: 'mz' | 'zy';
+}
+
+/** MedicalCenter/GetInspectionExaminationRecore — đơn xét nghiệm/kiểm tra. */
+export async function getInspectionExamination(q: InspectionExamQuery, organizeId: string): Promise<InspectionExam[]> {
+  const data = await callManage(
+    '/api/MedicalDoctorsAdvice/GetInspectionExaminationRecore',
+    q,
+    z.array(InspectionExamSchema).nullable(),
+    organizeId,
+  );
+  return data ?? [];
+}
+
+/** Dòng tin đã gửi — MsgQueue/NoticeQuery (join nhóm, CreateTime của nhóm như gốc). */
+export const SentNoticeSchema = MsgNoticeQueueSchema.extend({
+  GroupTag: nullableStr,
+  GroupName: nullableStr,
+  GroupDesc: nullableStr,
+  SendFromName: nullableStr,
+  RecipientName: nullableStr,
+  AppName: nullableStr,
+}).passthrough();
+export type SentNotice = z.infer<typeof SentNoticeSchema>;
+
+/**
+ * MedicalCenter/GetMessageSendData gốc: MsgQueue/NoticeQuery với envelope
+ * AppId "MRQC" (lọc a.AppId), sắp CreateTime giảm dần như gốc. Rỗng →
+ * Manage trả FAIL 40004 data=null (gốc trả literal "null") → chuẩn hóa [].
+ */
+export async function getSentNotices(
+  status: string,
+  ksrq: string,
+  jsrq: string,
+  organizeId: string,
+): Promise<SentNotice[]> {
+  try {
+    const data = await callManage(
+      '/api/MsgQueue/NoticeQuery',
+      { NoticeStu: status === '' ? null : Number(status), ksrq, jsrq },
+      z.array(SentNoticeSchema).nullable(),
+      organizeId,
+      MRQC_APP_ID,
+    );
+    return (data ?? []).sort((a, b) => String(b.CreateTime ?? '').localeCompare(String(a.CreateTime ?? '')));
+  } catch (e) {
+    if (e instanceof ApiError && e.code === 40004) return [];
+    throw e;
+  }
+}
+
+/**
+ * Bước central của Apply/ApprovalApply gốc:
+ * POST api/MedicalApplyHandle/ModifyApplyApprove, ApproveStatus=1 (ysp).
+ * Trả false khi không có đơn EMR nào khớp (gốc báo lỗi phê duyệt thất bại).
+ */
+export function modifyApplyApprove(
+  applyNos: string,
+  approvePerson: string,
+  approveDept: string,
+  organizeId: string,
+): Promise<boolean> {
+  return callManage(
+    '/api/MedicalApplyHandle/ModifyApplyApprove',
+    { ApplyNos: applyNos, ApprovePerson: approvePerson, ApproveDept: approveDept, ApproveStatus: 1 },
+    z.boolean(),
+    organizeId,
+    MRQC_APP_ID,
+  );
+}
+
+/** MsgSendVo gốc — nội dung tin QC gửi bác sĩ điều trị. */
+export interface QcMsgSendVo {
+  xm: string;
+  jzh: string;
+  ks: string;
+  ch: string;
+  zyys: string;
+  zklx: string;
+  hzwd: string;
+  fknr: string;
+  wtdj: string;
+  qxclsj: string;
+  zkrq: string;
+}
+
+/**
+ * MedicalCenter/SendMsg gốc, nguyên văn mẫu tin/nhóm:
+ * nhóm "ZKNoticeBl"+UserCode (GetNoticeGroup, chưa có thì NewNoticeGroup),
+ * rồi NewNotice tới Recipient=zyysgh, envelope AppId "MRQC".
+ * Khác gốc một điểm có chủ đích: gốc trả state success kể cả khi Manage
+ * lỗi; ở đây lỗi ném thật để UI không báo thành công giả.
+ */
+export async function sendQcNotice(
+  sendvo: QcMsgSendVo,
+  zyysgh: string,
+  userCode: string,
+  organizeId: string,
+): Promise<string[]> {
+  const group = {
+    GroupTag: `ZKNoticeBl${userCode}`,
+    GroupName: 'Tin nhắn nhóm kiểm soát chất lượng văn bản hồ sơ',
+    GroupDesc: 'Dành riêng cho văn bản hồ sơ của hệ thống kiểm soát chất lượng',
+    GroupYwlx: 0,
+    NoticeRange: 2,
+    DefaultTitle: 'Bạn có tin nhắn kiểm soát chất lượng hồ sơ mới cần tiếp nhận',
+    DefaultContent:
+      'Họ tên:{0}, số nhập viện:{1}, số giường:{2}, khoa:{3}, bác sĩ:{4}, hồ sơ bệnh án có bất thường kiểm soát chất lượng, loại hồ sơ:{5}, văn bản hồ sơ:{6}, nội dung phản hồi:{7}, mức độ vấn đề:{8}, vui lòng xử lý kịp thời, thời hạn xử lý:{9}',
+    DefaultContentData: '',
+    CreatorCode: userCode,
+  };
+  let groupId = '';
+  try {
+    // dot-143: gốc truy vấn bằng toàn bộ object nhóm (khớp mọi trường) nên
+    // nhóm seed sẵn ZKNoticeBl000000 không khớp mẫu tin hiện tại → tạo mới
+    // trùng GroupTag và Manage ném "Nhãn nhóm đã được đăng ký". Tra theo
+    // GroupTag trước để tái dùng đúng nhóm QC của người dùng (cùng ý định
+    // gốc), chỉ tạo mới khi chưa có nhóm.
+    const existing = await callManage(
+      '/api/MsgQueue/GetNoticeGroup',
+      { GroupTag: group.GroupTag },
+      z.array(NoticeGroupSchema).nullable(),
+      organizeId,
+      MRQC_APP_ID,
+    );
+    if (existing && existing.length > 0 && existing[0].Id) groupId = existing[0].Id;
+  } catch (e) {
+    if (!(e instanceof ApiError && e.code === 40004)) throw e;
+  }
+  if (!groupId) {
+    groupId = await callManage('/api/MsgQueue/NewNoticeGroup', group, z.string().min(1), organizeId, MRQC_APP_ID);
+  }
+  const content =
+    'Họ tên:{xm}, số nhập viện:{jzh}, số giường:{ch}, khoa:{ks}, bác sĩ:{zyys}, hồ sơ bệnh án có bất thường kiểm soát chất lượng, ngày kiểm soát:{zkrq}, loại kiểm soát:{zklx}, văn bản hồ sơ:{hzwd}, nội dung phản hồi:{fknr}, mức độ vấn đề:{wtdj}, vui lòng xử lý kịp thời, thời hạn xử lý:{qxclsj}';
+  return callManage(
+    '/api/MsgQueue/NewNotice',
+    {
+      SendFrom: userCode,
+      NoticeGroupId: groupId,
+      GroupYwlx: 0,
+      NoticeRange: 2,
+      Title: 'Bạn có tin nhắn kiểm soát chất lượng văn bản hồ sơ mới cần tiếp nhận',
+      Content: content,
+      ContentData: JSON.stringify(sendvo),
+      CreatorCode: userCode,
+      Recipient: zyysgh,
+    },
+    z.array(z.string()),
+    organizeId,
+    MRQC_APP_ID,
+  );
+}
+
+/** HisDoctorEntity — api/lis/HisDoctorQuery (selector bác sĩ). */
+export const HisDoctorSchema = z
+  .object({
+    RYDM: nullableStr,
+    RYXM: nullableStr,
+    RYGW: nullableStr,
+    RYDM_HIS: nullableStr,
+    RYLXDH: nullableStr,
+    RYKSJS: nullableStr,
+    RYZC: nullableStr,
+  })
+  .passthrough();
+export type HisDoctor = z.infer<typeof HisDoctorSchema>;
+
+/** Danh sách bác sĩ (không tham số, không lọc tổ chức — đúng gốc Manage). */
+export async function getHisDoctors(organizeId: string): Promise<HisDoctor[]> {
+  const data = await callManage('/api/lis/HisDoctorQuery', '', z.array(HisDoctorSchema).nullable(), organizeId);
   return data ?? [];
 }

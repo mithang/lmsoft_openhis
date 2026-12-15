@@ -1,0 +1,263 @@
+'use client';
+
+import { useCallback, useEffect, useState } from 'react';
+import { AppButton, AppTable } from '@his-next/ui-web';
+
+type Row = Record<string, unknown>;
+
+function fmt(v: unknown): string {
+  return v === null || v === undefined || v === '' ? '—' : String(v);
+}
+
+interface TypeOption {
+  value: string;
+  label: string;
+}
+
+/**
+ * Bảo trì hạng mục QC (SysItem/Index + Form gốc, dot-143): chọn loại mẫu
+ * bệnh án (cây loại thật), danh sách hạng mục GetZkxmList, thêm/sửa
+ * SubmitForm, xóa ZkDetailDel — ghi thật qua MRQC.API.
+ */
+export function HangMucClient() {
+  const [types, setTypes] = useState<TypeOption[]>([]);
+  const [blmbId, setBlmbId] = useState('');
+  const [rows, setRows] = useState<Row[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [message, setMessage] = useState<string | null>(null);
+  const [form, setForm] = useState({ Id: '', Name: '', Bllmbmc: '', zklx: '', Score: '0', Remark: '', Px: '' });
+
+  useEffect(() => {
+    void (async () => {
+      try {
+        const res = await fetch('/api/qc/cay-loai-mau');
+        const json = (await res.json()) as {
+          ok: boolean;
+          data?: { types?: Row[]; templates?: Row[] };
+        };
+        const opts: TypeOption[] = [];
+        for (const t of json.data?.types ?? []) {
+          if (t.Id) opts.push({ value: String(t.Id), label: `${fmt(t.Bllxmc)} (${fmt(t.Bllx ?? t.Id)})` });
+        }
+        for (const t of json.data?.templates ?? []) {
+          const id = t.Id ?? t.MbId;
+          if (id) opts.push({ value: String(id), label: `Mẫu: ${fmt(t.Blmc ?? t.Mbmc ?? id)}` });
+        }
+        setTypes(opts);
+      } catch {
+        setTypes([]);
+      }
+    })();
+  }, []);
+
+  const load = useCallback(async (id: string) => {
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await fetch(`/api/qc/hang-muc?blmbId=${encodeURIComponent(id)}`);
+      const json = (await res.json()) as { ok: boolean; data?: Row[]; error?: string };
+      if (!json.ok) throw new Error(json.error ?? 'Không tải được hạng mục QC');
+      setRows(json.data ?? []);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Không kết nối được máy chủ BFF');
+      setRows([]);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  async function save(e: React.FormEvent) {
+    e.preventDefault();
+    setSaving(true);
+    setError(null);
+    setMessage(null);
+    try {
+      const item = {
+        Id: form.Id ? Number(form.Id) : null,
+        BlmbId: blmbId,
+        Bllmbmc: form.Bllmbmc,
+        zklx: form.zklx,
+        Name: form.Name,
+        Remark: form.Remark,
+        Score: Number(form.Score || 0),
+        Px: form.Px ? Number(form.Px) : null,
+        czlx: form.Id ? 'update' : 'insert',
+      };
+      const res = await fetch('/api/qc/hang-muc', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ item }),
+      });
+      const json = (await res.json()) as { ok: boolean; message?: string; error?: string };
+      if (!json.ok) throw new Error(json.error ?? 'Lưu hạng mục thất bại');
+      setMessage(json.message ?? 'Đã lưu hạng mục');
+      setForm({ Id: '', Name: '', Bllmbmc: '', zklx: '', Score: '0', Remark: '', Px: '' });
+      await load(blmbId);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Lưu hạng mục thất bại');
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function remove(id: unknown) {
+    setError(null);
+    setMessage(null);
+    try {
+      const res = await fetch(`/api/qc/hang-muc?id=${encodeURIComponent(String(id))}`, { method: 'DELETE' });
+      const json = (await res.json()) as { ok: boolean; message?: string; error?: string };
+      if (!json.ok) throw new Error(json.error ?? 'Xóa hạng mục thất bại');
+      setMessage(json.message ?? 'Đã xóa hạng mục');
+      await load(blmbId);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Xóa hạng mục thất bại');
+    }
+  }
+
+  const inputCls =
+    'min-h-[44px] rounded-md border border-slate-300 px-3 text-base outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-600';
+
+  return (
+    <div className="mt-4">
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          void load(blmbId);
+        }}
+        className="flex flex-col gap-4 rounded-md border border-slate-200 bg-white p-4"
+        role="search"
+      >
+        <label className="flex flex-col gap-1 text-sm font-medium text-slate-800">
+          Loại mẫu bệnh án (BlmbId)
+          <select value={blmbId} onChange={(e) => setBlmbId(e.target.value)} className={inputCls}>
+            <option value="">— Chọn loại mẫu —</option>
+            {types.map((t) => (
+              <option key={t.value} value={t.value}>
+                {t.label}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="flex flex-col gap-1 text-sm font-medium text-slate-800">
+          Hoặc nhập mã loại mẫu trực tiếp
+          <input value={blmbId} onChange={(e) => setBlmbId(e.target.value)} placeholder="BlmbId" className={inputCls} />
+        </label>
+        <div>
+          <AppButton type="submit" loading={loading}>
+            Tải hạng mục
+          </AppButton>
+        </div>
+      </form>
+
+      {error ? (
+        <p className="mt-4 rounded-md bg-red-50 px-3 py-2 text-sm text-red-800" role="alert">
+          {error}
+        </p>
+      ) : null}
+      {message ? (
+        <p className="mt-4 rounded-md bg-teal-50 px-3 py-2 text-sm text-teal-900" role="status">
+          {message}
+        </p>
+      ) : null}
+
+      <div className="mt-4">
+        <AppTable
+          caption="Hạng mục kiểm soát chất lượng"
+          columns={[
+            { key: 'code', header: 'Mã', render: (r: Row) => fmt(r.Code) },
+            { key: 'name', header: 'Tên hạng mục', render: (r: Row) => fmt(r.Name) },
+            { key: 'type', header: 'Loại kiểm soát', render: (r: Row) => fmt(r.zklx) },
+            { key: 'score', header: 'Điểm trừ', render: (r: Row) => fmt(r.Score) },
+            { key: 'px', header: 'Thứ tự', render: (r: Row) => fmt(r.Px) },
+            { key: 'remark', header: 'Ghi chú', render: (r: Row) => fmt(r.Remark) },
+            {
+              key: 'actions',
+              header: 'Thao tác',
+              render: (r: Row) => (
+                <span className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    className="min-h-[44px] rounded-md border border-slate-300 px-3 text-sm"
+                    onClick={() =>
+                      setForm({
+                        Id: String(r.Id ?? ''),
+                        Name: String(r.Name ?? ''),
+                        Bllmbmc: String(r.Bllmbmc ?? ''),
+                        zklx: String(r.zklx ?? ''),
+                        Score: String(r.Score ?? 0),
+                        Remark: String(r.Remark ?? ''),
+                        Px: String(r.Px ?? ''),
+                      })
+                    }
+                  >
+                    Sửa
+                  </button>
+                  <button
+                    type="button"
+                    className="min-h-[44px] rounded-md border border-red-300 px-3 text-sm text-red-800"
+                    onClick={() => void remove(r.Id)}
+                  >
+                    Xóa
+                  </button>
+                </span>
+              ),
+            },
+          ]}
+          rows={rows}
+          loading={loading}
+          getRowKey={(r: Row, i: number) => `${String(r.Id ?? i)}`}
+          emptyTitle="Chưa có hạng mục nào cho loại mẫu này"
+          emptyDescription="Chọn loại mẫu bệnh án rồi bấm Tải hạng mục. Dữ liệu demo hiện chưa có hạng mục gắn loại mẫu — thêm mới bằng form bên dưới."
+        />
+      </div>
+
+      <form onSubmit={save} className="mt-4 flex flex-col gap-4 rounded-md border border-slate-200 bg-white p-4">
+        <h2 className="text-base font-semibold text-slate-900">
+          {form.Id ? `Sửa hạng mục #${form.Id}` : 'Thêm hạng mục kiểm soát chất lượng'}
+        </h2>
+        <div className="grid gap-4 md:grid-cols-2">
+          <label className="flex flex-col gap-1 text-sm font-medium text-slate-800">
+            Tên hạng mục
+            <input required value={form.Name} onChange={(e) => setForm({ ...form, Name: e.target.value })} className={inputCls} />
+          </label>
+          <label className="flex flex-col gap-1 text-sm font-medium text-slate-800">
+            Tên loại mẫu (Bllmbmc)
+            <input value={form.Bllmbmc} onChange={(e) => setForm({ ...form, Bllmbmc: e.target.value })} className={inputCls} />
+          </label>
+          <label className="flex flex-col gap-1 text-sm font-medium text-slate-800">
+            Loại kiểm soát (zklx)
+            <input value={form.zklx} onChange={(e) => setForm({ ...form, zklx: e.target.value })} className={inputCls} />
+          </label>
+          <label className="flex flex-col gap-1 text-sm font-medium text-slate-800">
+            Điểm trừ (Score)
+            <input type="number" step="0.01" value={form.Score} onChange={(e) => setForm({ ...form, Score: e.target.value })} className={inputCls} />
+          </label>
+          <label className="flex flex-col gap-1 text-sm font-medium text-slate-800">
+            Thứ tự hiển thị (Px)
+            <input type="number" value={form.Px} onChange={(e) => setForm({ ...form, Px: e.target.value })} className={inputCls} />
+          </label>
+          <label className="flex flex-col gap-1 text-sm font-medium text-slate-800">
+            Ghi chú
+            <input value={form.Remark} onChange={(e) => setForm({ ...form, Remark: e.target.value })} className={inputCls} />
+          </label>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <AppButton type="submit" loading={saving}>
+            {form.Id ? 'Lưu thay đổi' : 'Thêm hạng mục'}
+          </AppButton>
+          {form.Id ? (
+            <button
+              type="button"
+              className="min-h-[44px] rounded-md border border-slate-300 px-4 text-sm"
+              onClick={() => setForm({ Id: '', Name: '', Bllmbmc: '', zklx: '', Score: '0', Remark: '', Px: '' })}
+            >
+              Hủy sửa
+            </button>
+          ) : null}
+        </div>
+      </form>
+    </div>
+  );
+}

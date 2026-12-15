@@ -22,7 +22,8 @@ export const dynamic = 'force-dynamic';
  * thực cho phần xem-trước TOÀN VĂN (PreView/DCWriter) chưa có API đọc.
  * Tên văn bản là dữ liệu gốc (còn tiếng Trung) — hiển thị đúng như API trả.
  */
-export default async function PreviewPage() {
+export default async function PreviewPage({ searchParams }: { searchParams: Promise<{ zyh?: string }> }) {
+  const sp = await searchParams;
   const operator = await requireOperator();
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
@@ -40,7 +41,7 @@ export default async function PreviewPage() {
       </p>
       <ManageBrowse
         apiPath={XEM_TRUOC_TREE_BFF}
-        defaultParams={{ zyh: XEM_TRUOC_DEFAULT_ZYH }}
+        defaultParams={{ zyh: sp.zyh ?? XEM_TRUOC_DEFAULT_ZYH }}
         fields={[
           {
             name: 'zyh',

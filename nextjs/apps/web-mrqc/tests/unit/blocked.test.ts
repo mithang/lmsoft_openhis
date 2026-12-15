@@ -30,7 +30,8 @@ describe('blocked.ts — trạng thái chặn tích hợp MRQC', () => {
 
   it('nhãn BLOCKED-NO-DATA nói rõ demo chưa có dữ liệu', () => {
     expect(blockKindExplainer('BLOCKED-NO-DATA')).toContain('đang rỗng');
-    expect(findBlocked('qc-messages')?.kind).toBe('BLOCKED-NO-DATA');
+    expect(findBlocked('qc-messages')).toBeUndefined();
+    expect(findCompleted('qc-messages')?.endpoint).toContain('NoticeQuery');
     expect(findBlocked('mrqc-score')?.kind).toBe('BLOCKED-NO-DATA');
   });
 
@@ -40,8 +41,10 @@ describe('blocked.ts — trạng thái chặn tích hợp MRQC', () => {
   });
 
   it('findBlocked tìm đúng integration QC chính', () => {
-    expect(findBlocked('qc-patients')?.kind).toBe('BLOCKED-JWT');
-    expect(findBlocked('qc-score')?.kind).toBe('BLOCKED-NO-API');
+    expect(findBlocked('qc-patients')).toBeUndefined();
+    expect(findCompleted('qc-patients')?.endpoint).toContain('MedicalCenterPatInfo');
+    expect(findBlocked('qc-score')).toBeUndefined();
+    expect(findCompleted('qc-score')?.endpoint).toContain('Getybbxbldata');
     expect(findBlocked('dcsoft')?.kind).toBe('HARD-BAN');
     expect(findBlocked('khong-co')).toBeUndefined();
   });
@@ -54,7 +57,7 @@ describe('blocked.ts — trạng thái chặn tích hợp MRQC', () => {
   it('dot-86 #90: 2 endpoint nhóm DRG DONE + DrgGroupByXls DỪNG (file upload thật)', () => {
     expect(findCompleted('drg-group')?.endpoint).toContain('DrgGroupByMedRecord');
     expect(findCompleted('drg-group-list')?.endpoint).toContain('DrgGroupByMedRecordList');
-    expect(COMPLETED_INTEGRATIONS).toHaveLength(2);
+    expect(COMPLETED_INTEGRATIONS).toHaveLength(8);
     expect(findStopped('drg-group-xls')?.endpoint).toContain('DrgGroupByXls');
     expect(STOPPED_INTEGRATIONS).toHaveLength(1);
     expect(findCompleted('drg-group-xls')).toBeUndefined();

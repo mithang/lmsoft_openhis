@@ -11,7 +11,8 @@ export const dynamic = 'force-dynamic';
  * Lưu ý dữ liệu: Zdmc "Cho xac dinh" không dấu là dữ liệu demo gốc — hiển thị
  * đúng như API trả, không tự dịch/sửa.
  */
-export default async function CenterDiagPage() {
+export default async function CenterDiagPage({ searchParams }: { searchParams: Promise<{ zyh?: string }> }) {
+  const sp = await searchParams;
   const operator = await requireOperator();
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
@@ -23,7 +24,7 @@ export default async function CenterDiagPage() {
       </p>
       <ManageBrowse
         apiPath="/api/qc/chan-doan"
-        defaultParams={{ zyh: '01000' }}
+        defaultParams={{ zyh: sp.zyh ?? '01000' }}
         fields={[
           {
             name: 'zyh',

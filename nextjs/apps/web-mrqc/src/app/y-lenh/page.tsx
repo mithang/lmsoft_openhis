@@ -12,7 +12,8 @@ export const dynamic = 'force-dynamic';
  * (ký tự "ạ" đã bị thay bằng "?" ngay trong JSON trả về) và tên thuốc/y lệnh còn
  * tiếng Trung gốc (vd. 藿香正气软胶囊) — hiển thị đúng như API trả, không tự dịch/sửa.
  */
-export default async function DoctorAdvicePage() {
+export default async function DoctorAdvicePage({ searchParams }: { searchParams: Promise<{ zyh?: string }> }) {
+  const sp = await searchParams;
   const operator = await requireOperator();
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
@@ -28,7 +29,7 @@ export default async function DoctorAdvicePage() {
       </p>
       <ManageBrowse
         apiPath="/api/qc/y-lenh"
-        defaultParams={{ zyh: '01000', yzlx: 'cq' }}
+        defaultParams={{ zyh: sp.zyh ?? '01000', yzlx: 'cq' }}
         fields={[
           {
             name: 'zyh',

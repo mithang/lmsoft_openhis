@@ -16,8 +16,13 @@ namespace Newtouch.MRQC.DomainServices
     {
         public void SubmitForm(ZkxmEntityVo entityvo)
         {
-            string organizeId = OperatorProvider.GetCurrent().OrganizeId;
-            string userCode = OperatorProvider.GetCurrent().UserCode;
+            SubmitForm(entityvo, OperatorProvider.GetCurrent().OrganizeId, OperatorProvider.GetCurrent().UserCode);
+        }
+
+        // dot-143: cùng nghiệp vụ SubmitForm gốc, tổ chức/người dùng truyền
+        // tường minh (MRQC.API/BFF không có OperatorProvider cookie).
+        public void SubmitForm(ZkxmEntityVo entityvo, string organizeId, string userCode)
+        {
             var db = MrqcDb.GetConnection();
             // BA-005: SqlSugar UseTran nuốt exception (đã kiểm chứng bằng harness
             // trên assembly thật + probe live: update Id không tồn tại trả

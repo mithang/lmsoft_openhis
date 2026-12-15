@@ -41,3 +41,23 @@ export function redisUrl(): string {
 export function redisPassword(): string {
   return process.env.REDIS_PASSWORD || '';
 }
+/** MRQC.API — endpoint QC nội bộ (hạng mục/chấm điểm/đơn xin), cổng 5320, dot-143. */
+export function mrqcApiUrl(): string {
+  const v = process.env.MRQC_API_URL;
+  if (!v) throw new Error('Thiếu env MRQC_API_URL (vd http://127.0.0.1:5320)');
+  return v.replace(/\/+$/, '');
+}
+/**
+ * Tài khoản dịch vụ cho BFF gọi MRQC.API Auth/GetToken (mẫu CIS.API dot-76).
+ * Credential chỉ qua env SVC_NEXTJS_*; BFF tự MD5 mật khẩu lúc gọi.
+ */
+export function svcNextjsAccount(): string {
+  const v = process.env.SVC_NEXTJS_ACCOUNT;
+  if (!v) throw new Error('Thiếu env SVC_NEXTJS_ACCOUNT (tài khoản dịch vụ BFF)');
+  return v;
+}
+export function svcNextjsPassword(): string {
+  const v = process.env.SVC_NEXTJS_PASSWORD;
+  if (!v) throw new Error('Thiếu env SVC_NEXTJS_PASSWORD (mật khẩu tài khoản dịch vụ BFF)');
+  return v;
+}

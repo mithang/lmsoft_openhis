@@ -46,7 +46,9 @@ else
 // password). Re-adding env vars last restores the normal precedence: env > files.
 builder.Configuration.AddEnvironmentVariables();
 
-builder.WebHost.UseUrls("http://127.0.0.1:5320");
+// dot-143: cho phép temp instance cổng riêng khi test (MRQC_API_URLS),
+// mặc định giữ nguyên 5320 như production.
+builder.WebHost.UseUrls(Environment.GetEnvironmentVariable("MRQC_API_URLS") ?? "http://127.0.0.1:5320");
 
 builder.Services.AddLibLogging();
 
@@ -66,6 +68,14 @@ builder.Services.AddScoped<BaseInfra::Newtouch.HIS.Domain.IDomainServices.IAcces
 builder.Services.AddScoped<BaseInfra::Newtouch.HIS.Domain.IRepository.IAccessAuthRepo, BaseInfra::Newtouch.HIS.Repository.AccessManage.AccessAuthRepo>();
 builder.Services.AddScoped<BaseInfra::Newtouch.HIS.Domain.IRepository.ISysStaffRepo, BaseInfra::Newtouch.HIS.Repository.SystemManage.SysStaffRepo>();
 builder.Services.AddScoped<ISysConfigRepo, SysConfigRepo>();
+
+// dot-143: domain service/repository QC cho QcController — đăng ký đúng
+// như MRQC Web Program.cs (Scoped), bọc cùng logic gốc cho cổng Next.js.
+builder.Services.AddScoped<Newtouch.MRQC.Domain.IMrApplyDmnService, Newtouch.MRQC.DomainServices.MrApplyDmnService>();
+builder.Services.AddScoped<Newtouch.MRQC.Domain.IQcBlzkDmnService, Newtouch.MRQC.DomainServices.QcBlzkDmnService>();
+builder.Services.AddScoped<Newtouch.MRQC.Domain.ICommonDmnService, Newtouch.MRQC.DomainServices.CommonDmnService>();
+builder.Services.AddScoped<Newtouch.MRQC.Domain.IMrApplyRepo, Newtouch.MRQC.Repository.MrApplyRepo>();
+builder.Services.AddScoped<Newtouch.MRQC.Domain.IQcItemDataRepo, Newtouch.MRQC.Repository.QcItemDataRepo>();
 
 builder.Services.AddCors(options =>
 {
