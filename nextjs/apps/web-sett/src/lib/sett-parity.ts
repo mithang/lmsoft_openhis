@@ -2,7 +2,7 @@ import { settApiUrl } from './env';
 
 /**
  * dot-154 Sett parity phần 1 — BFF client gọi Sett.API /api/Parity/{action}.
- * Allowlist đúng 98 action (27 dot-154 + 20 dot-155 + 51 dot-156) backend ParityService; ngoài allowlist BFF trả 403.
+ * Allowlist đúng 149 action (27 dot-154 + 20 dot-155 + 51 dot-156 + 51 dot-157) backend ParityService; ngoài allowlist BFF trả 403.
  * OrganizeId/operator do BFF inject từ session, client không override được
  * (strip các key identity khỏi params trước khi gửi).
  */
@@ -106,6 +106,21 @@ export const SETT_PARITY_ACTIONS = [
   'SystemSecurity_GetLogList',
   'DRG_GetUploadList',
   'DRG_Upload',
+  // dot-157 phần 4
+  'Treatment_Tjchaxun','Treatment_Codecx','Treatment_tianjia','Treatment_deleteid','Treatment_deletemc',
+  'MicroPay_GetTradeInfo','MicroPay_MicroTradeQuery','MicroPay_TradeRefundList','MicroPay_MicroPaySubmit','MicroPay_Opr_TradeRefund',
+  'Echarts_SelectPerformanceIndicator','Echarts_PerformanceMonthIndicator',
+  'HospiterRes_CatalogueData','HospiterRes_GetBrxzbyxzlx','HospiterRes_S03submit','HospiterRes_S04submit','HospiterRes_S06submit','HospiterRes_XnhCancelRybl',
+  'DealGuiAnNotConfirm_GetJyyzmByJylsh',
+  'FilterIP_GetGridJson','FilterIP_SubmitForm','FilterIP_DeleteForm',
+  'DbBackup_GetGridJson','DbBackup_SubmitForm','DbBackup_DownloadBackup',
+  'SysRole_GetGridJson','SysRole_SubmitForm','SysRole_DeleteForm',
+  'OutPatient_LoadPatientInfo','OutPatient_SelectZdList','OutPatient_GetOutpatientFees','OutPatient_GetSettledFeesList','OutPatient_GetLastSettleInfo','OutPatient_GetJZXH',
+  'OutpatientRegSchedule_GetList','OutpatientRegSchedule_SubmitForm','OutpatientRegSchedule_DeleteForm','OutpatientRegSchedule_GetStaffByDutyCode',
+  'TherapeutistCompleteList_GetGridJson','TherapeutistCompleteList_GetStaffReport','TherapeutistCompleteList_GetAllRehabDoctor',
+  'SysPatientMedicalRecord_GetTreeGridJson','SysPatientMedicalRecord_GetFormJson','SysPatientMedicalRecord_SubmitForm','SysPatientMedicalRecord_DeleteForm',
+  'SiteStatistics_GetIndexGridJson','SiteStatistics_GetMoneyDetailGridJson','SiteStatistics_updateshzt','SiteStatistics_DeleteForm',
+  'NonTreatment_SaveBilling','NonTreatment_SaveRefund',
 ] as const;
 
 export type SettParityAction = (typeof SETT_PARITY_ACTIONS)[number];

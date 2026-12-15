@@ -18,6 +18,12 @@ export default async function Page() {
         { title: 'Đăng ký hồ sơ BHYT', action: 'MedicalInsurance_SubmitForm',
           fields: [{ name: 'patId', label: 'Mã BN (patId)' }, { name: 'ksrq', label: 'Từ ngày', type: 'date' }, { name: 'jsrq', label: 'Đến ngày', type: 'date' }],
           columns: [{ key: 'patId', label: 'Mã BN' }], submitLabel: 'Đăng ký', confirm: 'Đăng ký hồ sơ BHYT?' },
+        { title: 'Loại bệnh nhân theo loại BHYT', action: 'HospiterRes_GetBrxzbyxzlx', autoLoad: true,
+          fields: [{ name: 'insutype', label: 'Loại BHYT (insutype)' }],
+          columns: [{ key: 'brxz', label: 'Mã loại BN' }, { key: 'brxzmc', label: 'Tên loại' }, { key: 'insutype', label: 'Loại BHYT' }] },
+        { title: 'Danh mục BHYT đã lưu', action: 'HospiterRes_CatalogueData',
+          fields: [{ name: 'catalog', label: 'Danh mục (rybl21/zdinfo/dic_sfdl/dic_jx)', defaultValue: 'dic_sfdl' }],
+          columns: [{ key: 'prm_ykc010', label: 'Mã' }] },
       ]} />
     </Shell>
   );

@@ -18,6 +18,12 @@ export default async function Page() {
         { title: 'Lượt nhập viện theo tháng', action: 'Highcharts_GetInpatientVisitNum', autoLoad: true,
           fields: [],
           columns: [{ key: 'thang', label: 'Tháng' }, { key: 'luot', label: 'Lượt nhập viện' }] },
+        { title: 'Chỉ số hiệu suất theo tháng (Echarts)', action: 'Echarts_SelectPerformanceIndicator', autoLoad: true,
+          fields: [{ name: 'year', label: 'Năm', defaultValue: '2026' }],
+          columns: [{ key: 'thang', label: 'Tháng' }, { key: 'tongLuot', label: 'Tổng lượt' }, { key: 'binhQuanNgay', label: 'Bình quân/ngày' }] },
+        { title: 'Chỉ số hiệu suất theo ngày (Echarts)', action: 'Echarts_PerformanceMonthIndicator',
+          fields: [{ name: 'year', label: 'Năm', defaultValue: '2026' }, { name: 'month', label: 'Tháng', defaultValue: '10' }],
+          columns: [{ key: 'ngay', label: 'Ngày' }, { key: 'tongLuot', label: 'Tổng lượt' }] },
       ]} />
     </Shell>
   );
