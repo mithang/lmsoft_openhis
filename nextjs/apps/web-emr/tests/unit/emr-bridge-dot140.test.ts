@@ -7,13 +7,15 @@ const REAL_TARGETS = new Set([
   '/danh-muc/bac-si',
   '/xem-y-lenh',
   '/tra-cuu-cach-dung-thuoc',
+  '/benh-an',
+  '/benh-an/trang-bia',
 ]);
 
 describe('dot-140 #150 — pack cầu nối trang con EMR', () => {
-  it('đúng 16 stub thuần: 8 benh-an + 4 dieu-duong + 4 ghi-chep', () => {
+  it('đúng 13 stub thuần: 5 benh-an + 4 dieu-duong + 4 ghi-chep (dot-144 gỡ 3 trang thật)', () => {
     const routes = Object.keys(EMR_BRIDGES);
-    expect(routes).toHaveLength(16);
-    expect(routes.filter((r) => r.startsWith('/benh-an/'))).toHaveLength(8);
+    expect(routes).toHaveLength(13);
+    expect(routes.filter((r) => r.startsWith('/benh-an/'))).toHaveLength(5);
     expect(routes.filter((r) => r.startsWith('/dieu-duong/'))).toHaveLength(4);
     expect(routes.filter((r) => r.startsWith('/ghi-chep/'))).toHaveLength(4);
   });
@@ -37,9 +39,11 @@ describe('dot-140 #150 — pack cầu nối trang con EMR', () => {
   });
 
   it('đích theo nhóm đúng mẫu đã wire thật', () => {
-    expect(findEmrBridge('/benh-an/cay-benh-an')?.targets[0].href).toBe('/danh-muc/loai-benh-an');
+    expect(findEmrBridge('/benh-an/cay-benh-an')).toBeUndefined(); // dot-144: đã dữ liệu thật
+    expect(findEmrBridge('/benh-an/xem-truoc')?.targets[0].href).toBe('/benh-an/trang-bia');
     expect(findEmrBridge('/benh-an/phau-thuat')?.targets[0].href).toBe('/danh-muc');
-    expect(findEmrBridge('/benh-an/danh-sach')?.targets[0].href).toBe('/xem-y-lenh');
+    expect(findEmrBridge('/benh-an/danh-sach')).toBeUndefined(); // dot-144
+    expect(findEmrBridge('/benh-an/noi-tru')?.targets[0].href).toBe('/benh-an');
     expect(findEmrBridge('/dieu-duong/theo-doi')?.targets.map((t) => t.href)).toEqual([
       '/tra-cuu-cach-dung-thuoc',
       '/xem-y-lenh',

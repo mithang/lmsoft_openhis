@@ -2,6 +2,19 @@ import { z } from 'zod';
 import { ApiClient } from '@his-next/api-client';
 import { authCenterUrl, manageApiUrl } from './env';
 import { decodeJwtExp } from './user-token';
+import {
+  BlmbDataSchema,
+  MedDiagSchema,
+  MedRecordTreeSchema,
+  MedicalHomeSchema,
+  MedicalPatientSchema,
+  type BlmbRecord,
+  type MedDiag,
+  type MedRecordTreeNode,
+  type MedicalPatient,
+  type PatientQuery,
+} from './emr-record';
+
 
 /**
  * Client BFF gọi WebAPI.Manage 8016 — dot-120 (#132, EMR), rút gọn từ
@@ -212,4 +225,45 @@ export async function getCachedFullList<T>(key: string, loader: () => Promise<T[
   const rows = await loader();
   fullListCache.set(key, { rows, fetchedAtMs: Date.now() });
   return rows;
+}
+
+/** Bệnh án EMR chỉ-đọc (dot-144 parity) — xem lib/emr-record.ts. */
+
+export async function getMedicalPatients(q: PatientQuery, organizeId: string): Promise<MedicalPatient[]> {
+  return callManage('/api/MedicalBl/MedicalCenterPatInfo', q, z.array(MedicalPatientSchema), organizeId);
+}
+
+export async function getMedicalDiaglist(zyh: string, organizeId: string): Promise<MedDiag[]> {
+  return callManage('/api/MedicalBl/MedicalCenterDiaglist', { zyh }, z.array(MedDiagSchema), organizeId);
+}
+
+export async function getMedicalBlwsTree(zyh: string, organizeId: string): Promise<MedRecordTreeNode[]> {
+  return callManage('/api/MedicalBl/MedicalCenterBlwsTree', { zyh }, z.array(MedRecordTreeSchema), organizeId);
+}
+
+export async function getMedicalTemplates(organizeId: string): Promise<BlmbRecord[]> {
+  const data = await callManage('/api/MedicalBl/MedicalblmbRecord', '', BlmbDataSchema, organizeId);
+  return data.blmbRecord;
+}
+
+/**
+ * Trang bìa BASY theo zyh. BN chưa có trang bìa → Manage trả code 40004,
+ * api-client ném lỗi chứa mã đó; BFF bắt và trả rỗng trung thực.
+ */
+export async function getMedicalHomeRecord(
+  zyh: string,
+  organizeId: string,
+): Promise<Record<string, unknown> | null> {
+  try {
+    return await callManage(
+      '/api/MedicalHome/MedicalHomeRecord',
+      { zyh, orgId: organizeId },
+      MedicalHomeSchema,
+      organizeId,
+    );
+  } catch (e) {
+    const code = (e as { code?: unknown })?.code;
+    if (code === 40004 || (e instanceof Error && e.message.includes('trang đầu bệnh án'))) return null;
+    throw e;
+  }
 }

@@ -1,7 +1,7 @@
 /**
  * dot-140 #150 — cầu nối trang con EMR (research-18), mẫu dot-136 #149.
  *
- * 16 stub thuần (Shell+BlockedPanel) dưới /benh-an/*, /dieu-duong/*,
+ * 13 stub thuần (dot-144 gỡ 3 trang đã có dữ liệu thật: cay-benh-an/danh-sach/thong-tin) (Shell+BlockedPanel) dưới /benh-an/*, /dieu-duong/*,
  * /ghi-chep/* được thêm banner cầu nối tới trang dữ liệu THẬT cùng portal
  * để hết ngõ cụt; phần gốc vẫn BLOCKED-NO-API, giữ nguyên BlockedPanel.
  *
@@ -45,6 +45,16 @@ const XEM_Y_LENH: BridgeTarget = {
   label: 'Mở xem y lệnh theo số nhập viện',
   source: 'BFF /api/xem-y-lenh ← GetDoctorAdviceRecore (WebAPI.Manage 8016, chỉ đọc, dot-134)',
 };
+const BENH_AN: BridgeTarget = {
+  href: '/benh-an',
+  label: 'Mở danh sách bệnh nhân nội trú',
+  source: 'BFF /api/benh-an/patients ← MedicalCenterPatInfo (chỉ đọc, dot-144)',
+};
+const TRANG_BIA: BridgeTarget = {
+  href: '/benh-an/trang-bia',
+  label: 'Mở trang bìa bệnh án theo số nhập viện',
+  source: 'BFF /api/benh-an/trang-bia ← MedicalHomeRecord (chỉ đọc, dot-144)',
+};
 const CACH_DUNG_THUOC: BridgeTarget = {
   href: '/tra-cuu-cach-dung-thuoc',
   label: 'Mở tra cứu cách dùng thuốc',
@@ -56,33 +66,21 @@ export const EMR_BRIDGES: Record<string, EmrBridge> = {
     note: 'Cấu trúc bệnh án (yếu tố/bảng cấu trúc) chưa kết nối được. Trong lúc chờ, xem cây loại văn bản bệnh án thật ở danh mục loại bệnh án — chưa phải bảng cấu trúc Bljgh.',
     targets: [LOAI_BENH_AN],
   },
-  '/benh-an/cay-benh-an': {
-    note: 'Cây bệnh án của bệnh nhân chưa kết nối được. Trong lúc chờ, xem cây loại văn bản bệnh án thật ở danh mục loại bệnh án — chưa phải cây bệnh án của một bệnh nhân cụ thể.',
-    targets: [LOAI_BENH_AN],
-  },
   '/benh-an/xem-truoc': {
     note: 'Xem trước trang bìa bệnh án chưa kết nối được. Trong lúc chờ, xem cây loại văn bản bệnh án thật ở danh mục loại bệnh án — chưa phải bản xem trước trang bìa.',
-    targets: [LOAI_BENH_AN],
+    targets: [TRANG_BIA],
   },
   '/benh-an/phau-thuat': {
     note: 'Danh sách phẫu thuật của bệnh án chưa kết nối được. Trong lúc chờ, tra cứu danh mục phẫu thuật/chẩn đoán thật ở danh mục dùng chung — chưa phải danh sách ca mổ của bệnh nhân.',
     targets: [DANH_MUC],
   },
-  '/benh-an/danh-sach': {
-    note: 'Danh sách bệnh án của bệnh nhân chưa kết nối được. Trong lúc chờ, xem y lệnh thật của bệnh nhân theo số nhập viện (zyh) — chưa phải danh sách bệnh án.',
-    targets: [XEM_Y_LENH],
-  },
   '/benh-an/lich-su': {
-    note: 'Bệnh án lịch sử chưa kết nối được. Trong lúc chờ, xem y lệnh thật của bệnh nhân theo số nhập viện (zyh) — chưa phải các lượt điều trị trước.',
-    targets: [XEM_Y_LENH],
+    note: 'Bệnh án lịch sử chưa kết nối được. Trong lúc chờ, xem danh sách bệnh nhân nội trú thật và mở bệnh án từng người — chưa phải các lượt điều trị trước.',
+    targets: [BENH_AN],
   },
   '/benh-an/noi-tru': {
-    note: 'Thông tin nội trú (khoa, giường, ngày vào/ra viện) chưa kết nối được. Trong lúc chờ, xem y lệnh thật của bệnh nhân theo số nhập viện (zyh) — chưa phải thông tin nội trú.',
-    targets: [XEM_Y_LENH],
-  },
-  '/benh-an/thong-tin': {
-    note: 'Thông tin bệnh nhân trên trang bìa chưa kết nối được. Trong lúc chờ, xem y lệnh thật của bệnh nhân theo số nhập viện (zyh) — chưa phải thông tin trang bìa.',
-    targets: [XEM_Y_LENH],
+    note: 'Trang thông tin nội trú riêng chưa kết nối được. Trong lúc chờ, xem danh sách bệnh nhân nội trú thật (khoa, giường, ngày vào/ra viện) — chưa phải trang nội trú gốc.',
+    targets: [BENH_AN],
   },
   '/dieu-duong/vao': {
     note: 'Phiếu điều dưỡng vào viện chưa kết nối được. Trong lúc chờ, tra cứu cách dùng thuốc thật khi ghi phiếu và xem y lệnh của bệnh nhân — chưa phải phiếu vào viện.',

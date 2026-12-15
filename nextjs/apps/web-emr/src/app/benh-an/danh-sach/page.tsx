@@ -1,32 +1,18 @@
 import { Shell } from '@/components/Shell';
-import { BlockedPanel } from '@/components/BlockedPanel';
-import { BridgePanel } from '@/components/BridgePanel';
+import { TreeView } from '@/components/EmrRecordViews';
 import { requireOperator } from '@/lib/require-operator';
-import { findBlocked } from '@/lib/blocked';
 
 export const dynamic = 'force-dynamic';
 
-/**
- * /benh-an/danh-sach — Danh sách bệnh án của bệnh nhân.
- * Gốc .NET: xem ROUTE-INVENTORY.md.
- */
-export default async function PatMedRecordListPage() {
+/** dot-144 parity — dữ liệu thật Manage 8016, xem lib/emr-record.ts. */
+export default async function DanhSachPage({ searchParams }: { searchParams: Promise<{ zyh?: string }> }) {
   const operator = await requireOperator();
-  const blocked = findBlocked('emr-patients');
+  const zyh = (await searchParams).zyh ?? '';
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
-      <h1 className="text-2xl font-bold text-slate-900">Danh sách bệnh án của bệnh nhân</h1>
-      <p className="mt-1 text-sm text-slate-600">
-        Danh sách bệnh án của một bệnh nhân (PatMedRecordList / GetMedRecordTree): cây bệnh án theo loại (bllx) và lượt điều trị.
-      </p>
-      <BridgePanel route="/benh-an/danh-sach" />
-      <BlockedPanel
-        kind={blocked?.kind ?? 'BLOCKED-NO-API'}
-        title="Chưa tải được dữ liệu"
-        endpoint={blocked?.endpoint ?? ''}
-        unlock={blocked?.unlock}
-      />
-
+      <h1 className="text-2xl font-bold text-slate-900">Danh sách văn bản bệnh án</h1>
+      <p className="mt-1 text-sm text-slate-600">Các văn bản đã ghi trong bệnh án của bệnh nhân (MedicalCenterBlwsTree, chỉ nút văn bản thật).</p>
+      <TreeView initialZyh={zyh} docsOnly />
     </Shell>
   );
 }

@@ -1,0 +1,243 @@
+'use client';
+
+import { useCallback, useEffect, useRef, useState } from 'react';
+import Link from 'next/link';
+import { DEFAULT_ZYH, cellText, groupRecordTree, sexLabel } from '@/lib/emr-record';
+
+/**
+ * Hiển thị bệnh án EMR chỉ-đọc (dot-144 parity) — dữ liệu thật qua BFF
+ * /api/benh-an/* (Manage 8016). 4 trạng thái loading/rỗng/lỗi/có dữ liệu,
+ * bảng cuộn ngang trong khung để không tràn trang ở mobile. Không nút
+ * ghi/giả; nội dung nguyên văn API trả.
+ */
+
+type Row = Record<string, unknown>;
+interface Resp { ok: boolean; error?: string; data?: Row[] | Row | null; count?: number; total?: number }
+
+function useBff(url: string) {
+  const [res, setRes] = useState<Resp | null>(null);
+  const [loading, setLoading] = useState(true);
+  const seqRef = useRef(0);
+  const load = useCallback(async (u: string) => {
+    const seq = ++seqRef.current;
+    setLoading(true);
+    try {
+      const r = await fetch(u);
+      const json = (await r.json()) as Resp;
+      if (seq === seqRef.current) setRes(json);
+    } catch {
+      if (seq === seqRef.current) setRes({ ok: false, error: 'Không gọi được máy chủ' });
+    } finally {
+      if (seq === seqRef.current) setLoading(false);
+    }
+  }, []);
+  useEffect(() => { void load(url); }, [url, load]);
+  return { res, loading };
+}
+
+function State({ loading, res, emptyText }: { loading: boolean; res: Resp | null; emptyText: string }) {
+  if (loading) return <p className="mt-4 text-sm text-slate-600">Đang tải dữ liệu thật…</p>;
+  if (!res?.ok) return <p className="mt-4 rounded bg-red-50 p-3 text-sm text-red-700">Lỗi: {res?.error ?? 'không rõ'}</p>;
+  const d = res.data;
+  if (!d || (Array.isArray(d) && d.length === 0))
+    return <p className="mt-4 rounded bg-amber-50 p-3 text-sm text-amber-800">{emptyText}</p>;
+  return null;
+}
+
+function Table({ head, rows }: { head: string[]; rows: React.ReactNode[][] }) {
+  return (
+    <div className="mt-4 overflow-x-auto rounded border border-slate-200 bg-white">
+      <table className="min-w-full text-left text-sm">
+        <thead className="bg-slate-50 text-slate-600">
+          <tr>{head.map((h) => <th key={h} className="whitespace-nowrap px-3 py-2 font-medium">{h}</th>)}</tr>
+        </thead>
+        <tbody>
+          {rows.map((r, i) => (
+            <tr key={i} className="border-t border-slate-100">
+              {r.map((c, j) => <td key={j} className="whitespace-nowrap px-3 py-2">{c}</td>)}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+const inputCls = 'rounded border border-slate-300 px-2 py-1.5 text-sm';
+const btnCls = 'rounded bg-slate-900 px-3 py-1.5 text-sm font-medium text-white';
+
+function ZyhForm({ zyh, setZyh, onSubmit }: { zyh: string; setZyh: (v: string) => void; onSubmit: () => void }) {
+  return (
+    <form className="mt-4 flex flex-wrap items-end gap-2" onSubmit={(e) => { e.preventDefault(); onSubmit(); }}>
+      <label className="text-sm text-slate-600">Số nhập viện (zyh)
+        <input className={`${inputCls} ml-2`} value={zyh} onChange={(e) => setZyh(e.target.value)} />
+      </label>
+      <button className={btnCls} type="submit">Tra cứu</button>
+    </form>
+  );
+}
+
+export function PatientsView() {
+  const [ksrq, setKsrq] = useState('2020-01-01');
+  const [jsrq, setJsrq] = useState('2026-12-31');
+  const [srz, setSrz] = useState('');
+  const [url, setUrl] = useState('/api/benh-an/patients');
+  const { res, loading } = useBff(url);
+  const rows = Array.isArray(res?.data) ? res.data : [];
+  return (
+    <>
+      <form className="mt-4 flex flex-wrap items-end gap-2" onSubmit={(e) => {
+        e.preventDefault();
+        setUrl(`/api/benh-an/patients?${new URLSearchParams({ ksrq, jsrq, srz })}`);
+      }}>
+        <label className="text-sm text-slate-600">Từ ngày <input type="date" className={inputCls} value={ksrq} onChange={(e) => setKsrq(e.target.value)} /></label>
+        <label className="text-sm text-slate-600">Đến ngày <input type="date" className={inputCls} value={jsrq} onChange={(e) => setJsrq(e.target.value)} /></label>
+        <label className="text-sm text-slate-600">Từ khóa <input className={inputCls} value={srz} onChange={(e) => setSrz(e.target.value)} placeholder="Tên / số nhập viện" /></label>
+        <button className={btnCls} type="submit">Tìm bệnh nhân</button>
+      </form>
+      <State loading={loading} res={res} emptyText="Không có bệnh nhân nội trú nào trong khoảng đã chọn." />
+      {rows.length > 0 && (
+        <>
+          <p className="mt-4 text-sm text-slate-600">{rows.length} bệnh nhân nội trú</p>
+          <Table head={['Số nhập viện', 'Họ tên', 'Giới', 'Tuổi', 'Khoa', 'Giường', 'Ngày vào', 'Ngày ra', 'Loại phí', '']}
+            rows={rows.map((r) => [
+              cellText(r.Zyh), cellText(r.Xm), sexLabel(r.Sex as string), cellText(r.Age),
+              cellText(r.DeptName), cellText(r.BedName), cellText(r.Ryrq), cellText(r.Cyrq), cellText(r.Fylb),
+              <Link key="l" className="text-blue-700 underline" href={`/benh-an/thong-tin?zyh=${encodeURIComponent(String(r.Zyh ?? ''))}`}>Bệnh án</Link>,
+            ])} />
+        </>
+      )}
+    </>
+  );
+}
+
+export function PatientDetailView({ initialZyh }: { initialZyh: string }) {
+  const [zyh, setZyh] = useState(initialZyh || DEFAULT_ZYH);
+  const [applied, setApplied] = useState(initialZyh || DEFAULT_ZYH);
+  const { res, loading } = useBff('/api/benh-an/patients');
+  const rows = Array.isArray(res?.data) ? res.data : [];
+  const p = rows.find((r) => String(r.Zyh) === applied);
+  const fields: [string, unknown][] = p ? [
+    ['Số nhập viện', p.Zyh], ['Họ tên', p.Xm], ['Giới', sexLabel(p.Sex as string)], ['Tuổi', p.Age],
+    ['Khoa', p.DeptName], ['Giường', p.BedName], ['Ngày vào viện', p.Ryrq], ['Ngày ra viện', p.Cyrq],
+    ['Loại phí', p.Fylb], ['Thẻ y tế', p.HealthCardNo], ['Bác sĩ vào viện (mã)', p.RyysGh],
+    ['Bác sĩ điều trị', p.Zyys], ['Người liên hệ', p.Lxrxm], ['Điện thoại liên hệ', p.Lxrdh],
+  ] : [];
+  return (
+    <>
+      <ZyhForm zyh={zyh} setZyh={setZyh} onSubmit={() => setApplied(zyh.trim())} />
+      <State loading={loading} res={res} emptyText="Không tải được danh sách bệnh nhân." />
+      {!loading && res?.ok && !p && (
+        <p className="mt-4 rounded bg-amber-50 p-3 text-sm text-amber-800">Không tìm thấy bệnh nhân số nhập viện {applied} trong danh sách nội trú.</p>
+      )}
+      {p && (
+        <>
+          <dl className="mt-4 grid grid-cols-1 gap-2 rounded border border-slate-200 bg-white p-4 text-sm sm:grid-cols-2">
+            {fields.map(([k, v]) => (
+              <div key={k} className="flex justify-between gap-4 border-b border-slate-100 pb-1">
+                <dt className="text-slate-500">{k}</dt><dd className="font-medium">{cellText(v)}</dd>
+              </div>
+            ))}
+          </dl>
+          <p className="mt-3 flex flex-wrap gap-3 text-sm">
+            <Link className="text-blue-700 underline" href={`/benh-an/chan-doan?zyh=${applied}`}>Chẩn đoán</Link>
+            <Link className="text-blue-700 underline" href={`/benh-an/cay-benh-an?zyh=${applied}`}>Cây bệnh án</Link>
+            <Link className="text-blue-700 underline" href={`/benh-an/trang-bia?zyh=${applied}`}>Trang bìa</Link>
+            <Link className="text-blue-700 underline" href={`/xem-y-lenh?zyh=${applied}`}>Y lệnh</Link>
+          </p>
+        </>
+      )}
+    </>
+  );
+}
+
+export function DiagView({ initialZyh }: { initialZyh: string }) {
+  const [zyh, setZyh] = useState(initialZyh || DEFAULT_ZYH);
+  const [url, setUrl] = useState(`/api/benh-an/diag?zyh=${encodeURIComponent(initialZyh || DEFAULT_ZYH)}`);
+  const { res, loading } = useBff(url);
+  const rows = Array.isArray(res?.data) ? res.data : [];
+  return (
+    <>
+      <ZyhForm zyh={zyh} setZyh={setZyh} onSubmit={() => setUrl(`/api/benh-an/diag?zyh=${encodeURIComponent(zyh.trim())}`)} />
+      <State loading={loading} res={res} emptyText="Bệnh nhân chưa có chẩn đoán nào trong bệnh án." />
+      {rows.length > 0 && (
+        <Table head={['Thứ tự', 'Loại', 'Mã chẩn đoán', 'Tên chẩn đoán', 'Ngày chẩn đoán', 'Bác sĩ']}
+          rows={rows.map((r) => [cellText(r.ZdOrder), cellText(r.ZdType), cellText(r.Zddm), cellText(r.Zdmc), cellText(r.Zdrq), cellText(r.Zdys)])} />
+      )}
+    </>
+  );
+}
+
+export function TreeView({ initialZyh, docsOnly }: { initialZyh: string; docsOnly?: boolean }) {
+  const [zyh, setZyh] = useState(initialZyh || DEFAULT_ZYH);
+  const [url, setUrl] = useState(`/api/benh-an/tree?zyh=${encodeURIComponent(initialZyh || DEFAULT_ZYH)}`);
+  const { res, loading } = useBff(url);
+  const rows = Array.isArray(res?.data) ? res.data : [];
+  const { roots, docs } = groupRecordTree(rows as never[]);
+  return (
+    <>
+      <ZyhForm zyh={zyh} setZyh={setZyh} onSubmit={() => setUrl(`/api/benh-an/tree?zyh=${encodeURIComponent(zyh.trim())}`)} />
+      <State loading={loading} res={res} emptyText="Bệnh nhân chưa có văn bản bệnh án nào." />
+      {rows.length > 0 && (
+        <>
+          <p className="mt-4 text-sm text-slate-600">{roots.length} nhóm văn bản · {docs.length} văn bản đã ghi</p>
+          <Table head={['Văn bản / nhóm', 'Người ghi', 'Ngày ghi', 'Trạng thái']}
+            rows={(docsOnly ? docs : rows).map((r) => [
+              `${r.IsRoot === '1' ? '▸ ' : '— '}${cellText(r.Blmc)}`,
+              cellText(r.Docname), cellText(r.Blrq), cellText(r.Blzt),
+            ])} />
+          <p className="mt-3 text-sm text-slate-600">Đọc nội dung từng văn bản và soạn bệnh án cần API bọc domain gốc (MedicalRecordController) — chưa có endpoint, không hiển thị nội dung giả.</p>
+        </>
+      )}
+    </>
+  );
+}
+
+export function HomeRecordView({ initialZyh }: { initialZyh: string }) {
+  const [zyh, setZyh] = useState(initialZyh || DEFAULT_ZYH);
+  const [url, setUrl] = useState(`/api/benh-an/trang-bia?zyh=${encodeURIComponent(initialZyh || DEFAULT_ZYH)}`);
+  const { res, loading } = useBff(url);
+  const data = res?.data && !Array.isArray(res.data) ? res.data : null;
+  return (
+    <>
+      <ZyhForm zyh={zyh} setZyh={setZyh} onSubmit={() => setUrl(`/api/benh-an/trang-bia?zyh=${encodeURIComponent(zyh.trim())}`)} />
+      <State loading={loading} res={res} emptyText="Bệnh nhân này chưa có trang bìa bệnh án (BASY) trong hệ thống — dữ liệu gốc trả về rỗng, không hiển thị trang bìa giả. Soạn/ghi trang bìa cần endpoint ghi của MRHomePageController (chưa có)." />
+      {data && (
+        <dl className="mt-4 grid grid-cols-1 gap-2 rounded border border-slate-200 bg-white p-4 text-sm sm:grid-cols-2">
+          {Object.entries(data).filter(([, v]) => v !== null && v !== '' && typeof v !== 'object').map(([k, v]) => (
+            <div key={k} className="flex justify-between gap-4 border-b border-slate-100 pb-1">
+              <dt className="text-slate-500">{k}</dt><dd className="font-medium">{cellText(v)}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
+    </>
+  );
+}
+
+export function TemplatesView() {
+  const [keyword, setKeyword] = useState('');
+  const [url, setUrl] = useState('/api/benh-an/mau');
+  const { res, loading } = useBff(url);
+  const rows = Array.isArray(res?.data) ? res.data : [];
+  return (
+    <>
+      <form className="mt-4 flex flex-wrap items-end gap-2" onSubmit={(e) => {
+        e.preventDefault();
+        setUrl(`/api/benh-an/mau?${new URLSearchParams({ keyword })}`);
+      }}>
+        <label className="text-sm text-slate-600">Từ khóa <input className={inputCls} value={keyword} onChange={(e) => setKeyword(e.target.value)} placeholder="Mã / tên mẫu / loại bệnh án" /></label>
+        <button className={btnCls} type="submit">Tìm mẫu</button>
+      </form>
+      <State loading={loading} res={res} emptyText="Không có mẫu bệnh án nào khớp từ khóa." />
+      {rows.length > 0 && (
+        <>
+          <p className="mt-4 text-sm text-slate-600">{rows.length}{res?.total ? ` / ${res.total}` : ''} mẫu bệnh án (chỉ đọc — không sửa nội dung mẫu gốc)</p>
+          <Table head={['Mã mẫu', 'Tên mẫu', 'Loại bệnh án', 'Đường dẫn mẫu gốc']}
+            rows={rows.map((r) => [cellText(r.Mbbm), cellText(r.Mbmc), cellText(r.Bllxmc), cellText(r.Mblj)])} />
+          <p className="mt-3 text-sm text-slate-600">Soạn/sửa mẫu (MedRecordTemplateController + DCWriter) cần endpoint ghi và trình soạn thay thế DCSoft — chưa mở, không lưu mẫu giả.</p>
+        </>
+      )}
+    </>
+  );
+}
