@@ -18,6 +18,16 @@ export default async function Page() {
         { title: 'Thêm vai trò', action: 'SysRole_SubmitForm',
           fields: [{ name: 'Name', label: 'Tên vai trò' }, { name: 'Code', label: 'Mã vai trò' }, { name: 'Description', label: 'Mô tả' }],
           columns: [{ key: 'Code', label: 'Mã' }], submitLabel: 'Thêm vai trò', confirm: 'Thêm vai trò mới?' },
+              // dot-158 phần 5
+        { title: 'Người dùng hệ thống (User/SysUser đọc)', action: 'User_GetSysUserSelectorTree', autoLoad: true,
+          fields: [{ name: 'keyword', label: 'Tài khoản/họ tên' }],
+          columns: [{ key: 'Account', label: 'Tài khoản' }, { key: 'staffName', label: 'Họ tên' }, { key: 'DepartmentCode', label: 'Khoa' }] },
+        { title: 'Vai trò của người dùng', action: 'User_Roles',
+          fields: [{ name: 'account', label: 'Tài khoản' }],
+          columns: [{ key: 'roleName', label: 'Vai trò' }, { key: 'roleCode', label: 'Mã' }, { key: 'RoleId', label: 'RoleId' }] },
+        { title: 'Gán/gỡ vai trò (submitRoleUser)', action: 'Role_submitRoleUser',
+          fields: [{ name: 'account', label: 'Tài khoản' }, { name: 'roleId', label: 'RoleId/mã vai trò' }, { name: 'mode', label: 'Chế độ (trống=gán, remove=gỡ)' }],
+          columns: [{ key: 'account', label: 'Tài khoản' }, { key: 'roleId', label: 'RoleId' }], submitLabel: 'Thực hiện', confirm: 'Gán/gỡ vai trò này?' },
       ]} />
     </Shell>
   );

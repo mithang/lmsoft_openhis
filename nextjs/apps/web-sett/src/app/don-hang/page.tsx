@@ -1,6 +1,7 @@
 import { Shell } from '@/components/Shell';
 import { BlockedPanel } from '@/components/BlockedPanel';
 import { OrderSearch } from '@/components/OrderSearch';
+import { SettParityPanel } from '@/components/SettParityPanel';
 import { requireOperator } from '@/lib/require-operator';
 
 export const dynamic = 'force-dynamic';
@@ -20,6 +21,15 @@ export default async function DonHangPage() {
       <h1 className="text-2xl font-bold text-slate-900">Tra cứu đơn hàng</h1>
       <p className="mt-1 text-sm text-slate-600">Tra cứu đơn hàng thật từ Sett.API (OrderCenter/OrderQuery). Demo chưa có đơn hàng nào — không có đơn khớp là kết quả đúng.</p>
       <OrderSearch />
+      {/* dot-158: danh sách đơn order_info thật qua parity (đọc) */}
+      <SettParityPanel sections={[
+        { title: 'Danh sách đơn hàng (order_info)', action: 'Order_GetList', autoLoad: true,
+          fields: [{ name: 'keyword', label: 'Số đơn/thẻ/lượt khám' }],
+          columns: [{ key: 'OrderNo', label: 'Số đơn' }, { key: 'OrderType', label: 'Loại' }, { key: 'CardNo', label: 'Thẻ' }, { key: 'VisitNo', label: 'Lượt khám' }, { key: 'OrderStu', label: 'Trạng thái' }, { key: 'OrderAmt', label: 'Số tiền' }, { key: 'PayFee', label: 'Đã trả' }] },
+        { title: 'Giao dịch ví (MicroPay đọc)', action: 'MicroPay_MicroTradeQuery',
+          fields: [{ name: 'keyword', label: 'Mã giao dịch' }],
+          columns: [{ key: 'OutTradeNo', label: 'Mã đơn ví' }, { key: 'Amount', label: 'Số tiền' }, { key: 'PayStatus', label: 'Trạng thái' }, { key: 'CreateTime', label: 'Thời gian' }] },
+      ]} />
       <BlockedPanel
         kind="BLOCKED-NO-API"
         title="Ghi đơn / thanh toán chưa mở"
