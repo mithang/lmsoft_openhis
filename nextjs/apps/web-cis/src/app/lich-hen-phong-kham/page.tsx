@@ -1,5 +1,6 @@
 import { Shell } from '@/components/Shell';
 import { CisWorkspace } from '@/components/CisWorkspace';
+import { CisWriteForm } from '@/components/CisWriteForm';
 import { BlockedActionForm } from '@/components/BlockedActionForm';
 import { requireOperator } from '@/lib/require-operator';
 
@@ -24,6 +25,7 @@ export default async function LichHenPhongKhamPage() {
         hint="Form nhập đúng tên field gốc .NET; submit chỉ hiển thị trạng thái chặn thật, không gửi dữ liệu đi đâu."
       />
           <CisWorkspace slug="lich-hen-phong-kham" />
+          <CisWriteForm slug="lich-hen-phong-kham" />
     </Shell>
   );
 }

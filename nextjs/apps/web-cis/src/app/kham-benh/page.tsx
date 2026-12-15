@@ -1,5 +1,6 @@
 import { Shell } from '@/components/Shell';
 import { CisWorkspace } from '@/components/CisWorkspace';
+import { CisWriteForm } from '@/components/CisWriteForm';
 import { EncounterSearch } from '@/components/EncounterSearch';
 import { requireOperator } from '@/lib/require-operator';
 
@@ -18,6 +19,7 @@ export default async function EncounterSearchPage() {
       <EncounterSearch />
       <p className="mt-3 text-sm text-slate-600">Lưu bệnh án (SaveMedicalRecord) gọi Sett.API ký tên (SignInState) nên khi mở khóa vẫn cần token Sett.API (BLOCKED-JWT) cho bước ký.</p>
           <CisWorkspace slug="kham-benh" />
+          <CisWriteForm slug="kham-benh" />
     </Shell>
   );
 }

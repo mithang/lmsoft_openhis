@@ -1,0 +1,118 @@
+'use client';
+
+import { useState } from 'react';
+import { AppButton } from '@his-next/ui-web';
+import { CIS_WRITE_ACTIONS, coerceWriteArgs } from '@/lib/cis-write';
+
+/**
+ * dot-149: form ghi thật CIS — action chính của controller .NET gốc, field
+ * đúng tên tham số gốc, gọi BFF /api/cis/write (allowlist) → domain gốc.
+ * Kết quả/lỗi backend hiện nguyên văn; action không đảo ngược có cảnh báo
+ * và phải tích xác nhận mới gửi được.
+ */
+export function CisWriteForm({ slug }: { slug: string }) {
+  const actions = CIS_WRITE_ACTIONS[slug] ?? [];
+  const [actionName, setActionName] = useState(actions[0]?.action ?? '');
+  const cfg = actions.find((a) => a.action === actionName) ?? actions[0];
+  const [values, setValues] = useState<Record<string, string>>({});
+  const [confirm, setConfirm] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [result, setResult] = useState<string | null>(null);
+
+  if (!cfg) return null;
+
+  async function submit() {
+    const coerced = coerceWriteArgs(cfg, values);
+    if ('error' in coerced) { setError(coerced.error); setResult(null); return; }
+    if (cfg.irreversible && !confirm) {
+      setError('Action này ghi thật và không đảo ngược tự động — tích xác nhận trước khi gửi.');
+      setResult(null);
+      return;
+    }
+    setLoading(true);
+    setError(null);
+    setResult(null);
+    try {
+      const res = await fetch('/api/cis/write', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ slug, action: cfg.action, args: coerced.args }),
+      });
+      const json = (await res.json()) as { ok: boolean; error?: string; data?: unknown };
+      if (!json.ok) throw new Error(json.error || 'Lỗi ghi dữ liệu');
+      setResult(typeof json.data === 'string' ? json.data || 'Thành công' : JSON.stringify(json.data ?? { ok: true }, null, 2));
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Không kết nối được máy chủ');
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  const inputCls = 'min-h-[44px] rounded-md border border-slate-300 px-3 text-base outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-600';
+
+  return (
+    <section className="mt-4 rounded-md border border-teal-200 bg-white p-4" aria-label="Form ghi CIS">
+      <h2 className="text-lg font-semibold text-slate-900">Ghi dữ liệu (action gốc .NET)</h2>
+      <label className="mt-3 flex flex-col gap-1 text-sm font-medium text-slate-800">
+        Action
+        <select
+          value={cfg.action}
+          onChange={(e) => { setActionName(e.target.value); setValues({}); setConfirm(false); setError(null); setResult(null); }}
+          className={inputCls}
+        >
+          {actions.map((a) => (
+            <option key={a.action} value={a.action}>{a.title}</option>
+          ))}
+        </select>
+      </label>
+      <p className="mt-2 text-sm text-slate-600">{cfg.note} Domain gốc: {cfg.service}.{cfg.method}.</p>
+      <form
+        className="mt-3 flex flex-col gap-4"
+        onSubmit={(e) => { e.preventDefault(); void submit(); }}
+      >
+        <div className="grid gap-4 md:grid-cols-2">
+          {cfg.fields.map((f) => (
+            <label key={f.name} className={`flex flex-col gap-1 text-sm font-medium text-slate-800 ${f.type === 'json' ? 'md:col-span-2' : ''}`}>
+              {f.label}{f.required ? ' *' : ''}
+              {f.type === 'json' ? (
+                <textarea
+                  value={values[f.name] ?? ''}
+                  placeholder={f.placeholder}
+                  rows={4}
+                  onChange={(e) => setValues({ ...values, [f.name]: e.target.value })}
+                  className={`${inputCls} py-2 font-mono text-sm`}
+                />
+              ) : (
+                <input
+                  type={f.type === 'number' ? 'number' : f.type === 'date' ? 'date' : f.type === 'datetime' ? 'datetime-local' : 'text'}
+                  value={values[f.name] ?? ''}
+                  placeholder={f.placeholder}
+                  onChange={(e) => setValues({ ...values, [f.name]: e.target.value })}
+                  className={inputCls}
+                />
+              )}
+            </label>
+          ))}
+        </div>
+        {cfg.irreversible && (
+          <label className="flex items-start gap-2 text-sm text-amber-800">
+            <input type="checkbox" checked={confirm} onChange={(e) => setConfirm(e.target.checked)} className="mt-1 h-4 w-4" />
+            Tôi xác nhận ghi thật vào dữ liệu bệnh nhân (action gốc {cfg.action}, không đảo ngược tự động).
+          </label>
+        )}
+        <div>
+          <AppButton type="submit" disabled={loading}>
+            {loading ? 'Đang ghi…' : `Ghi: ${cfg.action}`}
+          </AppButton>
+        </div>
+      </form>
+      {error && (
+        <p role="alert" className="mt-3 rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-800">{error}</p>
+      )}
+      {result !== null && (
+        <pre className="mt-3 max-h-64 overflow-auto whitespace-pre-wrap break-words rounded-md border border-teal-200 bg-teal-50 p-3 text-sm text-teal-900">{result}</pre>
+      )}
+    </section>
+  );
+}

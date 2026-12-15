@@ -2,6 +2,7 @@ import { Shell } from '@/components/Shell';
 import { BlockedPanel } from '@/components/BlockedPanel';
 import { OutpRegSearch } from '@/components/OutpRegSearch';
 import { requireOperator } from '@/lib/require-operator';
+import { CisWriteForm } from '@/components/CisWriteForm';
 
 export const dynamic = 'force-dynamic';
 
@@ -29,6 +30,7 @@ export default async function DangKyKhamPage() {
         endpoint="Ghi đăng ký khám (BespeakRegister / BookingESB) — chờ quyết định mở luồng ghi #1"
         unlock="User/BA duyệt mở luồng ghi #1 (đặt lịch/đăng ký thật). Danh sách chờ khám toàn viện chờ duyệt methodcode Y027 (#104)."
       />
+          <CisWriteForm slug="dang-ky-kham" />
     </Shell>
   );
 }

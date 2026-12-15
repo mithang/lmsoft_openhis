@@ -40,7 +40,24 @@ namespace Newtouch.CIS.API.Controllers
             public string Service { get; set; }
             public string Method { get; set; }
             public JObject Args { get; set; }
+            // dot-149: identity người dùng thật từ session BFF (server-to-server,
+            // chỉ holder của token svc-nextjs mới gọi được Invoke). Khi có,
+            // dùng thay identity svc-nextjs đúng vai trò UserIdentity/OrganizeId
+            // trong controller .NET gốc; browser không gửi trực tiếp các trường này.
+            public string OperatorAccount { get; set; }
+            public string OperatorUserId { get; set; }
+            public string OperatorUserName { get; set; }
+            public string OperatorRygh { get; set; }
+            public string OperatorDepartmentCode { get; set; }
+            public string OperatorOrganizeId { get; set; }
         }
+
+        private CisInvokeRequest _req;
+        private string EffOrgId => !string.IsNullOrWhiteSpace(_req?.OperatorOrganizeId) ? _req.OperatorOrganizeId : UserIdentity.OrganizeId;
+        private string EffAccount => !string.IsNullOrWhiteSpace(_req?.OperatorAccount) ? _req.OperatorAccount : (UserIdentity.Account ?? UserIdentity.UserCode);
+        private string EffUserId => !string.IsNullOrWhiteSpace(_req?.OperatorUserId) ? _req.OperatorUserId : UserIdentity.UserId;
+        private string EffRygh => !string.IsNullOrWhiteSpace(_req?.OperatorRygh) ? _req.OperatorRygh : EffAccount;
+        private string EffUserName => _req?.OperatorUserName;
 
         /// <summary>Danh mục service/method gốc khả dụng (để FE/verify đối chiếu).</summary>
         [HttpPost("Catalog")]
@@ -78,6 +95,7 @@ namespace Newtouch.CIS.API.Controllers
         {
             var response = CommonExecute<CisInvokeRequest, DefaultResponse>((req, resp) =>
             {
+                _req = req;
                 if (string.IsNullOrWhiteSpace(req.Service) || string.IsNullOrWhiteSpace(req.Method))
                     throw new FailedException("Thiếu Service/Method", "SERVICE_METHOD_REQUIRED");
                 var matches = CandidateInterfaces().Where(t =>
@@ -115,6 +133,7 @@ namespace Newtouch.CIS.API.Controllers
                             argv[i] = Bind(ps[i], args);
                             if (argv[i] is Pagination pg) pagination = pg;
                         }
+                        var outNames = ps.Where(x => x.IsOut).Select(x => x.Name).ToList();
                         var result = m.Invoke(svc, argv);
                         if (result is Task task)
                         {
@@ -125,6 +144,15 @@ namespace Newtouch.CIS.API.Controllers
                         if (pagination != null)
                         {
                             resp.data = new { rows = result, total = pagination.total, page = pagination.page, records = pagination.records };
+                        }
+                        else if (outNames.Count > 0)
+                        {
+                            // dot-149: method gốc có out param (SaveMedicalRecord
+                            // addedYpCfList/updatedYpCfList) — trả kèm giá trị out.
+                            var outs = new Dictionary<string, object>();
+                            for (int i = 0; i < ps.Length; i++)
+                                if (ps[i].IsOut) outs[ps[i].Name] = argv[i];
+                            resp.data = new { result = result ?? new { ok = true }, @out = outs };
                         }
                         else
                         {
@@ -180,13 +208,37 @@ namespace Newtouch.CIS.API.Controllers
         {
             var n = name.ToLowerInvariant();
             return n == "organizeid" || n == "orgid" || n == "toporganizeid" || n == "usercode" ||
-                   n == "creatorcode" || n == "account" || n == "userid" || n == "operatorcode" || n == "ghry";
+                   n == "creatorcode" || n == "account" || n == "userid" || n == "operatorcode" || n == "ghry" ||
+                   n == "opr" || n == "czr" || n == "yyys" || n == "username";
         }
 
         private object Bind(ParameterInfo p, JObject args)
         {
             var prop = args.Property(p.Name, StringComparison.OrdinalIgnoreCase);
             var t = p.ParameterType;
+            if (t.IsByRef)
+            {
+                // dot-149: out/ref param gốc — tạo instance rỗng để method điền.
+                var et = t.GetElementType();
+                return et.IsValueType ? Activator.CreateInstance(et)
+                    : et.IsInterface && et.IsGenericType ? Activator.CreateInstance(typeof(List<>).MakeGenericType(et.GetGenericArguments()))
+                    : Activator.CreateInstance(et);
+            }
+            if (t.Name == "OperatorModel")
+            {
+                // dot-149: param user gốc (OrderAuditSubmit/OrderExecutionSubmit...)
+                // = UserIdentity của controller .NET — dựng từ identity hiệu lực.
+                var op = Activator.CreateInstance(t);
+                void Set(string name, string val)
+                {
+                    var pr = t.GetProperty(name);
+                    if (pr != null && pr.CanWrite && pr.PropertyType == typeof(string)) pr.SetValue(op, val);
+                }
+                Set("UserId", EffUserId); Set("UserCode", EffAccount); Set("rygh", EffRygh);
+                Set("UserName", EffUserName); Set("DepartmentCode", _req?.OperatorDepartmentCode);
+                Set("OrganizeId", EffOrgId); Set("TopOrganizeId", EffOrgId);
+                return op;
+            }
             if (t == typeof(Pagination))
             {
                 var pg = new Pagination { rows = 20, page = 1 };
@@ -202,12 +254,17 @@ namespace Newtouch.CIS.API.Controllers
             if (IsIdentityParam(p.Name) && (t == typeof(string)))
             {
                 var n = p.Name.ToLowerInvariant();
-                if (n.Contains("organize") || n == "orgid") return UserIdentity.OrganizeId;
-                if (n == "userid") return UserIdentity.UserId;
-                return UserIdentity.Account ?? UserIdentity.UserCode;
+                if (n.Contains("organize") || n == "orgid") return EffOrgId;
+                if (n == "userid") return EffUserId;
+                if (n == "czr") return EffRygh;
+                if (n == "username") return EffUserName;
+                return EffAccount;
             }
             if (prop == null || prop.Value.Type == JTokenType.Null)
             {
+                // dot-149: controller gốc truyền DateTime.Now cho param thời gian
+                // bắt đầu/kết thúc (StartInfusion/EndInfusion) khi form không gửi.
+                if (t == typeof(DateTime)) return DateTime.Now;
                 if (p.HasDefaultValue) return p.DefaultValue;
                 if (!t.IsValueType || Nullable.GetUnderlyingType(t) != null) return null;
                 return Activator.CreateInstance(t);
@@ -226,13 +283,34 @@ namespace Newtouch.CIS.API.Controllers
             if (obj == null || obj is string || obj is IEnumerable) return;
             foreach (var prop in obj.GetType().GetProperties())
             {
-                if (!prop.CanWrite || prop.PropertyType != typeof(string)) continue;
+                if (!prop.CanWrite) continue;
+                var n = prop.Name.ToLowerInvariant();
+                // dot-149: controller gốc tự điền Id/CreateTime/zt khi lưu mới
+                // (vd AllergyController.SaveAllergyInfo) — chỉ điền khi trống/mặc định.
+                if (prop.PropertyType == typeof(DateTime) && n == "createtime" &&
+                    (DateTime)prop.GetValue(obj) == default(DateTime))
+                { prop.SetValue(obj, DateTime.Now); continue; }
+                if (prop.PropertyType != typeof(string)) continue;
                 var cur = prop.GetValue(obj) as string;
                 if (!string.IsNullOrWhiteSpace(cur)) continue;
-                var n = prop.Name.ToLowerInvariant();
-                if (n == "organizeid") prop.SetValue(obj, UserIdentity.OrganizeId);
-                else if (n == "creatorcode" || n == "usercode") prop.SetValue(obj, UserIdentity.Account ?? UserIdentity.UserCode);
-                else if (n == "userid") prop.SetValue(obj, UserIdentity.UserId);
+                if (n == "organizeid") prop.SetValue(obj, EffOrgId);
+                else if (n == "creatorcode" || n == "usercode" || n == "lastmodifiercode" || n == "yyys") prop.SetValue(obj, EffAccount);
+                else if (n == "creatorname" || n == "lastmodifiername") prop.SetValue(obj, EffUserName);
+                else if (n == "userid") prop.SetValue(obj, EffUserId);
+                else if (n == "user") prop.SetValue(obj, EffRygh);
+                else if (n == "ys") prop.SetValue(obj, EffAccount);
+                else if (n == "kscode") prop.SetValue(obj, _req?.OperatorDepartmentCode);
+                else if (n == "id") prop.SetValue(obj, Guid.NewGuid().ToString());
+                else if (n == "zt") prop.SetValue(obj, "1");
+            }
+            // DTO lồng nhau (vd patInAreaRequestDto trong entity) cũng điền identity.
+            foreach (var prop in obj.GetType().GetProperties())
+            {
+                if (!prop.CanRead || prop.PropertyType == typeof(string) || prop.PropertyType.IsValueType) continue;
+                if (typeof(IEnumerable).IsAssignableFrom(prop.PropertyType)) continue;
+                var v = prop.GetValue(obj);
+                if (v != null && v.GetType().Namespace != null && v.GetType().Namespace.StartsWith("Newtouch"))
+                    FillIdentity(v);
             }
         }
 

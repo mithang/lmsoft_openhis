@@ -25,7 +25,7 @@ export const CIS_WORKSPACES: Record<string, CisWorkspaceConfig> = {
   'chi-dinh-phau-thuat': { service: 'IOperationDmnService', method: 'GetOperationPatSearchList', fields: [], note: 'OperationController.GetOperatPatSearchList gốc' },
   'chi-dinh-xet-nghiem': { service: 'IMedicalRecordDmnService', method: 'GetJcDtxdmc', fields: [mzh], note: 'ApplyController/MedicalRecord chỉ định xét nghiệm gốc' },
   'chi-dinh': { service: 'IDoctorserviceDmnService', method: 'GetTodayValidService', fields: [zyh], note: 'DoctorsAdviceController y lệnh còn hiệu lực gốc' },
-  'chuan-bi-thuoc': { service: 'IPrepareMedicineApp', method: 'GetLossProfitReasonListByType', fields: [kssj, jssj], note: 'PrepareMedicineController gốc' },
+  'chuan-bi-thuoc': { service: 'IPrepareMedicineApp', method: 'GetLossProfitReasonListByType', fields: [{ name: 'sylx', label: 'Loại lãi lỗ (sylx, trống = tất cả)' }], note: 'PrepareMedicineController.GetLossProfitReasonListByType gốc (tham số sylx — dot-149 sửa field kssj/jssj sai gốc ở dot-148)' },
   'di-ung': { service: 'IAllergyManageDmnService', method: 'GetPatientGmxxList', fields: [kw], note: 'AllergyController.GetPatientGmxxListJson gốc' },
   'dieu-duong-ngoai-tru': { service: 'IOutpatientNurseDmnServise', method: 'skintesfrom', fields: [kw, kssj, jssj], note: 'OutpatientNurseController.Skintestquery gốc' },
   'don-thuoc-dien-tu': { service: 'IElectronicPrescriptionDmnService', method: 'GetGridJson', fields: [xm, kssj, jssj], note: 'ElectronicPrescriptionController.GetGridJson gốc' },
