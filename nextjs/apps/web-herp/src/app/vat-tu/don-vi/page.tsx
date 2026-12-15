@@ -1,39 +1,22 @@
 import { Shell } from '@/components/Shell';
-import { BlockedPanel } from '@/components/BlockedPanel';
-import { BlockedActionForm } from '@/components/BlockedActionForm';
+import { HerpGridView } from '@/components/HerpViews';
 import { requireOperator } from '@/lib/require-operator';
 
 export const dynamic = 'force-dynamic';
 
-/**
- * /vat-tu/don-vi — Đơn vị tính.
- * Gốc .NET: xem ROUTE-INVENTORY.md.
- */
-export default async function DonViPage() {
+/** vat-tu/don-vi — Đơn vị tính (dot-146: dữ liệu thật qua Herp.API bọc logic gốc). */
+export default async function Page() {
   const operator = await requireOperator();
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
-      <h1 className="text-2xl font-bold text-slate-900">Đơn vị tính</h1>
-      <p className="mt-1 text-sm text-slate-600">
-        Đơn vị tính của vật tư: thêm/sửa/xóa đơn vị, chọn đơn vị khi lập danh mục vật tư.
-      </p>
-      <BlockedPanel
-        kind="BLOCKED-NO-API"
-        title="Chưa tải được dữ liệu"
-        endpoint="ProductUnitController.GetUnitGridJson / SubmitForm (HerpDb wz_unit)"
-        unlock="Chạy lại Herp Web 5236 (quyết RAM/shed) hoặc thêm endpoint tương ứng vào Herp.API 5336."
-      />
-      <BlockedActionForm
-        hint='Form dưới đây thể hiện đúng các trường lọc gốc. Bấm “Tìm đơn vị” khi chưa mở khóa sẽ chỉ hiện trạng thái chặn — không trả danh sách giả.'
-        fields={[
-          { name: 'unitCode', label: 'Mã đơn vị (unitCode)', placeholder: 'Mã đơn vị tính' },
-          { name: 'unitName', label: 'Tên đơn vị (unitName)', placeholder: 'Tên đơn vị tính' }
-        ]}
-        submitLabel='Tìm đơn vị'
-        kind='BLOCKED-NO-API'
-        endpoint='ProductUnitController.GetUnitGridJson / SubmitForm (HerpDb wz_unit)'
-        unlock='Chạy lại Herp Web 5236 (quyết RAM/shed) hoặc thêm endpoint tương ứng vào Herp.API 5336.'
-      />
+      <HerpGridView config={{
+        title: 'Đơn vị tính', description: 'Đơn vị tính vật tư — đúng ProductUnitController gốc.',
+        action: 'UnitList', searchFields: [{ name: 'keyWord', label: 'Từ khóa' }],
+        columns: [{ key: 'name', label: 'Tên đơn vị' }, { key: 'remark', label: 'Ghi chú' }, { key: 'zt', label: 'Trạng thái' }],
+        submitAction: 'UnitSubmit',
+        formFields: [{ name: 'name', label: 'Tên đơn vị', required: true }, { name: 'remark', label: 'Ghi chú' }, { name: 'zt', label: 'Trạng thái (1/0)' }],
+        deleteAction: 'UnitDelete',
+      }} />
     </Shell>
   );
 }

@@ -14,6 +14,8 @@
     <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="7.0.1" />
     <PackageReference Include="Microsoft.Extensions.Logging.Log4Net.AspNetCore" Version="6.0.0" />
     <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
+    <!-- dot-146: AddNewtonsoftJson cho HerpController (bind entity gốc), mẫu EMR.API -->
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.NewtonsoftJson" Version="6.0.0" />
     <PackageReference Include="SqlSugarCore" Version="5.1.4.100" />
     <PackageReference Include="StackExchange.Redis" Version="2.6.122" />
   </ItemGroup>

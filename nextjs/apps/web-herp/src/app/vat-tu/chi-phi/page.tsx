@@ -1,39 +1,22 @@
 import { Shell } from '@/components/Shell';
-import { BlockedPanel } from '@/components/BlockedPanel';
-import { BlockedActionForm } from '@/components/BlockedActionForm';
+import { HerpGridView } from '@/components/HerpViews';
 import { requireOperator } from '@/lib/require-operator';
 
 export const dynamic = 'force-dynamic';
 
-/**
- * /vat-tu/chi-phi — Khoản thu chi vật tư.
- * Gốc .NET: xem ROUTE-INVENTORY.md.
- */
-export default async function ChiPhiPage() {
+/** vat-tu/chi-phi — Khoản thu chi vật tư (dot-146: dữ liệu thật qua Herp.API bọc logic gốc). */
+export default async function Page() {
   const operator = await requireOperator();
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
-      <h1 className="text-2xl font-bold text-slate-900">Khoản thu chi vật tư</h1>
-      <p className="mt-1 text-sm text-slate-600">
-        Khoản thu/chi gắn với vật tư (sfxm/sfdl): tra cứu theo đại loại phí, thêm/sửa/xóa khoản thu chi.
-      </p>
-      <BlockedPanel
-        kind="BLOCKED-NO-API"
-        title="Chưa tải được dữ liệu"
-        endpoint="ProductSfxmController.GetProductSfxmGridJson / GetAllSfdl / SubmitForm (HerpDb wz_sfxm)"
-        unlock="Chạy lại Herp Web 5236 (quyết RAM/shed) hoặc thêm endpoint tương ứng vào Herp.API 5336."
-      />
-      <BlockedActionForm
-        hint='Form dưới đây thể hiện đúng các trường lọc gốc. Bấm “Tìm khoản thu chi” khi chưa mở khóa sẽ chỉ hiện trạng thái chặn — không trả danh sách giả.'
-        fields={[
-          { name: 'sfdl', label: 'Đại loại phí (sfdl)', placeholder: 'Mã đại loại phí' },
-          { name: 'sfxm', label: 'Khoản thu chi (sfxm)', placeholder: 'Mã khoản thu chi' }
-        ]}
-        submitLabel='Tìm khoản thu chi'
-        kind='BLOCKED-NO-API'
-        endpoint='ProductSfxmController.GetProductSfxmGridJson / GetAllSfdl / SubmitForm (HerpDb wz_sfxm)'
-        unlock='Chạy lại Herp Web 5236 (quyết RAM/shed) hoặc thêm endpoint tương ứng vào Herp.API 5336.'
-      />
+      <HerpGridView config={{
+        title: 'Khoản thu chi vật tư', description: 'Liên kết vật tư — hạng mục thu phí (sfxm) — đúng ProductSfxmController gốc.',
+        action: 'SfxmRelList',
+        searchFields: [{ name: 'sfdlCode', label: 'Mã đại loại thu phí' }, { name: 'productTypeId', label: 'Loại vật tư' }, { name: 'zt', label: 'Trạng thái', type: 'select', options: [{ value: '1', label: 'Đang dùng' }, { value: '0', label: 'Ngừng' }] }],
+        submitAction: 'SfxmRelSubmit', entityKey: '',
+        formFields: [{ name: 'productId', label: 'ID vật tư', required: true }, { name: 'sfxmCode', label: 'Mã hạng mục thu', required: true }, { name: 'sfxmmc', label: 'Tên hạng mục thu' }, { name: 'sfdlCode', label: 'Mã đại loại' }, { name: 'sfdlmc', label: 'Tên đại loại' }, { name: 'zt', label: 'Trạng thái (1/0)' }],
+        deleteAction: 'SfxmRelDelete',
+      }} />
     </Shell>
   );
 }

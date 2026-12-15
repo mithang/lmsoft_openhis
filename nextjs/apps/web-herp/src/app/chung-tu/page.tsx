@@ -1,40 +1,21 @@
 import { Shell } from '@/components/Shell';
-import { BlockedPanel } from '@/components/BlockedPanel';
-import { BlockedActionForm } from '@/components/BlockedActionForm';
+import { HerpGridView } from '@/components/HerpViews';
 import { requireOperator } from '@/lib/require-operator';
 
 export const dynamic = 'force-dynamic';
 
-/**
- * /chung-tu — Chứng từ kho.
- * Gốc .NET: xem ROUTE-INVENTORY.md.
- */
-export default async function ChungTuPage() {
+/** chung-tu — Chứng từ kho (dot-146: dữ liệu thật qua Herp.API bọc logic gốc). */
+export default async function Page() {
   const operator = await requireOperator();
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
-      <h1 className="text-2xl font-bold text-slate-900">Chứng từ kho</h1>
-      <p className="mt-1 text-sm text-slate-600">
-        Chứng từ nhập/xuất kho (crkdj/crkmx): tra cứu chứng từ, xem chi tiết chứng từ theo số phiếu, tra cứu đơn xin lĩnh của khoa.
-      </p>
-      <BlockedPanel
-        kind="BLOCKED-NO-API"
-        title="Chưa tải được dữ liệu"
-        endpoint="OutOrInStorageBillController.Query / ApplyBillController.Query (HerpDb kf_crkdj)"
-        unlock="Chạy lại Herp Web 5236 (quyết RAM/shed) hoặc thêm endpoint tương ứng vào Herp.API 5336."
-      />
-      <BlockedActionForm
-        hint='Form dưới đây thể hiện đúng các trường lọc gốc. Bấm “Tìm chứng từ” khi chưa mở khóa sẽ chỉ hiện trạng thái chặn — không trả danh sách giả.'
-        fields={[
-          { name: 'crkdh', label: 'Số chứng từ (crkdh)', placeholder: 'Số chứng từ nhập/xuất' },
-          { name: 'kf', label: 'Kho (kf)', placeholder: 'Mã kho' },
-          { name: 'sldh', label: 'Số đơn xin lĩnh (sldh)', placeholder: 'Số đơn xin lĩnh' }
-        ]}
-        submitLabel='Tìm chứng từ'
-        kind='BLOCKED-NO-API'
-        endpoint='OutOrInStorageBillController.Query / ApplyBillController.Query (HerpDb kf_crkdj)'
-        unlock='Chạy lại Herp Web 5236 (quyết RAM/shed) hoặc thêm endpoint tương ứng vào Herp.API 5336.'
-      />
+      <HerpGridView config={{
+        title: 'Chứng từ kho', description: 'Truy vấn chứng từ nhập/xuất, chi tiết, cập nhật số hóa đơn — đúng OutOrInStorageBillController gốc.',
+        action: 'ReceiptMain', fixedParams: { from: 'query' },
+        searchFields: [{ name: 'kssj', label: 'Từ ngày', type: 'date' }, { name: 'jssj', label: 'Đến ngày', type: 'date' }, { name: 'djh', label: 'Số chứng từ' }],
+        detailAction: 'ReceiptDetail', detailParam: 'crkId',
+        rowActions: [{ label: 'Cập nhật số hóa đơn', action: 'UpdateReceiptFph', params: { crkmxId: 'Id' }, promptField: { name: 'fph', label: 'Số hóa đơn' } }],
+      }} />
     </Shell>
   );
 }

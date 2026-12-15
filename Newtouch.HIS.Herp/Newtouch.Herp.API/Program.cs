@@ -68,7 +68,18 @@ Constants.Init(
 Constants.AppConfigReader = key =>
     builder.Configuration["BusinessConfig:" + key] ?? builder.Configuration[key];
 
-builder.Services.AddControllers();
+// dot-146: NewtonsoftJson input formatter (mẫu EMR.API dot-145) — entity/DTO
+// gốc của Herp bind nested entity/list, số dạng chuỗi và ngày dd/MM/yyyy /
+// yyyy-MM-dd qua converter; STJ mặc định của AddControllers() không bind
+// được các dạng đó và lỗi binding làm request thành null. Response không
+// đổi (ApiControllerBase.CreateResponse serialize Newtonsoft riêng).
+// SuppressModelStateInvalidFilter: lỗi deserialize rơi vào CommonExecute
+// trả envelope FAIL thay vì HTTP 400 problem-details của [ApiController].
+builder.Services.AddControllers().AddNewtonsoftJson(options =>
+{
+    options.SerializerSettings.Converters.Add(new Newtouch.Herp.API.Converters.ViDateTimeJsonConverter());
+    options.SerializerSettings.Converters.Add(new Newtouch.Herp.API.Converters.ViNullableDateTimeJsonConverter());
+}).ConfigureApiBehaviorOptions(o => o.SuppressModelStateInvalidFilter = true);
 builder.Services.AddCors(options =>
 {
     // Mirrors the original WebApiConfig EnableCors("*", "*", "*").

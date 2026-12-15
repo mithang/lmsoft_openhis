@@ -47,6 +47,7 @@ const NAV: { href: string; label: string; note?: string }[] = [
   { href: '/dieu-chinh-gia', label: 'Điều chỉnh giá', note: 'PriceAdjustment' },
   { href: '/lai-lo', label: 'Lãi / lỗ kho', note: 'ProfitAndLoss' },
   { href: '/kho-hang', label: 'Kho hàng', note: 'Warehouse' },
+  { href: '/khoa-phong', label: 'Khoa / phòng', note: 'Department' },
   { href: '/bao-cao', label: 'Báo cáo', note: 'Report (SSRS)' },
   { href: '/he-thong', label: 'Quản trị hệ thống', note: 'SystemManage' },
   { href: '/nguoi-dung', label: 'Người dùng' },

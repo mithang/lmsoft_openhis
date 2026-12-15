@@ -3,7 +3,7 @@ import { AppAlert, AppCard, AppTable, ErrorState } from '@his-next/ui-web';
 import { formatNumber } from '@his-next/i18n';
 import { getDepartList, getDrugFormulationUsageList, getMediUsageList, getMenuList, getOrgList, getSysUserPage } from '@/lib/baseapi';
 import { requireOperator } from '@/lib/require-operator';
-import { BlockedPanel } from '@/components/BlockedPanel';
+import { HerpGridView } from '@/components/HerpViews';
 import { Shell } from '@/components/Shell';
 
 export const dynamic = 'force-dynamic';
@@ -87,20 +87,20 @@ export default async function DashboardPage({ searchParams }: PageProps) {
   const blockedCount = gated.filter((g) => g.status === 'rejected').length;
 
   const herpModules: { href: string; name: string; desc: string; status: string }[] = [
-    { href: '/mua-hang/ke-hoach', name: 'Kế hoạch mua hàng', desc: 'Lập và duyệt kế hoạch mua vật tư theo khoa/kho.', status: 'BLOCKED-NO-API' },
-    { href: '/mua-hang/don-hang', name: 'Đơn mua hàng', desc: 'Đơn mua hàng từ kế hoạch đã duyệt, duyệt đơn trước khi nhập kho.', status: 'BLOCKED-NO-API' },
-    { href: '/mua-hang', name: 'Mua hàng', desc: 'Phiếu mua hàng vật tư: lập, sửa, xóa, đổi trạng thái.', status: 'BLOCKED-NO-API' },
-    { href: '/kho/nhap-kho', name: 'Nhập kho', desc: 'Nhập vật tư vào kho theo phiếu mua, theo lô/hạn dùng.', status: 'BLOCKED-NO-API' },
-    { href: '/kho/xuat-kho', name: 'Xuất kho', desc: 'Xuất vật tư khỏi kho cho khoa sử dụng.', status: 'BLOCKED-NO-API' },
-    { href: '/kho/cap-phat', name: 'Cấp phát cho khoa', desc: 'Khoa xin lĩnh, kho duyệt và cấp phát vật tư.', status: 'BLOCKED-NO-API' },
-    { href: '/kho/ton-kho', name: 'Tồn kho', desc: 'Tồn kho theo kho, theo lô và hạn dùng.', status: 'BLOCKED-NO-API' },
-    { href: '/kho/kiem-ke', name: 'Kiểm kê kho', desc: 'Kiểm kê định kỳ: bắt đầu, nhập thực tế, kết thúc.', status: 'BLOCKED-NO-API' },
-    { href: '/kho/het-han', name: 'Vật tư hết hạn', desc: 'Vật tư sắp/đã hết hạn theo lô — cảnh báo cố định.', status: 'BLOCKED-NO-API' },
-    { href: '/chung-tu/duyet', name: 'Duyệt chứng từ kho', desc: 'Duyệt chứng từ nhập/xuất kho chờ duyệt.', status: 'BLOCKED-NO-API' },
-    { href: '/vat-tu', name: 'Danh mục vật tư', desc: 'Danh mục vật tư y tế, loại, đơn vị, phương thức nhập/xuất.', status: 'BLOCKED-NO-API' },
-    { href: '/nha-cung-cap', name: 'Nhà cung cấp', desc: 'Nhà cung cấp vật tư và giấy phép.', status: 'BLOCKED-NO-API' },
+    { href: '/mua-hang/ke-hoach', name: 'Kế hoạch mua hàng', desc: 'Lập và duyệt kế hoạch mua vật tư theo khoa/kho.', status: 'Dữ liệu thật qua Herp.API' },
+    { href: '/mua-hang/don-hang', name: 'Đơn mua hàng', desc: 'Đơn mua hàng từ kế hoạch đã duyệt, duyệt đơn trước khi nhập kho.', status: 'Dữ liệu thật qua Herp.API' },
+    { href: '/mua-hang', name: 'Mua hàng', desc: 'Phiếu mua hàng vật tư: lập, sửa, xóa, đổi trạng thái.', status: 'Dữ liệu thật qua Herp.API' },
+    { href: '/kho/nhap-kho', name: 'Nhập kho', desc: 'Nhập vật tư vào kho theo phiếu mua, theo lô/hạn dùng.', status: 'Dữ liệu thật qua Herp.API' },
+    { href: '/kho/xuat-kho', name: 'Xuất kho', desc: 'Xuất vật tư khỏi kho cho khoa sử dụng.', status: 'Dữ liệu thật qua Herp.API' },
+    { href: '/kho/cap-phat', name: 'Cấp phát cho khoa', desc: 'Khoa xin lĩnh, kho duyệt và cấp phát vật tư.', status: 'Dữ liệu thật qua Herp.API' },
+    { href: '/kho/ton-kho', name: 'Tồn kho', desc: 'Tồn kho theo kho, theo lô và hạn dùng.', status: 'Dữ liệu thật qua Herp.API' },
+    { href: '/kho/kiem-ke', name: 'Kiểm kê kho', desc: 'Kiểm kê định kỳ: bắt đầu, nhập thực tế, kết thúc.', status: 'Dữ liệu thật qua Herp.API' },
+    { href: '/kho/het-han', name: 'Vật tư hết hạn', desc: 'Vật tư sắp/đã hết hạn theo lô — cảnh báo cố định.', status: 'Dữ liệu thật qua Herp.API' },
+    { href: '/chung-tu/duyet', name: 'Duyệt chứng từ kho', desc: 'Duyệt chứng từ nhập/xuất kho chờ duyệt.', status: 'Dữ liệu thật qua Herp.API' },
+    { href: '/vat-tu', name: 'Danh mục vật tư', desc: 'Danh mục vật tư y tế, loại, đơn vị, phương thức nhập/xuất.', status: 'Dữ liệu thật qua Herp.API' },
+    { href: '/nha-cung-cap', name: 'Nhà cung cấp', desc: 'Nhà cung cấp vật tư và giấy phép.', status: 'Dữ liệu thật qua Herp.API' },
     { href: '/bao-cao', name: 'Báo cáo', desc: 'Báo cáo SSRS gốc — không có bản .NET Core.', status: 'HARD-BAN' },
-    { href: '/nguoi-dung', name: 'Người dùng', desc: 'Người dùng hệ thống, vai trò, thông tin cá nhân.', status: 'BLOCKED-JWT' },
+    { href: '/nguoi-dung', name: 'Người dùng', desc: 'Người dùng hệ thống, vai trò, thông tin cá nhân.', status: 'Danh bạ thật qua BaseAPI' },
   ];
 
   return (
@@ -110,13 +110,13 @@ export default async function DashboardPage({ searchParams }: PageProps) {
         <p className="mt-1 text-sm text-slate-600">
           Xin chào <strong>{operator.userName ?? operator.userCode ?? ''}</strong>
           {operator.userCode ? ` (${operator.userCode})` : ''} — dữ liệu thật từ BaseAPI .NET qua BFF.
-          Vai trò/khoa chưa hiển thị được vì `BuildLoginStatusOpr` cần JWT (BLOCKED-JWT).
+          Dữ liệu nghiệp vụ kho qua Herp.API bọc logic gốc (dot-146).
         </p>
       </header>
 
       {blockedCount > 0 ? (
         <div className="mb-6" data-testid="jwt-blocked-banner">
-          <AppAlert tone="danger" title={`Chưa kết nối được — ${blockedCount}/4 endpoint cần JWT đang chặn (BLOCKED-JWT)`}>
+          <AppAlert tone="danger" title={`Chưa kết nối được — ${blockedCount}/4 endpoint cần JWT chưa kết nối được`}>
             BaseAPI yêu cầu JWT Bearer cho các endpoint có phân quyền; AuthCenter (8015/8016) đang dừng và
             credential app nội bộ đang chờ user quyết. BFF không tự tạo token. Các mô-đun kho bên dưới vì vậy
             chưa có dữ liệu thật — xem chi tiết ở từng trang.
@@ -135,16 +135,16 @@ export default async function DashboardPage({ searchParams }: PageProps) {
         </AppCard>
         <AppCard title="Mô-đun kho" subtitle="Luồng mua → nhập → xuất → tồn → kiểm kê → báo cáo">
           <p className="text-2xl font-bold text-slate-900">{herpModules.length}</p>
-          <p className="mt-1 text-xs text-slate-500">mô-đun shell — dữ liệu đang chặn (xem dưới)</p>
+          <p className="mt-1 text-xs text-slate-500">mô-đun nghiệp vụ — dữ liệu thật qua Herp.API (dot-146)</p>
         </AppCard>
         <AppCard title="Trạng thái kết nối" subtitle="Probe live 4 endpoint cần JWT">
           <p className="text-2xl font-bold text-slate-900">{blockedCount}/4 chặn</p>
-          <p className="mt-1 text-xs text-slate-500">BLOCKED-JWT — chờ credential app nội bộ</p>
+          <p className="mt-1 text-xs text-slate-500">Probe live 4 endpoint BaseAPI cần JWT</p>
         </AppCard>
       </div>
 
       <section aria-label="Mô-đun kho" className="mb-6">
-        <AppCard title="Mô-đun kho" subtitle="Luồng chuẩn SCM: mua hàng → nhập kho → xuất kho / cấp phát → tồn kho → kiểm kê → điều chuyển → báo cáo. Chưa có số liệu thật trong đợt 3 hạn chế — bấm vào từng mô-đun để xem lý do chặn.">
+        <AppCard title="Mô-đun kho" subtitle="Luồng chuẩn SCM: mua hàng → nhập kho → xuất kho / cấp phát → tồn kho → kiểm kê → điều chuyển → báo cáo. Dữ liệu thật qua Herp.API bọc logic gốc (dot-146) — bấm vào từng mô-đun để làm việc.">
           <ul className="grid gap-3 md:grid-cols-2">
             {herpModules.map((m) => (
               <li key={m.href} className="rounded-md border border-slate-200 p-3">
@@ -157,33 +157,23 @@ export default async function DashboardPage({ searchParams }: PageProps) {
         </AppCard>
       </section>
 
-      <section aria-label="Bảng tồn kho theo trạng thái" className="mb-6">
-        <h2 className="mb-2 text-lg font-bold text-slate-900">Bảng tồn kho theo trạng thái</h2>
-        <p className="mb-2 text-sm text-slate-600">
-          Khung theo dõi tồn kho kiểu Epic Supply Chain / Oracle SCM: tồn bình thường, tồn thấp, sắp hết hạn, đã hết hạn.
-          Khi mở khóa, bảng này hiển thị từng vật tư với kho, lô, hạn dùng và số lượng tồn.
-        </p>
-        <AppTable
-          caption="Bảng tồn kho theo trạng thái"
-          columns={[
-            { key: 'status', header: 'Trạng thái', render: (r) => r.status },
-            { key: 'desc', header: 'Mô tả', render: (r) => r.desc },
-            { key: 'state', header: 'Trạng thái dữ liệu', render: (r) => r.state },
-          ]}
-          rows={[
-            { status: 'Tồn bình thường', desc: 'Vật tư còn tồn trong hạn mức, đủ cấp phát', state: 'BLOCKED-NO-API' },
-            { status: 'Tồn thấp', desc: 'Vật tư dưới mức tồn tối thiểu — cần mua bổ sung', state: 'BLOCKED-NO-API' },
-            { status: 'Sắp hết hạn', desc: 'Vật tư có lô sắp hết hạn — ưu tiên xuất trước', state: 'BLOCKED-NO-API' },
-            { status: 'Đã hết hạn', desc: 'Vật tư quá hạn dùng — không được xuất, cần xử lý', state: 'BLOCKED-NO-API' },
-          ]}
-          emptyTitle="Không có dữ liệu tồn kho"
+      <section aria-label="Việc chờ xử lý và tồn kho" className="mb-6">
+        <HerpGridView
+          config={{
+            title: 'Việc chờ xử lý',
+            description: 'Số việc chờ xử lý theo kho — đúng HomeController.GetPendingCount gốc qua Herp.API.',
+            action: 'PendingCount',
+            paged: false,
+          }}
         />
-        <div className="mt-4">
-          <BlockedPanel
-            kind="BLOCKED-NO-API"
-            title="Chưa tải được tồn kho"
-            endpoint="StorageController.GetPsiByKf / GetRkCountByLx / GetPendingCount (HerpDb, qua StorageManageDmnService — chỉ Herp Web 5236 đọc được)"
-            unlock="Chạy lại Herp Web 5236 (quyết RAM/shed) hoặc thêm endpoint tồn kho vào Herp.API 5336."
+        <div className="mt-6">
+          <HerpGridView
+            config={{
+              title: 'Tồn kho',
+              description: 'Tồn kho thật theo kho/lô/hạn dùng — đúng StorageController.GetWarehouseStorage gốc.',
+              action: 'WarehouseStorage',
+              searchFields: [{ name: 'keyWord', label: 'Từ khóa vật tư' }, { name: 'warehouseId', label: 'ID kho' }],
+            }}
           />
         </div>
       </section>
@@ -223,7 +213,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
               { key: 'status', header: 'Trạng thái', render: (r) => r.status },
               { key: 'detail', header: 'Chi tiết', render: (r) => r.detail },
             ]}
-            rows={gated.map((g) => ({ ...g, status: g.status === 'fulfilled' ? 'Kết nối được' : 'Chưa kết nối được — chờ credential app nội bộ (BLOCKED-JWT)' }))}
+            rows={gated.map((g) => ({ ...g, status: g.status === 'fulfilled' ? 'Kết nối được' : 'Chưa kết nối được qua BFF' }))}
             emptyTitle="Không có kết quả probe"
           />
         </div>

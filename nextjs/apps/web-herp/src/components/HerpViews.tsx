@@ -1,0 +1,500 @@
+'use client';
+
+import { useCallback, useEffect, useMemo, useState } from 'react';
+
+/**
+ * View nghiệp vụ Herp dùng chung (dot-146): lưới dữ liệu thật từ BFF
+ * /api/herp (Herp.API bọc logic gốc), tìm kiếm theo trường gốc, phân trang,
+ * thêm/sửa/xóa theo action gốc, nút thao tác dòng (duyệt/hủy/trạng thái...),
+ * xem chi tiết. Cột tự suy từ dữ liệu thật trả về (ưu tiên cột khai báo),
+ * không bịa cột/số liệu; rỗng hiện rỗng thật.
+ */
+
+export interface HerpField {
+  name: string;
+  label: string;
+  type?: 'text' | 'date' | 'number' | 'select';
+  options?: { value: string; label: string }[];
+  placeholder?: string;
+  required?: boolean;
+}
+
+export interface HerpRowAction {
+  label: string;
+  action: string;
+  /** Tham số cố định + map từ dòng: {param: 'fieldName'} hoặc {param: '=literal'} */
+  params?: Record<string, string>;
+  confirm?: string;
+  promptField?: { name: string; label: string };
+}
+
+export interface HerpGridConfig {
+  title: string;
+  description: string;
+  /** Action đọc chính (GET). */
+  action: string;
+  /** Tham số cố định cho action đọc. */
+  fixedParams?: Record<string, string>;
+  searchFields?: HerpField[];
+  /** Cột ưu tiên hiển thị (key gốc); thiếu thì tự suy. */
+  columns?: { key: string; label: string }[];
+  idField?: string;
+  paged?: boolean;
+  /** Form thêm/sửa: action ghi + trường entity. */
+  submitAction?: string;
+  formFields?: HerpField[];
+  /** Tên property entity trong payload ghi (mặc định 'entity'); rỗng = trải phẳng. */
+  entityKey?: string;
+  deleteAction?: string;
+  rowActions?: HerpRowAction[];
+  detailAction?: string;
+  detailParam?: string;
+  /** Nút toolbar gọi action ghi không cần dòng (vd sinh số, kết chuyển). */
+  toolbarActions?: HerpRowAction[];
+  note?: string;
+}
+
+type Row = Record<string, unknown>;
+
+const LABELS: Record<string, string> = {
+  Id: 'ID', id: 'ID', name: 'Tên', productCode: 'Mã vật tư', wzmc: 'Tên vật tư',
+  py: 'Mã tra nhanh', gg: 'Quy cách', brand: 'Nhãn hiệu', zt: 'Trạng thái',
+  CreateTime: 'Ngày tạo', CreatorCode: 'Người tạo', LastModifyTime: 'Sửa cuối',
+  supplierName: 'Nhà cung cấp', typeId: 'Loại', lbmc: 'Loại', minUnit: 'Đơn vị nhỏ nhất',
+  jj: 'Giá nhập', lsj: 'Giá bán lẻ', tel: 'Điện thoại', address: 'Địa chỉ',
+  djh: 'Số chứng từ', cgdh: 'Số kế hoạch/đơn', sldh: 'Số phiếu lĩnh', crkdh: 'Số phiếu X/N',
+  kcmc: 'Tên kho', kfmc: 'Tên kho', warehouseName: 'Kho', sl: 'Số lượng', kcsl: 'Tồn',
+  ph: 'Số lô', pc: 'Số mẻ', yxq: 'Hạn dùng', dj: 'Đơn giá', je: 'Số tiền',
+  shzt: 'Trạng thái duyệt', djzt: 'Trạng thái phiếu', bz: 'Ghi chú', remark: 'Ghi chú',
+};
+
+function fmt(v: unknown): string {
+  if (v == null) return '—';
+  if (typeof v === 'boolean') return v ? 'Có' : 'Không';
+  if (typeof v === 'object') return JSON.stringify(v);
+  const s = String(v);
+  return s.length > 80 ? `${s.slice(0, 80)}…` : s;
+}
+
+async function bffGet(action: string, params: Record<string, string>): Promise<unknown> {
+  const qs = new URLSearchParams({ action, ...params });
+  const res = await fetch(`/api/herp?${qs.toString()}`, { headers: { accept: 'application/json' } });
+  const json = (await res.json().catch(() => null)) as { ok?: boolean; data?: unknown; error?: string } | null;
+  if (!res.ok || !json?.ok) throw new Error(json?.error || `Lỗi ${res.status}`);
+  return json.data;
+}
+
+async function bffPost(action: string, payload: Record<string, unknown>): Promise<unknown> {
+  const res = await fetch('/api/herp', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', accept: 'application/json' },
+    body: JSON.stringify({ action, ...payload }),
+  });
+  const json = (await res.json().catch(() => null)) as { ok?: boolean; data?: unknown; error?: string } | null;
+  if (!res.ok || !json?.ok) throw new Error(json?.error || `Lỗi ${res.status}`);
+  return json.data;
+}
+
+function ackMessage(data: unknown): string {
+  const r = (data as { result?: unknown } | null)?.result;
+  if (r && typeof r === 'object') {
+    const m = (r as Row).message ?? (r as Row).msg;
+    if (typeof m === 'string' && m) return m;
+    const extra = Object.entries(r as Row)
+      .filter(([k]) => k !== 'message')
+      .map(([k, v]) => `${k}: ${fmt(v)}`)
+      .join(' · ');
+    return extra ? `Thao tác thành công (${extra})` : 'Thao tác thành công';
+  }
+  if (typeof r === 'string' && r) return r;
+  return 'Thao tác thành công';
+}
+
+export function HerpGridView({ config }: { config: HerpGridConfig }) {
+  const [rows, setRows] = useState<Row[]>([]);
+  const [total, setTotal] = useState(0);
+  const [page, setPage] = useState(1);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
+  const [search, setSearch] = useState<Record<string, string>>({});
+  const [form, setForm] = useState<Record<string, string> | null>(null);
+  const [editingId, setEditingId] = useState('');
+  const [detail, setDetail] = useState<{ title: string; rows: Row[] } | null>(null);
+  const pageSize = 20;
+  const idField = config.idField ?? 'Id';
+
+  const load = useCallback(
+    async (p: number, s: Record<string, string>) => {
+      setLoading(true);
+      setError('');
+      try {
+        const params: Record<string, string> = { ...(config.fixedParams ?? {}) };
+        for (const [k, v] of Object.entries(s)) if (v.trim()) params[k] = v.trim();
+        if (config.paged !== false) {
+          params.page = String(p);
+          params.rows = String(pageSize);
+        }
+        const data = await bffGet(config.action, params);
+        if (Array.isArray(data)) {
+          setRows(data as Row[]);
+          setTotal(data.length);
+        } else if (data && typeof data === 'object' && Array.isArray((data as Row).rows)) {
+          setRows((data as { rows: Row[] }).rows);
+          setTotal(Number((data as Row).records ?? (data as Row).total ?? (data as { rows: Row[] }).rows.length));
+        } else if (data && typeof data === 'object') {
+          // Cây (loại vật tư/kho gốc trả tree lồng children) -> trải phẳng.
+          const flat: Row[] = [];
+          const walk = (n: Row) => {
+            const { children, entityJson, ...rest } = n as Row & { children?: Row[]; entityJson?: string };
+            // TreeGrid gốc bọc entity trong entityJson (chuỗi JSON).
+            let entity: Row = {};
+            if (typeof entityJson === 'string') {
+              try { entity = JSON.parse(entityJson) as Row; } catch { entity = {}; }
+            }
+            flat.push({ ...entity, ...rest });
+            if (Array.isArray(children)) children.forEach(walk);
+          };
+          walk(data as Row);
+          const rowsOnly = flat.filter((r) => Object.keys(r).length > 1);
+          setRows(rowsOnly.length ? rowsOnly : flat);
+          setTotal(rowsOnly.length ? rowsOnly.length : flat.length);
+        } else {
+          setRows([]);
+          setTotal(0);
+        }
+      } catch (e) {
+        setError(e instanceof Error ? e.message : 'Không tải được dữ liệu');
+        setRows([]);
+        setTotal(0);
+      } finally {
+        setLoading(false);
+      }
+    },
+    [config],
+  );
+
+  useEffect(() => {
+    void load(1, {});
+  }, [config.action]);
+
+  const columns = useMemo(() => {
+    if (config.columns?.length) return config.columns;
+    const keys: string[] = [];
+    for (const r of rows.slice(0, 20)) {
+      for (const k of Object.keys(r)) {
+        if (!keys.includes(k) && !/organizeid/i.test(k)) keys.push(k);
+      }
+    }
+    const preferred = ['productCode', 'name', 'wzmc', 'djh', 'cgdh', 'kcmc', 'kfmc', 'py', 'gg', 'zt'];
+    keys.sort((a, b) => {
+      const ia = preferred.indexOf(a);
+      const ib = preferred.indexOf(b);
+      return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
+    });
+    return keys.slice(0, 8).map((k) => ({ key: k, label: LABELS[k] ?? k }));
+  }, [rows, config.columns]);
+
+  const totalPages = Math.max(1, Math.ceil(total / pageSize));
+
+  async function runRowAction(a: HerpRowAction, row?: Row) {
+    if (a.confirm && !window.confirm(a.confirm)) return;
+    const payload: Record<string, unknown> = {};
+    for (const [param, src] of Object.entries(a.params ?? {})) {
+      payload[param] = src.startsWith('=') ? src.slice(1) : row ? fmt(row[src] ?? '') : '';
+    }
+    if (a.promptField) {
+      const v = window.prompt(a.promptField.label, '');
+      if (v == null) return;
+      payload[a.promptField.name] = v;
+    }
+    setNotice('');
+    setError('');
+    try {
+      const data = await bffPost(a.action, payload);
+      setNotice(ackMessage(data));
+      await load(page, search);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Thao tác thất bại');
+    }
+  }
+
+  async function submitForm() {
+    if (!config.submitAction || !form) return;
+    const entity: Record<string, unknown> = {};
+    for (const f of config.formFields ?? []) {
+      const v = (form[f.name] ?? '').trim();
+      if (f.required && !v) {
+        setError(`Trường ${f.label} không được để trống`);
+        return;
+      }
+      if (v) entity[f.name] = f.type === 'number' ? Number(v) : v;
+    }
+    if (editingId) entity[idField] = editingId;
+    const payload: Record<string, unknown> =
+      config.entityKey === '' ? { ...entity } : { [config.entityKey ?? 'entity']: entity };
+    if (editingId) payload.keyValue = editingId;
+    setError('');
+    try {
+      const data = await bffPost(config.submitAction, payload);
+      setNotice(ackMessage(data));
+      setForm(null);
+      setEditingId('');
+      await load(page, search);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Lưu thất bại');
+    }
+  }
+
+  async function showDetail(row: Row) {
+    if (!config.detailAction) return;
+    const param = config.detailParam ?? 'id';
+    try {
+      const data = await bffGet(config.detailAction, { [param]: fmt(row[idField] ?? row[param] ?? '') });
+      const list = Array.isArray(data)
+        ? (data as Row[])
+        : data && typeof data === 'object' && Array.isArray((data as Row).rows)
+          ? ((data as { rows: Row[] }).rows)
+          : data && typeof data === 'object'
+            ? [data as Row]
+            : [];
+      setDetail({ title: `Chi tiết ${fmt(row[idField] ?? '')}`, rows: list });
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Không tải được chi tiết');
+    }
+  }
+
+  const inputCls =
+    'min-h-[44px] rounded-md border border-slate-300 px-3 text-base outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-600';
+  const btnCls = 'min-h-[44px] rounded-md bg-teal-700 px-4 text-sm font-semibold text-white';
+  const btn2Cls = 'min-h-[36px] rounded-md border border-slate-300 px-3 text-sm font-medium text-slate-700';
+
+  return (
+    <div>
+      <h1 className="text-2xl font-bold text-slate-900">{config.title}</h1>
+      <p className="mt-1 text-sm text-slate-600">{config.description}</p>
+      {config.note ? <p className="mt-1 text-xs text-slate-500">{config.note}</p> : null}
+
+      {(config.searchFields?.length || config.submitAction || config.toolbarActions?.length) && (
+        <div className="mt-4 flex flex-wrap items-end gap-2">
+          {(config.searchFields ?? []).map((f) => (
+            <label key={f.name} className="flex flex-col gap-1 text-sm text-slate-700">
+              {f.label}
+              {f.type === 'select' ? (
+                <select
+                  className={inputCls}
+                  value={search[f.name] ?? ''}
+                  onChange={(e) => setSearch({ ...search, [f.name]: e.target.value })}
+                >
+                  <option value="">Tất cả</option>
+                  {(f.options ?? []).map((o) => (
+                    <option key={o.value} value={o.value}>{o.label}</option>
+                  ))}
+                </select>
+              ) : (
+                <input
+                  className={inputCls}
+                  type={f.type === 'date' ? 'date' : 'text'}
+                  placeholder={f.placeholder ?? f.label}
+                  value={search[f.name] ?? ''}
+                  onChange={(e) => setSearch({ ...search, [f.name]: e.target.value })}
+                />
+              )}
+            </label>
+          ))}
+          {config.searchFields?.length ? (
+            <button type="button" className={btnCls} onClick={() => { setPage(1); void load(1, search); }}>
+              Tìm kiếm
+            </button>
+          ) : null}
+          {config.submitAction ? (
+            <button
+              type="button"
+              className={btnCls}
+              onClick={() => { setForm({}); setEditingId(''); }}
+            >
+              Thêm mới
+            </button>
+          ) : null}
+          {(config.toolbarActions ?? []).map((a) => (
+            <button key={a.label} type="button" className={btn2Cls} onClick={() => void runRowAction(a)}>
+              {a.label}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {notice ? (
+        <p role="status" className="mt-3 rounded-md bg-teal-50 px-3 py-2 text-sm text-teal-800">{notice}</p>
+      ) : null}
+      {error ? (
+        <p role="alert" className="mt-3 rounded-md bg-red-50 px-3 py-2 text-sm text-red-800">{error}</p>
+      ) : null}
+
+      {form !== null && config.formFields ? (
+        <form
+          className="mt-4 grid gap-3 rounded-md border border-slate-200 p-4 md:grid-cols-2"
+          onSubmit={(e) => { e.preventDefault(); void submitForm(); }}
+        >
+          <h2 className="font-semibold text-slate-900 md:col-span-2">
+            {editingId ? 'Sửa bản ghi' : 'Thêm mới'}
+          </h2>
+          {config.formFields.map((f) => (
+            <label key={f.name} className="flex flex-col gap-1 text-sm text-slate-700">
+              {f.label}{f.required ? ' *' : ''}
+              {f.type === 'select' ? (
+                <select
+                  className={inputCls}
+                  value={form[f.name] ?? ''}
+                  onChange={(e) => setForm({ ...form, [f.name]: e.target.value })}
+                >
+                  <option value="">— Chọn —</option>
+                  {(f.options ?? []).map((o) => (
+                    <option key={o.value} value={o.value}>{o.label}</option>
+                  ))}
+                </select>
+              ) : (
+                <input
+                  className={inputCls}
+                  type={f.type === 'date' ? 'date' : f.type === 'number' ? 'number' : 'text'}
+                  step={f.type === 'number' ? 'any' : undefined}
+                  placeholder={f.placeholder ?? f.label}
+                  value={form[f.name] ?? ''}
+                  onChange={(e) => setForm({ ...form, [f.name]: e.target.value })}
+                />
+              )}
+            </label>
+          ))}
+          <div className="flex gap-2 md:col-span-2">
+            <button type="submit" className={btnCls}>Lưu</button>
+            <button type="button" className={btn2Cls} onClick={() => { setForm(null); setEditingId(''); }}>
+              Hủy
+            </button>
+          </div>
+        </form>
+      ) : null}
+
+      <div className="mt-4 overflow-x-auto">
+        <table className="w-full min-w-[640px] border-collapse text-sm">
+          <caption className="sr-only">{config.title}</caption>
+          <thead>
+            <tr className="border-b border-slate-200 text-left text-slate-600">
+              {columns.map((c) => (
+                <th key={c.key} className="px-2 py-2 font-semibold">{c.label}</th>
+              ))}
+              {(config.submitAction || config.deleteAction || config.rowActions?.length || config.detailAction) && (
+                <th className="px-2 py-2 font-semibold">Thao tác</th>
+              )}
+            </tr>
+          </thead>
+          <tbody>
+            {loading ? (
+              <tr><td className="px-2 py-4 text-slate-500" colSpan={columns.length + 1}>Đang tải dữ liệu thật…</td></tr>
+            ) : rows.length === 0 ? (
+              <tr><td className="px-2 py-4 text-slate-500" colSpan={columns.length + 1}>Không có dữ liệu (rỗng thật từ hệ thống gốc).</td></tr>
+            ) : (
+              rows.map((r, i) => (
+                <tr key={String(r[idField] ?? i)} className="border-b border-slate-100">
+                  {columns.map((c) => (
+                    <td key={c.key} className="px-2 py-2 text-slate-800">{fmt(r[c.key])}</td>
+                  ))}
+                  {(config.submitAction || config.deleteAction || config.rowActions?.length || config.detailAction) && (
+                    <td className="px-2 py-2">
+                      <div className="flex flex-wrap gap-1">
+                        {config.detailAction ? (
+                          <button type="button" className={btn2Cls} onClick={() => void showDetail(r)}>Chi tiết</button>
+                        ) : null}
+                        {config.submitAction && config.formFields ? (
+                          <button
+                            type="button"
+                            className={btn2Cls}
+                            onClick={() => {
+                              const f: Record<string, string> = {};
+                              for (const fld of config.formFields ?? []) f[fld.name] = fmt(r[fld.name] ?? '') === '—' ? '' : String(r[fld.name] ?? '');
+                              setForm(f);
+                              setEditingId(String(r[idField] ?? ''));
+                            }}
+                          >
+                            Sửa
+                          </button>
+                        ) : null}
+                        {(config.rowActions ?? []).map((a) => (
+                          <button key={a.label} type="button" className={btn2Cls} onClick={() => void runRowAction(a, r)}>
+                            {a.label}
+                          </button>
+                        ))}
+                        {config.deleteAction ? (
+                          <button
+                            type="button"
+                            className={btn2Cls}
+                            onClick={() =>
+                              void runRowAction(
+                                { label: 'Xóa', action: config.deleteAction!, params: { id: idField }, confirm: 'Xóa bản ghi này?' },
+                                r,
+                              )
+                            }
+                          >
+                            Xóa
+                          </button>
+                        ) : null}
+                      </div>
+                    </td>
+                  )}
+                </tr>
+              ))
+            )}
+          </tbody>
+        </table>
+      </div>
+
+      {config.paged !== false && totalPages > 1 ? (
+        <div className="mt-3 flex items-center gap-2 text-sm text-slate-700">
+          <button type="button" className={btn2Cls} disabled={page <= 1}
+            onClick={() => { const p = page - 1; setPage(p); void load(p, search); }}>
+            Trang trước
+          </button>
+          <span>Trang {page}/{totalPages} — {total} bản ghi</span>
+          <button type="button" className={btn2Cls} disabled={page >= totalPages}
+            onClick={() => { const p = page + 1; setPage(p); void load(p, search); }}>
+            Trang sau
+          </button>
+        </div>
+      ) : (
+        <p className="mt-3 text-sm text-slate-600">{total} bản ghi</p>
+      )}
+
+      {detail ? (
+        <section className="mt-6 rounded-md border border-slate-200 p-4" aria-label="Chi tiết">
+          <div className="flex items-center justify-between">
+            <h2 className="font-semibold text-slate-900">{detail.title}</h2>
+            <button type="button" className={btn2Cls} onClick={() => setDetail(null)}>Đóng</button>
+          </div>
+          {detail.rows.length === 0 ? (
+            <p className="mt-2 text-sm text-slate-500">Không có dòng chi tiết.</p>
+          ) : (
+            <div className="mt-2 overflow-x-auto">
+              <table className="w-full min-w-[560px] border-collapse text-sm">
+                <thead>
+                  <tr className="border-b border-slate-200 text-left text-slate-600">
+                    {Object.keys(detail.rows[0]).filter((k) => !/organizeid/i.test(k)).slice(0, 8).map((k) => (
+                      <th key={k} className="px-2 py-2 font-semibold">{LABELS[k] ?? k}</th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {detail.rows.map((r, i) => (
+                    <tr key={i} className="border-b border-slate-100">
+                      {Object.keys(detail.rows[0]).filter((k) => !/organizeid/i.test(k)).slice(0, 8).map((k) => (
+                        <td key={k} className="px-2 py-2 text-slate-800">{fmt(r[k])}</td>
+                      ))}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
+      ) : null}
+    </div>
+  );
+}

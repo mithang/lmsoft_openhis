@@ -1,39 +1,23 @@
 import { Shell } from '@/components/Shell';
-import { BlockedPanel } from '@/components/BlockedPanel';
-import { BlockedActionForm } from '@/components/BlockedActionForm';
+import { HerpGridView } from '@/components/HerpViews';
 import { requireOperator } from '@/lib/require-operator';
 
 export const dynamic = 'force-dynamic';
 
-/**
- * /vat-tu/loai — Loại vật tư.
- * Gốc .NET: xem ROUTE-INVENTORY.md.
- */
-export default async function LoaiVatTuPage() {
+/** vat-tu/loai — Loại vật tư (dot-146: dữ liệu thật qua Herp.API bọc logic gốc). */
+export default async function Page() {
   const operator = await requireOperator();
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
-      <h1 className="text-2xl font-bold text-slate-900">Loại vật tư</h1>
-      <p className="mt-1 text-sm text-slate-600">
-        Phân loại vật tư theo cây loại: thêm/sửa/xóa loại, xem cây loại vật tư dùng cho danh mục.
-      </p>
-      <BlockedPanel
-        kind="BLOCKED-NO-API"
-        title="Chưa tải được dữ liệu"
-        endpoint="ProductTypeController.GetTypeGridJson / SubmitForm (HerpDb wz_type)"
-        unlock="Chạy lại Herp Web 5236 (quyết RAM/shed) hoặc thêm endpoint tương ứng vào Herp.API 5336."
-      />
-      <BlockedActionForm
-        hint='Form dưới đây thể hiện đúng các trường lọc gốc. Bấm “Tìm loại vật tư” khi chưa mở khóa sẽ chỉ hiện trạng thái chặn — không trả danh sách giả.'
-        fields={[
-          { name: 'typeCode', label: 'Mã loại (typeCode)', placeholder: 'Mã loại vật tư' },
-          { name: 'typeName', label: 'Tên loại (typeName)', placeholder: 'Tên loại vật tư' }
-        ]}
-        submitLabel='Tìm loại vật tư'
-        kind='BLOCKED-NO-API'
-        endpoint='ProductTypeController.GetTypeGridJson / SubmitForm (HerpDb wz_type)'
-        unlock='Chạy lại Herp Web 5236 (quyết RAM/shed) hoặc thêm endpoint tương ứng vào Herp.API 5336.'
-      />
+      <HerpGridView config={{
+        title: 'Loại vật tư', description: 'Cây loại vật tư — đúng ProductTypeController gốc.',
+        action: 'TypeList', paged: false,
+        searchFields: [{ name: 'keyWord', label: 'Từ khóa' }],
+        columns: [{ key: 'name', label: 'Tên loại' }, { key: 'parentId', label: 'Loại cha' }, { key: 'px', label: 'Thứ tự' }, { key: 'remark', label: 'Ghi chú' }, { key: 'zt', label: 'Trạng thái' }],
+        submitAction: 'TypeSubmit',
+        formFields: [{ name: 'name', label: 'Tên loại', required: true }, { name: 'parentId', label: 'ID loại cha' }, { name: 'px', label: 'Thứ tự', type: 'number' }, { name: 'remark', label: 'Ghi chú' }, { name: 'zt', label: 'Trạng thái (1/0)' }],
+        deleteAction: 'TypeDelete',
+      }} />
     </Shell>
   );
 }
