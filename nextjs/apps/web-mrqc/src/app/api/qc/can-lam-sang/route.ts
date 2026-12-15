@@ -1,0 +1,60 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { z } from 'zod';
+import { getSession, SESSION_COOKIE } from '@/lib/session';
+import { DEMO_ORGANIZE_ID, getInspectionExamination } from '@/lib/manage-api';
+
+/**
+ * GET /api/qc/can-lam-sang — đơn xét nghiệm/kiểm tra
+ * (MedicalCenter/GetInspectionExaminationRecore gốc, dot-143).
+ * reportType jy=xét nghiệm, jc=kiểm tra; mzzybz zy=nội trú (jzh=zyh),
+ * mz=ngoại trú (jzh=mzh). Chỉ đọc.
+ */
+const QuerySchema = z.object({
+  jzh: z.string().optional(),
+  ksrq: z.string().optional(),
+  jsrq: z.string().optional(),
+  reportType: z.enum(['jy', 'jc']).optional(),
+  mzzybz: z.enum(['mz', 'zy']).optional(),
+});
+
+function toDateTime(v: string | undefined, endOfDay: boolean): string | undefined {
+  if (!v) return undefined;
+  if (/^\d{4}-\d{2}-\d{2}$/.test(v)) return endOfDay ? `${v} 23:59:59` : `${v} 00:00:00`;
+  return v;
+}
+
+export async function GET(req: NextRequest) {
+  const operator = getSession(req.cookies.get(SESSION_COOKIE)?.value);
+  if (!operator) {
+    return NextResponse.json({ ok: false, error: 'Phiên đăng nhập không hợp lệ' }, { status: 401 });
+  }
+  const sp = req.nextUrl.searchParams;
+  const parsed = QuerySchema.safeParse({
+    jzh: sp.get('jzh') ?? undefined,
+    ksrq: sp.get('ksrq') ?? undefined,
+    jsrq: sp.get('jsrq') ?? undefined,
+    reportType: sp.get('reportType') ?? undefined,
+    mzzybz: sp.get('mzzybz') ?? undefined,
+  });
+  if (!parsed.success) {
+    return NextResponse.json({ ok: false, error: 'Tham số truy vấn không hợp lệ' }, { status: 400 });
+  }
+  try {
+    const data = await getInspectionExamination(
+      {
+        jzh: parsed.data.jzh ?? '01000',
+        ksrq: toDateTime(parsed.data.ksrq, false) ?? '2024-01-01 00:00:00',
+        jsrq: toDateTime(parsed.data.jsrq, true) ?? '2026-12-31 23:59:59',
+        reportType: parsed.data.reportType ?? 'jy',
+        mzzybz: parsed.data.mzzybz ?? 'zy',
+      },
+      operator.topOrganizeId ?? DEMO_ORGANIZE_ID,
+    );
+    return NextResponse.json({ ok: true, data, count: data.length });
+  } catch (e) {
+    return NextResponse.json(
+      { ok: false, error: e instanceof Error ? e.message : 'Không tải được cận lâm sàng' },
+      { status: 502 },
+    );
+  }
+}

@@ -1,0 +1,195 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import { AppButton, AppTable } from '@his-next/ui-web';
+
+type Row = Record<string, unknown>;
+
+function fmt(v: unknown): string {
+  return v === null || v === undefined || v === '' ? '—' : String(v);
+}
+
+/**
+ * Chấm điểm QC (MedicalCenter/ScoreFrom + Getybbxbldata + SaveScoreDate
+ * gốc, dot-143): tải hạng mục theo loại mẫu + điểm đã chấm của hồ sơ,
+ * nhập số lỗi (qxs) từng hạng mục, lưu thật qua MRQC.API.
+ */
+export function ChamDiemClient({ initialZyh }: { initialZyh?: string }) {
+  const [types, setTypes] = useState<{ value: string; label: string }[]>([]);
+  const [bllx, setBllx] = useState('');
+  const [blmc, setBlmc] = useState('');
+  const [zyh, setZyh] = useState(initialZyh ?? '01000');
+  const [rows, setRows] = useState<Row[]>([]);
+  const [qxs, setQxs] = useState<Record<string, string>>({});
+  const [loading, setLoading] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [message, setMessage] = useState<string | null>(null);
+
+  useEffect(() => {
+    void (async () => {
+      try {
+        const res = await fetch('/api/qc/cay-loai-mau');
+        const json = (await res.json()) as { ok: boolean; data?: { types?: Row[]; templates?: Row[] } };
+        const opts: { value: string; label: string }[] = [];
+        for (const t of json.data?.types ?? []) {
+          if (t.Id) opts.push({ value: String(t.Id), label: `${fmt(t.Bllxmc)} (${fmt(t.Bllx ?? t.Id)})` });
+        }
+        for (const t of json.data?.templates ?? []) {
+          const id = t.Id ?? t.MbId;
+          if (id) opts.push({ value: String(id), label: `Mẫu: ${fmt(t.Blmc ?? t.Mbmc ?? id)}` });
+        }
+        setTypes(opts);
+      } catch {
+        setTypes([]);
+      }
+    })();
+  }, []);
+
+  async function load() {
+    setLoading(true);
+    setError(null);
+    setMessage(null);
+    try {
+      const res = await fetch(`/api/qc/cham-diem?bllx=${encodeURIComponent(bllx)}&zyh=${encodeURIComponent(zyh)}`);
+      const json = (await res.json()) as { ok: boolean; data?: Row[]; error?: string };
+      if (!json.ok) throw new Error(json.error ?? 'Không tải được bảng chấm điểm');
+      setRows(json.data ?? []);
+      const init: Record<string, string> = {};
+      for (const r of json.data ?? []) init[String(r.Code)] = String(r.qxs ?? 0);
+      setQxs(init);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Không kết nối được máy chủ BFF');
+      setRows([]);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function save() {
+    setSaving(true);
+    setError(null);
+    setMessage(null);
+    try {
+      const entity = rows.map((r) => ({
+        Code: String(r.Code ?? ''),
+        Name: String(r.Name ?? ''),
+        Remark: String(r.Remark ?? ''),
+        Score: typeof r.Score === 'number' ? r.Score : Number(r.Score ?? 0),
+        qxs: Number(qxs[String(r.Code)] ?? 0),
+        BlmbId: bllx,
+        Zyh: zyh,
+      }));
+      const res = await fetch('/api/qc/cham-diem', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ entity, bllx, blmc, zyh }),
+      });
+      const json = (await res.json()) as { ok: boolean; message?: string; error?: string };
+      if (!json.ok) throw new Error(json.error ?? 'Lưu điểm chấm thất bại');
+      setMessage(json.message ?? 'Đã lưu điểm chấm');
+      await load();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Lưu điểm chấm thất bại');
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  const inputCls =
+    'min-h-[44px] rounded-md border border-slate-300 px-3 text-base outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-600';
+
+  return (
+    <div className="mt-4">
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          void load();
+        }}
+        className="flex flex-col gap-4 rounded-md border border-slate-200 bg-white p-4"
+        role="search"
+      >
+        <div className="grid gap-4 md:grid-cols-2">
+          <label className="flex flex-col gap-1 text-sm font-medium text-slate-800">
+            Loại mẫu bệnh án (bllx)
+            <select value={bllx} onChange={(e) => setBllx(e.target.value)} className={inputCls}>
+              <option value="">— Chọn loại mẫu —</option>
+              {types.map((t) => (
+                <option key={t.value} value={t.value}>
+                  {t.label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="flex flex-col gap-1 text-sm font-medium text-slate-800">
+            Hoặc nhập mã loại mẫu trực tiếp
+            <input value={bllx} onChange={(e) => setBllx(e.target.value)} placeholder="bllx" className={inputCls} />
+          </label>
+          <label className="flex flex-col gap-1 text-sm font-medium text-slate-800">
+            Số nhập viện (zyh)
+            <input value={zyh} onChange={(e) => setZyh(e.target.value)} className={inputCls} />
+          </label>
+          <label className="flex flex-col gap-1 text-sm font-medium text-slate-800">
+            Tên hồ sơ (blmc)
+            <input value={blmc} onChange={(e) => setBlmc(e.target.value)} placeholder="Tên văn bản hồ sơ" className={inputCls} />
+          </label>
+        </div>
+        <div>
+          <AppButton type="submit" loading={loading}>
+            Tải bảng chấm điểm
+          </AppButton>
+        </div>
+      </form>
+
+      {error ? (
+        <p className="mt-4 rounded-md bg-red-50 px-3 py-2 text-sm text-red-800" role="alert">
+          {error}
+        </p>
+      ) : null}
+      {message ? (
+        <p className="mt-4 rounded-md bg-teal-50 px-3 py-2 text-sm text-teal-900" role="status">
+          {message}
+        </p>
+      ) : null}
+
+      <div className="mt-4">
+        <AppTable
+          caption="Bảng chấm điểm kiểm soát chất lượng"
+          columns={[
+            { key: 'code', header: 'Mã hạng mục', render: (r: Row) => fmt(r.Code) },
+            { key: 'name', header: 'Tên hạng mục', render: (r: Row) => fmt(r.Name) },
+            { key: 'score', header: 'Điểm trừ mỗi lỗi', render: (r: Row) => fmt(r.Score) },
+            {
+              key: 'qxs',
+              header: 'Số lỗi (qxs)',
+              render: (r: Row) => (
+                <input
+                  type="number"
+                  min="0"
+                  aria-label={`Số lỗi hạng mục ${fmt(r.Code)}`}
+                  value={qxs[String(r.Code)] ?? '0'}
+                  onChange={(e) => setQxs({ ...qxs, [String(r.Code)]: e.target.value })}
+                  className="min-h-[44px] w-24 rounded-md border border-slate-300 px-2 text-base"
+                />
+              ),
+            },
+            { key: 'remark', header: 'Ghi chú', render: (r: Row) => fmt(r.Remark) },
+          ]}
+          rows={rows}
+          loading={loading}
+          getRowKey={(r: Row, i: number) => `${String(r.Code ?? i)}`}
+          emptyTitle="Chưa có hạng mục chấm điểm"
+          emptyDescription="Chọn loại mẫu bệnh án và số nhập viện rồi bấm Tải bảng chấm điểm. Loại mẫu chưa có hạng mục thì thêm ở trang Hạng mục QC trước."
+        />
+      </div>
+
+      {rows.length > 0 ? (
+        <div className="mt-4">
+          <AppButton type="button" loading={saving} onClick={() => void save()}>
+            Lưu điểm chấm
+          </AppButton>
+        </div>
+      ) : null}
+    </div>
+  );
+}

@@ -1,0 +1,60 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { z } from 'zod';
+import { getSession, SESSION_COOKIE } from '@/lib/session';
+import { DEMO_ORGANIZE_ID } from '@/lib/manage-api';
+import { getBlApplyList } from '@/lib/mrqc-api';
+
+/**
+ * GET /api/qc/don-xin — danh sách đơn xin bệnh án
+ * (Apply/GetBlApplyList gốc qua MRQC.API QcController, dot-143).
+ * applyStutas: "" tất cả, "0" chưa phê duyệt, "1" đã phê duyệt.
+ */
+const QuerySchema = z.object({
+  applyStutas: z.string().optional(),
+  ksrq: z.string().optional(),
+  jsrq: z.string().optional(),
+  page: z.coerce.number().int().positive().optional(),
+  rows: z.coerce.number().int().positive().max(200).optional(),
+});
+
+function toDateTime(v: string | undefined, endOfDay: boolean): string | undefined {
+  if (!v) return undefined;
+  if (/^\d{4}-\d{2}-\d{2}$/.test(v)) return endOfDay ? `${v} 23:59:59` : `${v} 00:00:00`;
+  return v;
+}
+
+export async function GET(req: NextRequest) {
+  const operator = getSession(req.cookies.get(SESSION_COOKIE)?.value);
+  if (!operator) {
+    return NextResponse.json({ ok: false, error: 'Phiên đăng nhập không hợp lệ' }, { status: 401 });
+  }
+  const sp = req.nextUrl.searchParams;
+  const parsed = QuerySchema.safeParse({
+    applyStutas: sp.get('applyStutas') ?? undefined,
+    ksrq: sp.get('ksrq') ?? undefined,
+    jsrq: sp.get('jsrq') ?? undefined,
+    page: sp.get('page') ?? undefined,
+    rows: sp.get('rows') ?? undefined,
+  });
+  if (!parsed.success) {
+    return NextResponse.json({ ok: false, error: 'Tham số truy vấn không hợp lệ' }, { status: 400 });
+  }
+  try {
+    const data = await getBlApplyList(
+      {
+        page: parsed.data.page ?? 1,
+        rows: parsed.data.rows ?? 50,
+        applyStutas: parsed.data.applyStutas ?? '',
+        ksrq: toDateTime(parsed.data.ksrq, false) ?? '2020-01-01 00:00:00',
+        jsrq: toDateTime(parsed.data.jsrq, true) ?? '2030-12-31 23:59:59',
+      },
+      operator.topOrganizeId ?? DEMO_ORGANIZE_ID,
+    );
+    return NextResponse.json({ ok: true, data: data.rows, count: data.rows.length, records: data.records, total: data.total });
+  } catch (e) {
+    return NextResponse.json(
+      { ok: false, error: e instanceof Error ? e.message : 'Không tải được danh sách đơn xin' },
+      { status: 502 },
+    );
+  }
+}

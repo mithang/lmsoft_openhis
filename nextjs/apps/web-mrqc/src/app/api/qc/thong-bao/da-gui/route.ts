@@ -1,0 +1,77 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { z } from 'zod';
+import { getSession, SESSION_COOKIE } from '@/lib/session';
+import { DEMO_ORGANIZE_ID, getSentNotices } from '@/lib/manage-api';
+
+/**
+ * GET /api/qc/thong-bao/da-gui — tin QC đã gửi
+ * (MedicalCenter/MessageSendQuery + GetDclMsgJson gốc, dot-143).
+ * status: "" tất cả, 0 chưa gửi, 1 đã gửi, 2 đã đọc, 9 chờ xử lý.
+ * dcl=1: chỉ tin nhóm ZKNoticeBl (danh sách chờ xử lý gốc), kèm
+ * ContentData đã parse (MsgSendVo) trong field `parsed`.
+ */
+const QuerySchema = z.object({
+  status: z.string().optional(),
+  ksrq: z.string().optional(),
+  jsrq: z.string().optional(),
+  dcl: z.string().optional(),
+});
+
+function toDateTime(v: string | undefined, endOfDay: boolean): string | undefined {
+  if (!v) return undefined;
+  if (/^\d{4}-\d{2}-\d{2}$/.test(v)) return endOfDay ? `${v} 23:59:59` : `${v} 00:00:00`;
+  return v;
+}
+
+function monthRange(): { ksrq: string; jsrq: string } {
+  const now = new Date();
+  const p = (n: number) => String(n).padStart(2, '0');
+  const first = `${now.getFullYear()}-${p(now.getMonth() + 1)}-01 00:00:00`;
+  const lastDay = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+  return { ksrq: first, jsrq: `${now.getFullYear()}-${p(now.getMonth() + 1)}-${p(lastDay)} 23:59:59` };
+}
+
+export async function GET(req: NextRequest) {
+  const operator = getSession(req.cookies.get(SESSION_COOKIE)?.value);
+  if (!operator) {
+    return NextResponse.json({ ok: false, error: 'Phiên đăng nhập không hợp lệ' }, { status: 401 });
+  }
+  const sp = req.nextUrl.searchParams;
+  const parsed = QuerySchema.safeParse({
+    status: sp.get('status') ?? undefined,
+    ksrq: sp.get('ksrq') ?? undefined,
+    jsrq: sp.get('jsrq') ?? undefined,
+    dcl: sp.get('dcl') ?? undefined,
+  });
+  if (!parsed.success) {
+    return NextResponse.json({ ok: false, error: 'Tham số truy vấn không hợp lệ' }, { status: 400 });
+  }
+  const range = monthRange();
+  try {
+    let data = await getSentNotices(
+      parsed.data.status ?? '',
+      toDateTime(parsed.data.ksrq, false) ?? range.ksrq,
+      toDateTime(parsed.data.jsrq, true) ?? range.jsrq,
+      operator.topOrganizeId ?? DEMO_ORGANIZE_ID,
+    );
+    if (parsed.data.dcl === '1') {
+      data = data
+        .filter((n) => String(n.GroupTag ?? '').includes('ZKNoticeBl'))
+        .map((n) => {
+          let parsedContent: unknown = null;
+          try {
+            parsedContent = n.ContentData ? JSON.parse(String(n.ContentData)) : null;
+          } catch {
+            parsedContent = null;
+          }
+          return { ...n, parsed: parsedContent };
+        });
+    }
+    return NextResponse.json({ ok: true, data, count: data.length });
+  } catch (e) {
+    return NextResponse.json(
+      { ok: false, error: e instanceof Error ? e.message : 'Không tải được tin đã gửi' },
+      { status: 502 },
+    );
+  }
+}

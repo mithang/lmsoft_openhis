@@ -11,7 +11,8 @@ export const dynamic = 'force-dynamic';
  * Lưu ý dữ liệu: tên văn bản còn tiếng Trung gốc trong dữ liệu demo — hiển thị
  * đúng như API trả, không tự dịch/sửa.
  */
-export default async function CenterBlwsTreePage() {
+export default async function CenterBlwsTreePage({ searchParams }: { searchParams: Promise<{ zyh?: string }> }) {
+  const sp = await searchParams;
   const operator = await requireOperator();
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
@@ -24,7 +25,7 @@ export default async function CenterBlwsTreePage() {
       </p>
       <ManageBrowse
         apiPath="/api/qc/cay-benh-an"
-        defaultParams={{ zyh: '01000' }}
+        defaultParams={{ zyh: sp.zyh ?? '01000' }}
         fields={[
           {
             name: 'zyh',

@@ -1,0 +1,165 @@
+'use client';
+
+import { useCallback, useEffect, useState } from 'react';
+import { AppButton, AppTable } from '@his-next/ui-web';
+
+type Row = Record<string, unknown>;
+
+function fmt(v: unknown): string {
+  return v === null || v === undefined || v === '' ? '—' : String(v);
+}
+
+const STATUS = [
+  { value: '', label: 'Tất cả' },
+  { value: '0', label: 'Chưa phê duyệt' },
+  { value: '1', label: 'Đã phê duyệt' },
+];
+
+/**
+ * Đơn xin bệnh án (Apply/Index + GetBlApplyList + ApprovalApply gốc, dot-143):
+ * lọc trạng thái, chọn đơn chưa phê duyệt, phê duyệt thật qua BFF.
+ */
+export function DonXinClient() {
+  const [status, setStatus] = useState('');
+  const [rows, setRows] = useState<Row[]>([]);
+  const [checked, setChecked] = useState<Set<string>>(new Set());
+  const [loading, setLoading] = useState(false);
+  const [approving, setApproving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [message, setMessage] = useState<string | null>(null);
+
+  const load = useCallback(async (st: string) => {
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await fetch(`/api/qc/don-xin?applyStutas=${encodeURIComponent(st)}`);
+      const json = (await res.json()) as { ok: boolean; data?: Row[]; error?: string };
+      if (!json.ok) throw new Error(json.error ?? 'Không tải được danh sách đơn xin');
+      setRows(json.data ?? []);
+      setChecked(new Set());
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Không kết nối được máy chủ BFF');
+      setRows([]);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void load('');
+  }, [load]);
+
+  async function approve() {
+    const shbhlist = [...checked].join(',');
+    if (!shbhlist) return;
+    setApproving(true);
+    setError(null);
+    setMessage(null);
+    try {
+      const res = await fetch('/api/qc/don-xin/phe-duyet', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ shbhlist }),
+      });
+      const json = (await res.json()) as { ok: boolean; message?: string; error?: string };
+      if (!json.ok) throw new Error(json.error ?? 'Phê duyệt thất bại');
+      setMessage(json.message ?? 'Phê duyệt thành công');
+      await load(status);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Phê duyệt thất bại');
+    } finally {
+      setApproving(false);
+    }
+  }
+
+  return (
+    <div className="mt-4">
+      <div className="flex flex-wrap gap-2" role="group" aria-label="Lọc theo trạng thái phê duyệt">
+        {STATUS.map((s) => (
+          <button
+            key={s.value}
+            type="button"
+            onClick={() => {
+              setStatus(s.value);
+              void load(s.value);
+            }}
+            className={`min-h-[44px] rounded-full border px-4 text-sm font-medium ${
+              status === s.value ? 'border-teal-700 bg-teal-700 text-white' : 'border-slate-300 bg-white text-slate-700'
+            }`}
+          >
+            {s.label}
+          </button>
+        ))}
+      </div>
+
+      {error ? (
+        <p className="mt-4 rounded-md bg-red-50 px-3 py-2 text-sm text-red-800" role="alert">
+          {error}
+        </p>
+      ) : null}
+      {message ? (
+        <p className="mt-4 rounded-md bg-teal-50 px-3 py-2 text-sm text-teal-900" role="status">
+          {message}
+        </p>
+      ) : null}
+
+      <div className="mt-4">
+        <AppTable
+          caption="Danh sách đơn xin bệnh án"
+          columns={[
+            {
+              key: 'check',
+              header: 'Chọn',
+              render: (r: Row) =>
+                String(r.ApplyStatus) === '0' ? (
+                  <input
+                    type="checkbox"
+                    aria-label={`Chọn đơn ${fmt(r.Id)}`}
+                    checked={checked.has(String(r.Id))}
+                    onChange={(e) => {
+                      const next = new Set(checked);
+                      if (e.target.checked) next.add(String(r.Id));
+                      else next.delete(String(r.Id));
+                      setChecked(next);
+                    }}
+                    className="h-5 w-5"
+                  />
+                ) : (
+                  '—'
+                ),
+            },
+            { key: 'id', header: 'Số đơn', render: (r: Row) => fmt(r.Id) },
+            { key: 'dept', header: 'Khoa đăng ký', render: (r: Row) => fmt(r.ApplyDeptName ?? r.ApplyDept) },
+            { key: 'bed', header: 'Số giường', render: (r: Row) => fmt(r.Bed) },
+            { key: 'name', header: 'Họ tên', render: (r: Row) => fmt(r.PatName) },
+            { key: 'doctor', header: 'Bác sĩ đăng ký', render: (r: Row) => fmt(r.ApplyDoctorName ?? r.ApplyDoctor) },
+            { key: 'medical', header: 'Tên hồ sơ đăng ký', render: (r: Row) => fmt(r.MedicalName) },
+            { key: 'applyDate', header: 'Thời gian đăng ký', render: (r: Row) => fmt(r.ApplyDate) },
+            { key: 'reason', header: 'Lý do đăng ký', render: (r: Row) => fmt(r.ApplyReason) },
+            {
+              key: 'status',
+              header: 'Trạng thái',
+              render: (r: Row) => (String(r.ApplyStatus) === '1' ? 'Đã phê duyệt' : 'Chưa phê duyệt'),
+            },
+            { key: 'approver', header: 'Người phê duyệt', render: (r: Row) => fmt(r.ApproverName ?? r.Approver) },
+            { key: 'approvalDate', header: 'Thời gian phê duyệt', render: (r: Row) => fmt(r.ApprovalDate) },
+          ]}
+          rows={rows}
+          loading={loading}
+          getRowKey={(r: Row, i: number) => `${String(r.Id ?? i)}`}
+          emptyTitle="Không có đơn xin nào"
+          emptyDescription="Không có đơn xin bệnh án ở trạng thái đã chọn trong khoảng ngày mặc định."
+        />
+      </div>
+
+      <div className="mt-4 flex flex-wrap items-center gap-3">
+        <AppButton type="button" loading={approving} disabled={checked.size === 0} onClick={() => void approve()}>
+          Phê duyệt đơn đã chọn ({checked.size})
+        </AppButton>
+        <span className="text-sm text-slate-600">
+          Phê duyệt gọi central API trước rồi cập nhật trạng thái cục bộ, đúng luồng gốc.
+        </span>
+      </div>
+    </div>
+  );
+}

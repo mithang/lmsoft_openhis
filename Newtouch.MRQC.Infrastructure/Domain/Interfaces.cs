@@ -18,6 +18,10 @@ namespace Newtouch.MRQC.Domain
     public interface IQcBlzkDmnService
     {
         void SubmitForm(ZkxmEntityVo entity);
+        // dot-143: bản tường minh tổ chức/người dùng cho MRQC.API (BFF Next.js
+        // không có cookie OperatorProvider của Web .NET). Hành vi nghiệp vụ
+        // giống hệt SubmitForm(entity); Web giữ nguyên đường cũ.
+        void SubmitForm(ZkxmEntityVo entity, string organizeId, string userCode);
         IList<ScoreItemVo> Getybbxbldata(string bllx, string orgId, string zyh);
         void SaveScoreDate(List<ScoreEntity> entity, string orgId, string CreatorCode, string bllx, string blmc, string zyh);
     }

@@ -53,56 +53,12 @@ export const BLOCKED_INTEGRATIONS: BlockedIntegration[] = [
     unlock: 'Cần JWT BaseAPI: user quyết credential app nội bộ + chạy lại AuthCenter (8015/8016).',
   },
   {
-    id: 'qc-patients',
-    name: 'Danh sách hồ sơ chờ kiểm soát chất lượng',
-    endpoint: 'Central api/MedicalBl/MedicalCenterPatInfo (qua MRQC Web 5220)',
-    kind: 'BLOCKED-JWT',
-    unlock: 'Cần token AuthCenter (8015/8016 đang dừng) + quyết credential app nội bộ.',
-  },
-  {
-    id: 'qc-score',
-    name: 'Chấm điểm kiểm soát chất lượng',
-    endpoint: 'DB MRQC nội bộ (QcBlzkDmnService — chỉ MRQC Web 5220 đọc được)',
-    kind: 'BLOCKED-NO-API',
-    unlock: 'Chạy lại MRQC Web 5220 (quyết RAM/shed) hoặc thêm endpoint QC vào MRQC.API 5320.',
-  },
-  {
-    id: 'qc-apply',
-    name: 'Đơn xin bệnh án + phê duyệt',
-    endpoint: 'DB MRQC nội bộ + central api/MedicalApplyHandle/ModifyApplyApprove',
-    kind: 'BLOCKED-NO-API',
-    unlock: 'Danh sách: chạy lại MRQC Web 5220 hoặc thêm endpoint MRQC.API; phê duyệt thêm cần JWT.',
-  },
-  {
-    id: 'qc-items',
-    name: 'Hạng mục kiểm soát chất lượng',
-    endpoint: 'DB MRQC nội bộ (QcItemData) + central api/MedicalBl/MedicalbllxTreeRecord',
-    kind: 'BLOCKED-NO-API',
-    unlock:
-      'Cây loại mẫu bệnh án đã DONE dot-83 (BFF /api/qc/cay-loai-mau: 6 loại + 14 mẫu thật qua 8016). Hạng mục QC local vẫn chặn: chạy lại MRQC Web 5220 hoặc thêm endpoint MRQC.API.',
-  },
-  {
-    id: 'qc-messages',
-    name: 'Tin nhắn kiểm soát chất lượng',
-    endpoint: 'Central api/MsgQueue/NoticeQuery + GetNoticeInfo (qua MRQC Web 5220)',
-    kind: 'BLOCKED-NO-DATA',
-    unlock:
-      'Endpoint chạy được (app-token AuthCenter đã có từ dot-60) nhưng Msg_NoticeQueue demo = 0 dòng → 40004 "Không tìm thấy dữ liệu khả dụng" — DỪNG dot-83 (#86b), cần bổ sung dữ liệu demo (quyết user, không tự ghi).',
-  },
-  {
     id: 'mrqc-score',
     name: 'Điểm kiểm soát chất lượng',
     endpoint: 'Central api/MRQCScore/GetMrqcScore',
     kind: 'BLOCKED-NO-DATA',
     unlock:
       'Endpoint chạy được (code 10000) nhưng Mr_Qc_Score zt=1 demo = 0 dòng → data=[] — DỪNG dot-83 (#86c), mở lại khi demo có điểm QC.',
-  },
-  {
-    id: 'mrqc-api',
-    name: 'MRQC.API — cấu hình hệ thống',
-    endpoint: 'POST api/Default/Query (port 5320)',
-    kind: 'BLOCKED-NO-API',
-    unlock: 'Chạy lại MRQC.API 5320 (đang dừng theo lệnh RAM) + token MRQC.API.',
   },
   {
     id: 'dcsoft',
@@ -159,6 +115,42 @@ export interface CompletedIntegration {
 
 /** Tính năng đã làm được thật (DONE) — ghi rõ giới hạn, không bịa thêm. */
 export const COMPLETED_INTEGRATIONS: CompletedIntegration[] = [
+  {
+    id: 'qc-patients',
+    name: 'Danh sách hồ sơ chờ kiểm soát chất lượng',
+    endpoint: 'Central api/MedicalBl/MedicalCenterPatInfo',
+    note: 'DONE dot-143 (F-MRQC-1) — worklist /ho-so thật qua Manage 8016 app-token His.NextJS.',
+  },
+  {
+    id: 'qc-score',
+    name: 'Chấm điểm kiểm soát chất lượng',
+    endpoint: 'MRQC.API api/Qc/Getybbxbldata + SaveScoreDate',
+    note: 'DONE dot-143 — bọc QcBlzkDmnService gốc, đọc/ghi điểm thật.',
+  },
+  {
+    id: 'qc-apply',
+    name: 'Đơn xin bệnh án + phê duyệt',
+    endpoint: 'MRQC.API api/Qc/GetBlApplyList + Manage ModifyApplyApprove',
+    note: 'DONE dot-143 — danh sách + phê duyệt đúng luồng gốc.',
+  },
+  {
+    id: 'qc-items',
+    name: 'Hạng mục kiểm soát chất lượng',
+    endpoint: 'MRQC.API api/Qc/GetZkxmList + SubmitForm + ZkDetailDel',
+    note: 'DONE dot-143 — bảo trì hạng mục thật qua QcItemDataRepo/QcBlzkDmnService gốc.',
+  },
+  {
+    id: 'qc-messages',
+    name: 'Tin nhắn kiểm soát chất lượng',
+    endpoint: 'Central api/MsgQueue/NoticeQuery + NewNotice/NewNoticeGroup',
+    note: 'DONE dot-143 — gửi tin, tin đã gửi, tin chờ xử lý ZKNoticeBl, envelope AppId MRQC như gốc.',
+  },
+  {
+    id: 'qc-inspection',
+    name: 'Cận lâm sàng xét nghiệm/kiểm tra',
+    endpoint: 'Central api/MedicalDoctorsAdvice/GetInspectionExaminationRecore',
+    note: 'DONE dot-143 — trang /can-lam-sang đọc thật qua Manage 8016.',
+  },
   {
     id: 'drg-group',
     name: 'Nhóm DRG theo hồ sơ',

@@ -1,0 +1,256 @@
+import { createHash } from 'node:crypto';
+import { z } from 'zod';
+import { ApiClient } from '@his-next/api-client';
+import { mrqcApiUrl, svcNextjsAccount, svcNextjsPassword } from './env';
+
+/**
+ * Client BFF gọi MRQC.API 5320 — dot-143 (parity web .NET MRQC).
+ *
+ * MRQC.API QcController bọc đúng domain service/repository mà web .NET gốc
+ * gọi (Apply/MedicalCenter/SysItem) nên dữ liệu giống hệt gốc. Xác thực
+ * theo mẫu CIS.API dot-76: `Auth/GetToken` bằng tài khoản dịch vụ
+ * `svc-nextjs` (credential chỉ qua env `SVC_NEXTJS_*`, BFF tự MD5 lúc gọi;
+ * token GUID Redis TTL 20 phút trượt, chỉ giữ in-memory server-side,
+ * không log/file/browser). Mỗi request bọc envelope RequestBase
+ * `{Token, TokenType:"MRQC", Timestamp, OrganizeId, ...}`.
+ * Người dùng thật (userCode/deptCode) BFF truyền từ phiên đã kiểm chứng.
+ */
+
+export const MRQC_TOKEN_TYPE = 'MRQC';
+
+const nullableStr = z
+  .union([z.string(), z.number(), z.boolean()])
+  .nullable()
+  .optional()
+  .transform((v) => (v === null || v === undefined ? v : String(v)));
+const nullableNum = z.number().nullable().optional();
+
+/** MedicalApplyVo — Apply/GetBlApplyList gốc. */
+export const MedicalApplySchema = z
+  .object({
+    Id: nullableStr,
+    ApplyDept: nullableStr,
+    ApplyDeptName: nullableStr,
+    Bed: nullableStr,
+    PatName: nullableStr,
+    ApplyDoctor: nullableStr,
+    ApplyDoctorName: nullableStr,
+    ApplyType: nullableNum,
+    MedicalName: nullableStr,
+    CompletionDate: nullableStr,
+    ApplyDate: nullableStr,
+    ApplyCompletionDate: nullableStr,
+    ApplyReason: nullableStr,
+    ApplyStatus: nullableNum,
+    Approver: nullableStr,
+    ApproverName: nullableStr,
+    ApproverDept: nullableStr,
+    ApproverDeptName: nullableStr,
+    ApprovalDate: nullableStr,
+    Ryrq: nullableStr,
+    Cyrq: nullableStr,
+  })
+  .passthrough();
+export type MedicalApply = z.infer<typeof MedicalApplySchema>;
+
+export const ApplyListSchema = z
+  .object({
+    rows: z.array(MedicalApplySchema),
+    total: nullableNum,
+    page: nullableNum,
+    records: nullableNum,
+  })
+  .passthrough();
+export type ApplyList = z.infer<typeof ApplyListSchema>;
+
+/** QcItemDataEntity — SysItem/GetZkxmList, GetItemMXData, GetTyzkxm gốc. */
+export const QcItemSchema = z
+  .object({
+    Id: nullableNum,
+    BlmbId: nullableStr,
+    Bllmbmc: nullableStr,
+    zklx: nullableStr,
+    Code: nullableStr,
+    Name: nullableStr,
+    Score: nullableNum,
+    Remark: nullableStr,
+    Px: nullableNum,
+    zt: nullableStr,
+    OrganizeId: nullableStr,
+    CreatorCode: nullableStr,
+    CreateTime: nullableStr,
+  })
+  .passthrough();
+export type QcItem = z.infer<typeof QcItemSchema>;
+
+/** ScoreItemVo — MedicalCenter/Getybbxbldata gốc. */
+export const ScoreItemSchema = z
+  .object({
+    Zyh: nullableStr,
+    Code: nullableStr,
+    Name: nullableStr,
+    Remark: nullableStr,
+    qxs: nullableNum,
+    ysc: nullableNum,
+    Score: nullableNum,
+    BlmbId: nullableStr,
+  })
+  .passthrough();
+export type ScoreItem = z.infer<typeof ScoreItemSchema>;
+
+/** SysDutyStaffVO — Common/GetStaffListByDutyCode gốc. */
+export const DutyStaffSchema = z
+  .object({
+    StaffName: nullableStr,
+    StaffPY: nullableStr,
+    StaffGh: nullableStr,
+    ks: nullableStr,
+    kspy: nullableStr,
+    ksmc: nullableStr,
+  })
+  .passthrough();
+export type DutyStaff = z.infer<typeof DutyStaffSchema>;
+
+const GetTokenDataSchema = z.object({ token: z.string().min(1) }).passthrough();
+
+let _client: ApiClient | null = null;
+function client(): ApiClient {
+  _client ??= new ApiClient({ baseUrl: mrqcApiUrl(), timeoutMs: 15000, maxRetries: 1 });
+  return _client;
+}
+
+/** Timestamp MRQC.API: ISO local "yyyy-MM-ddTHH:mm:ss" (mẫu CIS.API). */
+export function formatMrqcTimestamp(d = new Date()): string {
+  const p = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
+}
+
+const TOKEN_TTL_MS = 20 * 60 * 1000;
+const TOKEN_REFRESH_BEFORE_MS = 60_000;
+let cachedToken: { token: string; expiresAtMs: number } | null = null;
+
+/** GUID token MRQC.API qua tài khoản dịch vụ; tự xin lại khi sắp hết hạn. */
+export async function getMrqcToken(): Promise<string> {
+  if (cachedToken && cachedToken.expiresAtMs - Date.now() > TOKEN_REFRESH_BEFORE_MS) {
+    cachedToken.expiresAtMs = Date.now() + TOKEN_TTL_MS;
+    return cachedToken.token;
+  }
+  const passwordMd5 = createHash('md5').update(svcNextjsPassword(), 'utf-8').digest('hex');
+  const res = await client().post(
+    '/api/Auth/GetToken',
+    {
+      Account: svcNextjsAccount(),
+      Password: passwordMd5,
+      TokenType: MRQC_TOKEN_TYPE,
+      Timestamp: formatMrqcTimestamp(),
+    },
+    GetTokenDataSchema,
+  );
+  cachedToken = { token: res.token, expiresAtMs: Date.now() + TOKEN_TTL_MS };
+  return res.token;
+}
+
+async function callQc<T>(path: string, data: Record<string, unknown>, schema: z.ZodType<T>, organizeId: string): Promise<T> {
+  const token = await getMrqcToken();
+  return client().post(
+    path,
+    { ...data, Token: token, TokenType: MRQC_TOKEN_TYPE, Timestamp: formatMrqcTimestamp(), OrganizeId: organizeId },
+    schema,
+  );
+}
+
+export interface ApplyListQuery {
+  page?: number;
+  rows?: number;
+  sidx?: string;
+  sord?: string;
+  applyStutas?: string;
+  ksrq: string;
+  jsrq: string;
+}
+
+/** Apply/GetBlApplyList — danh sách đơn xin bệnh án. */
+export function getBlApplyList(q: ApplyListQuery, organizeId: string): Promise<ApplyList> {
+  return callQc('/api/Qc/GetBlApplyList', { ...q }, ApplyListSchema as unknown as z.ZodType<ApplyList>, organizeId);
+}
+
+/** Phần ghi cục bộ của Apply/ApprovalApply (sau ModifyApplyApprove ở Manage). */
+export function updateApplyStatus(shbhlist: string, deptCode: string, userCode: string, organizeId: string): Promise<boolean> {
+  return callQc('/api/Qc/UpdateApplyStatus', { shbhlist, deptCode, userCode }, z.boolean(), organizeId);
+}
+
+/** SysItem/GetZkxmList — hạng mục QC theo BlmbId (keyword gốc). */
+export function getZkxmList(keyword: string, organizeId: string): Promise<QcItem[]> {
+  return callQc('/api/Qc/GetZkxmList', { keyword }, z.array(QcItemSchema) as unknown as z.ZodType<QcItem[]>, organizeId);
+}
+
+/** SysItem/GetItemMXData — chi tiết 1 hạng mục. */
+export function getItemMxData(id: number, organizeId: string): Promise<QcItem[]> {
+  return callQc('/api/Qc/GetItemMXData', { Id: id }, z.array(QcItemSchema) as unknown as z.ZodType<QcItem[]>, organizeId);
+}
+
+/** MedicalCenter/GetTyzkxm — hạng mục theo loại + từ khóa tên. */
+export function getTyzkxm(bllx: string, keyword: string, organizeId: string): Promise<QcItem[]> {
+  return callQc('/api/Qc/GetTyzkxm', { bllx, keyword }, z.array(QcItemSchema) as unknown as z.ZodType<QcItem[]>, organizeId);
+}
+
+export interface QcItemForm {
+  Id?: number | null;
+  BlmbId?: string;
+  Bllmbmc?: string;
+  zklx?: string;
+  Code?: string;
+  Name?: string;
+  Remark?: string;
+  Score: number;
+  Px?: number | null;
+  czlx: 'insert' | 'update';
+}
+
+/** SysItem/SubmitForm — thêm/cập nhật hạng mục QC. */
+export function submitQcItem(item: QcItemForm, userCode: string, organizeId: string): Promise<boolean> {
+  return callQc('/api/Qc/SubmitForm', { item, userCode }, z.boolean(), organizeId);
+}
+
+/** SysItem/ZkDetailDel — xóa hạng mục QC. */
+export function deleteQcItem(id: number, organizeId: string): Promise<boolean> {
+  return callQc('/api/Qc/ZkDetailDel', { Id: id }, z.boolean(), organizeId);
+}
+
+/** MedicalCenter/Getybbxbldata — hạng mục + điểm đã chấm của hồ sơ. */
+export function getScoreData(bllx: string, zyh: string, organizeId: string): Promise<ScoreItem[]> {
+  return callQc('/api/Qc/Getybbxbldata', { bllx, zyh }, z.array(ScoreItemSchema) as unknown as z.ZodType<ScoreItem[]>, organizeId);
+}
+
+export interface ScoreFormItem {
+  Code?: string;
+  Name?: string;
+  Remark?: string;
+  Score?: number | null;
+  qxs?: number | null;
+  ysc?: number | null;
+  BlmbId?: string;
+  Zyh?: string;
+}
+
+/** MedicalCenter/SaveScoreDate — lưu điểm chấm (thay toàn bộ của hồ sơ). */
+export function saveScoreDate(
+  entity: ScoreFormItem[],
+  bllx: string,
+  blmc: string,
+  zyh: string,
+  userCode: string,
+  organizeId: string,
+): Promise<boolean> {
+  return callQc('/api/Qc/SaveScoreDate', { entity, bllx, blmc, zyh, userCode }, z.boolean(), organizeId);
+}
+
+/** Common/GetStaffListByDutyCode — nhân viên theo chức vụ. */
+export function getStaffByDutyCode(dutyCode: string, keyword: string, organizeId: string): Promise<DutyStaff[]> {
+  return callQc(
+    '/api/Qc/GetStaffByDutyCode',
+    { dutyCode, keyword },
+    z.array(DutyStaffSchema) as unknown as z.ZodType<DutyStaff[]>,
+    organizeId,
+  );
+}
