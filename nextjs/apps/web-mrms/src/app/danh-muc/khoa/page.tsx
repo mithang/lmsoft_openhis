@@ -1,29 +1,27 @@
 import { Shell } from '@/components/Shell';
-import { DepartmentCatalog } from '@/components/DepartmentCatalog';
+import { ParityGrid, ParityWriteForm } from '@/components/MrmsParity';
 import { requireOperator } from '@/lib/require-operator';
 
 export const dynamic = 'force-dynamic';
 
-/**
- * /danh-muc/khoa — Danh mục khoa (dot-118 #129, lấp stub cũ).
- * Dữ liệu thật qua BFF /api/danh-muc/khoa ← BaseAPI 7001
- * `GetsysDepartList` (app-token His.NextJS → HIS.BaseAPI, BFF lọc theo
- * tổ chức của user). Chỉ đọc — thêm/sửa khoa chờ quyết mở khóa ghi #1.
- * Giới hạn thật: đối chiếu khoa HIS ↔ khoa lưu trữ bệnh án (MrDept —
- * GetPagintionList / GetDicDeptList / SubmitForm, DB MRMS nội bộ chỉ
- * MRMS Web 5232 đọc/ghi được) vẫn BLOCKED-NO-API, chưa hiển thị ở đây.
- */
+/** dot-153: dữ liệu thật qua MRMS.API parity (bọc controller gốc MRMS Web). */
 export default async function Page() {
   const operator = await requireOperator();
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
-      <h1 className="text-2xl font-bold text-slate-900">Danh mục khoa</h1>
-      <p className="mt-1 mb-4 text-sm text-slate-600">
-        Danh mục khoa/phòng của tổ chức (dữ liệu thật từ BaseAPI). Trang chỉ đọc — thêm/sửa khoa
-        chờ quyết mở khóa ghi. Đối chiếu với khoa lưu trữ bệnh án (MrDept nội bộ) chưa kết nối
-        được nên chưa hiển thị.
-      </p>
-      <DepartmentCatalog />
+      <h1 className="text-2xl font-bold text-slate-900">Danh mục khoa lưu trữ bệnh án</h1>
+      <p className="mt-1 text-sm text-slate-600">Đối chiếu khoa HIS ↔ khoa lưu trữ thật (MrDept/GetPagintionList + GetDicDeptList); thêm quan hệ khoa (SubmitForm) và khoa lưu trữ (SubmitDicDept).</p>
+      <ParityGrid endpoint="/api/MrDept/GetPagintionList" columns={[{"key": "baksName", "label": "Khoa lưu trữ"}, {"key": "hisdeptname", "label": "Khoa HIS"}, {"key": "hisdept", "label": "Mã khoa HIS"}, {"key": "baksId", "label": "Id khoa lưu trữ"}]} filters={[{"name": "keyword", "label": "Từ khóa"}]} note="" />
+      <ParityGrid endpoint="/api/MrDept/GetPagintionDicDeptList" columns={[{"key": "ksbm", "label": "Mã khoa lưu trữ"}, {"key": "ksmc", "label": "Tên khoa lưu trữ"}, {"key": "ksjb", "label": "Cấp"}, {"key": "Id", "label": "Id"}]} filters={[{"name": "keyword", "label": "Từ khóa"}]} note="" />
+      <ParityWriteForm title="Thêm quan hệ khoa HIS ↔ lưu trữ (MrDept/SubmitForm)" endpoint="/api/MrDept/SubmitForm"
+        submitLabel="Thêm quan hệ khoa"
+        fields={[{name:'hisdept',label:'Mã khoa HIS'},{name:'hisdeptname',label:'Tên khoa HIS'},{name:'baksId',label:'Id khoa lưu trữ'}]} />
+      <ParityWriteForm title="Thêm/sửa khoa lưu trữ (SubmitDicDept)" endpoint="/api/MrDept/SubmitDicDept"
+        submitLabel="Lưu khoa lưu trữ"
+        fields={[{name:'keyValue',label:'Id (để trống khi thêm)'},{name:'ksbm',label:'Mã khoa'},{name:'ksmc',label:'Tên khoa'}]}
+        wrapKind="dicdept" />
+      <ParityWriteForm title="Xóa khoa lưu trữ (MrDept/DeleteData)" endpoint="/api/MrDept/DeleteData"
+        submitLabel="Xóa khoa lưu trữ" fields={[{name:'keyValue',label:'Id khoa lưu trữ'}]} />
     </Shell>
   );
 }

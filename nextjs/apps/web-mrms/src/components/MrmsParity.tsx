@@ -1,0 +1,267 @@
+'use client';
+
+/**
+ * dot-153 — component dùng chung cho trang parity MRMS: gọi BFF
+ * /api/mrms/parity (allowlist MRMS.API bọc controller gốc MRMS Web).
+ * Lưới có lọc + phân trang, form ghi có xác nhận, báo cáo thống kê
+ * dữ liệu gốc thay iframe report server. Không dữ liệu giả: lỗi hiện rõ.
+ */
+import { useCallback, useEffect, useState } from 'react';
+
+export interface Field { name: string; label: string; type?: string; placeholder?: string }
+export interface Column { key: string; label: string }
+
+async function callParity(endpoint: string, params: Record<string, unknown>) {
+  const res = await fetch('/api/mrms/parity', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ endpoint, params }),
+  });
+  const json = (await res.json().catch(() => null)) as { ok?: boolean; data?: unknown; error?: string } | null;
+  if (!res.ok || !json?.ok) throw new Error(json?.error || `BFF trả HTTP ${res.status}`);
+  return json.data;
+}
+
+function rowsOf(data: unknown): Record<string, unknown>[] {
+  if (Array.isArray(data)) return data as Record<string, unknown>[];
+  const d = data as { rows?: unknown } | null;
+  return Array.isArray(d?.rows) ? (d.rows as Record<string, unknown>[]) : [];
+}
+function totalOf(data: unknown, rows: unknown[]): number {
+  const d = data as { records?: unknown; total?: unknown } | null;
+  if (typeof d?.records === 'number' && d.records > 1) return d.records;
+  return rows.length;
+}
+const cell = (v: unknown) => (v === null || v === undefined ? '' : String(v));
+
+const inputCls = 'min-h-[44px] w-full rounded-md border border-slate-300 px-3 py-2 text-sm';
+const btnCls = 'min-h-[44px] rounded-md bg-teal-700 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50';
+
+export function ParityGrid(props: {
+  endpoint: string;
+  columns?: Column[];
+  filters?: Field[];
+  initialParams?: Record<string, unknown>;
+  note?: string;
+}) {
+  const [values, setValues] = useState<Record<string, string>>({});
+  const [rows, setRows] = useState<Record<string, unknown>[]>([]);
+  const [total, setTotal] = useState(0);
+  const [page, setPage] = useState(1);
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [detail, setDetail] = useState<Record<string, unknown> | null>(null);
+
+  const load = useCallback(async (p: number, vals: Record<string, string>) => {
+    setLoading(true); setError('');
+    try {
+      const params: Record<string, unknown> = { ...(props.initialParams ?? {}), page: p, rows: 20 };
+      for (const [k, v] of Object.entries(vals)) if (v !== '') params[k] = v;
+      const data = await callParity(props.endpoint, params);
+      const r = rowsOf(data);
+      setRows(r); setTotal(totalOf(data, r)); setPage(p);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Không tải được dữ liệu');
+      setRows([]);
+    } finally { setLoading(false); }
+  }, [props.endpoint]);
+
+  useEffect(() => { void load(1, {}); }, [load]);
+
+  const cols: Column[] = props.columns?.length
+    ? props.columns
+    : (rows[0] ? Object.keys(rows[0]).slice(0, 8).map((k) => ({ key: k, label: k })) : []);
+
+  return (
+    <section className="mt-4" data-testid="parity-grid">
+      {props.note ? <p className="mb-2 text-sm text-slate-600">{props.note}</p> : null}
+      {props.filters?.length ? (
+        <form className="mb-3 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4"
+          onSubmit={(e) => { e.preventDefault(); void load(1, values); }}>
+          {props.filters.map((f) => (
+            <label key={f.name} className="text-sm text-slate-700">{f.label}
+              <input className={inputCls} type={f.type ?? 'text'} placeholder={f.placeholder}
+                value={values[f.name] ?? ''}
+                onChange={(e) => setValues({ ...values, [f.name]: e.target.value })} />
+            </label>
+          ))}
+          <div className="flex items-end"><button className={btnCls} type="submit" disabled={loading}>
+            {loading ? 'Đang tải…' : 'Truy vấn'}</button></div>
+        </form>
+      ) : null}
+      {error ? <p role="alert" className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-800">{error}</p> : null}
+      <p className="mb-2 text-sm text-slate-600">Tổng số dòng: {total} · Trang {page}</p>
+      <div className="overflow-x-auto rounded-md border border-slate-200 bg-white">
+        <table className="min-w-full text-left text-sm">
+          <thead className="bg-slate-100"><tr>
+            {cols.map((c) => <th key={c.key} className="px-3 py-2 font-semibold">{c.label}</th>)}
+          </tr></thead>
+          <tbody>
+            {rows.map((row, i) => (
+              <tr key={i} className="cursor-pointer border-t border-slate-100 hover:bg-teal-50"
+                onClick={() => setDetail(row)}>
+                {cols.map((c) => <td key={c.key} className="max-w-[240px] break-words px-3 py-2">{cell(row[c.key])}</td>)}
+              </tr>
+            ))}
+            {!rows.length && !loading ? (
+              <tr><td className="px-3 py-4 text-slate-500" colSpan={Math.max(cols.length, 1)}>
+                Không có dữ liệu phù hợp (dữ liệu thật từ MRMS.API).</td></tr>
+            ) : null}
+          </tbody>
+        </table>
+      </div>
+      <div className="mt-2 flex gap-2">
+        <button className={btnCls} disabled={page <= 1 || loading} onClick={() => void load(page - 1, values)}>Trang trước</button>
+        <button className={btnCls} disabled={rows.length < 20 || loading} onClick={() => void load(page + 1, values)}>Trang sau</button>
+      </div>
+      {detail ? (
+        <div className="mt-3 rounded-md border border-slate-200 bg-white p-3">
+          <h2 className="mb-2 font-semibold">Chi tiết dòng đã chọn</h2>
+          <dl className="grid grid-cols-1 gap-1 text-sm sm:grid-cols-2">
+            {Object.entries(detail).map(([k, v]) => (
+              <div key={k} className="break-words"><dt className="inline font-medium text-slate-600">{k}: </dt>
+                <dd className="inline">{cell(v)}</dd></div>
+            ))}
+          </dl>
+        </div>
+      ) : null}
+    </section>
+  );
+}
+
+export function ParityWriteForm(props: {
+  title: string;
+  endpoint: string;
+  fields: Field[];
+  submitLabel: string;
+  /** Kiểu bọc params (xử lý client-side, không truyền function từ server page). */
+  wrapKind?: 'zd' | 'op' | 'patbasic' | 'dicdept' | 'mrfee' | 'lock';
+  note?: string;
+}) {
+  const [values, setValues] = useState<Record<string, string>>({});
+  const [msg, setMsg] = useState('');
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  return (
+    <section className="mt-4 rounded-md border border-slate-200 bg-white p-3" data-testid="parity-write">
+      <h2 className="font-semibold">{props.title}</h2>
+      {props.note ? <p className="mt-1 text-sm text-slate-600">{props.note}</p> : null}
+      <form className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3"
+        onSubmit={async (e) => {
+          e.preventDefault();
+          if (!window.confirm(`${props.submitLabel}? Thao tác ghi vào dữ liệu thật.`)) return;
+          setBusy(true); setMsg(''); setError('');
+          try {
+            const v = values;
+            const params: Record<string, unknown> =
+              props.wrapKind === 'zd' ? { zyh: v.zyh, diagCode: v.diagCode, dto: [{ BAH: v.bah, ZDMC: v.zdmc, ZDDM: v.zddm }] }
+              : props.wrapKind === 'op' ? { dto: [{ BAH: v.bah, SSJCZMC: v.ssjczmc, SSJCZBM: v.ssjczbm }] }
+              : props.wrapKind === 'patbasic' ? { keyValue: v.keyValue, dto: { Id: v.keyValue, XM: v.XM, BAH: v.BAH, ZYH: v.zyhArchive } }
+              : props.wrapKind === 'dicdept' ? { keyValue: v.keyValue || null, entity: { Id: v.keyValue || null, ksbm: v.ksbm, ksmc: v.ksmc, zt: '1' } }
+              : props.wrapKind === 'mrfee' ? { keyValue: v.keyValue || null, entity: { Code: v.Code, Name: v.Name, ParentCode: v.ParentCode } }
+              : props.wrapKind === 'lock' ? { blid: v.blid, bllx: v.bllx, isToLock: Number(v.isToLock) }
+              : { ...values };
+            const data = await callParity(props.endpoint, params);
+            const d = data as { message?: string; data?: string } | null;
+            setMsg(d?.message || d?.data || 'Thao tác thành công.');
+          } catch (err) {
+            setError(err instanceof Error ? err.message : 'Thao tác thất bại');
+          } finally { setBusy(false); }
+        }}>
+        {props.fields.map((f) => (
+          <label key={f.name} className="text-sm text-slate-700">{f.label}
+            <input className={inputCls} type={f.type ?? 'text'} placeholder={f.placeholder}
+              value={values[f.name] ?? ''}
+              onChange={(e) => setValues({ ...values, [f.name]: e.target.value })} />
+          </label>
+        ))}
+        <div className="flex items-end">
+          <button className={btnCls} type="submit" disabled={busy}>{busy ? 'Đang lưu…' : props.submitLabel}</button>
+        </div>
+      </form>
+      {msg ? <p className="mt-2 rounded-md bg-teal-50 px-3 py-2 text-sm text-teal-900">{msg}</p> : null}
+      {error ? <p role="alert" className="mt-2 rounded-md bg-red-50 px-3 py-2 text-sm text-red-800">{error}</p> : null}
+    </section>
+  );
+}
+
+interface ReportData {
+  total?: number; totalAll?: number; archived?: number; deaths?: number;
+  groups?: { name?: string; code?: string; count?: number; avgDays?: number }[];
+  note?: string;
+}
+
+export function ParityReport(props: { report: string; groupLabel: string }) {
+  const [ksrq, setKsrq] = useState('');
+  const [jsrq, setJsqr] = useState('');
+  const [data, setData] = useState<ReportData | null>(null);
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
+  const load = useCallback(async (a: string, b: string) => {
+    setLoading(true); setError('');
+    try {
+      const params: Record<string, unknown> = { report: props.report };
+      if (a) params.ksrq = a;
+      if (b) params.jsrq = b;
+      setData((await callParity('/api/ReportStats/Query', params)) as ReportData);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Không tải được báo cáo');
+    } finally { setLoading(false); }
+  }, [props.report]);
+  useEffect(() => { void load('', ''); }, [load]);
+  return (
+    <section className="mt-4" data-testid="parity-report">
+      <p className="rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-900">
+        Báo cáo thống kê từ dữ liệu gốc mr_basy của MRMS, thay iframe report server chưa cấu hình
+        (ReportServer.HOST/tempCode). Đây không phải mẫu in của report server.
+      </p>
+      <form className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-3"
+        onSubmit={(e) => { e.preventDefault(); void load(ksrq, jsrq); }}>
+        <label className="text-sm text-slate-700">Từ ngày ra viện
+          <input className={inputCls} type="date" value={ksrq} onChange={(e) => setKsrq(e.target.value)} /></label>
+        <label className="text-sm text-slate-700">Đến ngày ra viện
+          <input className={inputCls} type="date" value={jsrq} onChange={(e) => setJsqr(e.target.value)} /></label>
+        <div className="flex items-end"><button className={btnCls} type="submit" disabled={loading}>
+          {loading ? 'Đang tải…' : 'Thống kê'}</button></div>
+      </form>
+      {error ? <p role="alert" className="mt-2 rounded-md bg-red-50 px-3 py-2 text-sm text-red-800">{error}</p> : null}
+      {data ? (
+        <>
+          <div className="mt-3 grid grid-cols-2 gap-2 lg:grid-cols-4">
+            {[
+              ['Hồ sơ trong kỳ', data.total], ['Tổng hồ sơ', data.totalAll],
+              ['Có số lưu trữ', data.archived], ['Tử vong ghi nhận', data.deaths],
+            ].map(([label, v]) => (
+              <div key={String(label)} className="rounded-md border border-slate-200 bg-white p-3">
+                <p className="text-xs text-slate-500">{label}</p>
+                <p className="text-2xl font-bold text-teal-800">{v ?? 0}</p>
+              </div>
+            ))}
+          </div>
+          <div className="mt-3 overflow-x-auto rounded-md border border-slate-200 bg-white">
+            <table className="min-w-full text-left text-sm">
+              <thead className="bg-slate-100"><tr>
+                <th className="px-3 py-2 font-semibold">{props.groupLabel}</th>
+                <th className="px-3 py-2 font-semibold">Số lượng</th>
+                <th className="px-3 py-2 font-semibold">Ngày nằm viện TB</th>
+              </tr></thead>
+              <tbody>
+                {(data.groups ?? []).map((g, i) => (
+                  <tr key={i} className="border-t border-slate-100">
+                    <td className="break-words px-3 py-2">{g.name ?? ''}{g.code ? ` (${g.code})` : ''}</td>
+                    <td className="px-3 py-2">{g.count ?? 0}</td>
+                    <td className="px-3 py-2">{typeof g.avgDays === 'number' ? g.avgDays.toFixed(1) : ''}</td>
+                  </tr>
+                ))}
+                {!(data.groups ?? []).length ? (
+                  <tr><td className="px-3 py-4 text-slate-500" colSpan={3}>Không có dữ liệu trong kỳ.</td></tr>
+                ) : null}
+              </tbody>
+            </table>
+          </div>
+          {data.note ? <p className="mt-2 text-xs text-slate-500">{data.note}</p> : null}
+        </>
+      ) : null}
+    </section>
+  );
+}
