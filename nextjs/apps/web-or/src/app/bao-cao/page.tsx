@@ -1,40 +1,23 @@
 import { Shell } from '@/components/Shell';
-import { BlockedPanel } from '@/components/BlockedPanel';
-import { BlockedActionForm } from '@/components/BlockedActionForm';
+import { GridPanel } from '@/components/OrParity';
 import { requireOperator } from '@/lib/require-operator';
 
 export const dynamic = 'force-dynamic';
 
-/**
- * /bao-cao — Báo cáo đăng ký / Thông báo mổ.
- * Gốc .NET: xem ROUTE-INVENTORY.md.
- */
-export default async function ReportPage() {
+/** dot-152 parity: dữ liệu/ghi thật qua OR.API bọc controller gốc OR Web. */
+export default async function Page() {
   const operator = await requireOperator();
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Báo cáo đăng ký / Thông báo mổ</h1>
-      <p className="mt-1 text-sm text-slate-600">
-        Báo cáo đăng ký mổ và thông báo mổ (OpRegisterReport / ReportManage/Report.OperationNoticeReport): in thông báo mổ theo số nhập viện (zyh) và số đơn (applyno) qua Report Server.
-      </p>
-      <BlockedPanel
-        kind="BLOCKED-NO-API"
-        title="Chưa tải được dữ liệu"
-        endpoint="ReportServer.HOST + DB OR nội bộ (chỉ OR Web 5231 đọc được)"
-        unlock="Chạy lại OR Web 5231 + Report Server, hoặc thêm endpoint báo cáo vào OR.API 5331."
-      />
-      <BlockedActionForm
-        hint='Form dưới đây thể hiện đúng các trường báo cáo gốc (số nhập viện, số đơn). Bấm “Xem báo cáo” khi chưa mở khóa sẽ chỉ hiện trạng thái chặn — không in báo cáo giả.'
-        fields={[
-          { name: 'zyh', label: 'Số nhập viện (zyh)', placeholder: 'Số nhập viện của bệnh nhân' },
-          { name: 'applyno', label: 'Số đơn (applyno)', placeholder: 'Số đơn xin mổ' },
-        ]}
-        submitLabel='Xem báo cáo'
-        kind='BLOCKED-NO-API'
-        endpoint='ReportServer.HOST + DB OR nội bộ (chỉ OR Web 5231 đọc được)'
-        unlock='Chạy lại OR Web 5231 + Report Server, hoặc thêm endpoint báo cáo vào OR.API 5331.'
-      />
-
+      <p className="mt-1 text-sm text-slate-600">Danh sách đăng ký và lịch mổ thật làm nền báo cáo/thông báo. Mẫu in Report Server gốc chưa cấu hình — hiển thị dữ liệu gốc, không bịa mẫu in.</p>
+      <GridPanel title="Đăng ký phẫu thuật (OpRegister)" endpoint="/api/OpRegister/GetPagintionListForRegistration"
+        columns={[{key:'applyno',label:'Số đơn'},{key:'zyh',label:'Số nhập viện'},{key:'xm',label:'Họ tên'},{key:'ssmc',label:'Phẫu thuật'},{key:'ssxh',label:'Số đăng ký'},{key:'oproom',label:'Phòng mổ'},{key:'sqzt',label:'Trạng thái'}]}
+        filters={[{name:'keyword',label:'Từ khóa'},{name:'djzt',label:'Trạng thái'}]} />
+      <GridPanel title="Lịch sắp xếp (OpArrangement)" endpoint="/api/OpArrangement/GetGridList"
+        columns={[{key:'Applyno',label:'Số đơn'},{key:'xm',label:'Họ tên'},{key:'ssmc',label:'Phẫu thuật'},{key:'sssj',label:'Thời gian mổ'},{key:'oproom',label:'Phòng mổ'},{key:'oporder',label:'Thứ tự'}]}
+        filters={[{name:'keyword',label:'Từ khóa'}]}
+        buildParams={(v,p) => ({ page:p, rows:20, queryParams:{ keyword:v.keyword||null } })} />
     </Shell>
   );
 }
