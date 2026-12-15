@@ -96,6 +96,96 @@ namespace Newtouch.Sett.API.Services
             "SiteStatistics_GetIndexGridJson", "SiteStatistics_GetMoneyDetailGridJson",
             "SiteStatistics_updateshzt", "SiteStatistics_DeleteForm",
             "NonTreatment_SaveBilling", "NonTreatment_SaveRefund",
+            // dot-158 phần 5
+            "BusinessRanking_GetMzysgzl", "BusinessRanking_GetMzkssr", "BusinessRanking_GetZyywks",
+            "BusinessRanking_GetYsyw", "DailyUpdates_GetQysr", "DailyUpdates_GetJRDTBanner",
+            "DailyUpdates_GetJrdt", "DailyUpdates_GetMzcf", "DailyUpdates_GetMzfy",
+            "DailyUpdates_GetZyzcl", "DailyUpdates_GetMzghtj", "DailyUpdates_GetZyhztj",
+            "DrugTracking_GetDrugTracking", "DrugTracking_Profitandlossranking", "DrugTracking_DoctorBillingRanking",
+            "ConsumableTracking_Consumablestatistics", "ConsumableTracking_DoctorBillingJHCRanking", "ConsumableTracking_ProfitandlossrankingHC",
+            "HospitalizationWorkload_Consumablestatistics", "HospitalizationWorkload_ConsumePersonNumber", "HospitalizationWorkload_DepartmentWorkload",
+            "HospitalizationWorkload_StaffWorkload", "InpatientCostAnalysis_GetTitleData", "InpatientCostAnalysis_ZYFYFX_KSFYFXDTO",
+            "InpatientCostAnalysis_GetCYHZFYFData", "InpatientCostAnalysis_GetCYHZFYFTJData", "OutpatientBenefits_GetMzxymx",
+            "OutpatientBenefits_GetYsxy", "OutpatientBenefits_GetLsqs", "OutpatientBenefits_GetKSXYPM",
+            "OutpatientComprehensiveAnalysis_GetTitleData", "OutpatientComprehensiveAnalysis_GetMzhzfx", "OutpatientCostAnalysis_GetMzfyflfx",
+            "OutpatientCostAnalysis_GetMzfyflfx_tb", "OutpatientCostAnalysis_GetHzrjfyfx", "OutpatientCostAnalysis_GetHzrjfyfx_tb",
+            "OutpatientWorkload_GetMzksgzl", "OutpatientWorkload_GetYsgzl", "DataAnalysis_GetSummary",
+            "ExpenseManage_GetSummary", "HighchartsCommon_GetSalaryNumCompared", "PatientCharacteristics_GetTreeGridJson",
+            "PatientCharacteristics_GetTreeSelectJson", "PatientCharacteristics_GetFormJson", "PatientCharacteristics_SubmitForm",
+            "PatientCharacteristics_DeleteForm", "SysChargeCategory_GetListJson", "SysChargeCategory_GetsfdlJson",
+            "SysChargeMajorClass_GetdlGridJson", "SysChargeMajorClass_GetsfdlSelect", "SysChargeMajorClass_GetFormJson",
+            "SysChargeMajorClass_SubmitForm", "SysChargeMajorClass_DeleteForm", "SysPatiChargeLogic_GetdlSelect",
+            "SysChargeAddCateg_GetGridJson", "SysChargeAddCateg_GetSysChargeAddCategSelect", "SysChargeAddCateg_SubmitForm",
+            "SysChargeAddCateg_DeleteForm", "SysPatiChargeAdd_GetfjsfdlList", "SysAgInsurChargeCateg_GetGridJson",
+            "SysAgInsurChargeCateg_GetFormJson", "SysAgInsurChargeCateg_SubmitForm", "SysAgInsurChargeCateg_DeleteForm",
+            "SysMRChargeClass_GetGridJson", "SysMRChargeClass_GetFormJson", "SysMRChargeClass_SubmitForm",
+            "SysMRChargeClass_DeleteForm", "SysMRChargeClass_GetSpell", "SysMSItemCompared_GetdzGridJson",
+            "SysMSItemCompared_GetFormJson", "SysMSItemCompared_SubmitForm", "SysMSItemCompared_DeleteForm",
+            "SysPatiChargeAdd_GetGridJson", "SysPatiChargeAdd_GetFormJson", "SysPatiChargeAdd_SubmitForm",
+            "SysPatiChargeAdd_DeleteForm", "SysPatiChargeLogic_GetsfGridJson", "SysPatiChargeLogic_GetFormJson",
+            "SysPatiChargeLogic_SubmitForm", "SysPatiChargeLogic_DeleteForm", "SysPatiChargeRange_GetGridJson",
+            "SysPatiChargeRange_GetFormJson", "SysPatiChargeRange_SubmitForm", "SysPatiChargeRange_DeleteForm",
+            "SysPatiChargeWaiver_GetGridJson", "SysPatiChargeWaiver_GetFormJson", "SysPatiChargeWaiver_SubmitForm",
+            "SysPatiChargeWaiver_DeleteForm", "SysCIRemindContent_GetnrGridJson", "SysCIRemindContent_GetFormJson",
+            "SysCIRemindContent_SubmitForm", "SysCIRemindContent_DeleteForm", "SysCISpecialMark_GetbzGridJson",
+            "SysCISpecialMark_GetFormJson", "SysCISpecialMark_SubmitForm", "SysCISpecialMark_DeleteForm",
+            "SysForCashPay_GetdlGridJson", "SysForCashPay_GetdlSelect", "SysForCashPay_GetfsGridJson",
+            "SysForCashPay_GetFormJson", "SysForCashPay_SubmitForm", "SysForCashPay_DeleteForm",
+            "SysDepartmentBinding_GetSysDepartmentBindingList", "SysDepartmentBinding_GetFormJson", "SysDepartmentBinding_SubmitForm",
+            "SysDepartmentBinding_DeleteForm", "SysParameterConfig_ChargeTemplate_GetGridJson", "SysParameterConfig_ChargeTemplate_EditForm_Data",
+            "SysParameterConfig_ChargeTemplate_SubmitForm", "SysParameterConfig_deleteid", "SysChargeProjPriceAdj_GetGridJson",
+            "SysChargeProjPriceAdj_GetFormJson", "SysChargeProjPriceAdj_SubmitForm", "SysChargeProjPriceAdj_DeleteForm",
+            "Module_GetTreeGridJson", "Module_GetTreeSelectJson", "Module_GetModuleTreeJsonByName",
+            "Module_GetFormJson", "Module_SubmitForm", "Module_DeleteForm",
+            "ModuleButton_GetGridJson", "ModuleButton_GetFormJson", "ModuleButton_SubmitForm",
+            "ModuleButton_DeleteForm", "Duty_GetListJson", "Duty_GetGridJson",
+            "Duty_GetFormJson", "Duty_SubmitForm", "Duty_DeleteForm",
+            "ItemsData_GetGridJson", "ItemsData_GetSelectJson", "ItemsData_GetFormJson",
+            "ItemsData_SubmitForm", "ItemsData_DeleteForm", "ItemsType_GetTreeGridJson",
+            "ItemsType_GetTreeJson", "ItemsType_GetTreeSelectJson", "ItemsType_GetFormJson",
+            "ItemsType_SubmitForm", "ItemsType_DeleteForm", "TTCataloguesComparison_GetMainGridJson",
+            "TTCataloguesComparison_GetMainSelectJson", "TTCataloguesComparison_GetMainFormJson", "TTCataloguesComparison_MainSubmitForm",
+            "TTCataloguesComparison_MainDeleteForm", "TTCataloguesComparison_GetDetailGridJson", "TTCataloguesComparison_GetDetailFormJson",
+            "TTCataloguesComparison_DetailSubmitForm", "TTCataloguesComparison_DetailDeleteForm", "FinancialInvoice_GetFinancialInvoiceList",
+            "FinancialInvoice_GetCwfpList", "FinancialInvoice_InvoiceQuery", "FinancialInvoice_GetFormJson",
+            "FinancialInvoice_SubmitForm", "FinancialInvoice_DeleteForm", "FinanicalReceipt_GetFinancialInvoiceList",
+            "FinanicalReceipt_GetFormJson", "FinanicalReceipt_SubmitForm", "FinanicalReceipt_DeleteForm",
+            "MoneyUpperLimitReminder_GetAllList", "MoneyUpperLimitReminder_GetFormJson", "MoneyUpperLimitReminder_SubmitForm",
+            "MoneyUpperLimitReminder_DeleteForm", "TherapistAdvice_SaveData", "PatientInHosList_LoadData",
+            "PatientOutOfHosList_LoadData", "OutpatientChargeQuery_SelectZFRegChargeQuery", "OutpatientChargeQuery_LoadMzjsRecords",
+            "OutpatientChargeQuery_LoadMzjsMXRecords", "OutpatientChargeQuery_PrintMxData", "OutpatientChargeQuery_CheckPintInfo",
+            "QueryForSettle_QueryForJs", "QueryForSettle_DenyReg", "InpatientAccountManage_PatAccountInfo",
+            "InpatientAccountManage_GetZyAccount", "InpatientAccountManage_GetBasicZhInfoJson", "HospitalRefund_GetPatInfoByZyh",
+            "HospitalRefund_BtnQuery", "HospitalRefund_Detail", "HospitalRefund_btnTuiFei",
+            "SettlementHosp_GetPaginationSettlementList", "SettlementHosp_GetPaginationZFSettlementList", "SettlementHosp_GetSettlementDetails",
+            "SettlementHosp_GetSettlementItems", "SettlementHosp_InPatientSettQuery", "SettlementHosp_UpdateSettInvoiceNo",
+            "SettlementOutp_GetSettlementGridJson", "SettlementOutp_SettlementExportExcel", "ComfirmIssue_GetListJson",
+            "ComfirmIssue_Involid", "OutBook_GetPagintionList", "OutBook_GetStaffList",
+            "OutBook_getArrangeInfo", "OutBook_getDateInfo", "OutBook_GetSchedule",
+            "OutBook_getStaffByKs", "Order_GetList", "SysChargeItem_GetChargeItemSelectData",
+            "SysChargeItem_GetChargeItemAndMedicineSelectData", "SysChargeItem_GetChargeItemSelecotrTree", "SysMSItemCompared_GetksSelect",
+            "SysMSItemCompared_GetxmSelect", "SysPatiChargeLogic_GetbrxzSelect", "SysPatiChargeLogic_GetSFXMItemInfoByDlCode",
+            "SysPatiChargeRange_GetYpSelectJsonData", "SysCIRemindContent_GetxmSelect", "SysParameterConfig_GetUsages",
+            "Module_Organizes", "ModuleButton_Organizes", "Organize_GetChildTreeSelectJson",
+            "Organize_GetAuthOrganizeList", "Staff_Selector", "Staff_GetStaffByDutyCode",
+            "SysStaff_Selector", "SysStaff_GetStaffSelecotrTree", "Department_GetTreeSelectJson",
+            "BaseData_SelectSfxmYp", "BaseData_GetAuthedWardSelectJson", "BaseData_GetSfxmZxksSelectJson",
+            "Com_GetSelectItemsDetailListByItemCode", "Com_GetSysNowDate", "Com_GetMedicineClassificationList",
+            "Com_GetChargetItemClassificationList", "APILog_GetListJson", "BarCode_GetBarCode",
+            "Print_GetPrintData", "Print_GetReportList", "Signet_GetSignetList",
+            "ServerMonitoring_GetStatus", "TherapistAdvice_GetPatZLJYInfo", "User_GetSysUserSelectorTree",
+            "User_Details", "User_PersonalInfo", "User_Roles",
+            "User_Selector", "RoleAuthorize_GetPermissionTree", "Role_GetGridJson",
+            "Role_GetRoleList", "Role_GetFormJson", "Role_submitRoleUser",
+            "SysUser_Selector", "SysUser_GetSysUserSelectorTree", "MoneyUpperLimitReminder_SelectDepartmentList",
+            "MoneyUpperLimitReminder_SelectTherapistList", "AccoutManage_PatAccountInfo", "AccoutManage_GetZhyeByPatid",
+            "SysConfig_GetGridJson", "SysConfig_GetFormJson", "SysConfig_SubmitForm",
+            "OutpatientChargeQuery_PrintInvoice", "SettlementHosp_SubmitSett", "OutBook_PatBookGh",
+            "OutBook_CancalBook", "SysChargeClassify_GetdlGridJson", "SysChargeClassify_GetFormJson",
+            "SysChargeClassify_SubmitForm", "SysChargeClassify_DeleteForm", "Area_GetTreeGridJson",
+            "Area_GetTreeSelectJson", "Area_GetFormJson", "Area_SubmitForm",
+            "Area_DeleteForm", "SendMail_SendMail", "SendMessages_Send",
+            "SysPatientMedicalRecord_Upload", "SiteStatistics_Upload",
 
         };
 
@@ -264,6 +354,273 @@ namespace Newtouch.Sett.API.Services
                 case "NonTreatment_SaveBilling":
                 case "NonTreatment_SaveRefund":
                     return ResponseBaseOld.Fail("Ghi sổ khoản mục không điều trị: bảng billing gốc không tồn tại trong DB demo/STG (đã verify schema) — không bịa bảng/sổ tiền. Chỉ đọc phí zy_xmjfb/zy_ypjfb như dot-156.");
+                // dot-158 phần 5
+                case "BusinessRanking_GetMzysgzl": return Analytics158(org, para, action);
+                case "BusinessRanking_GetMzkssr": return Analytics158(org, para, action);
+                case "BusinessRanking_GetZyywks": return Analytics158(org, para, action);
+                case "BusinessRanking_GetYsyw": return Analytics158(org, para, action);
+                case "DailyUpdates_GetQysr": return Analytics158(org, para, action);
+                case "DailyUpdates_GetJRDTBanner": return Analytics158(org, para, action);
+                case "DailyUpdates_GetJrdt": return Analytics158(org, para, action);
+                case "DailyUpdates_GetMzcf": return Analytics158(org, para, action);
+                case "DailyUpdates_GetMzfy": return Analytics158(org, para, action);
+                case "DailyUpdates_GetZyzcl": return Analytics158(org, para, action);
+                case "DailyUpdates_GetMzghtj": return Analytics158(org, para, action);
+                case "DailyUpdates_GetZyhztj": return Analytics158(org, para, action);
+                case "DrugTracking_GetDrugTracking": return Analytics158(org, para, action);
+                case "DrugTracking_Profitandlossranking": return Analytics158(org, para, action);
+                case "DrugTracking_DoctorBillingRanking": return Analytics158(org, para, action);
+                case "ConsumableTracking_Consumablestatistics": return Analytics158(org, para, action);
+                case "ConsumableTracking_DoctorBillingJHCRanking": return Analytics158(org, para, action);
+                case "ConsumableTracking_ProfitandlossrankingHC": return Analytics158(org, para, action);
+                case "HospitalizationWorkload_Consumablestatistics": return Analytics158(org, para, action);
+                case "HospitalizationWorkload_ConsumePersonNumber": return Analytics158(org, para, action);
+                case "HospitalizationWorkload_DepartmentWorkload": return Analytics158(org, para, action);
+                case "HospitalizationWorkload_StaffWorkload": return Analytics158(org, para, action);
+                case "InpatientCostAnalysis_GetTitleData": return Analytics158(org, para, action);
+                case "InpatientCostAnalysis_ZYFYFX_KSFYFXDTO": return Analytics158(org, para, action);
+                case "InpatientCostAnalysis_GetCYHZFYFData": return Analytics158(org, para, action);
+                case "InpatientCostAnalysis_GetCYHZFYFTJData": return Analytics158(org, para, action);
+                case "OutpatientBenefits_GetMzxymx": return Analytics158(org, para, action);
+                case "OutpatientBenefits_GetYsxy": return Analytics158(org, para, action);
+                case "OutpatientBenefits_GetLsqs": return Analytics158(org, para, action);
+                case "OutpatientBenefits_GetKSXYPM": return Analytics158(org, para, action);
+                case "OutpatientComprehensiveAnalysis_GetTitleData": return Analytics158(org, para, action);
+                case "OutpatientComprehensiveAnalysis_GetMzhzfx": return Analytics158(org, para, action);
+                case "OutpatientCostAnalysis_GetMzfyflfx": return Analytics158(org, para, action);
+                case "OutpatientCostAnalysis_GetMzfyflfx_tb": return Analytics158(org, para, action);
+                case "OutpatientCostAnalysis_GetHzrjfyfx": return Analytics158(org, para, action);
+                case "OutpatientCostAnalysis_GetHzrjfyfx_tb": return Analytics158(org, para, action);
+                case "OutpatientWorkload_GetMzksgzl": return Analytics158(org, para, action);
+                case "OutpatientWorkload_GetYsgzl": return Analytics158(org, para, action);
+                case "DataAnalysis_GetSummary": return Analytics158(org, para, action);
+                case "ExpenseManage_GetSummary": return Analytics158(org, para, action);
+                case "HighchartsCommon_GetSalaryNumCompared": return Analytics158(org, para, action);
+                case "PatientCharacteristics_GetTreeGridJson": return Generic158(org, user, para, "brxz", "list");
+                case "PatientCharacteristics_GetTreeSelectJson": return Generic158(org, user, para, "brxz", "list");
+                case "PatientCharacteristics_GetFormJson": return Generic158(org, user, para, "brxz", "form");
+                case "PatientCharacteristics_SubmitForm": return Generic158(org, user, para, "brxz", "submit");
+                case "PatientCharacteristics_DeleteForm": return Generic158(org, user, para, "brxz", "delete");
+                case "SysChargeCategory_GetListJson": return Generic158(org, user, para, "sfdlbase2", "list");
+                case "SysChargeCategory_GetsfdlJson": return Generic158(org, user, para, "sfdlbase2", "list");
+                case "SysChargeMajorClass_GetdlGridJson": return Generic158(org, user, para, "sfdlbase2", "list");
+                case "SysChargeMajorClass_GetsfdlSelect": return Generic158(org, user, para, "sfdlbase2", "list");
+                case "SysChargeMajorClass_GetFormJson": return Generic158(org, user, para, "sfdlbase2", "form");
+                case "SysChargeMajorClass_SubmitForm": return Generic158(org, user, para, "sfdlbase2", "submit");
+                case "SysChargeMajorClass_DeleteForm": return Generic158(org, user, para, "sfdlbase2", "delete");
+                case "SysPatiChargeLogic_GetdlSelect": return Generic158(org, user, para, "sfdlbase2", "list");
+                case "SysChargeAddCateg_GetGridJson": return Generic158(org, user, para, "fjsfdl", "list");
+                case "SysChargeAddCateg_GetSysChargeAddCategSelect": return Generic158(org, user, para, "fjsfdl", "list");
+                case "SysChargeAddCateg_SubmitForm": return Generic158(org, user, para, "fjsfdl", "submit");
+                case "SysChargeAddCateg_DeleteForm": return Generic158(org, user, para, "fjsfdl", "delete");
+                case "SysPatiChargeAdd_GetfjsfdlList": return Generic158(org, user, para, "fjsfdl", "list");
+                case "SysAgInsurChargeCateg_GetGridJson": return Generic158(org, user, para, "nbsfdl2", "list");
+                case "SysAgInsurChargeCateg_GetFormJson": return Generic158(org, user, para, "nbsfdl2", "form");
+                case "SysAgInsurChargeCateg_SubmitForm": return Generic158(org, user, para, "nbsfdl2", "submit");
+                case "SysAgInsurChargeCateg_DeleteForm": return Generic158(org, user, para, "nbsfdl2", "delete");
+                case "SysMRChargeClass_GetGridJson": return Generic158(org, user, para, "basfdl2", "list");
+                case "SysMRChargeClass_GetFormJson": return Generic158(org, user, para, "basfdl2", "form");
+                case "SysMRChargeClass_SubmitForm": return Generic158(org, user, para, "basfdl2", "submit");
+                case "SysMRChargeClass_DeleteForm": return Generic158(org, user, para, "basfdl2", "delete");
+                case "SysMRChargeClass_GetSpell": return Generic158(org, user, para, "basfdl2", "list");
+                case "SysMSItemCompared_GetdzGridJson": return Generic158(org, user, para, "mldz", "list");
+                case "SysMSItemCompared_GetFormJson": return Generic158(org, user, para, "mldz", "form");
+                case "SysMSItemCompared_SubmitForm": return Generic158(org, user, para, "mldz", "submit");
+                case "SysMSItemCompared_DeleteForm": return Generic158(org, user, para, "mldz", "delete");
+                case "SysPatiChargeAdd_GetGridJson": return Generic158(org, user, para, "brsffj", "list");
+                case "SysPatiChargeAdd_GetFormJson": return Generic158(org, user, para, "brsffj", "form");
+                case "SysPatiChargeAdd_SubmitForm": return Generic158(org, user, para, "brsffj", "submit");
+                case "SysPatiChargeAdd_DeleteForm": return Generic158(org, user, para, "brsffj", "delete");
+                case "SysPatiChargeLogic_GetsfGridJson": return Generic158(org, user, para, "brsfsf", "list");
+                case "SysPatiChargeLogic_GetFormJson": return Generic158(org, user, para, "brsfsf", "form");
+                case "SysPatiChargeLogic_SubmitForm": return Generic158(org, user, para, "brsfsf", "submit");
+                case "SysPatiChargeLogic_DeleteForm": return Generic158(org, user, para, "brsfsf", "delete");
+                case "SysPatiChargeRange_GetGridJson": return Generic158(org, user, para, "brsffw", "list");
+                case "SysPatiChargeRange_GetFormJson": return Generic158(org, user, para, "brsffw", "form");
+                case "SysPatiChargeRange_SubmitForm": return Generic158(org, user, para, "brsffw", "submit");
+                case "SysPatiChargeRange_DeleteForm": return Generic158(org, user, para, "brsffw", "delete");
+                case "SysPatiChargeWaiver_GetGridJson": return Generic158(org, user, para, "brsfjm", "list");
+                case "SysPatiChargeWaiver_GetFormJson": return Generic158(org, user, para, "brsfjm", "form");
+                case "SysPatiChargeWaiver_SubmitForm": return Generic158(org, user, para, "brsfjm", "submit");
+                case "SysPatiChargeWaiver_DeleteForm": return Generic158(org, user, para, "brsfjm", "delete");
+                case "SysCIRemindContent_GetnrGridJson": return Generic158(org, user, para, "sfxmjsnr", "list");
+                case "SysCIRemindContent_GetFormJson": return Generic158(org, user, para, "sfxmjsnr", "form");
+                case "SysCIRemindContent_SubmitForm": return Generic158(org, user, para, "sfxmjsnr", "submit");
+                case "SysCIRemindContent_DeleteForm": return Generic158(org, user, para, "sfxmjsnr", "delete");
+                case "SysCISpecialMark_GetbzGridJson": return Generic158(org, user, para, "sfxmtsbz", "list");
+                case "SysCISpecialMark_GetFormJson": return Generic158(org, user, para, "sfxmtsbz", "form");
+                case "SysCISpecialMark_SubmitForm": return Generic158(org, user, para, "sfxmtsbz", "submit");
+                case "SysCISpecialMark_DeleteForm": return Generic158(org, user, para, "sfxmtsbz", "delete");
+                case "SysForCashPay_GetdlGridJson": return Generic158(org, user, para, "xjzffs", "list");
+                case "SysForCashPay_GetdlSelect": return Generic158(org, user, para, "xjzffs", "list");
+                case "SysForCashPay_GetfsGridJson": return Generic158(org, user, para, "xjzffs", "list");
+                case "SysForCashPay_GetFormJson": return Generic158(org, user, para, "xjzffs", "form");
+                case "SysForCashPay_SubmitForm": return Generic158(org, user, para, "xjzffs", "submit");
+                case "SysForCashPay_DeleteForm": return Generic158(org, user, para, "xjzffs", "delete");
+                case "SysDepartmentBinding_GetSysDepartmentBindingList": return Generic158(org, user, para, "deptbind", "list");
+                case "SysDepartmentBinding_GetFormJson": return Generic158(org, user, para, "deptbind", "form");
+                case "SysDepartmentBinding_SubmitForm": return Generic158(org, user, para, "deptbind", "submit");
+                case "SysDepartmentBinding_DeleteForm": return Generic158(org, user, para, "deptbind", "delete");
+                case "SysParameterConfig_ChargeTemplate_GetGridJson": return Generic158(org, user, para, "sfmb", "list");
+                case "SysParameterConfig_ChargeTemplate_EditForm_Data": return Generic158(org, user, para, "sfmb", "form");
+                case "SysParameterConfig_ChargeTemplate_SubmitForm": return Generic158(org, user, para, "sfmb", "submit");
+                case "SysParameterConfig_deleteid": return Generic158(org, user, para, "sfmb", "delete");
+                case "SysChargeProjPriceAdj_GetGridJson": return Generic158(org, user, para, "sfxmtj", "list");
+                case "SysChargeProjPriceAdj_GetFormJson": return Generic158(org, user, para, "sfxmtj", "form");
+                case "SysChargeProjPriceAdj_SubmitForm": return Generic158(org, user, para, "sfxmtj", "submit");
+                case "SysChargeProjPriceAdj_DeleteForm": return Generic158(org, user, para, "sfxmtj", "delete");
+                case "Module_GetTreeGridJson": return Generic158(org, user, para, "module", "list");
+                case "Module_GetTreeSelectJson": return Generic158(org, user, para, "module", "list");
+                case "Module_GetModuleTreeJsonByName": return Generic158(org, user, para, "module", "list");
+                case "Module_GetFormJson": return Generic158(org, user, para, "module", "form");
+                case "Module_SubmitForm": return Generic158(org, user, para, "module", "submit");
+                case "Module_DeleteForm": return Generic158(org, user, para, "module", "delete");
+                case "ModuleButton_GetGridJson": return Generic158(org, user, para, "modulebutton", "list");
+                case "ModuleButton_GetFormJson": return Generic158(org, user, para, "modulebutton", "form");
+                case "ModuleButton_SubmitForm": return Generic158(org, user, para, "modulebutton", "submit");
+                case "ModuleButton_DeleteForm": return Generic158(org, user, para, "modulebutton", "delete");
+                case "Duty_GetListJson": return Generic158(org, user, para, "duty2", "list");
+                case "Duty_GetGridJson": return Generic158(org, user, para, "duty2", "list");
+                case "Duty_GetFormJson": return Generic158(org, user, para, "duty2", "form");
+                case "Duty_SubmitForm": return Generic158(org, user, para, "duty2", "submit");
+                case "Duty_DeleteForm": return Generic158(org, user, para, "duty2", "delete");
+                case "ItemsData_GetGridJson": return Generic158(org, user, para, "itemsdetail", "list");
+                case "ItemsData_GetSelectJson": return Generic158(org, user, para, "itemsdetail", "list");
+                case "ItemsData_GetFormJson": return Generic158(org, user, para, "itemsdetail", "form");
+                case "ItemsData_SubmitForm": return Generic158(org, user, para, "itemsdetail", "submit");
+                case "ItemsData_DeleteForm": return Generic158(org, user, para, "itemsdetail", "delete");
+                case "ItemsType_GetTreeGridJson": return Generic158(org, user, para, "items", "list");
+                case "ItemsType_GetTreeJson": return Generic158(org, user, para, "items", "list");
+                case "ItemsType_GetTreeSelectJson": return Generic158(org, user, para, "items", "list");
+                case "ItemsType_GetFormJson": return Generic158(org, user, para, "items", "form");
+                case "ItemsType_SubmitForm": return Generic158(org, user, para, "items", "submit");
+                case "ItemsType_DeleteForm": return Generic158(org, user, para, "items", "delete");
+                case "TTCataloguesComparison_GetMainGridJson": return Generic158(org, user, para, "ttmain", "list");
+                case "TTCataloguesComparison_GetMainSelectJson": return Generic158(org, user, para, "ttmain", "list");
+                case "TTCataloguesComparison_GetMainFormJson": return Generic158(org, user, para, "ttmain", "form");
+                case "TTCataloguesComparison_MainSubmitForm": return Generic158(org, user, para, "ttmain", "submit");
+                case "TTCataloguesComparison_MainDeleteForm": return Generic158(org, user, para, "ttmain", "delete");
+                case "TTCataloguesComparison_GetDetailGridJson": return Generic158(org, user, para, "ttdetail", "list");
+                case "TTCataloguesComparison_GetDetailFormJson": return Generic158(org, user, para, "ttdetail", "form");
+                case "TTCataloguesComparison_DetailSubmitForm": return Generic158(org, user, para, "ttdetail", "submit");
+                case "TTCataloguesComparison_DetailDeleteForm": return Generic158(org, user, para, "ttdetail", "delete");
+                case "FinancialInvoice_GetFinancialInvoiceList": return Generic158(org, user, para, "cwfp", "list");
+                case "FinancialInvoice_GetCwfpList": return Generic158(org, user, para, "cwfp", "list");
+                case "FinancialInvoice_InvoiceQuery": return Generic158(org, user, para, "cwfp", "list");
+                case "FinancialInvoice_GetFormJson": return Generic158(org, user, para, "cwfp", "form");
+                case "FinancialInvoice_SubmitForm": return Generic158(org, user, para, "cwfp", "submit");
+                case "FinancialInvoice_DeleteForm": return Generic158(org, user, para, "cwfp", "delete");
+                case "FinanicalReceipt_GetFinancialInvoiceList": return Generic158(org, user, para, "cwsj", "list");
+                case "FinanicalReceipt_GetFormJson": return Generic158(org, user, para, "cwsj", "form");
+                case "FinanicalReceipt_SubmitForm": return Generic158(org, user, para, "cwsj", "submit");
+                case "FinanicalReceipt_DeleteForm": return Generic158(org, user, para, "cwsj", "delete");
+                case "MoneyUpperLimitReminder_GetAllList": return Generic158(org, user, para, "jesxtx", "list");
+                case "MoneyUpperLimitReminder_GetFormJson": return Generic158(org, user, para, "jesxtx", "form");
+                case "MoneyUpperLimitReminder_SubmitForm": return Generic158(org, user, para, "jesxtx", "submit");
+                case "MoneyUpperLimitReminder_DeleteForm": return Generic158(org, user, para, "jesxtx", "delete");
+                case "TherapistAdvice_SaveData": return TherapistAdviceSave(org, user, para);
+                case "PatientInHosList_LoadData": return InpatientList(org, para);
+                case "PatientOutOfHosList_LoadData": return PatientOutList(org, para);
+                case "OutpatientChargeQuery_SelectZFRegChargeQuery": return ZfRegChargeQuery(org, para);
+                case "OutpatientChargeQuery_LoadMzjsRecords": return MzjsRecords(org, para);
+                case "OutpatientChargeQuery_LoadMzjsMXRecords": return OutpSettDetail(org, para);
+                case "OutpatientChargeQuery_PrintMxData": return PrintMxData(org, para);
+                case "OutpatientChargeQuery_CheckPintInfo": return CheckPrintInfo(org, para);
+                case "QueryForSettle_QueryForJs": return QueryForJs(org, para);
+                case "QueryForSettle_DenyReg": return DenyRegList(org, para);
+                case "InpatientAccountManage_PatAccountInfo": return ZyAccount(org, para);
+                case "InpatientAccountManage_GetZyAccount": return ZyAccount(org, para);
+                case "InpatientAccountManage_GetBasicZhInfoJson": return ZyZhLedger(org, para);
+                case "HospitalRefund_GetPatInfoByZyh": return HospRefundPat(org, para);
+                case "HospitalRefund_BtnQuery": return HospRefundQuery(org, para);
+                case "HospitalRefund_Detail": return HospRefundDetail(org, para);
+                case "HospitalRefund_btnTuiFei": return HospRefundSave(org, user, para);
+                case "SettlementHosp_GetPaginationSettlementList": return ZySettlePage(org, para, false);
+                case "SettlementHosp_GetPaginationZFSettlementList": return ZySettlePage(org, para, true);
+                case "SettlementHosp_GetSettlementDetails": return ZySettleDetail(org, para);
+                case "SettlementHosp_GetSettlementItems": return ZySettleItems(org, para);
+                case "SettlementHosp_InPatientSettQuery": return ZySettleList(org, para);
+                case "SettlementHosp_UpdateSettInvoiceNo": return UpdateSettInvoiceNo(org, user, para);
+                case "SettlementOutp_GetSettlementGridJson": return ChargeAccountList(org, para);
+                case "SettlementOutp_SettlementExportExcel": return ChargeAccountList(org, para);
+                case "ComfirmIssue_GetListJson": return IssueTreatList(org, para);
+                case "ComfirmIssue_Involid": return IssueTreatInvolid(org, user, para);
+                case "OutBook_GetPagintionList": return OutBookList(org, para);
+                case "OutBook_GetStaffList": return StaffList158(org, para);
+                case "OutBook_getArrangeInfo": return OutBookArrange(org, para);
+                case "OutBook_getDateInfo": return OutBookDateInfo(org, para);
+                case "OutBook_GetSchedule": return RegSchedule(org, para);
+                case "OutBook_getStaffByKs": return StaffList158(org, para);
+                case "Order_GetList": return OrderList158(org, para);
+                case "SysChargeItem_GetChargeItemSelectData": return ChargeItemSelect(org, para, false);
+                case "SysChargeItem_GetChargeItemAndMedicineSelectData": return ChargeItemSelect(org, para, true);
+                case "SysChargeItem_GetChargeItemSelecotrTree": return ChargeItemTree(org, para);
+                case "SysMSItemCompared_GetksSelect": return DeptTree(org, para);
+                case "SysMSItemCompared_GetxmSelect": return ChargeItemSelect(org, para, false);
+                case "SysPatiChargeLogic_GetbrxzSelect": return CatalogList158(org, para, "brxz");
+                case "SysPatiChargeLogic_GetSFXMItemInfoByDlCode": return ChargeItemSelect(org, para, false);
+                case "SysPatiChargeRange_GetYpSelectJsonData": return MedicineSelect(org, para);
+                case "SysCIRemindContent_GetxmSelect": return ChargeItemSelect(org, para, false);
+                case "SysParameterConfig_GetUsages": return UsagesList(org, para);
+                case "Module_Organizes": return ModuleOrganizes(org, para);
+                case "ModuleButton_Organizes": return ModuleOrganizes(org, para);
+                case "Organize_GetChildTreeSelectJson": return OrganizeList(org, para);
+                case "Organize_GetAuthOrganizeList": return OrganizeList(org, para);
+                case "Staff_Selector": return StaffList158(org, para);
+                case "Staff_GetStaffByDutyCode": return StaffByDuty(org, para);
+                case "SysStaff_Selector": return StaffList158(org, para);
+                case "SysStaff_GetStaffSelecotrTree": return StaffList158(org, para);
+                case "Department_GetTreeSelectJson": return DeptTree(org, para);
+                case "BaseData_SelectSfxmYp": return ChargeItemSelect(org, para, true);
+                case "BaseData_GetAuthedWardSelectJson": return WardList(org, para);
+                case "BaseData_GetSfxmZxksSelectJson": return DeptTree(org, para);
+                case "Com_GetSelectItemsDetailListByItemCode": return ItemsDetailByCode(org, para);
+                case "Com_GetSysNowDate": return SysNowDate();
+                case "Com_GetMedicineClassificationList": return MedicineClassList(org, para);
+                case "Com_GetChargetItemClassificationList": return CatalogList158(org, para, "sfdlbase");
+                case "APILog_GetListJson": return IssueTreatList(org, para);
+                case "BarCode_GetBarCode": return BarCode158(org, para);
+                case "Print_GetPrintData": return PrintData158(org, para);
+                case "Print_GetReportList": return ReportList158(para);
+                case "Signet_GetSignetList": return SignetList(org, para);
+                case "ServerMonitoring_GetStatus": return ServerStatus158(org);
+                case "TherapistAdvice_GetPatZLJYInfo": return TherapistAdviceInfo(org, para);
+                case "User_GetSysUserSelectorTree": return UserTree158(org, para);
+                case "User_Details": return UserDetail158(org, para, user);
+                case "User_PersonalInfo": return UserDetail158(org, para, user);
+                case "User_Roles": return UserRoles158(org, para, user);
+                case "User_Selector": return UserTree158(org, para);
+                case "RoleAuthorize_GetPermissionTree": return PermissionTree158(org, para);
+                case "Role_GetGridJson": return SysRoleList(org, para);
+                case "Role_GetRoleList": return SysRoleList(org, para);
+                case "Role_GetFormJson": return RoleForm158(org, para);
+                case "Role_submitRoleUser": return SubmitRoleUser(org, user, para);
+                case "SysUser_Selector": return UserTree158(org, para);
+                case "SysUser_GetSysUserSelectorTree": return UserTree158(org, para);
+                case "MoneyUpperLimitReminder_SelectDepartmentList": return DeptTree(org, para);
+                case "MoneyUpperLimitReminder_SelectTherapistList": return StaffList158(org, para);
+                case "AccoutManage_PatAccountInfo": return PcSearch(org, para);
+                case "AccoutManage_GetZhyeByPatid": return Zhye(org, para);
+                case "SysConfig_GetGridJson": return SysConfigList(org, para);
+                case "SysConfig_GetFormJson": return SysConfigList(org, para);
+                case "SysConfig_SubmitForm": return SysConfigSubmit(org, user, para);
+                case "OutpatientChargeQuery_PrintInvoice": return ResponseBaseOld.Fail("In hóa đơn tài chính: mẫu in/Report Server gốc chưa có trong repo — không giả lập in. Chỉ đọc PrintMxData/CheckPintInfo + cw_fp.");
+                case "SettlementHosp_SubmitSett": return ResponseBaseOld.Fail("Quyết toán ra viện SubmitSett: logic BHYT/tiền gốc stub (như DischargeSettle_SaveSettle) — không giả lập sổ tiền. Chỉ đọc danh sách/chi tiết quyết toán.");
+                case "OutBook_PatBookGh": return ResponseBaseOld.Fail("Đặt lịch khám ghi (PatBookGh/BookingESB Y022) chờ quyết methodcode #138 — không tự quyết, không ghi. Chỉ đọc lịch trực/lịch hẹn mz_gh_book.");
+                case "OutBook_CancalBook": return ResponseBaseOld.Fail("Hủy đặt lịch ghi chờ quyết methodcode #138 — không tự quyết, không ghi. Chỉ đọc mz_gh_book.");
+                case "SysChargeClassify_GetdlGridJson": return ResponseBaseOld.Fail("Bảng gốc xt_sffl (SysChargeClassification) không tồn tại trong DB Sett/Base STG (đã verify schema) — không bịa bảng. Đại loại phí thật ở xt_sfdl (SysChargeMajorClass).");
+                case "SysChargeClassify_GetFormJson": return ResponseBaseOld.Fail("Bảng gốc xt_sffl không tồn tại trong DB STG — không bịa bảng.");
+                case "SysChargeClassify_SubmitForm": return ResponseBaseOld.Fail("Bảng gốc xt_sffl không tồn tại trong DB STG — không bịa bảng/ghi.");
+                case "SysChargeClassify_DeleteForm": return ResponseBaseOld.Fail("Bảng gốc xt_sffl không tồn tại trong DB STG — không bịa bảng/ghi.");
+                case "Area_GetTreeGridJson": return ResponseBaseOld.Fail("Bảng gốc Sys_Area không tồn tại trong DB Sett/Base STG (đã verify schema) — không bịa bảng địa bàn.");
+                case "Area_GetTreeSelectJson": return ResponseBaseOld.Fail("Bảng gốc Sys_Area không tồn tại trong DB STG — không bịa bảng.");
+                case "Area_GetFormJson": return ResponseBaseOld.Fail("Bảng gốc Sys_Area không tồn tại trong DB STG — không bịa bảng.");
+                case "Area_SubmitForm": return ResponseBaseOld.Fail("Bảng gốc Sys_Area không tồn tại trong DB STG — không bịa bảng/ghi.");
+                case "Area_DeleteForm": return ResponseBaseOld.Fail("Bảng gốc Sys_Area không tồn tại trong DB STG — không bịa bảng/ghi.");
+                case "SendMail_SendMail": return ResponseBaseOld.Fail("Gửi mail: gốc SendMailController chỉ có code MailHelper bị comment, trả Success giả — không giả lập gửi. Cần cấu hình SMTP/quyết vận hành riêng.");
+                case "SendMessages_Send": return ResponseBaseOld.Fail("Gửi tin nhắn: gốc SendMessages chỉ có View ví dụ, không có gateway SMS trong repo — không giả lập gửi.");
+                case "SysPatientMedicalRecord_Upload": return ResponseBaseOld.Fail("Upload file hồ sơ bệnh án là multipart ngoài parity JSON/BFF hiện tại — chưa mở đường lưu trữ an toàn, không giả lập. Metadata xt_brlsbl đã có ở dot-157.");
+                case "SiteStatistics_Upload": return ResponseBaseOld.Fail("Upload đính kèm SiteStatistics là multipart ngoài parity JSON/BFF hiện tại — chưa mở đường lưu trữ an toàn, không giả lập. Đọc/duyệt jgss_* đã có ở dot-157.");
                 default: return ResponseBaseOld.Fail("Endpoint parity không tồn tại: " + action);
             }
         }
@@ -2017,6 +2374,844 @@ where zt='1' and Id=@id", SettDb.P("@shzt", shzt), SettDb.P("@user", user), Sett
                 SettDb.P("@user", user), SettDb.P("@id", id));
             return n > 0 ? ResponseBaseOld.Ok(new { Id = id, deleted = n }, "Đã xóa thống kê trạm (mềm)")
                          : ResponseBaseOld.Fail("Không có bản ghi thống kê trạm hiệu lực Id=" + id);
+        }
+
+
+        // ---- dot-158 phần 5 ----
+        // Controller chưa chạm: DeanInquiry phân tích/báo cáo, danh sách/tra cứu,
+        // truy xuất thuốc/vật tư, SystemManage còn lại, APILog/BarCode/OutBook/
+        // ServerMonitoring/Signet/TherapistAdvice/RoleAuthorize/Print đọc, đơn hàng.
+        // Domain DeanInquiry gốc là stub trả null (Stubs_DeanInquiryManage) nên
+        // analytics dưới đây là tổng hợp THẬT từ mz_gh/mz_js/mz_cf/mz_cfmx/
+        // zy_brjbxx/zy_js/zy_xmjfb/zy_ypjfb với định nghĩa ghi rõ trong SQL —
+        // không khẳng định khớp công thức vendor. "Lợi nhuận/lãi lỗ" gốc không
+        // có dữ liệu giá vốn trong DB nên chỉ trả doanh thu/số lượng thật.
+        // Schema STG verify 2026-12-16 trước khi viết: cw_fp/cw_sj, xt_brsf*,
+        // xt_sfxmtsbz, xt_fjsfdl, xt_xjzffs, Sys_DepartmentBinding, xt_sfmb,
+        // xt_sfxmtj, xt_mldz, Sys_Module(+Button Sett), TTCataloguesComparison*,
+        // xt_jesxtx, zls_zljy, mz_gh_book, order_info, mz_fpdy; Base xt_sfdl/
+        // nbsfdl/basfdl, xt_sfxmjsnr, Sys_Duty/Items/ItemsDetail/Organize/Staff/
+        // Department/User/RoleAuthorize/UserRole/StaffSignature/Report, xt_yp,
+        // xt_sfxm, xt_bq/xt_cw. Không có bảng: xt_sffl, Sys_Area -> Fail rõ.
+        // Mapping entity->bảng theo SugarTable Base (SysAgInsur=xt_nbsfdl,
+        // SysMRChargeClass=xt_basfdl, SysChargeCategory/MajorClass=xt_sfdl,
+        // SysCIRemindContent=xt_sfxmjsnr, SysCISpecialMark=xt_sfxmtsbz,
+        // PatientCharacteristics=xt_brxz) và tên bảng Sett (SysPatiChargeAdd=
+        // xt_brsffj phụ thu, Waiver=xt_brsfjm miễn giảm, Range=xt_brsffw phạm vi,
+        // Logic=xt_brsfsf, SysChargeAddCateg=xt_fjsfdl, SysForCashPay=xt_xjzffs,
+        // SysMSItemCompared=xt_mldz, ChargeTemplate=xt_sfmb,
+        // SysChargeProjPriceAdj=xt_sfxmtj, MoneyUpperLimit=xt_jesxtx,
+        // TherapistAdvice=zls_zljy, FinancialInvoice=cw_fp, Receipt=cw_sj).
+
+        private string DateCond(ParaData para, string col, List<SqlParameter> ps)
+        {
+            var cond = "";
+            var kssj = S(para, "kssj") ?? S(para, "ksrq") ?? S(para, "startDate");
+            var jssj = S(para, "jssj") ?? S(para, "jsrq") ?? S(para, "endDate");
+            if (kssj != null) { cond += " and " + col + ">=@kssj"; ps.Add(SettDb.P("@kssj", kssj)); }
+            if (jssj != null) { cond += " and " + col + "<dateadd(day,1,@jssj)"; ps.Add(SettDb.P("@jssj", jssj)); }
+            return cond;
+        }
+
+        private ResponseBaseOld Analytics158(string org, ParaData para, string action)
+        {
+            var ps = new List<SqlParameter> { SettDb.P("@org", org) };
+            string sql;
+            switch (action)
+            {
+                case "BusinessRanking_GetMzysgzl":
+                case "OutpatientWorkload_GetYsgzl":
+                    sql = "select top 50 isnull(gh.ys,'') ys,gh.ks,count(*) luotKham,isnull(sum(gh.ghf+gh.zlf),0) phiDangKy from mz_gh gh with(nolock) where gh.OrganizeId=@org and gh.zt='1' and gh.ghzt<>'2'"
+                        + DateCond(para, "gh.ghrq", ps)
+                        + (S(para, "ks") != null ? " and gh.ks=@ks" : "") + " group by gh.ys,gh.ks order by luotKham desc";
+                    if (S(para, "ks") != null) ps.Add(SettDb.P("@ks", S(para, "ks")));
+                    break;
+                case "BusinessRanking_GetMzkssr":
+                case "OutpatientBenefits_GetKSXYPM":
+                    sql = "select top 50 gh.ks,count(*) jsCount,isnull(sum(js.zje),0) zje,isnull(sum(js.xjzf),0) xjzf from mz_js js with(nolock) inner join mz_gh gh with(nolock) on gh.ghnm=js.ghnm and gh.OrganizeId=js.OrganizeId and gh.zt='1' where js.OrganizeId=@org and js.zt='1' and js.jszt=1"
+                        + DateCond(para, "js.CreateTime", ps) + " group by gh.ks order by zje desc";
+                    break;
+                case "BusinessRanking_GetZyywks":
+                case "HospitalizationWorkload_DepartmentWorkload":
+                    sql = "select top 50 zy.ks,count(distinct zy.zyh) benhNhan,count(js.jsnm) jsCount,isnull(sum(js.zje),0) zje from zy_brjbxx zy with(nolock) left join zy_js js with(nolock) on js.zyh=zy.zyh and js.OrganizeId=zy.OrganizeId and js.zt='1' and js.jszt='1' where zy.OrganizeId=@org and zy.zt='1'"
+                        + DateCond(para, "zy.ryrq", ps) + " group by zy.ks order by zje desc,benhNhan desc";
+                    break;
+                case "BusinessRanking_GetYsyw":
+                case "HospitalizationWorkload_StaffWorkload":
+                    sql = "select top 50 ys,count(*) dongPhi,isnull(sum(je),0) zje from (select ys,dj*sl je from zy_xmjfb with(nolock) where OrganizeId=@org and zt='1' union all select ys,dj*sl from zy_ypjfb with(nolock) where OrganizeId=@org and zt='1') t group by ys order by zje desc";
+                    break;
+                case "DailyUpdates_GetQysr":
+                case "DataAnalysis_GetSummary":
+                    sql = @"select
+(select isnull(sum(zje),0) from mz_js with(nolock) where OrganizeId=@org and zt='1' and jszt=1) doanhThuNgoaiTru,
+(select count(*) from mz_js with(nolock) where OrganizeId=@org and zt='1' and jszt=1) quyetToanNgoaiTru,
+(select isnull(sum(zje),0) from zy_js with(nolock) where OrganizeId=@org and zt='1' and jszt='1') doanhThuNoiTru,
+(select count(*) from zy_js with(nolock) where OrganizeId=@org and zt='1' and jszt='1') quyetToanNoiTru,
+(select count(*) from mz_gh with(nolock) where OrganizeId=@org and zt='1' and ghzt<>'2') dangKyKham,
+(select count(*) from zy_brjbxx with(nolock) where OrganizeId=@org and zt='1' and zybz in ('0','1')) benhNhanNoiTru";
+                    break;
+                case "DailyUpdates_GetJRDTBanner":
+                case "DailyUpdates_GetJrdt":
+                    var ngay = S(para, "ngay") ?? DateTime.Now.ToString("yyyy-MM-dd");
+                    ps.Add(SettDb.P("@ngay", ngay));
+                    sql = @"select @ngay ngay,
+(select count(*) from mz_gh with(nolock) where OrganizeId=@org and zt='1' and ghzt<>'2' and convert(varchar(10),ghrq,120)=@ngay) dangKyKham,
+(select count(*) from mz_cf with(nolock) where OrganizeId=@org and zt='1' and convert(varchar(10),CreateTime,120)=@ngay) donThuoc,
+(select isnull(sum(zje),0) from mz_js with(nolock) where OrganizeId=@org and zt='1' and jszt=1 and convert(varchar(10),CreateTime,120)=@ngay) doanhThuNgoaiTru,
+(select count(*) from zy_brjbxx with(nolock) where OrganizeId=@org and zt='1' and convert(varchar(10),ryrq,120)=@ngay) nhapVien,
+(select count(*) from zy_brjbxx with(nolock) where OrganizeId=@org and zt='1' and zybz in ('0','1')) benhNhanNoiTru";
+                    break;
+                case "DailyUpdates_GetMzcf":
+                    sql = "select cf.cflx,cf.cflxmc,count(*) soDon,isnull(sum(cf.zje),0) zje from mz_cf cf with(nolock) where cf.OrganizeId=@org and cf.zt='1'"
+                        + DateCond(para, "cf.CreateTime", ps) + " group by cf.cflx,cf.cflxmc order by soDon desc";
+                    break;
+                case "DailyUpdates_GetMzfy":
+                    sql = "select js.brxz,count(*) jsCount,isnull(sum(js.zje),0) zje,isnull(sum(js.zlfy),0) zlfy,isnull(sum(js.zffy),0) zffy,isnull(sum(js.xjzf),0) xjzf from mz_js js with(nolock) where js.OrganizeId=@org and js.zt='1' and js.jszt=1"
+                        + DateCond(para, "js.CreateTime", ps) + " group by js.brxz order by zje desc";
+                    break;
+                case "DailyUpdates_GetZyzcl":
+                    sql = "select (select count(*) from " + BaseT("xt_cw") + @" with(nolock) where OrganizeId=@org and zt='1') tongGiuong,
+(select count(*) from zy_brjbxx with(nolock) where OrganizeId=@org and zt='1' and zybz in ('0','1')) benhNhanNoiTru,
+case when (select count(*) from " + BaseT("xt_cw") + @" with(nolock) where OrganizeId=@org and zt='1')=0 then 0
+else cast((select count(*) from zy_brjbxx with(nolock) where OrganizeId=@org and zt='1' and zybz in ('0','1')) as decimal(18,2))/(select count(*) from " + BaseT("xt_cw") + " with(nolock) where OrganizeId=@org and zt='1') end tyLeLapDay";
+                    break;
+                case "DailyUpdates_GetMzghtj":
+                case "OutpatientWorkload_GetMzksgzl":
+                    sql = "select gh.ks,count(*) luotKham,isnull(sum(gh.ghf+gh.zlf),0) phiDangKy from mz_gh gh with(nolock) where gh.OrganizeId=@org and gh.zt='1' and gh.ghzt<>'2'"
+                        + DateCond(para, "gh.ghrq", ps) + " group by gh.ks order by luotKham desc";
+                    break;
+                case "DailyUpdates_GetZyhztj":
+                    sql = "select zy.zybz,zy.ks,count(*) benhNhan from zy_brjbxx zy with(nolock) where zy.OrganizeId=@org and zy.zt='1' group by zy.zybz,zy.ks order by zy.zybz,benhNhan desc";
+                    break;
+                case "DrugTracking_GetDrugTracking":
+                case "DrugTracking_Profitandlossranking":
+                case "OutpatientBenefits_GetMzxymx":
+                    if ((S(para, "type") ?? "") == "zy")
+                        sql = "select top 50 yp,count(*) dongPhi,isnull(sum(sl),0) tongSl,isnull(sum(dj*sl),0) zje from zy_ypjfb with(nolock) where OrganizeId=@org and zt='1' group by yp order by zje desc";
+                    else
+                        sql = "select top 50 mx.yp,mx.dl,count(*) dongPhi,isnull(sum(mx.sl),0) tongSl,isnull(sum(mx.je),0) zje from mz_cfmx mx with(nolock) where mx.OrganizeId=@org and mx.zt='1'"
+                            + DateCond(para, "mx.CreateTime", ps) + " group by mx.yp,mx.dl order by zje desc";
+                    break;
+                case "DrugTracking_DoctorBillingRanking":
+                case "OutpatientBenefits_GetYsxy":
+                    ps.Add(SettDb.P("@yp", S(para, "Ypcode") ?? S(para, "yp") ?? ""));
+                    sql = "select top 50 cf.ys,cf.ysmc,count(*) dongPhi,isnull(sum(mx.je),0) zje from mz_cfmx mx with(nolock) inner join mz_cf cf with(nolock) on cf.cfnm=mx.cfnm and cf.OrganizeId=mx.OrganizeId and cf.zt='1' where mx.OrganizeId=@org and mx.zt='1' and (@yp='' or mx.yp=@yp)"
+                        + DateCond(para, "mx.CreateTime", ps) + " group by cf.ys,cf.ysmc order by zje desc";
+                    break;
+                case "ConsumableTracking_Consumablestatistics":
+                case "ConsumableTracking_ProfitandlossrankingHC":
+                case "HospitalizationWorkload_Consumablestatistics":
+                    sql = "select top 50 sfxm,dl,count(*) dongPhi,isnull(sum(sl),0) tongSl,isnull(sum(dj*sl),0) zje from zy_xmjfb with(nolock) where OrganizeId=@org and zt='1' group by sfxm,dl order by zje desc";
+                    break;
+                case "ConsumableTracking_DoctorBillingJHCRanking":
+                    ps.Add(SettDb.P("@sfxm", S(para, "sfxmdm") ?? S(para, "sfxm") ?? ""));
+                    sql = "select top 50 ys,ysmc,count(*) dongPhi,isnull(sum(dj*sl),0) zje from zy_xmjfb with(nolock) where OrganizeId=@org and zt='1' and (@sfxm='' or sfxm=@sfxm) group by ys,ysmc order by zje desc";
+                    break;
+                case "HospitalizationWorkload_ConsumePersonNumber":
+                    sql = "select ks,count(distinct zyh) benhNhan,count(*) dongPhi,isnull(sum(dj*sl),0) zje from zy_xmjfb with(nolock) where OrganizeId=@org and zt='1' group by ks order by benhNhan desc";
+                    break;
+                case "InpatientCostAnalysis_GetTitleData":
+                    sql = @"select (select count(*) from zy_js with(nolock) where OrganizeId=@org and zt='1' and jszt='1') jsCount,
+(select isnull(sum(zje),0) from zy_js with(nolock) where OrganizeId=@org and zt='1' and jszt='1') zje,
+(select isnull(avg(zje),0) from zy_js with(nolock) where OrganizeId=@org and zt='1' and jszt='1') binhQuan,
+(select count(*) from zy_brjbxx with(nolock) where OrganizeId=@org and zt='1' and zybz in ('0','1')) benhNhanNoiTru";
+                    break;
+                case "InpatientCostAnalysis_ZYFYFX_KSFYFXDTO":
+                    sql = "select top 50 ks,count(*) dongPhi,isnull(sum(je),0) zje from (select ks,dj*sl je from zy_xmjfb with(nolock) where OrganizeId=@org and zt='1' union all select ks,dj*sl from zy_ypjfb with(nolock) where OrganizeId=@org and zt='1') t group by ks order by zje desc";
+                    break;
+                case "InpatientCostAnalysis_GetCYHZFYFData":
+                    sql = "select js.brxz,count(*) jsCount,isnull(sum(js.zje),0) zje,isnull(sum(js.xjzf),0) xjzf,isnull(avg(js.zyts),0) ngayNamTrungBinh from zy_js js with(nolock) where js.OrganizeId=@org and js.zt='1' and js.jszt='1'"
+                        + DateCond(para, "js.CreateTime", ps) + " group by js.brxz order by zje desc";
+                    break;
+                case "InpatientCostAnalysis_GetCYHZFYFTJData":
+                    sql = "select convert(varchar(7),js.CreateTime,120) thang,count(*) jsCount,isnull(sum(js.zje),0) zje from zy_js js with(nolock) where js.OrganizeId=@org and js.zt='1' and js.jszt='1' group by convert(varchar(7),js.CreateTime,120) order by thang desc";
+                    break;
+                case "OutpatientBenefits_GetLsqs":
+                case "HighchartsCommon_GetSalaryNumCompared":
+                    // "Salary" gốc hiểu là thu nhập/doanh thu: mz_js+zy_js theo tháng,
+                    // kèm tháng trước để so sánh. Không có bảng lương trong DB.
+                    sql = @"select thang,isnull(sum(zje),0) zje,lag(isnull(sum(zje),0)) over (order by thang) thangTruoc from (
+select convert(varchar(7),CreateTime,120) thang,zje from mz_js with(nolock) where OrganizeId=@org and zt='1' and jszt=1
+union all select convert(varchar(7),CreateTime,120),zje from zy_js with(nolock) where OrganizeId=@org and zt='1' and jszt='1') t group by thang order by thang desc";
+                    break;
+                case "OutpatientComprehensiveAnalysis_GetTitleData":
+                    sql = @"select (select count(*) from mz_gh with(nolock) where OrganizeId=@org and zt='1' and ghzt<>'2') dangKyKham,
+(select count(*) from mz_cf with(nolock) where OrganizeId=@org and zt='1') donThuoc,
+(select isnull(sum(zje),0) from mz_js with(nolock) where OrganizeId=@org and zt='1' and jszt=1) doanhThu,
+(select case when count(*)=0 then 0 else isnull(sum(zje),0)/count(*) end from mz_js with(nolock) where OrganizeId=@org and zt='1' and jszt=1) binhQuanLuot";
+                    break;
+                case "OutpatientComprehensiveAnalysis_GetMzhzfx":
+                    sql = "select gh.ks,gh.brxz,count(*) luotKham,isnull(sum(js.zje),0) zje from mz_gh gh with(nolock) left join mz_js js with(nolock) on js.ghnm=gh.ghnm and js.OrganizeId=gh.OrganizeId and js.zt='1' and js.jszt=1 where gh.OrganizeId=@org and gh.zt='1' and gh.ghzt<>'2'"
+                        + DateCond(para, "gh.ghrq", ps) + " group by gh.ks,gh.brxz order by luotKham desc";
+                    break;
+                case "OutpatientCostAnalysis_GetMzfyflfx":
+                case "ExpenseManage_GetSummary":
+                    sql = "select mx.dl,count(*) dongPhi,isnull(sum(mx.je),0) zje from mz_cfmx mx with(nolock) where mx.OrganizeId=@org and mx.zt='1'"
+                        + DateCond(para, "mx.CreateTime", ps) + " group by mx.dl order by zje desc";
+                    break;
+                case "OutpatientCostAnalysis_GetMzfyflfx_tb":
+                    sql = "select convert(varchar(7),mx.CreateTime,120) thang,mx.dl,isnull(sum(mx.je),0) zje from mz_cfmx mx with(nolock) where mx.OrganizeId=@org and mx.zt='1' group by convert(varchar(7),mx.CreateTime,120),mx.dl order by thang desc,zje desc";
+                    break;
+                case "OutpatientCostAnalysis_GetHzrjfyfx":
+                    sql = "select convert(varchar(7),js.CreateTime,120) thang,count(*) jsCount,isnull(sum(js.zje),0) zje,isnull(avg(js.zje),0) binhQuanBenhNhan from mz_js js with(nolock) where js.OrganizeId=@org and js.zt='1' and js.jszt=1 group by convert(varchar(7),js.CreateTime,120) order by thang desc";
+                    break;
+                case "OutpatientCostAnalysis_GetHzrjfyfx_tb":
+                    sql = "select gh.ks,count(*) jsCount,isnull(sum(js.zje),0) zje,isnull(avg(js.zje),0) binhQuanBenhNhan from mz_js js with(nolock) inner join mz_gh gh with(nolock) on gh.ghnm=js.ghnm and gh.OrganizeId=js.OrganizeId and gh.zt='1' where js.OrganizeId=@org and js.zt='1' and js.jszt=1 group by gh.ks order by binhQuanBenhNhan desc";
+                    break;
+                default:
+                    return ResponseBaseOld.Fail("Analytics parity không tồn tại: " + action);
+            }
+            var list = Q(sql, ps.ToArray());
+            // Endpoint tổng hợp 1 dòng trả object, còn lại trả list như gốc.
+            if (action.EndsWith("GetQysr") || action.EndsWith("GetSummary") || action.EndsWith("GetJRDTBanner")
+                || action.EndsWith("GetJrdt") || action.EndsWith("GetZyzcl") || action.EndsWith("GetTitleData"))
+                return ResponseBaseOld.Ok(list.Count > 0 ? (object)list[0] : new Dictionary<string, object>());
+            return ResponseBaseOld.Ok(list);
+        }
+
+        // ---- generic catalog CRUD dot-158 (allowlist bảng/cột cố định) ----
+        private class CatCfg158
+        {
+            public string Table; public string IdCol; public string Cols; public string Search;
+            public int OrgMode; // 1=OrganizeId=@org, 0=không org
+            public string IdKind; // guid/intmax/code/identity
+            public string Defaults; public bool Audit = true; // col=value;... @org/@user/@now hoặc literal
+            public CatCfg158(string t, string id, string cols, string search, int org, string kind, string defs)
+            { Table = t; IdCol = id; Cols = cols; Search = search; OrgMode = org; IdKind = kind; Defaults = defs; }
+        }
+        private CatCfg158 CatCfg(string key)
+        {
+            switch (key)
+            {
+                case "brxz": return new CatCfg158("xt_brxz", "brxzbh", "brxzbh,brxz,brxzmc,py,pzbz,mzzybz,px", "brxz,brxzmc", 1, "intmax", "py=;pzbz=0;mzzybz=0;brxz=;brxzmc=");
+                case "sfdlbase2": return new CatCfg158(BaseT("xt_sfdl"), "dlCode", "dlCode,dlmc,py,mzzybz,px", "dlCode,dlmc", 1, "code", "py=;mzzybz=0;mzprintreportcode=;mzprintbillcode=;dlmc=");
+                case "nbsfdl2": return new CatCfg158(BaseT("xt_nbsfdl"), "dlCode", "dlCode,dlmc,py,mzzybz,px", "dlCode,dlmc", 1, "code", "py=;mzzybz=0;dlmc=");
+                case "basfdl2": return new CatCfg158(BaseT("xt_basfdl"), "dlCode", "dlCode,dlmc,py,px", "dlCode,dlmc", 1, "code", "py=;dlmc=");
+                case "fjsfdl": return new CatCfg158("xt_fjsfdl", "dlbh", "dlbh,dl,dlmc,py,mzzybz,px", "dl,dlmc", 1, "intmax", "py=;mzzybz=0;dl=");
+                case "xjzffs": return new CatCfg158("xt_xjzffs", "xjzffsbh", "xjzffsbh,xjzffs,xjzffsmc,px", "xjzffs,xjzffsmc", 0, "intmax", "xjzffs=;xjzffsmc=");
+                case "sfxmjsnr": return new CatCfg158(BaseT("xt_sfxmjsnr"), "sfxjsnrId", "sfxjsnrId,sfxmCode,mzjsnr,zyjsnr,mzjsjb,zyjsjb,px", "sfxmCode,mzjsnr,zyjsnr", 1, "identity", "sfxmCode=;mzjsnr=;zyjsnr=;mzjsjb=0;zyjsjb=0");
+                case "sfxmtsbz": return new CatCfg158("xt_sfxmtsbz", "sfxmtsbzbh", "sfxmtsbzbh,brxz,sfxm,px", "brxz,sfxm", 1, "intmax", "brxz=;sfxm=");
+                case "brsffj": return new CatCfg158("xt_brsffj", "brsffjbh", "brsffjbh,brxz,fjxsdl,fwfbl,dl,sfxm,px", "brxz,dl,sfxm", 1, "intmax", "brxz=;fwfbl=0;dl=;sfxm=");
+                case "brsfjm": return new CatCfg158("xt_brsfjm", "brsfjmbh", "brsfjmbh,brxz,dl,sfxm,jmbl,px", "brxz,dl,sfxm", 1, "intmax", "brxz=;dl=;jmbl=0");
+                case "brsffw": return new CatCfg158("xt_brsffw", "brsffwbh", "brsffwbh,brxz,dl,sfxm,yp,px", "brxz,dl,sfxm,yp", 1, "intmax", "brxz=;dl=;sfxm=;yp=");
+                case "brsfsf": return new CatCfg158("xt_brsfsf", "brsfsfbh", "brsfsfbh,brxz,dl,sfxm,sfjb,fyfw,zfbl,zfxz,fysx,mzzybz,px", "brxz,dl,sfxm", 1, "intmax", "brxz=;sfxm=;sfjb=0;fyfw=0;zfbl=0;zfxz=0;fysx=0;mzzybz=0");
+                case "deptbind": return new CatCfg158("Sys_DepartmentBinding", "bddm", "bddm,ks,ksmc,gh,xm,xb,zjlx,zjh,px", "bddm,ks,ksmc,gh,xm", 1, "code", "ks=;ksmc=;gh=;xm=");
+                case "sfmb": return new CatCfg158("xt_sfmb", "sfmbbh", "sfmbbh,sfmb,sfmbmc,mzzybz,kffw,ks,py,yfdm,yfmc,px", "sfmb,sfmbmc,ks", 1, "code", "sfmb=;mzzybz=0;kffw=0");
+                case "sfxmtj": return new CatCfg158("xt_sfxmtj", "tjbh", "tjbh,sfxm,sfxmmc,dj,zfbl,zfxz,zxbz,zxrq,ddsxrq,sxbz,px", "sfxm,sfxmmc", 1, "intmax", "sfxm=;sfxmmc=;dj=0;zxbz=0;zxrq=@now;ddsxrq=@now;CreatorName=@user");
+                case "mldz": return new CatCfg158("xt_mldz", "Id", "Id,Code,gjybdm,name,type,isdz", "Code,gjybdm,name", 1, "identity", "Code=;gjybdm=;name=;type=") { Audit = false };
+                case "module": return new CatCfg158("Sys_Module", "Id", "Id,ParentId,Name,EnName,Code,Icon,UrlAddress,Target,px,Description,AppId,OrganizeId", "Name,Code,UrlAddress", 1, "guid", "Name=");
+                case "modulebutton": return new CatCfg158("Sys_ModuleButton", "Id", "Id,ModuleId,Name,Code,UrlAddress,Description,px", "Name,Code,ModuleId", 0, "guid", "ModuleId=;Name=");
+                case "duty2": return new CatCfg158(BaseT("Sys_Duty"), "Id", "Id,Name,Code,Description,px", "Name,Code", 0, "guid", "Name=;Code=");
+                case "itemsdetail": return new CatCfg158(BaseT("Sys_ItemsDetail"), "Id", "Id,TopOrganizeId,ItemId,ParentId,Name,Code,Description,px", "Name,Code,ItemId", 1, "guid", "TopOrganizeId=@org;ItemId=;Name=;Code=");
+                case "items": return new CatCfg158(BaseT("Sys_Items"), "Id", "Id,ParentId,Name,Code,Description,px", "Name,Code", 0, "guid", "Name=;Code=");
+                case "ttmain": return new CatCfg158("TTCataloguesComparisonMain", "Id", "Id,Code,TTCode,TTMark,Description,px", "Code,TTCode,TTMark", 1, "guid", "Code=;TTCode=;TTMark=");
+                case "ttdetail": return new CatCfg158("TTCataloguesComparisonDetail", "Id", "Id,MainId,Code,Name,TTCode,TTName,TTExplain,px", "Code,Name,TTCode,MainId", 1, "guid", "MainId=;Code=;TTCode=");
+                case "cwfp": return new CatCfg158("cw_fp", "fpdm", "fpdm,szm,qsfph,jsfph,dqfph,lyrq,lyry,px,is_del", "fpdm,szm,lyry", 1, "code", "qsfph=0;jsfph=0;dqfph=0;lyrq=@now;lyry=@user");
+                case "cwsj": return new CatCfg158("cw_sj", "cwsjId", "cwsjId,ry,szm,qssjh,dqsjh,jssjh,px", "cwsjId,ry,szm", 1, "guid", "ry=@user;qssjh=0;dqsjh=0");
+                case "jesxtx": return new CatCfg158("xt_jesxtx", "sxtxId", "sxtxId,ks,ys,jesx,reminderType,px", "ks,ys", 1, "guid", "reminderType=0");
+                case "zljy": return new CatCfg158("zls_zljy", "jyId", "jyId,blh,brlx,mzzyh,itemCode,mczll,sl,pc,zxksdm,bz,zhbz,bw,ts,kflb", "blh,mzzyh,itemCode", 1, "guid", "blh=;mzzyh=;itemCode=");
+                default: return null;
+            }
+        }
+        private string OrgCond158(CatCfg158 c) { return c.OrgMode == 1 ? " and OrganizeId=@org" : ""; }
+        private ResponseBaseOld Generic158(string org, string user, ParaData para, string cfgKey, string op)
+        {
+            var c = CatCfg(cfgKey);
+            if (c == null) return ResponseBaseOld.Fail("Danh mục parity không tồn tại: " + cfgKey);
+            var cols = c.Cols.Split(',');
+            if (op == "list")
+            {
+                var kw = S(para, "keyword") ?? S(para, "name") ?? "";
+                var search = string.Join(" or ", System.Linq.Enumerable.Select(c.Search.Split(','), s => "cast(" + s + " as varchar(200)) like @like"));
+                var extra = "";
+                var ps = new List<SqlParameter> { SettDb.P("@org", org), SettDb.P("@kw", kw), SettDb.P("@like", "%" + kw + "%") };
+                // Lọc phụ theo khóa ngoại thường dùng ở gốc (moduleId/itemId/MainId/dl/brxz/ks)
+                foreach (var fk in new[] { "ModuleId", "moduleId", "ItemId", "itemId", "MainId", "mainId", "dl", "brxz", "ks", "ParentId" })
+                {
+                    var v = S(para, fk);
+                    if (v != null && System.Linq.Enumerable.Contains(cols, fk, StringComparer.OrdinalIgnoreCase))
+                    { extra += " and " + fk + "=@fk_" + fk; ps.Add(SettDb.P("@fk_" + fk, v)); }
+                }
+                var list = Q("select top 100 " + c.Cols + " from " + c.Table + " with(nolock) where zt='1'"
+                    + OrgCond158(c) + " and (@kw='' or " + search + ")" + extra
+                    + " order by " + c.IdCol, ps.ToArray());
+                return ResponseBaseOld.Ok(list);
+            }
+            var idVal = S(para, c.IdCol) ?? S(para, "Id") ?? S(para, "id") ?? S(para, "keyValue");
+            if (op == "form")
+            {
+                if (idVal == null) return ResponseBaseOld.Ok(new List<Dictionary<string, object>>());
+                var list = Q("select top 1 " + c.Cols + " from " + c.Table + " with(nolock) where zt='1'"
+                    + OrgCond158(c) + " and cast(" + c.IdCol + " as varchar(100))=@id",
+                    SettDb.P("@org", org), SettDb.P("@id", idVal));
+                return ResponseBaseOld.Ok(list);
+            }
+            if (op == "delete")
+            {
+                if (idVal == null) return ResponseBaseOld.Fail("Thiếu " + c.IdCol + " cần xóa");
+                var n = Exec("update " + c.Table + " set zt='0'" + (c.Audit ? ",LastModifierCode=@user,LastModifyTime=getdate()" : "") + " where zt='1'"
+                    + OrgCond158(c) + " and cast(" + c.IdCol + " as varchar(100))=@id",
+                    SettDb.P("@user", user), SettDb.P("@org", org), SettDb.P("@id", idVal));
+                return n > 0 ? ResponseBaseOld.Ok(new { id = idVal, deleted = n }, "Đã xóa (mềm zt=0)")
+                             : ResponseBaseOld.Fail("Không có bản ghi hiệu lực " + c.IdCol + "=" + idVal);
+            }
+            // submit: upsert theo IdCol, chỉ cột trong allowlist Cols/Defaults
+            var provided = new Dictionary<string, string>();
+            foreach (var col in cols)
+            {
+                if (col == c.IdCol || col == "OrganizeId") continue;
+                var v = S(para, col);
+                if (v != null) provided[col] = v;
+            }
+            if (idVal != null)
+            {
+                var exist = Q("select count(*) c from " + c.Table + " with(nolock) where zt='1'"
+                    + OrgCond158(c) + " and cast(" + c.IdCol + " as varchar(100))=@id",
+                    SettDb.P("@org", org), SettDb.P("@id", idVal));
+                if (Convert.ToInt32(exist[0]["c"]) > 0)
+                {
+                    if (provided.Count == 0) return ResponseBaseOld.Fail("Không có trường nào để cập nhật");
+                    var sets = string.Join(",", System.Linq.Enumerable.Select(provided.Keys, k => k + "=@" + k));
+                    var ps = new List<SqlParameter> { SettDb.P("@user", user), SettDb.P("@org", org), SettDb.P("@id", idVal) };
+                    foreach (var kv in provided) ps.Add(SettDb.P("@" + kv.Key, kv.Value));
+                    int n;
+                    try { n = Exec("update " + c.Table + " set " + sets + (c.Audit ? ",LastModifierCode=@user,LastModifyTime=getdate()" : "") + " where zt='1'"
+                        + OrgCond158(c) + " and cast(" + c.IdCol + " as varchar(100))=@id", ps.ToArray()); }
+                    catch (SqlException ex) { return ResponseBaseOld.Fail("Không cập nhật được (dữ liệu vượt độ dài cột?): " + ex.Message); }
+                    return ResponseBaseOld.Ok(new { id = idVal, updated = n }, "Đã cập nhật");
+                }
+            }
+            // insert
+            var values = new Dictionary<string, object>();
+            foreach (var d in (c.Defaults ?? "").Split(new[] { ';' }, StringSplitOptions.RemoveEmptyEntries))
+            {
+                var kv = d.Split(new[] { '=' }, 2);
+                values[kv[0]] = kv[1] == "@org" ? org : kv[1] == "@user" ? user : kv[1] == "@now" ? (object)DateTime.Now : kv[1];
+            }
+            foreach (var kv in provided) values[kv.Key] = kv.Value;
+            if (c.OrgMode == 1) values["OrganizeId"] = org;
+            values["zt"] = "1"; if (c.Audit) { values["CreatorCode"] = user; values["CreateTime"] = DateTime.Now; }
+            if (System.Linq.Enumerable.Contains(cols, "px") && !values.ContainsKey("px")) values["px"] = 0;
+            string newId = idVal;
+            if (c.IdKind == "guid") { newId = Guid.NewGuid().ToString(); values[c.IdCol] = newId; }
+            else if (c.IdKind == "code")
+            {
+                if (newId == null) return ResponseBaseOld.Fail("Thiếu mã " + c.IdCol);
+                values[c.IdCol] = newId;
+            }
+            else if (c.IdKind == "intmax")
+            {
+                var mx = Q("select isnull(max(" + c.IdCol + "),0)+1 v from " + c.Table + " with(nolock)");
+                newId = Convert.ToString(mx[0]["v"]); values[c.IdCol] = Convert.ToInt32(mx[0]["v"]);
+            }
+            // identity: không insert IdCol
+            var colNames = string.Join(",", values.Keys);
+            var paramNames = string.Join(",", System.Linq.Enumerable.Select(values.Keys, k => "@" + k));
+            var ips = new List<SqlParameter>();
+            foreach (var kv in values) ips.Add(SettDb.P("@" + kv.Key, kv.Value));
+            try { Exec("insert into " + c.Table + " (" + colNames + ") values (" + paramNames + ")", ips.ToArray()); }
+            catch (SqlException ex) { return ResponseBaseOld.Fail("Không thêm được (dữ liệu vượt độ dài cột/khóa trùng?): " + ex.Message); }
+            return ResponseBaseOld.Ok(new { id = newId }, "Đã thêm mới");
+        }
+
+        // ---- danh sách / tra cứu dot-158 ----
+        private ResponseBaseOld PatientOutList(string org, ParaData para)
+        {
+            var kw = S(para, "keyword") ?? S(para, "xm") ?? S(para, "zyh") ?? "";
+            var list = Q(@"select top 50 syxh,zyh,patid,xm,xb,blh,kh,brxz,zybz,ks,bq,cw,ryrq,cyrq,ys
+from zy_brjbxx with(nolock) where OrganizeId=@org and zt='1' and zybz='3'
+and (@kw='' or xm like @like or zyh=@kw or blh=@kw) order by cyrq desc,syxh desc",
+                SettDb.P("@org", org), SettDb.P("@kw", kw), SettDb.P("@like", "%" + kw + "%"));
+            return ResponseBaseOld.Ok(list);
+        }
+        private ResponseBaseOld ZfRegChargeQuery(string org, ParaData para)
+        {
+            // ZF = tự phí: quyết toán ngoại trú brxz tự phí (brxz='0' mặc định,
+            // client truyền brxz để lọc đúng loại BN khác).
+            var kw = S(para, "keyword") ?? S(para, "xm") ?? S(para, "mzh") ?? "";
+            var brxz = S(para, "brxz") ?? "0";
+            var list = Q(@"select top 50 gh.mzh,gh.xm,gh.blh,gh.ks,gh.ys,gh.brxz,gh.ghrq,js.jsnm,js.zje,js.xjzf,js.fph,js.jszt
+from mz_gh gh with(nolock) inner join mz_js js with(nolock) on js.ghnm=gh.ghnm and js.OrganizeId=gh.OrganizeId and js.zt='1'
+where gh.OrganizeId=@org and gh.zt='1' and gh.brxz=@brxz
+and (@kw='' or gh.xm like @like or gh.mzh=@kw or gh.blh=@kw) order by js.CreateTime desc",
+                SettDb.P("@org", org), SettDb.P("@brxz", brxz), SettDb.P("@kw", kw), SettDb.P("@like", "%" + kw + "%"));
+            return ResponseBaseOld.Ok(list);
+        }
+        private ResponseBaseOld MzjsRecords(string org, ParaData para)
+        {
+            var kw = S(para, "keyword") ?? S(para, "xm") ?? S(para, "fph") ?? "";
+            var list = Q(@"select top 50 jsnm,ghnm,patid,xm,blh,brxz,jslx,zje,zlfy,zffy,jzfy,xjzf,xjzffs,fph,fpdm,jszt,CreatorCode,CreateTime
+from mz_js with(nolock) where OrganizeId=@org and zt='1'
+and (@kw='' or xm like @like or fph=@kw or cast(jsnm as varchar)=@kw) order by CreateTime desc,jsnm desc",
+                SettDb.P("@org", org), SettDb.P("@kw", kw), SettDb.P("@like", "%" + kw + "%"));
+            return ResponseBaseOld.Ok(list);
+        }
+        private ResponseBaseOld PrintMxData(string org, ParaData para)
+        {
+            int jsnm;
+            if (!int.TryParse(S(para, "jsnm"), out jsnm)) return ResponseBaseOld.Fail("Thiếu jsnm");
+            var head = Q(@"select jsnm,xm,blh,brxz,zje,xjzf,fph,fpdm,jszt,CreateTime from mz_js with(nolock)
+where OrganizeId=@org and zt='1' and jsnm=@jsnm", SettDb.P("@org", org), SettDb.P("@jsnm", jsnm));
+            if (head.Count == 0) return ResponseBaseOld.Fail("Không tìm thấy quyết toán jsnm=" + jsnm);
+            var mx = Q(@"select jsmxnm,mxnm,cf_mxnm,sl,jslx,jyje,jyfwje from mz_jsmx with(nolock)
+where OrganizeId=@org and zt='1' and jsnm=@jsnm order by jsmxnm", SettDb.P("@org", org), SettDb.P("@jsnm", jsnm));
+            var fpdy = Q(@"select dybh,fph,xfph,zje,jsrq,dyfs,CreatorCode,CreateTime from mz_fpdy with(nolock)
+where OrganizeId=@org and zt='1' and jsnm=@jsnm order by dybh", SettDb.P("@org", org), SettDb.P("@jsnm", jsnm));
+            return ResponseBaseOld.Ok(new { settlement = head[0], details = mx, printLog = fpdy });
+        }
+        private ResponseBaseOld CheckPrintInfo(string org, ParaData para)
+        {
+            var fph = S(para, "fph") ?? S(para, "keyword") ?? "";
+            var list = Q(@"select top 50 dybh,jsnm,fph,xfph,zje,jsrq,dyfs,CreatorCode,CreateTime
+from mz_fpdy with(nolock) where OrganizeId=@org and zt='1' and (@fph='' or fph=@fph or xfph=@fph)
+order by CreateTime desc", SettDb.P("@org", org), SettDb.P("@fph", fph));
+            return ResponseBaseOld.Ok(list);
+        }
+        private ResponseBaseOld QueryForJs(string org, ParaData para)
+        {
+            // Đăng ký chưa quyết toán (ghzt<>'2', chưa có mz_js hiệu lực jszt=1)
+            var kw = S(para, "keyword") ?? S(para, "xm") ?? S(para, "mzh") ?? "";
+            var list = Q(@"select top 50 gh.ghnm,gh.mzh,gh.xm,gh.blh,gh.ks,gh.ys,gh.brxz,gh.ghf,gh.zlf,gh.ghzt,gh.ghrq
+from mz_gh gh with(nolock) where gh.OrganizeId=@org and gh.zt='1' and gh.ghzt<>'2'
+and not exists (select 1 from mz_js js with(nolock) where js.ghnm=gh.ghnm and js.OrganizeId=gh.OrganizeId and js.zt='1' and js.jszt=1)
+and (@kw='' or gh.xm like @like or gh.mzh=@kw or gh.blh=@kw) order by gh.ghrq desc",
+                SettDb.P("@org", org), SettDb.P("@kw", kw), SettDb.P("@like", "%" + kw + "%"));
+            return ResponseBaseOld.Ok(list);
+        }
+        private ResponseBaseOld DenyRegList(string org, ParaData para)
+        {
+            var kw = S(para, "keyword") ?? S(para, "xm") ?? S(para, "mzh") ?? "";
+            var list = Q(@"select top 50 ghnm,mzh,xm,blh,ks,ys,brxz,ghzt,ghrq,LastModifierCode,LastModifyTime
+from mz_gh with(nolock) where OrganizeId=@org and zt='1' and ghzt='2'
+and (@kw='' or xm like @like or mzh=@kw or blh=@kw) order by ghrq desc",
+                SettDb.P("@org", org), SettDb.P("@kw", kw), SettDb.P("@like", "%" + kw + "%"));
+            return ResponseBaseOld.Ok(list);
+        }
+        private ResponseBaseOld ZyAccount(string org, ParaData para)
+        {
+            var zyh = S(para, "zyh") ?? S(para, "keyword") ?? "";
+            var zhxz = S(para, "zhxz") ?? "";
+            var list = Q(@"select top 50 Id,zhCode,zyh,patid,zhye,zhxz,memo,CreatorCode,CreateTime
+from zy_zh with(nolock) where OrganizeId=@org and zt='1'
+and (@zyh='' or zyh=@zyh) and (@zhxz='' or cast(zhxz as varchar)=@zhxz) order by CreateTime desc",
+                SettDb.P("@org", org), SettDb.P("@zyh", zyh), SettDb.P("@zhxz", zhxz));
+            return ResponseBaseOld.Ok(list);
+        }
+        private ResponseBaseOld ZyZhLedger(string org, ParaData para)
+        {
+            var zh = S(para, "zh") ?? S(para, "zhCode") ?? "";
+            var list = Q(@"select top 100 Id,zhCode,zyh,szje,zhye,pzh,szxz,xjzffs,CreatorCode,CreateTime
+from zy_zhszjl with(nolock) where OrganizeId=@org and zt='1' and (@zh='' or zhCode=@zh)
+order by CreateTime desc", SettDb.P("@org", org), SettDb.P("@zh", zh));
+            return ResponseBaseOld.Ok(list);
+        }
+        private ResponseBaseOld HospRefundPat(string org, ParaData para)
+        {
+            var zyh = S(para, "zyh"); if (zyh == null) return ResponseBaseOld.Fail("Thiếu zyh");
+            var list = Q(@"select syxh,zyh,patid,xm,xb,blh,kh,brxz,zybz,ks,bq,cw,ryrq,cyrq,ys
+from zy_brjbxx with(nolock) where OrganizeId=@org and zt='1' and zyh=@zyh",
+                SettDb.P("@org", org), SettDb.P("@zyh", zyh));
+            return list.Count > 0 ? ResponseBaseOld.Ok(list[0]) : ResponseBaseOld.Fail("Không tìm thấy hồ sơ nội trú zyh=" + zyh);
+        }
+        private ResponseBaseOld HospRefundQuery(string org, ParaData para)
+        {
+            var zyh = S(para, "zyh"); if (zyh == null) return ResponseBaseOld.Fail("Thiếu zyh (HOSP_ZYH_IS_EMPTY như gốc)");
+            var xmmc = S(para, "xmmc") ?? S(para, "keyword") ?? "";
+            var xm = Q(@"select top 100 jfbbh,zyh,sfxm,dl,ys,ks,cw,dj,sl,tdrq,yzzt,zt
+from zy_xmjfb with(nolock) where OrganizeId=@org and zt='1' and zyh=@zyh
+and (@kw='' or sfxm like @like) order by jfbbh",
+                SettDb.P("@org", org), SettDb.P("@zyh", zyh), SettDb.P("@kw", xmmc), SettDb.P("@like", "%" + xmmc + "%"));
+            var yp = Q(@"select top 100 jfbbh,zyh,yp,dl,ys,ks,cw,dj,sl,tdrq,yzzt,zt
+from zy_ypjfb with(nolock) where OrganizeId=@org and zt='1' and zyh=@zyh
+and (@kw='' or yp like @like) order by jfbbh",
+                SettDb.P("@org", org), SettDb.P("@zyh", zyh), SettDb.P("@kw", xmmc), SettDb.P("@like", "%" + xmmc + "%"));
+            return ResponseBaseOld.Ok(new { items = xm, medicines = yp });
+        }
+        private ResponseBaseOld HospRefundDetail(string org, ParaData para)
+        {
+            var zyh = S(para, "zyh"); if (zyh == null) return ResponseBaseOld.Fail("Thiếu zyh");
+            var sfxm = S(para, "sfxm") ?? "";
+            var isSfxm = S(para, "is_sfxm") ?? "1";
+            var sql = isSfxm == "0"
+                ? @"select jfbbh,zyh,yp code,dl,dj,sl,tdrq,CreatorCode,CreateTime from zy_ypjfb with(nolock)
+where OrganizeId=@org and zt='1' and zyh=@zyh and (@code='' or yp=@code) order by jfbbh"
+                : @"select jfbbh,zyh,sfxm code,dl,dj,sl,tdrq,CreatorCode,CreateTime from zy_xmjfb with(nolock)
+where OrganizeId=@org and zt='1' and zyh=@zyh and (@code='' or sfxm=@code) order by jfbbh";
+            return ResponseBaseOld.Ok(Q(sql, SettDb.P("@org", org), SettDb.P("@zyh", zyh), SettDb.P("@code", sfxm)));
+        }
+        private ResponseBaseOld HospRefundSave(string org, string user, ParaData para)
+        {
+            // Hoàn phí chi tiết nội trú: tạo dòng đảo ngược (sl âm, cxzyjfbbh trỏ
+            // dòng gốc) như SaveReturnZyxm/Zyyp gốc; guard refundNum<=sl gốc,
+            // không sửa/xóa dòng gốc. Đảo ngược probe bằng zt='0' dòng đảo.
+            int jfbbh; int refundNum;
+            if (!int.TryParse(S(para, "cxzyjfbbh") ?? S(para, "jfbbh"), out jfbbh)) return ResponseBaseOld.Fail("Thiếu cxzyjfbbh");
+            if (!int.TryParse(S(para, "refundNum") ?? S(para, "sl"), out refundNum) || refundNum <= 0) return ResponseBaseOld.Fail("refundNum phải > 0");
+            var isSfxm = S(para, "is_sfxm") ?? "1";
+            var table = isSfxm == "0" ? "zy_ypjfb" : "zy_xmjfb";
+            var src = Q("select top 1 * from " + table + " with(nolock) where OrganizeId=@org and zt='1' and jfbbh=@id",
+                SettDb.P("@org", org), SettDb.P("@id", jfbbh));
+            if (src.Count == 0) return ResponseBaseOld.Fail("Không tìm thấy dòng phí jfbbh=" + jfbbh);
+            decimal srcSl = 0; decimal.TryParse(Convert.ToString(src[0]["sl"]), out srcSl);
+            if (refundNum > srcSl) return ResponseBaseOld.Fail("Số lượng hoàn vượt số lượng gốc (" + srcSl + ")");
+            var already = Q("select isnull(sum(-sl),0) v from " + table + " with(nolock) where OrganizeId=@org and zt='1' and cxzyjfbbh=@id",
+                SettDb.P("@org", org), SettDb.P("@id", jfbbh));
+            decimal done = 0; decimal.TryParse(Convert.ToString(already[0]["v"]), out done);
+            if (done + refundNum > srcSl) return ResponseBaseOld.Fail("Đã hoàn " + done + ", hoàn thêm vượt số lượng gốc");
+            using (var conn = _db.OpenSett())
+            using (var tx = conn.BeginTransaction())
+            {
+                try
+                {
+                    var newId = SettDb.GetNewId(conn, tx, table);
+                    // Copy dòng gốc qua SELECT INTO-style insert: liệt kê cột chung
+                    // hai bảng; cột riêng để mặc định NULL.
+                    var cols = isSfxm == "0"
+                        ? "jfbbh,OrganizeId,zyh,yzwym,zxid,mxid,tdrq,yp,yfdm,bzdm,dl,ts,cls,zlff,ycqh,yl,yldw,ysmc,ys,ksmc,ks,cw,dj,fwfdj,sl,jfdw,jmje,jmbl,zfbl,zfxz,lyyf,pyry,pyrq,fyry,fyrq,zxks,yzxz,yzzt,cxry,cxrq,cxzyjfbbh,price,lb,ybbm,zltime,bdzxid,CreatorCode,CreateTime,px,bq,zt,jzjhmxId,kflb,zzfbz"
+                        : "jfbbh,OrganizeId,zyh,yzwym,zxid,mxid,tdrq,sfxm,dl,ys,ks,cw,dj,fwfdj,sl,jfdw,jmje,jmbl,zfbl,zfxz,ssbz,ssry,ssrq,zxks,yzxz,yzzt,cxry,cxtdrq,cxzyjfbbh,price,lb,ybbm,zltime,bdzxid,clzhxmbh,CreatorCode,CreateTime,px,bq,zt,jzjhmxId,ysmc,ksmc,kflb,ttbz,duration,zzll,zzfbz";
+                    var sel = string.Join(",", System.Linq.Enumerable.Select(cols.Split(','), col =>
+                        col == "jfbbh" ? "@newId" : col == "sl" ? "-@refundNum" : col == "cxzyjfbbh" ? "@id"
+                        : col == "CreatorCode" ? "@user" : col == "CreateTime" ? "getdate()" : col));
+                    using (var cmd = new SqlCommand("insert into " + table + " (" + cols + ") select " + sel
+                        + " from " + table + " where OrganizeId=@org and zt='1' and jfbbh=@id", conn, tx))
+                    {
+                        cmd.Parameters.Add(SettDb.P("@newId", newId));
+                        cmd.Parameters.Add(SettDb.P("@refundNum", refundNum));
+                        cmd.Parameters.Add(SettDb.P("@id", jfbbh));
+                        cmd.Parameters.Add(SettDb.P("@user", user));
+                        cmd.Parameters.Add(SettDb.P("@org", org));
+                        if (cmd.ExecuteNonQuery() == 0) { tx.Rollback(); return ResponseBaseOld.Fail("Không tạo được dòng hoàn phí"); }
+                    }
+                    tx.Commit();
+                    return ResponseBaseOld.Ok(new { jfbbh = newId, cxzyjfbbh = jfbbh, refundNum = refundNum, is_sfxm = isSfxm }, "Đã hoàn phí (dòng đảo ngược)");
+                }
+                catch { tx.Rollback(); throw; }
+            }
+        }
+        private ResponseBaseOld ZySettlePage(string org, ParaData para, bool zfOnly)
+        {
+            var page = Page(para); var rows = Rows(para);
+            var kw = S(para, "keyword") ?? S(para, "zyh") ?? "";
+            var where = "js.OrganizeId=@org and js.zt='1'" + (zfOnly ? " and js.brxz='0'" : "")
+                + " and (@kw='' or js.zyh=@kw or cast(js.jsnm as varchar)=@kw or js.fph=@kw)";
+            var ps = new List<SqlParameter> { SettDb.P("@org", org), SettDb.P("@kw", kw) };
+            var total = Q("select count(*) c from zy_js js with(nolock) where " + where, ps.ToArray());
+            ps.Add(SettDb.P("@off", (page - 1) * rows)); ps.Add(SettDb.P("@rows", rows));
+            var list = Q(@"select js.jsnm,js.zyh,js.brxz,js.zyts,js.zje,js.zlfy,js.zffy,js.jzfy,js.xjzf,js.xjzffs,js.fph,js.fpdm,js.jszt,js.jsxz,js.CreatorCode,js.CreateTime
+from zy_js js with(nolock) where " + where + " order by js.CreateTime desc,js.jsnm desc offset @off rows fetch next @rows rows only", ps.ToArray());
+            return ResponseBaseOld.Ok(Grid(list, page, rows, Convert.ToInt32(total[0]["c"])));
+        }
+        private ResponseBaseOld ZySettleItems(string org, ParaData para)
+        {
+            var zyh = S(para, "zyh"); if (zyh == null) return ResponseBaseOld.Fail("Thiếu zyh");
+            var xm = Q(@"select jfbbh,sfxm code,dl,dj,sl,tdrq,ks,ys from zy_xmjfb with(nolock)
+where OrganizeId=@org and zt='1' and zyh=@zyh order by jfbbh", SettDb.P("@org", org), SettDb.P("@zyh", zyh));
+            var yp = Q(@"select jfbbh,yp code,dl,dj,sl,tdrq,ks,ys from zy_ypjfb with(nolock)
+where OrganizeId=@org and zt='1' and zyh=@zyh order by jfbbh", SettDb.P("@org", org), SettDb.P("@zyh", zyh));
+            return ResponseBaseOld.Ok(new { items = xm, medicines = yp });
+        }
+        private ResponseBaseOld UpdateSettInvoiceNo(string org, string user, ParaData para)
+        {
+            int jsnm; if (!int.TryParse(S(para, "jsnm"), out jsnm)) return ResponseBaseOld.Fail("Thiếu jsnm");
+            if (!para.Has("fph")) return ResponseBaseOld.Fail("Thiếu fph mới"); var fph = S(para, "fph") ?? "";
+            var table = (S(para, "mzzybz") ?? "zy") == "mz" ? "mz_js" : "zy_js";
+            var n = Exec("update " + table + " set fph=@fph,LastModifierCode=@user,LastModifyTime=getdate() where OrganizeId=@org and zt='1' and jsnm=@jsnm",
+                SettDb.P("@fph", fph), SettDb.P("@user", user), SettDb.P("@org", org), SettDb.P("@jsnm", jsnm));
+            return n > 0 ? ResponseBaseOld.Ok(new { jsnm = jsnm, fph = fph, updated = n }, "Đã cập nhật số hóa đơn quyết toán")
+                         : ResponseBaseOld.Fail("Không tìm thấy quyết toán jsnm=" + jsnm);
+        }
+        private ResponseBaseOld OutBookList(string org, ParaData para)
+        {
+            var kw = S(para, "keyword") ?? S(para, "xm") ?? S(para, "mzh") ?? "";
+            var list = Q(@"select top 50 BookId,yyzt,ScheduId,patid,xm,xb,lxdh,kh,ks,ys,OutDate,RegType,Period,QueueNo,RegFee,PayFee,mzh,ghrq,CreatorCode,CreateTime
+from mz_gh_book with(nolock) where OrganizeId=@org and zt='1'
+and (@kw='' or xm like @like or mzh=@kw or kh=@kw) order by OutDate desc,CreateTime desc",
+                SettDb.P("@org", org), SettDb.P("@kw", kw), SettDb.P("@like", "%" + kw + "%"));
+            return ResponseBaseOld.Ok(list);
+        }
+        private ResponseBaseOld OutBookArrange(string org, ParaData para)
+        {
+            var kw = S(para, "keyword") ?? S(para, "ks") ?? S(para, "ys") ?? "";
+            var list = Q(@"select top 50 ghpbId,ks,ys,zhl,ghzb,ghlx,zlxm,mjzbz,pbdesc,CreatorCode,CreateTime
+from mz_ghpb_config with(nolock) where OrganizeId=@org and zt='1'
+and (@kw='' or ks=@kw or ys=@kw or pbdesc like @like) order by ghpbId",
+                SettDb.P("@org", org), SettDb.P("@kw", kw), SettDb.P("@like", "%" + kw + "%"));
+            return ResponseBaseOld.Ok(list);
+        }
+        private ResponseBaseOld OutBookDateInfo(string org, ParaData para)
+        {
+            var ghpbId = S(para, "ghpbId") ?? "";
+            var list = Q(@"select top 100 Id,ghpbId,Weekdd,Weekddname,Period,TotalNum,IsBook,timeslot
+from mz_ghpb_date with(nolock) where OrganizeId=@org and zt='1' and (@id='' or cast(ghpbId as varchar)=@id)
+order by ghpbId,Weekdd,Period", SettDb.P("@org", org), SettDb.P("@id", ghpbId));
+            return ResponseBaseOld.Ok(list);
+        }
+        private ResponseBaseOld OrderList158(string org, ParaData para)
+        {
+            var kw = S(para, "keyword") ?? S(para, "OrderNo") ?? S(para, "CardNo") ?? "";
+            var list = Q(@"select top 50 Id,OrderNo,OrderType,CardNo,VisitNo,OrderStu,OrderAmt,PayFee,PayWay,PayLsh,PayTime,patid,CreatorCode,CreateTime
+from order_info with(nolock) where OrganizeId=@org and zt='1'
+and (@kw='' or OrderNo=@kw or CardNo=@kw or VisitNo=@kw) order by CreateTime desc",
+                SettDb.P("@org", org), SettDb.P("@kw", kw));
+            return ResponseBaseOld.Ok(list);
+        }
+
+        // ---- SystemManage select / misc dot-158 ----
+        private ResponseBaseOld CatalogList158(string org, ParaData para, string catalog)
+        {
+            var kw = S(para, "keyword") ?? "";
+            var sql = catalog == "brxz"
+                ? "select top 100 brxz code,brxzmc name,py from xt_brxz with(nolock) where OrganizeId=@org and zt='1' and (@kw='' or brxzmc like @like or brxz=@kw) order by px,brxz"
+                : "select top 100 dlCode code,dlmc name,py,mzzybz from " + BaseT("xt_sfdl") + " with(nolock) where OrganizeId=@org and zt='1' and (@kw='' or dlmc like @like or dlCode=@kw) order by px,dlCode";
+            return ResponseBaseOld.Ok(Q(sql, SettDb.P("@org", org), SettDb.P("@kw", kw), SettDb.P("@like", "%" + kw + "%")));
+        }
+        private ResponseBaseOld ChargeItemSelect(string org, ParaData para, bool withMedicine)
+        {
+            var kw = S(para, "keyword") ?? S(para, "dlCode") ?? "";
+            var dl = S(para, "dlCode") ?? "";
+            var items = Q(@"select top 50 sfxmCode code,sfxmmc name,sfdlCode,dw,dj,py,zxks from " + BaseT("xt_sfxm") + @" with(nolock)
+where OrganizeId=@org and zt='1' and (@dl='' or sfdlCode=@dl)
+and (@kw='' or sfxmmc like @like or sfxmCode=@kw) order by sfxmCode",
+                SettDb.P("@org", org), SettDb.P("@dl", dl), SettDb.P("@kw", kw), SettDb.P("@like", "%" + kw + "%"));
+            if (!withMedicine) return ResponseBaseOld.Ok(items);
+            var meds = Q(@"select top 50 ypCode code,ypmc name,dlCode,lsj dj,py from " + BaseT("xt_yp") + @" with(nolock)
+where OrganizeId=@org and zt='1' and (@kw='' or ypmc like @like or ypCode=@kw) order by ypCode",
+                SettDb.P("@org", org), SettDb.P("@kw", kw), SettDb.P("@like", "%" + kw + "%"));
+            return ResponseBaseOld.Ok(new { items = items, medicines = meds });
+        }
+        private ResponseBaseOld ChargeItemTree(string org, ParaData para)
+        {
+            var list = Q(@"select dlCode code,dlmc name,py,mzzybz,
+(select count(*) from " + BaseT("xt_sfxm") + @" x with(nolock) where x.OrganizeId=@org and x.zt='1' and x.sfdlCode=d.dlCode) itemCount
+from " + BaseT("xt_sfdl") + @" d with(nolock) where d.OrganizeId=@org and d.zt='1' order by d.px,d.dlCode",
+                SettDb.P("@org", org));
+            return ResponseBaseOld.Ok(list);
+        }
+        private ResponseBaseOld MedicineSelect(string org, ParaData para)
+        {
+            var kw = S(para, "keyword") ?? S(para, "keywrod") ?? "";
+            var list = Q(@"select top 50 ypCode code,ypmc name,dlCode,lsj dj,py from " + BaseT("xt_yp") + @" with(nolock)
+where OrganizeId=@org and zt='1' and (@kw='' or ypmc like @like or ypCode=@kw) order by ypCode",
+                SettDb.P("@org", org), SettDb.P("@kw", kw), SettDb.P("@like", "%" + kw + "%"));
+            return ResponseBaseOld.Ok(list);
+        }
+        private ResponseBaseOld MedicineClassList(string org, ParaData para)
+        {
+            var list = Q(@"select dlCode,count(*) soThuoc from " + BaseT("xt_yp") + @" with(nolock)
+where OrganizeId=@org and zt='1' group by dlCode order by soThuoc desc", SettDb.P("@org", org));
+            return ResponseBaseOld.Ok(list);
+        }
+        private ResponseBaseOld DeptTree(string org, ParaData para)
+        {
+            var kw = S(para, "keyword") ?? "";
+            var list = Q(@"select top 100 Id,ParentId,Code,Name,py,mzzybz,px from " + BaseT("Sys_Department") + @" with(nolock)
+where OrganizeId=@org and zt='1' and (@kw='' or Name like @like or Code=@kw) order by px,Code",
+                SettDb.P("@org", org), SettDb.P("@kw", kw), SettDb.P("@like", "%" + kw + "%"));
+            return ResponseBaseOld.Ok(list);
+        }
+        private ResponseBaseOld WardList(string org, ParaData para)
+        {
+            var list = Q(@"select bqId,bqCode,bqmc,py,hsz_gh,kzr_gh from " + BaseT("xt_bq") + @" with(nolock)
+where OrganizeId=@org and zt='1' order by px,bqCode", SettDb.P("@org", org));
+            return ResponseBaseOld.Ok(list);
+        }
+        private ResponseBaseOld StaffList158(string org, ParaData para)
+        {
+            var kw = S(para, "keyword") ?? S(para, "ks") ?? "";
+            var list = Q(@"select top 100 Id,gh,Name,py,DepartmentCode,zc,Gender,MobilePhone,px from " + BaseT("Sys_Staff") + @" with(nolock)
+where OrganizeId=@org and zt='1' and (@kw='' or Name like @like or gh=@kw or DepartmentCode=@kw) order by px,gh",
+                SettDb.P("@org", org), SettDb.P("@kw", kw), SettDb.P("@like", "%" + kw + "%"));
+            return ResponseBaseOld.Ok(list);
+        }
+        private ResponseBaseOld OrganizeList(string org, ParaData para)
+        {
+            var list = Q(@"select Id,ParentId,TopOrganizeId,Name,Code,ShortName,CategoryCode,px from " + BaseT("Sys_Organize") + @" with(nolock)
+where zt='1' and (Id=@org or TopOrganizeId=@org or ParentId=@org) order by px,Code", SettDb.P("@org", org));
+            return ResponseBaseOld.Ok(list);
+        }
+        private ResponseBaseOld ModuleOrganizes(string org, ParaData para)
+        {
+            var moduleId = S(para, "moduleId") ?? S(para, "keyValue") ?? "";
+            var list = Q(@"select top 100 Id,Name,Code,OrganizeId,AppId,px from Sys_Module with(nolock)
+where zt='1' and (@id='' or Id=@id) and (OrganizeId=@org or OrganizeId is null) order by px,Name",
+                SettDb.P("@org", org), SettDb.P("@id", moduleId));
+            return ResponseBaseOld.Ok(list);
+        }
+        private ResponseBaseOld ItemsDetailByCode(string org, ParaData para)
+        {
+            var code = S(para, "itemCode") ?? S(para, "code") ?? S(para, "enCode") ?? "";
+            var list = Q(@"select top 100 d.Id,d.ItemId,d.Name,d.Code,d.Description,d.px from " + BaseT("Sys_ItemsDetail") + @" d with(nolock)
+left join " + BaseT("Sys_Items") + @" i with(nolock) on i.Id=d.ItemId and i.zt='1'
+where d.zt='1' and (d.OrganizeId=@org or d.OrganizeId is null)
+and (@code='' or i.Code=@code or d.ItemId=@code) order by d.px,d.Code",
+                SettDb.P("@org", org), SettDb.P("@code", code));
+            return ResponseBaseOld.Ok(list);
+        }
+        private ResponseBaseOld UsagesList(string org, ParaData para)
+        {
+            // GetYF gốc: cách dùng thuốc — Sys_ItemsDetail nhóm YF/usage nếu có,
+            // không thì trả distinct yfCode từ xt_yp thật.
+            var list = Q(@"select distinct yfCode code from " + BaseT("xt_yp") + @" with(nolock)
+where OrganizeId=@org and zt='1' and yfCode is not null and yfCode<>'' order by yfCode", SettDb.P("@org", org));
+            return ResponseBaseOld.Ok(list);
+        }
+        private ResponseBaseOld SysNowDate()
+        {
+            var list = Q("select getdate() nowDate, convert(varchar(10),getdate(),120) today");
+            return ResponseBaseOld.Ok(list[0]);
+        }
+        private ResponseBaseOld BarCode158(string org, ParaData para)
+        {
+            var code = S(para, "mzh") ?? S(para, "zyh") ?? S(para, "blh") ?? S(para, "keyword");
+            if (code == null) return ResponseBaseOld.Fail("Thiếu mzh/zyh/blh để tạo mã vạch");
+            var found = Q(@"select
+(select count(*) from mz_gh with(nolock) where OrganizeId=@org and zt='1' and (mzh=@code or blh=@code)) mzCount,
+(select count(*) from zy_brjbxx with(nolock) where OrganizeId=@org and zt='1' and (zyh=@code or blh=@code)) zyCount",
+                SettDb.P("@org", org), SettDb.P("@code", code));
+            return ResponseBaseOld.Ok(new { code = code, format = "CODE128", mzCount = found[0]["mzCount"], zyCount = found[0]["zyCount"] },
+                "Payload mã vạch CODE128 (render phía client, gốc chỉ có View ví dụ)");
+        }
+        private ResponseBaseOld PrintData158(string org, ParaData para)
+        {
+            var kw = S(para, "keyword") ?? S(para, "fph") ?? "";
+            var list = Q(@"select top 50 dybh,jsnm,fph,xfph,zje,jsrq,dyfs,CreatorCode,CreateTime
+from mz_fpdy with(nolock) where OrganizeId=@org and zt='1' and (@kw='' or fph=@kw or xfph=@kw)
+order by CreateTime desc", SettDb.P("@org", org), SettDb.P("@kw", kw));
+            return ResponseBaseOld.Ok(list);
+        }
+        private ResponseBaseOld ReportList158(ParaData para)
+        {
+            var kw = S(para, "keyword") ?? "";
+            var list = Q(@"select top 100 ReportID,SystemCode,SystemName,ReportCode,ReportName,ReportType,DirectoryFlag
+from " + BaseT("Sys_Report") + @" with(nolock) where zt='1'
+and (@kw='' or ReportName like @like or ReportCode=@kw) order by SystemCode,ReportCode",
+                SettDb.P("@kw", kw), SettDb.P("@like", "%" + kw + "%"));
+            return ResponseBaseOld.Ok(list);
+        }
+        private ResponseBaseOld SignetList(string org, ParaData para)
+        {
+            var list = Q(@"select top 50 Id,StaffId,ImageName,ImageTpye,ImageUrl,CreatorCode,CreateTime
+from " + BaseT("Sys_StaffSignature") + @" with(nolock) where OrganizeId=@org and zt='1' order by CreateTime desc",
+                SettDb.P("@org", org));
+            return ResponseBaseOld.Ok(list);
+        }
+        private ResponseBaseOld ServerStatus158(string org)
+        {
+            // Chỉ đọc trạng thái DB Sett của chính API này; không chạm prod/cổng khác.
+            var list = Q(@"select @@SERVERNAME serverName, db_name() databaseName, getdate() serverTime,
+(select count(*) from mz_gh with(nolock) where OrganizeId=@org and zt='1') mzGh,
+(select count(*) from zy_brjbxx with(nolock) where OrganizeId=@org and zt='1') zyBr,
+(select count(*) from Sys_Log with(nolock)) sysLog", SettDb.P("@org", org));
+            return ResponseBaseOld.Ok(list[0]);
+        }
+        private ResponseBaseOld TherapistAdviceSave(string org, string user, ParaData para)
+        {
+            // Gốc SaveData(mxList, delRowIds,...): delRowIds xóa mềm, còn lại upsert zls_zljy.
+            var del = S(para, "delRowIds") ?? S(para, "delIds");
+            if (del != null)
+            {
+                var ids = del.Trim('[', ']', '"').Split(new[] { ',', '"' }, StringSplitOptions.RemoveEmptyEntries);
+                var n = 0;
+                foreach (var id in ids)
+                    n += Exec("update zls_zljy set zt='0',LastModifierCode=@user,LastModifyTime=getdate() where OrganizeId=@org and zt='1' and jyId=@id",
+                        SettDb.P("@user", user), SettDb.P("@org", org), SettDb.P("@id", id.Trim()));
+                return ResponseBaseOld.Ok(new { deleted = n }, "Đã xóa gợi ý điều trị (mềm)");
+            }
+            return Generic158(org, user, para, "zljy", "submit");
+        }
+        private ResponseBaseOld TherapistAdviceInfo(string org, ParaData para)
+        {
+            var mzzyh = S(para, "mzzyh") ?? S(para, "keyword") ?? "";
+            var brlx = S(para, "brlx") ?? "";
+            var list = Q(@"select top 100 jyId,blh,brlx,mzzyh,itemCode,mczll,sl,pc,zxksdm,bz,zhbz,bw,ts,kflb,CreatorCode,CreateTime
+from zls_zljy with(nolock) where OrganizeId=@org and zt='1'
+and (@mzzyh='' or mzzyh=@mzzyh or blh=@mzzyh) and (@brlx='' or brlx=@brlx) order by CreateTime desc",
+                SettDb.P("@org", org), SettDb.P("@mzzyh", mzzyh), SettDb.P("@brlx", brlx));
+            return ResponseBaseOld.Ok(list);
+        }
+        private ResponseBaseOld UserTree158(string org, ParaData para)
+        {
+            var kw = S(para, "keyword") ?? "";
+            var list = Q(@"select top 100 u.Id,u.Account,u.LanguageType,u.px,u.CreateTime,
+s.gh,s.Name staffName,s.DepartmentCode from " + BaseT("Sys_User") + @" u with(nolock)
+left join " + BaseT("Sys_Staff") + @" s with(nolock) on s.gh=u.Account and s.OrganizeId=@org and s.zt='1'
+where u.zt='1' and (@kw='' or u.Account like @like or s.Name like @like) order by u.px,u.Account",
+                SettDb.P("@org", org), SettDb.P("@kw", kw), SettDb.P("@like", "%" + kw + "%"));
+            return ResponseBaseOld.Ok(list);
+        }
+        private ResponseBaseOld UserDetail158(string org, ParaData para, string user)
+        {
+            var account = S(para, "account") ?? S(para, "Account") ?? user;
+            var list = Q(@"select u.Id,u.Account,u.LanguageType,u.CreateTime,s.gh,s.Name staffName,s.DepartmentCode,s.zc,s.MobilePhone,s.Email
+from " + BaseT("Sys_User") + @" u with(nolock)
+left join " + BaseT("Sys_Staff") + @" s with(nolock) on s.gh=u.Account and s.OrganizeId=@org and s.zt='1'
+where u.zt='1' and u.Account=@account", SettDb.P("@org", org), SettDb.P("@account", account));
+            return list.Count > 0 ? ResponseBaseOld.Ok(list[0]) : ResponseBaseOld.Fail("Không tìm thấy người dùng Account=" + account);
+        }
+        private ResponseBaseOld UserRoles158(string org, ParaData para, string user)
+        {
+            var account = S(para, "account") ?? S(para, "Account") ?? user;
+            var list = Q(@"select ur.Id,ur.UserId,ur.RoleId,r.Name roleName,r.Code roleCode
+from " + BaseT("Sys_UserRole") + @" ur with(nolock)
+inner join " + BaseT("Sys_User") + @" u with(nolock) on u.Id=ur.UserId and u.zt='1'
+left join " + BaseT("Sys_Role") + @" r with(nolock) on r.Id=ur.RoleId and r.zt='1'
+where ur.zt='1' and u.Account=@account order by r.Name", SettDb.P("@account", account));
+            return ResponseBaseOld.Ok(list);
+        }
+        private ResponseBaseOld PermissionTree158(string org, ParaData para)
+        {
+            var roleId = S(para, "roleId") ?? S(para, "RoleId") ?? "";
+            var modules = Q(@"select top 200 m.Id,m.ParentId,m.Name,m.Code,m.UrlAddress,m.px,
+case when ra.Id is null then 0 else 1 end authorized
+from Sys_Module m with(nolock)
+left join " + BaseT("Sys_RoleAuthorize") + @" ra with(nolock) on ra.ItemId=m.Id and ra.RoleId=@roleId and ra.zt='1'
+where m.zt='1' and (m.OrganizeId=@org or m.OrganizeId is null) order by m.px,m.Name",
+                SettDb.P("@org", org), SettDb.P("@roleId", roleId));
+            var buttons = Q(@"select top 200 b.Id,b.ModuleId,b.Name,b.Code,b.UrlAddress,b.px,
+case when ra.Id is null then 0 else 1 end authorized
+from Sys_ModuleButton b with(nolock)
+left join " + BaseT("Sys_RoleAuthorize") + @" ra with(nolock) on ra.ItemId=b.Id and ra.RoleId=@roleId and ra.zt='1'
+where b.zt='1' order by b.ModuleId,b.px", SettDb.P("@roleId", roleId));
+            return ResponseBaseOld.Ok(new { modules = modules, buttons = buttons });
+        }
+        private ResponseBaseOld RoleForm158(string org, ParaData para)
+        {
+            var id = S(para, "Id") ?? S(para, "id") ?? S(para, "keyValue") ?? "";
+            var list = Q(@"select top 1 Id,Name,Code,Description,px,CreatorCode,CreateTime from " + BaseT("Sys_Role") + @" with(nolock)
+where OrganizeId=@org and zt='1' and (@id='' or Id=@id or Code=@id) order by px,Name",
+                SettDb.P("@org", org), SettDb.P("@id", id));
+            return ResponseBaseOld.Ok(list);
+        }
+        private ResponseBaseOld SubmitRoleUser(string org, string user, ParaData para)
+        {
+            // Gán/gỡ vai trò: mode=remove xóa mềm, mặc định thêm nếu chưa có.
+            // Guard: không gỡ vai trò Administrator của chính operator.
+            var account = S(para, "account") ?? S(para, "Account") ?? S(para, "userId") ?? S(para, "UserId");
+            var roleId = S(para, "roleId") ?? S(para, "RoleId") ?? S(para, "roleCode");
+            if (account == null || roleId == null) return ResponseBaseOld.Fail("Thiếu account/roleId");
+            var u = Q("select top 1 Id,Account from " + BaseT("Sys_User") + " with(nolock) where zt='1' and (Account=@a or Id=@a)",
+                SettDb.P("@a", account));
+            if (u.Count == 0) return ResponseBaseOld.Fail("Không tìm thấy người dùng " + account);
+            var r = Q("select top 1 Id,Name,Code from " + BaseT("Sys_Role") + " with(nolock) where zt='1' and (Id=@r or Code=@r) and (OrganizeId=@org or OrganizeId is null)",
+                SettDb.P("@r", roleId), SettDb.P("@org", org));
+            if (r.Count == 0) return ResponseBaseOld.Fail("Không tìm thấy vai trò " + roleId);
+            var userId = Convert.ToString(u[0]["Id"]); var rid = Convert.ToString(r[0]["Id"]);
+            if ((S(para, "mode") ?? "") == "remove")
+            {
+                if (Convert.ToString(u[0]["Account"]) == user && Convert.ToString(r[0]["Code"]) == "Administrator")
+                    return ResponseBaseOld.Fail("Không gỡ vai trò Administrator của chính mình");
+                var n = Exec("update " + BaseT("Sys_UserRole") + " set zt='0',LastModifierCode=@user,LastModifyTime=getdate() where zt='1' and UserId=@uid and RoleId=@rid",
+                    SettDb.P("@user", user), SettDb.P("@uid", userId), SettDb.P("@rid", rid));
+                return n > 0 ? ResponseBaseOld.Ok(new { account = account, roleId = rid, removed = n }, "Đã gỡ vai trò")
+                             : ResponseBaseOld.Fail("Người dùng chưa có vai trò này");
+            }
+            var exist = Q("select count(*) c from " + BaseT("Sys_UserRole") + " with(nolock) where zt='1' and UserId=@uid and RoleId=@rid",
+                SettDb.P("@uid", userId), SettDb.P("@rid", rid));
+            if (Convert.ToInt32(exist[0]["c"]) > 0) return ResponseBaseOld.Ok(new { account = account, roleId = rid, existed = 1 }, "Vai trò đã được gán");
+            var newId = Guid.NewGuid().ToString();
+            Exec("insert into " + BaseT("Sys_UserRole") + " (Id,UserId,RoleId,px,CreateTime,CreatorCode,zt) values (@id,@uid,@rid,0,getdate(),@user,'1')",
+                SettDb.P("@id", newId), SettDb.P("@uid", userId), SettDb.P("@rid", rid), SettDb.P("@user", user));
+            return ResponseBaseOld.Ok(new { id = newId, account = account, roleId = rid }, "Đã gán vai trò");
         }
 
     }

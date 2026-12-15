@@ -30,6 +30,14 @@ export default async function Page() {
         { title: 'Hủy quyết toán ra viện (DoCancel)', action: 'DischargeSettle_DoCancel', submitLabel: 'Hủy quyết toán', confirm: 'Hủy quyết toán nội trú này?',
           fields: [{ name: 'expectedjsnm', label: 'jsnm quyết toán', type: 'number' }],
           columns: [{ key: 'cancelJsnm', label: 'jsnm hủy' }, { key: 'cxjsnm', label: 'jsnm gốc' }, { key: 'zyh', label: 'Số nội trú' }, { key: 'zje', label: 'Số tiền' }] },
+              // dot-158 phần 5: Settlement nội trú đọc + cập nhật số hóa đơn
+        { title: 'Danh sách quyết toán nội trú (Settlement)', action: 'SettlementHosp_GetPaginationSettlementList', autoLoad: true,
+          fields: [{ name: 'keyword', label: 'zyh/jsnm/số HĐ' }],
+          columns: [{ key: 'jsnm', label: 'QT' }, { key: 'zyh', label: 'Mã NV' }, { key: 'zje', label: 'Tổng tiền' }, { key: 'xjzf', label: 'Tiền mặt' }, { key: 'fph', label: 'Hóa đơn' }, { key: 'jszt', label: 'Trạng thái' }] },
+        { title: 'Cập nhật số hóa đơn quyết toán', action: 'SettlementHosp_UpdateSettInvoiceNo',
+          fields: [{ name: 'jsnm', label: 'Mã QT (jsnm)', type: 'number' }, { name: 'fph', label: 'Số hóa đơn mới' }, { name: 'mzzybz', label: 'zy=nội trú, mz=ngoại trú' }],
+          columns: [{ key: 'jsnm', label: 'QT' }, { key: 'fph', label: 'Hóa đơn' }, { key: 'updated', label: 'Đã cập nhật' }],
+          submitLabel: 'Cập nhật', confirm: 'Cập nhật số hóa đơn quyết toán?' },
       ]} />
     </Shell>
   );
