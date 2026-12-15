@@ -20,8 +20,8 @@ export default async function SettingsPage() {
       <BlockedPanel
         kind="BLOCKED-NO-API"
         title="Chưa tải được cấu hình hệ thống"
-        endpoint="POST api/Default/Query — MRQC.API (http://127.0.0.1:5320, đang dừng)"
-        unlock="Chạy lại MRQC.API 5320 (đang dừng theo lệnh RAM) + token MRQC.API. Lưu ý: DB demo có 0 dòng Sys_Config nên khi mở khóa mà trả danh sách rỗng là đúng, không phải lỗi."
+        endpoint="POST api/Default/Query — MRQC.API (http://127.0.0.1:5320, đang chạy; chưa có endpoint Sys_Config)"
+        unlock="Nối endpoint cấu hình vào MRQC.API 5320 (đang chạy). Lưu ý: DB demo có 0 dòng Sys_Config nên khi mở khóa mà trả danh sách rỗng là đúng, không phải lỗi."
       />
     </Shell>
   );

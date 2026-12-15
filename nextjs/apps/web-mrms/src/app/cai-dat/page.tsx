@@ -13,12 +13,12 @@ export default async function Page() {
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Cài đặt hệ thống</h1>
-      <p className="mt-1 text-sm text-slate-600">Cài đặt hệ thống (Sys_Config qua MRMS.API Default/Query). MRMS.API 5332 đang dừng nên chưa đọc được.</p>
+      <p className="mt-1 text-sm text-slate-600">Cài đặt hệ thống (Sys_Config qua MRMS.API Default/Query). MRMS.API 5332 đã chạy nhưng trang này chưa nối endpoint cấu hình.</p>
       <BlockedPanel
         kind="BLOCKED-NO-API"
         title="Cài đặt hệ thống chưa kết nối được"
         endpoint="POST api/Default/Query (port 5332)"
-        unlock="Chạy lại MRMS.API 5332 (đang dừng theo lệnh RAM) + token MRMS.API."
+        unlock="Nối endpoint cấu hình vào MRMS.API 5332 (đang chạy)."
       />
 
     </Shell>

@@ -31,7 +31,7 @@ export default async function AboutPage() {
         <h2 className="text-lg font-semibold text-slate-900">Lưu ý về dữ liệu</h2>
         <p className="mt-2 text-sm text-slate-700">
           Trang này là trang tĩnh, không hiển thị số liệu quản trị. Các danh sách quản trị cần JWT BaseAPI
-          (credential app nội bộ đang chờ user quyết) hoặc endpoint API mới — xem từng trang để biết trạng thái chặn thật.
+          (chưa nối token dịch vụ ở trang này) hoặc endpoint API mới — xem từng trang để biết trạng thái chặn thật.
         </p>
       </section>
     </Shell>
