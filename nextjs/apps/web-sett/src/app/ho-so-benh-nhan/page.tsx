@@ -24,6 +24,12 @@ export default async function Page() {
         { title: 'Cấp thẻ mới', action: 'HospiterRes_SubmitCard',
           fields: [{ name: 'patid', label: 'Mã BN (patid)' }, { name: 'CardNo', label: 'Số thẻ' }, { name: 'CardTypeName', label: 'Loại thẻ', defaultValue: 'The kham' }],
           columns: [{ key: 'CardNo', label: 'Số thẻ' }, { key: 'patid', label: 'Mã BN' }], submitLabel: 'Cấp thẻ', confirm: 'Cấp thẻ cho bệnh nhân?' },
+        { title: 'Hồ sơ bệnh án lưu trữ (SysPatientMedicalRecord)', action: 'SysPatientMedicalRecord_GetTreeGridJson', autoLoad: true,
+          fields: [{ name: 'blh', label: 'Mã hồ sơ (blh)' }],
+          columns: [{ key: 'blh', label: 'Mã hồ sơ' }, { key: 'rq', label: 'Ngày' }, { key: 'bz', label: 'Ghi chú' }, { key: 'soDinhKem', label: 'Đính kèm' }], rowAction: { label: 'Xóa hồ sơ', action: 'SysPatientMedicalRecord_DeleteForm', paramKey: 'Id', rowKey: 'Id', confirm: 'Xóa mềm hồ sơ bệnh án này?' } },
+        { title: 'Lưu metadata hồ sơ bệnh án', action: 'SysPatientMedicalRecord_SubmitForm',
+          fields: [{ name: 'blh', label: 'Mã hồ sơ (blh)' }, { name: 'bz', label: 'Ghi chú' }, { name: 'attachName', label: 'Tên đính kèm' }, { name: 'attachPath', label: 'Đường dẫn đính kèm' }],
+          columns: [{ key: 'blh', label: 'Mã hồ sơ' }], submitLabel: 'Lưu hồ sơ', confirm: 'Lưu metadata hồ sơ? (upload file chưa qua parity)' },
       ]} />
     </Shell>
   );

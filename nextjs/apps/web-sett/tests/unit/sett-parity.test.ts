@@ -2,9 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { SETT_PARITY_ACTIONS, sanitizeParityParams } from '@/lib/sett-parity';
 
 describe('sett parity allowlist (dot-154+155+156)', () => {
-  it('có đúng 98 action, không trùng', () => {
-    expect(SETT_PARITY_ACTIONS).toHaveLength(98);
-    expect(new Set(SETT_PARITY_ACTIONS).size).toBe(98);
+  it('có đúng 149 action, không trùng', () => {
+    expect(SETT_PARITY_ACTIONS).toHaveLength(149);
+    expect(new Set(SETT_PARITY_ACTIONS).size).toBe(149);
   });
   it('gồm các luồng chính đăng ký/thu ngân/nhập viện/tạm ứng/quyết toán', () => {
     for (const a of [
