@@ -215,3 +215,17 @@ export function publicInpatientBaseInfo(row: InpatientBaseInfo): Omit<InpatientB
   void _cardno;
   return rest;
 }
+
+/** dot-148: gọi domain gốc CIS qua CisController.Invoke (token svc-nextjs, envelope gốc). */
+export async function invokeCis(service: string, method: string, args: Record<string, unknown>): Promise<unknown> {
+  const token = await getCisToken();
+  const res = await fetch(`${cisApiUrl()}/api/Cis/Invoke`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ Token: token, TokenType: CIS_TOKEN_TYPE, Timestamp: formatCisTimestamp(), Service: service, Method: method, Args: args }),
+    cache: 'no-store',
+  });
+  const json = (await res.json()) as { code?: number; sub_msg?: string; data?: unknown };
+  if (json.code !== 10000) throw new Error(json.sub_msg || `CIS.API code ${json.code}`);
+  return json.data;
+}

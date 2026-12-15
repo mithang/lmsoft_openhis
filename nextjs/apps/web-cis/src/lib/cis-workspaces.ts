@@ -1,0 +1,55 @@
+/**
+ * dot-148 CIS parity: map trang Next.js → method domain gốc của controller .NET
+ * tương ứng (đối chiếu inventory 2026-12-15). Trang gọi BFF /api/cis/invoke →
+ * CIS.API CisController.Invoke → đúng domain service gốc, dữ liệu thật.
+ * Field giữ đúng tên tham số gốc.
+ */
+export interface CisField { name: string; label: string; type?: 'date' }
+export interface CisWorkspaceConfig {
+  service: string;
+  method: string;
+  fields: CisField[];
+  note: string;
+}
+
+const kw: CisField = { name: 'keyword', label: 'Từ khóa (keyword)' };
+const mzh: CisField = { name: 'mzh', label: 'Số khám bệnh (mzh)' };
+const zyh: CisField = { name: 'zyh', label: 'Số nhập viện (zyh)' };
+const xm: CisField = { name: 'xm', label: 'Họ tên (xm)' };
+const kssj: CisField = { name: 'kssj', label: 'Từ ngày (kssj)', type: 'date' };
+const jssj: CisField = { name: 'jssj', label: 'Đến ngày (jssj)', type: 'date' };
+
+export const CIS_WORKSPACES: Record<string, CisWorkspaceConfig> = {
+  'bao-cao': { service: 'IReportDmnService', method: 'ReportList', fields: [kw], note: 'ReportController.ReportList gốc' },
+  'benh-an-goc': { service: 'IInpatientPatientDmnService', method: 'GetInPatSearchPaginationList', fields: [zyh, xm], note: 'OrginalController — danh sách bệnh nhân nội trú gốc' },
+  'chi-dinh-phau-thuat': { service: 'IOperationDmnService', method: 'GetOperationPatSearchList', fields: [], note: 'OperationController.GetOperatPatSearchList gốc' },
+  'chi-dinh-xet-nghiem': { service: 'IMedicalRecordDmnService', method: 'GetJcDtxdmc', fields: [mzh], note: 'ApplyController/MedicalRecord chỉ định xét nghiệm gốc' },
+  'chi-dinh': { service: 'IDoctorserviceDmnService', method: 'GetTodayValidService', fields: [zyh], note: 'DoctorsAdviceController y lệnh còn hiệu lực gốc' },
+  'chuan-bi-thuoc': { service: 'IPrepareMedicineApp', method: 'GetLossProfitReasonListByType', fields: [kssj, jssj], note: 'PrepareMedicineController gốc' },
+  'di-ung': { service: 'IAllergyManageDmnService', method: 'GetPatientGmxxList', fields: [kw], note: 'AllergyController.GetPatientGmxxListJson gốc' },
+  'dieu-duong-ngoai-tru': { service: 'IOutpatientNurseDmnServise', method: 'skintesfrom', fields: [kw, kssj, jssj], note: 'OutpatientNurseController.Skintestquery gốc' },
+  'don-thuoc-dien-tu': { service: 'IElectronicPrescriptionDmnService', method: 'GetGridJson', fields: [xm, kssj, jssj], note: 'ElectronicPrescriptionController.GetGridJson gốc' },
+  'don-thuoc': { service: 'IPrescriptionDmnService', method: 'getdzcfnrxs', fields: [{ name: 'cfh', label: 'Số đơn thuốc (cfh)' }], note: 'PrescriptionController nội dung đơn gốc' },
+  'duyet-y-lenh': { service: 'IOrderAuditDmnService', method: 'GetWardTree', fields: [], note: 'OrderAuditController cây khu bệnh gốc' },
+  'hang-doi': { service: 'IQueueDmnService', method: 'GetQueue', fields: [kw], note: 'QueueInfoController.GetQueueInfo gốc' },
+  'he-thong': { service: 'ISysUserDmnService', method: 'GetStaffListByOrg', fields: [], note: 'SysUser/SysRoleController danh sách nhân viên gốc' },
+  'hoi-chan': { service: 'IClinicDmnService', method: 'GetClinicApplyGridJson', fields: [xm, kssj, jssj], note: 'ClinicMetting/ClinicApply gốc' },
+  'in-an': { service: 'IExceReportPrintDmnService', method: 'GetPatTree', fields: [kw], note: 'ExceReportPrint/TreatmentPrint gốc' },
+  'kho-khoa': { service: 'IWZsldDmnService', method: 'GetProductStorage', fields: [kw], note: 'DepartmentSuppliesController tồn kho khoa gốc' },
+  'lich-hen-phong-kham': { service: 'IClinicDmnService', method: 'GetClinicApplyGridJson', fields: [xm, kssj, jssj], note: 'ClinicApplyController gốc' },
+  'mau-benh-an': { service: 'IMRecordTemplateDmnService', method: 'SelectTemplateList', fields: [], note: 'MRecordTemplateController.GetTreeList gốc' },
+  'mau-chi-dinh': { service: 'IInspectionTemplateDmnService', method: 'GetTemplateListByType', fields: [], note: 'InspectionTemplate/DoctorServiceTemplate gốc' },
+  'mau-don-thuoc': { service: 'IPresTemplateDmnService', method: 'SelectCfTemplateList', fields: [kw], note: 'PresTemplateController.GetTreeList gốc' },
+  'nghiep-vu-chinh': { service: 'ITreatmentDmnService', method: 'GetPatientVisitList', fields: [xm], note: 'MainBusiness/PatientList lượt khám gốc' },
+  'nhap-vien': { service: 'IInpatientPatientDmnService', method: 'GetInPatSearchPaginationList', fields: [zyh, xm], note: 'EntryRegistrationController.GetPatList gốc' },
+  'sinh-hieu': { service: 'IInpatientVitalSignsRepo', method: 'GetPaginationList', fields: [zyh, kssj, jssj], note: 'InpatientVitalSignsController.GetGridJson gốc' },
+  'thuc-hien-y-lenh': { service: 'IOrderExecutionDmnService', method: 'GetWardTree', fields: [], note: 'OrderExecutionController cây khu bệnh gốc' },
+  'tra-cuu-ngoai-tru': { service: 'IOutpatientQueryDmnService', method: 'GetOutpatientDetailGridJson', fields: [kssj, jssj], note: 'OutpatientQueryController gốc' },
+  'tra-thuoc-noi-tru': { service: 'IInpatientMedReturnDmnService', method: 'GetPatTree', fields: [kw], note: 'InpatientMedReturnController gốc' },
+  'truyen-dich': { service: 'IMzsyypxxDmnService', method: 'SelectKhAndXm', fields: [mzh, kssj, jssj], note: 'InfusionController danh sách truyền dịch gốc' },
+  'tu-dien-phu': { service: 'IAuxiliaryDictionaryRepo', method: 'GetListByOrg', fields: [], note: 'AuxiliaryDictionary/UsageLinkage/BodyParts gốc' },
+  'tu-van-benh-nhan': { service: 'IOutpatientConsultDmnService', method: 'SelectConsultList', fields: [kw], note: 'OutpatientConsultController gốc' },
+  'tu-van-dinh-duong': { service: 'IInpatientDietBaseRepo', method: 'GetGridList', fields: [kw], note: 'DietaryAdviceController (NurseManage) gốc' },
+  'danh-sach-benh-nhan': { service: 'ITreatmentDmnService', method: 'GetPatientVisitList', fields: [xm], note: 'PatientListController.SelectPatientVisitList gốc' },
+  'kham-benh': { service: 'ITreatmentDmnService', method: 'GetPatientVisitList', fields: [xm], note: 'MedicalRecordController lượt khám gốc' },
+};
