@@ -25,6 +25,9 @@ namespace Newtouch.EMR.Domain.IRepository
         IList<SysConfigEntity> GetList(string keyword, string organizeId);
         SysConfigEntity GetForm(string keyValue);
         void SubmitForm(SysConfigEntity entity, string keyValue);
+        /// <summary>dot-162: cập nhật Value theo Code+OrganizeId+zt='1'
+        /// (mirror MRMS dot-160 / Sett SystemManage_SubmitConfig); trả số dòng.</summary>
+        int UpdateValue(string code, string organizeId, string value, string userCode);
     }
 
     public interface ISysUserRoleRepo : IRepositoryBase<SysUserRoleEntity>

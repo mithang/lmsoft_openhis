@@ -89,12 +89,12 @@ export default async function DashboardPage({ searchParams }: PageProps) {
   const blockedCount = gated.filter((g) => g.status === 'rejected').length;
 
   const qcModules: { href: string; name: string; desc: string; status: string }[] = [
-    { href: '/ho-so', name: 'Danh sách hồ sơ chờ QC', desc: 'Trung tâm kiểm soát chất lượng — danh sách bệnh nhân, cây văn bản, chẩn đoán, y lệnh.', status: 'BLOCKED-JWT' },
-    { href: '/ho-so/cham-diem', name: 'Chấm điểm QC', desc: 'Chấm điểm hồ sơ theo hạng mục kiểm soát, lưu điểm vào DB MRQC.', status: 'BLOCKED-NO-API' },
-    { href: '/don-xin', name: 'Đơn xin bệnh án', desc: 'Danh sách đơn xin bệnh án EMR và phê duyệt.', status: 'BLOCKED-NO-API / JWT' },
-    { href: '/tin-nhan', name: 'Tin nhắn QC', desc: 'Gửi phản hồi thiếu sót cho bác sĩ điều trị, tra cứu tin nhắn đã gửi.', status: 'BLOCKED-JWT' },
-    { href: '/hang-muc', name: 'Hạng mục QC', desc: 'Bảo trì cây loại mẫu bệnh án và hạng mục chấm điểm.', status: 'BLOCKED-NO-API' },
-    { href: '/nguoi-dung', name: 'Người dùng', desc: 'Người dùng hệ thống, vai trò, thông tin cá nhân.', status: 'BLOCKED-JWT' },
+    { href: '/ho-so', name: 'Danh sách hồ sơ chờ QC', desc: 'Trung tâm kiểm soát chất lượng — danh sách bệnh nhân, cây văn bản, chẩn đoán, y lệnh.', status: 'DỮ LIỆU THẬT' },
+    { href: '/ho-so/cham-diem', name: 'Chấm điểm QC', desc: 'Chấm điểm hồ sơ theo hạng mục kiểm soát, lưu điểm vào DB MRQC.', status: 'DỮ LIỆU THẬT + GHI THẬT' },
+    { href: '/don-xin', name: 'Đơn xin bệnh án', desc: 'Danh sách đơn xin bệnh án EMR và phê duyệt.', status: 'DỮ LIỆU THẬT + GHI THẬT' },
+    { href: '/tin-nhan', name: 'Tin nhắn QC', desc: 'Gửi phản hồi thiếu sót cho bác sĩ điều trị, tra cứu tin nhắn đã gửi.', status: 'DỮ LIỆU THẬT + GHI THẬT' },
+    { href: '/hang-muc', name: 'Hạng mục QC', desc: 'Bảo trì cây loại mẫu bệnh án và hạng mục chấm điểm.', status: 'DỮ LIỆU THẬT + GHI THẬT' },
+    { href: '/nguoi-dung', name: 'Người dùng', desc: 'Người dùng hệ thống, vai trò, thông tin cá nhân.', status: 'DỮ LIỆU THẬT' },
   ];
 
   return (
@@ -130,7 +130,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
       </div>
 
       <section aria-label="Mô-đun kiểm soát chất lượng" className="mb-6">
-        <AppCard title="Mô-đun kiểm soát chất lượng" subtitle="Luồng chuẩn: danh sách hồ sơ → chấm điểm → phản hồi → thống kê. Chưa có số liệu thật trong P1 hạn chế — bấm vào từng mô-đun để xem lý do chặn.">
+        <AppCard title="Mô-đun kiểm soát chất lượng" subtitle="Luồng chuẩn: danh sách hồ sơ → chấm điểm → phản hồi → thống kê. Dữ liệu/ghi thật qua Manage 8016 + MRQC.API (dot-143); xem trước toàn văn vẫn chặn ở trang Xem trước hồ sơ.">
           <ul className="divide-y divide-slate-100">
             {qcModules.map((m) => (
               <li key={m.href} className="flex flex-wrap items-start justify-between gap-2 py-3">
@@ -140,7 +140,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
                   </Link>
                   <p className="text-sm text-slate-600">{m.desc}</p>
                 </div>
-                <span className="rounded-full bg-red-100 px-2 py-1 text-xs font-semibold text-red-800">{m.status}</span>
+                <span className={`rounded-full px-2 py-1 text-xs font-semibold ${m.status.startsWith('DỮ LIỆU THẬT') ? 'bg-teal-100 text-teal-800' : 'bg-red-100 text-red-800'}`}>{m.status}</span>
               </li>
             ))}
           </ul>

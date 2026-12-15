@@ -44,7 +44,7 @@ test.describe('EMR — login qua BFF', () => {
     await expect(page.getByTestId('connection-status')).toContainText(/Kết nối được|Chưa kết nối được/);
     // Dữ liệu thật: bảng cách dùng thuốc có dòng (AllowAnonymous).
     await expect(page.getByRole('table', { name: 'Danh sách cách dùng thuốc' })).toBeVisible();
-    // Bảng bệnh án hôm nay: khung chart review có mặt, không bệnh án giả.
+    // Bảng bệnh án hôm nay (dot-162): bệnh nhân thật GetPatList hoặc ErrorState khi lỗi.
     await expect(page.getByRole('heading', { name: 'Bảng bệnh án hôm nay' })).toBeVisible();
   });
 });
@@ -82,11 +82,8 @@ test.describe('EMR — shell + trạng thái chặn (đã login)', () => {
       { href: '/bao-cao', heading: /Báo cáo bệnh án/, kind: 'BLOCKED-NO-API' },
       { href: '/mau-benh-an', heading: /Mẫu bệnh án/, kind: 'HARD-BAN' },
       { href: '/danh-muc', heading: /Danh mục dùng chung/, kind: 'BLOCKED-NO-API' },
-      { href: '/cau-hinh', heading: /Cấu hình hệ thống/, kind: 'BLOCKED-NO-API' },
       { href: '/nguoi-dung', heading: /Người dùng hệ thống/, kind: 'BLOCKED-JWT' },
-      { href: '/vai-tro', heading: /Vai trò/, kind: 'BLOCKED-JWT' },
-      { href: '/module', heading: /Module hệ thống/, kind: 'BLOCKED-JWT' },
-      { href: '/nhat-ky', heading: /Nhật ký hệ thống/, kind: 'BLOCKED-NO-API' },
+      // dot-162: /cau-hinh, /vai-tro, /module, /nhat-ky đã nối thật — không còn blocked-panel.
     ];
     for (const s of shells) {
       await page.goto(s.href);

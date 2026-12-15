@@ -8,11 +8,13 @@
  * báo cáo BASY, phân công mẫu) nên các mục BLOCKED-NO-API tương ứng đã gỡ.
  * dot-160: phí/BHYT chi tiết đã có EMR.API GetPatientFeeDetail/
  * GetPatientInsuranceFee nên gỡ emr-fee khỏi blocked.
+ * dot-162: cấu hình EMR (Default/SysConfig*), SysStaff (GetStaffList),
+ * nhật ký (ssoadmin GetSysLogGridJson), print-data YzPreView
+ * (GetPrintCqyz/Lsyz/GetInpatInfo/GetPrintHljl) và điểm QC
+ * (Manage MRQCScore/GetMrqcScore) đã nối thật nên gỡ khỏi blocked.
  * Còn chặn thật:
  * - BLOCKED-JWT: menu/tổ chức/khoa/người dùng/thông tin người dùng qua
- *   BaseAPI 7001 cần JWT.
- * - BLOCKED-NO-API: phần MRQC ngoài, cấu hình EMR,
- *   SysStaff đầy đủ, nhật ký EMR, YzPreView nội bộ — chưa có endpoint.
+ *   BaseAPI 7001 cần JWT (trang chủ/module đã nối JWT dịch vụ dot-160).
  * - HARD-BAN: Home/Default (biểu đồ random vendor), Blys/toCS (ghi file máy
  *   chủ), soạn mẫu + DCSoft DCWriter (Windows-only; editor web cơ bản ở
  *   /ghi-chep/soan-thao thay phần soạn văn bản, không tương đương DCWriter).
@@ -64,41 +66,6 @@ export const BLOCKED_INTEGRATIONS: BlockedIntegration[] = [
     endpoint: 'POST api/login/GetUserInfo + BuildLoginStatusOpr',
     kind: 'BLOCKED-JWT',
     unlock: 'Cần JWT BaseAPI: user quyết credential app nội bộ + chạy lại AuthCenter (8015/8016).',
-  },
-  {
-    id: 'emr-mrqc',
-    name: 'Thêm hồ sơ vào QC / điểm QC (dịch vụ MRQC ngoài)',
-    endpoint: 'EMR Web MrqcAdd / GetMrqcScore — gọi sang hệ MRQC ngoài, không thuộc contract EMR.API dot-145',
-    kind: 'BLOCKED-NO-API',
-    unlock: 'Thêm endpoint MrqcAdd/GetMrqcScore vào EMR.API hoặc nối trực tiếp MRQC.API; phần EMR (chọn bệnh nhân + CommitRecord) đã nối ở trang này.',
-  },
-  {
-    id: 'emr-orders',
-    name: 'Xem trước y lệnh nội bộ YzPreView (DCWriter)',
-    endpoint: 'EMR Web YzPreView + MoreHandleDCWriterServicePage — bản xem qua DCWriter Windows-only',
-    kind: 'BLOCKED-NO-API',
-    unlock: 'Y lệnh/LIS/PACS đã nối thật ở /ghi-chep/y-lenh (GetAdvice/GetLisData/GetPacsData); bản xem trước YzPreView qua DCWriter không mở được trên web hiện đại.',
-  },
-  {
-    id: 'emr-config',
-    name: 'Cấu hình hệ thống EMR',
-    endpoint: 'DB EMR nội bộ — Sys_Config trong Newtouch_EMR (chỉ EMR Web 5235 đọc được)',
-    kind: 'BLOCKED-NO-API',
-    unlock: 'Thêm endpoint cấu hình vào EMR.API 5335 (contract dot-145 chưa gồm Sys_Config).',
-  },
-  {
-    id: 'emr-staff',
-    name: 'Nhân viên (hồ sơ SysStaff đầy đủ, chọn nhân viên ký bệnh án)',
-    endpoint: 'DB EMR nội bộ — SysStaff (chỉ EMR Web 5235 đọc được)',
-    kind: 'BLOCKED-NO-API',
-    unlock: 'Thêm endpoint nhân viên vào EMR.API 5335; danh sách bác sĩ/nhân viên theo chức vụ đã xem được ở /nhan-vien.',
-  },
-  {
-    id: 'emr-log',
-    name: 'Nhật ký hệ thống EMR',
-    endpoint: 'DB EMR nội bộ — SysLog (chỉ EMR Web 5235 đọc được)',
-    kind: 'BLOCKED-NO-API',
-    unlock: 'Thêm endpoint nhật ký vào EMR.API 5335 (contract dot-145 chưa gồm SysLog).',
   },
   {
     id: 'emr-template',

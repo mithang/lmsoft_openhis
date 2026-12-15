@@ -71,6 +71,11 @@ namespace Newtouch.EMR.API.Controllers
         private readonly IMrbasyzdRepo _mrbasyzdRepo;
         private readonly IHljlDataRepo _hljlDataRepo;
         private readonly IBlmbqxkzRepo _blmbqxkzRepo;
+        // dot-162: ISysStaffRepo của EMR (SysOrgInterfaces, đọc Sys_Staff
+        // BaseDb) — namespace đầy đủ để không trùng ISysStaffRepo của
+        // Base Infra (Newtouch.HIS.Domain.IRepository) mà Program.cs
+        // đăng ký riêng cho Auth/GetTokenbyProxy.
+        private readonly Newtouch.EMR.Domain.IRepository.ISysStaffRepo _sysStaffRepo;
 
         public EmrController(IConnectionMultiplexer redis, IConfiguration config,
             IZybrjbxxDmnService zybrjbxxDmnService, IZybrjbxxRepo zybrjbxxRepo,
@@ -88,7 +93,8 @@ namespace Newtouch.EMR.API.Controllers
             IBlysRepo blysRepo, IOutpatientDmnService outpatientDmnService,
             IMRHomePageDmnService mrHomePageDmnService, IMrbasyRepo mrbasyRepo,
             IMrbasyzdRepo mrbasyzdRepo, IHljlDataRepo hljlDataRepo,
-            IBlmbqxkzRepo blmbqxkzRepo) : base(redis)
+            IBlmbqxkzRepo blmbqxkzRepo,
+            Newtouch.EMR.Domain.IRepository.ISysStaffRepo sysStaffRepo) : base(redis)
         {
             _config = config;
             _zybrjbxxDmnService = zybrjbxxDmnService;
@@ -114,6 +120,7 @@ namespace Newtouch.EMR.API.Controllers
             _mrbasyzdRepo = mrbasyzdRepo;
             _hljlDataRepo = hljlDataRepo;
             _blmbqxkzRepo = blmbqxkzRepo;
+            _sysStaffRepo = sysStaffRepo;
         }
 
         #region Helpers

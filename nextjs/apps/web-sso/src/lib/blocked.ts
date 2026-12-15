@@ -3,6 +3,8 @@
  * Nguồn: ROUTE-INVENTORY.md. UI dùng các hàm thuần này để hiển thị lý do chặn
  * nhất quán; trạng thái LIVE (401 thật hay chưa) do BFF /api/connection-status
  * probe trực tiếp khi tải trang.
+ * dot-162: /sso-index đã nối menu thật GetMenuList + ứng dụng GetRegAppList
+ * nên gỡ app-menu khỏi blocked.
  */
 
 export type BlockKind = 'BLOCKED-JWT' | 'BLOCKED-NO-API' | 'HARD-BAN';
@@ -23,13 +25,6 @@ export const BLOCKED_INTEGRATIONS: BlockedIntegration[] = [
     endpoint: 'POST api/system/GetMenuList',
     kind: 'BLOCKED-JWT',
     unlock: 'Đã nối JWT dịch vụ His.NextJS qua AuthCenter (dot-160); nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.',
-  },
-  {
-    id: 'app-menu',
-    name: 'Menu theo ứng dụng (cổng chọn app)',
-    endpoint: 'POST api/system/GetAppMenuList + GetMenuListbyAppId',
-    kind: 'BLOCKED-JWT',
-    unlock: 'Cần JWT BaseAPI: user quyết credential app nội bộ + chạy lại AuthCenter (8015/8016).',
   },
   {
     id: 'orgs',

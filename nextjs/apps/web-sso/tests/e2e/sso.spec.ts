@@ -77,7 +77,7 @@ test.describe('SSO — shell + trạng thái chặn (đã login)', () => {
   test('điều hướng các trang shell đều hiển thị trạng thái chặn đúng', async ({ page }) => {
     const shells: { href: string; heading: RegExp; kind: string }[] = [
       { href: '/workspace', heading: /Bàn làm việc/, kind: 'BLOCKED-NO-API' },
-      { href: '/sso-index', heading: /Cổng SSO \(giao diện cũ\)/, kind: 'BLOCKED-JWT' },
+      // dot-162: /sso-index đã nối menu + ứng dụng thật — không còn blocked-panel.
       { href: '/quan-tri/menu', heading: /Quản trị menu hệ thống/, kind: 'BLOCKED-NO-API' },
       { href: '/quan-tri/vai-tro', heading: /Vai trò hệ thống/, kind: 'BLOCKED-NO-API' },
       // /quan-tri/nguoi-dung KHÔNG còn trong list chặn: đã mở khóa ở dot-63

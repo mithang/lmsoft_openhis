@@ -13,6 +13,8 @@ using NewtouchHIS.Base.Domain.Organize;
 using NewtouchHIS.Base.Domain.ValueObjects;
 using NewtouchHIS.Lib.Base;
 using NewtouchHIS.Lib.Base.Model;
+using NewtouchHIS.Lib.DataBaseSvr;
+using SqlSugar;
 using static NewtouchHIS.Lib.Base.BaseEnum;
 
 namespace HIS.BaseAPI.Controllers
@@ -734,6 +736,69 @@ namespace HIS.BaseAPI.Controllers
         }
 
         #endregion
+
+        #region SysLog (SystemManage/SysLog grid gốc)
+
+        /// <summary>
+        /// dot-162: lưới nhật ký hệ thống Sys_Log (BaseDb) — cột lưới gốc
+        /// Id/Date/Account/NickName/ModuleName/Type/IPAddress/Description,
+        /// sort Date desc, keyword lọc Account, phân trang {rows,total,
+        /// page,records} như GetRoleGridJson. Auth JWT toàn cục như mọi
+        /// endpoint ssoadmin.
+        ///
+        /// SCHEMA THẬT (verify qua code entity): Sys_Log KHÔNG có cột
+        /// OrganizeId — entity SysUserLoginLog (Center Base.Domain) khai
+        /// OrganizeId nhưng SysUserVDmnService ghi rõ insert cả entity sẽ
+        /// lỗi "Invalid column name 'OrganizeId'"; cột tổ chức thật là
+        /// TopOrganizeId (SysLogEntity Base.Infrastructure cũng chỉ có
+        /// TopOrganizeId). Vì vậy select cột tường minh (không OrganizeId)
+        /// và lọc TopOrganizeId = tổ chức session (Data.topOrganizeId do
+        /// BFF điền, fallback envelope OrganizeId — BFF đặt cả hai bằng
+        /// topOrganizeId của session). Thiếu org -> FAIL rõ, không trả
+        /// log toàn hệ thống.
+        /// </summary>
+        [HttpPost, Route("GetSysLogGridJson")]
+        public async Task<BusResult<SysLogGridResult>> GetSysLogGridJson(Request<SsoAdminQuery> request)
+        {
+            var q = request.Data ?? new SsoAdminQuery();
+            var topOrgId = !string.IsNullOrWhiteSpace(q.topOrganizeId) ? q.topOrganizeId.Trim()
+                : request.OrganizeId?.Trim();
+            if (string.IsNullOrWhiteSpace(topOrgId))
+            {
+                return Fail<SysLogGridResult>("Thiếu Id tổ chức cấp cao nhất (TopOrganizeId) của phiên đăng nhập");
+            }
+            var page = q.page.HasValue && q.page.Value > 0 ? q.page.Value : 1;
+            var rows = q.rows.HasValue && q.rows.Value > 0 ? Math.Min(q.rows.Value, 100) : 20;
+            var kw = (q.keyword ?? "").Trim();
+            // Escape ký tự đặc biệt LIKE để keyword là chuỗi thường.
+            var like = "%" + kw.Replace("[", "[[]").Replace("%", "[%]").Replace("_", "[_]") + "%";
+            var db = SqlSugarDbContext.Db.GetConnection("BaseDb");
+            const string where = "where TopOrganizeId=@topOrg and (@kw='' or Account like @like)";
+            var records = await db.Ado.GetIntAsync(
+                $"select count(1) from Sys_Log with(nolock) {where}",
+                new SugarParameter("@topOrg", topOrgId),
+                new SugarParameter("@kw", kw),
+                new SugarParameter("@like", like));
+            var list = await db.Ado.SqlQueryAsync<SysLogRow>(
+                $@"select Id,TopOrganizeId,Date,Account,NickName,Type,IPAddress,ModuleName,Result,Description,CreateTime
+from Sys_Log with(nolock) {where}
+order by Date desc, CreateTime desc
+offset @offset rows fetch next @rows rows only",
+                new SugarParameter("@topOrg", topOrgId),
+                new SugarParameter("@kw", kw),
+                new SugarParameter("@like", like),
+                new SugarParameter("@offset", (page - 1) * rows),
+                new SugarParameter("@rows", rows));
+            return Ok(new SysLogGridResult
+            {
+                rows = list ?? new List<SysLogRow>(),
+                records = records,
+                page = page,
+                total = (int)Math.Ceiling(records / (double)rows),
+            });
+        }
+
+        #endregion
     }
 
     /// <summary>Tham số chung endpoint ssoadmin — danh tính do BFF điền từ session.</summary>
@@ -810,6 +875,30 @@ namespace HIS.BaseAPI.Controllers
     public class RoleGridResult
     {
         public List<SysRoleEntity>? rows { get; set; }
+        public int total { get; set; }
+        public int? page { get; set; }
+        public int records { get; set; }
+    }
+
+    /// <summary>dot-162: 1 dòng Sys_Log (cột thật, không OrganizeId).</summary>
+    public class SysLogRow
+    {
+        public string? Id { get; set; }
+        public string? TopOrganizeId { get; set; }
+        public DateTime? Date { get; set; }
+        public string? Account { get; set; }
+        public string? NickName { get; set; }
+        public string? Type { get; set; }
+        public string? IPAddress { get; set; }
+        public string? ModuleName { get; set; }
+        public bool? Result { get; set; }
+        public string? Description { get; set; }
+        public DateTime CreateTime { get; set; }
+    }
+
+    public class SysLogGridResult
+    {
+        public List<SysLogRow>? rows { get; set; }
         public int total { get; set; }
         public int? page { get; set; }
         public int records { get; set; }

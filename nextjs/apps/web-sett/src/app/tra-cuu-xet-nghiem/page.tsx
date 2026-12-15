@@ -13,7 +13,7 @@ export const dynamic = 'force-dynamic';
  * 2026-12-12: demo KHÔNG có báo cáo xét nghiệm nào, mzh 2410120860003 / kh
  * 10000 ngoại + nội trú đều 40004 "Không tìm thấy báo cáo xét nghiệm" — 0
  * dòng là kết quả đúng, trang hiển thị trạng thái rỗng thật, không bịa dòng).
- * Endpoint GHI tiền/thanh toán KHÔNG mở ở trang này.
+ * Thanh toán qua engine gốc chưa port (SETT_ENGINE_NOT_PORTED), không mở ở trang này.
  */
 export default async function TraCuuXetNghiemPage({
   searchParams,
@@ -33,9 +33,9 @@ export default async function TraCuuXetNghiemPage({
       <LisReportSearch initialMzh={initialMzh} />
       <BlockedPanel
         kind="BLOCKED-NO-API"
-        title="Ghi tiền / thanh toán chưa mở"
+        title="Thanh toán qua engine Sett gốc chưa port (SETT_ENGINE_NOT_PORTED)"
         endpoint="Sett.API 7002 — POST api/OrderCenter/OrderCreate, PayOrder, PayOutpOrder, PayInHosOrder, LockerApply + BookingESB"
-        unlock="Ghi đơn / thanh toán tiền thật qua Sett.API: cần quyết mở khóa ghi riêng — vòng này không gọi live."
+        unlock="Engine thanh toán gốc (OrderCreate/PayOrder/PayOutpOrder/PayInHosOrder/LockerApply) chưa port sang parity (SETT_ENGINE_NOT_PORTED) và ghi tiền thật cần quyết ghi riêng — vòng này không gọi live, không giả lập thanh toán."
       />
     </Shell>
   );

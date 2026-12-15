@@ -64,8 +64,7 @@ test.describe('MRMS — shell + trạng thái chặn (đã login)', () => {
       { href: '/bao-cao/noi-tru', heading: /Báo cáo nội trú/, kind: 'BLOCKED-NO-API' },
       { href: '/bao-cao/lich-su-benh-nhan', heading: /Lịch sử bệnh nhân/, kind: 'BLOCKED-NO-API' },
       { href: '/he-thong/nguoi-dung', heading: /Người dùng hệ thống/, kind: 'BLOCKED-JWT' },
-      { href: '/he-thong/module', heading: /Module hệ thống/, kind: 'BLOCKED-JWT' },
-      { href: '/cai-dat', heading: /Cài đặt hệ thống/, kind: 'BLOCKED-NO-API' },
+      // dot-162: /he-thong/module đã nối menu thật; /cai-dat SysConfig thật từ dot-160.
     ];
     for (const s of shells) {
       await page.goto(s.href);

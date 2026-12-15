@@ -61,6 +61,13 @@ export const BLOCKED_INTEGRATIONS: BlockedIntegration[] = [
       'Endpoint chạy được (code 10000) nhưng Mr_Qc_Score zt=1 demo = 0 dòng → data=[] — DỪNG dot-83 (#86c), mở lại khi demo có điểm QC.',
   },
   {
+    id: 'mrqc-full-preview',
+    name: 'Xem trước toàn văn hồ sơ',
+    endpoint: 'MedicalCenter/PreView (MRQC Web) — cây văn bản thật ở /ho-so/xem-truoc, toàn văn/DCWriter chưa có API đọc',
+    kind: 'BLOCKED-NO-API',
+    unlock: 'Thêm endpoint đọc toàn văn hồ sơ (thay DCSoft.Writer Windows-only) rồi mới nối xem trước toàn văn.',
+  },
+  {
     id: 'dcsoft',
     name: 'Trình soạn thảo DCSoft.Writer',
     endpoint: 'MedicalCenter/MoreHandleDCWriterServicePage',

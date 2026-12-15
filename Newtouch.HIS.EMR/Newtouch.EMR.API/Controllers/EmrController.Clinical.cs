@@ -564,5 +564,79 @@ namespace Newtouch.EMR.API.Controllers
         }
 
         #endregion
+
+        #region Nhân viên + print-data in y lệnh/điều dưỡng (dot-162)
+
+        /// <summary>dot-162: danh sách nhân viên hiệu lực của tổ chức —
+        /// bọc GetValidStaffListByOrganizeId của ISysStaffRepo EMR
+        /// (MedRecordTemplateController.GetSysStaff web gốc), OrganizeId
+        /// từ envelope.</summary>
+        [HttpPost]
+        [Route("GetStaffList")]
+        public ContentResult GetStaffList([FromBody] GetStaffListRequest par)
+        {
+            return Run(par, (req, resp) =>
+            {
+                resp.data = _sysStaffRepo.GetValidStaffListByOrganizeId(Org(req));
+            });
+        }
+
+        /// <summary>dot-162: dữ liệu in y lệnh dài hạn — bọc
+        /// ICommonDmnService.GetPrintCqyzData (YzPreView/GetZyCqYzData
+        /// web gốc); org từ envelope thay vì orgId client truyền như
+        /// gốc. DCWriter không đụng (chỉ trả print-data).</summary>
+        [HttpPost]
+        [Route("GetPrintCqyz")]
+        public ContentResult GetPrintCqyz([FromBody] GetPrintDataRequest par)
+        {
+            return Run(par, (req, resp) =>
+            {
+                Require(req.zyh, "Số nhập viện không được để trống.");
+                resp.data = _commonDmnService.GetPrintCqyzData(req.zyh.Trim(), Org(req), req.isSign);
+            });
+        }
+
+        /// <summary>dot-162: dữ liệu in y lệnh lâm thời — bọc
+        /// GetPrintLsyzData (YzPreView/GetZyLsYzData web gốc).</summary>
+        [HttpPost]
+        [Route("GetPrintLsyz")]
+        public ContentResult GetPrintLsyz([FromBody] GetPrintDataRequest par)
+        {
+            return Run(par, (req, resp) =>
+            {
+                Require(req.zyh, "Số nhập viện không được để trống.");
+                resp.data = _commonDmnService.GetPrintLsyzData(req.zyh.Trim(), Org(req), req.isSign);
+            });
+        }
+
+        /// <summary>dot-162: thông tin bệnh nhân nội trú cho phiếu in —
+        /// bọc GetInpatInfo (YzPreView/GetInpatInfo web gốc); org từ
+        /// envelope (gốc fallback OrganizeId session khi orgId null).</summary>
+        [HttpPost]
+        [Route("GetInpatInfo")]
+        public ContentResult GetInpatInfo([FromBody] GetPrintDataRequest par)
+        {
+            return Run(par, (req, resp) =>
+            {
+                Require(req.zyh, "Số nhập viện không được để trống.");
+                resp.data = _commonDmnService.GetInpatInfo(req.zyh.Trim(), Org(req));
+            });
+        }
+
+        /// <summary>dot-162: dữ liệu in phiếu điều dưỡng — bọc
+        /// GetPrintHljlData (YzPreView/GetHljldData web gốc, org session
+        /// như gốc).</summary>
+        [HttpPost]
+        [Route("GetPrintHljl")]
+        public ContentResult GetPrintHljl([FromBody] GetPrintDataRequest par)
+        {
+            return Run(par, (req, resp) =>
+            {
+                Require(req.zyh, "Số nhập viện không được để trống.");
+                resp.data = _commonDmnService.GetPrintHljlData(req.zyh.Trim(), Org(req), req.hljb);
+            });
+        }
+
+        #endregion
     }
 }

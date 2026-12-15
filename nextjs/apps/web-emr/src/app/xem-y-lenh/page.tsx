@@ -1,8 +1,7 @@
 import { Shell } from '@/components/Shell';
-import { BlockedPanel } from '@/components/BlockedPanel';
 import { DoctorAdviceView } from '@/components/DoctorAdviceView';
+import { PrintDataView } from '@/components/PrintDataView';
 import { requireOperator } from '@/lib/require-operator';
-import { findBlocked } from '@/lib/blocked';
 
 export const dynamic = 'force-dynamic';
 
@@ -11,12 +10,12 @@ export const dynamic = 'force-dynamic';
  * Phần xem được: y lệnh thật chỉ-đọc qua WebAPI.Manage 8016
  * GetDoctorAdviceRecore (mẫu MRQC /y-lenh dot-60 / CIS y lệnh nội trú —
  * trùng chức năng hai portal đó, đây là cầu nối cho EMR).
- * Phần vẫn chặn: xem-trước/ghi chép EMR nội bộ (YzPreView, DCWriter
- * HARD-BAN) BLOCKED-NO-API — giữ BlockedPanel bên dưới, không nút giả.
+ * dot-162: print-data YzPreView gốc đã nối thật qua EMR.API
+ * GetPrintCqyz/GetPrintLsyz/GetInpatInfo/GetPrintHljl (bảng dữ liệu in
+ * bên dưới); chỉ bản xem DCWriter vẫn HARD-BAN (ghi chú thu gọn).
  */
 export default async function YzPreViewPage() {
   const operator = await requireOperator();
-  const blocked = findBlocked('emr-orders');
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Xem y lệnh</h1>
@@ -32,18 +31,18 @@ export default async function YzPreViewPage() {
       </p>
       <DoctorAdviceView />
 
-      <h2 className="mt-8 text-lg font-bold text-slate-900">Xem trước / ghi chép EMR nội bộ</h2>
+      <h2 className="mt-8 text-lg font-bold text-slate-900">Dữ liệu in y lệnh / điều dưỡng (YzPreView)</h2>
       <p className="mt-1 text-sm text-slate-600">
-        Xem trước y lệnh nội trú (YzPreView): y lệnh dài hạn (GetZyCqYzData), y lệnh tạm thời
-        (GetZyLsYzData), thông tin nhập viện (GetInpatInfo), dữ liệu điều dưỡng (GetHljldData).
-        Bản xem qua DCWriter (MoreHandleDCWriterServicePage) là HARD-BAN.
+        Dữ liệu in thật từ EMR.API: y lệnh dài hạn (GetPrintCqyz), y lệnh lâm thời
+        (GetPrintLsyz), thông tin bệnh nhân nội trú (GetInpatInfo), phiếu điều dưỡng
+        (GetPrintHljl) theo số nhập viện.
       </p>
-      <BlockedPanel
-        kind={blocked?.kind ?? 'BLOCKED-NO-API'}
-        title="Chưa tải được dữ liệu ghi chép EMR nội bộ"
-        endpoint={blocked?.endpoint ?? ''}
-        unlock={blocked?.unlock}
-      />
+      <PrintDataView />
+      <p className="mt-4 rounded-md border border-slate-300 bg-slate-50 px-3 py-2 text-sm text-slate-700">
+        Ghi chú: bản xem trước qua DCSoft DCWriter (MoreHandleDCWriterServicePage, Windows-only)
+        vẫn không hỗ trợ trong phiên bản này (HARD-BAN) — bảng trên là dữ liệu in gốc, không phải
+        bản dựng DCWriter.
+      </p>
     </Shell>
   );
 }

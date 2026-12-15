@@ -209,16 +209,19 @@ async function callEmr<T>(
   ctx: EmrCallContext,
   schema: z.ZodType<T>,
 ): Promise<T> {
+  // dot-162: name thường = action Emr/*; name bắt đầu '/' = path đầy đủ
+  // (vd /api/Default/SysConfigList) — cùng envelope/token EMR.API.
+  const path = name.startsWith('/') ? name : `/api/Emr/${name}`;
   const token = await getEmrToken();
   try {
-    return await client().post(`/api/Emr/${name}`, buildEmrEnvelope(payload, token, ctx.identity, ctx.organizeId), schema);
+    return await client().post(path, buildEmrEnvelope(payload, token, ctx.identity, ctx.organizeId), schema);
   } catch (e) {
     // Token bị vô hiệu (vd GetToken khác ghi đè): request chưa được backend
     // thực thi nên xin token mới và retry đúng 1 lần là an toàn cả với ghi.
     if (!isEmrTokenInvalidError(e)) throw e;
     invalidateEmrToken(token);
     const fresh = await getEmrToken();
-    return client().post(`/api/Emr/${name}`, buildEmrEnvelope(payload, fresh, ctx.identity, ctx.organizeId), schema);
+    return client().post(path, buildEmrEnvelope(payload, fresh, ctx.identity, ctx.organizeId), schema);
   }
 }
 
@@ -409,3 +412,25 @@ export const deleteRecord = (blid: string, zyh: string, ctx: EmrCallContext) =>
 /** Gộp nội dung đọc-only (không DCSoft) → {html}. */
 export const mergeRecords = (zyh: string, blids: string[], ctx: EmrCallContext) =>
   content('MergeRecords', { zyh, blids }, ctx);
+
+/* ---------------- dot-162: cấu hình / nhân viên / print-data ---------------- */
+
+/** Default/SysConfigList — Sys_Config của tổ chức (zt='1', lọc keyword Code/Name, tối đa 100). */
+export const getSysConfigList = (keyword: string, ctx: EmrCallContext) =>
+  rows('/api/Default/SysConfigList', { keyword }, ctx);
+/** Default/SysConfigSubmit — sửa Sys_Config.Value theo Code (đảo ngược được, không tạo dòng mới). */
+export const submitSysConfig = (code: string, value: string, ctx: EmrCallContext) =>
+  ack('/api/Default/SysConfigSubmit', { code, value }, ctx);
+
+/** Emr/GetStaffList — nhân viên hiệu lực Sys_Staff của tổ chức (GetValidStaffListByOrganizeId gốc). */
+export const getStaffList = (ctx: EmrCallContext) => rows('GetStaffList', {}, ctx);
+
+/** Print-data YzPreView gốc (chỉ dữ liệu in, không DCWriter): y lệnh dài/lâm thời, BN nội trú, phiếu điều dưỡng. */
+export const getPrintCqyz = (zyh: string, isSign: string, ctx: EmrCallContext) =>
+  rows('GetPrintCqyz', { zyh, isSign }, ctx);
+export const getPrintLsyz = (zyh: string, isSign: string, ctx: EmrCallContext) =>
+  rows('GetPrintLsyz', { zyh, isSign }, ctx);
+export const getInpatInfo = (zyh: string, ctx: EmrCallContext) =>
+  row('GetInpatInfo', { zyh }, ctx);
+export const getPrintHljl = (zyh: string, hljb: string, ctx: EmrCallContext) =>
+  rows('GetPrintHljl', { zyh, hljb }, ctx);

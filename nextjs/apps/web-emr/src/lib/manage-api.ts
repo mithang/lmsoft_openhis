@@ -267,3 +267,32 @@ export async function getMedicalHomeRecord(
     throw e;
   }
 }
+
+/**
+ * Điểm QC bệnh án (dot-162) — Manage api/MRQCScore/GetMrqcScore, đúng đường
+ * gốc EMR Web PatInfoController.GetMrqcScore gọi sang WebAPI.Manage (MrqcAdd
+ * gốc chỉ là View, không tạo hồ sơ QC). Data {orgId,zyh,bllxId}; orgId do BFF
+ * điền từ session. MR_QC_Score demo có thể 0 dòng → mảng rỗng là thật.
+ */
+export const MrqcScoreSchema = z
+  .object({
+    Id: nullableStr, BlmbId: nullableStr, Blmbmc: nullableStr, zklx: nullableStr,
+    Code: nullableStr, Name: nullableStr, Score: nullableStr, Remark: nullableStr,
+    Px: nullableNum, zt: nullableStr, zyh: nullableStr, sl: nullableStr,
+    bllxmc: nullableStr, TotalScore: nullableStr,
+  })
+  .passthrough();
+export type MrqcScore = z.infer<typeof MrqcScoreSchema>;
+
+export async function getMrqcScore(
+  zyh: string,
+  bllxId: string,
+  organizeId: string,
+): Promise<MrqcScore[]> {
+  return callManage(
+    '/api/MRQCScore/GetMrqcScore',
+    { orgId: organizeId, zyh, bllxId },
+    z.array(MrqcScoreSchema),
+    organizeId,
+  );
+}

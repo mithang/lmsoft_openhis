@@ -4,7 +4,9 @@ import { formatNumber } from '@his-next/i18n';
 import { getDepartList, getDrugFormulationUsageList, getMediUsageList, getMenuList, getOrgList, getSysUserPage, getRegAppList } from '@/lib/baseapi';
 import { filterDrugUsage, type YplxFilter } from '@/lib/drug-usage-dict';
 import { requireOperator } from '@/lib/require-operator';
-import { BlockedPanel } from '@/components/BlockedPanel';
+import { getMyPatients, getPatList, identityFromOperator } from '@/lib/emr-api';
+import { DEMO_ORGANIZE_ID } from '@/lib/manage-api';
+import { cellText } from '@/lib/emr-record';
 import { Shell } from '@/components/Shell';
 
 export const dynamic = 'force-dynamic';
@@ -18,13 +20,11 @@ interface PageProps {
  * - Cách dùng thuốc / dạng bào chế: AllowAnonymous, dữ liệu thật từ BaseAPI
  *   (dữ liệu tham chiếu, không phải số liệu bệnh án — ghi rõ nhãn).
  * - Trạng thái kết nối: probe LIVE từng endpoint cần JWT (401 thật thì ghi 401).
- * - Mô-đun bệnh án (bệnh nhân, trang bìa, ghi chép, y lệnh, điều dưỡng, ký
- *   duyệt): KHÔNG có số liệu thật trong đợt 3 hạn chế (BLOCKED-JWT /
- *   BLOCKED-NO-API) nên chỉ liệt kê trạng thái + link tới trang shell — tuyệt
- *   đối không copy số KPI demo của Home/Default .NET (biểu đồ random) sang đây.
- * - Bảng bệnh án hôm nay (pattern Epic Hyperspace chart review / Cerner
- *   PowerChart): khung bảng theo trạng thái bệnh án, dữ liệu BLOCKED-NO-API —
- *   không bệnh án giả.
+ * - Mô-đun bệnh án: badge trạng thái thật (đã nối EMR.API dot-145/162;
+ *   mẫu DCSoft HARD-BAN) — tuyệt đối không copy số KPI demo của
+ *   Home/Default .NET (biểu đồ random) sang đây.
+ * - Bảng bệnh án hôm nay (dot-162): bệnh nhân thật qua EMR.API GetPatList
+ *   + đếm bệnh nhân của tôi GetMyPatients; lỗi thì ErrorState, không giả.
  */
 export default async function DashboardPage({ searchParams }: PageProps) {
   const operator = await requireOperator();
@@ -43,6 +43,19 @@ export default async function DashboardPage({ searchParams }: PageProps) {
     getMenuList(operator),
     getRegAppList(operator),
   ]);
+
+  const emrCtx = {
+    identity: identityFromOperator(operator),
+    organizeId: operator.topOrganizeId ?? operator.organizeId ?? DEMO_ORGANIZE_ID,
+  };
+  const [patRes, myPatRes] = await Promise.allSettled([
+    getPatList({ page: 1, rows: 10, type: '1' }, emrCtx),
+    getMyPatients({ page: 1, rows: 1 }, emrCtx),
+  ]);
+  const patList = patRes.status === 'fulfilled' ? patRes.value : null;
+  const patError = patRes.status === 'rejected' ? String(patRes.reason) : null;
+  const myPatCount =
+    myPatRes.status === 'fulfilled' ? (myPatRes.value.records ?? myPatRes.value.rows.length) : null;
 
   const drugs = drugRes.status === 'fulfilled' ? drugRes.value : null;
   const formulations = formRes.status === 'fulfilled' ? formRes.value : null;
@@ -95,15 +108,15 @@ export default async function DashboardPage({ searchParams }: PageProps) {
   const blockedCount = gated.filter((g) => g.status === 'rejected').length;
 
   const emrModules: { href: string; name: string; desc: string; status: string }[] = [
-    { href: '/benh-an', name: 'Bệnh nhân / Bệnh án', desc: 'Danh sách bệnh nhân nội trú, cây bệnh án theo loại, nộp duyệt và gửi duyệt bệnh án.', status: 'BLOCKED-NO-API' },
-    { href: '/benh-an/trang-bia', name: 'Trang bìa bệnh án', desc: 'Trang bìa (BASY): thông tin bệnh nhân, chẩn đoán, phẫu thuật, phí và phí BHYT.', status: 'BLOCKED-NO-API' },
-    { href: '/ghi-chep', name: 'Ghi chép lâm sàng', desc: 'Soạn, xem trước, in và gộp ghi chép lâm sàng; bệnh án đã ký thì khóa, sửa sau = addendum.', status: 'BLOCKED-NO-API' },
-    { href: '/ghi-chep/y-lenh', name: 'Y lệnh', desc: 'Y lệnh dài hạn / tạm thời và kết quả LIS/PACS theo số đơn (Sqdh).', status: 'BLOCKED-NO-API' },
-    { href: '/dieu-duong', name: 'Hồ sơ điều dưỡng', desc: 'Phiếu theo dõi, sau mổ, vào/ra — sinh hiệu và lượng vào/ra (Srl/Scl) theo ca trực.', status: 'BLOCKED-NO-API' },
-    { href: '/benh-an-ngoai-tru', name: 'Bệnh án ngoại trú', desc: 'Bệnh án ngoại trú và cây bệnh án ngoại trú.', status: 'BLOCKED-NO-API' },
-    { href: '/quan-ly-benh-an', name: 'Quản lý bệnh án', desc: 'Danh sách bệnh án theo khoa, trạng thái hoàn thành và hiệu lực — nền cho kiểm soát chất lượng hồ sơ.', status: 'BLOCKED-NO-API' },
+    { href: '/benh-an', name: 'Bệnh nhân / Bệnh án', desc: 'Danh sách bệnh nhân nội trú, cây bệnh án theo loại, nộp duyệt và gửi duyệt bệnh án.', status: 'Đã nối thật' },
+    { href: '/benh-an/trang-bia', name: 'Trang bìa bệnh án', desc: 'Trang bìa (BASY): thông tin bệnh nhân, chẩn đoán, phẫu thuật, phí và phí BHYT.', status: 'Đã nối thật' },
+    { href: '/ghi-chep', name: 'Ghi chép lâm sàng', desc: 'Soạn, xem trước, in và gộp ghi chép lâm sàng; bệnh án đã ký thì khóa, sửa sau = addendum.', status: 'Đã nối thật' },
+    { href: '/ghi-chep/y-lenh', name: 'Y lệnh', desc: 'Y lệnh dài hạn / tạm thời và kết quả LIS/PACS theo số đơn (Sqdh).', status: 'Đã nối thật' },
+    { href: '/dieu-duong', name: 'Hồ sơ điều dưỡng', desc: 'Phiếu theo dõi, sau mổ, vào/ra — sinh hiệu và lượng vào/ra (Srl/Scl) theo ca trực.', status: 'Đã nối thật' },
+    { href: '/benh-an-ngoai-tru', name: 'Bệnh án ngoại trú', desc: 'Bệnh án ngoại trú và cây bệnh án ngoại trú.', status: 'Đã nối thật' },
+    { href: '/quan-ly-benh-an', name: 'Quản lý bệnh án', desc: 'Danh sách bệnh án theo khoa, trạng thái hoàn thành và hiệu lực — nền cho kiểm soát chất lượng hồ sơ.', status: 'Đã nối thật' },
     { href: '/mau-benh-an', name: 'Mẫu bệnh án', desc: 'Trình soạn mẫu bệnh án DCSoft (Windows-only) — 8 template items là HARD-BAN, không migrate.', status: 'HARD-BAN' },
-    { href: '/nguoi-dung', name: 'Người dùng', desc: 'Người dùng hệ thống, vai trò, thông tin cá nhân.', status: 'BLOCKED-JWT' },
+    { href: '/nguoi-dung', name: 'Người dùng', desc: 'Người dùng hệ thống, vai trò, thông tin cá nhân.', status: 'Đã nối thật' },
   ];
 
   return (
@@ -139,7 +152,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
       </div>
 
       <section aria-label="Mô-đun bệnh án điện tử" className="mb-6">
-        <AppCard title="Mô-đun bệnh án điện tử" subtitle="Luồng chuẩn Epic/Cerner: bệnh nhân → bệnh án → ghi chép lâm sàng → chỉ định → kết quả → ký duyệt. Chưa có số liệu thật trong đợt 3 hạn chế — bấm vào từng mô-đun để xem lý do chặn.">
+        <AppCard title="Mô-đun bệnh án điện tử" subtitle="Luồng chuẩn Epic/Cerner: bệnh nhân → bệnh án → ghi chép lâm sàng → chỉ định → kết quả → ký duyệt. Badge là trạng thái nối thật; mẫu DCSoft là HARD-BAN.">
           <ul className="divide-y divide-slate-100">
             {emrModules.map((m) => (
               <li key={m.href} className="flex flex-wrap items-start justify-between gap-2 py-3">
@@ -149,7 +162,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
                   </Link>
                   <p className="text-sm text-slate-600">{m.desc}</p>
                 </div>
-                <span className={`rounded-full px-2 py-1 text-xs font-semibold ${m.status === 'HARD-BAN' ? 'bg-slate-200 text-slate-800' : 'bg-red-100 text-red-800'}`}>{m.status}</span>
+                <span className={`rounded-full px-2 py-1 text-xs font-semibold ${m.status === 'HARD-BAN' ? 'bg-slate-200 text-slate-800' : 'bg-teal-100 text-teal-900'}`}>{m.status}</span>
               </li>
             ))}
           </ul>
@@ -157,17 +170,41 @@ export default async function DashboardPage({ searchParams }: PageProps) {
       </section>
 
       <section aria-label="Bảng bệnh án hôm nay" className="mb-6">
-        <AppCard title="Bảng bệnh án hôm nay" subtitle="Pattern Epic Hyperspace chart review / Cerner PowerChart: bệnh án theo trạng thái Chờ viết → Đang viết → Đã ký duyệt, cập nhật theo thời gian thực.">
-          <BlockedPanel
-            kind="BLOCKED-NO-API"
-            title="Chưa tải được bệnh án hôm nay"
-            endpoint="DB EMR nội bộ — PatInfoDmnService / MedicalRecordDmnService (chỉ EMR Web 5235 đọc được)"
-            unlock="Chạy lại EMR Web 5235 (quyết RAM/shed) hoặc thêm endpoint bệnh án vào EMR.API 5335."
-          />
-          <p className="mt-3 text-sm text-slate-600">
-            Khi mở khóa, bảng này hiển thị từng bệnh án với bệnh nhân, khoa, giường, bác sĩ điều trị,
-            trạng thái ký duyệt và cảnh báo thiếu mục bắt buộc — không hiển thị bệnh án giả trước lúc đó.
-          </p>
+        <AppCard
+          title="Bảng bệnh án hôm nay"
+          subtitle={`Bệnh nhân thật qua EMR.API GetPatList${myPatCount !== null ? ` · bệnh nhân của tôi (GetMyPatients): ${myPatCount}` : ''}. Bấm vào mô-đun Bệnh nhân / Bệnh án để xem cây bệnh án.`}
+        >
+          {patList ? (
+            <div data-testid="home-patients">
+              <AppTable
+                caption="Bệnh nhân / bệnh án hôm nay"
+                columns={[
+                  { key: 'zyh', header: 'Số nhập viện', render: (r) => cellText(r.zyh ?? r.Zyh) },
+                  { key: 'xm', header: 'Họ tên', render: (r) => cellText(r.xm ?? r.Xm) },
+                  { key: 'xb', header: 'Giới tính', render: (r) => cellText(r.xb ?? r.Xb) },
+                  { key: 'nl', header: 'Tuổi', render: (r) => cellText(r.nl ?? r.Nl) },
+                  { key: 'bqmc', header: 'Khu vực / khoa', render: (r) => cellText(r.bqmc ?? r.Bqmc ?? r.ksmc) },
+                  { key: 'cwmc', header: 'Giường', render: (r) => cellText(r.cwmc ?? r.Cwmc) },
+                  { key: 'ryrq', header: 'Ngày vào viện', render: (r) => cellText(r.ryrq ?? r.Ryrq) },
+                  { key: 'bazt', header: 'Trạng thái bệnh án', render: (r) => cellText(r.bazt ?? r.Bazt ?? r.blzt) },
+                ]}
+                rows={patList.rows}
+                getRowKey={(r, i) => String(r.zyh ?? r.Zyh ?? i)}
+                emptyTitle="Chưa có bệnh nhân nào"
+                emptyDescription="Danh sách bệnh nhân từ EMR.API hiện đang trống."
+              />
+              <p className="mt-2 text-sm text-slate-600">
+                Tổng số: {patList.records ?? patList.rows.length} bệnh nhân (hiển thị {patList.rows.length} dòng đầu).
+              </p>
+            </div>
+          ) : (
+            <div data-testid="home-patients-error">
+              <ErrorState
+                title="Không tải được bệnh án hôm nay"
+                description={patError ?? 'EMR.API không trả dữ liệu bệnh nhân.'}
+              />
+            </div>
+          )}
         </AppCard>
       </section>
 

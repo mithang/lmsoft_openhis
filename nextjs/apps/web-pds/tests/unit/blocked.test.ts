@@ -24,9 +24,12 @@ describe('blocked.ts — trạng thái chặn tích hợp PDS', () => {
   });
 
   it('findBlocked tìm đúng integration PDS chính', () => {
-    expect(findBlocked('pds-stock')?.kind).toBe('BLOCKED-NO-API');
+    // dot-162: tồn kho/kiểm kê/mua/nhập/phát nội trú đã thật qua parity.
+    expect(findBlocked('pds-stock')).toBeUndefined();
+    expect(findBlocked('pds-inventory')).toBeUndefined();
+    expect(findBlocked('pds-expiry')).toBeUndefined();
     expect(findBlocked('pds-dispense-out')?.kind).toBe('BLOCKED-JWT');
-    expect(findBlocked('pds-inventory')?.kind).toBe('BLOCKED-NO-API');
+    expect(findBlocked('pds-dispense-out')?.endpoint).toContain('chưa port');
     expect(findBlocked('pds-testprint')?.kind).toBe('HARD-BAN');
     expect(findBlocked('menu')?.kind).toBe('BLOCKED-JWT');
     expect(findBlocked('khong-co')).toBeUndefined();

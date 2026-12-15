@@ -25,6 +25,8 @@ describe('blocked.ts — trạng thái chặn tích hợp MRMS', () => {
 
   it('findBlocked tìm đúng integration MRMS chính', () => {
     expect(findBlocked('menu')?.kind).toBe('BLOCKED-JWT');
+    // dot-162: module/nhật ký/vai trò đã nối thật; SysConfig MRMS.API dot-160.
+    expect(findBlocked('mrms-api')).toBeUndefined();
     expect(findBlocked('mrms-mainrecord')?.kind).toBe('BLOCKED-NO-API');
     expect(findBlocked('mrms-export')?.kind).toBe('HARD-BAN');
     expect(findBlocked('dcsoft')?.kind).toBe('HARD-BAN');

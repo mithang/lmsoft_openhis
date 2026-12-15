@@ -46,6 +46,7 @@ describe('blocked.ts — trạng thái chặn tích hợp MRQC', () => {
     expect(findBlocked('qc-score')).toBeUndefined();
     expect(findCompleted('qc-score')?.endpoint).toContain('Getybbxbldata');
     expect(findBlocked('dcsoft')?.kind).toBe('HARD-BAN');
+    expect(findBlocked('mrqc-full-preview')?.kind).toBe('BLOCKED-NO-API');
     expect(findBlocked('khong-co')).toBeUndefined();
   });
 

@@ -3,6 +3,9 @@
  * Nguồn: ROUTE-INVENTORY.md. UI dùng các hàm thuần này để hiển thị lý do chặn
  * nhất quán; trạng thái LIVE (401 thật hay chưa) do BFF /api/connection-status
  * probe trực tiếp khi tải trang.
+ * dot-162: module (GetMenuList), nhật ký (ssoadmin GetSysLogGridJson) và
+ * vai trò chỉ-đọc (GetRoleGridJson) đã nối thật; cấu hình MRMS.API
+ * SysConfig đã nối dot-160 nên gỡ mrms-api khỏi blocked.
  */
 
 export type BlockKind = 'BLOCKED-JWT' | 'BLOCKED-NO-API' | 'HARD-BAN';
@@ -93,13 +96,6 @@ export const BLOCKED_INTEGRATIONS: BlockedIntegration[] = [
     endpoint: 'DB MRMS nội bộ (PatientHistoryDmnService / MrbasyRepo — chỉ MRMS Web 5232 đọc được)',
     kind: 'BLOCKED-NO-API',
     unlock: 'Chạy lại MRMS Web 5232 (quyết RAM/shed) hoặc thêm endpoint lịch sử vào MRMS.API 5332.',
-  },
-  {
-    id: 'mrms-api',
-    name: 'MRMS.API — cấu hình hệ thống',
-    endpoint: 'POST api/Default/Query (port 5332)',
-    kind: 'BLOCKED-NO-API',
-    unlock: 'Chạy lại MRMS.API 5332 (đang dừng theo lệnh RAM) + token MRMS.API.',
   },
   {
     id: 'mrms-export',

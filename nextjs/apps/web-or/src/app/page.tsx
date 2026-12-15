@@ -4,7 +4,9 @@ import { formatNumber } from '@his-next/i18n';
 import { getDepartList, getDrugFormulationUsageList, getMediUsageList, getMenuList, getOrgList, getSysUserPage, getRegAppList } from '@/lib/baseapi';
 import { filterDrugUsage, type YplxFilter } from '@/lib/drug-usage-dict';
 import { requireOperator } from '@/lib/require-operator';
-import { BlockedPanel } from '@/components/BlockedPanel';
+import { cookies } from 'next/headers';
+import { SSO_COOKIE } from '@/lib/cookies';
+import { asArray, callParity, normalizeGrid } from '@/lib/or-api';
 import { Shell } from '@/components/Shell';
 
 export const dynamic = 'force-dynamic';
@@ -93,16 +95,34 @@ export default async function DashboardPage({ searchParams }: PageProps) {
   ];
   const blockedCount = gated.filter((g) => g.status === 'rejected').length;
 
+  // dot-162: tóm tắt lịch mổ thật — ORPatList hôm nay + OpArrangement
+  // GetGridList, cookie SSO như BFF parity, normalizeGrid cho grid sắp xếp.
+  const today = new Date();
+  const pad = (n: number) => String(n).padStart(2, '0');
+  const todayStr = `${today.getFullYear()}-${pad(today.getMonth() + 1)}-${pad(today.getDate())}`;
+  const ssoToken = (await cookies()).get(SSO_COOKIE)?.value;
+  const parityOperator = {
+    organizeId: operator.organizeId ?? operator.topOrganizeId,
+    topOrganizeId: operator.topOrganizeId,
+    userCode: operator.userCode,
+  };
+  const [patRes, arrangeRes] = await Promise.allSettled([
+    callParity(parityOperator, '/api/ORPatient/ORPatList', { ksrq: todayStr, jsrq: todayStr, page: 1, rows: 20 }, ssoToken),
+    callParity(parityOperator, '/api/OpArrangement/GetGridList', { page: 1, rows: 20, queryParams: { keyword: null, bq: null, room: null, sszt: null } }, ssoToken),
+  ]);
+  const todayPats = patRes.status === 'fulfilled' ? asArray(patRes.value) : null;
+  const arrangeGrid = arrangeRes.status === 'fulfilled' ? normalizeGrid(arrangeRes.value) : null;
+
   const orModules: { href: string; name: string; desc: string; status: string }[] = [
-    { href: '/lich-mo', name: 'Đơn xin mổ / Lịch mổ', desc: 'Đơn xin mổ của bệnh nhân nội trú, danh sách chờ mổ theo khoa (bq) và phẫu thuật viên.', status: 'BLOCKED-NO-API' },
-    { href: '/sap-xep', name: 'Sắp xếp ca mổ', desc: 'Xếp phòng mổ, ekip, gây mê và giờ mổ cho từng đơn đã duyệt — theo dõi trạng thái ca mổ theo thời gian thực.', status: 'BLOCKED-NO-API' },
-    { href: '/ca-mo', name: 'Quản lý ca mổ', desc: 'Danh mục phẫu thuật (tên, mã, phân loại) dùng cho đơn xin mổ và sắp xếp.', status: 'BLOCKED-NO-API' },
-    { href: '/ca-mo/dang-ky-sau-mo', name: 'Đăng ký sau mổ', desc: 'Ghi nhận sau mổ: đăng ký ca đã mổ, trạng thái đăng ký (djzt), hồ sơ sau mổ.', status: 'BLOCKED-NO-API' },
-    { href: '/gay-me', name: 'Gây mê', desc: 'Danh mục phương pháp gây mê (mzys) và bác sĩ gây mê cho ca mổ.', status: 'BLOCKED-NO-API' },
-    { href: '/phong-mo', name: 'Phòng mổ', desc: 'Danh mục phòng mổ, trạng thái sử dụng phòng theo ca.', status: 'BLOCKED-NO-API' },
-    { href: '/nhan-vien', name: 'Nhân viên phòng mổ', desc: 'Nhân viên theo chức vụ (HisDoctor, chỉ đọc); danh mục OPStaff/GetFloatStaffList vẫn chưa có API.', status: 'Dữ liệu thật (chỉ đọc)' },
-    { href: '/bao-cao', name: 'Báo cáo đăng ký / Thông báo mổ', desc: 'Báo cáo qua Report Server: danh sách đăng ký mổ, thông báo mổ theo số nhập viện (zyh) và số đơn (applyno).', status: 'BLOCKED-NO-API' },
-    { href: '/nguoi-dung', name: 'Người dùng', desc: 'Người dùng hệ thống, vai trò, thông tin cá nhân.', status: 'BLOCKED-JWT' },
+    { href: '/lich-mo', name: 'Đơn xin mổ / Lịch mổ', desc: 'Đơn xin mổ của bệnh nhân nội trú, danh sách chờ mổ theo khoa (bq) và phẫu thuật viên.', status: 'DỮ LIỆU THẬT + GHI THẬT' },
+    { href: '/sap-xep', name: 'Sắp xếp ca mổ', desc: 'Xếp phòng mổ, ekip, gây mê và giờ mổ cho từng đơn đã duyệt — theo dõi trạng thái ca mổ theo thời gian thực.', status: 'DỮ LIỆU THẬT + GHI THẬT' },
+    { href: '/ca-mo', name: 'Quản lý ca mổ', desc: 'Danh mục phẫu thuật (tên, mã, phân loại) dùng cho đơn xin mổ và sắp xếp.', status: 'DỮ LIỆU THẬT + GHI THẬT' },
+    { href: '/ca-mo/dang-ky-sau-mo', name: 'Đăng ký sau mổ', desc: 'Ghi nhận sau mổ: đăng ký ca đã mổ, trạng thái đăng ký (djzt), hồ sơ sau mổ.', status: 'DỮ LIỆU THẬT + GHI THẬT' },
+    { href: '/gay-me', name: 'Gây mê', desc: 'Danh mục phương pháp gây mê (mzys) và bác sĩ gây mê cho ca mổ.', status: 'DỮ LIỆU THẬT + GHI THẬT' },
+    { href: '/phong-mo', name: 'Phòng mổ', desc: 'Danh mục phòng mổ, trạng thái sử dụng phòng theo ca.', status: 'DỮ LIỆU THẬT + GHI THẬT' },
+    { href: '/nhan-vien', name: 'Nhân viên phòng mổ', desc: 'Nhân viên theo chức vụ + nhân viên khung nổi (BaseData/GetFloatStaffList) thật qua OR.API.', status: 'Dữ liệu thật (chỉ đọc)' },
+    { href: '/bao-cao', name: 'Báo cáo đăng ký / Thông báo mổ', desc: 'Báo cáo qua Report Server: danh sách đăng ký mổ, thông báo mổ theo số nhập viện (zyh) và số đơn (applyno).', status: 'DỮ LIỆU THẬT (mẫu in gốc chưa cấu hình)' },
+    { href: '/nguoi-dung', name: 'Người dùng', desc: 'Người dùng hệ thống, vai trò, thông tin cá nhân.', status: 'DỮ LIỆU THẬT' },
   ];
 
   return (
@@ -138,7 +158,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
       </div>
 
       <section aria-label="Mô-đun phòng mổ" className="mb-6">
-        <AppCard title="Mô-đun phòng mổ" subtitle="Luồng chuẩn: đơn xin mổ → sắp xếp (phòng, ekip, gây mê) → ca mổ → đăng ký sau mổ → báo cáo. Chưa có số liệu thật trong đợt 2 hạn chế — bấm vào từng mô-đun để xem lý do chặn.">
+        <AppCard title="Mô-đun phòng mổ" subtitle="Luồng chuẩn: đơn xin mổ → sắp xếp (phòng, ekip, gây mê) → ca mổ → đăng ký sau mổ → báo cáo. Dữ liệu/ghi thật qua OR.API parity (dot-152).">
           <ul className="divide-y divide-slate-100">
             {orModules.map((m) => (
               <li key={m.href} className="flex flex-wrap items-start justify-between gap-2 py-3">
@@ -148,7 +168,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
                   </Link>
                   <p className="text-sm text-slate-600">{m.desc}</p>
                 </div>
-                <span className="rounded-full bg-red-100 px-2 py-1 text-xs font-semibold text-red-800">{m.status}</span>
+                <span className={`rounded-full px-2 py-1 text-xs font-semibold ${m.status.startsWith('DỮ LIỆU THẬT') ? 'bg-teal-100 text-teal-800' : 'bg-red-100 text-red-800'}`}>{m.status}</span>
               </li>
             ))}
           </ul>
@@ -156,17 +176,47 @@ export default async function DashboardPage({ searchParams }: PageProps) {
       </section>
 
       <section aria-label="Bảng trạng thái ca mổ hôm nay" className="mb-6">
-        <AppCard title="Bảng trạng thái ca mổ hôm nay" subtitle="Pattern Epic OpTime / Cerner SurgiNet: ca mổ theo trạng thái Chờ mổ → Đang mổ → Đã mổ xong, cập nhật theo thời gian thực.">
-          <BlockedPanel
-            kind="BLOCKED-NO-API"
-            title="Chưa tải được lịch mổ hôm nay"
-            endpoint="DB OR nội bộ — OpApplyDmnService / OpArrangementDmnService (chỉ OR Web 5231 đọc được)"
-            unlock="Chạy lại OR Web 5231 (quyết RAM/shed) hoặc thêm endpoint lịch mổ vào OR.API 5331."
-          />
-          <p className="mt-3 text-sm text-slate-600">
-            Khi mở khóa, bảng này hiển thị từng ca mổ với giờ mổ, phòng mổ, phẫu thuật viên, bác sĩ gây mê
-            và checklist an toàn phẫu thuật — không hiển thị ca mổ giả trước lúc đó.
-          </p>
+        <AppCard title="Lịch mổ hôm nay (dữ liệu thật)" subtitle="Đăng ký mổ hôm nay (ORPatient/ORPatList) + lịch sắp xếp (OpArrangement/GetGridList) qua OR.API parity.">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div>
+              <p className="text-sm font-medium text-slate-700">Đăng ký mổ hôm nay</p>
+              {todayPats ? (
+                <p className="text-3xl font-bold text-teal-700">{formatNumber(todayPats.length)}</p>
+              ) : (
+                <ErrorState title="Không tải được đăng ký mổ hôm nay" description={patRes.status === 'rejected' ? String(patRes.reason) : 'Không rõ lỗi'} />
+              )}
+              <p className="mt-1 text-sm">
+                <Link href="/lich-mo" className="font-semibold text-teal-700 hover:underline">Mở Đơn xin mổ / Lịch mổ</Link>
+              </p>
+            </div>
+            <div>
+              <p className="text-sm font-medium text-slate-700">Ca đã sắp xếp (tổng lịch)</p>
+              {arrangeGrid ? (
+                <p className="text-3xl font-bold text-teal-700">{formatNumber(arrangeGrid.records || arrangeGrid.total)}</p>
+              ) : (
+                <ErrorState title="Không tải được lịch sắp xếp" description={arrangeRes.status === 'rejected' ? String(arrangeRes.reason) : 'Không rõ lỗi'} />
+              )}
+              <p className="mt-1 text-sm">
+                <Link href="/sap-xep" className="font-semibold text-teal-700 hover:underline">Mở Sắp xếp ca mổ</Link>
+              </p>
+            </div>
+          </div>
+          {arrangeGrid && arrangeGrid.rows.length > 0 ? (
+            <div className="mt-4 overflow-x-auto">
+              <AppTable
+                caption="Lịch sắp xếp ca mổ gần nhất"
+                columns={[
+                  { key: 'Applyno', header: 'Số đơn', render: (r) => String(r.Applyno ?? '—') },
+                  { key: 'xm', header: 'Họ tên', render: (r) => String(r.xm ?? '—') },
+                  { key: 'ssmc', header: 'Phẫu thuật', render: (r) => String(r.ssmc ?? '—') },
+                  { key: 'sssj', header: 'Thời gian mổ', render: (r) => String(r.sssj ?? '—') },
+                  { key: 'oproom', header: 'Phòng mổ', render: (r) => String(r.oproom ?? '—') },
+                ]}
+                rows={arrangeGrid.rows.slice(0, 5)}
+                emptyTitle="Chưa có ca sắp xếp"
+              />
+            </div>
+          ) : null}
         </AppCard>
       </section>
 

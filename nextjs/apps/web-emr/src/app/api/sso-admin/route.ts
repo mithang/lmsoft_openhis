@@ -1,0 +1,45 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { z } from 'zod';
+import { getSession, SESSION_COOKIE } from '@/lib/session';
+import {
+  callSsoAdmin, isSsoAdminReadAction, normalizeGrid, normalizeRole, normalizeSysLog,
+} from '@/lib/sso-admin';
+
+/**
+ * POST /api/sso-admin {action, keyword?, page?, rows?} — BFF dot-162 chỉ
+ * 2 action ĐỌC của BaseAPI api/ssoadmin (GetSysLogGridJson nhật ký +
+ * GetRoleGridJson vai trò chỉ-đọc). Danh tính/topOrganizeId từ session
+ * server-side (lib/sso-admin), browser không khai được. 401 chưa login,
+ * 400 action/tham số sai, 502 upstream lỗi.
+ */
+const BodySchema = z.object({
+  action: z.string(),
+  keyword: z.string().trim().max(200).optional().default(''),
+  page: z.number().int().min(1).max(10000).optional().default(1),
+  rows: z.number().int().min(1).max(100).optional().default(20),
+});
+
+export async function POST(req: NextRequest) {
+  const operator = getSession(req.cookies.get(SESSION_COOKIE)?.value);
+  if (!operator) {
+    return NextResponse.json({ ok: false, error: 'Phiên đăng nhập không hợp lệ' }, { status: 401 });
+  }
+  const parsed = BodySchema.safeParse(await req.json().catch(() => null));
+  if (!parsed.success || !isSsoAdminReadAction(parsed.data.action)) {
+    return NextResponse.json({ ok: false, error: 'Thao tác/tham số không hợp lệ' }, { status: 400 });
+  }
+  const { action, keyword, page, rows } = parsed.data;
+  try {
+    const raw = await callSsoAdmin(operator, action, { keyword, page, rows });
+    const data =
+      action === 'GetSysLogGridJson'
+        ? normalizeGrid(raw, normalizeSysLog)
+        : normalizeGrid(raw, normalizeRole);
+    return NextResponse.json({ ok: true, data, count: data.rows.length });
+  } catch (e) {
+    return NextResponse.json(
+      { ok: false, error: e instanceof Error ? e.message : 'Không gọi được BaseAPI ssoadmin' },
+      { status: 502 },
+    );
+  }
+}

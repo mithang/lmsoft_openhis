@@ -1,26 +1,33 @@
 import { Shell } from '@/components/Shell';
-import { BlockedPanel } from '@/components/BlockedPanel';
+import { RoleGrid } from '@/components/SsoAdminGrids';
 import { requireOperator } from '@/lib/require-operator';
 
 export const dynamic = 'force-dynamic';
 
+/** Cổng SSO Next.js (staging 3520) — nơi CRUD vai trò thật. */
+const SSO_ROLE_CRUD_URL = 'http://127.0.0.1:3520/quan-tri/vai-tro';
+
 /**
- * /he-thong/vai-tro — Vai trò hệ thống (.NET: xem ROUTE-INVENTORY.md).
- * Dữ liệu: POST api/sysuser/GetSysUserPage + GetMenuList (BaseAPI, cần JWT) — BLOCKED-JWT.
+ * /he-thong/vai-tro — Vai trò hệ thống MRMS (dot-162): lưới thật chỉ-đọc
+ * qua BaseAPI api/ssoadmin/GetRoleGridJson (BFF /api/sso-admin). Gốc .NET
+ * SysRole chỉ là thông báo trỏ sang SSO — CRUD vai trò ở cổng SSO.
  */
 export default async function Page() {
   const operator = await requireOperator();
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Vai trò hệ thống</h1>
-      <p className="mt-1 text-sm text-slate-600">Vai trò hệ thống (SysRole/Index). Trang gốc trên MRMS chỉ là thông báo trỏ sang cổng SSO.</p>
-      <BlockedPanel
-        kind="BLOCKED-JWT"
-        title="Vai trò hệ thống chưa kết nối được"
-        endpoint="POST api/sysuser/GetSysUserPage + GetMenuList (BaseAPI, cần JWT)"
-        unlock="Cần JWT BaseAPI: user quyết credential app nội bộ + chạy lại AuthCenter (8015/8016). Trang tương đương trên cổng SSO: /SysManage/SysRole/Index."
-      />
-
+      <p className="mt-1 text-sm text-slate-600">
+        Vai trò hệ thống của tổ chức (chỉ đọc tại cổng MRMS). Thêm/sửa/xóa vai trò, gán quyền và
+        gán người dùng làm ở cổng SSO:{' '}
+        <a href={SSO_ROLE_CRUD_URL} className="font-medium text-teal-800 underline" target="_blank" rel="noreferrer">
+          Quản trị vai trò trên cổng SSO
+        </a>
+        .
+      </p>
+      <div className="mt-4">
+        <RoleGrid />
+      </div>
     </Shell>
   );
 }

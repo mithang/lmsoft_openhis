@@ -11,8 +11,7 @@ export const dynamic = 'force-dynamic';
  * Gốc .NET: không có controller đơn hàng riêng trong Sett Web (đơn hàng nằm ở
  * Sett.API OrderCenter). Tra cứu ở đây là DỮ LIỆU THẬT qua Sett.API 7002
  * (OrderQuery, không cần JWT — đã probe live: demo chưa có đơn hàng nào nên
- * không có đơn khớp là kết quả đúng). Ghi đơn / thanh toán (OrderCreate,
- * PayOrder...) KHÔNG gọi live — cần quyết mở khóa ghi riêng.
+ * không có đơn khớp là kết quả đúng). Thanh toán qua engine gốc chưa port (SETT_ENGINE_NOT_PORTED) + cần quyết ghi riêng.
  */
 export default async function DonHangPage() {
   const operator = await requireOperator();
@@ -32,9 +31,9 @@ export default async function DonHangPage() {
       ]} />
       <BlockedPanel
         kind="BLOCKED-NO-API"
-        title="Ghi đơn / thanh toán chưa mở"
+        title="Thanh toán qua engine Sett gốc chưa port (SETT_ENGINE_NOT_PORTED)"
         endpoint="Sett.API 7002 — POST api/OrderCenter/OrderCreate, PayOrder, PayOutpOrder, PayInHosOrder, LockerApply"
-        unlock="Ghi đơn / thanh toán tiền thật qua Sett.API: cần quyết mở khóa ghi riêng — vòng này không gọi live."
+        unlock="Engine thanh toán gốc (OrderCreate/PayOrder/PayOutpOrder/PayInHosOrder/LockerApply) chưa port sang parity (SETT_ENGINE_NOT_PORTED) và ghi tiền thật cần quyết ghi riêng — vòng này không gọi live, không giả lập thanh toán."
       />
     </Shell>
   );

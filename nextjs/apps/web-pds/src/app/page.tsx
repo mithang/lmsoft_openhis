@@ -5,6 +5,7 @@ import { getDepartList, getDrugFormulationUsageList, getMediUsageList, getMenuLi
 import { filterDrugUsage, type YplxFilter } from '@/lib/drug-usage-dict';
 import { requireOperator } from '@/lib/require-operator';
 import { BlockedPanel } from '@/components/BlockedPanel';
+import { ParityPanel } from '@/components/ParityPanel';
 import { Shell } from '@/components/Shell';
 
 export const dynamic = 'force-dynamic';
@@ -98,16 +99,16 @@ export default async function DashboardPage({ searchParams }: PageProps) {
   const blockedCount = gated.filter((g) => g.status === 'rejected').length;
 
   const pdsModules: { href: string; name: string; desc: string; status: string }[] = [
-    { href: '/nhap-kho', name: 'Nhập kho thuốc', desc: 'Phiếu nhập kho (crkdj/crkdjmx), nhập theo đơn mua, xác nhận nhập kho.', status: 'BLOCKED-NO-API' },
-    { href: '/mua-thuoc', name: 'Mua thuốc / Đặt hàng', desc: 'Kế hoạch mua (yyjhdh), đơn đặt hàng (ddbh), nhà cung cấp (gysCode), trạng thái đơn (ddzt).', status: 'BLOCKED-NO-API' },
-    { href: '/phat-thuoc-ngoai-tru', name: 'Phát thuốc ngoại trú', desc: 'Đơn thuốc chờ phát (cfh), tra cứu theo bệnh nhân (xm/mzh) — dữ liệu qua Sett.API, cần token Sett.API.', status: 'BLOCKED-JWT' },
-    { href: '/phat-thuoc-noi-tru', name: 'Phát thuốc nội trú', desc: 'Phát thuốc theo y lệnh nội trú (zyh), lĩnh thuốc khoa, trả thuốc.', status: 'BLOCKED-NO-API' },
-    { href: '/ton-kho', name: 'Tồn kho thuốc', desc: 'Tồn kho theo thuốc (ypCode) và dược (fybm), số lượng tồn (kcsl), lô/hạn dùng.', status: 'BLOCKED-NO-API' },
-    { href: '/kiem-ke', name: 'Kiểm kê kho', desc: 'Kiểm kê định kỳ (StockInventoryV3), đối chiếu tồn thực tế với sổ sách.', status: 'BLOCKED-NO-API' },
-    { href: '/duyet-gia', name: 'Duyệt điều chỉnh giá', desc: 'Yêu cầu điều chỉnh giá bán/lẻ (pfj/lsj), duyệt theo trạng thái (shzt).', status: 'BLOCKED-NO-API' },
-    { href: '/thuoc-qua-han', name: 'Thuốc quá hạn / sắp hết hạn', desc: 'Cảnh báo thuốc quá hạn và sắp hết hạn theo lô — alert cố định, không toast.', status: 'BLOCKED-NO-API' },
-    { href: '/bao-cao', name: 'Báo cáo dược', desc: 'Báo cáo tồn kho, sử dụng thuốc theo khoa, doanh thu dược.', status: 'BLOCKED-NO-API' },
-    { href: '/he-thong', name: 'Quản trị hệ thống', desc: 'Người dùng hệ thống, vai trò, thông tin cá nhân.', status: 'BLOCKED-JWT' },
+    { href: '/nhap-kho', name: 'Nhập kho thuốc', desc: 'Phiếu nhập kho (crkdj/crkdjmx), nhập theo đơn mua, xác nhận nhập kho.', status: 'DỮ LIỆU THẬT + GHI THẬT' },
+    { href: '/mua-thuoc', name: 'Mua thuốc / Đặt hàng', desc: 'Kế hoạch mua (yyjhdh), đơn đặt hàng (ddbh), nhà cung cấp (gysCode), trạng thái đơn (ddzt).', status: 'DỮ LIỆU THẬT + GHI THẬT' },
+    { href: '/phat-thuoc-ngoai-tru', name: 'Phát thuốc ngoại trú', desc: 'Đơn thuốc chờ phát (cfh) — endpoint OutpatientPharmacy chưa port sang API parity nên vẫn chặn, ghi rõ lý do.', status: 'BLOCKED — endpoint OutpatientPharmacy chưa port' },
+    { href: '/phat-thuoc-noi-tru', name: 'Phát thuốc nội trú', desc: 'Phát thuốc theo y lệnh nội trú (zyh), lĩnh thuốc khoa, trả thuốc.', status: 'DỮ LIỆU THẬT + GHI THẬT' },
+    { href: '/ton-kho', name: 'Tồn kho thuốc', desc: 'Tồn kho theo thuốc (ypCode) và dược (fybm), số lượng tồn (kcsl), lô/hạn dùng.', status: 'DỮ LIỆU THẬT' },
+    { href: '/kiem-ke', name: 'Kiểm kê kho', desc: 'Kiểm kê định kỳ (StockInventoryV3), đối chiếu tồn thực tế với sổ sách.', status: 'DỮ LIỆU THẬT + GHI THẬT' },
+    { href: '/duyet-gia', name: 'Duyệt điều chỉnh giá', desc: 'Yêu cầu điều chỉnh giá bán/lẻ (pfj/lsj), duyệt theo trạng thái (shzt).', status: 'DỮ LIỆU THẬT + GHI THẬT' },
+    { href: '/thuoc-qua-han', name: 'Thuốc quá hạn / sắp hết hạn', desc: 'Cảnh báo thuốc quá hạn và sắp hết hạn theo lô — alert cố định, không toast.', status: 'DỮ LIỆU THẬT' },
+    { href: '/bao-cao', name: 'Báo cáo dược', desc: 'Báo cáo tồn kho, sử dụng thuốc theo khoa, doanh thu dược.', status: 'DỮ LIỆU THẬT' },
+    { href: '/he-thong', name: 'Quản trị hệ thống', desc: 'Người dùng hệ thống, vai trò, thông tin cá nhân.', status: 'DỮ LIỆU THẬT (danh bạ người dùng)' },
   ];
 
   return (
@@ -143,7 +144,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
       </div>
 
       <section aria-label="Mô-đun dược" className="mb-6">
-        <AppCard title="Mô-đun dược" subtitle="Luồng chuẩn Willow / PharmNet: nhập thuốc → tồn kho → phát thuốc → kiểm kê → giá bán → cảnh báo. Chưa có số liệu thật trong đợt 3 hạn chế — bấm vào từng mô-đun để xem lý do chặn.">
+        <AppCard title="Mô-đun dược" subtitle="Luồng chuẩn Willow / PharmNet: nhập thuốc → tồn kho → phát thuốc → kiểm kê → giá bán → cảnh báo. Dữ liệu/ghi thật qua PDS.API parity (dot-150/151); chỉ phát thuốc ngoại trú còn chặn vì endpoint OutpatientPharmacy chưa port.">
           <ul className="divide-y divide-slate-100">
             {pdsModules.map((m) => (
               <li key={m.href} className="flex flex-wrap items-start justify-between gap-2 py-3">
@@ -153,7 +154,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
                   </Link>
                   <p className="text-sm text-slate-600">{m.desc}</p>
                 </div>
-                <span className="rounded-full bg-red-100 px-2 py-1 text-xs font-semibold text-red-800">{m.status}</span>
+                <span className={`rounded-full px-2 py-1 text-xs font-semibold ${m.status.startsWith('DỮ LIỆU THẬT') ? 'bg-teal-100 text-teal-800' : 'bg-red-100 text-red-800'}`}>{m.status}</span>
               </li>
             ))}
           </ul>
@@ -162,22 +163,35 @@ export default async function DashboardPage({ searchParams }: PageProps) {
 
       <section aria-label="Bảng cảnh báo thuốc và phát thuốc hôm nay" className="mb-6">
         <AppCard title="Cảnh báo thuốc + phát thuốc hôm nay" subtitle="Pattern Epic Willow / Cerner PharmNet: cảnh báo hết hạn là alert cố định, không toast dismiss được; phát thuốc theo trạng thái Chờ phát → Đang phát → Đã phát.">
-          <BlockedPanel
-            kind="BLOCKED-NO-API"
-            title="Chưa tải được cảnh báo thuốc quá hạn / sắp hết hạn"
-            endpoint="DB PDS nội bộ — GqYpcx / JsYpcx / MedicineController.GetExpiredDrugsGridJson (chỉ PDS Web 5237 đọc được)"
-            unlock="Chạy lại PDS Web 5237 (quyết RAM/shed) hoặc thêm endpoint cảnh báo vào PDS.API 5337."
-          />
-          <p className="mt-3 text-sm text-slate-600">
-            Khi mở khóa, bảng này hiển thị thuốc quá hạn và sắp hết hạn theo lô/hạn dùng, cùng hàng đợi
-            phát thuốc ngoại trú (Sett.API) và nội trú — không hiển thị thuốc hay đơn thuốc giả trước lúc đó.
-            Mục chờ xử lý trên dashboard gốc (Home/GetNeedDealDiv) gồm cả &ldquo;Duyệt điều chỉnh giá&rdquo;.
+          <ParityPanel config={{ 
+            listEndpoint: '/api/DrugStockSearch/ExpiredDrugsQuery', paged: true,
+            listParams: { gpyf: 0 },
+            columns: [
+              { key: 'ypdm', header: 'Mã thuốc' }, { key: 'ypmc', header: 'Tên thuốc' },
+              { key: 'gg', header: 'Quy cách' }, { key: 'ph', header: 'Số lô' },
+              { key: 'yxq', header: 'Hạn dùng' }, { key: 'kcslStr', header: 'Tồn', align: 'right' },
+              { key: 'sccj', header: 'Nhà sản xuất' },
+            ],
+            rowKey: 'kcId', filters: [{ name: 'yfbmCode', label: 'Kho / nhà thuốc', defaultValue: '00000019', options: [
+          { value: '00000018', label: 'Nhà thuốc Y học cổ truyền' },
+          { value: '00000019', label: 'Nhà thuốc Tây y' },
+          { value: '00000020', label: 'Kho thuốc Tây y' },
+          { value: '00000021', label: 'Kho thuốc Y học cổ truyền' },
+        ] }],
+            searchPlaceholder: 'Mã/tên thuốc',
+            emptyTitle: 'Không có thuốc quá hạn / sắp hết hạn ở kho đã chọn',
+            note: 'Thuốc quá hạn/sắp hết hạn theo lô thật (ExpiredDrugsQuery gốc) — cùng dữ liệu trang Thuốc quá hạn.',
+          }} />
+          <p className="mt-3 text-sm">
+            <Link href="/thuoc-qua-han" className="font-semibold text-teal-700 hover:underline">
+              Mở trang Thuốc quá hạn / sắp hết hạn
+            </Link>
           </p>
           <BlockedPanel
             kind="BLOCKED-JWT"
             title="Chưa tải được hàng đợi phát thuốc ngoại trú"
-            endpoint="Sett.API api/OutpatientPharmacy/WaitingDispenseMedicineQuery (qua SiteSettAPIHelper — cần token Sett.API)"
-            unlock="Cần token Sett.API: GetTokenFromApi (quyết F-API-01 localhost-trust đang chờ user) + Sett.API 7002 đang chạy."
+            endpoint="OutpatientPharmacy/WaitingDispenseMedicineQuery — endpoint chưa port sang PDS.API parity/Sett.API cho BFF"
+            unlock="Port endpoint OutpatientPharmacy sang API parity (kèm quyết token/F-API-01) rồi mới nối hàng đợi phát thuốc ngoại trú."
           />
         </AppCard>
       </section>
