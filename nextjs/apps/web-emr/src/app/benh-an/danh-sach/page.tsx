@@ -1,5 +1,6 @@
 import { Shell } from '@/components/Shell';
 import { BlockedPanel } from '@/components/BlockedPanel';
+import { BridgePanel } from '@/components/BridgePanel';
 import { requireOperator } from '@/lib/require-operator';
 import { findBlocked } from '@/lib/blocked';
 
@@ -18,6 +19,7 @@ export default async function PatMedRecordListPage() {
       <p className="mt-1 text-sm text-slate-600">
         Danh sách bệnh án của một bệnh nhân (PatMedRecordList / GetMedRecordTree): cây bệnh án theo loại (bllx) và lượt điều trị.
       </p>
+      <BridgePanel route="/benh-an/danh-sach" />
       <BlockedPanel
         kind={blocked?.kind ?? 'BLOCKED-NO-API'}
         title="Chưa tải được dữ liệu"

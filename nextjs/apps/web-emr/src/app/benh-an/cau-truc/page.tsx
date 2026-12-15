@@ -1,5 +1,6 @@
 import { Shell } from '@/components/Shell';
 import { BlockedPanel } from '@/components/BlockedPanel';
+import { BridgePanel } from '@/components/BridgePanel';
 import { requireOperator } from '@/lib/require-operator';
 import { findBlocked } from '@/lib/blocked';
 
@@ -18,6 +19,7 @@ export default async function BljghPage() {
       <p className="mt-1 text-sm text-slate-600">
         Cấu trúc bệnh án (Bljgh): danh mục yếu tố / bảng cấu trúc của bệnh án (GetElementTree, GetTableColumnList, GetBlTable) — nền cho trình soạn ghi chép.
       </p>
+      <BridgePanel route="/benh-an/cau-truc" />
       <BlockedPanel
         kind={blocked?.kind ?? 'BLOCKED-NO-API'}
         title="Chưa tải được dữ liệu"

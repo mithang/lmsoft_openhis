@@ -1,5 +1,6 @@
 import { Shell } from '@/components/Shell';
 import { BlockedPanel } from '@/components/BlockedPanel';
+import { BridgePanel } from '@/components/BridgePanel';
 import { requireOperator } from '@/lib/require-operator';
 import { findBlocked } from '@/lib/blocked';
 
@@ -18,6 +19,7 @@ export default async function OpListPage() {
       <p className="mt-1 text-sm text-slate-600">
         Danh sách phẫu thuật của bệnh án (MainOplist / GetOpGridList): tên phẫu thuật, bác sĩ mổ, ngày mổ — lưu qua SubmitOpList.
       </p>
+      <BridgePanel route="/benh-an/phau-thuat" />
       <BlockedPanel
         kind={blocked?.kind ?? 'BLOCKED-NO-API'}
         title="Chưa tải được dữ liệu"
