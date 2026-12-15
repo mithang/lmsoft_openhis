@@ -1,0 +1,30 @@
+'use client';
+
+/** Gọi BFF dispatch quản trị SSO (dot-142) từ client component. */
+export async function ssoAdmin<T = unknown>(
+  action: string,
+  params: Record<string, unknown> = {},
+): Promise<T> {
+  const res = await fetch('/api/quan-tri/sso-admin', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ action, params }),
+  });
+  const json = (await res.json().catch(() => ({}))) as {
+    ok?: boolean;
+    data?: T;
+    error?: string;
+  };
+  if (!res.ok || !json.ok) {
+    throw new Error(json.error ?? `Lỗi ${res.status}`);
+  }
+  return json.data as T;
+}
+
+export const inputCls =
+  'min-h-[44px] w-full rounded-md border border-slate-300 px-3 text-base outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-600';
+export const btnCls =
+  'inline-flex min-h-[44px] items-center justify-center rounded-md border border-teal-700 bg-teal-700 px-4 text-sm font-medium text-white hover:bg-teal-800 disabled:opacity-50';
+export const btnGhostCls =
+  'inline-flex min-h-[44px] items-center justify-center rounded-md border border-slate-300 bg-white px-4 text-sm font-medium text-slate-800 hover:bg-slate-100 disabled:opacity-50';
+export const labelCls = 'flex flex-col gap-1 text-sm font-medium text-slate-800';

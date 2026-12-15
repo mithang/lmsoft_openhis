@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { AppTable } from '@his-next/ui-web';
 import type { MenuSyncRow } from '@/lib/menu-admin';
 import type { RegApp } from '@/lib/reg-apps';
+import { btnCls, inputCls, labelCls, ssoAdmin } from '@/lib/sso-admin-client';
 
 interface SyncResponse {
   ok: boolean;
@@ -42,6 +43,40 @@ export function MenuSyncClient({
   const [totalApp, setTotalApp] = useState(initialRows.length);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // dot-142: ghi đồng bộ SubmitMenuSync — chọn dòng chưa đồng bộ + menu cha đích.
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [parentMenu, setParentMenu] = useState('');
+  const [parentMenuId, setParentMenuId] = useState('');
+  const [parents, setParents] = useState<Array<{ id: string; text: string }>>([]);
+  const [syncMsg, setSyncMsg] = useState<string | null>(null);
+  const [syncing, setSyncing] = useState(false);
+
+  useEffect(() => {
+    ssoAdmin<Array<{ id: string; text: string }>>('GetMenuTreeSelectJson', { justTop: true })
+      .then((raw) => setParents(raw ?? []))
+      .catch(() => setParents([]));
+  }, []);
+
+  async function submitSync() {
+    setSyncing(true); setSyncMsg(null); setError(null);
+    try {
+      const list = rows.filter((r) => selected.has(r.id)).map((r) => ({
+        Id: r.id, Name: r.name, Icon: r.icon ?? null, zt: r.zt ?? '1',
+        UrlAddress: r.urlAddress ?? null, px: r.px ?? null,
+        Description: r.description ?? null, ParentId: r.parentId ?? null,
+        OrganizeId: r.organizeId ?? null, Code: r.code ?? null, Target: r.target ?? null,
+      }));
+      await ssoAdmin('SubmitMenuSync', {
+        list, parentMenu: parentMenu || null,
+        parentMenuId: parentMenuId || null, fromAppId: appId,
+      });
+      setSyncMsg(`Đã đồng bộ ${list.length} menu từ ${appId}`);
+      setSelected(new Set());
+      await load(appId, showSync);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Đồng bộ menu thất bại');
+    } finally { setSyncing(false); }
+  }
 
   const load = useCallback(async (nextApp: string, nextShowSync: boolean) => {
     setLoading(true);
@@ -112,6 +147,18 @@ export function MenuSyncClient({
         <AppTable
           caption="Lưới đồng bộ menu theo ứng dụng"
           columns={[
+            {
+              key: 'pick', header: 'Chọn',
+              render: (r) => (
+                <input type="checkbox" className="h-5 w-5" data-testid={`sync-pick-${r.id}`}
+                  checked={selected.has(r.id)}
+                  onChange={(e) => {
+                    const s = new Set(selected);
+                    if (e.target.checked) s.add(r.id); else s.delete(r.id);
+                    setSelected(s);
+                  }} aria-label={`Chọn menu ${r.name}`} />
+              ),
+            },
             { key: 'name', header: 'Tên menu', render: (r) => r.name },
             { key: 'url', header: 'Đường dẫn', render: (r) => r.urlAddress ?? '—' },
             { key: 'target', header: 'Target', render: (r) => r.target ?? '—' },
@@ -131,6 +178,25 @@ export function MenuSyncClient({
           }
         />
       </div>
+      <section aria-label="Ghi đồng bộ menu" className="mt-6 rounded-md border border-slate-200 bg-slate-50 p-4" data-testid="sync-write">
+        <h2 className="text-lg font-semibold text-slate-900">Đồng bộ menu đã chọn ({selected.size})</h2>
+        {syncMsg ? <p className="mt-2 rounded-md border border-teal-300 bg-teal-50 px-3 py-2 text-sm text-teal-900" data-testid="sync-msg">{syncMsg}</p> : null}
+        <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <label className={labelCls}>Menu cha đích có sẵn
+            <select data-testid="sync-parent-id" className={inputCls} value={parentMenuId} onChange={(e) => setParentMenuId(e.target.value)}>
+              <option value="">— Chưa chọn —</option>
+              {parents.map((p) => <option key={p.id} value={p.id}>{p.text}</option>)}
+            </select>
+          </label>
+          <label className={labelCls}>Hoặc tạo menu cha mới (parentMenu)
+            <input data-testid="sync-parent-name" className={inputCls} value={parentMenu} onChange={(e) => setParentMenu(e.target.value)} placeholder="Tên menu cha tùy chỉnh" />
+          </label>
+        </div>
+        <button type="button" className={`${btnCls} mt-4`} disabled={syncing || selected.size === 0}
+          data-testid="sync-submit" onClick={() => void submitSync()}>
+          Đồng bộ menu đã chọn
+        </button>
+      </section>
     </div>
   );
 }

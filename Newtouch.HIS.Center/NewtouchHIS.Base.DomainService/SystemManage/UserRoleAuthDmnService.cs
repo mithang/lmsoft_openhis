@@ -1,4 +1,4 @@
-﻿using NewtouchHIS.Base.Domain;
+using NewtouchHIS.Base.Domain;
 using NewtouchHIS.Base.Domain.Entity;
 using NewtouchHIS.Base.Domain.Entity.SysManage;
 using NewtouchHIS.Base.Domain.IDomainService;
@@ -20,6 +20,13 @@ namespace NewtouchHIS.Base.DomainService
         public UserRoleAuthDmnService()
         {
             base.Context = SqlSugarDbContext.Db.GetConnection(_mainDB);
+        }
+
+        /// <summary>dot-142: ép DB đích cho host khác MainDB cấu hình (SSO admin qua BaseAPI phải đọc/ghi UnionDb như SSO web).</summary>
+        public void UseDb(string db)
+        {
+            _mainDB = db;
+            base.Context = SqlSugarDbContext.Db.GetConnection(db);
         }
         /// <summary>
         /// Lấy danh sách ủy quyền vai trò
@@ -110,14 +117,23 @@ namespace NewtouchHIS.Base.DomainService
                 {
                     old.ModifiedEntity(usercode, true);
                 });
-                var oldDelete = dbTran.GetConnectionScope(_mainDB).Updateable(oldRoleList).ExecuteCommand();
-                if (oldDelete <= 0)
+                // dot-142: user chưa có dòng Sys_UserRole nào (vd quản trị viên
+                // bệnh viện, vai trò suy ra) thì oldRoleList rỗng và
+                // ExecuteCommand trả 0 — bản gốc ném lỗi nên không bao giờ gán
+                // được vai trò lần đầu. Chỉ coi là lỗi khi có dòng cũ mà cập
+                // nhật không ăn; danh sách vai trò mới rỗng = gỡ hết vai trò.
+                var oldDelete = oldRoleList.Count == 0
+                    ? 0
+                    : dbTran.GetConnectionScope(_mainDB).Updateable(oldRoleList).ExecuteCommand();
+                if (oldRoleList.Count > 0 && oldDelete <= 0)
                 {
                     throw new FailedException("Hủy liên kết vai trò gốc thất bại");
                 }
                 //Thêm quan hệ vai trò mới
-                var newRoles = dbTran.GetConnectionScope(_mainDB).Insertable<SysUserRoleEntity>(userRoleEntities).ExecuteCommand();
-                if (newRoles <= 0)
+                var newRoles = userRoleEntities.Count == 0
+                    ? 0
+                    : dbTran.GetConnectionScope(_mainDB).Insertable<SysUserRoleEntity>(userRoleEntities).ExecuteCommand();
+                if (userRoleEntities.Count > 0 && newRoles <= 0)
                 {
                     throw new FailedException("Liên kết quan hệ vai trò thất bại");
                 }

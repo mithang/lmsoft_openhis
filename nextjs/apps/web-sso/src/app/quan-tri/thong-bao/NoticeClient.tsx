@@ -1,0 +1,82 @@
+'use client';
+
+import { useCallback, useEffect, useState } from 'react';
+import { AppTable } from '@his-next/ui-web';
+import { btnCls, btnGhostCls, ssoAdmin } from '@/lib/sso-admin-client';
+import { normalizeNotice, noticeStuLabel, type NoticeRow } from '@/lib/sso-admin-shared';
+
+/**
+ * Thông báo hệ thống (SysManage/Notice) — dot-142: GetNoticeList thật
+ * (msgtype 1=đã nhận, 2=đã gửi; mặc định gốc UnSend 12 tháng khi không lọc)
+ * + NoticeStuRead đánh dấu đã đọc.
+ */
+export function NoticeClient() {
+  const [msgtype, setMsgtype] = useState(1);
+  const [rows, setRows] = useState<NoticeRow[]>([]);
+  const [total, setTotal] = useState(0);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [msg, setMsg] = useState<string | null>(null);
+
+  const load = useCallback(async (type: number) => {
+    setLoading(true); setError(null);
+    try {
+      const raw = await ssoAdmin<{ total?: number; rows?: unknown[] }>('GetNoticeList', {
+        page: {
+          offset: 0, limit: 50, order: 'desc', sort: 'CreateTime',
+          queryParams: { msgtype: type },
+        },
+      });
+      setRows((raw?.rows ?? []).map(normalizeNotice));
+      setTotal(raw?.total ?? (raw?.rows ?? []).length);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Không tải được thông báo');
+      setRows([]); setTotal(0);
+    } finally { setLoading(false); }
+  }, []);
+
+  useEffect(() => { void load(msgtype); }, [load, msgtype]);
+
+  async function markRead(id: string) {
+    setError(null); setMsg(null);
+    try {
+      await ssoAdmin('NoticeStuRead', { keyValue: id });
+      setMsg('Tin nhắn đã đọc');
+      await load(msgtype);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Đánh dấu đã đọc thất bại');
+    }
+  }
+
+  return (
+    <div className="mt-4">
+      <div className="flex flex-wrap gap-2" role="tablist" aria-label="Loại thông báo">
+        <button type="button" role="tab" aria-selected={msgtype === 1} data-testid="notice-tab-in"
+          className={msgtype === 1 ? btnCls : btnGhostCls} onClick={() => setMsgtype(1)}>Đã nhận</button>
+        <button type="button" role="tab" aria-selected={msgtype === 2} data-testid="notice-tab-out"
+          className={msgtype === 2 ? btnCls : btnGhostCls} onClick={() => setMsgtype(2)}>Đã gửi</button>
+      </div>
+      {msg ? <p className="mt-3 rounded-md border border-teal-300 bg-teal-50 px-3 py-2 text-sm text-teal-900" data-testid="notice-msg">{msg}</p> : null}
+      {error ? <p className="mt-3 rounded-md border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-900" data-testid="notice-error">{error}</p> : null}
+      <p className="mt-3 text-sm text-slate-600" data-testid="notice-count">
+        {loading ? 'Đang tải…' : `Tổng số: ${total} thông báo`}
+      </p>
+      <div className="mt-2" data-testid="notice-table">
+        <AppTable caption="Danh sách thông báo" columns={[
+          { key: 'title', header: 'Tiêu đề', render: (r: NoticeRow) => r.title || r.content || '—' },
+          { key: 'from', header: msgtype === 1 ? 'Người gửi' : 'Người nhận', render: (r: NoticeRow) => (msgtype === 1 ? r.sendFrom : r.recipient) ?? '—' },
+          { key: 'stu', header: 'Trạng thái', render: (r: NoticeRow) => noticeStuLabel(r.noticeStu) },
+          { key: 'time', header: 'Thời gian', render: (r: NoticeRow) => r.createTime ?? '—' },
+          {
+            key: 'act', header: 'Thao tác',
+            render: (r: NoticeRow) => r.noticeStu !== 2 && r.id ? (
+              <button type="button" className={btnGhostCls} data-testid={`notice-read-${r.id}`} onClick={() => void markRead(r.id)}>
+                Đánh dấu đã đọc
+              </button>
+            ) : '—',
+          },
+        ]} rows={rows} getRowKey={(r: NoticeRow) => r.id || r.title} />
+      </div>
+    </div>
+  );
+}

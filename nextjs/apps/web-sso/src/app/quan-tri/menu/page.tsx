@@ -1,10 +1,9 @@
 import { ErrorState } from '@his-next/ui-web';
 import { Shell } from '@/components/Shell';
-import { BlockedPanel } from '@/components/BlockedPanel';
-import { BlockedActionForm } from '@/components/BlockedActionForm';
 import { getMenuList, getMenuListbyAppId } from '@/lib/baseapi';
 import { requireOperator } from '@/lib/require-operator';
 import { MenuAdminClient } from './MenuAdminClient';
+import { MenuWriteClient } from './MenuWriteClient';
 
 export const dynamic = 'force-dynamic';
 
@@ -35,9 +34,8 @@ export default async function SysModulePage() {
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Quản trị menu hệ thống</h1>
       <p className="mt-1 text-sm text-slate-600">
-        Cây menu SSO + lưới menu theo vai trò — dữ liệu thật qua BaseAPI (chỉ đọc). Trang gốc .NET
-        có form thêm/sửa menu (`SysModule/Form`) và form đồng bộ (`SyncForm`); các thao tác ghi vẫn
-        chặn (xem cuối trang).
+        Cây menu SSO + lưới menu theo vai trò + form thêm/sửa/xóa menu (`SysModule/Form`,
+        SubmitForm/DeleteForm) — dữ liệu thật qua BaseAPI. Đồng bộ menu ở trang Đồng bộ menu.
       </p>
       <p className="mt-2 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900" data-testid="menu-limits">
         Giới hạn thật: cây menu SSO thiếu subtree “Quan ly he thong” (15 dòng) vì service BaseAPI
@@ -57,37 +55,7 @@ export default async function SysModulePage() {
           roleNodesRaw={gridRes.status === 'fulfilled' ? gridRes.value : []}
         />
       )}
-      <div className="mt-6">
-        <h2 className="text-lg font-semibold text-slate-900">Chi tiết menu — chưa làm được</h2>
-        <BlockedPanel
-          kind="BLOCKED-NO-API"
-          title="Chưa xem được chi tiết menu SSO"
-          endpoint="POST api/Systemed/GetMenubyId (BaseAPI) — chỉ đọc BaseDb"
-          unlock="Cần endpoint mới đọc menu theo UnionDb (menu SSO nằm ở UnionDb, còn GetMenubyId chỉ tìm trong BaseDb) hoặc chấp nhận không làm chi tiết menu portal. Probe dot-63: Id menu SSO deded96c-… → 40004 “Không tìm thấy menu liên quan”; Id BaseDb 1/2 thì tìm được nhưng đó là menu hệ thống, không phải menu portal."
-        />
-      </div>
-      <BlockedActionForm
-        fields={[
-          { name: 'menuName', label: 'Tên menu', placeholder: 'Tên hiển thị của menu' },
-          { name: 'menuUrl', label: 'Đường dẫn (Url)', placeholder: '/Home/Index' },
-          { name: 'menuAppId', label: 'Ứng dụng (AppId)', placeholder: 'His.SSO' },
-        ]}
-        submitLabel="Lưu menu"
-        kind="BLOCKED-NO-API"
-        endpoint="SysModule/SubmitForm → ISysModuleDmnService.AddEntity/UpdateEntity (domain service SSO Web 5208)"
-        unlock="Cần thêm endpoint cho menu (BaseAPI có api/systemed/AddMenu nhưng SSO Web không gọi nó — cần nối hoặc thêm endpoint), hoặc giữ ở bản .NET."
-        hint="Form thêm/sửa menu gốc (SysModule/Form) có đúng các trường trên; nút lưu ở portal mới chỉ hiện trạng thái chặn, không ghi giả."
-      />
-      <BlockedActionForm
-        fields={[
-          { name: 'fromAppId', label: 'Đồng bộ menu từ ứng dụng (fromAppId)', placeholder: 'MRQC' },
-          { name: 'parentMenu', label: 'Menu cha đích', placeholder: 'Tên menu cha' },
-        ]}
-        submitLabel="Đồng bộ menu"
-        kind="BLOCKED-NO-API"
-        endpoint="SysModule/SubmitMenuSync (chỉ có ở SSO Web 5208, chưa có endpoint API)"
-        unlock="Cần thêm endpoint đồng bộ menu, hoặc giữ chức năng này ở bản .NET."
-      />
+      <MenuWriteClient />
     </Shell>
   );
 }

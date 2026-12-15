@@ -1,0 +1,139 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import { btnCls, btnGhostCls, inputCls, labelCls, ssoAdmin } from '@/lib/sso-admin-client';
+
+interface MenuForm {
+  id: string; name: string; code: string; parentId: string; appId: string;
+  icon: string; urlAddress: string; target: string; px: string; description: string; zt: boolean;
+  organizeId: string;
+}
+const EMPTY: MenuForm = {
+  id: '', name: '', code: '', parentId: '', appId: 'His.SSO', icon: '',
+  urlAddress: '', target: '', px: '', description: '', zt: true, organizeId: '',
+};
+
+/**
+ * Thêm/sửa/xóa menu (SysModule/Form + SubmitForm/DeleteForm) — dot-142.
+ * Chọn menu cha từ GetMenuTreeSelectJson; sửa 1 menu bằng cách nhập Id
+ * (GetMenuFormJson) hoặc bấm "Sửa" từ lưới phía trên truyền qua prop.
+ */
+export function MenuWriteClient() {
+  const [form, setForm] = useState<MenuForm>(EMPTY);
+  const [parents, setParents] = useState<Array<{ id: string; text: string }>>([]);
+  const [loadId, setLoadId] = useState('');
+  const [msg, setMsg] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    ssoAdmin<Array<{ id: string; text: string }>>('GetMenuTreeSelectJson', { justTop: false })
+      .then((raw) => setParents(raw ?? []))
+      .catch(() => setParents([]));
+  }, []);
+
+  async function run(fn: () => Promise<void>) {
+    setBusy(true); setError(null); setMsg(null);
+    try { await fn(); } catch (e) { setError(e instanceof Error ? e.message : 'Lỗi'); }
+    finally { setBusy(false); }
+  }
+
+  const load = () => run(async () => {
+    const raw = await ssoAdmin<Record<string, unknown>>('GetMenuFormJson', { keyValue: loadId.trim() });
+    const pick = (...ks: string[]) => {
+      for (const k of ks) if (raw?.[k] != null) return String(raw[k]);
+      return '';
+    };
+    setForm({
+      id: pick('id', 'Id'), name: pick('name', 'Name'), code: pick('code', 'Code'),
+      parentId: pick('parentId', 'ParentId'), appId: pick('appId', 'AppId') || 'His.SSO',
+      icon: pick('icon', 'Icon'), urlAddress: pick('urlAddress', 'UrlAddress'),
+      target: pick('target', 'Target'), px: pick('px', 'Px'),
+      description: pick('description', 'Description'),
+      zt: pick('zt', 'Zt') === '1', organizeId: pick('organizeId', 'OrganizeId'),
+    });
+    setMsg(`Đã tải menu ${pick('name', 'Name')}`);
+  });
+
+  const save = () => run(async () => {
+    await ssoAdmin('SubmitMenuForm', {
+      keyValue: form.id || '',
+      module: {
+        Id: form.id || null, Name: form.name, Code: form.code || null,
+        ParentId: form.parentId || null, AppId: form.appId || null,
+        Icon: form.icon || null, UrlAddress: form.urlAddress || null,
+        Target: form.target || null, px: form.px ? Number(form.px) : null,
+        Description: form.description || null, zt: form.zt ? 'true' : 'false',
+        OrganizeId: form.organizeId || null,
+      },
+    });
+    setMsg(form.id ? `Đã sửa menu ${form.name}` : `Đã thêm menu ${form.name}`);
+  });
+
+  const remove = () => run(async () => {
+    if (!form.id) return;
+    if (!window.confirm(`Xóa menu “${form.name}”?`)) return;
+    await ssoAdmin('DeleteMenuForm', { keyValue: form.id });
+    setMsg(`Đã xóa menu ${form.name}`);
+    setForm(EMPTY);
+  });
+
+  const set = (k: keyof MenuForm, v: string | boolean) => setForm({ ...form, [k]: v });
+
+  return (
+    <section aria-label="Form menu" className="mt-6 rounded-md border border-slate-200 bg-slate-50 p-4" data-testid="menu-write">
+      <h2 className="text-lg font-semibold text-slate-900">{form.id ? `Sửa menu: ${form.name}` : 'Thêm menu mới'}</h2>
+      {msg ? <p className="mt-2 rounded-md border border-teal-300 bg-teal-50 px-3 py-2 text-sm text-teal-900" data-testid="menu-write-msg">{msg}</p> : null}
+      {error ? <p className="mt-2 rounded-md border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-900" data-testid="menu-write-error">{error}</p> : null}
+      <div className="mt-3 flex flex-wrap items-end gap-2">
+        <label className={`${labelCls} grow`}>Id menu cần sửa (GetFormJson)
+          <input data-testid="menu-load-id" className={inputCls} value={loadId} onChange={(e) => setLoadId(e.target.value)} placeholder="Id menu" />
+        </label>
+        <button type="button" className={btnGhostCls} disabled={busy || !loadId.trim()} onClick={() => void load()}>Tải menu</button>
+        <button type="button" className={btnGhostCls} disabled={busy} onClick={() => setForm(EMPTY)}>Menu mới</button>
+      </div>
+      <form className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2" onSubmit={(e) => { e.preventDefault(); void save(); }}>
+        <label className={labelCls}>Tên menu
+          <input data-testid="menu-name" className={inputCls} required value={form.name} onChange={(e) => set('name', e.target.value)} />
+        </label>
+        <label className={labelCls}>Mã menu
+          <input data-testid="menu-code" className={inputCls} value={form.code} onChange={(e) => set('code', e.target.value)} />
+        </label>
+        <label className={labelCls}>Menu cha
+          <select data-testid="menu-parent" className={inputCls} value={form.parentId} onChange={(e) => set('parentId', e.target.value)}>
+            <option value="">— Không có (cấp gốc) —</option>
+            {parents.map((p) => <option key={p.id} value={p.id}>{p.text}</option>)}
+          </select>
+        </label>
+        <label className={labelCls}>Ứng dụng (AppId)
+          <input data-testid="menu-appid" className={inputCls} value={form.appId} onChange={(e) => set('appId', e.target.value)} />
+        </label>
+        <label className={labelCls}>Đường dẫn (UrlAddress)
+          <input data-testid="menu-url" className={inputCls} value={form.urlAddress} onChange={(e) => set('urlAddress', e.target.value)} placeholder="/Home/Index" />
+        </label>
+        <label className={labelCls}>Icon
+          <input data-testid="menu-icon" className={inputCls} value={form.icon} onChange={(e) => set('icon', e.target.value)} placeholder="fa fa-laptop" />
+        </label>
+        <label className={labelCls}>Target
+          <input data-testid="menu-target" className={inputCls} value={form.target} onChange={(e) => set('target', e.target.value)} placeholder="expand / iframe..." />
+        </label>
+        <label className={labelCls}>Thứ tự (px)
+          <input data-testid="menu-px" type="number" className={inputCls} value={form.px} onChange={(e) => set('px', e.target.value)} />
+        </label>
+        <label className={`${labelCls} sm:col-span-2`}>Mô tả
+          <input data-testid="menu-desc" className={inputCls} value={form.description} onChange={(e) => set('description', e.target.value)} />
+        </label>
+        <label className="flex min-h-[44px] items-center gap-2 text-sm font-medium text-slate-800">
+          <input type="checkbox" className="h-5 w-5" data-testid="menu-zt" checked={form.zt} onChange={(e) => set('zt', e.target.checked)} />
+          Đang hoạt động (zt)
+        </label>
+        <div className="flex flex-wrap gap-2">
+          <button type="submit" className={btnCls} disabled={busy} data-testid="menu-save">Lưu menu</button>
+          {form.id ? (
+            <button type="button" className={btnGhostCls} disabled={busy} data-testid="menu-delete" onClick={() => void remove()}>Xóa menu</button>
+          ) : null}
+        </div>
+      </form>
+    </section>
+  );
+}

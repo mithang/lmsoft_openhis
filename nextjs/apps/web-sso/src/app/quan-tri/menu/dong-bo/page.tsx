@@ -48,9 +48,8 @@ export default async function MenuSyncPage() {
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Đồng bộ menu giữa các ứng dụng</h1>
       <p className="mt-1 text-sm text-slate-600">
-        Lưới menu của một ứng dụng kèm cờ đã đồng bộ sang lưới menu theo vai trò hay chưa — chỉ đọc,
-        dữ liệu thật qua BaseAPI. Ghi đồng bộ (`SubmitMenuSync`) vẫn chặn (chỉ có ở SSO Web, chưa
-        có endpoint API).
+        Lưới menu của một ứng dụng kèm cờ đã đồng bộ sang lưới menu theo vai trò hay chưa, và ghi
+        đồng bộ (`SubmitMenuSync`) các menu đã chọn — dữ liệu thật qua BaseAPI.
       </p>
       <p className="mt-2 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
         Cách tính cờ IsSync: BFF join 2 nguồn theo cặp tên menu + đường dẫn (như code SSO gốc).

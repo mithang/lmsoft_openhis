@@ -1,0 +1,199 @@
+'use client';
+
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { AppTable } from '@his-next/ui-web';
+import { CheckTree } from '@/components/CheckTree';
+import { btnCls, btnGhostCls, inputCls, labelCls, ssoAdmin } from '@/lib/sso-admin-client';
+import {
+  buildTree, checkedIds, normalizeRole, normalizeTreeNode,
+  type RoleRow, type TreeNode,
+} from '@/lib/sso-admin-shared';
+
+/**
+ * Vai trò hệ thống (SysManage/SysRole) — dot-142: lưới GetGridJson, form
+ * thêm/sửa SubmitForm kèm cây quyền GetPermissionTree (permissionIds),
+ * xóa DeleteForm, gán người dùng submitRoleUser qua cây chọn người dùng
+ * GetSysUserSelectorTree (from=rolerelatioinuser).
+ */
+export function RoleClient() {
+  const [roles, setRoles] = useState<RoleRow[]>([]);
+  const [keyword, setKeyword] = useState('');
+  const [selected, setSelected] = useState<RoleRow | null>(null);
+  const [form, setForm] = useState({ name: '', code: '', description: '', px: '', zt: true });
+  const [permFlat, setPermFlat] = useState<Array<Omit<TreeNode, 'children'>>>([]);
+  const [permChecked, setPermChecked] = useState<Set<string>>(new Set());
+  const [userFlat, setUserFlat] = useState<Array<Omit<TreeNode, 'children'>>>([]);
+  const [userChecked, setUserChecked] = useState<Set<string>>(new Set());
+  const [msg, setMsg] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const loadRoles = useCallback(async (kw: string) => {
+    const raw = await ssoAdmin<{ rows?: unknown[]; records?: number }>('GetRoleGridJson', {
+      keyword: kw, page: 1, rows: 100,
+    });
+    setRoles((raw?.rows ?? []).map(normalizeRole));
+  }, []);
+
+  useEffect(() => {
+    loadRoles('').catch((e) => setError(e instanceof Error ? e.message : 'Không tải được vai trò'));
+  }, [loadRoles]);
+
+  async function run(fn: () => Promise<void>) {
+    setBusy(true); setError(null); setMsg(null);
+    try { await fn(); } catch (e) { setError(e instanceof Error ? e.message : 'Lỗi'); }
+    finally { setBusy(false); }
+  }
+
+  const openRole = (role: RoleRow | null) => run(async () => {
+    setSelected(role);
+    setForm({
+      name: role?.name ?? '', code: role?.code ?? '', description: role?.description ?? '',
+      px: role?.px != null ? String(role.px) : '', zt: role ? role.zt === '1' : true,
+    });
+    const perm = await ssoAdmin<unknown[]>('GetPermissionTree', { roleId: role?.id ?? '' });
+    const flat = (perm ?? []).map(normalizeTreeNode);
+    setPermFlat(flat);
+    setPermChecked(new Set(checkedIds(flat)));
+    if (role) {
+      const users = await ssoAdmin<unknown[]>('GetSysUserSelectorTree', {
+        from: 'rolerelatioinuser', keyValue: role.id,
+      });
+      const uflat = (users ?? []).map(normalizeTreeNode);
+      setUserFlat(uflat);
+      setUserChecked(new Set(uflat.filter((n) => n.showcheck && n.checkstate === 1).map((n) => n.id)));
+    } else {
+      setUserFlat([]); setUserChecked(new Set());
+    }
+  });
+
+  const save = () => run(async () => {
+    const id = await ssoAdmin<string>('SubmitRoleForm', {
+      keyValue: selected?.id ?? '',
+      permissionIds: [...permChecked].join(','),
+      role: {
+        Name: form.name, Code: form.code || null, Description: form.description || null,
+        px: form.px ? Number(form.px) : null, zt: form.zt ? 'true' : 'false',
+        OrganizeId: selected?.organizeId ?? null,
+      },
+    });
+    setMsg(`Đã lưu vai trò ${form.name}`);
+    await loadRoles(keyword);
+    const fresh = roles.find((r) => r.id === id);
+    if (fresh) await openRole({ ...fresh, name: form.name });
+  });
+
+  const remove = (role: RoleRow) => run(async () => {
+    if (!window.confirm(`Xóa vai trò “${role.name}”?`)) return;
+    await ssoAdmin('DeleteRoleForm', { keyValue: role.id });
+    setMsg(`Đã xóa vai trò ${role.name}`);
+    setSelected(null);
+    await loadRoles(keyword);
+  });
+
+  const saveRoleUsers = () => run(async () => {
+    if (!selected) return;
+    const userList = userFlat
+      .filter((n) => n.showcheck && userChecked.has(n.id))
+      .map((n) => ({ First: n.value, Second: n.ex3 }));
+    await ssoAdmin('SubmitRoleUser', { roleId: selected.id, userList });
+    setMsg(`Đã lưu ${userList.length} người dùng cho vai trò ${selected.name}`);
+  });
+
+  const permTree = useMemo(() => buildTree(permFlat), [permFlat]);
+  const userTree = useMemo(() => buildTree(userFlat), [userFlat]);
+
+  const toggle = (set: Set<string>, apply: (s: Set<string>) => void) =>
+    (node: TreeNode, next: boolean) => {
+      const s = new Set(set);
+      if (next) s.add(node.id); else s.delete(node.id);
+      apply(s);
+    };
+
+  return (
+    <div className="mt-4 space-y-6">
+      {msg ? <p className="rounded-md border border-teal-300 bg-teal-50 px-3 py-2 text-sm text-teal-900" data-testid="role-msg">{msg}</p> : null}
+      {error ? <p className="rounded-md border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-900" data-testid="role-error">{error}</p> : null}
+
+      <div className="flex flex-wrap items-end gap-2">
+        <label className={`${labelCls} grow`}>Tìm vai trò (tên / mã)
+          <input data-testid="role-search" className={inputCls} value={keyword} onChange={(e) => setKeyword(e.target.value)} placeholder="Ví dụ: Quản trị" />
+        </label>
+        <button type="button" className={btnGhostCls} disabled={busy} onClick={() => run(() => loadRoles(keyword))}>Tìm</button>
+        <button type="button" className={btnCls} disabled={busy} data-testid="role-new" onClick={() => void openRole(null)}>Thêm vai trò</button>
+      </div>
+
+      <p className="text-sm text-slate-600" data-testid="role-count">Tổng số: {roles.length} vai trò</p>
+      <div data-testid="role-table">
+        <AppTable caption="Danh sách vai trò" columns={[
+          { key: 'name', header: 'Tên vai trò', render: (r: RoleRow) => r.name },
+          { key: 'code', header: 'Mã', render: (r: RoleRow) => r.code ?? '—' },
+          { key: 'desc', header: 'Mô tả', render: (r: RoleRow) => r.description ?? '—' },
+          { key: 'zt', header: 'Trạng thái', render: (r: RoleRow) => (r.zt === '1' ? 'Đang hoạt động' : 'Ngừng') },
+          {
+            key: 'act', header: 'Thao tác',
+            render: (r: RoleRow) => (
+              <span className="flex flex-wrap gap-2">
+                <button type="button" className={btnGhostCls} data-testid={`role-open-${r.id}`} onClick={() => void openRole(r)}>Sửa / quyền / người dùng</button>
+                <button type="button" className={btnGhostCls} data-testid={`role-delete-${r.id}`} onClick={() => void remove(r)}>Xóa</button>
+              </span>
+            ),
+          },
+        ]} rows={roles} getRowKey={(r: RoleRow) => r.id} />
+      </div>
+
+      {(selected || permFlat.length > 0) ? (
+        <section aria-label="Form vai trò" className="rounded-md border border-slate-200 bg-slate-50 p-4" data-testid="role-form">
+          <h2 className="text-lg font-semibold text-slate-900">
+            {selected ? `Vai trò: ${selected.name}` : 'Thêm vai trò mới'}
+          </h2>
+          <form className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2" onSubmit={(e) => { e.preventDefault(); void save(); }}>
+            <label className={labelCls}>Tên vai trò
+              <input data-testid="role-name" className={inputCls} required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
+            </label>
+            <label className={labelCls}>Mã vai trò
+              <input data-testid="role-code" className={inputCls} value={form.code} onChange={(e) => setForm({ ...form, code: e.target.value })} />
+            </label>
+            <label className={labelCls}>Mô tả
+              <input data-testid="role-desc" className={inputCls} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} />
+            </label>
+            <label className={labelCls}>Thứ tự (px)
+              <input data-testid="role-px" type="number" className={inputCls} value={form.px} onChange={(e) => setForm({ ...form, px: e.target.value })} />
+            </label>
+            <label className="flex min-h-[44px] items-center gap-2 text-sm font-medium text-slate-800">
+              <input type="checkbox" className="h-5 w-5" data-testid="role-zt" checked={form.zt} onChange={(e) => setForm({ ...form, zt: e.target.checked })} />
+              Đang hoạt động (zt)
+            </label>
+            <div className="sm:col-span-2">
+              <h3 className="text-base font-semibold text-slate-900">Cây quyền (menu + nút) — đã chọn {permChecked.size}/{permFlat.length}</h3>
+              <div className="mt-2 max-h-[420px] overflow-auto rounded-md border border-slate-200 bg-white p-3">
+                <CheckTree nodes={permTree} checked={permChecked} onToggle={toggle(permChecked, setPermChecked)} testId="perm-tree" />
+              </div>
+            </div>
+            <div className="flex flex-wrap gap-2 sm:col-span-2">
+              <button type="submit" className={btnCls} disabled={busy} data-testid="role-save">Lưu vai trò + quyền</button>
+            </div>
+          </form>
+
+          {selected ? (
+            <div className="mt-6">
+              <h3 className="text-base font-semibold text-slate-900">
+                Người dùng thuộc vai trò — đã chọn {userChecked.size}
+              </h3>
+              <div className="mt-2 max-h-[420px] overflow-auto rounded-md border border-slate-200 bg-white p-3">
+                {userFlat.length > 0 ? (
+                  <CheckTree nodes={userTree} checked={userChecked} onToggle={toggle(userChecked, setUserChecked)} testId="role-user-tree" />
+                ) : (
+                  <p className="text-sm text-slate-600">Cây người dùng rỗng (dữ liệu tổ chức/khoa hiện tại).</p>
+                )}
+              </div>
+              <button type="button" className={`${btnCls} mt-3`} disabled={busy} data-testid="role-user-save" onClick={() => void saveRoleUsers()}>
+                Lưu người dùng của vai trò
+              </button>
+            </div>
+          ) : null}
+        </section>
+      ) : null}
+    </div>
+  );
+}
