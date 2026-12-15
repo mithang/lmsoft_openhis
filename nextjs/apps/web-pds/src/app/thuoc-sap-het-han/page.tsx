@@ -1,45 +1,32 @@
 import { Shell } from '@/components/Shell';
-import { BlockedPanel } from '@/components/BlockedPanel';
-import { BlockedActionForm } from '@/components/BlockedActionForm';
-
+import { ParityPanel } from '@/components/ParityPanel';
 import { requireOperator } from '@/lib/require-operator';
 
 export const dynamic = 'force-dynamic';
 
-/**
- * /thuoc-sap-het-han — Thuốc sắp hết hạn.
- * Gốc .NET: Areas/ReportManage JsYpcxController (3 action)
-
- */
-export default async function NearExpiryPage() {
+/** /thuoc-sap-het-han — dot-150 parity GetStockExpiredSearchByPage. */
+export default async function Page() {
   const operator = await requireOperator();
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Thuốc sắp hết hạn</h1>
-      <p className="mt-1 text-sm text-slate-600">
-        Thuốc sắp hết hạn sử dụng: cảnh báo sớm theo lô để ưu tiên xuất trước (FEFO) và xử lý kịp thời.
-      </p>
-
-      <BlockedPanel
-        kind="BLOCKED-NO-API"
-        title="Chưa tải được dữ liệu"
-        endpoint="DB PDS nội bộ — JsYpcx (chỉ PDS Web 5237 đọc được)"
-        unlock="Chạy lại PDS Web 5237 (quyết RAM/shed) hoặc thêm endpoint dược vào PDS.API 5337."
-      />
-      <BlockedActionForm
-        hint='Form lọc đúng trường gốc. Bấm tìm khi chưa mở khóa chỉ hiện trạng thái chặn — không trả danh sách giả.'
-        fields={[
-          { name: 'ypCode', label: 'Mã thuốc (ypCode)', placeholder: 'Mã thuốc tra cứu' },
-          { name: 'keyword', label: 'Từ khóa (keyword)', placeholder: 'Tên thuốc / mã vạch' },
-          { name: 'kssj', label: 'Từ ngày (kssj)', placeholder: '' },
-          { name: 'jssj', label: 'Đến ngày (jssj)', placeholder: '' },
-        ]}
-        submitLabel='Tìm thuốc sắp hết hạn'
-        kind="BLOCKED-NO-API"
-        endpoint="DB PDS nội bộ — JsYpcx (chỉ PDS Web 5237 đọc được)"
-        unlock="Chạy lại PDS Web 5237 (quyết RAM/shed) hoặc thêm endpoint dược vào PDS.API 5337."
-      />
-
+      <p className="mt-1 text-sm text-slate-600">Danh sách tồn theo hạn dùng thật từ PDS.API (bọc DrugStockSearchController.GetStockExpiredSearchByPage gốc).</p>
+      <ParityPanel config={{ 
+        listEndpoint: '/api/DrugStockSearch/GetStockExpiredSearchByPage', paged: true,
+        columns: [
+          { key: 'ypdm', header: 'Mã thuốc' }, { key: 'ypmc', header: 'Tên thuốc' },
+          { key: 'gg', header: 'Quy cách' }, { key: 'ph', header: 'Số lô' },
+          { key: 'yxq', header: 'Hạn dùng' }, { key: 'kcslStr', header: 'Tồn', align: 'right' },
+          { key: 'sccj', header: 'Nhà sản xuất' },
+        ],
+        rowKey: 'kcId', filters: [{ name: 'yfbmCode', label: 'Kho / nhà thuốc', defaultValue: '00000019', options: [
+          { value: '00000018', label: 'Nhà thuốc Y học cổ truyền' },
+          { value: '00000019', label: 'Nhà thuốc Tây y' },
+          { value: '00000020', label: 'Kho thuốc Tây y' },
+          { value: '00000021', label: 'Kho thuốc Y học cổ truyền' },
+        ] }],
+        searchPlaceholder: 'Mã/tên thuốc',
+      }} />
     </Shell>
   );
 }

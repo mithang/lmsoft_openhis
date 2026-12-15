@@ -47,7 +47,10 @@ else
 // password). Re-adding env vars last restores the normal precedence: env > files.
 builder.Configuration.AddEnvironmentVariables();
 
-builder.WebHost.UseUrls("http://127.0.0.1:5337");
+// dot-150: tôn trọng ASPNETCORE_URLS khi launcher đặt (chạy bản temp cổng riêng
+// để test parity mà không động prod 5337); không đặt thì giữ nguyên 5337 như cũ.
+var urls = Environment.GetEnvironmentVariable("ASPNETCORE_URLS");
+builder.WebHost.UseUrls(string.IsNullOrWhiteSpace(urls) ? "http://127.0.0.1:5337" : urls);
 
 builder.Services.AddLibLogging();
 

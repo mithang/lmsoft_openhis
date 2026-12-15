@@ -1,42 +1,42 @@
 import { Shell } from '@/components/Shell';
-import { BlockedPanel } from '@/components/BlockedPanel';
-import { BlockedActionForm } from '@/components/BlockedActionForm';
-
+import { ParityPanel } from '@/components/ParityPanel';
 import { requireOperator } from '@/lib/require-operator';
 
 export const dynamic = 'force-dynamic';
 
-/**
- * /khang-sinh — Phân loại kháng sinh.
- * Gốc .NET: AntibioticTypeController (7 action)
-
- */
-export default async function AntibioticPage() {
+/** /khang-sinh — dot-150 parity AntibioticTypeController (7 action). */
+export default async function Page() {
   const operator = await requireOperator();
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Phân loại kháng sinh</h1>
-      <p className="mt-1 text-sm text-slate-600">
-        Phân loại kháng sinh: danh mục nhóm kháng sinh phục vụ quản lý sử dụng kháng sinh.
-      </p>
-
-      <BlockedPanel
-        kind="BLOCKED-NO-API"
-        title="Chưa tải được dữ liệu"
-        endpoint="DB PDS nội bộ — AntibioticType (chỉ PDS Web 5237 đọc được)"
-        unlock="Chạy lại PDS Web 5237 (quyết RAM/shed) hoặc thêm endpoint dược vào PDS.API 5337."
-      />
-      <BlockedActionForm
-        hint='Form lọc đúng trường gốc. Bấm tìm khi chưa mở khóa chỉ hiện trạng thái chặn — không trả danh mục giả.'
-        fields={[
-          { name: 'keyword', label: 'Từ khóa (keyword)', placeholder: 'Tên nhóm kháng sinh' },
-        ]}
-        submitLabel='Tìm nhóm kháng sinh'
-        kind="BLOCKED-NO-API"
-        endpoint="DB PDS nội bộ — AntibioticType (chỉ PDS Web 5237 đọc được)"
-        unlock="Chạy lại PDS Web 5237 (quyết RAM/shed) hoặc thêm endpoint dược vào PDS.API 5337."
-      />
-
+      <p className="mt-1 text-sm text-slate-600">Danh mục nhóm kháng sinh phục vụ quản lý sử dụng kháng sinh — dữ liệu thật từ PDS.API (bọc AntibioticTypeController gốc), thêm/sửa/xóa mềm đúng logic gốc.</p>
+      <ParityPanel config={{ 
+        listEndpoint: '/api/AntibioticType/SelectGridList',
+        columns: [
+          { key: 'typeName', header: 'Tên loại kháng sinh' },
+          { key: 'typelevel', header: 'Cấp loại', align: 'center' },
+          { key: 'qxjbmc', header: 'Cấp quyền' },
+          { key: 'parentId', header: 'Mã cấp trên' },
+          { key: 'zt', header: 'Trạng thái', labels: { '1': 'Đang dùng', '0': 'Đã tắt' } },
+        ],
+        rowKey: 'Id',
+        formFields: [
+          { name: 'typeName', label: 'Tên loại kháng sinh', required: true },
+          { name: 'typelevel', label: 'Cấp loại', required: true, placeholder: 'Ví dụ: 1' },
+          { name: 'qxjb', label: 'Mã cấp quyền' },
+          { name: 'qxjbmc', label: 'Tên cấp quyền' },
+          { name: 'parentId', label: 'Mã cấp trên' },
+        ],
+        submitEndpoint: '/api/AntibioticType/submitForm',
+        keyParam: 'Id', keyField: 'Id',
+        deleteEndpoint: '/api/AntibioticType/DeleteData',
+        deleteLabel: 'Xóa mềm loại kháng sinh này (zt=0)?',
+        filters: [{ name: 'typelevel', label: 'Cấp loại', defaultValue: '1', options: [
+          { value: '1', label: 'Cấp 1' }, { value: '2', label: 'Cấp 2' }, { value: '3', label: 'Cấp 3' },
+        ] }],
+        searchPlaceholder: 'Tên nhóm kháng sinh',
+      }} />
     </Shell>
   );
 }

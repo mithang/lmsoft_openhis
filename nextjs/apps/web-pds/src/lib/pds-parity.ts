@@ -1,0 +1,127 @@
+import { pdsApiUrl } from './env';
+import { DEMO_ORGANIZE_ID, formatPdsTimestamp, getAppToken, PDS_APP_ID } from './pds-api';
+
+/**
+ * dot-150 — client BFF gọi các endpoint parity mới của PDS.API
+ * (AntibioticType/PharmacyWindow/MedicineStorageIOMode/Dictionaries/
+ * PharmacyDepartment/HospitalizationPharmacy/Pharmacy/SysMedicine + các
+ * controller kho/mua hàng/chứng từ/báo cáo bổ sung trong vòng này).
+ * Token: đường hiện tại đang chạy — app-token AppId "PDS" → "API.Manage"
+ * qua AuthCenter 8015, Bearer, KHÔNG kèm TokenType (kèm → 40004).
+ * #106 friend row His.NextJS→PDS chưa có quyết user nên không đổi đường token.
+ * OrganizeId/UserCode lấy từ session đăng nhập thật (BFF truyền xuống);
+ * PDS.API ghi đè organizeId client ở các action parity.
+ */
+
+/** Lỗi nghiệp vụ từ PDS.API — giữ nguyên thông điệp tiếng Việt (sub_msg). */
+export class ParityError extends Error {
+  code: number | string;
+  constructor(message: string, code: number | string) {
+    super(message);
+    this.code = code;
+  }
+}
+
+export interface ParityOperator {
+  organizeId?: string | null;
+  topOrganizeId?: string | null;
+  userCode?: string | null;
+}
+
+/** Envelope body chuẩn PDS.API cho endpoint parity. */
+export function parityEnvelope(
+  operator: ParityOperator,
+  extra: Record<string, unknown> = {},
+): Record<string, unknown> {
+  return {
+    AppId: PDS_APP_ID,
+    OrganizeId: operator.organizeId || DEMO_ORGANIZE_ID,
+    TopOrganizeId: operator.topOrganizeId || operator.organizeId || DEMO_ORGANIZE_ID,
+    UserCode: operator.userCode || '',
+    Timestamp: formatPdsTimestamp(),
+    ...extra,
+  };
+}
+
+/**
+ * Gọi 1 endpoint parity, trả `data` của envelope. Fetch trực tiếp (không qua
+ * ApiClient) để giữ `sub_msg` — thông điệp lỗi nghiệp vụ tiếng Việt của
+ * backend (ApiClient chỉ lấy `msg`). code != 10000 → ném ParityError.
+ */
+export async function callParity<T = unknown>(
+  operator: ParityOperator,
+  path: string,
+  extra: Record<string, unknown> = {},
+  ssoLoginToken?: string | null,
+): Promise<T> {
+  const token = await getAppToken();
+  const headers: Record<string, string> = {
+    'Content-Type': 'application/json',
+    Authorization: `Bearer ${token}`,
+  };
+  // Domain service gốc lấy CreatorCode/OrganizeId từ OperatorProvider
+  // (cookie <AppId>_newtouch_loginuserkey_2016 -> Redis phiên SSO).
+  // BFF gửi cookie PDS cùng token phiên SSO — đúng cơ chế UALogin của
+  // cổng .NET; không có cookie thì các action ghi sẽ lỗi như probe trực tiếp.
+  if (ssoLoginToken) {
+    headers.Cookie = `PDS_newtouch_loginuserkey_2016=${encodeURIComponent(ssoLoginToken)}`;
+  }
+  const res = await fetch(`${pdsApiUrl()}${path}`, {
+    method: 'POST',
+    headers,
+    body: JSON.stringify(parityEnvelope(operator, extra)),
+    signal: AbortSignal.timeout(60000),
+  });
+  if (!res.ok) throw new ParityError(`PDS.API trả HTTP ${res.status}`, `HTTP_${res.status}`);
+  const json = (await res.json()) as {
+    code?: number;
+    sub_code?: string | null;
+    sub_msg?: string | null;
+    msg?: string | null;
+    data?: unknown;
+  };
+  if (json.code !== 10000) {
+    throw new ParityError(
+      json.sub_msg || json.msg || `PDS.API lỗi mã ${json.code ?? 'không rõ'}`,
+      json.sub_code || json.code || 'UNKNOWN',
+    );
+  }
+  return json.data as T;
+}
+
+/** Chuẩn hóa kết quả grid {rows,total,page,records} của backend. */
+export interface ParityGrid<T = Record<string, unknown>> {
+  rows: T[];
+  total: number;
+  page: number;
+  records: number;
+}
+
+export function normalizeGrid<T = Record<string, unknown>>(data: unknown): ParityGrid<T> {
+  const d = (data ?? {}) as { rows?: unknown; total?: unknown; page?: unknown; records?: unknown };
+  const rows = Array.isArray(d.rows) ? (d.rows as T[]) : [];
+  return {
+    rows,
+    total: typeof d.total === 'number' ? d.total : rows.length,
+    page: typeof d.page === 'number' ? d.page : 1,
+    records: typeof d.records === 'number' ? d.records : rows.length,
+  };
+}
+
+/** Mảng an toàn từ data backend (null → []). */
+export function asArray<T = Record<string, unknown>>(data: unknown): T[] {
+  return Array.isArray(data) ? (data as T[]) : [];
+}
+
+/** Lọc keyword phía BFF cho danh sách backend không hỗ trợ lọc (khớp tên/mã). */
+export function filterByKeyword<T extends Record<string, unknown>>(
+  rows: T[],
+  keyword: string,
+  fields: string[],
+): T[] {
+  const q = keyword.trim().toLowerCase();
+  if (!q) return rows;
+  return rows.filter((r) =>
+    fields.some((f) => String(r[f] ?? '').toLowerCase().includes(q)),
+  );
+}
