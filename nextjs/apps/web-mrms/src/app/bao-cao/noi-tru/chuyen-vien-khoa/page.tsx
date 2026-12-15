@@ -1,5 +1,6 @@
 import { Shell } from '@/components/Shell';
 import { BlockedPanel } from '@/components/BlockedPanel';
+import { BridgePanel } from '@/components/BridgePanel';
 import { requireOperator } from '@/lib/require-operator';
 
 export const dynamic = 'force-dynamic';
@@ -14,6 +15,7 @@ export default async function Page() {
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Chuyển viện theo khoa</h1>
       <p className="mt-1 text-sm text-slate-600">Báo cáo chuyển viện theo khoa (CyvrkyKs) — qua report server ngoài.</p>
+      <BridgePanel route="/bao-cao/noi-tru/chuyen-vien-khoa" />
       <BlockedPanel
         kind="BLOCKED-NO-API"
         title="Chuyển viện theo khoa chưa kết nối được"
