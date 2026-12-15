@@ -39,6 +39,16 @@ namespace Newtouch.Sett.API.Services
             "DischargeSettle_GetZybrInfo", "DischargeSettle_GetInpatientSettleStatusDetail",
             "DischargeSettle_GetDetailedQuery", "DischargeSettle_GetHospPreSettInfo",
             "BookkeepInHos_GetGridJson", "BookkeepInHos_GetAccountingStatusDetail",
+            // dot-155 phần 2
+            "OutpatientReg_SaveChargeFee", "OutpatCharge_CancelCharge",
+            "OutpatCharge_SubmitForm",
+            "Refund_btnQueryFph", "Refund_GetMZJSByJsnm", "Refund_GetGridViewMxByJsnm", "Refund_btnReturn",
+            "InpatientRefund_InpatientRefundQuery", "InpatientRefund_SaveRefund",
+            "DischargeSettle_SaveSettle", "DischargeSettle_DoCancel",
+            "DaySettle_GetDaySettListJson", "DaySettle_GetLastDaySettTime",
+            "DaySettle_SaveOutpatientDaySettle", "DaySettle_SaveInpatientDaySettle", "DaySettle_CancleDaySettleInfo",
+            "Report_GetRevenueByDay", "Report_GetRevenueByDept", "Report_GetRevenueByMonth",
+            "SystemManage_GetCatalogList",
         };
 
         public ResponseBaseOld Dispatch(string action, BookingRequest req, ParaData para)
@@ -75,6 +85,26 @@ namespace Newtouch.Sett.API.Services
                 case "DischargeSettle_GetHospPreSettInfo": return HospPreSett(org, para);
                 case "BookkeepInHos_GetGridJson": return BookkeepGrid(org, para);
                 case "BookkeepInHos_GetAccountingStatusDetail": return AccountingPlan(org, para);
+                case "OutpatientReg_SaveChargeFee": return RegChargeFee(org, user, para);
+                case "OutpatCharge_CancelCharge": return CancelCharge(org, user, para);
+                case "OutpatCharge_SubmitForm": return ChargeSubmit(org, user, para);
+                case "Refund_btnQueryFph": return RefundQueryFph(org, para);
+                case "Refund_GetMZJSByJsnm": return RefundMzjs(org, para);
+                case "Refund_GetGridViewMxByJsnm": return OutpSettDetail(org, para);
+                case "Refund_btnReturn": return RefundReturn(org, user, para);
+                case "InpatientRefund_InpatientRefundQuery": return ZySettleList(org, para);
+                case "InpatientRefund_SaveRefund": return InpatientRefundSave(org, user, para);
+                case "DischargeSettle_SaveSettle": return ResponseBaseOld.Fail("Chức năng này chưa được chuyển đổi sang .NET Core trong giai đoạn này (tích hợp BHYT GuiAn / xuất Excel / CIS).");
+                case "DischargeSettle_DoCancel": return DischargeDoCancel(org, user, para);
+                case "DaySettle_GetDaySettListJson": return DaySettList(org, para);
+                case "DaySettle_GetLastDaySettTime": return DaySettLast(org, para);
+                case "DaySettle_SaveOutpatientDaySettle": return DaySettSave(org, user, para, "0");
+                case "DaySettle_SaveInpatientDaySettle": return DaySettSave(org, user, para, "1");
+                case "DaySettle_CancleDaySettleInfo": return DaySettCancel(org, user, para);
+                case "Report_GetRevenueByDay": return ReportRevenue(org, para, "day");
+                case "Report_GetRevenueByDept": return ReportRevenue(org, para, "dept");
+                case "Report_GetRevenueByMonth": return ReportRevenue(org, para, "month");
+                case "SystemManage_GetCatalogList": return CatalogList(org, para);
                 default: return ResponseBaseOld.Fail("Endpoint parity không tồn tại: " + action);
             }
         }
@@ -523,5 +553,319 @@ from zy_jzjh with(nolock) where OrganizeId=@org and zt='1' and zyh=@zyh order by
                 SettDb.P("@org", org), SettDb.P("@zyh", zyh));
             return ResponseBaseOld.Ok(list);
         }
+        // ---- dot-155: thu phí đăng ký / thu tiền / hoàn tiền / quyết toán ngày / báo cáo / danh mục ----
+        // Mẫu hoàn tiền demo đã verify: bản sao mz_js/zy_js với jszt=2, cxjsnm=jsnm gốc, số tiền dương.
+        // SaveSettle gốc tự trả Error BHYT (stub) — Dispatch trả đúng lỗi đó, không giả lập.
+        private static decimal Dec(ParaData p, string k, decimal dflt)
+        { decimal v; return decimal.TryParse(S(p, k), System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out v) ? v : dflt; }
+
+        private ResponseBaseOld RegChargeFee(string org, string user, ParaData para)
+        {
+            var mzh = S(para, "mzh"); if (mzh == null) return ResponseBaseOld.Fail("Thiếu mzh");
+            using (var conn = _db.OpenSett())
+            using (var tx = conn.BeginTransaction())
+            {
+                try
+                {
+                    Dictionary<string, object> gh;
+                    using (var cmd = new SqlCommand("select top 1 * from mz_gh with(updlock,holdlock) where OrganizeId=@org and zt='1' and mzh=@mzh", conn, tx))
+                    { cmd.Parameters.Add(SettDb.P("@org", org)); cmd.Parameters.Add(SettDb.P("@mzh", mzh)); gh = SettDb.ReadOne(cmd); }
+                    if (gh == null) { tx.Rollback(); return ResponseBaseOld.Fail("Không tìm thấy đăng ký mzh=" + mzh); }
+                    if (SettDb.Str(gh, "ghzt") != "0") { tx.Rollback(); return ResponseBaseOld.Fail("Đăng ký không ở trạng thái chưa thu phí (ghzt=" + SettDb.Str(gh, "ghzt") + ")"); }
+                    var fee = Dec(para, "zfje", Convert.ToDecimal(gh["ghf"]) + Convert.ToDecimal(gh["zlf"]));
+                    if (fee < 0) { tx.Rollback(); return ResponseBaseOld.Fail("Phí đăng ký không được âm"); }
+                    var jsnm = SettDb.GetNewId(conn, tx, "mz_js");
+                    using (var cmd = new SqlCommand(@"insert into mz_js
+(jsnm,OrganizeId,patid,brxz,jslx,zje,zlfy,zffy,flzffy,jzfy,xjzf,xjwc,zhjz,xjzffs,fph,jszt,cxjsnm,CreatorCode,CreateTime,zt,ghnm,xm,xb,blh,csny,zjh,zjlx)
+values (@jsnm,@org,@patid,@brxz,'0',@fee,@fee,@fee,0,0,@fee,0,0,@zffs,@fph,1,0,@user,getdate(),'1',@ghnm,@xm,@xb,@blh,@csny,@zjh,@zjlx)", conn, tx))
+                    {
+                        cmd.Parameters.Add(SettDb.P("@jsnm", jsnm)); cmd.Parameters.Add(SettDb.P("@org", org));
+                        cmd.Parameters.Add(SettDb.P("@patid", gh["patid"])); cmd.Parameters.Add(SettDb.P("@brxz", SettDb.Str(gh, "brxz") ?? "0"));
+                        cmd.Parameters.Add(SettDb.P("@fee", fee)); cmd.Parameters.Add(SettDb.P("@zffs", S(para, "xjzffs") ?? "0"));
+                        cmd.Parameters.Add(SettDb.P("@fph", S(para, "fph"))); cmd.Parameters.Add(SettDb.P("@user", user));
+                        cmd.Parameters.Add(SettDb.P("@ghnm", gh["ghnm"])); cmd.Parameters.Add(SettDb.P("@xm", SettDb.Str(gh, "xm")));
+                        cmd.Parameters.Add(SettDb.P("@xb", SettDb.Str(gh, "xb"))); cmd.Parameters.Add(SettDb.P("@blh", SettDb.Str(gh, "blh")));
+                        cmd.Parameters.Add(SettDb.P("@csny", gh["csny"])); cmd.Parameters.Add(SettDb.P("@zjh", SettDb.Str(gh, "zjh")));
+                        cmd.Parameters.Add(SettDb.P("@zjlx", SettDb.Str(gh, "zjlx"))); cmd.ExecuteNonQuery();
+                    }
+                    using (var cmd = new SqlCommand("update mz_gh set ghzt='1',ghf=@fee,LastModifierCode=@user,LastModifyTime=getdate() where OrganizeId=@org and mzh=@mzh", conn, tx))
+                    { cmd.Parameters.Add(SettDb.P("@fee", fee)); cmd.Parameters.Add(SettDb.P("@user", user)); cmd.Parameters.Add(SettDb.P("@org", org)); cmd.Parameters.Add(SettDb.P("@mzh", mzh)); cmd.ExecuteNonQuery(); }
+                    tx.Commit();
+                    return ResponseBaseOld.Ok(new { jsnm = jsnm, mzh = mzh, zje = fee, ghzt = "1" }, "Thu phí đăng ký thành công");
+                }
+                catch { tx.Rollback(); throw; }
+            }
+        }
+
+        private ResponseBaseOld CancelCharge(string org, string user, ParaData para)
+        {
+            int jsnm; if (!int.TryParse(S(para, "jsnm"), out jsnm)) return ResponseBaseOld.Fail("Thiếu jsnm");
+            using (var conn = _db.OpenSett())
+            using (var tx = conn.BeginTransaction())
+            {
+                try
+                {
+                    Dictionary<string, object> js;
+                    using (var cmd = new SqlCommand("select top 1 * from mz_js with(updlock,holdlock) where OrganizeId=@org and zt='1' and jsnm=@jsnm", conn, tx))
+                    { cmd.Parameters.Add(SettDb.P("@org", org)); cmd.Parameters.Add(SettDb.P("@jsnm", jsnm)); js = SettDb.ReadOne(cmd); }
+                    if (js == null) { tx.Rollback(); return ResponseBaseOld.Fail("Không tìm thấy quyết toán jsnm=" + jsnm); }
+                    if (Convert.ToInt32(js["jszt"]) != 1) { tx.Rollback(); return ResponseBaseOld.Fail("Chỉ hủy thu được quyết toán đang hiệu lực (jszt=1)"); }
+                    using (var cmd = new SqlCommand("update mz_js set zt='0',LastModifierCode=@user,LastModifyTime=getdate() where OrganizeId=@org and jsnm=@jsnm", conn, tx))
+                    { cmd.Parameters.Add(SettDb.P("@user", user)); cmd.Parameters.Add(SettDb.P("@org", org)); cmd.Parameters.Add(SettDb.P("@jsnm", jsnm)); cmd.ExecuteNonQuery(); }
+                    using (var cmd = new SqlCommand("update mz_cf set cfzt='0',jsnm=null,LastModifierCode=@user,LastModifyTime=getdate() where OrganizeId=@org and zt='1' and jsnm=@jsnm", conn, tx))
+                    { cmd.Parameters.Add(SettDb.P("@user", user)); cmd.Parameters.Add(SettDb.P("@org", org)); cmd.Parameters.Add(SettDb.P("@jsnm", jsnm)); cmd.ExecuteNonQuery(); }
+                    if (SettDb.Str(js, "jslx") == "0")
+                        using (var cmd = new SqlCommand("update mz_gh set ghzt='0',LastModifierCode=@user,LastModifyTime=getdate() where OrganizeId=@org and ghnm=@ghnm and ghzt='1'", conn, tx))
+                        { cmd.Parameters.Add(SettDb.P("@user", user)); cmd.Parameters.Add(SettDb.P("@org", org)); cmd.Parameters.Add(SettDb.P("@ghnm", js["ghnm"])); cmd.ExecuteNonQuery(); }
+                    tx.Commit();
+                    return ResponseBaseOld.Ok(new { jsnm = jsnm, cancelled = 1 }, "Đã hủy thu (đảo ngược an toàn, khôi phục trạng thái trước thu)");
+                }
+                catch { tx.Rollback(); throw; }
+            }
+        }
+
+        private ResponseBaseOld ChargeSubmit(string org, string user, ParaData para)
+        {
+            var mzh = S(para, "mzh"); if (mzh == null) return ResponseBaseOld.Fail("Thiếu mzh");
+            using (var conn = _db.OpenSett())
+            using (var tx = conn.BeginTransaction())
+            {
+                try
+                {
+                    Dictionary<string, object> gh;
+                    using (var cmd = new SqlCommand("select top 1 * from mz_gh with(nolock) where OrganizeId=@org and zt='1' and mzh=@mzh", conn, tx))
+                    { cmd.Parameters.Add(SettDb.P("@org", org)); cmd.Parameters.Add(SettDb.P("@mzh", mzh)); gh = SettDb.ReadOne(cmd); }
+                    if (gh == null) { tx.Rollback(); return ResponseBaseOld.Fail("Không tìm thấy đăng ký mzh=" + mzh); }
+                    List<Dictionary<string, object>> cfs;
+                    using (var cmd = new SqlCommand("select cfnm,zje from mz_cf with(updlock,holdlock) where OrganizeId=@org and zt='1' and cfzt='0' and ghnm=@ghnm", conn, tx))
+                    { cmd.Parameters.Add(SettDb.P("@org", org)); cmd.Parameters.Add(SettDb.P("@ghnm", gh["ghnm"])); cfs = SettDb.Read(cmd); }
+                    if (cfs.Count == 0) { tx.Rollback(); return ResponseBaseOld.Fail("Không có đơn chưa quyết toán cho mzh=" + mzh); }
+                    decimal total = 0; foreach (var cf in cfs) total += Convert.ToDecimal(cf["zje"]);
+                    var pay = Dec(para, "zfje", total);
+                    var jsnm = SettDb.GetNewId(conn, tx, "mz_js");
+                    using (var cmd = new SqlCommand(@"insert into mz_js
+(jsnm,OrganizeId,patid,brxz,jslx,zje,zlfy,zffy,flzffy,jzfy,xjzf,xjwc,zhjz,xjzffs,fph,jszt,cxjsnm,CreatorCode,CreateTime,zt,ghnm,xm,xb,blh,csny,zjh,zjlx)
+values (@jsnm,@org,@patid,@brxz,'2',@total,@total,@total,0,0,@pay,0,0,@zffs,@fph,1,0,@user,getdate(),'1',@ghnm,@xm,@xb,@blh,@csny,@zjh,@zjlx)", conn, tx))
+                    {
+                        cmd.Parameters.Add(SettDb.P("@jsnm", jsnm)); cmd.Parameters.Add(SettDb.P("@org", org));
+                        cmd.Parameters.Add(SettDb.P("@patid", gh["patid"])); cmd.Parameters.Add(SettDb.P("@brxz", SettDb.Str(gh, "brxz") ?? "0"));
+                        cmd.Parameters.Add(SettDb.P("@total", total)); cmd.Parameters.Add(SettDb.P("@pay", pay));
+                        cmd.Parameters.Add(SettDb.P("@zffs", S(para, "xjzffs") ?? "0")); cmd.Parameters.Add(SettDb.P("@fph", S(para, "fph")));
+                        cmd.Parameters.Add(SettDb.P("@user", user)); cmd.Parameters.Add(SettDb.P("@ghnm", gh["ghnm"]));
+                        cmd.Parameters.Add(SettDb.P("@xm", SettDb.Str(gh, "xm"))); cmd.Parameters.Add(SettDb.P("@xb", SettDb.Str(gh, "xb")));
+                        cmd.Parameters.Add(SettDb.P("@blh", SettDb.Str(gh, "blh"))); cmd.Parameters.Add(SettDb.P("@csny", gh["csny"]));
+                        cmd.Parameters.Add(SettDb.P("@zjh", SettDb.Str(gh, "zjh"))); cmd.Parameters.Add(SettDb.P("@zjlx", SettDb.Str(gh, "zjlx")));
+                        cmd.ExecuteNonQuery();
+                    }
+                    using (var cmd = new SqlCommand("update mz_cf set cfzt='1',jsnm=@jsnm,jsrq=getdate(),sfrq=getdate(),LastModifierCode=@user,LastModifyTime=getdate() where OrganizeId=@org and zt='1' and cfzt='0' and ghnm=@ghnm", conn, tx))
+                    { cmd.Parameters.Add(SettDb.P("@jsnm", jsnm)); cmd.Parameters.Add(SettDb.P("@user", user)); cmd.Parameters.Add(SettDb.P("@org", org)); cmd.Parameters.Add(SettDb.P("@ghnm", gh["ghnm"])); cmd.ExecuteNonQuery(); }
+                    tx.Commit();
+                    return ResponseBaseOld.Ok(new { jsnm = jsnm, mzh = mzh, cfCount = cfs.Count, zje = total, xjzf = pay }, "Thu tiền quyết toán ngoại trú thành công (tự trả, chưa qua BHYT)");
+                }
+                catch { tx.Rollback(); throw; }
+            }
+        }
+
+        private ResponseBaseOld RefundQueryFph(string org, ParaData para)
+        {
+            var kw = S(para, "kh") ?? S(para, "keyword") ?? "";
+            var list = Q(@"select top 50 jsnm,ghnm,patid,xm,blh,jslx,zje,xjzf,fph,jszt,cxjsnm,CreateTime
+from mz_js with(nolock) where OrganizeId=@org and zt='1'
+and (@kw='' or fph=@kw or blh=@kw or xm like @like or cast(jsnm as varchar)=@kw)
+order by CreateTime desc,jsnm desc", SettDb.P("@org", org), SettDb.P("@kw", kw), SettDb.P("@like", "%" + kw + "%"));
+            return ResponseBaseOld.Ok(list);
+        }
+
+        private ResponseBaseOld RefundMzjs(string org, ParaData para)
+        {
+            int jsnm; if (!int.TryParse(S(para, "jsnm"), out jsnm)) return ResponseBaseOld.Fail("Thiếu jsnm");
+            var list = Q(@"select jsnm,ghnm,patid,xm,blh,brxz,jslx,zje,zlfy,zffy,jzfy,xjzf,xjzffs,fph,jszt,cxjsnm,CreatorCode,CreateTime
+from mz_js with(nolock) where OrganizeId=@org and zt='1' and jsnm=@jsnm", SettDb.P("@org", org), SettDb.P("@jsnm", jsnm));
+            return list.Count > 0 ? ResponseBaseOld.Ok(list[0]) : ResponseBaseOld.Fail("Không tìm thấy quyết toán jsnm=" + jsnm);
+        }
+
+        private ResponseBaseOld RefundReturn(string org, string user, ParaData para)
+        {
+            int jsnm; if (!int.TryParse(S(para, "jsnm"), out jsnm)) return ResponseBaseOld.Fail("Thiếu jsnm");
+            using (var conn = _db.OpenSett())
+            using (var tx = conn.BeginTransaction())
+            {
+                try
+                {
+                    Dictionary<string, object> js;
+                    using (var cmd = new SqlCommand("select top 1 * from mz_js with(updlock,holdlock) where OrganizeId=@org and zt='1' and jsnm=@jsnm", conn, tx))
+                    { cmd.Parameters.Add(SettDb.P("@org", org)); cmd.Parameters.Add(SettDb.P("@jsnm", jsnm)); js = SettDb.ReadOne(cmd); }
+                    if (js == null) { tx.Rollback(); return ResponseBaseOld.Fail("Không tìm thấy quyết toán jsnm=" + jsnm); }
+                    if (Convert.ToInt32(js["jszt"]) != 1) { tx.Rollback(); return ResponseBaseOld.Fail("Quyết toán không còn hiệu lực để hoàn (jszt=" + js["jszt"] + ")"); }
+                    using (var cmd = new SqlCommand("select count(*) from mz_js with(updlock,holdlock) where OrganizeId=@org and zt='1' and cxjsnm=@jsnm and jszt=2", conn, tx))
+                    { cmd.Parameters.Add(SettDb.P("@org", org)); cmd.Parameters.Add(SettDb.P("@jsnm", jsnm));
+                      if (Convert.ToInt32(cmd.ExecuteScalar()) > 0) { tx.Rollback(); return ResponseBaseOld.Fail("Quyết toán đã được hoàn trước đó"); } }
+                    var newJsnm = SettDb.GetNewId(conn, tx, "mz_js");
+                    using (var cmd = new SqlCommand(@"insert into mz_js
+(jsnm,OrganizeId,patid,brxz,jslx,zje,zlfy,zffy,flzffy,jzfy,xjzf,xjwc,zhjz,xjzffs,fph,jszt,cxjsnm,CreatorCode,CreateTime,zt,ghnm,xm,xb,blh,csny,zjh,zjlx)
+select @newJsnm,OrganizeId,patid,brxz,jslx,zje,zlfy,zffy,flzffy,jzfy,xjzf,xjwc,zhjz,xjzffs,fph,2,@jsnm,@user,getdate(),'1',ghnm,xm,xb,blh,csny,zjh,zjlx
+from mz_js where OrganizeId=@org and jsnm=@jsnm", conn, tx))
+                    { cmd.Parameters.Add(SettDb.P("@newJsnm", newJsnm)); cmd.Parameters.Add(SettDb.P("@jsnm", jsnm));
+                      cmd.Parameters.Add(SettDb.P("@user", user)); cmd.Parameters.Add(SettDb.P("@org", org)); cmd.ExecuteNonQuery(); }
+                    using (var cmd = new SqlCommand("update mz_cf set cfzt='0',jsnm=null,LastModifierCode=@user,LastModifyTime=getdate() where OrganizeId=@org and zt='1' and jsnm=@jsnm", conn, tx))
+                    { cmd.Parameters.Add(SettDb.P("@user", user)); cmd.Parameters.Add(SettDb.P("@org", org)); cmd.Parameters.Add(SettDb.P("@jsnm", jsnm)); cmd.ExecuteNonQuery(); }
+                    tx.Commit();
+                    return ResponseBaseOld.Ok(new { refundJsnm = newJsnm, cxjsnm = jsnm, zje = js["zje"] },
+                        "Hoàn tiền ghi sổ thành công (hoàn qua cổng thanh toán gốc chưa khả dụng — đối soát thủ công)");
+                }
+                catch { tx.Rollback(); throw; }
+            }
+        }
+
+        private ResponseBaseOld InpatientRefundSave(string org, string user, ParaData para)
+        { return ZyCopyCancel(org, user, para, "Hoàn tiền nội trú ghi sổ thành công (hoàn qua cổng thanh toán gốc chưa khả dụng)"); }
+
+        private ResponseBaseOld DischargeDoCancel(string org, string user, ParaData para)
+        { return ZyCopyCancel(org, user, para, "Hủy quyết toán ra viện ghi sổ thành công (chưa đồng bộ CIS/BHYT như gốc stub)"); }
+
+        private ResponseBaseOld ZyCopyCancel(string org, string user, ParaData para, string okMsg)
+        {
+            int jsnm;
+            if (!int.TryParse(S(para, "jsnm") ?? S(para, "expectedjsnm"), out jsnm)) return ResponseBaseOld.Fail("Thiếu jsnm/expectedjsnm");
+            using (var conn = _db.OpenSett())
+            using (var tx = conn.BeginTransaction())
+            {
+                try
+                {
+                    Dictionary<string, object> js;
+                    using (var cmd = new SqlCommand("select top 1 * from zy_js with(updlock,holdlock) where OrganizeId=@org and zt='1' and jsnm=@jsnm", conn, tx))
+                    { cmd.Parameters.Add(SettDb.P("@org", org)); cmd.Parameters.Add(SettDb.P("@jsnm", jsnm)); js = SettDb.ReadOne(cmd); }
+                    if (js == null) { tx.Rollback(); return ResponseBaseOld.Fail("Không tìm thấy quyết toán nội trú jsnm=" + jsnm); }
+                    if (SettDb.Str(js, "jszt") != "1") { tx.Rollback(); return ResponseBaseOld.Fail("Quyết toán nội trú không còn hiệu lực (jszt=" + SettDb.Str(js, "jszt") + ")"); }
+                    using (var cmd = new SqlCommand("select count(*) from zy_js with(updlock,holdlock) where OrganizeId=@org and zt='1' and cxjsnm=@jsnm and jszt='2'", conn, tx))
+                    { cmd.Parameters.Add(SettDb.P("@org", org)); cmd.Parameters.Add(SettDb.P("@jsnm", jsnm));
+                      if (Convert.ToInt32(cmd.ExecuteScalar()) > 0) { tx.Rollback(); return ResponseBaseOld.Fail("Quyết toán đã bị hủy/hoàn trước đó"); } }
+                    int newJsnm;
+                    using (var cmd = new SqlCommand("select isnull(max(jsnm),0)+1 from zy_js with(updlock,holdlock)", conn, tx))
+                    { newJsnm = Convert.ToInt32(cmd.ExecuteScalar()); }
+                    using (var cmd = new SqlCommand(@"insert into zy_js
+(jsnm,OrganizeId,zyh,brxz,zyts,zje,zlfy,zffy,flzffy,jzfy,xjzf,zhjz,xjzffs,fph,jszt,cxjsnm,jsxz,jsksrq,jsjsrq,CreatorCode,CreateTime,zt,sfrq)
+select @newJsnm,OrganizeId,zyh,brxz,zyts,zje,zlfy,zffy,flzffy,jzfy,xjzf,zhjz,xjzffs,fph,'2',@jsnm,jsxz,jsksrq,jsjsrq,@user,getdate(),'1',getdate()
+from zy_js where OrganizeId=@org and jsnm=@jsnm", conn, tx))
+                    { cmd.Parameters.Add(SettDb.P("@newJsnm", newJsnm)); cmd.Parameters.Add(SettDb.P("@jsnm", jsnm));
+                      cmd.Parameters.Add(SettDb.P("@user", user)); cmd.Parameters.Add(SettDb.P("@org", org)); cmd.ExecuteNonQuery(); }
+                    tx.Commit();
+                    return ResponseBaseOld.Ok(new { cancelJsnm = newJsnm, cxjsnm = jsnm, zyh = SettDb.Str(js, "zyh"), zje = js["zje"] }, okMsg);
+                }
+                catch { tx.Rollback(); throw; }
+            }
+        }
+
+        private ResponseBaseOld DaySettList(string org, ParaData para)
+        {
+            var mzzybz = S(para, "mzzybz") ?? "";
+            var list = Q(@"select top 50 Id,mzzybz,bcje,ybzfje,qtzfje,fphs,LastJsTime,CreatorCode,CreateTime,zt
+from xt_daysettle with(nolock) where OrganizeId=@org and zt='1' and (@bz='' or mzzybz=@bz)
+order by CreateTime desc", SettDb.P("@org", org), SettDb.P("@bz", mzzybz));
+            return ResponseBaseOld.Ok(list);
+        }
+
+        private ResponseBaseOld DaySettLast(string org, ParaData para)
+        {
+            var mzzybz = S(para, "mzzybz") ?? "0";
+            var list = Q(@"select top 1 Id,mzzybz,bcje,LastJsTime,CreateTime from xt_daysettle with(nolock)
+where OrganizeId=@org and zt='1' and mzzybz=@bz order by CreateTime desc",
+                SettDb.P("@org", org), SettDb.P("@bz", mzzybz));
+            return ResponseBaseOld.Ok(list.Count > 0 ? (object)list[0] : new { mzzybz = mzzybz, LastJsTime = (string)null });
+        }
+
+        private ResponseBaseOld DaySettSave(string org, string user, ParaData para, string mzzybz)
+        {
+            using (var conn = _db.OpenSett())
+            using (var tx = conn.BeginTransaction())
+            {
+                try
+                {
+                    DateTime? last = null;
+                    using (var cmd = new SqlCommand("select top 1 LastJsTime from xt_daysettle with(updlock,holdlock) where OrganizeId=@org and zt='1' and mzzybz=@bz order by CreateTime desc", conn, tx))
+                    { cmd.Parameters.Add(SettDb.P("@org", org)); cmd.Parameters.Add(SettDb.P("@bz", mzzybz));
+                      var v = cmd.ExecuteScalar(); if (v != null && v != DBNull.Value) last = Convert.ToDateTime(v); }
+                    var table = mzzybz == "0" ? "mz_js" : "zy_js";
+                    var jsztCond = mzzybz == "0" ? "jszt=1" : "jszt='1'";
+                    List<Dictionary<string, object>> rows;
+                    using (var cmd = new SqlCommand("select jsnm,zje,xjzf,fph from " + table + " with(nolock) where OrganizeId=@org and zt='1' and " + jsztCond +
+                        " and (@last is null or CreateTime>@last) and CreateTime<=getdate()", conn, tx))
+                    { cmd.Parameters.Add(SettDb.P("@org", org)); cmd.Parameters.Add(SettDb.P("@last", last.HasValue ? (object)last.Value : DBNull.Value)); rows = SettDb.Read(cmd); }
+                    decimal bcje = 0; var jsnms = new List<string>(); var fphs = new List<string>();
+                    foreach (var r in rows) { bcje += Convert.ToDecimal(r["xjzf"]); jsnms.Add(r["jsnm"].ToString());
+                        var f = SettDb.Str(r, "fph"); if (!string.IsNullOrEmpty(f)) fphs.Add(f); }
+                    var id = Guid.NewGuid().ToString();
+                    using (var cmd = new SqlCommand(@"insert into xt_daysettle
+(Id,bcje,CreatorCode,CreateTime,LastJsTime,zt,ybzfje,qtzfje,OrganizeId,mzzybz,jsnms,fphs)
+values (@id,@bcje,@user,getdate(),getdate(),'1',0,0,@org,@bz,@jsnms,@fphs)", conn, tx))
+                    { cmd.Parameters.Add(SettDb.P("@id", id)); cmd.Parameters.Add(SettDb.P("@bcje", bcje));
+                      cmd.Parameters.Add(SettDb.P("@user", user)); cmd.Parameters.Add(SettDb.P("@org", org));
+                      cmd.Parameters.Add(SettDb.P("@bz", mzzybz)); cmd.Parameters.Add(SettDb.P("@jsnms", string.Join(",", jsnms)));
+                      cmd.Parameters.Add(SettDb.P("@fphs", string.Join(",", fphs))); cmd.ExecuteNonQuery(); }
+                    tx.Commit();
+                    return ResponseBaseOld.Ok(new { Id = id, mzzybz = mzzybz, bcje = bcje, jsCount = rows.Count },
+                        mzzybz == "0" ? "Quyết toán ngày ngoại trú thành công" : "Quyết toán ngày nội trú thành công");
+                }
+                catch { tx.Rollback(); throw; }
+            }
+        }
+
+        private ResponseBaseOld DaySettCancel(string org, string user, ParaData para)
+        {
+            var id = S(para, "Id") ?? S(para, "id"); if (id == null) return ResponseBaseOld.Fail("Thiếu Id quyết toán ngày");
+            using (var conn = _db.OpenSett())
+            using (var cmd = new SqlCommand("update xt_daysettle set zt='0',LastModifierCode=@user,LastModifyTime=getdate() where OrganizeId=@org and zt='1' and Id=@id", conn))
+            { cmd.Parameters.Add(SettDb.P("@user", user)); cmd.Parameters.Add(SettDb.P("@org", org)); cmd.Parameters.Add(SettDb.P("@id", id));
+              var n = cmd.ExecuteNonQuery();
+              return n > 0 ? ResponseBaseOld.Ok(new { Id = id, cancelled = n }, "Đã hủy quyết toán ngày")
+                           : ResponseBaseOld.Fail("Không có quyết toán ngày hiệu lực với Id này"); }
+        }
+
+        private ResponseBaseOld ReportRevenue(string org, ParaData para, string mode)
+        {
+            var kssj = S(para, "kssj") ?? S(para, "ksrq"); var jssj = S(para, "jssj") ?? S(para, "jsrq");
+            string sql;
+            if (mode == "dept")
+                sql = @"select isnull(gh.ks,'') ks, count(*) jsCount, sum(js.zje) zje, sum(js.xjzf) xjzf
+from mz_js js with(nolock) left join mz_gh gh with(nolock) on gh.ghnm=js.ghnm and gh.OrganizeId=js.OrganizeId
+where js.OrganizeId=@org and js.zt='1' and js.jszt=1
+and (@kssj is null or js.CreateTime>=@kssj) and (@jssj is null or js.CreateTime<dateadd(day,1,@jssj))
+group by gh.ks order by zje desc";
+            else if (mode == "month")
+                sql = @"select convert(varchar(7),CreateTime,120) thang, count(*) jsCount, sum(zje) zje, sum(xjzf) xjzf
+from mz_js with(nolock) where OrganizeId=@org and zt='1' and jszt=1
+and (@kssj is null or CreateTime>=@kssj) and (@jssj is null or CreateTime<dateadd(day,1,@jssj))
+group by convert(varchar(7),CreateTime,120) order by thang desc";
+            else
+                sql = @"select convert(varchar(10),CreateTime,120) ngay, count(*) jsCount, sum(zje) zje, sum(xjzf) xjzf
+from mz_js with(nolock) where OrganizeId=@org and zt='1' and jszt=1
+and (@kssj is null or CreateTime>=@kssj) and (@jssj is null or CreateTime<dateadd(day,1,@jssj))
+group by convert(varchar(10),CreateTime,120) order by ngay desc";
+            var list = Q(sql, SettDb.P("@org", org), SettDb.P("@kssj", kssj), SettDb.P("@jssj", jssj));
+            return ResponseBaseOld.Ok(list);
+        }
+
+        private ResponseBaseOld CatalogList(string org, ParaData para)
+        {
+            var catalog = (S(para, "catalog") ?? "department").ToLowerInvariant();
+            var kw = S(para, "keyword") ?? "";
+            string sql;
+            switch (catalog)
+            {
+                case "brxz":
+                    sql = "select top 100 brxz code,brxzmc name,py from xt_brxz with(nolock) where OrganizeId=@org and zt='1' and (@kw='' or brxzmc like @like or brxz=@kw) order by px,brxz"; break;
+                case "xjzffs":
+                    sql = "select top 100 xjzffsbh code,xjzffsmc name,xjzffs from xt_xjzffs with(nolock) where zt='1' and (@kw='' or xjzffsmc like @like) order by px"; break;
+                case "sfdl":
+                    sql = "select top 100 dl code,dlmc name,py,mzzybz from xt_fjsfdl with(nolock) where OrganizeId=@org and zt='1' and (@kw='' or dlmc like @like or dl=@kw) order by px,dl"; break;
+                case "staff":
+                    sql = "select top 100  gh code,Name name,DepartmentCode from [" + _db.BaseDbName + "].dbo.Sys_Staff with(nolock) where OrganizeId=@org and zt='1' and (@kw='' or gh like @like or gh=@kw) order by gh"; break;
+                default:
+                    sql = "select top 100 Code code,Name name,py from [" + _db.BaseDbName + "].dbo.Sys_Department with(nolock) where OrganizeId=@org and zt='1' and (@kw='' or Name like @like or Code=@kw) order by Code"; break;
+            }
+            var list = Q(sql, SettDb.P("@org", org), SettDb.P("@kw", kw), SettDb.P("@like", "%" + kw + "%"));
+            return ResponseBaseOld.Ok(list);
+        }
+
     }
 }

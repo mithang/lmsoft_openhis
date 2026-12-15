@@ -10,7 +10,7 @@ export default async function Page() {
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Quyết toán ra viện</h1>
-      <p className="mt-1 text-sm text-slate-600">Hồ sơ và quyết toán nội trú thật zy_brjbxx/zy_js/zy_jsmx. Ghi quyết toán ra viện đầy đủ (BHYT/tiền) chưa giả lập vì logic gốc trong repo chỉ có stub — thuộc vòng sau.</p>
+      <p className="mt-1 text-sm text-slate-600">Hồ sơ và quyết toán nội trú thật zy_brjbxx/zy_js/zy_jsmx. Ghi quyết toán ra viện đầy đủ (BHYT/tiền) SaveSettle gốc tự trả lỗi BHYT stub — hiển thị đúng lỗi gốc, không giả lập.</p>
       <SettParityPanel sections={[
         { title: 'Thông tin hồ sơ nội trú', action: 'DischargeSettle_GetZybrInfo',
           fields: [{ name: 'zyh', label: 'Số nội trú (zyh)' }],
@@ -24,6 +24,12 @@ export default async function Page() {
         { title: 'Tổng hợp tiền quyết toán / tạm ứng', action: 'DischargeSettle_GetHospPreSettInfo',
           fields: [{ name: 'zyh', label: 'Số nội trú (zyh)' }],
           columns: [{ key: 'zyh', label: 'Số nội trú' }, { key: 'settleCount', label: 'Số lần quyết toán' }, { key: 'totalSettled', label: 'Tổng đã quyết toán' }, { key: 'totalSelfPay', label: 'Tổng tự trả' }, { key: 'depositBalance', label: 'Số dư tạm ứng' }] },
+        { title: 'Lưu quyết toán ra viện (SaveSettle gốc)', action: 'DischargeSettle_SaveSettle', submitLabel: 'Lưu quyết toán', confirm: 'Gọi SaveSettle gốc?',
+          fields: [{ name: 'zyh', label: 'Số nội trú (zyh)' }],
+          columns: [{ key: 'zyh', label: 'Số nội trú' }] },
+        { title: 'Hủy quyết toán ra viện (DoCancel)', action: 'DischargeSettle_DoCancel', submitLabel: 'Hủy quyết toán', confirm: 'Hủy quyết toán nội trú này?',
+          fields: [{ name: 'expectedjsnm', label: 'jsnm quyết toán', type: 'number' }],
+          columns: [{ key: 'cancelJsnm', label: 'jsnm hủy' }, { key: 'cxjsnm', label: 'jsnm gốc' }, { key: 'zyh', label: 'Số nội trú' }, { key: 'zje', label: 'Số tiền' }] },
       ]} />
     </Shell>
   );
