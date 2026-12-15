@@ -85,11 +85,11 @@ export default async function DashboardPage({ searchParams }: PageProps) {
   const pageRows = filtered ? filtered.slice((page - 1) * rowsPerPage, page * rowsPerPage) : [];
 
   const gated: { name: string; endpoint: string; status: string; detail: string; unlock: string }[] = [
-    { name: 'Tổ chức', endpoint: 'POST api/organize/OrgList', status: orgRes.status, detail: orgRes.status === 'rejected' ? String(orgRes.reason) : `${orgRes.value.length} tổ chức`, unlock: 'Cần JWT BaseAPI (credential app nội bộ + AuthCenter).' },
-    { name: 'Khoa / Phòng', endpoint: 'POST api/organize/GetsysDepartList', status: deptRes.status, detail: deptRes.status === 'rejected' ? String(deptRes.reason) : `${deptRes.value.length} khoa`, unlock: 'Cần JWT BaseAPI (credential app nội bộ + AuthCenter).' },
-    { name: 'Người dùng', endpoint: 'POST api/sysuser/GetSysUserPage', status: userRes.status, detail: userRes.status === 'rejected' ? String(userRes.reason) : `${userRes.value.total} người dùng`, unlock: 'Cần JWT BaseAPI (credential app nội bộ + AuthCenter).' },
-    { name: 'Menu theo vai trò', endpoint: 'POST api/system/GetMenuList', status: menuRes.status, detail: menuRes.status === 'rejected' ? String(menuRes.reason) : `${menuRes.value.length} node`, unlock: 'Cần JWT BaseAPI (credential app nội bộ + AuthCenter).' },
-    { name: 'Ứng dụng đã đăng ký', endpoint: 'POST api/system/GetRegAppList', status: appsRes.status, detail: appsRes.status === 'rejected' ? String(appsRes.reason) : `${appsRes.value.length} ứng dụng`, unlock: 'Cần JWT BaseAPI (credential app nội bộ + AuthCenter).' },
+    { name: 'Tổ chức', endpoint: 'POST api/organize/OrgList', status: orgRes.status, detail: orgRes.status === 'rejected' ? String(orgRes.reason) : `${orgRes.value.length} tổ chức`, unlock: 'Cần nối token dịch vụ His.NextJS cho endpoint này.' },
+    { name: 'Khoa / Phòng', endpoint: 'POST api/organize/GetsysDepartList', status: deptRes.status, detail: deptRes.status === 'rejected' ? String(deptRes.reason) : `${deptRes.value.length} khoa`, unlock: 'Cần nối token dịch vụ His.NextJS cho endpoint này.' },
+    { name: 'Người dùng', endpoint: 'POST api/sysuser/GetSysUserPage', status: userRes.status, detail: userRes.status === 'rejected' ? String(userRes.reason) : `${userRes.value.total} người dùng`, unlock: 'Cần nối token dịch vụ His.NextJS cho endpoint này.' },
+    { name: 'Menu theo vai trò', endpoint: 'POST api/system/GetMenuList', status: menuRes.status, detail: menuRes.status === 'rejected' ? String(menuRes.reason) : `${menuRes.value.length} node`, unlock: 'Cần nối token dịch vụ His.NextJS cho endpoint này.' },
+    { name: 'Ứng dụng đã đăng ký', endpoint: 'POST api/system/GetRegAppList', status: appsRes.status, detail: appsRes.status === 'rejected' ? String(appsRes.reason) : `${appsRes.value.length} ứng dụng`, unlock: 'Cần nối token dịch vụ His.NextJS cho endpoint này.' },
   ];
   const blockedCount = gated.filter((g) => g.status === 'rejected').length;
 
@@ -109,7 +109,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
         <AppAlert tone="danger" title={`Chưa kết nối được dữ liệu có phân quyền — ${blockedCount}/5 endpoint chặn (BLOCKED-JWT)`}>
           <p>
             Các danh sách tổ chức, khoa, người dùng, menu theo vai trò và ứng dụng đã đăng ký đều cần JWT BaseAPI.
-            AuthCenter đang dừng và credential app nội bộ đang chờ user quyết — BFF không tự tạo token, không đoán credential.
+            Trang chủ chưa nối token dịch vụ cho các endpoint này (AuthCenter và credential app nội bộ đã có) — xem từng trang nghiệp vụ để dùng dữ liệu thật.
           </p>
         </AppAlert>
       </div>
@@ -161,7 +161,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
         <p className="mt-1 text-sm text-slate-600">
           {blockedCount === 0
             ? 'Tất cả 5 endpoint đã kết nối được.'
-            : `${blockedCount}/5 endpoint chưa kết nối được — chờ credential app nội bộ (BLOCKED-JWT). Chi tiết đầy đủ ở BFF GET /api/connection-status.`}
+            : `${blockedCount}/5 endpoint chưa kết nối được — chưa nối token dịch vụ ở trang chủ. Chi tiết đầy đủ ở BFF GET /api/connection-status.`}
         </p>
         <div className="mt-3">
           <AppTable
@@ -175,7 +175,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
             rows={gated.map((g) => ({
               name: g.name,
               endpoint: g.endpoint,
-              status: g.status === 'fulfilled' ? 'Kết nối được' : 'Chưa kết nối được — chờ credential app nội bộ (BLOCKED-JWT)',
+              status: g.status === 'fulfilled' ? 'Kết nối được' : 'Chưa kết nối được — chưa nối token dịch vụ ở trang chủ',
               detail: g.detail,
             }))}
             emptyTitle="Không có kết quả probe"

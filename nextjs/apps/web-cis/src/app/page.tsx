@@ -65,28 +65,28 @@ export default async function DashboardPage({ searchParams }: PageProps) {
       endpoint: 'POST api/organize/OrgList',
       status: orgRes.status,
       detail: orgRes.status === 'rejected' ? String(orgRes.reason) : `${orgRes.value.length} tổ chức`,
-      unlock: 'Cần JWT BaseAPI (credential app nội bộ + AuthCenter).',
+      unlock: 'Cần nối token dịch vụ His.NextJS cho endpoint này.',
     },
     {
       name: 'Khoa / Phòng',
       endpoint: 'POST api/organize/GetsysDepartList',
       status: deptRes.status,
       detail: deptRes.status === 'rejected' ? String(deptRes.reason) : `${deptRes.value.length} khoa`,
-      unlock: 'Cần JWT BaseAPI (credential app nội bộ + AuthCenter).',
+      unlock: 'Cần nối token dịch vụ His.NextJS cho endpoint này.',
     },
     {
       name: 'Người dùng',
       endpoint: 'POST api/sysuser/GetSysUserPage',
       status: userRes.status,
       detail: userRes.status === 'rejected' ? String(userRes.reason) : `${userRes.value.total} người dùng`,
-      unlock: 'Cần JWT BaseAPI (credential app nội bộ + AuthCenter).',
+      unlock: 'Cần nối token dịch vụ His.NextJS cho endpoint này.',
     },
     {
       name: 'Menu theo vai trò',
       endpoint: 'POST api/system/GetMenuList',
       status: menuRes.status,
       detail: menuRes.status === 'rejected' ? String(menuRes.reason) : `${menuRes.value.length} node`,
-      unlock: 'Cần JWT BaseAPI (credential app nội bộ + AuthCenter).',
+      unlock: 'Cần nối token dịch vụ His.NextJS cho endpoint này.',
     },
   ];
   const blockedCount = gated.filter((g) => g.status === 'rejected').length;
@@ -118,8 +118,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
       {blockedCount > 0 ? (
         <div className="mb-6" data-testid="jwt-blocked-banner">
           <AppAlert tone="danger" title={`Chưa kết nối được — ${blockedCount}/4 endpoint cần JWT đang chặn (BLOCKED-JWT)`}>
-            BaseAPI yêu cầu JWT Bearer token cho các endpoint có phân quyền; AuthCenter (8015/8016) đang dừng và
-            credential app nội bộ đang chờ user quyết. BFF không tự tạo token. Các mô-đun khám bên dưới vì vậy
+            BaseAPI yêu cầu JWT Bearer token cho các endpoint có phân quyền; Trang chủ chưa nối token dịch vụ cho các endpoint này (AuthCenter 8015/8016 và credential app nội bộ đã có). Các mô-đun khám bên dưới vì vậy
             chưa có dữ liệu thật — xem chi tiết ở từng trang.
           </AppAlert>
         </div>
@@ -187,7 +186,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
               {
                 key: 'status',
                 header: 'Trạng thái',
-                render: (r) => (r.status === 'fulfilled' ? 'Kết nối được' : 'Chưa kết nối được — chờ credential app nội bộ (BLOCKED-JWT)'),
+                render: (r) => (r.status === 'fulfilled' ? 'Kết nối được' : 'Chưa kết nối được — chưa nối token dịch vụ ở trang chủ'),
               },
               { key: 'detail', header: 'Chi tiết', render: (r) => r.detail },
             ]}
