@@ -1,5 +1,6 @@
 import { Shell } from '@/components/Shell';
 import { HerpGridView } from '@/components/HerpViews';
+import { HerpUpload } from '@/components/HerpUpload';
 import { requireOperator } from '@/lib/require-operator';
 
 export const dynamic = 'force-dynamic';
@@ -22,12 +23,13 @@ export default async function Page() {
           { name: 'gg', label: 'Quy cách' }, { name: 'brand', label: 'Nhãn hiệu' }, { name: 'zczh', label: 'Số đăng ký' },
           { name: 'supplierId', label: 'Mã nhà cung cấp' }, { name: 'minUnit', label: 'Đơn vị nhỏ nhất' },
           { name: 'jj', label: 'Giá nhập', type: 'number' }, { name: 'lsj', label: 'Giá bán lẻ', type: 'number' },
-          { name: 'zt', label: 'Trạng thái (1 dùng / 0 ngừng)' },
+          { name: 'zt', label: 'Trạng thái (1 dùng / 0 ngừng)' }, { name: 'imageUrl', label: 'Đường dẫn ảnh (imageUrl)' },
         ],
         deleteAction: 'ProductDelete',
         detailAction: 'ProductUnits', detailParam: 'productId',
         toolbarActions: [{ label: 'Sinh mã vật tư', action: 'ProductCode' }],
       }} />
+      <HerpUpload kind="product" title="Tải ảnh vật tư" accept=".jpg,.bmp,.png" hint="Đúng ProductApp.UploadImag gốc: ảnh jpg/bmp/png, tối đa 5MB. Đường dẫn trả về dán vào trường imageUrl của vật tư." />
     </Shell>
   );
 }

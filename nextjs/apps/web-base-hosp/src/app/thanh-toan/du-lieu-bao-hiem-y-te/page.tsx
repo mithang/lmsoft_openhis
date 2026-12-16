@@ -1,14 +1,16 @@
+import Link from 'next/link';
 import { Shell } from '@/components/Shell';
-import { BlockedPanel } from '@/components/BlockedPanel';
 import { requireOperator } from '@/lib/require-operator';
 
 export const dynamic = 'force-dynamic';
 
 /**
- * Dữ liệu BHYT (DataMedicalInsurance) — dot-147: giữ blocked có lý do thật.
- * Controller gốc chỉ có Index() trả view, không có action dữ liệu nào để
- * BaseController bọc; view gốc tự gọi gì chưa kiểm chứng được nên không bịa
- * bảng/form. Danh mục BHYT đọc được ở trang Cơ sở dữ liệu BHYT (GzybBaseInfo).
+ * Dữ liệu BHYT (DataMedicalInsurance) — dot-164 kiểm chứng view gốc:
+ * Views/DataMedicalInsurance/Index.cshtml chỉ có một nút "BHYT nông thôn
+ * mới" không handler, không script, không gọi dữ liệu; controller chỉ có
+ * Index() trả view. Đây là trang chết ngay ở bản .NET gốc — không có chức
+ * năng nào để chuyển đổi, nên không còn panel BLOCKED ngụ ý chờ API.
+ * Danh mục BHYT thật ở trang Cơ sở dữ liệu BHYT (GzybBaseInfo).
  */
 export default async function Page() {
   const operator = await requireOperator();
@@ -16,14 +18,20 @@ export default async function Page() {
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Dữ liệu BHYT</h1>
       <p className="mt-1 text-sm text-slate-600">
-        Trang xem dữ liệu bảo hiểm y tế (DataMedicalInsurance) của bản .NET gốc.
+        Trang DataMedicalInsurance của bản .NET gốc chỉ có một nút “BHYT nông thôn mới” không gắn
+        chức năng và không tải dữ liệu nào — không có nghiệp vụ để chuyển đổi.
       </p>
-      <BlockedPanel
-        kind="BLOCKED-NO-API"
-        title="Chưa có dữ liệu để hiển thị"
-        endpoint="DataMedicalInsurance/Index (controller gốc chỉ có view, không action dữ liệu)"
-        unlock="Cần kiểm chứng view gốc tự gọi nguồn dữ liệu nào rồi mới thêm endpoint tương ứng; portal mới không bịa bảng dữ liệu BHYT."
-      />
+      <div className="mt-4 rounded-md border border-slate-200 bg-white p-4">
+        <p className="text-sm text-slate-700">
+          Danh mục bảo hiểm y tế thật (đọc/ghi đúng action gốc GzybBaseInfo) ở trang:
+        </p>
+        <Link
+          href="/thanh-toan/co-so-bao-hiem-y-te"
+          className="mt-2 inline-block font-semibold text-teal-700 underline"
+        >
+          Cơ sở dữ liệu BHYT
+        </Link>
+      </div>
     </Shell>
   );
 }

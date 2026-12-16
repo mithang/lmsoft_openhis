@@ -35,6 +35,10 @@ export const CIS_WORKSPACES: Record<string, CisWorkspaceConfig> = {
   'he-thong': { service: 'ISysUserDmnService', method: 'GetStaffListByOrg', fields: [], note: 'SysUser/SysRoleController danh sách nhân viên gốc' },
   'hoi-chan': { service: 'IClinicDmnService', method: 'GetClinicApplyGridJson', fields: [xm, kssj, jssj], note: 'ClinicMetting/ClinicApply gốc' },
   'in-an': { service: 'IExceReportPrintDmnService', method: 'GetPatTree', fields: [kw], note: 'ExceReportPrint/TreatmentPrint gốc' },
+  // dot-164: dữ liệu in thật thay mẫu Report Server — đúng action gốc
+  // TreatmentPrintController.GetGridJson / ExceReportPrintController.QueryExecDetailGridJson.
+  'in-an-dieu-tri': { service: 'ITreatmentPrintDmnService', method: 'GetDetailGridJson', fields: [zyh, kssj, jssj, { name: 'zyxz', label: 'Tính chất y lệnh (zyxz, trống = tất cả)' }], note: 'TreatmentPrintController.GetGridJson dữ liệu phiếu điều trị gốc' },
+  'in-an-ngoai-le': { service: 'IExceReportPrintDmnService', method: 'QueryExecDetailGridJson', fields: [zyh, { name: 'zxsj', label: 'Thực hiện từ ngày (zxsj)', type: 'date' }, { name: 'zxsjend', label: 'Thực hiện đến ngày (zxsjend)', type: 'date' }, { name: 'zxdlb', label: 'Loại thực hiện (zxdlb, trống = tất cả)' }, { name: 'yzxz', label: 'Tính chất y lệnh (yzxz, trống = tất cả)' }], note: 'ExceReportPrintController.QueryExecDetailGridJson chi tiết thực hiện gốc' },
   'kho-khoa': { service: 'IWZsldDmnService', method: 'GetProductStorage', fields: [kw], note: 'DepartmentSuppliesController tồn kho khoa gốc' },
   'lich-hen-phong-kham': { service: 'IClinicDmnService', method: 'GetClinicApplyGridJson', fields: [xm, kssj, jssj], note: 'ClinicApplyController gốc' },
   'mau-benh-an': { service: 'IMRecordTemplateDmnService', method: 'SelectTemplateList', fields: [], note: 'MRecordTemplateController.GetTreeList gốc' },

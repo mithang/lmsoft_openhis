@@ -57,11 +57,11 @@ namespace Newtouch.Herp.API.Controllers
     ///   SetCurrentKf theo warehouseId của envelope (trống -> kho đầu tiên
     ///   của user như lúc đăng nhập web; level/kfList suy từ DB). Đây không
     ///   phải phiên đăng nhập: token seed không bao giờ rời server.
-    /// - Upload file/ảnh (Licence UploadFile, Product UploadImag) và
-    ///   PurchaseUpload* gọi hệ thống ngoài YY: KHÔNG giả lập, không có
-    ///   action upload trong API này; entity.imageUrl/fileUrl giữ nguyên giá
-    ///   trị client gửi (đường dẫn đã có), không ghi đè rỗng như web khi
-    ///   không chọn file.
+    /// - Upload file/ảnh (Licence UploadFile, Product UploadImag): dot-164
+    ///   có action multipart riêng (HerpController.Upload.cs) bọc đúng app
+    ///   gốc; PurchaseUpload* gọi hệ thống ngoài YY vẫn KHÔNG giả lập.
+    ///   entity.imageUrl/fileUrl giữ nguyên giá trị client gửi (đường dẫn
+    ///   đã có), không ghi đè rỗng như web khi không chọn file.
     /// </summary>
     [ApiController]
     [Route("api/Herp")]
@@ -132,6 +132,7 @@ namespace Newtouch.Herp.API.Controllers
         private readonly Newtouch.Herp.Domain.IRepository.Purchase.IReturnedDetailRepo _returnedDetailRepo;
         private readonly IHomeApp _homeApp;
         private readonly ISysConfigRepo _sysConfigRepo;
+        private readonly ILicLicenceApp _licLicenceApp;
 
         public HerpController(IUserIdentityResolver<Newtouch.Herp.API.Common.Identity> userIdentityResolver,
             IWzProductDmnService wzProductDmnService, IProductApp productApp,
@@ -168,7 +169,7 @@ namespace Newtouch.Herp.API.Controllers
             Newtouch.Herp.Domain.IRepository.Purchase.IPurchaseBillRepo purchaseBillRepo,
             Newtouch.Herp.Domain.IRepository.Purchase.IReturnedRepo returnedRepo,
             Newtouch.Herp.Domain.IRepository.Purchase.IReturnedDetailRepo returnedDetailRepo,
-            IHomeApp homeApp, ISysConfigRepo sysConfigRepo)
+            IHomeApp homeApp, ISysConfigRepo sysConfigRepo, ILicLicenceApp licLicenceApp)
             : base(userIdentityResolver)
         {
             _wzProductDmnService = wzProductDmnService;
@@ -235,6 +236,7 @@ namespace Newtouch.Herp.API.Controllers
             _returnedDetailRepo = returnedDetailRepo;
             _homeApp = homeApp;
             _sysConfigRepo = sysConfigRepo;
+            _licLicenceApp = licLicenceApp;
         }
 
         #region Helpers

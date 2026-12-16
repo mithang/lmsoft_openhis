@@ -243,3 +243,40 @@ export const getHerpSysRoleGrid = (
   ctx: HerpCallContext,
 ) =>
   callHerpPath('/api/Default/GetSysRoleGridJson', { keyword, page, rows }, ctx, 'paged') as Promise<HerpPaged>;
+
+/**
+ * dot-164: upload multipart thật tới Herp.API (UploadLicenceFile /
+ * UploadProductImage bọc app gốc). Envelope token + identity đi trong form
+ * fields; token invalid thì xin mới + retry đúng 1 lần như callHerpPath.
+ */
+export async function uploadHerpFile(
+  action: 'UploadLicenceFile' | 'UploadProductImage',
+  file: File,
+  ctx: HerpCallContext,
+): Promise<{ path: string; fileName: string }> {
+  const attempt = async (token: string) => {
+    const form = new FormData();
+    form.append('file', file, file.name);
+    const envelope = buildHerpEnvelope({}, token, ctx.identity, ctx.organizeId);
+    for (const [k, v] of Object.entries(envelope)) form.append(k, String(v ?? ''));
+    const res = await fetch(`${herpApiUrl()}/api/Herp/${action}`, { method: 'POST', body: form });
+    const json = (await res.json().catch(() => null)) as {
+      code?: number;
+      sub_msg?: string;
+      msg?: string;
+      data?: { path?: string; fileName?: string };
+    } | null;
+    if (!json || json.code !== 10000 || !json.data?.path) {
+      throw new Error(json?.sub_msg || json?.msg || `Upload thất bại (HTTP ${res.status})`);
+    }
+    return { path: json.data.path, fileName: json.data.fileName ?? file.name };
+  };
+  const token = await getHerpToken();
+  try {
+    return await attempt(token);
+  } catch (e) {
+    if (!isHerpTokenInvalidError(e)) throw e;
+    invalidateHerpToken(token);
+    return attempt(await getHerpToken());
+  }
+}

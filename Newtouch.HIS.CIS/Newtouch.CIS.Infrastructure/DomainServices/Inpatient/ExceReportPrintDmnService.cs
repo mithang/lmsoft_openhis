@@ -21,10 +21,12 @@ namespace Newtouch.DomainServices.Inpatient
         /// Mặc định Hàm khởi tạo số
         /// </summary>
         /// <param name="databaseFactory">EF trên dưới văn Nhà máy</param>
-        public ExceReportPrintDmnService()
+        // dot-164: ctor gốc rỗng không gán _sysConfigRepo -> NRE khi
+        // GetExecDetailGridJson đọc cấu hình in; inject đúng repo đã đăng ký DI.
+        public ExceReportPrintDmnService(ISysConfigRepo sysConfigRepo)
             : base()
         {
-
+            _sysConfigRepo = sysConfigRepo;
         }
 
         /// <summary>
