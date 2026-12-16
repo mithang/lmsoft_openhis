@@ -4,8 +4,9 @@ import { requireOperator } from '@/lib/require-operator';
 
 export const dynamic = 'force-dynamic';
 
-/** Cổng SSO Next.js (staging 3520) — nơi CRUD vai trò thật. */
-const SSO_ROLE_CRUD_URL = 'http://127.0.0.1:3520/quan-tri/vai-tro';
+/** Cổng SSO Next.js — nơi CRUD vai trò thật; cấu hình theo môi trường triển khai. */
+const SSO_NEXT_URL = (process.env.NEXT_PUBLIC_SSO_NEXT_URL ?? 'http://127.0.0.1:3520').replace(/\/$/, '');
+const SSO_ROLE_CRUD_URL = `${SSO_NEXT_URL}/quan-tri/vai-tro`;
 
 /**
  * /vai-tro — Vai trò hệ thống (dot-162): lưới thật chỉ-đọc qua BaseAPI

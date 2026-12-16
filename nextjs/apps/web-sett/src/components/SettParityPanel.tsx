@@ -15,6 +15,7 @@ export interface ParityField {
   type?: 'text' | 'number' | 'date';
   defaultValue?: string;
   placeholder?: string;
+  required?: boolean;
 }
 export interface ParityColumn {
   key: string;
@@ -97,6 +98,11 @@ function Section({ section }: { section: ParitySection }) {
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
+    const missing = (section.fields ?? []).find((f) => f.required && !(values[f.name] ?? '').trim());
+    if (missing) {
+      setError(`Vui lòng nhập ${missing.label}`);
+      return;
+    }
     if (section.confirm && !window.confirm(section.confirm)) return;
     await run(values);
   }
@@ -130,6 +136,7 @@ function Section({ section }: { section: ParitySection }) {
               type={f.type ?? 'text'}
               value={values[f.name] ?? ''}
               placeholder={f.placeholder}
+              aria-required={f.required || undefined}
               onChange={(e) => setValues((v) => ({ ...v, [f.name]: e.target.value }))}
               className="min-h-[44px] rounded-md border border-slate-300 px-3 text-base outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-600"
             />
