@@ -13,7 +13,7 @@ export default async function Page() {
       <p className="mt-1 text-sm text-slate-600">Danh sách đăng ký thật; hủy chuyển ghzt=2 như gốc CancelOutpatientReg, bản ghi đã hủy không hủy lại được.</p>
       <SettParityPanel sections={[
         { title: 'Danh sách đăng ký', action: 'OutpatientReg_SelectRegisterlist', autoLoad: true,
-          fields: [{ name: 'keyword', label: 'Từ khóa (tên/mzh/blh)' }, { name: 'kssj', label: 'Từ ngày', type: 'date' }, { name: 'jssj', label: 'Đến ngày', type: 'date' }],
+          fields: [{ name: 'keyword', label: 'Từ khóa (tên/mzh/blh)'}, { name: 'kssj', label: 'Từ ngày', type: 'date'}, { name: 'jssj', label: 'Đến ngày', type: 'date'}],
           columns: [
           { key: 'mzh', label: 'Số khám (mzh)' }, { key: 'xm', label: 'Họ tên' }, { key: 'blh', label: 'Số bệnh án' },
           { key: 'kh', label: 'Số thẻ' }, { key: 'ks', label: 'Khoa' }, { key: 'ys', label: 'Bác sĩ' },

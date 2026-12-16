@@ -38,7 +38,7 @@ export function MauPhiClient() {
           { name: 'mzzybz', label: 'Ngoại/nội trú (0 tất cả, 1 ngoại, 2 nội)', type: 'number' },
           { name: 'kffw', label: 'Phạm vi (0 toàn viện, 1 khoa, 2 cá nhân)', type: 'number' },
           { name: 'zt', label: 'Hiệu lực (true/false)' },
-          { name: 'xmListStr', label: 'Danh sách hạng mục (xmListStr, JSON gốc)' },
+          { name: 'xmListStr', label: 'Danh sách hạng mục (xmListStr, JSON gốc)',required:true },
         ]}
         buildParams={(v) => ({
           xmListStr: v.xmListStr || null,

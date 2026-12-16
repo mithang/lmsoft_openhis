@@ -224,15 +224,15 @@ export function HangMucClient() {
           </label>
           <label className="flex flex-col gap-1 text-sm font-medium text-slate-800">
             Tên loại mẫu (Bllmbmc)
-            <input value={form.Bllmbmc} onChange={(e) => setForm({ ...form, Bllmbmc: e.target.value })} className={inputCls} />
+            <input required value={form.Bllmbmc} onChange={(e) => setForm({ ...form, Bllmbmc: e.target.value })} className={inputCls} />
           </label>
           <label className="flex flex-col gap-1 text-sm font-medium text-slate-800">
             Loại kiểm soát (zklx)
-            <input value={form.zklx} onChange={(e) => setForm({ ...form, zklx: e.target.value })} className={inputCls} />
+            <input required value={form.zklx} onChange={(e) => setForm({ ...form, zklx: e.target.value })} className={inputCls} />
           </label>
           <label className="flex flex-col gap-1 text-sm font-medium text-slate-800">
             Điểm trừ (Score)
-            <input type="number" step="0.01" value={form.Score} onChange={(e) => setForm({ ...form, Score: e.target.value })} className={inputCls} />
+            <input required type="number" step="0.01" value={form.Score} onChange={(e) => setForm({ ...form, Score: e.target.value })} className={inputCls} />
           </label>
           <label className="flex flex-col gap-1 text-sm font-medium text-slate-800">
             Thứ tự hiển thị (Px)
@@ -240,7 +240,7 @@ export function HangMucClient() {
           </label>
           <label className="flex flex-col gap-1 text-sm font-medium text-slate-800">
             Ghi chú
-            <input value={form.Remark} onChange={(e) => setForm({ ...form, Remark: e.target.value })} className={inputCls} />
+            <input required value={form.Remark} onChange={(e) => setForm({ ...form, Remark: e.target.value })} className={inputCls} />
           </label>
         </div>
         <div className="flex flex-wrap gap-2">

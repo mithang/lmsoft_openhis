@@ -14,7 +14,7 @@ export default async function Page() {
       <ParityGrid endpoint="/api/Record/PatList" columns={[{"key": "zyh", "label": "Số nhập viện"}, {"key": "xm", "label": "Họ tên"}, {"key": "DeptName", "label": "Khoa"}, {"key": "cyzdmc", "label": "Chẩn đoán ra viện"}, {"key": "RecordStu", "label": "Trạng thái"}, {"key": "bah", "label": "Số lưu trữ"}]} filters={[{"name": "keyword", "label": "Từ khóa"}, {"name": "zyh", "label": "Số nhập viện"}, {"name": "type", "label": "Loại truy vấn"}, {"name": "blzt", "label": "Trạng thái bệnh án"}]} note="" />
       <ParityWriteForm title="Cập nhật trạng thái ký nhận (updateRecordStu)" endpoint="/api/Record/updateRecordStu"
         submitLabel="Cập nhật trạng thái"
-        fields={[{name:'recordId',label:'Id bệnh nhân'},{name:'blzt',label:'Trạng thái (1/2/3/4)'}]} />
+        fields={[{name:'recordId',label:'Id bệnh nhân',required:true},{name:'blzt',label:'Trạng thái (1/2/3/4)',required:true}]} />
     </Shell>
   );
 }

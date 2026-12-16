@@ -14,7 +14,7 @@ export default async function Page() {
       <ParityGrid endpoint="/api/MainRecord/GetGridList" columns={[{"key": "bah", "label": "Số lưu trữ"}, {"key": "zyh", "label": "Số nhập viện"}, {"key": "xm", "label": "Họ tên"}, {"key": "xb", "label": "Giới"}, {"key": "nl", "label": "Tuổi"}, {"key": "ks", "label": "Khoa"}, {"key": "zd", "label": "Chẩn đoán"}, {"key": "bazt", "label": "Trạng thái BA"}]} filters={[{"name": "ksrq", "label": "Từ ngày ra viện", "type": "date"}, {"name": "jsrq", "label": "Đến ngày ra viện", "type": "date"}, {"name": "bazt", "label": "Trạng thái bệnh án"}, {"name": "keyword", "label": "Từ khóa"}, {"name": "cykb", "label": "Khoa xuất viện"}]} note="" />
       <ParityWriteForm title="Lưu trữ / hủy lưu trữ hồ sơ (guidang/CXguidang/CXGDZT)"
         endpoint="/api/MainRecord/guidang" submitLabel="Lưu trữ hồ sơ"
-        fields={[{name:'dataId',label:'Id hồ sơ'},{name:'zyhArchive',label:'Số nhập viện'},{name:'XM',label:'Họ tên'}]}
+        fields={[{name:'dataId',label:'Id hồ sơ',required:true},{name:'zyhArchive',label:'Số nhập viện',required:true},{name:'XM',label:'Họ tên',required:true}]}
         note="Hủy lưu trữ dùng cùng thông tin qua endpoint CXguidang/CXGDZT trong allowlist; nút này gọi guidang gốc." />
     </Shell>
   );

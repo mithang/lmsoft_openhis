@@ -9,7 +9,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { formatCellValue } from '@his-next/i18n';
 
-export interface Field { name: string; label: string; type?: string; placeholder?: string }
+export interface Field { name: string; label: string; type?: string; placeholder?: string; required?: boolean }
 export interface Column { key: string; label: string }
 
 async function callParity(endpoint: string, params: Record<string, unknown>) {
@@ -150,16 +150,18 @@ export function ParityWriteForm(props: {
       <form className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3"
         onSubmit={async (e) => {
           e.preventDefault();
+          const missing = props.fields.find((f) => f.required && !(values[f.name] ?? '').trim());
+          if (missing) { setError(`Vui lòng nhập ${missing.label}`); return; }
           if (!window.confirm(`${props.submitLabel}? Thao tác ghi vào dữ liệu thật.`)) return;
           setBusy(true); setMsg(''); setError('');
           try {
             const v = values;
             const params: Record<string, unknown> =
-              props.wrapKind === 'zd' ? { zyh: v.zyh, diagCode: v.diagCode, dto: [{ BAH: v.bah, ZDMC: v.zdmc, ZDDM: v.zddm }] }
-              : props.wrapKind === 'op' ? { dto: [{ BAH: v.bah, SSJCZMC: v.ssjczmc, SSJCZBM: v.ssjczbm }] }
-              : props.wrapKind === 'patbasic' ? { keyValue: v.keyValue, dto: { Id: v.keyValue, XM: v.XM, BAH: v.BAH, ZYH: v.zyhArchive } }
+              props.wrapKind === 'zd' ? { zyh: v.zyh, diagCode: v.diagCode, dto: [{ BAH: v.bah, JBMC: v.zdmc, JBDM: v.zddm }] }
+              : props.wrapKind === 'op' ? { dto: [{ BAH: v.bah, SSJCZMC: v.ssjczmc, SSJCZBM: v.ssjczbm, SSJCZRQ: v.ssjczrq, SZ: v.sz }] }
+              : props.wrapKind === 'patbasic' ? { keyValue: v.keyValue, dto: { ...v, Id: v.keyValue, XM: v.XM, BAH: v.BAH, ZYH: v.zyhArchive } }
               : props.wrapKind === 'dicdept' ? { keyValue: v.keyValue || null, entity: { Id: v.keyValue || null, ksbm: v.ksbm, ksmc: v.ksmc, zt: '1' } }
-              : props.wrapKind === 'mrfee' ? { keyValue: v.keyValue || null, entity: { Code: v.Code, Name: v.Name, ParentCode: v.ParentCode } }
+              : props.wrapKind === 'mrfee' ? { keyValue: v.keyValue || null, entity: { Code: v.diagCode, Name: v.Name, ParentCode: v.ParentCode } }
               : props.wrapKind === 'lock' ? { blid: v.blid, bllx: v.bllx, isToLock: Number(v.isToLock) }
               : { ...values };
             const data = await callParity(props.endpoint, params);
@@ -170,8 +172,8 @@ export function ParityWriteForm(props: {
           } finally { setBusy(false); }
         }}>
         {props.fields.map((f) => (
-          <label key={f.name} className="text-sm text-slate-700">{f.label}
-            <input className={inputCls} type={f.type ?? 'text'} placeholder={f.placeholder}
+          <label key={f.name} className="text-sm text-slate-700">{f.label}{f.required ? ' *' : ''}
+            <input className={inputCls} type={f.type ?? 'text'} placeholder={f.placeholder} required={f.required}
               value={values[f.name] ?? ''}
               onChange={(e) => setValues({ ...values, [f.name]: e.target.value })} />
           </label>

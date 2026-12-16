@@ -25,13 +25,13 @@ export default async function Page() {
           fields: [{ name: 'jsnm', label: 'jsnm quyết toán', type: 'number' }],
           columns: [{ key: 'jsmxnm', label: 'jsmxnm' }, { key: 'mxnm', label: 'mxnm' }, { key: 'sl', label: 'Số lượng' }, { key: 'jyje', label: 'Số tiền' }, { key: 'CreateTime', label: 'Ngày tạo' }] },
         { title: 'Thu phí đăng ký khám', action: 'OutpatientReg_SaveChargeFee', submitLabel: 'Thu phí', confirm: 'Thu phí đăng ký này?',
-          fields: [{ name: 'mzh', label: 'Số khám (mzh)' }, { name: 'zfje', label: 'Số tiền (trống = phí đăng ký)', type: 'number' }],
+          fields: [{ name: 'mzh', label: 'Số khám (mzh)' , required: true}, { name: 'zfje', label: 'Số tiền (trống = phí đăng ký)', type: 'number' , required: true}],
           columns: [{ key: 'jsnm', label: 'jsnm' }, { key: 'mzh', label: 'Số khám' }, { key: 'zje', label: 'Số tiền' }] },
         { title: 'Thu tiền đơn chưa quyết toán', action: 'OutpatCharge_SubmitForm', submitLabel: 'Thu tiền', confirm: 'Thu tiền các đơn chưa quyết toán của số khám này?',
-          fields: [{ name: 'mzh', label: 'Số khám (mzh)' }],
+          fields: [{ name: 'mzh', label: 'Số khám (mzh)' , required: true}, { name: 'zfje', label: 'Thực thu (zfje)', type: 'number', required: true }, { name: 'xjzffs', label: 'Phương thức thanh toán (xjzffs)', required: true }, { name: 'fph', label: 'Số hóa đơn (fph)', required: true }],
           columns: [{ key: 'jsnm', label: 'jsnm' }, { key: 'cfCount', label: 'Số đơn' }, { key: 'zje', label: 'Tổng tiền' }] },
         { title: 'Hủy thu (đảo ngược)', action: 'OutpatCharge_CancelCharge', submitLabel: 'Hủy thu', confirm: 'Hủy thu quyết toán này, khôi phục trạng thái trước thu?',
-          fields: [{ name: 'jsnm', label: 'jsnm', type: 'number' }],
+          fields: [{ name: 'jsnm', label: 'jsnm', type: 'number' , required: true}],
           columns: [{ key: 'jsnm', label: 'jsnm' }, { key: 'cancelled', label: 'Đã hủy' }] },
       ]} />
     </Shell>

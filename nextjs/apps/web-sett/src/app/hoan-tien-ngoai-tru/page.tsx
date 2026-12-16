@@ -19,7 +19,7 @@ export default async function Page() {
           fields: [{ name: 'jsnm', label: 'jsnm', type: 'number' }],
           columns: [{ key: 'jsnm', label: 'jsnm' }, { key: 'xm', label: 'Họ tên' }, { key: 'zje', label: 'Tổng tiền' }, { key: 'xjzf', label: 'Tiền mặt' }, { key: 'jszt', label: 'Trạng thái' }] },
         { title: 'Hoàn tiền', action: 'Refund_btnReturn', submitLabel: 'Hoàn tiền', confirm: 'Hoàn tiền quyết toán này? Ghi sổ hoàn, không qua cổng thanh toán.',
-          fields: [{ name: 'jsnm', label: 'jsnm cần hoàn', type: 'number' }],
+          fields: [{ name: 'jsnm', label: 'jsnm cần hoàn', type: 'number' , required: true}],
           columns: [{ key: 'refundJsnm', label: 'jsnm hoàn' }, { key: 'cxjsnm', label: 'jsnm gốc' }, { key: 'zje', label: 'Số tiền' }] },
       ]} />
     </Shell>

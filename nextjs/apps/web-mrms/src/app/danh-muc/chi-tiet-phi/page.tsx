@@ -15,9 +15,9 @@ export default async function Page() {
       <ParityGrid endpoint="/api/MrFeeItem/GetPagintionItem" columns={[]} filters={[{"name": "code", "label": "Mã loại phí"}, {"name": "keyword", "label": "Từ khóa"}, {"name": "hissfdl", "label": "Loại thu HIS"}]} note="" />
       <ParityWriteForm title="Gán khoản thu theo loại thu HIS (SavebyHISsfdl)" endpoint="/api/MrFeeItem/SavebyHISsfdl"
         submitLabel="Gán khoản thu"
-        fields={[{name:'code',label:'Mã loại phí bệnh án'},{name:'hissfdl',label:'Loại thu HIS'}]} />
+        fields={[{name:'code',label:'Mã loại phí bệnh án',required:true},{name:'hissfdl',label:'Loại thu HIS',required:true}]} />
       <ParityWriteForm title="Xóa quan hệ chi tiết phí (MrFeeItem/DeleteForm)" endpoint="/api/MrFeeItem/DeleteForm"
-        submitLabel="Xóa quan hệ" fields={[{name:'keyValue',label:'Id quan hệ'}]} />
+        submitLabel="Xóa quan hệ" fields={[{name:'keyValue',label:'Id quan hệ',required:true}]} />
     </Shell>
   );
 }

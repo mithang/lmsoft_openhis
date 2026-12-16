@@ -14,7 +14,7 @@ export default async function Page() {
       <ParityGrid endpoint="/api/Record/GetMedRecordTree" columns={[]} filters={[{"name": "zyh", "label": "Số nhập viện"}]} note="" />
       <ParityWriteForm title="Khóa / mở khóa văn bản (LockRecord)" endpoint="/api/Record/LockRecord"
         submitLabel="Khóa/mở khóa"
-        fields={[{name:'blid',label:'Id văn bản'},{name:'bllx',label:'Loại văn bản'},{name:'isToLock',label:'1 khóa / 2 mở khóa',type:'number'}]}
+        fields={[{name:'blid',label:'Id văn bản',required:true},{name:'bllx',label:'Loại văn bản',required:true},{name:'isToLock',label:'1 khóa / 2 mở khóa',type:'number',required:true}]}
         wrapKind="lock" />
     </Shell>
   );

@@ -33,10 +33,10 @@ export default async function Page() {
       <StockActionPanel config={{ title: 'Tạo đơn lĩnh thuốc nội bộ (SubmitRequisition)', endpoint: '/api/Pharmacy/SubmitRequisition',
         confirmText: 'Gửi đơn lĩnh thuốc nội bộ này?',
         fields: [
-          { name: 'sldh', label: 'Số đơn lĩnh (sldh)' },
+          { name: 'sldh', label: 'Số đơn lĩnh (sldh)', required: true },
           { name: 'fybmCode', label: 'Bộ phận xuất (fybmCode)', required: true, defaultValue: '00000020' },
           { name: 'slbmCode', label: 'Bộ phận lĩnh (slbmCode)', required: true, defaultValue: '00000019' },
-          { name: 'slmxList', label: 'Chi tiết thuốc lĩnh (slmxList JSON mảng)', type: 'json', required: true, placeholder: '[{"ypCode":"...","sl":1}]' },
+          { name: 'slmxList', label: 'Chi tiết thuốc lĩnh (slmxList JSON mảng)', type: 'json', required: true, placeholder: '[{"ypCode":"...","slsl":1,"bbmzhyz":1}]' },
         ] }} />
     </Shell>
   );

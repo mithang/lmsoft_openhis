@@ -19,7 +19,7 @@ export function RoleClient() {
   const [roles, setRoles] = useState<RoleRow[]>([]);
   const [keyword, setKeyword] = useState('');
   const [selected, setSelected] = useState<RoleRow | null>(null);
-  const [form, setForm] = useState({ name: '', code: '', description: '', px: '', zt: true });
+  const [form, setForm] = useState({ name: '', code: '', description: '', px: '', zt: true, organizeId: '' });
   const [permFlat, setPermFlat] = useState<Array<Omit<TreeNode, 'children'>>>([]);
   const [permChecked, setPermChecked] = useState<Set<string>>(new Set());
   const [userFlat, setUserFlat] = useState<Array<Omit<TreeNode, 'children'>>>([]);
@@ -50,6 +50,8 @@ export function RoleClient() {
     setForm({
       name: role?.name ?? '', code: role?.code ?? '', description: role?.description ?? '',
       px: role?.px != null ? String(role.px) : '', zt: role ? role.zt === '1' : true,
+      // dot-223: OrganizeId bắt buộc gốc; tạo mới mặc định tổ chức của vai trò hiện có, sửa giữ nguyên (disabled).
+      organizeId: role?.organizeId ?? roles[0]?.organizeId ?? '',
     });
     const perm = await ssoAdmin<unknown[]>('GetPermissionTree', { roleId: role?.id ?? '' });
     const flat = (perm ?? []).map(normalizeTreeNode);
@@ -74,7 +76,7 @@ export function RoleClient() {
       role: {
         Name: form.name, Code: form.code || null, Description: form.description || null,
         px: form.px ? Number(form.px) : null, zt: form.zt ? 'true' : 'false',
-        OrganizeId: selected?.organizeId ?? null,
+        OrganizeId: form.organizeId || selected?.organizeId || null,
       },
     });
     setMsg(`Đã lưu vai trò ${form.name}`);
@@ -156,6 +158,9 @@ export function RoleClient() {
             </label>
             <label className={labelCls}>Mô tả
               <input data-testid="role-desc" className={inputCls} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} />
+            </label>
+            <label className={labelCls}>Tổ chức (OrganizeId)
+              <input data-testid="role-organize" className={inputCls} required disabled={!!selected} value={form.organizeId} onChange={(e) => setForm({ ...form, organizeId: e.target.value })} />
             </label>
             <label className={labelCls}>Thứ tự (px)
               <input data-testid="role-px" type="number" min={0} step={1} className={inputCls} value={form.px} onChange={(e) => setForm({ ...form, px: e.target.value })} />

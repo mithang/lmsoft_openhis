@@ -97,15 +97,15 @@ export function TinNhanClient({ initialJzh, initialXm }: { initialJzh?: string; 
 
   const inputCls =
     'min-h-[44px] rounded-md border border-slate-300 px-3 text-base outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-600';
-  const fields: { name: keyof typeof form; label: string; type?: string }[] = [
+  const fields: { name: keyof typeof form; label: string; type?: string; required?: boolean }[] = [
     { name: 'xm', label: 'Họ tên bệnh nhân (xm)' },
     { name: 'jzh', label: 'Số nhập viện (jzh)' },
     { name: 'ks', label: 'Khoa (ks)' },
     { name: 'ch', label: 'Số giường (ch)' },
-    { name: 'zyys', label: 'Bác sĩ điều trị (zyys)' },
+    { name: 'zyys', label: 'Bác sĩ điều trị (zyys)', required: true },
     { name: 'zklx', label: 'Loại kiểm soát (zklx)' },
     { name: 'hzwd', label: 'Văn bản hồ sơ (hzwd)' },
-    { name: 'fknr', label: 'Nội dung phản hồi (fknr)' },
+    { name: 'fknr', label: 'Nội dung phản hồi (fknr)', required: true },
     { name: 'wtdj', label: 'Mức độ vấn đề (wtdj)' },
     { name: 'zkrq', label: 'Ngày kiểm soát (zkrq)', type: 'date' },
     { name: 'qxclsj', label: 'Thời hạn xử lý (qxclsj)', type: 'date' },
@@ -133,8 +133,9 @@ export function TinNhanClient({ initialJzh, initialXm }: { initialJzh?: string; 
         <div className="grid gap-4 md:grid-cols-2">
           {fields.map((f) => (
             <label key={f.name} className="flex flex-col gap-1 text-sm font-medium text-slate-800">
-              {f.label}
+              {f.label}{f.required ? ' *' : ''}
               <input
+                required={f.required}
                 type={f.type ?? 'text'}
                 value={form[f.name]}
                 onChange={(e) => setForm({ ...form, [f.name]: e.target.value })}

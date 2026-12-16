@@ -113,7 +113,7 @@ export function SysConfigClient() {
             <input className={inputCls} value={code} onChange={(e) => setCode(e.target.value)} required />
           </label>
           <label className="text-sm text-slate-700">Giá trị mới (Value)
-            <input className={inputCls} value={value} onChange={(e) => setValue(e.target.value)} />
+            <input className={inputCls} value={value} onChange={(e) => setValue(e.target.value)} required />
           </label>
           <div className="flex items-end">
             <button className={btnCls} type="submit" disabled={busy}>{busy ? 'Đang lưu…' : 'Lưu cấu hình'}</button>

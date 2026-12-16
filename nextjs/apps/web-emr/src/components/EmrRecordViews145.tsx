@@ -437,7 +437,7 @@ export function BlysView() {
         <EntityForm
           title={editing.keyValue ? 'Sửa yếu tố/bác sĩ' : 'Thêm yếu tố/bác sĩ'}
           initial={editing.entity}
-          fields={editing.keyValue ? undefined : sampleFields}
+          fields={editing.keyValue ? undefined : sampleFields} requiredFields={['ysmc','BackgroundText','DataSource','yscode','AutoUpdate','Readonly','ListSource','TypeName']}
           submitLabel="Lưu (SubmitBlys)"
           busy={busy}
           onCancel={() => setEditing(null)}
@@ -551,13 +551,14 @@ export function InpatientView({ initialZyh }: { initialZyh: string }) {
 
 /** Danh sách sửa được (chẩn đoán/phẫu thuật trang bìa): sửa từng dòng, thêm, lưu cả danh sách. */
 export function EditableList({
-  title, rows, onSave, busy, emptyText,
+  title, rows, onSave, busy, emptyText, requiredFields,
 }: {
   title: string;
   rows: Row[];
   onSave: (list: Row[]) => void;
   busy: boolean;
   emptyText: string;
+  requiredFields?: string[];
 }) {
   const [list, setList] = useState<Row[] | null>(null);
   const [editing, setEditing] = useState<number | null>(null);
@@ -582,7 +583,7 @@ export function EditableList({
         }} />
       {editing !== null && current[editing] && (
         <EntityForm title={`Sửa dòng ${editing + 1}`} initial={current[editing]}
-          fields={Object.keys(current[editing]).length === 0 ? sampleFields : undefined}
+          fields={Object.keys(current[editing]).length === 0 ? sampleFields : undefined} requiredFields={requiredFields}
           submitLabel="Áp dụng vào danh sách" busy={busy}
           onCancel={() => setEditing(null)}
           onSubmit={(entity) => {
@@ -674,7 +675,7 @@ export function HomeEditView({ initialZyh }: { initialZyh: string }) {
         </button>
       )}
       {mainRow && editingBasic && (
-        <EntityForm title="Sửa thông tin cơ bản trang bìa" initial={mainRow}
+        <EntityForm title="Sửa thông tin cơ bản trang bìa" initial={mainRow} requiredFields={['XM','JKKH','GJ','MZ','GG','NL','ZY','DH','XZZYB','GZDWJDZ','DWDH','DWYB','LXRXM','GX','LXRDH','LXRDZ','RYTJ','RYSJ']}
           submitLabel="Lưu trang bìa (SubmitHomeBasic)" busy={busy}
           onCancel={() => setEditingBasic(false)}
           onSubmit={(vo) => {
@@ -685,13 +686,13 @@ export function HomeEditView({ initialZyh }: { initialZyh: string }) {
       )}
       <State loading={diag.loading} res={diag.res} hasData={rowsOf(diag.res).length > 0}
         emptyText="Trang bìa chưa có chẩn đoán." />
-      <EditableList title="Chẩn đoán trang bìa" rows={rowsOf(diag.res)} busy={busy}
+      <EditableList title="Chẩn đoán trang bìa" rows={rowsOf(diag.res)} busy={busy} requiredFields={['JBDM','JBMC']}
         emptyText="Chưa có dòng chẩn đoán — thêm dòng rồi lưu."
         onSave={(list) => void submit('/api/emr/home', { action: 'submit-diag', list },
           'Đã lưu chẩn đoán trang bìa (SubmitHomeDiag).')} />
       <State loading={op.loading} res={op.res} hasData={rowsOf(op.res).length > 0}
         emptyText="Trang bìa chưa có phẫu thuật." />
-      <EditableList title="Phẫu thuật trang bìa" rows={rowsOf(op.res)} busy={busy}
+      <EditableList title="Phẫu thuật trang bìa" rows={rowsOf(op.res)} busy={busy} requiredFields={['SSJCZBM','SZ','SSJCZRQ']}
         emptyText="Chưa có dòng phẫu thuật — thêm dòng rồi lưu."
         onSave={(list) => void submit('/api/emr/home', { action: 'submit-op', list },
           'Đã lưu phẫu thuật trang bìa (SubmitHomeOp).')} />

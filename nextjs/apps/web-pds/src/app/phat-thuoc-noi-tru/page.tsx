@@ -31,10 +31,10 @@ export default async function Page() {
 
       <StockActionPanel config={{ title: 'Phát thuốc nội trú (DispensingDrugs)', endpoint: '/api/HospitalizationPharmacy/DispensingDrugs',
         confirmText: 'Phát thuốc cho bệnh nhân nội trú và trừ tồn?',
-        fields: [{ name: 'fyls', label: 'Chi tiết phát (fyls JSON mảng DispensingDrugsParam)', type: 'json', required: true, placeholder: '[{"zyh":"...","ypCode":"...","sl":1}]' }] }} />
+        fields: [{ name: 'fyls', label: 'Chi tiết phát (fyls JSON mảng DispensingDrugsParam)', type: 'json', required: true, placeholder: '[{"yzId":"...","zxId":"...","ypCode":"...","ph":"...","pc":"...","yfbmCode":"..."}]' }] }} />
       <StockActionPanel config={{ title: 'Trả thuốc nội trú (ExecuteReturnDrugV2)', endpoint: '/api/HospitalizationPharmacy/ExecuteReturnDrugV2',
         confirmText: 'Thực hiện trả thuốc nội trú và cộng tồn?',
-        fields: [{ name: 'tyParams', label: 'Chi tiết trả (tyParams JSON mảng)', type: 'json', required: true, placeholder: '[{"zyh":"...","ypCode":"...","sl":1}]' }] }} />
+        fields: [{ name: 'tyParams', label: 'Chi tiết trả (tyParams JSON mảng)', type: 'json', required: true, placeholder: '[{"yzId":"...","zxId":"...","ypCode":"...","ph":"...","pc":"...","yfbmCode":"..."}]' }] }} />
       <StockActionPanel config={{ title: 'Phát theo đơn xin của khoa (ApplyNoSendDrugs)', endpoint: '/api/HospitalizationPharmacy/ApplyNoSendDrugs',
         confirmText: 'Phát thuốc theo đơn xin đã chọn?',
         fields: [{ name: 'SqdArr', label: 'Số đơn xin (SqdArr)', required: true }] }} />

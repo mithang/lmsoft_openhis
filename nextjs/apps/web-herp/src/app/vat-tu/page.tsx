@@ -19,10 +19,10 @@ export default async function Page() {
         submitAction: 'ProductSubmit',
         formFields: [
           { name: 'productCode', label: 'Mã vật tư', required: true }, { name: 'name', label: 'Tên vật tư', required: true },
-          { name: 'typeId', label: 'Mã loại vật tư' }, { name: 'py', label: 'Mã tra nhanh (py)' },
+          { name: 'typeId', label: 'Mã loại vật tư', required: true }, { name: 'py', label: 'Mã tra nhanh (py)', required: true },
           { name: 'gg', label: 'Quy cách' }, { name: 'brand', label: 'Nhãn hiệu' }, { name: 'zczh', label: 'Số đăng ký' },
-          { name: 'supplierId', label: 'Mã nhà cung cấp' }, { name: 'minUnit', label: 'Đơn vị nhỏ nhất' },
-          { name: 'jj', label: 'Giá nhập', type: 'number' }, { name: 'lsj', label: 'Giá bán lẻ', type: 'number' },
+          { name: 'supplierId', label: 'Mã nhà cung cấp' }, { name: 'minUnit', label: 'Đơn vị nhỏ nhất', required: true },
+          { name: 'jj', label: 'Giá nhập', type: 'number', required: true }, { name: 'lsj', label: 'Giá bán lẻ', type: 'number', required: true },
           { name: 'zt', label: 'Trạng thái (1 dùng / 0 ngừng)' }, { name: 'imageUrl', label: 'Đường dẫn ảnh (imageUrl)' },
         ],
         deleteAction: 'ProductDelete',

@@ -19,14 +19,16 @@ export function CaMoDangKySauMoClient() {
         fields={[
           {name:'arrangeId',label:'Id lịch đã xếp (arrangeId)',required:true},
           {name:'keyValue',label:'Id đăng ký khi sửa (trống khi tạo mới)'},
-          {name:'ysgh',label:'Mã bác sĩ mổ chính'},{name:'zlys1',label:'Mã phụ mổ 1'},{name:'zlys2',label:'Mã phụ mổ 2'},
+          {name:'ysgh',label:'Mã bác sĩ mổ chính',required:true},{name:'zlys1',label:'Mã phụ mổ 1'},{name:'zlys2',label:'Mã phụ mổ 2'},
           {name:'xhhs',label:'Mã y tá lưu động'},{name:'xshs',label:'Mã y tá rửa tay'},{name:'mzys',label:'Mã bác sĩ gây mê'},
+          {name:'oproom',label:'Phòng mổ',required:true},{name:'oporder',label:'Thứ tự mổ',required:true},{name:'AnesCode',label:'Mã gây mê',required:true},{name:'isgl',label:'Cách ly (isgl)',required:true},{name:'isjun',label:'Vô khuẩn (isjun)',required:true},
           {name:'sszdmc',label:'Chẩn đoán phẫu thuật'},{name:'qkdj',label:'Cấp vết mổ (qkdj)'},
-          {name:'sskssj',label:'Giờ bắt đầu mổ',type:'datetime-local'},{name:'ssjssj',label:'Giờ kết thúc mổ',type:'datetime-local'},
+          {name:'sskssj',label:'Giờ bắt đầu mổ',type:'datetime-local',required:true},{name:'ssjssj',label:'Giờ kết thúc mổ',type:'datetime-local',required:true},
         ]}
         buildParams={(v) => ({ keyValue: v.keyValue || null, entity: {
           arrangeId: v.arrangeId, ysgh: v.ysgh || null, zlys1: v.zlys1 || null, zlys2: v.zlys2 || null,
           xhhs: v.xhhs || null, xshs: v.xshs || null, mzys: v.mzys || null,
+          oproom: v.oproom || null, oporder: v.oporder || null, AnesCode: v.AnesCode || null, isgl: v.isgl || null, isjun: v.isjun || null,
           sszdmc: v.sszdmc || null, qkdj: v.qkdj || null,
           sskssj: v.sskssj ? v.sskssj.replace('T',' ') + ':00' : null,
           ssjssj: v.ssjssj ? v.ssjssj.replace('T',' ') + ':00' : null,

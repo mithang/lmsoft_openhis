@@ -24,7 +24,7 @@ export default async function Page() {
         formFields: [
           { name: 'typeName', label: 'Tên loại kháng sinh', required: true },
           { name: 'typelevel', label: 'Cấp loại', required: true, placeholder: 'Ví dụ: 1' },
-          { name: 'qxjb', label: 'Mã cấp quyền' },
+          { name: 'qxjb', label: 'Mã cấp quyền', required: true },
           { name: 'qxjbmc', label: 'Tên cấp quyền' },
           { name: 'parentId', label: 'Mã cấp trên' },
         ],
