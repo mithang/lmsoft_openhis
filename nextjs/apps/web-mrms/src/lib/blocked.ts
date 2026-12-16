@@ -138,7 +138,7 @@ export function blockKindExplainer(kind: BlockKind): string {
     case 'BLOCKED-JWT':
       return 'Dữ liệu này cần JWT BaseAPI / token AuthCenter. JWT dịch vụ His.NextJS qua AuthCenter đã nối (dot-160); nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_* — trang hiển thị trạng thái chặn thật thay vì số liệu giả.';
     case 'BLOCKED-NO-API':
-      return 'Dữ liệu nằm trong DB MRMS nội bộ, chỉ cổng .NET MRMS Web 5232 (đang dừng) mới đọc được và MRMS.API 5332 chưa có endpoint cho nó. BFF không ghi/đọc trực tiếp DB, nên trang hiển thị trạng thái chặn thật thay vì số liệu giả.';
+      return 'Mục này chưa có endpoint tương đương trong MRMS.API 5332 cho BFF gọi (bản gốc đọc DB trực tiếp trong MRMS Web .NET, đã shed). BFF không ghi/đọc trực tiếp DB, nên trang hiển thị trạng thái chặn thật thay vì số liệu giả.';
     case 'HARD-BAN':
       return 'Chức năng này bản .NET gốc cũng không làm được an toàn (ghi file xuống đĩa máy chủ / giới hạn nhà cung cấp / Windows-only), hoặc là trang demo với số liệu ngẫu nhiên. Không giả vờ chạy được.';
   }

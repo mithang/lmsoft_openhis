@@ -1,7 +1,7 @@
 # web-herp — Portal Herp Next.js (đợt 3, PHẠM VI HẠN CHẾ)
 
 Portal Next.js cho website .NET `Newtouch.Herp.Web` (port .NET 5236 — đang SHED)
-+ `Newtouch.Herp.API` (port 5336 — đang SHED). Chạy ở **http://127.0.0.1:3536**.
++ `Newtouch.Herp.API` (port 5336 — đang chạy .NET 8). Chạy ở **http://127.0.0.1:3536**.
 
 Route inventory đầy đủ (35 controllers, 116 views, 333 action — đếm thật, plan §2
 ghi 115 views là sai):
@@ -41,8 +41,7 @@ Không cần Herp Web 5236 / Herp.API 5336 chạy (đang shed — xem blocker).
 ## Blocker (chờ user quyết — không tự mở)
 
 - **BLOCKED-JWT** — dữ liệu phân quyền (menu/tổ chức/khoa/người dùng) cần JWT
-  BaseAPI; JWT do AuthCenter cấp (8015/8016 đang dừng), cần credential app nội
-  bộ — quyết “internal-client credential source” chờ từ 2026-10-27. BFF không
+  BaseAPI; JWT do AuthCenter cấp (8015/8016 đang chạy .NET 8), JWT dịch vụ His.NextJS đã nối dot-160. BFF không
   tự mint JWT, không đoán credential.
 - **BLOCKED-NO-API** — dữ liệu kho ở DB `NewtouchHIS_herp` nội bộ, chỉ Herp Web
   5236 đọc trực tiếp qua domain service được; Herp.API 5336 không có endpoint

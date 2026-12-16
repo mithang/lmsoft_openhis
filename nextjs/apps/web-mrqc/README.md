@@ -1,7 +1,7 @@
 # web-mrqc — Portal MRQC Next.js (pilot P1, PHẠM VI HẠN CHẾ)
 
 Portal Next.js cho website .NET `Newtouch.MRQC.Web` (port .NET 5220 — đang SHED)
-+ `Newtouch.MRQC.API` (port 5320 — đang SHED). Chạy ở **http://127.0.0.1:3020**.
++ `Newtouch.MRQC.API` (port 5320 — đang chạy .NET 8). Chạy ở **http://127.0.0.1:3020**.
 
 Route inventory đầy đủ (45 action .NET đối chiếu từng route): xem
 [`ROUTE-INVENTORY.md`](./ROUTE-INVENTORY.md).
@@ -32,7 +32,7 @@ Không cần MRQC Web 5220 / MRQC.API 5320 chạy (đang shed — xem blocker).
 
 - `/ho-so` (danh sách hồ sơ), `/ho-so/xem-truoc`, `/tin-nhan`, `/nguoi-dung`,
   `/don-xin` (phê duyệt), `/thong-bao`: **BLOCKED-JWT** — dữ liệu qua central API
-  cần token AuthCenter (8015/8016 đang SHED) / JWT BaseAPI.
+  cần token AuthCenter (8015/8016 đang chạy .NET 8) / JWT BaseAPI.
 - `/ho-so/cham-diem`, `/hang-muc`, `/cai-dat`, `/don-xin` (danh sách): **BLOCKED-NO-API**
   — dữ liệu ở DB MRQC nội bộ, chỉ MRQC Web 5220 (đang shed) đọc được, MRQC.API
   không có endpoint.

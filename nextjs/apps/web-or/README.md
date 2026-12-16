@@ -1,7 +1,7 @@
 # web-or — Portal OR Next.js (đợt 2, PHẠM VI HẠN CHẾ)
 
 Portal Next.js cho website .NET `Newtouch.OR.Web` (port .NET 5231 — đang SHED)
-+ `Newtouch.OR.API` (port 5331 — đang SHED). Chạy ở **http://127.0.0.1:3531**.
++ `Newtouch.OR.API` (port 5331 — đang chạy .NET 8). Chạy ở **http://127.0.0.1:3531**.
 
 Route inventory đầy đủ (123 action .NET đối chiếu từng route): xem
 [`ROUTE-INVENTORY.md`](./ROUTE-INVENTORY.md).
@@ -39,7 +39,7 @@ Không cần OR Web 5231 / OR.API 5331 chạy (đang shed — xem blocker).
   endpoint mổ (chỉ `ORPatList` — lại cần token bị khóa cấp).
 - `/nguoi-dung` (người dùng, vai trò), `/chon-co-so` (tên cơ sở), menu theo
   vai trò: **BLOCKED-JWT** — dữ liệu qua BaseAPI cần JWT (AuthCenter
-  8015/8016 đang SHED, credential app nội bộ chờ user quyết).
+  8015/8016 đang chạy .NET 8, JWT dịch vụ His.NextJS đã nối dot-160).
 - `Home/Default` (KPI demo 8/12/2/6/268, biểu đồ random, tin 2016 của vendor):
   **HARD-BAN** — không copy số demo.
 - `Login/GetAuthCode` (captcha tắt): **HARD-BAN** — không bật lại captcha.
