@@ -15,11 +15,21 @@ namespace NewtouchHIS.Base.DomainService.SysManage
             {
                 topOrgId = sysConfig.Top_OrganizeId;
             }
-            if (!showTopOrg)
+            // dot-166: semantics cây tổ chức (như GetValidListByParentOrg của HOSP):
+            // gốc là Id == topOrgId, con qua ParentId; cột TopOrganizeId của bệnh
+            // viện demo trỏ lên nhóm cấp trên nên lọc chỉ theo TopOrganizeId sẽ
+            // rỗng khi session TopOrganizeId là Id bệnh viện. Giữ cả nhánh
+            // TopOrganizeId == topOrgId cho cấu hình gốc (topOrgId = nhóm).
+            var entities = !showTopOrg
+                ? await GetByWhereWithAttr<SysOrganizeEntity>(p => p.zt == "1" && p.Id != topOrgId && (p.TopOrganizeId == topOrgId || p.ParentId == topOrgId))
+                : await GetByWhereWithAttr<SysOrganizeEntity>(p => p.zt == "1" && (p.Id == topOrgId || p.TopOrganizeId == topOrgId || p.ParentId == topOrgId));
+            var result = entities.Adapt<List<SysOrgVo>>();
+            // dot-166: Adapt không map Id -> OrganizeId (khác tên), gán tay như GetOrganizeTree.
+            for (int i = 0; i < result.Count && i < entities.Count; i++)
             {
-                return (await GetByWhereWithAttr<SysOrganizeEntity>(p => p.TopOrganizeId == topOrgId && p.TopOrganizeId != p.Id && p.zt == "1")).Adapt<List<SysOrgVo>>();
+                result[i].OrganizeId = entities[i].Id;
             }
-            return (await GetByWhereWithAttr<SysOrganizeEntity>(p => p.TopOrganizeId == topOrgId && p.zt == "1")).Adapt<List<SysOrgVo>>();
+            return result;
         }
         /// <summary>
         /// Tổ chức(Dạng cây)

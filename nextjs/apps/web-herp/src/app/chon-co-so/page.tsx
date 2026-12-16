@@ -9,10 +9,10 @@ export const dynamic = 'force-dynamic';
  * Dữ liệu thật qua BFF /api/orgs (OrgList + BuildLoginStatusOpr bằng JWT theo
  * user thật, dot-58 #63) — đã probe sống 2026-12-13:
  * - Org hiện tại: organizeId = topOrganizeId từ OperatorModel.
- * - Tên org KHÔNG hiện được: OrgList trả `[]` (rỗng đúng trên demo đơn cơ sở)
- *   nên không có tên thật nào để tra — ghi rõ, không hardcode tên demo vào code.
- * - Tổ chức con: OrgList `[]` → "Không có tổ chức con" (dữ liệu thật, không
- *   phải lỗi); demo chỉ 1 cơ sở nên không có lựa chọn chuyển đổi.
+ * - Tên org: OrgList gồm cả tổ chức gốc từ dot-166 (trước đây mặc định chỉ
+ *   trả tổ chức con nên demo đơn cơ sở nhận []) — hiện tên thật, không hardcode.
+ * - Tổ chức con: OrgList trừ tổ chức gốc; demo chỉ 1 cơ sở nên không có
+ *   lựa chọn chuyển đổi.
  * - KHÔNG có nút "Đổi cơ sở": chuỗi đổi context đã probe FAIL — envelope
  *   OrganizeId bị API bỏ qua hoàn toàn, SwithOrg 8/9 portal là stub đơn-org
  *   trả lỗi với mọi org khác, và demo không có org đích hợp lệ (zt=1 +
@@ -54,6 +54,10 @@ export default async function OrgChoosePage() {
                 <dd>{data.topOrganizeId ?? '—'}</dd>
               </div>
               <div className="mt-1 flex flex-wrap gap-1">
+                <dt className="font-semibold">Tên cơ sở:</dt>
+                <dd>{data.orgs.find((o) => o.organizeId === data.topOrganizeId)?.name ?? data.orgs[0]?.name ?? '—'}</dd>
+              </div>
+              <div className="mt-1 flex flex-wrap gap-1">
                 <dt className="font-semibold">Tài khoản:</dt>
                 <dd>{operator.userCode ?? '—'}</dd>
               </div>
@@ -63,24 +67,23 @@ export default async function OrgChoosePage() {
               </div>
             </dl>
             <p className="mt-3 text-sm text-slate-600">
-              Tên cơ sở chưa hiển thị được: OrgList trả danh sách rỗng trên bản demo này nên không có tên thật
-              nào để tra — chỉ có mã tổ chức từ OperatorModel. Không dùng tên hardcode.
+              Tên cơ sở tra qua BaseAPI OrgList (gồm tổ chức gốc, dot-166). Không dùng tên hardcode.
             </p>
           </div>
 
           <div className="mt-4 rounded-md border border-slate-200 bg-white p-4" data-testid="child-orgs">
             <h2 className="text-base font-semibold text-slate-900">Tổ chức con</h2>
-            {data.orgs.length === 0 ? (
+            {data.orgs.filter((o) => o.organizeId !== data.topOrganizeId).length === 0 ? (
               <>
                 <p className="mt-2 text-sm text-slate-700">Không có tổ chức con.</p>
                 <p className="mt-1 text-sm text-slate-600">
-                  Đây là dữ liệu thật, không phải lỗi: OrgList trả danh sách rỗng vì bản demo chỉ có một cơ sở
-                  đang hoạt động (duy nhất 1 tổ chức zt=1), nên không có lựa chọn chuyển đổi nào.
+                  Đây là dữ liệu thật, không phải lỗi: bản demo chỉ có một cơ sở đang hoạt động
+                  (duy nhất 1 tổ chức zt=1), nên không có lựa chọn chuyển đổi nào.
                 </p>
               </>
             ) : (
               <ul className="mt-2 space-y-2">
-                {data.orgs.map((org) => (
+                {data.orgs.filter((o) => o.organizeId !== data.topOrganizeId).map((org) => (
                   <li key={org.organizeId ?? org.code ?? org.name ?? 'org'} className="rounded border border-slate-200 p-3 text-sm" data-testid="child-org-item">
                     <span className="font-semibold">{org.name ?? org.code ?? '—'}</span>
                     <span className="block text-slate-600">Mã: {org.organizeId ?? '—'}</span>

@@ -37,9 +37,7 @@ export default async function OrgChoosePage() {
           </div>
         </dl>
         <p className="mt-3 text-sm text-slate-600">
-          Tên cơ sở tra qua BaseAPI `OrgList` bằng JWT dịch vụ His.NextJS; endpoint hiện trả
-          0 tổ chức với dữ liệu/token hiện tại (đã probe trực tiếp) nên tên chưa hiển thị được.
-          Chỉ có một cơ sở nên không có lựa chọn khác để chuyển đổi.
+          Tên cơ sở tra qua BaseAPI `OrgList` bằng JWT dịch vụ His.NextJS (gồm cả tổ chức gốc, dot-166). Chỉ có một cơ sở nên không có lựa chọn khác để chuyển đổi.
         </p>
       </div>
     </Shell>
