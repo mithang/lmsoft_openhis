@@ -2,8 +2,15 @@ import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { getSession, SESSION_COOKIE } from '@/lib/session';
 import { DEMO_ORGANIZE_ID, invokeCis } from '@/lib/cis-api';
+import { CIS_WORKSPACES } from '@/lib/cis-workspaces';
 
-/** POST /api/cis/invoke — BFF gọi domain gốc CIS (dot-148), session bắt buộc. */
+/** POST /api/cis/invoke — BFF gọi domain gốc CIS (dot-148), session bắt buộc.
+ * dot-183: chỉ cặp service/method khai trong CIS_WORKSPACES (đọc) mới được
+ * gọi; ngoài allowlist 403 — trước đây client khai tùy ý service/method
+ * trong 147 service domain gốc. Ghi đi qua /api/cis/write allowlist riêng. */
+const INVOKE_ALLOWLIST = new Set(
+  Object.values(CIS_WORKSPACES).map((w) => `${w.service}.${w.method}`),
+);
 const Body = z.object({
   service: z.string().min(1),
   method: z.string().min(1),
@@ -17,6 +24,9 @@ export async function POST(req: NextRequest) {
   }
   const parsed = Body.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ ok: false, error: 'Tham số không hợp lệ' }, { status: 400 });
+  if (!INVOKE_ALLOWLIST.has(`${parsed.data.service}.${parsed.data.method}`)) {
+    return NextResponse.json({ ok: false, error: 'Service/method không nằm trong allowlist invoke' }, { status: 403 });
+  }
   try {
     const args = { ...(parsed.data.args ?? {}) };
     // dot-161 Rehab: interface GetSfxmZxksSelectJson(string zyh, string kspy)

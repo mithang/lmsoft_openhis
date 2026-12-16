@@ -10,7 +10,7 @@ import {
  * 2 action ĐỌC của BaseAPI api/ssoadmin (GetSysLogGridJson nhật ký +
  * GetRoleGridJson vai trò chỉ-đọc). Danh tính/topOrganizeId từ session
  * server-side (lib/sso-admin), browser không khai được. 401 chưa login,
- * 400 action/tham số sai, 502 upstream lỗi.
+ * 400 tham số sai, 403 action ngoài allowlist, 502 upstream lỗi.
  */
 const BodySchema = z.object({
   action: z.string(),
@@ -25,8 +25,11 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ ok: false, error: 'Phiên đăng nhập không hợp lệ' }, { status: 401 });
   }
   const parsed = BodySchema.safeParse(await req.json().catch(() => null));
-  if (!parsed.success || !isSsoAdminReadAction(parsed.data.action)) {
-    return NextResponse.json({ ok: false, error: 'Thao tác/tham số không hợp lệ' }, { status: 400 });
+  if (!parsed.success) {
+    return NextResponse.json({ ok: false, error: 'Tham số không hợp lệ' }, { status: 400 });
+  }
+  if (!isSsoAdminReadAction(parsed.data.action)) {
+    return NextResponse.json({ ok: false, error: 'Thao tác không nằm trong allowlist' }, { status: 403 });
   }
   const { action, keyword, page, rows } = parsed.data;
   try {

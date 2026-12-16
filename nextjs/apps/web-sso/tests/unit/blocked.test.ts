@@ -18,8 +18,8 @@ describe('blocked.ts — trạng thái chặn tích hợp SSO', () => {
     expect(blockKindLabel('HARD-BAN')).toContain('HARD-BAN');
   });
 
-  it('giải thích BLOCKED-JWT nói rõ BFF không tự tạo token', () => {
-    expect(blockKindExplainer('BLOCKED-JWT')).toContain('không tự tạo token');
+  it('giải thích BLOCKED-JWT nói rõ JWT dịch vụ His.NextJS đã nối dot-160', () => {
+    expect(blockKindExplainer('BLOCKED-JWT')).toContain('JWT dịch vụ His.NextJS');
     expect(blockKindExplainer('BLOCKED-NO-API')).toContain('không ghi/đọc trực tiếp DB');
   });
 

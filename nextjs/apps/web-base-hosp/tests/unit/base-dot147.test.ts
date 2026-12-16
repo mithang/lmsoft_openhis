@@ -86,10 +86,11 @@ describe('base-actions allowlist dot-147', () => {
       keyword: 'x', OrganizeId: 'fake', userCode: 'hacker', Token: 't',
       kssj: '', jssj: '2026-12-15', page: 1,
       entity: { Name: 'A', OrganizeId: 'fake2', CreatorCode: 'hacker', zt: '1' },
+      items: [{ Name: 'B', OrganizeId: 'fake3', CreatorCode: 'hacker' }],
     });
     expect(out).toEqual({
       keyword: 'x', jssj: '2026-12-15', page: 1,
-      entity: { Name: 'A', zt: '1' },
+      entity: { Name: 'A', zt: '1' }, items: [{ Name: 'B' }],
     });
   });
 });
