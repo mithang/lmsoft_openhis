@@ -16,10 +16,14 @@ import { formatCellValue } from '@his-next/i18n';
 export interface BaseField {
   name: string;
   label: string;
-  type?: 'text' | 'date' | 'number' | 'select';
+  type?: 'text' | 'date' | 'number' | 'select' | 'password';
   options?: { value: string; label: string }[];
   placeholder?: string;
   required?: boolean;
+  /** Chỉ nhập khi tạo mới (vd mật khẩu ban đầu); sửa hiện ****** disabled như form gốc, không gửi. */
+  createOnly?: boolean;
+  /** Gửi lồng ngoài entity, vd 'logOnEntity.UserPassword' đúng backend User_SubmitForm. */
+  submitAs?: string;
 }
 
 export interface BaseRowAction {
@@ -173,7 +177,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
   }, [config.listAction]);
 
   const columns = useMemo(() => {
-    if (config.fields.length) return config.fields.map((f) => ({ key: f.name, label: f.label }));
+    if (config.fields.length) return config.fields.filter((f) => !f.createOnly && f.type !== 'password').map((f) => ({ key: f.name, label: f.label }));
     const keys: string[] = [];
     for (const r of rows.slice(0, 20)) {
       for (const k of Object.keys(r)) {
@@ -210,7 +214,8 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
     }
     const init: Record<string, string> = {};
     for (const f of config.fields) {
-      const v = src[f.name];
+      // createOnly (mật khẩu) không bao giờ nạp từ bản ghi khi sửa.
+      const v = f.createOnly ? null : src[f.name];
       init[f.name] = v == null ? (f.name === 'zt' ? '1' : '') : String(v);
     }
     setForm(init);
@@ -221,10 +226,13 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
     setNotice('');
     setError('');
     const entity: Record<string, unknown> = {};
+    const nested: Record<string, Record<string, unknown>> = {};
     let hasValue = false;
     for (const f of config.fields) {
-      const v = (form[f.name] ?? '').trim();
-      if (f.required && v === '') {
+      if (f.createOnly && editingId) continue;
+      // Mật khẩu không trim (khoảng trắng có thể là một phần mật khẩu).
+      const v = f.type === 'password' ? (form[f.name] ?? '') : (form[f.name] ?? '').trim();
+      if (f.required && v.trim() === '') {
         setError(`Vui lòng nhập ${f.label}`);
         return;
       }
@@ -233,8 +241,14 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
         return;
       }
       if (v !== '') {
-        entity[f.name] = f.type === 'number' ? Number(v) : v;
-        if (f.name !== 'zt') hasValue = true;
+        const value = f.type === 'number' ? Number(v) : v;
+        if (f.submitAs) {
+          const [outer, inner] = f.submitAs.split('.');
+          if (outer && inner) (nested[outer] ??= {})[inner] = value;
+        } else {
+          entity[f.name] = value;
+        }
+        if (f.name !== 'zt' && f.type !== 'password') hasValue = true;
       }
     }
     if (!hasValue && !editingId) {
@@ -246,6 +260,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
       const data = await bffPost(config.submitAction, {
         ...(editingId ? { keyValue: editingId } : {}),
         ...(config.flatSubmit ? entity : {}),
+        ...nested,
         entity,
       });
       setNotice(ackMessage(data));
@@ -253,6 +268,13 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
       setEditingId('');
       await load(page, keyword, search);
     } catch (e) {
+      // Không giữ mật khẩu trong state sau khi lưu lỗi.
+      setForm((prev) => {
+        if (!prev) return prev;
+        const next = { ...prev };
+        for (const f of config.fields) if (f.type === 'password') next[f.name] = '';
+        return next;
+      });
       setError(e instanceof Error ? e.message : 'Lưu thất bại');
     }
   }
@@ -457,7 +479,9 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
               <label key={f.name} className="min-w-0 text-sm text-slate-700">
                 {f.label}
                 {f.required ? ' *' : ''}
-                {f.name === 'zt' || f.type === 'select' ? (
+                {f.createOnly && editingId ? (
+                  <input className={inputCls} type="password" value="******" disabled aria-label={`${f.label} (không đổi khi sửa)`} />
+                ) : f.name === 'zt' || f.type === 'select' ? (
                   <select
                     className={inputCls}
                     value={form[f.name] ?? (f.name === 'zt' ? '1' : '')}
@@ -473,7 +497,8 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
                 ) : (
                   <input
                     className={inputCls}
-                    type={f.type === 'date' ? 'date' : f.type === 'number' ? 'number' : 'text'}
+                    type={f.type === 'date' ? 'date' : f.type === 'number' ? 'number' : f.type === 'password' ? 'password' : 'text'}
+                    autoComplete={f.type === 'password' ? 'new-password' : undefined}
                     min={f.type === 'number' ? 0 : undefined}
                     value={form[f.name] ?? ''}
                     onChange={(e) => setForm({ ...form, [f.name]: e.target.value })}
