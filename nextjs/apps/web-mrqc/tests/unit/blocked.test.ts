@@ -35,8 +35,8 @@ describe('blocked.ts — trạng thái chặn tích hợp MRQC', () => {
     expect(findBlocked('mrqc-score')?.kind).toBe('BLOCKED-NO-DATA');
   });
 
-  it('giải thích BLOCKED-JWT nói rõ BFF không tự tạo token', () => {
-    expect(blockKindExplainer('BLOCKED-JWT')).toContain('không tự tạo token');
+  it('giải thích BLOCKED-JWT nói rõ JWT dịch vụ His.NextJS đã nối', () => {
+    expect(blockKindExplainer('BLOCKED-JWT')).toContain('JWT dịch vụ His.NextJS qua AuthCenter đã nối');
     expect(blockKindExplainer('BLOCKED-NO-API')).toContain('không ghi/đọc trực tiếp DB');
   });
 
