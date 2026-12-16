@@ -23,7 +23,7 @@ export default async function Page() {
           { name: 'gg', label: 'Quy cách' }, { name: 'brand', label: 'Nhãn hiệu' }, { name: 'zczh', label: 'Số đăng ký' },
           { name: 'supplierId', label: 'Mã nhà cung cấp' }, { name: 'minUnit', label: 'Đơn vị nhỏ nhất', required: true },
           { name: 'jj', label: 'Giá nhập', type: 'number', required: true }, { name: 'lsj', label: 'Giá bán lẻ', type: 'number', required: true },
-          { name: 'zt', label: 'Trạng thái (1 dùng / 0 ngừng)' }, { name: 'imageUrl', label: 'Đường dẫn ảnh (imageUrl)' },
+          { name: 'zt', label: 'Trạng thái', type: 'select', defaultValue: '1', options: [{ value: '1', label: 'Hiệu lực' }, { value: '0', label: 'Không hiệu lực' }] }, { name: 'imageUrl', label: 'Đường dẫn ảnh (imageUrl)' },
         ],
         deleteAction: 'ProductDelete',
         detailAction: 'ProductUnits', detailParam: 'productId',

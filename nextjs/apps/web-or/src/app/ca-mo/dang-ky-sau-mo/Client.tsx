@@ -10,7 +10,9 @@ export function CaMoDangKySauMoClient() {
       <p className="mt-1 text-sm text-slate-600">Đăng ký phẫu thuật sau mổ thật (OpRegister) — danh sách, ghi đăng ký, hủy đăng ký qua OR.API.</p>
       <GridPanel title="Danh sách đăng ký (GetPagintionListForRegistration)" endpoint="/api/OpRegister/GetPagintionListForRegistration"
         columns={[{key:'applyno',label:'Số đơn'},{key:'zyh',label:'Số nhập viện'},{key:'xm',label:'Họ tên'},{key:'ssmc',label:'Phẫu thuật'},{key:'ssxh',label:'Số đăng ký'},{key:'oproom',label:'Phòng mổ'},{key:'sqzt',label:'Trạng thái'},{key:'Id',label:'Id đăng ký'},{key:'arrangeId',label:'Id lịch'}]}
-        filters={[{name:'keyword',label:'Từ khóa'},{name:'bq',label:'Khu bệnh'},{name:'djzt',label:'Trạng thái'}]} />
+        filters={[{name:'keyword',label:'Từ khóa'},{name:'bq',label:'Khu bệnh'},{name:'djzt',label:'Trạng thái đăng ký',type:'select',options:[
+          {value:'',label:'Tất cả trạng thái'},{value:'1',label:'Chờ đăng ký'},
+          {value:'2',label:'Đã đăng ký'},{value:'3',label:'Hủy đăng ký'}]}]} />
       <LookupPanel title="Chi tiết đăng ký theo lịch (getRegistrationInfo)" endpoint="/api/OpRegister/getRegistrationInfo"
         fields={[{name:'arrangeId',label:'Id lịch (ArrangeId)',required:true},{name:'sqzt',label:'Trạng thái (sqzt)'}]}
         buildParams={(v) => ({ arrangeId: v.arrangeId, sqzt: v.sqzt || null })} />
@@ -21,7 +23,9 @@ export function CaMoDangKySauMoClient() {
           {name:'keyValue',label:'Id đăng ký khi sửa (trống khi tạo mới)'},
           {name:'ysgh',label:'Mã bác sĩ mổ chính',required:true},{name:'zlys1',label:'Mã phụ mổ 1'},{name:'zlys2',label:'Mã phụ mổ 2'},
           {name:'xhhs',label:'Mã y tá lưu động'},{name:'xshs',label:'Mã y tá rửa tay'},{name:'mzys',label:'Mã bác sĩ gây mê'},
-          {name:'oproom',label:'Phòng mổ',required:true},{name:'oporder',label:'Thứ tự mổ',required:true},{name:'AnesCode',label:'Mã gây mê',required:true},{name:'isgl',label:'Cách ly (isgl)',required:true},{name:'isjun',label:'Vô khuẩn (isjun)',required:true},
+          {name:'oproom',label:'Phòng mổ',required:true},{name:'oporder',label:'Thứ tự mổ',required:true},{name:'AnesCode',label:'Mã gây mê',required:true},{name:'isgl',label:'Cách ly',type:'select',required:true,options:[
+          {value:'',label:'Vui lòng chọn'},{value:'0',label:'Không'},{value:'1',label:'Có'}]},{name:'isjun',label:'Vô khuẩn',type:'select',required:true,options:[
+          {value:'',label:'Vui lòng chọn'},{value:'0',label:'Không'},{value:'1',label:'Có'}]},
           {name:'sszdmc',label:'Chẩn đoán phẫu thuật'},{name:'qkdj',label:'Cấp vết mổ (qkdj)'},
           {name:'sskssj',label:'Giờ bắt đầu mổ',type:'datetime-local',required:true},{name:'ssjssj',label:'Giờ kết thúc mổ',type:'datetime-local',required:true},
         ]}

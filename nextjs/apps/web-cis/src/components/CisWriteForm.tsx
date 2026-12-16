@@ -83,6 +83,14 @@ export function CisWriteForm({ slug }: { slug: string }) {
                   onChange={(e) => setValues({ ...values, [f.name]: e.target.value })}
                   className={`${inputCls} py-2 font-mono text-sm`}
                 />
+              ) : f.options ? (
+                <select
+                  value={values[f.name] ?? ''}
+                  onChange={(e) => setValues({ ...values, [f.name]: e.target.value })}
+                  className={inputCls}
+                >
+                  {f.options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+                </select>
               ) : (
                 <input
                   type={f.type === 'number' ? 'number' : f.type === 'date' ? 'date' : f.type === 'datetime' ? 'datetime-local' : 'text'}

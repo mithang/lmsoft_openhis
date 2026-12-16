@@ -27,7 +27,10 @@ export default async function Page() {
         confirmText: 'Phát thuốc cho khoa và trừ tồn kho?',
         fields: [
           { name: 'lybm', label: 'Khoa lĩnh (lybm)', required: true },
-          { name: 'fydh', label: 'Số phiếu phát (fydh)', required: true }, { name: 'fyfs', label: 'Phương thức phát (fyfs)', required: true },
+          { name: 'fydh', label: 'Số phiếu phát (fydh)', required: true }, { name: 'fyfs', label: 'Cách phát thuốc', type: 'select', required: true, options: [
+            { value: '11', label: 'Xuất kho bình thường' }, { value: '5', label: 'Xuất kho trả hàng' },
+            { value: '12', label: 'Xuất kho tặng' }, { value: '13', label: 'Xuất kho cứu trợ' },
+          ] },
           { name: 'type', label: 'Loại phát (type)', type: 'number', defaultValue: '1' },
           { name: 'XT_YP_LS_NBFYMXK', label: 'Chi tiết phát (XT_YP_LS_NBFYMXK JSON mảng)', type: 'json', required: true, placeholder: '[{"ypCode":"...","slsl":1,"bbmzhyz":1}]' },
         ] }} />

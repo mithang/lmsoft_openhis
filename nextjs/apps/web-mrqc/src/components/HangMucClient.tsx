@@ -228,7 +228,11 @@ export function HangMucClient() {
           </label>
           <label className="flex flex-col gap-1 text-sm font-medium text-slate-800">
             Loại kiểm soát (zklx)
-            <input required value={form.zklx} onChange={(e) => setForm({ ...form, zklx: e.target.value })} className={inputCls} />
+            <select required value={form.zklx} onChange={(e) => setForm({ ...form, zklx: e.target.value })} className={inputCls}>
+              <option value="">— Chọn loại kiểm soát —</option>
+              <option value="1">1 — Loại bệnh án</option>
+              <option value="2">2 — Mẫu bệnh án</option>
+            </select>
           </label>
           <label className="flex flex-col gap-1 text-sm font-medium text-slate-800">
             Điểm trừ (Score)

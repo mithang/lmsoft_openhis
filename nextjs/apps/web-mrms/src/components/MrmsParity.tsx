@@ -9,7 +9,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { formatCellValue } from '@his-next/i18n';
 
-export interface Field { name: string; label: string; type?: string; placeholder?: string; required?: boolean }
+export interface Field { name: string; label: string; type?: string; placeholder?: string; required?: boolean; options?: { value: string; label: string }[]; defaultValue?: string }
 export interface Column { key: string; label: string }
 
 async function callParity(endpoint: string, params: Record<string, unknown>) {
@@ -45,7 +45,7 @@ export function ParityGrid(props: {
   initialParams?: Record<string, unknown>;
   note?: string;
 }) {
-  const [values, setValues] = useState<Record<string, string>>({});
+  const [values, setValues] = useState<Record<string, string>>(() => Object.fromEntries((props.filters ?? []).filter((f) => f.defaultValue !== undefined).map((f) => [f.name, f.defaultValue as string])));
   const [rows, setRows] = useState<Record<string, unknown>[]>([]);
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
@@ -67,7 +67,7 @@ export function ParityGrid(props: {
     } finally { setLoading(false); }
   }, [props.endpoint]);
 
-  useEffect(() => { void load(1, {}); }, [load]);
+  useEffect(() => { void load(1, Object.fromEntries((props.filters ?? []).filter((f) => f.defaultValue !== undefined).map((f) => [f.name, f.defaultValue as string]))); }, [load]);
 
   const cols: Column[] = props.columns?.length
     ? props.columns
@@ -81,9 +81,16 @@ export function ParityGrid(props: {
           onSubmit={(e) => { e.preventDefault(); void load(1, values); }}>
           {props.filters.map((f) => (
             <label key={f.name} className="text-sm text-slate-700">{f.label}
-              <input className={inputCls} type={f.type ?? 'text'} placeholder={f.placeholder}
-                value={values[f.name] ?? ''}
-                onChange={(e) => setValues({ ...values, [f.name]: e.target.value })} />
+              {f.options ? (
+                <select className={inputCls} value={values[f.name] ?? ''}
+                  onChange={(e) => setValues({ ...values, [f.name]: e.target.value })}>
+                  {f.options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+                </select>
+              ) : (
+                <input className={inputCls} type={f.type ?? 'text'} placeholder={f.placeholder}
+                  value={values[f.name] ?? ''}
+                  onChange={(e) => setValues({ ...values, [f.name]: e.target.value })} />
+              )}
             </label>
           ))}
           <div className="flex items-end"><button className={btnCls} type="submit" disabled={loading}>
@@ -139,7 +146,7 @@ export function ParityWriteForm(props: {
   wrapKind?: 'zd' | 'op' | 'patbasic' | 'dicdept' | 'mrfee' | 'lock';
   note?: string;
 }) {
-  const [values, setValues] = useState<Record<string, string>>({});
+  const [values, setValues] = useState<Record<string, string>>(() => Object.fromEntries(props.fields.filter((f) => f.defaultValue !== undefined).map((f) => [f.name, f.defaultValue as string])));
   const [msg, setMsg] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -173,9 +180,16 @@ export function ParityWriteForm(props: {
         }}>
         {props.fields.map((f) => (
           <label key={f.name} className="text-sm text-slate-700">{f.label}{f.required ? ' *' : ''}
-            <input className={inputCls} type={f.type ?? 'text'} placeholder={f.placeholder} required={f.required}
-              value={values[f.name] ?? ''}
-              onChange={(e) => setValues({ ...values, [f.name]: e.target.value })} />
+            {f.options ? (
+              <select className={inputCls} required={f.required} value={values[f.name] ?? ''}
+                onChange={(e) => setValues({ ...values, [f.name]: e.target.value })}>
+                {f.options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+              </select>
+            ) : (
+              <input className={inputCls} type={f.type ?? 'text'} placeholder={f.placeholder} required={f.required}
+                value={values[f.name] ?? ''}
+                onChange={(e) => setValues({ ...values, [f.name]: e.target.value })} />
+            )}
           </label>
         ))}
         <div className="flex items-end">

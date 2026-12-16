@@ -12,7 +12,8 @@ import { formatCellValue } from '@his-next/i18n';
 export interface ParityField {
   name: string;
   label: string;
-  type?: 'text' | 'number' | 'date';
+  type?: 'text' | 'number' | 'date' | 'select';
+  options?: { value: string; label: string }[];
   defaultValue?: string;
   placeholder?: string;
   required?: boolean;
@@ -132,14 +133,27 @@ function Section({ section }: { section: ParitySection }) {
         {(section.fields ?? []).map((f) => (
           <label key={f.name} className="flex min-w-[160px] flex-1 flex-col gap-1 text-sm font-medium text-slate-800">
             {f.label}
-            <input
-              type={f.type ?? 'text'}
-              value={values[f.name] ?? ''}
-              placeholder={f.placeholder}
-              aria-required={f.required || undefined}
-              onChange={(e) => setValues((v) => ({ ...v, [f.name]: e.target.value }))}
-              className="min-h-[44px] rounded-md border border-slate-300 px-3 text-base outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-600"
-            />
+            {f.type === 'select' ? (
+              <select
+                value={values[f.name] ?? ''}
+                aria-required={f.required || undefined}
+                onChange={(e) => setValues((v) => ({ ...v, [f.name]: e.target.value }))}
+                className="min-h-[44px] rounded-md border border-slate-300 px-3 text-base outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-600"
+              >
+                {(f.options ?? []).map((o) => (
+                  <option key={o.value} value={o.value}>{o.label}</option>
+                ))}
+              </select>
+            ) : (
+              <input
+                type={f.type ?? 'text'}
+                value={values[f.name] ?? ''}
+                placeholder={f.placeholder}
+                aria-required={f.required || undefined}
+                onChange={(e) => setValues((v) => ({ ...v, [f.name]: e.target.value }))}
+                className="min-h-[44px] rounded-md border border-slate-300 px-3 text-base outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-600"
+              />
+            )}
           </label>
         ))}
         <button

@@ -35,9 +35,13 @@ export function MauPhiClient() {
           { name: 'sfmbbh', label: 'Số mẫu (trống khi tạo mới)' },
           { name: 'sfmb', label: 'Mã mẫu', required: true },
           { name: 'sfmbmc', label: 'Tên mẫu', required: true },
-          { name: 'mzzybz', label: 'Ngoại/nội trú (0 tất cả, 1 ngoại, 2 nội)', type: 'number' },
+          { name: 'mzzybz', label: 'Ngoại/nội trú', type: 'select', options: [
+            { value: '0', label: 'Dùng chung' }, { value: '1', label: 'Ngoại trú' }, { value: '2', label: 'Nội trú' },
+          ] },
           { name: 'kffw', label: 'Phạm vi (0 toàn viện, 1 khoa, 2 cá nhân)', type: 'number' },
-          { name: 'zt', label: 'Hiệu lực (true/false)' },
+          { name: 'zt', label: 'Hiệu lực', type: 'select', options: [
+            { value: '', label: 'Hiệu lực (mặc định)' }, { value: 'true', label: 'Hiệu lực' }, { value: 'false', label: 'Không hiệu lực' },
+          ] },
           { name: 'xmListStr', label: 'Danh sách hạng mục (xmListStr, JSON gốc)',required:true },
         ]}
         buildParams={(v) => ({

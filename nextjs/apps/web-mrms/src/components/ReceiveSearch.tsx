@@ -14,7 +14,7 @@ import { BlockedPanel } from './BlockedPanel';
 export function ReceiveSearch() {
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<{ ok: boolean; error?: string; detail?: string; endpoint?: string; unlock?: string } | null>(null);
-  const [filters, setFilters] = useState({ keyword: '', zyh: '', type: '', cyts: '', blzt: '', kssj: '', jssj: '' });
+  const [filters, setFilters] = useState({ keyword: '', zyh: '', type: '', cyts: '', blzt: '1', kssj: '', jssj: '' });
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -78,12 +78,12 @@ export function ReceiveSearch() {
           </label>
           <label className={labelCls}>
             Trạng thái bệnh án (blzt)
-            <input
-              value={filters.blzt}
-              onChange={(e) => setFilters({ ...filters, blzt: e.target.value })}
-              placeholder="vd. chờ ký nhận (để trống = tất cả)"
-              className={inputCls}
-            />
+            <select value={filters.blzt} onChange={(e) => setFilters({ ...filters, blzt: e.target.value })} className={inputCls}>
+              <option value="1">1 — Đã gửi</option>
+              <option value="2">2 — Đã trả lại</option>
+              <option value="3">3 — Đã ký nhận</option>
+              <option value="4">4 — Chưa gửi</option>
+            </select>
           </label>
           <label className={labelCls}>
             Từ ngày (kssj)

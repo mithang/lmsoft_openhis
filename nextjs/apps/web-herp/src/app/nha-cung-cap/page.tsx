@@ -14,7 +14,7 @@ export default async function Page() {
         action: 'SupplierList', searchFields: [{ name: 'keyWord', label: 'Từ khóa (mã/tên/py)' }],
         columns: [{ key: 'name', label: 'Tên nhà cung cấp' }, { key: 'py', label: 'Mã tra nhanh' }, { key: 'address', label: 'Địa chỉ' }, { key: 'tel', label: 'Điện thoại' }, { key: 'khh', label: 'Ngân hàng' }, { key: 'zt', label: 'Trạng thái' }],
         submitAction: 'SupplierSubmit',
-        formFields: [{ name: 'name', label: 'Tên nhà cung cấp', required: true }, { name: 'py', label: 'Mã tra nhanh', required: true }, { name: 'supplierType', label: 'Loại nhà cung cấp' }, { name: 'address', label: 'Địa chỉ' }, { name: 'tel', label: 'Điện thoại' }, { name: 'fax', label: 'Fax' }, { name: 'khh', label: 'Ngân hàng' }, { name: 'khhzh', label: 'Số tài khoản' }, { name: 'sh', label: 'Mã số thuế' }, { name: 'zt', label: 'Trạng thái (1/0)' }],
+        formFields: [{ name: 'name', label: 'Tên nhà cung cấp', required: true }, { name: 'py', label: 'Mã tra nhanh', required: true }, { name: 'supplierType', label: 'Loại nhà cung cấp', type: 'select', defaultValue: '2', options: [{ value: '0', label: 'Khác' }, { value: '1', label: 'Nhà sản xuất' }, { value: '2', label: 'Nhà phân phối' }] }, { name: 'address', label: 'Địa chỉ' }, { name: 'tel', label: 'Điện thoại' }, { name: 'fax', label: 'Fax' }, { name: 'khh', label: 'Ngân hàng' }, { name: 'khhzh', label: 'Số tài khoản' }, { name: 'sh', label: 'Mã số thuế' }, { name: 'zt', label: 'Trạng thái', type: 'select', defaultValue: '1', options: [{ value: '1', label: 'Hiệu lực' }, { value: '0', label: 'Không hiệu lực' }] }],
         deleteAction: 'SupplierDelete',
         detailAction: 'SupplierContacts', detailParam: 'id',
       }} />
