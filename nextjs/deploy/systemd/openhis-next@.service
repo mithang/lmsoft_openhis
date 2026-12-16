@@ -1,0 +1,26 @@
+# Mẫu systemd unit cho 1 cổng Next.js OpenHIS (dot-212) — CHƯA cài vòng này.
+# Máy hiện tại đang sống bằng recovery.sh + watchdog; unit này dùng khi có
+# máy chủ thật. Cài (user quyết định): sửa User/đường dẫn cho khớp máy,
+#   sudo cp openhis-next@.service /etc/systemd/system/
+#   sudo systemctl daemon-reload
+#   sudo systemctl enable --now openhis-next@web-sso openhis-next@web-sett ...
+# Bind vẫn 127.0.0.1 qua launcher; mở public là quyết định riêng (reverse proxy/TLS).
+[Unit]
+Description=OpenHIS Next.js portal %i
+After=network.target
+
+[Service]
+Type=simple
+User=hatch
+WorkingDirectory=/home/hatch/workspace/lmsoft_openhis/nextjs
+Environment=NEXT_HEAP_MB=512
+ExecStart=/home/hatch/workspace/lmsoft_openhis/nextjs/deploy/run-next-portal.sh %i
+Restart=on-failure
+RestartSec=5
+# 1 app đo thật ~215MB RSS (dot-212); trần 640MB để 1 app lỗi không kéo sập máy.
+MemoryMax=640M
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target
