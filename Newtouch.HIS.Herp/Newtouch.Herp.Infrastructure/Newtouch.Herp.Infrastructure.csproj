@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <TargetFramework>net6.0</TargetFramework>
+    <TargetFramework>net8.0</TargetFramework>
     <AssemblyName>Newtouch.Herp.Infrastructure</AssemblyName>
     <RootNamespace>Newtouch.Herp</RootNamespace>
     <Nullable>disable</Nullable>
@@ -13,8 +13,8 @@
     <PackageReference Include="Newtonsoft.Json" Version="13.0.4" />
     <!-- ReceiptNoManage needs GBK bytes for the pinyin-initial receipt prefix;
          Linux .NET has no GBK codec without this package (already in NuGet cache). -->
-    <PackageReference Include="System.Text.Encoding.CodePages" Version="6.0.0" />
-    <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="7.0.0" />
+    <PackageReference Include="System.Text.Encoding.CodePages" Version="8.0.0" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="8.0.1" />
   </ItemGroup>
 
   <ItemGroup>
