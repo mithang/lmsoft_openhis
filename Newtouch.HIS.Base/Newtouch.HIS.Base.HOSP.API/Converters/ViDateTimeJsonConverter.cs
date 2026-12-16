@@ -71,6 +71,16 @@ namespace Newtouch.HIS.Base.HOSP.API.Converters
             {
                 return parsed;
             }
+            // dot-221: WriteJson xuất ISO có phần thập phân giây (vd
+            // "2026-12-16T22:09:59.953" từ CreateTime DB) nhưng DateFormats
+            // không có dạng đó -> round-trip Ent(oldEntity) khi sửa vỡ.
+            // Fallback chỉ cho chuỗi ISO yyyy-MM-dd... (không mơ hồ dd/MM).
+            if (Regex.IsMatch(value, @"^\d{4}-\d{2}-\d{2}([T ].*)?$")
+                && DateTime.TryParse(value, CultureInfo.InvariantCulture,
+                    DateTimeStyles.RoundtripKind, out parsed))
+            {
+                return parsed;
+            }
             throw new JsonSerializationException($"Could not convert string to DateTime: {value}.");
         }
 
