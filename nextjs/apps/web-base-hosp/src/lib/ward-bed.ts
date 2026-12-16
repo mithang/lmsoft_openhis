@@ -201,16 +201,22 @@ export class SettApiError extends Error {
 
 /** Toàn bộ BN nội trú — POST api/PatientAnon/InHosPatientQuery (paradata rỗng). */
 export async function getInHosPatients(organizeId: string): Promise<InHosPatientRow[]> {
-  const res = await fetch(`${settApiUrl()}/api/PatientAnon/InHosPatientQuery`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      AppId: SETT_APP_ID,
-      OrganizeId: organizeId,
-      methodcode: 'InHosPatientQuery',
-      paradata: {},
-    }),
-  });
+  let res: Response;
+  try {
+    res = await fetch(`${settApiUrl()}/api/PatientAnon/InHosPatientQuery`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        AppId: SETT_APP_ID,
+        OrganizeId: organizeId,
+        methodcode: 'InHosPatientQuery',
+        paradata: {},
+      }),
+      signal: AbortSignal.timeout(30000),
+    });
+  } catch {
+    throw new SettApiError(0, 'Không kết nối được Sett.API (mất kết nối hoặc quá thời gian chờ), vui lòng thử lại');
+  }
   if (!res.ok) throw new SettApiError(res.status, `Sett.API trả HTTP ${res.status} ở InHosPatientQuery`);
   const env = SettResponseSchema.parse(await res.json());
   if (env.code !== SettApiCode.OK) {

@@ -252,9 +252,12 @@ export async function callSettParity(
   const headers: Record<string, string> = { 'Content-Type': 'application/json' };
   const key = process.env.SETT_PARITY_KEY;
   if (key) headers['X-Parity-Key'] = key;
-  const res = await fetch(`${settApiUrl()}/api/Parity/${action}`, {
+  let res: Response;
+  try {
+    res = await fetch(`${settApiUrl()}/api/Parity/${action}`, {
     method: 'POST',
     headers,
+    signal: AbortSignal.timeout(60000),
     body: JSON.stringify({
       AppId: 'Sett',
       OrganizeId: organizeId,
@@ -262,7 +265,10 @@ export async function callSettParity(
       methodcode: action,
       paradata: sanitizeParityParams(params),
     }),
-  });
+    });
+  } catch {
+    throw new Error('Không kết nối được Sett.API (mất kết nối hoặc quá thời gian chờ), vui lòng thử lại');
+  }
   if (!res.ok) throw new Error(`Sett.API trả HTTP ${res.status} ở Parity/${action}`);
   const json = (await res.json()) as { code?: number; msg?: string; data?: unknown };
   return { code: json.code ?? 20000, msg: json.msg ?? '', data: json.data ?? null };

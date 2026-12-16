@@ -259,7 +259,16 @@ export async function uploadHerpFile(
     form.append('file', file, file.name);
     const envelope = buildHerpEnvelope({}, token, ctx.identity, ctx.organizeId);
     for (const [k, v] of Object.entries(envelope)) form.append(k, String(v ?? ''));
-    const res = await fetch(`${herpApiUrl()}/api/Herp/${action}`, { method: 'POST', body: form });
+    let res: Response;
+    try {
+      res = await fetch(`${herpApiUrl()}/api/Herp/${action}`, {
+        method: 'POST',
+        body: form,
+        signal: AbortSignal.timeout(60000),
+      });
+    } catch {
+      throw new Error('Không kết nối được Herp.API khi tải tệp (mất kết nối hoặc quá thời gian chờ), vui lòng thử lại');
+    }
     const json = (await res.json().catch(() => null)) as {
       code?: number;
       sub_msg?: string;
