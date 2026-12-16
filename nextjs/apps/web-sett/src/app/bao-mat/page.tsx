@@ -10,7 +10,7 @@ export default async function Page() {
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Bảo mật hệ thống — nhật ký</h1>
-      <p className="mt-1 text-sm text-slate-600">SystemSecurity gốc: nhật ký hệ thống thật (Sys_Log). Sao lưu DB/lọc IP gốc chưa có dữ liệu/tích hợp — chưa làm, không giả lập.</p>
+      <p className="mt-1 text-sm text-slate-600">SystemSecurity gốc: nhật ký hệ thống thật (Sys_Log), lọc IP (Sys_FilterIP) thêm/xóa mềm thật qua Sett.API — chỉ CRUD danh mục, chưa có middleware đọc. Sao lưu DB cần quyết vận hành, không giả lập.</p>
       <SettParityPanel sections={[
         { title: 'Nhật ký hệ thống', action: 'SystemSecurity_GetLogList', autoLoad: true,
           fields: [{ name: 'keyword', label: 'Từ khóa (tài khoản/module/loại)' }],
