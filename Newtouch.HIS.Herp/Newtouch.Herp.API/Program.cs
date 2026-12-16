@@ -32,7 +32,7 @@ System.Globalization.CultureInfo.DefaultThreadCurrentUICulture = vi;
 // TEMP port for this copy: 5336. Final port after parent integration is 5336:
 // change this line AND ASPNETCORE_URLS in run-5336.sh (renamed to the final
 // run script) to http://127.0.0.1:5336. Never 5236 (parent Herp web app).
-builder.WebHost.UseUrls("http://127.0.0.1:5336");
+builder.WebHost.UseUrls(Environment.GetEnvironmentVariable("HERP_API_URLS") ?? "http://127.0.0.1:5336"); // dot-163: temp port cho verify, mặc định prod
 
 builder.Services.AddLibLogging();
 

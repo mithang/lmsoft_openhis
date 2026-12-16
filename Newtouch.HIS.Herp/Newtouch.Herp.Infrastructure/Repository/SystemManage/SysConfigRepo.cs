@@ -52,5 +52,18 @@ namespace Newtouch.Herp.Repository
             }
             return value;
         }
+
+        public int UpdateValue(string code, string organizeId, string value, string userCode)
+        {
+            // dot-163: mirror EMR dot-162 — chỉ sửa Value dòng zt='1' đúng
+            // OrganizeId, đảo ngược được bằng ghi lại giá trị cũ.
+            return Db.Ado.ExecuteCommand(
+                @"update Sys_Config set Value=@value,LastModifierCode=@user,LastModifyTime=getdate()
+where OrganizeId=@org and zt='1' and Code=@code",
+                new SugarParameter("@value", value ?? ""),
+                new SugarParameter("@user", userCode ?? ""),
+                new SugarParameter("@org", organizeId ?? ""),
+                new SugarParameter("@code", code ?? ""));
+        }
     }
 }

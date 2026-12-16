@@ -181,6 +181,20 @@ export async function callHerp(
   ctx: HerpCallContext,
   kind: HerpResultKind,
 ): Promise<unknown> {
+  return callHerpPath(`/api/Herp/${action}`, payload, ctx, kind);
+}
+
+/**
+ * dot-163: gọi Herp.API theo đường dẫn đầy đủ (vd /api/Default/SysConfigList)
+ * — cùng envelope/token svc-nextjs như callHerp; action nghiệp vụ Herp/*
+ * vẫn đi qua callHerp + allowlist herp-actions.
+ */
+export async function callHerpPath(
+  path: string,
+  payload: Record<string, unknown>,
+  ctx: HerpCallContext,
+  kind: HerpResultKind,
+): Promise<unknown> {
   const schema =
     kind === 'paged'
       ? (HerpPagedSchema as unknown as z.ZodType<unknown>)
@@ -193,11 +207,39 @@ export async function callHerp(
             : (z.unknown() as z.ZodType<unknown>);
   const token = await getHerpToken();
   try {
-    return await client().post(`/api/Herp/${action}`, buildHerpEnvelope(payload, token, ctx.identity, ctx.organizeId), schema);
+    return await client().post(path, buildHerpEnvelope(payload, token, ctx.identity, ctx.organizeId), schema);
   } catch (e) {
     if (!isHerpTokenInvalidError(e)) throw e;
     invalidateHerpToken(token);
     const fresh = await getHerpToken();
-    return client().post(`/api/Herp/${action}`, buildHerpEnvelope(payload, fresh, ctx.identity, ctx.organizeId), schema);
+    return client().post(path, buildHerpEnvelope(payload, fresh, ctx.identity, ctx.organizeId), schema);
   }
 }
+
+/** Default/SysConfigList — Sys_Config Herp của tổ chức (zt='1', lọc keyword Code/Name, tối đa 100). Demo org có thể rỗng thật. */
+export const getHerpSysConfigList = (keyword: string, ctx: HerpCallContext) =>
+  callHerpPath('/api/Default/SysConfigList', { keyword }, ctx, 'rows') as Promise<HerpRow[]>;
+/** Default/SysConfigSubmit — sửa Sys_Config.Value theo Code (đảo ngược được, không tạo dòng mới). */
+export const submitHerpSysConfig = (code: string, value: string, ctx: HerpCallContext) =>
+  callHerpPath('/api/Default/SysConfigSubmit', { code, value }, ctx, 'ack');
+/** Default/GetSysLogGridJson — lưới Sys_Log HerpDb, lọc OrganizeId/TopOrganizeId của phiên + keyword Account. */
+export const getHerpSysLogGrid = (
+  keyword: string,
+  page: number,
+  rows: number,
+  ctx: HerpCallContext,
+) =>
+  callHerpPath(
+    '/api/Default/GetSysLogGridJson',
+    { keyword, page, rows, topOrganizeId: ctx.organizeId },
+    ctx,
+    'paged',
+  ) as Promise<HerpPaged>;
+/** Default/GetSysRoleGridJson — lưới Sys_Role HerpDb đọc-only của tổ chức. */
+export const getHerpSysRoleGrid = (
+  keyword: string,
+  page: number,
+  rows: number,
+  ctx: HerpCallContext,
+) =>
+  callHerpPath('/api/Default/GetSysRoleGridJson', { keyword, page, rows }, ctx, 'paged') as Promise<HerpPaged>;

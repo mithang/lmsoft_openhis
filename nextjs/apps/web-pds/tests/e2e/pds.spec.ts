@@ -7,7 +7,7 @@ import { expect, test } from '@playwright/test';
  *   (cách dùng thuốc) + banner BLOCKED-JWT + điều hướng các trang shell đều
  *   hiển thị trạng thái chặn đúng.
  * - /api/pds/inventory khi đã login -> 503 BLOCKED-NO-API (không số tồn giả).
- * - /api/pds/dispense khi đã login -> 503 BLOCKED-JWT (token Sett.API).
+ * - /api/pds/dispense khi đã login -> 200 đọc thật WaitingDispenseMedicineQuery (dot-163).
  * - /api/connection-status khi đã login -> 200, 4 endpoint JWT đều blocked.
  *   LƯU Ý HARNESS: Playwright 1.55 `page.request`/`context.request` KHÔNG tự
  *   gắn cookie của browser context — các test API đã login phải gắn header
@@ -160,7 +160,6 @@ test.describe('PDS — shell + trạng thái chặn (đã login)', () => {
       { href: '/chuyen-kho', heading: /Chuyển kho/, kind: 'BLOCKED-NO-API' },
       { href: '/tra-nha-cung-cap', heading: /Trả hàng nhà cung cấp/, kind: 'BLOCKED-NO-API' },
       { href: '/tra-kho', heading: /Trả lại kho/, kind: 'BLOCKED-NO-API' },
-      { href: '/phat-thuoc-ngoai-tru', heading: /Phát thuốc ngoại trú/, kind: 'BLOCKED-JWT' },
       { href: '/phat-thuoc-noi-tru', heading: /Phát thuốc nội trú/, kind: 'BLOCKED-NO-API' },
       { href: '/linh-thuoc', heading: /Yêu cầu lĩnh thuốc/, kind: 'BLOCKED-NO-API' },
       { href: '/duoc-khoa', heading: /Dược khoa \/ Kho thuốc khoa/, kind: 'BLOCKED-NO-API' },
@@ -210,14 +209,22 @@ test.describe('PDS — shell + trạng thái chặn (đã login)', () => {
     expect(json.kind).toBe('BLOCKED-NO-API');
   });
 
-  test('/api/pds/dispense khi đã login trả 503 BLOCKED-JWT', async ({ page, context }) => {
+  test('/phat-thuoc-ngoai-tru đọc thật danh sách phát thuốc (dot-163)', async ({ page }) => {
+    await page.goto('/phat-thuoc-ngoai-tru');
+    await expect(page.getByRole('heading', { name: /Phát thuốc ngoại trú/ }).first()).toBeVisible();
+    await expect(page.getByTestId('fy-main-count')).toBeVisible();
+    await expect(page.getByTestId('waiting-count')).toBeVisible();
+  });
+
+  test('/api/pds/dispense khi đã login trả 200 đọc thật', async ({ page, context }) => {
     const session = (await context.cookies()).find((c) => c.name === 'ohis_next_session');
     const res = await page.request.get('/api/pds/dispense?cfh=TEST', {
       headers: { Cookie: `ohis_next_session=${session?.value ?? ''}` },
     });
-    expect(res.status()).toBe(503);
-    const json = (await res.json()) as { kind: string };
-    expect(json.kind).toBe('BLOCKED-JWT');
+    expect(res.status()).toBe(200);
+    const json = (await res.json()) as { ok: boolean; count: number };
+    expect(json.ok).toBe(true);
+    expect(typeof json.count).toBe('number');
   });
 
   test('/api/connection-status khi đã login trả 200, 4 endpoint JWT đều blocked', async ({ page, context }) => {

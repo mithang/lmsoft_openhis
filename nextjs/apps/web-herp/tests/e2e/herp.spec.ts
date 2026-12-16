@@ -93,7 +93,6 @@ test.describe('Herp — shell + trạng thái chặn (đã login)', () => {
       { href: '/lai-lo', heading: /Lãi \/ lỗ kho/, kind: 'BLOCKED-NO-API' },
       { href: '/kho-hang', heading: /Kho hàng/, kind: 'BLOCKED-NO-API' },
       { href: '/bao-cao', heading: /^Báo cáo$/, kind: 'HARD-BAN' },
-      { href: '/he-thong', heading: /Quản trị hệ thống/, kind: 'BLOCKED-NO-API' },
       { href: '/nguoi-dung', heading: /Người dùng hệ thống/, kind: 'BLOCKED-JWT' },
       { href: '/gioi-thieu', heading: /Giới thiệu — Herp/, kind: 'BLOCKED-NO-API' },
     ];
@@ -104,6 +103,17 @@ test.describe('Herp — shell + trạng thái chặn (đã login)', () => {
         await expect(page.getByTestId('blocked-panel').first()).toHaveAttribute('data-block-kind', s.kind);
       }
     }
+  });
+
+  test('/he-thong + cấu hình/nhật ký/vai trò đọc thật (dot-163)', async ({ page }) => {
+    await page.goto('/he-thong');
+    await expect(page.getByRole('heading', { name: /Quản trị hệ thống/ }).first()).toBeVisible();
+    await page.goto('/cau-hinh');
+    await expect(page.getByTestId('herp-sys-config-count')).toBeVisible();
+    await page.goto('/nhat-ky');
+    await expect(page.getByTestId('herp-sys-log-count')).toBeVisible();
+    await page.goto('/vai-tro');
+    await expect(page.getByTestId('herp-sys-role-count')).toBeVisible();
   });
 
   test('tìm tồn kho trả trạng thái chặn thật, không bảng giả', async ({ page }) => {

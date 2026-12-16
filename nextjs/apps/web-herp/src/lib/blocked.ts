@@ -62,13 +62,6 @@ export const BLOCKED_INTEGRATIONS: BlockedIntegration[] = [
     unlock: 'Cần JWT BaseAPI: user quyết credential app nội bộ + chạy lại AuthCenter (8015/8016).',
   },
   {
-    id: 'herp-system-admin',
-    name: 'SysConfig / SysLog / SysRole',
-    endpoint: 'SystemManageController.SysConfig/SysLog/SysRole → Notice — chưa có endpoint parity (SysModule/SysStaff/SysUser đã thật)',
-    kind: 'BLOCKED-NO-API',
-    unlock: 'Thêm endpoint parity cho SysConfig/SysLog/SysRole hoặc dùng cổng quản trị SSO/HOSP.',
-  },
-  {
     id: 'herp-report',
     name: 'Báo cáo SSRS',
     endpoint: 'ReportController.Index / PrintReport — 13 báo cáo .rdl gốc, không có bản .NET Core',

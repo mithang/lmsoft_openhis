@@ -29,7 +29,7 @@ describe('blocked.ts — trạng thái chặn tích hợp PDS', () => {
     expect(findBlocked('pds-inventory')).toBeUndefined();
     expect(findBlocked('pds-expiry')).toBeUndefined();
     expect(findBlocked('pds-dispense-out')?.kind).toBe('BLOCKED-JWT');
-    expect(findBlocked('pds-dispense-out')?.endpoint).toContain('chưa port');
+    expect(findBlocked('pds-dispense-out')?.endpoint).toContain('OUTPATIENT_PHARMACY_WRITE_NOT_APPROVED');
     expect(findBlocked('pds-testprint')?.kind).toBe('HARD-BAN');
     expect(findBlocked('menu')?.kind).toBe('BLOCKED-JWT');
     expect(findBlocked('khong-co')).toBeUndefined();

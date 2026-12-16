@@ -101,7 +101,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
   const pdsModules: { href: string; name: string; desc: string; status: string }[] = [
     { href: '/nhap-kho', name: 'Nhập kho thuốc', desc: 'Phiếu nhập kho (crkdj/crkdjmx), nhập theo đơn mua, xác nhận nhập kho.', status: 'DỮ LIỆU THẬT + GHI THẬT' },
     { href: '/mua-thuoc', name: 'Mua thuốc / Đặt hàng', desc: 'Kế hoạch mua (yyjhdh), đơn đặt hàng (ddbh), nhà cung cấp (gysCode), trạng thái đơn (ddzt).', status: 'DỮ LIỆU THẬT + GHI THẬT' },
-    { href: '/phat-thuoc-ngoai-tru', name: 'Phát thuốc ngoại trú', desc: 'Đơn thuốc chờ phát (cfh) — endpoint OutpatientPharmacy chưa port sang API parity nên vẫn chặn, ghi rõ lý do.', status: 'BLOCKED — endpoint OutpatientPharmacy chưa port' },
+    { href: '/phat-thuoc-ngoai-tru', name: 'Phát thuốc ngoại trú', desc: 'Đơn thuốc chờ phát (cfh), danh sách phát thuốc và chi tiết đơn — đọc thật qua Sett.API OutpatientPharmacy (dot-163); ghi Updatefyzt chờ quyết token/F-API-01.', status: 'DỮ LIỆU THẬT (đọc)' },
     { href: '/phat-thuoc-noi-tru', name: 'Phát thuốc nội trú', desc: 'Phát thuốc theo y lệnh nội trú (zyh), lĩnh thuốc khoa, trả thuốc.', status: 'DỮ LIỆU THẬT + GHI THẬT' },
     { href: '/ton-kho', name: 'Tồn kho thuốc', desc: 'Tồn kho theo thuốc (ypCode) và dược (fybm), số lượng tồn (kcsl), lô/hạn dùng.', status: 'DỮ LIỆU THẬT' },
     { href: '/kiem-ke', name: 'Kiểm kê kho', desc: 'Kiểm kê định kỳ (StockInventoryV3), đối chiếu tồn thực tế với sổ sách.', status: 'DỮ LIỆU THẬT + GHI THẬT' },
@@ -144,7 +144,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
       </div>
 
       <section aria-label="Mô-đun dược" className="mb-6">
-        <AppCard title="Mô-đun dược" subtitle="Luồng chuẩn Willow / PharmNet: nhập thuốc → tồn kho → phát thuốc → kiểm kê → giá bán → cảnh báo. Dữ liệu/ghi thật qua PDS.API parity (dot-150/151); chỉ phát thuốc ngoại trú còn chặn vì endpoint OutpatientPharmacy chưa port.">
+        <AppCard title="Mô-đun dược" subtitle="Luồng chuẩn Willow / PharmNet: nhập thuốc → tồn kho → phát thuốc → kiểm kê → giá bán → cảnh báo. Dữ liệu/ghi thật qua PDS.API parity (dot-150/151); phát thuốc ngoại trú đọc thật qua Sett.API OutpatientPharmacy (dot-163), ghi Updatefyzt chờ quyết token/F-API-01.">
           <ul className="divide-y divide-slate-100">
             {pdsModules.map((m) => (
               <li key={m.href} className="flex flex-wrap items-start justify-between gap-2 py-3">
@@ -189,9 +189,9 @@ export default async function DashboardPage({ searchParams }: PageProps) {
           </p>
           <BlockedPanel
             kind="BLOCKED-JWT"
-            title="Chưa tải được hàng đợi phát thuốc ngoại trú"
-            endpoint="OutpatientPharmacy/WaitingDispenseMedicineQuery — endpoint chưa port sang PDS.API parity/Sett.API cho BFF"
-            unlock="Port endpoint OutpatientPharmacy sang API parity (kèm quyết token/F-API-01) rồi mới nối hàng đợi phát thuốc ngoại trú."
+            title="Hàng đợi phát thuốc ngoại trú: đọc thật, ghi chờ quyết"
+            endpoint="OutpatientPharmacy/WaitingDispenseMedicineQuery + GetfyMainInfoList — đọc thật ở trang Phát thuốc ngoại trú; Updatefyzt ghi chờ quyết token/F-API-01"
+            unlock="Mở trang Phát thuốc ngoại trú để xem hàng chờ thật; ghi trạng thái phát chờ user quyết token/F-API-01."
           />
         </AppCard>
       </section>

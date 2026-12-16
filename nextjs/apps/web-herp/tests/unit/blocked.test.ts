@@ -28,7 +28,7 @@ describe('blocked.ts — trạng thái chặn tích hợp Herp', () => {
     expect(findBlocked('herp-stock')).toBeUndefined();
     expect(findBlocked('herp-purchase')).toBeUndefined();
     expect(findBlocked('herp-storage')).toBeUndefined();
-    expect(findBlocked('herp-system-admin')?.endpoint).toContain('SysLog');
+    expect(findBlocked('herp-system-admin')).toBeUndefined(); // dot-163: SysConfig/SysLog/SysRole đã thật qua Herp.API Default/*
     expect(findBlocked('herp-report')?.kind).toBe('HARD-BAN');
     expect(findBlocked('menu')?.kind).toBe('BLOCKED-JWT');
     expect(findBlocked('khong-co')).toBeUndefined();

@@ -33,6 +33,7 @@ builder.Services.AddSingleton<PatientAnonService>();
 builder.Services.AddSingleton<OrderService>();
 builder.Services.AddSingleton<PatientQueryService>();
 builder.Services.AddSingleton<ParityService>(); // dot-154 Sett parity phan 1
+builder.Services.AddSingleton<OutpatientPharmacyService>(); // dot-163 PDS phat thuoc ngoai tru (doc that, ghi cho quyet token/F-API-01)
 
 // Newtonsoft bắt buộc: BookingRequest.paradata là JObject, System.Text.Json
 // không deserialise được; 8016 cũng serialise bằng Newtonsoft.

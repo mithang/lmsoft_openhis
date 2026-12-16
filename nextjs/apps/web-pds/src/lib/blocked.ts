@@ -44,7 +44,7 @@ export const BLOCKED_INTEGRATIONS: BlockedIntegration[] = [
   { id: 'departments', name: 'Khoa / Phòng', endpoint: 'POST api/organize/GetsysDepartList', kind: 'BLOCKED-JWT', unlock: JWT_UNLOCK },
   { id: 'users', name: 'Người dùng', endpoint: 'POST api/sysuser/GetSysUserPage', kind: 'BLOCKED-JWT', unlock: JWT_UNLOCK },
   { id: 'user-info', name: 'Thông tin người dùng (vai trò/khoa)', endpoint: 'POST api/login/GetUserInfo + BuildLoginStatusOpr', kind: 'BLOCKED-JWT', unlock: JWT_UNLOCK },
-  { id: 'pds-dispense-out', name: 'Phát thuốc ngoại trú', endpoint: 'OutpatientPharmacy/WaitingDispenseMedicineQuery — endpoint chưa port sang PDS.API parity/Sett.API cho BFF', kind: 'BLOCKED-JWT', unlock: 'Port endpoint OutpatientPharmacy sang API parity (kèm quyết token/F-API-01) rồi mới nối.' },
+  { id: 'pds-dispense-out', name: 'Ghi trạng thái phát thuốc ngoại trú (Updatefyzt)', endpoint: 'OutpatientPharmacy/Updatefyzt — đọc đã thật qua Sett.API dot-163; ghi chờ quyết token/F-API-01, backend trả FAIL OUTPATIENT_PHARMACY_WRITE_NOT_APPROVED', kind: 'BLOCKED-JWT', unlock: 'User quyết token/F-API-01 cho đường ghi Updatefyzt rồi mới mở ghi fybz.' },
   { id: 'pds-system', name: 'Quản trị hệ thống (module/vai trò — danh bạ người dùng đã thật)', endpoint: 'Module/Role/RoleAuthorize/Staff/Organize chưa có endpoint parity; danh bạ người dùng thật ở /he-thong qua BaseAPI GetSysUserPage', kind: 'BLOCKED-NO-API', unlock: NOAPI_UNLOCK },
   { id: 'pds-testprint', name: 'Trang in thử (testPrint)', endpoint: 'PDS Web Views/testPrint/Index.cshtml — trang in thử của vendor, không phải nghiệp vụ', kind: 'HARD-BAN', unlock: 'Không mở: trang thử nghiệm in ấn, không có luồng nghiệp vụ.' },
 ];
