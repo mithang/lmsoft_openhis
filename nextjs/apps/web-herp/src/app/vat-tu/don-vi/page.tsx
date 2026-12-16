@@ -14,7 +14,7 @@ export default async function Page() {
         action: 'UnitList', searchFields: [{ name: 'keyWord', label: 'Từ khóa' }],
         columns: [{ key: 'name', label: 'Tên đơn vị' }, { key: 'remark', label: 'Ghi chú' }, { key: 'zt', label: 'Trạng thái' }],
         submitAction: 'UnitSubmit',
-        formFields: [{ name: 'name', label: 'Tên đơn vị', required: true }, { name: 'remark', label: 'Ghi chú' }, { name: 'zt', label: 'Trạng thái (1/0)' }],
+        formFields: [{ name: 'name', label: 'Tên đơn vị', required: true }, { name: 'remark', label: 'Ghi chú' }, { name: 'zt', label: 'Trạng thái', type: 'select', defaultValue: '1', options: [{ value: '1', label: 'Hiệu lực' }, { value: '0', label: 'Không hiệu lực' }] }],
         deleteAction: 'UnitDelete',
       }} />
     </Shell>

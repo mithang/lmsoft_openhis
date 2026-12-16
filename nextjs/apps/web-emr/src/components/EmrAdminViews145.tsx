@@ -233,10 +233,10 @@ export function RulesView() {
 /** /quan-ly-benh-an + {xem,chan-doan,hieu-luc} — Blctgl cây CRUD + chẩn đoán. */
 export function BlctglView({ mode }: { mode: 'main' | 'xem' | 'chan-doan' | 'hieu-luc' }) {
   const [parentId, setParentId] = useState('');
-  const [qx, setQx] = useState('');
+  const [qx, setQx] = useState('1');
   const [keyword, setKeyword] = useState('');
   const [zdlx, setZdlx] = useState('');
-  const [treeUrl, setTreeUrl] = useState('/api/emr/blctgl?action=tree&parentId=&qx=');
+  const [treeUrl, setTreeUrl] = useState('/api/emr/blctgl?action=tree&parentId=&qx=1');
   const [diagUrl, setDiagUrl] = useState('/api/emr/blctgl?action=diag&keyword=&zdlx=&rows=50');
   const [editing, setEditing] = useState<{ entity: Row; keyValue: string } | null>(null);
   const tree = useBff(treeUrl);
@@ -254,7 +254,7 @@ export function BlctglView({ mode }: { mode: 'main' | 'xem' | 'chan-doan' | 'hie
             setTreeUrl(`/api/emr/blctgl?${new URLSearchParams({ action: 'tree', parentId, qx })}`);
           }}>
             <Field label="Mã mục cha (parentId)" value={parentId} onChange={setParentId} />
-            <Field label={mode === 'hieu-luc' ? 'Quyền/hiệu lực (qx)' : 'Quyền (qx)'} value={qx} onChange={setQx} />
+            <Field label={mode === 'hieu-luc' ? 'Quyền/hiệu lực (qx)' : 'Quyền (qx)'} value={qx} onChange={setQx} options={[{ value: '1', label: '1 — Cá nhân' }, { value: '2', label: '2 — Khoa' }, { value: '0', label: '0 — Toàn viện' }]} />
             <button type="submit" className={btnCls}>Tải cây danh mục</button>
             {!readOnly && (
               <button type="button" className={ghostCls}
@@ -289,7 +289,7 @@ export function BlctglView({ mode }: { mode: 'main' | 'xem' | 'chan-doan' | 'hie
             setDiagUrl(`/api/emr/blctgl?${new URLSearchParams({ action: 'diag', keyword, zdlx, rows: '50' })}`);
           }}>
             <Field label="Từ khóa chẩn đoán" value={keyword} onChange={setKeyword} />
-            <Field label="Loại chẩn đoán (zdlx)" value={zdlx} onChange={setZdlx} />
+            <Field label="Loại chẩn đoán (zdlx)" value={zdlx} onChange={setZdlx} options={[{ value: '', label: 'Tất cả' }, { value: '1', label: '1 — Chẩn đoán Tây y' }, { value: '2', label: '2 — Chẩn đoán Đông y' }]} />
             <button type="submit" className={btnCls}>Tìm chẩn đoán</button>
           </form>
           <h2 className="mt-4 text-base font-semibold text-slate-900">Chẩn đoán quản lý bệnh án</h2>
@@ -303,7 +303,8 @@ export function BlctglView({ mode }: { mode: 'main' | 'xem' | 'chan-doan' | 'hie
       )}
       {editing && (
         <EntityForm title="Mục danh mục quản lý bệnh án" initial={editing.entity}
-          fields={editing.keyValue ? undefined : sampleFieldsOf(treeRows)} requiredFields={['mc']} ensureFields={['ctnr','mlmc']}
+          fields={editing.keyValue ? undefined : sampleFieldsOf(treeRows)} requiredFields={['mc']} ensureFields={['ctnr','mlmc','mlqx']}
+          fieldOptions={{ mlqx: [{ value: '', label: '— Chọn quyền —' }, { value: '1', label: '1 — Cá nhân' }, { value: '2', label: '2 — Khoa' }, { value: '0', label: '0 — Toàn viện' }] }}
           submitLabel="Lưu mục (SubmitBlctgl)" busy={busy}
           onCancel={() => setEditing(null)}
           onSubmit={(entity) => {
@@ -339,7 +340,7 @@ export function OutpatientView() {
         e.preventDefault();
         setUrl(`/api/emr/outpatient?${new URLSearchParams({ action: 'list', mjzbz, keyword, rows: '50' })}`);
       }}>
-        <Field label="Cờ khám/cấp cứu (mjzbz)" value={mjzbz} onChange={setMjzbz} />
+        <Field label="Loại khám (mjzbz)" value={mjzbz} onChange={setMjzbz} options={[{ value: '1', label: '1 — Ngoại trú' }, { value: '2', label: '2 — Cấp cứu' }]} />
         <Field label="Từ khóa" value={keyword} onChange={setKeyword} />
         <button type="submit" className={btnCls}>Tìm bệnh án ngoại trú</button>
       </form>

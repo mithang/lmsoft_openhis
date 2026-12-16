@@ -211,7 +211,7 @@ export function DetailList({ data, title }: { data: Row | null; title?: string }
 }
 
 export function Field({
-  label, value, onChange, type = 'text', placeholder, required,
+  label, value, onChange, type = 'text', placeholder, required, options,
 }: {
   label: string;
   value: string;
@@ -219,18 +219,25 @@ export function Field({
   type?: string;
   placeholder?: string;
   required?: boolean;
+  options?: { value: string; label: string }[];
 }) {
   return (
     <label className="flex min-w-0 flex-col gap-1 text-sm text-slate-600">
       {label}{required ? ' *' : ''}
-      <input
-        type={type}
-        required={required}
-        className={inputCls}
-        value={value}
-        placeholder={placeholder}
-        onChange={(e) => onChange(e.target.value)}
-      />
+      {options ? (
+        <select required={required} className={inputCls} value={value} onChange={(e) => onChange(e.target.value)}>
+          {options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+        </select>
+      ) : (
+        <input
+          type={type}
+          required={required}
+          className={inputCls}
+          value={value}
+          placeholder={placeholder}
+          onChange={(e) => onChange(e.target.value)}
+        />
+      )}
     </label>
   );
 }
@@ -240,7 +247,7 @@ export function Field({
  * sách trường `fields` khi thêm mới. Gửi entity đã gộp (giữ trường lồng).
  */
 export function EntityForm({
-  title, initial, fields, requiredFields, ensureFields, submitLabel, busy, onSubmit, onCancel,
+  title, initial, fields, requiredFields, ensureFields, fieldOptions, submitLabel, busy, onSubmit, onCancel,
 }: {
   title: string;
   initial: Row;
@@ -249,6 +256,8 @@ export function EntityForm({
   requiredFields?: string[];
   /** Trường luôn hiện nhưng không bắt buộc (điều kiện/sub-form). */
   ensureFields?: string[];
+  /** Options select cố định theo tên trường gốc (dot-225), vd mlqx 1/2/0. */
+  fieldOptions?: Record<string, { value: string; label: string }[]>;
   submitLabel: string;
   busy: boolean;
   onSubmit: (entity: Row) => void;
@@ -280,6 +289,7 @@ export function EntityForm({
             key={k}
             label={k}
             required={requiredKeys.includes(k)}
+            options={fieldOptions?.[k] ?? fieldOptions?.[k.toLowerCase()]}
             value={edits[k] ?? ''}
             onChange={(v) => setEdits((s) => ({ ...s, [k]: v }))}
           />

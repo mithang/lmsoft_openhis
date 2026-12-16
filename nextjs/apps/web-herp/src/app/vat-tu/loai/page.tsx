@@ -15,7 +15,7 @@ export default async function Page() {
         searchFields: [{ name: 'keyWord', label: 'Từ khóa' }],
         columns: [{ key: 'name', label: 'Tên loại' }, { key: 'parentId', label: 'Loại cha' }, { key: 'px', label: 'Thứ tự' }, { key: 'remark', label: 'Ghi chú' }, { key: 'zt', label: 'Trạng thái' }],
         submitAction: 'TypeSubmit',
-        formFields: [{ name: 'name', label: 'Tên loại', required: true }, { name: 'parentId', label: 'ID loại cha' }, { name: 'px', label: 'Thứ tự', type: 'number' }, { name: 'remark', label: 'Ghi chú' }, { name: 'zt', label: 'Trạng thái (1/0)' }],
+        formFields: [{ name: 'name', label: 'Tên loại', required: true }, { name: 'parentId', label: 'ID loại cha' }, { name: 'px', label: 'Thứ tự', type: 'number' }, { name: 'remark', label: 'Ghi chú' }, { name: 'zt', label: 'Trạng thái', type: 'select', defaultValue: '1', options: [{ value: '1', label: 'Hiệu lực' }, { value: '0', label: 'Không hiệu lực' }] }],
         deleteAction: 'TypeDelete',
       }} />
     </Shell>

@@ -11,6 +11,7 @@ export interface CisWriteField {
   type?: 'text' | 'number' | 'date' | 'datetime' | 'json';
   placeholder?: string;
   required?: boolean;
+  options?: { value: string; label: string }[];
 }
 export interface CisWriteAction {
   /** Tên action gốc trong controller .NET. */
@@ -80,7 +81,7 @@ export const CIS_WRITE_ACTIONS: Record<string, CisWriteAction[]> = {
       service: 'IOrderAuditDmnService', method: 'OrderAuditSubmitbyPat',
       fields: [
         { name: 'patList', label: 'Danh sách bệnh nhân (patList)', required: true },
-        { name: 'Yzxz', label: 'Tính chất y lệnh (yzxz)', type: 'number', required: true },
+        { name: 'Yzxz', label: 'Tính chất y lệnh (yzxz)', type: 'number', required: true, options: [{ value: '', label: '— Chọn tính chất y lệnh —' }, { value: '1', label: '1 — Tạm thời' }, { value: '2', label: '2 — Dài hạn' }] },
         { name: 'orderList', label: 'Danh sách y lệnh (orderList JSON)', type: 'json', placeholder: '[]' },
       ],
       note: 'OrderAuditController.submitOrderListbyPat gốc (nhánh thường); user từ session.', irreversible: true,
@@ -115,7 +116,7 @@ export const CIS_WRITE_ACTIONS: Record<string, CisWriteAction[]> = {
         { name: 'lyxh', label: 'Số thứ tự nguồn (lyxh)', type: 'number', required: true },
         { name: 'zxrq', label: 'Ngày thực hiện (zxrq)', type: 'datetime', required: true },
         { name: 'medicalInsurance', label: 'Bảo hiểm y tế (medicalInsurance)' },
-        { name: 'yzxz', label: 'Tính chất y lệnh (yzxz)', type: 'number' },
+        { name: 'yzxz', label: 'Tính chất y lệnh (yzxz)', type: 'number', options: [{ value: '', label: '— Chọn tính chất y lệnh —' }, { value: '1', label: '1 — Tạm thời' }, { value: '2', label: '2 — Dài hạn' }] },
       ],
       note: 'OrderExecutionController gốc; user/OrganizeId từ session.', irreversible: true,
     },
@@ -170,7 +171,7 @@ export const CIS_WRITE_ACTIONS: Record<string, CisWriteAction[]> = {
       service: 'IInfusionApp', method: 'SetSeatNum',
       fields: [
         { name: 'tag', label: 'Mã chai truyền (tag)', type: 'number', required: true },
-        { name: 'seatNum', required: true, label: 'Số ghế (seatNum)', required: true },
+        { name: 'seatNum', label: 'Số ghế (seatNum)', required: true },
       ],
       note: 'InfusionController.SetSeatNum gốc.',
     },
@@ -180,7 +181,7 @@ export const CIS_WRITE_ACTIONS: Record<string, CisWriteAction[]> = {
       fields: [
         { name: 'syIds', label: 'Mã thực hiện (syIds — List<long> JSON)', type: 'json', required: true, placeholder: '[1,2]' },
         { name: 'seatNum', required: true, label: 'Số ghế (seatNum)' },
-        { name: 'zt', required: true, label: 'Trạng thái (zt)' },
+        { name: 'zt', required: true, label: 'Hiệu lực (zt)', options: [{ value: '', label: '— Chọn hiệu lực —' }, { value: '1', label: '1 — Hiệu lực' }, { value: '0', label: '0 — Không hiệu lực' }] },
         { name: 'dispenser', required: true, label: 'Người phát thuốc (dispenser)' },
         { name: 'executor', required: true, label: 'Người thực hiện (executor)' },
         { name: 'sykssj', label: 'Bắt đầu (sykssj)', type: 'datetime' },
@@ -240,7 +241,7 @@ export const CIS_WRITE_ACTIONS: Record<string, CisWriteAction[]> = {
       service: 'IDoctorserviceDmnService', method: 'RegistTzyz',
       fields: [
         { name: 'yzId', label: 'Mã y lệnh (yzId)', required: true },
-        { name: 'yzlb', label: 'Loại y lệnh (yzlb)' },
+        { name: 'yzlb', label: 'Loại y lệnh (yzlb)', options: [{ value: '', label: '— Chọn loại y lệnh —' }, { value: 'Tạm thời', label: 'Tạm thời' }, { value: 'Dài hạn', label: 'Dài hạn' }] },
         zyh,
       ],
       note: 'DoctorsAdviceController.RegistTzyz gốc; OrganizeId từ session.', irreversible: true,
@@ -283,7 +284,7 @@ export const CIS_WRITE_ACTIONS: Record<string, CisWriteAction[]> = {
       service: 'IClinicApplyRepo', method: 'Updatesqzt',
       fields: [
         { name: 'Id', label: 'Mã đơn hội chẩn (id)', required: true },
-        { name: 'sqzt', label: 'Trạng thái (sqzt)', type: 'number', required: true },
+        { name: 'sqzt', label: 'Trạng thái (sqzt)', type: 'number', required: true, options: [{ value: '', label: '— Chọn trạng thái —' }, { value: '1', label: '1 — Chờ xác nhận' }, { value: '2', label: '2 — Đang khám bệnh' }, { value: '3', label: '3 — Đã kết thúc' }, { value: '4', label: '4 — Đã trả lại' }] },
       ],
       note: 'ClinicApplyController.Updatesqzt gốc; OrganizeId từ session. Accept/Back/EnterMetting gốc gọi API phòng khám từ xa bên ngoài (SiteConmonAPI) — chưa có endpoint tương đương, không giả lập.',
     },

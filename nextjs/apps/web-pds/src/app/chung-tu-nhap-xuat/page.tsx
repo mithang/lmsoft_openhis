@@ -35,7 +35,9 @@ export default async function Page() {
         fields: [
           { name: 'crkId', label: 'Mã chứng từ (crkId)', required: true },
           { name: 'djlx', label: 'Loại chứng từ (djlx)', type: 'number', required: true },
-          { name: 'shzt', label: 'Trạng thái duyệt (shzt)', required: true, placeholder: '1 duyệt / 2 từ chối theo gốc' },
+          { name: 'shzt', label: 'Kết quả duyệt', type: 'select', required: true, options: [
+            { value: '1', label: 'Đã đạt' }, { value: '2', label: 'Không đạt' }, { value: '3', label: 'Đã hủy' },
+          ] },
         ] }} />
     </Shell>
   );

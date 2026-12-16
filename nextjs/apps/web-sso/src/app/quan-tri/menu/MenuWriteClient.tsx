@@ -114,8 +114,16 @@ export function MenuWriteClient() {
         <label className={labelCls}>Icon
           <input data-testid="menu-icon" className={inputCls} value={form.icon} onChange={(e) => set('icon', e.target.value)} placeholder="fa fa-laptop" />
         </label>
-        <label className={labelCls}>Target
-          <input data-testid="menu-target" className={inputCls} required value={form.target} onChange={(e) => set('target', e.target.value)} placeholder="expand / iframe..." />
+        <label className={labelCls}>Mục tiêu (Target)
+          <select data-testid="menu-target" className={inputCls} required value={form.target} onChange={(e) => set('target', e.target.value)}>
+            <option value="">==vui lòng chọn==</option>
+            <option value="expand">không có trang (expand)</option>
+            <option value="iframe">trang khung (iframe)</option>
+            <option value="open">trang bật lên (open)</option>
+            <option value="blank">cửa sổ mới (blank)</option>
+            <option value="subpage">trang con (subpage)</option>
+            <option value="toplocation">cửa sổ hiện tại (toplocation)</option>
+          </select>
         </label>
         <label className={labelCls}>Thứ tự (px)
           <input data-testid="menu-px" type="number" className={inputCls} value={form.px} onChange={(e) => set('px', e.target.value)} />

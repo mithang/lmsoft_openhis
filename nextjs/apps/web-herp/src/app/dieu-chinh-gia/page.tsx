@@ -12,7 +12,7 @@ export default async function Page() {
       <HerpGridView config={{
         title: 'Điều chỉnh giá', description: 'Đề nghị/duyệt/thực thi điều chỉnh giá, lịch sử, lãi lỗ điều chỉnh — đúng PriceAdjustmentController gốc.',
         action: 'PriceApprovalList',
-        searchFields: [{ name: 'inputCode', label: 'Mã tra nhanh' }, { name: 'shzt', label: 'Trạng thái duyệt' }],
+        searchFields: [{ name: 'inputCode', label: 'Mã tra nhanh' }, { name: 'shzt', label: 'Trạng thái duyệt', type: 'select', options: [{ value: '0', label: 'Chưa duyệt' }, { value: '1', label: 'Đã duyệt' }, { value: '2', label: 'Đã từ chối' }, { value: '3', label: 'Đã thu hồi' }] }],
         rowActions: [
           { label: 'Duyệt', action: 'PriceApproval', params: { ids: 'Id', operationType: '=1' }, confirm: 'Duyệt điều chỉnh giá này?' },
           { label: 'Thực thi', action: 'PriceExecute', params: { ids: 'Id' }, confirm: 'Thực thi điều chỉnh giá? Giá vật tư sẽ thay đổi.' },

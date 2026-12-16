@@ -19,6 +19,8 @@ export interface HerpField {
   options?: { value: string; label: string }[];
   placeholder?: string;
   required?: boolean;
+  /** Giá trị mặc định khi thêm mới (select/checkbox gốc, vd zt=1, crkbz=0). */
+  defaultValue?: string;
 }
 
 export interface HerpRowAction {
@@ -339,7 +341,7 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
             <button
               type="button"
               className={btnCls}
-              onClick={() => { setForm({}); setEditingId(''); }}
+              onClick={() => { const init: Record<string, string> = {}; for (const fld of config.formFields ?? []) if (fld.defaultValue != null) init[fld.name] = fld.defaultValue; setForm(init); setEditingId(''); }}
             >
               Thêm mới
             </button>
@@ -440,7 +442,7 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
                             className={btn2Cls}
                             onClick={() => {
                               const f: Record<string, string> = {};
-                              for (const fld of config.formFields ?? []) f[fld.name] = fmt(r[fld.name] ?? '') === '—' ? '' : String(r[fld.name] ?? '');
+                              for (const fld of config.formFields ?? []) f[fld.name] = fmt(r[fld.name] ?? '') === '—' ? (fld.defaultValue ?? '') : String(r[fld.name] ?? '');
                               setForm(f);
                               setEditingId(String(r[idField] ?? ''));
                             }}

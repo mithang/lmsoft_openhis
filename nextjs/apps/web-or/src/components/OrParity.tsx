@@ -42,8 +42,14 @@ export interface Field {
   name: string;
   label: string;
   placeholder?: string;
-  type?: 'text' | 'datetime-local' | 'number';
+  type?: 'text' | 'datetime-local' | 'number' | 'select';
   required?: boolean;
+  options?: { value: string; label: string }[];
+  defaultValue?: string;
+}
+
+function initialValues(fields: Field[]): Record<string, string> {
+  return Object.fromEntries(fields.map((f) => [f.name, f.defaultValue ?? '']));
 }
 
 const inputCls =
@@ -52,6 +58,31 @@ const btnCls =
   'rounded-md bg-teal-700 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-800 disabled:opacity-50';
 const btnGhostCls =
   'rounded-md border border-slate-300 px-3 py-1.5 text-sm hover:bg-slate-50 disabled:opacity-50';
+
+function FieldControl({ f, value, onChange, required }: {
+  f: Field; value: string; onChange: (v: string) => void; required?: boolean;
+}) {
+  if (f.type === 'select') {
+    return (
+      <select className={inputCls} required={required} value={value} onChange={(e) => onChange(e.target.value)}>
+        {(f.options ?? []).map((o) => (
+          <option key={o.value} value={o.value}>{o.label}</option>
+        ))}
+      </select>
+    );
+  }
+  return (
+    <input
+      className={inputCls}
+      type={f.type ?? 'text'}
+      placeholder={f.placeholder}
+      required={required}
+      value={value}
+      onChange={(e) => onChange(e.target.value)}
+    />
+  );
+}
+
 
 export function DataTable({ columns, rows }: { columns: Column[]; rows: Row[] }) {
   if (rows.length === 0) {
@@ -122,7 +153,7 @@ export function GridPanel({
   buildParams?: (values: Record<string, string>, page: number) => Record<string, unknown>;
   pageSize?: number;
 }) {
-  const [values, setValues] = useState<Record<string, string>>({});
+  const [values, setValues] = useState<Record<string, string>>(() => initialValues(filters));
   const [grid, setGrid] = useState<GridData | null>(null);
   const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(false);
@@ -154,7 +185,7 @@ export function GridPanel({
   );
 
   useEffect(() => {
-    void load({}, 1);
+    void load(initialValues(filters), 1);
   }, [endpoint]);
 
   const totalPages = grid ? Math.max(1, Math.ceil((grid.records || grid.total) / pageSize)) : 1;
@@ -173,13 +204,7 @@ export function GridPanel({
           {filters.map((f) => (
             <label key={f.name} className="min-w-40 flex-1 text-sm text-slate-600">
               {f.label}
-              <input
-                className={inputCls}
-                type={f.type ?? 'text'}
-                placeholder={f.placeholder}
-                value={values[f.name] ?? ''}
-                onChange={(e) => setValues({ ...values, [f.name]: e.target.value })}
-              />
+              <FieldControl f={f} value={values[f.name] ?? ''} onChange={(v) => setValues({ ...values, [f.name]: v })} />
             </label>
           ))}
           <button type="submit" className={btnCls} disabled={loading}>
@@ -242,7 +267,7 @@ export function ActionForm({
   confirmText?: string;
   onSuccess?: () => void;
 }) {
-  const [values, setValues] = useState<Record<string, string>>({});
+  const [values, setValues] = useState<Record<string, string>>(() => initialValues(fields));
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -280,14 +305,7 @@ export function ActionForm({
           <label key={f.name} className="text-sm text-slate-600">
             {f.label}
             {f.required ? ' *' : ''}
-            <input
-              className={inputCls}
-              type={f.type ?? 'text'}
-              placeholder={f.placeholder}
-              required={f.required}
-              value={values[f.name] ?? ''}
-              onChange={(e) => setValues({ ...values, [f.name]: e.target.value })}
-            />
+            <FieldControl f={f} required={f.required} value={values[f.name] ?? ''} onChange={(v) => setValues({ ...values, [f.name]: v })} />
           </label>
         ))}
         <div className="sm:col-span-2">
@@ -324,7 +342,7 @@ export function LookupPanel({
   buildParams: (values: Record<string, string>) => Record<string, unknown>;
   columns?: Column[];
 }) {
-  const [values, setValues] = useState<Record<string, string>>({});
+  const [values, setValues] = useState<Record<string, string>>(() => initialValues(fields));
   const [result, setResult] = useState<unknown>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -351,13 +369,7 @@ export function LookupPanel({
         {fields.map((f) => (
           <label key={f.name} className="min-w-40 flex-1 text-sm text-slate-600">
             {f.label}
-            <input
-              className={inputCls}
-              placeholder={f.placeholder}
-              required={f.required}
-              value={values[f.name] ?? ''}
-              onChange={(e) => setValues({ ...values, [f.name]: e.target.value })}
-            />
+            <FieldControl f={f} required={f.required} value={values[f.name] ?? ''} onChange={(v) => setValues({ ...values, [f.name]: v })} />
           </label>
         ))}
         <button type="submit" className={btnCls} disabled={busy}>

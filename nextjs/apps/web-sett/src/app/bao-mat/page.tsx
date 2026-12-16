@@ -19,7 +19,9 @@ export default async function Page() {
           fields: [{ name: 'keyword', label: 'Từ khóa IP/mô tả'}],
           columns: [{ key: 'F_Type', label: 'Loại' }, { key: 'F_StartIP', label: 'IP từ' }, { key: 'F_EndIP', label: 'IP đến' }, { key: 'F_Description', label: 'Mô tả' }], rowAction: { label: 'Xóa dải IP', action: 'FilterIP_DeleteForm', paramKey: 'Id', rowKey: 'Id', confirm: 'Xóa mềm dải IP này?' } },
         { title: 'Thêm dải IP lọc', action: 'FilterIP_SubmitForm',
-          fields: [{ name: 'F_StartIP', label: 'IP từ' , required: true}, { name: 'F_EndIP', label: 'IP đến' , required: true}, { name: 'F_Type', label: 'Loại' , required: true}, { name: 'F_Description', label: 'Mô tả' , required: true}],
+          fields: [{ name: 'F_StartIP', label: 'IP từ' , required: true}, { name: 'F_EndIP', label: 'IP đến' , required: true}, { name: 'F_Type', label: 'Loại chính sách', type: 'select', required: true, options: [
+            { value: '', label: 'Vui lòng chọn' }, { value: 'true', label: 'Cho phép truy cập' }, { value: 'false', label: 'Từ chối truy cập' },
+          ] }, { name: 'F_Description', label: 'Mô tả' , required: true}],
           columns: [{ key: 'Id', label: 'Id' }], submitLabel: 'Thêm dải IP', confirm: 'Thêm dải IP lọc? (chỉ CRUD danh mục)' },
         { title: 'Danh sách sao lưu DB', action: 'DbBackup_GetGridJson', autoLoad: true,
           fields: [], columns: [{ key: 'F_DbName', label: 'Database' }, { key: 'F_FileName', label: 'File' }, { key: 'F_FileSize', label: 'Kích thước' }, { key: 'F_BackupTime', label: 'Thời gian' }] },

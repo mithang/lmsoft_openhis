@@ -12,7 +12,7 @@ import { formatCellValue } from '@his-next/i18n';
  */
 export function CisWorkspace({ slug }: { slug: string }) {
   const cfg = CIS_WORKSPACES[slug];
-  const [values, setValues] = useState<Record<string, string>>({});
+  const [values, setValues] = useState<Record<string, string>>(() => Object.fromEntries((cfg?.fields ?? []).filter((f) => f.defaultValue !== undefined).map((f) => [f.name, f.defaultValue as string])));
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [rows, setRows] = useState<Record<string, unknown>[] | null>(null);
@@ -43,7 +43,7 @@ export function CisWorkspace({ slug }: { slug: string }) {
   }
 
   useEffect(() => {
-    void load({});
+    void load(Object.fromEntries((cfg?.fields ?? []).filter((f) => f.defaultValue !== undefined).map((f) => [f.name, f.defaultValue as string])));
   }, [slug]);
 
   if (!cfg) return null;
@@ -66,12 +66,22 @@ export function CisWorkspace({ slug }: { slug: string }) {
             {cfg.fields.map((f) => (
               <label key={f.name} className="flex flex-col gap-1 text-sm font-medium text-slate-800">
                 {f.label}
-                <input
-                  type={f.type === 'date' ? 'date' : 'text'}
-                  value={values[f.name] ?? ''}
-                  onChange={(e) => setValues({ ...values, [f.name]: e.target.value })}
-                  className="min-h-[44px] rounded-md border border-slate-300 px-3 text-base outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-600"
-                />
+                {f.options ? (
+                  <select
+                    value={values[f.name] ?? ''}
+                    onChange={(e) => setValues({ ...values, [f.name]: e.target.value })}
+                    className="min-h-[44px] rounded-md border border-slate-300 px-3 text-base outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-600"
+                  >
+                    {f.options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+                  </select>
+                ) : (
+                  <input
+                    type={f.type === 'date' ? 'date' : 'text'}
+                    value={values[f.name] ?? ''}
+                    onChange={(e) => setValues({ ...values, [f.name]: e.target.value })}
+                    className="min-h-[44px] rounded-md border border-slate-300 px-3 text-base outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-600"
+                  />
+                )}
               </label>
             ))}
           </div>

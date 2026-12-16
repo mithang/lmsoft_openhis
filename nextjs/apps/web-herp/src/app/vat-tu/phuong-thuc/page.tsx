@@ -14,7 +14,7 @@ export default async function Page() {
         action: 'CrkfsList', searchFields: [{ name: 'keyWord', label: 'Từ khóa' }],
         columns: [{ key: 'crkfsmc', label: 'Tên phương thức' }, { key: 'crkbz', label: 'Dấu X/N' }, { key: 'zt', label: 'Trạng thái' }],
         submitAction: 'CrkfsSubmit',
-        formFields: [{ name: 'crkfsmc', label: 'Tên phương thức', required: true }, { name: 'crkbz', label: 'Dấu X/N', required: true }, { name: 'zt', label: 'Trạng thái (1/0)' }],
+        formFields: [{ name: 'crkfsmc', label: 'Tên phương thức', required: true }, { name: 'crkbz', label: 'Cờ nhập/xuất kho', type: 'select', required: true, defaultValue: '0', options: [{ value: '0', label: 'Nhập kho' }, { value: '1', label: 'Xuất kho' }] }, { name: 'zt', label: 'Trạng thái', type: 'select', defaultValue: '1', options: [{ value: '1', label: 'Hiệu lực' }, { value: '0', label: 'Không hiệu lực' }] }],
         deleteAction: 'CrkfsDelete',
       }} />
     </Shell>

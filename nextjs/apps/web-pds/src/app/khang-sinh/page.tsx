@@ -23,7 +23,9 @@ export default async function Page() {
         rowKey: 'Id',
         formFields: [
           { name: 'typeName', label: 'Tên loại kháng sinh', required: true },
-          { name: 'typelevel', label: 'Cấp loại', required: true, placeholder: 'Ví dụ: 1' },
+          { name: 'typelevel', label: 'Cấp phân loại', type: 'select', required: true, options: [
+            { value: '1', label: 'Phân loại cấp 1' }, { value: '2', label: 'Phân loại cấp 2' },
+          ] },
           { name: 'qxjb', label: 'Cấp quyền', type: 'select', required: true, defaultValue: '0', options: [
             { value: '0', label: 'Thuốc dùng không hạn chế' },
             { value: '1', label: 'Thuốc dùng hạn chế' },

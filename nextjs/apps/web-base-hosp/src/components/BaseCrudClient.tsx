@@ -20,6 +20,8 @@ export interface BaseField {
   options?: { value: string; label: string }[];
   placeholder?: string;
   required?: boolean;
+  /** Giá trị mặc định khi thêm mới (select gốc không có option rỗng, vd qxjb=0). */
+  defaultValue?: string;
   /** Chỉ nhập khi tạo mới (vd mật khẩu ban đầu); sửa hiện ****** disabled như form gốc, không gửi. */
   createOnly?: boolean;
   /** Gửi lồng ngoài entity, vd 'logOnEntity.UserPassword' đúng backend User_SubmitForm. */
@@ -191,7 +193,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
 
   function openAdd() {
     const init: Record<string, string> = {};
-    for (const f of config.fields) init[f.name] = f.name === 'zt' ? '1' : '';
+    for (const f of config.fields) init[f.name] = f.defaultValue ?? (f.name === 'zt' ? '1' : '');
     setEditingId('');
     setForm(init);
     setNotice('');
@@ -216,7 +218,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
     for (const f of config.fields) {
       // createOnly (mật khẩu) không bao giờ nạp từ bản ghi khi sửa.
       const v = f.createOnly ? null : src[f.name];
-      init[f.name] = v == null ? (f.name === 'zt' ? '1' : '') : String(v);
+      init[f.name] = v == null ? (f.defaultValue ?? (f.name === 'zt' ? '1' : '')) : String(v);
     }
     setForm(init);
   }

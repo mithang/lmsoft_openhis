@@ -20,7 +20,8 @@ export function LichMoDangKyClient() {
           {name:'ysgh',label:'Mã bác sĩ mổ (ysgh)',required:true},
           {name:'ysxm',label:'Tên bác sĩ mổ (ysxm)',required:true},
           {name:'mzys',label:'Mã bác sĩ gây mê (mzys)'},
-          {name:'isgl',label:'Cách ly (isgl)',required:true},
+          {name:'isgl',label:'Cách ly',type:'select',required:true,options:[
+          {value:'',label:'Vui lòng chọn'},{value:'0',label:'Không'},{value:'1',label:'Có'}]},
           {name:'keyValue',label:'Số đơn khi sửa (để trống khi tạo mới)'},
         ]}
         buildParams={(v) => ({ keyValue: v.keyValue || null, datas: null, entity: {

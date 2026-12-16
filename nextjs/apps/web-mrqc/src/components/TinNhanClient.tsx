@@ -33,7 +33,7 @@ export function TinNhanClient({ initialJzh, initialXm }: { initialJzh?: string; 
     zklx: '',
     hzwd: '',
     fknr: '',
-    wtdj: '',
+    wtdj: '0',
     qxclsj: '',
     zkrq: new Date().toISOString().slice(0, 10),
   });
@@ -97,7 +97,7 @@ export function TinNhanClient({ initialJzh, initialXm }: { initialJzh?: string; 
 
   const inputCls =
     'min-h-[44px] rounded-md border border-slate-300 px-3 text-base outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-600';
-  const fields: { name: keyof typeof form; label: string; type?: string; required?: boolean }[] = [
+  const fields: { name: keyof typeof form; label: string; type?: string; required?: boolean; options?: { value: string; label: string }[] }[] = [
     { name: 'xm', label: 'Họ tên bệnh nhân (xm)' },
     { name: 'jzh', label: 'Số nhập viện (jzh)' },
     { name: 'ks', label: 'Khoa (ks)' },
@@ -106,7 +106,7 @@ export function TinNhanClient({ initialJzh, initialXm }: { initialJzh?: string; 
     { name: 'zklx', label: 'Loại kiểm soát (zklx)' },
     { name: 'hzwd', label: 'Văn bản hồ sơ (hzwd)' },
     { name: 'fknr', label: 'Nội dung phản hồi (fknr)', required: true },
-    { name: 'wtdj', label: 'Mức độ vấn đề (wtdj)' },
+    { name: 'wtdj', label: 'Mức độ vấn đề (wtdj)', options: [{ value: '0', label: 'Bình thường' }, { value: '1', label: 'Nghiêm trọng' }, { value: '2', label: 'Đặc biệt nghiêm trọng' }, { value: '3', label: 'Sự cố' }] },
     { name: 'zkrq', label: 'Ngày kiểm soát (zkrq)', type: 'date' },
     { name: 'qxclsj', label: 'Thời hạn xử lý (qxclsj)', type: 'date' },
   ];
@@ -134,13 +134,19 @@ export function TinNhanClient({ initialJzh, initialXm }: { initialJzh?: string; 
           {fields.map((f) => (
             <label key={f.name} className="flex flex-col gap-1 text-sm font-medium text-slate-800">
               {f.label}{f.required ? ' *' : ''}
-              <input
-                required={f.required}
-                type={f.type ?? 'text'}
-                value={form[f.name]}
-                onChange={(e) => setForm({ ...form, [f.name]: e.target.value })}
-                className={inputCls}
-              />
+              {f.options ? (
+                <select required={f.required} value={form[f.name]} onChange={(e) => setForm({ ...form, [f.name]: e.target.value })} className={inputCls}>
+                  {f.options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+                </select>
+              ) : (
+                <input
+                  required={f.required}
+                  type={f.type ?? 'text'}
+                  value={form[f.name]}
+                  onChange={(e) => setForm({ ...form, [f.name]: e.target.value })}
+                  className={inputCls}
+                />
+              )}
             </label>
           ))}
         </div>

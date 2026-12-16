@@ -50,12 +50,12 @@ export function RecordSearch() {
           </label>
           <label className={labelCls}>
             Trạng thái bệnh án (bazt)
-            <input
-              value={filters.bazt}
-              onChange={(e) => setFilters({ ...filters, bazt: e.target.value })}
-              placeholder="vd. đã lưu trữ / chờ ký nhận (để trống = tất cả)"
-              className={inputCls}
-            />
+            <select value={filters.bazt} onChange={(e) => setFilters({ ...filters, bazt: e.target.value })} className={inputCls}>
+              <option value="">Tất cả</option>
+              <option value="1">1 — Chờ nhập</option>
+              <option value="2">2 — Đã nhập</option>
+              <option value="3">3 — Đã lưu trữ</option>
+            </select>
           </label>
           <label className={labelCls}>
             Từ khóa (keyword)
