@@ -1,8 +1,8 @@
 /**
  * Shell module MRMS — Quản lý hồ sơ (portal .NET 5232, MRMS.API 5332).
  * Trạng thái: SHELL — chỉ có mô tả + lý do chặn, chưa có dữ liệu nghiệp vụ thật.
- * Dữ liệu hồ sơ nằm ở DB MRMS nội bộ, chỉ MRMS Web 5232 đọc được (đang shed);
- * MRMS.API không có endpoint hồ sơ. Không mock hồ sơ.
+ * MRMS.API 5332 đã có endpoint parity (dot-153) nhưng cần token; app mobile
+ * chưa có token riêng (F-API-01). Không mock hồ sơ.
  */
 import type { FeatureModule } from '../../lib/modules';
 
@@ -13,11 +13,11 @@ export const mrmsModule: FeatureModule = {
   dotNetPort: 5232,
   apiPort: 5332,
   status: 'SHELL',
-  blockedKind: 'BLOCKED-NO-API',
+  blockedKind: 'BLOCKED-MOBILE-TOKEN',
   summary:
     'Tiếp nhận, lưu trữ, tra cứu và mượn/trả hồ sơ bệnh án — theo luồng hồ sơ chuẩn (tiếp nhận → lưu trữ → tra cứu → mượn/trả).',
   unlock:
-    'Cần chạy lại MRMS Web 5232 / MRMS.API 5332 (quyết RAM/shed) hoặc thêm endpoint hồ sơ vào MRMS.API 5332.',
+    'MRMS.API 5332 đã có endpoint parity (dot-153); app mobile cần token riêng (quyết F-API-01) mới gọi được dữ liệu nghiệp vụ.',
   actions: [
     'Tra cứu hồ sơ',
     'Tiếp nhận hồ sơ',

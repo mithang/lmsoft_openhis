@@ -8,24 +8,22 @@
    được nhúng vào client và BFF đòi cookie phiên SSO. Cần quyết auth
    mobile/F-API-01 (plan §7-Q4). App không tự mint JWT, không nhúng secret.
    Phần đọc được đã nối: CheckPwd, thuốc AllowAnonymous, Sett.API tokenless.
-2. **BLOCKED-NO-API:** dữ liệu PDS/Herp/MRMS/OR nằm ở DB nội bộ, chỉ web .NET
-   đang shed đọc được, API riêng không có endpoint — cần chạy lại web/API .NET
-   (quyết RAM/shed) hoặc thêm endpoint.
+2. **API parity đã có (dot-181 rà lại):** PDS/Herp/MRMS/OR API riêng đã có
+   endpoint parity và đang chạy (dot-146/150-153); chặn còn lại của 9 mô-đun
+   là BLOCKED-MOBILE-TOKEN ở mục 1, không còn BLOCKED-NO-API.
 3. **HARD-BAN:** 8 template EMR (giữ nguyên, không migrate); DCSoft Writer
    (ActiveX Windows-only); xuất CSV MRMS ghi file xuống đĩa server.
 
 ## Chưa xong trong vòng này (đã ghi rõ, không giả vờ xong)
 
-- **Dep chưa cài:** `pnpm install` bị chặn theo lệnh LOCKFILE (chờ commit scaffold
-  Sett — agent Sett đang làm song song, cũng chạm `pnpm-lock.yaml`). Vì vậy
-  `typecheck` / `lint` / `test` (Jest) / `dev` / EAS build **chưa chạy được**.
-  Phiên bản dep đã pin từ npm registry ngày 2026-12-11 (xem docs/gluestack-setup.md).
+- **Dep đã cài, test/build chạy được (dot-181):** Jest + typecheck + expo export
+  chạy trong workspace; kết quả từng vòng ghi ở report dot-*. EAS build vẫn
+  chưa làm (cần quyết §7-Q3).
 - **Chưa login thật từ app:** cần 1 lần login đúng mật khẩu sau khi chạy được
   (cấm test sai mật khẩu — đã tích lũy 2 lần). AppId mobile mặc định `His.SSO`
   chưa verify cho luồng mobile.
-- **Chưa chụp màn hình:** app chưa chạy được (chưa cài dep) nên không có ảnh
-  Expo Go/web preview. **Không chụp ảnh giả.** Vòng sau phải chụp đủ màn hình
-  (theo plan §10.5: desktop 1440x900 + mobile 390x844, không tràn ngang).
+- **Ảnh màn hình:** đã có ảnh các vòng dot-* trong `shots/` + hidden_files;
+  vòng rà soát chụp lại màn hình chính khi chạy được web preview.
 - **Chưa EAS build:** không build trong đợt này (theo nhiệm vụ). Cần quyết
   §7-Q3 (Android hay cả iOS, EAS Cloud hay tự build, tài khoản Expo + signing).
 - **Theme Gluestack tuỳ biến chưa xong:** vòng này dùng theme mặc định
