@@ -82,8 +82,8 @@ export function blockKindLabel(kind: BlockKind): string {
 
 export function blockKindExplainer(kind: BlockKind): string {
   if (kind === 'BLOCKED-JWT')
-    return 'BaseAPI yêu cầu JWT Bearer cho endpoint này. JWT do AuthCenter cấp (8015/8016, đang dừng) và cần app đã đăng ký + key — quyết định “internal-client credential source” đang chờ user từ 2026-10-27. BFF không tự tạo token, không đoán credential.';
+    return 'Dữ liệu này cần JWT BaseAPI / token AuthCenter. JWT dịch vụ His.NextJS qua AuthCenter đã nối (dot-160); nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_* — trang hiển thị trạng thái chặn thật thay vì số liệu giả. BFF không tự tạo token.';
   if (kind === 'BLOCKED-NO-API')
-    return 'Dữ liệu nằm ở DB Herp nội bộ, chỉ Herp Web .NET 5236 (đang dừng) đọc được qua domain service/repo. Không có endpoint API nào cho BFF gọi nên trang chỉ hiển thị trạng thái chặn thật, không danh sách giả.';
+    return 'Mục này chưa có endpoint tương đương trong Herp.API 5336 cho BFF gọi (bản gốc đọc DB trực tiếp trong Herp Web .NET 5236, đã shed). Trang hiển thị trạng thái chặn thật, không danh sách giả.';
   return 'Bản .NET gốc cũng không làm được chức năng này (trang stub / báo cáo SSRS không có bản .NET Core), nên portal mới không làm lại và không hiển thị dữ liệu giả.';
 }

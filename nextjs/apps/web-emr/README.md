@@ -1,7 +1,7 @@
 # web-emr — Portal EMR Next.js (đợt 3, PHẠM VI HẠN CHẾ)
 
 Portal Next.js cho website .NET `Newtouch.EMR.Web` (port .NET 5235 — đang SHED)
-+ `Newtouch.EMR.API` (port 5335 — đang SHED). Chạy ở **http://127.0.0.1:3535**.
++ `Newtouch.EMR.API` (port 5335 — đang chạy .NET 8). Chạy ở **http://127.0.0.1:3535**.
 
 Route inventory đầy đủ (247 chữ ký action .NET đối chiếu từng route — plan §2
 ghi 118 views là sai, đếm thật 122): xem
@@ -44,7 +44,7 @@ Không cần EMR Web 5235 / EMR.API 5335 chạy (đang shed — xem blocker).
   endpoint bệnh án dùng được.
 - `/nguoi-dung` (người dùng, vai trò), `/vai-tro`, `/module`, `/chon-co-so`
   (tên cơ sở), menu theo vai trò: **BLOCKED-JWT** — dữ liệu qua BaseAPI cần JWT
-  (AuthCenter 8015/8016 đang SHED, credential app nội bộ chờ user quyết).
+  (AuthCenter 8015/8016 đang chạy .NET 8, JWT dịch vụ His.NextJS đã nối dot-160).
 - `Home/Default` (biểu đồ Chart.js sinh số ngẫu nhiên của vendor):
   **HARD-BAN** — không copy số demo.
 - `Home/GetNewFieldUniqueValue` (ghi live DB), `Blys/toCS` (ghi file

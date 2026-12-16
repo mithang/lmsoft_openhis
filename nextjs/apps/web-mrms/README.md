@@ -1,7 +1,7 @@
 # web-mrms — Portal MRMS Next.js (đợt 2, PHẠM VI HẠN CHẾ)
 
 Portal Next.js cho website .NET `Newtouch.MRMS.Web` (port .NET 5232 — đang SHED)
-+ `Newtouch.MRMS.API` (port 5332 — đang SHED). Chạy ở **http://127.0.0.1:3532**.
++ `Newtouch.MRMS.API` (port 5332 — đang chạy .NET 8). Chạy ở **http://127.0.0.1:3532**.
 
 Route inventory đầy đủ (143 action .NET đối chiếu từng route): xem
 [`ROUTE-INVENTORY.md`](./ROUTE-INVENTORY.md).

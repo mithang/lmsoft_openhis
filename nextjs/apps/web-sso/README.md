@@ -38,7 +38,7 @@ SSO .NET 5208 là cổng lõi — **không bao giờ kill/shed/restart nó**; m�
 
 - `/quan-tri/menu`, `/quan-tri/ung-dung`, `/sso-index`, `/quan-tri/nguoi-dung`
   (phần probe): **BLOCKED-JWT** — menu theo vai trò, ứng dụng đã đăng ký, thông tin
-  người dùng cần JWT BaseAPI / token AuthCenter (8015/8016 đang SHED).
+  người dùng cần JWT BaseAPI / token AuthCenter (8015/8016 đang chạy .NET 8).
 - `/workspace`, `/quan-tri/vai-tro`, `/quan-tri/nguoi-dung` (grid),
   `/quan-tri/nguoi-dung/chon`, `/quan-tri/nguoi-dung/vai-tro`,
   `/quan-tri/thong-bao`, `/quan-tri/menu` (cây/lưu/xóa/đồng bộ menu):

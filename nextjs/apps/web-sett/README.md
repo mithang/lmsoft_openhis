@@ -62,8 +62,7 @@ VM reboot ~2h/lần — kiểm tra stack lõi trước khi làm (`ss -ltn` cổn
 ## Blocker còn tồn
 
 1. **BLOCKED-JWT** — BaseAPI global `AuthorizeFilter`: mọi endpoint có phân quyền
-   cần JWT do AuthCenter cấp (8015/8016 đang SHED), cần credential app nội bộ —
-   quyết "internal-client credential source" chờ user từ 2026-10-27. BFF không tự
+   cần JWT do AuthCenter cấp (8015/8016 đang chạy .NET 8), JWT dịch vụ His.NextJS đã nối dot-160. BFF không tự
    mint JWT, không đoán credential.
 2. **BLOCKED-NO-API** — dữ liệu viện phí nằm ở DB `NewtouchHIS_Sett` /
    `NewtouchHIS_Base` qua domain service/repo của Sett Web 5221; Sett Web
