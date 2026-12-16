@@ -94,7 +94,7 @@ export function blockKindLabel(kind: BlockKind): string {
 export function blockKindExplainer(kind: BlockKind): string {
   switch (kind) {
     case 'BLOCKED-JWT':
-      return 'Dữ liệu này cần JWT BaseAPI / token AuthCenter. AuthCenter đang dừng và credential app nội bộ đang chờ user quyết — BFF không tự tạo token, không đoán credential, nên trang hiển thị trạng thái chặn thật thay vì số liệu giả.';
+      return 'Dữ liệu này cần JWT BaseAPI / token AuthCenter. JWT dịch vụ His.NextJS qua AuthCenter đã nối (dot-160); nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_* — trang hiển thị trạng thái chặn thật thay vì số liệu giả.';
     case 'BLOCKED-NO-API':
       return 'Dữ liệu nằm trong DB MRQC nội bộ, chỉ cổng .NET MRQC Web 5220 (đang dừng) mới đọc được và MRQC.API 5320 chưa có endpoint cho nó. BFF không ghi/đọc trực tiếp DB, nên trang hiển thị trạng thái chặn thật thay vì số liệu giả.';
     case 'BLOCKED-NO-DATA':

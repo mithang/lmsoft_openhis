@@ -22,7 +22,7 @@ export async function GET(req: NextRequest) {
       ok: false,
       blocked: true,
       kind: 'BLOCKED-JWT',
-      error: 'Chưa kết nối được — chờ credential app nội bộ (BLOCKED-JWT)',
+      error: 'Chưa kết nối được — kiểm tra JWT dịch vụ/AuthCenter (BLOCKED-JWT)',
       detail: blockKindExplainer('BLOCKED-JWT'),
       endpoint: blocked?.endpoint ?? '',
       unlock: blocked?.unlock ?? '',

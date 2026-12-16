@@ -45,7 +45,7 @@ export interface BlockedIntegration {
   unlock: string;
 }
 
-const JWT_UNLOCK = 'Cần JWT BaseAPI: user quyết credential app nội bộ + chạy lại AuthCenter (8015/8016).';
+const JWT_UNLOCK = 'Đã nối JWT dịch vụ His.NextJS qua AuthCenter (dot-160); nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.';
 const WRITE_UNLOCK = 'SETT_ENGINE_NOT_PORTED: port engine thanh toán gốc sang parity + quyết ghi tiền riêng — vòng này không gọi live.';
 
 export const BLOCKED_INTEGRATIONS: BlockedIntegration[] = [
@@ -71,7 +71,7 @@ export const BLOCKED_INTEGRATIONS: BlockedIntegration[] = [
 export function blockKindLabel(kind: BlockKind): string {
   switch (kind) {
     case 'BLOCKED-JWT':
-      return 'Chưa kết nối được — chờ credential app nội bộ (BLOCKED-JWT)';
+      return 'Chưa kết nối được — kiểm tra JWT dịch vụ/AuthCenter (BLOCKED-JWT)';
     case 'BLOCKED-NO-API':
       return 'Chưa có đường API — chờ chạy lại dịch vụ .NET hoặc thêm endpoint (BLOCKED-NO-API)';
     case 'HARD-BAN':
@@ -83,7 +83,7 @@ export function blockKindLabel(kind: BlockKind): string {
 export function blockKindExplainer(kind: BlockKind): string {
   switch (kind) {
     case 'BLOCKED-JWT':
-      return 'Dữ liệu này cần JWT của BaseAPI .NET. BFF không tự tạo token, không đoán credential — chờ user quyết nguồn credential app nội bộ và chạy lại AuthCenter.';
+      return 'Dữ liệu này cần JWT của BaseAPI .NET. BFF không tự tạo token — dùng JWT dịch vụ His.NextJS qua AuthCenter đã nối (dot-160); nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.';
     case 'BLOCKED-NO-API':
       return 'Dữ liệu này nằm trong DB nội bộ mà chỉ Sett Web .NET đọc trực tiếp được; hiện chưa có endpoint API nào cho portal mới gọi (trừ 8 endpoint đọc của Sett.API 7002 đã mở được — xem trang đăng ký / đơn hàng). BFF không ghi/đọc trực tiếp DB.';
     case 'HARD-BAN':

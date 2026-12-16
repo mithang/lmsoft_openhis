@@ -62,7 +62,7 @@ export const BLOCKED_INTEGRATIONS: BlockedIntegration[] = [
 export function blockKindLabel(kind: BlockKind): string {
   switch (kind) {
     case 'BLOCKED-JWT':
-      return 'Chưa kết nối được — chờ credential app nội bộ (BLOCKED-JWT)';
+      return 'Chưa kết nối được — kiểm tra JWT dịch vụ/AuthCenter (BLOCKED-JWT)';
     case 'BLOCKED-NO-API':
       return 'Chưa nối dữ liệu thật cho mục này (BLOCKED-NO-API)';
     case 'HARD-BAN':
@@ -74,7 +74,7 @@ export function blockKindLabel(kind: BlockKind): string {
 export function blockKindExplainer(kind: BlockKind): string {
   switch (kind) {
     case 'BLOCKED-JWT':
-      return 'Dữ liệu này cần JWT của BaseAPI .NET hoặc token Sett.API. BFF không tự tạo token, không đoán credential — chờ user quyết nguồn credential app nội bộ và chạy lại AuthCenter (quyết F-API-01 cho token Sett.API).';
+      return 'Dữ liệu này cần JWT của BaseAPI .NET hoặc token Sett.API. BFF không tự tạo token — JWT dịch vụ His.NextJS qua AuthCenter đã nối (dot-160); riêng token Sett.API còn chờ quyết F-API-01.';
     case 'BLOCKED-NO-API':
       return 'Mục này chưa có đường dữ liệu thật trong portal mới (lý do cụ thể ở Nguồn dữ liệu gốc / Mở khóa bằng bên dưới). BFF không ghi/đọc trực tiếp DB; phần đã nối đi qua CIS.API Invoke tới domain gốc (dot-148) hoặc JWT dịch vụ His.NextJS (dot-160).';
     case 'HARD-BAN':

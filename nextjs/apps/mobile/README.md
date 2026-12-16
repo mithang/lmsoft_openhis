@@ -36,7 +36,7 @@ Yêu cầu backend .NET đang chạy: BaseAPI `http://127.0.0.1:7001`, SSO
 |---|---|---|---|
 | Gate / splash | `/` | **DONE** (code) | Đọc SecureStore → tabs hoặc login. Chưa chạy nên chưa chụp. |
 | Đăng nhập | `/(auth)/login` | **DONE** (code) | Form Username/Password → CheckPwd (AllowAnonymous, MD5 ở client). Chưa login thật từ app (cần 1 lần đúng mật khẩu sau khi chạy được). |
-| Trang chủ | `/(tabs)` | **DONE** (code) | Danh tính + số liệu tham chiếu thuốc thật + lưới 9 mô-đun + banner BLOCKED-JWT. |
+| Trang chủ | `/(tabs)` | **DONE** (code) | Danh tính + số liệu tham chiếu thuốc thật + lưới 9 mô-đun + banner BLOCKED-MOBILE-TOKEN. |
 | Tra cứu thuốc | `/(tabs)/thuoc` | **DONE** (code + endpoint verify) | `GetMediUsageList` + `GetDrugFormulationUsageList` — dữ liệu thật, không cần JWT. Endpoint đã verify live bằng curl 2026-12-11 22:50 ICT (200, `Sắc trước`, `Cho vào sau`...). |
 | Trạng thái kết nối | `/(tabs)/trang-thai` | **DONE** (code) | Probe live 6 endpoint: 2 AllowAnonymous phải "Hoạt động", 4 JWT-gated "Bị chặn (cần JWT)". |
 | Tài khoản | `/(tabs)/tai-khoan` | **DONE** (code) | Danh tính, token = chưa có, cấu hình kết nối, logout xóa SecureStore. |

@@ -59,14 +59,14 @@ export const BLOCKED_INTEGRATIONS: BlockedIntegration[] = [
     name: 'Nhận phiên SSO .NET về portal Next.js',
     endpoint: 'Login/UALogin?access_token= + POST api/login/GetUserInfo',
     kind: 'BLOCKED-JWT',
-    unlock: 'Cần JWT BaseAPI để xác thực token SSO (GetUserInfo) + credential app nội bộ. Không có action UALogin trong code SSO — SSO chỉ cấp địa chỉ UALogin cho portal đích qua GetUALoginAddres.',
+    unlock: 'UALogin adopt đã chạy thật 11/11 cổng (dot-96, kiểm chứng lại dot-165..180). Mục này giữ để ghi lịch sử chặn cũ.',
   },
   {
     id: 'shortcut-menu',
     name: 'Menu phím tắt / bàn làm việc',
     endpoint: 'Home/GetShortcutMenuList + SaveShortcutMenu (domain service SSO Web 5208)',
     kind: 'BLOCKED-NO-API',
-    unlock: 'Dữ liệu nằm trong DB qua domain service của SSO Web .NET 5208, không có endpoint API cho BFF. Cần thêm endpoint (BaseAPI hoặc API riêng) hoặc giữ trang này ở bản .NET.',
+    unlock: 'Đã nối qua BaseAPI api/ssoadmin/* (dot-142): menu phím tắt/bàn làm việc dữ liệu thật. Mục này giữ để ghi lịch sử chặn cũ.',
   },
   {
     id: 'duty-stats',
@@ -135,7 +135,7 @@ export function blockKindLabel(kind: BlockKind): string {
 export function blockKindExplainer(kind: BlockKind): string {
   switch (kind) {
     case 'BLOCKED-JWT':
-      return 'Dữ liệu này cần JWT BaseAPI / token AuthCenter. AuthCenter đang dừng và credential app nội bộ đang chờ user quyết — BFF không tự tạo token, không đoán credential, nên trang hiển thị trạng thái chặn thật thay vì số liệu giả.';
+      return 'Dữ liệu này cần JWT BaseAPI / token AuthCenter. JWT dịch vụ His.NextJS qua AuthCenter đã nối (dot-160); nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_* — trang hiển thị trạng thái chặn thật thay vì số liệu giả.';
     case 'BLOCKED-NO-API':
       return 'Dữ liệu nằm trong DB qua domain service của SSO Web .NET 5208, không có endpoint API nào cho BFF gọi. BFF không ghi/đọc trực tiếp DB, nên trang hiển thị trạng thái chặn thật thay vì số liệu giả.';
     case 'HARD-BAN':
