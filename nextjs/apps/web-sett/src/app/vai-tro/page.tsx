@@ -16,17 +16,17 @@ export default async function Page() {
           fields: [{ name: 'keyword', label: 'Từ khóa (tên/mã vai trò)' }],
           columns: [{ key: 'Name', label: 'Tên vai trò' }, { key: 'Code', label: 'Mã' }, { key: 'Description', label: 'Mô tả' }, { key: 'soUser', label: 'Số user' }, { key: 'soQuyen', label: 'Số quyền' }], rowAction: { label: 'Xóa vai trò', action: 'SysRole_DeleteForm', paramKey: 'Id', rowKey: 'Id', confirm: 'Xóa mềm vai trò này?' } },
         { title: 'Thêm vai trò', action: 'SysRole_SubmitForm',
-          fields: [{ name: 'Name', label: 'Tên vai trò' }, { name: 'Code', label: 'Mã vai trò' }, { name: 'Description', label: 'Mô tả' }],
+          fields: [{ name: 'Name', label: 'Tên vai trò', required: true }, { name: 'Code', label: 'Mã vai trò', required: true }, { name: 'Description', label: 'Mô tả' }],
           columns: [{ key: 'Code', label: 'Mã' }], submitLabel: 'Thêm vai trò', confirm: 'Thêm vai trò mới?' },
               // dot-158 phần 5
         { title: 'Người dùng hệ thống (User/SysUser đọc)', action: 'User_GetSysUserSelectorTree', autoLoad: true,
           fields: [{ name: 'keyword', label: 'Tài khoản/họ tên' }],
           columns: [{ key: 'Account', label: 'Tài khoản' }, { key: 'staffName', label: 'Họ tên' }, { key: 'DepartmentCode', label: 'Khoa' }] },
         { title: 'Vai trò của người dùng', action: 'User_Roles',
-          fields: [{ name: 'account', label: 'Tài khoản' }],
+          fields: [{ name: 'account', label: 'Tài khoản', required: true }],
           columns: [{ key: 'roleName', label: 'Vai trò' }, { key: 'roleCode', label: 'Mã' }, { key: 'RoleId', label: 'RoleId' }] },
         { title: 'Gán/gỡ vai trò (submitRoleUser)', action: 'Role_submitRoleUser',
-          fields: [{ name: 'account', label: 'Tài khoản' }, { name: 'roleId', label: 'RoleId/mã vai trò' }, { name: 'mode', label: 'Chế độ (trống=gán, remove=gỡ)' }],
+          fields: [{ name: 'account', label: 'Tài khoản', required: true }, { name: 'roleId', label: 'RoleId/mã vai trò', required: true }, { name: 'mode', label: 'Chế độ (trống=gán, remove=gỡ)' }],
           columns: [{ key: 'account', label: 'Tài khoản' }, { key: 'roleId', label: 'RoleId' }], submitLabel: 'Thực hiện', confirm: 'Gán/gỡ vai trò này?' },
       ]} />
     </Shell>

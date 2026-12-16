@@ -158,7 +158,7 @@ export function RoleClient() {
               <input data-testid="role-desc" className={inputCls} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} />
             </label>
             <label className={labelCls}>Thứ tự (px)
-              <input data-testid="role-px" type="number" className={inputCls} value={form.px} onChange={(e) => setForm({ ...form, px: e.target.value })} />
+              <input data-testid="role-px" type="number" min={0} step={1} className={inputCls} value={form.px} onChange={(e) => setForm({ ...form, px: e.target.value })} />
             </label>
             <label className="flex min-h-[44px] items-center gap-2 text-sm font-medium text-slate-800">
               <input type="checkbox" className="h-5 w-5" data-testid="role-zt" checked={form.zt} onChange={(e) => setForm({ ...form, zt: e.target.checked })} />

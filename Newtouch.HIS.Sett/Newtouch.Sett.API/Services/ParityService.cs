@@ -3189,6 +3189,8 @@ where OrganizeId=@org and zt='1' and (@id='' or Id=@id or Code=@id) order by px,
             var account = S(para, "account") ?? S(para, "Account") ?? S(para, "userId") ?? S(para, "UserId");
             var roleId = S(para, "roleId") ?? S(para, "RoleId") ?? S(para, "roleCode");
             if (account == null || roleId == null) return ResponseBaseOld.Fail("Thiếu account/roleId");
+            var mode = S(para, "mode") ?? "";
+            if (mode != "" && mode != "remove") return ResponseBaseOld.Fail("Chế độ không hợp lệ: để trống để gán, remove để gỡ");
             var u = Q("select top 1 Id,Account from " + BaseT("Sys_User") + " with(nolock) where zt='1' and (Account=@a or Id=@a)",
                 SettDb.P("@a", account));
             if (u.Count == 0) return ResponseBaseOld.Fail("Không tìm thấy người dùng " + account);
@@ -3196,7 +3198,7 @@ where OrganizeId=@org and zt='1' and (@id='' or Id=@id or Code=@id) order by px,
                 SettDb.P("@r", roleId), SettDb.P("@org", org));
             if (r.Count == 0) return ResponseBaseOld.Fail("Không tìm thấy vai trò " + roleId);
             var userId = Convert.ToString(u[0]["Id"]); var rid = Convert.ToString(r[0]["Id"]);
-            if ((S(para, "mode") ?? "") == "remove")
+            if (mode == "remove")
             {
                 if (Convert.ToString(u[0]["Account"]) == user && Convert.ToString(r[0]["Code"]) == "Administrator")
                     return ResponseBaseOld.Fail("Không gỡ vai trò Administrator của chính mình");
