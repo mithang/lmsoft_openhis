@@ -71,7 +71,7 @@ export function parseViNumber(input: string): number | null {
   return Number.isNaN(n) ? null : n;
 }
 
-const ISO_RE = /^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2})(?::(\d{2}))?)?(Z|[+-]\d{2}:?\d{2})?$/;
+const ISO_RE = /^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2})(?::(\d{2})(?:\.(\d+))?)?)?(Z|[+-]\d{2}:?\d{2})?$/;
 const CODE_KEY_RE = /(^id$|id$|code|dm$|bh$|hm$|nm$|zyh|mzh|fph|^ph$|phone|tel|cccd|cmnd|year|^nam$)/i;
 const MONEY_KEY_RE = /(tien|gia|phi|amount|money|price|cost|fee|total|zje|ghf|zlf|lsj|pfj|cbj|^je$|_je$)/i;
 const QTY_KEY_RE = /(quantity|qty|count|soluong|kcsl|kysl|djsl|^sl$|_sl$)/i;
@@ -96,7 +96,7 @@ export function formatCellValue(value: unknown, key?: string): string {
   if (status) return `${s} — ${status}`;
   const m = s.match(ISO_RE);
   if (m) {
-    const [, y, mo, d, hh, mm, ss, tz] = m;
+    const [, y, mo, d, hh, mm, ss, frac, tz] = m;
     if (tz) {
       const dt = new Date(s);
       if (!Number.isNaN(dt.getTime())) {
@@ -107,7 +107,7 @@ export function formatCellValue(value: unknown, key?: string): string {
         return `${parts.day}/${parts.month}/${parts.year} ${parts.hour}:${parts.minute}:${parts.second}`;
       }
     }
-    if (!hh || (hh === '00' && mm === '00' && (!ss || ss === '00'))) return `${d}/${mo}/${y}`;
+    if (!hh || (hh === '00' && mm === '00' && (!ss || ss === '00') && (!frac || /^0+$/.test(frac)))) return `${d}/${mo}/${y}`;
     return `${d}/${mo}/${y} ${hh}:${mm}:${ss ?? '00'}`;
   }
   if (CODE_KEY_RE.test(k)) return s;

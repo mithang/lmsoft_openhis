@@ -32,6 +32,12 @@ describe('formatCellValue — ô bảng dot-189', () => {
     expect(formatCellValue('2026-12-15T19:40:54', 'ghrq')).toBe('15/12/2026 19:40:54');
     expect(formatCellValue('2024-10-22 11:30:23')).toBe('22/10/2024 11:30:23');
   });
+  it('ngày ISO có phần lẻ giây (.NET DateTime) vẫn định dạng, bỏ phần lẻ', () => {
+    expect(formatCellValue('2026-12-15T19:40:54.73', 'ghrq')).toBe('15/12/2026 19:40:54');
+    expect(formatCellValue('2024-10-22T17:33:16.9', 'ghrq')).toBe('22/10/2024 17:33:16');
+    expect(formatCellValue('2026-01-12T00:00:00.000', 'yxq')).toBe('12/01/2026');
+    expect(formatCellValue('2026-12-15T19:40:54.7300000', 'ghrq')).toBe('15/12/2026 19:40:54');
+  });
   it('tiền/số lượng phân cách vi-VN, mã giữ nguyên', () => {
     expect(formatCellValue(11000, 'ghf')).toBe('11.000');
     expect(formatCellValue('10000', 'zje')).toBe('10.000');
