@@ -1,5 +1,6 @@
 import { Shell } from '@/components/Shell';
 import { requireOperator } from '@/lib/require-operator';
+import { getOrgList } from '@/lib/baseapi';
 
 export const dynamic = 'force-dynamic';
 
@@ -12,6 +13,8 @@ export const dynamic = 'force-dynamic';
  */
 export default async function OrgChoosePage() {
   const operator = await requireOperator();
+  const orgs = await getOrgList(operator).catch(() => []);
+  const org = orgs.find((o) => o.organizeId === operator.topOrganizeId || o.topOrganizeId === operator.topOrganizeId) ?? orgs[0];
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Chọn cơ sở y tế</h1>
@@ -25,13 +28,18 @@ export default async function OrgChoosePage() {
             <dd>{operator.topOrganizeId ?? '—'}</dd>
           </div>
           <div className="mt-1 flex flex-wrap gap-1">
+            <dt className="font-semibold">Tên cơ sở:</dt>
+            <dd>{org?.name ?? '—'}</dd>
+          </div>
+          <div className="mt-1 flex flex-wrap gap-1">
             <dt className="font-semibold">Tài khoản:</dt>
             <dd>{operator.userCode ?? '—'}</dd>
           </div>
         </dl>
         <p className="mt-3 text-sm text-slate-600">
-          Tên cơ sở chưa hiển thị được vì cần tra `Sys_Organize` qua BaseAPI (`OrgList` cần JWT —
-          BLOCKED-JWT). Chỉ có một cơ sở nên không có lựa chọn khác để chuyển đổi.
+          Tên cơ sở tra qua BaseAPI `OrgList` bằng JWT dịch vụ His.NextJS; endpoint hiện trả
+          0 tổ chức với dữ liệu/token hiện tại (đã probe trực tiếp) nên tên chưa hiển thị được.
+          Chỉ có một cơ sở nên không có lựa chọn khác để chuyển đổi.
         </p>
       </div>
     </Shell>

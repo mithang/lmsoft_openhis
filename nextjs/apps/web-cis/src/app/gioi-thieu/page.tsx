@@ -29,7 +29,7 @@ export default async function AboutPage() {
           <li>Viện phí và ra viện (qua Sett.API — cần token Sett.API).</li>
         </ol>
         <p className="mt-3 text-sm text-slate-600">
-          Dữ liệu nghiệp vụ đang chờ mở khóa (BLOCKED-JWT / BLOCKED-NO-API — xem từng trang).
+          Dữ liệu nghiệp vụ đã nối thật qua API parity bọc logic gốc; mục còn chặn (mẫu in, tích hợp ngoài, chờ quyết) ghi rõ ở từng trang.
           Trang này chỉ mô tả luồng, không chứa số liệu.
         </p>
       </div>

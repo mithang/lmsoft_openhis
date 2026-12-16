@@ -115,9 +115,8 @@ export default async function DashboardPage({ searchParams }: PageProps) {
           Xin chào <strong>{operator.userName ?? operator.userCode ?? ''}</strong>
           {operator.userCode ? ` (${operator.userCode})` : ''} — portal quản trị bệnh viện (Base HOSP, AppId newtouch.base.web).
           Luồng quản trị: tổ chức → khoa/phòng → nhân viên → vai trò/quyền → danh mục dùng chung.
-          Menu bản .NET là menu động theo vai trò (GetMenuListByTopOrg, Base DB); portal mới chưa lấy được menu động
-          (BLOCKED-JWT) nên sidebar là nhóm điều hướng tĩnh theo inventory — không giả vờ lọc theo vai trò.
-          Menu theo vai trò lấy qua `BuildLoginStatusOpr` + `GetMenuList` bằng JWT dịch vụ His.NextJS (dot-160).
+          Menu theo vai trò lấy qua `BuildLoginStatusOpr` + `GetMenuList` bằng JWT dịch vụ His.NextJS (dot-160);
+          sidebar là nhóm điều hướng tĩnh theo inventory — không giả vờ lọc theo vai trò.
         </p>
       </header>
 
