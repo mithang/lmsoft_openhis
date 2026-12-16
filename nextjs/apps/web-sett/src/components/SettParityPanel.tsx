@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import { formatCellValue } from '@his-next/i18n';
 
 /**
  * dot-154: panel dùng chung cho các trang Sett parity — gọi BFF
@@ -44,10 +45,9 @@ function toRows(data: unknown): { rows: Row[]; records: number | null } {
   return { rows: [], records: 0 };
 }
 
-function cell(v: unknown): string {
+function cell(v: unknown, key?: string): string {
   if (v === null || v === undefined) return '';
-  if (typeof v === 'object') return JSON.stringify(v);
-  return String(v);
+  return formatCellValue(v, key);
 }
 
 async function callParity(action: string, params: Record<string, unknown>) {
@@ -173,7 +173,7 @@ function Section({ section }: { section: ParitySection }) {
                     <tr key={i} className="odd:bg-slate-50">
                       {section.columns.map((c) => (
                         <td key={c.key} className="whitespace-nowrap px-2 py-2 text-slate-800">
-                          {cell(row[c.key])}
+                          {cell(row[c.key], c.key)}
                         </td>
                       ))}
                       {section.rowAction ? (

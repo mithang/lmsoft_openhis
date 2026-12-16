@@ -7,6 +7,7 @@ import { HOSPITAL_NOTICES, SAMPLE_BADGE } from '@/lib/hospital-notices';
 import { requireOperator } from '@/lib/require-operator';
 import { SettParityPanel } from '@/components/SettParityPanel';
 import { Shell } from '@/components/Shell';
+import { formatCellValue } from '@his-next/i18n';
 
 export const dynamic = 'force-dynamic';
 
@@ -179,7 +180,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
                   { key: 'brxm', header: 'Họ tên (brxm)', render: (r) => r.brxm ?? '—' },
                   { key: 'ksmc', header: 'Khoa (ksmc)', render: (r) => r.ksmc ?? '—' },
                   { key: 'brxzmc', header: 'Đối tượng (brxzmc)', render: (r) => r.brxzmc ?? '—' },
-                  { key: 'ghsj', header: 'Giờ đăng ký (ghsj)', render: (r) => r.ghsj ?? '—' },
+                  { key: 'ghsj', header: 'Giờ đăng ký (ghsj)', render: (r) => formatCellValue(r.ghsj, 'ghsj') },
                 ]}
                 rows={registrations.list}
                 emptyTitle="Không có ca chờ khám"

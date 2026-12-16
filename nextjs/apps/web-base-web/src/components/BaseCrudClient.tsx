@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { formatCellValue } from '@his-next/i18n';
 
 /**
  * CRUD danh mục Base dùng chung (dot-147): bảng dữ liệu thật từ BFF /api/base
@@ -367,8 +368,8 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
                           ? 'Đang dùng (1)'
                           : String(row[c.key]) === '0'
                             ? 'Ngừng dùng (0)'
-                            : fmt(row[c.key])
-                        : fmt(row[c.key])}
+                            : formatCellValue(row[c.key], c.key)
+                        : formatCellValue(row[c.key], c.key)}
                     </td>
                   ))}
                   {hasRowButtons ? (

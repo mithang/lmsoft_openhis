@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { AppTable, ErrorState, LoadingState } from '@his-next/ui-web';
+import { formatCellValue } from '@his-next/i18n';
 
 export type Row = Record<string, unknown>;
 
@@ -15,7 +16,7 @@ export interface CatalogColumn {
   format?: 'text' | 'count' | 'keys';
 }
 
-function cellText(value: unknown, format: CatalogColumn['format']): string {
+function cellText(value: unknown, format: CatalogColumn['format'], key?: string): string {
   if (value === null || value === undefined || value === '') return '—';
   if (format === 'count') {
     if (typeof value === 'object') return `${Object.keys(value as Record<string, unknown>).length} mục`;
@@ -31,7 +32,7 @@ function cellText(value: unknown, format: CatalogColumn['format']): string {
     return String(value);
   }
   if (typeof value === 'boolean') return value ? 'Có' : 'Không';
-  return String(value);
+  return formatCellValue(value, key);
 }
 
 /**
@@ -166,9 +167,9 @@ export function CatalogClient({
               header: c.header,
               render: (r: Row) =>
                 c.mono ? (
-                  <span className="break-all font-mono text-[13px]">{cellText(r[c.field ?? c.key], c.format)}</span>
+                  <span className="break-all font-mono text-[13px]">{cellText(r[c.field ?? c.key], c.format, c.field ?? c.key)}</span>
                 ) : (
-                  cellText(r[c.field ?? c.key], c.format)
+                  cellText(r[c.field ?? c.key], c.format, c.field ?? c.key)
                 ),
             })),
             ...(onSelectRow

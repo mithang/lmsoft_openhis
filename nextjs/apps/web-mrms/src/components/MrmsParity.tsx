@@ -7,6 +7,7 @@
  * dữ liệu gốc thay iframe report server. Không dữ liệu giả: lỗi hiện rõ.
  */
 import { useCallback, useEffect, useState } from 'react';
+import { formatCellValue } from '@his-next/i18n';
 
 export interface Field { name: string; label: string; type?: string; placeholder?: string }
 export interface Column { key: string; label: string }
@@ -32,7 +33,7 @@ function totalOf(data: unknown, rows: unknown[]): number {
   if (typeof d?.records === 'number' && d.records > 1) return d.records;
   return rows.length;
 }
-const cell = (v: unknown) => (v === null || v === undefined ? '' : String(v));
+const cell = (v: unknown, key?: string) => (v === null || v === undefined ? '' : formatCellValue(v, key));
 
 const inputCls = 'min-h-[44px] w-full rounded-md border border-slate-300 px-3 py-2 text-sm';
 const btnCls = 'min-h-[44px] rounded-md bg-teal-700 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50';
@@ -100,7 +101,7 @@ export function ParityGrid(props: {
             {rows.map((row, i) => (
               <tr key={i} className="cursor-pointer border-t border-slate-100 hover:bg-teal-50"
                 onClick={() => setDetail(row)}>
-                {cols.map((c) => <td key={c.key} className="max-w-[240px] break-words px-3 py-2">{cell(row[c.key])}</td>)}
+                {cols.map((c) => <td key={c.key} className="max-w-[240px] break-words px-3 py-2">{cell(row[c.key], c.key)}</td>)}
               </tr>
             ))}
             {!rows.length && !loading ? (
@@ -120,7 +121,7 @@ export function ParityGrid(props: {
           <dl className="grid grid-cols-1 gap-1 text-sm sm:grid-cols-2">
             {Object.entries(detail).map(([k, v]) => (
               <div key={k} className="break-words"><dt className="inline font-medium text-slate-600">{k}: </dt>
-                <dd className="inline">{cell(v)}</dd></div>
+                <dd className="inline">{cell(v, k)}</dd></div>
             ))}
           </dl>
         </div>

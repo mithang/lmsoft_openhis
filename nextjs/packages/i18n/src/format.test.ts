@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatCurrencyVND, formatDate, formatDateTime, formatNumber, formatNumber2, parseViNumber } from './format.js';
+import { formatCellValue, formatCurrencyVND, formatDate, formatDateTime, formatNumber, formatNumber2, parseViNumber } from './format.js';
 
 describe('format vi-VN — bài học 37.5 thành 375 nếu sai culture', () => {
   it('37.5 phải ra "37,5" (dấu phẩy thập phân), không phải "375"', () => {
@@ -23,5 +23,27 @@ describe('format vi-VN — bài học 37.5 thành 375 nếu sai culture', () => 
   it('giá trị rỗng trả về gạch ngang', () => {
     expect(formatNumber(null)).toBe('—');
     expect(formatDate('không-phải-ngày')).toBe('—');
+  });
+});
+
+describe('formatCellValue — ô bảng dot-189', () => {
+  it('ngày ISO dấu cách/T -> dd/MM/yyyy, nửa đêm bỏ giờ', () => {
+    expect(formatCellValue('2026-01-12 00:00:00', 'yxq')).toBe('12/01/2026');
+    expect(formatCellValue('2026-12-15T19:40:54', 'ghrq')).toBe('15/12/2026 19:40:54');
+    expect(formatCellValue('2024-10-22 11:30:23')).toBe('22/10/2024 11:30:23');
+  });
+  it('tiền/số lượng phân cách vi-VN, mã giữ nguyên', () => {
+    expect(formatCellValue(11000, 'ghf')).toBe('11.000');
+    expect(formatCellValue('10000', 'zje')).toBe('10.000');
+    expect(formatCellValue('00000019', 'yfbmCode')).toBe('00000019');
+    expect(formatCellValue(123456, 'ypdm')).toBe('123456');
+    expect(formatCellValue('01000', 'zyh')).toBe('01000');
+  });
+  it('trạng thái kèm nhãn, boolean, rỗng', () => {
+    expect(formatCellValue('1', 'zt')).toBe('1 — Đang dùng');
+    expect(formatCellValue(2, 'ghzt')).toBe('2 — Đã hủy');
+    expect(formatCellValue(true)).toBe('Có');
+    expect(formatCellValue(null)).toBe('—');
+    expect(formatCellValue('A Binh', 'xm')).toBe('A Binh');
   });
 });

@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { HERP_READ_ACTIONS } from '@/lib/herp-actions';
+import { formatCellValue } from '@his-next/i18n';
 
 /**
  * View nghiệp vụ Herp dùng chung (dot-146): lưới dữ liệu thật từ BFF
@@ -108,7 +109,7 @@ function ackMessage(data: unknown): string {
     if (typeof m === 'string' && m) return m;
     const extra = Object.entries(r as Row)
       .filter(([k]) => k !== 'message')
-      .map(([k, v]) => `${k}: ${fmt(v)}`)
+      .map(([k, v]) => `${k}: ${formatCellValue(v, k)}`)
       .join(' · ');
     return extra ? `Thao tác thành công (${extra})` : 'Thao tác thành công';
   }
@@ -417,7 +418,7 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
               rows.map((r, i) => (
                 <tr key={String(r[idField] ?? i)} className="border-b border-slate-100">
                   {columns.map((c) => (
-                    <td key={c.key} className="px-2 py-2 text-slate-800">{fmt(r[c.key])}</td>
+                    <td key={c.key} className="px-2 py-2 text-slate-800">{formatCellValue(r[c.key], c.key)}</td>
                   ))}
                   {(config.submitAction || config.deleteAction || config.rowActions?.length || config.detailAction) && (
                     <td className="px-2 py-2">
@@ -506,7 +507,7 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
                   {detail.rows.map((r, i) => (
                     <tr key={i} className="border-b border-slate-100">
                       {Object.keys(detail.rows[0]).filter((k) => !/organizeid/i.test(k)).slice(0, 8).map((k) => (
-                        <td key={k} className="px-2 py-2 text-slate-800">{fmt(r[k])}</td>
+                        <td key={k} className="px-2 py-2 text-slate-800">{formatCellValue(r[k], k)}</td>
                       ))}
                     </tr>
                   ))}

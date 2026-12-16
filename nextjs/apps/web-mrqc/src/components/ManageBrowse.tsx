@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 import { AppButton, AppTable, ErrorState, LoadingState } from '@his-next/ui-web';
 import { distinctFilterOptions, filterRows } from '@/lib/browse-filter';
+import { formatCellValue } from '@his-next/i18n';
 
 /**
  * Khung duyệt dữ liệu chỉ-đọc từ WebAPI.Manage (dot-60) — dùng chung cho 5 trang:
@@ -72,17 +73,20 @@ type Row = Record<string, unknown>;
 
 const PAGE_SIZE = 5;
 
-function fmt(v: unknown): string {
+function fmt(v: unknown, key?: string): string {
+  return formatCellValue(v, key);
+}
+function rawFmt(v: unknown): string {
   return v === null || v === undefined || v === '' ? '—' : String(v);
 }
 
 function cellText(row: Row, cell: BrowseCell): string {
   let s: string;
   if (cell.fields && cell.fields.length > 0) {
-    const parts = cell.fields.map((f) => fmt(row[f])).filter((p) => p !== '—');
+    const parts = cell.fields.map((f) => fmt(row[f], f)).filter((p) => p !== '—');
     s = parts.length > 0 ? parts.join(' / ') : '—';
   } else if (cell.field) {
-    s = fmt(row[cell.field]);
+    s = fmt(row[cell.field], cell.field);
   } else {
     s = '—';
   }
@@ -182,7 +186,7 @@ export function ManageBrowse({
   }
 
   function rowKey(row: Row, index: number): string {
-    const parts = rowKeyFields.map((f) => fmt(row[f])).filter((p) => p !== '—');
+    const parts = rowKeyFields.map((f) => rawFmt(row[f])).filter((p) => p !== '—');
     return parts.length > 0 ? `${parts.join('-')}-${index}` : String(index);
   }
 
