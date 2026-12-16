@@ -18,7 +18,7 @@ export default async function StockPage() {
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Tồn kho thuốc</h1>
       <p className="mt-1 text-sm text-slate-600">
-        Tồn kho thuốc toàn viện theo lô và hạn dùng thật từ PDS.API (bọc DrugStockSearch gốc). Tra cứu
+        Tồn kho thuốc toàn viện tổng hợp theo thuốc/kho thật từ PDS.API (bọc DrugStockSearch gốc; bản phân trang gốc không trả lô/hạn từng dòng). Tra cứu
         nhanh theo kho tại 
         <Link href="/tra-cuu-ton-kho" className="font-semibold text-teal-700 underline">Tra cứu tồn kho</Link>,
         cảnh báo hạn dùng tại 
@@ -28,9 +28,10 @@ export default async function StockPage() {
         listEndpoint: '/api/DrugStockSearch/DrugAndStockSearchByPage', paged: true,
         columns: [
           { key: 'ypdm', header: 'Mã thuốc' }, { key: 'ypmc', header: 'Tên thuốc' },
-          { key: 'gg', header: 'Quy cách' }, { key: 'ph', header: 'Số lô' },
-          { key: 'yxq', header: 'Hạn dùng' }, { key: 'kcslStr', header: 'Tồn', align: 'right' },
-          { key: 'djslStr', header: 'Đóng băng', align: 'right' },
+          { key: 'gg', header: 'Quy cách' }, { key: 'dw', header: 'Đơn vị' },
+          { key: 'kcsl', header: 'Tồn', align: 'right' },
+          { key: 'kykc', header: 'Khả dụng', align: 'right' },
+          { key: 'slStr', header: 'Tồn quy đổi' }, { key: 'sccj', header: 'Nhà sản xuất' },
         ],
         rowKey: 'ypdm', filters: [{ name: 'yfbmCode', label: 'Kho / nhà thuốc', defaultValue: '00000019', options: [
           { value: '00000018', label: 'Nhà thuốc Y học cổ truyền' },
@@ -40,7 +41,7 @@ export default async function StockPage() {
         ] }],
         searchPlaceholder: 'Mã/tên thuốc',
         emptyTitle: 'Chưa có tồn kho ở kho đã chọn',
-        note: 'Tồn theo lô/hạn dùng (DrugAndStockSearchByPage gốc).',
+        note: 'Tồn tổng hợp theo thuốc/kho (DrugAndStockSearchByPage gốc trả kcsl/kykc/slStr, không có lô/hạn từng dòng).',
       }} />
       <StockActionPanel config={{ title: 'Tồn + đơn vị theo thuốc/dược (Pharmacy/GetYpKcslAndYpdw)', endpoint: '/api/Pharmacy/GetYpKcslAndYpdw',
         note: 'Số lượng tồn (kcsl) và đơn vị thuốc (ypdw) đúng GetYpKcslAndYpdw gốc.',
