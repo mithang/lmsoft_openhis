@@ -1,5 +1,4 @@
-﻿using AutoMapper;
-using Mapster;
+﻿using Mapster;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using NewtouchHIS.Base.Domain.IDomainService;

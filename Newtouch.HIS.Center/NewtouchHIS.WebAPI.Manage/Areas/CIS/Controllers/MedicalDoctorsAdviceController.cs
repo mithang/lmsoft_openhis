@@ -1,5 +1,4 @@
-﻿using AutoMapper;
-using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Mvc;
 using NewtouchHIS.Domain.IDomainService.CIS;
 using NewtouchHIS.Domain.IDomainService.EMR;
 using NewtouchHIS.Domain.InterfaceObjets.CIS;

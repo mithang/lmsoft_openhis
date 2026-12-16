@@ -1,5 +1,4 @@
-﻿using AutoMapper;
-using Mapster;
+﻿using Mapster;
 using Microsoft.AspNetCore.Mvc;
 using NewtouchHIS.Lib.Base.Extension;
 using NewtouchHIS.Lib.Base.Model;

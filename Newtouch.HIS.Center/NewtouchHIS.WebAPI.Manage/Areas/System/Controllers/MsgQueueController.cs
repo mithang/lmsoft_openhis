@@ -1,5 +1,4 @@
-﻿using AutoMapper;
-using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Mvc;
 using NewtouchHIS.Base.Domain.IDomainService;
 using NewtouchHIS.Base.Domain.ValueObjects;
 using NewtouchHIS.Lib.Base.EnumExtend;
