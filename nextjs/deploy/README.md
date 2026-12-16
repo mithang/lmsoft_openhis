@@ -1,4 +1,4 @@
-# Deploy production web Next.js — kế hoạch (dot-212)
+# Deploy production web Next.js — kế hoạch (dot-212, RAM dot-213)
 
 Trạng thái: **thiết kế + thử 1 app xong, chưa deploy production hàng loạt,
 chưa mở public.** Mở public / reverse proxy / TLS / tên miền là quyết định
@@ -27,14 +27,26 @@ RAM available ~570–1.065MB tùy lúc): `web-sett` bản build sẵn,
 `next start` heap trần 512MB → **RSS ~215MB ổn định** (mốc 14s: 258MB,
 34s: 214MB, 54s: 215MB, ~2 phút: 215MB), HTTP 200 ~16–18ms.
 
-- 11 app × ~215MB ≈ **2,4GB** — **không an toàn trên máy 8GB hiện tại** khi
-  SQL + 13 dịch vụ .NET đang chiếm phần lớn RAM. Chạy đủ 11 cùng lúc có nguy
-  cơ đẩy máy vào swap/OOM và kéo sập backend.
-- An toàn trên máy này: chạy thường trực **2–3 cổng chính** (ví dụ SSO + Sett
-  + CIS ≈ 650MB) khi RAM available còn >400MB sau khi chạy, các cổng còn lại
-  để trong `shed-next.txt`, bật khi cần.
+Đo lại dot-213 (không đăng nhập, trang chính + làm ấm 15 route × 3 lượt):
+standalone **không giảm RSS** so với `next start` (web-sett idle 70s đều
+~149MB; web-mrqc standalone idle ~135MB), nhưng khởi động nhanh hơn
+(ready ~1,5–1,9s so với ~4,6s) và gói deploy tự chứa ~85–88MB/app.
+Heap trần 256MB: web-sett warm RSS ~194MB, median 7–9ms — thấp hơn heap
+512MB (~202MB, median 7–10ms); heap 192MB warm ~188MB median không đổi,
+heap 128MB median/max xấu đi rõ nên không dùng. Launcher mặc định
+`NEXT_HEAP_MB=256`, tăng qua env cho cổng tải nặng.
+
+- Ước lượng từ số đo: 11 app idle ≈ **1,65GB**, warm ≈ **2,1GB** — vẫn
+  **không an toàn trên máy 8GB hiện tại** khi SQL + 13 dịch vụ .NET đang
+  chiếm phần lớn RAM (RAM available đo được có lúc chỉ ~140–600MB).
+  Chạy đủ 11 cùng lúc có nguy cơ đẩy máy vào swap/OOM và kéo sập backend.
+- An toàn trên máy này: chạy thường trực **2–3 cổng chính** khi RAM
+  available còn >400MB sau khi chạy, các cổng còn lại để trong
+  `shed-next.txt`, bật khi cần.
 - Chạy đủ 11 thường trực cần máy riêng hoặc thêm RAM: ước lượng tối thiểu
-  **+4GB** cho web (2,4GB app + đệm build/đỉnh tải), tách khỏi máy SQL càng tốt.
+  **+4GB** cho web (app warm + đệm build/đỉnh tải), tách khỏi máy SQL càng tốt.
+- Chưa chứng minh: RSS khi đăng nhập thật/tải nghiệp vụ nặng (báo cáo,
+  xuất file) ở heap 256MB — theo dõi khi deploy cổng đầu tiên.
 - Build vẫn phải tuần tự từng app một (`taskset -c 0`,
   `NODE_OPTIONS=--max-old-space-size=1024`), không build trên máy đang phục vụ
   giờ cao điểm.
@@ -42,9 +54,11 @@ RAM available ~570–1.065MB tùy lúc): `web-sett` bản build sẵn,
 ## Thành phần trong thư mục này
 
 - `run-next-portal.sh <app>` — launcher 1 app: kiểm tra `.next/BUILD_ID`,
-  `.env.local`, `node_modules/.bin/next`, từ chối nếu cổng đã có tiến trình,
-  proxy unset, heap trần `NEXT_HEAP_MB` (mặc định 512), bind 127.0.0.1.
-  Đã thử thật với `web-sett`: lên cổng 3521, HTTP 200, kill đúng PID cổng đóng.
+  `.env.local`, từ chối nếu cổng đã có tiến trình, proxy unset, heap trần
+  `NEXT_HEAP_MB` (mặc định 256), bind 127.0.0.1. Ưu tiên standalone
+  `server.js` (đồng bộ `.next/static` + `public` + `.env.local` vào gói
+  standalone mỗi lần khởi động), thiếu standalone thì fallback `next start`.
+  Cả 11 cổng đã bật `output: 'standalone'` trong `next.config.ts` (dot-213).
 - `recovery-next.sh` — mẫu recovery idempotent: chỉ khởi động app đang tắt,
   tôn trọng `~/workspace/shed-next.txt`, dừng khởi động thêm khi RAM
   available <400MB. **Chưa gắn vào `recovery.sh` prod** — gắn là bước deploy
