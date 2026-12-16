@@ -22,7 +22,7 @@
 
   <ItemGroup>
     <PackageReference Include="Mapster" Version="7.4.0" />
-    <PackageReference Include="SqlSugarCore" Version="5.1.4.100" />
+    <PackageReference Include="SqlSugarCore" Version="5.1.4.222" />
   </ItemGroup>
 
   <ItemGroup>
