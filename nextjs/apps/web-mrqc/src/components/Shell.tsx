@@ -39,6 +39,7 @@ const NAV: { href: string; label: string; note?: string }[] = [
   { href: '/hang-muc', label: 'Hạng mục QC' },
   { href: '/nguoi-dung', label: 'Người dùng' },
   { href: '/cai-dat', label: 'Cài đặt hệ thống' },
+  { href: '/nhat-ky', label: 'Nhật ký hệ thống' },
   { href: '/chon-co-so', label: 'Chọn cơ sở y tế' },
   { href: '/thong-bao', label: 'Hộp tin nhắn' },
   { href: '/thong-bao-chua-doc', label: 'Thông báo chưa đọc' },

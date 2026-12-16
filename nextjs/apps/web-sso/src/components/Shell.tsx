@@ -30,6 +30,7 @@ const NAV: { href: string; label: string; note?: string }[] = [
   { href: '/quan-tri/nguoi-dung/vai-tro', label: 'Vai trò người dùng', note: 'UserRoles' },
   { href: '/quan-tri/thong-bao', label: 'Thông báo hệ thống', note: 'Notice' },
   { href: '/quan-tri/ung-dung', label: 'Ứng dụng đã đăng ký', note: 'GetRegAppList' },
+  { href: '/quan-tri/nhat-ky', label: 'Nhật ký hệ thống', note: 'SysLog' },
 ];
 
 export function Shell({ userCode, children }: { userCode: string; children: ReactNode }) {
