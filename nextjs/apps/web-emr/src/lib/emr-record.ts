@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { formatCellValue } from '@his-next/i18n';
 
 /**
  * Bệnh án EMR chỉ-đọc (dot-144 parity) — nối endpoint Manage 8016 sẵn có
@@ -102,7 +103,6 @@ export function sexLabel(sex: string | null | undefined): string {
   return sex ?? '';
 }
 
-export function cellText(v: unknown): string {
-  if (v === null || v === undefined || v === '') return '—';
-  return String(v);
+export function cellText(v: unknown, key?: string): string {
+  return formatCellValue(v, key);
 }

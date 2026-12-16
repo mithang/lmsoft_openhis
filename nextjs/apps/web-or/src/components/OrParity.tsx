@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { formatCellValue } from '@his-next/i18n';
 
 /**
  * dot-152 — component parity OR: gọi BFF /api/or/parity (allowlist) tới
@@ -28,10 +29,8 @@ export async function callParity<T = unknown>(
   return json.data as T;
 }
 
-export function cell(v: unknown): string {
-  if (v === null || v === undefined || v === '') return '—';
-  if (typeof v === 'boolean') return v ? 'Có' : 'Không';
-  return String(v);
+export function cell(v: unknown, key?: string): string {
+  return formatCellValue(v, key);
 }
 
 export interface Column {
@@ -75,7 +74,7 @@ export function DataTable({ columns, rows }: { columns: Column[]; rows: Row[] })
             <tr key={String(r.Id ?? r.id ?? i)} className="border-b border-slate-100">
               {columns.map((c) => (
                 <td key={c.key} className="px-2 py-2 align-top">
-                  {cell(r[c.key])}
+                  {cell(r[c.key], c.key)}
                 </td>
               ))}
             </tr>
@@ -387,7 +386,7 @@ export function LookupPanel({
               ]}
               rows={Object.entries(result as Row)
                 .filter(([, v]) => v !== null && v !== '' && typeof v !== 'object')
-                .map(([k, v]) => ({ field: k, value: cell(v) }))}
+                .map(([k, v]) => ({ field: k, value: cell(v, k) }))}
             />
           ) : (
             <p className="text-sm">{cell(result)}</p>

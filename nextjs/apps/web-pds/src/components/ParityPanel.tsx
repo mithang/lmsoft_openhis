@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppButton, AppTable } from '@his-next/ui-web';
+import { formatCellValue } from '@his-next/i18n';
 
 /**
  * dot-150 — bảng + form dùng chung cho các trang parity PDS.
@@ -85,10 +86,7 @@ function displayValue(row: Row, col: ParityColumn): string {
   if (v === null || v === undefined || v === '') return '—';
   const s = String(v);
   if (col.labels && col.labels[s] !== undefined) return col.labels[s];
-  // Ngày ISO -> dd/MM/yyyy
-  const m = s.match(/^(\d{4})-(\d{2})-(\d{2})T/);
-  if (m) return `${m[3]}/${m[2]}/${m[1]}`;
-  return s;
+  return formatCellValue(v, col.key);
 }
 
 export function ParityPanel({ config }: { config: ParityConfig }) {

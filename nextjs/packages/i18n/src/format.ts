@@ -70,3 +70,52 @@ export function parseViNumber(input: string): number | null {
   const n = Number(normalized);
   return Number.isNaN(n) ? null : n;
 }
+
+const ISO_RE = /^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2})(?::(\d{2})(?:\.(\d+))?)?)?(Z|[+-]\d{2}:?\d{2})?$/;
+const CODE_KEY_RE = /(^id$|id$|code|dm$|bh$|hm$|nm$|zyh|mzh|fph|^ph$|phone|tel|cccd|cmnd|year|^nam$)/i;
+const MONEY_KEY_RE = /(tien|gia|phi|amount|money|price|cost|fee|total|zje|ghf|zlf|lsj|pfj|cbj|^je$|_je$)/i;
+const QTY_KEY_RE = /(quantity|qty|count|soluong|kcsl|kysl|djsl|^sl$|_sl$)/i;
+const STATUS_LABELS: Record<string, Record<string, string>> = {
+  zt: { '1': 'Đang dùng', '0': 'Ngừng dùng' },
+  ghzt: { '0': 'Chưa thu phí', '2': 'Đã hủy' },
+};
+
+/**
+ * Định dạng một ô dữ liệu bảng (dot-189): ngày ISO -> dd/MM/yyyy [HH:mm:ss],
+ * tiền/số lượng (theo khóa cột) -> phân cách vi-VN, mã/ID giữ nguyên,
+ * boolean Có/Không, trạng thái zt/ghzt kèm nhãn đã biết chắc.
+ * Chỉ dùng cho hiển thị — không dùng cho payload/id gửi API.
+ */
+export function formatCellValue(value: unknown, key?: string): string {
+  if (value === null || value === undefined || value === '') return '—';
+  if (typeof value === 'boolean') return value ? 'Có' : 'Không';
+  if (typeof value === 'object') return JSON.stringify(value);
+  const k = (key ?? '').toLowerCase();
+  const s = String(value);
+  const status = STATUS_LABELS[k]?.[s];
+  if (status) return `${s} — ${status}`;
+  const m = s.match(ISO_RE);
+  if (m) {
+    const [, y, mo, d, hh, mm, ss, frac, tz] = m;
+    if (tz) {
+      const dt = new Date(s);
+      if (!Number.isNaN(dt.getTime())) {
+        const parts = Object.fromEntries(
+          new Intl.DateTimeFormat(LOCALE, { timeZone: TIME_ZONE, day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false })
+            .formatToParts(dt).map((p) => [p.type, p.value]),
+        );
+        return `${parts.day}/${parts.month}/${parts.year} ${parts.hour}:${parts.minute}:${parts.second}`;
+      }
+    }
+    if (!hh || (hh === '00' && mm === '00' && (!ss || ss === '00') && (!frac || /^0+$/.test(frac)))) return `${d}/${mo}/${y}`;
+    return `${d}/${mo}/${y} ${hh}:${mm}:${ss ?? '00'}`;
+  }
+  if (CODE_KEY_RE.test(k)) return s;
+  const isMoneyOrQty = MONEY_KEY_RE.test(k) || QTY_KEY_RE.test(k);
+  if (typeof value === 'number') {
+    if (isMoneyOrQty || Math.abs(value) >= 10000 || !Number.isInteger(value)) return formatNumber(value);
+    return s;
+  }
+  if (isMoneyOrQty && /^-?\d+(\.\d+)?$/.test(s)) return formatNumber(Number(s));
+  return s;
+}
