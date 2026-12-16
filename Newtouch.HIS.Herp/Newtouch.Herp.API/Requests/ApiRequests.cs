@@ -46,4 +46,23 @@ namespace Newtouch.Herp.API.Requests
         [Required]
         public string OrganizeId { get; set; }
     }
+
+    /// <summary>
+    /// dot-163: api/Default/SysConfigList|SysConfigSubmit|GetSysLogGridJson|
+    /// GetSysRoleGridJson — mẫu EMR dot-162/MRMS dot-160. OrganizeId/userCode
+    /// do BFF inject từ session (envelope herp-api.ts); keyword lọc
+    /// Code/Name (config/role) hoặc Account (log); code/value cho submit
+    /// (chỉ sửa Value); page/rows phân trang grid; topOrganizeId lọc
+    /// Sys_Log.TopOrganizeId khi BFF gửi (fallback OrganizeId).
+    /// </summary>
+    public class SysConfigRequest : OrgJSONRequestBase
+    {
+        public string keyword { get; set; }
+        public string code { get; set; }
+        public string value { get; set; }
+        public string userCode { get; set; }
+        public string topOrganizeId { get; set; }
+        public int? page { get; set; }
+        public int? rows { get; set; }
+    }
 }

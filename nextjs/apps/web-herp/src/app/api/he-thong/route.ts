@@ -1,0 +1,71 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { z } from 'zod';
+import {
+  getHerpSysConfigList,
+  getHerpSysLogGrid,
+  getHerpSysRoleGrid,
+  submitHerpSysConfig,
+} from '@/lib/herp-api';
+import { herpContextFromSession, herpResultCount } from '@/lib/herp-bff';
+
+/**
+ * /api/he-thong — hệ thống Herp SysConfig/SysLog/SysRole (dot-163, mẫu
+ * web-emr cau-hinh/nhat-ky/vai-tro dot-162 nhưng endpoint Herp.API
+ * api/Default/* trên HerpDb).
+ * GET ?action=config|log|role&keyword=&page=&rows=
+ * POST {code,value} → SysConfigSubmit (chỉ sửa Value dòng đã có).
+ * Identity/OrganizeId từ session server-side; client không khai được.
+ */
+export async function GET(req: NextRequest) {
+  const ctx = herpContextFromSession(req);
+  if (!ctx) {
+    return NextResponse.json({ ok: false, error: 'Phiên đăng nhập không hợp lệ' }, { status: 401 });
+  }
+  const action = req.nextUrl.searchParams.get('action') ?? '';
+  const keyword = (req.nextUrl.searchParams.get('keyword') ?? '').trim().slice(0, 200);
+  const page = Math.min(10000, Math.max(1, Number(req.nextUrl.searchParams.get('page') ?? '1') || 1));
+  const rows = Math.min(100, Math.max(1, Number(req.nextUrl.searchParams.get('rows') ?? '20') || 20));
+  try {
+    let data: unknown;
+    if (action === 'config') data = await getHerpSysConfigList(keyword, ctx);
+    else if (action === 'log') data = await getHerpSysLogGrid(keyword, page, rows, ctx);
+    else if (action === 'role') data = await getHerpSysRoleGrid(keyword, page, rows, ctx);
+    else {
+      return NextResponse.json(
+        { ok: false, error: `Thao tác không hợp lệ: ${action || '(thiếu action)'}` },
+        { status: 400 },
+      );
+    }
+    return NextResponse.json({ ok: true, data, count: herpResultCount(data) });
+  } catch (e) {
+    return NextResponse.json(
+      { ok: false, error: e instanceof Error ? e.message : 'Không gọi được Herp.API' },
+      { status: 502 },
+    );
+  }
+}
+
+const SubmitSchema = z.object({
+  code: z.string().trim().min(1).max(200),
+  value: z.string().max(4000),
+});
+
+export async function POST(req: NextRequest) {
+  const ctx = herpContextFromSession(req);
+  if (!ctx) {
+    return NextResponse.json({ ok: false, error: 'Phiên đăng nhập không hợp lệ' }, { status: 401 });
+  }
+  const parsed = SubmitSchema.safeParse(await req.json().catch(() => null));
+  if (!parsed.success) {
+    return NextResponse.json({ ok: false, error: 'Thiếu mã/giá trị cấu hình' }, { status: 400 });
+  }
+  try {
+    const data = await submitHerpSysConfig(parsed.data.code, parsed.data.value, ctx);
+    return NextResponse.json({ ok: true, data, message: 'Đã cập nhật cấu hình hệ thống' });
+  } catch (e) {
+    return NextResponse.json(
+      { ok: false, error: e instanceof Error ? e.message : 'Không lưu được cấu hình hệ thống' },
+      { status: 502 },
+    );
+  }
+}

@@ -26,5 +26,12 @@ namespace Newtouch.Herp.Domain.IRepository
         /// được thì trả về 0 (đúng hành vi mặc định của SysConfigReader.Int).
         /// </summary>
         int GetIntValue(string code, string organizeId);
+
+        /// <summary>
+        /// dot-163 (mẫu EMR dot-162/MRMS dot-160): chỉ sửa Value của dòng
+        /// zt='1' đúng OrganizeId theo Code; không tạo/xóa dòng. Trả số
+        /// dòng đã cập nhật (0 = không tìm thấy Code của tổ chức).
+        /// </summary>
+        int UpdateValue(string code, string organizeId, string value, string userCode);
     }
 }

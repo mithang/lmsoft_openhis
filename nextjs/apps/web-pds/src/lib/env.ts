@@ -59,3 +59,10 @@ export function svcNextjsPassword(): string {
   if (!v) throw new Error('Thiếu env SVC_NEXTJS_PASSWORD (mật khẩu tài khoản dịch vụ BFF)');
   return v;
 }
+/**
+ * Sett.API .NET thật (mặc định http://127.0.0.1:7002, ghi đè SETT_API_URL) —
+ * dot-163: api/OutpatientPharmacy/* phát thuốc ngoại trú. Cùng mẫu web-sett.
+ */
+export function settApiUrl(): string {
+  return (process.env.SETT_API_URL || 'http://127.0.0.1:7002').replace(/\/+$/, '');
+}
