@@ -44,7 +44,9 @@ namespace HIS.BaseAPI.Controllers
             {
                 return new BusResult<List<SysOrgVo>> { code = ResponseResultCode.FAIL, msg = "Thông tin cơ sở (OrganizeId) không được để trống" };
             }
-            var orgList = await _sysOrgVDmn.GetOrganizeList(null);
+            // dot-166: gồm cả tổ chức gốc (showTopOrg) — mặc định false chỉ trả
+            // tổ chức con nên triển khai đơn cơ sở luôn nhận danh sách rỗng.
+            var orgList = await _sysOrgVDmn.GetOrganizeList(request.OrganizeId, showTopOrg: true);
             return new BusResult<List<SysOrgVo>> { code = ResponseResultCode.SUCCESS, Data = orgList };
         }
         /// <summary>
