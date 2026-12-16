@@ -214,8 +214,13 @@ export function ParityPanel({ config }: { config: ParityConfig }) {
   async function submit() {
     if (!config.submitEndpoint) return;
     for (const f of config.formFields ?? []) {
-      if (f.required && !form[f.name]?.trim()) {
+      const v = (form[f.name] ?? '').trim();
+      if (f.required && !v) {
         setError(`Vui lòng nhập ${f.label}`);
+        return;
+      }
+      if (f.type === 'number' && v !== '' && (!Number.isFinite(Number(v)) || Number(v) < 0)) {
+        setError(`Trường ${f.label} phải là số không âm`);
         return;
       }
     }
@@ -367,6 +372,7 @@ export function ParityPanel({ config }: { config: ParityConfig }) {
                   <input
                     className="min-h-[44px] rounded-md border border-slate-300 px-3 py-2"
                     type={f.type === 'number' ? 'number' : f.type === 'date' ? 'date' : 'text'}
+                    min={f.type === 'number' ? 0 : undefined}
                     value={form[f.name] ?? ''}
                     placeholder={f.placeholder}
                     onChange={(e) => setForm({ ...form, [f.name]: e.target.value })}

@@ -249,6 +249,10 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
         setError(`Trường ${f.label} không được để trống`);
         return;
       }
+      if (f.type === 'number' && v && (!Number.isFinite(Number(v)) || Number(v) < 0)) {
+        setError(`Trường ${f.label} phải là số không âm`);
+        return;
+      }
       if (v) entity[f.name] = f.type === 'number' ? Number(v) : v;
     }
     if (editingId) entity[idField] = editingId;
@@ -357,6 +361,7 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
 
       {form !== null && config.formFields ? (
         <form
+          noValidate
           className="mt-4 grid gap-3 rounded-md border border-slate-200 p-4 md:grid-cols-2"
           onSubmit={(e) => { e.preventDefault(); void submitForm(); }}
         >
@@ -382,6 +387,7 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
                   className={inputCls}
                   type={f.type === 'date' ? 'date' : f.type === 'number' ? 'number' : 'text'}
                   step={f.type === 'number' ? 'any' : undefined}
+                  min={f.type === 'number' ? 0 : undefined}
                   placeholder={f.placeholder ?? f.label}
                   value={form[f.name] ?? ''}
                   onChange={(e) => setForm({ ...form, [f.name]: e.target.value })}

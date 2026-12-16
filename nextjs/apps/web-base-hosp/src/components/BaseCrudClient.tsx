@@ -219,9 +219,25 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
     setNotice('');
     setError('');
     const entity: Record<string, unknown> = {};
+    let hasValue = false;
     for (const f of config.fields) {
       const v = (form[f.name] ?? '').trim();
-      if (v !== '') entity[f.name] = f.type === 'number' ? Number(v) : v;
+      if (f.required && v === '') {
+        setError(`Vui lòng nhập ${f.label}`);
+        return;
+      }
+      if (f.type === 'number' && v !== '' && (!Number.isFinite(Number(v)) || Number(v) < 0)) {
+        setError(`Trường ${f.label} phải là số không âm`);
+        return;
+      }
+      if (v !== '') {
+        entity[f.name] = f.type === 'number' ? Number(v) : v;
+        if (f.name !== 'zt') hasValue = true;
+      }
+    }
+    if (!hasValue && !editingId) {
+      setError('Vui lòng nhập ít nhất một trường trước khi lưu');
+      return;
     }
     if (editingId) entity[idField] = editingId;
     try {
@@ -455,6 +471,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
                   <input
                     className={inputCls}
                     type={f.type === 'date' ? 'date' : f.type === 'number' ? 'number' : 'text'}
+                    min={f.type === 'number' ? 0 : undefined}
                     value={form[f.name] ?? ''}
                     onChange={(e) => setForm({ ...form, [f.name]: e.target.value })}
                     placeholder={f.placeholder ?? f.label}
