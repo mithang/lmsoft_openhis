@@ -87,6 +87,13 @@ export function Shell({ userCode, children }: { userCode: string; children: Reac
   const pathname = usePathname();
   return (
     <div className="flex min-h-screen flex-col bg-slate-50 text-slate-900 lg:flex-row">
+    {/* Bỏ qua điều hướng — tới thẳng nội dung chính (bàn phím / screen reader). */}
+    <a
+      href="#base-web-main-content"
+      className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-teal-700 focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-white"
+    >
+      Bỏ qua điều hướng — tới nội dung chính
+    </a>
       <aside className="border-b border-slate-200 bg-white lg:sticky lg:top-0 lg:flex lg:h-screen lg:w-72 lg:shrink-0 lg:flex-col lg:overflow-y-auto lg:border-b-0 lg:border-r">
         <div className="px-4 py-4">
           <p className="text-lg font-bold text-teal-800">Viet HIS — Base Web</p>
@@ -125,7 +132,7 @@ export function Shell({ userCode, children }: { userCode: string; children: Reac
           </div>
         </div>
       </aside>
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6">
+      <main id="base-web-main-content" tabIndex={-1} className="mx-auto w-full max-w-6xl flex-1 px-4 py-6">
         <div className="mb-4 flex items-center justify-between gap-3 lg:hidden">
           <p className="text-sm text-slate-600">
             Đã đăng nhập: <strong>{userCode}</strong>
