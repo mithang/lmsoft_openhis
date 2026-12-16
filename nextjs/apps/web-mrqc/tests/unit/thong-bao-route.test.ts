@@ -12,7 +12,7 @@ import { GET as GET_UNREAD } from '@/app/api/qc/thong-bao/chua-doc/route';
  * getNoticeUnReadProc) nên route chỉ cần thấy [] từ lib.
  */
 vi.mock('@/lib/session', () => ({
-  SESSION_COOKIE: 'ohis_next_session',
+  SESSION_COOKIE: 'ohis_next_session_mrqc',
   getSession: vi.fn(),
 }));
 vi.mock('@/lib/manage-api', () => ({

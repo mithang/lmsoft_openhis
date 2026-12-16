@@ -6,7 +6,7 @@ import { NextRequest } from 'next/server';
  * hang-muc, cham-diem, tin-nhan/gui, can-lam-sang, da-gui (mock lib).
  */
 vi.mock('@/lib/session', () => ({
-  SESSION_COOKIE: 'ohis_next_session',
+  SESSION_COOKIE: 'ohis_next_session_mrqc',
   getSession: vi.fn(),
 }));
 vi.mock('@/lib/manage-api', () => ({

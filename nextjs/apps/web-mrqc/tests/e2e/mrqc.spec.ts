@@ -84,7 +84,7 @@ test.describe('MRQC — shell + trạng thái chặn (đã login)', () => {
 
   test('BFF /api/qc/patients trả 503 BLOCKED-JWT khi đã login', async ({ page }) => {
     // page.request KHÔNG gửi cookie phiên của browser context (đã debug live:
-    // context có cookie ohis_next_session, fetch trong page trả 200 nhưng
+    // context có cookie ohis_next_session_mrqc, fetch trong page trả 200 nhưng
     // page.request trả 401) — nên gọi API bằng fetch trong page (giống browser thật).
     const { status, json } = await page.evaluate(async () => {
       const r = await fetch('/api/qc/patients');

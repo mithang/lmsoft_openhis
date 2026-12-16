@@ -64,9 +64,9 @@ test.describe('dot-107 #59 — BFF menu thật PDS', () => {
     test.setTimeout(180_000);
     const { context, page } = await authedPage(browser);
     try {
-      const session = (await context.cookies()).find((c) => c.name === 'ohis_next_session');
+      const session = (await context.cookies()).find((c) => c.name === 'ohis_next_session_pds');
       const res = await page.request.get('/api/menu', {
-        headers: { Cookie: `ohis_next_session=${session?.value ?? ''}` },
+        headers: { Cookie: `ohis_next_session_pds=${session?.value ?? ''}` },
       });
       expect(res.status()).toBe(200);
       const json = (await res.json()) as {

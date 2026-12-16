@@ -136,9 +136,9 @@ test.describe('CIS — shell + trạng thái chặn (đã login)', () => {
   });
 
   test('/api/cis/patients khi đã login trả 503 BLOCKED-NO-API', async ({ page, context }) => {
-    const session = (await context.cookies()).find((c) => c.name === 'ohis_next_session');
+    const session = (await context.cookies()).find((c) => c.name === 'ohis_next_session_cis');
     const res = await page.request.get('/api/cis/patients?mzh=TEST', {
-      headers: { Cookie: `ohis_next_session=${session?.value ?? ''}` },
+      headers: { Cookie: `ohis_next_session_cis=${session?.value ?? ''}` },
     });
     expect(res.status()).toBe(503);
     const json = (await res.json()) as { kind: string };
@@ -146,9 +146,9 @@ test.describe('CIS — shell + trạng thái chặn (đã login)', () => {
   });
 
   test('/api/cis/encounter khi đã login trả 503 BLOCKED-NO-API', async ({ page, context }) => {
-    const session = (await context.cookies()).find((c) => c.name === 'ohis_next_session');
+    const session = (await context.cookies()).find((c) => c.name === 'ohis_next_session_cis');
     const res = await page.request.get('/api/cis/encounter?jzId=TEST', {
-      headers: { Cookie: `ohis_next_session=${session?.value ?? ''}` },
+      headers: { Cookie: `ohis_next_session_cis=${session?.value ?? ''}` },
     });
     expect(res.status()).toBe(503);
     const json = (await res.json()) as { kind: string };
@@ -156,9 +156,9 @@ test.describe('CIS — shell + trạng thái chặn (đã login)', () => {
   });
 
   test('/api/cis/sett-query khi đã login trả 503 BLOCKED-JWT', async ({ page, context }) => {
-    const session = (await context.cookies()).find((c) => c.name === 'ohis_next_session');
+    const session = (await context.cookies()).find((c) => c.name === 'ohis_next_session_cis');
     const res = await page.request.get('/api/cis/sett-query?action=SelectNotYetTreateList', {
-      headers: { Cookie: `ohis_next_session=${session?.value ?? ''}` },
+      headers: { Cookie: `ohis_next_session_cis=${session?.value ?? ''}` },
     });
     expect(res.status()).toBe(503);
     const json = (await res.json()) as { kind: string };
@@ -166,9 +166,9 @@ test.describe('CIS — shell + trạng thái chặn (đã login)', () => {
   });
 
   test('/api/menu khi đã login trả 200, đúng 69 node thật (dot-54 #59)', async ({ page, context }) => {
-    const session = (await context.cookies()).find((c) => c.name === 'ohis_next_session');
+    const session = (await context.cookies()).find((c) => c.name === 'ohis_next_session_cis');
     const res = await page.request.get('/api/menu', {
-      headers: { Cookie: `ohis_next_session=${session?.value ?? ''}` },
+      headers: { Cookie: `ohis_next_session_cis=${session?.value ?? ''}` },
     });
     expect(res.status()).toBe(200);
     const json = (await res.json()) as { ok: boolean; data: { nodes: unknown[]; total: number; appId: string } };
@@ -179,9 +179,9 @@ test.describe('CIS — shell + trạng thái chặn (đã login)', () => {
   });
 
   test('/api/connection-status khi đã login trả 200, 4 endpoint JWT đều blocked', async ({ page, context }) => {
-    const session = (await context.cookies()).find((c) => c.name === 'ohis_next_session');
+    const session = (await context.cookies()).find((c) => c.name === 'ohis_next_session_cis');
     const res = await page.request.get('/api/connection-status', {
-      headers: { Cookie: `ohis_next_session=${session?.value ?? ''}` },
+      headers: { Cookie: `ohis_next_session_cis=${session?.value ?? ''}` },
     });
     expect(res.status()).toBe(200);
     const json = (await res.json()) as { ok: boolean; data: { blocked: boolean }[] };
@@ -248,8 +248,8 @@ test.describe('CIS — tra cứu cách dùng thuốc #26 (dot-17)', () => {
   });
 
   test('/api/drug-usage?yplx=2 trả 13 dòng; /api/drug-formulations?yplx=2 trả 1 dạng (jxCode 33)', async ({ page, context }) => {
-    const session = (await context.cookies()).find((c) => c.name === 'ohis_next_session');
-    const headers = { Cookie: `ohis_next_session=${session?.value ?? ''}` };
+    const session = (await context.cookies()).find((c) => c.name === 'ohis_next_session_cis');
+    const headers = { Cookie: `ohis_next_session_cis=${session?.value ?? ''}` };
     const uRes = await page.request.get('/api/drug-usage?yplx=2&rows=50', { headers });
     expect(uRes.status()).toBe(200);
     const uJson = (await uRes.json()) as { ok: boolean; pagedByBff: boolean; data: { total: number } };

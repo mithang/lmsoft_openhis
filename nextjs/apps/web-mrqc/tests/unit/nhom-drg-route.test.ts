@@ -9,7 +9,7 @@ import { DrgRecordNotFoundError } from '@/lib/drg-group';
  * tồn tại), 502 (upstream lỗi), 200 single + batch.
  */
 vi.mock('@/lib/session', () => ({
-  SESSION_COOKIE: 'ohis_next_session',
+  SESSION_COOKIE: 'ohis_next_session_mrqc',
   getSession: vi.fn(),
 }));
 vi.mock('@/lib/manage-api', () => ({

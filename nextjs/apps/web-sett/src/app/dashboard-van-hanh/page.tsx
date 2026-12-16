@@ -6,7 +6,7 @@ import { requireOperator } from '@/lib/require-operator';
 export const dynamic = 'force-dynamic';
 
 /**
- * /dashboard-van-hanh — Dashboard vận hành / Command Center snapshot, tính
+ * /dashboard-van-hanh — Bảng điều khiển vận hành / Command Center snapshot, tính
  * năng #11 (nghiên cứu 2026-12-12 §3 #11). ROUTE MỚI: chỉ đọc, không nút
  * ghi — ngoại trú (số ca chờ khám theo khoa/bác sĩ/trạng thái, giờ đăng ký
  * sớm/muộn nhất) + nội trú (BN đang nằm theo khu/buồng, phân bố số ngày
@@ -35,7 +35,7 @@ export default async function DashboardVanHanhPage() {
   const operator = await requireOperator();
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
-      <h1 className="text-2xl font-bold text-slate-900">Dashboard vận hành</h1>
+      <h1 className="text-2xl font-bold text-slate-900">Bảng điều khiển vận hành</h1>
       <p className="mt-1 text-sm text-slate-600">
         Ảnh chụp nhanh vận hành (Command Center snapshot) — ngoại trú đang chờ khám và nội trú — từ dữ liệu thật của
         Sett.API, tự cập nhật mỗi 60 giây. Chỉ xem, không ghi.

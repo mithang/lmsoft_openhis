@@ -62,9 +62,9 @@ test.describe('dot-58 #63 — /chon-co-so hiện org thật', () => {
     test.setTimeout(180_000);
     const { context, page } = await authedPage(browser);
     try {
-      const session = (await context.cookies()).find((c) => c.name === 'ohis_next_session');
+      const session = (await context.cookies()).find((c) => c.name === 'ohis_next_session_herp');
       const res = await page.request.get('/api/orgs', {
-        headers: { Cookie: `ohis_next_session=${session?.value ?? ''}` },
+        headers: { Cookie: `ohis_next_session_herp=${session?.value ?? ''}` },
       });
       expect(res.status()).toBe(200);
       const body = (await res.json()) as {

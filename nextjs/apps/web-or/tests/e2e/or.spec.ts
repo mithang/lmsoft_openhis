@@ -10,7 +10,7 @@ import { expect, test } from '@playwright/test';
  * - /api/connection-status khi đã login -> 200, 4 endpoint JWT đều blocked.
  *   LƯU Ý HARNESS (đã chứng minh bằng debug spec): Playwright 1.55
  *   `page.request`/`context.request` KHÔNG tự gắn cookie của browser context
- *   (cookie `ohis_next_session` có trong context nhưng request vẫn 401) —
+ *   (cookie `ohis_next_session_or` có trong context nhưng request vẫn 401) —
  *   2 test API đã login phải gắn header `Cookie` tường minh lấy từ
  *   `context.cookies()`; fetch trong trang thì gửi cookie bình thường. Đây là
  *   giới hạn của harness, không phải lỗi BFF (curl + fetch trong trang đều
@@ -99,12 +99,12 @@ test.describe('OR — shell + trạng thái chặn (đã login)', () => {
 
   test('/api/or/patients khi đã login trả 503 BLOCKED-NO-API', async ({ page, context }) => {
     // Playwright 1.55: page.request KHÔNG tự gắn cookie của browser context
-    // (đã chứng minh: cookie ohis_next_session có trong context nhưng request
+    // (đã chứng minh: cookie ohis_next_session_or có trong context nhưng request
     // vẫn 401; gắn header Cookie tường minh hoặc fetch trong trang thì 503
     // đúng). Gắn cookie tường minh — vẫn gọi đúng API thật với phiên thật.
-    const session = (await context.cookies()).find((c) => c.name === 'ohis_next_session');
+    const session = (await context.cookies()).find((c) => c.name === 'ohis_next_session_or');
     const res = await page.request.get('/api/or/patients?zyh=00000001', {
-      headers: { Cookie: `ohis_next_session=${session?.value ?? ''}` },
+      headers: { Cookie: `ohis_next_session_or=${session?.value ?? ''}` },
     });
     expect(res.status()).toBe(503);
     const json = (await res.json()) as { kind: string };
@@ -112,9 +112,9 @@ test.describe('OR — shell + trạng thái chặn (đã login)', () => {
   });
 
   test('/api/connection-status khi đã login trả 200, 4 endpoint JWT đều blocked', async ({ page, context }) => {
-    const session = (await context.cookies()).find((c) => c.name === 'ohis_next_session');
+    const session = (await context.cookies()).find((c) => c.name === 'ohis_next_session_or');
     const res = await page.request.get('/api/connection-status', {
-      headers: { Cookie: `ohis_next_session=${session?.value ?? ''}` },
+      headers: { Cookie: `ohis_next_session_or=${session?.value ?? ''}` },
     });
     expect(res.status()).toBe(200);
     const json = (await res.json()) as { ok: boolean; data: { blocked: boolean }[] };

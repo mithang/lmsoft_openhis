@@ -50,7 +50,7 @@ export default function OfflinePage() {
           </Link>
           {' và '}
           <Link className="font-semibold text-teal-800 underline" href="/dashboard-van-hanh">
-            Dashboard vận hành
+            Bảng điều khiển vận hành
           </Link>
           {' — hiện snapshot đã tải gần nhất, kèm rõ giờ tải.'}
         </li>

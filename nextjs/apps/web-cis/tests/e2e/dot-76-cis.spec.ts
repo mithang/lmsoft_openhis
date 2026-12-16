@@ -38,9 +38,9 @@ test.describe('dot-76 CIS — login + dữ liệu thật', () => {
     const state = JSON.parse(fs.readFileSync(STORAGE_PATH, 'utf-8')) as {
       cookies?: { name: string; value: string }[];
     };
-    const c = state.cookies?.find((x) => x.name === 'ohis_next_session');
-    expect(c?.value, 'thiếu cookie ohis_next_session trong /tmp/dot76-storage.json').toBeTruthy();
-    sessionCookie = `ohis_next_session=${c!.value}`;
+    const c = state.cookies?.find((x) => x.name === 'ohis_next_session_cis');
+    expect(c?.value, 'thiếu cookie ohis_next_session_cis trong /tmp/dot76-storage.json').toBeTruthy();
+    sessionCookie = `ohis_next_session_cis=${c!.value}`;
   });
 
   test.use({ storageState: STORAGE_PATH });

@@ -6,7 +6,7 @@ import * as fs from 'node:fs';
  *   KHÔNG login lại.
  * - Ngược lại POST /api/auth/login (mật khẩu gốc qua env CIS_E2E_PASSWORD,
  *   BFF tự MD5 ở server; tài khoản demo 000000), lưu cookie
- *   ohis_next_session vào storageState. KHÔNG test sai mật khẩu, KHÔNG ghi
+ *   ohis_next_session_cis vào storageState. KHÔNG test sai mật khẩu, KHÔNG ghi
  *   mật khẩu/token vào file/log (chỉ cookie session vào /tmp, không commit).
  * Chạy qua config override /tmp/dot72-playwright.config.ts (globalSetup).
  */
@@ -18,7 +18,7 @@ export default async function globalSetup() {
     const state = JSON.parse(fs.readFileSync(STORAGE_PATH, 'utf-8')) as {
       cookies?: { name: string; value: string; expires?: number }[];
     };
-    const c = state.cookies?.find((x) => x.name === 'ohis_next_session');
+    const c = state.cookies?.find((x) => x.name === 'ohis_next_session_cis');
     if (c?.value && c.expires && c.expires * 1000 - Date.now() > 5 * 60 * 1000) {
       console.log('[dot-72 globalSetup] tái dùng storageState còn hạn, không login lại');
       return;
@@ -39,15 +39,15 @@ export default async function globalSetup() {
     throw new Error('Login BFF không trả userCode 000000 — DỪNG, không retry');
   }
   const setCookie = res.headers.get('set-cookie') ?? '';
-  const m = setCookie.match(/ohis_next_session=([^;]+)/);
-  if (!m?.[1]) throw new Error('Login 200 nhưng thiếu cookie ohis_next_session');
+  const m = setCookie.match(/ohis_next_session_cis=([^;]+)/);
+  if (!m?.[1]) throw new Error('Login 200 nhưng thiếu cookie ohis_next_session_cis');
   const expires = Math.floor(Date.now() / 1000) + 30 * 60;
   fs.writeFileSync(
     STORAGE_PATH,
     JSON.stringify({
       cookies: [
         {
-          name: 'ohis_next_session',
+          name: 'ohis_next_session_cis',
           value: m[1],
           domain: '127.0.0.1',
           path: '/',

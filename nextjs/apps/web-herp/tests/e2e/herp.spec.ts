@@ -130,9 +130,9 @@ test.describe('Herp — shell + trạng thái chặn (đã login)', () => {
   });
 
   test('/api/herp/stock khi đã login trả 503 BLOCKED-NO-API', async ({ page, context }) => {
-    const session = (await context.cookies()).find((c) => c.name === 'ohis_next_session');
+    const session = (await context.cookies()).find((c) => c.name === 'ohis_next_session_herp');
     const res = await page.request.get('/api/herp/stock?kf=K01', {
-      headers: { Cookie: `ohis_next_session=${session?.value ?? ''}` },
+      headers: { Cookie: `ohis_next_session_herp=${session?.value ?? ''}` },
     });
     expect(res.status()).toBe(503);
     const json = (await res.json()) as { kind: string };
@@ -140,9 +140,9 @@ test.describe('Herp — shell + trạng thái chặn (đã login)', () => {
   });
 
   test('/api/connection-status khi đã login trả 200, 4 endpoint JWT đều blocked', async ({ page, context }) => {
-    const session = (await context.cookies()).find((c) => c.name === 'ohis_next_session');
+    const session = (await context.cookies()).find((c) => c.name === 'ohis_next_session_herp');
     const res = await page.request.get('/api/connection-status', {
-      headers: { Cookie: `ohis_next_session=${session?.value ?? ''}` },
+      headers: { Cookie: `ohis_next_session_herp=${session?.value ?? ''}` },
     });
     expect(res.status()).toBe(200);
     const json = (await res.json()) as { ok: boolean; data: { blocked: boolean }[] };
