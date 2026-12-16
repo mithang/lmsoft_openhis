@@ -84,11 +84,17 @@ async function postSettEnvelope<T>(
   body: unknown,
   dataSchema: z.ZodType<T>,
 ): Promise<{ data: T; subMsg: string | null }> {
-  const res = await fetch(`${settApiUrl()}${path}`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
-  });
+  let res: Response;
+  try {
+    res = await fetch(`${settApiUrl()}${path}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+      signal: AbortSignal.timeout(30000),
+    });
+  } catch {
+    throw new SettApiError(0, 'Không kết nối được Sett.API (mất kết nối hoặc quá thời gian chờ), vui lòng thử lại');
+  }
   if (!res.ok) throw new SettApiError(res.status, `Sett.API trả HTTP ${res.status} ở ${path}`);
   const json = (await res.json()) as unknown;
   const env = SettResponseSchema.parse(json);
