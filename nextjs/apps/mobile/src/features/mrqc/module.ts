@@ -2,7 +2,7 @@
  * Shell module MRQC — Kiểm soát chất lượng hồ sơ (portal .NET 5220, MRQC.API 5320).
  * Trạng thái: SHELL — chỉ có mô tả + lý do chặn, chưa có dữ liệu nghiệp vụ thật.
  * Dữ liệu QC (danh sách hồ sơ chờ QC, chấm điểm, tin nhắn) cần token AuthCenter
- * (central API) hoặc DB MRQC nội bộ (MRQC Web 5220 đang shed).
+ * (MRQC.API 5320 parity dot-143); app mobile chưa có token riêng.
  * Riêng "Tra cứu thuốc" (cách dùng thuốc / dạng bào chế, AllowAnonymous) đã làm
  * được thật ở tab Tra cứu thuốc — không phải dữ liệu QC (xem web-mrqc README).
  * Không mock hồ sơ, không mock điểm QC.

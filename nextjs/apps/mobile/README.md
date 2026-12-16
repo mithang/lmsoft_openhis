@@ -62,17 +62,17 @@ chạy được app để verify bằng tay (dep chưa cài) — **không báo D
 
 ## Blocker
 
-1. **BLOCKED-JWT (chính):** mọi dữ liệu có phân quyền + nghiệp vụ 9 mô-đun cần
-   JWT BaseAPI / token AuthCenter. Cần user quyết credential app nội bộ +
-   chạy lại AuthCenter (8015/8016) + quyết auth mobile/F-API-01 (plan §7-Q4,
-   `GetTokenFromApi` thiếu Password). App **không** tự mint JWT, không đoán
-   credential, không nhúng client secret, không gọi trực tiếp DB.
-2. **BLOCKED-NO-API:** dữ liệu PDS/Herp/MRMS/OR nằm ở DB nội bộ, chỉ web .NET
-   đang shed đọc được, API riêng không có endpoint.
-3. **Dep chưa cài (vòng này):** `pnpm install` bị chặn theo lệnh LOCKFILE vì
-   agent Sett đang làm song song và cũng chạm `pnpm-lock.yaml` — git log hiện
-   **chưa có commit nào chứa "web-sett"**. Khi cài phải re-validate YAML parse
-   + đối chiếu toàn bộ importer với package.json.
+1. **BLOCKED-MOBILE-TOKEN (chính):** JWT web đã mở qua BFF máy chủ
+   (svc-nextjs + AuthCenter GetAppToken, AppId His.NextJS, từ 2026-12-13)
+   nhưng app mobile không giữ được secret dịch vụ và không có cookie phiên
+   SSO để gọi BFF. Cần quyết auth mobile/F-API-01: endpoint backend cấp
+   token ngắn hạn sau đăng nhập đã xác minh. App **không** tự mint JWT,
+   không đoán credential, không nhúng client secret, không gọi trực tiếp DB.
+2. **API parity đã có:** PDS/Herp/MRMS/OR (dot-146/150-153) và các cổng còn
+   lại đều đã có API riêng đang chạy; chặn của 9 mô-đun là token mobile ở
+   mục 1, không còn BLOCKED-NO-API.
+3. **Dep đã cài:** Jest/typecheck/expo export chạy được trong workspace
+   (dot-181 rà lại); EAS build vẫn chờ quyết §7-Q3.
 4. **Chưa EAS build** trong đợt này (theo nhiệm vụ). Cần quyết §7-Q3 (Android
    hay cả iOS, EAS Cloud hay tự build, tài khoản Expo + signing).
 

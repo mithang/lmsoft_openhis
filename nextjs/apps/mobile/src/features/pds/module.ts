@@ -1,8 +1,8 @@
 /**
  * Shell module PDS — Dược (portal .NET 5237, PDS.API 5337).
  * Trạng thái: SHELL — chỉ có mô tả + lý do chặn, chưa có dữ liệu nghiệp vụ thật.
- * Dữ liệu dược (tồn kho, nhập/xuất, phát thuốc) nằm ở DB PDS nội bộ / PDS.API,
- * cần JWT hoặc endpoint riêng — chưa mở (xem docs/limitations.md).
+ * PDS.API 5337 đã có endpoint parity (dot-150/151) nhưng cần token; app mobile
+ * chưa có token riêng (F-API-01).
  * Tra cứu cách dùng thuốc / dạng bào chế (AllowAnonymous) nằm ở tab "Tra cứu thuốc",
  * không phải module này. Không mock thuốc, không mock tồn kho.
  */
@@ -15,11 +15,11 @@ export const pdsModule: FeatureModule = {
   dotNetPort: 5237,
   apiPort: 5337,
   status: 'SHELL',
-  blockedKind: 'BLOCKED-NO-API',
+  blockedKind: 'BLOCKED-MOBILE-TOKEN',
   summary:
     'Nhập/xuất/tồn thuốc, phát thuốc cho bệnh nhân, kiểm kê — theo luồng dược chuẩn (nhập kho → cấp phát → tồn → kiểm kê).',
   unlock:
-    'Cần chạy lại PDS Web 5237 / PDS.API 5337 (quyết RAM/shed) hoặc thêm endpoint dược vào PDS.API; một số dữ liệu cần thêm JWT BaseAPI.',
+    'PDS.API 5337 đã có endpoint parity (dot-150/151); app mobile cần token riêng (quyết F-API-01) mới gọi được dữ liệu nghiệp vụ.',
   actions: [
     'Tra cứu tồn kho thuốc',
     'Nhập kho',

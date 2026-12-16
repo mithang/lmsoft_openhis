@@ -27,9 +27,9 @@ describe('BlockedBanner', () => {
       </GluestackUIProvider>,
     );
     expect(screen.getByTestId('blocked-banner')).toBeTruthy();
-    expect(screen.getByText('Chưa có JWT — cần quyền truy cập API')).toBeTruthy();
+    expect(screen.getByText('Chưa có token cho app mobile — JWT web chỉ cấp qua BFF máy chủ')).toBeTruthy();
     expect(screen.getByText('Danh sách hồ sơ chờ QC')).toBeTruthy();
     expect(screen.getByText('POST api/system/GetMenuList')).toBeTruthy();
-    expect(screen.getByText(/Mở khóa: Cần JWT BaseAPI/)).toBeTruthy();
+    expect(screen.getByText(/Mở khóa: Chờ quyết token mobile F-API-01/)).toBeTruthy();
   });
 });

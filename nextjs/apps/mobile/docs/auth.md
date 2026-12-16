@@ -59,3 +59,29 @@ Vì vậy:
   10000 + SecureStore lưu được + tabs mở được.
 - AppId mobile (mặc định `His.SSO`) có được chấp nhận cho luồng mobile không,
   hay cần AppId riêng đã đăng ký.
+
+## Phương án token mobile (dot-181 điều tra — chờ user quyết F-API-01, chưa tự chọn)
+
+Hiện trạng backend đã kiểm chứng trong code: `HIS.BaseAPI api/login` chỉ có
+`CheckPwd` (AllowAnonymous, không cấp token), `BuildLoginStatusOpr`,
+`GetUserInfo` (đều cần token sẵn). `GetAppToken` của AuthCenter là token
+ứng dụng-dịch vụ (cần secret của app gọi) — đúng cơ chế BFF web đang dùng
+phía máy chủ, không phù hợp nhúng vào client mobile.
+
+Phương án an toàn để user quyết (xếp theo khuyến nghị kỹ thuật):
+
+1. **Endpoint đổi đăng nhập lấy token ngắn hạn (khuyến nghị):** backend thêm
+   `POST api/login/MobileToken` — nhận account + MD5 password như CheckPwd,
+   xác minh xong cấp token ngắn hạn (15–30 phút) mang userId/organize/role
+   + refresh token xoay vòng lưu SecureStore, thu hồi được phía máy chủ.
+   App không giữ secret dịch vụ; token lộ chỉ ảnh hưởng 1 người dùng,
+   hết hạn nhanh. Cần quyết: thời hạn, refresh, thu hồi, AppId mobile riêng.
+2. **BFF mobile riêng phía máy chủ:** app gọi một BFF (như BFF web) giữ
+   credential dịch vụ; BFF xác minh đăng nhập rồi proxy API theo allowlist.
+   An toàn secret nhưng thêm hạ tầng vận hành + BFF phải tự quản phiên/
+   phân quyền từng người dùng, không mượn cookie SSO.
+3. **OAuth2/OIDC + PKCE qua SSO:** chuẩn nhất dài hạn nhưng SSO hiện tại
+   không có authorization server OIDC — dự án riêng, không phải vòng nhỏ.
+
+Không chấp nhận: nhúng secret svc-nextjs vào app, tự mint JWT ở client,
+gửi userId trần cho BFF (mạo danh), mượn token BFF web.

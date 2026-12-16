@@ -1,7 +1,7 @@
 /**
  * Shell module EMR — Bệnh án điện tử (portal .NET 5235, EMR.API 5335).
  * Trạng thái: SHELL — chỉ có mô tả + lý do chặn, chưa có dữ liệu nghiệp vụ thật.
- * Dữ liệu bệnh án cần JWT (central API) hoặc EMR Web 5235 đang shed.
+ * EMR.API 5335 đã có endpoint parity (dot-144/145) nhưng cần token mobile.
  * 8 template EMR là HARD-BAN trong toàn chương trình (giữ nguyên template,
  * không migrate) — module này không động tới template. Không mock bệnh án.
  */
