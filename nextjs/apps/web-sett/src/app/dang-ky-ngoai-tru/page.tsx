@@ -13,7 +13,7 @@ export default async function Page() {
       <p className="mt-1 text-sm text-slate-600">Danh sách đăng ký thật từ mz_gh qua Sett.API parity; đăng ký mới ghi mz_gh trạng thái chưa thu phí (ghzt=0), hủy đăng ký chuyển ghzt=2 như gốc.</p>
       <SettParityPanel sections={[
         { title: 'Danh sách đăng ký khám', action: 'OutpatientReg_SelectRegisterlist', autoLoad: true,
-          fields: [{ name: 'keyword', label: 'Từ khóa (tên/mzh/blh/kh)' }, { name: 'kssj', label: 'Từ ngày', type: 'date' }, { name: 'jssj', label: 'Đến ngày', type: 'date' }],
+          fields: [{ name: 'keyword', label: 'Từ khóa (tên/mzh/blh/kh)'}, { name: 'kssj', label: 'Từ ngày', type: 'date'}, { name: 'jssj', label: 'Đến ngày', type: 'date'}],
           columns: [
           { key: 'mzh', label: 'Số khám (mzh)' }, { key: 'xm', label: 'Họ tên' }, { key: 'blh', label: 'Số bệnh án' },
           { key: 'kh', label: 'Số thẻ' }, { key: 'ks', label: 'Khoa' }, { key: 'ys', label: 'Bác sĩ' },
@@ -26,7 +26,7 @@ export default async function Page() {
           columns: [{ key: 'patid', label: 'patid' }, { key: 'xm', label: 'Họ tên' }, { key: 'blh', label: 'Số bệnh án' }, { key: 'xb', label: 'Giới tính' }, { key: 'csny', label: 'Ngày sinh' }, { key: 'phone', label: 'Điện thoại' }] },
         { title: 'Đăng ký khám mới', action: 'OutpatientReg_Save', submitLabel: 'Đăng ký khám',
           confirm: 'Tạo đăng ký khám mới (chưa thu phí)?',
-          fields: [{ name: 'patid', label: 'patid bệnh nhân', type: 'number' }, { name: 'ks', label: 'Khoa khám (ks)' }, { name: 'ys', label: 'Bác sĩ (ys)' }, { name: 'kh', label: 'Số thẻ (kh)' }, { name: 'mjzbz', label: 'Loại khám (mjzbz)', defaultValue: '1' }],
+          fields: [{ name: 'patid', label: 'patid bệnh nhân', type: 'number' , required: true}, { name: 'ks', label: 'Khoa khám (ks)' , required: true}, { name: 'ys', label: 'Bác sĩ (ys)' , required: true}, { name: 'kh', label: 'Số thẻ (kh)' , required: true}, { name: 'mjzbz', label: 'Loại khám (mjzbz)', defaultValue: '1' , required: true}, { name: 'brxz', label: 'Tính chất chi phí (brxz)', required: true }],
           columns: [{ key: 'ghnm', label: 'ghnm' }, { key: 'mzh', label: 'Số khám (mzh)' }, { key: 'ghzt', label: 'Trạng thái' }] },
         { title: 'Lịch trực đăng ký', action: 'OutpatientReg_GetRegScheduleList',
           fields: [{ name: 'keyword', label: 'Từ khóa (bác sĩ/khoa)' }],

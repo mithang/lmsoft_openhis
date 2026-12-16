@@ -16,18 +16,19 @@ export function SapXepClient() {
         confirmText="Lưu xếp lịch này vào dữ liệu thật?"
         fields={[
           {name:'keyValue',label:'Id đơn (ApplyId)',required:true},
-          {name:'oproom',label:'Phòng mổ (tối đa 20 ký tự)'},
+          {name:'oproom',label:'Phòng mổ (tối đa 20 ký tự)',required:true},
           {name:'oporder',label:'Thứ tự mổ (tối đa 2 ký tự)'},
-          {name:'sssj',label:'Thời gian mổ',type:'datetime-local'},
+          {name:'sssj',label:'Thời gian mổ',type:'datetime-local',required:true},
           {name:'zlys1',label:'Mã phụ mổ 1'},{name:'zlys2',label:'Mã phụ mổ 2'},
           {name:'xhhs',label:'Mã y tá lưu động'},{name:'xshs',label:'Mã y tá rửa tay'},
-          {name:'AnesCode',label:'Mã gây mê'},
+          {name:'AnesCode',label:'Mã gây mê',required:true},
+          {name:'ysgh',label:'Mã bác sĩ mổ chính',required:true},{name:'isgl',label:'Cách ly (isgl)',required:true},
         ]}
         buildParams={(v) => ({ keyValue: v.keyValue, entity: {
           oproom: v.oproom || null, oporder: v.oporder || null,
           sssj: v.sssj ? v.sssj.replace('T',' ') + ':00' : null,
           zlys1: v.zlys1 || null, zlys2: v.zlys2 || null, xhhs: v.xhhs || null, xshs: v.xshs || null,
-          AnesCode: v.AnesCode || null,
+          AnesCode: v.AnesCode || null, ysgh: v.ysgh || null, isgl: v.isgl || null,
         } })} />
       <ActionForm title="Hủy xếp lịch (DeleteForm)" endpoint="/api/OpArrangement/DeleteForm" submitLabel="Hủy xếp lịch"
         confirmText="Hủy xếp lịch của đơn này?"

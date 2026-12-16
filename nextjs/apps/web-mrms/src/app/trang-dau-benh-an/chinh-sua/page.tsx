@@ -14,7 +14,7 @@ export default async function Page() {
       <ParityGrid endpoint="/api/MainRecord/GetFormJson" columns={[]} filters={[{"name": "keyValue", "label": "Id trang đầu"}, {"name": "zyh", "label": "Số nhập viện"}]} note="" />
       <ParityWriteForm title="Lưu thông tin cơ bản (SubmitPatBasic)" endpoint="/api/MainRecord/SubmitPatBasic"
         submitLabel="Lưu thông tin cơ bản"
-        fields={[{name:'keyValue',label:'Id trang đầu'},{name:'XM',label:'Họ tên'},{name:'BAH',label:'Số lưu trữ'},{name:'zyhArchive',label:'Số nhập viện'}]}
+        fields={[{name:'keyValue',label:'Id trang đầu'},{name:'XM',label:'Họ tên',required:true},{name:'BAH',label:'Số lưu trữ',required:true},{name:'zyhArchive',label:'Số nhập viện',required:true},{name:'RYTJ',label:'RYTJ',required:true},{name:'ZYCS',label:'ZYCS',required:true},{name:'XB',label:'XB',required:true},{name:'CSRQ',label:'CSRQ',required:true},{name:'NL',label:'NL',required:true},{name:'ZY',label:'ZY',required:true},{name:'SFZH',label:'SFZH',required:true},{name:'HY',label:'HY',required:true},{name:'HKDZ',label:'HKDZ',required:true},{name:'RYSJ',label:'RYSJ',required:true},{name:'CYSJ',label:'CYSJ',required:true},{name:'MZZD',label:'MZZD',required:true},{name:'MZZDDM',label:'MZZDDM',required:true}]}
         wrapKind="patbasic" />
     </Shell>
   );

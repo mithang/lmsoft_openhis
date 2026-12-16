@@ -211,19 +211,21 @@ export function DetailList({ data, title }: { data: Row | null; title?: string }
 }
 
 export function Field({
-  label, value, onChange, type = 'text', placeholder,
+  label, value, onChange, type = 'text', placeholder, required,
 }: {
   label: string;
   value: string;
   onChange: (v: string) => void;
   type?: string;
   placeholder?: string;
+  required?: boolean;
 }) {
   return (
     <label className="flex min-w-0 flex-col gap-1 text-sm text-slate-600">
-      {label}
+      {label}{required ? ' *' : ''}
       <input
         type={type}
+        required={required}
         className={inputCls}
         value={value}
         placeholder={placeholder}
@@ -238,17 +240,25 @@ export function Field({
  * sách trường `fields` khi thêm mới. Gửi entity đã gộp (giữ trường lồng).
  */
 export function EntityForm({
-  title, initial, fields, submitLabel, busy, onSubmit, onCancel,
+  title, initial, fields, requiredFields, ensureFields, submitLabel, busy, onSubmit, onCancel,
 }: {
   title: string;
   initial: Row;
   fields?: string[];
+  /** Trường bắt buộc gốc (dot-223): luôn hiện (kể cả lưới rỗng) + chặn trống. */
+  requiredFields?: string[];
+  /** Trường luôn hiện nhưng không bắt buộc (điều kiện/sub-form). */
+  ensureFields?: string[];
   submitLabel: string;
   busy: boolean;
   onSubmit: (entity: Row) => void;
   onCancel: () => void;
 }) {
-  const keys = fields ?? scalarEntries(initial).map(([k]) => k);
+  const baseKeys = fields ?? scalarEntries(initial).map(([k]) => k);
+  const canon = (k: string) => baseKeys.find((x) => x.toLowerCase() === k.toLowerCase()) ?? k;
+  const requiredKeys = (requiredFields ?? []).map(canon);
+  const keys = [...baseKeys, ...[...requiredKeys, ...(ensureFields ?? []).map(canon)].filter((k) => !baseKeys.includes(k))];
+  const [error, setError] = useState('');
   const [edits, setEdits] = useState<Record<string, string>>(() =>
     Object.fromEntries(keys.map((k) => [k, initial[k] == null ? '' : String(initial[k])])),
   );
@@ -257,6 +267,9 @@ export function EntityForm({
       className="mt-4 rounded border border-teal-200 bg-white p-4"
       onSubmit={(e) => {
         e.preventDefault();
+        const missing = requiredKeys.find((k) => !(edits[k] ?? '').trim());
+        if (missing) { setError(`Vui lòng nhập ${missing}`); return; }
+        setError('');
         onSubmit(applyEntityEdits(initial, edits));
       }}
     >
@@ -266,11 +279,13 @@ export function EntityForm({
           <Field
             key={k}
             label={k}
+            required={requiredKeys.includes(k)}
             value={edits[k] ?? ''}
             onChange={(v) => setEdits((s) => ({ ...s, [k]: v }))}
           />
         ))}
       </div>
+      {error ? <p role="alert" className="mt-3 rounded-md bg-red-50 px-3 py-2 text-sm text-red-800">{error}</p> : null}
       <div className="mt-4 flex flex-wrap gap-2">
         <button type="submit" className={btnCls} disabled={busy}>{submitLabel}</button>
         <button type="button" className={ghostCls} onClick={onCancel}>Hủy</button>

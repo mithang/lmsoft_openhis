@@ -111,7 +111,7 @@ export function NursingView({
         <EntityForm
           title={editing.keyValue ? 'Sửa phiếu điều dưỡng' : 'Thêm phiếu điều dưỡng'}
           initial={editing.entity}
-          fields={editing.keyValue ? undefined : sampleFields}
+          fields={editing.keyValue ? undefined : sampleFields} requiredFields={['zyh','xm','rq','sj']}
           submitLabel="Lưu phiếu (SubmitNursing)"
           busy={busy}
           onCancel={() => setEditing(null)}

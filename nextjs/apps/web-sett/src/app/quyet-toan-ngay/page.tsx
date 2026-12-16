@@ -23,7 +23,7 @@ export default async function Page() {
         { title: 'Quyết toán ngày nội trú', action: 'DaySettle_SaveInpatientDaySettle', submitLabel: 'Quyết toán nội trú', confirm: 'Chốt quyết toán ngày nội trú tới hiện tại?',
           columns: [{ key: 'Id', label: 'Id' }, { key: 'bcje', label: 'Số tiền' }, { key: 'jsCount', label: 'Số quyết toán' }] },
         { title: 'Hủy quyết toán ngày', action: 'DaySettle_CancleDaySettleInfo', submitLabel: 'Hủy', confirm: 'Hủy quyết toán ngày này?',
-          fields: [{ name: 'Id', label: 'Id quyết toán ngày' }],
+          fields: [{ name: 'Id', label: 'Id quyết toán ngày' , required: true}],
           columns: [{ key: 'Id', label: 'Id' }, { key: 'cancelled', label: 'Đã hủy' }] },
       ]} />
     </Shell>

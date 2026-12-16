@@ -27,14 +27,14 @@ export default async function Page() {
         confirmText: 'Phát thuốc cho khoa và trừ tồn kho?',
         fields: [
           { name: 'lybm', label: 'Khoa lĩnh (lybm)', required: true },
-          { name: 'fydh', label: 'Số phiếu phát (fydh)' }, { name: 'fyfs', label: 'Phương thức phát (fyfs)' },
+          { name: 'fydh', label: 'Số phiếu phát (fydh)', required: true }, { name: 'fyfs', label: 'Phương thức phát (fyfs)', required: true },
           { name: 'type', label: 'Loại phát (type)', type: 'number', defaultValue: '1' },
-          { name: 'XT_YP_LS_NBFYMXK', label: 'Chi tiết phát (XT_YP_LS_NBFYMXK JSON mảng)', type: 'json', required: true, placeholder: '[{"ypCode":"...","sl":1}]' },
+          { name: 'XT_YP_LS_NBFYMXK', label: 'Chi tiết phát (XT_YP_LS_NBFYMXK JSON mảng)', type: 'json', required: true, placeholder: '[{"ypCode":"...","slsl":1,"bbmzhyz":1}]' },
         ] }} />
       <StockActionPanel config={{ title: 'Cấp phát theo chứng từ (SubmitDeliveryToDepartment)', endpoint: '/api/OutOrInStored/SubmitDeliveryToDepartment',
         confirmText: 'Ghi cấp phát cho khoa theo DjInfoDTO?',
         fields: [ { name: 'yfbmCode', label: 'Kho hiện tại (yfbmCode)', type: 'select', required: true, defaultValue: '00000020', options: [{ value: '00000018', label: 'Nhà thuốc Y học cổ truyền' }, { value: '00000019', label: 'Nhà thuốc Tây y' }, { value: '00000020', label: 'Kho thuốc Tây y' }, { value: '00000021', label: 'Kho thuốc Y học cổ truyền' }] },
-          { name: 'djInfoDTO', label: 'Chứng từ (djInfoDTO JSON)', type: 'json', required: true, placeholder: '{"djh":"...","djlx":2,"mxList":[]}' },
+          { name: 'djInfoDTO', label: 'Chứng từ (djInfoDTO JSON)', type: 'json', required: true, placeholder: '{"djh":"...","djlx":2,"fyfs":"...","rkbm":"...","ckbm":"...","mx":[{"ypdm":"...","sl":1,"ph":"...","pc":"...","ckzhyz":1,"rkzhyz":1}]}' },
         ] }} />
       <StockActionPanel config={{ title: 'Xuất kho theo phiếu lĩnh (SubmitApplyOutStock)', endpoint: '/api/Bill/SubmitApplyOutStock',
         confirmText: 'Xuất kho theo phiếu lĩnh đã chọn?',

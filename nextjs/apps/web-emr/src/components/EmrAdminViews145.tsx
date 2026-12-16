@@ -108,6 +108,7 @@ export function StructureView() {
           title={editing.detail ? 'Chi tiết yếu tố cấu trúc' : 'Yếu tố cấu trúc bệnh án'}
           initial={editing.entity}
           fields={editing.keyValue ? undefined : sampleFieldsOf(editing.detail ? detailRows : treeRows)}
+          requiredFields={editing.detail ? ['Table_Column_Code','Table_Colunn_Name','Table_Column_Type','Table_Column_No','Element_Name','Sybz','Element_ID','Element_Type','Px'] : ['Table_EngLish_Name','Table_Name','Regex']}
           submitLabel={editing.detail ? 'Lưu chi tiết (SubmitElementDetail)' : 'Lưu yếu tố (SubmitElement)'}
           busy={busy}
           onCancel={() => setEditing(null)}
@@ -138,6 +139,7 @@ export function StructureAddView() {
         title="Thêm yếu tố cấu trúc bệnh án"
         initial={{}}
         fields={sampleFieldsOf(rows) ?? ['Id', 'ysmc', 'ysbm', 'parentId', 'px', 'zt', 'remark']}
+        requiredFields={['Table_EngLish_Name','Table_Name','Regex']}
         submitLabel="Thêm yếu tố (SubmitElement)"
         busy={busy}
         onCancel={() => setFormKey((k) => k + 1)}
@@ -208,7 +210,7 @@ export function RulesView() {
         )} />
       {editing && (
         <EntityForm title="Quy tắc bệnh án" initial={editing}
-          fields={['bllx', 'rulesType', 'rulesDay', 'remark', 'px', 'id', 'czlx']}
+          fields={['bllx', 'rulesType', 'rulesDay', 'remark', 'px', 'id', 'czlx']} requiredFields={['bllx','rulesType','rulesDay','remark']}
           submitLabel="Lưu quy tắc (SubmitRule)" busy={busy}
           onCancel={() => setEditing(null)}
           onSubmit={(entity) => {
@@ -301,7 +303,7 @@ export function BlctglView({ mode }: { mode: 'main' | 'xem' | 'chan-doan' | 'hie
       )}
       {editing && (
         <EntityForm title="Mục danh mục quản lý bệnh án" initial={editing.entity}
-          fields={editing.keyValue ? undefined : sampleFieldsOf(treeRows)}
+          fields={editing.keyValue ? undefined : sampleFieldsOf(treeRows)} requiredFields={['mc']} ensureFields={['ctnr','mlmc']}
           submitLabel="Lưu mục (SubmitBlctgl)" busy={busy}
           onCancel={() => setEditing(null)}
           onSubmit={(entity) => {

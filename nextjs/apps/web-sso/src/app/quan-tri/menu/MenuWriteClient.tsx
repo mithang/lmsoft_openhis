@@ -115,7 +115,7 @@ export function MenuWriteClient() {
           <input data-testid="menu-icon" className={inputCls} value={form.icon} onChange={(e) => set('icon', e.target.value)} placeholder="fa fa-laptop" />
         </label>
         <label className={labelCls}>Target
-          <input data-testid="menu-target" className={inputCls} value={form.target} onChange={(e) => set('target', e.target.value)} placeholder="expand / iframe..." />
+          <input data-testid="menu-target" className={inputCls} required value={form.target} onChange={(e) => set('target', e.target.value)} placeholder="expand / iframe..." />
         </label>
         <label className={labelCls}>Thứ tự (px)
           <input data-testid="menu-px" type="number" className={inputCls} value={form.px} onChange={(e) => set('px', e.target.value)} />

@@ -14,13 +14,13 @@ export function LichMoDangKyClient() {
           {name:'sq_zyh',label:'Số nhập viện (sq_zyh)',required:true},
           {name:'ssdm',label:'Mã phẫu thuật (ssdm)',required:true},
           {name:'ssmcn',label:'Tên phẫu thuật (ssmcn)',required:true},
-          {name:'sssj',label:'Thời gian mổ dự kiến',type:'datetime-local'},
+          {name:'sssj',label:'Thời gian mổ dự kiến',type:'datetime-local',required:true},
           {name:'ssbw',label:'Vị trí mổ (ssbw)'},
           {name:'AnesCode',label:'Mã gây mê (AnesCode)'},
-          {name:'ysgh',label:'Mã bác sĩ mổ (ysgh)'},
-          {name:'ysxm',label:'Tên bác sĩ mổ (ysxm)'},
+          {name:'ysgh',label:'Mã bác sĩ mổ (ysgh)',required:true},
+          {name:'ysxm',label:'Tên bác sĩ mổ (ysxm)',required:true},
           {name:'mzys',label:'Mã bác sĩ gây mê (mzys)'},
-          {name:'isgl',label:'Cách ly (isgl)'},
+          {name:'isgl',label:'Cách ly (isgl)',required:true},
           {name:'keyValue',label:'Số đơn khi sửa (để trống khi tạo mới)'},
         ]}
         buildParams={(v) => ({ keyValue: v.keyValue || null, datas: null, entity: {

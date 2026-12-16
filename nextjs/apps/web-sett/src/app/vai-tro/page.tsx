@@ -13,7 +13,7 @@ export default async function Page() {
       <p className="mt-1 text-sm text-slate-600">SysRole gốc: vai trò thật (Sys_Role Base) đọc/thêm/sửa/xóa mềm, guard Administrator + đang gán user thì không xóa. Gán quyền chi tiết ở cổng SSO.</p>
       <SettParityPanel sections={[
         { title: 'Danh sách vai trò', action: 'SysRole_GetGridJson', autoLoad: true,
-          fields: [{ name: 'keyword', label: 'Từ khóa (tên/mã vai trò)' }],
+          fields: [{ name: 'keyword', label: 'Từ khóa (tên/mã vai trò)'}],
           columns: [{ key: 'Name', label: 'Tên vai trò' }, { key: 'Code', label: 'Mã' }, { key: 'Description', label: 'Mô tả' }, { key: 'soUser', label: 'Số user' }, { key: 'soQuyen', label: 'Số quyền' }], rowAction: { label: 'Xóa vai trò', action: 'SysRole_DeleteForm', paramKey: 'Id', rowKey: 'Id', confirm: 'Xóa mềm vai trò này?' } },
         { title: 'Thêm vai trò', action: 'SysRole_SubmitForm',
           fields: [{ name: 'Name', label: 'Tên vai trò', required: true }, { name: 'Code', label: 'Mã vai trò', required: true }, { name: 'Description', label: 'Mô tả' }],
@@ -26,7 +26,7 @@ export default async function Page() {
           fields: [{ name: 'account', label: 'Tài khoản', required: true }],
           columns: [{ key: 'roleName', label: 'Vai trò' }, { key: 'roleCode', label: 'Mã' }, { key: 'RoleId', label: 'RoleId' }] },
         { title: 'Gán/gỡ vai trò (submitRoleUser)', action: 'Role_submitRoleUser',
-          fields: [{ name: 'account', label: 'Tài khoản', required: true }, { name: 'roleId', label: 'RoleId/mã vai trò', required: true }, { name: 'mode', label: 'Chế độ (trống=gán, remove=gỡ)' }],
+          fields: [{ name: 'account', label: 'Tài khoản', required: true }, { name: 'roleId', label: 'RoleId/mã vai trò', required: true }, { name: 'mode', label: 'Chế độ (trống=gán, remove=gỡ)' , required: true}],
           columns: [{ key: 'account', label: 'Tài khoản' }, { key: 'roleId', label: 'RoleId' }], submitLabel: 'Thực hiện', confirm: 'Gán/gỡ vai trò này?' },
       ]} />
     </Shell>
