@@ -47,6 +47,8 @@ export interface BaseCrudConfig {
   /** Action đọc 1 bản ghi khi sửa (keyValue=id); thiếu thì lấy từ dòng. */
   formAction?: string;
   submitAction?: string;
+  /** Action gốc nhận tham số phẳng (không bọc entity): Project_InsertMl, Consult_CreateNormalConsult. */
+  flatSubmit?: boolean;
   deleteAction?: string;
   rowActions?: BaseRowAction[];
   toolbarActions?: BaseRowAction[];
@@ -243,6 +245,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
     try {
       const data = await bffPost(config.submitAction, {
         ...(editingId ? { keyValue: editingId } : {}),
+        ...(config.flatSubmit ? entity : {}),
         entity,
       });
       setNotice(ackMessage(data));

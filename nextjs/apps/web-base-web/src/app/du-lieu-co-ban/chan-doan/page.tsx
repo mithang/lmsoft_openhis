@@ -39,7 +39,7 @@ export default async function ChanDoanPage() {
       <div className="mt-4">
         <DiagnoseLookup />
       </div>
-      <BaseCrudClient config={{ title: "Quản trị chẩn đoán", description: "Đọc/ghi thật qua BaseController (SysDiagnosis) trên HOSP.API, đúng action gốc .NET Base. Phần đọc phía trên giữ nguyên.", listAction: 'SysDiagnosis_GetGridJson', idField: 'zdId', fields: [{ name: 'zdCode', label: 'Mã chẩn đoán' }, { name: 'zdmc', label: 'Tên chẩn đoán' }, { name: 'icd10', label: 'ICD-10' }, { name: 'py', label: 'Mã vần' }, { name: 'wb', label: 'Mã ngũ bút' }, { name: 'px', label: 'Thứ tự' }, { name: 'zt', label: 'Trạng thái' }], formAction: 'SysDiagnosis_GetFormJson', submitAction: 'SysDiagnosis_SubmitForm' }} />
+      <BaseCrudClient config={{ title: "Quản trị chẩn đoán", description: "Đọc/ghi thật qua BaseController (SysDiagnosis) trên HOSP.API, đúng action gốc .NET Base. Phần đọc phía trên giữ nguyên.", listAction: 'SysDiagnosis_GetGridJson', idField: 'zdId', fields: [{ name: 'zdCode', label: 'Mã chẩn đoán' , required: true}, { name: 'zdmc', label: 'Tên chẩn đoán' , required: true}, { name: 'icd10', label: 'ICD-10' }, { name: 'py', label: 'Mã vần' , required: true}, { name: 'wb', label: 'Mã ngũ bút' }, { name: 'px', label: 'Thứ tự' }, { name: 'zt', label: 'Trạng thái' }], formAction: 'SysDiagnosis_GetFormJson', submitAction: 'SysDiagnosis_SubmitForm' }} />
     </Shell>
   );
 }
