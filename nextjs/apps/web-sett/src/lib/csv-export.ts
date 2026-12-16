@@ -363,7 +363,10 @@ export function dischargeEntriesToSection(entries: DischargeEntry[]): CsvSection
  */
 export function genericRowsToSection(title: string, rows: Record<string, unknown>[]): CsvSection {
   const keys: string[] = [];
-  for (const r of rows) for (const k of Object.keys(r)) if (!keys.includes(k)) keys.push(k);
+  for (const r of rows)
+    for (const k of Object.keys(r))
+      // dot-190: không bao giờ xuất cột cấm dù API lỡ trả về.
+      if (!keys.includes(k) && !/pwd|password|token|secret/i.test(k)) keys.push(k);
   return {
     title,
     headers: keys,

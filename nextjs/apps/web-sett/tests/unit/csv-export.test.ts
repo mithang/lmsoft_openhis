@@ -187,4 +187,12 @@ describe('csv-export.ts — xuất CSV (tính năng #28)', () => {
       ['2410120860004', 'Người Khác', '', 'Khoa Noi'],
     ]);
   });
+
+  it('genericRowsToSection: không xuất cột cấm pwd/token/secret (dot-190)', () => {
+    const section = genericRowsToSection('X', [
+      { mzh: '1', UserPwd: 'x', accessToken: 'y', AppSecret: 'z', password: 'p' },
+    ]);
+    expect(section.headers).toEqual(['mzh']);
+    expect(section.rows).toEqual([['1']]);
+  });
 });
