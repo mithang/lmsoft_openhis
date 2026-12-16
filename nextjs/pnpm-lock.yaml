@@ -31,10 +31,10 @@ importers:
         version: 15.1.1(expo-font@58.0.12(expo@58.0.26)(react-native@0.89.0(@babel/core@7.29.19)(@react-native/metro-config@0.89.0(@babel/core@7.29.19))(@types/react@19.3.3)(react@19.3.1))(react@19.3.1))(react-native@0.89.0(@babel/core@7.29.19)(@react-native/metro-config@0.89.0(@babel/core@7.29.19))(@types/react@19.3.3)(react@19.3.1))(react@19.3.1)
       '@gluestack-ui/config':
         specifier: ^1.1.20
-        version: 1.1.20(@gluestack-style/react@1.0.57)(@gluestack-ui/themed@1.1.73(vjgsvg2pdscp5hhrmnmwuqmofe))
+        version: 1.1.20(@gluestack-style/react@1.0.57)(@gluestack-ui/themed@1.1.73(qyofhpcosm7lppx4tboumquzvm))
       '@gluestack-ui/themed':
         specifier: ^1.1.73
-        version: 1.1.73(vjgsvg2pdscp5hhrmnmwuqmofe)
+        version: 1.1.73(qyofhpcosm7lppx4tboumquzvm)
       '@his-next/api-client':
         specifier: workspace:*
         version: link:../../packages/api-client
@@ -145,14 +145,14 @@ importers:
         specifier: ^6.1.1
         version: 6.1.1
       next:
-        specifier: 15.5.4
-        version: 15.5.4(@playwright/test@1.55.0)(babel-plugin-react-compiler@1.0.0)(react-dom@19.2.0(react@19.2.0))(react@19.2.0)
+        specifier: 15.5.31
+        version: 15.5.31(@playwright/test@1.55.0)(babel-plugin-react-compiler@1.0.0)(react-dom@19.2.9(react@19.2.9))(react@19.2.9)
       react:
-        specifier: 19.2.0
-        version: 19.2.0
+        specifier: 19.2.9
+        version: 19.2.9
       react-dom:
-        specifier: 19.2.0
-        version: 19.2.0(react@19.2.0)
+        specifier: 19.2.9
+        version: 19.2.9(react@19.2.9)
       zod:
         specifier: ^3.24.1
         version: 3.25.76
@@ -206,14 +206,14 @@ importers:
         specifier: ^6.1.1
         version: 6.1.1
       next:
-        specifier: 15.5.4
-        version: 15.5.4(@playwright/test@1.55.0)(babel-plugin-react-compiler@1.0.0)(react-dom@19.2.0(react@19.2.0))(react@19.2.0)
+        specifier: 15.5.31
+        version: 15.5.31(@playwright/test@1.55.0)(babel-plugin-react-compiler@1.0.0)(react-dom@19.2.9(react@19.2.9))(react@19.2.9)
       react:
-        specifier: 19.2.0
-        version: 19.2.0
+        specifier: 19.2.9
+        version: 19.2.9
       react-dom:
-        specifier: 19.2.0
-        version: 19.2.0(react@19.2.0)
+        specifier: 19.2.9
+        version: 19.2.9(react@19.2.9)
       zod:
         specifier: ^3.24.1
         version: 3.25.76
@@ -267,14 +267,14 @@ importers:
         specifier: ^6.1.1
         version: 6.1.1
       next:
-        specifier: 15.5.4
-        version: 15.5.4(@playwright/test@1.55.0)(babel-plugin-react-compiler@1.0.0)(react-dom@19.2.0(react@19.2.0))(react@19.2.0)
+        specifier: 15.5.31
+        version: 15.5.31(@playwright/test@1.55.0)(babel-plugin-react-compiler@1.0.0)(react-dom@19.2.9(react@19.2.9))(react@19.2.9)
       react:
-        specifier: 19.2.0
-        version: 19.2.0
+        specifier: 19.2.9
+        version: 19.2.9
       react-dom:
-        specifier: 19.2.0
-        version: 19.2.0(react@19.2.0)
+        specifier: 19.2.9
+        version: 19.2.9(react@19.2.9)
       zod:
         specifier: ^3.24.1
         version: 3.25.76
@@ -328,14 +328,14 @@ importers:
         specifier: ^6.1.1
         version: 6.1.1
       next:
-        specifier: 15.5.4
-        version: 15.5.4(@playwright/test@1.55.0)(babel-plugin-react-compiler@1.0.0)(react-dom@19.2.0(react@19.2.0))(react@19.2.0)
+        specifier: 15.5.31
+        version: 15.5.31(@playwright/test@1.55.0)(babel-plugin-react-compiler@1.0.0)(react-dom@19.2.9(react@19.2.9))(react@19.2.9)
       react:
-        specifier: 19.2.0
-        version: 19.2.0
+        specifier: 19.2.9
+        version: 19.2.9
       react-dom:
-        specifier: 19.2.0
-        version: 19.2.0(react@19.2.0)
+        specifier: 19.2.9
+        version: 19.2.9(react@19.2.9)
       zod:
         specifier: ^3.24.1
         version: 3.25.76
@@ -389,14 +389,14 @@ importers:
         specifier: ^6.1.1
         version: 6.1.1
       next:
-        specifier: 15.5.4
-        version: 15.5.4(@playwright/test@1.55.0)(babel-plugin-react-compiler@1.0.0)(react-dom@19.2.0(react@19.2.0))(react@19.2.0)
+        specifier: 15.5.31
+        version: 15.5.31(@playwright/test@1.55.0)(babel-plugin-react-compiler@1.0.0)(react-dom@19.2.9(react@19.2.9))(react@19.2.9)
       react:
-        specifier: 19.2.0
-        version: 19.2.0
+        specifier: 19.2.9
+        version: 19.2.9
       react-dom:
-        specifier: 19.2.0
-        version: 19.2.0(react@19.2.0)
+        specifier: 19.2.9
+        version: 19.2.9(react@19.2.9)
       zod:
         specifier: ^3.24.1
         version: 3.25.76
@@ -450,14 +450,14 @@ importers:
         specifier: ^6.1.1
         version: 6.1.1
       next:
-        specifier: 15.5.4
-        version: 15.5.4(@playwright/test@1.55.0)(babel-plugin-react-compiler@1.0.0)(react-dom@19.2.0(react@19.2.0))(react@19.2.0)
+        specifier: 15.5.31
+        version: 15.5.31(@playwright/test@1.55.0)(babel-plugin-react-compiler@1.0.0)(react-dom@19.2.9(react@19.2.9))(react@19.2.9)
       react:
-        specifier: 19.2.0
-        version: 19.2.0
+        specifier: 19.2.9
+        version: 19.2.9
       react-dom:
-        specifier: 19.2.0
-        version: 19.2.0(react@19.2.0)
+        specifier: 19.2.9
+        version: 19.2.9(react@19.2.9)
       zod:
         specifier: ^3.24.1
         version: 3.25.76
@@ -511,14 +511,14 @@ importers:
         specifier: ^6.1.1
         version: 6.1.1
       next:
-        specifier: 15.5.4
-        version: 15.5.4(@playwright/test@1.55.0)(babel-plugin-react-compiler@1.0.0)(react-dom@19.2.0(react@19.2.0))(react@19.2.0)
+        specifier: 15.5.31
+        version: 15.5.31(@playwright/test@1.55.0)(babel-plugin-react-compiler@1.0.0)(react-dom@19.2.9(react@19.2.9))(react@19.2.9)
       react:
-        specifier: 19.2.0
-        version: 19.2.0
+        specifier: 19.2.9
+        version: 19.2.9
       react-dom:
-        specifier: 19.2.0
-        version: 19.2.0(react@19.2.0)
+        specifier: 19.2.9
+        version: 19.2.9(react@19.2.9)
       zod:
         specifier: ^3.24.1
         version: 3.25.76
@@ -572,14 +572,14 @@ importers:
         specifier: ^6.1.1
         version: 6.1.1
       next:
-        specifier: 15.5.4
-        version: 15.5.4(@playwright/test@1.55.0)(babel-plugin-react-compiler@1.0.0)(react-dom@19.2.0(react@19.2.0))(react@19.2.0)
+        specifier: 15.5.31
+        version: 15.5.31(@playwright/test@1.55.0)(babel-plugin-react-compiler@1.0.0)(react-dom@19.2.9(react@19.2.9))(react@19.2.9)
       react:
-        specifier: 19.2.0
-        version: 19.2.0
+        specifier: 19.2.9
+        version: 19.2.9
       react-dom:
-        specifier: 19.2.0
-        version: 19.2.0(react@19.2.0)
+        specifier: 19.2.9
+        version: 19.2.9(react@19.2.9)
       zod:
         specifier: ^3.24.1
         version: 3.25.76
@@ -633,14 +633,14 @@ importers:
         specifier: ^6.1.1
         version: 6.1.1
       next:
-        specifier: 15.5.4
-        version: 15.5.4(@playwright/test@1.55.0)(babel-plugin-react-compiler@1.0.0)(react-dom@19.2.0(react@19.2.0))(react@19.2.0)
+        specifier: 15.5.31
+        version: 15.5.31(@playwright/test@1.55.0)(babel-plugin-react-compiler@1.0.0)(react-dom@19.2.9(react@19.2.9))(react@19.2.9)
       react:
-        specifier: 19.2.0
-        version: 19.2.0
+        specifier: 19.2.9
+        version: 19.2.9
       react-dom:
-        specifier: 19.2.0
-        version: 19.2.0(react@19.2.0)
+        specifier: 19.2.9
+        version: 19.2.9(react@19.2.9)
       zod:
         specifier: ^3.24.1
         version: 3.25.76
@@ -691,14 +691,14 @@ importers:
         specifier: workspace:*
         version: link:../../packages/ui-web
       next:
-        specifier: 15.5.4
-        version: 15.5.4(@playwright/test@1.55.0)(babel-plugin-react-compiler@1.0.0)(react-dom@19.2.0(react@19.2.0))(react@19.2.0)
+        specifier: 15.5.31
+        version: 15.5.31(@playwright/test@1.55.0)(babel-plugin-react-compiler@1.0.0)(react-dom@19.2.9(react@19.2.9))(react@19.2.9)
       react:
-        specifier: 19.2.0
-        version: 19.2.0
+        specifier: 19.2.9
+        version: 19.2.9
       react-dom:
-        specifier: 19.2.0
-        version: 19.2.0(react@19.2.0)
+        specifier: 19.2.9
+        version: 19.2.9(react@19.2.9)
       zod:
         specifier: ^3.24.1
         version: 3.25.76
@@ -749,14 +749,14 @@ importers:
         specifier: ^6.1.1
         version: 6.1.1
       next:
-        specifier: 15.5.4
-        version: 15.5.4(@playwright/test@1.55.0)(babel-plugin-react-compiler@1.0.0)(react-dom@19.2.0(react@19.2.0))(react@19.2.0)
+        specifier: 15.5.31
+        version: 15.5.31(@playwright/test@1.55.0)(babel-plugin-react-compiler@1.0.0)(react-dom@19.2.9(react@19.2.9))(react@19.2.9)
       react:
-        specifier: 19.2.0
-        version: 19.2.0
+        specifier: 19.2.9
+        version: 19.2.9
       react-dom:
-        specifier: 19.2.0
-        version: 19.2.0(react@19.2.0)
+        specifier: 19.2.9
+        version: 19.2.9(react@19.2.9)
       zod:
         specifier: ^3.24.1
         version: 3.25.76
@@ -813,14 +813,14 @@ importers:
         specifier: ^6.1.1
         version: 6.1.1
       next:
-        specifier: 15.5.4
-        version: 15.5.4(@playwright/test@1.55.0)(babel-plugin-react-compiler@1.0.0)(react-dom@19.2.0(react@19.2.0))(react@19.2.0)
+        specifier: 15.5.31
+        version: 15.5.31(@playwright/test@1.55.0)(babel-plugin-react-compiler@1.0.0)(react-dom@19.2.9(react@19.2.9))(react@19.2.9)
       react:
-        specifier: 19.2.0
-        version: 19.2.0
+        specifier: 19.2.9
+        version: 19.2.9
       react-dom:
-        specifier: 19.2.0
-        version: 19.2.0(react@19.2.0)
+        specifier: 19.2.9
+        version: 19.2.9(react@19.2.9)
       zod:
         specifier: ^3.24.1
         version: 3.25.76
@@ -904,10 +904,10 @@ importers:
     dependencies:
       '@gluestack-ui/config':
         specifier: ^1.1.20
-        version: 1.1.20(@gluestack-style/react@1.0.57)(@gluestack-ui/themed@1.1.73(vjgsvg2pdscp5hhrmnmwuqmofe))
+        version: 1.1.20(@gluestack-style/react@1.0.57)(@gluestack-ui/themed@1.1.73(qyofhpcosm7lppx4tboumquzvm))
       '@gluestack-ui/themed':
         specifier: ^1.1.73
-        version: 1.1.73(vjgsvg2pdscp5hhrmnmwuqmofe)
+        version: 1.1.73(qyofhpcosm7lppx4tboumquzvm)
       '@his-next/design-tokens':
         specifier: workspace:*
         version: link:../design-tokens
@@ -2476,53 +2476,53 @@ packages:
       react:
         optional: true
 
-  '@next/env@15.5.4':
-    resolution: {integrity: sha512-27SQhYp5QryzIT5uO8hq99C69eLQ7qkzkDPsk3N+GuS2XgOgoYEeOav7Pf8Tn4drECOVDsDg8oj+/DVy8qQL2A==}
+  '@next/env@15.5.31':
+    resolution: {integrity: sha512-hsEUOqY3FtKt1HmWTk5EI2yZxpRRhd+wEAC6GFIX1wvXEN5hoR/EHG4htj/9dM00GTsdzRe64p1vzjUXQFKCTg==}
 
-  '@next/swc-darwin-arm64@15.5.4':
-    resolution: {integrity: sha512-nopqz+Ov6uvorej8ndRX6HlxCYWCO3AHLfKK2TYvxoSB2scETOcfm/HSS3piPqc3A+MUgyHoqE6je4wnkjfrOA==}
+  '@next/swc-darwin-arm64@15.5.31':
+    resolution: {integrity: sha512-k8mDTxMWneSLCAsiUk9a+2pFjkKyAScZsrQLftMrwK5+7NU0NkjnCs7EdWJRIM5QbVMhTuJDpBTzAweVq6M46w==}
     engines: {node: '>= 10'}
     cpu: [arm64]
     os: [darwin]
 
-  '@next/swc-darwin-x64@15.5.4':
-    resolution: {integrity: sha512-QOTCFq8b09ghfjRJKfb68kU9k2K+2wsC4A67psOiMn849K9ZXgCSRQr0oVHfmKnoqCbEmQWG1f2h1T2vtJJ9mA==}
+  '@next/swc-darwin-x64@15.5.31':
+    resolution: {integrity: sha512-HPNzVgWb9Nnxw3jCi6RVgLxRf1qo2PjN/2w03mYo3Kb4kja0jXlU3H8zplcBvlx62ocpvvg6Flzg4882qvgx7g==}
     engines: {node: '>= 10'}
     cpu: [x64]
     os: [darwin]
 
-  '@next/swc-linux-arm64-gnu@15.5.4':
-    resolution: {integrity: sha512-eRD5zkts6jS3VfE/J0Kt1VxdFqTnMc3QgO5lFE5GKN3KDI/uUpSyK3CjQHmfEkYR4wCOl0R0XrsjpxfWEA++XA==}
+  '@next/swc-linux-arm64-gnu@15.5.31':
+    resolution: {integrity: sha512-c1QK8A6Y+BBaW6lqs++AIXK65QFA/Ii5qYSGqAstFOUp38FPPBnTvluxujJxpzDT23r+n2R1ak9k04D6o6T8Eg==}
     engines: {node: '>= 10'}
     cpu: [arm64]
     os: [linux]
 
-  '@next/swc-linux-arm64-musl@15.5.4':
-    resolution: {integrity: sha512-TOK7iTxmXFc45UrtKqWdZ1shfxuL4tnVAOuuJK4S88rX3oyVV4ZkLjtMT85wQkfBrOOvU55aLty+MV8xmcJR8A==}
+  '@next/swc-linux-arm64-musl@15.5.31':
+    resolution: {integrity: sha512-aGpkqoe9NZynTlyOz2S+eBgZbOdjXhpeUDv37qsWBHtPZi8BU+0DF0AgBas8GFLPn2W9e4Q0CiD7jfUj9BWLog==}
     engines: {node: '>= 10'}
     cpu: [arm64]
     os: [linux]
 
-  '@next/swc-linux-x64-gnu@15.5.4':
-    resolution: {integrity: sha512-7HKolaj+481FSW/5lL0BcTkA4Ueam9SPYWyN/ib/WGAFZf0DGAN8frNpNZYFHtM4ZstrHZS3LY3vrwlIQfsiMA==}
+  '@next/swc-linux-x64-gnu@15.5.31':
+    resolution: {integrity: sha512-UelPWWwNzlc/Fr28euJEyulz+QeI05HTWJAtOIWXjOhDf1L2tigl1wqx/pVZzoZJVArJeaE70610BIszWphoPA==}
     engines: {node: '>= 10'}
     cpu: [x64]
     os: [linux]
 
-  '@next/swc-linux-x64-musl@15.5.4':
-    resolution: {integrity: sha512-nlQQ6nfgN0nCO/KuyEUwwOdwQIGjOs4WNMjEUtpIQJPR2NUfmGpW2wkJln1d4nJ7oUzd1g4GivH5GoEPBgfsdw==}
+  '@next/swc-linux-x64-musl@15.5.31':
+    resolution: {integrity: sha512-+57M5zQJBoRIH01QAvIeOLYCl64PAfUiwjr2pXe7AHNUJX9lF2NBOGtgk8oFeGsYM23hOqACh22X12yF6sUcQA==}
     engines: {node: '>= 10'}
     cpu: [x64]
     os: [linux]
 
-  '@next/swc-win32-arm64-msvc@15.5.4':
-    resolution: {integrity: sha512-PcR2bN7FlM32XM6eumklmyWLLbu2vs+D7nJX8OAIoWy69Kef8mfiN4e8TUv2KohprwifdpFKPzIP1njuCjD0YA==}
+  '@next/swc-win32-arm64-msvc@15.5.31':
+    resolution: {integrity: sha512-A4Cebig0L36mIJU0aquODNWHonnQ5W6fZUrBFjhtuMNicbjdUmdvuCJFbVDk4bDBFW1u8uq1hcR9IpkBugEBGQ==}
     engines: {node: '>= 10'}
     cpu: [arm64]
     os: [win32]
 
-  '@next/swc-win32-x64-msvc@15.5.4':
-    resolution: {integrity: sha512-1ur2tSHZj8Px/KMAthmuI9FMp/YFusMMGoRNJaRZMOlSkgvLjzosSdQI0cJAKogdHl3qXUQKL9MGaYvKwA7DXg==}
+  '@next/swc-win32-x64-msvc@15.5.31':
+    resolution: {integrity: sha512-v9NrsZ8TP9a+KlX1NyluTzU6e5AjEfo0X0iYyIYvI84hCAalY6GZNSrfEtJetapTha+dyH2iWq2X9Z3NurdIJQ==}
     engines: {node: '>= 10'}
     cpu: [x64]
     os: [win32]
@@ -5650,10 +5650,9 @@ packages:
     resolution: {integrity: sha512-NMPBRMJgiQHjbd8phG3Vebdx4kZ1H121rbl5IkMqeOsahptB9BKo/d7oJ3zTXqTgagn2bWlNSXkh0QUGM31RYg==}
     engines: {node: '>=18'}
 
-  next@15.5.4:
-    resolution: {integrity: sha512-xH4Yjhb82sFYQfY3vbkJfgSDgXvBB6a8xPs9i35k6oZJRoQRihZH+4s9Yo2qsWpzBmZ3lPXaJ2KPXLfkvW4LnA==}
+  next@15.5.31:
+    resolution: {integrity: sha512-6YuF0bLfhmoIze5zgJT7QRinfQbbk46BoaX9OQncksfuWaAQ5biM1IwQV8GLBwXugdZdFuyVS8UxMy5bzfBZOg==}
     engines: {node: ^18.18.0 || ^19.8.0 || >= 20.0.0}
-    deprecated: This version has a security vulnerability. Please upgrade to a patched version. See https://nextjs.org/blog/CVE-2025-66478 for more details.
     hasBin: true
     peerDependencies:
       '@opentelemetry/api': ^1.1.0
@@ -6009,10 +6008,10 @@ packages:
   react-devtools-core@6.1.5:
     resolution: {integrity: sha512-ePrwPfxAnB+7hgnEr8vpKxL9cmnp7F322t8oqcPshbIQQhDKgFDW4tjhF2wjVbdXF9O/nyuy3sQWd9JGpiLPvA==}
 
-  react-dom@19.2.0:
-    resolution: {integrity: sha512-UlbRu4cAiGaIewkPyiRGJk0imDN2T3JjieT6spoL2UeSf5od4n5LB/mQ4ejmxhCFT1tYe8IvaFulzynWovsEFQ==}
+  react-dom@19.2.9:
+    resolution: {integrity: sha512-YceU74W21fXEHszKBLj16MY0CmvpFKOs60iVrIyW/cCgOPsZJNaB6GVJEtIUqt6AG6EjzKLui5lPRrxAeS328Q==}
     peerDependencies:
-      react: ^19.2.0
+      react: ^19.2.9
 
   react-dom@19.3.1:
     resolution: {integrity: sha512-Y0bARz53lhEC1NMCASs0/j+faB/zqt3R8hpvg1e8+61ZVJ4UL0UdC4cBbXfZMcIuhrfgeILTLe+ZeBCavQPtKQ==}
@@ -6150,6 +6149,10 @@ packages:
 
   react@19.2.0:
     resolution: {integrity: sha512-tmbWg6W31tQLeB5cdIBOicJDJRR2KzXsV7uSK9iNfLWQ5bIZfxuPEHp7M8wiHyHnn0DD1i7w3Zmin0FtkrwoCQ==}
+    engines: {node: '>=0.10.0'}
+
+  react@19.2.9:
+    resolution: {integrity: sha512-RuLdAokXv3sRmZa2/N8QH0KmTBIgDKC+buRUikGqow31+mGSGidLCX2o4XFq8OV+xBFWfhM9DVgTq1PPHADH4w==}
     engines: {node: '>=0.10.0'}
 
   react@19.3.1:
@@ -8106,10 +8109,10 @@ snapshots:
     dependencies:
       '@gluestack-style/react': 1.0.57
 
-  '@gluestack-style/legend-motion-animation-driver@1.0.3(@gluestack-style/react@1.0.57)(@legendapp/motion@2.5.3(muh5qtjeqrssnchvq4sgqpkxfe))':
-    dependencies:
+  ? '@gluestack-style/legend-motion-animation-driver@1.0.3(@gluestack-style/react@1.0.57)(@legendapp/motion@2.5.3(nativewind@4.2.7(react-native-reanimated@4.8.1(react-native-worklets@0.14.1(@babel/core@7.29.19)(@react-native/metro-config@0.89.0(@babel/core@7.29.19))(react-native@0.89.0(@babel/core@7.29.19)(@react-native/metro-config@0.89.0(@babel/core@7.29.19))(@types/react@19.3.3)(react@19.3.1))(react@19.3.1))(react-native@0.89.0(@babel/core@7.29.19)(@react-native/metro-config@0.89.0(@babel/core@7.29.19))(@types/react@19.3.3)(react@19.3.1))(react@19.3.1))(react-native-svg@15.16.2(react-native@0.89.0(@babel/core@7.29.19)(@react-native/metro-config@0.89.0(@babel/core@7.29.19))(@types/react@19.3.3)(react@19.3.1))(react@19.3.1))(react-native@0.89.0(@babel/core@7.29.19)(@react-native/metro-config@0.89.0(@babel/core@7.29.19))(@types/react@19.3.3)(react@19.3.1))(react@19.3.1)(tailwindcss@3.4.19))(react-native@0.89.0(@babel/core@7.29.19)(@react-native/metro-config@0.89.0(@babel/core@7.29.19))(@types/react@19.3.3)(react@19.3.1))(react@19.3.1))'
+  : dependencies:
       '@gluestack-style/react': 1.0.57
-      '@legendapp/motion': 2.5.3(muh5qtjeqrssnchvq4sgqpkxfe)
+      '@legendapp/motion': 2.5.3(nativewind@4.2.7(react-native-reanimated@4.8.1(react-native-worklets@0.14.1(@babel/core@7.29.19)(@react-native/metro-config@0.89.0(@babel/core@7.29.19))(react-native@0.89.0(@babel/core@7.29.19)(@react-native/metro-config@0.89.0(@babel/core@7.29.19))(@types/react@19.3.3)(react@19.3.1))(react@19.3.1))(react-native@0.89.0(@babel/core@7.29.19)(@react-native/metro-config@0.89.0(@babel/core@7.29.19))(@types/react@19.3.3)(react@19.3.1))(react@19.3.1))(react-native-svg@15.16.2(react-native@0.89.0(@babel/core@7.29.19)(@react-native/metro-config@0.89.0(@babel/core@7.29.19))(@types/react@19.3.3)(react@19.3.1))(react@19.3.1))(react-native@0.89.0(@babel/core@7.29.19)(@react-native/metro-config@0.89.0(@babel/core@7.29.19))(@types/react@19.3.3)(react@19.3.1))(react@19.3.1)(tailwindcss@3.4.19))(react-native@0.89.0(@babel/core@7.29.19)(@react-native/metro-config@0.89.0(@babel/core@7.29.19))(@types/react@19.3.3)(react@19.3.1))(react@19.3.1)
 
   '@gluestack-style/react@1.0.57':
     dependencies:
@@ -8201,10 +8204,10 @@ snapshots:
       - '@types/react'
       - react-native
 
-  '@gluestack-ui/config@1.1.20(@gluestack-style/react@1.0.57)(@gluestack-ui/themed@1.1.73(vjgsvg2pdscp5hhrmnmwuqmofe))':
+  '@gluestack-ui/config@1.1.20(@gluestack-style/react@1.0.57)(@gluestack-ui/themed@1.1.73(qyofhpcosm7lppx4tboumquzvm))':
     dependencies:
       '@gluestack-style/react': 1.0.57
-      '@gluestack-ui/themed': 1.1.73(vjgsvg2pdscp5hhrmnmwuqmofe)
+      '@gluestack-ui/themed': 1.1.73(qyofhpcosm7lppx4tboumquzvm)
 
   '@gluestack-ui/divider@0.1.10(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
@@ -8470,11 +8473,11 @@ snapshots:
       - '@types/react'
       - react-native
 
-  '@gluestack-ui/themed@1.1.73(vjgsvg2pdscp5hhrmnmwuqmofe)':
+  '@gluestack-ui/themed@1.1.73(qyofhpcosm7lppx4tboumquzvm)':
     dependencies:
       '@expo/html-elements': 58.0.3(react-native-web@0.21.4(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-native@0.89.0(@babel/core@7.29.19)(@react-native/metro-config@0.89.0(@babel/core@7.29.19))(@types/react@19.3.3)(react@19.3.1))(react@19.3.1)
       '@gluestack-style/animation-resolver': 1.0.4(@gluestack-style/react@1.0.57)
-      '@gluestack-style/legend-motion-animation-driver': 1.0.3(@gluestack-style/react@1.0.57)(@legendapp/motion@2.5.3(muh5qtjeqrssnchvq4sgqpkxfe))
+      '@gluestack-style/legend-motion-animation-driver': 1.0.3(@gluestack-style/react@1.0.57)(@legendapp/motion@2.5.3(nativewind@4.2.7(react-native-reanimated@4.8.1(react-native-worklets@0.14.1(@babel/core@7.29.19)(@react-native/metro-config@0.89.0(@babel/core@7.29.19))(react-native@0.89.0(@babel/core@7.29.19)(@react-native/metro-config@0.89.0(@babel/core@7.29.19))(@types/react@19.3.3)(react@19.3.1))(react@19.3.1))(react-native@0.89.0(@babel/core@7.29.19)(@react-native/metro-config@0.89.0(@babel/core@7.29.19))(@types/react@19.3.3)(react@19.3.1))(react@19.3.1))(react-native-svg@15.16.2(react-native@0.89.0(@babel/core@7.29.19)(@react-native/metro-config@0.89.0(@babel/core@7.29.19))(@types/react@19.3.3)(react@19.3.1))(react@19.3.1))(react-native@0.89.0(@babel/core@7.29.19)(@react-native/metro-config@0.89.0(@babel/core@7.29.19))(@types/react@19.3.3)(react@19.3.1))(react@19.3.1)(tailwindcss@3.4.19))(react-native@0.89.0(@babel/core@7.29.19)(@react-native/metro-config@0.89.0(@babel/core@7.29.19))(@types/react@19.3.3)(react@19.3.1))(react@19.3.1))
       '@gluestack-style/react': 1.0.57
       '@gluestack-ui/accordion': 1.0.14(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react-native@0.89.0(@babel/core@7.29.19)(@react-native/metro-config@0.89.0(@babel/core@7.29.19))(@types/react@19.3.3)(react@19.3.1))(react@19.3.1)
       '@gluestack-ui/actionsheet': 0.2.53(@react-spectrum/provider@3.11.1(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react-native@0.89.0(@babel/core@7.29.19)(@react-native/metro-config@0.89.0(@babel/core@7.29.19))(@types/react@19.3.3)(react@19.3.1))(react@19.3.1)
@@ -8506,7 +8509,7 @@ snapshots:
       '@gluestack-ui/textarea': 0.1.25(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react-native@0.89.0(@babel/core@7.29.19)(@react-native/metro-config@0.89.0(@babel/core@7.29.19))(@types/react@19.3.3)(react@19.3.1))(react@19.3.1)
       '@gluestack-ui/toast': 1.0.9(@react-spectrum/provider@3.11.1(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react-native@0.89.0(@babel/core@7.29.19)(@react-native/metro-config@0.89.0(@babel/core@7.29.19))(@types/react@19.3.3)(react@19.3.1))(react@19.3.1)
       '@gluestack-ui/tooltip': 0.1.44(@react-spectrum/provider@3.11.1(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react-native@0.89.0(@babel/core@7.29.19)(@react-native/metro-config@0.89.0(@babel/core@7.29.19))(@types/react@19.3.3)(react@19.3.1))(react@19.3.1)
-      '@legendapp/motion': 2.5.3(muh5qtjeqrssnchvq4sgqpkxfe)
+      '@legendapp/motion': 2.5.3(nativewind@4.2.7(react-native-reanimated@4.8.1(react-native-worklets@0.14.1(@babel/core@7.29.19)(@react-native/metro-config@0.89.0(@babel/core@7.29.19))(react-native@0.89.0(@babel/core@7.29.19)(@react-native/metro-config@0.89.0(@babel/core@7.29.19))(@types/react@19.3.3)(react@19.3.1))(react@19.3.1))(react-native@0.89.0(@babel/core@7.29.19)(@react-native/metro-config@0.89.0(@babel/core@7.29.19))(@types/react@19.3.3)(react@19.3.1))(react@19.3.1))(react-native-svg@15.16.2(react-native@0.89.0(@babel/core@7.29.19)(@react-native/metro-config@0.89.0(@babel/core@7.29.19))(@types/react@19.3.3)(react@19.3.1))(react@19.3.1))(react-native@0.89.0(@babel/core@7.29.19)(@react-native/metro-config@0.89.0(@babel/core@7.29.19))(@types/react@19.3.3)(react@19.3.1))(react@19.3.1)(tailwindcss@3.4.19))(react-native@0.89.0(@babel/core@7.29.19)(@react-native/metro-config@0.89.0(@babel/core@7.29.19))(@types/react@19.3.3)(react@19.3.1))(react@19.3.1)
       '@types/react-native': 0.73.0(@babel/core@7.29.19)(@react-native/metro-config@0.89.0(@babel/core@7.29.19))(@types/react@19.3.3)(react@19.3.1)
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
@@ -8990,7 +8993,7 @@ snapshots:
       '@jridgewell/resolve-uri': 3.1.3
       '@jridgewell/sourcemap-codec': 1.6.0
 
-  '@legendapp/motion@2.5.3(muh5qtjeqrssnchvq4sgqpkxfe)':
+  '@legendapp/motion@2.5.3(nativewind@4.2.7(react-native-reanimated@4.8.1(react-native-worklets@0.14.1(@babel/core@7.29.19)(@react-native/metro-config@0.89.0(@babel/core@7.29.19))(react-native@0.89.0(@babel/core@7.29.19)(@react-native/metro-config@0.89.0(@babel/core@7.29.19))(@types/react@19.3.3)(react@19.3.1))(react@19.3.1))(react-native@0.89.0(@babel/core@7.29.19)(@react-native/metro-config@0.89.0(@babel/core@7.29.19))(@types/react@19.3.3)(react@19.3.1))(react@19.3.1))(react-native-svg@15.16.2(react-native@0.89.0(@babel/core@7.29.19)(@react-native/metro-config@0.89.0(@babel/core@7.29.19))(@types/react@19.3.3)(react@19.3.1))(react@19.3.1))(react-native@0.89.0(@babel/core@7.29.19)(@react-native/metro-config@0.89.0(@babel/core@7.29.19))(@types/react@19.3.3)(react@19.3.1))(react@19.3.1)(tailwindcss@3.4.19))(react-native@0.89.0(@babel/core@7.29.19)(@react-native/metro-config@0.89.0(@babel/core@7.29.19))(@types/react@19.3.3)(react@19.3.1))(react@19.3.1)':
     dependencies:
       '@legendapp/tools': 2.0.1(react@19.3.1)
       nativewind: 4.2.7(react-native-reanimated@4.8.1(react-native-worklets@0.14.1(@babel/core@7.29.19)(@react-native/metro-config@0.89.0(@babel/core@7.29.19))(react-native@0.89.0(@babel/core@7.29.19)(@react-native/metro-config@0.89.0(@babel/core@7.29.19))(@types/react@19.3.3)(react@19.3.1))(react@19.3.1))(react-native@0.89.0(@babel/core@7.29.19)(@react-native/metro-config@0.89.0(@babel/core@7.29.19))(@types/react@19.3.3)(react@19.3.1))(react@19.3.1))(react-native-safe-area-context@5.11.1(react-native@0.89.0(@babel/core@7.29.19)(@react-native/metro-config@0.89.0(@babel/core@7.29.19))(@types/react@19.3.3)(react@19.3.1))(react@19.3.1))(react-native-svg@15.16.2(react-native@0.89.0(@babel/core@7.29.19)(@react-native/metro-config@0.89.0(@babel/core@7.29.19))(@types/react@19.3.3)(react@19.3.1))(react@19.3.1))(react-native@0.89.0(@babel/core@7.29.19)(@react-native/metro-config@0.89.0(@babel/core@7.29.19))(@types/react@19.3.3)(react@19.3.1))(react@19.3.1)(tailwindcss@3.4.19)
@@ -9001,30 +9004,30 @@ snapshots:
     optionalDependencies:
       react: 19.3.1
 
-  '@next/env@15.5.4': {}
+  '@next/env@15.5.31': {}
 
-  '@next/swc-darwin-arm64@15.5.4':
+  '@next/swc-darwin-arm64@15.5.31':
     optional: true
 
-  '@next/swc-darwin-x64@15.5.4':
+  '@next/swc-darwin-x64@15.5.31':
     optional: true
 
-  '@next/swc-linux-arm64-gnu@15.5.4':
+  '@next/swc-linux-arm64-gnu@15.5.31':
     optional: true
 
-  '@next/swc-linux-arm64-musl@15.5.4':
+  '@next/swc-linux-arm64-musl@15.5.31':
     optional: true
 
-  '@next/swc-linux-x64-gnu@15.5.4':
+  '@next/swc-linux-x64-gnu@15.5.31':
     optional: true
 
-  '@next/swc-linux-x64-musl@15.5.4':
+  '@next/swc-linux-x64-musl@15.5.31':
     optional: true
 
-  '@next/swc-win32-arm64-msvc@15.5.4':
+  '@next/swc-win32-arm64-msvc@15.5.31':
     optional: true
 
-  '@next/swc-win32-x64-msvc@15.5.4':
+  '@next/swc-win32-x64-msvc@15.5.31':
     optional: true
 
   '@nodelib/fs.scandir@2.1.5':
@@ -9742,9 +9745,7 @@ snapshots:
       metro-config: 0.88.2
     transitivePeerDependencies:
       - '@babel/core'
-      - bufferutil
       - supports-color
-      - utf-8-validate
 
   '@react-native/normalize-colors@0.74.89': {}
 
@@ -12818,24 +12819,24 @@ snapshots:
     dependencies:
       content-type: 2.1.0
 
-  next@15.5.4(@playwright/test@1.55.0)(babel-plugin-react-compiler@1.0.0)(react-dom@19.2.0(react@19.2.0))(react@19.2.0):
+  next@15.5.31(@playwright/test@1.55.0)(babel-plugin-react-compiler@1.0.0)(react-dom@19.2.9(react@19.2.9))(react@19.2.9):
     dependencies:
-      '@next/env': 15.5.4
+      '@next/env': 15.5.31
       '@swc/helpers': 0.5.15
       caniuse-lite: 1.0.30001832
       postcss: 8.4.31
-      react: 19.2.0
-      react-dom: 19.2.0(react@19.2.0)
-      styled-jsx: 5.1.6(react@19.2.0)
+      react: 19.2.9
+      react-dom: 19.2.9(react@19.2.9)
+      styled-jsx: 5.1.6(react@19.2.9)
     optionalDependencies:
-      '@next/swc-darwin-arm64': 15.5.4
-      '@next/swc-darwin-x64': 15.5.4
-      '@next/swc-linux-arm64-gnu': 15.5.4
-      '@next/swc-linux-arm64-musl': 15.5.4
-      '@next/swc-linux-x64-gnu': 15.5.4
-      '@next/swc-linux-x64-musl': 15.5.4
-      '@next/swc-win32-arm64-msvc': 15.5.4
-      '@next/swc-win32-x64-msvc': 15.5.4
+      '@next/swc-darwin-arm64': 15.5.31
+      '@next/swc-darwin-x64': 15.5.31
+      '@next/swc-linux-arm64-gnu': 15.5.31
+      '@next/swc-linux-arm64-musl': 15.5.31
+      '@next/swc-linux-x64-gnu': 15.5.31
+      '@next/swc-linux-x64-musl': 15.5.31
+      '@next/swc-win32-arm64-msvc': 15.5.31
+      '@next/swc-win32-x64-msvc': 15.5.31
       '@playwright/test': 1.55.0
       babel-plugin-react-compiler: 1.0.0
       sharp: 0.34.5
@@ -13170,9 +13171,9 @@ snapshots:
       - bufferutil
       - utf-8-validate
 
-  react-dom@19.2.0(react@19.2.0):
+  react-dom@19.2.9(react@19.2.9):
     dependencies:
-      react: 19.2.0
+      react: 19.2.9
       scheduler: 0.27.0
 
   react-dom@19.3.1(react@19.3.1):
@@ -13370,6 +13371,8 @@ snapshots:
       react-dom: 19.3.1(react@19.3.1)
 
   react@19.2.0: {}
+
+  react@19.2.9: {}
 
   react@19.3.1: {}
 
@@ -13697,10 +13700,10 @@ snapshots:
 
   structured-headers@0.4.1: {}
 
-  styled-jsx@5.1.6(react@19.2.0):
+  styled-jsx@5.1.6(react@19.2.9):
     dependencies:
       client-only: 0.0.1
-      react: 19.2.0
+      react: 19.2.9
 
   styleq@0.1.3: {}
 
