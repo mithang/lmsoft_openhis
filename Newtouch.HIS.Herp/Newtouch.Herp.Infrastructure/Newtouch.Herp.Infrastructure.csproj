@@ -10,7 +10,7 @@
 
   <ItemGroup>
     <PackageReference Include="SqlSugarCore" Version="5.1.4.100" />
-    <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
+    <PackageReference Include="Newtonsoft.Json" Version="13.0.4" />
     <!-- ReceiptNoManage needs GBK bytes for the pinyin-initial receipt prefix;
          Linux .NET has no GBK codec without this package (already in NuGet cache). -->
     <PackageReference Include="System.Text.Encoding.CodePages" Version="6.0.0" />
