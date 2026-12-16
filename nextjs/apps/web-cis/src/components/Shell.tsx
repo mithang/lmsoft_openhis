@@ -111,6 +111,7 @@ export function Shell({ userCode, children }: { userCode: string; children: Reac
               <Link
                 key={item.href}
                 href={item.href}
+                prefetch={false}
                 aria-current={active ? 'page' : undefined}
                 className={`min-h-[44px] shrink-0 rounded-md px-3 py-2 text-sm font-medium ${active ? 'bg-teal-700 text-white' : 'text-slate-800 hover:bg-slate-100'}`}
               >

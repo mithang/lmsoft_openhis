@@ -18,6 +18,7 @@ interface MenuPayload {
   total: number;
   appId: string;
   organizeId: string | null;
+  organizeName?: string | null;
 }
 
 export function RealMenu() {
@@ -52,7 +53,7 @@ export function RealMenu() {
             Tổng {payload.total} mục · AppId {payload.appId} · tên mục giữ nguyên dữ liệu gốc (chưa có dấu)
           </p>
           <p data-testid="org-status" className="mt-2 break-words rounded-md bg-slate-100 px-2 py-2 text-xs text-slate-700">
-            Tổ chức hiện tại: {payload.organizeId ? `${payload.organizeId.slice(0, 8)}…` : '—'} — demo chỉ có
+            Tổ chức hiện tại: {payload.organizeName ?? (payload.organizeId ? `${payload.organizeId.slice(0, 8)}…` : '—')} — demo chỉ có
             1 tổ chức (không có tổ chức con), nên không hiển thị bộ chọn tổ chức giả.
           </p>
           <p data-testid="admin-menu-note" className="mt-2 break-words rounded-md bg-amber-50 px-2 py-2 text-xs text-amber-900">

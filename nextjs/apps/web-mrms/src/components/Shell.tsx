@@ -47,6 +47,7 @@ interface RealMenu {
   nodes: MenuNode[];
   total: number;
   organizeId: string | null;
+  organizeName: string | null;
 }
 
 export function Shell({ userCode, children }: { userCode: string; children: ReactNode }) {
@@ -64,7 +65,7 @@ export function Shell({ userCode, children }: { userCode: string; children: Reac
         }
         const j = (await r.json()) as {
           ok?: boolean;
-          data?: { nodes?: unknown[]; total?: number; organization?: { organizeId?: string | null } };
+          data?: { nodes?: unknown[]; total?: number; organization?: { organizeId?: string | null; organizeName?: string | null } };
         };
         if (alive && j?.ok && Array.isArray(j?.data?.nodes)) {
           const nodes = j.data.nodes.map(normalizeMenuNode);
@@ -72,6 +73,7 @@ export function Shell({ userCode, children }: { userCode: string; children: Reac
             nodes,
             total: j.data.total ?? nodes.length,
             organizeId: j.data.organization?.organizeId ?? null,
+            organizeName: j.data.organization?.organizeName ?? null,
           });
         } else if (alive) {
           setMenuFailed(true);
@@ -105,7 +107,7 @@ export function Shell({ userCode, children }: { userCode: string; children: Reac
             </div>
             <div className="mx-2 mb-2 rounded-md bg-slate-50 px-3 py-2 text-xs leading-relaxed text-slate-700" data-testid="org-status">
               <p className="font-semibold">Tổ chức hiện tại</p>
-              <p className="break-all">{realMenu.organizeId ?? '—'}</p>
+              <p className="break-words">{realMenu.organizeName ?? realMenu.organizeId ?? '—'}</p>
               <p>Chỉ có 1 tổ chức trên bản demo (không có tổ chức con).</p>
             </div>
             <nav
@@ -168,6 +170,7 @@ export function Shell({ userCode, children }: { userCode: string; children: Reac
                   <Link
                     key={item.href}
                     href={item.href}
+                    prefetch={false}
                     aria-current={active ? 'page' : undefined}
                     className={`min-h-[44px] shrink-0 rounded-md px-3 py-2 text-sm font-medium ${active ? 'bg-teal-700 text-white' : 'text-slate-800 hover:bg-slate-100'}`}
                   >
