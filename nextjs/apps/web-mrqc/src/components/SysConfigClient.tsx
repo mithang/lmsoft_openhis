@@ -6,6 +6,7 @@
  * đảo ngược bằng ghi lại giá trị cũ). DB demo 0 dòng → danh sách rỗng là đúng.
  */
 import { useCallback, useEffect, useState } from 'react';
+import { formatCellValue } from '@his-next/i18n';
 
 interface SysConfigRow {
   Code?: string | null;
@@ -73,7 +74,7 @@ export function SysConfigClient() {
                 <td className="max-w-[240px] break-words px-3 py-2">{row.Value ?? ''}</td>
                 <td className="break-words px-3 py-2">{row.Memo ?? ''}</td>
                 <td className="break-words px-3 py-2">{row.LastModifierCode ?? ''}</td>
-                <td className="break-words px-3 py-2">{row.LastModifyTime ?? ''}</td>
+                <td className="break-words px-3 py-2">{formatCellValue(row.LastModifyTime ?? '', 'lastModifyTime')}</td>
               </tr>
             ))}
             {!rows.length && !loading ? (
