@@ -89,15 +89,15 @@ export default async function DashboardPage({ searchParams }: PageProps) {
   const blockedCount = gated.filter((g) => g.status === 'rejected').length;
 
   const qcModules: { href: string; name: string; desc: string; status: string }[] = [
-    { href: '/trang-dau-benh-an', name: 'Trang đầu bệnh án', desc: 'Lưu trữ hồ sơ: danh sách trang đầu, thông tin bệnh nhân, chẩn đoán, phẫu thuật, phí — lưu trữ / hủy lưu trữ.', status: 'BLOCKED-NO-API' },
-    { href: '/nhan-ho-so', name: 'Ký nhận bệnh án', desc: 'Mượn / trả hồ sơ: danh sách chờ ký nhận, cây văn bản, xem trước, khóa / mở khóa bệnh án.', status: 'BLOCKED-NO-API' },
-    { href: '/trang-dau-benh-an/tra-cuu-xuat-vien', name: 'Tra cứu BN xuất viện', desc: 'Danh sách bệnh nhân đã xuất viện theo EMR (trang đầu bệnh án EMR).', status: 'BLOCKED-NO-API' },
-    { href: '/danh-muc/khoa', name: 'Danh mục khoa', desc: 'Danh mục khoa/phòng HIS thật (chỉ đọc); đối chiếu khoa lưu trữ MrDept nội bộ chưa mở.', status: 'READY-READONLY' },
-    { href: '/danh-muc/phi', name: 'Danh mục phí', desc: 'Danh mục phí/giá dịch vụ HIS thật (chỉ đọc); phí trang đầu MrFee nội bộ + chi tiết phí chưa mở.', status: 'READY-READONLY' },
-    { href: '/bao-cao/noi-tru', name: 'Báo cáo nội trú', desc: 'Thống kê nằm viện, chuyển viện theo khoa / khu vực, sắp xếp, tóm tắt bệnh án.', status: 'BLOCKED-NO-API' },
-    { href: '/bao-cao/tu-vong', name: 'Sổ đăng ký tử vong', desc: 'Báo cáo tử vong qua report server (nhúng iframe).', status: 'BLOCKED-NO-API' },
-    { href: '/bao-cao/lich-su-benh-nhan', name: 'Lịch sử bệnh nhân', desc: 'Lịch sử nội trú / ngoại trú / phẫu thuật của bệnh nhân.', status: 'BLOCKED-NO-API' },
-    { href: '/he-thong/nguoi-dung', name: 'Người dùng', desc: 'Người dùng hệ thống, vai trò, thông tin cá nhân (trang tương đương trên cổng SSO).', status: 'BLOCKED-JWT' },
+    { href: '/trang-dau-benh-an', name: 'Trang đầu bệnh án', desc: 'Lưu trữ hồ sơ: danh sách trang đầu, thông tin bệnh nhân, chẩn đoán, phẫu thuật, phí — lưu trữ / hủy lưu trữ.', status: 'READY' },
+    { href: '/nhan-ho-so', name: 'Ký nhận bệnh án', desc: 'Mượn / trả hồ sơ: danh sách chờ ký nhận, cây văn bản, xem trước, khóa / mở khóa bệnh án.', status: 'READY' },
+    { href: '/trang-dau-benh-an/tra-cuu-xuat-vien', name: 'Tra cứu BN xuất viện', desc: 'Danh sách bệnh nhân đã xuất viện theo EMR (trang đầu bệnh án EMR).', status: 'READY' },
+    { href: '/danh-muc/khoa', name: 'Danh mục khoa', desc: 'Danh mục khoa lưu trữ MrDept thật, thêm/sửa/xóa qua MRMS.API.', status: 'READY-READONLY' },
+    { href: '/danh-muc/phi', name: 'Danh mục phí', desc: 'Danh mục phí trang đầu MrFee thật, thêm/sửa/xóa qua MRMS.API.', status: 'READY-READONLY' },
+    { href: '/bao-cao/noi-tru', name: 'Báo cáo nội trú', desc: 'Thống kê nằm viện, chuyển viện theo khoa / khu vực, sắp xếp, tóm tắt bệnh án.', status: 'READY' },
+    { href: '/bao-cao/tu-vong', name: 'Sổ đăng ký tử vong', desc: 'Thống kê tử vong từ dữ liệu gốc qua ReportStats (mẫu in report server chưa có).', status: 'READY' },
+    { href: '/bao-cao/lich-su-benh-nhan', name: 'Lịch sử bệnh nhân', desc: 'Lịch sử nội trú / ngoại trú / phẫu thuật của bệnh nhân.', status: 'READY' },
+    { href: '/he-thong/nguoi-dung', name: 'Người dùng', desc: 'Người dùng hệ thống, vai trò, thông tin cá nhân (trang tương đương trên cổng SSO).', status: 'READY' },
   ];
 
   return (

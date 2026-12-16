@@ -114,7 +114,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
       ) : null}
 
       <section aria-label="Cổng chọn ứng dụng" className="mb-6">
-        <AppCard title="Chọn ứng dụng để mở" subtitle="Danh sách theo cấu hình AppAPIHost/AppAPIHostName trong appsettings SSO .NET. Trạng thái sống probe bằng HTTP GET lúc tải trang. Mở ứng dụng đích bằng token (UALogin) đang BLOCKED-JWT — mỗi portal đích sẽ yêu cầu đăng nhập lại ở SSO .NET 5208.">
+        <AppCard title="Chọn ứng dụng để mở" subtitle="Danh sách theo cấu hình AppAPIHost/AppAPIHostName trong appsettings SSO .NET. Trạng thái sống probe bằng HTTP GET lúc tải trang. Mở ứng dụng đích bằng token (UALogin) đã nối 11/11 cổng Next.js — đăng nhập một lần ở SSO, vào portal đích không phải đăng nhập lại.">
           <ul className="divide-y divide-slate-100">
             {PORTALS.map((p) => {
               const probe = probes.find((x) => x.appId === p.appId);

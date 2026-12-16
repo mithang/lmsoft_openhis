@@ -30,8 +30,8 @@ export default async function AboutPage() {
       <section aria-label="Lưu ý về dữ liệu" className="mt-4 rounded-md border border-slate-200 bg-white p-4">
         <h2 className="text-lg font-semibold text-slate-900">Lưu ý về dữ liệu</h2>
         <p className="mt-2 text-sm text-slate-700">
-          Trang này là trang tĩnh, không hiển thị số liệu quản trị. Các danh sách quản trị cần JWT BaseAPI
-          (chưa nối token dịch vụ ở trang này) hoặc endpoint API mới — xem từng trang để biết trạng thái chặn thật.
+          Trang này là trang tĩnh, không hiển thị số liệu quản trị. Các danh sách quản trị đã nối thật
+          qua HOSP.API parity và JWT dịch vụ His.NextJS — xem từng trang để biết trạng thái chặn thật còn lại.
         </p>
       </section>
     </Shell>

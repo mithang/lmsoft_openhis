@@ -16,7 +16,7 @@ export default async function PatientSearchPage() {
       <h1 className="text-2xl font-bold text-slate-900">Danh sách bệnh nhân</h1>
       <p className="mt-1 text-sm text-slate-600">Danh sách bệnh nhân ngoại trú chờ khám: số khám bệnh (mzh), họ tên, khoa khám, trạng thái tiếp đón. Form dưới đây gọi BFF thật — kết quả là trạng thái chặn thật, không bệnh nhân giả.</p>
       <PatientSearch />
-      <p className="mt-3 text-sm text-slate-600">Danh sách chờ khám qua Sett.API (SelectNotYetTreateList) cần token Sett.API riêng (BLOCKED-JWT) — xem /api/cis/sett-query.</p>
+      <p className="mt-3 text-sm text-slate-600">Danh sách chờ khám qua Sett.API (SelectNotYetTreateList) chờ quyết mô hình token Sett.API (F-API-01) — xem /api/cis/sett-query.</p>
           <CisWorkspace slug="danh-sach-benh-nhan" />
     </Shell>
   );

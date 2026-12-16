@@ -21,8 +21,7 @@ export default async function Page() {
       <h1 className="text-2xl font-bold text-slate-900">Bàn thu ngân ngoại trú</h1>
       <p className="mt-1 text-sm text-slate-600">
         Ca chờ khám hôm nay kèm phí khám đã trả và cờ đơn chưa thanh toán — thu ngân nhìn một màn hình biết ai còn
-        nợ trước khi bệnh nhân ra về. Chỉ tra cứu, chưa mở thu phí/thanh toán (khác trang Thu ngân ngoại trú —
-        OutpatCharge — đang chặn vì chưa có API ghi).
+        nợ trước khi bệnh nhân ra về. Trang này chỉ tra cứu; thu phí/thanh toán mở ở trang Thu ngân ngoại trú (OutpatCharge ghi thật).
       </p>
       <CashierDesk />
     </Shell>

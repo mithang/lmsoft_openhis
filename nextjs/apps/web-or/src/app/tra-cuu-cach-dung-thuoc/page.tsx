@@ -31,7 +31,7 @@ export default async function TraCuuCachDungThuocPage() {
       </p>
       <p className="mt-1 text-sm text-slate-600">
         Tra cứu tham chiếu này không thay thế phiếu gây mê của OR (phiếu gây mê vẫn đang bị chặn
-        vì chưa có API — xem trang <a className="text-teal-700 underline" href="/gay-me">Gây mê</a>).
+        đã nối thật — xem trang <a className="text-teal-700 underline" href="/gay-me">Gây mê</a>).
       </p>
       <div className="mt-4">
         <DrugUsageDictionary />
