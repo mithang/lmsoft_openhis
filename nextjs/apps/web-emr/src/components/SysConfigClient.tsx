@@ -8,6 +8,7 @@
  */
 import { useCallback, useEffect, useState } from 'react';
 import { ErrorState, LoadingState } from '@his-next/ui-web';
+import { formatCellValue } from '@his-next/i18n';
 
 type Row = Record<string, unknown>;
 const pick = (r: Row, a: string, b: string): string => {
@@ -92,7 +93,7 @@ export function SysConfigClient() {
                     <td className="max-w-[240px] break-words px-3 py-2">{pick(row, 'Value', 'value')}</td>
                     <td className="break-words px-3 py-2">{pick(row, 'Memo', 'memo')}</td>
                     <td className="break-words px-3 py-2">{pick(row, 'LastModifierCode', 'lastModifierCode')}</td>
-                    <td className="break-words px-3 py-2">{pick(row, 'LastModifyTime', 'lastModifyTime')}</td>
+                    <td className="break-words px-3 py-2">{formatCellValue(pick(row, 'LastModifyTime', 'lastModifyTime'), 'lastModifyTime')}</td>
                   </tr>
                 ))}
                 {rows.length === 0 ? (

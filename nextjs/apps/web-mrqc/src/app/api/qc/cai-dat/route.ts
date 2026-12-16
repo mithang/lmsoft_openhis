@@ -17,7 +17,7 @@ export async function GET(req: NextRequest) {
   }
   try {
     const data = await getSysConfigList(
-      req.nextUrl.searchParams.get('keyword') ?? '',
+      (req.nextUrl.searchParams.get('keyword') ?? '').trim().slice(0, 200),
       operator.topOrganizeId ?? DEMO_ORGANIZE_ID,
     );
     return NextResponse.json({ ok: true, data, count: data.length });
@@ -29,7 +29,10 @@ export async function GET(req: NextRequest) {
   }
 }
 
-const SubmitSchema = z.object({ code: z.string().min(1), value: z.string() });
+const SubmitSchema = z.object({
+  code: z.string().trim().min(1).max(200),
+  value: z.string().max(4000),
+});
 
 export async function POST(req: NextRequest) {
   const operator = getSession(req.cookies.get(SESSION_COOKIE)?.value);

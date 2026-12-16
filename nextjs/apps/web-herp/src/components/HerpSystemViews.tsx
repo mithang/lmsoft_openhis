@@ -155,7 +155,7 @@ export function HerpSysConfigClient() {
                 <td className={`max-w-[240px] ${td}`}>{pick(row, 'Value', 'value')}</td>
                 <td className={td}>{pick(row, 'Memo', 'memo')}</td>
                 <td className={td}>{pick(row, 'LastModifierCode', 'lastModifierCode')}</td>
-                <td className={td}>{pick(row, 'LastModifyTime', 'lastModifyTime')}</td>
+                <td className={td}>{formatCellValue(pick(row, 'LastModifyTime', 'lastModifyTime'), 'lastModifyTime')}</td>
               </tr>
             )}
           />
@@ -364,7 +364,7 @@ export function HerpSysRoleGrid() {
           <td className={td}>{pick(row, 'px', 'px')}</td>
           <td className={td}>{pick(row, 'zt', 'zt') === '1' ? 'Đang dùng' : pick(row, 'zt', 'zt')}</td>
           <td className={td}>{pick(row, 'CreatorCode', 'creatorCode')}</td>
-          <td className={td}>{pick(row, 'CreateTime', 'createTime')}</td>
+          <td className={td}>{formatCellValue(pick(row, 'CreateTime', 'createTime'), 'createTime')}</td>
         </tr>
       )}
     />
