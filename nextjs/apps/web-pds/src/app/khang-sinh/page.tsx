@@ -24,7 +24,11 @@ export default async function Page() {
         formFields: [
           { name: 'typeName', label: 'Tên loại kháng sinh', required: true },
           { name: 'typelevel', label: 'Cấp loại', required: true, placeholder: 'Ví dụ: 1' },
-          { name: 'qxjb', label: 'Mã cấp quyền', required: true },
+          { name: 'qxjb', label: 'Cấp quyền', type: 'select', required: true, defaultValue: '0', options: [
+            { value: '0', label: 'Thuốc dùng không hạn chế' },
+            { value: '1', label: 'Thuốc dùng hạn chế' },
+            { value: '2', label: 'Thuốc sử dụng đặc biệt' },
+          ] },
           { name: 'qxjbmc', label: 'Tên cấp quyền' },
           { name: 'parentId', label: 'Mã cấp trên' },
         ],
