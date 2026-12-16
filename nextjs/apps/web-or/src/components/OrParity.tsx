@@ -232,6 +232,7 @@ export function ActionForm({
   submitLabel,
   buildParams,
   confirmText,
+  onSuccess,
 }: {
   title: string;
   endpoint: string;
@@ -239,6 +240,7 @@ export function ActionForm({
   submitLabel: string;
   buildParams: (values: Record<string, string>) => Record<string, unknown>;
   confirmText?: string;
+  onSuccess?: () => void;
 }) {
   const [values, setValues] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
@@ -266,6 +268,7 @@ export function ActionForm({
                 .filter(Boolean)
                 .join(' — ') || 'Thao tác thành công.',
             );
+            onSuccess?.();
           } catch (err) {
             setError(err instanceof Error ? err.message : 'Thao tác thất bại');
           } finally {
@@ -411,8 +414,9 @@ export function CatalogPanel({
 }) {
   const [reloadKey, setReloadKey] = useState(0);
   return (
-    <div key={reloadKey}>
+    <div>
       <GridPanel
+        key={reloadKey}
         title={title}
         endpoint={`${base}/GetPagintionList`}
         columns={columns}
@@ -431,6 +435,7 @@ export function CatalogPanel({
           const { keyValue, ...entity } = v;
           return { keyValue: keyValue || null, entity };
         }}
+        onSuccess={() => setReloadKey((k) => k + 1)}
       />
       <ActionForm
         title={`Xóa ${title.toLowerCase()}`}
@@ -439,6 +444,7 @@ export function CatalogPanel({
         confirmText="Xóa bản ghi này khỏi dữ liệu thật?"
         fields={[{ name: 'keyValue', label: 'Id bản ghi', required: true }]}
         buildParams={(v) => ({ keyValue: v.keyValue })}
+        onSuccess={() => setReloadKey((k) => k + 1)}
       />
       <button className={`${btnGhostCls} mt-4`} onClick={() => setReloadKey(reloadKey + 1)}>
         Tải lại danh mục
