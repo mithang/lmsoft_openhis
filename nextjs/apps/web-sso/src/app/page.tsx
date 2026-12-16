@@ -28,9 +28,11 @@ interface PageProps {
  * - TUYỆT ĐỐI không copy số KPI demo, không bịa danh sách ứng dụng đã đăng ký
  *   (GetRegAppList cần JWT — probe ở dưới, đang chặn).
  */
+const SSO_NEXT_URL = (process.env.NEXT_PUBLIC_APP_URL ?? 'http://127.0.0.1:3520').replace(/\/$/, '');
+const MRQC_NEXT_URL = (process.env.NEXT_PUBLIC_MRQC_NEXT_URL ?? 'http://127.0.0.1:3020').replace(/\/$/, '');
 const PORTALS: { appId: string; name: string; desc: string; dotnetUrl: string; nextUrl?: string }[] = [
-  { appId: 'His.SSO', name: 'SSO — Cổng đăng nhập tập trung', desc: 'Chính portal này (Next.js staging 3520, song song SSO .NET 5208).', dotnetUrl: 'http://127.0.0.1:5208/Login/Index', nextUrl: 'http://127.0.0.1:3520/login' },
-  { appId: 'MRQC', name: 'MRQC — Kiểm soát chất lượng hồ sơ', desc: 'Portal MRQC (pilot P1 Next.js).', dotnetUrl: 'http://127.0.0.1:5220/Login/Index', nextUrl: 'http://127.0.0.1:3020/login' },
+  { appId: 'His.SSO', name: 'SSO — Cổng đăng nhập tập trung', desc: 'Chính portal này (Next.js, song song SSO .NET 5208).', dotnetUrl: 'http://127.0.0.1:5208/Login/Index', nextUrl: `${SSO_NEXT_URL}/login` },
+  { appId: 'MRQC', name: 'MRQC — Kiểm soát chất lượng hồ sơ', desc: 'Portal MRQC (pilot P1 Next.js).', dotnetUrl: 'http://127.0.0.1:5220/Login/Index', nextUrl: `${MRQC_NEXT_URL}/login` },
   { appId: 'SETT', name: 'Sett — Kế toán viện phí', desc: 'Portal Sett (lớn nhất, làm cuối cùng theo plan §4).', dotnetUrl: 'http://127.0.0.1:5221/Login/Index' },
   { appId: 'CIS', name: 'CIS — Lâm sàng ngoại trú', desc: 'Portal CIS.', dotnetUrl: 'http://127.0.0.1:5234/Login/Index' },
   { appId: 'PDS', name: 'PDS — Dược', desc: 'Portal dược.', dotnetUrl: 'http://127.0.0.1:5237/Login/Index' },

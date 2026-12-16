@@ -6,8 +6,9 @@ import { requireOperator } from '@/lib/require-operator';
 
 export const dynamic = 'force-dynamic';
 
-/** Cổng SSO Next.js (staging 3520) — nơi CRUD menu/module thật. */
-const SSO_MENU_CRUD_URL = 'http://127.0.0.1:3520/quan-tri/menu';
+/** Cổng SSO Next.js — nơi CRUD menu/module thật (env, mặc định staging 3520). */
+const SSO_NEXT_URL = (process.env.NEXT_PUBLIC_SSO_NEXT_URL ?? 'http://127.0.0.1:3520').replace(/\/$/, '');
+const SSO_MENU_CRUD_URL = `${SSO_NEXT_URL}/quan-tri/menu`;
 
 /**
  * /module — Module hệ thống EMR (dot-162): menu thật server-render qua
