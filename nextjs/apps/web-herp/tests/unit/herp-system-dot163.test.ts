@@ -29,3 +29,13 @@ describe('herp system dot-163 — SysConfig/SysLog/SysRole', () => {
     expect(env.topOrganizeId).toBe('top-1');
   });
 });
+
+describe('dot-193 sanitize nhật ký Herp', () => {
+  it('che secret + bỏ trường thừa OrganizeId/CreateTime', async () => {
+    const { sanitizeHerpSysLogGrid } = await import('@/lib/herp-api');
+    const g = sanitizeHerpSysLogGrid({ rows: [{ Date: '2026-12-16T01:00:00', Account: '000000', Result: true, Description: 'token=abc', OrganizeId: 'org-1', CreateTime: 'x' }], total: 1, page: 1, records: 1 }) as { rows: Record<string, unknown>[] };
+    expect(g.rows[0]).toMatchObject({ Account: '000000', Description: 'token=***' });
+    expect(g.rows[0]).not.toHaveProperty('OrganizeId');
+    expect(g.rows[0]).not.toHaveProperty('CreateTime');
+  });
+});

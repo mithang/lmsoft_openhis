@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { AppTable, ErrorState, LoadingState } from '@his-next/ui-web';
+import { formatCellValue } from '@his-next/i18n';
 import type { RoleRow, SsoAdminGrid, SysLogRow } from '@/lib/sso-admin';
 
 /**
@@ -125,7 +126,7 @@ export function SysLogGrid() {
       <AppTable
         caption="Nhật ký hệ thống"
         columns={[
-          { key: 'date', header: 'Thời gian', render: (r: SysLogRow) => text(r.date) },
+          { key: 'date', header: 'Thời gian', render: (r: SysLogRow) => (r.date ? formatCellValue(r.date, 'date') : '—') },
           { key: 'account', header: 'Tài khoản', render: (r: SysLogRow) => text(r.account) },
           { key: 'nickName', header: 'Họ tên', render: (r: SysLogRow) => text(r.nickName) },
           { key: 'moduleName', header: 'Module', render: (r: SysLogRow) => text(r.moduleName) },

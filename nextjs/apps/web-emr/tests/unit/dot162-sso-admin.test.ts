@@ -41,3 +41,12 @@ describe('dot-162 sso-admin rút gọn (EMR)', () => {
     expect(row.TotalScore).toBe('95');
   });
 });
+
+describe('dot-193 che secret nhật ký', () => {
+  it('normalizeSysLog che password/token, giữ PublicKeyToken', async () => {
+    const { redactLogDescription } = await import('@/lib/sso-admin');
+    expect(redactLogDescription('login password=abc123 token: xyz Bearer qqq')).toBe('login password=*** token: *** Bearer ***');
+    expect(redactLogDescription('PublicKeyToken=null')).toBe('PublicKeyToken=null');
+    expect(normalizeSysLog({ Description: 'pwd=hunter2' }).description).toBe('pwd=***');
+  });
+});
