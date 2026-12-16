@@ -36,6 +36,7 @@ export const SSO_ADMIN_ACTIONS = [
   'GetUserGridJson',
   'GetSysUserSelectorTree',
   'UpdateUserRole',
+  'GetSysLogGridJson',
 ] as const;
 export type SsoAdminAction = (typeof SSO_ADMIN_ACTIONS)[number];
 

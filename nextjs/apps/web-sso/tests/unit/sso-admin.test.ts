@@ -66,3 +66,12 @@ describe('sso-admin-shared — normalize (dot-142)', () => {
     expect(noticeStuLabel(null)).toBe('—');
   });
 });
+
+describe('dot-193 nhật ký SSO', () => {
+  it('normalizeSysLogGrid che secret, giữ PublicKeyToken', async () => {
+    const { normalizeSysLogGrid } = await import('@/lib/sso-admin-shared');
+    const g = normalizeSysLogGrid({ rows: [{ Id: '1', Account: '000000', Result: true, Description: 'password=abc PublicKeyToken=null' }], total: 1, page: 1, records: 1 });
+    expect(g.rows[0]?.description).toBe('password=*** PublicKeyToken=null');
+    expect(g.records).toBe(1);
+  });
+});

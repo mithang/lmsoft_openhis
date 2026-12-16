@@ -126,3 +126,43 @@ export function noticeStuLabel(stu: number | null): string {
     default: return stu === null ? '—' : String(stu);
   }
 }
+
+/** dot-193: nhật ký hệ thống Sys_Log (BaseAPI GetSysLogGridJson) + che secret trong Description. */
+export function redactLogDescription(v: string | null): string | null {
+  if (!v) return v;
+  return v
+    .replace(/\b(password|passwd|pwd|mat\s*khau|token|secret|appsecret|authorization)\b(\s*[:=]\s*)\S+/gi, '$1$2***')
+    .replace(/\bBearer\s+\S+/gi, 'Bearer ***');
+}
+
+export interface SysLogRow {
+  id: string; date: string | null; account: string | null; nickName: string | null;
+  moduleName: string | null; type: string | null; ipAddress: string | null;
+  result: boolean | null; description: string | null;
+}
+
+export function normalizeSysLog(raw: unknown): SysLogRow {
+  const r = (raw ?? {}) as Record<string, unknown>;
+  const pick = (a: string, b: string) => r[a] ?? r[b] ?? null;
+  const asStr = (v: unknown): string | null => (v == null || v === '' ? null : String(v));
+  const result = pick('result', 'Result');
+  return {
+    id: String(pick('id', 'Id') ?? ''), date: asStr(pick('date', 'Date')),
+    account: asStr(pick('account', 'Account')), nickName: asStr(pick('nickName', 'NickName')),
+    moduleName: asStr(pick('moduleName', 'ModuleName')), type: asStr(pick('type', 'Type')),
+    ipAddress: asStr(pick('ipAddress', 'IPAddress')),
+    result: typeof result === 'boolean' ? result : null,
+    description: redactLogDescription(asStr(pick('description', 'Description'))),
+  };
+}
+
+export function normalizeSysLogGrid(raw: unknown) {
+  const r = (raw ?? {}) as Record<string, unknown>;
+  const rowsRaw = Array.isArray(r.rows) ? r.rows : [];
+  return {
+    rows: rowsRaw.map(normalizeSysLog),
+    total: typeof r.total === 'number' ? r.total : 1,
+    page: typeof r.page === 'number' ? r.page : 1,
+    records: typeof r.records === 'number' ? r.records : rowsRaw.length,
+  };
+}

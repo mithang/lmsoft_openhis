@@ -4,6 +4,7 @@ import {
   getHerpSysConfigList,
   getHerpSysLogGrid,
   getHerpSysRoleGrid,
+  sanitizeHerpSysLogGrid,
   submitHerpSysConfig,
 } from '@/lib/herp-api';
 import { herpContextFromSession, herpResultCount } from '@/lib/herp-bff';
@@ -28,7 +29,7 @@ export async function GET(req: NextRequest) {
   try {
     let data: unknown;
     if (action === 'config') data = await getHerpSysConfigList(keyword, ctx);
-    else if (action === 'log') data = await getHerpSysLogGrid(keyword, page, rows, ctx);
+    else if (action === 'log') data = sanitizeHerpSysLogGrid(await getHerpSysLogGrid(keyword, page, rows, ctx));
     else if (action === 'role') data = await getHerpSysRoleGrid(keyword, page, rows, ctx);
     else {
       return NextResponse.json(

@@ -8,6 +8,7 @@
  */
 import { useCallback, useEffect, useState } from 'react';
 import { ErrorState, LoadingState } from '@his-next/ui-web';
+import { formatCellValue } from '@his-next/i18n';
 
 type Row = Record<string, unknown>;
 const pick = (r: Row, a: string, b: string): string => {
@@ -333,13 +334,13 @@ export function HerpSysLogGrid() {
       emptyText="Không có nhật ký nào khớp (dữ liệu thật từ Herp.API GetSysLogGridJson)."
       renderRow={(row, i) => (
         <tr key={i} className="border-t border-slate-100">
-          <td className={td}>{pick(row, 'Date', 'date') || pick(row, 'CreateTime', 'createTime')}</td>
+          <td className={td}>{formatCellValue(pick(row, 'Date', 'date'), 'date')}</td>
           <td className={td}>{pick(row, 'Account', 'account')}</td>
           <td className={td}>{pick(row, 'NickName', 'nickName')}</td>
           <td className={td}>{pick(row, 'Type', 'type')}</td>
           <td className={td}>{pick(row, 'IPAddress', 'ipAddress')}</td>
           <td className={td}>{pick(row, 'ModuleName', 'moduleName')}</td>
-          <td className={td}>{pick(row, 'Result', 'result')}</td>
+          <td className={td}>{pick(row, 'Result', 'result') === 'true' ? 'Thành công' : pick(row, 'Result', 'result') === 'false' ? 'Thất bại' : pick(row, 'Result', 'result')}</td>
           <td className={`max-w-[320px] ${td}`}>{pick(row, 'Description', 'description')}</td>
         </tr>
       )}

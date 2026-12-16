@@ -86,6 +86,15 @@ export interface RoleRow {
 }
 
 const pick = (r: Record<string, unknown>, a: string, b: string) => r[a] ?? r[b] ?? null;
+
+/** dot-193: che secret lỡ ghi trong Description nhật ký trước khi trả browser. */
+export function redactLogDescription(v: string | null): string | null {
+  if (!v) return v;
+  return v
+    .replace(/\b(password|passwd|pwd|mat\s*khau|token|secret|appsecret|authorization)\b(\s*[:=]\s*)\S+/gi, '$1$2***')
+    .replace(/\bBearer\s+\S+/gi, 'Bearer ***');
+}
+
 const asStr = (v: unknown): string | null => (v == null || v === '' ? null : String(v));
 
 export function normalizeSysLog(raw: unknown): SysLogRow {
@@ -100,7 +109,7 @@ export function normalizeSysLog(raw: unknown): SysLogRow {
     type: asStr(pick(r, 'type', 'Type')),
     ipAddress: asStr(pick(r, 'ipAddress', 'IPAddress')),
     result: typeof result === 'boolean' ? result : null,
-    description: asStr(pick(r, 'description', 'Description')),
+    description: redactLogDescription(asStr(pick(r, 'description', 'Description'))),
   };
 }
 

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getSession, SESSION_COOKIE } from '@/lib/session';
-import { callSsoAdmin, isSsoAdminAction } from '@/lib/sso-admin';
+import { callSsoAdmin, isSsoAdminAction, normalizeSysLogGrid } from '@/lib/sso-admin';
 import { addApplication, delApplication } from '@/lib/manage-api';
 
 /**
@@ -41,7 +41,8 @@ export async function POST(req: NextRequest) {
     if (!isSsoAdminAction(body.action)) {
       return NextResponse.json({ ok: false, error: 'Action không được phép' }, { status: 403 });
     }
-    const data = await callSsoAdmin(operator, body.action, params);
+    const raw = await callSsoAdmin(operator, body.action, params);
+    const data = body.action === 'GetSysLogGridJson' ? normalizeSysLogGrid(raw) : raw;
     return NextResponse.json({ ok: true, data });
   } catch (e) {
     const detail = e instanceof Error ? e.message : 'Lỗi máy chủ';

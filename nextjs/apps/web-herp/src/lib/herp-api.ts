@@ -289,3 +289,29 @@ export async function uploadHerpFile(
     return attempt(await getHerpToken());
   }
 }
+
+/** dot-193: che secret trong Description + bỏ trường thừa (OrganizeId/CreateTime) khỏi lưới nhật ký trả browser. */
+export function redactLogDescription(v: unknown): string {
+  if (v === null || v === undefined) return '';
+  return String(v)
+    .replace(/\b(password|passwd|pwd|mat\s*khau|token|secret|appsecret|authorization)\b(\s*[:=]\s*)\S+/gi, '$1$2***')
+    .replace(/\bBearer\s+\S+/gi, 'Bearer ***');
+}
+
+export function sanitizeHerpSysLogGrid(data: unknown): unknown {
+  const d = (data ?? {}) as { rows?: unknown; total?: unknown; page?: unknown; records?: unknown };
+  const rows = Array.isArray(d.rows) ? d.rows : [];
+  return {
+    rows: rows.map((raw) => {
+      const r = (raw ?? {}) as Record<string, unknown>;
+      const pick = (a: string, b: string) => r[a] ?? r[b] ?? null;
+      return {
+        Date: pick('Date', 'date'), Account: pick('Account', 'account'),
+        NickName: pick('NickName', 'nickName'), Type: pick('Type', 'type'),
+        IPAddress: pick('IPAddress', 'ipAddress'), ModuleName: pick('ModuleName', 'moduleName'),
+        Result: pick('Result', 'result'), Description: redactLogDescription(pick('Description', 'description')),
+      };
+    }),
+    total: d.total ?? 1, page: d.page ?? 1, records: d.records ?? rows.length,
+  };
+}
