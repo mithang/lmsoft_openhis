@@ -27,7 +27,7 @@ export interface ParitySection {
   submitLabel?: string;
   autoLoad?: boolean;
   confirm?: string;
-  rowAction?: { label: string; action: string; paramKey: string; rowKey: string; confirm: string };
+  rowAction?: { label: string; action: string; paramKey: string; rowKey: string; confirm: string; hideWhen?: { key: string; values: string[] } };
 }
 
 type Row = Record<string, unknown>;
@@ -178,6 +178,9 @@ function Section({ section }: { section: ParitySection }) {
                       ))}
                       {section.rowAction ? (
                         <td className="px-2 py-2">
+                          {section.rowAction.hideWhen?.values.includes(String(row[section.rowAction.hideWhen.key] ?? '')) ? (
+                            <span className="text-slate-400">—</span>
+                          ) : (
                           <button
                             type="button"
                             disabled={loading}
@@ -186,6 +189,7 @@ function Section({ section }: { section: ParitySection }) {
                           >
                             {section.rowAction.label}
                           </button>
+                          )}
                         </td>
                       ) : null}
                     </tr>

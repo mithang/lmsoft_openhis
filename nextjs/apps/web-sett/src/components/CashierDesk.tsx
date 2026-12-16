@@ -27,7 +27,7 @@ import { queueRowKey } from '@/lib/queue-board';
  * theo khoa. Demo chỉ 1 ca chờ (mzh 2410120860003, ghf 0, zlf 15, Y028
  * rỗng thật) nên cờ hiện "Không nợ" là đúng dữ liệu, không phải lỗi.
  *
- * KHÁC trang /thu-ngan-ngoai-tru (OutpatCharge — thu phí ghi, đang chặn
+ * KHÁC trang /thu-ngan-ngoai-tru (OutpatCharge — thu phí ghi thật
  * BLOCKED-NO-API vì chưa có API ghi): trang này CHỈ TRA CỨU, không có nút
  * thu phí/thanh toán nào.
  *
@@ -307,7 +307,7 @@ export function CashierDesk() {
       ) : null}
 
       <p className="mt-4 text-xs leading-relaxed text-slate-500">
-        Trang này chỉ tra cứu — không có nút thu phí hay thanh toán (thu phí ghi chưa được mở, xem trang Thu ngân
+        Trang này chỉ tra cứu — không có nút thu phí hay thanh toán (thu phí ghi ở trang Thu ngân
         ngoại trú). Y028 không có endpoint tra cứu gộp nên hệ thống gọi theo từng số khám bệnh (tối đa 5 cùng lúc,
         kết quả nợ được nhớ 60 giây trong phiên máy chủ). Ca nào không lấy được phí khám thì hiện “Chưa có dữ liệu
         phí” chứ không hiện 0 ₫.

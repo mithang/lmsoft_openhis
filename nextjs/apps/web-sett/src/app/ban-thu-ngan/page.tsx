@@ -9,7 +9,7 @@ export const dynamic = 'force-dynamic';
  * Dữ liệu THẬT qua BFF mới /api/sett/cashier-desk (Sett.API 7002:
  * hàng đợi + reg-record ghf/zlf + Y028 cờ nợ theo mzh, CHỈ ĐỌC).
  *
- * KHÁC trang /thu-ngan-ngoai-tru (OutpatCharge — thu phí ghi, đang chặn
+ * KHÁC trang /thu-ngan-ngoai-tru (OutpatCharge — thu phí ghi thật
  * BLOCKED-NO-API vì chưa có API ghi): trang này là bàn làm việc CHỈ TRA CỨU
  * cho thu ngân ca trực — nhìn một màn hình biết ai còn đơn chưa trả trước
  * khi bệnh nhân ra về; bấm cờ nợ thì sang /tra-cuu-thu-phi xem chi tiết đơn.

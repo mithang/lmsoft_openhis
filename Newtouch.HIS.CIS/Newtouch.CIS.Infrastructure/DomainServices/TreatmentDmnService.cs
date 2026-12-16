@@ -118,7 +118,7 @@ from NewtouchHIS_Sett..mz_gh gh
         public IList<PatientVisitInfoVO> GetPatientVisitList(Pagination pagination, string kh, string xm, string jzlx, string jszt, DateTime? kssj, DateTime? jssj, string orgId)
         {
             var strMzSql = new StringBuilder(@"
-                SELECT '0' jzlx,'Ngoại trú' jzlxmc,jz.xm,jz.kh,jz.jzId,jz.mzh mzzyh,jz.ghksmc ksmc,jz.zlkssj sj, cast(c.jszt as char ) jszt,case c.jszt when 0 then 'Chưa quyết toán' when 1 then 'Đã quyết toán' when 2 then 'Đã hoàn phí' else '' end jsztmc
+                SELECT '0' jzlx,N'Ngoại trú' jzlxmc,jz.xm,jz.kh,jz.jzId,jz.mzh mzzyh,jz.ghksmc ksmc,jz.zlkssj sj, cast(c.jszt as char ) jszt,case c.jszt when 0 then N'Chưa quyết toán' when 1 then N'Đã quyết toán' when 2 then N'Đã hoàn phí' else '' end jsztmc
                 FROM dbo.xt_jz(NOLOCK) jz
                 left join NewtouchHIS_Sett..mz_gh b on jz.mzh = b.mzh and jz.OrganizeId=b.OrganizeId
                 left join NewtouchHIS_Sett..mz_js c on b.ghnm = c.ghnm and b.OrganizeId=c.OrganizeId and c.jslx='0'
@@ -126,13 +126,13 @@ from NewtouchHIS_Sett..mz_gh gh
                 "); 
             var inSqlParameterList = new List<DbParameter>();
             var strZySql = new StringBuilder(@"
-                select '1' jzlx,'Nội trú' jzlxmc,
+                select '1' jzlx,N'Nội trú' jzlxmc,
        a.xm,
        a.kh,
        ''     jzId,
        a.zyh mzzyh,
        c.Name ksmc,
-       ryrq   sj,js.jszt,case js.jszt when '1' then 'Đã quyết toán' when '2' then 'Đã hoàn phí' else 'Chưa quyết toán' end jsztmc
+       ryrq   sj,js.jszt,case js.jszt when '1' then N'Đã quyết toán' when '2' then N'Đã hoàn phí' else N'Chưa quyết toán' end jsztmc
 from NewtouchHIS_Sett..zy_brjbxx a
 left join NewtouchHIS_Sett..zy_js js on a.zyh=js.zyh and a.OrganizeId = js.OrganizeId
          --left join zy_cwsyjlk b on a.zyh = b.zyh and b.zt = '1' and a.OrganizeId = b.OrganizeId

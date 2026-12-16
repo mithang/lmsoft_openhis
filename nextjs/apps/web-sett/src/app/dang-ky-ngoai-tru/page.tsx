@@ -20,7 +20,7 @@ export default async function Page() {
           { key: 'ghf', label: 'Phí khám' }, { key: 'zlf', label: 'Phí điều trị' },
           { key: 'ghzt', label: 'Trạng thái (ghzt)' }, { key: 'ghrq', label: 'Ngày đăng ký' },
         ],
-          rowAction: { label: 'Hủy đăng ký', action: 'CancelOutpatientReg_SaveCancelRegister', paramKey: 'mzh', rowKey: 'mzh', confirm: 'Hủy đăng ký khám này?' } },
+          rowAction: { label: 'Hủy đăng ký', action: 'CancelOutpatientReg_SaveCancelRegister', paramKey: 'mzh', rowKey: 'mzh', confirm: 'Hủy đăng ký khám này?', hideWhen: { key: 'ghzt', values: ['2'] } } },
         { title: 'Tra cứu bệnh nhân', action: 'OutpatientReg_PatSearchInfo', autoLoad: true,
           fields: [{ name: 'keyword', label: 'Từ khóa (tên/blh/giấy tờ)' }],
           columns: [{ key: 'patid', label: 'patid' }, { key: 'xm', label: 'Họ tên' }, { key: 'blh', label: 'Số bệnh án' }, { key: 'xb', label: 'Giới tính' }, { key: 'csny', label: 'Ngày sinh' }, { key: 'phone', label: 'Điện thoại' }] },
