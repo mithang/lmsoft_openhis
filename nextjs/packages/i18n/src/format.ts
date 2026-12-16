@@ -119,3 +119,8 @@ export function formatCellValue(value: unknown, key?: string): string {
   if (isMoneyOrQty && /^-?\d+(\.\d+)?$/.test(s)) return formatNumber(Number(s));
   return s;
 }
+
+/** Bỏ dấu tiếng Việt + thường hóa để tìm kiếm không dấu (dot-191). */
+export function foldSearchText(v: string): string {
+  return v.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase();
+}

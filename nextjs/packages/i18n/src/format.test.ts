@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatCellValue, formatCurrencyVND, formatDate, formatDateTime, formatNumber, formatNumber2, parseViNumber } from './format.js';
+import { foldSearchText, formatCellValue, formatCurrencyVND, formatDate, formatDateTime, formatNumber, formatNumber2, parseViNumber } from './format.js';
 
 describe('format vi-VN — bài học 37.5 thành 375 nếu sai culture', () => {
   it('37.5 phải ra "37,5" (dấu phẩy thập phân), không phải "375"', () => {
@@ -51,5 +51,12 @@ describe('formatCellValue — ô bảng dot-189', () => {
     expect(formatCellValue(true)).toBe('Có');
     expect(formatCellValue(null)).toBe('—');
     expect(formatCellValue('A Binh', 'xm')).toBe('A Binh');
+  });
+});
+
+describe('foldSearchText dot-191', () => {
+  it('bỏ dấu + đ/Đ', () => {
+    expect(foldSearchText('Đăng ký khám Đau đầu')).toBe('dang ky kham dau dau');
+    expect(foldSearchText('A Binh')).toBe('a binh');
   });
 });

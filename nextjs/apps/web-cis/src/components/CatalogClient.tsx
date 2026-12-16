@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { AppTable, ErrorState, LoadingState } from '@his-next/ui-web';
-import { formatCellValue } from '@his-next/i18n';
+import { foldSearchText, formatCellValue } from '@his-next/i18n';
 
 export type Row = Record<string, unknown>;
 
@@ -104,14 +104,10 @@ export function CatalogClient({
 
   const filtered = useMemo(() => {
     if (!rows) return [];
-    const q = query.trim().toLowerCase();
+    const q = foldSearchText(query.trim());
     if (!q) return rows;
     return rows.filter((r) =>
-      searchKeys
-        .map((k) => cellText(r[k], 'text'))
-        .join(' ')
-        .toLowerCase()
-        .includes(q),
+      foldSearchText(searchKeys.map((k) => cellText(r[k], 'text')).join(' ')).includes(q),
     );
   }, [rows, query, searchKeys]);
 

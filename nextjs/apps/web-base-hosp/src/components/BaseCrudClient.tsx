@@ -305,6 +305,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
               className={inputCls}
               value={keyword}
               onChange={(e) => setKeyword(e.target.value)}
+              onKeyDown={(e) => { if (e.key === 'Enter') { setPage(1); void load(1, keyword, search); } }}
               placeholder="Tìm theo mã / tên"
             />
           </label>
@@ -316,6 +317,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
               className={inputCls}
               value={search[f.name] ?? ''}
               onChange={(e) => setSearch({ ...search, [f.name]: e.target.value })}
+              onKeyDown={(e) => { if (e.key === 'Enter') { setPage(1); void load(1, keyword, search); } }}
               placeholder={f.placeholder ?? f.label}
             />
           </label>
