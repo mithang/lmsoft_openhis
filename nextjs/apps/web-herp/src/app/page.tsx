@@ -171,6 +171,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
             description: 'Số việc chờ xử lý theo kho — đúng HomeController.GetPendingCount gốc qua Herp.API.',
             action: 'PendingCount',
             paged: false,
+            headingLevel: 2,
           }}
         />
         <div className="mt-6">
@@ -179,6 +180,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
               title: 'Tồn kho',
               description: 'Tồn kho thật theo kho/lô/hạn dùng — đúng StorageController.GetWarehouseStorage gốc.',
               action: 'WarehouseStorage',
+              headingLevel: 2,
               searchFields: [{ name: 'keyWord', label: 'Từ khóa vật tư' }, { name: 'warehouseId', label: 'ID kho' }],
             }}
           />

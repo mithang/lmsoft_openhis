@@ -56,6 +56,8 @@ export interface HerpGridConfig {
   /** Nút toolbar gọi action ghi không cần dòng (vd sinh số, kết chuyển). */
   toolbarActions?: HerpRowAction[];
   note?: string;
+  /** Cấp heading tiêu đề; trang nhúng nhiều lưới (trang chủ) dùng 2 để giữ 1 h1/trang. */
+  headingLevel?: 1 | 2;
 }
 
 type Row = Record<string, unknown>;
@@ -287,9 +289,10 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
   const btnCls = 'min-h-[44px] rounded-md bg-teal-700 px-4 text-sm font-semibold text-white';
   const btn2Cls = 'min-h-[36px] rounded-md border border-slate-300 px-3 text-sm font-medium text-slate-700';
 
+  const Heading = config.headingLevel === 2 ? 'h2' : 'h1';
   return (
     <div>
-      <h1 className="text-2xl font-bold text-slate-900">{config.title}</h1>
+      <Heading className="text-2xl font-bold text-slate-900">{config.title}</Heading>
       <p className="mt-1 text-sm text-slate-600">{config.description}</p>
       {config.note ? <p className="mt-1 text-xs text-slate-500">{config.note}</p> : null}
 
