@@ -20,9 +20,9 @@ describe('blocked.ts — trạng thái chặn tích hợp MRQC', () => {
     }
   });
 
-  it('nhãn BLOCKED-JWT nêu rõ chờ credential app nội bộ', () => {
+  it('nhãn BLOCKED-JWT nêu rõ kiểm tra JWT dịch vụ/AuthCenter', () => {
     expect(blockKindLabel('BLOCKED-JWT')).toContain('BLOCKED-JWT');
-    expect(blockKindLabel('BLOCKED-JWT')).toContain('credential app nội bộ');
+    expect(blockKindLabel('BLOCKED-JWT')).toContain('JWT dịch vụ/AuthCenter');
     expect(blockKindLabel('BLOCKED-NO-API')).toContain('BLOCKED-NO-API');
     expect(blockKindLabel('BLOCKED-NO-DATA')).toContain('BLOCKED-NO-DATA');
     expect(blockKindLabel('HARD-BAN')).toContain('HARD-BAN');

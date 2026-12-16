@@ -59,7 +59,7 @@ export const BLOCKED_INTEGRATIONS: BlockedIntegration[] = [
     name: 'Thông tin người dùng (vai trò/khoa)',
     endpoint: 'POST api/login/GetUserInfo + BuildLoginStatusOpr',
     kind: 'BLOCKED-JWT',
-    unlock: 'Cần JWT BaseAPI: user quyết credential app nội bộ + chạy lại AuthCenter (8015/8016).',
+    unlock: 'Đã nối JWT dịch vụ His.NextJS qua AuthCenter (dot-160); nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.',
   },
   {
     id: 'herp-report',
@@ -75,7 +75,7 @@ export function findBlocked(id: string): BlockedIntegration | undefined {
 }
 
 export function blockKindLabel(kind: BlockKind): string {
-  if (kind === 'BLOCKED-JWT') return 'Chưa kết nối được — chờ credential app nội bộ (BLOCKED-JWT).';
+  if (kind === 'BLOCKED-JWT') return 'Chưa kết nối được — kiểm tra JWT dịch vụ/AuthCenter (BLOCKED-JWT).';
   if (kind === 'BLOCKED-NO-API') return 'Chưa có đường API — chờ chạy lại dịch vụ .NET hoặc thêm endpoint (BLOCKED-NO-API).';
   return 'Không làm được ở bản gốc — cấm làm lại (HARD-BAN).';
 }
