@@ -1,5 +1,4 @@
-﻿using AutoMapper;
-using Mapster;
+﻿using Mapster;
 using Microsoft.AspNetCore.Mvc;
 using NewtouchHIS.Domain.Entity.PatientCenter;
 using NewtouchHIS.Domain.IDomainService.PatientCenter;

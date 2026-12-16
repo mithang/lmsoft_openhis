@@ -1,5 +1,4 @@
-﻿using AutoMapper;
-using Mapster;
+﻿using Mapster;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Configuration;
@@ -141,7 +140,6 @@ namespace NewtouchHIS.Lib.Base.Extension
                     }
                 }
             }
-            //AddAutoMapDependencyService(services, referencedAssemblies);
             AddMapSterDependencyService(services, referencedAssemblies);
             return services;
             #endregion
@@ -168,21 +166,6 @@ namespace NewtouchHIS.Lib.Base.Extension
             }
         }
 
-        /// <summary>
-        /// automapper Inject
-        /// </summary>
-        /// <param name="services"></param>
-        /// <param name="assemblies"></param>
-        /// <returns></returns>
-        public static IServiceCollection AddAutoMapDependencyService(this IServiceCollection services, List<Assembly> assemblies)
-        {
-            var baseType = typeof(Profile);
-            var profiles = assemblies.SelectMany(a => GetLoadableDefinedTypes(a))
-                        .Select(type => type.AsType()).Where(x => x != baseType && baseType.IsAssignableFrom(x)).ToArray();
-            //services.AddAutoMapper(typeof(MappingProfile));
-            //services.AddAutoMapper(profiles);
-            return services;
-        }
         /// <summary>
         /// MapsterInject
         /// </summary>

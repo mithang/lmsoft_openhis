@@ -1,5 +1,4 @@
-﻿using AutoMapper;
-using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Mvc;
 using NewtouchHIS.Lib.Base.Model;
 using NewtouchHIS.Lib.Services.HttpService;
 using NewtouchHIS.WebAPI.Manage.Controllers;
