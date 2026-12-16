@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppButton, AppTable } from '@his-next/ui-web';
-import { formatCellValue } from '@his-next/i18n';
+import { foldSearchText, formatCellValue } from '@his-next/i18n';
 
 /**
  * dot-150 — bảng + form dùng chung cho các trang parity PDS.
@@ -124,10 +124,10 @@ export function ParityPanel({ config }: { config: ParityConfig }) {
         const data = await callParity<unknown>(config.listEndpoint, params);
         if (my !== seq.current) return;
         if (Array.isArray(data)) {
-          const q = kw.trim().toLowerCase();
+          const q = foldSearchText(kw.trim());
           const filtered = q
             ? data.filter((r) =>
-                config.columns.some((c) => String((r as Row)[c.key] ?? '').toLowerCase().includes(q)),
+                config.columns.some((c) => foldSearchText(String((r as Row)[c.key] ?? '')).includes(q)),
               )
             : data;
           setRows(filtered as Row[]);

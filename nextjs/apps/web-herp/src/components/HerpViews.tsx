@@ -307,6 +307,7 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
                   className={inputCls}
                   value={search[f.name] ?? ''}
                   onChange={(e) => setSearch({ ...search, [f.name]: e.target.value })}
+                  onKeyDown={(e) => { if (e.key === 'Enter') { setPage(1); void load(1, search); } }}
                 >
                   <option value="">Tất cả</option>
                   {(f.options ?? []).map((o) => (
@@ -320,6 +321,7 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
                   placeholder={f.placeholder ?? f.label}
                   value={search[f.name] ?? ''}
                   onChange={(e) => setSearch({ ...search, [f.name]: e.target.value })}
+                  onKeyDown={(e) => { if (e.key === 'Enter') { setPage(1); void load(1, search); } }}
                 />
               )}
             </label>
