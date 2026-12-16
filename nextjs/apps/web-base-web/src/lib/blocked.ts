@@ -77,7 +77,7 @@ export const BLOCKED_INTEGRATIONS: BlockedIntegration[] = [
     endpoint: 'Login/UALogin?access_token=<redacted>',
     kind: 'BLOCKED-JWT',
     unlock:
-      'Base Web CÓ action UALogin (đọc token SSO trực tiếp từ Redis + AddCurrent). Portal Next.js không đọc được Redis SSO và cần JWT BaseAPI để xác thực token (GetUserInfo) + credential app nội bộ. Không tự mint phiên từ token chưa kiểm chứng.',
+      'UALogin adopt đã chạy thật 11/11 cổng (dot-96, kiểm chứng lại dot-165..180): đăng nhập SSO một lần, vào cổng đã có phiên. Mục này giữ để ghi lịch sử chặn cũ.',
   },
   {
     id: 'clients-data',
@@ -127,7 +127,7 @@ export function blockKindLabel(kind: BlockKind): string {
 export function blockKindExplainer(kind: BlockKind): string {
   switch (kind) {
     case 'BLOCKED-JWT':
-      return 'Dữ liệu này cần JWT BaseAPI / token AuthCenter. AuthCenter đang dừng và credential app nội bộ đang chờ user quyết — BFF không tự tạo token, không đoán credential, nên trang hiển thị trạng thái chặn thật thay vì số liệu giả.';
+      return 'Dữ liệu này cần JWT BaseAPI / token AuthCenter. JWT dịch vụ His.NextJS qua AuthCenter đã nối (dot-160); nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_* — trang hiển thị trạng thái chặn thật thay vì số liệu giả.';
     case 'BLOCKED-NO-API':
       return 'Dữ liệu nằm trong DB qua repository/domain service của Base Web .NET 5238, không có endpoint API nào cho BFF gọi. BFF không ghi/đọc trực tiếp DB, nên trang hiển thị trạng thái chặn thật thay vì số liệu giả.';
     case 'HARD-BAN':
