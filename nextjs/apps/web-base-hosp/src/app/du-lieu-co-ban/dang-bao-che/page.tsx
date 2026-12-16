@@ -53,7 +53,7 @@ export default async function Page() {
           fetchUrl="/api/drug-formulations"
         />
       </div>
-      <BaseCrudClient config={{ title: "Quản trị dạng bào chế", description: "Đọc/ghi thật qua BaseController (SysMedicineFormulation) trên HOSP.API, đúng action gốc .NET Base. Phần đọc phía trên giữ nguyên.", listAction: 'SysMedicineFormulation_GetGridJson', idField: 'jxId', fields: [{ name: 'jxCode', label: 'Mã dạng bào chế' }, { name: 'jxmc', label: 'Tên dạng bào chế' }, { name: 'py', label: 'Mã vần' }, { name: 'px', label: 'Thứ tự' }, { name: 'zt', label: 'Trạng thái' }], formAction: 'SysMedicineFormulation_GetFormJson', submitAction: 'SysMedicineFormulation_SubmitForm', rowActions: [{ label: 'Liên hệ cách dùng', action: 'SysMedicineFormulation_SubmitUsage', params: { keyValue: 'jxId' }, promptField: { name: 'yfCode', label: 'Mã cách dùng liên hệ' } }] }} />
+      <BaseCrudClient config={{ title: "Quản trị dạng bào chế", description: "Đọc/ghi thật qua BaseController (SysMedicineFormulation) trên HOSP.API, đúng action gốc .NET Base. Phần đọc phía trên giữ nguyên.", listAction: 'SysMedicineFormulation_GetGridJson', idField: 'jxId', fields: [{ name: 'jxCode', label: 'Mã dạng bào chế' , required: true}, { name: 'jxmc', label: 'Tên dạng bào chế' , required: true}, { name: 'py', label: 'Mã vần' , required: true}, { name: 'px', label: 'Thứ tự' }, { name: 'zt', label: 'Trạng thái' }], formAction: 'SysMedicineFormulation_GetFormJson', submitAction: 'SysMedicineFormulation_SubmitForm', rowActions: [{ label: 'Liên hệ cách dùng', action: 'SysMedicineFormulation_SubmitUsage', params: { keyValue: 'jxId' }, promptField: { name: 'yfCode', label: 'Mã cách dùng liên hệ' } }] }} />
     </Shell>
   );
 }

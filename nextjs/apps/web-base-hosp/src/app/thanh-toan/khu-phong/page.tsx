@@ -15,7 +15,7 @@ export default async function Page() {
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Khu / Buồng bệnh</h1>
-      <BaseCrudClient config={{ title: "Khu / Buồng bệnh", description: "Khu / buồng bệnh (SysWard): danh mục khu bệnh + mã khoa trưởng/y tá trưởng. Dữ liệu thật qua BaseController (Ward) trên HOSP.API — đọc/ghi đúng action gốc.", listAction: 'Ward_GetGridJson', idField: 'bqId', fields: [{ name: 'bqmc', label: 'Tên khu' }, { name: 'bqCode', label: 'Mã khu' }, { name: 'py', label: 'Mã vần' }, { name: 'px', label: 'Thứ tự' }, { name: 'kzr_gh', label: 'Mã khoa trưởng' }, { name: 'hsz_gh', label: 'Mã y tá trưởng' }, { name: 'kfzlsz_gh', label: 'Mã trưởng khoa' }, { name: 'zt', label: 'Trạng thái' }], formAction: 'Ward_GetFormJson', submitAction: 'Ward_SubmitForm' }} />
+      <BaseCrudClient config={{ title: "Khu / Buồng bệnh", description: "Khu / buồng bệnh (SysWard): danh mục khu bệnh + mã khoa trưởng/y tá trưởng. Dữ liệu thật qua BaseController (Ward) trên HOSP.API — đọc/ghi đúng action gốc.", listAction: 'Ward_GetGridJson', idField: 'bqId', fields: [{ name: 'bqmc', label: 'Tên khu' , required: true}, { name: 'bqCode', label: 'Mã khu' , required: true}, { name: 'py', label: 'Mã vần' , required: true}, { name: 'px', label: 'Thứ tự' }, { name: 'kzr_gh', label: 'Mã khoa trưởng' }, { name: 'hsz_gh', label: 'Mã y tá trưởng' }, { name: 'kfzlsz_gh', label: 'Mã trưởng khoa' }, { name: 'zt', label: 'Trạng thái' }], formAction: 'Ward_GetFormJson', submitAction: 'Ward_SubmitForm' }} />
     </Shell>
   );
 }

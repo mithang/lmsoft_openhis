@@ -39,7 +39,7 @@ export default async function Page() {
       <div className="mt-4">
         <OrgsClient />
       </div>
-      <BaseCrudClient config={{ title: "Quản trị cơ sở", description: "Đọc/ghi thật qua BaseController (Organize) trên HOSP.API, đúng action gốc .NET Base. Phần đọc phía trên giữ nguyên.", listAction: 'Organize_GetTreeGridJson', idField: 'Id', fields: [{ name: 'Name', label: 'Tên cơ sở' }, { name: 'ShortName', label: 'Tên ngắn' }, { name: 'Code', label: 'Mã cơ sở' }, { name: 'ParentId', label: 'Cơ sở cha (Id)' }, { name: 'CategoryCode', label: 'Loại cơ sở' }, { name: 'TelePhone', label: 'Điện thoại' }, { name: 'Email', label: 'Email' }, { name: 'Address', label: 'Địa chỉ' }, { name: 'px', label: 'Thứ tự' }, { name: 'zt', label: 'Trạng thái' }], formAction: 'Organize_GetFormJson', submitAction: 'Organize_SubmitForm', deleteAction: 'Organize_DeleteForm' }} />
+      <BaseCrudClient config={{ title: "Quản trị cơ sở", description: "Đọc/ghi thật qua BaseController (Organize) trên HOSP.API, đúng action gốc .NET Base. Phần đọc phía trên giữ nguyên.", listAction: 'Organize_GetTreeGridJson', idField: 'Id', fields: [{ name: 'Name', label: 'Tên cơ sở' , required: true}, { name: 'ShortName', label: 'Tên ngắn' }, { name: 'Code', label: 'Mã cơ sở' , required: true}, { name: 'ParentId', label: 'Cơ sở cha (Id)' , required: true}, { name: 'CategoryCode', label: 'Loại cơ sở' , required: true}, { name: 'TelePhone', label: 'Điện thoại' , required: true}, { name: 'Email', label: 'Email' }, { name: 'Address', label: 'Địa chỉ' , required: true}, { name: 'px', label: 'Thứ tự' }, { name: 'zt', label: 'Trạng thái' }], formAction: 'Organize_GetFormJson', submitAction: 'Organize_SubmitForm', deleteAction: 'Organize_DeleteForm' }} />
     </Shell>
   );
 }

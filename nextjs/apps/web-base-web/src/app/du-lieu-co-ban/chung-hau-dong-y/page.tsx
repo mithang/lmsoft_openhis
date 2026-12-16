@@ -15,7 +15,7 @@ export default async function Page() {
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Chứng hậu Đông y</h1>
-      <BaseCrudClient config={{ title: "Chứng hậu Đông y", description: "Chứng hậu Đông y (SysTCMSyndrome): mã + tên chứng hậu theo y học cổ truyền. Dữ liệu thật qua BaseController (SysTCMSyndrome) trên HOSP.API — đọc/ghi đúng action gốc.", listAction: 'SysTCMSyndrome_GetGridJson', idField: 'Id', fields: [{ name: 'zhCode', label: 'Mã chứng hậu' }, { name: 'zhmc', label: 'Tên chứng hậu' }, { name: 'py', label: 'Mã vần' }, { name: 'wb', label: 'Mã ngũ bút' }, { name: 'px', label: 'Thứ tự' }, { name: 'zt', label: 'Trạng thái' }], formAction: 'SysTCMSyndrome_GetFormJson', submitAction: 'SysTCMSyndrome_SubmitForm' }} />
+      <BaseCrudClient config={{ title: "Chứng hậu Đông y", description: "Chứng hậu Đông y (SysTCMSyndrome): mã + tên chứng hậu theo y học cổ truyền. Dữ liệu thật qua BaseController (SysTCMSyndrome) trên HOSP.API — đọc/ghi đúng action gốc.", listAction: 'SysTCMSyndrome_GetGridJson', idField: 'Id', fields: [{ name: 'zhCode', label: 'Mã chứng hậu' , required: true}, { name: 'zhmc', label: 'Tên chứng hậu' , required: true}, { name: 'py', label: 'Mã vần' , required: true}, { name: 'wb', label: 'Mã ngũ bút' }, { name: 'px', label: 'Thứ tự' }, { name: 'zt', label: 'Trạng thái' }], formAction: 'SysTCMSyndrome_GetFormJson', submitAction: 'SysTCMSyndrome_SubmitForm' }} />
     </Shell>
   );
 }

@@ -15,7 +15,7 @@ export default async function Page() {
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Khoản thu phục hồi</h1>
-      <BaseCrudClient config={{ title: "Khoản thu phục hồi", description: "Khoản thu phục hồi chức năng (RehabChargeItem): mã + tên + mã vần + phân loại phí gắn kèm (sfflCode). Dữ liệu thật qua BaseController (RehabChargeItem) trên HOSP.API — đọc/ghi đúng action gốc.", listAction: 'RehabChargeItem_GetRehabChargeItemList', idField: 'Id', fields: [{ name: 'Code', label: 'Mã khoản thu' }, { name: 'Name', label: 'Tên khoản thu' }, { name: 'py', label: 'Mã vần' }, { name: 'sfflCode', label: 'Mã phân loại phí' }, { name: 'zt', label: 'Trạng thái' }], formAction: 'RehabChargeItem_GetFormJson', submitAction: 'RehabChargeItem_SubmitForm', deleteAction: 'RehabChargeItem_DeleteForm' }} />
+      <BaseCrudClient config={{ title: "Khoản thu phục hồi", description: "Khoản thu phục hồi chức năng (RehabChargeItem): mã + tên + mã vần + phân loại phí gắn kèm (sfflCode). Dữ liệu thật qua BaseController (RehabChargeItem) trên HOSP.API — đọc/ghi đúng action gốc.", listAction: 'RehabChargeItem_GetRehabChargeItemList', idField: 'Id', fields: [{ name: 'Code', label: 'Mã khoản thu' , required: true}, { name: 'Name', label: 'Tên khoản thu' , required: true}, { name: 'py', label: 'Mã vần' , required: true}, { name: 'sfflCode', label: 'Mã phân loại phí' , required: true}, { name: 'zt', label: 'Trạng thái' }], formAction: 'RehabChargeItem_GetFormJson', submitAction: 'RehabChargeItem_SubmitForm', deleteAction: 'RehabChargeItem_DeleteForm' }} />
     </Shell>
   );
 }

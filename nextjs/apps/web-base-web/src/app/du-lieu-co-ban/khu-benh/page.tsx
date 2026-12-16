@@ -62,7 +62,7 @@ export default async function Page() {
           source="BaseAPI POST api/organize/GetsysWardDeptRelation qua BFF GET /api/danh-muc/khu-theo-khoa."
         />
       </div>
-      <BaseCrudClient config={{ title: "Quản trị khu bệnh", description: "Đọc/ghi thật qua BaseController (Ward) trên HOSP.API, đúng action gốc .NET Base. Phần đọc phía trên giữ nguyên.", listAction: 'Ward_GetGridJson', idField: 'bqId', fields: [{ name: 'bqCode', label: 'Mã khu bệnh' }, { name: 'bqmc', label: 'Tên khu bệnh' }, { name: 'py', label: 'Mã vần' }, { name: 'px', label: 'Thứ tự' }, { name: 'zt', label: 'Trạng thái' }], formAction: 'Ward_GetFormJson', submitAction: 'Ward_SubmitForm' }} />
+      <BaseCrudClient config={{ title: "Quản trị khu bệnh", description: "Đọc/ghi thật qua BaseController (Ward) trên HOSP.API, đúng action gốc .NET Base. Phần đọc phía trên giữ nguyên.", listAction: 'Ward_GetGridJson', idField: 'bqId', fields: [{ name: 'bqCode', label: 'Mã khu bệnh' , required: true}, { name: 'bqmc', label: 'Tên khu bệnh' , required: true}, { name: 'py', label: 'Mã vần' , required: true}, { name: 'px', label: 'Thứ tự' }, { name: 'zt', label: 'Trạng thái' }], formAction: 'Ward_GetFormJson', submitAction: 'Ward_SubmitForm' }} />
     </CatalogPageShell>
   );
 }

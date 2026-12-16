@@ -15,7 +15,7 @@ export default async function Page() {
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Đơn vị thuốc</h1>
-      <BaseCrudClient config={{ title: "Đơn vị thuốc", description: "Đơn vị thuốc (SysMedicineUnit): danh mục đơn vị tính của thuốc. Dữ liệu thật qua BaseController (SysMedicineUnit) trên HOSP.API — đọc/ghi đúng action gốc.", listAction: 'SysMedicineUnit_GetGridJson', idField: 'Id', fields: [{ name: 'ypdwmc', label: 'Tên đơn vị' }, { name: 'ypdwCode', label: 'Mã đơn vị' }, { name: 'px', label: 'Thứ tự' }, { name: 'zt', label: 'Trạng thái' }], formAction: 'SysMedicineUnit_GetFormJson', submitAction: 'SysMedicineUnit_SubmitForm' }} />
+      <BaseCrudClient config={{ title: "Đơn vị thuốc", description: "Đơn vị thuốc (SysMedicineUnit): danh mục đơn vị tính của thuốc. Dữ liệu thật qua BaseController (SysMedicineUnit) trên HOSP.API — đọc/ghi đúng action gốc.", listAction: 'SysMedicineUnit_GetGridJson', idField: 'Id', fields: [{ name: 'ypdwmc', label: 'Tên đơn vị' , required: true}, { name: 'ypdwCode', label: 'Mã đơn vị' , required: true}, { name: 'px', label: 'Thứ tự' }, { name: 'zt', label: 'Trạng thái' }], formAction: 'SysMedicineUnit_GetFormJson', submitAction: 'SysMedicineUnit_SubmitForm' }} />
     </Shell>
   );
 }

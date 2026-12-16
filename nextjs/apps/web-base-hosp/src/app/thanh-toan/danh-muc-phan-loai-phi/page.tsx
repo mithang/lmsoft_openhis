@@ -15,7 +15,7 @@ export default async function Page() {
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Danh mục phân loại phí</h1>
-      <BaseCrudClient config={{ title: "Danh mục phân loại phí", description: "Danh mục phân loại phí (SysChargeClassification): bảng phân loại phí theo cơ sở. Dữ liệu thật qua BaseController (SysChargeClassification) trên HOSP.API — đọc/ghi đúng action gốc.", listAction: 'SysChargeClassification_GetTreeGridJson', idField: 'Id', fields: [{ name: 'flCode', label: 'Mã phân loại' }, { name: 'flmc', label: 'Tên phân loại' }, { name: 'ParentId', label: 'Phân loại cha' }, { name: 'py', label: 'Mã vần' }, { name: 'px', label: 'Thứ tự' }, { name: 'zt', label: 'Trạng thái' }], formAction: 'SysChargeClassification_GetFormJson', submitAction: 'SysChargeClassification_SubmitForm' }} />
+      <BaseCrudClient config={{ title: "Danh mục phân loại phí", description: "Danh mục phân loại phí (SysChargeClassification): bảng phân loại phí theo cơ sở. Dữ liệu thật qua BaseController (SysChargeClassification) trên HOSP.API — đọc/ghi đúng action gốc.", listAction: 'SysChargeClassification_GetTreeGridJson', idField: 'Id', fields: [{ name: 'flCode', label: 'Mã phân loại' , required: true}, { name: 'flmc', label: 'Tên phân loại' , required: true}, { name: 'ParentId', label: 'Phân loại cha' }, { name: 'py', label: 'Mã vần' }, { name: 'px', label: 'Thứ tự' }, { name: 'zt', label: 'Trạng thái' }], formAction: 'SysChargeClassification_GetFormJson', submitAction: 'SysChargeClassification_SubmitForm' }} />
     </Shell>
   );
 }
