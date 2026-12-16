@@ -18,7 +18,7 @@ export default async function DispenseOutPage() {
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Phát thuốc ngoại trú</h1>
       <p className="mt-1 text-sm text-slate-600">
-        Phát thuốc ngoại trú: đơn thuốc chờ phát, kiểm tra đơn (cfh), phát thuốc và cập nhật trạng thái phát (fyzt). Dữ liệu qua Sett.API — cần token Sett.API.
+        Phát thuốc ngoại trú: đơn thuốc chờ phát, kiểm tra đơn (cfh), phát thuốc và cập nhật trạng thái phát (fyzt). Endpoint OutpatientPharmacy chưa port sang API parity nên mục này vẫn chặn — ghi rõ lý do dưới đây.
       </p>
 
       <div data-testid="drug-usage-link-panel" className="mt-4 rounded-lg border border-teal-200 bg-teal-50 p-4">
@@ -41,8 +41,8 @@ export default async function DispenseOutPage() {
       <BlockedPanel
         kind="BLOCKED-JWT"
         title="Chưa tải được dữ liệu"
-        endpoint="Sett.API api/OutpatientPharmacy/WaitingDispenseMedicineQuery (qua SiteSettAPIHelper — cần token Sett.API)"
-        unlock="Cần token Sett.API: GetTokenFromApi (quyết F-API-01 localhost-trust đang chờ user) + Sett.API 7002 đang chạy."
+        endpoint="OutpatientPharmacy/WaitingDispenseMedicineQuery / GetcfInfoBycfnm / Updatefyzt — endpoint chưa port sang PDS.API parity/Sett.API cho BFF"
+        unlock="Port endpoint OutpatientPharmacy sang API parity (kèm quyết token/F-API-01 localhost-trust) rồi mới nối phát thuốc ngoại trú; không giả lập đơn chờ phát."
       />
       <BlockedActionForm
         hint='Form lọc đúng trường gốc (cfh/xm/mzh). Bấm tìm khi chưa mở khóa chỉ hiện trạng thái chặn — không trả đơn giả. Cách dùng thuốc tham chiếu ở dashboard vẫn dùng được (AllowAnonymous).'
@@ -55,8 +55,8 @@ export default async function DispenseOutPage() {
         ]}
         submitLabel='Tìm đơn thuốc chờ phát'
         kind="BLOCKED-JWT"
-        endpoint="Sett.API api/OutpatientPharmacy/WaitingDispenseMedicineQuery (qua SiteSettAPIHelper — cần token Sett.API)"
-        unlock="Cần token Sett.API: GetTokenFromApi (quyết F-API-01 localhost-trust đang chờ user) + Sett.API 7002 đang chạy."
+        endpoint="OutpatientPharmacy/WaitingDispenseMedicineQuery / GetcfInfoBycfnm / Updatefyzt — endpoint chưa port sang PDS.API parity/Sett.API cho BFF"
+        unlock="Port endpoint OutpatientPharmacy sang API parity (kèm quyết token/F-API-01 localhost-trust) rồi mới nối phát thuốc ngoại trú; không giả lập đơn chờ phát."
       />
 
     </Shell>

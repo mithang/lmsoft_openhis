@@ -1,15 +1,16 @@
+import Link from 'next/link';
 import { Shell } from '@/components/Shell';
-import { BlockedPanel } from '@/components/BlockedPanel';
-import { BlockedActionForm } from '@/components/BlockedActionForm';
-
+import { ParityPanel } from '@/components/ParityPanel';
+import { StockActionPanel } from '@/components/StockActionPanel';
 import { requireOperator } from '@/lib/require-operator';
 
 export const dynamic = 'force-dynamic';
 
 /**
- * /duoc-khoa — Dược khoa / Kho thuốc khoa.
- * Gốc .NET: PharmacyDrugStorageController (37 action) — StockInventoryV3, HandOutMedicine, DeptMedicineApplySend/Return
-
+ * /duoc-khoa — Dược khoa / Kho thuốc khoa (dot-162).
+ * Gốc .NET: PharmacyDrugStorageController — tồn tổng theo kho
+ * (SelectStockTotal) + tồn chi tiết theo lô (SelectStockDetail) thật qua
+ * PDS.API parity, thay panel chặn cũ.
  */
 export default async function PharmacyDrugStoragePage() {
   const operator = await requireOperator();
@@ -17,28 +18,37 @@ export default async function PharmacyDrugStoragePage() {
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Dược khoa / Kho thuốc khoa</h1>
       <p className="mt-1 text-sm text-slate-600">
-        Kho thuốc tại khoa: tồn kho khoa, lĩnh thuốc, trả thuốc và kiểm kê tại chỗ.
+        Tồn kho thuốc tại kho/khoa thật từ PDS.API (bọc PharmacyDrugStorage gốc): tổng tồn theo thuốc
+        và chi tiết theo lô/hạn dùng. Kiểm kê tại 
+        <Link href="/kiem-ke" className="font-semibold text-teal-700 underline">Kiểm kê kho</Link>, lĩnh
+        thuốc tại <Link href="/linh-thuoc" className="font-semibold text-teal-700 underline">Lĩnh thuốc</Link>,
+        tra tồn toàn viện tại 
+        <Link href="/ton-kho" className="font-semibold text-teal-700 underline">Tồn kho thuốc</Link>.
       </p>
-
-      <BlockedPanel
-        kind="BLOCKED-NO-API"
-        title="Chưa tải được dữ liệu"
-        endpoint="DB PDS nội bộ — PharmacyDrugStorageDmnService (chỉ PDS Web 5237 đọc được)"
-        unlock="Chạy lại PDS Web 5237 (quyết RAM/shed) hoặc thêm endpoint dược vào PDS.API 5337."
-      />
-      <BlockedActionForm
-        hint='Form lọc đúng trường gốc. Bấm tìm khi chưa mở khóa chỉ hiện trạng thái chặn — không trả số liệu giả.'
-        fields={[
-          { name: 'ypCode', label: 'Mã thuốc (ypCode)', placeholder: 'Mã thuốc tra cứu' },
-          { name: 'fybm', label: 'Mã dược (fybm)', placeholder: 'Mã dược / kho khoa' },
-          { name: 'keyword', label: 'Từ khóa (keyword)', placeholder: 'Tên thuốc / mã vạch' },
-        ]}
-        submitLabel='Tìm thuốc trong kho khoa'
-        kind="BLOCKED-NO-API"
-        endpoint="DB PDS nội bộ — PharmacyDrugStorageDmnService (chỉ PDS Web 5237 đọc được)"
-        unlock="Chạy lại PDS Web 5237 (quyết RAM/shed) hoặc thêm endpoint dược vào PDS.API 5337."
-      />
-
+      <ParityPanel config={{ 
+        listEndpoint: '/api/PharmacyDrugStorage/SelectStockTotal', paged: true,
+        listParams: { sidx: 'ypCode', sord: 'asc' },
+        columns: [
+          { key: 'ypCode', header: 'Mã thuốc' }, { key: 'ypmc', header: 'Tên thuốc' },
+          { key: 'gg', header: 'Quy cách' }, { key: 'deptName', header: 'Kho / bộ phận' },
+          { key: 'kcslstr', header: 'Tồn', align: 'right' }, { key: 'ycmc', header: 'Nhà sản xuất' },
+        ],
+        rowKey: 'ypCode', filters: [{ name: 'yfbmCode', label: 'Kho / nhà thuốc', defaultValue: '00000019', options: [
+          { value: '00000018', label: 'Nhà thuốc Y học cổ truyền' },
+          { value: '00000019', label: 'Nhà thuốc Tây y' },
+          { value: '00000020', label: 'Kho thuốc Tây y' },
+          { value: '00000021', label: 'Kho thuốc Y học cổ truyền' },
+        ] }],
+        searchPlaceholder: 'Mã/tên thuốc',
+        emptyTitle: 'Chưa có tồn kho ở kho đã chọn',
+        note: 'Tổng tồn theo kho (SelectStockTotal gốc).',
+      }} />
+      <StockActionPanel config={{ title: 'Tồn chi tiết theo lô (SelectStockDetail)', endpoint: '/api/PharmacyDrugStorage/SelectStockDetail',
+        note: 'Nhập mã thuốc để xem tồn từng lô/hạn dùng/vị trí kho của kho đã chọn (SelectStockDetail gốc).',
+        fields: [
+          { name: 'ypCode', label: 'Mã thuốc (ypCode)', required: true },
+          { name: 'yfbmCode', label: 'Kho / nhà thuốc (yfbmCode)', type: 'select', required: true, defaultValue: '00000019', options: [{ value: '00000018', label: 'Nhà thuốc Y học cổ truyền' }, { value: '00000019', label: 'Nhà thuốc Tây y' }, { value: '00000020', label: 'Kho thuốc Tây y' }, { value: '00000021', label: 'Kho thuốc Y học cổ truyền' }] },
+        ] }} />
     </Shell>
   );
 }

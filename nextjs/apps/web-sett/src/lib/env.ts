@@ -46,6 +46,10 @@ export function redisPassword(): string {
   return process.env.REDIS_PASSWORD || '';
 }
 
+/** HOSP.API 5333 — BaseController (dot-162: User_SubmitPersonalPassword). */
+export function hospApiUrl(): string {
+  return (process.env.HOSP_API_URL || 'http://127.0.0.1:5333').replace(/\/+$/, '');
+}
 /** Tài khoản dịch vụ BFF svc-nextjs (dot-160: JWT dịch vụ trang chủ qua AuthCenter). */
 export function svcNextjsAccount(): string {
   const v = process.env.SVC_NEXTJS_ACCOUNT;

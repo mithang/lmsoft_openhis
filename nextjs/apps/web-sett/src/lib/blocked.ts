@@ -17,9 +17,11 @@
  *   (không có auth middleware — xem lib/settapi.ts); 8 endpoint đọc (đăng ký
  *   chờ khám, hồ sơ đăng ký, bệnh nhân nội trú, đơn hàng, báo cáo xét nghiệm)
  *   đã mở được qua BFF — đó là DONE, không nằm trong danh sách chặn này.
- *   5 endpoint ghi (OrderCreate, LockerApply, PayOrder, PayOutpOrder,
- *   PayInHosOrder) + BookingESB (dispatch hỗn hợp đọc/ghi) KHÔNG gọi live
- *   trong vòng này — ghi đơn/thanh toán tiền thật cần quyết mở khóa ghi riêng.
+ *   Engine thanh toán gốc (OrderCreate/PayOrder/...) chưa port
+ *   (SETT_ENGINE_NOT_PORTED) + BookingESB ghi KHÔNG gọi live — cần quyết
+ *   ghi riêng. Mô-đun viện phí còn lại đã dữ liệu/ghi thật qua parity
+ *   dot-154–158 nên không còn trong danh sách chặn; DRG/ví chỉ còn phần
+ *   ghi stub của gốc. Đổi mật khẩu cá nhân đã nối HOSP.API dot-162.
  * - HARD-BAN: Home/GetNewFieldUniqueValue (ghi live DB để sinh mã duy nhất —
  *   không bao giờ gọi như probe, giống CIS/Base Web/HOSP); Login/GetAuthCode
  *   (captcha tắt: Is_CheckChkCode=false); 5 controller ExampleManage
@@ -44,8 +46,7 @@ export interface BlockedIntegration {
 }
 
 const JWT_UNLOCK = 'Cần JWT BaseAPI: user quyết credential app nội bộ + chạy lại AuthCenter (8015/8016).';
-const NOAPI_UNLOCK = 'Chạy lại Sett Web 5221 (quyết RAM/shed) hoặc thêm endpoint viện phí vào Sett.API 7002.';
-const WRITE_UNLOCK = 'Ghi đơn / thanh toán tiền thật qua Sett.API: cần quyết mở khóa ghi riêng — vòng này không gọi live.';
+const WRITE_UNLOCK = 'SETT_ENGINE_NOT_PORTED: port engine thanh toán gốc sang parity + quyết ghi tiền riêng — vòng này không gọi live.';
 
 export const BLOCKED_INTEGRATIONS: BlockedIntegration[] = [
   { id: 'menu', name: 'Menu theo vai trò', endpoint: 'POST api/system/GetMenuList', kind: 'BLOCKED-JWT', unlock: JWT_UNLOCK },
@@ -55,19 +56,9 @@ export const BLOCKED_INTEGRATIONS: BlockedIntegration[] = [
   { id: 'users', name: 'Người dùng', endpoint: 'POST api/sysuser/GetSysUserPage', kind: 'BLOCKED-JWT', unlock: JWT_UNLOCK },
   { id: 'user-info', name: 'Thông tin người dùng (vai trò/khoa)', endpoint: 'POST api/login/GetUserInfo + BuildLoginStatusOpr', kind: 'BLOCKED-JWT', unlock: JWT_UNLOCK },
   { id: 'sett-reminder', name: 'Nhắc hẹn tự động (SMS / email / push)', endpoint: 'Không có endpoint gửi SMS/email/push nào trong 8 endpoint đọc Sett.API 7002 + 3 endpoint AllowAnonymous BaseAPI 7001 đã rà soát (xem RESEARCH-FEATURES-2-2026-12-12.md §3 #10)', kind: 'BLOCKED-NO-API', unlock: 'Đã nối JWT dịch vụ His.NextJS qua AuthCenter (dot-160); nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.' },
-  { id: 'sett-register', name: 'Đăng ký khám / đặt lịch hẹn (ghi mới)', endpoint: 'DB Sett nội bộ — OutpatientReg / OutBook (chỉ Sett Web 5221 đọc/ghi được)', kind: 'BLOCKED-NO-API', unlock: NOAPI_UNLOCK },
-  { id: 'sett-charge', name: 'Thu ngân ngoại trú (thu phí / hoàn tiền / quyết toán)', endpoint: 'DB Sett nội bộ — OutpatCharge / OutpatientRefund / OutpatientAccounting (chỉ Sett Web 5221 đọc được)', kind: 'BLOCKED-NO-API', unlock: NOAPI_UNLOCK },
-  { id: 'sett-inhos', name: 'Nội trú (ghi sổ / quyết toán ra viện / hoàn tiền)', endpoint: 'DB Sett nội bộ — BookkeepInHos / DischargeSettle / Settlement / InpatientRefund (chỉ Sett Web 5221 đọc được)', kind: 'BLOCKED-NO-API', unlock: NOAPI_UNLOCK },
-  { id: 'sett-patient', name: 'Trung tâm bệnh nhân / tài khoản bệnh nhân', endpoint: 'DB Sett nội bộ — PatientCenter / AccountManage / SysPatientMedicalRecord (chỉ Sett Web 5221 đọc được)', kind: 'BLOCKED-NO-API', unlock: NOAPI_UNLOCK },
-  { id: 'sett-fee-confirm', name: 'Xác nhận phí / phiếu điều trị', endpoint: 'DB Sett nội bộ — FeeConfirm / TherapistAdvice / TherapeutistCompleteList (chỉ Sett Web 5221 đọc được)', kind: 'BLOCKED-NO-API', unlock: NOAPI_UNLOCK },
-  { id: 'sett-insurance', name: 'Bảo hiểm thương mại / bảo hiểm y tế', endpoint: 'DB Sett nội bộ — CommercialInsurance / MedicalInsurance (chỉ Sett Web 5221 đọc được)', kind: 'BLOCKED-NO-API', unlock: NOAPI_UNLOCK },
-  { id: 'sett-drg', name: 'Tải lên DRG / JG (bảo hiểm)', endpoint: 'DB Sett nội bộ — DRGUpload / JGUpload qua DRGUploadDmnService (chỉ Sett Web 5221 đọc được)', kind: 'BLOCKED-NO-API', unlock: NOAPI_UNLOCK },
-  { id: 'sett-pay', name: 'Thanh toán ví (MicroPay) / hoàn tiền giao dịch', endpoint: 'DB Sett nội bộ + cổng thanh toán ngoài — MicroPay (chỉ Sett Web 5221 đọc được)', kind: 'BLOCKED-NO-API', unlock: NOAPI_UNLOCK },
-  { id: 'sett-day', name: 'Quyết toán ngày / đối soát', endpoint: 'DB Sett nội bộ — DaySettle (chỉ Sett Web 5221 đọc được)', kind: 'BLOCKED-NO-API', unlock: NOAPI_UNLOCK },
-  { id: 'sett-report', name: 'Báo cáo viện phí / doanh thu / báo cáo tháng', endpoint: 'DB Sett nội bộ — ReportManage / DeanInquiryManage (chỉ Sett Web 5221 đọc được)', kind: 'BLOCKED-NO-API', unlock: NOAPI_UNLOCK },
-  { id: 'sett-system', name: 'Quản trị hệ thống (danh mục phí / người dùng / vai trò)', endpoint: 'DB Sett/Base nội bộ — SystemManage 47 controller (chỉ Sett Web 5221 đọc được)', kind: 'BLOCKED-NO-API', unlock: NOAPI_UNLOCK },
-  { id: 'sett-security', name: 'Bảo mật hệ thống (sao lưu DB / nhật ký / giám sát)', endpoint: 'DB Sett nội bộ — SystemSecurity (chỉ Sett Web 5221 đọc được)', kind: 'BLOCKED-NO-API', unlock: NOAPI_UNLOCK },
-  { id: 'sett-write', name: 'Ghi đơn / thanh toán qua Sett.API (OrderCreate / PayOrder / PayOutpOrder / PayInHosOrder / LockerApply)', endpoint: 'POST api/OrderCenter/* (Sett.API 7002, không yêu cầu JWT nhưng là ghi tiền thật)', kind: 'BLOCKED-NO-API', unlock: WRITE_UNLOCK },
+  { id: 'sett-drg', name: 'Upload DRG / JG (ghi một phần)', endpoint: 'DRG_Upload qua Sett.API parity — danh sách drg_upload đọc thật ở /drg, upload gốc stub/thiếu tích hợp cơ quan giám định', kind: 'BLOCKED-NO-API', unlock: 'Chờ tích hợp cơ quan giám định/BHYT thật; nút upload trả lỗi rõ như gốc, không giả lập.' },
+  { id: 'sett-pay', name: 'Thanh toán/hoàn tiền qua cổng ví (ghi một phần)', endpoint: 'MicroPay_MicroPaySubmit qua Sett.API parity — giao dịch ví đọc thật ở /thanh-toan-vi, cổng ví gốc stub SDK', kind: 'BLOCKED-NO-API', unlock: 'Chờ SDK/cổng ví thật + quyết ghi tiền riêng; không giả lập giao dịch tiền.' },
+  { id: 'sett-write', name: 'Thanh toán qua engine Sett gốc chưa port (SETT_ENGINE_NOT_PORTED)', endpoint: 'POST api/OrderCenter/OrderCreate, PayOrder, PayOutpOrder, PayInHosOrder, LockerApply (Sett.API 7002 — engine gốc chưa port sang parity, ghi tiền thật)', kind: 'BLOCKED-NO-API', unlock: WRITE_UNLOCK },
   { id: 'sett-handover-write', name: 'Viết bàn giao ca / nhắn tin bàn giao', endpoint: 'Không có endpoint ghi bàn giao ca trong Sett.API 7002 / BaseAPI 7001 đã rà soát — viết bàn giao là ghi dữ liệu mới, không phải đọc; AI tóm tắt ca trực cũng chưa có nguồn dữ liệu + quyết độ chính xác lâm sàng', kind: 'BLOCKED-NO-API', unlock: 'Chờ quyết #1 mở khóa ghi riêng (WRITE_UNLOCK); AI tóm tắt cần quyết riêng. Vòng này chỉ đọc bảng tin ca trực, không nút ghi/nhắn tin giả.' },
   { id: 'sett-booking', name: 'Đặt lịch / ghi qua Sett.API (BookingESB Y022/Y023/Y024)', endpoint: 'POST api/OutpBook/BookingESB (Sett.API 7002 — dispatch hỗn hợp đọc/ghi theo methodcode)', kind: 'BLOCKED-NO-API', unlock: 'Chỉ-đọc Y028/Y029/Y009/Y021 đã mở (dot-34, user duyệt 2026-12-12); ghi Y022/Y023/Y024 vẫn chặn — cần quyết mở khóa ghi riêng (WRITE_UNLOCK).' },
   { id: 'sett-unique', name: 'Sinh mã duy nhất GetNewFieldUniqueValue', endpoint: 'Sett Web HomeController.GetNewFieldUniqueValue — ghi live DB để sinh mã (spFieldGetNewID tăng bộ đếm)', kind: 'HARD-BAN', unlock: 'Không mở: không bao giờ gọi như probe (ghi live DB), giống CIS/Base Web/HOSP.' },

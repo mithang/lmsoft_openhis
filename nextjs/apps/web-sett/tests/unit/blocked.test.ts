@@ -24,9 +24,16 @@ describe('blocked.ts — trạng thái chặn tích hợp Sett', () => {
   });
 
   it('findBlocked tìm đúng integration Sett chính', () => {
-    expect(findBlocked('sett-charge')?.kind).toBe('BLOCKED-NO-API');
-    expect(findBlocked('sett-inhos')?.kind).toBe('BLOCKED-NO-API');
+    // dot-162: mô-đun viện phí đã dữ liệu/ghi thật qua parity — không còn chặn.
+    expect(findBlocked('sett-charge')).toBeUndefined();
+    expect(findBlocked('sett-inhos')).toBeUndefined();
+    expect(findBlocked('sett-report')).toBeUndefined();
+    // DRG/ví chỉ còn phần ghi stub của gốc; engine thanh toán chưa port.
+    expect(findBlocked('sett-drg')?.endpoint).toContain('đọc thật');
+    expect(findBlocked('sett-pay')?.endpoint).toContain('đọc thật');
     expect(findBlocked('sett-write')?.kind).toBe('BLOCKED-NO-API');
+    expect(findBlocked('sett-write')?.name).toContain('SETT_ENGINE_NOT_PORTED');
+    expect(findBlocked('sett-write')?.unlock).toContain('SETT_ENGINE_NOT_PORTED');
     expect(findBlocked('sett-unique')?.kind).toBe('HARD-BAN');
     expect(findBlocked('sett-example')?.kind).toBe('HARD-BAN');
     expect(findBlocked('sett-samples')?.kind).toBe('HARD-BAN');

@@ -125,6 +125,21 @@ namespace Newtouch.EMR.Repository
                 this.Insert(entity);
             }
         }
+
+        public int UpdateValue(string code, string organizeId, string value, string userCode)
+        {
+            // dot-162: mirror MRMS dot-160 — chỉ sửa Value của dòng zt='1'
+            // đúng OrganizeId, đảo ngược được bằng ghi lại giá trị cũ;
+            // không tạo/xóa dòng cấu hình. Sys_Config ở Newtouch_EMR
+            // (EmrDb, xem chú thích đầu file).
+            return EmrDb.GetConnection().Ado.ExecuteCommand(
+                @"update Sys_Config set Value=@value,LastModifierCode=@user,LastModifyTime=getdate()
+where OrganizeId=@org and zt='1' and Code=@code",
+                new SugarParameter("@value", value ?? ""),
+                new SugarParameter("@user", userCode ?? ""),
+                new SugarParameter("@org", organizeId ?? ""),
+                new SugarParameter("@code", code ?? ""));
+        }
     }
 
     public class SysUserRoleRepo : RepositoryBase<SysUserRoleEntity>, ISysUserRoleRepo

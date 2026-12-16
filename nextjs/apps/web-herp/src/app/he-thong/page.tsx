@@ -16,13 +16,13 @@ export const dynamic = 'force-dynamic';
  * Ngoại lệ dot-111 #120: mục SysUser đã có danh bạ thật tại /nguoi-dung
  * (BFF GET /api/nguoi-dung qua BaseAPI GetSysUserPage) — 5 mục còn lại vẫn Notice.
  */
-const SECTIONS = [
-  { name: 'Cấu hình hệ thống', orig: 'SysConfig', desc: 'Cấu hình hệ thống (Name/Code/Value) — bản gốc trả view Notice.' },
-  { name: 'Nhật ký hệ thống', orig: 'SysLog', desc: 'Nhật ký thao tác hệ thống — bản gốc trả view Notice.' },
-  { name: 'Quản lý menu', orig: 'SysModule', desc: 'Cây menu / module — bản gốc trả view Notice.' },
-  { name: 'Quản lý vai trò', orig: 'SysRole', desc: 'Vai trò và phân quyền — bản gốc trả view Notice.' },
-  { name: 'Quản lý nhân viên', orig: 'SysStaff', desc: 'Nhân viên + bộ chọn nhân viên — bản gốc trả view Notice.' },
-  { name: 'Quản lý người dùng', orig: 'SysUser', desc: 'Người dùng, thông tin cá nhân, vai trò — đã có danh bạ thật tại /nguoi-dung (dot-111 #120).' },
+const SECTIONS: { name: string; orig: string; desc: string; status: string; href?: string }[] = [
+  { name: 'Cấu hình hệ thống', orig: 'SysConfig', desc: 'Cấu hình hệ thống (Name/Code/Value) — chưa có endpoint parity, bản gốc trả view Notice.', status: 'BLOCKED-NO-API' },
+  { name: 'Nhật ký hệ thống', orig: 'SysLog', desc: 'Nhật ký thao tác hệ thống — chưa có endpoint parity, bản gốc trả view Notice.', status: 'BLOCKED-NO-API' },
+  { name: 'Quản lý menu', orig: 'SysModule', desc: 'Menu theo vai trò thật qua BaseAPI GetMenuList (JWT dịch vụ His.NextJS, dot-160) — trạng thái kết nối ở trang chủ.', status: 'DỮ LIỆU THẬT', href: '/' },
+  { name: 'Quản lý vai trò', orig: 'SysRole', desc: 'Vai trò và phân quyền — chưa có endpoint parity, bản gốc trả view Notice.', status: 'BLOCKED-NO-API' },
+  { name: 'Quản lý nhân viên', orig: 'SysStaff', desc: 'Nhân viên gắn tài khoản thật trong danh bạ người dùng; khoa/phòng thật ở trang Khoa / phòng.', status: 'DỮ LIỆU THẬT (một phần)', href: '/nguoi-dung' },
+  { name: 'Quản lý người dùng', orig: 'SysUser', desc: 'Danh bạ người dùng thật qua BaseAPI GetSysUserPage (dot-111 #120).', status: 'DỮ LIỆU THẬT', href: '/nguoi-dung' },
 ];
 
 export default async function HeThongPage() {
@@ -31,20 +31,27 @@ export default async function HeThongPage() {
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Quản trị hệ thống</h1>
       <p className="mt-1 text-sm text-slate-600">
-        Các mục quản trị hệ thống của bản gốc được phục vụ bằng view thông báo (Notice) — không phải CRUD thật trong repo Herp. Chức năng quản trị đầy đủ nằm ở cổng SSO/HOSP.
+        Bản gốc phục vụ các mục này bằng view thông báo (Notice). Portal mới đã có dữ liệu thật cho SysModule/SysStaff/SysUser (link từng mục); chỉ SysConfig/SysLog/SysRole còn chặn.
       </p>
       <BlockedPanel
         kind="BLOCKED-NO-API"
-        title="Chức năng quản trị không có trong repo Herp"
-        endpoint="SystemManageController.SysConfig/SysLog/SysModule/SysRole/SysStaff/SysUser → Notice (private) — controller gốc nằm trong nhị phân Framework"
+        title="SysConfig / SysLog / SysRole chưa có trong repo Herp"
+        endpoint="SystemManageController.SysConfig/SysLog/SysRole → Notice (private) — chỉ 3 mục này chưa có endpoint parity; SysModule/SysStaff/SysUser đã có dữ liệu thật ở link từng mục"
         unlock="Dùng cổng quản trị SSO/HOSP; hoặc khôi phục controller Framework từ nhị phân (quyết riêng)."
       />
       <ul className="mt-4 grid gap-3 md:grid-cols-2">
         {SECTIONS.map((s) => (
           <li key={s.orig} className="rounded-md border border-slate-200 bg-white p-4">
-            <p className="font-semibold text-slate-900">{s.name}</p>
+            <p className="font-semibold text-slate-900">
+              {s.href ? (
+                <Link href={s.href} className="text-teal-700 underline">{s.name}</Link>
+              ) : (
+                s.name
+              )}
+            </p>
             <p className="mt-1 text-sm text-slate-600">{s.desc}</p>
             <p className="mt-1 text-xs text-slate-500">Gốc: SystemManage/{s.orig} → Notice</p>
+            <p className={`mt-2 inline-block rounded-full px-2 py-1 text-xs font-semibold ${s.status.startsWith('DỮ LIỆU THẬT') ? 'bg-teal-100 text-teal-800' : 'bg-red-100 text-red-800'}`}>{s.status}</p>
           </li>
         ))}
       </ul>

@@ -1,15 +1,16 @@
+import Link from 'next/link';
 import { Shell } from '@/components/Shell';
-import { BlockedPanel } from '@/components/BlockedPanel';
-import { DrugSearch } from '@/components/DrugSearch';
-
+import { ParityPanel } from '@/components/ParityPanel';
+import { StockActionPanel } from '@/components/StockActionPanel';
 import { requireOperator } from '@/lib/require-operator';
 
 export const dynamic = 'force-dynamic';
 
 /**
- * /ton-kho — Tồn kho thuốc.
- * Gốc .NET: DrugStorageController (54 action) — GetYpKcslAndYpdw(ypCode, fybm), InStorage/OutStorage, StockCarryDown; Views/DrugStorage (17 view)
-
+ * /ton-kho — Tồn kho thuốc (dot-162).
+ * Gốc .NET: DrugStorageController + DrugStockSearchController — tồn theo
+ * lô/hạn dùng thật (DrugAndStockSearchByPage) + tồn/đơn vị theo thuốc-dược
+ * (Pharmacy/GetYpKcslAndYpdw) qua PDS.API parity. Bỏ DrugSearch/panel 503 cũ.
  */
 export default async function StockPage() {
   const operator = await requireOperator();
@@ -17,17 +18,37 @@ export default async function StockPage() {
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Tồn kho thuốc</h1>
       <p className="mt-1 text-sm text-slate-600">
-        Tồn kho thuốc toàn viện: số lượng tồn (kcsl) theo thuốc và dược, lô và hạn dùng. Dùng khung tìm kiếm dưới đây — kết quả thật chỉ về khi mở khóa.
+        Tồn kho thuốc toàn viện theo lô và hạn dùng thật từ PDS.API (bọc DrugStockSearch gốc). Tra cứu
+        nhanh theo kho tại 
+        <Link href="/tra-cuu-ton-kho" className="font-semibold text-teal-700 underline">Tra cứu tồn kho</Link>,
+        cảnh báo hạn dùng tại 
+        <Link href="/thuoc-qua-han" className="font-semibold text-teal-700 underline">Thuốc quá hạn / sắp hết hạn</Link>.
       </p>
-
-      <BlockedPanel
-        kind="BLOCKED-NO-API"
-        title="Chưa tải được dữ liệu"
-        endpoint="DB PDS nội bộ — DrugStorageApp.GetYpKcslAndYpdw (chỉ PDS Web 5237 đọc được); PDS.API api/Stock/Query cần token Redis"
-        unlock="Chạy lại PDS Web 5237 (quyết RAM/shed) hoặc thêm endpoint dược vào PDS.API 5337."
-      />
-      <DrugSearch />
-
+      <ParityPanel config={{ 
+        listEndpoint: '/api/DrugStockSearch/DrugAndStockSearchByPage', paged: true,
+        columns: [
+          { key: 'ypdm', header: 'Mã thuốc' }, { key: 'ypmc', header: 'Tên thuốc' },
+          { key: 'gg', header: 'Quy cách' }, { key: 'ph', header: 'Số lô' },
+          { key: 'yxq', header: 'Hạn dùng' }, { key: 'kcslStr', header: 'Tồn', align: 'right' },
+          { key: 'djslStr', header: 'Đóng băng', align: 'right' },
+        ],
+        rowKey: 'ypdm', filters: [{ name: 'yfbmCode', label: 'Kho / nhà thuốc', defaultValue: '00000019', options: [
+          { value: '00000018', label: 'Nhà thuốc Y học cổ truyền' },
+          { value: '00000019', label: 'Nhà thuốc Tây y' },
+          { value: '00000020', label: 'Kho thuốc Tây y' },
+          { value: '00000021', label: 'Kho thuốc Y học cổ truyền' },
+        ] }],
+        searchPlaceholder: 'Mã/tên thuốc',
+        emptyTitle: 'Chưa có tồn kho ở kho đã chọn',
+        note: 'Tồn theo lô/hạn dùng (DrugAndStockSearchByPage gốc).',
+      }} />
+      <StockActionPanel config={{ title: 'Tồn + đơn vị theo thuốc/dược (Pharmacy/GetYpKcslAndYpdw)', endpoint: '/api/Pharmacy/GetYpKcslAndYpdw',
+        note: 'Số lượng tồn (kcsl) và đơn vị thuốc (ypdw) đúng GetYpKcslAndYpdw gốc.',
+        fields: [
+          { name: 'ypCode', label: 'Mã thuốc (ypCode)', required: true },
+          { name: 'yfbmCode', label: 'Kho / nhà thuốc (yfbmCode)', type: 'select', required: true, defaultValue: '00000019', options: [{ value: '00000018', label: 'Nhà thuốc Y học cổ truyền' }, { value: '00000019', label: 'Nhà thuốc Tây y' }, { value: '00000020', label: 'Kho thuốc Tây y' }, { value: '00000021', label: 'Kho thuốc Y học cổ truyền' }] },
+          { name: 'fybm', label: 'Mã dược (fybm)' },
+        ] }} />
     </Shell>
   );
 }

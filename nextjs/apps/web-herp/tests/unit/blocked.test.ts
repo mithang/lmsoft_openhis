@@ -24,9 +24,11 @@ describe('blocked.ts — trạng thái chặn tích hợp Herp', () => {
   });
 
   it('findBlocked tìm đúng integration Herp chính', () => {
-    expect(findBlocked('herp-stock')?.kind).toBe('BLOCKED-NO-API');
-    expect(findBlocked('herp-purchase')?.kind).toBe('BLOCKED-NO-API');
-    expect(findBlocked('herp-storage')?.kind).toBe('BLOCKED-NO-API');
+    // dot-162: kho/mua hàng đã thật qua Herp.API parity (dot-146).
+    expect(findBlocked('herp-stock')).toBeUndefined();
+    expect(findBlocked('herp-purchase')).toBeUndefined();
+    expect(findBlocked('herp-storage')).toBeUndefined();
+    expect(findBlocked('herp-system-admin')?.endpoint).toContain('SysLog');
     expect(findBlocked('herp-report')?.kind).toBe('HARD-BAN');
     expect(findBlocked('menu')?.kind).toBe('BLOCKED-JWT');
     expect(findBlocked('khong-co')).toBeUndefined();

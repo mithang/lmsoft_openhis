@@ -33,6 +33,10 @@
     <Reference Include="NewtouchHIS.Lib.Base">
       <HintPath>..\..\his-dll-common\Net6\NewtouchHIS.Lib.Base.dll</HintPath>
     </Reference>
+    <!-- dot-162: SqlSugarDbContext (BaseDb) cho ssoadmin/GetSysLogGridJson -->
+    <Reference Include="NewtouchHIS.Lib.DataBaseSvr">
+      <HintPath>..\..\his-dll-common\Net6\NewtouchHIS.Lib.DataBaseSvr.dll</HintPath>
+    </Reference>
   </ItemGroup>
 
   <ProjectExtensions><VisualStudio><UserProperties appsettings_1json__JsonSchema="" /></VisualStudio></ProjectExtensions>

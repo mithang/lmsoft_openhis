@@ -1,8 +1,7 @@
 import Link from 'next/link';
 import { Shell } from '@/components/Shell';
-import { BlockedPanel } from '@/components/BlockedPanel';
+import { SysStaffClient } from '@/components/SysStaffClient';
 import { requireOperator } from '@/lib/require-operator';
-import { findBlocked } from '@/lib/blocked';
 import { StaffClient } from './StaffClient';
 
 export const dynamic = 'force-dynamic';
@@ -12,13 +11,12 @@ export const dynamic = 'force-dynamic';
  * chỉ-đọc từ API.Manage HisDoctorQuery (bác sĩ/nhân viên LIS theo chức vụ,
  * probe-gate 14 dòng / 6 người duy nhất).
  *
- * Giới hạn trung thực: KHÔNG phải hồ sơ SysStaff đầy đủ, KHÔNG dùng để
- * chọn nhân viên ký bệnh án — phần đó vẫn BLOCKED (DB EMR nội bộ + chờ
- * quyết ghi #1). Mỗi dòng một chức vụ. Tên/chức vụ nguyên văn, không dịch.
+ * dot-162: thêm section nhân viên hiệu lực Sys_Staff thật qua EMR.API
+ * GetStaffList (chỉ đọc). Thêm/sửa nhân viên chưa mở. Mỗi dòng HisDoctor
+ * một chức vụ. Tên/chức vụ nguyên văn, không dịch.
  */
 export default async function StaffPage() {
   const operator = await requireOperator();
-  const blocked = findBlocked('emr-staff');
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Nhân viên</h1>
@@ -31,18 +29,18 @@ export default async function StaffPage() {
         .
       </p>
       <p className="mb-4 mt-2 rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900">
-        Lưu ý: nguồn là danh sách bác sĩ/nhân viên LIS theo chức vụ (HisDoctor) — mỗi dòng một chức
-        vụ, cùng một người có thể xuất hiện nhiều dòng. Đây không phải hồ sơ nhân viên SysStaff đầy
-        đủ; chọn nhân viên ký bệnh án và thêm/sửa nhân viên chưa mở. Tên và chức vụ hiển thị nguyên
-        văn như hệ thống gốc.
+        Lưu ý: bảng đầu là bác sĩ/nhân viên LIS theo chức vụ (HisDoctor) — mỗi dòng một chức vụ,
+        cùng một người có thể xuất hiện nhiều dòng. Danh sách nhân viên hiệu lực Sys_Staff thật ở
+        section bên dưới. Thêm/sửa nhân viên chưa mở. Tên và chức vụ hiển thị nguyên văn như hệ
+        thống gốc.
       </p>
       <StaffClient />
-      <BlockedPanel
-        kind={blocked?.kind ?? 'BLOCKED-NO-API'}
-        title="Chưa mở: chọn nhân viên ký bệnh án / hồ sơ SysStaff"
-        endpoint={blocked?.endpoint ?? ''}
-        unlock={blocked?.unlock}
-      />
+      <h2 className="mt-8 text-lg font-bold text-slate-900">Nhân viên hiệu lực (Sys_Staff)</h2>
+      <p className="mt-1 text-sm text-slate-600">
+        Danh sách nhân viên hiệu lực của tổ chức từ EMR.API GetStaffList (nguồn gốc
+        MedRecordTemplateController.GetSysStaff) — chỉ đọc.
+      </p>
+      <SysStaffClient />
     </Shell>
   );
 }

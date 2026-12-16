@@ -5,7 +5,7 @@ import { getDepartList, getDrugFormulationUsageList, getMediUsageList, getMenuLi
 import { getOutPatientRegistration } from '@/lib/settapi';
 import { HOSPITAL_NOTICES, SAMPLE_BADGE } from '@/lib/hospital-notices';
 import { requireOperator } from '@/lib/require-operator';
-import { BlockedPanel } from '@/components/BlockedPanel';
+import { SettParityPanel } from '@/components/SettParityPanel';
 import { Shell } from '@/components/Shell';
 
 export const dynamic = 'force-dynamic';
@@ -22,13 +22,12 @@ interface PageProps {
  * - Cách dùng thuốc / dạng bào chế: AllowAnonymous, dữ liệu thật từ BaseAPI
  *   (dữ liệu tham chiếu, không phải số liệu viện phí — ghi rõ nhãn).
  * - Trạng thái kết nối: probe LIVE từng endpoint cần JWT (401 thật thì ghi 401).
- * - Mô-đun viện phí (thu ngân, ghi sổ, quyết toán, bảo hiểm, báo cáo):
- *   KHÔNG có số liệu thật trong vòng này (BLOCKED-JWT / BLOCKED-NO-API) nên chỉ
- *   liệt kê trạng thái + link tới trang shell. Không bịa số tiền / số ca.
+ * - Mô-đun viện phí: dữ liệu/ghi thật qua Sett.API parity (dot-154–158);
+ *   DRG/ví ghi một phần đúng như gốc stub — nhãn ghi rõ từng mô-đun.
  * - Home/Default .NET của Sett KHÔNG phải trang trống (khác CIS): Default đọc
- *   số lượt khám thật qua CommonDmnService.GetVisitNum + shortcut menu theo vai
- *   trò — nhưng đường đọc đó là DB nội bộ (BLOCKED-NO-API) nên dashboard
- *   Next.js không copy số lượt khám; biểu đồ lượt khám hiển thị panel chặn.
+ *   số lượt khám thật — dashboard nhúng SettParityPanel
+ *   Highcharts_GetVisitNum + Highcharts_GetInpatientVisitNum như /bieu-do
+ *   (dot-162), không còn panel chặn.
  * - Luồng viện phí chuẩn Epic Resolute / Cerner Revenue Cycle / Athenahealth
  *   Collector: đăng ký → thu ngân → ghi sổ nội trú → quyết toán → bảo hiểm →
  *   báo cáo; tiền tệ vi-VN (37,5 không thành 375 — xem lib/money.ts).
@@ -104,15 +103,15 @@ export default async function DashboardPage({ searchParams }: PageProps) {
 
   const settModules: { href: string; name: string; desc: string; status: string }[] = [
     { href: '/dang-ky-ngoai-tru', name: 'Đăng ký khám ngoại trú', desc: 'Danh sách chờ khám THẬT qua Sett.API (OutPatientRegistrationQuery).', status: 'DỮ LIỆU THẬT' },
-    { href: '/thu-ngan-ngoai-tru', name: 'Thu ngân ngoại trú', desc: 'Thu phí khám/chữa bệnh ngoại trú (OutpatCharge): phí khám (ghf), phí điều trị (zlf).', status: 'BLOCKED-NO-API' },
-    { href: '/quyet-toan-ngoai-tru', name: 'Quyết toán ngoại trú', desc: 'Quyết toán / đối soát thu phí ngoại trú theo ngày.', status: 'BLOCKED-NO-API' },
-    { href: '/ghi-so-noi-tru', name: 'Ghi sổ nội trú', desc: 'Ghi sổ phí điều trị nội trú theo kế hoạch (BookkeepInHos).', status: 'BLOCKED-NO-API' },
-    { href: '/quyet-toan-ra-vien', name: 'Quyết toán ra viện', desc: 'Quyết toán ra viện, duyệt bảo hiểm, in hóa đơn (DischargeSettle).', status: 'BLOCKED-NO-API' },
-    { href: '/xac-nhan-phi', name: 'Xác nhận phí', desc: 'Xác nhận phí điều trị trước khi tính tiền (FeeConfirm).', status: 'BLOCKED-NO-API' },
-    { href: '/bao-hiem', name: 'Bảo hiểm thương mại', desc: 'Hồ sơ bảo hiểm thương mại, đăng ký bảo hiểm (CommercialInsurance).', status: 'BLOCKED-NO-API' },
-    { href: '/drg', name: 'Tải lên DRG / JG', desc: 'Tải dữ liệu DRG/JG lên bảo hiểm (DRGUpload/JGUpload).', status: 'BLOCKED-NO-API' },
-    { href: '/thanh-toan-vi', name: 'Thanh toán ví (MicroPay)', desc: 'Thanh toán ví điện tử, tra cứu / hoàn tiền giao dịch.', status: 'BLOCKED-NO-API' },
-    { href: '/bao-cao', name: 'Báo cáo viện phí', desc: 'Báo cáo doanh thu, báo cáo tháng, phân tích dữ liệu viện phí.', status: 'BLOCKED-NO-API' },
+    { href: '/thu-ngan-ngoai-tru', name: 'Thu ngân ngoại trú', desc: 'Thu phí khám/chữa bệnh ngoại trú (OutpatCharge): phí khám (ghf), phí điều trị (zlf).', status: 'DỮ LIỆU THẬT + GHI THẬT' },
+    { href: '/quyet-toan-ngoai-tru', name: 'Quyết toán ngoại trú', desc: 'Quyết toán / đối soát thu phí ngoại trú theo ngày.', status: 'DỮ LIỆU THẬT' },
+    { href: '/ghi-so-noi-tru', name: 'Ghi sổ nội trú', desc: 'Ghi sổ phí điều trị nội trú theo kế hoạch (BookkeepInHos).', status: 'DỮ LIỆU THẬT' },
+    { href: '/quyet-toan-ra-vien', name: 'Quyết toán ra viện', desc: 'Quyết toán ra viện, duyệt bảo hiểm, in hóa đơn (DischargeSettle).', status: 'DỮ LIỆU THẬT + GHI THẬT' },
+    { href: '/xac-nhan-phi', name: 'Xác nhận phí', desc: 'Xác nhận phí điều trị trước khi tính tiền (FeeConfirm).', status: 'DỮ LIỆU THẬT (chỉ đọc — ghi gốc stub)' },
+    { href: '/bao-hiem', name: 'Bảo hiểm thương mại', desc: 'Hồ sơ bảo hiểm thương mại, đăng ký bảo hiểm (CommercialInsurance).', status: 'DỮ LIỆU THẬT + GHI THẬT' },
+    { href: '/drg', name: 'Tải lên DRG / JG', desc: 'Danh sách DRG đã upload thật (drg_upload); upload DRG/JG gốc stub/thiếu tích hợp giám định — ghi một phần đúng như gốc.', status: 'MỘT PHẦN — đọc thật, upload gốc stub' },
+    { href: '/thanh-toan-vi', name: 'Thanh toán ví (MicroPay)', desc: 'Tra cứu giao dịch/hoàn tiền ví thật (Order_PayInfo/Order_RefundInfo); thanh toán qua cổng ví gốc stub SDK — ghi một phần đúng như gốc.', status: 'MỘT PHẦN — đọc thật, cổng ví gốc stub' },
+    { href: '/bao-cao', name: 'Báo cáo viện phí', desc: 'Báo cáo doanh thu, báo cáo tháng, phân tích dữ liệu viện phí.', status: 'DỮ LIỆU THẬT' },
   ];
 
   return (
@@ -194,7 +193,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
       </section>
 
       <section aria-label="Mô-đun viện phí" className="mb-6">
-        <AppCard title="Mô-đun viện phí" subtitle="Luồng chuẩn Resolute / Revenue Cycle: đăng ký → thu ngân → ghi sổ → quyết toán → bảo hiểm → báo cáo. Chưa có số liệu thật trong vòng này — bấm vào từng mô-đun để xem lý do chặn.">
+        <AppCard title="Mô-đun viện phí" subtitle="Luồng chuẩn Resolute / Revenue Cycle: đăng ký → thu ngân → ghi sổ → quyết toán → bảo hiểm → báo cáo. Dữ liệu/ghi thật qua Sett.API parity (dot-154–158); DRG và ví ghi một phần đúng như gốc stub.">
           <ul className="divide-y divide-slate-100">
             {settModules.map((m) => (
               <li key={m.href} className="flex flex-wrap items-start justify-between gap-2 py-3">
@@ -204,7 +203,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
                   </Link>
                   <p className="text-sm text-slate-600">{m.desc}</p>
                 </div>
-                <span className={`rounded-full px-2 py-1 text-xs font-semibold ${m.status === 'DỮ LIỆU THẬT' ? 'bg-teal-100 text-teal-800' : 'bg-red-100 text-red-800'}`}>{m.status}</span>
+                <span className={`rounded-full px-2 py-1 text-xs font-semibold ${m.status.startsWith('DỮ LIỆU THẬT') ? 'bg-teal-100 text-teal-800' : m.status.startsWith('MỘT PHẦN') ? 'bg-amber-100 text-amber-800' : 'bg-red-100 text-red-800'}`}>{m.status}</span>
               </li>
             ))}
           </ul>
@@ -212,16 +211,19 @@ export default async function DashboardPage({ searchParams }: PageProps) {
       </section>
 
       <section aria-label="Biểu đồ lượt khám" className="mb-6">
-        <AppCard title="Biểu đồ lượt khám (Home/Default)" subtitle="Pattern Resolute: biểu đồ lượt khám ngoại trú + nội trú theo ngày/tuần.">
-          <BlockedPanel
-            kind="BLOCKED-NO-API"
-            title="Chưa tải được biểu đồ lượt khám"
-            endpoint="DB Sett nội bộ — CommonDmnService.GetVisitNum / GetWeekNum / GetLastWeek (chỉ Sett Web 5221 đọc được)"
-            unlock="Chạy lại Sett Web 5221 (quyết RAM/shed) hoặc thêm endpoint thống kê lượt khám vào Sett.API 7002."
-          />
-          <p className="mt-3 text-sm text-slate-600">
-            Home/Default .NET đọc số lượt khám thật (không phải số demo cứng) — portal mới không vẽ biểu đồ
-            giả trước khi mở khóa.
+        <AppCard title="Biểu đồ lượt khám (Home/Default)" subtitle="Lượt khám ngoại trú + nhập viện theo tháng thật qua Sett.API parity — cùng dữ liệu trang Biểu đồ.">
+          <SettParityPanel sections={[
+            { title: 'Lượt khám ngoại trú theo tháng', action: 'Highcharts_GetVisitNum', autoLoad: true,
+              fields: [],
+              columns: [{ key: 'thang', label: 'Tháng' }, { key: 'luot', label: 'Lượt khám' }] },
+            { title: 'Lượt nhập viện theo tháng', action: 'Highcharts_GetInpatientVisitNum', autoLoad: true,
+              fields: [],
+              columns: [{ key: 'thang', label: 'Tháng' }, { key: 'luot', label: 'Lượt nhập viện' }] },
+          ]} />
+          <p className="mt-3 text-sm">
+            <Link href="/bieu-do" className="font-semibold text-teal-700 hover:underline">
+              Mở trang Biểu đồ lượt khám (kèm chỉ số hiệu suất Echarts)
+            </Link>
           </p>
         </AppCard>
       </section>

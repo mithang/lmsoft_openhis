@@ -24,9 +24,11 @@ describe('blocked.ts — trạng thái chặn tích hợp OR', () => {
   });
 
   it('findBlocked tìm đúng integration OR chính', () => {
-    expect(findBlocked('or-apply')?.kind).toBe('BLOCKED-NO-API');
-    expect(findBlocked('or-arrange')?.kind).toBe('BLOCKED-NO-API');
-    expect(findBlocked('or-patients')?.kind).toBe('BLOCKED-NO-API');
+    // dot-162: đơn/lịch/sắp xếp/bệnh nhân mổ đã thật qua OR.API parity.
+    expect(findBlocked('or-apply')).toBeUndefined();
+    expect(findBlocked('or-arrange')).toBeUndefined();
+    expect(findBlocked('or-patients')).toBeUndefined();
+    expect(findBlocked('or-report')?.kind).toBe('BLOCKED-NO-API');
     expect(findBlocked('or-default')?.kind).toBe('HARD-BAN');
     expect(findBlocked('menu')?.kind).toBe('BLOCKED-JWT');
     expect(findBlocked('khong-co')).toBeUndefined();

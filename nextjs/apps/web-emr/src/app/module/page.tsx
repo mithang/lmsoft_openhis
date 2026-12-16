@@ -1,30 +1,71 @@
+import { AppTable, ErrorState } from '@his-next/ui-web';
 import { Shell } from '@/components/Shell';
-import { BlockedPanel } from '@/components/BlockedPanel';
+import { getMenuList } from '@/lib/baseapi';
+import { normalizeMenuNode, type MenuNode } from '@/lib/menu';
 import { requireOperator } from '@/lib/require-operator';
-import { findBlocked } from '@/lib/blocked';
 
 export const dynamic = 'force-dynamic';
 
+/** Cổng SSO Next.js (staging 3520) — nơi CRUD menu/module thật. */
+const SSO_MENU_CRUD_URL = 'http://127.0.0.1:3520/quan-tri/menu';
+
 /**
- * /module — Module hệ thống.
- * Gốc .NET: xem ROUTE-INVENTORY.md.
+ * /module — Module hệ thống EMR (dot-162): menu thật server-render qua
+ * BaseAPI GetMenuList (JWT dịch vụ His.NextJS, dot-160), dedupe theo id.
+ * Gốc .NET SysModule chỉ là stub trỏ sang SSO — thêm/sửa/xóa module làm ở
+ * cổng SSO (link dưới), trang này chỉ đọc.
  */
 export default async function ModulePage() {
   const operator = await requireOperator();
-  const blocked = findBlocked('menu');
+  const nodes: MenuNode[] = [];
+  let error: string | null = null;
+  try {
+    const raw = await getMenuList(operator);
+    const seen = new Set<string>();
+    for (const n of raw.map(normalizeMenuNode)) {
+      if (!seen.has(n.id)) { seen.add(n.id); nodes.push(n); }
+    }
+  } catch (e) {
+    error = e instanceof Error ? e.message : 'Không tải được menu hệ thống';
+  }
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Module hệ thống</h1>
       <p className="mt-1 text-sm text-slate-600">
-        Module hệ thống EMR (SysModule/Index, Form). Gốc .NET là stub trả SysManageNotice — menu/module thật cần GetMenuList (JWT). Trang này hiển thị trạng thái chặn thật.
+        Menu/module thật theo vai trò của người dùng đang đăng nhập (BaseAPI GetMenuList).
+        Tên mục giữ nguyên dữ liệu gốc. Thêm/sửa/xóa module và gán quyền làm ở cổng SSO:{' '}
+        <a href={SSO_MENU_CRUD_URL} className="font-medium text-teal-800 underline" target="_blank" rel="noreferrer">
+          Quản trị menu trên cổng SSO
+        </a>
+        .
       </p>
-      <BlockedPanel
-        kind={blocked?.kind ?? 'BLOCKED-NO-API'}
-        title="Chưa tải được dữ liệu"
-        endpoint={blocked?.endpoint ?? ''}
-        unlock={blocked?.unlock}
-      />
-
+      {error ? (
+        <div className="mt-4" data-testid="module-error">
+          <ErrorState title="Không tải được menu hệ thống" description={error} />
+        </div>
+      ) : (
+        <>
+          <p className="mb-2 mt-4 text-sm text-slate-600" data-testid="module-count">
+            Tổng số: {nodes.length} mục menu/module
+          </p>
+          <div data-testid="module-table">
+            <AppTable
+              caption="Menu/module hệ thống"
+              columns={[
+                { key: 'name', header: 'Tên mục', render: (r: MenuNode) => r.name },
+                { key: 'code', header: 'Mã', render: (r: MenuNode) => r.code ?? '—' },
+                { key: 'appId', header: 'Ứng dụng', render: (r: MenuNode) => r.appId ?? '—' },
+                { key: 'url', header: 'Đường dẫn gốc', render: (r: MenuNode) => r.urlAddress ?? '—' },
+                { key: 'zt', header: 'Trạng thái', render: (r: MenuNode) => (r.zt === '1' ? 'Đang hoạt động' : r.zt ?? '—') },
+              ]}
+              rows={nodes}
+              getRowKey={(r: MenuNode) => r.id}
+              emptyTitle="Chưa có mục menu nào"
+              emptyDescription="Menu theo vai trò hiện đang trống."
+            />
+          </div>
+        </>
+      )}
     </Shell>
   );
 }

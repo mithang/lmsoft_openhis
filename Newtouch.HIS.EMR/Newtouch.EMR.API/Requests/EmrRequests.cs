@@ -428,6 +428,31 @@ namespace Newtouch.EMR.API.Requests
         public string id { get; set; }
     }
 
+    // ---- dot-162: SysConfig (Default) + nhân viên + in y lệnh/điều dưỡng ----
+    /// <summary>api/Default/SysConfigList|SysConfigSubmit — keyword lọc
+    /// Code/Name; code/value cho submit; userCode ở EmrRequestBase,
+    /// OrganizeId ở envelope RequestBase.</summary>
+    public class SysConfigRequest : EmrRequestBase
+    {
+        public string keyword { get; set; }
+        public string code { get; set; }
+        public string value { get; set; }
+    }
+
+    public class GetStaffListRequest : EmrRequestBase
+    {
+    }
+
+    /// <summary>Print-data gốc YzPreView: zyh + isSign (y lệnh dài/lâm thời)
+    /// hoặc hljb (phiếu điều dưỡng); OrganizeId lấy từ envelope, không
+    /// nhận orgId từ client như action web gốc.</summary>
+    public class GetPrintDataRequest : EmrRequestBase
+    {
+        public string zyh { get; set; }
+        public string isSign { get; set; }
+        public string hljb { get; set; }
+    }
+
     // ---- Quyền mẫu bệnh án ----
     public class GetTemplateDutyRequest : EmrRequestBase
     {
