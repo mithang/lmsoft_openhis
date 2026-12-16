@@ -24,6 +24,8 @@ export interface ParityField {
   label: string;
   type?: 'text' | 'number' | 'select' | 'date';
   required?: boolean;
+  /** Giá trị khởi tạo khi tạo mới; sửa bản ghi vẫn lấy giá trị thật của bản ghi. */
+  defaultValue?: string;
   placeholder?: string;
   options?: { value: string; label: string }[];
   /** Endpoint lookup trả [{id,text}] hoặc rows có idField/textField. */
@@ -179,7 +181,7 @@ export function ParityPanel({ config }: { config: ParityConfig }) {
   function openCreate() {
     setEditing(null);
     setEditingBase(null);
-    setForm(Object.fromEntries((config.formFields ?? []).map((f) => [f.name, ''])));
+    setForm(Object.fromEntries((config.formFields ?? []).map((f) => [f.name, f.defaultValue ?? ''])));
     setFormOpen(true);
     setNotice('');
   }
