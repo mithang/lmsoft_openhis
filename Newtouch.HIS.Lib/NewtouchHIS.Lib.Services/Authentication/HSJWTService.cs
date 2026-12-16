@@ -5,7 +5,7 @@ using NewtouchHIS.Lib.Base.Exceptions;
 using NewtouchHIS.Lib.Base.Model;
 using NewtouchHIS.Lib.Base.Model.Authentication;
 using NewtouchHIS.Lib.Base.Utilities;
-using System.DirectoryServices.ActiveDirectory;
+using NewtouchHIS.Lib.Base.Utilities;
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Security.Principal;

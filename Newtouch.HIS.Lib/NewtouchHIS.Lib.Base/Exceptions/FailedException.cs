@@ -1,5 +1,4 @@
 ﻿using NewtouchHIS.Lib.Base.Model;
-using System.DirectoryServices.Protocols;
 using System.Runtime.CompilerServices;
 
 namespace NewtouchHIS.Lib.Base.Exceptions

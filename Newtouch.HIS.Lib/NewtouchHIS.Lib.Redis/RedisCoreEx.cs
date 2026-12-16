@@ -1954,13 +1954,10 @@ namespace NewtouchHIS.Lib.Redis
             if (obj == null)
                 return null;
 
-            var binaryFormatter = new BinaryFormatter();
-            using (var memoryStream = new MemoryStream())
-            {
-                binaryFormatter.Serialize(memoryStream, obj);
-                var data = memoryStream.ToArray();
-                return data;
-            }
+            // dot-208: BinaryFormatter bị gỡ khỏi .NET 8 (SYSLIB0011) và đã
+            // không chạy trên Linux .NET 6 nếu không bật unsafe. SerializeType.Binary
+            // nay lưu JSON UTF-8; dữ liệu Binary cũ (nếu có) không đọc lại được.
+            return System.Text.Encoding.UTF8.GetBytes(JsonConvert.SerializeObject(obj));
         }
 
 
@@ -1975,12 +1972,7 @@ namespace NewtouchHIS.Lib.Redis
             if (data == null)
                 return default(T);
 
-            var binaryFormatter = new BinaryFormatter();
-            using (var memoryStream = new MemoryStream(data))
-            {
-                var result = (T)binaryFormatter.Deserialize(memoryStream);
-                return result;
-            }
+            return JsonConvert.DeserializeObject<T>(System.Text.Encoding.UTF8.GetString(data));
         }
 
 
