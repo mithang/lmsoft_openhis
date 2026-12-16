@@ -54,12 +54,17 @@ interface CachedToken {
   expiresAtMs: number;
 }
 const cache = new Map<string, CachedToken>();
+/** dot-185: gộp các lần xin token song song cùng user thành 1 request AuthCenter. */
+const inflight = new Map<string, Promise<string>>();
 
 /** JWT theo user thật; tự xin lại khi hết hạn (theo `exp`, xin lại trước 60s). */
 export async function getUserToken(operator: OperatorModel): Promise<string> {
   const key = `${operator.userId ?? operator.userCode ?? ''}@${operator.topOrganizeId ?? ''}`;
   const cached = cache.get(key);
   if (cached && cached.expiresAtMs - Date.now() > 60_000) return cached.token;
+  const pending = inflight.get(key);
+  if (pending) return pending;
+  const promise = (async (): Promise<string> => {
   const account = operator.userCode ?? operator.userName ?? '';
   if (!account) throw new Error('Phiên đăng nhập thiếu mã người dùng');
   const organizeId = operator.topOrganizeId ?? '';
@@ -83,6 +88,13 @@ export async function getUserToken(operator: OperatorModel): Promise<string> {
   const exp = decodeJwtExp(res.Token);
   cache.set(key, { token: res.Token, expiresAtMs: exp ? exp * 1000 : Date.now() + 60_000 });
   return res.Token;
+  })();
+  inflight.set(key, promise);
+  try {
+    return await promise;
+  } finally {
+    if (inflight.get(key) === promise) inflight.delete(key);
+  }
 }
 
 /**
@@ -101,11 +113,15 @@ export async function getUserToken(operator: OperatorModel): Promise<string> {
  * browser, không ghi log.
  */
 let cachedServiceToken: CachedToken | null = null;
+/** dot-185: trang chủ gọi 5 endpoint song song — gộp xin token dịch vụ thành 1 request. */
+let serviceInflight: Promise<string> | null = null;
 
 export async function getServiceToken(organizeId?: string | null): Promise<string> {
   if (cachedServiceToken && cachedServiceToken.expiresAtMs - Date.now() > 60_000) {
     return cachedServiceToken.token;
   }
+  if (serviceInflight) return serviceInflight;
+  const promise = (async (): Promise<string> => {
   const org = organizeId?.trim() || '';
   const account = process.env.SVC_NEXTJS_ACCOUNT?.trim();
   const res = account
@@ -134,4 +150,11 @@ export async function getServiceToken(organizeId?: string | null): Promise<strin
   const exp = decodeJwtExp(res.Token);
   cachedServiceToken = { token: res.Token, expiresAtMs: exp ? exp * 1000 : Date.now() + 60_000 };
   return res.Token;
+  })();
+  serviceInflight = promise;
+  try {
+    return await promise;
+  } finally {
+    if (serviceInflight === promise) serviceInflight = null;
+  }
 }

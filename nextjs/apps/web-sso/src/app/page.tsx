@@ -67,7 +67,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
     getSysUserPage(operator, 1, 1),
     getMenuList(operator),
     getRegAppList(operator),
-    Promise.all(PORTALS.map(async (p) => ({ appId: p.appId, dotnet: await probeUrl(p.dotnetUrl), next: p.nextUrl ? await probeUrl(p.nextUrl) : null }))),
+    Promise.all(PORTALS.map(async (p) => { const [dotnet, next] = await Promise.all([probeUrl(p.dotnetUrl), p.nextUrl ? probeUrl(p.nextUrl) : Promise.resolve(null)]); return { appId: p.appId, dotnet, next }; })),
   ]);
 
   const drugs = drugRes.status === 'fulfilled' ? drugRes.value : null;
