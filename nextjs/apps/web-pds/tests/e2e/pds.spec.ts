@@ -107,8 +107,8 @@ test.describe('PDS #26 — tra cứu cách dùng thuốc (dot-17)', () => {
   });
 
   test('/api/drug-usage lọc yplx client-side (đông y = 13); /api/drug-formulations đã join + phân trang', async ({ page, context }) => {
-    const session = (await context.cookies()).find((c) => c.name === 'ohis_next_session');
-    const headers = { Cookie: `ohis_next_session=${session?.value ?? ''}` };
+    const session = (await context.cookies()).find((c) => c.name === 'ohis_next_session_pds');
+    const headers = { Cookie: `ohis_next_session_pds=${session?.value ?? ''}` };
     const uRes = await page.request.get('/api/drug-usage?yplx=2&rows=50', { headers });
     expect(uRes.status()).toBe(200);
     const uJson = (await uRes.json()) as { ok: boolean; pagedByBff: boolean; data: { total: number; rows: { yplx: string }[] } };
@@ -200,9 +200,9 @@ test.describe('PDS — shell + trạng thái chặn (đã login)', () => {
   });
 
   test('/api/pds/inventory khi đã login trả 503 BLOCKED-NO-API', async ({ page, context }) => {
-    const session = (await context.cookies()).find((c) => c.name === 'ohis_next_session');
+    const session = (await context.cookies()).find((c) => c.name === 'ohis_next_session_pds');
     const res = await page.request.get('/api/pds/inventory?ypCode=TEST', {
-      headers: { Cookie: `ohis_next_session=${session?.value ?? ''}` },
+      headers: { Cookie: `ohis_next_session_pds=${session?.value ?? ''}` },
     });
     expect(res.status()).toBe(503);
     const json = (await res.json()) as { kind: string };
@@ -217,9 +217,9 @@ test.describe('PDS — shell + trạng thái chặn (đã login)', () => {
   });
 
   test('/api/pds/dispense khi đã login trả 200 đọc thật', async ({ page, context }) => {
-    const session = (await context.cookies()).find((c) => c.name === 'ohis_next_session');
+    const session = (await context.cookies()).find((c) => c.name === 'ohis_next_session_pds');
     const res = await page.request.get('/api/pds/dispense?cfh=TEST', {
-      headers: { Cookie: `ohis_next_session=${session?.value ?? ''}` },
+      headers: { Cookie: `ohis_next_session_pds=${session?.value ?? ''}` },
     });
     expect(res.status()).toBe(200);
     const json = (await res.json()) as { ok: boolean; count: number };
@@ -228,9 +228,9 @@ test.describe('PDS — shell + trạng thái chặn (đã login)', () => {
   });
 
   test('/api/connection-status khi đã login trả 200, 4 endpoint JWT đều blocked', async ({ page, context }) => {
-    const session = (await context.cookies()).find((c) => c.name === 'ohis_next_session');
+    const session = (await context.cookies()).find((c) => c.name === 'ohis_next_session_pds');
     const res = await page.request.get('/api/connection-status', {
-      headers: { Cookie: `ohis_next_session=${session?.value ?? ''}` },
+      headers: { Cookie: `ohis_next_session_pds=${session?.value ?? ''}` },
     });
     expect(res.status()).toBe(200);
     const json = (await res.json()) as { ok: boolean; data: { blocked: boolean }[] };

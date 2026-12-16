@@ -66,9 +66,9 @@ test.describe('dot-111 #120 — BFF + bảng danh bạ người dùng MRQC', () 
     const { context, page } = await authedPage(browser);
     try {
       // page.request không tự gửi cookie session (probe dot-111: 401) — gửi tay như dot-107.
-      const session = (await context.cookies()).find((c) => c.name === 'ohis_next_session');
+      const session = (await context.cookies()).find((c) => c.name === 'ohis_next_session_mrqc');
       const res = await page.request.get('/api/nguoi-dung?offset=0&limit=20&sort=account&order=asc', {
-        headers: { Cookie: `ohis_next_session=${session?.value ?? ''}` },
+        headers: { Cookie: `ohis_next_session_mrqc=${session?.value ?? ''}` },
       });
       expect(res.status()).toBe(200);
       const json = (await res.json()) as {

@@ -7,7 +7,7 @@ import type { OperatorModel } from '@his-next/shared-types';
  *   BuildLoginStatusOpr (OperatorModel đầy đủ) CẦN JWT nên BLOCKED — session
  *   chỉ chứa danh tính đã verify (UserId/UserCode/TopOrganizeId), không bịa vai trò.
  * - Sliding 30 phút, giống SSO .NET (OperatorProvider._LoginStatusKeepMinute=30).
- * - Cookie httpOnly `ohis_next_session`, SameSite=Lax, Path=/.
+ * - Cookie httpOnly `ohis_next_session_cis`, SameSite=Lax, Path=/.
  * - Đây là session BFF-LOCAL, không phải token Redis của SSO. Route adopt
  *   /api/auth/sso-adopt (dot-87, theo mẫu dot-84) mint session này từ
  *   OperatorModel đọc trực tiếp ở Redis `OHIS:<token>` khi đã có phiên SSO.

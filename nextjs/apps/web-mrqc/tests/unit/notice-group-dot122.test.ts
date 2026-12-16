@@ -3,7 +3,7 @@ import { NextRequest } from 'next/server';
 import { filterNoticeGroups, groupYwlxLabel, normalizeNoticeGroups } from '@/lib/notice-group';
 import { GET } from '@/app/api/qc/thong-bao/nhom/route';
 
-vi.mock('@/lib/session', () => ({ SESSION_COOKIE: 'ohis_next_session', getSession: vi.fn() }));
+vi.mock('@/lib/session', () => ({ SESSION_COOKIE: 'ohis_next_session_mrqc', getSession: vi.fn() }));
 vi.mock('@/lib/manage-api', () => ({
   DEMO_ORGANIZE_ID: '6d5752a7-234a-403e-aa1c-df8b45d3469f',
   getNoticeGroups: vi.fn(),

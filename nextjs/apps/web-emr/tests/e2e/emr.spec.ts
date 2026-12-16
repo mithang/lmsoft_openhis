@@ -11,7 +11,7 @@ import { expect, test } from '@playwright/test';
  * - /api/connection-status khi đã login -> 200, 4 endpoint JWT đều blocked.
  *   LƯU Ý HARNESS (đã chứng minh bằng debug spec ở đợt 2): Playwright 1.55
  *   `page.request`/`context.request` KHÔNG tự gắn cookie của browser context
- *   (cookie `ohis_next_session` có trong context nhưng request vẫn 401) —
+ *   (cookie `ohis_next_session_emr` có trong context nhưng request vẫn 401) —
  *   các test API đã login phải gắn header `Cookie` tường minh lấy từ
  *   `context.cookies()`; fetch trong trang thì gửi cookie bình thường. Đây là
  *   giới hạn của harness, không phải lỗi BFF (curl + fetch trong trang đều
@@ -122,12 +122,12 @@ test.describe('EMR — shell + trạng thái chặn (đã login)', () => {
 
   test('/api/emr/patients khi đã login trả 503 BLOCKED-NO-API', async ({ page, context }) => {
     // Playwright 1.55: page.request KHÔNG tự gắn cookie của browser context
-    // (đã chứng minh ở đợt 2: cookie ohis_next_session có trong context nhưng
+    // (đã chứng minh ở đợt 2: cookie ohis_next_session_emr có trong context nhưng
     // request vẫn 401; gắn header Cookie tường minh hoặc fetch trong trang thì
     // 503 đúng). Gắn cookie tường minh — vẫn gọi đúng API thật với phiên thật.
-    const session = (await context.cookies()).find((c) => c.name === 'ohis_next_session');
+    const session = (await context.cookies()).find((c) => c.name === 'ohis_next_session_emr');
     const res = await page.request.get('/api/emr/patients?zyh=00000001', {
-      headers: { Cookie: `ohis_next_session=${session?.value ?? ''}` },
+      headers: { Cookie: `ohis_next_session_emr=${session?.value ?? ''}` },
     });
     expect(res.status()).toBe(503);
     const json = (await res.json()) as { kind: string };
@@ -135,9 +135,9 @@ test.describe('EMR — shell + trạng thái chặn (đã login)', () => {
   });
 
   test('/api/menu khi đã login trả 200, đúng 17 node thật (dot-54 #59)', async ({ page, context }) => {
-    const session = (await context.cookies()).find((c) => c.name === 'ohis_next_session');
+    const session = (await context.cookies()).find((c) => c.name === 'ohis_next_session_emr');
     const res = await page.request.get('/api/menu', {
-      headers: { Cookie: `ohis_next_session=${session?.value ?? ''}` },
+      headers: { Cookie: `ohis_next_session_emr=${session?.value ?? ''}` },
     });
     expect(res.status()).toBe(200);
     const json = (await res.json()) as { ok: boolean; data: { nodes: unknown[]; total: number; appId: string } };
@@ -148,9 +148,9 @@ test.describe('EMR — shell + trạng thái chặn (đã login)', () => {
   });
 
   test('/api/connection-status khi đã login trả 200, 4 endpoint JWT đều blocked', async ({ page, context }) => {
-    const session = (await context.cookies()).find((c) => c.name === 'ohis_next_session');
+    const session = (await context.cookies()).find((c) => c.name === 'ohis_next_session_emr');
     const res = await page.request.get('/api/connection-status', {
-      headers: { Cookie: `ohis_next_session=${session?.value ?? ''}` },
+      headers: { Cookie: `ohis_next_session_emr=${session?.value ?? ''}` },
     });
     expect(res.status()).toBe(200);
     const json = (await res.json()) as { ok: boolean; data: { blocked: boolean }[] };

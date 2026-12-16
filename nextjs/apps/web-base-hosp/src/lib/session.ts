@@ -9,7 +9,7 @@ import type { OperatorModel } from '@his-next/shared-types';
  *   (Session nhận từ SSO qua /api/auth/sso-adopt thì CÓ OperatorModel đầy đủ
  *   từ Redis — xem src/lib/sso-adopt.ts, dot-95 theo mẫu dot-84.)
  * - Sliding 30 phút, giống SSO .NET (OperatorProvider._LoginStatusKeepMinute=30).
- * - Cookie httpOnly `ohis_next_session`, SameSite=Lax, Path=/.
+ * - Cookie httpOnly `ohis_next_session_base_hosp`, SameSite=Lax, Path=/.
  * - Đây là session BFF-LOCAL, không phải token Redis của SSO. Nhận phiên SSO
  *   .NET qua /api/auth/sso-adopt (dot-95): đọc Redis `OHIS:<token>` theo đúng
  *   hợp đồng UA + mẫu HOSP NX2-002 — xem src/lib/sso-adopt.ts (vì sao không

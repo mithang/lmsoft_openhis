@@ -99,8 +99,8 @@ test.describe.serial('OR dot-39 — Tra cứu cách dùng thuốc #44', () => {
   });
 
   test('/api/drug-usage?yplx=2 trả 13 dòng; /api/drug-formulations?yplx=2 trả 1 dạng (jxCode 33)', async ({ page, context }) => {
-    const session = (await context.cookies()).find((c) => c.name === 'ohis_next_session');
-    const headers = { Cookie: `ohis_next_session=${session?.value ?? ''}` };
+    const session = (await context.cookies()).find((c) => c.name === 'ohis_next_session_or');
+    const headers = { Cookie: `ohis_next_session_or=${session?.value ?? ''}` };
     const uRes = await page.request.get('/api/drug-usage?yplx=2&rows=50', { headers });
     expect(uRes.status()).toBe(200);
     const uJson = (await uRes.json()) as { ok: boolean; pagedByBff: boolean; data: { total: number } };

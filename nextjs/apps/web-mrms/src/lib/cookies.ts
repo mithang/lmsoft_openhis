@@ -1,5 +1,7 @@
-/** Tên cookie session BFF — tách riêng để middleware (edge runtime) import được (không dùng node:*). */
-export const SESSION_COOKIE = 'ohis_next_session';
+/** Tên cookie session BFF — hậu tố riêng từng cổng: các cổng cùng host 127.0.0.1 khác cổng,
+ * cookie không phân biệt cổng nên tên chung bị cổng khác ghi đè, gây lỗi RSC prefetch.
+ * Tách riêng để middleware (edge runtime) import được (không dùng node:*). */
+export const SESSION_COOKIE = 'ohis_next_session_mrms';
 
 /**
  * Tên cookie phiên SSO .NET — nguồn: OperatorProvider (Lib.Services/Identity):
