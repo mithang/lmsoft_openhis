@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getMenuListbyAppId } from '@/lib/baseapi';
+import { getMenuListbyAppId, getOrgList } from '@/lib/baseapi';
 import { baseApiAppId } from '@/lib/env';
 import { getSession, SESSION_COOKIE } from '@/lib/session';
 
@@ -24,14 +24,25 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ ok: false, error: 'Phiên đăng nhập không hợp lệ' }, { status: 401 });
   }
   try {
-    const nodes = await getMenuListbyAppId(operator);
+    const organizeId = operator.topOrganizeId ?? operator.organizeId ?? null;
+    const [nodes, orgs] = await Promise.all([
+      getMenuListbyAppId(operator),
+      // Tên cơ sở thật thay GUID thô (dot-179); OrgList lỗi thì menu vẫn trả,
+      // organizeName=null để UI fallback GUID cắt ngắn.
+      getOrgList(operator).catch(() => []),
+    ]);
+    const organizeName =
+      orgs.find((o) => o.organizeId && organizeId && o.organizeId.toLowerCase() === organizeId.toLowerCase())?.name ??
+      orgs[0]?.name ??
+      null;
     return NextResponse.json({
       ok: true,
       data: {
         nodes,
         total: nodes.length,
         appId: baseApiAppId(),
-        organizeId: operator.topOrganizeId ?? operator.organizeId ?? null,
+        organizeId,
+        organizeName,
       },
     });
   } catch (e) {
