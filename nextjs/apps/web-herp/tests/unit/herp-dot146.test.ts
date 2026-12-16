@@ -67,8 +67,13 @@ describe('herp-actions allowlist dot-146', () => {
   it('sanitize bỏ trường identity/envelope và ngày rỗng', () => {
     const out = sanitizeHerpPayload({
       keyWord: 'x', OrganizeId: 'fake', userCode: 'hacker', Token: 't',
-      kssj: '', jssj: '2026-12-15', page: 1, entity: { name: 'a' },
+      kssj: '', jssj: '2026-12-15', page: 1,
+      entity: { name: 'a', OrganizeId: 'fake2', userCode: 'hacker2' },
+      items: [{ name: 'b', OrganizeId: 'fake3' }],
     });
-    expect(out).toEqual({ keyWord: 'x', jssj: '2026-12-15', page: 1, entity: { name: 'a' } });
+    expect(out).toEqual({
+      keyWord: 'x', jssj: '2026-12-15', page: 1,
+      entity: { name: 'a' }, items: [{ name: 'b' }],
+    });
   });
 });

@@ -18,8 +18,8 @@ describe('blocked.ts — trạng thái chặn tích hợp Base HOSP', () => {
     expect(blockKindLabel('HARD-BAN')).toContain('HARD-BAN');
   });
 
-  it('giải thích BLOCKED-JWT nói rõ BFF không tự tạo token', () => {
-    expect(blockKindExplainer('BLOCKED-JWT')).toContain('không tự tạo token');
+  it('giải thích BLOCKED-JWT nói rõ JWT dịch vụ His.NextJS đã nối dot-160', () => {
+    expect(blockKindExplainer('BLOCKED-JWT')).toContain('JWT dịch vụ His.NextJS');
     expect(blockKindExplainer('BLOCKED-NO-API')).toContain('không ghi/đọc trực tiếp DB');
   });
 
@@ -42,10 +42,9 @@ describe('blocked.ts — trạng thái chặn tích hợp Base HOSP', () => {
     expect(text).not.toContain('268');
   });
 
-  it('nhận phiên SSO ghi rõ Base HOSP CÓ action UALogin mint trực tiếp từ Redis', () => {
+  it('nhận phiên SSO ghi rõ UALogin adopt đã chạy thật 11/11 cổng', () => {
     expect(findBlocked('sso-adopt')?.unlock).toContain('UALogin');
-    expect(findBlocked('sso-adopt')?.unlock).toContain('CÓ action UALogin');
-    expect(findBlocked('sso-adopt')?.unlock).toContain('Redis');
+    expect(findBlocked('sso-adopt')?.unlock).toContain('UALogin adopt đã chạy thật 11/11');
   });
 
   it('sinh giá trị duy nhất là HARD-BAN vì ghi DB Sett', () => {

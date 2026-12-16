@@ -164,7 +164,12 @@ function sanitizeRecord(input: Record<string, unknown>): Record<string, unknown>
       out[k] = v;
     } else if (Array.isArray(v)) {
       if (v.length > 1000) throw new Error(`Tham số ${k} quá nhiều phần tử`);
-      out[k] = v;
+      // dot-183: entity trong mảng cũng bỏ identity client khai.
+      out[k] = v.map((item) =>
+        item && typeof item === 'object' && !Array.isArray(item)
+          ? sanitizeRecord(item as Record<string, unknown>)
+          : item,
+      );
     } else if (typeof v === 'object') {
       // entity lồng nhau cũng phải bỏ identity/OrganizeId client khai.
       out[k] = sanitizeRecord(v as Record<string, unknown>);

@@ -12,7 +12,7 @@ import { getSession, SESSION_COOKIE } from './session';
  * KHÔNG khai được identity (schema không nhận các trường đó, envelope ghi đè).
  *
  * Quy ước: GET ?action=<đọc>&... cho endpoint đọc; POST {action:<ghi>,...}
- * cho endpoint ghi. Action không thuộc nhóm → 400.
+ * cho endpoint ghi. Action không thuộc nhóm → 403.
  */
 
 export const emrStr = z.string().trim().max(512).optional().default('');
@@ -86,8 +86,8 @@ async function dispatch(
   const handler = handlers[action];
   if (!handler) {
     return NextResponse.json(
-      { ok: false, error: `Thao tác không hợp lệ: ${action || '(thiếu action)'}` },
-      { status: 400 },
+      { ok: false, error: `Thao tác không nằm trong allowlist: ${action || '(thiếu action)'}` },
+      { status: 403 },
     );
   }
   const parsed = handler.schema.safeParse(rawInput);

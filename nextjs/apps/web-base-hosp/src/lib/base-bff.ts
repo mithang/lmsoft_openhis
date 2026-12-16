@@ -5,7 +5,7 @@ import { getSession, SESSION_COOKIE } from './session';
 
 /**
  * Khung BFF Base dot-147: GET /api/base?action=<đọc>&... , POST /api/base
- * {action:<ghi>,...}. Session 401, action ngoài allowlist 400, upstream 502,
+ * {action:<ghi>,...}. Session 401, action ngoài allowlist 403, upstream 502,
  * trả {ok:true,data,count}. Identity + OrganizeId từ operator session —
  * client không khai được (sanitize bỏ trường cấm, envelope ghi đè).
  */
@@ -44,8 +44,8 @@ async function dispatch(
   const kind = allowlist[action];
   if (!kind) {
     return NextResponse.json(
-      { ok: false, error: `Thao tác không hợp lệ: ${action || '(thiếu action)'}` },
-      { status: 400 },
+      { ok: false, error: `Thao tác không nằm trong allowlist: ${action || '(thiếu action)'}` },
+      { status: 403 },
     );
   }
   try {

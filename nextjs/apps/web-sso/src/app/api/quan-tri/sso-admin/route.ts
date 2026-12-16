@@ -8,7 +8,7 @@ import { addApplication, delApplication } from '@/lib/manage-api';
  * (dot-142). Action thuộc whitelist SSO_ADMIN_ACTIONS → BaseAPI
  * api/ssoadmin/<action> (JWT user thật, danh tính từ session server-side);
  * AddApplication/DelApplication → WebAPI.Manage AppManage (app-token).
- * 401 khi chưa login; 400 khi action ngoài whitelist.
+ * 401 khi chưa login; 403 khi action ngoài whitelist.
  */
 export async function POST(req: NextRequest) {
   const operator = getSession(req.cookies.get(SESSION_COOKIE)?.value);
@@ -39,7 +39,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ ok: true, data });
     }
     if (!isSsoAdminAction(body.action)) {
-      return NextResponse.json({ ok: false, error: 'Action không được phép' }, { status: 400 });
+      return NextResponse.json({ ok: false, error: 'Action không được phép' }, { status: 403 });
     }
     const data = await callSsoAdmin(operator, body.action, params);
     return NextResponse.json({ ok: true, data });

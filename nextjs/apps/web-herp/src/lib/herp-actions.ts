@@ -102,9 +102,14 @@ export function sanitizeHerpPayload(input: Record<string, unknown>): Record<stri
       out[k] = v;
     } else if (Array.isArray(v)) {
       if (v.length > 1000) throw new Error(`Tham số ${k} quá nhiều phần tử`);
-      out[k] = v;
+      // dot-183: entity trong mảng/object lồng cũng bỏ identity client khai.
+      out[k] = v.map((item) =>
+        item && typeof item === 'object' && !Array.isArray(item)
+          ? sanitizeHerpPayload(item as Record<string, unknown>)
+          : item,
+      );
     } else if (typeof v === 'object') {
-      out[k] = v;
+      out[k] = sanitizeHerpPayload(v as Record<string, unknown>);
     }
   }
   return out;
