@@ -90,7 +90,7 @@ namespace Newtouch.Herp.DomainServices.Warehouse
         public IList<VKfWarehouseEntity> QueryWarehouseInfo(string keyWord, string organizeId, string zt = "1")
         {
             const string sql = @"
-SELECT kfw.Id, kfw.name, kfw.[address], kfw.[level], kfw.remark, kfw.zt, kfw.isDefSyn,kfw.CreatorCode, kfw.CreateTime, kfw.LastModifierCode, kfw.LastModifyTime, kfw.OrganizeId
+SELECT kfw.Id, kfw.name, kfw.py, kfw.parentId, kfw.[address], kfw.[level], kfw.remark, kfw.zt, kfw.isDefSyn,kfw.CreatorCode, kfw.CreateTime, kfw.LastModifierCode, kfw.LastModifyTime, kfw.OrganizeId
 , STUFF(( SELECT    ',' + relu.userName
                           FROM dbo.rel_warehouseUser(NOLOCK) relu
                           WHERE relu.warehouseId = kfw.Id AND relu.OrganizeId=kfw.OrganizeId AND relu.zt='1'
