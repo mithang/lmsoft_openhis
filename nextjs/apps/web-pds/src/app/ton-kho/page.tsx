@@ -39,7 +39,7 @@ export default async function StockPage() {
           { value: '00000020', label: 'Kho thuốc Tây y' },
           { value: '00000021', label: 'Kho thuốc Y học cổ truyền' },
         ] }],
-        searchPlaceholder: 'Mã/tên thuốc',
+        searchPlaceholder: 'Tên thuốc',
         emptyTitle: 'Chưa có tồn kho ở kho đã chọn',
         note: 'Tồn tổng hợp theo thuốc/kho (gốc trả kcsl/kykc/slStr, không có lô/hạn từng dòng).',
       }} />
