@@ -232,8 +232,8 @@ export function StaffExportForm() {
       a.href = url;
       a.download = data.fileName || 'Nhân viên.xls';
       a.click();
-      URL.revokeObjectURL;
-      setNotice(`Đã xuất ${data.fileName || 'file Excel nhân viên'} (Staff_OutpatientExport).`);
+      URL.revokeObjectURL(url);
+      setNotice(`Đã xuất ${data.fileName || 'file Excel nhân viên'}.`);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Xuất Excel nhân viên thất bại');
     } finally {
