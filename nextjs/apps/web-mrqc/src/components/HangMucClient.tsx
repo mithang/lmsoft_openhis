@@ -141,7 +141,7 @@ export function HangMucClient() {
         role="search"
       >
         <label className="flex flex-col gap-1 text-sm font-medium text-slate-800">
-          Loại mẫu bệnh án (BlmbId)
+          Loại mẫu bệnh án
           <select value={blmbId} onChange={(e) => setBlmbId(e.target.value)} className={inputCls}>
             <option value="">— Chọn loại mẫu —</option>
             {types.map((t) => (
@@ -234,7 +234,7 @@ export function HangMucClient() {
             <input required value={form.Name} onChange={(e) => setForm({ ...form, Name: e.target.value })} className={inputCls} />
           </label>
           <label className="flex flex-col gap-1 text-sm font-medium text-slate-800">
-            Tên loại mẫu (Bllmbmc)
+            Tên loại mẫu
             <input required value={form.Bllmbmc} onChange={(e) => setForm({ ...form, Bllmbmc: e.target.value })} className={inputCls} />
           </label>
           <label className="flex flex-col gap-1 text-sm font-medium text-slate-800">
@@ -246,11 +246,11 @@ export function HangMucClient() {
             </select>
           </label>
           <label className="flex flex-col gap-1 text-sm font-medium text-slate-800">
-            Điểm trừ (Score)
+            Điểm trừ
             <input required type="number" min="0" step="0.01" value={form.Score} onChange={(e) => setForm({ ...form, Score: e.target.value })} className={inputCls} />
           </label>
           <label className="flex flex-col gap-1 text-sm font-medium text-slate-800">
-            Thứ tự hiển thị (Px)
+            Thứ tự hiển thị
             <input type="number" min="0" step="1" value={form.Px} onChange={(e) => setForm({ ...form, Px: e.target.value })} className={inputCls} />
           </label>
           <label className="flex flex-col gap-1 text-sm font-medium text-slate-800">

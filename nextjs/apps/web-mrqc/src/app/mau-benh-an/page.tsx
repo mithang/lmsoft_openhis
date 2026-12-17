@@ -20,7 +20,7 @@ export default async function BlmbPage() {
       <p className="mt-1 text-sm text-slate-600">
         Các mẫu bệnh án của tổ chức mẫu (mã mẫu, tên mẫu, loại bệnh án chứa mẫu). Dữ liệu thật từ
         hệ thống gốc (cổng 8016) qua mã truy cập dịch vụ — chỉ đọc, không ghi. Đường dẫn mẫu
-        (Mblj) là dữ liệu gốc từ hệ thống cũ, hiển thị nguyên văn.
+        là dữ liệu gốc từ hệ thống cũ, hiển thị nguyên văn.
       </p>
       <ManageBrowse
         apiPath="/api/qc/mau-benh-an"
