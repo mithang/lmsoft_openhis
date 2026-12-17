@@ -15,7 +15,7 @@ export default async function Page() {
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Vị trí hệ thống</h1>
-      <BaseCrudClient config={{ title: "Vị trí hệ thống", description: "Vị trí / chức danh hệ thống (SysDuty): mã + tên + mô tả + thứ tự. Dữ liệu thật qua BaseController (Duty) trên HOSP.API — đọc/ghi đúng action gốc.", listAction: 'Duty_GetGridJson', idField: 'Id', fields: [{ name: 'Code', label: 'Mã vị trí' , required: true}, { name: 'Name', label: 'Tên vị trí' , required: true}, { name: 'Description', label: 'Mô tả' }, { name: 'px', label: 'Thứ tự' }, { name: 'zt', label: 'Trạng thái' }], formAction: 'Duty_GetFormJson', submitAction: 'Duty_SubmitForm' }} />
+      <BaseCrudClient config={{ title: "Vị trí hệ thống", description: "Vị trí / chức danh hệ thống (SysDuty): mã + tên + mô tả + thứ tự. Dữ liệu thật qua BaseController (Duty) trên HOSP.API — đọc/ghi đúng action gốc.", listAction: 'Duty_GetGridJson', idField: 'Id', fields: [{ name: 'Code', label: 'Mã vị trí' , required: true}, { name: 'Name', label: 'Tên vị trí' , required: true}, { name: 'Description', label: 'Mô tả' }, { name: 'px', label: 'Thứ tự', type: 'number', step: '1' }, { name: 'zt', label: 'Trạng thái' }], formAction: 'Duty_GetFormJson', submitAction: 'Duty_SubmitForm' }} />
     </Shell>
   );
 }

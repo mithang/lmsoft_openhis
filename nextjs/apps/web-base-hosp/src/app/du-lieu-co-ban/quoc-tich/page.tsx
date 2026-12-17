@@ -37,7 +37,7 @@ export default async function Page() {
           source="BaseAPI POST api/system/GetsysNationalityList qua BFF GET /api/danh-muc/quoc-tich."
         />
       </div>
-      <BaseCrudClient config={{ title: "Quản trị quốc tịch", description: "Đọc/ghi thật qua BaseController (SysNationality) trên HOSP.API, đúng action gốc .NET Base. Phần đọc phía trên giữ nguyên.", listAction: 'SysNationality_GetGridJson', idField: 'gjId', fields: [{ name: 'gjCode', label: 'Mã quốc tịch' , required: true}, { name: 'gjmc', label: 'Tên quốc tịch' , required: true}, { name: 'py', label: 'Mã vần' , required: true}, { name: 'px', label: 'Thứ tự' }, { name: 'zt', label: 'Trạng thái' }], formAction: 'SysNationality_GetFormJson', submitAction: 'SysNationality_SubmitForm' }} />
+      <BaseCrudClient config={{ title: "Quản trị quốc tịch", description: "Đọc/ghi thật qua BaseController (SysNationality) trên HOSP.API, đúng action gốc .NET Base. Phần đọc phía trên giữ nguyên.", listAction: 'SysNationality_GetGridJson', idField: 'gjId', fields: [{ name: 'gjCode', label: 'Mã quốc tịch' , required: true}, { name: 'gjmc', label: 'Tên quốc tịch' , required: true}, { name: 'py', label: 'Mã vần' , required: true}, { name: 'px', label: 'Thứ tự', type: 'number', step: '1' }, { name: 'zt', label: 'Trạng thái' }], formAction: 'SysNationality_GetFormJson', submitAction: 'SysNationality_SubmitForm' }} />
     </Shell>
   );
 }

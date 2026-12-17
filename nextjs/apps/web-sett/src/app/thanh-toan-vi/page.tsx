@@ -19,7 +19,7 @@ export default async function Page() {
           fields: [{ name: 'out_trade_no', label: 'Mã giao dịch (out_trade_no)' }],
           columns: [{ key: 'OutTradeNo', label: 'Mã giao dịch' }, { key: 'Amount', label: 'Số tiền hoàn' }, { key: 'RefundStatus', label: 'Trạng thái' }, { key: 'RefundReason', label: 'Lý do' }, { key: 'RefundDate', label: 'Ngày hoàn' }] },
         { title: 'Thanh toán ví (gốc stub cổng)', action: 'MicroPay_MicroPaySubmit',
-          fields: [{ name: 'out_trade_no', label: 'Mã giao dịch' }, { name: 'total_amount', label: 'Tổng tiền' }, { name: 'auth_code', label: 'Mã xác thực' }],
+          fields: [{ name: 'out_trade_no', label: 'Mã giao dịch' }, { name: 'total_amount', label: 'Tổng tiền', type: 'number', step: 'any' }, { name: 'auth_code', label: 'Mã xác thực' }],
           columns: [{ key: 'OutTradeNo', label: 'Mã giao dịch' }], submitLabel: 'Thanh toán' },
       ]} />
     </Shell>

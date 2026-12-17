@@ -17,6 +17,8 @@ export interface ParityField {
   defaultValue?: string;
   placeholder?: string;
   required?: boolean;
+  /** Bước nhập số (vd '1' cho số nguyên); mặc định 'any' để nhập thập phân tiền/tỷ lệ. */
+  step?: string;
 }
 export interface ParityColumn {
   key: string;
@@ -147,6 +149,8 @@ function Section({ section }: { section: ParitySection }) {
             ) : (
               <input
                 type={f.type ?? 'text'}
+                min={f.type === 'number' ? 0 : undefined}
+                step={f.type === 'number' ? (f.step ?? 'any') : undefined}
                 value={values[f.name] ?? ''}
                 placeholder={f.placeholder}
                 aria-required={f.required || undefined}

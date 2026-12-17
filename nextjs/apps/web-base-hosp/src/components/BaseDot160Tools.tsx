@@ -61,7 +61,7 @@ function Status({ error, notice }: { error: string; notice: string }) {
 }
 
 const YBBL_FIELDS = [
-  { name: 'zfbl', label: 'Tỷ lệ tự trả (%)' },
+  { name: 'zfbl', label: 'Tỷ lệ tự trả (%)', type: 'number', step: 'any' },
   { name: 'fyxe', label: 'Hạn mức phí' },
   { name: 'cxbl', label: 'Tỷ lệ vượt hạn (%)' },
 ] as const;
@@ -166,6 +166,10 @@ export function ChargeItemYbblForm() {
                     <td key={f.name} className="px-2 py-2">
                       <input
                         className="w-28 rounded border border-slate-300 px-2 py-1"
+                        type="number"
+                        min={0}
+                        max={100}
+                        step="any"
                         inputMode="decimal"
                         value={String(r[f.name] ?? '')}
                         onChange={(e) =>

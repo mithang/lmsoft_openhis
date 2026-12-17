@@ -36,7 +36,7 @@ export default async function Page() {
         rowKeyFields={['type']}
         source="BaseAPI POST api/system/GetItemDetailsList qua BFF GET /api/danh-muc/sys-items."
       />
-      <BaseCrudClient config={{ title: "Quản trị loại từ điển", description: "Đọc/ghi thật qua BaseController (ItemsType) trên HOSP.API, đúng action gốc .NET Base. Phần đọc phía trên giữ nguyên.", listAction: 'ItemsType_GetTreeGridJson', idField: 'Id', fields: [{ name: 'Name', label: 'Tên loại' , required: true}, { name: 'Code', label: 'Mã loại' , required: true}, { name: 'ParentId', label: 'Loại cha (Id)' }, { name: 'Description', label: 'Mô tả' }, { name: 'px', label: 'Thứ tự' }, { name: 'zt', label: 'Trạng thái' }], formAction: 'ItemsType_GetFormJson', submitAction: 'ItemsType_SubmitForm' }} />
+      <BaseCrudClient config={{ title: "Quản trị loại từ điển", description: "Đọc/ghi thật qua BaseController (ItemsType) trên HOSP.API, đúng action gốc .NET Base. Phần đọc phía trên giữ nguyên.", listAction: 'ItemsType_GetTreeGridJson', idField: 'Id', fields: [{ name: 'Name', label: 'Tên loại' , required: true}, { name: 'Code', label: 'Mã loại' , required: true}, { name: 'ParentId', label: 'Loại cha (Id)' }, { name: 'Description', label: 'Mô tả' }, { name: 'px', label: 'Thứ tự', type: 'number', step: '1' }, { name: 'zt', label: 'Trạng thái' }], formAction: 'ItemsType_GetFormJson', submitAction: 'ItemsType_SubmitForm' }} />
     </CatalogPageShell>
   );
 }

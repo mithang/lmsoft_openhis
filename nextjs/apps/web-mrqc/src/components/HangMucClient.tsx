@@ -236,11 +236,11 @@ export function HangMucClient() {
           </label>
           <label className="flex flex-col gap-1 text-sm font-medium text-slate-800">
             Điểm trừ (Score)
-            <input required type="number" step="0.01" value={form.Score} onChange={(e) => setForm({ ...form, Score: e.target.value })} className={inputCls} />
+            <input required type="number" min="0" step="0.01" value={form.Score} onChange={(e) => setForm({ ...form, Score: e.target.value })} className={inputCls} />
           </label>
           <label className="flex flex-col gap-1 text-sm font-medium text-slate-800">
             Thứ tự hiển thị (Px)
-            <input type="number" value={form.Px} onChange={(e) => setForm({ ...form, Px: e.target.value })} className={inputCls} />
+            <input type="number" min="0" step="1" value={form.Px} onChange={(e) => setForm({ ...form, Px: e.target.value })} className={inputCls} />
           </label>
           <label className="flex flex-col gap-1 text-sm font-medium text-slate-800">
             Ghi chú
