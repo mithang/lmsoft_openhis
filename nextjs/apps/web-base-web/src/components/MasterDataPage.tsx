@@ -23,7 +23,6 @@ export function MasterDataPage({
   userCode,
   title,
   intro,
-  controller,
   kind,
   endpoint,
   unlock,
@@ -67,7 +66,7 @@ export function MasterDataPage({
         kind={kind}
         endpoint={endpoint}
         unlock={unlock}
-        hint={`Form thêm/sửa gốc (${controller}/Form) có đúng các trường trên; nút lưu ở portal mới chỉ hiện trạng thái chặn, không ghi giả.`}
+        hint="Biểu mẫu thêm/sửa gốc có đúng các trường trên; nút lưu ở portal mới chỉ hiện trạng thái chặn, không ghi giả."
       />
       {children}
     </Shell>

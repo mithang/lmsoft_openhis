@@ -23,7 +23,6 @@ export function MasterDataPage({
   userCode,
   title,
   intro,
-  controller,
   kind,
   endpoint,
   unlock,
