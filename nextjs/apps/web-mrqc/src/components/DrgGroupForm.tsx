@@ -182,7 +182,7 @@ export function DrgGroupForm() {
 
         {phase === 'loading' && (
           <p className="mt-4 text-sm text-slate-600" role="status">
-            Đang gọi engine DRG…
+            Đang gọi bộ xử lý DRG…
           </p>
         )}
         {phase === 'idle' && (
@@ -204,7 +204,7 @@ export function DrgGroupForm() {
           <div data-testid="drg-result">
             <GroupCodes result={single.result} />
             <p className="mt-3 text-sm text-slate-700">
-              <span className="font-medium">Trạng thái engine (nguyên văn): </span>
+              <span className="font-medium">Trạng thái xử lý (nguyên văn): </span>
               {single.result.status} — {statusNote(single.result.status)}
             </p>
             <EngineMessages messages={single.result.messages} />
@@ -214,29 +214,29 @@ export function DrgGroupForm() {
                 <table className="mt-2 w-full text-sm" data-testid="drg-input">
                   <tbody>
                     <tr className="border-t border-slate-200">
-                      <td className="py-1 pr-2 font-medium text-slate-600">Giới tính (gender)</td>
+                      <td className="py-1 pr-2 font-medium text-slate-600">Giới tính</td>
                       <td className="py-1">{single.input.gender}</td>
                     </tr>
                     <tr className="border-t border-slate-200">
-                      <td className="py-1 pr-2 font-medium text-slate-600">Tuổi (age)</td>
+                      <td className="py-1 pr-2 font-medium text-slate-600">Tuổi</td>
                       <td className="py-1">{single.input.age}</td>
                     </tr>
                     <tr className="border-t border-slate-200">
-                      <td className="py-1 pr-2 font-medium text-slate-600">Khoa (dept)</td>
+                      <td className="py-1 pr-2 font-medium text-slate-600">Khoa</td>
                       <td className="py-1">{single.input.dept}</td>
                     </tr>
                     <tr className="border-t border-slate-200">
-                      <td className="py-1 pr-2 font-medium text-slate-600">Số ngày nội trú (inHospitalTime)</td>
+                      <td className="py-1 pr-2 font-medium text-slate-600">Số ngày nội trú</td>
                       <td className="py-1">{single.input.inHospitalTime}</td>
                     </tr>
                     <tr className="border-t border-slate-200">
-                      <td className="py-1 pr-2 font-medium text-slate-600">Chẩn đoán (zdList)</td>
+                      <td className="py-1 pr-2 font-medium text-slate-600">Chẩn đoán</td>
                       <td className="py-1">{single.input.zdList.join(', ')}</td>
                     </tr>
                   </tbody>
                 </table>
                 <p className="mt-1 text-xs text-slate-500">
-                  Thủ thuật (ssList) trống vì 2 endpoint dữ liệu đầu vào không có thủ thuật; leavingType mặc định
+                  Thủ thuật trống vì 2 endpoint dữ liệu đầu vào không có thủ thuật; leavingType mặc định
                   &ldquo;1&rdquo; (đang nội trú) theo probe.
                 </p>
               </div>
@@ -248,7 +248,7 @@ export function DrgGroupForm() {
       <section aria-label="Nhóm DRG hàng loạt" className="rounded-lg border border-slate-200 bg-white p-4">
         <h2 className="text-lg font-semibold text-slate-900">Nhóm hàng loạt (2 hồ sơ mẫu kiểm chứng)</h2>
         <p className="mt-1 text-sm text-slate-600">
-          Chạy engine cho 2 hồ sơ đã xác minh ở probe: hồ sơ demo thật 01000 và ví dụ mẫu của vendor 22058878
+          Chạy bộ xử lý cho 2 hồ sơ đã xác minh ở probe: hồ sơ demo thật 01000 và ví dụ mẫu của vendor 22058878
           (dữ liệu mẫu trong comment controller, không phải hồ sơ thật).
         </p>
         <button
@@ -261,7 +261,7 @@ export function DrgGroupForm() {
         </button>
         {batchPhase === 'loading' && (
           <p className="mt-4 text-sm text-slate-600" role="status">
-            Đang gọi engine DRG…
+            Đang gọi bộ xử lý DRG…
           </p>
         )}
         {batchPhase === 'error' && (
@@ -273,8 +273,8 @@ export function DrgGroupForm() {
           <table className="mt-4 w-full text-sm" data-testid="drg-batch-result">
             <thead>
               <tr className="border-b border-slate-200 text-left">
-                <th className="py-2 pr-2">Index</th>
-                <th className="py-2 pr-2">Trạng thái engine</th>
+                <th className="py-2 pr-2">Thứ tự</th>
+                <th className="py-2 pr-2">Trạng thái xử lý</th>
                 <th className="py-2 pr-2">MDC</th>
                 <th className="py-2 pr-2">ADRG</th>
                 <th className="py-2 pr-2">DRG</th>

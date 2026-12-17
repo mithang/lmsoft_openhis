@@ -47,7 +47,7 @@ export function UserDetailClient({ account }: { account: string }) {
               (r.status === 401
                 ? 'Phiên đăng nhập đã hết hạn — đăng nhập lại.'
                 : r.status === 404
-                  ? `Không tìm thấy người dùng có Account “${account}”.`
+                  ? `Không tìm thấy người dùng có tài khoản “${account}”.`
                   : `Không tải được dữ liệu (HTTP ${r.status})`),
           );
         }
@@ -84,7 +84,7 @@ export function UserDetailClient({ account }: { account: string }) {
   return (
     <div data-testid="nguoi-dung-detail">
       <dl className="rounded-md border border-slate-200 bg-white px-4 py-2">
-        <Field label="Account" value={text(row.account)} />
+        <Field label="Tài khoản" value={text(row.account)} />
         <Field label="Tên nhân viên" value={text(row.name)} />
         <Field label="Mã nhân viên (gh)" value={text(row.gh)} />
         <Field

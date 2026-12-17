@@ -174,7 +174,7 @@ export function ChargeFeeBrowse() {
             fields={[
               {
                 name: 'keyword',
-                label: 'Tìm theo tên / mã hạng mục (keyword)',
+                label: 'Tìm theo tên / mã hạng mục',
                 placeholder: 'VD: 20240613, So kham ngoai tru...',
               },
             ]}

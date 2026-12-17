@@ -75,7 +75,7 @@ test.describe('Sett — xuất CSV #28 (đã login)', () => {
     await expect(page.getByTestId('ops-dashboard')).toBeVisible();
     await expect(page.getByTestId('csv-export-button')).toBeEnabled();
     const csv = await downloadCsv(page, 'dashboard-van-hanh');
-    expect(csv).toContain('# Xuất từ: Dashboard vận hành (/dashboard-van-hanh)');
+    expect(csv).toContain('# Xuất từ: Bảng điều khiển vận hành (/dashboard-van-hanh)');
     expect(csv).toMatch(/# Ngày giờ xuất: .* \(giờ Việt Nam\)/);
     expect(csv).toContain('# Ngoại trú — đang chờ khám');
     expect(csv).toContain('A Binh,2410120860003,Khoa Noi,,3,');

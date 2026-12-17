@@ -218,7 +218,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
             caption="Kết quả probe endpoint"
             columns={[
               { key: 'name', header: 'Dữ liệu', render: (r) => r.name },
-              { key: 'endpoint', header: 'Endpoint', render: (r) => r.endpoint },
+              { key: 'endpoint', header: 'Điểm cuối API', render: (r) => r.endpoint },
               { key: 'status', header: 'Trạng thái', render: (r) => r.status },
               { key: 'detail', header: 'Chi tiết', render: (r) => r.detail },
             ]}

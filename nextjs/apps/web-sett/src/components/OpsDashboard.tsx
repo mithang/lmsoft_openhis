@@ -242,7 +242,7 @@ export function OpsDashboard() {
       {/* Xuất CSV — tính năng #28: danh sách ca chờ khám + BN nội trú + nhóm #36 đang hiển thị. */}
       <CsvExportButton
         csv={buildCsvDocument({
-          source: 'Dashboard vận hành (/dashboard-van-hanh)',
+          source: 'Bảng điều khiển vận hành (/dashboard-van-hanh)',
           sections: [
             ...opsDashboardToSections(opdRows ?? [], inHosRows ?? []),
             paymentObjectGroupsToSection(feeGroups ?? []),

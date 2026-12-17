@@ -161,7 +161,7 @@ export function MenuSyncClient({
             },
             { key: 'name', header: 'Tên menu', render: (r) => r.name },
             { key: 'url', header: 'Đường dẫn', render: (r) => r.urlAddress ?? '—' },
-            { key: 'target', header: 'Target', render: (r) => r.target ?? '—' },
+            { key: 'target', header: 'Cách mở', render: (r) => r.target ?? '—' },
             {
               key: 'isSync',
               header: 'IsSync (đã đồng bộ)',

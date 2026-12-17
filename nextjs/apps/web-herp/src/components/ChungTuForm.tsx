@@ -239,7 +239,7 @@ export function ChungTuForm({
         )}
         <label className="flex flex-col gap-1 text-sm text-slate-700">
           Số phiếu giao hàng
-          <input className={inputCls} value={header.deliveryNo} maxLength={50} placeholder="deliveryNo"
+          <input className={inputCls} value={header.deliveryNo} maxLength={50} placeholder="Số phiếu giao hàng"
             onChange={(e) => setHeader({ ...header, deliveryNo: e.target.value })} />
         </label>
       </div>

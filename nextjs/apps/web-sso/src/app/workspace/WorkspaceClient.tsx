@@ -102,7 +102,7 @@ export function WorkspaceClient({
           <label className={labelCls}>Vai trò / vị trí
             <select data-testid="duty-code" className={inputCls} value={dutycode} onChange={(e) => setDutycode(e.target.value)}>
               <option value="tollman">Thu ngân (tollman)</option>
-              <option value="Doctor">Bác sĩ (Doctor)</option>
+              <option value="Doctor">Bác sĩ</option>
               <option value="Nurse">Điều dưỡng (Nurse)</option>
             </select>
           </label>

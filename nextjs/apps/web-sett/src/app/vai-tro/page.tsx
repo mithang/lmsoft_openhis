@@ -24,11 +24,11 @@ export default async function Page() {
           columns: [{ key: 'Account', label: 'Tài khoản' }, { key: 'staffName', label: 'Họ tên' }, { key: 'DepartmentCode', label: 'Khoa' }] },
         { title: 'Vai trò của người dùng', action: 'User_Roles',
           fields: [{ name: 'account', label: 'Tài khoản', required: true }],
-          columns: [{ key: 'roleName', label: 'Vai trò' }, { key: 'roleCode', label: 'Mã' }, { key: 'RoleId', label: 'RoleId' }] },
+          columns: [{ key: 'roleName', label: 'Vai trò' }, { key: 'roleCode', label: 'Mã' }, { key: 'RoleId', label: 'Mã vai trò' }] },
         { title: 'Gán/gỡ vai trò (submitRoleUser)', action: 'Role_submitRoleUser',
           // dot-226: mode trống=gán nên không required (dot-223 gắn required chặn gán); select đúng 2 giá trị backend nhận (dot-195).
           fields: [{ name: 'account', label: 'Tài khoản', required: true }, { name: 'roleId', label: 'RoleId/mã vai trò', required: true }, { name: 'mode', label: 'Chế độ', type: 'select', options: [{ value: '', label: 'Gán vai trò' }, { value: 'remove', label: 'Gỡ vai trò' }] }],
-          columns: [{ key: 'account', label: 'Tài khoản' }, { key: 'roleId', label: 'RoleId' }], submitLabel: 'Thực hiện', confirm: 'Gán/gỡ vai trò này?' },
+          columns: [{ key: 'account', label: 'Tài khoản' }, { key: 'roleId', label: 'Mã vai trò' }], submitLabel: 'Thực hiện', confirm: 'Gán/gỡ vai trò này?' },
       ]} />
     </Shell>
   );

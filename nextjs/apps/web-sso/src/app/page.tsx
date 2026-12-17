@@ -176,7 +176,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
             caption="Trạng thái kết nối các endpoint cần JWT (probe live)"
             columns={[
               { key: 'name', header: 'Dữ liệu', render: (r) => r.name },
-              { key: 'endpoint', header: 'Endpoint', render: (r) => r.endpoint },
+              { key: 'endpoint', header: 'Điểm cuối API', render: (r) => r.endpoint },
               { key: 'status', header: 'Trạng thái', render: (r) => (r.status === 'fulfilled' ? 'Kết nối được' : 'Chưa kết nối được') },
               { key: 'detail', header: 'Chi tiết', render: (r) => r.detail },
             ]}
