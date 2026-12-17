@@ -87,11 +87,11 @@ export default async function DashboardPage({ searchParams }: PageProps) {
   const pageRows = filtered ? filtered.slice((page - 1) * rowsPerPage, page * rowsPerPage) : [];
 
   const gated: { name: string; endpoint: string; status: string; detail: string; unlock: string }[] = [
-    { name: 'Tổ chức', endpoint: 'Dữ liệu thật qua API', status: orgRes.status, detail: orgRes.status === 'rejected' ? String(orgRes.reason) : `${orgRes.value.length} tổ chức`, unlock: 'Đã nối JWT dịch vụ His.NextJS qua AuthCenter; nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.' },
-    { name: 'Khoa / Phòng', endpoint: 'Dữ liệu thật qua API', status: deptRes.status, detail: deptRes.status === 'rejected' ? String(deptRes.reason) : `${deptRes.value.length} khoa`, unlock: 'Đã nối JWT dịch vụ His.NextJS qua AuthCenter; nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.' },
-    { name: 'Người dùng', endpoint: 'Dữ liệu thật qua API', status: userRes.status, detail: userRes.status === 'rejected' ? String(userRes.reason) : `${userRes.value.total} người dùng`, unlock: 'Đã nối JWT dịch vụ His.NextJS qua AuthCenter; nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.' },
-    { name: 'Menu theo vai trò', endpoint: 'Dữ liệu thật qua API', status: menuRes.status, detail: menuRes.status === 'rejected' ? String(menuRes.reason) : `${menuRes.value.length} node`, unlock: 'Đã nối JWT dịch vụ His.NextJS qua AuthCenter; nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.' },
-    { name: 'Ứng dụng đã đăng ký', endpoint: 'Dữ liệu thật qua API', status: appsRes.status, detail: appsRes.status === 'rejected' ? String(appsRes.reason) : `${appsRes.value.length} ứng dụng`, unlock: 'Đã nối JWT dịch vụ His.NextJS qua AuthCenter; nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.' },
+    { name: 'Tổ chức', endpoint: 'Dữ liệu thật qua API', status: orgRes.status, detail: orgRes.status === 'rejected' ? String(orgRes.reason) : `${orgRes.value.length} tổ chức`, unlock: 'Đã kết nối bằng mã truy cập dịch vụ; nếu vẫn lỗi, kiểm tra hệ thống xác thực và cấu hình máy chủ.' },
+    { name: 'Khoa / Phòng', endpoint: 'Dữ liệu thật qua API', status: deptRes.status, detail: deptRes.status === 'rejected' ? String(deptRes.reason) : `${deptRes.value.length} khoa`, unlock: 'Đã kết nối bằng mã truy cập dịch vụ; nếu vẫn lỗi, kiểm tra hệ thống xác thực và cấu hình máy chủ.' },
+    { name: 'Người dùng', endpoint: 'Dữ liệu thật qua API', status: userRes.status, detail: userRes.status === 'rejected' ? String(userRes.reason) : `${userRes.value.total} người dùng`, unlock: 'Đã kết nối bằng mã truy cập dịch vụ; nếu vẫn lỗi, kiểm tra hệ thống xác thực và cấu hình máy chủ.' },
+    { name: 'Menu theo vai trò', endpoint: 'Dữ liệu thật qua API', status: menuRes.status, detail: menuRes.status === 'rejected' ? String(menuRes.reason) : `${menuRes.value.length} mục menu`, unlock: 'Đã kết nối bằng mã truy cập dịch vụ; nếu vẫn lỗi, kiểm tra hệ thống xác thực và cấu hình máy chủ.' },
+    { name: 'Ứng dụng đã đăng ký', endpoint: 'Dữ liệu thật qua API', status: appsRes.status, detail: appsRes.status === 'rejected' ? String(appsRes.reason) : `${appsRes.value.length} ứng dụng`, unlock: 'Đã kết nối bằng mã truy cập dịch vụ; nếu vẫn lỗi, kiểm tra hệ thống xác thực và cấu hình máy chủ.' },
   ];
   const blockedCount = gated.filter((g) => g.status === 'rejected').length;
 
@@ -101,18 +101,18 @@ export default async function DashboardPage({ searchParams }: PageProps) {
         <h1 className="text-2xl font-bold text-slate-900">Trang chủ — Quản trị dữ liệu cơ sở</h1>
         <p className="mt-1 text-sm text-slate-600">
           Xin chào <strong>{operator.userName ?? operator.userCode ?? ''}</strong>
-          {operator.userCode ? ` (${operator.userCode})` : ''} — portal quản trị dữ liệu cơ sở (Base Web, AppId BASE.BASE).
+          {operator.userCode ? ` (${operator.userCode})` : ''} — cổng quản trị dữ liệu cơ sở.
           Menu bên trái là menu tĩnh 3 nhóm giữ nguyên như bản .NET, không lọc theo vai trò.
-          Menu theo vai trò lấy qua `BuildLoginStatusOpr` + `GetMenuList` bằng JWT dịch vụ His.NextJS (dot-160).
+          Menu theo vai trò lấy từ hệ thống gốc.
         </p>
       </header>
 
       {blockedCount > 0 ? (
       <div data-testid="jwt-blocked-banner">
-        <AppAlert tone="danger" title={`Chưa kết nối được dữ liệu có phân quyền — ${blockedCount}/5 endpoint chưa kết nối được`}>
+        <AppAlert tone="danger" title={`Chưa kết nối được dữ liệu có phân quyền — ${blockedCount}/5 nguồn dữ liệu chưa kết nối được`}>
           <p>
-            Các danh sách tổ chức, khoa, người dùng, menu theo vai trò và ứng dụng đã đăng ký đều cần JWT BaseAPI.
-            Trang chủ đã nối JWT dịch vụ His.NextJS qua AuthCenter (dot-160); lỗi còn lại là lỗi kết nối/backend thật — xem chi tiết từng endpoint bên dưới.
+            Các danh sách tổ chức, khoa, người dùng, menu theo vai trò và ứng dụng đã đăng ký đều cần mã truy cập dịch vụ.
+            Trang chủ đã kết nối bằng mã truy cập dịch vụ; lỗi còn lại là lỗi kết nối thật tới hệ thống gốc — xem chi tiết từng nguồn bên dưới.
           </p>
         </AppAlert>
       </div>
@@ -154,11 +154,11 @@ export default async function DashboardPage({ searchParams }: PageProps) {
       </section>
 
       <section aria-label="Trạng thái kết nối" className="mt-6" data-testid="connection-status">
-        <h2 className="text-lg font-semibold text-slate-900">Trạng thái kết nối (kiểm tra live)</h2>
+        <h2 className="text-lg font-semibold text-slate-900">Trạng thái kết nối (kiểm tra trực tiếp)</h2>
         <p className="mt-1 text-sm text-slate-600">
           {blockedCount === 0
-            ? 'Tất cả 5 endpoint đã kết nối được.'
-            : `${blockedCount}/5 endpoint chưa kết nối được — xem lỗi chi tiết từng endpoint. Chi tiết đầy đủ ở BFF GET /api/connection-status.`}
+            ? 'Tất cả 5 nguồn dữ liệu đã kết nối được.'
+            : `${blockedCount}/5 nguồn dữ liệu chưa kết nối được — xem lỗi chi tiết từng nguồn bên dưới.`}
         </p>
         <div className="mt-3">
           <AppTable
@@ -184,7 +184,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
         <h2 className="text-lg font-semibold text-slate-900">Dữ liệu tham chiếu thật — cách dùng thuốc</h2>
         <p className="mt-1 text-sm text-slate-600">
           Lấy từ BaseAPI <code>Dữ liệu thật qua API</code> (AllowAnonymous). Đây là dữ liệu tham chiếu chứng minh
-          BFF → BaseAPI còn sống — <strong>không phải</strong> số liệu quản trị của Base Web.
+          Kết nối tới hệ thống gốc còn hoạt động — <strong>không phải</strong> số liệu quản trị của Base Web.
           {formulations ? ` Có ${formatNumber(formulations.length)} dạng bào chế liên hệ cách dùng.` : ' Dạng bào chế chưa tải được.'}
         </p>
         {drugs === null ? (

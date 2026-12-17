@@ -99,11 +99,11 @@ export default async function DashboardPage({ searchParams }: PageProps) {
   const pageRows = filtered ? filtered.slice((page - 1) * rowsPerPage, page * rowsPerPage) : [];
 
   const gated: { name: string; endpoint: string; status: string; detail: string; unlock: string }[] = [
-    { name: 'Tổ chức', endpoint: 'Dữ liệu thật qua API', status: orgRes.status, detail: orgRes.status === 'rejected' ? String(orgRes.reason) : `${orgRes.value.length} tổ chức`, unlock: 'Đã nối JWT dịch vụ His.NextJS qua AuthCenter; nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.' },
-    { name: 'Khoa / Phòng', endpoint: 'Dữ liệu thật qua API', status: deptRes.status, detail: deptRes.status === 'rejected' ? String(deptRes.reason) : `${deptRes.value.length} khoa`, unlock: 'Đã nối JWT dịch vụ His.NextJS qua AuthCenter; nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.' },
-    { name: 'Người dùng', endpoint: 'Dữ liệu thật qua API', status: userRes.status, detail: userRes.status === 'rejected' ? String(userRes.reason) : `${userRes.value.total} người dùng`, unlock: 'Đã nối JWT dịch vụ His.NextJS qua AuthCenter; nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.' },
-    { name: 'Menu theo vai trò', endpoint: 'Dữ liệu thật qua API', status: menuRes.status, detail: menuRes.status === 'rejected' ? String(menuRes.reason) : `${menuRes.value.length} node`, unlock: 'Đã nối JWT dịch vụ His.NextJS qua AuthCenter; nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.' },
-    { name: 'Ứng dụng đã đăng ký', endpoint: 'Dữ liệu thật qua API', status: appsRes.status, detail: appsRes.status === 'rejected' ? String(appsRes.reason) : `${appsRes.value.length} ứng dụng`, unlock: 'Đã nối JWT dịch vụ His.NextJS qua AuthCenter; nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.' },
+    { name: 'Tổ chức', endpoint: 'Dữ liệu thật qua API', status: orgRes.status, detail: orgRes.status === 'rejected' ? String(orgRes.reason) : `${orgRes.value.length} tổ chức`, unlock: 'Đã kết nối bằng mã truy cập dịch vụ; nếu vẫn lỗi, kiểm tra hệ thống xác thực và cấu hình máy chủ.' },
+    { name: 'Khoa / Phòng', endpoint: 'Dữ liệu thật qua API', status: deptRes.status, detail: deptRes.status === 'rejected' ? String(deptRes.reason) : `${deptRes.value.length} khoa`, unlock: 'Đã kết nối bằng mã truy cập dịch vụ; nếu vẫn lỗi, kiểm tra hệ thống xác thực và cấu hình máy chủ.' },
+    { name: 'Người dùng', endpoint: 'Dữ liệu thật qua API', status: userRes.status, detail: userRes.status === 'rejected' ? String(userRes.reason) : `${userRes.value.total} người dùng`, unlock: 'Đã kết nối bằng mã truy cập dịch vụ; nếu vẫn lỗi, kiểm tra hệ thống xác thực và cấu hình máy chủ.' },
+    { name: 'Menu theo vai trò', endpoint: 'Dữ liệu thật qua API', status: menuRes.status, detail: menuRes.status === 'rejected' ? String(menuRes.reason) : `${menuRes.value.length} mục menu`, unlock: 'Đã kết nối bằng mã truy cập dịch vụ; nếu vẫn lỗi, kiểm tra hệ thống xác thực và cấu hình máy chủ.' },
+    { name: 'Ứng dụng đã đăng ký', endpoint: 'Dữ liệu thật qua API', status: appsRes.status, detail: appsRes.status === 'rejected' ? String(appsRes.reason) : `${appsRes.value.length} ứng dụng`, unlock: 'Đã kết nối bằng mã truy cập dịch vụ; nếu vẫn lỗi, kiểm tra hệ thống xác thực và cấu hình máy chủ.' },
   ];
   const blockedCount = gated.filter((g) => g.status === 'rejected').length;
 
@@ -113,19 +113,18 @@ export default async function DashboardPage({ searchParams }: PageProps) {
         <h1 className="text-2xl font-bold text-slate-900">Trang chủ — Quản trị bệnh viện</h1>
         <p className="mt-1 text-sm text-slate-600">
           Xin chào <strong>{operator.userName ?? operator.userCode ?? ''}</strong>
-          {operator.userCode ? ` (${operator.userCode})` : ''} — portal quản trị bệnh viện (Base HOSP, AppId newtouch.base.web).
+          {operator.userCode ? ` (${operator.userCode})` : ''} — cổng quản trị bệnh viện.
           Luồng quản trị: tổ chức → khoa/phòng → nhân viên → vai trò/quyền → danh mục dùng chung.
-          Menu theo vai trò lấy qua `BuildLoginStatusOpr` + `GetMenuList` bằng JWT dịch vụ His.NextJS (dot-160);
-          sidebar là nhóm điều hướng tĩnh theo inventory — không giả vờ lọc theo vai trò.
+          Menu theo vai trò lấy từ hệ thống gốc; thanh điều hướng là nhóm tĩnh theo danh mục chức năng — không giả vờ lọc theo vai trò.
         </p>
       </header>
 
       {blockedCount > 0 ? (
       <div data-testid="jwt-blocked-banner">
-        <AppAlert tone="danger" title={`Chưa kết nối được dữ liệu có phân quyền — ${blockedCount}/5 endpoint chưa kết nối được`}>
+        <AppAlert tone="danger" title={`Chưa kết nối được dữ liệu có phân quyền — ${blockedCount}/5 nguồn dữ liệu chưa kết nối được`}>
           <p>
-            Các danh sách tổ chức, khoa, người dùng, menu theo vai trò và ứng dụng đã đăng ký đều cần JWT BaseAPI.
-            Trang chủ đã nối JWT dịch vụ His.NextJS qua AuthCenter (dot-160); lỗi còn lại là lỗi kết nối/backend thật — xem chi tiết từng endpoint bên dưới.
+            Các danh sách tổ chức, khoa, người dùng, menu theo vai trò và ứng dụng đã đăng ký đều cần mã truy cập dịch vụ.
+            Trang chủ đã kết nối bằng mã truy cập dịch vụ; lỗi còn lại là lỗi kết nối thật tới hệ thống gốc — xem chi tiết từng nguồn bên dưới.
           </p>
         </AppAlert>
       </div>
@@ -144,8 +143,8 @@ export default async function DashboardPage({ searchParams }: PageProps) {
         <p className="mt-1 text-sm text-slate-600">
           Thứ tự làm việc chuẩn của quản trị nền tảng: mở tổ chức, thêm khoa/phòng, thêm nhân viên,
           gán vai trò và phân quyền, rồi mới dùng các danh mục dùng chung (thuốc, phí, giường...).
-          Hai mục deferred từ LOOP-1000 vẫn giữ nguyên trạng thái, không tự sửa logic .NET:
-          K10-03 lưới tổ chức 0 dòng (chờ quyết BA/PM) và K10-06 thiếu bảng xt_sffl (vendor DDL).
+          Hai mục còn chờ vẫn giữ nguyên trạng thái, không tự sửa logic gốc:
+          lưới tổ chức chưa có dòng (chờ quyết nghiệp vụ) và thiếu bảng phân loại phí từ nhà cung cấp.
         </p>
         <div className="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 [&_*]:min-w-0 [&_p]:break-words">
           {MENU_GROUPS.map((g) => (
@@ -164,7 +163,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
           ))}
         </div>
         <p className="mt-3 text-sm text-slate-600">
-          Đủ 59 trang theo inventory: <Link prefetch={false} href="/to-chuc" className="text-teal-800 underline">tổ chức</Link>,{' '}
+          Đủ 59 trang theo danh mục chức năng: <Link prefetch={false} href="/to-chuc" className="text-teal-800 underline">tổ chức</Link>,{' '}
           <Link prefetch={false} href="/tu-dien" className="text-teal-800 underline">từ điển</Link>,{' '}
           <Link prefetch={false} href="/du-lieu-co-ban/thuoc" className="text-teal-800 underline">danh mục thuốc</Link>,{' '}
           <Link prefetch={false} href="/thanh-toan/hang-muc-phi" className="text-teal-800 underline">thanh toán</Link>,{' '}
@@ -175,11 +174,11 @@ export default async function DashboardPage({ searchParams }: PageProps) {
       </section>
 
       <section aria-label="Trạng thái kết nối" className="mt-6" data-testid="connection-status">
-        <h2 className="text-lg font-semibold text-slate-900">Trạng thái kết nối (kiểm tra live)</h2>
+        <h2 className="text-lg font-semibold text-slate-900">Trạng thái kết nối (kiểm tra trực tiếp)</h2>
         <p className="mt-1 text-sm text-slate-600">
           {blockedCount === 0
-            ? 'Tất cả 5 endpoint đã kết nối được.'
-            : `${blockedCount}/5 endpoint chưa kết nối được — xem lỗi chi tiết từng endpoint. Chi tiết đầy đủ ở BFF GET /api/connection-status.`}
+            ? 'Tất cả 5 nguồn dữ liệu đã kết nối được.'
+            : `${blockedCount}/5 nguồn dữ liệu chưa kết nối được — xem lỗi chi tiết từng nguồn bên dưới.`}
         </p>
         <div className="mt-3 overflow-x-auto">
           <AppTable
@@ -205,7 +204,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
         <h2 className="text-lg font-semibold text-slate-900">Dữ liệu tham chiếu thật — cách dùng thuốc</h2>
         <p className="mt-1 text-sm text-slate-600">
           Lấy từ BaseAPI <code>Dữ liệu thật qua API</code> (AllowAnonymous). Đây là dữ liệu tham chiếu chứng minh
-          BFF → BaseAPI còn sống — <strong>không phải</strong> số liệu quản trị của Base HOSP.
+          Kết nối tới hệ thống gốc còn hoạt động — <strong>không phải</strong> số liệu quản trị của Base HOSP.
           {formulations ? ` Có ${formatNumber(formulations.length)} dạng bào chế liên hệ cách dùng.` : ' Dạng bào chế chưa tải được.'}
         </p>
         {drugs === null ? (

@@ -61,35 +61,35 @@ export default async function DashboardPage({ searchParams }: PageProps) {
       endpoint: 'Dữ liệu thật qua API',
       status: orgRes.status,
       detail: orgRes.status === 'rejected' ? String(orgRes.reason) : `${orgRes.value.length} tổ chức`,
-      unlock: 'Đã nối JWT dịch vụ His.NextJS qua AuthCenter; nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.',
+      unlock: 'Đã kết nối bằng mã truy cập dịch vụ; nếu vẫn lỗi, kiểm tra hệ thống xác thực và cấu hình máy chủ.',
     },
     {
       name: 'Khoa / Phòng',
       endpoint: 'Dữ liệu thật qua API',
       status: deptRes.status,
       detail: deptRes.status === 'rejected' ? String(deptRes.reason) : `${deptRes.value.length} khoa`,
-      unlock: 'Đã nối JWT dịch vụ His.NextJS qua AuthCenter; nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.',
+      unlock: 'Đã kết nối bằng mã truy cập dịch vụ; nếu vẫn lỗi, kiểm tra hệ thống xác thực và cấu hình máy chủ.',
     },
     {
       name: 'Người dùng',
       endpoint: 'Dữ liệu thật qua API',
       status: userRes.status,
       detail: userRes.status === 'rejected' ? String(userRes.reason) : `${userRes.value.total} người dùng`,
-      unlock: 'Đã nối JWT dịch vụ His.NextJS qua AuthCenter; nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.',
+      unlock: 'Đã kết nối bằng mã truy cập dịch vụ; nếu vẫn lỗi, kiểm tra hệ thống xác thực và cấu hình máy chủ.',
     },
     {
       name: 'Menu theo vai trò',
       endpoint: 'Dữ liệu thật qua API',
       status: menuRes.status,
-      detail: menuRes.status === 'rejected' ? String(menuRes.reason) : `${menuRes.value.length} node`,
-      unlock: 'Đã nối JWT dịch vụ His.NextJS qua AuthCenter; nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.',
+      detail: menuRes.status === 'rejected' ? String(menuRes.reason) : `${menuRes.value.length} mục menu`,
+      unlock: 'Đã kết nối bằng mã truy cập dịch vụ; nếu vẫn lỗi, kiểm tra hệ thống xác thực và cấu hình máy chủ.',
     },
     {
       name: 'Ứng dụng đã đăng ký',
       endpoint: 'Dữ liệu thật qua API',
       status: appsRes.status,
       detail: appsRes.status === 'rejected' ? String(appsRes.reason) : `${appsRes.value.length} ứng dụng`,
-      unlock: 'Đã nối JWT dịch vụ His.NextJS qua AuthCenter; nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.',
+      unlock: 'Đã kết nối bằng mã truy cập dịch vụ; nếu vẫn lỗi, kiểm tra hệ thống xác thực và cấu hình máy chủ.',
     },
   ];
   const blockedCount = gated.filter((g) => g.status === 'rejected').length;
@@ -107,7 +107,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
     { href: '/chung-tu/duyet', name: 'Duyệt chứng từ kho', desc: 'Duyệt chứng từ nhập/xuất kho chờ duyệt.', status: 'Dữ liệu thật qua Herp.API' },
     { href: '/vat-tu', name: 'Danh mục vật tư', desc: 'Danh mục vật tư y tế, loại, đơn vị, phương thức nhập/xuất.', status: 'Dữ liệu thật qua Herp.API' },
     { href: '/nha-cung-cap', name: 'Nhà cung cấp', desc: 'Nhà cung cấp vật tư và giấy phép.', status: 'Dữ liệu thật qua Herp.API' },
-    { href: '/bao-cao', name: 'Báo cáo', desc: 'Báo cáo SSRS gốc — không có bản .NET Core.', status: 'Chặn cứng' },
+    { href: '/bao-cao', name: 'Báo cáo', desc: 'Báo cáo mẫu in gốc — chưa có bản chuyển đổi.', status: 'Chặn cứng' },
     { href: '/nguoi-dung', name: 'Người dùng', desc: 'Người dùng hệ thống, vai trò, thông tin cá nhân.', status: 'Danh bạ thật qua BaseAPI' },
   ];
 
@@ -117,15 +117,15 @@ export default async function DashboardPage({ searchParams }: PageProps) {
         <h1 className="text-2xl font-bold text-slate-900">Tổng quan — Vật tư &amp; Kho (Herp)</h1>
         <p className="mt-1 text-sm text-slate-600">
           Xin chào <strong>{operator.userName ?? operator.userCode ?? ''}</strong>
-          {operator.userCode ? ` (${operator.userCode})` : ''} — dữ liệu thật từ BaseAPI .NET qua BFF.
-          Dữ liệu nghiệp vụ kho qua Herp.API bọc logic gốc (dot-146).
+          {operator.userCode ? ` (${operator.userCode})` : ''} — dữ liệu thật từ hệ thống gốc.
+          Dữ liệu nghiệp vụ kho lấy từ hệ thống vật tư gốc.
         </p>
       </header>
 
       {blockedCount > 0 ? (
         <div className="mb-6" data-testid="jwt-blocked-banner">
-          <AppAlert tone="danger" title={`Chưa kết nối được — ${blockedCount}/5 endpoint chưa kết nối được`}>
-            BaseAPI yêu cầu JWT Bearer cho các endpoint có phân quyền; Trang chủ đã nối JWT dịch vụ His.NextJS qua AuthCenter (dot-160); lỗi còn lại là lỗi kết nối/backend thật. Các mô-đun kho bên dưới vì vậy
+          <AppAlert tone="danger" title={`Chưa kết nối được — ${blockedCount}/5 nguồn dữ liệu chưa kết nối được`}>
+            Các nguồn dữ liệu có phân quyền yêu cầu mã truy cập dịch vụ; trang chủ đã kết nối bằng mã truy cập dịch vụ, lỗi còn lại là lỗi kết nối thật tới hệ thống gốc. Các mô-đun kho bên dưới vì vậy
             chưa có dữ liệu thật — xem chi tiết ở từng trang.
           </AppAlert>
         </div>
@@ -144,14 +144,14 @@ export default async function DashboardPage({ searchParams }: PageProps) {
           <p className="text-2xl font-bold text-slate-900">{herpModules.length}</p>
           <p className="mt-1 text-xs text-slate-500">Mô-đun nghiệp vụ — dữ liệu thật qua Herp.API</p>
         </AppCard>
-        <AppCard title="Trạng thái kết nối" subtitle="Live 4 API cần JWT">
+        <AppCard title="Trạng thái kết nối" subtitle="Kiểm tra trực tiếp 5 nguồn dữ liệu có phân quyền">
           <p className="text-2xl font-bold text-slate-900">{blockedCount}/5 chặn</p>
-          <p className="mt-1 text-xs text-slate-500">Live 4 API BaseAPI cần JWT</p>
+          <p className="mt-1 text-xs text-slate-500">Kiểm tra trực tiếp 5 nguồn dữ liệu có phân quyền</p>
         </AppCard>
       </div>
 
       <section aria-label="Mô-đun kho" className="mb-6">
-        <AppCard title="Mô-đun kho" subtitle="Luồng chuẩn SCM: mua hàng → nhập kho → xuất kho cấp phát → tồn kho → kiểm kê → điều chuyển → báo cáo. Dữ liệu thật qua Herp.API bọc logic gốc — bấm vào từng mô-đun để làm việc.">
+        <AppCard title="Mô-đun kho" subtitle="Luồng chuẩn: mua hàng → nhập kho → xuất kho cấp phát → tồn kho → kiểm kê → điều chuyển → báo cáo. Dữ liệu thật từ hệ thống vật tư gốc — bấm vào từng mô-đun để làm việc.">
           <ul className="grid gap-3 md:grid-cols-2">
             {herpModules.map((m) => (
               <li key={m.href} className="rounded-md border border-slate-200 p-3">
@@ -213,7 +213,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
           <ErrorState title="Chưa tải được cách dùng thuốc" description="Tham chiếu không trả về dữ liệu." />
         )}
         <div className="mt-4">
-          <h3 className="font-semibold text-slate-900">Trạng thái các API cần JWT</h3>
+          <h3 className="font-semibold text-slate-900">Trạng thái kết nối dữ liệu có phân quyền</h3>
           <AppTable
             caption="Kết quả kiểm tra API"
             columns={[
@@ -222,7 +222,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
               { key: 'status', header: 'Trạng thái', render: (r) => r.status },
               { key: 'detail', header: 'Chi tiết', render: (r) => r.detail },
             ]}
-            rows={gated.map((g) => ({ ...g, status: g.status === 'fulfilled' ? 'Kết nối được' : 'Chưa kết nối được qua BFF' }))}
+            rows={gated.map((g) => ({ ...g, status: g.status === 'fulfilled' ? 'Kết nối được' : 'Chưa kết nối được' }))}
             emptyTitle="Không có kết quả kiểm tra"
           />
         </div>

@@ -74,45 +74,45 @@ export default async function DashboardPage({ searchParams }: PageProps) {
       endpoint: 'Dữ liệu thật qua API',
       status: orgRes.status,
       detail: orgRes.status === 'rejected' ? String(orgRes.reason) : `${orgRes.value.length} tổ chức`,
-      unlock: 'Đã nối JWT dịch vụ His.NextJS qua AuthCenter; nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.',
+      unlock: 'Đã kết nối bằng mã truy cập dịch vụ; nếu vẫn lỗi, kiểm tra hệ thống xác thực và cấu hình máy chủ.',
     },
     {
       name: 'Khoa / Phòng',
       endpoint: 'Dữ liệu thật qua API',
       status: deptRes.status,
       detail: deptRes.status === 'rejected' ? String(deptRes.reason) : `${deptRes.value.length} khoa`,
-      unlock: 'Đã nối JWT dịch vụ His.NextJS qua AuthCenter; nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.',
+      unlock: 'Đã kết nối bằng mã truy cập dịch vụ; nếu vẫn lỗi, kiểm tra hệ thống xác thực và cấu hình máy chủ.',
     },
     {
       name: 'Người dùng',
       endpoint: 'Dữ liệu thật qua API',
       status: userRes.status,
       detail: userRes.status === 'rejected' ? String(userRes.reason) : `${userRes.value.total} người dùng`,
-      unlock: 'Đã nối JWT dịch vụ His.NextJS qua AuthCenter; nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.',
+      unlock: 'Đã kết nối bằng mã truy cập dịch vụ; nếu vẫn lỗi, kiểm tra hệ thống xác thực và cấu hình máy chủ.',
     },
     {
       name: 'Menu theo vai trò',
       endpoint: 'Dữ liệu thật qua API',
       status: menuRes.status,
-      detail: menuRes.status === 'rejected' ? String(menuRes.reason) : `${menuRes.value.length} node`,
-      unlock: 'Đã nối JWT dịch vụ His.NextJS qua AuthCenter; nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.',
+      detail: menuRes.status === 'rejected' ? String(menuRes.reason) : `${menuRes.value.length} mục menu`,
+      unlock: 'Đã kết nối bằng mã truy cập dịch vụ; nếu vẫn lỗi, kiểm tra hệ thống xác thực và cấu hình máy chủ.',
     },
     {
       name: 'Ứng dụng đã đăng ký',
       endpoint: 'Dữ liệu thật qua API',
       status: appsRes.status,
       detail: appsRes.status === 'rejected' ? String(appsRes.reason) : `${appsRes.value.length} ứng dụng`,
-      unlock: 'Đã nối JWT dịch vụ His.NextJS qua AuthCenter; nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.',
+      unlock: 'Đã kết nối bằng mã truy cập dịch vụ; nếu vẫn lỗi, kiểm tra hệ thống xác thực và cấu hình máy chủ.',
     },
   ];
   const blockedCount = gated.filter((g) => g.status === 'rejected').length;
 
   const emrModules: { href: string; name: string; desc: string; status: string }[] = [
     { href: '/benh-an', name: 'Bệnh nhân / Bệnh án', desc: 'Danh sách bệnh nhân nội trú, cây bệnh án theo loại, nộp duyệt và gửi duyệt bệnh án.', status: 'Đã nối thật' },
-    { href: '/benh-an/trang-bia', name: 'Trang bìa bệnh án', desc: 'Trang bìa (BASY): thông tin bệnh nhân, chẩn đoán, phẫu thuật, phí và phí BHYT.', status: 'Đã nối thật' },
-    { href: '/ghi-chep', name: 'Ghi chép lâm sàng', desc: 'Soạn, xem trước, in và gộp ghi chép lâm sàng; bệnh án đã ký thì khóa, sửa sau = addendum.', status: 'Đã nối thật' },
-    { href: '/ghi-chep/y-lenh', name: 'Y lệnh', desc: 'Y lệnh dài hạn / tạm thời và kết quả LIS/PACS theo số đơn (Sqdh).', status: 'Đã nối thật' },
-    { href: '/dieu-duong', name: 'Hồ sơ điều dưỡng', desc: 'Phiếu theo dõi, sau mổ, vào/ra — sinh hiệu và lượng vào/ra (Srl/Scl) theo ca trực.', status: 'Đã nối thật' },
+    { href: '/benh-an/trang-bia', name: 'Trang bìa bệnh án', desc: 'Trang bìa bệnh án: thông tin bệnh nhân, chẩn đoán, phẫu thuật, phí và phí BHYT.', status: 'Đã nối thật' },
+    { href: '/ghi-chep', name: 'Ghi chép lâm sàng', desc: 'Soạn, xem trước, in và gộp ghi chép lâm sàng; bệnh án đã ký thì khóa, sửa sau thành bản bổ sung.', status: 'Đã nối thật' },
+    { href: '/ghi-chep/y-lenh', name: 'Y lệnh', desc: 'Y lệnh dài hạn / tạm thời và kết quả xét nghiệm/chẩn đoán hình ảnh theo số đơn.', status: 'Đã nối thật' },
+    { href: '/dieu-duong', name: 'Hồ sơ điều dưỡng', desc: 'Phiếu theo dõi, sau mổ, vào/ra — sinh hiệu và lượng vào/ra theo ca trực.', status: 'Đã nối thật' },
     { href: '/benh-an-ngoai-tru', name: 'Bệnh án ngoại trú', desc: 'Bệnh án ngoại trú và cây bệnh án ngoại trú.', status: 'Đã nối thật' },
     { href: '/quan-ly-benh-an', name: 'Quản lý bệnh án', desc: 'Danh sách bệnh án theo khoa, trạng thái hoàn thành và hiệu lực — nền cho kiểm soát chất lượng hồ sơ.', status: 'Đã nối thật' },
     { href: '/mau-benh-an', name: 'Mẫu bệnh án', desc: 'Trình soạn mẫu bệnh án DCSoft — 8 mẫu mục bị chặn cứng, không chuyển đổi.', status: 'Chặn cứng' },
@@ -125,15 +125,15 @@ export default async function DashboardPage({ searchParams }: PageProps) {
         <h1 className="text-2xl font-bold text-slate-900">Tổng quan — Bệnh án điện tử</h1>
         <p className="mt-1 text-sm text-slate-600">
           Xin chào <strong>{operator.userName ?? operator.userCode ?? ''}</strong>
-          {operator.userCode ? ` (${operator.userCode})` : ''} — dữ liệu thật từ BaseAPI .NET qua BFF.
-          Menu theo vai trò lấy qua `BuildLoginStatusOpr` + `GetMenuList` bằng JWT dịch vụ His.NextJS (dot-160).
+          {operator.userCode ? ` (${operator.userCode})` : ''} — dữ liệu thật từ hệ thống gốc.
+          Menu hiển thị theo vai trò của tài khoản đăng nhập.
         </p>
       </header>
 
       {blockedCount > 0 ? (
         <div className="mb-6" data-testid="jwt-blocked-banner">
-          <AppAlert tone="danger" title={`Chưa kết nối được — ${blockedCount}/5 endpoint chưa kết nối được`}>
-            BaseAPI yêu cầu JWT Bearer cho các endpoint có phân quyền; Trang chủ đã nối JWT dịch vụ His.NextJS qua AuthCenter (dot-160); lỗi còn lại là lỗi kết nối/backend thật. Các mô-đun bệnh án bên dưới vì vậy
+          <AppAlert tone="danger" title={`Chưa kết nối được — ${blockedCount}/5 nguồn dữ liệu chưa kết nối được`}>
+            Các nguồn dữ liệu có phân quyền yêu cầu mã truy cập dịch vụ; trang chủ đã kết nối bằng mã truy cập dịch vụ, lỗi còn lại là lỗi kết nối thật tới hệ thống gốc. Các mô-đun bệnh án bên dưới vì vậy
             chưa có dữ liệu thật — xem chi tiết ở từng trang.
           </AppAlert>
         </div>
@@ -146,13 +146,13 @@ export default async function DashboardPage({ searchParams }: PageProps) {
         <AppCard title="Dạng bào chế ↔ cách dùng" subtitle="Dữ liệu thật">
           {formulations ? <p className="text-3xl font-bold text-teal-700">{formatNumber(formulations.length)}</p> : <ErrorState title="Không tải được" />}
         </AppCard>
-        <AppCard title="Thuốc đông y" subtitle="Cách dùng có yplx = 2 (dữ liệu thật)">
+        <AppCard title="Thuốc đông y" subtitle="Cách dùng thuốc đông y — dữ liệu thật">
           {drugs ? <p className="text-3xl font-bold text-teal-700">{formatNumber(drugs.filter((d) => d.yplx === '2').length)}</p> : <ErrorState title="Không tải được" />}
         </AppCard>
       </div>
 
       <section aria-label="Mô-đun bệnh án điện tử" className="mb-6">
-        <AppCard title="Mô-đun bệnh án điện tử" subtitle="Luồng chuẩn Epic/Cerner: bệnh nhân → bệnh án → ghi chép lâm sàng → chỉ định → kết quả → ký duyệt. là trạng thái nối thật; mẫu DCSoft bị chặn cứng.">
+        <AppCard title="Mô-đun bệnh án điện tử" subtitle="Luồng chuẩn: bệnh nhân → bệnh án → ghi chép lâm sàng → chỉ định → kết quả → ký duyệt. Trạng thái nối thật; mẫu bệnh án gốc bị chặn cứng.">
           <ul className="divide-y divide-slate-100">
             {emrModules.map((m) => (
               <li key={m.href} className="flex flex-wrap items-start justify-between gap-2 py-3">
@@ -209,7 +209,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
       </section>
 
       <section aria-label="Trạng thái kết nối API" className="mb-6" data-testid="connection-status">
-        <AppCard title="Trạng thái kết nối API (kiểm tra trực tiếp khi tải trang)" subtitle="Endpoint nào trả 401 là chặn thật — không giấu, không bịa số.">
+        <AppCard title="Trạng thái kết nối API (kiểm tra trực tiếp khi tải trang)" subtitle="Nguồn dữ liệu nào bị từ chối quyền là chặn thật — không giấu, không bịa số.">
           <AppTable
             caption="Trạng thái kết nối các API BaseAPI"
             columns={[
@@ -229,7 +229,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
       </section>
 
       <section aria-label="Cách dùng thuốc">
-        <AppCard title="Cách dùng thuốc (tham chiếu)" subtitle="Tìm kiếm + phân trang server-side (BFF) trên danh sách thật từ BaseAPI">
+        <AppCard title="Cách dùng thuốc (tham chiếu)" subtitle="Tìm kiếm và phân trang ở máy chủ trên danh sách thật">
           <form method="get" className="mb-4 flex flex-wrap gap-2" role="search">
             <label className="sr-only" htmlFor="q">
               Tìm kiếm cách dùng thuốc
@@ -238,7 +238,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
               id="q"
               name="q"
               defaultValue={q}
-              placeholder="Tìm theo tên / mã / pinyin..."
+              placeholder="Tìm theo tên / mã / mã tra nhanh..."
               className="min-h-[44px] flex-1 rounded-md border border-slate-300 px-3 text-base outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-600"
             />
             <label className="sr-only" htmlFor="yplx">
@@ -266,7 +266,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
                   { key: 'yfCode', header: 'Mã', render: (r) => r.yfCode },
                   { key: 'yfmc', header: 'Tên cách dùng', render: (r) => r.yfmc },
                   { key: 'py', header: 'Mã vần', render: (r) => r.py ?? '—' },
-                  { key: 'yplx', header: 'Loại', render: (r) => (r.yplx === '1' ? 'Thuốc tây' : r.yplx === '2' ? 'Thuốc đông y' : `yplx=${r.yplx ?? '—'}`) },
+                  { key: 'yplx', header: 'Loại', render: (r) => (r.yplx === '1' ? 'Thuốc tây' : r.yplx === '2' ? 'Thuốc đông y' : `Loại ${r.yplx ?? '—'}`) },
                   { key: 'zt', header: 'Hiệu lực', render: (r) => (r.zt === '1' ? '✓ Hiệu lực' : `zt=${r.zt ?? '—'}`) },
                 ]}
                 rows={pageRows}
