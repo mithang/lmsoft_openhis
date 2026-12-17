@@ -50,7 +50,10 @@ export function CisWorkspace({ slug }: { slug: string }) {
   const cols = rows && rows.length > 0 ? Object.keys(rows[0]).slice(0, 10) : [];
 
   return (
-    <div className="mt-4">
+    // dot-227: bảng rộng cuộn trong khung overflow-x-auto riêng; clip ở gốc
+    // workspace để Firefox không cộng thanh cuộn ngang của bảng vào
+    // scrollWidth của trang (mobile 390px từng đo 405px).
+    <div className="mt-4 min-w-0 max-w-full overflow-x-clip">
       <p className="text-sm text-slate-600">
         Dữ liệu thật từ domain gốc CIS ({cfg.note}: {cfg.service}.{cfg.method}).
       </p>
