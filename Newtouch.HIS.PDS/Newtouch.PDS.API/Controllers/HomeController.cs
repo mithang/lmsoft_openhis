@@ -13,7 +13,7 @@ namespace Newtouch.PDS.API.Controllers
         [HttpGet]
         public IActionResult Index()
         {
-            return Content("PDS API (.NET 6) đang chạy. Các endpoint nghiệp vụ nằm dưới /api/* (xem README-PDS-API.md).", "text/plain");
+            return Content("PDS API (.NET 8) đang chạy. Các endpoint nghiệp vụ nằm dưới /api/* (xem README-PDS-API.md).", "text/plain");
         }
     }
 }

@@ -240,32 +240,29 @@ offset @offset rows fetch next @rows rows only",
             public string CreatorCode { get; set; }
         }
 
-        // GET: api/Default/5 (legacy scaffold from the original conventional route)
+        // dot-286: scaffold mẫu của template gốc, không có nghiệp vụ — trả lỗi
+        // tường minh NOT_IMPLEMENTED thay vì thành công giả "value"/204 không
+        // xác thực (quy ước MRMS/OR/MRQC/PDS/CIS Default).
+        private IActionResult NotImplemented(string action)
+        {
+            return CreateResponse(new DefaultResponse
+            {
+                code = ResponseResultCode.FAIL,
+                sub_code = "NOT_IMPLEMENTED",
+                sub_msg = $"Chức năng mẫu của template chưa được triển khai ({action} gốc chỉ trả chuỗi mẫu, không có nghiệp vụ).",
+            });
+        }
+
         [HttpGet("{id:int}")]
-        public IActionResult Get(int id)
-        {
-            return Content("value");
-        }
+        public IActionResult Get(int id) => NotImplemented("GET api/Default/{id}");
 
-        // POST: api/Default (legacy scaffold; the original ignored the body)
         [HttpPost]
-        public IActionResult Post()
-        {
-            return NoContent();
-        }
+        public IActionResult Post() => NotImplemented("POST api/Default");
 
-        // PUT: api/Default/5 (legacy scaffold)
         [HttpPut("{id:int}")]
-        public IActionResult Put(int id)
-        {
-            return NoContent();
-        }
+        public IActionResult Put(int id) => NotImplemented("PUT api/Default/{id}");
 
-        // DELETE: api/Default/5 (legacy scaffold)
         [HttpDelete("{id:int}")]
-        public IActionResult Delete(int id)
-        {
-            return NoContent();
-        }
+        public IActionResult Delete(int id) => NotImplemented("DELETE api/Default/{id}");
     }
 }

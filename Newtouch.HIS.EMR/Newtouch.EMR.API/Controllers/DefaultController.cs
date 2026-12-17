@@ -110,29 +110,30 @@ namespace Newtouch.EMR.API.Controllers
             return CreateResponse(response);
         }
 
-        // GET: api/Default/5 (template stubs preserved from the original)
+        // dot-286: scaffold mẫu của template gốc, không có nghiệp vụ — trả lỗi
+        // tường minh NOT_IMPLEMENTED thay vì thành công giả "value"/rỗng không
+        // xác thực (quy ước MRMS/OR/MRQC/PDS/CIS Default).
+        private ContentResult NotImplemented(string action)
+        {
+            return CreateResponse(new DefaultResponse
+            {
+                code = APIRequestHelper.ResponseResultCode.FAIL,
+                sub_code = "NOT_IMPLEMENTED",
+                sub_msg = $"Chức năng mẫu của template chưa được triển khai ({action} gốc chỉ trả chuỗi mẫu, không có nghiệp vụ).",
+                msg = $"Chức năng mẫu của template chưa được triển khai ({action} gốc chỉ trả chuỗi mẫu, không có nghiệp vụ).",
+            });
+        }
+
         [HttpGet("{id}")]
-        public string Get(int id)
-        {
-            return "value";
-        }
+        public ContentResult Get(int id) => NotImplemented("GET api/Default/{id}");
 
-        // POST: api/Default
         [HttpPost]
-        public void Post([FromBody] string value)
-        {
-        }
+        public ContentResult Post([FromBody] string value) => NotImplemented("POST api/Default");
 
-        // PUT: api/Default/5
         [HttpPut("{id}")]
-        public void Put(int id, [FromBody] string value)
-        {
-        }
+        public ContentResult Put(int id, [FromBody] string value) => NotImplemented("PUT api/Default/{id}");
 
-        // DELETE: api/Default/5
         [HttpDelete("{id}")]
-        public void Delete(int id)
-        {
-        }
+        public ContentResult Delete(int id) => NotImplemented("DELETE api/Default/{id}");
     }
 }
