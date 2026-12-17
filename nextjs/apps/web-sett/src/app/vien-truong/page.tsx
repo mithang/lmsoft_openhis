@@ -13,7 +13,7 @@ export default async function Page() {
       <p className="mt-1 text-sm text-slate-600">DeanInquiry gốc: tổng hợp ngày, doanh thu theo khoa/bác sĩ, doanh thu theo ngày — thật từ mz_gh/mz_js/zy_brjbxx/zy_js.</p>
       <SettParityPanel sections={[
         { title: 'Tổng hợp điều hành', action: 'DeanInquiry_GetDailySummary', autoLoad: true,
-          fields: [{ name: 'ngay', label: 'Ngày (yyyy-MM-dd)' }],
+          fields: [{ name: 'ngay', label: 'Ngày', type: 'date' }],
           columns: [{ key: 'dangKyKham', label: 'Đăng ký khám' }, { key: 'quyetToanNgoaiTru', label: 'QT ngoại trú' }, { key: 'doanhThuNgoaiTru', label: 'Doanh thu NT' }, { key: 'benhNhanNoiTru', label: 'BN nội trú' }, { key: 'quyetToanNoiTru', label: 'QT nội trú' }, { key: 'doanhThuNoiTru', label: 'Doanh thu nội trú' }] },
         { title: 'Doanh thu theo khoa', action: 'DeanInquiry_GetDeptRanking', autoLoad: true,
           fields: [{ name: 'kssj', label: 'Từ ngày', type: 'date' }, { name: 'jssj', label: 'Đến ngày', type: 'date' }],
@@ -26,7 +26,7 @@ export default async function Page() {
           columns: [{ key: 'ngay', label: 'Ngày' }, { key: 'jsCount', label: 'Số quyết toán' }, { key: 'zje', label: 'Tổng tiền' }, { key: 'xjzf', label: 'Tiền mặt' }] },
               // dot-158 phần 5: DeanInquiry phân tích (domain gốc stub, tổng hợp thật mz_*/zy_*)
         { title: 'Hôm nay (DailyUpdates)', action: 'DailyUpdates_GetJrdt', autoLoad: true,
-          fields: [{ name: 'ngay', label: 'Ngày (yyyy-MM-dd)' }],
+          fields: [{ name: 'ngay', label: 'Ngày', type: 'date' }],
           columns: [{ key: 'ngay', label: 'Ngày' }, { key: 'dangKyKham', label: 'Đăng ký khám' }, { key: 'donThuoc', label: 'Đơn thuốc' }, { key: 'doanhThuNgoaiTru', label: 'Doanh thu NT' }, { key: 'benhNhanNoiTru', label: 'BN nội trú' }] },
         { title: 'Tỷ lệ lấp đầy giường', action: 'DailyUpdates_GetZyzcl', autoLoad: true, fields: [],
           columns: [{ key: 'tongGiuong', label: 'Tổng giường' }, { key: 'benhNhanNoiTru', label: 'BN nội trú' }, { key: 'tyLeLapDay', label: 'Tỷ lệ lấp đầy' }] },

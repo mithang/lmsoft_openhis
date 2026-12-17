@@ -7,6 +7,7 @@ export const dynamic = 'force-dynamic';
 /** dot-156 Sett phần 3 — dữ liệu/ghi thật qua Sett.API /api/Parity (allowlist 98). */
 export default async function Page() {
   const operator = await requireOperator();
+  const now = new Date(); // dot-230: mặc định năm/tháng hiện tại, không cứng 2026/10
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Biểu đồ lượt khám thật</h1>
@@ -19,10 +20,10 @@ export default async function Page() {
           fields: [],
           columns: [{ key: 'thang', label: 'Tháng' }, { key: 'luot', label: 'Lượt nhập viện' }] },
         { title: 'Chỉ số hiệu suất theo tháng (Echarts)', action: 'Echarts_SelectPerformanceIndicator', autoLoad: true,
-          fields: [{ name: 'year', label: 'Năm', defaultValue: '2026' }],
+          fields: [{ name: 'year', label: 'Năm', type: 'number', defaultValue: String(now.getFullYear()) }],
           columns: [{ key: 'thang', label: 'Tháng' }, { key: 'tongLuot', label: 'Tổng lượt' }, { key: 'binhQuanNgay', label: 'Bình quân/ngày' }] },
         { title: 'Chỉ số hiệu suất theo ngày (Echarts)', action: 'Echarts_PerformanceMonthIndicator',
-          fields: [{ name: 'year', label: 'Năm', defaultValue: '2026' }, { name: 'month', label: 'Tháng', defaultValue: '10' }],
+          fields: [{ name: 'year', label: 'Năm', type: 'number', defaultValue: String(now.getFullYear()) }, { name: 'month', label: 'Tháng', type: 'number', defaultValue: String(now.getMonth() + 1) }],
           columns: [{ key: 'ngay', label: 'Ngày' }, { key: 'tongLuot', label: 'Tổng lượt' }] },
       ]} />
     </Shell>

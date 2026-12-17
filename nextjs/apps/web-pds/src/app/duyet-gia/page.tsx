@@ -8,6 +8,7 @@ export const dynamic = 'force-dynamic';
 /** /duyet-gia — dot-151 parity lõi kho PDS (bọc controller gốc, dữ liệu thật). */
 export default async function Page() {
   const operator = await requireOperator();
+  const tomorrow = new Date(Date.now() + 86400000).toISOString().slice(0, 10); // dot-230: gốc mặc định ngày mai
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Điều chỉnh và duyệt giá thuốc</h1>
@@ -30,7 +31,7 @@ export default async function Page() {
           { name: 'ypCode', label: 'Mã thuốc (ypCode)', required: true },
           { name: 'pfj', label: 'Giá buôn mới (pfj)', required: true }, { name: 'lsj', label: 'Giá lẻ mới (lsj)', required: true },
           { name: 'ypfj', label: 'Giá buôn cũ (ypfj)', required: true }, { name: 'ylsj', label: 'Giá lẻ cũ (ylsj)', required: true },
-          { name: 'tzwj', label: 'Văn bản điều chỉnh (tzwj)' }, { name: 'zxsj', label: 'Thời gian hiệu lực (zxsj)', required: true },
+          { name: 'tzwj', label: 'Văn bản điều chỉnh (tzwj)' }, { name: 'zxsj', label: 'Thời gian hiệu lực (zxsj)', type: 'date', required: true, defaultValue: tomorrow },
         ] }} />
       <StockActionPanel config={{ title: 'Duyệt điều chỉnh giá (MedicineAdjustPriceApproval)', endpoint: '/api/DrugStorage/MedicineAdjustPriceApproval',
         confirmText: 'Thực hiện duyệt/từ chối điều chỉnh giá?',

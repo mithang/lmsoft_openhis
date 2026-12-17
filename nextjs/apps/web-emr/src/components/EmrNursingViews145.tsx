@@ -152,7 +152,7 @@ function SrlSclPanel({ initialZyh }: { initialZyh: string }) {
       <div className="mt-3 flex flex-wrap items-end gap-2">
         <Field label="Số nhập viện (zyh)" value={zyh} onChange={setZyh} />
         <Field label="Ngày (rq)" type="date" value={rq} onChange={setRq} />
-        <Field label="Giờ (sj)" value={sj} onChange={setSj} placeholder="HH:mm" />
+        <Field label="Giờ (sj)" type="time" value={sj} onChange={setSj} />
         <Field label="Loại văn bản (bllx)" value={bllx} onChange={setBllx} />
         <label className="flex min-w-0 flex-col gap-1 text-sm text-slate-600">
           Loại
