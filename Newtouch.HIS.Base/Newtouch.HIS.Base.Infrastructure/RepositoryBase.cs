@@ -105,7 +105,13 @@ namespace Newtouch.HIS.Repository
             var pageSize = pagination.rows ?? 15;
             if (pageSize <= 0) pageSize = 15;
             var total = 0;
-            var rows = Db.Queryable<TEntity>().Where(predicate).ToPageList(pageIndex, pageSize, ref total);
+            var q = Db.Queryable<TEntity>().Where(predicate);
+            // dot-276: truoc day sidx bi bo qua hoan toan, phan trang khong
+            // ORDER BY nen trang khong on dinh. Ap sidx da validate + khoa
+            // chinh lam khoa phu (CreateTime trung hang loat).
+            var order = PagedOrder.BuildEntityOrder<TEntity>(pagination);
+            if (order != null) q = q.OrderBy(order);
+            var rows = q.ToPageList(pageIndex, pageSize, ref total);
             pagination.records = total;
             return rows;
         }
@@ -208,10 +214,10 @@ namespace Newtouch.HIS.Repository
             var pageSize = pagination.rows ?? 15;
             if (pageSize <= 0) pageSize = 15;
             var pageSql = sql.Trim();
-            if (!Regex.IsMatch(pageSql, @"\border\s+by\b", RegexOptions.IgnoreCase))
-            {
-                pageSql += " ORDER BY (SELECT NULL)";
-            }
+            // dot-276: ap pagination.sidx/sord (truoc day bi bo qua, SQL
+            // khong ORDER BY thi ORDER BY (SELECT NULL) -> trang khong on
+            // dinh) + khoa chinh lam khoa phu khi an toan (khong JOIN).
+            pageSql += PagedOrder.BuildSuffix<TQ>(pageSql, pagination);
             pageSql += $" OFFSET {(pageIndex - 1) * pageSize} ROWS FETCH NEXT {pageSize} ROWS ONLY";
             var rows = Db.Ado.SqlQuery<TQ>(pageSql, sugarPars);
             pagination.records = totalCount;
@@ -412,6 +418,98 @@ namespace Newtouch.HIS.Repository
                 }
             }
             return t.GetProperty("Id");
+        }
+    }
+
+    /// <summary>
+    /// dot-276: dung ORDER BY on dinh cho phan trang. Caller dat
+    /// pagination.sidx dang "CreateTime desc" / "DepartmentCode asc,CreateTime
+    /// desc" / ten cot don + sord, nhung helper cu bo qua sidx nen luoi phan
+    /// trang chay ORDER BY (SELECT NULL) hoac chi CreateTime (trung hang
+    /// loat) -> dong nhay trang. Cot duoc validate theo property cua kieu
+    /// ket qua (chong injection qua sidx), khoa chinh lam khoa phu khi SQL
+    /// khong JOIN (tranh mo ho cot Id khi join nhieu bang).
+    /// </summary>
+    internal static class PagedOrder
+    {
+        public static string BuildSuffix<TQ>(string sql, Pagination pagination)
+        {
+            var hasJoin = Regex.IsMatch(sql, @"\bjoin\b", RegexOptions.IgnoreCase);
+            var pk = PrimaryKeyColumn<TQ>();
+            var m = Regex.Match(sql, @"\border\s+by\b([\s\S]*)$", RegexOptions.IgnoreCase);
+            if (m.Success)
+            {
+                var tail = m.Groups[1].Value.Trim().TrimEnd(';');
+                if (!tail.Contains(",") && !hasJoin && pk != null &&
+                    !Regex.IsMatch(tail, @"\b" + Regex.Escape(pk) + @"\b", RegexOptions.IgnoreCase))
+                {
+                    return ", " + pk;
+                }
+                return "";
+            }
+            var cols = ParseSidx<TQ>(pagination);
+            if (!hasJoin && pk != null && !cols.Any(c => string.Equals(c.Split(' ')[0].Split('.').Last(), pk, StringComparison.OrdinalIgnoreCase)))
+            {
+                cols.Add(pk);
+            }
+            return cols.Count > 0
+                ? " ORDER BY " + string.Join(", ", cols)
+                : " ORDER BY (SELECT NULL)";
+        }
+
+        public static string BuildEntityOrder<TEntity>(Pagination pagination)
+        {
+            var cols = ParseSidx<TEntity>(pagination);
+            var pk = PrimaryKeyColumn<TEntity>();
+            if (pk != null && !cols.Any(c => string.Equals(c.Split(' ')[0].Split('.').Last(), pk, StringComparison.OrdinalIgnoreCase)))
+            {
+                cols.Add(pk);
+            }
+            return cols.Count > 0 ? string.Join(", ", cols) : null;
+        }
+
+        private static List<string> ParseSidx<TQ>(Pagination pagination)
+        {
+            var cols = new List<string>();
+            if (pagination == null || string.IsNullOrWhiteSpace(pagination.sidx)) return cols;
+            var props = typeof(TQ).GetProperties(BindingFlags.Public | BindingFlags.Instance);
+            var defaultDir = string.Equals(pagination.sord, "desc", StringComparison.OrdinalIgnoreCase) ? "desc" : "asc";
+            foreach (var part in pagination.sidx.Split(','))
+            {
+                var tokens = part.Trim().Split(new[] { ' ', '\t' }, StringSplitOptions.RemoveEmptyEntries);
+                if (tokens.Length == 0) continue;
+                var col = tokens[0];
+                if (!Regex.IsMatch(col, @"^[A-Za-z_][A-Za-z0-9_]*(\.[A-Za-z_][A-Za-z0-9_]*)?$")) continue;
+                var bare = col.Contains(".") ? col.Substring(col.LastIndexOf('.') + 1) : col;
+                var prop = props.FirstOrDefault(p => string.Equals(p.Name, bare, StringComparison.OrdinalIgnoreCase));
+                if (prop == null) continue;
+                var dir = tokens.Length > 1 && (string.Equals(tokens[1], "asc", StringComparison.OrdinalIgnoreCase) ||
+                    string.Equals(tokens[1], "desc", StringComparison.OrdinalIgnoreCase))
+                    ? tokens[1].ToLowerInvariant() : defaultDir;
+                cols.Add((col.Contains(".") ? col : prop.Name) + " " + dir);
+            }
+            return cols;
+        }
+
+        private static string PrimaryKeyColumn<TQ>()
+        {
+            foreach (var p in typeof(TQ).GetProperties(BindingFlags.Public | BindingFlags.Instance))
+            {
+                foreach (var a in p.GetCustomAttributes(false))
+                {
+                    if (a.GetType().Name == "SugarColumnAttribute" || a.GetType().Name == "SugarColumn")
+                    {
+                        var isPk = a.GetType().GetProperty("IsPrimaryKey");
+                        if (isPk != null && isPk.GetValue(a) is bool b && b)
+                        {
+                            var colName = a.GetType().GetProperty("ColumnName")?.GetValue(a) as string;
+                            return string.IsNullOrWhiteSpace(colName) ? p.Name : colName;
+                        }
+                    }
+                }
+            }
+            var id = typeof(TQ).GetProperty("Id", BindingFlags.Public | BindingFlags.Instance);
+            return id != null ? "Id" : null;
         }
     }
 }

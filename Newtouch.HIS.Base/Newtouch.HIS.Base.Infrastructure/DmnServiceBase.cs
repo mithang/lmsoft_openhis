@@ -164,10 +164,8 @@ namespace Newtouch.HIS.DomainServices
             var pageSize = pagination.rows ?? 15;
             if (pageSize <= 0) pageSize = 15;
             var pageSql = sql.Trim();
-            if (!Regex.IsMatch(pageSql, @"\border\s+by\b", RegexOptions.IgnoreCase))
-            {
-                pageSql += " ORDER BY (SELECT NULL)";
-            }
+            // dot-276: ap sidx/sord + khoa chinh khoa phu (xem PagedOrder).
+            pageSql += PagedOrder.BuildSuffix<TQ>(pageSql, pagination);
             pageSql += $" OFFSET {(pageIndex - 1) * pageSize} ROWS FETCH NEXT {pageSize} ROWS ONLY";
             var rows = db.Ado.SqlQuery<TQ>(pageSql, sugarPars);
             pagination.records = totalCount;
