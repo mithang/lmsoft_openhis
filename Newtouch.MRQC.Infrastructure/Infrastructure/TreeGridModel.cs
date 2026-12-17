@@ -26,6 +26,11 @@ namespace Newtouch.MRQC.Infrastructure
             var rows = new JArray();
             if (treeList != null)
             {
+                var byId = new System.Collections.Generic.Dictionary<string, TreeGridModel>();
+                foreach (var m in treeList)
+                {
+                    if (!string.IsNullOrWhiteSpace(m.id) && !byId.ContainsKey(m.id)) byId[m.id] = m;
+                }
                 foreach (var item in treeList)
                 {
                     JObject row;
@@ -42,8 +47,22 @@ namespace Newtouch.MRQC.Infrastructure
                     }
                     row["id"] = item.id;
                     row["parentId"] = item.parentId;
+                    row["parent"] = item.parentId;
                     row["isLeaf"] = item.isLeaf;
                     row["expanded"] = item.expanded;
+                    int level = 0;
+                    var pid = item.parentId;
+                    var guard = 0;
+                    while (!string.IsNullOrWhiteSpace(pid) && pid != "0"
+                        && byId.TryGetValue(pid, out var parent) && guard++ < 1000)
+                    {
+                        level++;
+                        pid = parent.parentId;
+                    }
+                    row["treeLevel"] = level;
+                    // dot-239 (nhu dot-238 Herp): entity co the co "level" nghiep vu;
+                    // do sau cay khong duoc ghi de.
+                    if (row["level"] == null) row["level"] = level;
                     rows.Add(row);
                 }
             }

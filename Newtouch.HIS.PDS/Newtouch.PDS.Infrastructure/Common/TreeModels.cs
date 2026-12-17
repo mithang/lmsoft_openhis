@@ -107,7 +107,10 @@ namespace Newtouch.Common
                 row["id"] = m.id;
                 row["parentId"] = m.parentId;
                 row["parent"] = m.parentId;
-                row["level"] = level;
+                row["treeLevel"] = level;
+                // dot-239 (nhu dot-238 Herp): entity co the co "level" nghiep vu;
+                // do sau cay khong duoc ghi de.
+                if (row["level"] == null) row["level"] = level;
                 // Model.isLeaf actually holds hasChildren at every call site -> invert for jqGrid.
                 row["isLeaf"] = !m.isLeaf;
                 row["expanded"] = m.expanded;
