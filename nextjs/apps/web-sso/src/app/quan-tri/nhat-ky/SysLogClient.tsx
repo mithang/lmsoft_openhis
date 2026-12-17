@@ -44,7 +44,7 @@ export function SysLogClient() {
         onSubmit={(e) => { e.preventDefault(); setPage(1); setApplied(keyword.trim()); }}
       >
         <label className={`${labelCls} min-w-[220px] grow`}>
-          Tìm theo tài khoản (Account)
+          Tìm theo tài khoản
           <input
             data-testid="sys-log-search"
             className={inputCls}
@@ -64,7 +64,7 @@ export function SysLogClient() {
           { key: 'date', header: 'Thời gian', render: (r: SysLogRow) => (r.date ? formatCellValue(r.date, 'date') : '—') },
           { key: 'account', header: 'Tài khoản', render: (r: SysLogRow) => text(r.account) },
           { key: 'nickName', header: 'Họ tên', render: (r: SysLogRow) => text(r.nickName) },
-          { key: 'moduleName', header: 'Module', render: (r: SysLogRow) => text(r.moduleName) },
+          { key: 'moduleName', header: 'Mô-đun', render: (r: SysLogRow) => text(r.moduleName) },
           { key: 'type', header: 'Loại', render: (r: SysLogRow) => text(r.type) },
           { key: 'ip', header: 'Địa chỉ IP', render: (r: SysLogRow) => text(r.ipAddress) },
           { key: 'result', header: 'Kết quả', render: (r: SysLogRow) => (r.result === null ? '—' : r.result ? 'Thành công' : 'Thất bại') },

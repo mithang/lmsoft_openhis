@@ -81,13 +81,13 @@ export function MenuWriteClient() {
   const set = (k: keyof MenuForm, v: string | boolean) => setForm({ ...form, [k]: v });
 
   return (
-    <section aria-label="Form menu" className="mt-6 rounded-md border border-slate-200 bg-slate-50 p-4" data-testid="menu-write">
+    <section aria-label="Biểu mẫu menu" className="mt-6 rounded-md border border-slate-200 bg-slate-50 p-4" data-testid="menu-write">
       <h2 className="text-lg font-semibold text-slate-900">{form.id ? `Sửa menu: ${form.name}` : 'Thêm menu mới'}</h2>
       {msg ? <p className="mt-2 rounded-md border border-teal-300 bg-teal-50 px-3 py-2 text-sm text-teal-900" data-testid="menu-write-msg">{msg}</p> : null}
       {error ? <p className="mt-2 rounded-md border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-900" data-testid="menu-write-error">{error}</p> : null}
       <div className="mt-3 flex flex-wrap items-end gap-2">
-        <label className={`${labelCls} grow`}>Id menu cần sửa (GetFormJson)
-          <input data-testid="menu-load-id" className={inputCls} value={loadId} onChange={(e) => setLoadId(e.target.value)} placeholder="Id menu" />
+        <label className={`${labelCls} grow`}>Mã menu cần sửa (GetFormJson)
+          <input data-testid="menu-load-id" className={inputCls} value={loadId} onChange={(e) => setLoadId(e.target.value)} placeholder="Mã menu" />
         </label>
         <button type="button" className={btnGhostCls} disabled={busy || !loadId.trim()} onClick={() => void load()}>Tải menu</button>
         <button type="button" className={btnGhostCls} disabled={busy} onClick={() => setForm(EMPTY)}>Menu mới</button>

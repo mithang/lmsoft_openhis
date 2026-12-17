@@ -214,7 +214,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
             caption="Trạng thái kết nối các endpoint BaseAPI"
             columns={[
               { key: 'name', header: 'Dữ liệu', render: (r) => r.name },
-              { key: 'endpoint', header: 'Endpoint', render: (r) => r.endpoint },
+              { key: 'endpoint', header: 'Điểm cuối API', render: (r) => r.endpoint },
               {
                 key: 'status',
                 header: 'Trạng thái',
@@ -265,7 +265,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
                 columns={[
                   { key: 'yfCode', header: 'Mã', render: (r) => r.yfCode },
                   { key: 'yfmc', header: 'Tên cách dùng', render: (r) => r.yfmc },
-                  { key: 'py', header: 'Pinyin', render: (r) => r.py ?? '—' },
+                  { key: 'py', header: 'Mã vần', render: (r) => r.py ?? '—' },
                   { key: 'yplx', header: 'Loại', render: (r) => (r.yplx === '1' ? 'Thuốc tây' : r.yplx === '2' ? 'Thuốc đông y' : `yplx=${r.yplx ?? '—'}`) },
                   { key: 'zt', header: 'Hiệu lực', render: (r) => (r.zt === '1' ? '✓ Hiệu lực' : `zt=${r.zt ?? '—'}`) },
                 ]}

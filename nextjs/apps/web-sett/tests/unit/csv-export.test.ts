@@ -79,7 +79,7 @@ describe('csv-export.ts — xuất CSV (tính năng #28)', () => {
 
   it('buildCsvDocument: khối 0 dòng bị bỏ qua, không xuất khối rỗng', () => {
     const csv = buildCsvDocument({
-      source: 'Dashboard vận hành (/dashboard-van-hanh)',
+      source: 'Bảng điều khiển vận hành (/dashboard-van-hanh)',
       sections: [
         { title: 'Ngoại trú — đang chờ khám', headers: ['Họ tên'], rows: [] },
         { title: 'Nội trú', headers: ['Họ tên', 'Số nhập viện'], rows: [['A Binh', '01000']] },

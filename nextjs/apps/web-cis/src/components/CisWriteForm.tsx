@@ -52,7 +52,7 @@ export function CisWriteForm({ slug }: { slug: string }) {
   const inputCls = 'min-h-[44px] rounded-md border border-slate-300 px-3 text-base outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-600';
 
   return (
-    <section className="mt-4 rounded-md border border-teal-200 bg-white p-4" aria-label="Form ghi CIS">
+    <section className="mt-4 rounded-md border border-teal-200 bg-white p-4" aria-label="Biểu mẫu ghi CIS">
       <h2 className="text-lg font-semibold text-slate-900">Ghi dữ liệu (action gốc .NET)</h2>
       <label className="mt-3 flex flex-col gap-1 text-sm font-medium text-slate-800">
         Action

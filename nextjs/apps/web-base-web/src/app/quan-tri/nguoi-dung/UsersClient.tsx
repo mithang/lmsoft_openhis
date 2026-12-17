@@ -167,7 +167,7 @@ export function UsersClient() {
             data-testid="nguoi-dung-search"
             value={keyword}
             onChange={(e) => setKeyword(e.target.value)}
-            placeholder="Nhập tên nhân viên hoặc Account"
+            placeholder="Nhập tên nhân viên hoặc tài khoản"
             className="min-h-[44px] rounded-md border border-slate-300 px-3 text-base outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-600"
           />
         </label>
@@ -240,7 +240,7 @@ export function UsersClient() {
           columns={[
             {
               key: 'account',
-              header: 'Account',
+              header: 'Tài khoản',
               render: (r: UserRow) => (
                 <Link prefetch={false}
                   href={`/quan-tri/nguoi-dung/${encodeURIComponent(r.account ?? '')}`}

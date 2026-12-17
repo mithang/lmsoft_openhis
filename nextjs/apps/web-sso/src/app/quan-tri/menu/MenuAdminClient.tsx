@@ -88,7 +88,7 @@ export function MenuAdminClient({
                   { key: 'name', header: 'Tên menu', render: (r) => r.name },
                   { key: 'parent', header: 'Menu cha', render: (r) => byId.get(r.parentId ?? '')?.name ?? '—' },
                   { key: 'url', header: 'Đường dẫn', render: (r) => r.urlAddress ?? '—' },
-                  { key: 'target', header: 'Target', render: (r) => r.target ?? '—' },
+                  { key: 'target', header: 'Cách mở', render: (r) => r.target ?? '—' },
                 ]}
                 rows={treeMatches}
                 getRowKey={(r) => r.id}
@@ -149,7 +149,7 @@ export function MenuAdminClient({
       ) : (
         <div className="mt-4">
           <label className="flex grow flex-col gap-1 text-sm font-medium text-slate-800">
-            Tìm menu theo tên (keyword)
+            Tìm menu theo tên
             <input
               data-testid="menu-grid-search"
               value={gridQuery}
@@ -170,7 +170,7 @@ export function MenuAdminClient({
                 { key: 'name', header: 'Tên menu', render: (r) => r.name },
                 { key: 'parent', header: 'Menu cha', render: (r) => roleById.get(r.parentId ?? '')?.name ?? (r.parentId ? r.parentId : '—') },
                 { key: 'url', header: 'Đường dẫn', render: (r) => r.urlAddress ?? '—' },
-                { key: 'target', header: 'Target', render: (r) => r.target ?? '—' },
+                { key: 'target', header: 'Cách mở', render: (r) => r.target ?? '—' },
                 { key: 'zt', header: 'Trạng thái', render: (r) => (r.zt === '1' ? 'Đang dùng' : r.zt ?? '—') },
               ]}
               rows={gridRows}

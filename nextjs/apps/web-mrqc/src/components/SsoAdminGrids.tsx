@@ -119,7 +119,7 @@ export function SysLogGrid() {
   return (
     <GridChrome
       testId="sys-log"
-      searchLabel="Tìm theo tài khoản (Account)"
+      searchLabel="Tìm theo tài khoản"
       searchPlaceholder="Ví dụ: 000000"
       state={state}
     >
@@ -129,7 +129,7 @@ export function SysLogGrid() {
           { key: 'date', header: 'Thời gian', render: (r: SysLogRow) => (r.date ? formatCellValue(r.date, 'date') : '—') },
           { key: 'account', header: 'Tài khoản', render: (r: SysLogRow) => text(r.account) },
           { key: 'nickName', header: 'Họ tên', render: (r: SysLogRow) => text(r.nickName) },
-          { key: 'moduleName', header: 'Module', render: (r: SysLogRow) => text(r.moduleName) },
+          { key: 'moduleName', header: 'Mô-đun', render: (r: SysLogRow) => text(r.moduleName) },
           { key: 'type', header: 'Loại', render: (r: SysLogRow) => text(r.type) },
           { key: 'ip', header: 'Địa chỉ IP', render: (r: SysLogRow) => text(r.ipAddress) },
           { key: 'result', header: 'Kết quả', render: (r: SysLogRow) => (r.result === null ? '—' : r.result ? 'Thành công' : 'Thất bại') },

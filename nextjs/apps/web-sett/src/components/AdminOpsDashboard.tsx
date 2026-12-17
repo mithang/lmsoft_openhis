@@ -205,7 +205,7 @@ export function AdminOpsDashboard() {
 
   return (
     <section
-      aria-label="Dashboard vận hành góc quản trị"
+      aria-label="Bảng điều khiển vận hành góc quản trị"
       data-testid="admin-ops-dashboard"
       className="mt-8 rounded-md border border-slate-200 bg-white p-4"
     >
@@ -290,8 +290,8 @@ export function AdminOpsDashboard() {
         )}
       </section>
 
-      {/* 2. Widget theo khoa */}
-      <section aria-label="Widget theo khoa" className="mt-6">
+      {/* 2. Tiện ích theo khoa */}
+      <section aria-label="Tiện ích theo khoa" className="mt-6">
         <h3 className="font-semibold text-slate-900">Theo khoa</h3>
         <p className="mt-1 text-sm text-slate-600">
           Mỗi khoa đúng 3 số: chờ khám / đang nằm / đã ra viện. % lấp đầy LOẠI — không có tổng số giường nên không
