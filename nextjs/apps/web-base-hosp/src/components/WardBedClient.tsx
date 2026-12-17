@@ -1,5 +1,5 @@
 'use client';
-import { friendlyErrorMessage } from '@his-next/i18n';
+import { formatCellValue, friendlyErrorMessage } from '@his-next/i18n';
 
 import { useEffect, useMemo, useState } from 'react';
 import {
@@ -303,11 +303,11 @@ export function WardBedClient() {
                 </div>
                 <div>
                   <dt className="text-slate-600">Ngày vào viện</dt>
-                  <dd className="font-medium text-slate-900">{selectedPatient.ryrq ?? '—'}</dd>
+                  <dd className="font-medium text-slate-900">{formatCellValue(selectedPatient.ryrq, 'ryrq')}</dd>
                 </div>
                 <div>
                   <dt className="text-slate-600">Ngày xuất viện (nếu có)</dt>
-                  <dd className="font-medium text-slate-900">{selectedPatient.cyrq ?? '—'}</dd>
+                  <dd className="font-medium text-slate-900">{formatCellValue(selectedPatient.cyrq, 'cyrq')}</dd>
                 </div>
                 <div>
                   <dt className="text-slate-600">Số ngày nằm viện</dt>
@@ -350,8 +350,8 @@ export function WardBedClient() {
             </p>
             <p className="mt-2 text-sm text-slate-700">
               <strong>Lưu ý dữ liệu demo:</strong> Sett.API ghi 1 bệnh nhân ở giường 01 / khu “Khu 1 Khoa Noi”
-              nhưng cờ chiếm giường <code>sfzy=1</code> = 0 ở mọi khu; bệnh nhân này đã có ngày xuất viện
-              (<code>cyrq</code> 2024-10-24) và <code>zybz</code> = 3 (ý nghĩa chưa xác minh). Dữ liệu chiếm
+              nhưng cờ chiếm giường bằng 0 ở mọi khu; bệnh nhân này đã có ngày xuất viện
+              (24/10/2024) và cờ trạng thái nội trú bằng 3 (ý nghĩa chưa xác minh). Dữ liệu chiếm
               giường trên demo không nhất quán giữa Sett.API và cờ chiếm giường — trang này hiện đúng dữ liệu
               Sett.API trả về, không suy diễn trạng thái.
             </p>

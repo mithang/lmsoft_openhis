@@ -186,7 +186,7 @@ export function AppsClient({ apps }: { apps: RegApp[] }) {
             </div>
             <div>
               <dt className="font-medium text-slate-600">Trạng thái</dt>
-              <dd className="text-slate-900">Đang hoạt động (chỉ liệt kê ứng dụng zt=1)</dd>
+              <dd className="text-slate-900">Đang hoạt động (chỉ liệt kê ứng dụng đang hoạt động)</dd>
             </div>
             <div>
               <dt className="font-medium text-slate-600">Tên miền</dt>

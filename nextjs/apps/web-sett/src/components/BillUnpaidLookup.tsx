@@ -248,7 +248,7 @@ export function BillUnpaidLookup({ initialMzh = '' }: { initialMzh?: string }) {
           {unpaid.length === 0 ? (
             <p className="mt-2 text-sm text-slate-600">
               {unpaidNote ? `Sett.API: ${unpaidNote}. ` : ''}
-              Trên dữ liệu demo, tất cả đơn thuốc ngoại trú đều đã thu phí (cfzt=1) nên không còn đơn chưa thanh toán
+              Trên dữ liệu demo, tất cả đơn thuốc ngoại trú đều đã thu phí nên không còn đơn chưa thanh toán
               nào — khi có đơn chưa thu phí, bảng trên sẽ liệt kê kèm tổng tiền từng đơn.
             </p>
           ) : null}

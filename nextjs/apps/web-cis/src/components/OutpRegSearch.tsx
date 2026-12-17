@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { formatCellValue } from '@his-next/i18n';
 import { ghztLabel, type OutpReg } from '@/lib/manage-api';
 import { formatFee, outpRegTotalFee, validateOutpRegInput } from '@/lib/outp-reg';
 
@@ -127,14 +128,13 @@ export function OutpRegSearch() {
                       <td className={tdCls}>{r.mzh ?? '—'}</td>
                       <td className={tdCls}>
                         {r.xm ?? '—'}
-                        {r.kh ? <span className="block text-xs text-slate-500">kh: {r.kh}</span> : null}
+                        {r.kh ? <span className="block text-xs text-slate-500">Số thẻ: {r.kh}</span> : null}
                       </td>
                       <td className={tdCls}>{r.ks ?? '—'}</td>
                       <td className={tdCls}>{r.ys ?? '—'}</td>
-                      <td className={tdCls}>{r.ghrq ?? '—'}</td>
+                      <td className={tdCls}>{formatCellValue(r.ghrq, 'ghrq')}</td>
                       <td className={tdCls}>
                         {ghztLabel(r.ghzt)}
-                        {r.ghzt ? <span className="block text-xs text-slate-500">mã: {r.ghzt}</span> : null}
                       </td>
                       <td className={tdCls}>
                         {formatFee(r.ghf)} / {formatFee(r.zlf)} / {formatFee(r.ckf)} / {formatFee(r.gbf)}

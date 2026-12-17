@@ -37,7 +37,7 @@ export default async function Page() {
         submitEndpoint: '/api/AntibioticType/submitForm',
         keyParam: 'Id', keyField: 'Id',
         deleteEndpoint: '/api/AntibioticType/DeleteData',
-        deleteLabel: 'Xóa mềm loại kháng sinh này (zt=0)?',
+        deleteLabel: 'Xóa mềm loại kháng sinh này?',
         filters: [{ name: 'typelevel', label: 'Cấp loại', defaultValue: '1', options: [
           { value: '1', label: 'Cấp 1' }, { value: '2', label: 'Cấp 2' }, { value: '3', label: 'Cấp 3' },
         ] }],

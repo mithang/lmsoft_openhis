@@ -98,7 +98,7 @@ export function SupplierDetail({ gysCode }: { gysCode: string }) {
               {field('Mã nhà cung cấp', row.gysCode, 'supplier-detail-gyscode')}
               {field('Mã vần', row.py, 'supplier-detail-py')}
               {field('Mã nội bộ', row.gysId, 'supplier-detail-gysid')}
-              {field('Trạng thái', 'Đang hoạt động (endpoint chỉ trả NCC còn hiệu lực, zt=1)')}
+              {field('Trạng thái', 'Đang hoạt động (chỉ trả nhà cung cấp còn hiệu lực)')}
             </dl>
           </section>
 
