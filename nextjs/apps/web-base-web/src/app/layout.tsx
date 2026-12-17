@@ -5,7 +5,7 @@ import './globals.css';
 export const metadata: Metadata = {
   title: 'Base Web — Quản trị dữ liệu cơ sở | Viet HIS',
   description:
-    'Portal Base Web Next.js: quản trị dữ liệu cơ sở (từ điển, cơ sở, dữ liệu cơ bản) với menu tĩnh 3 nhóm. Dữ liệu thật qua BFF — BaseAPI .NET.',
+    'Cổng quản trị dữ liệu cơ sở: từ điển, cơ sở, dữ liệu cơ bản. Dữ liệu thật từ hệ thống gốc.',
   robots: { index: false, follow: false },
 };
 

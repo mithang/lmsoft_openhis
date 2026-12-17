@@ -102,7 +102,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
         <p className="mt-1 text-sm text-slate-600">
           Xin chào <strong>{operator.userName ?? operator.userCode ?? ''}</strong>
           {operator.userCode ? ` (${operator.userCode})` : ''} — cổng quản trị dữ liệu cơ sở.
-          Menu bên trái là menu tĩnh 3 nhóm giữ nguyên như bản .NET, không lọc theo vai trò.
+          Menu bên trái gồm 3 nhóm chức năng, chưa lọc theo vai trò.
           Menu theo vai trò lấy từ hệ thống gốc.
         </p>
       </header>
@@ -127,7 +127,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
       </section>
 
       <section aria-label="Nhóm danh mục quản trị" className="mt-6">
-        <h2 className="text-lg font-semibold text-slate-900">Nhóm danh mục quản trị (menu tĩnh)</h2>
+        <h2 className="text-lg font-semibold text-slate-900">Nhóm danh mục quản trị</h2>
         <div className="mt-3 grid gap-4 md:grid-cols-3">
           {MENU_GROUPS.map((g) => (
             <div key={g.name} className="rounded-md border border-slate-200 bg-white p-4">
@@ -145,7 +145,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
           ))}
         </div>
         <p className="mt-3 text-sm text-slate-600">
-          Ngoài menu tĩnh còn 5 route có trong code: <Link prefetch={false} href="/ung-dung" className="text-teal-800 underline">Ứng dụng hệ thống</Link>,{' '}
+          Chức năng bổ sung gồm 5 mục: <Link prefetch={false} href="/ung-dung" className="text-teal-800 underline">Ứng dụng hệ thống</Link>,{' '}
           <Link prefetch={false} href="/cau-hinh-toan-cuc" className="text-teal-800 underline">Cấu hình toàn cục</Link>,{' '}
           <Link prefetch={false} href="/phuc-hoi/phan-loai-phi" className="text-teal-800 underline">Phân loại phí phục hồi</Link>,{' '}
           <Link prefetch={false} href="/phuc-hoi/khoan-thu" className="text-teal-800 underline">Khoản thu phục hồi</Link> và{' '}

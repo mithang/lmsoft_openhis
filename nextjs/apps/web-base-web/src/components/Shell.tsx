@@ -71,7 +71,7 @@ const NAV: { group: string; items: { href: string; label: string; note?: string 
     ],
   },
   {
-    group: 'Ngoài menu tĩnh (có trong code)',
+    group: 'Chức năng bổ sung',
     items: [
       { href: '/ung-dung', label: 'Ứng dụng hệ thống', note: 'Application' },
       { href: '/ung-dung/co-so', label: 'Cơ sở của ứng dụng', note: 'Application/Organizes' },
@@ -97,7 +97,7 @@ export function Shell({ userCode, children }: { userCode: string; children: Reac
       <aside className="border-b border-slate-200 bg-white lg:sticky lg:top-0 lg:flex lg:h-screen lg:w-72 lg:shrink-0 lg:flex-col lg:overflow-y-auto lg:border-b-0 lg:border-r">
         <div className="px-4 py-4">
           <p className="text-lg font-bold text-teal-800">Viet HIS — Base Web</p>
-          <p className="text-xs text-slate-500">Quản trị dữ liệu cơ sở · Menu tĩnh 3 nhóm</p>
+          <p className="text-xs text-slate-500">Quản trị dữ liệu cơ sở</p>
         </div>
         <nav aria-label="Điều hướng chính Base Web" className="flex flex-col gap-3 px-2 pb-2">
           {NAV.map((g) => (

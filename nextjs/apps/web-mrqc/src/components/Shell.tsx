@@ -108,19 +108,19 @@ export function Shell({ userCode, children }: { userCode: string; children: Reac
         {realMenu ? (
           <>
             <div className="mx-2 mb-2 rounded-md bg-amber-50 px-3 py-2 text-xs leading-relaxed text-amber-900" data-testid="admin-menu-note">
-              <p className="font-semibold">Menu thật — chỉ dành cho quản trị viên (HospAdmin).</p>
+              <p className="font-semibold">Menu hệ thống — chỉ dành cho quản trị viên bệnh viện.</p>
               <p>
-                Trả toàn bộ module zt=1 ({realMenu.total} mục), chưa lọc theo vai trò. Người dùng
-                thường vẫn dùng menu tĩnh cho tới khi #62 xong.
+                Hiển thị toàn bộ mô-đun đang dùng ({realMenu.total} mục), chưa lọc theo vai trò. Người dùng
+                thường vẫn dùng menu cố định cho tới khi có menu theo vai trò.
               </p>
             </div>
             <div className="mx-2 mb-2 rounded-md bg-slate-50 px-3 py-2 text-xs leading-relaxed text-slate-700" data-testid="org-status">
               <p className="font-semibold">Tổ chức hiện tại</p>
               <p className="break-words">{realMenu.organizeName ?? realMenu.organizeId ?? '—'}</p>
-              <p>Chỉ có 1 tổ chức trên bản demo (không có tổ chức con).</p>
+              <p>Hiện chỉ có 1 tổ chức (không có tổ chức con).</p>
             </div>
             <nav
-              aria-label="Menu thật MRQC (quản trị viên)"
+              aria-label="Menu hệ thống MRQC (quản trị viên)"
               data-testid="real-menu"
               data-node-count={realMenu.total}
               className="flex flex-wrap gap-1 px-2 pb-2 lg:flex-col lg:overflow-y-auto lg:pb-0"
@@ -142,7 +142,6 @@ export function Shell({ userCode, children }: { userCode: string; children: Reac
                             {g.items.map((n) => (
                               <li
                                 key={n.id}
-                                title={n.urlAddress ? `Đường dẫn .NET gốc: ${n.urlAddress}` : undefined}
                                 className="min-h-[44px] break-words rounded-md px-3 py-2 text-sm text-slate-800"
                               >
                                 {n.name}
@@ -157,7 +156,7 @@ export function Shell({ userCode, children }: { userCode: string; children: Reac
               })}
             </nav>
             <p className="px-4 pb-2 text-xs text-slate-500">
-              Các mục .NET gốc chưa có trang Next.js tương ứng nên hiển thị dạng xem (không bấm
+              Các mục của hệ thống gốc chưa có trang tương ứng nên chỉ hiển thị để xem (không bấm
               được).
             </p>
           </>
@@ -165,10 +164,10 @@ export function Shell({ userCode, children }: { userCode: string; children: Reac
           <>
             {menuFailed ? (
               <div className="mx-2 mb-2 rounded-md bg-amber-50 px-3 py-2 text-xs leading-relaxed text-amber-900" data-testid="static-menu-note">
-                <p className="font-semibold">Đang dùng menu tĩnh.</p>
+                <p className="font-semibold">Đang dùng menu cố định.</p>
                 <p>
-                  Menu thật chỉ dành cho quản trị viên (HospAdmin). Menu theo vai trò cho người
-                  dùng thường sẽ có sau khi #62 xong.
+                  Menu hệ thống chỉ dành cho quản trị viên bệnh viện. Menu theo vai trò cho người
+                  dùng thường sẽ được bổ sung sau.
                 </p>
               </div>
             ) : null}
