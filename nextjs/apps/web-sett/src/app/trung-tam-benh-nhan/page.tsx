@@ -17,7 +17,7 @@ export default async function Page() {
           columns: [{ key: 'zyh', label: 'Số nội trú' }, { key: 'xm', label: 'Họ tên' }, { key: 'blh', label: 'Mã hồ sơ' }, { key: 'ks', label: 'Khoa' }, { key: 'zybz', label: 'Trạng thái' }, { key: 'ryrq', label: 'Ngày nhập viện' }] },
         { title: 'Chi tiết phí nội trú', action: 'PatientCenter_GetFeeInfoGridList',
           fields: [{ name: 'zyh', label: 'Số nội trú' }, { name: 'sfdl', label: 'Đại loại phí' }],
-          columns: [{ key: 'nguon', label: 'Nguồn' }, { key: 'sfxm', label: 'Hạng mục' }, { key: 'dl', label: 'Đại loại' }, { key: 'ksmc', label: 'Khoa' }, { key: 'sl', label: 'SL' }, { key: 'price', label: 'Đơn giá' }, { key: 'ssrq', label: 'Ngày' }] },
+          columns: [{ key: 'nguon', label: 'Nguồn' }, { key: 'sfxm', label: 'Hạng mục' }, { key: 'dl', label: 'Đại loại' }, { key: 'ksmc', label: 'Khoa' }, { key: 'sl', label: 'Số lượng' }, { key: 'price', label: 'Đơn giá' }, { key: 'ssrq', label: 'Ngày' }] },
         { title: 'Phí theo đại loại', action: 'PatientCenter_GetFeeInfobySfdl',
           fields: [{ name: 'zyh', label: 'Số nội trú' }],
           columns: [{ key: 'sfdl', label: 'Đại loại' }, { key: 'soDong', label: 'Số dòng' }, { key: 'tongSl', label: 'Tổng SL' }, { key: 'tongTien', label: 'Tổng tiền' }] },
@@ -26,7 +26,7 @@ export default async function Page() {
           columns: [{ key: 'zhCode', label: 'Tài khoản' }, { key: 'xm', label: 'Họ tên' }, { key: 'zhye', label: 'Số dư tạm ứng' }] },
         { title: 'Chẩn đoán nhập viện', action: 'PatientCenter_GetZdGridList',
           fields: [{ name: 'zyh', label: 'Số nội trú' }],
-          columns: [{ key: 'zyh', label: 'Số nội trú' }, { key: 'icd10', label: 'ICD10' }, { key: 'zdmc', label: 'Chẩn đoán' }] },
+          columns: [{ key: 'zyh', label: 'Số nội trú' }, { key: 'icd10', label: 'ICD-10' }, { key: 'zdmc', label: 'Chẩn đoán' }] },
       ]} />
     </Shell>
   );

@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { fieldLabel } from '@his-next/i18n';
 import { AppButton, AppTable } from '@his-next/ui-web';
 import { BlockedPanel } from './BlockedPanel';
 import { PrintButton, PrintFooter, PrintHeader } from './PrintButton';
@@ -173,7 +174,7 @@ export function LisReportSearch({ initialMzh = '' }: { initialMzh?: string }) {
   const columnsOf = (rs: Row[]) => {
     const keys: string[] = [];
     for (const r of rs) for (const k of Object.keys(r)) if (!keys.includes(k)) keys.push(k);
-    return keys.map((k) => ({ key: k, header: k, render: (r: Row) => val(r[k]) }));
+    return keys.map((k) => ({ key: k, header: fieldLabel(k), render: (r: Row) => val(r[k]) }));
   };
 
   const sqdhOf = (r: Row): string | null => {
@@ -186,12 +187,12 @@ export function LisReportSearch({ initialMzh = '' }: { initialMzh?: string }) {
     <div className="mt-4">
       <form onSubmit={onSubmit} className="flex flex-col gap-4 rounded-md border border-slate-200 bg-white p-4" role="search">
         <p className="text-sm text-slate-600">
-          Đúng field gốc của PatientLisReport: ywlx “1” ngoại trú cần số khám bệnh (mzh) hoặc số thẻ (kh); ywlx “2” nội
-          trú cần số nhập viện (zyh) hoặc số thẻ (kh). Nhập thẳng số phiếu xét nghiệm (sqdh) để tra chi tiết luôn.
+          Đúng field gốc của PatientLisReport: ywlx “1” ngoại trú cần số khám bệnh hoặc số thẻ; ywlx “2” nội
+          trú cần số nhập viện hoặc số thẻ. Nhập thẳng số phiếu xét nghiệm để tra chi tiết luôn.
         </p>
         <div className="grid gap-4 md:grid-cols-2">
           <label className="flex flex-col gap-1 text-sm font-medium text-slate-800">
-            Loại nghiệp vụ (ywlx)
+            Loại nghiệp vụ
             <select
               value={filters.ywlx}
               onChange={(e) => setFilters({ ...filters, ywlx: e.target.value })}
@@ -202,7 +203,7 @@ export function LisReportSearch({ initialMzh = '' }: { initialMzh?: string }) {
             </select>
           </label>
           <label className="flex flex-col gap-1 text-sm font-medium text-slate-800">
-            Số phiếu xét nghiệm (sqdh) — tra chi tiết trực tiếp
+            Số phiếu xét nghiệm — tra chi tiết trực tiếp
             <input
               value={filters.sqdh}
               onChange={(e) => setFilters({ ...filters, sqdh: e.target.value })}
@@ -211,7 +212,7 @@ export function LisReportSearch({ initialMzh = '' }: { initialMzh?: string }) {
             />
           </label>
           <label className="flex flex-col gap-1 text-sm font-medium text-slate-800">
-            Số khám bệnh (mzh)
+            Số khám bệnh
             <input
               value={filters.mzh}
               onChange={(e) => setFilters({ ...filters, mzh: e.target.value })}
@@ -220,7 +221,7 @@ export function LisReportSearch({ initialMzh = '' }: { initialMzh?: string }) {
             />
           </label>
           <label className="flex flex-col gap-1 text-sm font-medium text-slate-800">
-            Số thẻ (kh)
+            Số thẻ
             <input
               value={filters.kh}
               onChange={(e) => setFilters({ ...filters, kh: e.target.value })}
@@ -229,7 +230,7 @@ export function LisReportSearch({ initialMzh = '' }: { initialMzh?: string }) {
             />
           </label>
           <label className="flex flex-col gap-1 text-sm font-medium text-slate-800">
-            Số nhập viện (zyh)
+            Số nhập viện
             <input
               value={filters.zyh}
               onChange={(e) => setFilters({ ...filters, zyh: e.target.value })}

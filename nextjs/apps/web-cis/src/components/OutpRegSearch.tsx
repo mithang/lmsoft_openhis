@@ -62,7 +62,7 @@ export function OutpRegSearch() {
         }}
       >
         <label className="min-w-44 flex-1 text-sm text-slate-700">
-          Mã thẻ (kh)
+          Mã thẻ
           <input
             className={inputCls}
             value={kh}
@@ -72,7 +72,7 @@ export function OutpRegSearch() {
           />
         </label>
         <label className="min-w-44 flex-1 text-sm text-slate-700">
-          Số khám bệnh (mzh)
+          Số khám bệnh
           <input
             className={inputCls}
             value={mzh}

@@ -14,11 +14,11 @@ export default async function Page() {
       <SettParityPanel sections={[
         { title: 'Số dư tạm ứng theo bệnh nhân', action: 'AccountManage_GetZhyeByPatid',
           fields: [{ name: 'patid', label: 'patid bệnh nhân', type: 'number' }],
-          columns: [{ key: 'zhCode', label: 'Mã tài khoản' }, { key: 'patid', label: 'patid' }, { key: 'zhye', label: 'Số dư' }, { key: 'zhxz', label: 'Tính chất' }, { key: 'CreateTime', label: 'Ngày tạo' }] },
+          columns: [{ key: 'zhCode', label: 'Mã tài khoản' }, { key: 'patid', label: 'Mã bệnh nhân' }, { key: 'zhye', label: 'Số dư' }, { key: 'zhxz', label: 'Tính chất' }, { key: 'CreateTime', label: 'Ngày tạo' }] },
         { title: 'Tạo tài khoản tạm ứng', action: 'AccountManage_AddReserveAccount', submitLabel: 'Tạo tài khoản',
           confirm: 'Tạo tài khoản tạm ứng cho bệnh nhân này?',
           fields: [{ name: 'patid', label: 'patid bệnh nhân', type: 'number' , required: true}],
-          columns: [{ key: 'zhCode', label: 'Mã tài khoản' }, { key: 'patid', label: 'patid' }, { key: 'zhye', label: 'Số dư' }] },
+          columns: [{ key: 'zhCode', label: 'Mã tài khoản' }, { key: 'patid', label: 'Mã bệnh nhân' }, { key: 'zhye', label: 'Số dư' }] },
         { title: 'Nạp tạm ứng', action: 'AccountManage_PayDepositPost', submitLabel: 'Nạp tiền',
           confirm: 'Nạp tạm ứng số tiền này?',
           fields: [{ name: 'patid', label: 'patid bệnh nhân', type: 'number' , required: true}, { name: 'zfje', label: 'Số tiền nạp', type: 'number', step: 'any' , required: true}, { name: 'pzh', label: 'Số chứng từ' , required: true}, { name: 'zffsmc', label: 'Phương thức thanh toán' , required: true}],

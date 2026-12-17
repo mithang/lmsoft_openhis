@@ -34,7 +34,7 @@ export default async function BllxPage() {
         details={[
           { key: 'Bllxmc', label: 'Tên loại', field: 'Bllxmc' },
           { key: 'Bllx', label: 'Mã loại', field: 'Bllx' },
-          { key: 'Id', label: 'Id', field: 'Id' },
+          { key: 'Id', label: 'Mã', field: 'Id' },
           { key: 'OrganizeId', label: 'Tổ chức', field: 'OrganizeId' },
           { key: 'ParentId', label: 'Loại cha', field: 'ParentId' },
           { key: 'IsRoot', label: 'Là gốc', field: 'IsRoot', map: { '1': 'Gốc', '0': '—' } },

@@ -261,7 +261,7 @@ export function ChargeItemSearch() {
       <p className="text-xs text-slate-500">
         Nguồn: WebAPI.Manage 8016 POST api/BaseData/GetChargeItemPage — chỉ đọc. Tên hạng mục hiển thị
         đúng dữ liệu gốc (chưa dịch). Cùng một mã hạng mục có thể lặp nhiều dòng do join nhiều loại
-        thu phí (dllx). Nhóm thu phí lọc theo mã sfdlCode — một số nhóm trong danh sách 57 nhóm (vd 104)
+        thu phí. Nhóm thu phí lọc theo mã sfdlCode — một số nhóm trong danh sách 57 nhóm (vd 104)
         không có hạng mục nào mang mã đó nên lọc ra 0 dòng (hiện trung thực).
       </p>
     </div>

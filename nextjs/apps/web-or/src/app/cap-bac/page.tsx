@@ -12,7 +12,7 @@ export default async function Page() {
       <h1 className="text-2xl font-bold text-slate-900">Cấp bậc vết mổ</h1>
       <p className="mt-1 text-sm text-slate-600">Mục cấp vết mổ gốc — đọc/ghi thật qua OR.API.</p>
       <CatalogPanel title="Danh mục cấp vết mổ" base="/api/OpNotchGrade"
-        columns={[{key:'Code',label:'Mã cấp'},{key:'Name',label:'Tên cấp'},{key:'Id',label:'Id'}]}
+        columns={[{key:'Code',label:'Mã cấp'},{key:'Name',label:'Tên cấp'},{key:'Id',label:'Mã'}]}
         formFields={[{name:'Code',label:'Mã cấp',required:true},{name:'Name',label:'Tên cấp',required:true}]} />
     </Shell>
   );

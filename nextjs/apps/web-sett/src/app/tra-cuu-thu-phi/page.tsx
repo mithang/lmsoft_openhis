@@ -39,11 +39,11 @@ export default async function Page({
           columns: [{ key: 'mzh', label: 'Mã khám' }, { key: 'xm', label: 'Họ tên' }, { key: 'ks', label: 'Khoa' }, { key: 'ghzt', label: 'Trạng thái ĐK' }, { key: 'jsnm', label: 'Quyết toán' }, { key: 'zje', label: 'Tổng tiền' }, { key: 'fph', label: 'Hóa đơn' }] },
         { title: 'Chi tiết quyết toán theo jsnm', action: 'BusinessManage_GetRecordsByJsnm',
           fields: [{ name: 'jsnm', label: 'Mã quyết toán' }],
-          columns: [{ key: 'jsmxnm', label: 'Dòng' }, { key: 'sl', label: 'SL' }, { key: 'jyje', label: 'Số tiền' }] },
+          columns: [{ key: 'jsmxnm', label: 'Dòng' }, { key: 'sl', label: 'Số lượng' }, { key: 'jyje', label: 'Số tiền' }] },
               // dot-158 phần 5: OutpatientChargeQuery/QueryForSettle/Settlement đọc
         { title: 'Quyết toán ngoại trú', action: 'OutpatientChargeQuery_LoadMzjsRecords', autoLoad: true,
           fields: [{ name: 'keyword', label: 'Họ tên/số HĐ/jsnm' }],
-          columns: [{ key: 'jsnm', label: 'QT' }, { key: 'xm', label: 'Bệnh nhân' }, { key: 'zje', label: 'Tổng tiền' }, { key: 'xjzf', label: 'Tiền mặt' }, { key: 'fph', label: 'Hóa đơn' }, { key: 'jszt', label: 'Trạng thái' }] },
+          columns: [{ key: 'jsnm', label: 'Quyết toán' }, { key: 'xm', label: 'Bệnh nhân' }, { key: 'zje', label: 'Tổng tiền' }, { key: 'xjzf', label: 'Tiền mặt' }, { key: 'fph', label: 'Hóa đơn' }, { key: 'jszt', label: 'Trạng thái' }] },
         { title: 'Đăng ký chưa quyết toán', action: 'QueryForSettle_QueryForJs',
           fields: [{ name: 'keyword', label: 'Họ tên/mzh' }],
           columns: [{ key: 'mzh', label: 'Số khám' }, { key: 'xm', label: 'Bệnh nhân' }, { key: 'ks', label: 'Khoa' }, { key: 'ys', label: 'Bác sĩ' }, { key: 'ghrq', label: 'Ngày khám' }] },
@@ -52,7 +52,7 @@ export default async function Page({
           columns: [{ key: 'mzh', label: 'Số khám' }, { key: 'xm', label: 'Bệnh nhân' }, { key: 'ks', label: 'Khoa' }, { key: 'ghzt', label: 'Trạng thái' }, { key: 'ghrq', label: 'Ngày khám' }] },
         { title: 'Tra cứu tự phí', action: 'OutpatientChargeQuery_SelectZFRegChargeQuery',
           fields: [{ name: 'keyword', label: 'Họ tên/mzh' }, { name: 'brxz', label: 'Loại BN (mặc định 0)' }],
-          columns: [{ key: 'mzh', label: 'Số khám' }, { key: 'xm', label: 'Bệnh nhân' }, { key: 'jsnm', label: 'QT' }, { key: 'zje', label: 'Tổng tiền' }, { key: 'fph', label: 'Hóa đơn' }] },
+          columns: [{ key: 'mzh', label: 'Số khám' }, { key: 'xm', label: 'Bệnh nhân' }, { key: 'jsnm', label: 'Quyết toán' }, { key: 'zje', label: 'Tổng tiền' }, { key: 'fph', label: 'Hóa đơn' }] },
       ]} />
     </Shell>
   );

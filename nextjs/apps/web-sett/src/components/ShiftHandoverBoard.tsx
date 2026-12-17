@@ -281,7 +281,7 @@ export function ShiftHandoverBoard() {
             <p className="text-sm text-slate-600">
               Tổng {inHos.length + discharged.length} bệnh nhân nội trú trong dữ liệu, {inHos.length} đang nằm,{' '}
               {discharged.length} đã ra viện. Tên bệnh nhân demo còn tiếng Trung — hiển thị thô, ghi rõ chưa dịch;
-              số ngày nằm (zyts) và ngày ra viện là dữ liệu thật từ Sett.API. Bấm tên một bệnh nhân để xem tóm tắt
+              số ngày nằm và ngày ra viện là dữ liệu thật từ Sett.API. Bấm tên một bệnh nhân để xem tóm tắt
               đợt nằm viện của bệnh nhân đó.
             </p>
           </div>

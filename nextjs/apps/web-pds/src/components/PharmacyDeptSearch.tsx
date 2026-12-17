@@ -95,7 +95,7 @@ export function PharmacyDeptSearch() {
     <div className="mt-4">
       <form onSubmit={onSubmit} className="flex flex-col gap-4 rounded-md border border-slate-200 bg-white p-4" role="search">
         <label className="flex flex-col gap-1 text-sm font-medium text-slate-800">
-          Mã thuốc nội bộ (ypId)
+          Mã thuốc nội bộ
           <input
             value={ypId}
             onChange={(e) => setYpId(e.target.value)}

@@ -14,7 +14,7 @@ export default async function Page() {
       <ParityGrid endpoint="/api/Record/GetMedRecordTree" columns={[]} filters={[{"name": "zyh", "label": "Số nhập viện"}]} note="" />
       <ParityWriteForm title="Khóa / mở khóa văn bản" endpoint="/api/Record/LockRecord"
         submitLabel="Khóa/mở khóa"
-        fields={[{name:'blid',label:'Id văn bản',required:true},{name:'bllx',label:'Loại văn bản',required:true,options:[{value:'',label:'— Chọn loại văn bản —'},{value:'1',label:'1 — Bệnh án nội trú'},{value:'2',label:'2 — Hồ sơ diễn biến bệnh'},{value:'3',label:'3 — Văn bản y tế'},{value:'4',label:'4 — Hồ sơ điều dưỡng'},{value:'5',label:'5 — Trang đầu bệnh án'},{value:'6',label:'6 — Đánh giá phục hồi'}]},{name:'isToLock',label:'Khóa / mở khóa',required:true,options:[{value:'',label:'— Chọn thao tác —'},{value:'1',label:'1 — Khóa'},{value:'2',label:'2 — Mở khóa'}]}]}
+        fields={[{name:'blid',label:'Mã văn bản',required:true},{name:'bllx',label:'Loại văn bản',required:true,options:[{value:'',label:'— Chọn loại văn bản —'},{value:'1',label:'1 — Bệnh án nội trú'},{value:'2',label:'2 — Hồ sơ diễn biến bệnh'},{value:'3',label:'3 — Văn bản y tế'},{value:'4',label:'4 — Hồ sơ điều dưỡng'},{value:'5',label:'5 — Trang đầu bệnh án'},{value:'6',label:'6 — Đánh giá phục hồi'}]},{name:'isToLock',label:'Khóa / mở khóa',required:true,options:[{value:'',label:'— Chọn thao tác —'},{value:'1',label:'1 — Khóa'},{value:'2',label:'2 — Mở khóa'}]}]}
         wrapKind="lock" />
     </Shell>
   );

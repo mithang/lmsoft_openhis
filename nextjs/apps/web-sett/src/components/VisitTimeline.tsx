@@ -160,7 +160,7 @@ export function VisitTimeline() {
     e.preventDefault();
     const c = normalizeLookupCode(code);
     if (!c) {
-      setError('Nhập số thẻ (kh) hoặc số khám bệnh (mzh) để xem lịch sử khám.');
+      setError('Nhập số thẻ hoặc số khám bệnh để xem lịch sử khám.');
       return;
     }
     await runLookup(c);
@@ -204,7 +204,7 @@ export function VisitTimeline() {
     <div className="mt-4">
       <form onSubmit={onSubmit} className="flex flex-col gap-4 rounded-md border border-slate-200 bg-white p-4" role="search">
         <p className="text-sm text-slate-600">
-          Nhập số thẻ (kh) hoặc số khám bệnh (mzh) của một bệnh nhân để xem toàn bộ các lần khám ngoại trú của bệnh
+          Nhập số thẻ hoặc số khám bệnh của một bệnh nhân để xem toàn bộ các lần khám ngoại trú của bệnh
           nhân đó theo thời gian — mới nhất lên đầu. Khác với tra cứu một lần ở{' '}
           <Link prefetch={false} href="/tra-cuu-benh-nhan" className="font-semibold text-teal-800 underline">
             Tra cứu bệnh nhân
@@ -212,7 +212,7 @@ export function VisitTimeline() {
           , trang này xem chuỗi nhiều lần khám.
         </p>
         <label className="flex min-w-0 flex-col gap-1 text-sm font-medium text-slate-800">
-          Số thẻ (kh) hoặc số khám bệnh (mzh)
+          Số thẻ hoặc số khám bệnh
           <input
             value={code}
             onChange={(e) => setCode(e.target.value)}
@@ -289,8 +289,8 @@ export function VisitTimeline() {
             <div className={`mt-4 rounded-md border border-slate-200 bg-white p-4 ${printSectionClassName(0)}`}>
               <p className="font-semibold text-slate-900">Không tìm thấy lần khám ngoại trú nào</p>
               <p className="mt-1 text-sm text-slate-600">
-                Không có hồ sơ đăng ký nào khớp mã này — kết quả đúng, không phải lỗi. Kiểm tra lại số thẻ (kh) hoặc
-                số khám bệnh (mzh).
+                Không có hồ sơ đăng ký nào khớp mã này — kết quả đúng, không phải lỗi. Kiểm tra lại số thẻ hoặc
+                số khám bệnh.
                 {notes.length > 0 ? ` Sett.API: ${notes.join(' ')}` : ''}
               </p>
             </div>
@@ -313,9 +313,9 @@ export function VisitTimeline() {
                       </header>
                       <p className="mt-1 break-words text-sm text-slate-600">
                         {entry.name ?? '—'}
-                        {entry.mzh ? ` · Số khám bệnh (mzh): ${entry.mzh}` : ''}
-                        {entry.blh ? ` · Số bệnh án (blh): ${entry.blh}` : ''}
-                        {entry.kh ? ` · Số thẻ (kh): ${entry.kh}` : ''}
+                        {entry.mzh ? ` · Số khám bệnh: ${entry.mzh}` : ''}
+                        {entry.blh ? ` · Số bệnh án: ${entry.blh}` : ''}
+                        {entry.kh ? ` · Số thẻ: ${entry.kh}` : ''}
                       </p>
                       <dl className="mt-3 grid min-w-0 grid-cols-1 gap-2 text-sm sm:grid-cols-2">
                         <div className="flex min-w-0 flex-wrap gap-1">

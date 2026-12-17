@@ -14,10 +14,10 @@ export default async function Page() {
       <SettParityPanel sections={[
         { title: 'Tra hóa đơn / quyết toán', action: 'Refund_btnQueryFph', autoLoad: true,
           fields: [{ name: 'kh', label: 'Số hóa đơn / bệnh án / jsnm' }],
-          columns: [{ key: 'jsnm', label: 'jsnm' }, { key: 'xm', label: 'Họ tên' }, { key: 'blh', label: 'Số bệnh án' }, { key: 'zje', label: 'Tổng tiền' }, { key: 'xjzf', label: 'Tiền mặt' }, { key: 'fph', label: 'Hóa đơn' }, { key: 'jszt', label: 'Trạng thái' }] },
+          columns: [{ key: 'jsnm', label: 'Mã quyết toán' }, { key: 'xm', label: 'Họ tên' }, { key: 'blh', label: 'Số bệnh án' }, { key: 'zje', label: 'Tổng tiền' }, { key: 'xjzf', label: 'Tiền mặt' }, { key: 'fph', label: 'Hóa đơn' }, { key: 'jszt', label: 'Trạng thái' }] },
         { title: 'Chi tiết quyết toán', action: 'Refund_GetMZJSByJsnm',
-          fields: [{ name: 'jsnm', label: 'jsnm', type: 'number' }],
-          columns: [{ key: 'jsnm', label: 'jsnm' }, { key: 'xm', label: 'Họ tên' }, { key: 'zje', label: 'Tổng tiền' }, { key: 'xjzf', label: 'Tiền mặt' }, { key: 'jszt', label: 'Trạng thái' }] },
+          fields: [{ name: 'jsnm', label: 'Mã quyết toán', type: 'number' }],
+          columns: [{ key: 'jsnm', label: 'Mã quyết toán' }, { key: 'xm', label: 'Họ tên' }, { key: 'zje', label: 'Tổng tiền' }, { key: 'xjzf', label: 'Tiền mặt' }, { key: 'jszt', label: 'Trạng thái' }] },
         { title: 'Hoàn tiền', action: 'Refund_btnReturn', submitLabel: 'Hoàn tiền', confirm: 'Hoàn tiền quyết toán này? Ghi sổ hoàn, không qua cổng thanh toán.',
           fields: [{ name: 'jsnm', label: 'jsnm cần hoàn', type: 'number' , required: true}],
           columns: [{ key: 'refundJsnm', label: 'jsnm hoàn' }, { key: 'cxjsnm', label: 'jsnm gốc' }, { key: 'zje', label: 'Số tiền' }] },

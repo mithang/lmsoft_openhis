@@ -39,7 +39,7 @@ export function StockSearch() {
       <form onSubmit={onSubmit} className="flex flex-col gap-4 rounded-md border border-slate-200 bg-white p-4" role="search">
         <div className="grid gap-4 md:grid-cols-2">
           <label className="flex flex-col gap-1 text-sm font-medium text-slate-800">
-            Kho (kf)
+            Kho
             <input
               value={filters.kf}
               onChange={(e) => setFilters({ ...filters, kf: e.target.value })}
@@ -48,7 +48,7 @@ export function StockSearch() {
             />
           </label>
           <label className="flex flex-col gap-1 text-sm font-medium text-slate-800">
-            Mã vật tư (productCode)
+            Mã vật tư
             <input
               value={filters.productCode}
               onChange={(e) => setFilters({ ...filters, productCode: e.target.value })}
@@ -57,7 +57,7 @@ export function StockSearch() {
             />
           </label>
           <label className="flex flex-col gap-1 text-sm font-medium text-slate-800">
-            Từ ngày (ksrq)
+            Từ ngày
             <input
               type="date"
               value={filters.ksrq}
@@ -66,7 +66,7 @@ export function StockSearch() {
             />
           </label>
           <label className="flex flex-col gap-1 text-sm font-medium text-slate-800">
-            Đến ngày (jsrq)
+            Đến ngày
             <input
               type="date"
               value={filters.jsrq}

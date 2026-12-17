@@ -267,7 +267,7 @@ export function DrugUsageDictionary() {
         <p className="mt-1 text-sm text-slate-600">
           {forms ? `Tổng ${forms.total} dạng bào chế` : 'Đang tải quan hệ dạng bào chế…'} — mỗi dạng bào chế dùng
           kèm một danh sách cách dùng (tên đã join từ danh mục trên). Chưa có tên dạng bào chế từ nguồn đọc
-          công khai nên cột đầu hiển thị mã dạng bào chế (jxCode) thô. Lọc loại thuốc áp dụng theo loại
+          công khai nên cột đầu hiển thị mã dạng bào chế thô. Lọc loại thuốc áp dụng theo loại
           chủ đạo của dạng bào chế (loại chiếm đa số cách dùng kèm theo).
         </p>
         <div data-testid="drug-formulation-board" className="mt-3">
@@ -290,7 +290,7 @@ export function DrugUsageDictionary() {
                   columns={[
                     {
                       key: 'jxCode',
-                      header: 'Mã dạng bào chế (jxCode)',
+                      header: 'Mã dạng bào chế',
                       render: (r) => <span data-testid="drug-formulation-row">{r.jxCode}</span>,
                     },
                     {

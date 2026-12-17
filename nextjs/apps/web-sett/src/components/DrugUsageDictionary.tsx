@@ -278,7 +278,7 @@ export function DrugUsageDictionary() {
         <p className="mt-1 text-sm text-slate-600">
           {forms ? `Tổng ${forms.total} dạng bào chế` : 'Đang tải quan hệ dạng bào chế…'} — mỗi dạng bào chế dùng
           kèm một danh sách cách dùng (tên đã join từ danh mục trên). Chưa có tên dạng bào chế từ nguồn đọc
-          công khai nên cột đầu hiển thị mã dạng bào chế (jxCode) thô. Lọc loại thuốc áp dụng theo loại
+          công khai nên cột đầu hiển thị mã dạng bào chế thô. Lọc loại thuốc áp dụng theo loại
           chủ đạo của dạng bào chế (loại chiếm đa số cách dùng kèm theo).
         </p>
         <div data-testid="drug-formulation-board" className="mt-3">
@@ -301,7 +301,7 @@ export function DrugUsageDictionary() {
                   columns={[
                     {
                       key: 'jxCode',
-                      header: 'Mã dạng bào chế (jxCode)',
+                      header: 'Mã dạng bào chế',
                       render: (r) => <span data-testid="drug-formulation-row">{r.jxCode}</span>,
                     },
                     {
@@ -361,7 +361,7 @@ export function DrugUsageDictionary() {
           </h2>
           <p className="mt-1 text-sm text-slate-600">
             Đây là chiều ngược của #8 trên cùng 79 dòng thật (43 cách dùng + 36 dạng bào chế): chọn một dạng
-            bào chế (jxCode) để liệt kê tất cả cách dùng (yfmc) đi kèm dạng đó. jxCode chỉ hiện mã thô —
+            bào chế để liệt kê tất cả cách dùng đi kèm dạng đó. jxCode chỉ hiện mã thô —
             chưa có tên dạng bào chế từ nguồn công khai. Lọc loại thuốc áp dụng theo loại chủ đạo của dạng
             bào chế, như #8; tab này chọn theo dạng bào chế nên không dùng ô từ khóa. Dữ liệu thật có 36 dòng
             quan hệ nhưng jxCode 34 lặp lại 2 lần y hệt nhau nên danh sách chọn chỉ có 35 dạng riêng biệt.

@@ -31,7 +31,7 @@ export default async function InspectionExamPage({
           { name: 'jzh', label: 'Số nhập viện mã khám', placeholder: 'vd. 01000' },
           {
             name: 'reportType',
-            label: 'Loại đơn (reportType)',
+            label: 'Loại đơn',
             options: [
               { value: 'jy', label: 'jy — Xét nghiệm' },
               { value: 'jc', label: 'jc — Kiểm tra' },
@@ -59,7 +59,7 @@ export default async function InspectionExamPage({
           { key: 'Xm', label: 'Họ tên', field: 'Xm' },
           { key: 'Sqxm', label: 'Hạng mục chỉ định', field: 'Sqxm' },
           { key: 'Sqys', label: 'Bác sĩ chỉ định', field: 'Sqys' },
-          { key: 'Sqdh', label: 'Số đơn (Sqdh)', field: 'Sqdh' },
+          { key: 'Sqdh', label: 'Số đơn', field: 'Sqdh' },
           { key: 'Lissqdh', label: 'Số đơn LIS', field: 'Lissqdh' },
           { key: 'Sqsj', label: 'Thời gian chỉ định', field: 'Sqsj' },
           { key: 'Bgrq', label: 'Ngày báo cáo', field: 'Bgrq' },

@@ -21,7 +21,7 @@ export default async function Page() {
       <p className="mt-1 mb-4 text-sm text-slate-600">
         Danh mục phí / giá dịch vụ khám chữa bệnh (dữ liệu thật, phân trang phía máy chủ). Trang
         chỉ đọc — thêm/sửa giá chờ quyết mở khóa ghi. Cùng một mã phí có thể xuất hiện nhiều dòng
-        theo loại đại loại (dllx); tên khoản phí chưa dịch được hiển thị nguyên văn.
+        theo loại đại loại; tên khoản phí chưa dịch được hiển thị nguyên văn.
       </p>
       <ChargeItemCatalog />
     </Shell>

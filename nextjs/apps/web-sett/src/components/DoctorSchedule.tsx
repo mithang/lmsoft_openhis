@@ -120,7 +120,7 @@ export function DoctorSchedule() {
         </p>
         <div className="grid gap-4 md:grid-cols-2">
           <label className="flex min-w-0 flex-col gap-1 text-sm font-medium text-slate-800">
-            Từ ngày (ksrq)
+            Từ ngày
             <input
               type="date"
               value={filters.ksrq}
@@ -129,7 +129,7 @@ export function DoctorSchedule() {
             />
           </label>
           <label className="flex min-w-0 flex-col gap-1 text-sm font-medium text-slate-800">
-            Đến ngày (jsrq)
+            Đến ngày
             <input
               type="date"
               value={filters.jsrq}
@@ -138,7 +138,7 @@ export function DoctorSchedule() {
             />
           </label>
           <label className="flex min-w-0 flex-col gap-1 text-sm font-medium text-slate-800">
-            Mã khoa (ks) — để trống là tất cả khoa
+            Mã khoa — để trống là tất cả khoa
             <input
               value={filters.ks}
               onChange={(e) => setFilters({ ...filters, ks: e.target.value })}
@@ -147,7 +147,7 @@ export function DoctorSchedule() {
             />
           </label>
           <label className="flex min-w-0 flex-col gap-1 text-sm font-medium text-slate-800">
-            Mã bác sĩ (ysgh) — để trống là tất cả bác sĩ
+            Mã bác sĩ — để trống là tất cả bác sĩ
             <input
               value={filters.ysgh}
               onChange={(e) => setFilters({ ...filters, ysgh: e.target.value })}

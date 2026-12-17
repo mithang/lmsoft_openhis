@@ -41,7 +41,7 @@ export default async function Page() {
           fields: [{ name: 'keyword', label: 'Khoa/bác sĩ' }],
           columns: [{ key: 'ghpbId', label: 'Mã lịch' }, { key: 'ks', label: 'Khoa' }, { key: 'ys', label: 'Bác sĩ' }, { key: 'ghlx', label: 'Loại' }, { key: 'pbdesc', label: 'Mô tả' }] },
         { title: 'Ngày trực theo lịch', action: 'OutBook_getDateInfo',
-          fields: [{ name: 'ghpbId', label: 'Mã lịch (ghpbId)' }],
+          fields: [{ name: 'ghpbId', label: 'Mã lịch' }],
           columns: [{ key: 'ghpbId', label: 'Mã lịch' }, { key: 'Weekddname', label: 'Thứ' }, { key: 'Period', label: 'Buổi' }, { key: 'TotalNum', label: 'Tổng số' }, { key: 'IsBook', label: 'Cho đặt' }] },
         { title: 'Đặt lịch ghi (chờ quyết #138)', action: 'OutBook_PatBookGh',
           fields: [{ name: 'xm', label: 'Họ tên' }, { name: 'ks', label: 'Khoa' }, { name: 'OutDate', label: 'Ngày hẹn', type: 'date' }],

@@ -101,21 +101,21 @@ export function ChargeItemDetail({ sfxmCode }: { sfxmCode: string }) {
                 : ''}
             </p>
             <dl className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {field('Tên hạng mục (sfxmmc)', row.sfxmmc, 'charge-item-detail-sfxmmc')}
-              {field('Mã hạng mục (sfxmCode)', row.sfxmCode, 'charge-item-detail-sfxmcode')}
-              {field('Mã nội bộ (sfxmId)', row.sfxmId, 'charge-item-detail-sfxmid')}
-              {field('Mã nhóm thu phí (sfdlCode)', row.sfdlCode, 'charge-item-detail-sfdlcode')}
-              {field('Loại thu phí (dllx)', row.dllx, 'charge-item-detail-dllx')}
-              {field('Mã vần (py)', row.py, 'charge-item-detail-py')}
-              {field('Đơn vị (dw)', row.dw, 'charge-item-detail-dw')}
-              {field('Đơn giá (dj)', row.dj, 'charge-item-detail-dj')}
-              {field('Tính chất tự trả (zfxz, mã)', row.zfxz, 'charge-item-detail-zfxz')}
-              {field('Tỷ lệ tự trả (zfbl)', row.zfbl, 'charge-item-detail-zfbl')}
-              {field('Ngoại / nội trú (mzzybz)', mzzybzLabelClient(row.mzzybz), 'charge-item-detail-mzzybz')}
-              {field('Trạng thái thu phí (sfbz)', row.sfbz, 'charge-item-detail-sfbz')}
-              {field('Quy cách (gg)', row.gg, 'charge-item-detail-gg')}
-              {field('Nhà sản xuất (sccj, tên gốc)', row.sccj, 'charge-item-detail-sccj')}
-              {field('Mã BHYT (ybdm)', row.ybdm, 'charge-item-detail-ybdm')}
+              {field('Tên hạng mục', row.sfxmmc, 'charge-item-detail-sfxmmc')}
+              {field('Mã hạng mục', row.sfxmCode, 'charge-item-detail-sfxmcode')}
+              {field('Mã nội bộ', row.sfxmId, 'charge-item-detail-sfxmid')}
+              {field('Mã nhóm thu phí', row.sfdlCode, 'charge-item-detail-sfdlcode')}
+              {field('Loại thu phí', row.dllx, 'charge-item-detail-dllx')}
+              {field('Mã vần', row.py, 'charge-item-detail-py')}
+              {field('Đơn vị', row.dw, 'charge-item-detail-dw')}
+              {field('Đơn giá', row.dj, 'charge-item-detail-dj')}
+              {field('Tính chất tự trả (mã)', row.zfxz, 'charge-item-detail-zfxz')}
+              {field('Tỷ lệ tự trả', row.zfbl, 'charge-item-detail-zfbl')}
+              {field('Ngoại / nội trú', mzzybzLabelClient(row.mzzybz), 'charge-item-detail-mzzybz')}
+              {field('Trạng thái thu phí', row.sfbz, 'charge-item-detail-sfbz')}
+              {field('Quy cách', row.gg, 'charge-item-detail-gg')}
+              {field('Nhà sản xuất (tên gốc)', row.sccj, 'charge-item-detail-sccj')}
+              {field('Mã BHYT', row.ybdm, 'charge-item-detail-ybdm')}
             </dl>
           </section>
 

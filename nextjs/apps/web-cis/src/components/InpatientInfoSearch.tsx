@@ -167,21 +167,21 @@ export function InpatientInfoSearch({ initialZyh, initialXm }: { initialZyh?: st
               Số CCCD không hiển thị.
             </p>
             <dl className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {field('Số nhập viện (zyh)', row.zyh, 'inpatient-search-zyh-value')}
-              {field('Họ tên (xm)', row.xm)}
-              {field('Giới tính (sex)', sexLabel(row.sex))}
-              {field('Ngày sinh (birth)', row.birth)}
-              {field('Số bệnh án (blh)', row.blh)}
-              {field('Ngày nhập viện (ryrq)', row.ryrq)}
-              {field('Khoa (mã DeptCode)', row.DeptCode)}
-              {field('Buồng (mã WardCode)', row.WardCode)}
-              {field('Giường (mã BedCode)', row.BedCode, 'inpatient-search-bed-value')}
-              {field('Đối tượng chi trả (brxzmc)', row.brxzmc)}
-              {field('Chẩn đoán (zdmc)', row.zdmc)}
-              {field('Mã pinyin (py)', row.py)}
-              {field('Mã wubi (wb)', row.wb)}
-              {field('Trạng thái nội trú (mã zybz)', row.zybz)}
-              {field('Mã bệnh nhân (Id)', row.Id)}
+              {field('Số nhập viện', row.zyh, 'inpatient-search-zyh-value')}
+              {field('Họ tên', row.xm)}
+              {field('Giới tính', sexLabel(row.sex))}
+              {field('Ngày sinh', row.birth)}
+              {field('Số bệnh án', row.blh)}
+              {field('Ngày nhập viện', row.ryrq)}
+              {field('Khoa (mã)', row.DeptCode)}
+              {field('Buồng (mã)', row.WardCode)}
+              {field('Giường (mã)', row.BedCode, 'inpatient-search-bed-value')}
+              {field('Đối tượng chi trả', row.brxzmc)}
+              {field('Chẩn đoán', row.zdmc)}
+              {field('Mã pinyin', row.py)}
+              {field('Mã wubi', row.wb)}
+              {field('Trạng thái nội trú (mã)', row.zybz)}
+              {field('Mã bệnh nhân', row.Id)}
             </dl>
           </section>
         )}

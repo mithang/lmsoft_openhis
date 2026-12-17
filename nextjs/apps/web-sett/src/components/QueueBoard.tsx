@@ -454,7 +454,7 @@ export function QueueBoard({
             <input
               value={keyword}
               onChange={(e) => setKeyword(e.target.value)}
-              placeholder="Ví dụ: A Binh, AB (mã pinyin), 2410120860003..."
+              placeholder="Ví dụ: A Binh, AB (mã), 2410120860003..."
               aria-label="Tìm nhanh theo tên, số khám bệnh, số bệnh án hoặc mã pinyin"
               className="min-h-[44px] min-w-0 rounded-md border border-slate-300 px-3 text-base outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-600"
             />

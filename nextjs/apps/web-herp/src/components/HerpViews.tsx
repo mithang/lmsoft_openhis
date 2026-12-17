@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { HERP_READ_ACTIONS } from '@/lib/herp-actions';
-import { formatCellValue } from '@his-next/i18n';
+import { fieldLabel, formatCellValue } from '@his-next/i18n';
 
 /**
  * View nghiệp vụ Herp dùng chung (dot-146): lưới dữ liệu thật từ BFF
@@ -203,7 +203,7 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
       const ib = preferred.indexOf(b);
       return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
     });
-    return keys.slice(0, 8).map((k) => ({ key: k, label: LABELS[k] ?? k }));
+    return keys.slice(0, 8).map((k) => ({ key: k, label: LABELS[k] ?? fieldLabel(k) }));
   }, [rows, config.columns]);
 
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
@@ -520,7 +520,7 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
                 <thead>
                   <tr className="border-b border-slate-200 text-left text-slate-600">
                     {Object.keys(detail.rows[0]).filter((k) => !/organizeid/i.test(k)).slice(0, 8).map((k) => (
-                      <th key={k} className="px-2 py-2 font-semibold">{LABELS[k] ?? k}</th>
+                      <th key={k} className="px-2 py-2 font-semibold">{LABELS[k] ?? fieldLabel(k)}</th>
                     ))}
                   </tr>
                 </thead>

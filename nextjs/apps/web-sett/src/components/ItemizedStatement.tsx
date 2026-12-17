@@ -1,5 +1,6 @@
 'use client';
 
+import { fieldLabel } from '@his-next/i18n';
 import { useState } from 'react';
 import Link from 'next/link';
 import { AppButton, AppTable } from '@his-next/ui-web';
@@ -275,7 +276,7 @@ export function ItemizedStatement({ initialVisitNo = '' }: { initialVisitNo?: st
               columns={[
                 ...columnsOf(orders).map((k) => ({
                   key: k,
-                  header: k,
+                  header: fieldLabel(k),
                   render: (r: StatementRow) => formatStatementValue(r[k]),
                 })),
                 {
@@ -498,7 +499,7 @@ export function ItemizedStatement({ initialVisitNo = '' }: { initialVisitNo?: st
               caption="Chi tiết từng dòng phí của đơn hàng"
               columns={columnsOf(detailRows).map((k) => ({
                 key: k,
-                header: k,
+                header: fieldLabel(k),
                 render: (r: StatementRow) => formatStatementValue(r[k]),
               }))}
               rows={detailRows}

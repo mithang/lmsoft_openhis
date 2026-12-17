@@ -60,7 +60,7 @@ export function PatientSearch() {
       >
         <div className="grid gap-4 md:grid-cols-2">
           <label className="flex flex-col gap-1 text-sm font-medium text-slate-800">
-            Loại bệnh nhân (brbz)
+            Loại bệnh nhân
             <select
               value={filters.brbz}
               onChange={(e) => setFilters({ ...filters, brbz: e.target.value })}
@@ -72,7 +72,7 @@ export function PatientSearch() {
             </select>
           </label>
           <label className="flex flex-col gap-1 text-sm font-medium text-slate-800">
-            Từ khóa tìm kiếm (srz)
+            Từ khóa tìm kiếm
             <input
               value={filters.srz}
               onChange={(e) => setFilters({ ...filters, srz: e.target.value })}
@@ -81,7 +81,7 @@ export function PatientSearch() {
             />
           </label>
           <label className="flex flex-col gap-1 text-sm font-medium text-slate-800">
-            Từ ngày (ksrq)
+            Từ ngày
             <input
               type="date"
               value={filters.ksrq}
@@ -90,7 +90,7 @@ export function PatientSearch() {
             />
           </label>
           <label className="flex flex-col gap-1 text-sm font-medium text-slate-800">
-            Đến ngày (jsrq)
+            Đến ngày
             <input
               type="date"
               value={filters.jsrq}

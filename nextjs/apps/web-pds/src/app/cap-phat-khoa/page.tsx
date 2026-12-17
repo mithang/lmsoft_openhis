@@ -32,17 +32,17 @@ export default async function Page() {
             { value: '12', label: 'Xuất kho tặng' }, { value: '13', label: 'Xuất kho cứu trợ' },
           ] },
           { name: 'type', label: 'Loại phát', type: 'number', defaultValue: '1' },
-          { name: 'XT_YP_LS_NBFYMXK', label: 'Chi tiết phát (XT_YP_LS_NBFYMXK JSON mảng)', type: 'json', required: true, placeholder: '[{"ypCode":"...","slsl":1,"bbmzhyz":1}]' },
+          { name: 'XT_YP_LS_NBFYMXK', label: 'Chi tiết phát', type: 'json', required: true, placeholder: '[{"ypCode":"...","slsl":1,"bbmzhyz":1}]' },
         ] }} />
       <StockActionPanel config={{ title: 'Cấp phát theo chứng từ', endpoint: '/api/OutOrInStored/SubmitDeliveryToDepartment',
         confirmText: 'Ghi cấp phát cho khoa theo DjInfoDTO?',
-        fields: [ { name: 'yfbmCode', label: 'Kho hiện tại (yfbmCode)', type: 'select', required: true, defaultValue: '00000020', options: [{ value: '00000018', label: 'Nhà thuốc Y học cổ truyền' }, { value: '00000019', label: 'Nhà thuốc Tây y' }, { value: '00000020', label: 'Kho thuốc Tây y' }, { value: '00000021', label: 'Kho thuốc Y học cổ truyền' }] },
+        fields: [ { name: 'yfbmCode', label: 'Kho hiện tại', type: 'select', required: true, defaultValue: '00000020', options: [{ value: '00000018', label: 'Nhà thuốc Y học cổ truyền' }, { value: '00000019', label: 'Nhà thuốc Tây y' }, { value: '00000020', label: 'Kho thuốc Tây y' }, { value: '00000021', label: 'Kho thuốc Y học cổ truyền' }] },
           { name: 'djInfoDTO', label: 'Chứng từ (djInfoDTO JSON)', type: 'json', required: true, placeholder: '{"djh":"...","djlx":2,"fyfs":"...","rkbm":"...","ckbm":"...","mx":[{"ypdm":"...","sl":1,"ph":"...","pc":"...","ckzhyz":1,"rkzhyz":1}]}' },
         ] }} />
       <StockActionPanel config={{ title: 'Xuất kho theo phiếu lĩnh', endpoint: '/api/Bill/SubmitApplyOutStock',
         confirmText: 'Xuất kho theo phiếu lĩnh đã chọn?',
         note: 'Giới hạn đã biết: service gốc tự đọc kho hiện tại từ phiên; nếu lỗi kho/phiên, backend hiện nguyên thông điệp.',
-        fields: [ { name: 'yfbmCode', label: 'Kho hiện tại (yfbmCode)', type: 'select', required: true, defaultValue: '00000020', options: [{ value: '00000018', label: 'Nhà thuốc Y học cổ truyền' }, { value: '00000019', label: 'Nhà thuốc Tây y' }, { value: '00000020', label: 'Kho thuốc Tây y' }, { value: '00000021', label: 'Kho thuốc Y học cổ truyền' }] },
+        fields: [ { name: 'yfbmCode', label: 'Kho hiện tại', type: 'select', required: true, defaultValue: '00000020', options: [{ value: '00000018', label: 'Nhà thuốc Y học cổ truyền' }, { value: '00000019', label: 'Nhà thuốc Tây y' }, { value: '00000020', label: 'Kho thuốc Tây y' }, { value: '00000021', label: 'Kho thuốc Y học cổ truyền' }] },
           { name: 'slbm', label: 'Bộ phận lĩnh' },
           { name: 'fymx', label: 'Tiết xuất', type: 'json', required: true, placeholder: '[{"sldId":"...","ypCode":"...","sl":1}]' },
         ] }} />

@@ -26,7 +26,7 @@ export default async function Page() {
           { name: 'ypCode', label: 'Mã thuốc', required: true },
           { name: 'ypmc', label: 'Tên thuốc', required: true },
           { name: 'py', label: 'Chữ đầu pinyin', required: true },
-          { name: 'dlCode', label: 'Nhóm lớn (dlCode)', required: true },
+          { name: 'dlCode', label: 'Nhóm lớn', required: true },
           { name: 'zfxz', label: 'Tính chất tự trả', type: 'select', required: true, options: [
             { value: '1', label: 'Tự trả' }, { value: '4', label: 'Loại A' },
             { value: '5', label: 'Loại B' }, { value: '6', label: 'Loại C' },

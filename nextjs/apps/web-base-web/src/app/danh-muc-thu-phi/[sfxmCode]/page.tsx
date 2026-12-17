@@ -40,12 +40,12 @@ export default async function ChargeItemDetailPage({
           {
             title: 'Nhận dạng',
             rows: [
-              { label: 'Mã hạng mục (sfxmCode)', value: fmtDetail(row.sfxmCode) },
+              { label: 'Mã hạng mục', value: fmtDetail(row.sfxmCode) },
               { label: 'Tên hạng mục', value: fmtDetail(row.sfxmmc) },
               { label: 'Mã phiên âm', value: fmtDetail(row.py) },
-              { label: 'Mã nhóm thu phí (sfdlCode)', value: fmtDetail(row.sfdlCode) },
+              { label: 'Mã nhóm thu phí', value: fmtDetail(row.sfdlCode) },
               { label: 'Loại hạng mục', value: fmtDetail(row.dllx) },
-              { label: 'Mã phân loại (flCode)', value: fmtDetail(row.flCode) },
+              { label: 'Mã phân loại', value: fmtDetail(row.flCode) },
             ],
           },
           {

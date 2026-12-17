@@ -31,8 +31,8 @@ export default async function Page() {
         submitLabel="Lưu cấu hình"
         note="Chỉ sửa của dòng cấu hình đã có (theo Mã, đúng tổ chức) qua MRMS.API; đảo ngược bằng cách ghi lại giá trị cũ. Mã không tồn tại sẽ báo lỗi rõ, không tạo dòng mới."
         fields={[
-          { name: 'code', label: 'Mã cấu hình (Code)' ,required:true},
-          { name: 'value', label: 'Giá trị mới (Value)' ,required:true},
+          { name: 'code', label: 'Mã cấu hình' ,required:true},
+          { name: 'value', label: 'Giá trị mới' ,required:true},
         ]}
       />
     </Shell>

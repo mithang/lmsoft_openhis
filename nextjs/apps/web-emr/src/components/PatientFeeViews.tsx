@@ -28,7 +28,7 @@ function ZyhSearch({
       }}
     >
       <label className="flex flex-col gap-1 text-sm text-slate-700">
-        Số nhập viện (zyh)
+        Số nhập viện
         <input className={inputCls} value={zyh} placeholder="Nhập số nhập viện"
           onChange={(e) => setZyh(e.target.value)} />
       </label>

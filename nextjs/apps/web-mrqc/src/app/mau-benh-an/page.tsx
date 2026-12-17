@@ -37,9 +37,9 @@ export default async function BlmbPage() {
           { key: 'Mbbm', label: 'Mã mẫu', field: 'Mbbm' },
           { key: 'Bllxmc', label: 'Loại bệnh án', field: 'Bllxmc' },
           { key: 'Bllx', label: 'Mã loại', field: 'Bllx' },
-          { key: 'BllxId', label: 'Id loại', field: 'BllxId' },
-          { key: 'Mblj', label: 'Đường dẫn mẫu (Mblj)', field: 'Mblj' },
-          { key: 'Id', label: 'Id', field: 'Id' },
+          { key: 'BllxId', label: 'Mã loại', field: 'BllxId' },
+          { key: 'Mblj', label: 'Đường dẫn mẫu', field: 'Mblj' },
+          { key: 'Id', label: 'Mã', field: 'Id' },
           { key: 'OrganizeId', label: 'Tổ chức', field: 'OrganizeId' },
         ]}
         rowKeyFields={['Id']}

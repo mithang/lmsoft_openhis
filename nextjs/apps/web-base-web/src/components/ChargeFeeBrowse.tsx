@@ -71,7 +71,7 @@ export function ChargeFeeBrowse() {
         role="search"
       >
         <label className="flex flex-col gap-1 text-sm font-medium text-slate-800">
-          Tìm theo tên / mã nhóm (keyword)
+          Tìm theo tên / mã nhóm
           <input
             type="text"
             value={keyword}

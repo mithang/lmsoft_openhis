@@ -57,7 +57,7 @@ export default async function PreviewPage({ searchParams }: { searchParams: Prom
         ]}
         details={[
           { key: 'Blmc', label: 'Tên văn bản', field: 'Blmc' },
-          { key: 'Bllx', label: 'Loại mẫu (Bllx)', field: 'Bllx' },
+          { key: 'Bllx', label: 'Loại mẫu', field: 'Bllx' },
           { key: 'IsRoot', label: 'Là gốc', field: 'IsRoot', map: { '1': 'Gốc', '0': 'Văn bản' } },
           { key: 'Zyh', label: 'Số nhập viện', field: 'Zyh' },
           { key: 'BlId', label: 'Mã văn bản', field: 'BlId' },
@@ -65,13 +65,13 @@ export default async function PreviewPage({ searchParams }: { searchParams: Prom
           { key: 'Doccode', label: 'Mã người lập', field: 'Doccode' },
           { key: 'Docname', label: 'Người lập', field: 'Docname' },
           { key: 'Blrq', label: 'Ngày lập', field: 'Blrq' },
-          { key: 'Mblj', label: 'Đường dẫn file (Mblj)', field: 'Mblj' },
-          { key: 'Blzt', label: 'Trạng thái (Blzt)', field: 'Blzt' },
+          { key: 'Mblj', label: 'Đường dẫn file', field: 'Mblj' },
+          { key: 'Blzt', label: 'Trạng thái', field: 'Blzt' },
         ]}
         rowKeyFields={['Id']}
         caption="Cây văn bản bệnh án"
         emptyTitle="Không tìm thấy văn bản bệnh án nào"
-        emptyDescription="Bệnh nhân này chưa có văn bản bệnh án, hoặc số nhập viện (zyh) không đúng. Thử zyh=01000 (BN demo)."
+        emptyDescription="Bệnh nhân này chưa có văn bản bệnh án, hoặc số nhập viện không đúng. Thử zyh=01000 (BN demo)."
         searchLabel="Tìm cây bệnh án"
       />
       <BlockedPanel

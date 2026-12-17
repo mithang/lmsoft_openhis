@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { formatCellValue } from '@his-next/i18n';
+import { fieldLabel, formatCellValue } from '@his-next/i18n';
 
 /**
  * dot-152 — component parity OR: gọi BFF /api/or/parity (allowlist) tới
@@ -393,7 +393,7 @@ export function LookupPanel({
                 columns ??
                 Object.keys((result[0] as Row) ?? {})
                   .slice(0, 8)
-                  .map((k) => ({ key: k, label: k }))
+                  .map((k) => ({ key: k, label: fieldLabel(k) }))
               }
               rows={result as Row[]}
             />
@@ -405,7 +405,7 @@ export function LookupPanel({
               ]}
               rows={Object.entries(result as Row)
                 .filter(([, v]) => v !== null && v !== '' && typeof v !== 'object')
-                .map(([k, v]) => ({ field: k, value: cell(v, k) }))}
+                .map(([k, v]) => ({ field: fieldLabel(k), value: cell(v, k) }))}
             />
           ) : (
             <p className="text-sm">{cell(result)}</p>
@@ -444,7 +444,7 @@ export function CatalogPanel({
         submitLabel="Lưu"
         confirmText="Lưu bản ghi này vào dữ liệu thật?"
         fields={[
-          { name: 'keyValue', label: 'Id (để trống khi thêm mới)', placeholder: 'Id bản ghi khi sửa' },
+          { name: 'keyValue', label: 'Mã (để trống khi thêm mới)', placeholder: 'Mã bản ghi khi sửa' },
           ...formFields,
         ]}
         buildParams={(v) => {
@@ -458,7 +458,7 @@ export function CatalogPanel({
         endpoint={`${base}/DeleteData`}
         submitLabel="Xóa"
         confirmText="Xóa bản ghi này khỏi dữ liệu thật?"
-        fields={[{ name: 'keyValue', label: 'Id bản ghi', required: true }]}
+        fields={[{ name: 'keyValue', label: 'Mã bản ghi', required: true }]}
         buildParams={(v) => ({ keyValue: v.keyValue })}
         onSuccess={() => setReloadKey((k) => k + 1)}
       />

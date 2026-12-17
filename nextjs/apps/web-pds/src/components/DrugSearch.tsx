@@ -38,7 +38,7 @@ export function DrugSearch() {
       <form onSubmit={onSubmit} className="flex flex-col gap-4 rounded-md border border-slate-200 bg-white p-4" role="search">
         <div className="grid gap-4 md:grid-cols-2">
           <label className="flex flex-col gap-1 text-sm font-medium text-slate-800">
-            Mã thuốc (ypCode)
+            Mã thuốc
             <input
               value={filters.ypCode}
               onChange={(e) => setFilters({ ...filters, ypCode: e.target.value })}
@@ -47,7 +47,7 @@ export function DrugSearch() {
             />
           </label>
           <label className="flex flex-col gap-1 text-sm font-medium text-slate-800">
-            Mã dược (fybm)
+            Mã dược
             <input
               value={filters.fybm}
               onChange={(e) => setFilters({ ...filters, fybm: e.target.value })}
@@ -56,7 +56,7 @@ export function DrugSearch() {
             />
           </label>
           <label className="flex flex-col gap-1 text-sm font-medium text-slate-800">
-            Từ khóa (keyword)
+            Từ khóa
             <input
               value={filters.keyword}
               onChange={(e) => setFilters({ ...filters, keyword: e.target.value })}

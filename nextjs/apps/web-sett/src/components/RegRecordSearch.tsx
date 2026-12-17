@@ -56,7 +56,7 @@ export function RegRecordSearch() {
         <p className="text-sm text-slate-600">Cần số thẻ hoặc số khám bệnh — đúng yêu cầu gốc của.</p>
         <div className="grid gap-4 md:grid-cols-2">
           <label className="flex flex-col gap-1 text-sm font-medium text-slate-800">
-            Số thẻ (kh)
+            Số thẻ
             <input
               value={filters.kh}
               onChange={(e) => setFilters({ ...filters, kh: e.target.value })}
@@ -65,7 +65,7 @@ export function RegRecordSearch() {
             />
           </label>
           <label className="flex flex-col gap-1 text-sm font-medium text-slate-800">
-            Số khám bệnh (mzh)
+            Số khám bệnh
             <input
               value={filters.mzh}
               onChange={(e) => setFilters({ ...filters, mzh: e.target.value })}

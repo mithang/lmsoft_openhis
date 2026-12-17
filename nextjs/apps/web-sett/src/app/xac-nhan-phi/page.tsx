@@ -14,7 +14,7 @@ export default async function Page() {
       <SettParityPanel sections={[
         { title: 'Phí nội trú cần xác nhận', action: 'FeeConfirm_GetFeeList', autoLoad: true,
           fields: [{ name: 'zyh', label: 'Số nội trú' }, { name: 'sfdl', label: 'Đại loại phí' }],
-          columns: [{ key: 'nguon', label: 'Nguồn' }, { key: 'zyh', label: 'Số nội trú' }, { key: 'sfxm', label: 'Hạng mục' }, { key: 'dl', label: 'Đại loại' }, { key: 'ksmc', label: 'Khoa' }, { key: 'sl', label: 'SL' }, { key: 'price', label: 'Đơn giá' }, { key: 'ssrq', label: 'Ngày' }] },
+          columns: [{ key: 'nguon', label: 'Nguồn' }, { key: 'zyh', label: 'Số nội trú' }, { key: 'sfxm', label: 'Hạng mục' }, { key: 'dl', label: 'Đại loại' }, { key: 'ksmc', label: 'Khoa' }, { key: 'sl', label: 'Số lượng' }, { key: 'price', label: 'Đơn giá' }, { key: 'ssrq', label: 'Ngày' }] },
       ]} />
     </Shell>
   );

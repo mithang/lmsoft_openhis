@@ -20,7 +20,7 @@ export default async function YzPreViewPage() {
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Xem y lệnh</h1>
       <p className="mt-1 text-sm text-slate-600">
-        Danh sách y lệnh của một bệnh nhân theo số nhập viện (zyh) và loại y lệnh (yzlx). Dữ liệu
+        Danh sách y lệnh của một bệnh nhân theo số nhập viện và loại y lệnh. Dữ liệu
         thật từ WebAPI.Manage (cổng 8016) qua app-token AuthCenter — tổ chức demo, chỉ đọc, không
         ghi. Chức năng này trùng với trang y lệnh của MRQC/CIS; EMR dùng chung nguồn dữ liệu đó.
       </p>

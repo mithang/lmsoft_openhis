@@ -345,7 +345,7 @@ export function OpsDashboard() {
               Chờ khám + phí khám theo đối tượng thanh toán (góc nhìn thu ngân)
             </h2>
             <p className="mt-1 text-sm text-slate-600">
-              Gom các ca đang chờ khám theo đối tượng (brxzmc) — mỗi nhóm hiện số ca, tổng phí khám đã trả
+              Gom các ca đang chờ khám theo đối tượng — mỗi nhóm hiện số ca, tổng phí khám đã trả
               (ghf + zlf từ hồ sơ đăng ký, gộp theo số khám bệnh) và phí trung bình/ca. Giá trị đối tượng giữ
               nguyên như Sett.API trả (vd “Tu chi tra”), không tự dịch.
             </p>

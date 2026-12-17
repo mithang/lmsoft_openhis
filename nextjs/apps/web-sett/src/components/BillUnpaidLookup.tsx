@@ -124,7 +124,7 @@ export function BillUnpaidLookup({ initialMzh = '' }: { initialMzh?: string }) {
     e.preventDefault();
     const m = mzh.trim();
     if (!m) {
-      setError('Nhập số khám bệnh (mzh) để tra cứu đơn thuốc chưa thanh toán.');
+      setError('Nhập số khám bệnh để tra cứu đơn thuốc chưa thanh toán.');
       return;
     }
     await fetchUnpaid(m);
@@ -161,12 +161,12 @@ export function BillUnpaidLookup({ initialMzh = '' }: { initialMzh?: string }) {
         role="search"
       >
         <p className="text-sm text-slate-600">
-          Nhập số khám bệnh (mzh) của một bệnh nhân để liệt kê các đơn thuốc ngoại trú chưa thanh toán của lần khám
+          Nhập số khám bệnh của một bệnh nhân để liệt kê các đơn thuốc ngoại trú chưa thanh toán của lần khám
           đó — số đơn, loại đơn, tổng tiền, khoa, bác sĩ, thời gian kê đơn. Bấm vào một đơn để xem chi tiết từng hạng
           mục (mã thuốc, đơn giá, số lượng, thành tiền, đơn vị). Chỉ tra cứu: thanh toán chưa được mở.
         </p>
         <label className="flex min-w-0 flex-col gap-1 text-sm font-medium text-slate-800">
-          Số khám bệnh (mzh)
+          Số khám bệnh
           <input
             value={mzh}
             onChange={(e) => setMzh(e.target.value)}

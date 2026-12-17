@@ -191,7 +191,7 @@ export function DeptWaitingBoard() {
             dữ liệu thật, không phải thiếu sót hiển thị.
           </li>
           <li>
-            Giờ đăng ký sớm nhất là giờ đăng ký (ghsj) sớm nhất trong các ca đang chờ của khoa,
+            Giờ đăng ký sớm nhất là giờ đăng ký sớm nhất trong các ca đang chờ của khoa,
             không phải giờ bắt đầu khám của khoa.
           </li>
         </ul>

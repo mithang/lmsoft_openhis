@@ -53,22 +53,22 @@ export const ADVICE_COLUMNS: AdviceColumn[] = [
 
 /** Chi tiết một dòng y lệnh — copy MRQC /y-lenh dot-60. */
 export const ADVICE_DETAILS: AdviceColumn[] = [
-  { field: 'Yzlb', label: 'Loại y lệnh (Yzlb)' },
-  { field: 'Yzlx', label: 'Loại y lệnh (Yzlx)' },
+  { field: 'Yzlb', label: 'Loại y lệnh' },
+  { field: 'Yzlx', label: 'Loại y lệnh' },
   { field: 'Yzmc', label: 'Tên y lệnh / thuốc' },
   { field: 'Yzjl', label: 'Liều lượng' },
   { field: 'Yfmc', label: 'Cách dùng' },
   { field: 'Yzpcmc', label: 'Tần suất' },
   { field: 'Sl', label: 'Số lượng' },
   { field: 'Zycldw', label: 'Đơn vị' },
-  { field: 'Xmdm', label: 'Mã thuốc (Xmdm)' },
+  { field: 'Xmdm', label: 'Mã thuốc' },
   { field: 'Ysmc', label: 'Bác sĩ kê' },
   { field: 'Kssj', label: 'Bắt đầu' },
   { field: 'Tzsj', label: 'Dừng' },
   { field: 'Zxr', label: 'Người thực hiện' },
   { field: 'Zxsj', label: 'Giờ thực hiện' },
   { field: 'Shsj', label: 'Giờ duyệt' },
-  { field: 'Yzzt', label: 'Trạng thái (Yzzt)' },
+  { field: 'Yzzt', label: 'Trạng thái' },
 ];
 
 /** Hiển thị ô bảng: null/rỗng → '—', còn lại nguyên văn API trả. */

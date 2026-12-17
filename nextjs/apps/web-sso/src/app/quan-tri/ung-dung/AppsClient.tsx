@@ -188,7 +188,7 @@ export function AppsClient({ apps }: { apps: RegApp[] }) {
               <dd className="text-slate-900">Đang hoạt động (chỉ liệt kê ứng dụng zt=1)</dd>
             </div>
             <div>
-              <dt className="font-medium text-slate-600">Tên miền (Domain)</dt>
+              <dt className="font-medium text-slate-600">Tên miền</dt>
               <dd className="break-all text-slate-900">{selected.domain || '—'}</dd>
             </div>
             <div>
@@ -239,7 +239,7 @@ export function AppsClient({ apps }: { apps: RegApp[] }) {
           <label className={labelCls}>Tên ứng dụng
             <input data-testid="app-new-name" className={inputCls} required value={appForm.appName} onChange={(e) => setAppForm({ ...appForm, appName: e.target.value })} />
           </label>
-          <label className={labelCls}>Tên miền (Domain)
+          <label className={labelCls}>Tên miền
             <input data-testid="app-new-domain" className={inputCls} value={appForm.domain} onChange={(e) => setAppForm({ ...appForm, domain: e.target.value })} />
           </label>
           <label className={labelCls}>Host

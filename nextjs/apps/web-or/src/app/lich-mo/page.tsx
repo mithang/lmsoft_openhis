@@ -15,7 +15,7 @@ export default async function Page() {
         columns={[{key:'zyh',label:'Số nhập viện'},{key:'xm',label:'Họ tên'},{key:'WardName',label:'Khu bệnh'},{key:'ch',label:'Giường'},{key:'zdmc',label:'Chẩn đoán'},{key:'ryrq',label:'Ngày nhập viện'}]}
         filters={[{name:'keyword',label:'Từ khóa'},{name:'bq',label:'Mã khu bệnh'}]} />
       <GridPanel title="Đơn mổ theo bệnh nhân" endpoint="/api/OpApply/GetGridListOP"
-        columns={[{key:'Applyno',label:'Số đơn'},{key:'zyh',label:'Số nhập viện'},{key:'xm',label:'Họ tên'},{key:'ssmcn',label:'Phẫu thuật'},{key:'sssj',label:'Thời gian mổ'},{key:'sqzt',label:'Trạng thái'},{key:'Id',label:'Id'}]}
+        columns={[{key:'Applyno',label:'Số đơn'},{key:'zyh',label:'Số nhập viện'},{key:'xm',label:'Họ tên'},{key:'ssmcn',label:'Phẫu thuật'},{key:'sssj',label:'Thời gian mổ'},{key:'sqzt',label:'Trạng thái'},{key:'Id',label:'Mã'}]}
         filters={[{name:'zyh',label:'Số nhập viện'},{name:'sqlx',label:'Trạng thái đơn',type:'select',options:[
           {value:'',label:'Tất cả'},{value:'1',label:'Đã gửi đơn'},
           {value:'2',label:'Đã duyệt'},{value:'3',label:'Đã hủy'}]}]} />

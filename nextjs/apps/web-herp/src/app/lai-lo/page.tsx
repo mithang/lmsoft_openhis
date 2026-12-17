@@ -12,7 +12,7 @@ export default async function Page() {
       <HerpGridView config={{
         title: 'Lãi / lỗ kho', description: 'Nguyên nhân lãi/lỗ, truy vấn và nộp lãi/lỗ — đúng bản gốc.',
         action: 'LossProfitList',
-        searchFields: [{ name: 'warehouseId', label: 'ID kho' }, { name: 'kssj', label: 'Từ ngày', type: 'date' }, { name: 'jssj', label: 'Đến ngày', type: 'date' }],
+        searchFields: [{ name: 'warehouseId', label: 'Mã kho' }, { name: 'kssj', label: 'Từ ngày', type: 'date' }, { name: 'jssj', label: 'Đến ngày', type: 'date' }],
         toolbarActions: [{ label: 'Sinh số phiếu lãi/lỗ', action: 'GenerateLossDjh' }],
       }} />
     </Shell>

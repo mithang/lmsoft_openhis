@@ -12,7 +12,7 @@ export default async function Page() {
       <h1 className="text-2xl font-bold text-slate-900">Gây mê</h1>
       <p className="mt-1 text-sm text-slate-600">Danh mục phương pháp gây mê gốc (OPAnesthesia) — đọc/ghi thật qua OR.API. Tra cứu cách dùng thuốc ở menu riêng.</p>
       <CatalogPanel title="Danh mục gây mê" base="/api/OPAnesthesia"
-        columns={[{key:'AnesCode',label:'Mã gây mê'},{key:'AnesName',label:'Tên phương pháp'},{key:'Aneszjm',label:'Mã tra nhanh'},{key:'Id',label:'Id'}]}
+        columns={[{key:'AnesCode',label:'Mã gây mê'},{key:'AnesName',label:'Tên phương pháp'},{key:'Aneszjm',label:'Mã tra nhanh'},{key:'Id',label:'Mã'}]}
         formFields={[{name:'AnesCode',label:'Mã gây mê',required:true},{name:'AnesName',label:'Tên phương pháp',required:true},{name:'Aneszjm',label:'Mã tra nhanh'}]} />
     </Shell>
   );

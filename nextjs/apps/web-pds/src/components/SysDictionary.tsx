@@ -167,7 +167,7 @@ export function SysDictionary() {
                       <th className="whitespace-nowrap px-3 py-2 font-semibold text-slate-800">Tên mục</th>
                       <th className="whitespace-nowrap px-3 py-2 font-semibold text-slate-800">Mã mục</th>
                       <th className="whitespace-nowrap px-3 py-2 font-semibold text-slate-800">
-                        Trạng thái (zt)
+                        Trạng thái
                       </th>
                     </>
                   )}

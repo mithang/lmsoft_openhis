@@ -83,7 +83,7 @@ export function WorkspaceClient({
           <label className={labelCls}>Tên menu ghim
             <input data-testid="shortcut-name" className={inputCls} required value={menuName} onChange={(e) => setMenuName(e.target.value)} placeholder="Tên hiển thị" />
           </label>
-          <label className={labelCls}>Đường dẫn (returnUrl)
+          <label className={labelCls}>Đường dẫn
             <input data-testid="shortcut-url" className={inputCls} required value={returnUrl} onChange={(e) => setReturnUrl(e.target.value)} placeholder="/Home/Index" />
           </label>
           <label className={labelCls}>AppId (nếu thuộc app khác)

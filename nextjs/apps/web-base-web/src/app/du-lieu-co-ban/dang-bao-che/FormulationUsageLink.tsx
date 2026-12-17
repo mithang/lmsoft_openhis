@@ -88,7 +88,7 @@ export function FormulationUsageLink() {
         response (danh sách mã ngăn bởi dấu phẩy). Liên hệ cách dùng mới ghi ở mục quản trị dạng bào chế bên dưới.
       </p>
       <label className="mt-3 flex max-w-sm flex-col gap-1 text-sm font-medium text-slate-800">
-        Mã dạng bào chế (jxCode)
+        Mã dạng bào chế
         <select
           data-testid="lien-he-jxcode"
           value={jxCode}

@@ -77,7 +77,7 @@ export default async function AppDetailPage({ params }: { params: Promise<{ appI
               </dd>
             </div>
             <div>
-              <dt className="font-medium text-slate-600">Tên miền (Domain)</dt>
+              <dt className="font-medium text-slate-600">Tên miền</dt>
               <dd className="break-all text-slate-900">{app.domain || '—'}</dd>
             </div>
             <div>

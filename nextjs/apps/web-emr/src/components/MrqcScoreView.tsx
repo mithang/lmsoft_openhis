@@ -27,7 +27,7 @@ export function MrqcScoreView() {
         }}
       >
         <Field label="Số nhập viện" value={zyh} onChange={setZyh} />
-        <Field label="Loại bệnh án (bllxId)" value={bllxId} onChange={setBllxId} />
+        <Field label="Loại bệnh án" value={bllxId} onChange={setBllxId} />
         <button type="submit" className={btnCls} disabled={!zyh.trim() && !bllxId.trim()}>
           Xem điểm QC
         </button>

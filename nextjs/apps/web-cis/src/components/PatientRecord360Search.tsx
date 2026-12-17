@@ -270,8 +270,8 @@ export function PatientRecord360Search({
         </AppButton>
       </form>
       <p className="text-sm text-slate-600">
-        Nhập mã ngoại trú (mzh) hoặc mã nội trú (zyh) — 2 mã khác nhau, không tự suy mã này từ mã kia. Tra nội trú
-        cần thêm họ tên (xm) khớp chính xác. Không nhập gì thì mỗi tab báo chưa có mã tra cứu, không hiện dữ liệu giả.
+        Nhập mã ngoại trú hoặc mã nội trú — 2 mã khác nhau, không tự suy mã này từ mã kia. Tra nội trú
+        cần thêm họ tên khớp chính xác. Không nhập gì thì mỗi tab báo chưa có mã tra cứu, không hiện dữ liệu giả.
       </p>
 
       {searched && banner && (
@@ -326,8 +326,8 @@ export function PatientRecord360Search({
           {treatment.status === 'idle' && (
             <p className="rounded-lg border border-slate-200 bg-white p-4 text-sm text-slate-600">
               {searched
-                ? 'Chưa nhập mã ngoại trú (mzh) — tab này không có dữ liệu để tra.'
-                : 'Nhập mã ngoại trú (mzh) rồi bấm Tra cứu để xem lượt khám.'}
+                ? 'Chưa nhập mã ngoại trú — tab này không có dữ liệu để tra.'
+                : 'Nhập mã ngoại trú rồi bấm Tra cứu để xem lượt khám.'}
             </p>
           )}
           {treatment.status === 'loading' && <p data-testid="patient-360-treatment-loading">Đang tải dữ liệu…</p>}
@@ -356,18 +356,18 @@ export function PatientRecord360Search({
                   Nguồn: CIS.API 5334 POST api/PatientSeekingInfo/PatientTreatmentInfoQuery. Số giấy tờ không hiển thị.
                 </p>
                 <dl className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                  {field('Số khám bệnh (mzh)', row.mzh)}
-                  {field('Họ tên (xm)', row.xm)}
-                  {field('Giới tính (xb)', row.xb)}
-                  {field('Ngày sinh (csny)', row.csny)}
-                  {field('Tuổi (nlshow)', row.nlshow)}
-                  {field('Số bệnh án (blh)', row.blh)}
-                  {field('Ngày khám (ghsj)', row.ghsj)}
-                  {field('Khoa khám (ghksmc)', row.ghksmc)}
-                  {field('Bác sĩ khám (jzysmc)', row.jzysmc)}
-                  {field('Đối tượng chi trả (brxzmc)', row.brxzmc)}
-                  {field('Chẩn đoán chính (zyzdmc)', row.zyzdmc)}
-                  {field('Chẩn đoán phụ (xyzdmc)', row.xyzdmc)}
+                  {field('Số khám bệnh', row.mzh)}
+                  {field('Họ tên', row.xm)}
+                  {field('Giới tính', row.xb)}
+                  {field('Ngày sinh', row.csny)}
+                  {field('Tuổi', row.nlshow)}
+                  {field('Số bệnh án', row.blh)}
+                  {field('Ngày khám', row.ghsj)}
+                  {field('Khoa khám', row.ghksmc)}
+                  {field('Bác sĩ khám', row.jzysmc)}
+                  {field('Đối tượng chi trả', row.brxzmc)}
+                  {field('Chẩn đoán chính', row.zyzdmc)}
+                  {field('Chẩn đoán phụ', row.xyzdmc)}
                 </dl>
                 <p className="mt-3 text-sm">
                   <Link prefetch={false}
@@ -388,8 +388,8 @@ export function PatientRecord360Search({
           {inpatient.status === 'idle' && (
             <p className="rounded-lg border border-slate-200 bg-white p-4 text-sm text-slate-600">
               {searched
-                ? 'Chưa nhập đủ mã nội trú (zyh) + họ tên (xm) — tab này không có dữ liệu để tra.'
-                : 'Nhập mã nội trú (zyh) và họ tên (xm) rồi bấm Tra cứu để xem thông tin nội trú.'}
+                ? 'Chưa nhập đủ mã nội trú + họ tên — tab này không có dữ liệu để tra.'
+                : 'Nhập mã nội trú và họ tên rồi bấm Tra cứu để xem thông tin nội trú.'}
             </p>
           )}
           {inpatient.status === 'loading' && <p data-testid="patient-360-inpatient-loading">Đang tải dữ liệu…</p>}
@@ -417,18 +417,18 @@ export function PatientRecord360Search({
                 CCCD không hiển thị.
               </p>
               <dl className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                {field('Số nhập viện (zyh)', inpatient.data.zyh)}
-                {field('Họ tên (xm)', inpatient.data.xm)}
-                {field('Giới tính (sex)', sexLabel(inpatient.data.sex))}
-                {field('Ngày sinh (birth)', inpatient.data.birth)}
-                {field('Số bệnh án (blh)', inpatient.data.blh)}
-                {field('Ngày nhập viện (ryrq)', inpatient.data.ryrq)}
-                {field('Khoa (mã DeptCode)', inpatient.data.DeptCode)}
-                {field('Buồng (mã WardCode)', inpatient.data.WardCode)}
-                {field('Giường (mã BedCode)', inpatient.data.BedCode)}
-                {field('Đối tượng chi trả (brxzmc)', inpatient.data.brxzmc)}
-                {field('Chẩn đoán (zdmc)', inpatient.data.zdmc)}
-                {field('Trạng thái nội trú (mã zybz)', inpatient.data.zybz)}
+                {field('Số nhập viện', inpatient.data.zyh)}
+                {field('Họ tên', inpatient.data.xm)}
+                {field('Giới tính', sexLabel(inpatient.data.sex))}
+                {field('Ngày sinh', inpatient.data.birth)}
+                {field('Số bệnh án', inpatient.data.blh)}
+                {field('Ngày nhập viện', inpatient.data.ryrq)}
+                {field('Khoa (mã)', inpatient.data.DeptCode)}
+                {field('Buồng (mã)', inpatient.data.WardCode)}
+                {field('Giường (mã)', inpatient.data.BedCode)}
+                {field('Đối tượng chi trả', inpatient.data.brxzmc)}
+                {field('Chẩn đoán', inpatient.data.zdmc)}
+                {field('Trạng thái nội trú (mã)', inpatient.data.zybz)}
               </dl>
               <p className="mt-3 text-sm">
                 <Link prefetch={false}
@@ -468,8 +468,8 @@ export function PatientRecord360Search({
           {advice.status === 'idle' && (
             <p className="mt-3 rounded-lg border border-slate-200 bg-white p-4 text-sm text-slate-600">
               {searched
-                ? 'Chưa nhập mã nội trú (zyh) — tab này không có dữ liệu để tra.'
-                : 'Nhập mã nội trú (zyh) rồi bấm Tra cứu để xem y lệnh.'}
+                ? 'Chưa nhập mã nội trú — tab này không có dữ liệu để tra.'
+                : 'Nhập mã nội trú rồi bấm Tra cứu để xem y lệnh.'}
             </p>
           )}
           {advice.status === 'loading' && <p className="mt-3" data-testid="patient-360-advice-loading">Đang tải dữ liệu…</p>}
@@ -542,8 +542,8 @@ export function PatientRecord360Search({
           {drg.status === 'idle' && (
             <p className="rounded-lg border border-slate-200 bg-white p-4 text-sm text-slate-600">
               {searched
-                ? 'Chưa nhập mã nội trú (zyh) — tab này không có dữ liệu để tra.'
-                : 'Nhập mã nội trú (zyh) rồi bấm Tra cứu để xem nhóm DRG.'}
+                ? 'Chưa nhập mã nội trú — tab này không có dữ liệu để tra.'
+                : 'Nhập mã nội trú rồi bấm Tra cứu để xem nhóm DRG.'}
             </p>
           )}
           {drg.status === 'loading' && <p data-testid="patient-360-drg-loading">Đang tải dữ liệu…</p>}
@@ -572,15 +572,15 @@ export function PatientRecord360Search({
                 mã nhóm — không có tên nhóm DRG. Trạng thái và thông báo của engine giữ nguyên văn, không dịch.
               </p>
               <dl className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                {field('Mã DRG (drg)', drg.data.result.drg)}
-                {field('Nhóm MDC (mdc)', drg.data.result.mdc)}
-                {field('Nhóm ADRG (adrg)', drg.data.result.adrg)}
-                {field('Trạng thái engine (status)', drg.data.result.status)}
-                {field('Giới tính (gender)', drg.data.input.gender)}
-                {field('Tuổi (age)', drg.data.input.age)}
-                {field('Mã khoa (dept)', drg.data.input.dept)}
+                {field('Mã DRG', drg.data.result.drg)}
+                {field('Nhóm MDC', drg.data.result.mdc)}
+                {field('Nhóm ADRG', drg.data.result.adrg)}
+                {field('Trạng thái engine', drg.data.result.status)}
+                {field('Giới tính', drg.data.input.gender)}
+                {field('Tuổi', drg.data.input.age)}
+                {field('Mã khoa', drg.data.input.dept)}
                 {field('Số ngày nội trú', drg.data.input.inHospitalTime)}
-                {field('Chẩn đoán (zdList)', drg.data.input.zdList.join(', '))}
+                {field('Chẩn đoán', drg.data.input.zdList.join(', '))}
               </dl>
               {drg.data.result.messages.length > 0 && (
                 <div className="mt-3">

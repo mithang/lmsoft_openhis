@@ -78,14 +78,14 @@ export function DoctorAdviceView() {
           e.preventDefault();
           const trimmed = zyh.trim();
           if (!trimmed) {
-            setError('Số nhập viện (zyh) không được để trống');
+            setError('Số nhập viện không được để trống');
             return;
           }
           setApplied({ zyh: trimmed, yzlx });
         }}
       >
         <label className="flex min-w-[200px] flex-col gap-1 text-sm text-slate-700">
-          Số nhập viện (zyh)
+          Số nhập viện
           <input
             value={zyh}
             onChange={(e) => setZyh(e.target.value)}
@@ -95,7 +95,7 @@ export function DoctorAdviceView() {
           />
         </label>
         <label className="flex min-w-[200px] flex-col gap-1 text-sm text-slate-700">
-          Loại y lệnh (yzlx)
+          Loại y lệnh
           <select
             value={yzlx}
             onChange={(e) => setYzlx(e.target.value as Yzlx)}
@@ -134,7 +134,7 @@ export function DoctorAdviceView() {
         <div className="mt-4 rounded-md bg-slate-50 px-3 py-4 ring-1 ring-slate-200" data-testid="y-lenh-empty">
           <p className="text-sm font-medium text-slate-800">Không tìm thấy y lệnh nào</p>
           <p className="mt-1 text-sm text-slate-600">
-            Bệnh nhân này chưa có y lệnh loại đã chọn, hoặc số nhập viện (zyh) không đúng. Thử
+            Bệnh nhân này chưa có y lệnh loại đã chọn, hoặc số nhập viện không đúng. Thử
             zyh=01000, yzlx=cq (y lệnh dài hạn, demo có 4 dòng).
           </p>
         </div>

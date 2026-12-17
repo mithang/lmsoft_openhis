@@ -227,7 +227,7 @@ export function HangMucClient() {
             <input required value={form.Bllmbmc} onChange={(e) => setForm({ ...form, Bllmbmc: e.target.value })} className={inputCls} />
           </label>
           <label className="flex flex-col gap-1 text-sm font-medium text-slate-800">
-            Loại kiểm soát (zklx)
+            Loại kiểm soát
             <select required value={form.zklx} onChange={(e) => setForm({ ...form, zklx: e.target.value })} className={inputCls}>
               <option value="">— Chọn loại kiểm soát —</option>
               <option value="1">1 — Loại bệnh án</option>

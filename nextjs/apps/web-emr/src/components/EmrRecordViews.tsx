@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
+import { fieldLabel } from '@his-next/i18n';
 import { DEFAULT_ZYH, cellText, groupRecordTree, sexLabel } from '@/lib/emr-record';
 
 /**
@@ -69,7 +70,7 @@ const btnCls = 'rounded bg-slate-900 px-3 py-1.5 text-sm font-medium text-white'
 function ZyhForm({ zyh, setZyh, onSubmit }: { zyh: string; setZyh: (v: string) => void; onSubmit: () => void }) {
   return (
     <form className="mt-4 flex flex-wrap items-end gap-2" onSubmit={(e) => { e.preventDefault(); onSubmit(); }}>
-      <label className="text-sm text-slate-600">Số nhập viện (zyh)
+      <label className="text-sm text-slate-600">Số nhập viện
         <input className={`${inputCls} ml-2`} value={zyh} onChange={(e) => setZyh(e.target.value)} />
       </label>
       <button className={btnCls} type="submit">Tra cứu</button>
@@ -135,7 +136,7 @@ export function PatientDetailView({ initialZyh }: { initialZyh: string }) {
           <dl className="mt-4 grid grid-cols-1 gap-2 rounded border border-slate-200 bg-white p-4 text-sm sm:grid-cols-2">
             {fields.map(([k, v]) => (
               <div key={k} className="flex justify-between gap-4 border-b border-slate-100 pb-1">
-                <dt className="text-slate-500">{k}</dt><dd className="font-medium">{cellText(v)}</dd>
+                <dt className="text-slate-500">{fieldLabel(k)}</dt><dd className="font-medium">{cellText(v)}</dd>
               </div>
             ))}
           </dl>
@@ -206,7 +207,7 @@ export function HomeRecordView({ initialZyh }: { initialZyh: string }) {
         <dl className="mt-4 grid grid-cols-1 gap-2 rounded border border-slate-200 bg-white p-4 text-sm sm:grid-cols-2">
           {Object.entries(data).filter(([, v]) => v !== null && v !== '' && typeof v !== 'object').map(([k, v]) => (
             <div key={k} className="flex justify-between gap-4 border-b border-slate-100 pb-1">
-              <dt className="text-slate-500">{k}</dt><dd className="font-medium">{cellText(v)}</dd>
+              <dt className="text-slate-500">{fieldLabel(k)}</dt><dd className="font-medium">{cellText(v)}</dd>
             </div>
           ))}
         </dl>

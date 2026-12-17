@@ -34,16 +34,16 @@ export function EncounterSearch() {
       <form onSubmit={onSubmit} className="flex flex-col gap-4 rounded-md border border-slate-200 bg-white p-4" role="search">
         <div className="grid gap-4 md:grid-cols-2">
           <label className="flex flex-col gap-1 text-sm font-medium text-slate-800">
-            Mã lượt khám (jzId)
+            Mã lượt khám
             <input
               value={filters.jzId}
               onChange={(e) => setFilters({ ...filters, jzId: e.target.value })}
-              placeholder="Mã lượt khám (jzId)"
+              placeholder="Mã lượt khám"
               className="min-h-[44px] rounded-md border border-slate-300 px-3 text-base outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-600"
             />
           </label>
           <label className="flex flex-col gap-1 text-sm font-medium text-slate-800">
-            Số khám bệnh (mzh)
+            Số khám bệnh
             <input
               value={filters.mzh}
               onChange={(e) => setFilters({ ...filters, mzh: e.target.value })}
@@ -52,7 +52,7 @@ export function EncounterSearch() {
             />
           </label>
           <label className="flex flex-col gap-1 text-sm font-medium text-slate-800">
-            Họ tên bệnh nhân (xm)
+            Họ tên bệnh nhân
             <input
               value={filters.xm}
               onChange={(e) => setFilters({ ...filters, xm: e.target.value })}

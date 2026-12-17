@@ -91,7 +91,7 @@ export function UpcomingAppointments({ initialCode = '' }: { initialCode?: strin
     e.preventDefault();
     const c = normalizeLookupCode(code);
     if (!c) {
-      setError('Nhập số thẻ (kh) hoặc số khám bệnh (mzh) để xem lịch khám sắp tới.');
+      setError('Nhập số thẻ hoặc số khám bệnh để xem lịch khám sắp tới.');
       return;
     }
     setLoading(true);
@@ -189,7 +189,7 @@ export function UpcomingAppointments({ initialCode = '' }: { initialCode?: strin
     <div className="mt-4">
       <form onSubmit={onSubmit} className="flex flex-col gap-4 rounded-md border border-slate-200 bg-white p-4" role="search">
         <p className="text-sm text-slate-600">
-          Nhập số thẻ (kh) hoặc số khám bệnh (mzh) của một bệnh nhân để xem các lịch khám sắp tới của bệnh nhân đó —
+          Nhập số thẻ hoặc số khám bệnh của một bệnh nhân để xem các lịch khám sắp tới của bệnh nhân đó —
           ngày/giờ, khoa, bác sĩ, số thứ tự, trạng thái — gần nhất lên đầu, để tự kiểm tra thay vì gọi điện hỏi lễ
           tân. Khác với{' '}
           <Link prefetch={false} href="/lich-su-kham" className="font-semibold text-teal-800 underline">
@@ -198,7 +198,7 @@ export function UpcomingAppointments({ initialCode = '' }: { initialCode?: strin
           (xem các lần đã khám), trang này chỉ xem các lần khám trong tương lai.
         </p>
         <label className="flex min-w-0 flex-col gap-1 text-sm font-medium text-slate-800">
-          Số thẻ (kh) hoặc số khám bệnh (mzh)
+          Số thẻ hoặc số khám bệnh
           <input
             value={code}
             onChange={(e) => setCode(e.target.value)}
@@ -241,7 +241,7 @@ export function UpcomingAppointments({ initialCode = '' }: { initialCode?: strin
               <p className="font-semibold text-slate-900">Không có lịch khám sắp tới</p>
               <p className="mt-1 text-sm text-slate-600">
                 {foundRegistrations === 0
-                  ? 'Không tìm thấy đăng ký chờ khám nào khớp mã này — kết quả đúng, không phải lỗi. Kiểm tra lại số thẻ (kh) hoặc số khám bệnh (mzh).'
+                  ? 'Không tìm thấy đăng ký chờ khám nào khớp mã này — kết quả đúng, không phải lỗi. Kiểm tra lại số thẻ hoặc số khám bệnh.'
                   : past.length > 0
                     ? `Tìm thấy ${foundRegistrations} đăng ký chờ khám nhưng tất cả đã qua — lần gần nhất ngày ${formatDateTimeVi(past[0].visitDate)} (số khám bệnh ${past[0].mzh ?? '—'}) nên danh sách sắp tới rỗng thật. Dữ liệu demo hiện chỉ có các lần đăng ký từ tháng 10/2024, chưa có lịch khám tương lai.`
                     : 'Tìm thấy đăng ký chờ khám nhưng không xác định được ngày khám (ngày đăng ký không đọc được) nên không xếp được vào lịch sắp tới.'}
@@ -289,8 +289,8 @@ export function UpcomingAppointments({ initialCode = '' }: { initialCode?: strin
                       </header>
                       <p className="mt-1 break-words text-sm text-slate-600">
                         {entry.name ?? '—'}
-                        {entry.mzh ? ` · Số khám bệnh (mzh): ${entry.mzh}` : ''}
-                        {entry.kh ? ` · Số thẻ (kh): ${entry.kh}` : ''}
+                        {entry.mzh ? ` · Số khám bệnh: ${entry.mzh}` : ''}
+                        {entry.kh ? ` · Số thẻ: ${entry.kh}` : ''}
                       </p>
                       <dl className="mt-3 grid min-w-0 grid-cols-1 gap-2 text-sm sm:grid-cols-2">
                         <div className="flex min-w-0 flex-wrap gap-1">

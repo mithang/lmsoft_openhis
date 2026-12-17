@@ -25,7 +25,7 @@ export interface CisWriteAction {
   irreversible?: boolean;
 }
 
-const jzId: CisWriteField = { name: 'jzId', label: 'Mã lượt khám (jzId)', required: true };
+const jzId: CisWriteField = { name: 'jzId', label: 'Mã lượt khám', required: true };
 const mzh: CisWriteField = { name: 'mzh', label: 'Số khám bệnh', required: true };
 const zyh: CisWriteField = { name: 'zyh', label: 'Số nhập viện', required: true };
 
@@ -80,7 +80,7 @@ export const CIS_WRITE_ACTIONS: Record<string, CisWriteAction[]> = {
       action: 'submitOrderListbyPat', title: 'Duyệt y lệnh theo bệnh nhân',
       service: 'IOrderAuditDmnService', method: 'OrderAuditSubmitbyPat',
       fields: [
-        { name: 'patList', label: 'Danh sách bệnh nhân (patList)', required: true },
+        { name: 'patList', label: 'Danh sách bệnh nhân', required: true },
         { name: 'Yzxz', label: 'Tính chất y lệnh', type: 'number', required: true, options: [{ value: '', label: '— Chọn tính chất y lệnh —' }, { value: '1', label: '1 — Tạm thời' }, { value: '2', label: '2 — Dài hạn' }] },
         { name: 'orderList', label: 'Danh sách y lệnh (orderList JSON)', type: 'json', placeholder: '[]' },
       ],
@@ -115,7 +115,7 @@ export const CIS_WRITE_ACTIONS: Record<string, CisWriteAction[]> = {
         { name: 'orderExeList', label: 'Sách hạng mục', type: 'json', required: true, placeholder: '[]' },
         { name: 'lyxh', label: 'Số thứ tự nguồn', type: 'number', required: true },
         { name: 'zxrq', label: 'Ngày thực hiện', type: 'datetime', required: true },
-        { name: 'medicalInsurance', label: 'Bảo hiểm y tế (medicalInsurance)' },
+        { name: 'medicalInsurance', label: 'Bảo hiểm y tế' },
         { name: 'yzxz', label: 'Tính chất y lệnh', type: 'number', options: [{ value: '', label: '— Chọn tính chất y lệnh —' }, { value: '1', label: '1 — Tạm thời' }, { value: '2', label: '2 — Dài hạn' }] },
       ],
       note: 'Gốc; user/tổ chức từ phiên đăng nhập.', irreversible: true,
@@ -147,7 +147,7 @@ export const CIS_WRITE_ACTIONS: Record<string, CisWriteAction[]> = {
       service: 'IInfusionApp', method: 'StartInfusion',
       fields: [
         { name: 'tags', label: 'Mã chai truyền (tags — List<long> JSON)', type: 'json', required: true, placeholder: '[1,2]' },
-        { name: 'seatNum', required: true, label: 'Số ghế (seatNum)' },
+        { name: 'seatNum', required: true, label: 'Số ghế' },
       ],
       note: 'Gốc; = thời điểm gửi như controller gốc.', irreversible: true,
     },
@@ -162,7 +162,7 @@ export const CIS_WRITE_ACTIONS: Record<string, CisWriteAction[]> = {
       service: 'IInfusionApp', method: 'Grouping',
       fields: [
         { name: 'tags', label: 'Mã chai truyền (tags JSON)', type: 'json', required: true, placeholder: '[1,2]' },
-        { name: 'groupNo', label: 'Số nhóm (groupNo)', required: true },
+        { name: 'groupNo', label: 'Số nhóm', required: true },
       ],
       note: 'Gốc.',
     },
@@ -171,7 +171,7 @@ export const CIS_WRITE_ACTIONS: Record<string, CisWriteAction[]> = {
       service: 'IInfusionApp', method: 'SetSeatNum',
       fields: [
         { name: 'tag', label: 'Mã chai truyền', type: 'number', required: true },
-        { name: 'seatNum', label: 'Số ghế (seatNum)', required: true },
+        { name: 'seatNum', label: 'Số ghế', required: true },
       ],
       note: 'Gốc.',
     },
@@ -180,7 +180,7 @@ export const CIS_WRITE_ACTIONS: Record<string, CisWriteAction[]> = {
       service: 'IMzsyzxxxRepo', method: 'Exec',
       fields: [
         { name: 'syIds', label: 'Mã thực hiện (syIds — List<long> JSON)', type: 'json', required: true, placeholder: '[1,2]' },
-        { name: 'seatNum', required: true, label: 'Số ghế (seatNum)' },
+        { name: 'seatNum', required: true, label: 'Số ghế' },
         { name: 'zt', required: true, label: 'Hiệu lực', options: [{ value: '', label: '— Chọn hiệu lực —' }, { value: '1', label: '1 — Hiệu lực' }, { value: '0', label: '0 — Không hiệu lực' }] },
         { name: 'dispenser', required: true, label: 'Người phát thuốc' },
         { name: 'executor', required: true, label: 'Người thực hiện' },
@@ -201,7 +201,7 @@ export const CIS_WRITE_ACTIONS: Record<string, CisWriteAction[]> = {
     {
       action: 'cancelSinglePres', title: 'Hủy đơn thuốc',
       service: 'IMedicalRecordDmnService', method: 'cancelSinglePres',
-      fields: [mzh, { name: 'cfId', label: 'Mã đơn thuốc (cfId)', required: true }],
+      fields: [mzh, { name: 'cfId', label: 'Mã đơn thuốc', required: true }],
       note: 'Bản gốc; tổ chức từ phiên đăng nhập.', irreversible: true,
     },
     {
@@ -216,7 +216,7 @@ export const CIS_WRITE_ACTIONS: Record<string, CisWriteAction[]> = {
       action: 'StopSubmitForm', title: 'Dừng y lệnh',
       service: 'IDoctorserviceDmnService', method: 'AdviceStop',
       fields: [
-        { name: 'yzId', label: 'Mã y lệnh (yzId)', required: true },
+        { name: 'yzId', label: 'Mã y lệnh', required: true },
         { name: 'tzsj', label: 'Thời gian dừng', type: 'datetime' },
         { name: 'yzlx', label: 'Loại y lệnh' },
         zyh,
@@ -228,7 +228,7 @@ export const CIS_WRITE_ACTIONS: Record<string, CisWriteAction[]> = {
       action: 'DelForm', title: 'Xóa y lệnh chưa duyệt',
       service: 'IDoctorserviceDmnService', method: 'AdviceDel',
       fields: [
-        { name: 'yzId', label: 'Mã y lệnh (yzId)', required: true },
+        { name: 'yzId', label: 'Mã y lệnh', required: true },
         { name: 'yzlx', label: 'Loại y lệnh' },
         zyh,
         { name: 'iszt', label: 'Y lệnh tạm thời' },
@@ -240,7 +240,7 @@ export const CIS_WRITE_ACTIONS: Record<string, CisWriteAction[]> = {
       action: 'RegistTzyz', title: 'Đăng ký y lệnh tạm thời',
       service: 'IDoctorserviceDmnService', method: 'RegistTzyz',
       fields: [
-        { name: 'yzId', label: 'Mã y lệnh (yzId)', required: true },
+        { name: 'yzId', label: 'Mã y lệnh', required: true },
         { name: 'yzlb', label: 'Loại y lệnh', options: [{ value: '', label: '— Chọn loại y lệnh —' }, { value: 'Tạm thời', label: 'Tạm thời' }, { value: 'Dài hạn', label: 'Dài hạn' }] },
         zyh,
       ],
@@ -260,7 +260,7 @@ export const CIS_WRITE_ACTIONS: Record<string, CisWriteAction[]> = {
     {
       action: 'DeleteForm', title: 'Xóa sinh hiệu',
       service: 'IInpatientVitalSignsRepo', method: 'DeleteForm',
-      fields: [{ name: 'keyValue', label: 'Khóa chính (keyValue)', required: true }],
+      fields: [{ name: 'keyValue', label: 'Khóa chính', required: true }],
       note: 'Bản gốc.',
     },
   ],
@@ -274,7 +274,7 @@ export const CIS_WRITE_ACTIONS: Record<string, CisWriteAction[]> = {
     {
       action: 'DeleteExecutedGmxx', title: 'Xóa thông tin dị ứng',
       service: 'IAllergyManageDmnService', method: 'DeleteAllergyInfo',
-      fields: [{ name: 'gmxxId', label: 'Mã thông tin dị ứng (gmxxId)', required: true }],
+      fields: [{ name: 'gmxxId', label: 'Mã thông tin dị ứng', required: true }],
       note: 'Gốc; tổ chức/mã người dùng/tên người dùng từ phiên đăng nhập.',
     },
   ],
@@ -295,7 +295,7 @@ export const CIS_WRITE_ACTIONS: Record<string, CisWriteAction[]> = {
       service: 'IBespeakRegisterApp', method: 'SaveYY',
       fields: [
         { name: 'yyId', label: 'Mã hẹn (yyId, trống = mới)' },
-        { name: 'brId', label: 'Mã bệnh nhân (brId)', required: true },
+        { name: 'brId', label: 'Mã bệnh nhân', required: true },
         { name: 'blh', label: 'Số bệnh án' },
         { name: 'zjlx', label: 'Loại giấy tờ', type: 'number' },
         { name: 'zjh', label: 'Số giấy tờ' },
@@ -305,7 +305,7 @@ export const CIS_WRITE_ACTIONS: Record<string, CisWriteAction[]> = {
     {
       action: 'CancelYy', title: 'Hủy đặt hẹn khám',
       service: 'IMzyyghRepo', method: 'DeleteById',
-      fields: [{ name: 'id', label: 'Mã hẹn (yyId)', required: true }],
+      fields: [{ name: 'id', label: 'Mã hẹn', required: true }],
       note: 'Bản gốc.',
     },
   ],
@@ -315,7 +315,7 @@ export const CIS_WRITE_ACTIONS: Record<string, CisWriteAction[]> = {
       service: 'IBespeakRegisterApp', method: 'SaveYY',
       fields: [
         { name: 'yyId', label: 'Mã hẹn (yyId, trống = mới)' },
-        { name: 'brId', label: 'Mã bệnh nhân (brId)', required: true },
+        { name: 'brId', label: 'Mã bệnh nhân', required: true },
         { name: 'blh', label: 'Số bệnh án' },
         { name: 'zjlx', label: 'Loại giấy tờ', type: 'number' },
         { name: 'zjh', label: 'Số giấy tờ' },
@@ -325,7 +325,7 @@ export const CIS_WRITE_ACTIONS: Record<string, CisWriteAction[]> = {
     {
       action: 'CancelYy', title: 'Hủy đặt hẹn khám',
       service: 'IMzyyghRepo', method: 'DeleteById',
-      fields: [{ name: 'id', label: 'Mã hẹn (yyId)', required: true }],
+      fields: [{ name: 'id', label: 'Mã hẹn', required: true }],
       note: 'Bản gốc.',
     },
   ],

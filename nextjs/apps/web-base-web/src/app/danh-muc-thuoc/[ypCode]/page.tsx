@@ -37,7 +37,7 @@ export default async function MedicineDetailPage({ params }: { params: Promise<{
           {
             title: 'Nhận dạng',
             rows: [
-              { label: 'Mã thuốc (ypCode)', value: fmtDetail(row.ypCode) },
+              { label: 'Mã thuốc', value: fmtDetail(row.ypCode) },
               { label: 'Tên thuốc', value: fmtDetail(row.ypmc) },
               { label: 'Tên thương mại', value: fmtDetail(row.spm) },
               { label: 'Mã phiên âm', value: fmtDetail(row.py) },
@@ -61,9 +61,9 @@ export default async function MedicineDetailPage({ params }: { params: Promise<{
             rows: [
               { label: 'Nhà sản xuất', value: fmtDetail(row.ycmc) },
               { label: 'Đơn vị cung ứng', value: fmtDetail(row.ghdw) },
-              { label: 'Nhóm thuốc (dlCode)', value: fmtDetail(row.dlCode) },
-              { label: 'Đường dùng (yfCode)', value: fmtDetail(row.yfCode) },
-              { label: 'Phân loại thuốc (ypflCode)', value: fmtDetail(row.ypflCode) },
+              { label: 'Nhóm thuốc', value: fmtDetail(row.dlCode) },
+              { label: 'Đường dùng', value: fmtDetail(row.yfCode) },
+              { label: 'Phân loại thuốc', value: fmtDetail(row.ypflCode) },
               { label: 'Xuất xứ', value: fmtDetail(row.ypcd) },
             ],
           },

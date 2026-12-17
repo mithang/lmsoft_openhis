@@ -34,8 +34,8 @@ export default async function Page() {
         confirmText: 'Gửi đơn lĩnh thuốc nội bộ này?',
         fields: [
           { name: 'sldh', label: 'Số đơn lĩnh', required: true },
-          { name: 'fybmCode', label: 'Bộ phận xuất (fybmCode)', required: true, defaultValue: '00000020' },
-          { name: 'slbmCode', label: 'Bộ phận lĩnh (slbmCode)', required: true, defaultValue: '00000019' },
+          { name: 'fybmCode', label: 'Bộ phận xuất', required: true, defaultValue: '00000020' },
+          { name: 'slbmCode', label: 'Bộ phận lĩnh', required: true, defaultValue: '00000019' },
           { name: 'slmxList', label: 'Chi tiết thuốc lĩnh (slmxList JSON mảng)', type: 'json', required: true, placeholder: '[{"ypCode":"...","slsl":1,"bbmzhyz":1}]' },
         ] }} />
     </Shell>

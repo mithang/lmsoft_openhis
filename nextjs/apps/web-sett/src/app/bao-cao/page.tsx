@@ -20,7 +20,7 @@ export default async function Page() {
           columns: [{ key: 'ks', label: 'Khoa' }, { key: 'jsCount', label: 'Số quyết toán' }, { key: 'zje', label: 'Tổng tiền' }, { key: 'xjzf', label: 'Tiền mặt' }] },
               // dot-158 phần 5
         { title: 'Tổng hợp phân tích', action: 'DataAnalysis_GetSummary', autoLoad: true, fields: [],
-          columns: [{ key: 'doanhThuNgoaiTru', label: 'DT ngoại trú' }, { key: 'quyetToanNgoaiTru', label: 'QT ngoại trú' }, { key: 'doanhThuNoiTru', label: 'DT nội trú' }, { key: 'quyetToanNoiTru', label: 'QT nội trú' }, { key: 'dangKyKham', label: 'Đăng ký khám' }] },
+          columns: [{ key: 'doanhThuNgoaiTru', label: 'Doanh thu ngoại trú' }, { key: 'quyetToanNgoaiTru', label: 'Quyết toán ngoại trú' }, { key: 'doanhThuNoiTru', label: 'DT nội trú' }, { key: 'quyetToanNoiTru', label: 'QT nội trú' }, { key: 'dangKyKham', label: 'Đăng ký khám' }] },
         { title: 'Chi phí theo đại loại', action: 'ExpenseManage_GetSummary',
           fields: [{ name: 'kssj', label: 'Từ ngày', type: 'date' }, { name: 'jssj', label: 'Đến ngày', type: 'date' }],
           columns: [{ key: 'dl', label: 'Đại loại' }, { key: 'dongPhi', label: 'Dòng phí' }, { key: 'zje', label: 'Thành tiền' }] },
@@ -31,10 +31,10 @@ export default async function Page() {
           columns: [{ key: 'ReportCode', label: 'Mã' }, { key: 'ReportName', label: 'Tên báo cáo' }, { key: 'SystemName', label: 'Hệ thống' }, { key: 'ReportType', label: 'Loại' }] },
         { title: 'Nhật ký in hóa đơn', action: 'Print_GetPrintData',
           fields: [{ name: 'fph', label: 'Số hóa đơn' }],
-          columns: [{ key: 'dybh', label: 'Mã in' }, { key: 'jsnm', label: 'QT' }, { key: 'fph', label: 'Hóa đơn' }, { key: 'zje', label: 'Tổng tiền' }, { key: 'CreateTime', label: 'Thời gian' }] },
+          columns: [{ key: 'dybh', label: 'Mã in' }, { key: 'jsnm', label: 'Quyết toán' }, { key: 'fph', label: 'Hóa đơn' }, { key: 'zje', label: 'Tổng tiền' }, { key: 'CreateTime', label: 'Thời gian' }] },
         { title: 'Mã vạch bệnh nhân', action: 'BarCode_GetBarCode',
           fields: [{ name: 'mzh', label: 'Số khám zyh blh' }],
-          columns: [{ key: 'code', label: 'Mã' }, { key: 'format', label: 'Chuẩn' }, { key: 'mzCount', label: 'Hồ sơ NT' }, { key: 'zyCount', label: 'Hồ sơ nội trú' }] },
+          columns: [{ key: 'code', label: 'Mã' }, { key: 'format', label: 'Chuẩn' }, { key: 'mzCount', label: 'Hồ sơ ngoại trú' }, { key: 'zyCount', label: 'Hồ sơ nội trú' }] },
       ]} />
     </Shell>
   );

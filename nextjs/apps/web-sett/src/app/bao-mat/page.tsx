@@ -22,7 +22,7 @@ export default async function Page() {
           fields: [{ name: 'F_StartIP', label: 'IP từ' , required: true}, { name: 'F_EndIP', label: 'IP đến' , required: true}, { name: 'F_Type', label: 'Loại chính sách', type: 'select', required: true, options: [
             { value: '', label: 'Vui lòng chọn' }, { value: 'true', label: 'Cho phép truy cập' }, { value: 'false', label: 'Từ chối truy cập' },
           ] }, { name: 'F_Description', label: 'Mô tả', type: 'textarea' , required: true}],
-          columns: [{ key: 'Id', label: 'Id' }], submitLabel: 'Thêm dải IP', confirm: 'Thêm dải IP lọc? (chỉ CRUD danh mục)' },
+          columns: [{ key: 'Id', label: 'Mã' }], submitLabel: 'Thêm dải IP', confirm: 'Thêm dải IP lọc? (chỉ CRUD danh mục)' },
         { title: 'Danh sách sao lưu DB', action: 'DbBackup_GetGridJson', autoLoad: true,
           fields: [], columns: [{ key: 'F_DbName', label: 'Cơ sở dữ liệu' }, { key: 'F_FileName', label: 'Tệp' }, { key: 'F_FileSize', label: 'Kích thước' }, { key: 'F_BackupTime', label: 'Thời gian' }] },
         { title: 'Sao lưu DB (cần quyết vận hành)', action: 'DbBackup_SubmitForm',

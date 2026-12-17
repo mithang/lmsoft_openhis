@@ -18,7 +18,7 @@ export default async function CenterBlwsTreePage({ searchParams }: { searchParam
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Cây bệnh án bệnh nhân trung tâm</h1>
       <p className="mt-1 text-sm text-slate-600">
-        Cây văn bản bệnh án của một bệnh nhân theo số nhập viện (zyh): nhóm loại mẫu (gốc) và văn bản
+        Cây văn bản bệnh án của một bệnh nhân theo số nhập viện: nhóm loại mẫu (gốc) và văn bản
         đã lập. Dữ liệu thật từ WebAPI.Manage (cổng 8016) qua app-token AuthCenter — tổ chức demo, chỉ
         đọc, không ghi. Tên văn bản là dữ liệu gốc, có thể còn tiếng Trung — hiển
         thị đúng như API trả.
@@ -42,7 +42,7 @@ export default async function CenterBlwsTreePage({ searchParams }: { searchParam
         ]}
         details={[
           { key: 'Blmc', label: 'Tên văn bản', field: 'Blmc' },
-          { key: 'Bllx', label: 'Loại mẫu (Bllx)', field: 'Bllx' },
+          { key: 'Bllx', label: 'Loại mẫu', field: 'Bllx' },
           { key: 'IsRoot', label: 'Là gốc', field: 'IsRoot', map: { '1': 'Gốc', '0': 'Văn bản' } },
           { key: 'Zyh', label: 'Số nhập viện', field: 'Zyh' },
           { key: 'BlId', label: 'Mã văn bản', field: 'BlId' },
@@ -50,13 +50,13 @@ export default async function CenterBlwsTreePage({ searchParams }: { searchParam
           { key: 'Doccode', label: 'Mã người lập', field: 'Doccode' },
           { key: 'Docname', label: 'Người lập', field: 'Docname' },
           { key: 'Blrq', label: 'Ngày lập', field: 'Blrq' },
-          { key: 'Mblj', label: 'Đường dẫn file (Mblj)', field: 'Mblj' },
-          { key: 'Blzt', label: 'Trạng thái (Blzt)', field: 'Blzt' },
+          { key: 'Mblj', label: 'Đường dẫn file', field: 'Mblj' },
+          { key: 'Blzt', label: 'Trạng thái', field: 'Blzt' },
         ]}
         rowKeyFields={['Id']}
         caption="Cây bệnh án"
         emptyTitle="Không tìm thấy văn bản bệnh án nào"
-        emptyDescription="Bệnh nhân này chưa có văn bản bệnh án, hoặc số nhập viện (zyh) không đúng. Thử zyh=01000 (BN demo)."
+        emptyDescription="Bệnh nhân này chưa có văn bản bệnh án, hoặc số nhập viện không đúng. Thử zyh=01000 (BN demo)."
         searchLabel="Tìm cây bệnh án"
       />
     </Shell>

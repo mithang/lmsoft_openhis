@@ -225,7 +225,7 @@ export function KioskLookup() {
     e.preventDefault();
     const c = normalizeLookupCode(code);
     if (!c) {
-      setError('Nhập mã thẻ (kh), số khám bệnh (mzh) hoặc số nhập viện (zyh) để tra cứu.');
+      setError('Nhập mã thẻ, số khám bệnh hoặc số nhập viện để tra cứu.');
       return;
     }
     stopCamera();
@@ -303,7 +303,7 @@ export function KioskLookup() {
         className="flex flex-col gap-4 rounded-md border border-slate-200 bg-white p-4 sm:p-6"
       >
         <p className="text-base text-slate-600">
-          Quét hoặc gõ mã thẻ (kh), số khám bệnh (mzh) hoặc số nhập viện (zyh) để xem số thứ tự chờ khám của bạn.
+          Quét hoặc gõ mã thẻ, số khám bệnh hoặc số nhập viện để xem số thứ tự chờ khám của bạn.
           Máy quét mã vạch dạng keyboard-wedge: quét mã rồi Enter để tra cứu (máy quét gõ nhanh + Enter như bàn phím
           thường). {MASK_RULE_NOTE}
         </p>

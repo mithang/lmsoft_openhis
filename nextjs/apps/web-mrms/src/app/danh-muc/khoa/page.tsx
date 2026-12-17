@@ -15,13 +15,13 @@ export default async function Page() {
       <ParityGrid endpoint="/api/MrDept/GetPagintionDicDeptList" columns={[{"key": "ksbm", "label": "Mã khoa lưu trữ"}, {"key": "ksmc", "label": "Tên khoa lưu trữ"}, {"key": "ksjb", "label": "Cấp"}, {"key": "Id", "label": "Id"}]} filters={[{"name": "keyword", "label": "Từ khóa"}]} note="" />
       <ParityWriteForm title="Thêm quan hệ khoa HIS ↔ lưu trữ" endpoint="/api/MrDept/SubmitForm"
         submitLabel="Thêm quan hệ khoa"
-        fields={[{name:'hisdept',label:'Mã khoa HIS',required:true},{name:'hisdeptname',label:'Tên khoa HIS',required:true},{name:'baksId',label:'Id khoa lưu trữ',required:true}]} />
+        fields={[{name:'hisdept',label:'Mã khoa HIS',required:true},{name:'hisdeptname',label:'Tên khoa HIS',required:true},{name:'baksId',label:'Mã khoa lưu trữ',required:true}]} />
       <ParityWriteForm title="Thêm/sửa khoa lưu trữ" endpoint="/api/MrDept/SubmitDicDept"
         submitLabel="Lưu khoa lưu trữ"
-        fields={[{name:'keyValue',label:'Id (để trống khi thêm)'},{name:'ksbm',label:'Mã khoa',required:true},{name:'ksmc',label:'Tên khoa',required:true}]}
+        fields={[{name:'keyValue',label:'Mã (để trống khi thêm)'},{name:'ksbm',label:'Mã khoa',required:true},{name:'ksmc',label:'Tên khoa',required:true}]}
         wrapKind="dicdept" />
       <ParityWriteForm title="Xóa khoa lưu trữ" endpoint="/api/MrDept/DeleteData"
-        submitLabel="Xóa khoa lưu trữ" fields={[{name:'keyValue',label:'Id khoa lưu trữ',required:true}]} />
+        submitLabel="Xóa khoa lưu trữ" fields={[{name:'keyValue',label:'Mã khoa lưu trữ',required:true}]} />
     </Shell>
   );
 }

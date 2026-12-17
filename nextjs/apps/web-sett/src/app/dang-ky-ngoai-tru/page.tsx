@@ -23,7 +23,7 @@ export default async function Page() {
           rowAction: { label: 'Hủy đăng ký', action: 'CancelOutpatientReg_SaveCancelRegister', paramKey: 'mzh', rowKey: 'mzh', confirm: 'Hủy đăng ký khám này?', hideWhen: { key: 'ghzt', values: ['2'] } } },
         { title: 'Tra cứu bệnh nhân', action: 'OutpatientReg_PatSearchInfo', autoLoad: true,
           fields: [{ name: 'keyword', label: 'Từ khóa (tên/blh/giấy tờ)' }],
-          columns: [{ key: 'patid', label: 'patid' }, { key: 'xm', label: 'Họ tên' }, { key: 'blh', label: 'Số bệnh án' }, { key: 'xb', label: 'Giới tính' }, { key: 'csny', label: 'Ngày sinh' }, { key: 'phone', label: 'Điện thoại' }] },
+          columns: [{ key: 'patid', label: 'Mã bệnh nhân' }, { key: 'xm', label: 'Họ tên' }, { key: 'blh', label: 'Số bệnh án' }, { key: 'xb', label: 'Giới tính' }, { key: 'csny', label: 'Ngày sinh' }, { key: 'phone', label: 'Điện thoại' }] },
         { title: 'Đăng ký khám mới', action: 'OutpatientReg_Save', submitLabel: 'Đăng ký khám',
           confirm: 'Tạo đăng ký khám mới (chưa thu phí)?',
           fields: [{ name: 'patid', label: 'patid bệnh nhân', type: 'number' , required: true}, { name: 'ks', label: 'Khám' , required: true}, { name: 'ys', label: 'Bác sĩ' , required: true}, { name: 'kh', label: 'Số thẻ' , required: true}, { name: 'mjzbz', label: 'Loại khám ngoại trú', type: 'select', defaultValue: '1', required: true, options: [
@@ -34,7 +34,7 @@ export default async function Page() {
             { value: '9', label: 'Khám sinh sản' }, { value: '10', label: 'Lao đa kháng thuốc' },
             { value: '11', label: 'Hai bệnh trẻ em' }, { value: '12', label: 'Khám đơn giản' },
           ] }, { name: 'brxz', label: 'Tính chất chi phí', required: true }],
-          columns: [{ key: 'ghnm', label: 'ghnm' }, { key: 'mzh', label: 'Số khám' }, { key: 'ghzt', label: 'Trạng thái' }] },
+          columns: [{ key: 'ghnm', label: 'Mã đăng ký' }, { key: 'mzh', label: 'Số khám' }, { key: 'ghzt', label: 'Trạng thái' }] },
         { title: 'Lịch trực đăng ký', action: 'OutpatientReg_GetRegScheduleList',
           fields: [{ name: 'keyword', label: 'Từ khóa (bác sĩ/khoa)' }],
           columns: [{ key: 'OutDate', label: 'Ngày trực' }, { key: 'ysxm', label: 'Bác sĩ' }, { key: 'czksmc', label: 'Khoa' }, { key: 'PeriodDesc', label: 'Buổi' }, { key: 'TotalNum', label: 'Tổng số' }, { key: 'YYNum', label: 'Đã đặt' }, { key: 'RegFee', label: 'Phí đăng ký' }] },

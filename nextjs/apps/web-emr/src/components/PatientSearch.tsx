@@ -39,7 +39,7 @@ export function PatientSearch() {
       <form onSubmit={onSubmit} className="flex flex-col gap-4 rounded-md border border-slate-200 bg-white p-4" role="search">
         <div className="grid gap-4 md:grid-cols-2">
           <label className="flex flex-col gap-1 text-sm font-medium text-slate-800">
-            Số nhập viện (zyh)
+            Số nhập viện
             <input
               value={filters.zyh}
               onChange={(e) => setFilters({ ...filters, zyh: e.target.value })}
@@ -48,7 +48,7 @@ export function PatientSearch() {
             />
           </label>
           <label className="flex flex-col gap-1 text-sm font-medium text-slate-800">
-            Họ tên (xm)
+            Họ tên
             <input
               value={filters.xm}
               onChange={(e) => setFilters({ ...filters, xm: e.target.value })}
@@ -57,7 +57,7 @@ export function PatientSearch() {
             />
           </label>
           <label className="flex flex-col gap-1 text-sm font-medium text-slate-800">
-            Số bệnh án (blh)
+            Số bệnh án
             <input
               value={filters.blh}
               onChange={(e) => setFilters({ ...filters, blh: e.target.value })}
@@ -66,7 +66,7 @@ export function PatientSearch() {
             />
           </label>
           <label className="flex flex-col gap-1 text-sm font-medium text-slate-800">
-            Khoa (bq)
+            Khoa
             <input
               value={filters.bq}
               onChange={(e) => setFilters({ ...filters, bq: e.target.value })}
@@ -75,7 +75,7 @@ export function PatientSearch() {
             />
           </label>
           <label className="flex flex-col gap-1 text-sm font-medium text-slate-800">
-            Từ ngày (ksrq)
+            Từ ngày
             <input
               type="date"
               value={filters.ksrq}
@@ -84,7 +84,7 @@ export function PatientSearch() {
             />
           </label>
           <label className="flex flex-col gap-1 text-sm font-medium text-slate-800">
-            Đến ngày (jsrq)
+            Đến ngày
             <input
               type="date"
               value={filters.jsrq}

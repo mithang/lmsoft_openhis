@@ -16,14 +16,14 @@ export default async function Page() {
           fields: [{ name: 'keyword', label: 'Từ khóa (mã/tên)'}],
           columns: [{ key: 'bxCode', label: 'Mã' }, { key: 'Name', label: 'Tên' }, { key: 'EnglishName', label: 'Tên tiếng Anh' }, { key: 'bxbl', label: 'Tỷ lệ' }], rowAction: { label: 'Xóa', action: 'CommercialInsurance_DeleteForm', paramKey: 'Id', rowKey: 'Id', confirm: 'Xóa bảo hiểm này?' } },
         { title: 'Thêm bảo hiểm thương mại', action: 'CommercialInsurance_SubmitForm',
-          fields: [{ name: 'bxCode', label: 'Mã (bxCode)' , required: true}, { name: 'Name', label: 'Tên' , required: true}, { name: 'EnglishName', label: 'Tên tiếng Anh' , required: true}, { name: 'bxbl', label: 'Tỷ lệ', type: 'number', step: 'any' , required: true}],
+          fields: [{ name: 'bxCode', label: 'Mã' , required: true}, { name: 'Name', label: 'Tên' , required: true}, { name: 'EnglishName', label: 'Tên tiếng Anh' , required: true}, { name: 'bxbl', label: 'Tỷ lệ', type: 'number', step: 'any' , required: true}],
           columns: [{ key: 'bxCode', label: 'Mã' }], submitLabel: 'Thêm', confirm: 'Thêm bảo hiểm thương mại?' },
         { title: 'Hồ sơ bảo hiểm thương mại', action: 'CommercialInsuranceFiling_SelectList', autoLoad: true,
-          fields: [{ name: 'keyword', label: 'Từ khóa (tên/mã BN/mã BH)'}],
-          columns: [{ key: 'patId', label: 'Mã BN' }, { key: 'xm', label: 'Họ tên' }, { key: 'bxCode', label: 'Mã BH' }, { key: 'bxName', label: 'Tên BH' }, { key: 'ksrq', label: 'Từ ngày' }, { key: 'jsrq', label: 'Đến ngày' }], rowAction: { label: 'Xóa hồ sơ', action: 'CommercialInsuranceFiling_DeleteForm', paramKey: 'id', rowKey: 'id', confirm: 'Xóa hồ sơ này?' } },
+          fields: [{ name: 'keyword', label: 'Từ khóa (tên/mã bệnh nhân/mã bảo hiểm)'}],
+          columns: [{ key: 'patId', label: 'Mã bệnh nhân' }, { key: 'xm', label: 'Họ tên' }, { key: 'bxCode', label: 'Mã BH' }, { key: 'bxName', label: 'Tên BH' }, { key: 'ksrq', label: 'Từ ngày' }, { key: 'jsrq', label: 'Đến ngày' }], rowAction: { label: 'Xóa hồ sơ', action: 'CommercialInsuranceFiling_DeleteForm', paramKey: 'id', rowKey: 'id', confirm: 'Xóa hồ sơ này?' } },
         { title: 'Đăng ký hồ sơ', action: 'CommercialInsuranceFiling_SubmitForm',
-          fields: [{ name: 'patId', label: 'Mã BN (patId)' , required: true}, { name: 'bxCode', label: 'Mã BH (bxCode)' , required: true}, { name: 'ksrq', label: 'Từ ngày', type: 'date' , required: true}, { name: 'jsrq', label: 'Đến ngày', type: 'date' , required: true}, { name: 'blh', label: 'Mã hồ sơ', required: true }, { name: 'zcs', label: 'Tổng lần', type: 'number', required: true }, { name: 'sycs', label: 'Đã dùng', type: 'number', required: true }],
-          columns: [{ key: 'patId', label: 'Mã BN' }], submitLabel: 'Đăng ký', confirm: 'Đăng ký hồ sơ bảo hiểm?' },
+          fields: [{ name: 'patId', label: 'Mã bệnh nhân' , required: true}, { name: 'bxCode', label: 'Mã BH' , required: true}, { name: 'ksrq', label: 'Từ ngày', type: 'date' , required: true}, { name: 'jsrq', label: 'Đến ngày', type: 'date' , required: true}, { name: 'blh', label: 'Mã hồ sơ', required: true }, { name: 'zcs', label: 'Tổng lần', type: 'number', required: true }, { name: 'sycs', label: 'Đã dùng', type: 'number', required: true }],
+          columns: [{ key: 'patId', label: 'Mã bệnh nhân' }], submitLabel: 'Đăng ký', confirm: 'Đăng ký hồ sơ bảo hiểm?' },
       ]} />
     </Shell>
   );
