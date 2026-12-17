@@ -7,6 +7,6 @@ const read = (rel: string) => readFileSync(join(process.cwd(), rel), 'utf8');
 
 describe('dot-230 trường ngày/giờ', () => {
   it('config ngày/giờ đã sửa', () => {
-    expect(read("src/components/EmrNursingViews145.tsx")).toContain("<Field label=\"Gi\u1edd (sj)\" type=\"time\"");
+    expect(read("src/components/EmrNursingViews145.tsx")).toContain("<Field label=\"Gi\u1edd\" type=\"time\"");
   });
 });

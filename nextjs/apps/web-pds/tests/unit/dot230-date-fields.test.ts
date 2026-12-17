@@ -7,6 +7,6 @@ const read = (rel: string) => readFileSync(join(process.cwd(), rel), 'utf8');
 
 describe('dot-230 trường ngày/giờ', () => {
   it('config ngày/giờ đã sửa', () => {
-    expect(read("src/app/duyet-gia/page.tsx")).toContain("name: 'zxsj', label: 'Th\u1eddi gian hi\u1ec7u l\u1ef1c (zxsj)', type: 'date', required: true, defaultValue: tomorrow");
+    expect(read("src/app/duyet-gia/page.tsx")).toContain("name: 'zxsj', label: 'Th\u1eddi gian hi\u1ec7u l\u1ef1c', type: 'date', required: true, defaultValue: tomorrow");
   });
 });

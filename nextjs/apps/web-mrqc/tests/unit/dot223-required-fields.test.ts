@@ -7,7 +7,7 @@ const read = (rel: string) => readFileSync(join(process.cwd(), rel), 'utf8');
 
 describe('dot-223 trường bắt buộc MRQC', () => {
   it('tin QC/hạng mục có required gốc', () => {
-    expect(read('src/components/TinNhanClient.tsx')).toContain("name: 'fknr', label: 'Nội dung phản hồi (fknr)', required: true");
+    expect(read('src/components/TinNhanClient.tsx')).toContain("name: 'fknr', label: 'Nội dung phản hồi', required: true, type: 'textarea'");
     expect(read('src/components/HangMucClient.tsx')).toContain('required value={form.Bllmbmc}');
   });
 });
