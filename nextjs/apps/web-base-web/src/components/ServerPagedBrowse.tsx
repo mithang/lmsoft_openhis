@@ -217,7 +217,7 @@ export function ServerPagedBrowse({
                     return code === '—' ? (
                       '—'
                     ) : (
-                      <Link
+                      <Link prefetch={false}
                         href={`${detailHrefPrefix}${encodeURIComponent(code)}`}
                         className="font-medium text-teal-700 underline hover:text-teal-900"
                       >

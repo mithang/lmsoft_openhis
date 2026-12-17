@@ -155,7 +155,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
           <ul className="grid gap-3 md:grid-cols-2">
             {herpModules.map((m) => (
               <li key={m.href} className="rounded-md border border-slate-200 p-3">
-                <Link href={m.href} className="font-semibold text-teal-700 underline">{m.name}</Link>
+                <Link prefetch={false} href={m.href} className="font-semibold text-teal-700 underline">{m.name}</Link>
                 <p className="mt-1 text-sm text-slate-600">{m.desc}</p>
                 <p className="mt-1 text-xs font-semibold text-slate-500">{m.status}</p>
               </li>

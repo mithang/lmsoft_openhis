@@ -154,7 +154,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
               <ul className="mt-2 flex flex-col gap-1">
                 {g.items.map((it) => (
                   <li key={it.href} className="min-w-0">
-                    <Link href={it.href} className="break-words text-sm text-teal-800 underline hover:text-teal-900">
+                    <Link prefetch={false} href={it.href} className="break-words text-sm text-teal-800 underline hover:text-teal-900">
                       {it.label}
                     </Link>
                   </li>
@@ -164,13 +164,13 @@ export default async function DashboardPage({ searchParams }: PageProps) {
           ))}
         </div>
         <p className="mt-3 text-sm text-slate-600">
-          Đủ 59 trang theo inventory: <Link href="/to-chuc" className="text-teal-800 underline">tổ chức</Link>,{' '}
-          <Link href="/tu-dien" className="text-teal-800 underline">từ điển</Link>,{' '}
-          <Link href="/du-lieu-co-ban/thuoc" className="text-teal-800 underline">danh mục thuốc</Link>,{' '}
-          <Link href="/thanh-toan/hang-muc-phi" className="text-teal-800 underline">thanh toán</Link>,{' '}
-          <Link href="/phuc-hoi/hang-muc-phi" className="text-teal-800 underline">phục hồi</Link>,{' '}
-          <Link href="/san-pham/loai-san-pham" className="text-teal-800 underline">sản phẩm</Link> và{' '}
-          <Link href="/he-thong/cau-hinh-toan-cuc" className="text-teal-800 underline">hệ thống</Link>.
+          Đủ 59 trang theo inventory: <Link prefetch={false} href="/to-chuc" className="text-teal-800 underline">tổ chức</Link>,{' '}
+          <Link prefetch={false} href="/tu-dien" className="text-teal-800 underline">từ điển</Link>,{' '}
+          <Link prefetch={false} href="/du-lieu-co-ban/thuoc" className="text-teal-800 underline">danh mục thuốc</Link>,{' '}
+          <Link prefetch={false} href="/thanh-toan/hang-muc-phi" className="text-teal-800 underline">thanh toán</Link>,{' '}
+          <Link prefetch={false} href="/phuc-hoi/hang-muc-phi" className="text-teal-800 underline">phục hồi</Link>,{' '}
+          <Link prefetch={false} href="/san-pham/loai-san-pham" className="text-teal-800 underline">sản phẩm</Link> và{' '}
+          <Link prefetch={false} href="/he-thong/cau-hinh-toan-cuc" className="text-teal-800 underline">hệ thống</Link>.
         </p>
       </section>
 
@@ -248,7 +248,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
               {page > 1 ? (
                 <>
                   {' '}
-                  <Link href={`/?q=${encodeURIComponent(q)}&page=${page - 1}`} className="text-teal-800 underline">
+                  <Link prefetch={false} href={`/?q=${encodeURIComponent(q)}&page=${page - 1}`} className="text-teal-800 underline">
                     Trang trước
                   </Link>
                 </>
@@ -256,7 +256,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
               {page < totalPages ? (
                 <>
                   {' '}
-                  <Link href={`/?q=${encodeURIComponent(q)}&page=${page + 1}`} className="text-teal-800 underline">
+                  <Link prefetch={false} href={`/?q=${encodeURIComponent(q)}&page=${page + 1}`} className="text-teal-800 underline">
                     Trang sau
                   </Link>
                 </>

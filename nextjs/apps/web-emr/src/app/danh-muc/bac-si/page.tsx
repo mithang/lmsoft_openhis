@@ -17,7 +17,7 @@ export default async function BlysPage() {
       <h1 className="text-2xl font-bold text-slate-900">Bác sĩ</h1>
       <p className="mt-1 text-sm text-slate-600">
         Danh mục bác sĩ theo chức vụ, dữ liệu thật, chỉ đọc. Quay lại{' '}
-        <Link href="/danh-muc" className="font-medium text-teal-800 underline">
+        <Link prefetch={false} href="/danh-muc" className="font-medium text-teal-800 underline">
           Danh mục dùng chung
         </Link>
         .

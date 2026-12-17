@@ -23,7 +23,7 @@ export default async function StaffPage() {
       <p className="mt-1 text-sm text-slate-600">
         Nhân viên theo chức vụ (dữ liệu thật, chỉ đọc) — bác sĩ, điều dưỡng. Danh mục bác sĩ cùng
         nguồn xem ở{' '}
-        <Link href="/danh-muc/bac-si" className="font-medium text-teal-800 underline">
+        <Link prefetch={false} href="/danh-muc/bac-si" className="font-medium text-teal-800 underline">
           Danh mục bác sĩ
         </Link>
         .

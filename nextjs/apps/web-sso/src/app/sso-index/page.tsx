@@ -57,13 +57,13 @@ export default async function SsoIndexPage() {
         menu thật theo vai trò và ứng dụng đã đăng ký để đối chiếu route gốc.
       </p>
       <div className="mt-4 flex flex-wrap gap-2">
-        <Link href="/" className="inline-flex min-h-[44px] items-center justify-center rounded-md bg-teal-700 px-4 py-2 text-sm font-medium text-white hover:bg-teal-800">
+        <Link prefetch={false} href="/" className="inline-flex min-h-[44px] items-center justify-center rounded-md bg-teal-700 px-4 py-2 text-sm font-medium text-white hover:bg-teal-800">
           Về cổng ứng dụng
         </Link>
-        <Link href="/quan-tri/menu" className="inline-flex min-h-[44px] items-center justify-center rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-800 hover:bg-slate-100">
+        <Link prefetch={false} href="/quan-tri/menu" className="inline-flex min-h-[44px] items-center justify-center rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-800 hover:bg-slate-100">
           Quản trị menu
         </Link>
-        <Link href="/quan-tri/ung-dung" className="inline-flex min-h-[44px] items-center justify-center rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-800 hover:bg-slate-100">
+        <Link prefetch={false} href="/quan-tri/ung-dung" className="inline-flex min-h-[44px] items-center justify-center rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-800 hover:bg-slate-100">
           Quản trị ứng dụng
         </Link>
       </div>

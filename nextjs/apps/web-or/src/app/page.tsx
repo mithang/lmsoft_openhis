@@ -163,7 +163,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
             {orModules.map((m) => (
               <li key={m.href} className="flex flex-wrap items-start justify-between gap-2 py-3">
                 <div>
-                  <Link href={m.href} className="font-medium text-teal-800 underline hover:text-teal-900">
+                  <Link prefetch={false} href={m.href} className="font-medium text-teal-800 underline hover:text-teal-900">
                     {m.name}
                   </Link>
                   <p className="text-sm text-slate-600">{m.desc}</p>
@@ -186,7 +186,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
                 <ErrorState title="Không tải được đăng ký mổ hôm nay" description={patRes.status === 'rejected' ? String(patRes.reason) : 'Không rõ lỗi'} />
               )}
               <p className="mt-1 text-sm">
-                <Link href="/lich-mo" className="font-semibold text-teal-700 hover:underline">Mở Đơn xin mổ / Lịch mổ</Link>
+                <Link prefetch={false} href="/lich-mo" className="font-semibold text-teal-700 hover:underline">Mở Đơn xin mổ / Lịch mổ</Link>
               </p>
             </div>
             <div>
@@ -197,7 +197,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
                 <ErrorState title="Không tải được lịch sắp xếp" description={arrangeRes.status === 'rejected' ? String(arrangeRes.reason) : 'Không rõ lỗi'} />
               )}
               <p className="mt-1 text-sm">
-                <Link href="/sap-xep" className="font-semibold text-teal-700 hover:underline">Mở Sắp xếp ca mổ</Link>
+                <Link prefetch={false} href="/sap-xep" className="font-semibold text-teal-700 hover:underline">Mở Sắp xếp ca mổ</Link>
               </p>
             </div>
           </div>
@@ -291,12 +291,12 @@ export default async function DashboardPage({ searchParams }: PageProps) {
                 </span>
                 <span className="flex gap-2">
                   {page > 1 ? (
-                    <Link href={`/?q=${encodeURIComponent(q)}&page=${page - 1}${yplx ? `&yplx=${yplx}` : ''}`} className="rounded-md border border-slate-300 px-3 py-2 hover:bg-slate-100">
+                    <Link prefetch={false} href={`/?q=${encodeURIComponent(q)}&page=${page - 1}${yplx ? `&yplx=${yplx}` : ''}`} className="rounded-md border border-slate-300 px-3 py-2 hover:bg-slate-100">
                       Trước
                     </Link>
                   ) : null}
                   {page < totalPages ? (
-                    <Link href={`/?q=${encodeURIComponent(q)}&page=${page + 1}${yplx ? `&yplx=${yplx}` : ''}`} className="rounded-md border border-slate-300 px-3 py-2 hover:bg-slate-100">
+                    <Link prefetch={false} href={`/?q=${encodeURIComponent(q)}&page=${page + 1}${yplx ? `&yplx=${yplx}` : ''}`} className="rounded-md border border-slate-300 px-3 py-2 hover:bg-slate-100">
                       Sau
                     </Link>
                   ) : null}

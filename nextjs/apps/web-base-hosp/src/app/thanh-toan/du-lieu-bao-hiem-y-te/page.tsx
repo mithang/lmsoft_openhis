@@ -25,7 +25,7 @@ export default async function Page() {
         <p className="text-sm text-slate-700">
           Danh mục bảo hiểm y tế thật (đọc/ghi đúng action gốc GzybBaseInfo) ở trang:
         </p>
-        <Link
+        <Link prefetch={false}
           href="/thanh-toan/co-so-bao-hiem-y-te"
           className="mt-2 inline-block font-semibold text-teal-700 underline"
         >

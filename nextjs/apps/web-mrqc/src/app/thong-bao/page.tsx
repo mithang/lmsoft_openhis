@@ -25,7 +25,7 @@ export default async function MessageBoxPage() {
         Tin kiểm soát chất lượng đã gửi theo trạng thái và khoảng ngày — dữ liệu thật từ
         WebAPI.Manage (cổng 8016, MsgQueue/NoticeQuery) qua app-token AuthCenter. Tin chưa đọc /
         chờ xử lý:{' '}
-        <Link className="underline" href="/thong-bao-chua-doc">
+        <Link prefetch={false} className="underline" href="/thong-bao-chua-doc">
           Thông báo chưa đọc
         </Link>
         .

@@ -30,7 +30,7 @@ export default async function BaoCaoPage() {
       <ul className="mt-4 grid gap-3 md:grid-cols-2">
         {REPORT_PAGES.map((r) => (
           <li key={r.href} className="rounded-md border border-slate-200 bg-white p-4">
-            <Link href={r.href} className="font-semibold text-teal-700 underline">
+            <Link prefetch={false} href={r.href} className="font-semibold text-teal-700 underline">
               {r.name}
             </Link>
             <p className="mt-1 text-sm text-slate-600">{r.desc}</p>

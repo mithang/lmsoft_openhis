@@ -103,7 +103,7 @@ export function PatientsView() {
             rows={rows.map((r) => [
               cellText(r.Zyh), cellText(r.Xm), sexLabel(r.Sex as string), cellText(r.Age),
               cellText(r.DeptName), cellText(r.BedName), cellText(r.Ryrq), cellText(r.Cyrq), cellText(r.Fylb),
-              <Link key="l" className="text-blue-700 underline" href={`/benh-an/thong-tin?zyh=${encodeURIComponent(String(r.Zyh ?? ''))}`}>Bệnh án</Link>,
+              <Link prefetch={false} key="l" className="text-blue-700 underline" href={`/benh-an/thong-tin?zyh=${encodeURIComponent(String(r.Zyh ?? ''))}`}>Bệnh án</Link>,
             ])} />
         </>
       )}
@@ -140,10 +140,10 @@ export function PatientDetailView({ initialZyh }: { initialZyh: string }) {
             ))}
           </dl>
           <p className="mt-3 flex flex-wrap gap-3 text-sm">
-            <Link className="text-blue-700 underline" href={`/benh-an/chan-doan?zyh=${applied}`}>Chẩn đoán</Link>
-            <Link className="text-blue-700 underline" href={`/benh-an/cay-benh-an?zyh=${applied}`}>Cây bệnh án</Link>
-            <Link className="text-blue-700 underline" href={`/benh-an/trang-bia?zyh=${applied}`}>Trang bìa</Link>
-            <Link className="text-blue-700 underline" href={`/xem-y-lenh?zyh=${applied}`}>Y lệnh</Link>
+            <Link prefetch={false} className="text-blue-700 underline" href={`/benh-an/chan-doan?zyh=${applied}`}>Chẩn đoán</Link>
+            <Link prefetch={false} className="text-blue-700 underline" href={`/benh-an/cay-benh-an?zyh=${applied}`}>Cây bệnh án</Link>
+            <Link prefetch={false} className="text-blue-700 underline" href={`/benh-an/trang-bia?zyh=${applied}`}>Trang bìa</Link>
+            <Link prefetch={false} className="text-blue-700 underline" href={`/xem-y-lenh?zyh=${applied}`}>Y lệnh</Link>
           </p>
         </>
       )}

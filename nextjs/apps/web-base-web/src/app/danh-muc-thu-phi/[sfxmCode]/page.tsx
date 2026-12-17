@@ -26,7 +26,7 @@ export default async function ChargeItemDetailPage({
 
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
-      <Link href="/danh-muc-thu-phi" className="text-sm font-medium text-teal-700 underline hover:text-teal-900">
+      <Link prefetch={false} href="/danh-muc-thu-phi" className="text-sm font-medium text-teal-700 underline hover:text-teal-900">
         ← Về danh mục thu phí
       </Link>
       <h1 className="mt-2 text-2xl font-bold text-slate-900" data-testid="charge-item-detail-title">

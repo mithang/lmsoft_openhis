@@ -221,7 +221,7 @@ export function ChargeItemSearch() {
                         {mzzybzLabelClient(row.mzzybz)}
                       </td>
                       <td className="whitespace-nowrap px-4 py-3 text-right">
-                        <Link
+                        <Link prefetch={false}
                           href={`/du-lieu-co-ban/danh-muc-thu-phi/${encodeURIComponent(String(row.sfxmCode ?? ''))}`}
                           className="font-medium text-teal-700 hover:underline"
                           data-testid="charge-item-search-detail-link"

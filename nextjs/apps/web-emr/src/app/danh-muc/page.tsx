@@ -17,11 +17,11 @@ export default async function CommonPage() {
       <p className="mt-1 text-sm text-slate-600">
         Danh mục nền của EMR: khoa, khu bệnh, dân tộc, quốc tịch, chức vụ, bác sĩ, loại bệnh án, chẩn đoán,
         phẫu thuật — dữ liệu thật, chỉ đọc. Trang riêng:{' '}
-        <Link href="/danh-muc/bac-si" className="font-medium text-teal-800 underline">
+        <Link prefetch={false} href="/danh-muc/bac-si" className="font-medium text-teal-800 underline">
           Bác sĩ
         </Link>{' '}
         ·{' '}
-        <Link href="/danh-muc/loai-benh-an" className="font-medium text-teal-800 underline">
+        <Link prefetch={false} href="/danh-muc/loai-benh-an" className="font-medium text-teal-800 underline">
           Loại bệnh án
         </Link>
         .

@@ -17,7 +17,7 @@ export default async function RecordTypePage() {
       <h1 className="text-2xl font-bold text-slate-900">Loại bệnh án</h1>
       <p className="mt-1 text-sm text-slate-600">
         Cây loại văn bản bệnh án, dữ liệu thật, chỉ đọc — thêm/sửa chưa mở. Quay lại{' '}
-        <Link href="/danh-muc" className="font-medium text-teal-800 underline">
+        <Link prefetch={false} href="/danh-muc" className="font-medium text-teal-800 underline">
           Danh mục dùng chung
         </Link>
         .

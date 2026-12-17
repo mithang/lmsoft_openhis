@@ -164,7 +164,7 @@ export function PatientSearch() {
                 label: 'Gửi tin QC',
               },
             ].map((l) => (
-              <Link
+              <Link prefetch={false}
                 key={l.href}
                 href={l.href}
                 className="inline-flex min-h-[44px] items-center rounded-md border border-slate-300 px-3 text-sm font-medium text-slate-800"

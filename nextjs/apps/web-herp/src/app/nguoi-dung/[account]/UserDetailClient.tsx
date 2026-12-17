@@ -66,7 +66,7 @@ export function UserDetailClient({ account }: { account: string }) {
       <div data-testid="nguoi-dung-detail-error">
         <ErrorState title="Không tải được hồ sơ người dùng" description={loadError} />
         <p className="mt-4">
-          <Link href="/nguoi-dung" className="text-sm font-medium text-teal-800 underline hover:text-teal-900">
+          <Link prefetch={false} href="/nguoi-dung" className="text-sm font-medium text-teal-800 underline hover:text-teal-900">
             ← Quay lại danh sách người dùng
           </Link>
         </p>
@@ -127,7 +127,7 @@ export function UserDetailClient({ account }: { account: string }) {
         Nguồn: BFF GET /api/nguoi-dung/{account} (BaseAPI POST api/sysuser/GetSysUserPage).
       </p>
       <p className="mt-4">
-        <Link
+        <Link prefetch={false}
           href="/nguoi-dung"
           className="inline-flex min-h-[44px] items-center justify-center rounded-md border border-slate-300 px-4 text-sm font-medium text-slate-800 hover:bg-slate-100"
         >

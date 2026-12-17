@@ -213,9 +213,9 @@ export default async function DashboardPage({ searchParams }: PageProps) {
                 {totalPages > 1 ? (
                   <span>
                     {' '}
-                    <Link href={`/?q=${encodeURIComponent(q)}&page=${Math.max(1, page - 1)}${yplx ? `&yplx=${yplx}` : ''}`} className="text-teal-800 underline">Trang trước</Link>
+                    <Link prefetch={false} href={`/?q=${encodeURIComponent(q)}&page=${Math.max(1, page - 1)}${yplx ? `&yplx=${yplx}` : ''}`} className="text-teal-800 underline">Trang trước</Link>
                     {' · '}
-                    <Link href={`/?q=${encodeURIComponent(q)}&page=${Math.min(totalPages, page + 1)}${yplx ? `&yplx=${yplx}` : ''}`} className="text-teal-800 underline">Trang sau</Link>
+                    <Link prefetch={false} href={`/?q=${encodeURIComponent(q)}&page=${Math.min(totalPages, page + 1)}${yplx ? `&yplx=${yplx}` : ''}`} className="text-teal-800 underline">Trang sau</Link>
                   </span>
                 ) : null}
               </p>
