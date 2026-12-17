@@ -69,6 +69,34 @@ export async function getOrToken(): Promise<string> {
   return token;
 }
 
+
+/** Trường identity/envelope client không được khai (dot-244: đệ quy + không phân biệt hoa/thường). */
+const PARITY_IDENTITY_KEYS = new Set([
+  'appid', 'token', 'tokentype', 'timestamp',
+  'organizeid', 'toporganizeid', 'usercode', 'rygh', 'creatorcode', 'lastmodifiercode',
+]);
+
+export function sanitizeParityParams(
+  params: Record<string, unknown>,
+): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(params)) {
+    if (PARITY_IDENTITY_KEYS.has(k.toLowerCase())) continue;
+    if (Array.isArray(v)) {
+      out[k] = v.map((item) =>
+        item && typeof item === 'object' && !Array.isArray(item)
+          ? sanitizeParityParams(item as Record<string, unknown>)
+          : item,
+      );
+    } else if (v && typeof v === 'object') {
+      out[k] = sanitizeParityParams(v as Record<string, unknown>);
+    } else {
+      out[k] = v;
+    }
+  }
+  return out;
+}
+
 /** Envelope body chuẩn OR.API cho endpoint parity. */
 export function parityEnvelope(
   operator: ParityOperator,
@@ -83,7 +111,7 @@ export function parityEnvelope(
     TopOrganizeId: operator.topOrganizeId || operator.organizeId || DEMO_ORGANIZE_ID,
     UserCode: operator.userCode || '',
     rygh: operator.userCode || '',
-    ...extra,
+    ...sanitizeParityParams(extra),
   };
 }
 
