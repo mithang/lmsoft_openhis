@@ -10,7 +10,7 @@ export default async function Page() {
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Kho dược / Bộ phận nhà thuốc</h1>
-      <p className="mt-1 text-sm text-slate-600">Sách đầy đủ bộ phận nhà thuốc/kho dược — dữ liệu thật từ PDS.API, thêm/sửa đúng logic gốc. cứu theo thuốc vẫn ở trang cứu bộ phận nhà thuốc.</p>
+      <p className="mt-1 text-sm text-slate-600">Sách đầy đủ bộ phận nhà thuốc/kho dược — dữ liệu thật từ API gốc, thêm/sửa đúng quy tắc xử lý gốc. cứu theo thuốc vẫn ở trang cứu bộ phận nhà thuốc.</p>
       <ParityPanel config={{ 
         listEndpoint: '/api/PharmacyDepartment/GetGridJson', paged: true,
         columns: [
@@ -26,7 +26,7 @@ export default async function Page() {
           { name: 'yfbmCode', label: 'Mã bộ phận', required: true },
           { name: 'yfbmmc', label: 'Tên bộ phận', required: true },
           { name: 'ksCode', label: 'Mã khoa', required: true },
-          { name: 'py', label: 'Chữ đầu pinyin', required: true },
+          { name: 'py', label: 'Chữ đầu mã vần', required: true },
           { name: 'mzzybz', label: 'Loại phát', type: 'select', required: true, options: [
             { value: '0', label: 'Không phát thuốc' }, { value: '1', label: 'Thuốc ngoại trú' },
             { value: '2', label: 'Thuốc nội trú' }, { value: '3', label: 'Dùng chung ngoại trú/nội trú' }] },

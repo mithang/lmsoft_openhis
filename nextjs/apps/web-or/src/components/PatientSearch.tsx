@@ -27,7 +27,7 @@ export function PatientSearch() {
       const json = (await res.json()) as { ok: boolean; error?: string; detail?: string; endpoint?: string; unlock?: string };
       setResult(json);
     } catch {
-      setResult({ ok: false, error: 'Không kết nối được máy chủ BFF, vui lòng thử lại' });
+      setResult({ ok: false, error: 'Không kết nối được máy chủ, vui lòng thử lại' });
     } finally {
       setLoading(false);
     }
@@ -107,7 +107,7 @@ export function PatientSearch() {
             ]}
             rows={[]}
             emptyTitle="Chưa có bệnh nhân để hiển thị"
-            emptyDescription="Nhập điều kiện lọc rồi bấm “Tìm bệnh nhân mổ”. Danh sách thật chỉ tải được khi OR.API mở khóa (BLOCKED-NO-API) — hiện chưa có dòng dữ liệu nào, không phải do bạn lọc sai."
+            emptyDescription="Nhập điều kiện lọc rồi bấm “Tìm bệnh nhân mổ”. Danh sách thật chỉ tải được khi API gốc mở khóa — hiện chưa có dòng dữ liệu nào, không phải do bạn lọc sai."
           />
         ) : null}
       </div>

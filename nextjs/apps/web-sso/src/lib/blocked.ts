@@ -24,42 +24,42 @@ export const BLOCKED_INTEGRATIONS: BlockedIntegration[] = [
     name: 'Menu theo vai trò',
     endpoint: 'Dữ liệu thật qua API',
     kind: 'BLOCKED-JWT',
-    unlock: 'Đã nối JWT dịch vụ His.NextJS qua AuthCenter; nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.',
+    unlock: 'Đã nối mã truy cập dịch vụ; nếu vẫn lỗi, kiểm tra hệ thống xác thực.',
   },
   {
     id: 'orgs',
     name: 'Tổ chức',
     endpoint: 'Dữ liệu thật qua API',
     kind: 'BLOCKED-JWT',
-    unlock: 'Đã nối JWT dịch vụ His.NextJS qua AuthCenter; nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.',
+    unlock: 'Đã nối mã truy cập dịch vụ; nếu vẫn lỗi, kiểm tra hệ thống xác thực.',
   },
   {
     id: 'departments',
     name: 'Khoa / Phòng',
     endpoint: 'Dữ liệu thật qua API',
     kind: 'BLOCKED-JWT',
-    unlock: 'Đã nối JWT dịch vụ His.NextJS qua AuthCenter; nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.',
+    unlock: 'Đã nối mã truy cập dịch vụ; nếu vẫn lỗi, kiểm tra hệ thống xác thực.',
   },
   {
     id: 'users',
     name: 'Người dùng',
     endpoint: 'Dữ liệu thật qua API',
     kind: 'BLOCKED-JWT',
-    unlock: 'Đã nối JWT dịch vụ His.NextJS qua AuthCenter; nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.',
+    unlock: 'Đã nối mã truy cập dịch vụ; nếu vẫn lỗi, kiểm tra hệ thống xác thực.',
   },
   {
     id: 'user-info',
     name: 'Thông tin người dùng (vai trò/khoa)',
     endpoint: 'Dữ liệu gốc của cổng tương ứng',
     kind: 'BLOCKED-JWT',
-    unlock: 'Đã nối JWT dịch vụ His.NextJS qua AuthCenter; nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.',
+    unlock: 'Đã nối mã truy cập dịch vụ; nếu vẫn lỗi, kiểm tra hệ thống xác thực.',
   },
   {
     id: 'sso-adopt',
-    name: 'Nhận phiên SSO .NET về portal Next.js',
+    name: 'Nhận phiên SSO gốc về cổng mới',
     endpoint: 'Dữ liệu gốc của cổng tương ứng',
     kind: 'BLOCKED-JWT',
-    unlock: 'UALogin adopt đã chạy thật 11/11 cổng. Mục này giữ để ghi lịch sử chặn cũ.',
+    unlock: 'Đăng nhập một lần đã chạy thật 11/11 cổng. Mục này giữ để ghi lịch sử chặn cũ.',
   },
   {
     id: 'shortcut-menu',
@@ -73,49 +73,49 @@ export const BLOCKED_INTEGRATIONS: BlockedIntegration[] = [
     name: 'Thống kê theo vai trò (thu ngân / bác sĩ / điều dưỡng)',
     endpoint: 'Dữ liệu gốc của cổng tương ứng',
     kind: 'BLOCKED-NO-API',
-    unlock: 'Dữ liệu nằm trong DB qua dịch vụ nghiệp vụ của SSO Web .NET 5208, không có API cho BFF.',
+    unlock: 'Dữ liệu nằm trong cơ sở dữ liệu qua dịch vụ nghiệp vụ của hệ thống SSO Web gốc, chưa có API cho cổng mới.',
   },
   {
     id: 'roles',
     name: 'Vai trò hệ thống',
     endpoint: 'Dữ liệu gốc của cổng tương ứng',
     kind: 'BLOCKED-NO-API',
-    unlock: 'Dữ liệu nằm trong DB qua dịch vụ nghiệp vụ của SSO Web .NET 5208, không có API cho BFF. Cần thêm API hoặc giữ ở bản .NET.',
+    unlock: 'Dữ liệu nằm trong cơ sở dữ liệu qua dịch vụ nghiệp vụ của hệ thống SSO Web gốc, chưa có API cho cổng mới. Cần thêm API hoặc giữ ở hệ thống gốc.',
   },
   {
     id: 'sys-users',
     name: 'Người dùng quản trị (danh sách + vai trò)',
     endpoint: 'Dữ liệu gốc của cổng tương ứng',
     kind: 'BLOCKED-NO-API',
-    unlock: 'Dữ liệu nằm trong DB qua dịch vụ nghiệp vụ của SSO Web .NET 5208, không có API cho BFF.',
+    unlock: 'Dữ liệu nằm trong cơ sở dữ liệu qua dịch vụ nghiệp vụ của hệ thống SSO Web gốc, chưa có API cho cổng mới.',
   },
   {
     id: 'notices',
     name: 'Thông báo hệ thống',
     endpoint: 'Dữ liệu gốc của cổng tương ứng',
     kind: 'BLOCKED-NO-API',
-    unlock: 'Dữ liệu nằm trong DB qua dịch vụ nghiệp vụ của SSO Web .NET 5208, không có API cho BFF.',
+    unlock: 'Dữ liệu nằm trong cơ sở dữ liệu qua dịch vụ nghiệp vụ của hệ thống SSO Web gốc, chưa có API cho cổng mới.',
   },
   {
     id: 'clients-data',
-    name: 'Dữ liệu dùng chung client (nhóm lớn, nhân sự theo nhiệm vụ, mã lỗi)',
+    name: 'Dữ liệu dùng chung phía trình duyệt (nhóm lớn, nhân sự theo nhiệm vụ, mã lỗi)',
     endpoint: 'Dữ liệu gốc của cổng tương ứng',
     kind: 'BLOCKED-NO-API',
-    unlock: 'Dữ liệu nằm trong DB qua dịch vụ nghiệp vụ của SSO Web .NET 5208; một phần có API BaseAPI tương ứng nhưng đều cần JWT. Cần JWT + thêm API.',
+    unlock: 'Dữ liệu nằm trong cơ sở dữ liệu qua dịch vụ nghiệp vụ của hệ thống SSO Web gốc; một phần có API BaseAPI tương ứng nhưng đều cần mã truy cập. Cần mã truy cập + thêm API.',
   },
   {
     id: 'sys-module',
     name: 'Quản trị menu hệ thống (cây menu, lưu/xóa, đồng bộ menu)',
     endpoint: 'Dữ liệu gốc của cổng tương ứng',
     kind: 'BLOCKED-NO-API',
-    unlock: 'Cần thêm API cho menu, hoặc giữ ở bản .NET. BaseAPI có API tương đương nhưng SSO Web không gọi chúng — nối 2 đường này cần thêm JWT.',
+    unlock: 'Cần thêm API cho menu, hoặc giữ ở hệ thống gốc. BaseAPI có API tương đương nhưng SSO Web không gọi chúng — nối 2 đường này cần thêm mã truy cập.',
   },
   {
     id: 'authcode',
     name: 'Mã xác minh đăng nhập',
-    endpoint: 'Login/GetAuthCode',
+    endpoint: 'Đăng nhập hệ thống gốc',
     kind: 'HARD-BAN',
-    unlock: 'Không mở được: captcha đang TẮT ở appsettings SSO và bản .NET trả 404 khi tắt; không bật lại captcha trong portal mới.',
+    unlock: 'Không mở được: mã xác thực đang TẮT ở cấu hình hệ thống SSO và hệ thống gốc trả 404 khi tắt; không bật lại mã xác thực trong cổng mới.',
   },
 ];
 
@@ -123,9 +123,9 @@ export const BLOCKED_INTEGRATIONS: BlockedIntegration[] = [
 export function blockKindLabel(kind: BlockKind): string {
   switch (kind) {
     case 'BLOCKED-JWT':
-      return 'Chưa kết nối được — kiểm tra JWT dịch vụ/AuthCenter';
+      return 'Chưa kết nối được — kiểm tra mã truy cập dịch vụ.';
     case 'BLOCKED-NO-API':
-      return 'Chưa có đường API — chờ thêm API hoặc giữ ở bản .NET';
+      return 'Chưa có đường API — chờ thêm API hoặc giữ ở hệ thống gốc';
     case 'HARD-BAN':
       return 'Không hỗ trợ trong phiên bản này';
   }
@@ -135,11 +135,11 @@ export function blockKindLabel(kind: BlockKind): string {
 export function blockKindExplainer(kind: BlockKind): string {
   switch (kind) {
     case 'BLOCKED-JWT':
-      return 'Dữ liệu này cần JWT BaseAPI token AuthCenter. JWT dịch vụ His.NextJS qua AuthCenter đã nối; nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_* — trang hiển thị trạng thái chặn thật thay vì số liệu giả.';
+      return 'Dữ liệu này cần mã truy cập dịch vụ. Mã truy cập dịch vụ đã nối; nếu vẫn lỗi, kiểm tra hệ thống xác thực — trang hiển thị trạng thái chặn thật thay vì số liệu giả.';
     case 'BLOCKED-NO-API':
-      return 'Dữ liệu nằm trong DB qua dịch vụ nghiệp vụ của SSO Web .NET 5208, không có API nào cho BFF gọi. BFF không ghi/đọc trực tiếp DB, nên trang hiển thị trạng thái chặn thật thay vì số liệu giả.';
+      return 'Dữ liệu nằm trong cơ sở dữ liệu qua dịch vụ nghiệp vụ của hệ thống SSO Web gốc, chưa có API nào cho cổng mới gọi. Cổng mới không ghi/đọc trực tiếp cơ sở dữ liệu, nên trang hiển thị trạng thái chặn thật thay vì số liệu giả.';
     case 'HARD-BAN':
-      return 'Chức năng này bản .NET gốc cũng không làm được (captcha đang tắt / giới hạn nhà cung cấp). Không giả vờ chạy được.';
+      return 'Chức năng này hệ thống gốc cũng không làm được (mã xác thực đang tắt / giới hạn nhà cung cấp). Không giả vờ chạy được.';
   }
 }
 

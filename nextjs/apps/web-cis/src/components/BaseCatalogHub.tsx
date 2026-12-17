@@ -51,7 +51,7 @@ export function BaseCatalogHub() {
             columns={active.columns}
             rowKeyFields={active.rowKeyFields}
             pageSize={active.pageSize}
-            source={`BaseAPI POST api/.../${active.endpoint} qua BFF GET /api/danh-muc/${active.slug} (app-token His.NextJS).`}
+            source={`BaseAPI POST api/.../${active.endpoint} qua máy chủ GET /api/danh-muc/${active.slug} (mã truy cập dịch vụ cổng mới).`}
           />
         </div>
       ) : null}

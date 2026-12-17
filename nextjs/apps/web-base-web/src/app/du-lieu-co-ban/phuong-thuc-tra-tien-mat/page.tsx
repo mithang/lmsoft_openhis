@@ -18,8 +18,7 @@ export default async function Page() {
       intro={
         <>
           Danh sách 3 phương thức trả tiền mặt (tiền mặt, thanh toán…) — dùng khi ghi nhận hình thức thanh
-          toán bằng tiền mặt. Dữ liệu thật qua BaseAPI{' '}
-          <code>Dữ liệu thật qua API</code>.
+          toán bằng tiền mặt. Dữ liệu thật từ hệ thống gốc.
         </>
       }
     >
@@ -35,9 +34,9 @@ export default async function Page() {
           { key: 'zhxz', header: 'Tính chất', mono: true },
         ]}
         rowKeyFields={['xjzffsbh']}
-        source="BaseAPI POST api/system/GetSysForCashPayList qua BFF GET /api/danh-muc/tra-tien-mat."
+        source="Dữ liệu thật từ hệ thống gốc."
       />
-      <BaseCrudClient config={{ title: "Quản trị mục từ điển (trả tiền mặt)", description: "Đọc/ghi thật qua API gốc trên HOSP.API, đúng thao tác gốc .NET Base. Phần đọc phía trên giữ nguyên.", listAction: 'ItemsData_GetGridJson', idField: 'Id', fields: [{ name: 'Name', label: 'Tên mục' , required: true}, { name: 'Code', label: 'Mã mục' , required: true}, { name: 'ItemId', label: 'Loại từ điển' }, { name: 'ParentId', label: 'Mục cha' }, { name: 'Description', label: 'Mô tả', type: 'textarea' }, { name: 'px', label: 'Thứ tự', type: 'number', step: '1' }, { name: 'zt', label: 'Trạng thái' }], formAction: 'ItemsData_GetFormJson', submitAction: 'ItemsData_SubmitForm' }} />
+      <BaseCrudClient config={{ title: "Quản trị mục từ điển (trả tiền mặt)", description: "Đọc/ghi thật qua API gốc, đúng thao tác của hệ thống Base gốc. Phần đọc phía trên giữ nguyên.", listAction: 'ItemsData_GetGridJson', idField: 'Id', fields: [{ name: 'Name', label: 'Tên mục' , required: true}, { name: 'Code', label: 'Mã mục' , required: true}, { name: 'ItemId', label: 'Loại từ điển' }, { name: 'ParentId', label: 'Mục cha' }, { name: 'Description', label: 'Mô tả', type: 'textarea' }, { name: 'px', label: 'Thứ tự', type: 'number', step: '1' }, { name: 'zt', label: 'Trạng thái' }], formAction: 'ItemsData_GetFormJson', submitAction: 'ItemsData_SubmitForm' }} />
     </CatalogPageShell>
   );
 }

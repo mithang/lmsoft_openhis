@@ -58,11 +58,11 @@ export default async function AboutPage() {
       <div className="mt-4 rounded-md border border-slate-200 bg-white p-4">
         <h2 className="text-lg font-semibold text-slate-900">Giới thiệu chung</h2>
         <p className="mt-2 text-sm text-slate-700">
-          Bệnh viện khám chữa bệnh ngoại trú và nội trú. Portal này là cổng kế toán
+          Bệnh viện khám chữa bệnh ngoại trú và nội trú. Cổng này là cổng kế toán
           viện phí của bệnh viện — đăng ký khám, thu ngân ngoại trú, ghi sổ nội trú,
           quyết toán ra viện, xác nhận phí, bảo hiểm, tải lên DRG và báo cáo viện phí.
         </p>
-        <h3 className="mt-4 font-semibold text-slate-900">Portal kế toán viện phí làm gì</h3>
+        <h3 className="mt-4 font-semibold text-slate-900">Cổng kế toán viện phí làm gì</h3>
         <ol className="mt-2 list-decimal space-y-1 pl-5 text-sm text-slate-700">
           <li>Đăng ký khám ngoại trú / đặt lịch hẹn (danh sách chờ khám thật qua Sett.API).</li>
           <li>Ngân ngoại trú: thu phí khám, phí điều trị; hoàn tiền; quyết toán ngày.</li>
@@ -73,7 +73,7 @@ export default async function AboutPage() {
         </ol>
         <p className="mt-3 text-sm text-slate-600">
           Tiền tệ hiển thị theo vi-VN (dấu &apos;,&apos; thập phân, dấu &apos;.&apos; phân cách hàng nghìn).
-          Dữ liệu nghiệp vụ đã nối thật qua Sett.API parity (đăng ký, thu ngân, nhập viện, tạm ứng,
+          Dữ liệu nghiệp vụ đã nối thật qua Sett.API (đăng ký, thu ngân, nhập viện, tạm ứng,
           quyết toán, báo cáo, danh mục); mục còn chặn (engine thanh toán, BHYT/DRG/JG, mẫu in)
           ghi rõ ở từng trang. Trang này chỉ mô tả chung, không chứa số liệu.
         </p>

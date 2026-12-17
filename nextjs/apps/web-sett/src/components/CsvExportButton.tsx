@@ -63,7 +63,7 @@ export function CsvExportButton({
       ) : null}
       {downloadedFile ? (
         <p className="mt-1 text-xs text-slate-600" role="status" data-testid={`${testId}-downloaded`}>
-          Đã tải file {downloadedFile} — mở bằng Excel để xem.
+          Đã tải tệp {downloadedFile} — mở bằng Excel để xem.
         </p>
       ) : null}
     </div>

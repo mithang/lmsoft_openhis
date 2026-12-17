@@ -27,7 +27,7 @@ describe('BlockedBanner', () => {
       </GluestackUIProvider>,
     );
     expect(screen.getByTestId('blocked-banner')).toBeTruthy();
-    expect(screen.getByText('Chưa có token cho app mobile — token web chỉ cấp qua máy chủ')).toBeTruthy();
+    expect(screen.getByText('Chưa có mã truy cập cho ứng dụng di động — mã truy cập web chỉ cấp qua máy chủ')).toBeTruthy();
     expect(screen.getByText('Danh sách hồ sơ chờ QC')).toBeTruthy();
     expect(screen.queryByText('POST api/system/GetMenuList')).toBeNull();
     expect(screen.getByText(/Mở khóa: Chờ quyết token mobile F-API-01/)).toBeTruthy();

@@ -28,7 +28,7 @@ export function StockSearch() {
       const json = (await res.json()) as { ok: boolean; error?: string; detail?: string; endpoint?: string; unlock?: string };
       setResult(json);
     } catch {
-      setResult({ ok: false, error: 'Không kết nối được máy chủ BFF, vui lòng thử lại' });
+      setResult({ ok: false, error: 'Không kết nối được máy chủ, vui lòng thử lại' });
     } finally {
       setLoading(false);
     }
@@ -105,7 +105,7 @@ export function StockSearch() {
             ]}
             rows={[]}
             emptyTitle="Chưa có vật tư để hiển thị"
-            emptyDescription="Nhập điều kiện lọc rồi bấm “Tìm tồn kho”. Danh sách thật chỉ tải được khi Herp Web mở khóa (BLOCKED-NO-API) — hiện chưa có dòng dữ liệu nào, không phải do bạn lọc sai."
+            emptyDescription="Nhập điều kiện lọc rồi bấm “Tìm tồn kho”. Danh sách thật chỉ tải được khi hệ thống Herp gốc mở khóa — hiện chưa có dòng dữ liệu nào, không phải do bạn lọc sai."
           />
         ) : null}
       </div>

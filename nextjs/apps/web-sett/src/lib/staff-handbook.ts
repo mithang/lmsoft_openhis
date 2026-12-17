@@ -63,7 +63,7 @@ export const REGISTRATION_STEPS: HandbookStep[] = [
   {
     title: 'Tra cứu hồ sơ bệnh nhân',
     detail:
-      'Tra cứu bệnh nhân trên cổng tra cứu (theo mã khám, mã thẻ hoặc mã pinyin — vd mã "AB" cho "A Binh") để xem bệnh nhân đã có hồ sơ chưa, tránh tạo trùng hồ sơ.',
+      'Tra cứu bệnh nhân trên cổng tra cứu (theo mã khám, mã thẻ hoặc mã mã vần — vd mã "AB" cho "A Binh") để xem bệnh nhân đã có hồ sơ chưa, tránh tạo trùng hồ sơ.',
   },
   {
     title: 'Đăng ký khám: chọn khoa, bác sĩ, ca khám',
@@ -73,7 +73,7 @@ export const REGISTRATION_STEPS: HandbookStep[] = [
   {
     title: 'Thu phí khám',
     detail:
-      'Thu phí khám theo đối tượng thanh toán của bệnh nhân (xem bảng mã mục 2: đối tượng "Tu chi tra" là tự chi trả). Ghi nhận đúng số tiền đã thu; phí khám của ca đang chờ xem được trên dashboard vận hành.',
+      'Thu phí khám theo đối tượng thanh toán của bệnh nhân (xem bảng mã mục 2: đối tượng "Tu chi tra" là tự chi trả). Ghi nhận đúng số tiền đã thu; phí khám của ca đang chờ xem được trên bảng điều khiển vận hành.',
   },
   {
     title: 'Phát số thứ tự',
@@ -144,7 +144,7 @@ export const STATUS_CODES: StatusCodeRow[] = [
   {
     field: 'brxzmc (đối tượng thanh toán)',
     rawValue: 'Tu chi tra',
-    meaning: 'Đối tượng thanh toán của ca đang chờ — demo chỉ có 1 nhóm này.',
+    meaning: 'Đối tượng thanh toán của ca đang chờ — mẫu chỉ có 1 nhóm này.',
     seen: true,
     untranslated: false,
     example: 'Ca chờ khám mzh 2410120860003 có brxzmc="Tu chi tra".',
@@ -195,19 +195,19 @@ export const STATUS_CODES: StatusCodeRow[] = [
 export const STATUS_CODES_UNSEEN: { field: string; note: string }[] = [
   {
     field: 'jiuzhenbz khác "1"',
-    note: 'Chưa có ví dụ — đã probe jiuzhenbz=2 và =0, đều trả 0 dòng.',
+    note: 'Chưa có ví dụ — đã kiểm tra trực tiếp jiuzhenbz=2 và =0, đều trả 0 dòng.',
   },
   {
     field: 'brxzmc khác "Tu chi tra"',
-    note: 'Chưa có ví dụ — demo chỉ có 1 đối tượng thanh toán.',
+    note: 'Chưa có ví dụ — mẫu chỉ có 1 đối tượng thanh toán.',
   },
   {
     field: 'zybz khác "3"',
-    note: 'Chưa có ví dụ — demo chỉ có 1 BN nội trú, đã xuất viện.',
+    note: 'Chưa có ví dụ — mẫu chỉ có 1 BN nội trú, đã xuất viện.',
   },
   {
     field: 'mjzbz khác "1"',
-    note: 'Chưa có ví dụ — demo chỉ có 1 loại khám ngoại trú.',
+    note: 'Chưa có ví dụ — mẫu chỉ có 1 loại khám ngoại trú.',
   },
 ];
 
@@ -248,7 +248,7 @@ export const TWO_IDENTIFIER_RULES: HandbookStep[] = [
   {
     title: 'Khóa màn hình mỗi khi rời máy',
     detail:
-      'Rời quầy dù chỉ một lúc cũng khóa màn hình (Windows + L) hoặc đăng xuất khỏi portal. Màn hình mở hồ sơ bệnh nhân bỏ trống là lộ thông tin sức khỏe — máy quầy là máy dùng chung nhiều ca.',
+      'Rời quầy dù chỉ một lúc cũng khóa màn hình (Windows + L) hoặc đăng xuất khỏi cổng. Màn hình mở hồ sơ bệnh nhân bỏ trống là lộ thông tin sức khỏe — máy quầy là máy dùng chung nhiều ca.',
   },
   {
     title: 'Không để lộ thông tin bệnh nhân trên màn hình công khai',
@@ -258,7 +258,7 @@ export const TWO_IDENTIFIER_RULES: HandbookStep[] = [
   {
     title: 'Đăng xuất cuối ca',
     detail:
-      'Cuối ca làm việc đăng xuất khỏi portal (nút đăng xuất ở cuối menu). Đăng xuất cũng xóa lịch sử tra cứu gần đây lưu trên máy này.',
+      'Cuối ca làm việc đăng xuất khỏi cổng (nút đăng xuất ở cuối menu). Đăng xuất cũng xóa lịch sử tra cứu gần đây lưu trên máy này.',
   },
 ];
 
@@ -274,7 +274,7 @@ export const PAGE_GUIDES: HandbookPageGuide[] = [
     href: '/hang-doi-kham',
     label: 'Bảng hàng đợi khám',
     detail:
-      'Xem các ca đang chờ khám: số thứ tự (queno), tên bệnh nhân, khoa, bác sĩ, giờ đăng ký. Gõ tên, mã khám, mã thẻ hoặc mã pinyin (vd "AB") vào ô tìm kiếm để tìm nhanh một ca. Chế độ treo tường phóng to bảng để chiếu ở phòng chờ.',
+      'Xem các ca đang chờ khám: số thứ tự (queno), tên bệnh nhân, khoa, bác sĩ, giờ đăng ký. Gõ tên, mã khám, mã thẻ hoặc mã mã vần (vd "AB") vào ô tìm kiếm để tìm nhanh một ca. Chế độ treo tường phóng to bảng để chiếu ở phòng chờ.',
   },
   {
     href: '/tra-cuu-cach-dung-thuoc',
@@ -339,9 +339,9 @@ export function handbookPendingField(id: string): PendingField | undefined {
 }
 
 export const HANDBOOK_LIMITS: string[] = [
-  'Sổ tay này là hướng dẫn VẬN HÀNH portal mới — KHÔNG thay thế quy chế chuyên môn, quy trình phân loại lâm sàng hay quy định nội bộ của bệnh viện.',
+  'Sổ tay này là hướng dẫn VẬN HÀNH cổng mới — KHÔNG thay thế quy chế chuyên môn, quy trình phân loại lâm sàng hay quy định nội bộ của bệnh viện.',
   'Nội dung tĩnh phải do bệnh viện duyệt: quy trình riêng, số leo thang, giờ làm việc và số điện thoại từng khoa trong sổ tay đều đang chờ bệnh viện cung cấp — xem các mục "Chưa có thông tin" trên trang.',
-  'Bảng mã trạng thái chỉ giải thích các mã ĐÃ THẤY trong dữ liệu demo thật; mã chưa gặp ghi "chưa có ví dụ" — không suy ra ý nghĩa mã chưa thấy.',
+  'Bảng mã trạng thái chỉ giải thích các mã ĐÃ THẤY trong dữ liệu mẫu thật; mã chưa gặp ghi "chưa có ví dụ" — không suy ra ý nghĩa mã chưa thấy.',
   'Nội dung tĩnh có thể lỗi thời nếu bệnh viện đổi quy trình mà chưa cập nhật trang này — xem ngày cập nhật và phiên bản bên dưới.',
 ];
 

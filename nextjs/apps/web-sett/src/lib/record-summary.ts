@@ -39,7 +39,7 @@ export const RECORD_SUMMARY_RECENT_VISITS = 4;
 
 /** Giới hạn thật bắt buộc: hiện trên giao diện + trên bản in (footer). */
 export const RECORD_SUMMARY_LIMIT =
-  'Đây là tóm tắt hành chính + viện phí, không phải tóm tắt y khoa — không có chẩn đoán, dị ứng, tiêm chủng hay thuốc đang dùng (không có endpoint nào trả các dữ liệu đó).';
+  'Đây là tóm tắt hành chính + viện phí, không phải tóm tắt y khoa — không có chẩn đoán, dị ứng, tiêm chủng hay thuốc đang dùng (không có điểm cuối API nào trả các dữ liệu đó).';
 
 /** Thông tin định danh bệnh nhân lấy từ hồ sơ đăng ký (#2). */
 export interface RecordSummaryIdentity {

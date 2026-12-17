@@ -100,7 +100,7 @@ export function ChargeItemYbblForm() {
       for (const f of YBBL_FIELDS) {
         const v = Number(r[f.name]);
         if (!Number.isFinite(v) || v < 0 || v > 100) {
-          setError(`${f.label} phải là số từ 0 đến 100 (đúng kiểm tra form gốc).`);
+          setError(`${f.label} phải là số từ 0 đến 100 (đúng kiểm tra biểu mẫu gốc).`);
           return;
         }
       }
@@ -226,7 +226,7 @@ export function StaffExportForm() {
         colStanWidth: 70,
         isContainFilter,
       })) as { fileName?: string; contentType?: string; contentBase64?: string } | null;
-      if (!data?.contentBase64) throw new Error('Backend không trả nội dung file Excel');
+      if (!data?.contentBase64) throw new Error('Hệ thống không trả nội dung tập tin Excel');
       const bytes = Uint8Array.from(atob(data.contentBase64), (ch) => ch.charCodeAt(0));
       const url = URL.createObjectURL(new Blob([bytes], { type: data.contentType || 'application/x-xls' }));
       const a = document.createElement('a');
@@ -246,7 +246,7 @@ export function StaffExportForm() {
     <section aria-label="Xuất Excel nhân viên" className="mt-6 rounded-md border border-slate-200 bg-white p-4">
       <h2 className="text-lg font-semibold text-slate-900">Xuất Excel nhân viên</h2>
       <p className="mt-1 text-sm text-slate-600">
-        Chọn cột xuất như bản gốc rồi xuất tệp Excel thật qua API gốc trên HOSP.API.
+        Chọn cột xuất như bản gốc rồi xuất tệp Excel thật qua API gốc.
       </p>
       <div className="mt-3 flex flex-wrap gap-3">
         {STAFF_EXPORT_COLS.map((c) => (
@@ -269,7 +269,7 @@ export function StaffExportForm() {
         </label>
         <label className="flex items-end gap-2 pb-2 text-sm text-slate-700">
           <input type="checkbox" checked={isContainFilter} onChange={(e) => setIsContainFilter(e.target.checked)} />
-          Ghi từ khóa lọc vào file
+          Ghi từ khóa lọc vào tệp
         </label>
         <div className="flex items-end">
           <button type="button" className={btnCls} disabled={busy || !chosen.length} onClick={() => void exportExcel()}>

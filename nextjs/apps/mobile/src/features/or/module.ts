@@ -18,7 +18,7 @@ export const orModule: FeatureModule = {
   summary:
     'Lịch mổ, đăng ký mổ, theo dõi ca mổ (Chờ → Đang mổ → Xong) — theo luồng mổ chuẩn kiểu Epic OpTime / Cerner SurgiNet.',
   unlock:
-    'OR.API 5331 đã có endpoint parity (dot-152); app mobile cần token riêng (quyết F-API-01) mới gọi được dữ liệu nghiệp vụ.',
+    'API gốc đã có điểm cuối tương đương; ứng dụng di động cần mã truy cập riêng (quyết F-API-01) mới gọi được dữ liệu nghiệp vụ.',
   actions: [
     'Xem lịch mổ hôm nay',
     'Đăng ký mổ',

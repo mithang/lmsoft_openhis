@@ -11,7 +11,7 @@ export default async function Page() {
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Nhập kho thuốc</h1>
-      <p className="mt-1 text-sm text-slate-600">Chứng từ nhập/xuất thật từ PDS.API. Nhập kho ghi tồn qua bản gốc đúng entity gốc.</p>
+      <p className="mt-1 text-sm text-slate-600">Chứng từ nhập/xuất thật từ API gốc. Nhập kho ghi tồn qua bản gốc đúng entity gốc.</p>
 
       <ParityPanel config={{ 
         listEndpoint: '/api/PharmacyDrugStorage/SelectReceiptMainInfoV2', paged: true,
@@ -32,7 +32,7 @@ export default async function Page() {
       }} />
       <StockActionPanel config={{ title: 'Tạo phiếu nhập kho', endpoint: '/api/DrugStorage/SaveInStorageInfo',
         confirmText: 'Ghi phiếu nhập kho và cộng tồn kho?',
-        note: 'crkdj/crkdjmx đúng entity gốc; backend validate và ghi tồn như Web gốc.',
+        note: 'crkdj/crkdjmx đúng entity gốc; hệ thống validate và ghi tồn như Web gốc.',
         fields: [ { name: 'yfbmCode', label: 'Kho hiện tại', type: 'select', required: true, defaultValue: '00000020', options: [{ value: '00000018', label: 'Nhà thuốc Y học cổ truyền' }, { value: '00000019', label: 'Nhà thuốc Tây y' }, { value: '00000020', label: 'Kho thuốc Tây y' }, { value: '00000021', label: 'Kho thuốc Y học cổ truyền' }] },
           { name: 'crkdj', label: 'Đầu phiếu (crkdj JSON)', type: 'json', required: true, placeholder: '{"Pdh":"...","Rkbm":"00000020","Crkfsdm":"...","gysCode":"..."}' },
           { name: 'crkdjmx', label: 'Chi tiết thuốc (crkdjmx JSON mảng)', type: 'json', required: true, placeholder: '[{"Ypdm":"...","Sl":1,"Ph":"...","Fph":"...","pc":"...","yxq":"2030-01-01","Rkzhyz":1,"Ckzhyz":1,"Zje":0}]' },

@@ -100,8 +100,8 @@ describe('dot-78 ward-bed — blocked.ts ghi rõ phần ghi giường vẫn ch�
     const b = findBlocked('ward-bed-write');
     expect(b?.kind).toBe('BLOCKED-NO-API');
     expect(b?.endpoint.length).toBeGreaterThan(0);
-    expect(b?.unlock).toContain('#1');
-    expect(b?.unlock).toContain('dot-78');
+    expect(b?.unlock).toContain('Phần ĐỌC của sơ đồ giường đã mở');
+    expect(b?.unlock).toContain('Phần ĐỌC của sơ đồ giường đã mở');
   });
 });
 

@@ -16,7 +16,7 @@ export default async function Page() {
       <p className="mt-1 text-sm text-slate-600">Số hệ thống MRMS. gốc trên web .NET chỉ là thông báo (controller thật nằm trong nhị phân); cổng này đọc/ghi thật qua MRMS.API +.</p>
       <ParityGrid
         endpoint="/api/Default/SysConfigList"
-        note="Sách của tổ chức (đang dùng, tối đa 100 dòng, sắp theo thứ tự/Mã) qua MRMS.API."
+        note="Sách của tổ chức (đang dùng, tối đa 100 dòng, sắp theo thứ tự/Mã) qua API gốc."
         filters={[{ name: 'keyword', label: 'Từ khóa (Mã/Tên cấu hình)' }]}
         columns={[
           { key: 'Code', label: 'Mã' }, { key: 'Name', label: 'Tên' },
@@ -29,7 +29,7 @@ export default async function Page() {
         title="Cập nhật giá trị cấu hình"
         endpoint="/api/Default/SysConfigSubmit"
         submitLabel="Lưu cấu hình"
-        note="Chỉ sửa của dòng cấu hình đã có (theo Mã, đúng tổ chức) qua MRMS.API; đảo ngược bằng cách ghi lại giá trị cũ. Mã không tồn tại sẽ báo lỗi rõ, không tạo dòng mới."
+        note="Chỉ sửa của dòng cấu hình đã có (theo Mã, đúng tổ chức) qua API gốc; đảo ngược bằng cách ghi lại giá trị cũ. Mã không tồn tại sẽ báo lỗi rõ, không tạo dòng mới."
         fields={[
           { name: 'code', label: 'Mã cấu hình' ,required:true},
           { name: 'value', label: 'Giá trị mới' ,required:true},

@@ -23,7 +23,7 @@ interface PageProps {
  * - Cách dùng thuốc / dạng bào chế: AllowAnonymous, dữ liệu thật từ BaseAPI
  *   (dữ liệu tham chiếu, không phải số liệu viện phí — ghi rõ nhãn).
  * - Trạng thái kết nối: probe LIVE từng endpoint cần JWT (401 thật thì ghi 401).
- * - Mô-đun viện phí: dữ liệu/ghi thật qua Sett.API parity (dot-154–158);
+ * - Mô-đun viện phí: dữ liệu/ghi thật qua Sett.API (dot-154–158);
  *   DRG/ví ghi một phần đúng như gốc stub — nhãn ghi rõ từng mô-đun.
  * - Home/Default .NET của Sett KHÔNG phải trang trống (khác CIS): Default đọc
  *   số lượt khám thật — dashboard nhúng SettParityPanel

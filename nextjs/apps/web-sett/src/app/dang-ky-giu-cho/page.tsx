@@ -4,7 +4,7 @@ import { requireOperator } from '@/lib/require-operator';
 
 export const dynamic = 'force-dynamic';
 
-/** dot-157: trang thật thay BlockedPanel, dữ liệu gốc qua Sett.API parity. */
+/** dot-157: trang thật thay BlockedPanel, dữ liệu gốc qua Sett.API. */
 export default async function Page() {
   const operator = await requireOperator();
   return (

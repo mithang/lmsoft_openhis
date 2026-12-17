@@ -22,35 +22,35 @@ export const BLOCKED_INTEGRATIONS: BlockedIntegration[] = [
     name: 'Menu theo vai trò',
     endpoint: 'Dữ liệu thật qua API',
     kind: 'BLOCKED-JWT',
-    unlock: 'Đã nối JWT dịch vụ His.NextJS qua AuthCenter; nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.',
+    unlock: 'Đã nối mã truy cập dịch vụ; nếu vẫn lỗi, kiểm tra hệ thống xác thực.',
   },
   {
     id: 'orgs',
     name: 'Tổ chức',
     endpoint: 'Dữ liệu thật qua API',
     kind: 'BLOCKED-JWT',
-    unlock: 'Đã nối JWT dịch vụ His.NextJS qua AuthCenter; nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.',
+    unlock: 'Đã nối mã truy cập dịch vụ; nếu vẫn lỗi, kiểm tra hệ thống xác thực.',
   },
   {
     id: 'departments',
     name: 'Khoa / Phòng',
     endpoint: 'Dữ liệu thật qua API',
     kind: 'BLOCKED-JWT',
-    unlock: 'Đã nối JWT dịch vụ His.NextJS qua AuthCenter; nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.',
+    unlock: 'Đã nối mã truy cập dịch vụ; nếu vẫn lỗi, kiểm tra hệ thống xác thực.',
   },
   {
     id: 'users',
     name: 'Người dùng',
     endpoint: 'Dữ liệu thật qua API',
     kind: 'BLOCKED-JWT',
-    unlock: 'Đã nối JWT dịch vụ His.NextJS qua AuthCenter; nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.',
+    unlock: 'Đã nối mã truy cập dịch vụ; nếu vẫn lỗi, kiểm tra hệ thống xác thực.',
   },
   {
     id: 'user-info',
     name: 'Thông tin người dùng (vai trò/khoa)',
     endpoint: 'Dữ liệu gốc của cổng tương ứng',
     kind: 'BLOCKED-JWT',
-    unlock: 'Đã nối JWT dịch vụ His.NextJS qua AuthCenter; nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.',
+    unlock: 'Đã nối mã truy cập dịch vụ; nếu vẫn lỗi, kiểm tra hệ thống xác thực.',
   },
   {
     id: 'mrqc-score',
@@ -58,7 +58,7 @@ export const BLOCKED_INTEGRATIONS: BlockedIntegration[] = [
     endpoint: 'API gốc',
     kind: 'BLOCKED-NO-DATA',
     unlock:
-      'Endpoint chạy được (code 10000) nhưng Mr_Qc_Score zt=1 demo = 0 dòng → data=[] — DỪNG dot-83 (#86c), mở lại khi demo có điểm QC.',
+      'Điểm cuối API chạy được (code 10000) nhưng Mr_Qc_Score zt=1 mẫu = 0 dòng → data=[] — DỪNG  (#86c), mở lại khi mẫu có điểm QC.',
   },
   {
     id: 'mrqc-full-preview',
@@ -70,9 +70,9 @@ export const BLOCKED_INTEGRATIONS: BlockedIntegration[] = [
   {
     id: 'dcsoft',
     name: 'Trình soạn thảo DCSoft.Writer',
-    endpoint: 'MedicalCenter/MoreHandleDCWriterServicePage',
+    endpoint: 'Trang xử lý văn bản gốc',
     kind: 'HARD-BAN',
-    unlock: 'Không mở được: DCSoft.Writer là ActiveX Windows/IE-only; bản .NET cũng trả lỗi tường minh.',
+    unlock: 'Không mở được: DCSoft.Writer là ActiveX Windows/IE-only; hệ thống gốc cũng trả lỗi tường minh.',
   },
 ];
 
@@ -80,11 +80,11 @@ export const BLOCKED_INTEGRATIONS: BlockedIntegration[] = [
 export function blockKindLabel(kind: BlockKind): string {
   switch (kind) {
     case 'BLOCKED-JWT':
-      return 'Chưa kết nối được — kiểm tra JWT dịch vụ/AuthCenter';
+      return 'Chưa kết nối được — kiểm tra mã truy cập dịch vụ.';
     case 'BLOCKED-NO-API':
       return 'Chưa có đường API — chờ chạy lại dịch vụ .NET hoặc thêm API';
     case 'BLOCKED-NO-DATA':
-      return 'Chạy được nhưng demo chưa có dữ liệu thật để hiển thị';
+      return 'Chạy được nhưng mẫu chưa có dữ liệu thật để hiển thị';
     case 'HARD-BAN':
       return 'Không hỗ trợ trong phiên bản này';
   }
@@ -94,13 +94,13 @@ export function blockKindLabel(kind: BlockKind): string {
 export function blockKindExplainer(kind: BlockKind): string {
   switch (kind) {
     case 'BLOCKED-JWT':
-      return 'Dữ liệu này cần JWT BaseAPI token AuthCenter. JWT dịch vụ His.NextJS qua AuthCenter đã nối; nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_* — trang hiển thị trạng thái chặn thật thay vì số liệu giả.';
+      return 'Dữ liệu này cần mã truy cập dịch vụ. Mã truy cập dịch vụ đã nối; nếu vẫn lỗi, kiểm tra hệ thống xác thực — trang hiển thị trạng thái chặn thật thay vì số liệu giả.';
     case 'BLOCKED-NO-API':
-      return 'Mục này chưa có API tương đương trong MRQC.API 5320 cho BFF gọi (bản gốc đọc DB trực tiếp trong MRQC Web .NET, đã shed). BFF không ghi/đọc trực tiếp DB, nên trang hiển thị trạng thái chặn thật thay vì số liệu giả.';
+      return 'Mục này chưa có API tương đương trong API gốc cho máy chủ gọi (bản gốc đọc cơ sở dữ liệu trực tiếp trong hệ thống MRQC Web gốc, đã shed). Cổng mới không ghi/đọc trực tiếp cơ sở dữ liệu, nên trang hiển thị trạng thái chặn thật thay vì số liệu giả.';
     case 'BLOCKED-NO-DATA':
-      return 'Endpoint và xác thực đều chạy được, nhưng bảng dữ liệu demo đang rỗng nên API trả rỗng/không tìm thấy dữ liệu. Trang hiển thị trạng thái chặn thật thay vì số liệu giả; mở lại khi demo có dữ liệu thật (quyết user, không tự ghi dữ liệu giả).';
+      return 'Điểm cuối API và xác thực đều chạy được, nhưng bảng dữ liệu mẫu đang rỗng nên API trả rỗng/không tìm thấy dữ liệu. Trang hiển thị trạng thái chặn thật thay vì số liệu giả; mở lại khi mẫu có dữ liệu thật (quyết người dùng, không tự ghi dữ liệu giả).';
     case 'HARD-BAN':
-      return 'Chức năng này bản .NET gốc cũng không làm được (giới hạn nhà cung cấp / Windows-only). Không giả vờ chạy được.';
+      return 'Chức năng này hệ thống gốc cũng không làm được (giới hạn nhà cung cấp / Windows-only). Không giả vờ chạy được.';
   }
 }
 
@@ -126,7 +126,7 @@ export const COMPLETED_INTEGRATIONS: CompletedIntegration[] = [
     id: 'qc-patients',
     name: 'Danh sách hồ sơ chờ kiểm soát chất lượng',
     endpoint: 'API gốc',
-    note: 'DONE — worklist ho-so thật qua Manage 8016 app-token.NextJS.',
+    note: 'DONE — worklist ho-so thật qua Manage 8016 ứng dụng-mã truy cập.NextJS.',
   },
   {
     id: 'qc-score',
@@ -143,7 +143,7 @@ export const COMPLETED_INTEGRATIONS: CompletedIntegration[] = [
   {
     id: 'qc-items',
     name: 'Hạng mục kiểm soát chất lượng',
-    endpoint: 'MRQC.API gốc',
+    endpoint: 'API gốc gốc',
     note: 'DONE — bảo trì hạng mục thật qua bản gốc.',
   },
   {
@@ -168,7 +168,7 @@ export const COMPLETED_INTEGRATIONS: CompletedIntegration[] = [
     id: 'drg-group-list',
     name: 'Nhóm DRG hàng loạt',
     endpoint: 'Dữ liệu thật qua API',
-    note: 'DONE — 2 hồ sơ kiểm chứng (01000 thật + 22058878 ví dụ vendor).',
+    note: 'DONE — 2 hồ sơ kiểm chứng (01000 thật + 22058878 ví dụ nhà cung cấp).',
   },
 ];
 

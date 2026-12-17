@@ -57,7 +57,7 @@ export function PharmacyDeptSearch() {
       if (!json.ok) setError(json.error ?? 'Không tải được danh mục thuốc');
       else setPicks(json.rows ?? []);
     } catch {
-      setError('Không kết nối được máy chủ BFF, vui lòng thử lại');
+      setError('Không kết nối được máy chủ, vui lòng thử lại');
     } finally {
       setPickLoading(false);
     }
@@ -76,7 +76,7 @@ export function PharmacyDeptSearch() {
       if (!json.ok) setError(json.error ?? 'Không tải được bộ phận nhà thuốc');
       else setResult(json as DeptResult);
     } catch {
-      if (isLatest()) setError('Không kết nối được máy chủ BFF, vui lòng thử lại');
+      if (isLatest()) setError('Không kết nối được máy chủ, vui lòng thử lại');
     } finally {
       if (isLatest()) setLoading(false);
     }

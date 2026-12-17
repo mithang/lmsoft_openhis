@@ -88,7 +88,7 @@ export function InpatientInfoSearch({ initialZyh, initialXm }: { initialZyh?: st
       setSearched(true);
     } catch {
       if (seq !== seqRef.current) return;
-      setError('Không kết nối được máy chủ BFF, vui lòng thử lại');
+      setError('Không kết nối được máy chủ, vui lòng thử lại');
       setRow(null);
       setSearched(true);
     } finally {
@@ -163,7 +163,7 @@ export function InpatientInfoSearch({ initialZyh, initialXm }: { initialZyh?: st
               {cell(row.xm)} — {cell(row.zyh)}
             </h2>
             <p className="mt-1 text-sm text-slate-600">
-              Nguồn: CIS.API 5334 POST api/PatInfo/InpatientBaseInfo — 1 bệnh nhân theo zyh + xm khớp chính xác.
+              Nguồn: API gốc 5334 POST api/PatInfo/InpatientBaseInfo — 1 bệnh nhân theo zyh + xm khớp chính xác.
               Số CCCD không hiển thị.
             </p>
             <dl className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -178,7 +178,7 @@ export function InpatientInfoSearch({ initialZyh, initialXm }: { initialZyh?: st
               {field('Giường (mã)', row.BedCode, 'inpatient-search-bed-value')}
               {field('Đối tượng chi trả', row.brxzmc)}
               {field('Chẩn đoán', row.zdmc)}
-              {field('Mã pinyin', row.py)}
+              {field('Mã mã vần', row.py)}
               {field('Mã wubi', row.wb)}
               {field('Trạng thái nội trú (mã)', row.zybz)}
               {field('Mã bệnh nhân', row.Id)}

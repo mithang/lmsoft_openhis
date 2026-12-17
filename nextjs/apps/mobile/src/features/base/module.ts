@@ -16,9 +16,9 @@ export const baseModule: FeatureModule = {
   status: 'SHELL',
   blockedKind: 'BLOCKED-MOBILE-TOKEN',
   summary:
-    'Quản trị tổ chức, khoa/phòng, người dùng, vai trò, danh mục dùng chung — menu tĩnh 3 nhóm của Base Web (Quản trị hệ thống / Tổ chức / Dữ liệu cơ bản).',
+    'Quản trị tổ chức, khoa/phòng, người dùng, vai trò, danh mục dùng chung — menu cố định 3 nhóm của Base Web (Quản trị hệ thống / Tổ chức / Dữ liệu cơ bản).',
   unlock:
-    'JWT web đã mở qua BFF máy chủ; app mobile cần token riêng (quyết F-API-01), riêng GetMenuList còn cần BuildLoginStatusOpr để có vai trò.',
+    'Mã truy cập web đã mở qua máy chủ; ứng dụng di động cần mã truy cập riêng (quyết F-API-01) để có vai trò.',
   actions: [
     'Xem tổ chức',
     'Xem khoa / phòng',

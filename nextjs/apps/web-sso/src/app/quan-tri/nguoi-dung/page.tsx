@@ -49,7 +49,7 @@ export default async function SysUserPage() {
       )}
       <p className="mt-4 text-sm text-slate-600">
         SSO không có chức năng đổi mật khẩu trong code (không có action RevisePassword) — trang này
-        không có form đổi mật khẩu. Đổi mật khẩu (nếu có) thuộc cổng quản trị khác, không bịa đường
+        không có biểu mẫu đổi mật khẩu. Đổi mật khẩu (nếu có) thuộc cổng quản trị khác, không bịa đường
         dẫn ở đây.
       </p>
     </Shell>

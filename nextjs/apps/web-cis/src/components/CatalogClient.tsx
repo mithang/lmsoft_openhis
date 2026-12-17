@@ -91,7 +91,7 @@ export function CatalogClient({
               (r.status === 401 ? 'Phiên đăng nhập đã hết hạn — đăng nhập lại.' : `Không tải được dữ liệu (HTTP ${r.status})`),
           );
         }
-        if (!Array.isArray(body.data)) throw new Error('BFF trả dữ liệu không phải danh sách.');
+        if (!Array.isArray(body.data)) throw new Error('máy chủ trả dữ liệu không phải danh sách.');
         if (!cancelled) setRows(body.data as Row[]);
       })
       .catch((e: unknown) => {

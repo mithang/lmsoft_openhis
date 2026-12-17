@@ -60,7 +60,7 @@ export function NoticeCenter() {
       }
     } catch {
       if (seq !== seqRef.current) return;
-      setError('Không kết nối được máy chủ BFF, vui lòng thử lại');
+      setError('Không kết nối được máy chủ, vui lòng thử lại');
       setRes(null);
     } finally {
       if (seq === seqRef.current) setLoading(false);
@@ -77,8 +77,7 @@ export function NoticeCenter() {
   return (
     <div className="mt-4">
       <p className="text-xs text-slate-500">
-        Nguồn: WebAPI.Manage {res?.source?.endpoint ?? 'MsgQueue/GetNoticeGroup + MsgQueue/NoticeQuery'} qua BFF
-        /api/thong-bao · chỉ đọc
+        Nguồn: thông báo từ hệ thống gốc · chỉ đọc
         {res ? ` · ${res.groupCount ?? groups.length} nhóm · hộp tin ${res.inboxCount ?? inbox.length}` : ''}
       </p>
 

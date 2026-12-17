@@ -28,7 +28,7 @@ export default async function WorkspacePage() {
       <h1 className="text-2xl font-bold text-slate-900">Bàn làm việc</h1>
       <p className="mt-1 text-sm text-slate-600">
         Truy cập nhanh + thống kê theo vai trò đăng nhập (thu ngân / bác sĩ / điều dưỡng) —
-        dữ liệu thật từ domain service gốc của SSO qua BaseAPI.
+        dữ liệu thật từ dịch vụ nghiệp vụ gốc.
       </p>
       {loadError ? (
         <p className="mt-4 rounded-md border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-900" data-testid="workspace-load-error">

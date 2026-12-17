@@ -176,7 +176,7 @@ export default async function HospitalNoticesPage() {
           </ul>
           <p className="mt-3 text-sm text-slate-600">
             Cập nhật ngày {NOTICES_UPDATED} — phiên bản {NOTICES_VERSION}.
-            Nội dung do bệnh viện cung cấp; sửa bằng cách sửa file nội dung
+            Nội dung do bệnh viện cung cấp; sửa bằng cách sửa tệp nội dung
             trong repo rồi deploy lại (không có CMS).
           </p>
           <p className="mt-3 text-sm text-slate-600">

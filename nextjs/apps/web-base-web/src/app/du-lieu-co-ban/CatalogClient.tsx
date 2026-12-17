@@ -97,7 +97,7 @@ export function CatalogClient({
         }
         // Chấp nhận cả data mảng lẫn data {rows} (BFF /api/drug-usage trả dạng phân trang).
         const rows = extractCatalogRows(body);
-        if (!rows) throw new Error('BFF trả dữ liệu không phải danh sách.');
+        if (!rows) throw new Error('máy chủ trả dữ liệu không phải danh sách.');
         if (!cancelled) setRows(rows as Row[]);
       })
       .catch((e: unknown) => {

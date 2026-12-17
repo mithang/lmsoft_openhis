@@ -68,7 +68,7 @@ export function MedicineDetail({ ypCode }: { ypCode: string }) {
       })
       .catch(() => {
         if (seq !== seqRef.current) return;
-        setError('Không kết nối được máy chủ BFF, vui lòng thử lại');
+        setError('Không kết nối được máy chủ, vui lòng thử lại');
         setRow(null);
         setSearched(true);
       })
@@ -95,7 +95,7 @@ export function MedicineDetail({ ypCode }: { ypCode: string }) {
           </h2>
           {section(
             'Nhận dạng',
-            'Nguồn: WebAPI.Manage 8016 POST api/BaseData/GetMedicinePage (queryParams.ypdm) — tra theo mã thuốc (ypCode). Tên hiển thị đúng dữ liệu gốc (chưa dịch).',
+            'Nguồn: danh mục thuốc từ hệ thống gốc — tra theo mã thuốc. Tên hiển thị đúng dữ liệu gốc (chưa dịch).',
             <>
               {field('Tên thuốc', row.ypmc, 'medicine-detail-ypmc')}
               {field('Mã thuốc', row.ypCode, 'medicine-detail-ypcode')}
@@ -145,7 +145,7 @@ export function MedicineDetail({ ypCode }: { ypCode: string }) {
           >
             <h2 className="text-sm font-semibold text-amber-900">Chưa mở (ghi — chờ quyết)</h2>
             <p className="mt-1 text-sm text-amber-800">
-              Thêm/sửa/xóa thuốc là thao tác ghi, chờ quyết #1 nên chưa mở ở trang chỉ-đọc này.
+              Thêm/sửa/xóa thuốc là thao tác ghi, chờ quyết mở khóa ghi nên chưa mở ở trang chỉ-đọc này.
             </p>
           </section>
         </>

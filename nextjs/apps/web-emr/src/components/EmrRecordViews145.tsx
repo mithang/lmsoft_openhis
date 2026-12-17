@@ -174,7 +174,7 @@ export function EditorView({ initial }: { initial: Record<string, string> }) {
       ? { action: 'save', blid, bllx, zyh, html: currentHtml(), docData: [] }
       : { action: 'create', zyh, mbbh, blmc, bllx, html: currentHtml(), docData: [] };
     const res = await submit('/api/emr/records', body,
-      blid ? 'Đã lưu nội dung văn bản (backend backup file trước khi ghi).' : 'Đã tạo văn bản bệnh án mới.');
+      blid ? 'Đã lưu nội dung văn bản (hệ thống sao lưu tệp trước khi ghi).' : 'Đã tạo văn bản bệnh án mới.');
     const result = (res.data as Row | undefined)?.result as Row | undefined;
     const newBlid = result ? fieldText(result, ['blid', 'BlId', 'Id', 'id']) : '';
     if (res.ok && newBlid) setBlid(newBlid);
@@ -183,11 +183,11 @@ export function EditorView({ initial }: { initial: Record<string, string> }) {
   return (
     <>
       <LimitNote>
-        Trình soạn web cơ bản thay DCSoft DCWriter (Windows-only, HARD-BAN): sửa nội dung HTML/text,
-        lưu qua CreateRecord/SaveRecordContent của EMR.API. Giới hạn: không có trường cấu trúc,
+        Trình soạn web cơ bản thay trình soạn gốc (chỉ chạy Windows, bị chặn cứng): sửa nội dung văn bản,
+        lưu qua CreateRecord/SaveRecordContent của API gốc. Giới hạn: không có trường cấu trúc,
         ký số và định dạng chuyên biệt của DCWriter (docData gửi rỗng); văn bản gốc tạo bằng DCWriter
-        có thể mất một phần định dạng khi lưu lại bằng editor này. Đọc nội dung không khóa/backup
-        như web gốc; khi lưu backend tự backup file trước ghi.
+        có thể mất một phần định dạng khi lưu lại bằng trình soạn này. Đọc nội dung không khóa/sao lưu
+        như bản gốc; khi lưu hệ thống tự sao lưu tệp trước khi ghi.
       </LimitNote>
       <form className="mt-4 flex flex-wrap items-end gap-2" onSubmit={(e) => { e.preventDefault(); setTreeZyh(zyh.trim()); }}>
         <Field label="Số nhập viện" value={zyh} onChange={setZyh} />
@@ -244,7 +244,7 @@ export function EditorView({ initial }: { initial: Record<string, string> }) {
             </button>
             <ConfirmDelete label="Xóa văn bản" busy={busy}
               onConfirm={() => void submit('/api/emr/records', { action: 'delete', blid, zyh },
-                'Đã xóa văn bản (relation + file) — thao tác đảo ngược của CreateRecord.')} />
+                'Đã xóa văn bản — thao tác đảo ngược của tạo văn bản.')} />
           </>
         )}
       </div>
@@ -372,7 +372,7 @@ export function AdviceView({ initialZyh }: { initialZyh: string }) {
         <button type="submit" className={btnCls}>Tra cứu</button>
       </form>
       <div className="mt-3 flex flex-wrap gap-2" role="tablist" aria-label="Loại dữ liệu">
-        {([['advice', 'Y lệnh (GetAdvice)'], ['lis', 'Kết quả xét nghiệm LIS'], ['pacs', 'Kết quả CĐHA PACS']] as const).map(([v, label]) => (
+        {([['advice', 'Y lệnh'], ['lis', 'Kết quả xét nghiệm LIS'], ['pacs', 'Kết quả CĐHA PACS']] as const).map(([v, label]) => (
           <button key={v} type="button" role="tab" aria-selected={tab === v}
             className={tab === v ? btnCls : ghostCls} onClick={() => setTab(v)}>{label}</button>
         ))}
@@ -485,8 +485,8 @@ export function CommitView({ mode }: { mode: 'commit' | 'back' }) {
       <Notice msg={msg} />
       <LimitNote>
         {isCommit
-          ? 'CommitRecord chuyển trạng thái bệnh án sang chờ duyệt theo domain gốc; trả về được bằng trang nộp duyệt/trả bệnh án (BackRecord).'
-          : 'BackRecord trả bệnh án về trạng thái đang ghi chép theo domain gốc; gửi lại được bằng CommitRecord.'}
+          ? 'Nộp duyệt chuyển trạng thái bệnh án sang chờ duyệt theo hệ thống gốc; trả về được bằng trang nộp duyệt/trả bệnh án.'
+          : 'Trả bệnh án về trạng thái đang ghi chép theo hệ thống gốc; gửi lại được bằng nộp duyệt.'}
       </LimitNote>
     </>
   );
@@ -680,7 +680,7 @@ export function HomeEditView({ initialZyh }: { initialZyh: string }) {
           onCancel={() => setEditingBasic(false)}
           onSubmit={(vo) => {
             void submit('/api/emr/home', { action: 'submit-basic', vo, reldto: null, blmbId },
-              'Đã lưu trang bìa (backend áp cổng quyết toán như web gốc).')
+              'Đã lưu trang bìa (hệ thống áp cổng quyết toán như web gốc).')
               .then((r) => { if (r.ok) setEditingBasic(false); });
           }} />
       )}

@@ -11,7 +11,7 @@ export default async function Page() {
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <HerpGridView config={{
-        title: 'Chứng từ kho', description: 'Vấn chứng từ nhập/xuất, chi tiết, cập nhật số hóa đơn — đúng bản gốc. Tạo chứng từ nhiều dòng ở form dưới lưới.',
+        title: 'Chứng từ kho', description: 'Vấn chứng từ nhập/xuất, chi tiết, cập nhật số hóa đơn — đúng bản gốc. Tạo chứng từ nhiều dòng ở biểu mẫu dưới lưới.',
         action: 'ReceiptMain', fixedParams: { from: 'query' }, idField: 'crkId',
         searchFields: [
           { name: 'kssj', label: 'Từ ngày', type: 'date' }, { name: 'jssj', label: 'Đến ngày', type: 'date' },

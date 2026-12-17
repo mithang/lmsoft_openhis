@@ -110,7 +110,7 @@ export function MedicineSearch() {
       setSearched(true);
     } catch {
       if (seq !== seqRef.current) return;
-      setError('Không kết nối được máy chủ BFF, vui lòng thử lại');
+      setError('Không kết nối được máy chủ, vui lòng thử lại');
       setRows(null);
       setSearched(true);
     } finally {
@@ -331,7 +331,7 @@ export function MedicineSearch() {
       </div>
 
       <p className="text-xs text-slate-500">
-        Nguồn: WebAPI.Manage 8016 POST api/BaseData/GetMedicinePage — chỉ đọc. Dạng bào chế chỉ có mã
+        Nguồn: danh mục thuốc từ hệ thống gốc — chỉ đọc. Dạng bào chế chỉ có mã
         jx (không có tên dạng nên dropdown lọc và bảng đều hiện mã thô, không dịch mã thành tên).
         Chọn 1 mã để chỉ hiện thuốc có mã đó (lọc trên toàn bộ danh mục đã tải); chọn “Tất cả dạng
         bào chế” để xem đủ danh mục. Nhà sản xuất hiển thị đúng dữ liệu gốc (chưa dịch). Không có giá

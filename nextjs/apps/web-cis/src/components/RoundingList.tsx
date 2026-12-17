@@ -54,7 +54,7 @@ export function RoundingList() {
       setEntries(json.data as RoundingRow[]);
       setLastRefresh(new Date());
     } catch {
-      setError('Không kết nối được máy chủ BFF, vui lòng thử lại.');
+      setError('Không kết nối được máy chủ, vui lòng thử lại.');
       setEntries(null);
     } finally {
       setLoading(false);
@@ -89,7 +89,7 @@ export function RoundingList() {
     if (entries.length === 0) return 'Chưa có bệnh nhân nội trú trong dữ liệu.';
     if (ward) return 'Không có bệnh nhân ở khu/buồng đã chọn.';
     if (filter === 'in')
-      return 'Không có bệnh nhân đang nằm. Trên dữ liệu demo, bệnh nhân nội trú duy nhất đã ra viện (zybz=3) nên tab này rỗng thật — không phải lỗi, không bịa thêm bệnh nhân đang nằm.';
+      return 'Không có bệnh nhân đang nằm. Trên dữ liệu mẫu, bệnh nhân nội trú duy nhất đã ra viện (zybz=3) nên tab này rỗng thật — không phải lỗi, không bịa thêm bệnh nhân đang nằm.';
     if (filter === 'discharged') return 'Chưa có bệnh nhân nào đã ra viện.';
     return 'Không có bệnh nhân khớp bộ lọc.';
   })();
@@ -194,7 +194,7 @@ export function RoundingList() {
                   <td className="px-3 py-2">{roundingStatusText(row)}</td>
                   <td className="px-3 py-2">
                     {row.cqCount === null ? (
-                      <span title="Chưa đếm được y lệnh (BFF y-lệnh lỗi)">—</span>
+                      <span title="Chưa đếm được y lệnh (máy chủ lỗi)">—</span>
                     ) : (
                       <>
                         <span className="font-medium">{row.cqCount}</span>{' '}

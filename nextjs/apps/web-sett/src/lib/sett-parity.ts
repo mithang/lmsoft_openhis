@@ -280,7 +280,7 @@ export async function callSettParity(
   } catch {
     throw new Error('Không kết nối được Sett.API (mất kết nối hoặc quá thời gian chờ), vui lòng thử lại');
   }
-  if (!res.ok) throw new Error(`Sett.API trả HTTP ${res.status} ở Parity/${action}`);
+  if (!res.ok) throw new Error(`Sett.API trả HTTP ${res.status}`);
   const json = (await res.json()) as { code?: number; msg?: string; data?: unknown };
   return { code: json.code ?? 20000, msg: json.msg ?? '', data: json.data ?? null };
 }

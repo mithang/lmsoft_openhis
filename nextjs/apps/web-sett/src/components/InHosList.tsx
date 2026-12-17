@@ -52,7 +52,7 @@ export function InHosList() {
       setEntries(filterInHosByStatus(rows, 'all').map(toDischargeEntry));
       setLastRefresh(new Date());
     } catch {
-      setError('Không kết nối được máy chủ BFF, vui lòng thử lại.');
+      setError('Không kết nối được máy chủ, vui lòng thử lại.');
       setEntries(null);
     } finally {
       setLoading(false);

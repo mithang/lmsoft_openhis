@@ -49,7 +49,7 @@ export function MenuAdminClient({
           onClick={() => setTab('tree')}
           className={`min-h-[44px] rounded-md border px-4 text-sm font-medium ${tab === 'tree' ? 'border-teal-700 bg-teal-700 text-white' : 'border-slate-300 bg-white text-slate-800'}`}
         >
-          Cây menu SSO ({ssoNodes.length} node)
+          Cây menu SSO ({ssoNodes.length} mục)
         </button>
         <button
           type="button"
@@ -77,7 +77,7 @@ export function MenuAdminClient({
           </label>
           <p className="mt-2 text-sm text-slate-600" data-testid="menu-tree-count">
             {treeQuery.trim()
-              ? `Tìm thấy ${treeMatches.length} / ${ssoNodes.length} node khớp “${treeQuery.trim()}”`
+              ? `Tìm thấy ${treeMatches.length} / ${ssoNodes.length} mục khớp “${treeQuery.trim()}”`
               : `${tree.roots.length} nhóm gốc, ${ssoNodes.length} node, ${tree.orphans.length} node mồ côi (cha không có trong danh sách trả về)`}
           </p>
           {treeQuery.trim() ? (

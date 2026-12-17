@@ -27,13 +27,13 @@ export default async function DictionaryPage({
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Quản lý từ điển</h1>
       <p className="mt-1 text-sm text-slate-600">
-        Từ điển dùng chung (SysItems) phục vụ các form nghiệp vụ: tra cứu theo loại từ điển (mã hệ
+        Từ điển dùng chung phục vụ các biểu mẫu nghiệp vụ: tra cứu theo loại từ điển (mã hệ
         thống hiển thị nguyên văn, ví dụ XT_YP_TSSX) rồi xem các mục con gồm tên, mã và trạng thái.
-        Dữ liệu thật từ BaseAPI qua BFF, phần ghi ở mục quản trị bên dưới. Vài loại hiện 0 mục
+        Dữ liệu thật từ BaseAPI qua máy chủ, phần ghi ở mục quản trị bên dưới. Vài loại hiện 0 mục
         hoặc là loại test của hệ thống gốc, hiển thị đúng dữ liệu, không lọc bỏ.
       </p>
       <SysDictionary initialType={type ?? null} />
-      <BaseCrudClient config={{ title: "Quản trị mục từ điển", description: "Đọc/ghi thật qua API gốc trên HOSP.API, đúng thao tác gốc .NET Base. Phần đọc phía trên giữ nguyên.", listAction: 'ItemsData_GetGridJson', idField: 'Id', fields: [{ name: 'Name', label: 'Tên mục' , required: true}, { name: 'Code', label: 'Mã mục' , required: true}, { name: 'ItemId', label: 'Loại từ điển' }, { name: 'ParentId', label: 'Mục cha' }, { name: 'Description', label: 'Mô tả', type: 'textarea' }, { name: 'px', label: 'Thứ tự', type: 'number', step: '1' }, { name: 'zt', label: 'Trạng thái' }], formAction: 'ItemsData_GetFormJson', submitAction: 'ItemsData_SubmitForm' }} />
+      <BaseCrudClient config={{ title: "Quản trị mục từ điển", description: "Đọc/ghi thật qua API gốc, đúng thao tác của hệ thống Base gốc. Phần đọc phía trên giữ nguyên.", listAction: 'ItemsData_GetGridJson', idField: 'Id', fields: [{ name: 'Name', label: 'Tên mục' , required: true}, { name: 'Code', label: 'Mã mục' , required: true}, { name: 'ItemId', label: 'Loại từ điển' }, { name: 'ParentId', label: 'Mục cha' }, { name: 'Description', label: 'Mô tả', type: 'textarea' }, { name: 'px', label: 'Thứ tự', type: 'number', step: '1' }, { name: 'zt', label: 'Trạng thái' }], formAction: 'ItemsData_GetFormJson', submitAction: 'ItemsData_SubmitForm' }} />
     </Shell>
   );
 }

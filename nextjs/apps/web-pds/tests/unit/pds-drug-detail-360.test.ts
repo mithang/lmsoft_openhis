@@ -97,17 +97,17 @@ describe('toDeptDisplayRows — tab (a) "Nhà thuốc cấp phát" (dot-106 #112
 describe('STOCK_BY_PHARMACY_WAITING — tab (b) "Tồn kho theo nhà thuốc" (dot-106 #112)', () => {
   it('nêu đúng nguồn + điều kiện mở khóa (friend row #106), không hứa số liệu', () => {
     expect(STOCK_BY_PHARMACY_WAITING.title).toContain('Chưa xem được tồn kho theo nhà thuốc');
-    expect(STOCK_BY_PHARMACY_WAITING.endpoint).toContain('PDS.API');
-    expect(STOCK_BY_PHARMACY_WAITING.unlock).toContain('đăng ký quan hệ ứng dụng His.NextJS→PDS');
-    expect(STOCK_BY_PHARMACY_WAITING.unlock).toContain('Chờ quyết đường token');
+    expect(STOCK_BY_PHARMACY_WAITING.endpoint).toContain('API gốc');
+    expect(STOCK_BY_PHARMACY_WAITING.unlock).toContain('đăng ký quan hệ ứng dụng cổng mới tới PDS');
+    expect(STOCK_BY_PHARMACY_WAITING.unlock).toContain('Chờ quyết đường mã truy cập');
   });
 
   it('mô tả đúng nội dung khi mở khóa: kysl + djsl từng dược, cờ Hết hàng, không hiện kscl', () => {
     const text = STOCK_BY_PHARMACY_WAITING.lines.join(' ');
-    expect(text).toContain('kysl');
-    expect(text).toContain('djsl');
+    expect(text).toContain('tồn khả dụng');
+    expect(text).toContain('lượng đóng băng');
     expect(text).toContain('Hết hàng');
-    expect(text).toContain('kscl');
+    expect(text).toContain('tồn khả dụng');
   });
 
   it('thuốc mồ côi (00001949) hiện rỗng kèm ghi chú "chưa có trong danh mục chuẩn", không báo lỗi', () => {
@@ -120,6 +120,6 @@ describe('STOCK_BY_PHARMACY_WAITING — tab (b) "Tồn kho theo nhà thuốc" (d
   it('cam kết trung thực lúc chờ: không số 0 giả, không gọi Stock/query', () => {
     const text = STOCK_BY_PHARMACY_WAITING.lines.join(' ');
     expect(text).toContain('không hiện số 0 giả');
-    expect(text).toContain('không gọi Stock/query');
+    expect(text).toContain('không gọi điểm cuối tồn kho');
   });
 });

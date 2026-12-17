@@ -18,7 +18,7 @@ export default async function PharmacyDrugStoragePage() {
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Dược khoa / Kho thuốc khoa</h1>
       <p className="mt-1 text-sm text-slate-600">
-        Tồn kho thuốc tại kho/khoa thật từ PDS.API (bọc PharmacyDrugStorage gốc): tổng tồn theo thuốc
+        Tồn kho thuốc tại kho/khoa thật từ API gốc (bọc PharmacyDrugStorage gốc): tổng tồn theo thuốc
         và chi tiết theo lô/hạn dùng. Kiểm kê tại 
         <Link prefetch={false} href="/kiem-ke" className="font-semibold text-teal-700 underline">Kiểm kê kho</Link>, lĩnh
         thuốc tại <Link prefetch={false} href="/linh-thuoc" className="font-semibold text-teal-700 underline">Lĩnh thuốc</Link>,

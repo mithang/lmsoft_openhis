@@ -59,7 +59,7 @@ export const CIS_WORKSPACES: Record<string, CisWorkspaceConfig> = {
   // dot-161: IVisitDeptSetApp chỉ có SubmitForm (ghi); đọc gốc là
   // IVisitDeptSetDmnService.SelectVisitDeptSet(Pagination, keyword, organizeId)
   // (DI CIS.API Program.cs:123; VisitDeptSetController.GetVisitDeptDetail cùng service).
-  'danh-muc': { service: 'IVisitDeptSetDmnService', method: 'SelectVisitDeptSet', fields: [{ name: 'keyword', label: 'Từ khóa bác sĩ ra khám (keyword — nhập để tra)' }], note: 'Cài đặt bác sĩ ra khám gốc' },
+  'danh-muc': { service: 'IVisitDeptSetDmnService', method: 'SelectVisitDeptSet', fields: [{ name: 'keyword', label: 'Từ khóa bác sĩ ra khám (nhập để tra)' }], note: 'Cài đặt bác sĩ ra khám gốc' },
   // dot-161: interface GetSfxmZxksSelectJson(string zyh, string kspy) — zyh
   // thực chất là orgId (impl + RehabController truyền OrganizeId), BFF tiêm
   // OrganizeId vào args.zyh; field tra cứu là kspy (impl: keyword).

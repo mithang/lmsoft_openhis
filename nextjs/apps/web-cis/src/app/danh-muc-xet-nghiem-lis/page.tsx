@@ -23,7 +23,7 @@ export default async function DanhMucXetNghiemLisPage() {
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Danh mục hạng mục xét nghiệm LIS có giá</h1>
       <p className="mt-1 text-sm text-slate-600">
-        20 hạng mục xét nghiệm LIS có giá thật từ WebAPI.Manage 8016 qua BFF, chỉ đọc, 15 dòng/trang. Giá là giá
+        20 hạng mục xét nghiệm LIS có giá thật từ hệ thống gốc, chỉ đọc, 15 dòng/trang. Giá là giá
         LIS (nguồn V_Lis_FeeItem), không phải toàn bộ danh mục xét nghiệm của bệnh viện.
       </p>
       <p className="mt-1 text-sm text-slate-600">

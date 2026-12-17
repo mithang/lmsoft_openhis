@@ -42,7 +42,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ ok: true, data, count: data.rows.length });
   } catch (e) {
     return NextResponse.json(
-      { ok: false, error: friendlyErrorMessage(e, 'Không gọi được BaseAPI ssoadmin') },
+      { ok: false, error: friendlyErrorMessage(e, 'Không gọi được hệ thống gốc') },
       { status: 502 },
     );
   }

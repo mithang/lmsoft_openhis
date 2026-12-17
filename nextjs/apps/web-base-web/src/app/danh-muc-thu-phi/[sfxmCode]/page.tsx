@@ -33,7 +33,7 @@ export default async function ChargeItemDetailPage({
         {fmtDetail(row.sfxmmc)} ({fmtDetail(row.sfxmCode)})
       </h1>
       <p className="mt-1 text-sm text-slate-600">
-        Chi tiết hạng mục thu phí thật từ WebAPI.Manage (cổng 8016) — phần ghi ở trang danh sách.
+        Chi tiết hạng mục thu phí thật từ hệ thống gốc (cổng 8016) — phần ghi ở trang danh sách.
       </p>
       <DetailGroups
         groups={[

@@ -50,7 +50,7 @@ const TOC = [
   { href: '#dang-ky-kham', label: '1. Quy trình đăng ký khám (7 bước)' },
   { href: '#ma-trang-thai', label: '2. Bảng mã trạng thái hay gặp' },
   { href: '#hai-dinh-danh', label: '3. Hai định danh + khóa màn hình' },
-  { href: '#cach-dung-trang', label: '4. Cách dùng các trang portal' },
+  { href: '#cach-dung-trang', label: '4. Cách dùng các trang cổng' },
   { href: '#leo-thang', label: '5. Đường dây leo thang' },
 ];
 
@@ -62,7 +62,7 @@ export default async function StaffHandbookPage() {
         <h1 className="text-2xl font-bold text-slate-900">Sổ tay nhân viên</h1>
         <p className="mt-1 text-sm text-slate-600">
           Quy trình và cheat-sheet nghiệp vụ cho nhân viên lễ tân / thu ngân
-          dùng portal mới. Chỉ nhân viên đăng nhập mới xem được trang này.
+          dùng cổng mới. Chỉ nhân viên đăng nhập mới xem được trang này.
           Cập nhật ngày {HANDBOOK_UPDATED} — phiên bản {HANDBOOK_VERSION}.
           Các mục ghi rõ &ldquo;chưa có thông tin&rdquo; là nội dung riêng của
           bệnh viện, đang chờ bệnh viện cung cấp và xác nhận — không phải
@@ -124,7 +124,7 @@ export default async function StaffHandbookPage() {
           </h2>
           <p className="mt-1 text-sm text-slate-600">
             Chỉ giải thích các mã <strong>đã thấy trong dữ liệu thật</strong> đã
-            probe qua Sett.API. Giá trị thô giữ nguyên — các giá trị còn tiếng
+            kiểm tra qua Sett.API. Giá trị thô giữ nguyên — các giá trị còn tiếng
             Trung được ghi rõ &ldquo;chưa dịch&rdquo;, không tự dịch. Mã chưa gặp
             ghi &ldquo;chưa có ví dụ&rdquo;.
           </p>
@@ -168,7 +168,7 @@ export default async function StaffHandbookPage() {
               </li>
             ))}
           </ul>
-          <h3 className="mt-4 font-semibold text-slate-900">Ví dụ thật — ca chờ khám demo</h3>
+          <h3 className="mt-4 font-semibold text-slate-900">Ví dụ thật — ca chờ khám mẫu</h3>
           <p className="mt-1 text-sm text-slate-700">
             Bệnh nhân &ldquo;{DEMO_EXAMPLE.patientName}&rdquo; — mã khám{' '}
             <code className="rounded bg-slate-100 px-1">{DEMO_EXAMPLE.mzh}</code>, mã thẻ{' '}
@@ -196,7 +196,7 @@ export default async function StaffHandbookPage() {
 
         <section id="cach-dung-trang" aria-labelledby="h-cach-dung-trang" className="mt-6 scroll-mt-4 rounded-md border border-slate-200 bg-white p-4">
           <h2 id="h-cach-dung-trang" className="text-lg font-semibold text-slate-900">
-            4. Cách dùng các trang portal
+            4. Cách dùng các trang cổng
           </h2>
           <ul className="mt-2 space-y-3">
             {PAGE_GUIDES.map((g) => (

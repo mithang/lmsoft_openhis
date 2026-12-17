@@ -4,24 +4,24 @@ import { requireOperator } from '@/lib/require-operator';
 
 export const dynamic = 'force-dynamic';
 
-/** dot-157: trang thật thay BlockedPanel, dữ liệu gốc qua Sett.API parity. */
+/** dot-157: trang thật thay BlockedPanel, dữ liệu gốc qua Sett.API. */
 export default async function Page() {
   const operator = await requireOperator();
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Vai trò / Phân quyền</h1>
-      <p className="mt-1 text-sm text-slate-600">Vai trò thật đọc/thêm/sửa/xóa mềm, guard + đang gán user thì không xóa. Gán quyền chi tiết ở cổng SSO.</p>
+      <p className="mt-1 text-sm text-slate-600">Vai trò thật đọc/thêm/sửa/xóa mềm, guard + đang gán người dùng thì không xóa. Gán quyền chi tiết ở cổng SSO.</p>
       <SettParityPanel sections={[
         { title: 'Danh sách vai trò', action: 'SysRole_GetGridJson', autoLoad: true,
           fields: [{ name: 'keyword', label: 'Từ khóa (tên/mã vai trò)'}],
-          columns: [{ key: 'Name', label: 'Tên vai trò' }, { key: 'Code', label: 'Mã' }, { key: 'Description', label: 'Mô tả' }, { key: 'soUser', label: 'Số user' }, { key: 'soQuyen', label: 'Số quyền' }], rowAction: { label: 'Xóa vai trò', action: 'SysRole_DeleteForm', paramKey: 'Id', rowKey: 'Id', confirm: 'Xóa mềm vai trò này?' } },
+          columns: [{ key: 'Name', label: 'Tên vai trò' }, { key: 'Code', label: 'Mã' }, { key: 'Description', label: 'Mô tả' }, { key: 'soUser', label: 'Số người dùng' }, { key: 'soQuyen', label: 'Số quyền' }], rowAction: { label: 'Xóa vai trò', action: 'SysRole_DeleteForm', paramKey: 'Id', rowKey: 'Id', confirm: 'Xóa mềm vai trò này?' } },
         { title: 'Thêm vai trò', action: 'SysRole_SubmitForm',
           fields: [{ name: 'Name', label: 'Tên vai trò', required: true }, { name: 'Code', label: 'Mã vai trò', required: true }, { name: 'Description', label: 'Mô tả', type: 'textarea' }],
           columns: [{ key: 'Code', label: 'Mã' }], submitLabel: 'Thêm vai trò', confirm: 'Thêm vai trò mới?' },
               // dot-158 phần 5
         { title: 'Người dùng hệ thống', action: 'User_GetSysUserSelectorTree', autoLoad: true,
           fields: [{ name: 'keyword', label: 'Tài khoản/họ tên' }],
-          columns: [{ key: 'Account', label: 'Tài khoản' }, { key: 'staffName', label: 'Họ tên' }, { key: 'DepartmentCode', label: 'Khoa' }] },
+          columns: [{ key: 'mã tài khoản', label: 'Tài khoản' }, { key: 'staffName', label: 'Họ tên' }, { key: 'DepartmentCode', label: 'Khoa' }] },
         { title: 'Vai trò của người dùng', action: 'User_Roles',
           fields: [{ name: 'account', label: 'Tài khoản', required: true }],
           columns: [{ key: 'roleName', label: 'Vai trò' }, { key: 'roleCode', label: 'Mã' }, { key: 'RoleId', label: 'Mã vai trò' }] },

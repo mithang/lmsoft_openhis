@@ -18,7 +18,7 @@ export default async function Page() {
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Dữ liệu BHYT</h1>
       <p className="mt-1 text-sm text-slate-600">
-        Trang DataMedicalInsurance của bản .NET gốc chỉ có một nút “BHYT nông thôn mới” không gắn
+        Trang DataMedicalInsurance của bản gốc gốc chỉ có một nút “BHYT nông thôn mới” không gắn
         chức năng và không tải dữ liệu nào — không có nghiệp vụ để chuyển đổi.
       </p>
       <div className="mt-4 rounded-md border border-slate-200 bg-white p-4">

@@ -18,8 +18,8 @@ export default async function BlmbPage() {
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Mẫu bệnh án</h1>
       <p className="mt-1 text-sm text-slate-600">
-        Các mẫu bệnh án của tổ chức demo (mã mẫu, tên mẫu, loại bệnh án chứa mẫu). Dữ liệu thật từ
-        WebAPI.Manage (cổng 8016) qua app-token AuthCenter — chỉ đọc, không ghi. Đường dẫn mẫu
+        Các mẫu bệnh án của tổ chức mẫu (mã mẫu, tên mẫu, loại bệnh án chứa mẫu). Dữ liệu thật từ
+        hệ thống gốc (cổng 8016) qua mã truy cập dịch vụ — chỉ đọc, không ghi. Đường dẫn mẫu
         (Mblj) là dữ liệu gốc từ hệ thống cũ, hiển thị nguyên văn.
       </p>
       <ManageBrowse
@@ -45,7 +45,7 @@ export default async function BlmbPage() {
         rowKeyFields={['Id']}
         caption="Mẫu bệnh án"
         emptyTitle="Không tìm thấy mẫu bệnh án nào"
-        emptyDescription="Chưa có mẫu bệnh án nào trong tổ chức demo."
+        emptyDescription="Chưa có mẫu bệnh án nào trong tổ chức mẫu."
         searchLabel="Tải lại danh sách"
         clientSearchFields={['Mbmc', 'Mbbm']}
         clientSearchLabel="Tìm kiếm mẫu bệnh án (tên hoặc mã mẫu)"

@@ -17,7 +17,7 @@ export default async function PrivacyPage() {
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Cổng công việc</h1>
       <p className="mt-1 text-sm text-slate-600">
-        Trang tĩnh của cổng SSO (đối chiếu `Home/Privacy` .NET — view tĩnh, không dữ liệu máy chủ).
+        Trang tĩnh của cổng đăng nhập chung (đối chiếu bản gốc — trang tĩnh, không dữ liệu máy chủ).
         Từ đây mở cổng ứng dụng hoặc bàn làm việc.
       </p>
       <div className="mt-6 flex flex-wrap gap-2">
@@ -30,7 +30,7 @@ export default async function PrivacyPage() {
       </div>
       <p className="mt-6 text-sm text-slate-600">
         Phiên đăng nhập hiện tại có hiệu lực 30 phút (trượt theo thao tác). Hết phiên sẽ tự quay về
-        trang đăng nhập. Đăng xuất ở đây chỉ hết phiên portal này.
+        trang đăng nhập. Đăng xuất ở đây chỉ hết phiên cổng này.
       </p>
     </Shell>
   );

@@ -66,7 +66,7 @@ export function MasterDataPage({
         kind={kind}
         endpoint={endpoint}
         unlock={unlock}
-        hint="Biểu mẫu thêm/sửa gốc có đúng các trường trên; nút lưu ở portal mới chỉ hiện trạng thái chặn, không ghi giả."
+        hint="Biểu mẫu thêm/sửa gốc có đúng các trường trên; nút lưu ở cổng mới chỉ hiện trạng thái chặn, không ghi giả."
       />
       {children}
     </Shell>

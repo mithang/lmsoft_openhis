@@ -25,11 +25,11 @@ export default async function TuDienThuThuatPage() {
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Từ điển thủ thuật</h1>
       <p className="mt-1 text-sm text-slate-600">
-        Tra cứu thủ thuật / phẫu thuật theo mã hoặc tên — 13.470 mã thật từ WebAPI.Manage 8016 qua BFF, chỉ đọc,
+        Tra cứu thủ thuật / phẫu thuật theo mã hoặc tên — 13.470 mã thật từ hệ thống gốc, chỉ đọc,
         15 dòng/trang. Tên thủ thuật tiếng Trung giữ nguyên văn như dữ liệu gốc.
       </p>
       <p className="mt-1 text-sm text-slate-600">
-        Mã dạng ICD-9-CM (ví dụ 27.2401); cấp phẫu thuật (SSJB) bằng 1 ở toàn bộ các dòng demo.
+        Mã dạng ICD-9-CM (ví dụ 27.2401); cấp phẫu thuật (SSJB) bằng 1 ở toàn bộ các dòng mẫu.
       </p>
       <div className="mt-4">
         <DictionaryLookup

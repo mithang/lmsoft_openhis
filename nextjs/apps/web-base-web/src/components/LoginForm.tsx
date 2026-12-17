@@ -56,8 +56,8 @@ export function LoginForm() {
       <div className="w-full max-w-md rounded-lg border border-slate-200 bg-white p-6 shadow-md">
         <h1 className="text-xl font-bold text-slate-900">Viet HIS — Quản trị dữ liệu cơ sở (Base Web)</h1>
         <p className="mt-1 text-sm text-slate-600">
-          Đăng nhập để vào quản trị dữ liệu cơ sở — xác thực qua BaseAPI .NET thật (CheckPwd, AppId BASE.BASE).
-          Không dùng mã xác minh: captcha đang tắt ở hệ thống (xem ghi chú dưới).
+          Đăng nhập để vào quản trị dữ liệu cơ sở — xác thực qua hệ thống gốc thật.
+          Không dùng mã xác minh: mã xác minh đang tắt ở hệ thống (xem ghi chú dưới).
         </p>
         <form onSubmit={onSubmit} className="mt-6 flex flex-col gap-4">
           {error ? (
@@ -91,12 +91,12 @@ export function LoginForm() {
           </AppButton>
         </form>
         <p className="mt-4 text-xs text-slate-500">
-          Phiên đăng nhập có hiệu lực 30 phút (trượt theo thao tác), giống SSO .NET. Hết phiên sẽ tự
-          quay về trang này. Đăng xuất ở đây chỉ hết phiên portal này — các portal .NET khác giữ
-          phiên SSO riêng của chúng cho tới khi đăng xuất ở SSO .NET.
+          Phiên đăng nhập có hiệu lực 30 phút (trượt theo thao tác), giống hệ thống đăng nhập chung. Hết phiên sẽ tự
+          quay về trang này. Đăng xuất ở đây chỉ hết phiên cổng này — các cổng khác giữ
+          phiên đăng nhập chung riêng của chúng cho tới khi đăng xuất ở hệ thống đăng nhập chung.
         </p>
         <div className="mt-6 border-t border-slate-200 pt-4">
-          <p className="text-sm text-slate-600">Hoặc đăng nhập ở cổng SSO .NET (đang chạy production):</p>
+          <p className="text-sm text-slate-600">Hoặc đăng nhập ở cổng đăng nhập chung:</p>
           <div className="mt-3 flex flex-col gap-2">
             <a
               href={`${SSO_URL}/Login/Index`}
@@ -104,12 +104,12 @@ export function LoginForm() {
               rel="noreferrer"
               className="inline-flex min-h-[44px] items-center justify-center rounded-md border border-slate-300 px-4 py-2 text-sm font-medium text-slate-800 hover:bg-slate-100"
             >
-              Mở trang đăng nhập SSO .NET (127.0.0.1:5208)
+              Mở trang đăng nhập chung
             </a>
             <p className="text-xs text-slate-500">
-              Lưu ý: đã đăng nhập SSO rồi thì mở portal này sẽ tự vào thẳng (nhận phiên
-              SSO qua Redis, dot-96). Chưa đăng nhập SSO thì dùng form trên — cùng tài
-              khoản, cùng hệ xác thực (CheckPwd, AppId BASE.BASE).
+              Lưu ý: đã đăng nhập ở hệ thống chung rồi thì mở cổng này sẽ tự vào thẳng.
+              Chưa đăng nhập thì dùng biểu mẫu trên — cùng tài
+              khoản, cùng hệ xác thực.
             </p>
           </div>
         </div>

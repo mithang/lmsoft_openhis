@@ -164,7 +164,7 @@ export function KioskLookup() {
       const results = await Promise.all(lookupQuerySets(c).map(fetchCallRows));
       const regParts = results.filter((r) => r.section === 'registration');
       if (regParts.every((r) => r.failed)) {
-        setError('Không kết nối được máy chủ BFF, vui lòng thử lại');
+        setError('Không kết nối được máy chủ, vui lòng thử lại');
         return;
       }
       const regRows = dedupeRows(regParts.flatMap((p) => p.rows)) as QueueRow[];
@@ -185,7 +185,7 @@ export function KioskLookup() {
       const mzhs = distinctMzhs(recordRows);
       const phase2 = await Promise.all(registrationCallsForMzhs(mzhs).map(fetchCallRows));
       if (mzhs.length > 0 && phase2.length > 0 && phase2.every((r) => r.failed)) {
-        setError('Không kết nối được máy chủ BFF, vui lòng thử lại');
+        setError('Không kết nối được máy chủ, vui lòng thử lại');
         return;
       }
       const phase2Rows = dedupeRows(phase2.flatMap((p) => p.rows));
@@ -200,7 +200,7 @@ export function KioskLookup() {
       setDerivedFromCode(c);
       setSearchedCode(c);
     } catch {
-      setError('Không kết nối được máy chủ BFF, vui lòng thử lại');
+      setError('Không kết nối được máy chủ, vui lòng thử lại');
     } finally {
       setLoading(false);
     }
@@ -423,8 +423,8 @@ export function KioskLookup() {
             khám trên màn hình công khai này.
           </p>
           {/* In / Lưu PDF — tính năng #42 (dot-37, mẫu #18): in phiếu lần khám
-              đã chọn (kết quả suy ra dot-33 hoặc khớp trực tiếp), nối với nút
-              "In phiếu số chờ" dot-31 đã có trên từng dòng — nút này in toàn
+              đã chọn (kết quả suy ra hoặc khớp trực tiếp), nối với nút
+              "In phiếu số chờ" đã có trên từng dòng — nút này in toàn
               bộ kết quả đang hiển thị, nút phiếu in phiếu gọn từng ca. Chỉ
               bật khi có ca chờ thật; rỗng thì disabled, không in trang trắng.
               KHÔNG có Xuất CSV trên màn hình kiosk công khai (tên bệnh nhân

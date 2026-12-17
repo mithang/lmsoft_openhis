@@ -51,7 +51,7 @@ export function DischargeList() {
       setEntries(filterDischarged(rows).map(toDischargeEntry));
       setLastRefresh(new Date());
     } catch {
-      setError('Không kết nối được máy chủ BFF, vui lòng thử lại.');
+      setError('Không kết nối được máy chủ, vui lòng thử lại.');
       setEntries(null);
     } finally {
       setLoading(false);
@@ -164,9 +164,9 @@ export function DischargeList() {
       )}
 
       <p className="mt-4 text-sm text-slate-600">
-        Bấm tên một bệnh nhân để xem tóm tắt đợt nằm viện (#7). Danh sách này chỉ là snapshot &ldquo;đã xuất viện
+        Bấm tên một bệnh nhân để xem tóm tắt đợt nằm viện. Danh sách này chỉ là bản chụp &ldquo;đã xuất viện
         trong dữ liệu&rdquo; — không có lọc ngày nên chưa phải danh sách &ldquo;ra viện hôm nay&rdquo;; khối công nợ ra
-        viện vẫn chờ dòng tiền thật như tính năng #4. Số ngày nằm và ngày ra viện là dữ liệu thật từ Sett.API.
+        viện vẫn chờ dòng tiền thật như tính năng. Số ngày nằm và ngày ra viện là dữ liệu thật từ Sett.API.
       </p>
 
       <PrintFooter />

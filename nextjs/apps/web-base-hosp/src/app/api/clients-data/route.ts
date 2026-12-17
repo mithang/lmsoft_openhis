@@ -19,9 +19,9 @@ export async function GET(req: NextRequest) {
     {
       ok: false,
       kind: 'BLOCKED-NO-API',
-      error: 'Chưa có đường API — chờ thêm API hoặc giữ ở bản .NET',
-      detail: 'Đọc kho dữ liệu/dịch vụ nghiệp vụ trực tiếp của Base HOSP .NET 5233, không có API cho BFF.',
-      unlock: 'Dữ liệu nằm trong DB qua kho dữ liệu/dịch vụ nghiệp vụ của Base HOSP .NET 5233, không có API cho BFF. Cần thêm API (BaseAPI hoặc HOSP.API) hoặc giữ trang này ở bản .NET.',
+      error: 'Chưa có đường API — chờ thêm API hoặc giữ ở hệ thống gốc',
+      detail: 'Đọc kho dữ liệu/dịch vụ nghiệp vụ trực tiếp của hệ thống Base HOSP gốc, chưa có API cho cổng mới.',
+      unlock: 'Dữ liệu nằm trong cơ sở dữ liệu qua kho dữ liệu/dịch vụ nghiệp vụ của hệ thống Base HOSP gốc, chưa có API cho cổng mới. Cần thêm API (BaseAPI hoặc API gốc) hoặc giữ trang này ở hệ thống gốc.',
     },
     { status: 503 },
   );

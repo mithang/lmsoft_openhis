@@ -15,7 +15,7 @@ export default async function Page() {
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Thư viện dùng chung</h1>
-      <BaseCrudClient config={{ title: "Thư viện dùng chung", description: "Thư viện dùng chung: thuốc/vật tư/hạng mục/tần suất dùng chung + đồng bộ dữ liệu. Dữ liệu thật qua API gốc trên HOSP.API — đọc/ghi đúng thao tác gốc.", listAction: 'CommonLibrary_GetGridJson', idField: 'Id', fields: [{ name: 'Name', label: 'Tên' }, { name: 'Code', label: 'Mã' }], formAction: 'CommonLibrary_GetFormJson', note: "Đồng bộ từ thư viện chung là ghi hàng loạt; gọi BHYT ngoài nên không mở. Nút đồng bộ dưới đây gọi đúng thao tác gốc.", toolbarActions: [{ label: 'Đồng bộ thư viện chung', action: 'CommonLibrary_Sync', confirm: 'Đồng bộ dữ liệu thư viện chung vào hệ thống? Đây là ghi hàng loạt.' }] }} />
+      <BaseCrudClient config={{ title: "Thư viện dùng chung", description: "Thư viện dùng chung: thuốc/vật tư/hạng mục/tần suất dùng chung + đồng bộ dữ liệu. Dữ liệu thật qua API gốc — đọc/ghi đúng thao tác gốc.", listAction: 'CommonLibrary_GetGridJson', idField: 'Id', fields: [{ name: 'Name', label: 'Tên' }, { name: 'Code', label: 'Mã' }], formAction: 'CommonLibrary_GetFormJson', note: "Đồng bộ từ thư viện chung là ghi hàng loạt; gọi BHYT ngoài nên không mở. Nút đồng bộ dưới đây gọi đúng thao tác gốc.", toolbarActions: [{ label: 'Đồng bộ thư viện chung', action: 'CommonLibrary_Sync', confirm: 'Đồng bộ dữ liệu thư viện chung vào hệ thống? Đây là ghi hàng loạt.' }] }} />
     </Shell>
   );
 }

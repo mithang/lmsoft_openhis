@@ -244,7 +244,7 @@ export async function invokeCis(
     signal: AbortSignal.timeout(60000),
     });
   } catch {
-    throw new Error('Không kết nối được CIS.API (mất kết nối hoặc quá thời gian chờ), vui lòng thử lại');
+    throw new Error('Không kết nối được API gốc (mất kết nối hoặc quá thời gian chờ), vui lòng thử lại');
   }
   const json = (await res.json()) as { code?: number; sub_msg?: string; data?: unknown };
   if (json.code !== 10000) throw new Error(json.sub_msg || `CIS.API code ${json.code}`);

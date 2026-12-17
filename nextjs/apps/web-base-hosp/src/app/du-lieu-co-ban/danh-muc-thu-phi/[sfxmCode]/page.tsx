@@ -18,7 +18,7 @@ export default async function Page({ params }: { params: Promise<{ sfxmCode: str
       <h1 className="text-2xl font-bold text-slate-900">Chi tiết hạng mục thu phí</h1>
       <p className="mt-1 text-sm text-slate-600">
         Thông tin hạng mục thu phí theo mã {decodeURIComponent(sfxmCode)}. Dữ liệu thật từ
-        WebAPI.Manage 8016 qua BFF, chỉ đọc.
+        hệ thống gốc, chỉ đọc.
       </p>
       <div className="mt-4">
         <ChargeItemDetail sfxmCode={decodeURIComponent(sfxmCode)} />

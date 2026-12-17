@@ -86,7 +86,7 @@ export function BillUnpaidLookup({ initialMzh = '' }: { initialMzh?: string }) {
       setDetailRows(json.data);
       setDetailNote(json.note ?? null);
     } catch {
-      setDetailError('Không kết nối được máy chủ BFF, vui lòng thử lại');
+      setDetailError('Không kết nối được máy chủ, vui lòng thử lại');
     } finally {
       setDetailLoading(false);
     }
@@ -114,7 +114,7 @@ export function BillUnpaidLookup({ initialMzh = '' }: { initialMzh?: string }) {
       setUnpaidNote(json.note ?? null);
       setSearchedMzh(m);
     } catch {
-      setError('Không kết nối được máy chủ BFF, vui lòng thử lại');
+      setError('Không kết nối được máy chủ, vui lòng thử lại');
     } finally {
       setLoading(false);
     }
@@ -186,8 +186,8 @@ export function BillUnpaidLookup({ initialMzh = '' }: { initialMzh?: string }) {
           <BlockedPanel
             kind="BLOCKED-NO-API"
             title="Chưa tải được dữ liệu"
-            endpoint="Sett.API 7002 — API gốc"
-            unlock="Kiểm tra Sett.API 7002 đang chạy; nhập đúng số khám bệnh."
+            endpoint="Sett.API — API gốc"
+            unlock="Kiểm tra Sett.API đang chạy; nhập đúng số khám bệnh."
           >
             <p className="mt-2 text-sm text-slate-600">{error}</p>
           </BlockedPanel>
@@ -241,14 +241,14 @@ export function BillUnpaidLookup({ initialMzh = '' }: { initialMzh?: string }) {
               emptyTitle="Không có đơn thuốc chưa thanh toán"
               emptyDescription={
                 unpaidNote ??
-                'Lần khám này không có đơn thuốc nào chưa thu phí — kết quả đúng, không phải lỗi. Demo hiện tại: cả 4 đơn thuốc đều đã thu phí nên mục này rỗng thật.'
+                'Lần khám này không có đơn thuốc nào chưa thu phí — kết quả đúng, không phải lỗi. Mẫu hiện tại: cả 4 đơn thuốc đều đã thu phí nên mục này rỗng thật.'
               }
             />
           </div>
           {unpaid.length === 0 ? (
             <p className="mt-2 text-sm text-slate-600">
               {unpaidNote ? `Sett.API: ${unpaidNote}. ` : ''}
-              Trên dữ liệu demo, tất cả đơn thuốc ngoại trú đều đã thu phí nên không còn đơn chưa thanh toán
+              Trên dữ liệu mẫu, tất cả đơn thuốc ngoại trú đều đã thu phí nên không còn đơn chưa thanh toán
               nào — khi có đơn chưa thu phí, bảng trên sẽ liệt kê kèm tổng tiền từng đơn.
             </p>
           ) : null}
@@ -286,8 +286,8 @@ export function BillUnpaidLookup({ initialMzh = '' }: { initialMzh?: string }) {
           <BlockedPanel
             kind="BLOCKED-NO-API"
             title="Chưa tải được chi tiết đơn thuốc"
-            endpoint="Sett.API 7002 — API gốc"
-            unlock="Kiểm tra Sett.API 7002 đang chạy; mã đơn phải là mã đơn có trong dữ liệu."
+            endpoint="Sett.API — API gốc"
+            unlock="Kiểm tra Sett.API đang chạy; mã đơn phải là mã đơn có trong dữ liệu."
           >
             <p className="mt-2 text-sm text-slate-600">{detailError}</p>
           </BlockedPanel>

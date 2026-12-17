@@ -95,7 +95,7 @@ export function ItemizedStatement({ initialVisitNo = '' }: { initialVisitNo?: st
       setUnpaidDetailRows(json.data);
       setUnpaidDetailNote(json.note ?? null);
     } catch {
-      setUnpaidDetailError('Không kết nối được máy chủ BFF, vui lòng thử lại');
+      setUnpaidDetailError('Không kết nối được máy chủ, vui lòng thử lại');
     } finally {
       setUnpaidDetailLoading(false);
     }
@@ -121,7 +121,7 @@ export function ItemizedStatement({ initialVisitNo = '' }: { initialVisitNo?: st
       setUnpaidRows(json.data);
       setUnpaidNote(json.note ?? null);
     } catch {
-      setUnpaidError('Không kết nối được máy chủ BFF, vui lòng thử lại');
+      setUnpaidError('Không kết nối được máy chủ, vui lòng thử lại');
     } finally {
       setUnpaidLoading(false);
     }
@@ -144,7 +144,7 @@ export function ItemizedStatement({ initialVisitNo = '' }: { initialVisitNo?: st
       setDetailRows(json.data);
       setDetailNote(json.note ?? null);
     } catch {
-      setDetailError('Không kết nối được máy chủ BFF, vui lòng thử lại');
+      setDetailError('Không kết nối được máy chủ, vui lòng thử lại');
     } finally {
       setDetailLoading(false);
     }
@@ -196,7 +196,7 @@ export function ItemizedStatement({ initialVisitNo = '' }: { initialVisitNo?: st
         await fetchUnpaid(visitNo.trim());
       }
     } catch {
-      setError('Không kết nối được máy chủ BFF, vui lòng thử lại');
+      setError('Không kết nối được máy chủ, vui lòng thử lại');
     } finally {
       setLoading(false);
     }
@@ -297,13 +297,13 @@ export function ItemizedStatement({ initialVisitNo = '' }: { initialVisitNo?: st
               rows={orders}
               emptyTitle="Không tìm thấy đơn hàng"
               emptyDescription={
-                note ?? 'Demo chưa có đơn hàng nào — không có đơn khớp là kết quả đúng, không phải lỗi.'
+                note ?? 'Mẫu chưa có đơn hàng nào — không có đơn khớp là kết quả đúng, không phải lỗi.'
               }
             />
           </div>
           {orders.length === 0 ? (
             <p className="mt-2 text-sm text-slate-600">
-              Demo chưa có đơn hàng nào nên chưa chứng minh được cột tiền/trạng thái đã trả trên giao diện — các cột
+              Mẫu chưa có đơn hàng nào nên chưa chứng minh được cột tiền/trạng thái đã trả trên giao diện — các cột
               đó chỉ hiện khi Sett.API trả dòng đơn thật. Kiểm tra lại số đơn / số thẻ / số khám bệnh, hoặc xem{' '}
               <Link prefetch={false} href="/don-hang" className="font-semibold text-teal-800 underline">
                 Tra cứu đơn hàng
@@ -327,7 +327,7 @@ export function ItemizedStatement({ initialVisitNo = '' }: { initialVisitNo?: st
             Đơn thuốc chưa thanh toán — số khám bệnh {unpaidMzh}
           </h2>
           <p className="mt-1 text-sm text-slate-600">
-            Bổ sung dot-34 (BookingESB Y028/Y029, chỉ đọc): đơn thuốc ngoại trú chưa thu phí của lần khám vừa tra
+            Bổ sung (BookingESB Y028/Y029, chỉ đọc): đơn thuốc ngoại trú chưa thu phí của lần khám vừa tra
             cứu — bấm một đơn để xem chi tiết từng hạng mục (mã thuốc, đơn giá, số lượng, thành tiền, đơn vị). Chỉ
             tra cứu, không thanh toán.
           </p>
@@ -409,7 +409,7 @@ export function ItemizedStatement({ initialVisitNo = '' }: { initialVisitNo?: st
                   emptyTitle="Không có đơn thuốc chưa thanh toán"
                   emptyDescription={
                     unpaidNote ??
-                    'Lần khám này không có đơn thuốc nào chưa thu phí — kết quả đúng, không phải lỗi. Demo hiện tại: cả 4 đơn thuốc đều đã thu phí nên mục này rỗng thật.'
+                    'Lần khám này không có đơn thuốc nào chưa thu phí — kết quả đúng, không phải lỗi. Mẫu hiện tại: cả 4 đơn thuốc đều đã thu phí nên mục này rỗng thật.'
                   }
                 />
               </div>
@@ -518,7 +518,7 @@ export function ItemizedStatement({ initialVisitNo = '' }: { initialVisitNo?: st
       <div className="no-print mt-6">
         <h2 className="text-lg font-semibold text-slate-900">Thanh toán / lịch sử đã thu tiền — trạng thái chặn thật</h2>
         <p className="mt-1 text-sm text-slate-600">
-          Trang này chỉ xem sao kê. Thanh toán đơn hàng chưa được mở, và lịch sử đã thu tiền không có endpoint đọc nên
+          Trang này chỉ xem sao kê. Thanh toán đơn hàng chưa được mở, và lịch sử đã thu tiền không có điểm cuối đọc nên
           không hiển thị — không có nút giả, không bịa lịch sử thu tiền.
         </p>
         {writeBlock ? (

@@ -31,7 +31,7 @@ export function VisitNumChart({ data, error }: { data: VisitNumData | null; erro
     <div className="mt-3" data-testid="visit-num-chart">
       {!data.hasData ? (
         <AppAlert tone="info" title="Tài khoản này không có số liệu thống kê">
-          Backend trả về không có dữ liệu cho tài khoản hiện tại (bản .NET gốc: root → null). Bảng dưới đệm 0
+          Hệ thống gốc không trả dữ liệu cho tài khoản hiện tại. Bảng dưới đệm 0
           như bản gốc, không phải số liệu thật của cơ sở.
         </AppAlert>
       ) : null}

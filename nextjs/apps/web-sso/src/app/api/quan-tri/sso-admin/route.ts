@@ -40,7 +40,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ ok: true, data });
     }
     if (!isSsoAdminAction(body.action)) {
-      return NextResponse.json({ ok: false, error: 'Action không được phép' }, { status: 403 });
+      return NextResponse.json({ ok: false, error: 'Thao tác không được phép' }, { status: 403 });
     }
     const raw = await callSsoAdmin(operator, body.action, params);
     const data = body.action === 'GetSysLogGridJson' ? normalizeSysLogGrid(raw) : raw;

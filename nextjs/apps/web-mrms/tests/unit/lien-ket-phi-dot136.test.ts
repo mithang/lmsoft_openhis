@@ -9,7 +9,7 @@ import {
 describe('dot-136 #149 — cầu nối /danh-muc/lien-ket-phi → danh mục phí thật', () => {
   it('link trỏ đúng /danh-muc/phi đã wire thật (dot-118 GetChargeItemPage)', () => {
     expect(LIEN_KET_PHI_TARGET_HREF).toBe('/danh-muc/phi');
-    expect(LIEN_KET_PHI_TARGET_SOURCE).toContain('GetChargeItemPage');
+    expect(LIEN_KET_PHI_TARGET_SOURCE).toContain('danh mục phí từ hệ thống gốc');
     expect(LIEN_KET_PHI_TARGET_LABEL).toContain('phí');
   });
 

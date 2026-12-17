@@ -32,56 +32,56 @@ export const BLOCKED_INTEGRATIONS: BlockedIntegration[] = [
     name: 'Menu theo vai trò',
     endpoint: 'Dữ liệu thật qua API',
     kind: 'BLOCKED-JWT',
-    unlock: 'Đã nối JWT dịch vụ His.NextJS qua AuthCenter; nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.',
+    unlock: 'Đã nối mã truy cập dịch vụ; nếu vẫn lỗi, kiểm tra hệ thống xác thực.',
   },
   {
     id: 'orgs',
     name: 'Tổ chức',
     endpoint: 'Dữ liệu thật qua API',
     kind: 'BLOCKED-JWT',
-    unlock: 'Đã nối JWT dịch vụ His.NextJS qua AuthCenter; nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.',
+    unlock: 'Đã nối mã truy cập dịch vụ; nếu vẫn lỗi, kiểm tra hệ thống xác thực.',
   },
   {
     id: 'departments',
     name: 'Khoa / Phòng',
     endpoint: 'Dữ liệu thật qua API',
     kind: 'BLOCKED-JWT',
-    unlock: 'Đã nối JWT dịch vụ His.NextJS qua AuthCenter; nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.',
+    unlock: 'Đã nối mã truy cập dịch vụ; nếu vẫn lỗi, kiểm tra hệ thống xác thực.',
   },
   {
     id: 'users',
     name: 'Người dùng',
     endpoint: 'Dữ liệu thật qua API',
     kind: 'BLOCKED-JWT',
-    unlock: 'Đã nối JWT dịch vụ His.NextJS qua AuthCenter; nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.',
+    unlock: 'Đã nối mã truy cập dịch vụ; nếu vẫn lỗi, kiểm tra hệ thống xác thực.',
   },
   {
     id: 'user-info',
     name: 'Thông tin người dùng (vai trò/khoa)',
     endpoint: 'Dữ liệu gốc của cổng tương ứng',
     kind: 'BLOCKED-JWT',
-    unlock: 'Đã nối JWT dịch vụ His.NextJS qua AuthCenter; nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.',
+    unlock: 'Đã nối mã truy cập dịch vụ; nếu vẫn lỗi, kiểm tra hệ thống xác thực.',
   },
   {
     id: 'or-fee-report',
     name: 'Mẫu in báo cáo phí mổ (Report Server)',
     endpoint: 'Dữ liệu gốc của cổng tương ứng',
     kind: 'BLOCKED-NO-API',
-    unlock: 'Chạy lại OR Web 5231 + Report Server, hoặc thêm API báo cáo vào OR.API 5331.',
+    unlock: 'Mở lại hệ thống OR gốc + mẫu in gốc, hoặc thêm API báo cáo.',
   },
   {
     id: 'or-report',
     name: 'Mẫu in đăng ký / thông báo mổ (Report Server)',
     endpoint: 'Dữ liệu gốc của cổng tương ứng',
     kind: 'BLOCKED-NO-API',
-    unlock: 'Chạy lại OR Web 5231 + Report Server, hoặc thêm API báo cáo vào OR.API 5331.',
+    unlock: 'Mở lại hệ thống OR gốc + mẫu in gốc, hoặc thêm API báo cáo.',
   },
   {
     id: 'or-default',
-    name: 'Dashboard mẫu của vendor (Home/Default)',
-    endpoint: 'OR Web Views/Home/Default.cshtml — KPI 8/12/2/6/268, biểu đồ random, tin 2016',
+    name: 'Bảng điều khiển mẫu của nhà cung cấp',
+    endpoint: 'Trang chủ mẫu của nhà cung cấp — số liệu mẫu, biểu đồ ngẫu nhiên, tin 2016',
     kind: 'HARD-BAN',
-    unlock: 'Không mở được: số liệu là placeholder của chính vendor trong bản gốc — không copy số demo sang portal mới.',
+    unlock: 'Không mở được: số liệu là số liệu mẫu của chính nhà cung cấp trong hệ thống gốc — không sao chép số mẫu sang cổng mới.',
   },
 ];
 
@@ -89,7 +89,7 @@ export const BLOCKED_INTEGRATIONS: BlockedIntegration[] = [
 export function blockKindLabel(kind: BlockKind): string {
   switch (kind) {
     case 'BLOCKED-JWT':
-      return 'Chưa kết nối được — kiểm tra JWT dịch vụ/AuthCenter';
+      return 'Chưa kết nối được — kiểm tra mã truy cập dịch vụ.';
     case 'BLOCKED-NO-API':
       return 'Chưa có đường API — chờ chạy lại dịch vụ .NET hoặc thêm API';
     case 'HARD-BAN':
@@ -101,11 +101,11 @@ export function blockKindLabel(kind: BlockKind): string {
 export function blockKindExplainer(kind: BlockKind): string {
   switch (kind) {
     case 'BLOCKED-JWT':
-      return 'Dữ liệu này cần JWT của BaseAPI.NET. BFF không tự tạo token — dùng JWT dịch vụ His.NextJS qua AuthCenter đã nối; nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.';
+      return 'Dữ liệu này cần mã truy cập của BaseAPI. Cổng mới không tự tạo mã truy cập — dùng mã truy cập dịch vụ đã nối; nếu vẫn lỗi, kiểm tra hệ thống xác thực.';
     case 'BLOCKED-NO-API':
-      return 'Dữ liệu này nằm trong DB nội bộ mà chỉ OR Web .NET đọc trực tiếp được; hiện chưa có API nào cho portal mới gọi. BFF không ghi/đọc trực tiếp DB.';
+      return 'Dữ liệu này nằm trong cơ sở dữ liệu nội bộ mà chỉ hệ thống OR Web gốc đọc trực tiếp được; hiện chưa có API nào cho cổng mới gọi. Cổng mới không ghi/đọc trực tiếp cơ sở dữ liệu.';
     case 'HARD-BAN':
-      return 'Bản .NET gốc cũng không làm được mục này (dữ liệu demo của vendor / công nghệ Windows-only). Portal mới không giả vờ làm được.';
+      return 'Hệ thống gốc cũng không làm được mục này (dữ liệu mẫu của nhà cung cấp / công nghệ Windows-only). Cổng mới không giả vờ làm được.';
   }
 }
 

@@ -21,7 +21,7 @@ export default async function ScorePage({
       <h1 className="text-2xl font-bold text-slate-900">Chấm điểm kiểm soát chất lượng</h1>
       <p className="mt-1 text-sm text-slate-600">
         Chấm điểm hồ sơ theo hạng mục kiểm soát của loại mẫu bệnh án: nhập số lỗi từng hạng mục rồi
-        lưu. Dữ liệu thật qua MRQC.API (cổng 5320), đúng domain service gốc.
+        lưu. Dữ liệu thật qua API gốc, đúng dịch vụ nghiệp vụ gốc.
       </p>
       <ChamDiemClient initialZyh={sp.zyh} />
     </Shell>

@@ -20,7 +20,7 @@ export default async function DoctorAdvicePage({ searchParams }: { searchParams:
       <h1 className="text-2xl font-bold text-slate-900">Y lệnh bệnh nhân trung tâm</h1>
       <p className="mt-1 text-sm text-slate-600">
         Danh sách y lệnh của một bệnh nhân theo số nhập viện và loại y lệnh. Dữ liệu thật
-        từ WebAPI.Manage (cổng 8016) qua app-token AuthCenter — tổ chức demo, chỉ đọc, không ghi.
+        từ hệ thống gốc (cổng 8016) qua mã truy cập dịch vụ — tổ chức mẫu, chỉ đọc, không ghi.
       </p>
       <p className="mt-1 text-sm text-amber-800">
         Lưu ý dữ liệu gốc: loại y lệnh hiển thị &quot;Dài h?n&quot; là mojibake từ API (ký tự
@@ -76,7 +76,7 @@ export default async function DoctorAdvicePage({ searchParams }: { searchParams:
         rowKeyFields={['Xmdm', 'Kssj']}
         caption="Danh sách y lệnh"
         emptyTitle="Không tìm thấy y lệnh nào"
-        emptyDescription="Bệnh nhân này chưa có y lệnh loại đã chọn, hoặc số nhập viện không đúng. Thử zyh=01000, yzlx=cq (y lệnh dài hạn, demo có 4 dòng)."
+        emptyDescription="Bệnh nhân này chưa có y lệnh loại đã chọn, hoặc số nhập viện không đúng. Thử zyh=01000, yzlx=cq (y lệnh dài hạn, mẫu có 4 dòng)."
         searchLabel="Tìm y lệnh"
       />
     </Shell>

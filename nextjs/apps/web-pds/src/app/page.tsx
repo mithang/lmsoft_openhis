@@ -144,7 +144,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
       </div>
 
       <section aria-label="Mô-đun dược" className="mb-6">
-        <AppCard title="Mô-đun dược" subtitle="Luồng chuẩn: nhập thuốc → tồn kho → phát thuốc → kiểm kê → giá bán → cảnh báo. Dữ liệu/ghi thật qua PDS.API; phát thuốc ngoại trú đọc thật qua Sett.API, ghi chờ quyết F-API-01.">
+        <AppCard title="Mô-đun dược" subtitle="Luồng chuẩn: nhập thuốc → tồn kho → phát thuốc → kiểm kê → giá bán → cảnh báo. Dữ liệu/ghi thật qua API gốc; phát thuốc ngoại trú đọc thật qua Sett.API, ghi chờ quyết F-API-01.">
           <ul className="divide-y divide-slate-100">
             {pdsModules.map((m) => (
               <li key={m.href} className="flex flex-wrap items-start justify-between gap-2 py-3">

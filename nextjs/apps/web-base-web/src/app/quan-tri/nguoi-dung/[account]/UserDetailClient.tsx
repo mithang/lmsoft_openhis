@@ -95,7 +95,7 @@ export function UserDetailClient({ account }: { account: string }) {
         <Field label="Mã tổ chức" value={text(row.organizeId)} />
         <Field
           label="Tên tổ chức"
-          value={row.organizeName ?? '— (dữ liệu gốc trả null — xem ghi chú ở trang danh sách)'}
+          value={row.organizeName ?? '— (dữ liệu gốc trống — xem ghi chú ở trang danh sách)'}
         />
         <Field label="Mã người dùng" value={text(row.id)} />
         <Field label="Tổ chức cấp trên" value={text(row.topOrganizeId)} />
@@ -111,7 +111,7 @@ export function UserDetailClient({ account }: { account: string }) {
           Vai trò đang giữ
         </h2>
         <p className="mt-1 rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-700" data-testid="nguoi-dung-roles">
-          Chưa có dữ liệu — qua #62, chưa làm.
+          Chưa có dữ liệu — chưa làm.
         </p>
       </section>
 
@@ -120,12 +120,12 @@ export function UserDetailClient({ account }: { account: string }) {
           Phiên đang mở
         </h2>
         <p className="mt-1 rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-700" data-testid="nguoi-dung-sessions">
-          Không có endpoint nào trả session.
+          Không có điểm cuối nào trả thông tin phiên đăng nhập.
         </p>
       </section>
 
       <p className="mt-6 text-sm text-slate-600">
-        Nguồn: BFF GET /api/nguoi-dung/{account} (BaseAPI POST api/sysuser/GetSysUserPage).
+        Nguồn: hồ sơ người dùng từ hệ thống gốc.
       </p>
       <p className="mt-4">
         <Link prefetch={false}

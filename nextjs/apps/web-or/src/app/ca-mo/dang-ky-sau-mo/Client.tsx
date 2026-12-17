@@ -7,7 +7,7 @@ export function CaMoDangKySauMoClient() {
   return (
     <>
       <h1 className="text-2xl font-bold text-slate-900">Đăng ký sau mổ</h1>
-      <p className="mt-1 text-sm text-slate-600">Đăng ký phẫu thuật sau mổ thật — danh sách, ghi đăng ký, hủy đăng ký qua OR.API.</p>
+      <p className="mt-1 text-sm text-slate-600">Đăng ký phẫu thuật sau mổ thật — danh sách, ghi đăng ký, hủy đăng ký qua API gốc.</p>
       <GridPanel title="Danh sách đăng ký" endpoint="/api/OpRegister/GetPagintionListForRegistration"
         columns={[{key:'applyno',label:'Số đơn'},{key:'zyh',label:'Số nhập viện'},{key:'xm',label:'Họ tên'},{key:'ssmc',label:'Phẫu thuật'},{key:'ssxh',label:'Số đăng ký'},{key:'oproom',label:'Phòng mổ'},{key:'sqzt',label:'Trạng thái'},{key:'Id',label:'Mã đăng ký'},{key:'arrangeId',label:'Mã lịch'}]}
         filters={[{name:'keyword',label:'Từ khóa'},{name:'bq',label:'Khu bệnh'},{name:'djzt',label:'Trạng thái đăng ký',type:'select',options:[

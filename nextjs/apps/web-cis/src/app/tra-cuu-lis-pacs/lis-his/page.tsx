@@ -19,7 +19,7 @@ export default async function LisHisPage() {
       <h1 className="text-2xl font-bold text-slate-900">Danh mục HIS qua LIS</h1>
       <p className="mt-1 text-sm text-slate-600">
         Tra cứu danh mục HIS phục vụ LIS: khoa, bác sĩ, chẩn đoán, phẫu thuật, bệnh nhân và quan hệ khoa – nhân
-        viên. Dữ liệu thật từ WebAPI.Manage 8016 qua BFF, chỉ đọc, 15 dòng/trang.
+        viên. Dữ liệu thật từ hệ thống gốc, chỉ đọc, 15 dòng/trang.
       </p>
       <div className="mt-4">
         <LisPacsBrowser variant="lis-his" testIdPrefix="lis-his" />

@@ -6,7 +6,7 @@ import './globals.css';
 export const metadata: Metadata = {
   title: 'Sett — Kế toán viện phí | Viet HIS',
   description:
-    'Portal Sett Next.js: đăng ký khám, thu ngân ngoại trú, ghi sổ nội trú, quyết toán ra viện, bảo hiểm, báo cáo viện phí. Dữ liệu thật qua BFF — BaseAPI .NET + Sett.API.',
+    'Cổng Sett cổng mới: đăng ký khám, thu ngân ngoại trú, ghi sổ nội trú, quyết toán ra viện, bảo hiểm, báo cáo viện phí. Dữ liệu thật qua máy chủ — hệ thống gốc + Sett.API.',
   // PWA #30 (dot-26): manifest để cài lên màn hình chính; icon Apple cho iOS.
   manifest: '/manifest.webmanifest',
   icons: { apple: '/icons/icon-192.png' },
@@ -21,7 +21,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
     <html lang="vi">
       <head>
         {/*
-          Trợ năng #24 — script pre-paint: áp lựa chọn đã lưu (localStorage
+          Trợ năng — script pre-paint: áp lựa chọn đã lưu (localStorage
           `sett-a11y-settings`) lên <html> TRƯỚC khi vẽ trang đầu, khỏi nháy
           giao diện. Chỉ đọc key của chính tính năng này, validate từng field,
           lỗi thì bỏ qua (mặc định). Logic parse đầy đủ nằm ở

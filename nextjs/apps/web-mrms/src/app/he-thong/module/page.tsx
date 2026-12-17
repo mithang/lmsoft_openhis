@@ -34,8 +34,8 @@ export default async function Page() {
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Mô-đun hệ thống</h1>
       <p className="mt-1 text-sm text-slate-600">
-        Menu/module thật theo vai trò của người dùng đang đăng nhập (BaseAPI GetMenuList).
-        Tên mục giữ nguyên dữ liệu gốc. Thêm/sửa/xóa module và gán quyền làm ở cổng SSO:{' '}
+        Menu/mô-đun thật theo vai trò của người dùng đang đăng nhập (từ hệ thống gốc).
+        Tên mục giữ nguyên dữ liệu gốc. Thêm/sửa/xóa mô-đun và gán quyền làm ở cổng SSO:{' '}
         <a href={SSO_MENU_CRUD_URL} className="font-medium text-teal-800 underline" target="_blank" rel="noreferrer">
           Quản trị menu trên cổng SSO
         </a>
@@ -48,7 +48,7 @@ export default async function Page() {
       ) : (
         <>
           <p className="mb-2 mt-4 text-sm text-slate-600" data-testid="module-count">
-            Tổng số: {nodes.length} mục menu/module
+            Tổng số: {nodes.length} mục menu/mô-đun
           </p>
           <div data-testid="module-table">
             <AppTable

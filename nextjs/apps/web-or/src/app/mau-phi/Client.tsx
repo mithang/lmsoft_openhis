@@ -9,7 +9,7 @@ export function MauPhiClient() {
     <>
       <h1 className="text-2xl font-bold text-slate-900">Mẫu phí mổ</h1>
       <p className="mt-1 text-sm text-slate-600">
-        Mẫu phí mổ nội bộ OR (SysChargeTemplate) — đọc/ghi thật qua OR.API, kèm danh mục hạng mục
+        Mẫu phí mổ nội bộ OR — đọc/ghi thật qua API gốc, kèm danh mục hạng mục
         phí chung để tra cứu khoản phí khi dựng mẫu.
       </p>
       <GridPanel

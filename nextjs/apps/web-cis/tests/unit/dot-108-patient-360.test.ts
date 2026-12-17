@@ -173,10 +173,10 @@ describe('dot-108 — banner + tab hồ sơ 360°', () => {
   it('giới hạn thật ghi đủ: LIS 40004, đơn thuốc #88, PACS stub, DRG chỉ mã, không tuổi/cân nặng/dị ứng', () => {
     const joined = PATIENT_360_LIMITS.join('\n');
     expect(joined).toContain('40004');
-    expect(joined).toContain('#88');
+    expect(joined).toContain('Trang chỉ đọc');
     expect(joined).toContain('stub');
     expect(joined).toContain('chỉ có mã');
     expect(joined).toContain('chưa có dữ liệu');
-    expect(joined).toContain('không hiện banner giả');
+    expect(joined).toContain('không hiện thông báo giả');
   });
 });

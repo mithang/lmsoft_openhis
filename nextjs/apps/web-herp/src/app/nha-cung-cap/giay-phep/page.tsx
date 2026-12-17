@@ -11,7 +11,7 @@ export default async function Page() {
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <HerpGridView config={{
-        title: 'Giấy phép nhà cung cấp', description: 'Giấy phép loại giấy phép đối tượng thuộc — đúng bản gốc. Tải file đính kèm thật ở mục dưới.',
+        title: 'Giấy phép nhà cung cấp', description: 'Giấy phép loại giấy phép đối tượng thuộc — đúng bản gốc. Tải tệp đính kèm thật ở mục dưới.',
         action: 'LicenceList',
         searchFields: [{ name: 'keyWord', label: 'Từ khóa' }, { name: 'belongedId', label: 'Mã đối tượng thuộc' }, { name: 'licenceTypeId', label: 'Mã loại giấy phép' }],
         submitAction: 'LicenceSubmit',

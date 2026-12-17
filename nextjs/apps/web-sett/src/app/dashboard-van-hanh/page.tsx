@@ -37,7 +37,7 @@ export default async function DashboardVanHanhPage() {
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Bảng điều khiển vận hành</h1>
       <p className="mt-1 text-sm text-slate-600">
-        Ảnh chụp nhanh vận hành (Command Center snapshot) — ngoại trú đang chờ khám và nội trú — từ dữ liệu thật của
+        Ảnh chụp nhanh vận hành (Command Center bản chụp) — ngoại trú đang chờ khám và nội trú — từ dữ liệu thật của
         Sett.API, tự cập nhật mỗi 60 giây. Chỉ xem, không ghi.
       </p>
       <OpsDashboard />

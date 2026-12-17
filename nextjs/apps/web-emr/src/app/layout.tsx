@@ -5,7 +5,7 @@ import './globals.css';
 export const metadata: Metadata = {
   title: 'EMR — Bệnh án điện tử | Viet HIS',
   description:
-    'Portal EMR Next.js: bệnh nhân, trang bìa bệnh án, ghi chép lâm sàng, y lệnh, điều dưỡng, ký duyệt. Dữ liệu thật qua BFF — BaseAPI .NET.',
+    'Cổng EMR cổng mới: bệnh nhân, trang bìa bệnh án, ghi chép lâm sàng, y lệnh, điều dưỡng, ký duyệt. Dữ liệu thật qua máy chủ — hệ thống gốc.',
   robots: { index: false, follow: false },
 };
 

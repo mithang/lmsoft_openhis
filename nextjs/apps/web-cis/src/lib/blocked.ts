@@ -29,9 +29,9 @@ export interface BlockedIntegration {
   unlock: string;
 }
 
-const JWT_UNLOCK = 'Đã nối JWT dịch vụ His.NextJS qua AuthCenter; nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.';
-const NOAPI_UNLOCK = 'Đã nối dữ liệu thật qua CIS.API tới nghiệp vụ gốc; xem khu làm việc ở từng trang.';
-const SETT_UNLOCK = 'Cần token Sett.API (quyết F-API-01 đang chờ user) và Sett.API 7002 đang chạy.';
+const JWT_UNLOCK = 'Đã nối mã truy cập dịch vụ; nếu vẫn lỗi, kiểm tra hệ thống xác thực.';
+const NOAPI_UNLOCK = 'Đã nối dữ liệu thật qua API gốc tới nghiệp vụ gốc; xem khu làm việc ở từng trang.';
+const SETT_UNLOCK = 'Cần mã truy cập Sett.API (quyết F-API-01 đang chờ người dùng) và Sett.API đang chạy.';
 
 export const BLOCKED_INTEGRATIONS: BlockedIntegration[] = [
   { id: 'menu', name: 'Menu theo vai trò', endpoint: 'Dữ liệu thật qua API', kind: 'BLOCKED-JWT', unlock: JWT_UNLOCK },
@@ -41,7 +41,7 @@ export const BLOCKED_INTEGRATIONS: BlockedIntegration[] = [
   { id: 'user-info', name: 'Thông tin người dùng (vai trò/khoa)', endpoint: 'Dữ liệu gốc của cổng tương ứng', kind: 'BLOCKED-JWT', unlock: JWT_UNLOCK },
   { id: 'cis-register', name: 'Đăng ký khám / đặt lịch hẹn', endpoint: 'Dữ liệu gốc của cổng tương ứng', kind: 'BLOCKED-NO-API', unlock: NOAPI_UNLOCK },
   { id: 'cis-patients', name: 'Danh sách bệnh nhân ngoại trú', endpoint: 'Dữ liệu gốc của cổng tương ứng', kind: 'BLOCKED-NO-API', unlock: NOAPI_UNLOCK },
-  { id: 'cis-encounter', name: 'Khám bệnh (bệnh án ngoại trú)', endpoint: 'Nghiệp vụ gốc CIS (đã nối khu làm việc qua CIS.API)', kind: 'BLOCKED-NO-API', unlock: NOAPI_UNLOCK },
+  { id: 'cis-encounter', name: 'Khám bệnh (bệnh án ngoại trú)', endpoint: 'Nghiệp vụ gốc CIS (đã nối khu làm việc qua API gốc)', kind: 'BLOCKED-NO-API', unlock: NOAPI_UNLOCK },
   { id: 'cis-prescription', name: 'Đơn thuốc / đơn điện tử', endpoint: 'Dữ liệu gốc của cổng tương ứng', kind: 'BLOCKED-NO-API', unlock: NOAPI_UNLOCK },
   { id: 'cis-advice', name: 'Chỉ định / y lệnh', endpoint: 'Dữ liệu gốc của cổng tương ứng', kind: 'BLOCKED-NO-API', unlock: NOAPI_UNLOCK },
   { id: 'cis-infusion', name: 'Truyền dịch / tiêm', endpoint: 'Dữ liệu gốc của cổng tương ứng', kind: 'BLOCKED-NO-API', unlock: NOAPI_UNLOCK },
@@ -50,19 +50,19 @@ export const BLOCKED_INTEGRATIONS: BlockedIntegration[] = [
   { id: 'cis-queue', name: 'Hàng đợi phòng khám', endpoint: 'Dữ liệu gốc của cổng tương ứng', kind: 'BLOCKED-NO-API', unlock: NOAPI_UNLOCK },
   { id: 'cis-sett', name: 'Tra cứu chờ khám / gọi số / ký bệnh án qua Sett.API', endpoint: 'Dữ liệu gốc của cổng tương ứng', kind: 'BLOCKED-JWT', unlock: SETT_UNLOCK },
   { id: 'cis-report', name: 'Báo cáo khám chữa bệnh', endpoint: 'Dữ liệu gốc của cổng tương ứng', kind: 'BLOCKED-NO-API', unlock: NOAPI_UNLOCK },
-  { id: 'cis-template', name: 'Mẫu bệnh án / mẫu đơn / mẫu chỉ định', endpoint: 'Gốc CIS — M (đã nối khu làm việc qua CIS.API)', kind: 'BLOCKED-NO-API', unlock: NOAPI_UNLOCK },
+  { id: 'cis-template', name: 'Mẫu bệnh án / mẫu đơn / mẫu chỉ định', endpoint: 'Hệ thống CIS gốc (đã nối khu làm việc qua API gốc)', kind: 'BLOCKED-NO-API', unlock: NOAPI_UNLOCK },
   { id: 'cis-system', name: 'Quản trị hệ thống (người dùng / vai trò / khoa)', endpoint: 'Dữ liệu gốc của cổng tương ứng', kind: 'BLOCKED-NO-API', unlock: NOAPI_UNLOCK },
   { id: 'cis-stock', name: 'Kho khoa / vật tư khoa / giường', endpoint: 'Dữ liệu gốc của cổng tương ứng', kind: 'BLOCKED-NO-API', unlock: NOAPI_UNLOCK },
-  { id: 'cis-api', name: 'CIS.API — dữ liệu khám qua API', endpoint: 'Dữ liệu gốc của cổng tương ứng', kind: 'BLOCKED-NO-API', unlock: 'Đã nối JWT dịch vụ His.NextJS qua AuthCenter; nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.' },
+  { id: 'cis-api', name: 'API gốc — dữ liệu khám qua API', endpoint: 'Dữ liệu gốc của cổng tương ứng', kind: 'BLOCKED-NO-API', unlock: 'Đã nối mã truy cập dịch vụ; nếu vẫn lỗi, kiểm tra hệ thống xác thực.' },
   { id: 'cis-default', name: 'Trang mặc định Home/Default', endpoint: 'CIS Web Views/Home/Default.cshtml — view gốc 17 dòng là trang trống chỉ có ảnh nền', kind: 'HARD-BAN', unlock: 'Không mở: bản gốc cũng là trang trống, không có nội dung để migrate.' },
-  { id: 'cis-unique', name: 'Mã duy nhất', endpoint: 'CIS Web bản gốc — ghi live DB để sinh mã', kind: 'HARD-BAN', unlock: 'Không mở: không bao giờ gọi như kiểm tra, giống Base Web.' },
+  { id: 'cis-unique', name: 'Mã duy nhất', endpoint: 'Hệ thống CIS gốc — ghi trực tiếp vào cơ sở dữ liệu để sinh mã', kind: 'HARD-BAN', unlock: 'Không mở: không bao giờ gọi như kiểm tra, giống Base Web.' },
 ];
 
 /** Nhãn tiếng Việt cho từng loại chặn. */
 export function blockKindLabel(kind: BlockKind): string {
   switch (kind) {
     case 'BLOCKED-JWT':
-      return 'Chưa kết nối được — kiểm tra JWT dịch vụ/AuthCenter';
+      return 'Chưa kết nối được — kiểm tra mã truy cập dịch vụ.';
     case 'BLOCKED-NO-API':
       return 'Chưa nối dữ liệu thật cho mục này';
     case 'HARD-BAN':
@@ -74,11 +74,11 @@ export function blockKindLabel(kind: BlockKind): string {
 export function blockKindExplainer(kind: BlockKind): string {
   switch (kind) {
     case 'BLOCKED-JWT':
-      return 'Dữ liệu này cần JWT của BaseAPI.NET hoặc token Sett.API. BFF không tự tạo token — JWT dịch vụ His.NextJS qua AuthCenter đã nối; riêng token Sett.API còn chờ quyết F-API-01.';
+      return 'Dữ liệu này cần mã truy cập của BaseAPI hoặc mã truy cập Sett.API. Cổng mới không tự tạo mã truy cập — mã truy cập dịch vụ đã nối; riêng mã truy cập Sett.API còn chờ quyết F-API-01.';
     case 'BLOCKED-NO-API':
-      return 'Mục này chưa có đường dữ liệu thật trong portal mới (lý do cụ thể ở Nguồn dữ liệu gốc Mở khóa bằng bên dưới). BFF không ghi/đọc trực tiếp DB; phần đã nối đi qua CIS.API tới nghiệp vụ gốc hoặc JWT dịch vụ His.NextJS.';
+      return 'Mục này chưa có đường dữ liệu thật trong cổng mới (lý do cụ thể ở Nguồn dữ liệu gốc Mở khóa bằng bên dưới). Cổng mới không ghi/đọc trực tiếp cơ sở dữ liệu; phần đã nối đi qua API gốc tới nghiệp vụ gốc hoặc mã truy cập dịch vụ.';
     case 'HARD-BAN':
-      return 'Bản .NET gốc cũng không làm được mục này (trang trống của vendor / ghi live DB). Portal mới không giả vờ làm được.';
+      return 'Hệ thống gốc cũng không làm được mục này (trang trống của nhà cung cấp / ghi trực tiếp vào cơ sở dữ liệu). Cổng mới không giả vờ làm được.';
   }
 }
 

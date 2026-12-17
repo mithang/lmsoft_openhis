@@ -5,7 +5,7 @@ import './globals.css';
 export const metadata: Metadata = {
   title: 'PDS — Hệ thống dược | Viet HIS',
   description:
-    'Portal PDS Next.js: nhập kho, tồn kho, phát thuốc ngoại trú/nội trú, kiểm kê, duyệt giá, cảnh báo hết hạn. Dữ liệu thật qua BFF — BaseAPI .NET.',
+    'Cổng PDS cổng mới: nhập kho, tồn kho, phát thuốc ngoại trú/nội trú, kiểm kê, duyệt giá, cảnh báo hết hạn. Dữ liệu thật qua máy chủ — hệ thống gốc.',
   robots: { index: false, follow: false },
 };
 

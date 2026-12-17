@@ -20,7 +20,7 @@ export default async function FeeInfoPage({
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Thông tin phí</h1>
       <p className="mt-1 text-sm text-slate-600">
-        Viện phí điều trị theo khoản mục trên trang bìa bệnh án (MainFeeInfo / GetFormJsonFee gốc), chỉ đọc.
+        Viện phí điều trị theo khoản mục trên trang bìa bệnh án (gốc), chỉ đọc.
       </p>
       <PatientFeeView initialZyh={zyh} />
     </Shell>

@@ -35,7 +35,7 @@ export function SysConfigClient() {
     try {
       const res = await fetch(`/api/qc/cai-dat?keyword=${encodeURIComponent(kw)}`);
       const json = (await res.json().catch(() => null)) as { ok?: boolean; data?: SysConfigRow[]; error?: string } | null;
-      if (!res.ok || !json?.ok) throw new Error(json?.error || `BFF trả HTTP ${res.status}`);
+      if (!res.ok || !json?.ok) throw new Error(json?.error || `máy chủ trả HTTP ${res.status}`);
       setRows(json.data ?? []);
     } catch (e) {
       setError(friendlyErrorMessage(e, 'Không tải được cấu hình hệ thống'));
@@ -79,7 +79,7 @@ export function SysConfigClient() {
             ))}
             {!rows.length && !loading ? (
               <tr><td className="px-3 py-4 text-slate-500" colSpan={6}>
-                Không có dòng cấu hình nào (dữ liệu thật từ MRQC.API; DB demo MRQC hiện có 0 dòng Sys_Config).</td></tr>
+                Không có dòng cấu hình nào (dữ liệu thật từ API gốc; dữ liệu mẫu MRQC hiện có 0 dòng cấu hình).</td></tr>
             ) : null}
           </tbody>
         </table>
@@ -102,7 +102,7 @@ export function SysConfigClient() {
                 body: JSON.stringify({ code, value }),
               });
               const json = (await res.json().catch(() => null)) as { ok?: boolean; message?: string; error?: string } | null;
-              if (!res.ok || !json?.ok) throw new Error(json?.error || `BFF trả HTTP ${res.status}`);
+              if (!res.ok || !json?.ok) throw new Error(json?.error || `máy chủ trả HTTP ${res.status}`);
               setMsg(json.message || 'Đã cập nhật cấu hình hệ thống');
               void load(keyword);
             } catch (err) {

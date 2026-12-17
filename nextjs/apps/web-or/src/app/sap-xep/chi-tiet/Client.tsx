@@ -7,7 +7,7 @@ export function SapXepChiTietClient() {
   return (
     <>
       <h1 className="text-2xl font-bold text-slate-900">Chi tiết sắp xếp</h1>
-      <p className="mt-1 text-sm text-slate-600">Chi tiết lịch xếp và đơn gốc theo Id đơn — thật qua OR.API.</p>
+      <p className="mt-1 text-sm text-slate-600">Chi tiết lịch xếp và đơn gốc theo Id đơn — thật qua API gốc.</p>
       <LookupPanel title="Lịch xếp theo đơn" endpoint="/api/OpArrangement/GetArrangeObjByApplyId"
         fields={[{name:'ApplyId',label:'Mã đơn',required:true}]}
         buildParams={(v) => ({ ApplyId: v.ApplyId })} />

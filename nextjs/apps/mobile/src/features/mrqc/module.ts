@@ -20,7 +20,7 @@ export const mrqcModule: FeatureModule = {
   summary:
     'Danh sách hồ sơ chờ QC → xem hồ sơ → chấm điểm theo hạng mục → ghi thiếu sót → gửi phản hồi — theo luồng chart-review Epic/Cerner.',
   unlock:
-    'JWT web đã mở qua BFF máy chủ (MRQC.API 5320 đã có endpoint parity + Sys_Config dot-160); app mobile cần token riêng (quyết F-API-01) mới gọi được dữ liệu chấm điểm.',
+    'Mã truy cập web đã mở qua máy chủ (API gốc đã có điểm cuối tương đương + cấu hình hệ thống); ứng dụng di động cần mã truy cập riêng (quyết F-API-01) mới gọi được dữ liệu chấm điểm.',
   actions: [
     'Danh sách hồ sơ chờ QC',
     'Xem trước hồ sơ',

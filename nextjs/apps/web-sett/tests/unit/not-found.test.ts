@@ -16,9 +16,9 @@ import NotFound from '@/app/not-found';
  * test là .ts (vitest chỉ include tests/unit/**\/*.test.ts).
  */
 describe('not-found.tsx — trang 404 portal Sett (dot-32)', () => {
-  it('ghi đúng "portal Sett", không còn "portal PDS"', () => {
+  it('ghi đúng "cổng Sett", không còn "cổng PDS"', () => {
     const html = renderToStaticMarkup(createElement(NotFound));
-    expect(html).toContain('portal Sett');
+    expect(html).toContain('cổng Sett');
     expect(html).not.toContain('portal PDS');
     expect(html).toContain('Không tìm thấy trang');
     expect(html).toContain('Về trang tổng quan');

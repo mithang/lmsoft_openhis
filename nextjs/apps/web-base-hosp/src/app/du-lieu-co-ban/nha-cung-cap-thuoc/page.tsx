@@ -18,13 +18,13 @@ export default async function Page() {
       <h1 className="text-2xl font-bold text-slate-900">Nhà cung cấp thuốc</h1>
       <p className="mt-1 text-sm text-slate-600">
         Danh mục nhà cung cấp thuốc (SysMedicineSupplier): bảng NCC có tìm kiếm theo tên/mã/mã vần và phân
-        trang. Dữ liệu thật từ HOSP.API 5333 qua BFF, chỉ đọc. Bấm “Xem chi tiết” để xem thông tin một nhà
+        trang. Dữ liệu thật từ hệ thống gốc, chỉ đọc. Bấm “Xem chi tiết” để xem thông tin một nhà
         cung cấp.
       </p>
       <div className="mt-4">
         <SupplierSearch />
       </div>
-      <BaseCrudClient config={{ title: "Quản trị nhà cung cấp thuốc", description: "Đọc/ghi thật qua API gốc trên HOSP.API, đúng thao tác gốc .NET Base. Phần đọc phía trên giữ nguyên.", listAction: 'MedicineSupplier_GetGridJson', idField: 'gysId', fields: [{ name: 'gysCode', label: 'Mã nhà cung cấp' , required: true}, { name: 'gysmc', label: 'Tên nhà cung cấp' , required: true}, { name: 'py', label: 'Mã vần' , required: true}, { name: 'Lxr', label: 'Người liên hệ' }, { name: 'Lxdh', label: 'Điện thoại' , required: true}, { name: 'Dz', label: 'Địa chỉ' , required: true}, { name: 'px', label: 'Thứ tự', type: 'number', step: '1' }, { name: 'zt', label: 'Trạng thái' }], formAction: 'MedicineSupplier_GetFormJson', submitAction: 'MedicineSupplier_SubmitForm' }} />
+      <BaseCrudClient config={{ title: "Quản trị nhà cung cấp thuốc", description: "Đọc/ghi thật qua API gốc, đúng thao tác của hệ thống Base gốc. Phần đọc phía trên giữ nguyên.", listAction: 'MedicineSupplier_GetGridJson', idField: 'gysId', fields: [{ name: 'gysCode', label: 'Mã nhà cung cấp' , required: true}, { name: 'gysmc', label: 'Tên nhà cung cấp' , required: true}, { name: 'py', label: 'Mã vần' , required: true}, { name: 'Lxr', label: 'Người liên hệ' }, { name: 'Lxdh', label: 'Điện thoại' , required: true}, { name: 'Dz', label: 'Địa chỉ' , required: true}, { name: 'px', label: 'Thứ tự', type: 'number', step: '1' }, { name: 'zt', label: 'Trạng thái' }], formAction: 'MedicineSupplier_GetFormJson', submitAction: 'MedicineSupplier_SubmitForm' }} />
     </Shell>
   );
 }

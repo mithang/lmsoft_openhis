@@ -41,7 +41,7 @@ export function OutpRegSearch() {
       }
       setRows(json.data as OutpReg[]);
     } catch {
-      setError('Không kết nối được máy chủ BFF, vui lòng thử lại.');
+      setError('Không kết nối được máy chủ, vui lòng thử lại.');
       setRows(null);
     } finally {
       setLoading(false);
@@ -92,7 +92,7 @@ export function OutpRegSearch() {
       </form>
       <p className="mt-2 text-sm text-slate-600">
         Nhập ít nhất một trong hai mã. Chỉ tra được bệnh nhân đã biết mã — danh sách chờ khám toàn viện chưa mở
-        (chờ duyệt methodcode Y027, mục #104).
+        (chờ duyệt mã phương thức đặt lịch).
       </p>
 
       {error ? (

@@ -30,6 +30,6 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ ok: true, data });
   } catch (e) {
     const status = e instanceof ParityError ? 422 : 502;
-    return NextResponse.json({ ok: false, error: friendlyErrorMessage(e, 'Không gọi được MRMS.API') }, { status });
+    return NextResponse.json({ ok: false, error: friendlyErrorMessage(e, 'Không gọi được API gốc') }, { status });
   }
 }

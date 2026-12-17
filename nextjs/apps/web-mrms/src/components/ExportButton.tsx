@@ -24,7 +24,7 @@ export function ExportButton() {
       const json = (await res.json()) as { error?: string; detail?: string; endpoint?: string; unlock?: string };
       setResult(json);
     } catch {
-      setResult({ error: 'Không kết nối được máy chủ BFF, vui lòng thử lại' });
+      setResult({ error: 'Không kết nối được máy chủ, vui lòng thử lại' });
     } finally {
       setLoading(false);
     }

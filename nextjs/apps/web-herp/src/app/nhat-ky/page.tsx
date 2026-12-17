@@ -15,7 +15,7 @@ export default async function HerpSysLogPage() {
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Nhật ký hệ thống</h1>
       <p className="mt-1 text-sm text-slate-600">
-        Nhật ký đăng nhập/thao tác của tổ chức (bảng Sys_Log Herp), mới nhất trước. Tìm theo tài
+        Nhật ký đăng nhập/thao tác của tổ chức (Herp), mới nhất trước. Tìm theo tài
         khoản, phân trang phía máy chủ.
       </p>
       <HerpSysLogGrid />

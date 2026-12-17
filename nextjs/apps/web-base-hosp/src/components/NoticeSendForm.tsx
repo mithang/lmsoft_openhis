@@ -27,7 +27,7 @@ export function NoticeSendForm() {
       });
       const json = (await r.json().catch(() => null)) as { ok?: boolean; error?: string; detail?: string } | null;
       if (r.ok && json?.ok) {
-        setResult({ ok: true, text: `Đã gửi thông báo tới ${user.trim()} qua HOSP.API.` });
+        setResult({ ok: true, text: `Đã gửi thông báo tới ${user.trim()} qua API gốc.` });
         setMessage('');
       } else {
         setResult({ ok: false, text: json?.detail || json?.error || `Gửi thất bại (HTTP ${r.status})` });
@@ -43,7 +43,7 @@ export function NoticeSendForm() {
     <section aria-label="Gửi thông báo" className="mt-6 rounded-md border border-slate-200 bg-white p-4">
       <h2 className="text-lg font-semibold text-slate-900">Gửi thông báo</h2>
       <p className="mt-1 text-sm text-slate-600">
-        Gửi thật qua HOSP.API <code>Dữ liệu thật qua API</code> (token dịch vụ svc-nextjs).
+        Gửi thật qua API gốc (mã truy cập dịch vụ).
         Thông báo đẩy tới phiên đang kết nối của người nhận, không lưu hộp tin.
       </p>
       <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">

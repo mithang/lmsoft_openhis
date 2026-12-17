@@ -18,7 +18,7 @@ export default async function StockPage() {
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Tồn kho thuốc</h1>
       <p className="mt-1 text-sm text-slate-600">
-        Tồn kho thuốc toàn viện tổng hợp theo thuốc/kho thật từ PDS.API (bọc DrugStockSearch gốc; bản phân trang gốc không trả lô/hạn từng dòng). Tra cứu
+        Tồn kho thuốc toàn viện tổng hợp theo thuốc/kho thật từ API gốc (bọc DrugStockSearch gốc; bản phân trang gốc không trả lô/hạn từng dòng). Tra cứu
         nhanh theo kho tại 
         <Link prefetch={false} href="/tra-cuu-ton-kho" className="font-semibold text-teal-700 underline">Tra cứu tồn kho</Link>,
         cảnh báo hạn dùng tại 

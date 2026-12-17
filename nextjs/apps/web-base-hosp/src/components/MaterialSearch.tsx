@@ -59,7 +59,7 @@ export function MaterialSearch() {
       setSearched(true);
     } catch {
       if (seq !== seqRef.current) return;
-      setError('Không kết nối được máy chủ BFF, vui lòng thử lại');
+      setError('Không kết nối được máy chủ, vui lòng thử lại');
       setRows(null);
       setSearched(true);
     } finally {
@@ -115,7 +115,7 @@ export function MaterialSearch() {
         {!loading && !error && searched && (!rows || rows.length === 0) && (
           <p data-testid="material-search-empty">
             Chưa có dữ liệu vật tư trên demo (sfdlCode=18, 0 dòng) — endpoint
-            GetMaterialItemPage chạy đúng, chỉ là demo không có vật tư.
+            Hệ thống gốc chạy đúng, chỉ là dữ liệu mẫu không có vật tư.
           </p>
         )}
         {!loading && !error && rows && rows.length > 0 && (
@@ -184,7 +184,7 @@ export function MaterialSearch() {
       </div>
 
       <p className="text-xs text-slate-500">
-        Nguồn: WebAPI.Manage 8016 POST api/BaseData/GetMaterialItemPage — chỉ đọc. Demo hiện có 0 dòng
+        Nguồn: danh mục vật tư từ hệ thống gốc — chỉ đọc. Dữ liệu mẫu hiện có 0 dòng
         vật tư (sfdlCode=18); endpoint trả code 10000 nên đây là dữ liệu thật rỗng, không phải lỗi.
       </p>
     </div>

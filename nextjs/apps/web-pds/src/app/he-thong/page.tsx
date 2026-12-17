@@ -26,22 +26,21 @@ export default async function SystemPage() {
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Quản trị hệ thống</h1>
       <p className="mt-1 text-sm text-slate-600">
-        Quản trị hệ thống: người dùng, vai trò, phân quyền, nhân viên và tổ chức. Không có form đổi mật khẩu
+        Quản trị hệ thống: người dùng, vai trò, phân quyền, nhân viên và tổ chức. Không có biểu mẫu đổi mật khẩu
         riêng — đổi mật khẩu qua RevisePassword của quản trị.
       </p>
       <p className="mt-1 text-sm text-slate-600">
-        Danh bạ người dùng dưới đây là dữ liệu thật qua BaseAPI{' '}
-        <code>Dữ liệu thật qua API</code>. Bấm Account hoặc “Xem chi tiết” để mở hồ sơ người dùng.
+        Danh bạ người dùng dưới đây là dữ liệu thật từ hệ thống gốc. Bấm mã tài khoản hoặc “Xem chi tiết” để mở hồ sơ người dùng.
         Các mục vai trò, phân quyền, nhân viên và tổ chức chưa có dữ liệu — chờ quyết.
       </p>
       <p
         className="mt-2 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900"
         data-testid="readonly-note"
       >
-        Chỉ đọc — tạo/sửa user, gán/đổi role, reset mật khẩu, mở khóa tài khoản là ghi, chờ quyết #1.
+        Chỉ đọc — tạo/sửa người dùng, gán/đổi role, reset mật khẩu, mở khóa tài khoản là ghi, chờ quyết mở khóa ghi.
       </p>
       <p className="mt-2 rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-700">
-        Cây chọn user theo org/khoa chưa có dữ liệu (GetOrgUserTreeWithDept trả null) — chờ xác minh.
+        Cây chọn người dùng theo tổ chức/khoa chưa có dữ liệu — chờ xác minh.
       </p>
       <div className="mt-4">
         <UsersClient />

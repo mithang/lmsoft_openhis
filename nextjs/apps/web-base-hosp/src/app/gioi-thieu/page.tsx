@@ -15,7 +15,7 @@ export default async function AboutPage() {
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Giới thiệu nền tảng — Base HOSP</h1>
       <p className="mt-1 text-sm text-slate-600">
-        Portal quản trị bệnh viện (Newtouch.HIS.Base.HOSP.Web, AppId newtouch.base.web) — nơi quản trị
+        Cổng quản trị bệnh viện  — nơi quản trị
         dữ liệu nền tảng dùng chung cho toàn hệ OpenHIS.
       </p>
       <section aria-label="Phạm vi quản trị" className="mt-6 rounded-md border border-slate-200 bg-white p-4">
@@ -31,7 +31,7 @@ export default async function AboutPage() {
         <h2 className="text-lg font-semibold text-slate-900">Lưu ý về dữ liệu</h2>
         <p className="mt-2 text-sm text-slate-700">
           Trang này là trang tĩnh, không hiển thị số liệu quản trị. Các danh sách quản trị đã nối thật
-          qua HOSP.API parity và JWT dịch vụ His.NextJS — xem từng trang để biết trạng thái chặn thật còn lại.
+          qua API gốc và mã truy cập dịch vụ — xem từng trang để biết trạng thái chặn thật còn lại.
         </p>
       </section>
     </Shell>

@@ -19,7 +19,7 @@ export default async function CenterBlwsTreePage({ searchParams }: { searchParam
       <h1 className="text-2xl font-bold text-slate-900">Cây bệnh án bệnh nhân trung tâm</h1>
       <p className="mt-1 text-sm text-slate-600">
         Cây văn bản bệnh án của một bệnh nhân theo số nhập viện: nhóm loại mẫu (gốc) và văn bản
-        đã lập. Dữ liệu thật từ WebAPI.Manage (cổng 8016) qua app-token AuthCenter — tổ chức demo, chỉ
+        đã lập. Dữ liệu thật từ hệ thống gốc (cổng 8016) qua mã truy cập dịch vụ — tổ chức mẫu, chỉ
         đọc, không ghi. Tên văn bản là dữ liệu gốc, có thể còn tiếng Trung — hiển
         thị đúng như API trả.
       </p>
@@ -56,7 +56,7 @@ export default async function CenterBlwsTreePage({ searchParams }: { searchParam
         rowKeyFields={['Id']}
         caption="Cây bệnh án"
         emptyTitle="Không tìm thấy văn bản bệnh án nào"
-        emptyDescription="Bệnh nhân này chưa có văn bản bệnh án, hoặc số nhập viện không đúng. Thử zyh=01000 (BN demo)."
+        emptyDescription="Bệnh nhân này chưa có văn bản bệnh án, hoặc số nhập viện không đúng. Thử zyh=01000 (BN mẫu)."
         searchLabel="Tìm cây bệnh án"
       />
     </Shell>

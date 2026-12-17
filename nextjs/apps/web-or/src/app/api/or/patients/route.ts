@@ -46,7 +46,7 @@ export async function GET(req: NextRequest) {
   } catch (e) {
     const status = e instanceof ParityError ? 422 : 502;
     return NextResponse.json(
-      { ok: false, error: friendlyErrorMessage(e, 'Không gọi được OR.API') },
+      { ok: false, error: friendlyErrorMessage(e, 'Không gọi được API gốc') },
       { status },
     );
   }

@@ -44,7 +44,7 @@ export function LoginForm() {
       <div className="w-full max-w-md rounded-lg border border-slate-200 bg-white p-6 shadow-md">
         <h1 className="text-xl font-bold text-slate-900">CIS — Khám chữa bệnh ngoại trú</h1>
         <p className="mt-1 text-sm text-slate-600">
-          Đăng nhập hệ thống — xác thực qua BaseAPI .NET thật (CheckPwd, AppId CIS).
+          Đăng nhập hệ thống — xác thực qua hệ thống gốc thật.
         </p>
         <form onSubmit={onSubmit} className="mt-6 flex flex-col gap-4">
           {error ? (
@@ -78,7 +78,7 @@ export function LoginForm() {
           </AppButton>
         </form>
         <div className="mt-6 border-t border-slate-200 pt-4">
-          <p className="text-sm text-slate-600">Hoặc đăng nhập ở cổng SSO .NET rồi quay lại đây:</p>
+          <p className="text-sm text-slate-600">Hoặc đăng nhập ở cổng SSO gốc rồi quay lại đây:</p>
           <div className="mt-3 flex flex-col gap-2">
             <a
               href={`${SSO_URL}/Login/Index`}
@@ -86,13 +86,13 @@ export function LoginForm() {
               rel="noreferrer"
               className="inline-flex min-h-[44px] items-center justify-center rounded-md border border-slate-300 px-4 py-2 text-sm font-medium text-slate-800 hover:bg-slate-100"
             >
-              Mở trang đăng nhập SSO .NET (127.0.0.1:5208)
+              Mở trang đăng nhập chung
             </a>
             <p className="text-xs text-slate-500">
-              Lưu ý: portal này nhận phiên SSO đã đăng nhập (dot-87, UALogin —
-              mở portal sau khi đăng nhập SSO xong sẽ vào thẳng, không cần nhập
-              lại form trên). Nếu chưa đăng nhập SSO, dùng form trên — cùng tài
-              khoản, cùng hệ xác thực (CheckPwd).
+              Lưu ý: cổng này nhận phiên đăng nhập chung đã đăng nhập —
+              mở cổng sau khi đăng nhập SSO xong sẽ vào thẳng, không cần nhập
+              lại biểu mẫu trên). Nếu chưa đăng nhập SSO, dùng biểu mẫu trên — cùng tài
+              khoản, cùng hệ xác thực.
             </p>
           </div>
         </div>

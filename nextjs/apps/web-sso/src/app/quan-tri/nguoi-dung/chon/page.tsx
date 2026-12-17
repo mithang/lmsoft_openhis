@@ -17,7 +17,7 @@ export default async function UserSelectorPage() {
       <h1 className="text-2xl font-bold text-slate-900">Chọn người dùng</h1>
       <p className="mt-1 text-sm text-slate-600">
         Picker chọn người dùng theo cây tổ chức + khoa — dùng khi gán vai trò, chọn người nhận
-        thông báo, chọn bác sĩ. Dữ liệu thật qua domain service gốc.
+        thông báo, chọn bác sĩ. Dữ liệu thật qua dịch vụ nghiệp vụ gốc.
       </p>
       <p className="mt-2 text-sm">
         <Link prefetch={false} href="/quan-tri/nguoi-dung" className="font-medium text-teal-700 hover:underline">

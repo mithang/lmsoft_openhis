@@ -19,7 +19,7 @@ export const pdsModule: FeatureModule = {
   summary:
     'Nhập/xuất/tồn thuốc, phát thuốc cho bệnh nhân, kiểm kê — theo luồng dược chuẩn (nhập kho → cấp phát → tồn → kiểm kê).',
   unlock:
-    'PDS.API 5337 đã có endpoint parity (dot-150/151); app mobile cần token riêng (quyết F-API-01) mới gọi được dữ liệu nghiệp vụ.',
+    'API gốc đã có điểm cuối tương đương; ứng dụng di động cần mã truy cập riêng (quyết F-API-01) mới gọi được dữ liệu nghiệp vụ.',
   actions: [
     'Tra cứu tồn kho thuốc',
     'Nhập kho',

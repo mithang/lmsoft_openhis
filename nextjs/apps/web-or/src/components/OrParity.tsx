@@ -24,7 +24,7 @@ export async function callParity<T = unknown>(
     | { ok: boolean; data?: T; error?: string }
     | null;
   if (!res.ok || !json?.ok) {
-    throw new Error(json?.error || `BFF trả HTTP ${res.status}`);
+    throw new Error(json?.error || `máy chủ trả HTTP ${res.status}`);
   }
   return json.data as T;
 }

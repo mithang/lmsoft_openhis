@@ -19,13 +19,13 @@ export default async function UserDetailPage({ params }: { params: Promise<{ acc
         Người dùng: <span className="font-mono text-[22px]">{decoded}</span>
       </h1>
       <p className="mt-1 text-sm text-slate-600">
-        Hồ sơ người dùng — dữ liệu thật qua BFF GET /api/nguoi-dung/[account].
+        Hồ sơ người dùng — dữ liệu thật từ hệ thống gốc.
       </p>
       <p
         className="mt-2 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900"
         data-testid="readonly-note"
       >
-        Chỉ đọc — tạo/sửa user, gán/đổi role, reset mật khẩu, mở khóa tài khoản là ghi, chờ quyết #1.
+        Chỉ đọc — tạo/sửa người dùng, gán/đổi role, reset mật khẩu, mở khóa tài khoản là ghi, chờ quyết mở khóa ghi.
       </p>
       <div className="mt-4">
         <UserDetailClient account={decoded} />

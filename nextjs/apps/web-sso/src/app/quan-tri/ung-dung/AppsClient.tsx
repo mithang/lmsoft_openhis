@@ -79,12 +79,12 @@ export function AppsClient({ apps }: { apps: RegApp[] }) {
     <div>
       <div className="mb-4 flex flex-wrap items-end gap-2">
         <label className="flex grow flex-col gap-1 text-sm font-medium text-slate-800">
-          Tìm kiếm ứng dụng (tên / AppId)
+          Tìm kiếm ứng dụng (tên / mã ứng dụng)
           <input
             data-testid="apps-search"
             value={query}
             onChange={(e) => onSearch(e.target.value)}
-            placeholder="Ví dụ: His.NextJS"
+            placeholder="Ví dụ: cổng mới"
             className="min-h-[44px] rounded-md border border-slate-300 px-3 text-base outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-600"
           />
         </label>
@@ -205,7 +205,7 @@ export function AppsClient({ apps }: { apps: RegApp[] }) {
       ) : null}
 
       <p className="mt-4 text-sm text-slate-600">
-        Nguồn: BaseAPI <code>Dữ liệu thật qua API</code> qua BFF bằng JWT theo người dùng đã đăng
+        Nguồn: hệ thống gốc qua máy chủ bằng mã truy cập theo người dùng đã đăng
         nhập. Danh sách chỉ gồm ứng dụng đang hoạt động.
       </p>
 
@@ -235,7 +235,7 @@ export function AppsClient({ apps }: { apps: RegApp[] }) {
         {appError ? <p className="mt-2 rounded-md border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-900" data-testid="app-error">{appError}</p> : null}
         <form className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2" onSubmit={(e) => { e.preventDefault(); void addApp(); }}>
           <label className={labelCls}>AppId
-            <input data-testid="app-new-id" className={inputCls} required value={appForm.appId} onChange={(e) => setAppForm({ ...appForm, appId: e.target.value })} placeholder="Ví dụ: HIS.Demo" />
+            <input data-testid="app-new-id" className={inputCls} required value={appForm.appId} onChange={(e) => setAppForm({ ...appForm, appId: e.target.value })} placeholder="Ví dụ: HIS.Mẫu" />
           </label>
           <label className={labelCls}>Tên ứng dụng
             <input data-testid="app-new-name" className={inputCls} required value={appForm.appName} onChange={(e) => setAppForm({ ...appForm, appName: e.target.value })} />

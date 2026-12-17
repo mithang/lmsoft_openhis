@@ -19,7 +19,7 @@ export async function POST(req: NextRequest) {
   const kind = form?.get('kind');
   const file = form?.get('file');
   if (kind !== 'licence' && kind !== 'product') {
-    return NextResponse.json({ ok: false, error: 'Loại upload không hợp lệ' }, { status: 400 });
+    return NextResponse.json({ ok: false, error: 'Loại tải lên không hợp lệ' }, { status: 400 });
   }
   if (!(file instanceof File) || file.size === 0) {
     return NextResponse.json({ ok: false, error: 'Vui lòng chọn file để tải lên' }, { status: 400 });
@@ -36,7 +36,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ ok: true, data });
   } catch (e) {
     return NextResponse.json(
-      { ok: false, error: friendlyErrorMessage(e, 'Không gọi được Herp.API') },
+      { ok: false, error: friendlyErrorMessage(e, 'Không gọi được API gốc') },
       { status: 502 },
     );
   }

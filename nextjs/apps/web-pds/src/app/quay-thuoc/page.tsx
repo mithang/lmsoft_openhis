@@ -10,7 +10,7 @@ export default async function Page() {
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Quầy thuốc / Cửa sổ phát</h1>
-      <p className="mt-1 text-sm text-slate-600">Mục cửa sổ phát thuốc — dữ liệu thật từ PDS.API, thêm/sửa đúng logic gốc.</p>
+      <p className="mt-1 text-sm text-slate-600">Mục cửa sổ phát thuốc — dữ liệu thật từ API gốc, thêm/sửa đúng quy tắc xử lý gốc.</p>
       <ParityPanel config={{ 
         listEndpoint: '/api/PharmacyWindow/GetWindowsInformation', paged: true,
         columns: [
@@ -29,7 +29,7 @@ export default async function Page() {
         submitEndpoint: '/api/PharmacyWindow/submitForm',
         keyParam: 'keyValue', keyField: 'yfckId',
         searchPlaceholder: 'Mã/tên cửa sổ',
-        note: 'Tạo mới cần tổ chức cơ sở y tế — backend kiểm tra như bản gốc; nếu bị từ chối, thông điệp gốc sẽ hiện ở trên.',
+        note: 'Tạo mới cần tổ chức cơ sở y tế — hệ thống kiểm tra như bản gốc; nếu bị từ chối, thông điệp gốc sẽ hiện ở trên.',
       }} />
     </Shell>
   );

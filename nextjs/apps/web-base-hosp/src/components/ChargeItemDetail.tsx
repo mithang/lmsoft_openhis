@@ -62,7 +62,7 @@ export function ChargeItemDetail({ sfxmCode }: { sfxmCode: string }) {
       })
       .catch(() => {
         if (seq !== seqRef.current) return;
-        setError('Không kết nối được máy chủ BFF, vui lòng thử lại');
+        setError('Không kết nối được máy chủ, vui lòng thử lại');
         setRow(null);
         setSearched(true);
       })
@@ -94,7 +94,7 @@ export function ChargeItemDetail({ sfxmCode }: { sfxmCode: string }) {
               {cell(row.sfxmmc)}
             </h2>
             <p className="mt-1 text-sm text-slate-600">
-              Nguồn: WebAPI.Manage 8016 POST api/BaseData/GetChargeItemPage
+              Nguồn: danh mục phí từ hệ thống gốc
               (queryParams.keyword = mã hạng mục). Tên hiển thị đúng dữ liệu gốc (chưa dịch).
               {duplicateCount > 1
                 ? ` Mã này có ${duplicateCount} dòng dữ liệu (khác loại thu phí dllx) — trang hiện dòng đầu tiên.`
@@ -125,7 +125,7 @@ export function ChargeItemDetail({ sfxmCode }: { sfxmCode: string }) {
           >
             <h2 className="text-sm font-semibold text-amber-900">Chưa mở (ghi — chờ quyết)</h2>
             <p className="mt-1 text-sm text-amber-800">
-              Thêm/sửa/xóa hạng mục thu phí là thao tác ghi, chờ quyết #1 nên chưa mở ở trang chỉ-đọc này.
+              Thêm/sửa/xóa hạng mục thu phí là thao tác ghi, chờ quyết mở khóa ghi nên chưa mở ở trang chỉ-đọc này.
             </p>
           </section>
         </>

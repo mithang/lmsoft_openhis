@@ -72,18 +72,18 @@ export async function probeConnection(): Promise<ProbeResult[]> {
       'POST api/system/GetDrugFormulationUsageList',
       () => getDrugFormulationUsageList(),
     ),
-    runProbe('menu', 'Menu theo vai trò', 'POST api/system/GetMenuList', () => probeMenuList()),
-    runProbe('orgs', 'Tổ chức', 'POST api/organize/OrgList', () => probeOrgList()),
+    runProbe('menu', 'Menu theo vai trò', 'Menu hệ thống từ hệ thống gốc', () => probeMenuList()),
+    runProbe('orgs', 'Tổ chức', 'Danh sách tổ chức từ hệ thống gốc', () => probeOrgList()),
     runProbe(
       'departments',
       'Khoa / Phòng',
-      'POST api/organize/GetsysDepartList',
+      'Danh mục khoa từ hệ thống gốc',
       () => probeDepartList(),
     ),
     runProbe(
       'users',
       'Người dùng',
-      'POST api/sysuser/GetSysUserPage',
+      'Danh sách người dùng từ hệ thống gốc',
       () => probeSysUserPage(),
     ),
   ]);

@@ -32,7 +32,7 @@ export function StaffByDuty() {
       if (!json.ok) throw new Error(json.error ?? 'Không tải được danh sách nhân viên');
       setRows(json.data ?? []);
     } catch (err) {
-      setError(friendlyErrorMessage(err, 'Không kết nối được máy chủ BFF'));
+      setError(friendlyErrorMessage(err, 'Không kết nối được máy chủ'));
       setRows([]);
     } finally {
       setLoading(false);

@@ -31,7 +31,7 @@ export default async function TraCuuCachDungThuocPage() {
       </p>
       <p className="mt-1 text-sm text-slate-600">
         Tra cứu tham chiếu này không thay thế màn hình ghi chép điều trị của EMR (phiếu điều trị /
-        hồ sơ điều dưỡng đã nối thật qua EMR.API — xem trang{' '}
+        hồ sơ điều dưỡng đã nối thật qua API gốc — xem trang{' '}
         <a className="text-teal-700 underline" href="/dieu-duong">Hồ sơ điều dưỡng</a>).
       </p>
       <div className="mt-4">

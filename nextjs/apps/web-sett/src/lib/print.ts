@@ -21,7 +21,7 @@ export const PRINT_DISCLAIMER =
   'Cần bản sao chính thức, liên hệ quầy hồ sơ (Release of Information).';
 
 /** Giới hạn lâm sàng: hiện trên bản in (footer) + trang có khối lâm sàng rỗng. */
-export const PRINT_CLINICAL_LIMIT = 'Không in được nội dung lâm sàng (không có endpoint lâm sàng).';
+export const PRINT_CLINICAL_LIMIT = 'Không in được nội dung lâm sàng (không có điểm cuối API lâm sàng).';
 
 /** Ghi chú khi nút in bị vô hiệu vì chưa có dữ liệu để in. */
 export const PRINT_EMPTY_NOTE = 'Chưa có dữ liệu để in — tra cứu có kết quả rồi hãy in.';

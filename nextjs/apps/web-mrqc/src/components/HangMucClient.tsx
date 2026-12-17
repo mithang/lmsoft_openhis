@@ -62,7 +62,7 @@ export function HangMucClient() {
       if (!json.ok) throw new Error(json.error ?? 'Không tải được hạng mục QC');
       setRows(json.data ?? []);
     } catch (e) {
-      setError(friendlyErrorMessage(e, 'Không kết nối được máy chủ BFF'));
+      setError(friendlyErrorMessage(e, 'Không kết nối được máy chủ'));
       setRows([]);
     } finally {
       setLoading(false);
@@ -220,7 +220,7 @@ export function HangMucClient() {
           loading={loading}
           getRowKey={(r: Row, i: number) => `${String(r.Id ?? i)}`}
           emptyTitle="Chưa có hạng mục nào cho loại mẫu này"
-          emptyDescription="Chọn loại mẫu bệnh án rồi bấm Tải hạng mục. Dữ liệu demo hiện chưa có hạng mục gắn loại mẫu — thêm mới bằng form bên dưới."
+          emptyDescription="Chọn loại mẫu bệnh án rồi bấm Tải hạng mục. Dữ liệu mẫu hiện chưa có hạng mục gắn loại mẫu — thêm mới bằng biểu mẫu bên dưới."
         />
       </div>
 

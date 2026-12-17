@@ -27,7 +27,7 @@ export function CisWriteForm({ slug }: { slug: string }) {
     const coerced = coerceWriteArgs(cfg, values);
     if ('error' in coerced) { setError(coerced.error); setResult(null); return; }
     if (cfg.irreversible && !confirm) {
-      setError('Action này ghi thật và không đảo ngược tự động — tích xác nhận trước khi gửi.');
+      setError('Thao tác này ghi thật và không đảo ngược tự động — tích xác nhận trước khi gửi.');
       setResult(null);
       return;
     }

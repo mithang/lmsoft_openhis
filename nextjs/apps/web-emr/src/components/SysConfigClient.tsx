@@ -37,7 +37,7 @@ export function SysConfigClient() {
       const json = (await res.json().catch(() => null)) as
         | { ok?: boolean; data?: Row[]; error?: string }
         | null;
-      if (!res.ok || !json?.ok) throw new Error(json?.error || `BFF trả HTTP ${res.status}`);
+      if (!res.ok || !json?.ok) throw new Error(json?.error || `máy chủ trả HTTP ${res.status}`);
       setRows(json.data ?? []);
     } catch (e) {
       setError(friendlyErrorMessage(e, 'Không tải được cấu hình hệ thống'));
@@ -99,7 +99,7 @@ export function SysConfigClient() {
                 {rows.length === 0 ? (
                   <tr>
                     <td className="px-3 py-4 text-slate-500" colSpan={6}>
-                      Không có dòng cấu hình nào khớp (dữ liệu thật từ EMR.API SysConfigList).
+                      Không có dòng cấu hình nào khớp (dữ liệu thật từ API gốc SysConfigList).
                     </td>
                   </tr>
                 ) : null}
@@ -129,7 +129,7 @@ export function SysConfigClient() {
               const json = (await res.json().catch(() => null)) as
                 | { ok?: boolean; message?: string; error?: string }
                 | null;
-              if (!res.ok || !json?.ok) throw new Error(json?.error || `BFF trả HTTP ${res.status}`);
+              if (!res.ok || !json?.ok) throw new Error(json?.error || `máy chủ trả HTTP ${res.status}`);
               setMsg(json.message || 'Đã cập nhật cấu hình hệ thống');
               void load(keyword);
             } catch (err) {

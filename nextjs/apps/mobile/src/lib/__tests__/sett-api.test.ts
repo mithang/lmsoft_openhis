@@ -144,7 +144,7 @@ describe('getOutpatRegRecord', () => {
   });
 
   it('thiếu OrganizeId -> ném lỗi rõ ràng, không gọi fetch', async () => {
-    await expect(getOutpatRegRecord('', '10000')).rejects.toThrow('OrganizeId');
+    await expect(getOutpatRegRecord('', '10000')).rejects.toThrow('Thiếu mã cơ sở');
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
@@ -317,7 +317,7 @@ describe('getBillUnpaidByMzh (Y028, dot-45)', () => {
   });
 
   it('thiếu OrganizeId -> ném lỗi, không gọi fetch', async () => {
-    await expect(getBillUnpaidByMzh('', '2410120860003')).rejects.toThrow('Thiếu OrganizeId');
+    await expect(getBillUnpaidByMzh('', '2410120860003')).rejects.toThrow('Thiếu mã cơ sở');
     expect(fetchMock).not.toHaveBeenCalled();
   });
 });
@@ -436,7 +436,7 @@ describe('getInHosPatients (dot-46)', () => {
   });
 
   it('thiếu OrganizeId -> ném lỗi, không gọi fetch', async () => {
-    await expect(getInHosPatients('', '01000')).rejects.toThrow('Thiếu OrganizeId');
+    await expect(getInHosPatients('', '01000')).rejects.toThrow('Thiếu mã cơ sở');
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
@@ -639,7 +639,7 @@ describe('getDoctorSchedule (Y009, dot-49)', () => {
   it('thiếu OrganizeId -> ném lỗi, không gọi fetch', async () => {
     await expect(
       getDoctorSchedule('', { fromDate: '2026-12-12', toDate: '2027-01-11' }),
-    ).rejects.toThrow('Thiếu OrganizeId');
+    ).rejects.toThrow('Thiếu mã cơ sở');
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
@@ -681,7 +681,7 @@ describe('getBookRecords (Y021, dot-49)', () => {
   });
 
   it('thiếu OrganizeId -> ném lỗi, không gọi fetch', async () => {
-    await expect(getBookRecords('', { kh: '10000' })).rejects.toThrow('Thiếu OrganizeId');
+    await expect(getBookRecords('', { kh: '10000' })).rejects.toThrow('Thiếu mã cơ sở');
     expect(fetchMock).not.toHaveBeenCalled();
   });
 });
@@ -802,7 +802,7 @@ describe('getOrderQuery (dot-50, #53)', () => {
   });
 
   it('thiếu OrganizeId -> ném lỗi, không gọi fetch', async () => {
-    await expect(getOrderQuery('', { VisitNo: '2410120860003' })).rejects.toThrow('OrganizeId');
+    await expect(getOrderQuery('', { VisitNo: '2410120860003' })).rejects.toThrow('Thiếu mã cơ sở');
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
@@ -842,7 +842,7 @@ describe('getOrderDetailQuery (dot-50, #53)', () => {
   });
 
   it('thiếu OrganizeId -> ném lỗi, không gọi fetch', async () => {
-    await expect(getOrderDetailQuery('', 'ORD-1')).rejects.toThrow('OrganizeId');
+    await expect(getOrderDetailQuery('', 'ORD-1')).rejects.toThrow('Thiếu mã cơ sở');
     expect(fetchMock).not.toHaveBeenCalled();
   });
 

@@ -26,13 +26,13 @@ export default async function AppDetailPage({ params }: { params: Promise<{ appI
   let loadError: string | null = null;
   let notFound = false;
   try {
-    if (!cleanId) throw new Error('Thiếu AppId cần xem chi tiết');
+    if (!cleanId) throw new Error('Thiếu mã ứng dụng cần xem chi tiết');
     app = await getAppDetail(cleanId, operator);
   } catch (e) {
     const msg = friendlyErrorMessage(e, 'Không tải được chi tiết ứng dụng đã đăng ký');
     if (msg.includes('Không tìm thấy ứng dụng')) {
       notFound = true;
-      loadError = `Không tìm thấy ứng dụng “${cleanId}” trong danh sách đã đăng ký. Kiểm tra lại AppId hoặc quay về danh sách.`;
+      loadError = `Không tìm thấy ứng dụng “${cleanId}” trong danh sách đã đăng ký. Kiểm tra lại mã ứng dụng hoặc quay về danh sách.`;
     } else {
       loadError = msg;
     }
@@ -46,8 +46,8 @@ export default async function AppDetailPage({ params }: { params: Promise<{ appI
       </p>
       <h1 className="mt-2 text-2xl font-bold text-slate-900">Chi tiết ứng dụng đã đăng ký</h1>
       <p className="mt-1 text-sm text-slate-600">
-        Thông tin đăng ký của 1 ứng dụng trong hệ thống SSO — dữ liệu thật qua WebAPI.Manage{' '}
-        <code>Dữ liệu thật qua API</code>.
+        Thông tin đăng ký của 1 ứng dụng trong hệ thống SSO — dữ liệu thật qua hệ thống gốc{' '}
+        hệ thống gốc.
       </p>
       {loadError ? (
         <div className="mt-4" data-testid="app-detail-error">
@@ -91,8 +91,8 @@ export default async function AppDetailPage({ params }: { params: Promise<{ appI
             </div>
           </dl>
           <p className="mt-4 text-sm text-slate-600">
-            Nguồn: WebAPI.Manage <code>Dữ liệu thật qua API</code> qua BFF bằng
-            app-token His.NextJS. Thêm/sửa/xóa ứng dụng và dòng friend là thao tác ghi — chưa mở,
+            Nguồn: hệ thống gốc hệ thống gốc qua máy chủ bằng
+            mã truy cập dịch vụ cổng mới. Thêm/sửa/xóa ứng dụng và dòng friend là thao tác ghi — chưa mở,
             chờ quyết riêng.
           </p>
         </section>

@@ -19,7 +19,7 @@ async function callParity(endpoint: string, params: Record<string, unknown>) {
     body: JSON.stringify({ endpoint, params }),
   });
   const json = (await res.json().catch(() => null)) as { ok?: boolean; data?: unknown; error?: string } | null;
-  if (!res.ok || !json?.ok) throw new Error(json?.error || `BFF trả HTTP ${res.status}`);
+  if (!res.ok || !json?.ok) throw new Error(json?.error || `máy chủ trả HTTP ${res.status}`);
   return json.data;
 }
 
@@ -125,7 +125,7 @@ export function ParityGrid(props: {
             ))}
             {!rows.length && !loading ? (
               <tr><td className="px-3 py-4 text-slate-500" colSpan={Math.max(cols.length, 1)}>
-                Không có dữ liệu phù hợp (dữ liệu thật từ MRMS.API).</td></tr>
+                Không có dữ liệu phù hợp (dữ liệu thật từ API gốc).</td></tr>
             ) : null}
           </tbody>
         </table>
@@ -244,8 +244,8 @@ export function ParityReport(props: { report: string; groupLabel: string }) {
   return (
     <section className="mt-4" data-testid="parity-report">
       <p className="rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-900">
-        Báo cáo thống kê từ dữ liệu gốc mr_basy của MRMS, thay iframe report server chưa cấu hình
-        (ReportServer.HOST/tempCode). Đây không phải mẫu in của report server.
+        Báo cáo thống kê từ dữ liệu gốc của MRMS, thay mẫu in gốc chưa cấu hình
+        (ReportServer.HOST/tempCode). Đây không phải mẫu in của report máy chủ.
       </p>
       <form className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-3"
         onSubmit={(e) => { e.preventDefault(); void load(ksrq, jsrq); }}>

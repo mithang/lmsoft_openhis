@@ -100,7 +100,7 @@ export async function callParity<T = unknown>(
     body: JSON.stringify(parityEnvelope(operator, extra)),
     signal: AbortSignal.timeout(60000),
   });
-  if (!res.ok) throw new ParityError(`PDS.API trả HTTP ${res.status}`, `HTTP_${res.status}`);
+  if (!res.ok) throw new ParityError(`API gốc trả HTTP ${res.status}`, `HTTP_${res.status}`);
   const json = (await res.json()) as {
     code?: number;
     sub_code?: string | null;
@@ -110,7 +110,7 @@ export async function callParity<T = unknown>(
   };
   if (json.code !== 10000) {
     throw new ParityError(
-      json.sub_msg || json.msg || `PDS.API lỗi mã ${json.code ?? 'không rõ'}`,
+      json.sub_msg || json.msg || `API gốc lỗi mã ${json.code ?? 'không rõ'}`,
       json.sub_code || json.code || 'UNKNOWN',
     );
   }

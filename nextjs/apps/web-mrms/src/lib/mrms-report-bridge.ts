@@ -28,12 +28,12 @@ export interface MrmsReportBridge {
 const DANH_MUC_KHOA: BridgeTarget = {
   href: '/danh-muc/khoa',
   label: 'Mở danh mục khoa',
-  source: 'BFF /api/danh-muc/khoa ← GetsysDepartList (BaseAPI 7001, chỉ đọc, dot-118)',
+  source: 'Nguồn dữ liệu: danh mục khoa từ hệ thống gốc (chỉ đọc)',
 };
 const DANH_MUC_PHI: BridgeTarget = {
   href: '/danh-muc/phi',
   label: 'Mở danh mục phí / giá dịch vụ',
-  source: 'BFF /api/danh-muc/phi ← GetChargeItemPage (WebAPI.Manage 8016, chỉ đọc, dot-118)',
+  source: 'Nguồn dữ liệu: danh mục phí từ hệ thống gốc (chỉ đọc)',
 };
 
 export const MRMS_REPORT_BRIDGES: Record<string, MrmsReportBridge> = {

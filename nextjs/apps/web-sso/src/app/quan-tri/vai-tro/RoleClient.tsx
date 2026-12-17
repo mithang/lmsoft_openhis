@@ -146,7 +146,7 @@ export function RoleClient() {
       </div>
 
       {(selected || permFlat.length > 0) ? (
-        <section aria-label="Form vai trò" className="rounded-md border border-slate-200 bg-slate-50 p-4" data-testid="role-form">
+        <section aria-label="Biểu mẫu vai trò" className="rounded-md border border-slate-200 bg-slate-50 p-4" data-testid="role-form">
           <h2 className="text-lg font-semibold text-slate-900">
             {selected ? `Vai trò: ${selected.name}` : 'Thêm vai trò mới'}
           </h2>

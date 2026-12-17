@@ -44,7 +44,7 @@ export function RegRecordSearch() {
       }
       setRows(json.data);
     } catch {
-      setError('Không kết nối được máy chủ BFF, vui lòng thử lại');
+      setError('Không kết nối được máy chủ, vui lòng thử lại');
     } finally {
       setLoading(false);
     }
@@ -80,7 +80,7 @@ export function RegRecordSearch() {
       </form>
       {error ? (
         <div data-testid="reg-record-result" className="mt-4">
-          <BlockedPanel kind="BLOCKED-NO-API" title="Chưa tải được dữ liệu" endpoint="Sett.API 7002 — API gốc" unlock="Kiểm tra Sett.API 7002 đang chạy; cần số thẻ hoặc số khám bệnh.">
+          <BlockedPanel kind="BLOCKED-NO-API" title="Chưa tải được dữ liệu" endpoint="Sett.API — API gốc" unlock="Kiểm tra Sett.API đang chạy; cần số thẻ hoặc số khám bệnh.">
             <p className="mt-2 text-sm text-slate-600">{error}</p>
           </BlockedPanel>
         </div>

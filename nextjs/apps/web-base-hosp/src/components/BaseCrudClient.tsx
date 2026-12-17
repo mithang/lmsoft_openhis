@@ -536,7 +536,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
             Ủy quyền khoa dược — {fmt(empRow.ypCode ?? '')} {fmt(empRow.ypmc ?? '')}
           </h3>
           <p className="mt-1 text-sm text-slate-600">
-            Chọn khoa dược được dùng thuốc này. Lưu sẽ thay tập quyền hiện tại bằng tập đã chọn, đúng form gốc.
+            Chọn khoa dược được dùng thuốc này. Lưu sẽ thay tập quyền hiện tại bằng tập đã chọn, đúng biểu mẫu gốc.
           </p>
           <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
             {empDepts.map((d) => {

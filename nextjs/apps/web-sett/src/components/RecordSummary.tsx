@@ -97,7 +97,7 @@ export function RecordSummary() {
               if (json.ok && Array.isArray(json.data)) return { rows: json.data as Row[], note: json.note ?? null, failed: false };
               return { rows: [] as Row[], note: json.note ?? json.error ?? null, failed: false };
             } catch {
-              return { rows: [] as Row[], note: 'Không kết nối được máy chủ BFF cho hồ sơ đăng ký.', failed: true };
+              return { rows: [] as Row[], note: 'Không kết nối được máy chủ cho hồ sơ đăng ký.', failed: true };
             }
           }),
         ),
@@ -108,7 +108,7 @@ export function RecordSummary() {
               if (json.ok && Array.isArray(json.data)) return { section: call.section, rows: json.data as Row[], note: json.note ?? null, failed: false };
               return { section: call.section, rows: [] as Row[], note: json.note ?? json.error ?? null, failed: false };
             } catch {
-              return { section: call.section, rows: [] as Row[], note: 'Không kết nối được máy chủ BFF cho đợt nằm viện.', failed: true };
+              return { section: call.section, rows: [] as Row[], note: 'Không kết nối được máy chủ cho đợt nằm viện.', failed: true };
             }
           }),
         ),
@@ -127,7 +127,7 @@ export function RecordSummary() {
             }
             return { rows: [] as Row[], note: json.note ?? json.error ?? null, failed: false };
           } catch {
-            return { rows: [] as Row[], note: 'Không kết nối được máy chủ BFF cho đăng ký chờ khám.', failed: true };
+            return { rows: [] as Row[], note: 'Không kết nối được máy chủ cho đăng ký chờ khám.', failed: true };
           }
         }),
       );
@@ -152,7 +152,7 @@ export function RecordSummary() {
         );
       }
     } catch {
-      setError('Không kết nối được máy chủ BFF, vui lòng thử lại');
+      setError('Không kết nối được máy chủ, vui lòng thử lại');
     } finally {
       setLoading(false);
     }
@@ -233,8 +233,8 @@ export function RecordSummary() {
           <BlockedPanel
             kind="BLOCKED-NO-API"
             title="Chưa tải được dữ liệu"
-            endpoint="Sett.API 7002 — BFF đọc /api/sett/reg-record + /api/sett/registration + /api/sett/in-hos-patients + /api/sett/in-hos-bill-unpaid + /api/sett/lis-report?ywlx=2"
-            unlock="Kiểm tra Sett.API 7002 đang chạy; nhập đúng mã kh/mzh/zyh."
+            endpoint="Sett.API — máy chủ đọc /api/sett/reg-record + /api/sett/registration + /api/sett/in-hos-patients + /api/sett/in-hos-bill-unpaid + /api/sett/lis-report?ywlx=2"
+            unlock="Kiểm tra Sett.API đang chạy; nhập đúng mã kh/mzh/zyh."
           >
             <p className="mt-2 text-sm text-slate-600">{error}</p>
           </BlockedPanel>
@@ -248,7 +248,7 @@ export function RecordSummary() {
           <PrintHeader title="Tóm tắt hồ sơ hành chính" />
           <p className="text-sm text-slate-600">
             Tóm tắt hồ sơ hành chính một trang của mã <strong className="text-slate-900">{searchedCode}</strong> (dữ
-            liệu thật từ Sett.API 7002 qua BFF — phần nào không có bản ghi khớp thì hiển thị rỗng thật, không phải
+            liệu thật từ Sett.API 7002 qua máy chủ — phần nào không có bản ghi khớp thì hiển thị rỗng thật, không phải
             lỗi).
           </p>
           <PrintButton hasData={hasPrintData} loading={loading} error={error !== null} />

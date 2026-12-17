@@ -25,7 +25,7 @@ export async function GET(req: NextRequest) {
     {
       ok: false,
       kind: 'METHOD_NOT_ALLOWED',
-      error: 'HOSP.API không có API đọc thông báo; dùng POST để gửi hoặc API gốc-bao để đọc nhóm/hộp tin.',
+      error: 'API gốc không có API đọc thông báo; dùng POST để gửi hoặc mục thông báo để đọc nhóm/hộp tin.',
     },
     { status: 405 },
   );
@@ -55,7 +55,7 @@ export async function POST(req: NextRequest) {
       {
         ok: false,
         kind: 'UPSTREAM',
-        error: 'Không gửi được thông báo qua HOSP.API',
+        error: 'Không gửi được thông báo qua API gốc',
         detail: friendlyErrorMessage(e, 'Lỗi máy chủ'),
       },
       { status: 502 },

@@ -5,7 +5,7 @@ import './globals.css';
 export const metadata: Metadata = {
   title: 'Base HOSP — Quản trị bệnh viện | Viet HIS',
   description:
-    'Portal Base HOSP Next.js: quản trị bệnh viện — tổ chức, khoa/phòng, nhân viên, vai trò/quyền, danh mục dùng chung. Dữ liệu thật qua BFF — BaseAPI .NET.',
+    'Cổng Base HOSP cổng mới: quản trị bệnh viện — tổ chức, khoa/phòng, nhân viên, vai trò/quyền, danh mục dùng chung. Dữ liệu thật qua máy chủ — hệ thống gốc.',
   robots: { index: false, follow: false },
 };
 

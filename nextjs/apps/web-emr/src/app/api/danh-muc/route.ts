@@ -111,7 +111,7 @@ export async function GET(req: NextRequest) {
   const query = parseCatalogQuery(req.nextUrl.searchParams);
   if (!query) {
     return NextResponse.json(
-      { ok: false, error: 'Tham số không hợp lệ (kind/keyword/page/pageSize)', kind: 'BAD_REQUEST' },
+      { ok: false, error: 'Tham số không hợp lệ', kind: 'BAD_REQUEST' },
       { status: 400 },
     );
   }

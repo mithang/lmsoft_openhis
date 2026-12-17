@@ -22,11 +22,11 @@ export const SYS_ITEMS_HREF = '/du-lieu-co-ban/sys-items';
 export const SYS_ITEMS_BFF = 'GET /api/danh-muc/sys-items';
 
 /** Nguồn dữ liệu thật phía backend của trang Sys_Items. */
-export const SYS_ITEMS_SOURCE = 'BaseAPI POST api/system/GetItemDetailsList';
+export const SYS_ITEMS_SOURCE = 'hệ thống gốc';
 
 /** Phần ghi gốc chưa có API cho BFF — giữ BLOCKED-NO-API (ghi #1). */
 export const TU_DIEN_WRITE_ENDPOINT =
   'ItemsData/SubmitForm + DeleteForm → ISysItemsRepository / ISysItemsDetailRepository (Base Web 5238)';
 
 export const TU_DIEN_WRITE_UNLOCK =
-  'Thêm/sửa/xóa từ điển nằm trong DB qua repository/domain service của Base Web .NET 5238, không có endpoint ghi cho BFF (ghi #1 chờ quyết user). Cần thêm endpoint ghi (BaseAPI hoặc API riêng) hoặc giữ phần ghi ở bản .NET; phần đọc đã có trang Sys_Items thật ở trên.';
+  'Thêm/sửa/xóa từ điển nằm trong cơ sở dữ liệu qua kho dữ liệu/dịch vụ nghiệp vụ của hệ thống Base Web gốc, không có điểm cuối API ghi cho máy chủ (ghi chờ quyết người dùng). Cần thêm điểm cuối API ghi (BaseAPI hoặc API riêng) hoặc giữ phần ghi ở hệ thống gốc; phần đọc đã có trang từ điển hệ thống thật ở trên.';

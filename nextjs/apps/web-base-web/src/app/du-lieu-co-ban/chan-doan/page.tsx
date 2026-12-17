@@ -28,7 +28,7 @@ export default async function ChanDoanPage() {
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Danh mục chẩn đoán hệ thống</h1>
       <p className="mt-1 text-sm text-slate-600">
-        Tra cứu mã chẩn đoán theo mã hoặc tên — dữ liệu thật từ WebAPI.Manage 8016 qua BFF, chỉ đọc, 15
+        Tra cứu mã chẩn đoán theo mã hoặc tên — dữ liệu thật từ hệ thống gốc, chỉ đọc, 15
         dòng/trang. Tên chẩn đoán tiếng Trung giữ nguyên văn như dữ liệu gốc.
       </p>
       <p className="mt-1 text-sm text-slate-600">
@@ -39,7 +39,7 @@ export default async function ChanDoanPage() {
       <div className="mt-4">
         <DiagnoseLookup />
       </div>
-      <BaseCrudClient config={{ title: "Quản trị chẩn đoán", description: "Đọc/ghi thật qua API gốc trên HOSP.API, đúng thao tác gốc .NET Base. Phần đọc phía trên giữ nguyên.", listAction: 'SysDiagnosis_GetGridJson', idField: 'zdId', fields: [{ name: 'zdCode', label: 'Mã chẩn đoán' , required: true}, { name: 'zdmc', label: 'Tên chẩn đoán' , required: true}, { name: 'icd10', label: 'ICD-10' }, { name: 'py', label: 'Mã vần' , required: true}, { name: 'wb', label: 'Mã ngũ bút' }, { name: 'px', label: 'Thứ tự', type: 'number', step: '1' }, { name: 'zt', label: 'Trạng thái' }], formAction: 'SysDiagnosis_GetFormJson', submitAction: 'SysDiagnosis_SubmitForm' }} />
+      <BaseCrudClient config={{ title: "Quản trị chẩn đoán", description: "Đọc/ghi thật qua API gốc, đúng thao tác của hệ thống Base gốc. Phần đọc phía trên giữ nguyên.", listAction: 'SysDiagnosis_GetGridJson', idField: 'zdId', fields: [{ name: 'zdCode', label: 'Mã chẩn đoán' , required: true}, { name: 'zdmc', label: 'Tên chẩn đoán' , required: true}, { name: 'icd10', label: 'ICD-10' }, { name: 'py', label: 'Mã vần' , required: true}, { name: 'wb', label: 'Mã ngũ bút' }, { name: 'px', label: 'Thứ tự', type: 'number', step: '1' }, { name: 'zt', label: 'Trạng thái' }], formAction: 'SysDiagnosis_GetFormJson', submitAction: 'SysDiagnosis_SubmitForm' }} />
     </Shell>
   );
 }

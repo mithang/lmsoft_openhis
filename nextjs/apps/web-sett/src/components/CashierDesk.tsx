@@ -68,7 +68,7 @@ export function CashierDesk() {
       setTotal(json.data.total);
       setLastRefresh(new Date());
     } catch {
-      setError('Không kết nối được máy chủ BFF, vui lòng thử lại');
+      setError('Không kết nối được máy chủ, vui lòng thử lại');
       setRows(null);
     } finally {
       setLoading(false);
@@ -208,7 +208,7 @@ export function CashierDesk() {
             kind="BLOCKED-NO-API"
             title="Chưa tải được bàn thu ngân"
             endpoint="Sett.API 7002 — BookingESB Y028"
-            unlock="Kiểm tra Sett.API 7002 đang chạy; nếu DB Sett trống thì bàn rỗng là kết quả đúng."
+            unlock="Kiểm tra Sett.API đang chạy; nếu cơ sở dữ liệu Sett trống thì bàn rỗng là kết quả đúng."
           >
             <p className="mt-2 text-sm text-slate-600">{error}</p>
           </BlockedPanel>
@@ -308,7 +308,7 @@ export function CashierDesk() {
 
       <p className="mt-4 text-xs leading-relaxed text-slate-500">
         Trang này chỉ tra cứu — không có nút thu phí hay thanh toán (thu phí ghi ở trang Thu ngân
-        ngoại trú). Y028 không có endpoint tra cứu gộp nên hệ thống gọi theo từng số khám bệnh (tối đa 5 cùng lúc,
+        ngoại trú). Y028 không có điểm cuối tra cứu gộp nên hệ thống gọi theo từng số khám bệnh (tối đa 5 cùng lúc,
         kết quả nợ được nhớ 60 giây trong phiên máy chủ). Ca nào không lấy được phí khám thì hiện “Chưa có dữ liệu
         phí” chứ không hiện 0 ₫.
       </p>

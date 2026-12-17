@@ -1,7 +1,7 @@
 /** Env server-side cho BFF. Lỗi rõ ràng nếu thiếu — không default lén sang host khác. */
 export function baseApiUrl(): string {
   const v = process.env.BASE_API_URL;
-  if (!v) throw new Error('Thiếu env BASE_API_URL (vd http://127.0.0.1:7001)');
+  if (!v) throw new Error('Thiếu cấu hình BASE_API_URL (vd http://127.0.0.1:7001)');
   return v.replace(/\/+$/, '');
 }
 export function baseApiAppId(): string {
@@ -9,13 +9,13 @@ export function baseApiAppId(): string {
 }
 export function ssoUrl(): string {
   const v = process.env.SSO_URL;
-  if (!v) throw new Error('Thiếu env SSO_URL (vd http://127.0.0.1:5208)');
+  if (!v) throw new Error('Thiếu cấu hình SSO_URL (vd http://127.0.0.1:5208)');
   return v.replace(/\/+$/, '');
 }
 /** AuthCenter (8015) — cấp JWT theo user thật (GetUserToken, dot-107 #59). */
 export function authCenterUrl(): string {
   const v = process.env.AUTHCENTER_URL;
-  if (!v) throw new Error('Thiếu env AUTHCENTER_URL (vd http://127.0.0.1:8015)');
+  if (!v) throw new Error('Thiếu cấu hình AUTHCENTER_URL (vd http://127.0.0.1:8015)');
   return v.replace(/\/+$/, '');
 }
 export function sessionSecret(): string {
@@ -24,7 +24,7 @@ export function sessionSecret(): string {
 /** Redis chứa phiên SSO .NET (cùng Redis với stack .NET: 127.0.0.1:6379). */
 export function redisUrl(): string {
   const v = process.env.REDIS_URL;
-  if (!v) throw new Error('Thiếu env REDIS_URL (vd redis://127.0.0.1:6379)');
+  if (!v) throw new Error('Thiếu cấu hình REDIS_URL (vd redis://127.0.0.1:6379)');
   return v.replace(/\/+$/, '');
 }
 /**
@@ -38,23 +38,23 @@ export function redisPassword(): string {
 /** WebAPI.Manage — central API (port 8016, dot-125 #137: HisDoctorQuery nhân viên). */
 export function manageApiUrl(): string {
   const v = process.env.MANAGE_API_URL;
-  if (!v) throw new Error('Thiếu env MANAGE_API_URL (vd http://127.0.0.1:8016)');
+  if (!v) throw new Error('Thiếu cấu hình MANAGE_API_URL (vd http://127.0.0.1:8016)');
   return v.replace(/\/+$/, '');
 }
 
 /** OR.API (5331) — endpoint parity dot-152 bọc controller gốc OR Web. */
 export function orApiUrl(): string {
   const v = process.env.OR_API_URL;
-  if (!v) throw new Error('Thiếu env OR_API_URL (vd http://127.0.0.1:5331)');
+  if (!v) throw new Error('Thiếu cấu hình OR_API_URL (vd http://127.0.0.1:5331)');
   return v.replace(/\/+$/, '');
 }
 export function svcNextjsAccount(): string {
   const v = process.env.SVC_NEXTJS_ACCOUNT;
-  if (!v) throw new Error('Thiếu env SVC_NEXTJS_ACCOUNT (tài khoản dịch vụ BFF)');
+  if (!v) throw new Error('Thiếu cấu hình SVC_NEXTJS_ACCOUNT (tài khoản dịch vụ BFF)');
   return v;
 }
 export function svcNextjsPassword(): string {
   const v = process.env.SVC_NEXTJS_PASSWORD;
-  if (!v) throw new Error('Thiếu env SVC_NEXTJS_PASSWORD (mật khẩu tài khoản dịch vụ BFF)');
+  if (!v) throw new Error('Thiếu cấu hình SVC_NEXTJS_PASSWORD (mật khẩu tài khoản dịch vụ BFF)');
   return v;
 }

@@ -23,7 +23,7 @@ export async function GET(req: NextRequest) {
       data,
       total: data.length,
       found: data.length > 0,
-      source: { endpoint: 'InHosPatientQuery' },
+      source: { endpoint: 'Sett.API' },
     });
   } catch (e) {
     if (e instanceof SettApiError && e.code === 40004) {
@@ -32,7 +32,7 @@ export async function GET(req: NextRequest) {
         data: [],
         total: 0,
         found: false,
-        source: { endpoint: 'InHosPatientQuery' },
+        source: { endpoint: 'Sett.API' },
         note: e.message,
       });
     }

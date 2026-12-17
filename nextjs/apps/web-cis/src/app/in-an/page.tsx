@@ -19,8 +19,8 @@ export default async function InAnPage() {
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">In ấn điều trị</h1>
       <p className="mt-1 text-sm text-slate-600">
-        Dữ liệu phiếu điều trị và chi tiết thực hiện y lệnh từ domain gốc CIS — tra cứu theo số nhập
-        viện rồi in trang này. Mẫu in Report Server của bản .NET gốc chưa dựng cho Next.js.
+        Dữ liệu phiếu điều trị và chi tiết thực hiện y lệnh từ hệ thống gốc CIS — tra cứu theo số nhập
+        viện rồi in trang này. Mẫu in của hệ thống gốc chưa dựng cho cổng mới.
       </p>
       <div className="mt-3">
         <PrintButton />
@@ -34,8 +34,8 @@ export default async function InAnPage() {
       <BlockedPanel
         kind="BLOCKED-NO-API"
         title="Chỉ còn mẫu in Report Server chưa nối"
-        endpoint="Mẫu in render qua Report Server của bản .NET gốc; portal Next.js chưa có Report Server riêng. Dữ liệu in ở trên là dữ liệu thật từ nghiệp vụ gốc."
-        unlock="Dựng Report Server / mẫu in cho Next.js nếu cần đúng định dạng mẫu gốc; hiện in được bảng dữ liệu thật bằng nút In trang này."
+        endpoint="Mẫu in qua Report Server của hệ thống gốc; cổng mới chưa có mẫu in riêng. Dữ liệu in ở trên là dữ liệu thật từ nghiệp vụ gốc."
+        unlock="Dựng mẫu in gốc cho cổng mới nếu cần đúng định dạng mẫu gốc; hiện in được bảng dữ liệu thật bằng nút In trang này."
       />
     </Shell>
   );

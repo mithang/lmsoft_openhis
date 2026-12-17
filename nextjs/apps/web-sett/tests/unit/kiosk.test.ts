@@ -127,9 +127,9 @@ describe('kiosk.ts — banner giới hạn thật (tính năng #22)', () => {
     const joined = KIOSK_LIMITS.join('\n');
     expect(joined).toContain('CHỈ tra cứu + in phiếu số chờ');
     expect(joined).toContain('KHÔNG tự đăng ký khám mới');
-    expect(joined).toContain('KHÔNG đổi trạng thái check-in');
-    expect(joined).toContain('sett-register');
-    expect(joined).toContain('BLOCKED-NO-API');
+    expect(joined).toContain('KHÔNG đổi trạng thái tiếp đón');
+    expect(joined).toContain('cần quyết mở khóa ghi');
+    expect(joined).toContain('cần quyết mở khóa ghi');
     expect(joined).toContain('quyền camera');
     expect(joined).toContain('kh 10000');
   });

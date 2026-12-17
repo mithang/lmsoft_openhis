@@ -39,7 +39,7 @@ export function DonXinClient() {
       setRows(json.data ?? []);
       setChecked(new Set());
     } catch (e) {
-      setError(friendlyErrorMessage(e, 'Không kết nối được máy chủ BFF'));
+      setError(friendlyErrorMessage(e, 'Không kết nối được máy chủ'));
       setRows([]);
     } finally {
       setLoading(false);

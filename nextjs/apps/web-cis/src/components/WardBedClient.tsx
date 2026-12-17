@@ -242,7 +242,7 @@ export function WardBedClient() {
         </h3>
         <p className="mt-1 text-sm text-amber-800">
           Đây là thao tác <strong>ghi</strong> (WardMaintenance / BedLevelCharge ở CIS Web nội bộ) — cần quyết mở
-          khóa ghi riêng (#1); cột BedNo còn thiếu cũng là quyết chờ user. Trang này chỉ đọc khu bệnh và quan hệ
+          khóa ghi riêng; cột BedNo còn thiếu cũng là quyết chờ người dùng. Trang này chỉ đọc khu bệnh và quan hệ
           khoa–khu từ BaseAPI, không có nút thực hiện các thao tác trên. Tên khu/khoa giữ nguyên giá trị API trả
           về, không tự dịch.
         </p>

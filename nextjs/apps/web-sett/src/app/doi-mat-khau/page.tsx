@@ -18,7 +18,7 @@ export default async function Page() {
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Đổi mật khẩu</h1>
       <p className="mt-1 text-sm text-slate-600">
-        Đổi mật khẩu tài khoản đang đăng nhập qua HOSP.API{' '}
+        Đổi mật khẩu tài khoản đang đăng nhập qua API gốc{' '}
         API gốc — đúng action gốc, không có ô mật khẩu cũ.
       </p>
       <ChangePasswordForm />

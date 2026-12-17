@@ -22,14 +22,14 @@ export default async function DangKyKhamPage() {
       <h1 className="text-2xl font-bold text-slate-900">Đăng ký khám</h1>
       <p className="mt-1 text-sm text-slate-600">
         Tra cứu đăng ký khám ngoại trú thật theo mã thẻ hoặc số khám bệnh: khoa, bác sĩ, ngày đăng ký,
-        trạng thái quyết toán và phí. Lưu/hủy đặt hẹn khám (SaveYy/CancelYy) ở form ghi bên dưới.
+        trạng thái quyết toán và phí. Lưu/hủy đặt hẹn khám (SaveYy/CancelYy) ở biểu mẫu ghi bên dưới.
       </p>
       <OutpRegSearch />
       <BlockedPanel
         kind="BLOCKED-NO-API"
         title="Đăng ký khám trực tiếp chưa mở — đặt hẹn đã nối"
-        endpoint="Đăng ký khám trực tiếp BookingESB chờ quyết ghi #1/; lưu/hủy đặt hẹn đã ghi thật qua form bên dưới."
-        unlock="User/BA duyệt mở luồng ghi #1/#138 cho đăng ký trực tiếp. Danh sách chờ khám toàn viện chờ duyệt methodcode Y027 (#104)."
+        endpoint="Đăng ký khám trực tiếp chờ quyết ghi; lưu/hủy đặt hẹn đã ghi thật qua biểu mẫu bên dưới."
+        unlock="Người dùng duyệt mở luồng ghi cho đăng ký trực tiếp. Danh sách chờ khám toàn viện chờ duyệt mã phương thức."
       />
       <CisWriteForm slug="dang-ky-kham" />
     </Shell>

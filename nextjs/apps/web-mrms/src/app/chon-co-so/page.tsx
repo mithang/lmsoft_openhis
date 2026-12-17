@@ -18,7 +18,7 @@ export default async function ChooseOrgPage() {
       <h1 className="text-2xl font-bold text-slate-900">Chọn cơ sở y tế</h1>
       <p className="mt-1 text-sm text-slate-600">
         Triển khai đơn cơ sở: hệ thống hiện chỉ có một cơ sở y tế. Trang này hiển thị cơ sở đang
-        dùng (lấy từ phiên đăng nhập đã verify qua CheckPwd) — không có cơ sở khác để chọn.
+        dùng (lấy từ phiên đăng nhập) — không có cơ sở khác để chọn.
       </p>
       <div className="mt-4">
         <AppCard title="Cơ sở y tế đang dùng" subtitle="Tổ chức cấp trên từ phiên đăng nhập">
@@ -36,8 +36,7 @@ export default async function ChooseOrgPage() {
             </div>
           </dl>
           <p className="mt-3 text-sm text-slate-600">
-            Đổi sang cơ sở khác không khả dụng trong triển khai đơn cơ sở này (đúng hành vi gốc
-            Home/SwithOrg: chỉ chấp nhận đúng org hiện tại, org khác trả lỗi).
+            Đổi sang cơ sở khác không khả dụng trong triển khai đơn cơ sở này (đúng hành vi gốc: chỉ chấp nhận đúng cơ sở hiện tại, cơ sở khác trả lỗi).
           </p>
         </AppCard>
       </div>

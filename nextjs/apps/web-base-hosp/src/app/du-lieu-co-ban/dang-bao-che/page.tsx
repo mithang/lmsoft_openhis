@@ -26,12 +26,9 @@ export default async function Page() {
       <h1 className="text-2xl font-bold text-slate-900">Dạng bào chế thuốc</h1>
       <p className="mt-1 text-sm text-slate-600">
         Danh sách 36 dạng bào chế ↔ cách dùng — dùng khi nhập danh mục thuốc và đối chiếu dạng bào chế.
-        Dữ liệu thật qua BaseAPI <code>Dữ liệu thật qua API</code> (AllowAnonymous,
-        qua BFF <code>API gốc-formulations</code> đã có sẵn). Đây là dữ liệu tham chiếu, không phải
-        danh mục đầy đủ của API gốc. Lưu ý: response chỉ trả 3 trường{' '}
-        <code>jxCode</code> / <code>yfCode</code> / <code>zt</code> — không có tên dạng bào chế; cột “cách
-        dùng liên hệ” là đúng trường <code>yfCode</code> (danh sách mã ngăn bởi dấu phẩy). Mã 34 xuất hiện 2
-        lần với cùng nội dung trong dữ liệu gốc — hiển thị đúng như response.
+        Dữ liệu thật từ hệ thống gốc. Đây là dữ liệu tham chiếu, không phải
+        danh mục đầy đủ của API gốc. Lưu ý: hệ thống chỉ trả mã dạng bào chế, mã cách dùng liên hệ và trạng thái — không có tên dạng bào chế; Mã 34 xuất hiện 2
+        lần với cùng nội dung trong dữ liệu gốc — hiển thị đúng như dữ liệu trả về.
       </p>
       <p className="mt-2 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900" data-testid="readonly-note">
         Phần ghi ở mục quản trị bên dưới.
@@ -49,11 +46,11 @@ export default async function Page() {
             { key: 'zt', header: 'Trạng thái', mono: true },
           ]}
           rowKeyFields={['jxCode']}
-          source="BaseAPI POST api/system/GetDrugFormulationUsageList (AllowAnonymous) qua BFF GET /api/drug-formulations."
+          source="Dữ liệu thật từ hệ thống gốc."
           fetchUrl="/api/drug-formulations"
         />
       </div>
-      <BaseCrudClient config={{ title: "Quản trị dạng bào chế", description: "Đọc/ghi thật qua API gốc trên HOSP.API, đúng thao tác gốc .NET Base. Phần đọc phía trên giữ nguyên.", listAction: 'SysMedicineFormulation_GetGridJson', idField: 'jxId', fields: [{ name: 'jxCode', label: 'Mã dạng bào chế' , required: true}, { name: 'jxmc', label: 'Tên dạng bào chế' , required: true}, { name: 'py', label: 'Mã vần' , required: true}, { name: 'px', label: 'Thứ tự', type: 'number', step: '1' }, { name: 'zt', label: 'Trạng thái' }], formAction: 'SysMedicineFormulation_GetFormJson', submitAction: 'SysMedicineFormulation_SubmitForm', rowActions: [{ label: 'Liên hệ cách dùng', action: 'SysMedicineFormulation_SubmitUsage', params: { keyValue: 'jxId' }, promptField: { name: 'yfCode', label: 'Mã cách dùng liên hệ' } }] }} />
+      <BaseCrudClient config={{ title: "Quản trị dạng bào chế", description: "Đọc/ghi thật qua API gốc, đúng thao tác của hệ thống Base gốc. Phần đọc phía trên giữ nguyên.", listAction: 'SysMedicineFormulation_GetGridJson', idField: 'jxId', fields: [{ name: 'jxCode', label: 'Mã dạng bào chế' , required: true}, { name: 'jxmc', label: 'Tên dạng bào chế' , required: true}, { name: 'py', label: 'Mã vần' , required: true}, { name: 'px', label: 'Thứ tự', type: 'number', step: '1' }, { name: 'zt', label: 'Trạng thái' }], formAction: 'SysMedicineFormulation_GetFormJson', submitAction: 'SysMedicineFormulation_SubmitForm', rowActions: [{ label: 'Liên hệ cách dùng', action: 'SysMedicineFormulation_SubmitUsage', params: { keyValue: 'jxId' }, promptField: { name: 'yfCode', label: 'Mã cách dùng liên hệ' } }] }} />
     </Shell>
   );
 }

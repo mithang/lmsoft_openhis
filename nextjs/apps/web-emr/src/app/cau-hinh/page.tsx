@@ -15,7 +15,7 @@ export default async function SysConfigPage() {
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Cấu hình hệ thống</h1>
       <p className="mt-1 text-sm text-slate-600">
-        Tham số hệ thống EMR (bảng Sys_Config của tổ chức) qua EMR.API — đọc và sửa giá trị thật.
+        Tham số hệ thống EMR của tổ chức qua API gốc — đọc và sửa giá trị thật.
         Chỉ sửa Value của dòng đã có; không tạo/xóa dòng cấu hình từ trang này.
       </p>
       <SysConfigClient />

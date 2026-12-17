@@ -17,7 +17,7 @@ export default async function EncounterSearchPage() {
       <h1 className="text-2xl font-bold text-slate-900">Khám bệnh</h1>
       <p className="mt-1 text-sm text-slate-600">Khám ngoại trú trên một trang: thông tin lượt khám, chẩn đoán, chỉ định, đơn thuốc. Biểu mẫu dưới đây gọi dữ liệu thật.</p>
       <EncounterSearch />
-      <p className="mt-3 text-sm text-slate-600">Lưu bệnh án gọi Sett.API ký tên nên khi mở khóa vẫn cần token Sett.API cho bước ký.</p>
+      <p className="mt-3 text-sm text-slate-600">Lưu bệnh án gọi Sett.API ký tên nên khi mở khóa vẫn cần mã truy cập Sett.API cho bước ký.</p>
           <CisWorkspace slug="kham-benh" />
           <CisWriteForm slug="kham-benh" />
     </Shell>

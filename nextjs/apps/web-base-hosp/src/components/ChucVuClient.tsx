@@ -22,7 +22,7 @@ export function ChucVuClient() {
           { key: 'staffGh', header: 'Mã nhân viên', mono: true },
         ]}
         rowKeyFields={['dutyCode', 'staffId']}
-        source="BaseAPI POST api/organize/GetsysStaffDutyList qua BFF GET /api/danh-muc/chuc-vu."
+        source="Dữ liệu thật từ hệ thống gốc."
         onSelectRow={setSelected}
         selectLabel="Xem bác sĩ"
       />

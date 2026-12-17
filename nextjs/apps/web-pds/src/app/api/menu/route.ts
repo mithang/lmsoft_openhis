@@ -48,6 +48,6 @@ export async function GET(req: NextRequest) {
     });
   } catch (e) {
     const detail = friendlyErrorMessage(e, 'Lỗi máy chủ');
-    return NextResponse.json({ ok: false, error: 'Không tải được menu thật', detail }, { status: 502 });
+    return NextResponse.json({ ok: false, error: 'Không tải được menu hệ thống', detail }, { status: 502 });
   }
 }

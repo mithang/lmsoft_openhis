@@ -6,7 +6,7 @@ export default function ErrorPage({ error, reset }: { error: Error & { digest?: 
       <div role="alert">
       <h1 className="text-2xl font-bold text-slate-900">Đã xảy ra lỗi</h1>
       <p className="mt-2 text-sm text-slate-600">
-        Portal Sett gặp lỗi khi tải trang. Vui lòng thử lại; nếu lỗi lặp lại, báo cho bộ phận IT kèm mã lỗi bên dưới.
+        Cổng Sett gặp lỗi khi tải trang. Vui lòng thử lại; nếu lỗi lặp lại, báo cho bộ phận kỹ thuật kèm mã lỗi bên dưới.
       </p>
       </div>
       {error?.digest ? <p className="mt-2 text-xs text-slate-500">Mã lỗi: {error.digest}</p> : null}

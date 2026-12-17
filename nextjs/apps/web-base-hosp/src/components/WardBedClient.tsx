@@ -328,7 +328,7 @@ export function WardBedClient() {
               </dl>
               <p className="mt-3 text-xs text-slate-600">
                 Nguồn: Sett.API API gốc. Tên bệnh nhân giữ nguyên giá trị gốc chưa dịch.
-                Trang tóm tắt đầy đủ (#7) nằm ở portal Sett — portal này chỉ hiện tóm tắt inline từ dữ liệu đã có.
+                Trang tóm tắt đầy đủ nằm ở cổng Sett — cổng này chỉ hiện tóm tắt tại chỗ từ dữ liệu đã có.
               </p>
             </div>
           ) : null}
@@ -340,19 +340,19 @@ export function WardBedClient() {
               {BED_STATUSES.map((s) => (
                 <li key={s.key}>
                   <strong>{s.label}</strong>
-                  {s.hasData ? ' — có dữ liệu (ô giường phía trên).' : ' — chưa có dữ liệu (không có endpoint đọc trạng thái giường), không hiện ô giường giả.'}
+                  {s.hasData ? ' — có dữ liệu (ô giường phía trên).' : ' — chưa có dữ liệu (không có điểm cuối API đọc trạng thái giường), không hiện ô giường giả.'}
                 </li>
               ))}
             </ul>
             <p className="mt-3 text-sm text-slate-700">
-              <strong>Tổng số giường / giường trống theo khu:</strong> chưa có dữ liệu — không có endpoint đọc
+              <strong>Tổng số giường / giường trống theo khu:</strong> chưa có dữ liệu — không có điểm cuối đọc
               bảng giường (API gốc). Không tính % chiếm giường (không có mẫu số).
             </p>
             <p className="mt-2 text-sm text-slate-700">
-              <strong>Lưu ý dữ liệu demo:</strong> Sett.API ghi 1 bệnh nhân ở giường 01 / khu “Khu 1 Khoa Noi”
+              <strong>Lưu ý dữ liệu mẫu:</strong> Sett.API ghi 1 bệnh nhân ở giường 01 / khu “Khu 1 Khoa Noi”
               nhưng cờ chiếm giường bằng 0 ở mọi khu; bệnh nhân này đã có ngày xuất viện
               (24/10/2024) và cờ trạng thái nội trú bằng 3 (ý nghĩa chưa xác minh). Dữ liệu chiếm
-              giường trên demo không nhất quán giữa Sett.API và cờ chiếm giường — trang này hiện đúng dữ liệu
+              giường trong dữ liệu mẫu không nhất quán giữa Sett.API và cờ chiếm giường — trang này hiện đúng dữ liệu
               Sett.API trả về, không suy diễn trạng thái.
             </p>
           </div>
@@ -361,8 +361,8 @@ export function WardBedClient() {
         <div className="mt-4">
           <h2 className="text-lg font-semibold text-slate-900">Chờ xếp giường</h2>
           <p data-testid="waiting-empty" className="mt-4 rounded-md border border-slate-200 bg-slate-50 p-4 text-sm text-slate-600">
-            Chưa có dữ liệu — không có endpoint yêu cầu giường (xem #72). Danh sách chờ xếp giường sẽ hiện ở đây
-            khi có endpoint đọc yêu cầu giường.
+            Chưa có dữ liệu — không có điểm cuối yêu cầu giường. Danh sách chờ xếp giường sẽ hiện ở đây
+            khi có điểm cuối đọc yêu cầu giường.
           </p>
         </div>
       )}
@@ -372,7 +372,7 @@ export function WardBedClient() {
       <p className="mt-1 text-sm text-slate-600">
         Quan hệ khoa — khu bệnh ({relations.length} dòng, BaseAPI{' '}
         API gốc). API gốc chỉ nhận mã tổ chức nên bảng liệt kê toàn bộ quan hệ của
-        tổ chức hiện tại — không lọc được theo khoa (lệch vendor đã xác nhận bằng code).
+        tổ chức hiện tại — không lọc được theo khoa (lệch của nhà cung cấp gốc đã xác nhận từ mã nguồn).
       </p>
       {relations.length === 0 ? (
         <p data-testid="relations-empty" className="mt-4 text-sm text-slate-600">
@@ -408,7 +408,7 @@ export function WardBedClient() {
         <h3 className="text-sm font-semibold text-amber-900">Chuyển / đặt / khóa giường — chưa mở</h3>
         <p className="mt-1 text-sm text-amber-800">
           Chuyển giường, đặt giường và khóa / bảo trì giường là thao tác <strong>ghi</strong> — cần quyết mở khóa
-          ghi riêng (#1) và endpoint ghi HOSP.API <code>Dữ liệu thật qua API</code>. Trang này vòng 1 chỉ
+          ghi riêng và điểm cuối ghi API gốc hệ thống gốc. Trang này vòng 1 chỉ
           đọc, không có nút thực hiện các thao tác trên.
         </p>
       </div>

@@ -71,7 +71,7 @@ const EMPTY_DATA: LoadedData = {
 async function fetchJson<T>(url: string): Promise<T> {
   const res = await fetch(url);
   const json = (await res.json()) as { ok: boolean; error?: string; data?: unknown };
-  if (!json.ok) throw new Error(json.error ?? `BFF trả lỗi ở ${url}`);
+  if (!json.ok) throw new Error(json.error ?? `máy chủ trả lỗi ở ${url}`);
   return json.data as T;
 }
 
@@ -106,35 +106,35 @@ export function AdminOpsDashboard() {
       switch (source) {
         case 'registration':
           next.opdRows = Array.isArray((v as { list?: unknown }).list) ? (v as { list: OpdRow[] }).list : null;
-          if (next.opdRows === null) nextErrors.push({ source, message: 'BFF registration trả dữ liệu không đúng dạng' });
+          if (next.opdRows === null) nextErrors.push({ source, message: 'Máy chủ trả dữ liệu không đúng dạng' });
           break;
         case 'in-hos-patients':
           next.inHosRows = Array.isArray(v) ? (v as InHosRow[]) : null;
-          if (next.inHosRows === null) nextErrors.push({ source, message: 'BFF in-hos-patients trả dữ liệu không đúng dạng' });
+          if (next.inHosRows === null) nextErrors.push({ source, message: 'Máy chủ trả dữ liệu không đúng dạng' });
           break;
         case 'reg-record':
           next.regRecordRows = Array.isArray(v) ? (v as RegRecordFeeRow[]) : null;
-          if (next.regRecordRows === null) nextErrors.push({ source, message: 'BFF reg-record trả dữ liệu không đúng dạng' });
+          if (next.regRecordRows === null) nextErrors.push({ source, message: 'Máy chủ trả dữ liệu không đúng dạng' });
           break;
         case 'drug-usage':
           next.drugUsageCount = typeof (v as { total?: unknown }).total === 'number' ? (v as { total: number }).total : null;
-          if (next.drugUsageCount === null) nextErrors.push({ source, message: 'BFF drug-usage trả dữ liệu không đúng dạng' });
+          if (next.drugUsageCount === null) nextErrors.push({ source, message: 'Máy chủ trả dữ liệu không đúng dạng' });
           break;
         case 'drug-formulations':
           next.drugFormulationCount = typeof (v as { total?: unknown }).total === 'number' ? (v as { total: number }).total : null;
-          if (next.drugFormulationCount === null) nextErrors.push({ source, message: 'BFF drug-formulations trả dữ liệu không đúng dạng' });
+          if (next.drugFormulationCount === null) nextErrors.push({ source, message: 'Máy chủ trả dữ liệu không đúng dạng' });
           break;
         case 'khoa':
           next.departments = Array.isArray(v) ? (v as DeptRow[]) : null;
-          if (next.departments === null) nextErrors.push({ source, message: 'BFF danh-muc/khoa trả dữ liệu không đúng dạng' });
+          if (next.departments === null) nextErrors.push({ source, message: 'Máy chủ trả dữ liệu không đúng dạng' });
           break;
         case 'khu-benh':
           next.areas = Array.isArray(v) ? (v as AreaRow[]) : null;
-          if (next.areas === null) nextErrors.push({ source, message: 'BFF danh-muc/khu-benh trả dữ liệu không đúng dạng' });
+          if (next.areas === null) nextErrors.push({ source, message: 'Máy chủ trả dữ liệu không đúng dạng' });
           break;
         case 'khu-theo-khoa':
           next.relations = Array.isArray(v) ? (v as RelationRow[]) : null;
-          if (next.relations === null) nextErrors.push({ source, message: 'BFF danh-muc/khu-theo-khoa trả dữ liệu không đúng dạng' });
+          if (next.relations === null) nextErrors.push({ source, message: 'Máy chủ trả dữ liệu không đúng dạng' });
           break;
       }
     });
@@ -211,9 +211,9 @@ export function AdminOpsDashboard() {
     >
       <h2 className="text-lg font-semibold text-slate-900">Góc quản trị — KPI tổng + theo khoa + việc cần chú ý</h2>
       <p className="mt-1 text-sm text-slate-600">
-        Mở rộng dashboard vận hành #11 sang góc nhìn quản trị (tính năng #77): hàng KPI tổng, widget theo khoa, danh
-        sách việc cần chú ý. Chỉ xem, không ghi. Số liệu demo ít (1 ca chờ + 1 BN nội trú + 0 đơn hàng) nên dashboard
-        demo gần như toàn số 0/1 — giá trị chỉ hiện ở bệnh viện thật.
+        Mở rộng bảng điều khiển vận hành sang góc nhìn quản trị (tính năng): hàng KPI tổng, widget theo khoa, danh
+        sách việc cần chú ý. Chỉ xem, không ghi. Số liệu mẫu ít (1 ca chờ + 1 BN nội trú + 0 đơn hàng) nên bảng điều khiển
+        mẫu gần như toàn số 0/1 — giá trị chỉ hiện ở bệnh viện thật.
       </p>
       <div className="mt-3 flex flex-wrap items-center gap-2">
         <AppButton type="button" disabled={loading} onClick={() => void load()}>
@@ -266,7 +266,7 @@ export function AdminOpsDashboard() {
             />
             <KpiCard
               testId="admin-kpi-reg-history"
-              label="Lần khám ngoại trú lịch sử (thẻ demo kh=10000)"
+              label="Lần khám ngoại trú lịch sử (thẻ mẫu kh=10000)"
               value={`${formatCountVi(kpis.regVisits)} lần`}
               compare={`Tổng phí lịch sử ${formatVND(kpis.regTotalFee)} — KHÔNG phải doanh thu hôm nay.`}
             />
@@ -280,7 +280,7 @@ export function AdminOpsDashboard() {
               testId="admin-kpi-depts"
               label="Khoa / phòng đang hoạt động"
               value={formatCountVi(kpis.deptCount)}
-              compare={`${formatCountVi(kpis.deptCount)} khoa đang dùng trong GetsysDepartList thật (so với 0 ca ở hầu hết các khoa — xem widget bên dưới).`}
+              compare={`${formatCountVi(kpis.deptCount)} khoa đang dùng trong danh sách khoa thật (so với 0 ca ở hầu hết các khoa — xem bảng bên dưới).`}
             />
           </div>
         ) : (
@@ -382,7 +382,7 @@ export function AdminOpsDashboard() {
                   thứ tự {longest.queno ?? '—'} · Đăng ký {formatDateTimeVi(longest.ghsj)}
                 </p>
                 <p className="mt-1 text-sm text-slate-600">
-                  Dữ liệu demo từ 2024 — ca này trên giấy tờ đã chờ{' '}
+                  Dữ liệu mẫu từ 2024 — ca này trên giấy tờ đã chờ{' '}
                   {longestDays !== null ? `${longestDays} ngày` : 'rất lâu'} vì demo không có ca mới, không phải ca
                   thật đang chờ ở quầy.
                 </p>
@@ -396,7 +396,7 @@ export function AdminOpsDashboard() {
           <div data-testid="admin-drug-expiry" className="min-w-0 rounded-md border border-amber-300 bg-amber-50 p-4">
             <h4 className="font-semibold text-slate-900">Thuốc sắp hết hạn</h4>
             <p className="mt-1 text-sm text-slate-700">
-              Chưa có dữ liệu — tính năng #82 chưa làm: không có endpoint nào đọc hạn dùng thuốc nên không hiện danh
+              Chưa có dữ liệu — tính năng chưa làm: không có điểm cuối nào đọc hạn dùng thuốc nên không hiện danh
               sách giả.
             </p>
           </div>
@@ -412,10 +412,10 @@ export function AdminOpsDashboard() {
         <h3 className="text-base font-semibold text-slate-900">Giới hạn thật — góc quản trị không có gì sau đây</h3>
         <ul className="mt-2 list-disc pl-5 text-sm text-slate-700">
           <li>
-            Không có doanh thu ngày / công nợ — InHosBillUnpaid demo 0 dòng, OrderQuery demo 0 đơn (KPI tiền LOẠI).
+            Không có doanh thu ngày / công nợ — InHosBillUnpaid mẫu 0 dòng, OrderQuery mẫu 0 đơn (KPI tiền LOẠI).
           </li>
           <li>
-            Không có % lấp đầy giường — không endpoint nào trả tổng số giường / trạng thái giường (blocked
+            Không có % lấp đầy giường — không điểm cuối nào trả tổng số giường / trạng thái giường (blocked
             bed-occupancy-pct).
           </li>
           <li>Không có dự báo census, không có thời gian chờ trung bình (demo 1 ca từ 2024 — mọi số trung bình đều vô nghĩa).</li>

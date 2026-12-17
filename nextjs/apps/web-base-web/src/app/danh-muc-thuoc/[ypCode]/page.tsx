@@ -30,7 +30,7 @@ export default async function MedicineDetailPage({ params }: { params: Promise<{
         {fmtDetail(row.ypmc)} ({fmtDetail(row.ypCode)})
       </h1>
       <p className="mt-1 text-sm text-slate-600">
-        Chi tiết thuốc thật từ WebAPI.Manage (cổng 8016) — phần ghi ở trang danh sách.
+        Chi tiết thuốc thật từ hệ thống gốc (cổng 8016) — phần ghi ở trang danh sách.
       </p>
       <DetailGroups
         groups={[
