@@ -81,15 +81,41 @@ namespace Newtouch.Infrastructure
         /// <param name="tokenExpireReTryTimes">doToken Số lần thử lại khi hết hạn</param>
         /// <param name="httpContext"></param>
         /// <returns></returns>
-        public static T Request<TV, T>(string url, TV req, int tokenExpireReTryTimes = 1, Microsoft.AspNetCore.Http.HttpContext httpContext = null)
+        public static T Request<TV, T>(string url, TV req, int tokenExpireReTryTimes = 1, Microsoft.AspNetCore.Http.HttpContext httpContext = null,
+            string forwardToken = null, string forwardTokenType = null)
             where T : new()
             where TV : class
         {
+            // dot-248: caller là PDS.API đã xác thực token GUID của request
+            // (CommonExecute kiểm token/TokenType trong Redis DB0 dùng chung)
+            // thì chuyển tiếp chính token đó sang CIS.API — CIS
+            // [DefaultAuthorize] kiểm chứng lại đầy đủ, không bypass auth,
+            // không cần mint GetTokenbyProxy (bảng xt_accessregistor vendor
+            // vắng) và không cần OperatorProvider (qua BFF không có phiên
+            // operator nên GetToken() trả null). Chỉ chuyển tiếp token GUID:
+            // JWT AuthCenter (x.y.z, đường BFF web-pds) CIS.API không kiểm
+            // chứng được (Authorize chỉ tra GUID Redis) nên không chuyển
+            // tiếp, giữ nguyên đường mint gốc cho caller web .NET.
+            if (!string.IsNullOrWhiteSpace(forwardToken) && !IsJwtShape(forwardToken))
+            {
+                var forwarded = AttachToken(req, forwardToken,
+                    string.IsNullOrWhiteSpace(forwardTokenType) ? ApiTokenType : forwardTokenType);
+                return PostRaw<JObject, T>(url, forwarded, httpContext);
+            }
             // F14 (phương án (c)): gắn token API vào mọi request — đích có
             // [DefaultAuthorize] (CIS.API HospitalizedBusiness/PatInfo) sẽ trả
             // TOKEN_IS_REQUIRED cho request trần không token.
             var body = AttachToken(req, GetToken());
             return PostRaw<JObject, T>(url, body, httpContext);
+        }
+
+        private static bool IsJwtShape(string token)
+        {
+            var parts = token.Split('.');
+            return parts.Length == 3
+                && !string.IsNullOrWhiteSpace(parts[0])
+                && !string.IsNullOrWhiteSpace(parts[1])
+                && !string.IsNullOrWhiteSpace(parts[2]);
         }
 
         /// <summary>
@@ -110,12 +136,12 @@ namespace Newtouch.Infrastructure
         /// type, không sửa trực tiếp được). Token null vẫn ghi rõ "Token":
         /// null để server thấy đúng là request chưa xác thực.
         /// </summary>
-        private static JObject AttachToken(object req, string token)
+        private static JObject AttachToken(object req, string token, string tokenType = null)
         {
             var jobj = req == null ? new JObject()
                 : req is JObject j ? new JObject(j) : JObject.FromObject(req);
             jobj["Token"] = new JValue(token);
-            jobj["TokenType"] = new JValue(ApiTokenType);
+            jobj["TokenType"] = new JValue(string.IsNullOrWhiteSpace(tokenType) ? ApiTokenType : tokenType);
             return jobj;
         }
 
@@ -177,6 +203,10 @@ namespace Newtouch.Infrastructure
         private static string GetTokenFromApi()
         {
             var opr = OperatorProvider.GetCurrent();
+            if (opr == null)
+            {
+                return null;
+            }
             var req = new
             {
                 UserId = opr.UserId,
@@ -191,7 +221,10 @@ namespace Newtouch.Infrastructure
             // nguyên, chỉ đổi URL). Đi đường POST thô PostRaw, không qua
             // Request() (tránh đệ quy mint). Quirk proxy: code vẫn SUCCESS
             // khi Authorized()=false, lúc đó data null → guard null (không
-            // thì resp.data.Token ném NRE lên caller).
+            // thì resp.data.Token ném NRE lên caller). dot-248: shim
+            // ResponseResultCode.SUCCESS đã = 10000 trùng CIS.API nên so
+            // sánh dưới đây mới đúng (trước SUCCESS=0, mint thành công cũng
+            // bị coi thất bại).
             var resp = PostRaw<object, APIRequestHelper.DefaultResponse<GetTokenResponse>>("api/Auth/GetTokenbyProxy", req);
             return resp != null && resp.code == APIRequestHelper.ResponseResultCode.SUCCESS && resp.data != null ? resp.data.Token : null;
         }

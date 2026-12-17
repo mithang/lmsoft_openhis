@@ -141,7 +141,9 @@ namespace Newtouch.Infrastructure
 
                 var resp = Request<object, DefaultResponse<GetTokenResponse>>(url, req);
 
-                if (resp.code == ResponseResultCode.SUCCESS)
+                // dot-248: guard resp/data null (quirk proxy code SUCCESS
+                // nhưng data null) thay vì NRE lên caller.
+                if (resp != null && resp.code == ResponseResultCode.SUCCESS && resp.data != null)
                 {
                     return resp.data.token;
                 }

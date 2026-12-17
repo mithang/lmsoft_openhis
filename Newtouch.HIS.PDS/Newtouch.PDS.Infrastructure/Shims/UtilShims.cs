@@ -194,7 +194,13 @@ namespace Newtouch.Common.Web
 {
     public static class APIRequestHelper
     {
-        public enum ResponseResultCode { SUCCESS, FAILED, ERROR, UNAUTHORIZED }
+        // dot-248: giá trị phải trùng envelope API đích (CIS/Sett/HOSP:
+        // SUCCESS=10000, ERROR=20000, FAIL=40004, FAILOfAuth=40001 — họ mã
+        // Lib.Base). Trước đây enum ngầm SUCCESS=0 nên code 10000 deserialize
+        // thành (ResponseResultCode)10000 != SUCCESS: mint GetTokenbyProxy
+        // thành công cũng bị coi thất bại (mẫu dot-247 dạng enum), mọi caller
+        // so code == SUCCESS đều sai.
+        public enum ResponseResultCode { SUCCESS = 10000, FAILED = 40004, ERROR = 20000, UNAUTHORIZED = 40001 }
 
         public class DefaultResponse
         {

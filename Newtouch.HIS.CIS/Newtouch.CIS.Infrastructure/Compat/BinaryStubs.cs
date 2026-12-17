@@ -24,11 +24,17 @@ namespace Newtouch.Common.Web
     /// </summary>
     public static class APIRequestHelper
     {
+        // dot-248: giá trị phải trùng envelope API đích (Sett/HOSP:
+        // SUCCESS=10000, ERROR=20000, FAIL=40004 — họ mã Lib.Base). Trước
+        // đây SUCCESS=0/FAIL=1/ERROR=2 nên code 10000 từ Sett.API/HOSP.API
+        // deserialize thành (ResponseResultCode)10000 != SUCCESS, mọi caller
+        // SiteSettAPIHelper/SiteBaseAPIHelper so code đều coi thành công là
+        // thất bại (mẫu dot-247 dạng enum).
         public enum ResponseResultCode
         {
-            SUCCESS = 0,
-            FAIL = 1,
-            ERROR = 2
+            SUCCESS = 10000,
+            FAIL = 40004,
+            ERROR = 20000
         }
 
         /// <summary>

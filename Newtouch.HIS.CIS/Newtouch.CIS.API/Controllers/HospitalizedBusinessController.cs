@@ -44,6 +44,10 @@ namespace Newtouch.CIS.API.Controllers
                     {
                         var cnt = _deptMedicineApplyNoDmnService.UpdateApplyNoStatus(req.OrganizeId, req.SqdArray, req.UserCode);
                         resp.code = ResponseResultCode.SUCCESS;
+                        // dot-248: caller PDS gốc kiểm data == null là thất
+                        // bại, nên thành công phải có data (bản port trước
+                        // không gán → PDS luôn báo lỗi dù CIS đã cập nhật).
+                        resp.data = true;
                         if (cnt == 0)
                         {
                             resp.code = ResponseResultCode.FAIL;
@@ -82,6 +86,7 @@ namespace Newtouch.CIS.API.Controllers
                     {
                         var cnt = _deptMedicineApplyNoDmnService.UpdateReturnApplyNoStatus(req.OrganizeId, req.SqdArray, req.UserCode);
                         resp.code = ResponseResultCode.SUCCESS;
+                        resp.data = true;
                         if (cnt == 0)
                         {
                             resp.code = ResponseResultCode.FAIL;
