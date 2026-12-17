@@ -10,7 +10,7 @@ export default async function BenhAnPage() {
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Bệnh nhân nội trú</h1>
-      <p className="mt-1 text-sm text-slate-600">Bản gốc (gốc .NET EMR) — danh sách bệnh nhân nội trú thật qua Manage. Bấm “Bệnh án” để xem thông tin, chẩn đoán, cây bệnh án, trang bìa.</p>
+      <p className="mt-1 text-sm text-slate-600">Danh sách bệnh nhân nội trú thật từ hệ thống gốc. Bấm “Bệnh án” để xem thông tin, chẩn đoán, cây bệnh án, trang bìa.</p>
       <PatientsView />
     </Shell>
   );

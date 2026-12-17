@@ -46,29 +46,29 @@ export function RealMenu() {
   }, []);
 
   return (
-    <section data-testid="real-menu" aria-label="Menu thật từ BaseAPI" className="min-w-0 px-2 py-3">
-      <h2 className="px-2 text-sm font-bold text-teal-800">Menu thật (BaseAPI)</h2>
+    <section data-testid="real-menu" aria-label="Menu hệ thống" className="min-w-0 px-2 py-3">
+      <h2 className="px-2 text-sm font-bold text-teal-800">Menu hệ thống</h2>
       {payload ? (
         <>
           <p data-testid="real-menu-count" className="mt-1 px-2 text-xs text-slate-600">
-            Tổng {payload.total} mục · AppId {payload.appId} · tên mục giữ nguyên dữ liệu gốc (chưa có dấu)
+            Tổng {payload.total} mục · tên mục giữ nguyên dữ liệu gốc (chưa có dấu)
           </p>
           <p data-testid="org-status" className="mt-2 break-words rounded-md bg-slate-100 px-2 py-2 text-xs text-slate-700">
             Tổ chức hiện tại: {payload.organizeName ?? (payload.organizeId ? `${payload.organizeId.slice(0, 8)}…` : '—')} — demo chỉ có
             1 tổ chức (không có tổ chức con), nên không hiển thị bộ chọn tổ chức giả.
           </p>
           <p data-testid="admin-menu-note" className="mt-2 break-words rounded-md bg-amber-50 px-2 py-2 text-xs text-amber-900">
-            Chỉ dành cho quản trị viên (HospAdmin): menu này trả toàn bộ module đang dùng, chưa lọc theo role.
-            Người dùng thường vẫn dùng menu tĩnh phía trên cho tới khi #62 xong.
+            Chỉ dành cho quản trị viên bệnh viện: menu này gồm toàn bộ chức năng đang dùng, chưa lọc theo vai trò.
+            Người dùng thường vẫn dùng menu cố định phía trên.
           </p>
           <RealMenuTree nodes={payload.nodes} />
         </>
       ) : error ? (
         <p data-testid="real-menu-error" className="mt-1 break-words px-2 text-xs text-red-800">
-          Chưa tải được menu thật: {error}
+          Chưa tải được menu hệ thống: {error}
         </p>
       ) : (
-        <p className="mt-1 px-2 text-xs text-slate-500">Đang tải menu thật…</p>
+        <p className="mt-1 px-2 text-xs text-slate-500">Đang tải menu hệ thống…</p>
       )}
     </section>
   );
