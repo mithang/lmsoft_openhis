@@ -107,7 +107,7 @@ describe('GET /api/qc/nhom-drg — BFF nhóm DRG', () => {
     mockedGroup.mockRejectedValue(new Error('Upstream 8016 timeout'));
     const res = await GET(req('/api/qc/nhom-drg?zyh=01000'));
     expect(res.status).toBe(502);
-    expect(((await res.json()) as { error: string }).error).toContain('timeout');
+    expect(((await res.json()) as { error: string }).error).toContain('Máy chủ phản hồi quá lâu');
   });
 
   it('zyh=01000 → 200, trả đúng input + result 0000 (không tên DRG)', async () => {
