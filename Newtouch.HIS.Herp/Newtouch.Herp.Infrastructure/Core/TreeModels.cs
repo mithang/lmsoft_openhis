@@ -130,7 +130,10 @@ namespace Newtouch.Herp.Infrastructure
                         level++;
                         pid = parent.parentId;
                     }
-                    row["level"] = level;
+                    row["treeLevel"] = level;
+                    // dot-238: entity may carry its own "level" business field
+                    // (warehouse level 1-6); tree depth must not overwrite it.
+                    if (row["level"] == null) row["level"] = level;
                     rows.Add(row);
                 }
             }
