@@ -232,7 +232,18 @@ export function sanitizeParityParams(
   for (const [k, v] of Object.entries(params)) {
     if (IDENTITY_KEYS.has(k.toLowerCase())) continue;
     if (v === undefined || v === null || v === '') continue;
-    out[k] = v;
+    // dot-244: entity/mảng lồng nhau cũng bỏ identity client khai.
+    if (Array.isArray(v)) {
+      out[k] = v.map((item) =>
+        item && typeof item === 'object' && !Array.isArray(item)
+          ? sanitizeParityParams(item as Record<string, unknown>)
+          : item,
+      );
+    } else if (v && typeof v === 'object') {
+      out[k] = sanitizeParityParams(v as Record<string, unknown>);
+    } else {
+      out[k] = v;
+    }
   }
   return out;
 }

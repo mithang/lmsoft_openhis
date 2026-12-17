@@ -16,8 +16,6 @@ const BodySchema = z.object({
   params: z.record(z.string(), z.unknown()).optional().default({}),
 });
 
-const RESERVED = new Set(['AppId', 'OrganizeId', 'TopOrganizeId', 'UserCode', 'Timestamp', 'Token', 'TokenType']);
-
 export async function POST(req: NextRequest) {
   const operator = getSession(req.cookies.get(SESSION_COOKIE)?.value);
   if (!operator) {
@@ -31,10 +29,6 @@ export async function POST(req: NextRequest) {
   if (!findParityEndpoint(endpoint)) {
     return NextResponse.json({ ok: false, error: 'Endpoint không thuộc danh sách parity' }, { status: 403 });
   }
-  const safeParams: Record<string, unknown> = {};
-  for (const [k, v] of Object.entries(params)) {
-    if (!RESERVED.has(k)) safeParams[k] = v;
-  }
   try {
     const data = await callParity(
       {
@@ -43,7 +37,7 @@ export async function POST(req: NextRequest) {
         userCode: operator.userCode,
       },
       endpoint,
-      safeParams,
+      params,
       req.cookies.get(SSO_COOKIE)?.value,
     );
     return NextResponse.json({ ok: true, data });

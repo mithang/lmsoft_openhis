@@ -10,8 +10,6 @@ const BodySchema = z.object({
   endpoint: z.string().min(1),
   params: z.record(z.string(), z.unknown()).optional().default({}),
 });
-const RESERVED = new Set(['AppId','OrganizeId','TopOrganizeId','UserCode','rygh','Timestamp','Token','TokenType']);
-
 export async function POST(req: NextRequest) {
   const operator = getSession(req.cookies.get(SESSION_COOKIE)?.value);
   if (!operator) return NextResponse.json({ ok: false, error: 'Phiên đăng nhập không hợp lệ' }, { status: 401 });
@@ -21,13 +19,12 @@ export async function POST(req: NextRequest) {
   if (!findParityEndpoint(endpoint)) {
     return NextResponse.json({ ok: false, error: 'Endpoint không thuộc danh sách parity' }, { status: 403 });
   }
-  const safeParams: Record<string, unknown> = {};
-  for (const [k, v] of Object.entries(params)) if (!RESERVED.has(k)) safeParams[k] = v;
   try {
+    // Identity/envelope sanitize đệ quy trong parityEnvelope (dot-244).
     const data = await callParity(
       { organizeId: operator.organizeId ?? operator.topOrganizeId, topOrganizeId: operator.topOrganizeId,
         userCode: operator.userCode ?? operator.rygh },
-      endpoint, safeParams, req.cookies.get(SSO_COOKIE)?.value,
+      endpoint, params, req.cookies.get(SSO_COOKIE)?.value,
     );
     return NextResponse.json({ ok: true, data });
   } catch (e) {
