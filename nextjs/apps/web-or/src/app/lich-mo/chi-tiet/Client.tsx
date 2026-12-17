@@ -9,15 +9,15 @@ export function LichMoChiTietClient() {
       <h1 className="text-2xl font-bold text-slate-900">Chi tiết đơn mổ</h1>
       <p className="mt-1 text-sm text-slate-600">Tiết đơn theo số đơn, hủy đơn và xóa phẫu thuật phụ trợ — thật qua OR.API.</p>
       <LookupPanel title="Chi tiết đơn" endpoint="/api/OpApply/GetFormJson"
-        fields={[{name:'keyValue',label:'Số đơn (Applyno)',required:true}]}
+        fields={[{name:'keyValue',label:'Số đơn',required:true}]}
         buildParams={(v) => ({ keyValue: v.keyValue })} />
       <ActionForm title="Hủy đơn mổ" endpoint="/api/OpApply/DeleteApply" submitLabel="Hủy đơn"
         confirmText="Hủy đơn mổ này trong dữ liệu thật?"
-        fields={[{name:'keyValue',label:'Số đơn (Applyno)',required:true}]}
+        fields={[{name:'keyValue',label:'Số đơn',required:true}]}
         buildParams={(v) => ({ keyValue: v.keyValue })} />
       <ActionForm title="Xóa phẫu thuật phụ trợ" endpoint="/api/OpApply/DeleteApplyExtend" submitLabel="Xóa phụ trợ"
         confirmText="Xóa phẫu thuật phụ trợ của đơn này?"
-        fields={[{name:'keyValue',label:'Số đơn (Applyno)',required:true}]}
+        fields={[{name:'keyValue',label:'Số đơn',required:true}]}
         buildParams={(v) => ({ keyValue: v.keyValue })} />
     </>
   );

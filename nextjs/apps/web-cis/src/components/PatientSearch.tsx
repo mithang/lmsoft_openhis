@@ -34,7 +34,7 @@ export function PatientSearch() {
       <form onSubmit={onSubmit} className="flex flex-col gap-4 rounded-md border border-slate-200 bg-white p-4" role="search">
         <div className="grid gap-4 md:grid-cols-2">
           <label className="flex flex-col gap-1 text-sm font-medium text-slate-800">
-            Số khám bệnh (mzh)
+            Số khám bệnh
             <input
               value={filters.mzh}
               onChange={(e) => setFilters({ ...filters, mzh: e.target.value })}
@@ -43,7 +43,7 @@ export function PatientSearch() {
             />
           </label>
           <label className="flex flex-col gap-1 text-sm font-medium text-slate-800">
-            Họ tên bệnh nhân (xm)
+            Họ tên bệnh nhân
             <input
               value={filters.xm}
               onChange={(e) => setFilters({ ...filters, xm: e.target.value })}
@@ -52,7 +52,7 @@ export function PatientSearch() {
             />
           </label>
           <label className="flex flex-col gap-1 text-sm font-medium text-slate-800">
-            Từ ngày (ksrq)
+            Từ ngày
             <input
               value={filters.ksrq}
               onChange={(e) => setFilters({ ...filters, ksrq: e.target.value })}
@@ -61,7 +61,7 @@ export function PatientSearch() {
             />
           </label>
           <label className="flex flex-col gap-1 text-sm font-medium text-slate-800">
-            Đến ngày (jsrq)
+            Đến ngày
             <input
               value={filters.jsrq}
               onChange={(e) => setFilters({ ...filters, jsrq: e.target.value })}

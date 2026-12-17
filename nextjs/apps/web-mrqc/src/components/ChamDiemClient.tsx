@@ -111,7 +111,7 @@ export function ChamDiemClient({ initialZyh }: { initialZyh?: string }) {
       >
         <div className="grid gap-4 md:grid-cols-2">
           <label className="flex flex-col gap-1 text-sm font-medium text-slate-800">
-            Loại mẫu bệnh án (bllx)
+            Loại mẫu bệnh án
             <select value={bllx} onChange={(e) => setBllx(e.target.value)} className={inputCls}>
               <option value="">— Chọn loại mẫu —</option>
               {types.map((t) => (
@@ -123,14 +123,14 @@ export function ChamDiemClient({ initialZyh }: { initialZyh?: string }) {
           </label>
           <label className="flex flex-col gap-1 text-sm font-medium text-slate-800">
             Hoặc nhập mã loại mẫu trực tiếp
-            <input value={bllx} onChange={(e) => setBllx(e.target.value)} placeholder="bllx" className={inputCls} />
+            <input value={bllx} onChange={(e) => setBllx(e.target.value)} placeholder="Mã loại mẫu bệnh án" className={inputCls} />
           </label>
           <label className="flex flex-col gap-1 text-sm font-medium text-slate-800">
-            Số nhập viện (zyh)
+            Số nhập viện
             <input value={zyh} onChange={(e) => setZyh(e.target.value)} className={inputCls} />
           </label>
           <label className="flex flex-col gap-1 text-sm font-medium text-slate-800">
-            Tên hồ sơ (blmc)
+            Tên hồ sơ
             <input value={blmc} onChange={(e) => setBlmc(e.target.value)} placeholder="Tên văn bản hồ sơ" className={inputCls} />
           </label>
         </div>

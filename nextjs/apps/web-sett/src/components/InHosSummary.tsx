@@ -1,5 +1,6 @@
 'use client';
 
+import { fieldLabel } from '@his-next/i18n';
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { AppButton, AppTable } from '@his-next/ui-web';
@@ -124,7 +125,7 @@ export function InHosSummary() {
     e.preventDefault();
     const c = normalizeLookupCode(code);
     if (!c) {
-      setError('Nhập số nội trú (zyh) hoặc số thẻ (kh) để xem tóm tắt đợt nằm viện.');
+      setError('Nhập số nội trú hoặc số thẻ để xem tóm tắt đợt nằm viện.');
       return;
     }
     await runLookup(c);
@@ -156,13 +157,13 @@ export function InHosSummary() {
     <div className="mt-4">
       <form onSubmit={onSubmit} className="flex flex-col gap-4 rounded-md border border-slate-200 bg-white p-4" role="search">
         <p className="text-sm text-slate-600">
-          Nhập số nội trú (zyh) hoặc số thẻ (kh) của một bệnh nhân để xem tóm tắt hành chính của đợt nằm viện đó —
+          Nhập số nội trú hoặc số thẻ của một bệnh nhân để xem tóm tắt hành chính của đợt nằm viện đó —
           ngày nhập/ra viện, số ngày nằm, khu/giường, đối tượng, trạng thái, hóa đơn chưa thanh toán và xét nghiệm
           trong đợt. Đây <strong className="text-slate-900">không phải</strong> bản tóm tắt ra viện lâm sàng
           (discharge summary): không có chẩn đoán, điều trị hay thuốc trong đợt.
         </p>
         <label className="flex min-w-0 flex-col gap-1 text-sm font-medium text-slate-800">
-          Số nội trú (zyh) hoặc số thẻ (kh)
+          Số nội trú hoặc số thẻ
           <input
             value={code}
             onChange={(e) => setCode(e.target.value)}
@@ -200,7 +201,7 @@ export function InHosSummary() {
             <p className="font-semibold text-slate-900">Không tìm thấy đợt nằm viện nào</p>
             <p className="mt-1 text-sm text-slate-600">
               Không có bệnh nhân nội trú nào khớp mã <strong className="text-slate-900">{searchedCode}</strong> — kết
-              quả đúng, không phải lỗi. Kiểm tra lại số nội trú (zyh) hoặc số thẻ (kh).
+              quả đúng, không phải lỗi. Kiểm tra lại số nội trú hoặc số thẻ.
               {notes.patients.length > 0 ? ` Sett.API: ${notes.patients.join(' ')}` : ''}
             </p>
           </div>
@@ -221,8 +222,8 @@ export function InHosSummary() {
               </span>
             </header>
             <p className="mt-1 break-words text-sm text-slate-600">
-              Số nội trú (zyh): <strong className="text-slate-900">{entry.zyh ?? '—'}</strong>
-              {entry.kh ? ` · Số thẻ (kh): ${entry.kh}` : ''}
+              Số nội trú: <strong className="text-slate-900">{entry.zyh ?? '—'}</strong>
+              {entry.kh ? ` · Số thẻ: ${entry.kh}` : ''}
               {entry.nl ? ` · Tuổi: ${entry.nl}` : ''}
               {entry.xb ? ` · Giới tính (mã xb): ${entry.xb}` : ''}
             </p>
@@ -307,7 +308,7 @@ export function InHosSummary() {
                     caption="Hóa đơn chưa thanh toán của đợt nằm viện"
                     columns={dynamicColumns(unpaidBills).map((k) => ({
                       key: k,
-                      header: k,
+                      header: fieldLabel(k),
                       render: (r: Row) => cellValue(r[k]),
                     }))}
                     rows={unpaidBills}
@@ -342,7 +343,7 @@ export function InHosSummary() {
                     caption="Báo cáo xét nghiệm trong đợt nằm viện"
                     columns={dynamicColumns(lisReports).map((k) => ({
                       key: k,
-                      header: k,
+                      header: fieldLabel(k),
                       render: (r: Row) => cellValue(r[k]),
                     }))}
                     rows={lisReports}

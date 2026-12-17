@@ -19,7 +19,7 @@ export default async function PharmacyDeptPage() {
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Tra cứu bộ phận nhà thuốc theo thuốc</h1>
       <p className="mt-1 text-sm text-slate-600">
-        Nhập mã thuốc nội bộ (ypId) để xem thuốc đó đã được ủy quyền cho những nhà thuốc / kho thuốc nào.
+        Nhập mã thuốc nội bộ để xem thuốc đó đã được ủy quyền cho những nhà thuốc / kho thuốc nào.
         Chưa biết ypId thì tìm thuốc theo tên hoặc mã ở khung dưới — bấm một thuốc trong kết quả để tra
         cứu ngay.
       </p>

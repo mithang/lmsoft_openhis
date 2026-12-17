@@ -133,7 +133,7 @@ export const CATALOG_CONFIG: Record<CatalogKind, CatalogKindConfig> = {
     columns: [
       { field: 'ZDDM', label: 'Mã chẩn đoán' },
       { field: 'ZDMC', label: 'Tên chẩn đoán' },
-      { field: 'ZDDM_ICD10', label: 'Mã gốc (ZDDM_ICD10)' },
+      { field: 'ZDDM_ICD10', label: 'Mã gốc' },
     ],
     searchFields: ['ZDDM', 'ZDMC', 'ZDDM_ICD10'],
     note: 'Tên chẩn đoán hiển thị nguyên văn như hệ thống gốc (phần lớn tiếng Trung, chưa dịch). Mã ZDDM_ICD10 bằng mã chẩn đoán, không phải bản đồ ICD-10 quốc tế.',
@@ -145,7 +145,7 @@ export const CATALOG_CONFIG: Record<CatalogKind, CatalogKindConfig> = {
     columns: [
       { field: 'SSDM', label: 'Mã phẫu thuật' },
       { field: 'SSMC', label: 'Tên phẫu thuật' },
-      { field: 'SSJB', label: 'Cấp phẫu thuật (SSJB)' },
+      { field: 'SSJB', label: 'Cấp phẫu thuật' },
       { field: 'SSDM_HIS', label: 'Mã HIS' },
     ],
     searchFields: ['SSDM', 'SSMC', 'SSDM_HIS'],

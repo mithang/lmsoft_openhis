@@ -17,10 +17,10 @@ export default async function Page() {
           columns: [{ key: 'zyh', label: 'Số nội trú' }, { key: 'xm', label: 'Họ tên' }, { key: 'blh', label: 'Số bệnh án' }, { key: 'ks', label: 'Khoa' }, { key: 'bq', label: 'Khu' }, { key: 'cw', label: 'Giường' }, { key: 'zybz', label: 'Trạng thái' }, { key: 'ryrq', label: 'Ngày vào viện' }, { key: 'cyrq', label: 'Ngày ra viện' }] },
         { title: 'Danh sách quyết toán nội trú', action: 'DischargeSettle_GetInpatientSettleStatusDetail',
           fields: [{ name: 'zyh', label: 'Số nội trú' }],
-          columns: [{ key: 'jsnm', label: 'jsnm' }, { key: 'zyts', label: 'Ngày nằm viện' }, { key: 'zje', label: 'Tổng tiền' }, { key: 'xjzf', label: 'Tiền mặt tự trả' }, { key: 'fph', label: 'Số hóa đơn' }, { key: 'jszt', label: 'Trạng thái' }, { key: 'jsksrq', label: 'Từ ngày' }, { key: 'jsjsrq', label: 'Đến ngày' }] },
+          columns: [{ key: 'jsnm', label: 'Mã quyết toán' }, { key: 'zyts', label: 'Ngày nằm viện' }, { key: 'zje', label: 'Tổng tiền' }, { key: 'xjzf', label: 'Tiền mặt tự trả' }, { key: 'fph', label: 'Số hóa đơn' }, { key: 'jszt', label: 'Trạng thái' }, { key: 'jsksrq', label: 'Từ ngày' }, { key: 'jsjsrq', label: 'Đến ngày' }] },
         { title: 'Chi tiết quyết toán', action: 'DischargeSettle_GetDetailedQuery',
           fields: [{ name: 'jsnm', label: 'jsnm quyết toán', type: 'number' }],
-          columns: [{ key: 'jsmxbh', label: 'jsmxbh' }, { key: 'xmjfbbh', label: 'Mã ghi phí' }, { key: 'yzlx', label: 'Loại y lệnh' }, { key: 'jyje', label: 'Số tiền' }, { key: 'CreateTime', label: 'Ngày tạo' }] },
+          columns: [{ key: 'jsmxbh', label: 'Số chi tiết quyết toán' }, { key: 'xmjfbbh', label: 'Mã ghi phí' }, { key: 'yzlx', label: 'Loại y lệnh' }, { key: 'jyje', label: 'Số tiền' }, { key: 'CreateTime', label: 'Ngày tạo' }] },
         { title: 'Tổng hợp tiền quyết toán / tạm ứng', action: 'DischargeSettle_GetHospPreSettInfo',
           fields: [{ name: 'zyh', label: 'Số nội trú' }],
           columns: [{ key: 'zyh', label: 'Số nội trú' }, { key: 'settleCount', label: 'Số lần quyết toán' }, { key: 'totalSettled', label: 'Tổng đã quyết toán' }, { key: 'totalSelfPay', label: 'Tổng tự trả' }, { key: 'depositBalance', label: 'Số dư tạm ứng' }] },
@@ -33,12 +33,12 @@ export default async function Page() {
               // dot-158 phần 5: Settlement nội trú đọc + cập nhật số hóa đơn
         { title: 'Danh sách quyết toán nội trú', action: 'SettlementHosp_GetPaginationSettlementList', autoLoad: true,
           fields: [{ name: 'keyword', label: 'zyh/jsnm/số HĐ' }],
-          columns: [{ key: 'jsnm', label: 'QT' }, { key: 'zyh', label: 'Mã NV' }, { key: 'zje', label: 'Tổng tiền' }, { key: 'xjzf', label: 'Tiền mặt' }, { key: 'fph', label: 'Hóa đơn' }, { key: 'jszt', label: 'Trạng thái' }] },
+          columns: [{ key: 'jsnm', label: 'Quyết toán' }, { key: 'zyh', label: 'Mã NV' }, { key: 'zje', label: 'Tổng tiền' }, { key: 'xjzf', label: 'Tiền mặt' }, { key: 'fph', label: 'Hóa đơn' }, { key: 'jszt', label: 'Trạng thái' }] },
         { title: 'Cập nhật số hóa đơn quyết toán', action: 'SettlementHosp_UpdateSettInvoiceNo',
           fields: [{ name: 'jsnm', label: 'Mã QT', type: 'number' , required: true}, { name: 'fph', label: 'Số hóa đơn mới' , required: true}, { name: 'mzzybz', label: 'Loại quyết toán', type: 'select', required: true, options: [
             { value: '', label: 'Vui lòng chọn' }, { value: 'zy', label: 'Nội trú' }, { value: 'mz', label: 'Ngoại trú' },
           ] }],
-          columns: [{ key: 'jsnm', label: 'QT' }, { key: 'fph', label: 'Hóa đơn' }, { key: 'updated', label: 'Đã cập nhật' }],
+          columns: [{ key: 'jsnm', label: 'Quyết toán' }, { key: 'fph', label: 'Hóa đơn' }, { key: 'updated', label: 'Đã cập nhật' }],
           submitLabel: 'Cập nhật', confirm: 'Cập nhật số hóa đơn quyết toán?' },
       ]} />
     </Shell>

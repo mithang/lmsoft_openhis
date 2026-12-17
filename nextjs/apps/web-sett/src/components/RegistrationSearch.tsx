@@ -62,7 +62,7 @@ export function RegistrationSearch() {
     <div className="mt-4">
       <form onSubmit={onSubmit} className="flex flex-col gap-4 rounded-md border border-slate-200 bg-white p-4" role="search">
         <label className="flex flex-col gap-1 text-sm font-medium text-slate-800">
-          Từ khóa — tên / số khám bệnh / số bệnh án / pinyin (keyword)
+          Từ khóa — tên / số khám bệnh / số bệnh án / pinyin
           <input
             value={keyword}
             onChange={(e) => setKeyword(e.target.value)}

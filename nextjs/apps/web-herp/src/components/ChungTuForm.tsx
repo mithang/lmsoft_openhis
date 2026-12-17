@@ -232,8 +232,8 @@ export function ChungTuForm({
           </label>
         ) : (
           <label className="flex flex-col gap-1 text-sm text-slate-700">
-            ID kho/khoa nhận (rkbm) *
-            <input className={inputCls} value={header.partnerId} placeholder="ID kho/khoa nhận"
+            Mã kho/khoa nhận *
+            <input className={inputCls} value={header.partnerId} placeholder="Mã kho/khoa nhận"
               onChange={(e) => setHeader({ ...header, partnerId: e.target.value })} />
           </label>
         )}
@@ -283,7 +283,7 @@ export function ChungTuForm({
                 <td className="px-1 py-1">
                   <input className={inputCls} value={l.unitName} placeholder="Tên đơn vị"
                     onChange={(e) => setLine(i, { unitName: e.target.value })} />
-                  <input className={`${inputCls} mt-1`} value={l.unitId} placeholder="ID đơn vị"
+                  <input className={`${inputCls} mt-1`} value={l.unitId} placeholder="Mã đơn vị"
                     onChange={(e) => setLine(i, { unitId: e.target.value })} />
                 </td>
                 <td className="px-1 py-1"><input className={inputCls} type="number" min="1" step="1" value={l.zhyz}

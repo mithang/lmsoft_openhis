@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { formatCellValue } from '@his-next/i18n';
+import { fieldLabel, formatCellValue } from '@his-next/i18n';
 
 /**
  * CRUD danh mục Base dùng chung (dot-147): bảng dữ liệu thật từ BFF /api/base
@@ -194,7 +194,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
         if (!keys.includes(k) && !/organizeid/i.test(k)) keys.push(k);
       }
     }
-    return keys.slice(0, 8).map((k) => ({ key: k, label: k }));
+    return keys.slice(0, 8).map((k) => ({ key: k, label: fieldLabel(k) }));
   }, [rows, config.fields]);
 
   const totalPages = Math.max(1, Math.ceil(total / pageSize));

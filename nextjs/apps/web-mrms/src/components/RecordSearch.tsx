@@ -41,15 +41,15 @@ export function RecordSearch() {
       <form onSubmit={onSubmit} className="flex flex-col gap-4 rounded-md border border-slate-200 bg-white p-4" role="search">
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
           <label className={labelCls}>
-            Từ ngày (ksrq)
+            Từ ngày
             <input type="date" value={filters.ksrq} onChange={(e) => setFilters({ ...filters, ksrq: e.target.value })} className={inputCls} />
           </label>
           <label className={labelCls}>
-            Đến ngày (jsrq)
+            Đến ngày
             <input type="date" value={filters.jsrq} onChange={(e) => setFilters({ ...filters, jsrq: e.target.value })} className={inputCls} />
           </label>
           <label className={labelCls}>
-            Trạng thái bệnh án (bazt)
+            Trạng thái bệnh án
             <select value={filters.bazt} onChange={(e) => setFilters({ ...filters, bazt: e.target.value })} className={inputCls}>
               <option value="">Tất cả</option>
               <option value="1">1 — Chờ nhập</option>
@@ -58,7 +58,7 @@ export function RecordSearch() {
             </select>
           </label>
           <label className={labelCls}>
-            Từ khóa (keyword)
+            Từ khóa
             <input
               value={filters.keyword}
               onChange={(e) => setFilters({ ...filters, keyword: e.target.value })}
@@ -67,7 +67,7 @@ export function RecordSearch() {
             />
           </label>
           <label className={labelCls}>
-            Số CMND/CCCD (sfzh)
+            Số CMND/CCCD
             <input
               value={filters.sfzh}
               onChange={(e) => setFilters({ ...filters, sfzh: e.target.value })}
@@ -76,7 +76,7 @@ export function RecordSearch() {
             />
           </label>
           <label className={labelCls}>
-            Khoa xuất viện (cykb)
+            Khoa xuất viện
             <input
               value={filters.cykb}
               onChange={(e) => setFilters({ ...filters, cykb: e.target.value })}

@@ -90,14 +90,14 @@ export function SupplierDetail({ gysCode }: { gysCode: string }) {
               {cell(row.gysmc)}
             </h2>
             <p className="mt-1 text-sm text-slate-600">
-              Nguồn: HOSP.API 5333 POST api/MedicineSupplier/Query — tra theo mã nhà cung cấp (gysCode).
+              Nguồn: HOSP.API 5333 POST api/MedicineSupplier/Query — tra theo mã nhà cung cấp.
               Tên hiển thị đúng dữ liệu gốc (chưa dịch).
             </p>
             <dl className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {field('Tên nhà cung cấp (gysmc)', row.gysmc, 'supplier-detail-gysmc')}
-              {field('Mã nhà cung cấp (gysCode)', row.gysCode, 'supplier-detail-gyscode')}
-              {field('Mã vần (py)', row.py, 'supplier-detail-py')}
-              {field('Mã nội bộ (gysId)', row.gysId, 'supplier-detail-gysid')}
+              {field('Tên nhà cung cấp', row.gysmc, 'supplier-detail-gysmc')}
+              {field('Mã nhà cung cấp', row.gysCode, 'supplier-detail-gyscode')}
+              {field('Mã vần', row.py, 'supplier-detail-py')}
+              {field('Mã nội bộ', row.gysId, 'supplier-detail-gysid')}
               {field('Trạng thái', 'Đang hoạt động (endpoint chỉ trả NCC còn hiệu lực, zt=1)')}
             </dl>
           </section>

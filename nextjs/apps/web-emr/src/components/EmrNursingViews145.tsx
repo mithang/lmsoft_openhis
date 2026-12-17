@@ -63,7 +63,7 @@ export function NursingView({
       {presetNote && <LimitNote>{presetNote}</LimitNote>}
       <form className="mt-4 flex flex-wrap items-end gap-2" onSubmit={(e) => { e.preventDefault(); search(); }}>
         <label className="flex min-w-0 flex-col gap-1 text-sm text-slate-600">
-          Loại phiếu (hllx)
+          Loại phiếu
           <select className={inputCls} value={hllx} onChange={(e) => setHllx(e.target.value)}>
             <option value="">Phiếu chung / vào / ra viện (YB)</option>
             <option value="1">Phiếu theo dõi (WZ)</option>

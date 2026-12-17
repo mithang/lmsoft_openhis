@@ -97,11 +97,11 @@ export function MedicineDetail({ ypCode }: { ypCode: string }) {
             'Nhận dạng',
             'Nguồn: WebAPI.Manage 8016 POST api/BaseData/GetMedicinePage (queryParams.ypdm) — tra theo mã thuốc (ypCode). Tên hiển thị đúng dữ liệu gốc (chưa dịch).',
             <>
-              {field('Tên thuốc (ypmc)', row.ypmc, 'medicine-detail-ypmc')}
-              {field('Mã thuốc (ypCode)', row.ypCode, 'medicine-detail-ypcode')}
-              {field('Mã vần (py)', row.py, 'medicine-detail-py')}
-              {field('Mã nội bộ (ypId)', row.ypId, 'medicine-detail-ypid')}
-              {field('Mã đại loại thuốc (dlCode)', row.dlCode, 'medicine-detail-dlcode')}
+              {field('Tên thuốc', row.ypmc, 'medicine-detail-ypmc')}
+              {field('Mã thuốc', row.ypCode, 'medicine-detail-ypcode')}
+              {field('Mã vần', row.py, 'medicine-detail-py')}
+              {field('Mã nội bộ', row.ypId, 'medicine-detail-ypid')}
+              {field('Mã đại loại thuốc', row.dlCode, 'medicine-detail-dlcode')}
             </>,
           )}
           {section(
@@ -109,34 +109,34 @@ export function MedicineDetail({ ypCode }: { ypCode: string }) {
             'Dạng bào chế chỉ có mã jx — hiện mã, không dịch mã thành tên (API không trả tên dạng).',
             <>
               {field('Dạng bào chế — mã jx', row.jx, 'medicine-detail-jx')}
-              {field('Quy cách (ypgg)', row.ypgg, 'medicine-detail-ypgg')}
-              {field('Hàm lượng (jl)', row.jl, 'medicine-detail-jl')}
-              {field('Đơn vị hàm lượng (jldw)', row.jldw, 'medicine-detail-jldw')}
-              {field('Số lượng đóng gói (bzs)', row.bzs, 'medicine-detail-bzs')}
-              {field('Đơn vị đóng gói (bzdw)', row.bzdw, 'medicine-detail-bzdw')}
-              {field('Đơn vị nhỏ (zxdw)', row.zxdw, 'medicine-detail-zxdw')}
-              {field('Đơn vị định giá (djdw)', row.djdw, 'medicine-detail-djdw')}
+              {field('Quy cách', row.ypgg, 'medicine-detail-ypgg')}
+              {field('Hàm lượng', row.jl, 'medicine-detail-jl')}
+              {field('Đơn vị hàm lượng', row.jldw, 'medicine-detail-jldw')}
+              {field('Số lượng đóng gói', row.bzs, 'medicine-detail-bzs')}
+              {field('Đơn vị đóng gói', row.bzdw, 'medicine-detail-bzdw')}
+              {field('Đơn vị nhỏ', row.zxdw, 'medicine-detail-zxdw')}
+              {field('Đơn vị định giá', row.djdw, 'medicine-detail-djdw')}
             </>,
           )}
           {section(
             'Cung ứng và giá',
             'Nhà sản xuất hiển thị đúng tên gốc (chưa dịch). Không có giá trúng thầu/BHYT — chỉ có giá bán lẻ (lsj) và giá bán buôn (pfj); không suy ra giá trúng thầu/BHYT từ lsj.',
             <>
-              {field('Nhà sản xuất (ycmc, tên gốc)', row.ycmc, 'medicine-detail-ycmc')}
-              {field('Giá bán lẻ (lsj)', row.lsj, 'medicine-detail-lsj')}
-              {field('Giá bán buôn (pfj)', row.pfj, 'medicine-detail-pfj')}
-              {field('Mã BHYT (ybdm)', row.ybdm, 'medicine-detail-ybdm')}
-              {field('Tính chất tự trả (zfxz, mã)', row.zfxz, 'medicine-detail-zfxz')}
-              {field('Tỷ lệ tự trả (zfbl)', row.zfbl, 'medicine-detail-zfbl')}
+              {field('Nhà sản xuất (tên gốc)', row.ycmc, 'medicine-detail-ycmc')}
+              {field('Giá bán lẻ', row.lsj, 'medicine-detail-lsj')}
+              {field('Giá bán buôn', row.pfj, 'medicine-detail-pfj')}
+              {field('Mã BHYT', row.ybdm, 'medicine-detail-ybdm')}
+              {field('Tính chất tự trả (mã)', row.zfxz, 'medicine-detail-zfxz')}
+              {field('Tỷ lệ tự trả', row.zfbl, 'medicine-detail-zfbl')}
             </>,
           )}
           {section(
             'Trạng thái',
             null,
             <>
-              {field('Trạng thái (zt)', row.zt, 'medicine-detail-zt')}
-              {field('Cờ BHYT (ybbz)', row.ybbz, 'medicine-detail-ybbz')}
-              {field('Mã đường dùng (yfCode)', row.yfCode, 'medicine-detail-yfcode')}
+              {field('Trạng thái', row.zt, 'medicine-detail-zt')}
+              {field('Cờ BHYT', row.ybbz, 'medicine-detail-ybbz')}
+              {field('Mã đường dùng', row.yfCode, 'medicine-detail-yfcode')}
             </>,
           )}
           <section

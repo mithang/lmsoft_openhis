@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { fieldLabel } from '@his-next/i18n';
 import { AppButton, AppTable } from '@his-next/ui-web';
 import { BlockedPanel } from './BlockedPanel';
 import { ContactIdentityBlock } from './ContactIdentityBlock';
@@ -89,7 +90,7 @@ export function PatientLookup({ initialCode = '' }: { initialCode?: string }) {
   const columnsOf = (rs: Row[]) => {
     const keys: string[] = [];
     for (const r of rs) for (const k of Object.keys(r)) if (!keys.includes(k)) keys.push(k);
-    return keys.map((k) => ({ key: k, header: k, render: (r: Row) => val(r[k]) }));
+    return keys.map((k) => ({ key: k, header: fieldLabel(k), render: (r: Row) => val(r[k]) }));
   };
 
   async function fetchJson(url: string): Promise<{ ok: boolean; data?: unknown; note?: string; error?: string }> {
@@ -171,7 +172,7 @@ export function PatientLookup({ initialCode = '' }: { initialCode?: string }) {
     e.preventDefault();
     const c = normalizeLookupCode(code);
     if (!c) {
-      setError('Nhập mã thẻ (kh), số khám bệnh (mzh) hoặc số nhập viện (zyh) để tra cứu.');
+      setError('Nhập mã thẻ, số khám bệnh hoặc số nhập viện để tra cứu.');
       return;
     }
     await runLookup(c);
@@ -241,7 +242,7 @@ export function PatientLookup({ initialCode = '' }: { initialCode?: string }) {
     <div className="mt-4">
       <form onSubmit={onSubmit} className="flex flex-col gap-4 rounded-md border border-slate-200 bg-white p-4" role="search">
         <p className="text-sm text-slate-600">
-          Nhập một mã duy nhất — số thẻ (kh), số khám bệnh (mzh) hoặc số nhập viện (zyh) — hệ thống tra cứu chéo hồ sơ
+          Nhập một mã duy nhất — số thẻ, số khám bệnh hoặc số nhập viện — hệ thống tra cứu chéo hồ sơ
           đăng ký, số thứ tự chờ khám, đơn hàng, nợ nội trú và kết quả xét nghiệm trong một màn hình. Khối “Đăng ký chờ
           khám” còn khớp theo tên hoặc mã pinyin (vd AB cho A Binh); các khối khác cần mã chính xác.
         </p>

@@ -116,7 +116,7 @@ export function TinNhanClient({ initialJzh, initialXm }: { initialJzh?: string; 
       <form onSubmit={send} className="flex flex-col gap-4 rounded-md border border-slate-200 bg-white p-4">
         <h2 className="text-base font-semibold text-slate-900">Gửi tin kiểm soát chất lượng</h2>
         <label className="flex flex-col gap-1 text-sm font-medium text-slate-800">
-          Người nhận — bác sĩ điều trị (zyysgh)
+          Người nhận — bác sĩ điều trị
           <select required value={zyysgh} onChange={(e) => setZyysgh(e.target.value)} className={inputCls}>
             <option value="">— Chọn bác sĩ —</option>
             {doctors.map((d, i) => (
@@ -128,7 +128,7 @@ export function TinNhanClient({ initialJzh, initialXm }: { initialJzh?: string; 
         </label>
         <label className="flex flex-col gap-1 text-sm font-medium text-slate-800">
           Hoặc nhập mã người nhận trực tiếp
-          <input value={zyysgh} onChange={(e) => setZyysgh(e.target.value)} placeholder="zyysgh" className={inputCls} />
+          <input value={zyysgh} onChange={(e) => setZyysgh(e.target.value)} placeholder="Mã bác sĩ điều trị" className={inputCls} />
         </label>
         <div className="grid gap-4 md:grid-cols-2">
           {fields.map((f) => (

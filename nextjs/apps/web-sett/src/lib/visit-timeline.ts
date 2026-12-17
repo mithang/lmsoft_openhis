@@ -368,14 +368,14 @@ export function compareVisits(a: VisitTimelineEntry, b: VisitTimelineEntry): Vis
     },
     {
       key: 'ghf',
-      label: 'Phí khám (ghf)',
+      label: 'Phí khám',
       a: formatVND(a.ghf),
       b: formatVND(b.ghf),
       different: a.ghf !== b.ghf,
     },
     {
       key: 'zlf',
-      label: 'Phí chẩn đoán (zlf)',
+      label: 'Phí chẩn đoán',
       a: formatVND(a.zlf),
       b: formatVND(b.zlf),
       different: a.zlf !== b.zlf,

@@ -132,13 +132,13 @@ export function DiagnoseLookup({ pageSize = 15 }: { pageSize?: number }) {
                   columns={[
                     {
                       key: 'ZDDM',
-                      header: 'Mã chẩn đoán (ZDDM)',
+                      header: 'Mã chẩn đoán',
                       render: (row: DiagnoseRow) => <span data-testid="chan-doan-row">{cell(row.ZDDM)}</span>,
                     },
-                    { key: 'ZDMC', header: 'Tên chẩn đoán (ZDMC)', render: (row: DiagnoseRow) => cell(row.ZDMC) },
+                    { key: 'ZDMC', header: 'Tên chẩn đoán', render: (row: DiagnoseRow) => cell(row.ZDMC) },
                     {
                       key: 'ZDDM_ICD10',
-                      header: 'Mã ICD-10 gốc (ZDDM_ICD10)',
+                      header: 'Mã ICD-10 gốc',
                       render: (row: DiagnoseRow) => cell(row.ZDDM_ICD10),
                     },
                   ]}

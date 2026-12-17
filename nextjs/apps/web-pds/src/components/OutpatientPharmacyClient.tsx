@@ -373,7 +373,7 @@ export function OutpatientPharmacyClient() {
         }}
       >
         <label className="text-sm font-medium text-slate-800">
-          Mã nhà thuốc nhận (yfbmCode)
+          Mã nhà thuốc nhận
           <input
             className={inputCls}
             value={yfbmCode}
@@ -414,7 +414,7 @@ export function OutpatientPharmacyClient() {
           </p>
           <DataTable
             testId="waiting-table"
-            headers={['Số đơn (cfh)', 'Bệnh nhân', 'Số thẻ', 'Số khám (mzh)', 'Thời gian thu', 'Tổng tiền', 'Khoa', 'Bác sĩ', 'Nhà thuốc nhận', 'Trạng thái phát', '']}
+            headers={['Số đơn (cfh)', 'Bệnh nhân', 'Số thẻ', 'Số khám', 'Thời gian thu', 'Tổng tiền', 'Khoa', 'Bác sĩ', 'Nhà thuốc nhận', 'Trạng thái phát', '']}
             rows={waitRows}
             emptyText="Hàng chờ trống — không có đơn đã quyết toán nào chưa phát."
             renderRow={(row, i) => (

@@ -41,7 +41,7 @@ export function ReceiveSearch() {
       <form onSubmit={onSubmit} className="flex flex-col gap-4 rounded-md border border-slate-200 bg-white p-4" role="search">
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
           <label className={labelCls}>
-            Từ khóa (keyword)
+            Từ khóa
             <input
               value={filters.keyword}
               onChange={(e) => setFilters({ ...filters, keyword: e.target.value })}
@@ -50,7 +50,7 @@ export function ReceiveSearch() {
             />
           </label>
           <label className={labelCls}>
-            Số nhập viện (zyh)
+            Số nhập viện
             <input
               value={filters.zyh}
               onChange={(e) => setFilters({ ...filters, zyh: e.target.value })}
@@ -59,7 +59,7 @@ export function ReceiveSearch() {
             />
           </label>
           <label className={labelCls}>
-            Loại hồ sơ (type)
+            Loại hồ sơ
             <input
               value={filters.type}
               onChange={(e) => setFilters({ ...filters, type: e.target.value })}
@@ -68,7 +68,7 @@ export function ReceiveSearch() {
             />
           </label>
           <label className={labelCls}>
-            Số ngày xuất viện (cyts)
+            Số ngày xuất viện
             <input
               value={filters.cyts}
               onChange={(e) => setFilters({ ...filters, cyts: e.target.value })}
@@ -77,7 +77,7 @@ export function ReceiveSearch() {
             />
           </label>
           <label className={labelCls}>
-            Trạng thái bệnh án (blzt)
+            Trạng thái bệnh án
             <select value={filters.blzt} onChange={(e) => setFilters({ ...filters, blzt: e.target.value })} className={inputCls}>
               <option value="1">1 — Đã gửi</option>
               <option value="2">2 — Đã trả lại</option>
@@ -86,11 +86,11 @@ export function ReceiveSearch() {
             </select>
           </label>
           <label className={labelCls}>
-            Từ ngày (kssj)
+            Từ ngày
             <input type="date" value={filters.kssj} onChange={(e) => setFilters({ ...filters, kssj: e.target.value })} className={inputCls} />
           </label>
           <label className={labelCls}>
-            Đến ngày (jssj)
+            Đến ngày
             <input type="date" value={filters.jssj} onChange={(e) => setFilters({ ...filters, jssj: e.target.value })} className={inputCls} />
           </label>
         </div>

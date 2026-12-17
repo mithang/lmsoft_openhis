@@ -14,7 +14,7 @@ export default async function Page() {
         action: 'SfxmRelList',
         searchFields: [{ name: 'sfdlCode', label: 'Mã đại loại thu phí' }, { name: 'productTypeId', label: 'Loại vật tư' }, { name: 'zt', label: 'Trạng thái', type: 'select', options: [{ value: '1', label: 'Đang dùng' }, { value: '0', label: 'Ngừng' }] }],
         submitAction: 'SfxmRelSubmit', entityKey: '',
-        formFields: [{ name: 'productId', label: 'ID vật tư', required: true }, { name: 'sfxmCode', label: 'Mã hạng mục thu', required: true }, { name: 'sfxmmc', label: 'Tên hạng mục thu' }, { name: 'sfdlCode', label: 'Mã đại loại', required: true }, { name: 'sfdlmc', label: 'Tên đại loại' }, { name: 'zt', label: 'Trạng thái', type: 'select', required: true, defaultValue: '1', options: [{ value: '1', label: 'Hiệu lực' }, { value: '0', label: 'Không hiệu lực' }] }],
+        formFields: [{ name: 'productId', label: 'Mã vật tư', required: true }, { name: 'sfxmCode', label: 'Mã hạng mục thu', required: true }, { name: 'sfxmmc', label: 'Tên hạng mục thu' }, { name: 'sfdlCode', label: 'Mã đại loại', required: true }, { name: 'sfdlmc', label: 'Tên đại loại' }, { name: 'zt', label: 'Trạng thái', type: 'select', required: true, defaultValue: '1', options: [{ value: '1', label: 'Hiệu lực' }, { value: '0', label: 'Không hiệu lực' }] }],
         deleteAction: 'SfxmRelDelete',
       }} />
     </Shell>

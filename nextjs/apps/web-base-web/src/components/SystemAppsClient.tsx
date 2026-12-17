@@ -80,7 +80,7 @@ export function SystemAppsClient() {
               render: (r: RegApp) => <span className="break-all font-mono text-[13px]">{r.appId}</span>,
             },
             { key: 'authType', header: 'Loại', render: (r: RegApp) => authTypeLabel(r.authType) },
-            { key: 'domain', header: 'Domain', render: (r: RegApp) => r.domain || '—' },
+            { key: 'domain', header: 'Tên miền', render: (r: RegApp) => r.domain || '—' },
             { key: 'zt', header: 'Trạng thái', render: () => 'Đang hoạt động' },
             {
               key: 'detail',
@@ -141,7 +141,7 @@ export function SystemAppsClient() {
               <dd className="text-slate-900">Đang hoạt động (chỉ liệt kê ứng dụng zt=1)</dd>
             </div>
             <div>
-              <dt className="font-medium text-slate-600">Tên miền (Domain)</dt>
+              <dt className="font-medium text-slate-600">Tên miền</dt>
               <dd className="break-all text-slate-900">{selected.domain || '—'}</dd>
             </div>
             <div>

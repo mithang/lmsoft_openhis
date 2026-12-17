@@ -195,11 +195,11 @@ export function EditorView({ initial }: { initial: Record<string, string> }) {
       </form>
       <RecordTreePanel zyh={treeZyh} />
       <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <Field label="Mã văn bản (blid, trống = soạn mới)" value={blid} onChange={setBlid} />
+        <Field label="Mã văn bản (trống = soạn mới)" value={blid} onChange={setBlid} />
         <Field label="Loại văn bản" value={bllx} onChange={setBllx} />
         <Field label="Tên văn bản" value={blmc} onChange={setBlmc} />
         <label className="flex min-w-0 flex-col gap-1 text-sm text-slate-600">
-          Mẫu bệnh án (mbbh)
+          Mẫu bệnh án
           <select className={inputCls} value={mbbh} onChange={(e) => setMbbh(e.target.value)}>
             <option value="">— Chọn mẫu —</option>
             {tplRows.map((t, i) => {
@@ -410,7 +410,7 @@ export function BlysView() {
         setTreeUrl(`/api/emr/blys?${new URLSearchParams({ action: 'tree', yssjid })}`);
       }}>
         <Field label="Từ khóa yếu tố/bác sĩ" value={keyword} onChange={setKeyword} />
-        <Field label="Mã yếu tố cha (yssjid, cho cây)" value={yssjid} onChange={setYssjid} />
+        <Field label="Mã yếu tố cha (cho cây)" value={yssjid} onChange={setYssjid} />
         <button type="submit" className={btnCls}>Tìm</button>
         <button type="button" className={ghostCls} onClick={() => setEditing({ entity: {}, keyValue: '' })}>
           Thêm yếu tố/bác sĩ
@@ -621,7 +621,7 @@ export function SurgeryView({ initialZyh, editMode }: { initialZyh: string; edit
     <>
       <form className="mt-4 flex flex-wrap items-end gap-2" onSubmit={(e) => { e.preventDefault(); setApplied({ zyh: zyh.trim(), bah: bah.trim() }); }}>
         <Field label="Số nhập viện" value={zyh} onChange={setZyh} />
-        <Field label="Số bệnh án (bah, nếu có)" value={bah} onChange={setBah} />
+        <Field label="Số bệnh án (nếu có)" value={bah} onChange={setBah} />
         <button type="submit" className={btnCls}>Tra cứu phẫu thuật</button>
       </form>
       <State loading={loading} res={res} hasData={rows.length > 0}
@@ -662,8 +662,8 @@ export function HomeEditView({ initialZyh }: { initialZyh: string }) {
     <>
       <form className="mt-4 flex flex-wrap items-end gap-2" onSubmit={(e) => { e.preventDefault(); setApplied(zyh.trim()); }}>
         <Field label="Số nhập viện" value={zyh} onChange={setZyh} />
-        <Field label="Số bệnh án (bah, nếu có)" value={bah} onChange={setBah} />
-        <Field label="Mã mẫu trang bìa (blmbId)" value={blmbId} onChange={setBlmbId} />
+        <Field label="Số bệnh án (nếu có)" value={bah} onChange={setBah} />
+        <Field label="Mã mẫu trang bìa" value={blmbId} onChange={setBlmbId} />
         <button type="submit" className={btnCls}>Nạp trang bìa</button>
       </form>
       <State loading={main.loading} res={main.res} hasData={!!mainRow}

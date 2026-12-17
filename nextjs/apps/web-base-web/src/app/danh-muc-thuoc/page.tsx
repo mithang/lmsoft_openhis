@@ -36,7 +36,7 @@ export default async function MedicineListPage() {
           },
           {
             name: 'code',
-            label: 'Lọc theo nhóm thuốc (dlCode)',
+            label: 'Lọc theo nhóm thuốc',
             placeholder: 'VD: 01 — để trống = tất cả',
           },
         ]}

@@ -52,7 +52,7 @@ export default async function CenterPatientsPage() {
         details={[
           { key: 'Xm', label: 'Họ tên', field: 'Xm' },
           { key: 'Zyh', label: 'Số nhập viện', field: 'Zyh' },
-          { key: 'Sex', label: 'Giới tính (Sex)', field: 'Sex' },
+          { key: 'Sex', label: 'Giới tính', field: 'Sex' },
           { key: 'Age', label: 'Tuổi', field: 'Age' },
           { key: 'Dept', label: 'Khoa', fields: ['DeptName', 'DeptCode'] },
           { key: 'Bed', label: 'Giường', fields: ['BedCode', 'BedName'] },
@@ -63,7 +63,7 @@ export default async function CenterPatientsPage() {
           { key: 'Sfzh', label: 'Số CMND/CCCD', field: 'Sfzh' },
           { key: 'HealthCardNo', label: 'Số thẻ BHYT', field: 'HealthCardNo' },
           { key: 'RyysGh', label: 'Bác sĩ nhập viện', field: 'RyysGh' },
-          { key: 'Bazt', label: 'Trạng thái bệnh án (Bazt)', field: 'Bazt' },
+          { key: 'Bazt', label: 'Trạng thái bệnh án', field: 'Bazt' },
         ]}
         rowKeyFields={['Zyh']}
         caption="Danh sách bệnh nhân trung tâm"

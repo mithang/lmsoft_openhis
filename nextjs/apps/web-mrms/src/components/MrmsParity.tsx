@@ -7,7 +7,7 @@
  * dữ liệu gốc thay iframe report server. Không dữ liệu giả: lỗi hiện rõ.
  */
 import { useCallback, useEffect, useState } from 'react';
-import { formatCellValue } from '@his-next/i18n';
+import { fieldLabel, formatCellValue } from '@his-next/i18n';
 
 export interface Field { name: string; label: string; type?: string; placeholder?: string; required?: boolean; options?: { value: string; label: string }[]; defaultValue?: string; step?: string }
 export interface Column { key: string; label: string }
@@ -71,7 +71,7 @@ export function ParityGrid(props: {
 
   const cols: Column[] = props.columns?.length
     ? props.columns
-    : (rows[0] ? Object.keys(rows[0]).slice(0, 8).map((k) => ({ key: k, label: k })) : []);
+    : (rows[0] ? Object.keys(rows[0]).slice(0, 8).map((k) => ({ key: k, label: fieldLabel(k) })) : []);
 
   return (
     <section className="mt-4" data-testid="parity-grid">
@@ -127,7 +127,7 @@ export function ParityGrid(props: {
           <h2 className="mb-2 font-semibold">Chi tiết dòng đã chọn</h2>
           <dl className="grid grid-cols-1 gap-1 text-sm sm:grid-cols-2">
             {Object.entries(detail).map(([k, v]) => (
-              <div key={k} className="break-words"><dt className="inline font-medium text-slate-600">{k}: </dt>
+              <div key={k} className="break-words"><dt className="inline font-medium text-slate-600">{fieldLabel(k)}: </dt>
                 <dd className="inline">{cell(v, k)}</dd></div>
             ))}
           </dl>

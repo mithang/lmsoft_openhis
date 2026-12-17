@@ -17,7 +17,7 @@ export default async function Page() {
           columns: [{ key: 'therapistId', label: 'Mã NV' }, { key: 'therapistName', label: 'Kỹ thuật viên' }, { key: 'soBanGhi', label: 'Số bản ghi' }, { key: 'tongPhut', label: 'Tổng phút' }, { key: 'tongDonVi', label: 'Tổng đơn vị' }] },
         { title: 'Phí nội trú đối chiếu', action: 'NonTreatment_SelectList',
           fields: [{ name: 'zyh', label: 'Số nội trú' }],
-          columns: [{ key: 'nguon', label: 'Nguồn' }, { key: 'sfxm', label: 'Hạng mục' }, { key: 'dl', label: 'Đại loại' }, { key: 'sl', label: 'SL' }, { key: 'price', label: 'Đơn giá' }] },
+          columns: [{ key: 'nguon', label: 'Nguồn' }, { key: 'sfxm', label: 'Hạng mục' }, { key: 'dl', label: 'Đại loại' }, { key: 'sl', label: 'Số lượng' }, { key: 'price', label: 'Đơn giá' }] },
       ]} />
     </Shell>
   );

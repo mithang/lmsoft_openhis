@@ -43,7 +43,7 @@ export default async function Page() {
         fields: [
           { name: 'entity', label: 'Đơn mua (entity JSON)', type: 'json', required: true, placeholder: '{"gysCode":"...","ddbh":"..."}' },
           { name: 'detailList', label: 'Chi tiết thuốc mua (detailList JSON mảng)', type: 'json', required: true, placeholder: '[{"ypCode":"...","sl":1}]' },
-          { name: 'keyValue', label: 'Khóa đơn khi sửa (keyValue)' },
+          { name: 'keyValue', label: 'Khóa đơn khi sửa' },
         ] }} />
     </Shell>
   );

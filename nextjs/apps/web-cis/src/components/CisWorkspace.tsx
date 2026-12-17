@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { AppButton } from '@his-next/ui-web';
 import { CIS_WORKSPACES } from '@/lib/cis-workspaces';
-import { formatCellValue } from '@his-next/i18n';
+import { fieldLabel, formatCellValue } from '@his-next/i18n';
 
 /**
  * dot-148: workspace dữ liệu thật cho trang CIS — form đúng tên tham số gốc,
@@ -112,7 +112,7 @@ export function CisWorkspace({ slug }: { slug: string }) {
               <thead>
                 <tr>
                   {cols.map((c) => (
-                    <th key={c} className="border-b border-slate-200 px-3 py-2 font-medium text-slate-700">{c}</th>
+                    <th key={c} className="border-b border-slate-200 px-3 py-2 font-medium text-slate-700">{fieldLabel(c)}</th>
                   ))}
                 </tr>
               </thead>

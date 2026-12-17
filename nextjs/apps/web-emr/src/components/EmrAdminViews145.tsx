@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
+import { fieldLabel } from '@his-next/i18n';
 import { DEFAULT_ZYH } from '@/lib/emr-record';
 import { fieldText, rowKeyValue } from '@/lib/emr-ui-helpers';
 import {
@@ -253,7 +254,7 @@ export function BlctglView({ mode }: { mode: 'main' | 'xem' | 'chan-doan' | 'hie
             e.preventDefault();
             setTreeUrl(`/api/emr/blctgl?${new URLSearchParams({ action: 'tree', parentId, qx })}`);
           }}>
-            <Field label="Mã mục cha (parentId)" value={parentId} onChange={setParentId} />
+            <Field label="Mã mục cha" value={parentId} onChange={setParentId} />
             <Field label={mode === 'hieu-luc' ? 'Quyền/hiệu lực (qx)' : 'Quyền (qx)'} value={qx} onChange={setQx} options={[{ value: '1', label: '1 — Cá nhân' }, { value: '2', label: '2 — Khoa' }, { value: '0', label: '0 — Toàn viện' }]} />
             <button type="submit" className={btnCls}>Tải cây danh mục</button>
             {!readOnly && (
@@ -409,7 +410,7 @@ export function BasyReport({ data }: { data: Row }) {
       {fee && <DetailList data={fee} title="Viện phí" />}
       {nested.map(([k, rows]) => (
         <section key={k} className="mt-4">
-          <h3 className="text-base font-semibold text-slate-900">{k}</h3>
+          <h3 className="text-base font-semibold text-slate-900">{fieldLabel(k)}</h3>
           <DataTable rows={rows} maxCols={10} />
         </section>
       ))}
@@ -476,7 +477,7 @@ export function TemplateDutyView() {
             })}
           </select>
         </label>
-        <Field label="Hoặc nhập mã mẫu (blmbId)" value={blmbId} onChange={setBlmbId} />
+        <Field label="Hoặc nhập mã mẫu" value={blmbId} onChange={setBlmbId} />
         <button type="submit" className={btnCls} disabled={!blmbId}>Tải phân công quyền</button>
       </form>
       <State loading={templates.loading} res={templates.res} hasData={tplRows.length > 0}

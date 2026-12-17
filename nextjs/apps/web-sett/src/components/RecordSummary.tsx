@@ -162,7 +162,7 @@ export function RecordSummary() {
     e.preventDefault();
     const c = normalizeLookupCode(code);
     if (!c) {
-      setError('Nhập số thẻ (kh), số khám bệnh (mzh) hoặc số nhập viện (zyh) để xem tóm tắt hồ sơ.');
+      setError('Nhập số thẻ, số khám bệnh hoặc số nhập viện để xem tóm tắt hồ sơ.');
       return;
     }
     await runLookup(c);
@@ -194,7 +194,7 @@ export function RecordSummary() {
     <div className="mt-4">
       <form onSubmit={onSubmit} className="flex flex-col gap-4 rounded-md border border-slate-200 bg-white p-4" role="search">
         <p className="text-sm text-slate-600">
-          Nhập một mã duy nhất — số thẻ (kh), số khám bệnh (mzh) hoặc số nhập viện (zyh) — để xem tóm tắt một trang
+          Nhập một mã duy nhất — số thẻ, số khám bệnh hoặc số nhập viện — để xem tóm tắt một trang
           của bệnh nhân đó: thông tin định danh, {RECORD_SUMMARY_RECENT_VISITS} lần khám ngoại trú gần nhất, đợt nằm
           viện gần nhất và số tiền khám đã trả. Mang bản in này đi tái khám hoặc nộp cơ quan.
         </p>
@@ -259,7 +259,7 @@ export function RecordSummary() {
               <p className="mt-1 text-sm text-slate-600">
                 Không có hồ sơ đăng ký ngoại trú hay đợt nằm viện nào khớp mã{' '}
                 <strong className="text-slate-900">{searchedCode}</strong> — kết quả đúng, không phải lỗi. Kiểm tra
-                lại số thẻ (kh), số khám bệnh (mzh) hoặc số nhập viện (zyh).
+                lại số thẻ, số khám bệnh hoặc số nhập viện.
                 {notes.length > 0 ? ` Sett.API: ${notes.join(' ')}` : ''}
               </p>
             </div>
@@ -323,8 +323,8 @@ export function RecordSummary() {
                             </header>
                             <p className="mt-1 break-words text-sm text-slate-600">
                               {entry.name ?? '—'}
-                              {entry.mzh ? ` · Số khám bệnh (mzh): ${entry.mzh}` : ''}
-                              {entry.blh ? ` · Số bệnh án (blh): ${entry.blh}` : ''}
+                              {entry.mzh ? ` · Số khám bệnh: ${entry.mzh}` : ''}
+                              {entry.blh ? ` · Số bệnh án: ${entry.blh}` : ''}
                             </p>
                             <dl className="mt-3 grid min-w-0 grid-cols-1 gap-2 text-sm sm:grid-cols-2">
                               <div className="flex min-w-0 flex-wrap gap-1">
@@ -449,7 +449,7 @@ export function RecordSummary() {
                   </div>
                 </dl>
                 <p className="mt-2 text-sm text-slate-600">
-                  Phí khám (ghf) và phí chẩn đoán (zlf) theo từng lần khám ở khối 2. Đây là số tiền khám ngoại trú đã
+                  Phí khám và phí chẩn đoán theo từng lần khám ở khối 2. Đây là số tiền khám ngoại trú đã
                   trả theo hồ sơ đăng ký — không bao gồm tiền thuốc, xét nghiệm hay viện phí nội trú (xem khối 3 và
                   sao kê viện phí).
                 </p>

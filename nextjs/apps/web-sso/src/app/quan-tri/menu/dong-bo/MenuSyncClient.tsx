@@ -188,7 +188,7 @@ export function MenuSyncClient({
               {parents.map((p) => <option key={p.id} value={p.id}>{p.text}</option>)}
             </select>
           </label>
-          <label className={labelCls}>Hoặc tạo menu cha mới (parentMenu)
+          <label className={labelCls}>Hoặc tạo menu cha mới
             <input data-testid="sync-parent-name" className={inputCls} value={parentMenu} onChange={(e) => setParentMenu(e.target.value)} placeholder="Tên menu cha tùy chỉnh" />
           </label>
         </div>

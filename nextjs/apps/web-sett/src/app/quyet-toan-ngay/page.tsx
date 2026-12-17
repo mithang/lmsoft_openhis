@@ -16,19 +16,19 @@ export default async function Page() {
           fields: [{ name: 'mzzybz', label: 'Loại quyết toán', type: 'select', options: [
             { value: '', label: 'Tất cả' }, { value: '0', label: 'Ngoại trú' }, { value: '1', label: 'Nội trú' },
           ] }],
-          columns: [{ key: 'Id', label: 'Id' }, { key: 'mzzybz', label: 'Loại' }, { key: 'bcje', label: 'Số tiền lần này' }, { key: 'LastJsTime', label: 'Thời điểm quyết toán' }, { key: 'CreatorCode', label: 'Người tạo' }] },
+          columns: [{ key: 'Id', label: 'Mã' }, { key: 'mzzybz', label: 'Loại' }, { key: 'bcje', label: 'Số tiền lần này' }, { key: 'LastJsTime', label: 'Thời điểm quyết toán' }, { key: 'CreatorCode', label: 'Người tạo' }] },
         { title: 'Lần quyết toán gần nhất', action: 'DaySettle_GetLastDaySettTime',
           fields: [{ name: 'mzzybz', label: 'Loại quyết toán', type: 'select', defaultValue: '0', options: [
             { value: '0', label: 'Ngoại trú' }, { value: '1', label: 'Nội trú' },
           ] }],
           columns: [{ key: 'mzzybz', label: 'Loại' }, { key: 'bcje', label: 'Số tiền' }, { key: 'LastJsTime', label: 'Thời điểm' }] },
         { title: 'Quyết toán ngày ngoại trú', action: 'DaySettle_SaveOutpatientDaySettle', submitLabel: 'Quyết toán ngoại trú', confirm: 'Chốt quyết toán ngày ngoại trú tới hiện tại?',
-          columns: [{ key: 'Id', label: 'Id' }, { key: 'bcje', label: 'Số tiền' }, { key: 'jsCount', label: 'Số quyết toán' }] },
+          columns: [{ key: 'Id', label: 'Mã' }, { key: 'bcje', label: 'Số tiền' }, { key: 'jsCount', label: 'Số quyết toán' }] },
         { title: 'Quyết toán ngày nội trú', action: 'DaySettle_SaveInpatientDaySettle', submitLabel: 'Quyết toán nội trú', confirm: 'Chốt quyết toán ngày nội trú tới hiện tại?',
-          columns: [{ key: 'Id', label: 'Id' }, { key: 'bcje', label: 'Số tiền' }, { key: 'jsCount', label: 'Số quyết toán' }] },
+          columns: [{ key: 'Id', label: 'Mã' }, { key: 'bcje', label: 'Số tiền' }, { key: 'jsCount', label: 'Số quyết toán' }] },
         { title: 'Hủy quyết toán ngày', action: 'DaySettle_CancleDaySettleInfo', submitLabel: 'Hủy', confirm: 'Hủy quyết toán ngày này?',
-          fields: [{ name: 'Id', label: 'Id quyết toán ngày' , required: true}],
-          columns: [{ key: 'Id', label: 'Id' }, { key: 'cancelled', label: 'Đã hủy' }] },
+          fields: [{ name: 'Id', label: 'Mã quyết toán ngày' , required: true}],
+          columns: [{ key: 'Id', label: 'Mã' }, { key: 'cancelled', label: 'Đã hủy' }] },
       ]} />
     </Shell>
   );

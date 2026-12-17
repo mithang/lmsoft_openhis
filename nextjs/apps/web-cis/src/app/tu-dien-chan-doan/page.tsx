@@ -41,8 +41,8 @@ export default async function TuDienChanDoanPage() {
           testIdPrefix="tu-dien-chan-doan"
           placeholder="Ví dụ: A00.000, hoặc tên chẩn đoán"
           columns={[
-            { key: 'ZDDM', header: 'Mã chẩn đoán (ZDDM)' },
-            { key: 'ZDMC', header: 'Tên chẩn đoán (ZDMC)' },
+            { key: 'ZDDM', header: 'Mã chẩn đoán' },
+            { key: 'ZDMC', header: 'Tên chẩn đoán' },
           ]}
         />
       </div>

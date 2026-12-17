@@ -32,7 +32,7 @@ export default async function Page() {
       <StockActionPanel config={{ title: 'Tra tồn kho đích', endpoint: '/api/OutOrInStored/DrugStockSearch',
         fields: [
           { name: 'keyword', label: 'Từ khóa thuốc', required: true },
-          { name: 'yfbmCode', label: 'Kho đích (yfbmCode)', required: true, defaultValue: '00000019' },
+          { name: 'yfbmCode', label: 'Kho đích', required: true, defaultValue: '00000019' },
           { name: 'curYfbmCode', label: 'Hiện tại', defaultValue: '00000020' },
         ] }} />
       <StockActionPanel config={{ title: 'Danh sách kho đích', endpoint: '/api/OutOrInStored/GetYfbmList',

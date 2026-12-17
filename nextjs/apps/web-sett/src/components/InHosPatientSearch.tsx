@@ -56,10 +56,10 @@ export function InHosPatientSearch() {
         <div className="grid gap-4 md:grid-cols-2">
           {(
             [
-              ['kh', 'Số thẻ (kh)'],
+              ['kh', 'Số thẻ'],
               ['zjh', 'Số giấy tờ (zjh)'],
-              ['xm', 'Họ tên (xm)'],
-              ['zyh', 'Số nội trú (zyh)'],
+              ['xm', 'Họ tên'],
+              ['zyh', 'Số nội trú'],
             ] as const
           ).map(([name, label]) => (
             <label key={name} className="flex flex-col gap-1 text-sm font-medium text-slate-800">

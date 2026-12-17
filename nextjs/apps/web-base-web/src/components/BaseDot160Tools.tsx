@@ -134,7 +134,7 @@ export function ChargeItemYbblForm() {
           <input className={inputCls} value={xmbm} onChange={(e) => setXmbm(e.target.value)} placeholder="Mã hạng mục phí" />
         </label>
         <label className="text-sm text-slate-700">
-          Tên hạng mục (xmmc)
+          Tên hạng mục
           <input className={inputCls} value={xmmc} onChange={(e) => setXmmc(e.target.value)} placeholder="Tên hạng mục phí" />
         </label>
         <div className="flex items-end gap-2">
@@ -232,7 +232,7 @@ export function StaffExportForm() {
       a.href = url;
       a.download = data.fileName || 'Nhân viên.xls';
       a.click();
-      URL.revokeObjectURL(url);
+      URL.revokeObjectURL;
       setNotice(`Đã xuất ${data.fileName || 'file Excel nhân viên'} (Staff_OutpatientExport).`);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Xuất Excel nhân viên thất bại');

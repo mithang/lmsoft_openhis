@@ -24,7 +24,7 @@ export default async function ThongTinCoBanPage({
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Thông tin cơ bản nội trú</h1>
       <p className="mt-1 text-sm text-slate-600">
-        Tra cứu thông tin cơ bản của một bệnh nhân nội trú theo số nhập viện (zyh) và họ tên (xm). Dữ liệu thật từ
+        Tra cứu thông tin cơ bản của một bệnh nhân nội trú theo số nhập viện và họ tên. Dữ liệu thật từ
         CIS.API 5334 qua BFF, chỉ đọc. Số CCCD không hiển thị.
       </p>
       <div className="mt-4">

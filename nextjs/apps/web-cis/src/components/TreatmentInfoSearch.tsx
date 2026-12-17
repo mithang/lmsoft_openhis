@@ -148,21 +148,21 @@ export function TreatmentInfoSearch({ initialMzh }: { initialMzh?: string }) {
               Số giấy tờ không hiển thị.
             </p>
             <dl className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {field('Số khám bệnh (mzh)', row.mzh, 'treatment-search-mzh-value')}
-              {field('Họ tên (xm)', row.xm)}
-              {field('Giới tính (xb)', row.xb)}
-              {field('Ngày sinh (csny)', row.csny)}
-              {field('Tuổi (nlshow)', row.nlshow)}
-              {field('Số bệnh án (blh)', row.blh)}
-              {field('Ngày khám (ghsj)', row.ghsj)}
-              {field('Khoa khám (ghksmc)', row.ghksmc)}
-              {field('Mã khoa khám (jzks)', row.jzks)}
-              {field('Bác sĩ khám (jzysmc)', row.jzysmc)}
-              {field('Đối tượng chi trả (brxzmc)', row.brxzmc)}
-              {field('Chẩn đoán chính (zyzdmc)', row.zyzdmc)}
-              {field('Chẩn đoán phụ (xyzdmc)', row.xyzdmc)}
-              {field('Loại giấy tờ (mã zjlx)', row.zjlx)}
-              {field('Mã lượt khám (jzId)', row.jzId)}
+              {field('Số khám bệnh', row.mzh, 'treatment-search-mzh-value')}
+              {field('Họ tên', row.xm)}
+              {field('Giới tính', row.xb)}
+              {field('Ngày sinh', row.csny)}
+              {field('Tuổi', row.nlshow)}
+              {field('Số bệnh án', row.blh)}
+              {field('Ngày khám', row.ghsj)}
+              {field('Khoa khám', row.ghksmc)}
+              {field('Mã khoa khám', row.jzks)}
+              {field('Bác sĩ khám', row.jzysmc)}
+              {field('Đối tượng chi trả', row.brxzmc)}
+              {field('Chẩn đoán chính', row.zyzdmc)}
+              {field('Chẩn đoán phụ', row.xyzdmc)}
+              {field('Loại giấy tờ (mã)', row.zjlx)}
+              {field('Mã lượt khám', row.jzId)}
             </dl>
             {rows && rows.length > 1 && (
               <p className="mt-3 text-sm text-slate-600">Tìm thấy {rows.length} lượt khám — đang hiển thị lượt đầu tiên.</p>

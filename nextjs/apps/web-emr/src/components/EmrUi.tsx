@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { fieldLabel } from '@his-next/i18n';
 import { cellText } from '@/lib/emr-record';
 import {
   applyEntityEdits, pickColumns, scalarEntries, type EmrUiRow,
@@ -158,7 +159,7 @@ export function DataTable({
         <thead className="bg-slate-50 text-slate-600">
           <tr>
             {cols.map((c) => (
-              <th key={c} className="whitespace-nowrap px-3 py-2 font-medium">{c}</th>
+              <th key={c} className="whitespace-nowrap px-3 py-2 font-medium">{fieldLabel(c)}</th>
             ))}
             {actions ? <th className="whitespace-nowrap px-3 py-2 font-medium">Thao tác</th> : null}
           </tr>
@@ -201,7 +202,7 @@ export function DetailList({ data, title }: { data: Row | null; title?: string }
       <dl className="mt-2 grid grid-cols-1 gap-2 rounded border border-slate-200 bg-white p-4 text-sm sm:grid-cols-2">
         {entries.map(([k, v]) => (
           <div key={k} className="flex min-w-0 justify-between gap-4 border-b border-slate-100 pb-1">
-            <dt className="shrink-0 text-slate-500">{k}</dt>
+            <dt className="shrink-0 text-slate-500">{fieldLabel(k)}</dt>
             <dd className="min-w-0 break-words text-right font-medium">{cellText(v)}</dd>
           </div>
         ))}
@@ -293,7 +294,7 @@ export function EntityForm({
         {keys.map((k) => (
           <Field
             key={k}
-            label={k}
+            label={fieldLabel(k)}
             required={requiredKeys.includes(k)}
             options={fieldOptions?.[k] ?? fieldOptions?.[k.toLowerCase()]}
             type={fieldTypes?.[k] ?? fieldTypes?.[k.toLowerCase()]}

@@ -9,18 +9,18 @@ export function CaMoDangKySauMoClient() {
       <h1 className="text-2xl font-bold text-slate-900">Đăng ký sau mổ</h1>
       <p className="mt-1 text-sm text-slate-600">Đăng ký phẫu thuật sau mổ thật — danh sách, ghi đăng ký, hủy đăng ký qua OR.API.</p>
       <GridPanel title="Danh sách đăng ký" endpoint="/api/OpRegister/GetPagintionListForRegistration"
-        columns={[{key:'applyno',label:'Số đơn'},{key:'zyh',label:'Số nhập viện'},{key:'xm',label:'Họ tên'},{key:'ssmc',label:'Phẫu thuật'},{key:'ssxh',label:'Số đăng ký'},{key:'oproom',label:'Phòng mổ'},{key:'sqzt',label:'Trạng thái'},{key:'Id',label:'Id đăng ký'},{key:'arrangeId',label:'Id lịch'}]}
+        columns={[{key:'applyno',label:'Số đơn'},{key:'zyh',label:'Số nhập viện'},{key:'xm',label:'Họ tên'},{key:'ssmc',label:'Phẫu thuật'},{key:'ssxh',label:'Số đăng ký'},{key:'oproom',label:'Phòng mổ'},{key:'sqzt',label:'Trạng thái'},{key:'Id',label:'Mã đăng ký'},{key:'arrangeId',label:'Mã lịch'}]}
         filters={[{name:'keyword',label:'Từ khóa'},{name:'bq',label:'Khu bệnh'},{name:'djzt',label:'Trạng thái đăng ký',type:'select',options:[
           {value:'',label:'Tất cả trạng thái'},{value:'1',label:'Chờ đăng ký'},
           {value:'2',label:'Đã đăng ký'},{value:'3',label:'Hủy đăng ký'}]}]} />
       <LookupPanel title="Chi tiết đăng ký theo lịch" endpoint="/api/OpRegister/getRegistrationInfo"
-        fields={[{name:'arrangeId',label:'Id lịch',required:true},{name:'sqzt',label:'Trạng thái'}]}
+        fields={[{name:'arrangeId',label:'Mã lịch',required:true},{name:'sqzt',label:'Trạng thái'}]}
         buildParams={(v) => ({ arrangeId: v.arrangeId, sqzt: v.sqzt || null })} />
       <ActionForm title="Ghi đăng ký sau mổ (submitForm)" endpoint="/api/OpRegister/submitForm" submitLabel="Lưu đăng ký"
         confirmText="Lưu đăng ký sau mổ này vào dữ liệu thật?"
         fields={[
-          {name:'arrangeId',label:'Id lịch đã xếp (arrangeId)',required:true},
-          {name:'keyValue',label:'Id đăng ký khi sửa (trống khi tạo mới)'},
+          {name:'arrangeId',label:'Mã lịch đã xếp',required:true},
+          {name:'keyValue',label:'Mã đăng ký khi sửa (trống khi tạo mới)'},
           {name:'ysgh',label:'Mã bác sĩ mổ chính',required:true},{name:'zlys1',label:'Mã phụ mổ 1'},{name:'zlys2',label:'Mã phụ mổ 2'},
           {name:'xhhs',label:'Mã y tá lưu động'},{name:'xshs',label:'Mã y tá rửa tay'},{name:'mzys',label:'Mã bác sĩ gây mê'},
           {name:'oproom',label:'Phòng mổ',required:true},{name:'oporder',label:'Thứ tự mổ',required:true},{name:'AnesCode',label:'Mã gây mê',required:true},{name:'isgl',label:'Cách ly',type:'select',required:true,options:[
@@ -39,7 +39,7 @@ export function CaMoDangKySauMoClient() {
         } })} />
       <ActionForm title="Hủy đăng ký" endpoint="/api/OpRegister/DeleteData" submitLabel="Hủy đăng ký"
         confirmText="Hủy đăng ký phẫu thuật này?"
-        fields={[{name:'keyValue',label:'Id đăng ký',required:true},{name:'arrangeId',label:'Id lịch',required:true}]}
+        fields={[{name:'keyValue',label:'Mã đăng ký',required:true},{name:'arrangeId',label:'Mã lịch',required:true}]}
         buildParams={(v) => ({ keyValue: v.keyValue, arrangeId: v.arrangeId })} />
     </>
   );

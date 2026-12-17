@@ -141,7 +141,7 @@ export function StockSearch() {
       <form onSubmit={onSubmit} className="flex flex-col gap-4 rounded-md border border-slate-200 bg-white p-4" role="search">
         <div className="grid gap-4 md:grid-cols-2">
           <label className="flex flex-col gap-1 text-sm font-medium text-slate-800">
-            Kho / nhà thuốc (yfbm)
+            Kho / nhà thuốc
             <select
               value={yfbm}
               onChange={(e) => setYfbm(e.target.value)}
@@ -303,7 +303,7 @@ export function StockSearch() {
               </dd>
             </div>
             <div>
-              <dt className="font-medium">Mã thuốc nội bộ (ypId)</dt>
+              <dt className="font-medium">Mã thuốc nội bộ</dt>
               <dd>{selected.ypId ?? '—'}</dd>
             </div>
           </dl>

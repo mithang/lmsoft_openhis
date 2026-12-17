@@ -32,7 +32,7 @@ export default async function TraCuuBenhNhanPage({
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Tra cứu bệnh nhân</h1>
       <p className="mt-1 text-sm text-slate-600">
-        Một ô tra cứu — số thẻ (kh), số khám bệnh (mzh) hoặc số nhập viện (zyh) — hiện hồ sơ đăng ký, số thứ tự chờ
+        Một ô tra cứu — số thẻ, số khám bệnh hoặc số nhập viện — hiện hồ sơ đăng ký, số thứ tự chờ
         khám, đơn hàng, nợ nội trú và kết quả xét nghiệm trong một màn hình. Dữ liệu thật từ Sett.API; phần nào không
         có bản ghi khớp thì hiển thị rỗng thật.
       </p>

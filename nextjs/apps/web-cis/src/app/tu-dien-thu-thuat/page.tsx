@@ -37,9 +37,9 @@ export default async function TuDienThuThuatPage() {
           testIdPrefix="tu-dien-thu-thuat"
           placeholder="Ví dụ: 27.2401, hoặc tên thủ thuật"
           columns={[
-            { key: 'SSDM', header: 'Mã thủ thuật (SSDM)' },
-            { key: 'SSMC', header: 'Tên thủ thuật (SSMC)' },
-            { key: 'SSJB', header: 'Cấp phẫu thuật (SSJB)' },
+            { key: 'SSDM', header: 'Mã thủ thuật' },
+            { key: 'SSMC', header: 'Tên thủ thuật' },
+            { key: 'SSJB', header: 'Cấp phẫu thuật' },
           ]}
         />
       </div>

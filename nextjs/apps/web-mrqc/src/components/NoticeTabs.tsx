@@ -44,10 +44,10 @@ const COLUMNS = [
 ];
 
 const DETAILS = [
-  { key: 'Title', label: 'Tiêu đề (Title)', field: 'Title' },
-  { key: 'Content', label: 'Nội dung (Content)', field: 'Content' },
+  { key: 'Title', label: 'Tiêu đề', field: 'Title' },
+  { key: 'Content', label: 'Nội dung', field: 'Content' },
   { key: 'SendFrom', label: 'Người gửi', field: 'SendFrom' },
-  { key: 'Recipient', label: 'Người nhận (Recipient)', field: 'Recipient' },
+  { key: 'Recipient', label: 'Người nhận', field: 'Recipient' },
   { key: 'RecipientType', label: 'Loại người nhận', field: 'RecipientType', map: RECIPIENT_TYPE_MAP },
   { key: 'NoticeStu', label: 'Trạng thái', field: 'NoticeStu', map: NOTICE_STU_MAP },
   { key: 'GroupYwlx', label: 'Nhóm nghiệp vụ', field: 'GroupYwlx', map: GROUP_YWLX_MAP },
