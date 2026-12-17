@@ -7,7 +7,7 @@ const read = (rel: string) => readFileSync(join(process.cwd(), rel), 'utf8');
 describe('dot-251 rà luồng Sett/CIS/PDS', () => {
   it('PDS phát thuốc ngoại trú định dạng ngày/tiền vi-VN, không ISO thô', () => {
     const client = read('src/components/OutpatientPharmacyClient.tsx');
-    expect(client).toContain("import { formatCellValue } from '@his-next/i18n'");
+    expect(client).toContain("import { formatCellValue, friendlyErrorMessage } from '@his-next/i18n'");
     expect(client).toContain("fmt(row, 'sfsj')");
     expect(client).toContain("fmt(row, 'je', 'zje')");
     expect(client).toContain("fmt(row, 'dj')");

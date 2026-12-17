@@ -72,7 +72,7 @@ describe('GET /api/qc/thong-bao/cho-xu-ly — tin chờ xử lý', () => {
     mockedWait.mockRejectedValue(new Error('Upstream 8016 timeout'));
     const res = await GET_WAIT(req('/api/qc/thong-bao/cho-xu-ly'));
     expect(res.status).toBe(502);
-    expect(((await res.json()) as { error: string }).error).toContain('timeout');
+    expect(((await res.json()) as { error: string }).error).toContain('Máy chủ phản hồi quá lâu');
   });
 
   it('demo 0 tin (WaitProc Data=null → []) → 200, data=[] count=0 (empty thật)', async () => {
@@ -108,7 +108,7 @@ describe('GET /api/qc/thong-bao/chua-doc — tin chưa đọc (badge sidebar đ�
     mockedUnread.mockRejectedValue(new Error('Upstream 8016 timeout'));
     const res = await GET_UNREAD(req('/api/qc/thong-bao/chua-doc'));
     expect(res.status).toBe(502);
-    expect(((await res.json()) as { error: string }).error).toContain('timeout');
+    expect(((await res.json()) as { error: string }).error).toContain('Máy chủ phản hồi quá lâu');
   });
 
   it('demo 0 tin (UnReadProc Data=[]) → 200, data=[] count=0 (empty thật, badge hiện 0)', async () => {
