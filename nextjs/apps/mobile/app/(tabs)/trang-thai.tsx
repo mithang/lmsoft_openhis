@@ -4,6 +4,7 @@
  * endpoint nào 401 thì ghi đúng thông điệp 401 + cách mở khóa.
  */
 import { ScrollView, Text } from '@gluestack-ui/themed';
+import { friendlyErrorMessage } from '@his-next/i18n';
 import { tokens } from '@his-next/design-tokens';
 import { AppButton } from '@his-next/ui-mobile';
 import { useQuery } from '@tanstack/react-query';
@@ -34,7 +35,7 @@ export default function ConnectionStatusScreen() {
       ) : query.isError ? (
         <ErrorState
           title="Không probe được"
-          description={query.error instanceof Error ? query.error.message : undefined}
+          description={query.error ? friendlyErrorMessage(query.error, 'Không tải được dữ liệu, vui lòng thử lại') : undefined}
           onRetry={() => void query.refetch()}
         />
       ) : (

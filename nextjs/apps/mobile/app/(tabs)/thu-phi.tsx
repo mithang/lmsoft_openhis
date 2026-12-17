@@ -10,6 +10,7 @@
  * xác thực khách — màn này chỉ sau đăng nhập nhân viên.
  */
 import { Box, FlatList, ScrollView, Text } from '@gluestack-ui/themed';
+import { friendlyErrorMessage } from '@his-next/i18n';
 import { tokens } from '@his-next/design-tokens';
 import { AppButton, AppTextInput } from '@his-next/ui-mobile';
 import { useQuery } from '@tanstack/react-query';
@@ -152,7 +153,7 @@ export default function OutpatientFeeLookupScreen() {
       ) : unpaidQuery.isError ? (
         <ErrorState
           title="Không kiểm tra được nợ phí"
-          description={unpaidQuery.error instanceof Error ? unpaidQuery.error.message : undefined}
+          description={unpaidQuery.error ? friendlyErrorMessage(unpaidQuery.error, 'Không tải được dữ liệu, vui lòng thử lại') : undefined}
           onRetry={() => void unpaidQuery.refetch()}
         />
       ) : unpaidQuery.data.length === 0 ? (
@@ -237,7 +238,7 @@ export default function OutpatientFeeLookupScreen() {
       ) : itemsQuery.isError ? (
         <ErrorState
           title="Không tải được chi tiết đơn"
-          description={itemsQuery.error instanceof Error ? itemsQuery.error.message : undefined}
+          description={itemsQuery.error ? friendlyErrorMessage(itemsQuery.error, 'Không tải được dữ liệu, vui lòng thử lại') : undefined}
           onRetry={() => void itemsQuery.refetch()}
         />
       ) : itemsQuery.data.length === 0 ? (

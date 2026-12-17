@@ -21,6 +21,7 @@
  * xác thực khách — màn này chỉ sau đăng nhập nhân viên.
  */
 import { Box, FlatList, Pressable, ScrollView, Text } from '@gluestack-ui/themed';
+import { friendlyErrorMessage } from '@his-next/i18n';
 import { tokens } from '@his-next/design-tokens';
 import { AppButton, AppTextInput } from '@his-next/ui-mobile';
 import { useQuery } from '@tanstack/react-query';
@@ -262,7 +263,7 @@ export default function InHosSummaryScreen() {
       ) : summaryQuery.isError ? (
         <ErrorState
           title="Không tải được tóm tắt đợt nằm viện"
-          description={summaryQuery.error instanceof Error ? summaryQuery.error.message : undefined}
+          description={summaryQuery.error ? friendlyErrorMessage(summaryQuery.error, 'Không tải được dữ liệu, vui lòng thử lại') : undefined}
           onRetry={() => void summaryQuery.refetch()}
         />
       ) : summaryQuery.data.length === 0 ? (
@@ -299,7 +300,7 @@ export default function InHosSummaryScreen() {
       ) : dischargedQuery.isError ? (
         <ErrorState
           title="Không tải được danh sách bệnh nhân đang nằm"
-          description={dischargedQuery.error instanceof Error ? dischargedQuery.error.message : undefined}
+          description={dischargedQuery.error ? friendlyErrorMessage(dischargedQuery.error, 'Không tải được dữ liệu, vui lòng thử lại') : undefined}
           onRetry={() => void dischargedQuery.refetch()}
         />
       ) : inpatients.length === 0 ? (
@@ -337,7 +338,7 @@ export default function InHosSummaryScreen() {
       ) : dischargedQuery.isError ? (
         <ErrorState
           title="Không tải được danh sách ra viện"
-          description={dischargedQuery.error instanceof Error ? dischargedQuery.error.message : undefined}
+          description={dischargedQuery.error ? friendlyErrorMessage(dischargedQuery.error, 'Không tải được dữ liệu, vui lòng thử lại') : undefined}
           onRetry={() => void dischargedQuery.refetch()}
         />
       ) : discharged.length === 0 ? (
@@ -360,7 +361,7 @@ export default function InHosSummaryScreen() {
       )}
 
       <Text fontSize="$lg" fontWeight="$bold" marginTop="$4" marginBottom="$2">
-        Giới hạn thật (dot-80)
+        Giới hạn thật
       </Text>
       <Box testID="in-hos-limits" marginBottom="$2">
         <Text color={tokens.colors.text.secondary} marginBottom="$1">
