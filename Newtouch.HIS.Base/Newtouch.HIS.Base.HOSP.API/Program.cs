@@ -11,6 +11,10 @@ using NewtouchHIS.Lib.Framework.Filter;
 using NewtouchHIS.Lib.Services.HttpService;
 
 var builder = WebApplication.CreateBuilder(args);
+// dot-246: helper tĩnh (SitePdsAPIHelper) đọc SitePdsAPIHost qua
+// ConfigurationHelper như Base Web; thiếu dòng này helper rơi về
+// localhost:20138 và luồng ủy quyền khoa dược Connection refused.
+Newtouch.Tools.ConfigurationHelper.Configuration = builder.Configuration;
 
 // --- Việt Nam hóa: culture mặc định vi-VN -------------------------------------
 // Đặt DefaultThreadCurrentCulture/UICulture = vi-VN để:
