@@ -216,12 +216,13 @@ namespace Newtouch.Infrastructure
             // thì resp.data.Token ném NRE lên caller).
             var resp = PostRaw<APIRequestHelper.DefaultResponse<GetTokenResponse>>("api/Auth/GetTokenbyProxy", req);
 
-            // dot-247: PDS.API trả code số 10000 (enum ResponseResultCode),
-            // shim khai code string nên deserialize thành "10000", không
-            // bao giờ bằng SUCCESS "success" của shim — trước đây mint
-            // thành công cũng bị coi là thất bại. Nhận cả hai dạng.
-            var ok = resp != null && (resp.code == "10000"
-                || string.Equals(resp.code, APIRequestHelper.ResponseResultCode.SUCCESS, StringComparison.OrdinalIgnoreCase));
+            // dot-247/dot-249: PDS.API trả code số 10000 (enum
+            // ResponseResultCode), shim khai code string nên deserialize
+            // thành "10000"; const SUCCESS của shim nay cũng là "10000"
+            // (trước là "success" không bao giờ khớp, mint thành công
+            // cũng bị coi là thất bại).
+            var ok = resp != null
+                && string.Equals(resp.code, APIRequestHelper.ResponseResultCode.SUCCESS, StringComparison.OrdinalIgnoreCase);
             return ok && resp.data != null ? resp.data.Token : null;
         }
 

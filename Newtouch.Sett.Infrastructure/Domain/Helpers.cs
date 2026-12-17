@@ -26,12 +26,12 @@ namespace Newtouch.Sett.Domain
 
     public static class APIRequestHelper
     {
-        // SUCCESS value is a stub-phase placeholder: the original lives in the
-        // binary-only Newtouch.Common.Web assembly (his-dll-common) and the
-        // stub helpers below never return a non-null response, so the value has
-        // no runtime effect in phase 1. Confirm against the real CIS/PDS
-        // contract at merge time.
-        public static class ResponseResultCode { public const string SUCCESS = "200"; }
+        // dot-249: SUCCESS khớp envelope CIS/PDS.API thật (code số họ
+        // Lib.Base SUCCESS=10000, shim khai code string). Trước đây
+        // placeholder "200" của giai đoạn stub — stub helper bên dưới
+        // vẫn trả null nên chưa có hiệu ứng runtime, nhưng caller
+        // Sett.Web so code != SUCCESS sẽ sai ngay khi helper thật nối.
+        public static class ResponseResultCode { public const string SUCCESS = "10000"; }
         public class DefaultResponse { public string code { get; set; } public string sub_code { get; set; } }
     }
 
