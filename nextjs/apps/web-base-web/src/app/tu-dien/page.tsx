@@ -3,7 +3,6 @@ import { BaseCrudClient } from '@/components/BaseCrudClient';
 import { Shell } from '@/components/Shell';
 import { requireOperator } from '@/lib/require-operator';
 import {
-  SYS_ITEMS_BFF,
   SYS_ITEMS_HREF,
   SYS_ITEMS_SOURCE,
 } from '@/lib/tu-dien';
