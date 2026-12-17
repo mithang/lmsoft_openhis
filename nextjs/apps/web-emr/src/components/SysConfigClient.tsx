@@ -99,7 +99,7 @@ export function SysConfigClient() {
                 {rows.length === 0 ? (
                   <tr>
                     <td className="px-3 py-4 text-slate-500" colSpan={6}>
-                      Không có dòng cấu hình nào khớp (dữ liệu thật từ API gốc SysConfigList).
+                      Không có dòng cấu hình nào khớp (dữ liệu thật từ API gốc).
                     </td>
                   </tr>
                 ) : null}
@@ -111,7 +111,7 @@ export function SysConfigClient() {
       <section className="mt-4 rounded-md border border-slate-200 bg-white p-3">
         <h2 className="font-semibold">Cập nhật giá trị cấu hình</h2>
         <p className="mt-1 text-sm text-slate-600">
-          Chỉ sửa Value của dòng đã có (theo Mã, đúng tổ chức); đảo ngược bằng cách ghi lại giá trị
+          Chỉ sửa giá trị của dòng đã có (theo Mã, đúng tổ chức); đảo ngược bằng cách ghi lại giá trị
           cũ. Mã không tồn tại sẽ báo lỗi rõ, không tạo dòng mới. Bấm 1 dòng ở bảng để điền sẵn.
         </p>
         <form
@@ -140,11 +140,11 @@ export function SysConfigClient() {
           }}
         >
           <label className="text-sm font-medium text-slate-800">
-            Mã cấu hình (Code)
+            Mã cấu hình
             <input className={inputCls} value={code} onChange={(e) => setCode(e.target.value)} required />
           </label>
           <label className="text-sm font-medium text-slate-800">
-            Giá trị mới (Value)
+            Giá trị mới
             <input className={inputCls} value={value} onChange={(e) => setValue(e.target.value)} required />
           </label>
           <div className="flex items-end">
