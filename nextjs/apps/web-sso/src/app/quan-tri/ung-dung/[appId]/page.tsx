@@ -39,7 +39,7 @@ export default async function AppDetailPage({ params }: { params: Promise<{ appI
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <p className="text-sm text-slate-600">
-        <Link href="/quan-tri/ung-dung" className="text-teal-700 underline hover:text-teal-900">
+        <Link prefetch={false} href="/quan-tri/ung-dung" className="text-teal-700 underline hover:text-teal-900">
           ← Ứng dụng đã đăng ký
         </Link>
       </p>

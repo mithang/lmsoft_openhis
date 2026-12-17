@@ -21,10 +21,10 @@ export default async function PrivacyPage() {
         Từ đây mở cổng ứng dụng hoặc bàn làm việc.
       </p>
       <div className="mt-6 flex flex-wrap gap-2">
-        <Link href="/" className="inline-flex min-h-[44px] items-center justify-center rounded-md bg-teal-700 px-4 py-2 text-sm font-medium text-white hover:bg-teal-800">
+        <Link prefetch={false} href="/" className="inline-flex min-h-[44px] items-center justify-center rounded-md bg-teal-700 px-4 py-2 text-sm font-medium text-white hover:bg-teal-800">
           Cổng ứng dụng
         </Link>
-        <Link href="/workspace" className="inline-flex min-h-[44px] items-center justify-center rounded-md border border-slate-300 px-4 py-2 text-sm font-medium text-slate-800 hover:bg-slate-100">
+        <Link prefetch={false} href="/workspace" className="inline-flex min-h-[44px] items-center justify-center rounded-md border border-slate-300 px-4 py-2 text-sm font-medium text-slate-800 hover:bg-slate-100">
           Bàn làm việc (đang chờ API)
         </Link>
       </div>

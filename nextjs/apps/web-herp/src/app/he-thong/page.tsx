@@ -38,7 +38,7 @@ export default async function HeThongPage() {
           <li key={s.orig} className="rounded-md border border-slate-200 bg-white p-4">
             <p className="font-semibold text-slate-900">
               {s.href ? (
-                <Link href={s.href} className="text-teal-700 underline">{s.name}</Link>
+                <Link prefetch={false} href={s.href} className="text-teal-700 underline">{s.name}</Link>
               ) : (
                 s.name
               )}
@@ -50,7 +50,7 @@ export default async function HeThongPage() {
         ))}
       </ul>
       <p className="mt-4 text-sm text-slate-600">
-        Người dùng hệ thống: <Link className="text-teal-700 underline" href="/nguoi-dung">xem danh bạ người dùng</Link> (dữ liệu thật qua BaseAPI GetSysUserPage — dot-111 #120).
+        Người dùng hệ thống: <Link prefetch={false} className="text-teal-700 underline" href="/nguoi-dung">xem danh bạ người dùng</Link> (dữ liệu thật qua BaseAPI GetSysUserPage — dot-111 #120).
       </p>
     </Shell>
   );

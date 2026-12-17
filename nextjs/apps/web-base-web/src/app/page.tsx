@@ -135,7 +135,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
               <ul className="mt-2 flex flex-col gap-1">
                 {g.items.map((it) => (
                   <li key={it.href}>
-                    <Link href={it.href} className="text-sm text-teal-800 underline hover:text-teal-900">
+                    <Link prefetch={false} href={it.href} className="text-sm text-teal-800 underline hover:text-teal-900">
                       {it.label}
                     </Link>
                   </li>
@@ -145,11 +145,11 @@ export default async function DashboardPage({ searchParams }: PageProps) {
           ))}
         </div>
         <p className="mt-3 text-sm text-slate-600">
-          Ngoài menu tĩnh còn 5 route có trong code: <Link href="/ung-dung" className="text-teal-800 underline">Ứng dụng hệ thống</Link>,{' '}
-          <Link href="/cau-hinh-toan-cuc" className="text-teal-800 underline">Cấu hình toàn cục</Link>,{' '}
-          <Link href="/phuc-hoi/phan-loai-phi" className="text-teal-800 underline">Phân loại phí phục hồi</Link>,{' '}
-          <Link href="/phuc-hoi/khoan-thu" className="text-teal-800 underline">Khoản thu phục hồi</Link> và{' '}
-          <Link href="/gioi-thieu" className="text-teal-800 underline">Giới thiệu nền tảng</Link>.
+          Ngoài menu tĩnh còn 5 route có trong code: <Link prefetch={false} href="/ung-dung" className="text-teal-800 underline">Ứng dụng hệ thống</Link>,{' '}
+          <Link prefetch={false} href="/cau-hinh-toan-cuc" className="text-teal-800 underline">Cấu hình toàn cục</Link>,{' '}
+          <Link prefetch={false} href="/phuc-hoi/phan-loai-phi" className="text-teal-800 underline">Phân loại phí phục hồi</Link>,{' '}
+          <Link prefetch={false} href="/phuc-hoi/khoan-thu" className="text-teal-800 underline">Khoản thu phục hồi</Link> và{' '}
+          <Link prefetch={false} href="/gioi-thieu" className="text-teal-800 underline">Giới thiệu nền tảng</Link>.
         </p>
       </section>
 
@@ -227,7 +227,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
               {page > 1 ? (
                 <>
                   {' '}
-                  <Link href={`/?q=${encodeURIComponent(q)}&page=${page - 1}`} className="text-teal-800 underline">
+                  <Link prefetch={false} href={`/?q=${encodeURIComponent(q)}&page=${page - 1}`} className="text-teal-800 underline">
                     Trang trước
                   </Link>
                 </>
@@ -235,7 +235,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
               {page < totalPages ? (
                 <>
                   {' '}
-                  <Link href={`/?q=${encodeURIComponent(q)}&page=${page + 1}`} className="text-teal-800 underline">
+                  <Link prefetch={false} href={`/?q=${encodeURIComponent(q)}&page=${page + 1}`} className="text-teal-800 underline">
                     Trang sau
                   </Link>
                 </>

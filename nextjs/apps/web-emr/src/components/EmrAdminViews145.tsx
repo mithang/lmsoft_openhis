@@ -43,7 +43,7 @@ export function StructureView() {
           onClick={() => setEditing({ entity: {}, keyValue: '', detail: false })}>
           Thêm yếu tố cấu trúc
         </button>
-        <Link className={`${ghostCls} inline-flex items-center`} href="/benh-an/cau-truc/them">
+        <Link prefetch={false} className={`${ghostCls} inline-flex items-center`} href="/benh-an/cau-truc/them">
           Trang thêm cấu trúc
         </Link>
       </div>
@@ -150,7 +150,7 @@ export function StructureAddView() {
       />
       <Notice msg={msg} />
       <p className="mt-3 text-sm">
-        <Link className="text-blue-700 underline" href="/benh-an/cau-truc">Về cây cấu trúc bệnh án</Link>
+        <Link prefetch={false} className="text-blue-700 underline" href="/benh-an/cau-truc">Về cây cấu trúc bệnh án</Link>
       </p>
     </>
   );

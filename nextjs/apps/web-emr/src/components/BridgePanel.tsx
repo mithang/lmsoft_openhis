@@ -15,7 +15,7 @@ export function BridgePanel({ route }: { route: string }) {
       <p>{bridge.note}</p>
       <div className="mt-2 flex flex-wrap gap-2">
         {bridge.targets.map((target) => (
-          <Link
+          <Link prefetch={false}
             key={target.href}
             href={target.href}
             className="inline-flex min-h-[44px] items-center rounded-md bg-teal-700 px-3 py-1.5 font-medium text-white hover:bg-teal-800"

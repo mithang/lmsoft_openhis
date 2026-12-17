@@ -290,7 +290,7 @@ export function MedicineSearch() {
                       <td className="whitespace-nowrap px-4 py-3 text-slate-700">{cell(row.jx)}</td>
                       <td className="break-words px-4 py-3 text-slate-700">{cell(row.ycmc)}</td>
                       <td className="whitespace-nowrap px-4 py-3 text-right">
-                        <Link
+                        <Link prefetch={false}
                           href={`/du-lieu-co-ban/danh-muc-thuoc/${encodeURIComponent(String(row.ypCode ?? ''))}`}
                           className="font-medium text-teal-700 hover:underline"
                           data-testid="medicine-search-detail-link"

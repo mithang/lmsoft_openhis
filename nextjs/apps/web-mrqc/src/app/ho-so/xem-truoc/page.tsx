@@ -34,7 +34,7 @@ export default async function PreviewPage({ searchParams }: { searchParams: Prom
         &quot;181437入院记录&quot;) — hiển thị đúng như API trả.
       </p>
       <p className="mt-2 text-sm">
-        <Link href={XEM_TRUOC_TREE_HREF} className="font-medium text-teal-700 underline">
+        <Link prefetch={false} href={XEM_TRUOC_TREE_HREF} className="font-medium text-teal-700 underline">
           Mở trang Cây bệnh án bệnh nhân trung tâm
         </Link>{' '}
         <span className="text-slate-600">(cùng dữ liệu, trang chính của cây bệnh án)</span>

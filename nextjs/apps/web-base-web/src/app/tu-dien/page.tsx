@@ -42,7 +42,7 @@ export default async function Page() {
           Danh sách 72 loại từ điển / 388 mục con (Sys_ItemsDetail, zt=1) qua {SYS_ITEMS_SOURCE}, BFF{' '}
           <code>{SYS_ITEMS_BFF}</code> — tìm kiếm theo loại, đếm số mục và liệt kê các mục trong từng loại.
         </p>
-        <Link
+        <Link prefetch={false}
           href={SYS_ITEMS_HREF}
           className="mt-3 inline-flex min-h-[44px] items-center rounded-md bg-teal-700 px-4 py-2 text-sm font-medium text-white hover:bg-teal-800"
         >

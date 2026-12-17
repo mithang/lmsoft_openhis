@@ -151,7 +151,7 @@ export function AppsClient({ apps }: { apps: RegApp[] }) {
           <div className="flex flex-wrap items-start justify-between gap-2">
             <h2 className="text-lg font-semibold text-slate-900">{selected.appName || '(chưa đặt tên)'}</h2>
             <div className="flex flex-wrap items-center gap-2">
-              <Link
+              <Link prefetch={false}
                 href={`/quan-tri/ung-dung/${encodeURIComponent(selected.appId)}`}
                 data-testid={`app-detail-page-link-${selected.appId}`}
                 className="inline-flex min-h-[44px] items-center justify-center rounded-md border border-teal-700 bg-teal-700 px-3 text-sm font-medium text-white hover:bg-teal-800"

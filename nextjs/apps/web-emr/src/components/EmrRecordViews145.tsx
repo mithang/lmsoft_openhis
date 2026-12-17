@@ -50,9 +50,9 @@ export function RecordTreePanel({ zyh }: { zyh: string }) {
         actions={(r) =>
           isDoc(r) ? (
             <>
-              <Link className="text-blue-700 underline" href={`/ghi-chep/soan-thao?${treeDocParams(zyh, r)}`}>Soạn</Link>
-              <Link className="text-blue-700 underline" href={`/ghi-chep/xem-truoc?${treeDocParams(zyh, r)}`}>Xem</Link>
-              <Link className="text-blue-700 underline" href={`/ghi-chep/in?${treeDocParams(zyh, r)}`}>In</Link>
+              <Link prefetch={false} className="text-blue-700 underline" href={`/ghi-chep/soan-thao?${treeDocParams(zyh, r)}`}>Soạn</Link>
+              <Link prefetch={false} className="text-blue-700 underline" href={`/ghi-chep/xem-truoc?${treeDocParams(zyh, r)}`}>Xem</Link>
+              <Link prefetch={false} className="text-blue-700 underline" href={`/ghi-chep/in?${treeDocParams(zyh, r)}`}>In</Link>
             </>
           ) : (
             <span className="text-slate-400">Nhóm</span>
@@ -60,9 +60,9 @@ export function RecordTreePanel({ zyh }: { zyh: string }) {
         }
       />
       <p className="mt-3 flex flex-wrap gap-3 text-sm">
-        <Link className="text-blue-700 underline" href={`/ghi-chep/soan-thao?zyh=${encodeURIComponent(zyh)}`}>Soạn văn bản mới</Link>
-        <Link className="text-blue-700 underline" href={`/ghi-chep/gop?zyh=${encodeURIComponent(zyh)}`}>Gộp văn bản</Link>
-        <Link className="text-blue-700 underline" href={`/ghi-chep/y-lenh?zyh=${encodeURIComponent(zyh)}`}>Y lệnh</Link>
+        <Link prefetch={false} className="text-blue-700 underline" href={`/ghi-chep/soan-thao?zyh=${encodeURIComponent(zyh)}`}>Soạn văn bản mới</Link>
+        <Link prefetch={false} className="text-blue-700 underline" href={`/ghi-chep/gop?zyh=${encodeURIComponent(zyh)}`}>Gộp văn bản</Link>
+        <Link prefetch={false} className="text-blue-700 underline" href={`/ghi-chep/y-lenh?zyh=${encodeURIComponent(zyh)}`}>Y lệnh</Link>
       </p>
     </section>
   );
@@ -340,7 +340,7 @@ export function PreviewView({ initial, printMode }: { initial: Record<string, st
       </form>
       {!url && (
         <p className="mt-4 rounded bg-amber-50 p-3 text-sm text-amber-800">
-          Chọn văn bản từ <Link className="underline" href="/ghi-chep">ghi chép lâm sàng</Link> hoặc nhập blid để xem nội dung thật.
+          Chọn văn bản từ <Link prefetch={false} className="underline" href="/ghi-chep">ghi chép lâm sàng</Link> hoặc nhập blid để xem nội dung thật.
         </p>
       )}
       <State loading={loading} res={res} hasData={!!html}
@@ -635,7 +635,7 @@ export function SurgeryView({ initialZyh, editMode }: { initialZyh: string; edit
         <>
           <DataTable rows={rows} preferred={['ssmc', 'ssdm', 'ssrq', 'ssys', 'mzfs', 'ssjb']} maxCols={10} />
           <p className="mt-3 text-sm">
-            <Link className="text-blue-700 underline" href={`/benh-an/phau-thuat/soan?zyh=${encodeURIComponent(applied.zyh)}`}>
+            <Link prefetch={false} className="text-blue-700 underline" href={`/benh-an/phau-thuat/soan?zyh=${encodeURIComponent(applied.zyh)}`}>
               Soạn/sửa phẫu thuật trang bìa
             </Link>
           </p>

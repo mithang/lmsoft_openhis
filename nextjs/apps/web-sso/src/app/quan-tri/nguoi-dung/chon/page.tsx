@@ -20,7 +20,7 @@ export default async function UserSelectorPage() {
         thông báo, chọn bác sĩ. Dữ liệu thật qua domain service gốc.
       </p>
       <p className="mt-2 text-sm">
-        <Link href="/quan-tri/nguoi-dung" className="font-medium text-teal-700 hover:underline">
+        <Link prefetch={false} href="/quan-tri/nguoi-dung" className="font-medium text-teal-700 hover:underline">
           Mở danh sách người dùng hệ thống →
         </Link>
       </p>

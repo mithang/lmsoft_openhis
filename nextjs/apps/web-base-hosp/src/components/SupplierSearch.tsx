@@ -154,7 +154,7 @@ export function SupplierSearch() {
                       <td className="whitespace-nowrap px-4 py-3 text-slate-700">{cell(row.py)}</td>
                       <td className="whitespace-nowrap px-4 py-3 text-slate-700">Đang hoạt động</td>
                       <td className="whitespace-nowrap px-4 py-3 text-right">
-                        <Link
+                        <Link prefetch={false}
                           href={`/du-lieu-co-ban/nha-cung-cap-thuoc/${encodeURIComponent(String(row.gysCode ?? ''))}`}
                           className="font-medium text-teal-700 hover:underline"
                           data-testid="supplier-search-detail-link"

@@ -126,7 +126,7 @@ export function SupplierDetail({ gysCode }: { gysCode: string }) {
         </>
       )}
       <p>
-        <Link href="/du-lieu-co-ban/nha-cung-cap-thuoc" className="text-sm font-medium text-teal-700 hover:underline">
+        <Link prefetch={false} href="/du-lieu-co-ban/nha-cung-cap-thuoc" className="text-sm font-medium text-teal-700 hover:underline">
           ← Quay lại danh sách nhà cung cấp
         </Link>
       </p>
