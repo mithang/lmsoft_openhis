@@ -175,7 +175,7 @@ export function ChargeFeeBrowse() {
               {
                 name: 'keyword',
                 label: 'Tìm theo tên / mã hạng mục (keyword)',
-                placeholder: 'VD: 20240613, 门诊手册...',
+                placeholder: 'VD: 20240613, So kham ngoai tru...',
               },
             ]}
             columns={[

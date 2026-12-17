@@ -25,7 +25,7 @@ export default async function DoctorAdvicePage({ searchParams }: { searchParams:
       <p className="mt-1 text-sm text-amber-800">
         Lưu ý dữ liệu gốc: loại y lệnh hiển thị &quot;Dài h?n&quot; là mojibake từ API (ký tự
         &quot;ạ&quot; đã bị thay bằng &quot;?&quot; ngay trong JSON trả về), tên thuốc còn tiếng Trung
-        gốc (vd. 藿香正气软胶囊) — hiển thị đúng như API trả, không tự dịch.
+        gốc — hiển thị đúng như API trả, không tự dịch.
       </p>
       <ManageBrowse
         apiPath="/api/qc/y-lenh"

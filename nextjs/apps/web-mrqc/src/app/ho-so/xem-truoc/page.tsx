@@ -30,8 +30,7 @@ export default async function PreviewPage({ searchParams }: { searchParams: Prom
       <h1 className="text-2xl font-bold text-slate-900">Xem trước hồ sơ</h1>
       <p className="mt-1 text-sm text-slate-600">
         {XEM_TRUOC_LIMIT_NOTE} Dữ liệu thật từ WebAPI.Manage (cổng 8016) qua app-token AuthCenter — tổ
-        chức demo, chỉ đọc, không ghi. Tên văn bản là dữ liệu gốc, còn tiếng Trung (vd.
-        &quot;181437入院记录&quot;) — hiển thị đúng như API trả.
+        chức demo, chỉ đọc, không ghi. Tên văn bản là dữ liệu gốc, có thể còn tiếng Trung — hiển thị đúng như API trả.
       </p>
       <p className="mt-2 text-sm">
         <Link prefetch={false} href={XEM_TRUOC_TREE_HREF} className="font-medium text-teal-700 underline">

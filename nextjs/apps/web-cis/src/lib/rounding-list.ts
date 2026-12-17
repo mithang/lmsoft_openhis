@@ -119,6 +119,6 @@ export const ROUNDING_LIMITS: string[] = [
   'Demo chỉ có 1 bệnh nhân nội trú và đã ra viện (zybz=3) — lọc "Đang nằm" rỗng thật trên demo, không phải lỗi; không bịa bệnh nhân đang nằm.',
   'Không có sinh hiệu / lab / xét nghiệm trong danh sách — cột "việc cần làm" chỉ có số y lệnh dài hạn + link, không hiện sinh hiệu/lab giả.',
   'Cột "Giường" hiện đúng mã khu/buồng thô (cw) từ Sett.API — không phải số giường thật (vd 0537, xem tab Nội trú ở trang Hồ sơ 360°); không tự suy số giường từ mã cw.',
-  'Tên bệnh nhân demo còn tiếng Trung (阿炳) — hiển thị thô, chưa dịch.',
+  'Tên bệnh nhân demo đã dịch thành A Binh và hiển thị thống nhất với Sett/PDS.',
   '15 action còn lại của InpatientListController gốc (phí nội trú, hoàn phí, trả thuốc, in ấn…) vẫn chặn — trang này chỉ làm phần danh sách.',
 ];
