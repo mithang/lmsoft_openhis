@@ -16,8 +16,7 @@ export default async function VatLyTriLieuPage() {
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Vật lý trị liệu / Phục hồi chức năng</h1>
       <p className="mt-1 text-sm text-slate-600">
-        Khoa thực hiện phục hồi chức năng — dữ liệu thật từ method gốc
-        RehabController.GetSfxmZxksSelectJson. Controller gốc chỉ có tra cứu khoa
+        Khoa thực hiện phục hồi chức năng — dữ liệu thật từ hệ thống gốc. Hệ thống gốc chỉ có tra cứu khoa
         thực hiện, không có đăng ký buổi trị liệu.
       </p>
       <CisWorkspace slug="vat-ly-tri-lieu" />

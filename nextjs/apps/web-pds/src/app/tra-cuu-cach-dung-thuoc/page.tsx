@@ -29,7 +29,7 @@ export default async function TraCuuCachDungThuocPage() {
       </p>
       <p className="mt-1 text-sm text-slate-600">
         Dược sĩ gõ tên cách dùng (ví dụ “Sac truoc”) để xem cách dùng và dạng bào chế đi kèm, rồi bấm
-        “Chép mã” để chép mã <code>yfCode</code> vào ô nhập — chỉ chép trên máy này, không ghi vào cơ
+        “Chép mã” để chép mã cách dùng vào ô nhập — chỉ chép trên máy này, không ghi vào cơ
         sở dữ liệu. Màn hình phát thuốc ngoại trú / nội trú vẫn bị chặn như cũ (xem trang phát thuốc).
       </p>
       <div className="mt-4">

@@ -11,17 +11,17 @@ describe('blocked.ts — trạng thái chặn tích hợp Base Web', () => {
     }
   });
 
-  it('nhãn BLOCKED-JWT nêu rõ kiểm tra JWT dịch vụ/AuthCenter', () => {
+  it('nhãn BLOCKED-JWT nêu rõ kiểm tra mã truy cập dịch vụ', () => {
     expect(blockKindLabel('BLOCKED-JWT')).toContain('Chưa kết nối được');
     expect(blockKindLabel('BLOCKED-JWT')).not.toContain('BLOCKED-JWT');
-    expect(blockKindLabel('BLOCKED-JWT')).toContain('JWT dịch vụ/AuthCenter');
+    expect(blockKindLabel('BLOCKED-JWT')).toContain('mã truy cập dịch vụ');
     expect(blockKindLabel('BLOCKED-NO-API')).not.toContain('BLOCKED-NO-API');
     expect(blockKindLabel('HARD-BAN')).toContain('Không hỗ trợ');
   });
 
-  it('giải thích BLOCKED-JWT nói rõ JWT dịch vụ His.NextJS đã nối dot-160', () => {
-    expect(blockKindExplainer('BLOCKED-JWT')).toContain('JWT dịch vụ His.NextJS');
-    expect(blockKindExplainer('BLOCKED-NO-API')).toContain('không ghi/đọc trực tiếp DB');
+  it('giải thích BLOCKED-JWT nói rõ mã truy cập dịch vụ đã nối dot-160', () => {
+    expect(blockKindExplainer('BLOCKED-JWT')).toContain('mã truy cập dịch vụ');
+    expect(blockKindExplainer('BLOCKED-NO-API')).toContain('không ghi/đọc trực tiếp cơ sở dữ liệu');
   });
 
   it('findBlocked tìm đúng integration Base Web chính', () => {
@@ -42,15 +42,15 @@ describe('blocked.ts — trạng thái chặn tích hợp Base Web', () => {
   });
 
   it('nhận phiên SSO ghi rõ Base Web CÓ action UALogin (khác SSO)', () => {
-    expect(findBlocked('sso-adopt')?.unlock).toContain('UALogin');
-    expect(findBlocked('sso-adopt')?.unlock).toContain('UALogin adopt đã chạy thật 11/11');
+    expect(findBlocked('sso-adopt')?.unlock).toContain('Đăng nhập một lần');
+    expect(findBlocked('sso-adopt')?.unlock).toContain('Đăng nhập một lần đã chạy thật 11/11');
   });
 
   it('sinh giá trị duy nhất là HARD-BAN vì ghi DB Sett', () => {
-    expect(findBlocked('unique-value')?.unlock).toContain('GHI vào DB Sett');
+    expect(findBlocked('unique-value')?.unlock).toContain('GHI vào cơ sở dữ liệu Sett');
   });
 
   it('menu tĩnh được ghi rõ trong integration menu', () => {
-    expect(findBlocked('menu')?.unlock).toContain('menu TĨNH');
+    expect(findBlocked('menu')?.unlock).toContain('menu cố định');
   });
 });

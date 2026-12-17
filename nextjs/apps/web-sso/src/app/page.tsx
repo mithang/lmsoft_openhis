@@ -42,17 +42,17 @@ const OR_NEXT_URL = nextUrl('NEXT_PUBLIC_OR_NEXT_URL', 'http://127.0.0.1:3531');
 const BASE_HOSP_NEXT_URL = nextUrl('NEXT_PUBLIC_BASE_HOSP_NEXT_URL', 'http://127.0.0.1:3533');
 const BASE_WEB_NEXT_URL = nextUrl('NEXT_PUBLIC_BASE_WEB_NEXT_URL', 'http://127.0.0.1:3538');
 const PORTALS: { appId: string; name: string; desc: string; dotnetUrl: string; nextUrl?: string }[] = [
-  { appId: 'His.SSO', name: 'SSO — Cổng đăng nhập tập trung', desc: 'Chính cổng này (bản Next.js, song song bản gốc).', dotnetUrl: 'http://127.0.0.1:5208/Login/Index', nextUrl: `${SSO_NEXT_URL}/login` },
-  { appId: 'MRQC', name: 'MRQC — Kiểm soát chất lượng hồ sơ', desc: 'Cổng kiểm soát chất lượng hồ sơ bản Next.js.', dotnetUrl: 'http://127.0.0.1:5220/Login/Index', nextUrl: `${MRQC_NEXT_URL}/login` },
-  { appId: 'SETT', name: 'Sett — Kế toán viện phí', desc: 'Cổng kế toán viện phí bản Next.js.', dotnetUrl: 'http://127.0.0.1:5221/Login/Index', nextUrl: `${SETT_NEXT_URL}/login` },
-  { appId: 'CIS', name: 'CIS — Lâm sàng ngoại trú', desc: 'Cổng lâm sàng ngoại trú bản Next.js.', dotnetUrl: 'http://127.0.0.1:5234/Login/Index', nextUrl: `${CIS_NEXT_URL}/login` },
-  { appId: 'PDS', name: 'PDS — Dược', desc: 'Cổng dược bản Next.js.', dotnetUrl: 'http://127.0.0.1:5237/Login/Index', nextUrl: `${PDS_NEXT_URL}/login` },
-  { appId: 'HERP', name: 'Herp — Vật tư / Kho', desc: 'Cổng vật tư/kho bản Next.js.', dotnetUrl: 'http://127.0.0.1:5236/Login/Index', nextUrl: `${HERP_NEXT_URL}/login` },
-  { appId: 'EMR', name: 'EMR — Bệnh án điện tử', desc: 'Cổng bệnh án điện tử bản Next.js.', dotnetUrl: 'http://127.0.0.1:5235/Login/Index', nextUrl: `${EMR_NEXT_URL}/login` },
-  { appId: 'MR', name: 'MRMS — Quản lý hồ sơ', desc: 'Cổng quản lý hồ sơ bản Next.js.', dotnetUrl: 'http://127.0.0.1:5232/Login/Index', nextUrl: `${MRMS_NEXT_URL}/login` },
-  { appId: 'OR', name: 'OR — Phòng mổ', desc: 'Cổng phòng mổ bản Next.js.', dotnetUrl: 'http://127.0.0.1:5231/Login/Index', nextUrl: `${OR_NEXT_URL}/login` },
-  { appId: 'HOSP', name: 'Base HOSP — Quản trị nền tảng', desc: 'Cổng quản trị nền tảng bản Next.js.', dotnetUrl: 'http://127.0.0.1:5233/Login/Index', nextUrl: `${BASE_HOSP_NEXT_URL}/login` },
-  { appId: 'BASE', name: 'Base Web — Quản trị cơ sở', desc: 'Cổng quản trị cơ sở bản Next.js.', dotnetUrl: 'http://127.0.0.1:5238/Login/Index', nextUrl: `${BASE_WEB_NEXT_URL}/login` },
+  { appId: 'His.SSO', name: 'SSO — Cổng đăng nhập tập trung', desc: 'Chính cổng này (bản cổng mới, song song bản gốc).', dotnetUrl: 'http://127.0.0.1:5208/Login/Index', nextUrl: `${SSO_NEXT_URL}/login` },
+  { appId: 'MRQC', name: 'MRQC — Kiểm soát chất lượng hồ sơ', desc: 'Cổng kiểm soát chất lượng hồ sơ bản cổng mới.', dotnetUrl: 'http://127.0.0.1:5220/Login/Index', nextUrl: `${MRQC_NEXT_URL}/login` },
+  { appId: 'SETT', name: 'Sett — Kế toán viện phí', desc: 'Cổng kế toán viện phí bản cổng mới.', dotnetUrl: 'http://127.0.0.1:5221/Login/Index', nextUrl: `${SETT_NEXT_URL}/login` },
+  { appId: 'CIS', name: 'CIS — Lâm sàng ngoại trú', desc: 'Cổng lâm sàng ngoại trú bản cổng mới.', dotnetUrl: 'http://127.0.0.1:5234/Login/Index', nextUrl: `${CIS_NEXT_URL}/login` },
+  { appId: 'PDS', name: 'PDS — Dược', desc: 'Cổng dược bản cổng mới.', dotnetUrl: 'http://127.0.0.1:5237/Login/Index', nextUrl: `${PDS_NEXT_URL}/login` },
+  { appId: 'HERP', name: 'Herp — Vật tư / Kho', desc: 'Cổng vật tư/kho bản cổng mới.', dotnetUrl: 'http://127.0.0.1:5236/Login/Index', nextUrl: `${HERP_NEXT_URL}/login` },
+  { appId: 'EMR', name: 'EMR — Bệnh án điện tử', desc: 'Cổng bệnh án điện tử bản cổng mới.', dotnetUrl: 'http://127.0.0.1:5235/Login/Index', nextUrl: `${EMR_NEXT_URL}/login` },
+  { appId: 'MR', name: 'MRMS — Quản lý hồ sơ', desc: 'Cổng quản lý hồ sơ bản cổng mới.', dotnetUrl: 'http://127.0.0.1:5232/Login/Index', nextUrl: `${MRMS_NEXT_URL}/login` },
+  { appId: 'OR', name: 'OR — Phòng mổ', desc: 'Cổng phòng mổ bản cổng mới.', dotnetUrl: 'http://127.0.0.1:5231/Login/Index', nextUrl: `${OR_NEXT_URL}/login` },
+  { appId: 'HOSP', name: 'Base HOSP — Quản trị nền tảng', desc: 'Cổng quản trị nền tảng bản cổng mới.', dotnetUrl: 'http://127.0.0.1:5233/Login/Index', nextUrl: `${BASE_HOSP_NEXT_URL}/login` },
+  { appId: 'BASE', name: 'Base Web — Quản trị cơ sở', desc: 'Cổng quản trị cơ sở bản cổng mới.', dotnetUrl: 'http://127.0.0.1:5238/Login/Index', nextUrl: `${BASE_WEB_NEXT_URL}/login` },
 ];
 
 async function probeUrl(url: string): Promise<{ ok: boolean; status: string }> {
@@ -135,18 +135,18 @@ export default async function DashboardPage({ searchParams }: PageProps) {
                     <p className="font-medium text-slate-900">{p.name}</p>
                     <p className="text-sm text-slate-600">{p.desc}</p>
                     <p className="mt-1 text-xs text-slate-500" data-testid={`portal-status-${p.appId}`}>
-                      Bản .NET: {probe ? `${probe.dotnet.ok ? 'đang chạy' : 'không phản hồi'} (${probe.dotnet.status})` : 'chưa kiểm tra'}
-                      {p.nextUrl ? ` · Bản Next.js: ${probe?.next ? `${probe.next.ok ? 'đang chạy' : 'không phản hồi'} (${probe.next.status})` : 'chưa kiểm tra'}` : ''}
+                      Bản gốc: {probe ? `${probe.dotnet.ok ? 'đang chạy' : 'không phản hồi'} (${probe.dotnet.status})` : 'chưa kiểm tra'}
+                      {p.nextUrl ? ` · Bản cổng mới: ${probe?.next ? `${probe.next.ok ? 'đang chạy' : 'không phản hồi'} (${probe.next.status})` : 'chưa kiểm tra'}` : ''}
                     </p>
                   </div>
                   <div className="flex flex-wrap gap-2">
                     {p.nextUrl ? (
                       <a href={p.nextUrl} target="_blank" rel="noreferrer" className="inline-flex min-h-[44px] items-center justify-center rounded-md bg-teal-700 px-4 py-2 text-sm font-medium text-white hover:bg-teal-800">
-                        Mở bản Next.js
+                        Mở bản cổng mới
                       </a>
                     ) : null}
                     <a href={p.dotnetUrl} target="_blank" rel="noreferrer" className="inline-flex min-h-[44px] items-center justify-center rounded-md border border-slate-300 px-4 py-2 text-sm font-medium text-slate-800 hover:bg-slate-100">
-                      Mở bản .NET
+                      Mở bản gốc
                     </a>
                   </div>
                 </li>

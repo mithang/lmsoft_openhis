@@ -11,4 +11,4 @@ export const LIEN_KET_PHI_TARGET_LABEL = 'Mở danh mục phí / giá dịch v�
 export const LIEN_KET_PHI_LIMIT_NOTE =
   'Liên kết phí trang đầu với phí HIS chưa kết nối được. Trong lúc chờ, tra cứu mã phí và giá dịch vụ ở danh mục phí thật — chưa phải bảng liên kết MrFeeRel.';
 export const LIEN_KET_PHI_TARGET_SOURCE =
-  'BFF /api/danh-muc/phi ← GetChargeItemPage (WebAPI.Manage 8016, chỉ đọc)';
+  'Nguồn dữ liệu: danh mục phí từ hệ thống gốc (chỉ đọc)';

@@ -74,7 +74,7 @@ export const CIS_WRITE_ACTIONS: Record<string, CisWriteAction[]> = {
       action: 'submitOrderList', title: 'Duyệt y lệnh',
       service: 'IOrderAuditDmnService', method: 'OrderAuditSubmit',
       fields: [{ name: 'orderList', label: 'Sách y lệnh duyệt', type: 'json', required: true, placeholder: '[]' }],
-      note: 'Bản gốc; user dựng từ phiên đăng nhập.', irreversible: true,
+      note: 'Bản gốc; người dùng dựng từ phiên đăng nhập.', irreversible: true,
     },
     {
       action: 'submitOrderListbyPat', title: 'Duyệt y lệnh theo bệnh nhân',
@@ -84,7 +84,7 @@ export const CIS_WRITE_ACTIONS: Record<string, CisWriteAction[]> = {
         { name: 'Yzxz', label: 'Tính chất y lệnh', type: 'number', required: true, options: [{ value: '', label: '— Chọn tính chất y lệnh —' }, { value: '1', label: '1 — Tạm thời' }, { value: '2', label: '2 — Dài hạn' }] },
         { name: 'orderList', label: 'Danh sách y lệnh (orderList JSON)', type: 'json', placeholder: '[]' },
       ],
-      note: 'Bản gốc (nhánh thường); user từ phiên đăng nhập.', irreversible: true,
+      note: 'Bản gốc (nhánh thường); người dùng từ phiên đăng nhập.', irreversible: true,
     },
   ],
   'thuc-hien-y-lenh': [
@@ -96,7 +96,7 @@ export const CIS_WRITE_ACTIONS: Record<string, CisWriteAction[]> = {
         { name: 'lyxh', label: 'Số thứ tự nguồn', type: 'number', required: true },
         { name: 'zxrq', label: 'Ngày thực hiện', type: 'datetime', required: true },
       ],
-      note: 'Bản gốc; user từ phiên đăng nhập.', irreversible: true,
+      note: 'Bản gốc; người dùng từ phiên đăng nhập.', irreversible: true,
     },
     {
       action: 'NoFeeOrderExecutionSubmit', title: 'Thực hiện y lệnh không phí',
@@ -106,7 +106,7 @@ export const CIS_WRITE_ACTIONS: Record<string, CisWriteAction[]> = {
         { name: 'lyxh', label: 'Số thứ tự nguồn', type: 'number', required: true },
         { name: 'zxrq', label: 'Ngày thực hiện', type: 'datetime', required: true },
       ],
-      note: 'Gốc; user từ phiên đăng nhập.', irreversible: true,
+      note: 'Gốc; người dùng từ phiên đăng nhập.', irreversible: true,
     },
     {
       action: 'OrderExecutionXM', title: 'Thực hiện y lệnh hạng mục',
@@ -118,7 +118,7 @@ export const CIS_WRITE_ACTIONS: Record<string, CisWriteAction[]> = {
         { name: 'medicalInsurance', label: 'Bảo hiểm y tế' },
         { name: 'yzxz', label: 'Tính chất y lệnh', type: 'number', options: [{ value: '', label: '— Chọn tính chất y lệnh —' }, { value: '1', label: '1 — Tạm thời' }, { value: '2', label: '2 — Dài hạn' }] },
       ],
-      note: 'Gốc; user/tổ chức từ phiên đăng nhập.', irreversible: true,
+      note: 'Gốc; người dùng/tổ chức từ phiên đăng nhập.', irreversible: true,
     },
   ],
   'nhap-vien': [
@@ -126,13 +126,13 @@ export const CIS_WRITE_ACTIONS: Record<string, CisWriteAction[]> = {
       action: 'EnterArea', title: 'Bệnh nhân vào khu',
       service: 'IEntryRegistrationDmnService', method: 'SavePatInArea',
       fields: [{ name: 'inareaReq', label: 'Thông tin vào khu', type: 'json', required: true, placeholder: '{"zyh":"...","rq":"2026-12-17 08:00:00","wzjb":"...","cwCode":"...","ysgh":"...","ysmc":"...","bq":"..."}' }],
-      note: 'Bản gốc; tổ chức/user từ phiên đăng nhập. Kiểm giường trống bằng ở form dưới trước khi ghi.', irreversible: true,
+      note: 'Bản gốc; tổ chức/người dùng từ phiên đăng nhập. Kiểm giường trống ở biểu mẫu dưới trước khi ghi.', irreversible: true,
     },
     {
       action: 'SaveChangeArea', title: 'Chuyển khu bệnh nhân',
       service: 'IEntryRegistrationDmnService', method: 'SaveChangeAreaPatInfo',
       fields: [{ name: 'patChangeAreaRequestDto', label: 'Thông tin chuyển khu', type: 'json', required: true, placeholder: '{"zyh":"...","rqrq":"2026-12-17 08:00:00","cwCode":"...","wzjb":"...","ysgh":"...","ysmc":"...","lastcwCode":"...","WardCode":"...","DeptCode":"..."}' }],
-      note: 'Bản gốc (qqlx≠0); tổ chức/user từ phiên đăng nhập.', irreversible: true,
+      note: 'Bản gốc (qqlx≠0); tổ chức/người dùng từ phiên đăng nhập.', irreversible: true,
     },
     {
       action: 'ChangeBed', title: 'Chuyển giường',

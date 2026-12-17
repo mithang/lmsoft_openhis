@@ -38,7 +38,7 @@ export function WaitingRoomTv() {
         Giới hạn thật: trạng thái “đã gọi” chỉ hiển thị trên màn hình này — không ghi vào cơ sở dữ
         liệu, tải lại trang là mất, không đồng bộ với màn hình chờ khác. Cần bấm “Bật âm thanh” một
         lần trước khi gọi số (trình duyệt chặn tự phát tiếng). Thông báo trên là nội dung mẫu chờ
-        bệnh viện duyệt. Demo chỉ có 1 ca chờ nên màn hình demo chỉ có 1 dòng.
+        bệnh viện duyệt. Mẫu chỉ có 1 ca chờ nên màn hình mẫu chỉ có 1 dòng.
       </p>
     </div>
   );

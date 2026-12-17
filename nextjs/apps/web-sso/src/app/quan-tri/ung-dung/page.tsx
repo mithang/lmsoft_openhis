@@ -28,10 +28,8 @@ export default async function RegAppsPage() {
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Ứng dụng đã đăng ký</h1>
       <p className="mt-1 text-sm text-slate-600">
-        Các ứng dụng đã đăng ký trong hệ thống SSO (AppId + tên + loại cấp quyền + trạng thái) — nguồn
-        dữ liệu cho cổng chọn ứng dụng ở trang chủ và cho việc cấp địa chỉ UALogin
-        (`Login/GetUALoginAddres`). Dữ liệu thật qua BaseAPI{' '}
-        <code>Dữ liệu thật qua API</code>.
+        Các ứng dụng đã đăng ký trong hệ thống SSO (mã ứng dụng + tên + loại cấp quyền + trạng thái) — nguồn
+        dữ liệu cho cổng chọn ứng dụng ở trang chủ và cho việc cấp địa chỉ đăng nhập một lần. Dữ liệu thật từ hệ thống gốc.
       </p>
       {loadError ? (
         <div className="mt-4" data-testid="apps-error">

@@ -95,20 +95,20 @@ export default async function DashboardPage({ searchParams }: PageProps) {
   const blockedCount = gated.filter((g) => g.status === 'rejected').length;
 
   const herpModules: { href: string; name: string; desc: string; status: string }[] = [
-    { href: '/mua-hang/ke-hoach', name: 'Kế hoạch mua hàng', desc: 'Lập và duyệt kế hoạch mua vật tư theo khoa/kho.', status: 'Dữ liệu thật qua Herp.API' },
-    { href: '/mua-hang/don-hang', name: 'Đơn mua hàng', desc: 'Đơn mua hàng từ kế hoạch đã duyệt, duyệt đơn trước khi nhập kho.', status: 'Dữ liệu thật qua Herp.API' },
-    { href: '/mua-hang', name: 'Mua hàng', desc: 'Phiếu mua hàng vật tư: lập, sửa, xóa, đổi trạng thái.', status: 'Dữ liệu thật qua Herp.API' },
-    { href: '/kho/nhap-kho', name: 'Nhập kho', desc: 'Nhập vật tư vào kho theo phiếu mua, theo lô/hạn dùng.', status: 'Dữ liệu thật qua Herp.API' },
-    { href: '/kho/xuat-kho', name: 'Xuất kho', desc: 'Xuất vật tư khỏi kho cho khoa sử dụng.', status: 'Dữ liệu thật qua Herp.API' },
-    { href: '/kho/cap-phat', name: 'Cấp phát cho khoa', desc: 'Khoa xin lĩnh, kho duyệt và cấp phát vật tư.', status: 'Dữ liệu thật qua Herp.API' },
-    { href: '/kho/ton-kho', name: 'Tồn kho', desc: 'Tồn kho theo kho, theo lô và hạn dùng.', status: 'Dữ liệu thật qua Herp.API' },
-    { href: '/kho/kiem-ke', name: 'Kiểm kê kho', desc: 'Kiểm kê định kỳ: bắt đầu, nhập thực tế, kết thúc.', status: 'Dữ liệu thật qua Herp.API' },
-    { href: '/kho/het-han', name: 'Vật tư hết hạn', desc: 'Vật tư sắp/đã hết hạn theo lô — cảnh báo cố định.', status: 'Dữ liệu thật qua Herp.API' },
-    { href: '/chung-tu/duyet', name: 'Duyệt chứng từ kho', desc: 'Duyệt chứng từ nhập/xuất kho chờ duyệt.', status: 'Dữ liệu thật qua Herp.API' },
-    { href: '/vat-tu', name: 'Danh mục vật tư', desc: 'Danh mục vật tư y tế, loại, đơn vị, phương thức nhập/xuất.', status: 'Dữ liệu thật qua Herp.API' },
-    { href: '/nha-cung-cap', name: 'Nhà cung cấp', desc: 'Nhà cung cấp vật tư và giấy phép.', status: 'Dữ liệu thật qua Herp.API' },
+    { href: '/mua-hang/ke-hoach', name: 'Kế hoạch mua hàng', desc: 'Lập và duyệt kế hoạch mua vật tư theo khoa/kho.', status: 'Dữ liệu thật qua API gốc' },
+    { href: '/mua-hang/don-hang', name: 'Đơn mua hàng', desc: 'Đơn mua hàng từ kế hoạch đã duyệt, duyệt đơn trước khi nhập kho.', status: 'Dữ liệu thật qua API gốc' },
+    { href: '/mua-hang', name: 'Mua hàng', desc: 'Phiếu mua hàng vật tư: lập, sửa, xóa, đổi trạng thái.', status: 'Dữ liệu thật qua API gốc' },
+    { href: '/kho/nhap-kho', name: 'Nhập kho', desc: 'Nhập vật tư vào kho theo phiếu mua, theo lô/hạn dùng.', status: 'Dữ liệu thật qua API gốc' },
+    { href: '/kho/xuat-kho', name: 'Xuất kho', desc: 'Xuất vật tư khỏi kho cho khoa sử dụng.', status: 'Dữ liệu thật qua API gốc' },
+    { href: '/kho/cap-phat', name: 'Cấp phát cho khoa', desc: 'Khoa xin lĩnh, kho duyệt và cấp phát vật tư.', status: 'Dữ liệu thật qua API gốc' },
+    { href: '/kho/ton-kho', name: 'Tồn kho', desc: 'Tồn kho theo kho, theo lô và hạn dùng.', status: 'Dữ liệu thật qua API gốc' },
+    { href: '/kho/kiem-ke', name: 'Kiểm kê kho', desc: 'Kiểm kê định kỳ: bắt đầu, nhập thực tế, kết thúc.', status: 'Dữ liệu thật qua API gốc' },
+    { href: '/kho/het-han', name: 'Vật tư hết hạn', desc: 'Vật tư sắp/đã hết hạn theo lô — cảnh báo cố định.', status: 'Dữ liệu thật qua API gốc' },
+    { href: '/chung-tu/duyet', name: 'Duyệt chứng từ kho', desc: 'Duyệt chứng từ nhập/xuất kho chờ duyệt.', status: 'Dữ liệu thật qua API gốc' },
+    { href: '/vat-tu', name: 'Danh mục vật tư', desc: 'Danh mục vật tư y tế, loại, đơn vị, phương thức nhập/xuất.', status: 'Dữ liệu thật qua API gốc' },
+    { href: '/nha-cung-cap', name: 'Nhà cung cấp', desc: 'Nhà cung cấp vật tư và giấy phép.', status: 'Dữ liệu thật qua API gốc' },
     { href: '/bao-cao', name: 'Báo cáo', desc: 'Báo cáo mẫu in gốc — chưa có bản chuyển đổi.', status: 'Chặn cứng' },
-    { href: '/nguoi-dung', name: 'Người dùng', desc: 'Người dùng hệ thống, vai trò, thông tin cá nhân.', status: 'Danh bạ thật qua BaseAPI' },
+    { href: '/nguoi-dung', name: 'Người dùng', desc: 'Người dùng hệ thống, vai trò, thông tin cá nhân.', status: 'Danh bạ thật từ hệ thống gốc' },
   ];
 
   return (
@@ -142,7 +142,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
         </AppCard>
         <AppCard title="Mô-đun kho" subtitle="Luồng mua → nhập → xuất → tồn → kiểm kê → báo cáo">
           <p className="text-2xl font-bold text-slate-900">{herpModules.length}</p>
-          <p className="mt-1 text-xs text-slate-500">Mô-đun nghiệp vụ — dữ liệu thật qua Herp.API</p>
+          <p className="mt-1 text-xs text-slate-500">Mô-đun nghiệp vụ — dữ liệu thật qua API gốc</p>
         </AppCard>
         <AppCard title="Trạng thái kết nối" subtitle="Kiểm tra trực tiếp 5 nguồn dữ liệu có phân quyền">
           <p className="text-2xl font-bold text-slate-900">{blockedCount}/5 chặn</p>
@@ -168,7 +168,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
         <HerpGridView
           config={{
             title: 'Việc chờ xử lý',
-            description: 'Số việc chờ xử lý theo kho — đúng bản gốc qua Herp.API.',
+            description: 'Số việc chờ xử lý theo kho — đúng bản gốc qua API gốc.',
             action: 'PendingCount',
             paged: false,
             headingLevel: 2,

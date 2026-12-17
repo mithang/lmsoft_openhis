@@ -100,7 +100,7 @@ export function NoticeTabs() {
           rowKeyFields={['Id', 'NoticeId']}
           caption="Tin đã gửi chưa đọc"
           emptyTitle="Không có tin chưa đọc"
-          emptyDescription="Bảng Msg_NoticeQueue trên bản demo đang có 0 dòng nên chưa có tin nào đã gửi quá 1 giờ mà chưa đọc. Đây là dữ liệu thật, không phải lỗi tải — khi có tin mới, bảng sẽ hiện tại đây."
+          emptyDescription="Bảng Msg_NoticeQueue trên bản mẫu đang có 0 dòng nên chưa có tin nào đã gửi quá 1 giờ mà chưa đọc. Đây là dữ liệu thật, không phải lỗi tải — khi có tin mới, bảng sẽ hiện tại đây."
           searchLabel="Tải lại danh sách"
           clientSearchFields={['Title', 'Content', 'SendFrom', 'Recipient']}
           clientSearchLabel="Tìm trong tin chưa đọc đã tải"
@@ -115,7 +115,7 @@ export function NoticeTabs() {
           rowKeyFields={['Id', 'NoticeId']}
           caption="Tin chờ xử lý"
           emptyTitle="Không có tin chờ xử lý"
-          emptyDescription="Bảng Msg_NoticeQueue trên bản demo đang có 0 dòng nên chưa có tin nào đang chờ xử lý. Đây là dữ liệu thật, không phải lỗi tải — khi job thông báo tạo tin chờ xử lý, bảng sẽ hiện tại đây."
+          emptyDescription="Bảng Msg_NoticeQueue trên bản mẫu đang có 0 dòng nên chưa có tin nào đang chờ xử lý. Đây là dữ liệu thật, không phải lỗi tải — khi job thông báo tạo tin chờ xử lý, bảng sẽ hiện tại đây."
           searchLabel="Tải lại danh sách"
           clientSearchFields={['Title', 'Content', 'SendFrom', 'Recipient']}
           clientSearchLabel="Tìm trong tin chờ xử lý đã tải"

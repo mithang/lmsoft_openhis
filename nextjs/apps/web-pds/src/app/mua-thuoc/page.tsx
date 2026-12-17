@@ -11,7 +11,7 @@ export default async function Page() {
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Mua thuốc / Đặt hàng</h1>
-      <p className="mt-1 text-sm text-slate-600">Đơn mua thuốc thật từ PDS.API. Hóa đơn mua ở bảng dưới. lên sàn ngoài chưa bọc.</p>
+      <p className="mt-1 text-sm text-slate-600">Đơn mua thuốc thật từ API gốc. Hóa đơn mua ở bảng dưới. lên sàn ngoài chưa bọc.</p>
       <ParityPanel config={{
         listEndpoint: '/api/Purchase/GetPurchaseGridJson', paged: true,
         listParams: { kssj: '2020-01-01', jssj: '2030-01-01', ddzt: -1 },
@@ -23,7 +23,7 @@ export default async function Page() {
         rowKey: 'cgId',
         searchPlaceholder: 'Từ khóa đơn mua',
         emptyTitle: 'Chưa có đơn mua',
-        note: 'Hiện chưa có đơn mua nào trong khoảng lọc — bảng trống là dữ liệu thật, không phải lỗi. Tạo đơn mua ở form dưới.',
+        note: 'Hiện chưa có đơn mua nào trong khoảng lọc — bảng trống là dữ liệu thật, không phải lỗi. Tạo đơn mua ở biểu mẫu dưới.',
       }} />
       <h2 className="mt-8 text-lg font-semibold text-slate-900">Hóa đơn mua</h2>
       <ParityPanel config={{

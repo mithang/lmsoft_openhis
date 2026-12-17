@@ -20,7 +20,7 @@ export default async function DrgGroupPage() {
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Nhóm DRG</h1>
       <p className="mt-1 text-sm text-slate-600">
-        Nhóm hồ sơ bệnh án nội trú theo DRG bằng engine chs_drg_11 qua WebAPI.Manage (cổng 8016).
+        Nhóm hồ sơ bệnh án nội trú theo DRG bằng engine chs_drg_11 qua hệ thống gốc (cổng 8016).
         Chỉ đọc, không ghi. Kết quả là mã nhóm do engine trả — không có tên DRG.
       </p>
       <DrgGroupForm />

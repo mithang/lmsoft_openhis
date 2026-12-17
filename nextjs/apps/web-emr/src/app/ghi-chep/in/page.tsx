@@ -11,7 +11,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">In ghi chép bệnh án</h1>
-      <p className="mt-1 text-sm text-slate-600">Nội dung văn bản bệnh án thật render để in trên trình duyệt.</p>
+      <p className="mt-1 text-sm text-slate-600">Nội dung văn bản bệnh án thật hiển thị để in trên trình duyệt.</p>
       <PreviewView printMode initial={{ zyh: sp.zyh ?? '', blid: sp.blid ?? '', bllx: sp.bllx ?? '' }} />
     </Shell>
   );

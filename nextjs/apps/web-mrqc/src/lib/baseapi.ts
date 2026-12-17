@@ -186,7 +186,7 @@ export async function getMenuList(operator: SvcOperatorContext) {
  */
 export async function getMenuListbyAppId(operator: OperatorModel): Promise<MenuNode[]> {
   const userId = operator.userId ?? undefined;
-  if (!userId) throw new Error('Phiên đăng nhập thiếu mã người dùng (UserId)');
+  if (!userId) throw new Error('Phiên đăng nhập thiếu mã người dùng');
   const token = await getUserToken(operator);
   const req = MenuAuthRequestSchema.parse({
     RoleIdList: [],

@@ -58,7 +58,7 @@ export function SupplierDetail({ gysCode }: { gysCode: string }) {
       })
       .catch(() => {
         if (seq !== seqRef.current) return;
-        setError('Không kết nối được máy chủ BFF, vui lòng thử lại');
+        setError('Không kết nối được máy chủ, vui lòng thử lại');
         setRow(null);
         setSearched(true);
       })
@@ -90,7 +90,7 @@ export function SupplierDetail({ gysCode }: { gysCode: string }) {
               {cell(row.gysmc)}
             </h2>
             <p className="mt-1 text-sm text-slate-600">
-              Nguồn: HOSP.API 5333 POST api/MedicineSupplier/Query — tra theo mã nhà cung cấp.
+              Nguồn: API gốc 5333 POST api/MedicineSupplier/Query — tra theo mã nhà cung cấp.
               Tên hiển thị đúng dữ liệu gốc (chưa dịch).
             </p>
             <dl className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -108,7 +108,7 @@ export function SupplierDetail({ gysCode }: { gysCode: string }) {
           >
             <h2 className="text-lg font-semibold text-slate-900">Thuốc do nhà cung cấp này cung cấp</h2>
             <p className="mt-2 text-sm text-slate-600" data-testid="supplier-detail-no-drugs">
-              Chưa có dữ liệu thuốc theo nhà cung cấp — HOSP.API không có endpoint trả danh sách thuốc của một
+              Chưa có dữ liệu thuốc theo nhà cung cấp — API gốc không có điểm cuối trả danh sách thuốc của một
               nhà cung cấp (MedicineSupplier/Query chỉ trả tên, mã, mã vần của NCC). Không suy ra từ bảng thuốc
               khi không có khóa nối NCC–thuốc.
             </p>
@@ -120,7 +120,7 @@ export function SupplierDetail({ gysCode }: { gysCode: string }) {
           >
             <h2 className="text-sm font-semibold text-amber-900">Chưa mở (ghi — chờ quyết)</h2>
             <p className="mt-1 text-sm text-amber-800">
-              Thêm/sửa nhà cung cấp và đặt hàng là thao tác ghi, chờ quyết #1 nên chưa mở ở trang chỉ-đọc này.
+              Thêm/sửa nhà cung cấp và đặt hàng là thao tác ghi, chờ quyết mở khóa ghi nên chưa mở ở trang chỉ-đọc này.
             </p>
           </section>
         </>

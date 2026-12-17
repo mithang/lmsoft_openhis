@@ -62,7 +62,7 @@ export function ChargeItemCatalog() {
       }
     } catch {
       if (seq !== seqRef.current) return;
-      setError('Không kết nối được máy chủ BFF, vui lòng thử lại');
+      setError('Không kết nối được máy chủ, vui lòng thử lại');
       setRows(null);
     } finally {
       if (seq === seqRef.current) setLoading(false);

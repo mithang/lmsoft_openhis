@@ -14,9 +14,9 @@ export default async function PatientSearchPage() {
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Danh sách bệnh nhân</h1>
-      <p className="mt-1 text-sm text-slate-600">Sách bệnh nhân ngoại trú chờ khám: số khám bệnh, họ tên, khoa khám, trạng thái tiếp đón. dưới đây gọi BFF thật — kết quả là trạng thái chặn thật, không bệnh nhân giả.</p>
+      <p className="mt-1 text-sm text-slate-600">Sách bệnh nhân ngoại trú chờ khám: số khám bệnh, họ tên, khoa khám, trạng thái tiếp đón. dưới đây gọi máy chủ thật — kết quả là trạng thái chặn thật, không bệnh nhân giả.</p>
       <PatientSearch />
-      <p className="mt-3 text-sm text-slate-600">Sách chờ khám qua Sett.API chờ quyết mô hình token Sett.API — xem API gốc-query.</p>
+      <p className="mt-3 text-sm text-slate-600">Danh sách chờ khám qua Sett.API chờ quyết mô hình mã truy cập Sett.API.</p>
           <CisWorkspace slug="danh-sach-benh-nhan" />
     </Shell>
   );

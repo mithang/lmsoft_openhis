@@ -90,7 +90,7 @@ export function ChargeFeeBrowse() {
 
       <div className="mt-4" data-testid="charge-category-result">
         {loading ? (
-          <LoadingState label="Đang tải nhóm thu phí thật từ WebAPI.Manage..." />
+          <LoadingState label="Đang tải nhóm thu phí thật từ API gốc..." />
         ) : error ? (
           <ErrorState
             title="Không tải được nhóm thu phí"
@@ -136,7 +136,7 @@ export function ChargeFeeBrowse() {
               rows={catPageRows}
               getRowKey={(row, i) => `${fmt(row.dlCode)}-${i}`}
               emptyTitle="Không tìm thấy nhóm thu phí nào"
-              emptyDescription="Thử tìm bằng từ khóa khác. Tổ chức demo có 57 nhóm thu phí."
+              emptyDescription="Thử tìm bằng từ khóa khác. Tổ chức mẫu có 57 nhóm thu phí."
             />
             {totalCatPages > 1 ? (
               <div className="mt-3 flex flex-wrap items-center gap-2" data-testid="charge-category-pagination">
@@ -165,7 +165,7 @@ export function ChargeFeeBrowse() {
             Hạng mục thu phí — nhóm {selected.dlCode} ({selected.dlmc})
           </h2>
           <p className="mt-1 text-sm text-slate-600">
-            Hạng mục thật từ WebAPI.Manage (`GetChargeItemPage`, phân trang server — tổng 23949 hạng mục toàn
+            Hạng mục thật từ hệ thống gốc (phân trang phía máy chủ — tổng 23949 hạng mục toàn
             hệ thống). Bấm “Xem” ở 1 dòng để mở trang chi tiết hạng mục.
           </p>
           <ServerPagedBrowse
@@ -192,7 +192,7 @@ export function ChargeFeeBrowse() {
             pageSize={15}
             caption={`Hạng mục thu phí nhóm ${selected.dlCode}`}
             emptyTitle="Không tìm thấy hạng mục nào"
-            emptyDescription="Nhóm này hiện không có hạng mục nào trong dữ liệu demo, hoặc thử tìm bằng từ khóa khác."
+            emptyDescription="Nhóm này hiện không có hạng mục nào trong dữ liệu mẫu, hoặc thử tìm bằng từ khóa khác."
             searchLabel="Tìm hạng mục"
           />
         </section>

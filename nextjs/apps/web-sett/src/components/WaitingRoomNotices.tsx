@@ -76,7 +76,7 @@ export function WaitingRoomNotices() {
       </div>
       <p className="mt-3 text-xs leading-relaxed text-slate-500">
         Nội dung trên là mẫu chờ bệnh viện duyệt, chưa phải thông báo chính thức. Không có hệ thống
-        quản trị tin — đăng tin mới là sửa file nội dung trong repo rồi triển khai lại.
+        quản trị tin — đăng tin mới là sửa tệp nội dung rồi triển khai lại.
       </p>
     </section>
   );

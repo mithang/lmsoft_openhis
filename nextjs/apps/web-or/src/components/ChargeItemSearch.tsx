@@ -60,7 +60,7 @@ export function ChargeItemSearch() {
       setSearched(true);
     } catch {
       if (seq !== seqRef.current) return;
-      setError('Không kết nối được máy chủ BFF, vui lòng thử lại');
+      setError('Không kết nối được máy chủ, vui lòng thử lại');
       setRows(null);
       setSearched(true);
     } finally {
@@ -182,7 +182,7 @@ export function ChargeItemSearch() {
       </div>
 
       <p className="text-xs text-slate-500">
-        Nguồn: WebAPI.Manage 8016 POST api/BaseData/GetChargeItemPage — chỉ đọc. Tên hạng mục hiển thị
+        Nguồn: danh mục phí từ hệ thống gốc — chỉ đọc. Tên hạng mục hiển thị
         đúng dữ liệu gốc (chưa dịch). Cùng một mã hạng mục có thể lặp nhiều dòng do join nhiều loại
         thu phí.
       </p>

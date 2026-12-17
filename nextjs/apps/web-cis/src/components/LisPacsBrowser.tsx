@@ -35,7 +35,7 @@ const LIS_HIS_TABS: LisPacsTab[] = [
     key: 'his-dept',
     label: 'Khoa',
     endpoint: '/api/lis-pacs/his-dept',
-    sourceNote: 'Nguồn: WebAPI.Manage 8016 POST api/lis/HisDeptQuery — 18 khoa demo.',
+    sourceNote: 'Nguồn: API gốc POST api/lis/HisDeptQuery — 18 khoa mẫu.',
     columns: [
       { key: 'KSDM', header: 'Mã khoa' },
       { key: 'KSMC', header: 'Tên khoa' },
@@ -48,7 +48,7 @@ const LIS_HIS_TABS: LisPacsTab[] = [
     key: 'his-doctor',
     label: 'Bác sĩ',
     endpoint: '/api/lis-pacs/his-doctor',
-    sourceNote: 'Nguồn: WebAPI.Manage 8016 POST api/lis/HisDoctorQuery — 14 bác sĩ demo.',
+    sourceNote: 'Nguồn: API gốc POST api/lis/HisDoctorQuery — 14 bác sĩ mẫu.',
     columns: [
       { key: 'RYDM', header: 'Mã nhân viên' },
       { key: 'RYXM', header: 'Tên' },
@@ -63,7 +63,7 @@ const LIS_HIS_TABS: LisPacsTab[] = [
     label: 'Chẩn đoán',
     endpoint: '/api/lis-pacs/his-diagnose',
     sourceNote:
-      'Nguồn: WebAPI.Manage 8016 POST api/lis/HisDiagnoseQuery — 37.781 chẩn đoán demo; tên tiếng Trung giữ nguyên như API trả, lọc theo mã/tên/ICD-10.',
+      'Nguồn: API gốc POST api/lis/HisDiagnoseQuery — 37.781 chẩn đoán mẫu; tên tiếng Trung giữ nguyên như API trả, lọc theo mã/tên/ICD-10.',
     columns: [
       { key: 'ZDDM', header: 'Mã chẩn đoán' },
       { key: 'ZDMC', header: 'Tên chẩn đoán' },
@@ -76,7 +76,7 @@ const LIS_HIS_TABS: LisPacsTab[] = [
     label: 'Phẫu thuật',
     endpoint: '/api/lis-pacs/his-operation',
     sourceNote:
-      'Nguồn: WebAPI.Manage 8016 POST api/lis/HisOperationQuery — 13.470 phẫu thuật demo; tên tiếng Trung giữ nguyên như API trả.',
+      'Nguồn: API gốc POST api/lis/HisOperationQuery — 13.470 phẫu thuật mẫu; tên tiếng Trung giữ nguyên như API trả.',
     columns: [
       { key: 'SSDM', header: 'Mã phẫu thuật' },
       { key: 'SSMC', header: 'Tên phẫu thuật' },
@@ -89,7 +89,7 @@ const LIS_HIS_TABS: LisPacsTab[] = [
     key: 'his-patient-info',
     label: 'Bệnh nhân',
     endpoint: '/api/lis-pacs/his-patient-info',
-    sourceNote: 'Nguồn: WebAPI.Manage 8016 POST api/lis/HisPatientInfoQuery — 5 bệnh nhân demo.',
+    sourceNote: 'Nguồn: API gốc POST api/lis/HisPatientInfoQuery — 5 bệnh nhân mẫu.',
     columns: [
       { key: 'BRBH', header: 'Mã bệnh nhân' },
       { key: 'BRXM', header: 'Tên' },
@@ -105,7 +105,7 @@ const LIS_HIS_TABS: LisPacsTab[] = [
     key: 'his-user-dept',
     label: 'Khoa – Nhân viên',
     endpoint: '/api/lis-pacs/his-user-dept',
-    sourceNote: 'Nguồn: WebAPI.Manage 8016 POST api/lis/HisUserDeptQuery — 6 dòng demo.',
+    sourceNote: 'Nguồn: dữ liệu gốc — 6 dòng mẫu.',
     columns: [
       { key: 'RYDM', header: 'Mã nhân viên' },
       { key: 'KSDM', header: 'Mã khoa' },
@@ -119,7 +119,7 @@ const LIS_TU_DIEN_TABS: LisPacsTab[] = [
     key: 'lis-dept',
     label: 'Khoa LIS',
     endpoint: '/api/lis-pacs/lis-dept',
-    sourceNote: 'Nguồn: WebAPI.Manage 8016 POST api/lis/LisDeptQuery — 18 khoa LIS demo.',
+    sourceNote: 'Nguồn: API gốc POST api/lis/LisDeptQuery — 18 khoa LIS mẫu.',
     columns: [
       { key: 'code', header: 'Mã khoa' },
       { key: 'name', header: 'Tên khoa' },
@@ -133,7 +133,7 @@ const LIS_TU_DIEN_TABS: LisPacsTab[] = [
     key: 'lis-doctor',
     label: 'Bác sĩ LIS',
     endpoint: '/api/lis-pacs/lis-doctor',
-    sourceNote: 'Nguồn: WebAPI.Manage 8016 POST api/lis/LisDoctorQuery — 2 bác sĩ LIS demo.',
+    sourceNote: 'Nguồn: API gốc POST api/lis/LisDoctorQuery — 2 bác sĩ LIS mẫu.',
     columns: [
       { key: 'code', header: 'Mã bác sĩ' },
       { key: 'name', header: 'Tên' },
@@ -148,7 +148,7 @@ const LIS_TU_DIEN_TABS: LisPacsTab[] = [
     label: 'Hạng mục thu phí',
     endpoint: '/api/lis-pacs/lis-fee-item',
     sourceNote:
-      'Nguồn: WebAPI.Manage 8016 POST api/lis/LisFeeItemQuery — 20 hạng mục thu phí LIS demo; cột tiền (money) là số thật từ API.',
+      'Nguồn: API gốc POST api/lis/LisFeeItemQuery — 20 hạng mục thu phí LIS mẫu; cột tiền (money) là số thật từ API.',
     columns: [
       { key: 'code', header: 'Mã hạng mục' },
       { key: 'name', header: 'Tên hạng mục' },
@@ -169,7 +169,7 @@ const PACS_TABS: LisPacsTab[] = [
     key: 'pacs-dept',
     label: 'Khoa PACS',
     endpoint: '/api/lis-pacs/pacs-dept',
-    sourceNote: 'Nguồn: WebAPI.Manage 8016 POST api/pacs/PacsDeptQuery — 3 khoa PACS demo.',
+    sourceNote: 'Nguồn: API gốc POST api/pacs/PacsDeptQuery — 3 khoa PACS mẫu.',
     columns: [
       { key: 'ks', header: 'Mã khoa' },
       { key: 'ksmc', header: 'Tên khoa' },
@@ -182,7 +182,7 @@ const PACS_TABS: LisPacsTab[] = [
     key: 'pacs-doc',
     label: 'Bác sĩ PACS',
     endpoint: '/api/lis-pacs/pacs-doc',
-    sourceNote: 'Nguồn: WebAPI.Manage 8016 POST api/pacs/PacsDocQuery — 2 bác sĩ PACS demo.',
+    sourceNote: 'Nguồn: API gốc POST api/pacs/PacsDocQuery — 2 bác sĩ PACS mẫu.',
     columns: [
       { key: 'code', header: 'Mã bác sĩ' },
       { key: 'name', header: 'Tên' },
@@ -254,7 +254,7 @@ export function LisPacsBrowser({ variant, testIdPrefix }: { variant: LisPacsVari
       }
     } catch {
       if (!isLatest()) return;
-      setError('Không kết nối được máy chủ BFF, vui lòng thử lại');
+      setError('Không kết nối được máy chủ, vui lòng thử lại');
       setResult(null);
     } finally {
       if (isLatest()) setLoading(false);

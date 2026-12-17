@@ -21,9 +21,9 @@ export default async function DictionariesPage() {
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Từ điển dùng chung</h1>
       <p className="mt-1 text-sm text-slate-600">
-        Từ điển dùng chung phục vụ các form nghiệp vụ: tra cứu theo loại từ điển (mã hệ thống hiển thị
+        Từ điển dùng chung phục vụ các biểu mẫu nghiệp vụ: tra cứu theo loại từ điển (mã hệ thống hiển thị
         nguyên văn, ví dụ XT_YP_TSSX) rồi xem các mục con gồm tên, mã và trạng thái. Dữ liệu thật từ
-        BaseAPI qua BFF, chỉ đọc — thêm/sửa mục từ điển chưa mở.
+        BaseAPI qua máy chủ, chỉ đọc — thêm/sửa mục từ điển chưa mở.
       </p>
       <SysDictionary />
       <h2 className="mt-8 text-lg font-semibold text-slate-900">Lý do lãi / lỗ thuốc</h2>

@@ -36,7 +36,7 @@ async function fetchJson(url: string): Promise<unknown> {
   const json = (await res.json().catch(() => null)) as
     | { ok?: boolean; data?: unknown; error?: string }
     | null;
-  if (!res.ok || !json?.ok) throw new Error(json?.error || `BFF trả HTTP ${res.status}`);
+  if (!res.ok || !json?.ok) throw new Error(json?.error || `máy chủ trả HTTP ${res.status}`);
   return json.data;
 }
 
@@ -184,7 +184,7 @@ export function HerpSysConfigClient() {
               const json = (await res.json().catch(() => null)) as
                 | { ok?: boolean; message?: string; error?: string }
                 | null;
-              if (!res.ok || !json?.ok) throw new Error(json?.error || `BFF trả HTTP ${res.status}`);
+              if (!res.ok || !json?.ok) throw new Error(json?.error || `máy chủ trả HTTP ${res.status}`);
               setMsg(json.message || 'Đã cập nhật cấu hình hệ thống');
               void load(keyword);
             } catch (err) {

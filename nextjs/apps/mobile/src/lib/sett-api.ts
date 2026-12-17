@@ -161,7 +161,7 @@ export async function getOutpatRegRecord(
   mzh?: string,
 ): Promise<RegRecordRow[]> {
   if (!organizeId || organizeId.trim() === '') {
-    throw new Error('Thiếu OrganizeId — cần phiên đăng nhập CheckPwd (topOrganizeId).');
+    throw new Error('Thiếu mã cơ sở — cần phiên đăng nhập.');
   }
   try {
     return await postSett(
@@ -287,7 +287,7 @@ async function callBookingESB<T>(
   optype?: string | null,
 ): Promise<{ data: T; subMsg: string | null }> {
   if (!organizeId || organizeId.trim() === '') {
-    throw new Error('Thiếu OrganizeId — cần phiên đăng nhập CheckPwd (topOrganizeId).');
+    throw new Error('Thiếu mã cơ sở — cần phiên đăng nhập.');
   }
   const body: Record<string, unknown> = {
     AppId: 'Sett',
@@ -615,7 +615,7 @@ export async function getInHosPatients(
   zyh?: string,
 ): Promise<InHosPatientRow[]> {
   if (!organizeId || organizeId.trim() === '') {
-    throw new Error('Thiếu OrganizeId — cần phiên đăng nhập CheckPwd (topOrganizeId).');
+    throw new Error('Thiếu mã cơ sở — cần phiên đăng nhập.');
   }
   const paradata: Record<string, unknown> = {};
   if (zyh && zyh.trim()) paradata.zyh = zyh.trim();
@@ -921,7 +921,7 @@ export function buildOrderQueryParadata(params: OrderQueryParams): Record<string
  */
 export async function getOrderQuery(organizeId: string, params: OrderQueryParams): Promise<OrderRow[]> {
   if (!organizeId || organizeId.trim() === '') {
-    throw new Error('Thiếu OrganizeId — cần phiên đăng nhập CheckPwd (topOrganizeId).');
+    throw new Error('Thiếu mã cơ sở — cần phiên đăng nhập.');
   }
   const paradata = buildOrderQueryParadata(params);
   if (Object.keys(paradata).length === 0) {
@@ -947,7 +947,7 @@ export async function getOrderQuery(organizeId: string, params: OrderQueryParams
  */
 export async function getOrderDetailQuery(organizeId: string, orderNo: string): Promise<OrderRow[]> {
   if (!organizeId || organizeId.trim() === '') {
-    throw new Error('Thiếu OrganizeId — cần phiên đăng nhập CheckPwd (topOrganizeId).');
+    throw new Error('Thiếu mã cơ sở — cần phiên đăng nhập.');
   }
   const no = orderNo?.trim() ?? '';
   if (no === '') {

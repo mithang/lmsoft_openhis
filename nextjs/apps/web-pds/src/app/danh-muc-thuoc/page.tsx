@@ -22,7 +22,7 @@ export default async function MedicinePage() {
       <h1 className="text-2xl font-bold text-slate-900">Danh mục thuốc</h1>
       <p className="mt-1 text-sm text-slate-600">
         Danh mục thuốc dùng trong bệnh viện: bảng thuốc có tìm kiếm theo tên/mã, lọc theo mã dạng
-        bào chế (jx) và phân trang server-side. Dữ liệu thật từ WebAPI.Manage 8016 qua BFF, chỉ đọc.
+        bào chế và phân trang phía máy chủ. Dữ liệu thật từ hệ thống gốc, chỉ đọc.
         Bấm “Xem chi tiết” để xem thông tin một thuốc.
       </p>
       <div className="mt-4">

@@ -16,9 +16,9 @@ export const emrModule: FeatureModule = {
   status: 'SHELL',
   blockedKind: 'BLOCKED-MOBILE-TOKEN',
   summary:
-    'Xem bệnh án nội trú, ghi chép điều dưỡng, xem y lệnh — theo luồng bệnh án chuẩn (nhập viện → điều trị → ra viện). Không bao gồm 8 template EMR hard-ban.',
+    'Xem bệnh án nội trú, ghi chép điều dưỡng, xem y lệnh — theo luồng bệnh án chuẩn (nhập viện → điều trị → ra viện). Không bao gồm 8 mẫu bệnh án gốc bị cấm chỉnh sửa.',
   unlock:
-    'JWT web đã mở qua BFF máy chủ; app mobile cần token riêng (quyết F-API-01) và EMR.API cho dữ liệu bệnh án.',
+    'Mã truy cập web đã mở qua máy chủ; ứng dụng di động cần mã truy cập riêng (quyết F-API-01) và API gốc cho dữ liệu bệnh án.',
   actions: [
     'Xem bệnh án nội trú',
     'Nhập điều dưỡng',

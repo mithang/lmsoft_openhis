@@ -29,7 +29,7 @@ export function DutyDoctors({ dutyCode, dutyName }: { dutyCode: string; dutyName
         if (!r.ok || !body?.ok) {
           throw new Error(body?.error ?? `Không tải được dữ liệu (HTTP ${r.status})`);
         }
-        if (!Array.isArray(body.data)) throw new Error('BFF trả dữ liệu không phải danh sách.');
+        if (!Array.isArray(body.data)) throw new Error('máy chủ trả dữ liệu không phải danh sách.');
         if (!cancelled) setRows(body.data as Row[]);
       })
       .catch((e: unknown) => {
@@ -56,12 +56,11 @@ export function DutyDoctors({ dutyCode, dutyName }: { dutyCode: string; dutyName
       ) : rows.length === 0 ? (
         <div data-testid="duty-doctors-empty">
           <p className="mt-2 rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-700">
-            Chưa có bác sĩ ngoại trú nào cho chức vụ này — endpoint hiện trả rỗng (lỗi vendor: không truyền
+            Chưa có bác sĩ ngoại trú nào cho chức vụ này — điểm cuối hiện trả rỗng (lỗi của nhà cung cấp gốc: không truyền
             DutyCode). Không phải do chưa chọn chức vụ.
           </p>
           <p className="mt-2 text-sm text-slate-600">
-            Nguồn: BaseAPI POST api/organize/GetStaffByDutyCode qua BFF GET
-            /api/danh-muc/bac-si-theo-chuc-vu?dutyCode={dutyCode}.
+            Nguồn: bác sĩ theo chức vụ từ hệ thống gốc.
           </p>
         </div>
       ) : (

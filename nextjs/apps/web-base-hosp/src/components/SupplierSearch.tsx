@@ -69,7 +69,7 @@ export function SupplierSearch() {
       setSearched(true);
     } catch {
       if (seq !== seqRef.current) return;
-      setError('Không kết nối được máy chủ BFF, vui lòng thử lại');
+      setError('Không kết nối được máy chủ, vui lòng thử lại');
       setRows(null);
       setSearched(true);
     } finally {
@@ -192,8 +192,8 @@ export function SupplierSearch() {
       </div>
 
       <p className="text-xs text-slate-500">
-        Nguồn: HOSP.API 5333 POST api/MedicineSupplier/Query — chỉ trả tên, mã, mã vần (gysId, gysCode, gysmc,
-        py); không có thông tin liên hệ/địa chỉ. Trạng thái luôn “Đang hoạt động” vì endpoint chỉ trả nhà
+        Nguồn: API gốc 5333 POST api/MedicineSupplier/Query — chỉ trả tên, mã, mã vần (gysId, gysCode, gysmc,
+        py); không có thông tin liên hệ/địa chỉ. Trạng thái luôn “Đang hoạt động” vì điểm cuối chỉ trả nhà
         cung cấp còn hiệu lực. Tên nhà cung cấp hiển thị đúng dữ liệu gốc (chưa dịch).
       </p>
     </div>

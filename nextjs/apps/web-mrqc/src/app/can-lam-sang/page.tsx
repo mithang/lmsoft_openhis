@@ -22,7 +22,7 @@ export default async function InspectionExamPage({
       <h1 className="text-2xl font-bold text-slate-900">Cận lâm sàng</h1>
       <p className="mt-1 text-sm text-slate-600">
         Đơn xét nghiệm / kiểm tra của bệnh nhân theo số nhập viện hoặc mã khám. Dữ liệu thật từ
-        WebAPI.Manage (cổng 8016) qua app-token AuthCenter — chỉ đọc.
+        hệ thống gốc (cổng 8016) qua mã truy cập dịch vụ — chỉ đọc.
       </p>
       <ManageBrowse
         apiPath="/api/qc/can-lam-sang"

@@ -17,8 +17,8 @@ export default async function Page({ params }: { params: Promise<{ gysCode: stri
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Chi tiết nhà cung cấp</h1>
       <p className="mt-1 text-sm text-slate-600">
-        Thông tin nhà cung cấp thuốc theo mã {decodeURIComponent(gysCode)}. Dữ liệu thật từ HOSP.API 5333
-        qua BFF, chỉ đọc.
+        Thông tin nhà cung cấp thuốc theo mã {decodeURIComponent(gysCode)}. Dữ liệu thật từ API gốc 5333
+        qua máy chủ, chỉ đọc.
       </p>
       <div className="mt-4">
         <SupplierDetail gysCode={decodeURIComponent(gysCode)} />

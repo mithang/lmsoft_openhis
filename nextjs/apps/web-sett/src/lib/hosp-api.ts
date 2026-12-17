@@ -90,7 +90,7 @@ async function getHospToken(): Promise<string> {
       data?: { token?: string };
     } | null;
     if (!res.ok || json?.code !== 10000 || !json.data?.token) {
-      throw new Error(json?.sub_msg || json?.msg || `HOSP.API GetToken trả HTTP ${res.status}`);
+      throw new Error(json?.sub_msg || json?.msg || `API gốc cấp mã truy cập trả HTTP ${res.status}`);
     }
     cachedToken = { token: json.data.token, expiresAtMs: Date.now() + TOKEN_CACHE_MS };
     return json.data.token;
@@ -118,7 +118,7 @@ async function postPersonalPassword(operator: OperatorModel, newpwd: string, tok
     data?: unknown;
   } | null;
   if (!res.ok || json?.code !== 10000) {
-    throw new Error(json?.sub_msg || json?.msg || `HOSP.API trả HTTP ${res.status}`);
+    throw new Error(json?.sub_msg || json?.msg || `API gốc trả HTTP ${res.status}`);
   }
   return typeof json.data === 'string' && json.data ? json.data : 'Đặt lại mật khẩu thành công.';
 }

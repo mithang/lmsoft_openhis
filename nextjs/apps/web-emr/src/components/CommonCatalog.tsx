@@ -49,7 +49,7 @@ export function CommonCatalog({ fixedKind }: { fixedKind?: CatalogKind }) {
       }
     } catch {
       if (seq !== seqRef.current) return;
-      setError('Không kết nối được máy chủ BFF, vui lòng thử lại');
+      setError('Không kết nối được máy chủ, vui lòng thử lại');
       setRes(null);
     } finally {
       if (seq === seqRef.current) setLoading(false);
@@ -120,7 +120,7 @@ export function CommonCatalog({ fixedKind }: { fixedKind?: CatalogKind }) {
 
       {config.note ? <p className="mt-2 text-sm text-slate-600">{config.note}</p> : null}
       <p className="mt-1 text-xs text-slate-500">
-        Nguồn: {res?.source?.endpoint ?? config.source} · chỉ đọc
+        Nguồn: {config.source} · chỉ đọc
         {res?.upstreamTotal !== undefined ? ` · hệ thống gốc ${res.upstreamTotal} dòng, đã lọc theo cơ sở` : ''}
         {res?.treeTotal !== undefined ? ` · cây loại bệnh án ${res.treeTotal} nút` : ''}
       </p>

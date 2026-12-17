@@ -29,7 +29,7 @@ export default async function Page() {
       <p className="mt-1 text-sm text-slate-600">
         Từ điển hệ thống (SysItems/SysItemsDetail) dùng chung cho toàn hệ thống — mỗi loại từ điển gồm nhiều mục
         con (mã lỗi, nhóm lớn, quốc tịch...). Trang gốc .NET (ItemsData) có cây loại từ điển + grid chi tiết;
-        ở portal mới, phần <strong>đọc</strong> đã có trang dữ liệu thật riêng, phần ghi ở mục quản trị bên dưới.
+        ở cổng mới, phần <strong>đọc</strong> đã có trang dữ liệu thật riêng, phần ghi ở mục quản trị bên dưới.
       </p>
 
       <section
@@ -39,8 +39,7 @@ export default async function Page() {
       >
         <h2 className="text-base font-semibold text-slate-900">Xem từ điển dùng chung (dữ liệu thật, chỉ-đọc)</h2>
         <p className="mt-1 text-sm text-slate-700">
-          Danh sách 72 loại từ điển / 388 mục con (đang dùng) qua {SYS_ITEMS_SOURCE}, BFF{' '}
-          <code>{SYS_ITEMS_BFF}</code> — tìm kiếm theo loại, đếm số mục và liệt kê các mục trong từng loại.
+          Danh sách 72 loại từ điển / 388 mục con (đang dùng) từ {SYS_ITEMS_SOURCE} — tìm kiếm theo loại, đếm số mục và liệt kê các mục trong từng loại.
         </p>
         <Link prefetch={false}
           href={SYS_ITEMS_HREF}
@@ -49,7 +48,7 @@ export default async function Page() {
           Mở từ điển dùng chung
         </Link>
       </section>
-      <BaseCrudClient config={{ title: "Quản trị mục từ điển", description: "Đọc/ghi thật qua API gốc trên HOSP.API, đúng thao tác gốc .NET Base. Phần đọc phía trên giữ nguyên.", listAction: 'ItemsData_GetGridJson', idField: 'Id', fields: [{ name: 'Name', label: 'Tên mục' , required: true}, { name: 'Code', label: 'Mã mục' , required: true}, { name: 'ItemId', label: 'Loại từ điển' }, { name: 'ParentId', label: 'Mục cha' }, { name: 'Description', label: 'Mô tả', type: 'textarea' }, { name: 'px', label: 'Thứ tự', type: 'number', step: '1' }, { name: 'zt', label: 'Trạng thái' }], formAction: 'ItemsData_GetFormJson', submitAction: 'ItemsData_SubmitForm' }} />
+      <BaseCrudClient config={{ title: "Quản trị mục từ điển", description: "Đọc/ghi thật qua API gốc, đúng thao tác của hệ thống Base gốc. Phần đọc phía trên giữ nguyên.", listAction: 'ItemsData_GetGridJson', idField: 'Id', fields: [{ name: 'Name', label: 'Tên mục' , required: true}, { name: 'Code', label: 'Mã mục' , required: true}, { name: 'ItemId', label: 'Loại từ điển' }, { name: 'ParentId', label: 'Mục cha' }, { name: 'Description', label: 'Mô tả', type: 'textarea' }, { name: 'px', label: 'Thứ tự', type: 'number', step: '1' }, { name: 'zt', label: 'Trạng thái' }], formAction: 'ItemsData_GetFormJson', submitAction: 'ItemsData_SubmitForm' }} />
     </Shell>
   );
 }

@@ -120,7 +120,7 @@ export function PatientRecord360Search({
       }
     } catch {
       if (seq !== seqRef.current) return;
-      setTreatment({ status: 'error', error: 'Không kết nối được máy chủ BFF, vui lòng thử lại', data: null });
+      setTreatment({ status: 'error', error: 'Không kết nối được máy chủ, vui lòng thử lại', data: null });
     }
   }
 
@@ -140,7 +140,7 @@ export function PatientRecord360Search({
       }
     } catch {
       if (seq !== seqRef.current) return;
-      setInpatient({ status: 'error', error: 'Không kết nối được máy chủ BFF, vui lòng thử lại', data: null });
+      setInpatient({ status: 'error', error: 'Không kết nối được máy chủ, vui lòng thử lại', data: null });
     }
   }
 
@@ -160,7 +160,7 @@ export function PatientRecord360Search({
       }
     } catch {
       if (seq !== seqRef.current) return;
-      setAdvice({ status: 'error', error: 'Không kết nối được máy chủ BFF, vui lòng thử lại', data: null });
+      setAdvice({ status: 'error', error: 'Không kết nối được máy chủ, vui lòng thử lại', data: null });
     }
   }
 
@@ -179,7 +179,7 @@ export function PatientRecord360Search({
       }
     } catch {
       if (seq !== seqRef.current) return;
-      setDrg({ status: 'error', error: 'Không kết nối được máy chủ BFF, vui lòng thử lại', data: null });
+      setDrg({ status: 'error', error: 'Không kết nối được máy chủ, vui lòng thử lại', data: null });
     }
   }
 
@@ -289,7 +289,7 @@ export function PatientRecord360Search({
             {field('Tuổi / cân nặng / dị ứng', 'Chưa có dữ liệu')}
           </dl>
           <p className="mt-2 text-xs text-slate-600">
-            Banner lấy từ lượt khám ngoại trú (E4) / thông tin nội trú (E5). Tuổi, cân nặng và dị ứng chưa có endpoint
+            Banner lấy từ lượt khám ngoại trú (E4) / thông tin nội trú (E5). Tuổi, cân nặng và dị ứng chưa có điểm cuối
             nên ghi rõ là chưa có dữ liệu — không hiện số liệu giả.
           </p>
         </section>
@@ -353,7 +353,7 @@ export function PatientRecord360Search({
                   {cell(row.xm)} — {cell(row.mzh)}
                 </h3>
                 <p className="mt-1 text-sm text-slate-600">
-                  Nguồn: CIS.API 5334 POST api/PatientSeekingInfo/PatientTreatmentInfoQuery. Số giấy tờ không hiển thị.
+                  Nguồn: API gốc 5334 POST api/PatientSeekingInfo/PatientTreatmentInfoQuery. Số giấy tờ không hiển thị.
                 </p>
                 <dl className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
                   {field('Số khám bệnh', row.mzh)}
@@ -413,7 +413,7 @@ export function PatientRecord360Search({
                 {cell(inpatient.data.xm)} — {cell(inpatient.data.zyh)}
               </h3>
               <p className="mt-1 text-sm text-slate-600">
-                Nguồn: CIS.API 5334 POST api/PatInfo/InpatientBaseInfo — 1 bệnh nhân theo zyh + xm khớp chính xác. Số
+                Nguồn: API gốc 5334 POST api/PatInfo/InpatientBaseInfo — 1 bệnh nhân theo zyh + xm khớp chính xác. Số
                 CCCD không hiển thị.
               </p>
               <dl className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -481,7 +481,7 @@ export function PatientRecord360Search({
           {advice.status === 'empty' && (
             <p className="mt-3 rounded-lg border border-slate-200 bg-white p-4 text-sm text-slate-600" data-testid="patient-360-advice-empty">
               Không có y lệnh {DOCTOR_ADVICE_TABS.find((t) => t.value === adviceTab)?.label.toLowerCase()} cho số nhập
-              viện {searchedZyh} — dữ liệu demo rỗng thật, không phải lỗi tải.
+              viện {searchedZyh} — dữ liệu mẫu rỗng thật, không phải lỗi tải.
             </p>
           )}
           {advice.status === 'found' && (
@@ -568,7 +568,7 @@ export function PatientRecord360Search({
                 Mã DRG: <span data-testid="patient-360-drg-code">{cell(drg.data.result.drg)}</span>
               </h3>
               <p className="mt-1 text-sm text-slate-600">
-                Nguồn: WebAPI.Manage 8016 POST api/DRGGrouper/DrgGroupByMedRecord (engine chs_drg_11). Engine chỉ trả
+                Nguồn: hệ thống gốc POST api/DRGGrouper/DrgGroupByMedRecord (engine chs_drg_11). Engine chỉ trả
                 mã nhóm — không có tên nhóm DRG. Trạng thái và thông báo của engine giữ nguyên văn, không dịch.
               </p>
               <dl className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -593,7 +593,7 @@ export function PatientRecord360Search({
                 </div>
               )}
               <p className="mt-3 text-sm text-slate-600">
-                Trang chi tiết nhóm DRG đầy đủ nằm ở portal MRQC (/nhom-drg) — portal CIS chỉ hiện kết quả nhóm của hồ
+                Trang chi tiết nhóm DRG đầy đủ nằm ở cổng MRQC (/nhom-drg) — cổng CIS chỉ hiện kết quả nhóm của hồ
                 sơ đang xem, không viết lại trang đó ở đây.
               </p>
             </section>
@@ -606,7 +606,7 @@ export function PatientRecord360Search({
           <section className="rounded-lg border border-slate-200 bg-white p-4">
             <h3 className="text-lg font-semibold text-slate-900">Xét nghiệm / chẩn đoán hình ảnh</h3>
             <p className="mt-1 text-sm text-slate-600">
-              Không có báo cáo xét nghiệm theo bệnh nhân: nguồn gốc trả lỗi (dữ liệu demo
+              Không có báo cáo xét nghiệm theo bệnh nhân: nguồn gốc trả lỗi (dữ liệu mẫu
               trống) và nguồn PACS gốc chưa triển khai, trả danh sách rỗng. Tab này
               không hiện bảng kết quả giả — dùng trang tra cứu LIS/PACS đã có:
             </p>

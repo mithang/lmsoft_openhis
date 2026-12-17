@@ -27,15 +27,15 @@ export default async function TraCuuXetNghiemPage({
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Tra cứu báo cáo xét nghiệm</h1>
       <p className="mt-1 text-sm text-slate-600">
-        Tra cứu báo cáo xét nghiệm thật từ Sett.API (PatientAnon/PatientLisReport + PatientLisReportDetail). Demo chưa
+        Tra cứu báo cáo xét nghiệm thật từ Sett.API (PatientAnon/PatientLisReport + PatientLisReportDetail). Mẫu chưa
         có báo cáo xét nghiệm nào — không có báo cáo khớp là kết quả đúng.
       </p>
       <LisReportSearch initialMzh={initialMzh} />
       <BlockedPanel
         kind="BLOCKED-NO-API"
         title="Thanh toán qua bộ xử lý Sett gốc chưa chuyển đổi"
-        endpoint="Sett.API 7002 — dữ liệu xét nghiệm gốc"
-        unlock="Thanh toán gốc chưa chuyển đổi sang và ghi tiền thật cần quyết ghi riêng — vòng này không gọi live, không giả lập thanh toán."
+        endpoint="Sett.API — dữ liệu xét nghiệm gốc"
+        unlock="Thanh toán gốc chưa chuyển đổi sang và ghi tiền thật cần quyết ghi riêng — vòng này không gọi thật, không giả lập thanh toán."
       />
     </Shell>
   );

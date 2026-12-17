@@ -87,7 +87,7 @@ export function ShiftHandoverBoard() {
         setScheduleNote(json.note ?? null);
       }
     } catch {
-      setScheduleError('Không kết nối được máy chủ BFF, vui lòng thử lại.');
+      setScheduleError('Không kết nối được máy chủ, vui lòng thử lại.');
       setScheduleRows(null);
     } finally {
       setScheduleLoading(false);
@@ -105,7 +105,7 @@ export function ShiftHandoverBoard() {
         setDischarged(part.discharged);
       }
     } catch {
-      setInHosError('Không kết nối được máy chủ BFF, vui lòng thử lại.');
+      setInHosError('Không kết nối được máy chủ, vui lòng thử lại.');
       setInHos(null);
       setDischarged(null);
     } finally {
@@ -155,8 +155,8 @@ export function ShiftHandoverBoard() {
             <BlockedPanel
               kind="BLOCKED-NO-API"
               title="Chưa tải được lịch trực hôm nay"
-              endpoint="Sett.API 7002 — API gốc, qua BFF API gốc-schedule"
-              unlock="Kiểm tra Sett.API 7002 đang chạy."
+              endpoint="Sett.API — lịch trực từ hệ thống gốc"
+              unlock="Kiểm tra Sett.API đang chạy."
             >
               <p className="mt-2 text-sm text-slate-600">{scheduleError}</p>
             </BlockedPanel>
@@ -192,14 +192,14 @@ export function ShiftHandoverBoard() {
                 emptyTitle="Không có lịch trực hôm nay"
                 emptyDescription={
                   scheduleNote ??
-                  'Không có lịch trực nào từ hôm nay trở đi — kết quả đúng, không phải lỗi. Dữ liệu demo hiện chỉ có 206 lịch trực toàn tháng 10–11/2024 (đã qua).'
+                  'Không có lịch trực nào từ hôm nay trở đi — kết quả đúng, không phải lỗi. Dữ liệu mẫu hiện chỉ có 206 lịch trực toàn tháng 10–11/2024 (đã qua).'
                 }
               />
             </div>
             {scheduleRows.length === 0 ? (
               <p className="mt-2 text-sm text-slate-600">
                 {scheduleNote ? `Sett.API: ${scheduleNote}. ` : ''}
-                Không có lịch trực từ hôm nay trở đi; 206 lịch trực demo toàn tháng 10–11/2024, đã qua — code gốc
+                Không có lịch trực từ hôm nay trở đi; 206 lịch trực mẫu toàn tháng 10–11/2024, đã qua — code gốc
                 Sett.API chỉ trả lịch có ngày trực từ hôm nay trở đi nên các lịch 2024 không bao giờ hiện ở đây. Khi
                 bệnh viện có lịch trực tương lai, bảng trên sẽ liệt kê kèm phí khám và số lượng đã đặt.
               </p>
@@ -212,13 +212,13 @@ export function ShiftHandoverBoard() {
       <section aria-label="Thông báo hệ thống" data-testid="handover-notices" className="min-w-0">
         <h2 className="text-lg font-semibold text-slate-900">S — Tình huống an toàn: Thông báo hệ thống</h2>
         <p className="mt-1 text-sm text-slate-600">
-          Thông báo hệ thống phục vụ bàn giao ca — nguồn dữ liệu thông báo đã DỪNG (quyết dot-64 giữ nguyên), mục
-          này không gọi BFF nào và không bịa tin.
+          Thông báo hệ thống phục vụ bàn giao ca — nguồn dữ liệu thông báo đã DỪNG (quyết giữ nguyên), mục
+          này không gọi máy chủ nào và không bịa tin.
         </p>
         <div className="mt-4 rounded-md border border-slate-200 bg-white p-4">
           <p className="font-semibold text-slate-900">Chưa có thông báo hệ thống nào</p>
           <p className="mt-1 text-sm text-slate-600">
-            Bảng tin Msg_NoticeQueue trên demo đang trống (0 dòng — đã probe trực tiếp Sett.API 7002 + BaseAPI 8016,
+            Bảng tin Msg_NoticeQueue trên mẫu đang trống (0 dòng — đã kiểm tra trực tiếp Sett.API 7002 + BaseAPI 8016,
             đều không trả bản ghi nào) nên mục này rỗng thật, không phải lỗi kết nối. Xem thêm trang{' '}
             <Link prefetch={false} href="/thong-bao" className="font-semibold text-teal-800 underline">
               Thông báo bệnh viện
@@ -234,7 +234,7 @@ export function ShiftHandoverBoard() {
         <p className="mt-1 text-sm text-slate-600">
           Bệnh nhân nội trú theo khu/buồng — tách &ldquo;đang nằm&rdquo; (chưa có ngày ra viện) và &ldquo;đã ra viện
           gần đây&rdquo; (đã có ngày ra viện) từ chính dữ liệu Sett.API trả về. Phiên đăng nhập hiện tại không chứa
-          thông tin khoa của tài khoản (CheckPwd session không có dept) nên chưa lọc được &ldquo;khoa mình&rdquo; —
+          thông tin khoa của tài khoản (phiên đăng nhập không có khoa) nên chưa lọc được &ldquo;khoa mình&rdquo; —
           trang hiện toàn bộ bệnh nhân nội trú kèm tên khoa, không giả vờ đã lọc theo khoa.
         </p>
         {inHosLoading ? (
@@ -247,8 +247,8 @@ export function ShiftHandoverBoard() {
             <BlockedPanel
               kind="BLOCKED-NO-API"
               title="Chưa tải được danh sách nội trú"
-              endpoint="Sett.API 7002 — API gốc, qua BFF API gốc-hos-patients"
-              unlock="Kiểm tra Sett.API 7002 đang chạy."
+              endpoint="Sett.API — bệnh nhân nội trú từ hệ thống gốc"
+              unlock="Kiểm tra Sett.API đang chạy."
             >
               <p className="mt-2 text-sm text-slate-600">{inHosError}</p>
             </BlockedPanel>
@@ -260,7 +260,7 @@ export function ShiftHandoverBoard() {
               <h3 className="text-base font-semibold text-slate-900">Đang nằm ({inHos.length})</h3>
               {inHos.length === 0 ? (
                 <p className="mt-2 rounded-md border border-slate-200 bg-white p-4 text-sm text-slate-600">
-                  Demo không còn bệnh nhân nào đang nằm — cả {discharged.length} bệnh nhân nội trú trong dữ liệu đều
+                  Mẫu không còn bệnh nhân nào đang nằm — cả {discharged.length} bệnh nhân nội trú trong dữ liệu đều
                   đã có ngày ra viện nên nhóm này rỗng thật, không phải lỗi kết nối.
                 </p>
               ) : (
@@ -280,7 +280,7 @@ export function ShiftHandoverBoard() {
             </div>
             <p className="text-sm text-slate-600">
               Tổng {inHos.length + discharged.length} bệnh nhân nội trú trong dữ liệu, {inHos.length} đang nằm,{' '}
-              {discharged.length} đã ra viện. Tên bệnh nhân demo còn tiếng Trung — hiển thị thô, ghi rõ chưa dịch;
+              {discharged.length} đã ra viện. Tên bệnh nhân mẫu còn tiếng Trung — hiển thị thô, ghi rõ chưa dịch;
               số ngày nằm và ngày ra viện là dữ liệu thật từ Sett.API. Bấm tên một bệnh nhân để xem tóm tắt
               đợt nằm viện của bệnh nhân đó.
             </p>
@@ -293,7 +293,7 @@ export function ShiftHandoverBoard() {
         <h2 className="text-lg font-semibold text-slate-900">S — Tóm tắt &amp; khuyến nghị: phần chưa làm</h2>
         <p className="mt-1 text-sm text-slate-600">
           Trang này chỉ đọc dữ liệu bàn giao ca. Viết bàn giao và nhắn tin bàn giao là hành động ghi — chưa mở. Mục
-          A — Đánh giá trong cấu trúc I-PASS không có nguồn dữ liệu (không endpoint đánh giá) nên không render thành
+          A — Đánh giá trong cấu trúc I-PASS không có nguồn dữ liệu (không điểm cuối đánh giá) nên không hiển thị thành
           dữ liệu, chỉ ghi rõ ở đây. Không có AI tóm tắt ca trực.
         </p>
         {handoverWriteBlock ? (

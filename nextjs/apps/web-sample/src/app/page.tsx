@@ -55,10 +55,10 @@ export default async function DashboardPage({ searchParams }: PageProps) {
   const pageRows = filtered ? filtered.slice((page - 1) * rowsPerPage, page * rowsPerPage) : [];
 
   const gated: { name: string; endpoint: string; status: string; detail: string }[] = [
-    { name: 'Tổ chức', endpoint: 'POST api/organize/OrgList', status: orgRes.status, detail: orgRes.status === 'rejected' ? String(orgRes.reason) : `${orgRes.value.length} tổ chức` },
-    { name: 'Khoa / Phòng', endpoint: 'POST api/organize/GetsysDepartList', status: deptRes.status, detail: deptRes.status === 'rejected' ? String(deptRes.reason) : `${deptRes.value.length} khoa` },
-    { name: 'Người dùng', endpoint: 'POST api/sysuser/GetSysUserPage', status: userRes.status, detail: userRes.status === 'rejected' ? String(userRes.reason) : `${userRes.value.total} người dùng` },
-    { name: 'Menu theo vai trò', endpoint: 'POST api/system/GetMenuList', status: menuRes.status, detail: menuRes.status === 'rejected' ? String(menuRes.reason) : `${menuRes.value.length} node` },
+    { name: 'Tổ chức', endpoint: 'Danh sách tổ chức từ hệ thống gốc', status: orgRes.status, detail: orgRes.status === 'rejected' ? String(orgRes.reason) : `${orgRes.value.length} tổ chức` },
+    { name: 'Khoa / Phòng', endpoint: 'Danh mục khoa từ hệ thống gốc', status: deptRes.status, detail: deptRes.status === 'rejected' ? String(deptRes.reason) : `${deptRes.value.length} khoa` },
+    { name: 'Người dùng', endpoint: 'Danh sách người dùng từ hệ thống gốc', status: userRes.status, detail: userRes.status === 'rejected' ? String(userRes.reason) : `${userRes.value.total} người dùng` },
+    { name: 'Menu theo vai trò', endpoint: 'Menu hệ thống từ hệ thống gốc', status: menuRes.status, detail: menuRes.status === 'rejected' ? String(menuRes.reason) : `${menuRes.value.length} mục` },
   ];
 
   return (
@@ -68,7 +68,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
           <h1 className="text-2xl font-bold text-slate-900">Tổng quan hệ thống</h1>
           <p className="mt-1 text-sm text-slate-600">
             Xin chào <strong>{operator.userName ?? operator.userCode ?? ''}</strong>
-            {operator.userCode ? ` (${operator.userCode})` : ''} — dữ liệu thật từ BaseAPI .NET qua BFF.
+            {operator.userCode ? ` (${operator.userCode})` : ''} — dữ liệu thật từ hệ thống gốc qua máy chủ.
           </p>
         </div>
         <LogoutButton />
@@ -87,10 +87,10 @@ export default async function DashboardPage({ searchParams }: PageProps) {
       </div>
 
       <div className="mb-6">
-        <AppCard title="Cách dùng thuốc" subtitle="Tìm kiếm + phân trang server-side (BFF) trên danh sách thật từ BaseAPI">
+        <AppCard title="Cách dùng thuốc" subtitle="Tìm kiếm + phân trang phía máy chủ (máy chủ) trên danh sách thật từ BaseAPI">
           <form method="get" className="mb-4 flex flex-wrap gap-2" role="search">
             <label className="sr-only" htmlFor="q">Tìm kiếm cách dùng thuốc</label>
-            <input id="q" name="q" defaultValue={q} placeholder="Tìm theo tên / mã / pinyin..."
+            <input id="q" name="q" defaultValue={q} placeholder="Tìm theo tên / mã / mã vần..."
               className="min-h-[44px] flex-1 rounded-md border border-slate-300 px-3 text-base outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-600" />
             <label className="sr-only" htmlFor="yplx">Loại thuốc</label>
             <select id="yplx" name="yplx" defaultValue={sp.yplx ?? ''}
@@ -127,36 +127,36 @@ export default async function DashboardPage({ searchParams }: PageProps) {
               </nav>
             </>
           ) : (
-            <ErrorState title="Không tải được cách dùng thuốc" description="Kiểm tra BaseAPI 7001 đang chạy rồi tải lại trang." />
+            <ErrorState title="Không tải được cách dùng thuốc" description="Kiểm tra BaseAPI đang chạy rồi tải lại trang." />
           )}
         </AppCard>
       </div>
 
       <div className="mb-6">
-        <AppCard title="Trạng thái tích hợp API" subtitle="Probe trực tiếp từng endpoint khi tải trang — trạng thái thật, không giấu">
+        <AppCard title="Trạng thái tích hợp API" subtitle="Kiểm tra trực tiếp trực tiếp từng điểm cuối API khi tải trang — trạng thái thật, không giấu">
           <AppTable
             caption="Trạng thái tích hợp API"
             columns={[
               { key: 'name', header: 'Dữ liệu', render: (r) => r.name },
               { key: 'endpoint', header: 'Endpoint', render: (r) => <code className="text-xs">{r.endpoint}</code> },
-              { key: 'status', header: 'Trạng thái', render: (r) => (r.status === 'fulfilled' ? '✓ Hoạt động' : '⛔ Cần JWT') },
+              { key: 'status', header: 'Trạng thái', render: (r) => (r.status === 'fulfilled' ? '✓ Hoạt động' : '⛔ Cần mã truy cập') },
               { key: 'detail', header: 'Chi tiết', render: (r) => r.detail },
             ]}
             rows={gated}
-            emptyTitle="Không có endpoint để kiểm tra"
+            emptyTitle="Không có điểm cuối API để kiểm tra"
           />
           <p className="mt-3 text-sm text-slate-600">
-            Các endpoint trên cần JWT BaseAPI. JWT do AuthCenter cấp (port 8015/8016, đang tạm dừng)
-            và cần app đã đăng ký + key — quyết định “internal-client credential source” của user
-            đang chờ từ 2026-10-27. BFF Phase 0 không tự mint JWT (cần AppSecret) và không đoán credential.
+            Các điểm cuối trên cần mã truy cập BaseAPI do hệ thống xác thực cấp.
+            và cần ứng dụng đã đăng ký + khóa — quyết định nguồn thông tin xác thực nội bộ của người dùng
+            đang chờ từ 2026-10-27. Máy chủ không tự tạo mã truy cập và không đoán thông tin xác thực.
           </p>
         </AppCard>
       </div>
 
-      <AppAlert tone="info" title="Trang mẫu Phase 0 — không phải portal thật">
+      <AppAlert tone="info" title="Trang mẫu Phase 0 — không phải cổng thật">
         <p>
-          Trang này chứng minh kiến trúc: Next.js (App Router) → Route Handler BFF → BaseAPI .NET thật (7001).
-          Số liệu trên là dữ liệu thật từ DB demo. Portal thật đầu tiên (MRQC) làm ở P1.
+          Trang này chứng minh kiến trúc: cổng mới → máy chủ → hệ thống gốc thật.
+          Số liệu trên là dữ liệu thật từ DB mẫu. Cổng thật đầu tiên (MRQC) làm ở P1.
         </p>
       </AppAlert>
     </main>

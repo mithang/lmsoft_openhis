@@ -29,7 +29,7 @@ export function SystemAppsClient() {
           setApps(json.data);
         }
       } catch {
-        if (alive) setError('Không kết nối được máy chủ BFF, vui lòng thử lại');
+        if (alive) setError('Không kết nối được máy chủ, vui lòng thử lại');
       }
     })();
     return () => {
@@ -53,12 +53,12 @@ export function SystemAppsClient() {
     <div>
       <div className="mb-4 flex flex-wrap items-end gap-2">
         <label className="flex grow flex-col gap-1 text-sm font-medium text-slate-800">
-          Tìm kiếm ứng dụng (tên / AppId / domain)
+          Tìm kiếm ứng dụng (tên / mã ứng dụng / tên miền)
           <input
             data-testid="apps-search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Ví dụ: His.NextJS"
+            placeholder="Ví dụ: cổng mới"
             className="min-h-[44px] rounded-md border border-slate-300 px-3 text-base outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-600"
           />
         </label>

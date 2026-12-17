@@ -61,12 +61,12 @@ export function DrugUsageDictionary() {
         else setUsage(json.data);
       } catch {
         if (!isLatest()) return;
-        setUsageError('Không kết nối được máy chủ BFF, vui lòng thử lại');
+        setUsageError('Không kết nối được máy chủ, vui lòng thử lại');
       } finally {
         if (isLatest()) setUsageLoading(false);
       }
     } else {
-      setUsageError('Không kết nối được máy chủ BFF, vui lòng thử lại');
+      setUsageError('Không kết nối được máy chủ, vui lòng thử lại');
       setUsageLoading(false);
     }
     if (fRes.status === 'fulfilled') {
@@ -77,12 +77,12 @@ export function DrugUsageDictionary() {
         else setForms(json.data);
       } catch {
         if (!isLatest()) return;
-        setFormError('Không kết nối được máy chủ BFF, vui lòng thử lại');
+        setFormError('Không kết nối được máy chủ, vui lòng thử lại');
       } finally {
         if (isLatest()) setFormLoading(false);
       }
     } else {
-      setFormError('Không kết nối được máy chủ BFF, vui lòng thử lại');
+      setFormError('Không kết nối được máy chủ, vui lòng thử lại');
       setFormLoading(false);
     }
   }, []);

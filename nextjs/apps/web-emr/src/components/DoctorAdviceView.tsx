@@ -56,7 +56,7 @@ export function DoctorAdviceView() {
       }
     } catch {
       if (seq !== seqRef.current) return;
-      setError('Không kết nối được máy chủ BFF, vui lòng thử lại');
+      setError('Không kết nối được máy chủ, vui lòng thử lại');
       setRes(null);
     } finally {
       if (seq === seqRef.current) setLoading(false);
@@ -119,7 +119,7 @@ export function DoctorAdviceView() {
       </form>
 
       <p className="mt-2 text-xs text-slate-500">
-        Nguồn: WebAPI.Manage (cổng 8016) GetDoctorAdviceRecore · chỉ đọc, không ghi
+        Nguồn: hệ thống gốc · chỉ đọc, không ghi
       </p>
 
       {loading ? (

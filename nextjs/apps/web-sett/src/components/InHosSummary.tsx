@@ -85,7 +85,7 @@ export function InHosSummary() {
       if (json.ok && Array.isArray(json.data)) return { rows: json.data as Row[], note: json.note ?? null };
       return { rows: [] as Row[], note: json.note ?? json.error ?? null };
     } catch {
-      return { rows: [] as Row[], note: 'Không kết nối được máy chủ BFF.' };
+      return { rows: [] as Row[], note: 'Không kết nối được máy chủ.' };
     }
   }
 
@@ -115,7 +115,7 @@ export function InHosSummary() {
       setLisReports(lis);
       setSearchedCode(c);
     } catch {
-      setError('Không kết nối được máy chủ BFF, vui lòng thử lại');
+      setError('Không kết nối được máy chủ, vui lòng thử lại');
     } finally {
       setLoading(false);
     }
@@ -183,8 +183,8 @@ export function InHosSummary() {
           <BlockedPanel
             kind="BLOCKED-NO-API"
             title="Chưa tải được dữ liệu"
-            endpoint="Sett.API 7002 — 3 BFF đọc /api/sett/in-hos-patients + /api/sett/in-hos-bill-unpaid + /api/sett/lis-report?ywlx=2"
-            unlock="Kiểm tra Sett.API 7002 đang chạy; nhập đúng mã zyh/kh."
+            endpoint="Sett.API — 3 máy chủ đọc /api/sett/in-hos-patients + /api/sett/in-hos-bill-unpaid + /api/sett/lis-report?ywlx=2"
+            unlock="Kiểm tra Sett.API đang chạy; nhập đúng mã zyh/kh."
           >
             <p className="mt-2 text-sm text-slate-600">{error}</p>
           </BlockedPanel>
@@ -301,7 +301,7 @@ export function InHosSummary() {
               <>
                 <p className="mt-1 text-sm text-slate-600">
                   {unpaidBills.length} hóa đơn chưa thanh toán — bảng hiển thị đúng key/value Sett.API trả về (cột
-                  tiền thật chỉ biết khi có dòng, không hardcode tên cột tiền).
+                  tiền thật chỉ biết khi có dòng, không ghi cứng tên cột tiền).
                 </p>
                 <div className="mt-2 overflow-x-auto">
                   <AppTable

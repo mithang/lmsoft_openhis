@@ -76,7 +76,7 @@ export function StaffClient() {
       <div data-testid="nhan-vien-error">
         <ErrorState title="Không tải được danh sách nhân viên" description={loadError} onRetry={() => void load()} />
         <p className="mt-2 text-sm text-slate-600">
-          Nguồn: BFF GET /api/to-chuc/nhan-vien (API.Manage POST api/lis/HisDoctorQuery).
+          Nguồn: danh sách nhân viên từ hệ thống gốc.
         </p>
       </div>
     );

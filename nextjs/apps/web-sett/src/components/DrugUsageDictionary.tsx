@@ -61,12 +61,12 @@ export function DrugUsageDictionary() {
         else setUsage(json.data);
       } catch {
         if (!isLatest()) return;
-        setUsageError('Không kết nối được máy chủ BFF, vui lòng thử lại');
+        setUsageError('Không kết nối được máy chủ, vui lòng thử lại');
       } finally {
         if (isLatest()) setUsageLoading(false);
       }
     } else {
-      setUsageError('Không kết nối được máy chủ BFF, vui lòng thử lại');
+      setUsageError('Không kết nối được máy chủ, vui lòng thử lại');
       setUsageLoading(false);
     }
     if (fRes.status === 'fulfilled') {
@@ -77,12 +77,12 @@ export function DrugUsageDictionary() {
         else setForms(json.data);
       } catch {
         if (!isLatest()) return;
-        setFormError('Không kết nối được máy chủ BFF, vui lòng thử lại');
+        setFormError('Không kết nối được máy chủ, vui lòng thử lại');
       } finally {
         if (isLatest()) setFormLoading(false);
       }
     } else {
-      setFormError('Không kết nối được máy chủ BFF, vui lòng thử lại');
+      setFormError('Không kết nối được máy chủ, vui lòng thử lại');
       setFormLoading(false);
     }
   }, []);
@@ -112,7 +112,7 @@ export function DrugUsageDictionary() {
       setReverseForms(rows);
       setSelectedJx((prev) => (prev && rows.some((r) => r.jxCode === prev) ? prev : (rows[0]?.jxCode ?? null)));
     } catch {
-      setReverseError('Không kết nối được máy chủ BFF, vui lòng thử lại');
+      setReverseError('Không kết nối được máy chủ, vui lòng thử lại');
       setReverseForms(null);
     } finally {
       setReverseLoading(false);
@@ -156,7 +156,7 @@ export function DrugUsageDictionary() {
           variant={tab === 'forward' ? 'primary' : 'secondary'}
           onClick={() => setTab('forward')}
         >
-          Tab 1 — Cách dùng → dạng bào chế (#8)
+          Tab 1 — Cách dùng → dạng bào chế
         </AppButton>
         <AppButton
           type="button"
@@ -166,7 +166,7 @@ export function DrugUsageDictionary() {
           variant={tab === 'reverse' ? 'primary' : 'secondary'}
           onClick={() => setTab('reverse')}
         >
-          Tab 2 — Dạng bào chế → cách dùng (#31)
+          Tab 2 — Dạng bào chế → cách dùng
         </AppButton>
       </div>
 
@@ -360,10 +360,10 @@ export function DrugUsageDictionary() {
             Tra cứu ngược — chọn dạng bào chế, xem các cách dùng đi kèm
           </h2>
           <p className="mt-1 text-sm text-slate-600">
-            Đây là chiều ngược của #8 trên cùng 79 dòng thật (43 cách dùng + 36 dạng bào chế): chọn một dạng
+            Đây là chiều ngược của trên cùng 79 dòng thật (43 cách dùng + 36 dạng bào chế): chọn một dạng
             bào chế để liệt kê tất cả cách dùng đi kèm dạng đó. jxCode chỉ hiện mã thô —
             chưa có tên dạng bào chế từ nguồn công khai. Lọc loại thuốc áp dụng theo loại chủ đạo của dạng
-            bào chế, như #8; tab này chọn theo dạng bào chế nên không dùng ô từ khóa. Dữ liệu thật có 36 dòng
+            bào chế, như; tab này chọn theo dạng bào chế nên không dùng ô từ khóa. Dữ liệu thật có 36 dòng
             quan hệ nhưng jxCode 34 lặp lại 2 lần y hệt nhau nên danh sách chọn chỉ có 35 dạng riêng biệt.
             Không có liều cụ thể, không có tác dụng phụ.
           </p>

@@ -60,7 +60,7 @@ describe('print.ts — in/tải hồ sơ (tính năng #18)', () => {
 
   it('giới hạn lâm sàng nêu rõ không in được nội dung lâm sàng (không endpoint)', () => {
     expect(PRINT_CLINICAL_LIMIT).toContain('Không in được nội dung lâm sàng');
-    expect(PRINT_CLINICAL_LIMIT).toContain('không có endpoint lâm sàng');
+    expect(PRINT_CLINICAL_LIMIT).toContain('không có điểm cuối API lâm sàng');
   });
 
   it('nhãn nút + ghi chú rỗng đúng câu chữ, không bịa', () => {

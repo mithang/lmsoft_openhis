@@ -32,7 +32,7 @@ export default async function DoctorAdvicePage({
       <h1 className="text-2xl font-bold text-slate-900">Y lệnh nội trú</h1>
       <p className="mt-1 text-sm text-slate-600">
         Tra cứu y lệnh nội trú của một bệnh nhân theo số nhập viện, tách theo loại y lệnh: Dài hạn / Tạm
-        thời / Hôm nay / Đã thực hiện. Dữ liệu thật từ WebAPI.Manage 8016 qua BFF, chỉ đọc.
+        thời / Hôm nay / Đã thực hiện. Dữ liệu thật từ hệ thống gốc, chỉ đọc.
       </p>
       <div className="mt-4">
         <DoctorAdviceSearch initialZyh={sp.zyh} initialYzlx={yzlx} />

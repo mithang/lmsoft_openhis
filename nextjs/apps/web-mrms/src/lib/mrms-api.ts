@@ -51,10 +51,10 @@ async function fetchToken(): Promise<string> {
     }),
     signal: AbortSignal.timeout(30000),
   });
-  if (!res.ok) throw new ParityError(`MRMS.API trả HTTP ${res.status}`, `HTTP_${res.status}`);
+  if (!res.ok) throw new ParityError(`API gốc trả HTTP ${res.status}`, `HTTP_${res.status}`);
   const json = (await res.json()) as { code?: number; sub_msg?: string; data?: { token?: string } };
   if (json.code !== 10000 || !json.data?.token) {
-    throw new ParityError(json.sub_msg || 'Không lấy được token MRMS.API', json.code ?? 'UNKNOWN');
+    throw new ParityError(json.sub_msg || 'Không lấy được mã truy cập API gốc', json.code ?? 'UNKNOWN');
   }
   return json.data.token;
 }
@@ -149,7 +149,7 @@ export async function callParity<T = unknown>(
     body: JSON.stringify(parityEnvelope(operator, token, extra)),
     signal: AbortSignal.timeout(60000),
   });
-  if (!res.ok) throw new ParityError(`MRMS.API trả HTTP ${res.status}`, `HTTP_${res.status}`);
+  if (!res.ok) throw new ParityError(`API gốc trả HTTP ${res.status}`, `HTTP_${res.status}`);
   const json = (await res.json()) as {
     code?: number;
     sub_code?: string | null;
@@ -163,7 +163,7 @@ export async function callParity<T = unknown>(
       cachedToken = null;
     }
     throw new ParityError(
-      json.sub_msg || json.msg || `MRMS.API lỗi mã ${json.code ?? 'không rõ'}`,
+      json.sub_msg || json.msg || `API gốc lỗi mã ${json.code ?? 'không rõ'}`,
       json.sub_code || json.code || 'UNKNOWN',
     );
   }

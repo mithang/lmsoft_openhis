@@ -25,77 +25,77 @@ export const BLOCKED_INTEGRATIONS: BlockedIntegration[] = [
     name: 'Menu theo vai trò',
     endpoint: 'Dữ liệu thật qua API',
     kind: 'BLOCKED-JWT',
-    unlock: 'Đã nối JWT dịch vụ His.NextJS qua AuthCenter; nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.',
+    unlock: 'Đã nối mã truy cập dịch vụ; nếu vẫn lỗi, kiểm tra hệ thống xác thực.',
   },
   {
     id: 'orgs',
     name: 'Tổ chức',
     endpoint: 'Dữ liệu thật qua API',
     kind: 'BLOCKED-JWT',
-    unlock: 'Đã nối JWT dịch vụ His.NextJS qua AuthCenter; nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.',
+    unlock: 'Đã nối mã truy cập dịch vụ; nếu vẫn lỗi, kiểm tra hệ thống xác thực.',
   },
   {
     id: 'departments',
     name: 'Khoa / Phòng',
     endpoint: 'Dữ liệu thật qua API',
     kind: 'BLOCKED-JWT',
-    unlock: 'Đã nối JWT dịch vụ His.NextJS qua AuthCenter; nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.',
+    unlock: 'Đã nối mã truy cập dịch vụ; nếu vẫn lỗi, kiểm tra hệ thống xác thực.',
   },
   {
     id: 'users',
     name: 'Người dùng',
     endpoint: 'Dữ liệu thật qua API',
     kind: 'BLOCKED-JWT',
-    unlock: 'Đã nối JWT dịch vụ His.NextJS qua AuthCenter; nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.',
+    unlock: 'Đã nối mã truy cập dịch vụ; nếu vẫn lỗi, kiểm tra hệ thống xác thực.',
   },
   {
     id: 'user-info',
     name: 'Thông tin người dùng (vai trò/khoa)',
     endpoint: 'Dữ liệu gốc của cổng tương ứng',
     kind: 'BLOCKED-JWT',
-    unlock: 'Đã nối JWT dịch vụ His.NextJS qua AuthCenter; nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.',
+    unlock: 'Đã nối mã truy cập dịch vụ; nếu vẫn lỗi, kiểm tra hệ thống xác thực.',
   },
   {
     id: 'mrms-mainrecord',
     name: 'Trang đầu bệnh án — danh sách + chi tiết + lưu trữ',
-    endpoint: 'DB MRMS nội bộ',
+    endpoint: 'cơ sở dữ liệu MRMS nội bộ',
     kind: 'BLOCKED-NO-API',
-    unlock: 'Chạy lại MRMS Web 5232 (quyết bộ nhớ/tắt tạm) hoặc thêm API hồ sơ vào MRMS.API 5332.',
+    unlock: 'Chạy lại MRMS Web 5232 (quyết bộ nhớ/tắt tạm) hoặc thêm API hồ sơ vào API gốc.',
   },
   {
     id: 'mrms-receive',
     name: 'Ký nhận / mượn-trả hồ sơ + cây văn bản bệnh án',
-    endpoint: 'DB MRMS nội bộ',
+    endpoint: 'cơ sở dữ liệu MRMS nội bộ',
     kind: 'BLOCKED-NO-API',
-    unlock: 'Chạy lại MRMS Web 5232 (quyết bộ nhớ/tắt tạm) hoặc thêm API nhận hồ sơ vào MRMS.API 5332.',
+    unlock: 'Chạy lại MRMS Web 5232 (quyết bộ nhớ/tắt tạm) hoặc thêm API nhận hồ sơ vào API gốc.',
   },
   {
     id: 'mrms-dict',
     name: 'Danh mục hồ sơ — khoa, phí, chi tiết phí, liên kết phí',
-    endpoint: 'DB MRMS nội bộ',
+    endpoint: 'cơ sở dữ liệu MRMS nội bộ',
     kind: 'BLOCKED-NO-API',
-    unlock: 'Chạy lại MRMS Web 5232 (quyết bộ nhớ/tắt tạm) hoặc thêm API danh mục vào MRMS.API 5332.',
+    unlock: 'Chạy lại MRMS Web 5232 (quyết bộ nhớ/tắt tạm) hoặc thêm API danh mục vào API gốc.',
   },
   {
     id: 'mrms-report-server',
     name: 'Báo cáo thống kê — sổ tử vong, bệnh tật, nội trú, phẫu thuật, lịch sử',
-    endpoint: 'Report server ngoài — chưa có cấu hình trong.js',
+    endpoint: 'Mẫu in ngoài — chưa có cấu hình',
     kind: 'BLOCKED-NO-API',
-    unlock: 'Cấu hình máy chủ báo cáo + orgId cho portal Next.js, hoặc thêm API báo cáo vào MRMS.API 5332.',
+    unlock: 'Cấu hình máy chủ báo cáo + orgId cho cổng mới, hoặc thêm API báo cáo vào API gốc.',
   },
   {
     id: 'mrms-common',
     name: 'Danh mục dùng chung — chẩn đoán, phẫu thuật, gây mê, khoa, đối tượng BN',
-    endpoint: 'DB MRMS/Base nội bộ',
+    endpoint: 'cơ sở dữ liệu MRMS/Base nội bộ',
     kind: 'BLOCKED-NO-API',
-    unlock: 'Chạy lại MRMS Web 5232 (quyết bộ nhớ/tắt tạm) hoặc thêm API danh mục chung vào MRMS.API 5332.',
+    unlock: 'Chạy lại MRMS Web 5232 (quyết bộ nhớ/tắt tạm) hoặc thêm API danh mục chung vào API gốc.',
   },
   {
     id: 'mrms-history',
     name: 'Lịch sử bệnh nhân (nội trú / ngoại trú / phẫu thuật)',
-    endpoint: 'DB MRMS nội bộ',
+    endpoint: 'cơ sở dữ liệu MRMS nội bộ',
     kind: 'BLOCKED-NO-API',
-    unlock: 'Chạy lại MRMS Web 5232 (quyết bộ nhớ/tắt tạm) hoặc thêm API lịch sử vào MRMS.API 5332.',
+    unlock: 'Chạy lại MRMS Web 5232 (quyết bộ nhớ/tắt tạm) hoặc thêm API lịch sử vào API gốc.',
   },
   {
     id: 'mrms-export',
@@ -107,16 +107,16 @@ export const BLOCKED_INTEGRATIONS: BlockedIntegration[] = [
   {
     id: 'dcsoft',
     name: 'Trình soạn thảo DCSoft.Writer',
-    endpoint: 'RecordManage/Record/HandleDCWriterServicePage',
+    endpoint: 'Trang xử lý văn bản gốc',
     kind: 'HARD-BAN',
-    unlock: 'Không mở được: DCSoft.Writer là ActiveX Windows/IE-only; bản .NET cũng trả lỗi tường minh.',
+    unlock: 'Không mở được: DCSoft.Writer là ActiveX Windows/IE-only; hệ thống gốc cũng trả lỗi tường minh.',
   },
   {
     id: 'home-default',
-    name: 'Trang chủ demo (biểu đồ ngẫu nhiên)',
+    name: 'Trang chủ mẫu (biểu đồ ngẫu nhiên)',
     endpoint: 'Biểu đồ.js với dữ liệu random',
     kind: 'HARD-BAN',
-    unlock: 'Không mở: gốc là trang demo, số liệu sinh ngẫu nhiên mỗi lần tải, không có dữ liệu máy chủ. Dashboard mới chỉ đếm dữ liệu thật.',
+    unlock: 'Không mở: gốc là trang mẫu, số liệu sinh ngẫu nhiên mỗi lần tải, không có dữ liệu máy chủ. Bảng điều khiển mới chỉ đếm dữ liệu thật.',
   },
 ];
 
@@ -124,7 +124,7 @@ export const BLOCKED_INTEGRATIONS: BlockedIntegration[] = [
 export function blockKindLabel(kind: BlockKind): string {
   switch (kind) {
     case 'BLOCKED-JWT':
-      return 'Chưa kết nối được — kiểm tra JWT dịch vụ/AuthCenter';
+      return 'Chưa kết nối được — kiểm tra mã truy cập dịch vụ.';
     case 'BLOCKED-NO-API':
       return 'Chưa có đường API — chờ chạy lại dịch vụ .NET hoặc thêm API';
     case 'HARD-BAN':
@@ -136,11 +136,11 @@ export function blockKindLabel(kind: BlockKind): string {
 export function blockKindExplainer(kind: BlockKind): string {
   switch (kind) {
     case 'BLOCKED-JWT':
-      return 'Dữ liệu này cần JWT BaseAPI token AuthCenter. JWT dịch vụ His.NextJS qua AuthCenter đã nối; nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_* — trang hiển thị trạng thái chặn thật thay vì số liệu giả.';
+      return 'Dữ liệu này cần mã truy cập dịch vụ. Mã truy cập dịch vụ đã nối; nếu vẫn lỗi, kiểm tra hệ thống xác thực — trang hiển thị trạng thái chặn thật thay vì số liệu giả.';
     case 'BLOCKED-NO-API':
-      return 'Mục này chưa có API tương đương trong MRMS.API 5332 cho BFF gọi (bản gốc đọc DB trực tiếp trong MRMS Web .NET, đã shed). BFF không ghi/đọc trực tiếp DB, nên trang hiển thị trạng thái chặn thật thay vì số liệu giả.';
+      return 'Mục này chưa có API tương đương trong API gốc cho máy chủ gọi (bản gốc đọc cơ sở dữ liệu trực tiếp trong hệ thống MRMS Web gốc, đã shed). Cổng mới không ghi/đọc trực tiếp cơ sở dữ liệu, nên trang hiển thị trạng thái chặn thật thay vì số liệu giả.';
     case 'HARD-BAN':
-      return 'Chức năng này bản .NET gốc cũng không làm được an toàn (ghi file xuống đĩa máy chủ / giới hạn nhà cung cấp / Windows-only), hoặc là trang demo với số liệu ngẫu nhiên. Không giả vờ chạy được.';
+      return 'Chức năng này hệ thống gốc cũng không làm được an toàn (ghi file xuống đĩa máy chủ / giới hạn nhà cung cấp / Windows-only), hoặc là trang mẫu với số liệu ngẫu nhiên. Không giả vờ chạy được.';
   }
 }
 

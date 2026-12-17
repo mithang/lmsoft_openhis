@@ -18,7 +18,7 @@ export const cisModule: FeatureModule = {
   summary:
     'Đăng ký khám, khám bệnh, chỉ định, kê đơn, xem hồ sơ ngoại trú — theo luồng khám chuẩn (đăng ký → khám → chỉ định → thuốc → viện phí).',
   unlock:
-    'JWT web đã mở qua BFF máy chủ; app mobile cần token riêng (quyết F-API-01) và/hoặc endpoint CIS.API cho dữ liệu khám.',
+    'Mã truy cập web đã mở qua máy chủ; ứng dụng di động cần mã truy cập riêng (quyết F-API-01) và/hoặc điểm cuối API gốc cho dữ liệu khám.',
   actions: [
     'Tra cứu bệnh nhân ngoại trú',
     'Đăng ký khám',

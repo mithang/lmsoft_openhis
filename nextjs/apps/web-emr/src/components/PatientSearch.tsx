@@ -28,7 +28,7 @@ export function PatientSearch() {
       const json = (await res.json()) as { ok: boolean; error?: string; detail?: string; endpoint?: string; unlock?: string };
       setResult(json);
     } catch {
-      setResult({ ok: false, error: 'Không kết nối được máy chủ BFF, vui lòng thử lại' });
+      setResult({ ok: false, error: 'Không kết nối được máy chủ, vui lòng thử lại' });
     } finally {
       setLoading(false);
     }
@@ -105,7 +105,7 @@ export function PatientSearch() {
           <BlockedPanel
             kind="BLOCKED-NO-API"
             title="Chưa tải được danh sách bệnh nhân"
-            endpoint={result.endpoint ?? 'DB EMR nội bộ — PatInfoDmnService (chỉ EMR Web 5235 đọc được)'}
+            endpoint={result.endpoint ?? 'cơ sở dữ liệu EMR nội bộ (chỉ bản gốc đọc được)'}
             unlock={result.unlock}
           >
             <p className="mt-2 text-sm text-slate-600">{result.detail ?? result.error}</p>
@@ -123,7 +123,7 @@ export function PatientSearch() {
             ]}
             rows={[]}
             emptyTitle="Chưa có bệnh nhân để hiển thị"
-            emptyDescription="Nhập điều kiện lọc rồi bấm “Tìm bệnh nhân”. Danh sách thật chỉ tải được khi EMR Web mở khóa (BLOCKED-NO-API) — hiện chưa có dòng dữ liệu nào, không phải do bạn lọc sai."
+            emptyDescription="Nhập điều kiện lọc rồi bấm “Tìm bệnh nhân”. Danh sách thật chỉ tải được khi hệ thống EMR gốc mở khóa — hiện chưa có dòng dữ liệu nào, không phải do bạn lọc sai."
           />
         ) : null}
       </div>

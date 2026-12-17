@@ -115,10 +115,10 @@ export function formatRoundingDate(value: string | null | undefined): string {
 
 /** Ghi chú giới hạn dữ liệu thật hiển thị dưới bảng (1 nguồn duy nhất cho component + test). */
 export const ROUNDING_LIMITS: string[] = [
-  'Trang chỉ đọc — không có nút kê / sửa / dừng y lệnh, không có nút xuất viện / chuyển khoa (chờ quyết #1).',
-  'Demo chỉ có 1 bệnh nhân nội trú và đã ra viện (zybz=3) — lọc "Đang nằm" rỗng thật trên demo, không phải lỗi; không bịa bệnh nhân đang nằm.',
+  'Trang chỉ đọc — không có nút kê / sửa / dừng y lệnh, không có nút xuất viện / chuyển khoa (chờ quyết).',
+  'Mẫu chỉ có 1 bệnh nhân nội trú và đã ra viện (zybz=3) — lọc "Đang nằm" rỗng thật trên mẫu, không phải lỗi; không bịa bệnh nhân đang nằm.',
   'Không có sinh hiệu / lab / xét nghiệm trong danh sách — cột "việc cần làm" chỉ có số y lệnh dài hạn + link, không hiện sinh hiệu/lab giả.',
   'Cột "Giường" hiện đúng mã khu/buồng thô (cw) từ Sett.API — không phải số giường thật (vd 0537, xem tab Nội trú ở trang Hồ sơ 360°); không tự suy số giường từ mã cw.',
-  'Tên bệnh nhân demo đã dịch thành A Binh và hiển thị thống nhất với Sett/PDS.',
-  '15 action còn lại của InpatientListController gốc (phí nội trú, hoàn phí, trả thuốc, in ấn…) vẫn chặn — trang này chỉ làm phần danh sách.',
+  'Tên bệnh nhân mẫu đã dịch thành A Binh và hiển thị thống nhất với Sett/PDS.',
+  '15 thao tác còn lại của danh sách nội trú gốc (phí nội trú, hoàn phí, trả thuốc, in ấn…) vẫn chặn — trang này chỉ làm phần danh sách.',
 ];

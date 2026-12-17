@@ -24,7 +24,7 @@ export default async function PatientRecord360Page({
       <h1 className="text-2xl font-bold text-slate-900">Hồ sơ bệnh nhân 360°</h1>
       <p className="mt-1 text-sm text-slate-600">
         Một trang duy nhất cho một bệnh nhân: lượt khám ngoại trú, thông tin nội trú, y lệnh đang chạy và nhóm DRG —
-        thay vì mở 4 trang rời rạc. Dữ liệu thật qua BFF, chỉ đọc; mỗi tab hiện đúng trạng thái của nó.
+        thay vì mở 4 trang rời rạc. Dữ liệu thật qua máy chủ, chỉ đọc; mỗi tab hiện đúng trạng thái của nó.
       </p>
       <div className="mt-4">
         <PatientRecord360Search initialZyh={sp.zyh} initialXm={sp.xm} />

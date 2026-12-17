@@ -23,7 +23,7 @@ export default async function MessageBoxPage() {
       <h1 className="text-2xl font-bold text-slate-900">Hộp tin nhắn</h1>
       <p className="mt-1 text-sm text-slate-600">
         Tin kiểm soát chất lượng đã gửi theo trạng thái và khoảng ngày — dữ liệu thật từ
-        WebAPI.Manage (cổng 8016, MsgQueue/NoticeQuery) qua app-token AuthCenter. Tin chưa đọc /
+        hệ thống gốc qua mã truy cập dịch vụ. Tin chưa đọc /
         chờ xử lý:{' '}
         <Link prefetch={false} className="underline" href="/thong-bao-chua-doc">
           Thông báo chưa đọc

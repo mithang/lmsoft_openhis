@@ -32,8 +32,8 @@ export default async function DonHangPage() {
       <BlockedPanel
         kind="BLOCKED-NO-API"
         title="Thanh toán qua bộ xử lý Sett gốc chưa chuyển đổi"
-        endpoint="Sett.API 7002 — dữ liệu đơn hàng gốc"
-        unlock="Thanh toán gốc chưa chuyển đổi sang và ghi tiền thật cần quyết ghi riêng — vòng này không gọi live, không giả lập thanh toán."
+        endpoint="Sett.API — dữ liệu đơn hàng gốc"
+        unlock="Thanh toán gốc chưa chuyển đổi sang và ghi tiền thật cần quyết ghi riêng — vòng này không gọi thật, không giả lập thanh toán."
       />
     </Shell>
   );

@@ -4,7 +4,7 @@ import './globals.css';
 
 export const metadata: Metadata = {
   title: 'Viet HIS — Trang mẫu Phase 0',
-  description: 'App Next.js mẫu chứng minh BFF + auth SSO qua API .NET thật.',
+  description: 'Ứng dụng mẫu chứng minh máy chủ + xác thực SSO qua API thật.',
   robots: { index: false, follow: false },
 };
 

@@ -37,61 +37,61 @@ export const BLOCKED_INTEGRATIONS: BlockedIntegration[] = [
     name: 'Menu theo vai trò',
     endpoint: 'Dữ liệu thật qua API',
     kind: 'BLOCKED-JWT',
-    unlock: 'Đã nối JWT dịch vụ His.NextJS qua AuthCenter; nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.',
+    unlock: 'Đã nối mã truy cập dịch vụ; nếu vẫn lỗi, kiểm tra hệ thống xác thực.',
   },
   {
     id: 'orgs',
     name: 'Tổ chức',
     endpoint: 'Dữ liệu thật qua API',
     kind: 'BLOCKED-JWT',
-    unlock: 'Đã nối JWT dịch vụ His.NextJS qua AuthCenter; nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.',
+    unlock: 'Đã nối mã truy cập dịch vụ; nếu vẫn lỗi, kiểm tra hệ thống xác thực.',
   },
   {
     id: 'departments',
     name: 'Khoa / Phòng',
     endpoint: 'Dữ liệu thật qua API',
     kind: 'BLOCKED-JWT',
-    unlock: 'Đã nối JWT dịch vụ His.NextJS qua AuthCenter; nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.',
+    unlock: 'Đã nối mã truy cập dịch vụ; nếu vẫn lỗi, kiểm tra hệ thống xác thực.',
   },
   {
     id: 'users',
     name: 'Người dùng',
     endpoint: 'Dữ liệu thật qua API',
     kind: 'BLOCKED-JWT',
-    unlock: 'Đã nối JWT dịch vụ His.NextJS qua AuthCenter; nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.',
+    unlock: 'Đã nối mã truy cập dịch vụ; nếu vẫn lỗi, kiểm tra hệ thống xác thực.',
   },
   {
     id: 'user-info',
     name: 'Thông tin người dùng (vai trò/khoa)',
     endpoint: 'Dữ liệu gốc của cổng tương ứng',
     kind: 'BLOCKED-JWT',
-    unlock: 'Đã nối JWT dịch vụ His.NextJS qua AuthCenter; nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.',
+    unlock: 'Đã nối mã truy cập dịch vụ; nếu vẫn lỗi, kiểm tra hệ thống xác thực.',
   },
   {
     id: 'emr-template',
-    name: 'Soạn/sửa nội dung mẫu bệnh án (trình soạn template DCSoft)',
-    endpoint: 'EMR Web bản gốc — DCSoft DCWriter -only; không làm theo contract',
+    name: 'Soạn/sửa nội dung mẫu bệnh án (trình soạn mẫu DCSoft)',
+    endpoint: 'Hệ thống EMR gốc — chỉ DCSoft DCWriter; không làm theo hợp đồng gốc',
     kind: 'HARD-BAN',
-    unlock: 'Không mở được: trình soạn mẫu dùng DCSoft DCWriter (ActiveX/COM Windows-only) và ghi file mẫu xuống đĩa máy chủ. Phân công quyền mẫu đã nối thật ở /mau-benh-an/cau-hinh; không sửa template gốc.',
+    unlock: 'Không mở được: trình soạn mẫu dùng DCSoft DCWriter (ActiveX/COM Windows-only) và ghi file mẫu xuống đĩa máy chủ. Phân công quyền mẫu đã nối thật ở /mau-benh-an/cau-hinh; không sửa mẫu gốc.',
   },
   {
     id: 'emr-dcsoft',
     name: 'Trình soạn bệnh án DCSoft DCWriter',
     endpoint: 'Dữ liệu gốc của cổng tương ứng',
     kind: 'HARD-BAN',
-    unlock: 'Không mở được trên portal web hiện đại: DCWriter chỉ chạy trên Windows + IE/Edge-IE-mode. Editor web cơ bản ở /ghi-chep/soan-thao thay phần soạn văn bản với giới hạn đã ghi rõ (không trường cấu trúc/ký số DCWriter).',
+    unlock: 'Không mở được trên cổng web hiện đại: trình soạn gốc chỉ chạy trên Windows. Trình soạn web cơ bản ở /ghi-chep/soan-thao thay phần soạn văn bản với giới hạn đã ghi rõ (không trường cấu trúc/ký số DCWriter).',
   },
   {
     id: 'emr-default',
-    name: 'Dashboard mẫu của vendor (Home/Default)',
-    endpoint: 'EMR Web Views/Home/Default.cshtml — biểu đồ Chart.js sinh số ngẫu nhiên mỗi lần tải',
+    name: 'Bảng điều khiển mẫu của nhà cung cấp',
+    endpoint: 'Trang chủ mẫu của nhà cung cấp — biểu đồ sinh số ngẫu nhiên mỗi lần tải',
     kind: 'HARD-BAN',
-    unlock: 'Không mở được: số liệu là placeholder của chính vendor trong bản gốc — không copy số demo sang portal mới.',
+    unlock: 'Không mở được: số liệu là số liệu mẫu của chính nhà cung cấp trong hệ thống gốc — không sao chép số mẫu sang cổng mới.',
   },
   {
     id: 'emr-tocs',
     name: 'Tạo mô tả nguồn dữ liệu (Blys/toCS)',
-    endpoint: 'EMR Web toCS — ghi file.xml xuống đĩa máy chủ mỗi lần gọi',
+    endpoint: 'Hệ thống EMR gốc — ghi tập tin xuống đĩa máy chủ mỗi lần gọi',
     kind: 'HARD-BAN',
     unlock: 'Không mở được: API ghi file xuống đĩa máy chủ — không gọi dưới bất kỳ hình thức nào.',
   },
@@ -101,7 +101,7 @@ export const BLOCKED_INTEGRATIONS: BlockedIntegration[] = [
 export function blockKindLabel(kind: BlockKind): string {
   switch (kind) {
     case 'BLOCKED-JWT':
-      return 'Chưa kết nối được — kiểm tra JWT dịch vụ/AuthCenter';
+      return 'Chưa kết nối được — kiểm tra mã truy cập dịch vụ.';
     case 'BLOCKED-NO-API':
       return 'Chưa có đường API — chờ chạy lại dịch vụ .NET hoặc thêm API';
     case 'HARD-BAN':
@@ -113,11 +113,11 @@ export function blockKindLabel(kind: BlockKind): string {
 export function blockKindExplainer(kind: BlockKind): string {
   switch (kind) {
     case 'BLOCKED-JWT':
-      return 'Dữ liệu này cần JWT của BaseAPI.NET. BFF không tự tạo token — dùng JWT dịch vụ His.NextJS qua AuthCenter đã nối; nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.';
+      return 'Dữ liệu này cần mã truy cập của BaseAPI. Cổng mới không tự tạo mã truy cập — dùng mã truy cập dịch vụ đã nối; nếu vẫn lỗi, kiểm tra hệ thống xác thực.';
     case 'BLOCKED-NO-API':
-      return 'Dữ liệu này nằm trong DB nội bộ mà chỉ EMR Web .NET đọc trực tiếp được; hiện chưa có API nào cho portal mới gọi. BFF không ghi/đọc trực tiếp DB.';
+      return 'Dữ liệu này nằm trong cơ sở dữ liệu nội bộ mà chỉ hệ thống EMR Web gốc đọc trực tiếp được; hiện chưa có API nào cho cổng mới gọi. Cổng mới không ghi/đọc trực tiếp cơ sở dữ liệu.';
     case 'HARD-BAN':
-      return 'Bản .NET gốc cũng không làm được mục này (dữ liệu demo của vendor / công nghệ Windows-only / ghi file máy chủ). Portal mới không giả vờ làm được.';
+      return 'Hệ thống gốc cũng không làm được mục này (dữ liệu mẫu của nhà cung cấp / công nghệ Windows-only / ghi file máy chủ). Cổng mới không giả vờ làm được.';
   }
 }
 

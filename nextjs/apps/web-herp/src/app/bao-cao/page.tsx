@@ -12,7 +12,7 @@ export const dynamic = 'force-dynamic';
  * (đúng controller gốc tương ứng), hub chỉ link tới, không bịa số.
  */
 const REPORT_PAGES = [
-  { href: '/kho/thong-ke', name: 'Thống kê nhập–xuất–tồn (PSI)', desc: 'PS gốc — thống kê nhập/xuất/tồn theo kho/kỳ, dữ liệu thật qua Herp.API.' },
+  { href: '/kho/thong-ke', name: 'Thống kê nhập–xuất–tồn (PSI)', desc: 'PS gốc — thống kê nhập/xuất/tồn theo kho/kỳ, dữ liệu thật qua API gốc.' },
   { href: '/lai-lo', name: 'Lãi / lỗ kho', desc: 'Gốc — nguyên nhân lãi/lỗ, truy vấn và nộp lãi/lỗ, dữ liệu thật.' },
   { href: '/kho/ton-kho', name: 'Tồn kho', desc: 'Gốc — tồn theo kho/lô/hạn dùng, dữ liệu thật.' },
   { href: '/kho/kiem-ke', name: 'Kiểm kê kho', desc: 'Gốc — đợt kiểm kê và tồn kiểm kê thật.' },
@@ -24,7 +24,7 @@ export default async function BaoCaoPage() {
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Báo cáo</h1>
       <p className="mt-1 text-sm text-slate-600">
-        Báo cáo vật tư – kho của bản gốc chạy bằng SSRS (.rdl) và không có bản .NET Core. Số liệu thật
+        Báo cáo vật tư – kho của bản gốc chạy bằng SSRS (.rdl) và không có bản gốc Core. Số liệu thật
         tương ứng đã có ở các trang dưới đây — chọn trang để xem báo cáo dữ liệu thật.
       </p>
       <ul className="mt-4 grid gap-3 md:grid-cols-2">
@@ -41,7 +41,7 @@ export default async function BaoCaoPage() {
       <BlockedPanel
         kind="HARD-BAN"
         title="Báo cáo SSRS (.rdl) chưa làm được ở bản gốc"
-        endpoint="Bản gốc — 13 mẫu báo cáo gốc, không có bản .NET"
+        endpoint="Bản gốc — 13 mẫu báo cáo gốc, không có hệ thống gốc"
         unlock="Không mở: cần làm lại báo cáo bằng công cụ báo cáo mới (hạng mục riêng, không giả dữ liệu). Số liệu thật xem ở 4 trang trên."
       />
     </Shell>

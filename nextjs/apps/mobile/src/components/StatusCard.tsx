@@ -8,7 +8,7 @@ import type { ProbeResult } from '../lib/connection';
 
 const STATUS_TEXT: Record<ProbeResult['status'], string> = {
   ok: 'Hoạt động',
-  blocked: 'Bị chặn (cần token)',
+  blocked: 'Bị chặn (cần mã truy cập)',
   error: 'Lỗi',
 } as const;
 

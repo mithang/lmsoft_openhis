@@ -28,7 +28,7 @@ export default async function TuDienChanDoanPage() {
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Từ điển chẩn đoán ICD-10</h1>
       <p className="mt-1 text-sm text-slate-600">
-        Tra cứu mã chẩn đoán theo mã hoặc tên — 37.781 mã thật từ WebAPI.Manage 8016 qua BFF, chỉ đọc, 15
+        Tra cứu mã chẩn đoán theo mã hoặc tên — 37.781 mã thật từ hệ thống gốc, chỉ đọc, 15
         dòng/trang. Tên chẩn đoán tiếng Trung giữ nguyên văn như dữ liệu gốc.
       </p>
       <p className="mt-1 text-sm text-slate-600">

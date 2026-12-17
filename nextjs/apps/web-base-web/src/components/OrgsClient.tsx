@@ -29,7 +29,7 @@ export function OrgsClient() {
           setOrgs(json.data);
         }
       } catch {
-        if (alive) setError('Không kết nối được máy chủ BFF, vui lòng thử lại');
+        if (alive) setError('Không kết nối được máy chủ, vui lòng thử lại');
       }
     })();
     return () => {
@@ -135,7 +135,7 @@ export function OrgsClient() {
             </div>
           </dl>
           <p className="mt-3 text-sm text-slate-600">
-            Endpoint chỉ trả tên và mã cơ sở; địa chỉ/điện thoại/loại cơ sở không có trong dữ liệu trả về nên
+            Hệ thống gốc chỉ trả tên và mã cơ sở; địa chỉ/điện thoại/loại cơ sở không có trong dữ liệu trả về nên
             không hiển thị. Chọn/chuyển cơ sở và thêm/sửa cơ sở chưa mở (xem lưu ý trên trang).
           </p>
         </section>

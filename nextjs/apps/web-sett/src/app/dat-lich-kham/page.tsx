@@ -27,12 +27,12 @@ export default async function Page() {
       <div className="mt-6">
         <h2 className="text-lg font-semibold text-slate-900">Đặt lịch hẹn — trạng thái chặn thật</h2>
         <p className="mt-1 text-sm text-slate-600">
-          Đặt lịch hẹn là hành động ghi (BookingESB Y022) nên chưa được mở — form dưới đây chỉ hiển thị trạng thái
+          Đặt lịch hẹn là hành động ghi (BookingESB Y022) nên chưa được mở — biểu mẫu dưới đây chỉ hiển thị trạng thái
           chặn thật, không gửi dữ liệu đi đâu.
         </p>
       </div>
       {/* dot-158: OutBook đọc thật mz_gh_book/mz_ghpb_config/mz_ghpb_date;
-          ghi đặt/hủy lịch chờ quyết methodcode #138 — action trả lỗi rõ. */}
+          ghi đặt/hủy lịch chờ quyết methodcode — action trả lỗi rõ. */}
       <SettParityPanel sections={[
         { title: 'Lịch hẹn đã đặt', action: 'OutBook_GetPagintionList', autoLoad: true,
           fields: [{ name: 'keyword', label: 'Họ tên/mzh/thẻ' }],
@@ -43,7 +43,7 @@ export default async function Page() {
         { title: 'Ngày trực theo lịch', action: 'OutBook_getDateInfo',
           fields: [{ name: 'ghpbId', label: 'Mã lịch' }],
           columns: [{ key: 'ghpbId', label: 'Mã lịch' }, { key: 'Weekddname', label: 'Thứ' }, { key: 'Period', label: 'Buổi' }, { key: 'TotalNum', label: 'Tổng số' }, { key: 'IsBook', label: 'Cho đặt' }] },
-        { title: 'Đặt lịch ghi (chờ quyết #138)', action: 'OutBook_PatBookGh',
+        { title: 'Đặt lịch ghi (chờ quyết)', action: 'OutBook_PatBookGh',
           fields: [{ name: 'xm', label: 'Họ tên' }, { name: 'ks', label: 'Khoa' }, { name: 'OutDate', label: 'Ngày hẹn', type: 'date' }],
           columns: [{ key: 'BookId', label: 'Mã hẹn' }], submitLabel: 'Đặt lịch' },
       ]} />

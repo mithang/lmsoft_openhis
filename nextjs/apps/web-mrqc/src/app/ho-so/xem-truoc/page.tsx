@@ -29,8 +29,8 @@ export default async function PreviewPage({ searchParams }: { searchParams: Prom
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Xem trước hồ sơ</h1>
       <p className="mt-1 text-sm text-slate-600">
-        {XEM_TRUOC_LIMIT_NOTE} Dữ liệu thật từ WebAPI.Manage (cổng 8016) qua app-token AuthCenter — tổ
-        chức demo, chỉ đọc, không ghi. Tên văn bản là dữ liệu gốc, có thể còn tiếng Trung — hiển thị đúng như API trả.
+        {XEM_TRUOC_LIMIT_NOTE} Dữ liệu thật từ hệ thống gốc (cổng 8016) qua mã truy cập dịch vụ — tổ
+        chức mẫu, chỉ đọc, không ghi. Tên văn bản là dữ liệu gốc, có thể còn tiếng Trung — hiển thị đúng như API trả.
       </p>
       <p className="mt-2 text-sm">
         <Link prefetch={false} href={XEM_TRUOC_TREE_HREF} className="font-medium text-teal-700 underline">
@@ -71,13 +71,13 @@ export default async function PreviewPage({ searchParams }: { searchParams: Prom
         rowKeyFields={['Id']}
         caption="Cây văn bản bệnh án"
         emptyTitle="Không tìm thấy văn bản bệnh án nào"
-        emptyDescription="Bệnh nhân này chưa có văn bản bệnh án, hoặc số nhập viện không đúng. Thử zyh=01000 (BN demo)."
+        emptyDescription="Bệnh nhân này chưa có văn bản bệnh án, hoặc số nhập viện không đúng. Thử zyh=01000 (BN mẫu)."
         searchLabel="Tìm cây bệnh án"
       />
       <BlockedPanel
         kind="BLOCKED-NO-API"
         title="Chưa xem được toàn văn hồ sơ"
-        endpoint={`MedicalCenter/PreView (MRQC Web 5220) — cây văn bản ở trên qua ${XEM_TRUOC_TREE_ENDPOINT}`}
+        endpoint={`Xem trước hồ sơ — cây văn bản ở trên qua điểm cuối API gốc ${XEM_TRUOC_TREE_ENDPOINT}`}
         unlock={XEM_TRUOC_FULL_PREVIEW_UNLOCK}
       />
     </Shell>

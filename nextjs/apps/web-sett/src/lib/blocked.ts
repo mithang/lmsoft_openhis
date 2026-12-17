@@ -45,25 +45,25 @@ export interface BlockedIntegration {
   unlock: string;
 }
 
-const JWT_UNLOCK = 'Đã nối JWT dịch vụ His.NextJS qua AuthCenter; nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.';
+const JWT_UNLOCK = 'Đã nối mã truy cập dịch vụ; nếu vẫn lỗi, kiểm tra hệ thống xác thực.';
 const WRITE_UNLOCK = 'Chuyển đổi bộ xử lý thanh toán gốc và quyết ghi tiền riêng — vòng này không gọi trực tiếp.';
 
 export const BLOCKED_INTEGRATIONS: BlockedIntegration[] = [
   { id: 'menu', name: 'Menu theo vai trò', endpoint: 'Dữ liệu thật qua API', kind: 'BLOCKED-JWT', unlock: JWT_UNLOCK },
   { id: 'orgs', name: 'Tổ chức', endpoint: 'Dữ liệu thật qua API', kind: 'BLOCKED-JWT', unlock: JWT_UNLOCK },
-  { id: 'bed-occupancy-pct', name: '% lấp đầy giường / tổng số giường / trạng thái giường', endpoint: 'Không có API đọc trạng thái giường tổng số giường trong BaseAPI 7001 và HOSP.API 5333 chỉ có POST — xem', kind: 'BLOCKED-NO-API', unlock: 'Đã nối JWT dịch vụ His.NextJS qua AuthCenter; nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.' },
-  { id: 'drug-expiry', name: 'Thuốc sắp hết hạn (#82)', endpoint: 'Không có API đọc hạn dùng thuốc trong BaseAPI 7001 Sett.API 7002 đã rà soát', kind: 'BLOCKED-NO-API', unlock: 'Chờ có nguồn dữ liệu hạn dùng (API mới hoặc DB trực tiếp) — panel "Thuốc sắp hết hạn" trên dashboard-van-hanh ghi rõ chưa có dữ liệu, không hiện danh sách giả.' },
+  { id: 'bed-occupancy-pct', name: '% lấp đầy giường / tổng số giường / trạng thái giường', endpoint: 'Không có API đọc trạng thái giường tổng số giường trong BaseAPI và API gốc chỉ có POST — xem', kind: 'BLOCKED-NO-API', unlock: 'Đã nối mã truy cập dịch vụ; nếu vẫn lỗi, kiểm tra hệ thống xác thực.' },
+  { id: 'drug-expiry', name: 'Thuốc sắp hết hạn', endpoint: 'Không có API đọc hạn dùng thuốc trong BaseAPI Sett.API đã rà soát', kind: 'BLOCKED-NO-API', unlock: 'Chờ có nguồn dữ liệu hạn dùng (API mới hoặc cơ sở dữ liệu trực tiếp) — bảng "Thuốc sắp hết hạn" trên bảng điều khiển vận hành ghi rõ chưa có dữ liệu, không hiện danh sách giả.' },
   { id: 'users', name: 'Người dùng', endpoint: 'Dữ liệu thật qua API', kind: 'BLOCKED-JWT', unlock: JWT_UNLOCK },
   { id: 'user-info', name: 'Thông tin người dùng (vai trò/khoa)', endpoint: 'Dữ liệu gốc của cổng tương ứng', kind: 'BLOCKED-JWT', unlock: JWT_UNLOCK },
-  { id: 'sett-reminder', name: 'Nhắc hẹn tự động (SMS / email / push)', endpoint: 'Dữ liệu gốc của cổng tương ứng', kind: 'BLOCKED-NO-API', unlock: 'Đã nối JWT dịch vụ His.NextJS qua AuthCenter; nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.' },
-  { id: 'sett-drg', name: 'Tải lên DRG / JG (ghi một phần)', endpoint: 'DRG_Upload qua Sett.API — danh sách drg_upload đọc thật ở drg, tải lên gốc chưa triển khai/thiếu tích hợp cơ quan giám định', kind: 'BLOCKED-NO-API', unlock: 'Chờ tích hợp cơ quan giám định/BHYT thật; nút tải lên trả lỗi rõ như gốc, không giả lập.' },
-  { id: 'sett-pay', name: 'Thanh toán/hoàn tiền qua cổng ví (ghi một phần)', endpoint: 'MicroPay_ qua Sett.API — giao dịch ví đọc thật ở thanh-toan-vi, cổng ví gốc chưa triển khai SDK', kind: 'BLOCKED-NO-API', unlock: 'Chờ SDK/cổng ví thật + quyết ghi tiền riêng; không giả lập giao dịch tiền.' },
+  { id: 'sett-reminder', name: 'Nhắc hẹn tự động (SMS / email / push)', endpoint: 'Dữ liệu gốc của cổng tương ứng', kind: 'BLOCKED-NO-API', unlock: 'Đã nối mã truy cập dịch vụ; nếu vẫn lỗi, kiểm tra hệ thống xác thực.' },
+  { id: 'sett-drg', name: 'Tải lên DRG / JG (ghi một phần)', endpoint: 'Tải lên DRG qua Sett.API — danh sách đọc thật, tải lên gốc chưa triển khai/thiếu tích hợp cơ quan giám định', kind: 'BLOCKED-NO-API', unlock: 'Chờ tích hợp cơ quan giám định/BHYT thật; nút tải lên trả lỗi rõ như gốc, không giả lập.' },
+  { id: 'sett-pay', name: 'Thanh toán/hoàn tiền qua cổng ví (ghi một phần)', endpoint: 'Ví điện tử qua Sett.API — giao dịch ví đọc thật, cổng ví gốc chưa triển khai', kind: 'BLOCKED-NO-API', unlock: 'Chờ SDK/cổng ví thật + quyết ghi tiền riêng; không giả lập giao dịch tiền.' },
   { id: 'sett-write', name: 'Thanh toán qua bộ xử lý Sett gốc chưa chuyển đổi', endpoint: 'Dữ liệu gốc của cổng tương ứng', kind: 'BLOCKED-NO-API', unlock: WRITE_UNLOCK },
   { id: 'sett-handover-write', name: 'Viết bàn giao ca / nhắn tin bàn giao', endpoint: 'Dữ liệu gốc của cổng tương ứng', kind: 'BLOCKED-NO-API', unlock: 'Chờ quyết mở khóa ghi riêng; Tóm tắt tự động cần quyết riêng. Vòng này chỉ đọc bảng tin ca trực, không nút ghi/nhắn tin giả.' },
-  { id: 'sett-booking', name: 'Đặt lịch / ghi qua Sett.API', endpoint: 'Sett.API 7002 — đặt lịch gốc', kind: 'BLOCKED-NO-API', unlock: 'Chỉ-đọc Y028/Y029/Y009/Y021 đã mở; ghi Y022/Y023/Y024 vẫn chặn — cần quyết mở khóa ghi riêng.' },
+  { id: 'sett-booking', name: 'Đặt lịch / ghi qua Sett.API', endpoint: 'Sett.API — đặt lịch gốc', kind: 'BLOCKED-NO-API', unlock: 'Chỉ đọc đã mở; ghi vẫn chặn — cần quyết mở khóa ghi riêng.' },
   { id: 'sett-unique', name: 'Mã duy nhất', endpoint: 'Bản gốc Sett — ghi trực tiếp cơ sở dữ liệu để sinh mã', kind: 'HARD-BAN', unlock: 'Không mở: không bao giờ gọi như kiểm tra, giống CIS/Base Web/HOSP.' },
   { id: 'sett-authcode', name: 'Mã xác thực', endpoint: 'Bản gốc — mã xác thực hình ảnh đã tắt', kind: 'HARD-BAN', unlock: 'Không mở: mã xác thực hình ảnh đã tắt ở bản gốc.' },
-  { id: 'sett-example', name: 'Ví dụ (mã vạch in gửi mail tin nhắn con dấu)', endpoint: 'Bản gốc Sett — chỉ có trang ví dụ của nhà cung cấp', kind: 'HARD-BAN', unlock: 'Không mở: trang ví dụ của vendor, không phải nghiệp vụ viện phí.' },
+  { id: 'sett-example', name: 'Ví dụ (mã vạch in gửi mail tin nhắn con dấu)', endpoint: 'Bản gốc Sett — chỉ có trang ví dụ của nhà cung cấp', kind: 'HARD-BAN', unlock: 'Không mở: trang ví dụ của nhà cung cấp, không phải nghiệp vụ viện phí.' },
   { id: 'sett-samples', name: 'Biểu đồ mẫu Highcharts', endpoint: 'Bản gốc Sett — dữ liệu biểu đồ mẫu cứng của nhà cung cấp', kind: 'HARD-BAN', unlock: 'Không mở: dữ liệu mẫu cứng, không phải số liệu viện phí thật.' },
 ];
 
@@ -71,7 +71,7 @@ export const BLOCKED_INTEGRATIONS: BlockedIntegration[] = [
 export function blockKindLabel(kind: BlockKind): string {
   switch (kind) {
     case 'BLOCKED-JWT':
-      return 'Chưa kết nối được — kiểm tra JWT dịch vụ/AuthCenter';
+      return 'Chưa kết nối được — kiểm tra mã truy cập dịch vụ.';
     case 'BLOCKED-NO-API':
       return 'Chưa có đường API — chờ chạy lại dịch vụ .NET hoặc thêm API';
     case 'HARD-BAN':
@@ -83,11 +83,11 @@ export function blockKindLabel(kind: BlockKind): string {
 export function blockKindExplainer(kind: BlockKind): string {
   switch (kind) {
     case 'BLOCKED-JWT':
-      return 'Dữ liệu này cần JWT của BaseAPI.NET. BFF không tự tạo token — dùng JWT dịch vụ His.NextJS qua AuthCenter đã nối; nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.';
+      return 'Dữ liệu này cần mã truy cập của BaseAPI. Cổng mới không tự tạo mã truy cập — dùng mã truy cập dịch vụ đã nối; nếu vẫn lỗi, kiểm tra hệ thống xác thực.';
     case 'BLOCKED-NO-API':
-      return 'Dữ liệu này nằm trong DB nội bộ mà chỉ Sett Web .NET đọc trực tiếp được; hiện chưa có API nào cho portal mới gọi (trừ 8 API đọc của Sett.API 7002 đã mở được — xem trang đăng ký đơn hàng). BFF không ghi/đọc trực tiếp DB.';
+      return 'Dữ liệu này nằm trong cơ sở dữ liệu nội bộ mà chỉ hệ thống Sett Web gốc đọc trực tiếp được; hiện chưa có API nào cho cổng mới gọi (trừ 8 API đọc của Sett.API đã mở được — xem trang đăng ký đơn hàng). Cổng mới không ghi/đọc trực tiếp cơ sở dữ liệu.';
     case 'HARD-BAN':
-      return 'Bản .NET gốc cũng không làm được mục này (trang ví dụ / dữ liệu mẫu cứng của vendor / ghi live DB). Portal mới không giả vờ làm được.';
+      return 'Hệ thống gốc cũng không làm được mục này (trang ví dụ / dữ liệu mẫu cứng của nhà cung cấp / ghi trực tiếp vào cơ sở dữ liệu). Cổng mới không giả vờ làm được.';
   }
 }
 

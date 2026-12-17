@@ -30,10 +30,10 @@ const SECTION_ORDER = ['registration', 'reg-record', 'orders', 'in-hos-patients'
 const SECTION_META: Record<string, { title: string; empty: string }> = {
   registration: { title: 'Đăng ký chờ khám — số thứ tự, khoa, bác sĩ, giờ đăng ký', empty: 'Không có ca chờ khám khớp mã này.' },
   'reg-record': { title: 'Hồ sơ đăng ký — phí khám đã trả', empty: 'Không có hồ sơ đăng ký khớp mã này.' },
-  orders: { title: 'Đơn hàng', empty: 'Không tìm thấy đơn hàng — demo chưa có đơn hàng nào, không có đơn khớp là kết quả đúng.' },
+  orders: { title: 'Đơn hàng', empty: 'Không tìm thấy đơn hàng — mẫu chưa có đơn hàng nào, không có đơn khớp là kết quả đúng.' },
   'in-hos-patients': { title: 'Bệnh nhân nội trú', empty: 'Không có bệnh nhân nội trú khớp mã này.' },
   'in-hos-bill-unpaid': { title: 'Hóa đơn nội trú chưa thanh toán', empty: 'Không có hóa đơn nội trú chưa thanh toán khớp mã này.' },
-  'lis-report': { title: 'Kết quả xét nghiệm', empty: 'Không tìm thấy báo cáo xét nghiệm — demo chưa có báo cáo xét nghiệm nào, không có báo cáo khớp là kết quả đúng.' },
+  'lis-report': { title: 'Kết quả xét nghiệm', empty: 'Không tìm thấy báo cáo xét nghiệm — mẫu chưa có báo cáo xét nghiệm nào, không có báo cáo khớp là kết quả đúng.' },
 };
 
 function blockedById(id: string) {
@@ -124,7 +124,7 @@ export function PatientLookup({ initialCode = '' }: { initialCode?: string }) {
             // reg-record trả 502 kèm code 40004 thì coi là rỗng thật, không phải lỗi chặn.
             return { section: call.section, rows: [] as Row[], note: json.note ?? json.error ?? null, url: call.url, failed: false };
           } catch {
-            return { section: call.section, rows: [] as Row[], note: 'Không kết nối được máy chủ BFF cho phần này.', url: call.url, failed: true };
+            return { section: call.section, rows: [] as Row[], note: 'Không kết nối được máy chủ cho phần này.', url: call.url, failed: true };
           }
         }),
       );
@@ -162,7 +162,7 @@ export function PatientLookup({ initialCode = '' }: { initialCode?: string }) {
         );
       }
     } catch {
-      setError('Không kết nối được máy chủ BFF, vui lòng thử lại');
+      setError('Không kết nối được máy chủ, vui lòng thử lại');
     } finally {
       setLoading(false);
     }
@@ -203,7 +203,7 @@ export function PatientLookup({ initialCode = '' }: { initialCode?: string }) {
       }
       setOrderDetail({ orderNo, rows: json.data as Row[], note: json.note ?? null });
     } catch {
-      setOrderDetailError('Không kết nối được máy chủ BFF, vui lòng thử lại');
+      setOrderDetailError('Không kết nối được máy chủ, vui lòng thử lại');
     } finally {
       setDetailLoading(false);
     }
@@ -221,7 +221,7 @@ export function PatientLookup({ initialCode = '' }: { initialCode?: string }) {
       }
       setLisDetail({ sqdh, rows: json.data as Row[], note: json.note ?? null });
     } catch {
-      setLisDetailError('Không kết nối được máy chủ BFF, vui lòng thử lại');
+      setLisDetailError('Không kết nối được máy chủ, vui lòng thử lại');
     } finally {
       setDetailLoading(false);
     }
@@ -244,7 +244,7 @@ export function PatientLookup({ initialCode = '' }: { initialCode?: string }) {
         <p className="text-sm text-slate-600">
           Nhập một mã duy nhất — số thẻ, số khám bệnh hoặc số nhập viện — hệ thống tra cứu chéo hồ sơ
           đăng ký, số thứ tự chờ khám, đơn hàng, nợ nội trú và kết quả xét nghiệm trong một màn hình. Khối “Đăng ký chờ
-          khám” còn khớp theo tên hoặc mã pinyin (vd AB cho A Binh); các khối khác cần mã chính xác.
+          khám” còn khớp theo tên hoặc mã mã vần (vd AB cho A Binh); các khối khác cần mã chính xác.
         </p>
         <label className="flex flex-col gap-1 text-sm font-medium text-slate-800">
           Mã tra cứu (kh / mzh / zyh)
@@ -272,8 +272,8 @@ export function PatientLookup({ initialCode = '' }: { initialCode?: string }) {
           <BlockedPanel
             kind="BLOCKED-NO-API"
             title="Chưa tải được dữ liệu"
-            endpoint="Sett.API 7002 — 8 API đọc qua BFF API gốc"
-            unlock="Kiểm tra Sett.API 7002 đang chạy; nhập đúng mã kh/mzh/zyh."
+            endpoint="Sett.API — 8 API đọc qua máy chủ API gốc"
+            unlock="Kiểm tra Sett.API đang chạy; nhập đúng mã kh/mzh/zyh."
           >
             <p className="mt-2 text-sm text-slate-600">{error}</p>
           </BlockedPanel>
@@ -287,7 +287,7 @@ export function PatientLookup({ initialCode = '' }: { initialCode?: string }) {
           <PrintHeader title="Tra cứu bệnh nhân" />
           <p className="text-sm text-slate-600">
             Kết quả tra cứu cho mã <strong className="text-slate-900">{searchedCode}</strong> (dữ liệu thật từ Sett.API
-            7002 qua BFF — phần nào không có bản ghi khớp thì hiển thị rỗng thật, không phải lỗi).
+            7002 qua máy chủ — phần nào không có bản ghi khớp thì hiển thị rỗng thật, không phải lỗi).
           </p>
           <PrintButton hasData={hasPrintData} loading={loading} error={error !== null} />
           {/* Xuất CSV — tính năng #28: các khối kết quả đang hiển thị (khối 0 dòng không xuất). */}
@@ -341,7 +341,7 @@ export function PatientLookup({ initialCode = '' }: { initialCode?: string }) {
           </section>
 
           {/* #37 — Thông tin liên hệ & nhân thân, từ dòng registration đầu tiên
-              (demo chỉ có 1 dòng). 0 dòng registration thì khối không hiện —
+              (mẫu chỉ có 1 dòng). 0 dòng registration thì khối không hiện —
               section trên đã hiện trạng thái rỗng thật. */}
           {sections.registration.rows.length > 0 ? (
             <ContactIdentityBlock
@@ -417,8 +417,8 @@ export function PatientLookup({ initialCode = '' }: { initialCode?: string }) {
               <BlockedPanel
                 kind="BLOCKED-NO-API"
                 title="Chưa tải được chi tiết đơn hàng"
-                endpoint="Sett.API 7002 — API gốc"
-                unlock="Kiểm tra Sett.API 7002 đang chạy; phải là số đơn có trong đơn hàng."
+                endpoint="Sett.API — API gốc"
+                unlock="Kiểm tra Sett.API đang chạy; phải là số đơn có trong đơn hàng."
               >
                 <p className="mt-2 text-sm text-slate-600">{orderDetailError}</p>
               </BlockedPanel>
@@ -526,8 +526,8 @@ export function PatientLookup({ initialCode = '' }: { initialCode?: string }) {
               <BlockedPanel
                 kind="BLOCKED-NO-API"
                 title="Chưa tải được chi tiết báo cáo"
-                endpoint="Sett.API 7002 — API gốc"
-                unlock="Kiểm tra Sett.API 7002 đang chạy; sqdh phải là số phiếu có trong báo cáo."
+                endpoint="Sett.API — API gốc"
+                unlock="Kiểm tra Sett.API đang chạy; sqdh phải là số phiếu có trong báo cáo."
               >
                 <p className="mt-2 text-sm text-slate-600">{lisDetailError}</p>
               </BlockedPanel>

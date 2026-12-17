@@ -19,9 +19,9 @@ export async function GET(req: NextRequest) {
     {
       ok: false,
       kind: 'BLOCKED-NO-API',
-      error: 'Chưa có đường API — chờ thêm API hoặc giữ ở bản .NET',
-      detail: 'Đọc kho dữ liệu trực tiếp của Base Web .NET 5238 (từ điển + top org), không có API cho BFF.',
-      unlock: 'Cần thêm API (BaseAPI hoặc API riêng) cho dữ liệu dùng chung client, hoặc giữ các trang dùng nó ở bản .NET.',
+      error: 'Chưa có đường API — chờ thêm API hoặc giữ ở hệ thống gốc',
+      detail: 'Đọc kho dữ liệu trực tiếp của hệ thống Base Web gốc (từ điển + top org), chưa có API cho cổng mới.',
+      unlock: 'Cần thêm API (BaseAPI hoặc API riêng) cho dữ liệu dùng chung phía trình duyệt, hoặc giữ các trang dùng nó ở hệ thống gốc.',
     },
     { status: 503 },
   );

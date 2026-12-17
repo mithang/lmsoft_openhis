@@ -100,7 +100,7 @@ export const BASE_CATALOG_TABS: BaseCatalogTab[] = [
     ],
     rowKeyFields: ['id'],
     pageSize: 10,
-    note: 'BFF lọc theo tổ chức của phiên (endpoint gốc trả thêm khoa tổ chức khác). Trang chi tiết: /khoa-phong.',
+    note: 'máy chủ lọc theo tổ chức của phiên (điểm cuối API gốc trả thêm khoa tổ chức khác). Trang chi tiết: /khoa-phong.',
   },
   {
     slug: 'chuc-vu',
@@ -118,7 +118,7 @@ export const BASE_CATALOG_TABS: BaseCatalogTab[] = [
     ],
     rowKeyFields: ['staffGh', 'dutyCode'],
     pageSize: 10,
-    note: 'Bảng gán chức vụ theo nhân viên — một người có thể có nhiều dòng chức vụ. BFF lọc theo tổ chức của phiên.',
+    note: 'Bảng gán chức vụ theo nhân viên — một người có thể có nhiều dòng chức vụ. máy chủ lọc theo tổ chức của phiên.',
   },
   {
     slug: 'dan-toc',
@@ -167,7 +167,7 @@ export const BASE_CATALOG_TABS: BaseCatalogTab[] = [
     ],
     rowKeyFields: ['bqCode'],
     pageSize: 10,
-    note: 'BFF lọc theo tổ chức của phiên. Quan hệ khoa–khu ở trang /quan-ly-giuong.',
+    note: 'máy chủ lọc theo tổ chức của phiên. Quan hệ khoa–khu ở trang /quan-ly-giuong.',
   },
 ];
 

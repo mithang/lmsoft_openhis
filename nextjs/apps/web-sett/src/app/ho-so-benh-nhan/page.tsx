@@ -27,9 +27,9 @@ export default async function Page() {
         { title: 'Hồ sơ bệnh án lưu trữ', action: 'SysPatientMedicalRecord_GetTreeGridJson', autoLoad: true,
           fields: [{ name: 'blh', label: 'Mã hồ sơ'}],
           columns: [{ key: 'blh', label: 'Mã hồ sơ' }, { key: 'rq', label: 'Ngày' }, { key: 'bz', label: 'Ghi chú' }, { key: 'soDinhKem', label: 'Đính kèm' }], rowAction: { label: 'Xóa hồ sơ', action: 'SysPatientMedicalRecord_DeleteForm', paramKey: 'Id', rowKey: 'Id', confirm: 'Xóa mềm hồ sơ bệnh án này?' } },
-        { title: 'Lưu metadata hồ sơ bệnh án', action: 'SysPatientMedicalRecord_SubmitForm',
+        { title: 'Lưu thông tin hồ sơ bệnh án', action: 'SysPatientMedicalRecord_SubmitForm',
           fields: [{ name: 'blh', label: 'Mã hồ sơ' , required: true}, { name: 'bz', label: 'Ghi chú', type: 'textarea' }, { name: 'attachName', label: 'Tên đính kèm' }, { name: 'attachPath', label: 'Đường dẫn đính kèm' , required: true}],
-          columns: [{ key: 'blh', label: 'Mã hồ sơ' }], submitLabel: 'Lưu hồ sơ', confirm: 'Lưu metadata hồ sơ? (upload file chưa qua parity)' },
+          columns: [{ key: 'blh', label: 'Mã hồ sơ' }], submitLabel: 'Lưu hồ sơ', confirm: 'Lưu thông tin hồ sơ? (tải tệp lên chưa mở)' },
       ]} />
     </Shell>
   );

@@ -44,7 +44,7 @@ export function InHosPatientSearch() {
       setRows(json.data);
       setNote(json.note ?? null);
     } catch {
-      setError('Không kết nối được máy chủ BFF, vui lòng thử lại');
+      setError('Không kết nối được máy chủ, vui lòng thử lại');
     } finally {
       setLoading(false);
     }
@@ -79,7 +79,7 @@ export function InHosPatientSearch() {
       </form>
       {error ? (
         <div data-testid="inhos-search-result" className="mt-4">
-          <BlockedPanel kind="BLOCKED-NO-API" title="Chưa tải được dữ liệu" endpoint="Sett.API 7002 — API gốc" unlock="Kiểm tra Sett.API 7002 đang chạy.">
+          <BlockedPanel kind="BLOCKED-NO-API" title="Chưa tải được dữ liệu" endpoint="Sett.API — API gốc" unlock="Kiểm tra Sett.API đang chạy.">
             <p className="mt-2 text-sm text-slate-600">{error}</p>
           </BlockedPanel>
         </div>

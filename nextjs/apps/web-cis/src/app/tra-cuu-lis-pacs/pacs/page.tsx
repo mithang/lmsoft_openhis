@@ -17,7 +17,7 @@ export default async function PacsPage() {
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Danh mục PACS</h1>
       <p className="mt-1 text-sm text-slate-600">
-        Tra cứu danh mục PACS: khoa và bác sĩ. Dữ liệu thật từ WebAPI.Manage 8016 qua BFF, chỉ đọc, 15
+        Tra cứu danh mục PACS: khoa và bác sĩ. Dữ liệu thật từ hệ thống gốc, chỉ đọc, 15
         dòng/trang; từ khóa tìm kiếm được truyền xuống 8016.
       </p>
       <div className="mt-4">

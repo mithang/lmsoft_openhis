@@ -16,7 +16,7 @@ export default async function LisTuDienPage() {
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Từ điển LIS</h1>
       <p className="mt-1 text-sm text-slate-600">
-        Tra cứu từ điển LIS: khoa, bác sĩ và hạng mục thu phí. Dữ liệu thật từ WebAPI.Manage 8016 qua BFF, chỉ
+        Tra cứu từ điển LIS: khoa, bác sĩ và hạng mục thu phí. Dữ liệu thật từ hệ thống gốc, chỉ
         đọc, 15 dòng/trang.
       </p>
       <div className="mt-4">

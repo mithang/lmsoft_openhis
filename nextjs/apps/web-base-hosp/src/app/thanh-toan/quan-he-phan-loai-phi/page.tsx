@@ -15,7 +15,7 @@ export default async function Page() {
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Quan hệ loại phí</h1>
-      <BaseCrudClient config={{ title: "Quan hệ loại phí", description: "Hệ loại phí: liên hệ loại phí với phân loại. Dữ liệu thật qua API gốc trên HOSP.API — đọc/ghi đúng thao tác gốc.", listAction: 'SysChargeCategoryTypeRelation_GetGridJson', idField: 'Id', fields: [{ name: 'Type', label: 'Loại' , required: true}, { name: 'dlCode', label: 'Mã phân loại' , required: true}, { name: 'px', label: 'Thứ tự', type: 'number', step: '1' }, { name: 'zt', label: 'Trạng thái' }], formAction: 'SysChargeCategoryTypeRelation_GetFormJson', submitAction: 'SysChargeCategoryTypeRelation_SubmitForm' }} />
+      <BaseCrudClient config={{ title: "Quan hệ loại phí", description: "Hệ loại phí: liên hệ loại phí với phân loại. Dữ liệu thật qua API gốc — đọc/ghi đúng thao tác gốc.", listAction: 'SysChargeCategoryTypeRelation_GetGridJson', idField: 'Id', fields: [{ name: 'Type', label: 'Loại' , required: true}, { name: 'dlCode', label: 'Mã phân loại' , required: true}, { name: 'px', label: 'Thứ tự', type: 'number', step: '1' }, { name: 'zt', label: 'Trạng thái' }], formAction: 'SysChargeCategoryTypeRelation_GetFormJson', submitAction: 'SysChargeCategoryTypeRelation_SubmitForm' }} />
     </Shell>
   );
 }

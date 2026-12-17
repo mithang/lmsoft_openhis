@@ -134,7 +134,7 @@ export function StructureAddView() {
   return (
     <>
       <State loading={tree.loading} res={tree.res} hasData={rows.length > 0}
-        emptyText="Chưa có yếu tố cấu trúc nào — form thêm vẫn dùng trường mặc định bên dưới." />
+        emptyText="Chưa có yếu tố cấu trúc nào — biểu mẫu thêm vẫn dùng trường mặc định bên dưới." />
       <EntityForm
         key={formKey}
         title="Thêm yếu tố cấu trúc bệnh án"
@@ -437,8 +437,8 @@ export function ReportView({ initialZyh }: { initialZyh: string }) {
         emptyText="Bệnh nhân chưa có dữ liệu trang bìa BASY để báo cáo." />
       {data && <BasyReport data={data} />}
       <LimitNote>
-        Báo cáo render từ GetBasyReportData (trang bìa + chẩn đoán + phẫu thuật) ngay trên portal —
-        SSRS ngoài của bản gốc không có trong contract dot-145, bố cục in là bản web tương đương nội dung.
+        Báo cáo dựng từ dữ liệu gốc (trang bìa + chẩn đoán + phẫu thuật) ngay trên cổng —
+        SSRS ngoài của bản gốc không có trong contract, bố cục in là bản web tương đương nội dung.
       </LimitNote>
     </>
   );
@@ -458,8 +458,8 @@ export function TemplateDutyView() {
   return (
     <>
       <LimitNote>
-        Trang này nối phân công quyền mẫu thật (GetTemplateDuty/AssignTemplateDuty). Soạn/sửa nội dung
-        mẫu gốc bằng DCSoft DCWriter vẫn HARD-BAN và SaveTemplateContent không làm theo contract —
+        Trang này nối phân công quyền mẫu thật. Soạn/sửa nội dung
+        mẫu gốc bằng trình soạn gốc vẫn bị chặn cứng —
         không sửa template gốc; nạp HTML mẫu để soạn văn bản cho bệnh nhân ở trang soạn ghi chép.
       </LimitNote>
       <form className="mt-4 flex flex-wrap items-end gap-2" onSubmit={(e) => {

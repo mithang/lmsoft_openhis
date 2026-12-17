@@ -21,6 +21,6 @@ export async function GET(req: NextRequest) {
     });
     return NextResponse.json({ ok: true, data });
   } catch (e) {
-    return NextResponse.json({ ok: false, error: friendlyErrorMessage(e, 'Lỗi CIS.API') }, { status: 502 });
+    return NextResponse.json({ ok: false, error: friendlyErrorMessage(e, 'Lỗi API gốc') }, { status: 502 });
   }
 }

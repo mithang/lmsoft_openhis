@@ -143,6 +143,6 @@ describe('ROUNDING_LIMITS', () => {
     expect(ROUNDING_LIMITS.join(' ')).toContain('sinh hiệu');
     expect(ROUNDING_LIMITS.join(' ')).toContain('không phải số giường thật');
     expect(ROUNDING_LIMITS.join(' ')).toContain('A Binh');
-    expect(ROUNDING_LIMITS.join(' ')).toContain('15 action');
+    expect(ROUNDING_LIMITS.join(' ')).toContain('15 thao tác');
   });
 });

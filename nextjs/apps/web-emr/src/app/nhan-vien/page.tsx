@@ -30,15 +30,14 @@ export default async function StaffPage() {
       </p>
       <p className="mb-4 mt-2 rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900">
         Lưu ý: bảng đầu là bác sĩ/nhân viên LIS theo chức vụ (HisDoctor) — mỗi dòng một chức vụ,
-        cùng một người có thể xuất hiện nhiều dòng. Danh sách nhân viên hiệu lực Sys_Staff thật ở
+        cùng một người có thể xuất hiện nhiều dòng. Danh sách nhân viên hiệu lực thật ở
         section bên dưới. Thêm/sửa nhân viên chưa mở. Tên và chức vụ hiển thị nguyên văn như hệ
         thống gốc.
       </p>
       <StaffClient />
       <h2 className="mt-8 text-lg font-bold text-slate-900">Nhân viên hiệu lực</h2>
       <p className="mt-1 text-sm text-slate-600">
-        Danh sách nhân viên hiệu lực của tổ chức từ EMR.API GetStaffList (nguồn gốc
-        MedRecordTemplateController.GetSysStaff) — chỉ đọc.
+        Danh sách nhân viên hiệu lực của tổ chức từ hệ thống gốc — chỉ đọc.
       </p>
       <SysStaffClient />
     </Shell>

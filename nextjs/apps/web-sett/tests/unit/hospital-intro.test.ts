@@ -67,8 +67,8 @@ describe('hospital-intro.ts — trang giới thiệu bệnh viện (tính năng 
     const joined = INTRO_LIMITS.join(' ');
     expect(joined).toContain('chưa có nội dung thật');
     expect(joined).toContain('CMS');
-    expect(joined).toContain('#16');
-    expect(joined).toContain('#32');
+    expect(joined).toContain('Nội dung riêng của bệnh viện');
+    expect(joined).toContain('Nội dung riêng của bệnh viện');
   });
 
   it('link nội bộ phải trỏ tới route có thật trong apps/web-sett/src/app', () => {

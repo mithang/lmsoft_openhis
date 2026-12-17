@@ -21,9 +21,9 @@ export async function GET(req: NextRequest) {
     {
       ok: false,
       kind: 'BLOCKED-NO-API',
-      error: 'Chưa có đường API — chờ thêm API hoặc giữ ở bản .NET',
-      detail: 'Đọc dịch vụ nghiệp vụ của SSO Web .NET 5208, không có API cho BFF.',
-      unlock: 'Cần thêm API (BaseAPI hoặc API riêng) cho dữ liệu dùng chung client, hoặc giữ các trang dùng nó ở bản .NET.',
+      error: 'Chưa có đường API — chờ thêm API hoặc giữ ở hệ thống gốc',
+      detail: 'Đọc dịch vụ nghiệp vụ của hệ thống SSO Web gốc, chưa có API cho cổng mới.',
+      unlock: 'Cần thêm API (BaseAPI hoặc API riêng) cho dữ liệu dùng chung phía trình duyệt, hoặc giữ các trang dùng nó ở hệ thống gốc.',
     },
     { status: 503 },
   );

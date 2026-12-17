@@ -495,13 +495,13 @@ export function toDeptDisplayRows(depts: DeptRowLike[]): DeptDisplayRow[] {
  */
 export const STOCK_BY_PHARMACY_WAITING = {
   title: 'Chưa xem được tồn kho theo nhà thuốc',
-  endpoint: 'PDS.API 5337 — tồn kho theo nhà thuốc (cần token đúng đích PDS)',
+  endpoint: 'API gốc — tồn kho theo nhà thuốc (cần mã truy cập đúng đích PDS)',
   unlock:
-    'Chờ quyết đường token: đăng ký quan hệ ứng dụng His.NextJS→PDS rồi đổi BFF sang xin token đúng đích.',
+    'Chờ quyết đường mã truy cập: đăng ký quan hệ ứng dụng cổng mới tới PDS rồi đổi máy chủ sang xin mã truy cập đúng đích.',
   lines: [
-    'Tồn kho theo nhà thuốc chưa mở được vì BFF chưa có quyền gọi PDS.API bằng token đúng đích — quyết đăng ký quan hệ ứng dụng His.NextJS→PDS đang chờ user.',
-    'Khi mở khóa, tab này hiện tồn khả dụng (kysl) + lượng đóng băng (djsl) của thuốc ở từng nhà thuốc, gắn cờ "Hết hàng" khi khả dụng bằng 0; chỉ hiện kysl/djsl (kscl của endpoint luôn bằng 0 nên không hiện).',
-    'Thuốc chưa có trong danh mục chuẩn (ví dụ ypCode 00001949) sẽ hiện danh sách rỗng kèm ghi chú, không báo lỗi.',
-    'Trong lúc chờ, tab này không hiện số 0 giả và không gọi Stock/query. Tồn của thuốc này ở kho đang xem đã hiện ở mục "Tồn kho / Đóng băng / Khả dụng" phía trên.',
+    'Tồn kho theo nhà thuốc chưa mở được vì máy chủ chưa có quyền gọi API gốc bằng mã truy cập đúng đích — quyết đăng ký quan hệ ứng dụng đang chờ người dùng.',
+    'Khi mở khóa, mục này hiện tồn khả dụng + lượng đóng băng của thuốc ở từng nhà thuốc, gắn cờ "Hết hàng" khi khả dụng bằng 0; chỉ hiện hai lượng này (lượng còn lại của điểm cuối luôn bằng 0 nên không hiện).',
+    'Thuốc chưa có trong danh mục chuẩn (ví dụ mã thuốc 00001949) sẽ hiện danh sách rỗng kèm ghi chú, không báo lỗi.',
+    'Trong lúc chờ, mục này không hiện số 0 giả và không gọi điểm cuối tồn kho. Tồn của thuốc này ở kho đang xem đã hiện ở mục "Tồn kho / Đóng băng / Khả dụng" phía trên.',
   ],
 } as const;

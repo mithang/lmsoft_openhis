@@ -73,8 +73,8 @@ export function PatientFeeView({ initialZyh = '' }: { initialZyh?: string }) {
             <>
               <p className="mt-3 text-xs text-slate-500">
                 Nguồn: {data?.source === 'view-fallback'
-                  ? 'view phí Sett V_HIS_InpPatFeeForBA (proc đồng bộ phí lỗi, backend tự fallback)'
-                  : 'đồng bộ phí từ Sett (usp_sync_patfeefromSett) như trang bìa gốc'}
+                  ? 'dữ liệu phí Sett dự phòng (đồng bộ phí lỗi, hệ thống tự dự phòng)'
+                  : 'đồng bộ phí từ Sett như trang bìa gốc'}
               </p>
               <div className="mt-2 overflow-x-auto">
                 <table className="w-full min-w-[480px] border-collapse text-sm">

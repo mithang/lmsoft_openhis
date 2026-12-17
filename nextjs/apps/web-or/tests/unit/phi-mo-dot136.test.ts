@@ -5,7 +5,7 @@ describe('dot-136 #149 — cầu nối /phi-mo → mẫu phí thật', () => {
   it('link trỏ đúng /mau-phi đã wire thật (dot-133 GetChargeItemPage), không link stub /bao-cao', () => {
     expect(PHI_MO_TARGET_HREF).toBe('/mau-phi');
     expect(PHI_MO_TARGET_HREF).not.toBe('/bao-cao');
-    expect(PHI_MO_TARGET_SOURCE).toContain('GetChargeItemPage');
+    expect(PHI_MO_TARGET_SOURCE).toContain('Danh mục phí (API gốc, chỉ đọc)');
     expect(PHI_MO_TARGET_LABEL).toContain('phí');
   });
 

@@ -109,7 +109,7 @@ const AppDetailSchema = z
  */
 export async function getAppDetail(appId: string, operator: OperatorModel): Promise<RegApp> {
   const cleanId = appId.trim();
-  if (!cleanId) throw new Error('Thiếu AppId cần xem chi tiết');
+  if (!cleanId) throw new Error('Thiếu mã ứng dụng cần xem chi tiết');
   const organizeId = operator.topOrganizeId ?? DEMO_ORGANIZE_ID;
   const token = await getAppToken();
   const raw = await manageClient().post(
@@ -175,7 +175,7 @@ export async function addApplication(app: AppWriteInput, operator: OperatorModel
 }
 
 export async function delApplication(app: AppWriteInput, operator: OperatorModel) {
-  if (!app.appId.trim()) throw new Error('Thiếu AppId cần xóa');
+  if (!app.appId.trim()) throw new Error('Thiếu mã ứng dụng cần xóa');
   const organizeId = operator.topOrganizeId ?? DEMO_ORGANIZE_ID;
   const token = await getAppToken();
   const raw = await manageClient().post(

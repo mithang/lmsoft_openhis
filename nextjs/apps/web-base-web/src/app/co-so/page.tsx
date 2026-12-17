@@ -28,18 +28,17 @@ export default async function Page() {
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Quản lý cơ sở</h1>
       <p className="mt-1 text-sm text-slate-600">
-        Tổ chức / cơ sở khám chữa bệnh trong hệ thống — dữ liệu thật qua API.Manage{' '}
-        <code>Dữ liệu thật qua API</code>, chỉ đọc.
+        Tổ chức / cơ sở khám chữa bệnh trong hệ thống — dữ liệu thật từ hệ thống gốc, chỉ đọc.
       </p>
       <p className="mt-1 text-sm text-slate-600">
-        Lưu ý: hệ thống hiện chỉ trả 1 cơ sở và không trả mã cơ sở (OrganizeId trống) cùng các thông tin
+        Lưu ý: hệ thống hiện chỉ trả 1 cơ sở và không trả mã cơ sở (mã cơ sở trống) cùng các thông tin
         địa chỉ/điện thoại/loại cơ sở, nên trang chỉ hiển thị đúng phần dữ liệu có thật. Thêm/sửa/xóa cơ sở
         ở mục quản trị bên dưới. Tên cơ sở nguyên văn từ API.
       </p>
       <div className="mt-4">
         <OrgsClient />
       </div>
-      <BaseCrudClient config={{ title: "Quản trị cơ sở", description: "Đọc/ghi thật qua API gốc trên HOSP.API, đúng thao tác gốc .NET Base. Phần đọc phía trên giữ nguyên.", listAction: 'Organize_GetTreeGridJson', idField: 'Id', fields: [{ name: 'Name', label: 'Tên cơ sở' , required: true}, { name: 'ShortName', label: 'Tên ngắn' }, { name: 'Code', label: 'Mã cơ sở' , required: true}, { name: 'ParentId', label: 'Cơ sở cha' , required: true}, { name: 'CategoryCode', label: 'Loại cơ sở' , required: true}, { name: 'TelePhone', label: 'Điện thoại' , required: true}, { name: 'Email', label: 'Email' }, { name: 'Address', label: 'Địa chỉ' , required: true}, { name: 'px', label: 'Thứ tự', type: 'number', step: '1' }, { name: 'zt', label: 'Trạng thái' }], formAction: 'Organize_GetFormJson', submitAction: 'Organize_SubmitForm', deleteAction: 'Organize_DeleteForm' }} />
+      <BaseCrudClient config={{ title: "Quản trị cơ sở", description: "Đọc/ghi thật qua API gốc, đúng thao tác của hệ thống Base gốc. Phần đọc phía trên giữ nguyên.", listAction: 'Organize_GetTreeGridJson', idField: 'Id', fields: [{ name: 'Name', label: 'Tên cơ sở' , required: true}, { name: 'ShortName', label: 'Tên ngắn' }, { name: 'Code', label: 'Mã cơ sở' , required: true}, { name: 'ParentId', label: 'Cơ sở cha' , required: true}, { name: 'CategoryCode', label: 'Loại cơ sở' , required: true}, { name: 'TelePhone', label: 'Điện thoại' , required: true}, { name: 'Email', label: 'Email' }, { name: 'Address', label: 'Địa chỉ' , required: true}, { name: 'px', label: 'Thứ tự', type: 'number', step: '1' }, { name: 'zt', label: 'Trạng thái' }], formAction: 'Organize_GetFormJson', submitAction: 'Organize_SubmitForm', deleteAction: 'Organize_DeleteForm' }} />
     </Shell>
   );
 }

@@ -178,9 +178,9 @@ export function OpsDashboard() {
         setOpdRows(null);
         setInHosRows(null);
         setFeeGroups(null);
-        setOpdError('Không kết nối được máy chủ BFF, vui lòng thử lại');
-        setInHosError('Không kết nối được máy chủ BFF, vui lòng thử lại');
-        setFeeError('Không kết nối được máy chủ BFF, vui lòng thử lại');
+        setOpdError('Không kết nối được máy chủ, vui lòng thử lại');
+        setInHosError('Không kết nối được máy chủ, vui lòng thử lại');
+        setFeeError('Không kết nối được máy chủ, vui lòng thử lại');
       }
     } finally {
       setLoading(false);
@@ -243,7 +243,7 @@ export function OpsDashboard() {
       {/* Xuất CSV — tính năng #28: danh sách ca chờ khám + BN nội trú + nhóm #36 đang hiển thị. */}
       <CsvExportButton
         csv={buildCsvDocument({
-          source: 'Bảng điều khiển vận hành (/dashboard-van-hanh)',
+          source: 'Bảng điều khiển vận hành',
           sections: [
             ...opsDashboardToSections(opdRows ?? [], inHosRows ?? []),
             paymentObjectGroupsToSection(feeGroups ?? []),
@@ -351,9 +351,9 @@ export function OpsDashboard() {
               nguyên như Sett.API trả (vd “Tu chi tra”), không tự dịch.
             </p>
             <p className="mt-1 text-sm text-slate-600">
-              Giới hạn dữ liệu demo: hiện chỉ có 1 ca chờ khám (mzh 2410120860003, đối tượng “Tu chi tra”) nên
+              Giới hạn dữ liệu mẫu: hiện chỉ có 1 ca chờ khám (mzh 2410120860003, đối tượng “Tu chi tra”) nên
               bảng chỉ có 1 nhóm — giá trị chỉ chứng minh được ở bệnh viện thật. Tổng 50 ₫ của 4 lần khám trong
-              lịch sử khám (#6) không phải tổng phí của ca đang chờ.
+              lịch sử khám không phải tổng phí của ca đang chờ.
             </p>
             {feeLoading && !feeGroups ? (
               <p role="status" className="mt-2 text-sm text-slate-600">
@@ -467,7 +467,7 @@ export function OpsDashboard() {
 
           {/* Giới hạn thật — luôn hiển thị, kể cả chế độ treo tường */}
           <section
-            aria-label="Giới hạn thật của dashboard"
+            aria-label="Giới hạn thật của bảng điều khiển"
             data-testid="ops-dashboard-limits"
             className="mt-6 rounded-md border border-amber-300 bg-amber-50 p-4"
           >
@@ -477,7 +477,7 @@ export function OpsDashboard() {
               <li>Không có doanh thu tổng — chỉ phí khám đã trả của ca đang chờ, không đọc đơn hàng.</li>
               <li>Không có dự báo — chỉ đếm dữ liệu thật đã có, không đoán ca khám hay lượt nằm viện sắp tới.</li>
               <li>
-                Dữ liệu demo hiện chỉ có 1 ca chờ khám (mzh 2410120860003, Khoa Noi, 12/10/2024) + 1 BN nội trú (zyh
+                Dữ liệu mẫu hiện chỉ có 1 ca chờ khám (mzh 2410120860003, Khoa Noi, 12/10/2024) + 1 BN nội trú (zyh
                 01000, vào 16/10/2024, ra 24/10/2024, 8 ngày) — mọi số trên trang đều nhỏ là đúng dữ liệu thật, không
                 phải lỗi hiển thị.
               </li>

@@ -13,7 +13,7 @@ export default async function BaoCaoPage() {
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Báo cáo khám chữa bệnh</h1>
-      <p className="mt-1 text-sm text-slate-600">Báo cáo khám chữa bệnh ngoại trú/nội trú theo khoảng ngày. Báo cáo gốc có 18 view Report — chưa có Report Server riêng cho Next.js.</p>
+      <p className="mt-1 text-sm text-slate-600">Báo cáo khám chữa bệnh ngoại trú/nội trú theo khoảng ngày. Báo cáo gốc có 18 mẫu báo cáo — chưa có mẫu in riêng cho cổng mới.</p>
       <CisWorkspace slug="bao-cao" />
     </Shell>
   );

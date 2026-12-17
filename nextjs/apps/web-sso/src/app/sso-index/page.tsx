@@ -52,9 +52,9 @@ export default async function SsoIndexPage() {
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Cổng SSO (giao diện cũ)</h1>
       <p className="mt-1 text-sm text-slate-600">
-        Bản .NET có 2 shell cổng SSO (`Home/Index` và `Home/SSOIndex`) cùng nội dung điều hướng.
-        Ở portal Next.js, 2 shell hợp nhất thành cổng ứng dụng ở trang chủ; trang này hiển thị
-        menu thật theo vai trò và ứng dụng đã đăng ký để đối chiếu route gốc.
+        Bản gốc có 2 khung cổng đăng nhập chung cùng nội dung điều hướng.
+        Ở cổng mới, 2 khung hợp nhất thành cổng ứng dụng ở trang chủ; trang này hiển thị
+        menu hệ thống theo vai trò và ứng dụng đã đăng ký để đối chiếu route gốc.
       </p>
       <div className="mt-4 flex flex-wrap gap-2">
         <Link prefetch={false} href="/" className="inline-flex min-h-[44px] items-center justify-center rounded-md bg-teal-700 px-4 py-2 text-sm font-medium text-white hover:bg-teal-800">
@@ -77,7 +77,7 @@ export default async function SsoIndexPage() {
         ) : (
           <>
             <p className="mt-1 text-sm text-slate-600" data-testid="sso-index-menu-count">
-              Tổng số: {nodes.length} mục menu (GetMenuList, đã loại trùng theo id)
+              Tổng số: {nodes.length} mục menu (đã loại trùng)
             </p>
             <div data-testid="sso-index-menu">
               <MenuTreeList nodes={tree.roots} />
@@ -110,7 +110,7 @@ export default async function SsoIndexPage() {
         ) : (
           <>
             <p className="mb-2 mt-1 text-sm text-slate-600" data-testid="sso-index-apps-count">
-              Tổng số: {apps.length} ứng dụng đang hoạt động (GetRegAppList)
+              Tổng số: {apps.length} ứng dụng đang hoạt động
             </p>
             <div data-testid="sso-index-apps">
               <AppTable

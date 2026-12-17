@@ -85,7 +85,7 @@ export function DoctorSchedule() {
       setPage(p);
       setSearched(`${filters.ksrq} → ${filters.jsrq}`);
     } catch {
-      setError('Không kết nối được máy chủ BFF, vui lòng thử lại');
+      setError('Không kết nối được máy chủ, vui lòng thử lại');
     } finally {
       setLoading(false);
     }
@@ -168,8 +168,8 @@ export function DoctorSchedule() {
           <BlockedPanel
             kind="BLOCKED-NO-API"
             title="Chưa tải được lịch trực"
-            endpoint="Sett.API 7002 — API gốc"
-            unlock="Kiểm tra Sett.API 7002 đang chạy; khoảng ngày phải đúng định dạng yyyy-MM-dd."
+            endpoint="Sett.API — API gốc"
+            unlock="Kiểm tra Sett.API đang chạy; khoảng ngày phải đúng định dạng yyyy-MM-dd."
           >
             <p className="mt-2 text-sm text-slate-600">{error}</p>
           </BlockedPanel>
@@ -194,7 +194,7 @@ export function DoctorSchedule() {
           </p>
           {/* In / Lưu PDF + Xuất CSV — tính năng #42 (dot-37, mẫu #18/#28): chỉ
               các dòng ĐANG HIỂN THỊ ở trang hiện tại; rỗng thì nút disabled,
-              không in/xuất khối rỗng. Demo rỗng thật (lịch 2024 đã qua). */}
+              không in/xuất khối rỗng. Mẫu rỗng thật (lịch 2024 đã qua). */}
           <PrintButton hasData={rows.length > 0} loading={loading} error={error !== null} testId="schedule-print-button" />
           <CsvExportButton
             csv={buildCsvDocument({
@@ -224,14 +224,14 @@ export function DoctorSchedule() {
               emptyTitle="Không có lịch trực nào"
               emptyDescription={
                 note ??
-                'Không có lịch trực nào trong khoảng ngày này — kết quả đúng, không phải lỗi. Dữ liệu demo hiện chỉ có lịch trực từ tháng 10–11/2024 (đã qua), chưa có lịch trực tương lai.'
+                'Không có lịch trực nào trong khoảng ngày này — kết quả đúng, không phải lỗi. Dữ liệu mẫu hiện chỉ có lịch trực từ tháng 10–11/2024 (đã qua), chưa có lịch trực tương lai.'
               }
             />
           </div>
           {rows.length === 0 ? (
             <p className="mt-2 text-sm text-slate-600">
               {note ? `Sett.API: ${note}. ` : ''}
-              Lịch trực demo toàn ngày 2024-10-12 → 2024-11-21, đều đã qua nên mục này rỗng thật — khi bệnh viện có
+              Lịch trực mẫu toàn ngày 2024-10-12 → 2024-11-21, đều đã qua nên mục này rỗng thật — khi bệnh viện có
               lịch trực tương lai, bảng trên sẽ liệt kê kèm phí khám và số lượng đã đặt.
             </p>
           ) : null}

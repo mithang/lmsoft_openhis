@@ -24,11 +24,9 @@ export default async function Page() {
       title="Cách dùng thuốc"
       intro={
         <>
-          Danh sách 43 cách dùng thuốc (uống, tiêm, bôi...) — dùng khi kê đơn và ghi y lệnh. Dữ liệu thật qua
-          BaseAPI <code>Dữ liệu thật qua API</code> (AllowAnonymous, qua BFF{' '}
-          <code>API gốc-usage</code> đã có sẵn). Đây là dữ liệu tham chiếu, không phải danh mục đầy đủ
+          Danh sách 43 cách dùng thuốc (uống, tiêm, bôi...) — dùng khi kê đơn và ghi y lệnh. Dữ liệu thật từ hệ thống gốc. Đây là dữ liệu tham chiếu, không phải danh mục đầy đủ
           của API gốc. Loại thuốc: “1” = thuốc tây, “2” = thuốc đông y; trạng thái “1” =
-          đang dùng. Tên cách dùng demo còn tiếng Trung ở vài dòng — hiển thị thô, không tự dịch.
+          đang dùng. Tên cách dùng mẫu còn tiếng Trung ở vài dòng — hiển thị thô, không tự dịch.
         </>
       }
     >
@@ -47,10 +45,10 @@ export default async function Page() {
           { key: 'zt', header: 'Trạng thái', mono: true },
         ]}
         rowKeyFields={['yfCode']}
-        source="BaseAPI POST api/system/GetMediUsageList (AllowAnonymous) qua BFF GET /api/drug-usage?page=1&rows=50 (BFF phân trang sẵn, trang lấy hết 43 dòng rồi tìm kiếm/phân trang client-side)."
+        source="Nguồn dữ liệu: cách dùng thuốc từ hệ thống gốc (máy chủ phân trang sẵn, trang lấy hết 43 dòng rồi tìm kiếm/phân trang phía trình duyệt)."
         fetchUrl={`/api/drug-usage?page=1&rows=${DRUG_USAGE_BFF_ROWS}`}
       />
-      <BaseCrudClient config={{ title: "Quản trị cách dùng thuốc", description: "Đọc/ghi thật qua API gốc trên HOSP.API, đúng thao tác gốc .NET Base. Phần đọc phía trên giữ nguyên.", listAction: 'SysMedicineUsage_GetGridJson', idField: 'yfId', fields: [{ name: 'yfCode', label: 'Mã cách dùng', required: true }, { name: 'yfmc', label: 'Tên cách dùng', required: true }, { name: 'py', label: 'Mã vần', required: true }, { name: 'yplx', label: 'Loại thuốc', type: 'select', required: true, options: [{ value: '', label: '==Vui lòng chọn==' }, { value: '1', label: 'Thuốc Tây' }, { value: '2', label: 'Thuốc Đông y' }] }, { name: 'px', label: 'Thứ tự', type: 'number' }, { name: 'zt', label: 'Trạng thái' }], formAction: 'SysMedicineUsage_GetFormJson', submitAction: 'SysMedicineUsage_SubmitForm', deleteAction: 'SysMedicineUsage_DeleteForm' }} />
+      <BaseCrudClient config={{ title: "Quản trị cách dùng thuốc", description: "Đọc/ghi thật qua API gốc, đúng thao tác của hệ thống Base gốc. Phần đọc phía trên giữ nguyên.", listAction: 'SysMedicineUsage_GetGridJson', idField: 'yfId', fields: [{ name: 'yfCode', label: 'Mã cách dùng', required: true }, { name: 'yfmc', label: 'Tên cách dùng', required: true }, { name: 'py', label: 'Mã vần', required: true }, { name: 'yplx', label: 'Loại thuốc', type: 'select', required: true, options: [{ value: '', label: '==Vui lòng chọn==' }, { value: '1', label: 'Thuốc Tây' }, { value: '2', label: 'Thuốc Đông y' }] }, { name: 'px', label: 'Thứ tự', type: 'number' }, { name: 'zt', label: 'Trạng thái' }], formAction: 'SysMedicineUsage_GetFormJson', submitAction: 'SysMedicineUsage_SubmitForm', deleteAction: 'SysMedicineUsage_DeleteForm' }} />
     </CatalogPageShell>
   );
 }

@@ -17,12 +17,12 @@ export const dynamic = 'force-dynamic';
  * thật /cau-hinh /nhat-ky /vai-tro (BFF /api/he-thong).
  */
 const SECTIONS: { name: string; orig: string; desc: string; status: string; href?: string }[] = [
-  { name: 'Cấu hình hệ thống', orig: 'SysConfig', desc: 'Cấu hình hệ thống thật qua Herp.API — đọc + sửa.', status: 'DỮ LIỆU THẬT', href: '/cau-hinh' },
-  { name: 'Nhật ký hệ thống', orig: 'SysLog', desc: 'Nhật ký thao tác hệ thống thật qua Herp.API.', status: 'DỮ LIỆU THẬT', href: '/nhat-ky' },
-  { name: 'Quản lý menu', orig: 'SysModule', desc: 'Menu theo vai trò thật qua BaseAPI (JWT dịch vụ His.NextJS,) — trạng thái kết nối ở trang chủ.', status: 'DỮ LIỆU THẬT', href: '/' },
-  { name: 'Quản lý vai trò', orig: 'SysRole', desc: 'Trò hệ thống thật (chỉ đọc) qua Herp.API; gán quyền ở cổng SSO.', status: 'DỮ LIỆU THẬT', href: '/vai-tro' },
+  { name: 'Cấu hình hệ thống', orig: 'SysConfig', desc: 'Cấu hình hệ thống thật qua API gốc — đọc + sửa.', status: 'DỮ LIỆU THẬT', href: '/cau-hinh' },
+  { name: 'Nhật ký hệ thống', orig: 'SysLog', desc: 'Nhật ký thao tác hệ thống thật qua API gốc.', status: 'DỮ LIỆU THẬT', href: '/nhat-ky' },
+  { name: 'Quản lý menu', orig: 'SysModule', desc: 'Menu theo vai trò thật từ hệ thống gốc (mã truy cập dịch vụ cổng mới,) — trạng thái kết nối ở trang chủ.', status: 'DỮ LIỆU THẬT', href: '/' },
+  { name: 'Quản lý vai trò', orig: 'SysRole', desc: 'Trò hệ thống thật (chỉ đọc) qua API gốc; gán quyền ở cổng SSO.', status: 'DỮ LIỆU THẬT', href: '/vai-tro' },
   { name: 'Quản lý nhân viên', orig: 'SysStaff', desc: 'Nhân viên gắn tài khoản thật trong danh bạ người dùng; khoa/phòng thật ở trang Khoa / phòng.', status: 'DỮ LIỆU THẬT (một phần)', href: '/nguoi-dung' },
-  { name: 'Quản lý người dùng', orig: 'SysUser', desc: 'Bạ người dùng thật qua BaseAPI.', status: 'DỮ LIỆU THẬT', href: '/nguoi-dung' },
+  { name: 'Quản lý người dùng', orig: 'SysUser', desc: 'Bạ người dùng thật từ hệ thống gốc.', status: 'DỮ LIỆU THẬT', href: '/nguoi-dung' },
 ];
 
 export default async function HeThongPage() {
@@ -31,7 +31,7 @@ export default async function HeThongPage() {
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Quản trị hệ thống</h1>
       <p className="mt-1 text-sm text-slate-600">
-        Bản gốc phục vụ các mục này bằng view thông báo (Notice). Portal mới đã nối dữ liệu thật cho cả 6 mục (link từng mục): SysConfig/SysLog/SysRole qua Herp.API (dot-163), SysModule/SysStaff/SysUser qua BaseAPI.
+        Cổng mới đã nối dữ liệu thật cho cả 6 mục (liên kết từng mục) từ hệ thống gốc.
       </p>
       <ul className="mt-4 grid gap-3 md:grid-cols-2">
         {SECTIONS.map((s) => (
@@ -50,7 +50,7 @@ export default async function HeThongPage() {
         ))}
       </ul>
       <p className="mt-4 text-sm text-slate-600">
-        Người dùng hệ thống: <Link prefetch={false} className="text-teal-700 underline" href="/nguoi-dung">xem danh bạ người dùng</Link> (dữ liệu thật qua BaseAPI GetSysUserPage — dot-111 #120).
+        Người dùng hệ thống: <Link prefetch={false} className="text-teal-700 underline" href="/nguoi-dung">xem danh bạ người dùng</Link> (dữ liệu thật từ hệ thống gốc GetSysUserPage — dot-111 #120).
       </p>
     </Shell>
   );

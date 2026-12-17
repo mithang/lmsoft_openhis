@@ -28,7 +28,7 @@ export function FormulationUsageLink() {
               (r.status === 401 ? 'Phiên đăng nhập đã hết hạn — đăng nhập lại.' : `Không tải được dữ liệu (HTTP ${r.status})`),
           );
         }
-        if (!Array.isArray(body.data)) throw new Error('BFF trả dữ liệu không phải danh sách.');
+        if (!Array.isArray(body.data)) throw new Error('máy chủ trả dữ liệu không phải danh sách.');
         if (!cancelled) {
           const list = body.data as CatalogRow[];
           setRows(list);
@@ -85,7 +85,7 @@ export function FormulationUsageLink() {
   return (
     <div>
       <p className="text-sm text-slate-600">
-        Chọn một dạng bào chế để xem các mã cách dùng liên hệ của nó — đúng trường <code>yfCode</code> trong
+        Chọn một dạng bào chế để xem các mã cách dùng liên hệ của nó — đúng trường mã cách dùng trong
         response (danh sách mã ngăn bởi dấu phẩy). Liên hệ cách dùng mới ghi ở mục quản trị dạng bào chế bên dưới.
       </p>
       <label className="mt-3 flex max-w-sm flex-col gap-1 text-sm font-medium text-slate-800">
@@ -120,7 +120,7 @@ export function FormulationUsageLink() {
         </p>
       )}
       <p className="mt-4 text-sm text-slate-600">
-        Nguồn: BaseAPI POST api/system/GetDrugFormulationUsageList (AllowAnonymous) qua BFF GET
+        Nguồn: dạng bào chế từ hệ thống gốc
         /api/drug-formulations.
       </p>
     </div>

@@ -80,7 +80,7 @@ export function parseDictionaryQuery(sp: URLSearchParams): DictionaryQuery {
     pageSize: sp.get('pageSize') ?? undefined,
   });
   if (!parsed.success) {
-    throw new Error('Tham số không hợp lệ (keyword/type/page/pageSize)');
+    throw new Error('Tham số không hợp lệ');
   }
   return parsed.data;
 }

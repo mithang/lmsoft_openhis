@@ -85,7 +85,7 @@ export const HOSPITAL_NOTICES: HospitalNotice[] = [
     source: 'Nội dung mẫu — chờ bệnh viện duyệt',
     scope: 'Phạm vi áp dụng (mẫu): toàn bệnh viện',
     summary:
-      'Đây là nội dung mẫu về việc bệnh viện ra mắt cổng tra cứu trực tuyến mới: bệnh nhân có thể tra cứu lịch khám, hàng đợi khám và hướng dẫn khám bệnh trên portal này trước khi đến viện. Nội dung chi tiết về cách dùng từng trang tra cứu xem tại trang hướng dẫn bệnh nhân.',
+      'Đây là nội dung mẫu về việc bệnh viện ra mắt cổng tra cứu trực tuyến mới: bệnh nhân có thể tra cứu lịch khám, hàng đợi khám và hướng dẫn khám bệnh trên cổng này trước khi đến viện. Nội dung chi tiết về cách dùng từng trang tra cứu xem tại trang hướng dẫn bệnh nhân.',
     guideHref: '/huong-dan',
     guideLabel: 'Hướng dẫn bệnh nhân — cách dùng cổng tra cứu',
   },

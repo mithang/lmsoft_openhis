@@ -20,8 +20,8 @@ export default async function Page() {
       intro={
         <>
           Danh sách 3 khu bệnh nội trú và quan hệ khu theo khoa (4 dòng) — dùng khi xếp giường bệnh nhân
-          nội trú. Dữ liệu thật qua BaseAPI <code>Dữ liệu thật qua API</code> và{' '}
-          <code>Dữ liệu thật qua API</code>.
+          nội trú. Dữ liệu thật từ hệ thống gốc và{' '}
+          hệ thống gốc.
         </>
       }
     >
@@ -37,7 +37,7 @@ export default async function Page() {
           { key: 'py', header: 'Mã vần', mono: true },
         ]}
         rowKeyFields={['bqId']}
-        source="BaseAPI POST api/organize/GetsysPatiAreaList qua BFF GET /api/danh-muc/khu-benh."
+        source="Dữ liệu thật từ hệ thống gốc."
       />
 
       <h2 className="mt-8 text-lg font-semibold text-slate-900">Khu theo khoa</h2>
@@ -59,10 +59,10 @@ export default async function Page() {
             { key: 'bqmc', header: 'Tên khu bệnh' },
           ]}
           rowKeyFields={['ks', 'bq']}
-          source="BaseAPI POST api/organize/GetsysWardDeptRelation qua BFF GET /api/danh-muc/khu-theo-khoa."
+          source="Dữ liệu thật từ hệ thống gốc."
         />
       </div>
-      <BaseCrudClient config={{ title: "Quản trị khu bệnh", description: "Đọc/ghi thật qua API gốc trên HOSP.API, đúng thao tác gốc .NET Base. Phần đọc phía trên giữ nguyên.", listAction: 'Ward_GetGridJson', idField: 'bqId', fields: [{ name: 'bqCode', label: 'Mã khu bệnh' , required: true}, { name: 'bqmc', label: 'Tên khu bệnh' , required: true}, { name: 'py', label: 'Mã vần' , required: true}, { name: 'px', label: 'Thứ tự', type: 'number', step: '1' }, { name: 'zt', label: 'Trạng thái' }], formAction: 'Ward_GetFormJson', submitAction: 'Ward_SubmitForm' }} />
+      <BaseCrudClient config={{ title: "Quản trị khu bệnh", description: "Đọc/ghi thật qua API gốc, đúng thao tác của hệ thống Base gốc. Phần đọc phía trên giữ nguyên.", listAction: 'Ward_GetGridJson', idField: 'bqId', fields: [{ name: 'bqCode', label: 'Mã khu bệnh' , required: true}, { name: 'bqmc', label: 'Tên khu bệnh' , required: true}, { name: 'py', label: 'Mã vần' , required: true}, { name: 'px', label: 'Thứ tự', type: 'number', step: '1' }, { name: 'zt', label: 'Trạng thái' }], formAction: 'Ward_GetFormJson', submitAction: 'Ward_SubmitForm' }} />
     </CatalogPageShell>
   );
 }

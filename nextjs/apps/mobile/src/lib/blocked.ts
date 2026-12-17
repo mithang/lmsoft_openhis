@@ -28,65 +28,65 @@ export interface BlockedIntegration {
 
 /** Nhãn tiếng Việt cho từng loại chặn. */
 export const BLOCK_KIND_LABEL: Record<BlockKind, string> = {
-  'BLOCKED-MOBILE-TOKEN': 'Chưa có token cho app mobile — token web chỉ cấp qua máy chủ',
+  'BLOCKED-MOBILE-TOKEN': 'Chưa có mã truy cập cho ứng dụng di động — mã truy cập web chỉ cấp qua máy chủ',
   'BLOCKED-NO-API': 'Chưa có API — dữ liệu nằm ở web .NET đang dừng',
   'HARD-BAN': 'Không làm được — bản gốc cũng cấm',
 } as const;
 
 const MOBILE_TOKEN_UNLOCK =
-  'Token web đã mở qua máy chủ nhưng app mobile không giữ được thông tin xác thực dịch vụ và không có phiên đăng nhập chung để gọi qua máy chủ. Cần quyết kiến trúc token mobile/F-API-01: máy chủ cấp token ngắn hạn sau đăng nhập đã xác minh. App không tự tạo token, không nhúng thông tin xác thực.';
+  'Mã truy cập web đã mở qua máy chủ nhưng ứng dụng di động không giữ được thông tin xác thực dịch vụ và không có phiên đăng nhập chung để gọi qua máy chủ. Cần quyết kiến trúc mã truy cập di động/F-API-01: máy chủ cấp mã truy cập ngắn hạn sau đăng nhập đã xác minh. Ứng dụng không tự tạo mã truy cập, không nhúng thông tin xác thực.';
 
 export const BLOCKED_INTEGRATIONS: BlockedIntegration[] = [
   {
     id: 'menu',
     name: 'Menu theo vai trò',
-    endpoint: 'POST api/system/GetMenuList',
+    endpoint: 'Menu hệ thống từ hệ thống gốc',
     kind: 'BLOCKED-MOBILE-TOKEN',
     unlock: MOBILE_TOKEN_UNLOCK,
   },
   {
     id: 'orgs',
     name: 'Tổ chức',
-    endpoint: 'POST api/organize/OrgList',
+    endpoint: 'Danh sách tổ chức từ hệ thống gốc',
     kind: 'BLOCKED-MOBILE-TOKEN',
     unlock: MOBILE_TOKEN_UNLOCK,
   },
   {
     id: 'departments',
     name: 'Khoa / Phòng',
-    endpoint: 'POST api/organize/GetsysDepartList',
+    endpoint: 'Danh mục khoa từ hệ thống gốc',
     kind: 'BLOCKED-MOBILE-TOKEN',
     unlock: MOBILE_TOKEN_UNLOCK,
   },
   {
     id: 'users',
     name: 'Người dùng',
-    endpoint: 'POST api/sysuser/GetSysUserPage',
+    endpoint: 'Danh sách người dùng từ hệ thống gốc',
     kind: 'BLOCKED-MOBILE-TOKEN',
     unlock: MOBILE_TOKEN_UNLOCK,
   },
   {
     id: 'user-info',
     name: 'Thông tin người dùng (vai trò/khoa)',
-    endpoint: 'POST api/login/GetUserInfo + BuildLoginStatusOpr',
+    endpoint: 'Thông tin người dùng + trạng thái đăng nhập',
     kind: 'BLOCKED-MOBILE-TOKEN',
     unlock:
-      'Cần token mobile mang vai trò/khoa (quyết xác thực mobile/F-API-01). Đăng nhập hiện chỉ xác minh danh tính, không cấp token.',
+      'Cần mã truy cập di động mang vai trò/khoa (quyết xác thực di động/F-API-01). Đăng nhập hiện chỉ xác minh danh tính, không cấp mã truy cập.',
   },
   {
     id: 'mobile-token',
     name: 'Token cho app mobile',
-    endpoint: 'Điểm cuối API cấp token mobile (chưa có; chỉ dùng ở máy chủ)',
+    endpoint: 'Điểm cuối API cấp mã truy cập di động (chưa có; chỉ dùng ở máy chủ)',
     kind: 'BLOCKED-MOBILE-TOKEN',
     unlock: MOBILE_TOKEN_UNLOCK,
   },
   {
     id: 'sso-adopt',
-    name: 'Nhận phiên đăng nhập chung về app mobile',
-    endpoint: 'SSO 5208 + POST api/login/GetUserInfo',
+    name: 'Nhận phiên đăng nhập chung về ứng dụng di động',
+    endpoint: 'Đăng nhập SSO + thông tin người dùng',
     kind: 'BLOCKED-MOBILE-TOKEN',
     unlock:
-      'Cần token mobile (mục trên). Hiện app đăng nhập bằng biểu mẫu riêng và mở cổng đăng nhập chung trên trình duyệt khi cần.',
+      'Cần mã truy cập di động (mục trên). Hiện ứng dụng đăng nhập bằng biểu mẫu riêng và mở cổng đăng nhập chung trên trình duyệt khi cần.',
   },
 ] as const;
 

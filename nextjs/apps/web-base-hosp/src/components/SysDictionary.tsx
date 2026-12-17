@@ -66,7 +66,7 @@ export function SysDictionary({ initialType = null }: { initialType?: string | n
       }
     } catch {
       if (seq !== seqRef.current) return;
-      setError('Không kết nối được máy chủ BFF, vui lòng thử lại');
+      setError('Không kết nối được máy chủ, vui lòng thử lại');
       setRes(null);
     } finally {
       if (seq === seqRef.current) setLoading(false);
@@ -129,7 +129,7 @@ export function SysDictionary({ initialType = null }: { initialType?: string | n
       )}
 
       <p className="mt-2 text-xs text-slate-500">
-        Nguồn: BaseAPI {res?.source?.endpoint ?? 'GetItemDetailsList'} qua BFF /api/tu-dien · chỉ đọc
+        Nguồn: từ điển hệ thống từ hệ thống gốc · chỉ đọc
         {res?.typeCount !== undefined && res?.itemCount !== undefined
           ? ` · toàn bộ từ điển ${res.typeCount} loại / ${res.itemCount} mục`
           : ''}

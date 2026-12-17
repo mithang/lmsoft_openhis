@@ -26,12 +26,12 @@ export default async function UnreadNoticesPage() {
       <h1 className="text-2xl font-bold text-slate-900">Thông báo chưa đọc</h1>
       <p className="mt-1 text-sm text-slate-600">
         Tin nhắn hệ thống chưa đọc và tin đang chờ xử lý của job thông báo — dữ liệu thật từ
-        WebAPI.Manage (cổng 8016, NoticeJob) qua app-token AuthCenter, tổ chức demo, chỉ đọc.
+        hệ thống gốc (cổng 8016, NoticeJob) qua mã truy cập dịch vụ, tổ chức mẫu, chỉ đọc.
         Mọi nhân viên đăng nhập đều xem được khi vào ca; quản trị viên xem thêm tab chờ xử lý.
       </p>
       <p className="mt-1 text-sm text-slate-600">
-        Khác với trang &ldquo;Hộp tin nhắn&rdquo; (nội dung tĩnh, đang chờ mở khóa JWT qua
-        MsgQueue/NoticeQuery): trang này đọc trực tiếp 2 action NoticeJob và hiện dữ liệu thật
+        Khác với trang &ldquo;Hộp tin nhắn&rdquo; (nội dung tĩnh, đang chờ mở khóa mã truy cập qua
+        hệ thống gốc): trang này đọc trực tiếp dữ liệu thông báo và hiện dữ liệu thật
         từ bảng Msg_NoticeQueue.
       </p>
       <div
@@ -40,13 +40,13 @@ export default async function UnreadNoticesPage() {
       >
         <p className="font-semibold">0 tin chưa đọc / 0 tin chờ xử lý là dữ liệu thật, không phải lỗi.</p>
         <p>
-          Bảng Msg_NoticeQueue trên bản demo đang có 0 dòng nên cả hai tab đều trống. Khi hệ thống
-          tạo tin mới (job thông báo chạy), tin sẽ hiện tại đây và số trên sidebar sẽ tăng theo.
-          Bổ sung dữ liệu demo thật sẽ mở khóa trang này (quyết user, không tự ghi).
+          Bảng Msg_NoticeQueue trên bản mẫu đang có 0 dòng nên cả hai tab đều trống. Khi hệ thống
+          tạo tin mới (job thông báo chạy), tin sẽ hiện tại đây và số trên thanh bên sẽ tăng theo.
+          Bổ sung dữ liệu mẫu thật sẽ mở khóa trang này (quyết người dùng, không tự ghi).
         </p>
         <p>
           Trang này không có nút đánh dấu đã đọc: ghi trạng thái đã đọc (NoticeRead /
-          NoticeListRead) là thao tác ghi, đang chờ quyết #1.
+          NoticeListRead) là thao tác ghi, đang chờ quyết mở khóa ghi.
         </p>
       </div>
       <NoticeTabs />

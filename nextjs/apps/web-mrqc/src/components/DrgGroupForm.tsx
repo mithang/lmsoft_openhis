@@ -140,7 +140,7 @@ export function DrgGroupForm() {
         <ul className="mt-1 list-disc space-y-1 pl-5">
           <li>Engine chỉ trả MÃ nhóm (MDC / ADRG / DRG) — không có tên DRG (377 tên DRG vẫn chặn, không bịa tên).</li>
           <li>
-            Hồ sơ demo duy nhất có dữ liệu là <strong>01000</strong>; chẩn đoán demo &ldquo;0.001 / Cho xac
+            Hồ sơ mẫu duy nhất có dữ liệu là <strong>01000</strong>; chẩn đoán mẫu &ldquo;0.001 / Cho xac
             dinh&rdquo; không phải mã ICD-10 thật nên engine trả &ldquo;không vào được nhóm&rdquo; (MDC 0000) — đó
             là kết quả trung thực của engine, không phải lỗi.
           </li>
@@ -178,7 +178,7 @@ export function DrgGroupForm() {
           </button>
         </form>
         <p className="mt-2 text-xs text-slate-500">
-          Gợi ý: 01000 là hồ sơ demo duy nhất có dữ liệu. Nhập zyh khác để kiểm tra hồ sơ khác (nếu có trong hệ thống).
+          Gợi ý: 01000 là hồ sơ mẫu duy nhất có dữ liệu. Nhập zyh khác để kiểm tra hồ sơ khác (nếu có trong hệ thống).
         </p>
 
         {phase === 'loading' && (
@@ -237,8 +237,8 @@ export function DrgGroupForm() {
                   </tbody>
                 </table>
                 <p className="mt-1 text-xs text-slate-500">
-                  Thủ thuật trống vì 2 endpoint dữ liệu đầu vào không có thủ thuật; leavingType mặc định
-                  &ldquo;1&rdquo; (đang nội trú) theo probe.
+                  Thủ thuật trống vì 2 điểm cuối dữ liệu đầu vào không có thủ thuật; leavingType mặc định
+                  &ldquo;1&rdquo; (đang nội trú) theo kiểm tra.
                 </p>
               </div>
             )}
@@ -249,7 +249,7 @@ export function DrgGroupForm() {
       <section aria-label="Nhóm DRG hàng loạt" className="rounded-lg border border-slate-200 bg-white p-4">
         <h2 className="text-lg font-semibold text-slate-900">Nhóm hàng loạt (2 hồ sơ mẫu kiểm chứng)</h2>
         <p className="mt-1 text-sm text-slate-600">
-          Chạy bộ xử lý cho 2 hồ sơ đã xác minh ở probe: hồ sơ demo thật 01000 và ví dụ mẫu của vendor 22058878
+          Chạy bộ xử lý cho 2 hồ sơ đã xác minh ở kiểm tra: hồ sơ mẫu thật 01000 và ví dụ mẫu của nhà cung cấp gốc 22058878
           (dữ liệu mẫu trong comment controller, không phải hồ sơ thật).
         </p>
         <button
@@ -292,8 +292,8 @@ export function DrgGroupForm() {
                   <td className="py-2 pr-2 font-semibold">{r.drg}</td>
                   <td className="py-2">
                     {r.isVendorExample
-                      ? 'Ví dụ mẫu của vendor (không phải hồ sơ thật)'
-                      : 'Hồ sơ demo thật'}
+                      ? 'Ví dụ mẫu của nhà cung cấp (không phải hồ sơ thật)'
+                      : 'Hồ sơ mẫu thật'}
                   </td>
                 </tr>
               ))}

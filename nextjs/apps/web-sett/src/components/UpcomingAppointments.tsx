@@ -115,7 +115,7 @@ export function UpcomingAppointments({ initialCode = '' }: { initialCode?: strin
             if (json.ok && Array.isArray(json.data)) return { rows: json.data as Row[], note: json.note ?? null };
             return { rows: [] as Row[], note: json.note ?? json.error ?? null };
           } catch {
-            return { rows: [] as Row[], note: 'Không kết nối được máy chủ BFF cho hồ sơ đăng ký.' };
+            return { rows: [] as Row[], note: 'Không kết nối được máy chủ cho hồ sơ đăng ký.' };
           }
         }),
       );
@@ -133,7 +133,7 @@ export function UpcomingAppointments({ initialCode = '' }: { initialCode?: strin
             }
             return { rows: [] as Row[], note: json.note ?? json.error ?? null };
           } catch {
-            return { rows: [] as Row[], note: 'Không kết nối được máy chủ BFF cho đăng ký chờ khám.' };
+            return { rows: [] as Row[], note: 'Không kết nối được máy chủ cho đăng ký chờ khám.' };
           }
         }),
       );
@@ -160,7 +160,7 @@ export function UpcomingAppointments({ initialCode = '' }: { initialCode?: strin
           bookNoteText = bookJson.note ?? bookJson.error ?? null;
         }
       } catch {
-        bookNoteText = 'Không kết nối được máy chủ BFF cho sổ đặt lịch.';
+        bookNoteText = 'Không kết nối được máy chủ cho sổ đặt lịch.';
       }
       setBookRecords(bookRows);
       setBookNote(bookNoteText);
@@ -174,7 +174,7 @@ export function UpcomingAppointments({ initialCode = '' }: { initialCode?: strin
       setUnknown(part.unknown);
       setSearchedCode(c);
     } catch {
-      setError('Không kết nối được máy chủ BFF, vui lòng thử lại');
+      setError('Không kết nối được máy chủ, vui lòng thử lại');
     } finally {
       setLoading(false);
     }
@@ -218,8 +218,8 @@ export function UpcomingAppointments({ initialCode = '' }: { initialCode?: strin
           <BlockedPanel
             kind="BLOCKED-NO-API"
             title="Chưa tải được dữ liệu"
-            endpoint="Sett.API 7002 — 2 BFF đọc /api/sett/reg-record + /api/sett/registration"
-            unlock="Kiểm tra Sett.API 7002 đang chạy; nhập đúng mã kh/mzh."
+            endpoint="Sett.API — 2 máy chủ đọc /api/sett/reg-record + /api/sett/registration"
+            unlock="Kiểm tra Sett.API đang chạy; nhập đúng mã kh/mzh."
           >
             <p className="mt-2 text-sm text-slate-600">{error}</p>
           </BlockedPanel>
@@ -243,7 +243,7 @@ export function UpcomingAppointments({ initialCode = '' }: { initialCode?: strin
                 {foundRegistrations === 0
                   ? 'Không tìm thấy đăng ký chờ khám nào khớp mã này — kết quả đúng, không phải lỗi. Kiểm tra lại số thẻ hoặc số khám bệnh.'
                   : past.length > 0
-                    ? `Tìm thấy ${foundRegistrations} đăng ký chờ khám nhưng tất cả đã qua — lần gần nhất ngày ${formatDateTimeVi(past[0].visitDate)} (số khám bệnh ${past[0].mzh ?? '—'}) nên danh sách sắp tới rỗng thật. Dữ liệu demo hiện chỉ có các lần đăng ký từ tháng 10/2024, chưa có lịch khám tương lai.`
+                    ? `Tìm thấy ${foundRegistrations} đăng ký chờ khám nhưng tất cả đã qua — lần gần nhất ngày ${formatDateTimeVi(past[0].visitDate)} (số khám bệnh ${past[0].mzh ?? '—'}) nên danh sách sắp tới rỗng thật. Dữ liệu mẫu hiện chỉ có các lần đăng ký từ tháng 10/2024, chưa có lịch khám tương lai.`
                     : 'Tìm thấy đăng ký chờ khám nhưng không xác định được ngày khám (ngày đăng ký không đọc được) nên không xếp được vào lịch sắp tới.'}
                 {notes.length > 0 ? ` Sett.API: ${notes.join(' ')}` : ''}
               </p>
@@ -368,7 +368,7 @@ export function UpcomingAppointments({ initialCode = '' }: { initialCode?: strin
               </p>
               {/* In / Lưu PDF + Xuất CSV — tính năng #42 (dot-37, mẫu #18/#28):
                   chỉ các bản ghi đặt lịch đang hiển thị; rỗng thì nút disabled,
-                  không in/xuất khối rỗng. Demo rỗng thật (mz_gh_book 0 dòng). */}
+                  không in/xuất khối rỗng. Mẫu rỗng thật (mz_gh_book 0 dòng). */}
               <PrintButton
                 hasData={bookRecords.length > 0}
                 loading={loading}
@@ -446,14 +446,14 @@ export function UpcomingAppointments({ initialCode = '' }: { initialCode?: strin
                   emptyTitle="Không có lịch hẹn đã đặt nào"
                   emptyDescription={
                     bookNote ??
-                    'Sổ đặt lịch chưa có bản ghi nào cho số thẻ này — kết quả đúng, không phải lỗi. Dữ liệu demo hiện chưa có bản ghi đặt lịch nào (mz_gh_book 0 dòng).'
+                    'Sổ đặt lịch chưa có bản ghi nào cho số thẻ này — kết quả đúng, không phải lỗi. Dữ liệu mẫu hiện chưa có bản ghi đặt lịch nào (mz_gh_book 0 dòng).'
                   }
                 />
               </div>
               {bookRecords.length === 0 ? (
                 <p className="mt-2 text-sm text-slate-600">
                   {bookNote ? `Sett.API: ${bookNote}. ` : ''}
-                  Trên dữ liệu demo, sổ đặt lịch (mz_gh_book) chưa có bản ghi nào nên mục này rỗng thật — khi bệnh
+                  Trên dữ liệu mẫu, sổ đặt lịch (mz_gh_book) chưa có bản ghi nào nên mục này rỗng thật — khi bệnh
                   viện có lịch hẹn đã đặt, bảng trên sẽ liệt kê kèm trạng thái và phí khám.
                 </p>
               ) : null}

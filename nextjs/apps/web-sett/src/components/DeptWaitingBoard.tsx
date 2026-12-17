@@ -47,7 +47,7 @@ export function DeptWaitingBoard() {
       setTotal(json.data.pagination?.records ?? json.data.list.length);
       setLastRefresh(new Date());
     } catch {
-      setError('Không kết nối được máy chủ BFF, vui lòng thử lại');
+      setError('Không kết nối được máy chủ, vui lòng thử lại');
       setDepts(null);
     } finally {
       setLoading(false);
@@ -99,8 +99,8 @@ export function DeptWaitingBoard() {
           <BlockedPanel
             kind="BLOCKED-NO-API"
             title="Chưa tải được danh sách khoa đang khám"
-            endpoint="Sett.API 7002 — API gốc"
-            unlock="Kiểm tra Sett.API 7002 đang chạy; nếu DB Sett trống thì bảng rỗng là kết quả đúng."
+            endpoint="Sett.API — API gốc"
+            unlock="Kiểm tra Sett.API đang chạy; nếu cơ sở dữ liệu Sett trống thì bảng rỗng là kết quả đúng."
           >
             <p className="mt-2 text-sm text-slate-600">{error}</p>
           </BlockedPanel>
@@ -180,14 +180,14 @@ export function DeptWaitingBoard() {
           <li>
             Bảng này chỉ liệt kê khoa <strong>đang có bệnh nhân chờ khám</strong> — khoa không có
             ca chờ thì không xuất hiện. Không có danh sách khoa đầy đủ của bệnh viện
-            (danh sách 18 khoa Y002 cần quyết dùng methodcode đọc của BookingESB).
+            (danh sách 18 khoa Y002 cần quyết dùng mã phương thức đọc của hệ thống đặt lịch).
           </li>
           <li>
             Không có giờ làm việc / giờ nghỉ của khoa và không có số điện thoại khoa — các thông
             tin này chưa có nguồn dữ liệu, không bịa.
           </li>
           <li>
-            Dữ liệu demo hiện chỉ có 1 khoa (Khoa Noi, 1 ca) nên trang demo chỉ có 1 dòng — đó là
+            Dữ liệu mẫu hiện chỉ có 1 khoa (Khoa Noi, 1 ca) nên trang mẫu chỉ có 1 dòng — đó là
             dữ liệu thật, không phải thiếu sót hiển thị.
           </li>
           <li>

@@ -60,7 +60,7 @@ export function ChamDiemClient({ initialZyh }: { initialZyh?: string }) {
       for (const r of json.data ?? []) init[String(r.Code)] = String(r.qxs ?? 0);
       setQxs(init);
     } catch (e) {
-      setError(friendlyErrorMessage(e, 'Không kết nối được máy chủ BFF'));
+      setError(friendlyErrorMessage(e, 'Không kết nối được máy chủ'));
       setRows([]);
     } finally {
       setLoading(false);

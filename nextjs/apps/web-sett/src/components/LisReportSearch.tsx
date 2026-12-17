@@ -70,7 +70,7 @@ export function LisReportSearch({ initialMzh = '' }: { initialMzh?: string }) {
       setDetailRows(json.data);
       setDetailNote(json.note ?? null);
     } catch {
-      setDetailError('Không kết nối được máy chủ BFF, vui lòng thử lại');
+      setDetailError('Không kết nối được máy chủ, vui lòng thử lại');
     } finally {
       setDetailLoading(false);
     }
@@ -124,7 +124,7 @@ export function LisReportSearch({ initialMzh = '' }: { initialMzh?: string }) {
         );
       }
     } catch {
-      setError('Không kết nối được máy chủ BFF, vui lòng thử lại');
+      setError('Không kết nối được máy chủ, vui lòng thử lại');
     } finally {
       setLoading(false);
     }
@@ -256,8 +256,8 @@ export function LisReportSearch({ initialMzh = '' }: { initialMzh?: string }) {
           <BlockedPanel
             kind="BLOCKED-NO-API"
             title="Chưa tải được dữ liệu"
-            endpoint="Sett.API 7002 — API gốc"
-            unlock="Kiểm tra Sett.API 7002 đang chạy; nhập đúng field gốc (ywlx + mzh/kh/zyh)."
+            endpoint="Sett.API — API gốc"
+            unlock="Kiểm tra Sett.API đang chạy; nhập đúng field gốc (ywlx + mzh/kh/zyh)."
           >
             <p className="mt-2 text-sm text-slate-600">{error}</p>
           </BlockedPanel>
@@ -301,7 +301,7 @@ export function LisReportSearch({ initialMzh = '' }: { initialMzh?: string }) {
               emptyTitle="Không tìm thấy báo cáo xét nghiệm"
               emptyDescription={
                 note ??
-                'Demo chưa có báo cáo xét nghiệm nào — không có báo cáo khớp là kết quả đúng, không phải lỗi.'
+                'Mẫu chưa có báo cáo xét nghiệm nào — không có báo cáo khớp là kết quả đúng, không phải lỗi.'
               }
             />
           </div>
@@ -314,8 +314,8 @@ export function LisReportSearch({ initialMzh = '' }: { initialMzh?: string }) {
           <BlockedPanel
             kind="BLOCKED-NO-API"
             title="Chưa tải được chi tiết báo cáo"
-            endpoint="Sett.API 7002 — API gốc"
-            unlock="Kiểm tra Sett.API 7002 đang chạy; sqdh phải là số phiếu có trong báo cáo."
+            endpoint="Sett.API — API gốc"
+            unlock="Kiểm tra Sett.API đang chạy; sqdh phải là số phiếu có trong báo cáo."
           >
             <p className="mt-2 text-sm text-slate-600">{detailError}</p>
           </BlockedPanel>

@@ -11,7 +11,7 @@ export default async function Page() {
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Chứng từ nhập / xuất</h1>
-      <p className="mt-1 text-sm text-slate-600">Tồn kho theo lô phục vụ tra chứng từ và chi tiết chứng từ nhập/xuất thật từ PDS.API.</p>
+      <p className="mt-1 text-sm text-slate-600">Tồn kho theo lô phục vụ tra chứng từ và chi tiết chứng từ nhập/xuất thật từ API gốc.</p>
       <ParityPanel config={{ 
         listEndpoint: '/api/DrugStockSearch/DrugAndStockSearchByPage', paged: true,
         columns: [
@@ -27,7 +27,7 @@ export default async function Page() {
           { value: '00000021', label: 'Kho thuốc Y học cổ truyền' },
         ] }],
         searchPlaceholder: 'Mã/tên thuốc',
-        note: 'Duyệt chứng từ ở form dưới.',
+        note: 'Duyệt chứng từ ở biểu mẫu dưới.',
       }} />
 
       <StockActionPanel config={{ title: 'Duyệt chứng từ nhập/xuất', endpoint: '/api/PharmacyDrugStorage/SubmitReceiptApproval',

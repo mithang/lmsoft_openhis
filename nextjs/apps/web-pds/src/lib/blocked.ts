@@ -35,8 +35,8 @@ export interface BlockedIntegration {
   unlock: string;
 }
 
-const JWT_UNLOCK = 'Đã nối JWT dịch vụ His.NextJS qua AuthCenter; nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.';
-const NOAPI_UNLOCK = 'Chạy lại PDS Web 5237 (quyết bộ nhớ/tắt tạm) hoặc thêm API dược vào PDS.API 5337.';
+const JWT_UNLOCK = 'Đã nối mã truy cập dịch vụ; nếu vẫn lỗi, kiểm tra hệ thống xác thực.';
+const NOAPI_UNLOCK = 'Chạy lại PDS Web 5237 (quyết bộ nhớ/tắt tạm) hoặc thêm API dược vào API gốc.';
 
 export const BLOCKED_INTEGRATIONS: BlockedIntegration[] = [
   { id: 'menu', name: 'Menu theo vai trò', endpoint: 'Dữ liệu thật qua API', kind: 'BLOCKED-JWT', unlock: JWT_UNLOCK },
@@ -44,16 +44,16 @@ export const BLOCKED_INTEGRATIONS: BlockedIntegration[] = [
   { id: 'departments', name: 'Khoa / Phòng', endpoint: 'Dữ liệu thật qua API', kind: 'BLOCKED-JWT', unlock: JWT_UNLOCK },
   { id: 'users', name: 'Người dùng', endpoint: 'Dữ liệu thật qua API', kind: 'BLOCKED-JWT', unlock: JWT_UNLOCK },
   { id: 'user-info', name: 'Thông tin người dùng (vai trò/khoa)', endpoint: 'Dữ liệu gốc của cổng tương ứng', kind: 'BLOCKED-JWT', unlock: JWT_UNLOCK },
-  { id: 'pds-dispense-out', name: 'Ghi trạng thái phát thuốc ngoại trú (Updatefyzt)', endpoint: 'Đọc đã thật qua Sett.API; ghi chờ quyết token/F-API-01, backend trả FAIL OUTPAT_PHARMACY_WR_NOT_APPROVED', kind: 'BLOCKED-JWT', unlock: 'User quyết token/F-API-01 cho đường ghi Updatefyzt rồi mới mở ghi fybz.' },
-  { id: 'pds-system', name: 'Quản trị hệ thống (module/vai trò — danh bạ người dùng đã thật)', endpoint: 'Chưa có API; danh bạ người dùng thật ở he-thong qua BaseAPI', kind: 'BLOCKED-NO-API', unlock: NOAPI_UNLOCK },
-  { id: 'pds-testprint', name: 'Trang in thử (testPrint)', endpoint: 'PDS Web Views/testPrint/Index.cshtml — trang in thử của vendor, không phải nghiệp vụ', kind: 'HARD-BAN', unlock: 'Không mở: trang thử nghiệm in ấn, không có luồng nghiệp vụ.' },
+  { id: 'pds-dispense-out', name: 'Ghi trạng thái phát thuốc ngoại trú (Updatefyzt)', endpoint: 'Đọc đã thật qua Sett.API; ghi chờ quyết mã truy cập/F-API-01, hệ thống trả lỗi chưa được phê duyệt ghi', kind: 'BLOCKED-JWT', unlock: 'Người dùng quyết mã truy cập/F-API-01 cho đường ghi phát thuốc rồi mới mở ghi.' },
+  { id: 'pds-system', name: 'Quản trị hệ thống (mô-đun/vai trò — danh bạ người dùng đã thật)', endpoint: 'Chưa có API; danh bạ người dùng thật ở trang hệ thống qua BaseAPI', kind: 'BLOCKED-NO-API', unlock: NOAPI_UNLOCK },
+  { id: 'pds-testprint', name: 'Trang in thử (testPrint)', endpoint: 'Trang in thử của nhà cung cấp, không phải nghiệp vụ', kind: 'HARD-BAN', unlock: 'Không mở: trang thử nghiệm in ấn, không có luồng nghiệp vụ.' },
 ];
 
 /** Nhãn tiếng Việt cho từng loại chặn. */
 export function blockKindLabel(kind: BlockKind): string {
   switch (kind) {
     case 'BLOCKED-JWT':
-      return 'Chưa kết nối được — kiểm tra JWT dịch vụ/AuthCenter';
+      return 'Chưa kết nối được — kiểm tra mã truy cập dịch vụ.';
     case 'BLOCKED-NO-API':
       return 'Chưa có đường API — chờ chạy lại dịch vụ .NET hoặc thêm API';
     case 'HARD-BAN':
@@ -65,11 +65,11 @@ export function blockKindLabel(kind: BlockKind): string {
 export function blockKindExplainer(kind: BlockKind): string {
   switch (kind) {
     case 'BLOCKED-JWT':
-      return 'Dữ liệu này cần JWT của BaseAPI.NET hoặc token Sett.API. BFF không tự tạo token — JWT dịch vụ His.NextJS qua AuthCenter đã nối; riêng token Sett.API còn chờ quyết F-API-01.';
+      return 'Dữ liệu này cần mã truy cập của BaseAPI hoặc mã truy cập Sett.API. Cổng mới không tự tạo mã truy cập — mã truy cập dịch vụ đã nối; riêng mã truy cập Sett.API còn chờ quyết F-API-01.';
     case 'BLOCKED-NO-API':
-      return 'Dữ liệu này nằm trong DB nội bộ mà chỉ PDS Web .NET đọc trực tiếp được; hiện chưa có API nào cho portal mới gọi. BFF không ghi/đọc trực tiếp DB — và PDS ghi cứng [NewtouchHIS_Base] nên trên STG nó đọc demo DB, tuyệt đối không làm kiểm thử ghi trên demo DB.';
+      return 'Dữ liệu này nằm trong cơ sở dữ liệu nội bộ mà chỉ hệ thống PDS Web gốc đọc trực tiếp được; hiện chưa có API nào cho cổng mới gọi. Cổng mới không ghi/đọc trực tiếp cơ sở dữ liệu — và PDS ghi cứng [NewtouchHIS_Base] nên trên STG nó đọc mẫu cơ sở dữ liệu, tuyệt đối không làm kiểm thử ghi trên mẫu cơ sở dữ liệu.';
     case 'HARD-BAN':
-      return 'Bản .NET gốc cũng không làm được mục này (trang thử nghiệm của vendor). Portal mới không giả vờ làm được.';
+      return 'Hệ thống gốc cũng không làm được mục này (trang thử nghiệm của nhà cung cấp). Cổng mới không giả vờ làm được.';
   }
 }
 

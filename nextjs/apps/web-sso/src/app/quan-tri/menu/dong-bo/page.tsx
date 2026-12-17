@@ -50,17 +50,17 @@ export default async function MenuSyncPage() {
       <h1 className="text-2xl font-bold text-slate-900">Đồng bộ menu giữa các ứng dụng</h1>
       <p className="mt-1 text-sm text-slate-600">
         Lưới menu của một ứng dụng kèm cờ đã đồng bộ sang lưới menu theo vai trò hay chưa, và ghi
-        đồng bộ (`SubmitMenuSync`) các menu đã chọn — dữ liệu thật qua BaseAPI.
+        đồng bộ (`SubmitMenuSync`) các menu đã chọn — dữ liệu thật từ hệ thống gốc.
       </p>
       <p className="mt-2 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
-        Cách tính cờ IsSync: BFF join 2 nguồn theo cặp tên menu + đường dẫn (như code SSO gốc).
+        Cách tính cờ đồng bộ: máy chủ ghép 2 nguồn theo cặp tên menu + đường dẫn (như mã nguồn gốc).
         Tên trùng hoặc URL đổi sẽ làm lệch cờ — trang hiển thị đúng cờ tính được, không suy thêm.
       </p>
       {loadError || !hasCis ? (
         <div className="mt-4" data-testid="sync-error">
           <ErrorState
             title="Không tải được lưới đồng bộ menu"
-            description={loadError ?? 'Danh sách ứng dụng đã đăng ký không có CIS — không chọn được app mặc định đã probe.'}
+            description={loadError ?? 'Danh sách ứng dụng đã đăng ký không có CIS — không chọn được ứng dụng mặc định đã kiểm tra trực tiếp.'}
           />
         </div>
       ) : (

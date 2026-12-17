@@ -20,7 +20,7 @@ export default async function Page() {
       <p className="mt-1 text-sm text-slate-600">
         Danh sách 17 khoa/phòng của tổ chức hiện tại (đã lọc theo tổ chức của phiên đăng nhập —
         nguồn dữ liệu gốc có 18 dòng gồm 1 khoa của tổ chức khác). Dữ liệu thật từ hệ thống gốc.
-        Tên khoa demo còn tiếng Trung ở vài dòng — hiển thị thô, không tự dịch.
+        Tên khoa mẫu còn tiếng Trung ở vài dòng — hiển thị thô, không tự dịch.
       </p>
       <div className="mt-4">
         <CatalogClient

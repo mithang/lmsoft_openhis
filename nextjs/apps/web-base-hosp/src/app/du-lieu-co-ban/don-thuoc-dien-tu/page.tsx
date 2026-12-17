@@ -15,7 +15,7 @@ export default async function Page() {
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Đơn thuốc điện tử</h1>
-      <BaseCrudClient config={{ title: "Đơn thuốc điện tử", description: "Đơn thuốc điện tử: tra cứu đơn thuốc điện tử theo mã thuốc/quốc gia. Dữ liệu thật qua API gốc trên HOSP.API — đọc/ghi đúng thao tác gốc.", listAction: 'SysMedicineElectronicPrescription_GetGridJson', idField: 'Id', fields: [{ name: 'medListCodg', label: 'Mã thuốc BHYT' }, { name: 'natDrugNo', label: 'Mã thuốc quốc gia' }, { name: 'genname', label: 'Tên gốc' }, { name: 'prodname', label: 'Tên sản phẩm' }], note: "Gốc chỉ đọc — không có thêm/sửa/xóa để mở." }} />
+      <BaseCrudClient config={{ title: "Đơn thuốc điện tử", description: "Đơn thuốc điện tử: tra cứu đơn thuốc điện tử theo mã thuốc/quốc gia. Dữ liệu thật qua API gốc — đọc/ghi đúng thao tác gốc.", listAction: 'SysMedicineElectronicPrescription_GetGridJson', idField: 'Id', fields: [{ name: 'medListCodg', label: 'Mã thuốc BHYT' }, { name: 'natDrugNo', label: 'Mã thuốc quốc gia' }, { name: 'genname', label: 'Tên gốc' }, { name: 'prodname', label: 'Tên sản phẩm' }], note: "Gốc chỉ đọc — không có thêm/sửa/xóa để mở." }} />
     </Shell>
   );
 }

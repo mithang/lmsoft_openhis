@@ -56,7 +56,7 @@ export function BlockedActionForm({
           <BlockedPanel kind={kind} title="Không thực hiện được — dữ liệu chưa kết nối" endpoint={endpoint} unlock={unlock}>
             <p className="mt-2 text-sm text-slate-600">
               Yêu cầu của bạn đã được ghi nhận ở giao diện nhưng <strong>không gửi đi đâu cả</strong> — hệ thống
-              không tự ghi dữ liệu giả hay đổi trạng thái giả khi backend chưa kết nối được.
+              không tự ghi dữ liệu giả hay đổi trạng thái giả khi hệ thống gốc chưa kết nối được.
             </p>
           </BlockedPanel>
         </div>

@@ -18,7 +18,7 @@ export default async function Page() {
       intro={
         <>
           Danh sách 71 dân tộc trong hệ thống — dùng khi khai báo dân tộc của bệnh nhân. Dữ liệu thật qua
-          BaseAPI <code>Dữ liệu thật qua API</code>.
+          hệ thống gốc.
         </>
       }
     >
@@ -34,9 +34,9 @@ export default async function Page() {
           { key: 'py', header: 'Mã vần', mono: true },
         ]}
         rowKeyFields={['mzCode']}
-        source="BaseAPI POST api/system/GetsysNationList qua BFF GET /api/danh-muc/dan-toc."
+        source="Dữ liệu thật từ hệ thống gốc."
       />
-      <BaseCrudClient config={{ title: "Quản trị dân tộc", description: "Đọc/ghi thật qua API gốc trên HOSP.API, đúng thao tác gốc .NET Base. Phần đọc phía trên giữ nguyên.", listAction: 'SysNation_GetGridJson', idField: 'mzId', fields: [{ name: 'mzCode', label: 'Mã dân tộc' , required: true}, { name: 'mzmc', label: 'Tên dân tộc' , required: true}, { name: 'py', label: 'Mã vần' , required: true}, { name: 'px', label: 'Thứ tự', type: 'number', step: '1' }, { name: 'zt', label: 'Trạng thái' }], formAction: 'SysNation_GetFormJson', submitAction: 'SysNation_SubmitForm' }} />
+      <BaseCrudClient config={{ title: "Quản trị dân tộc", description: "Đọc/ghi thật qua API gốc, đúng thao tác của hệ thống Base gốc. Phần đọc phía trên giữ nguyên.", listAction: 'SysNation_GetGridJson', idField: 'mzId', fields: [{ name: 'mzCode', label: 'Mã dân tộc' , required: true}, { name: 'mzmc', label: 'Tên dân tộc' , required: true}, { name: 'py', label: 'Mã vần' , required: true}, { name: 'px', label: 'Thứ tự', type: 'number', step: '1' }, { name: 'zt', label: 'Trạng thái' }], formAction: 'SysNation_GetFormJson', submitAction: 'SysNation_SubmitForm' }} />
     </CatalogPageShell>
   );
 }

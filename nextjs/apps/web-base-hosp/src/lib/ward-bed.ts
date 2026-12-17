@@ -217,7 +217,7 @@ export async function getInHosPatients(organizeId: string): Promise<InHosPatient
   } catch {
     throw new SettApiError(0, 'Không kết nối được Sett.API (mất kết nối hoặc quá thời gian chờ), vui lòng thử lại');
   }
-  if (!res.ok) throw new SettApiError(res.status, `Sett.API trả HTTP ${res.status} ở InHosPatientQuery`);
+  if (!res.ok) throw new SettApiError(res.status, `Sett.API trả HTTP ${res.status}`);
   const env = SettResponseSchema.parse(await res.json());
   if (env.code !== SettApiCode.OK) {
     throw new SettApiError(env.code, env.msg || `Sett.API trả code ${env.code}`);

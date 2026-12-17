@@ -52,7 +52,7 @@ export function RegistrationSearch() {
       setRows(json.data.list);
       setTotal(json.data.pagination?.records ?? json.data.list.length);
     } catch {
-      setError('Không kết nối được máy chủ BFF, vui lòng thử lại');
+      setError('Không kết nối được máy chủ, vui lòng thử lại');
     } finally {
       setLoading(false);
     }
@@ -62,7 +62,7 @@ export function RegistrationSearch() {
     <div className="mt-4">
       <form onSubmit={onSubmit} className="flex flex-col gap-4 rounded-md border border-slate-200 bg-white p-4" role="search">
         <label className="flex flex-col gap-1 text-sm font-medium text-slate-800">
-          Từ khóa — tên / số khám bệnh / số bệnh án / pinyin
+          Từ khóa — tên / số khám bệnh / số bệnh án / mã vần
           <input
             value={keyword}
             onChange={(e) => setKeyword(e.target.value)}
@@ -79,8 +79,8 @@ export function RegistrationSearch() {
           <BlockedPanel
             kind="BLOCKED-NO-API"
             title="Chưa tải được dữ liệu"
-            endpoint="Sett.API 7002 — API gốc"
-            unlock="Kiểm tra Sett.API 7002 đang chạy; nếu DB Sett trống thì danh sách chờ khám rỗng là kết quả đúng."
+            endpoint="Sett.API — API gốc"
+            unlock="Kiểm tra Sett.API đang chạy; nếu cơ sở dữ liệu Sett trống thì danh sách chờ khám rỗng là kết quả đúng."
           >
             <p className="mt-2 text-sm text-slate-600">{error}</p>
           </BlockedPanel>

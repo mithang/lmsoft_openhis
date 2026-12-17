@@ -26,7 +26,7 @@ export function RecordSearch() {
       const json = (await res.json()) as { ok: boolean; error?: string; detail?: string; endpoint?: string; unlock?: string };
       setResult(json);
     } catch {
-      setResult({ ok: false, error: 'Không kết nối được máy chủ BFF, vui lòng thử lại' });
+      setResult({ ok: false, error: 'Không kết nối được máy chủ, vui lòng thử lại' });
     } finally {
       setLoading(false);
     }
@@ -97,7 +97,7 @@ export function RecordSearch() {
           <BlockedPanel
             kind="BLOCKED-NO-API"
             title="Chưa tải được danh sách trang đầu bệnh án"
-            endpoint={result.endpoint ?? 'DB MRMS nội bộ (MainRecordDmnService.PatMainList — chỉ MRMS Web 5232 đọc được)'}
+            endpoint={result.endpoint ?? 'cơ sở dữ liệu MRMS nội bộ (chỉ bản gốc đọc được)'}
             unlock={result.unlock}
           >
             <p className="mt-2 text-sm text-slate-600">{result.detail ?? result.error}</p>
@@ -115,7 +115,7 @@ export function RecordSearch() {
             ]}
             rows={[]}
             emptyTitle="Chưa có hồ sơ để hiển thị"
-            emptyDescription="Nhập điều kiện lọc rồi bấm “Tìm hồ sơ”. Danh sách thật chỉ tải được khi MRMS Web 5232 chạy lại hoặc MRMS.API có endpoint hồ sơ (BLOCKED-NO-API) — hiện chưa có dòng dữ liệu nào, không phải do bạn lọc sai."
+            emptyDescription="Nhập điều kiện lọc rồi bấm “Tìm hồ sơ”. Danh sách thật chỉ tải được khi hệ thống MRMS gốc chạy lại hoặc API gốc có điểm cuối hồ sơ — hiện chưa có dòng dữ liệu nào, không phải do bạn lọc sai."
           />
         ) : null}
       </div>

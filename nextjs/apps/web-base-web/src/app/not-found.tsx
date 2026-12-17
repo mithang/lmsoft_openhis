@@ -3,7 +3,7 @@ export default function NotFound() {
     <main className="mx-auto flex min-h-screen max-w-2xl flex-col items-center justify-center px-4 py-8 text-center">
       <h1 className="text-2xl font-bold text-slate-900">Không tìm thấy trang</h1>
       <p className="mt-2 text-sm text-slate-600">
-        Trang bạn yêu cầu không có trong portal Base Web. Kiểm tra lại địa chỉ hoặc quay về trang tổng quan.
+        Trang bạn yêu cầu không có trong cổng Base Web. Kiểm tra lại địa chỉ hoặc quay về trang tổng quan.
       </p>
       <a
         href="/"

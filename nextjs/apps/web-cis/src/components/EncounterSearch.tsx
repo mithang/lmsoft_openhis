@@ -23,7 +23,7 @@ export function EncounterSearch() {
       const json = (await res.json()) as { ok: boolean; error?: string; detail?: string; endpoint?: string; unlock?: string };
       setResult(json);
     } catch {
-      setResult({ ok: false, error: 'Không kết nối được máy chủ BFF, vui lòng thử lại' });
+      setResult({ ok: false, error: 'Không kết nối được máy chủ, vui lòng thử lại' });
     } finally {
       setLoading(false);
     }

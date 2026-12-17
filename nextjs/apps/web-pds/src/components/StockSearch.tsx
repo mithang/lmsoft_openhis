@@ -92,7 +92,7 @@ export function StockSearch() {
       if (!json.ok) setError(json.error ?? 'Không tải được tồn kho');
       else setData(json as StockPage);
     } catch {
-      if (isLatest()) setError('Không kết nối được máy chủ BFF, vui lòng thử lại');
+      if (isLatest()) setError('Không kết nối được máy chủ, vui lòng thử lại');
     } finally {
       if (isLatest()) setLoading(false);
     }
@@ -127,7 +127,7 @@ export function StockSearch() {
       if (!json.ok) setDeptError(json.error ?? 'Không tải được bộ phận nhà thuốc');
       else setDepts(json.rows ?? []);
     } catch {
-      setDeptError('Không kết nối được máy chủ BFF, vui lòng thử lại');
+      setDeptError('Không kết nối được máy chủ, vui lòng thử lại');
     } finally {
       setDeptLoading(false);
     }
@@ -403,8 +403,8 @@ export function StockSearch() {
             </div>
           )}
           <p className="mt-4 text-sm text-slate-600">
-            Chưa có lịch sử nhập/xuất theo lô cho thuốc này: PDS.API không có endpoint trả lô, hạn dùng hay
-            lịch sử nhập/xuất — nhập/xuất/điều chỉnh/kiểm kê là ghi, chờ quyết #1.
+            Chưa có lịch sử nhập/xuất theo lô cho thuốc này: API gốc không có điểm cuối trả lô, hạn dùng hay
+            lịch sử nhập/xuất — nhập/xuất/điều chỉnh/kiểm kê là ghi, chờ quyết mở khóa ghi.
           </p>
         </section>
       ) : null}

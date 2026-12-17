@@ -23,7 +23,7 @@ export default async function DieuTriPage({
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Thông tin điều trị ngoại trú</h1>
       <p className="mt-1 text-sm text-slate-600">
-        Tra cứu thông tin một lượt khám ngoại trú theo số khám bệnh. Dữ liệu thật từ CIS.API 5334 qua BFF,
+        Tra cứu thông tin một lượt khám ngoại trú theo số khám bệnh. Dữ liệu thật từ API gốc 5334 qua máy chủ,
         chỉ đọc. Số giấy tờ không hiển thị.
       </p>
       <div className="mt-4">

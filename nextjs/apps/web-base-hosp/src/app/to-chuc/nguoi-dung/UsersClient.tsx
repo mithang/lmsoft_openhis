@@ -40,7 +40,7 @@ function text(v: unknown): string {
 export function lockText(locked: boolean | null): string {
   if (locked === true) return 'Đã khóa';
   if (locked === false) return 'Không khóa';
-  return 'Không rõ (null)';
+  return 'Không rõ';
 }
 
 function shortOrgId(organizeId: string | null): string {
@@ -139,7 +139,7 @@ export function UsersClient() {
       <div data-testid="nguoi-dung-error">
         <ErrorState title="Không tải được danh sách người dùng" description={loadError} onRetry={() => void load()} />
         <p className="mt-2 text-sm text-slate-600">
-          Nguồn: BFF GET /api/nguoi-dung (BaseAPI POST api/sysuser/GetSysUserPage).
+          Nguồn: danh sách người dùng từ hệ thống gốc.
         </p>
       </div>
     );
@@ -163,7 +163,7 @@ export function UsersClient() {
         }}
       >
         <label className="flex grow flex-col gap-1 text-sm font-medium text-slate-800">
-          Tìm kiếm theo tên nhân viên / Account
+          Tìm kiếm theo tên nhân viên / mã tài khoản
           <input
             data-testid="nguoi-dung-search"
             value={keyword}
@@ -230,7 +230,7 @@ export function UsersClient() {
       </form>
 
       <p className="mb-2 text-sm text-slate-600" data-testid="nguoi-dung-count">
-        Tổng số: {rows.length} / {total} user
+        Tổng số: {rows.length} / {total} người dùng
         {appliedKeyword.trim() ? ` — khớp từ khóa “${appliedKeyword.trim()}”` : ''}
         {deptLabel ? ` — khoa ${deptLabel}` : ''}
       </p>
@@ -306,7 +306,7 @@ export function UsersClient() {
       </div>
 
       <p className="mt-2 flex flex-wrap items-center gap-2 text-sm text-slate-600" data-testid="nguoi-dung-pagination">
-        Trang {page} / {totalPages} — tổng {total} user.
+        Trang {page} / {totalPages} — tổng {total} người dùng.
         <button
           type="button"
           data-testid="nguoi-dung-prev"
@@ -328,8 +328,7 @@ export function UsersClient() {
       </p>
 
       <p className="mt-4 text-sm text-slate-600">
-        Nguồn: BFF GET /api/nguoi-dung (BaseAPI POST api/sysuser/GetSysUserPage). Tổ chức hiển thị mã rút gọn khi tên
-        tổ chức trả về null (dữ liệu gốc: organizeName null trên mọi dòng — xem ghi chú probe dot-56).
+        Nguồn: danh sách người dùng từ hệ thống gốc. Tổ chức hiển thị mã rút gọn khi tên tổ chức trống trong dữ liệu gốc.
       </p>
     </div>
   );

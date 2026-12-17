@@ -84,7 +84,7 @@ export function introPendingField(id: string): IntroPendingField | undefined {
 export const INTRO_LIMITS: string[] = [
   'Nội dung riêng của bệnh viện (tên các khoa, giờ làm việc, địa chỉ, số điện thoại, sơ đồ đến viện) do bệnh viện cung cấp và duyệt — trang này chỉ là khung hiển thị, chưa có nội dung thật nào.',
   'Chưa có hệ thống quản trị nội dung (CMS): đăng nội dung mới hoặc sửa nội dung là sửa file nội dung trong repo rồi deploy lại — bệnh viện muốn tự cập nhật mà không qua dev thì cần quyết quy trình vận hành riêng.',
-  'Trang này trùng nhiều với trang hướng dẫn bệnh nhân (#16) và bảng tin bệnh viện (#32) — khi bệnh viện đã có nội dung thật để điền thì trang này mới có giá trị đầy đủ.',
+  'Trang này trùng nhiều với trang hướng dẫn bệnh nhân và bảng tin bệnh viện — khi bệnh viện đã có nội dung thật để điền thì trang này mới có giá trị đầy đủ.',
   'Nội dung tĩnh có thể lỗi thời nếu bệnh viện đổi thông tin mà chưa cập nhật trang này — xem ngày cập nhật và phiên bản bên dưới.',
 ];
 

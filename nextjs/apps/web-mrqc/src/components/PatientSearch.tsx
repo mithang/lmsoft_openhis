@@ -34,7 +34,7 @@ export function PatientSearch() {
       setRows(json.data ?? []);
       setSelected((json.data ?? [])[0] ?? null);
     } catch (e) {
-      setError(friendlyErrorMessage(e, 'Không kết nối được máy chủ BFF, vui lòng thử lại'));
+      setError(friendlyErrorMessage(e, 'Không kết nối được máy chủ, vui lòng thử lại'));
       setRows([]);
       setSelected(null);
     } finally {
@@ -139,7 +139,7 @@ export function PatientSearch() {
           loading={loading}
           getRowKey={(r: Row, i: number) => `${String(r.Zyh ?? i)}`}
           emptyTitle="Không tìm thấy hồ sơ nào"
-          emptyDescription="Thử nới khoảng ngày hoặc đổi loại bệnh nhân (brbz). Tổ chức demo hiện có 1 bệnh nhân nội trú trong khoảng mặc định."
+          emptyDescription="Thử nới khoảng ngày hoặc đổi loại bệnh nhân (brbz). Tổ chức mẫu hiện có 1 bệnh nhân nội trú trong khoảng mặc định."
         />
       </div>
 

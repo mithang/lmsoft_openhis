@@ -52,7 +52,7 @@ export default function OfflinePage() {
           <Link prefetch={false} className="font-semibold text-teal-800 underline" href="/dashboard-van-hanh">
             Bảng điều khiển vận hành
           </Link>
-          {' — hiện snapshot đã tải gần nhất, kèm rõ giờ tải.'}
+          {' — hiện bản chụp dữ liệu đã tải gần nhất, kèm rõ giờ tải.'}
         </li>
       </ul>
 
@@ -60,7 +60,7 @@ export default function OfflinePage() {
       <ul className="mt-2 list-disc pl-5 text-sm leading-7 text-slate-700">
         <li>
           Tra cứu bệnh nhân, xét nghiệm, sao kê viện phí, tóm tắt đợt nằm viện — dữ liệu cá nhân nên
-          không lưu offline trên máy dùng chung (đăng xuất không xóa cache trình duyệt).
+          không lưu ngoại tuyến trên máy dùng chung (đăng xuất không xóa bộ nhớ đệm trình duyệt).
         </li>
         <li>Mọi thao tác ghi (đăng ký, hủy, thanh toán) đều bị chặn khi mất mạng — không có đồng bộ offline.</li>
       </ul>

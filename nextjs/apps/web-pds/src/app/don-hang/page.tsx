@@ -10,7 +10,7 @@ export default async function Page() {
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Đơn hàng / Phiếu lĩnh</h1>
-      <p className="mt-1 text-sm text-slate-600">Phiếu lĩnh thuốc thật từ PDS.API. Chọn kho xuất để xem phiếu lĩnh chờ xử lý.</p>
+      <p className="mt-1 text-sm text-slate-600">Phiếu lĩnh thuốc thật từ API gốc. Chọn kho xuất để xem phiếu lĩnh chờ xử lý.</p>
       <ParityPanel config={{ 
         listEndpoint: '/api/Bill/ApplyMainInfoSearch', paged: true,
         listParams: { ffzt: -1, startTime: '2020-01-01', endTime: '2030-01-01' },

@@ -9,13 +9,13 @@ import {
 describe('dot-136 #149 — cầu nối /quan-tri/nguoi-dung/chon → danh sách người dùng thật', () => {
   it('link trỏ đúng trang đã wire thật (dot-63 GetSysUserPage), không endpoint mới', () => {
     expect(CHON_NGUOI_DUNG_TARGET_HREF).toBe('/quan-tri/nguoi-dung');
-    expect(CHON_NGUOI_DUNG_TARGET_SOURCE).toContain('GetSysUserPage');
+    expect(CHON_NGUOI_DUNG_TARGET_SOURCE).toContain('danh sách người dùng từ hệ thống gốc');
     expect(CHON_NGUOI_DUNG_TARGET_LABEL).toContain('người dùng');
   });
 
-  it('giới hạn trung thực: cây tổ chức chưa tải được vì thiếu dữ liệu demo', () => {
+  it('giới hạn trung thực: cây tổ chức chưa tải được vì thiếu dữ liệu mẫu', () => {
     expect(CHON_NGUOI_DUNG_LIMIT_NOTE).toContain('chưa tải được');
-    expect(CHON_NGUOI_DUNG_LIMIT_NOTE).toContain('thiếu dữ liệu demo');
+    expect(CHON_NGUOI_DUNG_LIMIT_NOTE).toContain('thiếu dữ liệu mẫu');
   });
 
   it('không chứa token/secret trong hằng số trang', () => {

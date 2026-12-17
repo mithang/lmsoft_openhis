@@ -17,11 +17,10 @@ export default async function KhoaPhongPage() {
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Khoa / Phòng</h1>
       <p className="mt-1 text-sm text-slate-600">
-        Danh sách 17 khoa/phòng của tổ chức hiện tại (BFF đã lọc theo tổ chức của phiên đăng nhập —
-        endpoint gốc trả 18 dòng gồm 1 khoa của tổ chức khác). Dùng khi chọn khoa khám, đối chiếu mã khoa
-        BHYT (<code>ybksbm</code>). Dữ liệu thật qua BaseAPI{' '}
-        <code>Dữ liệu thật qua API</code>. Chỉ đọc — thêm/sửa/khóa là ghi, chờ quyết #1.
-        Tên khoa demo còn tiếng Trung ở vài dòng — hiển thị thô, không tự dịch.
+        Danh sách 17 khoa/phòng của tổ chức hiện tại (máy chủ đã lọc theo tổ chức của phiên đăng nhập —
+        hệ thống gốc trả 18 dòng gồm 1 khoa của tổ chức khác). Dùng khi chọn khoa khám, đối chiếu mã khoa
+        BHYT. Dữ liệu thật từ hệ thống gốc. Chỉ đọc — thêm/sửa/khóa là ghi, chờ quyết mở khóa ghi.
+        Tên khoa mẫu còn tiếng Trung ở vài dòng — hiển thị thô, không tự dịch.
       </p>
       <div className="mt-4">
         <CatalogClient
@@ -38,7 +37,7 @@ export default async function KhoaPhongPage() {
             { key: 'organizeId', header: 'Tổ chức', mono: true },
           ]}
           rowKeyFields={['id']}
-          source="BaseAPI POST api/organize/GetsysDepartList qua BFF GET /api/danh-muc/khoa (BFF lọc theo OrganizeId của phiên)."
+          source="Nguồn dữ liệu: danh mục khoa từ hệ thống gốc (máy chủ lọc theo tổ chức của phiên)."
         />
       </div>
     </Shell>

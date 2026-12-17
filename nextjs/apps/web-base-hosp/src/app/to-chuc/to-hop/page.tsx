@@ -15,7 +15,7 @@ export default async function Page() {
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Tổ hợp (mẫu gộp)</h1>
-      <BaseCrudClient config={{ title: "Tổ hợp (mẫu gộp)", description: "Mẫu gộp tổ hợp: danh sách thuốc/vật tư/hạng mục để gộp thành mẫu dùng chung (thuốc–BHYT, vật tư, hạng mục). Dữ liệu thật qua API gốc trên HOSP.API — đọc/ghi đúng thao tác gốc.", listAction: 'Combination_GetYpxxList', idField: 'ypCode', fields: [{ name: 'ypCode', label: 'Mã thuốc' }, { name: 'ypmc', label: 'Tên thuốc' }], note: "Chỉ đọc danh sách đối chiếu. Lưu đối chiếu BHYT là ghi đối chiếu BHYT nhạy cảm — không mở ở portal mới, giữ chặn.", searchFields: [{ name: 'ybCode', label: 'Mã BHYT' }] }} />
+      <BaseCrudClient config={{ title: "Tổ hợp (mẫu gộp)", description: "Mẫu gộp tổ hợp: danh sách thuốc/vật tư/hạng mục để gộp thành mẫu dùng chung (thuốc–BHYT, vật tư, hạng mục). Dữ liệu thật qua API gốc — đọc/ghi đúng thao tác gốc.", listAction: 'Combination_GetYpxxList', idField: 'ypCode', fields: [{ name: 'ypCode', label: 'Mã thuốc' }, { name: 'ypmc', label: 'Tên thuốc' }], note: "Chỉ đọc danh sách đối chiếu. Lưu đối chiếu BHYT là ghi đối chiếu BHYT nhạy cảm — không mở ở cổng mới, giữ chặn.", searchFields: [{ name: 'ybCode', label: 'Mã BHYT' }] }} />
     </Shell>
   );
 }

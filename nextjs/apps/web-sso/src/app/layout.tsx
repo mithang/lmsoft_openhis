@@ -5,7 +5,7 @@ import './globals.css';
 export const metadata: Metadata = {
   title: 'SSO — Cổng đăng nhập tập trung | Viet HIS',
   description:
-    'Portal SSO Next.js: danh sách hồ sơ chờ kiểm soát chất lượng, chấm điểm, tin nhắn phản hồi, đơn xin bệnh án. Dữ liệu thật qua BFF — BaseAPI .NET.',
+    'Cổng SSO cổng mới: danh sách hồ sơ chờ kiểm soát chất lượng, chấm điểm, tin nhắn phản hồi, đơn xin bệnh án. Dữ liệu thật qua máy chủ — hệ thống gốc.',
   robots: { index: false, follow: false },
 };
 

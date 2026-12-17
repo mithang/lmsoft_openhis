@@ -73,7 +73,7 @@ async function dispatch(
     return NextResponse.json({ ok: true, data, count: herpResultCount(data) });
   } catch (e) {
     return NextResponse.json(
-      { ok: false, error: friendlyErrorMessage(e, 'Không gọi được Herp.API') },
+      { ok: false, error: friendlyErrorMessage(e, 'Không gọi được API gốc') },
       { status: 502 },
     );
   }

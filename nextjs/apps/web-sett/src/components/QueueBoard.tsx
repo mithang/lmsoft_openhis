@@ -212,7 +212,7 @@ export function QueueBoard({
     } catch {
       // Mất mạng / không tới được BFF: hiện snapshot đã tải gần nhất (kèm giờ).
       if (!restoreSnapshot()) {
-        setError('Không kết nối được máy chủ BFF, vui lòng thử lại');
+        setError('Không kết nối được máy chủ, vui lòng thử lại');
         setRows(null);
       }
     } finally {
@@ -418,7 +418,7 @@ export function QueueBoard({
       ) : null}
       {/* Chế độ TV #43: ẨN form tìm kiếm — màn hình treo tường không gõ
           tên; chỉ còn dải trạng thái gọn (giờ cập nhật + tổng ca + làm mới).
-          Chế độ kiosk #22: ẨN ô tìm nhanh theo tên — gõ tên người khác sẽ lộ
+          Chế độ kiosk: ẨN ô tìm nhanh theo tên — gõ tên người khác sẽ lộ
           danh sách BN chung trên màn hình công khai. Chỉ còn lọc ?khoa= (nếu có). */}
       {tv ? (
         <div
@@ -450,12 +450,12 @@ export function QueueBoard({
       >
         {kiosk ? null : (
           <label className="flex min-w-0 flex-col gap-1 text-sm font-medium text-slate-800">
-            Tìm nhanh theo tên / số khám bệnh / số bệnh án / mã pinyin
+            Tìm nhanh theo tên / số khám bệnh / số bệnh án / mã mã vần
             <input
               value={keyword}
               onChange={(e) => setKeyword(e.target.value)}
               placeholder="Ví dụ: A Binh, AB (mã), 2410120860003..."
-              aria-label="Tìm nhanh theo tên, số khám bệnh, số bệnh án hoặc mã pinyin"
+              aria-label="Tìm nhanh theo tên, số khám bệnh, số bệnh án hoặc mã mã vần"
               className="min-h-[44px] min-w-0 rounded-md border border-slate-300 px-3 text-base outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-600"
             />
           </label>
@@ -533,8 +533,8 @@ export function QueueBoard({
           Chỉ liệt kê bác sĩ đang có ca chờ trong danh sách này — chưa có danh bạ bác sĩ đầy đủ.
         </p>
         <p className="text-sm text-slate-600">
-          Sắp xếp “Chờ lâu nhất trước” đưa ca đăng ký sớm nhất lên đầu — demo chỉ có 1 ca chờ nên
-          thứ tự sắp xếp chỉ chứng minh được tầm thường trên demo (1 dòng thì mọi thứ tự đều như
+          Sắp xếp “Chờ lâu nhất trước” đưa ca đăng ký sớm nhất lên đầu — mẫu chỉ có 1 ca chờ nên
+          thứ tự sắp xếp chỉ chứng minh được tầm thường trên mẫu (1 dòng thì mọi thứ tự đều như
           nhau); giá trị chỉ hiện ở bệnh viện thật có nhiều ca chờ.
         </p>
         <p className="text-sm text-slate-600">
@@ -567,7 +567,7 @@ export function QueueBoard({
       ) : null}
 
       {/* Xuất CSV — tính năng #28: chỉ các dòng ĐANG HIỂN THỊ (đã lọc theo từ khóa).
-          Chế độ kiosk #22 / TV #43: ẨN — file CSV chứa tên BN đầy đủ, không xuất từ màn hình công khai. */}
+          Chế độ kiosk / TV: ẨN — file CSV chứa tên BN đầy đủ, không xuất từ màn hình công khai. */}
       {kiosk || tv ? null : (
         <CsvExportButton
           csv={buildCsvDocument({
@@ -582,7 +582,7 @@ export function QueueBoard({
       )}
 
       {/* Gọi số #23 — chế độ màn hình phòng chờ (pattern LineQ/BridgeERP).
-          Chế độ kiosk #22: ẨN toàn bộ panel — gọi số là thao tác nhân viên. */}
+          Chế độ kiosk: ẨN toàn bộ panel — gọi số là thao tác nhân viên. */}
       {kiosk ? null : (
       <section
         data-testid="call-number-panel"
@@ -737,8 +737,8 @@ export function QueueBoard({
           <BlockedPanel
             kind="BLOCKED-NO-API"
             title="Chưa tải được bảng hàng đợi"
-            endpoint="Sett.API 7002 — API gốc"
-            unlock="Kiểm tra Sett.API 7002 đang chạy; nếu DB Sett trống thì bảng rỗng là kết quả đúng."
+            endpoint="Sett.API — API gốc"
+            unlock="Kiểm tra Sett.API đang chạy; nếu cơ sở dữ liệu Sett trống thì bảng rỗng là kết quả đúng."
           >
             <p className="mt-2 text-sm text-slate-600">{error}</p>
           </BlockedPanel>
@@ -890,7 +890,7 @@ export function QueueBoard({
       {kiosk ? null : (
         <p className="mt-4 text-xs text-slate-500">
           Nút “Gọi số” chỉ hiển thị lượt gọi trên màn hình này, không ghi vào cơ sở dữ liệu — đổi trạng thái
-          check-in cần ghi đăng ký mới (BLOCKED-NO-API `sett-register`, chỉ Sett Web 5221 làm được).
+          tiếp đón cần ghi đăng ký mới (chưa có điểm cuối API, chỉ bản gốc làm được).
         </p>
       )}
     </div>

@@ -10,6 +10,6 @@
 export const CHON_NGUOI_DUNG_TARGET_HREF = '/quan-tri/nguoi-dung';
 export const CHON_NGUOI_DUNG_TARGET_LABEL = 'Mở danh sách người dùng hệ thống';
 export const CHON_NGUOI_DUNG_LIMIT_NOTE =
-  'Cây chọn người dùng theo tổ chức/khoa chưa tải được (thiếu dữ liệu demo). Trong lúc chờ, dùng danh sách người dùng hệ thống thật để tra cứu tài khoản.';
+  'Cây chọn người dùng theo tổ chức/khoa chưa tải được (thiếu dữ liệu mẫu). Trong lúc chờ, dùng danh sách người dùng hệ thống thật để tra cứu tài khoản.';
 export const CHON_NGUOI_DUNG_TARGET_SOURCE =
-  'POST api/sysuser/GetSysUserPage (BaseAPI, JWT theo user thật, chỉ đọc)';
+  'Nguồn dữ liệu: danh sách người dùng từ hệ thống gốc (chỉ đọc)';

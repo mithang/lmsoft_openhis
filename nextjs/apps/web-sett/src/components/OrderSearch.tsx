@@ -35,7 +35,7 @@ export function OrderSearch() {
       setRows(json.data);
       setNote(json.note ?? null);
     } catch {
-      setError('Không kết nối được máy chủ BFF, vui lòng thử lại');
+      setError('Không kết nối được máy chủ, vui lòng thử lại');
     } finally {
       setLoading(false);
     }
@@ -77,7 +77,7 @@ export function OrderSearch() {
       </form>
       {error ? (
         <div data-testid="order-search-result" className="mt-4">
-          <BlockedPanel kind="BLOCKED-NO-API" title="Chưa tải được dữ liệu" endpoint="Sett.API 7002 — API gốc" unlock="Kiểm tra Sett.API 7002 đang chạy; cần ít nhất một khóa tra cứu.">
+          <BlockedPanel kind="BLOCKED-NO-API" title="Chưa tải được dữ liệu" endpoint="Sett.API — API gốc" unlock="Kiểm tra Sett.API đang chạy; cần ít nhất một khóa tra cứu.">
             <p className="mt-2 text-sm text-slate-600">{error}</p>
           </BlockedPanel>
         </div>
@@ -96,7 +96,7 @@ export function OrderSearch() {
               ]}
               rows={rows}
               emptyTitle="Không tìm thấy đơn hàng"
-              emptyDescription={note ?? 'Demo chưa có đơn hàng nào — không có đơn khớp là kết quả đúng, không phải lỗi.'}
+              emptyDescription={note ?? 'Mẫu chưa có đơn hàng nào — không có đơn khớp là kết quả đúng, không phải lỗi.'}
             />
           </div>
         </div>

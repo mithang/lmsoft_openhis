@@ -15,7 +15,7 @@ export default async function AboutPage() {
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Giới thiệu — Khám chữa bệnh ngoại trú</h1>
       <p className="mt-1 text-sm text-slate-600">
-        Portal khám chữa bệnh ngoại trú (CIS) — đăng ký khám, khám bệnh, chỉ định xét nghiệm/CĐHA,
+        Cổng khám chữa bệnh ngoại trú (CIS) — đăng ký khám, khám bệnh, chỉ định xét nghiệm/CĐHA,
         đơn thuốc, truyền dịch, nhập viện và báo cáo. Thiết kế theo chuẩn Epic Ambulatory / Athenahealth.
       </p>
       <div className="mt-4 rounded-md border border-slate-200 bg-white p-4">
@@ -29,7 +29,7 @@ export default async function AboutPage() {
           <li>Viện phí và ra viện (qua Sett.API — cần token Sett.API).</li>
         </ol>
         <p className="mt-3 text-sm text-slate-600">
-          Dữ liệu nghiệp vụ đã nối thật qua API parity bọc logic gốc; mục còn chặn (mẫu in, tích hợp ngoài, chờ quyết) ghi rõ ở từng trang.
+          Dữ liệu nghiệp vụ đã nối thật qua API gốc bọc logic gốc; mục còn chặn (mẫu in, tích hợp ngoài, chờ quyết) ghi rõ ở từng trang.
           Trang này chỉ mô tả luồng, không chứa số liệu.
         </p>
       </div>

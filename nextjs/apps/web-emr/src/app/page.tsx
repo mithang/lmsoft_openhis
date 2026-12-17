@@ -172,7 +172,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
       <section aria-label="Bảng bệnh án hôm nay" className="mb-6">
         <AppCard
           title="Bảng bệnh án hôm nay"
-          subtitle={`Bệnh nhân thật qua EMR.API${myPatCount !== null ? ` · bệnh nhân của tôi: ${myPatCount}` : ''}. Bấm vào mô-đun Bệnh nhân / Bệnh án để xem cây bệnh án.`}
+          subtitle={`Bệnh nhân thật qua API gốc${myPatCount !== null ? ` · bệnh nhân của tôi: ${myPatCount}` : ''}. Bấm vào mô-đun Bệnh nhân / Bệnh án để xem cây bệnh án.`}
         >
           {patList ? (
             <div data-testid="home-patients">
@@ -191,7 +191,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
                 rows={patList.rows}
                 getRowKey={(r, i) => String(r.zyh ?? r.Zyh ?? i)}
                 emptyTitle="Chưa có bệnh nhân nào"
-                emptyDescription="Danh sách bệnh nhân từ EMR.API hiện đang trống."
+                emptyDescription="Danh sách bệnh nhân từ API gốc hiện đang trống."
               />
               <p className="mt-2 text-sm text-slate-600">
                 Tổng số: {patList.records ?? patList.rows.length} bệnh nhân (hiển thị {patList.rows.length} dòng đầu).
@@ -201,7 +201,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
             <div data-testid="home-patients-error">
               <ErrorState
                 title="Không tải được bệnh án hôm nay"
-                description={patError ?? 'EMR.API không trả dữ liệu bệnh nhân.'}
+                description={patError ?? 'API gốc không trả dữ liệu bệnh nhân.'}
               />
             </div>
           )}

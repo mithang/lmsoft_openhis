@@ -39,7 +39,7 @@ export default async function OrgChoosePage() {
         <div className="mt-4 rounded-md border border-red-200 bg-red-50 p-4" data-testid="orgs-error">
           <p className="text-sm font-semibold text-red-800">Không tải được danh sách tổ chức thật</p>
           <p className="mt-1 text-sm text-red-700">{loadError}</p>
-          <p className="mt-1 text-sm text-red-700">Thử tải lại trang; nếu lỗi còn tiếp diễn, kiểm tra BaseAPI (7001) và AuthCenter (8015).</p>
+          <p className="mt-1 text-sm text-red-700">Thử tải lại trang; nếu lỗi còn tiếp diễn, kiểm tra BaseAPI (7001) và hệ thống xác thực (8015).</p>
         </div>
       ) : data ? (
         <>
@@ -68,7 +68,7 @@ export default async function OrgChoosePage() {
               </div>
             </dl>
             <p className="mt-3 text-sm text-slate-600">
-              Tên cơ sở tra qua BaseAPI OrgList (gồm tổ chức gốc, dot-166). Không dùng tên hardcode.
+              Tên cơ sở tra từ hệ thống gốc OrgList (gồm tổ chức gốc). Không dùng tên ghi cứng.
             </p>
           </div>
 
@@ -78,7 +78,7 @@ export default async function OrgChoosePage() {
               <>
                 <p className="mt-2 text-sm text-slate-700">Không có tổ chức con.</p>
                 <p className="mt-1 text-sm text-slate-600">
-                  Đây là dữ liệu thật, không phải lỗi: bản demo chỉ có một cơ sở đang hoạt động
+                  Đây là dữ liệu thật, không phải lỗi: bản mẫu chỉ có một cơ sở đang hoạt động
                   (duy nhất 1 tổ chức đang dùng), nên không có lựa chọn chuyển đổi nào.
                 </p>
               </>
@@ -97,9 +97,9 @@ export default async function OrgChoosePage() {
           <div className="mt-4 rounded-md border border-amber-200 bg-amber-50 p-4" data-testid="org-switch-note">
             <h2 className="text-base font-semibold text-amber-900">Vì sao không có nút đổi cơ sở</h2>
             <p className="mt-1 text-sm text-amber-800">
-              Chuyển sang cơ sở khác chưa làm được trên bản demo này (đã kiểm chứng trực tiếp ngày 2026-12-13):
-              BaseAPI bỏ qua OrganizeId mới gửi kèm khi lấy trạng thái đăng nhập, cổng đổi cơ sở của portal chỉ
-              chấp nhận đúng cơ sở hiện tại, và demo không có cơ sở đích nào khác đang hoạt động gắn với tài khoản
+              Chuyển sang cơ sở khác chưa làm được trên bản mẫu này (đã kiểm chứng trực tiếp ngày 2026-12-13):
+              Hệ thống gốc bỏ qua cơ sở mới gửi kèm khi lấy trạng thái đăng nhập, cổng đổi cơ sở chỉ
+              chấp nhận đúng cơ sở hiện tại, và mẫu không có cơ sở đích nào khác đang hoạt động gắn với tài khoản
               này. Muốn đổi cơ sở thật cần thêm cổng API nhận cơ sở mới + tạo cơ sở con và gắn tài khoản với cơ sở đó.
             </p>
           </div>

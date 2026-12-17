@@ -18,7 +18,7 @@ export default async function Page() {
       intro={
         <>
           Danh sách 262 quốc tịch trong hệ thống — dùng khi khai báo quốc tịch của bệnh nhân. Dữ liệu thật
-          qua BaseAPI <code>Dữ liệu thật qua API</code>.
+          qua hệ thống gốc.
         </>
       }
     >
@@ -34,9 +34,9 @@ export default async function Page() {
           { key: 'py', header: 'Mã vần', mono: true },
         ]}
         rowKeyFields={['gjCode']}
-        source="BaseAPI POST api/system/GetsysNationalityList qua BFF GET /api/danh-muc/quoc-tich."
+        source="Dữ liệu thật từ hệ thống gốc."
       />
-      <BaseCrudClient config={{ title: "Quản trị quốc tịch", description: "Đọc/ghi thật qua API gốc trên HOSP.API, đúng thao tác gốc .NET Base. Phần đọc phía trên giữ nguyên.", listAction: 'SysNationality_GetGridJson', idField: 'gjId', fields: [{ name: 'gjCode', label: 'Mã quốc tịch' , required: true}, { name: 'gjmc', label: 'Tên quốc tịch' , required: true}, { name: 'py', label: 'Mã vần' , required: true}, { name: 'px', label: 'Thứ tự', type: 'number', step: '1' }, { name: 'zt', label: 'Trạng thái' }], formAction: 'SysNationality_GetFormJson', submitAction: 'SysNationality_SubmitForm' }} />
+      <BaseCrudClient config={{ title: "Quản trị quốc tịch", description: "Đọc/ghi thật qua API gốc, đúng thao tác của hệ thống Base gốc. Phần đọc phía trên giữ nguyên.", listAction: 'SysNationality_GetGridJson', idField: 'gjId', fields: [{ name: 'gjCode', label: 'Mã quốc tịch' , required: true}, { name: 'gjmc', label: 'Tên quốc tịch' , required: true}, { name: 'py', label: 'Mã vần' , required: true}, { name: 'px', label: 'Thứ tự', type: 'number', step: '1' }, { name: 'zt', label: 'Trạng thái' }], formAction: 'SysNationality_GetFormJson', submitAction: 'SysNationality_SubmitForm' }} />
     </CatalogPageShell>
   );
 }

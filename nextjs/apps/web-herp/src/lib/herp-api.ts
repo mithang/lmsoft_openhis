@@ -267,7 +267,7 @@ export async function uploadHerpFile(
         signal: AbortSignal.timeout(60000),
       });
     } catch {
-      throw new Error('Không kết nối được Herp.API khi tải tệp (mất kết nối hoặc quá thời gian chờ), vui lòng thử lại');
+      throw new Error('Không kết nối được API gốc khi tải tệp (mất kết nối hoặc quá thời gian chờ), vui lòng thử lại');
     }
     const json = (await res.json().catch(() => null)) as {
       code?: number;
@@ -276,7 +276,7 @@ export async function uploadHerpFile(
       data?: { path?: string; fileName?: string };
     } | null;
     if (!json || json.code !== 10000 || !json.data?.path) {
-      throw new Error(json?.sub_msg || json?.msg || `Upload thất bại (HTTP ${res.status})`);
+      throw new Error(json?.sub_msg || json?.msg || `Tải lên thất bại (HTTP ${res.status})`);
     }
     return { path: json.data.path, fileName: json.data.fileName ?? file.name };
   };

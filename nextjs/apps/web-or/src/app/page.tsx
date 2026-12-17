@@ -120,7 +120,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
     { href: '/ca-mo/dang-ky-sau-mo', name: 'Đăng ký sau mổ', desc: 'Nhận sau mổ: đăng ký ca đã mổ, trạng thái đăng ký, hồ sơ sau mổ.', status: 'DỮ LIỆU THẬT + GHI THẬT' },
     { href: '/gay-me', name: 'Gây mê', desc: 'Mục phương pháp gây mê và bác sĩ gây mê cho ca mổ.', status: 'DỮ LIỆU THẬT + GHI THẬT' },
     { href: '/phong-mo', name: 'Phòng mổ', desc: 'Danh mục phòng mổ, trạng thái sử dụng phòng theo ca.', status: 'DỮ LIỆU THẬT + GHI THẬT' },
-    { href: '/nhan-vien', name: 'Nhân viên phòng mổ', desc: 'Nhân viên theo chức vụ + nhân viên khung nổi thật qua OR.API.', status: 'Dữ liệu thật (chỉ đọc)' },
+    { href: '/nhan-vien', name: 'Nhân viên phòng mổ', desc: 'Nhân viên theo chức vụ + nhân viên khung nổi thật qua API gốc.', status: 'Dữ liệu thật (chỉ đọc)' },
     { href: '/bao-cao', name: 'Báo cáo đăng ký / Thông báo mổ', desc: 'Báo cáo mẫu in gốc: danh sách đăng ký mổ, thông báo mổ theo số nhập viện và số đơn.', status: 'DỮ LIỆU THẬT (mẫu in gốc chưa cấu hình)' },
     { href: '/nguoi-dung', name: 'Người dùng', desc: 'Người dùng hệ thống, vai trò, thông tin cá nhân.', status: 'DỮ LIỆU THẬT' },
   ];
@@ -158,7 +158,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
       </div>
 
       <section aria-label="Mô-đun phòng mổ" className="mb-6">
-        <AppCard title="Mô-đun phòng mổ" subtitle="Luồng chuẩn: đơn xin mổ → sắp xếp (phòng, ekip, gây mê) → ca mổ → đăng ký sau mổ → báo cáo. Dữ liệu/ghi thật qua OR.API.">
+        <AppCard title="Mô-đun phòng mổ" subtitle="Luồng chuẩn: đơn xin mổ → sắp xếp (phòng, ekip, gây mê) → ca mổ → đăng ký sau mổ → báo cáo. Dữ liệu/ghi thật qua API gốc.">
           <ul className="divide-y divide-slate-100">
             {orModules.map((m) => (
               <li key={m.href} className="flex flex-wrap items-start justify-between gap-2 py-3">
@@ -176,7 +176,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
       </section>
 
       <section aria-label="Bảng trạng thái ca mổ hôm nay" className="mb-6">
-        <AppCard title="Lịch mổ hôm nay (dữ liệu thật)" subtitle="Đăng ký mổ hôm nay + lịch sắp xếp qua OR.API.">
+        <AppCard title="Lịch mổ hôm nay (dữ liệu thật)" subtitle="Đăng ký mổ hôm nay + lịch sắp xếp qua API gốc.">
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
               <p className="text-sm font-medium text-slate-700">Đăng ký mổ hôm nay</p>

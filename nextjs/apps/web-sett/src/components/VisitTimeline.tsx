@@ -112,7 +112,7 @@ export function VisitTimeline() {
             if (json.ok && Array.isArray(json.data)) return { rows: json.data as Row[], note: json.note ?? null, failed: false };
             return { rows: [] as Row[], note: json.note ?? json.error ?? null, failed: false };
           } catch {
-            return { rows: [] as Row[], note: 'Không kết nối được máy chủ BFF cho hồ sơ đăng ký.', failed: true };
+            return { rows: [] as Row[], note: 'Không kết nối được máy chủ cho hồ sơ đăng ký.', failed: true };
           }
         }),
       );
@@ -130,7 +130,7 @@ export function VisitTimeline() {
             }
             return { rows: [] as Row[], note: json.note ?? json.error ?? null, failed: false };
           } catch {
-            return { rows: [] as Row[], note: 'Không kết nối được máy chủ BFF cho đăng ký chờ khám.', failed: true };
+            return { rows: [] as Row[], note: 'Không kết nối được máy chủ cho đăng ký chờ khám.', failed: true };
           }
         }),
       );
@@ -150,7 +150,7 @@ export function VisitTimeline() {
         );
       }
     } catch {
-      setError('Không kết nối được máy chủ BFF, vui lòng thử lại');
+      setError('Không kết nối được máy chủ, vui lòng thử lại');
     } finally {
       setLoading(false);
     }
@@ -237,8 +237,8 @@ export function VisitTimeline() {
           <BlockedPanel
             kind="BLOCKED-NO-API"
             title="Chưa tải được dữ liệu"
-            endpoint="Sett.API 7002 — 2 BFF đọc /api/sett/reg-record + /api/sett/registration"
-            unlock="Kiểm tra Sett.API 7002 đang chạy; nhập đúng mã kh/mzh."
+            endpoint="Sett.API — 2 máy chủ đọc /api/sett/reg-record + /api/sett/registration"
+            unlock="Kiểm tra Sett.API đang chạy; nhập đúng mã kh/mzh."
           >
             <p className="mt-2 text-sm text-slate-600">{error}</p>
           </BlockedPanel>

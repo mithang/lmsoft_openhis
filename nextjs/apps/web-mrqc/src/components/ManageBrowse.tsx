@@ -276,7 +276,7 @@ export function ManageBrowse({
 
       <div className="mt-4" data-testid="manage-browse-result">
         {loading ? (
-          <LoadingState label="Đang tải dữ liệu thật từ WebAPI.Manage..." />
+          <LoadingState label="Đang tải dữ liệu thật từ API gốc..." />
         ) : error ? (
           <ErrorState title="Không tải được dữ liệu" description={error} onRetry={() => void fetchRows(params)} />
         ) : (

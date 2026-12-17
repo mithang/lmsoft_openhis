@@ -17,8 +17,8 @@ export default async function Page({ params }: { params: Promise<{ ypCode: strin
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Chi tiết thuốc</h1>
       <p className="mt-1 text-sm text-slate-600">
-        Thông tin thuốc theo mã {decodeURIComponent(ypCode)}. Dữ liệu thật từ WebAPI.Manage 8016
-        qua BFF, chỉ đọc.
+        Thông tin thuốc theo mã {decodeURIComponent(ypCode)}. Dữ liệu thật từ hệ thống gốc
+        qua máy chủ, chỉ đọc.
       </p>
       <div className="mt-4">
         <MedicineDetail ypCode={decodeURIComponent(ypCode)} />

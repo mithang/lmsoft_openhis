@@ -84,7 +84,7 @@ export function DictionaryLookup({
         }
       } catch {
         if (!isLatest()) return;
-        setError('Không kết nối được máy chủ BFF, vui lòng thử lại');
+        setError('Không kết nối được máy chủ, vui lòng thử lại');
         setResult(null);
       } finally {
         if (isLatest()) setLoading(false);

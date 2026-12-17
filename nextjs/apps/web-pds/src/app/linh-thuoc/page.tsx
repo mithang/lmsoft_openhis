@@ -11,7 +11,7 @@ export default async function Page() {
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Yêu cầu lĩnh thuốc nội bộ</h1>
-      <p className="mt-1 text-sm text-slate-600">Đơn lĩnh nội bộ thật từ PDS.API. Chọn bộ phận lĩnh để xem đơn đã gửi.</p>
+      <p className="mt-1 text-sm text-slate-600">Đơn lĩnh nội bộ thật từ API gốc. Chọn bộ phận lĩnh để xem đơn đã gửi.</p>
       <ParityPanel config={{ 
         listEndpoint: '/api/Pharmacy/RequisitionGridJson', paged: true,
         listParams: { from: 'query' },
@@ -27,7 +27,7 @@ export default async function Page() {
           { value: '00000021', label: 'Kho thuốc Y học cổ truyền' },
         ] }],
         emptyTitle: 'Chưa có đơn lĩnh',
-        note: 'Tạo đơn lĩnh ở form dưới. Lưu ý gốc không có hủy đơn lĩnh.',
+        note: 'Tạo đơn lĩnh ở biểu mẫu dưới. Lưu ý gốc không có hủy đơn lĩnh.',
       }} />
 
       <StockActionPanel config={{ title: 'Tạo đơn lĩnh thuốc nội bộ', endpoint: '/api/Pharmacy/SubmitRequisition',

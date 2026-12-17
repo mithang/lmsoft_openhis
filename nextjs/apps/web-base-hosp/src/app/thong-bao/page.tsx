@@ -18,7 +18,7 @@ export default async function NoticePage() {
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Thông báo hệ thống</h1>
       <p className="mt-1 text-sm text-slate-600">
-        Nhóm thông báo và hộp tin nội bộ của hệ thống (Home/Notice), chỉ đọc. Tài khoản hiện tại:{' '}
+        Nhóm thông báo và hộp tin nội bộ của hệ thống, chỉ đọc. Tài khoản hiện tại:{' '}
         <strong>{operator.userCode ?? operator.userName ?? ''}</strong>.
       </p>
       <NoticeCenter />

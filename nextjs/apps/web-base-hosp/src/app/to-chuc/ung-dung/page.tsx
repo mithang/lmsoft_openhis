@@ -26,17 +26,17 @@ export default async function Page() {
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Ứng dụng hệ thống</h1>
       <p className="mt-1 text-sm text-slate-600">
-        Các ứng dụng đã đăng ký trong hệ thống (AppId + tên + loại cấp quyền + domain) — dữ liệu thật qua
-        BaseAPI <code>Dữ liệu thật qua API</code>, chỉ đọc, chỉ gồm ứng dụng đang hoạt động.
+        Các ứng dụng đã đăng ký trong hệ thống (mã ứng dụng + tên + loại cấp quyền + tên miền) — dữ liệu thật qua
+        hệ thống gốc, chỉ đọc, chỉ gồm ứng dụng đang hoạt động.
       </p>
       <p className="mt-1 text-sm text-slate-600">
         Lưu ý: cổng SSO (quan-tri/ung-dung) đã có trang quản trị tương đương; trang này chỉ tra cứu tại 
-        Base HOSP. Thêm/sửa/xóa ứng dụng ở mục quản trị bên dưới. Domain/Host nguyên văn từ API, rỗng hiện —.
+        Base HOSP. Thêm/sửa/xóa ứng dụng ở mục quản trị bên dưới. Tên miền/máy chủ nguyên văn từ API, rỗng hiện —.
       </p>
       <div className="mt-4">
         <SystemAppsClient />
       </div>
-      <BaseCrudClient config={{ title: "Quản trị ứng dụng hệ thống", description: "Đọc/ghi thật qua API gốc trên HOSP.API, đúng thao tác gốc .NET Base. Phần đọc phía trên giữ nguyên.", listAction: 'Application_GetGridJson', idField: 'Id', fields: [{ name: 'Name', label: 'Tên ứng dụng' , required: true}, { name: 'Host', label: 'Địa chỉ host' , required: true}, { name: 'zt', label: 'Trạng thái' }], formAction: 'Application_GetFormJson', submitAction: 'Application_SubmitForm', rowActions: [{ label: 'Cấp quyền mọi cơ sở', action: 'Application_AuthAllOrganize', params: { keyValue: 'Id' } }, { label: 'Thu quyền mọi cơ sở', action: 'Application_AuthCancelAllOrganize', params: { keyValue: 'Id' } }] }} />
+      <BaseCrudClient config={{ title: "Quản trị ứng dụng hệ thống", description: "Đọc/ghi thật qua API gốc, đúng thao tác của hệ thống Base gốc. Phần đọc phía trên giữ nguyên.", listAction: 'Application_GetGridJson', idField: 'Id', fields: [{ name: 'Name', label: 'Tên ứng dụng' , required: true}, { name: 'Host', label: 'Địa chỉ host' , required: true}, { name: 'zt', label: 'Trạng thái' }], formAction: 'Application_GetFormJson', submitAction: 'Application_SubmitForm', rowActions: [{ label: 'Cấp quyền mọi cơ sở', action: 'Application_AuthAllOrganize', params: { keyValue: 'Id' } }, { label: 'Thu quyền mọi cơ sở', action: 'Application_AuthCancelAllOrganize', params: { keyValue: 'Id' } }] }} />
     </Shell>
   );
 }

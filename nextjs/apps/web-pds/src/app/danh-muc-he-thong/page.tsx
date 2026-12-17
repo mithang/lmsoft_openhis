@@ -10,7 +10,7 @@ export default async function Page() {
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Danh mục thuốc hệ thống</h1>
-      <p className="mt-1 text-sm text-slate-600">Mục thuốc hệ thống — dữ liệu thật từ PDS.API, sửa thuốc đúng validation gốc. mục tra cứu nhanh vẫn ở trang mục thuốc.</p>
+      <p className="mt-1 text-sm text-slate-600">Mục thuốc hệ thống — dữ liệu thật từ API gốc, sửa thuốc đúng validation gốc. mục tra cứu nhanh vẫn ở trang mục thuốc.</p>
       <ParityPanel config={{ 
         listEndpoint: '/api/SysMedicine/GetGridJson', paged: true,
         columns: [
@@ -25,7 +25,7 @@ export default async function Page() {
         formFields: [
           { name: 'ypCode', label: 'Mã thuốc', required: true },
           { name: 'ypmc', label: 'Tên thuốc', required: true },
-          { name: 'py', label: 'Chữ đầu pinyin', required: true },
+          { name: 'py', label: 'Chữ đầu mã vần', required: true },
           { name: 'dlCode', label: 'Nhóm lớn', required: true },
           { name: 'zfxz', label: 'Tính chất tự trả', type: 'select', required: true, options: [
             { value: '1', label: 'Tự trả' }, { value: '4', label: 'Loại A' },
@@ -58,7 +58,7 @@ export default async function Page() {
         formEndpoint: '/api/SysMedicine/GetFormJson', formKeyParam: 'keyValue',
         keyParam: 'keyValue', keyField: 'ypId',
         searchPlaceholder: 'Mã/tên thuốc',
-        note: 'Sửa thuốc giữ nguyên ủy quyền kho hiện có trừ khi chọn lại kho ở bản gốc; form này không đổi ủy quyền kho.',
+        note: 'Sửa thuốc giữ nguyên ủy quyền kho hiện có trừ khi chọn lại kho ở bản gốc; biểu mẫu này không đổi ủy quyền kho.',
       }} />
     </Shell>
   );

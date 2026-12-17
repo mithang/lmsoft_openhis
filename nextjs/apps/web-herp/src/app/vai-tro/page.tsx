@@ -15,7 +15,7 @@ export default async function HerpSysRolePage() {
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Vai trò</h1>
       <p className="mt-1 text-sm text-slate-600">
-        Vai trò hệ thống của tổ chức (bảng Sys_Role Herp, chỉ đọc tại cổng Herp). Thêm/sửa/xóa vai
+        Vai trò hệ thống của tổ chức (chỉ đọc tại cổng Herp). Thêm/sửa/xóa vai
         trò và gán quyền/người dùng làm ở cổng quản trị SSO.
       </p>
       <HerpSysRoleGrid />

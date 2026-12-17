@@ -188,7 +188,7 @@ export function ServerPagedBrowse({
 
       <div className="mt-4" data-testid="server-paged-result">
         {loading ? (
-          <LoadingState label="Đang tải dữ liệu thật từ WebAPI.Manage..." />
+          <LoadingState label="Đang tải dữ liệu thật từ API gốc..." />
         ) : error ? (
           <ErrorState
             title="Không tải được dữ liệu"

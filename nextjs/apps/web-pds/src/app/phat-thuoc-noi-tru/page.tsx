@@ -11,7 +11,7 @@ export default async function Page() {
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Phát thuốc nội trú</h1>
-      <p className="mt-1 text-sm text-slate-600">Bệnh nhân nội trú chờ phát thuốc thật từ PDS.API. Chọn nhà thuốc nội trú để xem danh sách chờ phát.</p>
+      <p className="mt-1 text-sm text-slate-600">Bệnh nhân nội trú chờ phát thuốc thật từ API gốc. Chọn nhà thuốc nội trú để xem danh sách chờ phát.</p>
       <ParityPanel config={{ 
         listEndpoint: '/api/HospitalizationPharmacy/DispensePatientInfoQuery',
         columns: [
@@ -26,7 +26,7 @@ export default async function Page() {
           { value: '00000021', label: 'Kho thuốc Y học cổ truyền' },
         ] }],
         emptyTitle: 'Chưa có bệnh nhân chờ phát',
-        note: 'Hiện chưa có bệnh nhân chờ phát ở kho đã chọn — danh sách trống là dữ liệu thật. tác phát/trả thuốc thật ở các form dưới.',
+        note: 'Hiện chưa có bệnh nhân chờ phát ở kho đã chọn — danh sách trống là dữ liệu thật. tác phát/trả thuốc thật ở các biểu mẫu dưới.',
       }} />
 
       <StockActionPanel config={{ title: 'Phát thuốc nội trú', endpoint: '/api/HospitalizationPharmacy/DispensingDrugs',
@@ -40,7 +40,7 @@ export default async function Page() {
         fields: [{ name: 'SqdArr', label: 'Số đơn xin', required: true }] }} />
       <StockActionPanel config={{ title: 'Nhận trả theo đơn xin của khoa', endpoint: '/api/HospitalizationPharmacy/ApplyNoReturnDrugs',
         confirmText: 'Nhận trả thuốc theo đơn xin đã chọn?',
-        note: 'Giới hạn đã biết: thao tác gốc gọi CIS API bằng token phiên; nếu CIS từ chối, lỗi hiện nguyên văn.',
+        note: 'Giới hạn đã biết: thao tác gốc gọi CIS API bằng mã truy cập phiên; nếu CIS từ chối, lỗi hiện nguyên văn.',
         fields: [{ name: 'SqdArr', label: 'Số đơn xin', required: true }] }} />
     </Shell>
   );

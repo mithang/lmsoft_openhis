@@ -26,7 +26,7 @@ export async function POST(req: NextRequest) {
   if (!parsed.success) return NextResponse.json({ ok: false, error: 'Tham số không hợp lệ' }, { status: 400 });
   const cfg = findCisWriteAction(parsed.data.slug, parsed.data.action);
   if (!cfg) {
-    return NextResponse.json({ ok: false, error: `Action ghi không nằm trong allowlist: ${parsed.data.slug}/${parsed.data.action}` }, { status: 403 });
+    return NextResponse.json({ ok: false, error: `Thao tác ghi không nằm trong allowlist: ${parsed.data.slug}/${parsed.data.action}` }, { status: 403 });
   }
   try {
     const data = await invokeCis(cfg.service, cfg.method, parsed.data.args ?? {}, {
@@ -39,6 +39,6 @@ export async function POST(req: NextRequest) {
     });
     return NextResponse.json({ ok: true, data });
   } catch (e) {
-    return NextResponse.json({ ok: false, error: friendlyErrorMessage(e, 'Lỗi CIS.API') }, { status: 502 });
+    return NextResponse.json({ ok: false, error: friendlyErrorMessage(e, 'Lỗi API gốc') }, { status: 502 });
   }
 }

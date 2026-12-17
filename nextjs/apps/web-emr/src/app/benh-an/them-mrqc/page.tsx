@@ -19,13 +19,13 @@ export default async function MrqcAddPage() {
       <h1 className="text-2xl font-bold text-slate-900">Thêm vào kiểm soát chất lượng</h1>
       <p className="mt-1 text-sm text-slate-600">
         Chọn bệnh nhân thật và gửi duyệt bệnh án (CommitRecord) — bước EMR trước khi hồ sơ sang
-        kiểm soát chất lượng. Trang gốc MrqcAdd trên web .NET chỉ là màn hình xem; điểm QC bên
-        dưới lấy thật từ dịch vụ Manage (GetMrqcScore) theo số nhập viện/loại bệnh án.
+        kiểm soát chất lượng. Trang gốc chỉ là màn hình xem; điểm kiểm soát chất lượng bên
+        dưới lấy thật từ hệ thống gốc theo số nhập viện/loại bệnh án.
       </p>
       <CommitView mode="commit" />
       <h2 className="mt-8 text-lg font-bold text-slate-900">Điểm kiểm soát chất lượng (QC)</h2>
       <p className="mt-1 text-sm text-slate-600">
-        Điểm QC thật từ Manage api/MRQCScore/GetMrqcScore — chưa chấm thì bảng rỗng, không có
+        Điểm kiểm soát chất lượng thật từ hệ thống gốc — chưa chấm thì bảng rỗng, không có
         điểm giả.
       </p>
       <MrqcScoreView />

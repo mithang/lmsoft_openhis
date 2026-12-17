@@ -26,7 +26,7 @@ export function ReceiveSearch() {
       const json = (await res.json()) as { ok: boolean; error?: string; detail?: string; endpoint?: string; unlock?: string };
       setResult(json);
     } catch {
-      setResult({ ok: false, error: 'Không kết nối được máy chủ BFF, vui lòng thử lại' });
+      setResult({ ok: false, error: 'Không kết nối được máy chủ, vui lòng thử lại' });
     } finally {
       setLoading(false);
     }
@@ -106,7 +106,7 @@ export function ReceiveSearch() {
           <BlockedPanel
             kind="BLOCKED-NO-API"
             title="Chưa tải được danh sách hồ sơ chờ ký nhận"
-            endpoint={result.endpoint ?? 'DB MRMS nội bộ (EMRDmnService.GetPagintionList — chỉ MRMS Web 5232 đọc được)'}
+            endpoint={result.endpoint ?? 'cơ sở dữ liệu MRMS nội bộ (chỉ bản gốc đọc được)'}
             unlock={result.unlock}
           >
             <p className="mt-2 text-sm text-slate-600">{result.detail ?? result.error}</p>
@@ -124,7 +124,7 @@ export function ReceiveSearch() {
             ]}
             rows={[]}
             emptyTitle="Chưa có hồ sơ chờ ký nhận để hiển thị"
-            emptyDescription="Nhập điều kiện lọc rồi bấm “Tìm hồ sơ chờ ký nhận”. Danh sách thật chỉ tải được khi MRMS Web 5232 chạy lại hoặc MRMS.API có endpoint nhận hồ sơ (BLOCKED-NO-API) — hiện chưa có dòng dữ liệu nào, không phải do bạn lọc sai."
+            emptyDescription="Nhập điều kiện lọc rồi bấm “Tìm hồ sơ chờ ký nhận”. Danh sách thật chỉ tải được khi hệ thống MRMS gốc chạy lại hoặc API gốc có điểm cuối nhận hồ sơ — hiện chưa có dòng dữ liệu nào, không phải do bạn lọc sai."
           />
         ) : null}
       </div>

@@ -43,7 +43,7 @@ export async function GET(req: NextRequest) {
   } catch (e) {
     const detail = friendlyErrorMessage(e, 'Lỗi máy chủ');
     return NextResponse.json(
-      { ok: false, error: 'Không tải được menu thật (chỉ dành cho quản trị viên)', detail },
+      { ok: false, error: 'Không tải được menu hệ thống (chỉ dành cho quản trị viên)', detail },
       { status: 502 },
     );
   }

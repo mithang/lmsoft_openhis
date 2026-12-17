@@ -50,7 +50,7 @@ export function HangMucTypes() {
     [data],
   );
 
-  if (loading) return <LoadingState label="Đang tải cây loại mẫu bệnh án thật từ WebAPI.Manage..." />;
+  if (loading) return <LoadingState label="Đang tải cây loại mẫu bệnh án thật từ API gốc..." />;
   if (error || !summary)
     return (
       <ErrorState

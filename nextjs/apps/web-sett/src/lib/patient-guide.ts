@@ -271,7 +271,7 @@ export const A11Y_GUIDE_STEPS: A11yGuideStep[] = [
   {
     title: 'Dùng screen reader (đọc màn hình)',
     detail:
-      'Portal tương thích với NVDA (miễn phí, trên Windows) và VoiceOver (có sẵn trên macOS / iPhone). Mọi nút bấm đều có nhãn đọc được, mọi ô nhập đều có nhãn, bảng dữ liệu có tiêu đề cột, thông báo lỗi và trạng thái tải / rỗng đều được đọc to. Mở screen reader rồi dùng phím Tab để đi qua từng mục.',
+      'Cổng tương thích với NVDA (miễn phí, trên Windows) và VoiceOver (có sẵn trên macOS / iPhone). Mọi nút bấm đều có nhãn đọc được, mọi ô nhập đều có nhãn, bảng dữ liệu có tiêu đề cột, thông báo lỗi và trạng thái tải / rỗng đều được đọc to. Mở screen reader rồi dùng phím Tab để đi qua từng mục.',
   },
   {
     title: 'Điều hướng bằng bàn phím (không dùng chuột)',
@@ -281,14 +281,14 @@ export const A11Y_GUIDE_STEPS: A11yGuideStep[] = [
   {
     title: 'Lựa chọn được lưu trên máy này',
     detail:
-      'Cỡ chữ, tương phản cao và chế độ tối đã chọn được lưu trên trình duyệt của máy này và tự áp lại khi mở portal lần sau — không cần tài khoản, không cần đăng nhập lại để giữ lựa chọn. Bấm “Đặt lại mặc định” trong mục “Trợ năng” để về mặc định.',
+      'Cỡ chữ, tương phản cao và chế độ tối đã chọn được lưu trên trình duyệt của máy này và tự áp lại khi mở cổng lần sau — không cần tài khoản, không cần đăng nhập lại để giữ lựa chọn. Bấm “Đặt lại mặc định” trong mục “Trợ năng” để về mặc định.',
   },
 ];
 
 /** Giới hạn thật của trợ năng trong vòng này — ghi rõ, không giấu. */
 export const A11Y_LIMITS: string[] = [
-  'Chỉ trợ năng ở tầng giao diện portal Next.js mới này — không sửa được trợ năng của 11 portal .NET cũ (MVC), vì đó là code và giao diện khác.',
+  'Chỉ trợ năng ở tầng giao diện cổng mới này — không sửa được trợ năng của 11 cổng .NET cũ (MVC), vì đó là code và giao diện khác.',
   'Mức AA đầy đủ theo WCAG 2.1 cần kiểm thử bằng screen reader thật (NVDA / VoiceOver) và người dùng thật, không chỉ chạy công cụ tự động Axe — Axe chỉ bắt được lỗi kỹ thuật, không bắt được trải nghiệm đọc thật.',
-  'Giọng đọc tiếng Việt (đọc to nội dung tra cứu / gọi số) là mở rộng của tính năng gọi số #23, KHÔNG có trong vòng này — portal hiện chưa đọc to nội dung.',
-  'Chế độ tương phản cao và chế độ tối chỉ đổi màu giao diện portal mới; tài liệu tải về / bản in giữ nguyên màu gốc.',
+  'Giọng đọc tiếng Việt (đọc to nội dung tra cứu / gọi số) là mở rộng của tính năng gọi số, KHÔNG có trong vòng này — cổng hiện chưa đọc to nội dung.',
+  'Chế độ tương phản cao và chế độ tối chỉ đổi màu giao diện cổng mới; tài liệu tải về / bản in giữ nguyên màu gốc.',
 ];
