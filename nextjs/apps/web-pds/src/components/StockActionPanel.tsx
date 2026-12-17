@@ -13,7 +13,7 @@ import { AppButton } from '@his-next/ui-web';
 export interface StockField {
   name: string;
   label: string;
-  type?: 'text' | 'number' | 'date' | 'select' | 'json';
+  type?: 'text' | 'number' | 'date' | 'select' | 'json' | 'checkbox';
   required?: boolean;
   placeholder?: string;
   defaultValue?: string;
@@ -106,7 +106,10 @@ export function StockActionPanel({ config }: { config: StockActionConfig }) {
               {f.label}
               {f.required ? ' *' : ''}
             </span>
-            {f.type === 'select' ? (
+            {f.type === 'checkbox' ? (
+              <input type="checkbox" checked={(form[f.name] ?? '0') === '1'}
+                onChange={(e) => setForm({ ...form, [f.name]: e.target.checked ? '1' : '0' })} className="h-5 w-5" />
+            ) : f.type === 'select' ? (
               <select
                 className="min-h-[44px] rounded-md border border-slate-300 px-3 py-2"
                 value={form[f.name] ?? ''}

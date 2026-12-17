@@ -73,15 +73,15 @@ export function CisWriteForm({ slug }: { slug: string }) {
       >
         <div className="grid gap-4 md:grid-cols-2">
           {cfg.fields.map((f) => (
-            <label key={f.name} className={`flex flex-col gap-1 text-sm font-medium text-slate-800 ${f.type === 'json' ? 'md:col-span-2' : ''}`}>
+            <label key={f.name} className={`flex flex-col gap-1 text-sm font-medium text-slate-800 ${f.type === 'json' || f.type === 'textarea' ? 'md:col-span-2' : ''}`}>
               {f.label}{f.required ? ' *' : ''}
-              {f.type === 'json' ? (
+              {f.type === 'json' || f.type === 'textarea' ? (
                 <textarea
                   value={values[f.name] ?? ''}
                   placeholder={f.placeholder}
                   rows={4}
                   onChange={(e) => setValues({ ...values, [f.name]: e.target.value })}
-                  className={`${inputCls} py-2 font-mono text-sm`}
+                  className={`${inputCls} py-2 ${f.type === 'json' ? 'font-mono text-sm' : ''}`}
                 />
               ) : f.options ? (
                 <select

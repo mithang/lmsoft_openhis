@@ -129,7 +129,7 @@ export function MenuWriteClient() {
           <input data-testid="menu-px" type="number" min={0} step={1} className={inputCls} value={form.px} onChange={(e) => set('px', e.target.value)} />
         </label>
         <label className={`${labelCls} sm:col-span-2`}>Mô tả
-          <input data-testid="menu-desc" className={inputCls} value={form.description} onChange={(e) => set('description', e.target.value)} />
+          <textarea rows={3} data-testid="menu-desc" className={inputCls} value={form.description} onChange={(e) => set('description', e.target.value)} />
         </label>
         <label className="flex min-h-[44px] items-center gap-2 text-sm font-medium text-slate-800">
           <input type="checkbox" className="h-5 w-5" data-testid="menu-zt" checked={form.zt} onChange={(e) => set('zt', e.target.checked)} />

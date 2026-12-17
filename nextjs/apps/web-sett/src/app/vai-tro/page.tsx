@@ -16,7 +16,7 @@ export default async function Page() {
           fields: [{ name: 'keyword', label: 'Từ khóa (tên/mã vai trò)'}],
           columns: [{ key: 'Name', label: 'Tên vai trò' }, { key: 'Code', label: 'Mã' }, { key: 'Description', label: 'Mô tả' }, { key: 'soUser', label: 'Số user' }, { key: 'soQuyen', label: 'Số quyền' }], rowAction: { label: 'Xóa vai trò', action: 'SysRole_DeleteForm', paramKey: 'Id', rowKey: 'Id', confirm: 'Xóa mềm vai trò này?' } },
         { title: 'Thêm vai trò', action: 'SysRole_SubmitForm',
-          fields: [{ name: 'Name', label: 'Tên vai trò', required: true }, { name: 'Code', label: 'Mã vai trò', required: true }, { name: 'Description', label: 'Mô tả' }],
+          fields: [{ name: 'Name', label: 'Tên vai trò', required: true }, { name: 'Code', label: 'Mã vai trò', required: true }, { name: 'Description', label: 'Mô tả', type: 'textarea' }],
           columns: [{ key: 'Code', label: 'Mã' }], submitLabel: 'Thêm vai trò', confirm: 'Thêm vai trò mới?' },
               // dot-158 phần 5
         { title: 'Người dùng hệ thống (User/SysUser đọc)', action: 'User_GetSysUserSelectorTree', autoLoad: true,

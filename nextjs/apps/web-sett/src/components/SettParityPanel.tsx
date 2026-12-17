@@ -12,7 +12,7 @@ import { formatCellValue } from '@his-next/i18n';
 export interface ParityField {
   name: string;
   label: string;
-  type?: 'text' | 'number' | 'date' | 'select';
+  type?: 'text' | 'number' | 'date' | 'select' | 'textarea' | 'checkbox';
   options?: { value: string; label: string }[];
   defaultValue?: string;
   placeholder?: string;
@@ -135,7 +135,14 @@ function Section({ section }: { section: ParitySection }) {
         {(section.fields ?? []).map((f) => (
           <label key={f.name} className="flex min-w-[160px] flex-1 flex-col gap-1 text-sm font-medium text-slate-800">
             {f.label}
-            {f.type === 'select' ? (
+            {f.type === 'textarea' ? (
+              <textarea rows={3} value={values[f.name] ?? ''} placeholder={f.placeholder} aria-required={f.required || undefined}
+                onChange={(e) => setValues((v) => ({ ...v, [f.name]: e.target.value }))}
+                className="min-h-[44px] rounded-md border border-slate-300 px-3 py-2 text-base outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-600" />
+            ) : f.type === 'checkbox' ? (
+              <input type="checkbox" checked={(values[f.name] ?? f.defaultValue ?? '0') === '1' || values[f.name] === 'true'}
+                onChange={(e) => setValues((v) => ({ ...v, [f.name]: e.target.checked ? '1' : '0' }))} className="h-5 w-5" />
+            ) : f.type === 'select' ? (
               <select
                 value={values[f.name] ?? ''}
                 aria-required={f.required || undefined}

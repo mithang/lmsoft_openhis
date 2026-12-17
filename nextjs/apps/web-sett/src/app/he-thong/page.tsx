@@ -31,7 +31,7 @@ export default async function Page() {
           fields: [{ name: 'keyword', label: 'Từ khóa (sfxm/dl)'}],
           columns: [{ key: 'sfxmCode', label: 'Hạng mục' }, { key: 'dlCode', label: 'Đại loại' }, { key: 'bl', label: 'Tỷ lệ' }, { key: 'bz', label: 'Ghi chú' }], rowAction: { label: 'Xóa', action: 'KPI_MedicalOrg_DeleteConfig', paramKey: 'Id', rowKey: 'Id', confirm: 'Xóa cấu hình KPI này?' } },
         { title: 'KPI tổ chức — thêm cấu hình', action: 'KPI_MedicalOrg_SubmitConfig',
-          fields: [{ name: 'sfxmCode', label: 'Hạng mục (sfxmCode)' , required: true}, { name: 'dlCode', label: 'Đại loại (dlCode)' , required: true}, { name: 'bl', label: 'Tỷ lệ (bl)', type: 'number', step: 'any' , required: true}, { name: 'bz', label: 'Ghi chú' }],
+          fields: [{ name: 'sfxmCode', label: 'Hạng mục (sfxmCode)' , required: true}, { name: 'dlCode', label: 'Đại loại (dlCode)' , required: true}, { name: 'bl', label: 'Tỷ lệ (bl)', type: 'number', step: 'any' , required: true}, { name: 'bz', label: 'Ghi chú', type: 'textarea' }],
           columns: [{ key: 'sfxmCode', label: 'Hạng mục' }], submitLabel: 'Thêm', confirm: 'Thêm cấu hình KPI?' },
         { title: 'KPI kỹ thuật viên — cấu hình', action: 'KPI_Therapeutist_GetConfigGridJson', autoLoad: true,
           fields: [{ name: 'keyword', label: 'Từ khóa (gh/sfxm/dl)'}],

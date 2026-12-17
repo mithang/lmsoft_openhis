@@ -28,7 +28,7 @@ export default async function Page() {
           fields: [{ name: 'blh', label: 'Mã hồ sơ (blh)'}],
           columns: [{ key: 'blh', label: 'Mã hồ sơ' }, { key: 'rq', label: 'Ngày' }, { key: 'bz', label: 'Ghi chú' }, { key: 'soDinhKem', label: 'Đính kèm' }], rowAction: { label: 'Xóa hồ sơ', action: 'SysPatientMedicalRecord_DeleteForm', paramKey: 'Id', rowKey: 'Id', confirm: 'Xóa mềm hồ sơ bệnh án này?' } },
         { title: 'Lưu metadata hồ sơ bệnh án', action: 'SysPatientMedicalRecord_SubmitForm',
-          fields: [{ name: 'blh', label: 'Mã hồ sơ (blh)' , required: true}, { name: 'bz', label: 'Ghi chú' }, { name: 'attachName', label: 'Tên đính kèm' }, { name: 'attachPath', label: 'Đường dẫn đính kèm' , required: true}],
+          fields: [{ name: 'blh', label: 'Mã hồ sơ (blh)' , required: true}, { name: 'bz', label: 'Ghi chú', type: 'textarea' }, { name: 'attachName', label: 'Tên đính kèm' }, { name: 'attachPath', label: 'Đường dẫn đính kèm' , required: true}],
           columns: [{ key: 'blh', label: 'Mã hồ sơ' }], submitLabel: 'Lưu hồ sơ', confirm: 'Lưu metadata hồ sơ? (upload file chưa qua parity)' },
       ]} />
     </Shell>
