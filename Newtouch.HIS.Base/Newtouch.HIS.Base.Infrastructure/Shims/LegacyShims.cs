@@ -185,7 +185,11 @@ namespace Newtouch.Tools
 
         public static class ResponseResultCode
         {
-            public const string SUCCESS = "success";
+            // dot-249: envelope PDS.API trả code số họ Lib.Base
+            // (SUCCESS=10000), shim khai code string nên giá trị so sánh
+            // phải là "10000" — trước đây "success" không bao giờ khớp
+            // (dot-247 phải nhận thêm "10000" ở SitePdsApiHelper).
+            public const string SUCCESS = "10000";
         }
     }
 }
