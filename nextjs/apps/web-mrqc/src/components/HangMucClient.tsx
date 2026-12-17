@@ -71,6 +71,16 @@ export function HangMucClient() {
 
   async function save(e: React.FormEvent) {
     e.preventDefault();
+    // dot-289: chặn trống/số âm bằng thông báo tiếng Việt (form noValidate).
+    const required: [string, string][] = [
+      [form.Name, 'Tên hạng mục'], [form.Bllmbmc, 'Tên loại mẫu'], [form.zklx, 'Loại kiểm soát'],
+      [form.Score, 'Điểm trừ'], [form.Remark, 'Ghi chú'],
+    ];
+    const missing = required.find(([v]) => !v.trim());
+    if (missing) { setError(`Vui lòng nhập ${missing[1]}`); setMessage(null); return; }
+    const badNum = ([[form.Score, 'Điểm trừ'], [form.Px, 'Thứ tự hiển thị']] as [string, string][])
+      .find(([v]) => v.trim() !== '' && (!Number.isFinite(Number(v)) || Number(v) < 0));
+    if (badNum) { setError(`Trường ${badNum[1]} phải là số không âm`); setMessage(null); return; }
     setSaving(true);
     setError(null);
     setMessage(null);
@@ -214,7 +224,7 @@ export function HangMucClient() {
         />
       </div>
 
-      <form onSubmit={save} className="mt-4 flex flex-col gap-4 rounded-md border border-slate-200 bg-white p-4">
+      <form noValidate onSubmit={save} className="mt-4 flex flex-col gap-4 rounded-md border border-slate-200 bg-white p-4">
         <h2 className="text-base font-semibold text-slate-900">
           {form.Id ? `Sửa hạng mục #${form.Id}` : 'Thêm hạng mục kiểm soát chất lượng'}
         </h2>

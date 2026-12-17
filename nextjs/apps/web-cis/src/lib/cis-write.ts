@@ -353,6 +353,8 @@ export function coerceWriteArgs(
     } else if (f.type === 'number') {
       const n = Number(raw);
       if (!Number.isFinite(n)) return { error: `Số không hợp lệ ở trường: ${f.label}` };
+      // dot-289: trường số CIS (thứ tự/mã chai/loại) không âm theo gốc.
+      if (n < 0) return { error: `Trường ${f.label} phải là số không âm` };
       args[f.name] = n;
     } else {
       args[f.name] = raw;
