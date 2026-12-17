@@ -11,7 +11,7 @@ export default async function Page() {
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Chuyển kho / điều chuyển thuốc</h1>
-      <p className="mt-1 text-sm text-slate-600">Yêu cầu điều chuyển và tồn kho đích thật từ OutOrInStored gốc. Lưu ý: TransferController gốc đang bị loại khỏi bản dựng Web (D-TRANSFER, chờ vendor cấp enum/method) nên SubmitApply điều chuyển chưa bọc được — ghi rõ, không bịa.</p>
+      <p className="mt-1 text-sm text-slate-600">Yêu cầu điều chuyển và tồn kho đích thật từ dữ liệu gốc. Lưu ý: bản gốc đang bị loại khỏi bản dựng Web (D-TRANSFER, chờ vendor cấp enum/method) nên điều chuyển chưa bọc được — ghi rõ, không bịa.</p>
 
       <ParityPanel config={{ 
         listEndpoint: '/api/OutOrInStored/RequestInfo', paged: true,
@@ -33,7 +33,7 @@ export default async function Page() {
         fields: [
           { name: 'keyword', label: 'Từ khóa thuốc', required: true },
           { name: 'yfbmCode', label: 'Kho đích (yfbmCode)', required: true, defaultValue: '00000019' },
-          { name: 'curYfbmCode', label: 'Kho hiện tại (curYfbmCode)', defaultValue: '00000020' },
+          { name: 'curYfbmCode', label: 'Hiện tại', defaultValue: '00000020' },
         ] }} />
       <StockActionPanel config={{ title: 'Danh sách kho đích', endpoint: '/api/OutOrInStored/GetYfbmList',
         fields: [ { name: 'keyword', label: 'Từ khóa kho' }, { name: 'yfbmCode', label: 'Kho hiện tại (loại trừ)', defaultValue: '00000020' } ] }} />

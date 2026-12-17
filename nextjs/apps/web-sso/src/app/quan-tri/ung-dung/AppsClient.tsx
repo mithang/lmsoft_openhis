@@ -99,7 +99,7 @@ export function AppsClient({ apps }: { apps: RegApp[] }) {
           caption="Danh sách ứng dụng đã đăng ký"
           columns={[
             { key: 'appName', header: 'Tên ứng dụng', render: (r) => r.appName || '(chưa đặt tên)' },
-            { key: 'appId', header: 'AppId', render: (r) => <span className="break-all font-mono text-[13px]">{r.appId}</span> },
+            { key: 'appId', header: 'bản gốc', render: (r) => <span className="break-all font-mono text-[13px]">{r.appId}</span> },
             { key: 'authType', header: 'Loại', render: (r) => authTypeLabel(r.authType) },
             { key: 'zt', header: 'Trạng thái', render: () => 'Đang hoạt động' },
             {
@@ -169,7 +169,7 @@ export function AppsClient({ apps }: { apps: RegApp[] }) {
           </div>
           <dl className="mt-3 grid grid-cols-1 gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
             <div>
-              <dt className="font-medium text-slate-600">AppId</dt>
+              <dt className="font-medium text-slate-600">bản gốc</dt>
               <dd className="break-all font-mono text-[13px] text-slate-900">{selected.appId}</dd>
             </div>
             <div>
@@ -177,7 +177,7 @@ export function AppsClient({ apps }: { apps: RegApp[] }) {
               <dd className="text-slate-900">{selected.appName || '(chưa đặt tên)'}</dd>
             </div>
             <div>
-              <dt className="font-medium text-slate-600">Loại cấp quyền (AuthType)</dt>
+              <dt className="font-medium text-slate-600">Loại cấp quyền</dt>
               <dd className="text-slate-900">
                 {authTypeLabel(selected.authType)}
                 {selected.authType !== null ? ` (${selected.authType})` : ''}
@@ -196,7 +196,7 @@ export function AppsClient({ apps }: { apps: RegApp[] }) {
               <dd className="break-all text-slate-900">{selected.host || '—'}</dd>
             </div>
             <div>
-              <dt className="font-medium text-slate-600">AuthId</dt>
+              <dt className="font-medium text-slate-600">bản gốc</dt>
               <dd className="break-all font-mono text-[13px] text-slate-900">{selected.authId || '—'}</dd>
             </div>
           </dl>
@@ -204,7 +204,7 @@ export function AppsClient({ apps }: { apps: RegApp[] }) {
       ) : null}
 
       <p className="mt-4 text-sm text-slate-600">
-        Nguồn: BaseAPI <code>POST api/system/GetRegAppList</code> qua BFF bằng JWT theo người dùng đã đăng
+        Nguồn: BaseAPI <code>Dữ liệu thật qua API</code> qua BFF bằng JWT theo người dùng đã đăng
         nhập. Danh sách chỉ gồm ứng dụng đang hoạt động.
       </p>
 
@@ -248,7 +248,7 @@ export function AppsClient({ apps }: { apps: RegApp[] }) {
           <label className={labelCls}>Loại cấp quyền (AuthType)
             <select data-testid="app-new-authtype" className={inputCls} value={appForm.authType} onChange={(e) => setAppForm({ ...appForm, authType: Number(e.target.value) })}>
               <option value={1}>Web (1)</option>
-              <option value={2}>WebApi (2)</option>
+              <option value={2}>(2)</option>
             </select>
           </label>
           <div className="flex items-end">

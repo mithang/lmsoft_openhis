@@ -10,7 +10,7 @@ export default async function Page() {
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Nộp duyệt / trả bệnh án</h1>
-      <p className="mt-1 text-sm text-slate-600">Nộp duyệt bệnh án (CommitRecord ở trang gửi duyệt) và trả bệnh án về trạng thái đang ghi (BackRecord) tại đây.</p>
+      <p className="mt-1 text-sm text-slate-600">Nộp duyệt bệnh án (ở trang gửi duyệt) và trả bệnh án về trạng thái đang ghi tại đây.</p>
       <CommitView mode="back" />
     </Shell>
   );

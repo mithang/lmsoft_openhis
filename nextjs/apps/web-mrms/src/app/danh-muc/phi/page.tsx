@@ -10,7 +10,7 @@ export default async function Page() {
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Danh mục loại phí trang đầu</h1>
-      <p className="mt-1 text-sm text-slate-600">Loại phí trang đầu thật (MrFee/GetPagintionList, GetFeeOne/GetFeeTwo); thêm/sửa/xóa loại phí (submitForm/DeleteData).</p>
+      <p className="mt-1 text-sm text-slate-600">Loại phí trang đầu thật; thêm/sửa/xóa loại phí.</p>
       <ParityGrid endpoint="/api/MrFee/GetPagintionList" columns={[]} filters={[{"name": "keyword", "label": "Từ khóa"}]} note="" />
       <ParityGrid endpoint="/api/MrFee/GetFeeOne" columns={[]} filters={[]} note="" />
       <ParityWriteForm title="Thêm/sửa loại phí" endpoint="/api/MrFee/submitForm"

@@ -14,7 +14,7 @@ export default async function DiUngPage() {
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Dị ứng thuốc</h1>
-      <p className="mt-1 text-sm text-slate-600">Quản lý dị ứng (SaveAllergyInfo): dị ứng ngoại trú (GetMzPatientListJson) và nội trú (GetZyPatientListJson), thuốc kháng sinh liên quan (GetKssYpListJson). Dữ liệu dị ứng thật ở workspace bên dưới (dot-148); ghi dị ứng qua form ghi (dot-149).</p>
+      <p className="mt-1 text-sm text-slate-600">Quản lý dị ứng: dị ứng ngoại trú và nội trú, thuốc kháng sinh liên quan. Dữ liệu dị ứng thật ở khu làm việc bên dưới; ghi dị ứng qua form ghi.</p>
       <CisWorkspace slug="di-ung" />
       <CisWriteForm slug="di-ung" />
     </Shell>

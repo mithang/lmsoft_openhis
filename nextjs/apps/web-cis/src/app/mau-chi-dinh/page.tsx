@@ -13,7 +13,7 @@ export default async function MauChiDinhPage() {
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Mẫu chỉ định / Gói dịch vụ</h1>
-      <p className="mt-1 text-sm text-slate-600">Mẫu dịch vụ bác sĩ (DoctorServiceTemplate), mẫu xét nghiệm/CĐHA (InspectionTemplate) và gói khám (GroupPackage).</p>
+      <p className="mt-1 text-sm text-slate-600">Mẫu dịch vụ bác sĩ, mẫu xét nghiệm/CĐHA và gói khám.</p>
       <CisWorkspace slug="mau-chi-dinh" />
     </Shell>
   );

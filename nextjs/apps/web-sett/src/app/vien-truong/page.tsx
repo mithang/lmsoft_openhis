@@ -10,7 +10,7 @@ export default async function Page() {
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Viện trưởng — chỉ số điều hành</h1>
-      <p className="mt-1 text-sm text-slate-600">DeanInquiry gốc: tổng hợp ngày, doanh thu theo khoa/bác sĩ, doanh thu theo ngày — thật từ mz_gh/mz_js/zy_brjbxx/zy_js.</p>
+      <p className="mt-1 text-sm text-slate-600">Tổng hợp ngày, doanh thu theo khoa/bác sĩ, doanh thu theo ngày — thật từ dữ liệu gốc.</p>
       <SettParityPanel sections={[
         { title: 'Tổng hợp điều hành', action: 'DeanInquiry_GetDailySummary', autoLoad: true,
           fields: [{ name: 'ngay', label: 'Ngày', type: 'date' }],
@@ -41,7 +41,7 @@ export default async function Page() {
           columns: [{ key: 'ks', label: 'Khoa' }, { key: 'benhNhan', label: 'Bệnh nhân' }, { key: 'jsCount', label: 'Số QT' }, { key: 'zje', label: 'Doanh thu' }] },
         { title: 'Truy xuất thuốc', action: 'DrugTracking_GetDrugTracking', autoLoad: true,
           fields: [{ name: 'type', label: 'Loại (trống=ngoại trú, zy=nội trú)' }, { name: 'kssj', label: 'Từ ngày', type: 'date' }, { name: 'jssj', label: 'Đến ngày', type: 'date' }],
-          columns: [{ key: 'yp', label: 'Thuốc (yp)' }, { key: 'dl', label: 'Đại loại' }, { key: 'dongPhi', label: 'Dòng phí' }, { key: 'tongSl', label: 'Tổng SL' }, { key: 'zje', label: 'Thành tiền' }] },
+          columns: [{ key: 'yp', label: 'Thuốc' }, { key: 'dl', label: 'Đại loại' }, { key: 'dongPhi', label: 'Dòng phí' }, { key: 'tongSl', label: 'Tổng SL' }, { key: 'zje', label: 'Thành tiền' }] },
         { title: 'Truy xuất vật tư/hạng mục nội trú', action: 'ConsumableTracking_Consumablestatistics',
           fields: [], columns: [{ key: 'sfxm', label: 'Hạng mục' }, { key: 'dl', label: 'Đại loại' }, { key: 'dongPhi', label: 'Dòng phí' }, { key: 'tongSl', label: 'Tổng SL' }, { key: 'zje', label: 'Thành tiền' }] },
         { title: 'Khối lượng khoa ngoại trú', action: 'OutpatientWorkload_GetMzksgzl',

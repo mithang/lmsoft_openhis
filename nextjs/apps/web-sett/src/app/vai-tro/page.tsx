@@ -10,7 +10,7 @@ export default async function Page() {
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Vai trò / Phân quyền</h1>
-      <p className="mt-1 text-sm text-slate-600">SysRole gốc: vai trò thật (Sys_Role Base) đọc/thêm/sửa/xóa mềm, guard Administrator + đang gán user thì không xóa. Gán quyền chi tiết ở cổng SSO.</p>
+      <p className="mt-1 text-sm text-slate-600">Vai trò thật đọc/thêm/sửa/xóa mềm, guard + đang gán user thì không xóa. Gán quyền chi tiết ở cổng SSO.</p>
       <SettParityPanel sections={[
         { title: 'Danh sách vai trò', action: 'SysRole_GetGridJson', autoLoad: true,
           fields: [{ name: 'keyword', label: 'Từ khóa (tên/mã vai trò)'}],
@@ -27,7 +27,7 @@ export default async function Page() {
           columns: [{ key: 'roleName', label: 'Vai trò' }, { key: 'roleCode', label: 'Mã' }, { key: 'RoleId', label: 'Mã vai trò' }] },
         { title: 'Gán/gỡ vai trò', action: 'Role_submitRoleUser',
           // dot-226: mode trống=gán nên không required (dot-223 gắn required chặn gán); select đúng 2 giá trị backend nhận (dot-195).
-          fields: [{ name: 'account', label: 'Tài khoản', required: true }, { name: 'roleId', label: 'RoleId/mã vai trò', required: true }, { name: 'mode', label: 'Chế độ', type: 'select', options: [{ value: '', label: 'Gán vai trò' }, { value: 'remove', label: 'Gỡ vai trò' }] }],
+          fields: [{ name: 'account', label: 'Tài khoản', required: true }, { name: 'roleId', label: 'Mã vai trò', required: true }, { name: 'mode', label: 'Chế độ', type: 'select', options: [{ value: '', label: 'Gán vai trò' }, { value: 'remove', label: 'Gỡ vai trò' }] }],
           columns: [{ key: 'account', label: 'Tài khoản' }, { key: 'roleId', label: 'Mã vai trò' }], submitLabel: 'Thực hiện', confirm: 'Gán/gỡ vai trò này?' },
       ]} />
     </Shell>

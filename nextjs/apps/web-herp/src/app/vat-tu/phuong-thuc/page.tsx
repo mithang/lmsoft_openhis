@@ -10,7 +10,7 @@ export default async function Page() {
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <HerpGridView config={{
-        title: 'Phương thức nhập/xuất', description: 'Phương thức xuất/nhập kho (wz_crkfs) — đúng ProductCrkfsController gốc.',
+        title: 'Phương thức nhập/xuất', description: 'Phương thức xuất/nhập kho — đúng bản gốc.',
         action: 'CrkfsList', searchFields: [{ name: 'keyWord', label: 'Từ khóa' }],
         columns: [{ key: 'crkfsmc', label: 'Tên phương thức' }, { key: 'crkbz', label: 'Dấu X/N' }, { key: 'zt', label: 'Trạng thái' }],
         submitAction: 'CrkfsSubmit',

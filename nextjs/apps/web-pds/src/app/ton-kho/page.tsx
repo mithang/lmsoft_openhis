@@ -41,14 +41,14 @@ export default async function StockPage() {
         ] }],
         searchPlaceholder: 'Mã/tên thuốc',
         emptyTitle: 'Chưa có tồn kho ở kho đã chọn',
-        note: 'Tồn tổng hợp theo thuốc/kho (DrugAndStockSearchByPage gốc trả kcsl/kykc/slStr, không có lô/hạn từng dòng).',
+        note: 'Tồn tổng hợp theo thuốc/kho (gốc trả kcsl/kykc/slStr, không có lô/hạn từng dòng).',
       }} />
       <StockActionPanel config={{ title: 'Tồn + đơn vị theo thuốc/dược', endpoint: '/api/Pharmacy/GetYpKcslAndYpdw',
-        note: 'Số lượng tồn (kcsl) và đơn vị thuốc (ypdw) đúng GetYpKcslAndYpdw gốc.',
+        note: 'Số lượng tồn và đơn vị thuốc đúng bản gốc.',
         fields: [
           { name: 'ypCode', label: 'Mã thuốc (ypCode)', required: true },
           { name: 'yfbmCode', label: 'Kho / nhà thuốc (yfbmCode)', type: 'select', required: true, defaultValue: '00000019', options: [{ value: '00000018', label: 'Nhà thuốc Y học cổ truyền' }, { value: '00000019', label: 'Nhà thuốc Tây y' }, { value: '00000020', label: 'Kho thuốc Tây y' }, { value: '00000021', label: 'Kho thuốc Y học cổ truyền' }] },
-          { name: 'fybm', label: 'Mã dược (fybm)' },
+          { name: 'fybm', label: 'Mã dược' },
         ] }} />
     </Shell>
   );

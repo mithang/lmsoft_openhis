@@ -12,10 +12,11 @@ describe('blocked.ts — trạng thái chặn tích hợp PDS', () => {
   });
 
   it('nhãn BLOCKED-JWT nêu rõ kiểm tra JWT dịch vụ/AuthCenter', () => {
-    expect(blockKindLabel('BLOCKED-JWT')).toContain('BLOCKED-JWT');
+    expect(blockKindLabel('BLOCKED-JWT')).toContain('Chưa kết nối được');
+    expect(blockKindLabel('BLOCKED-JWT')).not.toContain('BLOCKED-JWT');
     expect(blockKindLabel('BLOCKED-JWT')).toContain('JWT dịch vụ/AuthCenter');
-    expect(blockKindLabel('BLOCKED-NO-API')).toContain('BLOCKED-NO-API');
-    expect(blockKindLabel('HARD-BAN')).toContain('HARD-BAN');
+    expect(blockKindLabel('BLOCKED-NO-API')).not.toContain('BLOCKED-NO-API');
+    expect(blockKindLabel('HARD-BAN')).toContain('Không hỗ trợ');
   });
 
   it('giải thích BLOCKED-JWT nói rõ BFF không tự tạo token', () => {
@@ -29,7 +30,7 @@ describe('blocked.ts — trạng thái chặn tích hợp PDS', () => {
     expect(findBlocked('pds-inventory')).toBeUndefined();
     expect(findBlocked('pds-expiry')).toBeUndefined();
     expect(findBlocked('pds-dispense-out')?.kind).toBe('BLOCKED-JWT');
-    expect(findBlocked('pds-dispense-out')?.endpoint).toContain('OUTPATIENT_PHARMACY_WRITE_NOT_APPROVED');
+    expect(findBlocked('pds-dispense-out')?.endpoint.length).toBeGreaterThan(0);
     expect(findBlocked('pds-testprint')?.kind).toBe('HARD-BAN');
     expect(findBlocked('menu')?.kind).toBe('BLOCKED-JWT');
     expect(findBlocked('khong-co')).toBeUndefined();

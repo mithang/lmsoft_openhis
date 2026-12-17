@@ -11,7 +11,7 @@ export default async function CayBenhAnPage({ searchParams }: { searchParams: Pr
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Cây bệnh án</h1>
-      <p className="mt-1 text-sm text-slate-600">Cây văn bản bệnh án của bệnh nhân (MedicalCenterBlwsTree): nhóm văn bản và văn bản đã ghi thật.</p>
+      <p className="mt-1 text-sm text-slate-600">Cây văn bản bệnh án của bệnh nhân: nhóm văn bản và văn bản đã ghi thật.</p>
       <TreeView initialZyh={zyh} />
     </Shell>
   );

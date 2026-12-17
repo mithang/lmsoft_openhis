@@ -65,7 +65,7 @@ async function dispatch(
     return NextResponse.json({ ok: true, data, count: baseResultCount(data) });
   } catch (e) {
     return NextResponse.json(
-      { ok: false, error: e instanceof Error ? e.message : 'Không gọi được HOSP.API (BaseController)' },
+      { ok: false, error: e instanceof Error ? e.message : 'Không gọi được HOSP.API' },
       { status: 502 },
     );
   }

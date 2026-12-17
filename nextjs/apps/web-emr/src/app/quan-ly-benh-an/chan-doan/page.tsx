@@ -10,7 +10,7 @@ export default async function Page() {
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Chẩn đoán quản lý bệnh án</h1>
-      <p className="mt-1 text-sm text-slate-600">Tra cứu chẩn đoán trong quản lý bệnh án (GetBlctglDiag) theo từ khóa/loại.</p>
+      <p className="mt-1 text-sm text-slate-600">Cứu chẩn đoán trong quản lý bệnh án theo từ khóa/loại.</p>
       <BlctglView mode="chan-doan" />
     </Shell>
   );

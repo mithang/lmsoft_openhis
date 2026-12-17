@@ -10,7 +10,7 @@ export default async function Page() {
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Chuyển viện theo khoa</h1>
-      <p className="mt-1 text-sm text-slate-600">Chuyển viện theo khoa: thống kê dữ liệu gốc mr_basy thay iframe report server chưa cấu hình.</p>
+      <p className="mt-1 text-sm text-slate-600">Chuyển viện theo khoa: thống kê dữ liệu gốc thay iframe report server chưa cấu hình.</p>
       <ParityReport report="ward" groupLabel="Khoa ra viện" />
     </Shell>
   );

@@ -20,7 +20,7 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ ok: true, data });
   } catch (e) {
     return NextResponse.json(
-      { ok: false, error: e instanceof Error ? e.message : 'Không gọi được HOSP.API (Home_GetVisitNum)' },
+      { ok: false, error: e instanceof Error ? e.message : 'Không gọi được HOSP.API' },
       { status: 502 },
     );
   }

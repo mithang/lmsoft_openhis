@@ -14,7 +14,7 @@ export default async function HoiChanPage() {
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Hội chẩn</h1>
-      <p className="mt-1 text-sm text-slate-600">Phòng hội chẩn (ClinicMetting): danh sách ca hội chẩn, vào phòng họp.</p>
+      <p className="mt-1 text-sm text-slate-600">Phòng hội chẩn: danh sách ca hội chẩn, vào phòng họp.</p>
       <CisWorkspace slug="hoi-chan" />
       <CisWriteForm slug="hoi-chan" />
     </Shell>

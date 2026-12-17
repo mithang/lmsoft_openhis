@@ -22,13 +22,13 @@ export function SysStaffClient() {
   return (
     <div data-testid="sys-staff">
       <div className="mt-4 flex flex-wrap items-end gap-2">
-        <Field label="Tìm nhân viên Sys_Staff (mã / họ tên / khoa)" value={keyword} onChange={setKeyword} />
+        <Field label="Tìm nhân viên (mã họ tên khoa)" value={keyword} onChange={setKeyword} />
       </div>
       <State
         loading={loading}
         res={res}
         hasData={rows.length > 0}
-        emptyText="Không có nhân viên Sys_Staff nào khớp (dữ liệu thật từ EMR.API GetStaffList)."
+        emptyText="Không có nhân viên nào khớp."
       />
       {res?.ok ? (
         <p className="mt-2 text-sm text-slate-600" data-testid="sys-staff-count">

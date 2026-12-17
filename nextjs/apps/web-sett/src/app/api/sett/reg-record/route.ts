@@ -22,7 +22,7 @@ export async function GET(req: NextRequest) {
   const kh = (sp.get('kh') ?? '').trim();
   const mzh = (sp.get('mzh') ?? '').trim();
   if (!kh && !mzh) {
-    return NextResponse.json({ ok: false, error: 'Cần số thẻ (kh) hoặc số khám bệnh (mzh)' }, { status: 400 });
+    return NextResponse.json({ ok: false, error: 'Cần số thẻ hoặc số khám bệnh' }, { status: 400 });
   }
   try {
     const data = await getOutpatRegRecord(operator.topOrganizeId ?? '', kh || undefined, mzh || undefined);

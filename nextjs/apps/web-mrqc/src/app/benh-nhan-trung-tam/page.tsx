@@ -26,18 +26,18 @@ export default async function CenterPatientsPage() {
         fields={[
           {
             name: 'brbz',
-            label: 'Loại bệnh nhân (brbz)',
+            label: 'Loại bệnh nhân',
             options: [
               { value: '1', label: '1 — Đang nằm viện' },
               { value: '2', label: '2 — Xuất viện' },
               { value: '3', label: '3 — Ngoại trú' },
             ],
           },
-          { name: 'ksrq', label: 'Từ ngày (ksrq)', type: 'date' },
-          { name: 'jsrq', label: 'Đến ngày (jsrq)', type: 'date' },
+          { name: 'ksrq', label: 'Từ ngày', type: 'date' },
+          { name: 'jsrq', label: 'Đến ngày', type: 'date' },
           {
             name: 'srz',
-            label: 'Từ khóa tìm kiếm (srz)',
+            label: 'Từ khóa tìm kiếm',
             placeholder: 'Số nhập viện / tên bệnh nhân...',
           },
         ]}
@@ -51,7 +51,7 @@ export default async function CenterPatientsPage() {
         ]}
         details={[
           { key: 'Xm', label: 'Họ tên', field: 'Xm' },
-          { key: 'Zyh', label: 'Số nhập viện (zyh)', field: 'Zyh' },
+          { key: 'Zyh', label: 'Số nhập viện', field: 'Zyh' },
           { key: 'Sex', label: 'Giới tính (Sex)', field: 'Sex' },
           { key: 'Age', label: 'Tuổi', field: 'Age' },
           { key: 'Dept', label: 'Khoa', fields: ['DeptName', 'DeptCode'] },

@@ -13,7 +13,7 @@ export default async function MauDonThuocPage() {
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Mẫu đơn thuốc</h1>
-      <p className="mt-1 text-sm text-slate-600">Mẫu đơn thuốc (PresTemplate): tra cứu, áp dụng mẫu khi kê đơn.</p>
+      <p className="mt-1 text-sm text-slate-600">Mẫu đơn thuốc: tra cứu, áp dụng mẫu khi kê đơn.</p>
       <CisWorkspace slug="mau-don-thuoc" />
     </Shell>
   );

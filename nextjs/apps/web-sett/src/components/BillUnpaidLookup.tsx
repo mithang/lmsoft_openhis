@@ -186,8 +186,8 @@ export function BillUnpaidLookup({ initialMzh = '' }: { initialMzh?: string }) {
           <BlockedPanel
             kind="BLOCKED-NO-API"
             title="Chưa tải được dữ liệu"
-            endpoint="Sett.API 7002 — POST api/OutpBook/BookingESB (Y028)"
-            unlock="Kiểm tra Sett.API 7002 đang chạy; nhập đúng số khám bệnh (mzh)."
+            endpoint="Sett.API 7002 — API gốc"
+            unlock="Kiểm tra Sett.API 7002 đang chạy; nhập đúng số khám bệnh."
           >
             <p className="mt-2 text-sm text-slate-600">{error}</p>
           </BlockedPanel>
@@ -216,7 +216,7 @@ export function BillUnpaidLookup({ initialMzh = '' }: { initialMzh?: string }) {
             <AppTable
               caption="Đơn thuốc ngoại trú chưa thanh toán"
               columns={[
-                { key: 'cfh', header: 'Số đơn (cfh)', render: (r: BookingRow) => formatStatementValue(cell(r, 'cfh')) },
+                { key: 'cfh', header: 'Số đơn', render: (r: BookingRow) => formatStatementValue(cell(r, 'cfh')) },
                 { key: 'cflxmc', header: 'Loại đơn', render: (r: BookingRow) => formatStatementValue(cell(r, 'cflxmc')) },
                 { key: 'zje', header: 'Tổng tiền đơn', render: (r: BookingRow) => moneyCell(r, 'zje') },
                 { key: 'ksmc', header: 'Khoa', render: (r: BookingRow) => formatStatementValue(cell(r, 'ksmc')) },
@@ -286,8 +286,8 @@ export function BillUnpaidLookup({ initialMzh = '' }: { initialMzh?: string }) {
           <BlockedPanel
             kind="BLOCKED-NO-API"
             title="Chưa tải được chi tiết đơn thuốc"
-            endpoint="Sett.API 7002 — POST api/OutpBook/BookingESB (Y029)"
-            unlock="Kiểm tra Sett.API 7002 đang chạy; mã đơn phải là mã đơn có trong dữ liệu (cfnm)."
+            endpoint="Sett.API 7002 — API gốc"
+            unlock="Kiểm tra Sett.API 7002 đang chạy; mã đơn phải là mã đơn có trong dữ liệu."
           >
             <p className="mt-2 text-sm text-slate-600">{detailError}</p>
           </BlockedPanel>
@@ -330,14 +330,14 @@ export function BillUnpaidLookup({ initialMzh = '' }: { initialMzh?: string }) {
             <AppTable
               caption="Chi tiết từng hạng mục của đơn thuốc"
               columns={[
-                { key: 'yp', header: 'Mã thuốc (yp)', render: (r: BookingRow) => formatStatementValue(cell(r, 'yp')) },
+                { key: 'yp', header: 'Mã thuốc', render: (r: BookingRow) => formatStatementValue(cell(r, 'yp')) },
                 { key: 'dj', header: 'Đơn giá', render: (r: BookingRow) => moneyCell(r, 'dj') },
                 { key: 'sl', header: 'Số lượng', render: (r: BookingRow) => formatStatementValue(cell(r, 'sl')) },
                 { key: 'je', header: 'Thành tiền', render: (r: BookingRow) => moneyCell(r, 'je') },
                 { key: 'dw', header: 'Đơn vị', render: (r: BookingRow) => formatStatementValue(cell(r, 'dw')) },
                 { key: 'yl', header: 'Liều dùng', render: (r: BookingRow) => formatStatementValue(cell(r, 'yl')) },
                 { key: 'yfCode', header: 'Mã cách dùng', render: (r: BookingRow) => formatStatementValue(cell(r, 'yfCode')) },
-                { key: 'cfh', header: 'Số đơn (cfh)', render: (r: BookingRow) => formatStatementValue(cell(r, 'cfh')) },
+                { key: 'cfh', header: 'Số đơn', render: (r: BookingRow) => formatStatementValue(cell(r, 'cfh')) },
                 { key: 'cflxmc', header: 'Loại đơn', render: (r: BookingRow) => formatStatementValue(cell(r, 'cflxmc')) },
               ]}
               rows={detailRows}

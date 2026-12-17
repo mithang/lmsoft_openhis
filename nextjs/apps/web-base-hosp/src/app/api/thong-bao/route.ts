@@ -24,7 +24,7 @@ export async function GET(req: NextRequest) {
       groupCount: summary.groupCount,
       inboxCount: summary.inboxCount,
       groupAppIds: summary.groupAppIds,
-      source: { endpoint: 'MsgQueue/GetNoticeGroup + MsgQueue/NoticeQuery' },
+      source: { endpoint: '+' },
     });
   } catch (e) {
     return NextResponse.json(

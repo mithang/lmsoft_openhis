@@ -737,7 +737,7 @@ export function QueueBoard({
           <BlockedPanel
             kind="BLOCKED-NO-API"
             title="Chưa tải được bảng hàng đợi"
-            endpoint="Sett.API 7002 — POST api/Patient/OutPatientRegistrationQuery"
+            endpoint="Sett.API 7002 — API gốc"
             unlock="Kiểm tra Sett.API 7002 đang chạy; nếu DB Sett trống thì bảng rỗng là kết quả đúng."
           >
             <p className="mt-2 text-sm text-slate-600">{error}</p>

@@ -101,7 +101,7 @@ export function WorkspaceClient({
         <div className="mt-2 flex flex-wrap items-end gap-2">
           <label className={labelCls}>Vai trò / vị trí
             <select data-testid="duty-code" className={inputCls} value={dutycode} onChange={(e) => setDutycode(e.target.value)}>
-              <option value="tollman">Thu ngân (tollman)</option>
+              <option value="tollman">Ngân</option>
               <option value="Doctor">Bác sĩ</option>
               <option value="Nurse">Điều dưỡng (Nurse)</option>
             </select>

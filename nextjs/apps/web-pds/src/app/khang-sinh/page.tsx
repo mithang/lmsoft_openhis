@@ -10,7 +10,7 @@ export default async function Page() {
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Phân loại kháng sinh</h1>
-      <p className="mt-1 text-sm text-slate-600">Danh mục nhóm kháng sinh phục vụ quản lý sử dụng kháng sinh — dữ liệu thật từ PDS.API (bọc AntibioticTypeController gốc), thêm/sửa/xóa mềm đúng logic gốc.</p>
+      <p className="mt-1 text-sm text-slate-600">Mục nhóm kháng sinh phục vụ quản lý sử dụng kháng sinh — dữ liệu thật từ PDS.API, thêm/sửa/xóa mềm đúng logic gốc.</p>
       <ParityPanel config={{ 
         listEndpoint: '/api/AntibioticType/SelectGridList',
         columns: [

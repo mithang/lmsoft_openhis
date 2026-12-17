@@ -10,7 +10,7 @@ export default async function Page() {
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Thêm yếu tố cấu trúc bệnh án</h1>
-      <p className="mt-1 text-sm text-slate-600">Thêm yếu tố cấu trúc Bljgh qua SubmitElement — trường theo entity gốc.</p>
+      <p className="mt-1 text-sm text-slate-600">Thêm yếu tố cấu trúc qua bản gốc — trường theo entity gốc.</p>
       <StructureAddView />
     </Shell>
   );

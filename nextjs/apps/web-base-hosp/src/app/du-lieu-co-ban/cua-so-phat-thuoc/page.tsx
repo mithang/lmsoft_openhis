@@ -15,7 +15,7 @@ export default async function Page() {
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Cửa sổ phát thuốc</h1>
-      <BaseCrudClient config={{ title: "Cửa sổ phát thuốc", description: "Cửa sổ phát thuốc (SysPharmacyWindow): danh mục cửa sổ phát thuốc theo khoa dược. Dữ liệu thật qua BaseController (PharmacyWindow) trên HOSP.API — đọc/ghi đúng action gốc.", listAction: 'PharmacyWindow_GetWindowsInformation', idField: 'Id', fields: [{ name: 'yfckmc', label: 'Tên cửa sổ' , required: true}, { name: 'yfckCode', label: 'Mã cửa sổ' , required: true}, { name: 'px', label: 'Thứ tự', type: 'number', step: '1' }, { name: 'zt', label: 'Trạng thái' }], formAction: 'PharmacyWindow_GetFormJson', submitAction: 'PharmacyWindow_SubmitForm' }} />
+      <BaseCrudClient config={{ title: "Cửa sổ phát thuốc", description: "Cửa sổ phát thuốc: danh mục cửa sổ phát thuốc theo khoa dược. Dữ liệu thật qua API gốc trên HOSP.API — đọc/ghi đúng thao tác gốc.", listAction: 'PharmacyWindow_GetWindowsInformation', idField: 'Id', fields: [{ name: 'yfckmc', label: 'Tên cửa sổ' , required: true}, { name: 'yfckCode', label: 'Mã cửa sổ' , required: true}, { name: 'px', label: 'Thứ tự', type: 'number', step: '1' }, { name: 'zt', label: 'Trạng thái' }], formAction: 'PharmacyWindow_GetFormJson', submitAction: 'PharmacyWindow_SubmitForm' }} />
     </Shell>
   );
 }

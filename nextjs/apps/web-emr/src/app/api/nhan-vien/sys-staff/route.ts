@@ -18,7 +18,7 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ ok: true, data, count: data.length });
   } catch (e) {
     return NextResponse.json(
-      { ok: false, error: e instanceof Error ? e.message : 'Không tải được danh sách nhân viên Sys_Staff' },
+      { ok: false, error: e instanceof Error ? e.message : 'Không tải được danh sách nhân viên' },
       { status: 502 },
     );
   }

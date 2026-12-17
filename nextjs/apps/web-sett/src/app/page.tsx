@@ -66,52 +66,52 @@ export default async function DashboardPage({ searchParams }: PageProps) {
   const gated: { name: string; endpoint: string; status: string; detail: string; unlock: string }[] = [
     {
       name: 'Tổ chức',
-      endpoint: 'POST api/organize/OrgList',
+      endpoint: 'Dữ liệu thật qua API',
       status: orgRes.status,
       detail: orgRes.status === 'rejected' ? String(orgRes.reason) : `${orgRes.value.length} tổ chức`,
-      unlock: 'Đã nối JWT dịch vụ His.NextJS qua AuthCenter (dot-160); nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.',
+      unlock: 'Đã nối JWT dịch vụ His.NextJS qua AuthCenter; nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.',
     },
     {
       name: 'Khoa / Phòng',
-      endpoint: 'POST api/organize/GetsysDepartList',
+      endpoint: 'Dữ liệu thật qua API',
       status: deptRes.status,
       detail: deptRes.status === 'rejected' ? String(deptRes.reason) : `${deptRes.value.length} khoa`,
-      unlock: 'Đã nối JWT dịch vụ His.NextJS qua AuthCenter (dot-160); nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.',
+      unlock: 'Đã nối JWT dịch vụ His.NextJS qua AuthCenter; nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.',
     },
     {
       name: 'Người dùng',
-      endpoint: 'POST api/sysuser/GetSysUserPage',
+      endpoint: 'Dữ liệu thật qua API',
       status: userRes.status,
       detail: userRes.status === 'rejected' ? String(userRes.reason) : `${userRes.value.total} người dùng`,
-      unlock: 'Đã nối JWT dịch vụ His.NextJS qua AuthCenter (dot-160); nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.',
+      unlock: 'Đã nối JWT dịch vụ His.NextJS qua AuthCenter; nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.',
     },
     {
       name: 'Menu theo vai trò',
-      endpoint: 'POST api/system/GetMenuList',
+      endpoint: 'Dữ liệu thật qua API',
       status: menuRes.status,
       detail: menuRes.status === 'rejected' ? String(menuRes.reason) : `${menuRes.value.length} node`,
-      unlock: 'Đã nối JWT dịch vụ His.NextJS qua AuthCenter (dot-160); nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.',
+      unlock: 'Đã nối JWT dịch vụ His.NextJS qua AuthCenter; nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.',
     },
     {
       name: 'Ứng dụng đã đăng ký',
-      endpoint: 'POST api/system/GetRegAppList',
+      endpoint: 'Dữ liệu thật qua API',
       status: appsRes.status,
       detail: appsRes.status === 'rejected' ? String(appsRes.reason) : `${appsRes.value.length} ứng dụng`,
-      unlock: 'Đã nối JWT dịch vụ His.NextJS qua AuthCenter (dot-160); nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.',
+      unlock: 'Đã nối JWT dịch vụ His.NextJS qua AuthCenter; nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.',
     },
   ];
   const blockedCount = gated.filter((g) => g.status === 'rejected').length;
 
   const settModules: { href: string; name: string; desc: string; status: string }[] = [
-    { href: '/dang-ky-ngoai-tru', name: 'Đăng ký khám ngoại trú', desc: 'Danh sách chờ khám THẬT qua Sett.API (OutPatientRegistrationQuery).', status: 'DỮ LIỆU THẬT' },
-    { href: '/thu-ngan-ngoai-tru', name: 'Thu ngân ngoại trú', desc: 'Thu phí khám/chữa bệnh ngoại trú (OutpatCharge): phí khám (ghf), phí điều trị (zlf).', status: 'DỮ LIỆU THẬT + GHI THẬT' },
+    { href: '/dang-ky-ngoai-tru', name: 'Đăng ký khám ngoại trú', desc: 'Sách chờ khám THẬT qua Sett.API.', status: 'DỮ LIỆU THẬT' },
+    { href: '/thu-ngan-ngoai-tru', name: 'Thu ngân ngoại trú', desc: 'Phí khám/chữa bệnh ngoại trú: phí khám, phí điều trị.', status: 'DỮ LIỆU THẬT + GHI THẬT' },
     { href: '/quyet-toan-ngoai-tru', name: 'Quyết toán ngoại trú', desc: 'Quyết toán / đối soát thu phí ngoại trú theo ngày.', status: 'DỮ LIỆU THẬT' },
-    { href: '/ghi-so-noi-tru', name: 'Ghi sổ nội trú', desc: 'Ghi sổ phí điều trị nội trú theo kế hoạch (BookkeepInHos).', status: 'DỮ LIỆU THẬT' },
-    { href: '/quyet-toan-ra-vien', name: 'Quyết toán ra viện', desc: 'Quyết toán ra viện, duyệt bảo hiểm, in hóa đơn (DischargeSettle).', status: 'DỮ LIỆU THẬT + GHI THẬT' },
-    { href: '/xac-nhan-phi', name: 'Xác nhận phí', desc: 'Xác nhận phí điều trị trước khi tính tiền (FeeConfirm).', status: 'DỮ LIỆU THẬT (chỉ đọc — ghi gốc stub)' },
-    { href: '/bao-hiem', name: 'Bảo hiểm thương mại', desc: 'Hồ sơ bảo hiểm thương mại, đăng ký bảo hiểm (CommercialInsurance).', status: 'DỮ LIỆU THẬT + GHI THẬT' },
-    { href: '/drg', name: 'Tải lên DRG / JG', desc: 'Danh sách DRG đã upload thật (drg_upload); upload DRG/JG gốc stub/thiếu tích hợp giám định — ghi một phần đúng như gốc.', status: 'MỘT PHẦN — đọc thật, upload gốc stub' },
-    { href: '/thanh-toan-vi', name: 'Thanh toán ví (MicroPay)', desc: 'Tra cứu giao dịch/hoàn tiền ví thật (Order_PayInfo/Order_RefundInfo); thanh toán qua cổng ví gốc stub SDK — ghi một phần đúng như gốc.', status: 'MỘT PHẦN — đọc thật, cổng ví gốc stub' },
+    { href: '/ghi-so-noi-tru', name: 'Ghi sổ nội trú', desc: 'Sổ phí điều trị nội trú theo kế hoạch.', status: 'DỮ LIỆU THẬT' },
+    { href: '/quyet-toan-ra-vien', name: 'Quyết toán ra viện', desc: 'Quyết toán ra viện, duyệt bảo hiểm, in hóa đơn.', status: 'DỮ LIỆU THẬT + GHI THẬT' },
+    { href: '/xac-nhan-phi', name: 'Xác nhận phí', desc: 'Xác nhận phí điều trị trước khi tính tiền.', status: 'DỮ LIỆU THẬT (chỉ đọc — ghi gốc chưa triển khai)' },
+    { href: '/bao-hiem', name: 'Bảo hiểm thương mại', desc: 'Hồ sơ bảo hiểm thương mại, đăng ký bảo hiểm.', status: 'DỮ LIỆU THẬT + GHI THẬT' },
+    { href: '/drg', name: 'Tải lên DRG / JG', desc: 'Sách DRG đã tải lên thật; tải lên DRG/JG gốc chưa triển khai/thiếu tích hợp giám định — ghi một phần đúng như gốc.', status: 'MỘT PHẦN — đọc thật, tải lên gốc chưa triển khai' },
+    { href: '/thanh-toan-vi', name: 'Thanh toán ví (MicroPay)', desc: 'Cứu giao dịch/hoàn tiền ví thật; thanh toán qua cổng ví gốc chưa triển khai SDK — ghi một phần đúng như gốc.', status: 'MỘT PHẦN — đọc thật, cổng ví gốc chưa triển khai' },
     { href: '/bao-cao', name: 'Báo cáo viện phí', desc: 'Báo cáo doanh thu, báo cáo tháng, phân tích dữ liệu viện phí.', status: 'DỮ LIỆU THẬT' },
   ];
 
@@ -136,13 +136,13 @@ export default async function DashboardPage({ searchParams }: PageProps) {
       ) : null}
 
       <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 [&_*]:min-w-0 [&_p]:break-words">
-        <AppCard title="Ca chờ khám (dữ liệu thật)" subtitle="Sett.API api/Patient/OutPatientRegistrationQuery — không cần JWT">
+        <AppCard title="Ca chờ khám (dữ liệu thật)" subtitle="Sett.API gốc — không cần JWT">
           {registrations ? <p className="text-3xl font-bold text-teal-700">{formatNumber(registrations.pagination?.records ?? registrations.list.length)}</p> : <ErrorState title="Không tải được" />}
         </AppCard>
-        <AppCard title="Cách dùng thuốc (tham chiếu)" subtitle="api/system/GetMediUsageList — dữ liệu thật (Sett dùng cách dùng thuốc khi tính phí thuốc)">
+        <AppCard title="Cách dùng thuốc (tham chiếu)" subtitle="Cách dùng thuốc — dữ liệu thật (Sett dùng cách dùng thuốc khi tính phí thuốc)">
           {drugs ? <p className="text-3xl font-bold text-teal-700">{formatNumber(drugs.length)}</p> : <ErrorState title="Không tải được" />}
         </AppCard>
-        <AppCard title="Dạng bào chế ↔ cách dùng" subtitle="api/system/GetDrugFormulationUsageList — dữ liệu thật">
+        <AppCard title="Dạng bào chế ↔ cách dùng" subtitle="Dạng bào chế — dữ liệu thật">
           {formulations ? <p className="text-3xl font-bold text-teal-700">{formatNumber(formulations.length)}</p> : <ErrorState title="Không tải được" />}
         </AppCard>
       </div>
@@ -170,17 +170,17 @@ export default async function DashboardPage({ searchParams }: PageProps) {
       </section>
 
       <section aria-label="Đăng ký chờ khám hôm nay" className="mb-6">
-        <AppCard title="Đăng ký chờ khám (dữ liệu thật qua Sett.API)" subtitle="Danh sách chờ khám từ proc usp_interface_OutPatientRegistrationQuery — không cần JWT. Xem đủ danh sách ở trang Đăng ký khám ngoại trú.">
+        <AppCard title="Đăng ký chờ khám (dữ liệu thật qua Sett.API)" subtitle="Sách chờ khám từ proc usp_interface_ — không cần JWT. đủ danh sách ở trang Đăng ký khám ngoại trú.">
           {registrations ? (
             <div className="overflow-x-auto">
               <AppTable
                 caption="Danh sách đăng ký chờ khám"
                 columns={[
-                  { key: 'mzh', header: 'Số khám bệnh (mzh)', render: (r) => r.mzh ?? '—' },
-                  { key: 'brxm', header: 'Họ tên (brxm)', render: (r) => r.brxm ?? '—' },
-                  { key: 'ksmc', header: 'Khoa (ksmc)', render: (r) => r.ksmc ?? '—' },
-                  { key: 'brxzmc', header: 'Đối tượng (brxzmc)', render: (r) => r.brxzmc ?? '—' },
-                  { key: 'ghsj', header: 'Giờ đăng ký (ghsj)', render: (r) => formatCellValue(r.ghsj, 'ghsj') },
+                  { key: 'mzh', header: 'Số khám bệnh', render: (r) => r.mzh ?? '—' },
+                  { key: 'brxm', header: 'Họ tên', render: (r) => r.brxm ?? '—' },
+                  { key: 'ksmc', header: 'Khoa', render: (r) => r.ksmc ?? '—' },
+                  { key: 'brxzmc', header: 'Đối tượng', render: (r) => r.brxzmc ?? '—' },
+                  { key: 'ghsj', header: 'Giờ đăng ký', render: (r) => formatCellValue(r.ghsj, 'ghsj') },
                 ]}
                 rows={registrations.list}
                 emptyTitle="Không có ca chờ khám"
@@ -194,7 +194,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
       </section>
 
       <section aria-label="Mô-đun viện phí" className="mb-6">
-        <AppCard title="Mô-đun viện phí" subtitle="Luồng chuẩn Resolute / Revenue Cycle: đăng ký → thu ngân → ghi sổ → quyết toán → bảo hiểm → báo cáo. Dữ liệu/ghi thật qua Sett.API parity (dot-154–158); DRG và ví ghi một phần đúng như gốc stub.">
+        <AppCard title="Mô-đun viện phí" subtitle="Luồng chuẩn: đăng ký → thu ngân → ghi sổ → quyết toán → bảo hiểm → báo cáo. Dữ liệu/ghi thật qua Sett.API; DRG và ví ghi một phần đúng như gốc chưa triển khai.">
           <ul className="divide-y divide-slate-100">
             {settModules.map((m) => (
               <li key={m.href} className="flex flex-wrap items-start justify-between gap-2 py-3">
@@ -212,7 +212,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
       </section>
 
       <section aria-label="Biểu đồ lượt khám" className="mb-6">
-        <AppCard title="Biểu đồ lượt khám" subtitle="Lượt khám ngoại trú + nhập viện theo tháng thật qua Sett.API parity — cùng dữ liệu trang Biểu đồ.">
+        <AppCard title="Biểu đồ lượt khám" subtitle="Lượt khám ngoại trú + nhập viện theo tháng thật qua Sett.API — cùng dữ liệu trang Biểu đồ.">
           <SettParityPanel sections={[
             { title: 'Lượt khám ngoại trú theo tháng', action: 'Highcharts_GetVisitNum', autoLoad: true,
               fields: [],
@@ -230,10 +230,10 @@ export default async function DashboardPage({ searchParams }: PageProps) {
       </section>
 
       <section aria-label="Trạng thái kết nối API" className="mb-6" data-testid="connection-status">
-        <AppCard title="Trạng thái kết nối API (probe trực tiếp khi tải trang)" subtitle="Endpoint nào trả 401 là chặn thật — không giấu, không bịa số.">
+        <AppCard title="Trạng thái kết nối API (kiểm tra trực tiếp khi tải trang)" subtitle="Endpoint nào trả 401 là chặn thật — không giấu, không bịa số.">
           <div className="overflow-x-auto">
           <AppTable
-            caption="Trạng thái kết nối các endpoint BaseAPI"
+            caption="Trạng thái kết nối các API BaseAPI"
             columns={[
               { key: 'name', header: 'Dữ liệu', render: (r) => r.name },
               { key: 'endpoint', header: 'Điểm cuối API', render: (r) => r.endpoint },
@@ -245,7 +245,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
               { key: 'detail', header: 'Chi tiết', render: (r) => r.detail },
             ]}
             rows={gated}
-            emptyTitle="Không có endpoint để probe"
+            emptyTitle="Không có API để kiểm tra"
           />
           </div>
         </AppCard>

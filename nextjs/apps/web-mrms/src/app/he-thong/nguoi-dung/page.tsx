@@ -23,7 +23,7 @@ export default async function Page() {
       <h1 className="text-2xl font-bold text-slate-900">Người dùng hệ thống</h1>
       <p className="mt-1 text-sm text-slate-600">
         Danh sách người dùng của tổ chức hiện tại — dữ liệu thật qua BaseAPI{' '}
-        <code>POST api/sysuser/GetSysUserPage</code>. Bấm Account hoặc “Xem chi tiết” để mở hồ sơ người dùng.
+        <code>Dữ liệu thật qua API</code>. Bấm Account hoặc “Xem chi tiết” để mở hồ sơ người dùng.
       </p>
       <p
         className="mt-2 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900"

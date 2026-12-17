@@ -10,7 +10,7 @@ export default async function Page() {
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <HerpGridView config={{
-        title: 'Khoản thu chi vật tư', description: 'Liên kết vật tư — hạng mục thu phí (sfxm) — đúng ProductSfxmController gốc.',
+        title: 'Khoản thu chi vật tư', description: 'Liên kết vật tư — hạng mục thu phí — đúng bản gốc.',
         action: 'SfxmRelList',
         searchFields: [{ name: 'sfdlCode', label: 'Mã đại loại thu phí' }, { name: 'productTypeId', label: 'Loại vật tư' }, { name: 'zt', label: 'Trạng thái', type: 'select', options: [{ value: '1', label: 'Đang dùng' }, { value: '0', label: 'Ngừng' }] }],
         submitAction: 'SfxmRelSubmit', entityKey: '',

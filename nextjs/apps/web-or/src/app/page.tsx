@@ -59,38 +59,38 @@ export default async function DashboardPage({ searchParams }: PageProps) {
   const gated: { name: string; endpoint: string; status: string; detail: string; unlock: string }[] = [
     {
       name: 'Tổ chức',
-      endpoint: 'POST api/organize/OrgList',
+      endpoint: 'Dữ liệu thật qua API',
       status: orgRes.status,
       detail: orgRes.status === 'rejected' ? String(orgRes.reason) : `${orgRes.value.length} tổ chức`,
-      unlock: 'Đã nối JWT dịch vụ His.NextJS qua AuthCenter (dot-160); nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.',
+      unlock: 'Đã nối JWT dịch vụ His.NextJS qua AuthCenter; nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.',
     },
     {
       name: 'Khoa / Phòng',
-      endpoint: 'POST api/organize/GetsysDepartList',
+      endpoint: 'Dữ liệu thật qua API',
       status: deptRes.status,
       detail: deptRes.status === 'rejected' ? String(deptRes.reason) : `${deptRes.value.length} khoa`,
-      unlock: 'Đã nối JWT dịch vụ His.NextJS qua AuthCenter (dot-160); nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.',
+      unlock: 'Đã nối JWT dịch vụ His.NextJS qua AuthCenter; nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.',
     },
     {
       name: 'Người dùng',
-      endpoint: 'POST api/sysuser/GetSysUserPage',
+      endpoint: 'Dữ liệu thật qua API',
       status: userRes.status,
       detail: userRes.status === 'rejected' ? String(userRes.reason) : `${userRes.value.total} người dùng`,
-      unlock: 'Đã nối JWT dịch vụ His.NextJS qua AuthCenter (dot-160); nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.',
+      unlock: 'Đã nối JWT dịch vụ His.NextJS qua AuthCenter; nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.',
     },
     {
       name: 'Menu theo vai trò',
-      endpoint: 'POST api/system/GetMenuList',
+      endpoint: 'Dữ liệu thật qua API',
       status: menuRes.status,
       detail: menuRes.status === 'rejected' ? String(menuRes.reason) : `${menuRes.value.length} node`,
-      unlock: 'Đã nối JWT dịch vụ His.NextJS qua AuthCenter (dot-160); nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.',
+      unlock: 'Đã nối JWT dịch vụ His.NextJS qua AuthCenter; nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.',
     },
     {
       name: 'Ứng dụng đã đăng ký',
-      endpoint: 'POST api/system/GetRegAppList',
+      endpoint: 'Dữ liệu thật qua API',
       status: appsRes.status,
       detail: appsRes.status === 'rejected' ? String(appsRes.reason) : `${appsRes.value.length} ứng dụng`,
-      unlock: 'Đã nối JWT dịch vụ His.NextJS qua AuthCenter (dot-160); nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.',
+      unlock: 'Đã nối JWT dịch vụ His.NextJS qua AuthCenter; nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.',
     },
   ];
   const blockedCount = gated.filter((g) => g.status === 'rejected').length;
@@ -114,14 +114,14 @@ export default async function DashboardPage({ searchParams }: PageProps) {
   const arrangeGrid = arrangeRes.status === 'fulfilled' ? normalizeGrid(arrangeRes.value) : null;
 
   const orModules: { href: string; name: string; desc: string; status: string }[] = [
-    { href: '/lich-mo', name: 'Đơn xin mổ / Lịch mổ', desc: 'Đơn xin mổ của bệnh nhân nội trú, danh sách chờ mổ theo khoa (bq) và phẫu thuật viên.', status: 'DỮ LIỆU THẬT + GHI THẬT' },
+    { href: '/lich-mo', name: 'Đơn xin mổ / Lịch mổ', desc: 'Đơn xin mổ của bệnh nhân nội trú, danh sách chờ mổ theo khoa và phẫu thuật viên.', status: 'DỮ LIỆU THẬT + GHI THẬT' },
     { href: '/sap-xep', name: 'Sắp xếp ca mổ', desc: 'Xếp phòng mổ, ekip, gây mê và giờ mổ cho từng đơn đã duyệt — theo dõi trạng thái ca mổ theo thời gian thực.', status: 'DỮ LIỆU THẬT + GHI THẬT' },
     { href: '/ca-mo', name: 'Quản lý ca mổ', desc: 'Danh mục phẫu thuật (tên, mã, phân loại) dùng cho đơn xin mổ và sắp xếp.', status: 'DỮ LIỆU THẬT + GHI THẬT' },
-    { href: '/ca-mo/dang-ky-sau-mo', name: 'Đăng ký sau mổ', desc: 'Ghi nhận sau mổ: đăng ký ca đã mổ, trạng thái đăng ký (djzt), hồ sơ sau mổ.', status: 'DỮ LIỆU THẬT + GHI THẬT' },
-    { href: '/gay-me', name: 'Gây mê', desc: 'Danh mục phương pháp gây mê (mzys) và bác sĩ gây mê cho ca mổ.', status: 'DỮ LIỆU THẬT + GHI THẬT' },
+    { href: '/ca-mo/dang-ky-sau-mo', name: 'Đăng ký sau mổ', desc: 'Nhận sau mổ: đăng ký ca đã mổ, trạng thái đăng ký, hồ sơ sau mổ.', status: 'DỮ LIỆU THẬT + GHI THẬT' },
+    { href: '/gay-me', name: 'Gây mê', desc: 'Mục phương pháp gây mê và bác sĩ gây mê cho ca mổ.', status: 'DỮ LIỆU THẬT + GHI THẬT' },
     { href: '/phong-mo', name: 'Phòng mổ', desc: 'Danh mục phòng mổ, trạng thái sử dụng phòng theo ca.', status: 'DỮ LIỆU THẬT + GHI THẬT' },
-    { href: '/nhan-vien', name: 'Nhân viên phòng mổ', desc: 'Nhân viên theo chức vụ + nhân viên khung nổi (BaseData/GetFloatStaffList) thật qua OR.API.', status: 'Dữ liệu thật (chỉ đọc)' },
-    { href: '/bao-cao', name: 'Báo cáo đăng ký / Thông báo mổ', desc: 'Báo cáo qua Report Server: danh sách đăng ký mổ, thông báo mổ theo số nhập viện (zyh) và số đơn (applyno).', status: 'DỮ LIỆU THẬT (mẫu in gốc chưa cấu hình)' },
+    { href: '/nhan-vien', name: 'Nhân viên phòng mổ', desc: 'Nhân viên theo chức vụ + nhân viên khung nổi thật qua OR.API.', status: 'Dữ liệu thật (chỉ đọc)' },
+    { href: '/bao-cao', name: 'Báo cáo đăng ký / Thông báo mổ', desc: 'Báo cáo qua Report Server: danh sách đăng ký mổ, thông báo mổ theo số nhập viện và số đơn.', status: 'DỮ LIỆU THẬT (mẫu in gốc chưa cấu hình)' },
     { href: '/nguoi-dung', name: 'Người dùng', desc: 'Người dùng hệ thống, vai trò, thông tin cá nhân.', status: 'DỮ LIỆU THẬT' },
   ];
 
@@ -146,10 +146,10 @@ export default async function DashboardPage({ searchParams }: PageProps) {
       ) : null}
 
       <div className="mb-6 grid grid-cols-1 gap-4 lg:grid-cols-3">
-        <AppCard title="Cách dùng thuốc (tham chiếu)" subtitle="api/system/GetMediUsageList — dữ liệu thật, không phải số liệu mổ">
+        <AppCard title="Cách dùng thuốc (tham chiếu)" subtitle="Cách dùng thuốc — dữ liệu thật, không phải số liệu mổ">
           {drugs ? <p className="text-3xl font-bold text-teal-700">{formatNumber(drugs.length)}</p> : <ErrorState title="Không tải được" />}
         </AppCard>
-        <AppCard title="Dạng bào chế ↔ cách dùng" subtitle="api/system/GetDrugFormulationUsageList — dữ liệu thật">
+        <AppCard title="Dạng bào chế ↔ cách dùng" subtitle="Dạng bào chế — dữ liệu thật">
           {formulations ? <p className="text-3xl font-bold text-teal-700">{formatNumber(formulations.length)}</p> : <ErrorState title="Không tải được" />}
         </AppCard>
         <AppCard title="Thuốc đông y" subtitle="Cách dùng có yplx = 2 (dữ liệu thật)">
@@ -158,7 +158,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
       </div>
 
       <section aria-label="Mô-đun phòng mổ" className="mb-6">
-        <AppCard title="Mô-đun phòng mổ" subtitle="Luồng chuẩn: đơn xin mổ → sắp xếp (phòng, ekip, gây mê) → ca mổ → đăng ký sau mổ → báo cáo. Dữ liệu/ghi thật qua OR.API parity (dot-152).">
+        <AppCard title="Mô-đun phòng mổ" subtitle="Luồng chuẩn: đơn xin mổ → sắp xếp (phòng, ekip, gây mê) → ca mổ → đăng ký sau mổ → báo cáo. Dữ liệu/ghi thật qua OR.API.">
           <ul className="divide-y divide-slate-100">
             {orModules.map((m) => (
               <li key={m.href} className="flex flex-wrap items-start justify-between gap-2 py-3">
@@ -176,7 +176,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
       </section>
 
       <section aria-label="Bảng trạng thái ca mổ hôm nay" className="mb-6">
-        <AppCard title="Lịch mổ hôm nay (dữ liệu thật)" subtitle="Đăng ký mổ hôm nay (ORPatient/ORPatList) + lịch sắp xếp (OpArrangement/GetGridList) qua OR.API parity.">
+        <AppCard title="Lịch mổ hôm nay (dữ liệu thật)" subtitle="Đăng ký mổ hôm nay + lịch sắp xếp qua OR.API.">
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
               <p className="text-sm font-medium text-slate-700">Đăng ký mổ hôm nay</p>
@@ -221,9 +221,9 @@ export default async function DashboardPage({ searchParams }: PageProps) {
       </section>
 
       <section aria-label="Trạng thái kết nối API" className="mb-6" data-testid="connection-status">
-        <AppCard title="Trạng thái kết nối API (probe trực tiếp khi tải trang)" subtitle="Endpoint nào trả 401 là chặn thật — không giấu, không bịa số.">
+        <AppCard title="Trạng thái kết nối API (kiểm tra trực tiếp khi tải trang)" subtitle="Endpoint nào trả 401 là chặn thật — không giấu, không bịa số.">
           <AppTable
-            caption="Trạng thái kết nối các endpoint BaseAPI"
+            caption="Trạng thái kết nối các API BaseAPI"
             columns={[
               { key: 'name', header: 'Dữ liệu', render: (r) => r.name },
               { key: 'endpoint', header: 'Điểm cuối API', render: (r) => r.endpoint },
@@ -235,7 +235,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
               { key: 'detail', header: 'Chi tiết', render: (r) => r.detail },
             ]}
             rows={gated}
-            emptyTitle="Không có endpoint để probe"
+            emptyTitle="Không có API để kiểm tra"
           />
         </AppCard>
       </section>

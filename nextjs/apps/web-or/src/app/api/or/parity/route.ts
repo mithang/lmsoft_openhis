@@ -27,7 +27,7 @@ export async function POST(req: NextRequest) {
   }
   const { endpoint, params } = parsed.data;
   if (!findParityEndpoint(endpoint)) {
-    return NextResponse.json({ ok: false, error: 'Endpoint không thuộc danh sách parity' }, { status: 403 });
+    return NextResponse.json({ ok: false, error: 'Không thuộc danh sách' }, { status: 403 });
   }
   try {
     const data = await callParity(

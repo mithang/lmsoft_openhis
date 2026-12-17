@@ -15,7 +15,7 @@ export default async function Page() {
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Cơ sở dữ liệu BHYT</h1>
-      <BaseCrudClient config={{ title: "Cơ sở dữ liệu BHYT", description: "Cơ sở dữ liệu BHYT (SysGzybBaseInfo): danh mục BHYT + đối chiếu mã (SaveCodeConstrast). Dữ liệu thật qua BaseController (GzybBaseInfo) trên HOSP.API — đọc/ghi đúng action gốc.", listAction: 'GzybBaseInfo_CatalogueData', idField: 'Id', fields: [{ name: 'Code', label: 'Mã' }, { name: 'Name', label: 'Tên danh mục BHYT' }], note: "Chỉ đọc danh mục BHYT. Lưu đối chiếu mã (SaveCodeConstrast) là ghi đối chiếu BHYT — không mở ở portal mới, giữ chặn." }} />
+      <BaseCrudClient config={{ title: "Cơ sở dữ liệu BHYT", description: "Cơ sở dữ liệu BHYT: danh mục BHYT + đối chiếu mã. Dữ liệu thật qua API gốc trên HOSP.API — đọc/ghi đúng thao tác gốc.", listAction: 'GzybBaseInfo_CatalogueData', idField: 'Id', fields: [{ name: 'Code', label: 'Mã' }, { name: 'Name', label: 'Tên danh mục BHYT' }], note: "Chỉ đọc danh mục BHYT. Lưu đối chiếu mã là ghi đối chiếu BHYT — không mở ở portal mới, giữ chặn." }} />
     </Shell>
   );
 }

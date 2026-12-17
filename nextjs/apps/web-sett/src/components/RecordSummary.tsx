@@ -275,15 +275,15 @@ export function RecordSummary() {
                       <dd className="min-w-0 break-words text-slate-600">{summary.identity.name ?? '—'}</dd>
                     </div>
                     <div className="flex min-w-0 flex-wrap gap-1">
-                      <dt className="font-semibold text-slate-800">Số thẻ (kh):</dt>
+                      <dt className="font-semibold text-slate-800">Số thẻ:</dt>
                       <dd className="min-w-0 break-words text-slate-600">{summary.identity.kh ?? '—'}</dd>
                     </div>
                     <div className="flex min-w-0 flex-wrap gap-1">
-                      <dt className="font-semibold text-slate-800">Số khám bệnh (mzh):</dt>
+                      <dt className="font-semibold text-slate-800">Số khám bệnh:</dt>
                       <dd className="min-w-0 break-words text-slate-600">{summary.identity.mzh ?? '—'}</dd>
                     </div>
                     <div className="flex min-w-0 flex-wrap gap-1">
-                      <dt className="font-semibold text-slate-800">Số bệnh án (blh):</dt>
+                      <dt className="font-semibold text-slate-800">Số bệnh án:</dt>
                       <dd className="min-w-0 break-words text-slate-600">{summary.identity.blh ?? '—'}</dd>
                     </div>
                   </dl>
@@ -340,11 +340,11 @@ export function RecordSummary() {
                                 <dd className="min-w-0 break-words text-slate-600">{entry.queno ?? '—'}</dd>
                               </div>
                               <div className="flex min-w-0 flex-wrap gap-1">
-                                <dt className="font-semibold text-slate-800">Phí khám (ghf):</dt>
+                                <dt className="font-semibold text-slate-800">Phí khám:</dt>
                                 <dd className="min-w-0 break-words text-slate-600">{formatVND(entry.ghf)}</dd>
                               </div>
                               <div className="flex min-w-0 flex-wrap gap-1">
-                                <dt className="font-semibold text-slate-800">Phí chẩn đoán (zlf):</dt>
+                                <dt className="font-semibold text-slate-800">Phí chẩn đoán:</dt>
                                 <dd className="min-w-0 break-words text-slate-600">{formatVND(entry.zlf)}</dd>
                               </div>
                               <div className="flex min-w-0 flex-wrap gap-1">
@@ -388,35 +388,35 @@ export function RecordSummary() {
                     </header>
                     <dl className="mt-3 grid min-w-0 grid-cols-1 gap-2 text-sm sm:grid-cols-2">
                       <div className="flex min-w-0 flex-wrap gap-1">
-                        <dt className="font-semibold text-slate-800">Số nhập viện (zyh):</dt>
+                        <dt className="font-semibold text-slate-800">Số nhập viện:</dt>
                         <dd className="min-w-0 break-words text-slate-600">{summary.inHos.zyh ?? '—'}</dd>
                       </div>
                       <div className="flex min-w-0 flex-wrap gap-1">
-                        <dt className="font-semibold text-slate-800">Khu (bqmc):</dt>
+                        <dt className="font-semibold text-slate-800">Khu:</dt>
                         <dd className="min-w-0 break-words text-slate-600">{summary.inHos.bqmc ?? '—'}</dd>
                       </div>
                       <div className="flex min-w-0 flex-wrap gap-1">
-                        <dt className="font-semibold text-slate-800">Giường (cw):</dt>
+                        <dt className="font-semibold text-slate-800">Giường:</dt>
                         <dd className="min-w-0 break-words text-slate-600">{summary.inHos.cw ?? '—'}</dd>
                       </div>
                       <div className="flex min-w-0 flex-wrap gap-1">
-                        <dt className="font-semibold text-slate-800">Ngày nhập viện (ryrq):</dt>
+                        <dt className="font-semibold text-slate-800">Ngày nhập viện:</dt>
                         <dd className="min-w-0 break-words text-slate-600">{formatDateTimeVi(summary.inHos.ryrq)}</dd>
                       </div>
                       <div className="flex min-w-0 flex-wrap gap-1">
-                        <dt className="font-semibold text-slate-800">Ngày ra viện (cyrq):</dt>
+                        <dt className="font-semibold text-slate-800">Ngày ra viện:</dt>
                         <dd className="min-w-0 break-words text-slate-600">{formatDateTimeVi(summary.inHos.cyrq)}</dd>
                       </div>
                       <div className="flex min-w-0 flex-wrap gap-1">
-                        <dt className="font-semibold text-slate-800">Số ngày nằm viện (zyts):</dt>
+                        <dt className="font-semibold text-slate-800">Số ngày nằm viện:</dt>
                         <dd className="min-w-0 break-words text-slate-600">{summary.inHos.zyts === null ? '—' : formatCountVi(summary.inHos.zyts)}</dd>
                       </div>
                       <div className="flex min-w-0 flex-wrap gap-1">
-                        <dt className="font-semibold text-slate-800">Đối tượng (brxzmc):</dt>
+                        <dt className="font-semibold text-slate-800">Đối tượng:</dt>
                         <dd className="min-w-0 break-words text-slate-600">{summary.inHos.brxzmc ?? '—'}</dd>
                       </div>
                       <div className="flex min-w-0 flex-wrap gap-1">
-                        <dt className="font-semibold text-slate-800">Trạng thái (zybz):</dt>
+                        <dt className="font-semibold text-slate-800">Trạng thái:</dt>
                         <dd className="min-w-0 break-words text-slate-600">{zybzLabel(summary.inHos.zybz)}</dd>
                       </div>
                     </dl>

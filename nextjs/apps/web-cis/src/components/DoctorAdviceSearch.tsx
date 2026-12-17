@@ -100,13 +100,13 @@ export function DoctorAdviceSearch({ initialZyh, initialYzlx }: { initialZyh?: s
         className="flex flex-wrap items-end gap-3 rounded-lg border border-slate-200 bg-white p-4"
       >
         <label className="min-w-0 flex-1 basis-48">
-          <span className="mb-1 block text-sm font-medium text-slate-700">Số nhập viện (zyh)</span>
+          <span className="mb-1 block text-sm font-medium text-slate-700">Số nhập viện</span>
           <input
             value={zyh}
             onChange={(e) => setZyh(e.target.value)}
             placeholder="Ví dụ: 01000"
             className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
-            aria-label="Số nhập viện (zyh)"
+            aria-label="Số nhập viện"
             data-testid="doctor-advice-zyh"
           />
         </label>
@@ -227,10 +227,10 @@ export function DoctorAdviceSearch({ initialZyh, initialYzlx }: { initialZyh?: s
       )}
 
       <div className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
-        <p className="font-medium">Giới hạn dữ liệu thật (demo)</p>
+        <p className="font-medium">Giới hạn dữ liệu thật</p>
         <ul className="mt-1 list-disc space-y-1 pl-5">
           <li>4 y lệnh dài hạn demo đều đã ở trạng thái Dừng.</li>
-          <li>Tab Tạm thời / Hôm nay / Đã thực hiện hiện rỗng thật trên dữ liệu demo (zy_lsyz = 0 dòng; 4 y lệnh demo đều từ 10/2024).</li>
+          <li>Tạm thời Hôm nay Đã thực hiện hiện rỗng thật trên dữ liệu demo (= 0 dòng; 4 y lệnh demo đều từ 10/2024).</li>
           <li>Y lệnh xét nghiệm / kiểm tra (yzlx 6/7) bị service lọc bỏ cứng — không hiện ở trang này.</li>
           <li>Tên thuốc / chỉ định giữ nguyên văn tiếng Trung (chưa dịch).</li>
           <li>Trang chỉ đọc — không có nút kê / sửa / dừng y lệnh.</li>

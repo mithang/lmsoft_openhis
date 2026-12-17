@@ -53,9 +53,9 @@ export function PrintDataView() {
           setApplied({ zyh: zyh.trim(), isSign: isSign.trim(), hljb: hljb.trim() });
         }}
       >
-        <Field label="Số nhập viện (zyh)" value={zyh} onChange={setZyh} />
+        <Field label="Số nhập viện" value={zyh} onChange={setZyh} />
         <Field label="Ký y lệnh (isSign, để trống = tất cả)" value={isSign} onChange={setIsSign} />
-        <Field label="Cấp điều dưỡng (hljb)" value={hljb} onChange={setHljb} />
+        <Field label="Cấp điều dưỡng" value={hljb} onChange={setHljb} />
         <button type="submit" className={btnCls} disabled={!zyh.trim()}>Tải dữ liệu in</button>
       </form>
 

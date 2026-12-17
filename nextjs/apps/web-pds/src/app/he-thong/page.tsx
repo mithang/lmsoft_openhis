@@ -31,7 +31,7 @@ export default async function SystemPage() {
       </p>
       <p className="mt-1 text-sm text-slate-600">
         Danh bạ người dùng dưới đây là dữ liệu thật qua BaseAPI{' '}
-        <code>POST api/sysuser/GetSysUserPage</code>. Bấm Account hoặc “Xem chi tiết” để mở hồ sơ người dùng.
+        <code>Dữ liệu thật qua API</code>. Bấm Account hoặc “Xem chi tiết” để mở hồ sơ người dùng.
         Các mục vai trò, phân quyền, nhân viên và tổ chức chưa có dữ liệu — chờ quyết.
       </p>
       <p

@@ -58,38 +58,38 @@ export default async function DashboardPage({ searchParams }: PageProps) {
   const gated: { name: string; endpoint: string; status: string; detail: string; unlock: string }[] = [
     {
       name: 'Tổ chức',
-      endpoint: 'POST api/organize/OrgList',
+      endpoint: 'Dữ liệu thật qua API',
       status: orgRes.status,
       detail: orgRes.status === 'rejected' ? String(orgRes.reason) : `${orgRes.value.length} tổ chức`,
-      unlock: 'Đã nối JWT dịch vụ His.NextJS qua AuthCenter (dot-160); nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.',
+      unlock: 'Đã nối JWT dịch vụ His.NextJS qua AuthCenter; nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.',
     },
     {
       name: 'Khoa / Phòng',
-      endpoint: 'POST api/organize/GetsysDepartList',
+      endpoint: 'Dữ liệu thật qua API',
       status: deptRes.status,
       detail: deptRes.status === 'rejected' ? String(deptRes.reason) : `${deptRes.value.length} khoa`,
-      unlock: 'Đã nối JWT dịch vụ His.NextJS qua AuthCenter (dot-160); nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.',
+      unlock: 'Đã nối JWT dịch vụ His.NextJS qua AuthCenter; nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.',
     },
     {
       name: 'Người dùng',
-      endpoint: 'POST api/sysuser/GetSysUserPage',
+      endpoint: 'Dữ liệu thật qua API',
       status: userRes.status,
       detail: userRes.status === 'rejected' ? String(userRes.reason) : `${userRes.value.total} người dùng`,
-      unlock: 'Đã nối JWT dịch vụ His.NextJS qua AuthCenter (dot-160); nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.',
+      unlock: 'Đã nối JWT dịch vụ His.NextJS qua AuthCenter; nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.',
     },
     {
       name: 'Menu theo vai trò',
-      endpoint: 'POST api/system/GetMenuList',
+      endpoint: 'Dữ liệu thật qua API',
       status: menuRes.status,
       detail: menuRes.status === 'rejected' ? String(menuRes.reason) : `${menuRes.value.length} node`,
-      unlock: 'Đã nối JWT dịch vụ His.NextJS qua AuthCenter (dot-160); nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.',
+      unlock: 'Đã nối JWT dịch vụ His.NextJS qua AuthCenter; nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.',
     },
     {
       name: 'Ứng dụng đã đăng ký',
-      endpoint: 'POST api/system/GetRegAppList',
+      endpoint: 'Dữ liệu thật qua API',
       status: appsRes.status,
       detail: appsRes.status === 'rejected' ? String(appsRes.reason) : `${appsRes.value.length} ứng dụng`,
-      unlock: 'Đã nối JWT dịch vụ His.NextJS qua AuthCenter (dot-160); nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.',
+      unlock: 'Đã nối JWT dịch vụ His.NextJS qua AuthCenter; nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.',
     },
   ];
   const blockedCount = gated.filter((g) => g.status === 'rejected').length;
@@ -132,7 +132,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
       ) : null}
 
       <div className="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-3">
-        <AppCard title="Cách dùng thuốc (tham chiếu)" subtitle="api/system/GetMediUsageList — dữ liệu thật, không phải số liệu kho">
+        <AppCard title="Cách dùng thuốc (tham chiếu)" subtitle="Cách dùng thuốc — dữ liệu thật, không phải số liệu kho">
           {drugs ? (
             <p className="text-2xl font-bold text-slate-900">{formatNumber(drugs.length)}</p>
           ) : (
@@ -142,16 +142,16 @@ export default async function DashboardPage({ searchParams }: PageProps) {
         </AppCard>
         <AppCard title="Mô-đun kho" subtitle="Luồng mua → nhập → xuất → tồn → kiểm kê → báo cáo">
           <p className="text-2xl font-bold text-slate-900">{herpModules.length}</p>
-          <p className="mt-1 text-xs text-slate-500">mô-đun nghiệp vụ — dữ liệu thật qua Herp.API (dot-146)</p>
+          <p className="mt-1 text-xs text-slate-500">Mô-đun nghiệp vụ — dữ liệu thật qua Herp.API</p>
         </AppCard>
-        <AppCard title="Trạng thái kết nối" subtitle="Probe live 4 endpoint cần JWT">
+        <AppCard title="Trạng thái kết nối" subtitle="Live 4 API cần JWT">
           <p className="text-2xl font-bold text-slate-900">{blockedCount}/5 chặn</p>
-          <p className="mt-1 text-xs text-slate-500">Probe live 4 endpoint BaseAPI cần JWT</p>
+          <p className="mt-1 text-xs text-slate-500">Live 4 API BaseAPI cần JWT</p>
         </AppCard>
       </div>
 
       <section aria-label="Mô-đun kho" className="mb-6">
-        <AppCard title="Mô-đun kho" subtitle="Luồng chuẩn SCM: mua hàng → nhập kho → xuất kho / cấp phát → tồn kho → kiểm kê → điều chuyển → báo cáo. Dữ liệu thật qua Herp.API bọc logic gốc (dot-146) — bấm vào từng mô-đun để làm việc.">
+        <AppCard title="Mô-đun kho" subtitle="Luồng chuẩn SCM: mua hàng → nhập kho → xuất kho cấp phát → tồn kho → kiểm kê → điều chuyển → báo cáo. Dữ liệu thật qua Herp.API bọc logic gốc — bấm vào từng mô-đun để làm việc.">
           <ul className="grid gap-3 md:grid-cols-2">
             {herpModules.map((m) => (
               <li key={m.href} className="rounded-md border border-slate-200 p-3">
@@ -168,7 +168,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
         <HerpGridView
           config={{
             title: 'Việc chờ xử lý',
-            description: 'Số việc chờ xử lý theo kho — đúng HomeController.GetPendingCount gốc qua Herp.API.',
+            description: 'Số việc chờ xử lý theo kho — đúng bản gốc qua Herp.API.',
             action: 'PendingCount',
             paged: false,
             headingLevel: 2,
@@ -178,7 +178,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
           <HerpGridView
             config={{
               title: 'Tồn kho',
-              description: 'Tồn kho thật theo kho/lô/hạn dùng — đúng StorageController.GetWarehouseStorage gốc.',
+              description: 'Tồn kho thật theo kho/lô/hạn dùng — đúng bản gốc.',
               action: 'WarehouseStorage',
               headingLevel: 2,
               searchFields: [{ name: 'keyWord', label: 'Từ khóa vật tư' }, { name: 'warehouseId', label: 'ID kho' }],
@@ -193,7 +193,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
           <>
             <form method="get" className="mb-3 flex flex-wrap gap-2" role="search">
               <label className="sr-only" htmlFor="q">Tìm cách dùng thuốc</label>
-              <input id="q" name="q" defaultValue={q} placeholder="Tìm theo tên / mã / mã tra nhanh (py)" className="min-h-[44px] flex-1 rounded-md border border-slate-300 px-3 text-base outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-600" />
+              <input id="q" name="q" defaultValue={q} placeholder="Tìm theo tên mã mã tra nhanh" className="min-h-[44px] flex-1 rounded-md border border-slate-300 px-3 text-base outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-600" />
               <button type="submit" className="min-h-[44px] rounded-md bg-teal-700 px-4 text-sm font-semibold text-white">Tìm</button>
             </form>
             <AppTable
@@ -201,7 +201,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
               columns={[
                 { key: 'yfmc', header: 'Cách dùng', render: (r) => r.yfmc ?? '—' },
                 { key: 'code', header: 'Mã', render: (r) => r.yfCode ?? '—' },
-                { key: 'py', header: 'Mã tra nhanh (py)', render: (r) => r.py ?? '—' },
+                { key: 'py', header: 'Mã tra nhanh', render: (r) => r.py ?? '—' },
               ]}
               rows={pageRows}
               emptyTitle="Không tìm thấy cách dùng thuốc"
@@ -210,12 +210,12 @@ export default async function DashboardPage({ searchParams }: PageProps) {
             <p className="mt-2 text-sm text-slate-600">Trang {page}/{totalPages} — {formatNumber(filtered?.length ?? 0)} mục.</p>
           </>
         ) : (
-          <ErrorState title="Chưa tải được cách dùng thuốc" description="Endpoint tham chiếu AllowAnonymous không trả về dữ liệu." />
+          <ErrorState title="Chưa tải được cách dùng thuốc" description="Tham chiếu không trả về dữ liệu." />
         )}
         <div className="mt-4">
-          <h3 className="font-semibold text-slate-900">Trạng thái các endpoint cần JWT</h3>
+          <h3 className="font-semibold text-slate-900">Trạng thái các API cần JWT</h3>
           <AppTable
-            caption="Kết quả probe endpoint"
+            caption="Kết quả kiểm tra API"
             columns={[
               { key: 'name', header: 'Dữ liệu', render: (r) => r.name },
               { key: 'endpoint', header: 'Điểm cuối API', render: (r) => r.endpoint },
@@ -223,7 +223,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
               { key: 'detail', header: 'Chi tiết', render: (r) => r.detail },
             ]}
             rows={gated.map((g) => ({ ...g, status: g.status === 'fulfilled' ? 'Kết nối được' : 'Chưa kết nối được qua BFF' }))}
-            emptyTitle="Không có kết quả probe"
+            emptyTitle="Không có kết quả kiểm tra"
           />
         </div>
       </section>

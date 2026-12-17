@@ -110,15 +110,15 @@ export function OutpRegSearch() {
               <table className="min-w-full divide-y divide-slate-200">
                 <thead className="bg-slate-50">
                   <tr>
-                    <th className={thCls}>Số khám (mzh)</th>
+                    <th className={thCls}>Số khám</th>
                     <th className={thCls}>Bệnh nhân</th>
-                    <th className={thCls}>Khoa (ks)</th>
-                    <th className={thCls}>Bác sĩ (ys)</th>
-                    <th className={thCls}>Ngày đăng ký (ghrq)</th>
-                    <th className={thCls}>Trạng thái (ghzt)</th>
+                    <th className={thCls}>Khoa</th>
+                    <th className={thCls}>Bác sĩ</th>
+                    <th className={thCls}>Ngày đăng ký</th>
+                    <th className={thCls}>Trạng thái</th>
                     <th className={thCls}>Phí ghf / zlf / ckf / gbf</th>
                     <th className={thCls}>Tổng phí</th>
-                    <th className={thCls}>Loại BN (brxz)</th>
+                    <th className={thCls}>Loại BN</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 bg-white">

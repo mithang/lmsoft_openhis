@@ -10,7 +10,7 @@ export default async function Page() {
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <HerpGridView config={{
-        title: 'Lãi / lỗ kho', description: 'Nguyên nhân lãi/lỗ (syyy), truy vấn và nộp lãi/lỗ — đúng ProfitAndLossController gốc.',
+        title: 'Lãi / lỗ kho', description: 'Nguyên nhân lãi/lỗ, truy vấn và nộp lãi/lỗ — đúng bản gốc.',
         action: 'LossProfitList',
         searchFields: [{ name: 'warehouseId', label: 'ID kho' }, { name: 'kssj', label: 'Từ ngày', type: 'date' }, { name: 'jssj', label: 'Đến ngày', type: 'date' }],
         toolbarActions: [{ label: 'Sinh số phiếu lãi/lỗ', action: 'GenerateLossDjh' }],

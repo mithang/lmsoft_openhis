@@ -24,7 +24,7 @@ export async function POST(req: NextRequest) {
   }
   const action = typeof body.action === 'string' ? body.action : '';
   if (!(SETT_PARITY_ACTIONS as readonly string[]).includes(action)) {
-    return NextResponse.json({ ok: false, error: 'Action ngoài allowlist parity' }, { status: 403 });
+    return NextResponse.json({ ok: false, error: 'Ngoài danh sách cho phép' }, { status: 403 });
   }
   const params =
     body.params && typeof body.params === 'object' && !Array.isArray(body.params)

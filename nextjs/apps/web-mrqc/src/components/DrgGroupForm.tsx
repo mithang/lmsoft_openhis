@@ -158,14 +158,14 @@ export function DrgGroupForm() {
           }}
         >
           <label className="block">
-            <span className="text-sm font-medium text-slate-700">Số hồ sơ (zyh)</span>
+            <span className="text-sm font-medium text-slate-700">Số hồ sơ</span>
             <input
               className="mt-1 block w-48 rounded-md border border-slate-300 px-3 py-2 text-sm"
               value={zyh}
               onChange={(e) => setZyh(e.target.value)}
               placeholder="01000"
               inputMode="text"
-              aria-label="Số hồ sơ (zyh)"
+              aria-label="Số hồ sơ"
             />
           </label>
           <button

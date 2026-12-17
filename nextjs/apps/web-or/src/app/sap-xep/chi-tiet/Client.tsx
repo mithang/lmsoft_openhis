@@ -9,13 +9,13 @@ export function SapXepChiTietClient() {
       <h1 className="text-2xl font-bold text-slate-900">Chi tiết sắp xếp</h1>
       <p className="mt-1 text-sm text-slate-600">Chi tiết lịch xếp và đơn gốc theo Id đơn — thật qua OR.API.</p>
       <LookupPanel title="Lịch xếp theo đơn" endpoint="/api/OpArrangement/GetArrangeObjByApplyId"
-        fields={[{name:'ApplyId',label:'Id đơn (ApplyId)',required:true}]}
+        fields={[{name:'ApplyId',label:'Id đơn',required:true}]}
         buildParams={(v) => ({ ApplyId: v.ApplyId })} />
       <LookupPanel title="Đơn gốc theo khóa" endpoint="/api/OpArrangement/GetApplyInfoByKey"
         fields={[{name:'keyValue',label:'Id đơn',required:true}]}
         buildParams={(v) => ({ keyValue: v.keyValue })} />
       <LookupPanel title="Mã lịch theo đơn" endpoint="/api/OpArrangement/getArrangeIdByApplyId"
-        fields={[{name:'ApplyId',label:'Id đơn (ApplyId)',required:true}]}
+        fields={[{name:'ApplyId',label:'Id đơn',required:true}]}
         buildParams={(v) => ({ ApplyId: v.ApplyId })} />
     </>
   );

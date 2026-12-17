@@ -207,7 +207,7 @@ export function CashierDesk() {
           <BlockedPanel
             kind="BLOCKED-NO-API"
             title="Chưa tải được bàn thu ngân"
-            endpoint="Sett.API 7002 — OutPatientRegistrationQuery + OutpatRegRecord + BookingESB Y028"
+            endpoint="Sett.API 7002 — BookingESB Y028"
             unlock="Kiểm tra Sett.API 7002 đang chạy; nếu DB Sett trống thì bàn rỗng là kết quả đúng."
           >
             <p className="mt-2 text-sm text-slate-600">{error}</p>

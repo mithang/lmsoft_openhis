@@ -17,9 +17,9 @@ export async function GET(req: NextRequest) {
     {
       ok: false,
       kind: 'BLOCKED-NO-API',
-      error: 'Chưa có đường API — chờ thêm endpoint hoặc giữ ở bản .NET (BLOCKED-NO-API)',
-      detail: 'Organize/GetTreeGridJson đọc ISysOrganizeRepository của Base HOSP .NET 5233, không có endpoint API cho BFF. Deferred K10-03: lưới tổ chức bản .NET 0 dòng, chờ quyết BA/PM.',
-      unlock: 'Dữ liệu nằm trong DB qua repository của Base HOSP .NET 5233, không có endpoint API cho BFF. Cần thêm endpoint hoặc giữ trang này ở bản .NET.',
+      error: 'Chưa có đường API — chờ thêm API hoặc giữ ở bản .NET',
+      detail: 'Đọc của Base HOSP .NET 5233, không có API cho BFF. K10-03: lưới tổ chức bản .NET 0 dòng, chờ quyết BA/PM.',
+      unlock: 'Dữ liệu nằm trong DB qua kho dữ liệu của Base HOSP .NET 5233, không có API cho BFF. Cần thêm API hoặc giữ trang này ở bản .NET.',
     },
     { status: 503 },
   );

@@ -79,7 +79,7 @@ export function RegistrationSearch() {
           <BlockedPanel
             kind="BLOCKED-NO-API"
             title="Chưa tải được dữ liệu"
-            endpoint="Sett.API 7002 — POST api/Patient/OutPatientRegistrationQuery"
+            endpoint="Sett.API 7002 — API gốc"
             unlock="Kiểm tra Sett.API 7002 đang chạy; nếu DB Sett trống thì danh sách chờ khám rỗng là kết quả đúng."
           >
             <p className="mt-2 text-sm text-slate-600">{error}</p>
@@ -92,15 +92,15 @@ export function RegistrationSearch() {
             <AppTable
               caption="Danh sách đăng ký chờ khám"
               columns={[
-                { key: 'mzh', header: 'Số khám bệnh (mzh)', render: (r) => r.mzh ?? '—' },
-                { key: 'brxm', header: 'Họ tên (brxm)', render: (r) => r.brxm ?? '—' },
-                { key: 'blh', header: 'Số bệnh án (blh)', render: (r) => r.blh ?? '—' },
-                { key: 'ksmc', header: 'Khoa (ksmc)', render: (r) => r.ksmc ?? '—' },
-                { key: 'ysxm', header: 'Bác sĩ (ysxm)', render: (r) => r.ysxm ?? '—' },
-                { key: 'ghsj', header: 'Giờ đăng ký (ghsj)', render: (r) => formatDateTimeVi(r.ghsj) },
-                { key: 'mjzbzValue', header: 'Loại khám (mjzbz)', render: (r) => r.mjzbzValue ?? '—' },
-                { key: 'brxzmc', header: 'Đối tượng (brxzmc)', render: (r) => r.brxzmc ?? '—' },
-                { key: 'queno', header: 'Số thứ tự (queno)', render: (r) => (r.queno ?? '—').toString() },
+                { key: 'mzh', header: 'Số khám bệnh', render: (r) => r.mzh ?? '—' },
+                { key: 'brxm', header: 'Họ tên', render: (r) => r.brxm ?? '—' },
+                { key: 'blh', header: 'Số bệnh án', render: (r) => r.blh ?? '—' },
+                { key: 'ksmc', header: 'Khoa', render: (r) => r.ksmc ?? '—' },
+                { key: 'ysxm', header: 'Bác sĩ', render: (r) => r.ysxm ?? '—' },
+                { key: 'ghsj', header: 'Giờ đăng ký', render: (r) => formatDateTimeVi(r.ghsj) },
+                { key: 'mjzbzValue', header: 'Loại khám', render: (r) => r.mjzbzValue ?? '—' },
+                { key: 'brxzmc', header: 'Đối tượng', render: (r) => r.brxzmc ?? '—' },
+                { key: 'queno', header: 'Số thứ tự', render: (r) => (r.queno ?? '—').toString() },
               ]}
               rows={rows}
               emptyTitle="Không có ca chờ khám khớp từ khóa"

@@ -119,24 +119,24 @@ export function InpatientInfoSearch({ initialZyh, initialXm }: { initialZyh?: st
         className="flex flex-wrap items-end gap-3 rounded-lg border border-slate-200 bg-white p-4"
       >
         <label className="min-w-0 flex-1 basis-48">
-          <span className="mb-1 block text-sm font-medium text-slate-700">Số nhập viện (zyh)</span>
+          <span className="mb-1 block text-sm font-medium text-slate-700">Số nhập viện</span>
           <input
             value={zyh}
             onChange={(e) => setZyh(e.target.value)}
             placeholder="Ví dụ: 01000"
             className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
-            aria-label="Số nhập viện (zyh)"
+            aria-label="Số nhập viện"
             data-testid="inpatient-search-zyh"
           />
         </label>
         <label className="min-w-0 flex-1 basis-48">
-          <span className="mb-1 block text-sm font-medium text-slate-700">Họ tên bệnh nhân (xm)</span>
+          <span className="mb-1 block text-sm font-medium text-slate-700">Họ tên bệnh nhân</span>
           <input
             value={xm}
             onChange={(e) => setXm(e.target.value)}
             placeholder="Ví dụ: A Binh"
             className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
-            aria-label="Họ tên bệnh nhân (xm)"
+            aria-label="Họ tên bệnh nhân"
             data-testid="inpatient-search-xm"
           />
         </label>
@@ -186,7 +186,7 @@ export function InpatientInfoSearch({ initialZyh, initialXm }: { initialZyh?: st
           </section>
         )}
         {!loading && !error && !searched && (
-          <p className="text-sm text-slate-600">Nhập số nhập viện (zyh) và họ tên (xm) rồi bấm Tra cứu.</p>
+          <p className="text-sm text-slate-600">Nhập số nhập viện và họ tên rồi bấm cứu.</p>
         )}
       </div>
     </div>

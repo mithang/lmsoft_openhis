@@ -62,50 +62,50 @@ export default async function DashboardPage({ searchParams }: PageProps) {
   const gated: { name: string; endpoint: string; status: string; detail: string; unlock: string }[] = [
     {
       name: 'Tổ chức',
-      endpoint: 'POST api/organize/OrgList',
+      endpoint: 'Dữ liệu thật qua API',
       status: orgRes.status,
       detail: orgRes.status === 'rejected' ? String(orgRes.reason) : `${orgRes.value.length} tổ chức`,
-      unlock: 'Đã nối JWT dịch vụ His.NextJS qua AuthCenter (dot-160); nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.',
+      unlock: 'Đã nối JWT dịch vụ His.NextJS qua AuthCenter; nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.',
     },
     {
       name: 'Khoa / Phòng',
-      endpoint: 'POST api/organize/GetsysDepartList',
+      endpoint: 'Dữ liệu thật qua API',
       status: deptRes.status,
       detail: deptRes.status === 'rejected' ? String(deptRes.reason) : `${deptRes.value.length} khoa`,
-      unlock: 'Đã nối JWT dịch vụ His.NextJS qua AuthCenter (dot-160); nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.',
+      unlock: 'Đã nối JWT dịch vụ His.NextJS qua AuthCenter; nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.',
     },
     {
       name: 'Người dùng',
-      endpoint: 'POST api/sysuser/GetSysUserPage',
+      endpoint: 'Dữ liệu thật qua API',
       status: userRes.status,
       detail: userRes.status === 'rejected' ? String(userRes.reason) : `${userRes.value.total} người dùng`,
-      unlock: 'Đã nối JWT dịch vụ His.NextJS qua AuthCenter (dot-160); nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.',
+      unlock: 'Đã nối JWT dịch vụ His.NextJS qua AuthCenter; nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.',
     },
     {
       name: 'Menu theo vai trò',
-      endpoint: 'POST api/system/GetMenuList',
+      endpoint: 'Dữ liệu thật qua API',
       status: menuRes.status,
       detail: menuRes.status === 'rejected' ? String(menuRes.reason) : `${menuRes.value.length} node`,
-      unlock: 'Đã nối JWT dịch vụ His.NextJS qua AuthCenter (dot-160); nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.',
+      unlock: 'Đã nối JWT dịch vụ His.NextJS qua AuthCenter; nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.',
     },
     {
       name: 'Ứng dụng đã đăng ký',
-      endpoint: 'POST api/system/GetRegAppList',
+      endpoint: 'Dữ liệu thật qua API',
       status: appsRes.status,
       detail: appsRes.status === 'rejected' ? String(appsRes.reason) : `${appsRes.value.length} ứng dụng`,
-      unlock: 'Đã nối JWT dịch vụ His.NextJS qua AuthCenter (dot-160); nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.',
+      unlock: 'Đã nối JWT dịch vụ His.NextJS qua AuthCenter; nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.',
     },
   ];
   const blockedCount = gated.filter((g) => g.status === 'rejected').length;
 
   const pdsModules: { href: string; name: string; desc: string; status: string }[] = [
     { href: '/nhap-kho', name: 'Nhập kho thuốc', desc: 'Phiếu nhập kho (crkdj/crkdjmx), nhập theo đơn mua, xác nhận nhập kho.', status: 'DỮ LIỆU THẬT + GHI THẬT' },
-    { href: '/mua-thuoc', name: 'Mua thuốc / Đặt hàng', desc: 'Kế hoạch mua (yyjhdh), đơn đặt hàng (ddbh), nhà cung cấp (gysCode), trạng thái đơn (ddzt).', status: 'DỮ LIỆU THẬT + GHI THẬT' },
-    { href: '/phat-thuoc-ngoai-tru', name: 'Phát thuốc ngoại trú', desc: 'Đơn thuốc chờ phát (cfh), danh sách phát thuốc và chi tiết đơn — đọc thật qua Sett.API OutpatientPharmacy (dot-163); ghi Updatefyzt chờ quyết token/F-API-01.', status: 'DỮ LIỆU THẬT (đọc)' },
-    { href: '/phat-thuoc-noi-tru', name: 'Phát thuốc nội trú', desc: 'Phát thuốc theo y lệnh nội trú (zyh), lĩnh thuốc khoa, trả thuốc.', status: 'DỮ LIỆU THẬT + GHI THẬT' },
-    { href: '/ton-kho', name: 'Tồn kho thuốc', desc: 'Tồn kho theo thuốc (ypCode) và dược (fybm), số lượng tồn (kcsl), lô/hạn dùng.', status: 'DỮ LIỆU THẬT' },
-    { href: '/kiem-ke', name: 'Kiểm kê kho', desc: 'Kiểm kê định kỳ (StockInventoryV3), đối chiếu tồn thực tế với sổ sách.', status: 'DỮ LIỆU THẬT + GHI THẬT' },
-    { href: '/duyet-gia', name: 'Duyệt điều chỉnh giá', desc: 'Yêu cầu điều chỉnh giá bán/lẻ (pfj/lsj), duyệt theo trạng thái (shzt).', status: 'DỮ LIỆU THẬT + GHI THẬT' },
+    { href: '/mua-thuoc', name: 'Mua thuốc / Đặt hàng', desc: 'Kế hoạch mua, đơn đặt hàng, nhà cung cấp, trạng thái đơn.', status: 'DỮ LIỆU THẬT + GHI THẬT' },
+    { href: '/phat-thuoc-ngoai-tru', name: 'Phát thuốc ngoại trú', desc: 'Đơn thuốc chờ phát, danh sách phát thuốc và chi tiết đơn — đọc thật qua Sett.API; ghi chờ quyết token/F-API-01.', status: 'DỮ LIỆU THẬT (đọc)' },
+    { href: '/phat-thuoc-noi-tru', name: 'Phát thuốc nội trú', desc: 'Phát thuốc theo y lệnh nội trú, lĩnh thuốc khoa, trả thuốc.', status: 'DỮ LIỆU THẬT + GHI THẬT' },
+    { href: '/ton-kho', name: 'Tồn kho thuốc', desc: 'Tồn kho theo thuốc và dược, số lượng tồn, lô/hạn dùng.', status: 'DỮ LIỆU THẬT' },
+    { href: '/kiem-ke', name: 'Kiểm kê kho', desc: 'Kiểm kê định kỳ, đối chiếu tồn thực tế với sổ sách.', status: 'DỮ LIỆU THẬT + GHI THẬT' },
+    { href: '/duyet-gia', name: 'Duyệt điều chỉnh giá', desc: 'Yêu cầu điều chỉnh giá bán/lẻ (pfj/lsj), duyệt theo trạng thái.', status: 'DỮ LIỆU THẬT + GHI THẬT' },
     { href: '/thuoc-qua-han', name: 'Thuốc quá hạn / sắp hết hạn', desc: 'Cảnh báo thuốc quá hạn và sắp hết hạn theo lô — alert cố định, không toast.', status: 'DỮ LIỆU THẬT' },
     { href: '/bao-cao', name: 'Báo cáo dược', desc: 'Báo cáo tồn kho, sử dụng thuốc theo khoa, doanh thu dược.', status: 'DỮ LIỆU THẬT' },
     { href: '/he-thong', name: 'Quản trị hệ thống', desc: 'Người dùng hệ thống, vai trò, thông tin cá nhân.', status: 'DỮ LIỆU THẬT (danh bạ người dùng)' },
@@ -132,10 +132,10 @@ export default async function DashboardPage({ searchParams }: PageProps) {
       ) : null}
 
       <div className="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-3 [&_*]:min-w-0 [&_p]:break-words">
-        <AppCard title="Cách dùng thuốc (tham chiếu)" subtitle="api/system/GetMediUsageList — dữ liệu thật (PDS dùng cách dùng thuốc khi phát thuốc ngoại trú)">
+        <AppCard title="Cách dùng thuốc (tham chiếu)" subtitle="Cách dùng thuốc — dữ liệu thật (PDS dùng cách dùng thuốc khi phát thuốc ngoại trú)">
           {drugs ? <p className="text-3xl font-bold text-teal-700">{formatNumber(drugs.length)}</p> : <ErrorState title="Không tải được" />}
         </AppCard>
-        <AppCard title="Dạng bào chế ↔ cách dùng" subtitle="api/system/GetDrugFormulationUsageList — dữ liệu thật">
+        <AppCard title="Dạng bào chế ↔ cách dùng" subtitle="Dạng bào chế — dữ liệu thật">
           {formulations ? <p className="text-3xl font-bold text-teal-700">{formatNumber(formulations.length)}</p> : <ErrorState title="Không tải được" />}
         </AppCard>
         <AppCard title="Thuốc đông y" subtitle="Cách dùng có yplx = 2 (dữ liệu thật)">
@@ -144,7 +144,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
       </div>
 
       <section aria-label="Mô-đun dược" className="mb-6">
-        <AppCard title="Mô-đun dược" subtitle="Luồng chuẩn Willow / PharmNet: nhập thuốc → tồn kho → phát thuốc → kiểm kê → giá bán → cảnh báo. Dữ liệu/ghi thật qua PDS.API parity (dot-150/151); phát thuốc ngoại trú đọc thật qua Sett.API OutpatientPharmacy (dot-163), ghi Updatefyzt chờ quyết token/F-API-01.">
+        <AppCard title="Mô-đun dược" subtitle="Luồng chuẩn Willow PharmNet: nhập thuốc → tồn kho → phát thuốc → kiểm kê → giá bán → cảnh báo. Dữ liệu/ghi thật qua PDS.API; phát thuốc ngoại trú đọc thật qua Sett.API, ghi chờ quyết token/F-API-01.">
           <ul className="divide-y divide-slate-100">
             {pdsModules.map((m) => (
               <li key={m.href} className="flex flex-wrap items-start justify-between gap-2 py-3">
@@ -162,7 +162,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
       </section>
 
       <section aria-label="Bảng cảnh báo thuốc và phát thuốc hôm nay" className="mb-6">
-        <AppCard title="Cảnh báo thuốc + phát thuốc hôm nay" subtitle="Pattern Epic Willow / Cerner PharmNet: cảnh báo hết hạn là alert cố định, không toast dismiss được; phát thuốc theo trạng thái Chờ phát → Đang phát → Đã phát.">
+        <AppCard title="Cảnh báo thuốc + phát thuốc hôm nay" subtitle="Mẫu chuẩn Epic Willow / Cerner PharmNet: cảnh báo hết hạn là cảnh báo cố định, không tự tắt được; phát thuốc theo trạng thái Chờ phát → Đang phát → Đã phát.">
           <ParityPanel config={{ 
             listEndpoint: '/api/DrugStockSearch/ExpiredDrugsQuery', paged: true,
             listParams: { gpyf: 0 },
@@ -180,7 +180,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
         ] }],
             searchPlaceholder: 'Mã/tên thuốc',
             emptyTitle: 'Không có thuốc quá hạn / sắp hết hạn ở kho đã chọn',
-            note: 'Thuốc quá hạn/sắp hết hạn theo lô thật (ExpiredDrugsQuery gốc) — cùng dữ liệu trang Thuốc quá hạn.',
+            note: 'Thuốc quá hạn/sắp hết hạn theo lô thật (gốc) — cùng dữ liệu trang Thuốc quá hạn.',
           }} />
           <p className="mt-3 text-sm">
             <Link prefetch={false} href="/thuoc-qua-han" className="font-semibold text-teal-700 hover:underline">
@@ -190,17 +190,17 @@ export default async function DashboardPage({ searchParams }: PageProps) {
           <BlockedPanel
             kind="BLOCKED-JWT"
             title="Hàng đợi phát thuốc ngoại trú: đọc thật, ghi chờ quyết"
-            endpoint="OutpatientPharmacy/WaitingDispenseMedicineQuery + GetfyMainInfoList — đọc thật ở trang Phát thuốc ngoại trú; Updatefyzt ghi chờ quyết token/F-API-01"
+            endpoint="+ — đọc thật ở trang Phát thuốc ngoại trú; ghi chờ quyết token/F-API-01"
             unlock="Mở trang Phát thuốc ngoại trú để xem hàng chờ thật; ghi trạng thái phát chờ user quyết token/F-API-01."
           />
         </AppCard>
       </section>
 
       <section aria-label="Trạng thái kết nối API" className="mb-6" data-testid="connection-status">
-        <AppCard title="Trạng thái kết nối API (probe trực tiếp khi tải trang)" subtitle="Endpoint nào trả 401 là chặn thật — không giấu, không bịa số.">
+        <AppCard title="Trạng thái kết nối API (kiểm tra trực tiếp khi tải trang)" subtitle="Endpoint nào trả 401 là chặn thật — không giấu, không bịa số.">
           <div className="overflow-x-auto">
           <AppTable
-            caption="Trạng thái kết nối các endpoint BaseAPI"
+            caption="Trạng thái kết nối các API BaseAPI"
             columns={[
               { key: 'name', header: 'Dữ liệu', render: (r) => r.name },
               { key: 'endpoint', header: 'Điểm cuối API', render: (r) => r.endpoint },
@@ -212,7 +212,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
               { key: 'detail', header: 'Chi tiết', render: (r) => r.detail },
             ]}
             rows={gated}
-            emptyTitle="Không có endpoint để probe"
+            emptyTitle="Không có API để kiểm tra"
           />
           </div>
         </AppCard>

@@ -46,11 +46,11 @@ export default async function OrgChoosePage() {
             <h2 className="text-base font-semibold text-slate-900">Cơ sở hiện tại</h2>
             <dl className="mt-2 text-sm">
               <div className="flex flex-wrap gap-1">
-                <dt className="font-semibold">Mã tổ chức (OrganizeId):</dt>
+                <dt className="font-semibold">Mã tổ chức:</dt>
                 <dd>{data.currentOrganizeId ?? '—'}</dd>
               </div>
               <div className="mt-1 flex flex-wrap gap-1">
-                <dt className="font-semibold">Mã tổ chức gốc (TopOrganizeId):</dt>
+                <dt className="font-semibold">Mã tổ chức gốc:</dt>
                 <dd>{data.topOrganizeId ?? '—'}</dd>
               </div>
               <div className="mt-1 flex flex-wrap gap-1">

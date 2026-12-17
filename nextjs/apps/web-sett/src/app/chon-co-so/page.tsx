@@ -25,7 +25,7 @@ export default async function OrgChoosePage() {
       <div className="mt-4 rounded-md border border-slate-200 bg-white p-4" data-testid="current-org">
         <dl className="text-sm">
           <div className="flex flex-wrap gap-1">
-            <dt className="font-semibold">Mã tổ chức (TopOrganizeId):</dt>
+            <dt className="font-semibold">Mã tổ chức:</dt>
             <dd className="min-w-0 break-all">{operator.topOrganizeId ?? '—'}</dd>
           </div>
           <div className="mt-1 flex flex-wrap gap-1">

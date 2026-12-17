@@ -19,7 +19,7 @@ export default async function Page() {
         <>
           Danh sách 3 phương thức trả tiền mặt (tiền mặt, thanh toán…) — dùng khi ghi nhận hình thức thanh
           toán bằng tiền mặt. Dữ liệu thật qua BaseAPI{' '}
-          <code>POST api/system/GetSysForCashPayList</code>.
+          <code>Dữ liệu thật qua API</code>.
         </>
       }
     >
@@ -37,7 +37,7 @@ export default async function Page() {
         rowKeyFields={['xjzffsbh']}
         source="BaseAPI POST api/system/GetSysForCashPayList qua BFF GET /api/danh-muc/tra-tien-mat."
       />
-      <BaseCrudClient config={{ title: "Quản trị mục từ điển (trả tiền mặt)", description: "Đọc/ghi thật qua BaseController (ItemsData) trên HOSP.API, đúng action gốc .NET Base. Phần đọc phía trên giữ nguyên.", listAction: 'ItemsData_GetGridJson', idField: 'Id', fields: [{ name: 'Name', label: 'Tên mục' , required: true}, { name: 'Code', label: 'Mã mục' , required: true}, { name: 'ItemId', label: 'Loại từ điển (Id)' }, { name: 'ParentId', label: 'Mục cha (Id)' }, { name: 'Description', label: 'Mô tả', type: 'textarea' }, { name: 'px', label: 'Thứ tự', type: 'number', step: '1' }, { name: 'zt', label: 'Trạng thái' }], formAction: 'ItemsData_GetFormJson', submitAction: 'ItemsData_SubmitForm' }} />
+      <BaseCrudClient config={{ title: "Quản trị mục từ điển (trả tiền mặt)", description: "Đọc/ghi thật qua API gốc trên HOSP.API, đúng thao tác gốc .NET Base. Phần đọc phía trên giữ nguyên.", listAction: 'ItemsData_GetGridJson', idField: 'Id', fields: [{ name: 'Name', label: 'Tên mục' , required: true}, { name: 'Code', label: 'Mã mục' , required: true}, { name: 'ItemId', label: 'Loại từ điển (Id)' }, { name: 'ParentId', label: 'Mục cha (Id)' }, { name: 'Description', label: 'Mô tả', type: 'textarea' }, { name: 'px', label: 'Thứ tự', type: 'number', step: '1' }, { name: 'zt', label: 'Trạng thái' }], formAction: 'ItemsData_GetFormJson', submitAction: 'ItemsData_SubmitForm' }} />
     </CatalogPageShell>
   );
 }

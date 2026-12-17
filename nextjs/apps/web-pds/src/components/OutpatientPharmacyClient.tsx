@@ -256,7 +256,7 @@ export function OutpatientPharmacyClient() {
             testId="fy-main-table"
             headers={['Số hóa đơn', 'Bệnh nhân', 'Số thẻ', 'Số đơn (cfh)', 'Thời gian thu', 'Tổng tiền', 'Khoa', 'Bác sĩ', 'Trạng thái phát', '']}
             rows={mainRows}
-            emptyText="Không có đơn thuốc nào khớp (dữ liệu thật từ Sett.API GetfyMainInfoList)."
+            emptyText="Không có đơn thuốc nào khớp."
             renderRow={(row, i) => (
               <tr key={i} className="border-t border-slate-100 hover:bg-teal-50">
                 <td className={td}>{pick(row, 'fph')}</td>
@@ -308,7 +308,7 @@ export function OutpatientPharmacyClient() {
                 testId="fy-detail-table"
                 headers={['Thuốc', 'Mã thuốc', 'Đơn vị', 'Đơn giá', 'Số lượng', 'Thành tiền', 'Liều dùng', 'Cách dùng']}
                 rows={detailRows}
-                emptyText="Đơn không có dòng thuốc nào (dữ liệu thật từ Sett.API GetfyDetailInfoList)."
+                emptyText="Đơn không có dòng thuốc nào."
                 renderRow={(row, i) => (
                   <tr key={i} className="border-t border-slate-100">
                     <td className={td}>{pick(row, 'ypmc')}</td>
@@ -416,7 +416,7 @@ export function OutpatientPharmacyClient() {
             testId="waiting-table"
             headers={['Số đơn (cfh)', 'Bệnh nhân', 'Số thẻ', 'Số khám (mzh)', 'Thời gian thu', 'Tổng tiền', 'Khoa', 'Bác sĩ', 'Nhà thuốc nhận', 'Trạng thái phát', '']}
             rows={waitRows}
-            emptyText="Hàng chờ trống — không có đơn đã quyết toán nào chưa phát (dữ liệu thật từ Sett.API WaitingDispenseMedicineQuery)."
+            emptyText="Hàng chờ trống — không có đơn đã quyết toán nào chưa phát."
             renderRow={(row, i) => (
               <tr key={i} className="border-t border-slate-100 hover:bg-teal-50">
                 <td className={td}>{pick(row, 'cfh')}</td>

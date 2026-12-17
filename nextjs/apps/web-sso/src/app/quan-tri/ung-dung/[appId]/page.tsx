@@ -46,7 +46,7 @@ export default async function AppDetailPage({ params }: { params: Promise<{ appI
       <h1 className="mt-2 text-2xl font-bold text-slate-900">Chi tiết ứng dụng đã đăng ký</h1>
       <p className="mt-1 text-sm text-slate-600">
         Thông tin đăng ký của 1 ứng dụng trong hệ thống SSO — dữ liệu thật qua WebAPI.Manage{' '}
-        <code>POST api/AppManage/ApplicationQuery</code>.
+        <code>Dữ liệu thật qua API</code>.
       </p>
       {loadError ? (
         <div className="mt-4" data-testid="app-detail-error">
@@ -60,7 +60,7 @@ export default async function AppDetailPage({ params }: { params: Promise<{ appI
           <h2 className="text-lg font-semibold text-slate-900">{app.appName || '(chưa đặt tên)'}</h2>
           <dl className="mt-3 grid grid-cols-1 gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
             <div>
-              <dt className="font-medium text-slate-600">AppId</dt>
+              <dt className="font-medium text-slate-600">bản gốc</dt>
               <dd className="break-all font-mono text-[13px] text-slate-900" data-testid="app-detail-appid">
                 {app.appId}
               </dd>
@@ -70,7 +70,7 @@ export default async function AppDetailPage({ params }: { params: Promise<{ appI
               <dd className="text-slate-900">{app.appName || '(chưa đặt tên)'}</dd>
             </div>
             <div>
-              <dt className="font-medium text-slate-600">Loại cấp quyền (AuthType)</dt>
+              <dt className="font-medium text-slate-600">Loại cấp quyền</dt>
               <dd className="text-slate-900">
                 {authTypeLabel(app.authType)}
                 {app.authType !== null ? ` (${app.authType})` : ''}
@@ -85,12 +85,12 @@ export default async function AppDetailPage({ params }: { params: Promise<{ appI
               <dd className="break-all text-slate-900">{app.host || '—'}</dd>
             </div>
             <div>
-              <dt className="font-medium text-slate-600">AuthId</dt>
+              <dt className="font-medium text-slate-600">bản gốc</dt>
               <dd className="break-all font-mono text-[13px] text-slate-900">{app.authId || '—'}</dd>
             </div>
           </dl>
           <p className="mt-4 text-sm text-slate-600">
-            Nguồn: WebAPI.Manage <code>POST api/AppManage/ApplicationQuery</code> qua BFF bằng
+            Nguồn: WebAPI.Manage <code>Dữ liệu thật qua API</code> qua BFF bằng
             app-token His.NextJS. Thêm/sửa/xóa ứng dụng và dòng friend là thao tác ghi — chưa mở,
             chờ quyết riêng.
           </p>

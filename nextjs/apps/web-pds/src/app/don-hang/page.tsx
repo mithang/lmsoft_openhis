@@ -10,7 +10,7 @@ export default async function Page() {
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Đơn hàng / Phiếu lĩnh</h1>
-      <p className="mt-1 text-sm text-slate-600">Phiếu lĩnh thuốc thật từ PDS.API (bọc ApplyBillController gốc). Chọn kho xuất để xem phiếu lĩnh chờ xử lý.</p>
+      <p className="mt-1 text-sm text-slate-600">Phiếu lĩnh thuốc thật từ PDS.API. Chọn kho xuất để xem phiếu lĩnh chờ xử lý.</p>
       <ParityPanel config={{ 
         listEndpoint: '/api/Bill/ApplyMainInfoSearch', paged: true,
         listParams: { ffzt: -1, startTime: '2020-01-01', endTime: '2030-01-01' },
@@ -27,7 +27,7 @@ export default async function Page() {
           { value: '00000021', label: 'Kho thuốc Y học cổ truyền' },
         ] }],
         emptyTitle: 'Chưa có phiếu lĩnh',
-        note: 'Chi tiết phiếu qua endpoint ApplyDetailSearch và xuất kho qua ApplyOutStockDetailSearch đã bọc; nút xuất kho thật chưa gắn vòng này.',
+        note: 'Tiết phiếu qua API và xuất kho qua bản gốc đã bọc; nút xuất kho thật chưa gắn vòng này.',
       }} />
     </Shell>
   );

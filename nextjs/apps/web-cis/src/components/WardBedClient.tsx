@@ -199,7 +199,7 @@ export function WardBedClient() {
       <h2 className="mt-8 text-lg font-semibold text-slate-900">Quan hệ khoa – khu bệnh</h2>
       <p className="mt-1 text-sm text-slate-600">
         {visibleRelations.length}/{relations.length} dòng (BaseAPI{' '}
-        <code>GetsysWardDeptRelation</code>). Endpoint chỉ nhận OrganizeId nên bảng liệt kê toàn bộ quan hệ của
+        API gốc). API gốc chỉ nhận mã tổ chức nên bảng liệt kê toàn bộ quan hệ của
         tổ chức hiện tại; lọc theo khu/từ khóa thực hiện tại trang này.
       </p>
       {visibleRelations.length === 0 ? (

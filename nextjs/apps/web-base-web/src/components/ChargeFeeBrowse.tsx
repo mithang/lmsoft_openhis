@@ -108,7 +108,7 @@ export function ChargeFeeBrowse() {
               columns={[
                 { key: 'dlCode', header: 'Mã nhóm', render: (r: CategoryRow) => fmt(r.dlCode) },
                 { key: 'dlmc', header: 'Tên nhóm', render: (r: CategoryRow) => fmt(r.dlmc) },
-                { key: 'py', header: 'Mã phiên âm (py)', render: (r: CategoryRow) => fmt(r.py) },
+                { key: 'py', header: 'Mã phiên âm', render: (r: CategoryRow) => fmt(r.py) },
                 {
                   key: 'mzzybz',
                   header: 'Ngoại trú / nội trú',

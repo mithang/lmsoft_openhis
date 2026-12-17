@@ -13,10 +13,10 @@ export default async function Page() {
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Cài đặt hệ thống</h1>
-      <p className="mt-1 text-sm text-slate-600">Cấu hình hệ thống MRMS (bảng Sys_Config, DB Newtouch_MRMS) qua MRMS.API — đọc và sửa giá trị thật.</p>
+      <p className="mt-1 text-sm text-slate-600">Cấu hình hệ thống MRMS qua MRMS.API — đọc và sửa giá trị thật.</p>
       <ParityGrid
         endpoint="/api/Default/SysConfigList"
-        note="Danh sách Sys_Config của tổ chức (zt='1', tối đa 100 dòng, sắp theo thứ tự/Mã) qua MRMS.API Default/SysConfigList."
+        note="Sách của tổ chức (zt='1', tối đa 100 dòng, sắp theo thứ tự/Mã) qua MRMS.API."
         filters={[{ name: 'keyword', label: 'Từ khóa (Mã/Tên cấu hình)' }]}
         columns={[
           { key: 'Code', label: 'Mã' }, { key: 'Name', label: 'Tên' },
@@ -29,7 +29,7 @@ export default async function Page() {
         title="Cập nhật giá trị cấu hình"
         endpoint="/api/Default/SysConfigSubmit"
         submitLabel="Lưu cấu hình"
-        note="Chỉ sửa Value của dòng cấu hình đã có (theo Mã, đúng tổ chức) qua MRMS.API Default/SysConfigSubmit; đảo ngược bằng cách ghi lại giá trị cũ. Mã không tồn tại sẽ báo lỗi rõ, không tạo dòng mới."
+        note="Chỉ sửa của dòng cấu hình đã có (theo Mã, đúng tổ chức) qua MRMS.API; đảo ngược bằng cách ghi lại giá trị cũ. Mã không tồn tại sẽ báo lỗi rõ, không tạo dòng mới."
         fields={[
           { name: 'code', label: 'Mã cấu hình (Code)' ,required:true},
           { name: 'value', label: 'Giá trị mới (Value)' ,required:true},

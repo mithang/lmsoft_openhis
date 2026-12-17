@@ -28,16 +28,16 @@ export default async function BlmbPage() {
         fields={[]}
         columns={[
           { key: 'Mbmc', label: 'Tên mẫu', field: 'Mbmc' },
-          { key: 'Mbbm', label: 'Mã mẫu (mbbm)', field: 'Mbbm' },
+          { key: 'Mbbm', label: 'Mã mẫu', field: 'Mbbm' },
           { key: 'Bllxmc', label: 'Loại bệnh án', field: 'Bllxmc' },
-          { key: 'Bllx', label: 'Mã loại (bllx)', field: 'Bllx' },
+          { key: 'Bllx', label: 'Mã loại', field: 'Bllx' },
         ]}
         details={[
           { key: 'Mbmc', label: 'Tên mẫu', field: 'Mbmc' },
-          { key: 'Mbbm', label: 'Mã mẫu (mbbm)', field: 'Mbbm' },
+          { key: 'Mbbm', label: 'Mã mẫu', field: 'Mbbm' },
           { key: 'Bllxmc', label: 'Loại bệnh án', field: 'Bllxmc' },
-          { key: 'Bllx', label: 'Mã loại (bllx)', field: 'Bllx' },
-          { key: 'BllxId', label: 'Id loại (BllxId)', field: 'BllxId' },
+          { key: 'Bllx', label: 'Mã loại', field: 'Bllx' },
+          { key: 'BllxId', label: 'Id loại', field: 'BllxId' },
           { key: 'Mblj', label: 'Đường dẫn mẫu (Mblj)', field: 'Mblj' },
           { key: 'Id', label: 'Id', field: 'Id' },
           { key: 'OrganizeId', label: 'Tổ chức', field: 'OrganizeId' },

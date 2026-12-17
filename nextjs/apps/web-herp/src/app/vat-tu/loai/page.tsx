@@ -10,7 +10,7 @@ export default async function Page() {
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <HerpGridView config={{
-        title: 'Loại vật tư', description: 'Cây loại vật tư — đúng ProductTypeController gốc.',
+        title: 'Loại vật tư', description: 'Cây loại vật tư — đúng bản gốc.',
         action: 'TypeList', paged: false,
         searchFields: [{ name: 'keyWord', label: 'Từ khóa' }],
         columns: [{ key: 'name', label: 'Tên loại' }, { key: 'parentId', label: 'Loại cha' }, { key: 'px', label: 'Thứ tự' }, { key: 'remark', label: 'Ghi chú' }, { key: 'zt', label: 'Trạng thái' }],

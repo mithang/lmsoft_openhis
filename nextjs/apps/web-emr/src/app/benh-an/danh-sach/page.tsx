@@ -11,7 +11,7 @@ export default async function DanhSachPage({ searchParams }: { searchParams: Pro
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Danh sách văn bản bệnh án</h1>
-      <p className="mt-1 text-sm text-slate-600">Các văn bản đã ghi trong bệnh án của bệnh nhân (MedicalCenterBlwsTree, chỉ nút văn bản thật).</p>
+      <p className="mt-1 text-sm text-slate-600">Các văn bản đã ghi trong bệnh án của bệnh nhân.</p>
       <TreeView initialZyh={zyh} docsOnly />
     </Shell>
   );

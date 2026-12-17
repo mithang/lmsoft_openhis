@@ -63,52 +63,52 @@ export default async function DashboardPage({ searchParams }: PageProps) {
   const gated: { name: string; endpoint: string; status: string; detail: string; unlock: string }[] = [
     {
       name: 'Tổ chức',
-      endpoint: 'POST api/organize/OrgList',
+      endpoint: 'Dữ liệu thật qua API',
       status: orgRes.status,
       detail: orgRes.status === 'rejected' ? String(orgRes.reason) : `${orgRes.value.length} tổ chức`,
-      unlock: 'Đã nối JWT dịch vụ His.NextJS qua AuthCenter (dot-160); nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.',
+      unlock: 'Đã nối JWT dịch vụ His.NextJS qua AuthCenter; nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.',
     },
     {
       name: 'Khoa / Phòng',
-      endpoint: 'POST api/organize/GetsysDepartList',
+      endpoint: 'Dữ liệu thật qua API',
       status: deptRes.status,
       detail: deptRes.status === 'rejected' ? String(deptRes.reason) : `${deptRes.value.length} khoa`,
-      unlock: 'Đã nối JWT dịch vụ His.NextJS qua AuthCenter (dot-160); nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.',
+      unlock: 'Đã nối JWT dịch vụ His.NextJS qua AuthCenter; nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.',
     },
     {
       name: 'Người dùng',
-      endpoint: 'POST api/sysuser/GetSysUserPage',
+      endpoint: 'Dữ liệu thật qua API',
       status: userRes.status,
       detail: userRes.status === 'rejected' ? String(userRes.reason) : `${userRes.value.total} người dùng`,
-      unlock: 'Đã nối JWT dịch vụ His.NextJS qua AuthCenter (dot-160); nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.',
+      unlock: 'Đã nối JWT dịch vụ His.NextJS qua AuthCenter; nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.',
     },
     {
       name: 'Menu theo vai trò',
-      endpoint: 'POST api/system/GetMenuList',
+      endpoint: 'Dữ liệu thật qua API',
       status: menuRes.status,
       detail: menuRes.status === 'rejected' ? String(menuRes.reason) : `${menuRes.value.length} node`,
-      unlock: 'Đã nối JWT dịch vụ His.NextJS qua AuthCenter (dot-160); nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.',
+      unlock: 'Đã nối JWT dịch vụ His.NextJS qua AuthCenter; nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.',
     },
     {
       name: 'Ứng dụng đã đăng ký',
-      endpoint: 'POST api/system/GetRegAppList',
+      endpoint: 'Dữ liệu thật qua API',
       status: appsRes.status,
       detail: appsRes.status === 'rejected' ? String(appsRes.reason) : `${appsRes.value.length} ứng dụng`,
-      unlock: 'Đã nối JWT dịch vụ His.NextJS qua AuthCenter (dot-160); nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.',
+      unlock: 'Đã nối JWT dịch vụ His.NextJS qua AuthCenter; nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.',
     },
   ];
   const blockedCount = gated.filter((g) => g.status === 'rejected').length;
 
   const cisModules: { href: string; name: string; desc: string; status: string }[] = [
-    { href: '/dang-ky-kham', name: 'Đăng ký khám', desc: 'Tra cứu đăng ký khám thật theo kh/mzh (OutpRegQuery #139, chỉ đọc); đặt lịch/đăng ký mới chờ ghi #1.', status: 'Dữ liệu thật (chỉ đọc)' },
-    { href: '/danh-sach-benh-nhan', name: 'Danh sách bệnh nhân', desc: 'Lượt khám thật qua workspace dot-148; danh sách chờ qua Sett.API (SelectNotYetTreateList) cần token riêng.', status: 'Dữ liệu thật' },
+    { href: '/dang-ky-kham', name: 'Đăng ký khám', desc: 'Cứu đăng ký khám thật theo kh/mzh; đặt lịch/đăng ký mới chờ ghi.', status: 'Dữ liệu thật (chỉ đọc)' },
+    { href: '/danh-sach-benh-nhan', name: 'Danh sách bệnh nhân', desc: 'Lượt khám thật qua khu làm việc; danh sách chờ qua Sett.API cần token riêng.', status: 'Dữ liệu thật' },
     { href: '/kham-benh', name: 'Khám bệnh', desc: 'Bệnh án ngoại trú 1 trang (jzId): chẩn đoán, chỉ định, đơn thuốc; lưu bệnh án ký qua Sett.API.', status: 'Dữ liệu thật' },
-    { href: '/don-thuoc', name: 'Đơn thuốc', desc: 'Đơn thuốc ngoại trú (cfh), kiểm tra dị ứng/liều trước khi kê.', status: 'Dữ liệu thật' },
-    { href: '/chi-dinh', name: 'Chỉ định / Y lệnh', desc: 'Y lệnh, chỉ định xét nghiệm/CĐHA (sqdh), phẫu thuật (ssmc).', status: 'Dữ liệu thật' },
-    { href: '/hang-doi', name: 'Hàng đợi / Gọi số', desc: 'Danh sách hàng đợi thật (dot-148); gọi số (CallNumber) qua Sett.API SignInState còn chờ F-API-01.', status: 'Danh sách thật · gọi số chờ F-API-01' },
+    { href: '/don-thuoc', name: 'Đơn thuốc', desc: 'Đơn thuốc ngoại trú, kiểm tra dị ứng/liều trước khi kê.', status: 'Dữ liệu thật' },
+    { href: '/chi-dinh', name: 'Chỉ định / Y lệnh', desc: 'Y lệnh, chỉ định xét nghiệm/CĐHA, phẫu thuật.', status: 'Dữ liệu thật' },
+    { href: '/hang-doi', name: 'Hàng đợi / Gọi số', desc: 'Sách hàng đợi thật; gọi số qua Sett.API còn chờ F-API-01.', status: 'Danh sách thật · gọi số chờ F-API-01' },
     { href: '/truyen-dich', name: 'Truyền dịch / Tiêm', desc: 'Truyền dịch ngoại trú, in nhãn chai; đồng bộ toa qua Sett.API.', status: 'Dữ liệu thật' },
-    { href: '/nhap-vien', name: 'Nhập viện / Vào khu', desc: 'Danh sách nội trú thật + ghi xếp giường/chuyển khu (dot-148/149); danh sách chờ nhập viện qua Sett.API còn chặn token.', status: 'Dữ liệu thật' },
-    { href: '/danh-sach-noi-tru', name: 'Danh sách nội trú', desc: 'Danh sách đi buồng thật (Sett.API InHosPatientQuery, dot-110); phí/trả thuốc/in ấn còn giới hạn thật trong trang.', status: 'Dữ liệu thật' },
+    { href: '/nhap-vien', name: 'Nhập viện / Vào khu', desc: 'Sách nội trú thật + ghi xếp giường/chuyển khu; danh sách chờ nhập viện qua Sett.API còn chặn token.', status: 'Dữ liệu thật' },
+    { href: '/danh-sach-noi-tru', name: 'Danh sách nội trú', desc: 'Sách đi buồng thật; phí/trả thuốc/in ấn còn giới hạn thật trong trang.', status: 'Dữ liệu thật' },
     { href: '/bao-cao', name: 'Báo cáo khám chữa bệnh', desc: 'Báo cáo khám ngoại trú/nội trú theo khoảng ngày.', status: 'Dữ liệu thật' },
   ];
 
@@ -133,10 +133,10 @@ export default async function DashboardPage({ searchParams }: PageProps) {
       ) : null}
 
       <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 [&_*]:min-w-0 [&_p]:break-words">
-        <AppCard title="Cách dùng thuốc (tham chiếu)" subtitle="api/system/GetMediUsageList — dữ liệu thật (CIS dùng cách dùng thuốc khi kê đơn ngoại trú)">
+        <AppCard title="Cách dùng thuốc (tham chiếu)" subtitle="Cách dùng thuốc — dữ liệu thật (CIS dùng cách dùng thuốc khi kê đơn ngoại trú)">
           {drugs ? <p className="text-3xl font-bold text-teal-700">{formatNumber(drugs.length)}</p> : <ErrorState title="Không tải được" />}
         </AppCard>
-        <AppCard title="Dạng bào chế ↔ cách dùng" subtitle="api/system/GetDrugFormulationUsageList — dữ liệu thật">
+        <AppCard title="Dạng bào chế ↔ cách dùng" subtitle="Dạng bào chế — dữ liệu thật">
           {formulations ? <p className="text-3xl font-bold text-teal-700">{formatNumber(formulations.length)}</p> : <ErrorState title="Không tải được" />}
         </AppCard>
         <AppCard title="Thuốc đông y" subtitle="Cách dùng có yplx = 2 (dữ liệu thật)">
@@ -145,7 +145,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
       </div>
 
       <section aria-label="Mô-đun khám chữa bệnh" className="mb-6">
-        <AppCard title="Mô-đun khám chữa bệnh" subtitle="Luồng chuẩn Ambulatory: đăng ký → khám → chỉ định → thuốc → viện phí → ra viện. Dữ liệu thật qua workspace dot-148/ghi dot-149 — bấm vào từng mô-đun để làm việc.">
+        <AppCard title="Mô-đun khám chữa bệnh" subtitle="Luồng chuẩn: đăng ký → khám → chỉ định → thuốc → viện phí → ra viện. Dữ liệu thật qua khu làm việc ghi — bấm vào từng mô-đun để làm việc.">
           <ul className="divide-y divide-slate-100">
             {cisModules.map((m) => (
               <li key={m.href} className="flex flex-wrap items-start justify-between gap-2 py-3">
@@ -175,17 +175,17 @@ export default async function DashboardPage({ searchParams }: PageProps) {
           <BlockedPanel
             kind="BLOCKED-JWT"
             title="Chưa tải được danh sách chờ khám qua Sett.API"
-            endpoint="Sett.API qua SiteSettAPIHelper — PatientList.SelectNotYetTreateList (cần token Sett.API)"
-            unlock="Cần token Sett.API: GetTokenFromApi (quyết F-API-01 localhost-trust đang chờ user) + Sett.API 7002 đang chạy."
+            endpoint="Sett.API qua AP — bản gốc (cần token Sett.API)"
+            unlock="Cần token Sett.API: (quyết F-API-01 localhost-trust đang chờ user) + Sett.API 7002 đang chạy."
           />
         </AppCard>
       </section>
 
       <section aria-label="Trạng thái kết nối API" className="mb-6" data-testid="connection-status">
-        <AppCard title="Trạng thái kết nối API (probe trực tiếp khi tải trang)" subtitle="Endpoint nào trả 401 là chặn thật — không giấu, không bịa số.">
+        <AppCard title="Trạng thái kết nối API (kiểm tra trực tiếp khi tải trang)" subtitle="Endpoint nào trả 401 là chặn thật — không giấu, không bịa số.">
           <div className="overflow-x-auto">
           <AppTable
-            caption="Trạng thái kết nối các endpoint BaseAPI"
+            caption="Trạng thái kết nối các API BaseAPI"
             columns={[
               { key: 'name', header: 'Dữ liệu', render: (r) => r.name },
               { key: 'endpoint', header: 'Điểm cuối API', render: (r) => r.endpoint },
@@ -197,7 +197,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
               { key: 'detail', header: 'Chi tiết', render: (r) => r.detail },
             ]}
             rows={gated}
-            emptyTitle="Không có endpoint để probe"
+            emptyTitle="Không có API để kiểm tra"
           />
           </div>
         </AppCard>

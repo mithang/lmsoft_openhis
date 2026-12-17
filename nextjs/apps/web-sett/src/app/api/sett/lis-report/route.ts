@@ -31,13 +31,13 @@ export async function GET(req: NextRequest) {
   };
   if (ywlx === '1' && !params.mzh && !params.kh) {
     return NextResponse.json(
-      { ok: false, error: 'Ngoại trú (ywlx=1) cần số khám bệnh (mzh) hoặc số thẻ (kh)' },
+      { ok: false, error: 'Ngoại trú cần số khám bệnh hoặc số thẻ' },
       { status: 400 },
     );
   }
   if (ywlx === '2' && !params.zyh && !params.kh) {
     return NextResponse.json(
-      { ok: false, error: 'Nội trú (ywlx=2) cần số nhập viện (zyh) hoặc số thẻ (kh)' },
+      { ok: false, error: 'Nội trú cần số nhập viện hoặc số thẻ' },
       { status: 400 },
     );
   }

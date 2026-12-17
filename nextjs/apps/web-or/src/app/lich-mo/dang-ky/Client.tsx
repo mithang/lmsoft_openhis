@@ -7,19 +7,19 @@ export function LichMoDangKyClient() {
   return (
     <>
       <h1 className="text-2xl font-bold text-slate-900">Đăng ký đơn mổ</h1>
-      <p className="mt-1 text-sm text-slate-600">Gửi đơn xin mổ thật (OpApply/SubmitForm1 gốc). Mã phẫu thuật/gây mê tra ở danh mục tương ứng.</p>
+      <p className="mt-1 text-sm text-slate-600">Gửi đơn xin mổ thật. Mã phẫu thuật/gây mê tra ở danh mục tương ứng.</p>
       <ActionForm title="Gửi đơn xin mổ" endpoint="/api/OpApply/SubmitForm1" submitLabel="Gửi đơn"
         confirmText="Gửi đơn xin mổ này vào dữ liệu thật?"
         fields={[
-          {name:'sq_zyh',label:'Số nhập viện (sq_zyh)',required:true},
-          {name:'ssdm',label:'Mã phẫu thuật (ssdm)',required:true},
-          {name:'ssmcn',label:'Tên phẫu thuật (ssmcn)',required:true},
+          {name:'sq_zyh',label:'Số nhập viện',required:true},
+          {name:'ssdm',label:'Mã phẫu thuật',required:true},
+          {name:'ssmcn',label:'Tên phẫu thuật',required:true},
           {name:'sssj',label:'Thời gian mổ dự kiến',type:'datetime-local',required:true},
-          {name:'ssbw',label:'Vị trí mổ (ssbw)'},
-          {name:'AnesCode',label:'Mã gây mê (AnesCode)'},
-          {name:'ysgh',label:'Mã bác sĩ mổ (ysgh)',required:true},
-          {name:'ysxm',label:'Tên bác sĩ mổ (ysxm)',required:true},
-          {name:'mzys',label:'Mã bác sĩ gây mê (mzys)'},
+          {name:'ssbw',label:'Vị trí mổ'},
+          {name:'AnesCode',label:'Mã gây mê'},
+          {name:'ysgh',label:'Mã bác sĩ mổ',required:true},
+          {name:'ysxm',label:'Tên bác sĩ mổ',required:true},
+          {name:'mzys',label:'Mã bác sĩ gây mê'},
           {name:'isgl',label:'Cách ly',type:'select',required:true,options:[
           {value:'',label:'Vui lòng chọn'},{value:'0',label:'Không'},{value:'1',label:'Có'}]},
           {name:'keyValue',label:'Số đơn khi sửa (để trống khi tạo mới)'},

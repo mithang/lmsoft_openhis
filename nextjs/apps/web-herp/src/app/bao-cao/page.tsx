@@ -12,10 +12,10 @@ export const dynamic = 'force-dynamic';
  * (đúng controller gốc tương ứng), hub chỉ link tới, không bịa số.
  */
 const REPORT_PAGES = [
-  { href: '/kho/thong-ke', name: 'Thống kê nhập–xuất–tồn (PSI)', desc: 'PSIStatistics gốc — thống kê nhập/xuất/tồn theo kho/kỳ, dữ liệu thật qua Herp.API.' },
-  { href: '/lai-lo', name: 'Lãi / lỗ kho', desc: 'ProfitAndLoss gốc — nguyên nhân lãi/lỗ, truy vấn và nộp lãi/lỗ, dữ liệu thật.' },
-  { href: '/kho/ton-kho', name: 'Tồn kho (WarehouseStorageQuery)', desc: 'StorageController.GetWarehouseStorage gốc — tồn theo kho/lô/hạn dùng, dữ liệu thật.' },
-  { href: '/kho/kiem-ke', name: 'Kiểm kê kho (StockInventory)', desc: 'StockInventory gốc — đợt kiểm kê và tồn kiểm kê thật.' },
+  { href: '/kho/thong-ke', name: 'Thống kê nhập–xuất–tồn (PSI)', desc: 'PS gốc — thống kê nhập/xuất/tồn theo kho/kỳ, dữ liệu thật qua Herp.API.' },
+  { href: '/lai-lo', name: 'Lãi / lỗ kho', desc: 'Gốc — nguyên nhân lãi/lỗ, truy vấn và nộp lãi/lỗ, dữ liệu thật.' },
+  { href: '/kho/ton-kho', name: 'Tồn kho', desc: 'Gốc — tồn theo kho/lô/hạn dùng, dữ liệu thật.' },
+  { href: '/kho/kiem-ke', name: 'Kiểm kê kho', desc: 'Gốc — đợt kiểm kê và tồn kiểm kê thật.' },
 ];
 
 export default async function BaoCaoPage() {
@@ -41,7 +41,7 @@ export default async function BaoCaoPage() {
       <BlockedPanel
         kind="HARD-BAN"
         title="Báo cáo SSRS (.rdl) chưa làm được ở bản gốc"
-        endpoint="ReportController.Index / PrintReport — 13 báo cáo .rdl gốc, không có bản .NET Core"
+        endpoint="Bản gốc — 13 mẫu báo cáo gốc, không có bản .NET"
         unlock="Không mở: cần làm lại báo cáo bằng công cụ báo cáo mới (hạng mục riêng, không giả dữ liệu). Số liệu thật xem ở 4 trang trên."
       />
     </Shell>

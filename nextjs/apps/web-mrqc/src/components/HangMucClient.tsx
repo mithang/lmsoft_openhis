@@ -142,7 +142,7 @@ export function HangMucClient() {
         </label>
         <label className="flex flex-col gap-1 text-sm font-medium text-slate-800">
           Hoặc nhập mã loại mẫu trực tiếp
-          <input value={blmbId} onChange={(e) => setBlmbId(e.target.value)} placeholder="BlmbId" className={inputCls} />
+          <input value={blmbId} onChange={(e) => setBlmbId(e.target.value)} placeholder="bản gốc" className={inputCls} />
         </label>
         <div>
           <AppButton type="submit" loading={loading}>

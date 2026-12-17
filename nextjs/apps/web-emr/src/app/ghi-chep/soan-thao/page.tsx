@@ -11,7 +11,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Soạn ghi chép lâm sàng</h1>
-      <p className="mt-1 text-sm text-slate-600">Editor web cơ bản thay DCSoft DCWriter: chọn bệnh nhân/mẫu, nạp HTML mẫu hoặc văn bản hiện có, sửa và lưu CreateRecord/SaveRecordContent.</p>
+      <p className="mt-1 text-sm text-slate-600">Web cơ bản thay DCSoft DCWriter: chọn bệnh nhân/mẫu, nạp HTML mẫu hoặc văn bản hiện có, sửa và lưu.</p>
       <EditorView initial={{ zyh: sp.zyh ?? '', blid: sp.blid ?? '', bllx: sp.bllx ?? '', blmc: sp.blmc ?? '', mbbh: sp.mbbh ?? '' }} />
     </Shell>
   );

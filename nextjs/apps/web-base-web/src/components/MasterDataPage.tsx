@@ -23,7 +23,6 @@ export function MasterDataPage({
   userCode,
   title,
   intro,
-  controller,
   kind,
   endpoint,
   unlock,
@@ -54,10 +53,10 @@ export function MasterDataPage({
           caption={gridCaption}
           columns={[
             { key: 'name', header: 'Dữ liệu', render: (r) => r.name },
-            { key: 'endpoint', header: 'Endpoint gốc', render: (r) => r.endpoint },
+            { key: 'endpoint', header: 'Nguồn dữ liệu gốc', render: (r) => r.endpoint },
             { key: 'status', header: 'Trạng thái', render: (r) => r.status },
           ]}
-          rows={[{ name: title, endpoint: `${controller}/GetGridJson`, status: 'Chưa kết nối được — chờ thêm endpoint (BLOCKED-NO-API)' }]}
+          rows={[{ name: title, endpoint: 'Danh sách gốc', status: 'Chưa kết nối được — chờ thêm API' }]}
           emptyTitle="Chưa có dữ liệu — danh sách gốc chưa tải được"
         />
       </div>
@@ -67,7 +66,7 @@ export function MasterDataPage({
         kind={kind}
         endpoint={endpoint}
         unlock={unlock}
-        hint={`Form thêm/sửa gốc (${controller}/Form) có đúng các trường trên; nút lưu ở portal mới chỉ hiện trạng thái chặn, không ghi giả.`}
+        hint="Biểu mẫu thêm/sửa gốc có đúng các trường trên; nút lưu ở portal mới chỉ hiện trạng thái chặn, không ghi giả."
       />
       {children}
     </Shell>

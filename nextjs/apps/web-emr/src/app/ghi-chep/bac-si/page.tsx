@@ -10,7 +10,7 @@ export default async function Page() {
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Bác sĩ / yếu tố ghi chép</h1>
-      <p className="mt-1 text-sm text-slate-600">Cây yếu tố + danh sách yếu tố/bác sĩ ghi chép thật (GetBlysTree/GetBlysGrid), thêm/sửa/xóa qua SubmitBlys/DeleteBlys.</p>
+      <p className="mt-1 text-sm text-slate-600">Cây yếu tố + danh sách yếu tố/bác sĩ ghi chép thật, thêm/sửa/xóa qua bản gốc.</p>
       <BlysView />
     </Shell>
   );

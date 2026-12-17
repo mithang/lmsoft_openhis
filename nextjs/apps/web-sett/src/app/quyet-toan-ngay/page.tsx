@@ -10,7 +10,7 @@ export default async function Page() {
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Quyết toán ngày</h1>
-      <p className="mt-1 text-sm text-slate-600">Quyết toán ngày ngoại trú/nội trú thật xt_daysettle (DaySettle gốc domain stub — ghi theo bảng gốc, hủy được).</p>
+      <p className="mt-1 text-sm text-slate-600">Quyết toán ngày ngoại trú/nội trú thật (gốc nghiệp vụ chưa triển khai — ghi theo bảng gốc, hủy được).</p>
       <SettParityPanel sections={[
         { title: 'Danh sách quyết toán ngày', action: 'DaySettle_GetDaySettListJson', autoLoad: true,
           fields: [{ name: 'mzzybz', label: 'Loại quyết toán', type: 'select', options: [

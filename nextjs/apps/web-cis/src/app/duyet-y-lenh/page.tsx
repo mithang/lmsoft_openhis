@@ -14,7 +14,7 @@ export default async function DuyetYLenhPage() {
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Duyệt y lệnh / Thử phản ứng</h1>
-      <p className="mt-1 text-sm text-slate-600">Duyệt y lệnh (submitOrderList), nhập kết quả thử phản ứng da (InputresultsSkintest), chuẩn bị thuốc (PrepareMedicineApply).</p>
+      <p className="mt-1 text-sm text-slate-600">Duyệt y lệnh, nhập kết quả thử phản ứng da, chuẩn bị thuốc.</p>
       <CisWorkspace slug="duyet-y-lenh" />
       <CisWriteForm slug="duyet-y-lenh" />
     </Shell>

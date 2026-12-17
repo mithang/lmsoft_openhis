@@ -44,7 +44,7 @@ export default async function PreviewPage({ searchParams }: { searchParams: Prom
         fields={[
           {
             name: 'zyh',
-            label: 'Số nhập viện (zyh)',
+            label: 'Số nhập viện',
             placeholder: 'vd. 01000',
           },
         ]}
@@ -59,9 +59,9 @@ export default async function PreviewPage({ searchParams }: { searchParams: Prom
           { key: 'Blmc', label: 'Tên văn bản', field: 'Blmc' },
           { key: 'Bllx', label: 'Loại mẫu (Bllx)', field: 'Bllx' },
           { key: 'IsRoot', label: 'Là gốc', field: 'IsRoot', map: { '1': 'Gốc', '0': 'Văn bản' } },
-          { key: 'Zyh', label: 'Số nhập viện (zyh)', field: 'Zyh' },
-          { key: 'BlId', label: 'Mã văn bản (BlId)', field: 'BlId' },
-          { key: 'MbId', label: 'Mã mẫu (MbId)', field: 'MbId' },
+          { key: 'Zyh', label: 'Số nhập viện', field: 'Zyh' },
+          { key: 'BlId', label: 'Mã văn bản', field: 'BlId' },
+          { key: 'MbId', label: 'Mã mẫu', field: 'MbId' },
           { key: 'Doccode', label: 'Mã người lập', field: 'Doccode' },
           { key: 'Docname', label: 'Người lập', field: 'Docname' },
           { key: 'Blrq', label: 'Ngày lập', field: 'Blrq' },

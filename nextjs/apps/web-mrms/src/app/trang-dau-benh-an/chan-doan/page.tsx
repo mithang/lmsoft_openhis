@@ -10,7 +10,7 @@ export default async function Page() {
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Chẩn đoán trang đầu</h1>
-      <p className="mt-1 text-sm text-slate-600">Danh sách chẩn đoán (MainRecord/GetZdGridList) và lưu chẩn đoán (SubmitZdList, guard quyết toán/tham số gốc).</p>
+      <p className="mt-1 text-sm text-slate-600">Sách chẩn đoán và lưu chẩn đoán.</p>
       <ParityGrid endpoint="/api/MainRecord/GetZdGridList" columns={[]} filters={[{"name": "bah", "label": "Số lưu trữ"}, {"name": "zyh", "label": "Số nhập viện"}]} note="" />
       <ParityWriteForm title="Lưu một chẩn đoán" endpoint="/api/MainRecord/SubmitZdList"
         submitLabel="Lưu chẩn đoán"

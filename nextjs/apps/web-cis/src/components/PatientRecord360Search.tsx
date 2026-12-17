@@ -233,35 +233,35 @@ export function PatientRecord360Search({
         className="flex flex-wrap items-end gap-3 rounded-lg border border-slate-200 bg-white p-4"
       >
         <label className="min-w-0 flex-1 basis-48">
-          <span className="mb-1 block text-sm font-medium text-slate-700">Số khám bệnh ngoại trú (mzh)</span>
+          <span className="mb-1 block text-sm font-medium text-slate-700">Số khám bệnh ngoại trú</span>
           <input
             value={mzh}
             onChange={(e) => setMzh(e.target.value)}
             placeholder="Ví dụ: 2410221410001"
             className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
-            aria-label="Số khám bệnh ngoại trú (mzh)"
+            aria-label="Số khám bệnh ngoại trú"
             data-testid="patient-360-mzh"
           />
         </label>
         <label className="min-w-0 flex-1 basis-48">
-          <span className="mb-1 block text-sm font-medium text-slate-700">Số nhập viện (zyh)</span>
+          <span className="mb-1 block text-sm font-medium text-slate-700">Số nhập viện</span>
           <input
             value={zyh}
             onChange={(e) => setZyh(e.target.value)}
             placeholder="Ví dụ: 01000"
             className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
-            aria-label="Số nhập viện (zyh)"
+            aria-label="Số nhập viện"
             data-testid="patient-360-zyh"
           />
         </label>
         <label className="min-w-0 flex-1 basis-48">
-          <span className="mb-1 block text-sm font-medium text-slate-700">Họ tên bệnh nhân (xm) — bắt buộc khi tra nội trú</span>
+          <span className="mb-1 block text-sm font-medium text-slate-700">Họ tên bệnh nhân — bắt buộc khi tra nội trú</span>
           <input
             value={xm}
             onChange={(e) => setXm(e.target.value)}
             placeholder="Ví dụ: A Binh"
             className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
-            aria-label="Họ tên bệnh nhân (xm)"
+            aria-label="Họ tên bệnh nhân"
             data-testid="patient-360-xm"
           />
         </label>
@@ -606,8 +606,8 @@ export function PatientRecord360Search({
           <section className="rounded-lg border border-slate-200 bg-white p-4">
             <h3 className="text-lg font-semibold text-slate-900">Xét nghiệm / chẩn đoán hình ảnh</h3>
             <p className="mt-1 text-sm text-slate-600">
-              Không có báo cáo xét nghiệm theo bệnh nhân: <code>PatientLisReport</code> trả 40004 (bảng
-              Lis_Report_MZ/ZY 0 dòng demo) và <code>PACSPatientReportV2</code> là stub trả danh sách rỗng. Tab này
+              Không có báo cáo xét nghiệm theo bệnh nhân: nguồn gốc trả lỗi (dữ liệu demo
+              trống) và nguồn PACS gốc chưa triển khai, trả danh sách rỗng. Tab này
               không hiện bảng kết quả giả — dùng trang tra cứu LIS/PACS đã có:
             </p>
             <ul className="mt-3 list-disc space-y-2 pl-5 text-sm">
@@ -632,7 +632,7 @@ export function PatientRecord360Search({
       )}
 
       <div className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
-        <p className="font-medium">Giới hạn dữ liệu thật (demo)</p>
+        <p className="font-medium">Giới hạn dữ liệu thật</p>
         <ul className="mt-1 list-disc space-y-1 pl-5">
           {PATIENT_360_LIMITS.map((l) => (
             <li key={l}>{l}</li>

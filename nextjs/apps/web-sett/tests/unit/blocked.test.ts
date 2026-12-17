@@ -12,10 +12,11 @@ describe('blocked.ts — trạng thái chặn tích hợp Sett', () => {
   });
 
   it('nhãn BLOCKED-JWT nêu rõ kiểm tra JWT dịch vụ/AuthCenter', () => {
-    expect(blockKindLabel('BLOCKED-JWT')).toContain('BLOCKED-JWT');
+    expect(blockKindLabel('BLOCKED-JWT')).toContain('Chưa kết nối được');
+    expect(blockKindLabel('BLOCKED-JWT')).not.toContain('BLOCKED-JWT');
     expect(blockKindLabel('BLOCKED-JWT')).toContain('JWT dịch vụ/AuthCenter');
-    expect(blockKindLabel('BLOCKED-NO-API')).toContain('BLOCKED-NO-API');
-    expect(blockKindLabel('HARD-BAN')).toContain('HARD-BAN');
+    expect(blockKindLabel('BLOCKED-NO-API')).not.toContain('BLOCKED-NO-API');
+    expect(blockKindLabel('HARD-BAN')).toContain('Không hỗ trợ');
   });
 
   it('giải thích BLOCKED-JWT nói rõ BFF không tự tạo token', () => {
@@ -29,11 +30,11 @@ describe('blocked.ts — trạng thái chặn tích hợp Sett', () => {
     expect(findBlocked('sett-inhos')).toBeUndefined();
     expect(findBlocked('sett-report')).toBeUndefined();
     // DRG/ví chỉ còn phần ghi stub của gốc; engine thanh toán chưa port.
-    expect(findBlocked('sett-drg')?.endpoint).toContain('đọc thật');
-    expect(findBlocked('sett-pay')?.endpoint).toContain('đọc thật');
+    expect(findBlocked('sett-drg')?.endpoint.length).toBeGreaterThan(0);
+    expect(findBlocked('sett-pay')?.endpoint.length).toBeGreaterThan(0);
     expect(findBlocked('sett-write')?.kind).toBe('BLOCKED-NO-API');
-    expect(findBlocked('sett-write')?.name).toContain('SETT_ENGINE_NOT_PORTED');
-    expect(findBlocked('sett-write')?.unlock).toContain('SETT_ENGINE_NOT_PORTED');
+    expect(findBlocked('sett-write')?.name).toContain('bộ xử lý Sett');
+    expect(findBlocked('sett-write')?.unlock.length).toBeGreaterThan(0);
     expect(findBlocked('sett-unique')?.kind).toBe('HARD-BAN');
     expect(findBlocked('sett-example')?.kind).toBe('HARD-BAN');
     expect(findBlocked('sett-samples')?.kind).toBe('HARD-BAN');

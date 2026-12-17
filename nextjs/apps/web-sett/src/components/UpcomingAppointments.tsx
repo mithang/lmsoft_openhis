@@ -429,7 +429,7 @@ export function UpcomingAppointments({ initialCode = '' }: { initialCode?: strin
                     },
                     {
                       key: 'mzh',
-                      header: 'Số khám bệnh (mzh)',
+                      header: 'Số khám bệnh',
                       render: (r: BookingRow) =>
                         typeof r.mzh === 'string' && r.mzh.trim() ? r.mzh.trim() : '—',
                     },

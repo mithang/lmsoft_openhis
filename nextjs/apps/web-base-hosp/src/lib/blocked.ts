@@ -59,43 +59,43 @@ const NO_API_UNLOCK =
 export const BLOCKED_INTEGRATIONS: BlockedIntegration[] = [
   {
     id: 'menu',
-    name: 'Menu theo vai trò (động, theo TopOrg)',
-    endpoint: 'ClientsData/GetClientsDataJson → GetMenuListByTopOrg + POST api/system/GetMenuList',
+    name: 'Menu theo vai trò',
+    endpoint: 'Dữ liệu gốc của cổng tương ứng',
     kind: 'BLOCKED-JWT',
     unlock: `Đã nối JWT dịch vụ His.NextJS qua AuthCenter (dot-160); nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*. Lưu ý: menu HOSP là menu ĐỘNG theo vai trò (khác menu TĨNH của Base Web); kể cả khi mở khóa, BFF vẫn cần BuildLoginStatusOpr để có OrganizeId + RoleIdList (menu query chạy trên Base DB, RoleIdList session xây từ UnionDb có thể không khớp — code gốc đã có fallback re-resolve, xem ClientsDataController.cs:134-143).`,
   },
   {
     id: 'reg-apps',
     name: 'Ứng dụng đã đăng ký',
-    endpoint: 'POST api/system/GetRegAppList',
+    endpoint: 'Dữ liệu thật qua API',
     kind: 'BLOCKED-JWT',
-    unlock: 'Đã nối JWT dịch vụ His.NextJS qua AuthCenter (dot-160); nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.',
+    unlock: 'Đã nối JWT dịch vụ His.NextJS qua AuthCenter; nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.',
   },
   {
     id: 'orgs',
     name: 'Tổ chức',
-    endpoint: 'POST api/organize/OrgList',
+    endpoint: 'Dữ liệu thật qua API',
     kind: 'BLOCKED-JWT',
-    unlock: 'Đã nối JWT dịch vụ His.NextJS qua AuthCenter (dot-160); nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.',
+    unlock: 'Đã nối JWT dịch vụ His.NextJS qua AuthCenter; nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.',
   },
   {
     id: 'departments',
     name: 'Khoa / Phòng',
-    endpoint: 'POST api/organize/GetsysDepartList',
+    endpoint: 'Dữ liệu thật qua API',
     kind: 'BLOCKED-JWT',
-    unlock: 'Đã nối JWT dịch vụ His.NextJS qua AuthCenter (dot-160); nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.',
+    unlock: 'Đã nối JWT dịch vụ His.NextJS qua AuthCenter; nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.',
   },
   {
     id: 'users',
     name: 'Người dùng',
-    endpoint: 'POST api/sysuser/GetSysUserPage',
+    endpoint: 'Dữ liệu thật qua API',
     kind: 'BLOCKED-JWT',
-    unlock: 'Đã nối JWT dịch vụ His.NextJS qua AuthCenter (dot-160); nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.',
+    unlock: 'Đã nối JWT dịch vụ His.NextJS qua AuthCenter; nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.',
   },
   {
     id: 'user-info',
     name: 'Thông tin người dùng (vai trò/khoa)',
-    endpoint: 'POST api/login/GetUserInfo + BuildLoginStatusOpr',
+    endpoint: 'Dữ liệu gốc của cổng tương ứng',
     kind: 'BLOCKED-JWT',
     unlock: JWT_UNLOCK,
   },
@@ -110,7 +110,7 @@ export const BLOCKED_INTEGRATIONS: BlockedIntegration[] = [
   {
     id: 'hosp-api-notice',
     name: 'Thông báo qua HOSP.API (Notice)',
-    endpoint: 'HOSP.API 5333 Notice/Get + SendNoticeToUser [DefaultAuthorize]',
+    endpoint: 'Dữ liệu gốc của cổng tương ứng',
     kind: 'BLOCKED-JWT',
     unlock:
       'Cần token HOSP.API qua Auth/GetToken bằng tài khoản dịch vụ svc-nextjs (đường này đã verify sống ở dot-77 cho MedicineSupplier/Query: GetToken kiểm tra credential thật qua BaseAPI CheckPwd, KHÔNG qua Authorized()/xt_accessregistor — chỉ GetTokenbyProxy mới dùng Authorized()).',
@@ -118,28 +118,28 @@ export const BLOCKED_INTEGRATIONS: BlockedIntegration[] = [
   {
     id: 'clients-data',
     name: 'Dữ liệu dùng chung client (từ điển + menu theo vai trò)',
-    endpoint: 'ClientsData/GetClientsDataJson (Base HOSP 5233)',
+    endpoint: '(Base HOSP 5233)',
     kind: 'BLOCKED-NO-API',
     unlock: NO_API_UNLOCK,
   },
   {
     id: 'master-data',
     name: 'Dữ liệu danh mục quản trị (60 class controller: tổ chức, khoa/phòng, nhân viên, vai trò/quyền, thuốc, thanh toán, phục hồi, sản phẩm...)',
-    endpoint: '*/GetGridJson + GetFormJson + SubmitForm + DeleteForm → repository/domain service Base HOSP 5233',
+    endpoint: 'Dữ liệu gốc của cổng tương ứng',
     kind: 'BLOCKED-NO-API',
     unlock: `${NO_API_UNLOCK} Ngoại lệ đã mở ở dot-81: phần ĐỌC danh mục thuốc / nhóm thu phí / hạng mục thu phí / vật tư qua WebAPI.Manage 8016 BaseData (app-token PDS → API.Manage); phần GHI của các danh mục này vẫn chặn, chờ quyết #1.`,
   },
   {
     id: 'unique-value',
     name: 'Sinh giá trị duy nhất cho trường nghiệp vụ',
-    endpoint: 'Home/GetNewFieldUniqueValue → EFDBBaseFuncHelper (GHI vào DB Sett)',
+    endpoint: 'Dữ liệu gốc của cổng tương ứng',
     kind: 'HARD-BAN',
     unlock:
       'Không mở được: action này GHI vào DB Sett live (sinh số chứng từ) nên KHÔNG BAO GIỜ được gọi như probe đọc. Chỉ dùng trong luồng ghi thật khi đã có endpoint ghi chính thức.',
   },
   {
     id: 'authcode',
-    name: 'Mã xác minh (captcha) đăng nhập',
+    name: 'Mã xác minh đăng nhập',
     endpoint: 'Login/GetAuthCode',
     kind: 'HARD-BAN',
     unlock:
@@ -148,15 +148,15 @@ export const BLOCKED_INTEGRATIONS: BlockedIntegration[] = [
   {
     id: 'ward-bed-write',
     name: 'Ghi giường bệnh (chuyển / đặt / khóa giường)',
-    endpoint: 'HOSP.API 5333 Ward/UpdateBedOccupy + SysWardBed/SubmitForm + DeleteForm',
+    endpoint: 'Dữ liệu gốc của cổng tương ứng',
     kind: 'BLOCKED-NO-API',
     unlock:
       'Phần ĐỌC của sơ đồ giường đã mở ở dot-78 (khu bệnh + quan hệ khoa–khu qua BaseAPI app-token, BN nội trú qua Sett.API InHosPatientQuery). Phần GHI vẫn chặn: chuyển/đặt/khóa giường là ghi, cần quyết mở khóa ghi riêng (#1); endpoint ghi HOSP.API Ward/UpdateBedOccupy chưa được gọi. KHÔNG có endpoint đọc trạng thái giường / tổng số giường (bảng xt_cw) nên UI không hiện tổng số.',
   },
   {
     id: 'yibao-upload',
-    name: 'Tải dữ liệu lên BHYT (YibaoUploadApi)',
-    endpoint: 'SysChargeItem/YibaoUploadApi + SysMedicine/YibaoUploadApi → API BHYT ngoài',
+    name: 'Tải dữ liệu lên BHYT',
+    endpoint: 'Dữ liệu gốc của cổng tương ứng',
     kind: 'HARD-BAN',
     unlock:
       'Không mở được: action này GỌI API BHYT bên ngoài (ghi dữ liệu bảo hiểm thật) nên KHÔNG BAO GIỜ được gọi như probe đọc. Chỉ dùng trong luồng tải BHYT thật khi đã có endpoint chính thức.',
@@ -167,11 +167,11 @@ export const BLOCKED_INTEGRATIONS: BlockedIntegration[] = [
 export function blockKindLabel(kind: BlockKind): string {
   switch (kind) {
     case 'BLOCKED-JWT':
-      return 'Chưa kết nối được — kiểm tra JWT dịch vụ/AuthCenter (BLOCKED-JWT)';
+      return 'Chưa kết nối được — kiểm tra JWT dịch vụ/AuthCenter';
     case 'BLOCKED-NO-API':
-      return 'Chưa có đường API — chờ thêm endpoint hoặc giữ ở bản .NET (BLOCKED-NO-API)';
+      return 'Chưa có đường API — chờ thêm API hoặc giữ ở bản .NET';
     case 'HARD-BAN':
-      return 'Không hỗ trợ trong phiên bản này (HARD-BAN)';
+      return 'Không hỗ trợ trong phiên bản này';
   }
 }
 
@@ -179,11 +179,11 @@ export function blockKindLabel(kind: BlockKind): string {
 export function blockKindExplainer(kind: BlockKind): string {
   switch (kind) {
     case 'BLOCKED-JWT':
-      return 'Dữ liệu này cần JWT BaseAPI / token AuthCenter. JWT dịch vụ His.NextJS qua AuthCenter đã nối (dot-160); nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_* — trang hiển thị trạng thái chặn thật thay vì số liệu giả.';
+      return 'Dữ liệu này cần JWT BaseAPI token AuthCenter. JWT dịch vụ His.NextJS qua AuthCenter đã nối; nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_* — trang hiển thị trạng thái chặn thật thay vì số liệu giả.';
     case 'BLOCKED-NO-API':
-      return 'Dữ liệu nằm trong DB qua repository/domain service của Base HOSP .NET 5233, không có endpoint API nào cho BFF gọi. BFF không ghi/đọc trực tiếp DB, nên trang hiển thị trạng thái chặn thật thay vì số liệu giả.';
+      return 'Dữ liệu nằm trong DB qua kho dữ liệu/dịch vụ nghiệp vụ của Base HOSP .NET 5233, không có API nào cho BFF gọi. BFF không ghi/đọc trực tiếp DB, nên trang hiển thị trạng thái chặn thật thay vì số liệu giả.';
     case 'HARD-BAN':
-      return 'Chức năng này bản .NET gốc cũng không làm được (captcha đang tắt / endpoint ghi DB hoặc gọi BHYT ngoài bị cấm gọi như probe). Không giả vờ chạy được.';
+      return 'Chức năng này bản .NET gốc cũng không làm được (captcha đang tắt API ghi DB hoặc gọi BHYT ngoài bị cấm gọi như kiểm tra). Không giả vờ chạy được.';
   }
 }
 

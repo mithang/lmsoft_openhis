@@ -10,7 +10,7 @@ export default async function Page() {
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Kho dược / Bộ phận nhà thuốc</h1>
-      <p className="mt-1 text-sm text-slate-600">Danh sách đầy đủ bộ phận nhà thuốc/kho dược — dữ liệu thật từ PDS.API (bọc PharmacyDepartmentController gốc), thêm/sửa đúng logic gốc. Tra cứu theo thuốc vẫn ở trang Tra cứu bộ phận nhà thuốc.</p>
+      <p className="mt-1 text-sm text-slate-600">Sách đầy đủ bộ phận nhà thuốc/kho dược — dữ liệu thật từ PDS.API, thêm/sửa đúng logic gốc. cứu theo thuốc vẫn ở trang cứu bộ phận nhà thuốc.</p>
       <ParityPanel config={{ 
         listEndpoint: '/api/PharmacyDepartment/GetGridJson', paged: true,
         columns: [

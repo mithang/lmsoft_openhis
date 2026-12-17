@@ -243,8 +243,8 @@ export function ItemizedStatement({ initialVisitNo = '' }: { initialVisitNo?: st
           <BlockedPanel
             kind="BLOCKED-NO-API"
             title="Chưa tải được dữ liệu"
-            endpoint="Sett.API 7002 — POST api/OrderCenter/OrderQuery"
-            unlock="Kiểm tra Sett.API 7002 đang chạy; cần ít nhất một khóa tra cứu (OrderNo / CardNo / VisitNo)."
+            endpoint="Sett.API 7002 — API gốc"
+            unlock="Kiểm tra Sett.API 7002 đang chạy; cần ít nhất một khóa tra cứu."
           >
             <p className="mt-2 text-sm text-slate-600">{error}</p>
           </BlockedPanel>
@@ -337,7 +337,7 @@ export function ItemizedStatement({ initialVisitNo = '' }: { initialVisitNo?: st
             <BlockedPanel
               kind="BLOCKED-NO-API"
               title="Chưa tải được đơn chưa thanh toán"
-              endpoint="Sett.API 7002 — POST api/OutpBook/BookingESB (Y028)"
+              endpoint="Sett.API 7002 — API gốc"
               unlock="Kiểm tra Sett.API 7002 đang chạy; số khám bệnh phải đúng."
             >
               <p className="mt-2 text-sm text-slate-600">{unpaidError}</p>
@@ -362,7 +362,7 @@ export function ItemizedStatement({ initialVisitNo = '' }: { initialVisitNo?: st
                   columns={[
                     {
                       key: 'cfh',
-                      header: 'Số đơn (cfh)',
+                      header: 'Số đơn',
                       render: (r: BookingRow) => formatStatementValue(r.cfh ?? r.CFH),
                     },
                     {
@@ -420,8 +420,8 @@ export function ItemizedStatement({ initialVisitNo = '' }: { initialVisitNo?: st
               <BlockedPanel
                 kind="BLOCKED-NO-API"
                 title="Chưa tải được chi tiết đơn thuốc"
-                endpoint="Sett.API 7002 — POST api/OutpBook/BookingESB (Y029)"
-                unlock="Kiểm tra Sett.API 7002 đang chạy; mã đơn phải là mã đơn có trong dữ liệu (cfnm)."
+                endpoint="Sett.API 7002 — API gốc"
+                unlock="Kiểm tra Sett.API 7002 đang chạy; mã đơn phải là mã đơn có trong dữ liệu."
               >
                 <p className="mt-2 text-sm text-slate-600">{unpaidDetailError}</p>
               </BlockedPanel>
@@ -439,7 +439,7 @@ export function ItemizedStatement({ initialVisitNo = '' }: { initialVisitNo?: st
                   columns={[
                     {
                       key: 'yp',
-                      header: 'Mã thuốc (yp)',
+                      header: 'Mã thuốc',
                       render: (r: BookingRow) => formatStatementValue(r.yp ?? r.YP),
                     },
                     {
@@ -479,7 +479,7 @@ export function ItemizedStatement({ initialVisitNo = '' }: { initialVisitNo?: st
           <BlockedPanel
             kind="BLOCKED-NO-API"
             title="Chưa tải được chi tiết đơn hàng"
-            endpoint="Sett.API 7002 — POST api/OrderCenter/OrderDetailQuery"
+            endpoint="Sett.API 7002 — API gốc"
             unlock="Kiểm tra Sett.API 7002 đang chạy; số đơn phải là số đơn có trong bảng sao kê."
           >
             <p className="mt-2 text-sm text-slate-600">{detailError}</p>

@@ -10,7 +10,7 @@ export default async function Page() {
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <HerpGridView config={{
- title: 'Xuất trực tiếp', description: 'Xuất trực tiếp cho khoa — đúng StorageController.SaveDirectDelivery gốc.',
+ title: 'Xuất trực tiếp', description: 'Xuất trực tiếp cho khoa — đúng bản gốc.',
  action: 'ReceiptMain',
  searchFields: [{ name: 'keyWord', label: 'Từ khóa vật tư' }, { name: 'warehouseId', label: 'ID kho' }],
  fixedParams: { from: 'query' }, detailAction: 'ReceiptDetail', detailParam: 'crkId', toolbarActions: [{ label: 'Sinh số phiếu xuất trực tiếp', action: 'NewZjckdh' }],

@@ -20,42 +20,42 @@ export const BLOCKED_INTEGRATIONS: BlockedIntegration[] = [
   {
     id: 'menu',
     name: 'Menu theo vai trò',
-    endpoint: 'POST api/system/GetMenuList',
+    endpoint: 'Dữ liệu thật qua API',
     kind: 'BLOCKED-JWT',
-    unlock: 'Đã nối JWT dịch vụ His.NextJS qua AuthCenter (dot-160); nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.',
+    unlock: 'Đã nối JWT dịch vụ His.NextJS qua AuthCenter; nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.',
   },
   {
     id: 'orgs',
     name: 'Tổ chức',
-    endpoint: 'POST api/organize/OrgList',
+    endpoint: 'Dữ liệu thật qua API',
     kind: 'BLOCKED-JWT',
-    unlock: 'Đã nối JWT dịch vụ His.NextJS qua AuthCenter (dot-160); nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.',
+    unlock: 'Đã nối JWT dịch vụ His.NextJS qua AuthCenter; nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.',
   },
   {
     id: 'departments',
     name: 'Khoa / Phòng',
-    endpoint: 'POST api/organize/GetsysDepartList',
+    endpoint: 'Dữ liệu thật qua API',
     kind: 'BLOCKED-JWT',
-    unlock: 'Đã nối JWT dịch vụ His.NextJS qua AuthCenter (dot-160); nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.',
+    unlock: 'Đã nối JWT dịch vụ His.NextJS qua AuthCenter; nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.',
   },
   {
     id: 'users',
     name: 'Người dùng',
-    endpoint: 'POST api/sysuser/GetSysUserPage',
+    endpoint: 'Dữ liệu thật qua API',
     kind: 'BLOCKED-JWT',
-    unlock: 'Đã nối JWT dịch vụ His.NextJS qua AuthCenter (dot-160); nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.',
+    unlock: 'Đã nối JWT dịch vụ His.NextJS qua AuthCenter; nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.',
   },
   {
     id: 'user-info',
     name: 'Thông tin người dùng (vai trò/khoa)',
-    endpoint: 'POST api/login/GetUserInfo + BuildLoginStatusOpr',
+    endpoint: 'Dữ liệu gốc của cổng tương ứng',
     kind: 'BLOCKED-JWT',
-    unlock: 'Đã nối JWT dịch vụ His.NextJS qua AuthCenter (dot-160); nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.',
+    unlock: 'Đã nối JWT dịch vụ His.NextJS qua AuthCenter; nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.',
   },
   {
     id: 'mrqc-score',
     name: 'Điểm kiểm soát chất lượng',
-    endpoint: 'Central api/MRQCScore/GetMrqcScore',
+    endpoint: 'API gốc',
     kind: 'BLOCKED-NO-DATA',
     unlock:
       'Endpoint chạy được (code 10000) nhưng Mr_Qc_Score zt=1 demo = 0 dòng → data=[] — DỪNG dot-83 (#86c), mở lại khi demo có điểm QC.',
@@ -63,9 +63,9 @@ export const BLOCKED_INTEGRATIONS: BlockedIntegration[] = [
   {
     id: 'mrqc-full-preview',
     name: 'Xem trước toàn văn hồ sơ',
-    endpoint: 'MedicalCenter/PreView (MRQC Web) — cây văn bản thật ở /ho-so/xem-truoc, toàn văn/DCWriter chưa có API đọc',
+    endpoint: '(MRQC Web) — cây văn bản thật ở ho-so/xem-truoc, toàn văn/DCWriter chưa có API đọc',
     kind: 'BLOCKED-NO-API',
-    unlock: 'Thêm endpoint đọc toàn văn hồ sơ (thay DCSoft.Writer Windows-only) rồi mới nối xem trước toàn văn.',
+    unlock: 'Thêm API đọc toàn văn hồ sơ rồi mới nối xem trước toàn văn.',
   },
   {
     id: 'dcsoft',
@@ -80,13 +80,13 @@ export const BLOCKED_INTEGRATIONS: BlockedIntegration[] = [
 export function blockKindLabel(kind: BlockKind): string {
   switch (kind) {
     case 'BLOCKED-JWT':
-      return 'Chưa kết nối được — kiểm tra JWT dịch vụ/AuthCenter (BLOCKED-JWT)';
+      return 'Chưa kết nối được — kiểm tra JWT dịch vụ/AuthCenter';
     case 'BLOCKED-NO-API':
-      return 'Chưa có đường API — chờ chạy lại dịch vụ .NET hoặc thêm endpoint (BLOCKED-NO-API)';
+      return 'Chưa có đường API — chờ chạy lại dịch vụ .NET hoặc thêm API';
     case 'BLOCKED-NO-DATA':
-      return 'Endpoint chạy được nhưng demo chưa có dữ liệu thật để hiển thị (BLOCKED-NO-DATA)';
+      return 'Chạy được nhưng demo chưa có dữ liệu thật để hiển thị';
     case 'HARD-BAN':
-      return 'Không hỗ trợ trong phiên bản này (HARD-BAN)';
+      return 'Không hỗ trợ trong phiên bản này';
   }
 }
 
@@ -94,9 +94,9 @@ export function blockKindLabel(kind: BlockKind): string {
 export function blockKindExplainer(kind: BlockKind): string {
   switch (kind) {
     case 'BLOCKED-JWT':
-      return 'Dữ liệu này cần JWT BaseAPI / token AuthCenter. JWT dịch vụ His.NextJS qua AuthCenter đã nối (dot-160); nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_* — trang hiển thị trạng thái chặn thật thay vì số liệu giả.';
+      return 'Dữ liệu này cần JWT BaseAPI token AuthCenter. JWT dịch vụ His.NextJS qua AuthCenter đã nối; nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_* — trang hiển thị trạng thái chặn thật thay vì số liệu giả.';
     case 'BLOCKED-NO-API':
-      return 'Mục này chưa có endpoint tương đương trong MRQC.API 5320 cho BFF gọi (bản gốc đọc DB trực tiếp trong MRQC Web .NET, đã shed). BFF không ghi/đọc trực tiếp DB, nên trang hiển thị trạng thái chặn thật thay vì số liệu giả.';
+      return 'Mục này chưa có API tương đương trong MRQC.API 5320 cho BFF gọi (bản gốc đọc DB trực tiếp trong MRQC Web .NET, đã shed). BFF không ghi/đọc trực tiếp DB, nên trang hiển thị trạng thái chặn thật thay vì số liệu giả.';
     case 'BLOCKED-NO-DATA':
       return 'Endpoint và xác thực đều chạy được, nhưng bảng dữ liệu demo đang rỗng nên API trả rỗng/không tìm thấy dữ liệu. Trang hiển thị trạng thái chặn thật thay vì số liệu giả; mở lại khi demo có dữ liệu thật (quyết user, không tự ghi dữ liệu giả).';
     case 'HARD-BAN':
@@ -125,50 +125,50 @@ export const COMPLETED_INTEGRATIONS: CompletedIntegration[] = [
   {
     id: 'qc-patients',
     name: 'Danh sách hồ sơ chờ kiểm soát chất lượng',
-    endpoint: 'Central api/MedicalBl/MedicalCenterPatInfo',
-    note: 'DONE dot-143 (F-MRQC-1) — worklist /ho-so thật qua Manage 8016 app-token His.NextJS.',
+    endpoint: 'API gốc',
+    note: 'DONE — worklist ho-so thật qua Manage 8016 app-token.NextJS.',
   },
   {
     id: 'qc-score',
     name: 'Chấm điểm kiểm soát chất lượng',
-    endpoint: 'MRQC.API api/Qc/Getybbxbldata + SaveScoreDate',
-    note: 'DONE dot-143 — bọc QcBlzkDmnService gốc, đọc/ghi điểm thật.',
+    endpoint: 'Dữ liệu gốc của cổng tương ứng',
+    note: 'DONE — bọc bản gốc, đọc/ghi điểm thật.',
   },
   {
     id: 'qc-apply',
     name: 'Đơn xin bệnh án + phê duyệt',
-    endpoint: 'MRQC.API api/Qc/GetBlApplyList + Manage ModifyApplyApprove',
-    note: 'DONE dot-143 — danh sách + phê duyệt đúng luồng gốc.',
+    endpoint: 'Dữ liệu gốc của cổng tương ứng',
+    note: 'DONE — danh sách + phê duyệt đúng luồng gốc.',
   },
   {
     id: 'qc-items',
     name: 'Hạng mục kiểm soát chất lượng',
-    endpoint: 'MRQC.API api/Qc/GetZkxmList + SubmitForm + ZkDetailDel',
-    note: 'DONE dot-143 — bảo trì hạng mục thật qua QcItemDataRepo/QcBlzkDmnService gốc.',
+    endpoint: 'MRQC.API gốc',
+    note: 'DONE — bảo trì hạng mục thật qua bản gốc.',
   },
   {
     id: 'qc-messages',
     name: 'Tin nhắn kiểm soát chất lượng',
-    endpoint: 'Central api/MsgQueue/NoticeQuery + NewNotice/NewNoticeGroup',
-    note: 'DONE dot-143 — gửi tin, tin đã gửi, tin chờ xử lý ZKNoticeBl, envelope AppId MRQC như gốc.',
+    endpoint: 'Dữ liệu gốc của cổng tương ứng',
+    note: 'DONE — gửi tin, tin đã gửi, tin chờ xử lý ZK, envelope ứng dụng MRQC như gốc.',
   },
   {
     id: 'qc-inspection',
     name: 'Cận lâm sàng xét nghiệm/kiểm tra',
-    endpoint: 'Central api/MedicalDoctorsAdvice/GetInspectionExaminationRecore',
-    note: 'DONE dot-143 — trang /can-lam-sang đọc thật qua Manage 8016.',
+    endpoint: 'API gốc',
+    note: 'DONE — trang can-lam-sang đọc thật qua Manage 8016.',
   },
   {
     id: 'drg-group',
     name: 'Nhóm DRG theo hồ sơ',
-    endpoint: 'POST api/DRGGrouper/DrgGroupByMedRecord',
-    note: 'DONE dot-86 #90 — chỉ mã nhóm mdc/adrg/drg + status/messages, không có tên DRG.',
+    endpoint: 'Dữ liệu thật qua API',
+    note: 'DONE — chỉ mã nhóm mdc/adrg/drg + status/messages, không có tên DRG.',
   },
   {
     id: 'drg-group-list',
     name: 'Nhóm DRG hàng loạt',
-    endpoint: 'POST api/DRGGrouper/DrgGroupByMedRecordList',
-    note: 'DONE dot-86 #90 — 2 hồ sơ kiểm chứng (01000 thật + 22058878 ví dụ vendor).',
+    endpoint: 'Dữ liệu thật qua API',
+    note: 'DONE — 2 hồ sơ kiểm chứng (01000 thật + 22058878 ví dụ vendor).',
   },
 ];
 
@@ -177,8 +177,8 @@ export const STOPPED_INTEGRATIONS: CompletedIntegration[] = [
   {
     id: 'drg-group-xls',
     name: 'Nhóm DRG từ file Excel',
-    endpoint: 'POST api/DRGGrouper/DrgGroupByXls',
-    note: 'DỪNG dot-86 #90 — cần file upload thật, chưa có.',
+    endpoint: 'Dữ liệu thật qua API',
+    note: 'DỪNG — cần file tải lên thật, chưa có.',
   },
 ];
 

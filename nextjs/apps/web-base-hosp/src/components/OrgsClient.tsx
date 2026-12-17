@@ -76,7 +76,7 @@ export function OrgsClient() {
             { key: 'name', header: 'Tên cơ sở', render: (r: Org) => r.name || '(chưa đặt tên)' },
             {
               key: 'organizeId',
-              header: 'Mã cơ sở (OrganizeId)',
+              header: 'Mã cơ sở',
               render: (r: Org) =>
                 r.organizeId ? (
                   <span className="break-all font-mono text-[13px]">{r.organizeId}</span>
@@ -128,7 +128,7 @@ export function OrgsClient() {
               <dd className="text-slate-900">{selected.name || '(chưa đặt tên)'}</dd>
             </div>
             <div>
-              <dt className="font-medium text-slate-600">Mã cơ sở (OrganizeId)</dt>
+              <dt className="font-medium text-slate-600">Mã cơ sở</dt>
               <dd className="break-all font-mono text-[13px] text-slate-900">
                 {selected.organizeId || '— (upstream không trả mã)'}
               </dd>

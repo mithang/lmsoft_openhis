@@ -14,7 +14,7 @@ export default async function SinhHieuPage() {
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Sinh hiệu nội trú</h1>
-      <p className="mt-1 text-sm text-slate-600">Sinh hiệu nội trú (mạch, huyết áp, nhiệt độ, SpO2): nhập, theo dõi, cảnh báo ngoài khoảng tham chiếu — giá trị nguy kịch là alert cố định.</p>
+      <p className="mt-1 text-sm text-slate-600">Hiệu nội trú: nhập, theo dõi, cảnh báo ngoài khoảng tham chiếu — giá trị nguy kịch là cảnh báo cố định.</p>
       <CisWorkspace slug="sinh-hieu" />
       <CisWriteForm slug="sinh-hieu" />
     </Shell>

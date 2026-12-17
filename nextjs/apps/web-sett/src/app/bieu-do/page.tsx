@@ -11,7 +11,7 @@ export default async function Page() {
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Biểu đồ lượt khám thật</h1>
-      <p className="mt-1 text-sm text-slate-600">Highcharts gốc: lượt khám ngoại trú/nội trú theo tháng thật từ mz_gh/zy_brjbxx. Sample1–16 dữ liệu mẫu cứng vendor — không migrate (hard-ban giữ nguyên).</p>
+      <p className="mt-1 text-sm text-slate-600">Highcharts gốc: lượt khám ngoại trú/nội trú theo tháng thật từ dữ liệu gốc. Sample1–16 dữ liệu mẫu cứng vendor — không chuyển đổi (hard-ban giữ nguyên).</p>
       <SettParityPanel sections={[
         { title: 'Lượt khám ngoại trú theo tháng', action: 'Highcharts_GetVisitNum', autoLoad: true,
           fields: [],

@@ -33,12 +33,12 @@ export default async function DoctorAdvicePage({ searchParams }: { searchParams:
         fields={[
           {
             name: 'zyh',
-            label: 'Số nhập viện (zyh)',
+            label: 'Số nhập viện',
             placeholder: 'vd. 01000',
           },
           {
             name: 'yzlx',
-            label: 'Loại y lệnh (yzlx)',
+            label: 'Loại y lệnh',
             options: [
               { value: 'cq', label: 'cq — Dài hạn' },
               { value: 'ls', label: 'ls — Tạm thời' },

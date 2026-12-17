@@ -34,7 +34,7 @@ export default async function InAnPage() {
       <BlockedPanel
         kind="BLOCKED-NO-API"
         title="Chỉ còn mẫu in Report Server chưa nối"
-        endpoint="Mẫu in TreatmentPrint / ExceReportPrint render qua Report Server của bản .NET gốc; portal Next.js chưa có Report Server riêng. Dữ liệu in ở trên là dữ liệu thật từ domain gốc."
+        endpoint="Mẫu in render qua Report Server của bản .NET gốc; portal Next.js chưa có Report Server riêng. Dữ liệu in ở trên là dữ liệu thật từ nghiệp vụ gốc."
         unlock="Dựng Report Server / mẫu in cho Next.js nếu cần đúng định dạng mẫu gốc; hiện in được bảng dữ liệu thật bằng nút In trang này."
       />
     </Shell>

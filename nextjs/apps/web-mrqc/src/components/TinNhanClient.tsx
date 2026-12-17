@@ -98,17 +98,17 @@ export function TinNhanClient({ initialJzh, initialXm }: { initialJzh?: string; 
   const inputCls =
     'min-h-[44px] rounded-md border border-slate-300 px-3 text-base outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-600';
   const fields: { name: keyof typeof form; label: string; type?: string; required?: boolean; options?: { value: string; label: string }[] }[] = [
-    { name: 'xm', label: 'Họ tên bệnh nhân (xm)' },
-    { name: 'jzh', label: 'Số nhập viện (jzh)' },
-    { name: 'ks', label: 'Khoa (ks)' },
-    { name: 'ch', label: 'Số giường (ch)' },
-    { name: 'zyys', label: 'Bác sĩ điều trị (zyys)', required: true },
-    { name: 'zklx', label: 'Loại kiểm soát (zklx)' },
-    { name: 'hzwd', label: 'Văn bản hồ sơ (hzwd)' },
-    { name: 'fknr', label: 'Nội dung phản hồi (fknr)', required: true, type: 'textarea' },
-    { name: 'wtdj', label: 'Mức độ vấn đề (wtdj)', options: [{ value: '0', label: 'Bình thường' }, { value: '1', label: 'Nghiêm trọng' }, { value: '2', label: 'Đặc biệt nghiêm trọng' }, { value: '3', label: 'Sự cố' }] },
-    { name: 'zkrq', label: 'Ngày kiểm soát (zkrq)', type: 'date' },
-    { name: 'qxclsj', label: 'Thời hạn xử lý (qxclsj)', type: 'date' },
+    { name: 'xm', label: 'Họ tên bệnh nhân' },
+    { name: 'jzh', label: 'Số nhập viện' },
+    { name: 'ks', label: 'Khoa' },
+    { name: 'ch', label: 'Số giường' },
+    { name: 'zyys', label: 'Bác sĩ điều trị', required: true },
+    { name: 'zklx', label: 'Loại kiểm soát' },
+    { name: 'hzwd', label: 'Văn bản hồ sơ' },
+    { name: 'fknr', label: 'Nội dung phản hồi', required: true, type: 'textarea' },
+    { name: 'wtdj', label: 'Mức độ vấn đề', options: [{ value: '0', label: 'Bình thường' }, { value: '1', label: 'Nghiêm trọng' }, { value: '2', label: 'Đặc biệt nghiêm trọng' }, { value: '3', label: 'Sự cố' }] },
+    { name: 'zkrq', label: 'Ngày kiểm soát', type: 'date' },
+    { name: 'qxclsj', label: 'Thời hạn xử lý', type: 'date' },
   ];
 
   return (

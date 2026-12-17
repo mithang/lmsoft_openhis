@@ -53,14 +53,14 @@ export function RegRecordSearch() {
   return (
     <div className="mt-4">
       <form onSubmit={onSubmit} className="flex flex-col gap-4 rounded-md border border-slate-200 bg-white p-4" role="search">
-        <p className="text-sm text-slate-600">Cần số thẻ (kh) hoặc số khám bệnh (mzh) — đúng yêu cầu gốc của OutpatRegRecord.</p>
+        <p className="text-sm text-slate-600">Cần số thẻ hoặc số khám bệnh — đúng yêu cầu gốc của.</p>
         <div className="grid gap-4 md:grid-cols-2">
           <label className="flex flex-col gap-1 text-sm font-medium text-slate-800">
             Số thẻ (kh)
             <input
               value={filters.kh}
               onChange={(e) => setFilters({ ...filters, kh: e.target.value })}
-              placeholder="Số thẻ (kh)"
+              placeholder="Số thẻ"
               className="min-h-[44px] rounded-md border border-slate-300 px-3 text-base outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-600"
             />
           </label>
@@ -69,7 +69,7 @@ export function RegRecordSearch() {
             <input
               value={filters.mzh}
               onChange={(e) => setFilters({ ...filters, mzh: e.target.value })}
-              placeholder="Số khám bệnh (mzh)"
+              placeholder="Số khám bệnh"
               className="min-h-[44px] rounded-md border border-slate-300 px-3 text-base outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-600"
             />
           </label>
@@ -80,7 +80,7 @@ export function RegRecordSearch() {
       </form>
       {error ? (
         <div data-testid="reg-record-result" className="mt-4">
-          <BlockedPanel kind="BLOCKED-NO-API" title="Chưa tải được dữ liệu" endpoint="Sett.API 7002 — POST api/PatientAnon/OutpatRegRecord" unlock="Kiểm tra Sett.API 7002 đang chạy; cần số thẻ (kh) hoặc số khám bệnh (mzh).">
+          <BlockedPanel kind="BLOCKED-NO-API" title="Chưa tải được dữ liệu" endpoint="Sett.API 7002 — API gốc" unlock="Kiểm tra Sett.API 7002 đang chạy; cần số thẻ hoặc số khám bệnh.">
             <p className="mt-2 text-sm text-slate-600">{error}</p>
           </BlockedPanel>
         </div>
@@ -91,12 +91,12 @@ export function RegRecordSearch() {
             <AppTable
               caption="Hồ sơ đăng ký + phí đã thu"
               columns={[
-                { key: 'mzh', header: 'Số khám bệnh (mzh)', render: (r) => r.mzh ?? '—' },
-                { key: 'xm', header: 'Họ tên (xm)', render: (r) => r.xm ?? '—' },
-                { key: 'blh', header: 'Số bệnh án (blh)', render: (r) => r.blh ?? '—' },
-                { key: 'ghrq', header: 'Giờ đăng ký (ghrq)', render: (r) => formatDateTimeVi(r.ghrq) },
-                { key: 'ghf', header: 'Phí khám (ghf)', render: (r) => formatVND(r.ghf) },
-                { key: 'zlf', header: 'Phí điều trị (zlf)', render: (r) => formatVND(r.zlf) },
+                { key: 'mzh', header: 'Số khám bệnh', render: (r) => r.mzh ?? '—' },
+                { key: 'xm', header: 'Họ tên', render: (r) => r.xm ?? '—' },
+                { key: 'blh', header: 'Số bệnh án', render: (r) => r.blh ?? '—' },
+                { key: 'ghrq', header: 'Giờ đăng ký', render: (r) => formatDateTimeVi(r.ghrq) },
+                { key: 'ghf', header: 'Phí khám', render: (r) => formatVND(r.ghf) },
+                { key: 'zlf', header: 'Phí điều trị', render: (r) => formatVND(r.zlf) },
               ]}
               rows={rows}
               emptyTitle="Không tìm thấy hồ sơ đăng ký"

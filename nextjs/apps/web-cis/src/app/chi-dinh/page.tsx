@@ -14,7 +14,7 @@ export default async function ChiDinhPage() {
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Chỉ định / Y lệnh</h1>
-      <p className="mt-1 text-sm text-slate-600">Y lệnh bác sĩ (AdviceList, GetPatientQuery): kê y lệnh, dừng y lệnh (AdviceStop), chuyển khoa dừng (TransferWardStop), lưu thành mẫu (saveAsTemplate).</p>
+      <p className="mt-1 text-sm text-slate-600">Y lệnh bác sĩ: kê y lệnh, dừng y lệnh, chuyển khoa dừng, lưu thành mẫu.</p>
       <CisWorkspace slug="chi-dinh" />
       <CisWriteForm slug="chi-dinh" />
     </Shell>

@@ -20,12 +20,12 @@ export default async function Page() {
       <p className="mt-1 text-sm text-slate-600">
         Danh sách 10 chức vụ nhân viên (bác sĩ khám sức khỏe, nhân viên thu phí…) — dùng khi phân công
         nhân viên theo chức vụ. Dữ liệu thật qua BaseAPI{' '}
-        <code>POST api/organize/GetsysStaffDutyList</code>. 
+        <code>Dữ liệu thật qua API</code>. 
       </p>
       <div className="mt-4">
         <ChucVuClient />
       </div>
-      <BaseCrudClient config={{ title: "Quản trị chức vụ", description: "Đọc/ghi thật qua BaseController (Duty) trên HOSP.API, đúng action gốc .NET Base. Phần đọc phía trên giữ nguyên.", listAction: 'Duty_GetGridJson', idField: 'Id', fields: [{ name: 'Code', label: 'Mã chức vụ' , required: true}, { name: 'Name', label: 'Tên chức vụ' , required: true}, { name: 'Description', label: 'Mô tả' }, { name: 'px', label: 'Thứ tự', type: 'number', step: '1' }, { name: 'zt', label: 'Trạng thái' }], formAction: 'Duty_GetFormJson', submitAction: 'Duty_SubmitForm' }} />
+      <BaseCrudClient config={{ title: "Quản trị chức vụ", description: "Đọc/ghi thật qua API gốc trên HOSP.API, đúng thao tác gốc .NET Base. Phần đọc phía trên giữ nguyên.", listAction: 'Duty_GetGridJson', idField: 'Id', fields: [{ name: 'Code', label: 'Mã chức vụ' , required: true}, { name: 'Name', label: 'Tên chức vụ' , required: true}, { name: 'Description', label: 'Mô tả' }, { name: 'px', label: 'Thứ tự', type: 'number', step: '1' }, { name: 'zt', label: 'Trạng thái' }], formAction: 'Duty_GetFormJson', submitAction: 'Duty_SubmitForm' }} />
     </Shell>
   );
 }

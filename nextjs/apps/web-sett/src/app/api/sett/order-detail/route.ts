@@ -15,7 +15,7 @@ export async function GET(req: NextRequest) {
   }
   const orderNo = (req.nextUrl.searchParams.get('orderNo') ?? '').trim();
   if (!orderNo) {
-    return NextResponse.json({ ok: false, error: 'Cần số đơn hàng (OrderNo)' }, { status: 400 });
+    return NextResponse.json({ ok: false, error: 'Cần số đơn hàng' }, { status: 400 });
   }
   try {
     const data = await getOrderDetailQuery(operator.topOrganizeId ?? '', orderNo);

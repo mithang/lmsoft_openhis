@@ -34,8 +34,8 @@ export default async function TraCuuXetNghiemPage({
       <BlockedPanel
         kind="BLOCKED-NO-API"
         title="Thanh toán qua bộ xử lý Sett gốc chưa chuyển đổi"
-        endpoint="Sett.API 7002 — POST api/OrderCenter/OrderCreate, PayOrder, PayOutpOrder, PayInHosOrder, LockerApply + BookingESB"
-        unlock="Engine thanh toán gốc (OrderCreate/PayOrder/PayOutpOrder/PayInHosOrder/LockerApply) chưa port sang parity (SETT_ENGINE_NOT_PORTED) và ghi tiền thật cần quyết ghi riêng — vòng này không gọi live, không giả lập thanh toán."
+        endpoint="Sett.API 7002 — dữ liệu xét nghiệm gốc"
+        unlock="Thanh toán gốc chưa chuyển đổi sang và ghi tiền thật cần quyết ghi riêng — vòng này không gọi live, không giả lập thanh toán."
       />
     </Shell>
   );

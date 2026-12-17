@@ -135,7 +135,7 @@ export function ChargeItemCatalog() {
                     <th className="px-3 py-2 font-semibold">Tên khoản phí</th>
                     <th className="px-3 py-2 font-semibold">Đơn vị</th>
                     <th className="px-3 py-2 font-semibold">Đơn giá</th>
-                    <th className="px-3 py-2 font-semibold">Loại đại loại (dllx)</th>
+                    <th className="px-3 py-2 font-semibold">Loại đại loại</th>
                     <th className="px-3 py-2 font-semibold">Ngoại / nội trú</th>
                     <th className="px-3 py-2 font-semibold">Mã BHYT</th>
                     <th className="px-3 py-2 font-semibold">Tỉ lệ tự trả</th>

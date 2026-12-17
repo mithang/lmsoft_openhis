@@ -140,7 +140,7 @@ export function HerpSysConfigClient() {
             testId="herp-sys-config-table"
             headers={['Mã', 'Tên', 'Giá trị', 'Ghi chú', 'Người sửa cuối', 'Sửa cuối lúc']}
             rows={rows}
-            emptyText="Không có dòng cấu hình nào cho tổ chức này (dữ liệu thật từ Herp.API SysConfigList — tổ chức demo có thể chưa có Sys_Config)."
+            emptyText="Không có dòng cấu hình nào cho tổ chức này."
             renderRow={(row, i) => (
               <tr
                 key={i}
@@ -331,7 +331,7 @@ export function HerpSysLogGrid() {
       testId="herp-sys-log"
       keywordLabel="Từ khóa (tài khoản)"
       headers={['Thời gian', 'Tài khoản', 'Tên', 'Loại', 'Địa chỉ IP', 'Mô-đun', 'Kết quả', 'Mô tả']}
-      emptyText="Không có nhật ký nào khớp (dữ liệu thật từ Herp.API GetSysLogGridJson)."
+      emptyText="Không có nhật ký nào khớp."
       renderRow={(row, i) => (
         <tr key={i} className="border-t border-slate-100">
           <td className={td}>{formatCellValue(pick(row, 'Date', 'date'), 'date')}</td>
@@ -355,7 +355,7 @@ export function HerpSysRoleGrid() {
       testId="herp-sys-role"
       keywordLabel="Từ khóa (tên/mã vai trò)"
       headers={['Tên vai trò', 'Mã', 'Mô tả', 'Thứ tự', 'Trạng thái', 'Người tạo', 'Tạo lúc']}
-      emptyText="Không có vai trò nào khớp (dữ liệu thật từ Herp.API GetSysRoleGridJson)."
+      emptyText="Không có vai trò nào khớp."
       renderRow={(row, i) => (
         <tr key={i} className="border-t border-slate-100">
           <td className={td}>{pick(row, 'Name', 'name')}</td>

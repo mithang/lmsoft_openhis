@@ -24,7 +24,7 @@ export default async function UsersPage() {
       <h1 className="text-2xl font-bold text-slate-900">Người dùng hệ thống</h1>
       <p className="mt-1 text-sm text-slate-600">
         Danh sách người dùng của tổ chức hiện tại — dữ liệu thật qua BaseAPI{' '}
-        <code>POST api/sysuser/GetSysUserPage</code>. Bấm Account hoặc “Xem chi tiết” để mở hồ sơ người dùng.
+        <code>Dữ liệu thật qua API</code>. Bấm Account hoặc “Xem chi tiết” để mở hồ sơ người dùng.
       </p>
       <p className="mt-1 text-sm text-slate-600">
         Trang gốc .NET không có biểu mẫu riêng cho các mục này (trả thông báo SysManageNotice) — trang này gộp

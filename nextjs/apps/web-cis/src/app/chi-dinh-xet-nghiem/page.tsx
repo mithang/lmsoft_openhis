@@ -13,7 +13,7 @@ export default async function ChiDinhXetNghiemPage() {
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Chỉ định xét nghiệm / CĐHA</h1>
-      <p className="mt-1 text-sm text-slate-600">Chỉ định xét nghiệm (sqdh), LIS (LisSqdhQueryForm, GetLisSqdhGridJson) và PACS (PacsSqdhQueryForm): đăng ký, tra cứu kết quả.</p>
+      <p className="mt-1 text-sm text-slate-600">Chỉ định xét nghiệm, LIS và PACS: đăng ký, tra cứu kết quả.</p>
       <CisWorkspace slug="chi-dinh-xet-nghiem" />
     </Shell>
   );

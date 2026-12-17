@@ -11,7 +11,7 @@ export default async function Page() {
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Mua thuốc / Đặt hàng</h1>
-      <p className="mt-1 text-sm text-slate-600">Đơn mua thuốc thật từ PDS.API (bọc PurchaseController gốc). Hóa đơn mua ở bảng dưới. Upload lên sàn ngoài chưa bọc.</p>
+      <p className="mt-1 text-sm text-slate-600">Đơn mua thuốc thật từ PDS.API. Hóa đơn mua ở bảng dưới. lên sàn ngoài chưa bọc.</p>
       <ParityPanel config={{
         listEndpoint: '/api/Purchase/GetPurchaseGridJson', paged: true,
         listParams: { kssj: '2020-01-01', jssj: '2030-01-01', ddzt: -1 },
@@ -23,7 +23,7 @@ export default async function Page() {
         rowKey: 'cgId',
         searchPlaceholder: 'Từ khóa đơn mua',
         emptyTitle: 'Chưa có đơn mua',
-        note: 'Demo hiện chưa có đơn mua nào trong khoảng lọc — bảng trống là dữ liệu thật, không phải lỗi. Tạo đơn mua ở form dưới (dot-151).',
+        note: 'Hiện chưa có đơn mua nào trong khoảng lọc — bảng trống là dữ liệu thật, không phải lỗi. Tạo đơn mua ở form dưới.',
       }} />
       <h2 className="mt-8 text-lg font-semibold text-slate-900">Hóa đơn mua</h2>
       <ParityPanel config={{
@@ -39,7 +39,7 @@ export default async function Page() {
 
       <StockActionPanel config={{ title: 'Tạo đơn mua thuốc', endpoint: '/api/Purchase/SubmitPurchase',
         confirmText: 'Tạo đơn mua thuốc này?',
-        note: 'entity/detailList đúng PurchaseEntity/PurchaseDetailEntity gốc; để trống keyValue khi tạo mới.',
+        note: 'entity/detailList đúng bản gốc; để trống keyValue khi tạo mới.',
         fields: [
           { name: 'entity', label: 'Đơn mua (entity JSON)', type: 'json', required: true, placeholder: '{"gysCode":"...","ddbh":"..."}' },
           { name: 'detailList', label: 'Chi tiết thuốc mua (detailList JSON mảng)', type: 'json', required: true, placeholder: '[{"ypCode":"...","sl":1}]' },

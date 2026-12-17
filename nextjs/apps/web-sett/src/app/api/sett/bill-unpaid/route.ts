@@ -16,7 +16,7 @@ export async function GET(req: NextRequest) {
   }
   const mzh = (req.nextUrl.searchParams.get('mzh') ?? '').trim();
   if (!mzh) {
-    return NextResponse.json({ ok: false, error: 'Cần số khám bệnh (mzh)' }, { status: 400 });
+    return NextResponse.json({ ok: false, error: 'Cần số khám bệnh' }, { status: 400 });
   }
   try {
     const data = await getBillUnpaidByMzh(operator.topOrganizeId ?? '', mzh);

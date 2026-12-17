@@ -10,7 +10,7 @@ export default async function Page() {
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Báo cáo tháng</h1>
-      <p className="mt-1 text-sm text-slate-600">Doanh thu theo tháng thật từ mz_js.</p>
+      <p className="mt-1 text-sm text-slate-600">Thu theo tháng thật từ dữ liệu gốc.</p>
       <SettParityPanel sections={[
         { title: 'Doanh thu theo tháng', action: 'Report_GetRevenueByMonth', autoLoad: true,
           fields: [{ name: 'kssj', label: 'Từ ngày', type: 'date' }, { name: 'jssj', label: 'Đến ngày', type: 'date' }],

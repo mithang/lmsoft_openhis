@@ -86,7 +86,7 @@ export function UserDetailClient({ account }: { account: string }) {
       <dl className="rounded-md border border-slate-200 bg-white px-4 py-2">
         <Field label="Tài khoản" value={text(row.account)} />
         <Field label="Tên nhân viên" value={text(row.name)} />
-        <Field label="Mã nhân viên (gh)" value={text(row.gh)} />
+        <Field label="Mã nhân viên" value={text(row.gh)} />
         <Field
           label="Khoa"
           value={row.departmentName ? `${row.departmentName} (${text(row.departmentCode)})` : text(row.departmentCode)}
@@ -97,7 +97,7 @@ export function UserDetailClient({ account }: { account: string }) {
           value={row.organizeName ?? '— (dữ liệu gốc trả null — xem ghi chú ở trang danh sách)'}
         />
         <Field label="Id người dùng" value={text(row.id)} />
-        <Field label="Tổ chức cấp trên (topOrganizeId)" value={text(row.topOrganizeId)} />
+        <Field label="Tổ chức cấp trên" value={text(row.topOrganizeId)} />
         <Field label="Ngôn ngữ (languageType)" value={text(row.languageType)} />
         <Field
           label="Trạng thái khóa"

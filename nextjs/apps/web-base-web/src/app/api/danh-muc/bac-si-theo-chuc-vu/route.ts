@@ -32,7 +32,7 @@ export async function GET(req: NextRequest) {
     );
     return catalogOk(rows, 'GetStaffByDutyCode', {
       dutyCode: dutyCode ?? null,
-      note: 'Endpoint vendor bỏ qua DutyCode nên luôn trả rỗng (bug vendor đã xác minh bằng probe: gửi Data="gatjys" vẫn 0 dòng).',
+      note: 'Vendor bỏ qua bản gốc nên luôn trả rỗng (bug vendor đã xác minh bằng kiểm tra: gửi ="gatjys" vẫn 0 dòng).',
     });
   } catch (e) {
     return catalogError(e, 'danh sách bác sĩ theo chức vụ');

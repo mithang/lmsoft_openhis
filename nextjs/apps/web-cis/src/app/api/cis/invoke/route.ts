@@ -25,7 +25,7 @@ export async function POST(req: NextRequest) {
   const parsed = Body.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ ok: false, error: 'Tham số không hợp lệ' }, { status: 400 });
   if (!INVOKE_ALLOWLIST.has(`${parsed.data.service}.${parsed.data.method}`)) {
-    return NextResponse.json({ ok: false, error: 'Service/method không nằm trong allowlist invoke' }, { status: 403 });
+    return NextResponse.json({ ok: false, error: 'Method không nằm trong danh sách cho phép invoke' }, { status: 403 });
   }
   try {
     const args = { ...(parsed.data.args ?? {}) };

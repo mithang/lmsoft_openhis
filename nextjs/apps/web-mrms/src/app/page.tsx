@@ -52,38 +52,38 @@ export default async function DashboardPage({ searchParams }: PageProps) {
   const gated: { name: string; endpoint: string; status: string; detail: string; unlock: string }[] = [
     {
       name: 'Tổ chức',
-      endpoint: 'POST api/organize/OrgList',
+      endpoint: 'Dữ liệu thật qua API',
       status: orgRes.status,
       detail: orgRes.status === 'rejected' ? String(orgRes.reason) : `${orgRes.value.length} tổ chức`,
-      unlock: 'Đã nối JWT dịch vụ His.NextJS qua AuthCenter (dot-160); nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.',
+      unlock: 'Đã nối JWT dịch vụ His.NextJS qua AuthCenter; nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.',
     },
     {
       name: 'Khoa / Phòng',
-      endpoint: 'POST api/organize/GetsysDepartList',
+      endpoint: 'Dữ liệu thật qua API',
       status: deptRes.status,
       detail: deptRes.status === 'rejected' ? String(deptRes.reason) : `${deptRes.value.length} khoa`,
-      unlock: 'Đã nối JWT dịch vụ His.NextJS qua AuthCenter (dot-160); nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.',
+      unlock: 'Đã nối JWT dịch vụ His.NextJS qua AuthCenter; nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.',
     },
     {
       name: 'Người dùng',
-      endpoint: 'POST api/sysuser/GetSysUserPage',
+      endpoint: 'Dữ liệu thật qua API',
       status: userRes.status,
       detail: userRes.status === 'rejected' ? String(userRes.reason) : `${userRes.value.total} người dùng`,
-      unlock: 'Đã nối JWT dịch vụ His.NextJS qua AuthCenter (dot-160); nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.',
+      unlock: 'Đã nối JWT dịch vụ His.NextJS qua AuthCenter; nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.',
     },
     {
       name: 'Menu theo vai trò',
-      endpoint: 'POST api/system/GetMenuList',
+      endpoint: 'Dữ liệu thật qua API',
       status: menuRes.status,
       detail: menuRes.status === 'rejected' ? String(menuRes.reason) : `${menuRes.value.length} node`,
-      unlock: 'Đã nối JWT dịch vụ His.NextJS qua AuthCenter (dot-160); nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.',
+      unlock: 'Đã nối JWT dịch vụ His.NextJS qua AuthCenter; nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.',
     },
     {
       name: 'Ứng dụng đã đăng ký',
-      endpoint: 'POST api/system/GetRegAppList',
+      endpoint: 'Dữ liệu thật qua API',
       status: appsRes.status,
       detail: appsRes.status === 'rejected' ? String(appsRes.reason) : `${appsRes.value.length} ứng dụng`,
-      unlock: 'Đã nối JWT dịch vụ His.NextJS qua AuthCenter (dot-160); nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.',
+      unlock: 'Đã nối JWT dịch vụ His.NextJS qua AuthCenter; nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.',
     },
   ];
   const blockedCount = gated.filter((g) => g.status === 'rejected').length;
@@ -92,10 +92,10 @@ export default async function DashboardPage({ searchParams }: PageProps) {
     { href: '/trang-dau-benh-an', name: 'Trang đầu bệnh án', desc: 'Lưu trữ hồ sơ: danh sách trang đầu, thông tin bệnh nhân, chẩn đoán, phẫu thuật, phí — lưu trữ / hủy lưu trữ.', status: 'READY' },
     { href: '/nhan-ho-so', name: 'Ký nhận bệnh án', desc: 'Mượn / trả hồ sơ: danh sách chờ ký nhận, cây văn bản, xem trước, khóa / mở khóa bệnh án.', status: 'READY' },
     { href: '/trang-dau-benh-an/tra-cuu-xuat-vien', name: 'Tra cứu BN xuất viện', desc: 'Danh sách bệnh nhân đã xuất viện theo EMR (trang đầu bệnh án EMR).', status: 'READY' },
-    { href: '/danh-muc/khoa', name: 'Danh mục khoa', desc: 'Danh mục khoa lưu trữ MrDept thật, thêm/sửa/xóa qua MRMS.API.', status: 'READY-READONLY' },
-    { href: '/danh-muc/phi', name: 'Danh mục phí', desc: 'Danh mục phí trang đầu MrFee thật, thêm/sửa/xóa qua MRMS.API.', status: 'READY-READONLY' },
+    { href: '/danh-muc/khoa', name: 'Danh mục khoa', desc: 'Mục khoa lưu trữ thật, thêm/sửa/xóa qua MRMS.API.', status: 'READY-READONLY' },
+    { href: '/danh-muc/phi', name: 'Danh mục phí', desc: 'Mục phí trang đầu thật, thêm/sửa/xóa qua MRMS.API.', status: 'READY-READONLY' },
     { href: '/bao-cao/noi-tru', name: 'Báo cáo nội trú', desc: 'Thống kê nằm viện, chuyển viện theo khoa / khu vực, sắp xếp, tóm tắt bệnh án.', status: 'READY' },
-    { href: '/bao-cao/tu-vong', name: 'Sổ đăng ký tử vong', desc: 'Thống kê tử vong từ dữ liệu gốc qua ReportStats (mẫu in report server chưa có).', status: 'READY' },
+    { href: '/bao-cao/tu-vong', name: 'Sổ đăng ký tử vong', desc: 'Thống kê tử vong từ dữ liệu gốc qua bản gốc (mẫu in report server chưa có).', status: 'READY' },
     { href: '/bao-cao/lich-su-benh-nhan', name: 'Lịch sử bệnh nhân', desc: 'Lịch sử nội trú / ngoại trú / phẫu thuật của bệnh nhân.', status: 'READY' },
     { href: '/he-thong/nguoi-dung', name: 'Người dùng', desc: 'Người dùng hệ thống, vai trò, thông tin cá nhân (trang tương đương trên cổng SSO).', status: 'READY' },
   ];
@@ -121,10 +121,10 @@ export default async function DashboardPage({ searchParams }: PageProps) {
       ) : null}
 
       <div className="mb-6 grid grid-cols-1 gap-4 lg:grid-cols-3">
-        <AppCard title="Cách dùng thuốc (tham chiếu)" subtitle="api/system/GetMediUsageList — dữ liệu thật, không phải số liệu hồ sơ">
+        <AppCard title="Cách dùng thuốc (tham chiếu)" subtitle="Cách dùng thuốc — dữ liệu thật, không phải số liệu hồ sơ">
           {drugs ? <p className="text-3xl font-bold text-teal-700">{formatNumber(drugs.length)}</p> : <ErrorState title="Không tải được" />}
         </AppCard>
-        <AppCard title="Dạng bào chế ↔ cách dùng" subtitle="api/system/GetDrugFormulationUsageList — dữ liệu thật">
+        <AppCard title="Dạng bào chế ↔ cách dùng" subtitle="Dạng bào chế — dữ liệu thật">
           {formulations ? <p className="text-3xl font-bold text-teal-700">{formatNumber(formulations.length)}</p> : <ErrorState title="Không tải được" />}
         </AppCard>
         <AppCard title="Thuốc đông y" subtitle="Cách dùng có yplx = 2 (dữ liệu thật)">
@@ -151,9 +151,9 @@ export default async function DashboardPage({ searchParams }: PageProps) {
       </section>
 
       <section aria-label="Trạng thái kết nối API" className="mb-6" data-testid="connection-status">
-        <AppCard title="Trạng thái kết nối API (probe trực tiếp khi tải trang)" subtitle="Endpoint nào trả 401 là chặn thật — không giấu, không bịa số.">
+        <AppCard title="Trạng thái kết nối API (kiểm tra trực tiếp khi tải trang)" subtitle="Endpoint nào trả 401 là chặn thật — không giấu, không bịa số.">
           <AppTable
-            caption="Trạng thái kết nối các endpoint BaseAPI"
+            caption="Trạng thái kết nối các API BaseAPI"
             columns={[
               { key: 'name', header: 'Dữ liệu', render: (r) => r.name },
               { key: 'endpoint', header: 'Điểm cuối API', render: (r) => r.endpoint },
@@ -165,7 +165,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
               { key: 'detail', header: 'Chi tiết', render: (r) => r.detail },
             ]}
             rows={gated}
-            emptyTitle="Không có endpoint để probe"
+            emptyTitle="Không có API để kiểm tra"
           />
         </AppCard>
       </section>

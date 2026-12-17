@@ -29,42 +29,42 @@ export const BLOCKED_INTEGRATIONS: BlockedIntegration[] = [
   {
     id: 'menu',
     name: 'Menu theo vai trò',
-    endpoint: 'POST api/system/GetMenuList',
+    endpoint: 'Dữ liệu thật qua API',
     kind: 'BLOCKED-JWT',
-    unlock: 'Đã nối JWT dịch vụ His.NextJS qua AuthCenter (dot-160); nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.',
+    unlock: 'Đã nối JWT dịch vụ His.NextJS qua AuthCenter; nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.',
   },
   {
     id: 'orgs',
     name: 'Tổ chức',
-    endpoint: 'POST api/organize/OrgList',
+    endpoint: 'Dữ liệu thật qua API',
     kind: 'BLOCKED-JWT',
-    unlock: 'Đã nối JWT dịch vụ His.NextJS qua AuthCenter (dot-160); nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.',
+    unlock: 'Đã nối JWT dịch vụ His.NextJS qua AuthCenter; nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.',
   },
   {
     id: 'departments',
     name: 'Khoa / Phòng',
-    endpoint: 'POST api/organize/GetsysDepartList',
+    endpoint: 'Dữ liệu thật qua API',
     kind: 'BLOCKED-JWT',
-    unlock: 'Đã nối JWT dịch vụ His.NextJS qua AuthCenter (dot-160); nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.',
+    unlock: 'Đã nối JWT dịch vụ His.NextJS qua AuthCenter; nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.',
   },
   {
     id: 'users',
     name: 'Người dùng',
-    endpoint: 'POST api/sysuser/GetSysUserPage',
+    endpoint: 'Dữ liệu thật qua API',
     kind: 'BLOCKED-JWT',
-    unlock: 'Đã nối JWT dịch vụ His.NextJS qua AuthCenter (dot-160); nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.',
+    unlock: 'Đã nối JWT dịch vụ His.NextJS qua AuthCenter; nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.',
   },
   {
     id: 'user-info',
     name: 'Thông tin người dùng (vai trò/khoa)',
-    endpoint: 'POST api/login/GetUserInfo + BuildLoginStatusOpr',
+    endpoint: 'Dữ liệu gốc của cổng tương ứng',
     kind: 'BLOCKED-JWT',
-    unlock: 'Đã nối JWT dịch vụ His.NextJS qua AuthCenter (dot-160); nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.',
+    unlock: 'Đã nối JWT dịch vụ His.NextJS qua AuthCenter; nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.',
   },
   {
     id: 'herp-report',
     name: 'Báo cáo SSRS',
-    endpoint: 'ReportController.Index / PrintReport — 13 báo cáo .rdl gốc, không có bản .NET Core',
+    endpoint: 'Bản gốc — 13 mẫu báo cáo gốc, không có bản .NET',
     kind: 'HARD-BAN',
     unlock: 'Không mở: cần làm lại báo cáo bằng công cụ báo cáo mới (hạng mục riêng, không giả dữ liệu).',
   },
@@ -75,15 +75,15 @@ export function findBlocked(id: string): BlockedIntegration | undefined {
 }
 
 export function blockKindLabel(kind: BlockKind): string {
-  if (kind === 'BLOCKED-JWT') return 'Chưa kết nối được — kiểm tra JWT dịch vụ/AuthCenter (BLOCKED-JWT).';
-  if (kind === 'BLOCKED-NO-API') return 'Chưa có đường API — chờ chạy lại dịch vụ .NET hoặc thêm endpoint (BLOCKED-NO-API).';
-  return 'Không làm được ở bản gốc — cấm làm lại (HARD-BAN).';
+  if (kind === 'BLOCKED-JWT') return 'Chưa kết nối được — kiểm tra JWT dịch vụ/AuthCenter.';
+  if (kind === 'BLOCKED-NO-API') return 'Chưa có đường API — chờ chạy lại dịch vụ .NET hoặc thêm API.';
+  return 'Không làm được ở bản gốc — cấm làm lại.';
 }
 
 export function blockKindExplainer(kind: BlockKind): string {
   if (kind === 'BLOCKED-JWT')
-    return 'Dữ liệu này cần JWT BaseAPI / token AuthCenter. JWT dịch vụ His.NextJS qua AuthCenter đã nối (dot-160); nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_* — trang hiển thị trạng thái chặn thật thay vì số liệu giả. BFF không tự tạo token.';
+    return 'Dữ liệu này cần JWT BaseAPI token AuthCenter. JWT dịch vụ His.NextJS qua AuthCenter đã nối; nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_* — trang hiển thị trạng thái chặn thật thay vì số liệu giả. BFF không tự tạo token.';
   if (kind === 'BLOCKED-NO-API')
-    return 'Mục này chưa có endpoint tương đương trong Herp.API 5336 cho BFF gọi (bản gốc đọc DB trực tiếp trong Herp Web .NET 5236, đã shed). Trang hiển thị trạng thái chặn thật, không danh sách giả.';
-  return 'Bản .NET gốc cũng không làm được chức năng này (trang stub / báo cáo SSRS không có bản .NET Core), nên portal mới không làm lại và không hiển thị dữ liệu giả.';
+    return 'Mục này chưa có API tương đương trong Herp.API 5336 cho BFF gọi (bản gốc đọc DB trực tiếp trong Herp Web .NET 5236, đã shed). hiển thị trạng thái chặn thật, không danh sách giả.';
+  return 'Bản .NET gốc cũng không làm được chức năng này (trang chưa triển khai báo cáo SSRS không có bản .NET), nên portal mới không làm lại và không hiển thị dữ liệu giả.';
 }

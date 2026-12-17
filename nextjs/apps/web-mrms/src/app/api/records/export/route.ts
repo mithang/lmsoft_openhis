@@ -22,7 +22,7 @@ export async function POST(req: NextRequest) {
       ok: false,
       blocked: true,
       kind: 'HARD-BAN',
-      error: 'Không hỗ trợ trong phiên bản này (HARD-BAN)',
+      error: 'Không hỗ trợ trong phiên bản này',
       detail: blockKindExplainer('HARD-BAN'),
       endpoint: blocked?.endpoint ?? '',
       unlock: blocked?.unlock ?? '',

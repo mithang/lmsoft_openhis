@@ -10,7 +10,7 @@ export default async function Page() {
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Danh mục thuốc hệ thống</h1>
-      <p className="mt-1 text-sm text-slate-600">Danh mục thuốc hệ thống (xt_yp) — dữ liệu thật từ PDS.API (bọc SysMedicineController gốc), sửa thuốc đúng validation gốc. Danh mục tra cứu nhanh vẫn ở trang Danh mục thuốc.</p>
+      <p className="mt-1 text-sm text-slate-600">Mục thuốc hệ thống — dữ liệu thật từ PDS.API, sửa thuốc đúng validation gốc. mục tra cứu nhanh vẫn ở trang mục thuốc.</p>
       <ParityPanel config={{ 
         listEndpoint: '/api/SysMedicine/GetGridJson', paged: true,
         columns: [
@@ -39,12 +39,12 @@ export default async function Page() {
           ] },
           { name: 'ypgg', label: 'Quy cách', required: true },
           { name: 'ycmc', label: 'Nhà sản xuất', required: true },
-          { name: 'jxmc', label: 'Dạng bào chế (jxmc)', required: true },
-          { name: 'jldw', label: 'Đơn vị liều (jldw)', required: true },
-          { name: 'jl', label: 'Liều lượng (jl)', type: 'number', required: true },
-          { name: 'lsj', label: 'Giá bán lẻ (lsj)', type: 'number', required: true },
-          { name: 'zycldw', label: 'Đơn vị tháo lẻ nội trú (zycldw)', required: true },
-          { name: 'mzcldw', label: 'Đơn vị tháo lẻ ngoại trú (mzcldw)', required: true },
+          { name: 'jxmc', label: 'Dạng bào chế', required: true },
+          { name: 'jldw', label: 'Đơn vị liều', required: true },
+          { name: 'jl', label: 'Liều lượng', type: 'number', required: true },
+          { name: 'lsj', label: 'Giá bán lẻ', type: 'number', required: true },
+          { name: 'zycldw', label: 'Đơn vị tháo lẻ nội trú', required: true },
+          { name: 'mzcldw', label: 'Đơn vị tháo lẻ ngoại trú', required: true },
           { name: 'jzlx', label: 'Loại ghi sổ khu bệnh', type: 'select', required: true, options: [
             { value: '1', label: 'Làm tròn theo ngày' }, { value: '2', label: 'Làm tròn theo lần' },
           ] },

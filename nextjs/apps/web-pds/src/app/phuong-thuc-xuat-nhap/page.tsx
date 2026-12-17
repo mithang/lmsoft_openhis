@@ -10,7 +10,7 @@ export default async function Page() {
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Phương thức xuất / nhập</h1>
-      <p className="mt-1 text-sm text-slate-600">Danh mục phương thức xuất nhập kho thuốc — dữ liệu thật từ PDS.API (bọc MedicineStorageIOModeController gốc; bản Web thiếu inject nên action gốc lỗi, bản API chạy thật).</p>
+      <p className="mt-1 text-sm text-slate-600">Mục phương thức xuất nhập kho thuốc — dữ liệu thật từ PDS.API.</p>
       <ParityPanel config={{
         listEndpoint: '/api/MedicineStorageIOMode/MedicineStorageIOModeList',
         columns: [
