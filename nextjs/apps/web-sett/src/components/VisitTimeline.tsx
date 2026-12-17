@@ -206,7 +206,7 @@ export function VisitTimeline() {
         <p className="text-sm text-slate-600">
           Nhập số thẻ (kh) hoặc số khám bệnh (mzh) của một bệnh nhân để xem toàn bộ các lần khám ngoại trú của bệnh
           nhân đó theo thời gian — mới nhất lên đầu. Khác với tra cứu một lần ở{' '}
-          <Link href="/tra-cuu-benh-nhan" className="font-semibold text-teal-800 underline">
+          <Link prefetch={false} href="/tra-cuu-benh-nhan" className="font-semibold text-teal-800 underline">
             Tra cứu bệnh nhân
           </Link>
           , trang này xem chuỗi nhiều lần khám.
@@ -378,13 +378,13 @@ export function VisitTimeline() {
                       </label>
                       {entry.mzh ? (
                         <div className="mt-3 flex flex-wrap gap-2">
-                          <Link
+                          <Link prefetch={false}
                             href={`/tra-cuu-benh-nhan?code=${encodeURIComponent(entry.mzh)}`}
                             className="inline-flex min-h-[44px] items-center rounded-md bg-teal-700 px-4 text-sm font-semibold text-white"
                           >
                             Xem chi tiết lần khám này
                           </Link>
-                          <Link
+                          <Link prefetch={false}
                             href={`/tra-cuu-xet-nghiem?mzh=${encodeURIComponent(entry.mzh)}`}
                             className="inline-flex min-h-[44px] items-center rounded-md border border-teal-700 px-4 text-sm font-semibold text-teal-800"
                           >

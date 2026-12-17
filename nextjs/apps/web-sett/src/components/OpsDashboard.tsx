@@ -510,7 +510,7 @@ function Kpi({
   );
   if (href) {
     return (
-      <Link
+      <Link prefetch={false}
         href={href}
         className="block min-w-0 rounded-md border border-slate-200 bg-white p-4 hover:border-teal-700"
       >

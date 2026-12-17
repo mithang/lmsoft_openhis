@@ -192,7 +192,7 @@ export function UpcomingAppointments({ initialCode = '' }: { initialCode?: strin
           Nhập số thẻ (kh) hoặc số khám bệnh (mzh) của một bệnh nhân để xem các lịch khám sắp tới của bệnh nhân đó —
           ngày/giờ, khoa, bác sĩ, số thứ tự, trạng thái — gần nhất lên đầu, để tự kiểm tra thay vì gọi điện hỏi lễ
           tân. Khác với{' '}
-          <Link href="/lich-su-kham" className="font-semibold text-teal-800 underline">
+          <Link prefetch={false} href="/lich-su-kham" className="font-semibold text-teal-800 underline">
             Lịch sử khám ngoại trú
           </Link>{' '}
           (xem các lần đã khám), trang này chỉ xem các lần khám trong tương lai.
@@ -252,7 +252,7 @@ export function UpcomingAppointments({ initialCode = '' }: { initialCode?: strin
                   Các lần đăng ký đã qua ({past.length}):{' '}
                   {past.map((p) => `${formatDateTimeVi(p.visitDate)}${p.mzh ? ` (${p.mzh})` : ''}`).join('; ')} — xem
                   lại ở{' '}
-                  <Link href="/lich-su-kham" className="font-semibold text-teal-800 underline">
+                  <Link prefetch={false} href="/lich-su-kham" className="font-semibold text-teal-800 underline">
                     Lịch sử khám ngoại trú
                   </Link>
                   .
@@ -330,13 +330,13 @@ export function UpcomingAppointments({ initialCode = '' }: { initialCode?: strin
                       ) : null}
                       {entry.mzh ? (
                         <div className="mt-3 flex flex-wrap gap-2">
-                          <Link
+                          <Link prefetch={false}
                             href={`/tra-cuu-benh-nhan?code=${encodeURIComponent(entry.mzh)}`}
                             className="inline-flex min-h-[44px] items-center rounded-md bg-teal-700 px-4 text-sm font-semibold text-white"
                           >
                             Xem chi tiết bệnh nhân này
                           </Link>
-                          <Link
+                          <Link prefetch={false}
                             href="/lich-su-kham"
                             className="inline-flex min-h-[44px] items-center rounded-md border border-teal-700 px-4 text-sm font-semibold text-teal-800"
                           >

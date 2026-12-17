@@ -403,14 +403,14 @@ export function QueueBoard({
           <p className="text-sm font-semibold text-teal-900">
             Đang lọc theo khoa: {deptFilter} — {visibleRows.length} ca
           </p>
-          <Link
+          <Link prefetch={false}
             href={kiosk ? '/kiosk/hang-doi' : '/hang-doi-kham'}
             className="inline-block min-h-[44px] rounded-md border border-teal-700 px-3 py-2 text-sm font-semibold text-teal-800"
           >
             Xóa lọc
           </Link>
           {kiosk ? null : (
-            <Link href="/khoa-dang-kham" className="text-sm font-medium text-teal-700 hover:underline">
+            <Link prefetch={false} href="/khoa-dang-kham" className="text-sm font-medium text-teal-700 hover:underline">
               ← Về danh sách khoa
             </Link>
           )}
@@ -765,7 +765,7 @@ export function QueueBoard({
           </p>
           {deptFilterActive ? (
             <p className="mt-3">
-              <Link
+              <Link prefetch={false}
                 href={kiosk ? '/kiosk/hang-doi' : '/hang-doi-kham'}
                 className="inline-block min-h-[44px] rounded-md border border-teal-700 px-3 py-2 text-sm font-semibold text-teal-800"
               >

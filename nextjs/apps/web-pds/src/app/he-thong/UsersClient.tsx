@@ -242,7 +242,7 @@ export function UsersClient() {
               key: 'account',
               header: 'Account',
               render: (r: UserRow) => (
-                <Link
+                <Link prefetch={false}
                   href={`/he-thong/${encodeURIComponent(r.account ?? '')}`}
                   data-testid={`nguoi-dung-row-${r.account ?? ''}`}
                   className="font-mono text-[13px] font-medium text-teal-800 underline hover:text-teal-900"
@@ -284,7 +284,7 @@ export function UsersClient() {
               key: 'detail',
               header: '',
               render: (r: UserRow) => (
-                <Link
+                <Link prefetch={false}
                   href={`/he-thong/${encodeURIComponent(r.account ?? '')}`}
                   className="inline-flex min-h-[44px] items-center justify-center rounded-md border border-slate-300 px-3 text-sm font-medium text-slate-800 hover:bg-slate-100"
                 >

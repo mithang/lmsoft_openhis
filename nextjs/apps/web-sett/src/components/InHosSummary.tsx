@@ -266,13 +266,13 @@ export function InHosSummary() {
               </p>
             ) : null}
             <div className="mt-3 flex flex-wrap gap-2">
-              <Link
+              <Link prefetch={false}
                 href={`/tra-cuu-benh-nhan?code=${encodeURIComponent(entry.zyh ?? entry.kh ?? searchedCode)}`}
                 className="inline-flex min-h-[44px] items-center rounded-md bg-teal-700 px-4 text-sm font-semibold text-white"
               >
                 Xem tra cứu tổng hợp bệnh nhân này
               </Link>
-              <Link
+              <Link prefetch={false}
                 href="/lich-su-kham"
                 className="inline-flex min-h-[44px] items-center rounded-md border border-teal-700 px-4 text-sm font-semibold text-teal-800"
               >

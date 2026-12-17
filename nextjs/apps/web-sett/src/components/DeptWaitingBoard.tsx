@@ -143,7 +143,7 @@ export function DeptWaitingBoard() {
               {depts.map((d) => (
                 <tr key={d.dept} data-testid="dept-waiting-row" data-dept={d.dept} className="border-b border-slate-100 last:border-b-0">
                   <td className="px-4 py-3">
-                    <Link
+                    <Link prefetch={false}
                       href={`/hang-doi-kham?khoa=${encodeURIComponent(d.dept)}`}
                       className="font-semibold text-teal-700 hover:underline"
                     >
@@ -157,7 +157,7 @@ export function DeptWaitingBoard() {
                   </td>
                   <td className="px-4 py-3 text-slate-700">{formatDateTimeVi(d.earliestGhsj)}</td>
                   <td className="px-4 py-3 text-right">
-                    <Link
+                    <Link prefetch={false}
                       href={`/hang-doi-kham?khoa=${encodeURIComponent(d.dept)}`}
                       aria-label={`Xem hàng đợi khoa ${d.dept}`}
                       className="inline-block min-h-[44px] rounded-md border border-teal-700 px-3 py-2 text-sm font-semibold text-teal-800"
@@ -197,7 +197,7 @@ export function DeptWaitingBoard() {
         </ul>
         <p className="mt-3 text-sm text-slate-600">
           Xem đủ hàng đợi theo khoa tại{' '}
-          <Link href="/hang-doi-kham" className="font-medium text-teal-700 hover:underline">
+          <Link prefetch={false} href="/hang-doi-kham" className="font-medium text-teal-700 hover:underline">
             Bảng hàng đợi khám
           </Link>
           .

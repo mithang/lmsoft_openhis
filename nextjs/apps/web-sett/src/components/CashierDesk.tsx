@@ -274,7 +274,7 @@ export function CashierDesk() {
                     </span>
                     <span className="flex shrink-0 flex-col items-end gap-1">
                       {r.unpaidStatus === 'unpaid' && r.mzh ? (
-                        <Link
+                        <Link prefetch={false}
                           href={`/tra-cuu-thu-phi?mzh=${encodeURIComponent(r.mzh)}`}
                           data-testid="cashier-unpaid-flag"
                           className="inline-block min-h-[44px] rounded-md bg-amber-600 px-3 py-2 text-center text-sm font-semibold text-white"

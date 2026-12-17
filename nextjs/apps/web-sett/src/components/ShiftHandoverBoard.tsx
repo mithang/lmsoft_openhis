@@ -220,7 +220,7 @@ export function ShiftHandoverBoard() {
           <p className="mt-1 text-sm text-slate-600">
             Bảng tin Msg_NoticeQueue trên demo đang trống (0 dòng — đã probe trực tiếp Sett.API 7002 + BaseAPI 8016,
             đều không trả bản ghi nào) nên mục này rỗng thật, không phải lỗi kết nối. Xem thêm trang{' '}
-            <Link href="/thong-bao" className="font-semibold text-teal-800 underline">
+            <Link prefetch={false} href="/thong-bao" className="font-semibold text-teal-800 underline">
               Thông báo bệnh viện
             </Link>{' '}
             cho thông báo tĩnh của bệnh viện — trang đó là tin mẫu, không phải dữ liệu thật.
@@ -328,7 +328,7 @@ function InHosTable({ entries }: { entries: DischargeEntry[] }) {
           {entries.map((e, i) => (
             <tr key={`${e.zyh ?? e.kh ?? 'row'}-${i}`} className="border-t border-slate-200">
               <td className="px-4 py-3">
-                <Link
+                <Link prefetch={false}
                   href={inHosSummaryUrl(e)}
                   className="font-semibold text-teal-700 hover:underline"
                   title="Xem tóm tắt đợt nằm viện"

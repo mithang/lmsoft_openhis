@@ -112,13 +112,13 @@ export default async function AboutPage() {
         <h2 className="text-lg font-semibold text-teal-900">Xem thêm</h2>
         <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-teal-800">
           <li>
-            <Link href="/huong-dan" className="font-semibold underline">
+            <Link prefetch={false} href="/huong-dan" className="font-semibold underline">
               Hướng dẫn bệnh nhân
             </Link>{' '}
             — giấy tờ mang theo, quy trình khám, nằm viện, bảo hiểm y tế.
           </li>
           <li>
-            <Link href="/thong-bao" className="font-semibold underline">
+            <Link prefetch={false} href="/thong-bao" className="font-semibold underline">
               Bảng tin bệnh viện
             </Link>{' '}
             — thông báo mới nhất của bệnh viện.

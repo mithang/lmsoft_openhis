@@ -24,7 +24,7 @@ export default async function DonThuocPage() {
           Đang kê đơn mà cần xem cách dùng + dạng bào chế đi kèm? Tra cứu ngay 43 cách dùng thuốc
           thật — bấm “Chép mã” để chép mã yfCode rồi dán vào ô nhập trên màn hình kê đơn.
         </p>
-        <Link
+        <Link prefetch={false}
           href="/tra-cuu-cach-dung-thuoc"
           className="mt-2 inline-flex min-h-[44px] items-center rounded-md bg-teal-700 px-4 py-2 text-sm font-medium text-white hover:bg-teal-800"
         >
