@@ -224,7 +224,11 @@ export function Field({
   return (
     <label className="flex min-w-0 flex-col gap-1 text-sm text-slate-600">
       {label}{required ? ' *' : ''}
-      {options ? (
+      {type === 'textarea' ? (
+        <textarea required={required} rows={3} className={inputCls} value={value} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} />
+      ) : type === 'checkbox' ? (
+        <input type="checkbox" className="h-5 w-5" checked={value === 'true' || value === '1'} onChange={(e) => onChange(e.target.checked ? 'true' : 'false')} />
+      ) : options ? (
         <select required={required} className={inputCls} value={value} onChange={(e) => onChange(e.target.value)}>
           {options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
         </select>
@@ -247,7 +251,7 @@ export function Field({
  * sách trường `fields` khi thêm mới. Gửi entity đã gộp (giữ trường lồng).
  */
 export function EntityForm({
-  title, initial, fields, requiredFields, ensureFields, fieldOptions, submitLabel, busy, onSubmit, onCancel,
+  title, initial, fields, requiredFields, ensureFields, fieldOptions, fieldTypes, submitLabel, busy, onSubmit, onCancel,
 }: {
   title: string;
   initial: Row;
@@ -258,6 +262,8 @@ export function EntityForm({
   ensureFields?: string[];
   /** Options select cố định theo tên trường gốc (dot-225), vd mlqx 1/2/0. */
   fieldOptions?: Record<string, { value: string; label: string }[]>;
+  /** Type textarea/checkbox theo tên trường gốc (dot-234). */
+  fieldTypes?: Record<string, string>;
   submitLabel: string;
   busy: boolean;
   onSubmit: (entity: Row) => void;
@@ -290,6 +296,7 @@ export function EntityForm({
             label={k}
             required={requiredKeys.includes(k)}
             options={fieldOptions?.[k] ?? fieldOptions?.[k.toLowerCase()]}
+            type={fieldTypes?.[k] ?? fieldTypes?.[k.toLowerCase()]}
             value={edits[k] ?? ''}
             onChange={(v) => setEdits((s) => ({ ...s, [k]: v }))}
           />

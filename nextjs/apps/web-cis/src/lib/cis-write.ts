@@ -8,7 +8,7 @@
 export interface CisWriteField {
   name: string;
   label: string;
-  type?: 'text' | 'number' | 'date' | 'datetime' | 'json';
+  type?: 'text' | 'number' | 'date' | 'datetime' | 'json' | 'textarea';
   placeholder?: string;
   required?: boolean;
   options?: { value: string; label: string }[];
@@ -186,7 +186,7 @@ export const CIS_WRITE_ACTIONS: Record<string, CisWriteAction[]> = {
         { name: 'executor', required: true, label: 'Người thực hiện (executor)' },
         { name: 'sykssj', label: 'Bắt đầu (sykssj)', type: 'datetime' },
         { name: 'syjssj', label: 'Kết thúc (syjssj)', type: 'datetime' },
-        { name: 'remark', label: 'Ghi chú (remark)' },
+        { name: 'remark', label: 'Ghi chú (remark)', type: 'textarea' },
       ],
       note: 'InfusionController.SubmitExec gốc (IMzsyzxxxRepo.Exec + OrganizeId từ session).', irreversible: true,
     },

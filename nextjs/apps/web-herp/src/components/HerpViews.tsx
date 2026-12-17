@@ -15,12 +15,14 @@ import { formatCellValue } from '@his-next/i18n';
 export interface HerpField {
   name: string;
   label: string;
-  type?: 'text' | 'date' | 'number' | 'select';
+  type?: 'text' | 'date' | 'number' | 'select' | 'textarea' | 'checkbox';
   options?: { value: string; label: string }[];
   placeholder?: string;
   required?: boolean;
   /** Giá trị mặc định khi thêm mới (select/checkbox gốc, vd zt=1, crkbz=0). */
   defaultValue?: string;
+  /** Giá trị checkbox khi bỏ chọn (mặc định '0'; mxyx gốc gửi ''). */
+  uncheckedValue?: string;
 }
 
 export interface HerpRowAction {
@@ -126,7 +128,7 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
-  const [search, setSearch] = useState<Record<string, string>>({});
+  const [search, setSearch] = useState<Record<string, string>>(() => Object.fromEntries((config.searchFields ?? []).filter((f) => f.defaultValue != null).map((f) => [f.name, f.defaultValue as string])));
   const [form, setForm] = useState<Record<string, string> | null>(null);
   const [editingId, setEditingId] = useState('');
   const [detail, setDetail] = useState<{ title: string; rows: Row[] } | null>(null);
@@ -184,7 +186,7 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
   );
 
   useEffect(() => {
-    void load(1, {});
+    void load(1, Object.fromEntries((config.searchFields ?? []).filter((f) => f.defaultValue != null).map((f) => [f.name, f.defaultValue as string])));
   }, [config.action]);
 
   const columns = useMemo(() => {
@@ -308,7 +310,10 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
           {(config.searchFields ?? []).map((f) => (
             <label key={f.name} className="flex flex-col gap-1 text-sm text-slate-700">
               {f.label}
-              {f.type === 'select' ? (
+              {f.type === 'checkbox' ? (
+                <input type="checkbox" checked={(search[f.name] ?? f.defaultValue ?? '0') === '1'}
+                  onChange={(e) => setSearch({ ...search, [f.name]: e.target.checked ? '1' : (f.uncheckedValue ?? '0') })} className="h-5 w-5" />
+              ) : f.type === 'select' ? (
                 <select
                   className={inputCls}
                   value={search[f.name] ?? ''}
@@ -373,7 +378,13 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
           {config.formFields.map((f) => (
             <label key={f.name} className="flex flex-col gap-1 text-sm text-slate-700">
               {f.label}{f.required ? ' *' : ''}
-              {f.type === 'select' ? (
+              {f.type === 'textarea' ? (
+                <textarea rows={3} className={inputCls} placeholder={f.placeholder ?? f.label} value={form[f.name] ?? ''}
+                  onChange={(e) => setForm({ ...form, [f.name]: e.target.value })} />
+              ) : f.type === 'checkbox' ? (
+                <input type="checkbox" checked={(form[f.name] ?? f.defaultValue ?? '0') === '1' || form[f.name] === 'true'}
+                  onChange={(e) => setForm({ ...form, [f.name]: e.target.checked ? '1' : (f.uncheckedValue ?? '0') })} className="h-5 w-5" />
+              ) : f.type === 'select' ? (
                 <select
                   className={inputCls}
                   value={form[f.name] ?? ''}

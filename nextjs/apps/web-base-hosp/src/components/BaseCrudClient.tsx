@@ -16,7 +16,7 @@ import { formatCellValue } from '@his-next/i18n';
 export interface BaseField {
   name: string;
   label: string;
-  type?: 'text' | 'date' | 'number' | 'select' | 'password';
+  type?: 'text' | 'date' | 'number' | 'select' | 'password' | 'textarea' | 'checkbox';
   options?: { value: string; label: string }[];
   placeholder?: string;
   required?: boolean;
@@ -195,7 +195,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
 
   function openAdd() {
     const init: Record<string, string> = {};
-    for (const f of config.fields) init[f.name] = f.defaultValue ?? (f.name === 'zt' ? '1' : '');
+    for (const f of config.fields) init[f.name] = f.defaultValue ?? (f.name === 'zt' ? '1' : f.type === 'checkbox' ? '0' : '');
     setEditingId('');
     setForm(init);
     setNotice('');
@@ -485,7 +485,13 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
                 {f.required ? ' *' : ''}
                 {f.createOnly && editingId ? (
                   <input className={inputCls} type="password" value="******" disabled aria-label={`${f.label} (không đổi khi sửa)`} />
-                ) : f.name === 'zt' || f.type === 'select' ? (
+                ) : f.type === 'textarea' ? (
+                  <textarea rows={3} className={inputCls} value={form[f.name] ?? ''} placeholder={f.placeholder ?? f.label}
+                    onChange={(e) => setForm({ ...form, [f.name]: e.target.value })} />
+                ) : f.name === 'zt' || f.type === 'checkbox' ? (
+                  <input type="checkbox" checked={(form[f.name] ?? f.defaultValue ?? (f.name === 'zt' ? '1' : '0')) === '1' || form[f.name] === 'true'}
+                    onChange={(e) => setForm({ ...form, [f.name]: e.target.checked ? '1' : '0' })} className="h-5 w-5" />
+                ) : f.type === 'select' ? (
                   <select
                     className={inputCls}
                     value={form[f.name] ?? (f.name === 'zt' ? '1' : '')}

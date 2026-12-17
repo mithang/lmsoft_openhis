@@ -57,7 +57,8 @@ export function NoticeSendForm() {
         </label>
         <label className="text-sm text-slate-700">
           Nội dung thông báo
-          <input
+          <textarea
+            rows={5}
             value={message}
             onChange={(e) => setMessage(e.target.value)}
             placeholder="Nội dung thông báo"

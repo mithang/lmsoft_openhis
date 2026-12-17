@@ -42,7 +42,7 @@ export default async function Page() {
         confirmText: 'Kết thúc kiểm kê và xử lý chênh lệch tồn?',
         fields: [ { name: 'yfbmCode', label: 'Kho hiện tại (yfbmCode)', type: 'select', required: true, defaultValue: '00000020', options: [{ value: '00000018', label: 'Nhà thuốc Y học cổ truyền' }, { value: '00000019', label: 'Nhà thuốc Tây y' }, { value: '00000020', label: 'Kho thuốc Tây y' }, { value: '00000021', label: 'Kho thuốc Y học cổ truyền' }] },
           { name: 'pdId', label: 'Mã đợt kiểm kê (pdId)', required: true },
-          { name: 'autoCarryDown', label: 'Tự kết chuyển (autoCarryDown: 1/0)', defaultValue: '0' },
+          { name: 'autoCarryDown', label: 'Tự kết chuyển (autoCarryDown: 1/0)', type: 'checkbox', defaultValue: '1' },
         ] }} />
       <StockActionPanel config={{ title: 'Hủy kiểm kê (CancelInventory)', endpoint: '/api/PharmacyDrugStorage/CancelInventory',
         confirmText: 'Hủy đợt kiểm kê này?',

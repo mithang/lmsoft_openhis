@@ -105,7 +105,7 @@ export function TinNhanClient({ initialJzh, initialXm }: { initialJzh?: string; 
     { name: 'zyys', label: 'Bác sĩ điều trị (zyys)', required: true },
     { name: 'zklx', label: 'Loại kiểm soát (zklx)' },
     { name: 'hzwd', label: 'Văn bản hồ sơ (hzwd)' },
-    { name: 'fknr', label: 'Nội dung phản hồi (fknr)', required: true },
+    { name: 'fknr', label: 'Nội dung phản hồi (fknr)', required: true, type: 'textarea' },
     { name: 'wtdj', label: 'Mức độ vấn đề (wtdj)', options: [{ value: '0', label: 'Bình thường' }, { value: '1', label: 'Nghiêm trọng' }, { value: '2', label: 'Đặc biệt nghiêm trọng' }, { value: '3', label: 'Sự cố' }] },
     { name: 'zkrq', label: 'Ngày kiểm soát (zkrq)', type: 'date' },
     { name: 'qxclsj', label: 'Thời hạn xử lý (qxclsj)', type: 'date' },
@@ -134,7 +134,9 @@ export function TinNhanClient({ initialJzh, initialXm }: { initialJzh?: string; 
           {fields.map((f) => (
             <label key={f.name} className="flex flex-col gap-1 text-sm font-medium text-slate-800">
               {f.label}{f.required ? ' *' : ''}
-              {f.options ? (
+              {f.type === 'textarea' ? (
+                <textarea required={f.required} rows={3} value={form[f.name]} onChange={(e) => setForm({ ...form, [f.name]: e.target.value })} className={inputCls} />
+              ) : f.options ? (
                 <select required={f.required} value={form[f.name]} onChange={(e) => setForm({ ...form, [f.name]: e.target.value })} className={inputCls}>
                   {f.options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
                 </select>

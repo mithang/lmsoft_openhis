@@ -112,6 +112,8 @@ export function NursingView({
           title={editing.keyValue ? 'Sửa phiếu điều dưỡng' : 'Thêm phiếu điều dưỡng'}
           initial={editing.entity}
           fields={editing.keyValue ? undefined : sampleFields} requiredFields={['zyh','xm','rq','sj']}
+          ensureFields={['hlgcjg','hlczjg','gms','dghl','jybq','zbdmbz','fcssaqb','shssaqb','fcssfxpgb','shssfxpgb','glbz']}
+          fieldTypes={{ hlgcjg: 'textarea', hlczjg: 'textarea', gms: 'textarea', dghl: 'textarea', jybq: 'textarea', zbdmbz: 'checkbox', fcssaqb: 'checkbox', shssaqb: 'checkbox', fcssfxpgb: 'checkbox', shssfxpgb: 'checkbox', glbz: 'checkbox' }}
           submitLabel="Lưu phiếu (SubmitNursing)"
           busy={busy}
           onCancel={() => setEditing(null)}

@@ -303,7 +303,7 @@ export function BlctglView({ mode }: { mode: 'main' | 'xem' | 'chan-doan' | 'hie
       )}
       {editing && (
         <EntityForm title="Mục danh mục quản lý bệnh án" initial={editing.entity}
-          fields={editing.keyValue ? undefined : sampleFieldsOf(treeRows)} requiredFields={['mc']} ensureFields={['ctnr','mlmc','mlqx']}
+          fields={editing.keyValue ? undefined : sampleFieldsOf(treeRows)} requiredFields={['mc']} ensureFields={['ctnr','mlmc','mlqx']} fieldTypes={{ ctnr: 'textarea' }}
           fieldOptions={{ mlqx: [{ value: '', label: '— Chọn quyền —' }, { value: '1', label: '1 — Cá nhân' }, { value: '2', label: '2 — Khoa' }, { value: '0', label: '0 — Toàn viện' }] }}
           submitLabel="Lưu mục (SubmitBlctgl)" busy={busy}
           onCancel={() => setEditing(null)}
