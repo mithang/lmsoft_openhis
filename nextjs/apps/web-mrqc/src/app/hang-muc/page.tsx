@@ -16,8 +16,8 @@ export default async function ItemsPage() {
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Bảo trì hạng mục kiểm soát chất lượng</h1>
       <p className="mt-1 text-sm text-slate-600">
-        Cây loại mẫu bệnh án thật từ WebAPI.Manage (cổng 8016); hạng mục chấm điểm theo từng loại
-        mẫu đọc/ghi thật qua MRQC.API (cổng 5320), đúng domain service gốc.
+        Cây loại mẫu bệnh án thật từ hệ thống gốc; hạng mục chấm điểm theo từng loại
+        mẫu đọc/ghi dữ liệu thật, đúng thao tác của hệ thống gốc.
       </p>
       <HangMucTypes />
       <HangMucClient />

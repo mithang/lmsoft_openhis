@@ -15,8 +15,7 @@ export default async function NoticePage() {
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Thông báo hệ thống</h1>
       <p className="mt-1 text-sm text-slate-600">
-        Hộp thông báo: tin đã nhận, tin đã gửi, đánh dấu đã đọc — dữ liệu thật qua MsgQueue
-        domain service gốc.
+        Hộp thông báo: tin đã nhận, tin đã gửi, đánh dấu đã đọc — dữ liệu thật từ hệ thống gốc.
       </p>
       <NoticeClient />
     </Shell>

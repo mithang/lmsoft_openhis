@@ -35,8 +35,8 @@ export default async function SysUserPage() {
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Người dùng hệ thống</h1>
       <p className="mt-1 text-sm text-slate-600">
-        Danh sách người dùng theo cơ sở (grid gốc .NET), chọn người dùng và gán vai trò ở các trang
-        con bên dưới — dữ liệu thật qua BaseAPI <code>Dữ liệu thật qua API</code> (chỉ
+        Danh sách người dùng theo cơ sở, chọn người dùng và gán vai trò ở các trang
+        con bên dưới — dữ liệu thật từ hệ thống gốc (chỉ
         đọc). Nguồn khác action SSO gốc (xem ghi chú dưới bảng) — hiển thị đúng shape đã map, không
         bịa thêm trường.
       </p>
