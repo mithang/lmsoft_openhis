@@ -35,13 +35,13 @@ const NAV: { href: string; label: string; note?: string }[] = [
   { href: '/xem-y-lenh', label: 'Xem trước y lệnh', note: 'YzPreView' },
   { href: '/quy-tac', label: 'Quy tắc bệnh án', note: 'MedicalRules' },
   { href: '/bao-cao', label: 'Báo cáo bệnh án', note: 'BasyReport' },
-  { href: '/mau-benh-an', label: 'Mẫu bệnh án (HARD-BAN)', note: 'MedRecordTemplate' },
+  { href: '/mau-benh-an', label: 'Mẫu bệnh án (chỉ xem)', note: 'MedRecordTemplate' },
   { href: '/danh-muc', label: 'Danh mục dùng chung', note: 'Common' },
   { href: '/cau-hinh', label: 'Cấu hình hệ thống', note: 'SysConfig' },
   { href: '/nguoi-dung', label: 'Người dùng' },
   { href: '/nhan-vien', label: 'Nhân viên' },
   { href: '/vai-tro', label: 'Vai trò' },
-  { href: '/module', label: 'Module hệ thống' },
+  { href: '/module', label: 'Mô-đun hệ thống' },
   { href: '/nhat-ky', label: 'Nhật ký hệ thống' },
   { href: '/chon-co-so', label: 'Chọn cơ sở y tế' },
 ];
@@ -74,7 +74,6 @@ export function Shell({ userCode, children }: { userCode: string; children: Reac
                 className={`min-h-[44px] shrink-0 rounded-md px-3 py-2 text-sm font-medium ${active ? 'bg-teal-700 text-white' : 'text-slate-800 hover:bg-slate-100'}`}
               >
                 {item.label}
-                {item.note ? <span className={`ml-1 text-xs ${active ? 'text-teal-100' : 'text-slate-500'}`}>· {item.note}</span> : null}
               </Link>
             );
           })}

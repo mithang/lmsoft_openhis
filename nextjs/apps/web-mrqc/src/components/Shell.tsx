@@ -185,7 +185,6 @@ export function Shell({ userCode, children }: { userCode: string; children: Reac
                   >
                     {item.label}
                     {item.href === '/thong-bao-chua-doc' ? <UnreadNoticeBadge /> : null}
-                    {item.note ? <span className={`ml-1 text-xs ${active ? 'text-teal-100' : 'text-slate-500'}`}>· {item.note}</span> : null}
                   </Link>
                 );
               })}

@@ -64,8 +64,8 @@ const NAV: { group: string; items: { href: string; label: string; note?: string 
       { href: '/du-lieu-co-ban/khu-benh', label: 'Khu bệnh', note: 'GetsysPatiAreaList' },
       { href: '/du-lieu-co-ban/nhom-thu-phi', label: 'Nhóm thu phí', note: 'GetsysMajorClassList' },
       { href: '/du-lieu-co-ban/phuong-thuc-tra-tien-mat', label: 'Phương thức trả tiền mặt', note: 'GetSysForCashPayList' },
-      { href: '/du-lieu-co-ban/sys-items', label: 'Sys_Items — từ điển dùng chung', note: 'GetItemDetailsList' },
-      { href: '/du-lieu-co-ban/ma-loi', label: 'Map mã lỗi', note: 'GetSysFailedCodeMessageMapList' },
+      { href: '/du-lieu-co-ban/sys-items', label: 'Từ điển dùng chung', note: 'GetItemDetailsList' },
+      { href: '/du-lieu-co-ban/ma-loi', label: 'Đối chiếu mã lỗi', note: 'GetSysFailedCodeMessageMapList' },
       { href: '/danh-muc-thuoc', label: 'Danh mục thuốc', note: 'BaseData/GetMedicineList' },
       { href: '/danh-muc-thu-phi', label: 'Danh mục thu phí', note: 'BaseData/GetChargeItemPage' },
     ],
@@ -115,7 +115,6 @@ export function Shell({ userCode, children }: { userCode: string; children: Reac
                       className={`min-h-[44px] rounded-md px-3 py-2 text-sm font-medium ${active ? 'bg-teal-700 text-white' : 'text-slate-800 hover:bg-slate-100'}`}
                     >
                       {item.label}
-                      {item.note ? <span className={`ml-1 text-xs ${active ? 'text-teal-100' : 'text-slate-500'}`}>· {item.note}</span> : null}
                     </Link>
                   );
                 })}

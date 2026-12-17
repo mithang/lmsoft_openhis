@@ -22,7 +22,7 @@ const NAV: { href: string; label: string; note?: string }[] = [
   { href: "/", label: "Tổng quan" },
   { href: "/dang-ky-kham", label: "Đăng ký khám", note: "OutpRegQuery #139" },
   { href: "/danh-sach-benh-nhan", label: "Danh sách bệnh nhân", note: "PatientList" },
-  { href: "/kham-benh", label: "Khám bệnh (Encounter)", note: "MedicalRecord" },
+  { href: "/kham-benh", label: "Khám bệnh", note: "MedicalRecord" },
   { href: "/don-thuoc", label: "Đơn thuốc", note: "Prescription" },
   { href: "/tra-cuu-cach-dung-thuoc", label: "Tra cứu cách dùng thuốc", note: "DrugUsage #26" },
   { href: "/don-thuoc-dien-tu", label: "Đơn thuốc điện tử", note: "ElectronicPrescription" },
@@ -123,7 +123,6 @@ export function Shell({ userCode, children }: { userCode: string; children: Reac
                 className={`min-h-[44px] shrink-0 rounded-md px-3 py-2 text-sm font-medium ${active ? 'bg-teal-700 text-white' : 'text-slate-800 hover:bg-slate-100'}`}
               >
                 {item.label}
-                {item.note ? <span className={`ml-1 text-xs ${active ? 'text-teal-100' : 'text-slate-500'}`}>· {item.note}</span> : null}
               </Link>
             );
           })}
