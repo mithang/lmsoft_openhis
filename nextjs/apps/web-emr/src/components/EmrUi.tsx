@@ -280,11 +280,12 @@ export function EntityForm({
   );
   return (
     <form
+      noValidate
       className="mt-4 rounded border border-teal-200 bg-white p-4"
       onSubmit={(e) => {
         e.preventDefault();
         const missing = requiredKeys.find((k) => !(edits[k] ?? '').trim());
-        if (missing) { setError(`Vui lòng nhập ${missing}`); return; }
+        if (missing) { setError(`Vui lòng nhập ${fieldLabel(missing)}`); return; }
         setError('');
         onSubmit(applyEntityEdits(initial, edits));
       }}

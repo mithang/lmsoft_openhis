@@ -69,6 +69,7 @@ export function CisWriteForm({ slug }: { slug: string }) {
       </label>
       <p className="mt-2 text-sm text-slate-600">{cfg.note}</p>
       <form
+        noValidate
         className="mt-3 flex flex-col gap-4"
         onSubmit={(e) => { e.preventDefault(); void submit(); }}
       >
@@ -95,6 +96,8 @@ export function CisWriteForm({ slug }: { slug: string }) {
               ) : (
                 <input
                   type={f.type === 'number' ? 'number' : f.type === 'date' ? 'date' : f.type === 'datetime' ? 'datetime-local' : 'text'}
+                  min={f.type === 'number' ? 0 : undefined}
+                  step={f.type === 'number' ? 'any' : undefined}
                   value={values[f.name] ?? ''}
                   placeholder={f.placeholder}
                   onChange={(e) => setValues({ ...values, [f.name]: e.target.value })}

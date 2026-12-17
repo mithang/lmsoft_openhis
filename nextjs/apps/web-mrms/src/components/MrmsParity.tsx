@@ -83,8 +83,14 @@ export function ParityGrid(props: {
     <section className="mt-4" data-testid="parity-grid">
       {props.note ? <p className="mb-2 text-sm text-slate-600">{props.note}</p> : null}
       {props.filters?.length ? (
-        <form className="mb-3 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4"
-          onSubmit={(e) => { e.preventDefault(); void load(1, values); }}>
+        <form noValidate className="mb-3 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4"
+          onSubmit={(e) => {
+            e.preventDefault();
+            // dot-289: lọc số âm/không hữu hạn chặn tiếng Việt, không gọi API.
+            const badNum = (props.filters ?? []).find((f) => f.type === 'number' && (values[f.name] ?? '').trim() !== '' && (!Number.isFinite(Number(values[f.name])) || Number(values[f.name]) < 0));
+            if (badNum) { setError(`Trường ${badNum.label} phải là số không âm`); return; }
+            void load(1, values);
+          }}>
           {props.filters.map((f) => (
             <label key={f.name} className="text-sm text-slate-700">{f.label}
               {f.options ? (
@@ -160,11 +166,14 @@ export function ParityWriteForm(props: {
     <section className="mt-4 rounded-md border border-slate-200 bg-white p-3" data-testid="parity-write">
       <h2 className="font-semibold">{props.title}</h2>
       {props.note ? <p className="mt-1 text-sm text-slate-600">{props.note}</p> : null}
-      <form className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3"
+      <form noValidate className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3"
         onSubmit={async (e) => {
           e.preventDefault();
           const missing = props.fields.find((f) => f.required && !(values[f.name] ?? '').trim());
           if (missing) { setError(`Vui lòng nhập ${missing.label}`); return; }
+          // dot-289: số âm/không hữu hạn chặn tiếng Việt (form noValidate).
+          const badNum = props.fields.find((f) => f.type === 'number' && (values[f.name] ?? '').trim() !== '' && (!Number.isFinite(Number(values[f.name])) || Number(values[f.name]) < 0));
+          if (badNum) { setError(`Trường ${badNum.label} phải là số không âm`); return; }
           if (!window.confirm(`${props.submitLabel}? Thao tác ghi vào dữ liệu thật.`)) return;
           setBusy(true); setMsg(''); setError('');
           try {

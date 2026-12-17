@@ -54,6 +54,19 @@ function initialValues(fields: Field[]): Record<string, string> {
   return Object.fromEntries(fields.map((f) => [f.name, f.defaultValue ?? '']));
 }
 
+/** dot-289: chặn trống bắt buộc + số âm/không hữu hạn bằng thông báo tiếng Việt
+ * (form noValidate, không để validation gốc trình duyệt hiện theo locale). */
+function validateFields(fields: Field[], values: Record<string, string>): string | null {
+  const missing = fields.find((f) => f.required && !(values[f.name] ?? '').trim());
+  if (missing) return `Vui lòng nhập ${missing.label}`;
+  const badNum = fields.find(
+    (f) => f.type === 'number' && (values[f.name] ?? '').trim() !== '' &&
+      (!Number.isFinite(Number(values[f.name])) || Number(values[f.name]) < 0),
+  );
+  if (badNum) return `Trường ${badNum.label} phải là số không âm`;
+  return null;
+}
+
 const inputCls =
   'w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-teal-600 focus:outline-none';
 const btnCls =
@@ -199,9 +212,12 @@ export function GridPanel({
       <h2 className="text-lg font-semibold text-slate-900">{title}</h2>
       {filters.length > 0 && (
         <form
+          noValidate
           className="mt-3 flex flex-wrap items-end gap-3"
           onSubmit={(e) => {
             e.preventDefault();
+            const invalid = validateFields(filters, values);
+            if (invalid) { setError(invalid); return; }
             void load(values, 1);
           }}
         >
@@ -280,9 +296,12 @@ export function ActionForm({
     <section className="mt-6 rounded-lg border border-slate-200 bg-white p-4">
       <h2 className="text-lg font-semibold text-slate-900">{title}</h2>
       <form
+        noValidate
         className="mt-3 grid gap-3 sm:grid-cols-2"
         onSubmit={async (e) => {
           e.preventDefault();
+          const invalid = validateFields(fields, values);
+          if (invalid) { setError(invalid); setMessage(null); return; }
           if (confirmText && !window.confirm(confirmText)) return;
           setBusy(true);
           setMessage(null);
@@ -355,9 +374,12 @@ export function LookupPanel({
     <section className="mt-6 rounded-lg border border-slate-200 bg-white p-4">
       <h2 className="text-lg font-semibold text-slate-900">{title}</h2>
       <form
+        noValidate
         className="mt-3 flex flex-wrap items-end gap-3"
         onSubmit={async (e) => {
           e.preventDefault();
+          const invalid = validateFields(fields, values);
+          if (invalid) { setError(invalid); setResult(null); return; }
           setBusy(true);
           setError(null);
           setResult(null);

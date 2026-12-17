@@ -106,6 +106,16 @@ function Section({ section }: { section: ParitySection }) {
       setError(`Vui lòng nhập ${missing.label}`);
       return;
     }
+    // dot-289: số âm/không hữu hạn chặn bằng thông báo tiếng Việt (form noValidate,
+    // không để validation gốc trình duyệt hiện thông báo theo locale).
+    const badNum = (section.fields ?? []).find(
+      (f) => f.type === 'number' && (values[f.name] ?? '').trim() !== '' &&
+        (!Number.isFinite(Number(values[f.name])) || Number(values[f.name]) < 0),
+    );
+    if (badNum) {
+      setError(`Trường ${badNum.label} phải là số không âm`);
+      return;
+    }
     if (section.confirm && !window.confirm(section.confirm)) return;
     await run(values);
   }
@@ -131,7 +141,7 @@ function Section({ section }: { section: ParitySection }) {
   return (
     <section className="mt-6 rounded-md border border-slate-200 bg-white p-4">
       <h2 className="text-lg font-semibold text-slate-900">{section.title}</h2>
-      <form onSubmit={onSubmit} className="mt-3 flex flex-wrap items-end gap-3">
+      <form noValidate onSubmit={onSubmit} className="mt-3 flex flex-wrap items-end gap-3">
         {(section.fields ?? []).map((f) => (
           <label key={f.name} className="flex min-w-[160px] flex-1 flex-col gap-1 text-sm font-medium text-slate-800">
             {f.label}
