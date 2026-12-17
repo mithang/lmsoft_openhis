@@ -2108,7 +2108,7 @@ from Sys_FilterIP with(nolock) where zt='1' and (@kw='' or F_StartIP like @like 
 LastModifierCode=@user,LastModifyTime=getdate() where zt='1' and Id=@id",
                     SettDb.P("@type", S(para, "F_Type") ?? "0"), SettDb.P("@start", start), SettDb.P("@end", end),
                     SettDb.P("@desc", S(para, "F_Description") ?? ""), SettDb.P("@user", user), SettDb.P("@id", id));
-                return n > 0 ? ResponseBaseOld.Ok(new { Id = id, updated = n }, "Đã cập nhật dải IP lọc (chỉ CRUD danh mục, chưa có middleware đọc)")
+                return n > 0 ? ResponseBaseOld.Ok(new { Id = id, updated = n }, "Đã cập nhật dải IP lọc (chỉ quản lý danh mục, chưa có lớp trung gian đọc)")
                              : ResponseBaseOld.Fail("Không có bản ghi FilterIP Id=" + id);
             }
             var newId = Guid.NewGuid().ToString();
@@ -2116,7 +2116,7 @@ LastModifierCode=@user,LastModifyTime=getdate() where zt='1' and Id=@id",
 values (@id,@type,@start,@end,0,@desc,getdate(),@user,'1')",
                 SettDb.P("@id", newId), SettDb.P("@type", S(para, "F_Type") ?? "0"), SettDb.P("@start", start),
                 SettDb.P("@end", end), SettDb.P("@desc", S(para, "F_Description") ?? ""), SettDb.P("@user", user));
-            return ResponseBaseOld.Ok(new { Id = newId }, "Đã thêm dải IP lọc (chỉ CRUD danh mục, chưa có middleware đọc)");
+            return ResponseBaseOld.Ok(new { Id = newId }, "Đã thêm dải IP lọc (chỉ quản lý danh mục, chưa có lớp trung gian đọc)");
         }
         private ResponseBaseOld FilterIpDelete(string user, ParaData para)
         {
