@@ -38,7 +38,8 @@ namespace Newtouch.HIS.Application
         /// <param name="ypId"></param>
         /// <param name="organizeId"></param>
         /// <returns></returns>
-        public List<SysPharmacyDepartmentVEntity> EmpowermentPharmacyDepartmentQuery(string ypId, string organizeId)
+        public List<SysPharmacyDepartmentVEntity> EmpowermentPharmacyDepartmentQuery(string ypId, string organizeId,
+            string forwardToken = null, string forwardTokenType = null)
         {
             var reqObj = new
             {
@@ -46,7 +47,13 @@ namespace Newtouch.HIS.Application
                 organizeId = organizeId,
                 TimeStamp = DateTime.Now
             };
-            var apiResp = SitePdsApiHelper.Request<APIRequestHelper.DefaultResponse>("api/PharmacyDepartment/EmpowermentPharmacyDepartmentQuery", reqObj);
+            var apiResp = SitePdsApiHelper.Request<APIRequestHelper.DefaultResponse>("api/PharmacyDepartment/EmpowermentPharmacyDepartmentQuery", reqObj, 1, forwardToken, forwardTokenType);
+            // dot-247: data null (auth/nghiệp vụ phía PDS lỗi) -> lỗi tường
+            // minh thay vì NullReferenceException như trước.
+            if (apiResp == null || apiResp.data == null)
+                throw new NewtouchHIS.Lib.Base.Exceptions.FailedException(
+                    apiResp != null && !string.IsNullOrWhiteSpace(apiResp.sub_msg) ? apiResp.sub_msg
+                    : "Không lấy được danh sách khoa dược được ủy quyền từ PDS.");
             var response = apiResp.data.ToString();
             return response.ToObject<List<SysPharmacyDepartmentVEntity>>();
         }
@@ -60,7 +67,8 @@ namespace Newtouch.HIS.Application
         /// <param name="userCode"></param>
         /// <param name="epds"></param>
         /// <returns></returns>
-        public string SubmitEmpowermentPharmacyDepartment(int? ypId, string ypCode, string organizeId, string userCode, List<string> epds)
+        public string SubmitEmpowermentPharmacyDepartment(int? ypId, string ypCode, string organizeId, string userCode, List<string> epds,
+            string forwardToken = null, string forwardTokenType = null)
         {
             if (epds == null || epds.Count == 0) return "";
 
@@ -68,7 +76,8 @@ namespace Newtouch.HIS.Application
             if (ypxx == null) return string.Format("Ủy quyền nhà thuốc thất bại,theo mã thuốc [{0}] không tìm thấy thông tin thuốc", ypCode);
             var yfbmyp = _pharmacyDmnService.SelectDepartmentMedicine(ypxx.dlCode, organizeId);
 
-            return ypId == null ? NewEpd(yfbmyp, ypxx, epds) : UpdateEpd(yfbmyp, ypxx, epds);
+            return ypId == null ? NewEpd(yfbmyp, ypxx, epds, forwardToken, forwardTokenType)
+                : UpdateEpd(yfbmyp, ypxx, epds, forwardToken, forwardTokenType);
         }
 
         /// <summary>
@@ -78,7 +87,8 @@ namespace Newtouch.HIS.Application
         /// <param name="ypxx"></param>
         /// <param name="epds"></param>
         /// <returns></returns>
-        private string NewEpd(IList<PharmacyDepartmentOpenMedicineRepoVO> yfbmyp, SysMedicineVO ypxx, List<string> epds)
+        private string NewEpd(IList<PharmacyDepartmentOpenMedicineRepoVO> yfbmyp, SysMedicineVO ypxx, List<string> epds,
+            string forwardToken = null, string forwardTokenType = null)
         {
             var result = new StringBuilder();
             epds.Distinct().ToList().ForEach(p =>
@@ -116,8 +126,10 @@ namespace Newtouch.HIS.Application
                     LastModifyTime = null,
                     Timestamp = DateTime.Now
                 };
-                var apiResp = SitePdsApiHelper.Request<APIRequestHelper.DefaultResponse>("api/PharmacyDepartment/EmpowermentPharmacyDepartment", reqObj);
-                var response = apiResp.data.ToString();
+                var apiResp = SitePdsApiHelper.Request<APIRequestHelper.DefaultResponse>("api/PharmacyDepartment/EmpowermentPharmacyDepartment", reqObj, 1, forwardToken, forwardTokenType);
+                var response = apiResp != null && apiResp.data != null ? apiResp.data.ToString()
+                    : (apiResp != null && !string.IsNullOrWhiteSpace(apiResp.sub_msg) ? apiResp.sub_msg + ";"
+                        : "Ủy quyền khoa dược qua PDS thất bại;");
                 if (!string.IsNullOrWhiteSpace(response)) result.Append(response);
             });
             return result.ToString();
@@ -130,7 +142,8 @@ namespace Newtouch.HIS.Application
         /// <param name="ypxx"></param>
         /// <param name="epds"></param>
         /// <returns></returns>
-        private string UpdateEpd(IList<PharmacyDepartmentOpenMedicineRepoVO> yfbmyp, SysMedicineVO ypxx, List<string> epds)
+        private string UpdateEpd(IList<PharmacyDepartmentOpenMedicineRepoVO> yfbmyp, SysMedicineVO ypxx, List<string> epds,
+            string forwardToken = null, string forwardTokenType = null)
         {
             var result = new StringBuilder();
             var request = new EmpowermentPharmacyDepartmentAndRemoveOldRequestDto
@@ -173,8 +186,10 @@ namespace Newtouch.HIS.Application
                     LastModifyTime = null
                 });
             });
-            var apiResp = SitePdsApiHelper.Request<APIRequestHelper.DefaultResponse>("api/PharmacyDepartment/EmpowermentPharmacyDepartmentAndRemoveOld", request);
-            var response = apiResp.data.ToString();
+            var apiResp = SitePdsApiHelper.Request<APIRequestHelper.DefaultResponse>("api/PharmacyDepartment/EmpowermentPharmacyDepartmentAndRemoveOld", request, 1, forwardToken, forwardTokenType);
+            var response = apiResp != null && apiResp.data != null ? apiResp.data.ToString()
+                : (apiResp != null && !string.IsNullOrWhiteSpace(apiResp.sub_msg) ? apiResp.sub_msg + ";"
+                    : "Ủy quyền khoa dược qua PDS thất bại;");
             if (!string.IsNullOrWhiteSpace(response)) result.Append(response);
             return result.ToString();
         }

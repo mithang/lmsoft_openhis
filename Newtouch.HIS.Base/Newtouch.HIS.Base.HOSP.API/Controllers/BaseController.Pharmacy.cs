@@ -83,8 +83,11 @@ namespace Newtouch.HIS.Base.HOSP.API.Controllers
                 ForceIdentity(model, r, org, keyValue.HasValue);
                 Svc<ISysMedicineDmnService>().SubmitMedicine(model, keyValue);
                 var p = PList(r, "p", "yfbmList");
+                // dot-247: chuyển tiếp token dịch vụ đã xác thực sang PDS
+                // (xem SitePdsApiHelper.Request) thay đường mint proxy cần
+                // bảng đăng ký xt_accessregistor vắng ở demo DB.
                 var t = Svc<ISysPharmacyDepartmentApp>().SubmitEmpowermentPharmacyDepartment(
-                    keyValue, P(r, "ypCode"), org, UserCode(r), p);
+                    keyValue, P(r, "ypCode"), org, UserCode(r), p, r.Token, r.TokenType);
                 var msg = string.IsNullOrWhiteSpace(t)
                     ? "Thao tác thành công."
                     : ("Lưu thông tin thuốc thành công,nhưng ủy quyền nhà thuốc/kho thuốc thất bại," + t);
@@ -143,7 +146,7 @@ namespace Newtouch.HIS.Base.HOSP.API.Controllers
         public ContentResult SysMedicine_GetEmpowermentPharmacyDepartment([FromBody] BaseRequest req)
         {
             return Run(req, r => Svc<ISysPharmacyDepartmentApp>()
-                .EmpowermentPharmacyDepartmentQuery(P(r, "ypId"), Org(r)));
+                .EmpowermentPharmacyDepartmentQuery(P(r, "ypId"), Org(r), r.Token, r.TokenType));
         }
 
         [HttpPost("SysMedicine_SubmitEmpowermentPharmacyDepartment")]
@@ -152,7 +155,7 @@ namespace Newtouch.HIS.Base.HOSP.API.Controllers
             return Run(req, r =>
             {
                 var result = Svc<ISysPharmacyDepartmentApp>().SubmitEmpowermentPharmacyDepartment(
-                    KeyInt(r), P(r, "ypCode"), Org(r), UserCode(r), PList(r, "p", "yfbmList"));
+                    KeyInt(r), P(r, "ypCode"), Org(r), UserCode(r), PList(r, "p", "yfbmList"), r.Token, r.TokenType);
                 if (!string.IsNullOrWhiteSpace(result)) throw Fail(result);
                 return Ok("Thao tác thành công");
             });

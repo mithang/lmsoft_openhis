@@ -164,6 +164,12 @@ namespace Newtouch.Tools
         {
             public string code { get; set; }
             public string message { get; set; }
+            // dot-247: envelope PDS.API thật mang sub_code/sub_msg/msg —
+            // khai thêm để caller surface lỗi auth/nghiệp vụ thay vì NRE
+            // khi data null.
+            public string sub_code { get; set; }
+            public string sub_msg { get; set; }
+            public string msg { get; set; }
             public object data { get; set; }
         }
 
@@ -171,6 +177,9 @@ namespace Newtouch.Tools
         {
             public string code { get; set; }
             public string message { get; set; }
+            public string sub_code { get; set; }
+            public string sub_msg { get; set; }
+            public string msg { get; set; }
             public T data { get; set; }
         }
 
