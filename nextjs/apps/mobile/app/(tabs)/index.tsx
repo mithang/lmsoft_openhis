@@ -30,7 +30,7 @@ export default function HomeScreen() {
       </Text>
       <Text color={tokens.colors.text.secondary} marginBottom="$4">
         Viet HIS Mobile — dữ liệu thật từ BaseAPI .NET. Dữ liệu có phân quyền vẫn đang
-        chờ token AuthCenter (xem banner dưới).
+        chờ token mobile (xem banner dưới).
       </Text>
 
       {usageQuery.isPending || formulationQuery.isPending ? (
@@ -64,7 +64,7 @@ export default function HomeScreen() {
             Dạng bào chế ↔ cách dùng: {formulationQuery.data?.length ?? 0} dòng
           </Text>
           <Text fontSize="$xs" color={tokens.colors.text.secondary}>
-            Đây là dữ liệu tham chiếu chứng minh kết nối BFF → BaseAPI còn sống — không phải
+            Đây là dữ liệu tham chiếu chứng minh kết nối qua máy chủ còn sống — không phải
             số liệu nghiệp vụ của mô-đun nào.
           </Text>
         </Box>
@@ -107,7 +107,7 @@ export default function HomeScreen() {
         kind="BLOCKED-MOBILE-TOKEN"
         title="Dữ liệu có phân quyền chưa dùng được"
         endpoint="POST api/system/GetMenuList, api/organize/OrgList, api/sysuser/GetSysUserPage..."
-        unlock="JWT web đã mở qua BFF máy chủ (svc-nextjs + AuthCenter); app mobile không giữ secret nên cần quyết token mobile/F-API-01."
+        unlock="Token web đã mở qua máy chủ; app mobile không giữ thông tin xác thực dịch vụ nên cần quyết token mobile/F-API-01."
       />
     </ScrollView>
   );

@@ -52,14 +52,14 @@ export default function AccountScreen() {
       </Text>
       <Text color={tokens.colors.text.secondary} marginBottom="$4">
         Token API: chưa có — đăng nhập CheckPwd chỉ xác minh danh tính, không cấp token.
-        Vai trò/khoa của tài khoản cũng chưa đọc được (cần BuildLoginStatusOpr + JWT).
+        Vai trò/khoa của tài khoản cũng chưa đọc được (cần token mobile).
       </Text>
 
       <BlockedBanner
         kind="BLOCKED-MOBILE-TOKEN"
-        title="Token cho app mobile chưa có (JWT web chỉ ở BFF máy chủ)"
+        title="Token cho app mobile chưa có (token web chỉ ở máy chủ)"
         endpoint="GetTokenFromApi / GetAppToken (AuthCenter 8015/8016)"
-        unlock="Chờ user quyết auth mobile/F-API-01 (plan §7-Q4). App không tự mint JWT, không đoán credential, không nhúng client secret."
+        unlock="Chờ quyết xác thực mobile/F-API-01. App không tự tạo token, không đoán thông tin đăng nhập, không nhúng thông tin xác thực."
       />
 
       <Box marginTop="$4" marginBottom="$4">

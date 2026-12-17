@@ -11,7 +11,7 @@ describe('BlockedBanner', () => {
   // RNTL 14: `render` là async — phải `await` thì `screen` mới được gắn
   // (gọi không await thì `screen.getBy*` throw "`render` function has not
   // been called").
-  it('hiển thị nhãn chặn + tiêu đề + endpoint + cách mở khóa', async () => {
+  it('hiển thị nhãn chặn + tiêu đề + cách mở khóa, không hiện điểm cuối API kỹ thuật', async () => {
     // Gluestack styled component bắt buộc phải nằm trong
     // GluestackUIProvider (StyledProvider + theme config), nếu không sẽ
     // throw "You cannot use tokens without wrapping the component with
@@ -27,9 +27,9 @@ describe('BlockedBanner', () => {
       </GluestackUIProvider>,
     );
     expect(screen.getByTestId('blocked-banner')).toBeTruthy();
-    expect(screen.getByText('Chưa có token cho app mobile — JWT web chỉ cấp qua BFF máy chủ')).toBeTruthy();
+    expect(screen.getByText('Chưa có token cho app mobile — token web chỉ cấp qua máy chủ')).toBeTruthy();
     expect(screen.getByText('Danh sách hồ sơ chờ QC')).toBeTruthy();
-    expect(screen.getByText('POST api/system/GetMenuList')).toBeTruthy();
+    expect(screen.queryByText('POST api/system/GetMenuList')).toBeNull();
     expect(screen.getByText(/Mở khóa: Chờ quyết token mobile F-API-01/)).toBeTruthy();
   });
 });

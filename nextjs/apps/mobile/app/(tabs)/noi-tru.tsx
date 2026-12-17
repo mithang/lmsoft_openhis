@@ -229,15 +229,14 @@ export default function InHosSummaryScreen() {
       </Text>
       <Text color={tokens.colors.text.secondary} marginBottom="$4">
         Nhập số nội trú để xem tóm tắt đợt nằm viện, hoặc chọn một bệnh nhân trong danh sách đang nằm
-        hay danh sách ra viện bên dưới — dữ liệu thật từ Sett.API (không cần JWT). Tên bệnh nhân demo
-        còn tiếng Trung (阿炳) — hiển thị thô, chưa dịch.
+        hay danh sách ra viện bên dưới — dữ liệu thật từ Sett.API (không cần token).
       </Text>
 
       <Text fontSize="$lg" fontWeight="$bold" marginBottom="$2">
         Tóm tắt theo số nội trú
       </Text>
       <AppTextInput
-        label="Số nội trú (zyh)"
+        label="Số nội trú"
         value={zyh}
         onChangeText={setZyh}
         placeholder="vd 01000"
@@ -285,7 +284,7 @@ export default function InHosSummaryScreen() {
       </Text>
       <Text color={tokens.colors.text.secondary} marginBottom="$2">
         Lọc theo khu có trong danh sách đã tải — chưa xác định được khoa của tài khoản đăng nhập (phiên
-        đăng nhập không trả mã khoa), nên không lọc theo khoa nhân viên; khu dưới đây là khu (bqmc) từ
+        đăng nhập không trả mã khoa), nên không lọc theo khoa nhân viên; khu dưới đây là khu từ
         dữ liệu Sett.API, không phải danh sách khoa của bệnh viện.
       </Text>
       <Box testID="in-hos-ward-filter" flexDirection="row" flexWrap="wrap" marginBottom="$2">

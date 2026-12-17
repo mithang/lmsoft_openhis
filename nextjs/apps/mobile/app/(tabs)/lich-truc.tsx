@@ -126,7 +126,7 @@ export default function DutyScheduleScreen() {
       </Text>
       <Text color={tokens.colors.text.secondary} marginBottom="$4">
         Lịch trực bác sĩ theo ngày và lịch hẹn đã đặt của bệnh nhân — dữ liệu thật từ Sett.API (không
-        cần JWT). Lễ tân xem lịch trực trên điện thoại thay vì mở web.
+        cần token). Lễ tân xem lịch trực trên điện thoại thay vì mở web.
       </Text>
 
       <Text fontSize="$lg" fontWeight="$bold" marginBottom="$2">
@@ -167,11 +167,10 @@ export default function DutyScheduleScreen() {
         Lịch hẹn đã đặt
       </Text>
       <Text color={tokens.colors.text.secondary} marginBottom="$2">
-        Tra lịch hẹn đã đặt của bệnh nhân theo số thẻ (kh) — Y021 không có filter theo số khám bệnh
-        (mzh), chỉ tra theo số thẻ hoặc mã đặt lịch.
+        Tra lịch hẹn đã đặt của bệnh nhân theo số thẻ — chỉ tra theo số thẻ hoặc mã đặt lịch.
       </Text>
       <AppTextInput
-        label="Số thẻ (kh)"
+        label="Số thẻ"
         value={kh}
         onChangeText={setKh}
         placeholder="vd 10000"
@@ -189,7 +188,7 @@ export default function DutyScheduleScreen() {
       </AppButton>
 
       {identity === null ? null : appliedKh === undefined ? (
-        <EmptyState title="Chưa tra cứu" description="Nhập số thẻ (kh) rồi bấm Tra cứu lịch hẹn." />
+        <EmptyState title="Chưa tra cứu" description="Nhập số thẻ rồi bấm Tra cứu lịch hẹn." />
       ) : bookQuery.isPending ? (
         <LoadingState label="Đang tải lịch hẹn đã đặt..." />
       ) : bookQuery.isError ? (

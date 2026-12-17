@@ -71,7 +71,7 @@ export default function QueueBoardScreen() {
         Hàng đợi khám
       </Text>
       <Text color={tokens.colors.text.secondary} marginBottom="$2">
-        Ca chờ khám hôm nay — dữ liệu thật từ Sett.API (không cần JWT). Tự làm
+        Ca chờ khám hôm nay — dữ liệu thật từ Sett.API (không cần token). Tự làm
         mới mỗi 60 giây.
       </Text>
       <Text fontSize="$sm" color={tokens.colors.text.secondary} marginBottom="$4">

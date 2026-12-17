@@ -8,7 +8,7 @@ import type { ProbeResult } from '../lib/connection';
 
 const STATUS_TEXT: Record<ProbeResult['status'], string> = {
   ok: 'Hoạt động',
-  blocked: 'Bị chặn (cần JWT)',
+  blocked: 'Bị chặn (cần token)',
   error: 'Lỗi',
 } as const;
 
@@ -32,9 +32,7 @@ export function StatusCard({ probe }: { probe: ProbeResult }) {
       <Text fontWeight="$bold" color={tokens.colors.text.primary}>
         {probe.name}
       </Text>
-      <Text fontSize="$xs" color={tokens.colors.text.secondary}>
-        {probe.endpoint}
-      </Text>
+      {/* probe.endpoint giữ trong dữ liệu làm mapping gốc, không hiển thị (dot-266). */}
       <Text fontWeight="$bold" color={STATUS_COLOR[probe.status]}>
         {STATUS_TEXT[probe.status]} — {probe.detail}
       </Text>
