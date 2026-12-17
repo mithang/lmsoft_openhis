@@ -25,7 +25,7 @@ export default async function Page() {
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Danh sách bệnh nhân nội trú</h1>
       <p className="mt-1 text-sm text-slate-600">
-        Bệnh nhân đang nằm viện và đã xuất viện theo khu/buồng (PatientInHosList) — dữ liệu thật từ Sett.API, lọc
+        Bệnh nhân đang nằm viện và đã xuất viện theo khu/buồng — dữ liệu thật, lọc
         theo trạng thái. Bấm tên một bệnh nhân để xem tóm tắt đợt nằm viện của bệnh nhân đó.
       </p>
       <InHosList />
