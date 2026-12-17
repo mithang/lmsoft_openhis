@@ -7,6 +7,7 @@
  * vẫn chờ quyết xác thực khách — màn này chỉ sau đăng nhập nhân viên.
  */
 import { Box, FlatList, ScrollView, Text } from '@gluestack-ui/themed';
+import { friendlyErrorMessage } from '@his-next/i18n';
 import { tokens } from '@his-next/design-tokens';
 import { AppButton, AppTextInput } from '@his-next/ui-mobile';
 import { useQuery } from '@tanstack/react-query';
@@ -135,7 +136,7 @@ export default function PatientLookupScreen() {
       ) : lookupQuery.isError ? (
         <ErrorState
           title="Không tra cứu được bệnh nhân"
-          description={lookupQuery.error instanceof Error ? lookupQuery.error.message : undefined}
+          description={lookupQuery.error ? friendlyErrorMessage(lookupQuery.error, 'Không tải được dữ liệu, vui lòng thử lại') : undefined}
           onRetry={() => void lookupQuery.refetch()}
         />
       ) : lookupQuery.data.allFailed ? (

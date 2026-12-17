@@ -5,6 +5,7 @@
  * Đủ trạng thái loading/empty/error; kết quả là dữ liệu thật từ BaseAPI.
  */
 import { Box, FlatList, ScrollView, Text } from '@gluestack-ui/themed';
+import { friendlyErrorMessage } from '@his-next/i18n';
 import { tokens } from '@his-next/design-tokens';
 import type { DrugFormulationUsage, DrugUsage } from '@his-next/shared-types';
 import { AppButton, AppTextInput } from '@his-next/ui-mobile';
@@ -99,7 +100,7 @@ export default function DrugLookupScreen() {
       ) : usageQuery.isError ? (
         <ErrorState
           title="Không tải được cách dùng thuốc"
-          description={usageQuery.error instanceof Error ? usageQuery.error.message : undefined}
+          description={usageQuery.error ? friendlyErrorMessage(usageQuery.error, 'Không tải được dữ liệu, vui lòng thử lại') : undefined}
           onRetry={() => void usageQuery.refetch()}
         />
       ) : usageQuery.data.length === 0 ? (
@@ -129,7 +130,7 @@ export default function DrugLookupScreen() {
         <ErrorState
           title="Không tải được dạng bào chế"
           description={
-            formulationQuery.error instanceof Error ? formulationQuery.error.message : undefined
+            formulationQuery.error ? friendlyErrorMessage(formulationQuery.error, 'Không tải được dữ liệu, vui lòng thử lại') : undefined
           }
           onRetry={() => void formulationQuery.refetch()}
         />

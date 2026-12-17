@@ -14,6 +14,7 @@
  * màn này chỉ sau đăng nhập nhân viên.
  */
 import { Box, FlatList, ScrollView, Text } from '@gluestack-ui/themed';
+import { friendlyErrorMessage } from '@his-next/i18n';
 import { tokens } from '@his-next/design-tokens';
 import { AppButton, AppTextInput } from '@his-next/ui-mobile';
 import { useQuery } from '@tanstack/react-query';
@@ -192,7 +193,7 @@ export default function ItemizedStatementScreen() {
       ) : ordersQuery.isError ? (
         <ErrorState
           title="Không tra cứu được sao kê"
-          description={ordersQuery.error instanceof Error ? ordersQuery.error.message : undefined}
+          description={ordersQuery.error ? friendlyErrorMessage(ordersQuery.error, 'Không tải được dữ liệu, vui lòng thử lại') : undefined}
           onRetry={() => void ordersQuery.refetch()}
         />
       ) : orders.length === 0 ? (
@@ -229,7 +230,7 @@ export default function ItemizedStatementScreen() {
           ) : detailQuery.isError ? (
             <ErrorState
               title="Không tải được chi tiết đơn"
-              description={detailQuery.error instanceof Error ? detailQuery.error.message : undefined}
+              description={detailQuery.error ? friendlyErrorMessage(detailQuery.error, 'Không tải được dữ liệu, vui lòng thử lại') : undefined}
               onRetry={() => void detailQuery.refetch()}
             />
           ) : detailRows.length === 0 ? (

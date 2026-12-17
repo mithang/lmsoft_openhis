@@ -6,6 +6,7 @@
  * từ app (không qua BFF web-sett). Demo chỉ có 1 ca chờ.
  */
 import { Box, FlatList, Pressable, ScrollView, Text } from '@gluestack-ui/themed';
+import { friendlyErrorMessage } from '@his-next/i18n';
 import { tokens } from '@his-next/design-tokens';
 import { useQuery } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
@@ -105,7 +106,7 @@ export default function QueueBoardScreen() {
       ) : queueQuery.isError ? (
         <ErrorState
           title="Không tải được hàng đợi"
-          description={queueQuery.error instanceof Error ? queueQuery.error.message : undefined}
+          description={queueQuery.error ? friendlyErrorMessage(queueQuery.error, 'Không tải được dữ liệu, vui lòng thử lại') : undefined}
           onRetry={() => void queueQuery.refetch()}
         />
       ) : total === 0 ? (

@@ -8,8 +8,7 @@
  * app hiển thị đúng thông điệp .NET trả về (mã 40004), không retry tự động.
  */
 import { Box, Pressable, Text } from '@gluestack-ui/themed';
-import { ApiError } from '@his-next/api-client';
-import { vi } from '@his-next/i18n';
+import { friendlyErrorMessage, vi } from '@his-next/i18n';
 import { AppButton, AppTextInput } from '@his-next/ui-mobile';
 import { useRouter } from 'expo-router';
 import * as Linking from 'expo-linking';
@@ -53,7 +52,7 @@ export default function LoginScreen() {
     } catch (e) {
       // Thông điệp .NET thật (vd 40004 "Mật khẩu không đúng, vui lòng nhập lại").
       setServerError(
-        e instanceof ApiError ? e.message : e instanceof Error ? e.message : 'Đăng nhập thất bại',
+        friendlyErrorMessage(e, 'Đăng nhập thất bại'),
       );
     } finally {
       setSubmitting(false);

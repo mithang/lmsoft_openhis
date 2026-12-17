@@ -4,6 +4,7 @@
  * Không bịa trạng thái: mục nào chưa gọi được thì ghi lỗi thật trả về.
  */
 import { ApiError } from '@his-next/api-client';
+import { friendlyErrorMessage } from '@his-next/i18n';
 import {
   getDrugFormulationUsageList,
   getMediUsageList,
@@ -43,7 +44,7 @@ async function runProbe(
         name,
         endpoint,
         status: isAuthBlock ? 'blocked' : 'error',
-        detail: e.message,
+        detail: friendlyErrorMessage(e, 'Lỗi không xác định'),
       };
     }
     return {
@@ -51,7 +52,7 @@ async function runProbe(
       name,
       endpoint,
       status: 'error',
-      detail: e instanceof Error ? e.message : 'Lỗi không xác định',
+      detail: friendlyErrorMessage(e, 'Lỗi không xác định'),
     };
   }
 }

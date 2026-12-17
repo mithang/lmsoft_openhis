@@ -12,6 +12,7 @@
  * màn này chỉ sau đăng nhập nhân viên.
  */
 import { Box, FlatList, ScrollView, Text } from '@gluestack-ui/themed';
+import { friendlyErrorMessage } from '@his-next/i18n';
 import { tokens } from '@his-next/design-tokens';
 import { AppButton, AppTextInput } from '@his-next/ui-mobile';
 import { useQuery } from '@tanstack/react-query';
@@ -143,7 +144,7 @@ export default function DutyScheduleScreen() {
       ) : scheduleQuery.isError ? (
         <ErrorState
           title="Không tải được lịch trực bác sĩ"
-          description={scheduleQuery.error instanceof Error ? scheduleQuery.error.message : undefined}
+          description={scheduleQuery.error ? friendlyErrorMessage(scheduleQuery.error, 'Không tải được dữ liệu, vui lòng thử lại') : undefined}
           onRetry={() => void scheduleQuery.refetch()}
         />
       ) : scheduleRows.length === 0 ? (
@@ -194,7 +195,7 @@ export default function DutyScheduleScreen() {
       ) : bookQuery.isError ? (
         <ErrorState
           title="Không tải được lịch hẹn đã đặt"
-          description={bookQuery.error instanceof Error ? bookQuery.error.message : undefined}
+          description={bookQuery.error ? friendlyErrorMessage(bookQuery.error, 'Không tải được dữ liệu, vui lòng thử lại') : undefined}
           onRetry={() => void bookQuery.refetch()}
         />
       ) : (bookQuery.data ?? []).length === 0 ? (
