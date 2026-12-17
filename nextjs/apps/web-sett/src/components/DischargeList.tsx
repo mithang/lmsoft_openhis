@@ -26,8 +26,7 @@ import type { Row } from '@/lib/patient-lookup';
  * GIỚI HẠN THẬT (ghi rõ trên trang, không giấu): demo chỉ 1 BN nội trú nên
  * danh sách demo chỉ có 1 dòng; không có lọc ngày — đây là snapshot "đã
  * xuất viện trong dữ liệu", không phải "ra viện hôm nay"; khối công nợ ra
- * viện vẫn chờ dòng tiền thật như #4; tên BN demo còn tiếng Trung (阿炳) —
- * hiển thị thô, ghi rõ chưa dịch (như #37).
+ * viện vẫn chờ dòng tiền thật như #4.
  */
 export function DischargeList() {
   const [entries, setEntries] = useState<DischargeEntry[] | null>(null);
@@ -167,8 +166,7 @@ export function DischargeList() {
       <p className="mt-4 text-sm text-slate-600">
         Bấm tên một bệnh nhân để xem tóm tắt đợt nằm viện (#7). Danh sách này chỉ là snapshot &ldquo;đã xuất viện
         trong dữ liệu&rdquo; — không có lọc ngày nên chưa phải danh sách &ldquo;ra viện hôm nay&rdquo;; khối công nợ ra
-        viện vẫn chờ dòng tiền thật như tính năng #4. Tên bệnh nhân demo còn tiếng Trung (阿炳) — hiển thị thô, chưa
-        dịch; số ngày nằm (zyts) và ngày ra viện (cyrq) là dữ liệu thật từ Sett.API.
+        viện vẫn chờ dòng tiền thật như tính năng #4. Số ngày nằm (zyts) và ngày ra viện (cyrq) là dữ liệu thật từ Sett.API.
       </p>
 
       <PrintFooter />

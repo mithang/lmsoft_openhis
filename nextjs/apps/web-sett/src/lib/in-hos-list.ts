@@ -16,9 +16,7 @@
  * GIỚI HẠN THẬT (ghi rõ trên trang): demo chỉ 1 BN nội trú nên danh sách
  * demo chỉ có 1 dòng — và dòng đó đã xuất viện, nên lọc "Đang nằm" sẽ
  * rỗng thật trên demo (ghi rõ để không bị hiểu là lỗi); không có lọc ngày
- * — đây là snapshot "trong dữ liệu", không phải "đang nằm hôm nay"; tên BN
- * demo còn tiếng Trung (阿炳) — hiển thị thô, ghi rõ chưa dịch (như
- * #37/#45). Chỉ mã zybz "3" đã được probe live xác nhận là đã xuất viện;
+ * — đây là snapshot "trong dữ liệu", không phải "đang nằm hôm nay". Chỉ mã zybz "3" đã được probe live xác nhận là đã xuất viện;
  * mã khác giữ mã thô, không đoán nghĩa — lọc "Đang nằm" theo đúng định
  * nghĩa của nghiên cứu đợt 6: zybz=3 đã ra, còn lại đang nằm.
  */

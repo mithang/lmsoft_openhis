@@ -41,6 +41,7 @@ describe('formatCellValue — ô bảng dot-189', () => {
   it('tiền/số lượng phân cách vi-VN, mã giữ nguyên', () => {
     expect(formatCellValue(11000, 'ghf')).toBe('11.000');
     expect(formatCellValue('10000', 'zje')).toBe('10.000');
+    expect(formatCellValue('1500.5', 'dj')).toBe('1.500,5'); // dot-251 đơn giá
     expect(formatCellValue('00000019', 'yfbmCode')).toBe('00000019');
     expect(formatCellValue(123456, 'ypdm')).toBe('123456');
     expect(formatCellValue('01000', 'zyh')).toBe('01000');
