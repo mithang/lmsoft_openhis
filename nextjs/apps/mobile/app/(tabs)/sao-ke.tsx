@@ -118,7 +118,7 @@ export default function ItemizedStatementScreen() {
       </Text>
       <Text color={tokens.colors.text.secondary} marginBottom="$4">
         Sao kê từng đơn hàng theo mã đơn / mã thẻ / mã lần khám — dữ liệu thật từ Sett.API (không cần
-        JWT). Chỉ tra cứu — thanh toán chưa mở (chờ quyết mở khóa ghi #1), không có nút Thanh toán.
+        token). Chỉ tra cứu — thanh toán chưa mở (chờ quyết mở khóa ghi), không có nút Thanh toán.
       </Text>
 
       <Box

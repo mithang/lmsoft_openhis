@@ -28,13 +28,13 @@ export interface BlockedIntegration {
 
 /** Nhãn tiếng Việt cho từng loại chặn. */
 export const BLOCK_KIND_LABEL: Record<BlockKind, string> = {
-  'BLOCKED-MOBILE-TOKEN': 'Chưa có token cho app mobile — JWT web chỉ cấp qua BFF máy chủ',
+  'BLOCKED-MOBILE-TOKEN': 'Chưa có token cho app mobile — token web chỉ cấp qua máy chủ',
   'BLOCKED-NO-API': 'Chưa có API — dữ liệu nằm ở web .NET đang dừng',
   'HARD-BAN': 'Không làm được — bản gốc cũng cấm',
 } as const;
 
 const MOBILE_TOKEN_UNLOCK =
-  'JWT web đã mở qua BFF máy chủ (svc-nextjs + AuthCenter GetAppToken, AppId His.NextJS) nhưng app mobile không giữ được secret dịch vụ và không có cookie phiên SSO để gọi BFF. Cần quyết kiến trúc token mobile/F-API-01: endpoint backend cấp token ngắn hạn sau đăng nhập đã xác minh. App không tự mint JWT, không nhúng secret.';
+  'Token web đã mở qua máy chủ nhưng app mobile không giữ được thông tin xác thực dịch vụ và không có phiên đăng nhập chung để gọi qua máy chủ. Cần quyết kiến trúc token mobile/F-API-01: máy chủ cấp token ngắn hạn sau đăng nhập đã xác minh. App không tự tạo token, không nhúng thông tin xác thực.';
 
 export const BLOCKED_INTEGRATIONS: BlockedIntegration[] = [
   {
@@ -71,22 +71,22 @@ export const BLOCKED_INTEGRATIONS: BlockedIntegration[] = [
     endpoint: 'POST api/login/GetUserInfo + BuildLoginStatusOpr',
     kind: 'BLOCKED-MOBILE-TOKEN',
     unlock:
-      'Cần token mobile mang vai trò/khoa (quyết auth mobile/F-API-01, xem docs/auth.md). Đăng nhập CheckPwd hiện chỉ xác minh danh tính, không cấp token.',
+      'Cần token mobile mang vai trò/khoa (quyết xác thực mobile/F-API-01). Đăng nhập hiện chỉ xác minh danh tính, không cấp token.',
   },
   {
     id: 'mobile-token',
     name: 'Token cho app mobile',
-    endpoint: 'Endpoint cấp token mobile (chưa có; AuthCenter GetAppToken chỉ dùng ở BFF máy chủ)',
+    endpoint: 'Điểm cuối API cấp token mobile (chưa có; chỉ dùng ở máy chủ)',
     kind: 'BLOCKED-MOBILE-TOKEN',
     unlock: MOBILE_TOKEN_UNLOCK,
   },
   {
     id: 'sso-adopt',
-    name: 'Nhận phiên SSO .NET về app mobile',
+    name: 'Nhận phiên đăng nhập chung về app mobile',
     endpoint: 'SSO 5208 + POST api/login/GetUserInfo',
     kind: 'BLOCKED-MOBILE-TOKEN',
     unlock:
-      'Cần token mobile (mục trên). Hiện app đăng nhập bằng form CheckPwd và mở cổng SSO .NET trên trình duyệt khi cần.',
+      'Cần token mobile (mục trên). Hiện app đăng nhập bằng biểu mẫu riêng và mở cổng đăng nhập chung trên trình duyệt khi cần.',
   },
 ] as const;
 

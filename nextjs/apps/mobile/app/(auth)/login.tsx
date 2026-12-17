@@ -66,7 +66,7 @@ export default function LoginScreen() {
         {vi.auth.loginTitle}
       </Text>
       <Text color="$textLight500" marginBottom="$6">
-        {vi.auth.loginSubtitle} — tài khoản SSO của bệnh viện (không captcha).
+        {vi.auth.loginSubtitle} (không captcha).
       </Text>
 
       <AppTextInput
@@ -108,7 +108,7 @@ export default function LoginScreen() {
         kind="BLOCKED-MOBILE-TOKEN"
         title="Đăng nhập này chỉ xác minh danh tính — chưa cấp token API"
         endpoint="POST api/login/CheckPwd (AllowAnonymous)"
-        unlock="Cần token AuthCenter để dùng dữ liệu có phân quyền: chờ user quyết auth mobile/F-API-01 (plan §7-Q4). Sau khi đăng nhập, mọi mô-đun nghiệp vụ vẫn hiển thị trạng thái chặn cho tới lúc đó."
+        unlock="Cần token để dùng dữ liệu có phân quyền: chờ quyết xác thực mobile/F-API-01. Sau khi đăng nhập, mọi mô-đun nghiệp vụ vẫn hiển thị trạng thái chặn cho tới lúc đó."
       />
     </Box>
   );

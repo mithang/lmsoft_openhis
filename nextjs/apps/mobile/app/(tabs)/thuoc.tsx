@@ -1,5 +1,5 @@
 /**
- * Tra cứu thuốc — màn DONE duy nhất về dữ liệu (không cần JWT).
+ * Tra cứu thuốc — màn DONE duy nhất về dữ liệu (không cần token).
  * - Cách dùng thuốc: `GetMediUsageList` (AllowAnonymous), lọc theo mã `code`.
  * - Dạng bào chế ↔ cách dùng: `GetDrugFormulationUsageList` (AllowAnonymous).
  * Đủ trạng thái loading/empty/error; kết quả là dữ liệu thật từ BaseAPI.
@@ -77,7 +77,7 @@ export default function DrugLookupScreen() {
       </Text>
       <Text color={tokens.colors.text.secondary} marginBottom="$4">
         Cách dùng thuốc và dạng bào chế — dữ liệu thật từ BaseAPI (AllowAnonymous,
-        không cần JWT).
+        không cần token).
       </Text>
 
       <AppTextInput

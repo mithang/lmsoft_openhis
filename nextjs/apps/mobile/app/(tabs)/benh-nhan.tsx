@@ -99,11 +99,11 @@ export default function PatientLookupScreen() {
       </Text>
       <Text color={tokens.colors.text.secondary} marginBottom="$4">
         Hồ sơ đăng ký + phí khám + số thứ tự chờ — dữ liệu thật từ Sett.API
-        (không cần JWT). Demo chỉ có 1 bệnh nhân (số thẻ 10000).
+        (không cần token). Demo chỉ có 1 bệnh nhân (số thẻ 10000).
       </Text>
 
       <AppTextInput
-        label="Số thẻ (kh) hoặc số khám (mzh)"
+        label="Số thẻ hoặc số khám"
         value={code}
         onChangeText={setCode}
         placeholder="vd 10000"

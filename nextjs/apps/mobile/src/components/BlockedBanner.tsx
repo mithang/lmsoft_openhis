@@ -4,7 +4,6 @@
  * chặn + mở khóa bằng gì). Dùng chung cho mọi màn hình bị chặn.
  */
 import { Alert, AlertText, Box, Text } from '@gluestack-ui/themed';
-import { tokens } from '@his-next/design-tokens';
 import type { BlockKind } from '../lib/blocked';
 import { BLOCK_KIND_LABEL } from '../lib/blocked';
 
@@ -17,7 +16,7 @@ export interface BlockedBannerProps {
   testID?: string;
 }
 
-export function BlockedBanner({ kind, title, endpoint, unlock, testID }: BlockedBannerProps) {
+export function BlockedBanner({ kind, title, unlock, testID }: BlockedBannerProps) {
   return (
     <Box testID={testID ?? 'blocked-banner'} padding="$4">
       <Alert action="warning" variant="solid" accessibilityRole="alert">
@@ -30,11 +29,7 @@ export function BlockedBanner({ kind, title, endpoint, unlock, testID }: Blocked
         <Box flex={1} flexDirection="column" gap="$1">
           <AlertText fontWeight="$bold">{BLOCK_KIND_LABEL[kind]}</AlertText>
           <AlertText>{title}</AlertText>
-          {endpoint !== undefined ? (
-            <Text fontSize="$xs" color={tokens.colors.text.secondary}>
-              {endpoint}
-            </Text>
-          ) : null}
+          {/* endpoint giữ trong props làm mapping gốc, không hiển thị identifier kỹ thuật (dot-266). */}
           <Text fontSize="$sm">Mở khóa: {unlock}</Text>
         </Box>
       </Alert>

@@ -21,8 +21,8 @@ export default function ConnectionStatusScreen() {
         Trạng thái kết nối
       </Text>
       <Text color={tokens.colors.text.secondary} marginBottom="$4">
-        Probe trực tiếp BaseAPI từ app (không qua BFF). 2 endpoint AllowAnonymous phải
-        "Hoạt động"; 4 endpoint còn lại hiện "Bị chặn" cho tới khi có JWT.
+        Kiểm tra trực tiếp BaseAPI từ app (không qua máy chủ trung gian). 2 điểm cuối API công khai phải
+        "Hoạt động"; 4 điểm cuối API còn lại hiện "Bị chặn" cho tới khi có token.
       </Text>
 
       <AppButton onPress={() => void query.refetch()} loading={query.isFetching}>
@@ -30,7 +30,7 @@ export default function ConnectionStatusScreen() {
       </AppButton>
 
       {query.isPending ? (
-        <LoadingState label="Đang probe BaseAPI..." />
+        <LoadingState label="Đang kiểm tra BaseAPI..." />
       ) : query.isError ? (
         <ErrorState
           title="Không probe được"
@@ -43,9 +43,9 @@ export default function ConnectionStatusScreen() {
 
       <BlockedBanner
         kind="BLOCKED-MOBILE-TOKEN"
-        title="4 endpoint bị chặn vì app chưa có token"
+        title="4 điểm cuối API bị chặn vì app chưa có token"
         endpoint="GetMenuList, OrgList, GetsysDepartList, GetSysUserPage"
-        unlock="JWT web đã mở qua BFF máy chủ; app không có token riêng và không tự mint JWT — chờ quyết F-API-01."
+        unlock="Token web đã mở qua máy chủ; app không có token riêng và không tự tạo token — chờ quyết F-API-01."
       />
     </ScrollView>
   );
