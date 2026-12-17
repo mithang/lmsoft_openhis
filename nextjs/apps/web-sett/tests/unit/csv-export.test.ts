@@ -57,7 +57,7 @@ describe('csv-export.ts — xuất CSV (tính năng #28)', () => {
       sections: [
         {
           title: 'Bảng hàng đợi khám ngoại trú',
-          headers: ['Số thứ tự', 'Họ tên', 'Số khám bệnh'],
+          headers: ['Số thứ tự', 'Họ tên', 'Số khám'],
           rows: [
             [3, 'A Binh', '2410120860003'],
             [4, 'Người Khác', '2410120860004'],
@@ -70,7 +70,7 @@ describe('csv-export.ts — xuất CSV (tính năng #28)', () => {
     expect(csv).toContain('# Ngày giờ xuất: 09:42:00 12/12/2026 (giờ Việt Nam)');
     expect(csv).toContain('# Chỉ gồm các dòng đang hiển thị trên trang lúc xuất');
     expect(csv).toContain('# Bảng hàng đợi khám ngoại trú');
-    expect(csv).toContain('Số thứ tự,Họ tên,Số khám bệnh');
+    expect(csv).toContain('Số thứ tự,Họ tên,Số khám');
     expect(csv).toContain('3,A Binh,2410120860003');
     expect(csv).toContain('4,Người Khác,2410120860004');
     // Dòng hiển thị thứ 2 đứng sau dòng thứ nhất (đúng thứ tự hiển thị).
@@ -181,7 +181,7 @@ describe('csv-export.ts — xuất CSV (tính năng #28)', () => {
       { mzh: '2410120860003', brxm: 'A Binh', queno: 3 },
       { mzh: '2410120860004', brxm: 'Người Khác', queno: null, ksmc: 'Khoa Noi' },
     ]);
-    expect(section.headers).toEqual(['mzh', 'brxm', 'queno', 'ksmc']);
+    expect(section.headers).toEqual(['Số khám bệnh', 'Họ tên', 'Số thứ tự', 'Khoa']);
     expect(section.rows).toEqual([
       ['2410120860003', 'A Binh', 3, ''],
       ['2410120860004', 'Người Khác', '', 'Khoa Noi'],
@@ -192,7 +192,7 @@ describe('csv-export.ts — xuất CSV (tính năng #28)', () => {
     const section = genericRowsToSection('X', [
       { mzh: '1', UserPwd: 'x', accessToken: 'y', AppSecret: 'z', password: 'p' },
     ]);
-    expect(section.headers).toEqual(['mzh']);
+    expect(section.headers).toEqual(['Số khám bệnh']);
     expect(section.rows).toEqual([['1']]);
   });
 });

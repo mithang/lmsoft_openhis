@@ -5,3 +5,27 @@
 body {
   @apply bg-slate-50 text-slate-900 antialiased;
 }
+
+/* dot-288: in trang chỉ in nội dung chính — ẩn menu Shell, nút bấm, form;
+   bảng hiện đủ cột, không cắt khung cuộn (cùng mẫu CIS dot-190). */
+@media print {
+  @page {
+    margin: 16mm;
+  }
+  aside,
+  button,
+  form,
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: #fff;
+  }
+  main {
+    max-width: none;
+    padding: 0;
+  }
+  .overflow-x-auto {
+    overflow: visible !important;
+  }
+}
