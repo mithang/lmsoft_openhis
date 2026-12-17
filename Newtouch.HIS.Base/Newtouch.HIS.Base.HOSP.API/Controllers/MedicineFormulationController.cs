@@ -1,38 +1,40 @@
-using System.Collections.Generic;
 using Microsoft.AspNetCore.Mvc;
+using Newtouch.HIS.Base.HOSP.API.Envelope;
 
 namespace Newtouch.HIS.Base.HOSP.API.Controllers
 {
-    /// <summary>Dạng bào chế thuốc (scaffold gốc — giữ nguyên hành vi value1/value2).</summary>
+    /// <summary>
+    /// Dạng bào chế thuốc — scaffold mẫu của template WebAPI gốc, không có nghiệp vụ.
+    /// dot-286: trả lỗi tường minh NOT_IMPLEMENTED thay vì thành công giả
+    /// "value1"/"value2" không xác thực (quy ước MRMS/OR/MRQC/PDS/CIS Default).
+    /// </summary>
     [Route("api/MedicineFormulation")]
     [ApiController]
     public class MedicineFormulationController : ControllerBase
     {
-        [HttpGet]
-        public IEnumerable<string> Get()
+        private IActionResult NotImplemented(string action)
         {
-            return new string[] { "value1", "value2" };
+            return Ok(new DefaultResponse
+            {
+                code = ResponseResultCode.FAIL,
+                sub_code = "NOT_IMPLEMENTED",
+                sub_msg = $"Chức năng mẫu của template chưa được triển khai ({action} gốc chỉ trả chuỗi mẫu, không có nghiệp vụ).",
+            });
         }
+
+        [HttpGet]
+        public IActionResult Get() => NotImplemented("GET api/MedicineFormulation");
 
         [HttpGet("{id:int}")]
-        public string Get(int id)
-        {
-            return "value";
-        }
+        public IActionResult Get(int id) => NotImplemented("GET api/MedicineFormulation/{id}");
 
         [HttpPost]
-        public void Post([FromBody] string value)
-        {
-        }
+        public IActionResult Post([FromBody] string value) => NotImplemented("POST api/MedicineFormulation");
 
         [HttpPut("{id:int}")]
-        public void Put(int id, [FromBody] string value)
-        {
-        }
+        public IActionResult Put(int id, [FromBody] string value) => NotImplemented("PUT api/MedicineFormulation/{id}");
 
         [HttpDelete("{id:int}")]
-        public void Delete(int id)
-        {
-        }
+        public IActionResult Delete(int id) => NotImplemented("DELETE api/MedicineFormulation/{id}");
     }
 }

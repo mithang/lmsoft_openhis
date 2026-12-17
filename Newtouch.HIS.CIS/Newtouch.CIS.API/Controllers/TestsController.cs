@@ -1,48 +1,40 @@
-using System.Collections.Generic;
 using Microsoft.AspNetCore.Mvc;
+using Newtouch.CIS.API.Envelope;
 
 namespace Newtouch.CIS.API.Controllers
 {
     /// <summary>
-    /// Port của TestsController gốc — controller scaffold mẫu KHÔNG dùng envelope
-    /// (gốc kế thừa ApiController thuần, không phải ApiControllerBase). Giữ nguyên
-    /// giá trị scaffold value1/value2 như bản gốc (tiền lệ: Base HOSP.API giữ
-    /// nguyên GET mẫu value1/value2) thay vì bịa nghiệp vụ hay trả 404.
+    /// Scaffold mẫu của template WebAPI gốc (api/Tests), không có nghiệp vụ.
+    /// dot-286: trả lỗi tường minh NOT_IMPLEMENTED thay vì thành công giả
+    /// "value1"/"value2" không xác thực (quy ước MRMS/OR/MRQC/PDS/CIS Default).
     /// </summary>
     [ApiController]
     [Route("api/Tests")]
     public class TestsController : ControllerBase
     {
-        // GET api/Tests
+        private IActionResult NotImplemented(string action)
+        {
+            return Ok(new DefaultResponse
+            {
+                code = ResponseResultCode.FAIL,
+                sub_code = "NOT_IMPLEMENTED",
+                sub_msg = $"Chức năng mẫu của template chưa được triển khai ({action} gốc chỉ trả chuỗi mẫu, không có nghiệp vụ).",
+            });
+        }
+
         [HttpGet]
-        public IEnumerable<string> Get()
-        {
-            return new string[] { "value1", "value2" };
-        }
+        public IActionResult Get() => NotImplemented("GET api/Tests");
 
-        // GET api/Tests/5
         [HttpGet("{id:int}")]
-        public string Get(int id)
-        {
-            return "value";
-        }
+        public IActionResult Get(int id) => NotImplemented("GET api/Tests/{id}");
 
-        // POST api/Tests
         [HttpPost]
-        public void Post([FromBody] string value)
-        {
-        }
+        public IActionResult Post([FromBody] string value) => NotImplemented("POST api/Tests");
 
-        // PUT api/Tests/5
         [HttpPut("{id:int}")]
-        public void Put(int id, [FromBody] string value)
-        {
-        }
+        public IActionResult Put(int id, [FromBody] string value) => NotImplemented("PUT api/Tests/{id}");
 
-        // DELETE api/Tests/5
         [HttpDelete("{id:int}")]
-        public void Delete(int id)
-        {
-        }
+        public IActionResult Delete(int id) => NotImplemented("DELETE api/Tests/{id}");
     }
 }
