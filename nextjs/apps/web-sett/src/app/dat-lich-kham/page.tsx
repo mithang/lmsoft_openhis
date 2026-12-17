@@ -34,13 +34,13 @@ export default async function Page() {
       {/* dot-158: OutBook đọc thật mz_gh_book/mz_ghpb_config/mz_ghpb_date;
           ghi đặt/hủy lịch chờ quyết methodcode #138 — action trả lỗi rõ. */}
       <SettParityPanel sections={[
-        { title: 'Lịch hẹn đã đặt (mz_gh_book)', action: 'OutBook_GetPagintionList', autoLoad: true,
+        { title: 'Lịch hẹn đã đặt', action: 'OutBook_GetPagintionList', autoLoad: true,
           fields: [{ name: 'keyword', label: 'Họ tên/mzh/thẻ' }],
           columns: [{ key: 'BookId', label: 'Mã hẹn' }, { key: 'xm', label: 'Bệnh nhân' }, { key: 'ks', label: 'Khoa' }, { key: 'ys', label: 'Bác sĩ' }, { key: 'OutDate', label: 'Ngày hẹn' }, { key: 'Period', label: 'Buổi' }, { key: 'yyzt', label: 'Trạng thái' }] },
-        { title: 'Cấu hình lịch trực (mz_ghpb_config)', action: 'OutBook_getArrangeInfo', autoLoad: true,
+        { title: 'Cấu hình lịch trực', action: 'OutBook_getArrangeInfo', autoLoad: true,
           fields: [{ name: 'keyword', label: 'Khoa/bác sĩ' }],
           columns: [{ key: 'ghpbId', label: 'Mã lịch' }, { key: 'ks', label: 'Khoa' }, { key: 'ys', label: 'Bác sĩ' }, { key: 'ghlx', label: 'Loại' }, { key: 'pbdesc', label: 'Mô tả' }] },
-        { title: 'Ngày trực theo lịch (mz_ghpb_date)', action: 'OutBook_getDateInfo',
+        { title: 'Ngày trực theo lịch', action: 'OutBook_getDateInfo',
           fields: [{ name: 'ghpbId', label: 'Mã lịch (ghpbId)' }],
           columns: [{ key: 'ghpbId', label: 'Mã lịch' }, { key: 'Weekddname', label: 'Thứ' }, { key: 'Period', label: 'Buổi' }, { key: 'TotalNum', label: 'Tổng số' }, { key: 'IsBook', label: 'Cho đặt' }] },
         { title: 'Đặt lịch ghi (chờ quyết #138)', action: 'OutBook_PatBookGh',

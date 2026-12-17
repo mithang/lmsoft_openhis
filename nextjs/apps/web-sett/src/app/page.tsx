@@ -212,7 +212,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
       </section>
 
       <section aria-label="Biểu đồ lượt khám" className="mb-6">
-        <AppCard title="Biểu đồ lượt khám (Home/Default)" subtitle="Lượt khám ngoại trú + nhập viện theo tháng thật qua Sett.API parity — cùng dữ liệu trang Biểu đồ.">
+        <AppCard title="Biểu đồ lượt khám" subtitle="Lượt khám ngoại trú + nhập viện theo tháng thật qua Sett.API parity — cùng dữ liệu trang Biểu đồ.">
           <SettParityPanel sections={[
             { title: 'Lượt khám ngoại trú theo tháng', action: 'Highcharts_GetVisitNum', autoLoad: true,
               fields: [],

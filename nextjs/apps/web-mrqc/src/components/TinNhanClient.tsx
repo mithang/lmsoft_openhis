@@ -170,7 +170,7 @@ export function TinNhanClient({ initialJzh, initialXm }: { initialJzh?: string; 
         </p>
       ) : null}
 
-      <h2 className="mt-6 text-lg font-semibold text-slate-900">Tin chờ xử lý (nhóm ZKNoticeBl)</h2>
+      <h2 className="mt-6 text-lg font-semibold text-slate-900">Tin chờ xử lý</h2>
       <div className="mt-2">
         <AppTable
           caption="Tin QC chờ xử lý"

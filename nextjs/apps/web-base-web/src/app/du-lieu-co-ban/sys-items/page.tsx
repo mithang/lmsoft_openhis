@@ -14,7 +14,7 @@ export default async function Page() {
   return (
     <CatalogPageShell
       userCode={operator.userCode ?? operator.userName ?? ''}
-      title="Sys_Items — từ điển dùng chung"
+      title="Từ điển dùng chung"
       intro={
         <>
           Danh sách 72 nhóm mục từ điển dùng chung (Sys_ItemsDetail, zt=1) — mỗi nhóm gồm nhiều mục con
@@ -25,7 +25,7 @@ export default async function Page() {
       <CatalogClient
         slug="sys-items"
         testId="sys-items"
-        caption="Danh sách nhóm Sys_Items"
+        caption="Danh sách nhóm từ điển"
         searchKeys={['type']}
         searchPlaceholder="Tìm kiếm nhóm (loại)"
         columns={[

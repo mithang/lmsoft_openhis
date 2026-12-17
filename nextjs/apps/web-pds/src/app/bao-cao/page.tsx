@@ -44,8 +44,8 @@ export default async function Page() {
         ] }], emptyTitle: 'Chưa có tồn kho',
         note: 'Tổng tồn theo kho (SelectStockTotal gốc).',
       }} />
-      <StockActionPanel config={{ title: 'Danh sách đại loại thuốc (GetDlList)', endpoint: '/api/ReportManage/GetDlList', fields: [] }} />
-      <StockActionPanel config={{ title: 'Phân loại thuốc (GetMedicineClassification)', endpoint: '/api/ReportManage/GetMedicineClassification', fields: [] }} />
+      <StockActionPanel config={{ title: 'Danh sách đại loại thuốc', endpoint: '/api/ReportManage/GetDlList', fields: [] }} />
+      <StockActionPanel config={{ title: 'Phân loại thuốc', endpoint: '/api/ReportManage/GetMedicineClassification', fields: [] }} />
     </Shell>
   );
 }

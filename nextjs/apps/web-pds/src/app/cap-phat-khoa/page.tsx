@@ -23,7 +23,7 @@ export default async function Page() {
         ],
         rowKey: 'sldId', emptyTitle: 'Chưa có yêu cầu lĩnh của khoa',
       }} />
-      <StockActionPanel config={{ title: 'Phát thuốc cho khoa (DispensingMedicineToKs)', endpoint: '/api/DrugStorage/DispensingMedicineToKs',
+      <StockActionPanel config={{ title: 'Phát thuốc cho khoa', endpoint: '/api/DrugStorage/DispensingMedicineToKs',
         confirmText: 'Phát thuốc cho khoa và trừ tồn kho?',
         fields: [
           { name: 'lybm', label: 'Khoa lĩnh (lybm)', required: true },
@@ -34,12 +34,12 @@ export default async function Page() {
           { name: 'type', label: 'Loại phát (type)', type: 'number', defaultValue: '1' },
           { name: 'XT_YP_LS_NBFYMXK', label: 'Chi tiết phát (XT_YP_LS_NBFYMXK JSON mảng)', type: 'json', required: true, placeholder: '[{"ypCode":"...","slsl":1,"bbmzhyz":1}]' },
         ] }} />
-      <StockActionPanel config={{ title: 'Cấp phát theo chứng từ (SubmitDeliveryToDepartment)', endpoint: '/api/OutOrInStored/SubmitDeliveryToDepartment',
+      <StockActionPanel config={{ title: 'Cấp phát theo chứng từ', endpoint: '/api/OutOrInStored/SubmitDeliveryToDepartment',
         confirmText: 'Ghi cấp phát cho khoa theo DjInfoDTO?',
         fields: [ { name: 'yfbmCode', label: 'Kho hiện tại (yfbmCode)', type: 'select', required: true, defaultValue: '00000020', options: [{ value: '00000018', label: 'Nhà thuốc Y học cổ truyền' }, { value: '00000019', label: 'Nhà thuốc Tây y' }, { value: '00000020', label: 'Kho thuốc Tây y' }, { value: '00000021', label: 'Kho thuốc Y học cổ truyền' }] },
           { name: 'djInfoDTO', label: 'Chứng từ (djInfoDTO JSON)', type: 'json', required: true, placeholder: '{"djh":"...","djlx":2,"fyfs":"...","rkbm":"...","ckbm":"...","mx":[{"ypdm":"...","sl":1,"ph":"...","pc":"...","ckzhyz":1,"rkzhyz":1}]}' },
         ] }} />
-      <StockActionPanel config={{ title: 'Xuất kho theo phiếu lĩnh (SubmitApplyOutStock)', endpoint: '/api/Bill/SubmitApplyOutStock',
+      <StockActionPanel config={{ title: 'Xuất kho theo phiếu lĩnh', endpoint: '/api/Bill/SubmitApplyOutStock',
         confirmText: 'Xuất kho theo phiếu lĩnh đã chọn?',
         note: 'Giới hạn đã biết: service gốc tự đọc kho hiện tại từ phiên; nếu lỗi kho/phiên, backend hiện nguyên thông điệp.',
         fields: [ { name: 'yfbmCode', label: 'Kho hiện tại (yfbmCode)', type: 'select', required: true, defaultValue: '00000020', options: [{ value: '00000018', label: 'Nhà thuốc Y học cổ truyền' }, { value: '00000019', label: 'Nhà thuốc Tây y' }, { value: '00000020', label: 'Kho thuốc Tây y' }, { value: '00000021', label: 'Kho thuốc Y học cổ truyền' }] },

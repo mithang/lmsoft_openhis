@@ -14,7 +14,7 @@ export default async function Page() {
       <CatalogPanel title="Nhân viên phẫu thuật" base="/api/OPStaff"
         columns={[{key:'Code',label:'Mã nhân viên'},{key:'Name',label:'Họ tên'},{key:'zjm',label:'Mã tra nhanh'},{key:'Id',label:'Id'}]}
         formFields={[{name:'Code',label:'Mã nhân viên',required:true},{name:'Name',label:'Họ tên',required:true},{name:'zjm',label:'Mã tra nhanh'}]} />
-      <GridPanel title="Nhân viên khung nổi (BaseData/GetFloatStaffList)" endpoint="/api/BaseData/GetFloatStaffList"
+      <GridPanel title="Nhân viên khung nổi" endpoint="/api/BaseData/GetFloatStaffList"
         columns={[{key:'Code',label:'Mã'},{key:'Name',label:'Họ tên'}]}
         filters={[{name:'keyword',label:'Từ khóa'}]} />
     </Shell>

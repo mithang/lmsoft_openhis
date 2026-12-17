@@ -102,7 +102,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
   const cisModules: { href: string; name: string; desc: string; status: string }[] = [
     { href: '/dang-ky-kham', name: 'Đăng ký khám', desc: 'Tra cứu đăng ký khám thật theo kh/mzh (OutpRegQuery #139, chỉ đọc); đặt lịch/đăng ký mới chờ ghi #1.', status: 'Dữ liệu thật (chỉ đọc)' },
     { href: '/danh-sach-benh-nhan', name: 'Danh sách bệnh nhân', desc: 'Lượt khám thật qua workspace dot-148; danh sách chờ qua Sett.API (SelectNotYetTreateList) cần token riêng.', status: 'Dữ liệu thật' },
-    { href: '/kham-benh', name: 'Khám bệnh (Encounter)', desc: 'Bệnh án ngoại trú 1 trang (jzId): chẩn đoán, chỉ định, đơn thuốc; lưu bệnh án ký qua Sett.API.', status: 'Dữ liệu thật' },
+    { href: '/kham-benh', name: 'Khám bệnh', desc: 'Bệnh án ngoại trú 1 trang (jzId): chẩn đoán, chỉ định, đơn thuốc; lưu bệnh án ký qua Sett.API.', status: 'Dữ liệu thật' },
     { href: '/don-thuoc', name: 'Đơn thuốc', desc: 'Đơn thuốc ngoại trú (cfh), kiểm tra dị ứng/liều trước khi kê.', status: 'Dữ liệu thật' },
     { href: '/chi-dinh', name: 'Chỉ định / Y lệnh', desc: 'Y lệnh, chỉ định xét nghiệm/CĐHA (sqdh), phẫu thuật (ssmc).', status: 'Dữ liệu thật' },
     { href: '/hang-doi', name: 'Hàng đợi / Gọi số', desc: 'Danh sách hàng đợi thật (dot-148); gọi số (CallNumber) qua Sett.API SignInState còn chờ F-API-01.', status: 'Danh sách thật · gọi số chờ F-API-01' },

@@ -28,7 +28,7 @@ const SECTION_ORDER = ['registration', 'reg-record', 'orders', 'in-hos-patients'
 
 const SECTION_META: Record<string, { title: string; empty: string }> = {
   registration: { title: 'Đăng ký chờ khám — số thứ tự, khoa, bác sĩ, giờ đăng ký', empty: 'Không có ca chờ khám khớp mã này.' },
-  'reg-record': { title: 'Hồ sơ đăng ký — phí khám đã trả (ghf / zlf)', empty: 'Không có hồ sơ đăng ký khớp mã này.' },
+  'reg-record': { title: 'Hồ sơ đăng ký — phí khám đã trả', empty: 'Không có hồ sơ đăng ký khớp mã này.' },
   orders: { title: 'Đơn hàng', empty: 'Không tìm thấy đơn hàng — demo chưa có đơn hàng nào, không có đơn khớp là kết quả đúng.' },
   'in-hos-patients': { title: 'Bệnh nhân nội trú', empty: 'Không có bệnh nhân nội trú khớp mã này.' },
   'in-hos-bill-unpaid': { title: 'Hóa đơn nội trú chưa thanh toán', empty: 'Không có hóa đơn nội trú chưa thanh toán khớp mã này.' },

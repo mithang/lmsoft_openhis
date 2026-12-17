@@ -13,7 +13,7 @@ export function MauPhiClient() {
         phí chung để tra cứu khoản phí khi dựng mẫu.
       </p>
       <GridPanel
-        title="Mẫu phí mổ (ChargeTemplate_GetGridJson)"
+        title="Mẫu phí mổ"
         endpoint="/api/SysChargeTemplate/ChargeTemplate_GetGridJson"
         columns={[
           { key: 'sfmbbh', label: 'Số mẫu' },
@@ -27,7 +27,7 @@ export function MauPhiClient() {
         filters={[{ name: 'keyword', label: 'Từ khóa' }]}
       />
       <ActionForm
-        title="Lưu mẫu phí (ChargeTemplate_SubmitForm)"
+        title="Lưu mẫu phí"
         endpoint="/api/SysChargeTemplate/ChargeTemplate_SubmitForm"
         submitLabel="Lưu mẫu phí"
         confirmText="Lưu mẫu phí này vào dữ liệu thật?"
@@ -57,13 +57,13 @@ export function MauPhiClient() {
         })}
       />
       <LookupPanel
-        title="Chi tiết mẫu phí (ChargeTemplate_EditForm_Data)"
+        title="Chi tiết mẫu phí"
         endpoint="/api/SysChargeTemplate/ChargeTemplate_EditForm_Data"
         fields={[{ name: 'keyValue', label: 'Số mẫu (sfmbbh)', required: true }]}
         buildParams={(v) => ({ keyValue: v.keyValue })}
       />
       <GridPanel
-        title="Hạng mục phí cho mẫu (GetDicChargeItems)"
+        title="Hạng mục phí cho mẫu"
         endpoint="/api/SysChargeTemplate/GetDicChargeItems"
         columns={[
           { key: 'sfxmCode', label: 'Mã hạng mục' },

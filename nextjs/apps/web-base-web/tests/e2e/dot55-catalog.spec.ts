@@ -81,7 +81,7 @@ test.describe('dot-55 — danh mục chỉ-đọc: số dòng thật + tìm ki�
 
   test('map mã lỗi: 0 dòng — trạng thái rỗng trung thực, không bịa dòng', async ({ page }) => {
     await page.goto('/du-lieu-co-ban/ma-loi');
-    await expect(page.getByRole('heading', { name: /^Map mã lỗi$/ })).toBeVisible();
+    await expect(page.getByRole('heading', { name: /^Đối chiếu mã lỗi$/ })).toBeVisible();
     await expect(page.getByTestId('ma-loi-count')).toContainText('Tổng số: 0 / 0');
     await expect(page.getByText('Chưa có bản ghi map mã lỗi nào trên hệ demo')).toBeVisible();
   });

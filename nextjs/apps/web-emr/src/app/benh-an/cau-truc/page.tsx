@@ -9,7 +9,7 @@ export default async function Page() {
   const operator = await requireOperator();
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
-      <h1 className="text-2xl font-bold text-slate-900">Cấu trúc bệnh án (Bljgh)</h1>
+      <h1 className="text-2xl font-bold text-slate-900">Cấu trúc bệnh án</h1>
       <p className="mt-1 text-sm text-slate-600">Cây yếu tố cấu trúc + chi tiết thật (GetElementTree/GetElementDetail), thêm/sửa/xóa yếu tố và chi tiết.</p>
       <StructureView />
     </Shell>

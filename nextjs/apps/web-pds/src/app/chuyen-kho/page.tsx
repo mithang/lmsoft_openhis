@@ -29,13 +29,13 @@ export default async function Page() {
         ] }],
         emptyTitle: 'Chưa có yêu cầu điều chuyển/lĩnh',
       }} />
-      <StockActionPanel config={{ title: 'Tra tồn kho đích (DrugStockSearch)', endpoint: '/api/OutOrInStored/DrugStockSearch',
+      <StockActionPanel config={{ title: 'Tra tồn kho đích', endpoint: '/api/OutOrInStored/DrugStockSearch',
         fields: [
           { name: 'keyword', label: 'Từ khóa thuốc', required: true },
           { name: 'yfbmCode', label: 'Kho đích (yfbmCode)', required: true, defaultValue: '00000019' },
           { name: 'curYfbmCode', label: 'Kho hiện tại (curYfbmCode)', defaultValue: '00000020' },
         ] }} />
-      <StockActionPanel config={{ title: 'Danh sách kho đích (GetYfbmList)', endpoint: '/api/OutOrInStored/GetYfbmList',
+      <StockActionPanel config={{ title: 'Danh sách kho đích', endpoint: '/api/OutOrInStored/GetYfbmList',
         fields: [ { name: 'keyword', label: 'Từ khóa kho' }, { name: 'yfbmCode', label: 'Kho hiện tại (loại trừ)', defaultValue: '00000020' } ] }} />
     </Shell>
   );

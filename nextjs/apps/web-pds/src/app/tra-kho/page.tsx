@@ -27,7 +27,7 @@ export default async function Page() {
           { value: '00000021', label: 'Kho thuốc Y học cổ truyền' },
         ] }], emptyTitle: 'Chưa có chứng từ trả kho',
       }} />
-      <StockActionPanel config={{ title: 'Trả lại kho theo chứng từ (SubmitReturnInward)', endpoint: '/api/OutOrInStored/SubmitReturnInward',
+      <StockActionPanel config={{ title: 'Trả lại kho theo chứng từ', endpoint: '/api/OutOrInStored/SubmitReturnInward',
         confirmText: 'Ghi trả thuốc lại kho và cộng tồn?',
         fields: [ { name: 'yfbmCode', label: 'Kho hiện tại (yfbmCode)', type: 'select', required: true, defaultValue: '00000020', options: [{ value: '00000018', label: 'Nhà thuốc Y học cổ truyền' }, { value: '00000019', label: 'Nhà thuốc Tây y' }, { value: '00000020', label: 'Kho thuốc Tây y' }, { value: '00000021', label: 'Kho thuốc Y học cổ truyền' }] },
           { name: 'djInfoDTO', label: 'Chứng từ (djInfoDTO JSON)', type: 'json', required: true, placeholder: '{"djh":"...","djlx":3,"fyfs":"...","rkbm":"...","ckbm":"...","mx":[{"ypdm":"...","sl":1,"ph":"...","pc":"...","ckzhyz":1,"rkzhyz":1}]}' },

@@ -25,7 +25,7 @@ export default async function Page() {
         emptyTitle: 'Chưa có yêu cầu điều chỉnh giá',
         note: 'Danh sách chờ duyệt giá (SelectMedicineAdjustPriceApprovalInfoList gốc).',
       }} />
-      <StockActionPanel config={{ title: 'Gửi yêu cầu điều chỉnh giá (SubmitRequuest)', endpoint: '/api/DrugStorage/SubmitRequuest',
+      <StockActionPanel config={{ title: 'Gửi yêu cầu điều chỉnh giá', endpoint: '/api/DrugStorage/SubmitRequuest',
         confirmText: 'Gửi yêu cầu điều chỉnh giá thuốc này?',
         fields: [ { name: 'yfbmCode', label: 'Kho hiện tại (yfbmCode)', type: 'select', required: true, defaultValue: '00000020', options: [{ value: '00000018', label: 'Nhà thuốc Y học cổ truyền' }, { value: '00000019', label: 'Nhà thuốc Tây y' }, { value: '00000020', label: 'Kho thuốc Tây y' }, { value: '00000021', label: 'Kho thuốc Y học cổ truyền' }] },
           { name: 'ypCode', label: 'Mã thuốc (ypCode)', required: true },
@@ -33,7 +33,7 @@ export default async function Page() {
           { name: 'ypfj', label: 'Giá buôn cũ (ypfj)', type: 'number', step: 'any', required: true }, { name: 'ylsj', label: 'Giá lẻ cũ (ylsj)', type: 'number', step: 'any', required: true },
           { name: 'tzwj', label: 'Văn bản điều chỉnh (tzwj)' }, { name: 'zxsj', label: 'Thời gian hiệu lực (zxsj)', type: 'date', required: true, defaultValue: tomorrow },
         ] }} />
-      <StockActionPanel config={{ title: 'Duyệt điều chỉnh giá (MedicineAdjustPriceApproval)', endpoint: '/api/DrugStorage/MedicineAdjustPriceApproval',
+      <StockActionPanel config={{ title: 'Duyệt điều chỉnh giá', endpoint: '/api/DrugStorage/MedicineAdjustPriceApproval',
         confirmText: 'Thực hiện duyệt/từ chối điều chỉnh giá?',
         note: 'operationType theo EnumPriceAdjustOperationType gốc (4 = thực thi duyệt).',
         fields: [

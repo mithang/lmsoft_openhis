@@ -15,7 +15,7 @@ export default async function Page() {
         { title: 'Nhật ký hệ thống', action: 'SystemSecurity_GetLogList', autoLoad: true,
           fields: [{ name: 'keyword', label: 'Từ khóa (tài khoản/module/loại)' }],
           columns: [{ key: 'Date', label: 'Thời gian' }, { key: 'Account', label: 'Tài khoản' }, { key: 'NickName', label: 'Tên' }, { key: 'Type', label: 'Loại' }, { key: 'ModuleName', label: 'Mô-đun' }, { key: 'Result', label: 'Kết quả' }, { key: 'Description', label: 'Mô tả' }] },
-        { title: 'Lọc IP (Sys_FilterIP)', action: 'FilterIP_GetGridJson', autoLoad: true,
+        { title: 'Lọc IP', action: 'FilterIP_GetGridJson', autoLoad: true,
           fields: [{ name: 'keyword', label: 'Từ khóa IP/mô tả'}],
           columns: [{ key: 'F_Type', label: 'Loại' }, { key: 'F_StartIP', label: 'IP từ' }, { key: 'F_EndIP', label: 'IP đến' }, { key: 'F_Description', label: 'Mô tả' }], rowAction: { label: 'Xóa dải IP', action: 'FilterIP_DeleteForm', paramKey: 'Id', rowKey: 'Id', confirm: 'Xóa mềm dải IP này?' } },
         { title: 'Thêm dải IP lọc', action: 'FilterIP_SubmitForm',

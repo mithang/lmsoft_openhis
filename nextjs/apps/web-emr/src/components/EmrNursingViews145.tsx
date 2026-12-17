@@ -150,7 +150,7 @@ function SrlSclPanel({ initialZyh }: { initialZyh: string }) {
   };
   return (
     <section className="mt-6 rounded border border-slate-200 bg-white p-4">
-      <h2 className="text-base font-semibold text-slate-900">Lượng vào / lượng ra (Srl/Scl)</h2>
+      <h2 className="text-base font-semibold text-slate-900">Lượng vào / lượng ra</h2>
       <div className="mt-3 flex flex-wrap items-end gap-2">
         <Field label="Số nhập viện (zyh)" value={zyh} onChange={setZyh} />
         <Field label="Ngày (rq)" type="date" value={rq} onChange={setRq} />
@@ -197,7 +197,7 @@ function HljlPanel({ initialZyh }: { initialZyh: string }) {
     : undefined;
   return (
     <section className="mt-6 rounded border border-slate-200 bg-white p-4">
-      <h2 className="text-base font-semibold text-slate-900">Ghi chép điều dưỡng (Hljl)</h2>
+      <h2 className="text-base font-semibold text-slate-900">Ghi chép điều dưỡng</h2>
       <form className="mt-3 flex flex-wrap items-end gap-2" onSubmit={(e) => {
         e.preventDefault();
         setUrl(`/api/emr/nursing?${new URLSearchParams({ action: 'hljl', zyh, rows: '50' })}`);

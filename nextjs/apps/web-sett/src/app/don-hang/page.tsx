@@ -22,7 +22,7 @@ export default async function DonHangPage() {
       <OrderSearch />
       {/* dot-158: danh sách đơn order_info thật qua parity (đọc) */}
       <SettParityPanel sections={[
-        { title: 'Danh sách đơn hàng (order_info)', action: 'Order_GetList', autoLoad: true,
+        { title: 'Danh sách đơn hàng', action: 'Order_GetList', autoLoad: true,
           fields: [{ name: 'keyword', label: 'Số đơn/thẻ/lượt khám' }],
           columns: [{ key: 'OrderNo', label: 'Số đơn' }, { key: 'OrderType', label: 'Loại' }, { key: 'CardNo', label: 'Thẻ' }, { key: 'VisitNo', label: 'Lượt khám' }, { key: 'OrderStu', label: 'Trạng thái' }, { key: 'OrderAmt', label: 'Số tiền' }, { key: 'PayFee', label: 'Đã trả' }] },
         { title: 'Giao dịch ví (MicroPay đọc)', action: 'MicroPay_MicroTradeQuery',
@@ -31,7 +31,7 @@ export default async function DonHangPage() {
       ]} />
       <BlockedPanel
         kind="BLOCKED-NO-API"
-        title="Thanh toán qua engine Sett gốc chưa port (SETT_ENGINE_NOT_PORTED)"
+        title="Thanh toán qua bộ xử lý Sett gốc chưa chuyển đổi"
         endpoint="Sett.API 7002 — POST api/OrderCenter/OrderCreate, PayOrder, PayOutpOrder, PayInHosOrder, LockerApply"
         unlock="Engine thanh toán gốc (OrderCreate/PayOrder/PayOutpOrder/PayInHosOrder/LockerApply) chưa port sang parity (SETT_ENGINE_NOT_PORTED) và ghi tiền thật cần quyết ghi riêng — vòng này không gọi live, không giả lập thanh toán."
       />

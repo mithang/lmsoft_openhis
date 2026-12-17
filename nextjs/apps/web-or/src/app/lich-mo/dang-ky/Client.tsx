@@ -8,7 +8,7 @@ export function LichMoDangKyClient() {
     <>
       <h1 className="text-2xl font-bold text-slate-900">Đăng ký đơn mổ</h1>
       <p className="mt-1 text-sm text-slate-600">Gửi đơn xin mổ thật (OpApply/SubmitForm1 gốc). Mã phẫu thuật/gây mê tra ở danh mục tương ứng.</p>
-      <ActionForm title="Gửi đơn xin mổ (SubmitForm1)" endpoint="/api/OpApply/SubmitForm1" submitLabel="Gửi đơn"
+      <ActionForm title="Gửi đơn xin mổ" endpoint="/api/OpApply/SubmitForm1" submitLabel="Gửi đơn"
         confirmText="Gửi đơn xin mổ này vào dữ liệu thật?"
         fields={[
           {name:'sq_zyh',label:'Số nhập viện (sq_zyh)',required:true},
@@ -30,10 +30,10 @@ export function LichMoDangKyClient() {
           ssbw: v.ssbw || null, AnesCode: v.AnesCode || null,
           ysgh: v.ysgh || null, ysxm: v.ysxm || null, mzys: v.mzys || null, isgl: v.isgl || null,
         } })} />
-      <LookupPanel title="Tra bệnh nhân (OpApply/GetPatInfo)" endpoint="/api/OpApply/GetPatInfo"
+      <LookupPanel title="Tra bệnh nhân" endpoint="/api/OpApply/GetPatInfo"
         fields={[{name:'zyh',label:'Số nhập viện',required:true}]}
         buildParams={(v) => ({ zyh: v.zyh })} />
-      <LookupPanel title="Tra phẫu thuật (Common/GetOperations)" endpoint="/api/Common/GetOperations"
+      <LookupPanel title="Tra phẫu thuật" endpoint="/api/Common/GetOperations"
         fields={[{name:'code',label:'Mã/tên phẫu thuật'}]}
         buildParams={(v) => ({ ssdmData: v.code ? [v.code] : [] })}
         columns={[{key:'ssdm',label:'Mã'},{key:'ssmc',label:'Tên phẫu thuật'}]} />

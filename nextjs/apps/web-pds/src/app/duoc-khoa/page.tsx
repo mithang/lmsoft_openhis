@@ -43,7 +43,7 @@ export default async function PharmacyDrugStoragePage() {
         emptyTitle: 'Chưa có tồn kho ở kho đã chọn',
         note: 'Tổng tồn theo kho (SelectStockTotal gốc).',
       }} />
-      <StockActionPanel config={{ title: 'Tồn chi tiết theo lô (SelectStockDetail)', endpoint: '/api/PharmacyDrugStorage/SelectStockDetail',
+      <StockActionPanel config={{ title: 'Tồn chi tiết theo lô', endpoint: '/api/PharmacyDrugStorage/SelectStockDetail',
         note: 'Nhập mã thuốc để xem tồn từng lô/hạn dùng/vị trí kho của kho đã chọn (SelectStockDetail gốc).',
         fields: [
           { name: 'ypCode', label: 'Mã thuốc (ypCode)', required: true },

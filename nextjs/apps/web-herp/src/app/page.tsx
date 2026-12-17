@@ -107,7 +107,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
     { href: '/chung-tu/duyet', name: 'Duyệt chứng từ kho', desc: 'Duyệt chứng từ nhập/xuất kho chờ duyệt.', status: 'Dữ liệu thật qua Herp.API' },
     { href: '/vat-tu', name: 'Danh mục vật tư', desc: 'Danh mục vật tư y tế, loại, đơn vị, phương thức nhập/xuất.', status: 'Dữ liệu thật qua Herp.API' },
     { href: '/nha-cung-cap', name: 'Nhà cung cấp', desc: 'Nhà cung cấp vật tư và giấy phép.', status: 'Dữ liệu thật qua Herp.API' },
-    { href: '/bao-cao', name: 'Báo cáo', desc: 'Báo cáo SSRS gốc — không có bản .NET Core.', status: 'HARD-BAN' },
+    { href: '/bao-cao', name: 'Báo cáo', desc: 'Báo cáo SSRS gốc — không có bản .NET Core.', status: 'Chặn cứng' },
     { href: '/nguoi-dung', name: 'Người dùng', desc: 'Người dùng hệ thống, vai trò, thông tin cá nhân.', status: 'Danh bạ thật qua BaseAPI' },
   ];
 

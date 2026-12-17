@@ -30,7 +30,7 @@ export default async function Page() {
         note: 'Tạo đơn lĩnh ở form dưới (dot-151). Lưu ý gốc không có hủy đơn lĩnh.',
       }} />
 
-      <StockActionPanel config={{ title: 'Tạo đơn lĩnh thuốc nội bộ (SubmitRequisition)', endpoint: '/api/Pharmacy/SubmitRequisition',
+      <StockActionPanel config={{ title: 'Tạo đơn lĩnh thuốc nội bộ', endpoint: '/api/Pharmacy/SubmitRequisition',
         confirmText: 'Gửi đơn lĩnh thuốc nội bộ này?',
         fields: [
           { name: 'sldh', label: 'Số đơn lĩnh (sldh)', required: true },
