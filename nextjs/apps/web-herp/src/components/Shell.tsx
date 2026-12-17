@@ -86,7 +86,6 @@ export function Shell({ userCode, children }: { userCode: string; children: Reac
                 className={`min-h-[44px] shrink-0 rounded-md px-3 py-2 text-sm font-medium ${active ? 'bg-teal-700 text-white' : 'text-slate-800 hover:bg-slate-100'}`}
               >
                 {item.label}
-                {item.note ? <span className={`ml-1 text-xs ${active ? 'text-teal-100' : 'text-slate-500'}`}>· {item.note}</span> : null}
               </Link>
             );
           })}
