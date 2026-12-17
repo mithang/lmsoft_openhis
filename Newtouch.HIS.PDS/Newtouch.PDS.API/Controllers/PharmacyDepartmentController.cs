@@ -14,14 +14,11 @@ namespace Newtouch.PDS.API.Controllers
     /// _sysPharmacyDepartmentApp ở bản Framework đều được khai báo nhưng không bao giờ
     /// được gán (ctor chỉ nhận IComponentContext) — mọi action gốc đều sẽ NullReference.
     /// Bản Core inject cả hai qua DI nên các action chạy thật.
-    /// QA PHASE 2 (API-03/API-04): KHÔNG gắn [DefaultAuthorize] ở controller này
-    /// (quyết định hoãn, không phải bỏ qua): caller duy nhất là Base
-    /// SysPharmacyDepartmentApp qua SitePdsApiHelper.Request — bản port của helper
-    /// này POST trần KHÔNG kèm token (GetToken() có sẵn nhưng Request không
-    /// gọi). Gắn auth ngay sẽ phá luồng cấp quyền kho của Base Web. Cần sửa
-    /// helper trước (Request kèm GetToken(), trừ nhánh GetToken tự nó), rồi mới
-    /// gắn auth + kiểm chứng luồng Base Web → PDS API trên STG. Tới lúc đó,
-    /// bề mặt này phải chặn ở tầng mạng (chỉ host Base được tới PDS API).
+    /// QA PHASE 2 (API-03/API-04) + dot-245: helper Base SitePdsApiHelper.Request
+    /// đã gắn token (F14, mint qua GetTokenbyProxy, TokenType "Base.web") nên
+    /// 3 action Empowerment* nay gắn [DefaultAuthorize] như 3 action parity —
+    /// trước dot-245 request chỉ cần Timestamp là qua Authorize tới tầng DB
+    /// không cần token. Luồng Base → PDS cần verify live sau deploy.
     /// </summary>
     [ApiController]
     [Route("api/PharmacyDepartment")]
@@ -46,8 +43,8 @@ namespace Newtouch.PDS.API.Controllers
         }
 
         // ---- dot-150: bọc PharmacyDepartmentController của PDS Web (3 action) ----
-        // Khác 3 action Empowerment* ở dưới (hoãn auth vì caller Base chưa gửi
-        // token), 3 action parity này gắn [DefaultAuthorize] như Stock.
+        // 3 action parity này và 3 action Empowerment* ở dưới đều gắn
+        // [DefaultAuthorize] như Stock (dot-245).
         public class DeptGridRequest : ParityRequest
         {
             public string organizeId { get; set; }
@@ -167,6 +164,7 @@ namespace Newtouch.PDS.API.Controllers
         }
 
         [HttpPost("EmpowermentPharmacyDepartmentQuery")]
+        [DefaultAuthorize]
         public IActionResult EmpowermentPharmacyDepartmentQuery([FromBody] SysPharmacyDepartmentRequestDto par)
         {
             var response = CommonExecute<SysPharmacyDepartmentRequestDto, DefaultResponse>((req, resp) =>
@@ -178,6 +176,7 @@ namespace Newtouch.PDS.API.Controllers
         }
 
         [HttpPost("EmpowermentPharmacyDepartment")]
+        [DefaultAuthorize]
         public IActionResult EmpowermentPharmacyDepartment([FromBody] EmpowermentPharmacyDepartmentRequestDto par)
         {
             var response = CommonExecute<EmpowermentPharmacyDepartmentRequestDto, DefaultResponse>((req, resp) =>
@@ -189,6 +188,7 @@ namespace Newtouch.PDS.API.Controllers
         }
 
         [HttpPost("EmpowermentPharmacyDepartmentAndRemoveOld")]
+        [DefaultAuthorize]
         public IActionResult EmpowermentPharmacyDepartmentAndRemoveOld([FromBody] EmpowermentPharmacyDepartmentAndRemoveOldRequestDto par)
         {
             var response = CommonExecute<EmpowermentPharmacyDepartmentAndRemoveOldRequestDto, DefaultResponse>((req, resp) =>
