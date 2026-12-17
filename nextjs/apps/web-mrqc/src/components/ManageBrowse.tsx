@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 import { AppButton, AppTable, ErrorState, LoadingState } from '@his-next/ui-web';
 import { distinctFilterOptions, filterRows } from '@/lib/browse-filter';
-import { formatCellValue } from '@his-next/i18n';
+import { formatCellValue, friendlyErrorMessage } from '@his-next/i18n';
 
 /**
  * Khung duyệt dữ liệu chỉ-đọc từ WebAPI.Manage (dot-60) — dùng chung cho 5 trang:
@@ -140,7 +140,7 @@ export function ManageBrowse({
         setRows(Array.isArray(json.data) ? json.data : []);
       } catch (e) {
         setRows(null);
-        setError(e instanceof Error ? e.message : 'Không tải được dữ liệu');
+        setError(friendlyErrorMessage(e, 'Không tải được dữ liệu'));
       } finally {
         setLoading(false);
       }

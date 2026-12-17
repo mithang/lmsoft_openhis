@@ -1,3 +1,4 @@
+import { friendlyErrorMessage } from '@his-next/i18n';
 import { AppTable, ErrorState } from '@his-next/ui-web';
 import { Shell } from '@/components/Shell';
 import { getMenuList } from '@/lib/baseapi';
@@ -27,7 +28,7 @@ export default async function ModulePage() {
       if (!seen.has(n.id)) { seen.add(n.id); nodes.push(n); }
     }
   } catch (e) {
-    error = e instanceof Error ? e.message : 'Không tải được menu hệ thống';
+    error = friendlyErrorMessage(e, 'Không tải được menu hệ thống');
   }
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>

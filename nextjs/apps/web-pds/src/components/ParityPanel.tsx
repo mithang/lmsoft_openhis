@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppButton, AppTable } from '@his-next/ui-web';
-import { foldSearchText, formatCellValue } from '@his-next/i18n';
+import { foldSearchText, formatCellValue, friendlyErrorMessage } from '@his-next/i18n';
 
 /**
  * dot-150 — bảng + form dùng chung cho các trang parity PDS.
@@ -145,7 +145,7 @@ export function ParityPanel({ config }: { config: ParityConfig }) {
         }
         setPage(p);
       } catch (e) {
-        if (my === seq.current) setError(e instanceof Error ? e.message : 'Không tải được dữ liệu');
+        if (my === seq.current) setError(friendlyErrorMessage(e, 'Không tải được dữ liệu'));
       } finally {
         if (my === seq.current) setLoading(false);
       }
@@ -204,7 +204,7 @@ export function ParityPanel({ config }: { config: ParityConfig }) {
           setEditingBase(full);
         }
       } catch (e) {
-        setError(e instanceof Error ? e.message : 'Không nạp được bản ghi');
+        setError(friendlyErrorMessage(e, 'Không nạp được bản ghi'));
         return;
       }
     }
@@ -249,7 +249,7 @@ export function ParityPanel({ config }: { config: ParityConfig }) {
       setFormOpen(false);
       await load(page, keyword, filters);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Lưu thất bại');
+      setError(friendlyErrorMessage(e, 'Lưu thất bại'));
     } finally {
       setSaving(false);
     }
@@ -264,7 +264,7 @@ export function ParityPanel({ config }: { config: ParityConfig }) {
       setNotice('Đã xóa.');
       await load(page, keyword, filters);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Xóa thất bại');
+      setError(friendlyErrorMessage(e, 'Xóa thất bại'));
     }
   }
 

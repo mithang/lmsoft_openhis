@@ -1,4 +1,5 @@
 'use client';
+import { friendlyErrorMessage } from '@his-next/i18n';
 
 import { useEffect, useState } from 'react';
 import { AppTable, ErrorState, LoadingState } from '@his-next/ui-web';
@@ -32,7 +33,7 @@ export function DutyDoctors({ dutyCode, dutyName }: { dutyCode: string; dutyName
         if (!cancelled) setRows(body.data as Row[]);
       })
       .catch((e: unknown) => {
-        if (!cancelled) setLoadError(e instanceof Error ? e.message : 'Không tải được dữ liệu');
+        if (!cancelled) setLoadError(friendlyErrorMessage(e, 'Không tải được dữ liệu'));
       });
     return () => {
       cancelled = true;

@@ -1,3 +1,4 @@
+import { friendlyErrorMessage } from '@his-next/i18n';
 import { NextRequest, NextResponse } from 'next/server';
 import { getSession, SESSION_COOKIE } from '@/lib/session';
 import { invokeCis } from '@/lib/cis-api';
@@ -20,6 +21,6 @@ export async function GET(req: NextRequest) {
     });
     return NextResponse.json({ ok: true, data });
   } catch (e) {
-    return NextResponse.json({ ok: false, error: e instanceof Error ? e.message : 'Lỗi CIS.API' }, { status: 502 });
+    return NextResponse.json({ ok: false, error: friendlyErrorMessage(e, 'Lỗi CIS.API') }, { status: 502 });
   }
 }

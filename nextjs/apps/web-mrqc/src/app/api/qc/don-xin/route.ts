@@ -1,3 +1,4 @@
+import { friendlyErrorMessage } from '@his-next/i18n';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { getSession, SESSION_COOKIE } from '@/lib/session';
@@ -53,7 +54,7 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ ok: true, data: data.rows, count: data.rows.length, records: data.records, total: data.total });
   } catch (e) {
     return NextResponse.json(
-      { ok: false, error: e instanceof Error ? e.message : 'Không tải được danh sách đơn xin' },
+      { ok: false, error: friendlyErrorMessage(e, 'Không tải được danh sách đơn xin') },
       { status: 502 },
     );
   }

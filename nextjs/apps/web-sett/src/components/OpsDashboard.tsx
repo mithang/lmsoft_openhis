@@ -1,4 +1,5 @@
 'use client';
+import { friendlyErrorMessage } from '@his-next/i18n';
 
 import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -155,7 +156,7 @@ export function OpsDashboard() {
           setFeeGroups(loadedFees);
         } catch (e) {
           setFeeGroups(null);
-          setFeeError(e instanceof Error ? e.message : 'Không tải được phí khám theo đối tượng');
+          setFeeError(friendlyErrorMessage(e, 'Không tải được phí khám theo đối tượng'));
         } finally {
           setFeeLoading(false);
         }

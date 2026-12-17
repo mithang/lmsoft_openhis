@@ -1,3 +1,4 @@
+import { friendlyErrorMessage } from '@his-next/i18n';
 import { NextRequest, NextResponse } from 'next/server';
 import { getSession, SESSION_COOKIE } from '@/lib/session';
 import { fetchVisitNum } from '@/lib/visit-num';
@@ -20,7 +21,7 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ ok: true, data });
   } catch (e) {
     return NextResponse.json(
-      { ok: false, error: e instanceof Error ? e.message : 'Không gọi được HOSP.API' },
+      { ok: false, error: friendlyErrorMessage(e, 'Không gọi được HOSP.API') },
       { status: 502 },
     );
   }

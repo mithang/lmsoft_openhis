@@ -1,4 +1,5 @@
 'use client';
+import { friendlyErrorMessage } from '@his-next/i18n';
 
 import { useCallback, useEffect, useState } from 'react';
 import { AppTable } from '@his-next/ui-web';
@@ -30,7 +31,7 @@ export function NoticeClient() {
       setRows((raw?.rows ?? []).map(normalizeNotice));
       setTotal(raw?.total ?? (raw?.rows ?? []).length);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Không tải được thông báo');
+      setError(friendlyErrorMessage(e, 'Không tải được thông báo'));
       setRows([]); setTotal(0);
     } finally { setLoading(false); }
   }, []);
@@ -44,7 +45,7 @@ export function NoticeClient() {
       setMsg('Tin nhắn đã đọc');
       await load(msgtype);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Đánh dấu đã đọc thất bại');
+      setError(friendlyErrorMessage(e, 'Đánh dấu đã đọc thất bại'));
     }
   }
 

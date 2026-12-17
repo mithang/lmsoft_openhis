@@ -1,3 +1,4 @@
+import { friendlyErrorMessage } from '@his-next/i18n';
 import { NextRequest, NextResponse } from 'next/server';
 import { DEMO_ORGANIZE_ID, getMedicalHomeRecord } from '@/lib/manage-api';
 import { parseZyhQuery } from '@/lib/emr-record';
@@ -13,6 +14,6 @@ export async function GET(req: NextRequest) {
     const data = await getMedicalHomeRecord(query.zyh, operator.topOrganizeId ?? DEMO_ORGANIZE_ID);
     return NextResponse.json({ ok: true, data, count: data ? 1 : 0 });
   } catch (e) {
-    return NextResponse.json({ ok: false, error: e instanceof Error ? e.message : 'Không tải được trang bìa bệnh án' }, { status: 502 });
+    return NextResponse.json({ ok: false, error: friendlyErrorMessage(e, 'Không tải được trang bìa bệnh án') }, { status: 502 });
   }
 }

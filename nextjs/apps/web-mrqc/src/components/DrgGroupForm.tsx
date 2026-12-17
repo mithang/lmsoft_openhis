@@ -1,4 +1,5 @@
 'use client';
+import { friendlyErrorMessage } from '@his-next/i18n';
 
 import { useState } from 'react';
 
@@ -108,7 +109,7 @@ export function DrgGroupForm() {
       setPhase('success');
     } catch (e) {
       setPhase('error');
-      setError(e instanceof Error ? e.message : 'Không nhóm được DRG');
+      setError(friendlyErrorMessage(e, 'Không nhóm được DRG'));
     }
   }
 
@@ -128,7 +129,7 @@ export function DrgGroupForm() {
       setBatchPhase('success');
     } catch (e) {
       setBatchPhase('error');
-      setBatchError(e instanceof Error ? e.message : 'Không chạy được nhóm hàng loạt');
+      setBatchError(friendlyErrorMessage(e, 'Không chạy được nhóm hàng loạt'));
     }
   }
 

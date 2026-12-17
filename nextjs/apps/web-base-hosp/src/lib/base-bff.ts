@@ -1,3 +1,4 @@
+import { friendlyErrorMessage } from '@his-next/i18n';
 import { NextRequest, NextResponse } from 'next/server';
 import { BASE_READ_ACTIONS, BASE_WRITE_ACTIONS, sanitizeBasePayload } from './base-actions';
 import { callBase, identityFromOperator, type BaseCallContext } from './base-api';
@@ -61,7 +62,7 @@ async function dispatch(
     return NextResponse.json({ ok: true, data, count: baseResultCount(data) });
   } catch (e) {
     return NextResponse.json(
-      { ok: false, error: e instanceof Error ? e.message : 'Không gọi được HOSP.API' },
+      { ok: false, error: friendlyErrorMessage(e, 'Không gọi được HOSP.API') },
       { status: 502 },
     );
   }

@@ -1,3 +1,4 @@
+import { friendlyErrorMessage } from '@his-next/i18n';
 import Link from 'next/link';
 import { ErrorState } from '@his-next/ui-web';
 import { Shell } from '@/components/Shell';
@@ -28,7 +29,7 @@ export default async function AppDetailPage({ params }: { params: Promise<{ appI
     if (!cleanId) throw new Error('Thiếu AppId cần xem chi tiết');
     app = await getAppDetail(cleanId, operator);
   } catch (e) {
-    const msg = e instanceof Error ? e.message : 'Không tải được chi tiết ứng dụng đã đăng ký';
+    const msg = friendlyErrorMessage(e, 'Không tải được chi tiết ứng dụng đã đăng ký');
     if (msg.includes('Không tìm thấy ứng dụng')) {
       notFound = true;
       loadError = `Không tìm thấy ứng dụng “${cleanId}” trong danh sách đã đăng ký. Kiểm tra lại AppId hoặc quay về danh sách.`;

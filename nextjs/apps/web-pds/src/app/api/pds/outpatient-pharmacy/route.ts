@@ -1,3 +1,4 @@
+import { friendlyErrorMessage } from '@his-next/i18n';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { getSession, SESSION_COOKIE } from '@/lib/session';
@@ -56,7 +57,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json(
       {
         ok: false,
-        error: e instanceof Error ? e.message : 'Không gọi được Sett.API',
+        error: friendlyErrorMessage(e, 'Không gọi được Sett.API'),
         code: e instanceof OutpatientPharmacyError ? e.code : undefined,
       },
       { status },

@@ -1,4 +1,5 @@
 'use client';
+import { friendlyErrorMessage } from '@his-next/i18n';
 
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
@@ -34,7 +35,7 @@ export function HangMucTypes() {
           throw new Error(json.error ?? `Tải dữ liệu thất bại (HTTP ${res.status})`);
         if (!cancelled) setData(json.data);
       } catch (e) {
-        if (!cancelled) setError(e instanceof Error ? e.message : 'Không tải được cây loại mẫu bệnh án');
+        if (!cancelled) setError(friendlyErrorMessage(e, 'Không tải được cây loại mẫu bệnh án'));
       } finally {
         if (!cancelled) setLoading(false);
       }

@@ -1,3 +1,4 @@
+import { friendlyErrorMessage } from '@his-next/i18n';
 import { NextRequest, NextResponse } from 'next/server';
 import { baseApiAppId } from '@/lib/env';
 import { getMenuListbyAppId, getOrgList } from '@/lib/baseapi';
@@ -40,7 +41,7 @@ export async function GET(req: NextRequest) {
       },
     });
   } catch (e) {
-    const detail = e instanceof Error ? e.message : 'Lỗi máy chủ';
+    const detail = friendlyErrorMessage(e, 'Lỗi máy chủ');
     return NextResponse.json(
       { ok: false, error: 'Không tải được menu thật (chỉ dành cho quản trị viên)', detail },
       { status: 502 },

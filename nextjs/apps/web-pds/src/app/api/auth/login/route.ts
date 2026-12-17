@@ -1,3 +1,4 @@
+import { friendlyErrorMessage } from '@his-next/i18n';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { checkPwd } from '@/lib/baseapi';
@@ -32,7 +33,7 @@ export async function POST(req: NextRequest) {
     res.headers.set('Set-Cookie', sessionCookieHeader(session.id, session.expiresAt));
     return res;
   } catch (e) {
-    const message = e instanceof Error ? e.message : 'Đăng nhập thất bại';
+    const message = friendlyErrorMessage(e, 'Đăng nhập thất bại');
     const status = message.includes('không đúng') ? 401 : 502;
     return NextResponse.json({ ok: false, error: message }, { status });
   }

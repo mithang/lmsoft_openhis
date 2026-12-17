@@ -1,3 +1,4 @@
+import { friendlyErrorMessage } from '@his-next/i18n';
 import { NextRequest, NextResponse } from 'next/server';
 import { SSO_COOKIE, SESSION_COOKIE } from '@/lib/cookies';
 import { createSession, getSession, sessionCookieHeader } from '@/lib/session';
@@ -46,7 +47,7 @@ export async function GET(req: NextRequest) {
     );
   } catch (e) {
     // Lỗi bất ngờ (Redis sập...) — về form login, không crash luồng.
-    console.error('[sso-adopt] failed:', e instanceof Error ? e.message : 'unknown');
+    console.error('[sso-adopt] failed:', friendlyErrorMessage(e, 'unknown'));
     return redirectTo(loginLocation);
   }
 }

@@ -1,3 +1,4 @@
+import { friendlyErrorMessage } from '@his-next/i18n';
 import { NextRequest, NextResponse } from 'next/server';
 import { DEMO_ORGANIZE_ID, getDoctorAdviceRecord } from '@/lib/manage-api';
 import { parseDoctorAdviceQuery } from '@/lib/doctor-advice';
@@ -31,7 +32,7 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ ok: true, data, count: data.length });
   } catch (e) {
     return NextResponse.json(
-      { ok: false, error: e instanceof Error ? e.message : 'Không tải được danh sách y lệnh' },
+      { ok: false, error: friendlyErrorMessage(e, 'Không tải được danh sách y lệnh') },
       { status: 502 },
     );
   }

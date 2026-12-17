@@ -1,3 +1,4 @@
+import { friendlyErrorMessage } from '@his-next/i18n';
 import { NextRequest, NextResponse } from 'next/server';
 import { getSession, SESSION_COOKIE } from '@/lib/session';
 import { callParity, ParityError } from '@/lib/mrms-api';
@@ -27,6 +28,6 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ ok: true, data });
   } catch (e) {
     const status = e instanceof ParityError ? 422 : 502;
-    return NextResponse.json({ ok: false, error: e instanceof Error ? e.message : 'Không gọi được MRMS.API' }, { status });
+    return NextResponse.json({ ok: false, error: friendlyErrorMessage(e, 'Không gọi được MRMS.API') }, { status });
   }
 }

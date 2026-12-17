@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { fieldLabel, formatCellValue } from '@his-next/i18n';
+import { fieldLabel, formatCellValue, friendlyErrorMessage } from '@his-next/i18n';
 
 /**
  * dot-152 — component parity OR: gọi BFF /api/or/parity (allowlist) tới
@@ -179,7 +179,7 @@ export function GridPanel({
         setPage(p);
       } catch (e) {
         if (seq !== seqRef.current) return;
-        setError(e instanceof Error ? e.message : 'Không tải được dữ liệu');
+        setError(friendlyErrorMessage(e, 'Không tải được dữ liệu'));
         setGrid(null);
       } finally {
         if (seq === seqRef.current) setLoading(false);
@@ -299,7 +299,7 @@ export function ActionForm({
             );
             onSuccess?.();
           } catch (err) {
-            setError(err instanceof Error ? err.message : 'Thao tác thất bại');
+            setError(friendlyErrorMessage(err, 'Thao tác thất bại'));
           } finally {
             setBusy(false);
           }
@@ -364,7 +364,7 @@ export function LookupPanel({
           try {
             setResult(await callParity(endpoint, buildParams(values)));
           } catch (err) {
-            setError(err instanceof Error ? err.message : 'Không tra cứu được');
+            setError(friendlyErrorMessage(err, 'Không tra cứu được'));
           } finally {
             setBusy(false);
           }

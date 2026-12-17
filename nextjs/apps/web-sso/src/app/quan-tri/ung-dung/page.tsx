@@ -1,3 +1,4 @@
+import { friendlyErrorMessage } from '@his-next/i18n';
 import { ErrorState } from '@his-next/ui-web';
 import { Shell } from '@/components/Shell';
 import { getRegAppList, type RegApp } from '@/lib/baseapi';
@@ -21,7 +22,7 @@ export default async function RegAppsPage() {
   try {
     apps = await getRegAppList(operator);
   } catch (e) {
-    loadError = e instanceof Error ? e.message : 'Không tải được danh sách ứng dụng đã đăng ký';
+    loadError = friendlyErrorMessage(e, 'Không tải được danh sách ứng dụng đã đăng ký');
   }
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>

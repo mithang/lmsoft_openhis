@@ -1,3 +1,4 @@
+import { friendlyErrorMessage } from '@his-next/i18n';
 import { NextRequest, NextResponse } from 'next/server';
 import { fetchSysItems, resolveOrganizeId } from '@/lib/catalog';
 import { DEMO_ORGANIZE_ID } from '@/lib/pds-api';
@@ -37,7 +38,7 @@ export async function GET(req: NextRequest) {
     query = parseDictionaryQuery(req.nextUrl.searchParams);
   } catch (e) {
     return NextResponse.json(
-      { ok: false, error: e instanceof Error ? e.message : 'Tham số không hợp lệ', kind: 'BAD_REQUEST' },
+      { ok: false, error: friendlyErrorMessage(e, 'Tham số không hợp lệ'), kind: 'BAD_REQUEST' },
       { status: 400 },
     );
   }
@@ -84,7 +85,7 @@ export async function GET(req: NextRequest) {
         ok: false,
         error: 'Không tải được từ điển dùng chung',
         kind: 'UPSTREAM',
-        detail: e instanceof Error ? e.message : 'Lỗi máy chủ',
+        detail: friendlyErrorMessage(e, 'Lỗi máy chủ'),
       },
       { status: 502 },
     );

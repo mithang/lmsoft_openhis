@@ -1,4 +1,5 @@
 'use client';
+import { friendlyErrorMessage } from '@his-next/i18n';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
@@ -90,7 +91,7 @@ export function UsersClient() {
       setRows(body.data);
       setTotal(typeof body.total === 'number' ? body.total : body.data.length);
     } catch (e: unknown) {
-      setLoadError(e instanceof Error ? e.message : 'Không tải được dữ liệu');
+      setLoadError(friendlyErrorMessage(e, 'Không tải được dữ liệu'));
     }
   }, [page, pageSize, order, appliedKeyword, dept]);
 

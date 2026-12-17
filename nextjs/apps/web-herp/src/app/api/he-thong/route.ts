@@ -1,3 +1,4 @@
+import { friendlyErrorMessage } from '@his-next/i18n';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import {
@@ -40,7 +41,7 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ ok: true, data, count: herpResultCount(data) });
   } catch (e) {
     return NextResponse.json(
-      { ok: false, error: e instanceof Error ? e.message : 'Không gọi được Herp.API' },
+      { ok: false, error: friendlyErrorMessage(e, 'Không gọi được Herp.API') },
       { status: 502 },
     );
   }
@@ -65,7 +66,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ ok: true, data, message: 'Đã cập nhật cấu hình hệ thống' });
   } catch (e) {
     return NextResponse.json(
-      { ok: false, error: e instanceof Error ? e.message : 'Không lưu được cấu hình hệ thống' },
+      { ok: false, error: friendlyErrorMessage(e, 'Không lưu được cấu hình hệ thống') },
       { status: 502 },
     );
   }

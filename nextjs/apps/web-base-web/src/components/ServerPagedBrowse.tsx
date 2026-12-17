@@ -1,4 +1,5 @@
 'use client';
+import { friendlyErrorMessage } from '@his-next/i18n';
 
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
@@ -115,7 +116,7 @@ export function ServerPagedBrowse({
         setTotal(typeof json.total === 'number' ? json.total : 0);
       } catch (e) {
         setRows(null);
-        setError(e instanceof Error ? e.message : 'Không tải được dữ liệu');
+        setError(friendlyErrorMessage(e, 'Không tải được dữ liệu'));
       } finally {
         setLoading(false);
       }

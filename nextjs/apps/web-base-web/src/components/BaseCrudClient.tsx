@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { fieldLabel, formatCellValue } from '@his-next/i18n';
+import { fieldLabel, formatCellValue, friendlyErrorMessage } from '@his-next/i18n';
 
 /**
  * CRUD danh mục Base dùng chung (dot-147): bảng dữ liệu thật từ BFF /api/base
@@ -165,7 +165,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
         setRows(norm.rows);
         setTotal(norm.total);
       } catch (e) {
-        setError(e instanceof Error ? e.message : 'Không tải được dữ liệu');
+        setError(friendlyErrorMessage(e, 'Không tải được dữ liệu'));
         setRows([]);
         setTotal(0);
       } finally {
@@ -213,7 +213,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
         const data = await bffGet(config.formAction, { keyValue: id });
         if (data && typeof data === 'object' && !Array.isArray(data)) src = data as Row;
       } catch (e) {
-        setError(e instanceof Error ? e.message : 'Không tải được bản ghi để sửa');
+        setError(friendlyErrorMessage(e, 'Không tải được bản ghi để sửa'));
       }
     }
     const init: Record<string, string> = {};
@@ -279,7 +279,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
         for (const f of config.fields) if (f.type === 'password') next[f.name] = '';
         return next;
       });
-      setError(e instanceof Error ? e.message : 'Lưu thất bại');
+      setError(friendlyErrorMessage(e, 'Lưu thất bại'));
     }
   }
 
@@ -301,7 +301,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
       setNotice(ackMessage(data));
       await load(page, keyword, search);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Thao tác thất bại');
+      setError(friendlyErrorMessage(e, 'Thao tác thất bại'));
     }
   }
 
@@ -316,7 +316,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
       setNotice(ackMessage(data));
       await load(page, keyword, search);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Xóa thất bại');
+      setError(friendlyErrorMessage(e, 'Xóa thất bại'));
     }
   }
 

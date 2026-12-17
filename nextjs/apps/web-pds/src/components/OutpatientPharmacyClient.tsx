@@ -13,7 +13,7 @@
  */
 import { useCallback, useEffect, useState } from 'react';
 import { ErrorState, LoadingState } from '@his-next/ui-web';
-import { formatCellValue } from '@his-next/i18n';
+import { formatCellValue, friendlyErrorMessage } from '@his-next/i18n';
 
 type Row = Record<string, unknown>;
 const pick = (r: Row, ...keys: string[]): string => {
@@ -134,7 +134,7 @@ export function OutpatientPharmacyClient() {
     try {
       setMainRows(await callBff('GetfyMainInfoList', { keyword: kw }));
     } catch (e) {
-      setMainError(e instanceof Error ? e.message : 'Không tải được danh sách phát thuốc');
+      setMainError(friendlyErrorMessage(e, 'Không tải được danh sách phát thuốc'));
       setMainRows([]);
     }
   }, []);
@@ -147,7 +147,7 @@ export function OutpatientPharmacyClient() {
       if (days.trim()) params.yxq = days.trim();
       setWaitRows(await callBff('WaitingDispenseMedicineQuery', params));
     } catch (e) {
-      setWaitError(e instanceof Error ? e.message : 'Không tải được hàng chờ phát thuốc');
+      setWaitError(friendlyErrorMessage(e, 'Không tải được hàng chờ phát thuốc'));
       setWaitRows([]);
     }
   }, []);
@@ -176,7 +176,7 @@ export function OutpatientPharmacyClient() {
       setCfInfo(info);
       setPyRows(py);
     } catch (e) {
-      setDetailError(e instanceof Error ? e.message : 'Không tải được chi tiết đơn thuốc');
+      setDetailError(friendlyErrorMessage(e, 'Không tải được chi tiết đơn thuốc'));
       setDetailRows([]);
       setCfInfo([]);
       setPyRows([]);
@@ -199,7 +199,7 @@ export function OutpatientPharmacyClient() {
     } catch (e) {
       // Trung thực: backend chưa phê duyệt ghi — hiện nguyên lỗi, không đổi UI.
       setWriteMsg(
-        `Chưa ghi được trạng thái phát thuốc: ${e instanceof Error ? e.message : 'lỗi không rõ'}`,
+        `Chưa ghi được trạng thái phát thuốc: ${friendlyErrorMessage(e, 'lỗi không rõ')}`,
       );
     } finally {
       setBusy(false);

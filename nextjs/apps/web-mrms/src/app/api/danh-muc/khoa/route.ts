@@ -1,3 +1,4 @@
+import { friendlyErrorMessage } from '@his-next/i18n';
 import { NextRequest, NextResponse } from 'next/server';
 import { getDepartList } from '@/lib/catalog-api';
 import { filterByOrg, resolveOrganizeId, sortDepartments } from '@/lib/catalog';
@@ -35,6 +36,6 @@ export async function GET(req: NextRequest) {
       note: data.length === 0 ? 'BaseAPI không trả khoa nào cho tổ chức của bạn — kết quả đúng, không phải lỗi.' : undefined,
     });
   } catch (e) {
-    return NextResponse.json({ ok: false, error: e instanceof Error ? e.message : 'Lỗi máy chủ' }, { status: 502 });
+    return NextResponse.json({ ok: false, error: friendlyErrorMessage(e, 'Lỗi máy chủ') }, { status: 502 });
   }
 }

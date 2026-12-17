@@ -1,3 +1,4 @@
+import { friendlyErrorMessage } from '@his-next/i18n';
 import { NextRequest, NextResponse } from 'next/server';
 import { ApiError } from '@his-next/api-client';
 import type { OperatorModel } from '@his-next/shared-types';
@@ -127,7 +128,7 @@ export function staffError(e: unknown): NextResponse {
       { status: 401 },
     );
   }
-  const detail = e instanceof Error ? e.message : 'Lỗi máy chủ';
+  const detail = friendlyErrorMessage(e, 'Lỗi máy chủ');
   return NextResponse.json(
     { ok: false, error: 'Không tải được danh sách nhân viên', kind: 'UPSTREAM', detail },
     { status: 502 },

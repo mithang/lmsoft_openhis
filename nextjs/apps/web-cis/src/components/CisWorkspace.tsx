@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { AppButton } from '@his-next/ui-web';
 import { CIS_WORKSPACES } from '@/lib/cis-workspaces';
-import { fieldLabel, formatCellValue } from '@his-next/i18n';
+import { fieldLabel, formatCellValue, friendlyErrorMessage } from '@his-next/i18n';
 
 /**
  * dot-148: workspace dữ liệu thật cho trang CIS — form đúng tên tham số gốc,
@@ -35,7 +35,7 @@ export function CisWorkspace({ slug }: { slug: string }) {
       setRows(list.map((r) => (r && typeof r === 'object' ? (r as Record<string, unknown>) : { value: r })));
       setTotal(!Array.isArray(d) && typeof d?.records === 'number' ? d.records : list.length);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Không kết nối được máy chủ');
+      setError(friendlyErrorMessage(e, 'Không kết nối được máy chủ'));
       setRows(null);
     } finally {
       setLoading(false);

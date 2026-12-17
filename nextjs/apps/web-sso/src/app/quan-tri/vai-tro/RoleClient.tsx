@@ -1,4 +1,5 @@
 'use client';
+import { friendlyErrorMessage } from '@his-next/i18n';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AppTable } from '@his-next/ui-web';
@@ -36,12 +37,12 @@ export function RoleClient() {
   }, []);
 
   useEffect(() => {
-    loadRoles('').catch((e) => setError(e instanceof Error ? e.message : 'Không tải được vai trò'));
+    loadRoles('').catch((e) => setError(friendlyErrorMessage(e, 'Không tải được vai trò')));
   }, [loadRoles]);
 
   async function run(fn: () => Promise<void>) {
     setBusy(true); setError(null); setMsg(null);
-    try { await fn(); } catch (e) { setError(e instanceof Error ? e.message : 'Lỗi'); }
+    try { await fn(); } catch (e) { setError(friendlyErrorMessage(e, 'Lỗi')); }
     finally { setBusy(false); }
   }
 

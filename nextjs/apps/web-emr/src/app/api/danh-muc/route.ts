@@ -1,3 +1,4 @@
+import { friendlyErrorMessage } from '@his-next/i18n';
 import { NextRequest, NextResponse } from 'next/server';
 import {
   DepartSchema,
@@ -136,7 +137,7 @@ export async function GET(req: NextRequest) {
         ok: false,
         error: `Không tải được danh mục ${config.label}`,
         kind: 'UPSTREAM',
-        detail: e instanceof Error ? e.message : 'Lỗi máy chủ',
+        detail: friendlyErrorMessage(e, 'Lỗi máy chủ'),
       },
       { status: 502 },
     );

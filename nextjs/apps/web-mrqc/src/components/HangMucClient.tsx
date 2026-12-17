@@ -1,4 +1,5 @@
 'use client';
+import { friendlyErrorMessage } from '@his-next/i18n';
 
 import { useCallback, useEffect, useState } from 'react';
 import { AppButton, AppTable } from '@his-next/ui-web';
@@ -61,7 +62,7 @@ export function HangMucClient() {
       if (!json.ok) throw new Error(json.error ?? 'Không tải được hạng mục QC');
       setRows(json.data ?? []);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Không kết nối được máy chủ BFF');
+      setError(friendlyErrorMessage(e, 'Không kết nối được máy chủ BFF'));
       setRows([]);
     } finally {
       setLoading(false);
@@ -96,7 +97,7 @@ export function HangMucClient() {
       setForm({ Id: '', Name: '', Bllmbmc: '', zklx: '', Score: '0', Remark: '', Px: '' });
       await load(blmbId);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Lưu hạng mục thất bại');
+      setError(friendlyErrorMessage(err, 'Lưu hạng mục thất bại'));
     } finally {
       setSaving(false);
     }
@@ -112,7 +113,7 @@ export function HangMucClient() {
       setMessage(json.message ?? 'Đã xóa hạng mục');
       await load(blmbId);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Xóa hạng mục thất bại');
+      setError(friendlyErrorMessage(err, 'Xóa hạng mục thất bại'));
     }
   }
 

@@ -3,7 +3,7 @@
 /** dot-193 — lưới nhật ký Sys_Log SSO qua BFF sso-admin (mẫu web-emr SysLogGrid). */
 import { useCallback, useEffect, useState } from 'react';
 import { AppTable, ErrorState, LoadingState } from '@his-next/ui-web';
-import { formatCellValue } from '@his-next/i18n';
+import { formatCellValue, friendlyErrorMessage } from '@his-next/i18n';
 import { btnCls, btnGhostCls, inputCls, labelCls, ssoAdmin } from '@/lib/sso-admin-client';
 import type { SysLogRow } from '@/lib/sso-admin-shared';
 
@@ -24,7 +24,7 @@ export function SysLogClient() {
       const data = await ssoAdmin<Grid>('GetSysLogGridJson', { keyword: applied, page, rows: PAGE_ROWS });
       setGrid(data);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Không tải được nhật ký');
+      setError(friendlyErrorMessage(e, 'Không tải được nhật ký'));
       setGrid(null);
     }
   }, [applied, page]);

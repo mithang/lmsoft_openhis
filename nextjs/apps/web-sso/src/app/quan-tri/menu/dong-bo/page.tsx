@@ -1,3 +1,4 @@
+import { friendlyErrorMessage } from '@his-next/i18n';
 import { ErrorState } from '@his-next/ui-web';
 import { Shell } from '@/components/Shell';
 import { getMenuList, getMenuListbyAppId, getRegAppList, type RegApp } from '@/lib/baseapi';
@@ -41,7 +42,7 @@ export default async function MenuSyncPage() {
     syncCount = joined.filter((r) => r.isSync).length;
     nonsyncCount = joined.length - syncCount;
   } catch (e) {
-    loadError = e instanceof Error ? e.message : 'Không tải được lưới đồng bộ menu';
+    loadError = friendlyErrorMessage(e, 'Không tải được lưới đồng bộ menu');
   }
   const hasCis = apps.some((a) => a.appId === 'CIS');
   return (

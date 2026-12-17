@@ -1,4 +1,5 @@
 'use client';
+import { friendlyErrorMessage } from '@his-next/i18n';
 
 import { useState } from 'react';
 import { AppButton } from '@his-next/ui-web';
@@ -43,7 +44,7 @@ export function CisWriteForm({ slug }: { slug: string }) {
       if (!json.ok) throw new Error(json.error || 'Lỗi ghi dữ liệu');
       setResult(typeof json.data === 'string' ? json.data || 'Thành công' : JSON.stringify(json.data ?? { ok: true }, null, 2));
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Không kết nối được máy chủ');
+      setError(friendlyErrorMessage(e, 'Không kết nối được máy chủ'));
     } finally {
       setLoading(false);
     }

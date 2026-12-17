@@ -1,4 +1,5 @@
 'use client';
+import { friendlyErrorMessage } from '@his-next/i18n';
 
 import { useState } from 'react';
 import { AppButton } from '@his-next/ui-web';
@@ -86,7 +87,7 @@ export function StockActionPanel({ config }: { config: StockActionConfig }) {
             : JSON.stringify(json.data).slice(0, 600);
       setResult(text);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Thực hiện thất bại');
+      setError(friendlyErrorMessage(e, 'Thực hiện thất bại'));
     } finally {
       setBusy(false);
     }

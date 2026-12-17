@@ -1,4 +1,5 @@
 'use client';
+import { friendlyErrorMessage } from '@his-next/i18n';
 
 import { useState } from 'react';
 import { AppButton, AppTable } from '@his-next/ui-web';
@@ -31,7 +32,7 @@ export function StaffByDuty() {
       if (!json.ok) throw new Error(json.error ?? 'Không tải được danh sách nhân viên');
       setRows(json.data ?? []);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Không kết nối được máy chủ BFF');
+      setError(friendlyErrorMessage(err, 'Không kết nối được máy chủ BFF'));
       setRows([]);
     } finally {
       setLoading(false);

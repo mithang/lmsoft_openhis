@@ -1,4 +1,5 @@
 'use client';
+import { friendlyErrorMessage } from '@his-next/i18n';
 
 import { useCallback, useEffect, useState } from 'react';
 import { AppButton, AppTable } from '@his-next/ui-web';
@@ -89,7 +90,7 @@ export function TinNhanClient({ initialJzh, initialXm }: { initialJzh?: string; 
       setMessage(json.message ?? 'Gửi tin nhắn kiểm soát chất lượng thành công');
       await loadSent(status);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Gửi tin nhắn thất bại');
+      setError(friendlyErrorMessage(err, 'Gửi tin nhắn thất bại'));
     } finally {
       setSending(false);
     }

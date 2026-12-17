@@ -1,3 +1,4 @@
+import { friendlyErrorMessage } from '@his-next/i18n';
 import { NextRequest, NextResponse } from 'next/server';
 import { ApiError } from '@his-next/api-client';
 import { getAppDetail } from '@/lib/manage-api';
@@ -31,7 +32,7 @@ export async function GET(req: NextRequest, ctx: { params: Promise<{ appId: stri
         { status: 404 },
       );
     }
-    const detail = e instanceof Error ? e.message : 'Lỗi máy chủ';
+    const detail = friendlyErrorMessage(e, 'Lỗi máy chủ');
     return NextResponse.json(
       { ok: false, error: 'Không tải được chi tiết ứng dụng đã đăng ký', detail },
       { status: 502 },

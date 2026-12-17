@@ -1,4 +1,5 @@
 'use client';
+import { friendlyErrorMessage } from '@his-next/i18n';
 
 import { useCallback, useEffect, useState } from 'react';
 import { AppTable } from '@his-next/ui-web';
@@ -74,7 +75,7 @@ export function MenuSyncClient({
       setSelected(new Set());
       await load(appId, showSync);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Đồng bộ menu thất bại');
+      setError(friendlyErrorMessage(e, 'Đồng bộ menu thất bại'));
     } finally { setSyncing(false); }
   }
 
@@ -94,7 +95,7 @@ export function MenuSyncClient({
       setNonsyncCount(json.nonsyncCount ?? 0);
       setTotalApp(json.totalApp ?? json.data.length);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Không tải được lưới đồng bộ menu');
+      setError(friendlyErrorMessage(e, 'Không tải được lưới đồng bộ menu'));
       setRows([]);
     } finally {
       setLoading(false);

@@ -1,4 +1,5 @@
 'use client';
+import { friendlyErrorMessage } from '@his-next/i18n';
 
 import { useCallback, useEffect, useState } from 'react';
 import { AppTable, ErrorState, LoadingState } from '@his-next/ui-web';
@@ -62,7 +63,7 @@ export function StaffClient() {
       setDistinctPeople(typeof body.distinctPeople === 'number' ? body.distinctPeople : 0);
       setUpstreamTotal(typeof body.upstreamTotal === 'number' ? body.upstreamTotal : body.data.length);
     } catch (e: unknown) {
-      setLoadError(e instanceof Error ? e.message : 'Không tải được dữ liệu');
+      setLoadError(friendlyErrorMessage(e, 'Không tải được dữ liệu'));
     }
   }, [appliedKeyword]);
 

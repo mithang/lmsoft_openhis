@@ -8,7 +8,7 @@
  */
 import { useCallback, useEffect, useState } from 'react';
 import { ErrorState, LoadingState } from '@his-next/ui-web';
-import { formatCellValue } from '@his-next/i18n';
+import { formatCellValue, friendlyErrorMessage } from '@his-next/i18n';
 
 type Row = Record<string, unknown>;
 const pick = (r: Row, a: string, b: string): string => {
@@ -40,7 +40,7 @@ export function SysConfigClient() {
       if (!res.ok || !json?.ok) throw new Error(json?.error || `BFF trả HTTP ${res.status}`);
       setRows(json.data ?? []);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Không tải được cấu hình hệ thống');
+      setError(friendlyErrorMessage(e, 'Không tải được cấu hình hệ thống'));
       setRows([]);
     }
   }, []);
@@ -133,7 +133,7 @@ export function SysConfigClient() {
               setMsg(json.message || 'Đã cập nhật cấu hình hệ thống');
               void load(keyword);
             } catch (err) {
-              setError(err instanceof Error ? err.message : 'Không lưu được cấu hình');
+              setError(friendlyErrorMessage(err, 'Không lưu được cấu hình'));
             } finally {
               setBusy(false);
             }

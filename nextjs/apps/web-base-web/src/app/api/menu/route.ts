@@ -1,3 +1,4 @@
+import { friendlyErrorMessage } from '@his-next/i18n';
 import { NextRequest, NextResponse } from 'next/server';
 import { getMenuList } from '@/lib/baseapi';
 import { getSession, SESSION_COOKIE } from '@/lib/session';
@@ -33,7 +34,7 @@ export async function GET(req: NextRequest) {
         ok: false,
         kind: 'UPSTREAM',
         error: 'Không lấy được menu theo vai trò từ BaseAPI',
-        detail: e instanceof Error ? e.message : 'Lỗi máy chủ',
+        detail: friendlyErrorMessage(e, 'Lỗi máy chủ'),
       },
       { status: 502 },
     );

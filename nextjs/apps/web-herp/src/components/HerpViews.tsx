@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { HERP_READ_ACTIONS } from '@/lib/herp-actions';
-import { fieldLabel, formatCellValue } from '@his-next/i18n';
+import { fieldLabel, formatCellValue, friendlyErrorMessage } from '@his-next/i18n';
 
 /**
  * View nghiệp vụ Herp dùng chung (dot-146): lưới dữ liệu thật từ BFF
@@ -175,7 +175,7 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
           setTotal(0);
         }
       } catch (e) {
-        setError(e instanceof Error ? e.message : 'Không tải được dữ liệu');
+        setError(friendlyErrorMessage(e, 'Không tải được dữ liệu'));
         setRows([]);
         setTotal(0);
       } finally {
@@ -240,7 +240,7 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
       setNotice(ackMessage(data));
       await load(page, search);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Thao tác thất bại');
+      setError(friendlyErrorMessage(e, 'Thao tác thất bại'));
     }
   }
 
@@ -271,7 +271,7 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
       setEditingId('');
       await load(page, search);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Lưu thất bại');
+      setError(friendlyErrorMessage(e, 'Lưu thất bại'));
     }
   }
 
@@ -289,7 +289,7 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
             : [];
       setDetail({ title: `Chi tiết ${fmt(row[idField] ?? '')}`, rows: list });
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Không tải được chi tiết');
+      setError(friendlyErrorMessage(e, 'Không tải được chi tiết'));
     }
   }
 

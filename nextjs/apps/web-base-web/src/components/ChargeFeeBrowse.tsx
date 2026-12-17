@@ -1,4 +1,5 @@
 'use client';
+import { friendlyErrorMessage } from '@his-next/i18n';
 
 import { useCallback, useEffect, useState } from 'react';
 import { AppButton, AppTable, ErrorState, LoadingState } from '@his-next/ui-web';
@@ -42,7 +43,7 @@ export function ChargeFeeBrowse() {
       setCategories(Array.isArray(json.data) ? json.data : []);
     } catch (e) {
       setCategories(null);
-      setError(e instanceof Error ? e.message : 'Không tải được dữ liệu');
+      setError(friendlyErrorMessage(e, 'Không tải được dữ liệu'));
     } finally {
       setLoading(false);
     }

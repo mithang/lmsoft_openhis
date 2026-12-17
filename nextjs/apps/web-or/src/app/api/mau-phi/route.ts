@@ -1,3 +1,4 @@
+import { friendlyErrorMessage } from '@his-next/i18n';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { parsePageParams } from '@/lib/manage-api';
@@ -39,7 +40,7 @@ export async function GET(req: NextRequest) {
     params = parsePageParams(req.nextUrl.searchParams);
   } catch (e) {
     return NextResponse.json(
-      { ok: false, error: e instanceof Error ? e.message : 'Tham số không hợp lệ', kind: 'VALIDATION' },
+      { ok: false, error: friendlyErrorMessage(e, 'Tham số không hợp lệ'), kind: 'VALIDATION' },
       { status: 400 },
     );
   }

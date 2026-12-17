@@ -1,4 +1,5 @@
 'use client';
+import { friendlyErrorMessage } from '@his-next/i18n';
 
 import { useCallback, useEffect, useState } from 'react';
 import {
@@ -81,7 +82,7 @@ export function ChungTuForm({
       setCrkfsOptions(modes);
       if (m === 'in') setSuppliers(rowsOf(await bffGet('SupplierSelect')));
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Không tải được danh mục phương thức/nhà cung cấp');
+      setError(friendlyErrorMessage(e, 'Không tải được danh mục phương thức/nhà cung cấp'));
     }
   }, []);
 
@@ -106,7 +107,7 @@ export function ChungTuForm({
       if (!pdh) throw new Error('Hệ thống không trả số phiếu');
       setHeader((h) => ({ ...h, pdh }));
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Không sinh được số phiếu');
+      setError(friendlyErrorMessage(e, 'Không sinh được số phiếu'));
     } finally {
       setBusy(false);
     }
@@ -121,7 +122,7 @@ export function ChungTuForm({
       const rows = rowsOf(await bffGet('ProductList', { keyWord: keyword.trim(), page: '1', rows: '10' }));
       setProductHits({ line: lineIdx, rows });
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Không tra được vật tư');
+      setError(friendlyErrorMessage(e, 'Không tra được vật tư'));
     }
   }
 
@@ -170,7 +171,7 @@ export function ChungTuForm({
       setHeader({ pdh: '', deliveryNo: '', crkfs: header.crkfs, partnerId: '' });
       setLines([emptyChungTuLine()]);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Lưu chứng từ thất bại');
+      setError(friendlyErrorMessage(e, 'Lưu chứng từ thất bại'));
     } finally {
       setBusy(false);
     }
