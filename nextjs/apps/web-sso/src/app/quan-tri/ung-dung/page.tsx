@@ -30,7 +30,7 @@ export default async function RegAppsPage() {
         Các ứng dụng đã đăng ký trong hệ thống SSO (AppId + tên + loại cấp quyền + trạng thái) — nguồn
         dữ liệu cho cổng chọn ứng dụng ở trang chủ và cho việc cấp địa chỉ UALogin
         (`Login/GetUALoginAddres`). Dữ liệu thật qua BaseAPI{' '}
-        <code>POST api/system/GetRegAppList</code>.
+        <code>Dữ liệu thật qua API</code>.
       </p>
       {loadError ? (
         <div className="mt-4" data-testid="apps-error">

@@ -10,7 +10,7 @@ export default async function Page() {
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <HerpGridView config={{
-        title: 'Đơn mua hàng', description: 'Đơn mua từ kế hoạch đã duyệt, duyệt đơn — đúng PurchasingOrderController gốc.',
+        title: 'Đơn mua hàng', description: 'Đơn mua từ kế hoạch đã duyệt, duyệt đơn — đúng bản gốc.',
         action: 'OrderInfo',
         searchFields: [{ name: 'orderNo', label: 'Số đơn' }, { name: 'kssj', label: 'Từ ngày', type: 'date' }, { name: 'jssj', label: 'Đến ngày', type: 'date' }],
         detailAction: 'OrderDetailGroup', detailParam: 'orderNo',

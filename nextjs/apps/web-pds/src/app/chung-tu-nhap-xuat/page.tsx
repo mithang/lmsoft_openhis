@@ -11,7 +11,7 @@ export default async function Page() {
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Chứng từ nhập / xuất</h1>
-      <p className="mt-1 text-sm text-slate-600">Tồn kho theo lô phục vụ tra chứng từ và chi tiết chứng từ nhập/xuất thật từ PDS.API (bọc DrugStockSearch + OutOrInStorageBill gốc).</p>
+      <p className="mt-1 text-sm text-slate-600">Tồn kho theo lô phục vụ tra chứng từ và chi tiết chứng từ nhập/xuất thật từ PDS.API.</p>
       <ParityPanel config={{ 
         listEndpoint: '/api/DrugStockSearch/DrugAndStockSearchByPage', paged: true,
         columns: [
@@ -27,14 +27,14 @@ export default async function Page() {
           { value: '00000021', label: 'Kho thuốc Y học cổ truyền' },
         ] }],
         searchPlaceholder: 'Mã/tên thuốc',
-        note: 'Duyệt chứng từ ở form dưới (dot-151, SubmitReceiptApproval gốc).',
+        note: 'Duyệt chứng từ ở form dưới.',
       }} />
 
       <StockActionPanel config={{ title: 'Duyệt chứng từ nhập/xuất', endpoint: '/api/PharmacyDrugStorage/SubmitReceiptApproval',
         confirmText: 'Duyệt chứng từ này và ghi tồn kho?',
         fields: [
           { name: 'crkId', label: 'Mã chứng từ (crkId)', required: true },
-          { name: 'djlx', label: 'Loại chứng từ (djlx)', type: 'number', required: true },
+          { name: 'djlx', label: 'Loại chứng từ', type: 'number', required: true },
           { name: 'shzt', label: 'Kết quả duyệt', type: 'select', required: true, options: [
             { value: '1', label: 'Đã đạt' }, { value: '2', label: 'Không đạt' }, { value: '3', label: 'Đã hủy' },
           ] },

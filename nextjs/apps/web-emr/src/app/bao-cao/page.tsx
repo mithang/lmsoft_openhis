@@ -11,7 +11,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Báo cáo bệnh án (BASY)</h1>
-      <p className="mt-1 text-sm text-slate-600">Trang bìa bệnh án render từ GetBasyReportData (trang bìa + chẩn đoán + phẫu thuật), in được trên trình duyệt.</p>
+      <p className="mt-1 text-sm text-slate-600">Bìa bệnh án render từ dữ liệu gốc (trang bìa + chẩn đoán + phẫu thuật), in được trên trình duyệt.</p>
       <ReportView initialZyh={sp.zyh ?? ''} />
     </Shell>
   );

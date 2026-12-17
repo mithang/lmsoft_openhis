@@ -42,7 +42,7 @@ export function MauPhiClient() {
           { name: 'zt', label: 'Hiệu lực', type: 'select', options: [
             { value: '', label: 'Hiệu lực (mặc định)' }, { value: 'true', label: 'Hiệu lực' }, { value: 'false', label: 'Không hiệu lực' },
           ] },
-          { name: 'xmListStr', label: 'Danh sách hạng mục (xmListStr, JSON gốc)',required:true },
+          { name: 'xmListStr', label: 'Sách hạng mục',required:true },
         ]}
         buildParams={(v) => ({
           xmListStr: v.xmListStr || null,
@@ -59,7 +59,7 @@ export function MauPhiClient() {
       <LookupPanel
         title="Chi tiết mẫu phí"
         endpoint="/api/SysChargeTemplate/ChargeTemplate_EditForm_Data"
-        fields={[{ name: 'keyValue', label: 'Số mẫu (sfmbbh)', required: true }]}
+        fields={[{ name: 'keyValue', label: 'Số mẫu', required: true }]}
         buildParams={(v) => ({ keyValue: v.keyValue })}
       />
       <GridPanel

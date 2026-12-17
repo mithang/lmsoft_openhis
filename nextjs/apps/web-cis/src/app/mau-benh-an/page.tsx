@@ -13,7 +13,7 @@ export default async function MauBenhAnPage() {
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Mẫu bệnh án / Mẫu chẩn đoán</h1>
-      <p className="mt-1 text-sm text-slate-600">Mẫu bệnh án (MRecordTemplate) và mẫu chẩn đoán (DiagnosticTemplate — chỉ kế thừa Index/Form): tra cứu, áp dụng mẫu.</p>
+      <p className="mt-1 text-sm text-slate-600">Mẫu bệnh án và mẫu chẩn đoán (chỉ kế thừa): tra cứu, áp dụng mẫu.</p>
       <CisWorkspace slug="mau-benh-an" />
     </Shell>
   );

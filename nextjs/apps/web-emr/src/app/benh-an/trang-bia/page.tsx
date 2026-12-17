@@ -11,7 +11,7 @@ export default async function TrangBiaPage({ searchParams }: { searchParams: Pro
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Trang bìa bệnh án</h1>
-      <p className="mt-1 text-sm text-slate-600">MRHomePageController — trang bìa BASY theo số nhập viện (MedicalHomeRecord). Chưa có trang bìa thì hiển thị rỗng trung thực.</p>
+      <p className="mt-1 text-sm text-slate-600">Bản gốc — trang bìa BASY theo số nhập viện. Chưa có trang bìa thì hiển thị rỗng trung thực.</p>
       <HomeRecordView initialZyh={zyh} />
     </Shell>
   );

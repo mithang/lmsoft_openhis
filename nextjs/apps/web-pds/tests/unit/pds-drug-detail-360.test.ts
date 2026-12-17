@@ -97,7 +97,7 @@ describe('toDeptDisplayRows — tab (a) "Nhà thuốc cấp phát" (dot-106 #112
 describe('STOCK_BY_PHARMACY_WAITING — tab (b) "Tồn kho theo nhà thuốc" (dot-106 #112)', () => {
   it('nêu đúng nguồn + điều kiện mở khóa (friend row #106), không hứa số liệu', () => {
     expect(STOCK_BY_PHARMACY_WAITING.title).toContain('Chưa xem được tồn kho theo nhà thuốc');
-    expect(STOCK_BY_PHARMACY_WAITING.endpoint).toContain('Stock/query');
+    expect(STOCK_BY_PHARMACY_WAITING.endpoint).toContain('PDS.API');
     expect(STOCK_BY_PHARMACY_WAITING.unlock).toContain('friend row His.NextJS→PDS');
     expect(STOCK_BY_PHARMACY_WAITING.unlock).toContain('#106');
   });

@@ -15,7 +15,7 @@ export default async function Page() {
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Phương thức nhập/xuất</h1>
-      <BaseCrudClient config={{ title: "Phương thức nhập/xuất", description: "Phương thức nhập/xuất sản phẩm (SysProductCrkfs): danh mục phương thức nhập/xuất kho sản phẩm. Dữ liệu thật qua BaseController (ProductCrkfs) trên HOSP.API — đọc/ghi đúng action gốc.", listAction: 'ProductCrkfs_GetCrkfsGridJson', idField: 'Id', fields: [{ name: 'crkbz', label: 'Cờ nhập/xuất kho', type: 'select', defaultValue: '0', options: [{ value: '0', label: 'Nhập kho' }, { value: '1', label: 'Xuất kho' }] }, { name: 'crkfsmc', label: 'Tên phương thức' , required: true}, { name: 'zt', label: 'Trạng thái' }], formAction: 'ProductCrkfs_GetFormJson', submitAction: 'ProductCrkfs_SubmitForm', deleteAction: 'ProductCrkfs_DeleteForm' }} />
+      <BaseCrudClient config={{ title: "Phương thức nhập/xuất", description: "Phương thức nhập/xuất sản phẩm: danh mục phương thức nhập/xuất kho sản phẩm. Dữ liệu thật qua API gốc trên HOSP.API — đọc/ghi đúng thao tác gốc.", listAction: 'ProductCrkfs_GetCrkfsGridJson', idField: 'Id', fields: [{ name: 'crkbz', label: 'Cờ nhập/xuất kho', type: 'select', defaultValue: '0', options: [{ value: '0', label: 'Nhập kho' }, { value: '1', label: 'Xuất kho' }] }, { name: 'crkfsmc', label: 'Tên phương thức' , required: true}, { name: 'zt', label: 'Trạng thái' }], formAction: 'ProductCrkfs_GetFormJson', submitAction: 'ProductCrkfs_SubmitForm', deleteAction: 'ProductCrkfs_DeleteForm' }} />
     </Shell>
   );
 }

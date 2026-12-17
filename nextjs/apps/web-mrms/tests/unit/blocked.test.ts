@@ -12,10 +12,11 @@ describe('blocked.ts — trạng thái chặn tích hợp MRMS', () => {
   });
 
   it('nhãn BLOCKED-JWT nêu rõ kiểm tra JWT dịch vụ/AuthCenter', () => {
-    expect(blockKindLabel('BLOCKED-JWT')).toContain('BLOCKED-JWT');
+    expect(blockKindLabel('BLOCKED-JWT')).toContain('Chưa kết nối được');
+    expect(blockKindLabel('BLOCKED-JWT')).not.toContain('BLOCKED-JWT');
     expect(blockKindLabel('BLOCKED-JWT')).toContain('JWT dịch vụ/AuthCenter');
-    expect(blockKindLabel('BLOCKED-NO-API')).toContain('BLOCKED-NO-API');
-    expect(blockKindLabel('HARD-BAN')).toContain('HARD-BAN');
+    expect(blockKindLabel('BLOCKED-NO-API')).not.toContain('BLOCKED-NO-API');
+    expect(blockKindLabel('HARD-BAN')).toContain('Không hỗ trợ');
   });
 
   it('giải thích BLOCKED-JWT nói rõ JWT dịch vụ His.NextJS đã nối dot-160', () => {

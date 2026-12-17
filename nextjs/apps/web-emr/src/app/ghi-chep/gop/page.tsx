@@ -11,7 +11,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Gộp văn bản bệnh án</h1>
-      <p className="mt-1 text-sm text-slate-600">Chọn các văn bản của bệnh nhân và gộp nội dung đọc-only (MergeRecords) để xem/in — không ghi đè văn bản gốc.</p>
+      <p className="mt-1 text-sm text-slate-600">Chọn các văn bản của bệnh nhân và gộp nội dung đọc-only để xem/in — không ghi đè văn bản gốc.</p>
       <MergeView initialZyh={sp.zyh ?? ''} />
     </Shell>
   );

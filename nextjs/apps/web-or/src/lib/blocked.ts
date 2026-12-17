@@ -30,51 +30,51 @@ export const BLOCKED_INTEGRATIONS: BlockedIntegration[] = [
   {
     id: 'menu',
     name: 'Menu theo vai trò',
-    endpoint: 'POST api/system/GetMenuList',
+    endpoint: 'Dữ liệu thật qua API',
     kind: 'BLOCKED-JWT',
-    unlock: 'Đã nối JWT dịch vụ His.NextJS qua AuthCenter (dot-160); nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.',
+    unlock: 'Đã nối JWT dịch vụ His.NextJS qua AuthCenter; nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.',
   },
   {
     id: 'orgs',
     name: 'Tổ chức',
-    endpoint: 'POST api/organize/OrgList',
+    endpoint: 'Dữ liệu thật qua API',
     kind: 'BLOCKED-JWT',
-    unlock: 'Đã nối JWT dịch vụ His.NextJS qua AuthCenter (dot-160); nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.',
+    unlock: 'Đã nối JWT dịch vụ His.NextJS qua AuthCenter; nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.',
   },
   {
     id: 'departments',
     name: 'Khoa / Phòng',
-    endpoint: 'POST api/organize/GetsysDepartList',
+    endpoint: 'Dữ liệu thật qua API',
     kind: 'BLOCKED-JWT',
-    unlock: 'Đã nối JWT dịch vụ His.NextJS qua AuthCenter (dot-160); nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.',
+    unlock: 'Đã nối JWT dịch vụ His.NextJS qua AuthCenter; nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.',
   },
   {
     id: 'users',
     name: 'Người dùng',
-    endpoint: 'POST api/sysuser/GetSysUserPage',
+    endpoint: 'Dữ liệu thật qua API',
     kind: 'BLOCKED-JWT',
-    unlock: 'Đã nối JWT dịch vụ His.NextJS qua AuthCenter (dot-160); nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.',
+    unlock: 'Đã nối JWT dịch vụ His.NextJS qua AuthCenter; nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.',
   },
   {
     id: 'user-info',
     name: 'Thông tin người dùng (vai trò/khoa)',
-    endpoint: 'POST api/login/GetUserInfo + BuildLoginStatusOpr',
+    endpoint: 'Dữ liệu gốc của cổng tương ứng',
     kind: 'BLOCKED-JWT',
-    unlock: 'Đã nối JWT dịch vụ His.NextJS qua AuthCenter (dot-160); nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.',
+    unlock: 'Đã nối JWT dịch vụ His.NextJS qua AuthCenter; nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.',
   },
   {
     id: 'or-fee-report',
     name: 'Mẫu in báo cáo phí mổ (Report Server)',
-    endpoint: 'ReportServer.HOST + DB OR nội bộ (chỉ OR Web 5231 đọc được)',
+    endpoint: 'Dữ liệu gốc của cổng tương ứng',
     kind: 'BLOCKED-NO-API',
-    unlock: 'Chạy lại OR Web 5231 + Report Server, hoặc thêm endpoint báo cáo vào OR.API 5331.',
+    unlock: 'Chạy lại OR Web 5231 + Report Server, hoặc thêm API báo cáo vào OR.API 5331.',
   },
   {
     id: 'or-report',
     name: 'Mẫu in đăng ký / thông báo mổ (Report Server)',
-    endpoint: 'ReportServer.HOST + DB OR nội bộ (chỉ OR Web 5231 đọc được)',
+    endpoint: 'Dữ liệu gốc của cổng tương ứng',
     kind: 'BLOCKED-NO-API',
-    unlock: 'Chạy lại OR Web 5231 + Report Server, hoặc thêm endpoint báo cáo vào OR.API 5331.',
+    unlock: 'Chạy lại OR Web 5231 + Report Server, hoặc thêm API báo cáo vào OR.API 5331.',
   },
   {
     id: 'or-default',
@@ -89,11 +89,11 @@ export const BLOCKED_INTEGRATIONS: BlockedIntegration[] = [
 export function blockKindLabel(kind: BlockKind): string {
   switch (kind) {
     case 'BLOCKED-JWT':
-      return 'Chưa kết nối được — kiểm tra JWT dịch vụ/AuthCenter (BLOCKED-JWT)';
+      return 'Chưa kết nối được — kiểm tra JWT dịch vụ/AuthCenter';
     case 'BLOCKED-NO-API':
-      return 'Chưa có đường API — chờ chạy lại dịch vụ .NET hoặc thêm endpoint (BLOCKED-NO-API)';
+      return 'Chưa có đường API — chờ chạy lại dịch vụ .NET hoặc thêm API';
     case 'HARD-BAN':
-      return 'Không hỗ trợ trong phiên bản này (HARD-BAN)';
+      return 'Không hỗ trợ trong phiên bản này';
   }
 }
 
@@ -101,9 +101,9 @@ export function blockKindLabel(kind: BlockKind): string {
 export function blockKindExplainer(kind: BlockKind): string {
   switch (kind) {
     case 'BLOCKED-JWT':
-      return 'Dữ liệu này cần JWT của BaseAPI .NET. BFF không tự tạo token — dùng JWT dịch vụ His.NextJS qua AuthCenter đã nối (dot-160); nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.';
+      return 'Dữ liệu này cần JWT của BaseAPI.NET. BFF không tự tạo token — dùng JWT dịch vụ His.NextJS qua AuthCenter đã nối; nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.';
     case 'BLOCKED-NO-API':
-      return 'Dữ liệu này nằm trong DB nội bộ mà chỉ OR Web .NET đọc trực tiếp được; hiện chưa có endpoint API nào cho portal mới gọi. BFF không ghi/đọc trực tiếp DB.';
+      return 'Dữ liệu này nằm trong DB nội bộ mà chỉ OR Web .NET đọc trực tiếp được; hiện chưa có API nào cho portal mới gọi. BFF không ghi/đọc trực tiếp DB.';
     case 'HARD-BAN':
       return 'Bản .NET gốc cũng không làm được mục này (dữ liệu demo của vendor / công nghệ Windows-only). Portal mới không giả vờ làm được.';
   }

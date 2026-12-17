@@ -22,11 +22,11 @@ export async function GET(req: NextRequest) {
     getRegAppList(operator),
   ]);
   const defs = [
-    { id: 'orgs', name: 'Tổ chức', endpoint: 'POST api/organize/OrgList' },
-    { id: 'departments', name: 'Khoa / Phòng', endpoint: 'POST api/organize/GetsysDepartList' },
-    { id: 'users', name: 'Người dùng', endpoint: 'POST api/sysuser/GetSysUserPage' },
-    { id: 'menu', name: 'Menu theo vai trò', endpoint: 'POST api/system/GetMenuList' },
-    { id: 'reg-apps', name: 'Ứng dụng đã đăng ký', endpoint: 'POST api/system/GetRegAppList' },
+    { id: 'orgs', name: 'Tổ chức', endpoint: 'Dữ liệu thật qua API' },
+    { id: 'departments', name: 'Khoa / Phòng', endpoint: 'Dữ liệu thật qua API' },
+    { id: 'users', name: 'Người dùng', endpoint: 'Dữ liệu thật qua API' },
+    { id: 'menu', name: 'Menu theo vai trò', endpoint: 'Dữ liệu thật qua API' },
+    { id: 'reg-apps', name: 'Ứng dụng đã đăng ký', endpoint: 'Dữ liệu thật qua API' },
   ];
   const results = defs.map((d, i) => {
     const r = probes[i];

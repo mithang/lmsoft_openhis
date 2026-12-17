@@ -36,7 +36,7 @@ export default async function MessageBoxPage() {
         fields={[
           {
             name: 'status',
-            label: 'Trạng thái tin (status)',
+            label: 'Trạng thái tin',
             options: [
               { value: '', label: 'Tất cả' },
               { value: '0', label: '0 — Chưa gửi' },
@@ -45,8 +45,8 @@ export default async function MessageBoxPage() {
               { value: '9', label: '9 — Chờ xử lý' },
             ],
           },
-          { name: 'ksrq', label: 'Từ ngày (ksrq)', type: 'date' },
-          { name: 'jsrq', label: 'Đến ngày (jsrq)', type: 'date' },
+          { name: 'ksrq', label: 'Từ ngày', type: 'date' },
+          { name: 'jsrq', label: 'Đến ngày', type: 'date' },
         ]}
         columns={[
           { key: 'Title', label: 'Tiêu đề', field: 'Title' },
@@ -63,10 +63,10 @@ export default async function MessageBoxPage() {
         details={[
           { key: 'Title', label: 'Tiêu đề', field: 'Title' },
           { key: 'Content', label: 'Nội dung', field: 'Content' },
-          { key: 'GroupTag', label: 'Nhóm (GroupTag)', field: 'GroupTag' },
+          { key: 'GroupTag', label: 'Nhóm', field: 'GroupTag' },
           { key: 'SendFrom', label: 'Người gửi', field: 'SendFrom' },
           { key: 'Recipient', label: 'Người nhận', field: 'Recipient' },
-          { key: 'NoticeStu', label: 'Trạng thái (NoticeStu)', field: 'NoticeStu' },
+          { key: 'NoticeStu', label: 'Trạng thái', field: 'NoticeStu' },
           { key: 'CreateTime', label: 'Thời gian tạo nhóm', field: 'CreateTime' },
         ]}
         rowKeyFields={['NoticeId', 'Title', 'Recipient']}

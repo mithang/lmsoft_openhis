@@ -10,7 +10,7 @@ export default async function Page() {
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <HerpGridView config={{
-        title: 'Hóa đơn mua hàng', description: 'Hóa đơn mua hàng (YY132) — đúng PurchaseController.GetBillGridJson gốc.',
+        title: 'Hóa đơn mua hàng', description: 'Hóa đơn mua hàng (YY132) — đúng bản gốc.',
         action: 'BillGrid', paged: false,
         searchFields: [{ name: 'qybm', label: 'Mã doanh nghiệp' }, { name: 'fpmxbhcxtj', label: 'Điều kiện tra cứu hóa đơn' }],
       }} />

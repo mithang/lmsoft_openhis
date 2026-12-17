@@ -20,7 +20,7 @@ export default async function KhoaPhongPage() {
         Danh sách 17 khoa/phòng của tổ chức hiện tại (BFF đã lọc theo tổ chức của phiên đăng nhập —
         endpoint gốc trả 18 dòng gồm 1 khoa của tổ chức khác). Dùng khi chọn khoa khám, đối chiếu mã khoa
         BHYT (<code>ybksbm</code>). Dữ liệu thật qua BaseAPI{' '}
-        <code>POST api/organize/GetsysDepartList</code>. Chỉ đọc — thêm/sửa/khóa là ghi, chờ quyết #1.
+        <code>Dữ liệu thật qua API</code>. Chỉ đọc — thêm/sửa/khóa là ghi, chờ quyết #1.
         Tên khoa demo còn tiếng Trung ở vài dòng — hiển thị thô, không tự dịch.
       </p>
       <div className="mt-4">

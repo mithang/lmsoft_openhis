@@ -117,12 +117,12 @@ export function MenuWriteClient() {
         <label className={labelCls}>Mục tiêu (Target)
           <select data-testid="menu-target" className={inputCls} required value={form.target} onChange={(e) => set('target', e.target.value)}>
             <option value="">==vui lòng chọn==</option>
-            <option value="expand">không có trang (expand)</option>
-            <option value="iframe">trang khung (iframe)</option>
-            <option value="open">trang bật lên (open)</option>
-            <option value="blank">cửa sổ mới (blank)</option>
-            <option value="subpage">trang con (subpage)</option>
-            <option value="toplocation">cửa sổ hiện tại (toplocation)</option>
+            <option value="expand">Không có trang</option>
+            <option value="iframe">trang khung</option>
+            <option value="open">trang bật lên</option>
+            <option value="blank">Cửa sổ mới</option>
+            <option value="subpage">trang con</option>
+            <option value="toplocation">Cửa sổ hiện tại</option>
           </select>
         </label>
         <label className={labelCls}>Thứ tự (px)

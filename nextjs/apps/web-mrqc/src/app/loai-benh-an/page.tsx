@@ -28,16 +28,16 @@ export default async function BllxPage() {
         fields={[]}
         columns={[
           { key: 'Bllxmc', label: 'Tên loại', field: 'Bllxmc' },
-          { key: 'Bllx', label: 'Mã loại (bllx)', field: 'Bllx' },
+          { key: 'Bllx', label: 'Mã loại', field: 'Bllx' },
           { key: 'IsRoot', label: 'Là gốc', field: 'IsRoot', map: { '1': 'Gốc', '0': '—' } },
         ]}
         details={[
           { key: 'Bllxmc', label: 'Tên loại', field: 'Bllxmc' },
-          { key: 'Bllx', label: 'Mã loại (bllx)', field: 'Bllx' },
+          { key: 'Bllx', label: 'Mã loại', field: 'Bllx' },
           { key: 'Id', label: 'Id', field: 'Id' },
           { key: 'OrganizeId', label: 'Tổ chức', field: 'OrganizeId' },
-          { key: 'ParentId', label: 'Loại cha (ParentId)', field: 'ParentId' },
-          { key: 'IsRoot', label: 'Là gốc (IsRoot)', field: 'IsRoot', map: { '1': 'Gốc', '0': '—' } },
+          { key: 'ParentId', label: 'Loại cha', field: 'ParentId' },
+          { key: 'IsRoot', label: 'Là gốc', field: 'IsRoot', map: { '1': 'Gốc', '0': '—' } },
         ]}
         rowKeyFields={['Id']}
         caption="Loại bệnh án"

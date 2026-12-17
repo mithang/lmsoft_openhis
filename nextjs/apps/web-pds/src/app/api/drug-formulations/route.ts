@@ -34,7 +34,7 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({
       ok: true,
       pagedByBff: true,
-      note: 'yfCode là chuỗi nhiều mã cách dùng cách nhau bởi dấu phẩy; yfmc đã join từ GetMediUsageList. Chưa có tên dạng bào chế từ nguồn đọc công khai nên jxCode hiển thị mã thô.',
+      note: 'yfCode là chuỗi nhiều mã cách dùng cách nhau bởi dấu phẩy; yfmc đã join từ dữ liệu gốc. Chưa có tên dạng bào chế từ nguồn đọc công khai nên jxCode hiển thị mã thô.',
       data: { rows: pageRows, total, page: safePage, records: total, totalPages },
     });
   } catch (e) {

@@ -19,7 +19,7 @@ export default async function Page() {
       <h1 className="text-2xl font-bold text-slate-900">Đổi mật khẩu</h1>
       <p className="mt-1 text-sm text-slate-600">
         Đổi mật khẩu tài khoản đang đăng nhập qua HOSP.API{' '}
-        <code>User_SubmitPersonalPassword</code> — đúng action gốc, không có ô mật khẩu cũ.
+        API gốc — đúng action gốc, không có ô mật khẩu cũ.
       </p>
       <ChangePasswordForm />
     </Shell>

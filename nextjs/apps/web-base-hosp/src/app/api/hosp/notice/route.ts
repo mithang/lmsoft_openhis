@@ -24,7 +24,7 @@ export async function GET(req: NextRequest) {
     {
       ok: false,
       kind: 'METHOD_NOT_ALLOWED',
-      error: 'HOSP.API không có endpoint đọc thông báo; dùng POST để gửi (sendNoticeToUser) hoặc GET /api/thong-bao để đọc nhóm/hộp tin.',
+      error: 'HOSP.API không có API đọc thông báo; dùng POST để gửi hoặc API gốc-bao để đọc nhóm/hộp tin.',
     },
     { status: 405 },
   );
@@ -41,7 +41,7 @@ export async function POST(req: NextRequest) {
   const msgid = typeof body?.msgid === 'string' ? body.msgid.trim() : '';
   if (!user || !message) {
     return NextResponse.json(
-      { ok: false, error: 'Thiếu người nhận (user) hoặc nội dung thông báo (message)' },
+      { ok: false, error: 'Thiếu người nhận hoặc nội dung thông báo' },
       { status: 400 },
     );
   }

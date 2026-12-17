@@ -206,7 +206,7 @@ export function LisReportSearch({ initialMzh = '' }: { initialMzh?: string }) {
             <input
               value={filters.sqdh}
               onChange={(e) => setFilters({ ...filters, sqdh: e.target.value })}
-              placeholder="Số phiếu xét nghiệm (sqdh)"
+              placeholder="Số phiếu xét nghiệm"
               className="min-h-[44px] rounded-md border border-slate-300 px-3 text-base outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-600"
             />
           </label>
@@ -215,7 +215,7 @@ export function LisReportSearch({ initialMzh = '' }: { initialMzh?: string }) {
             <input
               value={filters.mzh}
               onChange={(e) => setFilters({ ...filters, mzh: e.target.value })}
-              placeholder="Số khám bệnh (mzh)"
+              placeholder="Số khám bệnh"
               className="min-h-[44px] rounded-md border border-slate-300 px-3 text-base outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-600"
             />
           </label>
@@ -224,7 +224,7 @@ export function LisReportSearch({ initialMzh = '' }: { initialMzh?: string }) {
             <input
               value={filters.kh}
               onChange={(e) => setFilters({ ...filters, kh: e.target.value })}
-              placeholder="Số thẻ (kh)"
+              placeholder="Số thẻ"
               className="min-h-[44px] rounded-md border border-slate-300 px-3 text-base outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-600"
             />
           </label>
@@ -233,7 +233,7 @@ export function LisReportSearch({ initialMzh = '' }: { initialMzh?: string }) {
             <input
               value={filters.zyh}
               onChange={(e) => setFilters({ ...filters, zyh: e.target.value })}
-              placeholder="Số nhập viện (zyh)"
+              placeholder="Số nhập viện"
               className="min-h-[44px] rounded-md border border-slate-300 px-3 text-base outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-600"
             />
           </label>
@@ -255,7 +255,7 @@ export function LisReportSearch({ initialMzh = '' }: { initialMzh?: string }) {
           <BlockedPanel
             kind="BLOCKED-NO-API"
             title="Chưa tải được dữ liệu"
-            endpoint="Sett.API 7002 — POST api/PatientAnon/PatientLisReport"
+            endpoint="Sett.API 7002 — API gốc"
             unlock="Kiểm tra Sett.API 7002 đang chạy; nhập đúng field gốc (ywlx + mzh/kh/zyh)."
           >
             <p className="mt-2 text-sm text-slate-600">{error}</p>
@@ -313,7 +313,7 @@ export function LisReportSearch({ initialMzh = '' }: { initialMzh?: string }) {
           <BlockedPanel
             kind="BLOCKED-NO-API"
             title="Chưa tải được chi tiết báo cáo"
-            endpoint="Sett.API 7002 — POST api/PatientAnon/PatientLisReportDetail"
+            endpoint="Sett.API 7002 — API gốc"
             unlock="Kiểm tra Sett.API 7002 đang chạy; sqdh phải là số phiếu có trong báo cáo."
           >
             <p className="mt-2 text-sm text-slate-600">{detailError}</p>

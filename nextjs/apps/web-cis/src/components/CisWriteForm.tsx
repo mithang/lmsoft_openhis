@@ -53,9 +53,9 @@ export function CisWriteForm({ slug }: { slug: string }) {
 
   return (
     <section className="mt-4 rounded-md border border-teal-200 bg-white p-4" aria-label="Biểu mẫu ghi CIS">
-      <h2 className="text-lg font-semibold text-slate-900">Ghi dữ liệu (action gốc .NET)</h2>
+      <h2 className="text-lg font-semibold text-slate-900">Ghi dữ liệu</h2>
       <label className="mt-3 flex flex-col gap-1 text-sm font-medium text-slate-800">
-        Action
+        Thao tác
         <select
           value={cfg.action}
           onChange={(e) => { setActionName(e.target.value); setValues({}); setConfirm(false); setError(null); setResult(null); }}
@@ -66,7 +66,7 @@ export function CisWriteForm({ slug }: { slug: string }) {
           ))}
         </select>
       </label>
-      <p className="mt-2 text-sm text-slate-600">{cfg.note} Domain gốc: {cfg.service}.{cfg.method}.</p>
+      <p className="mt-2 text-sm text-slate-600">{cfg.note}</p>
       <form
         className="mt-3 flex flex-col gap-4"
         onSubmit={(e) => { e.preventDefault(); void submit(); }}
@@ -106,12 +106,12 @@ export function CisWriteForm({ slug }: { slug: string }) {
         {cfg.irreversible && (
           <label className="flex items-start gap-2 text-sm text-amber-800">
             <input type="checkbox" checked={confirm} onChange={(e) => setConfirm(e.target.checked)} className="mt-1 h-4 w-4" />
-            Tôi xác nhận ghi thật vào dữ liệu bệnh nhân (action gốc {cfg.action}, không đảo ngược tự động).
+            Tôi xác nhận ghi thật vào dữ liệu bệnh nhân (không đảo ngược tự động).
           </label>
         )}
         <div>
           <AppButton type="submit" disabled={loading}>
-            {loading ? 'Đang ghi…' : `Ghi: ${cfg.action}`}
+            {loading ? 'Đang ghi…' : 'Ghi dữ liệu'}
           </AppButton>
         </div>
       </form>

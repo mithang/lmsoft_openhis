@@ -51,7 +51,7 @@ export function OrderSearch() {
   return (
     <div className="mt-4">
       <form onSubmit={onSubmit} className="flex flex-col gap-4 rounded-md border border-slate-200 bg-white p-4" role="search">
-        <p className="text-sm text-slate-600">Cần ít nhất một khóa tra cứu (đúng yêu cầu gốc của OrderQuery).</p>
+        <p className="text-sm text-slate-600">Cần ít nhất một khóa tra cứu.</p>
         <div className="grid gap-4 md:grid-cols-3">
           {(
             [
@@ -77,7 +77,7 @@ export function OrderSearch() {
       </form>
       {error ? (
         <div data-testid="order-search-result" className="mt-4">
-          <BlockedPanel kind="BLOCKED-NO-API" title="Chưa tải được dữ liệu" endpoint="Sett.API 7002 — POST api/OrderCenter/OrderQuery" unlock="Kiểm tra Sett.API 7002 đang chạy; cần ít nhất một khóa tra cứu.">
+          <BlockedPanel kind="BLOCKED-NO-API" title="Chưa tải được dữ liệu" endpoint="Sett.API 7002 — API gốc" unlock="Kiểm tra Sett.API 7002 đang chạy; cần ít nhất một khóa tra cứu.">
             <p className="mt-2 text-sm text-slate-600">{error}</p>
           </BlockedPanel>
         </div>
@@ -88,11 +88,11 @@ export function OrderSearch() {
             <AppTable
               caption="Danh sách đơn hàng"
               columns={[
-                { key: 'OrderNo', header: 'Số đơn (OrderNo)', render: (r) => val(r, 'OrderNo') },
-                { key: 'CardNo', header: 'Số thẻ (CardNo)', render: (r) => val(r, 'CardNo') },
-                { key: 'VisitNo', header: 'Số khám (VisitNo)', render: (r) => val(r, 'VisitNo') },
-                { key: 'OrderStu', header: 'Trạng thái (OrderStu)', render: (r) => val(r, 'OrderStu') },
-                { key: 'TotalAmount', header: 'Tổng tiền (TotalAmount)', render: (r) => val(r, 'TotalAmount') },
+                { key: 'OrderNo', header: 'Số đơn', render: (r) => val(r, 'OrderNo') },
+                { key: 'CardNo', header: 'Số thẻ', render: (r) => val(r, 'CardNo') },
+                { key: 'VisitNo', header: 'Số khám', render: (r) => val(r, 'VisitNo') },
+                { key: 'OrderStu', header: 'Trạng thái', render: (r) => val(r, 'OrderStu') },
+                { key: 'TotalAmount', header: 'Tổng tiền', render: (r) => val(r, 'TotalAmount') },
               ]}
               rows={rows}
               emptyTitle="Không tìm thấy đơn hàng"

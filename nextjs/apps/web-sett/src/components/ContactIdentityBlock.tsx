@@ -78,7 +78,7 @@ export function ContactIdentityBlock({
           </dd>
         </div>
         <div className="flex min-w-0 flex-wrap gap-1">
-          <dt className="font-semibold text-slate-800">Số giấy tờ (zjh):</dt>
+          <dt className="font-semibold text-slate-800">Số giấy tờ:</dt>
           <dd data-testid="contact-identity-zjh" className="min-w-0 break-words text-slate-600">
             {identity.zjh ?? '—'}
           </dd>
@@ -127,20 +127,20 @@ export function ContactIdentityBlock({
         </div>
         {identity.contactNum ? (
           <div className="flex min-w-0 flex-wrap gap-1">
-            <dt className="font-semibold text-slate-800">SĐT liên hệ (ContactNum):</dt>
+            <dt className="font-semibold text-slate-800">SĐT liên hệ:</dt>
             <dd data-testid="contact-identity-contact-num" className="min-w-0 break-words text-slate-600">
               {identity.contactNum}
             </dd>
           </div>
         ) : null}
         <div className="flex min-w-0 flex-wrap gap-1">
-          <dt className="font-semibold text-slate-800">Số BHYT (ybjsh):</dt>
+          <dt className="font-semibold text-slate-800">Số BHYT:</dt>
           <dd data-testid="contact-identity-ybjsh" className="min-w-0 break-words text-slate-600">
             {identity.ybjsh ?? '—'}
           </dd>
         </div>
         <div className="flex min-w-0 flex-wrap gap-1">
-          <dt className="font-semibold text-slate-800">Số sổ BHYT (sbbh):</dt>
+          <dt className="font-semibold text-slate-800">Số sổ BHYT:</dt>
           <dd data-testid="contact-identity-sbbh" className="min-w-0 break-words text-slate-600">
             {identity.sbbh ?? '—'}
           </dd>

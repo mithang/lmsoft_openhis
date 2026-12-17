@@ -10,7 +10,7 @@ export default async function Page() {
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <HerpGridView config={{
-        title: 'Trả hàng', description: 'Phiếu trả hàng nhà cung cấp — đúng ReturnedMaterialsController gốc.',
+        title: 'Trả hàng', description: 'Phiếu trả hàng nhà cung cấp — đúng bản gốc.',
         action: 'ReturnedGrid',
         searchFields: [{ name: 'kssj', label: 'Từ ngày', type: 'date' }, { name: 'jssj', label: 'Đến ngày', type: 'date' }],
         detailAction: 'ReturnedDetailById', detailParam: 'thId', idField: 'thId',

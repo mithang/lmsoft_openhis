@@ -10,13 +10,13 @@ export default async function Page() {
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Đơn xin mổ / Lịch mổ</h1>
-      <p className="mt-1 text-sm text-slate-600">Bệnh nhân nội trú chờ đơn mổ và đơn theo bệnh nhân — dữ liệu thật OpApply qua OR.API.</p>
+      <p className="mt-1 text-sm text-slate-600">Bệnh nhân nội trú chờ đơn mổ và đơn theo bệnh nhân — dữ liệu thật qua OR.API.</p>
       <GridPanel title="Bệnh nhân nội trú" endpoint="/api/OpApply/GetPatGridList"
         columns={[{key:'zyh',label:'Số nhập viện'},{key:'xm',label:'Họ tên'},{key:'WardName',label:'Khu bệnh'},{key:'ch',label:'Giường'},{key:'zdmc',label:'Chẩn đoán'},{key:'ryrq',label:'Ngày nhập viện'}]}
-        filters={[{name:'keyword',label:'Từ khóa'},{name:'bq',label:'Mã khu bệnh (bq)'}]} />
+        filters={[{name:'keyword',label:'Từ khóa'},{name:'bq',label:'Mã khu bệnh'}]} />
       <GridPanel title="Đơn mổ theo bệnh nhân" endpoint="/api/OpApply/GetGridListOP"
         columns={[{key:'Applyno',label:'Số đơn'},{key:'zyh',label:'Số nhập viện'},{key:'xm',label:'Họ tên'},{key:'ssmcn',label:'Phẫu thuật'},{key:'sssj',label:'Thời gian mổ'},{key:'sqzt',label:'Trạng thái'},{key:'Id',label:'Id'}]}
-        filters={[{name:'zyh',label:'Số nhập viện (zyh)'},{name:'sqlx',label:'Trạng thái đơn',type:'select',options:[
+        filters={[{name:'zyh',label:'Số nhập viện'},{name:'sqlx',label:'Trạng thái đơn',type:'select',options:[
           {value:'',label:'Tất cả'},{value:'1',label:'Đã gửi đơn'},
           {value:'2',label:'Đã duyệt'},{value:'3',label:'Đã hủy'}]}]} />
       <GridPanel title="Đăng ký mổ của bệnh nhân" endpoint="/api/ORPatient/ORPatList"

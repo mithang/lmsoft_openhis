@@ -111,13 +111,13 @@ export function TreatmentInfoSearch({ initialMzh }: { initialMzh?: string }) {
         className="flex flex-wrap items-end gap-3 rounded-lg border border-slate-200 bg-white p-4"
       >
         <label className="min-w-0 flex-1 basis-64">
-          <span className="mb-1 block text-sm font-medium text-slate-700">Số khám bệnh (mzh)</span>
+          <span className="mb-1 block text-sm font-medium text-slate-700">Số khám bệnh</span>
           <input
             value={mzh}
             onChange={(e) => setMzh(e.target.value)}
             placeholder="Ví dụ: 2410221410001"
             className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
-            aria-label="Số khám bệnh (mzh)"
+            aria-label="Số khám bệnh"
             data-testid="treatment-search-mzh"
           />
         </label>
@@ -170,7 +170,7 @@ export function TreatmentInfoSearch({ initialMzh }: { initialMzh?: string }) {
           </section>
         )}
         {!loading && !error && !searched && (
-          <p className="text-sm text-slate-600">Nhập số khám bệnh (mzh) rồi bấm Tra cứu.</p>
+          <p className="text-sm text-slate-600">Nhập số khám bệnh rồi bấm cứu.</p>
         )}
       </div>
     </div>

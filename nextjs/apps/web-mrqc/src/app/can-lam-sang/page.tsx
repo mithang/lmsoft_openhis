@@ -28,7 +28,7 @@ export default async function InspectionExamPage({
         apiPath="/api/qc/can-lam-sang"
         defaultParams={{ jzh: sp.jzh ?? '01000', reportType: 'jy', mzzybz: 'zy', ksrq: '2024-01-01', jsrq: '2026-12-31' }}
         fields={[
-          { name: 'jzh', label: 'Số nhập viện / mã khám (jzh)', placeholder: 'vd. 01000' },
+          { name: 'jzh', label: 'Số nhập viện mã khám', placeholder: 'vd. 01000' },
           {
             name: 'reportType',
             label: 'Loại đơn (reportType)',
@@ -39,14 +39,14 @@ export default async function InspectionExamPage({
           },
           {
             name: 'mzzybz',
-            label: 'Nội/ngoại trú (mzzybz)',
+            label: 'Nội/ngoại trú',
             options: [
               { value: 'zy', label: 'zy — Nội trú' },
               { value: 'mz', label: 'mz — Ngoại trú' },
             ],
           },
-          { name: 'ksrq', label: 'Từ ngày (ksrq)', type: 'date' },
-          { name: 'jsrq', label: 'Đến ngày (jsrq)', type: 'date' },
+          { name: 'ksrq', label: 'Từ ngày', type: 'date' },
+          { name: 'jsrq', label: 'Đến ngày', type: 'date' },
         ]}
         columns={[
           { key: 'Sqxm', label: 'Hạng mục chỉ định', field: 'Sqxm' },

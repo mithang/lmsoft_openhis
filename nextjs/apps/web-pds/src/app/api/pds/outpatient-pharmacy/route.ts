@@ -32,7 +32,7 @@ export async function POST(req: NextRequest) {
   const { action, params } = parsed.data;
   if (!isOutpatientPharmacyAction(action)) {
     return NextResponse.json(
-      { ok: false, error: 'Action không thuộc danh sách OutpatientPharmacy' },
+      { ok: false, error: 'Không thuộc danh sách' },
       { status: 403 },
     );
   }

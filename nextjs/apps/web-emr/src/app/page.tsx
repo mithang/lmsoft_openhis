@@ -71,38 +71,38 @@ export default async function DashboardPage({ searchParams }: PageProps) {
   const gated: { name: string; endpoint: string; status: string; detail: string; unlock: string }[] = [
     {
       name: 'Tổ chức',
-      endpoint: 'POST api/organize/OrgList',
+      endpoint: 'Dữ liệu thật qua API',
       status: orgRes.status,
       detail: orgRes.status === 'rejected' ? String(orgRes.reason) : `${orgRes.value.length} tổ chức`,
-      unlock: 'Đã nối JWT dịch vụ His.NextJS qua AuthCenter (dot-160); nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.',
+      unlock: 'Đã nối JWT dịch vụ His.NextJS qua AuthCenter; nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.',
     },
     {
       name: 'Khoa / Phòng',
-      endpoint: 'POST api/organize/GetsysDepartList',
+      endpoint: 'Dữ liệu thật qua API',
       status: deptRes.status,
       detail: deptRes.status === 'rejected' ? String(deptRes.reason) : `${deptRes.value.length} khoa`,
-      unlock: 'Đã nối JWT dịch vụ His.NextJS qua AuthCenter (dot-160); nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.',
+      unlock: 'Đã nối JWT dịch vụ His.NextJS qua AuthCenter; nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.',
     },
     {
       name: 'Người dùng',
-      endpoint: 'POST api/sysuser/GetSysUserPage',
+      endpoint: 'Dữ liệu thật qua API',
       status: userRes.status,
       detail: userRes.status === 'rejected' ? String(userRes.reason) : `${userRes.value.total} người dùng`,
-      unlock: 'Đã nối JWT dịch vụ His.NextJS qua AuthCenter (dot-160); nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.',
+      unlock: 'Đã nối JWT dịch vụ His.NextJS qua AuthCenter; nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.',
     },
     {
       name: 'Menu theo vai trò',
-      endpoint: 'POST api/system/GetMenuList',
+      endpoint: 'Dữ liệu thật qua API',
       status: menuRes.status,
       detail: menuRes.status === 'rejected' ? String(menuRes.reason) : `${menuRes.value.length} node`,
-      unlock: 'Đã nối JWT dịch vụ His.NextJS qua AuthCenter (dot-160); nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.',
+      unlock: 'Đã nối JWT dịch vụ His.NextJS qua AuthCenter; nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.',
     },
     {
       name: 'Ứng dụng đã đăng ký',
-      endpoint: 'POST api/system/GetRegAppList',
+      endpoint: 'Dữ liệu thật qua API',
       status: appsRes.status,
       detail: appsRes.status === 'rejected' ? String(appsRes.reason) : `${appsRes.value.length} ứng dụng`,
-      unlock: 'Đã nối JWT dịch vụ His.NextJS qua AuthCenter (dot-160); nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.',
+      unlock: 'Đã nối JWT dịch vụ His.NextJS qua AuthCenter; nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.',
     },
   ];
   const blockedCount = gated.filter((g) => g.status === 'rejected').length;
@@ -115,7 +115,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
     { href: '/dieu-duong', name: 'Hồ sơ điều dưỡng', desc: 'Phiếu theo dõi, sau mổ, vào/ra — sinh hiệu và lượng vào/ra (Srl/Scl) theo ca trực.', status: 'Đã nối thật' },
     { href: '/benh-an-ngoai-tru', name: 'Bệnh án ngoại trú', desc: 'Bệnh án ngoại trú và cây bệnh án ngoại trú.', status: 'Đã nối thật' },
     { href: '/quan-ly-benh-an', name: 'Quản lý bệnh án', desc: 'Danh sách bệnh án theo khoa, trạng thái hoàn thành và hiệu lực — nền cho kiểm soát chất lượng hồ sơ.', status: 'Đã nối thật' },
-    { href: '/mau-benh-an', name: 'Mẫu bệnh án', desc: 'Trình soạn mẫu bệnh án DCSoft (Windows-only) — 8 template items là HARD-BAN, không migrate.', status: 'Chặn cứng' },
+    { href: '/mau-benh-an', name: 'Mẫu bệnh án', desc: 'Trình soạn mẫu bệnh án DCSoft — 8 mẫu mục bị chặn cứng, không chuyển đổi.', status: 'Chặn cứng' },
     { href: '/nguoi-dung', name: 'Người dùng', desc: 'Người dùng hệ thống, vai trò, thông tin cá nhân.', status: 'Đã nối thật' },
   ];
 
@@ -152,7 +152,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
       </div>
 
       <section aria-label="Mô-đun bệnh án điện tử" className="mb-6">
-        <AppCard title="Mô-đun bệnh án điện tử" subtitle="Luồng chuẩn Epic/Cerner: bệnh nhân → bệnh án → ghi chép lâm sàng → chỉ định → kết quả → ký duyệt. Badge là trạng thái nối thật; mẫu DCSoft là HARD-BAN.">
+        <AppCard title="Mô-đun bệnh án điện tử" subtitle="Luồng chuẩn Epic/Cerner: bệnh nhân → bệnh án → ghi chép lâm sàng → chỉ định → kết quả → ký duyệt. là trạng thái nối thật; mẫu DCSoft bị chặn cứng.">
           <ul className="divide-y divide-slate-100">
             {emrModules.map((m) => (
               <li key={m.href} className="flex flex-wrap items-start justify-between gap-2 py-3">
@@ -172,7 +172,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
       <section aria-label="Bảng bệnh án hôm nay" className="mb-6">
         <AppCard
           title="Bảng bệnh án hôm nay"
-          subtitle={`Bệnh nhân thật qua EMR.API GetPatList${myPatCount !== null ? ` · bệnh nhân của tôi (GetMyPatients): ${myPatCount}` : ''}. Bấm vào mô-đun Bệnh nhân / Bệnh án để xem cây bệnh án.`}
+          subtitle={`Bệnh nhân thật qua EMR.API${myPatCount !== null ? ` · bệnh nhân của tôi: ${myPatCount}` : ''}. Bấm vào mô-đun Bệnh nhân / Bệnh án để xem cây bệnh án.`}
         >
           {patList ? (
             <div data-testid="home-patients">
@@ -209,9 +209,9 @@ export default async function DashboardPage({ searchParams }: PageProps) {
       </section>
 
       <section aria-label="Trạng thái kết nối API" className="mb-6" data-testid="connection-status">
-        <AppCard title="Trạng thái kết nối API (probe trực tiếp khi tải trang)" subtitle="Endpoint nào trả 401 là chặn thật — không giấu, không bịa số.">
+        <AppCard title="Trạng thái kết nối API (kiểm tra trực tiếp khi tải trang)" subtitle="Endpoint nào trả 401 là chặn thật — không giấu, không bịa số.">
           <AppTable
-            caption="Trạng thái kết nối các endpoint BaseAPI"
+            caption="Trạng thái kết nối các API BaseAPI"
             columns={[
               { key: 'name', header: 'Dữ liệu', render: (r) => r.name },
               { key: 'endpoint', header: 'Điểm cuối API', render: (r) => r.endpoint },
@@ -223,7 +223,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
               { key: 'detail', header: 'Chi tiết', render: (r) => r.detail },
             ]}
             rows={gated}
-            emptyTitle="Không có endpoint để probe"
+            emptyTitle="Không có API để kiểm tra"
           />
         </AppCard>
       </section>

@@ -10,7 +10,7 @@ export default async function Page() {
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Hiệu lực / quyền danh mục bệnh án</h1>
-      <p className="mt-1 text-sm text-slate-600">Cây danh mục Blctgl theo quyền (qx); sửa hiệu lực/quyền qua trường mlqx của mục.</p>
+      <p className="mt-1 text-sm text-slate-600">Cây danh mục theo quyền; sửa hiệu lực/quyền qua trường mlqx của mục.</p>
       <BlctglView mode="hieu-luc" />
     </Shell>
   );

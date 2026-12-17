@@ -73,7 +73,7 @@ export async function DELETE(req: NextRequest) {
   }
   const id = Number(req.nextUrl.searchParams.get('id'));
   if (!Number.isInteger(id) || id <= 0) {
-    return NextResponse.json({ ok: false, error: 'Thiếu mã hạng mục cần xóa (id)' }, { status: 400 });
+    return NextResponse.json({ ok: false, error: 'Thiếu mã hạng mục cần xóa' }, { status: 400 });
   }
   try {
     await deleteQcItem(id, operator.topOrganizeId ?? DEMO_ORGANIZE_ID);

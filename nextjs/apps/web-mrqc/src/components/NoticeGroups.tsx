@@ -10,23 +10,23 @@ import { GROUP_YWLX_LABELS } from '@/lib/notice-group';
  * NoticeRange hiện mã thô (chưa có tài liệu enum, không bịa nhãn).
  */
 const COLUMNS = [
-  { key: 'GroupTag', label: 'Mã nhóm (GroupTag)', field: 'GroupTag' },
-  { key: 'GroupName', label: 'Tên nhóm (GroupName)', field: 'GroupName' },
-  { key: 'GroupDesc', label: 'Mô tả (GroupDesc)', field: 'GroupDesc' },
+  { key: 'GroupTag', label: 'Mã nhóm', field: 'GroupTag' },
+  { key: 'GroupName', label: 'Tên nhóm', field: 'GroupName' },
+  { key: 'GroupDesc', label: 'Mô tả', field: 'GroupDesc' },
   { key: 'GroupYwlx', label: 'Nhóm nghiệp vụ', field: 'GroupYwlx', map: GROUP_YWLX_LABELS },
-  { key: 'NoticeRange', label: 'Phạm vi (NoticeRange)', field: 'NoticeRange' },
-  { key: 'AppId', label: 'Ứng dụng (AppId)', field: 'AppId' },
+  { key: 'NoticeRange', label: 'Phạm vi', field: 'NoticeRange' },
+  { key: 'AppId', label: 'Ứng dụng', field: 'AppId' },
 ];
 
 const DETAILS = [
   ...COLUMNS,
-  { key: 'DefaultTitle', label: 'Tiêu đề mặc định (DefaultTitle)', field: 'DefaultTitle' },
-  { key: 'DefaultContent', label: 'Mẫu nội dung (DefaultContent)', field: 'DefaultContent' },
-  { key: 'DefaultContentData', label: 'Dữ liệu mẫu (DefaultContentData)', field: 'DefaultContentData' },
-  { key: 'DefaultOpenPath', label: 'Đường dẫn mở (DefaultOpenPath)', field: 'DefaultOpenPath' },
-  { key: 'CreateTime', label: 'Tạo lúc (CreateTime)', field: 'CreateTime' },
-  { key: 'CreatorCode', label: 'Người tạo (CreatorCode)', field: 'CreatorCode' },
-  { key: 'zt', label: 'Trạng thái (zt)', field: 'zt' },
+  { key: 'DefaultTitle', label: 'Tiêu đề mặc định', field: 'DefaultTitle' },
+  { key: 'DefaultContent', label: 'Mẫu nội dung', field: 'DefaultContent' },
+  { key: 'DefaultContentData', label: 'Dữ liệu mẫu', field: 'DefaultContentData' },
+  { key: 'DefaultOpenPath', label: 'Đường dẫn mở', field: 'DefaultOpenPath' },
+  { key: 'CreateTime', label: 'Tạo lúc', field: 'CreateTime' },
+  { key: 'CreatorCode', label: 'Người tạo', field: 'CreatorCode' },
+  { key: 'zt', label: 'Trạng thái', field: 'zt' },
 ];
 
 export function NoticeGroups() {

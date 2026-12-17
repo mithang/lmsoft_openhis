@@ -10,7 +10,7 @@ export default async function Page() {
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <HerpGridView config={{
-        title: 'Điều chỉnh giá', description: 'Đề nghị/duyệt/thực thi điều chỉnh giá, lịch sử, lãi lỗ điều chỉnh — đúng PriceAdjustmentController gốc.',
+        title: 'Điều chỉnh giá', description: 'Đề nghị/duyệt/thực thi điều chỉnh giá, lịch sử, lãi lỗ điều chỉnh — đúng bản gốc.',
         action: 'PriceApprovalList',
         searchFields: [{ name: 'inputCode', label: 'Mã tra nhanh' }, { name: 'shzt', label: 'Trạng thái duyệt', type: 'select', options: [{ value: '0', label: 'Chưa duyệt' }, { value: '1', label: 'Đã duyệt' }, { value: '2', label: 'Đã từ chối' }, { value: '3', label: 'Đã thu hồi' }] }],
         rowActions: [

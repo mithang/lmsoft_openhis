@@ -10,7 +10,7 @@ export default async function Page() {
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <HerpGridView config={{
-        title: 'Kết chuyển kho', description: 'Kết chuyển tồn kho kỳ — đúng StockCarryOverController gốc.',
+        title: 'Kết chuyển kho', description: 'Kết chuyển tồn kho kỳ — đúng bản gốc.',
         action: 'CarryOverDetail',
         searchFields: [{ name: 'jzsj', label: 'Thời điểm kết chuyển', placeholder: 'yyyy-MM-dd HH:mm:ss' }, { name: 'keyWork', label: 'Từ khóa' }],
         toolbarActions: [

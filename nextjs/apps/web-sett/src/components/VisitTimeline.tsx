@@ -337,11 +337,11 @@ export function VisitTimeline() {
                           </dd>
                         </div>
                         <div className="flex min-w-0 flex-wrap gap-1">
-                          <dt className="font-semibold text-slate-800">Phí khám (ghf):</dt>
+                          <dt className="font-semibold text-slate-800">Phí khám:</dt>
                           <dd className="min-w-0 break-words text-slate-600">{formatVND(entry.ghf)}</dd>
                         </div>
                         <div className="flex min-w-0 flex-wrap gap-1">
-                          <dt className="font-semibold text-slate-800">Phí chẩn đoán (zlf):</dt>
+                          <dt className="font-semibold text-slate-800">Phí chẩn đoán:</dt>
                           <dd className="min-w-0 break-words text-slate-600">{formatVND(entry.zlf)}</dd>
                         </div>
                         <div className="flex min-w-0 flex-wrap gap-1">

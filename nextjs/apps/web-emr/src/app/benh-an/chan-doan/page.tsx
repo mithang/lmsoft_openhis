@@ -11,7 +11,7 @@ export default async function ChanDoanPage({ searchParams }: { searchParams: Pro
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Chẩn đoán bệnh án</h1>
-      <p className="mt-1 text-sm text-slate-600">Chẩn đoán của bệnh nhân trong bệnh án (MedicalCenterDiaglist) — chỉ đọc; ghi/sửa chẩn đoán cần endpoint ghi gốc, chưa mở.</p>
+      <p className="mt-1 text-sm text-slate-600">Chẩn đoán của bệnh nhân trong bệnh án — chỉ đọc; ghi/sửa chẩn đoán cần API ghi gốc, chưa mở.</p>
       <DiagView initialZyh={zyh} />
     </Shell>
   );

@@ -38,7 +38,7 @@ export function PatientSearch() {
             <input
               value={filters.mzh}
               onChange={(e) => setFilters({ ...filters, mzh: e.target.value })}
-              placeholder="Số khám bệnh (mzh)"
+              placeholder="Số khám bệnh"
               className="min-h-[44px] rounded-md border border-slate-300 px-3 text-base outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-600"
             />
           </label>
@@ -47,7 +47,7 @@ export function PatientSearch() {
             <input
               value={filters.xm}
               onChange={(e) => setFilters({ ...filters, xm: e.target.value })}
-              placeholder="Họ tên bệnh nhân (xm)"
+              placeholder="Họ tên bệnh nhân"
               className="min-h-[44px] rounded-md border border-slate-300 px-3 text-base outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-600"
             />
           </label>
@@ -56,7 +56,7 @@ export function PatientSearch() {
             <input
               value={filters.ksrq}
               onChange={(e) => setFilters({ ...filters, ksrq: e.target.value })}
-              placeholder="Từ ngày (ksrq)"
+              placeholder="Từ ngày"
               className="min-h-[44px] rounded-md border border-slate-300 px-3 text-base outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-600"
             />
           </label>
@@ -65,7 +65,7 @@ export function PatientSearch() {
             <input
               value={filters.jsrq}
               onChange={(e) => setFilters({ ...filters, jsrq: e.target.value })}
-              placeholder="Đến ngày (jsrq)"
+              placeholder="Đến ngày"
               className="min-h-[44px] rounded-md border border-slate-300 px-3 text-base outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-600"
             />
           </label>

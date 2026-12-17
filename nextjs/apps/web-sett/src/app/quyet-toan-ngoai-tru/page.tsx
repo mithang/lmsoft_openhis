@@ -10,7 +10,7 @@ export default async function Page() {
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Quyết toán ngoại trú</h1>
-      <p className="mt-1 text-sm text-slate-600">Đối soát quyết toán ngoại trú thật từ mz_js theo ngày/từ khóa.</p>
+      <p className="mt-1 text-sm text-slate-600">Đối soát quyết toán ngoại trú thật từ dữ liệu gốc theo ngày/từ khóa.</p>
       <SettParityPanel sections={[
         { title: 'Danh sách quyết toán ngoại trú', action: 'OutpatCharge_GetpatientAccountList', autoLoad: true,
           fields: [{ name: 'kh', label: 'Từ khóa (tên/blh/jsnm)' }, { name: 'kssj', label: 'Từ ngày', type: 'date' }, { name: 'jssj', label: 'Đến ngày', type: 'date' }],

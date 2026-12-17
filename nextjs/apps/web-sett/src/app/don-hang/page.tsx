@@ -18,7 +18,7 @@ export default async function DonHangPage() {
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Tra cứu đơn hàng</h1>
-      <p className="mt-1 text-sm text-slate-600">Tra cứu đơn hàng thật từ Sett.API (OrderCenter/OrderQuery). Demo chưa có đơn hàng nào — không có đơn khớp là kết quả đúng.</p>
+      <p className="mt-1 text-sm text-slate-600">Cứu đơn hàng thật từ Sett.API. chưa có đơn hàng nào — không có đơn khớp là kết quả đúng.</p>
       <OrderSearch />
       {/* dot-158: danh sách đơn order_info thật qua parity (đọc) */}
       <SettParityPanel sections={[
@@ -32,8 +32,8 @@ export default async function DonHangPage() {
       <BlockedPanel
         kind="BLOCKED-NO-API"
         title="Thanh toán qua bộ xử lý Sett gốc chưa chuyển đổi"
-        endpoint="Sett.API 7002 — POST api/OrderCenter/OrderCreate, PayOrder, PayOutpOrder, PayInHosOrder, LockerApply"
-        unlock="Engine thanh toán gốc (OrderCreate/PayOrder/PayOutpOrder/PayInHosOrder/LockerApply) chưa port sang parity (SETT_ENGINE_NOT_PORTED) và ghi tiền thật cần quyết ghi riêng — vòng này không gọi live, không giả lập thanh toán."
+        endpoint="Sett.API 7002 — dữ liệu đơn hàng gốc"
+        unlock="Thanh toán gốc chưa chuyển đổi sang và ghi tiền thật cần quyết ghi riêng — vòng này không gọi live, không giả lập thanh toán."
       />
     </Shell>
   );

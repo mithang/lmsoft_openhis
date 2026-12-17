@@ -10,7 +10,7 @@ export default async function Page() {
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Báo cáo viện phí</h1>
-      <p className="mt-1 text-sm text-slate-600">Thống kê doanh thu thật từ mz_js (quyết toán hiệu lực). Mẫu in Report Server gốc chưa có — số liệu gốc, không phải mẫu in.</p>
+      <p className="mt-1 text-sm text-slate-600">Thống kê doanh thu thật từ dữ liệu gốc (quyết toán hiệu lực). Mẫu in Report Server gốc chưa có — số liệu gốc, không phải mẫu in.</p>
       <SettParityPanel sections={[
         { title: 'Doanh thu theo ngày', action: 'Report_GetRevenueByDay', autoLoad: true,
           fields: [{ name: 'kssj', label: 'Từ ngày', type: 'date' }, { name: 'jssj', label: 'Đến ngày', type: 'date' }],
@@ -30,10 +30,10 @@ export default async function Page() {
           fields: [{ name: 'keyword', label: 'Từ khóa báo cáo' }],
           columns: [{ key: 'ReportCode', label: 'Mã' }, { key: 'ReportName', label: 'Tên báo cáo' }, { key: 'SystemName', label: 'Hệ thống' }, { key: 'ReportType', label: 'Loại' }] },
         { title: 'Nhật ký in hóa đơn', action: 'Print_GetPrintData',
-          fields: [{ name: 'fph', label: 'Số hóa đơn (fph)' }],
+          fields: [{ name: 'fph', label: 'Số hóa đơn' }],
           columns: [{ key: 'dybh', label: 'Mã in' }, { key: 'jsnm', label: 'QT' }, { key: 'fph', label: 'Hóa đơn' }, { key: 'zje', label: 'Tổng tiền' }, { key: 'CreateTime', label: 'Thời gian' }] },
         { title: 'Mã vạch bệnh nhân', action: 'BarCode_GetBarCode',
-          fields: [{ name: 'mzh', label: 'Số khám (mzh) / zyh / blh' }],
+          fields: [{ name: 'mzh', label: 'Số khám zyh blh' }],
           columns: [{ key: 'code', label: 'Mã' }, { key: 'format', label: 'Chuẩn' }, { key: 'mzCount', label: 'Hồ sơ NT' }, { key: 'zyCount', label: 'Hồ sơ nội trú' }] },
       ]} />
     </Shell>

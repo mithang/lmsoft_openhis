@@ -41,10 +41,10 @@ export default async function PharmacyDrugStoragePage() {
         ] }],
         searchPlaceholder: 'Mã/tên thuốc',
         emptyTitle: 'Chưa có tồn kho ở kho đã chọn',
-        note: 'Tổng tồn theo kho (SelectStockTotal gốc).',
+        note: 'Tổng tồn theo kho (gốc).',
       }} />
       <StockActionPanel config={{ title: 'Tồn chi tiết theo lô', endpoint: '/api/PharmacyDrugStorage/SelectStockDetail',
-        note: 'Nhập mã thuốc để xem tồn từng lô/hạn dùng/vị trí kho của kho đã chọn (SelectStockDetail gốc).',
+        note: 'Nhập mã thuốc để xem tồn từng lô/hạn dùng/vị trí kho của kho đã chọn (gốc).',
         fields: [
           { name: 'ypCode', label: 'Mã thuốc (ypCode)', required: true },
           { name: 'yfbmCode', label: 'Kho / nhà thuốc (yfbmCode)', type: 'select', required: true, defaultValue: '00000019', options: [{ value: '00000018', label: 'Nhà thuốc Y học cổ truyền' }, { value: '00000019', label: 'Nhà thuốc Tây y' }, { value: '00000020', label: 'Kho thuốc Tây y' }, { value: '00000021', label: 'Kho thuốc Y học cổ truyền' }] },

@@ -186,7 +186,7 @@ export function TreeView({ initialZyh, docsOnly }: { initialZyh: string; docsOnl
               `${r.IsRoot === '1' ? '▸ ' : '— '}${cellText(r.Blmc)}`,
               cellText(r.Docname), cellText(r.Blrq), cellText(r.Blzt),
             ])} />
-          <p className="mt-3 text-sm text-slate-600">Đọc nội dung từng văn bản và soạn bệnh án cần API bọc domain gốc (MedicalRecordController) — chưa có endpoint, không hiển thị nội dung giả.</p>
+          <p className="mt-3 text-sm text-slate-600">Đọc nội dung từng văn bản và soạn bệnh án cần API bọc nghiệp vụ gốc — chưa có API, không hiển thị nội dung giả.</p>
         </>
       )}
     </>
@@ -201,7 +201,7 @@ export function HomeRecordView({ initialZyh }: { initialZyh: string }) {
   return (
     <>
       <ZyhForm zyh={zyh} setZyh={setZyh} onSubmit={() => setUrl(`/api/benh-an/trang-bia?zyh=${encodeURIComponent(zyh.trim())}`)} />
-      <State loading={loading} res={res} emptyText="Bệnh nhân này chưa có trang bìa bệnh án (BASY) trong hệ thống — dữ liệu gốc trả về rỗng, không hiển thị trang bìa giả. Soạn/ghi trang bìa cần endpoint ghi của MRHomePageController (chưa có)." />
+      <State loading={loading} res={res} emptyText="Bệnh nhân này chưa có trang bìa bệnh án (BASY) trong hệ thống — dữ liệu gốc trả về rỗng, không hiển thị trang bìa giả. Soạn/ghi trang bìa cần API ghi của bản gốc (chưa có)." />
       {data && (
         <dl className="mt-4 grid grid-cols-1 gap-2 rounded border border-slate-200 bg-white p-4 text-sm sm:grid-cols-2">
           {Object.entries(data).filter(([, v]) => v !== null && v !== '' && typeof v !== 'object').map(([k, v]) => (
@@ -235,7 +235,7 @@ export function TemplatesView() {
           <p className="mt-4 text-sm text-slate-600">{rows.length}{res?.total ? ` / ${res.total}` : ''} mẫu bệnh án (chỉ đọc — không sửa nội dung mẫu gốc)</p>
           <Table head={['Mã mẫu', 'Tên mẫu', 'Loại bệnh án', 'Đường dẫn mẫu gốc']}
             rows={rows.map((r) => [cellText(r.Mbbm), cellText(r.Mbmc), cellText(r.Bllxmc), cellText(r.Mblj)])} />
-          <p className="mt-3 text-sm text-slate-600">Soạn/sửa mẫu (MedRecordTemplateController + DCWriter) cần endpoint ghi và trình soạn thay thế DCSoft — chưa mở, không lưu mẫu giả.</p>
+          <p className="mt-3 text-sm text-slate-600">Soạn/sửa mẫu cần API ghi và trình soạn thay thế DCSoft — chưa mở, không lưu mẫu giả.</p>
         </>
       )}
     </>

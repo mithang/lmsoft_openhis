@@ -19,9 +19,9 @@ export async function GET(req: NextRequest) {
     {
       ok: false,
       kind: 'BLOCKED-NO-API',
-      error: 'Chưa có đường API — chờ thêm endpoint hoặc giữ ở bản .NET (BLOCKED-NO-API)',
-      detail: 'ClientsData/GetClientsDataJson đọc repository/domain service trực tiếp của Base HOSP .NET 5233 (từ điển + menu GetMenuListByTopOrg trên Base DB), không có endpoint API cho BFF.',
-      unlock: 'Dữ liệu nằm trong DB qua repository/domain service của Base HOSP .NET 5233, không có endpoint API cho BFF. Cần thêm endpoint (BaseAPI hoặc HOSP.API) hoặc giữ trang này ở bản .NET.',
+      error: 'Chưa có đường API — chờ thêm API hoặc giữ ở bản .NET',
+      detail: 'Đọc kho dữ liệu/dịch vụ nghiệp vụ trực tiếp của Base HOSP .NET 5233, không có API cho BFF.',
+      unlock: 'Dữ liệu nằm trong DB qua kho dữ liệu/dịch vụ nghiệp vụ của Base HOSP .NET 5233, không có API cho BFF. Cần thêm API (BaseAPI hoặc HOSP.API) hoặc giữ trang này ở bản .NET.',
     },
     { status: 503 },
   );

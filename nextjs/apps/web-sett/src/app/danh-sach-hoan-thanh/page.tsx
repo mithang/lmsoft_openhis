@@ -10,7 +10,7 @@ export default async function Page() {
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Danh sách điều trị hoàn thành</h1>
-      <p className="mt-1 text-sm text-slate-600">TherapeutistCompleteList gốc: việc điều trị đã hoàn thành + báo cáo giờ công kỹ thuật viên thật (TB_Sync_TreatmentServiceRecord).</p>
+      <p className="mt-1 text-sm text-slate-600">Việc điều trị đã hoàn thành + báo cáo giờ công kỹ thuật viên thật.</p>
       <SettParityPanel sections={[
         { title: 'Điều trị hoàn thành', action: 'TherapeutistCompleteList_GetGridJson', autoLoad: true,
           fields: [{ name: 'keyword', label: 'Từ khóa (tên/mã BN)' }],

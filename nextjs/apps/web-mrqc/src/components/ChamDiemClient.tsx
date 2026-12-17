@@ -161,7 +161,7 @@ export function ChamDiemClient({ initialZyh }: { initialZyh?: string }) {
             { key: 'score', header: 'Điểm trừ mỗi lỗi', render: (r: Row) => fmt(r.Score) },
             {
               key: 'qxs',
-              header: 'Số lỗi (qxs)',
+              header: 'Số lỗi',
               render: (r: Row) => (
                 <input
                   required

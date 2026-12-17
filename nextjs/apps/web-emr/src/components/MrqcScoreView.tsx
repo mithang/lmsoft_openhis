@@ -26,7 +26,7 @@ export function MrqcScoreView() {
           setApplied({ zyh: zyh.trim(), bllxId: bllxId.trim() });
         }}
       >
-        <Field label="Số nhập viện (zyh)" value={zyh} onChange={setZyh} />
+        <Field label="Số nhập viện" value={zyh} onChange={setZyh} />
         <Field label="Loại bệnh án (bllxId)" value={bllxId} onChange={setBllxId} />
         <button type="submit" className={btnCls} disabled={!zyh.trim() && !bllxId.trim()}>
           Xem điểm QC
@@ -36,7 +36,7 @@ export function MrqcScoreView() {
         loading={loading}
         res={res}
         hasData={rows.length > 0}
-        emptyText="Chưa có điểm QC nào cho điều kiện này (dữ liệu thật từ Manage GetMrqcScore)."
+        emptyText="Chưa có điểm QC nào cho điều kiện này."
       />
       <DataTable
         rows={rows}

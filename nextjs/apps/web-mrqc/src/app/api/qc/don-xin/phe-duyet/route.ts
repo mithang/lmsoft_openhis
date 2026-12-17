@@ -20,7 +20,7 @@ export async function POST(req: NextRequest) {
   }
   const parsed = BodySchema.safeParse(await req.json().catch(() => null));
   if (!parsed.success) {
-    return NextResponse.json({ ok: false, error: 'Thiếu danh sách đơn cần phê duyệt (shbhlist)' }, { status: 400 });
+    return NextResponse.json({ ok: false, error: 'Thiếu danh sách đơn cần phê duyệt' }, { status: 400 });
   }
   const organizeId = operator.topOrganizeId ?? DEMO_ORGANIZE_ID;
   const userCode = operator.userCode ?? operator.rygh ?? '';

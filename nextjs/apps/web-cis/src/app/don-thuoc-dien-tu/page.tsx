@@ -13,7 +13,7 @@ export default async function DonThuocDienTuPage() {
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Đơn thuốc điện tử</h1>
-      <p className="mt-1 text-sm text-slate-600">Đơn thuốc điện tử (cfForm, medicineForm, backForm): kê đơn, duyệt, thu hồi — danh sách đơn thật ở workspace bên dưới (dot-148).</p>
+      <p className="mt-1 text-sm text-slate-600">Đơn thuốc điện tử (cfForm, medicineForm, backForm): kê đơn, duyệt, thu hồi — danh sách đơn thật ở khu làm việc bên dưới.</p>
       <CisWorkspace slug="don-thuoc-dien-tu" />
     </Shell>
   );

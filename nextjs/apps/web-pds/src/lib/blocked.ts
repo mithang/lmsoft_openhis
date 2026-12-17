@@ -35,17 +35,17 @@ export interface BlockedIntegration {
   unlock: string;
 }
 
-const JWT_UNLOCK = 'Đã nối JWT dịch vụ His.NextJS qua AuthCenter (dot-160); nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.';
-const NOAPI_UNLOCK = 'Chạy lại PDS Web 5237 (quyết RAM/shed) hoặc thêm endpoint dược vào PDS.API 5337.';
+const JWT_UNLOCK = 'Đã nối JWT dịch vụ His.NextJS qua AuthCenter; nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.';
+const NOAPI_UNLOCK = 'Chạy lại PDS Web 5237 (quyết bộ nhớ/tắt tạm) hoặc thêm API dược vào PDS.API 5337.';
 
 export const BLOCKED_INTEGRATIONS: BlockedIntegration[] = [
-  { id: 'menu', name: 'Menu theo vai trò', endpoint: 'POST api/system/GetMenuList', kind: 'BLOCKED-JWT', unlock: JWT_UNLOCK },
-  { id: 'orgs', name: 'Tổ chức', endpoint: 'POST api/organize/OrgList', kind: 'BLOCKED-JWT', unlock: JWT_UNLOCK },
-  { id: 'departments', name: 'Khoa / Phòng', endpoint: 'POST api/organize/GetsysDepartList', kind: 'BLOCKED-JWT', unlock: JWT_UNLOCK },
-  { id: 'users', name: 'Người dùng', endpoint: 'POST api/sysuser/GetSysUserPage', kind: 'BLOCKED-JWT', unlock: JWT_UNLOCK },
-  { id: 'user-info', name: 'Thông tin người dùng (vai trò/khoa)', endpoint: 'POST api/login/GetUserInfo + BuildLoginStatusOpr', kind: 'BLOCKED-JWT', unlock: JWT_UNLOCK },
-  { id: 'pds-dispense-out', name: 'Ghi trạng thái phát thuốc ngoại trú (Updatefyzt)', endpoint: 'OutpatientPharmacy/Updatefyzt — đọc đã thật qua Sett.API dot-163; ghi chờ quyết token/F-API-01, backend trả FAIL OUTPATIENT_PHARMACY_WRITE_NOT_APPROVED', kind: 'BLOCKED-JWT', unlock: 'User quyết token/F-API-01 cho đường ghi Updatefyzt rồi mới mở ghi fybz.' },
-  { id: 'pds-system', name: 'Quản trị hệ thống (module/vai trò — danh bạ người dùng đã thật)', endpoint: 'Module/Role/RoleAuthorize/Staff/Organize chưa có endpoint parity; danh bạ người dùng thật ở /he-thong qua BaseAPI GetSysUserPage', kind: 'BLOCKED-NO-API', unlock: NOAPI_UNLOCK },
+  { id: 'menu', name: 'Menu theo vai trò', endpoint: 'Dữ liệu thật qua API', kind: 'BLOCKED-JWT', unlock: JWT_UNLOCK },
+  { id: 'orgs', name: 'Tổ chức', endpoint: 'Dữ liệu thật qua API', kind: 'BLOCKED-JWT', unlock: JWT_UNLOCK },
+  { id: 'departments', name: 'Khoa / Phòng', endpoint: 'Dữ liệu thật qua API', kind: 'BLOCKED-JWT', unlock: JWT_UNLOCK },
+  { id: 'users', name: 'Người dùng', endpoint: 'Dữ liệu thật qua API', kind: 'BLOCKED-JWT', unlock: JWT_UNLOCK },
+  { id: 'user-info', name: 'Thông tin người dùng (vai trò/khoa)', endpoint: 'Dữ liệu gốc của cổng tương ứng', kind: 'BLOCKED-JWT', unlock: JWT_UNLOCK },
+  { id: 'pds-dispense-out', name: 'Ghi trạng thái phát thuốc ngoại trú (Updatefyzt)', endpoint: 'Đọc đã thật qua Sett.API; ghi chờ quyết token/F-API-01, backend trả FAIL OUTPAT_PHARMACY_WR_NOT_APPROVED', kind: 'BLOCKED-JWT', unlock: 'User quyết token/F-API-01 cho đường ghi Updatefyzt rồi mới mở ghi fybz.' },
+  { id: 'pds-system', name: 'Quản trị hệ thống (module/vai trò — danh bạ người dùng đã thật)', endpoint: 'Chưa có API; danh bạ người dùng thật ở he-thong qua BaseAPI', kind: 'BLOCKED-NO-API', unlock: NOAPI_UNLOCK },
   { id: 'pds-testprint', name: 'Trang in thử (testPrint)', endpoint: 'PDS Web Views/testPrint/Index.cshtml — trang in thử của vendor, không phải nghiệp vụ', kind: 'HARD-BAN', unlock: 'Không mở: trang thử nghiệm in ấn, không có luồng nghiệp vụ.' },
 ];
 
@@ -53,11 +53,11 @@ export const BLOCKED_INTEGRATIONS: BlockedIntegration[] = [
 export function blockKindLabel(kind: BlockKind): string {
   switch (kind) {
     case 'BLOCKED-JWT':
-      return 'Chưa kết nối được — kiểm tra JWT dịch vụ/AuthCenter (BLOCKED-JWT)';
+      return 'Chưa kết nối được — kiểm tra JWT dịch vụ/AuthCenter';
     case 'BLOCKED-NO-API':
-      return 'Chưa có đường API — chờ chạy lại dịch vụ .NET hoặc thêm endpoint (BLOCKED-NO-API)';
+      return 'Chưa có đường API — chờ chạy lại dịch vụ .NET hoặc thêm API';
     case 'HARD-BAN':
-      return 'Không hỗ trợ trong phiên bản này (HARD-BAN)';
+      return 'Không hỗ trợ trong phiên bản này';
   }
 }
 
@@ -65,9 +65,9 @@ export function blockKindLabel(kind: BlockKind): string {
 export function blockKindExplainer(kind: BlockKind): string {
   switch (kind) {
     case 'BLOCKED-JWT':
-      return 'Dữ liệu này cần JWT của BaseAPI .NET hoặc token Sett.API. BFF không tự tạo token — JWT dịch vụ His.NextJS qua AuthCenter đã nối (dot-160); riêng token Sett.API còn chờ quyết F-API-01.';
+      return 'Dữ liệu này cần JWT của BaseAPI.NET hoặc token Sett.API. BFF không tự tạo token — JWT dịch vụ His.NextJS qua AuthCenter đã nối; riêng token Sett.API còn chờ quyết F-API-01.';
     case 'BLOCKED-NO-API':
-      return 'Dữ liệu này nằm trong DB nội bộ mà chỉ PDS Web .NET đọc trực tiếp được; hiện chưa có endpoint API nào cho portal mới gọi. BFF không ghi/đọc trực tiếp DB — và PDS hardcode [NewtouchHIS_Base] nên trên STG nó đọc demo DB, tuyệt đối không làm write test trên demo DB.';
+      return 'Dữ liệu này nằm trong DB nội bộ mà chỉ PDS Web .NET đọc trực tiếp được; hiện chưa có API nào cho portal mới gọi. BFF không ghi/đọc trực tiếp DB — và PDS ghi cứng [NewtouchHIS_Base] nên trên STG nó đọc demo DB, tuyệt đối không làm kiểm thử ghi trên demo DB.';
     case 'HARD-BAN':
       return 'Bản .NET gốc cũng không làm được mục này (trang thử nghiệm của vendor). Portal mới không giả vờ làm được.';
   }

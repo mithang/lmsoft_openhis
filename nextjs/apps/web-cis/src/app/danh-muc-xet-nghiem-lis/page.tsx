@@ -35,9 +35,9 @@ export default async function DanhMucXetNghiemLisPage() {
           testIdPrefix="danh-muc-xet-nghiem-lis"
           placeholder="Ví dụ: Hemoglobin, hoặc Chuc nang than"
           columns={[
-            { key: 'code', header: 'Mã hạng mục (code)' },
-            { key: 'name', header: 'Tên hạng mục (name)' },
-            { key: 'money', header: 'Giá LIS (money)', kind: 'money' },
+            { key: 'code', header: 'Mã hạng mục' },
+            { key: 'name', header: 'Tên hạng mục' },
+            { key: 'money', header: 'Giá LIS', kind: 'money' },
           ]}
         />
       </div>

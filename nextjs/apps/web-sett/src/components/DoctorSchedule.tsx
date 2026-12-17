@@ -168,7 +168,7 @@ export function DoctorSchedule() {
           <BlockedPanel
             kind="BLOCKED-NO-API"
             title="Chưa tải được lịch trực"
-            endpoint="Sett.API 7002 — POST api/OutpBook/BookingESB (Y009)"
+            endpoint="Sett.API 7002 — API gốc"
             unlock="Kiểm tra Sett.API 7002 đang chạy; khoảng ngày phải đúng định dạng yyyy-MM-dd."
           >
             <p className="mt-2 text-sm text-slate-600">{error}</p>

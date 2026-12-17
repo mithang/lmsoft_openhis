@@ -17,12 +17,12 @@ export const dynamic = 'force-dynamic';
  * thật /cau-hinh /nhat-ky /vai-tro (BFF /api/he-thong).
  */
 const SECTIONS: { name: string; orig: string; desc: string; status: string; href?: string }[] = [
-  { name: 'Cấu hình hệ thống', orig: 'SysConfig', desc: 'Cấu hình hệ thống (Name/Code/Value) thật qua Herp.API SysConfigList/SysConfigSubmit — đọc + sửa Value.', status: 'DỮ LIỆU THẬT', href: '/cau-hinh' },
-  { name: 'Nhật ký hệ thống', orig: 'SysLog', desc: 'Nhật ký thao tác hệ thống thật qua Herp.API GetSysLogGridJson (Sys_Log HerpDb).', status: 'DỮ LIỆU THẬT', href: '/nhat-ky' },
-  { name: 'Quản lý menu', orig: 'SysModule', desc: 'Menu theo vai trò thật qua BaseAPI GetMenuList (JWT dịch vụ His.NextJS, dot-160) — trạng thái kết nối ở trang chủ.', status: 'DỮ LIỆU THẬT', href: '/' },
-  { name: 'Quản lý vai trò', orig: 'SysRole', desc: 'Vai trò hệ thống thật (chỉ đọc) qua Herp.API GetSysRoleGridJson; gán quyền ở cổng SSO.', status: 'DỮ LIỆU THẬT', href: '/vai-tro' },
+  { name: 'Cấu hình hệ thống', orig: 'SysConfig', desc: 'Cấu hình hệ thống thật qua Herp.API — đọc + sửa.', status: 'DỮ LIỆU THẬT', href: '/cau-hinh' },
+  { name: 'Nhật ký hệ thống', orig: 'SysLog', desc: 'Nhật ký thao tác hệ thống thật qua Herp.API.', status: 'DỮ LIỆU THẬT', href: '/nhat-ky' },
+  { name: 'Quản lý menu', orig: 'SysModule', desc: 'Menu theo vai trò thật qua BaseAPI (JWT dịch vụ His.NextJS,) — trạng thái kết nối ở trang chủ.', status: 'DỮ LIỆU THẬT', href: '/' },
+  { name: 'Quản lý vai trò', orig: 'SysRole', desc: 'Trò hệ thống thật (chỉ đọc) qua Herp.API; gán quyền ở cổng SSO.', status: 'DỮ LIỆU THẬT', href: '/vai-tro' },
   { name: 'Quản lý nhân viên', orig: 'SysStaff', desc: 'Nhân viên gắn tài khoản thật trong danh bạ người dùng; khoa/phòng thật ở trang Khoa / phòng.', status: 'DỮ LIỆU THẬT (một phần)', href: '/nguoi-dung' },
-  { name: 'Quản lý người dùng', orig: 'SysUser', desc: 'Danh bạ người dùng thật qua BaseAPI GetSysUserPage (dot-111 #120).', status: 'DỮ LIỆU THẬT', href: '/nguoi-dung' },
+  { name: 'Quản lý người dùng', orig: 'SysUser', desc: 'Bạ người dùng thật qua BaseAPI.', status: 'DỮ LIỆU THẬT', href: '/nguoi-dung' },
 ];
 
 export default async function HeThongPage() {

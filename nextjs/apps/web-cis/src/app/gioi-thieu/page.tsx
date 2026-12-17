@@ -22,7 +22,7 @@ export default async function AboutPage() {
         <h2 className="text-lg font-semibold text-slate-900">Luồng nghiệp vụ chính</h2>
         <ol className="mt-2 list-decimal space-y-1 pl-5 text-sm text-slate-700">
           <li>Đăng ký khám / đặt lịch hẹn theo khoa, ngày hẹn và bác sĩ.</li>
-          <li>Khám bệnh (encounter): chẩn đoán, chỉ định xét nghiệm/CĐHA, phẫu thuật, vật lý trị liệu.</li>
+          <li>Khám bệnh: chẩn đoán, chỉ định xét nghiệm/CĐHA, phẫu thuật, vật lý trị liệu.</li>
           <li>Kê đơn thuốc (kiểm tra dị ứng/liều), đơn thuốc điện tử.</li>
           <li>Truyền dịch / tiêm, thực hiện và duyệt y lệnh nội trú.</li>
           <li>Nhập viện, xếp giường, sinh hiệu, chuẩn bị và trả thuốc nội trú.</li>

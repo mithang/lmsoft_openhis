@@ -10,7 +10,7 @@ export default async function Page() {
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Bệnh án ngoại trú</h1>
-      <p className="mt-1 text-sm text-slate-600">Outpatient gốc: danh sách lượt ngoại trú, thông tin bệnh nhân và cây văn bản theo mã khám (mzh).</p>
+      <p className="mt-1 text-sm text-slate-600">Gốc: danh sách lượt ngoại trú, thông tin bệnh nhân và cây văn bản theo mã khám.</p>
       <OutpatientView />
     </Shell>
   );

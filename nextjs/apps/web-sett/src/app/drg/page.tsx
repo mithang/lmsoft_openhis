@@ -16,7 +16,7 @@ export default async function Page() {
           fields: [{ name: 'keyword', label: 'Từ khóa (zyh/tên)' }],
           columns: [{ key: 'zyh', label: 'Số nội trú' }, { key: 'brxm', label: 'Họ tên' }, { key: 'ksmc', label: 'Khoa' }, { key: 'ysmc', label: 'Bác sĩ' }, { key: 'jsqd_scrq', label: 'Ngày upload' }] },
         { title: 'Tải lên DRG (gốc chưa triển khai)', action: 'DRG_Upload',
-          fields: [{ name: 'zyh', label: 'Số nội trú (zyh)' }],
+          fields: [{ name: 'zyh', label: 'Số nội trú' }],
           columns: [{ key: 'zyh', label: 'Số nội trú' }], submitLabel: 'Tải lên DRG' },
       ]} />
     </Shell>

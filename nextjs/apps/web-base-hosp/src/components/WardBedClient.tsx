@@ -199,7 +199,7 @@ export function WardBedClient() {
                 Giường đang có BN: <strong>{count}</strong>
               </p>
               <p className="mt-1 text-sm text-slate-600">
-                Tổng số giường: <strong>chưa có dữ liệu (không có endpoint đọc)</strong>
+                Tổng số giường: <strong>Chưa có dữ liệu (không có API đọc)</strong>
               </p>
             </div>
           ))
@@ -238,7 +238,7 @@ export function WardBedClient() {
         <div className="mt-4">
           <h2 className="text-lg font-semibold text-slate-900">Giường đang có bệnh nhân — {selectedAreaName}</h2>
           <p className="mt-1 text-sm text-slate-600">
-            Chỉ hiện giường đang có bệnh nhân (đếm từ Sett.API <code>InHosPatientQuery</code>). Các trạng thái
+            Chỉ hiện giường đang có bệnh nhân (đếm từ Sett.API API gốc). Các trạng thái
             khác chưa có dữ liệu — xem chú thích trạng thái bên dưới, không tạo ô giường trống giả.
           </p>
           {bedCells.length === 0 ? (
@@ -285,11 +285,11 @@ export function WardBedClient() {
               </h3>
               <dl className="mt-2 grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
                 <div>
-                  <dt className="text-slate-600">Số nội trú (zyh)</dt>
+                  <dt className="text-slate-600">Số nội trú</dt>
                   <dd className="font-mono font-medium text-slate-900">{selectedPatient.zyh ?? '—'}</dd>
                 </div>
                 <div>
-                  <dt className="text-slate-600">Số thẻ (kh)</dt>
+                  <dt className="text-slate-600">Số thẻ</dt>
                   <dd className="font-mono font-medium text-slate-900">{selectedPatient.kh ?? '—'}</dd>
                 </div>
                 <div>
@@ -321,12 +321,12 @@ export function WardBedClient() {
                   <dd className="font-medium text-slate-900">{selectedPatient.nl ?? '—'}</dd>
                 </div>
                 <div>
-                  <dt className="text-slate-600">Giới tính (xb)</dt>
+                  <dt className="text-slate-600">Giới tính</dt>
                   <dd className="font-medium text-slate-900">{selectedPatient.xb ?? '—'}</dd>
                 </div>
               </dl>
               <p className="mt-3 text-xs text-slate-600">
-                Nguồn: Sett.API <code>InHosPatientQuery</code>. Tên bệnh nhân giữ nguyên giá trị gốc chưa dịch.
+                Nguồn: Sett.API API gốc. Tên bệnh nhân giữ nguyên giá trị gốc chưa dịch.
                 Trang tóm tắt đầy đủ (#7) nằm ở portal Sett — portal này chỉ hiện tóm tắt inline từ dữ liệu đã có.
               </p>
             </div>
@@ -345,11 +345,11 @@ export function WardBedClient() {
             </ul>
             <p className="mt-3 text-sm text-slate-700">
               <strong>Tổng số giường / giường trống theo khu:</strong> chưa có dữ liệu — không có endpoint đọc
-              bảng giường (<code>xt_cw</code>). Không tính % chiếm giường (không có mẫu số).
+              bảng giường (API gốc). Không tính % chiếm giường (không có mẫu số).
             </p>
             <p className="mt-2 text-sm text-slate-700">
               <strong>Lưu ý dữ liệu demo:</strong> Sett.API ghi 1 bệnh nhân ở giường 01 / khu “Khu 1 Khoa Noi”
-              nhưng cờ chiếm giường <code>xt_cw.sfzy=1</code> = 0 ở mọi khu; bệnh nhân này đã có ngày xuất viện
+              nhưng cờ chiếm giường <code>sfzy=1</code> = 0 ở mọi khu; bệnh nhân này đã có ngày xuất viện
               (<code>cyrq</code> 2024-10-24) và <code>zybz</code> = 3 (ý nghĩa chưa xác minh). Dữ liệu chiếm
               giường trên demo không nhất quán giữa Sett.API và cờ chiếm giường — trang này hiện đúng dữ liệu
               Sett.API trả về, không suy diễn trạng thái.
@@ -370,7 +370,7 @@ export function WardBedClient() {
       <h2 className="mt-8 text-lg font-semibold text-slate-900">Khu theo khoa</h2>
       <p className="mt-1 text-sm text-slate-600">
         Quan hệ khoa — khu bệnh ({relations.length} dòng, BaseAPI{' '}
-        <code>GetsysWardDeptRelation</code>). Endpoint chỉ nhận OrganizeId nên bảng liệt kê toàn bộ quan hệ của
+        API gốc). API gốc chỉ nhận mã tổ chức nên bảng liệt kê toàn bộ quan hệ của
         tổ chức hiện tại — không lọc được theo khoa (lệch vendor đã xác nhận bằng code).
       </p>
       {relations.length === 0 ? (
@@ -407,7 +407,7 @@ export function WardBedClient() {
         <h3 className="text-sm font-semibold text-amber-900">Chuyển / đặt / khóa giường — chưa mở</h3>
         <p className="mt-1 text-sm text-amber-800">
           Chuyển giường, đặt giường và khóa / bảo trì giường là thao tác <strong>ghi</strong> — cần quyết mở khóa
-          ghi riêng (#1) và endpoint ghi HOSP.API <code>POST api/Ward/UpdateBedOccupy</code>. Trang này vòng 1 chỉ
+          ghi riêng (#1) và endpoint ghi HOSP.API <code>Dữ liệu thật qua API</code>. Trang này vòng 1 chỉ
           đọc, không có nút thực hiện các thao tác trên.
         </p>
       </div>

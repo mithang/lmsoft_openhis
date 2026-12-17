@@ -11,7 +11,7 @@ export default async function Page() {
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Kiểm kê kho</h1>
-      <p className="mt-1 text-sm text-slate-600">Đợt kiểm kê, tồn kiểm kê và thao tác bắt đầu/lưu/kết thúc/hủy thật từ PharmacyDrugStorage gốc.</p>
+      <p className="mt-1 text-sm text-slate-600">Đợt kiểm kê, tồn kiểm kê và thao tác bắt đầu/lưu/kết thúc/hủy thật từ dữ liệu gốc.</p>
 
       <ParityPanel config={{ 
         listEndpoint: '/api/PharmacyDrugStorage/SelectInventoryInfoList', paged: true,
@@ -27,7 +27,7 @@ export default async function Page() {
           { value: '00000021', label: 'Kho thuốc Y học cổ truyền' },
         ] }],
         emptyTitle: 'Chưa có dữ liệu kiểm kê',
-        note: 'Chọn kho rồi tìm; pdId/pdsj lọc qua endpoint SelectInventoryInfoList gốc khi có đợt kiểm kê.',
+        note: 'Chọn kho rồi tìm; pdId/pdsj lọc qua API bản gốc khi có đợt kiểm kê.',
       }} />
       <StockActionPanel config={{ title: 'Bắt đầu kiểm kê', endpoint: '/api/PharmacyDrugStorage/StartInventory',
         confirmText: 'Bắt đầu đợt kiểm kê mới cho kho đã chọn?',
@@ -36,13 +36,13 @@ export default async function Page() {
         confirmText: 'Lưu số lượng kiểm kê thực tế?',
         fields: [
           { name: 'pdId', label: 'Mã đợt kiểm kê (pdId)', required: true },
-          { name: 'resultObjArr', label: 'Kết quả kiểm kê (resultObjArr JSON mảng)', type: 'json', required: true, placeholder: '[{"ypCode":"...","pdsl":0}]' },
+          { name: 'resultObjArr', label: 'Kết quả kiểm kê (JSON mảng)', type: 'json', required: true, placeholder: '[{"ypCode":"...","pdsl":0}]' },
         ] }} />
       <StockActionPanel config={{ title: 'Kết thúc kiểm kê', endpoint: '/api/PharmacyDrugStorage/EndInventory',
         confirmText: 'Kết thúc kiểm kê và xử lý chênh lệch tồn?',
         fields: [ { name: 'yfbmCode', label: 'Kho hiện tại (yfbmCode)', type: 'select', required: true, defaultValue: '00000020', options: [{ value: '00000018', label: 'Nhà thuốc Y học cổ truyền' }, { value: '00000019', label: 'Nhà thuốc Tây y' }, { value: '00000020', label: 'Kho thuốc Tây y' }, { value: '00000021', label: 'Kho thuốc Y học cổ truyền' }] },
           { name: 'pdId', label: 'Mã đợt kiểm kê (pdId)', required: true },
-          { name: 'autoCarryDown', label: 'Tự kết chuyển (autoCarryDown: 1/0)', type: 'checkbox', defaultValue: '1' },
+          { name: 'autoCarryDown', label: 'Tự kết chuyển', type: 'checkbox', defaultValue: '1' },
         ] }} />
       <StockActionPanel config={{ title: 'Hủy kiểm kê', endpoint: '/api/PharmacyDrugStorage/CancelInventory',
         confirmText: 'Hủy đợt kiểm kê này?',

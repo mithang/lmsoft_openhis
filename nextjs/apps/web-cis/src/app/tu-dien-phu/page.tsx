@@ -13,7 +13,7 @@ export default async function TuDienPhuPage() {
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Từ điển phụ / Bộ phận cơ thể</h1>
-      <p className="mt-1 text-sm text-slate-600">Từ điển phụ (AuxiliaryDictionary), liên kết cách dùng (UsageLinkage), bộ phận cơ thể (BodyParts), ghi chú bác sĩ (DoctorRemark).</p>
+      <p className="mt-1 text-sm text-slate-600">Từ điển phụ, liên kết cách dùng, bộ phận cơ thể, ghi chú bác sĩ.</p>
       <CisWorkspace slug="tu-dien-phu" />
     </Shell>
   );

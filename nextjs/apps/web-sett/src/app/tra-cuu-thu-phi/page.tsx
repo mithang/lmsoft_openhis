@@ -38,7 +38,7 @@ export default async function Page({
           fields: [{ name: 'keyword', label: 'Từ khóa (tên/mzh/blh)' }],
           columns: [{ key: 'mzh', label: 'Mã khám' }, { key: 'xm', label: 'Họ tên' }, { key: 'ks', label: 'Khoa' }, { key: 'ghzt', label: 'Trạng thái ĐK' }, { key: 'jsnm', label: 'Quyết toán' }, { key: 'zje', label: 'Tổng tiền' }, { key: 'fph', label: 'Hóa đơn' }] },
         { title: 'Chi tiết quyết toán theo jsnm', action: 'BusinessManage_GetRecordsByJsnm',
-          fields: [{ name: 'jsnm', label: 'Mã quyết toán (jsnm)' }],
+          fields: [{ name: 'jsnm', label: 'Mã quyết toán' }],
           columns: [{ key: 'jsmxnm', label: 'Dòng' }, { key: 'sl', label: 'SL' }, { key: 'jyje', label: 'Số tiền' }] },
               // dot-158 phần 5: OutpatientChargeQuery/QueryForSettle/Settlement đọc
         { title: 'Quyết toán ngoại trú', action: 'OutpatientChargeQuery_LoadMzjsRecords', autoLoad: true,

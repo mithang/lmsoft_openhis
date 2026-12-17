@@ -10,7 +10,7 @@ export default async function Page() {
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <HerpGridView config={{
-        title: 'Đơn vị tính', description: 'Đơn vị tính vật tư — đúng ProductUnitController gốc.',
+        title: 'Đơn vị tính', description: 'Đơn vị tính vật tư — đúng bản gốc.',
         action: 'UnitList', searchFields: [{ name: 'keyWord', label: 'Từ khóa' }],
         columns: [{ key: 'name', label: 'Tên đơn vị' }, { key: 'remark', label: 'Ghi chú' }, { key: 'zt', label: 'Trạng thái' }],
         submitAction: 'UnitSubmit',

@@ -10,7 +10,7 @@ export default async function Page() {
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Tra cứu quyết toán</h1>
-      <p className="mt-1 text-sm text-slate-600">Tra quyết toán ngoại trú mz_js thật theo hóa đơn/bệnh án/jsnm.</p>
+      <p className="mt-1 text-sm text-slate-600">Quyết toán ngoại trú thật theo hóa đơn/bệnh án/jsnm.</p>
       <SettParityPanel sections={[
         { title: 'Tra cứu quyết toán', action: 'Refund_btnQueryFph', autoLoad: true,
           fields: [{ name: 'kh', label: 'Hóa đơn / bệnh án / jsnm / họ tên' }],

@@ -23,7 +23,7 @@ export async function GET(req: NextRequest) {
     VisitNo: (sp.get('visitNo') ?? '').trim() || undefined,
   };
   if (!params.OrderNo && !params.CardNo && !params.VisitNo) {
-    return NextResponse.json({ ok: false, error: 'Cần số đơn hàng (OrderNo), số thẻ (CardNo) hoặc số khám bệnh (VisitNo)' }, { status: 400 });
+    return NextResponse.json({ ok: false, error: 'Cần số đơn hàng, số thẻ hoặc số khám bệnh' }, { status: 400 });
   }
   try {
     const data = await getOrderQuery(operator.topOrganizeId ?? '', params);

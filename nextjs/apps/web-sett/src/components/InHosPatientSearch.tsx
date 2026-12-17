@@ -79,7 +79,7 @@ export function InHosPatientSearch() {
       </form>
       {error ? (
         <div data-testid="inhos-search-result" className="mt-4">
-          <BlockedPanel kind="BLOCKED-NO-API" title="Chưa tải được dữ liệu" endpoint="Sett.API 7002 — POST api/PatientAnon/InHosPatientQuery" unlock="Kiểm tra Sett.API 7002 đang chạy.">
+          <BlockedPanel kind="BLOCKED-NO-API" title="Chưa tải được dữ liệu" endpoint="Sett.API 7002 — API gốc" unlock="Kiểm tra Sett.API 7002 đang chạy.">
             <p className="mt-2 text-sm text-slate-600">{error}</p>
           </BlockedPanel>
         </div>
@@ -90,13 +90,13 @@ export function InHosPatientSearch() {
             <AppTable
               caption="Danh sách bệnh nhân nội trú"
               columns={[
-                { key: 'zyh', header: 'Số nội trú (zyh)', render: (r) => r.zyh ?? '—' },
-                { key: 'xm', header: 'Họ tên (xm)', render: (r) => r.xm ?? '—' },
-                { key: 'kh', header: 'Số thẻ (kh)', render: (r) => r.kh ?? '—' },
-                { key: 'bqmc', header: 'Khu (bqmc)', render: (r) => r.bqmc ?? '—' },
-                { key: 'cw', header: 'Giường (cw)', render: (r) => r.cw ?? '—' },
-                { key: 'ryrq', header: 'Ngày vào viện (ryrq)', render: (r) => formatDateTimeVi(r.ryrq) },
-                { key: 'zyts', header: 'Số ngày nằm viện (zyts)', render: (r) => (r.zyts ?? '—').toString() },
+                { key: 'zyh', header: 'Số nội trú', render: (r) => r.zyh ?? '—' },
+                { key: 'xm', header: 'Họ tên', render: (r) => r.xm ?? '—' },
+                { key: 'kh', header: 'Số thẻ', render: (r) => r.kh ?? '—' },
+                { key: 'bqmc', header: 'Khu', render: (r) => r.bqmc ?? '—' },
+                { key: 'cw', header: 'Giường', render: (r) => r.cw ?? '—' },
+                { key: 'ryrq', header: 'Ngày vào viện', render: (r) => formatDateTimeVi(r.ryrq) },
+                { key: 'zyts', header: 'Số ngày nằm viện', render: (r) => (r.zyts ?? '—').toString() },
               ]}
               rows={rows}
               emptyTitle="Không có bệnh nhân nội trú khớp điều kiện"

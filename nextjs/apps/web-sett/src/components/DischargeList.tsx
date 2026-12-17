@@ -126,7 +126,7 @@ export function DischargeList() {
             <thead className="bg-slate-50 text-slate-700">
               <tr>
                 <th className="px-4 py-3 font-semibold">Họ tên</th>
-                <th className="px-4 py-3 font-semibold">Số nội trú (zyh)</th>
+                <th className="px-4 py-3 font-semibold">Số nội trú</th>
                 <th className="px-4 py-3 font-semibold">Ngày nhập viện</th>
                 <th className="px-4 py-3 font-semibold">Ngày ra viện</th>
                 <th className="px-4 py-3 font-semibold">Số ngày nằm</th>

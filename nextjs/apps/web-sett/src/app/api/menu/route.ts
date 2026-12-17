@@ -28,9 +28,9 @@ export async function GET(req: NextRequest) {
       {
         ok: false,
         kind: 'BLOCKED-JWT',
-        error: 'Chưa kết nối được — kiểm tra JWT dịch vụ/AuthCenter (BLOCKED-JWT)',
+        error: 'Chưa kết nối được — kiểm tra JWT dịch vụ/AuthCenter',
         detail,
-        unlock: 'Đã nối JWT dịch vụ His.NextJS qua AuthCenter (dot-160); nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.',
+        unlock: 'Đã nối JWT dịch vụ His.NextJS qua AuthCenter; nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.',
       },
       { status: 503 },
     );

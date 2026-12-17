@@ -17,8 +17,8 @@ export default async function TuVungBacSiPage() {
       <BlockedPanel
         kind="BLOCKED-NO-API"
         title="Hệ gốc không có dữ liệu từ vựng bác sĩ"
-        endpoint="WordsController gốc rỗng — chỉ kế thừa Index/Form từ OrgControllerBase, không action, không domain service, không bảng từ vựng (dot-161 đối chiếu code gốc)."
-        unlock="Không phải chờ API: muốn có tính năng này phải xây mới (bảng + domain + UI) theo quyết nghiệp vụ riêng; portal không bịa cụm từ mẫu."
+        endpoint="Gốc rỗng — chỉ kế thừa từ dữ liệu gốc, không thao tác, không dịch vụ nghiệp vụ, không bảng từ vựng."
+        unlock="Không phải chờ API: muốn có tính năng này phải xây mới (bảng + nghiệp vụ + UI) theo quyết nghiệp vụ riêng; portal không bịa cụm từ mẫu."
       />
     </Shell>
   );

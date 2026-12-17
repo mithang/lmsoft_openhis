@@ -12,7 +12,7 @@ export default async function Page() {
       <HerpGridView
         config={{
           title: 'Khoa / phòng',
-          description: 'Khoa/phòng dùng trong cấp phát vật tư — đúng DepartmentController.DepartmentQuery gốc.',
+          description: 'Phòng dùng trong cấp phát vật tư — đúng bản gốc.',
           action: 'DepartmentQuery',
           paged: false,
           searchFields: [{ name: 'keyword', label: 'Từ khóa khoa/phòng' }],

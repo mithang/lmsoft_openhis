@@ -10,7 +10,7 @@ export default async function Page() {
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Quy tắc bệnh án</h1>
-      <p className="mt-1 text-sm text-slate-600">MedicalRules gốc: cây loại văn bản, danh sách quy tắc, thêm/sửa/xóa (SubmitRule/DeleteRule).</p>
+      <p className="mt-1 text-sm text-slate-600">Cây loại văn bản, danh sách quy tắc, thêm/sửa/xóa.</p>
       <RulesView />
     </Shell>
   );

@@ -28,7 +28,7 @@ export default async function DangKyKhamPage() {
       <BlockedPanel
         kind="BLOCKED-NO-API"
         title="Đăng ký khám trực tiếp chưa mở — đặt hẹn đã nối"
-        endpoint="Đăng ký khám trực tiếp / BookingESB chờ quyết ghi #1/#138; lưu/hủy đặt hẹn SaveYy/CancelYy đã ghi thật qua form bên dưới (dot-149)."
+        endpoint="Đăng ký khám trực tiếp BookingESB chờ quyết ghi #1/; lưu/hủy đặt hẹn đã ghi thật qua form bên dưới."
         unlock="User/BA duyệt mở luồng ghi #1/#138 cho đăng ký trực tiếp. Danh sách chờ khám toàn viện chờ duyệt methodcode Y027 (#104)."
       />
       <CisWriteForm slug="dang-ky-kham" />

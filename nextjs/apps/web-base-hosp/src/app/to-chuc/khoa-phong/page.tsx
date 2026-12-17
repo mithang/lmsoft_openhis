@@ -20,7 +20,7 @@ export default async function Page() {
       <p className="mt-1 text-sm text-slate-600">
         Danh sách 17 khoa/phòng của tổ chức hiện tại (BFF đã lọc theo tổ chức của phiên đăng nhập —
         endpoint gốc trả 18 dòng gồm 1 khoa của tổ chức khác). Dữ liệu thật qua BaseAPI{' '}
-        <code>POST api/organize/GetsysDepartList</code>. 
+        <code>Dữ liệu thật qua API</code>. 
         Tên khoa demo còn tiếng Trung ở vài dòng — hiển thị thô, không tự dịch.
       </p>
       <div className="mt-4">
@@ -41,7 +41,7 @@ export default async function Page() {
           source="BaseAPI POST api/organize/GetsysDepartList qua BFF GET /api/danh-muc/khoa (BFF lọc theo OrganizeId của phiên)."
         />
       </div>
-      <BaseCrudClient config={{ title: "Quản trị khoa/phòng", description: "Đọc/ghi thật qua BaseController (Department) trên HOSP.API, đúng action gốc .NET Base. Phần đọc phía trên giữ nguyên.", listAction: 'Department_GetTreeGridJson', idField: 'Id', fields: [{ name: 'Name', label: 'Tên khoa/phòng' , required: true}, { name: 'Code', label: 'Mã khoa' , required: true}, { name: 'py', label: 'Mã vần' , required: true}, { name: 'ParentId', label: 'Khoa cha (Id)' }, { name: 'px', label: 'Thứ tự', type: 'number', step: '1' }, { name: 'mzzybz', label: 'Cờ ngoại trú/nội trú', type: 'select', required: true, options: [{ value: '', label: '==Vui lòng chọn==' }, { value: '0', label: 'Chung' }, { value: '1', label: 'Ngoại trú' }, { value: '2', label: 'Nội trú' }] }, { name: 'zt', label: 'Trạng thái' }], formAction: 'Department_GetFormJson', submitAction: 'Department_SubmitForm', rowActions: [{ label: 'Cập nhật trạng thái tải BHYT', action: 'Department_UpdateYbUpload', params: { id: 'Id' }, promptField: { name: 'uploadYB', label: 'Đã tải lên BHYT (1 = đã tải, 0 = chưa)' } }] }} />
+      <BaseCrudClient config={{ title: "Quản trị khoa/phòng", description: "Đọc/ghi thật qua API gốc trên HOSP.API, đúng thao tác gốc .NET Base. Phần đọc phía trên giữ nguyên.", listAction: 'Department_GetTreeGridJson', idField: 'Id', fields: [{ name: 'Name', label: 'Tên khoa/phòng' , required: true}, { name: 'Code', label: 'Mã khoa' , required: true}, { name: 'py', label: 'Mã vần' , required: true}, { name: 'ParentId', label: 'Khoa cha (Id)' }, { name: 'px', label: 'Thứ tự', type: 'number', step: '1' }, { name: 'mzzybz', label: 'Cờ ngoại trú/nội trú', type: 'select', required: true, options: [{ value: '', label: '==Vui lòng chọn==' }, { value: '0', label: 'Chung' }, { value: '1', label: 'Ngoại trú' }, { value: '2', label: 'Nội trú' }] }, { name: 'zt', label: 'Trạng thái' }], formAction: 'Department_GetFormJson', submitAction: 'Department_SubmitForm', rowActions: [{ label: 'Cập nhật trạng thái tải BHYT', action: 'Department_UpdateYbUpload', params: { id: 'Id' }, promptField: { name: 'uploadYB', label: 'Đã tải lên BHYT (1 = đã tải, 0 = chưa)' } }] }} />
     </Shell>
   );
 }

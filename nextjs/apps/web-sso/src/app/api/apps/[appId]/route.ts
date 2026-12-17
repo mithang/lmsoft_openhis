@@ -19,7 +19,7 @@ export async function GET(req: NextRequest, ctx: { params: Promise<{ appId: stri
   const { appId } = await ctx.params;
   const cleanId = decodeURIComponent(appId ?? '').trim();
   if (!cleanId) {
-    return NextResponse.json({ ok: false, error: 'Thiếu AppId cần xem chi tiết' }, { status: 400 });
+    return NextResponse.json({ ok: false, error: 'Thiếu ứng dụng cần xem chi tiết' }, { status: 400 });
   }
   try {
     const app = await getAppDetail(cleanId, operator);

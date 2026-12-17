@@ -11,7 +11,7 @@ export default async function ThongTinPage({ searchParams }: { searchParams: Pro
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Thông tin bệnh nhân</h1>
-      <p className="mt-1 text-sm text-slate-600">PatInfoController — thông tin hành chính/điều trị của một lượt nội trú theo số nhập viện, dữ liệu thật MedicalCenterPatInfo.</p>
+      <p className="mt-1 text-sm text-slate-600">Thông tin hành chính/điều trị của một lượt nội trú theo số nhập viện, dữ liệu thật.</p>
       <PatientDetailView initialZyh={zyh} />
     </Shell>
   );

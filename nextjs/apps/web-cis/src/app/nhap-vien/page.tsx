@@ -14,7 +14,7 @@ export default async function NhapVienPage() {
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Nhập viện / Vào khu</h1>
-      <p className="mt-1 text-sm text-slate-600">Nhập viện (EntryArea, ChangeBed, GetBedList): xếp giường, chuyển khu, hủy nhập viện. Danh sách bệnh nhân chờ nhập viện (GetPatList) qua Sett.API nên phần đó chặn JWT.</p>
+      <p className="mt-1 text-sm text-slate-600">Nhập viện: xếp giường, chuyển khu, hủy nhập viện. sách bệnh nhân chờ nhập viện qua Sett.API nên phần đó chặn JWT.</p>
       <CisWorkspace slug="nhap-vien" />
       <CisWriteForm slug="nhap-vien" />
     </Shell>

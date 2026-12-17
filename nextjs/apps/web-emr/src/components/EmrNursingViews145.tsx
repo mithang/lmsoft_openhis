@@ -70,7 +70,7 @@ export function NursingView({
             <option value="2">Phiếu sau mổ (SS)</option>
           </select>
         </label>
-        <Field label="Số nhập viện (zyh)" value={zyh} onChange={setZyh} />
+        <Field label="Số nhập viện" value={zyh} onChange={setZyh} />
         <Field label="Từ ngày" type="date" value={kssj} onChange={setKssj} />
         <Field label="Đến ngày" type="date" value={jsrq} onChange={setJsrq} />
         <Field label="Mã khoa/phòng bệnh" value={wardCode} onChange={setWardCode} />
@@ -114,7 +114,7 @@ export function NursingView({
           fields={editing.keyValue ? undefined : sampleFields} requiredFields={['zyh','xm','rq','sj']}
           ensureFields={['hlgcjg','hlczjg','gms','dghl','jybq','zbdmbz','fcssaqb','shssaqb','fcssfxpgb','shssfxpgb','glbz']}
           fieldTypes={{ hlgcjg: 'textarea', hlczjg: 'textarea', gms: 'textarea', dghl: 'textarea', jybq: 'textarea', zbdmbz: 'checkbox', fcssaqb: 'checkbox', shssaqb: 'checkbox', fcssfxpgb: 'checkbox', shssfxpgb: 'checkbox', glbz: 'checkbox' }}
-          submitLabel="Lưu phiếu (SubmitNursing)"
+          submitLabel="Lưu phiếu"
           busy={busy}
           onCancel={() => setEditing(null)}
           onSubmit={(entity) => {
@@ -152,15 +152,15 @@ function SrlSclPanel({ initialZyh }: { initialZyh: string }) {
     <section className="mt-6 rounded border border-slate-200 bg-white p-4">
       <h2 className="text-base font-semibold text-slate-900">Lượng vào / lượng ra</h2>
       <div className="mt-3 flex flex-wrap items-end gap-2">
-        <Field label="Số nhập viện (zyh)" value={zyh} onChange={setZyh} />
-        <Field label="Ngày (rq)" type="date" value={rq} onChange={setRq} />
-        <Field label="Giờ (sj)" type="time" value={sj} onChange={setSj} />
-        <Field label="Loại văn bản (bllx)" value={bllx} onChange={setBllx} />
+        <Field label="Số nhập viện" value={zyh} onChange={setZyh} />
+        <Field label="Ngày" type="date" value={rq} onChange={setRq} />
+        <Field label="Giờ" type="time" value={sj} onChange={setSj} />
+        <Field label="Loại văn bản" value={bllx} onChange={setBllx} />
         <label className="flex min-w-0 flex-col gap-1 text-sm text-slate-600">
           Loại
           <select className={inputCls} value={kind} onChange={(e) => setKind(e.target.value as 'srl' | 'scl')}>
-            <option value="srl">Lượng vào (srl)</option>
-            <option value="scl">Lượng ra (scl)</option>
+            <option value="srl">Lượng vào</option>
+            <option value="scl">Lượng ra</option>
           </select>
         </label>
         <button type="button" className={ghostCls} onClick={() => void load()}>Nạp đoạn</button>
@@ -202,7 +202,7 @@ function HljlPanel({ initialZyh }: { initialZyh: string }) {
         e.preventDefault();
         setUrl(`/api/emr/nursing?${new URLSearchParams({ action: 'hljl', zyh, rows: '50' })}`);
       }}>
-        <Field label="Số nhập viện (zyh)" value={zyh} onChange={setZyh} />
+        <Field label="Số nhập viện" value={zyh} onChange={setZyh} />
         <button type="submit" className={ghostCls}>Tải ghi chép</button>
         <button type="button" className={ghostCls} onClick={() => setEditing({ zyh })}>Thêm ghi chép</button>
       </form>
@@ -220,7 +220,7 @@ function HljlPanel({ initialZyh }: { initialZyh: string }) {
       {editing && (
         <EntityForm title="Ghi chép điều dưỡng" initial={editing}
           fields={rowKeyValue(editing) ? undefined : sampleFields}
-          submitLabel="Lưu ghi chép (SubmitHljl)" busy={busy}
+          submitLabel="Lưu ghi chép" busy={busy}
           onCancel={() => setEditing(null)}
           onSubmit={(data) => {
             void submit('/api/emr/nursing',

@@ -21,7 +21,7 @@ export default async function ChooseOrgPage() {
         dùng (lấy từ phiên đăng nhập đã verify qua CheckPwd) — không có cơ sở khác để chọn.
       </p>
       <div className="mt-4">
-        <AppCard title="Cơ sở y tế đang dùng" subtitle="TopOrganizeId từ phiên đăng nhập">
+        <AppCard title="Cơ sở y tế đang dùng" subtitle="Tổ chức cấp trên từ phiên đăng nhập">
           <dl className="text-sm">
             <div className="flex flex-wrap gap-1">
               <dt className="font-semibold">Mã tổ chức:</dt>

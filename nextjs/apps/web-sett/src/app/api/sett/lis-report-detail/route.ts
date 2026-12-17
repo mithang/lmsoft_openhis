@@ -23,7 +23,7 @@ export async function GET(req: NextRequest) {
   const sqdh = (sp.get('sqdh') ?? '').trim();
   const ywlx = (sp.get('ywlx') ?? '1').trim();
   if (!sqdh) {
-    return NextResponse.json({ ok: false, error: 'Cần số phiếu xét nghiệm (sqdh)' }, { status: 400 });
+    return NextResponse.json({ ok: false, error: 'Cần số phiếu xét nghiệm' }, { status: 400 });
   }
   if (ywlx !== '1' && ywlx !== '2') {
     return NextResponse.json({ ok: false, error: 'ywlx phải là "1" (ngoại trú) hoặc "2" (nội trú)' }, { status: 400 });

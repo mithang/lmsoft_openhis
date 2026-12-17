@@ -11,7 +11,7 @@ export default async function Page() {
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Xuất kho trực tiếp</h1>
-      <p className="mt-1 text-sm text-slate-600">Xuất kho thật qua SaveOutStorageInfo + DeliveryDirect gốc; danh sách thuốc chờ xuất trực tiếp theo kho nhận.</p>
+      <p className="mt-1 text-sm text-slate-600">Xuất kho thật qua bản gốc + bản gốc; danh sách thuốc chờ xuất trực tiếp theo kho nhận.</p>
 
       <ParityPanel config={{ 
         listEndpoint: '/api/DrugStorage/GetDirectDeliveryDrugsList', paged: true,
@@ -34,9 +34,9 @@ export default async function Page() {
       <StockActionPanel config={{ title: 'Xuất trực tiếp hàng loạt', endpoint: '/api/DrugStorage/DirectDeliveryBatchSubmit',
         confirmText: 'Xuất trực tiếp các thuốc đã chọn?',
         fields: [ { name: 'yfbmCode', label: 'Kho hiện tại (yfbmCode)', type: 'select', required: true, defaultValue: '00000020', options: [{ value: '00000018', label: 'Nhà thuốc Y học cổ truyền' }, { value: '00000019', label: 'Nhà thuốc Tây y' }, { value: '00000020', label: 'Kho thuốc Tây y' }, { value: '00000021', label: 'Kho thuốc Y học cổ truyền' }] },
-          { name: 'rkbm', label: 'Kho nhận (rkbm)', required: true, placeholder: '00000019' },
+          { name: 'rkbm', label: 'Nhận', required: true, placeholder: '00000019' },
           { name: 'ypCodes', label: 'Mã thuốc (ypCodes, cách nhau dấu phẩy)', required: true },
-          { name: 'djh', label: 'Số chứng từ (djh)', required: true }, { name: 'fyfs', label: 'Phương thức phát (fyfs)', required: true },
+          { name: 'djh', label: 'Số chứng từ', required: true }, { name: 'fyfs', label: 'Phương thức phát', required: true },
         ] }} />
       <StockActionPanel config={{ title: 'Xuất trực tiếp theo chứng từ', endpoint: '/api/OutOrInStored/SubmitDeliveryDirect',
         confirmText: 'Ghi xuất trực tiếp theo DjInfoDTO?',

@@ -19,7 +19,7 @@ export default async function Page() {
       intro={
         <>
           Bảng ánh xạ mã lỗi hệ thống sang thông báo — dùng khi tra cứu ý nghĩa mã lỗi trả về từ API. Dữ
-          liệu thật qua BaseAPI <code>POST api/organize/GetSysFailedCodeMessageMapList</code>.
+          liệu thật qua BaseAPI <code>Dữ liệu thật qua API</code>.
         </>
       }
     >
@@ -38,7 +38,7 @@ export default async function Page() {
         emptyDescription="Bảng Sys_FailedCodeMessageMapp trên hệ demo hiện đang trống — đây là dữ liệu thật, không phải lỗi tải."
         source="BaseAPI POST api/organize/GetSysFailedCodeMessageMapList qua BFF GET /api/danh-muc/ma-loi."
       />
-      <BaseCrudClient config={{ title: "Quản trị mục từ điển (mã lỗi)", description: "Đọc/ghi thật qua BaseController (ItemsData) trên HOSP.API, đúng action gốc .NET Base. Phần đọc phía trên giữ nguyên.", listAction: 'ItemsData_GetGridJson', idField: 'Id', fields: [{ name: 'Name', label: 'Tên mục' , required: true}, { name: 'Code', label: 'Mã mục' , required: true}, { name: 'ItemId', label: 'Loại từ điển (Id)' }, { name: 'ParentId', label: 'Mục cha (Id)' }, { name: 'Description', label: 'Mô tả', type: 'textarea' }, { name: 'px', label: 'Thứ tự', type: 'number', step: '1' }, { name: 'zt', label: 'Trạng thái' }], formAction: 'ItemsData_GetFormJson', submitAction: 'ItemsData_SubmitForm' }} />
+      <BaseCrudClient config={{ title: "Quản trị mục từ điển (mã lỗi)", description: "Đọc/ghi thật qua API gốc trên HOSP.API, đúng thao tác gốc .NET Base. Phần đọc phía trên giữ nguyên.", listAction: 'ItemsData_GetGridJson', idField: 'Id', fields: [{ name: 'Name', label: 'Tên mục' , required: true}, { name: 'Code', label: 'Mã mục' , required: true}, { name: 'ItemId', label: 'Loại từ điển (Id)' }, { name: 'ParentId', label: 'Mục cha (Id)' }, { name: 'Description', label: 'Mô tả', type: 'textarea' }, { name: 'px', label: 'Thứ tự', type: 'number', step: '1' }, { name: 'zt', label: 'Trạng thái' }], formAction: 'ItemsData_GetFormJson', submitAction: 'ItemsData_SubmitForm' }} />
     </CatalogPageShell>
   );
 }

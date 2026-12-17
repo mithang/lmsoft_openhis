@@ -24,7 +24,7 @@ export async function GET(req: NextRequest) {
       WardDeptRelationSchema,
     );
     return catalogOk(rows, 'GetsysWardDeptRelation', {
-      note: 'Endpoint vendor chỉ nhận OrganizeId, không hỗ trợ lọc theo khoa (DeptId).',
+      note: 'Vendor chỉ nhận tổ chức, không hỗ trợ lọc theo khoa.',
     });
   } catch (e) {
     return catalogError(e, 'danh sách quan hệ khoa – khu bệnh');

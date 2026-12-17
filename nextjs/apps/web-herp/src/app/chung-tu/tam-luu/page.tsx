@@ -10,7 +10,7 @@ export default async function Page() {
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <HerpGridView config={{
-        title: 'Chứng từ tạm lưu', description: 'Chứng từ của tôi đang tạm lưu, xóa tạm lưu — đúng MyTemporaryCrkdj gốc.',
+        title: 'Chứng từ tạm lưu', description: 'Chứng từ của tôi đang tạm lưu, xóa tạm lưu — đúng bản gốc.',
         action: 'ReceiptMain', fixedParams: { from: 'temporary' }, idField: 'crkId',
         detailAction: 'ReceiptDetail', detailParam: 'crkId',
         rowActions: [{

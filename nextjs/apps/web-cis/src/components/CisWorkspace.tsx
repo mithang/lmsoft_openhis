@@ -55,7 +55,7 @@ export function CisWorkspace({ slug }: { slug: string }) {
     // scrollWidth của trang (mobile 390px từng đo 405px).
     <div className="mt-4 min-w-0 max-w-full overflow-x-clip">
       <p className="text-sm text-slate-600">
-        Dữ liệu thật từ domain gốc CIS ({cfg.note}: {cfg.service}.{cfg.method}).
+        Dữ liệu thật từ nghiệp vụ gốc CIS.
       </p>
       <form
         className="mt-3 flex flex-col gap-4 rounded-md border border-slate-200 bg-white p-4"

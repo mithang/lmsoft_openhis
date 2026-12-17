@@ -28,7 +28,7 @@ export default async function CenterDiagPage({ searchParams }: { searchParams: P
         fields={[
           {
             name: 'zyh',
-            label: 'Số nhập viện (zyh)',
+            label: 'Số nhập viện',
             placeholder: 'vd. 01000',
           },
         ]}
@@ -41,7 +41,7 @@ export default async function CenterDiagPage({ searchParams }: { searchParams: P
           { key: 'Zdys', label: 'Bác sĩ chẩn đoán', field: 'Zdys' },
         ]}
         details={[
-          { key: 'Zyh', label: 'Số nhập viện (zyh)', field: 'Zyh' },
+          { key: 'Zyh', label: 'Số nhập viện', field: 'Zyh' },
           { key: 'ZdOrder', label: 'Thứ tự', field: 'ZdOrder' },
           { key: 'ZdType', label: 'Loại chẩn đoán', field: 'ZdType' },
           { key: 'Zddm', label: 'Mã chẩn đoán', field: 'Zddm' },

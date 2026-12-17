@@ -24,7 +24,7 @@ export default async function Page() {
       <div className="mt-4">
         <SupplierSearch />
       </div>
-      <BaseCrudClient config={{ title: "Quản trị nhà cung cấp thuốc", description: "Đọc/ghi thật qua BaseController (MedicineSupplier) trên HOSP.API, đúng action gốc .NET Base. Phần đọc phía trên giữ nguyên.", listAction: 'MedicineSupplier_GetGridJson', idField: 'gysId', fields: [{ name: 'gysCode', label: 'Mã nhà cung cấp' , required: true}, { name: 'gysmc', label: 'Tên nhà cung cấp' , required: true}, { name: 'py', label: 'Mã vần' , required: true}, { name: 'Lxr', label: 'Người liên hệ' }, { name: 'Lxdh', label: 'Điện thoại' , required: true}, { name: 'Dz', label: 'Địa chỉ' , required: true}, { name: 'px', label: 'Thứ tự', type: 'number', step: '1' }, { name: 'zt', label: 'Trạng thái' }], formAction: 'MedicineSupplier_GetFormJson', submitAction: 'MedicineSupplier_SubmitForm' }} />
+      <BaseCrudClient config={{ title: "Quản trị nhà cung cấp thuốc", description: "Đọc/ghi thật qua API gốc trên HOSP.API, đúng thao tác gốc .NET Base. Phần đọc phía trên giữ nguyên.", listAction: 'MedicineSupplier_GetGridJson', idField: 'gysId', fields: [{ name: 'gysCode', label: 'Mã nhà cung cấp' , required: true}, { name: 'gysmc', label: 'Tên nhà cung cấp' , required: true}, { name: 'py', label: 'Mã vần' , required: true}, { name: 'Lxr', label: 'Người liên hệ' }, { name: 'Lxdh', label: 'Điện thoại' , required: true}, { name: 'Dz', label: 'Địa chỉ' , required: true}, { name: 'px', label: 'Thứ tự', type: 'number', step: '1' }, { name: 'zt', label: 'Trạng thái' }], formAction: 'MedicineSupplier_GetFormJson', submitAction: 'MedicineSupplier_SubmitForm' }} />
     </Shell>
   );
 }

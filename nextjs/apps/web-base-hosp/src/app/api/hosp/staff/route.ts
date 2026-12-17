@@ -15,9 +15,9 @@ export async function GET(req: NextRequest) {
     {
       ok: false,
       kind: 'BLOCKED-NO-API',
-      error: 'Chưa có đường API — chờ thêm endpoint hoặc giữ ở bản .NET (BLOCKED-NO-API)',
-      detail: 'Staff/GetGridJson đọc domain service nhân viên của Base HOSP .NET 5233, không có endpoint API cho BFF.',
-      unlock: 'Dữ liệu nằm trong DB qua domain service của Base HOSP .NET 5233, không có endpoint API cho BFF. Cần thêm endpoint hoặc giữ trang này ở bản .NET.',
+      error: 'Chưa có đường API — chờ thêm API hoặc giữ ở bản .NET',
+      detail: 'Đọc dịch vụ nghiệp vụ nhân viên của Base HOSP .NET 5233, không có API cho BFF.',
+      unlock: 'Dữ liệu nằm trong DB qua dịch vụ nghiệp vụ của Base HOSP .NET 5233, không có API cho BFF. Cần thêm API hoặc giữ trang này ở bản .NET.',
     },
     { status: 503 },
   );

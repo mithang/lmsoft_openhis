@@ -92,9 +92,9 @@ export function StructureView() {
         <label className="flex min-w-0 flex-col gap-1 text-sm text-slate-600">
           Nguồn
           <select className={inputCls} value={auxTab} onChange={(e) => setAuxTab(e.target.value as typeof auxTab)}>
-            <option value="bl-table">Bảng cấu trúc (GetBlTable)</option>
-            <option value="blys-list">Danh sách yếu tố (GetBlysList)</option>
-            <option value="blysmx">Chi tiết yếu tố (GetBlysmx)</option>
+            <option value="bl-table">Bảng cấu trúc</option>
+            <option value="blys-list">Sách yếu tố</option>
+            <option value="blysmx">Tiết yếu tố</option>
           </select>
         </label>
         <Field label="Từ khóa" value={keyword} onChange={setKeyword} />
@@ -140,7 +140,7 @@ export function StructureAddView() {
         initial={{}}
         fields={sampleFieldsOf(rows) ?? ['Id', 'ysmc', 'ysbm', 'parentId', 'px', 'zt', 'remark']}
         requiredFields={['Table_EngLish_Name','Table_Name','Regex']}
-        submitLabel="Thêm yếu tố (SubmitElement)"
+        submitLabel="Thêm yếu tố"
         busy={busy}
         onCancel={() => setFormKey((k) => k + 1)}
         onSubmit={(entity) => {
@@ -189,7 +189,7 @@ export function RulesView() {
         e.preventDefault();
         setListUrl(`/api/emr/rules?${new URLSearchParams({ action: 'list', bllx })}`);
       }}>
-        <Field label="Loại văn bản (bllx)" value={bllx} onChange={setBllx} />
+        <Field label="Loại văn bản" value={bllx} onChange={setBllx} />
         <button type="submit" className={btnCls}>Tải quy tắc</button>
         <button type="button" className={ghostCls}
           onClick={() => setEditing({ bllx, rulesType: '', rulesDay: '', remark: '', px: '', id: '', czlx: 'insert' })}>
@@ -211,7 +211,7 @@ export function RulesView() {
       {editing && (
         <EntityForm title="Quy tắc bệnh án" initial={editing}
           fields={['bllx', 'rulesType', 'rulesDay', 'remark', 'px', 'id', 'czlx']} requiredFields={['bllx','rulesType','rulesDay','remark']}
-          submitLabel="Lưu quy tắc (SubmitRule)" busy={busy}
+          submitLabel="Lưu quy tắc" busy={busy}
           onCancel={() => setEditing(null)}
           onSubmit={(entity) => {
             const body = {
@@ -278,7 +278,7 @@ export function BlctglView({ mode }: { mode: 'main' | 'xem' | 'chan-doan' | 'hie
               </>
             )} />
           {mode === 'hieu-luc' && (
-            <LimitNote>Hiệu lực/quyền mục danh mục sửa qua trường mlqx của mục (SubmitBlctgl) — bấm Sửa ở dòng cần đổi.</LimitNote>
+            <LimitNote>Hiệu lực/quyền mục danh mục sửa qua trường mlqx của mục — bấm Sửa ở dòng cần đổi.</LimitNote>
           )}
         </>
       )}
@@ -289,7 +289,7 @@ export function BlctglView({ mode }: { mode: 'main' | 'xem' | 'chan-doan' | 'hie
             setDiagUrl(`/api/emr/blctgl?${new URLSearchParams({ action: 'diag', keyword, zdlx, rows: '50' })}`);
           }}>
             <Field label="Từ khóa chẩn đoán" value={keyword} onChange={setKeyword} />
-            <Field label="Loại chẩn đoán (zdlx)" value={zdlx} onChange={setZdlx} options={[{ value: '', label: 'Tất cả' }, { value: '1', label: '1 — Chẩn đoán Tây y' }, { value: '2', label: '2 — Chẩn đoán Đông y' }]} />
+            <Field label="Loại chẩn đoán" value={zdlx} onChange={setZdlx} options={[{ value: '', label: 'Tất cả' }, { value: '1', label: '1 — Chẩn đoán Tây y' }, { value: '2', label: '2 — Chẩn đoán Đông y' }]} />
             <button type="submit" className={btnCls}>Tìm chẩn đoán</button>
           </form>
           <h2 className="mt-4 text-base font-semibold text-slate-900">Chẩn đoán quản lý bệnh án</h2>
@@ -305,7 +305,7 @@ export function BlctglView({ mode }: { mode: 'main' | 'xem' | 'chan-doan' | 'hie
         <EntityForm title="Mục danh mục quản lý bệnh án" initial={editing.entity}
           fields={editing.keyValue ? undefined : sampleFieldsOf(treeRows)} requiredFields={['mc']} ensureFields={['ctnr','mlmc','mlqx']} fieldTypes={{ ctnr: 'textarea' }}
           fieldOptions={{ mlqx: [{ value: '', label: '— Chọn quyền —' }, { value: '1', label: '1 — Cá nhân' }, { value: '2', label: '2 — Khoa' }, { value: '0', label: '0 — Toàn viện' }] }}
-          submitLabel="Lưu mục (SubmitBlctgl)" busy={busy}
+          submitLabel="Lưu mục" busy={busy}
           onCancel={() => setEditing(null)}
           onSubmit={(entity) => {
             void submit('/api/emr/blctgl', {
@@ -340,7 +340,7 @@ export function OutpatientView() {
         e.preventDefault();
         setUrl(`/api/emr/outpatient?${new URLSearchParams({ action: 'list', mjzbz, keyword, rows: '50' })}`);
       }}>
-        <Field label="Loại khám (mjzbz)" value={mjzbz} onChange={setMjzbz} options={[{ value: '1', label: '1 — Ngoại trú' }, { value: '2', label: '2 — Cấp cứu' }]} />
+        <Field label="Loại khám" value={mjzbz} onChange={setMjzbz} options={[{ value: '1', label: '1 — Ngoại trú' }, { value: '2', label: '2 — Cấp cứu' }]} />
         <Field label="Từ khóa" value={keyword} onChange={setKeyword} />
         <button type="submit" className={btnCls}>Tìm bệnh án ngoại trú</button>
       </form>
@@ -426,7 +426,7 @@ export function ReportView({ initialZyh }: { initialZyh: string }) {
   return (
     <>
       <form className="mt-4 flex flex-wrap items-end gap-2 print:hidden" onSubmit={(e) => { e.preventDefault(); setApplied(zyh.trim()); }}>
-        <Field label="Số nhập viện (zyh)" value={zyh} onChange={setZyh} />
+        <Field label="Số nhập viện" value={zyh} onChange={setZyh} />
         <button type="submit" className={btnCls}>Tải báo cáo trang bìa</button>
         <button type="button" className={ghostCls} disabled={!data} onClick={() => window.print()}>
           In trang bìa

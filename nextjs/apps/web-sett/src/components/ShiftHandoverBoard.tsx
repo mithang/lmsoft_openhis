@@ -155,7 +155,7 @@ export function ShiftHandoverBoard() {
             <BlockedPanel
               kind="BLOCKED-NO-API"
               title="Chưa tải được lịch trực hôm nay"
-              endpoint="Sett.API 7002 — POST api/OutpBook/BookingESB (Y009), qua BFF /api/sett/booking-schedule"
+              endpoint="Sett.API 7002 — API gốc, qua BFF API gốc-schedule"
               unlock="Kiểm tra Sett.API 7002 đang chạy."
             >
               <p className="mt-2 text-sm text-slate-600">{scheduleError}</p>
@@ -247,7 +247,7 @@ export function ShiftHandoverBoard() {
             <BlockedPanel
               kind="BLOCKED-NO-API"
               title="Chưa tải được danh sách nội trú"
-              endpoint="Sett.API 7002 — POST api/PatientAnon/InHosPatientQuery, qua BFF /api/sett/in-hos-patients"
+              endpoint="Sett.API 7002 — API gốc, qua BFF API gốc-hos-patients"
               unlock="Kiểm tra Sett.API 7002 đang chạy."
             >
               <p className="mt-2 text-sm text-slate-600">{inHosError}</p>
@@ -316,7 +316,7 @@ function InHosTable({ entries }: { entries: DischargeEntry[] }) {
         <thead className="bg-slate-50 text-slate-700">
           <tr>
             <th className="px-4 py-3 font-semibold">Họ tên</th>
-            <th className="px-4 py-3 font-semibold">Số nội trú (zyh)</th>
+            <th className="px-4 py-3 font-semibold">Số nội trú</th>
             <th className="px-4 py-3 font-semibold">Ngày nhập viện</th>
             <th className="px-4 py-3 font-semibold">Ngày ra viện</th>
             <th className="px-4 py-3 font-semibold">Số ngày nằm</th>

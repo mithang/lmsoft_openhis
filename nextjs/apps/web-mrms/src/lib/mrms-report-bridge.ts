@@ -38,11 +38,11 @@ const DANH_MUC_PHI: BridgeTarget = {
 
 export const MRMS_REPORT_BRIDGES: Record<string, MrmsReportBridge> = {
   '/bao-cao/khoa': {
-    note: 'Báo cáo khoa chưa kết nối được. Trong lúc chờ, đối chiếu mã và tên khoa ở danh mục khoa thật — chưa phải báo cáo khoa (WardReport).',
+    note: 'Báo cáo khoa chưa kết nối được. lúc chờ, đối chiếu mã và tên khoa ở danh mục khoa thật — chưa phải báo cáo khoa.',
     targets: [DANH_MUC_KHOA],
   },
   '/bao-cao/noi-tru': {
-    note: 'Báo cáo nội trú chưa kết nối được. Trong lúc chờ, đối chiếu danh mục khoa thật theo chiều khoa của báo cáo — chưa phải báo cáo nội trú (InHospitalReport).',
+    note: 'Báo cáo nội trú chưa kết nối được. lúc chờ, đối chiếu danh mục khoa thật theo chiều khoa của báo cáo — chưa phải báo cáo nội trú.',
     targets: [DANH_MUC_KHOA],
   },
   '/bao-cao/noi-tru/chuyen-vien-khoa': {
@@ -54,7 +54,7 @@ export const MRMS_REPORT_BRIDGES: Record<string, MrmsReportBridge> = {
     targets: [DANH_MUC_KHOA],
   },
   '/bao-cao/phau-thuat': {
-    note: 'Báo cáo phẫu thuật chưa kết nối được. Trong lúc chờ, tra cứu mã phí và giá phẫu thuật ở danh mục phí thật — chưa phải báo cáo phẫu thuật (OperationReport).',
+    note: 'Báo cáo phẫu thuật chưa kết nối được. lúc chờ, tra cứu mã phí và giá phẫu thuật ở danh mục phí thật — chưa phải báo cáo phẫu thuật.',
     targets: [DANH_MUC_PHI],
   },
   '/bao-cao/dang-ky-phau-thuat': {

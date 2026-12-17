@@ -232,31 +232,31 @@ export function InHosSummary() {
                 <dd className="min-w-0 break-words text-slate-600">{entry.xm ?? '—'}</dd>
               </div>
               <div className="flex min-w-0 flex-wrap gap-1">
-                <dt className="font-semibold text-slate-800">Khu (bqmc):</dt>
+                <dt className="font-semibold text-slate-800">Khu:</dt>
                 <dd className="min-w-0 break-words text-slate-600">{entry.bqmc ?? '—'}</dd>
               </div>
               <div className="flex min-w-0 flex-wrap gap-1">
-                <dt className="font-semibold text-slate-800">Giường (cw):</dt>
+                <dt className="font-semibold text-slate-800">Giường:</dt>
                 <dd className="min-w-0 break-words text-slate-600">{entry.cw ?? '—'}</dd>
               </div>
               <div className="flex min-w-0 flex-wrap gap-1">
-                <dt className="font-semibold text-slate-800">Ngày nhập viện (ryrq):</dt>
+                <dt className="font-semibold text-slate-800">Ngày nhập viện:</dt>
                 <dd className="min-w-0 break-words text-slate-600">{formatDateTimeVi(entry.ryrq)}</dd>
               </div>
               <div className="flex min-w-0 flex-wrap gap-1">
-                <dt className="font-semibold text-slate-800">Ngày ra viện (cyrq):</dt>
+                <dt className="font-semibold text-slate-800">Ngày ra viện:</dt>
                 <dd className="min-w-0 break-words text-slate-600">{formatDateTimeVi(entry.cyrq)}</dd>
               </div>
               <div className="flex min-w-0 flex-wrap gap-1">
-                <dt className="font-semibold text-slate-800">Số ngày nằm viện (zyts):</dt>
+                <dt className="font-semibold text-slate-800">Số ngày nằm viện:</dt>
                 <dd className="min-w-0 break-words text-slate-600">{entry.zyts === null ? '—' : formatCountVi(entry.zyts)}</dd>
               </div>
               <div className="flex min-w-0 flex-wrap gap-1">
-                <dt className="font-semibold text-slate-800">Đối tượng (brxzmc):</dt>
+                <dt className="font-semibold text-slate-800">Đối tượng:</dt>
                 <dd className="min-w-0 break-words text-slate-600">{entry.brxzmc ?? '—'}</dd>
               </div>
               <div className="flex min-w-0 flex-wrap gap-1">
-                <dt className="font-semibold text-slate-800">Trạng thái (zybz):</dt>
+                <dt className="font-semibold text-slate-800">Trạng thái:</dt>
                 <dd className="min-w-0 break-words text-slate-600">{zybzLabel(entry.zybz)}</dd>
               </div>
             </dl>

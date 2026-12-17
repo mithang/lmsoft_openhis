@@ -32,7 +32,7 @@ export async function POST(req: NextRequest) {
   }
   const parsed = BodySchema.safeParse(await req.json().catch(() => null));
   if (!parsed.success) {
-    return NextResponse.json({ ok: false, error: 'Thiếu người nhận (zyysgh) hoặc nội dung tin' }, { status: 400 });
+    return NextResponse.json({ ok: false, error: 'Thiếu người nhận hoặc nội dung tin' }, { status: 400 });
   }
   try {
     const ids = await sendQcNotice(

@@ -29,44 +29,44 @@ export interface BlockedIntegration {
   unlock: string;
 }
 
-const JWT_UNLOCK = 'Đã nối JWT dịch vụ His.NextJS qua AuthCenter (dot-160); nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.';
-const NOAPI_UNLOCK = 'Đã nối dữ liệu thật qua CIS.API Invoke → domain gốc (dot-148) / ghi dot-149; xem workspace ở từng trang.';
-const SETT_UNLOCK = 'Cần token Sett.API: GetTokenFromApi (quyết F-API-01 localhost-trust đang chờ user) + Sett.API 7002 đang chạy.';
+const JWT_UNLOCK = 'Đã nối JWT dịch vụ His.NextJS qua AuthCenter; nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.';
+const NOAPI_UNLOCK = 'Đã nối dữ liệu thật qua CIS.API tới nghiệp vụ gốc; xem khu làm việc ở từng trang.';
+const SETT_UNLOCK = 'Cần token Sett.API (quyết F-API-01 đang chờ user) và Sett.API 7002 đang chạy.';
 
 export const BLOCKED_INTEGRATIONS: BlockedIntegration[] = [
-  { id: 'menu', name: 'Menu theo vai trò', endpoint: 'POST api/system/GetMenuList', kind: 'BLOCKED-JWT', unlock: JWT_UNLOCK },
-  { id: 'orgs', name: 'Tổ chức', endpoint: 'POST api/organize/OrgList', kind: 'BLOCKED-JWT', unlock: JWT_UNLOCK },
-  { id: 'departments', name: 'Khoa / Phòng', endpoint: 'POST api/organize/GetsysDepartList', kind: 'BLOCKED-JWT', unlock: JWT_UNLOCK },
-  { id: 'users', name: 'Người dùng', endpoint: 'POST api/sysuser/GetSysUserPage', kind: 'BLOCKED-JWT', unlock: JWT_UNLOCK },
-  { id: 'user-info', name: 'Thông tin người dùng (vai trò/khoa)', endpoint: 'POST api/login/GetUserInfo + BuildLoginStatusOpr', kind: 'BLOCKED-JWT', unlock: JWT_UNLOCK },
-  { id: 'cis-register', name: 'Đăng ký khám / đặt lịch hẹn', endpoint: 'Domain gốc CIS — BespeakRegister (đã nối workspace dot-148 qua CIS.API Invoke)', kind: 'BLOCKED-NO-API', unlock: NOAPI_UNLOCK },
-  { id: 'cis-patients', name: 'Danh sách bệnh nhân ngoại trú', endpoint: 'Domain gốc CIS — PatientList (đã nối workspace dot-148 qua CIS.API Invoke)', kind: 'BLOCKED-NO-API', unlock: NOAPI_UNLOCK },
-  { id: 'cis-encounter', name: 'Khám bệnh (Encounter / bệnh án ngoại trú)', endpoint: 'Domain gốc CIS — MedicalRecord.OutpatientPatientQuery (jzId/mzh) (đã nối workspace dot-148 qua CIS.API Invoke)', kind: 'BLOCKED-NO-API', unlock: NOAPI_UNLOCK },
-  { id: 'cis-prescription', name: 'Đơn thuốc / đơn điện tử', endpoint: 'Domain gốc CIS — Prescription / ElectronicPrescription (đã nối workspace dot-148 qua CIS.API Invoke)', kind: 'BLOCKED-NO-API', unlock: NOAPI_UNLOCK },
-  { id: 'cis-advice', name: 'Chỉ định / y lệnh', endpoint: 'Domain gốc CIS — DoctorsAdvice / Apply / Operation (đã nối workspace dot-148 qua CIS.API Invoke)', kind: 'BLOCKED-NO-API', unlock: NOAPI_UNLOCK },
-  { id: 'cis-infusion', name: 'Truyền dịch / tiêm', endpoint: 'Domain gốc CIS — Infusion (đã nối workspace dot-148 qua CIS.API Invoke)', kind: 'BLOCKED-NO-API', unlock: NOAPI_UNLOCK },
-  { id: 'cis-inpatient', name: 'Nội trú (nhập viện / sinh hiệu / thực hiện y lệnh)', endpoint: 'Domain gốc CIS — EntryRegistration / InpatientList / InpatientVitalSigns / OrderExecution (đã nối workspace dot-148 qua CIS.API Invoke)', kind: 'BLOCKED-NO-API', unlock: NOAPI_UNLOCK },
-  { id: 'cis-orders', name: 'Duyệt y lệnh / thử phản ứng / dị ứng', endpoint: 'Domain gốc CIS — OrderAudit / Allergy (đã nối workspace dot-148 qua CIS.API Invoke)', kind: 'BLOCKED-NO-API', unlock: NOAPI_UNLOCK },
-  { id: 'cis-queue', name: 'Hàng đợi phòng khám', endpoint: 'Domain gốc CIS — QueueInfo (đã nối workspace dot-148 qua CIS.API Invoke)', kind: 'BLOCKED-NO-API', unlock: NOAPI_UNLOCK },
-  { id: 'cis-sett', name: 'Tra cứu chờ khám / gọi số / ký bệnh án qua Sett.API', endpoint: 'Sett.API qua SiteSettAPIHelper — SelectNotYetTreateList, CallNumber (SignInState), GetPatList, SaveMedicalRecord, pullHistoryMRApi, SyncSettRpDetail', kind: 'BLOCKED-JWT', unlock: SETT_UNLOCK },
-  { id: 'cis-report', name: 'Báo cáo khám chữa bệnh', endpoint: 'Domain gốc CIS — ReportManage (đã nối workspace dot-148 qua CIS.API Invoke)', kind: 'BLOCKED-NO-API', unlock: NOAPI_UNLOCK },
-  { id: 'cis-template', name: 'Mẫu bệnh án / mẫu đơn / mẫu chỉ định', endpoint: 'Domain gốc CIS — MRecordTemplate / PresTemplate / DoctorServiceTemplate / InspectionTemplate / GroupPackage (đã nối workspace dot-148 qua CIS.API Invoke)', kind: 'BLOCKED-NO-API', unlock: NOAPI_UNLOCK },
-  { id: 'cis-system', name: 'Quản trị hệ thống (người dùng / vai trò / khoa)', endpoint: 'Domain gốc CIS/Base — SysUser / SysRole / SysDepartment (đã nối workspace dot-148 + JWT dot-160)', kind: 'BLOCKED-NO-API', unlock: NOAPI_UNLOCK },
-  { id: 'cis-stock', name: 'Kho khoa / vật tư khoa / giường', endpoint: 'Domain gốc CIS — DepartmentSupplies / StockInventory / WardMaintenance (đã nối workspace dot-148 qua CIS.API Invoke)', kind: 'BLOCKED-NO-API', unlock: NOAPI_UNLOCK },
-  { id: 'cis-api', name: 'CIS.API — dữ liệu khám qua API', endpoint: 'POST api/PatientSeekingInfo/PatientTreatmentInfoQuery (E4) + api/PatInfo/InpatientBaseInfo (E5) — ĐÃ MỞ ở dot-76 (port 5334, token GUID do CIS.API Auth/GetToken cấp bằng tài khoản dịch vụ svc-nextjs); các endpoint CIS.API còn lại vẫn cần token Redis', kind: 'BLOCKED-NO-API', unlock: 'Đã nối JWT dịch vụ His.NextJS qua AuthCenter (dot-160); nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.' },
+  { id: 'menu', name: 'Menu theo vai trò', endpoint: 'Dữ liệu thật qua API', kind: 'BLOCKED-JWT', unlock: JWT_UNLOCK },
+  { id: 'orgs', name: 'Tổ chức', endpoint: 'Dữ liệu thật qua API', kind: 'BLOCKED-JWT', unlock: JWT_UNLOCK },
+  { id: 'departments', name: 'Khoa / Phòng', endpoint: 'Dữ liệu thật qua API', kind: 'BLOCKED-JWT', unlock: JWT_UNLOCK },
+  { id: 'users', name: 'Người dùng', endpoint: 'Dữ liệu thật qua API', kind: 'BLOCKED-JWT', unlock: JWT_UNLOCK },
+  { id: 'user-info', name: 'Thông tin người dùng (vai trò/khoa)', endpoint: 'Dữ liệu gốc của cổng tương ứng', kind: 'BLOCKED-JWT', unlock: JWT_UNLOCK },
+  { id: 'cis-register', name: 'Đăng ký khám / đặt lịch hẹn', endpoint: 'Dữ liệu gốc của cổng tương ứng', kind: 'BLOCKED-NO-API', unlock: NOAPI_UNLOCK },
+  { id: 'cis-patients', name: 'Danh sách bệnh nhân ngoại trú', endpoint: 'Dữ liệu gốc của cổng tương ứng', kind: 'BLOCKED-NO-API', unlock: NOAPI_UNLOCK },
+  { id: 'cis-encounter', name: 'Khám bệnh (bệnh án ngoại trú)', endpoint: 'Nghiệp vụ gốc CIS (đã nối khu làm việc qua CIS.API)', kind: 'BLOCKED-NO-API', unlock: NOAPI_UNLOCK },
+  { id: 'cis-prescription', name: 'Đơn thuốc / đơn điện tử', endpoint: 'Dữ liệu gốc của cổng tương ứng', kind: 'BLOCKED-NO-API', unlock: NOAPI_UNLOCK },
+  { id: 'cis-advice', name: 'Chỉ định / y lệnh', endpoint: 'Dữ liệu gốc của cổng tương ứng', kind: 'BLOCKED-NO-API', unlock: NOAPI_UNLOCK },
+  { id: 'cis-infusion', name: 'Truyền dịch / tiêm', endpoint: 'Dữ liệu gốc của cổng tương ứng', kind: 'BLOCKED-NO-API', unlock: NOAPI_UNLOCK },
+  { id: 'cis-inpatient', name: 'Nội trú (nhập viện / sinh hiệu / thực hiện y lệnh)', endpoint: 'Dữ liệu gốc của cổng tương ứng', kind: 'BLOCKED-NO-API', unlock: NOAPI_UNLOCK },
+  { id: 'cis-orders', name: 'Duyệt y lệnh / thử phản ứng / dị ứng', endpoint: 'Dữ liệu gốc của cổng tương ứng', kind: 'BLOCKED-NO-API', unlock: NOAPI_UNLOCK },
+  { id: 'cis-queue', name: 'Hàng đợi phòng khám', endpoint: 'Dữ liệu gốc của cổng tương ứng', kind: 'BLOCKED-NO-API', unlock: NOAPI_UNLOCK },
+  { id: 'cis-sett', name: 'Tra cứu chờ khám / gọi số / ký bệnh án qua Sett.API', endpoint: 'Dữ liệu gốc của cổng tương ứng', kind: 'BLOCKED-JWT', unlock: SETT_UNLOCK },
+  { id: 'cis-report', name: 'Báo cáo khám chữa bệnh', endpoint: 'Dữ liệu gốc của cổng tương ứng', kind: 'BLOCKED-NO-API', unlock: NOAPI_UNLOCK },
+  { id: 'cis-template', name: 'Mẫu bệnh án / mẫu đơn / mẫu chỉ định', endpoint: 'Gốc CIS — M (đã nối khu làm việc qua CIS.API)', kind: 'BLOCKED-NO-API', unlock: NOAPI_UNLOCK },
+  { id: 'cis-system', name: 'Quản trị hệ thống (người dùng / vai trò / khoa)', endpoint: 'Dữ liệu gốc của cổng tương ứng', kind: 'BLOCKED-NO-API', unlock: NOAPI_UNLOCK },
+  { id: 'cis-stock', name: 'Kho khoa / vật tư khoa / giường', endpoint: 'Dữ liệu gốc của cổng tương ứng', kind: 'BLOCKED-NO-API', unlock: NOAPI_UNLOCK },
+  { id: 'cis-api', name: 'CIS.API — dữ liệu khám qua API', endpoint: 'Dữ liệu gốc của cổng tương ứng', kind: 'BLOCKED-NO-API', unlock: 'Đã nối JWT dịch vụ His.NextJS qua AuthCenter; nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.' },
   { id: 'cis-default', name: 'Trang mặc định Home/Default', endpoint: 'CIS Web Views/Home/Default.cshtml — view gốc 17 dòng là trang trống chỉ có ảnh nền', kind: 'HARD-BAN', unlock: 'Không mở: bản gốc cũng là trang trống, không có nội dung để migrate.' },
-  { id: 'cis-unique', name: 'Sinh mã duy nhất GetNewFieldUniqueValue', endpoint: 'CIS Web HomeController.GetNewFieldUniqueValue — ghi live DB để sinh mã', kind: 'HARD-BAN', unlock: 'Không mở: không bao giờ gọi như probe (ghi live DB), giống Base Web.' },
+  { id: 'cis-unique', name: 'Mã duy nhất', endpoint: 'CIS Web bản gốc — ghi live DB để sinh mã', kind: 'HARD-BAN', unlock: 'Không mở: không bao giờ gọi như kiểm tra, giống Base Web.' },
 ];
 
 /** Nhãn tiếng Việt cho từng loại chặn. */
 export function blockKindLabel(kind: BlockKind): string {
   switch (kind) {
     case 'BLOCKED-JWT':
-      return 'Chưa kết nối được — kiểm tra JWT dịch vụ/AuthCenter (BLOCKED-JWT)';
+      return 'Chưa kết nối được — kiểm tra JWT dịch vụ/AuthCenter';
     case 'BLOCKED-NO-API':
-      return 'Chưa nối dữ liệu thật cho mục này (BLOCKED-NO-API)';
+      return 'Chưa nối dữ liệu thật cho mục này';
     case 'HARD-BAN':
-      return 'Không hỗ trợ trong phiên bản này (HARD-BAN)';
+      return 'Không hỗ trợ trong phiên bản này';
   }
 }
 
@@ -74,9 +74,9 @@ export function blockKindLabel(kind: BlockKind): string {
 export function blockKindExplainer(kind: BlockKind): string {
   switch (kind) {
     case 'BLOCKED-JWT':
-      return 'Dữ liệu này cần JWT của BaseAPI .NET hoặc token Sett.API. BFF không tự tạo token — JWT dịch vụ His.NextJS qua AuthCenter đã nối (dot-160); riêng token Sett.API còn chờ quyết F-API-01.';
+      return 'Dữ liệu này cần JWT của BaseAPI.NET hoặc token Sett.API. BFF không tự tạo token — JWT dịch vụ His.NextJS qua AuthCenter đã nối; riêng token Sett.API còn chờ quyết F-API-01.';
     case 'BLOCKED-NO-API':
-      return 'Mục này chưa có đường dữ liệu thật trong portal mới (lý do cụ thể ở Nguồn dữ liệu gốc / Mở khóa bằng bên dưới). BFF không ghi/đọc trực tiếp DB; phần đã nối đi qua CIS.API Invoke tới domain gốc (dot-148) hoặc JWT dịch vụ His.NextJS (dot-160).';
+      return 'Mục này chưa có đường dữ liệu thật trong portal mới (lý do cụ thể ở Nguồn dữ liệu gốc Mở khóa bằng bên dưới). BFF không ghi/đọc trực tiếp DB; phần đã nối đi qua CIS.API tới nghiệp vụ gốc hoặc JWT dịch vụ His.NextJS.';
     case 'HARD-BAN':
       return 'Bản .NET gốc cũng không làm được mục này (trang trống của vendor / ghi live DB). Portal mới không giả vờ làm được.';
   }

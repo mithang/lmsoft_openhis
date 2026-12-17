@@ -11,7 +11,7 @@ export default async function Page() {
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Cấp phát cho khoa</h1>
-      <p className="mt-1 text-sm text-slate-600">Phát thuốc cho khoa theo yêu cầu lĩnh thật từ DrugStorage + DeliveryToDepartment gốc.</p>
+      <p className="mt-1 text-sm text-slate-600">Phát thuốc cho khoa theo yêu cầu lĩnh thật từ dữ liệu gốc + bản gốc.</p>
 
       <ParityPanel config={{ 
         listEndpoint: '/api/DrugStorage/RequestInfo', paged: true,
@@ -26,12 +26,12 @@ export default async function Page() {
       <StockActionPanel config={{ title: 'Phát thuốc cho khoa', endpoint: '/api/DrugStorage/DispensingMedicineToKs',
         confirmText: 'Phát thuốc cho khoa và trừ tồn kho?',
         fields: [
-          { name: 'lybm', label: 'Khoa lĩnh (lybm)', required: true },
-          { name: 'fydh', label: 'Số phiếu phát (fydh)', required: true }, { name: 'fyfs', label: 'Cách phát thuốc', type: 'select', required: true, options: [
+          { name: 'lybm', label: 'Lĩnh', required: true },
+          { name: 'fydh', label: 'Số phiếu phát', required: true }, { name: 'fyfs', label: 'Cách phát thuốc', type: 'select', required: true, options: [
             { value: '11', label: 'Xuất kho bình thường' }, { value: '5', label: 'Xuất kho trả hàng' },
             { value: '12', label: 'Xuất kho tặng' }, { value: '13', label: 'Xuất kho cứu trợ' },
           ] },
-          { name: 'type', label: 'Loại phát (type)', type: 'number', defaultValue: '1' },
+          { name: 'type', label: 'Loại phát', type: 'number', defaultValue: '1' },
           { name: 'XT_YP_LS_NBFYMXK', label: 'Chi tiết phát (XT_YP_LS_NBFYMXK JSON mảng)', type: 'json', required: true, placeholder: '[{"ypCode":"...","slsl":1,"bbmzhyz":1}]' },
         ] }} />
       <StockActionPanel config={{ title: 'Cấp phát theo chứng từ', endpoint: '/api/OutOrInStored/SubmitDeliveryToDepartment',
@@ -43,8 +43,8 @@ export default async function Page() {
         confirmText: 'Xuất kho theo phiếu lĩnh đã chọn?',
         note: 'Giới hạn đã biết: service gốc tự đọc kho hiện tại từ phiên; nếu lỗi kho/phiên, backend hiện nguyên thông điệp.',
         fields: [ { name: 'yfbmCode', label: 'Kho hiện tại (yfbmCode)', type: 'select', required: true, defaultValue: '00000020', options: [{ value: '00000018', label: 'Nhà thuốc Y học cổ truyền' }, { value: '00000019', label: 'Nhà thuốc Tây y' }, { value: '00000020', label: 'Kho thuốc Tây y' }, { value: '00000021', label: 'Kho thuốc Y học cổ truyền' }] },
-          { name: 'slbm', label: 'Bộ phận lĩnh (slbm)' },
-          { name: 'fymx', label: 'Chi tiết xuất (fymx JSON mảng ApplyOutStockVEntity)', type: 'json', required: true, placeholder: '[{"sldId":"...","ypCode":"...","sl":1}]' },
+          { name: 'slbm', label: 'Bộ phận lĩnh' },
+          { name: 'fymx', label: 'Tiết xuất', type: 'json', required: true, placeholder: '[{"sldId":"...","ypCode":"...","sl":1}]' },
         ] }} />
     </Shell>
   );

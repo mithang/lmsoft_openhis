@@ -10,7 +10,7 @@ export default async function Page() {
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Thuốc quá hạn / sắp hết hạn theo lô</h1>
-      <p className="mt-1 text-sm text-slate-600">Tồn kho theo lô và hạn dùng thật từ PDS.API (bọc DrugStockSearchController gốc — kcxx ph/yxq mà Stock/query không trả). Chọn kho để xem thuốc quá hạn/sắp hết hạn.</p>
+      <p className="mt-1 text-sm text-slate-600">Tồn kho theo lô và hạn dùng thật từ PDS.API. Chọn kho để xem thuốc quá hạn/sắp hết hạn.</p>
       <ParityPanel config={{ 
         listEndpoint: '/api/DrugStockSearch/ExpiredDrugsQuery', paged: true,
         listParams: { gpyf: 0 },
@@ -27,7 +27,7 @@ export default async function Page() {
           { value: '00000021', label: 'Kho thuốc Y học cổ truyền' },
         ] }],
         searchPlaceholder: 'Mã/tên thuốc',
-        note: 'Danh sách gồm lô đã quá hạn và sắp hết hạn theo logic gốc (SelectExpiredDrugs); sửa hạn dùng qua endpoint UpdateExpired đã bọc, chưa gắn form vòng này.',
+        note: 'Sách gồm lô đã quá hạn và sắp hết hạn theo logic gốc; sửa hạn dùng qua API đã bọc, chưa gắn form vòng này.',
       }} />
     </Shell>
   );

@@ -164,7 +164,7 @@ export function MenuSyncClient({
             { key: 'target', header: 'Cách mở', render: (r) => r.target ?? '—' },
             {
               key: 'isSync',
-              header: 'IsSync (đã đồng bộ)',
+              header: '(đã đồng bộ)',
               render: (r) => (r.isSync ? 'Đã đồng bộ' : 'Chưa đồng bộ'),
             },
           ]}

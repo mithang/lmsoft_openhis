@@ -107,7 +107,7 @@ export function GhiChepView() {
             <Field label="Đến ngày" type="date" value={jsrq} onChange={setJsrq} />
           </>
         )}
-        {scope === 'ward' && <Field label="Mã khoa/phòng bệnh (bqcode)" value={bqcode} onChange={setBqcode} />}
+        {scope === 'ward' && <Field label="Mã khoa/phòng bệnh" value={bqcode} onChange={setBqcode} />}
         <Field label={scope === 'ward' ? 'Giường (cw)' : 'Từ khóa / số nhập viện'} value={keyword} onChange={setKeyword} />
         <button type="submit" className={btnCls}>Tìm bệnh nhân</button>
       </form>
@@ -190,14 +190,14 @@ export function EditorView({ initial }: { initial: Record<string, string> }) {
         như web gốc; khi lưu backend tự backup file trước ghi.
       </LimitNote>
       <form className="mt-4 flex flex-wrap items-end gap-2" onSubmit={(e) => { e.preventDefault(); setTreeZyh(zyh.trim()); }}>
-        <Field label="Số nhập viện (zyh)" value={zyh} onChange={setZyh} />
+        <Field label="Số nhập viện" value={zyh} onChange={setZyh} />
         <button type="submit" className={ghostCls}>Xem cây văn bản</button>
       </form>
       <RecordTreePanel zyh={treeZyh} />
       <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <Field label="Mã văn bản (blid, trống = soạn mới)" value={blid} onChange={setBlid} />
-        <Field label="Loại văn bản (bllx)" value={bllx} onChange={setBllx} />
-        <Field label="Tên văn bản (blmc)" value={blmc} onChange={setBlmc} />
+        <Field label="Loại văn bản" value={bllx} onChange={setBllx} />
+        <Field label="Tên văn bản" value={blmc} onChange={setBlmc} />
         <label className="flex min-w-0 flex-col gap-1 text-sm text-slate-600">
           Mẫu bệnh án (mbbh)
           <select className={inputCls} value={mbbh} onChange={(e) => setMbbh(e.target.value)}>
@@ -271,9 +271,9 @@ export function MergeView({ initialZyh }: { initialZyh: string }) {
   };
   return (
     <>
-      <LimitNote>Gộp nội dung đọc-only qua MergeRecords (không DCSoft): bản gộp chỉ để xem/in, không ghi đè văn bản gốc.</LimitNote>
+      <LimitNote>Gộp nội dung đọc-only qua bản gốc (không DCSoft): bản gộp chỉ để xem/in, không ghi đè văn bản gốc.</LimitNote>
       <form className="mt-4 flex flex-wrap items-end gap-2" onSubmit={(e) => { e.preventDefault(); setTreeZyh(zyh.trim()); setSelected(new Set()); }}>
-        <Field label="Số nhập viện (zyh)" value={zyh} onChange={setZyh} />
+        <Field label="Số nhập viện" value={zyh} onChange={setZyh} />
         <button type="submit" className={btnCls}>Tải cây văn bản</button>
       </form>
       <State loading={tree.loading} res={tree.res} hasData={docs.length > 0}
@@ -330,9 +330,9 @@ export function PreviewView({ initial, printMode }: { initial: Record<string, st
         e.preventDefault();
         setUrl(`/api/emr/records?${new URLSearchParams({ action: 'content', blid, bllx, zyh })}`);
       }}>
-        <Field label="Số nhập viện (zyh)" value={zyh} onChange={setZyh} />
-        <Field label="Mã văn bản (blid)" value={blid} onChange={setBlid} />
-        <Field label="Loại văn bản (bllx)" value={bllx} onChange={setBllx} />
+        <Field label="Số nhập viện" value={zyh} onChange={setZyh} />
+        <Field label="Mã văn bản" value={blid} onChange={setBlid} />
+        <Field label="Loại văn bản" value={bllx} onChange={setBllx} />
         <button type="submit" className={btnCls}>Xem nội dung</button>
         <button type="button" className={ghostCls} disabled={!html} onClick={() => window.print()}>
           {printMode ? 'In văn bản' : 'In bản xem trước'}
@@ -350,7 +350,7 @@ export function PreviewView({ initial, printMode }: { initial: Record<string, st
         <article className="mt-4 max-w-full overflow-x-auto rounded border border-slate-200 bg-white p-4 text-sm print:border-0"
           dangerouslySetInnerHTML={{ __html: sanitizeRecordHtml(html) }} />
       )}
-      <LimitNote>Đọc nội dung không tạo khóa/backup như web gốc (contract dot-145); bản in là HTML văn bản gốc render trên trình duyệt.</LimitNote>
+      <LimitNote>Đọc nội dung không tạo khóa/backup như web gốc; bản in là HTML văn bản gốc render trên trình duyệt.</LimitNote>
     </>
   );
 }
@@ -368,7 +368,7 @@ export function AdviceView({ initialZyh }: { initialZyh: string }) {
   return (
     <>
       <form className="mt-4 flex flex-wrap items-end gap-2" onSubmit={(e) => { e.preventDefault(); setApplied(zyh.trim()); }}>
-        <Field label="Số nhập viện (zyh)" value={zyh} onChange={setZyh} />
+        <Field label="Số nhập viện" value={zyh} onChange={setZyh} />
         <button type="submit" className={btnCls}>Tra cứu</button>
       </form>
       <div className="mt-3 flex flex-wrap gap-2" role="tablist" aria-label="Loại dữ liệu">
@@ -438,7 +438,7 @@ export function BlysView() {
           title={editing.keyValue ? 'Sửa yếu tố/bác sĩ' : 'Thêm yếu tố/bác sĩ'}
           initial={editing.entity}
           fields={editing.keyValue ? undefined : sampleFields} requiredFields={['ysmc','BackgroundText','DataSource','yscode','AutoUpdate','Readonly','ListSource','TypeName']}
-          submitLabel="Lưu (SubmitBlys)"
+          submitLabel="Lưu"
           busy={busy}
           onCancel={() => setEditing(null)}
           onSubmit={(entity) => {
@@ -475,7 +475,7 @@ export function CommitView({ mode }: { mode: 'commit' | 'back' }) {
       <DataTable rows={rows} preferred={PAT_COLS}
         onRowClick={(r) => setZyh(fieldText(r, ['zyh', 'Zyh']))} />
       <div className="mt-4 flex flex-wrap items-end gap-2">
-        <Field label="Số nhập viện (zyh) thực hiện" value={zyh} onChange={setZyh} />
+        <Field label="Số nhập viện thực hiện" value={zyh} onChange={setZyh} />
         <button type="button" className={btnCls} disabled={busy || !zyh.trim()}
           onClick={() => void submit('/api/emr/records', { action: mode, zyh: zyh.trim() },
             isCommit ? 'Đã gửi/nộp duyệt bệnh án (CommitRecord).' : 'Đã trả bệnh án về (BackRecord).')}>
@@ -509,7 +509,7 @@ export function HistoryView() {
       }}>
         <Field label="Ra viện từ" type="date" value={cqksrq} onChange={setCqksrq} />
         <Field label="Ra viện đến" type="date" value={cqjsrq} onChange={setCqjsrq} />
-        <Field label="Số nhập viện (zyh)" value={zyhKw} onChange={setZyhKw} />
+        <Field label="Số nhập viện" value={zyhKw} onChange={setZyhKw} />
         <button type="submit" className={btnCls}>Tìm bệnh án lịch sử</button>
       </form>
       <State loading={loading} res={res} hasData={rows.length > 0}
@@ -532,17 +532,17 @@ export function InpatientView({ initialZyh }: { initialZyh: string }) {
   return (
     <>
       <form className="mt-4 flex flex-wrap items-end gap-2" onSubmit={(e) => { e.preventDefault(); setApplied(zyh.trim()); }}>
-        <Field label="Số nhập viện (zyh)" value={zyh} onChange={setZyh} />
+        <Field label="Số nhập viện" value={zyh} onChange={setZyh} />
         <button type="submit" className={btnCls}>Tra cứu nội trú</button>
       </form>
       <State loading={pat.loading} res={pat.res} hasData={rows.length > 0}
         emptyText="Không tìm thấy bệnh nhân nội trú với số nhập viện này." />
       <DataTable rows={rows} preferred={PAT_COLS} maxCols={10} />
       <State loading={main.loading} res={main.res} hasData={!!main.res?.data}
-        emptyText="Chưa có trang bìa chính (GetMainRecord) cho bệnh nhân này." />
+        emptyText="Chưa có trang bìa chính cho bệnh nhân này." />
       <DetailList data={(main.res?.data as Row | null) ?? null} title="Trang bìa chính bệnh án" />
       <State loading={settle.loading} res={settle.res} hasData={!!settle.res?.data}
-        emptyText="Chưa có thông tin quyết toán (GetSettlement) cho bệnh nhân này." />
+        emptyText="Chưa có thông tin quyết toán cho bệnh nhân này." />
       <DetailList data={(settle.res?.data as Row | null) ?? null} title="Quyết toán" />
       <RecordTreePanel zyh={applied} />
     </>
@@ -620,7 +620,7 @@ export function SurgeryView({ initialZyh, editMode }: { initialZyh: string; edit
   return (
     <>
       <form className="mt-4 flex flex-wrap items-end gap-2" onSubmit={(e) => { e.preventDefault(); setApplied({ zyh: zyh.trim(), bah: bah.trim() }); }}>
-        <Field label="Số nhập viện (zyh)" value={zyh} onChange={setZyh} />
+        <Field label="Số nhập viện" value={zyh} onChange={setZyh} />
         <Field label="Số bệnh án (bah, nếu có)" value={bah} onChange={setBah} />
         <button type="submit" className={btnCls}>Tra cứu phẫu thuật</button>
       </form>
@@ -661,7 +661,7 @@ export function HomeEditView({ initialZyh }: { initialZyh: string }) {
   return (
     <>
       <form className="mt-4 flex flex-wrap items-end gap-2" onSubmit={(e) => { e.preventDefault(); setApplied(zyh.trim()); }}>
-        <Field label="Số nhập viện (zyh)" value={zyh} onChange={setZyh} />
+        <Field label="Số nhập viện" value={zyh} onChange={setZyh} />
         <Field label="Số bệnh án (bah, nếu có)" value={bah} onChange={setBah} />
         <Field label="Mã mẫu trang bìa (blmbId)" value={blmbId} onChange={setBlmbId} />
         <button type="submit" className={btnCls}>Nạp trang bìa</button>
@@ -676,7 +676,7 @@ export function HomeEditView({ initialZyh }: { initialZyh: string }) {
       )}
       {mainRow && editingBasic && (
         <EntityForm title="Sửa thông tin cơ bản trang bìa" initial={mainRow} requiredFields={['XM','JKKH','GJ','MZ','GG','NL','ZY','DH','XZZYB','GZDWJDZ','DWDH','DWYB','LXRXM','GX','LXRDH','LXRDZ','RYTJ','RYSJ']}
-          submitLabel="Lưu trang bìa (SubmitHomeBasic)" busy={busy}
+          submitLabel="Lưu trang bìa" busy={busy}
           onCancel={() => setEditingBasic(false)}
           onSubmit={(vo) => {
             void submit('/api/emr/home', { action: 'submit-basic', vo, reldto: null, blmbId },
@@ -697,7 +697,7 @@ export function HomeEditView({ initialZyh }: { initialZyh: string }) {
         onSave={(list) => void submit('/api/emr/home', { action: 'submit-op', list },
           'Đã lưu phẫu thuật trang bìa (SubmitHomeOp).')} />
       <Notice msg={msg} />
-      <LimitNote>Ghi trang bìa qua SubmitHomeBasic/Diag/Op — backend mang logic cổng quyết toán như web gốc; bệnh án đã quyết toán có thể bị backend từ chối, lỗi thật hiển thị ở trên.</LimitNote>
+      <LimitNote>Trang bìa qua bản gốc — backend mang logic cổng quyết toán như web gốc; bệnh án đã quyết toán có thể bị backend từ chối, lỗi thật hiển thị ở trên.</LimitNote>
     </>
   );
 }

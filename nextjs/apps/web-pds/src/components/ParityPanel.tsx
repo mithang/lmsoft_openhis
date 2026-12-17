@@ -76,7 +76,7 @@ export interface ParityConfig {
 
 type Row = Record<string, unknown>;
 
-async function callParity<T>(endpoint: string, params: Record<string, unknown>): Promise<T> {
+async function callParity<T>(API: string, params: Record<string, unknown>): Promise<T> {
   const res = await fetch('/api/pds/parity', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },

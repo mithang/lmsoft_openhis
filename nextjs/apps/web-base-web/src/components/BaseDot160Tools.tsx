@@ -125,12 +125,12 @@ export function ChargeItemYbblForm() {
     <section aria-label="Tỉ lệ BHYT hạng mục phí" className="mt-6 rounded-md border border-slate-200 bg-white p-4">
       <h2 className="text-lg font-semibold text-slate-900">Tỉ lệ BHYT theo tính chất</h2>
       <p className="mt-1 text-sm text-slate-600">
-        Nhập mã hạng mục phí (xmbm) để tải tỉ lệ thật qua <code>SysChargeItem_GetYbbxblData</code>, sửa
-        tỷ lệ tự trả / hạn mức / tỷ lệ vượt hạn (0–100) rồi lưu bằng <code>SysChargeItem_SaveYbblValue</code>.
+        Nhập mã hạng mục phí để tải tỉ lệ thật qua API gốc, sửa
+        tỷ lệ tự trả / hạn mức / tỷ lệ vượt hạn (0–100) rồi lưu bằng API gốc.
       </p>
       <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
         <label className="text-sm text-slate-700">
-          Mã hạng mục (xmbm)
+          Mã hạng mục
           <input className={inputCls} value={xmbm} onChange={(e) => setXmbm(e.target.value)} placeholder="Mã hạng mục phí" />
         </label>
         <label className="text-sm text-slate-700">
@@ -212,7 +212,7 @@ export function StaffExportForm() {
   async function exportExcel() {
     const cols = STAFF_EXPORT_COLS.filter((c) => chosen.includes(c.Name));
     if (!cols.length) {
-      setError('Vui lòng chọn cột xuất (đúng kiểm tra view gốc).');
+      setError('Vui lòng chọn cột xuất.');
       return;
     }
     setBusy(true);
@@ -245,7 +245,7 @@ export function StaffExportForm() {
     <section aria-label="Xuất Excel nhân viên" className="mt-6 rounded-md border border-slate-200 bg-white p-4">
       <h2 className="text-lg font-semibold text-slate-900">Xuất Excel nhân viên</h2>
       <p className="mt-1 text-sm text-slate-600">
-        Chọn cột xuất như view gốc rồi xuất file .xls thật qua <code>Staff_OutpatientExport</code> trên HOSP.API.
+        Chọn cột xuất như bản gốc rồi xuất tệp Excel thật qua API gốc trên HOSP.API.
       </p>
       <div className="mt-3 flex flex-wrap gap-3">
         {STAFF_EXPORT_COLS.map((c) => (

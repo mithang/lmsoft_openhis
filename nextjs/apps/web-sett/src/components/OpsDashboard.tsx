@@ -316,9 +316,9 @@ export function OpsDashboard() {
                   {opd.unknownTimeCount > 0 ? ` ${opd.unknownTimeCount} ca không đọc được giờ đăng ký nên không xếp vào sớm/muộn.` : ''}
                 </p>
                 <div className="mt-4 grid gap-4 md:grid-cols-3">
-                  <GroupTable title="Theo khoa (ksmc)" groups={opd.byDept} />
-                  <GroupTable title="Theo bác sĩ (ysxm)" groups={opd.byDoctor} />
-                  <GroupTable title="Theo trạng thái đăng ký (mjzbz)" groups={opd.byStatus} />
+                  <GroupTable title="Theo khoa" groups={opd.byDept} />
+                  <GroupTable title="Bác sĩ" groups={opd.byDoctor} />
+                  <GroupTable title="Trạng thái đăng ký" groups={opd.byStatus} />
                 </div>
                 {!wallMode && opdRows ? (
                   <ul className="mt-4 flex flex-col gap-2 text-sm text-slate-600">
@@ -437,7 +437,7 @@ export function OpsDashboard() {
                 </p>
                 <div className="mt-4 grid gap-4 md:grid-cols-2">
                   <GroupTable
-                    title="BN đang nằm theo khu/buồng (bqmc)"
+                    title="BN đang nằm theo khu/buồng"
                     groups={inh.byWard}
                     emptyText={
                       inh.currentlyIn === 0
@@ -445,7 +445,7 @@ export function OpsDashboard() {
                         : undefined
                     }
                   />
-                  <GroupTable title="Phân bố số ngày nằm (zyts)" groups={inh.stayDistribution} />
+                  <GroupTable title="Phân bố số ngày nằm" groups={inh.stayDistribution} />
                 </div>
                 {!wallMode && inHosRows ? (
                   <ul className="mt-4 flex flex-col gap-2 text-sm text-slate-600">
@@ -472,7 +472,7 @@ export function OpsDashboard() {
           >
             <h2 className="text-lg font-semibold text-slate-900">Giới hạn thật — bảng điều khiển này không có gì sau đây</h2>
             <ul className="mt-2 list-disc pl-5 text-sm text-slate-700">
-              <li>Không có tỉ lệ lấp đầy hay số giường trống — không endpoint nào trả số giường trống.</li>
+              <li>Không có tỉ lệ lấp đầy hay số giường trống — không API nào trả số giường trống.</li>
               <li>Không có doanh thu tổng — chỉ phí khám đã trả của ca đang chờ, không đọc đơn hàng.</li>
               <li>Không có dự báo — chỉ đếm dữ liệu thật đã có, không đoán ca khám hay lượt nằm viện sắp tới.</li>
               <li>

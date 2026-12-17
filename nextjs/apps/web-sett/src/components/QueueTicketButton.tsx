@@ -58,7 +58,7 @@ export function QueueTicketButton({
       </span>
       {ticketToPrint ? (
         <div className="print-only" data-testid="queue-ticket-print">
-          <p className="print-header-title">Viet HIS — Sett · Phiếu số chờ (kiosk)</p>
+          <p className="print-header-title">Viet HIS — Sett · Phiếu số chờ</p>
           <p className="print-header-sub">
             Số thứ tự: {ticketToPrint.queno ?? '—'}
           </p>

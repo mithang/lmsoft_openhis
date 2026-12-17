@@ -17,7 +17,7 @@ export async function POST(req: NextRequest) {
   if (!parsed.success) return NextResponse.json({ ok: false, error: 'Tham số không hợp lệ' }, { status: 400 });
   const { endpoint, params } = parsed.data;
   if (!findParityEndpoint(endpoint)) {
-    return NextResponse.json({ ok: false, error: 'Endpoint không thuộc danh sách parity' }, { status: 403 });
+    return NextResponse.json({ ok: false, error: 'Không thuộc danh sách' }, { status: 403 });
   }
   try {
     // Identity/envelope sanitize đệ quy trong parityEnvelope (dot-244).

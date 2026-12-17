@@ -65,7 +65,7 @@ export default async function AboutPage() {
         <h3 className="mt-4 font-semibold text-slate-900">Portal kế toán viện phí làm gì</h3>
         <ol className="mt-2 list-decimal space-y-1 pl-5 text-sm text-slate-700">
           <li>Đăng ký khám ngoại trú / đặt lịch hẹn (danh sách chờ khám thật qua Sett.API).</li>
-          <li>Thu ngân ngoại trú: thu phí khám (ghf), phí điều trị (zlf); hoàn tiền; quyết toán ngày.</li>
+          <li>Ngân ngoại trú: thu phí khám, phí điều trị; hoàn tiền; quyết toán ngày.</li>
           <li>Nội trú: nhập viện, ghi sổ phí điều trị, hoàn tiền, quyết toán ra viện.</li>
           <li>Xác nhận phí, phiếu điều trị, danh sách điều trị hoàn thành.</li>
           <li>Bảo hiểm thương mại / bảo hiểm y tế, tải lên DRG/JG.</li>

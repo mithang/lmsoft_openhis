@@ -271,7 +271,7 @@ export function PatientLookup({ initialCode = '' }: { initialCode?: string }) {
           <BlockedPanel
             kind="BLOCKED-NO-API"
             title="Chưa tải được dữ liệu"
-            endpoint="Sett.API 7002 — 8 endpoint đọc qua BFF /api/sett/*"
+            endpoint="Sett.API 7002 — 8 API đọc qua BFF API gốc"
             unlock="Kiểm tra Sett.API 7002 đang chạy; nhập đúng mã kh/mzh/zyh."
           >
             <p className="mt-2 text-sm text-slate-600">{error}</p>
@@ -321,15 +321,15 @@ export function PatientLookup({ initialCode = '' }: { initialCode?: string }) {
               <AppTable
                 caption="Đăng ký chờ khám"
                 columns={[
-                  { key: 'mzh', header: 'Số khám bệnh (mzh)', render: (r: Row) => val(r.mzh) },
-                  { key: 'brxm', header: 'Họ tên (brxm)', render: (r: Row) => val(r.brxm) },
-                  { key: 'blh', header: 'Số bệnh án (blh)', render: (r: Row) => val(r.blh) },
-                  { key: 'ksmc', header: 'Khoa (ksmc)', render: (r: Row) => val(r.ksmc) },
-                  { key: 'ysxm', header: 'Bác sĩ (ysxm)', render: (r: Row) => val(r.ysxm) },
-                  { key: 'ghsj', header: 'Giờ đăng ký (ghsj)', render: (r: Row) => formatDateTimeVi(typeof r.ghsj === 'string' ? r.ghsj : null) },
-                  { key: 'mjzbzValue', header: 'Loại khám (mjzbz)', render: (r: Row) => val(r.mjzbzValue ?? r.mjzbz) },
-                  { key: 'brxzmc', header: 'Đối tượng (brxzmc)', render: (r: Row) => val(r.brxzmc) },
-                  { key: 'queno', header: 'Số thứ tự (queno)', render: (r: Row) => val(r.queno) },
+                  { key: 'mzh', header: 'Số khám bệnh', render: (r: Row) => val(r.mzh) },
+                  { key: 'brxm', header: 'Họ tên', render: (r: Row) => val(r.brxm) },
+                  { key: 'blh', header: 'Số bệnh án', render: (r: Row) => val(r.blh) },
+                  { key: 'ksmc', header: 'Khoa', render: (r: Row) => val(r.ksmc) },
+                  { key: 'ysxm', header: 'Bác sĩ', render: (r: Row) => val(r.ysxm) },
+                  { key: 'ghsj', header: 'Giờ đăng ký', render: (r: Row) => formatDateTimeVi(typeof r.ghsj === 'string' ? r.ghsj : null) },
+                  { key: 'mjzbzValue', header: 'Loại khám', render: (r: Row) => val(r.mjzbzValue ?? r.mjzbz) },
+                  { key: 'brxzmc', header: 'Đối tượng', render: (r: Row) => val(r.brxzmc) },
+                  { key: 'queno', header: 'Số thứ tự', render: (r: Row) => val(r.queno) },
                 ]}
                 rows={sections.registration.rows}
                 emptyTitle="Không có ca chờ khám khớp mã này"
@@ -360,14 +360,14 @@ export function PatientLookup({ initialCode = '' }: { initialCode?: string }) {
               <AppTable
                 caption="Hồ sơ đăng ký"
                 columns={[
-                  { key: 'xm', header: 'Họ tên (xm)', render: (r: Row) => val(r.xm) },
-                  { key: 'mzh', header: 'Số khám bệnh (mzh)', render: (r: Row) => val(r.mzh) },
-                  { key: 'kh', header: 'Số thẻ (kh)', render: (r: Row) => val(r.kh) },
-                  { key: 'blh', header: 'Số bệnh án (blh)', render: (r: Row) => val(r.blh) },
-                  { key: 'ghf', header: 'Phí khám (ghf)', render: (r: Row) => formatVND(typeof r.ghf === 'number' ? r.ghf : null) },
-                  { key: 'zlf', header: 'Phí chẩn đoán (zlf)', render: (r: Row) => formatVND(typeof r.zlf === 'number' ? r.zlf : null) },
-                  { key: 'ghrq', header: 'Ngày đăng ký (ghrq)', render: (r: Row) => formatDateTimeVi(typeof r.ghrq === 'string' ? r.ghrq : null) },
-                  { key: 'brxz', header: 'Đối tượng (brxz)', render: (r: Row) => val(r.brxz) },
+                  { key: 'xm', header: 'Họ tên', render: (r: Row) => val(r.xm) },
+                  { key: 'mzh', header: 'Số khám bệnh', render: (r: Row) => val(r.mzh) },
+                  { key: 'kh', header: 'Số thẻ', render: (r: Row) => val(r.kh) },
+                  { key: 'blh', header: 'Số bệnh án', render: (r: Row) => val(r.blh) },
+                  { key: 'ghf', header: 'Phí khám', render: (r: Row) => formatVND(typeof r.ghf === 'number' ? r.ghf : null) },
+                  { key: 'zlf', header: 'Phí chẩn đoán', render: (r: Row) => formatVND(typeof r.zlf === 'number' ? r.zlf : null) },
+                  { key: 'ghrq', header: 'Ngày đăng ký', render: (r: Row) => formatDateTimeVi(typeof r.ghrq === 'string' ? r.ghrq : null) },
+                  { key: 'brxz', header: 'Đối tượng', render: (r: Row) => val(r.brxz) },
                 ]}
                 rows={sections['reg-record'].rows}
                 emptyTitle="Không có hồ sơ đăng ký khớp mã này"
@@ -416,8 +416,8 @@ export function PatientLookup({ initialCode = '' }: { initialCode?: string }) {
               <BlockedPanel
                 kind="BLOCKED-NO-API"
                 title="Chưa tải được chi tiết đơn hàng"
-                endpoint="Sett.API 7002 — POST api/OrderCenter/OrderDetailQuery"
-                unlock="Kiểm tra Sett.API 7002 đang chạy; OrderNo phải là số đơn có trong đơn hàng."
+                endpoint="Sett.API 7002 — API gốc"
+                unlock="Kiểm tra Sett.API 7002 đang chạy; phải là số đơn có trong đơn hàng."
               >
                 <p className="mt-2 text-sm text-slate-600">{orderDetailError}</p>
               </BlockedPanel>
@@ -452,13 +452,13 @@ export function PatientLookup({ initialCode = '' }: { initialCode?: string }) {
               <AppTable
                 caption="Bệnh nhân nội trú"
                 columns={[
-                  { key: 'zyh', header: 'Số nhập viện (zyh)', render: (r: Row) => val(r.zyh) },
-                  { key: 'xm', header: 'Họ tên (xm)', render: (r: Row) => val(r.xm) },
-                  { key: 'kh', header: 'Số thẻ (kh)', render: (r: Row) => val(r.kh) },
-                  { key: 'bqmc', header: 'Khoa (bqmc)', render: (r: Row) => val(r.bqmc) },
-                  { key: 'cw', header: 'Giường (cw)', render: (r: Row) => val(r.cw) },
-                  { key: 'ryrq', header: 'Ngày nhập viện (ryrq)', render: (r: Row) => formatDateTimeVi(typeof r.ryrq === 'string' ? r.ryrq : null) },
-                  { key: 'zyts', header: 'Số ngày nằm viện (zyts)', render: (r: Row) => val(r.zyts) },
+                  { key: 'zyh', header: 'Số nhập viện', render: (r: Row) => val(r.zyh) },
+                  { key: 'xm', header: 'Họ tên', render: (r: Row) => val(r.xm) },
+                  { key: 'kh', header: 'Số thẻ', render: (r: Row) => val(r.kh) },
+                  { key: 'bqmc', header: 'Khoa', render: (r: Row) => val(r.bqmc) },
+                  { key: 'cw', header: 'Giường', render: (r: Row) => val(r.cw) },
+                  { key: 'ryrq', header: 'Ngày nhập viện', render: (r: Row) => formatDateTimeVi(typeof r.ryrq === 'string' ? r.ryrq : null) },
+                  { key: 'zyts', header: 'Số ngày nằm viện', render: (r: Row) => val(r.zyts) },
                 ]}
                 rows={sections['in-hos-patients'].rows}
                 emptyTitle="Không có bệnh nhân nội trú khớp mã này"
@@ -525,7 +525,7 @@ export function PatientLookup({ initialCode = '' }: { initialCode?: string }) {
               <BlockedPanel
                 kind="BLOCKED-NO-API"
                 title="Chưa tải được chi tiết báo cáo"
-                endpoint="Sett.API 7002 — POST api/PatientAnon/PatientLisReportDetail"
+                endpoint="Sett.API 7002 — API gốc"
                 unlock="Kiểm tra Sett.API 7002 đang chạy; sqdh phải là số phiếu có trong báo cáo."
               >
                 <p className="mt-2 text-sm text-slate-600">{lisDetailError}</p>

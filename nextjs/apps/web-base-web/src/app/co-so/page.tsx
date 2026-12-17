@@ -29,7 +29,7 @@ export default async function Page() {
       <h1 className="text-2xl font-bold text-slate-900">Quản lý cơ sở</h1>
       <p className="mt-1 text-sm text-slate-600">
         Tổ chức / cơ sở khám chữa bệnh trong hệ thống — dữ liệu thật qua API.Manage{' '}
-        <code>POST /api/SysOrg/GetOrgList</code>, chỉ đọc.
+        <code>Dữ liệu thật qua API</code>, chỉ đọc.
       </p>
       <p className="mt-1 text-sm text-slate-600">
         Lưu ý: hệ thống hiện chỉ trả 1 cơ sở và không trả mã cơ sở (OrganizeId trống) cùng các thông tin
@@ -39,7 +39,7 @@ export default async function Page() {
       <div className="mt-4">
         <OrgsClient />
       </div>
-      <BaseCrudClient config={{ title: "Quản trị cơ sở", description: "Đọc/ghi thật qua BaseController (Organize) trên HOSP.API, đúng action gốc .NET Base. Phần đọc phía trên giữ nguyên.", listAction: 'Organize_GetTreeGridJson', idField: 'Id', fields: [{ name: 'Name', label: 'Tên cơ sở' , required: true}, { name: 'ShortName', label: 'Tên ngắn' }, { name: 'Code', label: 'Mã cơ sở' , required: true}, { name: 'ParentId', label: 'Cơ sở cha (Id)' , required: true}, { name: 'CategoryCode', label: 'Loại cơ sở' , required: true}, { name: 'TelePhone', label: 'Điện thoại' , required: true}, { name: 'Email', label: 'Email' }, { name: 'Address', label: 'Địa chỉ' , required: true}, { name: 'px', label: 'Thứ tự', type: 'number', step: '1' }, { name: 'zt', label: 'Trạng thái' }], formAction: 'Organize_GetFormJson', submitAction: 'Organize_SubmitForm', deleteAction: 'Organize_DeleteForm' }} />
+      <BaseCrudClient config={{ title: "Quản trị cơ sở", description: "Đọc/ghi thật qua API gốc trên HOSP.API, đúng thao tác gốc .NET Base. Phần đọc phía trên giữ nguyên.", listAction: 'Organize_GetTreeGridJson', idField: 'Id', fields: [{ name: 'Name', label: 'Tên cơ sở' , required: true}, { name: 'ShortName', label: 'Tên ngắn' }, { name: 'Code', label: 'Mã cơ sở' , required: true}, { name: 'ParentId', label: 'Cơ sở cha (Id)' , required: true}, { name: 'CategoryCode', label: 'Loại cơ sở' , required: true}, { name: 'TelePhone', label: 'Điện thoại' , required: true}, { name: 'Email', label: 'Email' }, { name: 'Address', label: 'Địa chỉ' , required: true}, { name: 'px', label: 'Thứ tự', type: 'number', step: '1' }, { name: 'zt', label: 'Trạng thái' }], formAction: 'Organize_GetFormJson', submitAction: 'Organize_SubmitForm', deleteAction: 'Organize_DeleteForm' }} />
     </Shell>
   );
 }

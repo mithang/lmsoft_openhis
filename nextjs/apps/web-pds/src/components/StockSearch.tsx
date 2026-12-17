@@ -292,7 +292,7 @@ export function StockSearch() {
               <dd className="break-words">{selected.ycmc ?? '—'}</dd>
             </div>
             <div>
-              <dt className="font-medium">Giá bán lẻ (lsj)</dt>
+              <dt className="font-medium">Giá bán lẻ</dt>
               <dd>{selected.lsj == null ? '—' : selected.lsj.toLocaleString('vi-VN')}</dd>
             </div>
             <div>

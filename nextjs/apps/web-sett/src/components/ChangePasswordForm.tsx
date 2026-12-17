@@ -49,14 +49,14 @@ export function ChangePasswordForm() {
   return (
     <section className="mt-6 max-w-xl rounded-md border border-slate-200 p-4" aria-label="Đổi mật khẩu cá nhân">
       <p className="text-sm text-slate-600">
-        Đúng form gốc <code>SubmitPersonalPassword(newpwd, renewpwd)</code>: chỉ nhập mật khẩu mới và
+        Đúng form gốc <code>(newpwd, renewpwd)</code>: chỉ nhập mật khẩu mới và
         nhập lại — gốc không hỏi mật khẩu cũ nên form này cũng không có ô mật khẩu cũ. Mật khẩu mới
         6-16 ký tự, gồm cả chữ cái và số. Tài khoản được đổi là tài khoản trong phiên đăng nhập hiện
         tại (BFF lấy từ session, không khai được tài khoản khác).
       </p>
       <div className="mt-4 grid gap-3">
         <label className="flex flex-col gap-1 text-sm">
-          <span className="font-medium text-slate-700">Mật khẩu mới (newpwd) *</span>
+          <span className="font-medium text-slate-700">Mật khẩu mới *</span>
           <input
             className={inputCls}
             type="password"
@@ -66,7 +66,7 @@ export function ChangePasswordForm() {
           />
         </label>
         <label className="flex flex-col gap-1 text-sm">
-          <span className="font-medium text-slate-700">Nhập lại mật khẩu mới (renewpwd) *</span>
+          <span className="font-medium text-slate-700">Nhập lại mật khẩu mới *</span>
           <input
             className={inputCls}
             type="password"

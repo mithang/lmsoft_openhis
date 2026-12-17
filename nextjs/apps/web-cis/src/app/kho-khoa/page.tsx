@@ -13,7 +13,7 @@ export default async function KhoKhoaPage() {
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Kho khoa / Vật tư khoa</h1>
-      <p className="mt-1 text-sm text-slate-600">Vật tư khoa (DepartmentSupplies), kiểm kê kho khoa (StockInventory), kết chuyển (StockCarryOver), lãi lỗ (ProfitAndLoss).</p>
+      <p className="mt-1 text-sm text-slate-600">Vật tư khoa, kiểm kê kho khoa, kết chuyển, lãi lỗ.</p>
       <CisWorkspace slug="kho-khoa" />
     </Shell>
   );

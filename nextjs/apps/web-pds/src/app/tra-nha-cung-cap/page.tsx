@@ -11,7 +11,7 @@ export default async function Page() {
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Trả hàng nhà cung cấp</h1>
-      <p className="mt-1 text-sm text-slate-600">Trả thuốc cho nhà cung cấp theo chứng từ thật từ ReturnInwardToGys gốc.</p>
+      <p className="mt-1 text-sm text-slate-600">Trả thuốc cho nhà cung cấp theo chứng từ thật từ dữ liệu gốc.</p>
 
       <ParityPanel config={{ 
         listEndpoint: '/api/PharmacyDrugStorage/SelectReceiptMainInfoV2', paged: true,

@@ -11,7 +11,7 @@ export default async function Page() {
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Báo cáo dược</h1>
-      <p className="mt-1 text-sm text-slate-600">Báo cáo dữ liệu thật từ ReportManage + PSI gốc. Các mẫu in ReportServer của Web gốc chưa tích hợp — ghi rõ, không bịa số liệu.</p>
+      <p className="mt-1 text-sm text-slate-600">Báo cáo dữ liệu thật từ dữ liệu gốc + PSI gốc. Các mẫu in của Web gốc chưa tích hợp — ghi rõ, không bịa số liệu.</p>
 
       <ParityPanel config={{ 
         listEndpoint: '/api/ReportManage/GetDrugDeliveryList',
@@ -27,7 +27,7 @@ export default async function Page() {
           { value: '00000020', label: 'Kho thuốc Tây y' },
           { value: '00000021', label: 'Kho thuốc Y học cổ truyền' },
         ] }], emptyTitle: 'Chưa có số liệu phát thuốc trong kỳ',
-        note: 'Thống kê phát thuốc ngoại trú (Outpatient.GetDrugDeliveryList gốc).',
+        note: 'Thống kê phát thuốc ngoại trú.',
       }} />
       <ParityPanel config={{ 
         listEndpoint: '/api/PharmacyDrugStorage/SelectStockTotal', paged: true,
@@ -42,7 +42,7 @@ export default async function Page() {
           { value: '00000020', label: 'Kho thuốc Tây y' },
           { value: '00000021', label: 'Kho thuốc Y học cổ truyền' },
         ] }], emptyTitle: 'Chưa có tồn kho',
-        note: 'Tổng tồn theo kho (SelectStockTotal gốc).',
+        note: 'Tổng tồn theo kho (gốc).',
       }} />
       <StockActionPanel config={{ title: 'Danh sách đại loại thuốc', endpoint: '/api/ReportManage/GetDlList', fields: [] }} />
       <StockActionPanel config={{ title: 'Phân loại thuốc', endpoint: '/api/ReportManage/GetMedicineClassification', fields: [] }} />
