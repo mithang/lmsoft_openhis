@@ -66,7 +66,7 @@ async function callBff(action: string, params: Record<string, unknown>): Promise
     | null;
   if (!res.ok || !json?.ok) {
     const code = json?.code ? ` (${json.code})` : '';
-    throw new Error(`${json?.error || `BFF trả HTTP ${res.status}`}${code}`);
+    throw new Error(`${json?.error || `Máy chủ trả HTTP ${res.status}`}${code}`);
   }
   return Array.isArray(json.data) ? (json.data as Row[]) : [];
 }
@@ -210,8 +210,8 @@ export function OutpatientPharmacyClient() {
     <section className="mt-4" data-testid="outpatient-pharmacy">
       <h2 className="text-lg font-semibold text-slate-900">Danh sách phát thuốc ngoại trú</h2>
       <p className="mt-1 text-sm text-slate-600">
-        Đơn đã quyết toán thật từ Sett.API (GetfyMainInfoList), mới nhất trước. Tìm theo tên bệnh
-        nhân, số thẻ, số đơn (cfh) hoặc số hóa đơn. Bấm “Chi tiết” để xem thuốc trong đơn.
+        Đơn đã quyết toán thật, mới nhất trước. Tìm theo tên bệnh nhân, số thẻ, số đơn hoặc số
+        hóa đơn. Bấm “Chi tiết” để xem thuốc trong đơn.
       </p>
       <form
         className="mb-3 mt-2 grid grid-cols-1 gap-2 sm:grid-cols-3"
@@ -226,7 +226,7 @@ export function OutpatientPharmacyClient() {
             className={inputCls}
             value={keyword}
             onChange={(e) => setKeyword(e.target.value)}
-            placeholder="Ví dụ: số đơn thuốc cfh"
+            placeholder="Ví dụ: số đơn thuốc"
           />
         </label>
         <div className="flex items-end">
@@ -254,7 +254,7 @@ export function OutpatientPharmacyClient() {
           </p>
           <DataTable
             testId="fy-main-table"
-            headers={['Số hóa đơn', 'Bệnh nhân', 'Số thẻ', 'Số đơn (cfh)', 'Thời gian thu', 'Tổng tiền', 'Khoa', 'Bác sĩ', 'Trạng thái phát', '']}
+            headers={['Số hóa đơn', 'Bệnh nhân', 'Số thẻ', 'Số đơn', 'Thời gian thu', 'Tổng tiền', 'Khoa', 'Bác sĩ', 'Trạng thái phát', '']}
             rows={mainRows}
             emptyText="Không có đơn thuốc nào khớp."
             renderRow={(row, i) => (
@@ -330,16 +330,16 @@ export function OutpatientPharmacyClient() {
           ) : null}
           {pyRows !== null ? (
             <p className="mt-2 text-sm text-slate-600" data-testid="py-par-count">
-              Dòng xếp thuốc (GetpyParListBycfnm): {pyRows.length}
+              Dòng xếp thuốc: {pyRows.length}
             </p>
           ) : null}
           <div className="mt-3 rounded-md border border-amber-200 bg-amber-50 p-3">
             <p className="text-sm font-medium text-amber-900">
-              Cập nhật trạng thái phát (Updatefyzt) — chờ quyết token/F-API-01
+              Cập nhật trạng thái phát — chờ quyết định F-API-01
             </p>
             <p className="mt-1 text-sm text-slate-700">
-              Đọc dữ liệu đã nối thật; ghi trạng thái phát chưa được phê duyệt nên backend trả lỗi
-              rõ (OUTPATIENT_PHARMACY_WRITE_NOT_APPROVED) và không ghi gì vào dữ liệu. Bấm nút dưới
+              Đọc dữ liệu đã nối thật; ghi trạng thái phát chưa được phê duyệt nên máy chủ trả lỗi rõ
+              và không ghi gì vào dữ liệu. Bấm nút dưới
               chỉ để kiểm chứng trạng thái chặn — không giả lập phát thuốc thành công.
             </p>
             <button
@@ -349,7 +349,7 @@ export function OutpatientPharmacyClient() {
               onClick={() => void submitUpdatefyzt()}
               data-testid="updatefyzt-btn"
             >
-              {busy ? 'Đang gửi…' : 'Ghi đã phát (Updatefyzt)'}
+              {busy ? 'Đang gửi…' : 'Ghi đã phát'}
             </button>
             {writeMsg ? (
               <p className="mt-2 rounded-md bg-white px-3 py-2 text-sm text-slate-800" data-testid="updatefyzt-msg">
@@ -362,8 +362,7 @@ export function OutpatientPharmacyClient() {
 
       <h2 className="mt-6 text-lg font-semibold text-slate-900">Hàng chờ xếp / phát thuốc</h2>
       <p className="mt-1 text-sm text-slate-600">
-        Đơn đã quyết toán, chưa phát (WaitingDispenseMedicineQuery). Lọc theo mã nhà thuốc nhận
-        (yfbmCode) và hạn phát (yxq ngày) nếu cần; để trống là toàn bộ hàng chờ của tổ chức.
+        Đơn đã quyết toán, chưa phát. Lọc theo mã nhà thuốc nhận và hạn phát (ngày) nếu cần; để trống là toàn bộ hàng chờ của tổ chức.
       </p>
       <form
         className="mb-3 mt-2 grid grid-cols-1 gap-2 sm:grid-cols-3"
@@ -382,7 +381,7 @@ export function OutpatientPharmacyClient() {
           />
         </label>
         <label className="text-sm font-medium text-slate-800">
-          Hạn phát (yxq, ngày)
+          Hạn phát (ngày)
           <input
             className={inputCls}
             value={yxq}
@@ -414,7 +413,7 @@ export function OutpatientPharmacyClient() {
           </p>
           <DataTable
             testId="waiting-table"
-            headers={['Số đơn (cfh)', 'Bệnh nhân', 'Số thẻ', 'Số khám', 'Thời gian thu', 'Tổng tiền', 'Khoa', 'Bác sĩ', 'Nhà thuốc nhận', 'Trạng thái phát', '']}
+            headers={['Số đơn', 'Bệnh nhân', 'Số thẻ', 'Số khám', 'Thời gian thu', 'Tổng tiền', 'Khoa', 'Bác sĩ', 'Nhà thuốc nhận', 'Trạng thái phát', '']}
             rows={waitRows}
             emptyText="Hàng chờ trống — không có đơn đã quyết toán nào chưa phát."
             renderRow={(row, i) => (

@@ -97,7 +97,7 @@ export function InHosList() {
             ? `Cập nhật lần cuối: ${lastRefresh.toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' })}. `
             : ''}
           {entries !== null
-            ? `Tổng ${counts.total} BN nội trú trong dữ liệu, ${counts.inCount} đang nằm, ${counts.dischargedCount} đã xuất viện (mã zybz=3).`
+            ? `Tổng ${counts.total} BN nội trú trong dữ liệu, ${counts.inCount} đang nằm, ${counts.dischargedCount} đã xuất viện.`
             : ''}
         </p>
       </div>
@@ -132,9 +132,9 @@ export function InHosList() {
       {!loading && !error && entries !== null && visible.length === 0 && (
         <p className="mt-4 rounded-md border border-slate-200 bg-white p-4 text-sm text-slate-600">
           {filter === 'in'
-            ? `Không có bệnh nhân nào đang nằm trong dữ liệu — cả ${counts.total} BN nội trú trong dữ liệu đều đã xuất viện (mã zybz=3). Đây là trạng thái rỗng thật, không phải lỗi kết nối.`
+            ? `Không có bệnh nhân nào đang nằm trong dữ liệu — cả ${counts.total} BN nội trú trong dữ liệu đều đã xuất viện. Đây là trạng thái rỗng thật, không phải lỗi kết nối.`
             : filter === 'discharged'
-              ? 'Chưa có bệnh nhân nào đã xuất viện trong dữ liệu — danh sách nội trú hiện không có dòng nào có mã zybz=3. Đây là trạng thái rỗng thật, không phải lỗi kết nối.'
+              ? 'Chưa có bệnh nhân nào đã xuất viện trong dữ liệu — danh sách nội trú hiện không có dòng nào đã xuất viện. Đây là trạng thái rỗng thật, không phải lỗi kết nối.'
               : 'Chưa có bệnh nhân nội trú nào trong dữ liệu — danh sách nội trú hiện đang trống. Đây là trạng thái rỗng thật, không phải lỗi kết nối.'}
         </p>
       )}
@@ -183,9 +183,9 @@ export function InHosList() {
       )}
 
       <p className="mt-4 text-sm text-slate-600">
-        Bấm tên một bệnh nhân để xem tóm tắt đợt nằm viện (#7). Danh sách này chỉ là snapshot &ldquo;trong dữ
-        liệu&rdquo; — không có lọc ngày nên chưa phải danh sách &ldquo;đang nằm hôm nay&rdquo;; khối công nợ ra viện
-        vẫn chờ dòng tiền thật như tính năng #4. Số ngày nằm và ngày ra viện là dữ liệu thật từ Sett.API.
+        Bấm tên một bệnh nhân để xem tóm tắt đợt nằm viện. Danh sách này là dữ liệu hiện có —
+        không có lọc ngày nên chưa phải danh sách &ldquo;đang nằm hôm nay&rdquo;; khối công nợ ra viện
+        vẫn chờ dòng tiền thật. Số ngày nằm và ngày ra viện là dữ liệu thật.
       </p>
     </div>
   );

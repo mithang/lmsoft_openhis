@@ -21,8 +21,8 @@ export default async function DispenseOutPage() {
       <h1 className="text-2xl font-bold text-slate-900">Phát thuốc ngoại trú</h1>
       <p className="mt-1 text-sm text-slate-600">
         Đơn thuốc ngoại trú đã quyết toán, hàng chờ xếp/phát và chi tiết thuốc trong đơn — dữ liệu
-        thật từ Sett.API OutpatientPharmacy qua BFF. Ghi trạng thái phát (Updatefyzt) đang chờ
-        quyết token/F-API-01 nên chưa ghi được; trang ghi rõ ở mục chi tiết đơn.
+        thật. Ghi trạng thái phát đang chờ quyết định F-API-01 nên chưa ghi được; trang ghi rõ ở
+        mục chi tiết đơn.
       </p>
 
       <OutpatientPharmacyClient />
@@ -33,7 +33,7 @@ export default async function DispenseOutPage() {
         </p>
         <p className="mt-1 text-sm text-slate-600">
           Gõ tên cách dùng (ví dụ “Sac truoc”) để xem cách dùng và dạng bào chế đi kèm, rồi bấm “Chép
-          mã” để chép mã <code>yfCode</code> vào ô nhập. Chỉ là từ điển tham chiếu — không phải đơn
+          mã” để chép mã cách dùng vào ô nhập. Chỉ là từ điển tham chiếu — không phải đơn
           thuốc của bệnh nhân, không liều/tác dụng phụ, không thay thế màn hình phát thuốc ở trên.
         </p>
         <Link prefetch={false}
