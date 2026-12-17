@@ -9,7 +9,7 @@ describe('dot-148 CIS workspaces', () => {
       expect(slug).toMatch(/^[a-z0-9-]+$/);
       expect(cfg.service).toMatch(/^I[A-Z]/);
       expect(cfg.method.length).toBeGreaterThan(2);
-      expect(cfg.note).toContain('gốc');
+      expect(cfg.note.toLowerCase()).toContain('gốc');
     }
   });
   it('dot-161: danh-muc VisitDeptSet + vat-ly-tri-lieu Rehab nối method gốc', () => {

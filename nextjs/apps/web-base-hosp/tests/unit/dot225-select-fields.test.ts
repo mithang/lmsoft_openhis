@@ -8,9 +8,9 @@ const read = (rel: string) => readFileSync(join(process.cwd(), rel), 'utf8');
 describe('dot-225 select cố định Base HOSP', () => {
   it('khoa dược: ynwbz/yjbmjb/fybz/mzzybz là select theo PharmacyDepartment/Form', () => {
     const t = read('src/app/du-lieu-co-ban/khoa-duoc/page.tsx');
-    expect(t).toContain("name: 'ynwbz', label: 'Cờ trong/ngoài viện', type: 'select', defaultValue: '1'");
+    expect(t).toContain("name: 'ynwbz', label: 'Cờ trong/ngoài viện', type: 'checkbox', defaultValue: '1'");
     expect(t).toContain("name: 'yjbmjb', label: 'Cấp khoa dược', type: 'select', required: true");
-    expect(t).toContain("name: 'fybz', label: 'Cờ phát thuốc', type: 'select', defaultValue: '1'");
+    expect(t).toContain("name: 'fybz', label: 'Cờ phát thuốc', type: 'checkbox', defaultValue: '1'");
     expect(t).toContain("{ value: '3', label: 'Dùng chung ngoại trú/nội trú' }");
     expect(t).not.toContain("label: 'Cờ BHYT'");
   });

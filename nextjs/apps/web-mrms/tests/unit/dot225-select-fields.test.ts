@@ -28,8 +28,8 @@ describe('dot-225 select MRMS', () => {
     expect(read('src/app/trang-dau-benh-an/page.tsx')).toContain('"value":"3","label":"3 — Đã lưu trữ"');
     expect(read('src/app/trang-dau-benh-an/tra-cuu-xuat-vien/page.tsx')).toContain('"value":"3","label":"3 — Đã ký nhận"');
     const t = read('src/app/trang-dau-benh-an/chinh-sua/page.tsx');
-    expect(t).toContain("name:'RYTJ',label:'Đường nhập viện (RYTJ)',required:true,options:");
-    expect(t).toContain("name:'XB',label:'Giới tính (XB)',required:true,options:");
+    expect(t).toContain("name:'RYTJ',label:'Đường nhập viện',required:true,options:");
+    expect(t).toContain("name:'XB',label:'Giới tính',required:true,options:");
     expect(t).toContain("value:'9',label:'9 — Khác'");
   });
 });

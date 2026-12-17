@@ -15,8 +15,8 @@ describe('dot-247 pharmacy empowerment service-token forwarding', () => {
     expect(helper).toContain('AttachToken(req, forwardToken,');
     // Original web flow keeps proxy mint when no token is forwarded.
     expect(helper).toContain('api/Auth/GetTokenbyProxy');
-    // PDS returns numeric code 10000; shim SUCCESS is "success".
-    expect(helper).toContain('resp.code == "10000"');
+    // dot-249: shim SUCCESS is "10000"; helper compares against the const.
+    expect(helper).toContain('string.Equals(resp.code, APIRequestHelper.ResponseResultCode.SUCCESS');
 
     const app = read(
       '../../../Newtouch.HIS.Base/Newtouch.HIS.Base.Infrastructure/Application/Implementation/SystemManage/SysPharmacyDepartmentApp.cs',
