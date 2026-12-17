@@ -180,6 +180,26 @@ const FIELD_LABELS: Record<string, string> = {
 /** Nhãn hiển thị cho một key trường gốc; key chưa biết trả nhãn chung tiếng Việt, không lộ mã trường. */
 Object.assign(FIELD_LABELS, {
   main: 'Trang bìa', diag: 'Chẩn đoán', op: 'Phẫu thuật / thủ thuật', fee: 'Viện phí',
+  // dot-279: khóa lưới tự động MRMS (loại phí trang đầu 3 cấp + danh mục liên quan).
+  id1: 'Mã cấp 1', id2: 'Mã cấp 2', id3: 'Mã cấp 3',
+  code1: 'Mã nhóm cấp 1', name1: 'Tên nhóm cấp 1',
+  code2: 'Mã nhóm cấp 2', name2: 'Tên nhóm cấp 2',
+  code3: 'Mã nhóm cấp 3', name3: 'Tên nhóm cấp 3',
+  ShortCode: 'Mã ngắn', Lev: 'Cấp', ParentCode: 'Mã cha',
+  hisdept: 'Mã khoa HIS', hisdeptname: 'Khoa HIS',
+  baksId: 'Mã khoa bệnh án', baksName: 'Khoa bệnh án',
+  diagCode: 'Mã chẩn đoán', JBDM: 'Mã bệnh', JBMC: 'Tên bệnh',
+  SSJCZMC: 'Tên phẫu thuật / thủ thuật', SSJCZBM: 'Mã phẫu thuật / thủ thuật',
+  SSJCZRQ: 'Ngày phẫu thuật / thủ thuật', SZ: 'Thuật giả',
+  Doccode: 'Mã bác sĩ', Docname: 'Bác sĩ',
+  DeptCode: 'Mã khoa', DeptName: 'Khoa',
+  WardCode: 'Mã khu', WardName: 'Khu', BedCode: 'Mã giường', BedName: 'Giường',
+  FullName: 'Họ tên', USERNAME: 'Tài khoản',
+  BlId: 'Mã văn bản', IsLock: 'Đã khóa', RecordStu: 'Trạng thái hồ sơ',
+  CommitTime: 'Thời gian nộp', Commitor: 'Người nộp',
+  templateName: 'Tên mẫu', blmc: 'Tên văn bản',
+  sfxm: 'Hạng mục phí', dllb: 'Loại đại loại', dlmc: 'Tên đại loại',
+  feetypecode: 'Mã loại phí', hissfdl: 'Loại thu HIS',
 });
 
 const FIELD_LABELS_LOWER: Record<string, string> = Object.fromEntries(
