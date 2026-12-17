@@ -26,7 +26,7 @@ export default async function KioskPage() {
           Tra cứu số thứ tự chờ khám hoặc xem bảng hàng đợi — không cần xếp hàng ở quầy lễ tân.
         </p>
         <div className="mt-8 flex flex-col gap-4">
-          <Link
+          <Link prefetch={false}
             href="/kiosk/tra-cuu"
             data-testid="kiosk-go-lookup"
             className="flex min-h-[96px] flex-col items-center justify-center rounded-lg bg-teal-700 px-6 py-5 text-center text-2xl font-bold text-white"
@@ -36,7 +36,7 @@ export default async function KioskPage() {
               Quét mã thẻ / gõ số thẻ, số khám bệnh hoặc số nhập viện
             </span>
           </Link>
-          <Link
+          <Link prefetch={false}
             href="/kiosk/hang-doi"
             data-testid="kiosk-go-queue"
             className="flex min-h-[96px] flex-col items-center justify-center rounded-lg border-2 border-teal-700 bg-white px-6 py-5 text-center text-2xl font-bold text-teal-800"

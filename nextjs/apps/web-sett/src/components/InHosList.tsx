@@ -157,7 +157,7 @@ export function InHosList() {
               {visible.map((e, i) => (
                 <tr key={`${e.zyh ?? e.kh ?? 'row'}-${i}`} className="border-t border-slate-200">
                   <td className="px-4 py-3">
-                    <Link
+                    <Link prefetch={false}
                       href={inHosSummaryUrl(e)}
                       className="font-semibold text-teal-700 hover:underline"
                       title="Xem tóm tắt đợt nằm viện"

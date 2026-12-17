@@ -370,7 +370,7 @@ export function PatientRecord360Search({
                   {field('Chẩn đoán phụ (xyzdmc)', row.xyzdmc)}
                 </dl>
                 <p className="mt-3 text-sm">
-                  <Link
+                  <Link prefetch={false}
                     className="font-medium text-teal-700 underline"
                     href={`/tra-cuu-ngoai-tru/dieu-tri?mzh=${encodeURIComponent(row.mzh ?? searchedMzh)}`}
                     data-testid="patient-360-treatment-detail-link"
@@ -431,7 +431,7 @@ export function PatientRecord360Search({
                 {field('Trạng thái nội trú (mã zybz)', inpatient.data.zybz)}
               </dl>
               <p className="mt-3 text-sm">
-                <Link
+                <Link prefetch={false}
                   className="font-medium text-teal-700 underline"
                   href={`/danh-sach-noi-tru/thong-tin-co-ban?zyh=${encodeURIComponent(inpatient.data.zyh ?? searchedZyh)}&xm=${encodeURIComponent(inpatient.data.xm ?? searchedXm)}`}
                   data-testid="patient-360-inpatient-detail-link"
@@ -502,7 +502,7 @@ export function PatientRecord360Search({
                   {(advice.data ?? []).map((r, i) => (
                     <tr key={`${r.Xmdm ?? ''}-${i}`} className="border-b border-slate-100 last:border-0" data-testid="patient-360-advice-row">
                       <td className="px-3 py-2 font-medium text-slate-900">
-                        <Link
+                        <Link prefetch={false}
                           className="text-teal-700 underline"
                           href={`/danh-sach-noi-tru/y-lenh?zyh=${encodeURIComponent(searchedZyh)}&yzlx=${adviceTab}`}
                         >
@@ -612,17 +612,17 @@ export function PatientRecord360Search({
             </p>
             <ul className="mt-3 list-disc space-y-2 pl-5 text-sm">
               <li>
-                <Link className="font-medium text-teal-700 underline" href="/tra-cuu-lis-pacs/lis-his">
+                <Link prefetch={false} className="font-medium text-teal-700 underline" href="/tra-cuu-lis-pacs/lis-his">
                   Tra cứu LIS — thông tin bệnh nhân HIS →
                 </Link>
               </li>
               <li>
-                <Link className="font-medium text-teal-700 underline" href="/tra-cuu-lis-pacs/pacs">
+                <Link prefetch={false} className="font-medium text-teal-700 underline" href="/tra-cuu-lis-pacs/pacs">
                   Tra cứu PACS — khoa / bác sĩ chẩn đoán hình ảnh →
                 </Link>
               </li>
               <li>
-                <Link className="font-medium text-teal-700 underline" href="/tra-cuu-lis-pacs/lis-tu-dien">
+                <Link prefetch={false} className="font-medium text-teal-700 underline" href="/tra-cuu-lis-pacs/lis-tu-dien">
                   Tra cứu LIS — từ điển →
                 </Link>
               </li>

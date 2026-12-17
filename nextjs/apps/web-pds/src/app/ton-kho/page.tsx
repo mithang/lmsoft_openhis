@@ -20,9 +20,9 @@ export default async function StockPage() {
       <p className="mt-1 text-sm text-slate-600">
         Tồn kho thuốc toàn viện tổng hợp theo thuốc/kho thật từ PDS.API (bọc DrugStockSearch gốc; bản phân trang gốc không trả lô/hạn từng dòng). Tra cứu
         nhanh theo kho tại 
-        <Link href="/tra-cuu-ton-kho" className="font-semibold text-teal-700 underline">Tra cứu tồn kho</Link>,
+        <Link prefetch={false} href="/tra-cuu-ton-kho" className="font-semibold text-teal-700 underline">Tra cứu tồn kho</Link>,
         cảnh báo hạn dùng tại 
-        <Link href="/thuoc-qua-han" className="font-semibold text-teal-700 underline">Thuốc quá hạn / sắp hết hạn</Link>.
+        <Link prefetch={false} href="/thuoc-qua-han" className="font-semibold text-teal-700 underline">Thuốc quá hạn / sắp hết hạn</Link>.
       </p>
       <ParityPanel config={{ 
         listEndpoint: '/api/DrugStockSearch/DrugAndStockSearchByPage', paged: true,

@@ -59,7 +59,7 @@ export function BaseCatalogHub() {
       <h2 className="mt-8 text-lg font-semibold text-slate-900">Danh mục &amp; từ điển CIS đã có trang riêng</h2>
       <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {BASE_CATALOG_LINKS.map((link) => (
-          <Link
+          <Link prefetch={false}
             key={link.href}
             href={link.href}
             data-testid={`danh-muc-link-${link.href.slice(1)}`}

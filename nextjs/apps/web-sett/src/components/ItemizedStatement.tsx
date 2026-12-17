@@ -304,7 +304,7 @@ export function ItemizedStatement({ initialVisitNo = '' }: { initialVisitNo?: st
             <p className="mt-2 text-sm text-slate-600">
               Demo chưa có đơn hàng nào nên chưa chứng minh được cột tiền/trạng thái đã trả trên giao diện — các cột
               đó chỉ hiện khi Sett.API trả dòng đơn thật. Kiểm tra lại số đơn / số thẻ / số khám bệnh, hoặc xem{' '}
-              <Link href="/don-hang" className="font-semibold text-teal-800 underline">
+              <Link prefetch={false} href="/don-hang" className="font-semibold text-teal-800 underline">
                 Tra cứu đơn hàng
               </Link>{' '}
               (cùng dữ liệu OrderQuery).
@@ -525,7 +525,7 @@ export function ItemizedStatement({ initialVisitNo = '' }: { initialVisitNo?: st
         ) : null}
         <p className="mt-3 text-sm text-slate-600">
           Xem thêm bệnh nhân này ở{' '}
-          <Link href="/tra-cuu-benh-nhan" className="font-semibold text-teal-800 underline">
+          <Link prefetch={false} href="/tra-cuu-benh-nhan" className="font-semibold text-teal-800 underline">
             Tra cứu bệnh nhân (tổng hợp)
           </Link>
           .

@@ -20,10 +20,10 @@ export default async function PharmacyDrugStoragePage() {
       <p className="mt-1 text-sm text-slate-600">
         Tồn kho thuốc tại kho/khoa thật từ PDS.API (bọc PharmacyDrugStorage gốc): tổng tồn theo thuốc
         và chi tiết theo lô/hạn dùng. Kiểm kê tại 
-        <Link href="/kiem-ke" className="font-semibold text-teal-700 underline">Kiểm kê kho</Link>, lĩnh
-        thuốc tại <Link href="/linh-thuoc" className="font-semibold text-teal-700 underline">Lĩnh thuốc</Link>,
+        <Link prefetch={false} href="/kiem-ke" className="font-semibold text-teal-700 underline">Kiểm kê kho</Link>, lĩnh
+        thuốc tại <Link prefetch={false} href="/linh-thuoc" className="font-semibold text-teal-700 underline">Lĩnh thuốc</Link>,
         tra tồn toàn viện tại 
-        <Link href="/ton-kho" className="font-semibold text-teal-700 underline">Tồn kho thuốc</Link>.
+        <Link prefetch={false} href="/ton-kho" className="font-semibold text-teal-700 underline">Tồn kho thuốc</Link>.
       </p>
       <ParityPanel config={{ 
         listEndpoint: '/api/PharmacyDrugStorage/SelectStockTotal', paged: true,

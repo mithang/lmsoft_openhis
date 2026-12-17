@@ -177,7 +177,7 @@ export function RoundingList() {
               {visible.map((row) => (
                 <tr key={row.zyh ?? `${row.xm ?? ''}-${row.ryrq ?? ''}`} className="border-b border-slate-100 last:border-0">
                   <td className="px-3 py-2">
-                    <Link
+                    <Link prefetch={false}
                       href={patient360Url(row)}
                       className="font-medium text-teal-700 hover:underline"
                       title="Mở hồ sơ bệnh nhân 360°"
@@ -198,7 +198,7 @@ export function RoundingList() {
                     ) : (
                       <>
                         <span className="font-medium">{row.cqCount}</span>{' '}
-                        <Link href={doctorAdviceUrl(row)} className="text-teal-700 hover:underline">
+                        <Link prefetch={false} href={doctorAdviceUrl(row)} className="text-teal-700 hover:underline">
                           Xem y lệnh
                         </Link>
                       </>

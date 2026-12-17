@@ -20,7 +20,7 @@ export default async function ViDuPage() {
       <p className="mt-3 text-sm text-slate-600">
         Phần mã vạch / in ấn có dữ liệu thật (BarCode CODE128, danh mục mẫu báo cáo, nhật ký in hóa
         đơn) đã ở trang{' '}
-        <Link href="/bao-cao" className="font-semibold text-teal-700 underline">
+        <Link prefetch={false} href="/bao-cao" className="font-semibold text-teal-700 underline">
           Báo cáo viện phí
         </Link>{' '}
         — trang ví dụ vendor này vẫn HARD-BAN như cũ.

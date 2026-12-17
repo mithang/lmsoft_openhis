@@ -36,7 +36,7 @@ export default async function DispenseOutPage() {
           mã” để chép mã <code>yfCode</code> vào ô nhập. Chỉ là từ điển tham chiếu — không phải đơn
           thuốc của bệnh nhân, không liều/tác dụng phụ, không thay thế màn hình phát thuốc ở trên.
         </p>
-        <Link
+        <Link prefetch={false}
           href="/tra-cuu-cach-dung-thuoc"
           className="mt-2 inline-flex min-h-[44px] items-center rounded-md bg-teal-700 px-4 py-2 text-sm font-medium text-white hover:bg-teal-800"
         >

@@ -45,7 +45,7 @@ export function LatestNotices() {
               <article data-testid="latest-notice" data-notice-id={notice.id}>
                 <p className="text-xs font-semibold text-teal-800">{notice.category}</p>
                 <h3 className="mt-0.5 min-w-0 break-words text-base font-semibold text-slate-900">
-                  <Link href="/thong-bao" className="text-teal-700 hover:underline">
+                  <Link prefetch={false} href="/thong-bao" className="text-teal-700 hover:underline">
                     {notice.title}
                   </Link>
                 </h3>
@@ -59,7 +59,7 @@ export function LatestNotices() {
         </ul>
       )}
       <p className="mt-3">
-        <Link
+        <Link prefetch={false}
           href="/thong-bao"
           data-testid="latest-notices-view-all"
           className="text-sm font-semibold text-teal-700 hover:underline"

@@ -366,7 +366,7 @@ export function RecordSummary() {
                 )}
                 <p className="mt-2 text-sm text-slate-600">
                   Xem toàn bộ lịch sử khám ngoại trú tại{' '}
-                  <Link href="/lich-su-kham" className="font-semibold text-teal-800 underline">
+                  <Link prefetch={false} href="/lich-su-kham" className="font-semibold text-teal-800 underline">
                     Lịch sử khám ngoại trú
                   </Link>
                   .
@@ -422,7 +422,7 @@ export function RecordSummary() {
                     </dl>
                     <p className="mt-3 text-sm text-slate-600">
                       Xem chi tiết đợt nằm viện tại{' '}
-                      <Link href="/tom-tat-nam-vien" className="font-semibold text-teal-800 underline">
+                      <Link prefetch={false} href="/tom-tat-nam-vien" className="font-semibold text-teal-800 underline">
                         Tóm tắt đợt nằm viện
                       </Link>
                       .

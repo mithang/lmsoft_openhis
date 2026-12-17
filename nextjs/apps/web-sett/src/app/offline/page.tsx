@@ -31,25 +31,25 @@ export default function OfflinePage() {
       <h2 className="mt-6 text-lg font-semibold text-slate-900">Xem được khi mất mạng</h2>
       <ul className="mt-2 list-disc pl-5 text-sm leading-7 text-slate-700">
         <li>
-          <Link className="font-semibold text-teal-800 underline" href="/huong-dan">
+          <Link prefetch={false} className="font-semibold text-teal-800 underline" href="/huong-dan">
             Hướng dẫn bệnh nhân
           </Link>
           {', '}
-          <Link className="font-semibold text-teal-800 underline" href="/so-tay-nhan-vien">
+          <Link prefetch={false} className="font-semibold text-teal-800 underline" href="/so-tay-nhan-vien">
             Sổ tay nhân viên
           </Link>
           {', '}
-          <Link className="font-semibold text-teal-800 underline" href="/thong-bao">
+          <Link prefetch={false} className="font-semibold text-teal-800 underline" href="/thong-bao">
             Bảng tin / thông báo
           </Link>
           {' — nếu đã mở 1 lần khi có mạng.'}
         </li>
         <li>
-          <Link className="font-semibold text-teal-800 underline" href="/hang-doi-kham">
+          <Link prefetch={false} className="font-semibold text-teal-800 underline" href="/hang-doi-kham">
             Bảng hàng đợi khám
           </Link>
           {' và '}
-          <Link className="font-semibold text-teal-800 underline" href="/dashboard-van-hanh">
+          <Link prefetch={false} className="font-semibold text-teal-800 underline" href="/dashboard-van-hanh">
             Bảng điều khiển vận hành
           </Link>
           {' — hiện snapshot đã tải gần nhất, kèm rõ giờ tải.'}
@@ -73,7 +73,7 @@ export default function OfflinePage() {
         >
           Thử kết nối lại
         </button>
-        <Link
+        <Link prefetch={false}
           href="/"
           className="inline-flex min-h-[44px] items-center rounded-md border border-teal-700 px-4 text-sm font-semibold text-teal-800"
         >
