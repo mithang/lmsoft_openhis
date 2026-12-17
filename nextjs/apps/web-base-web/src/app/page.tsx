@@ -162,7 +162,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
         </p>
         <div className="mt-3">
           <AppTable
-            caption="Kết quả kiểm tra API BaseAPI"
+            caption="Kết quả kiểm tra kết nối hệ thống"
             columns={[
               { key: 'name', header: 'Dữ liệu', render: (r) => r.name },
               { key: 'endpoint', header: 'Điểm cuối API', render: (r) => r.endpoint },
@@ -183,7 +183,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
       <section aria-label="Dữ liệu tham chiếu thật" className="mt-6">
         <h2 className="text-lg font-semibold text-slate-900">Dữ liệu tham chiếu thật — cách dùng thuốc</h2>
         <p className="mt-1 text-sm text-slate-600">
-          Lấy từ BaseAPI <code>Dữ liệu thật qua API</code> (AllowAnonymous). Đây là dữ liệu tham chiếu chứng minh
+          Dữ liệu thật từ hệ thống gốc. Đây là dữ liệu tham chiếu chứng minh
           Kết nối tới hệ thống gốc còn hoạt động — <strong>không phải</strong> số liệu quản trị của Base Web.
           {formulations ? ` Có ${formatNumber(formulations.length)} dạng bào chế liên hệ cách dùng.` : ' Dạng bào chế chưa tải được.'}
         </p>

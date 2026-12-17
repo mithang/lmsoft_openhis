@@ -130,7 +130,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
       </div>
 
       <section aria-label="Mô-đun kiểm soát chất lượng" className="mb-6">
-        <AppCard title="Mô-đun kiểm soát chất lượng" subtitle="Luồng chuẩn: danh sách hồ sơ → chấm điểm → phản hồi → thống kê. Dữ liệu/ghi thật qua Manage 8016 + MRQC.API; xem trước toàn văn vẫn chặn ở trang trước hồ sơ.">
+        <AppCard title="Mô-đun kiểm soát chất lượng" subtitle="Luồng chuẩn: danh sách hồ sơ → chấm điểm → phản hồi → thống kê. Dữ liệu thật, ghi thật qua hệ thống gốc; xem trước toàn văn vẫn chặn ở trang trước hồ sơ.">
           <ul className="divide-y divide-slate-100">
             {qcModules.map((m) => (
               <li key={m.href} className="flex flex-wrap items-start justify-between gap-2 py-3">
@@ -150,7 +150,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
       <section aria-label="Trạng thái kết nối API" className="mb-6" data-testid="connection-status">
         <AppCard title="Trạng thái kết nối API (kiểm tra trực tiếp khi tải trang)" subtitle="Nguồn dữ liệu nào bị từ chối quyền là chặn thật — không giấu, không bịa số.">
           <AppTable
-            caption="Trạng thái kết nối các API BaseAPI"
+            caption="Trạng thái kết nối hệ thống"
             columns={[
               { key: 'name', header: 'Dữ liệu', render: (r) => r.name },
               { key: 'endpoint', header: 'Điểm cuối API', render: (r) => r.endpoint },
@@ -231,7 +231,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
               </nav>
             </>
           ) : (
-            <ErrorState title="Không tải được danh sách cách dùng thuốc" description="BaseAPI không trả dữ liệu. Thử tải lại trang." />
+            <ErrorState title="Không tải được danh sách cách dùng thuốc" description="Hệ thống không trả dữ liệu. Thử tải lại trang." />
           )}
         </AppCard>
       </section>

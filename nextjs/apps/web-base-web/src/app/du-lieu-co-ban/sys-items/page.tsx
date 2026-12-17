@@ -18,7 +18,7 @@ export default async function Page() {
       intro={
         <>
           Danh sách 72 nhóm mục từ điển dùng chung (đang dùng) — mỗi nhóm gồm nhiều mục con
-          theo loại. Dữ liệu thật qua BaseAPI <code>Dữ liệu thật qua API</code>.
+          theo loại. Dữ liệu thật từ hệ thống gốc.
         </>
       }
     >
@@ -34,9 +34,9 @@ export default async function Page() {
           { key: 'items-keys', field: 'items', header: 'Các mục', format: 'keys' },
         ]}
         rowKeyFields={['type']}
-        source="BaseAPI POST api/system/GetItemDetailsList qua BFF GET /api/danh-muc/sys-items."
+        source="Dữ liệu thật từ hệ thống gốc."
       />
-      <BaseCrudClient config={{ title: "Quản trị loại từ điển", description: "Đọc/ghi thật qua API gốc trên HOSP.API, đúng thao tác gốc .NET Base. Phần đọc phía trên giữ nguyên.", listAction: 'ItemsType_GetTreeGridJson', idField: 'Id', fields: [{ name: 'Name', label: 'Tên loại' , required: true}, { name: 'Code', label: 'Mã loại' , required: true}, { name: 'ParentId', label: 'Loại cha' }, { name: 'Description', label: 'Mô tả', type: 'textarea' }, { name: 'px', label: 'Thứ tự', type: 'number', step: '1' }, { name: 'zt', label: 'Trạng thái' }], formAction: 'ItemsType_GetFormJson', submitAction: 'ItemsType_SubmitForm' }} />
+      <BaseCrudClient config={{ title: "Quản trị loại từ điển", description: "Đọc/ghi dữ liệu thật, đúng thao tác của hệ thống gốc. Phần đọc phía trên giữ nguyên.", listAction: 'ItemsType_GetTreeGridJson', idField: 'Id', fields: [{ name: 'Name', label: 'Tên loại' , required: true}, { name: 'Code', label: 'Mã loại' , required: true}, { name: 'ParentId', label: 'Loại cha' }, { name: 'Description', label: 'Mô tả', type: 'textarea' }, { name: 'px', label: 'Thứ tự', type: 'number', step: '1' }, { name: 'zt', label: 'Trạng thái' }], formAction: 'ItemsType_GetFormJson', submitAction: 'ItemsType_SubmitForm' }} />
     </CatalogPageShell>
   );
 }
