@@ -290,17 +290,20 @@ export const BASE_WRITE_ACTIONS: Record<string, BaseResultKind> = {
   'ProductCrkfs_SubmitForm': 'ack',
 };
 
-/** Trường identity/envelope client không được khai (BFF tự truyền từ session). */
+/** Trường identity/envelope client không được khai (BFF tự truyền từ session).
+ * dot-285: khóa thường hóa chữ thường, so không phân biệt hoa-thường như
+ * Sett/MRMS/OR/PDS (dot-244) — backend .NET bind JSON không phân biệt
+ * hoa-thường nên `ORGANIZEID`/`creatorcode` lồng trong entity vẫn phải bỏ. */
 export const BASE_FORBIDDEN_FIELDS = new Set([
-  'AppId', 'appId', 'Token', 'token', 'TokenType', 'tokenType', 'Timestamp', 'timestamp',
-  'OrganizeId', 'organizeId', 'TopOrganizeId', 'topOrganizeId',
-  'userCode', 'rygh', 'userName', 'CreatorCode', 'LastModifierCode', 'orgScope',
+  'appid', 'token', 'tokentype', 'timestamp',
+  'organizeid', 'toporganizeid',
+  'usercode', 'rygh', 'username', 'creatorcode', 'lastmodifiercode', 'orgscope',
 ]);
 
 function sanitizeRecord(input: Record<string, unknown>): Record<string, unknown> {
   const out: Record<string, unknown> = {};
   for (const [k, v] of Object.entries(input)) {
-    if (BASE_FORBIDDEN_FIELDS.has(k)) continue;
+    if (BASE_FORBIDDEN_FIELDS.has(k.toLowerCase())) continue;
     if (v === undefined || v === null) continue;
     if (typeof v === 'string') {
       if (v.length > 200_000) throw new Error(`Tham số ${k} quá dài`);

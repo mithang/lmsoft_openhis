@@ -81,17 +81,20 @@ export const HERP_WRITE_ACTIONS: Record<string, HerpResultKind> = {
 };
 
 /** Trường identity/envelope client không được khai (BFF tự truyền từ session). */
+/** dot-285: khóa thường hóa chữ thường, so không phân biệt hoa-thường như
+ * Sett/MRMS/OR/PDS (dot-244) — backend .NET bind JSON không phân biệt
+ * hoa-thường nên `ORGANIZEID`/`USERCODE` lồng trong entity vẫn phải bỏ. */
 export const HERP_FORBIDDEN_FIELDS = new Set([
-  'AppId', 'appId', 'Token', 'token', 'TokenType', 'tokenType', 'Timestamp', 'timestamp',
-  'OrganizeId', 'organizeId', 'userCode', 'rygh', 'userName', 'deptCode', 'deptName',
-  'staffId',
+  'appid', 'token', 'tokentype', 'timestamp',
+  'organizeid', 'usercode', 'rygh', 'username', 'deptcode', 'deptname',
+  'staffid',
 ]);
 
 /** Lọc payload client: bỏ trường cấm, bỏ chuỗi rỗng cho trường ngày, giới hạn kích thước. */
 export function sanitizeHerpPayload(input: Record<string, unknown>): Record<string, unknown> {
   const out: Record<string, unknown> = {};
   for (const [k, v] of Object.entries(input)) {
-    if (HERP_FORBIDDEN_FIELDS.has(k)) continue;
+    if (HERP_FORBIDDEN_FIELDS.has(k.toLowerCase())) continue;
     if (v === undefined || v === null) continue;
     if (typeof v === 'string') {
       if (v.length > 200_000) throw new Error(`Tham số ${k} quá dài`);
