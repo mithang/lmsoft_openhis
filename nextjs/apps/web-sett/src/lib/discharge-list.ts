@@ -14,8 +14,7 @@
  * GIỚI HẠN THẬT (ghi rõ trên trang): demo chỉ 1 BN nội trú nên danh sách
  * demo chỉ có 1 dòng; không có lọc ngày — đây là snapshot "đã xuất viện
  * trong dữ liệu", không phải "ra viện hôm nay"; khối công nợ ra viện vẫn
- * chờ dòng tiền thật như #4; tên BN demo còn tiếng Trung (阿炳) — hiển thị
- * thô, ghi rõ chưa dịch (như #37). Chỉ mã zybz "3" đã được probe live xác
+ * chờ dòng tiền thật như #4. Chỉ mã zybz "3" đã được probe live xác
  * nhận là đã xuất viện; mã khác giữ mã thô, không đoán nghĩa.
  */
 

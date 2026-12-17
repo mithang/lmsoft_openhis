@@ -28,8 +28,7 @@ import type { Row } from '@/lib/patient-lookup';
  * nên danh sách demo chỉ có 1 dòng — và dòng đó đã xuất viện, nên lọc
  * "Đang nằm" sẽ rỗng thật trên demo (ghi rõ để không bị hiểu là lỗi);
  * không có lọc ngày — đây là snapshot "trong dữ liệu", không phải "đang
- * nằm hôm nay"; tên BN demo còn tiếng Trung (阿炳) — hiển thị thô, ghi rõ
- * chưa dịch (như #37/#45).
+ * nằm hôm nay".
  */
 export function InHosList() {
   const [entries, setEntries] = useState<InHosEntry[] | null>(null);
@@ -186,8 +185,7 @@ export function InHosList() {
       <p className="mt-4 text-sm text-slate-600">
         Bấm tên một bệnh nhân để xem tóm tắt đợt nằm viện (#7). Danh sách này chỉ là snapshot &ldquo;trong dữ
         liệu&rdquo; — không có lọc ngày nên chưa phải danh sách &ldquo;đang nằm hôm nay&rdquo;; khối công nợ ra viện
-        vẫn chờ dòng tiền thật như tính năng #4. Tên bệnh nhân demo còn tiếng Trung (阿炳) — hiển thị thô, chưa
-        dịch; số ngày nằm (zyts) và ngày ra viện (cyrq) là dữ liệu thật từ Sett.API.
+        vẫn chờ dòng tiền thật như tính năng #4. Số ngày nằm (zyts) và ngày ra viện (cyrq) là dữ liệu thật từ Sett.API.
       </p>
     </div>
   );

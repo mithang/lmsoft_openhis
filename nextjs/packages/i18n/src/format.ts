@@ -73,7 +73,7 @@ export function parseViNumber(input: string): number | null {
 
 const ISO_RE = /^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2})(?::(\d{2})(?:\.(\d+))?)?)?(Z|[+-]\d{2}:?\d{2})?$/;
 const CODE_KEY_RE = /(^id$|id$|code|dm$|bh$|hm$|nm$|zyh|mzh|fph|^ph$|phone|tel|cccd|cmnd|year|^nam$)/i;
-const MONEY_KEY_RE = /(tien|gia|phi|amount|money|price|cost|fee|total|zje|ghf|zlf|lsj|pfj|cbj|^je$|_je$)/i;
+const MONEY_KEY_RE = /(tien|gia|phi|amount|money|price|cost|fee|total|zje|ghf|zlf|lsj|pfj|cbj|^dj$|^je$|_je$)/i;
 const QTY_KEY_RE = /(quantity|qty|count|soluong|kcsl|kysl|djsl|^sl$|_sl$)/i;
 const STATUS_LABELS: Record<string, Record<string, string>> = {
   zt: { '1': 'Đang dùng', '0': 'Ngừng dùng' },

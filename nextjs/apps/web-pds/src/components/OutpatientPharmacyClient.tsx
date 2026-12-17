@@ -13,12 +13,22 @@
  */
 import { useCallback, useEffect, useState } from 'react';
 import { ErrorState, LoadingState } from '@his-next/ui-web';
+import { formatCellValue } from '@his-next/i18n';
 
 type Row = Record<string, unknown>;
 const pick = (r: Row, ...keys: string[]): string => {
   for (const k of keys) {
     const v = r[k];
     if (v !== null && v !== undefined && v !== '') return String(v);
+  }
+  return '';
+};
+
+/** dot-251: ngày/tiền hiển thị vi-VN (trước hiện ISO thô 2024-10-22 00:00:00). */
+const fmt = (r: Row, ...keys: string[]): string => {
+  for (const k of keys) {
+    const v = r[k];
+    if (v !== null && v !== undefined && v !== '') return formatCellValue(v, k);
   }
   return '';
 };
@@ -253,8 +263,8 @@ export function OutpatientPharmacyClient() {
                 <td className={td}>{pick(row, 'xm')}</td>
                 <td className={td}>{pick(row, 'kh', 'CardNo')}</td>
                 <td className={td}>{pick(row, 'cfh')}</td>
-                <td className={td}>{pick(row, 'sfsj')}</td>
-                <td className={td}>{pick(row, 'je', 'zje')}</td>
+                <td className={td}>{fmt(row, 'sfsj')}</td>
+                <td className={td}>{fmt(row, 'je', 'zje')}</td>
                 <td className={td}>{pick(row, 'ks', 'ksmc')}</td>
                 <td className={td}>{pick(row, 'ys', 'ysmc')}</td>
                 <td className={td}>{fybzText(row.fybz)}</td>
@@ -285,7 +295,7 @@ export function OutpatientPharmacyClient() {
           ) : null}
           {cfInfo !== null && cfInfo.length > 0 ? (
             <p className="mt-2 text-sm text-slate-700" data-testid="cf-info">
-              Tổng tiền: {pick(cfInfo[0], 'zje')} · Nhà thuốc nhận: {pick(cfInfo[0], 'lyyf')} ·
+              Tổng tiền: {fmt(cfInfo[0], 'zje')} · Nhà thuốc nhận: {pick(cfInfo[0], 'lyyf')} ·
               Cửa phát: {pick(cfInfo[0], 'lyck') || '—'}
             </p>
           ) : null}
@@ -304,9 +314,9 @@ export function OutpatientPharmacyClient() {
                     <td className={td}>{pick(row, 'ypmc')}</td>
                     <td className={td}>{pick(row, 'ypCode', 'yp')}</td>
                     <td className={td}>{pick(row, 'dw')}</td>
-                    <td className={td}>{pick(row, 'dj')}</td>
-                    <td className={td}>{pick(row, 'sl')}</td>
-                    <td className={td}>{pick(row, 'je')}</td>
+                    <td className={td}>{fmt(row, 'dj')}</td>
+                    <td className={td}>{fmt(row, 'sl')}</td>
+                    <td className={td}>{fmt(row, 'je')}</td>
                     <td className={td}>
                       {[pick(row, 'jl'), pick(row, 'jldw')].filter(Boolean).join(' ')}
                     </td>
@@ -413,8 +423,8 @@ export function OutpatientPharmacyClient() {
                 <td className={td}>{pick(row, 'xm')}</td>
                 <td className={td}>{pick(row, 'kh')}</td>
                 <td className={td}>{pick(row, 'mzh')}</td>
-                <td className={td}>{pick(row, 'sfsj')}</td>
-                <td className={td}>{pick(row, 'Zje', 'je')}</td>
+                <td className={td}>{fmt(row, 'sfsj')}</td>
+                <td className={td}>{fmt(row, 'Zje', 'je')}</td>
                 <td className={td}>{pick(row, 'ksmc', 'ks')}</td>
                 <td className={td}>{pick(row, 'ys', 'ysmc')}</td>
                 <td className={td}>{pick(row, 'lyyf')}</td>
