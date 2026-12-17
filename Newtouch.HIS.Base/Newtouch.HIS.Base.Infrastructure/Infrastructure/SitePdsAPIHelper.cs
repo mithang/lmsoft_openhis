@@ -80,8 +80,28 @@ namespace Newtouch.Infrastructure
             public DateTime LastRequestTime { get; set; }
         }
 
-        public static T Request<T>(string url, object req, int tokenExpireReTryTimes = 1) where T : new()
+        public static T Request<T>(string url, object req, int tokenExpireReTryTimes = 1,
+            string forwardToken = null, string forwardTokenType = null) where T : new()
         {
+            // dot-247: caller là HOSP.API (Next.js BFF gọi bằng token dịch vụ
+            // svc-nextjs, TokenType "base.api", đã được CommonExecute của
+            // HOSP.API xác thực) thì chuyển tiếp chính token đó sang PDS.API.
+            // Hai API dùng chung Redis DB0 + cùng semantics TokenStore (GUID
+            // -> JSON identity, Identity giống hệt nhau) nên PDS.API
+            // [DefaultAuthorize] kiểm chứng token/TokenType/Account/UserId
+            // như thường — không bypass auth, không cần bảng đăng ký ủy
+            // quyền xt_accessregistor (vendor DDL vắng ở demo DB) của đường
+            // mint proxy, không phân phối thêm credential dịch vụ vào
+            // HOSP.API. Identity phía PDS vẫn là svc-nextjs như mọi luồng
+            // BFF -> API; OrganizeId/CreatorCode nghiệp vụ đi trong DTO như
+            // gốc. Caller không truyền token (web .NET gốc) giữ nguyên đường
+            // mint GetTokenbyProxy F14.
+            if (!string.IsNullOrWhiteSpace(forwardToken))
+            {
+                var forwarded = AttachToken(req, forwardToken,
+                    string.IsNullOrWhiteSpace(forwardTokenType) ? ApiTokenType : forwardTokenType);
+                return PostRaw<T>(url, forwarded);
+            }
             // F14 (phương án (c)): gắn token API vào mọi request — đúng thứ tự
             // comment PharmacyDepartmentController prescribe ("sửa helper
             // trước, rồi mới gắn auth"). TokenType phải trùng chuỗi lúc mint.
@@ -112,12 +132,12 @@ namespace Newtouch.Infrastructure
         /// type, không sửa trực tiếp được). Token null vẫn ghi rõ "Token":
         /// null để server thấy đúng là request chưa xác thực.
         /// </summary>
-        private static JObject AttachToken(object req, string token)
+        private static JObject AttachToken(object req, string token, string tokenType = null)
         {
             var jobj = req == null ? new JObject()
                 : req is JObject j ? new JObject(j) : JObject.FromObject(req);
             jobj["Token"] = new JValue(token);
-            jobj["TokenType"] = new JValue(ApiTokenType);
+            jobj["TokenType"] = new JValue(string.IsNullOrWhiteSpace(tokenType) ? ApiTokenType : tokenType);
             return jobj;
         }
 
@@ -196,7 +216,13 @@ namespace Newtouch.Infrastructure
             // thì resp.data.Token ném NRE lên caller).
             var resp = PostRaw<APIRequestHelper.DefaultResponse<GetTokenResponse>>("api/Auth/GetTokenbyProxy", req);
 
-            return resp != null && resp.code == APIRequestHelper.ResponseResultCode.SUCCESS && resp.data != null ? resp.data.Token : null;
+            // dot-247: PDS.API trả code số 10000 (enum ResponseResultCode),
+            // shim khai code string nên deserialize thành "10000", không
+            // bao giờ bằng SUCCESS "success" của shim — trước đây mint
+            // thành công cũng bị coi là thất bại. Nhận cả hai dạng.
+            var ok = resp != null && (resp.code == "10000"
+                || string.Equals(resp.code, APIRequestHelper.ResponseResultCode.SUCCESS, StringComparison.OrdinalIgnoreCase));
+            return ok && resp.data != null ? resp.data.Token : null;
         }
 
         /// <summary>

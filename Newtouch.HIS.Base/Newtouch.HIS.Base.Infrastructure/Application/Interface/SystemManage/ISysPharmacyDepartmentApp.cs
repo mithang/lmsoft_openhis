@@ -14,7 +14,11 @@ namespace Newtouch.HIS.Application.Interface
         /// <param name="ypId"></param>
         /// <param name="organizeId"></param>
         /// <returns></returns>
-        List<SysPharmacyDepartmentVEntity> EmpowermentPharmacyDepartmentQuery(string ypId, string organizeId);
+        // dot-247: forwardToken/forwardTokenType = token dịch vụ caller
+        // (HOSP.API) đã xác thực, chuyển tiếp sang PDS.API (xem
+        // SitePdsApiHelper.Request); null = đường mint proxy gốc (web .NET).
+        List<SysPharmacyDepartmentVEntity> EmpowermentPharmacyDepartmentQuery(string ypId, string organizeId,
+            string forwardToken = null, string forwardTokenType = null);
 
         /// <summary>
         /// Ủy quyền khoa dược
@@ -25,6 +29,7 @@ namespace Newtouch.HIS.Application.Interface
         /// <param name="userCode"></param>
         /// <param name="epds"></param>
         /// <returns></returns>
-        string SubmitEmpowermentPharmacyDepartment(int? ypId, string ypCode, string organizeId, string userCode,List<string> epds);
+        string SubmitEmpowermentPharmacyDepartment(int? ypId, string ypCode, string organizeId, string userCode,List<string> epds,
+            string forwardToken = null, string forwardTokenType = null);
     }
 }
