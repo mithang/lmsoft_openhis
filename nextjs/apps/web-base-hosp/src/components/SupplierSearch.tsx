@@ -194,7 +194,7 @@ export function SupplierSearch() {
       <p className="text-xs text-slate-500">
         Nguồn: HOSP.API 5333 POST api/MedicineSupplier/Query — chỉ trả tên, mã, mã vần (gysId, gysCode, gysmc,
         py); không có thông tin liên hệ/địa chỉ. Trạng thái luôn “Đang hoạt động” vì endpoint chỉ trả nhà
-        cung cấp còn hiệu lực (zt=1). Tên nhà cung cấp hiển thị đúng dữ liệu gốc (chưa dịch).
+        cung cấp còn hiệu lực. Tên nhà cung cấp hiển thị đúng dữ liệu gốc (chưa dịch).
       </p>
     </div>
   );

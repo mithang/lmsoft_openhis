@@ -7,7 +7,7 @@
  * dữ liệu gốc thay iframe report server. Không dữ liệu giả: lỗi hiện rõ.
  */
 import { useCallback, useEffect, useState } from 'react';
-import { fieldLabel, formatCellValue, friendlyErrorMessage } from '@his-next/i18n';
+import { fieldLabel, formatCellValue, formatNumber, friendlyErrorMessage } from '@his-next/i18n';
 
 export interface Field { name: string; label: string; type?: string; placeholder?: string; required?: boolean; options?: { value: string; label: string }[]; defaultValue?: string; step?: string }
 export interface Column { key: string; label: string }
@@ -282,7 +282,7 @@ export function ParityReport(props: { report: string; groupLabel: string }) {
                   <tr key={i} className="border-t border-slate-100">
                     <td className="break-words px-3 py-2">{g.name ?? ''}{g.code ? ` (${g.code})` : ''}</td>
                     <td className="px-3 py-2">{g.count ?? 0}</td>
-                    <td className="px-3 py-2">{typeof g.avgDays === 'number' ? g.avgDays.toFixed(1) : ''}</td>
+                    <td className="px-3 py-2">{typeof g.avgDays === 'number' ? formatNumber(Math.round(g.avgDays * 10) / 10) : ''}</td>
                   </tr>
                 ))}
                 {!(data.groups ?? []).length ? (

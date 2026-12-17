@@ -79,7 +79,7 @@ export default async function OrgChoosePage() {
                 <p className="mt-2 text-sm text-slate-700">Không có tổ chức con.</p>
                 <p className="mt-1 text-sm text-slate-600">
                   Đây là dữ liệu thật, không phải lỗi: bản demo chỉ có một cơ sở đang hoạt động
-                  (duy nhất 1 tổ chức zt=1), nên không có lựa chọn chuyển đổi nào.
+                  (duy nhất 1 tổ chức đang dùng), nên không có lựa chọn chuyển đổi nào.
                 </p>
               </>
             ) : (

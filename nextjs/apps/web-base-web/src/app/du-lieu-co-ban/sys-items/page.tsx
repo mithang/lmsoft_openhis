@@ -17,7 +17,7 @@ export default async function Page() {
       title="Từ điển dùng chung"
       intro={
         <>
-          Danh sách 72 nhóm mục từ điển dùng chung (Sys_ItemsDetail, zt=1) — mỗi nhóm gồm nhiều mục con
+          Danh sách 72 nhóm mục từ điển dùng chung (đang dùng) — mỗi nhóm gồm nhiều mục con
           theo loại. Dữ liệu thật qua BaseAPI <code>Dữ liệu thật qua API</code>.
         </>
       }

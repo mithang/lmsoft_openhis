@@ -58,7 +58,7 @@ export function RealMenu() {
             1 tổ chức (không có tổ chức con), nên không hiển thị bộ chọn tổ chức giả.
           </p>
           <p data-testid="admin-menu-note" className="mt-2 break-words rounded-md bg-amber-50 px-2 py-2 text-xs text-amber-900">
-            Chỉ dành cho quản trị viên (HospAdmin): menu này trả toàn bộ module zt=1, chưa lọc theo role.
+            Chỉ dành cho quản trị viên (HospAdmin): menu này trả toàn bộ module đang dùng, chưa lọc theo role.
             Người dùng thường vẫn dùng menu tĩnh phía trên cho tới khi #62 xong.
           </p>
           <RealMenuTree nodes={payload.nodes} />

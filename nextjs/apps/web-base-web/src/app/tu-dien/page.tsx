@@ -39,7 +39,7 @@ export default async function Page() {
       >
         <h2 className="text-base font-semibold text-slate-900">Xem từ điển dùng chung (dữ liệu thật, chỉ-đọc)</h2>
         <p className="mt-1 text-sm text-slate-700">
-          Danh sách 72 loại từ điển / 388 mục con (Sys_ItemsDetail, zt=1) qua {SYS_ITEMS_SOURCE}, BFF{' '}
+          Danh sách 72 loại từ điển / 388 mục con (đang dùng) qua {SYS_ITEMS_SOURCE}, BFF{' '}
           <code>{SYS_ITEMS_BFF}</code> — tìm kiếm theo loại, đếm số mục và liệt kê các mục trong từng loại.
         </p>
         <Link prefetch={false}

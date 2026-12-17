@@ -280,7 +280,7 @@ export function AdminOpsDashboard() {
               testId="admin-kpi-depts"
               label="Khoa / phòng đang hoạt động"
               value={formatCountVi(kpis.deptCount)}
-              compare={`${formatCountVi(kpis.deptCount)} khoa zt=1 trong GetsysDepartList thật (so với 0 ca ở hầu hết các khoa — xem widget bên dưới).`}
+              compare={`${formatCountVi(kpis.deptCount)} khoa đang dùng trong GetsysDepartList thật (so với 0 ca ở hầu hết các khoa — xem widget bên dưới).`}
             />
           </div>
         ) : (

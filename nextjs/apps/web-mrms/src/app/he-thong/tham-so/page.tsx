@@ -16,7 +16,7 @@ export default async function Page() {
       <p className="mt-1 text-sm text-slate-600">Số hệ thống MRMS. gốc trên web .NET chỉ là thông báo (controller thật nằm trong nhị phân); cổng này đọc/ghi thật qua MRMS.API +.</p>
       <ParityGrid
         endpoint="/api/Default/SysConfigList"
-        note="Sách của tổ chức (zt='1', tối đa 100 dòng, sắp theo thứ tự/Mã) qua MRMS.API."
+        note="Sách của tổ chức (đang dùng, tối đa 100 dòng, sắp theo thứ tự/Mã) qua MRMS.API."
         filters={[{ name: 'keyword', label: 'Từ khóa (Mã/Tên cấu hình)' }]}
         columns={[
           { key: 'Code', label: 'Mã' }, { key: 'Name', label: 'Tên' },
