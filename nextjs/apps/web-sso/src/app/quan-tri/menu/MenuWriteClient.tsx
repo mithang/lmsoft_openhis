@@ -126,7 +126,7 @@ export function MenuWriteClient() {
           </select>
         </label>
         <label className={labelCls}>Thứ tự (px)
-          <input data-testid="menu-px" type="number" className={inputCls} value={form.px} onChange={(e) => set('px', e.target.value)} />
+          <input data-testid="menu-px" type="number" min={0} step={1} className={inputCls} value={form.px} onChange={(e) => set('px', e.target.value)} />
         </label>
         <label className={`${labelCls} sm:col-span-2`}>Mô tả
           <input data-testid="menu-desc" className={inputCls} value={form.description} onChange={(e) => set('description', e.target.value)} />

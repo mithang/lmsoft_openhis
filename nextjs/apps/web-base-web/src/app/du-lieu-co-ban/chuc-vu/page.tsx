@@ -25,7 +25,7 @@ export default async function Page() {
       }
     >
       <ChucVuClient />
-      <BaseCrudClient config={{ title: "Quản trị chức vụ", description: "Đọc/ghi thật qua BaseController (Duty) trên HOSP.API, đúng action gốc .NET Base. Phần đọc phía trên giữ nguyên.", listAction: 'Duty_GetGridJson', idField: 'Id', fields: [{ name: 'Code', label: 'Mã chức vụ' , required: true}, { name: 'Name', label: 'Tên chức vụ' , required: true}, { name: 'Description', label: 'Mô tả' }, { name: 'px', label: 'Thứ tự' }, { name: 'zt', label: 'Trạng thái' }], formAction: 'Duty_GetFormJson', submitAction: 'Duty_SubmitForm' }} />
+      <BaseCrudClient config={{ title: "Quản trị chức vụ", description: "Đọc/ghi thật qua BaseController (Duty) trên HOSP.API, đúng action gốc .NET Base. Phần đọc phía trên giữ nguyên.", listAction: 'Duty_GetGridJson', idField: 'Id', fields: [{ name: 'Code', label: 'Mã chức vụ' , required: true}, { name: 'Name', label: 'Tên chức vụ' , required: true}, { name: 'Description', label: 'Mô tả' }, { name: 'px', label: 'Thứ tự', type: 'number', step: '1' }, { name: 'zt', label: 'Trạng thái' }], formAction: 'Duty_GetFormJson', submitAction: 'Duty_SubmitForm' }} />
     </CatalogPageShell>
   );
 }

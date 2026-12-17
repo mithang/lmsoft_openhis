@@ -46,6 +46,8 @@ export interface Field {
   required?: boolean;
   options?: { value: string; label: string }[];
   defaultValue?: string;
+  /** Bước nhập số (vd '1' cho số nguyên); mặc định 'any'. */
+  step?: string;
 }
 
 function initialValues(fields: Field[]): Record<string, string> {
@@ -75,6 +77,8 @@ function FieldControl({ f, value, onChange, required }: {
     <input
       className={inputCls}
       type={f.type ?? 'text'}
+      min={f.type === 'number' ? 0 : undefined}
+      step={f.type === 'number' ? (f.step ?? 'any') : undefined}
       placeholder={f.placeholder}
       required={required}
       value={value}

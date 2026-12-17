@@ -22,6 +22,8 @@ export interface BaseField {
   required?: boolean;
   /** Giá trị mặc định khi thêm mới (select gốc không có option rỗng, vd qxjb=0). */
   defaultValue?: string;
+  /** Bước nhập số (vd '1' cho thứ tự nguyên); mặc định 'any' để nhập thập phân tiền/giá. */
+  step?: string;
   /** Chỉ nhập khi tạo mới (vd mật khẩu ban đầu); sửa hiện ****** disabled như form gốc, không gửi. */
   createOnly?: boolean;
   /** Gửi lồng ngoài entity, vd 'logOnEntity.UserPassword' đúng backend User_SubmitForm. */
@@ -502,6 +504,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
                     type={f.type === 'date' ? 'date' : f.type === 'number' ? 'number' : f.type === 'password' ? 'password' : 'text'}
                     autoComplete={f.type === 'password' ? 'new-password' : undefined}
                     min={f.type === 'number' ? 0 : undefined}
+                    step={f.type === 'number' ? (f.step ?? 'any') : undefined}
                     value={form[f.name] ?? ''}
                     onChange={(e) => setForm({ ...form, [f.name]: e.target.value })}
                     placeholder={f.placeholder ?? f.label}

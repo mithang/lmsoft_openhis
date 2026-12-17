@@ -168,6 +168,7 @@ export function ChamDiemClient({ initialZyh }: { initialZyh?: string }) {
                   type="number"
                   min="0"
                   max="20"
+                  step="1"
                   aria-label={`Số lỗi hạng mục ${fmt(r.Code)}`}
                   value={qxs[String(r.Code)] ?? '0'}
                   onChange={(e) => setQxs({ ...qxs, [String(r.Code)]: e.target.value })}

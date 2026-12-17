@@ -16,7 +16,7 @@ export default async function Page() {
           fields: [{ name: 'keyword', label: 'Từ khóa (mã/tên)'}],
           columns: [{ key: 'bxCode', label: 'Mã' }, { key: 'Name', label: 'Tên' }, { key: 'EnglishName', label: 'Tên tiếng Anh' }, { key: 'bxbl', label: 'Tỷ lệ' }], rowAction: { label: 'Xóa', action: 'CommercialInsurance_DeleteForm', paramKey: 'Id', rowKey: 'Id', confirm: 'Xóa bảo hiểm này?' } },
         { title: 'Thêm bảo hiểm thương mại', action: 'CommercialInsurance_SubmitForm',
-          fields: [{ name: 'bxCode', label: 'Mã (bxCode)' , required: true}, { name: 'Name', label: 'Tên' , required: true}, { name: 'EnglishName', label: 'Tên tiếng Anh' , required: true}, { name: 'bxbl', label: 'Tỷ lệ (bxbl)' , required: true}],
+          fields: [{ name: 'bxCode', label: 'Mã (bxCode)' , required: true}, { name: 'Name', label: 'Tên' , required: true}, { name: 'EnglishName', label: 'Tên tiếng Anh' , required: true}, { name: 'bxbl', label: 'Tỷ lệ (bxbl)', type: 'number', step: 'any' , required: true}],
           columns: [{ key: 'bxCode', label: 'Mã' }], submitLabel: 'Thêm', confirm: 'Thêm bảo hiểm thương mại?' },
         { title: 'Hồ sơ bảo hiểm thương mại', action: 'CommercialInsuranceFiling_SelectList', autoLoad: true,
           fields: [{ name: 'keyword', label: 'Từ khóa (tên/mã BN/mã BH)'}],

@@ -26,6 +26,8 @@ export interface ParityField {
   required?: boolean;
   /** Giá trị khởi tạo khi tạo mới; sửa bản ghi vẫn lấy giá trị thật của bản ghi. */
   defaultValue?: string;
+  /** Bước nhập số (vd '1' cho số nguyên); mặc định 'any' để nhập thập phân giá. */
+  step?: string;
   placeholder?: string;
   options?: { value: string; label: string }[];
   /** Endpoint lookup trả [{id,text}] hoặc rows có idField/textField. */
@@ -40,6 +42,8 @@ export interface ParityFilter {
   label: string;
   options: { value: string; label: string }[];
   defaultValue?: string;
+  /** Bước nhập số (vd '1' cho số nguyên); mặc định 'any' để nhập thập phân giá. */
+  step?: string;
 }
 
 export interface ParityConfig {
@@ -375,6 +379,7 @@ export function ParityPanel({ config }: { config: ParityConfig }) {
                     className="min-h-[44px] rounded-md border border-slate-300 px-3 py-2"
                     type={f.type === 'number' ? 'number' : f.type === 'date' ? 'date' : 'text'}
                     min={f.type === 'number' ? 0 : undefined}
+                    step={f.type === 'number' ? (f.step ?? 'any') : undefined}
                     value={form[f.name] ?? ''}
                     placeholder={f.placeholder}
                     onChange={(e) => setForm({ ...form, [f.name]: e.target.value })}

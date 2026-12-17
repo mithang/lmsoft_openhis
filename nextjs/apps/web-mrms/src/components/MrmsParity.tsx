@@ -9,7 +9,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { formatCellValue } from '@his-next/i18n';
 
-export interface Field { name: string; label: string; type?: string; placeholder?: string; required?: boolean; options?: { value: string; label: string }[]; defaultValue?: string }
+export interface Field { name: string; label: string; type?: string; placeholder?: string; required?: boolean; options?: { value: string; label: string }[]; defaultValue?: string; step?: string }
 export interface Column { key: string; label: string }
 
 async function callParity(endpoint: string, params: Record<string, unknown>) {
@@ -87,7 +87,7 @@ export function ParityGrid(props: {
                   {f.options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
                 </select>
               ) : (
-                <input className={inputCls} type={f.type ?? 'text'} placeholder={f.placeholder}
+                <input className={inputCls} type={f.type ?? 'text'} placeholder={f.placeholder} min={f.type === 'number' ? 0 : undefined} step={f.type === 'number' ? (f.step ?? 'any') : undefined}
                   value={values[f.name] ?? ''}
                   onChange={(e) => setValues({ ...values, [f.name]: e.target.value })} />
               )}
@@ -186,7 +186,7 @@ export function ParityWriteForm(props: {
                 {f.options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
               </select>
             ) : (
-              <input className={inputCls} type={f.type ?? 'text'} placeholder={f.placeholder} required={f.required}
+              <input className={inputCls} type={f.type ?? 'text'} placeholder={f.placeholder} required={f.required} min={f.type === 'number' ? 0 : undefined} step={f.type === 'number' ? (f.step ?? 'any') : undefined}
                 value={values[f.name] ?? ''}
                 onChange={(e) => setValues({ ...values, [f.name]: e.target.value })} />
             )}
