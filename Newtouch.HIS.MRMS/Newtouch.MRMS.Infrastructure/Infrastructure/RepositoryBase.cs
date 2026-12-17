@@ -103,8 +103,12 @@ namespace Newtouch.MR.ManageSystem.Infrastructure
         public List<T> FindList(Expression<Func<T, bool>> predicate, Pagination pagination)
         {
             int total = 0;
-            var list = Db.Queryable<T>().Where(predicate)
-                .ToPageList(pagination.page ?? 1, pagination.rows ?? 15, ref total);
+            var q = Db.Queryable<T>().Where(predicate);
+            // dot-276: truoc day khong ORDER BY, trang khong on dinh. Ap
+            // sidx da validate + khoa chinh lam khoa phu.
+            var order = MrmsPagedOrder.Build<T>(pagination);
+            if (order != null) q = q.OrderBy(order);
+            var list = q.ToPageList(pagination.page ?? 1, pagination.rows ?? 15, ref total);
             pagination.records = total;
             return list;
         }
@@ -128,7 +132,11 @@ namespace Newtouch.MR.ManageSystem.Infrastructure
             if (sortCol != null)
             {
                 string dir = string.Equals(pagination.sord, "desc", StringComparison.OrdinalIgnoreCase) ? "desc" : "asc";
-                q = q.OrderBy($"{sortCol} {dir}");
+                // dot-276: khoa chinh lam khoa phu khi kieu ket qua co PK
+                // (chong trung CreateTime); VO khong PK giu nguyen 1 cot.
+                var pk = MrmsPagedOrder.PrimaryKeyColumn<TRes>();
+                q = q.OrderBy(pk != null && !string.Equals(pk, sortCol, StringComparison.OrdinalIgnoreCase)
+                    ? $"{sortCol} {dir}, {pk}" : $"{sortCol} {dir}");
             }
             int total = 0;
             var list = q.ToPageList(pagination.page ?? 1, pagination.rows ?? 15, ref total);
@@ -198,6 +206,57 @@ namespace Newtouch.MR.ManageSystem.Infrastructure
         public DataTable SqlQueryForDataTatable(string sql, params SugarParameter[] pars)
         {
             return Db.Ado.GetDataTable(sql, pars);
+        }
+    }
+
+    /// <summary>dot-276: ORDER BY on dinh (sidx validate + khoa chinh khoa phu).</summary>
+    internal static class MrmsPagedOrder
+    {
+        public static string Build<T>(Pagination pagination)
+        {
+            var cols = new List<string>();
+            var props = typeof(T).GetProperties(BindingFlags.Public | BindingFlags.Instance);
+            if (pagination != null && !string.IsNullOrWhiteSpace(pagination.sidx))
+            {
+                var defaultDir = string.Equals(pagination.sord, "desc", StringComparison.OrdinalIgnoreCase) ? "desc" : "asc";
+                foreach (var part in pagination.sidx.Split(','))
+                {
+                    var tokens = part.Trim().Split(new[] { ' ', '\t' }, StringSplitOptions.RemoveEmptyEntries);
+                    if (tokens.Length == 0) continue;
+                    var prop = props.FirstOrDefault(x => string.Equals(x.Name, tokens[0], StringComparison.OrdinalIgnoreCase));
+                    if (prop == null) continue;
+                    var dir = tokens.Length > 1 && (string.Equals(tokens[1], "asc", StringComparison.OrdinalIgnoreCase) ||
+                        string.Equals(tokens[1], "desc", StringComparison.OrdinalIgnoreCase))
+                        ? tokens[1].ToLowerInvariant() : defaultDir;
+                    cols.Add(prop.Name + " " + dir);
+                }
+            }
+            var pk = PrimaryKeyColumn<T>() ?? (props.Any(x => x.Name == "Id") ? "Id" : null);
+            if (pk != null && !cols.Any(c => string.Equals(c.Split(' ')[0], pk, StringComparison.OrdinalIgnoreCase)))
+            {
+                cols.Add(pk);
+            }
+            return cols.Count > 0 ? string.Join(", ", cols) : null;
+        }
+
+        public static string PrimaryKeyColumn<T>()
+        {
+            foreach (var prop in typeof(T).GetProperties(BindingFlags.Public | BindingFlags.Instance))
+            {
+                foreach (var a in prop.GetCustomAttributes(false))
+                {
+                    if (a.GetType().Name == "SugarColumnAttribute" || a.GetType().Name == "SugarColumn")
+                    {
+                        var isPk = a.GetType().GetProperty("IsPrimaryKey");
+                        if (isPk != null && isPk.GetValue(a) is bool b && b)
+                        {
+                            var colName = a.GetType().GetProperty("ColumnName")?.GetValue(a) as string;
+                            return string.IsNullOrWhiteSpace(colName) ? prop.Name : colName;
+                        }
+                    }
+                }
+            }
+            return null;
         }
     }
 }

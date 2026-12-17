@@ -1,4 +1,5 @@
 using Newtouch.OR.ManageSystem.Infrastructure;
+using Newtouch.OR.ManageSystem.Repository;
 using NewtouchHIS.Lib.Base.Model;
 using SqlSugar;
 using System;
@@ -34,6 +35,9 @@ namespace Newtouch.OR.ManageSystem.DomainServices
             {
                 q = q.AddParameters(pars);
             }
+            // dot-276: ap sidx/sord + khoa chinh khoa phu (OrPagedOrder).
+            var order = OrPagedOrder.Build<TRes>(sql, pagination);
+            if (order != null) q = q.OrderBy(order);
             var page = q.ToPageList(pagination.page ?? 1, pagination.rows ?? 15, ref total);
             pagination.records = total;
             return page;
