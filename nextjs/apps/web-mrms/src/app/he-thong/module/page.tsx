@@ -11,7 +11,7 @@ const SSO_NEXT_URL = (process.env.NEXT_PUBLIC_SSO_NEXT_URL ?? 'http://127.0.0.1:
 const SSO_MENU_CRUD_URL = `${SSO_NEXT_URL}/quan-tri/menu`;
 
 /**
- * /he-thong/module — Module hệ thống MRMS (dot-162): menu thật
+ * /he-thong/module — Mô-đun hệ thống MRMS (dot-162): menu thật
  * server-render qua BaseAPI GetMenuList (JWT dịch vụ His.NextJS, dot-160),
  * dedupe theo id. Gốc .NET SysModule chỉ là thông báo trỏ sang SSO —
  * thêm/sửa/xóa module làm ở cổng SSO (link dưới), trang này chỉ đọc.
@@ -31,7 +31,7 @@ export default async function Page() {
   }
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
-      <h1 className="text-2xl font-bold text-slate-900">Module hệ thống</h1>
+      <h1 className="text-2xl font-bold text-slate-900">Mô-đun hệ thống</h1>
       <p className="mt-1 text-sm text-slate-600">
         Menu/module thật theo vai trò của người dùng đang đăng nhập (BaseAPI GetMenuList).
         Tên mục giữ nguyên dữ liệu gốc. Thêm/sửa/xóa module và gán quyền làm ở cổng SSO:{' '}
@@ -51,7 +51,7 @@ export default async function Page() {
           </p>
           <div data-testid="module-table">
             <AppTable
-              caption="Menu/module hệ thống"
+              caption="Menu/mô-đun hệ thống"
               columns={[
                 { key: 'name', header: 'Tên mục', render: (r: MenuNode) => r.name },
                 { key: 'url', header: 'Đường dẫn gốc', render: (r: MenuNode) => r.urlAddress || '—' },

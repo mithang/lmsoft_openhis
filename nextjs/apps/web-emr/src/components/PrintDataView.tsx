@@ -60,7 +60,7 @@ export function PrintDataView() {
       </form>
 
       <section className="mt-6">
-        <h3 className="text-base font-semibold text-slate-900">Thông tin bệnh nhân nội trú (GetInpatInfo)</h3>
+        <h3 className="text-base font-semibold text-slate-900">Thông tin bệnh nhân nội trú</h3>
         <State
           loading={inpat.loading}
           res={inpat.res}
@@ -71,19 +71,19 @@ export function PrintDataView() {
       </section>
 
       <PrintSection
-        title="Dữ liệu in y lệnh dài hạn (GetPrintCqyz)"
+        title="Dữ liệu in y lệnh dài hạn"
         url={q('cqyz', { isSign: applied.isSign })}
         preferred={YZ_COLS}
         emptyText="Không có dòng y lệnh dài hạn nào cho số nhập viện này."
       />
       <PrintSection
-        title="Dữ liệu in y lệnh lâm thời (GetPrintLsyz)"
+        title="Dữ liệu in y lệnh lâm thời"
         url={q('lsyz', { isSign: applied.isSign })}
         preferred={YZ_COLS}
         emptyText="Không có dòng y lệnh lâm thời nào cho số nhập viện này."
       />
       <PrintSection
-        title="Dữ liệu in phiếu điều dưỡng (GetPrintHljl)"
+        title="Dữ liệu in phiếu điều dưỡng"
         url={q('hljl', { hljb: applied.hljb })}
         preferred={HL_COLS}
         emptyText="Không có dòng phiếu điều dưỡng nào cho số nhập viện này."

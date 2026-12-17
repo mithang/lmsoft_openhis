@@ -30,7 +30,7 @@ export default async function Page() {
         note: 'Duyệt chứng từ ở form dưới (dot-151, SubmitReceiptApproval gốc).',
       }} />
 
-      <StockActionPanel config={{ title: 'Duyệt chứng từ nhập/xuất (SubmitReceiptApproval)', endpoint: '/api/PharmacyDrugStorage/SubmitReceiptApproval',
+      <StockActionPanel config={{ title: 'Duyệt chứng từ nhập/xuất', endpoint: '/api/PharmacyDrugStorage/SubmitReceiptApproval',
         confirmText: 'Duyệt chứng từ này và ghi tồn kho?',
         fields: [
           { name: 'crkId', label: 'Mã chứng từ (crkId)', required: true },

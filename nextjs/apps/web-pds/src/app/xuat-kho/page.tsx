@@ -25,20 +25,20 @@ export default async function Page() {
         ] }],
         emptyTitle: 'Chưa có thuốc chờ xuất trực tiếp',
       }} />
-      <StockActionPanel config={{ title: 'Tạo phiếu xuất kho (SaveOutStorageInfo)', endpoint: '/api/DrugStorage/SaveOutStorageInfo',
+      <StockActionPanel config={{ title: 'Tạo phiếu xuất kho', endpoint: '/api/DrugStorage/SaveOutStorageInfo',
         confirmText: 'Ghi phiếu xuất kho và trừ tồn kho?',
         fields: [ { name: 'yfbmCode', label: 'Kho hiện tại (yfbmCode)', type: 'select', required: true, defaultValue: '00000020', options: [{ value: '00000018', label: 'Nhà thuốc Y học cổ truyền' }, { value: '00000019', label: 'Nhà thuốc Tây y' }, { value: '00000020', label: 'Kho thuốc Tây y' }, { value: '00000021', label: 'Kho thuốc Y học cổ truyền' }] },
           { name: 'crkdj', label: 'Đầu phiếu (crkdj JSON)', type: 'json', required: true, placeholder: '{"Pdh":"...","Ckbm":"00000020","Crkfsdm":"...","gysCode":"..."}' },
           { name: 'crkdjmx', label: 'Chi tiết thuốc (crkdjmx JSON mảng)', type: 'json', required: true, placeholder: '[{"Ypdm":"...","Sl":1,"Ph":"...","Fph":"...","pc":"...","yxq":"2030-01-01","Rkzhyz":1,"Ckzhyz":1,"Zje":0}]' },
         ] }} />
-      <StockActionPanel config={{ title: 'Xuất trực tiếp hàng loạt (DirectDeliveryBatchSubmit)', endpoint: '/api/DrugStorage/DirectDeliveryBatchSubmit',
+      <StockActionPanel config={{ title: 'Xuất trực tiếp hàng loạt', endpoint: '/api/DrugStorage/DirectDeliveryBatchSubmit',
         confirmText: 'Xuất trực tiếp các thuốc đã chọn?',
         fields: [ { name: 'yfbmCode', label: 'Kho hiện tại (yfbmCode)', type: 'select', required: true, defaultValue: '00000020', options: [{ value: '00000018', label: 'Nhà thuốc Y học cổ truyền' }, { value: '00000019', label: 'Nhà thuốc Tây y' }, { value: '00000020', label: 'Kho thuốc Tây y' }, { value: '00000021', label: 'Kho thuốc Y học cổ truyền' }] },
           { name: 'rkbm', label: 'Kho nhận (rkbm)', required: true, placeholder: '00000019' },
           { name: 'ypCodes', label: 'Mã thuốc (ypCodes, cách nhau dấu phẩy)', required: true },
           { name: 'djh', label: 'Số chứng từ (djh)', required: true }, { name: 'fyfs', label: 'Phương thức phát (fyfs)', required: true },
         ] }} />
-      <StockActionPanel config={{ title: 'Xuất trực tiếp theo chứng từ (SubmitDeliveryDirect)', endpoint: '/api/OutOrInStored/SubmitDeliveryDirect',
+      <StockActionPanel config={{ title: 'Xuất trực tiếp theo chứng từ', endpoint: '/api/OutOrInStored/SubmitDeliveryDirect',
         confirmText: 'Ghi xuất trực tiếp theo DjInfoDTO?',
         fields: [ { name: 'yfbmCode', label: 'Kho hiện tại (yfbmCode)', type: 'select', required: true, defaultValue: '00000020', options: [{ value: '00000018', label: 'Nhà thuốc Y học cổ truyền' }, { value: '00000019', label: 'Nhà thuốc Tây y' }, { value: '00000020', label: 'Kho thuốc Tây y' }, { value: '00000021', label: 'Kho thuốc Y học cổ truyền' }] },
           { name: 'djInfoDTO', label: 'Chứng từ (djInfoDTO JSON)', type: 'json', required: true, placeholder: '{"djh":"...","djlx":2,"fyfs":"...","rkbm":"...","ckbm":"...","mx":[{"ypdm":"...","sl":1,"ph":"...","pc":"...","ckzhyz":1,"rkzhyz":1}]}' },

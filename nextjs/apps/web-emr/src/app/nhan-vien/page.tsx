@@ -35,7 +35,7 @@ export default async function StaffPage() {
         thống gốc.
       </p>
       <StaffClient />
-      <h2 className="mt-8 text-lg font-bold text-slate-900">Nhân viên hiệu lực (Sys_Staff)</h2>
+      <h2 className="mt-8 text-lg font-bold text-slate-900">Nhân viên hiệu lực</h2>
       <p className="mt-1 text-sm text-slate-600">
         Danh sách nhân viên hiệu lực của tổ chức từ EMR.API GetStaffList (nguồn gốc
         MedRecordTemplateController.GetSysStaff) — chỉ đọc.

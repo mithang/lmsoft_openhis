@@ -19,13 +19,13 @@ export default async function Page() {
           fields: [{ name: 'Name', label: 'Tên vai trò', required: true }, { name: 'Code', label: 'Mã vai trò', required: true }, { name: 'Description', label: 'Mô tả', type: 'textarea' }],
           columns: [{ key: 'Code', label: 'Mã' }], submitLabel: 'Thêm vai trò', confirm: 'Thêm vai trò mới?' },
               // dot-158 phần 5
-        { title: 'Người dùng hệ thống (User/SysUser đọc)', action: 'User_GetSysUserSelectorTree', autoLoad: true,
+        { title: 'Người dùng hệ thống', action: 'User_GetSysUserSelectorTree', autoLoad: true,
           fields: [{ name: 'keyword', label: 'Tài khoản/họ tên' }],
           columns: [{ key: 'Account', label: 'Tài khoản' }, { key: 'staffName', label: 'Họ tên' }, { key: 'DepartmentCode', label: 'Khoa' }] },
         { title: 'Vai trò của người dùng', action: 'User_Roles',
           fields: [{ name: 'account', label: 'Tài khoản', required: true }],
           columns: [{ key: 'roleName', label: 'Vai trò' }, { key: 'roleCode', label: 'Mã' }, { key: 'RoleId', label: 'Mã vai trò' }] },
-        { title: 'Gán/gỡ vai trò (submitRoleUser)', action: 'Role_submitRoleUser',
+        { title: 'Gán/gỡ vai trò', action: 'Role_submitRoleUser',
           // dot-226: mode trống=gán nên không required (dot-223 gắn required chặn gán); select đúng 2 giá trị backend nhận (dot-195).
           fields: [{ name: 'account', label: 'Tài khoản', required: true }, { name: 'roleId', label: 'RoleId/mã vai trò', required: true }, { name: 'mode', label: 'Chế độ', type: 'select', options: [{ value: '', label: 'Gán vai trò' }, { value: 'remove', label: 'Gỡ vai trò' }] }],
           columns: [{ key: 'account', label: 'Tài khoản' }, { key: 'roleId', label: 'Mã vai trò' }], submitLabel: 'Thực hiện', confirm: 'Gán/gỡ vai trò này?' },

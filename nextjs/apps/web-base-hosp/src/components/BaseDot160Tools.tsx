@@ -123,7 +123,7 @@ export function ChargeItemYbblForm() {
 
   return (
     <section aria-label="Tỉ lệ BHYT hạng mục phí" className="mt-6 rounded-md border border-slate-200 bg-white p-4">
-      <h2 className="text-lg font-semibold text-slate-900">Tỉ lệ BHYT theo tính chất (SaveYbblValue)</h2>
+      <h2 className="text-lg font-semibold text-slate-900">Tỉ lệ BHYT theo tính chất</h2>
       <p className="mt-1 text-sm text-slate-600">
         Nhập mã hạng mục phí (xmbm) để tải tỉ lệ thật qua <code>SysChargeItem_GetYbbxblData</code>, sửa
         tỷ lệ tự trả / hạn mức / tỷ lệ vượt hạn (0–100) rồi lưu bằng <code>SysChargeItem_SaveYbblValue</code>.
@@ -243,7 +243,7 @@ export function StaffExportForm() {
 
   return (
     <section aria-label="Xuất Excel nhân viên" className="mt-6 rounded-md border border-slate-200 bg-white p-4">
-      <h2 className="text-lg font-semibold text-slate-900">Xuất Excel nhân viên (OutpatientExport)</h2>
+      <h2 className="text-lg font-semibold text-slate-900">Xuất Excel nhân viên</h2>
       <p className="mt-1 text-sm text-slate-600">
         Chọn cột xuất như view gốc rồi xuất file .xls thật qua <code>Staff_OutpatientExport</code> trên HOSP.API.
       </p>

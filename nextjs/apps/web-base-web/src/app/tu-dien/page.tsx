@@ -33,7 +33,7 @@ export default async function Page() {
       </p>
 
       <section
-        aria-label="Từ điển dùng chung Sys_Items"
+        aria-label="Từ điển dùng chung"
         data-testid="tu-dien-sys-items-link"
         className="mt-4 rounded-md border border-teal-200 bg-teal-50 p-4"
       >
@@ -46,7 +46,7 @@ export default async function Page() {
           href={SYS_ITEMS_HREF}
           className="mt-3 inline-flex min-h-[44px] items-center rounded-md bg-teal-700 px-4 py-2 text-sm font-medium text-white hover:bg-teal-800"
         >
-          Mở Sys_Items — từ điển dùng chung
+          Mở từ điển dùng chung
         </Link>
       </section>
       <BaseCrudClient config={{ title: "Quản trị mục từ điển", description: "Đọc/ghi thật qua BaseController (ItemsData) trên HOSP.API, đúng action gốc .NET Base. Phần đọc phía trên giữ nguyên.", listAction: 'ItemsData_GetGridJson', idField: 'Id', fields: [{ name: 'Name', label: 'Tên mục' , required: true}, { name: 'Code', label: 'Mã mục' , required: true}, { name: 'ItemId', label: 'Loại từ điển (Id)' }, { name: 'ParentId', label: 'Mục cha (Id)' }, { name: 'Description', label: 'Mô tả', type: 'textarea' }, { name: 'px', label: 'Thứ tự', type: 'number', step: '1' }, { name: 'zt', label: 'Trạng thái' }], formAction: 'ItemsData_GetFormJson', submitAction: 'ItemsData_SubmitForm' }} />

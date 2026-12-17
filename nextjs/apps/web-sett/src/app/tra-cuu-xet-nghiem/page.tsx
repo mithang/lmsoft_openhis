@@ -33,7 +33,7 @@ export default async function TraCuuXetNghiemPage({
       <LisReportSearch initialMzh={initialMzh} />
       <BlockedPanel
         kind="BLOCKED-NO-API"
-        title="Thanh toán qua engine Sett gốc chưa port (SETT_ENGINE_NOT_PORTED)"
+        title="Thanh toán qua bộ xử lý Sett gốc chưa chuyển đổi"
         endpoint="Sett.API 7002 — POST api/OrderCenter/OrderCreate, PayOrder, PayOutpOrder, PayInHosOrder, LockerApply + BookingESB"
         unlock="Engine thanh toán gốc (OrderCreate/PayOrder/PayOutpOrder/PayInHosOrder/LockerApply) chưa port sang parity (SETT_ENGINE_NOT_PORTED) và ghi tiền thật cần quyết ghi riêng — vòng này không gọi live, không giả lập thanh toán."
       />

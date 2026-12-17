@@ -43,7 +43,7 @@ export default async function StockPage() {
         emptyTitle: 'Chưa có tồn kho ở kho đã chọn',
         note: 'Tồn tổng hợp theo thuốc/kho (DrugAndStockSearchByPage gốc trả kcsl/kykc/slStr, không có lô/hạn từng dòng).',
       }} />
-      <StockActionPanel config={{ title: 'Tồn + đơn vị theo thuốc/dược (Pharmacy/GetYpKcslAndYpdw)', endpoint: '/api/Pharmacy/GetYpKcslAndYpdw',
+      <StockActionPanel config={{ title: 'Tồn + đơn vị theo thuốc/dược', endpoint: '/api/Pharmacy/GetYpKcslAndYpdw',
         note: 'Số lượng tồn (kcsl) và đơn vị thuốc (ypdw) đúng GetYpKcslAndYpdw gốc.',
         fields: [
           { name: 'ypCode', label: 'Mã thuốc (ypCode)', required: true },

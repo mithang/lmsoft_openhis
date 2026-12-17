@@ -37,7 +37,7 @@ export default async function Page() {
         emptyTitle: 'Chưa có hóa đơn mua',
       }} />
 
-      <StockActionPanel config={{ title: 'Tạo đơn mua thuốc (SubmitPurchase)', endpoint: '/api/Purchase/SubmitPurchase',
+      <StockActionPanel config={{ title: 'Tạo đơn mua thuốc', endpoint: '/api/Purchase/SubmitPurchase',
         confirmText: 'Tạo đơn mua thuốc này?',
         note: 'entity/detailList đúng PurchaseEntity/PurchaseDetailEntity gốc; để trống keyValue khi tạo mới.',
         fields: [

@@ -19,10 +19,10 @@ export default async function Page() {
           fields: [{ name: 'jsnm', label: 'jsnm cần hoàn', type: 'number' , required: true}],
           columns: [{ key: 'cancelJsnm', label: 'jsnm hoàn' }, { key: 'cxjsnm', label: 'jsnm gốc' }, { key: 'zyh', label: 'Số nội trú' }, { key: 'zje', label: 'Số tiền' }] },
               // dot-158 phần 5: HospitalRefund đọc + hoàn phí chi tiết đảo ngược
-        { title: 'Tra cứu phí nội trú theo zyh (HospitalRefund)', action: 'HospitalRefund_BtnQuery',
+        { title: 'Tra cứu phí nội trú theo số nhập viện', action: 'HospitalRefund_BtnQuery',
           fields: [{ name: 'zyh', label: 'Mã nhập viện (zyh)' }, { name: 'xmmc', label: 'Hạng mục/thuốc' }],
           columns: [{ key: 'items', label: 'Hạng mục (JSON)' }, { key: 'medicines', label: 'Thuốc (JSON)' }] },
-        { title: 'Hoàn phí chi tiết (btnTuiFei, dòng đảo ngược)', action: 'HospitalRefund_btnTuiFei',
+        { title: 'Hoàn phí chi tiết (dòng đảo ngược)', action: 'HospitalRefund_btnTuiFei',
           fields: [{ name: 'cxzyjfbbh', label: 'Mã dòng phí (jfbbh)', type: 'number' , required: true}, { name: 'is_sfxm', label: '1=hạng mục, 0=thuốc' }, { name: 'refundNum', label: 'Số lượng hoàn', type: 'number' , required: true}],
           columns: [{ key: 'jfbbh', label: 'Dòng đảo' }, { key: 'cxzyjfbbh', label: 'Dòng gốc' }, { key: 'refundNum', label: 'SL hoàn' }],
           submitLabel: 'Hoàn phí', confirm: 'Tạo dòng hoàn phí đảo ngược?' },

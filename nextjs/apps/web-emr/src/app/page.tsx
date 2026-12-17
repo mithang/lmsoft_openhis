@@ -115,7 +115,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
     { href: '/dieu-duong', name: 'Hồ sơ điều dưỡng', desc: 'Phiếu theo dõi, sau mổ, vào/ra — sinh hiệu và lượng vào/ra (Srl/Scl) theo ca trực.', status: 'Đã nối thật' },
     { href: '/benh-an-ngoai-tru', name: 'Bệnh án ngoại trú', desc: 'Bệnh án ngoại trú và cây bệnh án ngoại trú.', status: 'Đã nối thật' },
     { href: '/quan-ly-benh-an', name: 'Quản lý bệnh án', desc: 'Danh sách bệnh án theo khoa, trạng thái hoàn thành và hiệu lực — nền cho kiểm soát chất lượng hồ sơ.', status: 'Đã nối thật' },
-    { href: '/mau-benh-an', name: 'Mẫu bệnh án', desc: 'Trình soạn mẫu bệnh án DCSoft (Windows-only) — 8 template items là HARD-BAN, không migrate.', status: 'HARD-BAN' },
+    { href: '/mau-benh-an', name: 'Mẫu bệnh án', desc: 'Trình soạn mẫu bệnh án DCSoft (Windows-only) — 8 template items là HARD-BAN, không migrate.', status: 'Chặn cứng' },
     { href: '/nguoi-dung', name: 'Người dùng', desc: 'Người dùng hệ thống, vai trò, thông tin cá nhân.', status: 'Đã nối thật' },
   ];
 
@@ -162,7 +162,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
                   </Link>
                   <p className="text-sm text-slate-600">{m.desc}</p>
                 </div>
-                <span className={`rounded-full px-2 py-1 text-xs font-semibold ${m.status === 'HARD-BAN' ? 'bg-slate-200 text-slate-800' : 'bg-teal-100 text-teal-900'}`}>{m.status}</span>
+                <span className={`rounded-full px-2 py-1 text-xs font-semibold ${m.status === 'Chặn cứng' ? 'bg-slate-200 text-slate-800' : 'bg-teal-100 text-teal-900'}`}>{m.status}</span>
               </li>
             ))}
           </ul>

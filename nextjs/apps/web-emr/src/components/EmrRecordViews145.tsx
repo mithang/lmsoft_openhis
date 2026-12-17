@@ -416,7 +416,7 @@ export function BlysView() {
           Thêm yếu tố/bác sĩ
         </button>
       </form>
-      <h2 className="mt-5 text-base font-semibold text-slate-900">Cây yếu tố bệnh án (Blys)</h2>
+      <h2 className="mt-5 text-base font-semibold text-slate-900">Cây yếu tố bệnh án</h2>
       <State loading={tree.loading} res={tree.res} hasData={treeRows.length > 0}
         emptyText="Chưa có nút cây yếu tố nào cho mã cha đã chọn." />
       <DataTable rows={treeRows} preferred={['text', 'name', 'ysmc', 'id', 'parentId']} />
@@ -668,7 +668,7 @@ export function HomeEditView({ initialZyh }: { initialZyh: string }) {
       </form>
       <State loading={main.loading} res={main.res} hasData={!!mainRow}
         emptyText="Bệnh nhân chưa có trang bìa chính — vẫn soạn được chẩn đoán/phẫu thuật bên dưới; ghi thông tin cơ bản cần vo từ trang bìa hiện có." />
-      <DetailList data={mainRow} title="Thông tin cơ bản trang bìa (GetMainRecord)" />
+      <DetailList data={mainRow} title="Thông tin cơ bản trang bìa" />
       {mainRow && !editingBasic && (
         <button type="button" className={`${ghostCls} mt-3`} onClick={() => setEditingBasic(true)}>
           Sửa thông tin cơ bản

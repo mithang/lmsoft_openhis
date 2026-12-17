@@ -31,7 +31,7 @@ export default async function YzPreViewPage() {
       </p>
       <DoctorAdviceView />
 
-      <h2 className="mt-8 text-lg font-bold text-slate-900">Dữ liệu in y lệnh / điều dưỡng (YzPreView)</h2>
+      <h2 className="mt-8 text-lg font-bold text-slate-900">Dữ liệu in y lệnh / điều dưỡng</h2>
       <p className="mt-1 text-sm text-slate-600">
         Dữ liệu in thật từ EMR.API: y lệnh dài hạn (GetPrintCqyz), y lệnh lâm thời
         (GetPrintLsyz), thông tin bệnh nhân nội trú (GetInpatInfo), phiếu điều dưỡng

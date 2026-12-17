@@ -29,16 +29,16 @@ export default async function Page() {
         note: 'Demo hiện chưa có bệnh nhân chờ phát ở kho đã chọn — danh sách trống là dữ liệu thật. Thao tác phát/trả thuốc thật ở các form dưới (dot-151).',
       }} />
 
-      <StockActionPanel config={{ title: 'Phát thuốc nội trú (DispensingDrugs)', endpoint: '/api/HospitalizationPharmacy/DispensingDrugs',
+      <StockActionPanel config={{ title: 'Phát thuốc nội trú', endpoint: '/api/HospitalizationPharmacy/DispensingDrugs',
         confirmText: 'Phát thuốc cho bệnh nhân nội trú và trừ tồn?',
         fields: [{ name: 'fyls', label: 'Chi tiết phát (fyls JSON mảng DispensingDrugsParam)', type: 'json', required: true, placeholder: '[{"yzId":"...","zxId":"...","ypCode":"...","ph":"...","pc":"...","yfbmCode":"..."}]' }] }} />
-      <StockActionPanel config={{ title: 'Trả thuốc nội trú (ExecuteReturnDrugV2)', endpoint: '/api/HospitalizationPharmacy/ExecuteReturnDrugV2',
+      <StockActionPanel config={{ title: 'Trả thuốc nội trú', endpoint: '/api/HospitalizationPharmacy/ExecuteReturnDrugV2',
         confirmText: 'Thực hiện trả thuốc nội trú và cộng tồn?',
         fields: [{ name: 'tyParams', label: 'Chi tiết trả (tyParams JSON mảng)', type: 'json', required: true, placeholder: '[{"yzId":"...","zxId":"...","ypCode":"...","ph":"...","pc":"...","yfbmCode":"..."}]' }] }} />
-      <StockActionPanel config={{ title: 'Phát theo đơn xin của khoa (ApplyNoSendDrugs)', endpoint: '/api/HospitalizationPharmacy/ApplyNoSendDrugs',
+      <StockActionPanel config={{ title: 'Phát theo đơn xin của khoa', endpoint: '/api/HospitalizationPharmacy/ApplyNoSendDrugs',
         confirmText: 'Phát thuốc theo đơn xin đã chọn?',
         fields: [{ name: 'SqdArr', label: 'Số đơn xin (SqdArr)', required: true }] }} />
-      <StockActionPanel config={{ title: 'Nhận trả theo đơn xin của khoa (ApplyNoReturnDrugs)', endpoint: '/api/HospitalizationPharmacy/ApplyNoReturnDrugs',
+      <StockActionPanel config={{ title: 'Nhận trả theo đơn xin của khoa', endpoint: '/api/HospitalizationPharmacy/ApplyNoReturnDrugs',
         confirmText: 'Nhận trả thuốc theo đơn xin đã chọn?',
         note: 'Giới hạn đã biết: action gốc gọi CIS API bằng token phiên; nếu CIS từ chối, lỗi hiện nguyên văn.',
         fields: [{ name: 'SqdArr', label: 'Số đơn xin (SqdArr)', required: true }] }} />

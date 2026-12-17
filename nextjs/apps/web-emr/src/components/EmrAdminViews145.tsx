@@ -47,7 +47,7 @@ export function StructureView() {
           Trang thêm cấu trúc
         </Link>
       </div>
-      <h2 className="mt-5 text-base font-semibold text-slate-900">Cây yếu tố cấu trúc bệnh án (Bljgh)</h2>
+      <h2 className="mt-5 text-base font-semibold text-slate-900">Cây yếu tố cấu trúc bệnh án</h2>
       <State loading={tree.loading} res={tree.res} hasData={treeRows.length > 0}
         emptyText="Chưa có yếu tố cấu trúc nào." />
       <DataTable rows={treeRows} preferred={['text', 'name', 'ysmc', 'id', 'parentId', 'px', 'zt']} maxCols={9}
@@ -263,7 +263,7 @@ export function BlctglView({ mode }: { mode: 'main' | 'xem' | 'chan-doan' | 'hie
               </button>
             )}
           </form>
-          <h2 className="mt-5 text-base font-semibold text-slate-900">Cây danh mục quản lý bệnh án (Blctgl)</h2>
+          <h2 className="mt-5 text-base font-semibold text-slate-900">Cây danh mục quản lý bệnh án</h2>
           <State loading={tree.loading} res={tree.res} hasData={treeRows.length > 0}
             emptyText="Chưa có mục danh mục nào ở cấp đã chọn." />
           <DataTable rows={treeRows} preferred={['text', 'mlmc', 'name', 'id', 'parentId', 'mlqx', 'px', 'zt']} maxCols={9}

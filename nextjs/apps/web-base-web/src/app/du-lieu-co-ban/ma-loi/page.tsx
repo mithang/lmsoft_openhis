@@ -6,7 +6,7 @@ import { CatalogPageShell } from '../CatalogPageShell';
 export const dynamic = 'force-dynamic';
 
 /**
- * Map mã lỗi (GetSysFailedCodeMessageMapList) — 0 dòng là DỮ LIỆU THẬT:
+ * Đối chiếu mã lỗi (GetSysFailedCodeMessageMapList) — 0 dòng là DỮ LIỆU THẬT:
  * bảng Sys_FailedCodeMessageMapp trên Base DB hiện đang trống (probe dot-55 đã xác minh).
  * Trang hiện trạng thái rỗng trung thực, không bịa dòng nào.
  */
@@ -15,7 +15,7 @@ export default async function Page() {
   return (
     <CatalogPageShell
       userCode={operator.userCode ?? operator.userName ?? ''}
-      title="Map mã lỗi"
+      title="Đối chiếu mã lỗi"
       intro={
         <>
           Bảng ánh xạ mã lỗi hệ thống sang thông báo — dùng khi tra cứu ý nghĩa mã lỗi trả về từ API. Dữ

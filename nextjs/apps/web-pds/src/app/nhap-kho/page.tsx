@@ -30,14 +30,14 @@ export default async function Page() {
         emptyTitle: 'Chưa có chứng từ',
         note: 'Danh sách chứng từ nhập/xuất của kho đã chọn (SelectReceiptMainInfoV2 gốc).',
       }} />
-      <StockActionPanel config={{ title: 'Tạo phiếu nhập kho (SaveInStorageInfo)', endpoint: '/api/DrugStorage/SaveInStorageInfo',
+      <StockActionPanel config={{ title: 'Tạo phiếu nhập kho', endpoint: '/api/DrugStorage/SaveInStorageInfo',
         confirmText: 'Ghi phiếu nhập kho và cộng tồn kho?',
         note: 'crkdj/crkdjmx đúng entity SysMedicineStorageIOReceipt gốc; backend validate và ghi tồn như Web gốc.',
         fields: [ { name: 'yfbmCode', label: 'Kho hiện tại (yfbmCode)', type: 'select', required: true, defaultValue: '00000020', options: [{ value: '00000018', label: 'Nhà thuốc Y học cổ truyền' }, { value: '00000019', label: 'Nhà thuốc Tây y' }, { value: '00000020', label: 'Kho thuốc Tây y' }, { value: '00000021', label: 'Kho thuốc Y học cổ truyền' }] },
           { name: 'crkdj', label: 'Đầu phiếu (crkdj JSON)', type: 'json', required: true, placeholder: '{"Pdh":"...","Rkbm":"00000020","Crkfsdm":"...","gysCode":"..."}' },
           { name: 'crkdjmx', label: 'Chi tiết thuốc (crkdjmx JSON mảng)', type: 'json', required: true, placeholder: '[{"Ypdm":"...","Sl":1,"Ph":"...","Fph":"...","pc":"...","yxq":"2030-01-01","Rkzhyz":1,"Ckzhyz":1,"Zje":0}]' },
         ] }} />
-      <StockActionPanel config={{ title: 'Nhập kho theo chứng từ (SubmitInStorage)', endpoint: '/api/OutOrInStored/SubmitInStorage',
+      <StockActionPanel config={{ title: 'Nhập kho theo chứng từ', endpoint: '/api/OutOrInStored/SubmitInStorage',
         confirmText: 'Ghi nhập kho theo DjInfoDTO?',
         fields: [ { name: 'yfbmCode', label: 'Kho hiện tại (yfbmCode)', type: 'select', required: true, defaultValue: '00000020', options: [{ value: '00000018', label: 'Nhà thuốc Y học cổ truyền' }, { value: '00000019', label: 'Nhà thuốc Tây y' }, { value: '00000020', label: 'Kho thuốc Tây y' }, { value: '00000021', label: 'Kho thuốc Y học cổ truyền' }] },
           { name: 'djInfoDTO', label: 'Chứng từ (djInfoDTO JSON)', type: 'json', required: true, placeholder: '{"Pdh":"...","Rkbm":"00000020","Crkfsdm":"...","gysCode":"..."}' },

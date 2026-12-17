@@ -107,7 +107,7 @@ export function UserDetailClient({ account }: { account: string }) {
 
       <section className="mt-6" aria-labelledby="roles-heading">
         <h2 id="roles-heading" className="text-lg font-semibold text-slate-900">
-          Role đang giữ
+          Vai trò đang giữ
         </h2>
         <p className="mt-1 rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-700" data-testid="nguoi-dung-roles">
           Chưa có dữ liệu — qua #62, chưa làm.
@@ -116,7 +116,7 @@ export function UserDetailClient({ account }: { account: string }) {
 
       <section className="mt-6" aria-labelledby="sessions-heading">
         <h2 id="sessions-heading" className="text-lg font-semibold text-slate-900">
-          Session đang mở
+          Phiên đang mở
         </h2>
         <p className="mt-1 rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-700" data-testid="nguoi-dung-sessions">
           Không có endpoint nào trả session.
