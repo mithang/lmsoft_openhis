@@ -30,10 +30,11 @@ namespace Newtouch.PDS.API.Controllers
     /// CurrentYfbm → yfbmCode trong body. Error(msg) → throw
     /// FailedException cùng message; Success(msg, data) → resp.msg/data.
     /// LƯU Ý: ApplyNoReturnDrugs/KcApplyNoReturnDrugs gọi CIS API qua
-    /// SiteCisAPIHelper — helper mint token dựa vào OperatorProvider nên
-    /// qua BFF (không phiên cookie SSO) token sẽ null và CIS API trả
-    /// TOKEN_IS_REQUIRED; muốn chạy thật cần sửa helper nhận identity từ
-    /// body hoặc có phiên operator (ngoài phạm vi file này). Tầng
+    /// SiteCisAPIHelper — dot-248 helper chuyển tiếp token GUID đã xác
+    /// thực của request sang CIS.API; qua BFF web-pds (JWT AuthCenter,
+    /// CIS.API không kiểm chứng JWT) vẫn không có token GUID nên CIS trả
+    /// TOKEN_IS_REQUIRED như cũ, chờ quyết đường token (#106/F-API-01).
+    /// Tầng
     /// DispenseIndexInfoDmnService bên trong cũng tự đọc operator ở một số
     /// method — controller chỉ thay phần controller gốc đọc.
     /// </summary>
@@ -545,8 +546,12 @@ namespace Newtouch.PDS.API.Controllers
             Newtouch.Common.Web.APIRequestHelper.DefaultResponse apiResp;
             try
             {
+                // dot-248: chuyển tiếp token GUID đã được CommonExecute của
+                // PDS.API xác thực sang CIS.API (helper tự bỏ qua JWT BFF,
+                // giữ đường mint proxy cho caller không có token GUID).
                 apiResp = SiteCisAPIHelper.Request<object,
-                    Newtouch.Common.Web.APIRequestHelper.DefaultResponse>(url, sqdObj);
+                    Newtouch.Common.Web.APIRequestHelper.DefaultResponse>(url, sqdObj,
+                    forwardToken: req.Token, forwardTokenType: req.TokenType);
             }
             catch (Exception e)
             {
@@ -556,7 +561,9 @@ namespace Newtouch.PDS.API.Controllers
                 || apiResp.code != Newtouch.Common.Web.APIRequestHelper.ResponseResultCode.SUCCESS
                 || apiResp.data == null)
                 throw new NewtouchHIS.Lib.Base.Exceptions.FailedException(
-                    apiResp?.msg ?? "CIS API không trả dữ liệu");
+                    !string.IsNullOrWhiteSpace(apiResp?.sub_msg) ? apiResp.sub_msg
+                    : !string.IsNullOrWhiteSpace(apiResp?.msg) ? apiResp.msg
+                    : "CIS API không trả dữ liệu");
         }
 
         /// <summary>

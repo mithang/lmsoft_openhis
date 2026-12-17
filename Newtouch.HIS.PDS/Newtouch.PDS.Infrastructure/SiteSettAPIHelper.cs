@@ -142,7 +142,9 @@ namespace Newtouch.Infrastructure
 
             var resp = Request<object, DefaultResponse<GetTokenResponse>>("api/Auth/GetToken", req);
 
-            return resp.code == ResponseResultCode.SUCCESS ? resp.data.Token : null;
+            // dot-248: guard resp/data null thay vì NRE lên caller.
+            return resp != null && resp.code == ResponseResultCode.SUCCESS && resp.data != null
+                ? resp.data.Token : null;
         }
 
         /// <summary>
