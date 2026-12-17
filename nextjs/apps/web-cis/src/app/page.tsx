@@ -66,48 +66,48 @@ export default async function DashboardPage({ searchParams }: PageProps) {
       endpoint: 'Dữ liệu thật qua API',
       status: orgRes.status,
       detail: orgRes.status === 'rejected' ? String(orgRes.reason) : `${orgRes.value.length} tổ chức`,
-      unlock: 'Đã nối JWT dịch vụ His.NextJS qua AuthCenter; nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.',
+      unlock: 'Đã kết nối bằng mã truy cập dịch vụ; nếu vẫn lỗi, kiểm tra hệ thống xác thực và cấu hình máy chủ.',
     },
     {
       name: 'Khoa / Phòng',
       endpoint: 'Dữ liệu thật qua API',
       status: deptRes.status,
       detail: deptRes.status === 'rejected' ? String(deptRes.reason) : `${deptRes.value.length} khoa`,
-      unlock: 'Đã nối JWT dịch vụ His.NextJS qua AuthCenter; nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.',
+      unlock: 'Đã kết nối bằng mã truy cập dịch vụ; nếu vẫn lỗi, kiểm tra hệ thống xác thực và cấu hình máy chủ.',
     },
     {
       name: 'Người dùng',
       endpoint: 'Dữ liệu thật qua API',
       status: userRes.status,
       detail: userRes.status === 'rejected' ? String(userRes.reason) : `${userRes.value.total} người dùng`,
-      unlock: 'Đã nối JWT dịch vụ His.NextJS qua AuthCenter; nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.',
+      unlock: 'Đã kết nối bằng mã truy cập dịch vụ; nếu vẫn lỗi, kiểm tra hệ thống xác thực và cấu hình máy chủ.',
     },
     {
       name: 'Menu theo vai trò',
       endpoint: 'Dữ liệu thật qua API',
       status: menuRes.status,
-      detail: menuRes.status === 'rejected' ? String(menuRes.reason) : `${menuRes.value.length} node`,
-      unlock: 'Đã nối JWT dịch vụ His.NextJS qua AuthCenter; nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.',
+      detail: menuRes.status === 'rejected' ? String(menuRes.reason) : `${menuRes.value.length} mục menu`,
+      unlock: 'Đã kết nối bằng mã truy cập dịch vụ; nếu vẫn lỗi, kiểm tra hệ thống xác thực và cấu hình máy chủ.',
     },
     {
       name: 'Ứng dụng đã đăng ký',
       endpoint: 'Dữ liệu thật qua API',
       status: appsRes.status,
       detail: appsRes.status === 'rejected' ? String(appsRes.reason) : `${appsRes.value.length} ứng dụng`,
-      unlock: 'Đã nối JWT dịch vụ His.NextJS qua AuthCenter; nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.',
+      unlock: 'Đã kết nối bằng mã truy cập dịch vụ; nếu vẫn lỗi, kiểm tra hệ thống xác thực và cấu hình máy chủ.',
     },
   ];
   const blockedCount = gated.filter((g) => g.status === 'rejected').length;
 
   const cisModules: { href: string; name: string; desc: string; status: string }[] = [
-    { href: '/dang-ky-kham', name: 'Đăng ký khám', desc: 'Cứu đăng ký khám thật theo kh/mzh; đặt lịch/đăng ký mới chờ ghi.', status: 'Dữ liệu thật (chỉ đọc)' },
-    { href: '/danh-sach-benh-nhan', name: 'Danh sách bệnh nhân', desc: 'Lượt khám thật qua khu làm việc; danh sách chờ qua Sett.API cần token riêng.', status: 'Dữ liệu thật' },
-    { href: '/kham-benh', name: 'Khám bệnh', desc: 'Bệnh án ngoại trú 1 trang (jzId): chẩn đoán, chỉ định, đơn thuốc; lưu bệnh án ký qua Sett.API.', status: 'Dữ liệu thật' },
+    { href: '/dang-ky-kham', name: 'Đăng ký khám', desc: 'Tra cứu đăng ký khám thật theo số thẻ/số khám; đặt lịch/đăng ký mới chờ ghi.', status: 'Dữ liệu thật (chỉ đọc)' },
+    { href: '/danh-sach-benh-nhan', name: 'Danh sách bệnh nhân', desc: 'Lượt khám thật qua khu làm việc; danh sách chờ từ hệ thống viện phí cần mã truy cập riêng.', status: 'Dữ liệu thật' },
+    { href: '/kham-benh', name: 'Khám bệnh', desc: 'Bệnh án ngoại trú một trang: chẩn đoán, chỉ định, đơn thuốc; lưu bệnh án ký qua hệ thống viện phí.', status: 'Dữ liệu thật' },
     { href: '/don-thuoc', name: 'Đơn thuốc', desc: 'Đơn thuốc ngoại trú, kiểm tra dị ứng/liều trước khi kê.', status: 'Dữ liệu thật' },
     { href: '/chi-dinh', name: 'Chỉ định / Y lệnh', desc: 'Y lệnh, chỉ định xét nghiệm/CĐHA, phẫu thuật.', status: 'Dữ liệu thật' },
-    { href: '/hang-doi', name: 'Hàng đợi / Gọi số', desc: 'Sách hàng đợi thật; gọi số qua Sett.API còn chờ F-API-01.', status: 'Danh sách thật · gọi số chờ F-API-01' },
+    { href: '/hang-doi', name: 'Hàng đợi / Gọi số', desc: 'Danh sách hàng đợi thật; gọi số qua hệ thống viện phí còn chờ quyết F-API-01.', status: 'Danh sách thật · gọi số chờ F-API-01' },
     { href: '/truyen-dich', name: 'Truyền dịch / Tiêm', desc: 'Truyền dịch ngoại trú, in nhãn chai; đồng bộ toa qua Sett.API.', status: 'Dữ liệu thật' },
-    { href: '/nhap-vien', name: 'Nhập viện / Vào khu', desc: 'Sách nội trú thật + ghi xếp giường/chuyển khu; danh sách chờ nhập viện qua Sett.API còn chặn token.', status: 'Dữ liệu thật' },
+    { href: '/nhap-vien', name: 'Nhập viện / Vào khu', desc: 'Danh sách nội trú thật, ghi xếp giường/chuyển khu; danh sách chờ nhập viện còn chờ mã truy cập hệ thống viện phí.', status: 'Dữ liệu thật' },
     { href: '/danh-sach-noi-tru', name: 'Danh sách nội trú', desc: 'Sách đi buồng thật; phí/trả thuốc/in ấn còn giới hạn thật trong trang.', status: 'Dữ liệu thật' },
     { href: '/bao-cao', name: 'Báo cáo khám chữa bệnh', desc: 'Báo cáo khám ngoại trú/nội trú theo khoảng ngày.', status: 'Dữ liệu thật' },
   ];
@@ -118,15 +118,15 @@ export default async function DashboardPage({ searchParams }: PageProps) {
         <h1 className="text-2xl font-bold text-slate-900">Tổng quan — Khám chữa bệnh ngoại trú</h1>
         <p className="mt-1 text-sm text-slate-600">
           Xin chào <strong>{operator.userName ?? operator.userCode ?? ''}</strong>
-          {operator.userCode ? ` (${operator.userCode})` : ''} — dữ liệu thật từ BaseAPI .NET qua BFF.
-          Menu theo vai trò lấy qua `BuildLoginStatusOpr` + `GetMenuList` bằng JWT dịch vụ His.NextJS (dot-160).
+          {operator.userCode ? ` (${operator.userCode})` : ''} — dữ liệu thật từ hệ thống gốc.
+          Menu hiển thị theo vai trò của tài khoản đăng nhập.
         </p>
       </header>
 
       {blockedCount > 0 ? (
         <div className="mb-6" data-testid="jwt-blocked-banner">
-          <AppAlert tone="danger" title={`Chưa kết nối được — ${blockedCount}/5 endpoint chưa kết nối được`}>
-            BaseAPI yêu cầu JWT Bearer token cho các endpoint có phân quyền; Trang chủ đã nối JWT dịch vụ His.NextJS qua AuthCenter (dot-160); lỗi còn lại là lỗi kết nối/backend thật. Các mô-đun khám bên dưới vì vậy
+          <AppAlert tone="danger" title={`Chưa kết nối được — ${blockedCount}/5 nguồn dữ liệu chưa kết nối được`}>
+            Các nguồn dữ liệu có phân quyền yêu cầu mã truy cập dịch vụ; trang chủ đã kết nối bằng mã truy cập dịch vụ, lỗi còn lại là lỗi kết nối thật tới hệ thống gốc. Các mô-đun khám bên dưới vì vậy
             chưa có dữ liệu thật — xem chi tiết ở từng trang.
           </AppAlert>
         </div>
@@ -139,7 +139,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
         <AppCard title="Dạng bào chế ↔ cách dùng" subtitle="Dạng bào chế — dữ liệu thật">
           {formulations ? <p className="text-3xl font-bold text-teal-700">{formatNumber(formulations.length)}</p> : <ErrorState title="Không tải được" />}
         </AppCard>
-        <AppCard title="Thuốc đông y" subtitle="Cách dùng có yplx = 2 (dữ liệu thật)">
+        <AppCard title="Thuốc đông y" subtitle="Cách dùng thuốc đông y — dữ liệu thật">
           {drugs ? <p className="text-3xl font-bold text-teal-700">{formatNumber(drugs.filter((d) => d.yplx === '2').length)}</p> : <ErrorState title="Không tải được" />}
         </AppCard>
       </div>
@@ -163,26 +163,26 @@ export default async function DashboardPage({ searchParams }: PageProps) {
       </section>
 
       <section aria-label="Hàng đợi khám và cảnh báo dị ứng hôm nay" className="mb-6">
-        <AppCard title="Hàng đợi khám + cảnh báo dị ứng hôm nay" subtitle="Pattern Epic Ambulatory / Athenahealth: hàng đợi theo trạng thái Chờ khám → Đang khám → Xong; dị ứng là alert cố định, không toast dismiss được.">
+        <AppCard title="Hàng đợi khám + cảnh báo dị ứng hôm nay" subtitle="Hàng đợi theo trạng thái Chờ khám → Đang khám → Xong; dị ứng là cảnh báo cố định, không tự tắt được.">
           <p className="text-sm text-slate-600">
             Danh sách hàng đợi khám là dữ liệu thật ở trang{' '}
             <Link prefetch={false} href="/hang-doi" className="font-medium text-teal-800 underline hover:text-teal-900">
               Hàng đợi / Gọi số
             </Link>{' '}
-            (workspace dot-148); chỉ nút gọi số còn chờ token Sett.API (F-API-01). Cảnh báo dị ứng
+            chỉ nút gọi số còn chờ mã truy cập hệ thống viện phí (quyết F-API-01). Cảnh báo dị ứng
             thật ở trang Dị ứng thuốc — trang chủ không hiển thị bệnh nhân hay đơn thuốc giả.
           </p>
           <BlockedPanel
             kind="BLOCKED-JWT"
             title="Chưa tải được danh sách chờ khám qua Sett.API"
-            endpoint="Sett.API qua AP — bản gốc (cần token Sett.API)"
-            unlock="Cần token Sett.API: (quyết F-API-01 localhost-trust đang chờ user) + Sett.API 7002 đang chạy."
+            endpoint="Danh sách chờ khám từ hệ thống viện phí gốc (cần mã truy cập riêng)"
+            unlock="Cần quyết F-API-01 về mã truy cập hệ thống viện phí, đang chờ người dùng quyết."
           />
         </AppCard>
       </section>
 
       <section aria-label="Trạng thái kết nối API" className="mb-6" data-testid="connection-status">
-        <AppCard title="Trạng thái kết nối API (kiểm tra trực tiếp khi tải trang)" subtitle="Endpoint nào trả 401 là chặn thật — không giấu, không bịa số.">
+        <AppCard title="Trạng thái kết nối API (kiểm tra trực tiếp khi tải trang)" subtitle="Nguồn dữ liệu nào bị từ chối quyền là chặn thật — không giấu, không bịa số.">
           <div className="overflow-x-auto">
           <AppTable
             caption="Trạng thái kết nối các API BaseAPI"
@@ -204,7 +204,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
       </section>
 
       <section aria-label="Cách dùng thuốc">
-        <AppCard title="Cách dùng thuốc (tham chiếu)" subtitle="Tìm kiếm + phân trang server-side (BFF) trên danh sách thật từ BaseAPI">
+        <AppCard title="Cách dùng thuốc (tham chiếu)" subtitle="Tìm kiếm và phân trang ở máy chủ trên danh sách thật">
           <form method="get" className="mb-4 flex flex-wrap gap-2" role="search">
             <label className="sr-only" htmlFor="q">
               Tìm kiếm cách dùng thuốc
@@ -213,7 +213,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
               id="q"
               name="q"
               defaultValue={q}
-              placeholder="Tìm theo tên / mã / pinyin..."
+              placeholder="Tìm theo tên / mã / mã tra nhanh..."
               className="min-h-[44px] flex-1 rounded-md border border-slate-300 px-3 text-base outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-600"
             />
             <label className="sr-only" htmlFor="yplx">
@@ -242,7 +242,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
                   { key: 'yfCode', header: 'Mã', render: (r) => r.yfCode },
                   { key: 'yfmc', header: 'Tên cách dùng', render: (r) => r.yfmc },
                   { key: 'py', header: 'Mã vần', render: (r) => r.py ?? '—' },
-                  { key: 'yplx', header: 'Loại', render: (r) => (r.yplx === '1' ? 'Thuốc tây' : r.yplx === '2' ? 'Thuốc đông y' : `yplx=${r.yplx ?? '—'}`) },
+                  { key: 'yplx', header: 'Loại', render: (r) => (r.yplx === '1' ? 'Thuốc tây' : r.yplx === '2' ? 'Thuốc đông y' : `Loại ${r.yplx ?? '—'}`) },
                   { key: 'zt', header: 'Hiệu lực', render: (r) => (r.zt === '1' ? '✓ Hiệu lực' : `zt=${r.zt ?? '—'}`) },
                 ]}
                 rows={pageRows}

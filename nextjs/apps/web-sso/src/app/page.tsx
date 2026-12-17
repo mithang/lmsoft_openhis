@@ -42,17 +42,17 @@ const OR_NEXT_URL = nextUrl('NEXT_PUBLIC_OR_NEXT_URL', 'http://127.0.0.1:3531');
 const BASE_HOSP_NEXT_URL = nextUrl('NEXT_PUBLIC_BASE_HOSP_NEXT_URL', 'http://127.0.0.1:3533');
 const BASE_WEB_NEXT_URL = nextUrl('NEXT_PUBLIC_BASE_WEB_NEXT_URL', 'http://127.0.0.1:3538');
 const PORTALS: { appId: string; name: string; desc: string; dotnetUrl: string; nextUrl?: string }[] = [
-  { appId: 'His.SSO', name: 'SSO — Cổng đăng nhập tập trung', desc: 'Chính portal này (Next.js, song song SSO .NET 5208).', dotnetUrl: 'http://127.0.0.1:5208/Login/Index', nextUrl: `${SSO_NEXT_URL}/login` },
-  { appId: 'MRQC', name: 'MRQC — Kiểm soát chất lượng hồ sơ', desc: 'Portal MRQC Next.js.', dotnetUrl: 'http://127.0.0.1:5220/Login/Index', nextUrl: `${MRQC_NEXT_URL}/login` },
-  { appId: 'SETT', name: 'Sett — Kế toán viện phí', desc: 'Portal Sett Next.js.', dotnetUrl: 'http://127.0.0.1:5221/Login/Index', nextUrl: `${SETT_NEXT_URL}/login` },
-  { appId: 'CIS', name: 'CIS — Lâm sàng ngoại trú', desc: 'Portal CIS Next.js.', dotnetUrl: 'http://127.0.0.1:5234/Login/Index', nextUrl: `${CIS_NEXT_URL}/login` },
-  { appId: 'PDS', name: 'PDS — Dược', desc: 'Portal dược Next.js.', dotnetUrl: 'http://127.0.0.1:5237/Login/Index', nextUrl: `${PDS_NEXT_URL}/login` },
-  { appId: 'HERP', name: 'Herp — Vật tư / Kho', desc: 'Portal vật tư/kho Next.js.', dotnetUrl: 'http://127.0.0.1:5236/Login/Index', nextUrl: `${HERP_NEXT_URL}/login` },
-  { appId: 'EMR', name: 'EMR — Bệnh án điện tử', desc: 'Portal bệnh án điện tử Next.js.', dotnetUrl: 'http://127.0.0.1:5235/Login/Index', nextUrl: `${EMR_NEXT_URL}/login` },
-  { appId: 'MR', name: 'MRMS — Quản lý hồ sơ', desc: 'Portal quản lý hồ sơ Next.js.', dotnetUrl: 'http://127.0.0.1:5232/Login/Index', nextUrl: `${MRMS_NEXT_URL}/login` },
-  { appId: 'OR', name: 'OR — Phòng mổ', desc: 'Portal phòng mổ Next.js.', dotnetUrl: 'http://127.0.0.1:5231/Login/Index', nextUrl: `${OR_NEXT_URL}/login` },
-  { appId: 'HOSP', name: 'Base HOSP — Quản trị nền tảng', desc: 'Portal quản trị nền tảng Next.js.', dotnetUrl: 'http://127.0.0.1:5233/Login/Index', nextUrl: `${BASE_HOSP_NEXT_URL}/login` },
-  { appId: 'BASE', name: 'Base Web — Quản trị cơ sở', desc: 'Portal quản trị cơ sở Next.js.', dotnetUrl: 'http://127.0.0.1:5238/Login/Index', nextUrl: `${BASE_WEB_NEXT_URL}/login` },
+  { appId: 'His.SSO', name: 'SSO — Cổng đăng nhập tập trung', desc: 'Chính cổng này (bản Next.js, song song bản gốc).', dotnetUrl: 'http://127.0.0.1:5208/Login/Index', nextUrl: `${SSO_NEXT_URL}/login` },
+  { appId: 'MRQC', name: 'MRQC — Kiểm soát chất lượng hồ sơ', desc: 'Cổng kiểm soát chất lượng hồ sơ bản Next.js.', dotnetUrl: 'http://127.0.0.1:5220/Login/Index', nextUrl: `${MRQC_NEXT_URL}/login` },
+  { appId: 'SETT', name: 'Sett — Kế toán viện phí', desc: 'Cổng kế toán viện phí bản Next.js.', dotnetUrl: 'http://127.0.0.1:5221/Login/Index', nextUrl: `${SETT_NEXT_URL}/login` },
+  { appId: 'CIS', name: 'CIS — Lâm sàng ngoại trú', desc: 'Cổng lâm sàng ngoại trú bản Next.js.', dotnetUrl: 'http://127.0.0.1:5234/Login/Index', nextUrl: `${CIS_NEXT_URL}/login` },
+  { appId: 'PDS', name: 'PDS — Dược', desc: 'Cổng dược bản Next.js.', dotnetUrl: 'http://127.0.0.1:5237/Login/Index', nextUrl: `${PDS_NEXT_URL}/login` },
+  { appId: 'HERP', name: 'Herp — Vật tư / Kho', desc: 'Cổng vật tư/kho bản Next.js.', dotnetUrl: 'http://127.0.0.1:5236/Login/Index', nextUrl: `${HERP_NEXT_URL}/login` },
+  { appId: 'EMR', name: 'EMR — Bệnh án điện tử', desc: 'Cổng bệnh án điện tử bản Next.js.', dotnetUrl: 'http://127.0.0.1:5235/Login/Index', nextUrl: `${EMR_NEXT_URL}/login` },
+  { appId: 'MR', name: 'MRMS — Quản lý hồ sơ', desc: 'Cổng quản lý hồ sơ bản Next.js.', dotnetUrl: 'http://127.0.0.1:5232/Login/Index', nextUrl: `${MRMS_NEXT_URL}/login` },
+  { appId: 'OR', name: 'OR — Phòng mổ', desc: 'Cổng phòng mổ bản Next.js.', dotnetUrl: 'http://127.0.0.1:5231/Login/Index', nextUrl: `${OR_NEXT_URL}/login` },
+  { appId: 'HOSP', name: 'Base HOSP — Quản trị nền tảng', desc: 'Cổng quản trị nền tảng bản Next.js.', dotnetUrl: 'http://127.0.0.1:5233/Login/Index', nextUrl: `${BASE_HOSP_NEXT_URL}/login` },
+  { appId: 'BASE', name: 'Base Web — Quản trị cơ sở', desc: 'Cổng quản trị cơ sở bản Next.js.', dotnetUrl: 'http://127.0.0.1:5238/Login/Index', nextUrl: `${BASE_WEB_NEXT_URL}/login` },
 ];
 
 async function probeUrl(url: string): Promise<{ ok: boolean; status: string }> {
@@ -95,11 +95,11 @@ export default async function DashboardPage({ searchParams }: PageProps) {
   const probes = portalProbes.status === 'fulfilled' ? portalProbes.value : [];
 
   const gated: { name: string; endpoint: string; status: string; detail: string; unlock: string }[] = [
-    { name: 'Tổ chức', endpoint: 'Dữ liệu thật qua API', status: orgRes.status, detail: orgRes.status === 'rejected' ? String(orgRes.reason) : `${orgRes.value.length} tổ chức`, unlock: 'Đã nối JWT dịch vụ His.NextJS qua AuthCenter; nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.' },
-    { name: 'Khoa / Phòng', endpoint: 'Dữ liệu thật qua API', status: deptRes.status, detail: deptRes.status === 'rejected' ? String(deptRes.reason) : `${deptRes.value.length} khoa`, unlock: 'Đã nối JWT dịch vụ His.NextJS qua AuthCenter; nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.' },
-    { name: 'Người dùng', endpoint: 'Dữ liệu thật qua API', status: userRes.status, detail: userRes.status === 'rejected' ? String(userRes.reason) : `${userRes.value.total} người dùng`, unlock: 'Đã nối JWT dịch vụ His.NextJS qua AuthCenter; nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.' },
-    { name: 'Menu theo vai trò', endpoint: 'Dữ liệu thật qua API', status: menuRes.status, detail: menuRes.status === 'rejected' ? String(menuRes.reason) : `${menuRes.value.length} node`, unlock: 'Đã nối JWT dịch vụ His.NextJS qua AuthCenter; nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.' },
-    { name: 'Ứng dụng đã đăng ký', endpoint: 'Dữ liệu thật qua API', status: appsRes.status, detail: appsRes.status === 'rejected' ? String(appsRes.reason) : `${appsRes.value.length} ứng dụng`, unlock: 'Đã nối JWT dịch vụ His.NextJS qua AuthCenter; nếu vẫn lỗi, kiểm tra AuthCenter/BaseAPI và env SVC_NEXTJS_*.' },
+    { name: 'Tổ chức', endpoint: 'Dữ liệu thật qua API', status: orgRes.status, detail: orgRes.status === 'rejected' ? String(orgRes.reason) : `${orgRes.value.length} tổ chức`, unlock: 'Đã kết nối bằng mã truy cập dịch vụ; nếu vẫn lỗi, kiểm tra hệ thống xác thực và cấu hình máy chủ.' },
+    { name: 'Khoa / Phòng', endpoint: 'Dữ liệu thật qua API', status: deptRes.status, detail: deptRes.status === 'rejected' ? String(deptRes.reason) : `${deptRes.value.length} khoa`, unlock: 'Đã kết nối bằng mã truy cập dịch vụ; nếu vẫn lỗi, kiểm tra hệ thống xác thực và cấu hình máy chủ.' },
+    { name: 'Người dùng', endpoint: 'Dữ liệu thật qua API', status: userRes.status, detail: userRes.status === 'rejected' ? String(userRes.reason) : `${userRes.value.total} người dùng`, unlock: 'Đã kết nối bằng mã truy cập dịch vụ; nếu vẫn lỗi, kiểm tra hệ thống xác thực và cấu hình máy chủ.' },
+    { name: 'Menu theo vai trò', endpoint: 'Dữ liệu thật qua API', status: menuRes.status, detail: menuRes.status === 'rejected' ? String(menuRes.reason) : `${menuRes.value.length} mục menu`, unlock: 'Đã kết nối bằng mã truy cập dịch vụ; nếu vẫn lỗi, kiểm tra hệ thống xác thực và cấu hình máy chủ.' },
+    { name: 'Ứng dụng đã đăng ký', endpoint: 'Dữ liệu thật qua API', status: appsRes.status, detail: appsRes.status === 'rejected' ? String(appsRes.reason) : `${appsRes.value.length} ứng dụng`, unlock: 'Đã kết nối bằng mã truy cập dịch vụ; nếu vẫn lỗi, kiểm tra hệ thống xác thực và cấu hình máy chủ.' },
   ];
   const blockedCount = gated.filter((g) => g.status === 'rejected').length;
 
@@ -110,24 +110,22 @@ export default async function DashboardPage({ searchParams }: PageProps) {
         <p className="mt-1 text-sm text-slate-600">
           Xin chào <strong>{operator.userName ?? operator.userCode ?? ''}</strong>
           {operator.userCode ? ` (${operator.userCode})` : ''} — đăng nhập 1 lần ở cổng SSO, chọn ứng dụng bên dưới để mở.
-          Vai trò/khoa lấy được qua `BuildLoginStatusOpr` (đã mở khóa ở dot-63) nhưng trang chủ
-          chưa hiển thị — xem /quan-tri/menu.
+          Vai trò và khoa của tài khoản xem ở trang Quản trị menu.
         </p>
       </header>
 
       {blockedCount > 0 ? (
         <div className="mb-6" data-testid="jwt-blocked-banner">
-          <AppAlert tone="danger" title={`Chưa kết nối được — ${blockedCount}/5 endpoint chưa kết nối được`}>
-            BaseAPI yêu cầu JWT Bearer cho các endpoint có phân quyền. Tổ chức và Khoa/Phòng vẫn
-            chặn (chưa có JWT cho 2 endpoint này); menu theo vai trò + người dùng đã mở khóa ở
-            dot-63 (#85), danh sách ứng dụng đã đăng ký mở ở dot-53 (#58) — xem /quan-tri/menu,
-            /quan-tri/nguoi-dung, /quan-tri/ung-dung.
+          <AppAlert tone="danger" title={`Chưa kết nối được — ${blockedCount}/5 nguồn dữ liệu chưa kết nối được`}>
+            Các nguồn dữ liệu có phân quyền yêu cầu mã truy cập dịch vụ. Nếu vẫn lỗi, xem chi tiết
+            từng nguồn ở bảng trạng thái kết nối bên dưới và các trang Quản trị menu, Người dùng,
+            Ứng dụng đã đăng ký.
           </AppAlert>
         </div>
       ) : null}
 
       <section aria-label="Cổng chọn ứng dụng" className="mb-6">
-        <AppCard title="Chọn ứng dụng để mở" subtitle="Sách theo cấu hình AppAP/AppAP trong appsettings SSO.NET. Trạng thái sống kiểm tra bằng HTTP GET lúc tải trang. Mở ứng dụng đích bằng token đã nối 11/11 cổng.js — đăng nhập một lần ở SSO, vào portal đích không phải đăng nhập lại.">
+        <AppCard title="Chọn ứng dụng để mở" subtitle="Danh sách ứng dụng được cấp cho tài khoản. Trạng thái hoạt động kiểm tra trực tiếp lúc tải trang. Đăng nhập một lần ở cổng tập trung, vào cổng đích không phải đăng nhập lại.">
           <ul className="divide-y divide-slate-100">
             {PORTALS.map((p) => {
               const probe = probes.find((x) => x.appId === p.appId);
@@ -137,8 +135,8 @@ export default async function DashboardPage({ searchParams }: PageProps) {
                     <p className="font-medium text-slate-900">{p.name}</p>
                     <p className="text-sm text-slate-600">{p.desc}</p>
                     <p className="mt-1 text-xs text-slate-500" data-testid={`portal-status-${p.appId}`}>
-                      Bản .NET: {probe ? `${probe.dotnet.ok ? 'đang chạy' : 'không phản hồi'} (${probe.dotnet.status})` : 'chưa probe'}
-                      {p.nextUrl ? ` · Bản Next.js staging: ${probe?.next ? `${probe.next.ok ? 'đang chạy' : 'không phản hồi'} (${probe.next.status})` : 'chưa probe'}` : ''}
+                      Bản .NET: {probe ? `${probe.dotnet.ok ? 'đang chạy' : 'không phản hồi'} (${probe.dotnet.status})` : 'chưa kiểm tra'}
+                      {p.nextUrl ? ` · Bản Next.js: ${probe?.next ? `${probe.next.ok ? 'đang chạy' : 'không phản hồi'} (${probe.next.status})` : 'chưa kiểm tra'}` : ''}
                     </p>
                   </div>
                   <div className="flex flex-wrap gap-2">
@@ -165,7 +163,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
         <AppCard title="Dạng bào chế ↔ cách dùng" subtitle="Dạng bào chế — dữ liệu thật">
           {formulations ? <p className="text-3xl font-bold text-teal-700">{formatNumber(formulations.length)}</p> : <ErrorState title="Không tải được" />}
         </AppCard>
-        <AppCard title="Thuốc đông y" subtitle="Cách dùng có yplx = 2 (dữ liệu thật)">
+        <AppCard title="Thuốc đông y" subtitle="Cách dùng thuốc đông y — dữ liệu thật">
           {drugs ? <p className="text-3xl font-bold text-teal-700">{formatNumber(drugs.filter((d) => d.yplx === '2').length)}</p> : <ErrorState title="Không tải được" />}
         </AppCard>
       </div>
@@ -173,7 +171,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
       <section aria-label="Trạng thái kết nối" className="mb-6">
         <div data-testid="connection-status">
           <AppTable
-            caption="Trạng thái kết nối các API cần JWT (kiểm tra live)"
+            caption="Trạng thái kết nối các nguồn dữ liệu có phân quyền (kiểm tra trực tiếp)"
             columns={[
               { key: 'name', header: 'Dữ liệu', render: (r) => r.name },
               { key: 'endpoint', header: 'Điểm cuối API', render: (r) => r.endpoint },
@@ -187,7 +185,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
       </section>
 
       <section aria-label="Danh sách cách dùng thuốc">
-        <AppCard title="Danh sách cách dùng thuốc (tham chiếu)" subtitle="Dữ liệu thật qua BFF — tìm kiếm + phân trang ở server, không phải số liệu SSO.">
+        <AppCard title="Danh sách cách dùng thuốc (tham chiếu)" subtitle="Dữ liệu thật — tìm kiếm và phân trang ở máy chủ, không phải số liệu đăng nhập tập trung.">
           <form method="get" className="mb-4 flex flex-wrap gap-2" role="search">
             <label className="flex grow flex-col gap-1 text-sm font-medium text-slate-800">
               Tìm cách dùng thuốc (tên / mã / mã phiên âm)
