@@ -52,11 +52,11 @@ describe('staff-handbook.ts — sổ tay nhân viên (tính năng #29)', () => {
   it('bảng mã trạng thái khớp đúng giá trị thật đã thấy (mjzbz 1, jiuzhenbz 1, zybz 3, brxzmc "Tu chi tra")', () => {
     const byField = new Map(STATUS_CODES.map((r) => [r.field, r]));
     const mjzbz = byField.get('mjzbz (loại khám ngoại trú)');
-    expect(mjzbz?.rawValue).toBe('1 — 普通门诊');
+    expect(mjzbz?.rawValue).toBe('1 — Khám thường');
     expect(mjzbz?.seen).toBe(true);
     expect(mjzbz?.untranslated).toBe(true);
     const jiuzhenbz = byField.get('jiuzhenbz (trạng thái chờ khám)');
-    expect(jiuzhenbz?.rawValue).toBe('1 — 待就诊');
+    expect(jiuzhenbz?.rawValue).toBe('1 — Chờ khám');
     expect(jiuzhenbz?.seen).toBe(true);
     expect(jiuzhenbz?.untranslated).toBe(true);
     const brxzmc = byField.get('brxzmc (đối tượng thanh toán)');
@@ -65,16 +65,16 @@ describe('staff-handbook.ts — sổ tay nhân viên (tính năng #29)', () => {
     const zybz = byField.get('zybz (trạng thái nội trú)');
     expect(zybz?.rawValue).toBe('3');
     expect(zybz?.meaning).toContain('Đã xuất viện (mã 3)');
-    // Giá trị thô còn tiếng Trung giữ nguyên + ghi rõ chưa dịch, không tự dịch.
+    // API gốc còn nhãn tiếng Trung; sổ tay hiển thị nghĩa tiếng Việt.
     const rawChinese = STATUS_CODES.filter((r) => r.untranslated);
     expect(rawChinese.length).toBeGreaterThanOrEqual(5);
     for (const r of rawChinese) {
-      expect(r.meaning).toContain('chưa dịch');
+      expect(r.meaning).toContain('tiếng Việt');
     }
-    expect(byField.get('statusValue (trạng thái đăng ký)')?.rawValue).toBe('正常挂号');
-    expect(byField.get('sexValue (giới tính)')?.rawValue).toBe('男');
-    expect(byField.get('zjlxValue (loại giấy tờ)')?.rawValue).toBe('身份证');
-    expect(byField.get('maritalStatusValue (tình trạng hôn nhân)')?.rawValue).toBe('不详');
+    expect(byField.get('statusValue (trạng thái đăng ký)')?.rawValue).toBe('Đăng ký bình thường');
+    expect(byField.get('sexValue (giới tính)')?.rawValue).toBe('Nam');
+    expect(byField.get('zjlxValue (loại giấy tờ)')?.rawValue).toBe('Căn cước công dân');
+    expect(byField.get('maritalStatusValue (tình trạng hôn nhân)')?.rawValue).toBe('Chưa rõ');
     // Mọi mã đã thấy đều có ví dụ thật.
     for (const r of STATUS_CODES) {
       expect(r.seen).toBe(true);

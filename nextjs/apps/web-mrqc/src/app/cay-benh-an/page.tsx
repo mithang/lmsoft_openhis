@@ -20,7 +20,7 @@ export default async function CenterBlwsTreePage({ searchParams }: { searchParam
       <p className="mt-1 text-sm text-slate-600">
         Cây văn bản bệnh án của một bệnh nhân theo số nhập viện (zyh): nhóm loại mẫu (gốc) và văn bản
         đã lập. Dữ liệu thật từ WebAPI.Manage (cổng 8016) qua app-token AuthCenter — tổ chức demo, chỉ
-        đọc, không ghi. Tên văn bản là dữ liệu gốc, còn tiếng Trung (vd. &quot;181437入院记录&quot;) — hiển
+        đọc, không ghi. Tên văn bản là dữ liệu gốc, có thể còn tiếng Trung — hiển
         thị đúng như API trả.
       </p>
       <ManageBrowse

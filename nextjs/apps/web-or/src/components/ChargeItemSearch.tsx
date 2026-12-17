@@ -95,7 +95,7 @@ export function ChargeItemSearch() {
           <input
             value={keyword}
             onChange={(e) => setKeyword(e.target.value)}
-            placeholder="Ví dụ: 门诊, 20240613"
+            placeholder="Ví dụ: So kham, 20240613"
             className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
             aria-label="Từ khóa tìm hạng mục phí"
             data-testid="charge-item-search-keyword"

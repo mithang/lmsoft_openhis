@@ -136,13 +136,13 @@ describe('formatRoundingDate', () => {
 });
 
 describe('ROUNDING_LIMITS', () => {
-  it('ghi đủ 6 giới hạn thật (chỉ đọc, demo 1 BN đã ra viện, không sinh hiệu/lab, cw thô, tên chưa dịch, 15 action còn chặn)', () => {
+  it('ghi đủ 6 giới hạn thật (chỉ đọc, demo 1 BN đã ra viện, không sinh hiệu/lab, cw thô, tên đã dịch, 15 action còn chặn)', () => {
     expect(ROUNDING_LIMITS).toHaveLength(6);
     expect(ROUNDING_LIMITS.join(' ')).toContain('chỉ đọc');
     expect(ROUNDING_LIMITS.join(' ')).toContain('rỗng thật');
     expect(ROUNDING_LIMITS.join(' ')).toContain('sinh hiệu');
     expect(ROUNDING_LIMITS.join(' ')).toContain('không phải số giường thật');
-    expect(ROUNDING_LIMITS.join(' ')).toContain('tiếng Trung');
+    expect(ROUNDING_LIMITS.join(' ')).toContain('A Binh');
     expect(ROUNDING_LIMITS.join(' ')).toContain('15 action');
   });
 });
