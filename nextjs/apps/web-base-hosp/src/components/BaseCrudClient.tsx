@@ -60,6 +60,8 @@ export interface BaseCrudConfig {
   deleteAction?: string;
   rowActions?: BaseRowAction[];
   toolbarActions?: BaseRowAction[];
+  /** Ủy quyền khoa dược cho thuốc (form gốc SysMedicine): checkbox yfbmCode. */
+  pharmacyEmpowerment?: boolean;
   note?: string;
 }
 
@@ -146,6 +148,10 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
   const [keyword, setKeyword] = useState('');
   const [search, setSearch] = useState<Record<string, string>>({});
   const [form, setForm] = useState<Record<string, string> | null>(null);
+  const [empRow, setEmpRow] = useState<Row | null>(null);
+  const [empDepts, setEmpDepts] = useState<Row[]>([]);
+  const [empSelected, setEmpSelected] = useState<string[]>([]);
+  const [empLoading, setEmpLoading] = useState(false);
   const [editingId, setEditingId] = useState('');
   const pageSize = 20;
   const idField = config.idField ?? 'Id';
@@ -320,7 +326,53 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
     }
   }
 
-  const hasRowButtons = Boolean(config.submitAction || config.deleteAction || config.rowActions?.length);
+  async function openEmpowerment(row: Row) {
+    setNotice('');
+    setError('');
+    setEmpLoading(true);
+    try {
+      const [all, current] = await Promise.all([
+        bffGet('SysMedicine_GetAllYfbm', {}),
+        bffGet('SysMedicine_GetEmpowermentPharmacyDepartment', { ypId: fmt(row[idField] ?? '') }),
+      ]);
+      setEmpDepts(normalizeRows(all).rows);
+      setEmpSelected(normalizeRows(current).rows.map((r) => fmt(r.yfbmCode ?? '')).filter(Boolean));
+      setEmpRow(row);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Không tải được ủy quyền khoa dược');
+    } finally {
+      setEmpLoading(false);
+    }
+  }
+
+  async function saveEmpowerment() {
+    if (!empRow) return;
+    if (empSelected.length === 0) {
+      setError('Vui lòng chọn ít nhất một khoa dược được ủy quyền');
+      return;
+    }
+    setNotice('');
+    setError('');
+    setEmpLoading(true);
+    try {
+      const data = await bffPost('SysMedicine_SubmitEmpowermentPharmacyDepartment', {
+        keyValue: fmt(empRow[idField] ?? ''),
+        ypCode: fmt(empRow.ypCode ?? ''),
+        p: empSelected,
+      });
+      setNotice(ackMessage(data));
+      const current = await bffGet('SysMedicine_GetEmpowermentPharmacyDepartment', {
+        ypId: fmt(empRow[idField] ?? ''),
+      });
+      setEmpSelected(normalizeRows(current).rows.map((r) => fmt(r.yfbmCode ?? '')).filter(Boolean));
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Lưu ủy quyền khoa dược thất bại');
+    } finally {
+      setEmpLoading(false);
+    }
+  }
+
+  const hasRowButtons = Boolean(config.submitAction || config.deleteAction || config.rowActions?.length || config.pharmacyEmpowerment);
 
   return (
     <section aria-label={config.title} className="mt-4 min-w-0 max-w-full">
@@ -425,6 +477,11 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
                         {config.submitAction ? (
                           <button type="button" className={btnGhostCls} onClick={() => void openEdit(row)}>Sửa</button>
                         ) : null}
+                        {config.pharmacyEmpowerment ? (
+                          <button type="button" className={btnGhostCls} disabled={empLoading} onClick={() => void openEmpowerment(row)}>
+                            Ủy quyền khoa dược
+                          </button>
+                        ) : null}
                         {(config.rowActions ?? []).map((a) => (
                           <button key={a.action + a.label} type="button" className={btnGhostCls} onClick={() => void runAction(a, row)}>
                             {a.label}
@@ -472,6 +529,42 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
           Trang sau
         </button>
       </div>
+
+      {empRow && config.pharmacyEmpowerment ? (
+        <div className="mt-4 rounded-md border border-slate-200 p-4">
+          <h3 className="text-base font-semibold text-slate-900">
+            Ủy quyền khoa dược — {fmt(empRow.ypCode ?? '')} {fmt(empRow.ypmc ?? '')}
+          </h3>
+          <p className="mt-1 text-sm text-slate-600">
+            Chọn khoa dược được dùng thuốc này. Lưu sẽ thay tập quyền hiện tại bằng tập đã chọn, đúng form gốc.
+          </p>
+          <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
+            {empDepts.map((d) => {
+              const code = fmt(d.yfbmCode ?? '');
+              return (
+                <label key={code} className="flex min-h-[40px] items-center gap-2 text-sm text-slate-700">
+                  <input
+                    type="checkbox"
+                    className="h-5 w-5"
+                    checked={empSelected.includes(code)}
+                    onChange={(e) => setEmpSelected(e.target.checked ? [...empSelected, code] : empSelected.filter((c) => c !== code))}
+                  />
+                  {fmt(d.yfbmmc ?? code)} ({code})
+                </label>
+              );
+            })}
+          </div>
+          {empDepts.length === 0 ? <p className="mt-2 text-sm text-slate-600">Chưa có khoa dược hiệu lực.</p> : null}
+          <div className="mt-3 flex flex-wrap gap-2">
+            <button type="button" className={btnCls} disabled={empLoading} onClick={() => void saveEmpowerment()}>
+              Lưu ủy quyền
+            </button>
+            <button type="button" className={btnGhostCls} onClick={() => setEmpRow(null)}>
+              Đóng
+            </button>
+          </div>
+        </div>
+      ) : null}
 
       {form && config.submitAction ? (
         <div className="mt-4 rounded-md border border-slate-200 p-4">
