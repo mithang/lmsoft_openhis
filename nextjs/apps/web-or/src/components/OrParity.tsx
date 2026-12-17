@@ -42,7 +42,7 @@ export interface Field {
   name: string;
   label: string;
   placeholder?: string;
-  type?: 'text' | 'datetime-local' | 'number' | 'select';
+  type?: 'text' | 'date' | 'datetime-local' | 'number' | 'select';
   required?: boolean;
   options?: { value: string; label: string }[];
   defaultValue?: string;

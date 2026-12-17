@@ -12,7 +12,7 @@ export default async function Page() {
       <HerpGridView config={{
         title: 'Kết chuyển kho', description: 'Kết chuyển tồn kho kỳ — đúng StockCarryOverController gốc.',
         action: 'CarryOverDetail',
-        searchFields: [{ name: 'jzsj', label: 'Thời điểm kết chuyển' }, { name: 'keyWork', label: 'Từ khóa' }],
+        searchFields: [{ name: 'jzsj', label: 'Thời điểm kết chuyển', placeholder: 'yyyy-MM-dd HH:mm:ss' }, { name: 'keyWork', label: 'Từ khóa' }],
         toolbarActions: [
           { label: 'Lần kết chuyển cuối', action: 'LastCarryTime' },
           { label: 'Kết chuyển ngay', action: 'CarryOverProduct', confirm: 'Thực hiện kết chuyển kho? Thao tác này ghi dữ liệu kỳ mới.' },
