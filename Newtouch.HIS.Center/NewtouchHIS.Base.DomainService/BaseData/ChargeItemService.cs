@@ -144,7 +144,7 @@ and sfxm.sfxmmc like '%'+@keyword+'%' ", new List<DbParameter> {
                    wz_MaterialCode = a.wz_MaterialCode,
                    //isYnss = a.isYnss,
                    dllx = c.Name
-               }, true, whereExp.ToExpression(), true, (a, b, c) => new { a.CreateTime }, OrderByType.Desc);
+               }, true, whereExp.ToExpression(), true, (a, b, c) => new { a.CreateTime, a.sfxmCode, a.sfxmId }, OrderByType.Desc);
             //list = await GetJoinPageList<SysChargeItemEntity, SysCategoryTypesEntity, SysItemsDetailEntity>(query.offset, query.limit, true, whereExp.ToExpression());
             return pageData.Adapt<PageResponseRow<List<SysChargeItemVO>>>();
         }
@@ -258,7 +258,7 @@ and sfxm.sfxmmc like '%'+@keyword+'%'", new List<DbParameter> {
                    wz_MaterialCode = a.wz_MaterialCode,
                    //isYnss = a.isYnss,
                    dllx = c.Name
-               }, true, whereExp.ToExpression(), true, (a, b, c) => new { a.CreateTime }, OrderByType.Desc);
+               }, true, whereExp.ToExpression(), true, (a, b, c) => new { a.CreateTime, a.sfxmCode, a.sfxmId }, OrderByType.Desc);
             //list = await GetJoinPageList<SysChargeItemEntity, SysCategoryTypesEntity, SysItemsDetailEntity>(query.offset, query.limit, true, whereExp.ToExpression());
             return pageData.Adapt<PageResponseRow<List<SysChargeItemVO>>>();
             //PageResponseRow<List<SysChargeItemEntity>> list = null;
