@@ -1,4 +1,5 @@
 'use client';
+import { friendlyErrorMessage } from '@his-next/i18n';
 
 import { useEffect, useMemo, useState } from 'react';
 import { ErrorState, LoadingState } from '@his-next/ui-web';
@@ -35,7 +36,7 @@ export function FormulationUsageLink() {
         }
       })
       .catch((e: unknown) => {
-        if (!cancelled) setLoadError(e instanceof Error ? e.message : 'Không tải được dữ liệu');
+        if (!cancelled) setLoadError(friendlyErrorMessage(e, 'Không tải được dữ liệu'));
       });
     return () => {
       cancelled = true;

@@ -1,3 +1,4 @@
+import { friendlyErrorMessage } from '@his-next/i18n';
 import { NextRequest, NextResponse } from 'next/server';
 import { getSession, SESSION_COOKIE } from '@/lib/session';
 import { DEMO_ORGANIZE_ID, getOutpReg } from '@/lib/manage-api';
@@ -26,7 +27,7 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ ok: true, data, total: data.length, count: data.length });
   } catch (e) {
     return NextResponse.json(
-      { ok: false, error: e instanceof Error ? e.message : 'Không tra cứu được đăng ký khám' },
+      { ok: false, error: friendlyErrorMessage(e, 'Không tra cứu được đăng ký khám') },
       { status: 502 },
     );
   }

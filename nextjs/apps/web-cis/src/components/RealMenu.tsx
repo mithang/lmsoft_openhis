@@ -1,4 +1,5 @@
 'use client';
+import { friendlyErrorMessage } from '@his-next/i18n';
 
 import { useEffect, useState } from 'react';
 import { groupMenuByWorkspace, normalizeMenuNode, type MenuNode } from '@/lib/menu';
@@ -36,7 +37,7 @@ export function RealMenu() {
         }
         if (!cancelled) setPayload(json.data);
       } catch (e) {
-        if (!cancelled) setError(e instanceof Error ? e.message : 'Lỗi tải menu');
+        if (!cancelled) setError(friendlyErrorMessage(e, 'Lỗi tải menu'));
       }
     })();
     return () => {

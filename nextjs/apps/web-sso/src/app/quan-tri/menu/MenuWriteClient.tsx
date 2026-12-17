@@ -1,4 +1,5 @@
 'use client';
+import { friendlyErrorMessage } from '@his-next/i18n';
 
 import { useEffect, useState } from 'react';
 import { btnCls, btnGhostCls, inputCls, labelCls, ssoAdmin } from '@/lib/sso-admin-client';
@@ -34,7 +35,7 @@ export function MenuWriteClient() {
 
   async function run(fn: () => Promise<void>) {
     setBusy(true); setError(null); setMsg(null);
-    try { await fn(); } catch (e) { setError(e instanceof Error ? e.message : 'Lỗi'); }
+    try { await fn(); } catch (e) { setError(friendlyErrorMessage(e, 'Lỗi')); }
     finally { setBusy(false); }
   }
 

@@ -1,3 +1,4 @@
+import { friendlyErrorMessage } from '@his-next/i18n';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { getSession, SESSION_COOKIE } from '@/lib/session';
@@ -23,7 +24,7 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ ok: true, data, count: data.length });
   } catch (e) {
     return NextResponse.json(
-      { ok: false, error: e instanceof Error ? e.message : 'Không tải được hạng mục QC' },
+      { ok: false, error: friendlyErrorMessage(e, 'Không tải được hạng mục QC') },
       { status: 502 },
     );
   }
@@ -60,7 +61,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ ok: true, message: 'Đã lưu hạng mục kiểm soát chất lượng' });
   } catch (e) {
     return NextResponse.json(
-      { ok: false, error: e instanceof Error ? e.message : 'Lưu hạng mục thất bại' },
+      { ok: false, error: friendlyErrorMessage(e, 'Lưu hạng mục thất bại') },
       { status: 502 },
     );
   }
@@ -80,7 +81,7 @@ export async function DELETE(req: NextRequest) {
     return NextResponse.json({ ok: true, message: 'Đã xóa hạng mục kiểm soát chất lượng' });
   } catch (e) {
     return NextResponse.json(
-      { ok: false, error: e instanceof Error ? e.message : 'Xóa hạng mục thất bại' },
+      { ok: false, error: friendlyErrorMessage(e, 'Xóa hạng mục thất bại') },
       { status: 502 },
     );
   }

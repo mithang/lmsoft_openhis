@@ -1,3 +1,4 @@
+import { friendlyErrorMessage } from '@his-next/i18n';
 import { NextRequest, NextResponse } from 'next/server';
 import { getMenuList } from '@/lib/baseapi';
 import { dedupeMenuNodes, filterMenuByKeyword } from '@/lib/menu-admin';
@@ -30,7 +31,7 @@ export async function GET(req: NextRequest) {
       keyword,
     });
   } catch (e) {
-    const detail = e instanceof Error ? e.message : 'Lỗi máy chủ';
+    const detail = friendlyErrorMessage(e, 'Lỗi máy chủ');
     return NextResponse.json({ ok: false, error: 'Không tải được lưới menu theo vai trò', detail }, { status: 502 });
   }
 }

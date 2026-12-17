@@ -1,3 +1,4 @@
+import { friendlyErrorMessage } from '@his-next/i18n';
 import { Shell } from '@/components/Shell';
 import { requireOperator } from '@/lib/require-operator';
 import { fetchOrgsData } from '@/lib/orgs';
@@ -25,7 +26,7 @@ export default async function OrgChoosePage() {
   try {
     data = await fetchOrgsData(operator);
   } catch (e) {
-    loadError = e instanceof Error ? e.message : 'Lỗi máy chủ';
+    loadError = friendlyErrorMessage(e, 'Lỗi máy chủ');
   }
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>

@@ -1,3 +1,4 @@
+import { friendlyErrorMessage } from '@his-next/i18n';
 import { NextRequest, NextResponse } from 'next/server';
 import { fetchOrgsData } from '@/lib/orgs';
 import { getSession, SESSION_COOKIE } from '@/lib/session';
@@ -23,7 +24,7 @@ export async function GET(req: NextRequest) {
     const data = await fetchOrgsData(operator);
     return NextResponse.json({ ok: true, data });
   } catch (e) {
-    const detail = e instanceof Error ? e.message : 'Lỗi máy chủ';
+    const detail = friendlyErrorMessage(e, 'Lỗi máy chủ');
     return NextResponse.json({ ok: false, error: 'Không tải được danh sách tổ chức thật', detail }, { status: 502 });
   }
 }

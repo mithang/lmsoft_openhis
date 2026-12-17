@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { formatCellValue } from '@his-next/i18n';
+import { formatCellValue, friendlyErrorMessage } from '@his-next/i18n';
 import { AppButton, AppTable } from '@his-next/ui-web';
 
 type Row = Record<string, unknown>;
@@ -39,7 +39,7 @@ export function DonXinClient() {
       setRows(json.data ?? []);
       setChecked(new Set());
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Không kết nối được máy chủ BFF');
+      setError(friendlyErrorMessage(e, 'Không kết nối được máy chủ BFF'));
       setRows([]);
     } finally {
       setLoading(false);
@@ -67,7 +67,7 @@ export function DonXinClient() {
       setMessage(json.message ?? 'Phê duyệt thành công');
       await load(status);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Phê duyệt thất bại');
+      setError(friendlyErrorMessage(e, 'Phê duyệt thất bại'));
     } finally {
       setApproving(false);
     }

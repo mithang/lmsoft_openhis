@@ -1,3 +1,4 @@
+import { friendlyErrorMessage } from '@his-next/i18n';
 import { NextRequest, NextResponse } from 'next/server';
 import { getSession, SESSION_COOKIE } from '@/lib/session';
 import { SettApiError } from '@/lib/settapi';
@@ -29,6 +30,6 @@ export async function GET(req: NextRequest) {
     if (e instanceof SettApiError && e.code === 40004) {
       return NextResponse.json({ ok: true, data: [], note: e.message });
     }
-    return NextResponse.json({ ok: false, error: e instanceof Error ? e.message : 'Lỗi máy chủ' }, { status: 502 });
+    return NextResponse.json({ ok: false, error: friendlyErrorMessage(e, 'Lỗi máy chủ') }, { status: 502 });
   }
 }

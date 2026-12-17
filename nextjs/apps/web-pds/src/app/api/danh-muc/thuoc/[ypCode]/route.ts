@@ -1,3 +1,4 @@
+import { friendlyErrorMessage } from '@his-next/i18n';
 import { NextRequest, NextResponse } from 'next/server';
 import { getSession, SESSION_COOKIE } from '@/lib/session';
 import { DEMO_ORGANIZE_ID, getMedicineByCode } from '@/lib/pds-api';
@@ -32,7 +33,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ ypCo
     });
   } catch (e) {
     return NextResponse.json(
-      { ok: false, error: e instanceof Error ? e.message : 'Lỗi máy chủ' },
+      { ok: false, error: friendlyErrorMessage(e, 'Lỗi máy chủ') },
       { status: 502 },
     );
   }

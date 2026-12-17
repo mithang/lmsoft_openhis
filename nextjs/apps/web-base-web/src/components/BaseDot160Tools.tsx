@@ -1,4 +1,5 @@
 'use client';
+import { friendlyErrorMessage } from '@his-next/i18n';
 
 import { useState } from 'react';
 
@@ -86,7 +87,7 @@ export function ChargeItemYbblForm() {
       setLoaded(true);
       if (!list.length) setNotice('Hạng mục này chưa có dòng tỉ lệ BHYT theo tính chất (dữ liệu rỗng thật).');
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Không tải được tỉ lệ BHYT');
+      setError(friendlyErrorMessage(e, 'Không tải được tỉ lệ BHYT'));
       setRows([]);
       setLoaded(false);
     } finally {
@@ -115,7 +116,7 @@ export function ChargeItemYbblForm() {
       });
       setNotice('Đã lưu tỉ lệ BHYT (SysChargeItem_SaveYbblValue).');
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Lưu tỉ lệ BHYT thất bại');
+      setError(friendlyErrorMessage(e, 'Lưu tỉ lệ BHYT thất bại'));
     } finally {
       setBusy(false);
     }
@@ -235,7 +236,7 @@ export function StaffExportForm() {
       URL.revokeObjectURL(url);
       setNotice(`Đã xuất ${data.fileName || 'file Excel nhân viên'}.`);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Xuất Excel nhân viên thất bại');
+      setError(friendlyErrorMessage(e, 'Xuất Excel nhân viên thất bại'));
     } finally {
       setBusy(false);
     }

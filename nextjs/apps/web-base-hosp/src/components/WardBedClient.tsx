@@ -1,4 +1,5 @@
 'use client';
+import { friendlyErrorMessage } from '@his-next/i18n';
 
 import { useEffect, useMemo, useState } from 'react';
 import {
@@ -82,7 +83,7 @@ export function WardBedClient() {
         setRelations(data.relations);
         setPatients(data.patients);
       } catch (e) {
-        if (!cancelled) setLoadError(e instanceof Error ? e.message : 'Lỗi máy chủ');
+        if (!cancelled) setLoadError(friendlyErrorMessage(e, 'Lỗi máy chủ'));
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -118,7 +119,7 @@ export function WardBedClient() {
         setRelations(data.relations);
         setPatients(data.patients);
       } catch (e) {
-        setLoadError(e instanceof Error ? e.message : 'Lỗi máy chủ');
+        setLoadError(friendlyErrorMessage(e, 'Lỗi máy chủ'));
       } finally {
         setLoading(false);
       }

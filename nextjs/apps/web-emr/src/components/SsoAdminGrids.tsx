@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { AppTable, ErrorState, LoadingState } from '@his-next/ui-web';
-import { formatCellValue } from '@his-next/i18n';
+import { formatCellValue, friendlyErrorMessage } from '@his-next/i18n';
 import type { RoleRow, SsoAdminGrid, SysLogRow } from '@/lib/sso-admin';
 
 /**
@@ -47,7 +47,7 @@ function useSsoGrid<T>(action: string) {
       }
       setGrid(json.data);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Không tải được dữ liệu');
+      setError(friendlyErrorMessage(e, 'Không tải được dữ liệu'));
       setGrid(null);
     }
   }, [action, applied, page]);

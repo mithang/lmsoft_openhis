@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { AppTable, ErrorState, LoadingState } from '@his-next/ui-web';
-import { foldSearchText, formatCellValue } from '@his-next/i18n';
+import { foldSearchText, formatCellValue, friendlyErrorMessage } from '@his-next/i18n';
 
 export type Row = Record<string, unknown>;
 
@@ -95,7 +95,7 @@ export function CatalogClient({
         if (!cancelled) setRows(body.data as Row[]);
       })
       .catch((e: unknown) => {
-        if (!cancelled) setLoadError(e instanceof Error ? e.message : 'Không tải được dữ liệu');
+        if (!cancelled) setLoadError(friendlyErrorMessage(e, 'Không tải được dữ liệu'));
       });
     return () => {
       cancelled = true;

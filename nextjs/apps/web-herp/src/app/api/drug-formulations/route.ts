@@ -1,3 +1,4 @@
+import { friendlyErrorMessage } from '@his-next/i18n';
 import { NextRequest, NextResponse } from 'next/server';
 import { getDrugFormulationUsageList } from '@/lib/baseapi';
 import { getSession, SESSION_COOKIE } from '@/lib/session';
@@ -11,6 +12,6 @@ export async function GET(req: NextRequest) {
     const all = await getDrugFormulationUsageList();
     return NextResponse.json({ ok: true, data: all });
   } catch (e) {
-    return NextResponse.json({ ok: false, error: e instanceof Error ? e.message : 'Lỗi máy chủ' }, { status: 502 });
+    return NextResponse.json({ ok: false, error: friendlyErrorMessage(e, 'Lỗi máy chủ') }, { status: 502 });
   }
 }

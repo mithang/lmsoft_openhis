@@ -1,3 +1,4 @@
+import { friendlyErrorMessage } from '@his-next/i18n';
 import { NextRequest, NextResponse } from 'next/server';
 import { DEMO_ORGANIZE_ID, getMedicalTemplates } from '@/lib/manage-api';
 import { filterTemplates } from '@/lib/emr-record';
@@ -12,6 +13,6 @@ export async function GET(req: NextRequest) {
     const data = filterTemplates(all, req.nextUrl.searchParams.get('bllx') ?? '', req.nextUrl.searchParams.get('keyword') ?? '');
     return NextResponse.json({ ok: true, data, count: data.length, total: all.length });
   } catch (e) {
-    return NextResponse.json({ ok: false, error: e instanceof Error ? e.message : 'Không tải được mẫu bệnh án' }, { status: 502 });
+    return NextResponse.json({ ok: false, error: friendlyErrorMessage(e, 'Không tải được mẫu bệnh án') }, { status: 502 });
   }
 }

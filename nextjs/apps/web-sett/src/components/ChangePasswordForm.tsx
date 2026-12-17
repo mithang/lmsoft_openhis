@@ -1,4 +1,5 @@
 'use client';
+import { friendlyErrorMessage } from '@his-next/i18n';
 
 import { useState } from 'react';
 import { AppButton } from '@his-next/ui-web';
@@ -38,7 +39,7 @@ export function ChangePasswordForm() {
       setNewpwd('');
       setRenewpwd('');
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Đổi mật khẩu thất bại');
+      setError(friendlyErrorMessage(e, 'Đổi mật khẩu thất bại'));
     } finally {
       setBusy(false);
     }

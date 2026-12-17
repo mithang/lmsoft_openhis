@@ -1,3 +1,4 @@
+import { friendlyErrorMessage } from '@his-next/i18n';
 import { NextRequest, NextResponse } from 'next/server';
 import { getRegAppList } from '@/lib/baseapi';
 import { getSession, SESSION_COOKIE } from '@/lib/session';
@@ -18,7 +19,7 @@ export async function GET(req: NextRequest) {
     const apps = await getRegAppList(operator);
     return NextResponse.json({ ok: true, data: apps });
   } catch (e) {
-    const detail = e instanceof Error ? e.message : 'Lỗi máy chủ';
+    const detail = friendlyErrorMessage(e, 'Lỗi máy chủ');
     return NextResponse.json(
       { ok: false, error: 'Không tải được danh sách ứng dụng đã đăng ký', detail },
       { status: 502 },

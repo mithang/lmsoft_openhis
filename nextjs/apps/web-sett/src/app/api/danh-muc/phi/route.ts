@@ -1,3 +1,4 @@
+import { friendlyErrorMessage } from '@his-next/i18n';
 import { NextRequest, NextResponse } from 'next/server';
 import { resolveOrganizeId } from '@/lib/catalog';
 import { DEMO_ORGANIZE_ID, getChargeItemPage, parsePageParams } from '@/lib/manage-api';
@@ -23,7 +24,7 @@ export async function GET(req: NextRequest) {
     params = parsePageParams(req.nextUrl.searchParams);
   } catch (e) {
     return NextResponse.json(
-      { ok: false, error: e instanceof Error ? e.message : 'Tham số không hợp lệ' },
+      { ok: false, error: friendlyErrorMessage(e, 'Tham số không hợp lệ') },
       { status: 400 },
     );
   }
@@ -46,7 +47,7 @@ export async function GET(req: NextRequest) {
     });
   } catch (e) {
     return NextResponse.json(
-      { ok: false, error: e instanceof Error ? e.message : 'Lỗi máy chủ' },
+      { ok: false, error: friendlyErrorMessage(e, 'Lỗi máy chủ') },
       { status: 502 },
     );
   }

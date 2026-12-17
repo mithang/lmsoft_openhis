@@ -1,4 +1,5 @@
 'use client';
+import { friendlyErrorMessage } from '@his-next/i18n';
 
 import { useEffect, useState } from 'react';
 import { AppButton, AppTable } from '@his-next/ui-web';
@@ -59,7 +60,7 @@ export function ChamDiemClient({ initialZyh }: { initialZyh?: string }) {
       for (const r of json.data ?? []) init[String(r.Code)] = String(r.qxs ?? 0);
       setQxs(init);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Không kết nối được máy chủ BFF');
+      setError(friendlyErrorMessage(e, 'Không kết nối được máy chủ BFF'));
       setRows([]);
     } finally {
       setLoading(false);
@@ -90,7 +91,7 @@ export function ChamDiemClient({ initialZyh }: { initialZyh?: string }) {
       setMessage(json.message ?? 'Đã lưu điểm chấm');
       await load();
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Lưu điểm chấm thất bại');
+      setError(friendlyErrorMessage(e, 'Lưu điểm chấm thất bại'));
     } finally {
       setSaving(false);
     }

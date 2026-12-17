@@ -1,3 +1,4 @@
+import { friendlyErrorMessage } from '@his-next/i18n';
 import { NextRequest, NextResponse } from 'next/server';
 import { DEMO_ORGANIZE_ID, getMedicalPatients } from '@/lib/manage-api';
 import { parsePatientQuery } from '@/lib/emr-record';
@@ -13,6 +14,6 @@ export async function GET(req: NextRequest) {
     const data = await getMedicalPatients(query, operator.topOrganizeId ?? DEMO_ORGANIZE_ID);
     return NextResponse.json({ ok: true, data, count: data.length });
   } catch (e) {
-    return NextResponse.json({ ok: false, error: e instanceof Error ? e.message : 'Không tải được dữ liệu bệnh án' }, { status: 502 });
+    return NextResponse.json({ ok: false, error: friendlyErrorMessage(e, 'Không tải được dữ liệu bệnh án') }, { status: 502 });
   }
 }

@@ -1,4 +1,5 @@
 'use client';
+import { friendlyErrorMessage } from '@his-next/i18n';
 
 import { useState } from 'react';
 import { AppButton } from '@his-next/ui-web';
@@ -45,7 +46,7 @@ export function HerpUpload({
       if (!json?.ok || !json.data?.path) throw new Error(json?.error || 'Tải file thất bại');
       setPath(json.data.path);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Tải file thất bại');
+      setError(friendlyErrorMessage(e, 'Tải file thất bại'));
     } finally {
       setBusy(false);
     }

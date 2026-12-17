@@ -1,4 +1,5 @@
 'use client';
+import { friendlyErrorMessage } from '@his-next/i18n';
 
 import { useCallback, useState } from 'react';
 import { AppTable } from '@his-next/ui-web';
@@ -49,7 +50,7 @@ export function SysUserClient({
       setPage(json.page ?? nextPage);
       setTotalPages(json.totalPages ?? 1);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Không tải được danh sách người dùng');
+      setError(friendlyErrorMessage(e, 'Không tải được danh sách người dùng'));
       setRows([]);
     } finally {
       setLoading(false);

@@ -1,3 +1,4 @@
+import { friendlyErrorMessage } from '@his-next/i18n';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { identityFromOperator, type EmrCallContext } from './emr-api';
@@ -100,7 +101,7 @@ async function dispatch(
     return NextResponse.json({ ok: true, data, count: emrResultCount(data) });
   } catch (e) {
     return NextResponse.json(
-      { ok: false, error: e instanceof Error ? e.message : 'Không gọi được EMR.API' },
+      { ok: false, error: friendlyErrorMessage(e, 'Không gọi được EMR.API') },
       { status: 502 },
     );
   }

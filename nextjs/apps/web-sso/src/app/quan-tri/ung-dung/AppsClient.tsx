@@ -1,4 +1,5 @@
 'use client';
+import { friendlyErrorMessage } from '@his-next/i18n';
 
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
@@ -40,7 +41,7 @@ export function AppsClient({ apps }: { apps: RegApp[] }) {
       setAppMsg(`Đã thêm ứng dụng ${appForm.appName} (${appForm.appId}) — tải lại trang để thấy trong danh sách`);
       setAppForm({ appId: '', appName: '', domain: '', host: '', authType: 1 });
     } catch (e) {
-      setAppError(e instanceof Error ? e.message : 'Thêm ứng dụng thất bại');
+      setAppError(friendlyErrorMessage(e, 'Thêm ứng dụng thất bại'));
     } finally { setAppBusy(false); }
   }
 
@@ -54,7 +55,7 @@ export function AppsClient({ apps }: { apps: RegApp[] }) {
       setAppMsg(`Đã xóa ứng dụng ${app.appName} (${app.appId}) — tải lại trang để cập nhật danh sách`);
       setSelectedId(null);
     } catch (e) {
-      setAppError(e instanceof Error ? e.message : 'Xóa ứng dụng thất bại');
+      setAppError(friendlyErrorMessage(e, 'Xóa ứng dụng thất bại'));
     } finally { setAppBusy(false); }
   }
 

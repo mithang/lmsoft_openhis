@@ -1,3 +1,4 @@
+import { friendlyErrorMessage } from '@his-next/i18n';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { getSession, SESSION_COOKIE } from '@/lib/session';
@@ -44,7 +45,7 @@ export async function POST(req: NextRequest) {
   } catch (e) {
     const status = e instanceof ParityError ? 422 : 502;
     return NextResponse.json(
-      { ok: false, error: e instanceof Error ? e.message : 'Không gọi được OR.API' },
+      { ok: false, error: friendlyErrorMessage(e, 'Không gọi được OR.API') },
       { status },
     );
   }

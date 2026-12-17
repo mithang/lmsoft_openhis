@@ -1,3 +1,4 @@
+import { friendlyErrorMessage } from '@his-next/i18n';
 import { NextRequest, NextResponse } from 'next/server';
 import { getSession, SESSION_COOKIE } from '@/lib/session';
 import {
@@ -46,7 +47,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ ok: true, data: result.data, msg: result.msg });
   } catch (e) {
     return NextResponse.json(
-      { ok: false, error: e instanceof Error ? e.message : 'Lỗi máy chủ' },
+      { ok: false, error: friendlyErrorMessage(e, 'Lỗi máy chủ') },
       { status: 502 },
     );
   }

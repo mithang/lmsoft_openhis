@@ -1,3 +1,4 @@
+import { friendlyErrorMessage } from '@his-next/i18n';
 import { NextRequest, NextResponse } from 'next/server';
 import { getMenuList, getMenuListbyAppId } from '@/lib/baseapi';
 import { joinMenuSync } from '@/lib/menu-admin';
@@ -39,7 +40,7 @@ export async function GET(req: NextRequest) {
       nonsyncCount: joined.length - syncCount,
     });
   } catch (e) {
-    const detail = e instanceof Error ? e.message : 'Lỗi máy chủ';
+    const detail = friendlyErrorMessage(e, 'Lỗi máy chủ');
     return NextResponse.json({ ok: false, error: 'Không tải được lưới đồng bộ menu', detail }, { status: 502 });
   }
 }

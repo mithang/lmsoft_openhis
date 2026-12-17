@@ -1,4 +1,5 @@
 'use client';
+import { friendlyErrorMessage } from '@his-next/i18n';
 
 import { useState } from 'react';
 
@@ -32,7 +33,7 @@ export function NoticeSendForm() {
         setResult({ ok: false, text: json?.detail || json?.error || `Gửi thất bại (HTTP ${r.status})` });
       }
     } catch (e) {
-      setResult({ ok: false, text: e instanceof Error ? e.message : 'Gửi thất bại' });
+      setResult({ ok: false, text: friendlyErrorMessage(e, 'Gửi thất bại') });
     } finally {
       setBusy(false);
     }

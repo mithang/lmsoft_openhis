@@ -1,3 +1,4 @@
+import { friendlyErrorMessage } from '@his-next/i18n';
 import { NextRequest, NextResponse } from 'next/server';
 import { HERP_READ_ACTIONS, HERP_WRITE_ACTIONS, sanitizeHerpPayload } from './herp-actions';
 import { callHerp, identityFromOperator, type HerpCallContext } from './herp-api';
@@ -72,7 +73,7 @@ async function dispatch(
     return NextResponse.json({ ok: true, data, count: herpResultCount(data) });
   } catch (e) {
     return NextResponse.json(
-      { ok: false, error: e instanceof Error ? e.message : 'Không gọi được Herp.API' },
+      { ok: false, error: friendlyErrorMessage(e, 'Không gọi được Herp.API') },
       { status: 502 },
     );
   }

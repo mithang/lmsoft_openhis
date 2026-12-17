@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { formatCellValue } from '@his-next/i18n';
+import { formatCellValue, friendlyErrorMessage } from '@his-next/i18n';
 
 /**
  * dot-154: panel dùng chung cho các trang Sett parity — gọi BFF
@@ -86,7 +86,7 @@ function Section({ section }: { section: ParitySection }) {
         setRecords(parsed.records);
         setMsg(json.msg || null);
       } catch (e) {
-        setError(e instanceof Error ? e.message : 'Lỗi không xác định');
+        setError(friendlyErrorMessage(e, 'Lỗi không xác định'));
         setRows(null);
       } finally {
         setLoading(false);
@@ -122,7 +122,7 @@ function Section({ section }: { section: ParitySection }) {
       setMsg(json.msg || 'Đã thực hiện');
       await run(values);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Lỗi không xác định');
+      setError(friendlyErrorMessage(e, 'Lỗi không xác định'));
     } finally {
       setLoading(false);
     }

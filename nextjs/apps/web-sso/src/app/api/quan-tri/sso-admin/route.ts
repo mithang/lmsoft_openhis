@@ -1,3 +1,4 @@
+import { friendlyErrorMessage } from '@his-next/i18n';
 import { NextRequest, NextResponse } from 'next/server';
 import { getSession, SESSION_COOKIE } from '@/lib/session';
 import { callSsoAdmin, isSsoAdminAction, normalizeSysLogGrid } from '@/lib/sso-admin';
@@ -45,7 +46,7 @@ export async function POST(req: NextRequest) {
     const data = body.action === 'GetSysLogGridJson' ? normalizeSysLogGrid(raw) : raw;
     return NextResponse.json({ ok: true, data });
   } catch (e) {
-    const detail = e instanceof Error ? e.message : 'Lỗi máy chủ';
+    const detail = friendlyErrorMessage(e, 'Lỗi máy chủ');
     return NextResponse.json({ ok: false, error: detail }, { status: 502 });
   }
 }

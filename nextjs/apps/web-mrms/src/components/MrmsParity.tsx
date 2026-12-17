@@ -7,7 +7,7 @@
  * dữ liệu gốc thay iframe report server. Không dữ liệu giả: lỗi hiện rõ.
  */
 import { useCallback, useEffect, useState } from 'react';
-import { fieldLabel, formatCellValue } from '@his-next/i18n';
+import { fieldLabel, formatCellValue, friendlyErrorMessage } from '@his-next/i18n';
 
 export interface Field { name: string; label: string; type?: string; placeholder?: string; required?: boolean; options?: { value: string; label: string }[]; defaultValue?: string; step?: string }
 export interface Column { key: string; label: string }
@@ -62,7 +62,7 @@ export function ParityGrid(props: {
       const r = rowsOf(data);
       setRows(r); setTotal(totalOf(data, r)); setPage(p);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Không tải được dữ liệu');
+      setError(friendlyErrorMessage(e, 'Không tải được dữ liệu'));
       setRows([]);
     } finally { setLoading(false); }
   }, [props.endpoint]);
@@ -181,7 +181,7 @@ export function ParityWriteForm(props: {
             const d = data as { message?: string; data?: string } | null;
             setMsg(d?.message || d?.data || 'Thao tác thành công.');
           } catch (err) {
-            setError(err instanceof Error ? err.message : 'Thao tác thất bại');
+            setError(friendlyErrorMessage(err, 'Thao tác thất bại'));
           } finally { setBusy(false); }
         }}>
         {props.fields.map((f) => (
@@ -228,7 +228,7 @@ export function ParityReport(props: { report: string; groupLabel: string }) {
       if (b) params.jsrq = b;
       setData((await callParity('/api/ReportStats/Query', params)) as ReportData);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Không tải được báo cáo');
+      setError(friendlyErrorMessage(e, 'Không tải được báo cáo'));
     } finally { setLoading(false); }
   }, [props.report]);
   useEffect(() => { void load('', ''); }, [load]);

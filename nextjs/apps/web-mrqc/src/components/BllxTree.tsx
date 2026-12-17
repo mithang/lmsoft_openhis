@@ -1,4 +1,5 @@
 'use client';
+import { friendlyErrorMessage } from '@his-next/i18n';
 
 import { useEffect, useMemo, useState } from 'react';
 import { AppButton, ErrorState, LoadingState } from '@his-next/ui-web';
@@ -49,7 +50,7 @@ export function BllxTree() {
         if (!cancelled) {
           setTypes(null);
           setTemplates(null);
-          setError(e instanceof Error ? e.message : 'Không tải được cây loại mẫu bệnh án');
+          setError(friendlyErrorMessage(e, 'Không tải được cây loại mẫu bệnh án'));
         }
       } finally {
         if (!cancelled) setLoading(false);

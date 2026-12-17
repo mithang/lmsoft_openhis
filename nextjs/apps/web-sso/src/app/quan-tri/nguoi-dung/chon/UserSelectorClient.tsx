@@ -1,4 +1,5 @@
 'use client';
+import { friendlyErrorMessage } from '@his-next/i18n';
 
 import { useEffect, useMemo, useState } from 'react';
 import { CheckTree } from '@/components/CheckTree';
@@ -18,7 +19,7 @@ export function UserSelectorClient() {
   useEffect(() => {
     ssoAdmin<unknown[]>('GetSysUserSelectorTree', {})
       .then((raw) => setFlat((raw ?? []).map(normalizeTreeNode)))
-      .catch((e) => setError(e instanceof Error ? e.message : 'Không tải được cây người dùng'))
+      .catch((e) => setError(friendlyErrorMessage(e, 'Không tải được cây người dùng')))
       .finally(() => setLoading(false));
   }, []);
 

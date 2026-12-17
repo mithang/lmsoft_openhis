@@ -1,3 +1,4 @@
+import { friendlyErrorMessage } from '@his-next/i18n';
 import { ErrorState } from '@his-next/ui-web';
 import { Shell } from '@/components/Shell';
 import { getSysUserPage } from '@/lib/baseapi';
@@ -28,7 +29,7 @@ export default async function SysUserPage() {
     rows = res.rows;
     total = res.total;
   } catch (e) {
-    loadError = e instanceof Error ? e.message : 'Không tải được danh sách người dùng';
+    loadError = friendlyErrorMessage(e, 'Không tải được danh sách người dùng');
   }
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>

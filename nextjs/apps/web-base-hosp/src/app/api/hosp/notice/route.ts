@@ -1,3 +1,4 @@
+import { friendlyErrorMessage } from '@his-next/i18n';
 import { NextRequest, NextResponse } from 'next/server';
 import { DEMO_ORGANIZE_ID, sendNoticeToUser } from '@/lib/hosp-api';
 import { getSession, SESSION_COOKIE } from '@/lib/session';
@@ -55,7 +56,7 @@ export async function POST(req: NextRequest) {
         ok: false,
         kind: 'UPSTREAM',
         error: 'Không gửi được thông báo qua HOSP.API',
-        detail: e instanceof Error ? e.message : 'Lỗi máy chủ',
+        detail: friendlyErrorMessage(e, 'Lỗi máy chủ'),
       },
       { status: 502 },
     );

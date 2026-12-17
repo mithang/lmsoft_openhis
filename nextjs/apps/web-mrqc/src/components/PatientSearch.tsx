@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { formatCellValue } from '@his-next/i18n';
+import { formatCellValue, friendlyErrorMessage } from '@his-next/i18n';
 import Link from 'next/link';
 import { AppButton, AppTable } from '@his-next/ui-web';
 
@@ -34,7 +34,7 @@ export function PatientSearch() {
       setRows(json.data ?? []);
       setSelected((json.data ?? [])[0] ?? null);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Không kết nối được máy chủ BFF, vui lòng thử lại');
+      setError(friendlyErrorMessage(e, 'Không kết nối được máy chủ BFF, vui lòng thử lại'));
       setRows([]);
       setSelected(null);
     } finally {

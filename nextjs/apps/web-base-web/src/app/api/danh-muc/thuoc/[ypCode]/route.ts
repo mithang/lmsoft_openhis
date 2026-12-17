@@ -1,3 +1,4 @@
+import { friendlyErrorMessage } from '@his-next/i18n';
 import { NextRequest, NextResponse } from 'next/server';
 import { getSession, SESSION_COOKIE } from '@/lib/session';
 import { DEMO_ORGANIZE_ID, getMedicineByCode } from '@/lib/manage-api';
@@ -29,7 +30,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ ypCo
     return NextResponse.json({ ok: true, data: row });
   } catch (e) {
     return NextResponse.json(
-      { ok: false, error: e instanceof Error ? e.message : 'Không tải được chi tiết thuốc' },
+      { ok: false, error: friendlyErrorMessage(e, 'Không tải được chi tiết thuốc') },
       { status: 502 },
     );
   }

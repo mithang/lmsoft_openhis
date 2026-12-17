@@ -1,3 +1,4 @@
+import { friendlyErrorMessage } from '@his-next/i18n';
 import { NextRequest, NextResponse } from 'next/server';
 import { catalogUnauthorized, getCatalogOperator, resolveOrganizeId } from '@/lib/catalog';
 import { DEMO_ORGANIZE_ID } from '@/lib/hosp-api';
@@ -32,7 +33,7 @@ export async function GET(req: NextRequest) {
         ok: false,
         error: 'Không tải được thông báo hệ thống',
         kind: 'UPSTREAM',
-        detail: e instanceof Error ? e.message : 'Lỗi máy chủ',
+        detail: friendlyErrorMessage(e, 'Lỗi máy chủ'),
       },
       { status: 502 },
     );

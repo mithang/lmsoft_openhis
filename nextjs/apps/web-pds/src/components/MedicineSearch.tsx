@@ -1,4 +1,5 @@
 'use client';
+import { friendlyErrorMessage } from '@his-next/i18n';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
@@ -150,7 +151,7 @@ export function MedicineSearch() {
         setJxOptions(jxCounts(collected));
       } catch (e) {
         if (cancelled) return;
-        setJxError(e instanceof Error ? e.message : 'Không tải được danh sách mã dạng bào chế');
+        setJxError(friendlyErrorMessage(e, 'Không tải được danh sách mã dạng bào chế'));
       } finally {
         if (!cancelled) setJxLoading(false);
       }
