@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import { formatCellValue } from '@his-next/i18n';
 import { AppButton, AppTable } from '@his-next/ui-web';
 
 type Row = Record<string, unknown>;
@@ -134,7 +135,7 @@ export function DonXinClient() {
             { key: 'name', header: 'Họ tên', render: (r: Row) => fmt(r.PatName) },
             { key: 'doctor', header: 'Bác sĩ đăng ký', render: (r: Row) => fmt(r.ApplyDoctorName ?? r.ApplyDoctor) },
             { key: 'medical', header: 'Tên hồ sơ đăng ký', render: (r: Row) => fmt(r.MedicalName) },
-            { key: 'applyDate', header: 'Thời gian đăng ký', render: (r: Row) => fmt(r.ApplyDate) },
+            { key: 'applyDate', header: 'Thời gian đăng ký', render: (r: Row) => formatCellValue(r.ApplyDate ?? '', 'ApplyDate') },
             { key: 'reason', header: 'Lý do đăng ký', render: (r: Row) => fmt(r.ApplyReason) },
             {
               key: 'status',
@@ -142,7 +143,7 @@ export function DonXinClient() {
               render: (r: Row) => (String(r.ApplyStatus) === '1' ? 'Đã phê duyệt' : 'Chưa phê duyệt'),
             },
             { key: 'approver', header: 'Người phê duyệt', render: (r: Row) => fmt(r.ApproverName ?? r.Approver) },
-            { key: 'approvalDate', header: 'Thời gian phê duyệt', render: (r: Row) => fmt(r.ApprovalDate) },
+            { key: 'approvalDate', header: 'Thời gian phê duyệt', render: (r: Row) => formatCellValue(r.ApprovalDate ?? '', 'ApprovalDate') },
           ]}
           rows={rows}
           loading={loading}

@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import { formatCellValue } from '@his-next/i18n';
 import Link from 'next/link';
 import { AppButton, AppTable } from '@his-next/ui-web';
 
@@ -119,7 +120,7 @@ export function PatientSearch() {
             { key: 'zyh', header: 'Số nhập viện', render: (r: Row) => fmt(r.Zyh) },
             { key: 'bed', header: 'Số giường', render: (r: Row) => fmt(r.BedName ?? r.BedCode) },
             { key: 'dept', header: 'Khoa', render: (r: Row) => fmt(r.DeptName) },
-            { key: 'ryrq', header: 'Ngày nhập viện', render: (r: Row) => fmt(r.Ryrq) },
+            { key: 'ryrq', header: 'Ngày nhập viện', render: (r: Row) => formatCellValue(r.Ryrq ?? '', 'Ryrq') },
             {
               key: 'pick',
               header: 'Chọn',

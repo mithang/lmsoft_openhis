@@ -20,36 +20,47 @@ interface PageProps {
  * - Launcher: danh sách 11 portal lấy từ cấu hình appsettings SSO .NET
  *   (AppAPIHost + AppAPIHostName — cấu hình, không phải dữ liệu nghiệp vụ),
  *   kèm trạng thái sống probe LIVE bằng HTTP GET từng host lúc tải trang.
- *   Mở portal đích bằng link (tab mới) — UALogin bằng token vẫn BLOCKED-JWT
- *   nên mỗi portal đích sẽ yêu cầu đăng nhập lại ở SSO .NET, ghi rõ.
+ *   Mở portal đích bằng link (tab mới) — UALogin đã nối 11/11 cổng Next.js
+ *   (đăng nhập một lần ở SSO, vào portal đích không đăng nhập lại).
  * - Cách dùng thuốc / dạng bào chế: AllowAnonymous, dữ liệu thật từ BaseAPI
  *   (dữ liệu tham chiếu, không phải số liệu SSO — ghi rõ nhãn).
  * - Trạng thái kết nối: probe LIVE 5 endpoint cần JWT (401 thật thì ghi 401).
  * - TUYỆT ĐỐI không copy số KPI demo, không bịa danh sách ứng dụng đã đăng ký
- *   (GetRegAppList cần JWT — probe ở dưới, đang chặn).
+ *   (GetRegAppList qua JWT dịch vụ His.NextJS, probe live ở dưới).
  */
-const SSO_NEXT_URL = (process.env.NEXT_PUBLIC_APP_URL ?? 'http://127.0.0.1:3520').replace(/\/$/, '');
-const MRQC_NEXT_URL = (process.env.NEXT_PUBLIC_MRQC_NEXT_URL ?? 'http://127.0.0.1:3020').replace(/\/$/, '');
+const nextUrl = (env: string, fallback: string) =>
+  (process.env[env] ?? fallback).replace(/\/$/, '');
+const SSO_NEXT_URL = nextUrl('NEXT_PUBLIC_APP_URL', 'http://127.0.0.1:3520');
+const MRQC_NEXT_URL = nextUrl('NEXT_PUBLIC_MRQC_NEXT_URL', 'http://127.0.0.1:3020');
+const SETT_NEXT_URL = nextUrl('NEXT_PUBLIC_SETT_NEXT_URL', 'http://127.0.0.1:3521');
+const CIS_NEXT_URL = nextUrl('NEXT_PUBLIC_CIS_NEXT_URL', 'http://127.0.0.1:3534');
+const PDS_NEXT_URL = nextUrl('NEXT_PUBLIC_PDS_NEXT_URL', 'http://127.0.0.1:3537');
+const HERP_NEXT_URL = nextUrl('NEXT_PUBLIC_HERP_NEXT_URL', 'http://127.0.0.1:3536');
+const EMR_NEXT_URL = nextUrl('NEXT_PUBLIC_EMR_NEXT_URL', 'http://127.0.0.1:3535');
+const MRMS_NEXT_URL = nextUrl('NEXT_PUBLIC_MRMS_NEXT_URL', 'http://127.0.0.1:3532');
+const OR_NEXT_URL = nextUrl('NEXT_PUBLIC_OR_NEXT_URL', 'http://127.0.0.1:3531');
+const BASE_HOSP_NEXT_URL = nextUrl('NEXT_PUBLIC_BASE_HOSP_NEXT_URL', 'http://127.0.0.1:3533');
+const BASE_WEB_NEXT_URL = nextUrl('NEXT_PUBLIC_BASE_WEB_NEXT_URL', 'http://127.0.0.1:3538');
 const PORTALS: { appId: string; name: string; desc: string; dotnetUrl: string; nextUrl?: string }[] = [
   { appId: 'His.SSO', name: 'SSO — Cổng đăng nhập tập trung', desc: 'Chính portal này (Next.js, song song SSO .NET 5208).', dotnetUrl: 'http://127.0.0.1:5208/Login/Index', nextUrl: `${SSO_NEXT_URL}/login` },
-  { appId: 'MRQC', name: 'MRQC — Kiểm soát chất lượng hồ sơ', desc: 'Portal MRQC (pilot P1 Next.js).', dotnetUrl: 'http://127.0.0.1:5220/Login/Index', nextUrl: `${MRQC_NEXT_URL}/login` },
-  { appId: 'SETT', name: 'Sett — Kế toán viện phí', desc: 'Portal Sett (lớn nhất, làm cuối cùng theo plan §4).', dotnetUrl: 'http://127.0.0.1:5221/Login/Index' },
-  { appId: 'CIS', name: 'CIS — Lâm sàng ngoại trú', desc: 'Portal CIS.', dotnetUrl: 'http://127.0.0.1:5234/Login/Index' },
-  { appId: 'PDS', name: 'PDS — Dược', desc: 'Portal dược.', dotnetUrl: 'http://127.0.0.1:5237/Login/Index' },
-  { appId: 'HERP', name: 'Herp — Vật tư / Kho', desc: 'Portal vật tư/kho.', dotnetUrl: 'http://127.0.0.1:5236/Login/Index' },
-  { appId: 'EMR', name: 'EMR — Bệnh án điện tử', desc: 'Portal bệnh án điện tử.', dotnetUrl: 'http://127.0.0.1:5235/Login/Index' },
-  { appId: 'MR', name: 'MRMS — Quản lý hồ sơ', desc: 'Portal quản lý hồ sơ.', dotnetUrl: 'http://127.0.0.1:5232/Login/Index' },
-  { appId: 'OR', name: 'OR — Phòng mổ', desc: 'Portal phòng mổ.', dotnetUrl: 'http://127.0.0.1:5231/Login/Index' },
-  { appId: 'HOSP', name: 'Base HOSP — Quản trị nền tảng', desc: 'Portal quản trị nền tảng.', dotnetUrl: 'http://127.0.0.1:5233/Login/Index' },
-  { appId: 'BASE', name: 'Base Web — Quản trị cơ sở', desc: 'Portal quản trị cơ sở (menu tĩnh).', dotnetUrl: 'http://127.0.0.1:5238/Login/Index' },
+  { appId: 'MRQC', name: 'MRQC — Kiểm soát chất lượng hồ sơ', desc: 'Portal MRQC Next.js.', dotnetUrl: 'http://127.0.0.1:5220/Login/Index', nextUrl: `${MRQC_NEXT_URL}/login` },
+  { appId: 'SETT', name: 'Sett — Kế toán viện phí', desc: 'Portal Sett Next.js.', dotnetUrl: 'http://127.0.0.1:5221/Login/Index', nextUrl: `${SETT_NEXT_URL}/login` },
+  { appId: 'CIS', name: 'CIS — Lâm sàng ngoại trú', desc: 'Portal CIS Next.js.', dotnetUrl: 'http://127.0.0.1:5234/Login/Index', nextUrl: `${CIS_NEXT_URL}/login` },
+  { appId: 'PDS', name: 'PDS — Dược', desc: 'Portal dược Next.js.', dotnetUrl: 'http://127.0.0.1:5237/Login/Index', nextUrl: `${PDS_NEXT_URL}/login` },
+  { appId: 'HERP', name: 'Herp — Vật tư / Kho', desc: 'Portal vật tư/kho Next.js.', dotnetUrl: 'http://127.0.0.1:5236/Login/Index', nextUrl: `${HERP_NEXT_URL}/login` },
+  { appId: 'EMR', name: 'EMR — Bệnh án điện tử', desc: 'Portal bệnh án điện tử Next.js.', dotnetUrl: 'http://127.0.0.1:5235/Login/Index', nextUrl: `${EMR_NEXT_URL}/login` },
+  { appId: 'MR', name: 'MRMS — Quản lý hồ sơ', desc: 'Portal quản lý hồ sơ Next.js.', dotnetUrl: 'http://127.0.0.1:5232/Login/Index', nextUrl: `${MRMS_NEXT_URL}/login` },
+  { appId: 'OR', name: 'OR — Phòng mổ', desc: 'Portal phòng mổ Next.js.', dotnetUrl: 'http://127.0.0.1:5231/Login/Index', nextUrl: `${OR_NEXT_URL}/login` },
+  { appId: 'HOSP', name: 'Base HOSP — Quản trị nền tảng', desc: 'Portal quản trị nền tảng Next.js.', dotnetUrl: 'http://127.0.0.1:5233/Login/Index', nextUrl: `${BASE_HOSP_NEXT_URL}/login` },
+  { appId: 'BASE', name: 'Base Web — Quản trị cơ sở', desc: 'Portal quản trị cơ sở Next.js.', dotnetUrl: 'http://127.0.0.1:5238/Login/Index', nextUrl: `${BASE_WEB_NEXT_URL}/login` },
 ];
 
 async function probeUrl(url: string): Promise<{ ok: boolean; status: string }> {
   try {
     const res = await fetch(url, { signal: AbortSignal.timeout(2000), redirect: 'manual' });
     return { ok: res.status < 500, status: `HTTP ${res.status}` };
-  } catch (e) {
-    return { ok: false, status: e instanceof Error ? e.message : 'Không kết nối được' };
+  } catch {
+    return { ok: false, status: 'không kết nối được' };
   }
 }
 
@@ -127,7 +138,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
                     <p className="text-sm text-slate-600">{p.desc}</p>
                     <p className="mt-1 text-xs text-slate-500" data-testid={`portal-status-${p.appId}`}>
                       Bản .NET: {probe ? `${probe.dotnet.ok ? 'đang chạy' : 'không phản hồi'} (${probe.dotnet.status})` : 'chưa probe'}
-                      {p.nextUrl ? ` · Bản Next.js staging: ${probe?.next ? `${probe.next.ok ? 'đang chạy' : 'không phản hồi'} (${probe.next.status})` : 'chưa probe'}` : ' · Chưa có bản Next.js'}
+                      {p.nextUrl ? ` · Bản Next.js staging: ${probe?.next ? `${probe.next.ok ? 'đang chạy' : 'không phản hồi'} (${probe.next.status})` : 'chưa probe'}` : ''}
                     </p>
                   </div>
                   <div className="flex flex-wrap gap-2">
