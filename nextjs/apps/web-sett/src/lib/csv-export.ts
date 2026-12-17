@@ -26,6 +26,7 @@ import type { PaymentObjectGroup } from './payment-object-groups';
 import type { VisitTimelineEntry } from './visit-timeline';
 import { formatDischargeDate, type DischargeEntry } from './discharge-list';
 import { formatDateVi, outDateOf, type BookingRow } from './booking-esb';
+import { fieldLabel, formatCellValue } from '@his-next/i18n';
 
 /** Tra cứu ô theo tên cột, không phân biệt hoa/thường — như các component Sett.API. */
 function cell(row: BookingRow, name: string): unknown {
@@ -369,7 +370,15 @@ export function genericRowsToSection(title: string, rows: Record<string, unknown
       if (!keys.includes(k) && !/pwd|password|token|secret/i.test(k)) keys.push(k);
   return {
     title,
-    headers: keys,
-    rows: rows.map((r) => keys.map((k) => text(r[k] as string | number | null | undefined))),
+    // dot-288: tiêu đề cột tiếng Việt qua từ điển trường (không lộ mã trường);
+    // ngày ISO định dạng dd/MM/yyyy, số giữ nguyên để Excel tính được.
+    headers: keys.map((k) => fieldLabel(k)),
+    rows: rows.map((r) =>
+      keys.map((k) => {
+        const v = r[k];
+        if (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}([T ]\d{2}:\d{2})?/.test(v)) return formatCellValue(v, k);
+        return text(v as string | number | null | undefined);
+      }),
+    ),
   };
 }
