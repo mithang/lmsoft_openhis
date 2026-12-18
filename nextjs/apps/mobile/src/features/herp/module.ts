@@ -23,6 +23,6 @@ export const herpModule: FeatureModule = {
     'Nhập kho vật tư',
     'Xuất kho vật tư',
     'Kiểm kê kho',
-    'Quét mã vật tư (camera)',
+    'Quét mã vật tư bằng máy ảnh',
   ],
 };

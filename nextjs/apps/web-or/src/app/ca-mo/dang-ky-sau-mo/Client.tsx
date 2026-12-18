@@ -16,7 +16,7 @@ export function CaMoDangKySauMoClient() {
       <LookupPanel title="Chi tiết đăng ký theo lịch" endpoint="/api/OpRegister/getRegistrationInfo"
         fields={[{name:'arrangeId',label:'Mã lịch',required:true},{name:'sqzt',label:'Trạng thái'}]}
         buildParams={(v) => ({ arrangeId: v.arrangeId, sqzt: v.sqzt || null })} />
-      <ActionForm title="Ghi đăng ký sau mổ (submitForm)" endpoint="/api/OpRegister/submitForm" submitLabel="Lưu đăng ký"
+      <ActionForm title="Ghi đăng ký sau mổ" endpoint="/api/OpRegister/submitForm" submitLabel="Lưu đăng ký"
         confirmText="Lưu đăng ký sau mổ này vào dữ liệu thật?"
         fields={[
           {name:'arrangeId',label:'Mã lịch đã xếp',required:true},

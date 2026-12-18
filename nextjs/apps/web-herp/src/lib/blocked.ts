@@ -76,7 +76,7 @@ export function findBlocked(id: string): BlockedIntegration | undefined {
 
 export function blockKindLabel(kind: BlockKind): string {
   if (kind === 'BLOCKED-JWT') return 'Chưa kết nối được — kiểm tra mã truy cập dịch vụ.';
-  if (kind === 'BLOCKED-NO-API') return 'Chưa có đường API — chờ chạy lại dịch vụ .NET hoặc thêm API.';
+  if (kind === 'BLOCKED-NO-API') return 'Chưa có đường API — chờ chạy lại dịch vụ gốc hoặc thêm API.';
   return 'Không làm được ở bản gốc — cấm làm lại.';
 }
 

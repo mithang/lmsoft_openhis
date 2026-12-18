@@ -174,7 +174,7 @@ function SrlSclPanel({ initialZyh }: { initialZyh: string }) {
       <button type="button" className={`${btnCls} mt-3`} disabled={busy}
         onClick={() => void submit('/api/emr/nursing',
           { action: 'save-srlscl', kind, segments: parseSegments(text), zyh, rq, sj, bllx },
-          'Đã lưu lượng vào/ra (SaveSrlScl).')}>
+          'Đã lưu lượng vào/ra.')}>
         Lưu lượng vào/ra
       </button>
       <Notice msg={msg} />

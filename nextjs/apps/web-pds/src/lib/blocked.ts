@@ -44,9 +44,9 @@ export const BLOCKED_INTEGRATIONS: BlockedIntegration[] = [
   { id: 'departments', name: 'Khoa / Phòng', endpoint: 'Dữ liệu thật qua API', kind: 'BLOCKED-JWT', unlock: JWT_UNLOCK },
   { id: 'users', name: 'Người dùng', endpoint: 'Dữ liệu thật qua API', kind: 'BLOCKED-JWT', unlock: JWT_UNLOCK },
   { id: 'user-info', name: 'Thông tin người dùng (vai trò/khoa)', endpoint: 'Dữ liệu gốc của cổng tương ứng', kind: 'BLOCKED-JWT', unlock: JWT_UNLOCK },
-  { id: 'pds-dispense-out', name: 'Ghi trạng thái phát thuốc ngoại trú (Updatefyzt)', endpoint: 'Đọc đã thật qua Sett.API; ghi chờ quyết mã truy cập/F-API-01, hệ thống trả lỗi chưa được phê duyệt ghi', kind: 'BLOCKED-JWT', unlock: 'Người dùng quyết mã truy cập/F-API-01 cho đường ghi phát thuốc rồi mới mở ghi.' },
+  { id: 'pds-dispense-out', name: 'Ghi trạng thái phát thuốc ngoại trú', endpoint: 'Đọc đã thật qua Sett.API; ghi chờ quyết mã truy cập/F-API-01, hệ thống trả lỗi chưa được phê duyệt ghi', kind: 'BLOCKED-JWT', unlock: 'Người dùng quyết mã truy cập/F-API-01 cho đường ghi phát thuốc rồi mới mở ghi.' },
   { id: 'pds-system', name: 'Quản trị hệ thống (mô-đun/vai trò — danh bạ người dùng đã thật)', endpoint: 'Chưa có API; danh bạ người dùng thật ở trang hệ thống qua BaseAPI', kind: 'BLOCKED-NO-API', unlock: NOAPI_UNLOCK },
-  { id: 'pds-testprint', name: 'Trang in thử (testPrint)', endpoint: 'Trang in thử của nhà cung cấp, không phải nghiệp vụ', kind: 'HARD-BAN', unlock: 'Không mở: trang thử nghiệm in ấn, không có luồng nghiệp vụ.' },
+  { id: 'pds-testprint', name: 'Trang in thử', endpoint: 'Trang in thử của nhà cung cấp, không phải nghiệp vụ', kind: 'HARD-BAN', unlock: 'Không mở: trang thử nghiệm in ấn, không có luồng nghiệp vụ.' },
 ];
 
 /** Nhãn tiếng Việt cho từng loại chặn. */
@@ -55,7 +55,7 @@ export function blockKindLabel(kind: BlockKind): string {
     case 'BLOCKED-JWT':
       return 'Chưa kết nối được — kiểm tra mã truy cập dịch vụ.';
     case 'BLOCKED-NO-API':
-      return 'Chưa có đường API — chờ chạy lại dịch vụ .NET hoặc thêm API';
+      return 'Chưa có đường API — chờ chạy lại dịch vụ gốc hoặc thêm API';
     case 'HARD-BAN':
       return 'Không hỗ trợ trong phiên bản này';
   }

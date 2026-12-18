@@ -35,7 +35,7 @@ function UsageRow({ item }: { item: DrugUsage }) {
       </Text>
       <Text fontSize="$sm" color={tokens.colors.text.secondary}>
         Mã {item.yfCode} · {yplxLabel(item.yplx)}
-        {item.py !== null && item.py !== undefined && item.py !== '' ? ` · Pinyin ${item.py}` : ''}
+        {item.py !== null && item.py !== undefined && item.py !== '' ? ` · Mã vần ${item.py}` : ''}
       </Text>
     </Box>
   );

@@ -12,7 +12,7 @@ export const dynamic = 'force-dynamic';
  * (đúng controller gốc tương ứng), hub chỉ link tới, không bịa số.
  */
 const REPORT_PAGES = [
-  { href: '/kho/thong-ke', name: 'Thống kê nhập–xuất–tồn (PSI)', desc: 'PS gốc — thống kê nhập/xuất/tồn theo kho/kỳ, dữ liệu thật qua API gốc.' },
+  { href: '/kho/thong-ke', name: 'Thống kê nhập–xuất–tồn', desc: 'PS gốc — thống kê nhập/xuất/tồn theo kho/kỳ, dữ liệu thật qua API gốc.' },
   { href: '/lai-lo', name: 'Lãi / lỗ kho', desc: 'Gốc — nguyên nhân lãi/lỗ, truy vấn và nộp lãi/lỗ, dữ liệu thật.' },
   { href: '/kho/ton-kho', name: 'Tồn kho', desc: 'Gốc — tồn theo kho/lô/hạn dùng, dữ liệu thật.' },
   { href: '/kho/kiem-ke', name: 'Kiểm kê kho', desc: 'Gốc — đợt kiểm kê và tồn kiểm kê thật.' },

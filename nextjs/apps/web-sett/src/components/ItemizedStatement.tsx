@@ -154,7 +154,7 @@ export function ItemizedStatement({ initialVisitNo = '' }: { initialVisitNo?: st
     e.preventDefault();
     const keys = Object.fromEntries(Object.entries(filters).filter(([, v]) => v.trim() !== ''));
     if (Object.keys(keys).length === 0) {
-      setError('Cần nhập ít nhất một khóa tra cứu: số đơn hàng (OrderNo), số thẻ (CardNo) hoặc số khám bệnh (VisitNo).');
+      setError('Cần nhập ít nhất một khóa tra cứu: số đơn hàng, số thẻ hoặc số khám bệnh.');
       return;
     }
     setLoading(true);
@@ -216,9 +216,9 @@ export function ItemizedStatement({ initialVisitNo = '' }: { initialVisitNo?: st
         <div className="grid gap-4 md:grid-cols-3">
           {(
             [
-              ['orderNo', 'Số đơn hàng (OrderNo)'],
-              ['cardNo', 'Số thẻ (CardNo)'],
-              ['visitNo', 'Số khám bệnh (VisitNo)'],
+              ['orderNo', 'Số đơn hàng'],
+              ['cardNo', 'Số thẻ'],
+              ['visitNo', 'Số khám bệnh'],
             ] as const
           ).map(([name, label]) => (
             <label key={name} className="flex min-w-0 flex-col gap-1 text-sm font-medium text-slate-800">

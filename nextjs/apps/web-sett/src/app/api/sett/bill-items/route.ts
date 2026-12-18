@@ -21,7 +21,7 @@ export async function GET(req: NextRequest) {
   const presId = (sp.get('presId') ?? '').trim();
   const mzh = (sp.get('mzh') ?? '').trim();
   if (!presId) {
-    return NextResponse.json({ ok: false, error: 'Cần mã đơn thuốc (presId/cfnm)' }, { status: 400 });
+    return NextResponse.json({ ok: false, error: 'Cần mã đơn thuốc' }, { status: 400 });
   }
   try {
     const data = await getBillItemDetail(operator.topOrganizeId ?? '', presId, mzh || undefined);

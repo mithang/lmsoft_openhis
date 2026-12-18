@@ -57,7 +57,7 @@ export function InHosPatientSearch() {
           {(
             [
               ['kh', 'Số thẻ'],
-              ['zjh', 'Số giấy tờ (zjh)'],
+              ['zjh', 'Số giấy tờ'],
               ['xm', 'Họ tên'],
               ['zyh', 'Số nội trú'],
             ] as const

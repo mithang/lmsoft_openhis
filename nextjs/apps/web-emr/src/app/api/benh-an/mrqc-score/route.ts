@@ -15,7 +15,7 @@ const QuerySchema = z
     zyh: z.string().trim().max(64).default(''),
     bllxId: z.string().trim().max(64).default(''),
   })
-  .refine((q) => q.zyh !== '' || q.bllxId !== '', 'Cần số nhập viện (zyh) hoặc loại bệnh án (bllxId)');
+  .refine((q) => q.zyh !== '' || q.bllxId !== '', 'Cần số nhập viện hoặc loại bệnh án');
 
 export async function GET(req: NextRequest) {
   const operator = getSession(req.cookies.get(SESSION_COOKIE)?.value);

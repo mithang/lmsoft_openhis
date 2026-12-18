@@ -21,7 +21,7 @@ export default async function Page() {
           { key: 'pfj', header: 'Giá buôn mới', align: 'right' }, { key: 'lsj', header: 'Giá lẻ mới', align: 'right' },
           { key: 'shzt', header: 'Trạng thái duyệt', align: 'center' },
         ],
-        rowKey: 'ypCode', searchPlaceholder: 'Mã/tên thuốc (inputCode)',
+        rowKey: 'ypCode', searchPlaceholder: 'Mã/tên thuốc',
         emptyTitle: 'Chưa có yêu cầu điều chỉnh giá',
         note: 'Sách chờ duyệt giá (gốc).',
       }} />

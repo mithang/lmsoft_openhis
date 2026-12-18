@@ -347,7 +347,7 @@ export function PatientLookup({ initialCode = '' }: { initialCode?: string }) {
             <ContactIdentityBlock
               identity={contactIdentityFromRow(sections.registration.rows[0])}
               mzh={typeof sections.registration.rows[0].mzh === 'string' ? sections.registration.rows[0].mzh : null}
-              sourceLabel="Lấy từ dòng đăng ký chờ khám đầu tiên — dữ liệu thật từ Sett.API (OutPatientRegistrationQuery), không gọi thêm."
+              sourceLabel="Lấy từ dòng đăng ký chờ khám đầu tiên — dữ liệu thật từ Sett.API, không gọi thêm."
             />
           ) : null}
 

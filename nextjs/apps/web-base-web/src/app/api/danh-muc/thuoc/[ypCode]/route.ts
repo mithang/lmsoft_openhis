@@ -17,7 +17,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ ypCo
   const { ypCode } = await params;
   const code = decodeURIComponent(ypCode);
   if (!code) {
-    return NextResponse.json({ ok: false, error: 'Thiếu mã thuốc (ypCode)' }, { status: 400 });
+    return NextResponse.json({ ok: false, error: 'Thiếu mã thuốc' }, { status: 400 });
   }
   try {
     const row = await getMedicineByCode(code, operator.topOrganizeId ?? DEMO_ORGANIZE_ID);

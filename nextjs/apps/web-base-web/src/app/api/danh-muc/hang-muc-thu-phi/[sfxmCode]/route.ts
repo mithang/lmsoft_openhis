@@ -18,7 +18,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ sfxm
   const { sfxmCode } = await params;
   const code = decodeURIComponent(sfxmCode);
   if (!code) {
-    return NextResponse.json({ ok: false, error: 'Thiếu mã hạng mục (sfxmCode)' }, { status: 400 });
+    return NextResponse.json({ ok: false, error: 'Thiếu mã hạng mục' }, { status: 400 });
   }
   try {
     const row = await getChargeItemByCode(code, operator.topOrganizeId ?? DEMO_ORGANIZE_ID);

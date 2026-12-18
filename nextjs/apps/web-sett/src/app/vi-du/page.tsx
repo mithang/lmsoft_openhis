@@ -18,7 +18,7 @@ export default async function ViDuPage() {
       <h1 className="text-2xl font-bold text-slate-900">Ví dụ</h1>
       <p className="mt-1 text-sm text-slate-600">Mã vạch, in ấn, gửi mail, gửi tin nhắn, con dấu — trang ví dụ của nhà cung cấp trong Sett Web.</p>
       <p className="mt-3 text-sm text-slate-600">
-        Phần mã vạch / in ấn có dữ liệu thật (BarCode CODE128, danh mục mẫu báo cáo, nhật ký in hóa
+        Phần mã vạch / in ấn có dữ liệu thật (mã vạch CODE128, danh mục mẫu báo cáo, nhật ký in hóa
         đơn) đã ở trang{' '}
         <Link prefetch={false} href="/bao-cao" className="font-semibold text-teal-700 underline">
           Báo cáo viện phí

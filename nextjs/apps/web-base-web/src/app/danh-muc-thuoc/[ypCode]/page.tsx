@@ -49,10 +49,10 @@ export default async function MedicineDetailPage({ params }: { params: Promise<{
             title: 'Dạng / liều',
             rows: [
               { label: 'Dạng bào chế', value: fmtDetail(row.jx) },
-              { label: 'Hàm lượng (jl / jldw)', value: jl },
+              { label: 'Hàm lượng', value: jl },
               { label: 'Cách', value: fmtDetail(row.ypgg) },
-              { label: 'Số lượng / đơn vị đóng gói (bzs / bzdw)', value: `${fmtDetail(row.bzs)} / ${fmtDetail(row.bzdw)}` },
-              { label: 'Liều dùng (cfl / cfdw)', value: `${fmtDetail(row.cfl)} / ${fmtDetail(row.cfdw)}` },
+              { label: 'Số lượng / đơn vị đóng gói', value: `${fmtDetail(row.bzs)} / ${fmtDetail(row.bzdw)}` },
+              { label: 'Liều dùng', value: `${fmtDetail(row.cfl)} / ${fmtDetail(row.cfdw)}` },
               { label: 'Loại kê đơn', value: fmtDetail(row.jzlx) },
             ],
           },

@@ -148,7 +148,7 @@ const LIS_TU_DIEN_TABS: LisPacsTab[] = [
     label: 'Hạng mục thu phí',
     endpoint: '/api/lis-pacs/lis-fee-item',
     sourceNote:
-      'Nguồn: API gốc POST api/lis/LisFeeItemQuery — 20 hạng mục thu phí LIS mẫu; cột tiền (money) là số thật từ API.',
+      'Nguồn: hệ thống gốc — 20 hạng mục thu phí xét nghiệm mẫu; cột tiền là số thật từ hệ thống gốc.',
     columns: [
       { key: 'code', header: 'Mã hạng mục' },
       { key: 'name', header: 'Tên hạng mục' },

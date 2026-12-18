@@ -55,9 +55,9 @@ export function OrderSearch() {
         <div className="grid gap-4 md:grid-cols-3">
           {(
             [
-              ['orderNo', 'Số đơn hàng (OrderNo)'],
-              ['cardNo', 'Số thẻ (CardNo)'],
-              ['visitNo', 'Số khám bệnh (VisitNo)'],
+              ['orderNo', 'Số đơn hàng'],
+              ['cardNo', 'Số thẻ'],
+              ['visitNo', 'Số khám bệnh'],
             ] as const
           ).map(([name, label]) => (
             <label key={name} className="flex flex-col gap-1 text-sm font-medium text-slate-800">

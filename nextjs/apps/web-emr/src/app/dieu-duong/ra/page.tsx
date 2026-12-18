@@ -11,7 +11,7 @@ export default async function Page() {
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Phiếu điều dưỡng ra viện</h1>
       <p className="mt-1 text-sm text-slate-600">Phiếu ra viện (gốc) dùng phiếu điều dưỡng chung — đánh giá, hướng dẫn khi bệnh nhân ra viện.</p>
-      <NursingView presetHllx="" presetNote="Phiếu ra viện gốc (OpenOutForm) ghi vào phiếu điều dưỡng chung; chọn bệnh nhân và thêm/mở phiếu bên dưới." />
+      <NursingView presetHllx="" presetNote="Phiếu ra viện gốc ghi vào phiếu điều dưỡng chung; chọn bệnh nhân và thêm/mở phiếu bên dưới." />
     </Shell>
   );
 }

@@ -89,7 +89,7 @@ export function buildChungTuPayload(
     errors.push('Số phiếu giao hàng không được vượt quá 50 ký tự');
   }
   if (!header.partnerId.trim()) {
-    errors.push(mode === 'in' ? 'Vui lòng chọn nhà cung cấp' : 'Vui lòng nhập kho/khoa nhận (rkbm)');
+    errors.push(mode === 'in' ? 'Vui lòng chọn nhà cung cấp' : 'Vui lòng nhập kho/khoa nhận');
   }
   const filled = lines.filter((l) => l.productId.trim() || l.wzmc.trim() || l.sl.trim());
   if (filled.length === 0) {

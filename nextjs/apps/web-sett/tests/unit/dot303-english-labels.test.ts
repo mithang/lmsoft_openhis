@@ -34,6 +34,8 @@ function displayedStrings(file: string, source: string): string[] {
         !s.includes('=') &&
         !s.endsWith(';') &&
         !s.includes('*/') &&
+        !/^(if|return|const|let|for|while)\b/.test(s) &&
+        !s.includes('.trim()') &&
         !/^\w+:\s*['"`]/.test(s)
       ) {
         let jsx = s;

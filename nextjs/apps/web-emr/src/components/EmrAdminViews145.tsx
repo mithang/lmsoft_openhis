@@ -110,7 +110,7 @@ export function StructureView() {
           initial={editing.entity}
           fields={editing.keyValue ? undefined : sampleFieldsOf(editing.detail ? detailRows : treeRows)}
           requiredFields={editing.detail ? ['Table_Column_Code','Table_Colunn_Name','Table_Column_Type','Table_Column_No','Element_Name','Sybz','Element_ID','Element_Type','Px'] : ['Table_EngLish_Name','Table_Name','Regex']}
-          submitLabel={editing.detail ? 'Lưu chi tiết (SubmitElementDetail)' : 'Lưu yếu tố (SubmitElement)'}
+          submitLabel={editing.detail ? 'Lưu chi tiết' : 'Lưu yếu tố'}
           busy={busy}
           onCancel={() => setEditing(null)}
           onSubmit={(entity) => {
@@ -125,7 +125,7 @@ export function StructureView() {
   );
 }
 
-/** /benh-an/cau-truc/them — thêm yếu tố cấu trúc (SubmitElement). */
+/** /benh-an/cau-truc/them — thêm yếu tố cấu trúc. */
 export function StructureAddView() {
   const tree = useBff('/api/emr/structure?action=tree');
   const { busy, msg, submit } = useSubmit(() => tree.reload());
@@ -255,7 +255,7 @@ export function BlctglView({ mode }: { mode: 'main' | 'xem' | 'chan-doan' | 'hie
             setTreeUrl(`/api/emr/blctgl?${new URLSearchParams({ action: 'tree', parentId, qx })}`);
           }}>
             <Field label="Mã mục cha" value={parentId} onChange={setParentId} />
-            <Field label={mode === 'hieu-luc' ? 'Quyền/hiệu lực (qx)' : 'Quyền (qx)'} value={qx} onChange={setQx} options={[{ value: '1', label: '1 — Cá nhân' }, { value: '2', label: '2 — Khoa' }, { value: '0', label: '0 — Toàn viện' }]} />
+            <Field label={mode === 'hieu-luc' ? 'Quyền/hiệu lực' : 'Quyền'} value={qx} onChange={setQx} options={[{ value: '1', label: '1 — Cá nhân' }, { value: '2', label: '2 — Khoa' }, { value: '0', label: '0 — Toàn viện' }]} />
             <button type="submit" className={btnCls}>Tải cây danh mục</button>
             {!readOnly && (
               <button type="button" className={ghostCls}
@@ -516,7 +516,7 @@ export function TemplateDutyView() {
             <button type="button" className={btnCls} disabled={busy || !blmbId}
               onClick={() => void submit('/api/emr/template-duty',
                 { action: 'assign', list: dutyRows, mbId: blmbId },
-                'Đã lưu phân công quyền mẫu (AssignTemplateDuty).')}>
+                'Đã lưu phân công quyền mẫu.')}>
               Lưu phân công quyền mẫu
             </button>
           </div>

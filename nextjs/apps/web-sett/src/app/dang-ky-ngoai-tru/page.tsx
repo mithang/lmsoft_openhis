@@ -26,7 +26,7 @@ export default async function Page() {
           columns: [{ key: 'patid', label: 'Mã bệnh nhân' }, { key: 'xm', label: 'Họ tên' }, { key: 'blh', label: 'Số bệnh án' }, { key: 'xb', label: 'Giới tính' }, { key: 'csny', label: 'Ngày sinh' }, { key: 'phone', label: 'Điện thoại' }] },
         { title: 'Đăng ký khám mới', action: 'OutpatientReg_Save', submitLabel: 'Đăng ký khám',
           confirm: 'Tạo đăng ký khám mới (chưa thu phí)?',
-          fields: [{ name: 'patid', label: 'patid bệnh nhân', type: 'number' , required: true}, { name: 'ks', label: 'Khám' , required: true}, { name: 'ys', label: 'Bác sĩ' , required: true}, { name: 'kh', label: 'Số thẻ' , required: true}, { name: 'mjzbz', label: 'Loại khám ngoại trú', type: 'select', defaultValue: '1', required: true, options: [
+          fields: [{ name: 'patid', label: 'Mã bệnh nhân', type: 'number' , required: true}, { name: 'ks', label: 'Khám' , required: true}, { name: 'ys', label: 'Bác sĩ' , required: true}, { name: 'kh', label: 'Số thẻ' , required: true}, { name: 'mjzbz', label: 'Loại khám ngoại trú', type: 'select', defaultValue: '1', required: true, options: [
             { value: '1', label: 'Khám ngoại trú thông thường' }, { value: '2', label: 'Cấp cứu' },
             { value: '3', label: 'Khám chuyên gia' }, { value: '4', label: 'Khám bệnh đặc biệt' },
             { value: '5', label: 'Khám bệnh nặng' }, { value: '6', label: 'Khám bệnh mạn tính' },

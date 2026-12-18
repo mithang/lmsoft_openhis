@@ -383,7 +383,7 @@ export default function InHosSummaryScreen() {
         </Text>
         <Text color={tokens.colors.text.secondary} marginBottom="$1">
           · Tóm tắt chỉ hiện thông tin hành chính (ngày vào/ra, khu/giường, đối tượng) — phần lâm sàng
-          (note, y lệnh, kết quả) vẫn chặn; không lọc ngày — đây là snapshot “trong dữ liệu”, không phải
+          (ghi chú, y lệnh, kết quả) vẫn chặn; không lọc ngày — đây là bản chụp “trong dữ liệu”, không phải
           “đang nằm hôm nay”; khối công nợ ra viện vẫn chờ dòng tiền thật (như tính năng #4).
         </Text>
       </Box>

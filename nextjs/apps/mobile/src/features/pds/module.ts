@@ -25,6 +25,6 @@ export const pdsModule: FeatureModule = {
     'Nhập kho',
     'Xuất kho / phát thuốc',
     'Kiểm kê',
-    'Quét mã thuốc (camera)',
+    'Quét mã thuốc bằng máy ảnh',
   ],
 };

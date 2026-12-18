@@ -258,8 +258,8 @@ export function visitTimelineToSection(entries: VisitTimelineEntry[]): CsvSectio
       'Khoa',
       'Bác sĩ',
       'Số thứ tự',
-      'Phí khám (ghf) VND',
-      'Phí chẩn đoán (zlf) VND',
+      'Phí khám VND',
+      'Phí chẩn đoán VND',
       'Tổng phí VND',
       'Đối tượng',
       'Trạng thái',
@@ -285,7 +285,7 @@ export function visitTimelineToSection(entries: VisitTimelineEntry[]): CsvSectio
 export function billItemsToSection(rows: BookingRow[], presId: string | null): CsvSection {
   return {
     title: `Chi tiết đơn thuốc — đơn ${presId ?? '—'}`,
-    headers: ['Mã thuốc (yp)', 'Đơn giá', 'Số lượng', 'Thành tiền', 'Đơn vị', 'Liều dùng', 'Mã cách dùng', 'Số đơn (cfh)', 'Loại đơn'],
+    headers: ['Mã thuốc', 'Đơn giá', 'Số lượng', 'Thành tiền', 'Đơn vị', 'Liều dùng', 'Mã cách dùng', 'Số đơn', 'Loại đơn'],
     rows: rows.map((r) => [
       text(cell(r, 'yp')),
       text(cell(r, 'dj')),
@@ -322,7 +322,7 @@ export function doctorScheduleToSection(rows: BookingRow[]): CsvSection {
 export function bookRecordsToSection(rows: BookingRow[]): CsvSection {
   return {
     title: 'Lịch hẹn đã đặt — sổ đặt lịch',
-    headers: ['Ngày hẹn', 'Trạng thái', 'Khoa', 'Bác sĩ', 'Số thứ tự', 'Phí khám', 'Đã trả', 'Số khám bệnh (mzh)', 'Mã đặt lịch'],
+    headers: ['Ngày hẹn', 'Trạng thái', 'Khoa', 'Bác sĩ', 'Số thứ tự', 'Phí khám', 'Đã trả', 'Số khám bệnh', 'Mã đặt lịch'],
     rows: rows.map((r) => [
       formatDateVi(outDateOf(r)),
       text(cell(r, 'yyzt')),
@@ -343,7 +343,7 @@ export function bookRecordsToSection(rows: BookingRow[]): CsvSection {
 export function dischargeEntriesToSection(entries: DischargeEntry[]): CsvSection {
   return {
     title: 'Danh sách ra viện',
-    headers: ['Họ tên', 'Số nội trú (zyh)', 'Ngày nhập viện', 'Ngày ra viện', 'Số ngày nằm', 'Khu', 'Giường', 'Đối tượng'],
+    headers: ['Họ tên', 'Số nội trú', 'Ngày nhập viện', 'Ngày ra viện', 'Số ngày nằm', 'Khu', 'Giường', 'Đối tượng'],
     rows: entries.map((e) => [
       text(e.xm),
       text(e.zyh),

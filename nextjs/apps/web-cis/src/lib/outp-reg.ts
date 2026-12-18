@@ -24,7 +24,7 @@ export function validateOutpRegInput(rawKh?: string | null, rawMzh?: string | nu
   const kh = rawKh?.trim() ?? '';
   const mzh = rawMzh?.trim() ?? '';
   if (!kh && !mzh) {
-    return { ok: false, error: 'Nhập ít nhất một trong hai: mã thẻ (kh) hoặc số khám bệnh (mzh).' };
+    return { ok: false, error: 'Nhập ít nhất một trong hai: mã thẻ hoặc số khám bệnh.' };
   }
   for (const [label, v] of [
     ['kh', kh],

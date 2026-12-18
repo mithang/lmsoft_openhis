@@ -63,15 +63,15 @@ declare global {
 type CameraStatus = 'idle' | 'unsupported' | 'scanning' | 'denied' | 'no-code' | 'error';
 
 const CAMERA_STATUS_TEXT: Record<CameraStatus, string> = {
-  idle: 'Chưa quét bằng camera — bấm “Quét bằng camera” để mở camera, hoặc gõ mã / dùng máy quét mã vạch.',
+  idle: 'Chưa quét bằng máy ảnh — bấm “Quét bằng máy ảnh” để mở máy ảnh, hoặc gõ mã / dùng máy quét mã vạch.',
   unsupported:
-    'Trình duyệt này không hỗ trợ quét mã bằng camera (không có BarcodeDetector — ví dụ Firefox). Hãy gõ mã bằng tay hoặc dùng máy quét mã vạch.',
-  scanning: 'Đang quét — đưa mã vạch/QR trên thẻ khám vào khung camera, giữ yên và đủ sáng.',
+    'Trình duyệt này không hỗ trợ quét mã bằng máy ảnh (ví dụ Firefox). Hãy gõ mã bằng tay hoặc dùng máy quét mã vạch.',
+  scanning: 'Đang quét — đưa mã vạch/QR trên thẻ khám vào khung máy ảnh, giữ yên và đủ sáng.',
   denied:
-    'Trình duyệt đã từ chối quyền camera — bấm biểu tượng ổ khóa/camera trên thanh địa chỉ để bật lại quyền, hoặc gõ mã bằng tay thay thế.',
+    'Trình duyệt đã từ chối quyền máy ảnh — bấm biểu tượng ổ khóa/máy ảnh trên thanh địa chỉ để bật lại quyền, hoặc gõ mã bằng tay thay thế.',
   'no-code':
     'Chưa đọc được mã — kiểm tra ánh sáng, lau ống kính, đưa mã lại gần hơn rồi thử lại, hoặc gõ mã bằng tay.',
-  error: 'Không mở được camera — kiểm tra camera có đang bị ứng dụng khác dùng không, hoặc gõ mã bằng tay.',
+  error: 'Không mở được máy ảnh — kiểm tra máy ảnh có đang bị ứng dụng khác dùng không, hoặc gõ mã bằng tay.',
 };
 
 async function fetchJson(url: string): Promise<{ ok: boolean; data?: unknown; note?: string; error?: string }> {

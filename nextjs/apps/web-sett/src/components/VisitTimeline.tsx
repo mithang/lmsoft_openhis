@@ -256,8 +256,8 @@ export function VisitTimeline() {
             {entries.length > 0 ? (
               <>
                 {' '}
-                · tổng phí khám đã trả <strong className="text-slate-900">{formatVND(totalFees)}</strong> (ghf + zlf,
-                dữ liệu thật từ Sett.API 7002).
+                · tổng phí khám đã trả <strong className="text-slate-900">{formatVND(totalFees)}</strong> (phí đăng ký + phí khám,
+                dữ liệu thật từ Sett.API).
               </>
             ) : null}
           </p>
@@ -280,7 +280,7 @@ export function VisitTimeline() {
               <ContactIdentityBlock
                 identity={contactIdentityFromEntry(identityEntry)}
                 mzh={identityEntry.mzh}
-                sourceLabel={`Lấy từ lần khám ${identitySourceEntry ? 'mới nhất có dữ liệu liên hệ' : 'mới nhất'}${identityEntry.mzh ? ` (mzh ${identityEntry.mzh})` : ''}${identityEntry.visitDate ? ` — ${formatDateTimeVi(identityEntry.visitDate)}` : ''} — dữ liệu thật từ Sett.API (OutPatientRegistrationQuery), không gọi thêm.`}
+                sourceLabel={`Lấy từ lần khám ${identitySourceEntry ? 'mới nhất có dữ liệu liên hệ' : 'mới nhất'}${identityEntry.mzh ? ` (mzh ${identityEntry.mzh})` : ''}${identityEntry.visitDate ? ` — ${formatDateTimeVi(identityEntry.visitDate)}` : ''} — dữ liệu thật từ Sett.API, không gọi thêm.`}
               />
             </div>
           ) : null}

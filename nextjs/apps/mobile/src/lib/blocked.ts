@@ -29,7 +29,7 @@ export interface BlockedIntegration {
 /** Nhãn tiếng Việt cho từng loại chặn. */
 export const BLOCK_KIND_LABEL: Record<BlockKind, string> = {
   'BLOCKED-MOBILE-TOKEN': 'Chưa có mã truy cập cho ứng dụng di động — mã truy cập web chỉ cấp qua máy chủ',
-  'BLOCKED-NO-API': 'Chưa có API — dữ liệu nằm ở web .NET đang dừng',
+  'BLOCKED-NO-API': 'Chưa có API — dữ liệu nằm ở web gốc đang dừng',
   'HARD-BAN': 'Không làm được — bản gốc cũng cấm',
 } as const;
 
@@ -75,7 +75,7 @@ export const BLOCKED_INTEGRATIONS: BlockedIntegration[] = [
   },
   {
     id: 'mobile-token',
-    name: 'Token cho app mobile',
+    name: 'Mã truy cập cho ứng dụng di động',
     endpoint: 'Điểm cuối API cấp mã truy cập di động (chưa có; chỉ dùng ở máy chủ)',
     kind: 'BLOCKED-MOBILE-TOKEN',
     unlock: MOBILE_TOKEN_UNLOCK,
