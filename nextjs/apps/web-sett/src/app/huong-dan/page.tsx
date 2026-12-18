@@ -51,7 +51,7 @@ const TOC = [
   { href: '#nam-vien', label: '2. Nằm viện và thăm bệnh' },
   { href: '#bhyt', label: '3. Bảo hiểm y tế (NĐ 188/2025)' },
   { href: '#faq-lien-he', label: '4. Câu hỏi thường gặp và liên hệ' },
-  { href: '#tro-nang', label: '5. Trợ năng (cỡ chữ, tương phản cao, screen reader)' },
+  { href: '#tro-nang', label: '5. Trợ năng (cỡ chữ, tương phản cao, trình đọc màn hình)' },
 ];
 
 export default async function PatientGuidePage() {
@@ -221,7 +221,7 @@ export default async function PatientGuidePage() {
 
         <section id="tro-nang" aria-labelledby="h-tro-nang" className="mt-6 scroll-mt-4 rounded-md border border-slate-200 bg-white p-4">
           <h2 id="h-tro-nang" className="text-lg font-semibold text-slate-900">
-            5. Trợ năng — cỡ chữ lớn, tương phản cao, screen reader
+            5. Trợ năng — cỡ chữ lớn, tương phản cao, trình đọc màn hình
           </h2>
           <p className="mt-1 text-sm text-slate-600">
             Mục “Trợ năng” ở đầu mỗi trang (cả trang đăng nhập) cho phép chỉnh cỡ chữ, bật tương phản cao

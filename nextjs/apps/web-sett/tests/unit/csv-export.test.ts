@@ -107,7 +107,7 @@ describe('csv-export.ts — xuất CSV (tính năng #28)', () => {
 
   it('cảnh báo riêng tư + ghi chú rỗng + nhãn nút đúng câu chữ', () => {
     expect(CSV_BUTTON_LABEL).toBe('Xuất CSV');
-    expect(CSV_WARNING).toContain('File CSV chứa tên bệnh nhân');
+    expect(CSV_WARNING).toContain('Tập tin CSV chứa tên bệnh nhân');
     expect(CSV_WARNING).toContain('không gửi qua kênh không an toàn');
     expect(CSV_WARNING).toContain('không có nhật ký xuất phía máy chủ');
     expect(CSV_EMPTY_NOTE).toContain('chỉ xuất các dòng đang hiển thị');

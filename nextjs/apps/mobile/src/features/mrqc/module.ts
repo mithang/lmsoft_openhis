@@ -18,7 +18,7 @@ export const mrqcModule: FeatureModule = {
   status: 'SHELL',
   blockedKind: 'BLOCKED-MOBILE-TOKEN',
   summary:
-    'Danh sách hồ sơ chờ QC → xem hồ sơ → chấm điểm theo hạng mục → ghi thiếu sót → gửi phản hồi — theo luồng chart-review Epic/Cerner.',
+    'Danh sách hồ sơ chờ QC → xem hồ sơ → chấm điểm theo hạng mục → ghi thiếu sót → gửi phản hồi — theo luồng rà soát hồ sơ của Epic/Cerner.',
   unlock:
     'Mã truy cập web đã mở qua máy chủ (API gốc đã có điểm cuối tương đương + cấu hình hệ thống); ứng dụng di động cần mã truy cập riêng (quyết F-API-01) mới gọi được dữ liệu chấm điểm.',
   actions: [

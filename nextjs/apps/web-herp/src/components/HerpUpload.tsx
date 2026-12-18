@@ -27,7 +27,7 @@ export function HerpUpload({
 
   async function submit() {
     if (!file) {
-      setError('Vui lòng chọn file để tải lên.');
+      setError('Vui lòng chọn tập tin để tải lên.');
       return;
     }
     setBusy(true);
@@ -43,10 +43,10 @@ export function HerpUpload({
         error?: string;
         data?: { path: string };
       } | null;
-      if (!json?.ok || !json.data?.path) throw new Error(json?.error || 'Tải file thất bại');
+      if (!json?.ok || !json.data?.path) throw new Error(json?.error || 'Tải tập tin thất bại');
       setPath(json.data.path);
     } catch (e) {
-      setError(friendlyErrorMessage(e, 'Tải file thất bại'));
+      setError(friendlyErrorMessage(e, 'Tải tập tin thất bại'));
     } finally {
       setBusy(false);
     }

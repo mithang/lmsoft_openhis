@@ -100,7 +100,7 @@ export function blockKindExplainer(kind: BlockKind): string {
     case 'BLOCKED-NO-DATA':
       return 'Điểm cuối API và xác thực đều chạy được, nhưng bảng dữ liệu mẫu đang rỗng nên API trả rỗng/không tìm thấy dữ liệu. Trang hiển thị trạng thái chặn thật thay vì số liệu giả; mở lại khi mẫu có dữ liệu thật (quyết người dùng, không tự ghi dữ liệu giả).';
     case 'HARD-BAN':
-      return 'Chức năng này hệ thống gốc cũng không làm được (giới hạn nhà cung cấp / Windows-only). Không giả vờ chạy được.';
+      return 'Chức năng này hệ thống gốc cũng không làm được (giới hạn nhà cung cấp / chỉ chạy trên Windows). Không giả vờ chạy được.';
   }
 }
 
@@ -176,9 +176,9 @@ export const COMPLETED_INTEGRATIONS: CompletedIntegration[] = [
 export const STOPPED_INTEGRATIONS: CompletedIntegration[] = [
   {
     id: 'drg-group-xls',
-    name: 'Nhóm DRG từ file Excel',
+    name: 'Nhóm DRG từ tập tin Excel',
     endpoint: 'Dữ liệu thật qua API',
-    note: 'DỪNG — cần file tải lên thật, chưa có.',
+    note: 'DỪNG — cần tập tin tải lên thật, chưa có.',
   },
 ];
 

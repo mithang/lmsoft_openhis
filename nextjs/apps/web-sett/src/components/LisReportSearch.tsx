@@ -257,7 +257,7 @@ export function LisReportSearch({ initialMzh = '' }: { initialMzh?: string }) {
             kind="BLOCKED-NO-API"
             title="Chưa tải được dữ liệu"
             endpoint="Sett.API — API gốc"
-            unlock="Kiểm tra Sett.API đang chạy; nhập đúng field gốc (ywlx + mzh/kh/zyh)."
+            unlock="Kiểm tra Sett.API đang chạy; nhập đúng trường gốc (ywlx + mzh/kh/zyh)."
           >
             <p className="mt-2 text-sm text-slate-600">{error}</p>
           </BlockedPanel>

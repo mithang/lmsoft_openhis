@@ -41,7 +41,7 @@ export default async function Page() {
         ] }} />
       <StockActionPanel config={{ title: 'Xuất kho theo phiếu lĩnh', endpoint: '/api/Bill/SubmitApplyOutStock',
         confirmText: 'Xuất kho theo phiếu lĩnh đã chọn?',
-        note: 'Giới hạn đã biết: service gốc tự đọc kho hiện tại từ phiên; nếu lỗi kho/phiên, hệ thống hiện nguyên thông điệp.',
+        note: 'Giới hạn đã biết: dịch vụ gốc tự đọc kho hiện tại từ phiên; nếu lỗi kho/phiên, hệ thống hiện nguyên thông điệp.',
         fields: [ { name: 'yfbmCode', label: 'Kho hiện tại', type: 'select', required: true, defaultValue: '00000020', options: [{ value: '00000018', label: 'Nhà thuốc Y học cổ truyền' }, { value: '00000019', label: 'Nhà thuốc Tây y' }, { value: '00000020', label: 'Kho thuốc Tây y' }, { value: '00000021', label: 'Kho thuốc Y học cổ truyền' }] },
           { name: 'slbm', label: 'Bộ phận lĩnh' },
           { name: 'fymx', label: 'Tiết xuất', type: 'json', required: true, placeholder: '[{"sldId":"...","ypCode":"...","sl":1}]' },
