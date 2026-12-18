@@ -135,7 +135,7 @@ export function DoctorAdviceView() {
           <p className="text-sm font-medium text-slate-800">Không tìm thấy y lệnh nào</p>
           <p className="mt-1 text-sm text-slate-600">
             Bệnh nhân này chưa có y lệnh loại đã chọn, hoặc số nhập viện không đúng. Thử
-            zyh=01000, yzlx=cq (y lệnh dài hạn, demo có 4 dòng).
+            số nhập viện 01000, loại y lệnh dài hạn (dữ liệu mẫu có 4 dòng).
           </p>
         </div>
       ) : (

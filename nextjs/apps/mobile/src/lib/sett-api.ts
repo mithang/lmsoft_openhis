@@ -700,14 +700,14 @@ export function filterInHosByWard(rows: InHosPatientRow[], ward: string): InHosP
 
 /**
  * Nhãn trạng thái hiển thị cho 1 dòng nội trú. Đã xuất viện thì ghi rõ
- * "(mã 3)" như web #45; đang nằm thì ghi rõ mã zybz thô (không đoán nghĩa
- * mã khác) — vd "Đang nằm (mã zybz: 1)".
+ * "(mã 3)" như web #45; đang nằm thì ghi rõ mã trạng thái (không đoán nghĩa
+ * mã khác) — vd "Đang nằm (mã 1)".
  */
 export function inHosStatusText(row: InHosPatientRow): string {
   if (isDischargedRow(row as unknown as Record<string, unknown>)) return 'Đã xuất viện (mã 3)';
   const zybz = inHosFieldOf(row as unknown as Record<string, unknown>, 'zybz');
   if (zybz !== null && zybz !== undefined && String(zybz).trim() !== '') {
-    return `Đang nằm (mã zybz: ${String(zybz).trim()})`;
+    return `Đang nằm (mã ${String(zybz).trim()})`;
   }
   return 'Đang nằm';
 }

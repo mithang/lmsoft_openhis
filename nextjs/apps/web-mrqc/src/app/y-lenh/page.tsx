@@ -76,7 +76,7 @@ export default async function DoctorAdvicePage({ searchParams }: { searchParams:
         rowKeyFields={['Xmdm', 'Kssj']}
         caption="Danh sách y lệnh"
         emptyTitle="Không tìm thấy y lệnh nào"
-        emptyDescription="Bệnh nhân này chưa có y lệnh loại đã chọn, hoặc số nhập viện không đúng. Thử zyh=01000, yzlx=cq (y lệnh dài hạn, mẫu có 4 dòng)."
+        emptyDescription="Bệnh nhân này chưa có y lệnh loại đã chọn, hoặc số nhập viện không đúng. Thử số nhập viện 01000, loại y lệnh dài hạn (mẫu có 4 dòng)."
         searchLabel="Tìm y lệnh"
       />
     </Shell>

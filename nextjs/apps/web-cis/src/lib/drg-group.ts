@@ -71,7 +71,7 @@ export function buildDrgRecordFromData(
   now: Date,
 ): DrgMedRecord {
   if (!patient) {
-    throw new DrgRecordNotFoundError(`Không tìm thấy hồ sơ nội trú có số zyh ${zyh}`);
+    throw new DrgRecordNotFoundError(`Không tìm thấy hồ sơ nội trú có số nhập viện ${zyh}`);
   }
   const zdList = [...diags]
     .filter((d) => d.Zddm && d.Zddm.trim().length > 0)
@@ -86,19 +86,19 @@ export function buildDrgRecordFromData(
   }
   const age = parseAge(patient.Age);
   if (age === null) {
-    throw new DrgRecordNotFoundError(`Hồ sơ ${zyh} không xác định được tuổi (Age trống/không parse được)`);
+    throw new DrgRecordNotFoundError(`Hồ sơ ${zyh} không xác định được tuổi (thiếu tuổi hoặc tuổi không hợp lệ)`);
   }
   const dept = patient.DeptCode?.trim();
   if (!dept) {
-    throw new DrgRecordNotFoundError(`Hồ sơ ${zyh} không có mã khoa (DeptCode trống)`);
+    throw new DrgRecordNotFoundError(`Hồ sơ ${zyh} không có mã khoa`);
   }
   const gender = patient.Sex === null || patient.Sex === undefined ? '' : String(patient.Sex).trim();
   if (!gender) {
-    throw new DrgRecordNotFoundError(`Hồ sơ ${zyh} không xác định được giới tính (Sex trống)`);
+    throw new DrgRecordNotFoundError(`Hồ sơ ${zyh} không xác định được giới tính`);
   }
   const inHospitalTime = calcInHospitalDays(patient.Ryrq, now);
   if (inHospitalTime === null) {
-    throw new DrgRecordNotFoundError(`Hồ sơ ${zyh} không xác định được ngày vào viện (Ryrq trống/không parse được)`);
+    throw new DrgRecordNotFoundError(`Hồ sơ ${zyh} không xác định được ngày vào viện (thiếu ngày vào hoặc ngày không hợp lệ)`);
   }
   return {
     Index: zyh,

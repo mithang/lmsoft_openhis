@@ -70,7 +70,7 @@ describe('zybzLabel', () => {
     expect(zybzLabel('3')).toBe('Đã xuất viện (mã 3)');
   });
   it('mã khác chưa probe -> giữ mã thô, không đoán nghĩa', () => {
-    expect(zybzLabel('1')).toBe('Mã 1 (chưa rõ nghĩa — giữ mã thô)');
+    expect(zybzLabel('1')).toBe('Mã 1 (chưa rõ nghĩa)');
     expect(zybzLabel('2')).toContain('Mã 2');
   });
   it('null -> "—"', () => {
