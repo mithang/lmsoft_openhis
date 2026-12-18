@@ -846,8 +846,8 @@ describe('getOrderDetailQuery (dot-50, #53)', () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it('thiếu OrderNo -> ném lỗi, không gọi fetch', async () => {
-    await expect(getOrderDetailQuery('org-1', '   ')).rejects.toThrow('OrderNo');
+  it('thiếu mã đơn -> ném lỗi, không gọi fetch', async () => {
+    await expect(getOrderDetailQuery('org-1', '   ')).rejects.toThrow('Thiếu mã đơn');
     expect(fetchMock).not.toHaveBeenCalled();
   });
 

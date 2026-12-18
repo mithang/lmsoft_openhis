@@ -116,12 +116,12 @@ describe('hospital-notices.ts — bảng tin bệnh viện (tính năng #32)', (
     expect(text).not.toMatch(/tel:/);
   });
 
-  it('giới hạn ghi rõ: nội dung do bệnh viện cung cấp, sửa file + deploy lại, không CMS, không gửi email/SMS', () => {
+  it('giới hạn ghi rõ: nội dung do bệnh viện cung cấp, sửa tập tin + triển khai lại, chưa có hệ thống quản trị tin, không gửi email/SMS', () => {
     const joined = NOTICES_LIMITS.join(' ');
     expect(joined).toContain('bệnh viện cung cấp');
-    expect(joined).toContain('Chưa có hệ thống quản trị tin (CMS)');
-    expect(joined).toContain('sửa file');
-    expect(joined).toContain('deploy lại');
+    expect(joined).toContain('Chưa có hệ thống quản trị tin');
+    expect(joined).toContain('sửa tập tin nội dung');
+    expect(joined).toContain('triển khai lại');
     expect(joined).toContain('Không gửi email hay SMS');
     expect(joined).toContain(SAMPLE_BADGE);
   });

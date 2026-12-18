@@ -123,14 +123,14 @@ describe('kiosk.ts — chuẩn hóa mã quét (tính năng #22)', () => {
 });
 
 describe('kiosk.ts — banner giới hạn thật (tính năng #22)', () => {
-  it('ghi rõ CHỈ tra cứu + in phiếu, KHÔNG đăng ký mới / đổi check-in, camera, demo 1 BN', () => {
+  it('ghi rõ CHỈ tra cứu + in phiếu, KHÔNG đăng ký mới / đổi trạng thái tiếp đón, máy ảnh, mã thẻ mẫu 1 bệnh nhân', () => {
     const joined = KIOSK_LIMITS.join('\n');
     expect(joined).toContain('CHỈ tra cứu + in phiếu số chờ');
     expect(joined).toContain('KHÔNG tự đăng ký khám mới');
     expect(joined).toContain('KHÔNG đổi trạng thái tiếp đón');
     expect(joined).toContain('cần quyết mở khóa ghi');
     expect(joined).toContain('cần quyết mở khóa ghi');
-    expect(joined).toContain('quyền camera');
+    expect(joined).toContain('quyền máy ảnh');
     expect(joined).toContain('kh 10000');
   });
 });
