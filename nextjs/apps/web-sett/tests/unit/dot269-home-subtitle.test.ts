@@ -14,6 +14,9 @@ const BAN =
 const PROPS =
   /(?:description|desc|subtitle|placeholder|unlock|status|title|caption|name|endpoint)\s*[:=]\s*(?:\{\s*)?(["'`])((?:(?!\1).){3,}?)\1/g;
 
+// Chuỗi có ký tự ngoài ASCII (tiếng Việt có dấu) — tránh regex ký tự điều khiển.
+const hasNonAscii = (s: string) => [...s].some((ch) => ch.charCodeAt(0) > 127);
+
 function displayStrings(src: string): string[] {
   const out: string[] = [];
   let inBlock = false;
@@ -31,7 +34,7 @@ function displayStrings(src: string): string[] {
     for (const m of line.matchAll(/>([^<>{}\n]{3,})</g)) out.push(m[1].trim());
     for (const m of line.matchAll(PROPS)) {
       // name/endpoint thuần code (không dấu cách/tiếng Việt) là mapping, không hiển thị.
-      if (/^\s*(name|endpoint)\b/.test(m[0]) && !m[2].includes(' ') && !/[^\x00-\x7F]/.test(m[2])) continue;
+      if (/^\s*(name|endpoint)\b/.test(m[0]) && !m[2].includes(' ') && !hasNonAscii(m[2])) continue;
       out.push(m[2]);
     }
     // Dòng chữ thuần JSX (đoạn mô tả nhiều dòng trong header/banner/thân trang).

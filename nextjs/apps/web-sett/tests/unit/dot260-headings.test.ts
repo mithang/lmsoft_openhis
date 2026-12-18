@@ -12,6 +12,8 @@ const KEEP_PAREN = new Set([
   'BASY', 'BHYT', 'KPI', 'API', 'JWT', 'SSRS', 'DRG', 'ICD', 'LIS', 'PACS',
   'QC', 'YY', 'DCSoft',
 ]);
+// Chuỗi có ký tự ngoài ASCII (tiếng Việt có dấu) — tránh regex ký tự điều khiển.
+const hasNonAscii = (s: string) => [...s].some((ch) => ch.charCodeAt(0) > 127);
 const BANNED = [
   'Khám bệnh (Encounter)',
   'Module hệ thống',
@@ -58,7 +60,7 @@ describe('dot-260 tiêu đề trang tiếng Anh', () => {
           const m = s.match(/^(.*\S)\s*\(([^)]+)\)\s*$/);
           if (!m || s.length >= 95) continue;
           const par = m[2].trim().replace(/\s+(gốc|đọc)$/, '');
-          if (KEEP_PAREN.has(par) || /[^\x00-\x7F]/.test(par)) continue;
+          if (KEEP_PAREN.has(par) || hasNonAscii(par)) continue;
           expect(
             par,
             `${file}: title còn hậu tố identifier "${s}"`,

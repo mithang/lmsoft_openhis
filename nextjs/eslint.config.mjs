@@ -11,4 +11,9 @@ export default tseslint.config(
       'no-console': ['warn', { allow: ['warn', 'error'] }],
     },
   },
+  {
+    // Setup e2e log chẩn đoán đăng nhập/tái dùng phiên — bằng chứng chạy test, giữ nguyên.
+    files: ['**/tests/e2e/**/*.setup.ts', '**/tests/e2e/**/*.global-setup.ts'],
+    rules: { 'no-console': 'off' },
+  },
 );

@@ -10,6 +10,6 @@ describe('dot-223 trường bắt buộc CIS', () => {
     const t = read('src/lib/cis-write.ts');
     expect(t).toContain("name: 'zxrq', label: 'Ngày thực hiện', type: 'datetime', required: true");
     expect(t).toContain('bedCode');
-    expect(t).toContain('\"rq\"');
+    expect(t).toContain('"rq"');
   });
 });
