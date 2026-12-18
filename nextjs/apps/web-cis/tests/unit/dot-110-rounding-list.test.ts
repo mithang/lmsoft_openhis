@@ -59,7 +59,7 @@ describe('roundingStatus / roundingStatusText', () => {
   });
   it('zybz khác 3 -> đang nằm, giữ mã thô (không đoán nghĩa)', () => {
     expect(roundingStatus({ ...REAL_ROW, zybz: '1' })).toBe('in');
-    expect(roundingStatusText({ ...REAL_ROW, zybz: '1' })).toBe('Đang nằm (mã zybz: 1)');
+    expect(roundingStatusText({ ...REAL_ROW, zybz: '1' })).toBe('Đang nằm (mã 1)');
   });
   it('thiếu zybz -> đang nằm', () => {
     expect(roundingStatus({ ...REAL_ROW, zybz: null })).toBe('in');

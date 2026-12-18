@@ -83,8 +83,8 @@ describe('dot-44 #49 — nhãn trạng thái hiển thị (không đoán nghĩa 
   });
 
   it('zybz khác -> "Đang nằm" + ghi rõ mã thô', () => {
-    expect(inHosStatusText(toDischargeEntry(HYPOTHETICAL_IN))).toBe('Đang nằm (mã zybz: 1)');
-    expect(inHosStatusText(toDischargeEntry(HYPOTHETICAL_IN_ZERO))).toBe('Đang nằm (mã zybz: 0)');
+    expect(inHosStatusText(toDischargeEntry(HYPOTHETICAL_IN))).toBe('Đang nằm (mã 1)');
+    expect(inHosStatusText(toDischargeEntry(HYPOTHETICAL_IN_ZERO))).toBe('Đang nằm (mã 0)');
   });
 
   it('không có zybz -> "Đang nằm" (không ghi mã giả)', () => {

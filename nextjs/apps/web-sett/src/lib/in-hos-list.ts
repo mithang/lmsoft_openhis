@@ -73,7 +73,7 @@ export function filterInHosByStatus(rows: Row[], status: InHosFilter): Row[] {
  */
 export function inHosStatusText(entry: InHosEntry): string {
   if (entry.zybz === '3') return 'Đã xuất viện (mã 3)';
-  if (entry.zybz) return `Đang nằm (mã zybz: ${entry.zybz})`;
+  if (entry.zybz) return `Đang nằm (mã ${entry.zybz})`;
   return 'Đang nằm';
 }
 

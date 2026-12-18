@@ -33,7 +33,7 @@ export default async function DanhSachRaVienPage() {
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Danh sách ra viện</h1>
       <p className="mt-1 text-sm text-slate-600">
-        Bệnh nhân nội trú đã xuất viện (mã zybz=3) — dùng ở quầy ra viện để đối chiếu bệnh nhân đã ra, và cho thu
+        Bệnh nhân nội trú đã xuất viện — dùng ở quầy ra viện để đối chiếu bệnh nhân đã ra, và cho thu
         ngân đối soát trước giờ quyết toán. Bấm tên một bệnh nhân để xem tóm tắt đợt nằm viện của bệnh nhân đó.
       </p>
       <DischargeList />

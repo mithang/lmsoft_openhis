@@ -366,7 +366,7 @@ export function StockSearch() {
                       { key: 'typeLabel', header: 'Loại hình', render: (r) => r.typeLabel },
                       { key: 'yjbmjb', header: 'Cấp', align: 'right', render: (r) => (r.yjbmjb == null ? '—' : String(r.yjbmjb)) },
                       { key: 'ksCode', header: 'Mã khoa', render: (r) => r.ksCode },
-                      { key: 'zt', header: 'Trạng thái', render: (r) => r.zt },
+                      { key: 'zt', header: 'Trạng thái', render: (r) => (r.zt === '1' ? 'Đang dùng' : r.zt === '0' ? 'Ngừng dùng' : r.zt ? `Trạng thái ${r.zt}` : '—') },
                     ]}
                     rows={toDeptDisplayRows(depts)}
                     emptyTitle="Thuốc này chưa được ủy quyền cho dược nào"

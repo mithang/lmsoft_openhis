@@ -76,11 +76,11 @@ export function wardOptions(rows: RoundingRow[]): string[] {
 
 /**
  * Nhãn trạng thái hiển thị cho 1 dòng. Đã ra viện thì ghi rõ "(mã 3)";
- * đang nằm thì ghi rõ mã zybz thô (không đoán nghĩa mã khác).
+ * đang nằm thì ghi rõ mã trạng thái thô (không đoán nghĩa mã khác).
  */
 export function roundingStatusText(row: InHosPatientRow): string {
   if (String(row.zybz ?? '') === '3') return 'Đã ra viện (mã 3)';
-  if (row.zybz) return `Đang nằm (mã zybz: ${row.zybz})`;
+  if (row.zybz) return `Đang nằm (mã ${row.zybz})`;
   return 'Đang nằm';
 }
 
@@ -116,7 +116,7 @@ export function formatRoundingDate(value: string | null | undefined): string {
 /** Ghi chú giới hạn dữ liệu thật hiển thị dưới bảng (1 nguồn duy nhất cho component + test). */
 export const ROUNDING_LIMITS: string[] = [
   'Trang chỉ đọc — không có nút kê / sửa / dừng y lệnh, không có nút xuất viện / chuyển khoa (chờ quyết).',
-  'Mẫu chỉ có 1 bệnh nhân nội trú và đã ra viện (zybz=3) — lọc "Đang nằm" rỗng thật trên mẫu, không phải lỗi; không bịa bệnh nhân đang nằm.',
+  'Mẫu chỉ có 1 bệnh nhân nội trú và đã ra viện — lọc "Đang nằm" rỗng thật trên mẫu, không phải lỗi; không bịa bệnh nhân đang nằm.',
   'Không có sinh hiệu / lab / xét nghiệm trong danh sách — cột "việc cần làm" chỉ có số y lệnh dài hạn + link, không hiện sinh hiệu/lab giả.',
   'Cột "Giường" hiện đúng mã khu/buồng thô (cw) từ Sett.API — không phải số giường thật (vd 0537, xem tab Nội trú ở trang Hồ sơ 360°); không tự suy số giường từ mã cw.',
   'Tên bệnh nhân mẫu đã dịch thành A Binh và hiển thị thống nhất với Sett/PDS.',
