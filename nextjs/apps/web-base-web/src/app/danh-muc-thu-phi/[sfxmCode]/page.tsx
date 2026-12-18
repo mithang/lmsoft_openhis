@@ -7,6 +7,13 @@ import { requireOperator } from '@/lib/require-operator';
 
 export const dynamic = 'force-dynamic';
 
+/** Phạm vi ngoại/nội trú: 0 chung / 1 ngoại trú / 2 nội trú; mã khác giữ mã. */
+function mzzybzLabel(v: unknown): string {
+  if (v === null || v === undefined || v === '') return '—';
+  const labels: Record<string, string> = { '0': 'Chung', '1': 'Ngoại trú', '2': 'Nội trú' };
+  return labels[String(v).trim()] ?? `Mã ${String(v).trim()}`;
+}
+
 /**
  * /danh-muc-thu-phi/[sfxmCode] — Chi tiết 1 hạng mục thu phí (dot-62 #81).
  * Lookup `GetChargeItemPage` với `code=sfxmCode` (probe ep5b chứng minh `code`
@@ -65,7 +72,7 @@ export default async function ChargeItemDetailPage({
           {
             title: 'Phạm vi / thực hiện',
             rows: [
-              { label: 'Ngoại trú nội trú', value: fmtDetail(row.mzzybz) },
+              { label: 'Ngoại trú / nội trú', value: mzzybzLabel(row.mzzybz) },
               { label: 'Cờ phẫu thuật', value: fmtDetail(row.ssbz) },
               { label: 'Cờ đặc biệt', value: fmtDetail(row.tsbz) },
               { label: 'Cờ thu phí', value: fmtDetail(row.sfbz) },
