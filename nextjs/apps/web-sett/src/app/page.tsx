@@ -111,7 +111,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
     { href: '/xac-nhan-phi', name: 'Xác nhận phí', desc: 'Xác nhận phí điều trị trước khi tính tiền.', status: 'DỮ LIỆU THẬT (chỉ đọc — ghi gốc chưa triển khai)' },
     { href: '/bao-hiem', name: 'Bảo hiểm thương mại', desc: 'Hồ sơ bảo hiểm thương mại, đăng ký bảo hiểm.', status: 'DỮ LIỆU THẬT + GHI THẬT' },
     { href: '/drg', name: 'Tải lên DRG / JG', desc: 'Sách DRG đã tải lên thật; tải lên DRG/JG gốc chưa triển khai/thiếu tích hợp giám định — ghi một phần đúng như gốc.', status: 'MỘT PHẦN — đọc thật, tải lên gốc chưa triển khai' },
-    { href: '/thanh-toan-vi', name: 'Thanh toán ví (MicroPay)', desc: 'Cứu giao dịch/hoàn tiền ví thật; thanh toán qua cổng ví gốc chưa triển khai — ghi một phần đúng như gốc.', status: 'MỘT PHẦN — đọc thật, cổng ví gốc chưa triển khai' },
+    { href: '/thanh-toan-vi', name: 'Thanh toán ví', desc: 'Cứu giao dịch/hoàn tiền ví thật; thanh toán qua cổng ví gốc chưa triển khai — ghi một phần đúng như gốc.', status: 'MỘT PHẦN — đọc thật, cổng ví gốc chưa triển khai' },
     { href: '/bao-cao', name: 'Báo cáo viện phí', desc: 'Báo cáo doanh thu, báo cáo tháng, phân tích dữ liệu viện phí.', status: 'DỮ LIỆU THẬT' },
   ];
 

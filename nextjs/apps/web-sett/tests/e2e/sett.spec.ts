@@ -111,7 +111,7 @@ test.describe('Sett — shell + trạng thái chặn (đã login)', () => {
 
   test('trang đơn hàng trả danh sách rỗng đúng (demo chưa có đơn)', async ({ page }) => {
     await page.goto('/don-hang');
-    await page.getByLabel('Số khám bệnh (VisitNo)').fill('2410120860003');
+    await page.getByLabel('Số khám bệnh').fill('2410120860003');
     await page.getByRole('button', { name: 'Tra cứu đơn hàng' }).click();
     await expect(page.getByTestId('order-search-result')).toContainText('Không tìm thấy đơn hàng');
   });
@@ -519,7 +519,7 @@ test.describe.serial('Sett — sao kê chi tiết viện phí /sao-ke-vien-phi (
     test.skip(!process.env.SETT_E2E_PASSWORD, 'Thiếu env SETT_E2E_PASSWORD — bỏ qua test login đúng');
     await page.goto('/sao-ke-vien-phi');
     await expect(page.getByRole('heading', { name: /Sao kê chi tiết viện phí/ })).toBeVisible();
-    await page.getByLabel('Số khám bệnh (VisitNo)').fill('2410120860003');
+    await page.getByLabel('Số khám bệnh').fill('2410120860003');
     await page.getByRole('button', { name: 'Tra cứu sao kê' }).click();
     const result = page.getByTestId('itemized-statement-result');
     await expect(result).toContainText('không có đơn hàng nào');
@@ -541,8 +541,8 @@ test.describe.serial('Sett — sao kê chi tiết viện phí /sao-ke-vien-phi (
   test('orderNo=NOPE + BFF probe: rỗng thật cả 2 đường orders/order-detail', async ({ page }) => {
     test.skip(!process.env.SETT_E2E_PASSWORD, 'Thiếu env SETT_E2E_PASSWORD — bỏ qua test login đúng');
     await page.goto('/sao-ke-vien-phi?code=2410120860003');
-    await expect(page.getByLabel('Số khám bệnh (VisitNo)')).toHaveValue('2410120860003');
-    await page.getByLabel('Số đơn hàng (OrderNo)').fill('NOPE');
+    await expect(page.getByLabel('Số khám bệnh')).toHaveValue('2410120860003');
+    await page.getByLabel('Số đơn hàng').fill('NOPE');
     await page.getByRole('button', { name: 'Tra cứu sao kê' }).click();
     const result = page.getByTestId('itemized-statement-result');
     await expect(result).toContainText('Không tìm thấy đơn hàng');

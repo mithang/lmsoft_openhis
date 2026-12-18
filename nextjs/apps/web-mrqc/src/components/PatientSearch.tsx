@@ -139,7 +139,7 @@ export function PatientSearch() {
           loading={loading}
           getRowKey={(r: Row, i: number) => `${String(r.Zyh ?? i)}`}
           emptyTitle="Không tìm thấy hồ sơ nào"
-          emptyDescription="Thử nới khoảng ngày hoặc đổi loại bệnh nhân (brbz). Tổ chức mẫu hiện có 1 bệnh nhân nội trú trong khoảng mặc định."
+          emptyDescription="Thử nới khoảng ngày hoặc đổi loại bệnh nhân. Tổ chức mẫu hiện có 1 bệnh nhân nội trú trong khoảng mặc định."
         />
       </div>
 

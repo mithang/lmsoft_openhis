@@ -158,7 +158,7 @@ export const CIS_WRITE_ACTIONS: Record<string, CisWriteAction[]> = {
       note: 'Gốc; = thời điểm gửi.', irreversible: true,
     },
     {
-      action: 'Grouping', title: 'Nhóm chai truyền (Grouping)',
+      action: 'Grouping', title: 'Nhóm chai truyền',
       service: 'IInfusionApp', method: 'Grouping',
       fields: [
         { name: 'tags', label: 'Mã chai truyền (tags JSON)', type: 'json', required: true, placeholder: '[1,2]' },
@@ -280,7 +280,7 @@ export const CIS_WRITE_ACTIONS: Record<string, CisWriteAction[]> = {
   ],
   'hoi-chan': [
     {
-      action: 'Updatesqzt', title: 'Cập nhật trạng thái hội chẩn (Updatesqzt)',
+      action: 'Updatesqzt', title: 'Cập nhật trạng thái hội chẩn',
       service: 'IClinicApplyRepo', method: 'Updatesqzt',
       fields: [
         { name: 'Id', label: 'Mã đơn hội chẩn', required: true },

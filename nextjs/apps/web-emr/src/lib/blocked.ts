@@ -90,7 +90,7 @@ export const BLOCKED_INTEGRATIONS: BlockedIntegration[] = [
   },
   {
     id: 'emr-tocs',
-    name: 'Tạo mô tả nguồn dữ liệu (Blys/toCS)',
+    name: 'Tạo mô tả nguồn dữ liệu',
     endpoint: 'Hệ thống EMR gốc — ghi tập tin xuống đĩa máy chủ mỗi lần gọi',
     kind: 'HARD-BAN',
     unlock: 'Không mở được: API ghi file xuống đĩa máy chủ — không gọi dưới bất kỳ hình thức nào.',
@@ -103,7 +103,7 @@ export function blockKindLabel(kind: BlockKind): string {
     case 'BLOCKED-JWT':
       return 'Chưa kết nối được — kiểm tra mã truy cập dịch vụ.';
     case 'BLOCKED-NO-API':
-      return 'Chưa có đường API — chờ chạy lại dịch vụ .NET hoặc thêm API';
+      return 'Chưa có đường API — chờ chạy lại dịch vụ gốc hoặc thêm API';
     case 'HARD-BAN':
       return 'Không hỗ trợ trong phiên bản này';
   }

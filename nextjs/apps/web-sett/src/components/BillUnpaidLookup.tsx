@@ -145,7 +145,7 @@ export function BillUnpaidLookup({ initialMzh = '' }: { initialMzh?: string }) {
     e.preventDefault();
     const p = presId.trim();
     if (!p) {
-      setDetailError('Nhập mã đơn thuốc (cfnm) để xem chi tiết từng hạng mục.');
+      setDetailError('Nhập mã đơn thuốc để xem chi tiết từng hạng mục.');
       return;
     }
     await fetchDetail(p, searchedMzh ?? undefined);
@@ -266,7 +266,7 @@ export function BillUnpaidLookup({ initialMzh = '' }: { initialMzh?: string }) {
           giá, số lượng, thành tiền, đơn vị. Dùng khi đã biết mã đơn mà không cần tra cứu lại theo số khám bệnh.
         </p>
         <label className="flex min-w-0 flex-col gap-1 text-sm font-medium text-slate-800">
-          Mã đơn thuốc (cfnm / PresId)
+          Mã đơn thuốc
           <input
             value={presId}
             onChange={(e) => setPresId(e.target.value)}

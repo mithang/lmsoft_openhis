@@ -26,7 +26,7 @@ export const vi = {
   auth: {
     loginTitle: 'Đăng nhập hệ thống',
     loginSubtitle: 'Dùng tài khoản SSO của bệnh viện',
-    loginViaSso: 'Đăng nhập qua SSO .NET',
+    loginViaSso: 'Đăng nhập qua cổng đăng nhập chung',
     loginFailed: 'Tên đăng nhập hoặc mật khẩu không đúng',
     sessionExpired: 'Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại',
     welcome: 'Xin chào',
@@ -40,11 +40,11 @@ export const vi = {
   },
   dashboard: {
     title: 'Tổng quan hệ thống',
-    subtitle: 'Dữ liệu thật từ BaseAPI .NET qua BFF',
+    subtitle: 'Dữ liệu thật từ BaseAPI qua máy chủ',
     orgCount: 'Tổ chức',
     deptCount: 'Khoa / Phòng',
     userCount: 'Người dùng',
-    sampleNote: 'Trang mẫu Phase 0 — dữ liệu thật, không mock.',
+    sampleNote: 'Trang mẫu — dữ liệu thật.',
   },
   errors: {
     network: 'Không kết nối được máy chủ, vui lòng kiểm tra mạng và thử lại',

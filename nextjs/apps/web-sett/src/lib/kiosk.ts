@@ -146,7 +146,7 @@ export function normalizeScannedCode(raw: string): string {
 /** Banner giới hạn thật — hiện trên MỌI trang kiosk (amber) + footer bản in. */
 export const KIOSK_LIMITS: string[] = [
   'Kiosk này CHỈ tra cứu + in phiếu số chờ. KHÔNG tự đăng ký khám mới, KHÔNG đổi trạng thái tiếp đón — đăng ký mới là ghi, cần quyết mở khóa ghi.',
-  'Quét mã bằng camera cần quyền camera + ánh sáng tốt.',
+  'Quét mã bằng máy ảnh cần quyền máy ảnh và ánh sáng tốt.',
   'Mã thẻ mẫu chỉ có 1 bệnh nhân (kh 10000).',
 ];
 

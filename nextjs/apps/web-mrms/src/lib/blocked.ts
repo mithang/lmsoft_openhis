@@ -126,7 +126,7 @@ export function blockKindLabel(kind: BlockKind): string {
     case 'BLOCKED-JWT':
       return 'Chưa kết nối được — kiểm tra mã truy cập dịch vụ.';
     case 'BLOCKED-NO-API':
-      return 'Chưa có đường API — chờ chạy lại dịch vụ .NET hoặc thêm API';
+      return 'Chưa có đường API — chờ chạy lại dịch vụ gốc hoặc thêm API';
     case 'HARD-BAN':
       return 'Không hỗ trợ trong phiên bản này';
   }

@@ -13,7 +13,7 @@ export default async function Page() {
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Tham số hệ thống</h1>
-      <p className="mt-1 text-sm text-slate-600">Số hệ thống MRMS. gốc trên web .NET chỉ là thông báo (controller thật nằm trong nhị phân); cổng này đọc/ghi thật qua MRMS.API +.</p>
+      <p className="mt-1 text-sm text-slate-600">Tham số hệ thống MRMS. Trên web gốc chỉ là thông báo; cổng này đọc/ghi thật qua API gốc.</p>
       <ParityGrid
         endpoint="/api/Default/SysConfigList"
         note="Sách của tổ chức (đang dùng, tối đa 100 dòng, sắp theo thứ tự/Mã) qua API gốc."

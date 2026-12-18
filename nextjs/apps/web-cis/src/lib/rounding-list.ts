@@ -118,7 +118,7 @@ export const ROUNDING_LIMITS: string[] = [
   'Trang chỉ đọc — không có nút kê / sửa / dừng y lệnh, không có nút xuất viện / chuyển khoa (chờ quyết).',
   'Mẫu chỉ có 1 bệnh nhân nội trú và đã ra viện — lọc "Đang nằm" rỗng thật trên mẫu, không phải lỗi; không bịa bệnh nhân đang nằm.',
   'Không có sinh hiệu / lab / xét nghiệm trong danh sách — cột "việc cần làm" chỉ có số y lệnh dài hạn + link, không hiện sinh hiệu/lab giả.',
-  'Cột "Giường" hiện đúng mã khu/buồng thô (cw) từ Sett.API — không phải số giường thật (vd 0537, xem tab Nội trú ở trang Hồ sơ 360°); không tự suy số giường từ mã cw.',
+  'Cột "Giường" hiện đúng mã khu/buồng thô từ Sett.API — không phải số giường thật (vd 0537, xem tab Nội trú ở trang Hồ sơ 360°); không tự suy số giường từ mã cw.',
   'Tên bệnh nhân mẫu đã dịch thành A Binh và hiển thị thống nhất với Sett/PDS.',
   '15 thao tác còn lại của danh sách nội trú gốc (phí nội trú, hoàn phí, trả thuốc, in ấn…) vẫn chặn — trang này chỉ làm phần danh sách.',
 ];

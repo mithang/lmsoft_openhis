@@ -124,7 +124,7 @@ export function pendingField(id: string): NoticePendingField | undefined {
 
 export const NOTICES_LIMITS: string[] = [
   'Nội dung thông báo do bệnh viện cung cấp và duyệt — trang này chỉ là khung hiển thị, chưa có nội dung thật nào.',
-  'Chưa có hệ thống quản trị tin (CMS): đăng tin mới hoặc sửa tin là sửa file nội dung trong repo rồi deploy lại — bệnh viện muốn tự đăng tin mà không qua dev thì cần quyết quy trình vận hành riêng.',
+  'Chưa có hệ thống quản trị tin: đăng tin mới hoặc sửa tin là sửa tập tin nội dung rồi triển khai lại — bệnh viện muốn tự đăng tin mà không qua đội kỹ thuật thì cần quyết quy trình vận hành riêng.',
   'Không gửi email hay SMS khi có tin mới — bệnh nhân cần tự mở trang này để xem thông báo.',
   'Các tin trên trang đều ghi rõ "NỘI DUNG MẪU — chờ bệnh viện duyệt" — chưa phải thông báo chính thức của bệnh viện.',
   'Nội dung tĩnh có thể lỗi thời nếu bệnh viện đổi thông báo mà chưa cập nhật trang này — xem ngày cập nhật và phiên bản bên dưới.',

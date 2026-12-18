@@ -69,5 +69,5 @@ export const PATIENT_360_LIMITS: string[] = [
   'Nhóm DRG chỉ có mã (vd 0000), không có tên nhóm — hiện mã trung thực, trạng thái engine giữ nguyên văn.',
   'Tuổi / cân nặng / dị ứng chưa có dữ liệu (không có điểm cuối API) — không hiện thông báo giả.',
   'Số giấy tờ / số thẻ không hiển thị (đã strip ở máy chủ như ).',
-  'Mã ngoại trú (mzh) và mã nội trú (zyh) là 2 mã khác nhau — không tự suy mã này từ mã kia.',
+  'Mã ngoại trú và mã nội trú là 2 mã khác nhau — không tự suy mã này từ mã kia.',
 ];

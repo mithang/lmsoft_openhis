@@ -108,7 +108,7 @@ export function GhiChepView() {
           </>
         )}
         {scope === 'ward' && <Field label="Mã khoa/phòng bệnh" value={bqcode} onChange={setBqcode} />}
-        <Field label={scope === 'ward' ? 'Giường (cw)' : 'Từ khóa / số nhập viện'} value={keyword} onChange={setKeyword} />
+        <Field label={scope === 'ward' ? 'Giường' : 'Từ khóa / số nhập viện'} value={keyword} onChange={setKeyword} />
         <button type="submit" className={btnCls}>Tìm bệnh nhân</button>
       </form>
       <State loading={loading} res={res} hasData={rows.length > 0}
@@ -230,7 +230,7 @@ export function EditorView({ initial }: { initial: Record<string, string> }) {
       )}
       <div className="mt-3 flex flex-wrap gap-2">
         <button type="button" className={btnCls} disabled={busy} onClick={() => void save()}>
-          {blid ? 'Lưu văn bản (SaveRecordContent)' : 'Tạo văn bản mới (CreateRecord)'}
+          {blid ? 'Lưu văn bản' : 'Tạo văn bản mới'}
         </button>
         {blid && (
           <>
@@ -478,7 +478,7 @@ export function CommitView({ mode }: { mode: 'commit' | 'back' }) {
         <Field label="Số nhập viện thực hiện" value={zyh} onChange={setZyh} />
         <button type="button" className={btnCls} disabled={busy || !zyh.trim()}
           onClick={() => void submit('/api/emr/records', { action: mode, zyh: zyh.trim() },
-            isCommit ? 'Đã gửi/nộp duyệt bệnh án (CommitRecord).' : 'Đã trả bệnh án về (BackRecord).')}>
+            isCommit ? 'Đã gửi/nộp duyệt bệnh án.' : 'Đã trả bệnh án về.')}>
           {isCommit ? 'Gửi/nộp duyệt bệnh án' : 'Trả bệnh án về'}
         </button>
       </div>
@@ -630,7 +630,7 @@ export function SurgeryView({ initialZyh, editMode }: { initialZyh: string; edit
         <EditableList title="Phẫu thuật trang bìa" rows={rows} busy={busy}
           emptyText="Chưa có dòng phẫu thuật — thêm dòng rồi lưu."
           onSave={(list) => void submit('/api/emr/home', { action: 'submit-op', list },
-            'Đã lưu danh sách phẫu thuật trang bìa (SubmitHomeOp).')} />
+            'Đã lưu danh sách phẫu thuật trang bìa.')} />
       ) : (
         <>
           <DataTable rows={rows} preferred={['ssmc', 'ssdm', 'ssrq', 'ssys', 'mzfs', 'ssjb']} maxCols={10} />
@@ -689,15 +689,15 @@ export function HomeEditView({ initialZyh }: { initialZyh: string }) {
       <EditableList title="Chẩn đoán trang bìa" rows={rowsOf(diag.res)} busy={busy} requiredFields={['JBDM','JBMC']}
         emptyText="Chưa có dòng chẩn đoán — thêm dòng rồi lưu."
         onSave={(list) => void submit('/api/emr/home', { action: 'submit-diag', list },
-          'Đã lưu chẩn đoán trang bìa (SubmitHomeDiag).')} />
+          'Đã lưu chẩn đoán trang bìa.')} />
       <State loading={op.loading} res={op.res} hasData={rowsOf(op.res).length > 0}
         emptyText="Trang bìa chưa có phẫu thuật." />
       <EditableList title="Phẫu thuật trang bìa" rows={rowsOf(op.res)} busy={busy} requiredFields={['SSJCZBM','SZ','SSJCZRQ']}
         emptyText="Chưa có dòng phẫu thuật — thêm dòng rồi lưu."
         onSave={(list) => void submit('/api/emr/home', { action: 'submit-op', list },
-          'Đã lưu phẫu thuật trang bìa (SubmitHomeOp).')} />
+          'Đã lưu phẫu thuật trang bìa.')} />
       <Notice msg={msg} />
-      <LimitNote>Trang bìa qua bản gốc — backend mang logic cổng quyết toán như web gốc; bệnh án đã quyết toán có thể bị backend từ chối, lỗi thật hiển thị ở trên.</LimitNote>
+      <LimitNote>Trang bìa qua bản gốc — hệ thống gốc mang logic cổng quyết toán như web gốc; bệnh án đã quyết toán có thể bị hệ thống gốc từ chối, lỗi thật hiển thị ở trên.</LimitNote>
     </>
   );
 }

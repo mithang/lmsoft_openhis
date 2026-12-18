@@ -14,7 +14,7 @@ export function SapXepClient() {
           {value:'',label:'Tất cả'},{value:'1',label:'Chờ xếp lịch'},{value:'2',label:'Đã xếp lịch'},
           {value:'3',label:'Đã hủy bỏ'},{value:'4',label:'Đã đăng ký'}]}]}
         buildParams={(v,p) => ({ page:p, rows:20, queryParams:{ keyword:v.keyword||null, bq:v.bq||null, room:v.room||null, sszt:v.sszt||null } })} />
-      <ActionForm title="Xếp lịch cho đơn (submitForm)" endpoint="/api/OpArrangement/submitForm" submitLabel="Lưu xếp lịch"
+      <ActionForm title="Xếp lịch cho đơn" endpoint="/api/OpArrangement/submitForm" submitLabel="Lưu xếp lịch"
         confirmText="Lưu xếp lịch này vào dữ liệu thật?"
         fields={[
           {name:'keyValue',label:'Mã đơn',required:true},

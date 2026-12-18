@@ -80,7 +80,7 @@ test.describe.serial('Sett dot-34 — BookingESB chỉ-đọc Y028/Y029/Y009/Y02
   test('Y029 PresId=100000: chi tiết đơn thật — 1 hạng mục, dj 6,50 / je 6,50', async ({ page }) => {
     test.skip(!process.env.SETT_E2E_PASSWORD, 'Thiếu env SETT_E2E_PASSWORD — bỏ qua test login đúng');
     await page.goto('/tra-cuu-thu-phi');
-    await page.getByLabel('Mã đơn thuốc (cfnm / PresId)').fill('100000');
+    await page.getByLabel('Mã đơn thuốc').fill('100000');
     await page.getByRole('button', { name: 'Xem chi tiết đơn', exact: true }).click();
     const result = page.getByTestId('bill-items-result');
     await expect(result).toBeVisible();
@@ -133,7 +133,7 @@ test.describe.serial('Sett dot-34 — BookingESB chỉ-đọc Y028/Y029/Y009/Y02
     test.skip(!process.env.SETT_E2E_PASSWORD, 'Thiếu env SETT_E2E_PASSWORD — bỏ qua test login đúng');
     await page.goto('/sao-ke-vien-phi');
     await expect(page.getByRole('heading', { name: /Sao kê chi tiết viện phí/ })).toBeVisible();
-    await page.getByLabel('Số khám bệnh (VisitNo)').fill('2410120860003');
+    await page.getByLabel('Số khám bệnh').fill('2410120860003');
     await page.getByRole('button', { name: 'Tra cứu sao kê', exact: true }).click();
     const result = page.getByTestId('itemized-statement-result');
     await expect(result).toBeVisible();

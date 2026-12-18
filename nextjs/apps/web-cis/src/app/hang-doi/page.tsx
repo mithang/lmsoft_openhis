@@ -16,7 +16,7 @@ export default async function HangDoiPage() {
       <h1 className="text-2xl font-bold text-slate-900">Hàng đợi / Gọi số khám</h1>
       <p className="mt-1 text-sm text-slate-600">Sách hàng đợi phòng khám là dữ liệu thật ở khu làm việc bên dưới. Chỉ nút gọi số còn chặn mã truy cập Sett.API riêng.</p>
       <BlockedActionForm
-        fields={[{"name": "ks", "label": "Mã phòng khám (ks)", "type": "text"}, {"name": "xh", "label": "Số thứ tự gọi (xh)", "type": "text"}]}
+        fields={[{"name": "ks", "label": "Mã phòng khám", "type": "text"}, {"name": "xh", "label": "Số thứ tự gọi", "type": "text"}]}
         submitLabel="Gọi số"
         kind="BLOCKED-JWT"
         endpoint="Sett.API gốc"

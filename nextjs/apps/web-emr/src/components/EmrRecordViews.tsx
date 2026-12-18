@@ -202,7 +202,7 @@ export function HomeRecordView({ initialZyh }: { initialZyh: string }) {
   return (
     <>
       <ZyhForm zyh={zyh} setZyh={setZyh} onSubmit={() => setUrl(`/api/benh-an/trang-bia?zyh=${encodeURIComponent(zyh.trim())}`)} />
-      <State loading={loading} res={res} emptyText="Bệnh nhân này chưa có trang bìa bệnh án (BASY) trong hệ thống — dữ liệu gốc trả về rỗng, không hiển thị trang bìa giả. Soạn/ghi trang bìa cần API ghi của bản gốc (chưa có)." />
+      <State loading={loading} res={res} emptyText="Bệnh nhân này chưa có trang bìa bệnh án trong hệ thống — dữ liệu gốc trả về rỗng, không hiển thị trang bìa giả. Soạn/ghi trang bìa cần API ghi của bản gốc (chưa có)." />
       {data && (
         <dl className="mt-4 grid grid-cols-1 gap-2 rounded border border-slate-200 bg-white p-4 text-sm sm:grid-cols-2">
           {Object.entries(data).filter(([, v]) => v !== null && v !== '' && typeof v !== 'object').map(([k, v]) => (

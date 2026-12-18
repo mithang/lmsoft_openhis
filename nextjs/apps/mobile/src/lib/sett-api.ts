@@ -925,7 +925,7 @@ export async function getOrderQuery(organizeId: string, params: OrderQueryParams
   }
   const paradata = buildOrderQueryParadata(params);
   if (Object.keys(paradata).length === 0) {
-    throw new Error('Cần ít nhất một mã tra cứu: mã đơn (OrderNo), mã thẻ (CardNo) hoặc mã lần khám (VisitNo).');
+    throw new Error('Cần ít nhất một mã tra cứu: mã đơn, mã thẻ hoặc mã lần khám.');
   }
   try {
     return await postSett(
@@ -951,7 +951,7 @@ export async function getOrderDetailQuery(organizeId: string, orderNo: string): 
   }
   const no = orderNo?.trim() ?? '';
   if (no === '') {
-    throw new Error('Thiếu mã đơn (OrderNo) — cần mã đơn để tra chi tiết.');
+    throw new Error('Thiếu mã đơn — cần mã đơn để tra chi tiết.');
   }
   try {
     return await postSett(

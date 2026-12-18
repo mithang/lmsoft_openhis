@@ -114,7 +114,7 @@ export function ChargeItemYbblForm() {
         xmmc: xmmc.trim(),
         entityList: rows,
       });
-      setNotice('Đã lưu tỉ lệ BHYT (SysChargeItem_SaveYbblValue).');
+      setNotice('Đã lưu tỉ lệ BHYT.');
     } catch (e) {
       setError(friendlyErrorMessage(e, 'Lưu tỉ lệ BHYT thất bại'));
     } finally {

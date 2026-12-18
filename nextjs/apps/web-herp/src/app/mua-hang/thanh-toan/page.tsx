@@ -10,7 +10,7 @@ export default async function Page() {
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <HerpGridView config={{
-        title: 'Thanh toán', description: 'Toán hóa đơn mua (YY157/YY133) — đúng bản gốc.',
+        title: 'Thanh toán', description: 'Toán hóa đơn mua — đúng bản gốc.',
         action: 'BillPayGrid', paged: false,
         searchFields: [{ name: 'qybm', label: 'Mã doanh nghiệp' }],
       }} />

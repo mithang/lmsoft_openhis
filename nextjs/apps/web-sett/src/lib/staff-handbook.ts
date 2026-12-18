@@ -78,7 +78,7 @@ export const REGISTRATION_STEPS: HandbookStep[] = [
   {
     title: 'Phát số thứ tự',
     detail:
-      'Phát số thứ tự (queno) cho bệnh nhân và ghi rõ khoa + giờ đăng ký. Số thứ tự này là số hiển thị trên bảng hàng đợi khám.',
+      'Phát số thứ tự cho bệnh nhân và ghi rõ khoa + giờ đăng ký. Số thứ tự này là số hiển thị trên bảng hàng đợi khám.',
   },
   {
     title: 'Hướng dẫn bệnh nhân trước khi rời quầy',
@@ -274,7 +274,7 @@ export const PAGE_GUIDES: HandbookPageGuide[] = [
     href: '/hang-doi-kham',
     label: 'Bảng hàng đợi khám',
     detail:
-      'Xem các ca đang chờ khám: số thứ tự (queno), tên bệnh nhân, khoa, bác sĩ, giờ đăng ký. Gõ tên, mã khám, mã thẻ hoặc mã mã vần (vd "AB") vào ô tìm kiếm để tìm nhanh một ca. Chế độ treo tường phóng to bảng để chiếu ở phòng chờ.',
+      'Xem các ca đang chờ khám: số thứ tự, tên bệnh nhân, khoa, bác sĩ, giờ đăng ký. Gõ tên, mã khám, mã thẻ hoặc mã mã vần (vd "AB") vào ô tìm kiếm để tìm nhanh một ca. Chế độ treo tường phóng to bảng để chiếu ở phòng chờ.',
   },
   {
     href: '/tra-cuu-cach-dung-thuoc',

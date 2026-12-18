@@ -28,7 +28,7 @@ import {
 const QuerySchema = z.object({
   yfbm: z
     .string()
-    .regex(/^\d{8}$/, 'Mã kho (yfbm) phải là 8 chữ số')
+    .regex(/^\d{8}$/, 'Mã kho phải là 8 chữ số')
     .optional()
     .default('00000018'),
   keyword: z.string().optional().default(''),

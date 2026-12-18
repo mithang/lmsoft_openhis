@@ -106,20 +106,20 @@ export function BllxTree() {
   const selected = selectedTemplate
     ? { title: 'Chi tiết mẫu bệnh án', rows: [
         ['Tên mẫu', fmt(selectedTemplate.Mbmc)],
-        ['Mã mẫu (Mbbm)', fmt(selectedTemplate.Mbbm)],
+        ['Mã mẫu', fmt(selectedTemplate.Mbbm)],
         ['Loại bệnh án', fmt(selectedTemplate.Bllxmc)],
-        ['Mã loại (Bllx)', fmt(selectedTemplate.Bllx)],
-        ['Id loại (BllxId)', fmt(selectedTemplate.BllxId)],
-        ['Đường dẫn mẫu (Mblj)', fmt(selectedTemplate.Mblj)],
+        ['Mã loại', fmt(selectedTemplate.Bllx)],
+        ['Mã loại', fmt(selectedTemplate.BllxId)],
+        ['Đường dẫn mẫu', fmt(selectedTemplate.Mblj)],
         ['Id', fmt(selectedTemplate.Id)],
         ['Tổ chức', fmt(selectedTemplate.OrganizeId)],
       ] as [string, string][] }
     : selectedType
       ? { title: 'Chi tiết loại bệnh án', rows: [
           ['Tên loại', fmt(selectedType.Bllxmc)],
-          ['Mã loại (Bllx)', fmt(selectedType.Bllx)],
-          ['Là gốc (IsRoot)', fmt(selectedType.IsRoot) === '1' ? 'Gốc' : fmt(selectedType.IsRoot)],
-          ['Loại cha (ParentId)', fmt(selectedType.ParentId)],
+          ['Mã loại', fmt(selectedType.Bllx)],
+          ['Là gốc', fmt(selectedType.IsRoot) === '1' ? 'Gốc' : fmt(selectedType.IsRoot)],
+          ['Loại cha', fmt(selectedType.ParentId)],
           ['Id', fmt(selectedType.Id)],
           ['Tổ chức', fmt(selectedType.OrganizeId)],
         ] as [string, string][] }

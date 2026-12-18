@@ -10,7 +10,7 @@ export default async function Page() {
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Xem trước bệnh án</h1>
-      <p className="mt-1 text-sm text-slate-600">Cây văn bản bệnh án thật theo số nhập viện; toàn văn DCWriter ActiveX không khả dụng trên .NET — backend trả lỗi tường minh ở.</p>
+      <p className="mt-1 text-sm text-slate-600">Cây văn bản bệnh án thật theo số nhập viện; toàn văn DCWriter không khả dụng trên cổng mới — hệ thống gốc trả lỗi tường minh.</p>
       <ParityGrid endpoint="/api/Record/GetMedRecordTree" columns={[]} filters={[{"name": "zyh", "label": "Số nhập viện"}]} note="" />
       <ParityWriteForm title="Khóa / mở khóa văn bản" endpoint="/api/Record/LockRecord"
         submitLabel="Khóa/mở khóa"

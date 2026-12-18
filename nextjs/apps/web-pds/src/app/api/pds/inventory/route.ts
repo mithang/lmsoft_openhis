@@ -40,7 +40,7 @@ export async function GET(req: NextRequest) {
       ok: false,
       blocked: true,
       kind: 'BLOCKED-NO-API',
-      error: 'Chưa có đường API — chờ chạy lại dịch vụ .NET hoặc thêm API',
+      error: 'Chưa có đường API — chờ chạy lại dịch vụ gốc hoặc thêm API',
       detail: blockKindExplainer('BLOCKED-NO-API'),
       endpoint: blocked?.endpoint ?? '',
       unlock: blocked?.unlock ?? '',

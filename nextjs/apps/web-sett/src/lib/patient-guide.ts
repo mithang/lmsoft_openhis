@@ -269,9 +269,9 @@ export const A11Y_GUIDE_STEPS: A11yGuideStep[] = [
       'Trong mục “Trợ năng” ở đầu trang: bấm “Chế độ tối” để nền chuyển tối, dịu mắt khi dùng ban đêm; bấm “Tương phản cao” để chữ đen trên nền trắng, viền đậm, dễ đọc hơn. Bật cả hai cùng lúc vẫn dùng được (tương phản cao được ưu tiên). Bấm lại để tắt.',
   },
   {
-    title: 'Dùng screen reader (đọc màn hình)',
+    title: 'Dùng trình đọc màn hình',
     detail:
-      'Cổng tương thích với NVDA (miễn phí, trên Windows) và VoiceOver (có sẵn trên macOS / iPhone). Mọi nút bấm đều có nhãn đọc được, mọi ô nhập đều có nhãn, bảng dữ liệu có tiêu đề cột, thông báo lỗi và trạng thái tải / rỗng đều được đọc to. Mở screen reader rồi dùng phím Tab để đi qua từng mục.',
+      'Cổng tương thích với NVDA (miễn phí, trên Windows) và VoiceOver (có sẵn trên macOS / iPhone). Mọi nút bấm đều có nhãn đọc được, mọi ô nhập đều có nhãn, bảng dữ liệu có tiêu đề cột, thông báo lỗi và trạng thái tải / rỗng đều được đọc to. Mở trình đọc màn hình rồi dùng phím Tab để đi qua từng mục.',
   },
   {
     title: 'Điều hướng bằng bàn phím (không dùng chuột)',
@@ -287,8 +287,8 @@ export const A11Y_GUIDE_STEPS: A11yGuideStep[] = [
 
 /** Giới hạn thật của trợ năng trong vòng này — ghi rõ, không giấu. */
 export const A11Y_LIMITS: string[] = [
-  'Chỉ trợ năng ở tầng giao diện cổng mới này — không sửa được trợ năng của 11 cổng .NET cũ (MVC), vì đó là code và giao diện khác.',
-  'Mức AA đầy đủ theo WCAG 2.1 cần kiểm thử bằng screen reader thật (NVDA / VoiceOver) và người dùng thật, không chỉ chạy công cụ tự động Axe — Axe chỉ bắt được lỗi kỹ thuật, không bắt được trải nghiệm đọc thật.',
+  'Chỉ trợ năng ở tầng giao diện cổng mới này — không sửa được trợ năng của 11 cổng cũ, vì đó là mã nguồn và giao diện khác.',
+  'Mức AA đầy đủ theo WCAG 2.1 cần kiểm thử bằng trình đọc màn hình thật (NVDA / VoiceOver) và người dùng thật, không chỉ chạy công cụ tự động Axe — Axe chỉ bắt được lỗi kỹ thuật, không bắt được trải nghiệm đọc thật.',
   'Giọng đọc tiếng Việt (đọc to nội dung tra cứu / gọi số) là mở rộng của tính năng gọi số, KHÔNG có trong vòng này — cổng hiện chưa đọc to nội dung.',
   'Chế độ tương phản cao và chế độ tối chỉ đổi màu giao diện cổng mới; tài liệu tải về / bản in giữ nguyên màu gốc.',
 ];
