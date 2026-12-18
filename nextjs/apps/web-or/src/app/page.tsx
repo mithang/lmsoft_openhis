@@ -35,15 +35,30 @@ export default async function DashboardPage({ searchParams }: PageProps) {
   const rowsPerPage = 10;
   const yplx = sp.yplx === '1' || sp.yplx === '2' ? Number(sp.yplx) : undefined;
 
-  const [drugRes, formRes, orgRes, deptRes, userRes, menuRes, appsRes] = await Promise.allSettled([
-    getMediUsageList(undefined, yplx),
-    getDrugFormulationUsageList(),
-    getOrgList(operator),
-    getDepartList(operator),
-    getSysUserPage(1, 1, undefined, operator),
-    getMenuList(operator),
-    getRegAppList(operator),
-  ]);
+  // dot-162: tóm tắt lịch mổ thật — ORPatList hôm nay + OpArrangement
+  // GetGridList, cookie SSO như BFF parity, normalizeGrid cho grid sắp xếp.
+  // dot-327: lịch mổ không phụ thuộc đợt danh mục — một đợt song song duy nhất.
+  const today = new Date();
+  const pad = (n: number) => String(n).padStart(2, '0');
+  const todayStr = `${today.getFullYear()}-${pad(today.getMonth() + 1)}-${pad(today.getDate())}`;
+  const ssoToken = (await cookies()).get(SSO_COOKIE)?.value;
+  const parityOperator = {
+    organizeId: operator.organizeId ?? operator.topOrganizeId,
+    topOrganizeId: operator.topOrganizeId,
+    userCode: operator.userCode,
+  };
+  const [drugRes, formRes, orgRes, deptRes, userRes, menuRes, appsRes, patRes, arrangeRes] =
+    await Promise.allSettled([
+      getMediUsageList(undefined, yplx),
+      getDrugFormulationUsageList(),
+      getOrgList(operator),
+      getDepartList(operator),
+      getSysUserPage(1, 1, undefined, operator),
+      getMenuList(operator),
+      getRegAppList(operator),
+      callParity(parityOperator, '/api/ORPatient/ORPatList', { ksrq: todayStr, jsrq: todayStr, page: 1, rows: 20 }, ssoToken),
+      callParity(parityOperator, '/api/OpArrangement/GetGridList', { page: 1, rows: 20, queryParams: { keyword: null, bq: null, room: null, sszt: null } }, ssoToken),
+    ]);
 
   const drugs = drugRes.status === 'fulfilled' ? drugRes.value : null;
   const formulations = formRes.status === 'fulfilled' ? formRes.value : null;
@@ -95,21 +110,6 @@ export default async function DashboardPage({ searchParams }: PageProps) {
   ];
   const blockedCount = gated.filter((g) => g.status === 'rejected').length;
 
-  // dot-162: tóm tắt lịch mổ thật — ORPatList hôm nay + OpArrangement
-  // GetGridList, cookie SSO như BFF parity, normalizeGrid cho grid sắp xếp.
-  const today = new Date();
-  const pad = (n: number) => String(n).padStart(2, '0');
-  const todayStr = `${today.getFullYear()}-${pad(today.getMonth() + 1)}-${pad(today.getDate())}`;
-  const ssoToken = (await cookies()).get(SSO_COOKIE)?.value;
-  const parityOperator = {
-    organizeId: operator.organizeId ?? operator.topOrganizeId,
-    topOrganizeId: operator.topOrganizeId,
-    userCode: operator.userCode,
-  };
-  const [patRes, arrangeRes] = await Promise.allSettled([
-    callParity(parityOperator, '/api/ORPatient/ORPatList', { ksrq: todayStr, jsrq: todayStr, page: 1, rows: 20 }, ssoToken),
-    callParity(parityOperator, '/api/OpArrangement/GetGridList', { page: 1, rows: 20, queryParams: { keyword: null, bq: null, room: null, sszt: null } }, ssoToken),
-  ]);
   const todayPats = patRes.status === 'fulfilled' ? asArray(patRes.value) : null;
   const arrangeGrid = arrangeRes.status === 'fulfilled' ? normalizeGrid(arrangeRes.value) : null;
 
