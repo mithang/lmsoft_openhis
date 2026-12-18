@@ -247,6 +247,6 @@ export async function invokeCis(
     throw new Error('Không kết nối được API gốc (mất kết nối hoặc quá thời gian chờ), vui lòng thử lại');
   }
   const json = (await res.json()) as { code?: number; sub_msg?: string; data?: unknown };
-  if (json.code !== 10000) throw new Error(json.sub_msg || `CIS.API code ${json.code}`);
+  if (json.code !== 10000) throw new Error(json.sub_msg || `CIS.API trả mã ${json.code}`);
   return json.data;
 }

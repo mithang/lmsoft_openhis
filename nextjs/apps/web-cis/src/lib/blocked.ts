@@ -54,7 +54,7 @@ export const BLOCKED_INTEGRATIONS: BlockedIntegration[] = [
   { id: 'cis-system', name: 'Quản trị hệ thống (người dùng / vai trò / khoa)', endpoint: 'Dữ liệu gốc của cổng tương ứng', kind: 'BLOCKED-NO-API', unlock: NOAPI_UNLOCK },
   { id: 'cis-stock', name: 'Kho khoa / vật tư khoa / giường', endpoint: 'Dữ liệu gốc của cổng tương ứng', kind: 'BLOCKED-NO-API', unlock: NOAPI_UNLOCK },
   { id: 'cis-api', name: 'API gốc — dữ liệu khám qua API', endpoint: 'Dữ liệu gốc của cổng tương ứng', kind: 'BLOCKED-NO-API', unlock: 'Đã nối mã truy cập dịch vụ; nếu vẫn lỗi, kiểm tra hệ thống xác thực.' },
-  { id: 'cis-default', name: 'Trang mặc định Home/Default', endpoint: 'CIS Web Views/Home/Default.cshtml — view gốc 17 dòng là trang trống chỉ có ảnh nền', kind: 'HARD-BAN', unlock: 'Không mở: bản gốc cũng là trang trống, không có nội dung để migrate.' },
+  { id: 'cis-default', name: 'Trang mặc định Home/Default', endpoint: 'CIS Web Views/Home/Default.cshtml — trang gốc 17 dòng là trang trống chỉ có ảnh nền', kind: 'HARD-BAN', unlock: 'Không mở: bản gốc cũng là trang trống, không có nội dung để chuyển đổi.' },
   { id: 'cis-unique', name: 'Mã duy nhất', endpoint: 'Hệ thống CIS gốc — ghi trực tiếp vào cơ sở dữ liệu để sinh mã', kind: 'HARD-BAN', unlock: 'Không mở: không bao giờ gọi như kiểm tra, giống Base Web.' },
 ];
 

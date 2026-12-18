@@ -148,7 +148,7 @@ export function OpsDashboard() {
               data?: PaymentObjectRegRecordRow[];
             };
             if (!json.ok || !Array.isArray(json.data)) {
-              throw new Error(json.error ?? 'Không tải được hồ sơ đăng ký (reg-record)');
+              throw new Error(json.error ?? 'Không tải được hồ sơ đăng ký');
             }
             allRecords.push(...json.data);
           }

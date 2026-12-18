@@ -185,7 +185,7 @@ export function MaterialSearch() {
 
       <p className="text-xs text-slate-500">
         Nguồn: danh mục vật tư từ hệ thống gốc — chỉ đọc. Dữ liệu mẫu hiện có 0 dòng
-        vật tư (sfdlCode=18); endpoint trả code 10000 nên đây là dữ liệu thật rỗng, không phải lỗi.
+        vật tư; điểm cuối trả mã 10000 nên đây là dữ liệu thật rỗng, không phải lỗi.
       </p>
     </div>
   );

@@ -127,9 +127,9 @@ export function parsePageParams(searchParams: URLSearchParams): { page: number; 
   const rawSize = searchParams.get('pageSize');
   const page = rawPage === null ? 1 : Number(rawPage);
   const pageSize = rawSize === null ? 20 : Number(rawSize);
-  if (!Number.isInteger(page) || page < 1) throw new Error('Tham số page không hợp lệ (phải là số nguyên ≥ 1)');
+  if (!Number.isInteger(page) || page < 1) throw new Error('Tham số trang không hợp lệ (phải là số nguyên ≥ 1)');
   if (!Number.isInteger(pageSize) || pageSize < 1 || pageSize > 100)
-    throw new Error('Tham số pageSize không hợp lệ (phải là số nguyên 1–100)');
+    throw new Error('Tham số kích thước trang không hợp lệ (phải là số nguyên 1–100)');
   return { page, pageSize };
 }
 

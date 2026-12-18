@@ -99,7 +99,7 @@ async function postSettEnvelope<T>(
   const json = (await res.json()) as unknown;
   const env = SettResponseSchema.parse(json);
   if (env.code !== SettApiCode.OK) {
-    throw new SettApiError(env.code, env.msg || `Sett.API trả code ${env.code}`);
+    throw new SettApiError(env.code, env.msg || `Sett.API trả mã ${env.code}`);
   }
   return { data: dataSchema.parse(env.data), subMsg: env.sub_msg ?? null };
 }

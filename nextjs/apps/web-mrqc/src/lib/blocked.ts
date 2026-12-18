@@ -58,7 +58,7 @@ export const BLOCKED_INTEGRATIONS: BlockedIntegration[] = [
     endpoint: 'API gốc',
     kind: 'BLOCKED-NO-DATA',
     unlock:
-      'Điểm cuối API chạy được (code 10000) nhưng Mr_Qc_Score zt=1 mẫu = 0 dòng → data=[] — DỪNG  (#86c), mở lại khi mẫu có điểm QC.',
+      'Điểm cuối API chạy được (mã 10000) nhưng mẫu điểm kiểm tra chất lượng đang dùng = 0 dòng, dữ liệu rỗng — dừng, mở lại khi mẫu có điểm kiểm tra chất lượng.',
   },
   {
     id: 'mrqc-full-preview',
@@ -126,49 +126,49 @@ export const COMPLETED_INTEGRATIONS: CompletedIntegration[] = [
     id: 'qc-patients',
     name: 'Danh sách hồ sơ chờ kiểm soát chất lượng',
     endpoint: 'API gốc',
-    note: 'DONE — worklist ho-so thật qua Manage 8016 ứng dụng-mã truy cập.NextJS.',
+    note: 'Đã xong — danh sách hồ sơ thật qua dịch vụ quản trị, ứng dụng mã truy cập Next.js.',
   },
   {
     id: 'qc-score',
     name: 'Chấm điểm kiểm soát chất lượng',
     endpoint: 'Dữ liệu gốc của cổng tương ứng',
-    note: 'DONE — bọc bản gốc, đọc/ghi điểm thật.',
+    note: 'Đã xong — bọc bản gốc, đọc/ghi điểm thật.',
   },
   {
     id: 'qc-apply',
     name: 'Đơn xin bệnh án + phê duyệt',
     endpoint: 'Dữ liệu gốc của cổng tương ứng',
-    note: 'DONE — danh sách + phê duyệt đúng luồng gốc.',
+    note: 'Đã xong — danh sách và phê duyệt đúng luồng gốc.',
   },
   {
     id: 'qc-items',
     name: 'Hạng mục kiểm soát chất lượng',
     endpoint: 'API gốc gốc',
-    note: 'DONE — bảo trì hạng mục thật qua bản gốc.',
+    note: 'Đã xong — bảo trì hạng mục thật qua bản gốc.',
   },
   {
     id: 'qc-messages',
     name: 'Tin nhắn kiểm soát chất lượng',
     endpoint: 'Dữ liệu gốc của cổng tương ứng',
-    note: 'DONE — gửi tin, tin đã gửi, tin chờ xử lý ZK, envelope ứng dụng MRQC như gốc.',
+    note: 'Đã xong — gửi tin, tin đã gửi, tin chờ xử lý, đúng ứng dụng MRQC như gốc.',
   },
   {
     id: 'qc-inspection',
     name: 'Cận lâm sàng xét nghiệm/kiểm tra',
     endpoint: 'API gốc',
-    note: 'DONE — trang can-lam-sang đọc thật qua Manage 8016.',
+    note: 'Đã xong — trang cận lâm sàng đọc thật qua dịch vụ quản trị.',
   },
   {
     id: 'drg-group',
     name: 'Nhóm DRG theo hồ sơ',
     endpoint: 'Dữ liệu thật qua API',
-    note: 'DONE — chỉ mã nhóm mdc/adrg/drg + status/messages, không có tên DRG.',
+    note: 'Đã xong — chỉ mã nhóm DRG kèm trạng thái/thông báo, không có tên DRG.',
   },
   {
     id: 'drg-group-list',
     name: 'Nhóm DRG hàng loạt',
     endpoint: 'Dữ liệu thật qua API',
-    note: 'DONE — 2 hồ sơ kiểm chứng (01000 thật + 22058878 ví dụ nhà cung cấp).',
+    note: 'Đã xong — 2 hồ sơ kiểm chứng (01000 thật và 22058878 ví dụ nhà cung cấp).',
   },
 ];
 

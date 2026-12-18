@@ -26,15 +26,15 @@ export default async function Page() {
       <CatalogClient
         slug="ma-loi"
         testId="ma-loi"
-        caption="Danh sách map mã lỗi"
+        caption="Danh sách ánh xạ mã lỗi"
         searchKeys={['code', 'message']}
-        searchPlaceholder="Tìm kiếm map mã lỗi (mã / thông báo)"
+        searchPlaceholder="Tìm kiếm ánh xạ mã lỗi (mã / thông báo)"
         columns={[
           { key: 'code', header: 'Mã lỗi', mono: true },
           { key: 'message', header: 'Thông báo' },
         ]}
         rowKeyFields={['code']}
-        emptyTitle="Chưa có bản ghi map mã lỗi nào trên hệ mẫu"
+        emptyTitle="Chưa có bản ghi ánh xạ mã lỗi nào trên hệ mẫu"
         emptyDescription="Bảng ánh xạ mã lỗi trên hệ mẫu hiện đang trống — đây là dữ liệu thật, không phải lỗi tải."
         source="Dữ liệu thật từ hệ thống gốc."
       />

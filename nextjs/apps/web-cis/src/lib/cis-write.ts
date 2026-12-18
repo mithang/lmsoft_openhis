@@ -39,7 +39,7 @@ export const CIS_WRITE_ACTIONS: Record<string, CisWriteAction[]> = {
         { name: 'xydList', label: 'Chẩn đoán Tây y (xydList JSON)', type: 'json', placeholder: '[]' },
         { name: 'zyzdList', label: 'Chẩn đoán Đông y (zyzdList JSON)', type: 'json', placeholder: '[]' },
         { name: 'blObject', label: 'Bệnh án', type: 'json', required: true, placeholder: '{}' },
-        { name: 'cfDto', label: 'Đơn thuốc (cfDto — List<PrescriptionDTO> JSON)', type: 'json', placeholder: '[]' },
+        { name: 'cfDto', label: 'Đơn thuốc (danh sách đơn thuốc dạng JSON)', type: 'json', placeholder: '[]' },
         { name: 'cfzdlist', label: 'Chẩn đoán kèm đơn (cfzdlist JSON)', type: 'json', placeholder: '[]' },
       ],
       note: 'Bản gốc; operatorCode từ phiên đăng nhập, trả về trong kết quả.',
@@ -146,7 +146,7 @@ export const CIS_WRITE_ACTIONS: Record<string, CisWriteAction[]> = {
       action: 'StartInfusion', title: 'Bắt đầu truyền dịch',
       service: 'IInfusionApp', method: 'StartInfusion',
       fields: [
-        { name: 'tags', label: 'Mã chai truyền (tags — List<long> JSON)', type: 'json', required: true, placeholder: '[1,2]' },
+        { name: 'tags', label: 'Mã chai truyền (danh sách mã dạng JSON)', type: 'json', required: true, placeholder: '[1,2]' },
         { name: 'seatNum', required: true, label: 'Số ghế' },
       ],
       note: 'Gốc; = thời điểm gửi như controller gốc.', irreversible: true,
@@ -154,7 +154,7 @@ export const CIS_WRITE_ACTIONS: Record<string, CisWriteAction[]> = {
     {
       action: 'EndInfusion', title: 'Kết thúc truyền dịch',
       service: 'IInfusionApp', method: 'EndInfusion',
-      fields: [{ name: 'tags', label: 'Mã chai truyền (tags — List<long> JSON)', type: 'json', required: true, placeholder: '[1,2]' }],
+      fields: [{ name: 'tags', label: 'Mã chai truyền (danh sách mã dạng JSON)', type: 'json', required: true, placeholder: '[1,2]' }],
       note: 'Gốc; = thời điểm gửi.', irreversible: true,
     },
     {
@@ -179,7 +179,7 @@ export const CIS_WRITE_ACTIONS: Record<string, CisWriteAction[]> = {
       action: 'SubmitExec', title: 'Thực hiện truyền dịch',
       service: 'IMzsyzxxxRepo', method: 'Exec',
       fields: [
-        { name: 'syIds', label: 'Mã thực hiện (syIds — List<long> JSON)', type: 'json', required: true, placeholder: '[1,2]' },
+        { name: 'syIds', label: 'Mã thực hiện (danh sách mã dạng JSON)', type: 'json', required: true, placeholder: '[1,2]' },
         { name: 'seatNum', required: true, label: 'Số ghế' },
         { name: 'zt', required: true, label: 'Hiệu lực', options: [{ value: '', label: '— Chọn hiệu lực —' }, { value: '1', label: '1 — Hiệu lực' }, { value: '0', label: '0 — Không hiệu lực' }] },
         { name: 'dispenser', required: true, label: 'Người phát thuốc' },
@@ -193,7 +193,7 @@ export const CIS_WRITE_ACTIONS: Record<string, CisWriteAction[]> = {
     {
       action: 'CancelExec', title: 'Hồi thực hiện truyền dịch',
       service: 'IMzsyzxxxRepo', method: 'CanCelExec',
-      fields: [{ name: 'syIds', label: 'Mã thực hiện (syIds — List<string> JSON)', type: 'json', required: true, placeholder: '["1","2"]' }],
+      fields: [{ name: 'syIds', label: 'Mã thực hiện (danh sách mã dạng JSON)', type: 'json', required: true, placeholder: '["1","2"]' }],
       note: 'Gốc; tổ chức từ phiên đăng nhập.',
     },
   ],
