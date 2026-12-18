@@ -82,8 +82,8 @@ test.describe('Sett — shell + trạng thái chặn (đã login)', () => {
       { href: '/nguoi-dung', heading: /Người dùng/, kind: 'BLOCKED-NO-API' },
       { href: '/vai-tro', heading: /Vai trò \/ Phân quyền/, kind: 'BLOCKED-NO-API' },
       { href: '/bao-mat', heading: /Bảo mật hệ thống/, kind: 'BLOCKED-NO-API' },
-      { href: '/vi-du', heading: /Trang ví dụ \(vendor\)/, kind: 'HARD-BAN' },
-      { href: '/bieu-do', heading: /Biểu đồ mẫu \(vendor\)/, kind: 'HARD-BAN' },
+      { href: '/vi-du', heading: /Ví dụ/, kind: 'HARD-BAN' },
+      { href: '/bieu-do', heading: /Biểu đồ lượt khám thật/, kind: 'HARD-BAN' },
     ];
     for (const s of shells) {
       await page.goto(s.href);
