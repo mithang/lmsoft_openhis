@@ -9,7 +9,7 @@
  * Chỉ nhân viên đăng nhập mới tới được nhóm tab (gate `app/index.tsx` chuyển
  * chưa đăng nhập sang /(auth)/login) — như requireOperator của #32 trên web,
  * nên tab này không cần useAuth riêng.
- * GIỚI HẠN THẬT: hiện chỉ có 2 tin mẫu nên tab hiện đúng 2 tin — không bịa
+ * GIỚI HẠN THẬT: hiện chỉ có 2 tin mẫu nên mục này hiện đúng 2 tin — không bịa
  * tin thứ ba; không có CMS/quản trị tin (tin mới = sửa file + deploy lại);
  * không gửi email/SMS/push khi có tin mới (không hạ tầng gửi tin).
  * `guideHref: '/huong-dan'` là route WEB, không tồn tại trên mobile — tab chỉ
@@ -108,7 +108,7 @@ function NoticeDetail({ notice, onClose }: { notice: HospitalNotice; onClose: ()
       </Text>
       {notice.guideLabel ? (
         <Text fontSize="$sm" color={tokens.colors.text.secondary} marginTop="$2" testID={`notice-guide-${notice.id}`}>
-          Xem thêm (chỉ tên mục, không phải link — trang hướng dẫn là route web, chưa có trên app):{' '}
+          Xem thêm (chỉ tên mục, không phải liên kết — trang hướng dẫn ở cổng web, chưa có trên ứng dụng):{' '}
           {notice.guideLabel}
         </Text>
       ) : null}
@@ -165,7 +165,7 @@ export default function HospitalNoticesScreen() {
           {SAMPLE_BADGE}
         </Text>
         <Text fontSize="$sm" color={tokens.colors.text.secondary}>
-          Mọi tin trên tab này đều là nội dung mẫu — chưa phải thông báo chính thức của bệnh viện.
+          Mọi tin trên mục này đều là nội dung mẫu — chưa phải thông báo chính thức của bệnh viện.
         </Text>
       </Box>
 
@@ -231,7 +231,7 @@ export default function HospitalNoticesScreen() {
         Thông tin liên hệ — chờ bệnh viện cung cấp
       </Text>
       <Text color={tokens.colors.text.secondary} marginBottom="$2">
-        Giờ làm việc, số điện thoại, địa chỉ và người liên hệ của bệnh viện chưa có trên tab này —
+        Giờ làm việc, số điện thoại, địa chỉ và người liên hệ của bệnh viện chưa có trên mục này —
         bệnh viện cung cấp sau, không tự bịa. Khi có thông báo chính thức, các mục dưới đây sẽ được
         điền bằng thông tin thật đã duyệt.
       </Text>
@@ -270,13 +270,13 @@ export default function HospitalNoticesScreen() {
       </Box>
       <Text fontSize="$sm" color={tokens.colors.text.secondary} marginTop="$2">
         Cập nhật ngày {NOTICES_UPDATED} — phiên bản {NOTICES_VERSION}. Nội dung do bệnh viện cung
-        cấp; đăng tin mới là sửa file nội dung trong repo rồi deploy lại (không có CMS, không gửi
-        email/SMS/push khi có tin mới).
+        cấp; đăng tin mới là sửa tập tin nội dung rồi triển khai lại (chưa có hệ thống quản trị tin,
+        không gửi email/SMS/thông báo đẩy khi có tin mới).
       </Text>
       <Text color={tokens.colors.text.secondary} marginTop="$4">
-        Giới hạn thật: hiện chỉ có {HOSPITAL_NOTICES.length} tin mẫu nên tab hiện đúng{' '}
+        Giới hạn thật: hiện chỉ có {HOSPITAL_NOTICES.length} tin mẫu nên mục này hiện đúng{' '}
         {HOSPITAL_NOTICES.length} tin — không bịa tin thứ ba. Nội dung tĩnh có thể lỗi thời nếu
-        bệnh viện đổi thông báo mà chưa cập nhật tab này.
+        bệnh viện đổi thông báo mà chưa cập nhật mục này.
       </Text>
     </ScrollView>
   );
