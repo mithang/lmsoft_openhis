@@ -26,7 +26,7 @@ export default async function AboutPage() {
           <li>Kê đơn thuốc (kiểm tra dị ứng/liều), đơn thuốc điện tử.</li>
           <li>Truyền dịch / tiêm, thực hiện và duyệt y lệnh nội trú.</li>
           <li>Nhập viện, xếp giường, sinh hiệu, chuẩn bị và trả thuốc nội trú.</li>
-          <li>Viện phí và ra viện (qua Sett.API — cần token Sett.API).</li>
+          <li>Viện phí và ra viện (qua Sett.API — cần mã truy cập Sett.API).</li>
         </ol>
         <p className="mt-3 text-sm text-slate-600">
           Dữ liệu nghiệp vụ đã nối thật qua API gốc bọc logic gốc; mục còn chặn (mẫu in, tích hợp ngoài, chờ quyết) ghi rõ ở từng trang.

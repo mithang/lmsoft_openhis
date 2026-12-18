@@ -97,7 +97,7 @@ export async function buildLoginStatusOpr(userId: string) {
 export async function getOrgListForOperator(operator: OperatorModel) {
   const token = await getUserToken(operator);
   const organizeId = operator.topOrganizeId ?? operator.organizeId ?? '';
-  if (!organizeId) throw new Error('Phiên đăng nhập thiếu Id tổ chức');
+  if (!organizeId) throw new Error('Phiên đăng nhập thiếu mã tổ chức');
   return baseApi().post(
     '/api/organize/OrgList',
     { AppId: baseApiAppId(), OrganizeId: organizeId, Timestamp: formatDotNetTimestamp(), Data: '' },
@@ -109,9 +109,9 @@ export async function getOrgListForOperator(operator: OperatorModel) {
 export async function buildLoginStatusOprForOperator(operator: OperatorModel) {
   const token = await getUserToken(operator);
   const userId = operator.userId ?? '';
-  if (!userId) throw new Error('Phiên đăng nhập thiếu Id người dùng');
+  if (!userId) throw new Error('Phiên đăng nhập thiếu mã người dùng');
   const organizeId = operator.topOrganizeId ?? operator.organizeId ?? '';
-  if (!organizeId) throw new Error('Phiên đăng nhập thiếu Id tổ chức');
+  if (!organizeId) throw new Error('Phiên đăng nhập thiếu mã tổ chức');
   return baseApi().post(
     '/api/login/BuildLoginStatusOpr',
     { AppId: baseApiAppId(), OrganizeId: organizeId, Timestamp: formatDotNetTimestamp(), Data: userId },

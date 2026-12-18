@@ -20,7 +20,7 @@ export async function POST(req: NextRequest) {
   try {
     body = (await req.json()) as typeof body;
   } catch {
-    return NextResponse.json({ ok: false, error: 'Body không phải JSON' }, { status: 400 });
+    return NextResponse.json({ ok: false, error: 'Dữ liệu gửi lên không đúng định dạng' }, { status: 400 });
   }
   const params = body.params ?? {};
   try {

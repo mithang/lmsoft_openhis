@@ -224,7 +224,7 @@ export function RecordSummary() {
         <p className="text-sm font-semibold text-amber-900">{RECORD_SUMMARY_LIMIT}</p>
         <p className="mt-1 text-sm text-amber-800">
           Bản in này không phải bản sao hồ sơ chính thức có đóng dấu. Cần bản sao chính thức, liên hệ quầy hồ sơ
-          (Release of Information).
+         .
         </p>
       </div>
 
@@ -233,7 +233,7 @@ export function RecordSummary() {
           <BlockedPanel
             kind="BLOCKED-NO-API"
             title="Chưa tải được dữ liệu"
-            endpoint="Sett.API — máy chủ đọc /api/sett/reg-record + /api/sett/registration + /api/sett/in-hos-patients + /api/sett/in-hos-bill-unpaid + /api/sett/lis-report?ywlx=2"
+            endpoint="Sett.API — hồ sơ đăng ký, nội trú, viện phí và xét nghiệm thật từ hệ thống gốc"
             unlock="Kiểm tra Sett.API đang chạy; nhập đúng mã kh/mzh/zyh."
           >
             <p className="mt-2 text-sm text-slate-600">{error}</p>

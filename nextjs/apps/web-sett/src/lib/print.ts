@@ -18,7 +18,7 @@
 /** Disclaimer bắt buộc: hiện trên giao diện mỗi trang có nút in + trên bản in (footer). */
 export const PRINT_DISCLAIMER =
   'Bản in sao dữ liệu tra cứu — KHÔNG phải bản sao hồ sơ chính thức có đóng dấu. ' +
-  'Cần bản sao chính thức, liên hệ quầy hồ sơ (Release of Information).';
+  'Cần bản sao chính thức, liên hệ quầy hồ sơ.';
 
 /** Giới hạn lâm sàng: hiện trên bản in (footer) + trang có khối lâm sàng rỗng. */
 export const PRINT_CLINICAL_LIMIT = 'Không in được nội dung lâm sàng (không có điểm cuối API lâm sàng).';

@@ -70,14 +70,14 @@ function envelope<T>(data: T, appId = baseApiAppId(), organizeId?: string) {
 /** OrganizeId ở mức request — bắt buộc cho các endpoint JWT-gated (mẫu dot-54). */
 function requestOrganizeId(operator: OperatorModel): string {
   const organizeId = operator.topOrganizeId ?? operator.organizeId ?? '';
-  if (!organizeId) throw new Error('Phiên đăng nhập thiếu Id tổ chức');
+  if (!organizeId) throw new Error('Phiên đăng nhập thiếu mã tổ chức');
   return organizeId;
 }
 
 /** UserId GUID bắt buộc — BẪY dot-63: endpoint tra theo Sys_User.Id, KHÔNG phải Account "000000". */
 function requestUserId(operator: OperatorModel): string {
   const userId = operator.userId ?? '';
-  if (!userId) throw new Error('Phiên đăng nhập thiếu Id người dùng');
+  if (!userId) throw new Error('Phiên đăng nhập thiếu mã người dùng');
   return userId;
 }
 

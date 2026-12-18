@@ -63,7 +63,7 @@ export function buildPatientBanner(
 /** Ghi chú giới hạn dữ liệu thật hiển thị dưới các tab (1 nguồn duy nhất cho component + test). */
 export const PATIENT_360_LIMITS: string[] = [
   'Trang chỉ đọc — không có nút sửa / kê đơn / xuất viện (chờ quyết).',
-  'Không có báo cáo xét nghiệm theo bệnh nhân: PatientLisReport trả 40004 (Lis_Report_MZ/ZY 0 dòng mẫu) — mục Xét nghiệm chỉ dẫn sang trang tra cứu LIS/PACS đã có.',
+  'Chưa có báo cáo xét nghiệm theo bệnh nhân trong dữ liệu mẫu — mục Xét nghiệm chỉ dẫn sang trang tra cứu xét nghiệm/chẩn đoán hình ảnh đã có.',
   'Không có đơn thuốc: dừng do lỗi nhà cung cấp gốc.',
   'Không có báo cáo PACS theo bệnh nhân: PACSPatientReportV2 là bản tạm trả danh sách rỗng.',
   'Nhóm DRG chỉ có mã (vd 0000), không có tên nhóm — hiện mã trung thực, trạng thái bộ xử lý giữ nguyên văn.',

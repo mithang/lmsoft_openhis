@@ -170,9 +170,9 @@ describe('dot-108 — banner + tab hồ sơ 360°', () => {
     expect(PATIENT_360_TABS.map((t) => t.id)).toEqual(['treatment', 'inpatient', 'advice', 'drg', 'lab']);
   });
 
-  it('giới hạn thật ghi đủ: LIS 40004, đơn thuốc #88, PACS bản tạm, DRG chỉ mã, không tuổi/cân nặng/dị ứng', () => {
+  it('giới hạn thật ghi đủ: LIS chưa có báo cáo, đơn thuốc #88, PACS bản tạm, DRG chỉ mã, không tuổi/cân nặng/dị ứng', () => {
     const joined = PATIENT_360_LIMITS.join('\n');
-    expect(joined).toContain('40004');
+    expect(joined).toContain('Chưa có báo cáo xét nghiệm');
     expect(joined).toContain('Trang chỉ đọc');
     expect(joined).toContain('bản tạm');
     expect(joined).toContain('chỉ có mã');

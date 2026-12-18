@@ -172,7 +172,7 @@ export function DrugUsageDictionary() {
             value={copiedCode}
             className="mt-1 w-full max-w-xs rounded-md border border-slate-300 bg-white px-3 py-2 text-sm"
           />
-          <p className="mt-1 text-xs text-slate-600">Chỉ chép mã (copy client-side), không ghi vào cơ sở dữ liệu.</p>
+          <p className="mt-1 text-xs text-slate-600">Chỉ chép mã trên trình duyệt, không ghi vào cơ sở dữ liệu.</p>
         </div>
       )}
 

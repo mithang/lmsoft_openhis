@@ -21,7 +21,7 @@ export async function POST(req: NextRequest) {
   try {
     body = (await req.json()) as { action?: unknown; params?: unknown };
   } catch {
-    return NextResponse.json({ ok: false, error: 'Body JSON không hợp lệ' }, { status: 400 });
+    return NextResponse.json({ ok: false, error: 'Dữ liệu gửi lên không hợp lệ' }, { status: 400 });
   }
   const action = typeof body.action === 'string' ? body.action : '';
   if (!(SETT_PARITY_ACTIONS as readonly string[]).includes(action)) {

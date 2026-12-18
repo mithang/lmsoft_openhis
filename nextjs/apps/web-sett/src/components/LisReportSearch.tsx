@@ -187,7 +187,7 @@ export function LisReportSearch({ initialMzh = '' }: { initialMzh?: string }) {
     <div className="mt-4">
       <form onSubmit={onSubmit} className="flex flex-col gap-4 rounded-md border border-slate-200 bg-white p-4" role="search">
         <p className="text-sm text-slate-600">
-          Đúng field gốc của PatientLisReport: ywlx “1” ngoại trú cần số khám bệnh hoặc số thẻ; ywlx “2” nội
+          Đúng quy tắc gốc: loại “1” ngoại trú cần số khám bệnh hoặc số thẻ; loại “2” nội
           trú cần số nhập viện hoặc số thẻ. Nhập thẳng số phiếu xét nghiệm để tra chi tiết luôn.
         </p>
         <div className="grid gap-4 md:grid-cols-2">

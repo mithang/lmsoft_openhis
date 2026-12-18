@@ -174,7 +174,7 @@ export function MenuSyncClient({
           emptyTitle={showSync ? 'Không có menu nào đã đồng bộ' : 'Không có menu'}
           emptyDescription={
             showSync
-              ? 'Với ứng dụng này chưa có menu nào đồng bộ sang lưới theo vai trò (IsSync=false toàn bộ) — bỏ lọc để xem đủ.'
+              ? 'Với ứng dụng này chưa có menu nào đồng bộ sang lưới theo vai trò — bỏ lọc để xem đủ.'
               : 'Ứng dụng này không có menu nào.'
           }
         />

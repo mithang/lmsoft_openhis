@@ -75,7 +75,7 @@ export async function callSsoAdmin<T = unknown>(
       : await buildLoginStatusOpr(operator).catch(() => operator);
   const token = await getUserToken(full);
   const organizeId = full.topOrganizeId ?? full.organizeId ?? '';
-  if (!organizeId) throw new Error('Phiên đăng nhập thiếu Id tổ chức');
+  if (!organizeId) throw new Error('Phiên đăng nhập thiếu mã tổ chức');
   const data = { ...params, ...ssoAdminIdentity(full) };
   return baseApi().post(
     `/api/ssoadmin/${action}`,
