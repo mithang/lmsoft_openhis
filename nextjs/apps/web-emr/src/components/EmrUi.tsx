@@ -286,6 +286,13 @@ export function EntityForm({
         e.preventDefault();
         const missing = requiredKeys.find((k) => !(edits[k] ?? '').trim());
         if (missing) { setError(`Vui lòng nhập ${fieldLabel(missing)}`); return; }
+        // dot-409: trường gốc là số mà nhập chữ/1e999 thì applyEntityEdits gửi
+        // nguyên chuỗi hoặc Infinity (JSON thành null) tới POST ghi. Chặn tiếng
+        // Việt trước onSubmit; âm/rỗng giữ nguyên chính sách cũ của EMR.
+        const badNum = keys.find(
+          (k) => typeof initial[k] === 'number' && (edits[k] ?? '').trim() !== '' && !Number.isFinite(Number(edits[k])),
+        );
+        if (badNum) { setError(`Trường ${fieldLabel(badNum)} phải là số hợp lệ`); return; }
         setError('');
         onSubmit(applyEntityEdits(initial, edits));
       }}
