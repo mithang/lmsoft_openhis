@@ -30,6 +30,9 @@ body {
   label:has(select),
   label:has(textarea),
   label[for],
+  /* dot-408: thanh người dùng mobile (lg:hidden trong Shell) không in —
+     khổ in hẹp hơn breakpoint lg nên trước đây vẫn lộ "Đã đăng nhập: …" */
+  .lg\:hidden,
   .no-print {
     display: none !important;
   }
@@ -64,6 +67,15 @@ body {
   main {
     max-width: none;
     padding: 0;
+  }
+  /* dot-408: chế độ tối (a11y-dark) chữ sáng !important — in phải đen/trắng,
+     nếu không bản in chữ gần trắng trên giấy trắng, không đọc được. */
+  html.a11y-dark body,
+  html.a11y-dark main,
+  html.a11y-dark main * {
+    background-color: #fff !important;
+    color: #000 !important;
+    border-color: #cbd5e1 !important;
   }
   /* Bảng trong khung cuộn ngang: hiện đủ cột trên bản in, không cắt. */
   .overflow-x-auto {

@@ -23,6 +23,9 @@ body {
   label:has(select),
   label:has(textarea),
   label[for],
+  /* dot-408: thanh người dùng mobile (lg:hidden trong Shell) không in —
+     khổ in hẹp hơn breakpoint lg nên trước đây vẫn lộ "Đã đăng nhập: …" */
+  .lg\:hidden,
   .no-print {
     display: none !important;
   }
