@@ -158,7 +158,7 @@ export function NoticeCenter() {
                       <td className="px-3 py-2 text-slate-600">{cellText(n.Content)}</td>
                       <td className="px-3 py-2 text-slate-600">{cellText(n.GroupName)}</td>
                       <td className="px-3 py-2 text-slate-600">{cellText(n.SendFromName ?? n.SendFrom)}</td>
-                      <td className="px-3 py-2 text-slate-600">{cellText(n.CreateTime)}</td>
+                      <td className="px-3 py-2 text-slate-600">{cellText(n.CreateTime, 'CreateTime')}</td>
                     </tr>
                   ))}
                 </tbody>

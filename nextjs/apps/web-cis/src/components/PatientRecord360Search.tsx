@@ -21,17 +21,16 @@ import {
 } from '@/lib/patient-360';
 import { adviceTime } from '@/components/DoctorAdviceSearch';
 
-function cell(v: unknown): string {
-  if (v === null || v === undefined || v === '') return '—';
-  return String(v);
+function cell(v: unknown, key?: string): string {
+  return formatCellValue(v, key);
 }
 
-function field(label: string, value: unknown, testId?: string) {
+function field(label: string, value: unknown, testId?: string, key?: string) {
   return (
     <div className="min-w-0">
       <dt className="text-xs font-medium uppercase tracking-wide text-slate-500">{label}</dt>
       <dd className="mt-1 break-words text-sm text-slate-900" data-testid={testId}>
-        {cell(value)}
+        {cell(value, key)}
       </dd>
     </div>
   );
@@ -286,7 +285,7 @@ export function PatientRecord360Search({
           </h2>
           <dl className="mt-2 grid grid-cols-1 gap-4 sm:grid-cols-3">
             {field('Khoa', banner.dept)}
-            {field(banner.source === 'treatment' ? 'Ngày khám' : 'Ngày nhập viện', banner.date)}
+            {field(banner.source === 'treatment' ? 'Ngày khám' : 'Ngày nhập viện', banner.date, undefined, 'date')}
             {field('Tuổi / cân nặng / dị ứng', 'Chưa có dữ liệu')}
           </dl>
           <p className="mt-2 text-xs text-slate-600">

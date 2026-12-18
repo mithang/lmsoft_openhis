@@ -1,5 +1,5 @@
 'use client';
-import { friendlyErrorMessage } from '@his-next/i18n';
+import { formatCellValue, friendlyErrorMessage } from '@his-next/i18n';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
@@ -22,9 +22,8 @@ export interface MedicineRow {
   [key: string]: unknown;
 }
 
-function cell(v: unknown): string {
-  if (v === null || v === undefined || v === '') return '—';
-  return String(v);
+function cell(v: unknown, key?: string): string {
+  return formatCellValue(v, key);
 }
 
 function dose(row: MedicineRow): string {
@@ -287,7 +286,7 @@ export function MedicineSearch() {
                       <td className="break-words px-4 py-3 text-slate-700">{cell(row.ypgg)}</td>
                       <td className="whitespace-nowrap px-4 py-3 text-slate-700">{dose(row)}</td>
                       <td className="whitespace-nowrap px-4 py-3 text-slate-700">{cell(row.zxdw)}</td>
-                      <td className="whitespace-nowrap px-4 py-3 text-slate-700">{cell(row.lsj)}</td>
+                      <td className="whitespace-nowrap px-4 py-3 text-slate-700">{cell(row.lsj, 'lsj')}</td>
                       <td className="whitespace-nowrap px-4 py-3 text-slate-700">{cell(row.jx)}</td>
                       <td className="break-words px-4 py-3 text-slate-700">{cell(row.ycmc)}</td>
                       <td className="whitespace-nowrap px-4 py-3 text-right">

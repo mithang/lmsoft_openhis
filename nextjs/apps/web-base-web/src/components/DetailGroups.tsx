@@ -4,13 +4,15 @@
  * field null/rỗng hiện "—", không bịa giá trị.
  */
 
+import { formatCellValue } from '@his-next/i18n';
+
 export interface DetailGroup {
   title: string;
   rows: { label: string; value: string }[];
 }
 
-export function fmtDetail(v: unknown): string {
-  return v === null || v === undefined || v === '' ? '—' : String(v);
+export function fmtDetail(v: unknown, key?: string): string {
+  return formatCellValue(v, key);
 }
 
 export function DetailGroups({ groups }: { groups: DetailGroup[] }) {

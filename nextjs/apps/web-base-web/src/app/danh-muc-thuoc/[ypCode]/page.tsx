@@ -70,12 +70,12 @@ export default async function MedicineDetailPage({ params }: { params: Promise<{
           {
             title: 'Trạng thái / giá',
             rows: [
-              { label: 'Trạng thái', value: fmtDetail(row.zt) },
+              { label: 'Trạng thái', value: fmtDetail(row.zt, 'zt') },
               { label: 'Cờ bán lẻ', value: fmtDetail(row.lsbz) },
               { label: 'Cờ BHYT', value: fmtDetail(row.ybbz) },
               { label: 'Mã BHYT', value: fmtDetail(row.ybdm) },
-              { label: 'Giá bán lẻ', value: fmtDetail(row.lsj) },
-              { label: 'Giá sỉ', value: fmtDetail(row.pfj) },
+              { label: 'Giá bán lẻ', value: fmtDetail(row.lsj, 'lsj') },
+              { label: 'Giá sỉ', value: fmtDetail(row.pfj, 'pfj') },
               { label: 'Tỷ lệ tự trả', value: fmtDetail(row.zfbl) },
               { label: 'Tính chất tự trả', value: fmtDetail(row.zfxz) },
             ],

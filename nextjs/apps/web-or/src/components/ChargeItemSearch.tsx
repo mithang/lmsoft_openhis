@@ -3,10 +3,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppButton } from '@his-next/ui-web';
 import type { ChargeItemRow } from '@/lib/charge-items';
+import { formatCellValue } from '@his-next/i18n';
 
-function cell(v: unknown): string {
-  if (v === null || v === undefined || v === '') return '—';
-  return String(v);
+function cell(v: unknown, key?: string): string {
+  return formatCellValue(v, key);
 }
 
 /**
@@ -147,9 +147,9 @@ export function ChargeItemSearch() {
                         {row.categoryName ? ` — ${row.categoryName}` : ''}
                       </td>
                       <td className="whitespace-nowrap px-4 py-3 text-slate-700">{cell(row.unit)}</td>
-                      <td className="whitespace-nowrap px-4 py-3 text-slate-700">{cell(row.price)}</td>
+                      <td className="whitespace-nowrap px-4 py-3 text-slate-700">{cell(row.price, 'price')}</td>
                       <td className="whitespace-nowrap px-4 py-3 text-slate-700">
-                        zfxz={cell(row.selfPayKind)} · zfbl={cell(row.selfPayRatio)}
+                        Tính chất tự trả {cell(row.selfPayKind)} · Tỷ lệ tự trả {cell(row.selfPayRatio)}
                       </td>
                       <td className="whitespace-nowrap px-4 py-3 text-slate-700">{row.scopeLabel}</td>
                     </tr>
