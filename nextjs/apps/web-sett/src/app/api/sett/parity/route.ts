@@ -40,7 +40,7 @@ export async function POST(req: NextRequest) {
     );
     if (result.code !== 10000) {
       return NextResponse.json(
-        { ok: false, error: result.msg || `Sett.API trả code ${result.code}`, code: result.code },
+        { ok: false, error: result.msg || `Sett.API trả mã ${result.code}`, code: result.code },
         { status: 502 },
       );
     }

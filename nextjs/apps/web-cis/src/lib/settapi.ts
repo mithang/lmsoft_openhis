@@ -62,7 +62,7 @@ async function postSett<T>(path: string, body: unknown, dataSchema: z.ZodType<T>
   const json = (await res.json()) as unknown;
   const env = SettResponseSchema.parse(json);
   if (env.code !== SettApiCode.OK) {
-    throw new SettApiError(env.code, env.msg || `Sett.API trả code ${env.code}`);
+    throw new SettApiError(env.code, env.msg || `Sett.API trả mã ${env.code}`);
   }
   return dataSchema.parse(env.data);
 }
