@@ -18,6 +18,11 @@ body {
   input,
   select,
   textarea,
+  /* dot-379: nhãn của ô lọc/nhập cũng ẩn khi in (ô đã ẩn từ dot-350) */
+  label:has(input),
+  label:has(select),
+  label:has(textarea),
+  label[for],
   .no-print {
     display: none !important;
   }
