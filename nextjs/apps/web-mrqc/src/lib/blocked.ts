@@ -126,7 +126,7 @@ export const COMPLETED_INTEGRATIONS: CompletedIntegration[] = [
     id: 'qc-patients',
     name: 'Danh sách hồ sơ chờ kiểm soát chất lượng',
     endpoint: 'API gốc',
-    note: 'Đã xong — danh sách hồ sơ thật qua dịch vụ quản trị, ứng dụng mã truy cập Next.js.',
+    note: 'Đã xong — danh sách hồ sơ thật qua dịch vụ quản trị, ứng dụng mã truy cập cổng web.',
   },
   {
     id: 'qc-score',
