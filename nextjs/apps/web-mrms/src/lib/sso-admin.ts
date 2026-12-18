@@ -46,7 +46,7 @@ export async function callSsoAdmin<T = unknown>(
   params: SsoAdminGridQuery = {},
 ): Promise<T> {
   const identity = ssoAdminIdentity(operator);
-  if (!identity.topOrganizeId) throw new Error('Phiên đăng nhập thiếu Id tổ chức cấp cao nhất');
+  if (!identity.topOrganizeId) throw new Error('Phiên đăng nhập thiếu mã tổ chức cấp cao nhất');
   const token = await getUserToken(operator);
   const data = {
     keyword: params.keyword ?? '',

@@ -27,7 +27,7 @@ export default async function TraCuuXetNghiemPage({
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Tra cứu báo cáo xét nghiệm</h1>
       <p className="mt-1 text-sm text-slate-600">
-        Tra cứu báo cáo xét nghiệm thật từ Sett.API (PatientAnon/PatientLisReport + PatientLisReportDetail). Mẫu chưa
+        Tra cứu báo cáo xét nghiệm thật từ Sett.API. Mẫu chưa
         có báo cáo xét nghiệm nào — không có báo cáo khớp là kết quả đúng.
       </p>
       <LisReportSearch initialMzh={initialMzh} />

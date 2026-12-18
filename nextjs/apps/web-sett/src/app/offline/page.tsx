@@ -62,7 +62,7 @@ export default function OfflinePage() {
           Tra cứu bệnh nhân, xét nghiệm, sao kê viện phí, tóm tắt đợt nằm viện — dữ liệu cá nhân nên
           không lưu ngoại tuyến trên máy dùng chung (đăng xuất không xóa bộ nhớ đệm trình duyệt).
         </li>
-        <li>Mọi thao tác ghi (đăng ký, hủy, thanh toán) đều bị chặn khi mất mạng — không có đồng bộ offline.</li>
+        <li>Mọi thao tác ghi (đăng ký, hủy, thanh toán) đều bị chặn khi mất mạng — không đồng bộ khi mất mạng.</li>
       </ul>
 
       <div className="mt-6 flex flex-wrap gap-2">

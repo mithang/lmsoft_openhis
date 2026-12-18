@@ -20,7 +20,7 @@ export async function GET(req: NextRequest) {
       ok: false,
       kind: 'BLOCKED-NO-API',
       error: 'Chưa có đường API — chờ thêm API hoặc giữ ở hệ thống gốc',
-      detail: 'Đọc kho dữ liệu trực tiếp của hệ thống Base Web gốc (từ điển + top org), chưa có API cho cổng mới.',
+      detail: 'Đọc kho dữ liệu trực tiếp của hệ thống Base Web gốc (từ điển + tổ chức cấp cao nhất), chưa có API cho cổng mới.',
       unlock: 'Cần thêm API (BaseAPI hoặc API riêng) cho dữ liệu dùng chung phía trình duyệt, hoặc giữ các trang dùng nó ở hệ thống gốc.',
     },
     { status: 503 },

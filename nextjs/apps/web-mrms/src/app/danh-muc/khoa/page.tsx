@@ -11,7 +11,7 @@ export default async function Page() {
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Danh mục khoa lưu trữ bệnh án</h1>
       <p className="mt-1 text-sm text-slate-600">Đối chiếu khoa HIS ↔ khoa lưu trữ thật; thêm quan hệ khoa và khoa lưu trữ.</p>
-      <ParityGrid endpoint="/api/MrDept/GetPagintionList" columns={[{"key": "baksName", "label": "Khoa lưu trữ"}, {"key": "hisdeptname", "label": "Khoa HIS"}, {"key": "hisdept", "label": "Mã khoa HIS"}, {"key": "baksId", "label": "Id khoa lưu trữ"}]} filters={[{"name": "keyword", "label": "Từ khóa"}]} note="" />
+      <ParityGrid endpoint="/api/MrDept/GetPagintionList" columns={[{"key": "baksName", "label": "Khoa lưu trữ"}, {"key": "hisdeptname", "label": "Khoa HIS"}, {"key": "hisdept", "label": "Mã khoa HIS"}, {"key": "baksId", "label": "Mã khoa lưu trữ"}]} filters={[{"name": "keyword", "label": "Từ khóa"}]} note="" />
       <ParityGrid endpoint="/api/MrDept/GetPagintionDicDeptList" columns={[{"key": "ksbm", "label": "Mã khoa lưu trữ"}, {"key": "ksmc", "label": "Tên khoa lưu trữ"}, {"key": "ksjb", "label": "Cấp"}, {"key": "Id", "label": "Id"}]} filters={[{"name": "keyword", "label": "Từ khóa"}]} note="" />
       <ParityWriteForm title="Thêm quan hệ khoa HIS ↔ lưu trữ" endpoint="/api/MrDept/SubmitForm"
         submitLabel="Thêm quan hệ khoa"

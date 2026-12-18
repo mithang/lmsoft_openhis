@@ -152,7 +152,7 @@ const AppWriteResultSchema = z
 
 export async function addApplication(app: AppWriteInput, operator: OperatorModel) {
   if (!app.appId.trim() || !app.appName.trim()) {
-    throw new Error('Id ứng dụng và tên ứng dụng không được để trống');
+    throw new Error('Mã ứng dụng và tên ứng dụng không được để trống');
   }
   const organizeId = operator.topOrganizeId ?? DEMO_ORGANIZE_ID;
   const token = await getAppToken();

@@ -10,10 +10,10 @@ export default async function Page() {
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Lịch sử bệnh nhân</h1>
-      <p className="mt-1 text-sm text-slate-600">Lịch sử nội trú thật; chẩn đoán/phẫu thuật theo Id hồ sơ.</p>
+      <p className="mt-1 text-sm text-slate-600">Lịch sử nội trú thật; chẩn đoán/phẫu thuật theo mã hồ sơ.</p>
       <ParityGrid endpoint="/api/PatientHistory/GetPagintionHospitalList" columns={[{"key": "BAH", "label": "Số lưu trữ"}, {"key": "ZYH", "label": "Số nhập viện"}, {"key": "XM", "label": "Họ tên"}, {"key": "CYKB", "label": "Khoa ra"}, {"key": "MZZD", "label": "Chẩn đoán"}, {"key": "Id", "label": "Id"}]} filters={[{"name": "jkkh", "label": "Số thẻ sức khỏe"}, {"name": "keyword", "label": "Từ khóa"}]} note="" />
-      <ParityGrid endpoint="/api/PatientHistory/GetPagintionZdList" columns={[]} filters={[{"name": "id", "label": "Id hồ sơ"}]} note="" />
-      <ParityGrid endpoint="/api/PatientHistory/GetPagintionSSList" columns={[]} filters={[{"name": "id", "label": "Id hồ sơ"}]} note="" />
+      <ParityGrid endpoint="/api/PatientHistory/GetPagintionZdList" columns={[]} filters={[{"name": "id", "label": "Mã hồ sơ"}]} note="" />
+      <ParityGrid endpoint="/api/PatientHistory/GetPagintionSSList" columns={[]} filters={[{"name": "id", "label": "Mã hồ sơ"}]} note="" />
     </Shell>
   );
 }

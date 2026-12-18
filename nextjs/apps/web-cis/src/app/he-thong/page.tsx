@@ -13,7 +13,7 @@ export default async function HeThongPage() {
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Quản trị hệ thống</h1>
-      <p className="mt-1 text-sm text-slate-600">Người dùng và vai trò của CIS. CIS không có form đổi mật khẩu (= 0 kết quả trong cây CIS) — không chuyển đổi form đổi mật khẩu.</p>
+      <p className="mt-1 text-sm text-slate-600">Người dùng và vai trò của CIS. CIS không có biểu mẫu đổi mật khẩu — không chuyển đổi biểu mẫu đổi mật khẩu.</p>
       <CisWorkspace slug="he-thong" />
     </Shell>
   );

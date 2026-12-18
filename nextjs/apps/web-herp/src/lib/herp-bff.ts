@@ -93,13 +93,13 @@ export async function herpBffPost(req: NextRequest): Promise<NextResponse> {
     if (!herpContextFromSession(req)) {
       return NextResponse.json({ ok: false, error: 'Phiên đăng nhập không hợp lệ' }, { status: 401 });
     }
-    return NextResponse.json({ ok: false, error: 'Tham số không hợp lệ (body không phải JSON)' }, { status: 400 });
+    return NextResponse.json({ ok: false, error: 'Tham số không hợp lệ (dữ liệu gửi lên không đúng định dạng)' }, { status: 400 });
   }
   if (!body || typeof body !== 'object' || Array.isArray(body)) {
     if (!herpContextFromSession(req)) {
       return NextResponse.json({ ok: false, error: 'Phiên đăng nhập không hợp lệ' }, { status: 401 });
     }
-    return NextResponse.json({ ok: false, error: 'Tham số không hợp lệ (body phải là object)' }, { status: 400 });
+    return NextResponse.json({ ok: false, error: 'Tham số không hợp lệ (dữ liệu gửi lên phải là đối tượng)' }, { status: 400 });
   }
   const { action, ...rest } = body as Record<string, unknown>;
   return dispatch(req, HERP_WRITE_ACTIONS, typeof action === 'string' ? action : '', rest);

@@ -13,7 +13,7 @@ export default async function AboutPage() {
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Giới thiệu nền tảng Newtouch</h1>
-      <p className="mt-1 text-sm text-slate-600">Trang tĩnh — nội dung giữ nguyên từ Home/About của bản gốc (không có dữ liệu máy chủ).</p>
+      <p className="mt-1 text-sm text-slate-600">Trang tĩnh — nội dung giữ nguyên từ trang giới thiệu của bản gốc (không có dữ liệu máy chủ).</p>
       <div className="mt-4 flex flex-col gap-4 rounded-md border border-slate-200 bg-white p-4 text-sm text-slate-800">
         <p>
           Khi sử dụng, vui lòng giữ lại nguồn gốc, không dùng cho các nền tảng web vi phạm pháp luật như lừa đảo và các trang

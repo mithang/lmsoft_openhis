@@ -183,7 +183,7 @@ export function InHosSummary() {
           <BlockedPanel
             kind="BLOCKED-NO-API"
             title="Chưa tải được dữ liệu"
-            endpoint="Sett.API — 3 máy chủ đọc /api/sett/in-hos-patients + /api/sett/in-hos-bill-unpaid + /api/sett/lis-report?ywlx=2"
+            endpoint="Sett.API — dữ liệu nội trú, viện phí chưa thanh toán và xét nghiệm thật từ hệ thống gốc"
             unlock="Kiểm tra Sett.API đang chạy; nhập đúng mã zyh/kh."
           >
             <p className="mt-2 text-sm text-slate-600">{error}</p>

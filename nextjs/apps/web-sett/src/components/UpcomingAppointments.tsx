@@ -218,7 +218,7 @@ export function UpcomingAppointments({ initialCode = '' }: { initialCode?: strin
           <BlockedPanel
             kind="BLOCKED-NO-API"
             title="Chưa tải được dữ liệu"
-            endpoint="Sett.API — 2 máy chủ đọc /api/sett/reg-record + /api/sett/registration"
+            endpoint="Sett.API — hồ sơ đăng ký thật từ hệ thống gốc"
             unlock="Kiểm tra Sett.API đang chạy; nhập đúng mã kh/mzh."
           >
             <p className="mt-2 text-sm text-slate-600">{error}</p>

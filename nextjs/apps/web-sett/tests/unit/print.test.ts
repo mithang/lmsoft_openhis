@@ -55,7 +55,7 @@ describe('print.ts — in/tải hồ sơ (tính năng #18)', () => {
     expect(PRINT_DISCLAIMER).toContain('Bản in sao dữ liệu tra cứu');
     expect(PRINT_DISCLAIMER).toContain('KHÔNG phải bản sao hồ sơ chính thức có đóng dấu');
     expect(PRINT_DISCLAIMER).toContain('quầy hồ sơ');
-    expect(PRINT_DISCLAIMER).toContain('Release of Information');
+    expect(PRINT_DISCLAIMER).not.toContain('Release of Information');
   });
 
   it('giới hạn lâm sàng nêu rõ không in được nội dung lâm sàng (không endpoint)', () => {

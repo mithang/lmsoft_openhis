@@ -28,7 +28,7 @@ export default async function ViDuPage() {
       <BlockedPanel
         kind="HARD-BAN"
         title="Không hỗ trợ trong phiên bản này"
-        endpoint="Sett Web — 5 controller, 0 thao tác tự viết, chỉ có view ví dụ của nhà cung cấp"
+        endpoint="Sett Web — 5 bộ điều khiển, 0 thao tác tự viết, chỉ có trang ví dụ của nhà cung cấp"
         unlock="Không mở: trang ví dụ của nhà cung cấp, không phải nghiệp vụ viện phí."
       />
     </Shell>

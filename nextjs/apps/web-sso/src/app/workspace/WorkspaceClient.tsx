@@ -109,7 +109,7 @@ export function WorkspaceClient({
             <select data-testid="duty-code" className={inputCls} value={dutycode} onChange={(e) => setDutycode(e.target.value)}>
               <option value="tollman">Ngân</option>
               <option value="Doctor">Bác sĩ</option>
-              <option value="Nurse">Điều dưỡng (Nurse)</option>
+              <option value="Nurse">Điều dưỡng</option>
             </select>
           </label>
           <label className={labelCls}>Ngày thống kê
