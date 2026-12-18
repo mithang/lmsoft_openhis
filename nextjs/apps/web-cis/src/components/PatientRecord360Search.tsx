@@ -11,7 +11,8 @@ import {
   type DoctorAdviceYzlx,
 } from '@/lib/manage-api';
 import type { InpatientBaseInfo, TreatmentInfo } from '@/lib/cis-api';
-import { sexLabel } from '@/components/InpatientInfoSearch';
+import { sexLabel, zybzLabel } from '@/components/InpatientInfoSearch';
+import { formatCellValue } from '@his-next/i18n';
 import {
   PATIENT_360_LIMITS,
   PATIENT_360_TABS,
@@ -420,15 +421,15 @@ export function PatientRecord360Search({
                 {field('Số nhập viện', inpatient.data.zyh)}
                 {field('Họ tên', inpatient.data.xm)}
                 {field('Giới tính', sexLabel(inpatient.data.sex))}
-                {field('Ngày sinh', inpatient.data.birth)}
+                {field('Ngày sinh', formatCellValue(inpatient.data.birth, 'birth'))}
                 {field('Số bệnh án', inpatient.data.blh)}
-                {field('Ngày nhập viện', inpatient.data.ryrq)}
+                {field('Ngày nhập viện', formatCellValue(inpatient.data.ryrq, 'ryrq'))}
                 {field('Khoa (mã)', inpatient.data.DeptCode)}
                 {field('Buồng (mã)', inpatient.data.WardCode)}
                 {field('Giường (mã)', inpatient.data.BedCode)}
                 {field('Đối tượng chi trả', inpatient.data.brxzmc)}
                 {field('Chẩn đoán', inpatient.data.zdmc)}
-                {field('Trạng thái nội trú (mã)', inpatient.data.zybz)}
+                {field('Trạng thái nội trú', zybzLabel(inpatient.data.zybz))}
               </dl>
               <p className="mt-3 text-sm">
                 <Link prefetch={false}

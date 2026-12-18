@@ -22,6 +22,13 @@ function fmt(v: unknown): string {
   return v === null || v === undefined || v === '' ? '—' : String(v);
 }
 
+/** Phạm vi ngoại/nội trú: 0 chung / 1 ngoại trú / 2 nội trú (bằng chứng Base HOSP/Sett); mã khác giữ mã. */
+function mzzybzLabel(v: unknown): string {
+  if (v === null || v === undefined || v === '') return '—';
+  const labels: Record<string, string> = { '0': 'Chung', '1': 'Ngoại trú', '2': 'Nội trú' };
+  return labels[String(v).trim()] ?? `Mã ${String(v).trim()}`;
+}
+
 export function ChargeFeeBrowse() {
   const [categories, setCategories] = useState<CategoryRow[] | null>(null);
   const [keyword, setKeyword] = useState('');
@@ -113,7 +120,7 @@ export function ChargeFeeBrowse() {
                 {
                   key: 'mzzybz',
                   header: 'Ngoại trú / nội trú',
-                  render: (r: CategoryRow) => fmt(r.mzzybz),
+                  render: (r: CategoryRow) => mzzybzLabel(r.mzzybz),
                 },
                 {
                   key: '__items',

@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { AppButton } from '@his-next/ui-web';
+import { formatCellValue } from '@his-next/i18n';
 
 /** 1 bệnh nhân nội trú đã strip sfzh + cardno (xem lib/cis-api.ts publicInpatientBaseInfo). */
 export interface InpatientRow {
@@ -38,6 +39,13 @@ export function sexLabel(sex: string | null | undefined): string {
   if (sex === '2') return 'Nữ';
   if (sex === null || sex === undefined || sex === '') return '—';
   return 'Không rõ';
+}
+
+/** Trạng thái nội trú: mã 3 = đã xuất viện (bằng chứng Sett/mobile); mã khác giữ mã, không đoán. */
+export function zybzLabel(v: string | null | undefined): string {
+  if (v === null || v === undefined || v === '') return '—';
+  if (String(v).trim() === '3') return 'Đã xuất viện (mã 3)';
+  return `Đang nằm (mã ${String(v).trim()})`;
 }
 
 function field(label: string, value: unknown, testId?: string) {
@@ -170,9 +178,9 @@ export function InpatientInfoSearch({ initialZyh, initialXm }: { initialZyh?: st
               {field('Số nhập viện', row.zyh, 'inpatient-search-zyh-value')}
               {field('Họ tên', row.xm)}
               {field('Giới tính', sexLabel(row.sex))}
-              {field('Ngày sinh', row.birth)}
+              {field('Ngày sinh', formatCellValue(row.birth, 'birth'))}
               {field('Số bệnh án', row.blh)}
-              {field('Ngày nhập viện', row.ryrq)}
+              {field('Ngày nhập viện', formatCellValue(row.ryrq, 'ryrq'))}
               {field('Khoa (mã)', row.DeptCode)}
               {field('Buồng (mã)', row.WardCode)}
               {field('Giường (mã)', row.BedCode, 'inpatient-search-bed-value')}
@@ -180,7 +188,7 @@ export function InpatientInfoSearch({ initialZyh, initialXm }: { initialZyh?: st
               {field('Chẩn đoán', row.zdmc)}
               {field('Mã mã vần', row.py)}
               {field('Mã wubi', row.wb)}
-              {field('Trạng thái nội trú (mã)', row.zybz)}
+              {field('Trạng thái nội trú', zybzLabel(row.zybz))}
               {field('Mã bệnh nhân', row.Id)}
             </dl>
           </section>
