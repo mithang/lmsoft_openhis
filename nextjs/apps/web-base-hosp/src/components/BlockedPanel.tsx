@@ -20,7 +20,7 @@ export function BlockedPanel({
   children?: ReactNode;
 }) {
   return (
-    <section aria-label={title} data-testid="blocked-panel" data-block-kind={kind} className="mt-4">
+    <section aria-label={title} data-testid="blocked-panel" data-block-kind={kind} className="no-print mt-4">
       <AppAlert tone="danger" title={title}>
         <p>{blockKindLabel(kind)}</p>
         <p className="mt-2">{blockKindExplainer(kind)}</p>
