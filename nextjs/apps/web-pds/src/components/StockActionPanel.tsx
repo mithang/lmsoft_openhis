@@ -58,7 +58,12 @@ export function StockActionPanel({ config }: { config: StockActionConfig }) {
           return;
         }
       } else if (f.type === 'number') {
-        params[f.name] = Number(v);
+        const n = Number(v);
+        if (v.trim() && (!Number.isFinite(n) || n < 0)) {
+          setError(`Trường ${f.label} phải là số không âm`);
+          return;
+        }
+        params[f.name] = n;
       } else {
         params[f.name] = v;
       }

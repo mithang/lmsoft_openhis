@@ -107,17 +107,23 @@ export function buildChungTuPayload(
     if (!Number.isInteger(sl) || sl <= 0) errors.push(`${at}: số lượng phải là số nguyên > 0`);
     if (!l.yxq.trim()) errors.push(`${at}: hạn dùng không được để trống`);
     const zhyz = l.zhyz.trim() ? num(l.zhyz, `${at} hệ số quy đổi`, errors) : 1;
+    if (!Number.isInteger(zhyz) || zhyz < 1) {
+      errors.push(`${at}: hệ số quy đổi phải là số nguyên từ 1`);
+    }
+    const jj = l.jj.trim() ? num(l.jj, `${at} giá nhập`, errors) : 0;
+    const lsj = l.lsj.trim() ? num(l.lsj, `${at} giá bán lẻ`, errors) : 0;
+    if (jj < 0 || lsj < 0) errors.push(`${at}: giá nhập và giá bán lẻ phải là số không âm`);
     const mx: Record<string, unknown> = {
       productId: l.productId.trim(),
       sl,
       unitId: l.unitId.trim(),
       unitName: l.unitName.trim(),
-      zhyz: Number.isInteger(zhyz) && zhyz > 0 ? zhyz : 1,
+      zhyz,
       ph: l.ph.trim(),
       fph: l.fph.trim(),
       yxq: l.yxq.trim(),
-      jj: l.jj.trim() ? num(l.jj, `${at} giá nhập`, errors) : 0,
-      lsj: l.lsj.trim() ? num(l.lsj, `${at} giá bán lẻ`, errors) : 0,
+      jj,
+      lsj,
       remark: l.remark.trim(),
     };
     // Nhập: pc do domain sinh (yyyyMMddHHmmss) như StorageApp gốc;
