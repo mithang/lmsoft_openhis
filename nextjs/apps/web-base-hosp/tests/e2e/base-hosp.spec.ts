@@ -89,7 +89,7 @@ const SHELLS: { href: string; heading: RegExp }[] = [
   { href: '/san-pham/don-vi-san-pham', heading: /Đơn vị sản phẩm/ },
   { href: '/san-pham/phuong-thuc-nhap-xuat', heading: /Phương thức nhập\/xuất/ },
   { href: '/he-thong/cau-hinh-toan-cuc', heading: /Cấu hình toàn cục/ },
-  { href: '/he-thong/dang-ky-truy-cap', heading: /Đăng ký truy cập \(API\)/ },
+  { href: '/he-thong/dang-ky-truy-cap', heading: /Đăng ký truy cập/ },
   { href: '/he-thong/bao-cao', heading: /Quản lý báo cáo/ },
   { href: '/he-thong/thu-vien-chung', heading: /Thư viện dùng chung/ },
   { href: '/he-thong/tu-van', heading: /Hội chẩn \/ Tư vấn/ },

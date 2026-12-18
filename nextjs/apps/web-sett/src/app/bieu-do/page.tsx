@@ -11,7 +11,7 @@ export default async function Page() {
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Biểu đồ lượt khám thật</h1>
-      <p className="mt-1 text-sm text-slate-600">Highcharts gốc: lượt khám ngoại trú/nội trú theo tháng thật từ dữ liệu gốc. Sample1–16 dữ liệu mẫu cứng vendor — không chuyển đổi (hard-ban giữ nguyên).</p>
+      <p className="mt-1 text-sm text-slate-600">Lượt khám ngoại trú/nội trú theo tháng thật từ dữ liệu gốc. Các biểu đồ mẫu cứng của nhà cung cấp không chuyển đổi (chặn cứng giữ nguyên).</p>
       <SettParityPanel sections={[
         { title: 'Lượt khám ngoại trú theo tháng', action: 'Highcharts_GetVisitNum', autoLoad: true,
           fields: [],
@@ -19,10 +19,10 @@ export default async function Page() {
         { title: 'Lượt nhập viện theo tháng', action: 'Highcharts_GetInpatientVisitNum', autoLoad: true,
           fields: [],
           columns: [{ key: 'thang', label: 'Tháng' }, { key: 'luot', label: 'Lượt nhập viện' }] },
-        { title: 'Chỉ số hiệu suất theo tháng (Echarts)', action: 'Echarts_SelectPerformanceIndicator', autoLoad: true,
+        { title: 'Chỉ số hiệu suất theo tháng', action: 'Echarts_SelectPerformanceIndicator', autoLoad: true,
           fields: [{ name: 'year', label: 'Năm', type: 'number', defaultValue: String(now.getFullYear()) }],
           columns: [{ key: 'thang', label: 'Tháng' }, { key: 'tongLuot', label: 'Tổng lượt' }, { key: 'binhQuanNgay', label: 'Bình quân/ngày' }] },
-        { title: 'Chỉ số hiệu suất theo ngày (Echarts)', action: 'Echarts_PerformanceMonthIndicator',
+        { title: 'Chỉ số hiệu suất theo ngày', action: 'Echarts_PerformanceMonthIndicator',
           fields: [{ name: 'year', label: 'Năm', type: 'number', defaultValue: String(now.getFullYear()) }, { name: 'month', label: 'Tháng', type: 'number', defaultValue: String(now.getMonth() + 1) }],
           columns: [{ key: 'ngay', label: 'Ngày' }, { key: 'tongLuot', label: 'Tổng lượt' }] },
       ]} />
