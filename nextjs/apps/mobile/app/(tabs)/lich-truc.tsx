@@ -127,14 +127,14 @@ export default function DutyScheduleScreen() {
       </Text>
       <Text color={tokens.colors.text.secondary} marginBottom="$4">
         Lịch trực bác sĩ theo ngày và lịch hẹn đã đặt của bệnh nhân — dữ liệu thật từ Sett.API (không
-        cần mã truy cập). Lễ tân xem lịch trực trên điện thoại thay vì mở web.
+        cần mã truy cập). Lễ tân xem lịch trực ngay trên điện thoại.
       </Text>
 
       <Text fontSize="$lg" fontWeight="$bold" marginBottom="$2">
         Lịch trực bác sĩ
       </Text>
       <Text color={tokens.colors.text.secondary} marginBottom="$2">
-        Từ {formatDateVi(fromDate)} đến {formatDateVi(toDate)} (mặc định hôm nay + 30 ngày, như web).
+        Từ {formatDateVi(fromDate)} đến {formatDateVi(toDate)} (mặc định hôm nay + 30 ngày, như cổng web).
       </Text>
 
       {identity === null ? (
