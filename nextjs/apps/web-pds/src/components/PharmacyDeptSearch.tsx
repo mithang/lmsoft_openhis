@@ -178,7 +178,7 @@ export function PharmacyDeptSearch() {
                 { key: 'mzzybz', header: 'Ngoại trú/nội trú', render: (r) => formatMzzybz(r.mzzybz) },
                 { key: 'yjbmjb', header: 'Cấp', align: 'center', render: (r) => (r.yjbmjb == null ? '—' : String(r.yjbmjb)) },
                 { key: 'ksCode', header: 'Mã khoa', render: (r) => r.ksCode ?? '—' },
-                { key: 'zt', header: 'Trạng thái', render: (r) => (r.zt === '1' ? 'Đang dùng' : (r.zt ?? '—')) },
+                { key: 'zt', header: 'Trạng thái', render: (r) => (r.zt === '1' ? 'Đang dùng' : r.zt === '0' ? 'Ngừng dùng' : r.zt ? `Trạng thái ${r.zt}` : '—') },
               ]}
               rows={result.rows}
               emptyTitle="Thuốc này chưa được ủy quyền cho dược nào"

@@ -262,7 +262,7 @@ export function AdminOpsDashboard() {
               testId="admin-kpi-inhos"
               label="BN nội trú"
               value={formatCountVi(kpis.inHosTotal)}
-              compare={`Trong đó ${formatCountVi(kpis.currentlyIn)} đang nằm / ${formatCountVi(kpis.discharged)} đã ra viện (zybz=3).`}
+              compare={`Trong đó ${formatCountVi(kpis.currentlyIn)} đang nằm / ${formatCountVi(kpis.discharged)} đã ra viện.`}
             />
             <KpiCard
               testId="admin-kpi-reg-history"

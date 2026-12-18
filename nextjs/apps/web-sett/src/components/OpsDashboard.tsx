@@ -432,8 +432,7 @@ export function OpsDashboard() {
             ) : (
               <>
                 <p className="mt-1 text-sm text-slate-600">
-                  {inh.total} BN nội trú trong dữ liệu — {inh.currentlyIn} đang nằm, {inh.discharged} đã xuất viện
-                  (zybz=3).
+                  {inh.total} BN nội trú trong dữ liệu — {inh.currentlyIn} đang nằm, {inh.discharged} đã xuất viện.
                   {inHosNote ? ` Sett.API: ${inHosNote}` : ''}
                 </p>
                 <div className="mt-4 grid gap-4 md:grid-cols-2">
@@ -456,7 +455,7 @@ export function OpsDashboard() {
                         {r.cw ? ` · Giường ${r.cw}` : ''} · Vào viện {formatDateTimeVi(r.ryrq)}
                         {r.cyrq ? ` · Ra viện ${formatDateTimeVi(r.cyrq)}` : ''} ·{' '}
                         {typeof r.zyts === 'number' ? `${r.zyts} ngày nằm` : 'Chưa rõ số ngày nằm'} ·{' '}
-                        {r.zybz === '3' ? 'Đã xuất viện (mã 3)' : r.zybz ? `Mã zybz: ${r.zybz}` : 'Chưa rõ trạng thái'}
+                        {r.zybz === '3' ? 'Đã xuất viện (mã 3)' : r.zybz ? `Trạng thái mã ${r.zybz}` : 'Chưa rõ trạng thái'}
                       </li>
                     ))}
                   </ul>

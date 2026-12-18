@@ -89,7 +89,7 @@ export function RoundingList() {
     if (entries.length === 0) return 'Chưa có bệnh nhân nội trú trong dữ liệu.';
     if (ward) return 'Không có bệnh nhân ở khu/buồng đã chọn.';
     if (filter === 'in')
-      return 'Không có bệnh nhân đang nằm. Trên dữ liệu mẫu, bệnh nhân nội trú duy nhất đã ra viện (zybz=3) nên tab này rỗng thật — không phải lỗi, không bịa thêm bệnh nhân đang nằm.';
+      return 'Không có bệnh nhân đang nằm. Trên dữ liệu mẫu, bệnh nhân nội trú duy nhất đã ra viện nên tab này rỗng thật — không phải lỗi, không bịa thêm bệnh nhân đang nằm.';
     if (filter === 'discharged') return 'Chưa có bệnh nhân nào đã ra viện.';
     return 'Không có bệnh nhân khớp bộ lọc.';
   })();

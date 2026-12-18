@@ -3,7 +3,6 @@
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 import {
-  DISCHARGED_ZYBZ,
   dischargeSummaryUrl,
   filterDischarged,
   formatDischargeDate,
@@ -100,7 +99,7 @@ export function DischargeList() {
             ? `Cập nhật lần cuối: ${lastRefresh.toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' })}. `
             : ''}
           {totalInHos !== null
-            ? `Tổng ${totalInHos} BN nội trú trong dữ liệu, ${entries === null ? '…' : entries.length} BN đã xuất viện (mã zybz=${DISCHARGED_ZYBZ}).`
+            ? `Tổng ${totalInHos} BN nội trú trong dữ liệu, ${entries === null ? '…' : entries.length} BN đã xuất viện.`
             : ''}
         </p>
       </div>
@@ -115,7 +114,7 @@ export function DischargeList() {
 
       {!loading && !error && entries !== null && entries.length === 0 && (
         <p className="mt-4 rounded-md border border-slate-200 bg-white p-4 text-sm text-slate-600">
-          Chưa có bệnh nhân nào đã xuất viện trong dữ liệu — danh sách nội trú hiện không có dòng nào có mã zybz=3.
+          Chưa có bệnh nhân nào đã xuất viện trong dữ liệu — danh sách nội trú hiện không có bệnh nhân đã xuất viện.
           Đây là trạng thái rỗng thật, không phải lỗi kết nối.
         </p>
       )}

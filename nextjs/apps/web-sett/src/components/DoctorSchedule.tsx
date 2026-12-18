@@ -10,6 +10,7 @@ import { PrintButton, PrintFooter, PrintHeader } from './PrintButton';
 import { CsvExportButton } from './CsvExportButton';
 import { buildCsvDocument, csvFileName, doctorScheduleToSection } from '@/lib/csv-export';
 import { printSectionClassName } from '@/lib/print';
+import { formatCellValue } from '@his-next/i18n';
 
 function cell(row: BookingRow, name: string): unknown {
   const key = Object.keys(row).find((k) => k.toLowerCase() === name.toLowerCase());
@@ -83,7 +84,7 @@ export function DoctorSchedule() {
       setPagination(json.pagination ?? { page: p, rows: 20, records: null });
       setNote(json.note ?? null);
       setPage(p);
-      setSearched(`${filters.ksrq} → ${filters.jsrq}`);
+      setSearched(`${formatCellValue(filters.ksrq)} → ${formatCellValue(filters.jsrq)}`);
     } catch {
       setError('Không kết nối được máy chủ, vui lòng thử lại');
     } finally {
