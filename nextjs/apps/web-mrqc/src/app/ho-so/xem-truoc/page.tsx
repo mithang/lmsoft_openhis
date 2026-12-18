@@ -71,7 +71,7 @@ export default async function PreviewPage({ searchParams }: { searchParams: Prom
         rowKeyFields={['Id']}
         caption="Cây văn bản bệnh án"
         emptyTitle="Không tìm thấy văn bản bệnh án nào"
-        emptyDescription="Bệnh nhân này chưa có văn bản bệnh án, hoặc số nhập viện không đúng. Thử zyh=01000 (BN mẫu)."
+        emptyDescription="Bệnh nhân này chưa có văn bản bệnh án, hoặc số nhập viện không đúng. Thử số nhập viện 01000 (bệnh nhân mẫu)."
         searchLabel="Tìm cây bệnh án"
       />
       <BlockedPanel

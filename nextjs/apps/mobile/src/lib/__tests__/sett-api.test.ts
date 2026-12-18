@@ -464,7 +464,7 @@ describe('isDischargedRow / filterDischargedInHos / inHosStatusText / formatInHo
 
   it('nhãn trạng thái: đã ra ghi "(mã 3)", đang nằm ghi mã thô, không đoán nghĩa mã khác', () => {
     expect(inHosStatusText(IN_HOS_ROW)).toBe('Đã xuất viện (mã 3)');
-    expect(inHosStatusText(IN_HOS_IN_ROW)).toBe('Đang nằm (mã zybz: 1)');
+    expect(inHosStatusText(IN_HOS_IN_ROW)).toBe('Đang nằm (mã 1)');
     expect(inHosStatusText({ zyh: '01002' })).toBe('Đang nằm');
   });
 

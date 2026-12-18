@@ -95,7 +95,7 @@ describe('GET /api/qc/nhom-drg — BFF nhóm DRG', () => {
   });
 
   it('zyh không tồn tại (build record lỗi) → 404 với thông điệp trung thực', async () => {
-    mockedBuild.mockRejectedValue(new DrgRecordNotFoundError('Không tìm thấy hồ sơ nội trú có số zyh 99999'));
+    mockedBuild.mockRejectedValue(new DrgRecordNotFoundError('Không tìm thấy hồ sơ nội trú có số nhập viện 99999'));
     const res = await GET(req('/api/qc/nhom-drg?zyh=99999'));
     expect(res.status).toBe(404);
     const json = (await res.json()) as { ok: boolean; error: string };

@@ -72,7 +72,7 @@ function asNumber(v: unknown): number | null {
 export function zybzLabel(zybz: string | null): string {
   if (zybz === null) return '—';
   if (zybz === '3') return 'Đã xuất viện (mã 3)';
-  return `Mã ${zybz} (chưa rõ nghĩa — giữ mã thô)`;
+  return `Mã ${zybz} (chưa rõ nghĩa)`;
 }
 
 /** Các lần gọi BFF cho 1 mã tra cứu (zyh hoặc kh) — thứ tự = thứ tự khối hiển thị. */
