@@ -135,8 +135,8 @@ export default function ItemizedStatementScreen() {
           Thanh toán chưa mở
         </Text>
         <Text fontSize="$sm" color={tokens.colors.text.secondary}>
-          Màn này chỉ tra cứu sao kê. Ghi đơn / thanh toán (OrderCreate, PayOrder, PayOutpOrder,
-          PayInHosOrder) qua Sett.API 7002 cần quyết mở khóa ghi riêng (#1) — vòng này không gọi.
+          Màn này chỉ tra cứu sao kê. Ghi đơn / thanh toán qua Sett.API cần quyết mở khóa ghi
+          riêng — hiện chưa gọi.
         </Text>
       </Box>
 
@@ -263,7 +263,7 @@ export default function ItemizedStatementScreen() {
               />
               <Text fontSize="$sm" color={tokens.colors.text.secondary} marginTop="$2" testID="detail-count">
                 Tổng số dòng phí: {detailRows.length} dòng. Tổng tiền chỉ hiện khi dữ liệu thật có cột
-                tiền — schema passthrough nên màn hình không đoán tên cột tiền.
+                tiền — dữ liệu trả về không cố định cột nên màn hình không đoán tên cột tiền.
               </Text>
             </>
           )}
@@ -272,8 +272,8 @@ export default function ItemizedStatementScreen() {
 
       <Text color={tokens.colors.text.secondary} marginTop="$4">
         Giới hạn thật: dữ liệu mẫu có 0 đơn hàng nên danh sách rỗng thật — không bịa đơn. Bảng hiển thị
-        đúng key/value Sett.API trả về; số hiển thị theo vi-VN, không gán đơn vị tiền cho field chưa
-        biết là tiền.
+        đúng dữ liệu Sett.API trả về; số hiển thị theo định dạng Việt Nam, không gán đơn vị tiền
+        cho cột chưa biết là tiền.
       </Text>
     </ScrollView>
   );

@@ -8,7 +8,7 @@ export default function NotFoundScreen() {
         Không tìm thấy trang
       </Text>
       <Text marginTop="$2" marginBottom="$4">
-        Trang này không có trong app Viet HIS Mobile.
+        Trang này không có trong ứng dụng Viet HIS Mobile.
       </Text>
       <Link href="/(tabs)">
         <Text color="$primary700">Về trang chủ</Text>
