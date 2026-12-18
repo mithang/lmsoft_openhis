@@ -22,6 +22,9 @@ body {
   form[role='search'],
   button,
   a,
+  input,
+  select,
+  textarea,
   .no-print {
     display: none !important;
   }

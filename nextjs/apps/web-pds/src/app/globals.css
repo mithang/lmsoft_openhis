@@ -15,6 +15,9 @@ body {
   aside,
   button,
   form,
+  input,
+  select,
+  textarea,
   .no-print {
     display: none !important;
   }
