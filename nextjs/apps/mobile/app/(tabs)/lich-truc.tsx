@@ -126,7 +126,7 @@ export default function DutyScheduleScreen() {
         Lịch trực + Lịch hẹn
       </Text>
       <Text color={tokens.colors.text.secondary} marginBottom="$4">
-        Lịch trực bác sĩ theo ngày và lịch hẹn đã đặt của bệnh nhân — dữ liệu thật từ Sett.API (không
+        Lịch trực bác sĩ theo ngày và lịch hẹn đã đặt của bệnh nhân — dữ liệu thật từ hệ thống bệnh viện (không
         cần mã truy cập). Lễ tân xem lịch trực ngay trên điện thoại.
       </Text>
 

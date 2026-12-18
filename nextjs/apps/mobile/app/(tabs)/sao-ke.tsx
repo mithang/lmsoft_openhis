@@ -118,7 +118,7 @@ export default function ItemizedStatementScreen() {
         Sao kê viện phí
       </Text>
       <Text color={tokens.colors.text.secondary} marginBottom="$4">
-        Sao kê từng đơn hàng theo mã đơn / mã thẻ / mã lần khám — dữ liệu thật từ Sett.API (không cần
+        Sao kê từng đơn hàng theo mã đơn / mã thẻ / mã lần khám — dữ liệu thật từ hệ thống bệnh viện (không cần
         mã truy cập). Chỉ tra cứu — thanh toán chưa mở (chờ quyết mở khóa ghi), không có nút Thanh toán.
       </Text>
 
@@ -135,7 +135,7 @@ export default function ItemizedStatementScreen() {
           Thanh toán chưa mở
         </Text>
         <Text fontSize="$sm" color={tokens.colors.text.secondary}>
-          Màn này chỉ tra cứu sao kê. Ghi đơn / thanh toán qua Sett.API cần quyết mở khóa ghi
+          Màn này chỉ tra cứu sao kê. Ghi đơn / thanh toán cần quyết mở khóa ghi
           riêng — hiện chưa gọi.
         </Text>
       </Box>
@@ -272,7 +272,7 @@ export default function ItemizedStatementScreen() {
 
       <Text color={tokens.colors.text.secondary} marginTop="$4">
         Giới hạn thật: dữ liệu mẫu có 0 đơn hàng nên danh sách rỗng thật — không bịa đơn. Bảng hiển thị
-        đúng dữ liệu Sett.API trả về; số hiển thị theo định dạng Việt Nam, không gán đơn vị tiền
+        đúng dữ liệu hệ thống trả về; số hiển thị theo định dạng Việt Nam, không gán đơn vị tiền
         cho cột chưa biết là tiền.
       </Text>
     </ScrollView>

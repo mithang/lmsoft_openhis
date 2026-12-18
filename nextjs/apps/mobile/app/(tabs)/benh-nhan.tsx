@@ -99,7 +99,7 @@ export default function PatientLookupScreen() {
         Tra cứu bệnh nhân
       </Text>
       <Text color={tokens.colors.text.secondary} marginBottom="$4">
-        Hồ sơ đăng ký + phí khám + số thứ tự chờ — dữ liệu thật từ Sett.API
+        Hồ sơ đăng ký + phí khám + số thứ tự chờ — dữ liệu thật từ hệ thống bệnh viện
         (không cần mã truy cập). Dữ liệu mẫu chỉ có 1 bệnh nhân (số thẻ 10000).
       </Text>
 
@@ -141,8 +141,8 @@ export default function PatientLookupScreen() {
         />
       ) : lookupQuery.data.allFailed ? (
         <ErrorState
-          title="Không kết nối được Sett.API"
-          description="Kiểm tra Sett.API (mặc định http://127.0.0.1:7002) và thử lại."
+          title="Không kết nối được hệ thống bệnh viện"
+          description="Kiểm tra kết nối mạng tới hệ thống bệnh viện và thử lại."
           onRetry={() => void lookupQuery.refetch()}
         />
       ) : lookupQuery.data.records.length === 0 && lookupQuery.data.waiting.length === 0 ? (

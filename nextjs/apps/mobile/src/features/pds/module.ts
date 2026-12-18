@@ -19,7 +19,7 @@ export const pdsModule: FeatureModule = {
   summary:
     'Nhập/xuất/tồn thuốc, phát thuốc cho bệnh nhân, kiểm kê — theo luồng dược chuẩn (nhập kho → cấp phát → tồn → kiểm kê).',
   unlock:
-    'API gốc đã có điểm cuối tương đương; ứng dụng di động cần mã truy cập riêng (quyết F-API-01) mới gọi được dữ liệu nghiệp vụ.',
+    'Hệ thống gốc đã có kết nối tương đương; ứng dụng di động cần mã truy cập riêng (quyết F-API-01) mới gọi được dữ liệu nghiệp vụ.',
   actions: [
     'Tra cứu tồn kho thuốc',
     'Nhập kho',

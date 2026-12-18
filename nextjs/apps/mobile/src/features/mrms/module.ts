@@ -17,7 +17,7 @@ export const mrmsModule: FeatureModule = {
   summary:
     'Tiếp nhận, lưu trữ, tra cứu và mượn/trả hồ sơ bệnh án — theo luồng hồ sơ chuẩn (tiếp nhận → lưu trữ → tra cứu → mượn/trả).',
   unlock:
-    'API gốc đã có điểm cuối tương đương; ứng dụng di động cần mã truy cập riêng (quyết F-API-01) mới gọi được dữ liệu nghiệp vụ.',
+    'Hệ thống gốc đã có kết nối tương đương; ứng dụng di động cần mã truy cập riêng (quyết F-API-01) mới gọi được dữ liệu nghiệp vụ.',
   actions: [
     'Tra cứu hồ sơ',
     'Tiếp nhận hồ sơ',

@@ -17,7 +17,7 @@ export const herpModule: FeatureModule = {
   summary:
     'Quản lý vật tư tiêu hao, nhập/xuất kho vật tư, kiểm kê kho — theo luồng kho chuẩn (nhập → xuất → tồn → kiểm kê).',
   unlock:
-    'API gốc đã có điểm cuối tương đương; ứng dụng di động cần mã truy cập riêng (quyết F-API-01) mới gọi được dữ liệu nghiệp vụ.',
+    'Hệ thống gốc đã có kết nối tương đương; ứng dụng di động cần mã truy cập riêng (quyết F-API-01) mới gọi được dữ liệu nghiệp vụ.',
   actions: [
     'Tra cứu tồn kho vật tư',
     'Nhập kho vật tư',

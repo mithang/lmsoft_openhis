@@ -9,7 +9,8 @@ import { tokens } from '@his-next/design-tokens';
 import { useLocalSearchParams } from 'expo-router';
 import { BlockedBanner } from '../../src/components/BlockedBanner';
 import { EmptyState } from '../../src/components/ScreenStates';
-import { getFeatureModule } from '../../src/lib/modules';
+import { BLOCK_KIND_SHORT_LABEL } from '../../src/lib/blocked';
+import { getFeatureModule, MODULE_STATUS_LABEL } from '../../src/lib/modules';
 
 export default function ModuleScreen() {
   const { module: moduleId } = useLocalSearchParams<{ module?: string }>();
@@ -35,12 +36,12 @@ export default function ModuleScreen() {
         {mod.summary}
       </Text>
       <Text fontSize="$sm" color={tokens.colors.text.secondary} marginBottom="$4">
-        Cổng gốc và API riêng của mô-đun này
+        Cổng gốc của mô-đun này
       </Text>
 
       <BlockedBanner
         kind={mod.blockedKind}
-        title={`${mod.name} — ${mod.status}`}
+        title={`${mod.name} — ${MODULE_STATUS_LABEL[mod.status]}`}
         unlock={mod.unlock}
       />
 
@@ -59,7 +60,7 @@ export default function ModuleScreen() {
         >
           <Text color={tokens.colors.text.primary}>{action}</Text>
           <Text fontSize="$sm" color={tokens.colors.status.warning.fg}>
-            Chưa làm được — {mod.blockedKind}
+            Chưa làm được — {BLOCK_KIND_SHORT_LABEL[mod.blockedKind]}
           </Text>
         </Box>
       ))}

@@ -119,7 +119,7 @@ export default function OutpatientFeeLookupScreen() {
         Tra cứu thu phí ngoại trú
       </Text>
       <Text color={tokens.colors.text.secondary} marginBottom="$4">
-        Đơn thuốc chưa thanh toán + chi tiết từng hạng mục phí — dữ liệu thật từ Sett.API (không cần mã truy cập).
+        Đơn thuốc chưa thanh toán + chi tiết từng hạng mục phí — dữ liệu thật từ hệ thống bệnh viện (không cần mã truy cập).
         Chỉ tra cứu — thanh toán chưa mở (chờ quyết mở khóa ghi), không có nút Thanh toán.
       </Text>
 
