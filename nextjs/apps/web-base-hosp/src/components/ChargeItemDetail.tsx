@@ -4,18 +4,18 @@ import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import type { ChargeItemRow } from './ChargeItemSearch';
 import { mzzybzLabelClient } from './ChargeItemSearch';
+import { formatCellValue } from '@his-next/i18n';
 
-function cell(v: unknown): string {
-  if (v === null || v === undefined || v === '') return '—';
-  return String(v);
+function cell(v: unknown, key?: string): string {
+  return formatCellValue(v, key);
 }
 
-function field(label: string, value: unknown, testId?: string) {
+function field(label: string, value: unknown, testId?: string, key?: string) {
   return (
     <div className="min-w-0">
       <dt className="text-xs font-medium uppercase tracking-wide text-slate-500">{label}</dt>
       <dd className="mt-1 break-words text-sm text-slate-900" data-testid={testId}>
-        {cell(value)}
+        {cell(value, key)}
       </dd>
     </div>
   );
@@ -108,7 +108,7 @@ export function ChargeItemDetail({ sfxmCode }: { sfxmCode: string }) {
               {field('Loại thu phí', row.dllx, 'charge-item-detail-dllx')}
               {field('Mã vần', row.py, 'charge-item-detail-py')}
               {field('Đơn vị', row.dw, 'charge-item-detail-dw')}
-              {field('Đơn giá', row.dj, 'charge-item-detail-dj')}
+              {field('Đơn giá', row.dj, 'charge-item-detail-dj', 'dj')}
               {field('Tính chất tự trả (mã)', row.zfxz, 'charge-item-detail-zfxz')}
               {field('Tỷ lệ tự trả', row.zfbl, 'charge-item-detail-zfbl')}
               {field('Ngoại / nội trú', mzzybzLabelClient(row.mzzybz), 'charge-item-detail-mzzybz')}

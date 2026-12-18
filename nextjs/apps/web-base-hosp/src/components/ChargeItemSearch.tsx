@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { AppButton } from '@his-next/ui-web';
+import { formatCellValue } from '@his-next/i18n';
 
 /** 1 hạng mục thu phí — đúng field WebAPI.Manage `GetChargeItemPage` trả (SysChargeItemVO). */
 export interface ChargeItemRow {
@@ -28,9 +29,8 @@ export interface ChargeCategoryRow {
   [key: string]: unknown;
 }
 
-function cell(v: unknown): string {
-  if (v === null || v === undefined || v === '') return '—';
-  return String(v);
+function cell(v: unknown, key?: string): string {
+  return formatCellValue(v, key);
 }
 
 /** Nhãn ngoại/nội trú — khớp BFF `mzzybzLabel` (0 chung / 1 ngoại trú / 2 nội trú). */
@@ -213,9 +213,9 @@ export function ChargeItemSearch() {
                         {row.dllx ? ` — ${row.dllx}` : ''}
                       </td>
                       <td className="whitespace-nowrap px-4 py-3 text-slate-700">{cell(row.dw)}</td>
-                      <td className="whitespace-nowrap px-4 py-3 text-slate-700">{cell(row.dj)}</td>
+                      <td className="whitespace-nowrap px-4 py-3 text-slate-700">{cell(row.dj, 'dj')}</td>
                       <td className="whitespace-nowrap px-4 py-3 text-slate-700">
-                        zfxz={cell(row.zfxz)} · zfbl={cell(row.zfbl)}
+                        Tính chất tự trả {cell(row.zfxz)} · Tỷ lệ tự trả {cell(row.zfbl)}
                       </td>
                       <td className="whitespace-nowrap px-4 py-3 text-slate-700">
                         {mzzybzLabelClient(row.mzzybz)}

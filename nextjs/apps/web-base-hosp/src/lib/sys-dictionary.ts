@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import type { SysItemDetail, SysItemGroup } from './catalog';
+import { formatCellValue } from '@his-next/i18n';
 
 /**
  * Hàm thuần từ điển dùng chung Base HOSP — dot-127 (#140), copy mẫu PDS dot-121 (#133). Dùng chung BFF/client/test:
@@ -98,7 +99,6 @@ export function paginateRows<T>(
 }
 
 /** Hiển thị ô bảng: null/rỗng → —, còn lại nguyên văn. */
-export function cellText(v: unknown): string {
-  if (v === null || v === undefined || v === '') return '—';
-  return String(v);
+export function cellText(v: unknown, key?: string): string {
+  return formatCellValue(v, key);
 }

@@ -58,7 +58,7 @@ export default async function ChargeItemDetailPage({
           {
             title: 'Giá / BHYT',
             rows: [
-              { label: 'Đơn giá', value: fmtDetail(row.dj) },
+              { label: 'Đơn giá', value: fmtDetail(row.dj, 'dj') },
               { label: 'Đơn vị', value: fmtDetail(row.dw) },
               { label: 'Tỷ lệ tự trả', value: fmtDetail(row.zfbl) },
               { label: 'Tính chất tự trả', value: fmtDetail(row.zfxz) },
