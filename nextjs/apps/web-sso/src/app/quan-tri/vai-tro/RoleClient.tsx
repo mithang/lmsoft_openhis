@@ -70,7 +70,12 @@ export function RoleClient() {
     }
   });
 
-  const save = () => run(async () => {
+  const save = () => {
+    // dot-321: trống/âm chặn tiếng Việt, không gọi API.
+    if (!form.name.trim()) { setError('Vui lòng nhập Tên vai trò'); return; }
+    if (!form.organizeId.trim() && !selected?.organizeId) { setError('Vui lòng nhập Tổ chức'); return; }
+    if (form.px.trim() !== '' && (!Number.isFinite(Number(form.px)) || Number(form.px) < 0)) { setError('Trường Thứ tự phải là số không âm'); return; }
+    void run(async () => {
     const id = await ssoAdmin<string>('SubmitRoleForm', {
       keyValue: selected?.id ?? '',
       permissionIds: [...permChecked].join(','),
@@ -84,7 +89,8 @@ export function RoleClient() {
     await loadRoles(keyword);
     const fresh = roles.find((r) => r.id === id);
     if (fresh) await openRole({ ...fresh, name: form.name });
-  });
+    });
+  };
 
   const remove = (role: RoleRow) => run(async () => {
     if (!window.confirm(`Xóa vai trò “${role.name}”?`)) return;
@@ -150,7 +156,7 @@ export function RoleClient() {
           <h2 className="text-lg font-semibold text-slate-900">
             {selected ? `Vai trò: ${selected.name}` : 'Thêm vai trò mới'}
           </h2>
-          <form className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2" onSubmit={(e) => { e.preventDefault(); void save(); }}>
+          <form noValidate className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2" onSubmit={(e) => { e.preventDefault(); void save(); }}>
             <label className={labelCls}>Tên vai trò
               <input data-testid="role-name" className={inputCls} required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
             </label>

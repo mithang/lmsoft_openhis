@@ -56,7 +56,12 @@ export function MenuWriteClient() {
     setMsg(`Đã tải menu ${pick('name', 'Name')}`);
   });
 
-  const save = () => run(async () => {
+  const save = () => {
+    // dot-321: trống/âm chặn tiếng Việt, không gọi API.
+    if (!form.name.trim()) { setError('Vui lòng nhập Tên menu'); return; }
+    if (!form.target.trim()) { setError('Vui lòng chọn Mục tiêu'); return; }
+    if (form.px.trim() !== '' && (!Number.isFinite(Number(form.px)) || Number(form.px) < 0)) { setError('Trường Thứ tự phải là số không âm'); return; }
+    void run(async () => {
     await ssoAdmin('SubmitMenuForm', {
       keyValue: form.id || '',
       module: {
@@ -69,7 +74,8 @@ export function MenuWriteClient() {
       },
     });
     setMsg(form.id ? `Đã sửa menu ${form.name}` : `Đã thêm menu ${form.name}`);
-  });
+    });
+  };
 
   const remove = () => run(async () => {
     if (!form.id) return;
@@ -93,7 +99,7 @@ export function MenuWriteClient() {
         <button type="button" className={btnGhostCls} disabled={busy || !loadId.trim()} onClick={() => void load()}>Tải menu</button>
         <button type="button" className={btnGhostCls} disabled={busy} onClick={() => setForm(EMPTY)}>Menu mới</button>
       </div>
-      <form className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2" onSubmit={(e) => { e.preventDefault(); void save(); }}>
+      <form noValidate className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2" onSubmit={(e) => { e.preventDefault(); void save(); }}>
         <label className={labelCls}>Tên menu
           <input data-testid="menu-name" className={inputCls} required value={form.name} onChange={(e) => set('name', e.target.value)} />
         </label>

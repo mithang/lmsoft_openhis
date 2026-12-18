@@ -35,6 +35,9 @@ export function AppsClient({ apps }: { apps: RegApp[] }) {
   }, []);
 
   async function addApp() {
+    // dot-321: trống chặn tiếng Việt, không gọi API.
+    if (!appForm.appId.trim()) { setAppError('Vui lòng nhập Mã ứng dụng'); return; }
+    if (!appForm.appName.trim()) { setAppError('Vui lòng nhập Tên ứng dụng'); return; }
     setAppBusy(true); setAppMsg(null); setAppError(null);
     try {
       await ssoAdmin('AddApplication', { ...appForm });
@@ -233,7 +236,7 @@ export function AppsClient({ apps }: { apps: RegApp[] }) {
         <h2 className="text-lg font-semibold text-slate-900">Thêm ứng dụng đăng ký</h2>
         {appMsg ? <p className="mt-2 rounded-md border border-teal-300 bg-teal-50 px-3 py-2 text-sm text-teal-900" data-testid="app-msg">{appMsg}</p> : null}
         {appError ? <p className="mt-2 rounded-md border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-900" data-testid="app-error">{appError}</p> : null}
-        <form className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2" onSubmit={(e) => { e.preventDefault(); void addApp(); }}>
+        <form noValidate className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2" onSubmit={(e) => { e.preventDefault(); void addApp(); }}>
           <label className={labelCls}>AppId
             <input data-testid="app-new-id" className={inputCls} required value={appForm.appId} onChange={(e) => setAppForm({ ...appForm, appId: e.target.value })} placeholder="Ví dụ: HIS.Mẫu" />
           </label>

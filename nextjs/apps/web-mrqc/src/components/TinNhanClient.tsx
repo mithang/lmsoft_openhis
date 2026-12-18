@@ -76,6 +76,10 @@ export function TinNhanClient({ initialJzh, initialXm }: { initialJzh?: string; 
 
   async function send(e: React.FormEvent) {
     e.preventDefault();
+    // dot-321: trống bắt buộc chặn tiếng Việt, không gọi API.
+    if (!zyysgh.trim()) { setError('Vui lòng chọn Người nhận — bác sĩ điều trị'); setMessage(null); return; }
+    if (!form.zyys.trim()) { setError('Vui lòng nhập Bác sĩ điều trị'); setMessage(null); return; }
+    if (!form.fknr.trim()) { setError('Vui lòng nhập Nội dung phản hồi'); setMessage(null); return; }
     setSending(true);
     setError(null);
     setMessage(null);
@@ -114,7 +118,7 @@ export function TinNhanClient({ initialJzh, initialXm }: { initialJzh?: string; 
 
   return (
     <div className="mt-4">
-      <form onSubmit={send} className="flex flex-col gap-4 rounded-md border border-slate-200 bg-white p-4">
+      <form noValidate onSubmit={send} className="flex flex-col gap-4 rounded-md border border-slate-200 bg-white p-4">
         <h2 className="text-base font-semibold text-slate-900">Gửi tin kiểm soát chất lượng</h2>
         <label className="flex flex-col gap-1 text-sm font-medium text-slate-800">
           Người nhận — bác sĩ điều trị

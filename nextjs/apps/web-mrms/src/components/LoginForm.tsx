@@ -17,6 +17,9 @@ export function LoginForm() {
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
+    // dot-321: trống chặn tiếng Việt trong trang, không gửi đăng nhập.
+    if (!username.trim()) { setError('Vui lòng nhập tên đăng nhập'); return; }
+    if (!password) { setError('Vui lòng nhập mật khẩu'); return; }
     setError(null);
     setLoading(true);
     try {
@@ -46,7 +49,7 @@ export function LoginForm() {
         <p className="mt-1 text-sm text-slate-600">
           Đăng nhập hệ thống — xác thực qua hệ thống gốc thật.
         </p>
-        <form onSubmit={onSubmit} className="mt-6 flex flex-col gap-4">
+        <form noValidate onSubmit={onSubmit} className="mt-6 flex flex-col gap-4">
           {error ? (
             <AppAlert tone="danger" title="Đăng nhập thất bại">
               {error}

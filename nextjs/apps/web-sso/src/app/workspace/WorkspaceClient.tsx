@@ -44,14 +44,19 @@ export function WorkspaceClient({
     setShortcuts((raw ?? []).map(normalizeShortcutMenu));
   });
 
-  const save = () => run(async () => {
+  const save = () => {
+    // dot-321: trống chặn tiếng Việt, không gọi API.
+    if (!menuName.trim()) { setError('Vui lòng nhập Tên menu ghim'); return; }
+    if (!returnUrl.trim()) { setError('Vui lòng nhập Đường dẫn'); return; }
+    void run(async () => {
     await ssoAdmin('SaveShortcutMenu', {
       MenuName: menuName, returnUrl, AppId: appId || null, host: '', access_token: '',
     });
     setMsg('Đã lưu menu phím tắt');
     const raw = await ssoAdmin<unknown[]>('GetShortcutMenuList', {});
     setShortcuts((raw ?? []).map(normalizeShortcutMenu));
-  });
+    });
+  };
 
   const loadTotals = () => run(async () => {
     const raw = await ssoAdmin<TotalRow[]>('GetDutyTotalList', { dutycode, tjrq });
@@ -80,7 +85,7 @@ export function WorkspaceClient({
             { key: 'app', header: 'Ứng dụng', render: (r: ShortcutMenu) => r.appId ?? '—' },
           ]} rows={shortcuts} getRowKey={(r: ShortcutMenu) => r.id || r.menuName} />
         </div>
-        <form className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3" onSubmit={(e) => { e.preventDefault(); void save(); }}>
+        <form noValidate className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3" onSubmit={(e) => { e.preventDefault(); void save(); }}>
           <label className={labelCls}>Tên menu ghim
             <input data-testid="shortcut-name" className={inputCls} required value={menuName} onChange={(e) => setMenuName(e.target.value)} placeholder="Tên hiển thị" />
           </label>
