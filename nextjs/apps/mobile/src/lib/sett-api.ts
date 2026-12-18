@@ -65,11 +65,18 @@ async function postSettEnvelope<T>(
       body: JSON.stringify(body),
       signal: ctrl.signal,
     });
-    if (!res.ok) throw new SettApiError(res.status, `Sett.API trả HTTP ${res.status} ở ${path}`);
+    if (!res.ok)
+      throw new SettApiError(
+        res.status,
+        `Máy chủ viện phí phản hồi lỗi (mã ${res.status}), vui lòng thử lại`,
+      );
     const json: unknown = await res.json();
     const env = SettResponseSchema.parse(json);
     if (env.code !== SettApiCode.OK) {
-      throw new SettApiError(env.code, env.msg || `Sett.API trả code ${env.code}`);
+      throw new SettApiError(
+        env.code,
+        env.msg || `Máy chủ viện phí báo lỗi (mã ${env.code}), vui lòng thử lại`,
+      );
     }
     return { data: dataSchema.parse(env.data), subMsg: env.sub_msg ?? null };
   } finally {
