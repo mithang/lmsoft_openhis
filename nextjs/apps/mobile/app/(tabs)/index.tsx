@@ -10,7 +10,8 @@ import { useRouter } from 'expo-router';
 import { BlockedBanner } from '../../src/components/BlockedBanner';
 import { ErrorState, LoadingState } from '../../src/components/ScreenStates';
 import { getDrugFormulationUsageList, getMediUsageList } from '../../src/lib/base-api';
-import { FEATURE_MODULES } from '../../src/lib/modules';
+import { BLOCK_KIND_SHORT_LABEL } from '../../src/lib/blocked';
+import { FEATURE_MODULES, MODULE_STATUS_LABEL } from '../../src/lib/modules';
 import { useAuth } from '../../src/lib/auth';
 
 export default function HomeScreen() {
@@ -29,7 +30,7 @@ export default function HomeScreen() {
         Xin chào, {identity?.account ?? 'người dùng'}
       </Text>
       <Text color={tokens.colors.text.secondary} marginBottom="$4">
-        Ứng dụng di động — dữ liệu thật từ BaseAPI. Dữ liệu có phân quyền vẫn đang
+        Ứng dụng di động — dữ liệu thật từ hệ thống bệnh viện. Dữ liệu có phân quyền vẫn đang
         chờ mã truy cập ứng dụng di động (xem thông báo dưới).
       </Text>
 
@@ -38,7 +39,7 @@ export default function HomeScreen() {
       ) : usageQuery.isError || formulationQuery.isError ? (
         <ErrorState
           title="Không tải được dữ liệu tham chiếu"
-          description="Kiểm tra BaseAPI (mặc định http://127.0.0.1:7001) và thử lại."
+          description="Kiểm tra kết nối mạng tới hệ thống bệnh viện và thử lại."
           onRetry={() => {
             void usageQuery.refetch();
             void formulationQuery.refetch();
@@ -79,7 +80,7 @@ export default function HomeScreen() {
           testID={`module-card-${m.id}`}
           onPress={() => router.push(`/modules/${m.id}`)}
           accessibilityRole="button"
-          accessibilityLabel={`${m.name} — ${m.status}`}
+          accessibilityLabel={`${m.name} — ${MODULE_STATUS_LABEL[m.status]}`}
         >
           <Box
             backgroundColor={tokens.colors.surface.card}
@@ -97,7 +98,7 @@ export default function HomeScreen() {
               {m.summary}
             </Text>
             <Text fontSize="$sm" fontWeight="$bold" color={tokens.colors.status.warning.fg}>
-              {m.status} — {m.blockedKind}
+              {MODULE_STATUS_LABEL[m.status]} — {BLOCK_KIND_SHORT_LABEL[m.blockedKind]}
             </Text>
           </Box>
         </Pressable>

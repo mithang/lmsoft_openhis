@@ -105,7 +105,7 @@ export default function LoginScreen() {
 
       <BlockedBanner
         kind="BLOCKED-MOBILE-TOKEN"
-        title="Đăng nhập này chỉ xác minh danh tính — chưa cấp mã truy cập API"
+        title="Đăng nhập này chỉ xác minh danh tính — chưa cấp mã truy cập"
         endpoint="POST api/login/CheckPwd (AllowAnonymous)"
         unlock="Cần mã truy cập để dùng dữ liệu có phân quyền: chờ quyết xác thực ứng dụng di động/F-API-01. Sau khi đăng nhập, mọi mô-đun nghiệp vụ vẫn hiển thị trạng thái chặn cho tới lúc đó."
       />

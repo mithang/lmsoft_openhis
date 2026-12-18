@@ -2,7 +2,7 @@
  * Tra cứu thuốc — màn DONE duy nhất về dữ liệu (không cần token).
  * - Cách dùng thuốc: `GetMediUsageList` (AllowAnonymous), lọc theo mã `code`.
  * - Dạng bào chế ↔ cách dùng: `GetDrugFormulationUsageList` (AllowAnonymous).
- * Đủ trạng thái loading/empty/error; kết quả là dữ liệu thật từ BaseAPI.
+ * Đủ trạng thái loading/empty/error; kết quả là dữ liệu thật từ hệ thống bệnh viện.
  */
 import { Box, FlatList, ScrollView, Text } from '@gluestack-ui/themed';
 import { friendlyErrorMessage } from '@his-next/i18n';
@@ -77,7 +77,7 @@ export default function DrugLookupScreen() {
         Tra cứu thuốc
       </Text>
       <Text color={tokens.colors.text.secondary} marginBottom="$4">
-        Cách dùng thuốc và dạng bào chế — dữ liệu thật từ BaseAPI (không cần mã truy cập).
+        Cách dùng thuốc và dạng bào chế — dữ liệu thật từ hệ thống bệnh viện (không cần mã truy cập).
       </Text>
 
       <AppTextInput
@@ -108,7 +108,7 @@ export default function DrugLookupScreen() {
           description={
             appliedCode !== undefined
               ? `Không có cách dùng thuốc nào khớp mã "${appliedCode}".`
-              : 'BaseAPI không trả về dòng nào.'
+              : 'Hệ thống không trả về dòng nào.'
           }
         />
       ) : (

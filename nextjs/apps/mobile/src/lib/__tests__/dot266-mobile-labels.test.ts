@@ -12,6 +12,6 @@ describe('dot-266 nhãn mobile tiếng Việt', () => {
 
   it('điểm cuối API cấp token dùng nhãn tiếng Việt', () => {
     const token = BLOCKED_INTEGRATIONS.find((item) => item.id === 'mobile-token');
-    expect(token?.endpoint).toContain('Điểm cuối API cấp mã truy cập di động');
+    expect(token?.endpoint).toContain('Kết nối cấp mã truy cập di động');
   });
 });

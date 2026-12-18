@@ -53,7 +53,7 @@ describe('dot-383 nhãn mobile tiếng Việt', () => {
       .map((file) => fs.readFileSync(file, 'utf8'))
       .join('\n');
     expect(shown).toContain('dữ liệu trả về không cố định cột');
-    expect(shown).toContain('đúng dữ liệu Sett.API trả về');
+    expect(shown).toContain('đúng dữ liệu hệ thống trả về');
     expect(shown).toContain('không có trong ứng dụng Viet HIS Mobile');
     expect(shown).toContain('Máy chủ viện phí phản hồi lỗi');
     expect(shown).toContain('Máy chủ viện phí báo lỗi');

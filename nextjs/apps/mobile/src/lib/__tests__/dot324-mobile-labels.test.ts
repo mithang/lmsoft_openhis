@@ -54,7 +54,7 @@ describe('dot-324 nhãn màn hình mobile tiếng Việt', () => {
     const shown = appScreens()
       .map((file) => fs.readFileSync(file, 'utf8'))
       .join('\n');
-    expect(shown).toContain('chưa cấp mã truy cập API');
+    expect(shown).toContain('chưa cấp mã truy cập');
     expect(shown).toContain('Dữ liệu mẫu chỉ có 1 bệnh nhân');
     expect(shown).toContain('label="Mã đơn"');
   });

@@ -16,6 +16,12 @@ import { settModule } from '../features/sett/module';
 
 export type ModuleStatus = 'DONE' | 'SHELL' | 'BLOCKED';
 
+export const MODULE_STATUS_LABEL: Record<ModuleStatus, string> = {
+  DONE: 'Đã dùng được',
+  SHELL: 'Chưa dùng được',
+  BLOCKED: 'Đang bị chặn',
+} as const;
+
 export interface FeatureModule {
   id: string;
   name: string;

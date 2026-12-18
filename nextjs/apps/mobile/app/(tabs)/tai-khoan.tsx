@@ -51,7 +51,7 @@ export default function AccountScreen() {
         Phiên làm việc
       </Text>
       <Text color={tokens.colors.text.secondary} marginBottom="$4">
-        Mã truy cập API: chưa có — đăng nhập chỉ xác minh danh tính, không cấp mã truy cập.
+        Mã truy cập: chưa có — đăng nhập chỉ xác minh danh tính, không cấp mã truy cập.
         Vai trò/khoa của tài khoản cũng chưa đọc được (cần mã truy cập ứng dụng di động).
       </Text>
 
@@ -66,8 +66,8 @@ export default function AccountScreen() {
         <Text fontWeight="$bold" color={tokens.colors.text.primary}>
           Cấu hình kết nối
         </Text>
-        <Text color={tokens.colors.text.secondary}>BaseAPI: {baseApiUrl()}</Text>
-        <Text color={tokens.colors.text.secondary}>SSO: {ssoUrl()}</Text>
+        <Text color={tokens.colors.text.secondary}>Máy chủ dữ liệu: {baseApiUrl()}</Text>
+        <Text color={tokens.colors.text.secondary}>Cổng đăng nhập chung: {ssoUrl()}</Text>
         <Text fontSize="$xs" color={tokens.colors.text.secondary}>
           Địa chỉ kết nối do quản trị cấu hình khi triển khai. Trên máy thật, địa chỉ
           nội bộ của máy chủ phát triển không dùng được — phải dùng địa chỉ mạng nội bộ của bệnh viện.
