@@ -34,7 +34,7 @@ export interface HerpRowAction {
    * numberParams ép số cho trường long/int của backend. */
   nestedParams?: { key: string; params: Record<string, string>; numberParams?: string[] };
   confirm?: string;
-  promptField?: { name: string; label: string };
+  promptField?: { name: string; label: string; required?: boolean; allowedValues?: string[] };
 }
 
 export interface HerpGridConfig {
@@ -225,7 +225,21 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
     if (a.promptField) {
       const v = window.prompt(a.promptField.label, '');
       if (v == null) return;
-      payload[a.promptField.name] = v;
+      // dot-380: ô hộp thoại có luật rõ (trạng thái 1/0, mã bắt buộc) phải
+      // chặn trống/giá trị sai tiếng Việt trước POST; ô không khai luật giữ
+      // nguyên (có thể là xóa/gán rỗng theo nghiệp vụ).
+      const value = v.trim();
+      if (a.promptField.allowedValues && !a.promptField.allowedValues.includes(value)) {
+        setNotice('');
+        setError(`Vui lòng nhập đúng ${a.promptField.label}`);
+        return;
+      }
+      if (a.promptField.required && !value) {
+        setNotice('');
+        setError(`Vui lòng nhập ${a.promptField.label}`);
+        return;
+      }
+      payload[a.promptField.name] = a.promptField.allowedValues || a.promptField.required ? value : v;
     }
     setNotice('');
     setError('');
