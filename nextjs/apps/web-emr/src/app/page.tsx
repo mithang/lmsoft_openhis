@@ -34,24 +34,23 @@ export default async function DashboardPage({ searchParams }: PageProps) {
   const rowsPerPage = 10;
   const yplx = sp.yplx === '1' || sp.yplx === '2' ? Number(sp.yplx) : undefined;
 
-  const [drugRes, formRes, orgRes, deptRes, userRes, menuRes, appsRes] = await Promise.allSettled([
-    getMediUsageList(undefined, yplx),
-    getDrugFormulationUsageList(),
-    getOrgList(operator),
-    getDepartList(operator),
-    getSysUserPage(1, 1, undefined, operator),
-    getMenuList(operator),
-    getRegAppList(operator),
-  ]);
-
   const emrCtx = {
     identity: identityFromOperator(operator),
     organizeId: operator.topOrganizeId ?? operator.organizeId ?? DEMO_ORGANIZE_ID,
   };
-  const [patRes, myPatRes] = await Promise.allSettled([
-    getPatList({ page: 1, rows: 10, type: '1' }, emrCtx),
-    getMyPatients({ page: 1, rows: 1 }, emrCtx),
-  ]);
+  // dot-327: bệnh nhân không phụ thuộc đợt danh mục — một đợt song song duy nhất.
+  const [drugRes, formRes, orgRes, deptRes, userRes, menuRes, appsRes, patRes, myPatRes] =
+    await Promise.allSettled([
+      getMediUsageList(undefined, yplx),
+      getDrugFormulationUsageList(),
+      getOrgList(operator),
+      getDepartList(operator),
+      getSysUserPage(1, 1, undefined, operator),
+      getMenuList(operator),
+      getRegAppList(operator),
+      getPatList({ page: 1, rows: 10, type: '1' }, emrCtx),
+      getMyPatients({ page: 1, rows: 1 }, emrCtx),
+    ]);
   const patList = patRes.status === 'fulfilled' ? patRes.value : null;
   const patError = patRes.status === 'rejected' ? String(patRes.reason) : null;
   const myPatCount =
