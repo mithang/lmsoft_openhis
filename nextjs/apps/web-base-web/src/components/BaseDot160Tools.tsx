@@ -96,8 +96,16 @@ export function ChargeItemYbblForm() {
   }
 
   async function save() {
+    if (!xmbm.trim()) {
+      setError('Vui lòng nhập Mã hạng mục phí trước khi lưu.');
+      return;
+    }
     for (const r of rows) {
       for (const f of YBBL_FIELDS) {
+        if (String(r[f.name] ?? '').trim() === '') {
+          setError(`${f.label} không được để trống.`);
+          return;
+        }
         const v = Number(r[f.name]);
         if (!Number.isFinite(v) || v < 0 || v > 100) {
           setError(`${f.label} phải là số từ 0 đến 100 (đúng kiểm tra biểu mẫu gốc).`);

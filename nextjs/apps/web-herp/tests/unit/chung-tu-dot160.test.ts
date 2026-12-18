@@ -52,6 +52,20 @@ describe('chung-tu dot-160 payload', () => {
     expect(buildChungTuPayload('in', headerIn, [line({ yxq: '' })]).errors.join()).toMatch(/hạn dùng/);
   });
 
+  it('dot-351: chặn giá âm và hệ số quy đổi sai, không ép lặng thành 1', () => {
+    for (const over of [{ jj: '-1' }, { lsj: '-1' }]) {
+      const r = buildChungTuPayload('in', headerIn, [line(over)]);
+      expect(r.payload).toBeUndefined();
+      expect(r.errors.join()).toMatch(/giá nhập và giá bán lẻ phải là số không âm/);
+    }
+    for (const zhyz of ['0', '-2', '1.5']) {
+      const r = buildChungTuPayload('in', headerIn, [line({ zhyz })]);
+      expect(r.payload).toBeUndefined();
+      expect(r.errors.join()).toMatch(/hệ số quy đổi phải là số nguyên từ 1/);
+    }
+    expect(buildChungTuPayload('in', headerIn, [line({ zhyz: '2' })]).payload?.crkdjmx[0].zhyz).toBe(2);
+  });
+
   it('tổng tiền Σ sl×jj, dòng hỏng không tính', () => {
     expect(chungTuTotal([line(), line({ sl: '3', jj: '2000' }), line({ sl: 'x' })])).toBe(21000);
   });
