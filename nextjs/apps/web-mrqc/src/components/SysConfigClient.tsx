@@ -90,9 +90,12 @@ export function SysConfigClient() {
           Chỉ sửa Value của dòng đã có (theo Mã, đúng tổ chức); đảo ngược bằng cách ghi lại giá trị cũ.
           Mã không tồn tại sẽ báo lỗi rõ, không tạo dòng mới. Bấm 1 dòng ở bảng để điền sẵn.
         </p>
-        <form className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-3"
+        <form noValidate className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-3"
           onSubmit={async (e) => {
             e.preventDefault();
+            // dot-321: trống chặn tiếng Việt trước hộp xác nhận, không gọi API.
+            if (!code.trim()) { setError('Vui lòng nhập Mã cấu hình'); return; }
+            if (!value.trim()) { setError('Vui lòng nhập Giá trị mới'); return; }
             if (!window.confirm('Lưu cấu hình? Thao tác ghi vào dữ liệu thật.')) return;
             setBusy(true); setMsg(''); setError('');
             try {

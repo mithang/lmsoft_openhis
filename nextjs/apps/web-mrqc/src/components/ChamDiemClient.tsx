@@ -68,6 +68,9 @@ export function ChamDiemClient({ initialZyh }: { initialZyh?: string }) {
   }
 
   async function save() {
+    // dot-321: ô Số lỗi nằm ngoài form nên min/max gốc không chặn khi bấm nút; chặn trống/âm/vượt 20 tiếng Việt, không gọi API.
+    const bad = rows.find((r) => { const v = (qxs[String(r.Code)] ?? '').trim(); return v === '' || !Number.isFinite(Number(v)) || Number(v) < 0 || Number(v) > 20; });
+    if (bad) { setError(`Trường Số lỗi hạng mục ${fmt(bad.Code)} phải là số từ 0 đến 20`); setMessage(null); return; }
     setSaving(true);
     setError(null);
     setMessage(null);
