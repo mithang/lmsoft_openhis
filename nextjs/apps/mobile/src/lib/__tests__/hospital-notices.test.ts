@@ -73,9 +73,9 @@ describe('hospital-notices (tab Thông báo #57)', () => {
     expect(pendingField('khong-co')).toBeUndefined();
   });
 
-  it('giới hạn thật ghi rõ không CMS và không gửi email/SMS', () => {
+  it('giới hạn thật ghi rõ chưa có hệ thống quản trị tin và không gửi email/SMS', () => {
     expect(NOTICES_LIMITS).toHaveLength(5);
-    expect(NOTICES_LIMITS.join('\n')).toMatch(/CMS/);
+    expect(NOTICES_LIMITS.join('\n')).toMatch(/Chưa có hệ thống quản trị tin/);
     expect(NOTICES_LIMITS.join('\n')).toMatch(/email hay SMS/);
   });
 

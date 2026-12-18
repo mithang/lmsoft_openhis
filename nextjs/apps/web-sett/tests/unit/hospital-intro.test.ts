@@ -62,11 +62,11 @@ describe('hospital-intro.ts — trang giới thiệu bệnh viện (tính năng 
     expect(INTRO_UPDATED).toMatch(/^\d{2}\/\d{2}\/\d{4}$/);
   });
 
-  it('giới hạn thật ghi rõ: chưa có nội dung thật, chưa có CMS, trùng #16/#32', () => {
+  it('giới hạn thật ghi rõ: chưa có nội dung thật, chưa có hệ thống quản trị nội dung, trùng trang hướng dẫn/bảng tin', () => {
     expect(INTRO_LIMITS.length).toBeGreaterThanOrEqual(3);
     const joined = INTRO_LIMITS.join(' ');
     expect(joined).toContain('chưa có nội dung thật');
-    expect(joined).toContain('CMS');
+    expect(joined).toContain('Chưa có hệ thống quản trị nội dung');
     expect(joined).toContain('Nội dung riêng của bệnh viện');
     expect(joined).toContain('Nội dung riêng của bệnh viện');
   });

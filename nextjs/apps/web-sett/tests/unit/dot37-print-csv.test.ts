@@ -37,14 +37,14 @@ describe('dot-37 — builder CSV cho 3 bề mặt dot-34', () => {
     );
     expect(section.title).toContain('100000');
     expect(section.headers).toEqual([
-      'Mã thuốc (yp)',
+      'Mã thuốc',
       'Đơn giá',
       'Số lượng',
       'Thành tiền',
       'Đơn vị',
       'Liều dùng',
       'Mã cách dùng',
-      'Số đơn (cfh)',
+      'Số đơn',
       'Loại đơn',
     ]);
     expect(section.rows[0]).toEqual(['00001899', 6.5, 1, 6.5, '盒', '1 viên/ngày', 'PO', 'R20241016N000002', 'Đơn thuốc']);
@@ -148,7 +148,7 @@ describe('dot-37 — builder CSV cho 3 bề mặt dot-34', () => {
       'Số thứ tự',
       'Phí khám',
       'Đã trả',
-      'Số khám bệnh (mzh)',
+      'Số khám bệnh',
       'Mã đặt lịch',
     ]);
     expect(section.rows[0]).toEqual(['20/12/2026', 'Đã đặt', 'Khoa Noi', 'BS C', 3, 15000, 15000, '2410120860003', 'B001']);

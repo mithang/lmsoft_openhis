@@ -33,7 +33,7 @@ describe('dischargeEntriesToSection — CSV danh sách ra viện #55', () => {
     expect(section.title).toBe('Danh sách ra viện');
     expect(section.headers).toEqual([
       'Họ tên',
-      'Số nội trú (zyh)',
+      'Số nội trú',
       'Ngày nhập viện',
       'Ngày ra viện',
       'Số ngày nằm',
@@ -63,7 +63,7 @@ describe('dischargeEntriesToSection — CSV danh sách ra viện #55', () => {
     expect(doc).toContain('# Xuất từ: Danh sách ra viện (/danh-sach-ra-vien) — Viet HIS Sett');
     expect(doc).toContain('# Ngày giờ xuất: 14:00:00 12/12/2026 (giờ Việt Nam)');
     expect(doc).not.toContain('# Danh sách ra viện\n');
-    expect(doc).not.toContain('Họ tên,Số nội trú (zyh)');
+    expect(doc).not.toContain('Họ tên,Số nội trú');
   });
 
   it('tài liệu 1 dòng thật: BOM + tiêu đề nguồn + tiêu đề cột + dòng dữ liệu', () => {
@@ -74,7 +74,7 @@ describe('dischargeEntriesToSection — CSV danh sách ra viện #55', () => {
     });
     expect(doc.charCodeAt(0)).toBe(0xfeff);
     expect(doc).toContain('# Danh sách ra viện');
-    expect(doc).toContain('Họ tên,Số nội trú (zyh),Ngày nhập viện,Ngày ra viện,Số ngày nằm,Khu,Giường,Đối tượng');
+    expect(doc).toContain('Họ tên,Số nội trú,Ngày nhập viện,Ngày ra viện,Số ngày nằm,Khu,Giường,Đối tượng');
     expect(doc).toContain('阿炳,01000,16:28:56 16/10/2024,00:00:00 24/10/2024,8,Khu 1 Khoa Noi,01,Tu chi tra');
   });
 
