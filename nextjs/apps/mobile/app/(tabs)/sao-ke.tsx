@@ -77,7 +77,7 @@ function OrderCard({
         </AppButton>
       ) : (
         <Text fontSize="$sm" color={tokens.colors.text.secondary}>
-          Đơn này không có mã đơn (OrderNo) nên không tra được chi tiết.
+          Đơn này không có mã đơn nên không tra được chi tiết.
         </Text>
       )}
     </Box>
@@ -119,7 +119,7 @@ export default function ItemizedStatementScreen() {
       </Text>
       <Text color={tokens.colors.text.secondary} marginBottom="$4">
         Sao kê từng đơn hàng theo mã đơn / mã thẻ / mã lần khám — dữ liệu thật từ Sett.API (không cần
-        token). Chỉ tra cứu — thanh toán chưa mở (chờ quyết mở khóa ghi), không có nút Thanh toán.
+        mã truy cập). Chỉ tra cứu — thanh toán chưa mở (chờ quyết mở khóa ghi), không có nút Thanh toán.
       </Text>
 
       <Box
@@ -141,7 +141,7 @@ export default function ItemizedStatementScreen() {
       </Box>
 
       <AppTextInput
-        label="Mã đơn (OrderNo)"
+        label="Mã đơn"
         value={orderNo}
         onChangeText={setOrderNo}
         placeholder="vd mã đơn hàng"
@@ -149,7 +149,7 @@ export default function ItemizedStatementScreen() {
         testID="sao-ke-orderno-input"
       />
       <AppTextInput
-        label="Mã thẻ (CardNo)"
+        label="Mã thẻ"
         value={cardNo}
         onChangeText={setCardNo}
         placeholder="vd mã thẻ bệnh nhân"
@@ -157,7 +157,7 @@ export default function ItemizedStatementScreen() {
         testID="sao-ke-cardno-input"
       />
       <AppTextInput
-        label="Mã lần khám (VisitNo)"
+        label="Mã lần khám"
         value={visitNo}
         onChangeText={setVisitNo}
         placeholder="vd mã lần khám"
@@ -200,7 +200,7 @@ export default function ItemizedStatementScreen() {
         <Box testID="sao-ke-empty">
           <EmptyState
             title="Không có đơn hàng nào"
-            description="Demo chưa có đơn hàng nào — không có đơn khớp là kết quả đúng, không phải lỗi. Thử mã khác hoặc kiểm tra lại mã đã nhập."
+            description="Dữ liệu mẫu chưa có đơn hàng nào — không có đơn khớp là kết quả đúng, không phải lỗi. Thử mã khác hoặc kiểm tra lại mã đã nhập."
           />
         </Box>
       ) : (
@@ -271,7 +271,7 @@ export default function ItemizedStatementScreen() {
       ) : null}
 
       <Text color={tokens.colors.text.secondary} marginTop="$4">
-        Giới hạn thật: demo 0 đơn hàng nên danh sách demo rỗng thật — không bịa đơn. Bảng hiển thị
+        Giới hạn thật: dữ liệu mẫu có 0 đơn hàng nên danh sách rỗng thật — không bịa đơn. Bảng hiển thị
         đúng key/value Sett.API trả về; số hiển thị theo vi-VN, không gán đơn vị tiền cho field chưa
         biết là tiền.
       </Text>

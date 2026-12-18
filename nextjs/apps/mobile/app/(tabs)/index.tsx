@@ -29,8 +29,8 @@ export default function HomeScreen() {
         Xin chào, {identity?.account ?? 'người dùng'}
       </Text>
       <Text color={tokens.colors.text.secondary} marginBottom="$4">
-        Viet HIS Mobile — dữ liệu thật từ BaseAPI .NET. Dữ liệu có phân quyền vẫn đang
-        chờ token mobile (xem banner dưới).
+        Ứng dụng di động — dữ liệu thật từ BaseAPI. Dữ liệu có phân quyền vẫn đang
+        chờ mã truy cập ứng dụng di động (xem thông báo dưới).
       </Text>
 
       {usageQuery.isPending || formulationQuery.isPending ? (
@@ -54,7 +54,7 @@ export default function HomeScreen() {
           marginBottom="$4"
         >
           <Text fontWeight="$bold" color={tokens.colors.text.primary}>
-            Dữ liệu tham chiếu thuốc (thật, AllowAnonymous)
+            Dữ liệu tham chiếu thuốc (thật)
           </Text>
           <Text color={tokens.colors.text.secondary}>
             Cách dùng thuốc: {usageQuery.data?.length ?? 0} dòng (vd{' '}
@@ -107,7 +107,7 @@ export default function HomeScreen() {
         kind="BLOCKED-MOBILE-TOKEN"
         title="Dữ liệu có phân quyền chưa dùng được"
         endpoint="POST api/system/GetMenuList, api/organize/OrgList, api/sysuser/GetSysUserPage..."
-        unlock="Token web đã mở qua máy chủ; app mobile không giữ thông tin xác thực dịch vụ nên cần quyết token mobile/F-API-01."
+        unlock="Mã truy cập web đã mở qua máy chủ; ứng dụng di động không giữ thông tin xác thực dịch vụ nên cần quyết mã truy cập ứng dụng di động/F-API-01."
       />
     </ScrollView>
   );

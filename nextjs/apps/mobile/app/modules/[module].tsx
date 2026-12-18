@@ -35,7 +35,7 @@ export default function ModuleScreen() {
         {mod.summary}
       </Text>
       <Text fontSize="$sm" color={tokens.colors.text.secondary} marginBottom="$4">
-        Portal .NET gốc: port {mod.dotNetPort} · API riêng: port {mod.apiPort}
+        Cổng gốc và API riêng của mô-đun này
       </Text>
 
       <BlockedBanner

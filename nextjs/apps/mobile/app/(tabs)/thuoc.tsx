@@ -77,8 +77,7 @@ export default function DrugLookupScreen() {
         Tra cứu thuốc
       </Text>
       <Text color={tokens.colors.text.secondary} marginBottom="$4">
-        Cách dùng thuốc và dạng bào chế — dữ liệu thật từ BaseAPI (AllowAnonymous,
-        không cần token).
+        Cách dùng thuốc và dạng bào chế — dữ liệu thật từ BaseAPI (không cần mã truy cập).
       </Text>
 
       <AppTextInput

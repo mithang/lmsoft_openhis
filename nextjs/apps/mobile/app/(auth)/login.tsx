@@ -65,7 +65,7 @@ export default function LoginScreen() {
         {vi.auth.loginTitle}
       </Text>
       <Text color="$textLight500" marginBottom="$6">
-        {vi.auth.loginSubtitle} (không captcha).
+        {vi.auth.loginSubtitle}.
       </Text>
 
       <AppTextInput
@@ -100,14 +100,14 @@ export default function LoginScreen() {
       </AppButton>
 
       <Pressable marginTop="$4" onPress={() => Linking.openURL(ssoUrl())}>
-        <Text color="$primary700">Mở cổng SSO .NET trên trình duyệt</Text>
+        <Text color="$primary700">Mở cổng đăng nhập chung trên trình duyệt</Text>
       </Pressable>
 
       <BlockedBanner
         kind="BLOCKED-MOBILE-TOKEN"
-        title="Đăng nhập này chỉ xác minh danh tính — chưa cấp token API"
+        title="Đăng nhập này chỉ xác minh danh tính — chưa cấp mã truy cập API"
         endpoint="POST api/login/CheckPwd (AllowAnonymous)"
-        unlock="Cần token để dùng dữ liệu có phân quyền: chờ quyết xác thực mobile/F-API-01. Sau khi đăng nhập, mọi mô-đun nghiệp vụ vẫn hiển thị trạng thái chặn cho tới lúc đó."
+        unlock="Cần mã truy cập để dùng dữ liệu có phân quyền: chờ quyết xác thực ứng dụng di động/F-API-01. Sau khi đăng nhập, mọi mô-đun nghiệp vụ vẫn hiển thị trạng thái chặn cho tới lúc đó."
       />
     </Box>
   );
