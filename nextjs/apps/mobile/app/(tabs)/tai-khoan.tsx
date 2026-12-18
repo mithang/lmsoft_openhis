@@ -51,15 +51,15 @@ export default function AccountScreen() {
         Phiên làm việc
       </Text>
       <Text color={tokens.colors.text.secondary} marginBottom="$4">
-        Token API: chưa có — đăng nhập CheckPwd chỉ xác minh danh tính, không cấp token.
-        Vai trò/khoa của tài khoản cũng chưa đọc được (cần token mobile).
+        Mã truy cập API: chưa có — đăng nhập chỉ xác minh danh tính, không cấp mã truy cập.
+        Vai trò/khoa của tài khoản cũng chưa đọc được (cần mã truy cập ứng dụng di động).
       </Text>
 
       <BlockedBanner
         kind="BLOCKED-MOBILE-TOKEN"
-        title="Token cho app mobile chưa có (token web chỉ ở máy chủ)"
+        title="Mã truy cập cho ứng dụng di động chưa có (mã truy cập web chỉ ở máy chủ)"
         endpoint="GetTokenFromApi / GetAppToken (AuthCenter 8015/8016)"
-        unlock="Chờ quyết xác thực mobile/F-API-01. App không tự tạo token, không đoán thông tin đăng nhập, không nhúng thông tin xác thực."
+        unlock="Chờ quyết xác thực ứng dụng di động/F-API-01. Ứng dụng không tự tạo mã truy cập, không đoán thông tin đăng nhập, không nhúng thông tin xác thực."
       />
 
       <Box marginTop="$4" marginBottom="$4">
@@ -69,13 +69,13 @@ export default function AccountScreen() {
         <Text color={tokens.colors.text.secondary}>BaseAPI: {baseApiUrl()}</Text>
         <Text color={tokens.colors.text.secondary}>SSO: {ssoUrl()}</Text>
         <Text fontSize="$xs" color={tokens.colors.text.secondary}>
-          Đổi bằng biến môi trường EXPO_PUBLIC_BASE_API_URL / EXPO_PUBLIC_SSO_URL (xem
-          .env.example). Trên máy thật, 127.0.0.1 là chính điện thoại — phải dùng IP LAN.
+          Địa chỉ kết nối do quản trị cấu hình khi triển khai. Trên máy thật, địa chỉ
+          nội bộ của máy chủ phát triển không dùng được — phải dùng địa chỉ mạng nội bộ của bệnh viện.
         </Text>
       </Box>
 
       <AppButton variant="danger" onPress={handleLogout} testID="logout-button">
-        Đăng xuất (xóa phiên khỏi SecureStore)
+        Đăng xuất
       </AppButton>
     </ScrollView>
   );

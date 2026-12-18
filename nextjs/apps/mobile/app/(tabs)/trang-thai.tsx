@@ -22,8 +22,8 @@ export default function ConnectionStatusScreen() {
         Trạng thái kết nối
       </Text>
       <Text color={tokens.colors.text.secondary} marginBottom="$4">
-        Kiểm tra trực tiếp BaseAPI từ app (không qua máy chủ trung gian). 2 điểm cuối API công khai phải
-        "Hoạt động"; 4 điểm cuối API còn lại hiện "Bị chặn" cho tới khi có token.
+        Kiểm tra trực tiếp BaseAPI từ ứng dụng (không qua máy chủ trung gian). 2 điểm cuối API công khai phải
+        "Hoạt động"; 4 điểm cuối API còn lại hiện "Bị chặn" cho tới khi có mã truy cập.
       </Text>
 
       <AppButton onPress={() => void query.refetch()} loading={query.isFetching}>
@@ -34,7 +34,7 @@ export default function ConnectionStatusScreen() {
         <LoadingState label="Đang kiểm tra BaseAPI..." />
       ) : query.isError ? (
         <ErrorState
-          title="Không probe được"
+          title="Không kiểm tra được"
           description={query.error ? friendlyErrorMessage(query.error, 'Không tải được dữ liệu, vui lòng thử lại') : undefined}
           onRetry={() => void query.refetch()}
         />
@@ -44,9 +44,9 @@ export default function ConnectionStatusScreen() {
 
       <BlockedBanner
         kind="BLOCKED-MOBILE-TOKEN"
-        title="4 điểm cuối API bị chặn vì app chưa có token"
+        title="4 điểm cuối API bị chặn vì ứng dụng chưa có mã truy cập"
         endpoint="GetMenuList, OrgList, GetsysDepartList, GetSysUserPage"
-        unlock="Token web đã mở qua máy chủ; app không có token riêng và không tự tạo token — chờ quyết F-API-01."
+        unlock="Mã truy cập web đã mở qua máy chủ; ứng dụng không có mã truy cập riêng và không tự tạo mã truy cập — chờ quyết F-API-01."
       />
     </ScrollView>
   );

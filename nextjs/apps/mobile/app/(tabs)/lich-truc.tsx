@@ -7,7 +7,7 @@
  * Dữ liệu THẬT qua Sett.API 7002 tokenless (BookingESB chỉ-đọc, user duyệt
  * 2026-12-12 ~16:53 ICT (Y009) và ~17:01 ICT (Y021), dot-34), gọi trực
  * tiếp từ app (không qua BFF web-sett). Không endpoint mới, không endpoint
- * ghi. Đặt lịch mới (Y022) là ghi — VẪN CHẶN, không làm ở đây.
+ * ghi. Đặt lịch mới là ghi — VẪN CHẶN, không làm ở đây.
  * Bản công khai cho bệnh nhân tự tra cứu vẫn chờ quyết xác thực khách —
  * màn này chỉ sau đăng nhập nhân viên.
  */
@@ -127,7 +127,7 @@ export default function DutyScheduleScreen() {
       </Text>
       <Text color={tokens.colors.text.secondary} marginBottom="$4">
         Lịch trực bác sĩ theo ngày và lịch hẹn đã đặt của bệnh nhân — dữ liệu thật từ Sett.API (không
-        cần token). Lễ tân xem lịch trực trên điện thoại thay vì mở web.
+        cần mã truy cập). Lễ tân xem lịch trực trên điện thoại thay vì mở web.
       </Text>
 
       <Text fontSize="$lg" fontWeight="$bold" marginBottom="$2">
@@ -151,7 +151,7 @@ export default function DutyScheduleScreen() {
         <Box testID="schedule-empty">
           <EmptyState
             title="Chưa có lịch trực"
-            description="Dữ liệu demo từ 2024 — lịch trực chỉ hiện khi OutDate >= hôm nay (SQL lọc cứng OutDate >= today); 206 dòng lịch trực demo toàn ngày 2024-10-12 → 2024-11-21, đã qua nên không có dòng nào."
+            description="Dữ liệu mẫu từ 2024 — lịch trực chỉ hiện từ hôm nay trở đi; 206 dòng lịch trực mẫu toàn ngày 12/10/2024 → 21/11/2024, đã qua nên không có dòng nào."
           />
         </Box>
       ) : (
@@ -202,7 +202,7 @@ export default function DutyScheduleScreen() {
         <Box testID="book-empty">
           <EmptyState
             title="Chưa có lịch hẹn"
-            description={`Không có lịch hẹn nào với số thẻ "${appliedKh}" — bảng đặt lịch demo (mz_gh_book) đang trống toàn bộ (0 dòng).`}
+            description={`Không có lịch hẹn nào với số thẻ "${appliedKh}" — bảng đặt lịch mẫu đang trống toàn bộ (0 dòng).`}
           />
         </Box>
       ) : (
@@ -216,8 +216,8 @@ export default function DutyScheduleScreen() {
       )}
 
       <Text color={tokens.colors.text.secondary} marginTop="$4">
-        Giới hạn thật: cả 2 mục đều rỗng thật trên demo (lịch trực toàn 2024 đã qua; bảng đặt lịch
-        0 dòng) — không bịa lịch. Đặt lịch mới (Y022) là ghi — vẫn chặn, không làm ở đây. Giá trị
+        Giới hạn thật: cả 2 mục đều rỗng thật trên dữ liệu mẫu (lịch trực toàn 2024 đã qua; bảng đặt lịch
+        0 dòng) — không bịa lịch. Đặt lịch mới là ghi — vẫn chặn, không làm ở đây. Giá trị
         chỉ chứng minh được ở bệnh viện thật có lịch trực/lịch hẹn.
       </Text>
     </ScrollView>

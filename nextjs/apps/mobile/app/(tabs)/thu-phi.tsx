@@ -119,7 +119,7 @@ export default function OutpatientFeeLookupScreen() {
         Tra cứu thu phí ngoại trú
       </Text>
       <Text color={tokens.colors.text.secondary} marginBottom="$4">
-        Đơn thuốc chưa thanh toán + chi tiết từng hạng mục phí — dữ liệu thật từ Sett.API (không cần token).
+        Đơn thuốc chưa thanh toán + chi tiết từng hạng mục phí — dữ liệu thật từ Sett.API (không cần mã truy cập).
         Chỉ tra cứu — thanh toán chưa mở (chờ quyết mở khóa ghi), không có nút Thanh toán.
       </Text>
 
@@ -127,7 +127,7 @@ export default function OutpatientFeeLookupScreen() {
         Đơn chưa thanh toán theo số khám
       </Text>
       <AppTextInput
-        label="Số khám (mzh)"
+        label="Số khám"
         value={mzh}
         onChangeText={setMzh}
         placeholder="vd 2410120860003"
@@ -170,8 +170,8 @@ export default function OutpatientFeeLookupScreen() {
             Không nợ
           </Text>
           <Text fontSize="$sm" color={tokens.colors.text.secondary}>
-            Không có đơn thuốc ngoại trú nào chưa thanh toán cho số khám {appliedMzh}. Dữ liệu thật: demo hiện
-            không có đơn chưa thanh toán (các đơn đều đã thu phí) nên cờ hiện “không nợ” là đúng, không phải lỗi
+            Không có đơn thuốc ngoại trú nào chưa thanh toán cho số khám {appliedMzh}. Dữ liệu thật: dữ liệu mẫu hiện
+            không có đơn chưa thanh toán (các đơn đều đã thu phí) nên trạng thái “không nợ” là đúng, không phải lỗi
             kết nối.
           </Text>
         </Box>
@@ -214,7 +214,7 @@ export default function OutpatientFeeLookupScreen() {
         Chi tiết đơn thuốc theo mã đơn
       </Text>
       <AppTextInput
-        label="Mã đơn (PresId / cfnm)"
+        label="Mã đơn"
         value={presId}
         onChangeText={setPresId}
         placeholder="vd 100000"

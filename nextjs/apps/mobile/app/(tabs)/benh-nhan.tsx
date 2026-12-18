@@ -100,7 +100,7 @@ export default function PatientLookupScreen() {
       </Text>
       <Text color={tokens.colors.text.secondary} marginBottom="$4">
         Hồ sơ đăng ký + phí khám + số thứ tự chờ — dữ liệu thật từ Sett.API
-        (không cần token). Demo chỉ có 1 bệnh nhân (số thẻ 10000).
+        (không cần mã truy cập). Dữ liệu mẫu chỉ có 1 bệnh nhân (số thẻ 10000).
       </Text>
 
       <AppTextInput

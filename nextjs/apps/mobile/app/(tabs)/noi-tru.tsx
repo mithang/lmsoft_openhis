@@ -230,7 +230,7 @@ export default function InHosSummaryScreen() {
       </Text>
       <Text color={tokens.colors.text.secondary} marginBottom="$4">
         Nhập số nội trú để xem tóm tắt đợt nằm viện, hoặc chọn một bệnh nhân trong danh sách đang nằm
-        hay danh sách ra viện bên dưới — dữ liệu thật từ Sett.API (không cần token).
+        hay danh sách ra viện bên dưới — dữ liệu thật từ Sett.API (không cần mã truy cập).
       </Text>
 
       <Text fontSize="$lg" fontWeight="$bold" marginBottom="$2">
@@ -309,7 +309,7 @@ export default function InHosSummaryScreen() {
             title="Không có bệnh nhân đang nằm"
             description={
               selectedWard === ALL_WARDS
-                ? 'Không có bệnh nhân nào đang nằm trong dữ liệu đã tải (demo: bệnh nhân duy nhất đã ra viện).'
+                ? 'Không có bệnh nhân nào đang nằm trong dữ liệu đã tải (dữ liệu mẫu: bệnh nhân duy nhất đã ra viện).'
                 : `Không có bệnh nhân nào đang nằm ở khu "${selectedWard}" trong dữ liệu đã tải.`
             }
           />
@@ -365,20 +365,20 @@ export default function InHosSummaryScreen() {
       </Text>
       <Box testID="in-hos-limits" marginBottom="$2">
         <Text color={tokens.colors.text.secondary} marginBottom="$1">
-          · Demo chỉ có 1 bệnh nhân nội trú (số 01000) và bệnh nhân này đã ra viện — danh sách đang nằm
+          · Dữ liệu mẫu chỉ có 1 bệnh nhân nội trú (số 01000) và bệnh nhân này đã ra viện — danh sách đang nằm
           là 0 dòng thật, danh sách ra viện là 1 dòng thật; không bịa bệnh nhân đang nằm.
         </Text>
         <Text color={tokens.colors.text.secondary} marginBottom="$1">
           · Chưa xác định được khoa của tài khoản đăng nhập (phiên đăng nhập không trả mã khoa) — lọc
-          theo khu có trong danh sách, không hardcode danh sách khoa.
+          theo khu có trong danh sách, không cố định danh sách khoa.
         </Text>
         <Text color={tokens.colors.text.secondary} marginBottom="$1">
-          · Quét mã vòng tay chưa làm được: không có chuỗi mã vòng tay nào trong code vendor, bảng
-          barcode chỉ lưu mã theo số y lệnh (không phải vòng tay bệnh nhân), và InHosPatientQuery không
+          · Quét mã vòng tay chưa làm được: không có chuỗi mã vòng tay nào trong mã gốc, bảng
+          mã vạch chỉ lưu mã theo số y lệnh (không phải vòng tay bệnh nhân), và tra cứu nội trú không
           nhận mã vòng tay — dùng ô nhập số nội trú ở trên để mở tóm tắt thay thế.
         </Text>
         <Text color={tokens.colors.text.secondary} marginBottom="$1">
-          · Trạng thái giường (trống / đang dọn / khóa) chưa có dữ liệu — chờ HOSP.API như #71; không
+          · Trạng thái giường (trống / đang dọn / khóa) chưa có dữ liệu — chờ API gốc bổ sung; không
           có nút chuyển giường.
         </Text>
         <Text color={tokens.colors.text.secondary} marginBottom="$1">
