@@ -14,7 +14,7 @@ export function VisitNumChart({ data, error }: { data: VisitNumData | null; erro
     return (
       <div className="mt-3" data-testid="visit-num-error">
         <AppAlert tone="danger" title="Chưa tải được số lượng người khám">
-          {error ?? 'Không rõ lỗi'} — kiểm tra HOSP.API (Home_GetVisitNum) và env HOSP_API_URL/SVC_NEXTJS_*.
+          {error ?? 'Không rõ lỗi'} — chưa kết nối được hệ thống gốc, vui lòng thử lại hoặc liên hệ quản trị.
         </AppAlert>
       </div>
     );
@@ -37,7 +37,7 @@ export function VisitNumChart({ data, error }: { data: VisitNumData | null; erro
       ) : null}
       <p className="mt-2 text-sm text-slate-600">
         Tổng 12 tháng năm hiện tại: ngoại trú <strong>{formatNumber(data.outpatientTotal)} người</strong>, nội trú{' '}
-        <strong>{formatNumber(data.inpatientTotal)} người</strong> (Home/GetVisitNum, phạm vi theo tài khoản đăng nhập).
+        <strong>{formatNumber(data.inpatientTotal)} người</strong> (phạm vi theo tài khoản đăng nhập).
       </p>
       <div className="mt-2 overflow-x-auto">
         <svg
