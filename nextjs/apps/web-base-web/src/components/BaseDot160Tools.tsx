@@ -242,7 +242,7 @@ export function StaffExportForm() {
       a.download = data.fileName || 'Nhân viên.xls';
       a.click();
       URL.revokeObjectURL(url);
-      setNotice(`Đã xuất ${data.fileName || 'file Excel nhân viên'}.`);
+      setNotice(`Đã xuất ${data.fileName || 'tập tin Excel nhân viên'}.`);
     } catch (e) {
       setError(friendlyErrorMessage(e, 'Xuất Excel nhân viên thất bại'));
     } finally {

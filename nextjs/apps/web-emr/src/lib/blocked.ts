@@ -72,7 +72,7 @@ export const BLOCKED_INTEGRATIONS: BlockedIntegration[] = [
     name: 'Soạn/sửa nội dung mẫu bệnh án (trình soạn mẫu DCSoft)',
     endpoint: 'Hệ thống EMR gốc — chỉ DCSoft DCWriter; không làm theo hợp đồng gốc',
     kind: 'HARD-BAN',
-    unlock: 'Không mở được: trình soạn mẫu dùng DCSoft DCWriter (ActiveX/COM Windows-only) và ghi file mẫu xuống đĩa máy chủ. Phân công quyền mẫu đã nối thật ở /mau-benh-an/cau-hinh; không sửa mẫu gốc.',
+    unlock: 'Không mở được: trình soạn mẫu dùng DCSoft DCWriter (ActiveX/COM chỉ chạy trên Windows) và ghi tập tin mẫu xuống đĩa máy chủ. Phân công quyền mẫu đã nối thật ở /mau-benh-an/cau-hinh; không sửa mẫu gốc.',
   },
   {
     id: 'emr-dcsoft',
@@ -93,7 +93,7 @@ export const BLOCKED_INTEGRATIONS: BlockedIntegration[] = [
     name: 'Tạo mô tả nguồn dữ liệu',
     endpoint: 'Hệ thống EMR gốc — ghi tập tin xuống đĩa máy chủ mỗi lần gọi',
     kind: 'HARD-BAN',
-    unlock: 'Không mở được: API ghi file xuống đĩa máy chủ — không gọi dưới bất kỳ hình thức nào.',
+    unlock: 'Không mở được: API ghi tập tin xuống đĩa máy chủ — không gọi dưới bất kỳ hình thức nào.',
   },
 ];
 
@@ -117,7 +117,7 @@ export function blockKindExplainer(kind: BlockKind): string {
     case 'BLOCKED-NO-API':
       return 'Dữ liệu này nằm trong cơ sở dữ liệu nội bộ mà chỉ hệ thống EMR Web gốc đọc trực tiếp được; hiện chưa có API nào cho cổng mới gọi. Cổng mới không ghi/đọc trực tiếp cơ sở dữ liệu.';
     case 'HARD-BAN':
-      return 'Hệ thống gốc cũng không làm được mục này (dữ liệu mẫu của nhà cung cấp / công nghệ Windows-only / ghi file máy chủ). Cổng mới không giả vờ làm được.';
+      return 'Hệ thống gốc cũng không làm được mục này (dữ liệu mẫu của nhà cung cấp / công nghệ chỉ chạy trên Windows / ghi tập tin máy chủ). Cổng mới không giả vờ làm được.';
   }
 }
 

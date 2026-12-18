@@ -276,7 +276,7 @@ export const A11Y_GUIDE_STEPS: A11yGuideStep[] = [
   {
     title: 'Điều hướng bằng bàn phím (không dùng chuột)',
     detail:
-      'Bấm Tab để đi tới mục tiếp theo, Shift + Tab để quay lại, Enter để mở liên kết / bấm nút, phím cách để chọn ô đánh dấu. Viền focus luôn hiện rõ quanh mục đang chọn. Link “Bỏ qua điều hướng — tới nội dung chính” ở đầu trang giúp nhảy thẳng qua menu dài 49 mục.',
+      'Bấm Tab để đi tới mục tiếp theo, Shift + Tab để quay lại, Enter để mở liên kết / bấm nút, phím cách để chọn ô đánh dấu. Viền tiêu điểm luôn hiện rõ quanh mục đang chọn. Liên kết “Bỏ qua điều hướng — tới nội dung chính” ở đầu trang giúp nhảy thẳng qua menu dài 49 mục.',
   },
   {
     title: 'Lựa chọn được lưu trên máy này',

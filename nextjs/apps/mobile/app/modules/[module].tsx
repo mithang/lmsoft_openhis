@@ -20,7 +20,7 @@ export default function ModuleScreen() {
       <ScrollView padding="$4">
         <EmptyState
           title="Không tìm thấy mô-đun"
-          description={`Không có mô-đun nào có id "${moduleId ?? ''}". Quay lại trang chủ và chọn mô-đun trong danh sách.`}
+          description={`Không có mô-đun nào có mã "${moduleId ?? ''}". Quay lại trang chủ và chọn mô-đun trong danh sách.`}
         />
       </ScrollView>
     );

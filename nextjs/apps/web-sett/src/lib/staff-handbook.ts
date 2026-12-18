@@ -286,7 +286,7 @@ export const PAGE_GUIDES: HandbookPageGuide[] = [
     href: '/sao-ke-vien-phi',
     label: 'Sao kê viện phí — in / lưu PDF',
     detail:
-      'Tra cứu sao kê chi tiết viện phí của bệnh nhân rồi bấm nút "In / Lưu PDF" để in hoặc lưu thành file PDF (dùng chức năng in của trình duyệt). Nút in chỉ bật khi có dữ liệu sao kê thật; trang không có dữ liệu thì không in được.',
+      'Tra cứu sao kê chi tiết viện phí của bệnh nhân rồi bấm nút "In / Lưu PDF" để in hoặc lưu thành tập tin PDF (dùng chức năng in của trình duyệt). Nút in chỉ bật khi có dữ liệu sao kê thật; trang không có dữ liệu thì không in được.',
   },
 ];
 

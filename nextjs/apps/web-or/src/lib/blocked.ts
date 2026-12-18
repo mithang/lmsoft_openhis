@@ -105,7 +105,7 @@ export function blockKindExplainer(kind: BlockKind): string {
     case 'BLOCKED-NO-API':
       return 'Dữ liệu này nằm trong cơ sở dữ liệu nội bộ mà chỉ hệ thống OR Web gốc đọc trực tiếp được; hiện chưa có API nào cho cổng mới gọi. Cổng mới không ghi/đọc trực tiếp cơ sở dữ liệu.';
     case 'HARD-BAN':
-      return 'Hệ thống gốc cũng không làm được mục này (dữ liệu mẫu của nhà cung cấp / công nghệ Windows-only). Cổng mới không giả vờ làm được.';
+      return 'Hệ thống gốc cũng không làm được mục này (dữ liệu mẫu của nhà cung cấp / công nghệ chỉ chạy trên Windows). Cổng mới không giả vờ làm được.';
   }
 }
 

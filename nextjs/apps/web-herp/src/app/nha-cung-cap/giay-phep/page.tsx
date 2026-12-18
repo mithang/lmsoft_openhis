@@ -15,10 +15,10 @@ export default async function Page() {
         action: 'LicenceList',
         searchFields: [{ name: 'keyWord', label: 'Từ khóa' }, { name: 'belongedId', label: 'Mã đối tượng thuộc' }, { name: 'licenceTypeId', label: 'Mã loại giấy phép' }],
         submitAction: 'LicenceSubmit',
-        formFields: [{ name: 'objectName', label: 'Tên đối tượng', required: true }, { name: 'objectId', label: 'Mã đối tượng' }, { name: 'belongedId', label: 'Mã nhóm thuộc', required: true }, { name: 'licenceTypeId', label: 'Mã loại giấy phép', required: true }, { name: 'licenceNo', label: 'Số giấy phép', required: true }, { name: 'qxrq', label: 'Ngày hiệu lực', type: 'date', required: true }, { name: 'sxrq', label: 'Ngày hết hạn', type: 'date', required: true }, { name: 'zt', label: 'Trạng thái', type: 'select', defaultValue: '1', options: [{ value: '1', label: 'Hiệu lực' }, { value: '0', label: 'Không hiệu lực' }] }, { name: 'fileUrl', label: 'Đường dẫn file đính kèm' }],
+        formFields: [{ name: 'objectName', label: 'Tên đối tượng', required: true }, { name: 'objectId', label: 'Mã đối tượng' }, { name: 'belongedId', label: 'Mã nhóm thuộc', required: true }, { name: 'licenceTypeId', label: 'Mã loại giấy phép', required: true }, { name: 'licenceNo', label: 'Số giấy phép', required: true }, { name: 'qxrq', label: 'Ngày hiệu lực', type: 'date', required: true }, { name: 'sxrq', label: 'Ngày hết hạn', type: 'date', required: true }, { name: 'zt', label: 'Trạng thái', type: 'select', defaultValue: '1', options: [{ value: '1', label: 'Hiệu lực' }, { value: '0', label: 'Không hiệu lực' }] }, { name: 'fileUrl', label: 'Đường dẫn tập tin đính kèm' }],
         deleteAction: 'LicenceDelete',
       }} />
-      <HerpUpload kind="licence" title="Tải file giấy phép" accept=".jpg,.bmp,.png,.ppt,.pptx,.xls,.xlsx,.doc,.docx,.pdf" hint="Đúng bản gốc: jpg/bmp/png/ppt/pptx/xls/xlsx/doc/docx/pdf, tối đa 5MB. Đường dẫn trả về dán vào trường fileUrl của giấy phép." />
+      <HerpUpload kind="licence" title="Tải tập tin giấy phép" accept=".jpg,.bmp,.png,.ppt,.pptx,.xls,.xlsx,.doc,.docx,.pdf" hint="Đúng bản gốc: jpg/bmp/png/ppt/pptx/xls/xlsx/doc/docx/pdf, tối đa 5MB. Đường dẫn trả về dán vào trường fileUrl của giấy phép." />
     </Shell>
   );
 }

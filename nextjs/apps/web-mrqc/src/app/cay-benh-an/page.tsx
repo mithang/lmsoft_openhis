@@ -50,7 +50,7 @@ export default async function CenterBlwsTreePage({ searchParams }: { searchParam
           { key: 'Doccode', label: 'Mã người lập', field: 'Doccode' },
           { key: 'Docname', label: 'Người lập', field: 'Docname' },
           { key: 'Blrq', label: 'Ngày lập', field: 'Blrq' },
-          { key: 'Mblj', label: 'Đường dẫn file', field: 'Mblj' },
+          { key: 'Mblj', label: 'Đường dẫn tập tin', field: 'Mblj' },
           { key: 'Blzt', label: 'Trạng thái', field: 'Blzt' },
         ]}
         rowKeyFields={['Id']}

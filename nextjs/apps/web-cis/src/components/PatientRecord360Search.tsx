@@ -271,7 +271,7 @@ export function PatientRecord360Search({
       </form>
       <p className="text-sm text-slate-600">
         Nhập mã ngoại trú hoặc mã nội trú — 2 mã khác nhau, không tự suy mã này từ mã kia. Tra nội trú
-        cần thêm họ tên khớp chính xác. Không nhập gì thì mỗi tab báo chưa có mã tra cứu, không hiện dữ liệu giả.
+        cần thêm họ tên khớp chính xác. Không nhập gì thì mỗi mục báo chưa có mã tra cứu, không hiện dữ liệu giả.
       </p>
 
       {searched && banner && (
@@ -326,7 +326,7 @@ export function PatientRecord360Search({
           {treatment.status === 'idle' && (
             <p className="rounded-lg border border-slate-200 bg-white p-4 text-sm text-slate-600">
               {searched
-                ? 'Chưa nhập mã ngoại trú — tab này không có dữ liệu để tra.'
+                ? 'Chưa nhập mã ngoại trú — mục này không có dữ liệu để tra.'
                 : 'Nhập mã ngoại trú rồi bấm Tra cứu để xem lượt khám.'}
             </p>
           )}
@@ -388,7 +388,7 @@ export function PatientRecord360Search({
           {inpatient.status === 'idle' && (
             <p className="rounded-lg border border-slate-200 bg-white p-4 text-sm text-slate-600">
               {searched
-                ? 'Chưa nhập đủ mã nội trú + họ tên — tab này không có dữ liệu để tra.'
+                ? 'Chưa nhập đủ mã nội trú + họ tên — mục này không có dữ liệu để tra.'
                 : 'Nhập mã nội trú và họ tên rồi bấm Tra cứu để xem thông tin nội trú.'}
             </p>
           )}
@@ -468,7 +468,7 @@ export function PatientRecord360Search({
           {advice.status === 'idle' && (
             <p className="mt-3 rounded-lg border border-slate-200 bg-white p-4 text-sm text-slate-600">
               {searched
-                ? 'Chưa nhập mã nội trú — tab này không có dữ liệu để tra.'
+                ? 'Chưa nhập mã nội trú — mục này không có dữ liệu để tra.'
                 : 'Nhập mã nội trú rồi bấm Tra cứu để xem y lệnh.'}
             </p>
           )}
@@ -542,7 +542,7 @@ export function PatientRecord360Search({
           {drg.status === 'idle' && (
             <p className="rounded-lg border border-slate-200 bg-white p-4 text-sm text-slate-600">
               {searched
-                ? 'Chưa nhập mã nội trú — tab này không có dữ liệu để tra.'
+                ? 'Chưa nhập mã nội trú — mục này không có dữ liệu để tra.'
                 : 'Nhập mã nội trú rồi bấm Tra cứu để xem nhóm DRG.'}
             </p>
           )}
@@ -568,14 +568,14 @@ export function PatientRecord360Search({
                 Mã DRG: <span data-testid="patient-360-drg-code">{cell(drg.data.result.drg)}</span>
               </h3>
               <p className="mt-1 text-sm text-slate-600">
-                Nguồn: hệ thống gốc POST api/DRGGrouper/DrgGroupByMedRecord (engine chs_drg_11). Engine chỉ trả
-                mã nhóm — không có tên nhóm DRG. Trạng thái và thông báo của engine giữ nguyên văn, không dịch.
+                Nguồn: hệ thống gốc POST api/DRGGrouper/DrgGroupByMedRecord (bộ xử lý chs_drg_11). Bộ xử lý chỉ trả
+                mã nhóm — không có tên nhóm DRG. Trạng thái và thông báo của bộ xử lý giữ nguyên văn, không dịch.
               </p>
               <dl className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 {field('Mã DRG', drg.data.result.drg)}
                 {field('Nhóm MDC', drg.data.result.mdc)}
                 {field('Nhóm ADRG', drg.data.result.adrg)}
-                {field('Trạng thái engine', drg.data.result.status)}
+                {field('Trạng thái bộ xử lý', drg.data.result.status)}
                 {field('Giới tính', drg.data.input.gender)}
                 {field('Tuổi', drg.data.input.age)}
                 {field('Mã khoa', drg.data.input.dept)}
@@ -584,7 +584,7 @@ export function PatientRecord360Search({
               </dl>
               {drg.data.result.messages.length > 0 && (
                 <div className="mt-3">
-                  <p className="text-xs font-medium uppercase tracking-wide text-slate-500">Thông báo engine</p>
+                  <p className="text-xs font-medium uppercase tracking-wide text-slate-500">Thông báo bộ xử lý</p>
                   <ul className="mt-1 list-disc space-y-1 pl-5 text-sm text-slate-900">
                     {drg.data.result.messages.map((m, i) => (
                       <li key={i}>{m}</li>

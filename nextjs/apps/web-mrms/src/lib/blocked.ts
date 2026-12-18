@@ -102,7 +102,7 @@ export const BLOCKED_INTEGRATIONS: BlockedIntegration[] = [
     name: 'Xuất bảng trang đầu bệnh án (CSV)',
     endpoint: 'Dữ liệu gốc của cổng tương ứng',
     kind: 'HARD-BAN',
-    unlock: 'Không mở được bằng kiểm tra: thao tác gốc ghi file CSV (tên file cứng tên bệnh viện cũ) xuống đĩa máy chủ mỗi lần gọi — cấm gọi để kiểm tra. Chỉ làm lại thành xuất file tải về có xác nhận khi có luồng xuất an toàn.',
+    unlock: 'Không mở được bằng kiểm tra: thao tác gốc ghi tập tin CSV (tên tập tin cứng tên bệnh viện cũ) xuống đĩa máy chủ mỗi lần gọi — cấm gọi để kiểm tra. Chỉ làm lại thành xuất tập tin tải về có xác nhận khi có luồng xuất an toàn.',
   },
   {
     id: 'dcsoft',
@@ -140,7 +140,7 @@ export function blockKindExplainer(kind: BlockKind): string {
     case 'BLOCKED-NO-API':
       return 'Mục này chưa có API tương đương trong API gốc cho máy chủ gọi (bản gốc đọc cơ sở dữ liệu trực tiếp trong hệ thống MRMS Web gốc, đã shed). Cổng mới không ghi/đọc trực tiếp cơ sở dữ liệu, nên trang hiển thị trạng thái chặn thật thay vì số liệu giả.';
     case 'HARD-BAN':
-      return 'Chức năng này hệ thống gốc cũng không làm được an toàn (ghi file xuống đĩa máy chủ / giới hạn nhà cung cấp / Windows-only), hoặc là trang mẫu với số liệu ngẫu nhiên. Không giả vờ chạy được.';
+      return 'Chức năng này hệ thống gốc cũng không làm được an toàn (ghi tập tin xuống đĩa máy chủ / giới hạn nhà cung cấp / chỉ chạy trên Windows), hoặc là trang mẫu với số liệu ngẫu nhiên. Không giả vờ chạy được.';
   }
 }
 

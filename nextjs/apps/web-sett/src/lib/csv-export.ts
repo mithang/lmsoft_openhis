@@ -51,8 +51,8 @@ export const CSV_BUTTON_LABEL = 'Xuất CSV';
 
 /** Cảnh báo riêng tư bắt buộc: hiện ngay dưới nút xuất trên giao diện. */
 export const CSV_WARNING =
-  'File CSV chứa tên bệnh nhân — chỉ lưu trên máy làm việc, không gửi qua kênh không an toàn ' +
-  '(email cá nhân, tin nhắn công khai, USB lạ). File xuất từ máy này, không có nhật ký xuất phía máy chủ.';
+  'Tập tin CSV chứa tên bệnh nhân — chỉ lưu trên máy làm việc, không gửi qua kênh không an toàn ' +
+  '(email cá nhân, tin nhắn công khai, USB lạ). Tập tin xuất từ máy này, không có nhật ký xuất phía máy chủ.';
 
 /** Ghi chú khi nút xuất bị vô hiệu vì chưa có dòng nào đang hiển thị. */
 export const CSV_EMPTY_NOTE = 'Chưa có dữ liệu để xuất — chỉ xuất các dòng đang hiển thị trên trang này.';
@@ -115,7 +115,7 @@ export function buildCsvDocument(args: {
   const lines: string[] = [
     `# Xuất từ: ${args.source}`,
     `# Ngày giờ xuất: ${formatExportTimestamp(exportedAt)} (giờ Việt Nam)`,
-    '# Chỉ gồm các dòng đang hiển thị trên trang lúc xuất — file xuất từ máy này, không có nhật ký xuất phía máy chủ.',
+    '# Chỉ gồm các dòng đang hiển thị trên trang lúc xuất — tập tin xuất từ máy này, không có nhật ký xuất phía máy chủ.',
   ];
   for (const section of args.sections) {
     if (section.rows.length === 0) continue;

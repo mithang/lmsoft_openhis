@@ -22,10 +22,10 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ ok: false, error: 'Loại tải lên không hợp lệ' }, { status: 400 });
   }
   if (!(file instanceof File) || file.size === 0) {
-    return NextResponse.json({ ok: false, error: 'Vui lòng chọn file để tải lên' }, { status: 400 });
+    return NextResponse.json({ ok: false, error: 'Vui lòng chọn tập tin để tải lên' }, { status: 400 });
   }
   if (file.size > MAX_BYTES) {
-    return NextResponse.json({ ok: false, error: 'File vượt quá kích thước tối đa 5MB' }, { status: 400 });
+    return NextResponse.json({ ok: false, error: 'Tập tin vượt quá kích thước tối đa 5MB' }, { status: 400 });
   }
   try {
     const data = await uploadHerpFile(

@@ -38,9 +38,9 @@ interface BatchResponse {
 type Phase = 'idle' | 'loading' | 'error' | 'not-found' | 'success';
 
 function statusNote(status: string): string {
-  if (status === '分组成功') return 'Engine báo nhóm thành công.';
-  if (status === '无法入组') return 'Engine báo hồ sơ không vào được nhóm nào (không phải lỗi hệ thống).';
-  return 'Trạng thái do engine trả (nguyên văn, chưa dịch).';
+  if (status === '分组成功') return 'Bộ xử lý báo nhóm thành công.';
+  if (status === '无法入组') return 'Bộ xử lý báo hồ sơ không vào được nhóm nào (không phải lỗi hệ thống).';
+  return 'Trạng thái do bộ xử lý trả (nguyên văn, chưa dịch).';
 }
 
 function GroupCodes({ result }: { result: GroupResult }) {
