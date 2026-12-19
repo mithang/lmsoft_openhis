@@ -256,3 +256,24 @@ export const KHO_XUAT_TRUC_TIEP_COLUMNS: ChungTuColumn[] = relabelChungTu({
   rkbmmc: 'Kho nhập',
   crkfsmc: 'Hình thức xuất kho',
 });
+
+/**
+ * Lọc loại phiếu mặc định nhóm kho (dot-1362) — ReceiptMain hỗ trợ lọc
+ * thật: BFF bọc djlx phẳng vào CrkdjSearchParamDTO.param.djlx, SQL
+ * GetCrkdjMainList thêm `AND dj.djlx=@djlx` (ngoài alldjlx IN theo
+ * from=query/cấp kho). Trang kho đặt defaultValue đúng ngữ cảnh
+ * (nhập Wbrk=1, xuất Wbck=2, xuất trực tiếp Zjck=3 —
+ * EnumOutOrInStorageBillType) để lưới không trộn loại phiếu làm lệch
+ * nhãn cột dot-1358; vẫn chọn được loại khác/Tất cả như ddlDJLX ở
+ * Query.cshtml gốc (HerpViews select tự thêm option Tất cả='').
+ * Tập giá trị = alldjlx from=query cấp kho 1 (1,2,3,4,5,7); kho cấp
+ * khác gốc chỉ cho 3,4,5,7 nên mặc định 1/2 sẽ rỗng đúng gốc.
+ */
+export const RECEIPT_DJLX_OPTIONS: { value: string; label: string }[] = [
+  { value: '1', label: 'Nhập kho ngoài' },
+  { value: '2', label: 'Xuất kho ngoài' },
+  { value: '3', label: 'Xuất trực tiếp' },
+  { value: '4', label: 'Xuất theo phiếu lĩnh' },
+  { value: '5', label: 'Trả lại nội bộ' },
+  { value: '7', label: 'Xuất kho đến khoa' },
+];
