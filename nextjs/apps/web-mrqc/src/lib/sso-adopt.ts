@@ -99,8 +99,11 @@ export function normalizeOperator(raw: unknown): OperatorModel | null {
     organizeId: asStr(o['OrganizeId']),
     appId: asStr(o['AppId']),
     departmentName: asStr(o['DepartmentName']),
-    token: asStr(o['token']),
-    access_token: asStr(o['access_token']),
+    // KHÔNG giữ `token`/`access_token` của phiên SSO vào operator lưu trong
+    // session store BFF (dot-513 carry 2, dot-529): rg toàn web-mrqc không
+    // nơi nào đọc operator.token/access_token — JWT upstream do user-token/
+    // mrqc-api tự mint/cache riêng, validateSsoToken dùng token cookie SSO
+    // trực tiếp. Strip ngay khi adopt, tránh credential sống thêm trong store.
     needChooseOrgFlag: asBool(o['NeedChooseOrgFlag']),
   };
   const parsed = OperatorModelSchema.safeParse(candidate);

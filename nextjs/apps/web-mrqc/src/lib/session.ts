@@ -51,5 +51,9 @@ export function sessionCookieHeader(id: string, expiresAt: number): string {
 }
 
 export function clearSessionCookieHeader(): string {
-  return `${SESSION_COOKIE}=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0`;
+  // Secure nhất quán với sessionCookieHeader: cookie set với Secure ở
+  // production phải clear cũng kèm Secure, nếu không trình duyệt có thể
+  // không xóa đúng cookie (dot-513 carry 6, dot-529).
+  const secure = process.env.NODE_ENV === 'production' ? '; Secure' : '';
+  return `${SESSION_COOKIE}=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0${secure}`;
 }
