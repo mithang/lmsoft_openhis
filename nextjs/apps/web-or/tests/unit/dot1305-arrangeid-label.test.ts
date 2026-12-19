@@ -7,8 +7,9 @@ import { describe, expect, it } from 'vitest';
  * trả ArrangeRegVO, trong đó `Id` là OR_Arrangement.Id (mã lịch xếp) và không có
  * property `arrangeId`. Nhãn cũ "Mã đăng ký" cho `Id` sai ngữ nghĩa (keyValue sửa/hủy
  * là khóa chính đăng ký, không phải Id của grid), còn cột `key:'arrangeId'` luôn trống.
- * Sửa: đổi nhãn `Id` thành "Mã lịch", bỏ cột arrangeId; mã đăng ký nghiệp vụ `ssxh`
- * ("Số đăng ký") đã có sẵn trong grid.
+ * Sửa (dot-1305): đổi nhãn `Id` thành "Mã lịch", bỏ cột arrangeId.
+ * dot-1327 thay trạng thái tạm này: backend thêm arrangeId/registrationId thật,
+ * grid dùng hai cột đó (xem dot1327-or-register-id.test.ts).
  *
  * Các field input `arrangeId`/`keyValue` ở LookupPanel/ActionForm dưới grid là tham số
  * API thật (ListRequest.arrangeId, RegistrationListVO.arrangeId) — phải giữ nguyên.
@@ -27,11 +28,11 @@ describe('dot-1305 nhãn Mã lịch của grid đăng ký sau mổ', () => {
   const t = read('src/app/ca-mo/dang-ky-sau-mo/Client.tsx');
   const grid = segment(t, 'Danh sách đăng ký', 'Chi tiết đăng ký theo lịch');
 
-  it('grid có cột Id nhãn Mã lịch, không còn arrangeId/Mã đăng ký', () => {
+  it('grid có cột registrationId/arrangeId đúng nhãn (dot-1327), không còn cột Id', () => {
     expect(grid).toContain('endpoint="/api/OpRegister/GetPagintionListForRegistration"');
-    expect(grid).toContain("{key:'Id',label:'Mã lịch'}");
-    expect(grid).not.toContain("key:'arrangeId'");
-    expect(grid).not.toContain('Mã đăng ký');
+    expect(grid).toContain("{key:'registrationId',label:'Mã đăng ký'}");
+    expect(grid).toContain("{key:'arrangeId',label:'Mã lịch'}");
+    expect(grid).not.toContain("{key:'Id'");
     // Không thêm ApplyId trong dot tối thiểu này; giữ sửa Applyno của dot-1303.
     expect(grid).not.toContain("key:'ApplyId'");
     expect(grid).toContain("{key:'Applyno',label:'Số đơn'}");

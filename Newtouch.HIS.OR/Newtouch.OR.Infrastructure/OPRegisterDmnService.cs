@@ -61,7 +61,7 @@ namespace Newtouch.OR.ManageSystem.DomainServices
         public IList<ArrangeRegVO> GetPagintionList(Pagination pagination, string OrganizeId,string keyword, string bq,string djzt)
         {
             var sql = new StringBuilder();
-            sql.Append("select a.[OrganizeId],a.[Id] ,[ApplyId],a.[Applyno],a.[zyh] ,[xm],[ks],[bq],[ch],[zd],a.[sqzt],c.[ssmc],c.[ssdm],[sssj],[ysgh],[ysxm] ,a.[AnesCode],a.[oproom] ,a.[oporder] ,[zlys1],[zlys2],[zlys3],[zlys4],[xhhs] ,[xshs] ,a.[ssbw],a.[zt],a.[CreateTime],a.[CreatorCode],a.[LastModifyTime],a.[LastModifierCode],b.ssxh,b.sqzt as djzt from [OR_Arrangement] a left join [OR_Registration] b on a.id = b.ArrangeId left join [OR_ApplyInfo_Expand] c on a.organizeId=c.organizeId and a.applyno=c.applyno and px=1  where a.zt != 0");
+            sql.Append("select a.[OrganizeId],a.[Id],a.[Id] as arrangeId,b.[Id] as registrationId ,[ApplyId],a.[Applyno],a.[zyh] ,[xm],[ks],[bq],[ch],[zd],a.[sqzt],c.[ssmc],c.[ssdm],[sssj],[ysgh],[ysxm] ,a.[AnesCode],a.[oproom] ,a.[oporder] ,[zlys1],[zlys2],[zlys3],[zlys4],[xhhs] ,[xshs] ,a.[ssbw],a.[zt],a.[CreateTime],a.[CreatorCode],a.[LastModifyTime],a.[LastModifierCode],b.ssxh,b.sqzt as djzt from [OR_Arrangement] a left join [OR_Registration] b on a.id = b.ArrangeId left join [OR_ApplyInfo_Expand] c on a.organizeId=c.organizeId and a.applyno=c.applyno and px=1  where a.zt != 0");
             sql.Append(" and a.sqzt in(2,4)");
             List<SugarParameter> pars = null;
             if (!string.IsNullOrWhiteSpace(keyword))

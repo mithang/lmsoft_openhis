@@ -9,7 +9,7 @@ export function SapXepClient() {
       <h1 className="text-2xl font-bold text-slate-900">Sắp xếp ca mổ</h1>
       <p className="mt-1 text-sm text-slate-600">Lịch sắp xếp thật — xếp phòng/thứ tự/ekip và hủy xếp qua API gốc.</p>
       <GridPanel title="Lịch sắp xếp" endpoint="/api/OpArrangement/GetGridList"
-        columns={[{key:'Applyno',label:'Số đơn'},{key:'zyh',label:'Số nhập viện'},{key:'xm',label:'Họ tên'},{key:'ssmc',label:'Phẫu thuật'},{key:'sssj',label:'Thời gian mổ'},{key:'oproom',label:'Phòng mổ'},{key:'oporder',label:'Thứ tự'},{key:'sqzt',label:'Trạng thái'},{key:'Id',label:'Mã lịch'},{key:'ApplyId',label:'Mã đơn'}]}
+        columns={[{key:'Applyno',label:'Số đơn'},{key:'zyh',label:'Số nhập viện'},{key:'xm',label:'Họ tên'},{key:'ssmc',label:'Phẫu thuật'},{key:'sssj',label:'Thời gian mổ'},{key:'oproom',label:'Phòng mổ'},{key:'oporder',label:'Thứ tự'},{key:'sqzt',label:'Trạng thái'},{key:'Id',label:'Mã đơn'}]}
         filters={[{name:'keyword',label:'Từ khóa'},{name:'bq',label:'Khu bệnh'},{name:'room',label:'Phòng mổ'},{name:'sszt',label:'Trạng thái phẫu thuật',type:'select',options:[
           {value:'',label:'Tất cả'},{value:'1',label:'Chờ xếp lịch'},{value:'2',label:'Đã xếp lịch'},
           {value:'3',label:'Đã hủy bỏ'},{value:'4',label:'Đã đăng ký'}]}]}

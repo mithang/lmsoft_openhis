@@ -25,6 +25,18 @@ namespace Newtouch.OR.ManageSystem.Domain.ValueObjects
         public string Id { get; set; }
 
         /// <summary>
+        /// Mã lịch xếp (OR_Arrangement.Id) — dot-1327: khóa arrangeId khi
+        /// tạo đăng ký/tra chi tiết; trùng giá trị Id cũ của list này.
+        /// </summary>
+        public string arrangeId { get; set; }
+
+        /// <summary>
+        /// Mã đăng ký (OR_Registration.Id) — dot-1327: khóa chính đăng ký,
+        /// là keyValue khi sửa/hủy đăng ký; null khi chưa đăng ký.
+        /// </summary>
+        public string registrationId { get; set; }
+
+        /// <summary>
         /// Phẫu thuật Đơn đăng ký ID(ApplyInfoId)
         /// </summary>
         /// <returns></returns>
