@@ -217,8 +217,13 @@ export function QueueBoard({
       if (!json?.ok || !json?.data || !Array.isArray(json.data.list)) {
         // BFF trả lỗi (máy chủ còn trả lời): KHÔNG dùng snapshot — snapshot
         // chỉ dành cho mất mạng (fetch throw), không che lỗi server.
+        // dot-1747: rows đã xóa thì banner snapshot cũ cũng phải tắt,
+        // không treo câu "ngoại tuyến — hiển thị dữ liệu đã tải trước đó"
+        // cạnh panel lỗi khi chẳng còn dòng snapshot nào đang hiện.
         setError(bffErrorText(json?.error, 'Không tải được dữ liệu'));
         setRows(null);
+        setShowingSnapshot(false);
+        setSnapshotAt(null);
         return;
       }
       const list = json.data.list.filter((r) => typeof r === 'object' && r !== null && !Array.isArray(r));
@@ -236,6 +241,10 @@ export function QueueBoard({
       if (!restoreSnapshot()) {
         setError('Không kết nối được máy chủ, vui lòng thử lại');
         setRows(null);
+        // dot-1747: snapshot hết hạn/hỏng giữa chừng, không khôi phục
+        // được thì banner snapshot cũ cũng không còn đúng nữa.
+        setShowingSnapshot(false);
+        setSnapshotAt(null);
       }
     } finally {
       if (seq === seqRef.current) setLoading(false);

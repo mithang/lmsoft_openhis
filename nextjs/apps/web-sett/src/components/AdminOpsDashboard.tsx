@@ -165,7 +165,10 @@ export function AdminOpsDashboard() {
     });
     setData(next);
     setErrors(nextErrors);
-    setLastUpdated(new Date());
+    // dot-1747: "Cập nhật lần cuối" chỉ đóng dấu khi đủ mọi nguồn tải
+    // được; lỗi một phần/toàn bộ thì giữ mốc lần đủ gần nhất, không ghi
+    // giờ mới như thể góc quản trị vừa cập nhật xong.
+    if (nextErrors.length === 0) setLastUpdated(new Date());
     setLoading(false);
   }, []);
 

@@ -145,7 +145,16 @@ export function OpsDashboard() {
         setInHosRows(loadedInh);
         setInHosNote(bffNoteText(inhJson?.note));
       }
-      setLastUpdated(new Date());
+      // dot-1747: pha 1 đã có câu trả lời từ máy chủ (tươi một phần hoặc
+      // lỗi cả hai) thì dữ liệu snapshot cũ không còn đang hiện nữa —
+      // tắt banner ngoại tuyến, không treo cạnh panel lỗi/dữ liệu tươi.
+      // Snapshot chỉ quay lại ở nhánh catch mất mạng (restoreSnapshot).
+      setShowingSnapshot(false);
+      setSnapshotAt(null);
+      // dot-1747: "Cập nhật lần cuối" chỉ đóng dấu khi cả hai nguồn chính
+      // tải tươi đủ; lỗi một phần/cả hai thì giữ mốc lần đủ gần nhất,
+      // không ghi giờ mới như thể dashboard vừa cập nhật xong.
+      if (loadedOpd && loadedInh) setLastUpdated(new Date());
       // #36 — pha 2: reg-record theo từng mzh của các ca đang chờ (tái dùng
       // chu kỳ refresh 60s của dashboard, không timer riêng).
       let loadedFees: PaymentObjectGroup[] | null = null;
@@ -192,6 +201,9 @@ export function OpsDashboard() {
       if (seq !== seqRef.current) return;
       // Mất mạng / không tới được BFF: hiện snapshot đã tải gần nhất (kèm giờ).
       if (!restoreSnapshot()) {
+        // dot-1747: không khôi phục được snapshot thì banner cũ tắt theo.
+        setShowingSnapshot(false);
+        setSnapshotAt(null);
         setOpdRows(null);
         setInHosRows(null);
         setFeeGroups(null);
