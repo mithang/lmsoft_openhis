@@ -1,6 +1,7 @@
 import { Shell } from '@/components/Shell';
 import { requireOperator } from '@/lib/require-operator';
 import { getOrgList } from '@/lib/baseapi';
+import { resolveSessionOrgName } from '@/lib/session-org';
 
 export const dynamic = 'force-dynamic';
 
@@ -14,7 +15,10 @@ export const dynamic = 'force-dynamic';
 export default async function OrgChoosePage() {
   const operator = await requireOperator();
   const orgs = await getOrgList(operator).catch(() => []);
-  const org = orgs.find((o) => o.organizeId === operator.topOrganizeId || o.topOrganizeId === operator.topOrganizeId) ?? orgs[0];
+  // dot-1519: resolver chung exact-trước như phiếu nhiệt độ (dot-1511);
+  // bỏ find(organizeId||topOrganizeId) ?? tổ-chức-đầu từng hiện tên tổ chức
+  // con đứng trước gốc, hoặc tổ chức đầu danh sách khi không khớp.
+  const orgName = resolveSessionOrgName(orgs, operator);
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Chọn cơ sở y tế</h1>
@@ -25,11 +29,11 @@ export default async function OrgChoosePage() {
         <dl className="text-sm">
           <div className="flex flex-wrap gap-1">
             <dt className="font-semibold">Mã tổ chức:</dt>
-            <dd>{operator.topOrganizeId ?? '—'}</dd>
+            <dd>{operator.topOrganizeId || operator.organizeId || '—'}</dd>
           </div>
           <div className="mt-1 flex flex-wrap gap-1">
             <dt className="font-semibold">Tên cơ sở:</dt>
-            <dd>{org?.name ?? '—'}</dd>
+            <dd>{orgName ?? '—'}</dd>
           </div>
           <div className="mt-1 flex flex-wrap gap-1">
             <dt className="font-semibold">Tài khoản:</dt>

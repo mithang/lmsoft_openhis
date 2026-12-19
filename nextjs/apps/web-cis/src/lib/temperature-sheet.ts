@@ -10,7 +10,7 @@
  * Chuyển đổi ở vòng này: tên cơ sở hiển thị lấy từ danh sách tổ chức
  * trong DB (OrgList, cùng nguồn menu/chon-co-so dot-1465), khớp chặt
  * với tổ chức của phiên đăng nhập (topOrganizeId, thiếu thì organizeId).
- * KHÔNG fallback tổ chức đầu danh sách như menu: header phiếu in sai
+ * KHÔNG fallback tổ chức đầu danh sách: header phiếu in sai
  * cơ sở tệ hơn không in. Thiếu nguồn thật (OrgList lỗi, phiên thiếu
  * mã tổ chức, không khớp tổ chức nào, tên trống) trả trạng thái
  * blocked tường minh để trang hiện panel chặn, không bịa tên.
@@ -23,49 +23,20 @@
  * exact mà nhiều tổ chức cùng khớp topOrganizeId thì blocked
  * 'org-ambiguous' (lý do thứ 5, mở rộng 4 lý do cũ) thay vì chọn theo
  * thứ tự danh sách; đúng một tổ chức khớp topOrganizeId thì dùng như cũ.
+ *
+ * dot-1519: logic khớp chuyển sang resolver dùng chung
+ * lib/session-org.ts để menu và /chon-co-so hết lệch thứ tự/fallback
+ * org đầu; API và hành vi của module này giữ nguyên.
  */
-export interface TemperatureSheetOrg {
-  organizeId?: string | null;
-  topOrganizeId?: string | null;
-  name?: string | null;
-}
+import {
+  resolveSessionOrg,
+  type SessionOrg,
+  type SessionOrgName,
+  type SessionOrgOperator,
+} from './session-org';
 
-export interface TemperatureSheetOperator {
-  organizeId?: string | null;
-  topOrganizeId?: string | null;
-}
+export type TemperatureSheetOrg = SessionOrg;
+export type TemperatureSheetOperator = SessionOrgOperator;
+export type TemperatureSheetOrgName = SessionOrgName;
 
-export type TemperatureSheetOrgName =
-  | { status: 'ok'; name: string }
-  | {
-      status: 'blocked';
-      reason:
-        | 'orglist-unavailable'
-        | 'no-session-org'
-        | 'org-not-found'
-        | 'org-name-empty'
-        | 'org-ambiguous';
-    };
-
-const norm = (v: string | null | undefined): string => (v ?? '').trim().toLowerCase();
-
-export function resolveTemperatureSheetOrgName(
-  orgs: readonly TemperatureSheetOrg[] | null | undefined,
-  operator: TemperatureSheetOperator | null | undefined,
-): TemperatureSheetOrgName {
-  if (!orgs) return { status: 'blocked', reason: 'orglist-unavailable' };
-  const sessionOrgId = norm(operator?.topOrganizeId) || norm(operator?.organizeId);
-  if (!sessionOrgId) return { status: 'blocked', reason: 'no-session-org' };
-  // dot-1511: exact organizeId trước — tổ chức con khớp qua
-  // topOrganizeId không được thắng tổ chức gốc chỉ vì đứng trước.
-  let org = orgs.find((o) => norm(o.organizeId) === sessionOrgId);
-  if (!org) {
-    const topMatches = orgs.filter((o) => norm(o.topOrganizeId) === sessionOrgId);
-    if (topMatches.length > 1) return { status: 'blocked', reason: 'org-ambiguous' };
-    org = topMatches[0];
-  }
-  if (!org) return { status: 'blocked', reason: 'org-not-found' };
-  const name = (org.name ?? '').trim();
-  if (!name) return { status: 'blocked', reason: 'org-name-empty' };
-  return { status: 'ok', name };
-}
+export const resolveTemperatureSheetOrgName = resolveSessionOrg;

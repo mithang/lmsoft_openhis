@@ -4,6 +4,7 @@ import { getMenuListbyAppId, getOrgList } from '@/lib/baseapi';
 import { baseApiAppId } from '@/lib/env';
 import { getSession, SESSION_COOKIE } from '@/lib/session';
 import { stripCisSensitive } from '@/lib/cis-sensitive';
+import { resolveSessionOrgName } from '@/lib/session-org';
 
 /**
  * GET /api/menu — menu thật theo AppId CIS (BaseAPI POST api/System/GetMenuListbyAppId).
@@ -31,10 +32,10 @@ export async function GET(req: NextRequest) {
       // organizeName=null để UI fallback GUID cắt ngắn.
       getOrgList(operator).catch(() => []),
     ]);
-    const organizeName =
-      orgs.find((o) => o.organizeId && organizeId && o.organizeId.toLowerCase() === organizeId.toLowerCase())?.name ??
-      orgs[0]?.name ??
-      null;
+    // dot-1519: khớp chặt qua resolver chung (exact trước, mơ hồ/không
+    // khớp -> null để UI fallback mã cắt ngắn); bỏ fallback tổ chức đầu danh sách
+    // từng hiện tên cơ sở khác khi phiên không khớp tổ chức nào.
+    const organizeName = resolveSessionOrgName(orgs, operator);
     return NextResponse.json({
       ok: true,
       data: {

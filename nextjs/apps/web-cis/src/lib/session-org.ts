@@ -1,0 +1,72 @@
+/**
+ * Resolver tên tổ chức của phiên từ OrgList (DB) — dùng chung cho
+ * header phiếu nhiệt độ (dot-1499/1511), menu (dot-179) và
+ * /chon-co-so.
+ *
+ * dot-1519: dot-1511 chỉ sửa thứ tự khớp cho phiếu nhiệt độ; hai điểm
+ * hiển thị còn lại vẫn lệch: /chon-co-so dùng
+ * find(organizeId === top || topOrganizeId === top) ?? orgs[0] nên tổ
+ * chức con đứng trước tổ chức gốc thì hiện tên con, không khớp thì
+ * hiện tổ chức đầu danh sách; /api/menu exact-match nhưng fallback
+ * orgs[0]?.name nên không khớp vẫn hiện tên một cơ sở khác (trái
+ * chính comment dot-179: không có tên thật thì organizeName=null để
+ * UI fallback mã cắt ngắn). OrgList không bảo đảm thứ tự, nên cả ba
+ * điểm nay dùng một resolver: exact organizeId trước, đúng một khớp
+ * topOrganizeId thì dùng, nhiều khớp top không exact là mơ hồ —
+ * không chọn theo thứ tự, không fallback tổ chức đầu danh sách.
+ * Không đọc/bịa AppConfig/HospitalName.
+ */
+export interface SessionOrg {
+  organizeId?: string | null;
+  topOrganizeId?: string | null;
+  name?: string | null;
+}
+
+export interface SessionOrgOperator {
+  organizeId?: string | null;
+  topOrganizeId?: string | null;
+}
+
+export type SessionOrgName =
+  | { status: 'ok'; name: string }
+  | {
+      status: 'blocked';
+      reason:
+        | 'orglist-unavailable'
+        | 'no-session-org'
+        | 'org-not-found'
+        | 'org-name-empty'
+        | 'org-ambiguous';
+    };
+
+const norm = (v: string | null | undefined): string => (v ?? '').trim().toLowerCase();
+
+export function resolveSessionOrg(
+  orgs: readonly SessionOrg[] | null | undefined,
+  operator: SessionOrgOperator | null | undefined,
+): SessionOrgName {
+  if (!orgs) return { status: 'blocked', reason: 'orglist-unavailable' };
+  const sessionOrgId = norm(operator?.topOrganizeId) || norm(operator?.organizeId);
+  if (!sessionOrgId) return { status: 'blocked', reason: 'no-session-org' };
+  // Exact organizeId trước — tổ chức con khớp qua topOrganizeId không
+  // được thắng tổ chức gốc chỉ vì đứng trước trong OrgList (dot-1511).
+  let org = orgs.find((o) => norm(o.organizeId) === sessionOrgId);
+  if (!org) {
+    const topMatches = orgs.filter((o) => norm(o.topOrganizeId) === sessionOrgId);
+    if (topMatches.length > 1) return { status: 'blocked', reason: 'org-ambiguous' };
+    org = topMatches[0];
+  }
+  if (!org) return { status: 'blocked', reason: 'org-not-found' };
+  const name = (org.name ?? '').trim();
+  if (!name) return { status: 'blocked', reason: 'org-name-empty' };
+  return { status: 'ok', name };
+}
+
+/** Tên tổ chức phiên hoặc null khi không có nguồn thật khớp chặt. */
+export function resolveSessionOrgName(
+  orgs: readonly SessionOrg[] | null | undefined,
+  operator: SessionOrgOperator | null | undefined,
+): string | null {
+  const resolved = resolveSessionOrg(orgs, operator);
+  return resolved.status === 'ok' ? resolved.name : null;
+}
