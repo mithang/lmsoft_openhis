@@ -1,7 +1,8 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { ActionForm, LookupPanel } from '@/components/OrParity';
+import { ActionForm, LookupPanel, useCatalogOptions } from '@/components/OrParity';
+import { catalogField, parseAnesList } from '@/lib/or-catalog-options';
 import { cyfsLabel, parseCqfsResponse } from '@/lib/cyfs-dictionary';
 import { cardtypeLabel, ryfsLabel, zybzLabel } from '@/lib/pat-enum-labels';
 import { genderLabel, hljbLabel, wzjbLabel } from '@/lib/or-enum-labels';
@@ -27,6 +28,10 @@ export function LichMoDangKyClient() {
     };
   }, []);
   const cyfsFormat = (value: unknown) => cyfsLabel(value, cqfsNames);
+  // dot-1528: AnesCode select danh mục gốc GetAneslist (value AnesCode);
+  // chưa tải/lỗi/rỗng fallback nhập mã tay, payload giữ nguyên.
+  const anesOptions = useCatalogOptions('/api/Common/GetAneslist', parseAnesList);
+  const anesField = catalogField({ name: 'AnesCode', label: 'Phương pháp gây mê', options: anesOptions, emptyLabel: 'Chưa chọn', fallbackLabel: 'Phương pháp gây mê (mã gây mê)' });
   return (
     <>
       <h1 className="text-2xl font-bold text-slate-900">Đăng ký đơn mổ</h1>
@@ -39,7 +44,7 @@ export function LichMoDangKyClient() {
           {name:'ssmcn',label:'Tên phẫu thuật',required:true},
           {name:'sssj',label:'Thời gian mổ dự kiến',type:'datetime-local',required:true},
           {name:'ssbw',label:'Vị trí mổ'},
-          {name:'AnesCode',label:'Mã gây mê'},
+          anesField,
           {name:'ysgh',label:'Mã bác sĩ mổ',required:true},
           {name:'ysxm',label:'Tên bác sĩ mổ',required:true},
           {name:'mzys',label:'Mã bác sĩ gây mê'},

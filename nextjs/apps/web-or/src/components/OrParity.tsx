@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { fieldLabel, formatCellValue, friendlyErrorMessage } from '@his-next/i18n';
 import { columnCellText, isEmptyCellValue, lookupNestedRows, lookupObjectRows, type LookupNestedSection } from '@/lib/or-lookup';
+import type { CatalogOption } from '@/lib/or-catalog-options';
 
 /**
  * dot-152 — component parity OR: gọi BFF /api/or/parity (allowlist) tới
@@ -28,6 +29,35 @@ export async function callParity<T = unknown>(
     throw new Error(json?.error || `máy chủ trả HTTP ${res.status}`);
   }
   return json.data as T;
+}
+
+/**
+ * dot-1528: tải danh mục selector gốc (GetAneslist/GetRoomlist/Getbqlist,
+ * allowlist sẵn có) cho form/filter. Không gửi code lọc: service gốc lọc
+ * exact-match theo code khi có code, bindSelect gốc tải toàn danh mục.
+ * Chưa tải/lỗi tải -> null để catalogField fallback nhập mã tay.
+ */
+export function useCatalogOptions(
+  endpoint: string,
+  parse: (data: unknown) => CatalogOption[] | null,
+): CatalogOption[] | null {
+  const [options, setOptions] = useState<CatalogOption[] | null>(null);
+  const parseRef = useRef(parse);
+  parseRef.current = parse;
+  useEffect(() => {
+    let alive = true;
+    callParity(endpoint, {})
+      .then((data) => {
+        if (alive) setOptions(parseRef.current(data));
+      })
+      .catch(() => {
+        if (alive) setOptions(null);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [endpoint]);
+  return options;
 }
 
 export function cell(v: unknown, key?: string): string {

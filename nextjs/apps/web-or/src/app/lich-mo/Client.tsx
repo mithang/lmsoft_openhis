@@ -1,6 +1,7 @@
 'use client';
 
-import { GridPanel } from '@/components/OrParity';
+import { GridPanel, useCatalogOptions } from '@/components/OrParity';
+import { catalogField, parseBqList } from '@/lib/or-catalog-options';
 import { djztLabel, sqztLabel } from '@/lib/or-enum-labels';
 
 /** dot-1482: tách client để cột sqzt dùng format nhãn enum (function không
@@ -8,13 +9,17 @@ import { djztLabel, sqztLabel } from '@/lib/or-enum-labels';
  * OR_ApplyInfo.sqzt (EnumSqzt), Id là ApplyInfo.Id = Mã đơn xếp lịch;
  * ORPatList sqzt là OR_Registration.sqzt (EnumSSdjzt). */
 export function LichMoClient() {
+  // dot-1528: filter khu bệnh select danh mục gốc Getbqlist (value bqcode,
+  // backend WardCode=@bq); chưa tải/lỗi/rỗng fallback nhập mã tay.
+  const bqOptions = useCatalogOptions('/api/Common/Getbqlist', parseBqList);
+  const bqField = catalogField({ name: 'bq', label: 'Khu bệnh', options: bqOptions, emptyLabel: 'Tất cả khu bệnh', fallbackLabel: 'Khu bệnh (mã khu bệnh)' });
   return (
     <>
       <h1 className="text-2xl font-bold text-slate-900">Đơn xin mổ / Lịch mổ</h1>
       <p className="mt-1 text-sm text-slate-600">Bệnh nhân nội trú chờ đơn mổ và đơn theo bệnh nhân — dữ liệu thật từ hệ thống gốc.</p>
       <GridPanel title="Bệnh nhân nội trú" endpoint="/api/OpApply/GetPatGridList"
         columns={[{key:'zyh',label:'Số nhập viện'},{key:'xm',label:'Họ tên'},{key:'WardName',label:'Khu bệnh'},{key:'ch',label:'Giường'},{key:'zdmc',label:'Chẩn đoán'},{key:'ryrq',label:'Ngày nhập viện'}]}
-        filters={[{name:'keyword',label:'Từ khóa'},{name:'bq',label:'Mã khu bệnh'}]} />
+        filters={[{name:'keyword',label:'Từ khóa'},bqField]} />
       <GridPanel title="Đơn mổ theo bệnh nhân" endpoint="/api/OpApply/GetGridListOP"
         columns={[{key:'Applyno',label:'Số đơn'},{key:'zyh',label:'Số nhập viện'},{key:'xm',label:'Họ tên'},{key:'ssmcn',label:'Phẫu thuật'},{key:'sssj',label:'Thời gian mổ'},{key:'sqzt',label:'Trạng thái',format:sqztLabel},{key:'Id',label:'Mã đơn'}]}
         filters={[{name:'zyh',label:'Số nhập viện'},{name:'sqlx',label:'Trạng thái đơn',type:'select',options:[

@@ -1,17 +1,28 @@
 'use client';
 
-import { GridPanel, ActionForm } from '@/components/OrParity';
+import { GridPanel, ActionForm, useCatalogOptions } from '@/components/OrParity';
+import { catalogField, parseAnesList, parseBqList, parseRoomList } from '@/lib/or-catalog-options';
 import { ssztLabel } from '@/lib/or-enum-labels';
 
 /** dot-178: tách client để buildParams (function) không truyền từ Server Component (500 RSC). */
 export function SapXepClient() {
+  // dot-1528: selector danh mục gốc bq/room/oproom/AnesCode (bindSelect
+  // Getbqlist/GetRoomlist/GetAneslist, allowlist sẵn có); chưa tải/lỗi/rỗng
+  // fallback nhập mã tay, payload/filter vẫn gửi Code như gốc.
+  const bqOptions = useCatalogOptions('/api/Common/Getbqlist', parseBqList);
+  const roomOptions = useCatalogOptions('/api/Common/GetRoomlist', parseRoomList);
+  const anesOptions = useCatalogOptions('/api/Common/GetAneslist', parseAnesList);
+  const bqField = catalogField({ name: 'bq', label: 'Khu bệnh', options: bqOptions, emptyLabel: 'Tất cả khu bệnh', fallbackLabel: 'Khu bệnh (mã khu bệnh)' });
+  const roomField = catalogField({ name: 'room', label: 'Phòng mổ', options: roomOptions, emptyLabel: 'Tất cả phòng mổ', fallbackLabel: 'Phòng mổ (mã phòng)' });
+  const oproomField = catalogField({ name: 'oproom', label: 'Phòng mổ', required: true, options: roomOptions, emptyLabel: 'Vui lòng chọn', fallbackLabel: 'Phòng mổ (mã phòng, tối đa 20 ký tự)' });
+  const anesField = catalogField({ name: 'AnesCode', label: 'Phương pháp gây mê', required: true, options: anesOptions, emptyLabel: 'Vui lòng chọn', fallbackLabel: 'Phương pháp gây mê (mã gây mê)' });
   return (
     <>
       <h1 className="text-2xl font-bold text-slate-900">Sắp xếp ca mổ</h1>
       <p className="mt-1 text-sm text-slate-600">Lịch sắp xếp thật — xếp phòng/thứ tự/ekip và hủy xếp từ hệ thống gốc.</p>
       <GridPanel title="Lịch sắp xếp" endpoint="/api/OpArrangement/GetGridList"
         columns={[{key:'Applyno',label:'Số đơn'},{key:'zyh',label:'Số nhập viện'},{key:'xm',label:'Họ tên'},{key:'ssmc',label:'Phẫu thuật'},{key:'sssj',label:'Thời gian mổ'},{key:'oproom',label:'Phòng mổ'},{key:'oporder',label:'Thứ tự'},{key:'sqzt',label:'Trạng thái',format:ssztLabel},{key:'Id',label:'Mã đơn'},{key:'arrangeId',label:'Mã lịch'}]}
-        filters={[{name:'keyword',label:'Từ khóa'},{name:'bq',label:'Khu bệnh'},{name:'room',label:'Phòng mổ'},{name:'sszt',label:'Trạng thái phẫu thuật',type:'select',options:[
+        filters={[{name:'keyword',label:'Từ khóa'},bqField,roomField,{name:'sszt',label:'Trạng thái phẫu thuật',type:'select',options:[
           {value:'',label:'Tất cả'},{value:'1',label:'Chờ xếp lịch'},{value:'2',label:'Đã xếp lịch'},
           {value:'3',label:'Đã hủy bỏ'},{value:'4',label:'Đã đăng ký'}]}]}
         buildParams={(v,p) => ({ page:p, rows:20, queryParams:{ keyword:v.keyword||null, bq:v.bq||null, room:v.room||null, sszt:v.sszt||null } })} />
@@ -19,12 +30,12 @@ export function SapXepClient() {
         confirmText="Lưu xếp lịch này vào dữ liệu thật?"
         fields={[
           {name:'keyValue',label:'Mã đơn',required:true},
-          {name:'oproom',label:'Phòng mổ (tối đa 20 ký tự)',required:true},
+          oproomField,
           {name:'oporder',label:'Thứ tự mổ (tối đa 2 ký tự)'},
           {name:'sssj',label:'Thời gian mổ',type:'datetime-local',required:true},
           {name:'zlys1',label:'Mã phụ mổ 1'},{name:'zlys2',label:'Mã phụ mổ 2'},
           {name:'xhhs',label:'Mã y tá lưu động'},{name:'xshs',label:'Mã y tá rửa tay'},
-          {name:'AnesCode',label:'Mã gây mê',required:true},
+          anesField,
           {name:'ysgh',label:'Mã bác sĩ mổ chính',required:true},{name:'isgl',label:'Cách ly',type:'select',required:true,options:[
           {value:'',label:'Vui lòng chọn'},{value:'0',label:'Không'},{value:'1',label:'Có'}]},
         ]}

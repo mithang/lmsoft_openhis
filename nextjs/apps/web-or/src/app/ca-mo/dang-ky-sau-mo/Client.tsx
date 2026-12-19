@@ -1,7 +1,8 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { GridPanel, ActionForm, LookupPanel, callParity, type Field } from '@/components/OrParity';
+import { GridPanel, ActionForm, LookupPanel, callParity, useCatalogOptions, type Field } from '@/components/OrParity';
+import { catalogField, parseAnesList, parseBqList, parseRoomList } from '@/lib/or-catalog-options';
 import {
   genderLabel,
   parseNotchGradeList,
@@ -34,6 +35,15 @@ export function CaMoDangKySauMoClient() {
     };
   }, []);
   const qkdjFormat = (value: unknown) => qkdjLabel(value, notchGrades);
+  // dot-1528: selector danh mục gốc bq/oproom/AnesCode (bindSelect
+  // Getbqlist/GetRoomlist/GetAneslist, allowlist sẵn có); chưa tải/lỗi/rỗng
+  // fallback nhập mã tay, payload/filter vẫn gửi Code như gốc.
+  const bqOptions = useCatalogOptions('/api/Common/Getbqlist', parseBqList);
+  const roomOptions = useCatalogOptions('/api/Common/GetRoomlist', parseRoomList);
+  const anesOptions = useCatalogOptions('/api/Common/GetAneslist', parseAnesList);
+  const bqField = catalogField({ name: 'bq', label: 'Khu bệnh', options: bqOptions, emptyLabel: 'Tất cả khu bệnh', fallbackLabel: 'Khu bệnh (mã khu bệnh)' });
+  const oproomField = catalogField({ name: 'oproom', label: 'Phòng mổ', required: true, options: roomOptions, emptyLabel: 'Vui lòng chọn', fallbackLabel: 'Phòng mổ (mã phòng)' });
+  const anesField = catalogField({ name: 'AnesCode', label: 'Phương pháp gây mê', required: true, options: anesOptions, emptyLabel: 'Vui lòng chọn', fallbackLabel: 'Phương pháp gây mê (mã gây mê)' });
   const qkdjField: Field = notchGrades?.length
     ? {
         name: 'qkdj',
@@ -51,7 +61,7 @@ export function CaMoDangKySauMoClient() {
       <p className="mt-1 text-sm text-slate-600">Đăng ký phẫu thuật sau mổ thật — danh sách, ghi đăng ký, hủy đăng ký từ hệ thống gốc.</p>
       <GridPanel title="Danh sách đăng ký" endpoint="/api/OpRegister/GetPagintionListForRegistration"
         columns={[{key:'Applyno',label:'Số đơn'},{key:'zyh',label:'Số nhập viện'},{key:'xm',label:'Họ tên'},{key:'ssmc',label:'Phẫu thuật'},{key:'ssxh',label:'Số đăng ký'},{key:'oproom',label:'Phòng mổ'},{key:'sqzt',label:'Trạng thái',format:ssztLabel},{key:'registrationId',label:'Mã đăng ký'},{key:'arrangeId',label:'Mã lịch'}]}
-        filters={[{name:'keyword',label:'Từ khóa'},{name:'bq',label:'Khu bệnh'},{name:'djzt',label:'Trạng thái đăng ký',type:'select',options:[
+        filters={[{name:'keyword',label:'Từ khóa'},bqField,{name:'djzt',label:'Trạng thái đăng ký',type:'select',options:[
           {value:'',label:'Tất cả trạng thái'},{value:'1',label:'Chờ đăng ký'},
           {value:'2',label:'Đã đăng ký'},{value:'3',label:'Hủy đăng ký'}]}]} />
       {/* dot-456: sqzt ở đây nhận text djzt đã format như view gốc OpRegister/Index
@@ -71,7 +81,7 @@ export function CaMoDangKySauMoClient() {
           {name:'keyValue',label:'Mã đăng ký khi sửa (trống khi tạo mới)'},
           {name:'ysgh',label:'Mã bác sĩ mổ chính',required:true},{name:'zlys1',label:'Mã phụ mổ 1'},{name:'zlys2',label:'Mã phụ mổ 2'},
           {name:'xhhs',label:'Mã y tá lưu động'},{name:'xshs',label:'Mã y tá rửa tay'},{name:'mzys',label:'Mã bác sĩ gây mê'},
-          {name:'oproom',label:'Phòng mổ',required:true},{name:'oporder',label:'Thứ tự mổ',required:true},{name:'AnesCode',label:'Mã gây mê',required:true},{name:'isgl',label:'Cách ly',type:'select',required:true,options:[
+          oproomField,{name:'oporder',label:'Thứ tự mổ',required:true},anesField,{name:'isgl',label:'Cách ly',type:'select',required:true,options:[
           {value:'',label:'Vui lòng chọn'},{value:'0',label:'Không'},{value:'1',label:'Có'}]},{name:'isjun',label:'Vô khuẩn',type:'select',required:true,options:[
           {value:'',label:'Vui lòng chọn'},{value:'0',label:'Không'},{value:'1',label:'Có'}]},
           {name:'sszdmc',label:'Chẩn đoán phẫu thuật'},qkdjField,
