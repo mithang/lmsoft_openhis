@@ -11,7 +11,8 @@ import {
 // Mapping doi chieu backend MRMS.API @848bf66af: DicDept Id, MrFee
 // id3>id2>id1 (goc MrFee/Index.cshtml btn_edit/btn_delete), PatList Id
 // (zy_brjbxx), GetGridList Id (mr_basy). Trang luoi khong mang dung Id
-// cua form (chi-tiet-phi, chinh-sua trang dau) giu nguyen go tay.
+// cua form (xoa quan he chi-tiet-phi, chinh-sua trang dau) giu nguyen
+// go tay; dot-1532 chi-tiet-phi chi prefill code tu cay getFeeTree.
 const read = (rel: string) => readFileSync(join(process.cwd(), rel), 'utf8');
 const parity = read('src/components/MrmsParity.tsx');
 const khoa = read('src/app/danh-muc/khoa/page.tsx');
@@ -84,7 +85,6 @@ describe('dot-1437 wiring trang', () => {
 
   it('trang khong chac key / khong field Id giu nguyen, khong gan prefill', () => {
     for (const rel of [
-      'src/app/danh-muc/chi-tiet-phi/page.tsx',
       'src/app/trang-dau-benh-an/chinh-sua/page.tsx',
       'src/app/trang-dau-benh-an/phau-thuat/page.tsx',
       'src/app/trang-dau-benh-an/chan-doan/page.tsx',
@@ -104,7 +104,9 @@ describe('dot-1437 co che opt-in trong MrmsParity', () => {
     expect(parity).toContain('window.dispatchEvent(new CustomEvent(PARITY_PREFILL_ID_EVENT');
     expect(parity).toContain('setValues((prev) => ({ ...prev, [prefillField]: id }))');
     expect(parity).toContain('window.removeEventListener(PARITY_PREFILL_ID_EVENT, onPrefill)');
-    expect(parity).toContain('Chọn một dòng ở lưới phía trên để điền sẵn mã bản ghi (Id); vẫn sửa tay được và không tự gửi.');
+    // dot-1532: note prefill theo nhan field dich (code loai phi khong
+    // phai Id ban ghi) thay text co dinh.
+    expect(parity).toContain("điền sẵn {props.fields.find((f) => f.name === props.prefillIdField)?.label ?? 'mã bản ghi (Id)'}; vẫn sửa tay được và không tự gửi.");
   });
 
   it('listener khong submit/khong goi API, field khai sai thi khong nghe', () => {

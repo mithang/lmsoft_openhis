@@ -15,7 +15,8 @@ import { describe, expect, it } from 'vitest';
 // Index.cshtml:168 ZYH "So noi tru" cho filter zyh cac trang con.
 // OutHosPatQuery.cshtml:78 xm "Ten benh nhan", :94 zyh "So noi tru",
 //   :97 cyts "So ngay xuat vien" (filter :23), :102 RecordStuMS
-//   "Trang thai benh an" (key RecordStu giu nguyen).
+//   "Trang thai benh an" (key RecordStu giu nguyen). DeptName/cyzdmc
+//   khong co trong view nay (dot-1532 sua cot/nhan, xem test dot-1532).
 // Chi doi nhan hien thi: key/name/endpoint/thu tu cot/payload giu nguyen.
 const read = (rel: string) => readFileSync(join(process.cwd(), rel), 'utf8');
 const sub = (name: string) => read(`src/app/trang-dau-benh-an/${name}/page.tsx`);
@@ -82,11 +83,16 @@ describe('dot-1504 MRMS trang-dau subpage labels', () => {
   it('tra-cuu-xuat-vien: cot dung OutHosPatQuery, thu tu cot giu', () => {
     const cols = [...traCuu.matchAll(/\{"key": "([^"]+)", "label": "([^"]+)"\}/g)]
       .map((m) => [m[1], m[2]]);
+    // dot-1532: OutHosPatQuery khong co DeptName/cyzdmc; GetPatList khong
+    // select DeptName (cot Khoa luon rong) -> sex/bqmc/BedCode dung goc
+    // :80-96, cyzdmc nhan theo Receive.cshtml:447.
     expect(cols).toEqual([
       ['zyh', 'Số nội trú'],
       ['xm', 'Tên bệnh nhân'],
-      ['DeptName', 'Khoa'],
-      ['cyzdmc', 'Chẩn đoán ra viện'],
+      ['sex', 'Giới tính'],
+      ['bqmc', 'Khu bệnh'],
+      ['BedCode', 'Số giường'],
+      ['cyzdmc', 'Chẩn đoán xuất viện'],
       ['RecordStu', 'Trạng thái bệnh án'],
       ['cyts', 'Số ngày xuất viện'],
     ]);

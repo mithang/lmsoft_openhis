@@ -14,9 +14,10 @@ import { describe, expect, it } from 'vitest';
 //   (giu). Chi doi nhan hien thi: key/name/endpoint/thu tu cot giu.
 // Khong nới: RecordStu/bah cua luoi ky nhan khong co trong colModel
 // PatList goc, MZZD/Id cua lich su khong co trong grid1 goc — giu
-// nguyen nhan hien tai, khong suy tu module khac. Nhan theo module
-// khac nhau la dung goc (vd tra-cuu-xuat-vien cyzdmc "Chan doan ra
-// vien" theo OutHosPatQuery, dot-1504) — test khoa ca diem nay.
+// nguyen nhan hien tai, khong suy tu module khac. (Sua dot-1532:
+// tra-cuu-xuat-vien DeptName "Khoa"/cyzdmc "Chan doan ra vien" KHONG
+// theo OutHosPatQuery — view do khong co 2 cot nay; dot-1532 doi cot
+// sex/bqmc/BedCode dung goc + nhan cyzdmc theo Receive:447.)
 const read = (rel: string) => readFileSync(join(process.cwd(), rel), 'utf8');
 const nhanHoSo = read('src/app/nhan-ho-so/page.tsx');
 const lichSu = read('src/app/bao-cao/lich-su-benh-nhan/page.tsx');
@@ -71,8 +72,8 @@ describe('dot-1521 MRMS nhan lich su benh nhan theo PatientHistory/Index.cshtml'
     }
   });
 
-  it('khong nới sang module khac: tra-cuu-xuat-vien giu nhan OutHosPatQuery', () => {
-    expect(traCuu).toContain('{"key": "DeptName", "label": "Khoa"}');
-    expect(traCuu).toContain('{"key": "cyzdmc", "label": "Chẩn đoán ra viện"}');
+  it('tra-cuu-xuat-vien khong con DeptName/nhan ra vien (dot-1532)', () => {
+    expect(traCuu).not.toContain('DeptName');
+    expect(traCuu).toContain('{"key": "cyzdmc", "label": "Chẩn đoán xuất viện"}');
   });
 });

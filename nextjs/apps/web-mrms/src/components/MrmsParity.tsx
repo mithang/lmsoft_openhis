@@ -11,6 +11,7 @@ import { fieldLabel, formatCellValue, formatNumber, friendlyErrorMessage } from 
 import { visibleAutoColumnKeys } from '@/lib/mrms-auto-columns';
 import { parityRowsOf, visibleDetailEntries } from '@/lib/mrms-parity-shape';
 import { PARITY_PREFILL_ID_EVENT, prefillContextFromRow, prefillIdForChannel, prefillIdFromRow } from '@/lib/mrms-prefill-id';
+import { mrmsEnumLabel } from '@/lib/mrms-enum-format';
 import { MRFEE_CODE2_WITHOUT_CODE1_MESSAGE, mrfeeCode2WithoutCode1, mrfeeLev3Demotion, mrfeeLev3DemotionMessage, mrfeeOldLev3Signal, type MrfeeOldLev3 } from '@/lib/mrfee-lev-guard';
 
 export interface Field { name: string; label: string; type?: string; placeholder?: string; required?: boolean; options?: { value: string; label: string }[]; defaultValue?: string; step?: string }
@@ -52,7 +53,13 @@ function totalOf(data: unknown, rows: unknown[]): number {
   if (typeof d?.records === 'number' && d.records > 1) return d.records;
   return rows.length;
 }
-const cell = (v: unknown, key?: string) => (v === null || v === undefined ? '' : formatCellValue(v, key));
+// dot-1532: enum MRMS (XB/sex/bazt/RecordStu) hiện nhãn gốc thay mã thô;
+// rỗng/null hiện "—" thống nhất (trước null trống, chuỗi rỗng "—").
+const cell = (v: unknown, key?: string) => {
+  const label = mrmsEnumLabel(v, key);
+  if (label === '') return '—';
+  return label ?? formatCellValue(v, key);
+};
 
 const inputCls = 'min-h-[44px] w-full rounded-md border border-slate-300 px-3 py-2 text-sm';
 const btnCls = 'min-h-[44px] rounded-md bg-teal-700 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50';
@@ -244,7 +251,7 @@ export function ParityWriteForm(props: {
       <h2 className="font-semibold">{props.title}</h2>
       {props.note ? <p className="mt-1 text-sm text-slate-600">{props.note}</p> : null}
       {props.prefillIdChannel && props.prefillIdField ? (
-        <p className="mt-1 text-sm text-slate-600">Chọn một dòng ở lưới phía trên để điền sẵn mã bản ghi (Id); vẫn sửa tay được và không tự gửi.</p>
+        <p className="mt-1 text-sm text-slate-600">Chọn một dòng ở lưới phía trên để điền sẵn {props.fields.find((f) => f.name === props.prefillIdField)?.label ?? 'mã bản ghi (Id)'}; vẫn sửa tay được và không tự gửi.</p>
       ) : null}
       <form noValidate className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3"
         onSubmit={async (e) => {

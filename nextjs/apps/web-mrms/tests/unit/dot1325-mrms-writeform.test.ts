@@ -33,7 +33,8 @@ describe('dot-1325 MRMS ParityWriteForm fields', () => {
     expect(parity).not.toContain('ParentCode: v.ParentCode');
     expect(phi).toContain("{name:'code1',label:'Nhóm thu phí cấp 1'}");
     expect(phi).toContain("{name:'code2',label:'Nhóm thu phí cấp 2'}");
-    expect(phi).toContain("{name:'ShortCode',label:'ShortCode'}");
+    // dot-1532: nhan ShortCode tho -> "Ma viet tat" (MrFeeRepo.cs:59).
+    expect(phi).toContain("{name:'ShortCode',label:'Mã viết tắt'}");
     expect(phi).not.toContain("name:'diagCode'");
     expect(phi).not.toContain("name:'ParentCode'");
   });

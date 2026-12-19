@@ -62,7 +62,7 @@ export function RecordSearch() {
             <input
               value={filters.keyword}
               onChange={(e) => setFilters({ ...filters, keyword: e.target.value })}
-              placeholder="Tên / số bệnh án / số nhập viện..."
+              placeholder="Tên / số bệnh án / số nội trú..."
               className={inputCls}
             />
           </label>
@@ -109,7 +109,7 @@ export function RecordSearch() {
             columns={[
               { key: 'bah', header: 'Số bệnh án', render: () => '—' },
               { key: 'xm', header: 'Họ tên', render: () => '—' },
-              { key: 'zyh', header: 'Số nhập viện', render: () => '—' },
+              { key: 'zyh', header: 'Số nội trú', render: () => '—' },
               { key: 'ks', header: 'Khoa', render: () => '—' },
               { key: 'bazt', header: 'Trạng thái', render: () => '—' },
             ]}

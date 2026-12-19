@@ -1,0 +1,58 @@
+/**
+ * dot-1532: enum MRMS hiển thị nhãn thay mã thô trên lưới/panel chi tiết.
+ * Trước đây ParityGrid cell() chỉ qua formatCellValue (@his-next/i18n,
+ * chỉ biết zt/ghzt) nên cột tường minh XB/bazt/RecordStu hiện "1"/"2"/"3"
+ * trần, trong khi view gốc đều có formatter:
+ * - XB/sex (EnumSex, EnumDB.cs:49-61): 1 Nam, 2 Nữ, 0/9 Giới tính chưa
+ *   rõ; formatter MainRecord/Index.cshtml + OutHosPatQuery.cshtml else
+ *   "Chưa rõ" — mã số lạ cũng "Chưa rõ", text đã là nhãn thì giữ nguyên.
+ * - bazt (Enumbazt 1/2/3): formatter lưới MainRecord/Index.cshtml
+ *   :198-210 — 1 Chờ nhập, 2 Chờ lưu trữ, 3 Đã lưu trữ (khác mô tả
+ *   enum "Đã nhập" của lrz=2 mà filter đang dùng; ô lưới theo formatter
+ *   lưới gốc, filter giữ nguyên).
+ * - RecordStu (EnumRecordStu 1-4): formatter RecordStuMS
+ *   OutHosPatQuery.cshtml:102-118 — 1 Đã gửi, 2 Đã trả lại,
+ *   3 Đã ký nhận, 4 Chưa gửi.
+ * Mã lạ của bazt/RecordStu giữ nguyên mã (gốc formatter trả "" nhưng
+ * giấu dữ liệu thì mất tín hiệu; không đoán nhãn). Chỉ hiển thị:
+ * key/payload/filter không đổi. Rỗng/null trả null để caller hiện "—"
+ * thống nhất với formatCellValue (trước đây null hiện trống trơn còn
+ * chuỗi rỗng hiện "—").
+ */
+const SEX_LABELS: Record<string, string> = {
+  '0': 'Giới tính chưa rõ',
+  '1': 'Nam',
+  '2': 'Nữ',
+  '9': 'Giới tính chưa rõ',
+};
+
+const BAZT_LABELS: Record<string, string> = {
+  '1': 'Chờ nhập',
+  '2': 'Chờ lưu trữ',
+  '3': 'Đã lưu trữ',
+};
+
+const RECORD_STU_LABELS: Record<string, string> = {
+  '1': 'Đã gửi',
+  '2': 'Đã trả lại',
+  '3': 'Đã ký nhận',
+  '4': 'Chưa gửi',
+};
+
+/**
+ * Nhãn enum MRMS cho một ô theo key cột; null = không phải enum MRMS
+ * (caller format như cũ), '' = rỗng (caller hiện "—").
+ */
+export function mrmsEnumLabel(value: unknown, key?: string): string | null {
+  if (value === null || value === undefined || value === '') return '';
+  const k = (key ?? '').toLowerCase();
+  const s = String(value).trim();
+  if (k === 'xb' || k === 'sex') {
+    if (SEX_LABELS[s]) return SEX_LABELS[s];
+    // Mã số lạ: formatter gốc else "Chưa rõ"; text sẵn (Nam/Nữ) giữ.
+    return /^-?\d+$/.test(s) ? 'Chưa rõ' : null;
+  }
+  if (k === 'bazt') return BAZT_LABELS[s] ?? null;
+  if (k === 'recordstu') return RECORD_STU_LABELS[s] ?? null;
+  return null;
+}

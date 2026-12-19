@@ -23,10 +23,17 @@
  * - Trang đầu: MainRecord/GetGridList trả BasyVO.Id (mr_basy.Id);
  *   guidang đọc dataId = Id đó.
  * Không gắn prefill khi lưới trên trang không mang đúng Id của form
- * (chi tiết phí: cây loại phí + khoản thu chưa phân loại không có Id
- * quan hệ mr_dic_sfxmrel; chỉnh sửa trang đầu: GetFormJson object đơn
- * mà Id có thể từ V_EMR_MrBasy khi chưa có mr_basy — namespace không
- * chắc) — giữ nguyên gõ tay, xem report dot-1437.
+ * (xóa quan hệ chi tiết phí: cây loại phí + khoản thu chưa phân loại
+ * không có Id quan hệ mr_dic_sfxmrel — GetPagintionItem chỉ trả
+ * sfxmCode/sfxmmc/sfdlCode/py; chỉnh sửa trang đầu: GetFormJson object
+ * đơn mà Id có thể từ zy_brjbxx khi chưa có mr_basy, trong khi
+ * SubmitPatBasic keyValue là mr_basy Id theo MainEdit.cshtml — namespace
+ * không chắc) — giữ nguyên gõ tay, xem report dot-1437.
+ * dot-1532: chi tiết phí gắn prefill code (không phải Id) cho form
+ * SavebyHISsfdl: cây getFeeTree id=Code của loại phí, gốc
+ * MrFeeItem/Index.cshtml btn_add lấy code=treeNodeSelected.id truyền
+ * Form.cshtml rồi SavebyHISsfdl gửi code đó; value của cây là GUID
+ * loại phí nên không hiển thị cột value nữa.
  */
 export const PARITY_PREFILL_ID_EVENT = 'mrms:parity-prefill-id';
 

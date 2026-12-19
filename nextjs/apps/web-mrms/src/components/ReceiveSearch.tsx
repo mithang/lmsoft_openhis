@@ -45,16 +45,16 @@ export function ReceiveSearch() {
             <input
               value={filters.keyword}
               onChange={(e) => setFilters({ ...filters, keyword: e.target.value })}
-              placeholder="Tên / số bệnh án / số nhập viện..."
+              placeholder="Tên / số bệnh án / số nội trú..."
               className={inputCls}
             />
           </label>
           <label className={labelCls}>
-            Số nhập viện
+            Số nội trú
             <input
               value={filters.zyh}
               onChange={(e) => setFilters({ ...filters, zyh: e.target.value })}
-              placeholder="Số nhập viện"
+              placeholder="Số nội trú"
               className={inputCls}
             />
           </label>
@@ -117,7 +117,7 @@ export function ReceiveSearch() {
             caption="Danh sách hồ sơ chờ ký nhận"
             columns={[
               { key: 'xm', header: 'Họ tên', render: () => '—' },
-              { key: 'zyh', header: 'Số nhập viện', render: () => '—' },
+              { key: 'zyh', header: 'Số nội trú', render: () => '—' },
               { key: 'ks', header: 'Khoa', render: () => '—' },
               { key: 'cyrq', header: 'Ngày xuất viện', render: () => '—' },
               { key: 'blzt', header: 'Trạng thái', render: () => '—' },
