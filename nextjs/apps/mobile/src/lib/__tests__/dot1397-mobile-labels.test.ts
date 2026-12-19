@@ -23,7 +23,7 @@ describe('dot-1397 ẩn trường kỹ thuật + nhãn tiếng Việt mobile', (
     expect(src).not.toContain('Mã người dùng:');
     expect(src).not.toContain('Mã ứng dụng:');
     // Consumer thật vẫn còn: tài khoản + giờ xác minh đã định dạng.
-    expect(src).toContain("identity?.account ?? 'Chưa đăng nhập'");
+    expect(src).toContain("formatTextValue(identity?.account, 'Chưa đăng nhập')");
     expect(src).toContain('formatVerifiedAt(identity?.verifiedAt)');
     expect(src).toContain("toLocaleString('vi-VN')");
   });

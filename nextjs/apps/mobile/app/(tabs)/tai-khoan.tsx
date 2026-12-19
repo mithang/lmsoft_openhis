@@ -8,6 +8,7 @@ import { AppButton } from '@his-next/ui-mobile';
 import { useRouter } from 'expo-router';
 import { BlockedBanner } from '../../src/components/BlockedBanner';
 import { useAuth } from '../../src/lib/auth';
+import { formatTextValue } from '../../src/lib/sett-api';
 
 /** ISO 8601 -> giờ địa phương vi-VN; không parse được thì '—', không hiện chuỗi thô. */
 function formatVerifiedAt(iso: string | undefined): string {
@@ -41,7 +42,7 @@ export default function AccountScreen() {
         marginTop="$4"
       >
         <Text fontWeight="$bold" color={tokens.colors.text.primary}>
-          {identity?.account ?? 'Chưa đăng nhập'}
+          {formatTextValue(identity?.account, 'Chưa đăng nhập')}
         </Text>
         {/* dot-1397: không hiện mã nội bộ (người dùng/tổ chức/ứng dụng) — không consumer, chỉ lộ định danh kỹ thuật. */}
         <Text color={tokens.colors.text.secondary}>
