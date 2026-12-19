@@ -4,6 +4,7 @@ using Newtouch.Sett.Infrastructure;
 using Newtouch.Sett.Repository;
 using System;
 using System.Linq;
+using NewtouchHIS.Lib.Base.Exceptions;
 
 namespace Newtouch.Sett.Repository
 {
@@ -14,9 +15,18 @@ namespace Newtouch.Sett.Repository
             if (!string.IsNullOrWhiteSpace(keyValue))
             {
                 var ety = Db.Queryable<OrderPayInfoEntity>().Where(p => p.Id == keyValue).ToList().FirstOrDefault();
-                if (ety != null)
+                // dot-490: keyValue chi dinh ban ghi can sua; khong ton tai
+                // -> fail ro (truoc day no-op im lang). Gan Id = keyValue
+                // de update dung dong da kiem tra, rows=0 -> fail ro.
+                // Khong doi money logic/payload success hop le.
+                if (ety == null)
                 {
-                    Db.Updateable(entity).ExecuteCommand();
+                    throw new FailedException("Không tìm thấy bản ghi thanh toán cần sửa.");
+                }
+                entity.Id = keyValue;
+                if (Db.Updateable(entity).ExecuteCommand() == 0)
+                {
+                    throw new FailedException("Không tìm thấy bản ghi thanh toán cần sửa.");
                 }
             }
             else
@@ -41,9 +51,16 @@ namespace Newtouch.Sett.Repository
             if (!string.IsNullOrWhiteSpace(keyValue))
             {
                 var ety = Db.Queryable<OrderRefundInfoEntity>().Where(p => p.Id == keyValue).ToList().FirstOrDefault();
-                if (ety != null)
+                // dot-490: nhu OrderPayInfoRepo.SubmitInfo — khong ton tai /
+                // update 0 row -> fail ro, khong no-op im lang.
+                if (ety == null)
                 {
-                    Db.Updateable(entity).ExecuteCommand();
+                    throw new FailedException("Không tìm thấy bản ghi hoàn tiền cần sửa.");
+                }
+                entity.Id = keyValue;
+                if (Db.Updateable(entity).ExecuteCommand() == 0)
+                {
+                    throw new FailedException("Không tìm thấy bản ghi hoàn tiền cần sửa.");
                 }
             }
             else

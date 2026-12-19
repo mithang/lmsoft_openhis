@@ -259,9 +259,16 @@ px, zt from dbo.Sys_Items where zt = '1' order by px, Name")
             {
                 throw new FailedException("Xóa thất bại! Đối tượng thao tác chứa dữ liệu cấp dưới.");
             }
-            SettDb.GetConnection().Ado.ExecuteCommand(
+            // dot-490: delete 0 row (menu khong ton tai/da xoa) -> fail ro,
+            // khong de controller tra "Xoa thanh cong" gia (mau SubmitForm
+            // cung file: update 0 row -> FailedException).
+            var affected = SettDb.GetConnection().Ado.ExecuteCommand(
                 "delete from Sys_Module where Id = @id",
                 new SugarParameter[] { new SugarParameter("@id", keyValue) });
+            if (affected == 0)
+            {
+                throw new FailedException("Không tìm thấy menu cần xóa.");
+            }
         }
 
         public SysModuleEntity GetForm(string keyValue)
@@ -764,19 +771,38 @@ px, zt from dbo.Sys_Items where zt = '1' order by px, Name")
             {
                 return;
             }
+            // dot-490: module/button khong ton tai -> truoc day batch
+            // "if exists" no-op im lang, controller van Success. Fail ro.
+            // Delete+insert boc UseTranStrict tren cung 1 connection
+            // (mau D-NX24-001 cung file): insert loi -> rollback ca delete,
+            // khong de mat phan quyen cu roi bao loi/success gia.
+            var exists = SettDb.GetConnection().Ado.GetInt(
+                @"select count(1) from (
+                    select Id from Sys_Module where Id = @moduleId and @itemType = 1
+                    union all
+                    select Id from Sys_ModuleButton where Id = @moduleId and @itemType = 2
+                ) t",
+                new SugarParameter[] {
+                    new SugarParameter("@moduleId", moduleId),
+                    new SugarParameter("@itemType", itemType)
+                });
+            if (exists == 0)
+            {
+                throw new FailedException("Không tìm thấy menu/nút cần phân quyền.");
+            }
             var sql = @"
-if exists (select 1 from Sys_Module where Id = @moduleId and @itemType = 1
-union select 1 from Sys_ModuleButton where Id = @moduleId and @itemType = 2)
-begin
     delete from Sys_OrganizeAuthorize where ItemId = @moduleId and ItemType = @itemType
     insert into Sys_OrganizeAuthorize(Id, TopOrganizeId, ItemId, ItemType, CreateTime, CreatorCode,zt)
-    values(newid(), '*', @moduleId, @itemType, GETDATE(), @creatorCode, '1')
-end";
-            SettDb.GetConnection().Ado.ExecuteCommand(sql, new SugarParameter[] {
+    values(newid(), '*', @moduleId, @itemType, GETDATE(), @creatorCode, '1')";
+            var db = SettDb.GetConnection();
+            db.Ado.UseTranStrict(() =>
+            {
+                db.Ado.ExecuteCommand(sql, new SugarParameter[] {
                     new SugarParameter("@moduleId", moduleId),
                     new SugarParameter("@itemType", itemType),
                     new SugarParameter("@creatorCode", OperatorProvider.GetCurrent().UserCode)
                 });
+            });
         }
 
         public void AuthCancelAllOrganize(string moduleId, int itemType)
@@ -1109,11 +1135,18 @@ select newid(), Id, @moduleId, @itemType, GETDATE(), @creatorCode, '1'
 from [NewtouchHIS_Base]..V_S_Sys_Organize where Id in (
     select value from dbo.SplitToTable(@orgIdArr, ',')
 )";
-                SettDb.GetConnection().Ado.ExecuteCommand(sql, new SugarParameter[] {
-                    new SugarParameter("@moduleId", moduleId),
-                    new SugarParameter("@itemType", itemType),
-                    new SugarParameter("@creatorCode", OperatorProvider.GetCurrent().UserCode),
-                    new SugarParameter("@orgIdArr", "") { DbType = System.Data.DbType.AnsiString, Size = -1, Value = orgIdArr }
+                // dot-490: delete+insert-select boc UseTranStrict tren cung
+                // 1 connection (mau D-NX24-001): insert loi -> rollback ca
+                // delete, khong thu hoi sach phan quyen roi bao loi.
+                var db = SettDb.GetConnection();
+                db.Ado.UseTranStrict(() =>
+                {
+                    db.Ado.ExecuteCommand(sql, new SugarParameter[] {
+                        new SugarParameter("@moduleId", moduleId),
+                        new SugarParameter("@itemType", itemType),
+                        new SugarParameter("@creatorCode", OperatorProvider.GetCurrent().UserCode),
+                        new SugarParameter("@orgIdArr", "") { DbType = System.Data.DbType.AnsiString, Size = -1, Value = orgIdArr }
+                    });
                 });
             }
         }

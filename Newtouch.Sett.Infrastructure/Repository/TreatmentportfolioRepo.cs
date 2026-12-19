@@ -1,6 +1,7 @@
 using Newtouch.Sett.Domain;
 using Newtouch.Sett.Infrastructure;
 using NewtouchHIS.Lib.Base.Model;
+using NewtouchHIS.Lib.Base.Exceptions;
 using SqlSugar;
 using System;
 using System.Collections.Generic;
@@ -24,10 +25,16 @@ namespace Newtouch.Sett.Repository
             {
                 entity.Id = keyValue;
                 entity.LastModifyTime = DateTime.Now;
-                Db.Updateable(entity)
+                // dot-490: keyValue chi dinh dong can sua; update 0 row
+                // (khong ton tai) -> fail ro thay vi Success gia o caller.
+                var affected = Db.Updateable(entity)
                     .IgnoreColumns(p => new { p.CreateTime, p.CreatorCode })
                     .Where(p => p.Id == keyValue)
                     .ExecuteCommand();
+                if (affected == 0)
+                {
+                    throw new FailedException("Không tìm thấy tổ hợp điều trị cần sửa.");
+                }
             }
             else
             {
