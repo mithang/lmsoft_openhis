@@ -1105,8 +1105,9 @@ export function formatCountValue(v: unknown): string {
  * queno) -> chuỗi số; rỗng/khoảng trắng/object/mảng/bool/vô cực ->
  * fallback fail-closed ('—' mặc định, hoặc nhãn riêng như 'Chưa rõ
  * khoa'/'' để ẩn đoạn phụ). Chỉ dùng cho hiển thị, payload/logic
- * không qua hàm này. Các màn khác còn `?? '—'` (noi-tru/thu-phi/
- * benh-nhan/lich-truc) để dot riêng từng màn, không sweep mù.
+ * không qua hàm này. dot-1539 áp thêm màn benh-nhan (RecordCard/
+ * WaitingRow); các màn khác còn `?? '—'` (noi-tru/thu-phi/lich-truc)
+ * để dot riêng từng màn, không sweep mù.
  */
 export function formatTextValue(v: unknown, fallback = '—'): string {
   if (typeof v === 'string') return v.trim() !== '' ? v.trim() : fallback;

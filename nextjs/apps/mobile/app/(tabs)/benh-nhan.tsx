@@ -17,12 +17,16 @@ import { useAuth } from '../../src/lib/auth';
 import {
   formatDateVi,
   formatMoneyVnd,
+  formatTextValue,
   lookupPatient,
   type PatientLookupRecord,
   type RegistrationRow,
 } from '../../src/lib/sett-api';
 
 function RecordCard({ record }: { record: PatientLookupRecord }) {
+  // dot-1539: chuỗi rỗng/khoảng trắng -> '—'/ẩn đoạn phụ, không hiện trống
+  const queueKsmc = record.queue !== undefined ? formatTextValue(record.queue.ksmc, '') : '';
+  const queueYsxm = record.queue !== undefined ? formatTextValue(record.queue.ysxm, '') : '';
   return (
     <Box
       backgroundColor={tokens.colors.surface.card}
@@ -33,22 +37,23 @@ function RecordCard({ record }: { record: PatientLookupRecord }) {
       marginBottom="$2"
     >
       <Text fontWeight="$bold" color={tokens.colors.text.primary}>
-        {record.xm ?? '—'}
+        {formatTextValue(record.xm)}
       </Text>
       <Text fontSize="$sm" color={tokens.colors.text.secondary}>
-        Số khám {record.mzh ?? '—'} · Thẻ {record.kh ?? '—'} · Bệnh án {record.blh ?? '—'}
+        Số khám {formatTextValue(record.mzh)} · Thẻ {formatTextValue(record.kh)} · Bệnh án{' '}
+        {formatTextValue(record.blh)}
       </Text>
       <Text fontSize="$sm" color={tokens.colors.text.secondary}>
-        Ngày đăng ký {formatDateVi(record.ghrq)} · Đối tượng {record.brxz ?? '—'}
+        Ngày đăng ký {formatDateVi(record.ghrq)} · Đối tượng {formatTextValue(record.brxz)}
       </Text>
       <Text fontSize="$sm" color={tokens.colors.text.primary}>
         Phí khám: {formatMoneyVnd(record.ghf)} · Phí điều trị: {formatMoneyVnd(record.zlf)}
       </Text>
       {record.queue !== undefined ? (
         <Text fontSize="$sm" fontWeight="$bold" color={tokens.colors.text.primary}>
-          Đang chờ: số {record.queue.queno ?? '—'}
-          {record.queue.ksmc ? ` · ${record.queue.ksmc}` : ''}
-          {record.queue.ysxm ? ` · BS ${record.queue.ysxm}` : ' · Chưa phân bác sĩ'}
+          Đang chờ: số {formatTextValue(record.queue.queno)}
+          {queueKsmc ? ` · ${queueKsmc}` : ''}
+          {queueYsxm ? ` · BS ${queueYsxm}` : ' · Chưa phân bác sĩ'}
         </Text>
       ) : (
         <Text fontSize="$sm" color={tokens.colors.text.secondary}>
@@ -60,6 +65,7 @@ function RecordCard({ record }: { record: PatientLookupRecord }) {
 }
 
 function WaitingRow({ row }: { row: RegistrationRow }) {
+  const ysxm = formatTextValue(row.ysxm, '');
   return (
     <Box
       backgroundColor={tokens.colors.surface.card}
@@ -70,11 +76,11 @@ function WaitingRow({ row }: { row: RegistrationRow }) {
       marginBottom="$2"
     >
       <Text fontWeight="$bold" color={tokens.colors.text.primary}>
-        Số chờ {row.queno ?? '—'} · {row.brxm ?? '—'}
+        Số chờ {formatTextValue(row.queno)} · {formatTextValue(row.brxm)}
       </Text>
       <Text fontSize="$sm" color={tokens.colors.text.secondary}>
-        {row.ksmc ?? 'Chưa rõ khoa'}
-        {row.ysxm ? ` · BS ${row.ysxm}` : ' · Chưa phân bác sĩ'} · Số khám {row.mzh ?? '—'}
+        {formatTextValue(row.ksmc, 'Chưa rõ khoa')}
+        {ysxm ? ` · BS ${ysxm}` : ' · Chưa phân bác sĩ'} · Số khám {formatTextValue(row.mzh)}
       </Text>
     </Box>
   );
