@@ -81,7 +81,8 @@ describe('dot-1753 PDS lưới kho-duoc cột py + audit đúng gốc', () => {
     expect(kd).toContain("{ key: 'mzzybz', header: 'Loại phát'");
     expect(kd).toContain("{ key: 'yjbmjb', header: 'Cấp', align: 'center' }");
     expect(kd).toContain("{ key: 'px', header: 'Sắp xếp', align: 'right' }");
-    expect(kd).toContain("{ name: 'py', label: 'Chữ đầu mã vần', required: true }");
+    // dot-1765: nhãn form py đúng gốc Form 'Chữ đầu pinyin'.
+    expect(kd).toContain("{ name: 'py', label: 'Chữ đầu pinyin', required: true }");
     expect(kd).toContain(
       "listEndpoint: '/api/PharmacyDepartment/GetGridJson', paged: true,",
     );
