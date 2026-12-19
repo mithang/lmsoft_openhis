@@ -35,10 +35,7 @@ export default function ModuleScreen() {
       <Text color={tokens.colors.text.secondary} marginBottom="$4">
         {mod.summary}
       </Text>
-      <Text fontSize="$sm" color={tokens.colors.text.secondary} marginBottom="$4">
-        Cổng gốc của mô-đun này
-      </Text>
-
+      {/* dot-1409: bỏ nhãn mồ côi "Cổng gốc…" — số cổng không hiển thị, nhãn không có giá trị đi kèm. */}
       <BlockedBanner
         kind={mod.blockedKind}
         title={`${mod.name} — ${MODULE_STATUS_LABEL[mod.status]}`}

@@ -1066,7 +1066,50 @@ export function columnsOf(rows: StatementRow[]): string[] {
   return keys;
 }
 
-/** Giá trị 1 ô: số nguyên -> đếm vi-VN, số thập phân -> 2 chữ số, bool -> Có/Không. */
+/**
+ * Nhãn tiếng Việt cho cột sao kê ĐÃ biết nghĩa (dot-1409): khóa tra cứu của
+ * chính màn Sao kê (mã đơn/mã thẻ/mã lần khám), cột đơn hàng ở cổng web
+ * (loại/trạng thái/số tiền/đã trả) và cột dòng phí ở màn Thu phí. Cột chưa
+ * biết nghĩa giữ nguyên tên gốc — schema động, đổi thành nhãn chung sẽ mất
+ * thông tin để đối chiếu, không đoán nghĩa.
+ */
+const STATEMENT_LABELS: Record<string, string> = {
+  orderno: 'Mã đơn',
+  cardno: 'Mã thẻ',
+  visitno: 'Mã lần khám',
+  ordertype: 'Loại đơn',
+  orderstu: 'Trạng thái',
+  orderamt: 'Số tiền',
+  payfee: 'Đã trả',
+  orderdate: 'Ngày đơn',
+  totalamount: 'Tổng tiền',
+  quantity: 'Số lượng',
+  qty: 'Số lượng',
+  ispaid: 'Đã thanh toán',
+  itemname: 'Tên hạng mục',
+  price: 'Đơn giá',
+  amount: 'Số tiền',
+  cfh: 'Số đơn',
+  cflxmc: 'Loại đơn',
+  ksmc: 'Khoa',
+  ysmc: 'Bác sĩ',
+  yp: 'Mã thuốc',
+  dw: 'Đơn vị',
+  dj: 'Đơn giá',
+  sl: 'Số lượng',
+  je: 'Số tiền',
+};
+
+export function statementLabel(key: string): string {
+  return STATEMENT_LABELS[key.toLowerCase()] ?? key;
+}
+
+/**
+ * Giá trị 1 ô: số nguyên -> đếm vi-VN, số thập phân -> 2 chữ số, bool ->
+ * Có/Không, chuỗi ngày/giờ dạng máy (yyyy-MM-dd[ HH:mm[:ss]]) -> dd/MM/yyyy
+ * (kèm giờ nếu có, dot-1409); chuỗi khác giữ nguyên (mã đơn/thẻ là consumer
+ * tra cứu thật).
+ */
 export function formatStatementValue(v: unknown): string {
   if (v === null || v === undefined) return '—';
   if (typeof v === 'number') {
@@ -1076,6 +1119,13 @@ export function formatStatementValue(v: unknown): string {
       : v.toLocaleString('vi-VN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   }
   if (typeof v === 'boolean') return v ? 'Có' : 'Không';
+  if (typeof v === 'string') {
+    const m = v.trim().match(/^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2})(?::(\d{2}))?)?$/);
+    if (m) {
+      const date = `${m[3]}/${m[2]}/${m[1]}`;
+      return m[4] ? `${m[4]}:${m[5]}${m[6] ? `:${m[6]}` : ''} ${date}` : date;
+    }
+  }
   return String(v);
 }
 

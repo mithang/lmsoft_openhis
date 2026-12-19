@@ -16,7 +16,7 @@ export const orModule: FeatureModule = {
   status: 'SHELL',
   blockedKind: 'BLOCKED-MOBILE-TOKEN',
   summary:
-    'Lịch mổ, đăng ký mổ, theo dõi ca mổ (Chờ → Đang mổ → Xong) — theo luồng mổ chuẩn kiểu Epic OpTime / Cerner SurgiNet.',
+    'Lịch mổ, đăng ký mổ, theo dõi ca mổ (Chờ → Đang mổ → Xong) — theo luồng mổ chuẩn.',
   unlock:
     'Hệ thống gốc đã có kết nối tương đương; ứng dụng di động cần mã truy cập riêng (quyết F-API-01) mới gọi được dữ liệu nghiệp vụ.',
   actions: [
