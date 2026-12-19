@@ -33,6 +33,13 @@ export const PARITY_PREFILL_ID_EVENT = 'mrms:parity-prefill-id';
 export interface ParityPrefillIdDetail {
   channel: string;
   id: string;
+  /**
+   * dot-1509 opt-in: giá trị các key dòng lưới mà trang khai tường minh
+   * qua prefillContextKeys (vd id3/code2 của lưới loại phí để form biết
+   * bản ghi cũ cấp 3). Trang không khai thì không có context; form chỉ
+   * đọc, không điền các giá trị này vào field nào.
+   */
+  context?: Record<string, string>;
 }
 
 /**
@@ -76,4 +83,24 @@ export function prefillIdForChannel(
   if (d.channel !== channel) return null;
   if (typeof d.id !== 'string' || d.id.trim() === '') return null;
   return d.id.trim();
+}
+
+/**
+ * dot-1509: lấy context opt-in từ dòng lưới theo đúng các key trang
+ * khai (prefillContextKeys), dùng lại luật chọn giá trị của
+ * prefillIdFromRow (chuỗi/số không trống, khớp hoa/thường). Key không
+ * có giá trị dùng được bị bỏ; không khai key nào trả undefined để
+ * detail giữ nguyên dạng cũ. Không tự thêm key nào ngoài danh sách.
+ */
+export function prefillContextFromRow(
+  row: Record<string, unknown>,
+  contextKeys: readonly string[] | undefined,
+): Record<string, string> | undefined {
+  if (!contextKeys?.length) return undefined;
+  const context: Record<string, string> = {};
+  for (const key of contextKeys) {
+    const v = prefillIdFromRow(row, [key]);
+    if (v) context[key] = v;
+  }
+  return Object.keys(context).length ? context : undefined;
 }

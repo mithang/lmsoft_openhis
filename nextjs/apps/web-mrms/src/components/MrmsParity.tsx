@@ -10,8 +10,8 @@ import { useCallback, useEffect, useState } from 'react';
 import { fieldLabel, formatCellValue, formatNumber, friendlyErrorMessage } from '@his-next/i18n';
 import { visibleAutoColumnKeys } from '@/lib/mrms-auto-columns';
 import { parityRowsOf, visibleDetailEntries } from '@/lib/mrms-parity-shape';
-import { PARITY_PREFILL_ID_EVENT, prefillIdForChannel, prefillIdFromRow } from '@/lib/mrms-prefill-id';
-import { MRFEE_CODE2_WITHOUT_CODE1_MESSAGE, mrfeeCode2WithoutCode1 } from '@/lib/mrfee-lev-guard';
+import { PARITY_PREFILL_ID_EVENT, prefillContextFromRow, prefillIdForChannel, prefillIdFromRow } from '@/lib/mrms-prefill-id';
+import { MRFEE_CODE2_WITHOUT_CODE1_MESSAGE, mrfeeCode2WithoutCode1, mrfeeLev3Demotion, mrfeeLev3DemotionMessage, mrfeeOldLev3Signal, type MrfeeOldLev3 } from '@/lib/mrfee-lev-guard';
 
 export interface Field { name: string; label: string; type?: string; placeholder?: string; required?: boolean; options?: { value: string; label: string }[]; defaultValue?: string; step?: string }
 export interface Column { key: string; label: string }
@@ -70,6 +70,12 @@ export function ParityGrid(props: {
    */
   prefillIdChannel?: string;
   prefillRowKeys?: string[];
+  /**
+   * dot-1509 opt-in: key dòng lưới gửi kèm detail prefill làm context
+   * cho form cùng channel (lưới loại phí: id3/code2 để cảnh báo hạ
+   * Lev3). Không gắn = detail chỉ có channel/id như dot-1437.
+   */
+  prefillContextKeys?: string[];
 }) {
   const [values, setValues] = useState<Record<string, string>>(() => Object.fromEntries((props.filters ?? []).filter((f) => f.defaultValue !== undefined).map((f) => [f.name, f.defaultValue as string])));
   const [rows, setRows] = useState<Record<string, unknown>[]>([]);
@@ -152,7 +158,7 @@ export function ParityGrid(props: {
                     const id = prefillIdFromRow(row, props.prefillRowKeys);
                     if (id) {
                       window.dispatchEvent(new CustomEvent(PARITY_PREFILL_ID_EVENT, {
-                        detail: { channel: props.prefillIdChannel, id },
+                        detail: { channel: props.prefillIdChannel, id, context: prefillContextFromRow(row, props.prefillContextKeys) },
                       }));
                     }
                   }
@@ -207,6 +213,11 @@ export function ParityWriteForm(props: {
   const [msg, setMsg] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  // dot-1509: tín hiệu bản ghi MrFee cũ cấp 3 từ dòng lưới đã chọn
+  // (id3 + code2 cũ); chọn dòng khác/gửi thành công thì xóa, gõ tay
+  // keyValue không tạo tín hiệu (không đoán cấp cũ).
+  const [mrfeeOldLev3, setMrfeeOldLev3] = useState<MrfeeOldLev3 | null>(null);
+  const wrapKind = props.wrapKind;
   const prefillChannel = props.prefillIdChannel;
   const prefillField = props.prefillIdField;
   const fieldNames = props.fields.map((f) => f.name).join(',');
@@ -216,12 +227,18 @@ export function ParityWriteForm(props: {
     // hiển thị nhưng vẫn lọt vào params khi submit dạng {...values}.
     if (!fieldNames.split(',').includes(prefillField)) return;
     const onPrefill = (e: Event) => {
-      const id = prefillIdForChannel((e as CustomEvent).detail, prefillChannel);
-      if (id) setValues((prev) => ({ ...prev, [prefillField]: id }));
+      const detail = (e as CustomEvent).detail;
+      const id = prefillIdForChannel(detail, prefillChannel);
+      if (id) {
+        setValues((prev) => ({ ...prev, [prefillField]: id }));
+        // dot-1509: mỗi lần chọn dòng cập nhật lại tín hiệu cấp 3 cũ
+        // (dòng cấp 1/2 cho null, không giữ tín hiệu cũ của dòng trước).
+        if (wrapKind === 'mrfee') setMrfeeOldLev3(mrfeeOldLev3Signal(detail, id));
+      }
     };
     window.addEventListener(PARITY_PREFILL_ID_EVENT, onPrefill);
     return () => window.removeEventListener(PARITY_PREFILL_ID_EVENT, onPrefill);
-  }, [prefillChannel, prefillField, fieldNames]);
+  }, [prefillChannel, prefillField, fieldNames, wrapKind]);
   return (
     <section className="mt-4 rounded-md border border-slate-200 bg-white p-3" data-testid="parity-write">
       <h2 className="font-semibold">{props.title}</h2>
@@ -251,9 +268,16 @@ export function ParityWriteForm(props: {
           // lên cấp 1 có thể là chủ đích).
           const mrfeeLevReset = props.wrapKind === 'mrfee' && !!(values.keyValue ?? '').trim()
             && !(values.code1 ?? '').trim() && !(values.code2 ?? '').trim();
+          // dot-1509: sửa bản ghi cấp 3 đã chọn từ lưới mà code1 có,
+          // code2 trống — gốc Form.cshtml cho xóa code2 im lặng, backend
+          // hạ Lev3 -> Lev2 + tính lại mã. Chỉ cảnh báo trong confirm
+          // (hạ cấp có thể chủ đích), không chặn, payload không đổi.
+          const mrfeeDemoteLev3 = props.wrapKind === 'mrfee' && mrfeeLev3Demotion(values, mrfeeOldLev3);
           const confirmMsg = mrfeeLevReset
             ? `${props.submitLabel}? Đang sửa loại phí mà Nhóm thu phí cấp 1/2 đều trống: loại phí sẽ chuyển thành nhóm cấp 1 và được tính lại mã. Thao tác ghi vào dữ liệu thật.`
-            : `${props.submitLabel}? Thao tác ghi vào dữ liệu thật.`;
+            : mrfeeDemoteLev3 && mrfeeOldLev3
+              ? `${props.submitLabel}? ${mrfeeLev3DemotionMessage(mrfeeOldLev3.oldCode2)} Thao tác ghi vào dữ liệu thật.`
+              : `${props.submitLabel}? Thao tác ghi vào dữ liệu thật.`;
           if (!window.confirm(confirmMsg)) return;
           setBusy(true); setMsg(''); setError('');
           try {
@@ -268,6 +292,9 @@ export function ParityWriteForm(props: {
               : props.wrapKind === 'lock' ? { blid: v.blid, bllx: v.bllx, isToLock: Number(v.isToLock) }
               : { ...values };
             const data = await callParity(props.endpoint, params);
+            // dot-1509: gửi xong cấp bản ghi có thể đã đổi, tín hiệu
+            // cấp 3 cũ hết chắc chắn — xóa để không cảnh báo sai lần sau.
+            setMrfeeOldLev3(null);
             const d = data as { message?: string; data?: string } | null;
             setMsg(d?.message || d?.data || 'Thao tác thành công.');
           } catch (err) {
