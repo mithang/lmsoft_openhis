@@ -422,11 +422,11 @@ export function BlysView() {
       <h2 className="mt-5 text-base font-semibold text-slate-900">Cây yếu tố bệnh án</h2>
       <State loading={tree.loading} res={tree.res} hasData={treeRows.length > 0}
         emptyText="Chưa có nút cây yếu tố nào cho mã cha đã chọn." />
-      <DataTable rows={treeRows} preferred={BLYS_TREE_COLS} />
+      <DataTable rows={treeRows} preferred={BLYS_TREE_COLS} fieldLabels={{ ysmc: 'Tên phần tử' }} />
       <h2 className="mt-5 text-base font-semibold text-slate-900">Danh sách yếu tố/bác sĩ ghi chép</h2>
       <State loading={grid.loading} res={grid.res} hasData={rows.length > 0}
         emptyText="Không có yếu tố/bác sĩ nào khớp từ khóa." />
-      <DataTable rows={rows} preferred={BLYS_GRID_COLS}
+      <DataTable rows={rows} preferred={BLYS_GRID_COLS} fieldLabels={{ ysmc: 'Tên phần tử' }}
         actions={(r) => (
           <>
             <button type="button" className={ghostCls}
@@ -442,6 +442,7 @@ export function BlysView() {
           initial={editing.entity}
           fields={editing.keyValue ? undefined : sampleFields} requiredFields={['ysmc','BackgroundText','DataSource','yscode','AutoUpdate','Readonly','ListSource','TypeName']}
           fieldKinds={BLYS_FIELD_KINDS}
+          fieldLabels={{ ysmc: 'Tên phần tử' }} /* dot-1475: Blys/Form gốc, khác ysmc='Bác sĩ' lưới bệnh nhân */
           submitLabel="Lưu"
           busy={busy}
           onCancel={() => setEditing(null)}

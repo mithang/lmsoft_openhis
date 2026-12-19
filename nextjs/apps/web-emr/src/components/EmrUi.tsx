@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { fieldLabel } from '@his-next/i18n';
 import { cellText } from '@/lib/emr-record';
 import {
-  applyEntityEdits, detailEntries, emrFieldLabel, entityFieldKindError, pickColumns,
+  applyEntityEdits, detailEntries, emrFieldLabel, emrFieldLabelOverride, entityFieldKindError, pickColumns,
   scalarEntries, type EmrFieldKinds, type EmrUiRow,
 } from '@/lib/emr-ui-helpers';
 
@@ -147,11 +147,13 @@ export function State({
 
 /** Bảng dữ liệu thật: cột chọn từ trường thật, cuộn ngang trong khung. */
 export function DataTable({
-  rows, preferred = [], maxCols = 8, actions, onRowClick,
+  rows, preferred = [], maxCols = 8, actions, onRowClick, fieldLabels,
 }: {
   rows: Row[];
   preferred?: string[];
   maxCols?: number;
+  /** Nhãn theo ngữ cảnh lưới (dot-1475): khóa trùng tên khác nghĩa, vd ysmc Blys. */
+  fieldLabels?: Record<string, string>;
   actions?: (row: Row) => ReactNode;
   onRowClick?: (row: Row) => void;
 }) {
@@ -163,7 +165,7 @@ export function DataTable({
         <thead className="bg-slate-50 text-slate-600">
           <tr>
             {cols.map((c) => (
-              <th key={c} className="whitespace-nowrap px-3 py-2 font-medium">{labelOf(c)}</th>
+              <th key={c} className="whitespace-nowrap px-3 py-2 font-medium">{emrFieldLabelOverride(c, fieldLabels, fieldLabel)}</th>
             ))}
             {actions ? <th className="whitespace-nowrap px-3 py-2 font-medium">Thao tác</th> : null}
           </tr>
@@ -261,7 +263,7 @@ export function Field({
  * sách trường `fields` khi thêm mới. Gửi entity đã gộp (giữ trường lồng).
  */
 export function EntityForm({
-  title, initial, fields, requiredFields, ensureFields, fieldOptions, fieldTypes, fieldKinds, submitLabel, busy, onSubmit, onCancel,
+  title, initial, fields, requiredFields, ensureFields, fieldOptions, fieldTypes, fieldKinds, fieldLabels, submitLabel, busy, onSubmit, onCancel,
 }: {
   title: string;
   initial: Row;
@@ -281,12 +283,15 @@ export function EntityForm({
    * nên không có map toàn cục; không khai thì hành vi cũ.
    */
   fieldKinds?: EmrFieldKinds;
+  /** Nhãn theo ngữ cảnh form (dot-1475): khóa trùng tên khác nghĩa, vd xy/nl Hljl. */
+  fieldLabels?: Record<string, string>;
   submitLabel: string;
   busy: boolean;
   onSubmit: (entity: Row) => void;
   onCancel: () => void;
 }) {
   const baseKeys = fields ?? scalarEntries(initial).map(([k]) => k);
+  const formLabelOf = (key: string) => emrFieldLabelOverride(key, fieldLabels, fieldLabel);
   const canon = (k: string) => baseKeys.find((x) => x.toLowerCase() === k.toLowerCase()) ?? k;
   const requiredKeys = (requiredFields ?? []).map(canon);
   const keys = [...baseKeys, ...[...requiredKeys, ...(ensureFields ?? []).map(canon)].filter((k) => !baseKeys.includes(k))];
@@ -301,15 +306,15 @@ export function EntityForm({
       onSubmit={(e) => {
         e.preventDefault();
         const missing = requiredKeys.find((k) => !(edits[k] ?? '').trim());
-        if (missing) { setError(`Vui lòng nhập ${labelOf(missing)}`); return; }
+        if (missing) { setError(`Vui lòng nhập ${formLabelOf(missing)}`); return; }
         // dot-1461: '2.5' vào trường int của DTO đích (kể cả trường mới
         // gốc null) chặn tiếng Việt tại form thay vì lỗi deserialize
         // backend; decimal nhận '2.5', mã string giữ '001'.
         const badKind = entityFieldKindError(edits, fieldKinds);
         if (badKind) {
           setError(badKind.kind === 'int'
-            ? `Trường ${labelOf(badKind.key)} phải là số nguyên`
-            : `Trường ${labelOf(badKind.key)} phải là số hợp lệ`);
+            ? `Trường ${formLabelOf(badKind.key)} phải là số nguyên`
+            : `Trường ${formLabelOf(badKind.key)} phải là số hợp lệ`);
           return;
         }
         // dot-409: trường gốc là số mà nhập chữ/1e999 thì applyEntityEdits gửi
@@ -319,7 +324,7 @@ export function EntityForm({
         const badNum = keys.find(
           (k) => typeof initial[k] === 'number' && (edits[k] ?? '').trim() !== '' && !Number.isFinite(Number(edits[k])),
         );
-        if (badNum) { setError(`Trường ${labelOf(badNum)} phải là số hợp lệ`); return; }
+        if (badNum) { setError(`Trường ${formLabelOf(badNum)} phải là số hợp lệ`); return; }
         setError('');
         onSubmit(applyEntityEdits(initial, edits, fieldKinds));
       }}
@@ -329,7 +334,7 @@ export function EntityForm({
         {keys.map((k) => (
           <Field
             key={k}
-            label={labelOf(k)}
+            label={formLabelOf(k)}
             required={requiredKeys.includes(k)}
             options={fieldOptions?.[k] ?? fieldOptions?.[k.toLowerCase()]}
             type={fieldTypes?.[k] ?? fieldTypes?.[k.toLowerCase()]}

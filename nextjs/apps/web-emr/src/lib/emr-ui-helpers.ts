@@ -211,6 +211,50 @@ export const EMR_FIELD_LABELS: Record<string, string> = {
   sj: 'Thời gian', hllx: 'Loại chăm sóc', jlrq: 'Ngày ghi',
   jlwzsj: 'Thời gian ghi chép', bqhlcontent: 'Nội dung chăm sóc',
   SZMC: 'Tên bác sĩ phẫu thuật chính', MZFS: 'Phương pháp gây mê',
+  // dot-1475 nhãn thô còn lại: khóa khai tường minh trong form/lưới
+  // (requiredFields/ensureFields/fields/checkbox) chưa có nhãn nên hiện
+  // 'Trường dữ liệu' trùng lặp. Căn cứ view gốc .NET đã dịch:
+  // HljlGraph.cshtml (ghi chép điều dưỡng bl_hljldata), NursingRecord
+  // Form/Index.cshtml (phiếu điều dưỡng + 6 checkbox), MRHomePage
+  // MainPatInfo.cshtml (trang bìa Basy), Blys/Form.cshtml (phần tử),
+  // BlmlAdd.cshtml (Regex), MedicalRules czlx=insert/update.
+  // Xung đột nghĩa theo ngữ cảnh KHÔNG đưa vào map toàn cục: xy phiếu
+  // điều dưỡng='Thở oxy' nhưng Hljl='Huyết áp', nl trang bìa/cây BN=
+  // 'Tuổi' nhưng Hljl='Lượng nước tiểu', ysmc lưới BN/y lệnh='Bác sĩ'
+  // nhưng Blys='Tên phần tử' — các form/lưới đó truyền fieldLabels
+  // override (emrFieldLabelOverride) thay vì đổi nhãn toàn cục.
+  cxxdjc: 'Liên tục theo dõi điện tim', xroyx: 'Thở oxy (L/phút)',
+  hljb: 'Cấp độ điều dưỡng cơ bản', xzjs: 'Hỗ trợ ăn uống/nước',
+  pbjyxkt: 'Vỗ lưng và ho khạc hiệu quả', ycyf: 'Phòng ngừa loét do tì đè',
+  ddyf: 'Phòng ngừa ngã', qtjh: 'Điều dưỡng cơ bản khác',
+  zkhl: 'Điều dưỡng chuyên khoa', dglb: 'Phân loại ống thông/biện pháp',
+  hlzd: 'Hướng dẫn điều dưỡng', wy: 'Dịch dạ dày (ml)',
+  mb: 'Mạch (lần/phút)', hx: 'Hô hấp (lần/phút)',
+  ybhd: 'Độ bão hòa oxy (%)',
+  hlgcjg: 'Theo dõi tình trạng bệnh và biện pháp',
+  hlczjg: 'Kết quả thao tác điều dưỡng', gms: 'Tiền sử dị ứng',
+  dghl: 'Mô tả chăm sóc ống thông', jybq: 'Tóm tắt tình trạng bệnh',
+  zbdmbz: 'Mạch động mạch mu chân',
+  fcssaqb: 'Phát bảng kiểm tra an toàn phẫu thuật',
+  shssaqb: 'Thu hồi bảng kiểm tra an toàn phẫu thuật',
+  fcssfxpgb: 'Phát bảng đánh giá rủi ro phẫu thuật',
+  shssfxpgb: 'Thu hồi bảng đánh giá rủi ro phẫu thuật',
+  glbz: 'Dấu hiệu cách ly',
+  JKKH: 'Số hồ sơ bệnh án', GJ: 'Quốc tịch', MZ: 'Dân tộc',
+  DH: 'Điện thoại', XZZYB: 'Mã bưu chính địa chỉ hiện tại',
+  GZDWJDZ: 'Địa chỉ nơi làm việc', DWDH: 'Điện thoại cơ quan',
+  DWYB: 'Mã bưu chính cơ quan', LXRXM: 'Người liên hệ',
+  GX: 'Quan hệ với bệnh nhân', LXRDH: 'Điện thoại người liên hệ',
+  LXRDZ: 'Địa chỉ người liên hệ',
+  BackgroundText: 'Nền văn bản', DataSource: 'Nguồn dữ liệu',
+  AutoUpdate: 'Có tự động cập nhật không', Readonly: 'Có chỉ đọc không',
+  ListSource: 'Có danh sách thả xuống không', TypeName: 'Loại phần tử',
+  Description: 'Ghi chú', Value: 'Giá trị phần tử',
+  UserEditable: 'Cho phép sửa', EditStyle: 'Kiểu sửa',
+  Style: 'Kiểu hiển thị', BindingPath: 'Đường dẫn', Format: 'Định dạng',
+  yslx: 'Loại phần tử (mã)', yslxmc: 'Tên loại phần tử',
+  ysbm: 'Mã yếu tố',
+  Regex: 'Khớp biểu thức chính quy', czlx: 'Loại thao tác',
 };
 
 const EMR_FIELD_LABELS_LOWER: Record<string, string> = Object.fromEntries(
@@ -228,6 +272,26 @@ export function emrLocalLabel(key: string): string | undefined {
  */
 export function emrFieldLabel(key: string, sharedLabel: (key: string) => string): string {
   return emrLocalLabel(key) ?? sharedLabel(key);
+}
+
+/**
+ * dot-1475 nhãn theo ngữ cảnh form/lưới: khóa trùng tên khác nghĩa giữa
+ * các DTO (xy/nl/ysmc, xem EMR_FIELD_LABELS) — override của đúng
+ * form/lưới thắng map cục bộ/chung, so khớp không phân biệt hoa/thường.
+ */
+export function emrFieldLabelOverride(
+  key: string,
+  overrides: Record<string, string> | undefined,
+  sharedLabel: (key: string) => string,
+): string {
+  if (overrides) {
+    if (overrides[key]) return overrides[key];
+    const lower = key.toLowerCase();
+    for (const [k, v] of Object.entries(overrides)) {
+      if (k.toLowerCase() === lower) return v;
+    }
+  }
+  return emrFieldLabel(key, sharedLabel);
 }
 
 /**

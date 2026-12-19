@@ -258,6 +258,7 @@ function HljlPanel({ initialZyh }: { initialZyh: string }) {
             'xzjs', 'pbjyxkt', 'ycyf', 'ddyf', 'qtjh', 'zkhl', 'dglb', 'hlzd',
             'nl', 'wy', 'bqhlcontent', 'hsqm']}
           fieldTypes={{ bqhlcontent: 'textarea' }}
+          fieldLabels={{ xy: 'Huyết áp (mmHg)', nl: 'Lượng nước tiểu (ml)' }} /* dot-1475: HljlGraph gốc, khác xy/nl phiếu điều dưỡng/trang bìa */
           fieldKinds={HLJL_FIELD_KINDS}
           submitLabel="Lưu ghi chép" busy={busy}
           onCancel={() => setEditing(null)}

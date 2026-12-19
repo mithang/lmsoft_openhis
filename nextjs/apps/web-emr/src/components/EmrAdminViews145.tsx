@@ -150,6 +150,7 @@ export function StructureAddView() {
         initial={{}}
         fields={sampleFieldsOf(rows) ?? ['Id', 'ysmc', 'ysbm', 'parentId', 'px', 'zt', 'remark']}
         fieldKinds={STRUCTURE_ELEMENT_FIELD_KINDS}
+        fieldLabels={{ ysmc: 'Tên yếu tố' }}
         requiredFields={['Table_EngLish_Name','Table_Name','Regex']}
         submitLabel="Thêm yếu tố"
         busy={busy}
