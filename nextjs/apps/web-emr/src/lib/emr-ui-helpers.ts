@@ -111,6 +111,17 @@ export const YZ_COLS_CQ = ['xmmc', 'yzpcmc', 'kssj', 'tzsj', 'ysgh', 'deptname',
 export const YZ_COLS_LS = ['xmmc', 'yzpcmc', 'kssj', 'zfsj', 'ysgh', 'wardname', 'bedCode', 'yzzt'];
 /** bl_ElementDomainEntity: Table_Name/Table_EngLish_Name/Bllx/Px/Zt/Id. */
 export const STRUCTURE_COLS = ['Table_Name', 'Table_EngLish_Name', 'Bllx', 'Id', 'Px', 'Zt'];
+/**
+ * dot-1489 fallback thêm cấu trúc khi cây rỗng, đúng BlmlAdd.cshtml gốc:
+ * hiện Table_EngLish_Name/Table_Name/Regex (bắt buộc) + Px, ẩn Id/Bllx (Bllx do
+ * floating selector của Table_Name gán). Next chưa có selector đó nên
+ * Bllx hiện thành trường nhập để payload hợp lệ vẫn gửi được Bllx như
+ * gốc; Id ẩn không hiện (thêm mới keyValue='' như gốc). Trường rỗng bị
+ * applyEntityEdits bỏ khỏi payload nên submit trống Px/Bllx tương đương
+ * gốc gửi '' (backend mặc định). Không còn trường Blys lạc
+ * ysmc/ysbm/parentId/remark/zt của fallback cũ.
+ */
+export const STRUCTURE_ADD_FIELDS = ['Table_EngLish_Name', 'Table_Name', 'Regex', 'Px', 'Bllx'];
 /** bl_bllxEntity (Rules-tree): bỏ text/name thừa không tồn tại. */
 export const RULES_TREE_COLS = ['bllxmc', 'Id', 'bllx', 'ParentId', 'IsRoot'];
 /** Blctgl: gốc wrapper {text,id,parentId}, con BlctglEntity {mc,qx,ctnr,zt}. */

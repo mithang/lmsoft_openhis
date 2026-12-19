@@ -6,7 +6,7 @@ import { fieldLabel } from '@his-next/i18n';
 import { DEFAULT_ZYH } from '@/lib/emr-record';
 import {
   BLCTGL_COLS, BLCTGL_FIELD_KINDS, DIAG_COLS, OUTPATIENT_COLS, OUTPATIENT_TREE_COLS, RULES_FIELD_KINDS,
-  RULES_TREE_COLS, STRUCTURE_COLS, STRUCTURE_DETAIL_FIELD_KINDS, STRUCTURE_ELEMENT_FIELD_KINDS,
+  RULES_TREE_COLS, STRUCTURE_ADD_FIELDS, STRUCTURE_COLS, STRUCTURE_DETAIL_FIELD_KINDS, STRUCTURE_ELEMENT_FIELD_KINDS,
   TEMPLATE_DUTY_FIELD_KINDS, blctglSubmitFields, emrFieldLabel, fieldText, isDeniedAutoColumn,
   rowKeyValue, ruleFormFromItem,
 } from '@/lib/emr-ui-helpers';
@@ -148,9 +148,8 @@ export function StructureAddView() {
         key={formKey}
         title="Thêm yếu tố cấu trúc bệnh án"
         initial={{}}
-        fields={sampleFieldsOf(rows) ?? ['Id', 'ysmc', 'ysbm', 'parentId', 'px', 'zt', 'remark']}
+        fields={sampleFieldsOf(rows) ?? STRUCTURE_ADD_FIELDS}
         fieldKinds={STRUCTURE_ELEMENT_FIELD_KINDS}
-        fieldLabels={{ ysmc: 'Tên yếu tố' }}
         requiredFields={['Table_EngLish_Name','Table_Name','Regex']}
         submitLabel="Thêm yếu tố"
         busy={busy}
