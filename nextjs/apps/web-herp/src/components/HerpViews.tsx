@@ -32,6 +32,10 @@ export interface HerpField {
   options?: { value: string; label: string }[];
   placeholder?: string;
   required?: boolean;
+  /** dot-1636 opt-in (form): câu chặn DataValidate gốc khi ô bắt
+   * buộc trống (vd LicenceTypeForm 'Phải chọn chủ thể giấy
+   * phép'); thiếu = câu chung 'Trường … không được để trống'. */
+  requiredMessage?: string;
   /** Giá trị mặc định khi thêm mới (select/checkbox gốc, vd zt=1, crkbz=0). */
   defaultValue?: string;
   /** dot-1560 opt-in: giá trị checkbox khi chọn (mặc định '1';
@@ -980,7 +984,7 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
     for (const f of config.formFields ?? []) {
       const v = (form[f.name] ?? '').trim();
       if (f.required && !v) {
-        setError(`Trường ${f.label} không được để trống`);
+        setError(f.requiredMessage ?? `Trường ${f.label} không được để trống`);
         return;
       }
       if (f.type === 'number' && v && (!Number.isFinite(Number(v)) || Number(v) < 0)) {

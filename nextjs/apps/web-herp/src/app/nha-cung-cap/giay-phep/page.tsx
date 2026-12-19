@@ -2,7 +2,9 @@ import { Shell } from '@/components/Shell';
 import { HerpGridView } from '@/components/HerpViews';
 import { HerpUpload } from '@/components/HerpUpload';
 import { requireOperator } from '@/lib/require-operator';
-import { LICENCE_COLUMNS } from '@/lib/danh-muc-grid';
+import {
+  LICENCE_BELONGED_COLUMNS, LICENCE_COLUMNS, LICENCE_TYPE_COLUMNS,
+} from '@/lib/danh-muc-grid';
 
 export const dynamic = 'force-dynamic';
 
@@ -39,6 +41,50 @@ export default async function Page() {
         deleteAction: 'LicenceDelete',
       }} />
       <HerpUpload kind="licence" title="Tải tập tin giấy phép" accept=".jpg,.bmp,.png,.ppt,.pptx,.xls,.xlsx,.doc,.docx,.pdf" hint="Đúng bản gốc: jpg/bmp/png/ppt/pptx/xls/xlsx/doc/docx/pdf, tối đa 5MB. Đường dẫn trả về dán vào trường fileUrl của giấy phép." />
+      {/* dot-1636: gốc có 2 trang bảo trì riêng LicenceBelonged/
+          LicenceType (Thêm mới/Sửa/Xóa + tìm txt_keyword 'Tên')
+          nhưng Next chỉ có select chọn chủ thể/loại ở form giấy
+          phép, không tạo/sửa/xóa được danh mục nền; backend +
+          allowlist BFF đã có sẵn LicenceBelonged*/LicenceType*
+          nên dựng 2 panel ngay dưới (không thêm nav Shell).
+          Form đúng LicenceBelongedForm (belonged*/zt checkbox
+          checked, chặn 'Phải nhập tên chủ thể') và
+          LicenceTypeForm (belongedId* select Getbelonged option
+          rỗng 'Tất cả' + typeName* placeholder 'Loại' + zt,
+          chặn 'Phải chọn chủ thể giấy phép'/'Phải nhập loại');
+          payload {entity,keyValue?}/xóa {id} khớp
+          LicenceBelongedSubmitRequest/LicenceTypeSubmitRequest/
+          HerpIdRequest. Sửa loại prefill belongedId từ row
+          (backend bổ sung select belongedId dot này). */}
+      <section className="mt-10">
+        <HerpGridView config={{
+          title: 'Bảo trì chủ thể giấy phép', headingLevel: 2,
+          description: 'Chủ thể giấy phép — thêm/sửa/xóa đúng bản gốc.',
+          action: 'LicenceBelongedList', columns: LICENCE_BELONGED_COLUMNS,
+          searchFields: [{ name: 'keyWord', label: 'Từ khóa', placeholder: 'Tên' }],
+          submitAction: 'LicenceBelongedSubmit',
+          formFields: [
+            { name: 'belonged', label: 'Tên chủ thể', required: true, placeholder: 'Tên chủ thể', requiredMessage: 'Phải nhập tên chủ thể' },
+            { name: 'zt', label: 'Hiệu lực', type: 'checkbox', defaultValue: '1' },
+          ],
+          deleteAction: 'LicenceBelongedDelete',
+        }} />
+      </section>
+      <section className="mt-10">
+        <HerpGridView config={{
+          title: 'Bảo trì loại giấy phép', headingLevel: 2,
+          description: 'Loại giấy phép theo chủ thể — thêm/sửa/xóa đúng bản gốc.',
+          action: 'LicenceTypeList', columns: LICENCE_TYPE_COLUMNS,
+          searchFields: [{ name: 'keyWord', label: 'Từ khóa', placeholder: 'Tên' }],
+          submitAction: 'LicenceTypeSubmit',
+          formFields: [
+            { name: 'belongedId', label: 'Chủ thể giấy phép', type: 'select', required: true, optionsAction: 'LicenceBelongedSelect', optionsValueKey: 'id', optionsTextKey: 'text', optionsEmptyLabel: 'Tất cả', requiredMessage: 'Phải chọn chủ thể giấy phép' },
+            { name: 'typeName', label: 'Loại', required: true, placeholder: 'Loại', requiredMessage: 'Phải nhập loại' },
+            { name: 'zt', label: 'Hiệu lực', type: 'checkbox', defaultValue: '1' },
+          ],
+          deleteAction: 'LicenceTypeDelete',
+        }} />
+      </section>
     </Shell>
   );
 }

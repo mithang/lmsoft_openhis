@@ -54,6 +54,27 @@ export const LICENCE_COLUMNS: ChungTuColumn[] = [
   { key: 'CreateTime', label: 'Thời gian tạo' },
 ];
 
+/** dot-1636 chủ thể giấy phép đúng colModel LicenceBelonged gốc; Id hidden. */
+export const LICENCE_BELONGED_COLUMNS: ChungTuColumn[] = [
+  { key: 'belonged', label: 'Tên chủ thể' },
+  { key: 'zt', label: 'Hiệu lực', format: ZT_LABELS },
+  { key: 'CreatorCode', label: 'Người tạo' },
+  { key: 'CreateTime', label: 'Thời gian tạo' },
+  { key: 'LastModifierCode', label: 'Người sửa cuối' },
+  { key: 'LastModifyTime', label: 'Thời gian sửa cuối' },
+];
+
+/** dot-1636 loại giấy phép đúng colModel LicenceType gốc; Id/belongedId hidden (belongedId chỉ để prefill Sửa). */
+export const LICENCE_TYPE_COLUMNS: ChungTuColumn[] = [
+  { key: 'typeName', label: 'Tên loại' },
+  { key: 'belonged', label: 'Chủ thể' },
+  { key: 'zt', label: 'Hiệu lực', format: ZT_LABELS },
+  { key: 'CreatorCode', label: 'Người tạo' },
+  { key: 'CreateTime', label: 'Thời gian tạo' },
+  { key: 'LastModifierCode', label: 'Người sửa cuối' },
+  { key: 'LastModifyTime', label: 'Thời gian sửa cuối' },
+];
+
 /** chi-phi đúng colModel ProductSfxm/Index; Id/Last* gốc hidden. */
 export const SFXM_REL_COLUMNS: ChungTuColumn[] = [
   { key: 'sfdlmc', label: 'Hạng mục lớn' },

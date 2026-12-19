@@ -23,11 +23,17 @@ namespace Newtouch.Herp.DomainServices.Licence
         /// <returns></returns>
         public IList<VLicLicenceTypeEntity> GetLicenceTypeList(Pagination pagination, string keyWord = "")
         {
+            // dot-1636: bổ sung lit.belongedId (colModel LicenceType
+            // gốc khai hidden belongedId nhưng SQL cũ không select,
+            // form Sửa Next prefill trống chủ thể) và tìm theo
+            // typeName (ô tìm gốc placeholder 'Tên' nhưng WHERE cũ
+            // chỉ khớp Id nên gõ tên không bao giờ ra dòng; giữ
+            // khớp Id nguyên văn).
             const string sql = @"
-SELECT lit.Id, lit.typeName, lib.belonged, lit.zt, lit.CreateTime, lit.CreatorCode, lit.LastModifierCode, lit.LastModifyTime
+SELECT lit.Id, lit.typeName, lib.belonged, lit.belongedId, lit.zt, lit.CreateTime, lit.CreatorCode, lit.LastModifierCode, lit.LastModifyTime
 FROM dbo.lic_licenceType(NOLOCK) lit
 INNER JOIN dbo.lic_licenceBelonged(NOLOCK) lib ON lib.Id=lit.belongedId AND lib.zt='1'
-WHERE lit.Id=@keyWord OR ''=@keyWord
+WHERE ''=@keyWord OR lit.Id=@keyWord OR lit.typeName LIKE '%'+@keyWord+'%'
 ";
             var param = new SugarParameter[]
             {
