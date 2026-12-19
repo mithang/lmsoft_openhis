@@ -122,14 +122,18 @@ function dynamicCatalogColumns(rows: Record<string, unknown>[]): CatalogColumn[]
  * Cột hiển thị cho một lần tra catalog đã gửi. `catalogValue` là giá trị
  * field catalog lúc gửi (panel snapshot), chuẩn hóa Trim + hạ thường như
  * backend S()+ToLowerInvariant. Rỗng: yb -> rybl21, system -> department
- * (đúng mặc định backend khi S() trả null).
+ * (đúng mặc định backend khi S() trả null). dot-1420: thêm U+0085 (NEL)
+ * vào chuẩn hóa hai đầu như sett-parity.ts — .NET Trim coi NEL là
+ * whitespace, JS trim() không, lệch này làm cột rybl21 rơi cột động.
  */
 export function settCatalogColumns(
   kind: SettCatalogKind,
   catalogValue: string | null | undefined,
   rows: Record<string, unknown>[],
 ): CatalogColumn[] {
-  const cat = (catalogValue ?? '').trim().toLowerCase() || (kind === 'yb' ? 'rybl21' : 'department');
+  const cat =
+    (catalogValue ?? '').replace(/^[\s\u0085]+|[\s\u0085]+$/g, '').toLowerCase() ||
+    (kind === 'yb' ? 'rybl21' : 'department');
   const declared =
     kind === 'yb' ? YB_CATALOG_COLUMNS[cat] : (SYSTEM_CATALOG_COLUMNS[cat] ?? codeNamePy);
   if (!declared) return dynamicCatalogColumns(rows);

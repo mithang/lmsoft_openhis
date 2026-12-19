@@ -328,6 +328,11 @@ const STRIP_DENIED_PARITY_ACTIONS = new Map<string, readonly string[]>([
  * rybl21/rỗng cũng strip để không lách qua case). Loại catalog khác
  * (dic_sfdl/zdinfo/dic_jx) và mọi action khác — gồm lookup jyyzm và các
  * action ghi HospiterRes_S0xsubmit/XnhCancelRybl — không strip.
+ * dot-1420 (verify W371): .NET Trim coi U+0085 (NEL) là whitespace, JS
+ * trim() thì không — catalog "\u0085rybl21\u0085" lách strip trong khi
+ * backend vẫn chuẩn hóa thành rybl21. Chuẩn hóa thêm \u0085 ở hai đầu
+ * (lệch duy nhất trong tập whitespace .NET; U+FEFF lệch ngược hướng
+ * over-strip an toàn, U+200B cả hai đều không coi là whitespace).
  */
 const RYBL21_STRIP_KEYS = ['prm_aac001', 'prm_aac002', 'jyyzm'] as const;
 
@@ -338,7 +343,11 @@ function isRybl21Catalogue(
   if (action !== 'HospiterRes_CatalogueData') return false;
   const values = Object.entries(params)
     .filter(([k]) => k.toLowerCase() === 'catalog')
-    .map(([, v]) => (v === null || v === undefined ? '' : String(v).trim().toLowerCase()));
+    .map(([, v]) =>
+      v === null || v === undefined
+        ? ''
+        : String(v).replace(/^[\s\u0085]+|[\s\u0085]+$/g, '').toLowerCase(),
+    );
   return values.length === 0 || values.some((v) => v === '' || v === 'rybl21');
 }
 

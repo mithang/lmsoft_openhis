@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { callSettParity } from '@/lib/sett-parity';
+import { settCatalogColumns } from '@/lib/sett-catalog-columns';
 
 /**
  * dot-1408 (xếp chồng dot-1398): đóng residual dot-1398 — rybl21
@@ -13,6 +14,9 @@ import { callSettParity } from '@/lib/sett-parity';
  * Trim + hạ thường, key catalog không phân biệt hoa/thường), đệ quy,
  * giữ prm_ykc010/prm_aac003/jylsh + field còn lại của SQL rybl21.
  * Loại catalog khác + action ghi/lookup không strip (không lan).
+ * dot-1420: U+0085 (NEL) — .NET Trim coi là whitespace, JS trim() không;
+ * catalog bọc NEL vẫn phải strip + cột hiển thị vẫn là rybl21, còn NEL
+ * bọc loại khác/NEL giữa chuỗi thì không lan.
  */
 
 const read = (rel: string) => readFileSync(join(process.cwd(), rel), 'utf8');
@@ -85,7 +89,7 @@ describe('dot-1408 Sett rybl21 strip payload aac001/aac002/jyyzm', () => {
     }
   });
 
-  it('chuẩn hóa catalog như backend: rỗng/thiếu/space/hoa/key hoa đều là rybl21', async () => {
+  it('chuẩn hóa catalog như backend: rỗng/thiếu/space/hoa/key hoa/NEL đều là rybl21', async () => {
     for (const params of [
       {},
       { catalog: '' },
@@ -93,6 +97,10 @@ describe('dot-1408 Sett rybl21 strip payload aac001/aac002/jyyzm', () => {
       { catalog: ' RYBL21 ' },
       { Catalog: 'RyBl21' },
       { catalog: null },
+      // dot-1420: NEL U+0085 hai đầu — backend Trim bỏ, JS trim() không
+      { catalog: '\u0085rybl21\u0085' },
+      { catalog: '\u0085' },
+      { catalog: '\u0085 RYBL21 \u0085' },
     ] as Record<string, unknown>[]) {
       const restore = mockSettFetch({ rows: [RYBL_ROW] });
       try {
@@ -105,7 +113,8 @@ describe('dot-1408 Sett rybl21 strip payload aac001/aac002/jyyzm', () => {
   });
 
   it('không lan: loại catalog khác giữ nguyên payload', async () => {
-    for (const catalog of ['dic_sfdl', 'zdinfo', 'dic_jx']) {
+    // dot-1420: NEL bọc loại khác / NEL giữa chuỗi không thành rybl21
+    for (const catalog of ['dic_sfdl', 'zdinfo', 'dic_jx', '\u0085dic_sfdl\u0085', 'ry\u0085bl21']) {
       const data = { rows: [{ dlmc: 'Phi', ybmc: 'BHYT', jyyzm: 'GIU', prm_aac001: 'GIU2' }] };
       const restore = mockSettFetch(data);
       try {
@@ -136,6 +145,13 @@ describe('dot-1408 Sett rybl21 strip payload aac001/aac002/jyyzm', () => {
     } finally {
       restore();
     }
+  });
+
+  it('dot-1420 cột hiển thị: catalog bọc NEL vẫn cột rybl21, không rơi cột động', () => {
+    const keys = settCatalogColumns('yb', '\u0085rybl21\u0085', [RYBL_ROW]).map((c) => c.key);
+    expect(keys).toEqual(['prm_ykc010', 'prm_aac003', 'jylsh']);
+    const empty = settCatalogColumns('yb', '\u0085', [RYBL_ROW]).map((c) => c.key);
+    expect(empty).toEqual(['prm_ykc010', 'prm_aac003', 'jylsh']);
   });
 
   it('consumer FE: cột rybl21 chỉ ykc010/aac003/jylsh, jyyzm chỉ ở section tra mã', () => {
