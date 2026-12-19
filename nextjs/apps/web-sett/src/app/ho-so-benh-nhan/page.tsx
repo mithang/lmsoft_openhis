@@ -23,7 +23,7 @@ export default async function Page() {
           columns: [{ key: 'CardNo', label: 'Số thẻ' }, { key: 'CardTypeName', label: 'Loại thẻ' }, { key: 'hzxm', label: 'Họ tên' }, { key: 'patid', label: 'Mã bệnh nhân' }], rowAction: { label: 'Hủy thẻ', action: 'HospiterRes_CardVoids', paramKey: 'CardNo', rowKey: 'CardNo', confirm: 'Hủy thẻ này?' } },
         { title: 'Cấp thẻ mới', action: 'HospiterRes_SubmitCard',
           fields: [{ name: 'patid', label: 'Mã bệnh nhân' , required: true}, { name: 'CardNo', label: 'Số thẻ' , required: true}, { name: 'CardTypeName', label: 'Loại thẻ', defaultValue: 'The kham' , required: true}],
-          columns: [{ key: 'CardNo', label: 'Số thẻ' }, { key: 'patid', label: 'Mã bệnh nhân' }], submitLabel: 'Cấp thẻ', confirm: 'Cấp thẻ cho bệnh nhân?' },
+          columns: [{ key: 'cardNo', label: 'Số thẻ' }, { key: 'patid', label: 'Mã bệnh nhân' }], submitLabel: 'Cấp thẻ', confirm: 'Cấp thẻ cho bệnh nhân?' },
         { title: 'Hồ sơ bệnh án lưu trữ', action: 'SysPatientMedicalRecord_GetTreeGridJson', autoLoad: true,
           fields: [{ name: 'blh', label: 'Mã hồ sơ'}],
           columns: [{ key: 'blh', label: 'Mã hồ sơ' }, { key: 'rq', label: 'Ngày' }, { key: 'bz', label: 'Ghi chú' }, { key: 'soDinhKem', label: 'Đính kèm' }], rowAction: { label: 'Xóa hồ sơ', action: 'SysPatientMedicalRecord_DeleteForm', paramKey: 'Id', rowKey: 'Id', confirm: 'Xóa mềm hồ sơ bệnh án này?' } },

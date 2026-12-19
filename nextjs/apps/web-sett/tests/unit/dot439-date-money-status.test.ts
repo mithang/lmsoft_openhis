@@ -21,9 +21,9 @@ describe('dot-439 ngày/tiền/trạng thái', () => {
     expect(s).toContain('cell.map[raw]');
   });
 
-  it('Sett đơn hàng chỉ TotalAmount là tiền; tóm tắt nội trú theo khóa; SSO thống kê theo khóa', () => {
+  it('Sett đơn hàng chỉ OrderAmt là tiền; tóm tắt nội trú theo khóa; SSO thống kê theo khóa', () => {
     const order = read('web-sett/src/components/OrderSearch.tsx');
-    expect(order).toContain("key === 'TotalAmount'");
+    expect(order).toContain("key === 'OrderAmt'");
     expect(order).not.toContain("if (typeof v === 'number') return formatVND(v);");
     const inhos = read('web-sett/src/components/InHosSummary.tsx');
     expect(inhos).toContain('cellValue(r[k], k)');

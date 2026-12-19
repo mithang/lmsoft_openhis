@@ -16,7 +16,7 @@ import {
  */
 
 const ORDER_FIXTURE = [
-  { OrderNo: 'DH001', CardNo: '10000', VisitNo: '2410120860003', OrderStu: '1', TotalAmount: 15000 },
+  { OrderNo: 'DH001', CardNo: '10000', VisitNo: '2410120860003', OrderStu: '1', OrderAmt: 15000 },
   { OrderNo: 'DH002', VisitNo: '2410120860003', Qty: 2, UnitPrice: 2500.5, Paid: true },
 ];
 
@@ -44,7 +44,7 @@ describe('columnsOf', () => {
       'CardNo',
       'VisitNo',
       'OrderStu',
-      'TotalAmount',
+      'OrderAmt',
       'Qty',
       'UnitPrice',
       'Paid',
