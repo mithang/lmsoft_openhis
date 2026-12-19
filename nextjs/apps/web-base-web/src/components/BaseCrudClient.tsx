@@ -28,6 +28,7 @@ import {
   type CodeSelectorSpec,
 } from '@/lib/code-selector';
 import { isOptionalTextCleared } from '@/lib/optional-text-clear';
+import { applyAutoInitials } from '@/lib/py-initials';
 import { optionalNumberClearValue } from '@/lib/optional-number-clear';
 
 /**
@@ -85,6 +86,10 @@ export interface BaseField {
    * với keyword + toàn bộ search hiện tại như btn_search gốc; zt/ypflCode
    * gốc không có handler nên không khai. */
   autoSearch?: boolean;
+  /** dot-1722: field tự sinh từ field tên nguồn khi gõ, như keyup
+   * toShouPin gốc (`py` từ tên, xem lib/py-initials). Chỉ khai ở
+   * 14 trang gốc có bind đó; sửa tay field này vẫn được. */
+  autoFrom?: string;
 }
 
 /** dot-1343: field hiện cột bảng (loại form-only/createOnly/password, giữ cột-only). */
@@ -1136,7 +1141,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
                   <input className={inputCls} type="password" value="******" disabled aria-label={`${f.label} (không đổi khi sửa)`} />
                 ) : f.type === 'textarea' ? (
                   <textarea rows={3} className={inputCls} value={form[f.name] ?? ''} placeholder={f.placeholder ?? f.label}
-                    onChange={(e) => setForm({ ...form, [f.name]: e.target.value })} />
+                    onChange={(e) => setForm(applyAutoInitials(config.fields, form, f.name, e.target.value))} />
                 ) : f.name === 'zt' || f.type === 'checkbox' ? (
                   <input type="checkbox" checked={(form[f.name] ?? f.defaultValue ?? (f.name === 'zt' ? '1' : '0')) === '1' || form[f.name] === 'true'}
                     onChange={(e) => setForm({ ...form, [f.name]: e.target.checked ? '1' : '0' })} className="h-5 w-5" />
@@ -1146,7 +1151,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
                     aria-required={f.required || undefined}
                     value={form[f.name] ?? (f.name === 'zt' ? '1' : '')}
                     disabled={(Boolean(f.parentTree) && parentState !== 'ready') || (Boolean(f.codeSelector) && codeStates[f.name] !== 'ready')}
-                    onChange={(e) => setForm({ ...form, [f.name]: e.target.value })}
+                    onChange={(e) => setForm(applyAutoInitials(config.fields, form, f.name, e.target.value))}
                   >
                     {(f.parentTree
                       ? [
@@ -1219,7 +1224,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
                     min={f.type === 'number' && !f.allowNegative ? 0 : undefined}
                     step={f.type === 'number' ? (f.step ?? 'any') : undefined}
                     value={form[f.name] ?? ''}
-                    onChange={(e) => setForm({ ...form, [f.name]: e.target.value })}
+                    onChange={(e) => setForm(applyAutoInitials(config.fields, form, f.name, e.target.value))}
                     placeholder={f.placeholder ?? f.label}
                   />
                 )}
