@@ -10,8 +10,8 @@ export default async function Page() {
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Thông tin bệnh nhân trang đầu</h1>
-      <p className="mt-1 text-sm text-slate-600">Tiết trang đầu theo mã/số nhập viện; nhập lọc rồi truy vấn, bấm dòng xem toàn bộ trường.</p>
-      <ParityGrid endpoint="/api/MainRecord/GetFormJson" columns={[]} filters={[{"name": "keyValue", "label": "Mã trang đầu"}, {"name": "zyh", "label": "Số nhập viện"}]} note="" />
+      <p className="mt-1 text-sm text-slate-600">Tiết trang đầu theo mã/số nội trú; nhập lọc rồi truy vấn, bấm dòng xem toàn bộ trường.</p>
+      <ParityGrid endpoint="/api/MainRecord/GetFormJson" columns={[]} filters={[{"name": "keyValue", "label": "Mã trang đầu"}, {"name": "zyh", "label": "Số nội trú"}]} note="" />
     </Shell>
   );
 }

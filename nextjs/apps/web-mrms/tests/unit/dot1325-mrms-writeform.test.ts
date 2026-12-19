@@ -24,8 +24,8 @@ describe('dot-1325 MRMS ParityWriteForm fields', () => {
 
   it('chan-doan bỏ field diagCode, phau-thuat thêm zyh bắt buộc', () => {
     expect(chanDoan).not.toContain("name:'diagCode'");
-    expect(chanDoan).toContain("{name:'zyh',label:'Số nhập viện',required:true}");
-    expect(phauThuat).toContain("{name:'zyh',label:'Số nhập viện',required:true}");
+    expect(chanDoan).toContain("{name:'zyh',label:'Số nội trú',required:true}");
+    expect(phauThuat).toContain("{name:'zyh',label:'Số nội trú',required:true}");
   });
 
   it('wrap mrfee gửi code1/code2/name/ShortCode, page phi bỏ diagCode/ParentCode', () => {

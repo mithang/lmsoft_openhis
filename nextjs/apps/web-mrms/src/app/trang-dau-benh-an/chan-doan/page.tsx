@@ -11,10 +11,10 @@ export default async function Page() {
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Chẩn đoán trang đầu</h1>
       <p className="mt-1 text-sm text-slate-600">Sách chẩn đoán và lưu chẩn đoán.</p>
-      <ParityGrid endpoint="/api/MainRecord/GetZdGridList" columns={[]} filters={[{"name": "bah", "label": "Số lưu trữ"}, {"name": "zyh", "label": "Số nhập viện"}]} note="" />
+      <ParityGrid endpoint="/api/MainRecord/GetZdGridList" columns={[]} filters={[{"name": "bah", "label": "Số bệnh án"}, {"name": "zyh", "label": "Số nội trú"}]} note="" />
       <ParityWriteForm title="Lưu một chẩn đoán" endpoint="/api/MainRecord/SubmitZdList"
         submitLabel="Lưu chẩn đoán"
-        fields={[{name:'zyh',label:'Số nhập viện',required:true},{name:'bah',label:'Số lưu trữ',required:true},{name:'zdmc',label:'Tên chẩn đoán',required:true},{name:'zddm',label:'Mã chẩn đoán',required:true}]}
+        fields={[{name:'zyh',label:'Số nội trú',required:true},{name:'bah',label:'Số bệnh án',required:true},{name:'zdmc',label:'Chẩn đoán xuất viện',required:true},{name:'zddm',label:'Mã bệnh',required:true}]}
         wrapKind="zd"
         note="Hệ thống kiểm tra quyết toán + tham số chẩn đoán đúng quy tắc xử lý gốc trước khi lưu." />
     </Shell>
