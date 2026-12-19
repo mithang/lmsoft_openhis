@@ -188,7 +188,9 @@ describe('dot-1355 tier-2b: 11 cột VO hideInForm ở 5 trang', () => {
     // dot-1591 = 89 + 3 SysMedicine audit dot-1598 = 92
     // + 2 UploadYB/RevokeYB Department dot-1613 = 94
     // + 6 dot-1626 (fjmc ChargeCategory, Description User,
-    // djdw/ypbzdm/mzzybz/cxjje SysMedicine) = 100.
-    expect(hideInFormCount).toBe(100);
+    // djdw/ypbzdm/mzzybz/cxjje SysMedicine) = 100
+    // + 28 dot-1669 (14 trang × CreatorCode/LastModifierCode
+    // union grid HOSP) = 128.
+    expect(hideInFormCount).toBe(128);
   });
 });

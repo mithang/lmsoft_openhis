@@ -20,9 +20,10 @@ const readRepo = (p: string) => readFileSync(join(repo, p), 'utf8');
  * minh bq.LastModifierCode (Ward) / a.LastModifierCode (User); mọi
  * entity/VO khai prop string LastModifierCode. hideInForm (chỉ bảng,
  * không form/payload; BFF cũng cấm lastmodifiercode).
- * 22 config còn lại không thêm: grid Base.Web gốc không có cột này
- * (nhất quán nguồn dot-1581), SysMedicine SELECT vẫn thiếu
- * CreatorCode/LastModifierCode/LastModifyTime. flCode/badlCode/
+ * dot-1669 union grid HOSP bổ sung 14 trang (9 entity) mà grid
+ * Base.Web thiếu cột này; SysMedicine đủ audit từ dot-1598.
+ * 7 config còn lại (GlobalConfig/Application×3/StorageIOMode/
+ * Rehab×2) grid gốc cả hai web không có cột này. flCode/badlCode/
  * nbdlCode allowlist chưa duyệt không mở; zhxz/ypcd giữ nguyên.
  */
 const MODIFIER_ACTIONS = new Set([
@@ -34,6 +35,16 @@ const MODIFIER_ACTIONS = new Set([
   'SysNation_GetGridJson',
   'SysNationality_GetGridJson',
   'SysMedicineClassification_GetGridJson',
+  // dot-1669 union HOSP grid (Base grid không có cột này):
+  'Organize_GetTreeGridJson',
+  'SysMedicineUsage_GetGridJson',
+  'SysDiagnosis_GetGridJson',
+  'Duty_GetGridJson',
+  'SysTCMSyndrome_GetGridJson',
+  'SysMedicineFormulation_GetGridJson',
+  'SysMedicineUnit_GetGridJson',
+  'ItemsData_GetGridJson',
+  'ItemsType_GetTreeGridJson',
 ]);
 
 function crudPages(): { rel: string; src: string; action: string }[] {
@@ -77,7 +88,7 @@ function fieldsSegment(src: string): string {
 }
 
 describe('dot-1591 BaseWeb cột Sửa cuối LastModifierCode', () => {
-  it('30 config: đúng 8 config CreatorCode có LastModifierCode hideInForm, thứ tự audit gốc', () => {
+  it('30 config: đúng 22 config CreatorCode có LastModifierCode hideInForm (8 dot-1591 + 14 dot-1669 union HOSP; SysMedicine dot-1598 riêng), thứ tự audit gốc', () => {
     const pages = crudPages();
     expect(pages).toHaveLength(30);
     let modifierCount = 0;
@@ -93,14 +104,15 @@ describe('dot-1591 BaseWeb cột Sửa cuối LastModifierCode', () => {
         expect(names.slice(-4), rel).toEqual([
           'CreatorCode', 'CreateTime', 'LastModifierCode', 'LastModifyTime',
         ]);
-        expect(names[names.length - 5], rel).toBe('zt');
+        // chan-doan: mxb form-only (dot-1655) đứng giữa zt và audit.
+        expect(names[names.length - 5], rel).toBe(rel.includes('chan-doan') ? 'mxb' : 'zt');
       } else {
         expect(seg, `${rel}: không thêm LastModifierCode`).not.toContain(
           "name: 'LastModifierCode'",
         );
       }
     }
-    expect(modifierCount).toBe(8);
+    expect(modifierCount).toBe(22); // 8 dot-1591 + 14 dot-1669
   });
 
   it('grid gốc 8 config: Sửa cuối giữa Thời gian tạo và Thời gian sửa cuối', () => {

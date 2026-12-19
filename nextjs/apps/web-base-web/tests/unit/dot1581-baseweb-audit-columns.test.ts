@@ -26,6 +26,8 @@ const readRepo = (p: string) => readFileSync(join(repo, p), 'utf8');
  *   đặt cuối fields sau zt. LastModifierCode bổ sung ở dot-1591
  *   cho đúng 8 config CreatorCode (thứ tự gốc CreatorCode →
  *   CreateTime → LastModifierCode → LastModifyTime).
+ * - dot-1669: union thêm grid HOSP cho 9 entity Base grid thiếu
+ *   CreatorCode/LastModifierCode (14 trang) — xem dot1669 test.
  * - flCode/badlCode/nbdlCode allowlist chưa duyệt không mở;
  *   zhxz/ypcd giữ nguyên.
  */
@@ -39,6 +41,16 @@ const CREATOR_ACTIONS = new Set([
   'SysNationality_GetGridJson',
   'SysMedicineClassification_GetGridJson',
   'SysMedicine_GetGridJson', // dot-1598
+  // dot-1669 union HOSP grid (Base grid không có 2 cột này):
+  'Organize_GetTreeGridJson',
+  'SysMedicineUsage_GetGridJson',
+  'SysDiagnosis_GetGridJson',
+  'Duty_GetGridJson',
+  'SysTCMSyndrome_GetGridJson',
+  'SysMedicineFormulation_GetGridJson',
+  'SysMedicineUnit_GetGridJson',
+  'ItemsData_GetGridJson',
+  'ItemsType_GetTreeGridJson',
 ]);
 const LABELS: Record<string, string> = {
   CreatorCode: 'Người tạo',
@@ -112,9 +124,12 @@ describe('dot-1581 BaseWeb cột audit grid gốc vs VO', () => {
       // Audit đứng cuối fields, ngay sau zt như grid gốc.
       const names = [...seg.matchAll(/\{ name: '(\w+)'/g)].map((m) => m[1]);
       expect(names.slice(-expected.length), rel).toEqual(expected);
-      expect(names[names.length - expected.length - 1], rel).toBe('zt');
+      // chan-doan: mxb form-only (dot-1655) đứng giữa zt và audit.
+      expect(names[names.length - expected.length - 1], rel).toBe(
+        rel.includes('chan-doan') ? 'mxb' : 'zt',
+      );
     }
-    expect(auditCount).toBe(78); // 67 dot-1581 + 8 LastModifierCode dot-1591 + 3 SysMedicine dot-1598
+    expect(auditCount).toBe(106); // 78 tới dot-1598 + 28 dot-1669 (14 trang × CreatorCode/LastModifierCode union HOSP)
   });
 
   it('grid gốc: Base.Web Thời gian tạo/sửa cuối; Người tạo ở 3 grid Base + grid HOSP', () => {
