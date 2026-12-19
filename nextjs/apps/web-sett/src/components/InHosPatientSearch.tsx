@@ -40,7 +40,8 @@ export function InHosPatientSearch() {
     try {
       const qs = new URLSearchParams(Object.fromEntries(Object.entries(filters).filter(([, v]) => v !== '')));
       const res = await fetch(`/api/sett/in-hos-patients?${qs.toString()}`);
-      const json = (await res.json().catch(() => null)) as { ok: boolean; error?: string; note?: string; data?: InHosRow[] };
+      // dot-1770: envelope unknown + guard/bffObjectRows, không cast thẳng.
+      const json = (await res.json().catch(() => null)) as { ok?: unknown; error?: unknown; note?: unknown; data?: unknown } | null;
       if (seq !== seqRef.current) return;
       if (!json?.ok || !Array.isArray(json.data)) {
         setError(bffErrorText(json?.error, 'Không tải được dữ liệu'));

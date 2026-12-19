@@ -44,11 +44,12 @@ export function RegistrationSearch() {
     try {
       const qs = new URLSearchParams({ q: keyword, rows: '10', page: '1' });
       const res = await fetch(`/api/sett/registration?${qs.toString()}`);
+      // dot-1770: envelope unknown + guard/bffObjectRows/bffCount.
       const json = (await res.json().catch(() => null)) as {
-        ok: boolean;
-        error?: string;
-        data?: { list: RegRow[]; pagination?: { records?: number } };
-      };
+        ok?: unknown;
+        error?: unknown;
+        data?: { list?: unknown; pagination?: { records?: unknown } | null } | null;
+      } | null;
       if (seq !== seqRef.current) return;
       if (!json?.ok || !json?.data || !Array.isArray(json.data.list)) {
         setError(bffErrorText(json?.error, 'Không tải được dữ liệu'));

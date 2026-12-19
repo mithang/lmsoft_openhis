@@ -40,7 +40,8 @@ export function RegRecordSearch() {
     try {
       const qs = new URLSearchParams(Object.fromEntries(Object.entries(filters).filter(([, v]) => v !== '')));
       const res = await fetch(`/api/sett/reg-record?${qs.toString()}`);
-      const json = (await res.json().catch(() => null)) as { ok: boolean; error?: string; data?: RegRecordRow[] };
+      // dot-1770: envelope unknown + guard/bffObjectRows, không cast thẳng.
+      const json = (await res.json().catch(() => null)) as { ok?: unknown; error?: unknown; data?: unknown } | null;
       if (seq !== seqRef.current) return;
       if (!json?.ok || !Array.isArray(json.data)) {
         setError(bffErrorText(json?.error, 'Không tải được dữ liệu'));

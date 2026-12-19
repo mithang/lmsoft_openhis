@@ -194,9 +194,12 @@ export const RegistrationListSchema = z.object({
   // dot-1651: pagination records/page/rows/total Infinity/âm/lẻ trước đây
   // qua z.number() rồi JSON thành null/tổng giả ở route; field hỏng bị bỏ
   // (consumer bffCount fallback theo list thật), list thật vẫn giữ.
+  // dot-1770: `.strip()` allowlist 4 field đã khai thay `.passthrough()`
+  // (consumer chỉ đọc records) — field lạ không lọt về browser. Dòng
+  // registration ở trên vẫn passthrough theo lock dot-1345 (contact-identity).
   pagination: z
     .object({ page: paginationCount, rows: paginationCount, records: paginationCount, total: paginationCount })
-    .passthrough()
+    .strip()
     .nullable()
     .optional(),
 });
@@ -215,7 +218,14 @@ export async function getOutPatientRegistration(keyword: string, page: number, r
   );
 }
 
-/** Hồ sơ đăng ký theo thẻ/mã khám — POST api/PatientAnon/OutpatRegRecord (cần OrganizeId). */
+/**
+ * Hồ sơ đăng ký theo thẻ/mã khám — POST api/PatientAnon/OutpatRegRecord (cần OrganizeId).
+ * dot-1770: `.strip()` allowlist đúng 8 field đã khai thay `.passthrough()`
+ * — hợp consumer trong repo chỉ đọc 8 field này (RegRecordSearch +
+ * PatientLookup cột tường minh đủ 8; payment-object-groups/AdminOps/
+ * cashier-desk/OpsDashboard chỉ subset mzh/ghf/zlf), field lạ/nhạy cảm
+ * vendor trả thêm không lọt về browser qua BFF reg-record.
+ */
 export const RegRecordRowSchema = z
   .object({
     mzh: z.string().nullable().optional(),
@@ -227,7 +237,7 @@ export const RegRecordRowSchema = z
     ghrq: z.string().nullable().optional(),
     brxz: z.string().nullable().optional(),
   })
-  .passthrough();
+  .strip();
 
 export async function getOutpatRegRecord(organizeId: string, kh?: string, mzh?: string) {
   return postSett(
@@ -237,7 +247,21 @@ export async function getOutpatRegRecord(organizeId: string, kh?: string, mzh?: 
   );
 }
 
-/** Bệnh nhân nội trú — POST api/PatientAnon/InHosPatientQuery (kh/zjh/xm/zyh, cần OrganizeId). */
+/**
+ * Bệnh nhân nội trú — POST api/PatientAnon/InHosPatientQuery (kh/zjh/xm/zyh, cần OrganizeId).
+ * dot-1770: `.strip()` allowlist thay `.passthrough()`, khai thêm đúng 5
+ * field passthrough consumer trong repo đã đọc (discharge-list/in-hos-list/
+ * in-hos-summary/shift-handover/Ops+AdminOps: cyrq/zybz/brxzmc/nl/xb) bên
+ * cạnh 7 field cũ — hợp 12 field, field lạ không lọt về browser. 5 field
+ * mới loose chuỗi|số hữu hạn + `.catch(undefined)` như paginationCount:
+ * zybz số 3 thật vẫn qua (isDischarged nhận cả số), field hỏng bị bỏ thay
+ * vì vỡ parse cả danh sách (trước passthrough consumer asString -> null).
+ */
+const loosePatientText = z
+  .union([z.string(), z.number().finite()])
+  .nullable()
+  .optional()
+  .catch(undefined);
 export const InHosPatientRowSchema = z
   .object({
     zyh: z.string().nullable().optional(),
@@ -247,8 +271,13 @@ export const InHosPatientRowSchema = z
     cw: z.string().nullable().optional(),
     ryrq: z.string().nullable().optional(),
     zyts: z.number().finite().nullable().optional(),
+    cyrq: loosePatientText,
+    zybz: loosePatientText,
+    brxzmc: loosePatientText,
+    nl: loosePatientText,
+    xb: loosePatientText,
   })
-  .passthrough();
+  .strip();
 
 export async function getInHosPatientQuery(organizeId: string, params: { kh?: string; zjh?: string; xm?: string; zyh?: string }) {
   return postSett(
