@@ -13,6 +13,8 @@ import type { RoleRow, SsoAdminGrid, SysLogRow } from '@/lib/sso-admin';
  * cũ được ghi rõ là kết quả lần tải trước (không trình bày như điều kiện
  * hiện tại); rỗng phân biệt có/không từ khóa đã tìm; biểu mẫu luôn hiện để
  * sửa điều kiện khi lỗi; phản hồi về muộn không ghi đè lần yêu cầu mới.
+ * dot-1624: nhãn đếm/rỗng gắn từ khóa ĐÃ tải thành công (loadedApplied)
+ * — trước đây từ khóa mới gắn ngay vào số của lưới cũ khi đang tải lại.
  */
 
 const inputCls =
@@ -33,6 +35,7 @@ function useSsoGrid<T>(action: string) {
   const [loading, setLoading] = useState(true);
   const [keyword, setKeyword] = useState('');
   const [applied, setApplied] = useState('');
+  const [loadedApplied, setLoadedApplied] = useState('');
   const [page, setPage] = useState(1);
   const seqRef = useRef(0);
 
@@ -54,6 +57,7 @@ function useSsoGrid<T>(action: string) {
       }
       if (seq !== seqRef.current) return;
       setGrid(json.data);
+      setLoadedApplied(applied);
     } catch (e) {
       if (seq !== seqRef.current) return;
       setError(friendlyErrorMessage(e, 'Không tải được dữ liệu'));
@@ -64,7 +68,7 @@ function useSsoGrid<T>(action: string) {
   }, [action, applied, page]);
 
   useEffect(() => { void load(); }, [load]);
-  return { grid, error, loading, keyword, setKeyword, applied, setApplied, page, setPage, load };
+  return { grid, error, loading, keyword, setKeyword, applied, loadedApplied, setApplied, page, setPage, load };
 }
 
 function GridChrome<T>({
@@ -76,7 +80,7 @@ function GridChrome<T>({
   state: ReturnType<typeof useSsoGrid<T>>;
   children: React.ReactNode;
 }) {
-  const { grid, error, loading, keyword, setKeyword, applied, setApplied, page, setPage, load } = state;
+  const { grid, error, loading, keyword, setKeyword, applied, loadedApplied, setApplied, page, setPage, load } = state;
   const keywordChanged = keyword.trim() !== applied;
   return (
     <div data-testid={testId}>
@@ -130,7 +134,8 @@ function GridChrome<T>({
           ) : null}
           <p className="mb-2 text-sm text-slate-600" data-testid={`${testId}-count`}>
             Tổng số: {grid.records} dòng · trang {grid.page}/{Math.max(1, grid.total)}
-            {applied ? ` — khớp từ khóa đã tìm “${applied}”` : ''}
+            {loadedApplied ? ` — khớp từ khóa đã tải “${loadedApplied}”` : ''}
+            {loading ? ' — đang tải lại, số này là của lần tải trước' : ''}
           </p>
           {children}
           <nav aria-label="Phân trang" className="mt-4 flex items-center justify-between text-sm text-slate-700">
@@ -148,7 +153,7 @@ function GridChrome<T>({
 
 // (dot-1608) Trang vượt tổng (records > 0 nhưng trang này 0 dòng) không
 // có nghĩa là chưa có dữ liệu/không khớp từ khóa.
-function emptyProps(grid: SsoAdminGrid<unknown> | null, applied: string, noun: string) {
+function emptyProps(grid: SsoAdminGrid<unknown> | null, loadedApplied: string, noun: string) {
   if (grid && grid.records > 0 && grid.rows.length === 0) {
     return {
       emptyTitle: `Trang này không có ${noun} nào`,
@@ -156,9 +161,9 @@ function emptyProps(grid: SsoAdminGrid<unknown> | null, applied: string, noun: s
     };
   }
   return {
-    emptyTitle: applied ? `Không tìm thấy ${noun} nào` : `Chưa có ${noun} nào`,
-    emptyDescription: applied
-      ? `Không có ${noun} nào khớp từ khóa đã tìm “${applied}” trong dữ liệu trả về. Thử từ khóa khác.`
+    emptyTitle: loadedApplied ? `Không tìm thấy ${noun} nào` : `Chưa có ${noun} nào`,
+    emptyDescription: loadedApplied
+      ? `Không có ${noun} nào khớp từ khóa đã tải “${loadedApplied}” trong dữ liệu trả về. Thử từ khóa khác.`
       : `Chưa có ${noun} nào trong dữ liệu trả về của tổ chức này.`,
   };
 }
@@ -187,7 +192,7 @@ export function SysLogGrid() {
         ]}
         rows={state.grid?.rows ?? []}
         getRowKey={(r: SysLogRow, i: number) => r.id || String(i)}
-        {...emptyProps(state.grid, state.applied, 'dòng nhật ký')}
+        {...emptyProps(state.grid, state.loadedApplied, 'dòng nhật ký')}
       />
     </GridChrome>
   );
@@ -214,7 +219,7 @@ export function RoleGrid() {
         ]}
         rows={state.grid?.rows ?? []}
         getRowKey={(r: RoleRow, i: number) => r.id || String(i)}
-        {...emptyProps(state.grid, state.applied, 'vai trò')}
+        {...emptyProps(state.grid, state.loadedApplied, 'vai trò')}
       />
     </GridChrome>
   );

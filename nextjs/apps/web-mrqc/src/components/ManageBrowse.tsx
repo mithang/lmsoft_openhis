@@ -7,10 +7,15 @@ import { distinctFilterOptions, filterRows } from '@/lib/browse-filter';
 import { formatCellValue, friendlyErrorMessage } from '@his-next/i18n';
 
 /**
- * Khung duyệt dữ liệu chỉ-đọc từ WebAPI.Manage (dot-60) — dùng chung cho 5 trang:
- * form tìm kiếm (đúng tên field gốc) + bảng + chi tiết dòng chọn + phân trang
- * client 5 dòng/trang (dữ liệu demo ít — đủ để phân trang hoạt động thật).
+ * Khung duyệt dữ liệu chỉ-đọc từ WebAPI.Manage (dot-60) — dùng chung cho
+ * các trang duyệt chỉ-đọc của MRQC (bệnh nhân trung tâm, chẩn đoán, y
+ * lệnh, cận lâm sàng, cây/loại/mẫu bệnh án, hộp tin nhắn, nhóm/tab thông
+ * báo, xem trước hồ sơ): form tìm kiếm (đúng tên field gốc) + bảng + chi
+ * tiết dòng chọn + phân trang client 5 dòng/trang trên dữ liệu đã tải.
  * Đủ 4 trạng thái: loading / empty / error / success. Không nút ghi.
+ * dot-1624: bỏ khẳng định cũ "5 trang / dữ liệu demo ít" trong phần giới
+ * thiệu này — số trang dùng chung và lượng dữ liệu do dữ liệu thật quyết
+ * định, không phải hằng số của khung.
  * dot-1608: phản hồi về muộn không ghi đè lần tìm mới; đếm khi lọc
  * client-side ghi khớp/tổng đã tải; đổi bộ lọc đóng chi tiết dòng cũ.
  *

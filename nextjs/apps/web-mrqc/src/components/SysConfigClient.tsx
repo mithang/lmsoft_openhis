@@ -96,6 +96,7 @@ export function SysConfigClient() {
             : loadedKeyword?.trim()
               ? `Số dòng khớp từ khóa đã tìm “${loadedKeyword.trim()}”: ${rows.length}`
               : `Tổng số dòng: ${rows.length}`}
+        {loading && loadedKeyword !== null ? ' — đang tải lại, số này là của lần tải trước' : ''}
       </p>
       <div className="overflow-x-auto rounded-md border border-slate-200 bg-white">
         <table className="min-w-full text-left text-sm">

@@ -41,7 +41,7 @@ describe('dot-1592 MRQC residual chắc chắn', () => {
     expect(sso).toContain("{...emptyProps(state.grid, state.applied, 'vai trò')}");
     expect(sso).toContain('`Không tìm thấy ${noun} nào`');
     expect(sso).toContain('`Chưa có ${noun} nào`');
-    expect(sso).toContain('khớp từ khóa đã tìm “${applied}” trong dữ liệu trả về');
+    expect(sso).toContain('khớp từ khóa đã tải “${loadedApplied}” trong dữ liệu trả về');
     expect(sso).not.toContain('hiện đang trống hoặc không khớp từ khóa');
     // Payload giữ nguyên.
     expect(sso).toContain(

@@ -54,6 +54,9 @@ const PAGE_SIZES = [5, 10] as const;
  * khoa tải lỗi/thiếu (vượt 100 dòng đầu) hiện rõ thay vì im lặng chỉ còn
  * "Tất cả khoa"; rỗng phân biệt lọc/trang vượt tổng/chưa có; từ khóa sửa
  * dở chưa tìm không bị trình bày như đã áp dụng; phản hồi muộn không ghi đè.
+ * dot-1624: nhãn đếm/rỗng/phân trang gắn điều kiện ĐÃ tải thành công
+ * (loaded) — trước đây từ khóa/khoa/trang mới gắn ngay vào số của lần
+ * tải trước trong lúc đang tải lại.
  */
 export function UsersClient() {
   const [rows, setRows] = useState<UserRow[] | null>(null);
@@ -69,6 +72,7 @@ export function UsersClient() {
   const [order, setOrder] = useState<'asc' | 'desc'>('asc');
   const [deptError, setDeptError] = useState<string | null>(null);
   const [deptTruncated, setDeptTruncated] = useState(false);
+  const [loaded, setLoaded] = useState<{ keyword: string; dept: string; page: number; pageSize: number } | null>(null);
   const seqRef = useRef(0);
 
   const load = useCallback(async () => {
@@ -95,6 +99,7 @@ export function UsersClient() {
       if (seq !== seqRef.current) return;
       setRows(body.data);
       setTotal(typeof body.total === 'number' ? body.total : body.data.length);
+      setLoaded({ keyword: appliedKeyword, dept, page, pageSize });
     } catch (e: unknown) {
       if (seq !== seqRef.current) return;
       setRows(null);
@@ -143,16 +148,17 @@ export function UsersClient() {
     void loadDeptOptions();
   }, [loadDeptOptions]);
 
-  const totalPages = Math.max(1, Math.ceil(total / pageSize));
+  const totalPages = Math.max(1, Math.ceil(total / (loaded?.pageSize ?? pageSize)));
 
   const deptLabel = useMemo(() => {
-    if (!dept) return '';
-    const found = deptOptions.find((d) => d.code === dept);
-    return found ? `${found.name} (${found.code})` : dept;
-  }, [dept, deptOptions]);
+    const loadedDept = loaded?.dept ?? '';
+    if (!loadedDept) return '';
+    const found = deptOptions.find((d) => d.code === loadedDept);
+    return found ? `${found.name} (${found.code})` : loadedDept;
+  }, [loaded, deptOptions]);
 
   const keywordChanged = keyword.trim() !== appliedKeyword.trim();
-  const filtered = appliedKeyword.trim() !== '' || dept !== '';
+  const filtered = (loaded?.keyword.trim() ?? '') !== '' || (loaded?.dept ?? '') !== '';
   // Rỗng ở trang vượt tổng (total > 0) không có nghĩa là chưa có người dùng.
   const pageBeyondTotal = rows !== null && rows.length === 0 && total > 0;
   const emptyTitle = pageBeyondTotal
@@ -161,7 +167,7 @@ export function UsersClient() {
       ? 'Không tìm thấy người dùng nào'
       : 'Chưa có người dùng nào';
   const emptyDescription = pageBeyondTotal
-    ? `Điều kiện đã tìm có tổng ${total} người dùng nhưng trang ${page} không có dòng nào. Quay lại trang trước để xem.`
+    ? `Điều kiện đã tìm có tổng ${total} người dùng nhưng trang ${loaded?.page ?? page} không có dòng nào. Quay lại trang trước để xem.`
     : filtered
       ? 'Không có người dùng nào khớp từ khóa và khoa đã tìm trong dữ liệu trả về. Thử từ khóa khác hoặc xóa bộ lọc khoa.'
       : 'Chưa có người dùng nào trong dữ liệu trả về của tổ chức này.';
@@ -286,8 +292,9 @@ export function UsersClient() {
           ) : null}
       <p className="mb-2 text-sm text-slate-600" data-testid="nguoi-dung-count">
         Tổng số: {rows.length} / {total} người dùng
-        {appliedKeyword.trim() ? ` — khớp từ khóa “${appliedKeyword.trim()}”` : ''}
+        {loaded?.keyword.trim() ? ` — khớp từ khóa đã tải “${loaded.keyword.trim()}”` : ''}
         {deptLabel ? ` — khoa ${deptLabel}` : ''}
+        {loading ? ' — đang tải lại, số này là của lần tải trước' : ''}
       </p>
 
       <div data-testid="nguoi-dung-table">
@@ -350,7 +357,7 @@ export function UsersClient() {
       </div>
 
       <p className="mt-2 flex flex-wrap items-center gap-2 text-sm text-slate-600" data-testid="nguoi-dung-pagination">
-        Trang {page} / {totalPages} — tổng {total} người dùng.
+        Trang {loaded?.page ?? page} / {totalPages} — tổng {total} người dùng{loading ? ' (đang tải lại, trang/tổng này là của lần tải trước)' : ''}.
         <button
           type="button"
           data-testid="nguoi-dung-prev"
