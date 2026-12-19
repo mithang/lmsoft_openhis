@@ -27,7 +27,8 @@ export async function GET(req: NextRequest) {
     const [nodes, orgs] = await Promise.all([
       getMenuListbyAppId(operator),
       // Tên cơ sở thật thay GUID thô (dot-179); OrgList lỗi thì menu vẫn trả,
-      // organizeName=null để UI fallback GUID cắt ngắn.
+      // organizeName=null để UI hiện '—' (dot-1360/1363: không fallback
+      // GUID/mã tổ chức rút gọn; organizeId trong payload chỉ là hợp đồng BFF).
       getOrgList(operator).catch(() => []),
     ]);
     const organizeName =
