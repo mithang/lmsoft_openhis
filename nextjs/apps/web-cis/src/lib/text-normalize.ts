@@ -24,6 +24,9 @@ export function firstNonBlank(
 export function displayText(v: unknown): string {
   if (v === null || v === undefined) return '—';
   if (typeof v === 'boolean') return v ? 'Có' : 'Không';
+  // dot-1607: số không hữu hạn (NaN/Infinity từ upstream) hiện '—'
+  // như thiếu, không hiện thô 'NaN'/'Infinity' trong ô dữ liệu.
+  if (typeof v === 'number' && !Number.isFinite(v)) return '—';
   const s = String(v).trim();
   return s === '' ? '—' : s;
 }
@@ -48,6 +51,21 @@ export function errorText(
   ...values: readonly (string | null | undefined)[]
 ): string {
   return firstNonBlank(...values, fallback);
+}
+
+/** Lý do reject hiển thị (dot-1607): Error message trắng/rỗng hoặc
+ * chuỗi trắng lùi fallback — trước đây String(reason) hiện 'Error:'
+ * / ô trắng ở trang chủ + connection-status; đệm trim. */
+export function reasonText(fallback: string, reason: unknown): string {
+  const raw = reason instanceof Error ? reason.message : String(reason ?? '');
+  return firstNonBlank(raw, fallback);
+}
+
+/** Chuẩn hoá tìm kiếm contains (dot-1607): trim + gộp khoảng trắng
+ * liên tiếp + thường — từ khóa 'khoa  noi' (2 dấu cách) từng trượt
+ * dòng 'Khoa Noi', tên dòng đệm/gộp khác nhau cũng trượt. */
+export function searchText(v: unknown): string {
+  return String(v ?? '').trim().toLowerCase().replace(/\s+/g, ' ');
 }
 
 /** Lỗi + chi tiết panel chặn: trắng = thiếu từng phần, cả hai

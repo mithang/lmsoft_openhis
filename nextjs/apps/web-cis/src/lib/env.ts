@@ -54,7 +54,9 @@ export function svcNextjsAccount(): string {
 }
 export function svcNextjsPassword(): string {
   const v = process.env.SVC_NEXTJS_PASSWORD;
-  if (!v) throw new Error('Thiếu cấu hình SVC_NEXTJS_PASSWORD (mật khẩu tài khoản dịch vụ BFF)');
+  // dot-1607: chỉ-khoảng-trắng = thiếu như sessionSecret (trước đây
+  // qua kiểm tra rồi MD5 chuỗi trắng gửi GetToken); đệm giữ nguyên văn.
+  if (!v || v.trim() === '') throw new Error('Thiếu cấu hình SVC_NEXTJS_PASSWORD (mật khẩu tài khoản dịch vụ BFF)');
   return v;
 }
 export function sessionSecret(): string {
@@ -72,5 +74,8 @@ export function redisUrl(): string {
  * buộc auth nên thiếu là adopt thất bại (về form login, không crash).
  */
 export function redisPassword(): string {
-  return process.env.REDIS_PASSWORD || '';
+  const v = process.env.REDIS_PASSWORD;
+  // dot-1607: chỉ-khoảng-trắng = không mật khẩu (trước đây gửi chuỗi
+  // trắng làm mật khẩu Redis -> auth fail); đệm giữ nguyên văn.
+  return v && v.trim() !== '' ? v : '';
 }

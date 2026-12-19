@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { searchText } from './text-normalize';
 
 /**
  * Khu bệnh / quan hệ khoa–khu CHỈ-ĐỌC — dot-117 (#130, CIS), lấp stub
@@ -126,9 +127,10 @@ export function filterRelationsByKeyword(
   relations: WardDeptRelation[],
   keyword: string,
 ): WardDeptRelation[] {
-  const kw = keyword.trim().toLowerCase();
+  // dot-1607: gộp khoảng trắng liên tiếp hai phía như filterByKeyword.
+  const kw = searchText(keyword);
   if (!kw) return relations;
   return relations.filter((r) =>
-    [r.ks, r.ksmc, r.bq, r.bqmc].some((v) => (v ?? '').toLowerCase().includes(kw)),
+    [r.ks, r.ksmc, r.bq, r.bqmc].some((v) => searchText(v).includes(kw)),
   );
 }

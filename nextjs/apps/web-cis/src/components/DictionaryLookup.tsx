@@ -110,7 +110,8 @@ export function DictionaryLookup({
     header: c.header,
     render: (row: Record<string, unknown>) => {
       const v = row[c.key];
-      const content = c.kind === 'money' && typeof v === 'number' ? VI_MONEY.format(v) : cellValue(v);
+      // dot-1607: tiền NaN/Infinity hiện '—' qua cellValue, không format thô.
+      const content = c.kind === 'money' && typeof v === 'number' && Number.isFinite(v) ? VI_MONEY.format(v) : cellValue(v);
       // Cột đầu mang testid để E2E đếm dòng + so sánh dữ liệu giữa các trang.
       return idx === 0 ? <span data-testid={`${testIdPrefix}-row`}>{content}</span> : content;
     },

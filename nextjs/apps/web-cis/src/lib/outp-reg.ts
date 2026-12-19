@@ -47,7 +47,8 @@ export function outpRegTotalFee(row: Pick<OutpReg, 'ghf' | 'zlf' | 'ckf' | 'gbf'
 
 /** Format tiền vi-VN, giữ tối đa 2 số lẻ như dữ liệu gốc. */
 export function formatFee(v: number | null | undefined): string {
-  if (v === null || v === undefined) return '—';
+  // dot-1607: NaN/Infinity hiện '—' như thiếu, không hiện thô.
+  if (v === null || v === undefined || !Number.isFinite(v)) return '—';
   return v.toLocaleString('vi-VN', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
 }
 

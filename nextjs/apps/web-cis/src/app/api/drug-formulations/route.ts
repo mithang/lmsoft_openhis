@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getDrugFormulationUsageList, getMediUsageList } from '@/lib/baseapi';
 import { getSession, SESSION_COOKIE } from '@/lib/session';
 import { stripCisSensitive } from '@/lib/cis-sensitive';
-import { filterJoinedFormulations, joinFormulationUsage, paginate, parseYplxFilter } from '@/lib/drug-usage-dict';
+import { filterJoinedFormulations, joinFormulationUsage, paginate, parsePaginationParam, parseYplxFilter } from '@/lib/drug-usage-dict';
 
 /**
  * GET /api/drug-formulations?q=&page=&rows=&yplx= — dạng bào chế ↔ cách dùng,
@@ -24,8 +24,9 @@ export async function GET(req: NextRequest) {
   }
   const sp = req.nextUrl.searchParams;
   const q = (sp.get('q') ?? '').trim();
-  const page = Math.max(1, Number(sp.get('page') ?? '1') || 1);
-  const rows = Math.min(50, Math.max(1, Number(sp.get('rows') ?? '10') || 10));
+  // dot-1607: page/rows thập phân/Infinity chuẩn hoá số nguyên.
+  const page = parsePaginationParam(sp.get('page'), 1);
+  const rows = parsePaginationParam(sp.get('rows'), 10, 50);
   const yplx = parseYplxFilter(sp.get('yplx'));
   try {
     const [formulations, usages] = await Promise.all([getDrugFormulationUsageList(), getMediUsageList()]);

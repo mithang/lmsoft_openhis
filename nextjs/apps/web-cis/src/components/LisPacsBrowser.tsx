@@ -156,7 +156,7 @@ const LIS_TU_DIEN_TABS: LisPacsTab[] = [
       {
         key: 'money',
         header: 'Tiền',
-        render: (r) => (typeof r.money === 'number' ? VI_MONEY.format(r.money) : '—'),
+        render: (r) => (typeof r.money === 'number' && Number.isFinite(r.money) ? VI_MONEY.format(r.money) : '—'),
       },
       { key: 'source', header: 'Nguồn' },
       { key: 'isUse', header: 'Đang dùng' },

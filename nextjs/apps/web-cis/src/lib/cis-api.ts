@@ -4,6 +4,7 @@ import { ApiClient } from '@his-next/api-client';
 import { cisApiUrl, svcNextjsAccount, svcNextjsPassword } from './env';
 import { DEMO_ORGANIZE_ID } from './manage-api';
 import { stripCisSensitive } from './cis-sensitive';
+import { errorText } from './text-normalize';
 
 /**
  * Client BFF gọi CIS.API 5334 — dot-76 (E4 + E5, chỉ đọc).
@@ -114,7 +115,8 @@ export const InpatientBaseInfoSchema = z
   .passthrough();
 export type InpatientBaseInfo = z.infer<typeof InpatientBaseInfoSchema>;
 
-const GetTokenDataSchema = z.object({ token: z.string().min(1) }).passthrough();
+// dot-1607: token đệm trim, trắng bị chặn (trước qua min(1) rồi gửi envelope đệm/trắng).
+const GetTokenDataSchema = z.object({ token: z.string().trim().min(1) }).passthrough();
 
 let _cisClient: ApiClient | null = null;
 function cisClient(): ApiClient {
@@ -130,7 +132,8 @@ export function formatCisTimestamp(d = new Date()): string {
 
 /** Envelope `RequestBase` gửi CIS.API (token GUID + TokenType + Timestamp). */
 export function cisEnvelope<T>(data: T, token: string) {
-  return { ...data, Token: token, TokenType: CIS_TOKEN_TYPE, Timestamp: formatCisTimestamp() };
+  // dot-1607: token đệm trim trong envelope như schema GetToken.
+  return { ...data, Token: token.trim(), TokenType: CIS_TOKEN_TYPE, Timestamp: formatCisTimestamp() };
 }
 
 const CIS_TOKEN_TTL_MS = 20 * 60 * 1000;
@@ -244,7 +247,8 @@ function sanitizeCisInvokeValue(value: unknown): unknown {
   if (value && typeof value === 'object') {
     const out: Record<string, unknown> = {};
     for (const [k, v] of Object.entries(value)) {
-      if (CIS_INVOKE_IDENTITY_KEYS.has(k.toLowerCase())) continue;
+      // dot-1607: khóa identity đệm ' OrganizeId ' cũng bị strip.
+      if (CIS_INVOKE_IDENTITY_KEYS.has(k.trim().toLowerCase())) continue;
       out[k] = sanitizeCisInvokeValue(v);
     }
     return out;
@@ -289,8 +293,10 @@ export async function invokeCis(
   } catch {
     throw new Error('Không kết nối được API gốc (mất kết nối hoặc quá thời gian chờ), vui lòng thử lại');
   }
-  const json = (await res.json()) as { code?: number; sub_msg?: string; data?: unknown };
-  if (json.code !== 10000) throw new Error(json.sub_msg || `Dịch vụ khám chữa bệnh trả mã ${json.code}`);
+  const json = (await res.json()) as { code?: number; msg?: string; sub_msg?: string; data?: unknown };
+  // dot-1607: sub_msg trắng không chặn msg/fallback (trước đây hộp lỗi
+  // trắng), đệm trim — như errorText phía client dot-1597.
+  if (json.code !== 10000) throw new Error(errorText(`Dịch vụ khám chữa bệnh trả mã ${json.code}`, json.sub_msg, json.msg));
   // dot-1336: strip đệ quy cột nhạy cảm/kỹ thuật (OrganizeId/zjh/AppId/
   // RptHost/RptUrl/...) khỏi response trước khi bất kỳ route nào trả
   // browser — xem cis-sensitive.ts. Người dùng nội bộ duy nhất đọc

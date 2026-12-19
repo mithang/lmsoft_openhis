@@ -37,7 +37,9 @@ export async function GET(
       keyword: account,
     });
     const row = page.rows.find(
-      (r) => typeof r.account === 'string' && r.account.toLowerCase() === account.toLowerCase(),
+      // dot-1607: account phía dòng đệm trim hai phía — dòng ' 000000 '
+      // từng 404 dù keyword đã tìm thấy chính dòng đó.
+      (r) => typeof r.account === 'string' && r.account.trim().toLowerCase() === account.toLowerCase(),
     );
     if (!row) {
       return NextResponse.json(

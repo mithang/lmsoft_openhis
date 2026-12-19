@@ -5,6 +5,7 @@ import { sessionOrgCode } from '@/lib/session-org';
 import { DEMO_ORGANIZE_ID, getDoctorAdvice } from '@/lib/manage-api';
 import { SettApiError, getInHosPatientQuery } from '@/lib/settapi';
 import { toRoundingRow } from '@/lib/rounding-list';
+import { errorText } from '@/lib/text-normalize';
 
 /**
  * GET /api/cis/danh-sach-noi-tru — danh sách đi buồng nội trú THẬT
@@ -46,7 +47,7 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ ok: true, data: rows });
   } catch (e) {
     if (e instanceof SettApiError && e.code === 40004) {
-      return NextResponse.json({ ok: true, data: [], note: e.message });
+      return NextResponse.json({ ok: true, data: [], note: errorText('Không tìm thấy bệnh nhân nội trú', e.message) });
     }
     return NextResponse.json(
       { ok: false, error: friendlyErrorMessage(e, 'Không tải được danh sách nội trú') },

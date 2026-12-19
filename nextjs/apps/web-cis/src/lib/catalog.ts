@@ -44,7 +44,8 @@ export const CATALOG_APP_ID = 'His.NextJS';
 /** Target token cho HIS.BaseAPI. */
 export const CATALOG_TOKEN_TARGET = 'HIS.BaseAPI';
 
-const AppTokenSchema = z.object({ Token: z.string().min(1) }).passthrough();
+// dot-1607: token đệm trim, trắng bị chặn (trước qua min(1) rồi Bearer đệm/trắng).
+const AppTokenSchema = z.object({ Token: z.string().trim().min(1) }).passthrough();
 
 let _authClient: ApiClient | null = null;
 function authClient(): ApiClient {

@@ -26,7 +26,8 @@ import { operatorAccount, userTokenCacheKey } from './operator-identity';
 export const BFF_APP_ID = 'His.NextJS';
 export const BASE_API_LICENSE = 'HIS.BaseAPI';
 
-const TokenSchema = z.object({ Token: z.string().min(1) });
+// dot-1607: token đệm trim, trắng bị chặn (trước qua min(1) rồi Bearer đệm/trắng).
+const TokenSchema = z.object({ Token: z.string().trim().min(1) });
 
 let _authClient: ApiClient | null = null;
 function authClient(): ApiClient {
@@ -40,12 +41,14 @@ function authClient(): ApiClient {
  */
 export function decodeJwtExp(token: string): number | null {
   try {
-    const parts = token.split('.');
+    // dot-1607: token đệm trim trước tách; exp không hữu hạn = không
+    // đọc được hạn (trước đây NaN/Infinity làm hạn cache NaN, xin lại mãi).
+    const parts = token.trim().split('.');
     if (parts.length !== 3 || !parts[1]) return null;
     const payload = JSON.parse(
       Buffer.from(parts[1].replace(/-/g, '+').replace(/_/g, '/'), 'base64').toString('utf8'),
     ) as { exp?: unknown };
-    return typeof payload.exp === 'number' ? payload.exp : null;
+    return typeof payload.exp === 'number' && Number.isFinite(payload.exp) ? payload.exp : null;
   } catch {
     return null;
   }

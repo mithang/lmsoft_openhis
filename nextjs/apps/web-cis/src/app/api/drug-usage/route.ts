@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getMediUsageList } from '@/lib/baseapi';
 import { getSession, SESSION_COOKIE } from '@/lib/session';
 import { stripCisSensitive } from '@/lib/cis-sensitive';
-import { filterDrugUsage, parseYplxFilter } from '@/lib/drug-usage-dict';
+import { filterDrugUsage, paginate, parsePaginationParam, parseYplxFilter } from '@/lib/drug-usage-dict';
 
 /**
  * GET /api/drug-usage?q=&page=&rows=&yplx= — cách dùng thuốc thật từ BaseAPI.
@@ -20,15 +20,17 @@ export async function GET(req: NextRequest) {
   }
   const sp = req.nextUrl.searchParams;
   const q = (sp.get('q') ?? '').trim().toLowerCase();
-  const page = Math.max(1, Number(sp.get('page') ?? '1') || 1);
-  const rows = Math.min(50, Math.max(1, Number(sp.get('rows') ?? '10') || 10));
+  // dot-1607: page/rows thập phân/Infinity chuẩn hoá số nguyên.
+  const page = parsePaginationParam(sp.get('page'), 1);
+  const rows = parsePaginationParam(sp.get('rows'), 10, 50);
   const yplx = parseYplxFilter(sp.get('yplx'));
   try {
     const all = await getMediUsageList();
     const filtered = filterDrugUsage(all, q, yplx);
-    const total = filtered.length;
-    const pageRows = filtered.slice((page - 1) * rows, page * rows);
-    return NextResponse.json({ ok: true, pagedByBff: true, data: { rows: stripCisSensitive(pageRows), total, page, records: total } });
+    // dot-1607: page vượt cuối kẹp về trang cuối như drug-formulations
+    // (trước trả rỗng + page nguyên văn), kèm totalPages.
+    const { pageRows, total, page: safePage, totalPages } = paginate(filtered, page, rows);
+    return NextResponse.json({ ok: true, pagedByBff: true, data: { rows: stripCisSensitive(pageRows), total, page: safePage, records: total, totalPages } });
   } catch (e) {
     return NextResponse.json({ ok: false, error: friendlyErrorMessage(e, 'Lỗi máy chủ') }, { status: 502 });
   }

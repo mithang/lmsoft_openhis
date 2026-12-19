@@ -172,7 +172,8 @@ export const BASE_CATALOG_TABS: BaseCatalogTab[] = [
 ];
 
 export function baseCatalogTabBySlug(slug: string): BaseCatalogTab | null {
-  return BASE_CATALOG_TABS.find((t) => t.slug === slug) ?? null;
+  // dot-1607: slug đệm trim như route danh-muc dot-1597.
+  return BASE_CATALOG_TABS.find((t) => t.slug === slug.trim()) ?? null;
 }
 
 /** Số chức vụ khác nhau trong bảng gán chức vụ (probe: 10 dòng → 8 mã).

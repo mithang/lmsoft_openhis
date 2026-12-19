@@ -45,15 +45,21 @@ export class DrgRecordNotFoundError extends Error {
 /** Parse số tuổi: số nguyên đầu chuỗi ("25 tuoi" → 25, 25 → 25). */
 export function parseAge(value: string | number | null | undefined): number | null {
   if (value === null || value === undefined) return null;
-  if (typeof value === 'number') return Number.isFinite(value) ? Math.trunc(value) : null;
+  // dot-1607: tuổi âm không hợp lệ -> null (trước gửi age âm vào engine).
+  if (typeof value === 'number') return Number.isFinite(value) && value >= 0 ? Math.trunc(value) : null;
   const m = /-?\d+/.exec(value.trim());
-  return m ? Number.parseInt(m[0], 10) : null;
+  if (!m) return null;
+  const age = Number.parseInt(m[0], 10);
+  return age >= 0 ? age : null;
 }
 
 /** Số ngày nội trú: hiệu ngày dương lịch (bỏ giờ) từ ryrq tới hôm nay, tối thiểu 0. */
 export function calcInHospitalDays(ryrq: string | null | undefined, now: Date): number | null {
-  if (!ryrq) return null;
-  const d = new Date(ryrq.replace(' ', 'T'));
+  // dot-1607: ryrq đệm trim trước replace — ' 2024-..' từng thành
+  // 'T2024-..' không parse được dù ngày thật hợp lệ.
+  const raw = (ryrq ?? '').trim();
+  if (!raw) return null;
+  const d = new Date(raw.replace(' ', 'T'));
   if (Number.isNaN(d.getTime())) return null;
   const start = new Date(d.getFullYear(), d.getMonth(), d.getDate());
   const end = new Date(now.getFullYear(), now.getMonth(), now.getDate());
@@ -76,9 +82,16 @@ export function buildDrgRecordFromData(
   const zdList = [...diags]
     .filter((d) => d.Zddm && d.Zddm.trim().length > 0)
     .sort((a, b) => {
-      const oa = a.ZdOrder === null || a.ZdOrder === undefined ? Number.MAX_SAFE_INTEGER : Number(a.ZdOrder);
-      const ob = b.ZdOrder === null || b.ZdOrder === undefined ? Number.MAX_SAFE_INTEGER : Number(b.ZdOrder);
-      return (Number.isNaN(oa) ? Number.MAX_SAFE_INTEGER : oa) - (Number.isNaN(ob) ? Number.MAX_SAFE_INTEGER : ob);
+      // dot-1607: ZdOrder trắng Number('   ')=0 từng xếp chẩn đoán
+      // không thứ tự lên đầu; không hữu hạn cũng xuống cuối như thiếu.
+      const order = (v: string | number | null | undefined): number => {
+        if (v === null || v === undefined || (typeof v === 'string' && v.trim() === '')) {
+          return Number.MAX_SAFE_INTEGER;
+        }
+        const n = Number(v);
+        return Number.isFinite(n) ? n : Number.MAX_SAFE_INTEGER;
+      };
+      return order(a.ZdOrder) - order(b.ZdOrder);
     })
     .map((d) => (d.Zddm as string).trim());
   if (zdList.length === 0) {
@@ -118,11 +131,13 @@ export function buildDrgRecordFromData(
 
 /** Dựng record DRG từ zyh bằng dữ liệu thật 8016 (chỉ đọc). */
 export async function buildDrgRecord(zyh: string, organizeId: string, now = new Date()): Promise<DrgMedRecord> {
+  // dot-1607: zyh/organizeId đệm trim nhất quán srz/find/diag/Index.
+  const cleanZyh = zyh.trim();
   const patients = await getCenterPatients(
-    { brbz: '1', ksrq: '2024-10-01 00:00:00', jsrq: '2024-12-31 23:59:59', srz: zyh },
-    organizeId,
+    { brbz: '1', ksrq: '2024-10-01 00:00:00', jsrq: '2024-12-31 23:59:59', srz: cleanZyh },
+    organizeId.trim(),
   );
-  const patient = patients.find((p) => p.Zyh?.trim() === zyh);
-  const diags = await getCenterDiaglist(zyh, organizeId);
-  return buildDrgRecordFromData(zyh, patient, diags, now);
+  const patient = patients.find((p) => p.Zyh?.trim() === cleanZyh);
+  const diags = await getCenterDiaglist(cleanZyh, organizeId.trim());
+  return buildDrgRecordFromData(cleanZyh, patient, diags, now);
 }

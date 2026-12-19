@@ -66,7 +66,8 @@ export async function POST(req: NextRequest) {
       if (typeof groupNo !== 'string' || !groupNo.trim()) {
         throw new Error('Không tạo được số nhóm truyền dịch từ số thẻ/số khám bệnh');
       }
-      const data = await invokeCis(cfg.service, cfg.method, { tags: args.tags, groupNo }, identity);
+      // dot-1607: groupNo đệm trim trước khi forward Grouping.
+      const data = await invokeCis(cfg.service, cfg.method, { tags: args.tags, groupNo: groupNo.trim() }, identity);
       return NextResponse.json({ ok: true, data });
     }
     const data = await invokeCis(cfg.service, cfg.method, consultation ? { Id: consultation.Id, sqzt: consultation.sqzt } : args, identity);

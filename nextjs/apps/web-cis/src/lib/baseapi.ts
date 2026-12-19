@@ -63,13 +63,18 @@ function envelope<T>(data: T) {
 /** CheckPwd — AllowAnonymous. Password MD5 ở server (mật khẩu gốc không log/không lưu). */
 export async function checkPwd(username: string, passwordPlain: string) {
   const md5 = createHash('md5').update(passwordPlain, 'utf8').digest('hex');
-  const parsed = LoginBOSchema.parse({ Username: username, Password: md5 });
+  // dot-1607: username đệm trim ở tầng lib như route; mật khẩu nguyên văn.
+  const parsed = LoginBOSchema.parse({ Username: username.trim(), Password: md5 });
   return baseApi().post('/api/login/CheckPwd', envelope(parsed), SysUserVSchema);
 }
 
 /** Cách dùng thuốc — AllowAnonymous. Dữ liệu tham chiếu thật (CIS dùng cách dùng thuốc khi kê đơn ngoại trú — xem ROUTE-INVENTORY.md §0). */
 export async function getMediUsageList(code?: string, yplx?: number) {
-  const req = DrugUsageRequestSchema.parse({ code: code ?? undefined, yplx: yplx ?? undefined });
+  // dot-1607: code đệm trim/trắng bỏ, yplx không hữu hạn bỏ như thiếu.
+  const req = DrugUsageRequestSchema.parse({
+    code: firstNonBlank(code) || undefined,
+    yplx: typeof yplx === 'number' && Number.isFinite(yplx) ? yplx : undefined,
+  });
   return baseApi().post('/api/system/GetMediUsageList', envelope(req), z.array(DrugUsageSchema));
 }
 
@@ -84,12 +89,15 @@ export async function getDrugFormulationUsageList() {
  * từ lỗi 401. BFF KHÔNG tự mint JWT (cần AppSecret), KHÔNG đoán credential. */
 
 export async function buildLoginStatusOpr(userId: string) {
-  return baseApi().post('/api/login/BuildLoginStatusOpr', envelope(userId), OperatorModelSchema);
+  return baseApi().post('/api/login/BuildLoginStatusOpr', envelope(userId.trim()), OperatorModelSchema);
 }
 
 export async function getUserInfoByToken(accessToken: string): Promise<boolean> {
+  // dot-1607: token trắng = không có token, không gọi upstream; đệm trim.
+  const token = accessToken.trim();
+  if (!token) return false;
   try {
-    const raw = await baseApi().post('/api/login/GetUserInfo', envelope({ access_token: accessToken }), z.unknown());
+    const raw = await baseApi().post('/api/login/GetUserInfo', envelope({ access_token: token }), z.unknown());
     return raw !== null && raw !== undefined;
   } catch {
     return false;
@@ -140,13 +148,18 @@ export async function getDepartList(operator?: SvcOperatorContext | null) {
 }
 
 export async function getSysUserPage(page: number, rows: number, keyword?: string, operator?: SvcOperatorContext | null) {
+  // dot-1607: page/rows thập phân/NaN/Infinity từng cho offset/limit
+  // thập phân/NaN gửi upstream; keyword đệm/trắng trim.
+  const safeRows = Number.isFinite(rows) ? Math.max(1, Math.trunc(rows)) : 1;
+  const safePage = Number.isFinite(page) ? Math.max(1, Math.trunc(page)) : 1;
+  const kw = firstNonBlank(keyword);
   const req = OLPaginationSchema(QueryParamsBaseSchema).parse({
     order: 'asc',
     sort: 'Account',
-    offset: (page - 1) * rows,
-    limit: rows,
-    search: keyword ?? '',
-    queryParams: { keyword: keyword ?? '' },
+    offset: (safePage - 1) * safeRows,
+    limit: safeRows,
+    search: kw,
+    queryParams: { keyword: kw },
   });
   return baseApi().post('/api/sysuser/GetSysUserPage', svcEnvelope(req, operator), z.object({ total: z.number(), rows: z.array(SysUserVOSchema).nullable().optional() }), await svcAuth(operator));
 }

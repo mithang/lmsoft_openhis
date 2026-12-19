@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { settApiUrl } from './env';
-import { errorText } from './text-normalize';
+import { errorText, firstNonBlank } from './text-normalize';
 
 /**
  * BFF client gọi Sett.API .NET THẬT (http://127.0.0.1:7002) — portal CIS.
@@ -63,7 +63,8 @@ async function postSett<T>(path: string, body: unknown, dataSchema: z.ZodType<T>
   const json = (await res.json()) as unknown;
   const env = SettResponseSchema.parse(json);
   if (env.code !== SettApiCode.OK) {
-    throw new SettApiError(env.code, errorText(`Hệ thống viện phí trả mã ${env.code}`, env.msg));
+    // dot-1607: msg trắng lùi sub_msg thật thay vì mã lỗi chung chung.
+    throw new SettApiError(env.code, errorText(`Hệ thống viện phí trả mã ${env.code}`, env.msg, env.sub_msg));
   }
   return dataSchema.parse(env.data);
 }
@@ -98,9 +99,15 @@ export async function getInHosPatientQuery(
   organizeId: string,
   params: { kh?: string; zjh?: string; xm?: string; zyh?: string } = {},
 ) {
+  // dot-1607: mã lọc đệm trim, trắng bỏ như thiếu; OrganizeId đệm trim.
+  const paradata: Record<string, string> = {};
+  for (const [k, v] of Object.entries(params)) {
+    const s = firstNonBlank(v);
+    if (s) paradata[k] = s;
+  }
   return postSett(
     '/api/PatientAnon/InHosPatientQuery',
-    { AppId: 'CIS', OrganizeId: organizeId, methodcode: 'InHosPatientQuery', paradata: params },
+    { AppId: 'CIS', OrganizeId: organizeId.trim(), methodcode: 'InHosPatientQuery', paradata },
     z.array(InHosPatientRowSchema),
   );
 }

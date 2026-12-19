@@ -83,5 +83,6 @@ export function blockKindExplainer(kind: BlockKind): string {
 }
 
 export function findBlocked(id: string): BlockedIntegration | undefined {
-  return BLOCKED_INTEGRATIONS.find((b) => b.id === id);
+  // dot-1607: id đệm trim trước tra bảng tĩnh.
+  return BLOCKED_INTEGRATIONS.find((b) => b.id === id.trim());
 }

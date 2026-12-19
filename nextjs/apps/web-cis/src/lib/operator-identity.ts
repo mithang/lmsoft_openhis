@@ -61,6 +61,8 @@ export function userTokenCacheKey(
   operator: OperatorIdentityFields,
   organizeId: string,
 ): string {
-  const who = firstNonBlank(operator.userId, operator.userCode);
+  // dot-1607: lùi userName như operatorAccount — phiên chỉ có userName
+  // trước đây khóa '@org' dùng chung mọi user cùng tổ chức (trùng token cache).
+  const who = firstNonBlank(operator.userId, operator.userCode, operator.userName);
   return `${who}@${organizeId.trim()}`;
 }

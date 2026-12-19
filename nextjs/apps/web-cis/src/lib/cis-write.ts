@@ -371,7 +371,9 @@ export function pickCisWriteArgs(
 
 /** Tra action ghi theo slug trang + tên action gốc; null nếu ngoài allowlist. */
 export function findCisWriteAction(slug: string, action: string): CisWriteAction | null {
-  return CIS_WRITE_ACTIONS[slug]?.find((a) => a.action === action) ?? null;
+  // dot-1607: slug/action đệm trim như Body schema route dot-1597
+  // (allowlist không đổi — action ngoài danh sách vẫn null).
+  return CIS_WRITE_ACTIONS[slug.trim()]?.find((a) => a.action === action.trim()) ?? null;
 }
 
 /** Ép kiểu field form theo khai báo gốc trước khi gửi BFF. */

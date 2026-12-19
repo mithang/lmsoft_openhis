@@ -2,11 +2,11 @@ import Link from 'next/link';
 import { AppAlert, AppCard, AppTable, ErrorState } from '@his-next/ui-web';
 import { formatNumber } from '@his-next/i18n';
 import { getDepartList, getDrugFormulationUsageList, getMediUsageList, getMenuList, getOrgList, getSysUserPage, getRegAppList } from '@/lib/baseapi';
-import { filterDrugUsage, normalizeYplxCode, parseYplxFilter } from '@/lib/drug-usage-dict';
+import { filterDrugUsage, normalizeYplxCode, paginate, parsePaginationParam, parseYplxFilter } from '@/lib/drug-usage-dict';
 import { requireOperator } from '@/lib/require-operator';
 import { BlockedPanel } from '@/components/BlockedPanel';
 import { Shell } from '@/components/Shell';
-import { displayText, firstNonBlank } from '@/lib/text-normalize';
+import { displayText, firstNonBlank, reasonText } from '@/lib/text-normalize';
 
 export const dynamic = 'force-dynamic';
 
@@ -36,7 +36,8 @@ export default async function DashboardPage({ searchParams }: PageProps) {
   const operator = await requireOperator();
   const sp = await searchParams;
   const q = (sp.q ?? '').trim();
-  const page = Math.max(1, Number(sp.page ?? '1') || 1);
+  // dot-1607: page thập phân/Infinity chuẩn hoá số nguyên (kẹp cuối ở paginate dưới).
+  const page = parsePaginationParam(sp.page, 1);
   const rowsPerPage = 10;
   const yplxFilter = parseYplxFilter(sp.yplx);
   const yplx = yplxFilter === '' ? undefined : Number(yplxFilter);
@@ -58,43 +59,44 @@ export default async function DashboardPage({ searchParams }: PageProps) {
   // đúng mẫu BFF dot-17/dot-39 đã dùng filterDrugUsage. Card "Thuốc đông y"
   // vẫn đếm trên toàn bộ `drugs` nên không đổi.
   const filtered = drugs ? filterDrugUsage(drugs, q, yplxFilter) : null;
-  const totalPages = filtered ? Math.max(1, Math.ceil(filtered.length / rowsPerPage)) : 1;
-  const pageRows = filtered ? filtered.slice((page - 1) * rowsPerPage, page * rowsPerPage) : [];
+  // dot-1607: page vượt cuối kẹp về trang cuối — trước hiện 'Trang 999
+  // trên 5' + bảng rỗng, link Trước lùi từng trang rỗng.
+  const { pageRows, page: safePage, totalPages } = paginate(filtered ?? [], page, rowsPerPage);
 
   const gated: { name: string; endpoint: string; status: string; detail: string; unlock: string }[] = [
     {
       name: 'Tổ chức',
       endpoint: 'Dữ liệu thật qua API',
       status: orgRes.status,
-      detail: orgRes.status === 'rejected' ? String(orgRes.reason) : `${orgRes.value.length} tổ chức`,
+      detail: orgRes.status === 'rejected' ? reasonText('Không rõ lỗi', orgRes.reason) : `${orgRes.value.length} tổ chức`,
       unlock: 'Đã kết nối bằng mã truy cập dịch vụ; nếu vẫn lỗi, kiểm tra hệ thống xác thực và cấu hình máy chủ.',
     },
     {
       name: 'Khoa / Phòng',
       endpoint: 'Dữ liệu thật qua API',
       status: deptRes.status,
-      detail: deptRes.status === 'rejected' ? String(deptRes.reason) : `${deptRes.value.length} khoa`,
+      detail: deptRes.status === 'rejected' ? reasonText('Không rõ lỗi', deptRes.reason) : `${deptRes.value.length} khoa`,
       unlock: 'Đã kết nối bằng mã truy cập dịch vụ; nếu vẫn lỗi, kiểm tra hệ thống xác thực và cấu hình máy chủ.',
     },
     {
       name: 'Người dùng',
       endpoint: 'Dữ liệu thật qua API',
       status: userRes.status,
-      detail: userRes.status === 'rejected' ? String(userRes.reason) : `${userRes.value.total} người dùng`,
+      detail: userRes.status === 'rejected' ? reasonText('Không rõ lỗi', userRes.reason) : `${userRes.value.total} người dùng`,
       unlock: 'Đã kết nối bằng mã truy cập dịch vụ; nếu vẫn lỗi, kiểm tra hệ thống xác thực và cấu hình máy chủ.',
     },
     {
       name: 'Menu theo vai trò',
       endpoint: 'Dữ liệu thật qua API',
       status: menuRes.status,
-      detail: menuRes.status === 'rejected' ? String(menuRes.reason) : `${menuRes.value.length} mục menu`,
+      detail: menuRes.status === 'rejected' ? reasonText('Không rõ lỗi', menuRes.reason) : `${menuRes.value.length} mục menu`,
       unlock: 'Đã kết nối bằng mã truy cập dịch vụ; nếu vẫn lỗi, kiểm tra hệ thống xác thực và cấu hình máy chủ.',
     },
     {
       name: 'Ứng dụng đã đăng ký',
       endpoint: 'Dữ liệu thật qua API',
       status: appsRes.status,
-      detail: appsRes.status === 'rejected' ? String(appsRes.reason) : `${appsRes.value.length} ứng dụng`,
+      detail: appsRes.status === 'rejected' ? reasonText('Không rõ lỗi', appsRes.reason) : `${appsRes.value.length} ứng dụng`,
       unlock: 'Đã kết nối bằng mã truy cập dịch vụ; nếu vẫn lỗi, kiểm tra hệ thống xác thực và cấu hình máy chủ.',
     },
   ];
@@ -253,16 +255,16 @@ export default async function DashboardPage({ searchParams }: PageProps) {
               </div>
               <nav aria-label="Phân trang cách dùng thuốc" className="mt-4 flex items-center justify-between text-sm text-slate-700">
                 <span>
-                  Trang {formatNumber(page)} trên {formatNumber(totalPages)} — tổng {formatNumber(filtered.length)} cách dùng
+                  Trang {formatNumber(safePage)} trên {formatNumber(totalPages)} — tổng {formatNumber(filtered.length)} cách dùng
                 </span>
                 <span className="flex gap-2">
-                  {page > 1 ? (
-                    <Link prefetch={false} href={`/?q=${encodeURIComponent(q)}&page=${page - 1}${yplx ? `&yplx=${yplx}` : ''}`} className="rounded-md border border-slate-300 px-3 py-2 hover:bg-slate-100">
+                  {safePage > 1 ? (
+                    <Link prefetch={false} href={`/?q=${encodeURIComponent(q)}&page=${safePage - 1}${yplx ? `&yplx=${yplx}` : ''}`} className="rounded-md border border-slate-300 px-3 py-2 hover:bg-slate-100">
                       Trước
                     </Link>
                   ) : null}
-                  {page < totalPages ? (
-                    <Link prefetch={false} href={`/?q=${encodeURIComponent(q)}&page=${page + 1}${yplx ? `&yplx=${yplx}` : ''}`} className="rounded-md border border-slate-300 px-3 py-2 hover:bg-slate-100">
+                  {safePage < totalPages ? (
+                    <Link prefetch={false} href={`/?q=${encodeURIComponent(q)}&page=${safePage + 1}${yplx ? `&yplx=${yplx}` : ''}`} className="rounded-md border border-slate-300 px-3 py-2 hover:bg-slate-100">
                       Sau
                     </Link>
                   ) : null}

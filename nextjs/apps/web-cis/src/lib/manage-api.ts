@@ -3,6 +3,7 @@ import { ApiClient } from '@his-next/api-client';
 import { authCenterUrl, manageApiUrl } from './env';
 import { decodeJwtExp } from './user-token';
 import { stripCisSensitive } from './cis-sensitive';
+import { firstNonBlank, searchText } from './text-normalize';
 
 /**
  * Client BFF gọi WebAPI.Manage 8016 — dot-72 #89: tra cứu LIS / PACS thật
@@ -50,7 +51,8 @@ export const MANAGE_TOKEN_TARGET = 'API.Manage';
 /** Tổ chức demo — giá trị mặc định đã probe (dùng khi session thiếu TopOrganizeId). */
 export const DEMO_ORGANIZE_ID = '6d5752a7-234a-403e-aa1c-df8b45d3469f';
 
-const AppTokenSchema = z.object({ Token: z.string().min(1) }).passthrough();
+// dot-1607: token đệm trim, trắng bị chặn (trước qua min(1) rồi Bearer đệm/trắng).
+const AppTokenSchema = z.object({ Token: z.string().trim().min(1) }).passthrough();
 
 let _authClient: ApiClient | null = null;
 function authClient(): ApiClient {
@@ -91,7 +93,8 @@ export function formatManageTimestamp(d = new Date()): string {
 
 /** Envelope `RequestBus<T>` gửi WebAPI.Manage. */
 export function manageEnvelope<T>(data: T, organizeId: string) {
-  return { AppId: MANAGE_APP_ID, OrganizeId: organizeId, Timestamp: formatManageTimestamp(), Data: data };
+  // dot-1607: OrganizeId đệm trim như catalogEnvelope dot-1563.
+  return { AppId: MANAGE_APP_ID, OrganizeId: organizeId.trim(), Timestamp: formatManageTimestamp(), Data: data };
 }
 
 async function callManage<T>(path: string, data: unknown, schema: z.ZodType<T>, organizeId: string): Promise<T> {
@@ -312,11 +315,12 @@ export async function getLisFeeItem(organizeId: string): Promise<LisFeeItem[]> {
 }
 
 export async function getPacsDept(keyword: string, organizeId: string): Promise<PacsDept[]> {
-  return callManage('/api/pacs/PacsDeptQuery', { keyword }, z.array(PacsDeptSchema), organizeId);
+  // dot-1607: keyword đệm/trắng trim trước upstream như lọc BFF-side.
+  return callManage('/api/pacs/PacsDeptQuery', { keyword: keyword.trim() }, z.array(PacsDeptSchema), organizeId);
 }
 
 export async function getPacsDoc(keyword: string, organizeId: string): Promise<PacsDoc[]> {
-  return callManage('/api/pacs/PacsDocQuery', { keyword }, z.array(PacsDocSchema), organizeId);
+  return callManage('/api/pacs/PacsDocQuery', { keyword: keyword.trim() }, z.array(PacsDocSchema), organizeId);
 }
 
 // ---------------------------------------------------------------------------
@@ -350,12 +354,14 @@ export function filterByKeyword<T extends Record<string, unknown>>(
   keyword: string,
   fields: readonly string[],
 ): T[] {
-  const kw = keyword.trim().toLowerCase();
+  // dot-1607: gộp khoảng trắng liên tiếp hai phía (searchText) —
+  // 'khoa  noi' từng trượt 'Khoa Noi'.
+  const kw = searchText(keyword);
   if (!kw) return rows;
   return rows.filter((row) =>
     fields.some((f) => {
       const v = row[f];
-      return v !== null && v !== undefined && String(v).toLowerCase().includes(kw);
+      return v !== null && v !== undefined && searchText(v).includes(kw);
     }),
   );
 }
@@ -474,8 +480,10 @@ export function yzztLabel(
   row?: { Yzlb?: string | null; Zxsj?: string | null },
 ): string {
   if (v === null || v === undefined) return 'Không rõ';
-  if (row && v === 3) return row.Zxsj ? 'Thực hiện' : 'Duyệt';
-  if (row && v === 4) return row.Yzlb === 'Dài hạn' ? 'Dừng' : 'Hủy bỏ';
+  // dot-1607: Zxsj chỉ-khoảng-trắng = chưa thực hiện (trước truthy nên
+  // hiện 'Thực hiện'); Yzlb đệm trim trước so nhánh gốc.
+  if (row && v === 3) return firstNonBlank(row.Zxsj) ? 'Thực hiện' : 'Duyệt';
+  if (row && v === 4) return firstNonBlank(row.Yzlb) === 'Dài hạn' ? 'Dừng' : 'Hủy bỏ';
   return YZZT_LABELS[v] ?? `Không rõ (${v})`;
 }
 
@@ -535,7 +543,8 @@ export async function getDoctorAdvice(
 ): Promise<DoctorAdvice[]> {
   return callManage(
     '/api/MedicalDoctorsAdvice/GetDoctorAdviceRecore',
-    { zyh, yzlx },
+    // dot-1607: zyh đệm trim trước upstream.
+    { zyh: zyh.trim(), yzlx },
     z.array(DoctorAdviceSchema),
     organizeId,
   );
@@ -613,7 +622,7 @@ export async function getCenterPatients(q: CenterPatientQuery, organizeId: strin
 }
 
 export async function getCenterDiaglist(zyh: string, organizeId: string): Promise<CenterDiag[]> {
-  return callManage('/api/MedicalBl/MedicalCenterDiaglist', { zyh }, z.array(CenterDiagSchema), organizeId);
+  return callManage('/api/MedicalBl/MedicalCenterDiaglist', { zyh: zyh.trim() }, z.array(CenterDiagSchema), organizeId);
 }
 
 /** Record đầu vào engine DRG — khớp đúng field payload đã probe (dot-86). */
@@ -712,8 +721,12 @@ export interface OutpRegQuery {
 
 /** Tra đăng ký khám theo kh và/hoặc mzh: POST api/Outpatient/OutpRegQuery. */
 export async function getOutpReg(q: OutpRegQuery, organizeId: string): Promise<OutpReg[]> {
+  // dot-1607: kh/mzh đệm trim, trắng bỏ như thiếu (route đã validate
+  // nhưng tầng lib không gửi nguyên văn mã đệm/trắng upstream).
   const data: OutpRegQuery = {};
-  if (q.kh) data.kh = q.kh;
-  if (q.mzh) data.mzh = q.mzh;
+  const kh = firstNonBlank(q.kh);
+  const mzh = firstNonBlank(q.mzh);
+  if (kh) data.kh = kh;
+  if (mzh) data.mzh = mzh;
   return callManage('/api/Outpatient/OutpRegQuery', data, z.array(OutpRegSchema), organizeId);
 }

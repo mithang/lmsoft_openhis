@@ -1,4 +1,5 @@
 import type { DrugFormulationUsage, DrugUsage } from '@his-next/shared-types';
+import { searchText } from './text-normalize';
 
 /**
  * Từ điển cách dùng thuốc — helper thuần (dễ unit test).
@@ -54,11 +55,12 @@ export function splitYfCodes(raw: string | null | undefined): string[] {
 
 /** Lọc cách dùng thuốc: chuỗi con không phân biệt hoa/thường trên yfmc/yfCode/py + lọc yplx. */
 export function filterDrugUsage(rows: DrugUsage[], q: string, yplx: YplxFilter): DrugUsage[] {
-  const needle = q.trim().toLowerCase();
+  // dot-1607: gộp khoảng trắng liên tiếp hai phía như filterByKeyword.
+  const needle = searchText(q);
   return rows.filter((r) => {
     if (yplx !== '' && normalizeYplxCode(r.yplx) !== yplx) return false;
     if (needle === '') return true;
-    return `${r.yfmc ?? ''} ${r.yfCode ?? ''} ${r.py ?? ''}`.toLowerCase().includes(needle);
+    return searchText(`${r.yfmc ?? ''} ${r.yfCode ?? ''} ${r.py ?? ''}`).includes(needle);
   });
 }
 
@@ -142,22 +144,41 @@ export function joinFormulationUsage(
  * lọc "có ≥1 mã thuộc loại" trả cả 36 dòng cho đông y, không phân biệt được).
  */
 export function filterJoinedFormulations(rows: JoinedFormulation[], q: string, yplx: YplxFilter): JoinedFormulation[] {
-  const needle = q.trim().toLowerCase();
+  const needle = searchText(q);
   return rows.filter((r) => {
     if (yplx !== '' && normalizeYplxCode(r.yplxDominant) !== yplx) return false;
     if (needle === '') return true;
-    const hay = `${r.jxCode} ${r.yfCode} ${r.yfNames.filter((n): n is string => n !== null).join(' ')}`.toLowerCase();
+    const hay = searchText(`${r.jxCode} ${r.yfCode} ${r.yfNames.filter((n): n is string => n !== null).join(' ')}`);
     return hay.includes(needle);
   });
 }
 
+/** Tham số phân trang query (dot-1607): đệm/trắng/thập phân/NaN/
+ * Infinity/âm -> số nguyên >=1 (trần tùy chọn); trước đây Number(...)
+ * giữ 2.5/Infinity nên slice lệch và hiện 'Trang 2.5/Infinity'. */
+export function parsePaginationParam(
+  raw: string | null | undefined,
+  fallback: number,
+  max?: number,
+): number {
+  const n = Number((raw ?? '').trim());
+  const v = Number.isFinite(n) && n >= 1 ? Math.trunc(n) : fallback;
+  return max !== undefined ? Math.min(v, max) : v;
+}
+
 /** Phân trang phía BFF (API gốc không phân trang) — giống mẫu /api/drug-usage. */
 export function paginate<T>(rows: T[], page: number, rowsPerPage: number): { pageRows: T[]; total: number; page: number; totalPages: number } {
+  // dot-1607: rowsPerPage/page thập phân/NaN/Infinity/<=0 chuẩn hoá
+  // số nguyên như parsePaginationParam trước khi chia/slice.
+  const safeRows = Number.isFinite(rowsPerPage) ? Math.max(1, Math.trunc(rowsPerPage)) : 1;
   const total = rows.length;
-  const totalPages = Math.max(1, Math.ceil(total / rowsPerPage));
-  const safePage = Math.min(Math.max(1, page), totalPages);
+  const totalPages = Math.max(1, Math.ceil(total / safeRows));
+  const safePage = Math.min(
+    Math.max(1, Number.isFinite(page) ? Math.trunc(page) : 1),
+    totalPages,
+  );
   return {
-    pageRows: rows.slice((safePage - 1) * rowsPerPage, safePage * rowsPerPage),
+    pageRows: rows.slice((safePage - 1) * safeRows, safePage * safeRows),
     total,
     page: safePage,
     totalPages,

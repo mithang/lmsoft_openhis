@@ -93,8 +93,10 @@ export type UserSortKey = keyof typeof USER_SORT_FIELDS;
 export function resolveVendorSort(sort: string | null | undefined): string {
   // Object.hasOwn: key kế thừa từ prototype (`constructor`, `toString`,
   // `__proto__`…) không phải sort hợp lệ — fallback `Account` (dot-519/528).
-  if (sort && Object.hasOwn(USER_SORT_FIELDS, sort)) {
-    return USER_SORT_FIELDS[sort as UserSortKey];
+  // dot-1607: sort đệm ' name ' trim trước tra (trước rơi fallback Account).
+  const key = (sort ?? '').trim();
+  if (key && Object.hasOwn(USER_SORT_FIELDS, key)) {
+    return USER_SORT_FIELDS[key as UserSortKey];
   }
   return USER_SORT_FIELDS.account;
 }
@@ -124,16 +126,22 @@ export function buildSysUserPageBody(
   opts: SysUserPageOptions,
 ): Record<string, unknown> {
   const queryParams: Record<string, unknown> = {};
-  if (opts.keyword) queryParams['keyword'] = opts.keyword;
+  // dot-1607: keyword đệm trim/trắng bỏ, OrganizeId đệm trim, order
+  // đệm/hoa thường chuẩn hoá (vendor: order != "asc" -> Desc nên
+  // ' asc ' từng thành Desc), offset/limit nguyên không âm/hữu hạn.
+  const keyword = (opts.keyword ?? '').trim();
+  if (keyword) queryParams['keyword'] = keyword;
+  const offset = Number.isFinite(opts.offset) ? Math.max(0, Math.trunc(opts.offset)) : 0;
+  const limit = Number.isFinite(opts.limit) ? Math.max(1, Math.trunc(opts.limit)) : 1;
   return {
     AppId: BFF_APP_ID,
-    OrganizeId: organizeId,
+    OrganizeId: organizeId.trim(),
     Timestamp: formatDotNetTimestamp(),
     Data: {
-      offset: opts.offset,
-      limit: opts.limit,
+      offset,
+      limit,
       sort: resolveVendorSort(opts.sort),
-      order: opts.order ?? 'asc',
+      order: (opts.order ?? 'asc').trim().toLowerCase() === 'desc' ? 'desc' : 'asc',
       queryParams,
     },
   };
@@ -233,8 +241,11 @@ export async function fetchSysUserPage(
       { headers },
     );
     const filtered = filterByDepartmentCode((page.rows ?? []).map(toPublicUser), dept);
+    // dot-1607: slice cùng offset/limit đã chuẩn hoá như body upstream.
+    const offset = Number.isFinite(opts.offset) ? Math.max(0, Math.trunc(opts.offset)) : 0;
+    const limit = Number.isFinite(opts.limit) ? Math.max(1, Math.trunc(opts.limit)) : 1;
     return {
-      rows: filtered.slice(opts.offset, opts.offset + opts.limit),
+      rows: filtered.slice(offset, offset + limit),
       total: filtered.length,
       departmentFiltered: true,
     };

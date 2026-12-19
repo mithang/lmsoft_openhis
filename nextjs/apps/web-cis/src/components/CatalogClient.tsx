@@ -29,13 +29,18 @@ export function catalogCellText(value: unknown, format: CatalogColumn['format'],
     value = value.trim();
     if (value === '') return '—';
   }
+  // dot-1607: số không hữu hạn hiện '—' như displayText.
+  if (typeof value === 'number' && !Number.isFinite(value)) return '—';
   if (format === 'count') {
     if (typeof value === 'object') return `${Object.keys(value as Record<string, unknown>).length} mục`;
     return String(value);
   }
   if (format === 'keys') {
     if (typeof value === 'object') {
-      const keys = Object.keys(value as Record<string, unknown>);
+      // dot-1607: key trắng/đệm bỏ/trim — join không ra đoạn trống ', ,'.
+      const keys = Object.keys(value as Record<string, unknown>)
+        .map((k) => k.trim())
+        .filter((k) => k !== '');
       if (keys.length === 0) return '—';
       const joined = keys.join(', ');
       return joined.length > 150 ? `${joined.slice(0, 150)}…` : joined;

@@ -186,11 +186,13 @@ export function adoptTargetFromRequest(req: {
   url: string;
   headers: { get(name: string): string | null };
 }): string {
+  // dot-1607: next chỉ-khoảng-trắng ở kênh trước không chặn kênh dự
+  // phòng phía sau (trước đây truthy nên deep-link thật ở header bị bỏ, về '/').
   const fromNextUrl = req.nextUrl.searchParams.get('next');
-  if (fromNextUrl) return resolveAdoptTarget(fromNextUrl);
+  if (firstNonBlank(fromNextUrl)) return resolveAdoptTarget(fromNextUrl);
   try {
     const fromRawUrl = new URL(req.url).searchParams.get('next');
-    if (fromRawUrl) return resolveAdoptTarget(fromRawUrl);
+    if (firstNonBlank(fromRawUrl)) return resolveAdoptTarget(fromRawUrl);
   } catch {
     // URL thô không parse được — rơi xuống header.
   }

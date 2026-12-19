@@ -35,6 +35,8 @@ interface ListResponse {
 
 function text(v: unknown): string {
   if (v === null || v === undefined) return '—';
+  // dot-1607: số không hữu hạn hiện '—' như displayText.
+  if (typeof v === 'number' && !Number.isFinite(v)) return '—';
   // dot-1563: chuỗi chỉ-khoảng-trắng hiện '—' như rỗng (không ô trắng),
   // giá trị đệm hiển thị đã trim như các nhãn mã dot-1535/1548.
   const s = String(v).trim();
@@ -70,6 +72,8 @@ export function deptOptionsFromRows(
  * dot-1548: zt có thể là SỐ (BFF looseStr, test dot-114 khóa zt:1) nên
  * String(...) trước trim — (zt ?? '').trim() vỡ cả list/detail khi zt số. */
 export function ztLabel(zt: string | number | null | undefined): string {
+  // dot-1607: zt NaN/Infinity không hiện hậu tố 'Trạng thái NaN'.
+  if (typeof zt === 'number' && !Number.isFinite(zt)) return '';
   const code = String(zt ?? '').trim();
   if (code === '') return '';
   if (code === '1') return 'Đang dùng';

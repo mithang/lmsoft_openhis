@@ -134,7 +134,8 @@ export function stripServerConfigArgs(
 ): Record<string, unknown> {
   const out: Record<string, unknown> = {};
   for (const [k, v] of Object.entries(args)) {
-    if (CIS_SERVER_CONFIG_ARG_FIELDS.has(k.toLowerCase())) continue;
+    // dot-1607: khóa đệm ' hospitalname ' cũng là param cấu hình server.
+    if (CIS_SERVER_CONFIG_ARG_FIELDS.has(k.trim().toLowerCase())) continue;
     out[k] = v;
   }
   return out;
@@ -142,7 +143,8 @@ export function stripServerConfigArgs(
 
 /** Tên cột có thuộc denylist không — không phân biệt hoa/thường. */
 export function isCisSensitiveField(name: string): boolean {
-  return CIS_SENSITIVE_FIELDS.has(name.toLowerCase());
+  // dot-1607: tên cột đệm ' zjh ' vẫn thuộc denylist.
+  return CIS_SENSITIVE_FIELDS.has(name.trim().toLowerCase());
 }
 
 /**
@@ -157,7 +159,7 @@ export function stripCisSensitive<T>(data: T, keep?: ReadonlySet<string>): T {
     for (const [k, v] of Object.entries(data as Record<string, unknown>)) {
       // `keep` (lowercase) = consumer nghiệp vụ tường minh, vd cột Tổ chức
       // khoa-phong / organizeId+topOrganizeId nguoi-dung (dot-1376).
-      if (isCisSensitiveField(k) && !keep?.has(k.toLowerCase())) continue;
+      if (isCisSensitiveField(k) && !keep?.has(k.trim().toLowerCase())) continue;
       out[k] = stripCisSensitive(v, keep);
     }
     return out as T;

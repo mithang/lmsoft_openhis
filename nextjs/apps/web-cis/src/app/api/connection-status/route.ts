@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getDepartList, getMenuList, getOrgList, getSysUserPage, getRegAppList } from '@/lib/baseapi';
 import { getSession, SESSION_COOKIE } from '@/lib/session';
 import { BLOCKED_INTEGRATIONS } from '@/lib/blocked';
+import { reasonText } from '@/lib/text-normalize';
 
 /**
  * GET /api/connection-status — probe LIVE từng endpoint cần JWT của BaseAPI.
@@ -36,7 +37,8 @@ export async function GET(req: NextRequest) {
       const count = Array.isArray(value) ? value.length : undefined;
       return { ...d, reachable: true, blocked: false, detail: count !== undefined ? `${count} mục` : 'Kết nối được', unlock: blocked?.unlock ?? '' };
     }
-    const reason = r?.status === 'rejected' ? String(r.reason) : 'Không rõ lỗi';
+    // dot-1607: reason Error message trắng hiện fallback, không 'Error:'.
+    const reason = r?.status === 'rejected' ? reasonText('Không rõ lỗi', r.reason) : 'Không rõ lỗi';
     return { ...d, reachable: false, blocked: true, detail: reason, unlock: blocked?.unlock ?? '' };
   });
   return NextResponse.json({ ok: true, data: results });

@@ -70,7 +70,15 @@ export function orgStatusLabel(
  * Nhóm xuất hiện theo thứ tự nhóm gốc đầu tiên gặp — không sắp xếp lại.
  */
 export function workspaceOf(rootName: string): string {
-  const n = rootName.toLowerCase();
+  // dot-1607: gộp khoảng trắng liên tiếp + bỏ dấu — tên gốc 'Noi  tru'
+  // (2 dấu cách) hoặc đã dịch 'Nội trú' từng rơi nhóm Quản trị.
+  const n = rootName
+    .trim()
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/đ/g, 'd')
+    .replace(/\s+/g, ' ');
   if (n.includes('ngoai tru')) return 'Khám ngoại trú';
   if (n.includes('noi tru')) return 'Nội trú';
   if (n.includes('vat tu') || n.includes('thuoc') || n.includes('duoc')) return 'Dược / Vật tư';
