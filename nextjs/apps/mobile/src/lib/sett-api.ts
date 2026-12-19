@@ -1047,6 +1047,24 @@ export function formatMoneyVnd(v: number | null | undefined): string {
   return `${v.toLocaleString('vi-VN', { minimumFractionDigits: 0, maximumFractionDigits: 2 })} ₫`;
 }
 
+/**
+ * Tiền VND từ field BookingESB có thể là chuỗi số (dot-1510): RegFee/
+ * PayFee của Y021 khai schema union string|number và web-sett
+ * `formatBookingMoney` đã format cả chuỗi số, nhưng thẻ lịch hẹn mobile
+ * chỉ nhận number nên phí dạng chuỗi ("15000") hiện thành '—' dù dữ
+ * liệu thật. Chuỗi số (kể cả khoảng trắng quanh) -> formatMoneyVnd như
+ * số; rỗng/chữ/object/Infinity -> '—' fail-closed (không trả chuỗi thô
+ * như web, đúng nguyên tắc dot-1473). Payload/logic không qua hàm này.
+ */
+export function formatMoneyVndValue(v: unknown): string {
+  if (typeof v === 'number') return Number.isFinite(v) ? formatMoneyVnd(v) : '—';
+  if (typeof v === 'string' && v.trim() !== '') {
+    const n = Number(v.trim());
+    return Number.isFinite(n) ? formatMoneyVnd(n) : '—';
+  }
+  return '—';
+}
+
 /** "2024-10-12T08:30:00" -> "08:30 12/10"; chỉ-ngày -> "12/10/2024"; không parse được -> '—'. */
 export function formatQueueTime(ghsj: string | null | undefined): string {
   const p = parseMachineDateTime(ghsj);

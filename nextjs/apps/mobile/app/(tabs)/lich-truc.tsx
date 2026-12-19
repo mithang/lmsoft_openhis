@@ -22,7 +22,7 @@ import { useAuth } from '../../src/lib/auth';
 import {
   addDaysStr,
   formatDateVi,
-  formatMoneyVnd,
+  formatMoneyVndValue,
   getBookRecords,
   getDoctorSchedule,
   scheduleTimeRange,
@@ -87,9 +87,9 @@ function BookRecordCard({ row }: { row: BookRecordRow }) {
           : ''}
       </Text>
       <Text fontSize="$sm" color={tokens.colors.text.primary}>
-        Phí đăng ký: {formatMoneyVnd(typeof row.RegFee === 'number' ? row.RegFee : null)}
-        {row.PayFee !== null && row.PayFee !== undefined
-          ? ` · Đã trả: ${formatMoneyVnd(typeof row.PayFee === 'number' ? row.PayFee : null)}`
+        Phí đăng ký: {formatMoneyVndValue(row.RegFee)}
+        {row.PayFee !== null && row.PayFee !== undefined && String(row.PayFee).trim() !== ''
+          ? ` · Đã trả: ${formatMoneyVndValue(row.PayFee)}`
           : ''}
       </Text>
     </Box>
