@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import { btnCls, btnGhostCls, inputCls, labelCls, ssoAdmin } from '@/lib/sso-admin-client';
 import { AppTable } from '@his-next/ui-web';
+import { ztLabel } from '@/lib/menu-admin';
 import { authTypeLabel, type RegApp } from '@/lib/reg-apps';
 
 const PAGE_SIZE = 10;
@@ -14,7 +15,7 @@ const PAGE_SIZE = 10;
  * client-side + xem chi tiết 1 app. Chỉ đọc: không có nút sửa/xóa
  * (thêm/sửa/xóa app và dòng friend đều là ghi — chờ quyết riêng).
  * Trạng thái: GetRegAppList chỉ trả ứng dụng zt=1 nên mọi dòng đều là
- * "Đang hoạt động" — endpoint không trả zt, không bịa thêm cột.
+ * ztLabel('1') — endpoint không trả zt, không bịa thêm cột.
  */
 export function AppsClient({ apps }: { apps: RegApp[] }) {
   const [query, setQuery] = useState('');
@@ -105,7 +106,7 @@ export function AppsClient({ apps }: { apps: RegApp[] }) {
             { key: 'appName', header: 'Tên ứng dụng', render: (r) => r.appName || '(chưa đặt tên)' },
             { key: 'appId', header: 'bản gốc', render: (r) => <span className="break-all font-mono text-[13px]">{r.appId}</span> },
             { key: 'authType', header: 'Loại', render: (r) => authTypeLabel(r.authType) },
-            { key: 'zt', header: 'Trạng thái', render: () => 'Đang hoạt động' },
+            { key: 'zt', header: 'Trạng thái', render: () => ztLabel('1') },
             {
               key: 'detail',
               header: 'Chi tiết',
@@ -189,7 +190,7 @@ export function AppsClient({ apps }: { apps: RegApp[] }) {
             </div>
             <div>
               <dt className="font-medium text-slate-600">Trạng thái</dt>
-              <dd className="text-slate-900">Đang hoạt động (chỉ liệt kê ứng dụng đang hoạt động)</dd>
+              <dd className="text-slate-900">{ztLabel('1')} (chỉ liệt kê ứng dụng đang hoạt động)</dd>
             </div>
             <div>
               <dt className="font-medium text-slate-600">Tên miền</dt>

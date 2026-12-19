@@ -2,6 +2,7 @@
 import { friendlyErrorMessage } from '@his-next/i18n';
 
 import { useEffect, useState } from 'react';
+import { ztLabel } from '@/lib/menu-admin';
 import { btnCls, btnGhostCls, inputCls, labelCls, ssoAdmin } from '@/lib/sso-admin-client';
 
 interface MenuForm {
@@ -140,7 +141,7 @@ export function MenuWriteClient() {
         </label>
         <label className="flex min-h-[44px] items-center gap-2 text-sm font-medium text-slate-800">
           <input type="checkbox" className="h-5 w-5" data-testid="menu-zt" checked={form.zt} onChange={(e) => set('zt', e.target.checked)} />
-          Đang hoạt động
+          {ztLabel('1')}
         </label>
         <div className="flex flex-wrap gap-2">
           <button type="submit" className={btnCls} disabled={busy} data-testid="menu-save">Lưu menu</button>

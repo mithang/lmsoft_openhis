@@ -59,12 +59,17 @@ export function menuTargetLabel(target: string | null | undefined): string {
 }
 
 /**
- * Nhãn trạng thái `zt` (dot-1380): gốc SSO checkbox "có hiệu lực"
- * (Form SysModule/SysRole), lưới gốc toggle-on khi "1", còn lại toggle-off.
- * Trước đây zt="0" hiện thô "0". Giá trị lạ giữ mã trong ngoặc.
+ * Nhãn trạng thái `zt` duy nhất toàn web-sso (dot-1380 + dot-1388):
+ * gốc SSO checkbox "có hiệu lực" (Form SysModule/SysRole), lưới gốc
+ * toggle-on khi "1", còn lại toggle-off — cùng semantics ở menu, vai trò,
+ * người dùng và ứng dụng (server chỉ trả zt=1). dot-1388 thống nhất
+ * zt="1" là "Đang hoạt động" theo RoleClient/apps/checkbox, bỏ nhãn
+ * "Đang dùng" dot-1380 ở lưới menu/người dùng. Mọi bề mặt hiển thị zt
+ * phải qua helper này, không hard-code nhãn. Giá trị lạ giữ mã trong
+ * ngoặc; rỗng → "—" (không suy thành "Ngừng").
  */
 export function ztLabel(zt: string | null | undefined): string {
-  if (zt === '1') return 'Đang dùng';
+  if (zt === '1') return 'Đang hoạt động';
   if (zt === '0') return 'Ngừng';
   if (zt === null || zt === undefined || zt === '') return '—';
   return `Không rõ (${zt})`;

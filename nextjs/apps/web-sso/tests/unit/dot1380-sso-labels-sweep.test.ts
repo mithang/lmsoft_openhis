@@ -40,8 +40,8 @@ describe('dot-1380 menuTargetLabel — nhãn Cách mở tiếng Việt', () => {
 });
 
 describe('dot-1380 ztLabel — trạng thái không hiện "0" thô', () => {
-  it('1 → Đang dùng, 0 → Ngừng, rỗng → —, lạ giữ mã', () => {
-    expect(ztLabel('1')).toBe('Đang dùng');
+  it('1 → Đang hoạt động (dot-1388 thống nhất), 0 → Ngừng, rỗng → —, lạ giữ mã', () => {
+    expect(ztLabel('1')).toBe('Đang hoạt động');
     expect(ztLabel('0')).toBe('Ngừng');
     expect(ztLabel(null)).toBe('—');
     expect(ztLabel(undefined)).toBe('—');
