@@ -22,7 +22,7 @@ export default async function InspectionExamPage({
       <h1 className="text-2xl font-bold text-slate-900">Cận lâm sàng</h1>
       <p className="mt-1 text-sm text-slate-600">
         Đơn xét nghiệm / kiểm tra của bệnh nhân theo số nhập viện hoặc mã khám. Dữ liệu thật từ
-        hệ thống gốc (cổng 8016) qua mã truy cập dịch vụ — chỉ đọc.
+        hệ thống gốc (cổng 8016), kết nối bằng quyền truy cập của hệ thống — chỉ đọc.
       </p>
       <ManageBrowse
         apiPath="/api/qc/can-lam-sang"

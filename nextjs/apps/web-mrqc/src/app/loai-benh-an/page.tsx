@@ -20,7 +20,7 @@ export default async function BllxPage() {
       <p className="mt-1 text-sm text-slate-600">
         Các loại bệnh án dùng khi lập/chấm bệnh án (Y lệnh đơn, Văn bản chăm sóc, Vào/ra viện Ghi
         chép, Văn bản khác, Trang đầu bệnh án, Hồ sơ diễn biến bệnh). Dữ liệu thật từ hệ thống gốc
-        (cổng 8016) qua mã truy cập dịch vụ — tổ chức mẫu, chỉ đọc, không ghi.
+        (cổng 8016), kết nối bằng quyền truy cập của hệ thống — tổ chức mẫu, chỉ đọc, không ghi.
       </p>
       <ManageBrowse
         apiPath="/api/qc/loai-benh-an"

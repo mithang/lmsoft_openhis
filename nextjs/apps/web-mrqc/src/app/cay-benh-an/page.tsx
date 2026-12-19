@@ -19,7 +19,7 @@ export default async function CenterBlwsTreePage({ searchParams }: { searchParam
       <h1 className="text-2xl font-bold text-slate-900">Cây bệnh án bệnh nhân trung tâm</h1>
       <p className="mt-1 text-sm text-slate-600">
         Cây văn bản bệnh án của một bệnh nhân theo số nhập viện: nhóm loại mẫu (gốc) và văn bản
-        đã lập. Dữ liệu thật từ hệ thống gốc (cổng 8016) qua mã truy cập dịch vụ — tổ chức mẫu, chỉ
+        đã lập. Dữ liệu thật từ hệ thống gốc (cổng 8016), kết nối bằng quyền truy cập của hệ thống — tổ chức mẫu, chỉ
         đọc, không ghi. Tên văn bản là dữ liệu gốc, có thể còn tiếng Trung — hiển
         thị đúng như API trả.
       </p>

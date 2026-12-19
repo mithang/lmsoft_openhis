@@ -20,7 +20,7 @@ export default async function BllxTreePage() {
       <p className="mt-1 text-sm text-slate-600">
         Cây 6 loại bệnh án, mỗi loại mở ra các mẫu bệnh án thuộc loại đó (Y lệnh đơn, Văn bản chăm
         sóc, Vào/ra viện Ghi chép, Văn bản khác, Trang đầu bệnh án, Hồ sơ diễn biến bệnh). Dữ liệu
-        thật từ hệ thống gốc (cổng 8016) qua mã truy cập dịch vụ — tổ chức mẫu, chỉ đọc, không
+        thật từ hệ thống gốc (cổng 8016), kết nối bằng quyền truy cập của hệ thống — tổ chức mẫu, chỉ đọc, không
         ghi. Đường dẫn mẫu là dữ liệu gốc, hiển thị nguyên văn.
       </p>
       <BllxTree />

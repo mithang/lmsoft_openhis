@@ -26,12 +26,12 @@ export default async function UnreadNoticesPage() {
       <h1 className="text-2xl font-bold text-slate-900">Thông báo chưa đọc</h1>
       <p className="mt-1 text-sm text-slate-600">
         Tin nhắn hệ thống chưa đọc và tin đang chờ xử lý của job thông báo — dữ liệu thật từ
-        hệ thống gốc (cổng 8016, NoticeJob) qua mã truy cập dịch vụ, tổ chức mẫu, chỉ đọc.
+        hệ thống gốc (cổng 8016, NoticeJob), kết nối bằng quyền truy cập của hệ thống, tổ chức mẫu, chỉ đọc.
         Mọi nhân viên đăng nhập đều xem được khi vào ca; quản trị viên xem thêm tab chờ xử lý.
       </p>
       <p className="mt-1 text-sm text-slate-600">
-        Khác với trang &ldquo;Hộp tin nhắn&rdquo; (nội dung tĩnh, đang chờ mở khóa mã truy cập qua
-        hệ thống gốc): trang này đọc trực tiếp dữ liệu thông báo và hiện dữ liệu thật
+        Khác với trang &ldquo;Hộp tin nhắn&rdquo; (nội dung tĩnh, đang chờ mở khóa quyền truy cập
+        của hệ thống): trang này đọc trực tiếp dữ liệu thông báo và hiện dữ liệu thật
         từ bảng Msg_NoticeQueue.
       </p>
       <div

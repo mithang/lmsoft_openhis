@@ -20,7 +20,7 @@ export default async function DoctorAdvicePage({ searchParams }: { searchParams:
       <h1 className="text-2xl font-bold text-slate-900">Y lệnh bệnh nhân trung tâm</h1>
       <p className="mt-1 text-sm text-slate-600">
         Danh sách y lệnh của một bệnh nhân theo số nhập viện và loại y lệnh. Dữ liệu thật
-        từ hệ thống gốc (cổng 8016) qua mã truy cập dịch vụ — tổ chức mẫu, chỉ đọc, không ghi.
+        từ hệ thống gốc (cổng 8016), kết nối bằng quyền truy cập của hệ thống — tổ chức mẫu, chỉ đọc, không ghi.
       </p>
       <p className="mt-1 text-sm text-amber-800">
         Lưu ý dữ liệu gốc: loại y lệnh hiển thị &quot;Dài h?n&quot; là mojibake từ API (ký tự
