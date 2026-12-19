@@ -167,7 +167,7 @@ Ba lưu ý từ bằng chứng grep:
    http://localhost:17361/` (cổng staging cũ) cũng được override về 7002.
 3. **`BusinessDB__DefaultConn` giữ nguyên slot `{0}`.**
    Code tự format: `string.Format(DefaultConn, dbName)` theo từng app
-   (`ServiceExtensions.cs:540`, `DbContext.cs:18`). Compose chỉ đổi
+   (`ServiceExtensions.cs:540`, `SqlSugarDbContext.cs:40`). Compose chỉ đổi
    `Data Source=localhost` → `sqlserver`, còn `{0}` để nguyên nên mỗi
    app vẫn lấy đúng catalog của nó từ `DBConf` trong appsettings.
    `RedisConfig__Connection` đổi `127.0.0.1:6379` → `redis:6379`.
