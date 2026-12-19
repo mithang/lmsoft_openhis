@@ -171,8 +171,8 @@ export function blTableSelectorEdits(row: EmrUiRow): Record<string, string> {
  * dòng gán đúng handler gốc: Element_Name=ysmc, Element_Type=yslx,
  * Element_ID=BindingPath, ysmxId=ysId — chuỗi nguyên văn ('001' giữ
  * nguyên, BindingPath rỗng thành '' để required chặn như gốc).
- * Selector Table_Column_Code gốc (GetTableColumnList) chưa có trong
- * EMR.API/BFF nên không wire vòng này.
+ * Selector Table_Column_Code gốc (GetTableColumnList) wire ở
+ * dot-1573 (tableColumnSelectorUrl/Edits bên dưới).
  */
 export function elementSelectorUrl(keyword: string): string {
   return `/api/emr/structure?${new URLSearchParams({ action: 'blys-list', keyword })}`;
@@ -209,6 +209,45 @@ export function elementMxSelectorEdits(row: EmrUiRow): Record<string, string> {
   return {
     AreValuemc: fieldText(row, ['ysmxName']),
     AreValue: fieldText(row, ['ysmxcode']),
+  };
+}
+
+/**
+ * dot-1573 floating selector Table_Column_Code đúng Bljgh/Index.cshtml
+ * columnfloat() + TabColumnFloatingSelector (page.common.js) gốc:
+ * chỉ gắn sau khi bấm nút cây (TableName = Table_EnlishName của nút,
+ * Ex1 gốc), click/gõ vào Table_Column_Code mới tải
+ * GET /MedicalRecordManage/Bljgh/GetTableColumnList
+ * ?TableName=<bảng đã chọn>&keyword=<chữ đang gõ> — gốc gọi repo
+ * GetTabColumnList (sys.columns/sys.types where
+ * object_id=@tabName and col.name like @keyword order by column_id);
+ * dot-1573 bổ sung EMR.API GetTableColumnList gọi đúng repo đó nhưng
+ * chỉ cho bảng đã cấu hình trong tổ chức (Table_EngLish_Name, Zt=1)
+ * để không liệt kê schema bảng tùy ý, qua BFF action=table-columns.
+ * Cột hiện gốc: column_id 'Số thứ tự', columnName 'Trường',
+ * columnType 'Kiểu trường' (max_length/scale ẩn), caption
+ * 'Chọn trường'. Chọn dòng gán đúng handler gốc:
+ * Table_Column_Code=columnName, Table_Colunn_Name=columnName,
+ * Table_Column_No=column_id, Table_Column_Type=columnType riêng
+ * varchar thành 'varchar(<max_length>)' (kiểu khác giữ nguyên, kể cả
+ * nvarchar; varchar thiếu max_length thì giữ 'varchar' thay vì
+ * 'varchar()' vô nghĩa). Chuỗi nguyên văn, rỗng không bịa.
+ */
+export function tableColumnSelectorUrl(tableName: string, keyword: string): string {
+  return `/api/emr/structure?${new URLSearchParams({ action: 'table-columns', tableName, keyword })}`;
+}
+
+export function tableColumnSelectorEdits(row: EmrUiRow): Record<string, string> {
+  const columnName = fieldText(row, ['columnName']);
+  const columnType = fieldText(row, ['columnType']).trim();
+  const maxLength = fieldText(row, ['max_length']).trim();
+  return {
+    Table_Column_Code: columnName,
+    Table_Colunn_Name: columnName,
+    Table_Column_Type: columnType === 'varchar' && maxLength
+      ? `varchar(${maxLength})`
+      : columnType,
+    Table_Column_No: fieldText(row, ['column_id']),
   };
 }
 

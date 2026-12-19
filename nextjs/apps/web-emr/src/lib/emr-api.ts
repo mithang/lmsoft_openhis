@@ -299,6 +299,9 @@ export const getElementDetail = (elementId: string, page: number, rowsPerPage: n
 export const getBlTable = (keyword: string, ctx: EmrCallContext) => rows('GetBlTable', { keyword }, ctx);
 export const getBlysList = (keyword: string, ctx: EmrCallContext) => rows('GetBlysList', { keyword }, ctx);
 export const getBlysmx = (keyword: string, ctx: EmrCallContext) => rows('GetBlysmx', { keyword }, ctx);
+// dot-1573 TabColumnFloatingSelector gốc: cột của bảng cấu trúc đã chọn.
+export const getTableColumnList = (tableName: string, keyword: string, ctx: EmrCallContext) =>
+  rows('GetTableColumnList', { tableName, keyword }, ctx);
 
 export const getRulesBllxTree = (ctx: EmrCallContext) => rows('GetRulesBllxTree', {}, ctx);
 export const getRulesList = (bllx: string, ctx: EmrCallContext) => rows('GetRulesList', { bllx }, ctx);

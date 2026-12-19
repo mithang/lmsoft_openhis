@@ -10,7 +10,7 @@ import {
   TEMPLATE_DUTY_FIELD_KINDS, blTableSelectorEdits, blTableSelectorUrl, blctglSubmitFields,
   elementMxSelectorEdits, elementMxSelectorUrl, elementSelectorEdits, elementSelectorUrl,
   emrFieldLabel, fieldText, isDeniedAutoColumn, rowKeyValue, ruleFormFromItem,
-  structureDetailDefaultValueError,
+  structureDetailDefaultValueError, tableColumnSelectorEdits, tableColumnSelectorUrl,
 } from '@/lib/emr-ui-helpers';
 import {
   ConfirmDelete, DataTable, DetailList, EntityForm, Field, LimitNote, Notice, State,
@@ -35,6 +35,9 @@ function sampleFieldsOf(rows: Row[]): string[] | undefined {
 /** /benh-an/cau-truc — cây yếu tố + chi tiết + CRUD + bảng/yếu tố phụ. */
 export function StructureView() {
   const [elementId, setElementId] = useState('');
+  // dot-1573: Table_EnlishName của nút cây đã bấm (Ex1 gốc) — nguồn
+  // TableName cho TabColumnFloatingSelector; chưa bấm cây thì rỗng.
+  const [selectedTableEnglishName, setSelectedTableEnglishName] = useState('');
   const [keyword, setKeyword] = useState('');
   const [detailUrl, setDetailUrl] = useState<string | null>(null);
   const [auxTab, setAuxTab] = useState<'bl-table' | 'blys-list' | 'blysmx'>('bl-table');
@@ -65,6 +68,7 @@ export function StructureView() {
         onRowClick={(r) => {
           const id = rowKeyValue(r);
           setElementId(id);
+          setSelectedTableEnglishName(fieldText(r, ['Table_EngLish_Name']));
           setDetailUrl(`/api/emr/structure?${new URLSearchParams({ action: 'detail', elementId: id, rows: '50' })}`);
         }}
         actions={(r) => (
@@ -183,6 +187,32 @@ export function StructureView() {
               return rowsOf(j);
             },
             apply: elementMxSelectorEdits,
+          }, {
+            // dot-1573 TabColumnFloatingSelector gốc trên
+            // Table_Column_Code: gốc chỉ gắn columnfloat() sau khi
+            // bấm nút cây với TableName=Table_EnlishName của nút;
+            // click/gõ mới tải GetTableColumnList qua BFF
+            // table-columns với keyword=chữ đang gõ (không tự tải
+            // lúc mount), cột column_id/columnName/columnType,
+            // chọn gán Code/Colunn_Name/Type/No đúng handler gốc.
+            // Chưa bấm cây (không biết bảng) thì không dòng nào —
+            // không fetch thừa, vẫn gõ tay được như gốc trước khi
+            // gắn selector.
+            field: 'Table_Column_Code',
+            caption: 'Chọn trường',
+            columns: [
+              { key: 'column_id', label: 'Số thứ tự' },
+              { key: 'columnName', label: 'Trường' },
+              { key: 'columnType', label: 'Kiểu trường' },
+            ],
+            load: async (keyword) => {
+              if (!selectedTableEnglishName.trim()) return [];
+              const resp = await fetch(tableColumnSelectorUrl(selectedTableEnglishName, keyword));
+              const j = (await resp.json()) as { ok: boolean; error?: string; data?: unknown };
+              if (!j.ok) throw new Error(j.error ?? 'không rõ');
+              return rowsOf(j);
+            },
+            apply: tableColumnSelectorEdits,
           }] : undefined}
           submitLabel={editing.detail ? 'Lưu chi tiết' : 'Lưu yếu tố'}
           busy={busy}

@@ -236,6 +236,14 @@ namespace Newtouch.EMR.API.Requests
         public string keyword { get; set; }
     }
 
+    // dot-1573 TabColumnFloatingSelector gốc Bljgh: TableName là
+    // Table_EngLish_Name của nút cây đã chọn, keyword là chữ đang gõ.
+    public class GetTableColumnListRequest : EmrRequestBase
+    {
+        public string tableName { get; set; }
+        public string keyword { get; set; }
+    }
+
     public class SubmitElementRequest : EmrRequestBase
     {
         public bl_ElementDomainEntity entity { get; set; }

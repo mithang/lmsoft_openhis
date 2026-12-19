@@ -81,6 +81,31 @@ namespace Newtouch.EMR.API.Controllers
         }
 
         [HttpPost]
+        [Route("GetTableColumnList")]
+        public ContentResult GetTableColumnList([FromBody] GetTableColumnListRequest par)
+        {
+            return Run(par, (req, resp) =>
+            {
+                // dot-1573 đúng BljghController.GetTableColumnList gốc
+                // (repo GetTabColumnList: sys.columns/sys.types theo
+                // object_id(@tabName), name like @keyword), nhưng chỉ
+                // cho bảng đã cấu hình trong tổ chức của người gọi
+                // (Table_EngLish_Name của nút cây, Zt=1) — gốc nhận
+                // TableName tùy ý nên liệt kê được schema mọi bảng;
+                // bảng ngoài cấu hình trả rỗng như object_id không
+                // tồn tại ở gốc, không lộ thêm thông tin.
+                var orgId = Org(req);
+                var tableName = (req.tableName ?? "").Trim();
+                var existing = tableName.Length == 0 ? null
+                    : _elementDomainRepo.FindEntity(p => p.OrganizeId == orgId
+                        && p.Zt == 1 && p.Table_EngLish_Name == tableName);
+                resp.data = existing == null
+                    ? new List<object>()
+                    : (object)_elementDomainRepo.GetTabColumnList(tableName, req.keyword ?? "");
+            });
+        }
+
+        [HttpPost]
         [Route("SubmitElement")]
         public ContentResult SubmitElement([FromBody] SubmitElementRequest par)
         {
