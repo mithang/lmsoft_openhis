@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getDepartList, getMenuList, getOrgList, getSysUserPage, getRegAppList } from '@/lib/baseapi';
-import { getSession, SESSION_COOKIE } from '@/lib/session';
+import { getSession, SESSION_COOKIE, withSessionRefresh } from '@/lib/session';
 import { BLOCKED_INTEGRATIONS } from '@/lib/blocked';
 
 /**
@@ -39,5 +39,6 @@ export async function GET(req: NextRequest) {
     const reason = r?.status === 'rejected' ? String(r.reason) : 'Không rõ lỗi';
     return { ...d, reachable: false, blocked: true, detail: reason, unlock: blocked?.unlock ?? '' };
   });
-  return NextResponse.json({ ok: true, data: results });
+  // dot-1296: refresh cookie sau guard (401 ở trên trả trần).
+  return withSessionRefresh(req, NextResponse.json({ ok: true, data: results }));
 }

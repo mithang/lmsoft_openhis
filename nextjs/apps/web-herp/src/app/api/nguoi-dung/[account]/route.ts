@@ -5,6 +5,7 @@ import {
   usersError,
   usersUnauthorized,
 } from '@/lib/users';
+import { withSessionRefresh } from '@/lib/session';
 
 /**
  * GET /api/nguoi-dung/[account] — chi tiết 1 người dùng (chỉ-đọc).
@@ -23,9 +24,12 @@ export async function GET(
   if (!operator) return usersUnauthorized();
   const account = decodeURIComponent((await params).account ?? '').trim();
   if (!account) {
-    return NextResponse.json(
-      { ok: false, error: 'Thiếu mã tài khoản', kind: 'VALIDATION' },
-      { status: 400 },
+    return withSessionRefresh(
+      req,
+      NextResponse.json(
+        { ok: false, error: 'Thiếu mã tài khoản', kind: 'VALIDATION' },
+        { status: 400 },
+      ),
     );
   }
   try {
@@ -40,18 +44,26 @@ export async function GET(
       (r) => typeof r.account === 'string' && r.account.toLowerCase() === account.toLowerCase(),
     );
     if (!row) {
-      return NextResponse.json(
-        { ok: false, error: 'Không tìm thấy người dùng', kind: 'NOT_FOUND' },
-        { status: 404 },
+      return withSessionRefresh(
+        req,
+        NextResponse.json(
+          { ok: false, error: 'Không tìm thấy người dùng', kind: 'NOT_FOUND' },
+          { status: 404 },
+        ),
       );
     }
-    return NextResponse.json({
-      ok: true,
-      data: row,
-      source: { endpoint: 'api/sysuser/GetSysUserPage' },
-      orgFiltered: true,
-    });
+    return withSessionRefresh(
+      req,
+      NextResponse.json({
+        ok: true,
+        data: row,
+        source: { endpoint: 'api/sysuser/GetSysUserPage' },
+        orgFiltered: true,
+      }),
+    );
   } catch (e) {
-    return usersError(e, 'thông tin người dùng');
+    // dot-1296: refresh sau guard; riêng 401 upstream-auth giữ trần.
+    const res = usersError(e, 'thông tin người dùng');
+    return res.status === 401 ? res : withSessionRefresh(req, res);
   }
 }

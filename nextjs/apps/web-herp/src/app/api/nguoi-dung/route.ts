@@ -7,6 +7,7 @@ import {
   usersOk,
   usersUnauthorized,
 } from '@/lib/users';
+import { withSessionRefresh } from '@/lib/session';
 
 /**
  * GET /api/nguoi-dung — bảng người dùng chỉ-đọc (BaseAPI GetSysUserPage).
@@ -40,9 +41,12 @@ export async function GET(req: NextRequest) {
   if (!operator) return usersUnauthorized();
   const parsed = QuerySchema.safeParse(Object.fromEntries(req.nextUrl.searchParams.entries()));
   if (!parsed.success) {
-    return NextResponse.json(
-      { ok: false, error: 'Tham số truy vấn không hợp lệ', kind: 'VALIDATION' },
-      { status: 400 },
+    return withSessionRefresh(
+      req,
+      NextResponse.json(
+        { ok: false, error: 'Tham số truy vấn không hợp lệ', kind: 'VALIDATION' },
+        { status: 400 },
+      ),
     );
   }
   const q = parsed.data;
@@ -55,8 +59,11 @@ export async function GET(req: NextRequest) {
       keyword: q.keyword || undefined,
       departmentCode: q.departmentCode || undefined,
     });
-    return usersOk(page.rows, page.total, { departmentFiltered: page.departmentFiltered });
+    return withSessionRefresh(req, usersOk(page.rows, page.total, { departmentFiltered: page.departmentFiltered }));
   } catch (e) {
-    return usersError(e, 'danh sách người dùng');
+    // dot-1296: refresh sau guard; riêng 401 upstream-auth giữ trần
+    // (không Set-Cookie trên response 401, đúng mẫu dot-1282).
+    const res = usersError(e, 'danh sách người dùng');
+    return res.status === 401 ? res : withSessionRefresh(req, res);
   }
 }

@@ -60,8 +60,11 @@ export function sessionCookieHeader(id: string, expiresAt: number): string {
  * getSession); id rỗng/lạ/hết hạn -> null, hết hạn thì xóa, không hồi sinh
  * và không mint session mới. Caller phải gắn header này vào response
  * (Set-Cookie) thì browser mới gia hạn Max-Age — wiring dot-1282 ở
- * herp-bff dispatch (response sau guard), GET /api/auth/session và nhánh
- * đã-có-session của sso-adopt. KHÔNG refresh ở middleware (edge không đọc
+ * herp-bff dispatch (response sau guard), GET /api/auth/session, nhánh
+ * đã-có-session của sso-adopt và dot-1296 ở 9 route còn lại ngoài
+ * dispatch (connection-status, drug-formulations, drug-usage, orgs,
+ * he-thong, herp/stock, herp/upload, nguoi-dung, nguoi-dung/[account]).
+ * KHÔNG refresh ở middleware (edge không đọc
  * được store này; refresh mù gia hạn cả cookie chết/giả, chặn sso-adopt)
  * và không ở RSC requireOperator (không Set-Cookie khi render được).
  */
@@ -72,6 +75,28 @@ export function refreshSessionCookieHeader(id: string | undefined | null): strin
   if (rec.expiresAt < Date.now()) { store.delete(id); return null; }
   rec.expiresAt = Date.now() + SESSION_TTL_MS;
   return sessionCookieHeader(id, rec.expiresAt);
+}
+
+/**
+ * dot-1296 (carry dot-1282/W81): gắn Set-Cookie refresh Max-Age vào
+ * response SAU khi session đã qua guard của route. Guard
+ * (getSession/herpContextFromSession/getUsersOperator) đã slide expiry
+ * phía server ở mọi request có session sống (kể cả 400/404/502) —
+ * header này chỉ đồng bộ cookie browser theo đúng mốc slide đó, không
+ * kéo dài phiên hơn server, không mint/hồi sinh:
+ * refreshSessionCookieHeader trả null nếu session không còn sống
+ * (lạ/hết hạn/đã destroy) thì response giữ nguyên, không Set-Cookie.
+ * Response 401 của guard KHÔNG bọc helper này (trả trần, đúng mẫu
+ * dot-1282). Type cấu trúc để session.ts không phụ thuộc next/server;
+ * NextRequest/NextResponse khớp trực tiếp.
+ */
+export function withSessionRefresh<T extends { headers: Headers }>(
+  req: { cookies?: { get(name: string): { value: string } | undefined } },
+  res: T,
+): T {
+  const header = refreshSessionCookieHeader(req.cookies?.get(SESSION_COOKIE)?.value);
+  if (header) res.headers.set('Set-Cookie', header);
+  return res;
 }
 
 export function clearSessionCookieHeader(): string {
