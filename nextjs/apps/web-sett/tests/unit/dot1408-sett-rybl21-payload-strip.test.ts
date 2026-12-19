@@ -1,0 +1,156 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { callSettParity } from '@/lib/sett-parity';
+
+/**
+ * dot-1408 (xếp chồng dot-1398): đóng residual dot-1398 — rybl21
+ * (HospiterRes_CatalogueData) chỉ ẩn hiển thị prm_aac001/prm_aac002
+ * (định danh cá nhân BHYT) + jyyzm (mã xác thực), payload BFF vẫn lọt.
+ * Grep toàn web-sett: prm_aac001/prm_aac002 không consumer FE; jyyzm chỉ
+ * consumer ở DealGuiAnNotConfirm_GetJyyzmByJylsh (giữ nguyên, dot-1378).
+ * Strip hẹp đúng action + loại rybl21 (rỗng/thiếu = mặc định backend,
+ * Trim + hạ thường, key catalog không phân biệt hoa/thường), đệ quy,
+ * giữ prm_ykc010/prm_aac003/jylsh + field còn lại của SQL rybl21.
+ * Loại catalog khác + action ghi/lookup không strip (không lan).
+ */
+
+const read = (rel: string) => readFileSync(join(process.cwd(), rel), 'utf8');
+
+function mockSettFetch(data: unknown) {
+  const orig = globalThis.fetch;
+  globalThis.fetch = (async () => ({
+    ok: true,
+    json: async () => ({ code: 10000, msg: '', data, sub_code: '', sub_msg: '' }),
+  })) as unknown as typeof fetch;
+  return () => {
+    globalThis.fetch = orig;
+  };
+}
+
+const RYBL_ROW = {
+  prm_ykc010: 'DK1',
+  prm_akc190: 'AKC190',
+  prm_aac001: 'AAC001-SECRET',
+  prm_aac003: 'Nguyen Van A',
+  prm_aac002: 'AAC002-SECRET',
+  prm_akc021: 'AKC021',
+  prm_akc023: 'AKC023',
+  jylsh: 'GD1',
+  jyyzm: 'JYYZM-SECRET',
+};
+const RYBL_STRIPPED = {
+  prm_ykc010: 'DK1',
+  prm_akc190: 'AKC190',
+  prm_aac003: 'Nguyen Van A',
+  prm_akc021: 'AKC021',
+  prm_akc023: 'AKC023',
+  jylsh: 'GD1',
+};
+
+describe('dot-1408 Sett rybl21 strip payload aac001/aac002/jyyzm', () => {
+  it('rybl21: strip 3 key mọi case/nested, giữ cột hiện + field còn lại, không mutate gốc', async () => {
+    const data = {
+      rows: [
+        RYBL_ROW,
+        {
+          PRM_YKC010: 'DK2', PRM_AAC001: 'AAC001-2', Prm_Aac002: 'AAC002-2',
+          JYYZM: 'JYYZM-2', prm_aac003: 'B', jylsh: 'GD2',
+          nested: { jyyzm: 'JYYZM-3', prm_aac001: 'AAC001-3', keep: 1 },
+        },
+      ],
+      records: 2,
+    };
+    const restore = mockSettFetch(data);
+    try {
+      const result = await callSettParity('org', '000000', 'HospiterRes_CatalogueData', {
+        catalog: 'rybl21',
+      });
+      expect(result.data).toEqual({
+        rows: [
+          RYBL_STRIPPED,
+          { PRM_YKC010: 'DK2', prm_aac003: 'B', jylsh: 'GD2', nested: { keep: 1 } },
+        ],
+        records: 2,
+      });
+      const payload = JSON.stringify(result.data);
+      for (const leaked of ['AAC001', 'AAC002', 'JYYZM']) {
+        expect(payload).not.toContain(leaked);
+      }
+      // input gốc không bị mutate
+      expect(data.rows[0].prm_aac001).toBe('AAC001-SECRET');
+      expect(data.rows[0].jyyzm).toBe('JYYZM-SECRET');
+    } finally {
+      restore();
+    }
+  });
+
+  it('chuẩn hóa catalog như backend: rỗng/thiếu/space/hoa/key hoa đều là rybl21', async () => {
+    for (const params of [
+      {},
+      { catalog: '' },
+      { catalog: '   ' },
+      { catalog: ' RYBL21 ' },
+      { Catalog: 'RyBl21' },
+      { catalog: null },
+    ] as Record<string, unknown>[]) {
+      const restore = mockSettFetch({ rows: [RYBL_ROW] });
+      try {
+        const result = await callSettParity('org', '000000', 'HospiterRes_CatalogueData', params);
+        expect(result.data, JSON.stringify(params)).toEqual({ rows: [RYBL_STRIPPED] });
+      } finally {
+        restore();
+      }
+    }
+  });
+
+  it('không lan: loại catalog khác giữ nguyên payload', async () => {
+    for (const catalog of ['dic_sfdl', 'zdinfo', 'dic_jx']) {
+      const data = { rows: [{ dlmc: 'Phi', ybmc: 'BHYT', jyyzm: 'GIU', prm_aac001: 'GIU2' }] };
+      const restore = mockSettFetch(data);
+      try {
+        const result = await callSettParity('org', '000000', 'HospiterRes_CatalogueData', { catalog });
+        expect(result.data, catalog).toEqual(data);
+      } finally {
+        restore();
+      }
+    }
+  });
+
+  it('không lan: lookup jyyzm + action ghi giữ nguyên (consumer/mục đích thật)', async () => {
+    const lookup = { rows: [{ prm_ykc010: 'DK1', jylsh: 'GD1', jyyzm: 'XYZ' }] };
+    let restore = mockSettFetch(lookup);
+    try {
+      const result = await callSettParity(
+        'org', '000000', 'DealGuiAnNotConfirm_GetJyyzmByJylsh', { jylsh: 'GD1' },
+      );
+      expect(result.data).toEqual(lookup);
+    } finally {
+      restore();
+    }
+    const write = { rows: [{ zyh: '00001', jyyzm: 'XYZ', prm_aac002: 'ID1' }] };
+    restore = mockSettFetch(write);
+    try {
+      const result = await callSettParity('org', '000000', 'HospiterRes_S04submit', { zyh: '00001' });
+      expect(result.data).toEqual(write);
+    } finally {
+      restore();
+    }
+  });
+
+  it('consumer FE: cột rybl21 chỉ ykc010/aac003/jylsh, jyyzm chỉ ở section tra mã', () => {
+    const page = read('src/app/dang-ky-giu-cho/page.tsx');
+    expect(page).toContain("{ key: 'prm_ykc010', label: 'Mã đăng ký' }, { key: 'prm_aac003', label: 'Họ tên' }, { key: 'jylsh', label: 'Số giao dịch' }");
+    expect(page).toContain("{ key: 'jyyzm', label: 'Mã xác thực' }");
+    expect(page).not.toContain("key: 'prm_aac001'");
+    expect(page).not.toContain("key: 'prm_aac002'");
+    const parity = read('src/lib/sett-parity.ts');
+    expect(parity).toContain("const RYBL21_STRIP_KEYS = ['prm_aac001', 'prm_aac002', 'jyyzm']");
+    expect(parity).toContain("action !== 'HospiterRes_CatalogueData'");
+    // không thêm jyyzm/prm_aac* vào denylist chung (sẽ vỡ lookup jyyzm)
+    const dyn = read('src/lib/dynamic-columns.ts');
+    expect(dyn).not.toContain("'jyyzm'");
+    expect(dyn).not.toContain("'prm_aac001'");
+    expect(dyn).not.toContain("'prm_aac002'");
+  });
+});

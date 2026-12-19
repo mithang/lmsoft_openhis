@@ -313,6 +313,35 @@ const STRIP_DENIED_PARITY_ACTIONS = new Map<string, readonly string[]>([
   ['PatientInHosList_LoadData', ['kh']],
 ]);
 
+/**
+ * dot-1408: đóng residual dot-1398 — rybl21 (HospiterRes_CatalogueData,
+ * ParityService.YbCatalogue) trước đây chỉ ẩn hiển thị prm_aac001/
+ * prm_aac002 (định danh cá nhân BHYT) + jyyzm (mã xác thực giao dịch),
+ * payload BFF vẫn mang đủ 3 field về browser. Grep toàn web-sett: không
+ * consumer FE nào đọc prm_aac001/prm_aac002; jyyzm chỉ có consumer ở
+ * section tra mã xác thực riêng (DealGuiAnNotConfirm_GetJyyzmByJylsh,
+ * dot-1378 giữ nguyên) — section rybl21 chỉ hiện prm_ykc010/prm_aac003/
+ * jylsh, không rowAction/hideWhen dùng 3 field trên. Strip hẹp đúng
+ * action + đúng loại rybl21 (rỗng/thiếu catalog = mặc định rybl21 của
+ * backend, chuẩn hóa Trim + hạ thường như backend/panel dot-1398; key
+ * catalog khớp không phân biệt hoa/thường, bất kỳ biến thể nào chỉ về
+ * rybl21/rỗng cũng strip để không lách qua case). Loại catalog khác
+ * (dic_sfdl/zdinfo/dic_jx) và mọi action khác — gồm lookup jyyzm và các
+ * action ghi HospiterRes_S0xsubmit/XnhCancelRybl — không strip.
+ */
+const RYBL21_STRIP_KEYS = ['prm_aac001', 'prm_aac002', 'jyyzm'] as const;
+
+function isRybl21Catalogue(
+  action: SettParityAction,
+  params: Record<string, unknown>,
+): boolean {
+  if (action !== 'HospiterRes_CatalogueData') return false;
+  const values = Object.entries(params)
+    .filter(([k]) => k.toLowerCase() === 'catalog')
+    .map(([, v]) => (v === null || v === undefined ? '' : String(v).trim().toLowerCase()));
+  return values.length === 0 || values.some((v) => v === '' || v === 'rybl21');
+}
+
 /** Strip key phụ theo action (đệ quy, không phân biệt hoa/thường, không mutate). */
 function stripExtraParityKeys<T>(value: T, extra: readonly string[]): T {
   if (extra.length === 0) return value;
@@ -385,13 +414,16 @@ export async function callSettParity(
     code: json.code ?? 20000,
     msg: json.msg ?? '',
     // dot-1359/dot-1378: chỉ action trong map strip denylist + key phụ
-    // (xem STRIP_DENIED_PARITY_ACTIONS), còn lại trả nguyên payload.
+    // (xem STRIP_DENIED_PARITY_ACTIONS); dot-1408: rybl21 strip hẹp 3 key
+    // định danh/mã xác thực (isRybl21Catalogue), còn lại nguyên payload.
     data: STRIP_DENIED_PARITY_ACTIONS.has(action)
       ? stripExtraParityKeys(
           stripDeniedDynamicColumns(json.data ?? null),
           STRIP_DENIED_PARITY_ACTIONS.get(action) ?? [],
         )
-      : (json.data ?? null),
+      : isRybl21Catalogue(action, params)
+        ? stripExtraParityKeys(json.data ?? null, RYBL21_STRIP_KEYS)
+        : (json.data ?? null),
     subCode: json.sub_code ?? null,
     subMsg: json.sub_msg ?? null,
   };
