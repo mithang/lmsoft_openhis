@@ -156,6 +156,15 @@ namespace NewtouchHIS.Lib.Framework.Filter
             {
                 return true;
             }
+            // dot-496: Register() chua duoc goi o dau trong repo, _func null ->
+            // truoc day NRE (500) cho user thuong co cookie moduleId. Khong co
+            // ham xac minh thi fail-closed: tra false de caller map sang thong
+            // bao tu choi quyen san co, thay vi crash. Admin da bypass o tren,
+            // _func da dang ky thi hanh vi giu nguyen.
+            if (_func == null)
+            {
+                return false;
+            }
             return _func(operatorModel.RoleIdList, moduleId, action);
         }
     }

@@ -235,6 +235,15 @@ namespace NewtouchHIS.Lib.Framework.Operator
                 return null;
             }
 
+            // dot-496: token bi day ra (da phien) luu chuoi "SIDELINED" trong
+            // Redis, khong phai JSON - DeserializeObject se nem JsonReaderException.
+            // Overload chinh coi day la danh tinh khong hop le (tra null + exception
+            // SIDELINED); overload nay khong co kenh exception nen tra null.
+            if (encryptedResult == "SIDELINED")
+            {
+                return null;
+            }
+
             //nếu lấy được,giải tuần tự hóa thành đối tượng
             var operatorModel = JsonConvert.DeserializeObject<OperatorModel>(encryptedResult);// encryptedResult.ToObject<OperatorModel>();
 
@@ -405,6 +414,11 @@ namespace NewtouchHIS.Lib.Framework.Operator
             if (string.IsNullOrWhiteSpace(cookie)) return;
             var json = RedisHelper.GetString(cookie);
             if (string.IsNullOrWhiteSpace(json)) return;
+            // dot-496: phien cua he thong con kia da bi day ra ("SIDELINED",
+            // khong phai JSON) -> ToObject nem exception, lam FrameworkAuthorizationFilter
+            // tra 500 thay vi map SESSION_SIDELINED/SESSION_TIMEOUT o GetCurrent ke tiep.
+            // Bo qua adopt phien, de GetCurrent xu ly trang thai dang nhap nhu thuong.
+            if (json == "SIDELINED") return;
             var operatorModel = json.ToObject<OperatorModel>();
             if (operatorModel == null || string.IsNullOrWhiteSpace(operatorModel.UserId) && string.IsNullOrWhiteSpace(operatorModel.UserCode)) return;
 
