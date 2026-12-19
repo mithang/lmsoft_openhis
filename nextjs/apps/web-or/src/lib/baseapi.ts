@@ -19,6 +19,7 @@ import { z } from 'zod';
 import { baseApiAppId, baseApiUrl } from './env';
 import { getServiceToken, getUserToken } from './user-token';
 import { dedupeMenuNodes, normalizeMenuNode, type MenuNode } from './menu';
+import { extractCqfsItems, type CqfsItem } from './cyfs-dictionary';
 import type { OperatorModel } from '@his-next/shared-types';
 
 /**
@@ -208,4 +209,29 @@ export async function getMenuListbyAppId(operator: OperatorModel): Promise<MenuN
 /** Ứng dụng đã đăng ký (GetRegAppList) — JWT dịch vụ dot-160, envelope AppId His.NextJS (mẫu verify dot-53). */
 export async function getRegAppList(operator?: SvcOperatorContext | null) {
   return baseApi().post('/api/system/GetRegAppList', svcEnvelope('', operator), z.array(z.object({}).passthrough()), await svcAuth(operator));
+}
+
+/**
+ * dot-1418: dictionary SysItem Type='cqfs' thật cho nhãn cyfs (residual
+ * dot-1403). BaseAPI `POST api/system/GetItemDetailsList` đã có sẵn
+ * (SystemController -> SysConfigDmnService.GetItemDetailsList: zt='1',
+ * OrganizeId in {'*', orgId}) — cùng nguồn top.clients.itemDetails gốc CIS
+ * lọc Type='cqfs'; không cần backend mới, không seed.
+ * Envelope đúng wire đã probe dot-121 (web-pds): {AppId:'His.NextJS',
+ * OrganizeId, Timestamp}, KHÔNG field Data; thiếu OrganizeId upstream trả
+ * lỗi nên org rỗng throw ngay tại BFF (không fallback org demo — dictionary
+ * phải theo org của session). JWT dịch vụ dot-160 (svc-nextjs/app-token
+ * His.NextJS -> HIS.BaseAPI). Chỉ trả mục cqfs ra ngoài, không lộ toàn bộ
+ * dictionary xuống browser.
+ */
+export async function getCqfsDictionary(organizeId: string): Promise<CqfsItem[]> {
+  const org = organizeId.trim();
+  if (!org) throw new Error('Phiên đăng nhập thiếu mã tổ chức');
+  const groups = await baseApi().post(
+    '/api/system/GetItemDetailsList',
+    { AppId: 'His.NextJS', OrganizeId: org, Timestamp: formatDotNetTimestamp() },
+    z.array(z.object({}).passthrough()).nullable(),
+    await svcAuth({ topOrganizeId: org }),
+  );
+  return extractCqfsItems(groups ?? []);
 }

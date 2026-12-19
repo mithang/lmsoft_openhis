@@ -26,15 +26,15 @@
  *   YBfACE=6; colModel gốc CardManagement formatter
  *   $.enum.getDescByValue("EnumCardType", cellvalue). Bản ClientEnum trùng
  *   mã 0-5 (2='Thẻ bảo hiểm xã hội', 4='CMND(BHYT)', không có 6).
- * - cyfs: KHÔNG map (spec residual). Giá trị lấy từ dictionary DB SysItem
+ * - cyfs: dot-1418 đã nối dictionary thật (spec residual dot-1403 đóng ở
+ *   code, còn residual verify live). Giá trị lấy từ dictionary DB SysItem
  *   Type='cqfs' (CIS OutAreaForm sel_cqfs, từ 20190313 'sửa thành từ điển
- *   có thể bảo trì'; mặc định chọn '2'). Option cứng cũ bị comment
- *   1='khỏi bệnh'/2='tốt chuyển'/3='chuyển viện'/4='Tử vong' không có seed
- *   dictionary trong repo để chứng minh DB hiện hành còn đúng vậy, và
- *   EnumCYQK (cyqk chẩn đoán ra viện, trường khác) cho nghĩa khác ở 2/3/5/6
- *   nên không mượn được. Muốn map đúng phải đọc SysItem cqfs thật (BFF
- *   dictionary hoặc probe DB được phép) rồi join theo Code; tới lúc đó cột
- *   giữ nhãn 'Mã phương thức ra khu' + mã thô.
+ *   có thể bảo trì'; mặc định chọn '2') qua BFF GET /api/dictionary/cqfs ->
+ *   BaseAPI GetItemDetailsList theo org session, join Code -> Name ở
+ *   `@/lib/cyfs-dictionary`. Option cứng cũ bị comment 1='khỏi bệnh'/
+ *   2='tốt chuyển'/3='chuyển viện'/4='Tử vong' KHÔNG hardcode lại (không
+ *   seed chứng minh DB hiện hành), EnumCYQK (cyqk, trường khác) không mượn.
+ *   Lạ giữ mã chưa xác minh; lỗi tải hiện mã gốc.
  */
 
 function codeOf(value: unknown): string {

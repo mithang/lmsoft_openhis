@@ -91,7 +91,7 @@ const PANELS: Panel[] = [
       ['zybz', 'Dấu hiệu đang nằm viện'], ['ryrq', 'Ngày nhập viện'],
       ['rqrq', 'Ngày vào khu'], ['cqrq', 'Ngày ra khỏi khu'], ['zdmc', 'Chẩn đoán'],
       ['cyzdmc', 'Chẩn đoán ra viện'], ['ryfs', 'Hình thức nhập viện'],
-      ['cyfs', 'Mã phương thức ra khu'], ['brxzmc', 'Loại bệnh nhân'],
+      ['cyfs', 'Phương thức ra khu'], ['brxzmc', 'Loại bệnh nhân'],
       ['cardtype', 'Loại thẻ'], ['hljb', 'Cấp chăm sóc'], ['wzjb', 'Cấp bệnh nặng'],
       ['ysgh', 'Mã bác sĩ điều trị'], ['lxr', 'Người liên hệ'],
       ['lxrgx', 'Quan hệ người liên hệ'], ['Memo', 'Ghi chú'],

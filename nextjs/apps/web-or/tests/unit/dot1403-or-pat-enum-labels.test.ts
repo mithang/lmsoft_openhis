@@ -13,16 +13,17 @@ import { cardtypeLabel, ryfsLabel, zybzLabel } from '@/lib/pat-enum-labels';
  *   9921/9922/9; KHÔNG map hệ EMR/MRMS 1/2/3/4 (RYTJ trang đầu bệnh án,
  *   chưa chứng minh cột zy_brxxk.ryfs chứa hệ đó).
  * - cardtype EnumCardType Sett 0-6 (formatter gốc CardManagement).
- * - cyfs KHÔNG map: dictionary DB SysItem Type='cqfs' bảo trì được, không
- *   seed trong repo; option cứng cũ đã comment, EnumCYQK là trường cyqk
- *   khác. Giữ 'Mã phương thức ra khu' + mã thô, spec trong pat-enum-labels.
+ * - cyfs KHÔNG map cứng: dictionary DB SysItem Type='cqfs' bảo trì được,
+ *   không seed trong repo; option cứng cũ đã comment, EnumCYQK là trường
+ *   cyqk khác. dot-1418 nối dictionary cqfs thật qua BFF (test riêng
+ *   dot1418), cột 'Phương thức ra khu' + format cyfsFormat.
  * Giá trị lạ giữ 'Mã X (chưa xác minh ý nghĩa)' (mẫu mzzybzLabel).
  * Payload/filter/edit-delete không đổi: chỉ Column.format hiển thị.
  */
 const read = (rel: string) => readFileSync(join(process.cwd(), rel), 'utf8');
 const readRepo = (rel: string) => readFileSync(join(process.cwd(), '../../../', rel), 'utf8');
 
-describe('dot-1403 OR Pat nhãn enum ryfs/cardtype/zybz, cyfs spec', () => {
+describe('dot-1403 OR Pat nhãn enum ryfs/cardtype/zybz, cyfs dictionary dot-1418', () => {
   it('zybz: đủ EnumZYBZ, số/chuỗi, lạ giữ mã', () => {
     expect(zybzLabel(0)).toBe('Nhập viện mới');
     expect(zybzLabel('1')).toBe('Đang ở khu bệnh');
@@ -86,7 +87,7 @@ describe('dot-1403 OR Pat nhãn enum ryfs/cardtype/zybz, cyfs spec', () => {
     expect(
       readRepo('Newtouch.Sett.Web/Areas/PatientManage/Views/Inpatient/InPatientQueryIndex.cshtml'),
     ).toContain('$.enum.getDescByValue("EnumZYBZ", cellvalue)');
-    // cyfs dictionary bảo trì được -> không map cứng.
+    // cyfs dictionary bảo trì được -> không map cứng, đọc thật ở dot-1418.
     const outArea = readRepo(
       'Newtouch.HIS.CIS/Newtouch.CIS.Web/Areas/NurseManage/Views/WardMaintenance/OutAreaForm.cshtml',
     );
@@ -94,13 +95,13 @@ describe('dot-1403 OR Pat nhãn enum ryfs/cardtype/zybz, cyfs spec', () => {
     expect(outArea).toContain('20190313 sửathànhtừ điểncó thểBảo trì');
   });
 
-  it('panel Pat nối format 3 cột, cyfs giữ mã, payload không đổi', () => {
+  it('panel Pat nối format 3 cột enum + cyfs dictionary, payload không đổi', () => {
     const src = read('src/app/lich-mo/dang-ky/Client.tsx');
     expect(src).toContain("{key:'zybz',label:'Dấu hiệu đang nằm viện',format:zybzLabel}");
     expect(src).toContain("{key:'ryfs',label:'Hình thức nhập viện',format:ryfsLabel}");
     expect(src).toContain("{key:'cardtype',label:'Loại thẻ',format:cardtypeLabel}");
-    expect(src).toContain("{key:'cyfs',label:'Mã phương thức ra khu'}");
-    expect(src).not.toContain('cyfsLabel');
+    expect(src).toContain("{key:'cyfs',label:'Phương thức ra khu',format:cyfsFormat}");
+    expect(src).toContain("fetch('/api/dictionary/cqfs')");
     expect(src).toContain('buildParams={(v) => ({ zyh: v.zyh })}');
   });
 
@@ -111,7 +112,7 @@ describe('dot-1403 OR Pat nhãn enum ryfs/cardtype/zybz, cyfs spec', () => {
         { key: 'xm', label: 'Họ tên' },
         { key: 'zybz', label: 'Dấu hiệu đang nằm viện', format: zybzLabel },
         { key: 'ryfs', label: 'Hình thức nhập viện', format: ryfsLabel },
-        { key: 'cyfs', label: 'Mã phương thức ra khu' },
+        { key: 'cyfs', label: 'Phương thức ra khu' },
         { key: 'cardtype', label: 'Loại thẻ', format: cardtypeLabel },
       ],
       (v) => String(v),
@@ -120,7 +121,7 @@ describe('dot-1403 OR Pat nhãn enum ryfs/cardtype/zybz, cyfs spec', () => {
       { field: 'Họ tên', value: 'BN' },
       { field: 'Dấu hiệu đang nằm viện', value: 'Đang ở khu bệnh' },
       { field: 'Hình thức nhập viện', value: 'Nội trú thông thường' },
-      { field: 'Mã phương thức ra khu', value: '2' },
+      { field: 'Phương thức ra khu', value: '2' },
       { field: 'Loại thẻ', value: 'Thẻ ảo' },
     ]);
   });

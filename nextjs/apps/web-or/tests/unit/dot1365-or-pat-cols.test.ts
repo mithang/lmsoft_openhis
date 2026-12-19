@@ -13,7 +13,8 @@ import { describe, expect, it } from 'vitest';
  * - ryfs: select Sett InPatientQuery 'Hình thức nhập viện' (giá trị mã
  *   EnumRYTJ 21/9925) -> 'Mã hình thức nhập viện'.
  * - cyfs: form CIS OutArea sel_cqfs 'Chuyển khu Phương thức' ghi vào
- *   zy_brxxk.cyfs (WardMaintenance) -> 'Mã phương thức ra khu'.
+ *   zy_brxxk.cyfs (WardMaintenance) -> 'Mã phương thức ra khu' (dot-1418 đổi
+ *   nhãn 'Phương thức ra khu' + join dictionary cqfs thật).
  * - cardtype: form Sett CardManagement 'Loại thẻ' (EnumCardType, giá trị
  *   mã) -> 'Mã loại thẻ'; cardno vẫn denied dot-1339, không khai.
  * SQL: GetPatInfo -> OPApplyDmnService.GetPatList, cả 2 nhánh đều select
@@ -30,7 +31,7 @@ const ADDED: [string, string][] = [
   ['rqrq', 'Ngày vào khu'],
   ['cqrq', 'Ngày ra khỏi khu'],
   ['ryfs', 'Hình thức nhập viện'],
-  ['cyfs', 'Mã phương thức ra khu'],
+  ['cyfs', 'Phương thức ra khu'],
   ['cardtype', 'Loại thẻ'],
 ];
 
