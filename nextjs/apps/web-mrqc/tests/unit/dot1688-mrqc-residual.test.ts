@@ -49,11 +49,10 @@ describe('dot-1688 A: route không param chặn query lạ', () => {
       const src = read(path);
       expect(src.split('hasInvalidQueryParams(req.nextUrl.searchParams, [])').length - 1, path).toBe(1);
     }
-    // health/login/logout/sso-adopt/drug-usage cố ý không đụng.
+    // health/sso-adopt/drug-usage cố ý không đụng (login/logout đã
+    // được dot-1703 chặn query lạ, xem test dot1703).
     for (const path of [
       'app/api/health/route.ts',
-      'app/api/auth/login/route.ts',
-      'app/api/auth/logout/route.ts',
       'app/api/auth/sso-adopt/route.ts',
       'app/api/drug-usage/route.ts',
     ]) {

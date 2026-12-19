@@ -2,6 +2,7 @@ import { friendlyErrorMessage } from '@his-next/i18n';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { checkPwd } from '@/lib/baseapi';
+import { hasInvalidQueryParams } from '@/lib/query-param';
 import { createSession, sessionCookieHeader } from '@/lib/session';
 
 /**
@@ -19,6 +20,13 @@ import { createSession, sessionCookieHeader } from '@/lib/session';
 const BodySchema = z.object({ username: z.string().trim().min(1), password: z.string().min(1) }).strict();
 
 export async function POST(req: NextRequest) {
+  // dot-1703: query lạ (vd ?organizeId=...) trước đây bị bỏ qua im
+  // lặng rồi vẫn gọi CheckPwd như đã chọn đúng tổ chức; client thật
+  // fetch '/api/auth/login' không query. Chặn 400 trước CheckPwd để
+  // request sai dạng không tính là lần đăng nhập.
+  if (hasInvalidQueryParams(req.nextUrl.searchParams, [])) {
+    return NextResponse.json({ ok: false, error: 'Tham số truy vấn không hợp lệ' }, { status: 400 });
+  }
   const parsed = BodySchema.safeParse(await req.json().catch(() => null));
   if (!parsed.success) {
     return NextResponse.json({ ok: false, error: 'Tên đăng nhập và mật khẩu là bắt buộc' }, { status: 400 });
