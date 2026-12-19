@@ -193,7 +193,8 @@ describe('dot-1438 Sett sycs/blh/dic_sfdl', () => {
     // Panel: derivedFrom readonly + mirror khi nguồn đổi + khởi tạo theo nguồn.
     const panel = read('src/components/SettParityPanel.tsx');
     expect(panel).toContain('derivedFrom?: string');
-    expect(panel).toContain('readOnly={!!f.derivedFrom}');
+    // dot-1754: readonly mạnh hơn (derivedFrom HOẶC khóa đích selector).
+    expect(panel).toContain('readOnly={!!f.derivedFrom || selectorTargets.has(f.name)}');
     expect(panel).toContain('if (f.derivedFrom === name) next[f.name] = value;');
     expect(panel).toContain('if (f.derivedFrom) init[f.name] = init[f.derivedFrom]');
   });

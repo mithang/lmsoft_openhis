@@ -1,6 +1,6 @@
 'use client';
 
-import { bffErrorText, bffObjectRows } from '@/lib/bff-envelope';
+import { bffErrorText, bffObject, bffObjectRows } from '@/lib/bff-envelope';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AppButton } from '@his-next/ui-web';
 import { formatCountValue } from '@/lib/booking-esb';
@@ -72,7 +72,8 @@ const EMPTY_DATA: LoadedData = {
 
 async function fetchJson<T>(url: string): Promise<T> {
   const res = await fetch(url);
-  const json = (await res.json().catch(() => null)) as { ok: boolean; error?: string; data?: unknown } | null;
+  // dot-1754: ok/error unknown đúng runtime, narrowing qua guard/bffErrorText.
+  const json = (await res.json().catch(() => null)) as { ok?: unknown; error?: unknown; data?: unknown } | null;
   if (!json || typeof json !== 'object' || !json?.ok) {
     throw new Error(bffErrorText(json?.error, `máy chủ trả lỗi ở ${url}`));
   }
@@ -116,10 +117,7 @@ export function AdminOpsDashboard() {
       // dot-1637: envelope ok nhưng data:null/số/chuỗi — (v).list/.total
       // crash trong forEach làm load() kẹt loading, không nguồn nào hiện.
       // Chỉ object thường mới đọc list/total, còn lại lỗi dạng dữ liệu.
-      const obj =
-        v !== null && typeof v === 'object' && !Array.isArray(v)
-          ? (v as { list?: unknown; total?: unknown })
-          : null;
+      const obj = bffObject(v); // dot-1754: narrowing dùng chung, list/total unknown
       switch (source) {
         case 'registration':
           next.opdRows = Array.isArray(obj?.list) ? bffObjectRows<OpdRow>(obj.list) : null;

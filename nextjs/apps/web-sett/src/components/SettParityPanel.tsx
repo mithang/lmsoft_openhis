@@ -45,6 +45,11 @@ export interface ParityColumn {
  * payload submit. valueKey là khóa của dòng kết quả (vd patid thường
  * của xt_brjbxx, bxCode của xt_sybx), displayColumns/pickedKeys chỉ
  * để nhận diện (blh/xm, Name) như gốc .NET.
+ * dot-1754: field đích của selector là readonly như gốc (patId readonly,
+ * bxCode ẩn tự điền) — chỉ chọn dòng thật mới ghi khóa, không gõ tay mã
+ * không tồn tại/tên công ty vào khóa tạo hồ sơ mồ côi. Field cùng tên
+ * nhưng không có selector trong section (vd bxCode tạo công ty) vẫn nhập
+ * tay như cũ.
  */
 export interface ParitySelector {
   targetField: string;
@@ -310,6 +315,8 @@ function Section({ section }: { section: ParitySection }) {
       }
       return next;
     });
+  // dot-1754: khóa đích của selector chỉ ghi qua chọn dòng thật.
+  const selectorTargets = new Set((section.selectors ?? []).map((s) => s.targetField));
   const [rows, setRows] = useState<Row[] | null>(null);
   const [records, setRecords] = useState<number | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
@@ -367,7 +374,11 @@ function Section({ section }: { section: ParitySection }) {
     if (busyRef.current) return;
     const missing = (section.fields ?? []).find((f) => f.required && !(values[f.name] ?? '').trim());
     if (missing) {
-      setError(`Vui lòng nhập ${missing.label}`);
+      setError(
+        selectorTargets.has(missing.name)
+          ? `Vui lòng chọn ${missing.label} bằng tra cứu phía trên`
+          : `Vui lòng nhập ${missing.label}`,
+      );
       return;
     }
     // dot-289: số âm/không hữu hạn chặn bằng thông báo tiếng Việt (form noValidate,
@@ -492,10 +503,10 @@ function Section({ section }: { section: ParitySection }) {
                 step={f.type === 'number' ? (f.step ?? 'any') : undefined}
                 value={values[f.name] ?? ''}
                 placeholder={f.placeholder}
-                readOnly={!!f.derivedFrom}
+                readOnly={!!f.derivedFrom || selectorTargets.has(f.name)}
                 aria-required={f.required || undefined}
                 onChange={(e) => setField(f.name, e.target.value)}
-                className={`min-h-[44px] rounded-md border border-slate-300 px-3 text-base outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-600${f.derivedFrom ? ' bg-slate-100 text-slate-600' : ''}`}
+                className={`min-h-[44px] rounded-md border border-slate-300 px-3 text-base outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-600${f.derivedFrom || selectorTargets.has(f.name) ? ' bg-slate-100 text-slate-600' : ''}`}
               />
             )}
           </label>

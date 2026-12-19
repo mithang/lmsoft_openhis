@@ -208,11 +208,13 @@ export function QueueBoard({
     try {
       const qs = new URLSearchParams({ q, rows: '50', page: '1' });
       const res = await fetch(`/api/sett/registration?${qs.toString()}`);
+      // dot-1754: type đúng runtime chưa tin cậy (ok/error/list/records
+      // đều unknown, narrowing bằng guard dưới) thay cast thẳng QueueRow[].
       const json = (await res.json().catch(() => null)) as {
-        ok: boolean;
-        error?: string;
-        data?: { list: QueueRow[]; pagination?: { records?: number } };
-      };
+        ok?: unknown;
+        error?: unknown;
+        data?: { list?: unknown; pagination?: { records?: unknown } } | null;
+      } | null;
       if (seq !== seqRef.current) return;
       if (!json?.ok || !json?.data || !Array.isArray(json.data.list)) {
         // BFF trả lỗi (máy chủ còn trả lời): KHÔNG dùng snapshot — snapshot
@@ -222,11 +224,14 @@ export function QueueBoard({
         // cạnh panel lỗi khi chẳng còn dòng snapshot nào đang hiện.
         setError(bffErrorText(json?.error, 'Không tải được dữ liệu'));
         setRows(null);
+        setTotal(null); // dot-1754: header không ghi tổng cũ cạnh panel lỗi
         setShowingSnapshot(false);
         setSnapshotAt(null);
         return;
       }
-      const list = json.data.list.filter((r) => typeof r === 'object' && r !== null && !Array.isArray(r));
+      const list = json.data.list.filter(
+        (r: unknown): r is QueueRow => typeof r === 'object' && r !== null && !Array.isArray(r),
+      );
       const total = bffCount(json.data.pagination?.records, list.length);
       setRows(list);
       setTotal(total);
@@ -241,6 +246,7 @@ export function QueueBoard({
       if (!restoreSnapshot()) {
         setError('Không kết nối được máy chủ, vui lòng thử lại');
         setRows(null);
+        setTotal(null); // dot-1754: như nhánh BFF lỗi, không tổng cũ cạnh panel lỗi
         // dot-1747: snapshot hết hạn/hỏng giữa chừng, không khôi phục
         // được thì banner snapshot cũ cũng không còn đúng nữa.
         setShowingSnapshot(false);

@@ -90,7 +90,7 @@ export function UsersClient() {
     const params = new URLSearchParams({
       offset: String((page - 1) * pageSize),
       limit: String(pageSize),
-      sort: 'Account',
+      sort: 'account', // dot-1754: key allowlist BFF (resolveVendorSort), vendor vẫn nhận Account
       order,
     });
     if (appliedKeyword.trim()) params.set('keyword', appliedKeyword.trim());
@@ -124,7 +124,7 @@ export function UsersClient() {
   // Dropdown khoa: lấy từ khoa có thật trong dữ liệu trả về (1 lần, limit lớn).
   useEffect(() => {
     let cancelled = false;
-    fetch('/api/nguoi-dung?offset=0&limit=100&sort=Account&order=asc', { credentials: 'same-origin' })
+    fetch('/api/nguoi-dung?offset=0&limit=100&sort=account&order=asc', { credentials: 'same-origin' })
       .then(async (r) => {
         const body = (await r.json().catch(() => null)) as ListResponse | null;
         if (!r.ok || !body?.ok || !Array.isArray(body.data)) return;

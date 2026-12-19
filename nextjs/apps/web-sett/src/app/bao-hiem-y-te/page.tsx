@@ -46,8 +46,8 @@ export default async function Page() {
         // OutpatientReg_PatSearchInfo (xt_brjbxx, keyword khớp blh/zjh
         // đúng hoặc xm chứa), hiện blh/xm/zjh/csny để nhận diện, chọn
         // ghi khóa patid của dòng vào field patId — không gửi blh,
-        // payload submit giữ nguyên. Field patId vẫn sửa tay được làm
-        // dự phòng khi tra cứu không có dòng.
+        // payload submit giữ nguyên. dot-1754: patId readonly như gốc,
+        // chỉ chọn dòng tra cứu thật mới điền (không gõ tay mã lạ).
         { title: 'Đăng ký hồ sơ BHYT', action: 'MedicalInsurance_SubmitForm',
           fields: [{ name: 'patId', label: 'Mã nội bộ bệnh nhân' , required: true}, { name: 'ksrq', label: 'Ngày bắt đầu', type: 'date' , required: true}, { name: 'jsrq', label: 'Ngày kết thúc', type: 'date' , required: true}, { name: 'zcs', label: 'Tổng số lần', type: 'number', required: true }, { name: 'sycs', label: 'Số lần còn lại', type: 'number', required: true, derivedFrom: 'zcs' }],
           columns: [{ key: 'patId', label: 'Mã nội bộ bệnh nhân' }],

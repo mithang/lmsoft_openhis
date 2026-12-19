@@ -264,7 +264,9 @@ describe('dot-1602 component source-assert', () => {
     expect(src('src/components/QueueBoard.tsx')).toContain('bffCount(json.data.pagination?.records, list.length)');
     expect(src('src/components/CashierDesk.tsx')).toContain('bffCount(json.data.total, rows.length)');
     expect(src('src/components/ChargeItemCatalog.tsx')).toContain('bffCount(json.totalPages, 1)');
-    expect(src('src/components/AdminOpsDashboard.tsx')).toContain('Number.isInteger((v as { total: number }).total)');
+    // dot-1754 fix-forward tiền lệ dot-1637: literal theo source hiện tại
+    // (obj.total), không nới logic/assert khác.
+    expect(src('src/components/AdminOpsDashboard.tsx')).toContain('Number.isInteger(obj.total)');
   });
 
   it('render typed thô Admin/Ops/Queue/Cashier/chon-co-so qua formatTextValue/label', () => {

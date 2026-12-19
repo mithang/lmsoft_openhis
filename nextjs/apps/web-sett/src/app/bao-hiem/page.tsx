@@ -87,8 +87,8 @@ export default async function Page() {
         // không gửi tên công ty) qua action sẵn
         // CommercialInsurance_GetListJson tải danh mục rồi lọc chứa
         // trong mã/tên/tiếng Anh (gốc chỉ lọc chứa trong bxCode).
-        // Payload submit giữ nguyên; hai field khóa vẫn sửa tay được
-        // làm dự phòng.
+        // Payload submit giữ nguyên; dot-1754: hai field khóa readonly
+        // như gốc, chỉ chọn dòng tra cứu thật mới điền.
         { title: 'Đăng ký hồ sơ', action: 'CommercialInsuranceFiling_SubmitForm',
           fields: [{ name: 'patId', label: 'Mã nội bộ bệnh nhân' , required: true}, { name: 'bxCode', label: 'Mã công ty bảo hiểm' , required: true}, { name: 'ksrq', label: 'Ngày bắt đầu', type: 'date' , required: true}, { name: 'jsrq', label: 'Ngày kết thúc', type: 'date' , required: true}, { name: 'zcs', label: 'Tổng số lần', type: 'number', required: true }, { name: 'sycs', label: 'Số lần còn lại', type: 'number', required: true, derivedFrom: 'zcs' }],
           columns: [{ key: 'patId', label: 'Mã nội bộ bệnh nhân' }],

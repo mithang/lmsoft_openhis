@@ -43,9 +43,12 @@ const optBool = z.boolean().nullable().optional();
 const looseStr = z.union([z.string(), z.number().finite(), z.boolean()]).nullable().optional(); // dot-1651: zt Infinity không qua schema
 
 /**
- * Schema LỎNG theo đúng 14 field thật — nhưng CHỈ 12 field trả client.
- * `userPassword`/`userSecretkey` KHÔNG có trong schema và bị loại bỏ dứt
- * khoát ở `toPublicUser` (kể cả khi vendor một ngày nào đó trả non-null).
+ * Schema theo đúng 14 field thật — nhưng CHỈ 12 field trả client.
+ * dot-1754: allowlist `.strip()` thay `.passthrough()` — field lạ vendor
+ * trả thêm (kể cả nhạy cảm tương lai) không lọt về browser; consumer
+ * list/detail chỉ đọc đúng 12 field khai dưới đây. `userPassword`/
+ * `userSecretkey` KHÔNG có trong schema và còn bị loại bỏ dứt khoát ở
+ * `toPublicUser` (kể cả khi vendor một ngày nào đó trả non-null).
  * `organizeName` giữ lại (null trên demo — BFF hiển thị tên org phải tự
  * tra cứu, không trông chờ field này).
  */
@@ -64,7 +67,7 @@ export const SysUserRowSchema = z
     locked: optBool,
     zt: looseStr,
   })
-  .passthrough();
+  .strip();
 export type SysUserRow = z.infer<typeof SysUserRowSchema>;
 
 /** Loại bỏ mọi field nhạy cảm trước khi trả client (phòng vendor đổi code). */
