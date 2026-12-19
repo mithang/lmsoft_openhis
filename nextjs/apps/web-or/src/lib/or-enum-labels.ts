@@ -101,6 +101,25 @@ export function djztLabel(value: unknown): string {
   return labelFrom(DJZT_LABELS, value);
 }
 
+/**
+ * dot-1638: djzt của grid GetPagintionListForRegistration
+ * (OPRegisterDmnService.GetPagintionList: a.sqzt là OR_Arrangement.sqzt
+ * in (2,4), b.sqzt as djzt là OR_Registration.sqzt qua left join nên
+ * chưa đăng ký thì djzt null; filter djzt='1' gồm cả b.sqzt null).
+ * View gốc OpRegister/Index chỉ hiện cột djzt "Trạng thái đăng ký"
+ * (formatter 1/2/3, else "Chờ đăng ký"), cột sqzt bị comment — grid
+ * Next.js cũ hiện sqzt/ssztLabel nên lọc Hủy đăng ký vẫn thấy
+ * "Đã xếp lịch", lọc Chờ đăng ký thấy "Đã xếp lịch" thay vì
+ * "Chờ đăng ký". Rỗng/null/toàn khoảng trắng ở endpoint này là
+ * chưa đăng ký -> "Chờ đăng ký" như gốc; mã lạ không rỗng giữ chưa
+ * xác minh, không mượn nhánh else. Chỉ dùng cho endpoint này —
+ * djztLabel thường (dòng đăng ký thật) rỗng vẫn '—'.
+ */
+export function registrationListDjztLabel(value: unknown): string {
+  if (!codeOf(value)) return 'Chờ đăng ký';
+  return djztLabel(value);
+}
+
 const SSJB_LABELS: Record<string, string> = {
   '1': 'Cấp I',
   '2': 'Cấp II',

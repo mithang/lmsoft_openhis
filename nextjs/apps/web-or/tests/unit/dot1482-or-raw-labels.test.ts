@@ -119,7 +119,9 @@ describe('dot-1482 nhãn enum OR theo gốc .NET', () => {
     const users = read('src/app/nguoi-dung/UsersClient.tsx');
     expect(users).not.toContain('shortOrgId');
     expect(users).not.toContain('title={r.organizeId');
-    expect(users).toContain("r.organizeName ?? '—'");
+    // dot-1638: drift dot-1551 — organizeName đã qua text()/plainCellText
+    // (rỗng/toàn khoảng trắng -> '—'), không còn ?? chỉ chặn null.
+    expect(users).toContain('text(r.organizeName)');
     const detail = read('src/app/nguoi-dung/[account]/UserDetailClient.tsx');
     expect(detail).not.toContain('label="Mã tổ chức"');
     expect(detail).not.toContain('label="Mã người dùng"');

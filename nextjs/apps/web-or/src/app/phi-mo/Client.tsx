@@ -2,7 +2,7 @@
 
 import { GridPanel, useCatalogOptions } from '@/components/OrParity';
 import { catalogNameLabel, parseRoomList } from '@/lib/or-catalog-options';
-import { ssztLabel } from '@/lib/or-enum-labels';
+import { registrationListDjztLabel, ssztLabel } from '@/lib/or-enum-labels';
 
 /** dot-178: tách client để buildParams (function) không truyền từ Server Component (500 RSC). */
 export function PhiMoClient() {
@@ -18,7 +18,7 @@ export function PhiMoClient() {
         filters={[{name:'keyword',label:'Từ khóa'}]}
         buildParams={(v,p) => ({ page:p, rows:20, queryParams:{ keyword:v.keyword||null } })} />
       <GridPanel title="Ca mổ đã đăng ký" endpoint="/api/OpRegister/GetPagintionListForRegistration"
-        columns={[{key:'Applyno',label:'Số đơn'},{key:'xm',label:'Họ tên'},{key:'ssmc',label:'Phẫu thuật'},{key:'ssxh',label:'Số đăng ký'},{key:'sqzt',label:'Trạng thái',format:ssztLabel}]}
+        columns={[{key:'Applyno',label:'Số đơn'},{key:'xm',label:'Họ tên'},{key:'ssmc',label:'Phẫu thuật'},{key:'ssxh',label:'Số đăng ký'},{key:'djzt',label:'Trạng thái đăng ký',format:registrationListDjztLabel}]}
         filters={[{name:'keyword',label:'Từ khóa'}]} />
     </>
   );
