@@ -59,9 +59,12 @@ describe('dot-1457 MRQC quét wording "mã truy cập dịch vụ" toàn portal 
       const text = readFileSync(join(process.cwd(), rel), 'utf8');
       expect(text, rel).toContain('kết nối bằng quyền truy cập của hệ thống');
     }
-    // Biến thể liên quan ở thong-bao-chua-doc cũng đã đổi, không giữ "mở khóa mã truy cập".
+    // dot-1517: biến thể cũ ở thong-bao-chua-doc ("nội dung tĩnh, đang chờ mở
+    // khóa...") là sai trạng thái — Hộp tin nhắn đã có đường dữ liệu thật
+    // (dot-143) nên câu đó phải vắng mặt, thay bằng phân biệt phạm vi hai trang.
     const unread = readFileSync(join(process.cwd(), 'src/app/thong-bao-chua-doc/page.tsx'), 'utf8');
-    expect(unread).toContain('đang chờ mở khóa quyền truy cập');
+    expect(unread).not.toContain('đang chờ mở khóa quyền truy cập');
+    expect(unread).toContain('không phải nội dung tĩnh ghi sẵn');
   });
 
   it('lib/blocked.ts: unlock/nhãn/giải thích khớp wording dashboard dot-1451', () => {
