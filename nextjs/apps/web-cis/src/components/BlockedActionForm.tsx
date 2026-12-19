@@ -41,6 +41,7 @@ export function BlockedActionForm({
             {f.label}
             <input
               name={f.name}
+              aria-label={f.label}
               type={f.type ?? 'text'}
               placeholder={f.placeholder ?? ''}
               className="min-h-[44px] rounded-md border border-slate-300 px-3 text-base outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-600"

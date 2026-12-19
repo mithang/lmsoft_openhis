@@ -22,7 +22,23 @@ import { parseDecimalNumber } from './text-normalize';
  * blocked, không nút giả.
  */
 
-const looseStr = z.union([z.string(), z.number(), z.boolean()]).nullable().optional();
+// dot-1767: zt/px/kflb... object/mảng từng ném vỡ cả danh sách vì
+// 1 dòng (union chỉ string/number/boolean, sót sau optStr dot-1756);
+// giữ nguyên vô hướng string/số hữu hạn/boolean/null như cũ (test cũ
+// khóa zt số giữ số), sai kiểu thành null như thiếu.
+const looseStr = z
+  .unknown()
+  .optional()
+  .transform(
+    (v): string | number | boolean | null | undefined =>
+      v === undefined ||
+      v === null ||
+      typeof v === 'string' ||
+      typeof v === 'boolean' ||
+      (typeof v === 'number' && Number.isFinite(v))
+        ? (v as string | number | boolean | null | undefined)
+        : null,
+  );
 // dot-1652: dutyCode/mzCode/gjCode số, mzId/gjId chuỗi số từng vỡ
 // parse cả danh mục nền vì 1 dòng.
 const optStr = z

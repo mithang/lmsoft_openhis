@@ -232,8 +232,8 @@ export function RoundingList() {
       <div className="mt-4 rounded-lg border border-amber-200 bg-amber-50 p-4">
         <h2 className="text-sm font-semibold text-amber-900">Giới hạn thật</h2>
         <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-amber-900">
-          {ROUNDING_LIMITS.map((item) => (
-            <li key={item}>{item}</li>
+          {ROUNDING_LIMITS.map((item, ii) => (
+            <li key={`${item}-${ii}`}>{item}</li>
           ))}
         </ul>
       </div>

@@ -76,6 +76,8 @@ let appTokenInflight: Promise<string> | null = null;
 /** App-token target API.Manage; tự xin lại khi hết hạn (theo `exp`, xin lại trước 60s).
  * dot-1619: gộp xin song song + hạn cache tokenCacheExpiresAtMs như catalog. */
 export async function getAppToken(): Promise<string> {
+  // dot-1767: prune token hết hạn ngay khi vào như catalog/user-token.
+  if (cachedAppToken && cachedAppToken.expiresAtMs <= Date.now()) cachedAppToken = null;
   if (cachedAppToken && cachedAppToken.expiresAtMs - Date.now() > 60_000) return cachedAppToken.token;
   if (appTokenInflight) return appTokenInflight;
   appTokenInflight = (async (): Promise<string> => {
@@ -751,16 +753,32 @@ export type DrgMedRecord = z.infer<typeof DrgMedRecordSchema>;
  * Kết quả 1 dòng engine trả — khớp đúng field response thật đã probe
  * (90-group-real.json). `record` luôn null ở probe.
  */
-const drgStr = z
-  .union([z.string(), z.number()])
-  .transform((v) =>
-    typeof v === 'number' && !Number.isFinite(v) ? '' : String(v),
-  );
+// dot-1767: Index/status/messages boolean/object/null từng ném vỡ
+// kết quả DRG (union chỉ string/number); sai kiểu thành rỗng như
+// số không hữu hạn, không hiện 'true'/'[object Object]'.
+const drgStr = z.unknown().transform((v) =>
+  typeof v === 'string' ||
+  (typeof v === 'number' && Number.isFinite(v))
+    ? String(v)
+    : '',
+);
+// dot-1767: messages chuỗi đơn/object từng vỡ parse; chuỗi/số đơn
+// thành 1 thông điệp, mảng lọc phần tử sai kiểu, lạ thành rỗng.
+const drgMessages = z.unknown().transform((v) => {
+  const one = (x: unknown): string =>
+    typeof x === 'string' ||
+    (typeof x === 'number' && Number.isFinite(x))
+      ? String(x)
+      : '';
+  if (Array.isArray(v)) return v.map(one).filter((s) => s !== '');
+  const s = one(v);
+  return s === '' ? [] : [s];
+});
 export const DrgGroupResultSchema = z
   .object({
     Index: drgStr,
     status: drgStr,
-    messages: z.array(drgStr),
+    messages: drgMessages,
     mdc: drgStr,
     adrg: drgStr,
     drg: drgStr,

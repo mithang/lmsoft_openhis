@@ -138,6 +138,8 @@ export function WardBedClient() {
           Khu bệnh
         </label>
         <select
+          name="area"
+          aria-label="Khu bệnh"
           id="ward-bed-area"
           data-testid="area-select"
           value={selectedArea}
@@ -155,6 +157,8 @@ export function WardBedClient() {
           Tìm khoa / khu
         </label>
         <input
+          name="keyword"
+          aria-label="Tìm khoa / khu"
           id="ward-bed-keyword"
           data-testid="keyword-input"
           type="search"

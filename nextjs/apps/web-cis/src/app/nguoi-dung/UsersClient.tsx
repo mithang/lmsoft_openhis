@@ -333,6 +333,8 @@ export function UsersClient() {
         <label className="flex grow flex-col gap-1 text-sm font-medium text-slate-800">
           Tìm kiếm theo tên nhân viên / mã tài khoản
           <input
+            name="keyword"
+            aria-label="Tìm kiếm theo tên nhân viên / mã tài khoản"
             data-testid="nguoi-dung-search"
             value={keyword}
             onChange={(e) => setKeyword(e.target.value)}
@@ -343,6 +345,8 @@ export function UsersClient() {
         <label className="flex flex-col gap-1 text-sm font-medium text-slate-800">
           Khoa
           <select
+            name="departmentCode"
+            aria-label="Khoa"
             data-testid="nguoi-dung-dept"
             value={dept}
             onChange={(e) => {
@@ -352,8 +356,8 @@ export function UsersClient() {
             className="min-h-[44px] rounded-md border border-slate-300 bg-white px-3 text-base outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-600"
           >
             <option value="">Tất cả khoa</option>
-            {deptOptions.map((d) => (
-              <option key={d.code} value={d.code}>
+            {deptOptions.map((d, di) => (
+              <option key={`${d.code}-${di}`} value={d.code}>
                 {d.name} ({d.code})
               </option>
             ))}
@@ -380,6 +384,8 @@ export function UsersClient() {
         <label className="flex flex-col gap-1 text-sm font-medium text-slate-800">
           Số dòng / trang
           <select
+            name="pageSize"
+            aria-label="Số dòng / trang"
             data-testid="nguoi-dung-pagesize"
             value={pageSize}
             onChange={(e) => {

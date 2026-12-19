@@ -76,6 +76,8 @@ export function CisWriteForm({ slug }: { slug: string }) {
       <label className="mt-3 flex flex-col gap-1 text-sm font-medium text-slate-800">
         Thao tác
         <select
+          name="action"
+          aria-label="Thao tác"
           disabled={loading}
           value={cfg.action}
           onChange={(e) => { setActionName(e.target.value); setValues({}); setConfirm(false); setError(null); setResult(null); }}
@@ -134,7 +136,7 @@ export function CisWriteForm({ slug }: { slug: string }) {
         </div>
         {cfg.irreversible && (
           <label className="flex items-start gap-2 text-sm text-amber-800">
-            <input type="checkbox" checked={confirm} onChange={(e) => setConfirm(e.target.checked)} className="mt-1 h-4 w-4" />
+            <input name="confirm" aria-label="Xác nhận ghi thật vào dữ liệu bệnh nhân" type="checkbox" checked={confirm} onChange={(e) => setConfirm(e.target.checked)} className="mt-1 h-4 w-4" />
             Tôi xác nhận ghi thật vào dữ liệu bệnh nhân (không đảo ngược tự động).
           </label>
         )}

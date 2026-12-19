@@ -1,5 +1,9 @@
 import type { DrugFormulationUsage, DrugUsage } from '@his-next/shared-types';
-import { normalizeNumericCode, searchText } from './text-normalize';
+import {
+  normalizeNumericCode,
+  parseDecimalNumber,
+  searchText,
+} from './text-normalize';
 
 /**
  * Từ điển cách dùng thuốc — helper thuần (dễ unit test).
@@ -204,8 +208,9 @@ export function parsePaginationParam(
 ): number {
   // dot-1662: page '0x2'/'1e2' từng thành trang 2/100; chỉ số
   // thập phân nguyên văn mới là tham số phân trang.
-  const text = (raw ?? '').trim();
-  const n = /^\d+(\.\d+)?$/.test(text) ? Number(text) : NaN;
+  // dot-1767: page '+2'/'2.' từng lùi fallback dù là số trang thật
+  // như BFF parseDecimalIntParam dot-1756; hex/khoa học vẫn chặn.
+  const n = parseDecimalNumber(raw) ?? NaN;
   const v = Number.isFinite(n) && n >= 1 ? Math.trunc(n) : fallback;
   return max !== undefined ? Math.min(v, max) : v;
 }

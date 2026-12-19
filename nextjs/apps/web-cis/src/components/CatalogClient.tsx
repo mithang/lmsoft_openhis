@@ -221,6 +221,8 @@ export function CatalogClient({
         <label className="flex grow flex-col gap-1 text-sm font-medium text-slate-800">
           {searchPlaceholder}
           <input
+            name="keyword"
+            aria-label={searchPlaceholder}
             data-testid={`${safeTestId}-search`}
             value={query}
             onChange={(e) => {
@@ -256,12 +258,17 @@ export function CatalogClient({
             ...(onSelectRow
               ? [
                   {
-                    key: '__select',
+                    // dot-1767 (verify dot-1756 §4): khóa cột select
+                    // không trùng cột dữ liệu key '__select' (cột dữ
+                    // liệu luôn có hậu tố -<ci>), testid theo vị trí
+                    // dòng thật thay 0 cố định (dòng không khóa từng
+                    // đều ra select-0 trùng nhau).
+                    key: '__select-action',
                     header: '',
                     render: (r: Row) => (
                       <button
                         type="button"
-                        data-testid={`${safeTestId}-select-${normalizeTestId(catalogRowKey(r, rowKeyFields, 0), 'row')}`}
+                        data-testid={`${safeTestId}-select-${normalizeTestId(catalogRowKey(r, rowKeyFields, pageRows.indexOf(r)), 'row')}`}
                         onClick={() => onSelectRow(r)}
                         className="inline-flex min-h-[44px] items-center justify-center rounded-md border border-slate-300 px-3 text-sm font-medium text-slate-800 hover:bg-slate-100"
                       >

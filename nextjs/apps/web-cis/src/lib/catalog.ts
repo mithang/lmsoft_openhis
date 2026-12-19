@@ -65,6 +65,9 @@ let catalogTokenInflight: Promise<string> | null = null;
  * dot-1619: gộp xin song song thành 1 request như user-token dot-185;
  * hạn cache qua tokenCacheExpiresAtMs (exp đã qua/cực lớn không giữ mãi). */
 export async function getCatalogAppToken(): Promise<string> {
+  // dot-1767: prune token hết hạn ngay khi vào như user-token
+  // dot-1756 — AuthCenter lỗi kéo dài từng giữ token chết vô hạn.
+  if (cachedAppToken && cachedAppToken.expiresAtMs <= Date.now()) cachedAppToken = null;
   if (cachedAppToken && cachedAppToken.expiresAtMs - Date.now() > 60_000) return cachedAppToken.token;
   if (catalogTokenInflight) return catalogTokenInflight;
   catalogTokenInflight = (async (): Promise<string> => {
@@ -84,7 +87,23 @@ export async function getCatalogAppToken(): Promise<string> {
 }
 
 /* ---- Kiểu lỏng dùng chung: string/number/bool đều chấp nhận, null OK ---- */
-const looseStr = z.union([z.string(), z.number(), z.boolean()]).nullable().optional();
+// dot-1767: zt/px/kflb... object/mảng từng ném vỡ cả danh sách vì
+// 1 dòng (union chỉ string/number/boolean, sót sau optStr dot-1756);
+// giữ nguyên vô hướng string/số hữu hạn/boolean/null như cũ (test cũ
+// khóa zt số giữ số), sai kiểu thành null như thiếu.
+const looseStr = z
+  .unknown()
+  .optional()
+  .transform(
+    (v): string | number | boolean | null | undefined =>
+      v === undefined ||
+      v === null ||
+      typeof v === 'string' ||
+      typeof v === 'boolean' ||
+      (typeof v === 'number' && Number.isFinite(v))
+        ? (v as string | number | boolean | null | undefined)
+        : null,
+  );
 // dot-1652: code/id khoa số, mzzybz chuỗi số, yjbz 1/0 từng vỡ
 // parse cả danh sách khoa vì 1 dòng.
 const optStr = z

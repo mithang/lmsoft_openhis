@@ -44,9 +44,10 @@ export { DEMO_ORGANIZE_ID };
  * bool; E5 `zybz` là int — probe rút gọn đã ép hết sang string nên che mất
  * kiểu thật). Coerce về string để UI hiển thị thống nhất; null giữ null.
  */
+// dot-1767: field object/mảng từng ném vỡ cả danh sách E4/E5 vì
+// 1 dòng (union chỉ string/number/boolean); sai kiểu thành null.
 const nullableStr = z
-  .union([z.string(), z.number(), z.boolean()])
-  .nullable()
+  .unknown()
   .optional()
   // dot-1619: số không hữu hạn -> null (trước String(NaN)='NaN' hiện thô).
   .transform((v) =>
@@ -162,6 +163,8 @@ let cisTokenInflight: Promise<string> | null = null;
  * Mật khẩu chỉ MD5 trong bộ nhớ lúc gọi — không log, không lưu.
  */
 export async function getCisToken(): Promise<string> {
+  // dot-1767: prune token hết hạn ngay khi vào như catalog/manage.
+  if (cachedCisToken && cachedCisToken.expiresAtMs <= Date.now()) cachedCisToken = null;
   if (cachedCisToken && cachedCisToken.expiresAtMs - Date.now() > CIS_TOKEN_REFRESH_BEFORE_MS) {
     cachedCisToken.expiresAtMs = Date.now() + CIS_TOKEN_TTL_MS;
     return cachedCisToken.token;

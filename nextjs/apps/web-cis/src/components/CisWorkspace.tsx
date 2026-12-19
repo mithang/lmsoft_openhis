@@ -153,16 +153,16 @@ export function CisWorkspace({ slug }: { slug: string }) {
             <table className="min-w-full text-left text-sm">
               <thead>
                 <tr>
-                  {cols.map((c) => (
-                    <th key={c} className="border-b border-slate-200 px-3 py-2 font-medium text-slate-700">{fieldLabel(c)}</th>
+                  {cols.map((c, ci) => (
+                    <th key={`${c}-${ci}`} className="border-b border-slate-200 px-3 py-2 font-medium text-slate-700">{fieldLabel(c)}</th>
                   ))}
                 </tr>
               </thead>
               <tbody>
                 {rows.map((r, i) => (
                   <tr key={i} className="border-b border-slate-100">
-                    {cols.map((c) => (
-                      <td key={c} className="max-w-[240px] truncate px-3 py-2 text-slate-800">
+                    {cols.map((c, ci) => (
+                      <td key={`${c}-${ci}`} className="max-w-[240px] truncate px-3 py-2 text-slate-800">
                         {/* dot-1578: ô trống/trắng hiện '—' như formatCellValue rỗng, đệm trim trước format (zt/ngày đệm). */}
                         {formatCellValue(typeof r[c] === 'string' ? (r[c] as string).trim() || null : r[c], c)}
                       </td>

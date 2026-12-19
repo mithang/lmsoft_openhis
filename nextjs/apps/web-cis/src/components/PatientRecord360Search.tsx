@@ -668,8 +668,8 @@ export function PatientRecord360Search({
       <div className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
         <p className="font-medium">Giới hạn dữ liệu thật</p>
         <ul className="mt-1 list-disc space-y-1 pl-5">
-          {PATIENT_360_LIMITS.map((l) => (
-            <li key={l}>{l}</li>
+          {PATIENT_360_LIMITS.map((l, li) => (
+            <li key={`${l}-${li}`}>{l}</li>
           ))}
         </ul>
         <p className="mt-2 text-xs">

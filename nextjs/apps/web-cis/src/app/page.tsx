@@ -229,6 +229,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
               Tìm kiếm cách dùng thuốc
             </label>
             <input
+              aria-label="Tìm kiếm cách dùng thuốc"
               id="q"
               name="q"
               defaultValue={q}
@@ -239,6 +240,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
               Loại thuốc
             </label>
             <select
+              aria-label="Loại thuốc"
               id="yplx"
               name="yplx"
               defaultValue={yplxFilter}

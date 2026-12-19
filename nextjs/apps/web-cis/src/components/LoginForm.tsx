@@ -99,6 +99,8 @@ export function LoginForm() {
           <label className="flex flex-col gap-1 text-sm font-medium text-slate-800">
             Tên đăng nhập
             <input
+              name="username"
+              aria-label="Tên đăng nhập"
               value={username}
               onChange={(e) => setUsername(e.target.value)}
               required
@@ -109,6 +111,8 @@ export function LoginForm() {
           <label className="flex flex-col gap-1 text-sm font-medium text-slate-800">
             Mật khẩu
             <input
+              name="password"
+              aria-label="Mật khẩu"
               type="password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}

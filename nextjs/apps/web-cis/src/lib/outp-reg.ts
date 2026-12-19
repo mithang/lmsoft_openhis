@@ -1,4 +1,5 @@
 import type { OutpReg } from './manage-api';
+import { parseDecimalNumber } from './text-normalize';
 
 /**
  * Logic thuần tra cứu đăng ký khám — dot-126 #139.
@@ -46,13 +47,9 @@ export function outpRegTotalFee(row: Pick<OutpReg, 'ghf' | 'zlf' | 'ckf' | 'gbf'
   // lại thật; thành phần không hữu hạn coi như thiếu như formatFee.
   // dot-1662: phí chuỗi số thập phân (vendor đổi kiểu) từng bị tính
   // 0 làm tổng thiếu; hex/khoa học/trắng vẫn là thiếu.
-  const part = (v: unknown): number => {
-    if (typeof v === 'number') return Number.isFinite(v) ? v : 0;
-    if (typeof v === 'string' && /^-?\d+(\.\d+)?$/.test(v.trim())) {
-      return Number(v.trim());
-    }
-    return 0;
-  };
+  // dot-1767: phí '+5'/'.5'/'5.' đọc được như optNum dot-1756;
+  // hex/khoa học/boolean vẫn là thiếu.
+  const part = (v: unknown): number => parseDecimalNumber(v) ?? 0;
   return part(row.ghf) + part(row.zlf) + part(row.ckf) + part(row.gbf);
 }
 
@@ -61,12 +58,7 @@ export function formatFee(v: number | string | null | undefined): string {
   // dot-1607: NaN/Infinity hiện '—' như thiếu, không hiện thô.
   // dot-1662: phí chuỗi số thập phân hiện đúng số thay '—'; số âm
   // rất nhỏ làm tròn thành '-0' từng hiện tiền âm bằng không.
-  const n =
-    typeof v === 'number'
-      ? v
-      : typeof v === 'string' && /^-?\d+(\.\d+)?$/.test(v.trim())
-        ? Number(v.trim())
-        : NaN;
+  const n = parseDecimalNumber(v) ?? NaN;
   if (!Number.isFinite(n)) return '—';
   const rounded = Math.round(n * 100) / 100;
   return (rounded === 0 ? 0 : rounded).toLocaleString('vi-VN', {

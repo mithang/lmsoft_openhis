@@ -92,8 +92,8 @@ function RealMenuTree({ nodes }: { nodes: unknown[] }) {
   const { groups, orphans } = groupMenuByWorkspace(parsed);
   return (
     <div className="mt-2">
-      {groups.map((g) => (
-        <div key={g.workspace} data-testid="real-menu-group" className="mt-3 min-w-0">
+      {groups.map((g, gi) => (
+        <div key={`${g.workspace}-${gi}`} data-testid="real-menu-group" className="mt-3 min-w-0">
           <h3 className="break-words px-2 text-xs font-bold uppercase tracking-wide text-slate-500">
             {g.workspace} ({g.roots.reduce((n, r) => n + 1 + r.children.length, 0)})
           </h3>

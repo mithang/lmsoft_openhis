@@ -57,7 +57,23 @@ const optBool = z
   .unknown()
   .optional()
   .transform((v) => normalizeOptBool(v));
-const looseStr = z.union([z.string(), z.number(), z.boolean()]).nullable().optional();
+// dot-1767: zt/px/kflb... object/mảng từng ném vỡ cả danh sách vì
+// 1 dòng (union chỉ string/number/boolean, sót sau optStr dot-1756);
+// giữ nguyên vô hướng string/số hữu hạn/boolean/null như cũ (test cũ
+// khóa zt số giữ số), sai kiểu thành null như thiếu.
+const looseStr = z
+  .unknown()
+  .optional()
+  .transform(
+    (v): string | number | boolean | null | undefined =>
+      v === undefined ||
+      v === null ||
+      typeof v === 'string' ||
+      typeof v === 'boolean' ||
+      (typeof v === 'number' && Number.isFinite(v))
+        ? (v as string | number | boolean | null | undefined)
+        : null,
+  );
 
 /**
  * Schema LỎNG theo đúng 14 field thật — nhưng CHỈ 12 field trả client.
@@ -225,12 +241,9 @@ export interface SysUserPageResult {
 }
 
 const SysUserPageDataSchema = z.object({
-  total: z
-    .union([z.number(), z.string()])
-    .transform((v) => {
-      const n = typeof v === 'number' ? v : Number(v.trim());
-      return Number.isFinite(n) ? n : 0;
-    }),
+  // dot-1767: như baseapi — hex/khoa học không phải total, boolean/
+  // object không vỡ parse, '+12'/'1 000' đọc được qua safeCount.
+  total: z.unknown().transform((v) => safeCount(v)),
   rows: z.array(z.unknown()).nullable().optional(),
 });
 

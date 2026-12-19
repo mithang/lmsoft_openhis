@@ -319,10 +319,10 @@ export async function getSysUserPage(page: number, rows: number, keyword?: strin
   });
   const page = await baseApi().post('/api/sysuser/GetSysUserPage', svcEnvelope(req, operator), z.object({
       // dot-1652: total chuỗi số như users.ts.
-      total: z.union([z.number(), z.string()]).transform((v) => {
-        const n = typeof v === 'number' ? v : Number(v.trim());
-        return Number.isFinite(n) ? n : 0;
-      }),
+      // dot-1767: Number(trim) từng nhận hex/khoa học ('0x10'=16,
+      // '1e2'=100) và boolean/object vỡ parse; safeCount dot-1756
+      // đọc '+12'/'1 000', lạ thành 0 rồi kẹp theo số dòng dưới.
+      total: z.unknown().transform((v) => safeCount(v)),
       rows: z.array(SysUserVOSchema).nullable().optional(),
     }) as z.ZodType<{ total: number; rows?: z.infer<typeof SysUserVOSchema>[] | null }>, await svcAuth(operator));
   // dot-1619: total vendor âm/thập phân/nhỏ hơn số dòng hiện thô ở trang chủ.

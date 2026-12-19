@@ -84,11 +84,14 @@ export type PickInvokeArgsResult =
   | { ok: false; error: string };
 
 function invokePageArg(value: unknown, fallback: number, max: number): number {
+  // dot-1767: rows/page '+20'/'20.'/'20.0' từng lùi mặc định dù là
+  // nguyên thật như BFF dot-1756; phân số/hex/khoa học vẫn fallback.
+  const text = typeof value === 'string' ? value.trim() : '';
   const n =
     typeof value === 'number'
       ? value
-      : typeof value === 'string' && /^\d+$/.test(value.trim())
-        ? Number(value.trim())
+      : /^\+?\d+(?:\.0*)?$/.test(text)
+        ? Number(text)
         : NaN;
   return Number.isFinite(n)
     ? Math.min(Math.max(1, Math.trunc(n)), max)
