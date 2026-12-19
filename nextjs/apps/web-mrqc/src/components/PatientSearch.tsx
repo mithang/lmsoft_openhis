@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { formatCellValue, friendlyErrorMessage } from '@his-next/i18n';
 import Link from 'next/link';
 import { AppButton, AppTable } from '@his-next/ui-web';
@@ -17,7 +17,9 @@ function fmt(v: unknown): string {
  * bản / chẩn đoán / y lệnh / cận lâm sàng / chấm điểm / gửi tin với cùng zyh.
  * dot-1576: empty chỉ kết luận cho đúng bộ lọc đã tải thành công; chưa tải/
  * lỗi tải/điều kiện đã đổi hiện riêng kèm thử lại, bỏ khẳng định tĩnh tổ
- * chức mẫu có 1 bệnh nhân nội trú.
+ * chức mẫu có 1 bệnh nhân nội trú. dot-1616: race guard (phản hồi về muộn
+ * không ghi đè lần tìm mới), đếm gắn điều kiện đã tìm, hồ sơ đang chọn
+ * ghi rõ thuộc lần tìm trước khi bộ lọc đã đổi.
  */
 export function PatientSearch() {
   const [loading, setLoading] = useState(false);
@@ -27,26 +29,30 @@ export function PatientSearch() {
   const [filters, setFilters] = useState({ brbz: '1', ksrq: '2024-10-01', jsrq: '2024-12-31', srz: '' });
   const [loadedFilters, setLoadedFilters] = useState<typeof filters | null>(null);
   const [requestedFilters, setRequestedFilters] = useState<typeof filters | null>(null);
+  const seqRef = useRef(0);
 
   const load = useCallback(async (f: typeof filters) => {
+    const seq = ++seqRef.current;
     setLoading(true);
     setError(null);
     setRequestedFilters(f);
     try {
       const qs = new URLSearchParams(Object.fromEntries(Object.entries(f).filter(([, v]) => v !== '')));
       const res = await fetch(`/api/qc/patients?${qs.toString()}`);
-      const json = (await res.json()) as { ok: boolean; data?: Row[]; error?: string };
-      if (!res.ok || !json.ok) throw new Error(json.error ?? 'Không tải được danh sách hồ sơ');
+      const json = (await res.json().catch(() => null)) as { ok?: boolean; data?: Row[]; error?: string } | null;
+      if (seq !== seqRef.current) return;
+      if (!res.ok || !json?.ok) throw new Error(json?.error ?? 'Không tải được danh sách hồ sơ');
       setRows(json.data ?? []);
       setLoadedFilters(f);
       setSelected((json.data ?? [])[0] ?? null);
     } catch (e) {
+      if (seq !== seqRef.current) return;
       setError(friendlyErrorMessage(e, 'Không kết nối được máy chủ, vui lòng thử lại'));
       setLoadedFilters(null);
       setRows([]);
       setSelected(null);
     } finally {
-      setLoading(false);
+      if (seq === seqRef.current) setLoading(false);
     }
   }, []);
 
@@ -129,6 +135,13 @@ export function PatientSearch() {
         </div>
       ) : null}
 
+      {loadedFilters !== null && !error ? (
+        <p className="mt-4 text-sm text-slate-600" role="status">
+          Số hồ sơ trong dữ liệu trả về cho điều kiện đã tìm: {rows.length}
+          {filtersChanged ? ' (bộ lọc trên biểu mẫu đã thay đổi nhưng chưa được tìm)' : ''}
+          {loading ? ' — đang tải lại, danh sách bên dưới là của lần tìm trước' : ''}
+        </p>
+      ) : null}
       <div className="mt-4" data-testid="patient-search-result">
         <AppTable
           caption="Danh sách hồ sơ chờ kiểm soát chất lượng"
@@ -185,6 +198,11 @@ export function PatientSearch() {
           <h2 className="text-base font-semibold text-slate-900">
             Hồ sơ {fmt(selected.Xm)} — số nhập viện {zyh}
           </h2>
+          {filtersChanged ? (
+            <p className="mt-1 text-sm text-amber-800" role="status">
+              Hồ sơ đang chọn thuộc lần tìm trước; bộ lọc đã thay đổi nhưng chưa được tìm lại.
+            </p>
+          ) : null}
           <p className="mt-1 text-sm text-slate-600">
             Khoa {fmt(selected.DeptName)} · Giường {fmt(selected.BedName ?? selected.BedCode)} · Bác sĩ{' '}
             {fmt(selected.ZYYS ?? selected.RyysGh)} · Trạng thái bệnh án {fmt(selected.Bazt)}

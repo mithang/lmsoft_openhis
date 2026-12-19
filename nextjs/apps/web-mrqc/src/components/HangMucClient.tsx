@@ -1,7 +1,7 @@
 'use client';
 import { friendlyErrorMessage } from '@his-next/i18n';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppButton, AppTable } from '@his-next/ui-web';
 
 type Row = Record<string, unknown>;
@@ -20,7 +20,11 @@ interface TypeOption {
  * bệnh án (cây loại thật), danh sách hạng mục GetZkxmList, thêm/sửa
  * SubmitForm, xóa ZkDetailDel — ghi thật qua MRQC.API. dot-1550: empty chỉ
  * kết luận cho loại mẫu đã tải thành công; chưa tải/lỗi tải hiện riêng,
- * không khẳng định tĩnh dữ liệu mẫu chưa có hạng mục.
+ * không khẳng định tĩnh dữ liệu mẫu chưa có hạng mục. dot-1616: lỗi tải
+ * danh sách loại mẫu không bị nuốt (kèm thử lại), race guard, HTTP lỗi/
+ * body rỗng là lỗi ở mọi thao tác, thử lại đúng lần yêu cầu lỗi, lưu/xóa
+ * tải lại theo loại mẫu đã tải (không theo ô vừa đổi chưa tải lại), xóa
+ * có xác nhận nêu tên hạng mục và chặn bấm đúp.
  */
 export function HangMucClient() {
   const [types, setTypes] = useState<TypeOption[]>([]);
@@ -31,47 +35,65 @@ export function HangMucClient() {
   const [error, setError] = useState<string | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [loadedFor, setLoadedFor] = useState<string | null>(null);
+  const [requestedFor, setRequestedFor] = useState<string | null>(null);
+  const [typesError, setTypesError] = useState<string | null>(null);
+  const [removingId, setRemovingId] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
+  const seqRef = useRef(0);
+  const typesSeqRef = useRef(0);
   const [form, setForm] = useState({ Id: '', Name: '', Bllmbmc: '', zklx: '', Score: '0', Remark: '', Px: '' });
 
-  useEffect(() => {
-    void (async () => {
-      try {
-        const res = await fetch('/api/qc/cay-loai-mau');
-        const json = (await res.json()) as {
-          ok: boolean;
-          data?: { types?: Row[]; templates?: Row[] };
-        };
-        const opts: TypeOption[] = [];
-        for (const t of json.data?.types ?? []) {
-          if (t.Id) opts.push({ value: String(t.Id), label: `${fmt(t.Bllxmc)} (${fmt(t.Bllx ?? t.Id)})` });
-        }
-        for (const t of json.data?.templates ?? []) {
-          const id = t.Id ?? t.MbId;
-          if (id) opts.push({ value: String(id), label: `Mẫu: ${fmt(t.Blmc ?? t.Mbmc ?? id)}` });
-        }
-        setTypes(opts);
-      } catch {
-        setTypes([]);
+  const loadTypes = useCallback(async () => {
+    const seq = ++typesSeqRef.current;
+    setTypesError(null);
+    try {
+      const res = await fetch('/api/qc/cay-loai-mau');
+      const json = (await res.json().catch(() => null)) as {
+        ok?: boolean;
+        data?: { types?: Row[]; templates?: Row[] };
+        error?: string;
+      } | null;
+      if (seq !== typesSeqRef.current) return;
+      if (!res.ok || !json?.ok) throw new Error(json?.error ?? 'Không tải được danh sách loại mẫu bệnh án');
+      const opts: TypeOption[] = [];
+      for (const t of json.data?.types ?? []) {
+        if (t.Id) opts.push({ value: String(t.Id), label: `${fmt(t.Bllxmc)} (${fmt(t.Bllx ?? t.Id)})` });
       }
-    })();
+      for (const t of json.data?.templates ?? []) {
+        const id = t.Id ?? t.MbId;
+        if (id) opts.push({ value: String(id), label: `Mẫu: ${fmt(t.Blmc ?? t.Mbmc ?? id)}` });
+      }
+      setTypes(opts);
+    } catch (e) {
+      if (seq !== typesSeqRef.current) return;
+      setTypesError(friendlyErrorMessage(e, 'Không tải được danh sách loại mẫu bệnh án'));
+      setTypes([]);
+    }
   }, []);
 
+  useEffect(() => {
+    void loadTypes();
+  }, [loadTypes]);
+
   const load = useCallback(async (id: string) => {
+    const seq = ++seqRef.current;
     setLoading(true);
     setLoadError(null);
+    setRequestedFor(id);
     try {
       const res = await fetch(`/api/qc/hang-muc?blmbId=${encodeURIComponent(id)}`);
-      const json = (await res.json()) as { ok: boolean; data?: Row[]; error?: string };
-      if (!json.ok) throw new Error(json.error ?? 'Không tải được hạng mục QC');
+      const json = (await res.json().catch(() => null)) as { ok?: boolean; data?: Row[]; error?: string } | null;
+      if (seq !== seqRef.current) return;
+      if (!res.ok || !json?.ok) throw new Error(json?.error ?? 'Không tải được hạng mục QC');
       setRows(json.data ?? []);
       setLoadedFor(id);
     } catch (e) {
+      if (seq !== seqRef.current) return;
       setLoadError(friendlyErrorMessage(e, 'Không kết nối được máy chủ'));
       setLoadedFor(null);
       setRows([]);
     } finally {
-      setLoading(false);
+      if (seq === seqRef.current) setLoading(false);
     }
   }, []);
 
@@ -90,10 +112,13 @@ export function HangMucClient() {
     setSaving(true);
     setError(null);
     setMessage(null);
+    // dot-1616: hạng mục đang sửa thuộc loại mẫu đã tải; chưa tải lần nào
+    // thì theo ô đang chọn (luồng thêm mới gốc).
+    const saveBlmbId = loadedFor ?? blmbId;
     try {
       const item = {
         Id: form.Id ? Number(form.Id) : null,
-        BlmbId: blmbId,
+        BlmbId: saveBlmbId,
         Bllmbmc: form.Bllmbmc,
         zklx: form.zklx,
         Name: form.Name,
@@ -107,11 +132,11 @@ export function HangMucClient() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ item }),
       });
-      const json = (await res.json()) as { ok: boolean; message?: string; error?: string };
-      if (!json.ok) throw new Error(json.error ?? 'Lưu hạng mục thất bại');
-      setMessage(json.message ?? 'Đã lưu hạng mục');
+      const json = (await res.json().catch(() => null)) as { ok?: boolean; message?: string; error?: string } | null;
+      if (!res.ok || !json?.ok) throw new Error(json?.error ?? 'Lưu hạng mục thất bại');
+      setMessage(`${json.message ?? 'Đã lưu hạng mục'} (loại mẫu ${saveBlmbId})`);
       setForm({ Id: '', Name: '', Bllmbmc: '', zklx: '', Score: '0', Remark: '', Px: '' });
-      await load(blmbId);
+      await load(saveBlmbId);
     } catch (err) {
       setError(friendlyErrorMessage(err, 'Lưu hạng mục thất bại'));
     } finally {
@@ -119,17 +144,23 @@ export function HangMucClient() {
     }
   }
 
-  async function remove(id: unknown) {
+  async function remove(row: Row) {
+    const id = row.Id;
+    if (removingId !== null) return;
+    if (!window.confirm(`Xóa hạng mục “${fmt(row.Name)}” (mã ${fmt(row.Code)})? Thao tác ghi vào dữ liệu thật.`)) return;
+    setRemovingId(String(id));
     setError(null);
     setMessage(null);
     try {
       const res = await fetch(`/api/qc/hang-muc?id=${encodeURIComponent(String(id))}`, { method: 'DELETE' });
-      const json = (await res.json()) as { ok: boolean; message?: string; error?: string };
-      if (!json.ok) throw new Error(json.error ?? 'Xóa hạng mục thất bại');
-      setMessage(json.message ?? 'Đã xóa hạng mục');
-      await load(blmbId);
+      const json = (await res.json().catch(() => null)) as { ok?: boolean; message?: string; error?: string } | null;
+      if (!res.ok || !json?.ok) throw new Error(json?.error ?? 'Xóa hạng mục thất bại');
+      setMessage(`${json.message ?? 'Đã xóa hạng mục'} (hạng mục ${fmt(row.Name)})`);
+      await load(loadedFor ?? blmbId);
     } catch (err) {
       setError(friendlyErrorMessage(err, 'Xóa hạng mục thất bại'));
+    } finally {
+      setRemovingId(null);
     }
   }
 
@@ -168,11 +199,24 @@ export function HangMucClient() {
         </div>
       </form>
 
+      {typesError ? (
+        <div className="mt-4 flex flex-wrap items-center gap-2 rounded-md bg-red-50 px-3 py-2 text-sm text-red-800" role="alert">
+          <span>{typesError} Danh sách loại mẫu trống ở đây không có nghĩa là chưa có loại mẫu nào — vẫn nhập mã trực tiếp được.</span>
+          <button type="button" className="min-h-[44px] rounded-md border border-red-300 px-3 font-semibold"
+            onClick={() => void loadTypes()}>Thử lại</button>
+        </div>
+      ) : null}
+      {loadedFor !== null && loadedFor !== blmbId ? (
+        <p className="mt-4 text-sm text-amber-800" role="status">
+          Ô loại mẫu đã thay đổi nhưng chưa tải lại; danh sách bên dưới và thao tác lưu/xóa vẫn thuộc
+          loại mẫu {loadedFor} đã tải.
+        </p>
+      ) : null}
       {loadError ? (
         <div className="mt-4 flex flex-wrap items-center gap-2 rounded-md bg-red-50 px-3 py-2 text-sm text-red-800" role="alert">
           <span>{loadError} Danh sách trống ở đây không có nghĩa là loại mẫu chưa có hạng mục.</span>
           <button type="button" className="min-h-[44px] rounded-md border border-red-300 px-3 font-semibold" disabled={loading}
-            onClick={() => void load(blmbId)}>Thử lại</button>
+            onClick={() => void load(requestedFor ?? blmbId)}>Thử lại</button>
         </div>
       ) : null}
       {error ? (
@@ -220,10 +264,11 @@ export function HangMucClient() {
                   </button>
                   <button
                     type="button"
-                    className="min-h-[44px] rounded-md border border-red-300 px-3 text-sm text-red-800"
-                    onClick={() => void remove(r.Id)}
+                    disabled={removingId !== null}
+                    className="min-h-[44px] rounded-md border border-red-300 px-3 text-sm text-red-800 disabled:opacity-50"
+                    onClick={() => void remove(r)}
                   >
-                    Xóa
+                    {removingId === String(r.Id) ? 'Đang xóa…' : 'Xóa'}
                   </button>
                 </span>
               ),

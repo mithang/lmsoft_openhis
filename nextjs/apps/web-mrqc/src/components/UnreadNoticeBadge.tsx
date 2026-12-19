@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 /**
  * Badge số tin chưa đọc trên sidebar (dot-104 #101, pattern Epic In Basket:
@@ -11,7 +11,10 @@ import { useEffect, useState } from 'react';
  * không lệch nhau (không fetch riêng lẻ, không endpoint đếm riêng).
  *
  * Hiển thị trung thực: 0 tin vẫn hiện "(0)", không ẩn số 0. Đang tải hoặc
- * tải lỗi thì không render gì (không hiện số sai).
+ * tải lỗi thì không render gì (không hiện số sai). dot-1616: tải lại khi
+ * cửa sổ được focus / tab hiện lại (không tự quyết nhịp polling), phản
+ * hồi về muộn không ghi đè lần tải mới, số đếm phải là số nguyên >= 0,
+ * lần tải lại lỗi xóa số cũ thay vì giữ số có thể đã cũ.
  *
  * GẮN Ở ĐÂU: parent gắn component này vào `Shell.tsx` cạnh mục nav
  * "/thong-bao-chua-doc" lúc merge (coordinator KHÔNG chạm Shell.tsx, §10.6),
@@ -19,21 +22,37 @@ import { useEffect, useState } from 'react';
  */
 export function UnreadNoticeBadge() {
   const [count, setCount] = useState<number | null>(null);
-  useEffect(() => {
-    let alive = true;
-    fetch('/api/qc/thong-bao/chua-doc')
-      .then(async (r) => {
-        if (!r.ok) return;
-        const j = (await r.json()) as { ok?: boolean; count?: unknown };
-        if (alive && j?.ok && typeof j.count === 'number') setCount(j.count);
-      })
-      .catch(() => {
-        // Tải lỗi: không render số sai — badge biến mất thay vì hiện 0 giả.
-      });
-    return () => {
-      alive = false;
-    };
+  const seqRef = useRef(0);
+  const load = useCallback(async () => {
+    const seq = ++seqRef.current;
+    try {
+      const r = await fetch('/api/qc/thong-bao/chua-doc');
+      const j = (await r.json().catch(() => null)) as { ok?: boolean; count?: unknown } | null;
+      if (seq !== seqRef.current) return;
+      if (r.ok && j?.ok && typeof j.count === 'number' && Number.isInteger(j.count) && j.count >= 0) {
+        setCount(j.count);
+      } else {
+        // Tải lỗi/không hợp lệ: không giữ số cũ có thể đã sai.
+        setCount(null);
+      }
+    } catch {
+      if (seq === seqRef.current) setCount(null);
+    }
   }, []);
+  useEffect(() => {
+    void load();
+    const onFocus = () => void load();
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') void load();
+    };
+    window.addEventListener('focus', onFocus);
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      seqRef.current += 1;
+      window.removeEventListener('focus', onFocus);
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
+  }, [load]);
   if (count === null) return null;
   return (
     <span

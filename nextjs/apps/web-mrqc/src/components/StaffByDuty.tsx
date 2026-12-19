@@ -1,7 +1,7 @@
 'use client';
 import { friendlyErrorMessage } from '@his-next/i18n';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { AppButton, AppTable } from '@his-next/ui-web';
 
 type Row = Record<string, unknown>;
@@ -15,6 +15,7 @@ function fmt(v: unknown): string {
  * dot-143) — selector hỗ trợ chọn người nhận/phụ trách QC.
  * dot-1576: empty chỉ kết luận cho đúng mã chức vụ/từ khóa đã tải thành
  * công; chưa tìm/lỗi tải/điều kiện đã đổi hiện riêng kèm thử lại.
+ * dot-1616: race guard, đếm gắn điều kiện đã tìm.
  */
 export function StaffByDuty() {
   const [dutyCode, setDutyCode] = useState('');
@@ -24,24 +25,28 @@ export function StaffByDuty() {
   const [error, setError] = useState<string | null>(null);
   const [loadedFor, setLoadedFor] = useState<{ dutyCode: string; keyword: string } | null>(null);
   const [requestedFor, setRequestedFor] = useState<{ dutyCode: string; keyword: string } | null>(null);
+  const seqRef = useRef(0);
 
   async function load(requested: { dutyCode: string; keyword: string }) {
+    const seq = ++seqRef.current;
     setLoading(true);
     setError(null);
     setRequestedFor(requested);
     try {
       const qs = new URLSearchParams(requested);
       const res = await fetch(`/api/qc/nhan-vien?${qs.toString()}`);
-      const json = (await res.json()) as { ok: boolean; data?: Row[]; error?: string };
-      if (!res.ok || !json.ok) throw new Error(json.error ?? 'Không tải được danh sách nhân viên');
+      const json = (await res.json().catch(() => null)) as { ok?: boolean; data?: Row[]; error?: string } | null;
+      if (seq !== seqRef.current) return;
+      if (!res.ok || !json?.ok) throw new Error(json?.error ?? 'Không tải được danh sách nhân viên');
       setRows(json.data ?? []);
       setLoadedFor(requested);
     } catch (err) {
+      if (seq !== seqRef.current) return;
       setError(friendlyErrorMessage(err, 'Không kết nối được máy chủ'));
       setLoadedFor(null);
       setRows([]);
     } finally {
-      setLoading(false);
+      if (seq === seqRef.current) setLoading(false);
     }
   }
 
@@ -83,6 +88,13 @@ export function StaffByDuty() {
           <button type="button" className="min-h-[44px] rounded-md border border-red-300 px-3 font-semibold" disabled={loading}
             onClick={() => void load(requestedFor ?? { dutyCode, keyword })}>Thử lại</button>
         </div>
+      ) : null}
+      {loadedFor !== null && !error ? (
+        <p className="mt-4 text-sm text-slate-600" role="status">
+          Số nhân viên trong dữ liệu trả về cho điều kiện đã tìm: {rows.length}
+          {filtersChanged ? ' (điều kiện trên biểu mẫu đã thay đổi nhưng chưa được tìm)' : ''}
+          {loading ? ' — đang tải lại, danh sách bên dưới là của lần tìm trước' : ''}
+        </p>
       ) : null}
       <div className="mt-4">
         <AppTable

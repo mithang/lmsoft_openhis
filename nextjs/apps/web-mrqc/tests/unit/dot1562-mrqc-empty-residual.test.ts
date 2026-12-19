@@ -22,7 +22,7 @@ describe('dot-1562 MRQC empty/error residual', () => {
     expect(chamDiem).toContain(
       'const [loadedFor, setLoadedFor] = useState<{ bllx: string; zyh: string } | null>(null);',
     );
-    expect(chamDiem).toContain('const requested = { bllx, zyh };');
+    expect(chamDiem).toContain('const requested = target ?? { bllx, zyh };'); // dot-1616: tải lại/thử lại đúng điều kiện
     expect(chamDiem).toContain('setLoadedFor(requested);');
     expect(chamDiem).toContain('setLoadedFor(null);');
     expect(chamDiem).toContain("loadedFor.bllx === bllx && loadedFor.zyh === zyh && bllx !== ''");
@@ -34,30 +34,30 @@ describe('dot-1562 MRQC empty/error residual', () => {
     expect(chamDiem).toContain(
       'Bảng trống ở đây không có nghĩa là loại mẫu chưa có hạng mục chấm điểm.',
     );
-    expect(chamDiem).toContain('onClick={() => void load()}>Thử lại</button>');
+    expect(chamDiem).toContain('onClick={() => void load(requestedFor ?? undefined)}>Thử lại</button>'); // dot-1616
   });
 
   it('ChamDiem: lỗi tải loại mẫu không bị nuốt, thông báo lưu không bị tải lại xóa', () => {
     expect(chamDiem).not.toContain('} catch {\n        setTypes([]);');
-    expect(chamDiem).toContain("if (!res.ok || !json.ok) throw new Error(json.error ?? 'Không tải được danh sách loại mẫu bệnh án');");
+    expect(chamDiem).toContain("if (!res.ok || !json?.ok) throw new Error(json?.error ?? 'Không tải được danh sách loại mẫu bệnh án');"); // dot-1616: body rỗng là lỗi
     expect(chamDiem).toContain(
       'Danh sách loại mẫu trống ở đây không có nghĩa là chưa có loại mẫu nào',
     );
     expect(chamDiem).toContain('onClick={() => void loadTypes()}>Thử lại</button>');
     // load() không tự xóa message; chỉ submit thủ công mới xóa thông báo cũ,
     // nên save() setMessage rồi await load() vẫn giữ thông báo thành công.
-    const loadBody = chamDiem.slice(chamDiem.indexOf('async function load()'), chamDiem.indexOf('async function save()'));
+    const loadBody = chamDiem.slice(chamDiem.indexOf('async function load('), chamDiem.indexOf('async function save()')); // dot-1616: load(target?)
     expect(loadBody).not.toContain('setMessage(null);');
-    expect(chamDiem).toContain('setMessage(json.message ?? \'Đã lưu điểm chấm\');');
+    expect(chamDiem).toContain('setMessage(`${json.message ?? \'Đã lưu điểm chấm\'} (loại mẫu ${saveBllx}, số nhập viện ${saveZyh})`);'); // dot-1616
   });
 
   it('ChamDiem: giữ nguyên apiPath/payload tải + lưu', () => {
     expect(chamDiem).toContain("fetch('/api/qc/cay-loai-mau')");
     expect(chamDiem).toContain(
-      'fetch(`/api/qc/cham-diem?bllx=${encodeURIComponent(bllx)}&zyh=${encodeURIComponent(zyh)}`)',
+      'fetch(`/api/qc/cham-diem?bllx=${encodeURIComponent(requested.bllx)}&zyh=${encodeURIComponent(requested.zyh)}`)', // dot-1616
     );
     expect(chamDiem).toContain("fetch('/api/qc/cham-diem', {");
-    expect(chamDiem).toContain('body: JSON.stringify({ entity, bllx, blmc, zyh }),');
+    expect(chamDiem).toContain('body: JSON.stringify({ entity, bllx: saveBllx, blmc, zyh: saveZyh }),'); // dot-1616: đích ghi = loadedFor
   });
 
   it('DonXin: empty chỉ kết luận cho đúng trạng thái đã tải thành công, bỏ khoảng ngày mặc định', () => {
@@ -73,13 +73,13 @@ describe('dot-1562 MRQC empty/error residual', () => {
     expect(donXin).toContain(
       'Danh sách trống ở đây không có nghĩa là không có đơn xin nào.',
     );
-    expect(donXin).toContain('onClick={() => void load(status)}>Thử lại</button>');
+    expect(donXin).toContain('onClick={() => void load(requestedStatus)}>Thử lại</button>'); // dot-1616: thử lại đúng lần yêu cầu lỗi
   });
 
   it('DonXin: giữ nguyên apiPath/payload phê duyệt', () => {
     expect(donXin).toContain('fetch(`/api/qc/don-xin?applyStutas=${encodeURIComponent(st)}`)');
     expect(donXin).toContain("fetch('/api/qc/don-xin/phe-duyet', {");
     expect(donXin).toContain('body: JSON.stringify({ shbhlist }),');
-    expect(donXin).toContain('if (!res.ok || !json.ok) throw new Error(json.error ?? \'Phê duyệt thất bại\');');
+    expect(donXin).toContain('if (!res.ok || !json?.ok) throw new Error(json?.error ?? \'Phê duyệt thất bại\');'); // dot-1616: body rỗng là lỗi
   });
 });

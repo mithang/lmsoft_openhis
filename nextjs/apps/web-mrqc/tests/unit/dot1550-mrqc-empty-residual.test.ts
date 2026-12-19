@@ -55,7 +55,7 @@ describe('dot-1550 MRQC empty/error residual', () => {
       'Loại mẫu đã chọn chưa có hạng mục trong dữ liệu trả về — thêm mới bằng biểu mẫu bên dưới.',
     );
     expect(hangMuc).toContain('Danh sách trống ở đây không có nghĩa là loại mẫu chưa có hạng mục.');
-    expect(hangMuc).toContain('onClick={() => void load(blmbId)}>Thử lại</button>');
+    expect(hangMuc).toContain('onClick={() => void load(requestedFor ?? blmbId)}>Thử lại</button>'); // dot-1616: thử lại đúng lần yêu cầu lỗi
   });
 
   it('HangMuc: giữ nguyên apiPath/payload thêm-sửa-xóa', () => {

@@ -1,7 +1,7 @@
 'use client';
 import { friendlyErrorMessage } from '@his-next/i18n';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 
 /**
  * Form tra cứu nhóm DRG (dot-86 #90) — client component.
@@ -12,7 +12,8 @@ import { useState } from 'react';
  * dot-1599: bỏ khẳng định tĩnh hồ sơ mẫu duy nhất (giữ số điền sẵn 01000,
  * việc bỏ mặc định chờ parent quyết), kết quả/lỗi gắn số hồ sơ đã gửi và
  * ghi rõ khi ô nhập đã đổi chưa tra lại, batch/messages/mã rỗng hiện rõ
- * thay vì bảng/danh sách trống.
+ * thay vì bảng/danh sách trống. dot-1616: race guard tra một hồ sơ + hàng
+ * loạt (Enter khi đang tải không ghi đè), body rỗng/không JSON là lỗi.
  */
 
 interface GroupResult {
@@ -97,6 +98,8 @@ export function DrgGroupForm() {
   const [submittedZyh, setSubmittedZyh] = useState('');
   const [batchPhase, setBatchPhase] = useState<Phase>('idle');
   const [batchError, setBatchError] = useState('');
+  const singleSeqRef = useRef(0);
+  const batchSeqRef = useRef(0);
 
   async function runSingle() {
     const target = zyh.trim();
@@ -107,46 +110,52 @@ export function DrgGroupForm() {
       setError('Chưa nhập số hồ sơ — nhập số hồ sơ rồi bấm “Nhóm DRG”.');
       return;
     }
+    const seq = ++singleSeqRef.current;
     setPhase('loading');
     setError('');
     setSingle(null);
     setSubmittedZyh(target);
     try {
       const res = await fetch(`/api/qc/nhom-drg?zyh=${encodeURIComponent(target)}`);
-      const json = (await res.json()) as SingleResponse;
+      const json = (await res.json().catch(() => null)) as SingleResponse | null;
+      if (seq !== singleSeqRef.current) return;
       if (res.status === 404) {
         setPhase('not-found');
-        setError(json.error ?? `Không tìm thấy hồ sơ ${target}`);
+        setError(json?.error ?? `Không tìm thấy hồ sơ ${target}`);
         return;
       }
-      if (!res.ok || !json.ok) {
+      if (!res.ok || !json?.ok) {
         setPhase('error');
-        setError(json.error ?? `Không nhóm được DRG (HTTP ${res.status})`);
+        setError(json?.error ?? `Không nhóm được DRG (HTTP ${res.status})`);
         return;
       }
       setSingle(json);
       setPhase('success');
     } catch (e) {
+      if (seq !== singleSeqRef.current) return;
       setPhase('error');
       setError(friendlyErrorMessage(e, 'Không nhóm được DRG'));
     }
   }
 
   async function runBatch() {
+    const seq = ++batchSeqRef.current;
     setBatchPhase('loading');
     setBatchError('');
     setBatch(null);
     try {
       const res = await fetch('/api/qc/nhom-drg?batch=1');
-      const json = (await res.json()) as BatchResponse;
-      if (!res.ok || !json.ok) {
+      const json = (await res.json().catch(() => null)) as BatchResponse | null;
+      if (seq !== batchSeqRef.current) return;
+      if (!res.ok || !json?.ok) {
         setBatchPhase('error');
-        setBatchError(json.error ?? `Không chạy được nhóm hàng loạt (HTTP ${res.status})`);
+        setBatchError(json?.error ?? `Không chạy được nhóm hàng loạt (HTTP ${res.status})`);
         return;
       }
       setBatch(json);
       setBatchPhase('success');
     } catch (e) {
+      if (seq !== batchSeqRef.current) return;
       setBatchPhase('error');
       setBatchError(friendlyErrorMessage(e, 'Không chạy được nhóm hàng loạt'));
     }

@@ -94,6 +94,19 @@ describe('dot-1608 MRQC residual chắc chắn', () => {
     expect(resolveAdoptTarget('')).toBe('/');
     expect(resolveAdoptTarget(null)).toBe('/');
     expect(resolveAdoptTarget(undefined)).toBe('/');
+    // dot-1616 (verify dot-1608 FAIL): WHATWG parser loại bỏ tab/LF/CR nên
+    // '/<TAB>/evil.example' từng qua guard rồi thành http://evil.example/.
+    // Mọi ký tự điều khiển U+0000–U+001F/U+007F ở mọi vị trí đều bị từ chối.
+    expect(resolveAdoptTarget('/\t/evil.example')).toBe('/');
+    expect(resolveAdoptTarget('/\n/evil.example')).toBe('/');
+    expect(resolveAdoptTarget('/\r/evil.example')).toBe('/');
+    expect(resolveAdoptTarget('/\r\n/evil.example')).toBe('/');
+    expect(resolveAdoptTarget('/ho-so\t')).toBe('/');
+    expect(resolveAdoptTarget('/\u0000/evil.example')).toBe('/');
+    expect(resolveAdoptTarget('/\u000b/evil.example')).toBe('/');
+    expect(resolveAdoptTarget('/\u001f/evil.example')).toBe('/');
+    expect(resolveAdoptTarget('/\u007f/evil.example')).toBe('/');
+    expect(resolveAdoptTarget('\t/evil.example')).toBe('/');
   });
 
   it('intro 9 trang bỏ khẳng định tĩnh tổ chức mẫu/ví dụ demo, giữ chỉ đọc', () => {

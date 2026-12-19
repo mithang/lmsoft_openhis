@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { formatCellValue, friendlyErrorMessage } from '@his-next/i18n';
 import { AppButton, AppTable } from '@his-next/ui-web';
 
@@ -21,7 +21,10 @@ const STATUS = [
  * lọc trạng thái, chọn đơn chưa phê duyệt, phê duyệt thật qua BFF.
  * dot-1562: empty chỉ kết luận cho đúng trạng thái đã tải thành công;
  * chưa tải/lỗi tải hiện riêng kèm thử lại, không nhắc khoảng ngày
- * (giao diện không có lọc ngày).
+ * (giao diện không có lọc ngày). dot-1616: race guard khi đổi tab nhanh,
+ * HTTP lỗi/body rỗng là lỗi tải, thử lại đúng trạng thái của lần yêu cầu
+ * lỗi, tải lại sau phê duyệt theo trạng thái đã tải (không theo tab vừa
+ * đổi), thông báo gắn số đơn đã duyệt và xóa khi đổi tab.
  */
 export function DonXinClient() {
   const [status, setStatus] = useState('');
@@ -32,24 +35,30 @@ export function DonXinClient() {
   const [error, setError] = useState<string | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [loadedStatus, setLoadedStatus] = useState<string | null>(null);
+  const [requestedStatus, setRequestedStatus] = useState('');
   const [message, setMessage] = useState<string | null>(null);
+  const seqRef = useRef(0);
 
   const load = useCallback(async (st: string) => {
+    const seq = ++seqRef.current;
     setLoading(true);
     setLoadError(null);
+    setRequestedStatus(st);
     try {
       const res = await fetch(`/api/qc/don-xin?applyStutas=${encodeURIComponent(st)}`);
-      const json = (await res.json()) as { ok: boolean; data?: Row[]; error?: string };
-      if (!json.ok) throw new Error(json.error ?? 'Không tải được danh sách đơn xin');
+      const json = (await res.json().catch(() => null)) as { ok?: boolean; data?: Row[]; error?: string } | null;
+      if (seq !== seqRef.current) return;
+      if (!res.ok || !json?.ok) throw new Error(json?.error ?? 'Không tải được danh sách đơn xin');
       setRows(json.data ?? []);
       setLoadedStatus(st);
       setChecked(new Set());
     } catch (e) {
+      if (seq !== seqRef.current) return;
       setLoadError(friendlyErrorMessage(e, 'Không kết nối được máy chủ'));
       setLoadedStatus(null);
       setRows([]);
     } finally {
-      setLoading(false);
+      if (seq === seqRef.current) setLoading(false);
     }
   }, []);
 
@@ -69,11 +78,11 @@ export function DonXinClient() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ shbhlist }),
       });
-      const json = (await res.json()) as { ok: boolean; message?: string; error?: string };
+      const json = (await res.json().catch(() => null)) as { ok?: boolean; message?: string; error?: string } | null;
       // dot-460: HTTP lỗi (vd 409) luôn là thất bại kể cả khi body mâu thuẫn.
-      if (!res.ok || !json.ok) throw new Error(json.error ?? 'Phê duyệt thất bại');
-      setMessage(json.message ?? 'Phê duyệt thành công');
-      await load(status);
+      if (!res.ok || !json?.ok) throw new Error(json?.error ?? 'Phê duyệt thất bại');
+      setMessage(`${json.message ?? 'Phê duyệt thành công'} (số đơn đã duyệt: ${shbhlist})`);
+      await load(loadedStatus ?? status);
     } catch (e) {
       setError(friendlyErrorMessage(e, 'Phê duyệt thất bại'));
     } finally {
@@ -90,6 +99,8 @@ export function DonXinClient() {
             type="button"
             onClick={() => {
               setStatus(s.value);
+              setMessage(null);
+              setError(null);
               void load(s.value);
             }}
             className={`min-h-[44px] rounded-full border px-4 text-sm font-medium ${
@@ -105,7 +116,7 @@ export function DonXinClient() {
         <div className="mt-4 flex flex-wrap items-center gap-2 rounded-md bg-red-50 px-3 py-2 text-sm text-red-800" role="alert">
           <span>{loadError} Danh sách trống ở đây không có nghĩa là không có đơn xin nào.</span>
           <button type="button" className="min-h-[44px] rounded-md border border-red-300 px-3 font-semibold" disabled={loading}
-            onClick={() => void load(status)}>Thử lại</button>
+            onClick={() => void load(requestedStatus)}>Thử lại</button>
         </div>
       ) : null}
       {error ? (

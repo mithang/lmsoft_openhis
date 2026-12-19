@@ -1,7 +1,7 @@
 'use client';
 import { friendlyErrorMessage } from '@his-next/i18n';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppButton, AppTable } from '@his-next/ui-web';
 
 type Row = Record<string, unknown>;
@@ -16,7 +16,11 @@ function fmt(v: unknown): string {
  * nhập số lỗi (qxs) từng hạng mục, lưu thật qua MRQC.API. dot-1562: empty
  * chỉ kết luận cho đúng loại mẫu + số nhập viện đã tải thành công; chưa
  * tải/lỗi tải (kể cả lỗi tải danh sách loại mẫu) hiện riêng kèm thử lại,
- * và tải lại sau khi lưu không xóa thông báo lưu thành công.
+ * và tải lại sau khi lưu không xóa thông báo lưu thành công. dot-1616:
+ * race guard tải bảng + danh sách loại mẫu, HTTP lỗi/body rỗng là lỗi,
+ * thử lại đúng điều kiện của lần yêu cầu lỗi, lưu theo loại mẫu + hồ sơ
+ * ĐÃ TẢI (loadedFor) chứ không theo ô nhập vừa sửa chưa tải lại — tránh
+ * ghi điểm của bảng này sang hồ sơ/loại mẫu khác.
  */
 export function ChamDiemClient({ initialZyh }: { initialZyh?: string }) {
   const [types, setTypes] = useState<{ value: string; label: string }[]>([]);
@@ -31,18 +35,23 @@ export function ChamDiemClient({ initialZyh }: { initialZyh?: string }) {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [typesError, setTypesError] = useState<string | null>(null);
   const [loadedFor, setLoadedFor] = useState<{ bllx: string; zyh: string } | null>(null);
+  const [requestedFor, setRequestedFor] = useState<{ bllx: string; zyh: string } | null>(null);
   const [message, setMessage] = useState<string | null>(null);
+  const seqRef = useRef(0);
+  const typesSeqRef = useRef(0);
 
   const loadTypes = useCallback(async () => {
+    const seq = ++typesSeqRef.current;
     setTypesError(null);
     try {
       const res = await fetch('/api/qc/cay-loai-mau');
-      const json = (await res.json()) as {
-        ok: boolean;
+      const json = (await res.json().catch(() => null)) as {
+        ok?: boolean;
         data?: { types?: Row[]; templates?: Row[] };
         error?: string;
-      };
-      if (!res.ok || !json.ok) throw new Error(json.error ?? 'Không tải được danh sách loại mẫu bệnh án');
+      } | null;
+      if (seq !== typesSeqRef.current) return;
+      if (!res.ok || !json?.ok) throw new Error(json?.error ?? 'Không tải được danh sách loại mẫu bệnh án');
       const opts: { value: string; label: string }[] = [];
       for (const t of json.data?.types ?? []) {
         if (t.Id) opts.push({ value: String(t.Id), label: `${fmt(t.Bllxmc)} (${fmt(t.Bllx ?? t.Id)})` });
@@ -53,6 +62,7 @@ export function ChamDiemClient({ initialZyh }: { initialZyh?: string }) {
       }
       setTypes(opts);
     } catch (e) {
+      if (seq !== typesSeqRef.current) return;
       setTypesError(friendlyErrorMessage(e, 'Không tải được danh sách loại mẫu bệnh án'));
       setTypes([]);
     }
@@ -62,25 +72,29 @@ export function ChamDiemClient({ initialZyh }: { initialZyh?: string }) {
     void loadTypes();
   }, [loadTypes]);
 
-  async function load() {
-    const requested = { bllx, zyh };
+  async function load(target?: { bllx: string; zyh: string }) {
+    const requested = target ?? { bllx, zyh };
+    const seq = ++seqRef.current;
     setLoading(true);
     setLoadError(null);
+    setRequestedFor(requested);
     try {
-      const res = await fetch(`/api/qc/cham-diem?bllx=${encodeURIComponent(bllx)}&zyh=${encodeURIComponent(zyh)}`);
-      const json = (await res.json()) as { ok: boolean; data?: Row[]; error?: string };
-      if (!json.ok) throw new Error(json.error ?? 'Không tải được bảng chấm điểm');
+      const res = await fetch(`/api/qc/cham-diem?bllx=${encodeURIComponent(requested.bllx)}&zyh=${encodeURIComponent(requested.zyh)}`);
+      const json = (await res.json().catch(() => null)) as { ok?: boolean; data?: Row[]; error?: string } | null;
+      if (seq !== seqRef.current) return;
+      if (!res.ok || !json?.ok) throw new Error(json?.error ?? 'Không tải được bảng chấm điểm');
       setRows(json.data ?? []);
       setLoadedFor(requested);
       const init: Record<string, string> = {};
       for (const r of json.data ?? []) init[String(r.Code)] = String(r.qxs ?? 0);
       setQxs(init);
     } catch (e) {
+      if (seq !== seqRef.current) return;
       setLoadError(friendlyErrorMessage(e, 'Không kết nối được máy chủ'));
       setLoadedFor(null);
       setRows([]);
     } finally {
-      setLoading(false);
+      if (seq === seqRef.current) setLoading(false);
     }
   }
 
@@ -88,6 +102,9 @@ export function ChamDiemClient({ initialZyh }: { initialZyh?: string }) {
     // dot-321: ô Số lỗi nằm ngoài form nên min/max gốc không chặn khi bấm nút; chặn trống/âm/vượt 20 tiếng Việt, không gọi API.
     const bad = rows.find((r) => { const v = (qxs[String(r.Code)] ?? '').trim(); return v === '' || !Number.isFinite(Number(v)) || Number(v) < 0 || Number(v) > 20; });
     if (bad) { setError(`Trường Số lỗi hạng mục ${fmt(bad.Code)} phải là số từ 0 đến 20`); setMessage(null); return; }
+    if (!loadedFor) { setError('Chưa tải bảng chấm điểm thành công — tải bảng rồi mới lưu được'); setMessage(null); return; }
+    // dot-1616: đích ghi là loại mẫu + hồ sơ của bảng đã tải, không phải ô nhập hiện tại.
+    const { bllx: saveBllx, zyh: saveZyh } = loadedFor;
     setSaving(true);
     setError(null);
     setMessage(null);
@@ -98,18 +115,18 @@ export function ChamDiemClient({ initialZyh }: { initialZyh?: string }) {
         Remark: String(r.Remark ?? ''),
         Score: typeof r.Score === 'number' ? r.Score : Number(r.Score ?? 0),
         qxs: Number(qxs[String(r.Code)] ?? 0),
-        BlmbId: bllx,
-        Zyh: zyh,
+        BlmbId: saveBllx,
+        Zyh: saveZyh,
       }));
       const res = await fetch('/api/qc/cham-diem', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ entity, bllx, blmc, zyh }),
+        body: JSON.stringify({ entity, bllx: saveBllx, blmc, zyh: saveZyh }),
       });
-      const json = (await res.json()) as { ok: boolean; message?: string; error?: string };
-      if (!json.ok) throw new Error(json.error ?? 'Lưu điểm chấm thất bại');
-      setMessage(json.message ?? 'Đã lưu điểm chấm');
-      await load();
+      const json = (await res.json().catch(() => null)) as { ok?: boolean; message?: string; error?: string } | null;
+      if (!res.ok || !json?.ok) throw new Error(json?.error ?? 'Lưu điểm chấm thất bại');
+      setMessage(`${json.message ?? 'Đã lưu điểm chấm'} (loại mẫu ${saveBllx}, số nhập viện ${saveZyh})`);
+      await load(loadedFor);
     } catch (e) {
       setError(friendlyErrorMessage(e, 'Lưu điểm chấm thất bại'));
     } finally {
@@ -175,7 +192,7 @@ export function ChamDiemClient({ initialZyh }: { initialZyh?: string }) {
         <div className="mt-4 flex flex-wrap items-center gap-2 rounded-md bg-red-50 px-3 py-2 text-sm text-red-800" role="alert">
           <span>{loadError} Bảng trống ở đây không có nghĩa là loại mẫu chưa có hạng mục chấm điểm.</span>
           <button type="button" className="min-h-[44px] rounded-md border border-red-300 px-3 font-semibold" disabled={loading}
-            onClick={() => void load()}>Thử lại</button>
+            onClick={() => void load(requestedFor ?? undefined)}>Thử lại</button>
         </div>
       ) : null}
       {error ? (
@@ -186,6 +203,12 @@ export function ChamDiemClient({ initialZyh }: { initialZyh?: string }) {
       {message ? (
         <p className="mt-4 rounded-md bg-teal-50 px-3 py-2 text-sm text-teal-900" role="status">
           {message}
+        </p>
+      ) : null}
+      {loadedFor && (loadedFor.bllx !== bllx || loadedFor.zyh !== zyh) ? (
+        <p className="mt-4 text-sm text-amber-800" role="status">
+          Ô loại mẫu/số nhập viện đã thay đổi nhưng chưa tải lại; bảng bên dưới và nút Lưu vẫn thuộc
+          loại mẫu {loadedFor.bllx}, số nhập viện {loadedFor.zyh} đã tải.
         </p>
       ) : null}
 
