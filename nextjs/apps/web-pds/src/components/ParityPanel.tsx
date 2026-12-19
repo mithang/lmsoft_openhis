@@ -18,6 +18,12 @@ export interface ParityColumn {
   align?: 'left' | 'right' | 'center';
   /** Map giá trị thô -> nhãn hiển thị (vd zt 1 -> Đang dùng). */
   labels?: Record<string, string>;
+  /**
+   * dot-1665: nhãn khi giá trị rỗng/không khớp labels (formatter gốc
+   * mzzybz SysMedicine: else 'Khác' kể cả null). Chỉ áp khi có labels;
+   * không khai giữ nguyên '—'/giá trị thô như cũ.
+   */
+  defaultLabel?: string;
 }
 
 export interface ParityField {
@@ -225,9 +231,12 @@ async function callParity<T>(endpoint: string, params: Record<string, unknown>):
 
 function displayValue(row: Row, col: ParityColumn): string {
   const v = row[col.key];
-  if (v === null || v === undefined || v === '') return '—';
+  if (v === null || v === undefined || v === '') {
+    return col.labels && col.defaultLabel !== undefined ? col.defaultLabel : '—';
+  }
   const s = String(v);
   if (col.labels && col.labels[s] !== undefined) return col.labels[s];
+  if (col.labels && col.defaultLabel !== undefined) return col.defaultLabel;
   return formatCellValue(v, col.key);
 }
 
