@@ -58,6 +58,7 @@ export function TinNhanClient({ initialJzh, initialXm }: { initialJzh?: string; 
     } catch {
       setSent([]);
       setDcl([]);
+      setError('Không tải được danh sách tin nhắn đã gửi. Vui lòng thử lại.');
     }
   }, []);
 
@@ -70,6 +71,7 @@ export function TinNhanClient({ initialJzh, initialXm }: { initialJzh?: string; 
         setDoctors(json.ok ? (json.data ?? []) : []);
       } catch {
         setDoctors([]);
+        setError('Không tải được danh sách bác sĩ điều trị. Vui lòng thử lại.');
       }
     })();
   }, [loadSent]);

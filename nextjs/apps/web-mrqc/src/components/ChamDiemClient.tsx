@@ -43,6 +43,7 @@ export function ChamDiemClient({ initialZyh }: { initialZyh?: string }) {
         setTypes(opts);
       } catch {
         setTypes([]);
+        setError('Không tải được danh sách loại mẫu bệnh án để chấm điểm. Vui lòng thử lại.');
       }
     })();
   }, []);

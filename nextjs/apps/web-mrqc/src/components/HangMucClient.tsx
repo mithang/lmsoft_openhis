@@ -49,6 +49,7 @@ export function HangMucClient() {
         setTypes(opts);
       } catch {
         setTypes([]);
+        setError('Không tải được danh sách loại mẫu bệnh án. Vui lòng thử lại.');
       }
     })();
   }, []);
