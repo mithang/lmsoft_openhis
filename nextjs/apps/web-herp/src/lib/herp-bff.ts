@@ -2,7 +2,7 @@ import { friendlyErrorMessage } from '@his-next/i18n';
 import { NextRequest, NextResponse } from 'next/server';
 import { HERP_READ_ACTIONS, HERP_WRITE_ACTIONS, sanitizeHerpPayload } from './herp-actions';
 import { callHerp, identityFromOperator, type HerpCallContext } from './herp-api';
-import { getSession, SESSION_COOKIE } from './session';
+import { getSession, refreshSessionCookieHeader, SESSION_COOKIE } from './session';
 
 /**
  * Khung BFF Herp dot-146: GET /api/herp?action=<đọc>&... , POST /api/herp
@@ -32,6 +32,24 @@ export function herpResultCount(data: unknown): number {
   return data == null ? 0 : 1;
 }
 
+/**
+ * dot-1282 (residual dot-533/dot-511 #7b): gắn Set-Cookie refresh Max-Age
+ * vào response SAU khi session đã qua guard. getSession trong
+ * herpContextFromSession đã slide expiry phía server ở mọi request có
+ * session sống (kể cả 403/502/400) — header này chỉ đồng bộ cookie browser
+ * theo đúng mốc slide đó, không kéo dài phiên hơn server, không mint/hồi
+ * sinh: refreshSessionCookieHeader trả null nếu session không còn sống
+ * (lạ/hết hạn/đã destroy) thì response giữ nguyên, không Set-Cookie.
+ * KHÔNG gắn ở middleware: edge không đọc được store in-memory, refresh mù
+ * theo sự hiện diện của cookie sẽ gia hạn cả cookie chết/giả và chặn
+ * sso-adopt (middleware chỉ adopt khi KHÔNG có cookie session).
+ */
+function withSessionRefresh(req: NextRequest, res: NextResponse): NextResponse {
+  const header = refreshSessionCookieHeader(req.cookies.get(SESSION_COOKIE)?.value);
+  if (header) res.headers.set('Set-Cookie', header);
+  return res;
+}
+
 async function dispatch(
   req: NextRequest,
   allowlist: Record<string, 'paged' | 'rows' | 'row' | 'ack' | 'any'>,
@@ -44,9 +62,12 @@ async function dispatch(
   }
   const kind = allowlist[action];
   if (!kind) {
-    return NextResponse.json(
-      { ok: false, error: `Thao tác không nằm trong allowlist: ${action || '(thiếu action)'}` },
-      { status: 403 },
+    return withSessionRefresh(
+      req,
+      NextResponse.json(
+        { ok: false, error: `Thao tác không nằm trong allowlist: ${action || '(thiếu action)'}` },
+        { status: 403 },
+      ),
     );
   }
   try {
@@ -70,11 +91,17 @@ async function dispatch(
       }
     }
     const data = await callHerp(action, payload, ctx, kind);
-    return NextResponse.json({ ok: true, data, count: herpResultCount(data) });
+    return withSessionRefresh(
+      req,
+      NextResponse.json({ ok: true, data, count: herpResultCount(data) }),
+    );
   } catch (e) {
-    return NextResponse.json(
-      { ok: false, error: friendlyErrorMessage(e, 'Không gọi được API gốc') },
-      { status: 502 },
+    return withSessionRefresh(
+      req,
+      NextResponse.json(
+        { ok: false, error: friendlyErrorMessage(e, 'Không gọi được API gốc') },
+        { status: 502 },
+      ),
     );
   }
 }
@@ -93,13 +120,13 @@ export async function herpBffPost(req: NextRequest): Promise<NextResponse> {
     if (!herpContextFromSession(req)) {
       return NextResponse.json({ ok: false, error: 'Phiên đăng nhập không hợp lệ' }, { status: 401 });
     }
-    return NextResponse.json({ ok: false, error: 'Tham số không hợp lệ (dữ liệu gửi lên không đúng định dạng)' }, { status: 400 });
+    return withSessionRefresh(req, NextResponse.json({ ok: false, error: 'Tham số không hợp lệ (dữ liệu gửi lên không đúng định dạng)' }, { status: 400 }));
   }
   if (!body || typeof body !== 'object' || Array.isArray(body)) {
     if (!herpContextFromSession(req)) {
       return NextResponse.json({ ok: false, error: 'Phiên đăng nhập không hợp lệ' }, { status: 401 });
     }
-    return NextResponse.json({ ok: false, error: 'Tham số không hợp lệ (dữ liệu gửi lên phải là đối tượng)' }, { status: 400 });
+    return withSessionRefresh(req, NextResponse.json({ ok: false, error: 'Tham số không hợp lệ (dữ liệu gửi lên phải là đối tượng)' }, { status: 400 }));
   }
   const { action, ...rest } = body as Record<string, unknown>;
   return dispatch(req, HERP_WRITE_ACTIONS, typeof action === 'string' ? action : '', rest);

@@ -59,8 +59,11 @@ export function sessionCookieHeader(id: string, expiresAt: number): string {
  * Chỉ cấp khi session còn sống (đồng thời slide expiresAt +30 phút như
  * getSession); id rỗng/lạ/hết hạn -> null, hết hạn thì xóa, không hồi sinh
  * và không mint session mới. Caller phải gắn header này vào response
- * (Set-Cookie) thì browser mới gia hạn Max-Age — wiring ở route/middleware
- * ngoài phạm vi vòng này, helper này là phần thuộc session lib.
+ * (Set-Cookie) thì browser mới gia hạn Max-Age — wiring dot-1282 ở
+ * herp-bff dispatch (response sau guard), GET /api/auth/session và nhánh
+ * đã-có-session của sso-adopt. KHÔNG refresh ở middleware (edge không đọc
+ * được store này; refresh mù gia hạn cả cookie chết/giả, chặn sso-adopt)
+ * và không ở RSC requireOperator (không Set-Cookie khi render được).
  */
 export function refreshSessionCookieHeader(id: string | undefined | null): string | null {
   if (!id) return null;
