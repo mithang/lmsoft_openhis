@@ -1,4 +1,5 @@
 import { formatCountVi, formatDecimalVi } from './money';
+import { dynamicColumnKeys } from './dynamic-columns';
 
 /**
  * Sao kê chi tiết viện phí — logic thuần (tính năng #9, nghiên cứu
@@ -24,15 +25,9 @@ export function orderNoOf(row: StatementRow): string | null {
   return typeof v === 'string' && v.trim() ? v.trim() : null;
 }
 
-/** Cột bảng = hợp các key Sett.API trả về (thứ tự xuất hiện), không đoán trước. */
+/** Cột bảng = hợp key Sett.API trả về, đã lọc denylist dot-1338. */
 export function columnsOf(rows: StatementRow[]): string[] {
-  const keys: string[] = [];
-  for (const r of rows) {
-    for (const k of Object.keys(r)) {
-      if (!keys.includes(k)) keys.push(k);
-    }
-  }
-  return keys;
+  return dynamicColumnKeys(rows);
 }
 
 /** Giá trị 1 ô: số nguyên -> đếm vi-VN, số thập phân -> 2 chữ số, bool -> Có/Không. */

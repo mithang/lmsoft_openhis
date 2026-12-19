@@ -8,6 +8,7 @@ import { ContactIdentityBlock } from './ContactIdentityBlock';
 import { CsvExportButton } from './CsvExportButton';
 import { contactIdentityFromRow } from '@/lib/contact-identity';
 import { buildCsvDocument, csvFileName, genericRowsToSection } from '@/lib/csv-export';
+import { dynamicColumnKeys } from '@/lib/dynamic-columns';
 import { PrintButton, PrintFooter, PrintHeader } from './PrintButton';
 import { hasPrintableData, printSectionClassName } from '@/lib/print';
 import { BLOCKED_INTEGRATIONS } from '@/lib/blocked';
@@ -86,12 +87,9 @@ export function PatientLookup({ initialCode = '' }: { initialCode?: string }) {
     return String(v);
   };
 
-  /** Cột bảng = hợp các key Sett.API trả về (thứ tự xuất hiện), không đoán trước. */
-  const columnsOf = (rs: Row[]) => {
-    const keys: string[] = [];
-    for (const r of rs) for (const k of Object.keys(r)) if (!keys.includes(k)) keys.push(k);
-    return keys.map((k) => ({ key: k, header: fieldLabel(k), render: (r: Row) => val(r[k]) }));
-  };
+  /** Cột bảng = hợp key Sett.API trả về, đã lọc denylist dot-1338. */
+  const columnsOf = (rs: Row[]) =>
+    dynamicColumnKeys(rs).map((k) => ({ key: k, header: fieldLabel(k), render: (r: Row) => val(r[k]) }));
 
   async function fetchJson(url: string): Promise<{ ok: boolean; data?: unknown; note?: string; error?: string }> {
     const res = await fetch(url);

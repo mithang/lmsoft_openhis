@@ -7,6 +7,7 @@ import { BlockedPanel } from './BlockedPanel';
 import { PrintButton, PrintFooter, PrintHeader } from './PrintButton';
 import { printSectionClassName } from '@/lib/print';
 import { formatCountVi, formatDecimalVi } from '@/lib/money';
+import { dynamicColumnKeys } from '@/lib/dynamic-columns';
 import { RecentLookups } from './RecentLookups';
 import {
   clearRecentLookups,
@@ -170,12 +171,9 @@ export function LisReportSearch({ initialMzh = '' }: { initialMzh?: string }) {
     return String(v);
   };
 
-  /** Cột bảng = hợp các key Sett.API trả về (thứ tự xuất hiện), không đoán trước. */
-  const columnsOf = (rs: Row[]) => {
-    const keys: string[] = [];
-    for (const r of rs) for (const k of Object.keys(r)) if (!keys.includes(k)) keys.push(k);
-    return keys.map((k) => ({ key: k, header: fieldLabel(k), render: (r: Row) => val(r[k]) }));
-  };
+  /** Cột bảng = hợp key Sett.API trả về, đã lọc denylist dot-1338. */
+  const columnsOf = (rs: Row[]) =>
+    dynamicColumnKeys(rs).map((k) => ({ key: k, header: fieldLabel(k), render: (r: Row) => val(r[k]) }));
 
   const sqdhOf = (r: Row): string | null => {
     const k = Object.keys(r).find((x) => x.toLowerCase() === 'sqdh');

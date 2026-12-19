@@ -27,6 +27,7 @@ import type { VisitTimelineEntry } from './visit-timeline';
 import { formatDischargeDate, type DischargeEntry } from './discharge-list';
 import { formatDateVi, outDateOf, type BookingRow } from './booking-esb';
 import { fieldLabel, formatCellValue } from '@his-next/i18n';
+import { dynamicColumnKeys } from './dynamic-columns';
 
 /** Tra cứu ô theo tên cột, không phân biệt hoa/thường — như các component Sett.API. */
 function cell(row: BookingRow, name: string): unknown {
@@ -363,11 +364,9 @@ export function dischargeEntriesToSection(entries: DischargeEntry[]): CsvSection
  * giữ dạng số, null -> ô trống.
  */
 export function genericRowsToSection(title: string, rows: Record<string, unknown>[]): CsvSection {
-  const keys: string[] = [];
-  for (const r of rows)
-    for (const k of Object.keys(r))
-      // dot-190: không bao giờ xuất cột cấm dù API lỡ trả về.
-      if (!keys.includes(k) && !/pwd|password|token|secret/i.test(k)) keys.push(k);
+  // dot-190 + dot-1338: không bao giờ xuất cột cấm/kỹ thuật/nhạy cảm
+  // (OrganizeId/CardNo/sfzh/zjh...) dù API lỡ trả về qua select *.
+  const keys = dynamicColumnKeys(rows);
   return {
     title,
     // dot-288: tiêu đề cột tiếng Việt qua từ điển trường (không lộ mã trường);

@@ -24,6 +24,7 @@
  */
 
 import { dedupeRows, normalizeLookupCode, type Row } from './patient-lookup';
+import { dynamicColumnKeys } from './dynamic-columns';
 
 /** Một đợt nằm viện sau khi gộp: khung hành chính từ InHosPatientQuery. */
 export interface InHosSummaryEntry {
@@ -122,9 +123,7 @@ export function summaryMissingLabels(entry: InHosSummaryEntry): string[] {
   return missing;
 }
 
-/** Cột bảng động = hợp các key Sett.API trả về (thứ tự xuất hiện), không đoán trước. */
+/** Cột bảng động = hợp key Sett.API trả về, đã lọc denylist dot-1338. */
 export function dynamicColumns(rows: Row[]): string[] {
-  const keys: string[] = [];
-  for (const r of rows) for (const k of Object.keys(r)) if (!keys.includes(k)) keys.push(k);
-  return keys;
+  return dynamicColumnKeys(rows);
 }
