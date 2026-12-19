@@ -114,14 +114,40 @@ export const STRUCTURE_COLS = ['Table_Name', 'Table_EngLish_Name', 'Bllx', 'Id',
 /**
  * dot-1489 fallback thêm cấu trúc khi cây rỗng, đúng BlmlAdd.cshtml gốc:
  * hiện Table_EngLish_Name/Table_Name/Regex (bắt buộc) + Px, ẩn Id/Bllx (Bllx do
- * floating selector của Table_Name gán). Next chưa có selector đó nên
- * Bllx hiện thành trường nhập để payload hợp lệ vẫn gửi được Bllx như
- * gốc; Id ẩn không hiện (thêm mới keyValue='' như gốc). Trường rỗng bị
- * applyEntityEdits bỏ khỏi payload nên submit trống Px/Bllx tương đương
- * gốc gửi '' (backend mặc định). Không còn trường Blys lạc
- * ysmc/ysbm/parentId/remark/zt của fallback cũ.
+ * floating selector của Table_Name gán). dot-1498 đã wire selector đó
+ * (BindBlTableFloatingSelector gốc) nhưng Bllx vẫn hiện thành trường nhập
+ * để thấy/sửa giá trị selector gán và payload hợp lệ vẫn gửi được Bllx
+ * như gốc kể cả khi không chọn; Id ẩn không hiện (thêm mới keyValue=''
+ * như gốc). Trường rỗng bị applyEntityEdits bỏ khỏi payload nên submit
+ * trống Px/Bllx tương đương gốc gửi '' (backend mặc định). Không còn
+ * trường Blys lạc ysmc/ysbm/parentId/remark/zt của fallback cũ.
  */
 export const STRUCTURE_ADD_FIELDS = ['Table_EngLish_Name', 'Table_Name', 'Regex', 'Px', 'Bllx'];
+
+/**
+ * dot-1498 floating selector Table_Name đúng BlmlAdd.cshtml +
+ * BindBlTableFloatingSelector (page.common.js) gốc: click/gõ vào
+ * Table_Name mới tải (clickautotrigger + keyup, KHÔNG tự tải lúc mount)
+ * GET /MedicalRecordManage/Bljgh/GetBlTable?keyword=<giá trị Table_Name>
+ * — Next qua BFF allowlist sẵn có action=bl-table -> EMR.API GetBlTable
+ * (bl_bllx zt='1', đúng org, IsRoot='0', bllxmc chứa keyword). Cột gốc:
+ * bllx ẩn, bllxmc 'Tên bệnh án', relTB 'Tên bảng'. Chọn dòng gán đúng
+ * itemdbclickhandler gốc: Table_Name=bllxmc, Bllx=bllx,
+ * Table_EngLish_Name=relTB — chuỗi nguyên văn ('001' giữ nguyên, relTB
+ * null/rỗng thành '' để required chặn như gốc, không bịa tên bảng).
+ */
+export function blTableSelectorUrl(keyword: string): string {
+  return `/api/emr/structure?${new URLSearchParams({ action: 'bl-table', keyword })}`;
+}
+
+export function blTableSelectorEdits(row: EmrUiRow): Record<string, string> {
+  return {
+    Table_Name: fieldText(row, ['bllxmc']),
+    Bllx: fieldText(row, ['bllx']),
+    Table_EngLish_Name: fieldText(row, ['relTB']),
+  };
+}
+
 /** bl_bllxEntity (Rules-tree): bỏ text/name thừa không tồn tại. */
 export const RULES_TREE_COLS = ['bllxmc', 'Id', 'bllx', 'ParentId', 'IsRoot'];
 /** Blctgl: gốc wrapper {text,id,parentId}, con BlctglEntity {mc,qx,ctnr,zt}. */

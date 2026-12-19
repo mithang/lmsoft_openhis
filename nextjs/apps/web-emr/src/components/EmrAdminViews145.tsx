@@ -7,8 +7,8 @@ import { DEFAULT_ZYH } from '@/lib/emr-record';
 import {
   BLCTGL_COLS, BLCTGL_FIELD_KINDS, DIAG_COLS, OUTPATIENT_COLS, OUTPATIENT_TREE_COLS, RULES_FIELD_KINDS,
   RULES_TREE_COLS, STRUCTURE_ADD_FIELDS, STRUCTURE_COLS, STRUCTURE_DETAIL_FIELD_KINDS, STRUCTURE_ELEMENT_FIELD_KINDS,
-  TEMPLATE_DUTY_FIELD_KINDS, blctglSubmitFields, emrFieldLabel, fieldText, isDeniedAutoColumn,
-  rowKeyValue, ruleFormFromItem,
+  TEMPLATE_DUTY_FIELD_KINDS, blTableSelectorEdits, blTableSelectorUrl, blctglSubmitFields,
+  emrFieldLabel, fieldText, isDeniedAutoColumn, rowKeyValue, ruleFormFromItem,
 } from '@/lib/emr-ui-helpers';
 import {
   ConfirmDelete, DataTable, DetailList, EntityForm, Field, LimitNote, Notice, State,
@@ -151,6 +151,27 @@ export function StructureAddView() {
         fields={sampleFieldsOf(rows) ?? STRUCTURE_ADD_FIELDS}
         fieldKinds={STRUCTURE_ELEMENT_FIELD_KINDS}
         requiredFields={['Table_EngLish_Name','Table_Name','Regex']}
+        floatingSelector={{
+          // dot-1498 BindBlTableFloatingSelector gốc trên Table_Name:
+          // click/gõ mới tải GetBlTable qua BFF bl-table sẵn có (không
+          // tự tải lúc mount), cột bllxmc/relTB, chọn gán
+          // Table_Name/Bllx/Table_EngLish_Name nguyên văn. Caption gốc
+          // 'Chọn giá trị phần tử' là copy-paste từ ElementMx nên dùng
+          // đúng nội dung cột 'Tên bệnh án'.
+          field: 'Table_Name',
+          caption: 'Chọn tên bệnh án',
+          columns: [
+            { key: 'bllxmc', label: 'Tên bệnh án' },
+            { key: 'relTB', label: 'Tên bảng' },
+          ],
+          load: async (keyword) => {
+            const resp = await fetch(blTableSelectorUrl(keyword));
+            const j = (await resp.json()) as { ok: boolean; error?: string; data?: unknown };
+            if (!j.ok) throw new Error(j.error ?? 'không rõ');
+            return rowsOf(j);
+          },
+          apply: blTableSelectorEdits,
+        }}
         submitLabel="Thêm yếu tố"
         busy={busy}
         onCancel={() => setFormKey((k) => k + 1)}
