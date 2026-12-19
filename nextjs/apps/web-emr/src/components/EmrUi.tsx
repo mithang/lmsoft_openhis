@@ -275,7 +275,8 @@ export interface FloatingSelectorConfig {
   field: string;
   caption: string;
   columns: { key: string; label: string }[];
-  load: (keyword: string) => Promise<Row[]>;
+  /** edits hiện tại cho selector phụ thuộc trường khác (dot-1555 AreValuemc theo ysmxId). */
+  load: (keyword: string, edits: Record<string, string>) => Promise<Row[]>;
   apply: (row: Row) => Record<string, string>;
 }
 
@@ -284,7 +285,7 @@ export interface FloatingSelectorConfig {
  * sách trường `fields` khi thêm mới. Gửi entity đã gộp (giữ trường lồng).
  */
 export function EntityForm({
-  title, initial, fields, requiredFields, ensureFields, fieldOptions, fieldTypes, fieldKinds, fieldLabels, floatingSelector, submitLabel, busy, onSubmit, onCancel,
+  title, initial, fields, requiredFields, ensureFields, fieldOptions, fieldTypes, fieldKinds, fieldLabels, floatingSelector, floatingSelectors, submitLabel, busy, onSubmit, onCancel,
 }: {
   title: string;
   initial: Row;
@@ -308,6 +309,8 @@ export function EntityForm({
   fieldLabels?: Record<string, string>;
   /** Floating selector cho 1 trường (dot-1498, vd Table_Name của BlmlAdd). */
   floatingSelector?: FloatingSelectorConfig;
+  /** Floating selector bổ sung (dot-1555, vd AreValuemc cạnh Element_Name). */
+  floatingSelectors?: FloatingSelectorConfig[];
   submitLabel: string;
   busy: boolean;
   onSubmit: (entity: Row) => void;
@@ -324,32 +327,43 @@ export function EntityForm({
   );
   // dot-1498: panel selector chỉ mở/tải khi người dùng click/gõ vào
   // trường (clickautotrigger + keyup gốc), không tự tải lúc mount; seq
-  // chặn kết quả keyword cũ ghi đè keyword mới.
-  const [selectorOpen, setSelectorOpen] = useState(false);
-  const [selectorRows, setSelectorRows] = useState<Row[]>([]);
-  const [selectorLoading, setSelectorLoading] = useState(false);
-  const [selectorError, setSelectorError] = useState('');
-  const selectorSeqRef = useRef(0);
-  const loadSelector = async (keyword: string) => {
-    if (!floatingSelector) return;
-    const seq = ++selectorSeqRef.current;
-    setSelectorOpen(true);
-    setSelectorLoading(true);
-    setSelectorError('');
+  // chặn kết quả keyword cũ ghi đè keyword mới. dot-1555: state/seq
+  // theo từng trường để form chi tiết cấu trúc có 2 selector độc lập
+  // (Element_Name + AreValuemc phụ thuộc ysmxId trong edits).
+  const selectors = [
+    ...(floatingSelector ? [floatingSelector] : []),
+    ...(floatingSelectors ?? []),
+  ];
+  type SelectorState = { open: boolean; rows: Row[]; loading: boolean; error: string };
+  const [selectorStates, setSelectorStates] = useState<Record<string, SelectorState>>({});
+  const selectorSeqRef = useRef<Record<string, number>>({});
+  const patchSelectorState = (key: string, patch: Partial<SelectorState>) =>
+    setSelectorStates((s) => ({
+      ...s,
+      [key]: { open: false, rows: [], loading: false, error: '', ...s[key], ...patch },
+    }));
+  const loadSelector = async (
+    cfg: FloatingSelectorConfig, keyword: string, editsSnapshot: Record<string, string>,
+  ) => {
+    const key = cfg.field.toLowerCase();
+    const seq = (selectorSeqRef.current[key] ?? 0) + 1;
+    selectorSeqRef.current[key] = seq;
+    patchSelectorState(key, { open: true, loading: true, error: '' });
     try {
-      const rows = await floatingSelector.load(keyword);
-      if (seq === selectorSeqRef.current) setSelectorRows(rows);
+      const rows = await cfg.load(keyword, editsSnapshot);
+      if (seq === selectorSeqRef.current[key]) patchSelectorState(key, { rows });
     } catch (e) {
-      if (seq === selectorSeqRef.current) {
-        setSelectorRows([]);
-        setSelectorError(e instanceof Error ? e.message : 'Không tải được danh sách chọn');
+      if (seq === selectorSeqRef.current[key]) {
+        patchSelectorState(key, {
+          rows: [],
+          error: e instanceof Error ? e.message : 'Không tải được danh sách chọn',
+        });
       }
     } finally {
-      if (seq === selectorSeqRef.current) setSelectorLoading(false);
+      if (seq === selectorSeqRef.current[key]) patchSelectorState(key, { loading: false });
     }
   };
-  const applySelector = (row: Row) => {
-    if (!floatingSelector) return;
+  const applySelector = (floatingSelector: FloatingSelectorConfig, row: Row) => {
     const patch = floatingSelector.apply(row);
     // Gán đúng khóa đang hiện trong form (khác hoa/thường vẫn khớp);
     // khóa ẩn không hiện (vd Bllx khi fields mẫu thiếu) vẫn vào edits
@@ -359,7 +373,7 @@ export function EntityForm({
       for (const [k, v] of Object.entries(patch)) next[canon(k)] = v;
       return next;
     });
-    setSelectorOpen(false);
+    patchSelectorState(floatingSelector.field.toLowerCase(), { open: false });
   };
   return (
     <form
@@ -394,6 +408,17 @@ export function EntityForm({
       <h2 className="text-base font-semibold text-slate-900">{title}</h2>
       <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {keys.map((k) => {
+          const floatingSelector = selectors.find(
+            (s) => s.field.toLowerCase() === k.toLowerCase(),
+          );
+          const selectorState = floatingSelector
+            ? selectorStates[floatingSelector.field.toLowerCase()]
+            : undefined;
+          const closeSelector = () => {
+            if (floatingSelector) {
+              patchSelectorState(floatingSelector.field.toLowerCase(), { open: false });
+            }
+          };
           const field = (
             <Field
               label={formLabelOf(k)}
@@ -403,25 +428,25 @@ export function EntityForm({
               value={edits[k] ?? ''}
               onChange={(v) => {
                 setEdits((s) => ({ ...s, [k]: v }));
-                if (floatingSelector && k.toLowerCase() === floatingSelector.field.toLowerCase()) {
-                  void loadSelector(v);
+                if (floatingSelector) {
+                  void loadSelector(floatingSelector, v, { ...edits, [k]: v });
                 }
               }}
-              onClick={floatingSelector && k.toLowerCase() === floatingSelector.field.toLowerCase()
-                ? () => void loadSelector(edits[k] ?? '')
+              onClick={floatingSelector
+                ? () => void loadSelector(floatingSelector, edits[k] ?? '', edits)
                 : undefined}
-              onKeyDown={floatingSelector && k.toLowerCase() === floatingSelector.field.toLowerCase()
-                ? (e) => { if (e.key === 'Escape') setSelectorOpen(false); }
+              onKeyDown={floatingSelector
+                ? (e) => { if (e.key === 'Escape') closeSelector(); }
                 : undefined}
             />
           );
-          if (!floatingSelector || k.toLowerCase() !== floatingSelector.field.toLowerCase()) {
+          if (!floatingSelector) {
             return <div key={k} className="min-w-0">{field}</div>;
           }
           return (
             <div key={k} className="relative min-w-0">
               {field}
-              {selectorOpen ? (
+              {selectorState?.open ? (
                 <div
                   role="listbox"
                   aria-label={floatingSelector.caption}
@@ -429,15 +454,15 @@ export function EntityForm({
                 >
                   <div className="flex items-center justify-between gap-2 border-b border-slate-200 px-3 py-2">
                     <span className="text-sm font-medium text-slate-800">{floatingSelector.caption}</span>
-                    <button type="button" className={ghostCls} onClick={() => setSelectorOpen(false)}>
+                    <button type="button" className={ghostCls} onClick={closeSelector}>
                       Đóng
                     </button>
                   </div>
-                  {selectorLoading ? (
+                  {selectorState.loading ? (
                     <p className="px-3 py-2 text-sm text-slate-600">Đang tải danh sách…</p>
-                  ) : selectorError ? (
-                    <p role="alert" className="px-3 py-2 text-sm text-red-700">Lỗi: {selectorError}</p>
-                  ) : selectorRows.length === 0 ? (
+                  ) : selectorState.error ? (
+                    <p role="alert" className="px-3 py-2 text-sm text-red-700">Lỗi: {selectorState.error}</p>
+                  ) : selectorState.rows.length === 0 ? (
                     <p className="px-3 py-2 text-sm text-slate-600">Không có dòng nào khớp từ khóa.</p>
                   ) : (
                     <>
@@ -447,7 +472,7 @@ export function EntityForm({
                       >
                         {floatingSelector.columns.map((c) => <span key={c.key}>{c.label}</span>)}
                       </div>
-                      {selectorRows.map((row, i) => (
+                      {selectorState.rows.map((row, i) => (
                         <button
                           key={i}
                           type="button"
@@ -456,7 +481,7 @@ export function EntityForm({
                           className="grid w-full gap-2 px-3 py-2 text-left text-sm text-slate-900 hover:bg-teal-50"
                           style={{ gridTemplateColumns: `repeat(${floatingSelector.columns.length}, minmax(0, 1fr))` }}
                           onMouseDown={(e) => e.preventDefault()}
-                          onClick={() => applySelector(row)}
+                          onClick={() => applySelector(floatingSelector, row)}
                         >
                           {floatingSelector.columns.map((c) => (
                             <span key={c.key} className="min-w-0 break-words">{fieldText(row, [c.key])}</span>

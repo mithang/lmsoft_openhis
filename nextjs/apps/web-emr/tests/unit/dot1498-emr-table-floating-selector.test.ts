@@ -74,8 +74,10 @@ describe('dot-1498 — Table_Name floating selector đúng BlmlAdd gốc', () =>
     // EntityForm: loadSelector chỉ gọi từ onClick/onChange của trường
     // selector, không useEffect tải selector.
     expect(ui).toContain('onClick={floatingSelector');
-    expect(ui).toContain('void loadSelector(edits[k] ?? \'\')');
-    expect(ui).toContain('void loadSelector(v)');
+    // dot-1555: loadSelector nhận thêm config + edits (selector phụ
+    // thuộc ysmxId), vẫn chỉ gọi từ onClick/onChange như khóa gốc.
+    expect(ui).toContain('void loadSelector(floatingSelector, edits[k] ?? \'\', edits)');
+    expect(ui).toContain('void loadSelector(floatingSelector, v, { ...edits, [k]: v })');
     expect(ui).not.toMatch(/useEffect\([^)]*loadSelector/);
     expect(ui).toContain('const patch = floatingSelector.apply(row)');
     expect(ui).toContain('next[canon(k)] = v');

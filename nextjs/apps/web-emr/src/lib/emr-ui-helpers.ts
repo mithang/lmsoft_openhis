@@ -172,9 +172,7 @@ export function blTableSelectorEdits(row: EmrUiRow): Record<string, string> {
  * Element_ID=BindingPath, ysmxId=ysId — chuỗi nguyên văn ('001' giữ
  * nguyên, BindingPath rỗng thành '' để required chặn như gốc).
  * Selector Table_Column_Code gốc (GetTableColumnList) chưa có trong
- * EMR.API/BFF nên không wire vòng này; AreValuemc gốc
- * (GetElementMx=GetBlysmx theo ysmxId) cần selector thứ hai theo
- * edits hiện tại, để vòng riêng.
+ * EMR.API/BFF nên không wire vòng này.
  */
 export function elementSelectorUrl(keyword: string): string {
   return `/api/emr/structure?${new URLSearchParams({ action: 'blys-list', keyword })}`;
@@ -187,6 +185,45 @@ export function elementSelectorEdits(row: EmrUiRow): Record<string, string> {
     Element_ID: fieldText(row, ['BindingPath']),
     ysmxId: fieldText(row, ['ysId']),
   };
+}
+
+/**
+ * dot-1555 floating selector AreValuemc đúng Bljgh/Index.cshtml +
+ * ElementMxFloatingSelector (page.common.js) gốc: click/gõ vào
+ * AreValuemc mới tải GET /MedicalRecordManage/Bljgh/GetElementMx
+ * ?keyword=<ysmxId hiện tại> (ajaxparameters gốc lấy options.ysId =
+ * $('#ysmxId').val() lúc ysmxFloat(), KHÔNG lấy chữ đang gõ) — gốc
+ * GetElementMx gọi repo GetBlysmx (bl_ysmx where ysId=@keyword and
+ * sybz=1 and zt=1), đúng EMR.API GetBlysmx và BFF allowlist sẵn có
+ * action=blysmx. Cột hiện gốc: ysmxcode 'Mã', ysmxName 'Giá trị'
+ * (ysId ẩn), caption 'Chọn giá trị phần tử'. Chọn dòng gán đúng
+ * handler gốc: AreValuemc=ysmxName, AreValue=ysmxcode — chuỗi
+ * nguyên văn ('001' giữ nguyên). AreValuemc là cột hiển thị VO
+ * (join ysmx.ysmxname), AreValue mới là mã lưu vào entity.
+ */
+export function elementMxSelectorUrl(ysmxId: string): string {
+  return `/api/emr/structure?${new URLSearchParams({ action: 'blysmx', keyword: ysmxId })}`;
+}
+
+export function elementMxSelectorEdits(row: EmrUiRow): Record<string, string> {
+  return {
+    AreValuemc: fieldText(row, ['ysmxName']),
+    AreValue: fieldText(row, ['ysmxcode']),
+  };
+}
+
+/**
+ * dot-1555 chặn lưu chi tiết cấu trúc đúng btn_edit gốc Bljgh/Index:
+ * Element_Type == "1" (danh sách thả xuống) mà AreValue trống thì
+ * modalAlert 'Vui lòng chọn phần tử giá trị mặc định' và không lưu.
+ * Trước đây Next chỉ required Element_Name/Type/ID nên gõ tay
+ * AreValuemc (AreValue trống/lệch) vẫn submit được. Loại khác hoặc
+ * AreValue có mã ('001' giữ nguyên) thì qua như gốc.
+ */
+export function structureDetailDefaultValueError(entity: EmrUiRow): string | null {
+  const type = fieldText(entity, ['Element_Type']).trim();
+  const areValue = fieldText(entity, ['AreValue']).trim();
+  return type === '1' && !areValue ? 'Vui lòng chọn phần tử giá trị mặc định' : null;
 }
 
 /** bl_bllxEntity (Rules-tree): bỏ text/name thừa không tồn tại. */

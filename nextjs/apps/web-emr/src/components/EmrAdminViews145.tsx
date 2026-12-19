@@ -8,8 +8,9 @@ import {
   BLCTGL_COLS, BLCTGL_FIELD_KINDS, DIAG_COLS, OUTPATIENT_COLS, OUTPATIENT_TREE_COLS, RULES_FIELD_KINDS,
   RULES_TREE_COLS, STRUCTURE_ADD_FIELDS, STRUCTURE_COLS, STRUCTURE_DETAIL_COLS, STRUCTURE_DETAIL_FIELD_KINDS, STRUCTURE_ELEMENT_FIELD_KINDS,
   TEMPLATE_DUTY_FIELD_KINDS, blTableSelectorEdits, blTableSelectorUrl, blctglSubmitFields,
-  elementSelectorEdits, elementSelectorUrl,
+  elementMxSelectorEdits, elementMxSelectorUrl, elementSelectorEdits, elementSelectorUrl,
   emrFieldLabel, fieldText, isDeniedAutoColumn, rowKeyValue, ruleFormFromItem,
+  structureDetailDefaultValueError,
 } from '@/lib/emr-ui-helpers';
 import {
   ConfirmDelete, DataTable, DetailList, EntityForm, Field, LimitNote, Notice, State,
@@ -42,7 +43,7 @@ export function StructureView() {
   const tree = useBff('/api/emr/structure?action=tree');
   const detail = useBff(detailUrl);
   const aux = useBff(auxUrl);
-  const { busy, msg, submit } = useSubmit(() => { tree.reload(); detail.reload(); aux.reload(); });
+  const { busy, msg, setMsg, submit } = useSubmit(() => { tree.reload(); detail.reload(); aux.reload(); });
   const treeRows = rowsOf(tree.res);
   const detailRows = rowsOf(detail.res);
   const auxRows = rowsOf(aux.res);
@@ -120,6 +121,7 @@ export function StructureView() {
           fields={editing.keyValue ? undefined : sampleFieldsOf(editing.detail ? detailRows : treeRows)}
           fieldKinds={editing.detail ? STRUCTURE_DETAIL_FIELD_KINDS : STRUCTURE_ELEMENT_FIELD_KINDS}
           requiredFields={editing.detail ? ['Table_Column_Code','Table_Colunn_Name','Table_Column_Type','Table_Column_No','Element_Name','Sybz','Element_ID','Element_Type','Px'] : ['Table_EngLish_Name','Table_Name','Regex']}
+          ensureFields={editing.detail ? ['AreValuemc'] : undefined}
           fieldOptions={editing.detail ? {
             // dot-1529 select gốc Bljgh/Form: Sybz 1 Có/0 Không,
             // Element_Type theo EnumBlys (gồm -1 Danh mục để giá trị
@@ -157,10 +159,44 @@ export function StructureView() {
             },
             apply: elementSelectorEdits,
           } : undefined}
+          floatingSelectors={editing.detail ? [{
+            // dot-1555 ElementMxFloatingSelector gốc trên AreValuemc:
+            // click/gõ mới tải GetElementMx qua BFF blysmx sẵn có với
+            // keyword=ysmxId hiện tại trong edits (không lấy chữ đang
+            // gõ, không tự tải lúc mount), cột ysmxcode/ysmxName,
+            // chọn gán AreValuemc/AreValue nguyên văn. ysmxId rỗng
+            // (chưa chọn phần tử) thì không dòng nào như gốc truy vấn
+            // ysId='' — không fetch thừa, không bịa giá trị mặc định.
+            field: 'AreValuemc',
+            caption: 'Chọn giá trị phần tử',
+            columns: [
+              { key: 'ysmxcode', label: 'Mã' },
+              { key: 'ysmxName', label: 'Giá trị' },
+            ],
+            load: async (_keyword, edits) => {
+              const ysmxId = Object.entries(edits)
+                .find(([k]) => k.toLowerCase() === 'ysmxid')?.[1] ?? '';
+              if (!ysmxId.trim()) return [];
+              const resp = await fetch(elementMxSelectorUrl(ysmxId));
+              const j = (await resp.json()) as { ok: boolean; error?: string; data?: unknown };
+              if (!j.ok) throw new Error(j.error ?? 'không rõ');
+              return rowsOf(j);
+            },
+            apply: elementMxSelectorEdits,
+          }] : undefined}
           submitLabel={editing.detail ? 'Lưu chi tiết' : 'Lưu yếu tố'}
           busy={busy}
           onCancel={() => setEditing(null)}
           onSubmit={(entity) => {
+            // dot-1555 btn_edit gốc: Element_Type=1 mà AreValue trống
+            // thì chặn lưu, không submit (gõ tay AreValuemc không đủ).
+            if (editing.detail) {
+              const defaultValueError = structureDetailDefaultValueError(entity);
+              if (defaultValueError) {
+                setMsg({ ok: false, text: defaultValueError });
+                return;
+              }
+            }
             void submit('/api/emr/structure',
               { action: editing.detail ? 'submit-detail' : 'submit', entity, keyValue: editing.keyValue },
               'Đã lưu cấu trúc bệnh án.').then((r) => { if (r.ok) setEditing(null); });
