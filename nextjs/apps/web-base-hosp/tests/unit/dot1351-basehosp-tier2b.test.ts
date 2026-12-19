@@ -187,9 +187,13 @@ describe('dot-1351 tier-2b cột VO hideInForm BaseHosp', () => {
     }
   });
 
-  it('nhan-vien KHÔNG thêm DepartmentName/OrganizeName (stored proc chưa verify)', () => {
-    const names = parseFields(page('to-chuc/nhan-vien')).map((f) => f.name);
-    expect(names).not.toContain('DepartmentName');
-    expect(names).not.toContain('OrganizeName');
+  it('nhan-vien DepartmentName/OrganizeName: dot-1373 đã thêm hideInForm (khóa chi tiết ở dot1373 test)', () => {
+    const fields = parseFields(page('to-chuc/nhan-vien'));
+    for (const name of ['DepartmentName', 'OrganizeName']) {
+      const matches = fields.filter((f) => f.name === name);
+      expect(matches, name).toHaveLength(1);
+      expect(matches[0].hideInForm, name).toBe(true);
+      expect(matches[0].required, name).toBe(false);
+    }
   });
 });
