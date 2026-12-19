@@ -24,6 +24,12 @@ namespace Newtouch.HIS.Domain.IRepository
         IList<SysChargeCategoryBaseEntity> GetList(string orgId);
 
         /// <summary>
+        /// Lấy tất cả theo trạng thái hiệu lực (zt rỗng = tất cả, như
+        /// ISysChargeCategoryRepo.GetList phía tổ chức)
+        /// </summary>
+        IList<SysChargeCategoryBaseEntity> GetList(string orgId, string zt);
+
+        /// <summary>
         /// Lấy dữ liệu thực thể
         /// </summary>
         /// <param name="keyValue"></param>
