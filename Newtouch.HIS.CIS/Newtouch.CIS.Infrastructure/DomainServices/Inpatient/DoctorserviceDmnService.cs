@@ -30,7 +30,6 @@ using NewtouchHIS.Lib.Base.Extension;
 using System.Net.NetworkInformation;
 using System.Xml;
 using Newtonsoft.Json;
-using System.Configuration;
 using System.Diagnostics;
 using System.IO;
 using System.Runtime.InteropServices;
@@ -2934,8 +2933,17 @@ and idl.name=@ypyfmc
         {
             try
             {
-                string HospitalCode = ConfigurationManager.AppSettings["OrganizeCodeSd"];
-                string HospitalName = ConfigurationManager.AppSettings["HospitalName"];
+                // dot-1458 (residual dot-1421): đọc appSettings kiểu Framework
+                // cũ trên .NET Core không chạm appsettings.json/env (không có
+                // app.config/web.config trong deployment) nên luôn null ở cả
+                // CIS Web lẫn CIS.API, kể cả khi operator đặt key. Đọc qua
+                // AppConfig.Get như MedicineController.GetPriorReviewData
+                // (cùng 2 key OrganizeCodeSd/HospitalName): AppConfig đã Init
+                // ở Web Program.cs và API Program.cs (dot-1421) từ cùng
+                // appsettings CIS Web + env (env thắng). Key thiếu -> ""
+                // như AppConfig gốc, không bịa mã/tên bệnh viện.
+                string HospitalCode = AppConfig.Get("OrganizeCodeSd");
+                string HospitalName = AppConfig.Get("HospitalName");
                 var sqlpar = new List<SqlParameter>();
                 var sql = @"exec usp_zy_QueryBash @orgId,@zyh,@cryzt,@yljgdm,@yljgmc";
                 sqlpar.Add(new SqlParameter("@orgId", orgId));
@@ -2983,8 +2991,17 @@ and idl.name=@ypyfmc
             try
             {
                 //DIP giao diện Nhập viện Thông tin cơ bản
-                string HospitalCode = ConfigurationManager.AppSettings["OrganizeCodeSd"];
-                string HospitalName = ConfigurationManager.AppSettings["HospitalName"];
+                // dot-1458 (residual dot-1421): đọc appSettings kiểu Framework
+                // cũ trên .NET Core không chạm appsettings.json/env (không có
+                // app.config/web.config trong deployment) nên luôn null ở cả
+                // CIS Web lẫn CIS.API, kể cả khi operator đặt key. Đọc qua
+                // AppConfig.Get như MedicineController.GetPriorReviewData
+                // (cùng 2 key OrganizeCodeSd/HospitalName): AppConfig đã Init
+                // ở Web Program.cs và API Program.cs (dot-1421) từ cùng
+                // appsettings CIS Web + env (env thắng). Key thiếu -> ""
+                // như AppConfig gốc, không bịa mã/tên bệnh viện.
+                string HospitalCode = AppConfig.Get("OrganizeCodeSd");
+                string HospitalName = AppConfig.Get("HospitalName");
                 var jbxxsqlpar = new List<SqlParameter>();
                 var JBXXsql = @"exec usp_zy_QueryDrg_JBXX @orgId,@zyh,@yljgdm,@yljgmc";
                 jbxxsqlpar.Add(new SqlParameter("@orgId", orgId));
