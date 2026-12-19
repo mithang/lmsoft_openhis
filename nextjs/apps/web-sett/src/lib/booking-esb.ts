@@ -95,6 +95,8 @@ export function formatBookingMoney(v: unknown): string {
  * DoctorSchedule hiện ô trống/chuỗi thô, ShiftHandover hiện NaN thô,
  * SettParityPanel hiện trống cho null). dot-1526 dùng chung cho QueueNo
  * (short spGetJZXH, CIS OutpatientRegistVO int) và sl Y029 (mz_cfmx.sl).
+ * dot-1531 dùng chung cho cột parity sl/tongSl/refundNum và queno typed
+ * number|null (QueueBoard/Kiosk/CashierDesk/phiếu kiosk/câu gọi số).
  * Không đổi dữ liệu/payload —
  * chỉ hiển thị; CSV lịch trực giữ số thô cho Excel (csv-export.ts).
  */

@@ -30,13 +30,22 @@ export function columnsOf(rows: StatementRow[]): string[] {
   return dynamicColumnKeys(rows);
 }
 
-/** Giá trị 1 ô: số nguyên -> đếm vi-VN, số thập phân -> 2 chữ số, bool -> Có/Không. */
+/**
+ * Giá trị 1 ô: số nguyên -> đếm vi-VN, số thập phân -> 2 chữ số, bool ->
+ * Có/Không, chuỗi giữ nguyên (key động lạ không đoán là count/tiền).
+ * dot-1531: object/array lồng nhau ở cột động key lạ -> '—' fail-closed
+ * (trước hiện "[object Object]"/"1,2" thô), số không hữu hạn -> '—'
+ * (trước Infinity hiện "∞"); 0 thật giữ 0. Chỉ hiển thị — CSV generic
+ * (csv-export.ts) vẫn giữ số thô cho Excel, không qua helper này.
+ */
 export function formatStatementValue(v: unknown): string {
   if (v === null || v === undefined) return '—';
   if (typeof v === 'number') {
+    if (!Number.isFinite(v)) return '—';
     return Number.isInteger(v) ? formatCountVi(v) : formatDecimalVi(v, 2);
   }
   if (typeof v === 'boolean') return v ? 'Có' : 'Không';
+  if (typeof v === 'object') return '—';
   return String(v);
 }
 

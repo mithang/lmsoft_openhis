@@ -12,12 +12,19 @@
  *   chặn autoplay) và không tắt tiếng; mọi trường hợp còn lại trả lý do rõ
  *   ràng để giao diện ghi chú, không đọc lén.
  */
+import { formatCountValue } from './booking-esb';
 import type { QueueRow } from './queue-board';
 
-/** Ghép câu gọi số từ queno + brxm + ksmc; thiếu field thì bỏ phần đó. */
+/**
+ * Ghép câu gọi số từ queno + brxm + ksmc; thiếu field thì bỏ phần đó.
+ * dot-1531: queno gốc short?/int? nullable (RegisteredInfoRespVO/
+ * TreatEntityDTO) — 0 thật vẫn gọi "Mời số 0", null/rỗng/NaN/Infinity/
+ * object runtime -> bỏ phần số như thiếu field, không đọc "Mời số NaN".
+ */
 export function buildCallAnnouncement(row: QueueRow): string {
   const parts: string[] = [];
-  if (row.queno !== null && row.queno !== undefined) parts.push(`Mời số ${row.queno}`);
+  const queno = formatCountValue(row.queno);
+  if (queno !== '—') parts.push(`Mời số ${queno}`);
   const name = (row.brxm ?? '').trim();
   if (name !== '') parts.push(`bệnh nhân ${name}`);
   const dept = (row.ksmc ?? '').trim();

@@ -90,8 +90,17 @@ function toRows(data: unknown): { rows: Row[]; records: number | null } {
 function cell(v: unknown, key?: string): string {
   // dot-1523: cột số lượng lịch khám (TotalNum/YYNum ở /dang-ky-ngoai-tru,
   // /dat-lich-kham) rỗng/null -> '—' nhất quán DoctorSchedule, không ô trống.
+  // dot-1531 (residual dot-1526): sl/tongSl/refundNum cũng là số lượng chắc
+  // chắn theo gốc ParityService — sl select thẳng mz_jsmx/zy_xmjfb/zy_ypjfb
+  // (decimal/int, dòng đảo âm), tongSl = sum(sl) (có thể null khi mọi sl
+  // null, hoặc 0 thật qua isnull(sum(sl),0)), refundNum int > 0 của
+  // HospitalRefund_btnTuiFei. Trước đây qua formatCellValue: null -> ô
+  // trống, chữ/object/bool/Infinity hiện thô/JSON/Có/∞. Nay qua
+  // formatCountValue: 0 thật (kể cả sl âm/thập phân) giữ nguyên, rỗng/
+  // chữ/object/bool/NaN/Infinity -> '—'. Chỉ hiển thị, payload/CSV không đổi.
   const k = (key ?? '').toLowerCase();
   if (k === 'totalnum' || k === 'yynum') return formatCountValue(v);
+  if (k === 'sl' || k === 'tongsl' || k === 'refundnum') return formatCountValue(v);
   if (v === null || v === undefined) return '';
   return formatCellValue(v, key);
 }

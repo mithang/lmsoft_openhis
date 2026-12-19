@@ -14,6 +14,7 @@ import {
 import type { CalledEntry } from '@/lib/call-number';
 import { filterQueueRowsByDept } from '@/lib/dept-waiting';
 import { distinctDoctors, doctorLabel, filterQueueRowsByDoctor } from '@/lib/doctor-queue';
+import { formatCountValue } from '@/lib/booking-esb';
 import { formatDateTimeVi } from '@/lib/money';
 import {
   formatSnapshotTimeVi,
@@ -665,7 +666,7 @@ export function QueueBoard({
                 Mời số
               </p>
               <p className="mt-1 text-7xl font-bold leading-none text-slate-900">
-                {currentCall.entry.queno ?? '—'}
+                {formatCountValue(currentCall.entry.queno)}
               </p>
               <p className="mt-3 break-words text-2xl font-bold text-slate-900">
                 {currentCall.entry.brxm ?? '—'}
@@ -700,7 +701,7 @@ export function QueueBoard({
                   className="flex min-w-0 flex-wrap items-center gap-2 px-3 py-2"
                 >
                   <span className="w-10 shrink-0 text-center text-2xl font-bold text-teal-800">
-                    {e.queno ?? '—'}
+                    {formatCountValue(e.queno)}
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="block break-words text-sm font-semibold text-slate-900">
@@ -831,7 +832,7 @@ export function QueueBoard({
                         }`}
                       >
                         <span className="sr-only">Số thứ tự: </span>
-                        {r.queno ?? '—'}
+                        {formatCountValue(r.queno)}
                       </span>
                       <span className="min-w-0 flex-1">
                         <span
@@ -871,7 +872,7 @@ export function QueueBoard({
                           <button
                             type="button"
                             onClick={() => callNumber(r)}
-                            aria-label={`Gọi số ${r.queno ?? ''} bệnh nhân ${r.brxm ?? ''}`}
+                            aria-label={`Gọi số ${formatCountValue(r.queno)} bệnh nhân ${r.brxm ?? ''}`}
                             className="min-h-[44px] rounded-md border border-slate-300 px-3 text-sm font-semibold text-slate-800"
                           >
                             Gọi số

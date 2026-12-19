@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { BlockedPanel } from './BlockedPanel';
+import { formatCountValue } from '@/lib/booking-esb';
 import { formatDateTimeVi } from '@/lib/money';
 import {
   deskDeptOptions,
@@ -255,7 +256,7 @@ export function CashierDesk() {
                   <li key={queueRowKey(r)} data-testid="cashier-row" className="flex min-w-0 items-start gap-3 px-4 py-3">
                     <span className="w-12 shrink-0 text-center text-4xl font-bold leading-none text-teal-800">
                       <span className="sr-only">Số thứ tự: </span>
-                      {r.queno ?? '—'}
+                      {formatCountValue(r.queno)}
                     </span>
                     <span className="min-w-0 flex-1">
                       <span className="block break-words text-base font-semibold text-slate-900">

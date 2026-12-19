@@ -14,6 +14,7 @@ import {
   maskPatientName,
   normalizeScannedCode,
 } from '@/lib/kiosk';
+import { formatCountValue } from '@/lib/booking-esb';
 import { formatDateTimeVi } from '@/lib/money';
 import type { QueueRow } from '@/lib/queue-board';
 import { QueueTicketButton } from './QueueTicketButton';
@@ -399,7 +400,7 @@ export function KioskLookup() {
                 >
                   <span className="text-lg font-bold text-slate-900">
                     {formatDateTimeVi(v.visitDate)}
-                    {v.queno !== null ? ` · Số chờ ${v.queno}` : ''}
+                    {v.queno !== null ? ` · Số chờ ${formatCountValue(v.queno)}` : ''}
                   </span>
                   <span className="break-words text-base text-slate-700">
                     {v.ksmc ?? 'Chưa phân khoa'} · Số khám: {v.mzh}
@@ -471,7 +472,7 @@ export function KioskLookup() {
                   <div className="flex min-w-0 items-start gap-4">
                     <span className="w-16 shrink-0 text-center text-6xl font-bold leading-none text-teal-800">
                       <span className="sr-only">Số thứ tự: </span>
-                      {r.queno ?? '—'}
+                      {formatCountValue(r.queno)}
                     </span>
                     <span className="min-w-0 flex-1">
                       <span className="block break-words text-2xl font-bold text-slate-900">
