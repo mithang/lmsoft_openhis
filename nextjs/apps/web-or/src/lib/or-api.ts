@@ -108,20 +108,22 @@ export function sanitizeParityParams(
 ): Record<string, unknown> {
   const out: Record<string, unknown> = {};
   for (const [k, v] of Object.entries(params)) {
-    if (PARITY_IDENTITY_KEYS.has(k.toLowerCase())) continue;
-    if (Array.isArray(v)) {
-      out[k] = v.map((item) =>
-        item && typeof item === 'object' && !Array.isArray(item)
-          ? sanitizeParityParams(item as Record<string, unknown>)
-          : item,
-      );
-    } else if (v && typeof v === 'object') {
-      out[k] = sanitizeParityParams(v as Record<string, unknown>);
-    } else {
-      out[k] = v;
-    }
+    const lower = k.toLowerCase();
+    // dot-526: loại __proto__ để không gán qua setter prototype của `out`;
+    // identity giữ nguyên kiểm mọi case như dot-244.
+    if (lower === '__proto__' || PARITY_IDENTITY_KEYS.has(lower)) continue;
+    out[k] = sanitizeParityValue(v);
   }
   return out;
+}
+
+/** dot-526: đệ quy cả mảng lồng mảng ([[{OrganizeId:…}]] không lọt identity). */
+function sanitizeParityValue(v: unknown): unknown {
+  if (Array.isArray(v)) return v.map((item) => sanitizeParityValue(item));
+  if (v && typeof v === 'object') {
+    return sanitizeParityParams(v as Record<string, unknown>);
+  }
+  return v;
 }
 
 /** Envelope body chuẩn OR.API cho endpoint parity. */
@@ -150,7 +152,9 @@ export function stripSensitive<T>(data: T): T {
   if (data && typeof data === 'object') {
     const out: Record<string, unknown> = {};
     for (const [k, v] of Object.entries(data as Record<string, unknown>)) {
-      if (SENSITIVE_FIELDS.has(k)) continue;
+      const lower = k.toLowerCase();
+      // dot-526: case-insensitive (SFZH/CardNo không lọt) + loại __proto__.
+      if (lower === '__proto__' || SENSITIVE_FIELDS.has(lower)) continue;
       out[k] = stripSensitive(v);
     }
     return out as T;
