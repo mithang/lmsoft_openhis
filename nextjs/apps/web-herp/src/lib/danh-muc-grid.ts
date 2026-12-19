@@ -123,6 +123,16 @@ export const PRODUCT_UNIT_COLUMNS: ChungTuColumn[] = [
   { key: 'zhyz', label: 'Hệ số chuyển đổi' },
 ];
 
+/** dot-1605: formatter supplierType gốc Supplier/Index +
+ * EnumSupplierType [Description] (0 Khác/1 Nhà sản xuất/2 Nhà
+ * phân phối); giá trị lạ gốc trả '' (format map không khớp thì
+ * HerpViews hiện giá trị thô — giữ để không che dữ liệu lạ). */
+export const SUPPLIER_TYPE_LABELS: Record<string, string> = {
+  '0': 'Khác',
+  '1': 'Nhà sản xuất',
+  '2': 'Nhà phân phối',
+};
+
 /** dot-1570: formatter crkbz gốc ProductCrkfs/Index (1 Xuất/0 Nhập). */
 export const CRKBZ_LABELS: Record<string, string> = {
   '1': 'Xuất kho',

@@ -13,9 +13,22 @@ export default async function Page() {
       <HerpGridView config={{
         title: 'Đơn vị tính', description: 'Đơn vị tính vật tư — đúng bản gốc.',
         action: 'UnitList', searchFields: [{ name: 'keyWord', label: 'Từ khóa' }],
-        columns: [{ key: 'name', label: 'Tên đơn vị' }, { key: 'remark', label: 'Ghi chú' }, { key: 'zt', label: 'Hiệu lực', format: ZT_LABELS }],
+        // dot-1605 cột/form đúng ProductUnit Index/Form gốc:
+        // cột Đơn vị + Người tạo/Thời gian tạo/Sửa lần cuối/Thời
+        // gian sửa lần cuối; zt checkbox Hiệu lực checked thay
+        // select Trạng thái tự chế, placeholder gốc.
+        columns: [
+          { key: 'name', label: 'Đơn vị' }, { key: 'remark', label: 'Ghi chú' },
+          { key: 'zt', label: 'Hiệu lực', format: ZT_LABELS },
+          { key: 'CreatorCode', label: 'Người tạo' }, { key: 'CreateTime', label: 'Thời gian tạo' },
+          { key: 'LastModifierCode', label: 'Sửa lần cuối' }, { key: 'LastModifyTime', label: 'Thời gian sửa lần cuối' },
+        ],
         submitAction: 'UnitSubmit',
-        formFields: [{ name: 'name', label: 'Tên đơn vị', required: true }, { name: 'remark', label: 'Ghi chú' }, { name: 'zt', label: 'Trạng thái', type: 'select', defaultValue: '1', options: [{ value: '1', label: 'Hiệu lực' }, { value: '0', label: 'Không hiệu lực' }] }],
+        formFields: [
+          { name: 'name', label: 'Tên đơn vị', required: true, placeholder: 'Vui lòng nhập tên' },
+          { name: 'remark', label: 'Ghi chú' },
+          { name: 'zt', label: 'Hiệu lực', type: 'checkbox', defaultValue: '1' },
+        ],
         deleteAction: 'UnitDelete',
       }} />
     </Shell>
