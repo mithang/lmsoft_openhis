@@ -44,7 +44,9 @@ namespace Newtouch.EMR.Repository
                 //properties
                 dbEntity.LastModifierCode = entity.LastModifierCode;
                 dbEntity.LastModifyTime = DateTime.Now;
-                this.Update(dbEntity);
+                // dot-515: race row bien mat giua Find va Update (rows=0)
+                // truoc day van Success im lang ma khong ghi gi.
+                if (this.Update(dbEntity) <= 0) throw new FailedException("Không tìm thấy bệnh án.");
             }
             else
             {
@@ -105,7 +107,9 @@ namespace Newtouch.EMR.Repository
                     // zt="0" từ UpdtPatMedRecord) đều bị mất, xóa bệnh án
                     // chỉ flip được bảng bệnh án gốc mà relation vẫn zt=1
                     // (đã chứng minh live ở base). Update chính ety đã sửa.
-                    this.Update(ety);
+                    // dot-515: kiem rows — race row bien mat (rows=0)
+                    // truoc day van Success im lang ma khong ghi gi.
+                    if (this.Update(ety) <= 0) throw new FailedException("Không tìm thấy bệnh án.");
                 }
                 else
                 {
