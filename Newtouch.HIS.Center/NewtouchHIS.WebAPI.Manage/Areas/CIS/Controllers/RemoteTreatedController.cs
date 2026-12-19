@@ -238,6 +238,12 @@ namespace NewtouchHIS.WebAPI.Manage.Areas.CIS.Controllers
             }
             response.sqzt = (int)EmunRemoteTreatedStu.yth;
             var cancel = await _remoteTreatedDmn.ModifiedApplyStu(response.Adapt<TreatedApplyEntity>(), request.AppId);
+            // dot-480: như DoctorMeetingApply cùng file, false = 0 dòng cập nhật
+            // phải FAIL, không SUCCESS kèm msg thành công.
+            if (!cancel)
+            {
+                return new BusResult<bool> { code = ResponseResultCode.FAIL, msg = "Từ chối đăng ký khám chữa bệnh thất bại, vui lòng thử lại", Data = cancel };
+            }
             return new BusResult<bool> { code = ResponseResultCode.SUCCESS, msg = "Từ chối đăng ký khám chữa bệnh thành công", Data = cancel };
         }
         //[HttpPost]
@@ -283,6 +289,12 @@ namespace NewtouchHIS.WebAPI.Manage.Areas.CIS.Controllers
             }
             response.sqzt = (int)EmunRemoteTreatedStu.ycx;
             var cancel = await _remoteTreatedDmn.ModifiedApplyStu(response.Adapt<TreatedApplyEntity>(), request.AppId);
+            // dot-480: như DoctorMeetingApply cùng file, false = 0 dòng cập nhật
+            // phải FAIL, không SUCCESS kèm msg thành công.
+            if (!cancel)
+            {
+                return new BusResult<bool> { code = ResponseResultCode.FAIL, msg = "Hủy đăng ký khám chữa bệnh thất bại, vui lòng thử lại", Data = cancel };
+            }
             return new BusResult<bool> { code = ResponseResultCode.SUCCESS, msg = "Hủy đăng ký khám chữa bệnh thành công", Data = cancel };
         }
 
@@ -311,6 +323,12 @@ namespace NewtouchHIS.WebAPI.Manage.Areas.CIS.Controllers
             }
             response.sqzt = (int)EmunRemoteTreatedStu.yfy;
             var fy = await _remoteTreatedDmn.ModifiedApplyStu(response.Adapt<TreatedApplyEntity>(), request.AppId);
+            // dot-480: như DoctorMeetingApply cùng file, false = 0 dòng cập nhật
+            // phải FAIL, không SUCCESS kèm msg thành công.
+            if (!fy)
+            {
+                return new BusResult<bool> { code = ResponseResultCode.FAIL, msg = "Cập nhật trạng thái phát thuốc thất bại, vui lòng thử lại", Data = fy };
+            }
             //Gọi bên thứ ba Thông báo kết quả khám chữa bệnh Giao diện
             return new BusResult<bool> { code = ResponseResultCode.SUCCESS, msg = "Cập nhật trạng thái phát thuốc thành công", Data = fy };
         }

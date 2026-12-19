@@ -241,7 +241,13 @@ namespace NewtouchHIS.WebAPI.Manage.Areas.ExtClinic.Controllers
             if (request.Data.ApplyStu == (int)EmunRemoteTreatedStu.yfy)
             {
                 applyInfo.sqzt = (int)EmunRemoteTreatedStu.yfy;
-                await _remoteTreatedDmn.ModifiedApplyStu(applyInfo.Adapt<TreatedApplyEntity>(), request.AppId);
+                var modified = await _remoteTreatedDmn.ModifiedApplyStu(applyInfo.Adapt<TreatedApplyEntity>(), request.AppId);
+                // dot-480: trước đây bỏ qua kết quả; false = 0 dòng cập nhật trạng
+                // thái phát thuốc thì FAIL trước khi thông báo bên thứ ba.
+                if (!modified)
+                {
+                    return new BusResult<bool> { code = ResponseResultCode.FAIL, msg = "Cập nhật trạng thái phát thuốc thất bại, vui lòng thử lại", Data = false };
+                }
             }
             var sqztEx = ClinicApiHelper.ApplyStuExChange(request.Data.ApplyStu);
             if (sqztEx < 0)

@@ -80,6 +80,12 @@ namespace NewtouchHIS.WebAPI.Manage.Areas.PDS.Controllers
             }
             request.Data.orgId = request.OrganizeId;
             var itemData = await _departmentDrugsService.UpdateMedicationStatus(request.Data);
+            // dot-480: UpdateWithAttr trả về rows > 0; false = 0 dòng cập nhật,
+            // không được SUCCESS im lặng.
+            if (!itemData)
+            {
+                return new BusResult<bool> { code = ResponseResultCode.FAIL, msg = "Cập nhật trạng thái nhập kho thất bại, không tìm thấy dữ liệu hợp lệ", Data = itemData };
+            }
             return new BusResult<bool> { code = ResponseResultCode.SUCCESS, Data = itemData };
         }
         ///// <summary>
