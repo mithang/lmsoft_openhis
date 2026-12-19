@@ -22,7 +22,11 @@ export default async function Page() {
           fields: [{ name: 'keyword', label: 'Từ khóa (tên/mã bệnh nhân/mã bảo hiểm)'}],
           // dot-1438: cột blh backend FilingList trả (join xt_brjbxx) mà FE chưa hiện;
           // gốc Index.cshtml blh 'Số hồ sơ bệnh án' là cột hiện đầu tiên, trước xm.
-          columns: [{ key: 'blh', label: 'Số hồ sơ bệnh án' }, { key: 'patId', label: 'Mã bệnh nhân' }, { key: 'xm', label: 'Họ tên' }, { key: 'bxCode', label: 'Mã BH' }, { key: 'bxName', label: 'Tên BH' }, { key: 'ksrq', label: 'Từ ngày' }, { key: 'jsrq', label: 'Đến ngày' }], rowAction: { label: 'Xóa hồ sơ', action: 'CommercialInsuranceFiling_DeleteForm', paramKey: 'id', rowKey: 'id', confirm: 'Xóa hồ sơ này?' } },
+          // dot-1447: cột zcs/sycs backend FilingList đã select f.zcs,f.sycs mà FE
+          // chưa hiện; gốc Index.cshtml:89-90 zcs 'Số lần', sycs 'còn lại Số lần'
+          // là 2 cột hiện cuối, sau jsrq — nhãn sycs chuẩn hóa 'Số lần còn lại'
+          // như cột BHYT/form (dot-1438), thứ tự giữ nguyên gốc.
+          columns: [{ key: 'blh', label: 'Số hồ sơ bệnh án' }, { key: 'patId', label: 'Mã bệnh nhân' }, { key: 'xm', label: 'Họ tên' }, { key: 'bxCode', label: 'Mã BH' }, { key: 'bxName', label: 'Tên BH' }, { key: 'ksrq', label: 'Từ ngày' }, { key: 'jsrq', label: 'Đến ngày' }, { key: 'zcs', label: 'Số lần' }, { key: 'sycs', label: 'Số lần còn lại' }], rowAction: { label: 'Xóa hồ sơ', action: 'CommercialInsuranceFiling_DeleteForm', paramKey: 'id', rowKey: 'id', confirm: 'Xóa hồ sơ này?' } },
         // dot-1438: sycs gốc 'còn lại Số lần' readonly tự =zcs (Form.cshtml
         // newtouch_Readonly + zcs keyup/blur/keyup -> sycs), không phải 'Đã dùng';
         // payload sycs giữ nguyên tên/giá trị =zcs như gốc.
