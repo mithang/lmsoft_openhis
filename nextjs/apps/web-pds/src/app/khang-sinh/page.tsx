@@ -4,7 +4,7 @@ import { requireOperator } from '@/lib/require-operator';
 
 export const dynamic = 'force-dynamic';
 
-/** /khang-sinh — dot-150 parity AntibioticTypeController (7 action). */
+/** /khang-sinh — dot-150 parity AntibioticTypeController (7 action). dot-1680: bỏ option lọc 'Cấp 3' bịa — gốc AntibioticTypeQuery chỉ có 2 lưới typelevel=1/2, formatter/form chỉ cấp 1/2 (khác trả 'error'), SQL typelevel=@Level nên cấp 3 luôn rỗng gây hiểu nhầm có dữ liệu cấp 3. */
 export default async function Page() {
   const operator = await requireOperator();
   return (
@@ -38,7 +38,7 @@ export default async function Page() {
         deleteEndpoint: '/api/AntibioticType/DeleteData',
         deleteLabel: 'Xóa mềm loại kháng sinh này?',
         filters: [{ name: 'typelevel', label: 'Cấp loại', defaultValue: '1', options: [
-          { value: '1', label: 'Cấp 1' }, { value: '2', label: 'Cấp 2' }, { value: '3', label: 'Cấp 3' },
+          { value: '1', label: 'Cấp 1' }, { value: '2', label: 'Cấp 2' },
         ] }],
         searchPlaceholder: 'Tên nhóm kháng sinh',
       }} />

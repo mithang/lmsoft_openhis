@@ -1,14 +1,16 @@
 import { Shell } from '@/components/Shell';
 import { ParityPanel } from '@/components/ParityPanel';
 import { StockActionPanel } from '@/components/StockActionPanel';
+import { formatLocalDate } from '@/lib/local-date';
 import { requireOperator } from '@/lib/require-operator';
 import { YFBM_OPTIONS } from '@/lib/yfbm-options';
 
 export const dynamic = 'force-dynamic';
 
-/** /linh-thuoc — dot-150 parity PharmacyController. */
+/** /linh-thuoc — dot-150 parity PharmacyController. dot-1680: filter gốc RequisitionSearchIndex (txtStartDate = hôm nay 00:00, txtEndDate = hôm nay, ddlFfzt Tất cả/0..3 EnumSLDDeliveryStatus không chọn sẵn nên mặc định Tất cả) trước đây thiếu hẳn, chỉ có yfbmCode nên không lọc được ngày/trạng thái phát và hiện mọi kỳ — nay filter thật (API GridRequest startDate/endDate DateTime?/ffzt int?, SQL CreateTime >= @qsrj AND <= @jsrj + ffzt = @ffzt khi có giá trị; ffzt numeric rỗng gửi null bỏ lọc, '' vỡ bind int?; endDate endOfDay vì SQL <= cắt đơn lĩnh tạo hôm nay; ngày không clearable vì '' vỡ bind DateTime?, xóa trắng giữ mặc định hôm nay như nhap-kho dot-1648). Nhãn cột ffzt=2 theo formatter lưới gốc 'Đã phát toàn bộ'; dropdown lọc theo Description enum 'Đã phát hết' như ToDescSelectList gốc. */
 export default async function Page() {
   const operator = await requireOperator();
+  const today = formatLocalDate(new Date());
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Yêu cầu lĩnh thuốc nội bộ</h1>
@@ -18,10 +20,19 @@ export default async function Page() {
         listParams: { from: 'query' },
         columns: [
           { key: 'Sldh', header: 'Số đơn lĩnh' }, { key: 'slbmmc', header: 'Bộ phận lĩnh' },
-          { key: 'ckbmmc', header: 'Bộ phận xuất' }, { key: 'ffzt', header: 'Trạng thái phát', align: 'center', labels: { '0': 'Chưa phát', '1': 'Đã phát một phần', '2': 'Đã phát hết', '3': 'Đã kết thúc' } },
+          { key: 'ckbmmc', header: 'Bộ phận xuất' }, { key: 'ffzt', header: 'Trạng thái phát', align: 'center', labels: { '0': 'Chưa phát', '1': 'Đã phát một phần', '2': 'Đã phát toàn bộ', '3': 'Đã kết thúc' } },
           { key: 'CreateTime', header: 'Ngày tạo' },
         ],
-        rowKey: 'sldId', filters: [{ name: 'yfbmCode', label: 'Kho / nhà thuốc', ...YFBM_OPTIONS, defaultFirstOption: true }],
+        rowKey: 'sldId', filters: [
+          { name: 'yfbmCode', label: 'Kho / nhà thuốc', ...YFBM_OPTIONS, defaultFirstOption: true },
+          { name: 'startDate', label: 'Từ ngày', type: 'date', defaultValue: today },
+          { name: 'endDate', label: 'Đến ngày', type: 'date', endOfDay: true, defaultValue: today },
+          { name: 'ffzt', label: 'Trạng thái cấp phát', numeric: true, defaultValue: '', options: [
+            { value: '', label: 'Tất cả' }, { value: '0', label: 'Chưa phát' },
+            { value: '1', label: 'Đã phát một phần' }, { value: '2', label: 'Đã phát hết' },
+            { value: '3', label: 'Đã kết thúc' },
+          ] },
+        ],
         searchPlaceholder: 'Số đơn lĩnh', searchParam: 'sldh',
         emptyTitle: 'Chưa có đơn lĩnh',
         note: 'Tạo đơn lĩnh ở biểu mẫu dưới. Lưu ý gốc không có hủy đơn lĩnh.',
