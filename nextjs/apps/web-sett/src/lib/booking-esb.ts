@@ -39,9 +39,11 @@ function textOf(row: BookingRow, name: string): string | null {
 }
 
 function numOf(row: BookingRow, name: string): number | null {
+  // dot-1575: chỉ chặn NaN nên Infinity và chuỗi "Infinity"/"1e999" lọt
+  // vào unpaidTotal/billItemsTotal thành tổng Infinity. Chỉ số hữu hạn.
   const v = fieldOf(row, name);
-  if (typeof v === 'number' && !Number.isNaN(v)) return v;
-  if (typeof v === 'string' && v.trim() !== '' && !Number.isNaN(Number(v.trim()))) return Number(v.trim());
+  if (typeof v === 'number' && Number.isFinite(v)) return v;
+  if (typeof v === 'string' && v.trim() !== '' && Number.isFinite(Number(v.trim()))) return Number(v.trim());
   return null;
 }
 
@@ -49,7 +51,7 @@ function numOf(row: BookingRow, name: string): number | null {
 export function presIdOf(row: BookingRow): string | null {
   const v = fieldOf(row, 'cfnm');
   if (typeof v === 'string' && v.trim()) return v.trim();
-  if (typeof v === 'number' && !Number.isNaN(v)) return String(v);
+  if (typeof v === 'number' && Number.isFinite(v)) return String(v); // dot-1575: cfnm Infinity/NaN không phải mã đơn thật
   return null;
 }
 
@@ -210,7 +212,9 @@ export function outDateOf(row: BookingRow): string | null {
 
 /** Ngày yyyy-MM-dd -> "12/10/2024" (chỉ đổi thứ tự, không parse Date — tránh lệch múi giờ). */
 export function formatDateVi(value: string | null | undefined): string {
-  if (!value) return '—';
+  // dot-1575: toàn khoảng trắng -> '—' (trước trả '' ô trống), runtime
+  // không phải chuỗi -> '—' thay vì crash .trim.
+  if (typeof value !== 'string' || value.trim() === '') return '—';
   const m = value.trim().match(/^(\d{4})-(\d{2})-(\d{2})/);
   return m ? `${m[3]}/${m[2]}/${m[1]}` : value.trim();
 }

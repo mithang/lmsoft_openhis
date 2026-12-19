@@ -88,12 +88,15 @@ function field(row: Row, name: string): unknown {
 
 function asString(v: unknown): string | null {
   if (typeof v === 'string' && v.trim()) return v.trim();
-  if (typeof v === 'number') return String(v);
+  // dot-1575: số không hữu hạn không phải mã/tên thật ("Infinity"/"NaN").
+  if (typeof v === 'number' && Number.isFinite(v)) return String(v);
   return null;
 }
 
 function asNumber(v: unknown): number | null {
-  return typeof v === 'number' && !Number.isNaN(v) ? v : null;
+  // dot-1575: Infinity lọt qua !isNaN thành queno/zyts/ghf/zlf/tổng phí
+  // không hữu hạn ở entry; chỉ số hữu hạn, 0 thật giữ nguyên.
+  return typeof v === 'number' && Number.isFinite(v) ? v : null;
 }
 
 /** Khóa gộp: mzh; dòng không có mzh thì khóa riêng theo kh + ngày đăng ký. */
@@ -303,8 +306,14 @@ export function visitMissingLabels(entry: VisitTimelineEntry): string[] {
 
 /** Tổng phí khám đã trả (ghf + zlf); null khi cả hai đều chưa có. */
 export function visitTotalFee(entry: VisitTimelineEntry): number | null {
-  if (entry.ghf === null && entry.zlf === null) return null;
-  return (entry.ghf ?? 0) + (entry.zlf ?? 0);
+  // dot-1575: một phía phí không hữu hạn -> null fail-closed như tổng
+  // CSV dot-1561 (không cộng thô ra Infinity, không bỏ phía hỏng để
+  // hiện tổng thiếu); 0 thật + phí hữu hạn giữ nguyên.
+  const ghf = entry.ghf ?? null;
+  const zlf = entry.zlf ?? null;
+  if (ghf === null && zlf === null) return null;
+  if ((ghf !== null && !Number.isFinite(ghf)) || (zlf !== null && !Number.isFinite(zlf))) return null;
+  return (ghf ?? 0) + (zlf ?? 0);
 }
 
 /**

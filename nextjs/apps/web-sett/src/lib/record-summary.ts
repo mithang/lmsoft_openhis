@@ -73,7 +73,8 @@ export interface RecordSummary {
 
 function asString(v: unknown): string | null {
   if (typeof v === 'string' && v.trim()) return v.trim();
-  if (typeof v === 'number') return String(v);
+  // dot-1575: số không hữu hạn không phải mã/tên thật ("Infinity"/"NaN").
+  if (typeof v === 'number' && Number.isFinite(v)) return String(v);
   return null;
 }
 

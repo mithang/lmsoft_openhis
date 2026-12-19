@@ -48,11 +48,23 @@ export function OrderSearch() {
     // số đơn/khám là mã, trạng thái chưa có nhãn chắc — giữ nguyên.
     // dot-1353: không còn cột 'Số thẻ' (CardNo là định danh nhạy cảm, payload
     // orders đã strip; ô nhập số thẻ vẫn là khóa tra cứu do người dùng tự gõ).
+    // dot-1575: Number(v) ép bool/array thành tiền giả (true -> 1 ₫,
+    // [] -> 0 ₫, [5] -> 5 ₫) và object/chữ thành "[object Object]"/chuỗi
+    // thô ở cột tiền; cột mã object/array/toàn khoảng trắng/Infinity cũng
+    // hiện thô. Chỉ số hữu hạn/chuỗi số thật mới là tiền, mã thật giữ thô.
     if (key === 'OrderAmt') {
-      const n = typeof v === 'number' ? v : Number(v);
-      return Number.isFinite(n) ? formatVND(n) : String(v);
+      const n =
+        typeof v === 'number'
+          ? v
+          : typeof v === 'string' && v.trim() !== ''
+            ? Number(v.trim())
+            : NaN;
+      return Number.isFinite(n) ? formatVND(n) : '—';
     }
-    return String(v);
+    if (typeof v === 'string') return v.trim() === '' ? '—' : v;
+    if (typeof v === 'number') return Number.isFinite(v) ? String(v) : '—';
+    if (typeof v === 'boolean') return v ? 'Có' : 'Không';
+    return '—';
   };
 
   return (

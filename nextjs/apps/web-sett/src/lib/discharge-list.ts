@@ -53,12 +53,15 @@ function field(row: Row, name: string): unknown {
 
 function asString(v: unknown): string | null {
   if (typeof v === 'string' && v.trim()) return v.trim();
-  if (typeof v === 'number') return String(v);
+  // dot-1575: số không hữu hạn không phải mã/tên thật ("Infinity"/"NaN").
+  if (typeof v === 'number' && Number.isFinite(v)) return String(v);
   return null;
 }
 
 function asNumber(v: unknown): number | null {
-  return typeof v === 'number' && !Number.isNaN(v) ? v : null;
+  // dot-1575: Infinity lọt qua !isNaN thành queno/zyts/ghf/zlf/tổng phí
+  // không hữu hạn ở entry; chỉ số hữu hạn, 0 thật giữ nguyên.
+  return typeof v === 'number' && Number.isFinite(v) ? v : null;
 }
 
 /** True khi dòng là BN đã xuất viện (zybz === "3", chuỗi hoặc số). */
@@ -99,7 +102,7 @@ export function toDischargeEntry(row: Row): DischargeEntry {
  * sinh giờ 07:00 giả) — hiển thị đúng ngày, không thêm giờ.
  */
 export function formatDischargeDate(value: string | null | undefined): string {
-  if (!value) return '—';
+  if (typeof value !== 'string' || value.trim() === '') return '—'; // dot-1575: runtime lạ không crash .trim
   const s = value.trim();
   if (!s) return '—';
   if (/^\d{4}-\d{2}-\d{2}$/.test(s)) {

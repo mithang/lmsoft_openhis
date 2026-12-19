@@ -21,7 +21,8 @@ function cell(row: BookingRow, name: string): unknown {
 function textCell(row: BookingRow, name: string): string {
   const v = cell(row, name);
   if (typeof v === 'string' && v.trim()) return v.trim();
-  if (typeof v === 'number') return String(v);
+  // dot-1575: Infinity/NaN không phải mã/tên thật -> '—'.
+  if (typeof v === 'number' && Number.isFinite(v)) return String(v);
   return '—';
 }
 

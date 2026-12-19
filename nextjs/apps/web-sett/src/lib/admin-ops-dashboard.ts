@@ -60,7 +60,9 @@ export interface ActiveDept {
 }
 
 function nonEmpty(v: string | null | undefined): string | null {
-  const s = (v ?? '').trim();
+  // dot-1575: runtime không phải chuỗi (số/object từ API) crash .trim.
+  if (typeof v !== 'string') return null;
+  const s = v.trim();
   return s === '' ? null : s;
 }
 
@@ -257,7 +259,8 @@ export function sharedAreas(input: { areas: AreaRow[]; relations: RelationRow[];
 export function sumRegRecordFees(rows: RegRecordFeeRow[]): { visits: number; totalFee: number } {
   let totalFee = 0;
   for (const r of rows) {
-    totalFee += (typeof r.ghf === 'number' && !Number.isNaN(r.ghf) ? r.ghf : 0) + (typeof r.zlf === 'number' && !Number.isNaN(r.zlf) ? r.zlf : 0);
+    // dot-1575: Infinity lọt qua !isNaN thành tổng phí Infinity.
+    totalFee += (typeof r.ghf === 'number' && Number.isFinite(r.ghf) ? r.ghf : 0) + (typeof r.zlf === 'number' && Number.isFinite(r.zlf) ? r.zlf : 0);
   }
   return { visits: rows.length, totalFee };
 }

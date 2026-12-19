@@ -25,9 +25,9 @@ export function buildCallAnnouncement(row: QueueRow): string {
   const parts: string[] = [];
   const queno = formatCountValue(row.queno);
   if (queno !== '—') parts.push(`Mời số ${queno}`);
-  const name = (row.brxm ?? '').trim();
+  const name = typeof row.brxm === 'string' ? row.brxm.trim() : ''; // dot-1575: runtime lạ không crash/đọc thô
   if (name !== '') parts.push(`bệnh nhân ${name}`);
-  const dept = (row.ksmc ?? '').trim();
+  const dept = typeof row.ksmc === 'string' ? row.ksmc.trim() : '';
   if (dept !== '') parts.push(`vào phòng khám ${dept}`);
   if (parts.length === 0) return 'Mời bệnh nhân vào phòng khám';
   return parts.join(', ');
@@ -42,7 +42,7 @@ export interface VoiceLike {
 /** Chọn giọng tiếng Việt đầu tiên (lang bắt đầu bằng "vi", không phân biệt hoa thường). */
 export function pickVietnameseVoice(voices: readonly VoiceLike[]): VoiceLike | null {
   for (const v of voices) {
-    if ((v.lang ?? '').toLowerCase().startsWith('vi')) return v;
+    if (typeof v.lang === 'string' && v.lang.toLowerCase().startsWith('vi')) return v; // dot-1575
   }
   return null;
 }

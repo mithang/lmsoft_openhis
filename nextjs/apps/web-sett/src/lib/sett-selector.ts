@@ -24,17 +24,19 @@ export type SelectorRow = Record<string, unknown>;
 /** Giá trị khóa ghi vào field đích; null/rỗng -> null (không chọn). */
 export function selectorPickValue(row: SelectorRow, valueKey: string): string | null {
   const v = row[valueKey];
-  if (v === null || v === undefined) return null;
-  const s = String(v).trim();
-  return s === '' ? null : s;
+  // dot-1575: String(v) ép object/array/bool/Infinity thành
+  // "[object Object]"/"1,2"/"true"/"Infinity" rồi ghi vào field đích
+  // patId/bxCode. Chỉ khóa thật (chuỗi có nội dung/số hữu hạn) mới chọn.
+  if (typeof v === 'string') return v.trim() === '' ? null : v.trim();
+  if (typeof v === 'number' && Number.isFinite(v)) return String(v);
+  return null;
 }
 
 /** Nhãn nhận diện sau khi chọn, ghép các key hiển thị có giá trị. */
 export function selectorPickedLabel(row: SelectorRow, pickedKeys: string[]): string {
   return pickedKeys
-    .map((k) => row[k])
-    .filter((v) => v !== null && v !== undefined && String(v).trim() !== '')
-    .map((v) => String(v).trim())
+    .map((k) => selectorPickValue(row, k))
+    .filter((v): v is string => v !== null)
     .join(' — ');
 }
 
@@ -49,8 +51,12 @@ export function filterCommercialInsurance(rows: SelectorRow[], keyword: string):
   const kw = keyword.trim().toLowerCase();
   if (kw === '') return [...rows];
   return rows.filter((r) =>
-    ['bxCode', 'Name', 'EnglishName'].some((k) =>
-      String(r[k] ?? '').toLowerCase().includes(kw),
-    ),
+    ['bxCode', 'Name', 'EnglishName'].some((k) => {
+      const v = r[k];
+      // dot-1575: object/array không thành "[object Object]" để khớp keyword.
+      const s =
+        typeof v === 'string' ? v : typeof v === 'number' && Number.isFinite(v) ? String(v) : '';
+      return s.toLowerCase().includes(kw);
+    }),
   );
 }

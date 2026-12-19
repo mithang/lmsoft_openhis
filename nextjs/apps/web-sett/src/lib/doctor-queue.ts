@@ -16,7 +16,7 @@ export const UNASSIGNED_DOCTOR_LABEL = 'Chưa phân bác sĩ';
 
 /** Nhãn bác sĩ hiển thị trong dropdown + trên dòng (ysxm thô, hoặc "Chưa phân bác sĩ"). */
 export function doctorLabel(ysxm: string | null | undefined): string {
-  const s = (ysxm ?? '').trim();
+  const s = typeof ysxm === 'string' ? ysxm.trim() : ''; // dot-1575: runtime lạ không crash
   return s === '' ? UNASSIGNED_DOCTOR_LABEL : s;
 }
 

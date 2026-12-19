@@ -102,6 +102,13 @@ function cell(v: unknown, key?: string): string {
   if (k === 'totalnum' || k === 'yynum') return formatCountValue(v);
   if (k === 'sl' || k === 'tongsl' || k === 'refundnum') return formatCountValue(v);
   if (v === null || v === undefined) return '';
+  // dot-1575: cột parity còn lại qua formatCellValue (package dùng chung)
+  // hiện object/array thành JSON thô, toàn khoảng trắng thành ô trống,
+  // Infinity thành "∞". Chặn tại web-sett -> '—'; chuỗi/số hữu hạn/bool
+  // thật giữ nguyên formatCellValue (ngày/mã/trạng thái), null giữ '' cũ.
+  if (typeof v === 'object') return '—';
+  if (typeof v === 'string' && v.trim() === '') return '—';
+  if (typeof v === 'number' && !Number.isFinite(v)) return '—';
   return formatCellValue(v, key);
 }
 

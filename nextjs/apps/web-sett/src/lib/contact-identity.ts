@@ -77,7 +77,8 @@ function field(row: Row, name: string): unknown {
 
 function asString(v: unknown): string | null {
   if (typeof v === 'string' && v.trim()) return v.trim();
-  if (typeof v === 'number') return String(v);
+  // dot-1575: số không hữu hạn không phải mã/tên thật ("Infinity"/"NaN").
+  if (typeof v === 'number' && Number.isFinite(v)) return String(v);
   return null;
 }
 
@@ -149,7 +150,11 @@ export function hasCjk(value: string): boolean {
  * Giá trị còn tiếng Trung thì giữ thô + gắn "(chưa dịch)".
  */
 export function displayIdentityValue(value: string | null, code: string | null): string {
-  const v = value ?? (code ? `Mã ${code}` : null);
+  // dot-1575: value toàn khoảng trắng/object runtime trước đây hiện ô
+  // trống/"[object Object]" và chặn fallback mã; chỉ chuỗi có nội dung.
+  const text = typeof value === 'string' && value.trim() !== '' ? value : null;
+  const codeText = typeof code === 'string' && code.trim() !== '' ? code.trim() : null;
+  const v = text ?? (codeText ? `Mã ${codeText}` : null);
   if (!v) return '—';
   return hasCjk(v) ? `${v} (chưa dịch)` : v;
 }
@@ -160,7 +165,7 @@ export function displayIdentityValue(value: string | null, code: string | null):
  * gắn giờ (ngày sinh không có giờ).
  */
 export function formatBirthDate(value: string | null | undefined): string {
-  if (!value) return '—';
+  if (typeof value !== 'string' || value.trim() === '') return '—'; // dot-1575: runtime lạ không crash .trim
   const s = value.trim();
   if (!s) return '—';
   const m = s.match(/^(\d{4})-(\d{2})-(\d{2})/);

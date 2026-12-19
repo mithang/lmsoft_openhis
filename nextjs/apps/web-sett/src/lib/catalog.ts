@@ -70,5 +70,10 @@ export function sortDepartments(rows: Department[]): Department[] {
 export function flagLabel(v: unknown): string {
   if (v === '1' || v === 1 || v === true) return 'Có';
   if (v === '0' || v === 0 || v === false) return 'Không';
-  return v === null || v === undefined || v === '' ? '—' : `Mã ${String(v)}`;
+  // dot-1575: object/array/toàn khoảng trắng/Infinity trước đây thành
+  // "Mã [object Object]"/"Mã    "/"Mã Infinity"; mã thật (chuỗi có nội
+  // dung/số hữu hạn) giữ nguyên, còn lại -> '—'.
+  if (typeof v === 'string' && v.trim() !== '') return `Mã ${v.trim()}`;
+  if (typeof v === 'number' && Number.isFinite(v)) return `Mã ${v}`;
+  return '—';
 }

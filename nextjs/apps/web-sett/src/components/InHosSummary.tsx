@@ -26,12 +26,18 @@ function blockedById(id: string) {
 /** Giá trị ô bảng động: số theo vi-VN, không gán đơn vị tiền (cột tiền thật chỉ biết khi có dòng).
  * dot-439: chuỗi ngày ISO + mã theo khóa qua formatCellValue (trước hiện ISO thô). */
 function cellValue(v: unknown, key: string): string {
-  if (v === null || v === undefined || v === '') return '—';
+  // dot-1575: số không hữu hạn trước đây hiện "Infinity" (khóa mã) hoặc
+  // "∞", toàn khoảng trắng hiện ô trống, object/array qua formatCellValue
+  // thành JSON thô. Fail-closed -> '—'; chuỗi thật vẫn qua formatCellValue
+  // (ngày ISO/mã trạng thái dot-439), số hữu hạn giữ nguyên cách format cũ.
+  if (v === null || v === undefined) return '—';
   if (typeof v === 'number') {
+    if (!Number.isFinite(v)) return '—';
     if (/(^id$|id$|code|dm$|bh$|hm$|nm$|zyh|mzh|fph)/i.test(key)) return String(v);
     return Number.isInteger(v) ? formatCountVi(v) : formatDecimalVi(v, 2);
   }
   if (typeof v === 'boolean') return v ? 'Có' : 'Không';
+  if (typeof v !== 'string' || v.trim() === '') return '—';
   return formatCellValue(v, key);
 }
 

@@ -1,6 +1,6 @@
 import { formatBookingMoney } from './booking-esb';
 import { filterQueueRowsByDept } from './dept-waiting';
-import { deptLabel, filterQueueRows, type QueueRow } from './queue-board';
+import { compareQueueByQueno, deptLabel, filterQueueRows, type QueueRow } from './queue-board';
 
 /** Nhóm bàn thu ngân theo khoa — giữ đúng type CashierDeskRow (groupQueueByDept trả QueueRow[]). */
 
@@ -88,11 +88,9 @@ export function groupDeskByDept(rows: CashierDeskRow[]): { dept: string; rows: C
   }
   const groups = [...map.entries()].map(([dept, list]) => ({
     dept,
-    rows: [...list].sort((a, b) => {
-      const qa = a.queno ?? Number.POSITIVE_INFINITY;
-      const qb = b.queno ?? Number.POSITIVE_INFINITY;
-      return qa - qb;
-    }),
+    // dot-1575: dùng chung comparator queue-board (queno NaN/null cả hai
+    // phía trước đây hiệu NaN, sort không ổn định).
+    rows: [...list].sort(compareQueueByQueno),
   }));
   groups.sort((a, b) => a.dept.localeCompare(b.dept, 'vi-VN'));
   return groups;

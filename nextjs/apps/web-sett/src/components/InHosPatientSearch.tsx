@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { AppButton, AppTable } from '@his-next/ui-web';
 import { BlockedPanel } from './BlockedPanel';
+import { formatCountValue } from '@/lib/booking-esb';
 import { formatDateTimeVi } from '@/lib/money';
 
 /**
@@ -96,7 +97,8 @@ export function InHosPatientSearch() {
                 { key: 'bqmc', header: 'Khu', render: (r) => r.bqmc ?? '—' },
                 { key: 'cw', header: 'Giường', render: (r) => r.cw ?? '—' },
                 { key: 'ryrq', header: 'Ngày vào viện', render: (r) => formatDateTimeVi(r.ryrq) },
-                { key: 'zyts', header: 'Số ngày nằm viện', render: (r) => (r.zyts ?? '—').toString() },
+                // dot-1575: zyts là count như PatientLookup dot-1561 — chuỗi chữ/object/bool/Infinity -> '—', 0 thật giữ 0.
+                { key: 'zyts', header: 'Số ngày nằm viện', render: (r) => formatCountValue(r.zyts) },
               ]}
               rows={rows}
               emptyTitle="Không có bệnh nhân nội trú khớp điều kiện"

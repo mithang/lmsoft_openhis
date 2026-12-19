@@ -29,7 +29,7 @@ export interface QueueGroup {
 
 /** Khoa chưa có tên trong dữ liệu -> nhóm riêng, không bịa tên khoa. */
 export function deptLabel(ksmc: string | null | undefined): string {
-  const s = (ksmc ?? '').trim();
+  const s = typeof ksmc === 'string' ? ksmc.trim() : ''; // dot-1575: runtime lạ không crash
   return s === '' ? 'Chưa phân khoa' : s;
 }
 
@@ -60,15 +60,17 @@ export type QueueSortMode = 'queno' | 'ghsj';
 
 /** So sánh theo số thứ tự tăng dần (null xuống cuối) — thứ tự mặc định cũ. */
 export function compareQueueByQueno(a: QueueRow, b: QueueRow): number {
-  const qa = a.queno ?? Number.POSITIVE_INFINITY;
-  const qb = b.queno ?? Number.POSITIVE_INFINITY;
-  return qa - qb;
+  // dot-1575: queno NaN làm hiệu NaN (sort không ổn định); queno không
+  // hữu hạn xếp cuối như null, 0 thật vẫn đầu.
+  const qa = typeof a.queno === 'number' && Number.isFinite(a.queno) ? a.queno : Number.POSITIVE_INFINITY;
+  const qb = typeof b.queno === 'number' && Number.isFinite(b.queno) ? b.queno : Number.POSITIVE_INFINITY;
+  return qa === qb ? 0 : qa - qb;
 }
 
 /** Parse ghsj thành timestamp; null/rỗng/không parse được -> null (xếp cuối
  * khi sắp theo ghsj). Dạng thật: "2024-10-12 17:08:11" hoặc "2024-10-12". */
 function ghsjTime(ghsj: string | null | undefined): number | null {
-  const s = (ghsj ?? '').trim();
+  const s = typeof ghsj === 'string' ? ghsj.trim() : ''; // dot-1575
   if (s === '') return null;
   const t = Date.parse(s.replace(' ', 'T'));
   return Number.isNaN(t) ? null : t;

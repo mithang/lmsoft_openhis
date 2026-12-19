@@ -7,8 +7,13 @@ import { mzzybzLabel } from '@/lib/manage-api';
 import { formatCountVi, formatDecimalVi, formatVND } from '@/lib/money';
 
 function cell(v: unknown): string {
-  if (v === null || v === undefined || v === '') return '—';
-  return String(v);
+  // dot-1575: bản sao cell cũ String(v) hiện "[object Object]"/"1,2"/
+  // "true"/ô trống (toàn khoảng trắng)/"Infinity". Chuỗi thật + số hữu
+  // hạn (mã) giữ nguyên thô, bool Có/Không, còn lại -> '—'.
+  if (typeof v === 'string') return v.trim() === '' ? '—' : v;
+  if (typeof v === 'number') return Number.isFinite(v) ? String(v) : '—';
+  if (typeof v === 'boolean') return v ? 'Có' : 'Không';
+  return '—';
 }
 
 const PAGE_SIZE = 20;

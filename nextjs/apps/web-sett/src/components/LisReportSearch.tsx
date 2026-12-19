@@ -6,7 +6,7 @@ import { AppButton, AppTable } from '@his-next/ui-web';
 import { BlockedPanel } from './BlockedPanel';
 import { PrintButton, PrintFooter, PrintHeader } from './PrintButton';
 import { printSectionClassName } from '@/lib/print';
-import { formatCountVi, formatDecimalVi } from '@/lib/money';
+import { formatStatementValue } from '@/lib/itemized-statement';
 import { dynamicColumnKeys } from '@/lib/dynamic-columns';
 import { RecentLookups } from './RecentLookups';
 import {
@@ -164,12 +164,11 @@ export function LisReportSearch({ initialMzh = '' }: { initialMzh?: string }) {
     setRecent([]);
   }
 
-  const val = (v: unknown): string => {
-    if (v === null || v === undefined) return '—';
-    if (typeof v === 'number') return Number.isInteger(v) ? formatCountVi(v) : formatDecimalVi(v, 2);
-    if (typeof v === 'boolean') return v ? 'Có' : 'Không';
-    return String(v);
-  };
+  // dot-1575: val cũ là bản sao formatStatementValue trước dot-1531/1545
+  // (như PatientLookup dot-1561) — object/array "[object Object]"/"1,2",
+  // rỗng/toàn khoảng trắng ô trống, Infinity "∞". Dùng chung helper
+  // fail-closed; số/chuỗi/bool thật giữ nguyên, không gán đơn vị tiền.
+  const val = (v: unknown): string => formatStatementValue(v);
 
   /** Cột bảng = hợp key Sett.API trả về, đã lọc denylist dot-1338. */
   const columnsOf = (rs: Row[]) =>

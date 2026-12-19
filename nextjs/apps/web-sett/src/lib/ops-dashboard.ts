@@ -59,7 +59,9 @@ export function countBy<T>(rows: T[], keyFn: (r: T) => string): CountGroup[] {
 }
 
 function nonEmpty(v: string | null | undefined): string | null {
-  const s = (v ?? '').trim();
+  // dot-1575: runtime không phải chuỗi (số/object từ API) crash .trim.
+  if (typeof v !== 'string') return null;
+  const s = v.trim();
   return s === '' ? null : s;
 }
 
@@ -138,14 +140,14 @@ export function summarizeOpd(rows: OpdRow[]): OpdSummary {
 
 /** Chỉ mã zybz "3" đã được probe live xác nhận là đã xuất viện (zyh 01000, cyrq 2024-10-24). */
 export function isDischarged(zybz: string | null | undefined): boolean {
-  return (zybz ?? '').trim() === '3';
+  return typeof zybz === 'string' && zybz.trim() === '3'; // dot-1575: runtime lạ không crash
 }
 
 export type StayBucket = '<3 ngày' | '3–7 ngày' | '>7 ngày' | 'Chưa rõ số ngày';
 
 /** Phân bố số ngày nằm viện zyts: <3 / 3–7 / >7 ngày; zyts null/không phải số -> "Chưa rõ số ngày". */
 export function stayBucket(zyts: number | null | undefined): StayBucket {
-  if (typeof zyts !== 'number' || Number.isNaN(zyts)) return 'Chưa rõ số ngày';
+  if (typeof zyts !== 'number' || !Number.isFinite(zyts)) return 'Chưa rõ số ngày'; // dot-1575: ±Infinity không phải <3/>7 ngày thật
   if (zyts < 3) return '<3 ngày';
   if (zyts <= 7) return '3–7 ngày';
   return '>7 ngày';

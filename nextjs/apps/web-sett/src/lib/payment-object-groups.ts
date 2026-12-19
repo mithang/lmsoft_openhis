@@ -61,7 +61,9 @@ export interface PaymentObjectGroup {
 export const UNKNOWN_PAYMENT_OBJECT_LABEL = 'Chưa rõ đối tượng';
 
 function nonEmpty(v: string | null | undefined): string | null {
-  const s = (v ?? '').trim();
+  // dot-1575: runtime không phải chuỗi (số/object từ API) crash .trim.
+  if (typeof v !== 'string') return null;
+  const s = v.trim();
   return s === '' ? null : s;
 }
 
@@ -70,7 +72,9 @@ export function paymentObjectLabel(brxzmc: string | null | undefined): string {
 }
 
 function asNumber(v: unknown): number | null {
-  return typeof v === 'number' && !Number.isNaN(v) ? v : null;
+  // dot-1575: Infinity lọt qua !isNaN thành queno/zyts/ghf/zlf/tổng phí
+  // không hữu hạn ở entry; chỉ số hữu hạn, 0 thật giữ nguyên.
+  return typeof v === 'number' && Number.isFinite(v) ? v : null;
 }
 
 /**

@@ -435,10 +435,15 @@ export function UpcomingAppointments({ initialCode = '' }: { initialCode?: strin
                     {
                       key: 'BookId',
                       header: 'Mã đặt lịch',
+                      // dot-1575: BookId object/array/bool/Infinity trước đây
+                      // String() hiện "[object Object]"/"true"/"Infinity";
+                      // mã thật (chuỗi có nội dung/số hữu hạn) giữ nguyên.
                       render: (r: BookingRow) =>
-                        r.BookId !== null && r.BookId !== undefined && String(r.BookId).trim() !== ''
-                          ? String(r.BookId)
-                          : '—',
+                        typeof r.BookId === 'string' && r.BookId.trim() !== ''
+                          ? r.BookId.trim()
+                          : typeof r.BookId === 'number' && Number.isFinite(r.BookId)
+                            ? String(r.BookId)
+                            : '—',
                     },
                   ]}
                   rows={bookRecords}

@@ -57,12 +57,15 @@ function field(row: Row, name: string): unknown {
 
 function asString(v: unknown): string | null {
   if (typeof v === 'string' && v.trim()) return v.trim();
-  if (typeof v === 'number') return String(v);
+  // dot-1575: số không hữu hạn không phải mã/tên thật ("Infinity"/"NaN").
+  if (typeof v === 'number' && Number.isFinite(v)) return String(v);
   return null;
 }
 
 function asNumber(v: unknown): number | null {
-  return typeof v === 'number' && !Number.isNaN(v) ? v : null;
+  // dot-1575: Infinity lọt qua !isNaN thành queno/zyts/ghf/zlf/tổng phí
+  // không hữu hạn ở entry; chỉ số hữu hạn, 0 thật giữ nguyên.
+  return typeof v === 'number' && Number.isFinite(v) ? v : null;
 }
 
 /**
@@ -71,9 +74,11 @@ function asNumber(v: unknown): number | null {
  * nghĩa — hiển thị "Mã zybz: X (chưa rõ nghĩa)".
  */
 export function zybzLabel(zybz: string | null): string {
-  if (zybz === null) return '—';
-  if (zybz === '3') return 'Đã xuất viện (mã 3)';
-  return `Mã ${zybz} (chưa rõ nghĩa)`;
+  // dot-1575: toàn khoảng trắng/object runtime -> '—', không "Mã    /[object Object]".
+  if (typeof zybz !== 'string' || zybz.trim() === '') return '—';
+  const c = zybz.trim();
+  if (c === '3') return 'Đã xuất viện (mã 3)';
+  return `Mã ${c} (chưa rõ nghĩa)`;
 }
 
 /** Các lần gọi BFF cho 1 mã tra cứu (zyh hoặc kh) — thứ tự = thứ tự khối hiển thị. */

@@ -21,7 +21,7 @@ export interface DeptWaitingRow {
 /** Parse ghsj thô ("2024-10-12 17:08:11", giờ địa phương không kèm múi giờ)
  * thành timestamp; trả null khi không parse được. */
 export function parseGhsj(value: string | null | undefined): number | null {
-  const s = (value ?? '').trim();
+  const s = typeof value === 'string' ? value.trim() : ''; // dot-1575: runtime lạ không crash
   if (s === '') return null;
   let d: Date;
   if (/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}(:\d{2})?$/.test(s)) {

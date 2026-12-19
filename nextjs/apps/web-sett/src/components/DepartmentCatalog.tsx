@@ -7,8 +7,13 @@ import { flagLabel, searchDepartments } from '@/lib/catalog';
 import { mzzybzLabel } from '@/lib/manage-api';
 
 function cell(v: unknown): string {
-  if (v === null || v === undefined || v === '') return '—';
-  return String(v);
+  // dot-1575: bản sao cell cũ String(v) hiện "[object Object]"/"1,2"/
+  // "true"/ô trống (toàn khoảng trắng)/"Infinity". Chuỗi thật + số hữu
+  // hạn (mã) giữ nguyên thô, bool Có/Không, còn lại -> '—'.
+  if (typeof v === 'string') return v.trim() === '' ? '—' : v;
+  if (typeof v === 'number') return Number.isFinite(v) ? String(v) : '—';
+  if (typeof v === 'boolean') return v ? 'Có' : 'Không';
+  return '—';
 }
 
 /**
@@ -120,7 +125,7 @@ export function DepartmentCatalog() {
                       <td className="px-3 py-2">{cell(r.name)}</td>
                       <td className="px-3 py-2">{cell(r.ybksbm)}</td>
                       <td className="px-3 py-2">
-                        {mzzybzLabel(r.mzzybz === null || r.mzzybz === undefined ? null : String(r.mzzybz))}
+                        {mzzybzLabel(typeof r.mzzybz === 'string' ? r.mzzybz : typeof r.mzzybz === 'number' && Number.isFinite(r.mzzybz) ? String(r.mzzybz) : null)}
                       </td>
                       <td className="px-3 py-2">{flagLabel(r.zxks)}</td>
                       <td className="px-3 py-2">{flagLabel(r.zlks)}</td>
