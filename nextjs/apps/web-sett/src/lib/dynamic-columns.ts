@@ -67,3 +67,37 @@ export function dynamicColumnKeys(rows: Record<string, unknown>[]): string[] {
   }
   return keys;
 }
+
+/**
+ * Strip cột denylist khỏi PAYLOAD BFF (dot-1345, residual dot-1338): dot-1338
+ * chỉ chặn hiển thị bảng động + CSV/print, response BFF vẫn mang
+ * OrganizeId/CardNo/sfzh/zjh/token... về browser. Hàm này dùng CHUNG
+ * denylist trên, đệ quy qua array/object lồng nhau, KHÔNG mutate input
+ * (trả bản sao), giữ nguyên cột nghiệp vụ (kh/zyh/mzh/sqdh/birth...).
+ *
+ * CHỈ áp cho endpoint nuôi bảng động đã rà consumer (settapi.ts:
+ * InHosBillUnpaid/OrderQuery/OrderDetailQuery/PatientLisReport/Detail).
+ * KHÔNG strip mù mọi response: registration giữ zjh cho khối danh tính
+ * tường minh (contact-identity.ts), in-hos-patients giữ field tường minh.
+ *
+ * `keep` = ngoại lệ tường minh đã chứng minh consumer cần (không phân biệt
+ * hoa/thường) — hiện chỉ CardNo của OrderQuery vì OrderSearch khai báo cột
+ * 'Số thẻ' tường minh; mọi cột denied còn lại của orders vẫn bị strip, và
+ * CardNo ở endpoint động khác vẫn bị strip như thường.
+ */
+export function stripDeniedDynamicColumns<T>(value: T, keep: readonly string[] = []): T {
+  const keepLower = new Set(keep.map((k) => k.toLowerCase()));
+  const strip = (v: unknown): unknown => {
+    if (Array.isArray(v)) return v.map(strip);
+    if (v !== null && typeof v === 'object') {
+      const out: Record<string, unknown> = {};
+      for (const [k, val] of Object.entries(v as Record<string, unknown>)) {
+        if (isDeniedDynamicColumn(k) && !keepLower.has(k.toLowerCase())) continue;
+        out[k] = strip(val);
+      }
+      return out;
+    }
+    return v;
+  };
+  return strip(value) as T;
+}

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { stripDeniedDynamicColumns } from './dynamic-columns';
 import { settApiUrl } from './env';
 
 /**
@@ -237,29 +238,38 @@ export async function getInHosPatientQuery(organizeId: string, params: { kh?: st
 
 /** Hóa đơn nội trú chưa thanh toán — POST api/PatientAnon/InHosBillUnpaid. */
 export async function getInHosBillUnpaid(organizeId: string, params: { kh?: string; zyh?: string; xm?: string }) {
-  return postSett(
+  // dot-1345: endpoint nuôi bảng động (PatientLookup/InHosSummary + CSV) —
+  // strip cột denylist khỏi payload BFF, consumer không đọc cột nào bị strip.
+  return stripDeniedDynamicColumns(await postSett(
     '/api/PatientAnon/InHosBillUnpaid',
     { AppId: 'Sett', OrganizeId: organizeId, methodcode: 'InHosBillUnpaid', paradata: params },
     z.array(z.object({}).passthrough()),
-  );
+  ));
 }
 
 /** Đơn hàng — POST api/OrderCenter/OrderQuery (cần 1 trong OrderNo/CardNo/VisitNo). */
 export async function getOrderQuery(organizeId: string, params: { OrderNo?: string; CardNo?: string; VisitNo?: string }) {
-  return postSett(
+  // dot-1345: select * order_info nuôi bảng động (PatientLookup/
+  // ItemizedStatement + CSV) nên strip denylist ở payload; NGOẠI LỆ giữ
+  // CardNo vì OrderSearch khai báo cột 'Số thẻ' tường minh từ chính
+  // endpoint này (consumer đã rà) — OrganizeId/sfzh/zjh/token/patid...
+  // vẫn bị strip. Bảng động/CSV vẫn ẩn CardNo nhờ denylist dot-1338.
+  return stripDeniedDynamicColumns(await postSett(
     '/api/OrderCenter/OrderQuery',
     { AppId: 'Sett', OrganizeId: organizeId, methodcode: 'OrderQuery', paradata: params },
     z.array(z.object({}).passthrough()),
-  );
+  ), ['CardNo']);
 }
 
 /** Chi tiết đơn hàng — POST api/OrderCenter/OrderDetailQuery. */
 export async function getOrderDetailQuery(organizeId: string, orderNo: string) {
-  return postSett(
+  // dot-1345: bảng động PatientLookup/ItemizedStatement + CSV; consumer chỉ
+  // đọc cột nghiệp vụ tường minh (OrderNo/mzh/zyh/dlcode/je...) — strip hết.
+  return stripDeniedDynamicColumns(await postSett(
     '/api/OrderCenter/OrderDetailQuery',
     { AppId: 'Sett', OrganizeId: organizeId, methodcode: 'OrderDetailQuery', paradata: { OrderNo: orderNo } },
     z.array(z.object({}).passthrough()),
-  );
+  ));
 }
 
 /**
@@ -281,11 +291,14 @@ export async function getPatientLisReport(
   organizeId: string,
   params: { ywlx: '1' | '2'; mzh?: string; kh?: string; zyh?: string },
 ) {
-  return postSett(
+  // dot-1345: select * Lis_Report_* nuôi bảng động (LisReportSearch/
+  // PatientLookup/InHosSummary + CSV); consumer chỉ cần sqdh để mở chi
+  // tiết + cột nghiệp vụ — strip OrganizeId/sfzh/zjh/token... ở payload.
+  return stripDeniedDynamicColumns(await postSett(
     '/api/PatientAnon/PatientLisReport',
     { AppId: 'Sett', OrganizeId: organizeId, methodcode: 'PatientLisReport', paradata: params },
     z.array(LisReportRowSchema),
-  );
+  ));
 }
 
 /**
@@ -300,11 +313,12 @@ export const LisReportDetailRowSchema = z.object({}).passthrough();
 export type LisReportDetailRow = z.infer<typeof LisReportDetailRowSchema>;
 
 export async function getPatientLisReportDetail(organizeId: string, sqdh: string, ywlx: '1' | '2') {
-  return postSett(
+  // dot-1345: như PatientLisReport — bảng động + CSV, strip ở payload.
+  return stripDeniedDynamicColumns(await postSett(
     '/api/PatientAnon/PatientLisReportDetail',
     { AppId: 'Sett', OrganizeId: organizeId, methodcode: 'PatientLisReportDetail', paradata: { sqdh, ywlx } },
     z.array(LisReportDetailRowSchema),
-  );
+  ));
 }
 
 // ---------------------------------------------------------------------------
