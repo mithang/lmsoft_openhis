@@ -8,6 +8,7 @@
  */
 import { useCallback, useEffect, useState } from 'react';
 import { fieldLabel, formatCellValue, formatNumber, friendlyErrorMessage } from '@his-next/i18n';
+import { visibleAutoColumnKeys } from '@/lib/mrms-auto-columns';
 
 export interface Field { name: string; label: string; type?: string; placeholder?: string; required?: boolean; options?: { value: string; label: string }[]; defaultValue?: string; step?: string }
 export interface Column { key: string; label: string }
@@ -86,12 +87,10 @@ export function ParityGrid(props: {
 
   useEffect(() => { void load(1, Object.fromEntries((props.filters ?? []).filter((f) => f.defaultValue !== undefined).map((f) => [f.name, f.defaultValue as string]))); }, [load]);
 
-  // dot-279: cột tự động ưu tiên khóa nghiệp vụ; khóa id/GUID kỹ thuật xuống cuối
-  // (vẫn xem đủ ở panel chi tiết khi chọn dòng).
-  const autoKeys = rows[0]
-    ? [...Object.keys(rows[0])].sort((a, b) =>
-        Number(/^id\d*$/i.test(a) || /Id$/.test(a)) - Number(/^id\d*$/i.test(b) || /Id$/.test(b)))
-    : [];
+  // dot-1295: cột tự động ẩn khóa Id kỹ thuật trần (dot-279 chỉ đẩy xuống
+  // cuối nên lưới ≤8 cột vẫn hiện); khóa *Id có tên xuống cuối. Cột tường
+  // minh giữ nguyên; Id vẫn xem đủ ở panel chi tiết khi chọn dòng.
+  const autoKeys = rows[0] ? visibleAutoColumnKeys(Object.keys(rows[0])) : [];
   const cols: Column[] = (props.columns?.length
     ? props.columns
     : autoKeys.slice(0, 8).map((k) => ({ key: k, label: fieldLabel(k) })))
