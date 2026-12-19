@@ -25,6 +25,18 @@ export function yplxLabel(yplx: string | null | undefined): string {
   return 'Chưa rõ loại';
 }
 
+/**
+ * dot-1542 (residual dot-1528): ô `py` rỗng hiện '—' nhất quán như ô rỗng
+ * DataTable dot-1424/dot-1445. `DrugUsage.py` nullable/optional
+ * (shared-types): trang chủ cũ `py ?? '—'` còn lọt ''/toàn khoảng trắng,
+ * DrugUsageDictionary cũ `py ?? ''` trắng mọi trường hợp rỗng. `py` thật
+ * giữ nguyên văn (không trim/đổi mã tra nhanh); chỉ hiển thị, filter/payload
+ * không đổi.
+ */
+export function drugUsagePyText(py: string | null | undefined): string {
+  return py == null || py.trim() === '' ? '—' : py;
+}
+
 /** Tách chuỗi yfCode nhiều mã ("5,402,601") thành ["5","402","601"]. */
 export function splitYfCodes(raw: string | null | undefined): string[] {
   return (raw ?? '')

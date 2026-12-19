@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppButton, AppTable } from '@his-next/ui-web';
-import { yplxLabel } from '@/lib/drug-usage-dict';
+import { drugUsagePyText, yplxLabel } from '@/lib/drug-usage-dict';
 import type { JoinedFormulation } from '@/lib/drug-usage-dict';
 import type { DrugUsage } from '@his-next/shared-types';
 
@@ -212,7 +212,7 @@ export function DrugUsageDictionary() {
                       render: (r) => <span data-testid="drug-usage-row">{r.yfCode}</span>,
                     },
                     { key: 'yfmc', header: 'Tên cách dùng', render: (r) => r.yfmc },
-                    { key: 'py', header: 'Mã PY', render: (r) => r.py ?? '' },
+                    { key: 'py', header: 'Mã PY', render: (r) => drugUsagePyText(r.py) },
                     { key: 'yplx', header: 'Loại thuốc', render: (r) => yplxLabel(r.yplx) },
                     {
                       key: 'copy',
