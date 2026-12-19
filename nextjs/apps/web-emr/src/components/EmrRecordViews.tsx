@@ -142,9 +142,10 @@ export function PatientDetailView({ initialZyh }: { initialZyh: string }) {
       {p && (
         <>
           <dl className="mt-4 grid grid-cols-1 gap-2 rounded border border-slate-200 bg-white p-4 text-sm sm:grid-cols-2">
-            {fields.map(([key, k, v]) => (
-              <div key={k} className="flex justify-between gap-4 border-b border-slate-100 pb-1">
-                <dt className="text-slate-500">{labelOf(k)}</dt><dd className="font-medium">{cellText(v, key)}</dd>
+            {fields.map(([key, label, v]) => (
+              <div key={key} className="flex justify-between gap-4 border-b border-slate-100 pb-1">
+                {/* dot-1430: label đã là nhãn tiếng Việt curated — render trực tiếp, đưa qua map nhãn sẽ miss -> 'Trường dữ liệu' */}
+                <dt className="text-slate-500">{label}</dt><dd className="font-medium">{cellText(v, key)}</dd>
               </div>
             ))}
           </dl>
