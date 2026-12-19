@@ -12,7 +12,9 @@ import { cleanSearchFilters, blockedErrorText } from '@/lib/text-normalize';
 export function PatientSearch() {
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<{ ok: boolean; error?: string; detail?: string; endpoint?: string; unlock?: string } | null>(null);
-  const [filters, setFilters] = useState({mzh: '', xm: '', ksrq: '', jsrq: ''});
+  // dot-1640: gốc PatientListController.SelectPatientVisitList nhận
+  // kh (mã thẻ) chứ không mzh; ô mzh cũ bị route bỏ qua im lặng.
+  const [filters, setFilters] = useState({kh: '', xm: '', ksrq: '', jsrq: ''});
 
   // dot-1631: submit lại khi request cũ chưa về, response cũ ghi đè.
   const seqRef = useRef(0);
@@ -49,11 +51,11 @@ export function PatientSearch() {
       <form onSubmit={onSubmit} className="flex flex-col gap-4 rounded-md border border-slate-200 bg-white p-4" role="search">
         <div className="grid gap-4 md:grid-cols-2">
           <label className="flex flex-col gap-1 text-sm font-medium text-slate-800">
-            Số khám bệnh
+            Mã thẻ
             <input
-              value={filters.mzh}
-              onChange={(e) => setFilters({ ...filters, mzh: e.target.value })}
-              placeholder="Số khám bệnh"
+              value={filters.kh}
+              onChange={(e) => setFilters({ ...filters, kh: e.target.value })}
+              placeholder="Mã thẻ"
               className="min-h-[44px] rounded-md border border-slate-300 px-3 text-base outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-600"
             />
           </label>

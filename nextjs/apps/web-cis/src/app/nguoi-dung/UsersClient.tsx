@@ -41,6 +41,8 @@ function text(v: unknown): string {
   // giá trị đệm hiển thị đã trim như các nhãn mã dot-1535/1548.
   // dot-1631: object hiện '[object Object]' như displayText.
   if (typeof v === 'object') return '—';
+  // dot-1640: boolean hiện 'true' tiếng Anh như displayText đã sửa.
+  if (typeof v === 'boolean') return v ? 'Có' : 'Không';
   const s = String(v).trim();
   return s === '' ? '—' : s;
 }

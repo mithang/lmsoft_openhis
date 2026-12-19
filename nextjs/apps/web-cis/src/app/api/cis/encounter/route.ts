@@ -18,6 +18,14 @@ export async function GET(req: NextRequest) {
   // mã trắng (lùi nhánh danh sách theo xm), mã/tên đệm trim.
   const mzh = firstNonBlank(sp.get('mzh'));
   const xm = firstNonBlank(sp.get('xm'));
+  // dot-1640: jzId không phải tham số SelectTreatmentEntitie/
+  // GetPatientVisitList gốc — báo 400 thay vì bỏ qua im lặng.
+  if (firstNonBlank(sp.get('jzId'))) {
+    return NextResponse.json(
+      { ok: false, error: 'Tham số jzId không được hỗ trợ; tra theo số khám bệnh hoặc họ tên' },
+      { status: 400 },
+    );
+  }
   try {
     const data = mzh
       ? await invokeCis('ITreatmentDmnService', 'SelectTreatmentEntitie', { mzh })

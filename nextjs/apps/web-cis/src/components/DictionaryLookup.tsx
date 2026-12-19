@@ -69,16 +69,16 @@ export function DictionaryLookup({
           ...(q ? { keyword: q } : {}),
         });
         const res = await fetch(`${endpoint}?${qs}`);
-        const json = (await res.json()) as {
+        const json = (await res.json().catch(() => null)) as {
           ok: boolean;
           error?: string;
           data?: Record<string, unknown>[];
           total?: number;
           count?: number;
-        };
+        } | null;
         if (!isLatest()) return;
-        if (!res.ok || !json.ok || !Array.isArray(json.data)) {
-          setError(errorText(`Không tải được dữ liệu (HTTP ${res.status})`, json.error));
+        if (!res.ok || !json?.ok || !Array.isArray(json.data)) {
+          setError(errorText(`Không tải được dữ liệu (HTTP ${res.status})`, json?.error));
           setResult(null);
         } else {
           // dot-1619: total/count âm/thập phân/nhỏ hơn số dòng hiện thô.

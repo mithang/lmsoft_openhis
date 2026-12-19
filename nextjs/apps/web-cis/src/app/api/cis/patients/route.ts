@@ -15,6 +15,16 @@ export async function GET(req: NextRequest) {
   const sp = req.nextUrl.searchParams;
   // dot-1631: ksrq/jsrq là DateTime? gốc — ngày rác/không tồn tại
   // hoặc khoảng đảo từng gửi thẳng upstream thành 502/rỗng khó hiểu.
+  // dot-1640: mzh không phải tham số GetPatientVisitList gốc
+  // (kh/xm/jzlx/jszt/kssj/jssj) — 400 thay vì bỏ qua im lặng;
+  // kh được forward đúng tham số gốc.
+  if (firstNonBlank(sp.get('mzh'))) {
+    return NextResponse.json(
+      { ok: false, error: 'Tham số mzh không được hỗ trợ; tra theo mã thẻ hoặc họ tên' },
+      { status: 400 },
+    );
+  }
+  const kh = firstNonBlank(sp.get('kh'));
   const ksrq = firstNonBlank(sp.get('ksrq'));
   const jsrq = firstNonBlank(sp.get('jsrq'));
   if (
@@ -32,6 +42,7 @@ export async function GET(req: NextRequest) {
     // (ngày trắng từng gửi nguyên văn cho tham số DateTime gốc).
     const data = await invokeCis('ITreatmentDmnService', 'GetPatientVisitList', {
       rows: 20, page: 1,
+      kh: kh || undefined,
       xm: firstNonBlank(sp.get('xm')) || undefined,
       kssj: ksrq || undefined,
       jssj: jsrq || undefined,

@@ -17,7 +17,9 @@ export function LogoutButton() {
       // dot-1631: HTTP lỗi/mạng hỏng từng vẫn đẩy về /login như đã
       // đăng xuất trong khi phiên server còn sống (quay lại là vào
       // thẳng); chỉ chuyển trang khi server xác nhận đã hủy phiên.
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      // dot-1640: HTTP 200 kèm ok:false cũng chưa hủy phiên.
+      const json = (await res.json().catch(() => null)) as { ok?: boolean } | null;
+      if (!res.ok || json?.ok !== true) throw new Error(`HTTP ${res.status}`);
       router.push('/login');
       router.refresh();
     } catch {

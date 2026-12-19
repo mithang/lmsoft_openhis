@@ -126,8 +126,17 @@ export function doctorAdviceUrl(row: InHosPatientRow): string {
 export function formatRoundingDate(value: string | null | undefined): string {
   const v = (value ?? '').trim();
   if (!v) return '—';
-  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(v);
+  // dot-1640: hậu tố rác/giờ không tồn tại ('2026-01-05abc',
+  // '... 25:99') từng bị cắt thành ngày hợp lệ hiển thị.
+  const m =
+    /^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?)?$/.exec(v);
   if (!m) return v;
+  if (
+    m[4] !== undefined &&
+    (Number(m[4]) > 23 || Number(m[5]) > 59 || Number(m[6] ?? 0) > 59)
+  ) {
+    return v;
+  }
   // dot-1631: '2026-02-30' từng hiện '30/02/2026' — ngày không tồn tại
   // giữ nguyên văn như chuỗi lạ, không bịa ngày hiển thị.
   const check = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])));

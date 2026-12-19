@@ -67,7 +67,17 @@ export function calcInHospitalDays(ryrq: string | null | undefined, now: Date): 
   if (!raw) return null;
   // dot-1631: JS cuộn '2026-02-30' thành 02/03 nên số ngày nội trú
   // lệch im lặng; ngày ISO không tồn tại -> null như ngày hỏng.
-  const iso = /^(\d{4})-(\d{2})-(\d{2})/.exec(raw);
+  const iso =
+    /^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?)?$/.exec(raw);
+  // dot-1640: ryrq dạng ISO nhưng hậu tố rác/giờ 25:99 từng parse
+  // cuộn sang ngày khác; dạng không-ISO khác giữ đường parse cũ.
+  if (/^\d{4}-\d{2}-\d{2}/.test(raw) && !iso) return null;
+  if (
+    iso?.[4] !== undefined &&
+    (Number(iso[4]) > 23 || Number(iso[5]) > 59 || Number(iso[6] ?? 0) > 59)
+  ) {
+    return null;
+  }
   if (iso) {
     const check = new Date(Date.UTC(Number(iso[1]), Number(iso[2]) - 1, Number(iso[3])));
     if (

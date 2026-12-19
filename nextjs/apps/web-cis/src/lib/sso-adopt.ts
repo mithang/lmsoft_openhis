@@ -150,7 +150,11 @@ export async function validateSsoToken(
   // dot-1578: UserId/UserCode chỉ-khoảng-trắng coi như thiếu như rỗng.
   if (!operator || !firstNonBlank(operator.userId, operator.userCode)) return null;
   try {
-    await redis.expire(ssoRedisKey(token), SSO_SESSION_TTL_SECONDS);
+    // dot-1640: expire treo từng treo cả adopt dù get đã có timeout.
+    await withTimeout(
+      redis.expire(ssoRedisKey(token), SSO_SESSION_TTL_SECONDS),
+      5000,
+    );
   } catch {
     // Refresh TTL là best-effort (đúng GetCurrent nhưng không chặn adopt).
   }

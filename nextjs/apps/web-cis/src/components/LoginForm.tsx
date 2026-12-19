@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { AppAlert } from '@his-next/ui-web';
 import { AppButton } from '@his-next/ui-web';
@@ -13,7 +13,13 @@ const SSO_URL = (() => {
   const raw = (process.env.NEXT_PUBLIC_SSO_URL ?? '').trim().replace(/\/+$/, '');
   try {
     const u = new URL(raw);
-    return u.protocol === 'http:' || u.protocol === 'https:'
+    // dot-1640: query/fragment/userinfo từng ghép thành
+    // 'http://host?x=1/Login/Index' như env URL dot-1631.
+    return (u.protocol === 'http:' || u.protocol === 'https:') &&
+      !u.search &&
+      !u.hash &&
+      !u.username &&
+      !u.password
       ? raw
       : 'http://127.0.0.1:5208';
   } catch {
@@ -28,12 +34,17 @@ export function LoginForm() {
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const submittingRef = useRef(false);
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
     // dot-321: trống chặn tiếng Việt trong trang, không gửi đăng nhập.
     if (!username.trim()) { setError('Vui lòng nhập tên đăng nhập'); return; }
     if (!password) { setError('Vui lòng nhập mật khẩu'); return; }
+    // dot-1640: Enter đúp trước khi state loading kịp render từng
+    // gửi 2 lần đăng nhập (nguy cơ khóa tài khoản như lịch sử demo).
+    if (submittingRef.current) return;
+    submittingRef.current = true;
     setError(null);
     setLoading(true);
     try {
@@ -59,6 +70,7 @@ export function LoginForm() {
     } catch {
       setError('Không kết nối được máy chủ, vui lòng thử lại');
     } finally {
+      submittingRef.current = false;
       setLoading(false);
     }
   }

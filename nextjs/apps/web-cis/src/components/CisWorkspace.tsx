@@ -59,7 +59,14 @@ export function CisWorkspace({ slug }: { slug: string }) {
   }
 
   useEffect(() => {
-    void load(Object.fromEntries((cfg?.fields ?? []).filter((f) => f.defaultValue !== undefined).map((f) => [f.name, f.defaultValue as string])));
+    // dot-1640: đổi slug từng giữ values/rows của workspace cũ
+    // trong lúc tải (submit gửi filter trang trước sang trang này).
+    const defaults = Object.fromEntries((cfg?.fields ?? []).filter((f) => f.defaultValue !== undefined).map((f) => [f.name, f.defaultValue as string]));
+    setValues(defaults);
+    setRows(null);
+    setTotal(null);
+    void load(defaults);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [slug]);
 
   if (!cfg) return null;

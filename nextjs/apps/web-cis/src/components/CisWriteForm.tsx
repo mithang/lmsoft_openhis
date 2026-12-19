@@ -1,7 +1,7 @@
 'use client';
 import { friendlyErrorMessage } from '@his-next/i18n';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { AppButton } from '@his-next/ui-web';
 import { CIS_WRITE_ACTIONS, coerceWriteArgs } from '@/lib/cis-write';
 import { errorText, firstNonBlank } from '@/lib/text-normalize';
@@ -21,6 +21,7 @@ export function CisWriteForm({ slug }: { slug: string }) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<string | null>(null);
+  const submittingRef = useRef(false);
 
   if (!cfg) return null;
 
@@ -32,6 +33,9 @@ export function CisWriteForm({ slug }: { slug: string }) {
       setResult(null);
       return;
     }
+    // dot-1640: Enter đúp từng ghi 2 lần cùng action.
+    if (submittingRef.current) return;
+    submittingRef.current = true;
     setLoading(true);
     setError(null);
     setResult(null);
@@ -56,6 +60,7 @@ export function CisWriteForm({ slug }: { slug: string }) {
     } catch (e) {
       setError(friendlyErrorMessage(e, 'Không kết nối được máy chủ'));
     } finally {
+      submittingRef.current = false;
       setLoading(false);
     }
   }
@@ -68,6 +73,7 @@ export function CisWriteForm({ slug }: { slug: string }) {
       <label className="mt-3 flex flex-col gap-1 text-sm font-medium text-slate-800">
         Thao tác
         <select
+          disabled={loading}
           value={cfg.action}
           onChange={(e) => { setActionName(e.target.value); setValues({}); setConfirm(false); setError(null); setResult(null); }}
           className={inputCls}

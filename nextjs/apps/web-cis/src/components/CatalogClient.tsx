@@ -52,8 +52,14 @@ export function catalogCellText(value: unknown, format: CatalogColumn['format'],
   // hướng nối ', ', object coi như thiếu (count/keys xử lý riêng trên).
   if (Array.isArray(value)) {
     const parts = value
-      .filter((x) => x !== null && x !== undefined && typeof x !== 'object')
-      .map((x) => String(x).trim())
+      .filter(
+        (x) =>
+          x !== null &&
+          x !== undefined &&
+          typeof x !== 'object' &&
+          !(typeof x === 'number' && !Number.isFinite(x)),
+      )
+      .map((x) => (typeof x === 'boolean' ? (x ? 'Có' : 'Không') : String(x).trim()))
       .filter((x) => x !== '');
     return parts.length > 0 ? parts.join(', ') : '—';
   }
@@ -140,7 +146,14 @@ export function CatalogClient({
           );
         }
         if (!Array.isArray(body.data)) throw new Error('máy chủ trả dữ liệu không phải danh sách.');
-        if (!cancelled) setRows(body.data as Row[]);
+        // dot-1640: phần tử null/vô hướng trong mảng từng vỡ lọc/
+        // render/khóa dòng; chỉ dòng object mới là dòng danh mục.
+        if (!cancelled)
+          setRows(
+            (body.data as unknown[]).filter(
+              (r): r is Row => r !== null && typeof r === 'object' && !Array.isArray(r),
+            ),
+          );
       })
       .catch((e: unknown) => {
         if (!cancelled) setLoadError(friendlyErrorMessage(e, 'Không tải được dữ liệu'));
@@ -232,7 +245,7 @@ export function CatalogClient({
                     render: (r: Row) => (
                       <button
                         type="button"
-                        data-testid={`${testId}-select-${String(r[searchKeys[0] ?? ''] ?? '').trim()}`}
+                        data-testid={`${testId}-select-${catalogCellText(r[searchKeys[0] ?? ''], 'text')}`}
                         onClick={() => onSelectRow(r)}
                         className="inline-flex min-h-[44px] items-center justify-center rounded-md border border-slate-300 px-3 text-sm font-medium text-slate-800 hover:bg-slate-100"
                       >

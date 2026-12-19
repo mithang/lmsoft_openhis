@@ -35,9 +35,10 @@ function cell(v: unknown): string {
  * Giới tính theo mã `sex` của `zy_brxxk` — đúng mapping SQL gốc của vendor
  * (EntryRegistrationDmnService.cs:206): 1 → Nam, 2 → Nữ, khác → Không rõ.
  */
-export function sexLabel(sex: string | null | undefined): string {
+export function sexLabel(sex: string | number | null | undefined): string {
   // dot-1535: mã cột char có thể đệm khoảng trắng; chỉ khoảng trắng = trống.
-  const code = (sex ?? '').trim();
+  // dot-1640: sex số (kiểu thật E5 zybz/sex int) không vỡ .trim().
+  const code = String(sex ?? '').trim();
   if (code === '1') return 'Nam';
   if (code === '2') return 'Nữ';
   if (code === '') return '—';
@@ -89,10 +90,20 @@ export function InpatientInfoSearch({ initialZyh, initialXm }: { initialZyh?: st
     try {
       const qs = new URLSearchParams({ zyh: z, xm: x });
       const res = await fetch(`/api/cis/inpatient-info?${qs}`);
-      const json = (await res.json()) as { ok: boolean; error?: string; found?: boolean; data?: InpatientRow | null };
+      const json = (await res.json().catch(() => null)) as
+        | { ok: boolean; error?: string; found?: boolean; data?: InpatientRow | null }
+        | null;
       if (seq !== seqRef.current) return;
-      if (!res.ok || !json.ok) {
-        setError(errorText(`Không tải được thông tin nội trú (HTTP ${res.status})`, json.error));
+      // dot-1640: data mảng/vô hướng từng setRow rồi render field vỡ/
+      // hiện hồ sơ rỗng như tìm thấy; chỉ object hoặc null mới hợp lệ.
+      if (
+        !res.ok ||
+        !json?.ok ||
+        (json.data !== null &&
+          json.data !== undefined &&
+          (typeof json.data !== 'object' || Array.isArray(json.data)))
+      ) {
+        setError(errorText(`Không tải được thông tin nội trú (HTTP ${res.status})`, json?.error));
         setRow(null);
       } else {
         setRow(json.data ?? null);

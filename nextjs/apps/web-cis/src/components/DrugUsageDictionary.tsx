@@ -43,6 +43,7 @@ export function DrugUsageDictionary() {
   // Chặn ghi đè cũ (race): bấm Tìm/lọc liên tiếp tạo nhiều lần load song song;
   // chỉ lần load mới nhất được phép cập nhật state.
   const seqRef = useRef(0);
+  const copySeqRef = useRef(0);
 
   const load = useCallback(async (q: string, y: '' | '1' | '2', up: number, fp: number) => {
     const seq = ++seqRef.current;
@@ -123,6 +124,8 @@ export function DrugUsageDictionary() {
 
   /** Chép mã yfCode vào clipboard (client-side, không ghi DB). */
   async function copyYfCode(code: string) {
+    // dot-1640: chép A chậm rồi B nhanh, A về muộn từng ghi đè mã B.
+    const copySeq = ++copySeqRef.current;
     // dot-1631: clipboard bị chặn/execCommand trả false từng vẫn hiện
     // nút 'Đã chép' (thành công giả); nay chỉ báo đã chép khi thật,
     // thất bại vẫn hiện mã vào ô để chép tay kèm cảnh báo.
@@ -135,19 +138,32 @@ export function DrugUsageDictionary() {
         const ta = document.createElement('textarea');
         ta.value = code;
         document.body.appendChild(ta);
-        ta.select();
-        ok = document.execCommand('copy');
-        document.body.removeChild(ta);
+        try {
+          ta.select();
+          ok = document.execCommand('copy');
+        } finally {
+          ta.remove();
+        }
       }
     } catch {
       ok = false;
     }
+    if (copySeq !== copySeqRef.current) return;
     setCopyFailed(!ok);
     setCopiedCode(code);
   }
 
   const usageTotalPages = usage ? Math.max(1, Math.ceil(usage.total / ROWS_PER_PAGE)) : 1;
   const formTotalPages = forms ? Math.max(1, Math.ceil(forms.total / ROWS_PER_PAGE)) : 1;
+  // dot-1640: tổng co lại khi phân trang bảng kia (load cả hai)
+  // từng hiện 'Trang 5 / 2'; BFF paginate đã kẹp rows về trang
+  // cuối nên chỉ cần kẹp state trang cho khớp rows đang hiện.
+  useEffect(() => {
+    if (usage && usagePage > usageTotalPages) setUsagePage(usageTotalPages);
+  }, [usage, usagePage, usageTotalPages]);
+  useEffect(() => {
+    if (forms && formPage > formTotalPages) setFormPage(formTotalPages);
+  }, [forms, formPage, formTotalPages]);
 
   return (
     <div className="space-y-6">
@@ -325,7 +341,11 @@ export function DrugUsageDictionary() {
                         </span>
                       ),
                     },
-                    { key: 'usageCount', header: 'Số cách dùng', render: (r) => String(r.usageCount) },
+                    {
+                      key: 'usageCount',
+                      header: 'Số cách dùng',
+                      render: (r) => displayText(r.usageCount),
+                    },
                   ]}
                 />
               </div>

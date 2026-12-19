@@ -83,6 +83,17 @@ export function WardBedClient() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // dot-1640: khu đã chọn không còn sau thử lại tải từng lọc rỗng
+  // trong khi select hiện 'Tất cả các khu'.
+  useEffect(() => {
+    if (
+      selectedArea !== ALL_AREAS &&
+      areas.length > 0 &&
+      !areas.some((a) => areaCodeValue(a.bqCode) === selectedArea)
+    ) {
+      setSelectedArea(ALL_AREAS);
+    }
+  }, [areas, selectedArea]);
   const grouped = useMemo(() => groupRelationsByArea(areas, relations), [areas, relations]);
   const orphans = useMemo(() => orphanRelations(areas, relations), [areas, relations]);
   const visibleRelations = useMemo(

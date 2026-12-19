@@ -18,11 +18,16 @@ import { firstNonBlank } from './text-normalize';
  */
 
 /** 1 node SysModuleVO (wire camelCase, xem SysModuleVO trong Base.Domain). */
+// dot-1640: id/name số (kiểu thật vendor hay trả int như E4/E5)
+// từng làm normalizeMenuNode ném và vỡ toàn bộ menu vì 1 node.
+const menuStr = z
+  .union([z.string(), z.number(), z.boolean()])
+  .transform((v) => String(v));
 export const MenuNodeSchema = z.object({
-  id: z.string(),
+  id: menuStr,
   organizeId: z.string().nullable().optional(),
   parentId: z.string().nullable().optional(),
-  name: z.string(),
+  name: menuStr,
   enName: z.string().nullable().optional(),
   code: z.string().nullable().optional(),
   appId: z.string().nullable().optional(),

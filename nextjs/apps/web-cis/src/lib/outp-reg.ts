@@ -42,7 +42,11 @@ export function validateOutpRegInput(rawKh?: string | null, rawMzh?: string | nu
 
 /** Tổng phí 1 đăng ký = ghf + zlf + ckf + gbf (null coi như 0). */
 export function outpRegTotalFee(row: Pick<OutpReg, 'ghf' | 'zlf' | 'ckf' | 'gbf'>): number {
-  return (row.ghf ?? 0) + (row.zlf ?? 0) + (row.ckf ?? 0) + (row.gbf ?? 0);
+  // dot-1640: 1 thành phần NaN/Infinity làm tổng NaN dù các phí còn
+  // lại thật; thành phần không hữu hạn coi như thiếu như formatFee.
+  const part = (v: number | null | undefined): number =>
+    typeof v === 'number' && Number.isFinite(v) ? v : 0;
+  return part(row.ghf) + part(row.zlf) + part(row.ckf) + part(row.gbf);
 }
 
 /** Format tiền vi-VN, giữ tối đa 2 số lẻ như dữ liệu gốc. */
@@ -67,6 +71,15 @@ export function sortOutpReg(rows: OutpReg[]): OutpReg[] {
       );
     if (!m) return Number.NEGATIVE_INFINITY;
     const [, y, mo, d, hh, mm, ss] = m;
+    // dot-1640: giờ/phút/giây không tồn tại (10:99) từng cuộn thành
+    // 11:39 và xếp trên đăng ký 11:00 thật cùng ngày.
+    if (
+      Number(hh ?? 0) > 23 ||
+      Number(mm ?? 0) > 59 ||
+      Number(ss ?? 0) > 59
+    ) {
+      return Number.NEGATIVE_INFINITY;
+    }
     const t = Date.UTC(
       Number(y),
       Number(mo) - 1,

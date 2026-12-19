@@ -243,10 +243,10 @@ export function LisPacsBrowser({ variant, testIdPrefix }: { variant: LisPacsVari
     try {
       const qs = new URLSearchParams({ page: String(p), pageSize: String(PAGE_SIZE), ...(q ? { keyword: q } : {}) });
       const res = await fetch(`${endpoint}?${qs}`);
-      const json = (await res.json()) as { ok: boolean; error?: string; data?: Record<string, unknown>[]; total?: number; count?: number };
+      const json = (await res.json().catch(() => null)) as { ok: boolean; error?: string; data?: Record<string, unknown>[]; total?: number; count?: number } | null;
       if (!isLatest()) return;
-      if (!res.ok || !json.ok || !Array.isArray(json.data)) {
-        setError(errorText(`Không tải được dữ liệu (HTTP ${res.status})`, json.error));
+      if (!res.ok || !json?.ok || !Array.isArray(json.data)) {
+        setError(errorText(`Không tải được dữ liệu (HTTP ${res.status})`, json?.error));
         setResult(null);
       } else {
         setResult({

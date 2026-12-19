@@ -11,10 +11,13 @@
 
 /** Giá trị đầu tiên không trống sau trim; tất cả trống/thiếu -> ''. */
 export function firstNonBlank(
-  ...values: readonly (string | null | undefined)[]
+  ...values: readonly unknown[]
 ): string {
   for (const v of values) {
-    const s = (v ?? '').trim();
+    // dot-1640: msg/error upstream dạng object/số từng làm .trim()
+    // vỡ cả nhánh lỗi; chỉ chuỗi mới là text/mã dùng được.
+    if (typeof v !== 'string') continue;
+    const s = v.trim();
     if (s !== '') return s;
   }
   return '';
@@ -30,9 +33,17 @@ export function displayText(v: unknown): string {
   // dot-1631: object lồng từ upstream hiện '[object Object]' trong ô;
   // mảng vô hướng nối ', ', object coi như thiếu.
   if (Array.isArray(v)) {
+    // dot-1640: phần tử boolean/số không hữu hạn trong mảng từng
+    // hiện 'true, NaN, Infinity' — như ô vô hướng ở trên.
     const parts = v
-      .filter((x) => x !== null && x !== undefined && typeof x !== 'object')
-      .map((x) => String(x).trim())
+      .filter(
+        (x) =>
+          x !== null &&
+          x !== undefined &&
+          typeof x !== 'object' &&
+          !(typeof x === 'number' && !Number.isFinite(x)),
+      )
+      .map((x) => (typeof x === 'boolean' ? (x ? 'Có' : 'Không') : String(x).trim()))
       .filter((x) => x !== '');
     return parts.length > 0 ? parts.join(', ') : '—';
   }
@@ -67,7 +78,13 @@ export function errorText(
  * chuỗi trắng lùi fallback — trước đây String(reason) hiện 'Error:'
  * / ô trắng ở trang chủ + connection-status; đệm trim. */
 export function reasonText(fallback: string, reason: unknown): string {
-  const raw = reason instanceof Error ? reason.message : String(reason ?? '');
+  // dot-1640: reason object từng hiện '[object Object]' ở banner.
+  const raw =
+    reason instanceof Error
+      ? reason.message
+      : typeof reason === 'string'
+        ? reason
+        : '';
   return firstNonBlank(raw, fallback);
 }
 
@@ -85,6 +102,10 @@ export function searchText(v: unknown): string {
       .join(' ');
   }
   if (v === null || v === undefined || typeof v === 'object') return '';
+  // dot-1640: boolean hiện 'Có/Không' nên tìm theo nhãn đó, không
+  // khớp giả 'true'; NaN/Infinity không phải từ khóa thật.
+  if (typeof v === 'boolean') return v ? 'có' : 'không';
+  if (typeof v === 'number' && !Number.isFinite(v)) return '';
   return String(v).trim().toLowerCase().replace(/\s+/g, ' ');
 }
 

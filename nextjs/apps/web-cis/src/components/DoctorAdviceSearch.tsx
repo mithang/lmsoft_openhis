@@ -22,7 +22,12 @@ export function adviceTime(v: string | null | undefined): string {
   // (trước đây ' 2026-…:00.000 ' giữ nguyên cả đệm lẫn .000).
   const s = (v ?? '').trim();
   if (!s) return '—';
-  return s.replace(/\.000$/, '');
+  // dot-1640: mili giây khác .000 (.123) cũng cắt như comment trên;
+  // chỉ cắt khi đúng dạng ngày-giờ, không cắt số thập phân lạ.
+  return s.replace(
+    /^(\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}:\d{2})\.\d+$/,
+    '$1',
+  );
 }
 
 /**
@@ -54,13 +59,17 @@ export function DoctorAdviceSearch({ initialZyh, initialYzlx }: { initialZyh?: s
     try {
       const qs = new URLSearchParams({ zyh: z, yzlx: t, pageSize: '100' });
       const res = await fetch(`/api/cis/y-lenh-noi-tru?${qs}`);
-      const json = (await res.json()) as { ok: boolean; error?: string; data?: DoctorAdvice[] };
+      // dot-1640: body null/JSON hỏng/data không phải mảng từng ném
+      // generic hoặc setRows(object) rồi vỡ rows.filter khi lọc.
+      const json = (await res.json().catch(() => null)) as
+        | { ok: boolean; error?: string; data?: DoctorAdvice[] }
+        | null;
       if (seq !== seqRef.current) return;
-      if (!res.ok || !json.ok) {
-        setError(errorText(`Không tải được y lệnh nội trú (HTTP ${res.status})`, json.error));
+      if (!res.ok || !json?.ok || !Array.isArray(json.data)) {
+        setError(errorText(`Không tải được y lệnh nội trú (HTTP ${res.status})`, json?.error));
         setRows([]);
       } else {
-        setRows(json.data ?? []);
+        setRows(json.data);
       }
       setSearched(true);
     } catch {
@@ -95,7 +104,10 @@ export function DoctorAdviceSearch({ initialZyh, initialYzlx }: { initialZyh?: s
     if (searchedZyh) void fetchTab(searchedZyh, t, ++seqRef.current);
   }
 
-  const visibleRows = status === 'all' ? rows : rows.filter((r) => String(r.Yzzt ?? '') === status);
+  const visibleRows =
+    status === 'all'
+      ? rows
+      : rows.filter((r) => String(r?.Yzzt ?? '').trim() === status);
   const tabLabel = DOCTOR_ADVICE_TABS.find((t) => t.value === tab)?.label ?? tab;
 
   return (

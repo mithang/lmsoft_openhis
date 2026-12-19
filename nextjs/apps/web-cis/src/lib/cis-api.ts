@@ -210,7 +210,10 @@ export async function getInpatientBaseInfo(
     '/api/PatInfo/InpatientBaseInfo',
     cisEnvelope({ zyh: zyh.trim(), xm: xm.trim(), OrganizeId: organizeId.trim() }, token),
     // Như getTreatmentInfo: schema có .transform nên cast về ZodType<Output>.
-    InpatientBaseInfoSchema as unknown as z.ZodType<InpatientBaseInfo>,
+    // dot-1640: xm sai gốc trả code 10000 + data null (comment trên)
+    // nhưng schema object thuần làm parse null vỡ thành 502 thay vì
+    // found:false — nullable đúng hợp đồng E5.
+    InpatientBaseInfoSchema.nullable() as unknown as z.ZodType<InpatientBaseInfo | null>,
   );
 }
 

@@ -84,6 +84,11 @@ export function RoundingList() {
   }, [entries]);
 
   const wards = useMemo(() => (entries ? wardOptions(entries) : []), [entries]);
+  // dot-1640: khu đã chọn biến mất sau làm mới từng giữ state cũ
+  // (select hiện 'Tất cả' nhưng bảng rỗng theo khu không còn).
+  useEffect(() => {
+    if (entries && ward && !wards.includes(ward)) setWard('');
+  }, [entries, ward, wards]);
 
   const visible = useMemo(
     () => (entries ? filterRoundingRows(entries, filter, ward) : []),

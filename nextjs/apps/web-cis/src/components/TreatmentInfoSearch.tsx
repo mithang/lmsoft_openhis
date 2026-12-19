@@ -64,15 +64,15 @@ export function TreatmentInfoSearch({ initialMzh }: { initialMzh?: string }) {
     setError(null);
     try {
       const res = await fetch(`/api/cis/treatment-info?mzh=${encodeURIComponent(value)}`);
-      const json = (await res.json()) as {
+      const json = (await res.json().catch(() => null)) as {
         ok: boolean;
         error?: string;
         found?: boolean;
         data?: TreatmentRow[];
-      };
+      } | null;
       if (seq !== seqRef.current) return;
-      if (!res.ok || !json.ok || !Array.isArray(json.data)) {
-        setError(errorText(`Không tải được thông tin điều trị (HTTP ${res.status})`, json.error));
+      if (!res.ok || !json?.ok || !Array.isArray(json.data)) {
+        setError(errorText(`Không tải được thông tin điều trị (HTTP ${res.status})`, json?.error));
         setRows(null);
       } else {
         setRows(json.data);

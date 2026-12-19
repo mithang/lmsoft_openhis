@@ -12,7 +12,9 @@ import { cleanSearchFilters, blockedErrorText } from '@/lib/text-normalize';
 export function EncounterSearch() {
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<{ ok: boolean; error?: string; detail?: string; endpoint?: string; unlock?: string } | null>(null);
-  const [filters, setFilters] = useState({jzId: '', mzh: '', xm: ''});
+  // dot-1640: bỏ ô jzId — route/service gốc không nhận jzId, nhập
+  // vào từng bị bỏ qua im lặng rồi báo 'Đã tải dữ liệu' của danh sách.
+  const [filters, setFilters] = useState({mzh: '', xm: ''});
 
   // dot-1631: submit lại khi request cũ chưa về, response cũ ghi đè.
   const seqRef = useRef(0);
@@ -48,15 +50,6 @@ export function EncounterSearch() {
     <div className="mt-4">
       <form onSubmit={onSubmit} className="flex flex-col gap-4 rounded-md border border-slate-200 bg-white p-4" role="search">
         <div className="grid gap-4 md:grid-cols-2">
-          <label className="flex flex-col gap-1 text-sm font-medium text-slate-800">
-            Mã lượt khám
-            <input
-              value={filters.jzId}
-              onChange={(e) => setFilters({ ...filters, jzId: e.target.value })}
-              placeholder="Mã lượt khám"
-              className="min-h-[44px] rounded-md border border-slate-300 px-3 text-base outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-600"
-            />
-          </label>
           <label className="flex flex-col gap-1 text-sm font-medium text-slate-800">
             Số khám bệnh
             <input
