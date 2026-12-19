@@ -328,9 +328,14 @@ export function billItemsTotal(rows: Record<string, unknown>[]): number {
   return rows.reduce((sum, r) => sum + (bookingNumOf(r, 'je') ?? 0), 0);
 }
 
-/** Tiền VND vi-VN, luôn 2 chữ số thập phân (dòng phí: "6,50 ₫"). */
+/**
+ * Tiền VND vi-VN, luôn 2 chữ số thập phân (dòng phí: "6,50 ₫").
+ * dot-1585: vô cực (tổng tràn số, JSON 1e999, chuỗi số "1e999" qua
+ * bookingNumOf) -> '—' fail-closed như formatMoneyVndValue dot-1510,
+ * không hiện "∞ ₫" (Number.isNaN không chặn Infinity).
+ */
 export function formatMoneyVndFixed(v: number | null | undefined): string {
-  if (v === null || v === undefined || Number.isNaN(v)) return '—';
+  if (v === null || v === undefined || !Number.isFinite(v)) return '—';
   return `${v.toLocaleString('vi-VN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ₫`;
 }
 
@@ -881,11 +886,13 @@ export function filterInHosByWard(rows: InHosPatientRow[], ward: string): InHosP
  */
 export function inHosStatusText(row: InHosPatientRow): string {
   if (isDischargedRow(row as unknown as Record<string, unknown>)) return 'Đã xuất viện (mã 3)';
-  const zybz = inHosFieldOf(row as unknown as Record<string, unknown>, 'zybz');
-  if (zybz !== null && zybz !== undefined && String(zybz).trim() !== '') {
-    return `Đang nằm (mã ${String(zybz).trim()})`;
-  }
-  return 'Đang nằm';
+  // dot-1585: zybz đọc không phân biệt hoa/thường (inHosFieldOf) nên key
+  // lệch case (ZYBZ) lọt qua schema passthrough với object/bool/vô cực;
+  // String() cũ hiện "[object Object]"/"true"/"Infinity" làm mã trạng
+  // thái. Qua formatTextValue dot-1536 fail-closed: mã thật (kể cả 0,
+  // "03", khoảng trắng quanh) giữ nguyên, còn lại chỉ "Đang nằm".
+  const zybz = formatTextValue(inHosFieldOf(row as unknown as Record<string, unknown>, 'zybz'), '');
+  return zybz !== '' ? `Đang nằm (mã ${zybz})` : 'Đang nằm';
 }
 
 /**
@@ -1041,9 +1048,12 @@ export function groupQueueByDepartment(rows: RegistrationRow[]): DepartmentGroup
     .sort((a, b) => b.count - a.count || a.ksmc.localeCompare(b.ksmc, 'vi'));
 }
 
-/** Tiền VND vi-VN (ghf/zlf đã là số từ JSON, không qua culture parse). */
+/**
+ * Tiền VND vi-VN (ghf/zlf đã là số từ JSON, không qua culture parse).
+ * dot-1585: vô cực -> '—' như formatMoneyVndFixed, không hiện "∞ ₫".
+ */
 export function formatMoneyVnd(v: number | null | undefined): string {
-  if (v === null || v === undefined || Number.isNaN(v)) return '—';
+  if (v === null || v === undefined || !Number.isFinite(v)) return '—';
   return `${v.toLocaleString('vi-VN', { minimumFractionDigits: 0, maximumFractionDigits: 2 })} ₫`;
 }
 
@@ -1340,7 +1350,13 @@ const STATEMENT_LABELS: Record<string, string> = {
 };
 
 export function statementLabel(key: string): string {
-  return STATEMENT_LABELS[key.toLowerCase()] ?? key;
+  // dot-1585: cột động (columnsOf) có thể là key rỗng/toàn khoảng trắng
+  // -> nhãn trống ": giá trị", hoặc key có khoảng trắng quanh
+  // (" OrderNo ") trượt bảng nhãn (chỉ hạ hoa/thường) và hiện thô.
+  // Trim trước khi tra; rỗng -> '—' fail-closed, cột lạ giữ tên đã trim.
+  const k = key.trim();
+  if (k === '') return '—';
+  return STATEMENT_LABELS[k.toLowerCase()] ?? k;
 }
 
 /**
@@ -1356,11 +1372,13 @@ export function statementLabel(key: string): string {
  * ghi ở dot-1469); giá trị object/mảng (cột lồng nhau trong schema động)
  * -> '—' thay vì chuỗi máy thô "[object Object]"/nối phẩy. Chuỗi thường
  * trả bản đã trim để không hiện khoảng trắng thừa quanh nhãn.
+ * dot-1585: số vô cực (JSON 1e999 trong cột passthrough) -> '—', không
+ * hiện "∞" (Number.isNaN cũ không chặn Infinity).
  */
 export function formatStatementValue(v: unknown): string {
   if (v === null || v === undefined) return '—';
   if (typeof v === 'number') {
-    if (Number.isNaN(v)) return '—';
+    if (!Number.isFinite(v)) return '—';
     return Number.isInteger(v)
       ? v.toLocaleString('vi-VN', { maximumFractionDigits: 0 })
       : v.toLocaleString('vi-VN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
