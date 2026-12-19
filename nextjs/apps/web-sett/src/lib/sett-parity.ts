@@ -284,8 +284,53 @@ export function parityErrorMessage(result: ParityResult): string {
  * KHÔNG strip diện rộng mọi parity action: HospiterRes_GetCardNoInfo cần
  * CardNo/patid cho rowAction 'Hủy thẻ' (ho-so-benh-nhan), các action danh
  * tính/đăng ký giữ field tường minh (contact-identity) — strip mù sẽ vỡ.
+ *
+ * dot-1378 rà cột tường minh nhạy cảm/kỹ thuật còn lại toàn SettParityPanel:
+ * không còn cột sfzh/zjh/organizeid/email/mobile/lxrdh/jkkh/sbkh nào; cột
+ * thừa duy nhất là kh 'Số thẻ' ở danh sách đăng ký khám (rowAction mzh,
+ * hideWhen ghzt) + danh sách nội trú (rowAction zyh) — đã bỏ cột ở 3 trang,
+ * strip payload hẹp theo action dưới đây (denylist + key phụ kh/csny không
+ * thuộc denylist chung; KHÔNG thêm kh vào denylist chung vì bảng động/
+ * khối danh tính khác còn dùng kh nghiệp vụ). Alias cùng backend RegList/
+ * InpatientList (không consumer UI) strip cùng để không lách qua BFF.
+ * Cột giữ có consumer/mục đích thật, khóa test dot1378: CardNo/cardNo
+ * (Hủy thẻ/cấp thẻ), patid/patId + csny + phone (tra cứu/nhận diện bệnh
+ * nhân, nhập patid đăng ký), jyyzm (mục đích section tra mã xác thực),
+ * Id/id/CreatorCode/Account/IP (quản trị/audit, rowAction Id).
+ * Map: action -> key phụ strip thêm ngoài denylist (hạ thường).
  */
-const STRIP_DENIED_PARITY_ACTIONS = new Set<string>(['Order_GetList']);
+const STRIP_DENIED_PARITY_ACTIONS = new Map<string, readonly string[]>([
+  ['Order_GetList', []],
+  // RegList: ghnm/mzh/blh/kh/xm/xb/csny/ks/ys/.../CreatorCode — cột còn lại
+  // mzh/xm/blh/ks/ys/ghf/zlf/ghzt/ghrq + rowKey mzh + hideWhen ghzt an toàn.
+  ['OutpatientReg_SelectRegisterlist', ['kh', 'csny']],
+  ['OutpatientReg_GetRegListJson', ['kh', 'csny']],
+  // InpatientList: syxh/zyh/patid/xm/xb/blh/kh/.../CreatorCode — cột còn lại
+  // zyh/xm/blh/ks/bq/cw/zybz/ryrq/cyrq + rowKey zyh an toàn.
+  ['Inpatient_GetInpatientListJson', ['kh']],
+  ['Inpatient_GridInPatientGridJson', ['kh']],
+  ['AccountManage_PatSearchInfo', ['kh']],
+  ['PatientInHosList_LoadData', ['kh']],
+]);
+
+/** Strip key phụ theo action (đệ quy, không phân biệt hoa/thường, không mutate). */
+function stripExtraParityKeys<T>(value: T, extra: readonly string[]): T {
+  if (extra.length === 0) return value;
+  const denied = new Set(extra.map((k) => k.toLowerCase()));
+  const strip = (v: unknown): unknown => {
+    if (Array.isArray(v)) return v.map(strip);
+    if (v !== null && typeof v === 'object') {
+      const out: Record<string, unknown> = {};
+      for (const [k, val] of Object.entries(v as Record<string, unknown>)) {
+        if (denied.has(k.toLowerCase())) continue;
+        out[k] = strip(val);
+      }
+      return out;
+    }
+    return v;
+  };
+  return strip(value) as T;
+}
 
 export async function callSettParity(
   organizeId: string,
@@ -339,9 +384,13 @@ export async function callSettParity(
   return {
     code: json.code ?? 20000,
     msg: json.msg ?? '',
-    // dot-1359: chỉ Order_GetList strip denylist (xem STRIP_DENIED_PARITY_ACTIONS).
+    // dot-1359/dot-1378: chỉ action trong map strip denylist + key phụ
+    // (xem STRIP_DENIED_PARITY_ACTIONS), còn lại trả nguyên payload.
     data: STRIP_DENIED_PARITY_ACTIONS.has(action)
-      ? stripDeniedDynamicColumns(json.data ?? null)
+      ? stripExtraParityKeys(
+          stripDeniedDynamicColumns(json.data ?? null),
+          STRIP_DENIED_PARITY_ACTIONS.get(action) ?? [],
+        )
       : (json.data ?? null),
     subCode: json.sub_code ?? null,
     subMsg: json.sub_msg ?? null,

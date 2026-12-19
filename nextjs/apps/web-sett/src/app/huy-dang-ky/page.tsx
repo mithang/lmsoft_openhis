@@ -16,7 +16,7 @@ export default async function Page() {
           fields: [{ name: 'keyword', label: 'Từ khóa (tên/mzh/blh)'}, { name: 'kssj', label: 'Từ ngày', type: 'date'}, { name: 'jssj', label: 'Đến ngày', type: 'date'}],
           columns: [
           { key: 'mzh', label: 'Số khám' }, { key: 'xm', label: 'Họ tên' }, { key: 'blh', label: 'Số bệnh án' },
-          { key: 'kh', label: 'Số thẻ' }, { key: 'ks', label: 'Khoa' }, { key: 'ys', label: 'Bác sĩ' },
+          { key: 'ks', label: 'Khoa' }, { key: 'ys', label: 'Bác sĩ' }, // dot-1378: bỏ cột Số thẻ (kh) — rowAction/hideWhen dùng mzh/ghzt, payload strip kh/csny
           { key: 'ghf', label: 'Phí khám' }, { key: 'zlf', label: 'Phí điều trị' },
           { key: 'ghzt', label: 'Trạng thái' }, { key: 'ghrq', label: 'Ngày đăng ký' },
         ],
