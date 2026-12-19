@@ -1,9 +1,14 @@
-# Mẫu systemd unit cho 1 cổng Next.js OpenHIS (dot-212) — CHƯA cài vòng này.
+# Mẫu systemd unit cho 1 cổng Next.js OpenHIS (dot-212, heap dot-502) — CHƯA
+# cài, KHÔNG tự cài/gắn watchdog khi chưa có quyết định deploy của user.
 # Máy hiện tại đang sống bằng recovery.sh + watchdog; unit này dùng khi có
 # máy chủ thật. Cài (user quyết định): sửa User/đường dẫn cho khớp máy,
 #   sudo cp openhis-next@.service /etc/systemd/system/
 #   sudo systemctl daemon-reload
 #   sudo systemctl enable --now openhis-next@web-sso openhis-next@web-sett ...
+# Chỉ enable số cổng đã chốt theo RAM máy (máy 8GB: 2-3 cổng; đủ 11 cần máy
+# riêng/+RAM) — đừng enable cả 11 theo mặc định. Trước khi enable phải
+# rebuild tuần tự app (BUILD_ID cũ = chạy code cũ) và nhớ NEXT_PUBLIC_* là
+# build-time, đổi port/URL public phải rebuild, sửa .env.local là chưa đủ.
 # Bind vẫn 127.0.0.1 qua launcher; mở public là quyết định riêng (reverse proxy/TLS).
 [Unit]
 Description=OpenHIS Next.js portal %i
@@ -13,12 +18,16 @@ After=network.target
 Type=simple
 User=hatch
 WorkingDirectory=/home/hatch/workspace/lmsoft_openhis/nextjs
-Environment=NEXT_HEAP_MB=512
+# Heap 256 thống nhất launcher/README/systemd (dot-502; trước đây unit để
+# 512 lệch kế hoạch RAM). Chỉ tăng cho cổng tải nặng đã đo lại RSS.
+Environment=NEXT_HEAP_MB=256
 ExecStart=/home/hatch/workspace/lmsoft_openhis/nextjs/deploy/run-next-portal.sh %i
 Restart=on-failure
 RestartSec=5
-# 1 app đo thật ~215MB RSS (dot-212); trần 640MB để 1 app lỗi không kéo sập máy.
-MemoryMax=640M
+# Trần bảo vệ 1 app lỗi không kéo sập máy (warm RSS heap 256 ~194MB dot-213).
+# MemoryMax là trần, KHÔNG phải ngân sách RAM: tổng trần các unit enable
+# không bảo đảm vừa máy — vẫn phải giới hạn số cổng theo RAM thật ở trên.
+MemoryMax=512M
 StandardOutput=journal
 StandardError=journal
 
