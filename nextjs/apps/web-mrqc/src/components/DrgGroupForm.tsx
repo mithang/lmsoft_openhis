@@ -178,7 +178,7 @@ export function DrgGroupForm() {
           </button>
         </form>
         <p className="mt-2 text-xs text-slate-500">
-          Gợi ý: 01000 là hồ sơ mẫu duy nhất có dữ liệu. Nhập zyh khác để kiểm tra hồ sơ khác (nếu có trong hệ thống).
+          Gợi ý: 01000 là hồ sơ mẫu duy nhất có dữ liệu. Nhập số hồ sơ khác để kiểm tra hồ sơ khác (nếu có trong hệ thống).
         </p>
 
         {phase === 'loading' && (
@@ -237,7 +237,7 @@ export function DrgGroupForm() {
                   </tbody>
                 </table>
                 <p className="mt-1 text-xs text-slate-500">
-                  Thủ thuật trống vì 2 điểm cuối dữ liệu đầu vào không có thủ thuật; leavingType mặc định
+                  Thủ thuật trống vì dữ liệu đầu vào không có thủ thuật; trạng thái ra viện mặc định
                   &ldquo;1&rdquo; (đang nội trú) theo kiểm tra.
                 </p>
               </div>

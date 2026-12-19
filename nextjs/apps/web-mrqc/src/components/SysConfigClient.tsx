@@ -79,7 +79,7 @@ export function SysConfigClient() {
             ))}
             {!rows.length && !loading ? (
               <tr><td className="px-3 py-4 text-slate-500" colSpan={6}>
-                Không có dòng cấu hình nào (dữ liệu thật từ API gốc; dữ liệu mẫu MRQC hiện có 0 dòng cấu hình).</td></tr>
+                Không có dòng cấu hình nào (dữ liệu thật từ hệ thống gốc; dữ liệu mẫu MRQC hiện có 0 dòng cấu hình).</td></tr>
             ) : null}
           </tbody>
         </table>
@@ -112,10 +112,10 @@ export function SysConfigClient() {
               setError(friendlyErrorMessage(err, 'Không lưu được cấu hình'));
             } finally { setBusy(false); }
           }}>
-          <label className="text-sm text-slate-700">Mã cấu hình (Code)
+          <label className="text-sm text-slate-700">Mã cấu hình
             <input className={inputCls} value={code} onChange={(e) => setCode(e.target.value)} required />
           </label>
-          <label className="text-sm text-slate-700">Giá trị mới (Value)
+          <label className="text-sm text-slate-700">Giá trị mới
             <input className={inputCls} value={value} onChange={(e) => setValue(e.target.value)} required />
           </label>
           <div className="flex items-end">

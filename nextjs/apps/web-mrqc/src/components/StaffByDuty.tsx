@@ -48,7 +48,7 @@ export function StaffByDuty() {
       <form onSubmit={load} className="mt-2 flex flex-col gap-4 rounded-md border border-slate-200 bg-white p-4" role="search">
         <div className="grid gap-4 md:grid-cols-2">
           <label className="flex flex-col gap-1 text-sm font-medium text-slate-800">
-            Mã chức vụ (dutyCode, để trống = tất cả)
+            Mã chức vụ (để trống = tất cả)
             <input value={dutyCode} onChange={(e) => setDutyCode(e.target.value)} className={inputCls} />
           </label>
           <label className="flex flex-col gap-1 text-sm font-medium text-slate-800">

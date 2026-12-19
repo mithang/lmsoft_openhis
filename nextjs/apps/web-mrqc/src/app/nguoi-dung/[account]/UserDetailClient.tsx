@@ -117,7 +117,7 @@ export function UserDetailClient({ account }: { account: string }) {
           Phiên đang mở
         </h2>
         <p className="mt-1 rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-700" data-testid="nguoi-dung-sessions">
-          Không có điểm cuối nào trả thông tin phiên đăng nhập.
+          Hệ thống gốc chưa cung cấp thông tin phiên đăng nhập.
         </p>
       </section>
 

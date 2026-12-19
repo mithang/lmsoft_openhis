@@ -159,7 +159,7 @@ export function DonXinClient() {
           Phê duyệt đơn đã chọn ({checked.size})
         </AppButton>
         <span className="text-sm text-slate-600">
-          Phê duyệt gọi central API trước rồi cập nhật trạng thái cục bộ, đúng luồng gốc.
+          Phê duyệt qua hệ thống trung tâm trước rồi cập nhật trạng thái cục bộ, đúng luồng gốc.
         </span>
       </div>
     </div>

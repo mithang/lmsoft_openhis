@@ -81,7 +81,7 @@ export function LoginForm() {
           </AppButton>
         </form>
         <div className="mt-6 border-t border-slate-200 pt-4">
-          <p className="text-sm text-slate-600">Hoặc đăng nhập ở cổng SSO gốc rồi quay lại đây:</p>
+          <p className="text-sm text-slate-600">Hoặc đăng nhập ở cổng đăng nhập chung rồi quay lại đây:</p>
           <div className="mt-3 flex flex-col gap-2">
             <a
               href={`${SSO_URL}/Login/Index`}

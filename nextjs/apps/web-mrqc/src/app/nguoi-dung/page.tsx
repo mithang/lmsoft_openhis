@@ -33,7 +33,7 @@ export default async function UsersPage() {
         className="mt-2 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900"
         data-testid="readonly-note"
       >
-        Chỉ đọc — tạo/sửa người dùng, gán/đổi role, reset mật khẩu, mở khóa tài khoản là ghi, chờ quyết mở khóa ghi.
+        Chỉ đọc — tạo/sửa người dùng, gán/đổi vai trò, đặt lại mật khẩu, mở khóa tài khoản là ghi, chờ quyết mở khóa ghi.
       </p>
       <p className="mt-2 rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-700">
         Cây chọn người dùng theo tổ chức/khoa chưa có dữ liệu — chờ xác minh.

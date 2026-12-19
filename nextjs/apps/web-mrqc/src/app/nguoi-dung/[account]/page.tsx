@@ -25,7 +25,7 @@ export default async function UserDetailPage({ params }: { params: Promise<{ acc
         className="mt-2 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900"
         data-testid="readonly-note"
       >
-        Chỉ đọc — tạo/sửa người dùng, gán/đổi role, reset mật khẩu, mở khóa tài khoản là ghi, chờ quyết mở khóa ghi.
+        Chỉ đọc — tạo/sửa người dùng, gán/đổi vai trò, đặt lại mật khẩu, mở khóa tài khoản là ghi, chờ quyết mở khóa ghi.
       </p>
       <div className="mt-4">
         <UserDetailClient account={decoded} />

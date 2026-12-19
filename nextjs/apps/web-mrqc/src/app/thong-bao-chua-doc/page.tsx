@@ -25,14 +25,14 @@ export default async function UnreadNoticesPage() {
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Thông báo chưa đọc</h1>
       <p className="mt-1 text-sm text-slate-600">
-        Tin nhắn hệ thống chưa đọc và tin đang chờ xử lý của job thông báo — dữ liệu thật từ
-        hệ thống gốc (cổng 8016, NoticeJob), kết nối bằng quyền truy cập của hệ thống, tổ chức mẫu, chỉ đọc.
-        Mọi nhân viên đăng nhập đều xem được khi vào ca; quản trị viên xem thêm tab chờ xử lý.
+        Tin nhắn hệ thống chưa đọc và tin đang chờ xử lý của tiến trình thông báo — dữ liệu thật từ
+        hệ thống gốc, kết nối bằng quyền truy cập của hệ thống, tổ chức mẫu, chỉ đọc.
+        Mọi nhân viên đăng nhập đều xem được khi vào ca; quản trị viên xem thêm mục chờ xử lý.
       </p>
       <p className="mt-1 text-sm text-slate-600">
         Khác với trang &ldquo;Hộp tin nhắn&rdquo; (nội dung tĩnh, đang chờ mở khóa quyền truy cập
         của hệ thống): trang này đọc trực tiếp dữ liệu thông báo và hiện dữ liệu thật
-        từ bảng Msg_NoticeQueue.
+        từ hàng đợi thông báo của hệ thống gốc.
       </p>
       <div
         className="mt-3 rounded-md bg-amber-50 px-3 py-2 text-sm leading-relaxed text-amber-900"
@@ -40,13 +40,12 @@ export default async function UnreadNoticesPage() {
       >
         <p className="font-semibold">0 tin chưa đọc / 0 tin chờ xử lý là dữ liệu thật, không phải lỗi.</p>
         <p>
-          Bảng Msg_NoticeQueue trên bản mẫu đang có 0 dòng nên cả hai tab đều trống. Khi hệ thống
-          tạo tin mới (job thông báo chạy), tin sẽ hiện tại đây và số trên thanh bên sẽ tăng theo.
+          Hàng đợi thông báo trên bản mẫu đang có 0 dòng nên cả hai mục đều trống. Khi hệ thống
+          tạo tin mới (tiến trình thông báo chạy), tin sẽ hiện tại đây và số trên thanh bên sẽ tăng theo.
           Bổ sung dữ liệu mẫu thật sẽ mở khóa trang này (quyết người dùng, không tự ghi).
         </p>
         <p>
-          Trang này không có nút đánh dấu đã đọc: ghi trạng thái đã đọc (NoticeRead /
-          NoticeListRead) là thao tác ghi, đang chờ quyết mở khóa ghi.
+          Trang này không có nút đánh dấu đã đọc: ghi trạng thái đã đọc là thao tác ghi, đang chờ quyết mở khóa ghi.
         </p>
       </div>
       <NoticeTabs />

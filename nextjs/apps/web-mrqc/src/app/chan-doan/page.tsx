@@ -18,9 +18,8 @@ export default async function CenterDiagPage({ searchParams }: { searchParams: P
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Chẩn đoán bệnh nhân trung tâm</h1>
       <p className="mt-1 text-sm text-slate-600">
-        Danh sách chẩn đoán của một bệnh nhân theo số nhập viện. Dữ liệu thật từ hệ thống gốc
-        (cổng 8016), kết nối bằng quyền truy cập của hệ thống — tổ chức mẫu, chỉ đọc, không ghi. Tên chẩn đoán là dữ liệu
-        gốc (vd. &quot;Cho xac dinh&quot; không dấu) — hiển thị đúng như API trả.
+        Danh sách chẩn đoán của một bệnh nhân theo số nhập viện. Dữ liệu thật từ hệ thống gốc, kết nối bằng quyền truy cập của hệ thống — tổ chức mẫu, chỉ đọc, không ghi. Tên chẩn đoán là dữ liệu
+        gốc (vd. &quot;Cho xac dinh&quot; không dấu) — hiển thị đúng như hệ thống gốc trả.
       </p>
       <ManageBrowse
         apiPath="/api/qc/chan-doan"

@@ -91,7 +91,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
   const qcModules: { href: string; name: string; desc: string; status: string }[] = [
     { href: '/ho-so', name: 'Danh sách hồ sơ chờ QC', desc: 'Trung tâm kiểm soát chất lượng — danh sách bệnh nhân, cây văn bản, chẩn đoán, y lệnh.', status: 'DỮ LIỆU THẬT' },
     { href: '/ho-so/cham-diem', name: 'Chấm điểm QC', desc: 'Chấm điểm hồ sơ theo hạng mục kiểm soát, lưu điểm vào cơ sở dữ liệu MRQC.', status: 'DỮ LIỆU THẬT + GHI THẬT' },
-    { href: '/don-xin', name: 'Đơn xin bệnh án', desc: 'Danh sách đơn xin bệnh án EMR và phê duyệt.', status: 'DỮ LIỆU THẬT + GHI THẬT' },
+    { href: '/don-xin', name: 'Đơn xin bệnh án', desc: 'Danh sách đơn xin bệnh án và phê duyệt.', status: 'DỮ LIỆU THẬT + GHI THẬT' },
     { href: '/tin-nhan', name: 'Tin nhắn QC', desc: 'Gửi phản hồi thiếu sót cho bác sĩ điều trị, tra cứu tin nhắn đã gửi.', status: 'DỮ LIỆU THẬT + GHI THẬT' },
     { href: '/hang-muc', name: 'Hạng mục QC', desc: 'Bảo trì cây loại mẫu bệnh án và hạng mục chấm điểm.', status: 'DỮ LIỆU THẬT + GHI THẬT' },
     { href: '/nguoi-dung', name: 'Người dùng', desc: 'Người dùng hệ thống, vai trò, thông tin cá nhân.', status: 'DỮ LIỆU THẬT' },

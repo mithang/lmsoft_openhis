@@ -93,7 +93,7 @@ export function BllxTree() {
     setExpanded(next);
   }
 
-  if (loading) return <LoadingState label="Đang tải cây loại mẫu bệnh án thật từ API gốc..." />;
+  if (loading) return <LoadingState label="Đang tải cây loại mẫu bệnh án thật từ hệ thống gốc..." />;
   if (error || !tree)
     return (
       <ErrorState
