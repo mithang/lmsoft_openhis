@@ -63,6 +63,7 @@ export function MauPhiClient() {
       <LookupPanel
         title="Chi tiết mẫu phí"
         endpoint="/api/SysChargeTemplate/ChargeTemplate_EditForm_Data"
+        columns={[{key:'TemplateEntity.sfmbbh',label:'Số mẫu'},{key:'TemplateEntity.sfmb',label:'Mã mẫu'},{key:'TemplateEntity.sfmbmc',label:'Tên mẫu'},{key:'TemplateEntity.mzzybz',label:'Ngoại/nội trú'},{key:'TemplateEntity.kffw',label:'Phạm vi'},{key:'TemplateEntity.ks',label:'Khoa'},{key:'TemplateEntity.zt',label:'Trạng thái'}]}
         fields={[{ name: 'keyValue', label: 'Số mẫu', required: true }]}
         buildParams={(v) => ({ keyValue: v.keyValue })}
       />

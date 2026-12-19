@@ -31,6 +31,7 @@ export function LichMoDangKyClient() {
           ysgh: v.ysgh || null, ysxm: v.ysxm || null, mzys: v.mzys || null, isgl: v.isgl || null,
         } })} />
       <LookupPanel title="Tra bệnh nhân" endpoint="/api/OpApply/GetPatInfo"
+        columns={[{key:'zyh',label:'Số nhập viện'},{key:'blh',label:'Số bệnh án'},{key:'xm',label:'Họ tên'},{key:'sex',label:'Giới tính'},{key:'nl',label:'Tuổi'},{key:'WardName',label:'Khu bệnh'},{key:'ch',label:'Giường'},{key:'cwmc',label:'Tên giường'},{key:'ryrq',label:'Ngày nhập viện'},{key:'zdmc',label:'Chẩn đoán'},{key:'brxzmc',label:'Loại bệnh nhân'},{key:'hljb',label:'Cấp chăm sóc'},{key:'wzjb',label:'Cấp bệnh nặng'},{key:'ysgh',label:'Mã bác sĩ điều trị'},{key:'lxr',label:'Người liên hệ'},{key:'lxrgx',label:'Quan hệ người liên hệ'}]}
         fields={[{name:'zyh',label:'Số nhập viện',required:true}]}
         buildParams={(v) => ({ zyh: v.zyh })} />
       <LookupPanel title="Tra phẫu thuật" endpoint="/api/Common/GetOperations"

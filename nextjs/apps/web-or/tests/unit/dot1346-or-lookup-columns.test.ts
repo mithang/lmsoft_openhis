@@ -1,0 +1,193 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { lookupObjectRows } from '@/lib/or-lookup';
+
+/**
+ * dot-1346 (raw-headers-scan §2.6/5.5, chồng dot-1339): 7 LookupPanel OR
+ * không khai `columns` render mọi scalar object qua fieldLabel fallback
+ * ('Trường dữ liệu' trùng) — object-mode còn bỏ qua `columns` kể cả khi khai.
+ * Fix: khai cột nghiệp vụ tường minh theo VO/endpoint gốc (key thật, giữ
+ * PascalCase serializer) + OrParity object-mode dùng lookupObjectRows.
+ * Test khóa: đúng key+nhãn+thứ tự từng panel, key thuộc VO thật, không cột
+ * denied dot-1339 (OrganizeId/birth/csrq/lxrdh/sfzh/sfz/cardno...), nhãn
+ * không phải 'Trường dữ liệu'. Residual: ss/SysList (mảng lồng) và
+ * ssdm/ssmcn dạng string[] của OpApplySubmitDTO không render ở panel này.
+ */
+const read = (rel: string) => readFileSync(join(process.cwd(), rel), 'utf8');
+const readRepo = (rel: string) => readFileSync(join(process.cwd(), '../../../', rel), 'utf8');
+
+const DENIED = new Set([
+  'organizeid', 'toporganizeid', 'birth', 'csrq', 'lxrdh',
+  'sfzh', 'sfz', 'sfzhm', 'cardno', 'zjh',
+]);
+
+function voProps(rel: string): Set<string> {
+  const src = readRepo(rel);
+  return new Set([...src.matchAll(/public\s+[\w<>\[\]?]+\s+(\w+)\s*\{/g)].map((m) => m[1]));
+}
+
+interface Panel {
+  file: string;
+  endpoint: string;
+  vo: string[];
+  columns: [string, string][];
+}
+
+const INFRA = 'Newtouch.HIS.OR/Newtouch.OR.Infrastructure';
+const PANELS: Panel[] = [
+  {
+    file: 'src/app/ca-mo/dang-ky-sau-mo/Client.tsx',
+    endpoint: '/api/OpRegister/getRegistrationInfo',
+    vo: [`${INFRA}/ValueObjects/RegistrationListVO.cs`],
+    columns: [
+      ['applyno', 'Số đơn'], ['zyh', 'Số nhập viện'], ['xm', 'Họ tên'], ['xb', 'Giới tính'],
+      ['nl', 'Tuổi'], ['ssxh', 'Số đăng ký'], ['ssmc', 'Phẫu thuật'], ['ssdm', 'Mã phẫu thuật'],
+      ['sszdmc', 'Chẩn đoán phẫu thuật'], ['oproom', 'Phòng mổ'], ['oporder', 'Thứ tự mổ'],
+      ['AnesCode', 'Mã gây mê'], ['ssbw', 'Vị trí mổ'], ['qkdj', 'Cấp vết mổ'], ['isgl', 'Cách ly'],
+      ['isjun', 'Vô khuẩn'], ['sskssj', 'Giờ bắt đầu mổ'], ['ssjssj', 'Giờ kết thúc mổ'],
+      ['ysxm', 'Bác sĩ mổ chính'], ['zlys1name', 'Phụ mổ 1'], ['zlys2name', 'Phụ mổ 2'],
+      ['xhhsname', 'Y tá lưu động'], ['xshsname', 'Y tá rửa tay'], ['mzysname', 'Bác sĩ gây mê'],
+      ['arrangeId', 'Mã lịch'],
+    ],
+  },
+  {
+    file: 'src/app/lich-mo/chi-tiet/Client.tsx',
+    endpoint: '/api/OpApply/GetFormJson',
+    vo: [`${INFRA}/DTO/InputDto/OpApplyDTO.cs`],
+    columns: [
+      ['Applyno', 'Số đơn'], ['zyh', 'Số nhập viện'], ['bqmc', 'Khu bệnh'], ['bedcode', 'Giường'],
+      ['zdmc', 'Chẩn đoán'], ['sssj', 'Thời gian mổ dự kiến'], ['ssbw', 'Vị trí mổ'],
+      ['AnesCode', 'Mã gây mê'], ['ysgh', 'Mã bác sĩ mổ'], ['ysxm', 'Tên bác sĩ mổ'],
+      ['mzys', 'Mã bác sĩ gây mê'], ['mzysxm', 'Tên bác sĩ gây mê'], ['isgl', 'Cách ly'],
+      ['sqzt', 'Trạng thái đơn'],
+    ],
+  },
+  {
+    file: 'src/app/lich-mo/dang-ky/Client.tsx',
+    endpoint: '/api/OpApply/GetPatInfo',
+    vo: [`${INFRA}/ValueObjects/PatListVO.cs`],
+    columns: [
+      ['zyh', 'Số nhập viện'], ['blh', 'Số bệnh án'], ['xm', 'Họ tên'], ['sex', 'Giới tính'],
+      ['nl', 'Tuổi'], ['WardName', 'Khu bệnh'], ['ch', 'Giường'], ['cwmc', 'Tên giường'],
+      ['ryrq', 'Ngày nhập viện'], ['zdmc', 'Chẩn đoán'], ['brxzmc', 'Loại bệnh nhân'],
+      ['hljb', 'Cấp chăm sóc'], ['wzjb', 'Cấp bệnh nặng'], ['ysgh', 'Mã bác sĩ điều trị'],
+      ['lxr', 'Người liên hệ'], ['lxrgx', 'Quan hệ người liên hệ'],
+    ],
+  },
+  {
+    file: 'src/app/mau-phi/Client.tsx',
+    endpoint: '/api/SysChargeTemplate/ChargeTemplate_EditForm_Data',
+    vo: [
+      `${INFRA}/ValueObjects/SysChargeTemplateInfoVM.cs`,
+      `${INFRA}/DTO/InputDto/SysChargeTemplateDto.cs`,
+    ],
+    columns: [
+      ['TemplateEntity.sfmbbh', 'Số mẫu'], ['TemplateEntity.sfmb', 'Mã mẫu'],
+      ['TemplateEntity.sfmbmc', 'Tên mẫu'], ['TemplateEntity.mzzybz', 'Ngoại/nội trú'],
+      ['TemplateEntity.kffw', 'Phạm vi'], ['TemplateEntity.ks', 'Khoa'],
+      ['TemplateEntity.zt', 'Trạng thái'],
+    ],
+  },
+  {
+    file: 'src/app/sap-xep/chi-tiet/Client.tsx',
+    endpoint: '/api/OpArrangement/GetArrangeObjByApplyId',
+    vo: [`${INFRA}/ValueObjects/ArrangeListVO.cs`],
+    columns: [
+      ['Applyno', 'Số đơn'], ['zyh', 'Số nhập viện'], ['xm', 'Họ tên'], ['xb', 'Giới tính'],
+      ['nl', 'Tuổi'], ['ks', 'Khoa'], ['bq', 'Khu bệnh'], ['ch', 'Giường'], ['zd', 'Chẩn đoán'],
+      ['sqzt', 'Trạng thái đơn'], ['ssmc', 'Phẫu thuật'], ['ssdm', 'Mã phẫu thuật'],
+      ['sssj', 'Thời gian mổ'], ['oproom', 'Phòng mổ'], ['oporder', 'Thứ tự mổ'],
+      ['AnesCode', 'Mã gây mê'], ['ssbw', 'Vị trí mổ'], ['ysxm', 'Bác sĩ mổ chính'],
+      ['zlys1name', 'Phụ mổ 1'], ['zlys2name', 'Phụ mổ 2'], ['xhhsname', 'Y tá lưu động'],
+      ['xshsname', 'Y tá rửa tay'], ['arrangeId', 'Mã lịch'],
+    ],
+  },
+  {
+    file: 'src/app/sap-xep/chi-tiet/Client.tsx',
+    endpoint: '/api/OpArrangement/GetApplyInfoByKey',
+    vo: [`${INFRA}/ValueObjects/ApplyVO.cs`],
+    columns: [
+      ['Applyno', 'Số đơn'], ['zyh', 'Số nhập viện'], ['xm', 'Họ tên'], ['xb', 'Giới tính'],
+      ['ks', 'Khoa'], ['bq', 'Khu bệnh'], ['ch', 'Giường'], ['ryrq', 'Ngày nhập viện'],
+      ['zd', 'Chẩn đoán'], ['sqzt', 'Trạng thái đơn'], ['ssmcn', 'Phẫu thuật'],
+      ['ssdm', 'Mã phẫu thuật'], ['sssj', 'Thời gian mổ'], ['ysxm', 'Bác sĩ mổ chính'],
+      ['mzys', 'Mã bác sĩ gây mê'], ['AnesCode', 'Mã gây mê'], ['ssbw', 'Vị trí mổ'],
+      ['isgl', 'Cách ly'],
+    ],
+  },
+  {
+    file: 'src/app/sap-xep/chi-tiet/Client.tsx',
+    endpoint: '/api/OpArrangement/getArrangeIdByApplyId',
+    vo: [],
+    columns: [['arrangeId', 'Mã lịch']],
+  },
+];
+
+function declaredColumns(panel: Panel): [string, string][] {
+  const src = read(panel.file);
+  const at = src.indexOf(`endpoint="${panel.endpoint}"`);
+  expect(at, panel.endpoint).toBeGreaterThanOrEqual(0);
+  const m = src.slice(at).match(/columns=\{\[([\s\S]*?)\]\}/);
+  expect(m, `${panel.endpoint} phải khai columns`).toBeTruthy();
+  return [...m![1].matchAll(/\{key:'([^']+)',label:'([^']+)'\}/g)].map(
+    (x) => [x[1], x[2]] as [string, string],
+  );
+}
+
+describe('dot-1346 OR LookupPanel cột tường minh theo VO gốc', () => {
+  it.each(PANELS)('$endpoint khai đúng key+nhãn+thứ tự', (panel) => {
+    expect(declaredColumns(panel)).toEqual(panel.columns);
+  });
+
+  it('mọi key thuộc VO thật, không denied dot-1339, nhãn không fallback', () => {
+    for (const panel of PANELS) {
+      const props = new Set(panel.vo.flatMap((rel) => [...voProps(rel)]));
+      for (const [key, label] of panel.columns) {
+        expect(label, key).not.toBe('Trường dữ liệu');
+        for (const part of key.split('.')) {
+          expect(DENIED.has(part.toLowerCase()), `${panel.endpoint}:${key}`).toBe(false);
+          if (props.size > 0) expect(props.has(part), `${panel.endpoint}:${part} ∉ VO`).toBe(true);
+        }
+      }
+    }
+    // Panel arrangeId: anonymous type gốc trong controller API.
+    expect(
+      readRepo('Newtouch.HIS.OR/Newtouch.OR.API/Controllers/OpArrangementController.cs'),
+    ).toContain('new { arrangeId =');
+  });
+
+  it('OrParity object-mode dùng columns (trước fix bỏ qua, render mọi scalar)', () => {
+    const src = read('src/components/OrParity.tsx');
+    expect(src).toContain('lookupObjectRows(result as Row, columns, cell)');
+  });
+
+  it('lookupObjectRows: đúng thứ tự/nhãn, key chấm lồng, bỏ thừa/null/mảng', () => {
+    const rows = lookupObjectRows(
+      {
+        OrganizeId: 'org-1',
+        xm: 'Bệnh nhân',
+        zyh: 'ZY1',
+        TemplateEntity: { sfmbmc: 'Mẫu A', zt: '1' },
+        ss: [{ ssdm: 'x' }],
+        empty: '',
+        nil: null,
+      },
+      [
+        { key: 'zyh', label: 'Số nhập viện' },
+        { key: 'xm', label: 'Họ tên' },
+        { key: 'TemplateEntity.sfmbmc', label: 'Tên mẫu' },
+        { key: 'ss', label: 'Phẫu thuật phụ' },
+        { key: 'empty', label: 'Trống' },
+        { key: 'nil', label: 'Null' },
+        { key: 'missing.deep', label: 'Thiếu' },
+      ],
+      (v) => String(v),
+    );
+    expect(rows).toEqual([
+      { field: 'Số nhập viện', value: 'ZY1' },
+      { field: 'Họ tên', value: 'Bệnh nhân' },
+      { field: 'Tên mẫu', value: 'Mẫu A' },
+    ]);
+  });
+});

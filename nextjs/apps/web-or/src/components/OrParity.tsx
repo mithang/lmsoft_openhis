@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { fieldLabel, formatCellValue, friendlyErrorMessage } from '@his-next/i18n';
+import { lookupObjectRows } from '@/lib/or-lookup';
 
 /**
  * dot-152 — component parity OR: gọi BFF /api/or/parity (allowlist) tới
@@ -425,9 +426,13 @@ export function LookupPanel({
                 { key: 'field', label: 'Trường' },
                 { key: 'value', label: 'Giá trị' },
               ]}
-              rows={Object.entries(result as Row)
-                .filter(([, v]) => v !== null && v !== '' && typeof v !== 'object')
-                .map(([k, v]) => ({ field: fieldLabel(k), value: cell(v, k) }))}
+              rows={
+                columns
+                  ? lookupObjectRows(result as Row, columns, cell)
+                  : Object.entries(result as Row)
+                      .filter(([, v]) => v !== null && v !== '' && typeof v !== 'object')
+                      .map(([k, v]) => ({ field: fieldLabel(k), value: cell(v, k) }))
+              }
             />
           ) : (
             <p className="text-sm">{cell(result)}</p>

@@ -17,6 +17,7 @@ export function CaMoDangKySauMoClient() {
           (Chờ/Đã/Hủy đăng ký), không phải mã EnumSqzt 1/2/3; service chỉ rẽ nhánh
           khi sqzt="Đã đăng ký" (hoặc "4"), còn lại là nhánh đã xếp lịch. */}
       <LookupPanel title="Chi tiết đăng ký theo lịch" endpoint="/api/OpRegister/getRegistrationInfo"
+        columns={[{key:'applyno',label:'Số đơn'},{key:'zyh',label:'Số nhập viện'},{key:'xm',label:'Họ tên'},{key:'xb',label:'Giới tính'},{key:'nl',label:'Tuổi'},{key:'ssxh',label:'Số đăng ký'},{key:'ssmc',label:'Phẫu thuật'},{key:'ssdm',label:'Mã phẫu thuật'},{key:'sszdmc',label:'Chẩn đoán phẫu thuật'},{key:'oproom',label:'Phòng mổ'},{key:'oporder',label:'Thứ tự mổ'},{key:'AnesCode',label:'Mã gây mê'},{key:'ssbw',label:'Vị trí mổ'},{key:'qkdj',label:'Cấp vết mổ'},{key:'isgl',label:'Cách ly'},{key:'isjun',label:'Vô khuẩn'},{key:'sskssj',label:'Giờ bắt đầu mổ'},{key:'ssjssj',label:'Giờ kết thúc mổ'},{key:'ysxm',label:'Bác sĩ mổ chính'},{key:'zlys1name',label:'Phụ mổ 1'},{key:'zlys2name',label:'Phụ mổ 2'},{key:'xhhsname',label:'Y tá lưu động'},{key:'xshsname',label:'Y tá rửa tay'},{key:'mzysname',label:'Bác sĩ gây mê'},{key:'arrangeId',label:'Mã lịch'}]}
         fields={[{name:'arrangeId',label:'Mã lịch',required:true},{name:'sqzt',label:'Trạng thái đăng ký',type:'select',options:[
           {value:'',label:'Vui lòng chọn'},{value:'Chờ đăng ký',label:'Chờ đăng ký'},
           {value:'Đã đăng ký',label:'Đã đăng ký'},{value:'Hủy đăng ký',label:'Hủy đăng ký'}]}]}

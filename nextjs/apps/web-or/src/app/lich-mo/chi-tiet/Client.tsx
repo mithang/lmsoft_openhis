@@ -9,6 +9,7 @@ export function LichMoChiTietClient() {
       <h1 className="text-2xl font-bold text-slate-900">Chi tiết đơn mổ</h1>
       <p className="mt-1 text-sm text-slate-600">Tiết đơn theo số đơn, hủy đơn và xóa phẫu thuật phụ trợ — thật qua API gốc.</p>
       <LookupPanel title="Chi tiết đơn" endpoint="/api/OpApply/GetFormJson"
+        columns={[{key:'Applyno',label:'Số đơn'},{key:'zyh',label:'Số nhập viện'},{key:'bqmc',label:'Khu bệnh'},{key:'bedcode',label:'Giường'},{key:'zdmc',label:'Chẩn đoán'},{key:'sssj',label:'Thời gian mổ dự kiến'},{key:'ssbw',label:'Vị trí mổ'},{key:'AnesCode',label:'Mã gây mê'},{key:'ysgh',label:'Mã bác sĩ mổ'},{key:'ysxm',label:'Tên bác sĩ mổ'},{key:'mzys',label:'Mã bác sĩ gây mê'},{key:'mzysxm',label:'Tên bác sĩ gây mê'},{key:'isgl',label:'Cách ly'},{key:'sqzt',label:'Trạng thái đơn'}]}
         fields={[{name:'keyValue',label:'Số đơn',required:true}]}
         buildParams={(v) => ({ keyValue: v.keyValue })} />
       <ActionForm title="Hủy đơn mổ" endpoint="/api/OpApply/DeleteApply" submitLabel="Hủy đơn"

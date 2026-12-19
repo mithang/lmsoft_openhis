@@ -9,12 +9,15 @@ export function SapXepChiTietClient() {
       <h1 className="text-2xl font-bold text-slate-900">Chi tiết sắp xếp</h1>
       <p className="mt-1 text-sm text-slate-600">Chi tiết lịch xếp và đơn gốc theo mã đơn — thật qua API gốc.</p>
       <LookupPanel title="Lịch xếp theo đơn" endpoint="/api/OpArrangement/GetArrangeObjByApplyId"
+        columns={[{key:'Applyno',label:'Số đơn'},{key:'zyh',label:'Số nhập viện'},{key:'xm',label:'Họ tên'},{key:'xb',label:'Giới tính'},{key:'nl',label:'Tuổi'},{key:'ks',label:'Khoa'},{key:'bq',label:'Khu bệnh'},{key:'ch',label:'Giường'},{key:'zd',label:'Chẩn đoán'},{key:'sqzt',label:'Trạng thái đơn'},{key:'ssmc',label:'Phẫu thuật'},{key:'ssdm',label:'Mã phẫu thuật'},{key:'sssj',label:'Thời gian mổ'},{key:'oproom',label:'Phòng mổ'},{key:'oporder',label:'Thứ tự mổ'},{key:'AnesCode',label:'Mã gây mê'},{key:'ssbw',label:'Vị trí mổ'},{key:'ysxm',label:'Bác sĩ mổ chính'},{key:'zlys1name',label:'Phụ mổ 1'},{key:'zlys2name',label:'Phụ mổ 2'},{key:'xhhsname',label:'Y tá lưu động'},{key:'xshsname',label:'Y tá rửa tay'},{key:'arrangeId',label:'Mã lịch'}]}
         fields={[{name:'ApplyId',label:'Mã đơn',required:true}]}
         buildParams={(v) => ({ ApplyId: v.ApplyId })} />
       <LookupPanel title="Đơn gốc theo khóa" endpoint="/api/OpArrangement/GetApplyInfoByKey"
+        columns={[{key:'Applyno',label:'Số đơn'},{key:'zyh',label:'Số nhập viện'},{key:'xm',label:'Họ tên'},{key:'xb',label:'Giới tính'},{key:'ks',label:'Khoa'},{key:'bq',label:'Khu bệnh'},{key:'ch',label:'Giường'},{key:'ryrq',label:'Ngày nhập viện'},{key:'zd',label:'Chẩn đoán'},{key:'sqzt',label:'Trạng thái đơn'},{key:'ssmcn',label:'Phẫu thuật'},{key:'ssdm',label:'Mã phẫu thuật'},{key:'sssj',label:'Thời gian mổ'},{key:'ysxm',label:'Bác sĩ mổ chính'},{key:'mzys',label:'Mã bác sĩ gây mê'},{key:'AnesCode',label:'Mã gây mê'},{key:'ssbw',label:'Vị trí mổ'},{key:'isgl',label:'Cách ly'}]}
         fields={[{name:'keyValue',label:'Mã đơn',required:true}]}
         buildParams={(v) => ({ keyValue: v.keyValue })} />
       <LookupPanel title="Mã lịch theo đơn" endpoint="/api/OpArrangement/getArrangeIdByApplyId"
+        columns={[{key:'arrangeId',label:'Mã lịch'}]}
         fields={[{name:'ApplyId',label:'Mã đơn',required:true}]}
         buildParams={(v) => ({ ApplyId: v.ApplyId })} />
     </>
