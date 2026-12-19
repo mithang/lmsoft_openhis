@@ -87,6 +87,11 @@ namespace NewtouchHIS.WebAPI.Manage.Areas.PatientCenter.Controllers
             }
             SysPatientAddressEntity entity = request.Data.Adapt<SysPatientAddressEntity>();
             var response = await _patientAddressDmn.PatientAddressUpdate(entity, request.AppId);
+            // dot-480: false = 0 dòng cập nhật, không được báo thành công im lặng.
+            if (!response)
+            {
+                return new BusResult<bool> { code = ResponseResultCode.FAIL, msg = "Cập nhật thông tin địa chỉ bệnh nhân thất bại, không tìm thấy dữ liệu hợp lệ", Data = response };
+            }
             return new BusResult<bool> { code = ResponseResultCode.SUCCESS, msg = "Cập nhật thông tin địa chỉ bệnh nhân thành công", Data = response };
         }
 
@@ -109,6 +114,12 @@ namespace NewtouchHIS.WebAPI.Manage.Areas.PatientCenter.Controllers
             }
             SysPatientAddressEntity entity = request.Data.Adapt<SysPatientAddressEntity>();
             var response = await _patientAddressDmn.PatientAddressAdd(entity, request.AppId);
+            // dot-480: trước đây bỏ qua response và hardcode Data = true; nhánh
+            // insert trả về bản ghi truy vấn lại, null = không ghi được dòng nào.
+            if (response == null)
+            {
+                return new BusResult<bool> { code = ResponseResultCode.FAIL, msg = "Thêm thông tin địa chỉ bệnh nhân thất bại", Data = false };
+            }
             return new BusResult<bool> { code = ResponseResultCode.SUCCESS, msg = "Thêm thông tin địa chỉ bệnh nhân thành công", Data = true };
         }
 
@@ -131,6 +142,11 @@ namespace NewtouchHIS.WebAPI.Manage.Areas.PatientCenter.Controllers
             }
             SysPatientAddressEntity entity = request.Data.Adapt<SysPatientAddressEntity>();
             var response = await _patientAddressDmn.PatientAddressDelete(entity, request.AppId);
+            // dot-480: false = 0 dòng xóa, không được báo thành công im lặng.
+            if (!response)
+            {
+                return new BusResult<bool> { code = ResponseResultCode.FAIL, msg = "Xóa thông tin địa chỉ bệnh nhân thất bại, không tìm thấy dữ liệu hợp lệ", Data = response };
+            }
             return new BusResult<bool> { code = ResponseResultCode.SUCCESS, msg = "Xóa thông tin địa chỉ bệnh nhân thành công", Data = response };
         }
 

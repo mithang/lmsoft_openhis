@@ -44,7 +44,12 @@ namespace NewtouchHIS.WebAPI.Manage.Areas.EMR.Controllers
                 return new BusResult<bool> { code = ResponseResultCode.FAIL, msg = "Tổ chức Id là bắt buộc" };
             }
             var data = await _applyhandleDmn.ApplyApprove(request.Data,request.OrganizeId, DBEnum.EmrDb);
-
+            // dot-480: ApplyApprove trả về ExecuteCommandSql > 0; false = 0 dòng
+            // (ApplyNos không tồn tại/đã xóa mềm/khác tổ chức) không được SUCCESS im lặng.
+            if (!data)
+            {
+                return new BusResult<bool> { code = ResponseResultCode.FAIL, msg = "Phê duyệt đăng ký bệnh án thất bại, không tìm thấy đăng ký hợp lệ", Data = data };
+            }
             return new BusResult<bool> { code = ResponseResultCode.SUCCESS, Data = data };
 
         }
