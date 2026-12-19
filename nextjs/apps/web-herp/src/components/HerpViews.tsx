@@ -76,7 +76,7 @@ export interface HerpGridConfig {
 type Row = Record<string, unknown>;
 
 const LABELS: Record<string, string> = {
-  Id: 'ID', id: 'ID', name: 'Tên', productCode: 'Mã vật tư', wzmc: 'Tên vật tư',
+  Id: 'Mã', id: 'Mã', name: 'Tên', productCode: 'Mã vật tư', wzmc: 'Tên vật tư',
   py: 'Mã tra nhanh', gg: 'Quy cách', brand: 'Nhãn hiệu', zt: 'Trạng thái',
   CreateTime: 'Ngày tạo', CreatorCode: 'Người tạo', LastModifyTime: 'Sửa cuối',
   supplierName: 'Nhà cung cấp', typeId: 'Loại', lbmc: 'Loại', minUnit: 'Đơn vị nhỏ nhất',
@@ -86,6 +86,8 @@ const LABELS: Record<string, string> = {
   ph: 'Số lô', pc: 'Số mẻ', yxq: 'Hạn dùng', dj: 'Đơn giá', je: 'Số tiền',
   shzt: 'Trạng thái duyệt', djzt: 'Trạng thái phiếu', bz: 'Ghi chú', remark: 'Ghi chú',
   crkmxId: 'ID chi tiết', fph: 'Số hóa đơn',
+  // dot-1342: nhãn ack chứng từ (djId = crkId, djlx = loại chứng từ — chung-tu.ts).
+  djId: 'Mã chứng từ', djlx: 'Loại chứng từ',
 };
 
 function fmt(v: unknown): string {
@@ -115,14 +117,23 @@ async function bffPost(action: string, payload: Record<string, unknown>): Promis
   return json.data;
 }
 
+// dot-1342: key kỹ thuật/nhạy cảm không hiện trong ack (organizeId như
+// cột lưới/chi tiết đã lọc; token/pwd/password/secret/credential không
+// bao giờ in ra thông báo). Id thuần giữ dạng nhãn 'Mã' — mã bản ghi
+// vừa ghi là thông tin xác nhận người dùng cần, như số chứng từ/hóa đơn.
+const ACK_HIDDEN_KEY_RE = /organizeid|token|pwd|password|secret|credential/i;
+
 function ackMessage(data: unknown): string {
   const r = (data as { result?: unknown } | null)?.result;
   if (r && typeof r === 'object') {
     const m = (r as Row).message ?? (r as Row).msg;
     if (typeof m === 'string' && m) return m;
     const extra = Object.entries(r as Row)
-      .filter(([k]) => k !== 'message')
-      .map(([k, v]) => `${k}: ${formatCellValue(v, k)}`)
+      // Bỏ message/msg, key kỹ thuật/nhạy cảm, giá trị rỗng và object
+      // lồng (formatCellValue JSON.stringify sẽ lộ key thô bên trong).
+      .filter(([k, v]) => k !== 'message' && k !== 'msg' && !ACK_HIDDEN_KEY_RE.test(k)
+        && v != null && v !== '' && typeof v !== 'object')
+      .map(([k, v]) => `${LABELS[k] ?? fieldLabel(k)}: ${formatCellValue(v, k)}`)
       .join(' · ');
     return extra ? `Thao tác thành công (${extra})` : 'Thao tác thành công';
   }
