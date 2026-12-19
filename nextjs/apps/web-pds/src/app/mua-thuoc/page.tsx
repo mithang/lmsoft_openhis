@@ -31,6 +31,7 @@ export default async function Page() {
         listParams: { kssj: '2020-01-01', jssj: '2030-01-01' },
         columns: [
           { key: 'fph', header: 'Số hóa đơn' }, { key: 'yqbm', header: 'Mã công ty dược' },
+          { key: 'yqmc', header: 'Tên công ty dược' },
           { key: 'fphszje', header: 'Tổng số tiền hóa đơn bao gồm thuế', align: 'right' },
           { key: 'fpzt', header: 'Trạng thái', align: 'center' }, { key: 'CreateTime', header: 'Ngày tạo' },
         ],
