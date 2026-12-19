@@ -26,8 +26,8 @@ export default async function DictionariesPage() {
         BaseAPI qua máy chủ, chỉ đọc — thêm/sửa mục từ điển chưa mở.
       </p>
       <SysDictionary />
-      <h2 className="mt-8 text-lg font-semibold text-slate-900">Lý do lãi / lỗ thuốc</h2>
-      <p className="mt-1 text-sm text-slate-600">Mục lý do lãi/lỗ (gốc) — thêm/sửa/xóa thật qua PDS.API. Xóa là xóa cứng như bản gốc.</p>
+      <h2 className="mt-8 text-lg font-semibold text-slate-900">Nguyên nhân lãi/lỗ thuốc</h2>
+      <p className="mt-1 text-sm text-slate-600">Mục nguyên nhân lãi/lỗ (gốc) — thêm/sửa/xóa thật qua PDS.API. Xóa là xóa cứng như bản gốc.</p>
       <ParityPanel config={{
         listEndpoint: '/api/Dictionaries/GetPagintionGridJson', paged: true,
         columns: [
@@ -46,7 +46,7 @@ export default async function DictionariesPage() {
         submitEndpoint: '/api/Dictionaries/SubmitSyyyForm',
         keyParam: 'keyValue', keyField: 'syyyId',
         deleteEndpoint: '/api/Dictionaries/DeleteSyyyForm',
-        deleteLabel: 'Xóa cứng lý do lãi/lỗ này như bản gốc?',
+        deleteLabel: 'Xóa cứng nguyên nhân lãi/lỗ này như bản gốc?',
         searchPlaceholder: 'Nguyên nhân lãi/lỗ',
       }} />
       <h2 className="mt-8 text-lg font-semibold text-slate-900">Cấu hình phát thuốc kho → nhà thuốc</h2>
