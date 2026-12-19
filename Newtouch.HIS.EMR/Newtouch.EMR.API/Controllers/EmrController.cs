@@ -131,12 +131,41 @@ namespace Newtouch.EMR.API.Controllers
         private ContentResult Run<TReq>(TReq req, Action<TReq, DefaultResponse> action)
             where TReq : EmrRequestBase
         {
+            return Run(req, action, requireIdentity: false);
+        }
+
+        /// <summary>dot-471: action ghi phải có ít nhất một mã identity
+        /// (userCode hoặc rygh) từ envelope BFF. Cả hai trống/whitespace thì
+        /// fail rõ trước khi action chạy, không ghi CreatorCode/modifier
+        /// rỗng và không bịa user thay thế. Action đọc vẫn dùng Run như cũ;
+        /// identity hợp lệ giữ nguyên fallback UserCode/Rygh hiện có.</summary>
+        private ContentResult RunWrite<TReq>(TReq req, Action<TReq, DefaultResponse> action)
+            where TReq : EmrRequestBase
+        {
+            return Run(req, action, requireIdentity: true);
+        }
+
+        private ContentResult Run<TReq>(TReq req, Action<TReq, DefaultResponse> action,
+            bool requireIdentity)
+            where TReq : EmrRequestBase
+        {
             Action<TReq, DefaultResponse> ac = (r, resp) =>
             {
                 if (r == null)
                 {
                     resp.code = APIRequestHelper.ResponseResultCode.FAIL;
                     resp.msg = "Dữ liệu yêu cầu không được để trống.";
+                    return;
+                }
+                if (requireIdentity
+                    && string.IsNullOrWhiteSpace(r.userCode)
+                    && string.IsNullOrWhiteSpace(r.rygh))
+                {
+                    resp.code = APIRequestHelper.ResponseResultCode.FAIL;
+                    resp.msg = "Thiếu mã người dùng (userCode/rygh); vui lòng đăng nhập lại trước khi ghi dữ liệu.";
+                    resp.sub_code = "EMR_IDENTITY_REQUIRED";
+                    resp.sub_msg = resp.msg;
+                    resp.data = null;
                     return;
                 }
                 try
@@ -368,7 +397,7 @@ namespace Newtouch.EMR.API.Controllers
         [Route("CommitRecord")]
         public ContentResult CommitRecord([FromBody] CommitBackRecordRequest par)
         {
-            return Run(par, (req, resp) =>
+            return RunWrite(par, (req, resp) =>
             {
                 _zybrjbxxRepo.CommitRecord(req.zyh, Org(req), Rygh(req));
                 resp.msg = "Bệnh án đã nộp";
@@ -379,7 +408,7 @@ namespace Newtouch.EMR.API.Controllers
         [Route("BackRecord")]
         public ContentResult BackRecord([FromBody] CommitBackRecordRequest par)
         {
-            return Run(par, (req, resp) =>
+            return RunWrite(par, (req, resp) =>
             {
                 _zybrjbxxRepo.BackRecord(req.zyh, Org(req), Rygh(req));
                 resp.msg = "Bệnh án đã trả lại";
@@ -552,7 +581,7 @@ namespace Newtouch.EMR.API.Controllers
         [Route("LockRecord")]
         public ContentResult LockRecord([FromBody] LockRecordRequest par)
         {
-            return Run(par, (req, resp) =>
+            return RunWrite(par, (req, resp) =>
             {
                 var orgId = Org(req);
                 var rel = RequireRelation(orgId, req.blid, null);
@@ -629,7 +658,7 @@ namespace Newtouch.EMR.API.Controllers
         [Route("SaveRecordContent")]
         public ContentResult SaveRecordContent([FromBody] SaveRecordContentRequest par)
         {
-            return Run(par, (req, resp) =>
+            return RunWrite(par, (req, resp) =>
             {
                 var orgId = Org(req);
                 Require(req.zyh, "Số nhập viện không được để trống.");
@@ -678,7 +707,7 @@ namespace Newtouch.EMR.API.Controllers
         [Route("CreateRecord")]
         public ContentResult CreateRecord([FromBody] CreateRecordRequest par)
         {
-            return Run(par, (req, resp) =>
+            return RunWrite(par, (req, resp) =>
             {
                 var orgId = Org(req);
                 Require(req.zyh, "Số nhập viện không được để trống.");
@@ -776,7 +805,7 @@ namespace Newtouch.EMR.API.Controllers
         [Route("DeleteRecord")]
         public ContentResult DeleteRecord([FromBody] DeleteRecordRequest par)
         {
-            return Run(par, (req, resp) =>
+            return RunWrite(par, (req, resp) =>
             {
                 var orgId = Org(req);
                 Require(req.zyh, "Số nhập viện không được để trống.");
