@@ -1,6 +1,6 @@
 import { BusResultSchema, type BusResult } from '@his-next/shared-types';
 import { z } from 'zod';
-import { ApiError, dotNetCodeToMessage } from './errors.js';
+import { ApiError, envelopeErrorMessage } from './errors.js';
 import { redactBody, redactHeaders } from './redact.js';
 
 export interface ApiClientOptions {
@@ -25,9 +25,94 @@ function newTraceId(): string {
   return `trace-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
 }
 
+type Rec = Record<string, unknown>;
+
+function asRecord(v: unknown): Rec | undefined {
+  return v !== null && typeof v === 'object' && !Array.isArray(v) ? (v as Rec) : undefined;
+}
+
+/** Trường string không rỗng (đã trim); kiểu khác/rỗng/toàn khoảng trắng => undefined. */
+function strField(rec: Rec | undefined, ...keys: string[]): string | undefined {
+  if (!rec) return undefined;
+  for (const key of keys) {
+    const v = rec[key];
+    if (typeof v === 'string' && v.trim()) return v.trim();
+  }
+  return undefined;
+}
+
+interface ErrorDetail {
+  message?: string | undefined;
+  subCode?: string | undefined;
+  subMsg?: string | undefined;
+}
+
+/**
+ * Chi tiết lỗi từ 1 record envelope/wrapper/AjaxResult: ưu tiên sub_msg,
+ * rồi msg, rồi message/Message. Message mặc định "OK" của Result.cs không
+ * phải chi tiết lỗi — bỏ qua để không hiện "OK" cho lỗi wrapper.
+ */
+function errorDetail(rec: Rec | undefined): ErrorDetail {
+  const subMsg = strField(rec, 'sub_msg');
+  const message = subMsg ?? strField(rec, 'msg') ?? strField(rec, 'message', 'Message');
+  return {
+    message: message && message.toUpperCase() !== 'OK' ? message : undefined,
+    subCode: strField(rec, 'sub_code'),
+    subMsg,
+  };
+}
+
+/** Đọc JSON không ném: body rỗng/HTML/hỏng => {ok:false} (fail-closed ở nơi gọi). */
+async function readJson(res: Response): Promise<{ ok: true; value: unknown } | { ok: false }> {
+  const jsonFn = (res as { json?: unknown }).json;
+  if (typeof jsonFn !== 'function') return { ok: false };
+  try {
+    return { ok: true, value: await (jsonFn as () => Promise<unknown>).call(res) };
+  } catch {
+    return { ok: false };
+  }
+}
+
+/** ApiError cho HTTP !ok: giữ sub_msg/msg/sub_code trong body lỗi nếu có, code vẫn HTTP_<status>. */
+async function httpError(res: Response, traceId: string, retryable: boolean): Promise<ApiError> {
+  const body = await readJson(res);
+  const outer = body.ok ? asRecord(body.value) : undefined;
+  const inner = asRecord(outer?.['busData'] ?? outer?.['BusData']);
+  const detail = errorDetail(outer);
+  const innerDetail = errorDetail(inner);
+  return new ApiError(detail.message ?? innerDetail.message ?? `HTTP ${res.status}`, {
+    code: `HTTP_${res.status}`,
+    status: res.status,
+    traceId,
+    retryable,
+    subCode: detail.subCode ?? innerDetail.subCode,
+    subMsg: detail.subMsg ?? innerDetail.subMsg,
+  });
+}
+
+/**
+ * AjaxResult {state:'error', message, code} của ExceptionHandleMiddleware
+ * (HTTP 200, vd Herp.API): fail-closed kèm message/code gốc thay vì
+ * BAD_SCHEMA chung chung. state khác (success/warning/info) không map ở đây.
+ */
+function ajaxError(rec: Rec | undefined, status: number, traceId: string): ApiError | null {
+  if (!rec || rec['state'] !== 'error') return null;
+  const detail = errorDetail(rec);
+  const code = strField(rec, 'code') ?? detail.subCode ?? 'AJAX_ERROR';
+  return new ApiError(detail.message ?? 'Xử lý nghiệp vụ thất bại', {
+    code,
+    status,
+    traceId,
+    retryable: false,
+    subCode: detail.subCode ?? strField(rec, 'code'),
+    subMsg: detail.subMsg,
+  });
+}
+
 /**
  * Client tập trung gọi API .NET.
- * - Envelope: mọi response kỳ vọng dạng BusResult<T> {code, msg, data}; code != 10000 => ApiError.
+ * - Envelope: mọi response kỳ vọng dạng BusResult<T> {code, msg, sub_code, sub_msg, data};
+ *   code != 10000 => ApiError giữ sub_msg/sub_code (dot-493).
  * - Retry: chỉ lỗi mạng/timeout/5xx, tối đa maxRetries, backoff 300ms * (lần+1).
  * - KHÔNG retry lỗi nghiệp vụ (code != 10000) và 4xx.
  * - Log không chứa secret: header/body đều qua redact.
@@ -66,28 +151,46 @@ export class ApiClient {
         const res = await fetch(url, { method: 'POST', headers, body: JSON.stringify(body), signal: ctrl.signal });
         clearTimeout(timer);
         if (!res.ok) {
-          if (res.status >= 500 && attempt < this.maxRetries) { lastError = new ApiError(`HTTP ${res.status}`, { code: `HTTP_${res.status}`, status: res.status, traceId, retryable: true }); await sleep(300 * (attempt + 1)); continue; }
-          throw new ApiError(`HTTP ${res.status}`, { code: `HTTP_${res.status}`, status: res.status, traceId, retryable: false });
+          const err = await httpError(res, traceId, res.status >= 500 && attempt < this.maxRetries);
+          if (res.status >= 500 && attempt < this.maxRetries) { lastError = err; await sleep(300 * (attempt + 1)); continue; }
+          throw err;
         }
-        const json: unknown = await res.json();
+        const bodyJson = await readJson(res);
+        if (!bodyJson.ok) {
+          // Body không phải JSON (HTML/rỗng): fail-closed, KHÔNG retry POST
+          // như lỗi mạng và không lộ SyntaxError tiếng Anh ra UI.
+          throw new ApiError('Dữ liệu trả về không đúng định dạng', { code: 'BAD_SCHEMA', status: res.status, traceId, retryable: false });
+        }
+        const json: unknown = bodyJson.value;
+        const outer = asRecord(json);
         // BaseAPI trả HTTP 200 kể cả khi lỗi auth: {HttpStatus:401, Message, BusData:null}.
         // Phải kiểm tra httpStatus trong wrapper TRƯỚC khi unwrap busData.
-        if (json !== null && typeof json === 'object') {
-          const outer = json as Record<string, unknown>;
-          const wrappedStatus = (outer['httpStatus'] ?? outer['HttpStatus']) as number | undefined;
-          const wrappedMsg = (outer['message'] ?? outer['Message']) as string | undefined;
-          if (typeof wrappedStatus === 'number' && wrappedStatus >= 400) {
-            throw new ApiError(wrappedMsg || `Lỗi máy chủ (mã ${wrappedStatus})`, { code: `HTTP_${wrappedStatus}`, status: wrappedStatus, traceId, retryable: false });
-          }
+        // httpStatus dạng chuỗi số ("401") cũng phải fail-closed, không lọt success.
+        const rawWrappedStatus = outer?.['httpStatus'] ?? outer?.['HttpStatus'];
+        const wrappedStatus =
+          typeof rawWrappedStatus === 'number'
+            ? rawWrappedStatus
+            : typeof rawWrappedStatus === 'string' && rawWrappedStatus.trim()
+              ? Number(rawWrappedStatus)
+              : Number.NaN;
+        if (Number.isFinite(wrappedStatus) && wrappedStatus >= 400) {
+          const innerDetail = errorDetail(asRecord(outer?.['busData'] ?? outer?.['BusData']));
+          const outerDetail = errorDetail(outer);
+          throw new ApiError(outerDetail.message ?? innerDetail.message ?? `Lỗi máy chủ (mã ${wrappedStatus})`, {
+            code: `HTTP_${wrappedStatus}`,
+            status: wrappedStatus,
+            traceId,
+            retryable: false,
+            subCode: outerDetail.subCode ?? innerDetail.subCode,
+            subMsg: outerDetail.subMsg ?? innerDetail.subMsg,
+          });
         }
         // BaseAPI bọc response: {httpStatus, message, busData:{code,msg,data}, timeOut}
         // (Result.BuildResult — đã verify live 2026-12-11). Chấp nhận cả 2 dạng.
         const envelopeJson: unknown =
-          json !== null && typeof json === 'object' && 'busData' in (json as Record<string, unknown>)
-            ? (json as Record<string, unknown>)['busData']
-            : json !== null && typeof json === 'object' && 'BusData' in (json as Record<string, unknown>)
-              ? (json as Record<string, unknown>)['BusData']
-              : json;
+          outer && 'busData' in outer ? outer['busData'] : outer && 'BusData' in outer ? outer['BusData'] : json;
+        const ajax = ajaxError(asRecord(envelopeJson), res.status, traceId) ?? ajaxError(outer, res.status, traceId);
+        if (ajax) throw ajax;
         const parsed = BusResultSchema(dataSchema).safeParse(envelopeJson);
         if (!parsed.success) {
           this.logger.error('[api-client] response sai schema', { traceId, path, issues: parsed.error.issues.map((i) => i.message) });
@@ -95,7 +198,14 @@ export class ApiClient {
         }
         const envelope = parsed.data as unknown as BusResult<T>;
         if (envelope.code !== 10000) {
-          throw new ApiError(dotNetCodeToMessage(envelope.code, envelope.msg ?? undefined), { code: envelope.code, status: res.status, traceId, retryable: false });
+          throw new ApiError(envelopeErrorMessage(envelope.code, envelope), {
+            code: envelope.code,
+            status: res.status,
+            traceId,
+            retryable: false,
+            subCode: envelope.sub_code?.trim() || undefined,
+            subMsg: envelope.sub_msg?.trim() || undefined,
+          });
         }
         return envelope.data as T;
       } catch (e) {
@@ -123,8 +233,10 @@ export class ApiClient {
     const timer = setTimeout(() => ctrl.abort(), this.timeoutMs);
     try {
       const res = await fetch(url, { headers, signal: ctrl.signal });
-      if (!res.ok) throw new ApiError(`HTTP ${res.status}`, { code: `HTTP_${res.status}`, status: res.status, traceId });
-      const parsed = dataSchema.safeParse(await res.json());
+      if (!res.ok) throw await httpError(res, traceId, false);
+      const bodyJson = await readJson(res);
+      if (!bodyJson.ok) throw new ApiError('Dữ liệu trả về không đúng định dạng', { code: 'BAD_SCHEMA', status: res.status, traceId });
+      const parsed = dataSchema.safeParse(bodyJson.value);
       if (!parsed.success) throw new ApiError('Dữ liệu trả về không đúng định dạng', { code: 'BAD_SCHEMA', status: res.status, traceId });
       return parsed.data;
     } finally {

@@ -6,19 +6,43 @@
  */
 import { z } from 'zod';
 
-/** Mã kết quả nghiệp vụ. SUCCESS=10000; FAIL khác 10000 (xem ResponseBase.cs đầy đủ). */
+/** Mã kết quả nghiệp vụ. SUCCESS=10000; FAIL khác 10000 (đủ enum ResponseBase.cs). */
 export const ResponseResultCode = {
   Default: -1,
   SUCCESS: 10000,
   ERROR: 20000,
   INVALIDTOKEN: 40000,
   FAILOfAuth: 40001,
+  FAILOfRequestRepeat: 40002,
+  FAIL: 40004,
+  FAILOfConfigInit: 400040,
+  FAILOfPwdError: 400041,
+  FAILOfEmpty: 410001,
+  FAILOfExists: 410002,
 } as const;
 export type ResponseResultCode = (typeof ResponseResultCode)[keyof typeof ResponseResultCode];
 
+/**
+ * Envelope {code,msg,data} + sub_code/sub_msg của ResponseBaseOld (API.Common):
+ * lỗi nghiệp vụ thường msg=null, chi tiết nằm ở sub_msg (vd Herp/OR/Sett.API).
+ * Phải khai 2 trường này, không zod strip mất chi tiết lỗi (dot-493; app-level
+ * dot-461/464 đã phải parse tay vì schema chung thiếu chúng).
+ */
 export const BusResultSchema = <T extends z.ZodTypeAny>(dataSchema: T) =>
-  z.object({ code: z.number(), msg: z.string().nullable().optional(), data: dataSchema.nullable().optional() });
-export type BusResult<T> = { code: number; msg?: string | null; data?: T | null };
+  z.object({
+    code: z.number(),
+    msg: z.string().nullable().optional(),
+    sub_code: z.string().nullable().optional(),
+    sub_msg: z.string().nullable().optional(),
+    data: dataSchema.nullable().optional(),
+  });
+export type BusResult<T> = {
+  code: number;
+  msg?: string | null;
+  sub_code?: string | null;
+  sub_msg?: string | null;
+  data?: T | null;
+};
 
 /** Request<T>: { AppId (bắt buộc), OrganizeId?, Timestamp "yyyy-MM-dd HH:mm:ss", Data } */
 export const RequestEnvelopeSchema = <T extends z.ZodTypeAny>(dataSchema: T) =>
