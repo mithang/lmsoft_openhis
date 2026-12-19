@@ -221,7 +221,7 @@ describe('dot-1329 bốn trang đích đúng bảng spec §4', () => {
     expect(tuples('to-chuc/du-an')).toEqual([
       ['text', false, true, false],
       ['value', false, true, false],
-      ['parentId', false, true, false],
+      ['parentId', true, true, false],
       ['Ex1', false, true, false],
       ['kmmc', true, false, true],
       ['kmdm', true, false, true],
@@ -268,9 +268,9 @@ describe('dot-1329 bốn trang đích đúng bảng spec §4', () => {
     expect(tuples('he-thong/bao-cao')).toEqual([
       ['ReportName', false, false, true],
       ['ReportCode', false, false, false],
-      ['ismx', false, true, false],
-      ['isty', false, true, false],
-      ['parentId', false, true, false],
+      ['ismx', true, true, false],
+      ['isty', true, true, false],
+      ['parentId', true, true, false],
       ['HospitalCode', true, false, true],
       ['SystemCode', true, false, false],
       ['ReportType', true, false, true],
@@ -280,11 +280,16 @@ describe('dot-1329 bốn trang đích đúng bảng spec §4', () => {
     const src = page('he-thong/bao-cao');
     expect(parseFields(src).map((f) => f.name)).not.toContain('Name');
     expect(src).not.toContain('hideEdit');
-    // Wiring sau fields: dot-1449 sửa rowAction ReportStopOrON theo
-    // backend/gốc (ReportId=ismx + ReportStatus 0/1), phần còn lại giữ nguyên.
+    // Wiring sau fields: dot-1494 bỏ prompt dot-1449, 2 nút Bật/Vô hiệu
+    // cố định ReportStatus '=1'/'=0' + showWhen dòng chi tiết đúng gốc
+    // Index.cshtml; note BLOCKED chạy báo cáo (thiếu ReportUrl).
     expect(src).toContain(
-      "formAction: 'ReportManagement_GetReportMXData', submitAction: 'ReportManagement_SubmitFormMain', deleteAction: 'ReportManagement_ReportDelMain', rowActions: [{ label: 'Bật/tắt báo cáo', action: 'ReportManagement_ReportStopOrON', params: { ReportId: 'ismx' }, promptField: { name: 'ReportStatus', label: 'Trạng thái báo cáo mới (1 = bật, 0 = vô hiệu; chỉ dòng chi tiết ismx khác 0)', allowedValues: ['0', '1'] } }]",
+      "formAction: 'ReportManagement_GetReportMXData', submitAction: 'ReportManagement_SubmitFormMain', deleteAction: 'ReportManagement_ReportDelMain', note: 'Chạy/thiết kế báo cáo chưa mở ở cổng mới:",
     );
+    expect(src).toContain(
+      "rowActions: [{ label: 'Bật báo cáo', action: 'ReportManagement_ReportStopOrON', params: { ReportId: 'ismx', ReportStatus: '=1' }, showWhen: [{ field: 'ismx', notEquals: '0' }, { field: 'ismx', notEquals: '' }, { field: 'parentId', notEquals: '' }, { field: 'isty', equals: '0' }] }, { label: 'Vô hiệu báo cáo', action: 'ReportManagement_ReportStopOrON', params: { ReportId: 'ismx', ReportStatus: '=0' }, showWhen: [{ field: 'ismx', notEquals: '0' }, { field: 'ismx', notEquals: '' }, { field: 'parentId', notEquals: '' }, { field: 'isty', notEquals: '0' }] }]",
+    );
+    expect(src).not.toContain('promptField');
   });
 
   it('uy-quyen-thuoc: rel_lxname/rel_name cột-only, rel_value required giữ nguyên', () => {

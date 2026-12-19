@@ -153,12 +153,30 @@ export interface BaseRowAction {
   params?: Record<string, string>;
   confirm?: string;
   promptField?: { name: string; label: string; required?: boolean; allowedValues?: string[] };
+  /** dot-1494: chỉ hiện nút khi dòng khớp mọi điều kiện (AND), như gốc
+   * ReportManagement Index chỉ hiện Bật/Vô hiệu trên dòng chi tiết
+   * (ismx!='0') theo isty. Không khai = hiện mọi dòng như cũ. */
+  showWhen?: { field: string; equals?: string; notEquals?: string }[];
   /** dot-1470: toolbar multi-select như jqGrid multiselect/selarrrow gốc —
    * hiện checkbox từng dòng (khóa idField), gửi mảng id số đã chọn dưới
    * tên param này (vd CommonLibrary_Sync {Type:'=yp', idList:[...]} đúng
    * btn_Sync1 gốc + backend PIntList). Chưa chọn dòng nào thì chặn trước
    * confirm/POST như gốc ("Vui lòng chọn ít nhất một bản ghi"). */
   selectedIdsParam?: string;
+}
+
+/** dot-1494: nút rowAction có hiện trên dòng này không (showWhen AND;
+ * giá trị dòng so dạng chuỗi, null/thiếu = ''). */
+export function rowActionVisible(
+  action: BaseRowAction,
+  row: Record<string, unknown>,
+): boolean {
+  return (action.showWhen ?? []).every((c) => {
+    const value = row[c.field] == null ? '' : String(row[c.field]);
+    if (c.equals !== undefined && value !== c.equals) return false;
+    if (c.notEquals !== undefined && value === c.notEquals) return false;
+    return true;
+  });
 }
 
 /** dot-1470: id đã chọn -> mảng số nguyên dương duy nhất (backend
@@ -587,6 +605,8 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
   }
 
   async function runAction(a: BaseRowAction, row?: Row) {
+    // dot-1494: nút ẩn theo showWhen thì không POST dù gọi thẳng.
+    if (row && !rowActionVisible(a, row)) return;
     // dot-1470: kiểm chọn trước confirm như btn_Sync1 gốc; chưa chọn thì
     // không POST (backend cũng Fail "Vui lòng chọn mục cần đồng bộ").
     const multi = multiSelectPayload(a, selectedIds);
@@ -844,7 +864,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
                             Ủy quyền khoa dược
                           </button>
                         ) : null}
-                        {(config.rowActions ?? []).map((a) => (
+                        {(config.rowActions ?? []).filter((a) => rowActionVisible(a, row)).map((a) => (
                           <button key={a.action + a.label} type="button" className={btnGhostCls} onClick={() => void runAction(a, row)}>
                             {a.label}
                           </button>

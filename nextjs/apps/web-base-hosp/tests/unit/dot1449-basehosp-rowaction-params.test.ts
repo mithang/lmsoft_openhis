@@ -50,12 +50,15 @@ describe('dot-1449 rowAction params dung ten backend', () => {
     expect(src).not.toContain("params: { keyValue: 'Id' }");
   });
 
-  it('bao-cao: ReportId tu ismx + prompt ReportStatus 0/1', () => {
+  it('bao-cao: ReportId tu ismx + ReportStatus co dinh 1/0 (dot-1494 bo prompt)', () => {
     const src = page('he-thong/bao-cao');
     expect(src).toContain(
-      "action: 'ReportManagement_ReportStopOrON', params: { ReportId: 'ismx' }, promptField: { name: 'ReportStatus'",
+      "action: 'ReportManagement_ReportStopOrON', params: { ReportId: 'ismx', ReportStatus: '=1' }",
     );
-    expect(src).toContain("allowedValues: ['0', '1']");
+    expect(src).toContain(
+      "action: 'ReportManagement_ReportStopOrON', params: { ReportId: 'ismx', ReportStatus: '=0' }",
+    );
+    expect(src).not.toContain('promptField');
     expect(src).not.toContain("params: { keyValue: 'Id' }");
   });
 
