@@ -1,7 +1,7 @@
 'use client';
 import { friendlyErrorMessage } from '@his-next/i18n';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { AppButton, AppTable } from '@his-next/ui-web';
 
 type Row = Record<string, unknown>;
@@ -13,7 +13,10 @@ function fmt(v: unknown): string {
 /**
  * Chấm điểm QC (MedicalCenter/ScoreFrom + Getybbxbldata + SaveScoreDate
  * gốc, dot-143): tải hạng mục theo loại mẫu + điểm đã chấm của hồ sơ,
- * nhập số lỗi (qxs) từng hạng mục, lưu thật qua MRQC.API.
+ * nhập số lỗi (qxs) từng hạng mục, lưu thật qua MRQC.API. dot-1562: empty
+ * chỉ kết luận cho đúng loại mẫu + số nhập viện đã tải thành công; chưa
+ * tải/lỗi tải (kể cả lỗi tải danh sách loại mẫu) hiện riêng kèm thử lại,
+ * và tải lại sau khi lưu không xóa thông báo lưu thành công.
  */
 export function ChamDiemClient({ initialZyh }: { initialZyh?: string }) {
   const [types, setTypes] = useState<{ value: string; label: string }[]>([]);
@@ -25,42 +28,56 @@ export function ChamDiemClient({ initialZyh }: { initialZyh?: string }) {
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [typesError, setTypesError] = useState<string | null>(null);
+  const [loadedFor, setLoadedFor] = useState<{ bllx: string; zyh: string } | null>(null);
   const [message, setMessage] = useState<string | null>(null);
 
-  useEffect(() => {
-    void (async () => {
-      try {
-        const res = await fetch('/api/qc/cay-loai-mau');
-        const json = (await res.json()) as { ok: boolean; data?: { types?: Row[]; templates?: Row[] } };
-        const opts: { value: string; label: string }[] = [];
-        for (const t of json.data?.types ?? []) {
-          if (t.Id) opts.push({ value: String(t.Id), label: `${fmt(t.Bllxmc)} (${fmt(t.Bllx ?? t.Id)})` });
-        }
-        for (const t of json.data?.templates ?? []) {
-          const id = t.Id ?? t.MbId;
-          if (id) opts.push({ value: String(id), label: `Mẫu: ${fmt(t.Blmc ?? t.Mbmc ?? id)}` });
-        }
-        setTypes(opts);
-      } catch {
-        setTypes([]);
+  const loadTypes = useCallback(async () => {
+    setTypesError(null);
+    try {
+      const res = await fetch('/api/qc/cay-loai-mau');
+      const json = (await res.json()) as {
+        ok: boolean;
+        data?: { types?: Row[]; templates?: Row[] };
+        error?: string;
+      };
+      if (!res.ok || !json.ok) throw new Error(json.error ?? 'Không tải được danh sách loại mẫu bệnh án');
+      const opts: { value: string; label: string }[] = [];
+      for (const t of json.data?.types ?? []) {
+        if (t.Id) opts.push({ value: String(t.Id), label: `${fmt(t.Bllxmc)} (${fmt(t.Bllx ?? t.Id)})` });
       }
-    })();
+      for (const t of json.data?.templates ?? []) {
+        const id = t.Id ?? t.MbId;
+        if (id) opts.push({ value: String(id), label: `Mẫu: ${fmt(t.Blmc ?? t.Mbmc ?? id)}` });
+      }
+      setTypes(opts);
+    } catch (e) {
+      setTypesError(friendlyErrorMessage(e, 'Không tải được danh sách loại mẫu bệnh án'));
+      setTypes([]);
+    }
   }, []);
 
+  useEffect(() => {
+    void loadTypes();
+  }, [loadTypes]);
+
   async function load() {
+    const requested = { bllx, zyh };
     setLoading(true);
-    setError(null);
-    setMessage(null);
+    setLoadError(null);
     try {
       const res = await fetch(`/api/qc/cham-diem?bllx=${encodeURIComponent(bllx)}&zyh=${encodeURIComponent(zyh)}`);
       const json = (await res.json()) as { ok: boolean; data?: Row[]; error?: string };
       if (!json.ok) throw new Error(json.error ?? 'Không tải được bảng chấm điểm');
       setRows(json.data ?? []);
+      setLoadedFor(requested);
       const init: Record<string, string> = {};
       for (const r of json.data ?? []) init[String(r.Code)] = String(r.qxs ?? 0);
       setQxs(init);
     } catch (e) {
-      setError(friendlyErrorMessage(e, 'Không kết nối được máy chủ'));
+      setLoadError(friendlyErrorMessage(e, 'Không kết nối được máy chủ'));
+      setLoadedFor(null);
       setRows([]);
     } finally {
       setLoading(false);
@@ -108,6 +125,8 @@ export function ChamDiemClient({ initialZyh }: { initialZyh?: string }) {
       <form
         onSubmit={(e) => {
           e.preventDefault();
+          setMessage(null);
+          setError(null);
           void load();
         }}
         className="flex flex-col gap-4 rounded-md border border-slate-200 bg-white p-4"
@@ -145,6 +164,20 @@ export function ChamDiemClient({ initialZyh }: { initialZyh?: string }) {
         </div>
       </form>
 
+      {typesError ? (
+        <div className="mt-4 flex flex-wrap items-center gap-2 rounded-md bg-red-50 px-3 py-2 text-sm text-red-800" role="alert">
+          <span>{typesError} Danh sách loại mẫu trống ở đây không có nghĩa là chưa có loại mẫu nào — vẫn nhập mã trực tiếp được.</span>
+          <button type="button" className="min-h-[44px] rounded-md border border-red-300 px-3 font-semibold"
+            onClick={() => void loadTypes()}>Thử lại</button>
+        </div>
+      ) : null}
+      {loadError ? (
+        <div className="mt-4 flex flex-wrap items-center gap-2 rounded-md bg-red-50 px-3 py-2 text-sm text-red-800" role="alert">
+          <span>{loadError} Bảng trống ở đây không có nghĩa là loại mẫu chưa có hạng mục chấm điểm.</span>
+          <button type="button" className="min-h-[44px] rounded-md border border-red-300 px-3 font-semibold" disabled={loading}
+            onClick={() => void load()}>Thử lại</button>
+        </div>
+      ) : null}
       {error ? (
         <p className="mt-4 rounded-md bg-red-50 px-3 py-2 text-sm text-red-800" role="alert">
           {error}
@@ -185,8 +218,20 @@ export function ChamDiemClient({ initialZyh }: { initialZyh?: string }) {
           rows={rows}
           loading={loading}
           getRowKey={(r: Row, i: number) => `${String(r.Code ?? i)}`}
-          emptyTitle="Chưa có hạng mục chấm điểm"
-          emptyDescription="Chọn loại mẫu bệnh án và số nhập viện rồi bấm Tải bảng chấm điểm. Loại mẫu chưa có hạng mục thì thêm ở trang Hạng mục QC trước."
+          emptyTitle={
+            loadError
+              ? 'Chưa tải được bảng chấm điểm'
+              : loadedFor !== null && loadedFor.bllx === bllx && loadedFor.zyh === zyh && bllx !== ''
+                ? 'Chưa có hạng mục chấm điểm'
+                : 'Chưa tải bảng chấm điểm'
+          }
+          emptyDescription={
+            loadError
+              ? 'Kiểm tra lỗi phía trên rồi bấm Thử lại hoặc Tải bảng chấm điểm.'
+              : loadedFor !== null && loadedFor.bllx === bllx && loadedFor.zyh === zyh && bllx !== ''
+                ? 'Loại mẫu và hồ sơ đã chọn chưa có hạng mục chấm điểm trong dữ liệu trả về. Loại mẫu chưa có hạng mục thì thêm ở trang Hạng mục QC trước.'
+                : 'Chọn loại mẫu bệnh án và số nhập viện rồi bấm Tải bảng chấm điểm.'
+          }
         />
       </div>
 

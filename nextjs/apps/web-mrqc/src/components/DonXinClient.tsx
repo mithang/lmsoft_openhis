@@ -19,6 +19,9 @@ const STATUS = [
 /**
  * Đơn xin bệnh án (Apply/Index + GetBlApplyList + ApprovalApply gốc, dot-143):
  * lọc trạng thái, chọn đơn chưa phê duyệt, phê duyệt thật qua BFF.
+ * dot-1562: empty chỉ kết luận cho đúng trạng thái đã tải thành công;
+ * chưa tải/lỗi tải hiện riêng kèm thử lại, không nhắc khoảng ngày
+ * (giao diện không có lọc ngày).
  */
 export function DonXinClient() {
   const [status, setStatus] = useState('');
@@ -27,19 +30,23 @@ export function DonXinClient() {
   const [loading, setLoading] = useState(false);
   const [approving, setApproving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [loadedStatus, setLoadedStatus] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
 
   const load = useCallback(async (st: string) => {
     setLoading(true);
-    setError(null);
+    setLoadError(null);
     try {
       const res = await fetch(`/api/qc/don-xin?applyStutas=${encodeURIComponent(st)}`);
       const json = (await res.json()) as { ok: boolean; data?: Row[]; error?: string };
       if (!json.ok) throw new Error(json.error ?? 'Không tải được danh sách đơn xin');
       setRows(json.data ?? []);
+      setLoadedStatus(st);
       setChecked(new Set());
     } catch (e) {
-      setError(friendlyErrorMessage(e, 'Không kết nối được máy chủ'));
+      setLoadError(friendlyErrorMessage(e, 'Không kết nối được máy chủ'));
+      setLoadedStatus(null);
       setRows([]);
     } finally {
       setLoading(false);
@@ -94,6 +101,13 @@ export function DonXinClient() {
         ))}
       </div>
 
+      {loadError ? (
+        <div className="mt-4 flex flex-wrap items-center gap-2 rounded-md bg-red-50 px-3 py-2 text-sm text-red-800" role="alert">
+          <span>{loadError} Danh sách trống ở đây không có nghĩa là không có đơn xin nào.</span>
+          <button type="button" className="min-h-[44px] rounded-md border border-red-300 px-3 font-semibold" disabled={loading}
+            onClick={() => void load(status)}>Thử lại</button>
+        </div>
+      ) : null}
       {error ? (
         <p className="mt-4 rounded-md bg-red-50 px-3 py-2 text-sm text-red-800" role="alert">
           {error}
@@ -149,8 +163,22 @@ export function DonXinClient() {
           rows={rows}
           loading={loading}
           getRowKey={(r: Row, i: number) => `${String(r.Id ?? i)}`}
-          emptyTitle="Không có đơn xin nào"
-          emptyDescription="Không có đơn xin bệnh án ở trạng thái đã chọn trong khoảng ngày mặc định."
+          emptyTitle={
+            loadError
+              ? 'Chưa tải được danh sách đơn xin'
+              : loadedStatus === status
+                ? 'Không có đơn xin nào'
+                : 'Đang tải danh sách đơn xin…'
+          }
+          emptyDescription={
+            loadError
+              ? 'Kiểm tra lỗi phía trên rồi bấm Thử lại.'
+              : loadedStatus === status
+                ? status === ''
+                  ? 'Chưa có đơn xin bệnh án nào trong dữ liệu trả về.'
+                  : `Không có đơn xin bệnh án ở trạng thái “${STATUS.find((x) => x.value === status)?.label ?? status}” trong dữ liệu trả về.`
+                : 'Danh sách sẽ hiện khi tải xong.'
+          }
         />
       </div>
 
