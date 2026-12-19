@@ -183,7 +183,8 @@ describe('dot-1355 tier-2b: 11 cột VO hideInForm ở 5 trang', () => {
         expect(f.password, `${rel}:${f.name}`).toBe(false);
       }
     }
-    // 11 tier-2b + jxmc dot-1343 = 12, không cột hideInForm lậu ngoài phạm vi.
-    expect(hideInFormCount).toBe(12);
+    // 11 tier-2b + jxmc dot-1343 + isSynch thuốc/OrganizeName người dùng
+    // dot-1366 = 14, không cột hideInForm lậu ngoài phạm vi.
+    expect(hideInFormCount).toBe(14);
   });
 });

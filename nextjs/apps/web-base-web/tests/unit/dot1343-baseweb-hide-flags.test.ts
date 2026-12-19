@@ -163,7 +163,7 @@ describe('dot-1343 cấu trúc BaseCrudClient (mirror tối thiểu)', () => {
 });
 
 describe('dot-1343 danh-muc-thuoc jxmc cột-only (như dot-1340 BaseHosp)', () => {
-  it('tuple 19 field exact (dot-1355 thêm sfdlMc/ypflMc): jxmc hideInForm không required, jx Mã dạng bào chế', () => {
+  it('tuple 20 field exact (dot-1355 sfdlMc/ypflMc, dot-1366 isSynch): jxmc hideInForm không required, jx Mã dạng bào chế', () => {
     expect(tuples('danh-muc-thuoc')).toEqual([
       ['ypCode', 'Mã thuốc', false, false, true],
       ['ypmc', 'Tên thuốc', false, false, true],
@@ -183,6 +183,7 @@ describe('dot-1343 danh-muc-thuoc jxmc cột-only (như dot-1340 BaseHosp)', () 
       ['zfxz', 'Tính chất tự trả', false, false, true],
       ['zycldw', 'Đơn vị nội trú', false, false, true],
       ['mzcldw', 'Đơn vị ngoại trú', false, false, true],
+      ['isSynch', 'Trạng thái đồng bộ BHYT', false, true, false],
       ['zt', 'Trạng thái', false, false, false],
     ]);
     const src = page('danh-muc-thuoc');
@@ -196,10 +197,12 @@ describe('dot-1343 danh-muc-thuoc jxmc cột-only (như dot-1340 BaseHosp)', () 
     const tableNames = tableFields(asBaseFields('danh-muc-thuoc')).map((f) => f.name);
     expect(tableNames).toContain('jx');
     expect(tableNames).toContain('jxmc');
-    expect(tableNames).toHaveLength(19);
+    expect(tableNames).toContain('isSynch');
+    expect(tableNames).toHaveLength(20);
     const formNames = formFields(asBaseFields('danh-muc-thuoc')).map((f) => f.name);
     expect(formNames).toContain('jx');
     expect(formNames).not.toContain('jxmc');
+    expect(formNames).not.toContain('isSynch');
     expect(formNames).toHaveLength(16);
     // Hết trùng nhãn trong config CRUD: đúng 1 field "Dạng bào chế" (jxmc).
     expect(

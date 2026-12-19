@@ -32,6 +32,10 @@ export interface BaseField {
   hideInTable?: boolean;
   /** dot-1343 (mirror dot-1329 BaseHosp): chỉ ở cột (giá trị list/VO tính sẵn) — không render form, không validate, không vào payload. Cấm kèm required/hideInTable/createOnly/submitAs/password (test khóa). */
   hideInForm?: boolean;
+  /** dot-1366: nhãn hiển thị cột theo mã giá trị list (vd isSynch '0'/'1'/'2',
+   * Locked true/false) — chỉ hiển thị bảng, không vào form/payload; giá trị
+   * ngoài map giữ nguyên mã qua formatCellValue. */
+  valueLabels?: Record<string, string>;
 }
 
 /** dot-1343: field hiện cột bảng (loại form-only/createOnly/password, giữ cột-only). */
@@ -39,6 +43,24 @@ export const tableFields = (fields: BaseField[]) =>
   fields.filter((f) => !f.hideInTable && !f.createOnly && f.type !== 'password');
 /** dot-1343: field vào form/payload (loại cột-only, giữ form-only kể cả required). */
 export const formFields = (fields: BaseField[]) => fields.filter((f) => !f.hideInForm);
+
+/** dot-1366: hiển thị ô bảng — valueLabels của field (khóa String(value),
+ * boolean true/false -> 'true'/'false') thắng; zt giữ nhãn cũ; còn lại
+ * formatCellValue (null -> '—', mã lạ giữ nguyên). Chỉ hiển thị. */
+export function cellDisplayValue(
+  field: Pick<BaseField, 'name' | 'valueLabels'>,
+  value: unknown,
+): string {
+  if (field.valueLabels && value !== null && value !== undefined) {
+    const label = field.valueLabels[String(value)];
+    if (label) return label;
+  }
+  if (field.name === 'zt') {
+    if (String(value) === '1') return 'Đang dùng (1)';
+    if (String(value) === '0') return 'Ngừng dùng (0)';
+  }
+  return formatCellValue(value, field.name);
+}
 
 export interface BaseRowAction {
   label: string;
@@ -200,14 +222,14 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
   }, [config.listAction]);
 
   const columns = useMemo(() => {
-    if (config.fields.length) return tableFields(config.fields).map((f) => ({ key: f.name, label: f.label }));
+    if (config.fields.length) return tableFields(config.fields).map((f) => ({ key: f.name, label: f.label, valueLabels: f.valueLabels }));
     const keys: string[] = [];
     for (const r of rows.slice(0, 20)) {
       for (const k of Object.keys(r)) {
         if (!keys.includes(k) && !/organizeid/i.test(k)) keys.push(k);
       }
     }
-    return keys.slice(0, 8).map((k) => ({ key: k, label: fieldLabel(k) }));
+    return keys.slice(0, 8).map((k) => ({ key: k, label: fieldLabel(k), valueLabels: undefined as Record<string, string> | undefined }));
   }, [rows, config.fields]);
 
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
@@ -451,13 +473,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
                 <tr key={fmt(row[idField] ?? i)} className="border-t border-slate-100">
                   {columns.map((c) => (
                     <td key={c.key} className="max-w-[240px] break-words px-3 py-2 text-slate-800">
-                      {c.key === 'zt'
-                        ? String(row[c.key]) === '1'
-                          ? 'Đang dùng (1)'
-                          : String(row[c.key]) === '0'
-                            ? 'Ngừng dùng (0)'
-                            : formatCellValue(row[c.key], c.key)
-                        : formatCellValue(row[c.key], c.key)}
+                      {cellDisplayValue({ name: c.key, valueLabels: c.valueLabels }, row[c.key])}
                     </td>
                   ))}
                   {hasRowButtons ? (
