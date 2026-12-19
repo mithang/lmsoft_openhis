@@ -178,6 +178,23 @@ export function firstQueryValue(
   return undefined;
 }
 
+/** Giá trị searchParams trang không mơ hồ (dot-1696): dot-1690 đã
+ * 400 param lặp mâu thuẫn ở API route, nhưng trang deep-link còn
+ * firstQueryValue lấy giá trị đầu (?zyh=001&zyh=002 tự tra bệnh nhân
+ * 001, ?zyh=&zyh=002 trắng che mã thật). Lặp mâu thuẫn sau trim ->
+ * undefined (không tự điền/tự tra sai người); lặp giống hệt/đệm ->
+ * giá trị đã trim. */
+export function unambiguousQueryValue(
+  value: string | string[] | null | undefined,
+): string | undefined {
+  if (typeof value === 'string') return value;
+  if (!Array.isArray(value)) return undefined;
+  const values = new Set(
+    value.filter((v): v is string => typeof v === 'string').map((v) => v.trim()),
+  );
+  return values.size === 1 ? [...values][0] : undefined;
+}
+
 /** Param query API lặp với giá trị mâu thuẫn (dot-1690): sp.get()
  * lấy giá trị đầu, bỏ giá trị sau im lặng (?zyh=001&zyh=002 tra
  * bệnh nhân 001 như không có 002; ?zyh=&zyh=002 trắng che mã thật),

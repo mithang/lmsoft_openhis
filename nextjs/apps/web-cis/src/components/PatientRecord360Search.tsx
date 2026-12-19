@@ -178,6 +178,9 @@ export function PatientRecord360Search({
     } catch {
       if (!isLatest()) return;
       setAdvice({ status: 'error', error: 'Không kết nối được máy chủ, vui lòng thử lại', data: null });
+      // dot-1696: nhánh lỗi HTTP đã reset total, catch mạng còn giữ
+      // total cũ của lần tra trước.
+      setAdviceTotal(0);
     }
   }
 
@@ -508,8 +511,11 @@ export function PatientRecord360Search({
           )}
           {advice.status === 'empty' && (
             <p className="mt-3 rounded-lg border border-slate-200 bg-white p-4 text-sm text-slate-600" data-testid="patient-360-advice-empty">
-              Không có y lệnh {DOCTOR_ADVICE_TABS.find((t) => t.value === adviceTab)?.label.toLowerCase()} cho số nhập
-              viện {searchedZyh} — dữ liệu mẫu rỗng thật, không phải lỗi tải.
+              {/* dot-1696: dòng trả về toàn null/vô hướng bị lọc hết
+                  nhưng total > 0 thì không phải rỗng thật. */}
+              {adviceTotal > 0
+                ? `Hệ thống báo tổng ${adviceTotal} y lệnh ${DOCTOR_ADVICE_TABS.find((t) => t.value === adviceTab)?.label.toLowerCase()} cho số nhập viện ${searchedZyh} nhưng không có dòng nào đọc được — dữ liệu trả về không đúng định dạng, không phải rỗng thật.`
+                : `Không có y lệnh ${DOCTOR_ADVICE_TABS.find((t) => t.value === adviceTab)?.label.toLowerCase()} cho số nhập viện ${searchedZyh} — dữ liệu mẫu rỗng thật, không phải lỗi tải.`}
             </p>
           )}
           {advice.status === 'found' && (

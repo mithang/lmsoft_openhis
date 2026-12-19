@@ -1,5 +1,5 @@
 import { Shell } from '@/components/Shell';
-import { firstQueryValue } from '@/lib/text-normalize'; // dot-1662: param lặp là string[]
+import { unambiguousQueryValue } from '@/lib/text-normalize'; // dot-1696: param lặp mâu thuẫn không tự tra
 import { PatientRecord360Search } from '@/components/PatientRecord360Search';
 import { requireOperator } from '@/lib/require-operator';
 
@@ -28,7 +28,7 @@ export default async function PatientRecord360Page({
         thay vì mở 4 trang rời rạc. Dữ liệu thật qua máy chủ, chỉ đọc; mỗi mục hiện đúng trạng thái của nó.
       </p>
       <div className="mt-4">
-        <PatientRecord360Search initialZyh={firstQueryValue(sp.zyh)} initialXm={firstQueryValue(sp.xm)} />
+        <PatientRecord360Search initialZyh={unambiguousQueryValue(sp.zyh)} initialXm={unambiguousQueryValue(sp.xm)} />
       </div>
     </Shell>
   );

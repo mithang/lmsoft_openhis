@@ -195,6 +195,36 @@ export function buildDrgRecordFromData(
   };
 }
 
+/** Hai dòng trùng zyh có cùng danh tính nhóm DRG (dot-1696):
+ * verify dot-1662 còn khác chỉ đệm khoảng trắng/kiểu số-chuỗi
+ * (' KS01 ' vs 'KS01', Age 25 vs '25', Sex 1 vs '1') bị coi mơ hồ
+ * nên không nhóm được hồ sơ thật. Chuẩn hoá trim + số-chuỗi; tuổi
+ * so theo parseAge ('25 tuoi' = 25) khi cả hai parse được. Khác
+ * thật (khoa/giới/tuổi/ngày khác) vẫn mơ hồ như dot-1662. */
+export function sameDrgPatientIdentity(
+  a: CenterPatient,
+  b: CenterPatient,
+): boolean {
+  const norm = (v: unknown): string =>
+    typeof v === 'string'
+      ? v.trim()
+      : typeof v === 'number' && Number.isFinite(v)
+        ? String(v)
+        : v === null || v === undefined
+          ? ''
+          : `\0${typeof v}`;
+  const ageA = parseAge(a.Age);
+  const ageB = parseAge(b.Age);
+  const sameAge =
+    ageA !== null && ageB !== null ? ageA === ageB : norm(a.Age) === norm(b.Age);
+  return (
+    sameAge &&
+    norm(a.Sex) === norm(b.Sex) &&
+    norm(a.DeptCode) === norm(b.DeptCode) &&
+    norm(a.Ryrq) === norm(b.Ryrq)
+  );
+}
+
 /** Dựng record DRG từ zyh bằng dữ liệu thật 8016 (chỉ đọc). */
 export async function buildDrgRecord(zyh: string, organizeId: string, now = new Date()): Promise<DrgMedRecord> {
   // dot-1607: zyh/organizeId đệm trim nhất quán srz/find/diag/Index.
@@ -215,13 +245,7 @@ export async function buildDrgRecord(zyh: string, organizeId: string, now = new 
   const firstPatient = exactPatients[0];
   const patient =
     firstPatient &&
-    exactPatients.every(
-      (p) =>
-        String(p.Age ?? '') === String(firstPatient.Age ?? '') &&
-        String(p.Sex ?? '') === String(firstPatient.Sex ?? '') &&
-        String(p.DeptCode ?? '') === String(firstPatient.DeptCode ?? '') &&
-        String(p.Ryrq ?? '') === String(firstPatient.Ryrq ?? ''),
-    )
+    exactPatients.every((p) => sameDrgPatientIdentity(p, firstPatient))
       ? firstPatient
       : undefined;
   const diags = await getCenterDiaglist(cleanZyh, organizeId.trim());

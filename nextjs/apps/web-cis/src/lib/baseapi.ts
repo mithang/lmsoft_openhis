@@ -97,25 +97,34 @@ export async function buildLoginStatusOpr(userId: string) {
   return baseApi().post('/api/login/BuildLoginStatusOpr', envelope(clean), OperatorModelSchema);
 }
 
+/** Payload GetUserInfo có thông tin user thật (dot-1696): verify
+ * dot-1662 còn true/'null'/[null]/{a:null} được coi token hiệu lực
+ * dù không mang danh tính nào. Đệ quy: chỉ chuỗi có nội dung (không
+ * 'false'/'0'/'null'/'undefined'/'[]'/'{}'), số hữu hạn khác 0,
+ * mảng/object có ít nhất 1 giá trị thật mới tính; boolean không
+ * phải thông tin user. */
+export function hasUserInfoPayload(raw: unknown): boolean {
+  if (typeof raw === 'string') {
+    const text = raw.trim().toLowerCase();
+    return !['', 'false', '0', 'null', 'undefined', '[]', '{}'].includes(text);
+  }
+  if (typeof raw === 'number') return Number.isFinite(raw) && raw !== 0;
+  if (Array.isArray(raw)) return raw.some(hasUserInfoPayload);
+  if (raw !== null && typeof raw === 'object') {
+    return Object.values(raw).some(hasUserInfoPayload);
+  }
+  return false;
+}
+
 export async function getUserInfoByToken(accessToken: string): Promise<boolean> {
   // dot-1607: token trắng = không có token, không gọi upstream; đệm trim.
   const token = accessToken.trim();
   if (!token) return false;
   try {
     const raw = await baseApi().post('/api/login/GetUserInfo', envelope({ access_token: token }), z.unknown());
-    // dot-1652: payload false/''/0 là không có thông tin user —
-    // trước đây mọi giá trị non-null đều coi token còn hiệu lực.
-    // dot-1662: chuỗi trắng/'false'/'0', object/mảng rỗng cũng
-    // không phải thông tin user thật.
-    if (typeof raw === 'string') {
-      const text = raw.trim().toLowerCase();
-      return text !== '' && text !== 'false' && text !== '0';
-    }
-    if (Array.isArray(raw)) return raw.length > 0;
-    if (raw !== null && typeof raw === 'object') {
-      return Object.keys(raw).length > 0;
-    }
-    return raw !== null && raw !== undefined && raw !== false && raw !== 0;
+    // dot-1652/1662/1696: payload rỗng ngữ nghĩa (false/''/0/'null'/
+    // [null]/{a:null}/true) không phải thông tin user thật.
+    return hasUserInfoPayload(raw);
   } catch {
     return false;
   }

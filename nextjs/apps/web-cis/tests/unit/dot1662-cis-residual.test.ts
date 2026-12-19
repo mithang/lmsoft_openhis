@@ -70,7 +70,7 @@ describe('dot-1662 URL/query/redirect', () => {
     expect(src('app/nguoi-dung/[account]/page.tsx')).not.toContain(
       'decodeURIComponent',
     );
-    expect(src('app/page.tsx')).toContain('firstQueryValue(sp.q)');
+    expect(src('app/page.tsx')).toContain('unambiguousQueryValue(sp.q)'); // dot-1696
     expect(src('app/page.tsx')).toContain('yplxInvalid');
   });
 });

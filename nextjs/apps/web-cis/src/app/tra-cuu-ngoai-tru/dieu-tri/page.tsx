@@ -1,5 +1,5 @@
 import { Shell } from '@/components/Shell';
-import { firstQueryValue } from '@/lib/text-normalize'; // dot-1662: param lặp là string[]
+import { unambiguousQueryValue } from '@/lib/text-normalize'; // dot-1696: param lặp mâu thuẫn không tự tra
 import { TreatmentInfoSearch } from '@/components/TreatmentInfoSearch';
 import { requireOperator } from '@/lib/require-operator';
 
@@ -28,7 +28,7 @@ export default async function DieuTriPage({
         chỉ đọc. Số giấy tờ không hiển thị.
       </p>
       <div className="mt-4">
-        <TreatmentInfoSearch initialMzh={firstQueryValue(sp.mzh)} />
+        <TreatmentInfoSearch initialMzh={unambiguousQueryValue(sp.mzh)} />
       </div>
     </Shell>
   );

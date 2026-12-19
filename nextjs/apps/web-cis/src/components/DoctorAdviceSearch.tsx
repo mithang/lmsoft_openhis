@@ -208,7 +208,10 @@ export function DoctorAdviceSearch({ initialZyh, initialYzlx }: { initialZyh?: s
           data-testid="doctor-advice-empty"
         >
           {rows.length === 0
-            ? `Không có y lệnh ${tabLabel.toLowerCase()} cho số nhập viện ${searchedZyh} — dữ liệu mẫu rỗng thật, không phải lỗi tải.`
+            ? // dot-1696: total > 0 mà không dòng đọc được != rỗng thật.
+              total > 0
+              ? `Hệ thống báo tổng ${total} y lệnh ${tabLabel.toLowerCase()} cho số nhập viện ${searchedZyh} nhưng không có dòng nào đọc được — dữ liệu trả về không đúng định dạng, không phải rỗng thật.`
+              : `Không có y lệnh ${tabLabel.toLowerCase()} cho số nhập viện ${searchedZyh} — dữ liệu mẫu rỗng thật, không phải lỗi tải.`
             : `Không có y lệnh nào ở trạng thái đã chọn cho số nhập viện ${searchedZyh}.`}
         </div>
       )}

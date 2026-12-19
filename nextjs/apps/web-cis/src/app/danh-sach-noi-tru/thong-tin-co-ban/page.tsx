@@ -1,5 +1,5 @@
 import { Shell } from '@/components/Shell';
-import { firstQueryValue } from '@/lib/text-normalize'; // dot-1662: param lặp là string[]
+import { unambiguousQueryValue } from '@/lib/text-normalize'; // dot-1696: param lặp mâu thuẫn không tự tra
 import { InpatientInfoSearch } from '@/components/InpatientInfoSearch';
 import { requireOperator } from '@/lib/require-operator';
 
@@ -29,7 +29,7 @@ export default async function ThongTinCoBanPage({
         API gốc 5334 qua máy chủ, chỉ đọc. Số CCCD không hiển thị.
       </p>
       <div className="mt-4">
-        <InpatientInfoSearch initialZyh={firstQueryValue(sp.zyh)} initialXm={firstQueryValue(sp.xm)} />
+        <InpatientInfoSearch initialZyh={unambiguousQueryValue(sp.zyh)} initialXm={unambiguousQueryValue(sp.xm)} />
       </div>
     </Shell>
   );

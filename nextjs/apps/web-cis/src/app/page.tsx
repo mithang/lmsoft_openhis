@@ -6,7 +6,7 @@ import { filterDrugUsage, normalizeYplxCode, paginate, parsePaginationParam, par
 import { requireOperator } from '@/lib/require-operator';
 import { BlockedPanel } from '@/components/BlockedPanel';
 import { Shell } from '@/components/Shell';
-import { displayText, firstNonBlank, firstQueryValue, reasonText } from '@/lib/text-normalize';
+import { displayText, firstNonBlank, reasonText, unambiguousQueryValue } from '@/lib/text-normalize';
 
 export const dynamic = 'force-dynamic';
 
@@ -35,15 +35,19 @@ interface PageProps {
 export default async function DashboardPage({ searchParams }: PageProps) {
   const operator = await requireOperator();
   const sp = await searchParams;
-  const q = (firstQueryValue(sp.q) ?? '').trim();
+  const q = (unambiguousQueryValue(sp.q) ?? '').trim();
   // dot-1607: page thập phân/Infinity chuẩn hoá số nguyên (kẹp cuối ở paginate dưới).
-  const page = parsePaginationParam(firstQueryValue(sp.page), 1);
+  const page = parsePaginationParam(unambiguousQueryValue(sp.page), 1);
   const rowsPerPage = 10;
-  const yplxRaw = firstQueryValue(sp.yplx);
+  const yplxRaw = unambiguousQueryValue(sp.yplx);
   const yplxFilter = parseYplxFilter(yplxRaw);
   // dot-1662: yplx lạ trên URL từng thành không lọc im lặng như
   // route drug-usage dot-1652 đã 400; trang chủ hiện cảnh báo rõ.
-  const yplxInvalid = (yplxRaw ?? '').trim() !== '' && yplxFilter === '';
+  // dot-1696: yplx lặp mâu thuẫn (?yplx=1&yplx=2) cũng là lọc không
+  // xác định -> cảnh báo như yplx lạ, không lặng lẽ bỏ lọc.
+  const yplxInvalid =
+    ((yplxRaw ?? '').trim() !== '' && yplxFilter === '') ||
+    (Array.isArray(sp.yplx) && yplxRaw === undefined);
   const yplx = yplxFilter === '' ? undefined : Number(yplxFilter);
 
   const [drugRes, formRes, orgRes, deptRes, userRes, menuRes, appsRes] = await Promise.allSettled([
