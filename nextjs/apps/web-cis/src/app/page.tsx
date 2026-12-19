@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { AppAlert, AppCard, AppTable, ErrorState } from '@his-next/ui-web';
 import { formatNumber } from '@his-next/i18n';
 import { getDepartList, getDrugFormulationUsageList, getMediUsageList, getMenuList, getOrgList, getSysUserPage, getRegAppList } from '@/lib/baseapi';
-import { filterDrugUsage, type YplxFilter } from '@/lib/drug-usage-dict';
+import { filterDrugUsage, normalizeYplxCode, parseYplxFilter } from '@/lib/drug-usage-dict';
 import { requireOperator } from '@/lib/require-operator';
 import { BlockedPanel } from '@/components/BlockedPanel';
 import { Shell } from '@/components/Shell';
@@ -37,7 +37,8 @@ export default async function DashboardPage({ searchParams }: PageProps) {
   const q = (sp.q ?? '').trim();
   const page = Math.max(1, Number(sp.page ?? '1') || 1);
   const rowsPerPage = 10;
-  const yplx = sp.yplx === '1' || sp.yplx === '2' ? Number(sp.yplx) : undefined;
+  const yplxFilter = parseYplxFilter(sp.yplx);
+  const yplx = yplxFilter === '' ? undefined : Number(yplxFilter);
 
   const [drugRes, formRes, orgRes, deptRes, userRes, menuRes, appsRes] = await Promise.allSettled([
     getMediUsageList(undefined, yplx),
@@ -55,7 +56,6 @@ export default async function DashboardPage({ searchParams }: PageProps) {
   // kèm `code` nên GetMediUsageList trả đủ 43 dòng dù chọn tây/đông y —
   // đúng mẫu BFF dot-17/dot-39 đã dùng filterDrugUsage. Card "Thuốc đông y"
   // vẫn đếm trên toàn bộ `drugs` nên không đổi.
-  const yplxFilter: YplxFilter = yplx === undefined ? '' : (String(yplx) as YplxFilter);
   const filtered = drugs ? filterDrugUsage(drugs, q, yplxFilter) : null;
   const totalPages = filtered ? Math.max(1, Math.ceil(filtered.length / rowsPerPage)) : 1;
   const pageRows = filtered ? filtered.slice((page - 1) * rowsPerPage, page * rowsPerPage) : [];
@@ -140,7 +140,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
           {formulations ? <p className="text-3xl font-bold text-teal-700">{formatNumber(formulations.length)}</p> : <ErrorState title="Không tải được" />}
         </AppCard>
         <AppCard title="Thuốc đông y" subtitle="Cách dùng thuốc đông y — dữ liệu thật">
-          {drugs ? <p className="text-3xl font-bold text-teal-700">{formatNumber(drugs.filter((d) => d.yplx === '2').length)}</p> : <ErrorState title="Không tải được" />}
+          {drugs ? <p className="text-3xl font-bold text-teal-700">{formatNumber(drugs.filter((d) => normalizeYplxCode(d.yplx) === '2').length)}</p> : <ErrorState title="Không tải được" />}
         </AppCard>
       </div>
 
@@ -222,7 +222,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
             <select
               id="yplx"
               name="yplx"
-              defaultValue={sp.yplx ?? ''}
+              defaultValue={yplxFilter}
               className="min-h-[44px] rounded-md border border-slate-300 px-3 text-base outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-600"
             >
               <option value="">Tất cả loại thuốc</option>

@@ -21,7 +21,8 @@ export interface UserRow {
   account: string | null;
   languageType: string | null;
   locked: boolean | null;
-  zt: string | null;
+  // BFF looseStr giữ nguyên số nếu vendor trả zt dạng số (dot-114) — không khai string thuần.
+  zt: string | number | null;
 }
 
 interface ListResponse {
@@ -36,9 +37,11 @@ function text(v: unknown): string {
   return String(v);
 }
 
-/** Nhãn zt dùng chung danh sách/chi tiết: trim mã đệm, trống -> '' (không hiện hậu tố rỗng). */
-export function ztLabel(zt: string | null | undefined): string {
-  const code = (zt ?? '').trim();
+/** Nhãn zt dùng chung danh sách/chi tiết: trim mã đệm, trống -> '' (không hiện hậu tố rỗng).
+ * dot-1548: zt có thể là SỐ (BFF looseStr, test dot-114 khóa zt:1) nên
+ * String(...) trước trim — (zt ?? '').trim() vỡ cả list/detail khi zt số. */
+export function ztLabel(zt: string | number | null | undefined): string {
+  const code = String(zt ?? '').trim();
   if (code === '') return '';
   if (code === '1') return 'Đang dùng';
   if (code === '0') return 'Ngừng dùng';

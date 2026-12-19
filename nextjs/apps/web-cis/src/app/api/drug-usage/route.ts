@@ -3,8 +3,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getMediUsageList } from '@/lib/baseapi';
 import { getSession, SESSION_COOKIE } from '@/lib/session';
 import { stripCisSensitive } from '@/lib/cis-sensitive';
-import { filterDrugUsage } from '@/lib/drug-usage-dict';
-import type { YplxFilter } from '@/lib/drug-usage-dict';
+import { filterDrugUsage, parseYplxFilter } from '@/lib/drug-usage-dict';
 
 /**
  * GET /api/drug-usage?q=&page=&rows=&yplx= — cách dùng thuốc thật từ BaseAPI.
@@ -23,8 +22,7 @@ export async function GET(req: NextRequest) {
   const q = (sp.get('q') ?? '').trim().toLowerCase();
   const page = Math.max(1, Number(sp.get('page') ?? '1') || 1);
   const rows = Math.min(50, Math.max(1, Number(sp.get('rows') ?? '10') || 10));
-  const rawYplx = sp.get('yplx') ?? '';
-  const yplx: YplxFilter = rawYplx === '1' || rawYplx === '2' ? rawYplx : '';
+  const yplx = parseYplxFilter(sp.get('yplx'));
   try {
     const all = await getMediUsageList();
     const filtered = filterDrugUsage(all, q, yplx);

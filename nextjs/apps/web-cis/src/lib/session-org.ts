@@ -14,7 +14,7 @@
  * điểm nay dùng một resolver: exact organizeId trước, đúng một khớp
  * topOrganizeId thì dùng, nhiều khớp top không exact là mơ hồ —
  * không chọn theo thứ tự, không fallback tổ chức đầu danh sách.
- * Không đọc/bịa AppConfig/HospitalName.
+ * Không đọc/bịa cấu hình tên cơ sở phía server (guard dot-1465).
  *
  * dot-1527: residual dot-1519 — trùng exact organizeId (dữ liệu hỏng)
  * vẫn lấy bản ghi đầu tiên nên tên hiển thị phụ thuộc thứ tự OrgList

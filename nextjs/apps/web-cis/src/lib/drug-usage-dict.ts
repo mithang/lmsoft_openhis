@@ -18,9 +18,27 @@ import type { DrugFormulationUsage, DrugUsage } from '@his-next/shared-types';
 
 export type YplxFilter = '' | '1' | '2';
 
+/**
+ * Chuẩn hoá mã yplx (dot-1548): dot-1535 đã trim ở tầng nhãn nên dòng
+ * yplx ' 2 ' hiện "Thuốc đông y", nhưng lọc/đếm/chủ đạo còn so khớp
+ * nguyên văn nên cùng dòng đó bị loại khỏi lọc đông y và card đếm
+ * trang chủ, ' 2 '/'2' chia phiếu chủ đạo, yplx chỉ-khoảng-trắng
+ * thành giá trị/chủ đạo '   '. Mọi so khớp yplx dùng chung hàm này;
+ * payload gốc không đổi.
+ */
+export function normalizeYplxCode(yplx: string | null | undefined): string {
+  return (yplx ?? '').trim();
+}
+
+/** Parse tham số lọc yplx (?yplx=): đệm khoảng trắng vẫn nhận, lạ/trống = không lọc. */
+export function parseYplxFilter(raw: string | null | undefined): YplxFilter {
+  const code = normalizeYplxCode(raw);
+  return code === '1' || code === '2' ? code : '';
+}
+
 /** "1" thuốc tây, "2" thuốc đông y, còn lại chưa rõ loại — không bịa nhãn khác. */
 export function yplxLabel(yplx: string | null | undefined): string {
-  const code = (yplx ?? '').trim();
+  const code = normalizeYplxCode(yplx);
   if (code === '1') return 'Thuốc tây';
   if (code === '2') return 'Thuốc đông y';
   return 'Chưa rõ loại';
@@ -38,7 +56,7 @@ export function splitYfCodes(raw: string | null | undefined): string[] {
 export function filterDrugUsage(rows: DrugUsage[], q: string, yplx: YplxFilter): DrugUsage[] {
   const needle = q.trim().toLowerCase();
   return rows.filter((r) => {
-    if (yplx !== '' && (r.yplx ?? '') !== yplx) return false;
+    if (yplx !== '' && normalizeYplxCode(r.yplx) !== yplx) return false;
     if (needle === '') return true;
     return `${r.yfmc ?? ''} ${r.yfCode ?? ''} ${r.py ?? ''}`.toLowerCase().includes(needle);
   });
@@ -75,14 +93,19 @@ export function joinFormulationUsage(
   usages: DrugUsage[],
 ): JoinedFormulation[] {
   const byCode = new Map<string, DrugUsage>();
-  for (const u of usages) byCode.set(u.yfCode, u);
+  // Mã trong chuỗi yfCode đã trim ở splitYfCodes; khóa phía usage cũng
+  // trim hai phía (dot-1548) kẻo yfCode đệm ' 1 ' không join được tên.
+  for (const u of usages) {
+    const code = (u.yfCode ?? '').trim();
+    if (code !== '') byCode.set(code, u);
+  }
   return formulations.map((f) => {
     const codes = splitYfCodes(f.yfCode);
     const matched = codes.map((c) => byCode.get(c) ?? null);
     const present = matched.filter((m): m is DrugUsage => m !== null);
     const counts = new Map<string, number>();
     for (const m of present) {
-      const v = m.yplx ?? '';
+      const v = normalizeYplxCode(m.yplx);
       if (v !== '') counts.set(v, (counts.get(v) ?? 0) + 1);
     }
     let dominant = '';
@@ -98,7 +121,7 @@ export function joinFormulationUsage(
       yfCode: f.yfCode ?? '',
       yfCodes: codes,
       yfNames: matched.map((m) => m?.yfmc ?? null),
-      yplxValues: [...new Set(present.map((m) => m.yplx ?? '').filter((v) => v !== ''))],
+      yplxValues: [...new Set(present.map((m) => normalizeYplxCode(m.yplx)).filter((v) => v !== ''))],
       yplxDominant: dominant,
       zt: f.zt ?? null,
       usageCount: codes.length,
@@ -115,7 +138,7 @@ export function joinFormulationUsage(
 export function filterJoinedFormulations(rows: JoinedFormulation[], q: string, yplx: YplxFilter): JoinedFormulation[] {
   const needle = q.trim().toLowerCase();
   return rows.filter((r) => {
-    if (yplx !== '' && r.yplxDominant !== yplx) return false;
+    if (yplx !== '' && normalizeYplxCode(r.yplxDominant) !== yplx) return false;
     if (needle === '') return true;
     const hay = `${r.jxCode} ${r.yfCode} ${r.yfNames.filter((n): n is string => n !== null).join(' ')}`.toLowerCase();
     return hay.includes(needle);
