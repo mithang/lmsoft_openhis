@@ -102,7 +102,7 @@ describe('dot-1410 khong hien GUID/nhan tho', () => {
     expect(src).toContain('if (editingId) entity[idField] = editingId;');
   });
 
-  it('ParentId 9 field label (ma), ItemId dot-1399 nguyen ven; nhan cat gon sua', () => {
+  it('ParentId 9 field label (ma), ItemId select tu cay dot-1444; nhan cat gon sua', () => {
     const pages = [
       'src/app/co-so/page.tsx',
       'src/app/co-so/chi-tiet/page.tsx',
@@ -119,7 +119,7 @@ describe('dot-1410 khong hien GUID/nhan tho', () => {
       expect(src, rel).toMatch(/\{ name: 'ParentId', label: '[^']+ \(mã\)'/);
     }
     expect(readApp('src/app/tu-dien/page.tsx')).toContain(
-      "{ name: 'ItemId', label: 'Loại từ điển (ItemId)', required: true, placeholder: 'Mã loại từ điển (ItemId)' }",
+      "{ name: 'ItemId', label: 'Loại từ điển', type: 'select', required: true }",
     );
     expect(readApp('src/app/danh-muc-thuoc/[ypCode]/page.tsx')).toContain(
       "{ label: 'Quy cách', value: fmtDetail(row.ypgg) }",

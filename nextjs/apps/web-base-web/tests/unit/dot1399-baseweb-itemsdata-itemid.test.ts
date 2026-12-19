@@ -17,7 +17,9 @@
 //   ItemId, khong chan ItemId rong), va title 3 trang catalog gay hieu
 //   list da loc theo chu de trang. Fix: ItemId required + title/note trung
 //   thuc pham vi chua loc. Cay chon loai (parity day du) la spec rieng,
-//   khong doan trong dot nay.
+//   khong doan trong dot nay. dot-1444 da lam cay do: ItemId thanh select
+//   tu ItemsType_GetTreeJson + loc itemId, assertion FE duoi cap nhat theo;
+//   phan backend/goc giu nguyen.
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -36,18 +38,19 @@ const PAGES = [
   'tu-dien',
 ] as const;
 
-describe('dot-1399 ItemsData itemId: khong fixedParams bia, ItemId bat buoc khi ghi', () => {
-  it('ca 4 config: ItemId required, khong hardcode fixedParams.itemId, co note pham vi', () => {
+describe('dot-1399/1444 ItemsData itemId: khong fixedParams bia, ItemId chon tu cay khi ghi', () => {
+  it('ca 4 config: ItemId select required + itemsTypeFilter, khong hardcode fixedParams.itemId', () => {
     for (const rel of PAGES) {
       const src = readApp(`src/app/${rel}/page.tsx`);
       expect(src, rel).toContain("listAction: 'ItemsData_GetGridJson'");
       expect(src, rel).toContain(
-        "{ name: 'ItemId', label: 'Loại từ điển (ItemId)', required: true, placeholder: 'Mã loại từ điển (ItemId)' }",
+        "{ name: 'ItemId', label: 'Loại từ điển', type: 'select', required: true }",
       );
+      expect(src, rel).toContain('itemsTypeFilter: true');
       // Khong bia GUID loai tu dien co dinh (gia tri theo DB, goc lay tu cay)
       expect(src, rel).not.toContain('fixedParams');
-      expect(src, rel).toContain('không lọc theo loại từ điển');
-      expect(src, rel).toContain('phải nhập ItemId là mã loại từ điển');
+      expect(src, rel).toContain('Chọn loại từ điển ở cây phía trên');
+      expect(src, rel).not.toContain('nhập ItemId');
       // Field/action con lai giu nguyen
       expect(src, rel).toContain("idField: 'Id'");
       expect(src, rel).toContain("formAction: 'ItemsData_GetFormJson'");
@@ -70,7 +73,7 @@ describe('dot-1399 ItemsData itemId: khong fixedParams bia, ItemId bat buoc khi 
     const fields = [
       { name: 'Name', label: 'Tên mục', required: true },
       { name: 'Code', label: 'Mã mục', required: true },
-      { name: 'ItemId', label: 'Loại từ điển (ItemId)', required: true },
+      { name: 'ItemId', label: 'Loại từ điển', required: true },
     ];
     const build = (form: Record<string, string>) => {
       const entity: Record<string, unknown> = {};
@@ -83,7 +86,7 @@ describe('dot-1399 ItemsData itemId: khong fixedParams bia, ItemId bat buoc khi 
     };
     // Truoc fix ItemId khong required: form nay qua va tao muc mo coi.
     expect(build({ Name: 'Muc A', Code: 'A01', ItemId: '  ' }).error).toBe(
-      'Vui lòng nhập Loại từ điển (ItemId)',
+      'Vui lòng nhập Loại từ điển',
     );
     const ok = build({ Name: 'Muc A', Code: 'A01', ItemId: ' type-guid-1 ' });
     expect(ok.error).toBe('');

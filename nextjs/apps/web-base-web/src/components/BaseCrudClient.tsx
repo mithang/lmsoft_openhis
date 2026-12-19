@@ -2,6 +2,12 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { fieldLabel, formatCellValue, friendlyErrorMessage } from '@his-next/i18n';
+import {
+  isKnownItemsType,
+  itemsTypeDisplayLabel,
+  parseItemsTypeTree,
+  type ItemsTypeOption,
+} from '@/lib/items-type-tree';
 
 /**
  * CRUD danh mục Base dùng chung (dot-147): bảng dữ liệu thật từ BFF /api/base
@@ -93,6 +99,11 @@ export interface BaseCrudConfig {
   rowActions?: BaseRowAction[];
   toolbarActions?: BaseRowAction[];
   note?: string;
+  /** dot-1444: ItemsData — cây chọn loại từ điển (ItemsType_GetTreeJson)
+   * như gốc ItemsData/Index: bắt buộc chọn loại trước khi tải/tìm/thêm/sửa
+   * (không mặc định "Tất cả"), list lọc itemId=<Id loại>, form ItemId là
+   * select từ cây, thêm mới lấy loại đang chọn. Xem lib/items-type-tree. */
+  itemsTypeFilter?: boolean;
 }
 
 type Row = Record<string, unknown>;
@@ -179,7 +190,10 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
   const [rows, setRows] = useState<Row[]>([]);
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
-  const [loading, setLoading] = useState(true);
+  // dot-1444: ItemsData chưa chọn loại thì chưa tải list (như gốc).
+  const [loading, setLoading] = useState(!config.itemsTypeFilter);
+  const [treeOptions, setTreeOptions] = useState<ItemsTypeOption[]>([]);
+  const [treeState, setTreeState] = useState<'idle' | 'loading' | 'ready' | 'error'>('idle');
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [keyword, setKeyword] = useState('');
@@ -216,10 +230,58 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
     [config],
   );
 
+  // dot-1444: loại đang chọn giữ trong search.itemId để load() gửi đúng
+  // param itemId của ItemsData_GetGridJson; rỗng = chưa chọn (chưa tải).
+  const selectedTypeId = config.itemsTypeFilter ? (search.itemId ?? '') : '';
+
+  const loadTree = useCallback(async () => {
+    setTreeState('loading');
+    try {
+      const data = await bffGet('ItemsType_GetTreeJson', {});
+      setTreeOptions(parseItemsTypeTree(data));
+      setTreeState('ready');
+    } catch {
+      // Fail-soft: trang không vỡ, không rơi về nhập GUID tay/"Tất cả";
+      // hiện thông báo tiếng Việt + nút tải lại, list/thêm vẫn chờ chọn loại.
+      setTreeOptions([]);
+      setTreeState('error');
+    }
+  }, []);
+
   useEffect(() => {
+    if (config.itemsTypeFilter) {
+      void loadTree();
+      return;
+    }
     void load(1, '', {});
     // Chỉ tải lần đầu theo listAction; tìm kiếm/phân trang gọi load trực tiếp.
-  }, [config.listAction]);
+  }, [config.listAction, config.itemsTypeFilter, loadTree]);
+
+  function chooseType(id: string) {
+    const nextSearch = { ...search, itemId: id };
+    setSearch(nextSearch);
+    setPage(1);
+    setForm(null);
+    setEditingId('');
+    setError('');
+    setNotice('');
+    // Gốc: bấm node cây xóa keyword rồi tìm lại theo loại đó.
+    setKeyword('');
+    if (!id) {
+      setRows([]);
+      setTotal(0);
+      return;
+    }
+    void load(1, '', nextSearch);
+  }
+
+  /** Gốc ItemsData: tìm/thêm/sửa khi chưa chọn loại đều bị chặn. */
+  function requireType(): boolean {
+    if (!config.itemsTypeFilter || selectedTypeId) return true;
+    setNotice('');
+    setError('Vui lòng chọn loại từ điển trước.');
+    return false;
+  }
 
   const columns = useMemo(() => {
     if (config.fields.length) return tableFields(config.fields).map((f) => ({ key: f.name, label: f.label, valueLabels: f.valueLabels }));
@@ -238,8 +300,12 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
 
   function openAdd() {
+    if (!requireType()) return;
     const init: Record<string, string> = {};
     for (const f of formFields(config.fields)) init[f.name] = f.defaultValue ?? (f.name === 'zt' ? '1' : f.type === 'checkbox' ? '0' : '');
+    // dot-1444: thêm mới lấy ItemId từ loại đang chọn trên cây (gốc Form
+    // luôn gửi ItemId của node đang chọn), vẫn đổi được trong select form.
+    if (config.itemsTypeFilter) init.ItemId = selectedTypeId;
     setEditingId('');
     setForm(init);
     setInitialForm(init);
@@ -248,6 +314,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
   }
 
   async function openEdit(row: Row) {
+    if (!requireType()) return;
     const id = fmt(row[idField] ?? row.Id ?? row.id ?? '');
     setEditingId(id === '—' ? '' : id);
     setNotice('');
@@ -267,6 +334,9 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
       const v = f.createOnly ? null : src[f.name];
       init[f.name] = v == null ? (f.defaultValue ?? (f.name === 'zt' ? '1' : '')) : String(v);
     }
+    // dot-1444: bản ghi thiếu ItemId thì lấy loại đang chọn như gốc;
+    // có sẵn thì giữ nguyên (kể cả loại đã rời cây, không khóa sửa).
+    if (config.itemsTypeFilter && !init.ItemId) init.ItemId = selectedTypeId;
     setForm(init);
     setInitialForm(init);
   }
@@ -275,6 +345,21 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
     if (!config.submitAction || !form) return;
     setNotice('');
     setError('');
+    // dot-1444: ItemId phải là loại thật chọn từ cây. Tạo mới/đổi loại
+    // mà giá trị không thuộc cây (cây chưa tải xong/lỗi, giá trị lạ) đều
+    // chặn trước POST; sửa mà giữ nguyên ItemId cũ ngoài cây vẫn cho qua
+    // để không khóa bản ghi cũ (mirror luật email dot-455).
+    if (config.itemsTypeFilter) {
+      const itemId = (form.ItemId ?? '').trim();
+      if (!itemId) {
+        setError('Vui lòng chọn loại từ điển');
+        return;
+      }
+      if (!isKnownItemsType(treeOptions, itemId) && itemId !== (initialForm.ItemId ?? '').trim()) {
+        setError('Vui lòng chọn loại từ điển trong danh sách');
+        return;
+      }
+    }
     const entity: Record<string, unknown> = {};
     const nested: Record<string, Record<string, unknown>> = {};
     let hasValue = false;
@@ -408,6 +493,43 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
         </p>
       ) : null}
 
+      {config.itemsTypeFilter ? (
+        <div className="mt-3 flex flex-wrap items-end gap-2">
+          <label className="min-w-0 flex-1 basis-64 text-sm text-slate-700">
+            Loại từ điển
+            <select
+              className={inputCls}
+              value={selectedTypeId}
+              disabled={treeState !== 'ready' || treeOptions.length === 0}
+              onChange={(e) => chooseType(e.target.value)}
+            >
+              <option value="">
+                {treeState === 'loading'
+                  ? 'Đang tải cây loại từ điển…'
+                  : '— Chọn loại từ điển —'}
+              </option>
+              {treeOptions.map((o) => (
+                <option key={o.value} value={o.value}>{o.label}</option>
+              ))}
+            </select>
+          </label>
+          {treeState === 'error' ? (
+            <>
+              <p role="alert" className="min-w-0 flex-1 basis-64 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+                Không tải được cây loại từ điển. Vui lòng thử tải lại; danh sách mục chỉ hiện sau khi chọn được loại.
+              </p>
+              <button type="button" className={btnGhostCls} onClick={() => void loadTree()}>
+                Tải lại cây loại từ điển
+              </button>
+            </>
+          ) : treeState === 'ready' && treeOptions.length === 0 ? (
+            <p role="status" className="min-w-0 flex-1 basis-64 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+              Chưa có loại từ điển nào đang dùng để chọn.
+            </p>
+          ) : null}
+        </div>
+      ) : null}
+
       <div className="mt-3 flex flex-wrap items-end gap-2">
         {!config.hideKeyword ? (
           <label className="min-w-0 flex-1 basis-48 text-sm text-slate-700">
@@ -416,7 +538,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
               className={inputCls}
               value={keyword}
               onChange={(e) => setKeyword(e.target.value)}
-              onKeyDown={(e) => { if (e.key === 'Enter') { setPage(1); void load(1, keyword, search); } }}
+              onKeyDown={(e) => { if (e.key === 'Enter' && requireType()) { setPage(1); void load(1, keyword, search); } }}
               placeholder="Tìm theo mã / tên"
             />
           </label>
@@ -428,7 +550,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
               className={inputCls}
               value={search[f.name] ?? ''}
               onChange={(e) => setSearch({ ...search, [f.name]: e.target.value })}
-              onKeyDown={(e) => { if (e.key === 'Enter') { setPage(1); void load(1, keyword, search); } }}
+              onKeyDown={(e) => { if (e.key === 'Enter' && requireType()) { setPage(1); void load(1, keyword, search); } }}
               placeholder={f.placeholder ?? f.label}
             />
           </label>
@@ -437,6 +559,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
           type="button"
           className={btnCls}
           onClick={() => {
+            if (!requireType()) return;
             setPage(1);
             void load(1, keyword, search);
           }}
@@ -470,13 +593,15 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
             {loading ? (
               <tr><td className="px-3 py-3 text-slate-600" colSpan={columns.length + 1}>Đang tải dữ liệu thật…</td></tr>
             ) : rows.length === 0 ? (
-              <tr><td className="px-3 py-3 text-slate-600" colSpan={columns.length + 1}>Chưa có dữ liệu.</td></tr>
+              <tr><td className="px-3 py-3 text-slate-600" colSpan={columns.length + 1}>{config.itemsTypeFilter && !selectedTypeId ? 'Vui lòng chọn loại từ điển để xem các mục của loại đó.' : 'Chưa có dữ liệu.'}</td></tr>
             ) : (
               rows.map((row, i) => (
                 <tr key={fmt(row[idField] ?? i)} className="border-t border-slate-100">
                   {columns.map((c) => (
                     <td key={c.key} className="max-w-[240px] break-words px-3 py-2 text-slate-800">
-                      {cellDisplayValue({ name: c.key, valueLabels: c.valueLabels }, row[c.key])}
+                      {config.itemsTypeFilter && c.key === 'ItemId'
+                        ? itemsTypeDisplayLabel(treeOptions, row[c.key])
+                        : cellDisplayValue({ name: c.key, valueLabels: c.valueLabels }, row[c.key])}
                     </td>
                   ))}
                   {hasRowButtons ? (
@@ -557,10 +682,20 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
                     value={form[f.name] ?? (f.name === 'zt' ? '1' : '')}
                     onChange={(e) => setForm({ ...form, [f.name]: e.target.value })}
                   >
-                    {(f.options ?? [
-                      { value: '1', label: 'Đang dùng (1)' },
-                      { value: '0', label: 'Ngừng dùng (0)' },
-                    ]).map((o) => (
+                    {(config.itemsTypeFilter && f.name === 'ItemId'
+                      ? [
+                          { value: '', label: '— Chọn loại từ điển —' },
+                          ...treeOptions.map((o) => ({ value: o.value, label: o.label })),
+                          // Sửa bản ghi có loại đã rời cây: giữ lựa chọn hiện tại
+                          // để không ép đổi loại, submit vẫn chặn đổi sang giá trị lạ.
+                          ...(form[f.name] && !isKnownItemsType(treeOptions, form[f.name])
+                            ? [{ value: form[f.name], label: 'Loại hiện tại của bản ghi (không còn trong cây)' }]
+                            : []),
+                        ]
+                      : f.options ?? [
+                          { value: '1', label: 'Đang dùng (1)' },
+                          { value: '0', label: 'Ngừng dùng (0)' },
+                        ]).map((o) => (
                       <option key={o.value} value={o.value}>{o.label}</option>
                     ))}
                   </select>
