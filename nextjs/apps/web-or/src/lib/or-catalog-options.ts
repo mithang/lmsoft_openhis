@@ -30,6 +30,21 @@
  * theo rygh giữ mục đầu. Chưa tải/lỗi/rỗng -> nhập mã tay như cũ.
  * ks (mã khoa, chưa có danh mục khoa allowlist) và ch (writer gốc lẫn
  * pat.ch/pat.cwmc) không chứng minh được nên không đụng.
+ *
+ * dot-1594 (residual dot-1586 để lại): cột mã nhân viên không kèm tên
+ * join Name thật qua catalogNameLabel + chính GetStafflist trên —
+ * ysgh GetPatInfo (zy_brxxk.ysgh cùng namespace StaffGh: GetPatList lọc
+ * a.ysgh=@ysgh mã người vận hành, CIS ClinicDmnService join Sys_Staff
+ * c.gh=a.ysgh) ở lich-mo/dang-ky, zlys3/zlys4 mã phụ mổ 3/4
+ * (OR_Arrangement/ArrangeListVO, cùng hệ zlys1/zlys2 backend suy
+ * zlys1name qua OR_OpStaffRecord rygh=zlys1; writer gốc ghi null nên
+ * thường rỗng) ở sap-xep/chi-tiet. ysgh/mzys đã có cột tên kèm giữ mã.
+ * Kèm: ysxm lich-mo/dang-ky bỏ required (gốc ApplyOPDetail không có ô
+ * nhập tên, postData.ysxm=$('#ysgh').val(); backend SubmitApplyForm tự
+ * suy GetNameByGh(ysgh) ghi đè khi tìm thấy) — ô tùy chọn fallback,
+ * payload không đổi. ssdm vẫn nhập mã tay: GetOplist gốc chỉ top 100
+ * nên select sẽ giấu phẫu thuật ngoài 100, floating selector gốc tra
+ * GetOperations theo từ khóa — không chứng minh an toàn nên không đụng.
  */
 
 /** Một mục danh mục (value Code, text Name như bindSelect gốc). */

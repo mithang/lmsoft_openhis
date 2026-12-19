@@ -129,8 +129,9 @@ describe('dot-1586 wiring 3 form ekip + payload không đổi', () => {
     expect(sauMo).toContain('arrangeId: v.arrangeId, ysgh: v.ysgh || null, zlys1: v.zlys1 || null, zlys2: v.zlys2 || null');
     expect(sauMo).toContain('xhhs: v.xhhs || null, xshs: v.xshs || null, mzys: v.mzys || null');
     expect(dangKy).toContain('ysgh: v.ysgh || null, ysxm: v.ysxm || null, mzys: v.mzys || null');
-    // ysxm nhập tay giữ nguyên (backend tự suy từ ysgh khi tra được).
-    expect(dangKy).toContain("{name:'ysxm',label:'Tên bác sĩ mổ',required:true}");
+    // dot-1594: ysxm bỏ required (gốc không ô tên, backend tự suy
+    // GetNameByGh(ysgh)); ô tùy chọn fallback, payload giữ nguyên.
+    expect(dangKy).toContain("{name:'ysxm',label:'Tên bác sĩ mổ (để trống hệ thống tự lấy theo bác sĩ mổ)'}");
   });
 
   it('ks/ch không bị đụng: nhãn trung thực cũ, ch không format join', () => {

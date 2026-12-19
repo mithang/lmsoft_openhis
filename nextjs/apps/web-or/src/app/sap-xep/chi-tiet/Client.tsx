@@ -1,7 +1,7 @@
 'use client';
 
 import { LookupPanel, useCatalogOptions } from '@/components/OrParity';
-import { catalogNameLabel, parseAnesList, parseBqList, parseRoomList } from '@/lib/or-catalog-options';
+import { catalogNameLabel, parseAnesList, parseBqList, parseRoomList, parseStaffList } from '@/lib/or-catalog-options';
 import { genderLabel, sqztLabel, ssztLabel, yesNoLabel } from '@/lib/or-enum-labels';
 
 /** dot-178: tách client để buildParams (function) không truyền từ Server Component (500 RSC). */
@@ -16,12 +16,19 @@ export function SapXepChiTietClient() {
   const bqOptions = useCatalogOptions('/api/Common/Getbqlist', parseBqList);
   const roomOptions = useCatalogOptions('/api/Common/GetRoomlist', parseRoomList);
   const anesOptions = useCatalogOptions('/api/Common/GetAneslist', parseAnesList);
+  // dot-1594: zlys3/zlys4 là mã phụ mổ 3/4 (OR_Arrangement/ArrangeListVO,
+  // cùng hệ zlys1/zlys2 mà backend suy zlys1name qua OR_OpStaffRecord
+  // rygh=zlys1) nhưng không có cột tên kèm -> join tên thật GetStafflist
+  // (allowlist sẵn có dot-1586); writer gốc ghi null nên thường rỗng —,
+  // có giá trị thì hiện tên, lạ ghi chưa xác minh. ysgh/mzys đã có cột
+  // tên kèm nên giữ mã trung thực, không join trùng.
+  const staffOptions = useCatalogOptions('/api/Common/GetStafflist', parseStaffList);
   return (
     <>
       <h1 className="text-2xl font-bold text-slate-900">Chi tiết sắp xếp</h1>
       <p className="mt-1 text-sm text-slate-600">Chi tiết lịch xếp và đơn gốc theo mã đơn — dữ liệu thật từ hệ thống gốc.</p>
       <LookupPanel title="Lịch xếp theo đơn" endpoint="/api/OpArrangement/GetArrangeObjByApplyId"
-        columns={[{key:'Applyno',label:'Số đơn'},{key:'ssxh',label:'Số đăng ký'},{key:'zyh',label:'Số nhập viện'},{key:'xm',label:'Họ tên'},{key:'xb',label:'Giới tính',format:genderLabel},{key:'nl',label:'Tuổi'},{key:'ks',label:'Mã khoa'},{key:'bq',label:'Khu bệnh',format:(v)=>catalogNameLabel(v,bqOptions)},{key:'ch',label:'Giường'},{key:'zd',label:'Chẩn đoán'},{key:'sqzt',label:'Trạng thái phẫu thuật',format:ssztLabel},{key:'ssmc',label:'Phẫu thuật'},{key:'ssdm',label:'Mã phẫu thuật'},{key:'sssj',label:'Thời gian mổ'},{key:'oproom',label:'Phòng mổ',format:(v)=>catalogNameLabel(v,roomOptions)},{key:'oporder',label:'Thứ tự mổ'},{key:'AnesCode',label:'Phương pháp gây mê',format:(v)=>catalogNameLabel(v,anesOptions)},{key:'ssbw',label:'Vị trí mổ'},{key:'ysgh',label:'Mã bác sĩ mổ chính'},{key:'ysxm',label:'Bác sĩ mổ chính'},{key:'zlys1name',label:'Phụ mổ 1'},{key:'zlys2name',label:'Phụ mổ 2'},{key:'zlys3',label:'Mã phụ mổ 3'},{key:'zlys4',label:'Mã phụ mổ 4'},{key:'xhhsname',label:'Y tá lưu động'},{key:'xshsname',label:'Y tá rửa tay'},{key:'arrangeId',label:'Mã lịch'}]}
+        columns={[{key:'Applyno',label:'Số đơn'},{key:'ssxh',label:'Số đăng ký'},{key:'zyh',label:'Số nhập viện'},{key:'xm',label:'Họ tên'},{key:'xb',label:'Giới tính',format:genderLabel},{key:'nl',label:'Tuổi'},{key:'ks',label:'Mã khoa'},{key:'bq',label:'Khu bệnh',format:(v)=>catalogNameLabel(v,bqOptions)},{key:'ch',label:'Giường'},{key:'zd',label:'Chẩn đoán'},{key:'sqzt',label:'Trạng thái phẫu thuật',format:ssztLabel},{key:'ssmc',label:'Phẫu thuật'},{key:'ssdm',label:'Mã phẫu thuật'},{key:'sssj',label:'Thời gian mổ'},{key:'oproom',label:'Phòng mổ',format:(v)=>catalogNameLabel(v,roomOptions)},{key:'oporder',label:'Thứ tự mổ'},{key:'AnesCode',label:'Phương pháp gây mê',format:(v)=>catalogNameLabel(v,anesOptions)},{key:'ssbw',label:'Vị trí mổ'},{key:'ysgh',label:'Mã bác sĩ mổ chính'},{key:'ysxm',label:'Bác sĩ mổ chính'},{key:'zlys1name',label:'Phụ mổ 1'},{key:'zlys2name',label:'Phụ mổ 2'},{key:'zlys3',label:'Phụ mổ 3',format:(v)=>catalogNameLabel(v,staffOptions)},{key:'zlys4',label:'Phụ mổ 4',format:(v)=>catalogNameLabel(v,staffOptions)},{key:'xhhsname',label:'Y tá lưu động'},{key:'xshsname',label:'Y tá rửa tay'},{key:'arrangeId',label:'Mã lịch'}]}
         fields={[{name:'ApplyId',label:'Mã đơn',required:true}]}
         buildParams={(v) => ({ ApplyId: v.ApplyId })} />
       <LookupPanel title="Đơn gốc theo khóa" endpoint="/api/OpArrangement/GetApplyInfoByKey"

@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { ActionForm, LookupPanel, useCatalogOptions } from '@/components/OrParity';
-import { catalogField, parseAnesList, parseStaffList } from '@/lib/or-catalog-options';
+import { catalogField, catalogNameLabel, parseAnesList, parseStaffList } from '@/lib/or-catalog-options';
 import { cyfsLabel, itemDictionaryLabel, parseCqfsResponse, parseItemDictionaryResponse } from '@/lib/cyfs-dictionary';
 import { cardtypeLabel, ryfsLabel, zybzLabel } from '@/lib/pat-enum-labels';
 import { genderLabel, hljbLabel, wzjbLabel } from '@/lib/or-enum-labels';
@@ -50,13 +50,21 @@ export function LichMoDangKyClient() {
   // rygh=StaffGh như bindSelect/floating selector gốc ApplyOPDetail;
   // backend SubmitForm1 tự suy ysxm từ ysgh qua GetNameByGh); chưa tải/
   // lỗi/rỗng fallback nhập mã tay, payload ysgh/ysxm/mzys giữ nguyên.
+  // dot-1594: cột ysgh GetPatInfo (zy_brxxk.ysgh, cùng namespace StaffGh:
+  // GetPatList lọc a.ysgh=@ysgh mã người vận hành, CIS ClinicDmnService
+  // join Sys_Staff c.gh=a.ysgh) join tên thật từ chính staffOptions đã
+  // tải; chưa tải/lỗi hiện mã gốc, lạ ghi chưa xác minh, rỗng —.
+  // ysxm bỏ required: gốc ApplyOPDetail không có ô nhập tên (postData
+  // .ysxm=$('#ysgh').val()), backend SubmitApplyForm tự suy tên qua
+  // GetNameByGh(ysgh) ghi đè khi tìm thấy; giữ ô tùy chọn làm fallback
+  // khi mã không có trong Sys_Staff, payload ysxm vẫn gửi như cũ.
   const staffOptions = useCatalogOptions('/api/Common/GetStafflist', parseStaffList);
   const ysghField = catalogField({ name: 'ysgh', label: 'Bác sĩ mổ', required: true, options: staffOptions, emptyLabel: 'Vui lòng chọn', fallbackLabel: 'Mã bác sĩ mổ' });
   const mzysField = catalogField({ name: 'mzys', label: 'Bác sĩ gây mê', options: staffOptions, emptyLabel: 'Chưa chọn', fallbackLabel: 'Mã bác sĩ gây mê' });
   return (
     <>
       <h1 className="text-2xl font-bold text-slate-900">Đăng ký đơn mổ</h1>
-      <p className="mt-1 text-sm text-slate-600">Gửi đơn xin mổ thật. Mã phẫu thuật/gây mê tra ở danh mục tương ứng.</p>
+      <p className="mt-1 text-sm text-slate-600">Gửi đơn xin mổ thật. Mã phẫu thuật tra ở mục Tra phẫu thuật bên dưới.</p>
       <ActionForm title="Gửi đơn xin mổ" endpoint="/api/OpApply/SubmitForm1" submitLabel="Gửi đơn"
         confirmText="Gửi đơn xin mổ này vào dữ liệu thật?"
         fields={[
@@ -67,7 +75,7 @@ export function LichMoDangKyClient() {
           {name:'ssbw',label:'Vị trí mổ'},
           anesField,
           ysghField,
-          {name:'ysxm',label:'Tên bác sĩ mổ',required:true},
+          {name:'ysxm',label:'Tên bác sĩ mổ (để trống hệ thống tự lấy theo bác sĩ mổ)'},
           mzysField,
           {name:'isgl',label:'Cách ly',type:'select',required:true,options:[
           {value:'',label:'Vui lòng chọn'},{value:'0',label:'Không'},{value:'1',label:'Có'}]},
@@ -80,7 +88,7 @@ export function LichMoDangKyClient() {
           ysgh: v.ysgh || null, ysxm: v.ysxm || null, mzys: v.mzys || null, isgl: v.isgl || null,
         } })} />
       <LookupPanel title="Tra bệnh nhân" endpoint="/api/OpApply/GetPatInfo"
-        columns={[{key:'zyh',label:'Số nhập viện'},{key:'blh',label:'Số bệnh án'},{key:'xm',label:'Họ tên'},{key:'sex',label:'Giới tính',format:genderLabel},{key:'nl',label:'Tuổi'},{key:'DeptCode',label:'Mã khoa'},{key:'WardCode',label:'Mã khu bệnh'},{key:'WardName',label:'Khu bệnh'},{key:'ch',label:'Giường'},{key:'cwmc',label:'Tên giường'},{key:'zybz',label:'Dấu hiệu đang nằm viện',format:zybzLabel},{key:'ryrq',label:'Ngày nhập viện'},{key:'rqrq',label:'Ngày vào khu'},{key:'cqrq',label:'Ngày ra khỏi khu'},{key:'zdmc',label:'Chẩn đoán'},{key:'cyzdmc',label:'Chẩn đoán ra viện'},{key:'ryfs',label:'Hình thức nhập viện',format:ryfsLabel},{key:'cyfs',label:'Phương thức ra khu',format:cyfsFormat},{key:'brxzmc',label:'Loại bệnh nhân'},{key:'cardtype',label:'Loại thẻ',format:cardtypeLabel},{key:'hljb',label:'Cấp chăm sóc',format:hljbLabel},{key:'wzjb',label:'Cấp bệnh nặng',format:wzjbLabel},{key:'ysgh',label:'Mã bác sĩ điều trị'},{key:'lxr',label:'Người liên hệ'},{key:'lxrgx',label:'Quan hệ người liên hệ',format:lxrgxFormat},{key:'Memo',label:'Ghi chú'}]}
+        columns={[{key:'zyh',label:'Số nhập viện'},{key:'blh',label:'Số bệnh án'},{key:'xm',label:'Họ tên'},{key:'sex',label:'Giới tính',format:genderLabel},{key:'nl',label:'Tuổi'},{key:'DeptCode',label:'Mã khoa'},{key:'WardCode',label:'Mã khu bệnh'},{key:'WardName',label:'Khu bệnh'},{key:'ch',label:'Giường'},{key:'cwmc',label:'Tên giường'},{key:'zybz',label:'Dấu hiệu đang nằm viện',format:zybzLabel},{key:'ryrq',label:'Ngày nhập viện'},{key:'rqrq',label:'Ngày vào khu'},{key:'cqrq',label:'Ngày ra khỏi khu'},{key:'zdmc',label:'Chẩn đoán'},{key:'cyzdmc',label:'Chẩn đoán ra viện'},{key:'ryfs',label:'Hình thức nhập viện',format:ryfsLabel},{key:'cyfs',label:'Phương thức ra khu',format:cyfsFormat},{key:'brxzmc',label:'Loại bệnh nhân'},{key:'cardtype',label:'Loại thẻ',format:cardtypeLabel},{key:'hljb',label:'Cấp chăm sóc',format:hljbLabel},{key:'wzjb',label:'Cấp bệnh nặng',format:wzjbLabel},{key:'ysgh',label:'Bác sĩ điều trị',format:(v)=>catalogNameLabel(v,staffOptions)},{key:'lxr',label:'Người liên hệ'},{key:'lxrgx',label:'Quan hệ người liên hệ',format:lxrgxFormat},{key:'Memo',label:'Ghi chú'}]}
         fields={[{name:'zyh',label:'Số nhập viện',required:true}]}
         buildParams={(v) => ({ zyh: v.zyh })} />
       <LookupPanel title="Tra phẫu thuật" endpoint="/api/Common/GetOperations"
