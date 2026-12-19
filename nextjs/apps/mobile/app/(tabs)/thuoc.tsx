@@ -16,8 +16,11 @@ import { getDrugFormulationUsageList, getMediUsageList } from '../../src/lib/bas
 import { formatTextValue } from '../../src/lib/sett-api';
 
 function yplxLabel(yplx: string | null | undefined): string {
-  if (yplx === '1') return 'Thuốc tây';
-  if (yplx === '2') return 'Thuốc đông y';
+  // dot-1609: mã khoảng trắng quanh (" 1 ") vẫn là mã thật như mọi mã
+  // hiển thị qua formatTextValue; chỉ trim, "01" vẫn chưa phân loại.
+  const code = typeof yplx === 'string' ? yplx.trim() : '';
+  if (code === '1') return 'Thuốc tây';
+  if (code === '2') return 'Thuốc đông y';
   return 'Chưa phân loại';
 }
 

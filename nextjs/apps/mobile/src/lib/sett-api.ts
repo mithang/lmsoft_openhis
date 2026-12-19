@@ -190,7 +190,15 @@ export async function getOutPatientRegistration(
   try {
     return await postSett(
       '/api/Patient/OutPatientRegistrationQuery',
-      { keyword: keyword || '', pagination: { rows, page } },
+      // dot-1609: keyword khoảng trắng quanh trim như mọi mã tra cứu
+      // khác (toàn khoảng trắng -> '' = toàn bộ ca chờ như đã ghi ở
+      // trên); page/rows vô cực/thập phân qua pageValueOf như lịch
+      // trực dot-1600 — trước đây page vô cực thành "page":null trong
+      // JSON, rows 2.5 gửi nguyên. Payload hợp lệ không đổi.
+      {
+        keyword: keyword.trim(),
+        pagination: { rows: pageValueOf(rows, 20), page: pageValueOf(page, 1) },
+      },
       RegistrationListSchema,
     );
   } catch (e) {
@@ -451,6 +459,11 @@ export function addDaysStr(dateStr: string, days: number): string | null {
   }
   const d = new Date(2000, 0, 1);
   d.setFullYear(y, mo - 1, day + days);
+  // dot-1609: days nguyên nhưng tràn khỏi lịch yyyy-MM-dd (9999-12-31
+  // +1 -> "10000-01-01", 0001-01-01 -1 -> "0000-12-31", days cực lớn
+  // -> "0NaN-NaN-NaN") -> null fail-closed như ngày giả ở trên.
+  const ry = d.getFullYear();
+  if (Number.isNaN(d.getTime()) || ry < 1 || ry > 9999) return null;
   return todayStr(d);
 }
 
@@ -459,10 +472,25 @@ export function addDaysStr(dateStr: string, days: number): string | null {
  * nhận đã chặn vô cực/thập phân, nhưng phía dựng paradata chỉ kiểm >= 1
  * nên page vô cực thành `"page":null` trong JSON pagination, rows thập
  * phân gửi nguyên 2.5. Số nguyên hữu hạn >= 1 giữ nguyên, còn lại mặc
- * định — payload hợp lệ không đổi.
+ * định — payload hợp lệ không đổi. dot-1609 dùng chung cho
+ * getOutPatientRegistration (trước đây gửi nguyên page/rows).
  */
-function schedulePageOf(v: number | undefined, fallback: number): number {
+function pageValueOf(v: number | undefined, fallback: number): number {
   return v !== undefined && Number.isInteger(v) && v >= 1 ? v : fallback;
+}
+
+/**
+ * Chỉ gửi field lọc có giá trị thật, đã trim (dot-1609): paradata lịch
+ * trực/hẹn trước đây gửi nguyên " 01 "/"   " nên lọc theo khoảng trắng
+ * thành rỗng giả, trong khi buildOrderQueryParadata đã trim + bỏ rỗng
+ * từ dot-50. Giá trị hợp lệ giữ nguyên payload.
+ */
+function putTrimmedField(
+  paradata: Record<string, unknown>,
+  key: string,
+  value: string | undefined,
+): void {
+  if (value && value.trim()) paradata[key] = value.trim();
 }
 
 /** Paradata Y009 optype=1: ksrq/jsrq/ks/ysgh + pagination chuỗi JSON. */
@@ -474,15 +502,15 @@ export function buildScheduleParadata(params: {
   page?: number;
   rows?: number;
 }): Record<string, unknown> {
-  const page = schedulePageOf(params.page, 1);
-  const rows = schedulePageOf(params.rows, 20);
+  const page = pageValueOf(params.page, 1);
+  const rows = pageValueOf(params.rows, 20);
   const paradata: Record<string, unknown> = {
     pagination: JSON.stringify({ page, rows, sidx: '', sord: '' }),
   };
-  if (params.fromDate) paradata.ksrq = params.fromDate;
-  if (params.toDate) paradata.jsrq = params.toDate;
-  if (params.ks) paradata.ks = params.ks;
-  if (params.ysgh) paradata.ysgh = params.ysgh;
+  putTrimmedField(paradata, 'ksrq', params.fromDate);
+  putTrimmedField(paradata, 'jsrq', params.toDate);
+  putTrimmedField(paradata, 'ks', params.ks);
+  putTrimmedField(paradata, 'ysgh', params.ysgh);
   return paradata;
 }
 
@@ -497,13 +525,13 @@ export function buildBookRecordParadata(params: {
   bookId?: string;
 }): Record<string, unknown> {
   const paradata: Record<string, unknown> = {};
-  if (params.kh) paradata.kh = params.kh;
-  if (params.ksrq) paradata.ksrq = params.ksrq;
-  if (params.jsrq) paradata.jsrq = params.jsrq;
-  if (params.ks) paradata.ks = params.ks;
-  if (params.ysgh) paradata.ysgh = params.ysgh;
-  if (params.yyzt) paradata.yyzt = params.yyzt;
-  if (params.bookId) paradata.bookId = params.bookId;
+  putTrimmedField(paradata, 'kh', params.kh);
+  putTrimmedField(paradata, 'ksrq', params.ksrq);
+  putTrimmedField(paradata, 'jsrq', params.jsrq);
+  putTrimmedField(paradata, 'ks', params.ks);
+  putTrimmedField(paradata, 'ysgh', params.ysgh);
+  putTrimmedField(paradata, 'yyzt', params.yyzt);
+  putTrimmedField(paradata, 'bookId', params.bookId);
   return paradata;
 }
 
@@ -760,6 +788,13 @@ export function scheduleOutDateOf(row: Record<string, unknown>): string | null {
     .trim()
     .match(/^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{1,2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?(Z|[+-]\d{2}:?\d{2})?)?$/);
   if (!m) return null;
+  // dot-1609: độ lệch múi giờ giả (+99:99, +07:60) trước đây lọt regex
+  // và bị bỏ qua nên ngày vẫn thành ngày logic thật -> null như giờ giả.
+  const tz = m[7];
+  if (tz && tz !== 'Z') {
+    const digits = tz.slice(1).replace(':', '');
+    if (Number(digits.slice(0, 2)) > 23 || Number(digits.slice(2, 4)) > 59) return null;
+  }
   return machineDateTime(Number(m[1]), Number(m[2]), Number(m[3]), m[4], m[5], m[6])
     ? `${m[1]}-${m[2]}-${m[3]}`
     : null;
@@ -774,8 +809,8 @@ export async function getDoctorSchedule(
   organizeId: string,
   params: { fromDate?: string; toDate?: string; ks?: string; ysgh?: string; page?: number; rows?: number },
 ): Promise<{ rows: ScheduleRow[]; pagination: { page: number; rows: number; records: number } }> {
-  const page = schedulePageOf(params.page, 1);
-  const rowsPerPage = schedulePageOf(params.rows, 20);
+  const page = pageValueOf(params.page, 1);
+  const rowsPerPage = pageValueOf(params.rows, 20);
   try {
     const { data, subMsg } = await callBookingESB(
       organizeId,
@@ -891,10 +926,16 @@ export function inHosFieldOf(row: Record<string, unknown>, name: string): unknow
 /** Mã trạng thái nội trú = đã xuất viện (đã probe live, zyh 01000). */
 export const DISCHARGED_ZYBZ = '3';
 
-/** True khi dòng là BN đã xuất viện (zybz === "3", chuỗi hoặc số). */
+/**
+ * True khi dòng là BN đã xuất viện (zybz === "3", chuỗi hoặc số).
+ * dot-1609: giá trị chuỗi khoảng trắng quanh (" 3 ") cũng là mã 3 —
+ * key đã trim ở dot-1593 nhưng giá trị thì chưa, nên dòng bị xếp đang
+ * nằm trong khi inHosStatusText hiện "Đang nằm (mã 3)" tự mâu thuẫn.
+ * Chỉ trim, không chuẩn hoá số: "03"/"3.0"/object/bool vẫn không phải.
+ */
 export function isDischargedRow(row: Record<string, unknown>): boolean {
   const v = inHosFieldOf(row, 'zybz');
-  return v === DISCHARGED_ZYBZ || v === 3;
+  return v === 3 || (typeof v === 'string' && v.trim() === DISCHARGED_ZYBZ);
 }
 
 /** Lọc danh sách nội trú chỉ giữ BN đã xuất viện (zybz=3), khử trùng. */
@@ -1013,12 +1054,38 @@ export interface PatientLookupResult {
   partialFailed: boolean;
 }
 
-/** Khử dòng trùng (cùng JSON) — giữ thứ tự xuất hiện (như web `dedupeRows`). */
+/**
+ * Khóa ổn định cho dedupeRows (dot-1609): JSON.stringify với replacer
+ * mảng khóa cũ nuốt dòng KHÁC nhau thành trùng — vô cực/NaN thành null
+ * như null thật, và key lồng nhau ngoài danh sách khóa cấp 1 bị bỏ nên
+ * {q:{queno:1}} trùng {q:{queno:2}}. Khóa đệ quy sắp xếp key mọi cấp,
+ * phân biệt vô cực/NaN/-0/null; key undefined coi như vắng mặt như JSON
+ * cũ. Dòng là dữ liệu JSON từ API (không vòng lặp).
+ */
+function dedupeKeyOf(v: unknown): string {
+  if (v === null || v === undefined) return 'null';
+  if (typeof v === 'number') return Object.is(v, -0) ? 'number:-0' : `number:${v}`;
+  if (typeof v === 'string') return `string:${JSON.stringify(v)}`;
+  if (typeof v === 'boolean' || typeof v === 'bigint') return `${typeof v}:${v}`;
+  if (v instanceof Date) return `date:${v.getTime()}`;
+  if (Array.isArray(v)) return `array:[${v.map(dedupeKeyOf).join(',')}]`;
+  if (typeof v === 'object') {
+    const rec = v as Record<string, unknown>;
+    const parts = Object.keys(rec)
+      .filter((k) => rec[k] !== undefined)
+      .sort()
+      .map((k) => `${JSON.stringify(k)}:${dedupeKeyOf(rec[k])}`);
+    return `object:{${parts.join(',')}}`;
+  }
+  return `${typeof v}:${String(v)}`;
+}
+
+/** Khử dòng trùng (cùng nội dung) — giữ thứ tự xuất hiện (như web `dedupeRows`). */
 export function dedupeRows<T>(rows: T[]): T[] {
   const seen = new Set<string>();
   const out: T[] = [];
   for (const r of rows) {
-    const key = JSON.stringify(r, Object.keys(r as Record<string, unknown>).sort());
+    const key = dedupeKeyOf(r);
     if (!seen.has(key)) {
       seen.add(key);
       out.push(r);
@@ -1364,12 +1431,24 @@ export function orderNoOf(row: StatementRow): string | null {
   return typeof v === 'string' && v.trim() ? v.trim() : null;
 }
 
-/** Cột bảng = hợp các key Sett.API trả về (thứ tự xuất hiện), không đoán trước. */
+/**
+ * Cột bảng = hợp các key Sett.API trả về (thứ tự xuất hiện), không đoán
+ * trước. dot-1609: key lệch hoa/thường/khoảng trắng của cùng 1 cột
+ * ("OrderNo" + " orderno ", "" + "  ") trước đây thành 2 dòng nhãn
+ * trùng ("Mã đơn" ×2, "—" ×2) trên thẻ sao kê — khử trùng theo key đã
+ * trim + hạ hoa/thường như orderNoOf/statementLabel, giữ key gốc đầu
+ * tiên để nơi gọi tra giá trị row[key] như cũ.
+ */
 export function columnsOf(rows: StatementRow[]): string[] {
+  const seen = new Set<string>();
   const keys: string[] = [];
   for (const r of rows) {
     for (const k of Object.keys(r)) {
-      if (!keys.includes(k)) keys.push(k);
+      const norm = k.trim().toLowerCase();
+      if (!seen.has(norm)) {
+        seen.add(norm);
+        keys.push(k);
+      }
     }
   }
   return keys;
