@@ -78,7 +78,10 @@ describe('dot-1374 thành phần địa chỉ *_SN/_SI/_QX/_JD generic', () => {
   it('mọi tiền tố địa chỉ (kể cả tiền tố mới GZDWJDZ/FOO) đều nhạy cảm, mọi casing', () => {
     for (const k of [
       'CSD_SN', 'XZZ_SI', 'HKDZ_QX', 'LXRDZ_JD', // 4 tiền tố thật BasyVO
-      'GZDWJDZ_SN', 'gzdwjdz_qx', 'FOO_SN', 'Ab_Jd', // tiền tố mới/lạ
+      // dot-1390: tiền tố 2 ký tự (Ab_Jd) không còn khớp — sx_qx
+      // (truyền máu toàn huyết, BabasyVO) chứng minh tiền tố 2 ký tự
+      // va chạm khóa nghiệp vụ; xem dot1390 test.
+      'GZDWJDZ_SN', 'gzdwjdz_qx', 'FOO_SN', 'Abc_Jd', // tiền tố mới/lạ
     ]) expect(isSensitiveParityKey(k), k).toBe(true);
   });
 

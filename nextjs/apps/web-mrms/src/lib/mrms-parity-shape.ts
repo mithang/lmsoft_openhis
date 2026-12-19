@@ -29,16 +29,35 @@ const SENSITIVE_KEYS = new Set([
   'xzzyb', 'hkdyb', 'dwyb',
 ]);
 
-// dot-1374: thành phần địa chỉ generic — BasyVO có đúng 4 tiền tố
-// CSD/XZZ/HKDZ/LXRDZ × _SN (tỉnh)/_SI (thành phố)/_QX (quận-huyện)/_JD
-// (đường) và đó là toàn bộ khóa *_SN/_SI/_QX/_JD trong MRMS backend;
-// liệt kê từng tiền tố (dot-1341) sẽ lọt nếu VO thêm tiền tố địa chỉ mới
-// (vd GZDWJDZ_SN). Tiền tố >= 2 ký tự để không nuốt khóa ngắn lạ.
-const ADDRESS_COMPONENT_RE = /^[a-z0-9]{2,}_(sn|si|qx|jd)$/;
+// dot-1374 + dot-1390: thành phần địa chỉ generic *_SN (tỉnh)/_SI
+// (thành phố)/_QX (quận-huyện)/_JD (đường); liệt kê từng tiền tố
+// (dot-1341) sẽ lọt nếu VO thêm tiền tố địa chỉ mới (vd GZDWJDZ_SN).
+// Kiểm chứng toàn repo .cs (dot-1390, grep không phân biệt hoa/thường
+// tại ec1776950): 34 khóa phân biệt — 16 khóa CSD/XZZ/HKDZ/LXRDZ × 4
+// hậu tố, CSDZ_QX (CIS MedicalDTO, quận/huyện nơi sinh), 16 khóa tiền
+// tố chứa underscore R_CSD/R_XZZ/R_HKDZ/R_LXRDZ × 4 hậu tố (EMR
+// BasyRelVO, map thẳng sang CSD_SN... ở MRHomePageDmnService) — và
+// đúng 1 khóa nghiệp vụ KHÔNG phải địa chỉ: sx_qx (BabasyVO MRMS/EMR,
+// nhóm truyền máu sx_hxb/sx_xxb/sx_xj/sx_qx/sx_qt; _qx ở đây là toàn
+// huyết, không phải quận/huyện). Regex dot-1374 (tiền tố >= 2 ký tự,
+// không underscore) vừa lọt R_*_SN/GZDW_JDZ_SN vừa nuốt sx_qx.
+// Quy tắc dot-1390: tiền tố gồm các đoạn [a-z0-9] nối bằng underscore
+// đơn (không đầu/cuối/đôi), tổng ký tự chữ-số >= 3 nếu không có
+// underscore (CSD/XZZ/FOO khớp, sx/a/Ab không) và >= 4 nếu có
+// underscore (R_CSD/GZDW_JDZ khớp, a_bc không) — đủ khớp mọi khóa địa
+// chỉ thật + tiền tố mới cùng dạng, không nuốt sx_qx.
+const ADDRESS_COMPONENT_RE = /^[a-z0-9]+(?:_[a-z0-9]+)*_(sn|si|qx|jd)$/;
+
+function isAddressComponentKey(k: string): boolean {
+  if (!ADDRESS_COMPONENT_RE.test(k)) return false;
+  const prefix = k.slice(0, -3); // bỏ _sn/_si/_qx/_jd
+  const alnum = prefix.replace(/_/g, '').length;
+  return prefix.includes('_') ? alnum >= 4 : alnum >= 3;
+}
 
 export function isSensitiveParityKey(key: string): boolean {
   const k = key.toLowerCase();
-  return SENSITIVE_KEYS.has(k) || ADDRESS_COMPONENT_RE.test(k);
+  return SENSITIVE_KEYS.has(k) || isAddressComponentKey(k);
 }
 
 /**
@@ -123,23 +142,67 @@ function hasMeaningfulValue(v: unknown): boolean {
   return true;
 }
 
+/**
+ * dot-1390: sanitize xmldata đệ quy (mọi casing, mọi cấp lồng) mà
+ * không strip khóa nhạy cảm — parityRowsOf chỉ lo hình dạng dòng +
+ * không dump markup mẫu DCWriter; strip vẫn là việc của BFF/chi tiết/
+ * cột tự động. Idempotent nhờ sanitizeXmldataValue (placeholder qua
+ * BFF giữ nguyên). Không mutate input: chỉ clone dọc đường chứa
+ * xmldata cần thay, nhánh không đổi giữ nguyên tham chiếu.
+ */
+function sanitizeXmldataDeep<T>(data: T): T {
+  if (Array.isArray(data)) {
+    let changed = false;
+    const out = data.map((d) => {
+      const s = sanitizeXmldataDeep(d);
+      if (s !== d) changed = true;
+      return s;
+    });
+    return (changed ? out : data) as T;
+  }
+  if (isPlainObject(data)) {
+    let out: Record<string, unknown> | null = null;
+    for (const [k, v] of Object.entries(data)) {
+      // __proto__ không đệ quy/gán (như stripSensitiveDeep dot-527):
+      // BFF/chi tiết đã loại khóa này, ở đây giữ nguyên trong bản clone
+      // bằng spread nếu có khóa khác phải thay.
+      if (k.toLowerCase() === '__proto__') continue;
+      const s = k.toLowerCase() === 'xmldata'
+        ? sanitizeXmldataValue(v)
+        : sanitizeXmldataDeep(v);
+      if (s !== v) {
+        out ??= { ...data };
+        out[k] = s;
+      }
+    }
+    return (out ?? data) as T;
+  }
+  return data;
+}
+
 export function parityRowsOf(
   data: unknown,
   endpoint: string,
 ): Record<string, unknown>[] {
-  if (Array.isArray(data)) return data.filter(isPlainObject);
+  // dot-1390: sanitize xmldata ở MỌI nhánh trả dòng (array, {rows},
+  // object đơn GetFormJson/GetFormJsonFee, LoadMedicalRecordHtml) —
+  // trước đây chỉ nhánh LoadMedicalRecordHtml sanitize nên dữ liệu
+  // không qua BFF ở nhánh array/rows vẫn dump markup thô ra lưới.
+  if (Array.isArray(data)) {
+    return data.filter(isPlainObject).map((r) => sanitizeXmldataDeep(r));
+  }
   if (!isPlainObject(data)) return [];
-  if (Array.isArray(data.rows)) return data.rows.filter(isPlainObject);
+  if (Array.isArray(data.rows)) {
+    return data.rows.filter(isPlainObject).map((r) => sanitizeXmldataDeep(r));
+  }
   if (!SINGLE_OBJECT_ENDPOINTS.has(endpoint)) return [];
   if (endpoint === '/api/Record/LoadMedicalRecordHtml') {
     const { record, ...rest } = data;
-    const row = { ...rest, ...(isPlainObject(record) ? record : {}) };
-    // dot-1374: BFF đã thay placeholder; sanitize lại ở đây để dữ liệu
-    // không qua BFF cũng không dump markup thô ra lưới/chi tiết.
-    for (const k of Object.keys(row)) {
-      if (k.toLowerCase() === 'xmldata') row[k] = sanitizeXmldataValue(row[k]);
-    }
+    const row = sanitizeXmldataDeep(
+      { ...rest, ...(isPlainObject(record) ? record : {}) },
+    );
     return hasMeaningfulValue(row) ? [row] : [];
   }
-  return hasMeaningfulValue(data) ? [data] : [];
+  const row = sanitizeXmldataDeep(data);
+  return hasMeaningfulValue(row) ? [row] : [];
 }
