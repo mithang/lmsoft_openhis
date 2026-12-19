@@ -21,7 +21,10 @@ const BodySchema = z.object({
     zklx: z.string().default(''),
     hzwd: z.string().default(''),
     fknr: z.string().default('').refine((v) => v.trim().length > 0),
-    wtdj: z.string().default(''),
+    // dot-1659: wtdj ô chọn gốc QcMessageManage + client chỉ 0..3
+    // (mặc định 0 Bình thường); BFF trước đây nhận mọi chuỗi/rỗng ghi
+    // thẳng vào nội dung tin ('mức độ vấn đề:9'/trống).
+    wtdj: z.enum(['0', '1', '2', '3']).default('0'),
     qxclsj: z.string().default(''),
     zkrq: z.string().default(''),
   }),

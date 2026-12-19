@@ -2,6 +2,7 @@ import { friendlyErrorMessage } from '@his-next/i18n';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { getSession, SESSION_COOKIE } from '@/lib/session';
+import { queryDateParam } from '@/lib/date-param';
 import { DEMO_ORGANIZE_ID } from '@/lib/manage-api';
 import { getBlApplyList } from '@/lib/mrqc-api';
 
@@ -14,8 +15,10 @@ const QuerySchema = z.object({
   // dot-1654: applyStutas chỉ ''/0/1 (radio gốc Apply/Index); giá trị
   // khác backend lọc ApplyStatus=<giá trị lạ> = rỗng gây hiểu nhầm.
   applyStutas: z.enum(['', '0', '1']).optional(),
-  ksrq: z.string().optional(),
-  jsrq: z.string().optional(),
+  // dot-1659: ksrq/jsrq phải là ngày/giờ có thật (lib/date-param);
+  // chuỗi lạ/rỗng trước đây lên gốc thành 502 hoặc rơi về mặc định.
+  ksrq: queryDateParam,
+  jsrq: queryDateParam,
   page: z.coerce.number().int().positive().optional(),
   rows: z.coerce.number().int().positive().max(200).optional(),
 });

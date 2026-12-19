@@ -2,6 +2,7 @@ import { friendlyErrorMessage } from '@his-next/i18n';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { getSession, SESSION_COOKIE } from '@/lib/session';
+import { queryDateParam } from '@/lib/date-param';
 import { DEMO_ORGANIZE_ID, getCenterPatients } from '@/lib/manage-api';
 
 /**
@@ -17,8 +18,10 @@ const QuerySchema = z.object({
   // dot-1654: brbz chỉ 1/2/3 (radio gốc); giá trị khác/rỗng backend
   // MedicalCenterPatInfo không lọc trạng thái+ngày = trả mọi bệnh nhân.
   brbz: z.enum(['1', '2', '3']).optional(),
-  ksrq: z.string().optional(),
-  jsrq: z.string().optional(),
+  // dot-1659: ksrq/jsrq phải là ngày/giờ có thật (lib/date-param);
+  // chuỗi lạ/rỗng trước đây lên gốc thành 502 hoặc rơi về mặc định.
+  ksrq: queryDateParam,
+  jsrq: queryDateParam,
   srz: z.string().optional(),
 });
 

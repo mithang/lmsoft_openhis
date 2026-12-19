@@ -38,18 +38,27 @@ export async function GET(req: NextRequest) {
 // dot-1646: POST trước đây nhận Score/Px âm, Id lẻ/âm và czlx=update
 // không Id gửi thẳng lên gốc (client đã chặn số âm, GET/DELETE cùng
 // route đã đòi Id integer > 0) — chặn 400 tại BFF, payload hợp lệ giữ nguyên.
+// dot-1659: Bllmbmc/Name/Remark là trường bắt buộc (*) ở form gốc
+// SysItem/Form và client (dot-289) nhưng BFF vẫn nhận thiếu/rỗng ghi
+// hạng mục trống (update còn ghi đè tên/ghi chú thành rỗng); zklx gốc
+// chỉ Type 1=Loại bệnh án/2=Mẫu bệnh án (ô chọn client cũng chỉ 1/2)
+// nhưng BFF nhận mọi chuỗi; insert thiếu BlmbId tạo hạng mục mồ côi
+// không thuộc loại mẫu nào (GetZkxmList lọc theo BlmbId nên không bao
+// giờ hiện). Nay chặn 400 tại BFF; update backend bỏ qua BlmbId nên
+// chỉ đòi BlmbId khi insert, payload hợp lệ giữ nguyên văn.
 const ItemSchema = z.object({
   Id: z.number().int().positive().nullable().optional(),
   BlmbId: z.string().optional(),
-  Bllmbmc: z.string().optional(),
-  zklx: z.string().optional(),
+  Bllmbmc: z.string().refine((v) => v.trim().length > 0),
+  zklx: z.enum(['1', '2']),
   Code: z.string().optional(),
-  Name: z.string().optional(),
-  Remark: z.string().optional(),
+  Name: z.string().refine((v) => v.trim().length > 0),
+  Remark: z.string().refine((v) => v.trim().length > 0),
   Score: z.number().finite().min(0),
   Px: z.number().finite().min(0).nullable().optional(),
   czlx: z.enum(['insert', 'update']),
-}).refine((item) => item.czlx !== 'update' || (item.Id !== null && item.Id !== undefined));
+}).refine((item) => item.czlx !== 'update' || (item.Id !== null && item.Id !== undefined))
+  .refine((item) => item.czlx !== 'insert' || (item.BlmbId !== undefined && item.BlmbId.trim().length > 0));
 
 export async function POST(req: NextRequest) {
   const operator = getSession(req.cookies.get(SESSION_COOKIE)?.value);

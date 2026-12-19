@@ -114,6 +114,10 @@ export function HangMucClient() {
     const badNum = ([[form.Score, 'Điểm trừ'], [form.Px, 'Thứ tự hiển thị']] as [string, string][])
       .find(([v]) => v.trim() !== '' && (!Number.isFinite(Number(v)) || Number(v) < 0));
     if (badNum) { setError(`Trường ${badNum[1]} phải là số không âm`); setMessage(null); return; }
+    // dot-1659: chưa chọn/tải loại mẫu mà lưu thì BlmbId rỗng tạo hạng
+    // mục mồ côi không hiện ở danh sách nào (gốc chỉ thêm từ dòng loại
+    // mẫu đã chọn); chặn tại client kèm hướng dẫn, BFF cũng chặn 400.
+    if (!(loadedFor ?? blmbId).trim()) { setError('Vui lòng chọn loại mẫu bệnh án trước khi lưu hạng mục'); setMessage(null); return; }
     setSaving(true);
     setError(null);
     setMessage(null);

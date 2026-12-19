@@ -31,7 +31,10 @@ const QuerySchema = z.object({
   keyword: z.string().trim().max(100).optional(),
   offset: z.coerce.number().int().min(0).default(0),
   limit: z.coerce.number().int().min(1).max(100).default(20),
-  sort: z.string().trim().default('account'),
+  // dot-1659: sort chỉ các khóa USER_SORT_FIELDS (lib/users) + 'Account'
+  // client đang gửi; trước đây sort lạ lặng lẽ rơi về account như đã
+  // sắp xếp theo trường người gọi chọn (order kề bên đã enum từ trước).
+  sort: z.enum(['account', 'Account', 'name', 'gh', 'departmentCode', 'departmentName', 'locked', 'zt']).default('account'),
   order: z.enum(['asc', 'desc']).default('asc'),
   departmentCode: z.string().trim().max(50).optional(),
 });

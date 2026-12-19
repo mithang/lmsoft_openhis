@@ -2,6 +2,7 @@ import { friendlyErrorMessage } from '@his-next/i18n';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { getSession, SESSION_COOKIE } from '@/lib/session';
+import { queryDateParam } from '@/lib/date-param';
 import { DEMO_ORGANIZE_ID, getInspectionExamination } from '@/lib/manage-api';
 
 /**
@@ -12,8 +13,10 @@ import { DEMO_ORGANIZE_ID, getInspectionExamination } from '@/lib/manage-api';
  */
 const QuerySchema = z.object({
   jzh: z.string().optional(),
-  ksrq: z.string().optional(),
-  jsrq: z.string().optional(),
+  // dot-1659: ksrq/jsrq phải là ngày/giờ có thật (lib/date-param);
+  // chuỗi lạ/rỗng trước đây lên gốc thành 502 hoặc rơi về mặc định.
+  ksrq: queryDateParam,
+  jsrq: queryDateParam,
   reportType: z.enum(['jy', 'jc']).optional(),
   mzzybz: z.enum(['mz', 'zy']).optional(),
 });
