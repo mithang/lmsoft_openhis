@@ -51,7 +51,7 @@ const EXPECTED = {
     idField: 'dlId',
     fixedParams: { libraryScope: 'common' },
     // dot-1601: +fjCode (enum bat buoc form goc, hideInTable).
-    fields: ['dlmc', 'dlCode', 'mzzybz', 'dllb', 'fjmc', 'fjCode', 'sn', 'zt', 'px', 'py', 'ParentId'],
+    fields: ['dlmc', 'dlCode', 'mzzybz', 'dllb', 'fjmc', 'fjCode', 'sn', 'zt', 'px', 'py', 'ParentId', 'CreatorCode', 'CreateTime', 'LastModifierCode', 'LastModifyTime'], // dot-1660 audit cot-only
   },
   hc: {
     listAction: 'CommonLibrary_GetGridJson',
@@ -68,13 +68,14 @@ const EXPECTED = {
       'sccj', 'dj', 'sfdlmc', 'cxjje', 'zt', 'px',
       'py', 'sfdlCode', 'badlCode', 'sqlx', 'dw', 'mzzybz', 'ybbz', 'ssdj', 'jjcl', 'ssbz', 'tsbz', 'sfbz', // dot-1601 +jjcl, dot-1610 +ssbz/tsbz/sfbz, dot-1627 +badlCode/sqlx
       'zfxz', 'pzwh', 'wjdm', 'duration', 'bz', 'zfbl', 'dwjls', // dot-1643 form goc con thieu
+      'CreatorCode', 'CreateTime', 'LastModifierCode', 'LastModifyTime', // dot-1660 audit cot-only
     ],
   },
   yzpc: {
     listAction: 'SysMedicalOrderFrequency_GetGridJson',
     idField: 'yzpcId',
     fixedParams: { libraryScope: 'common' },
-    fields: ['yzpcCode', 'yzpcmc', 'yzpcmcsm', 'zxcs', 'zxzq', 'zxzqdw', 'zbz', 'zxsj', 'zt'],
+    fields: ['yzpcCode', 'yzpcmc', 'yzpcmcsm', 'zxcs', 'zxzq', 'zxzqdw', 'zbz', 'zxsj', 'zt', 'CreatorCode', 'CreateTime', 'LastModifierCode', 'LastModifyTime'], // dot-1660 audit cot-only
   },
 } as const;
 

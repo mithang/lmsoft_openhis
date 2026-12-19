@@ -62,6 +62,10 @@ export const commonLibraryTabConfigs: Record<'sfdl' | 'hc' | 'sfxm' | 'yzpc', Ba
       { name: 'px', label: 'Thứ tự' },
       { name: 'py', label: 'Mã vần', required: true, hideInTable: true },
       { name: 'ParentId', label: 'Nhóm lớn cấp trên', type: 'select', optionsAction: 'ChargeCategory_GetTreeSelectJson', optionsParams: { treeidFieldName: 'dlId' }, hideInTable: true },
+      { name: 'CreatorCode', label: 'Người tạo', hideInForm: true },
+      { name: 'CreateTime', label: 'Thời gian tạo', hideInForm: true },
+      { name: 'LastModifierCode', label: 'Sửa cuối', hideInForm: true },
+      { name: 'LastModifyTime', label: 'Thời gian sửa cuối', hideInForm: true },
     ],
     note: 'Tích chọn nhiều nhóm rồi bấm Đồng bộ: hệ thống gửi Type=sfdl kèm danh sách mã nhóm đã chọn (idList) vào cơ sở hiện tại, đúng nút Đồng bộ của tab Nhóm thu phí lớn cơ bản gốc; nhóm đã đồng bộ sẽ bị từ chối. Thêm mới/Sửa ghi thẳng vào thư viện chung như form gốc.',
     toolbarActions: [
@@ -188,6 +192,10 @@ export const commonLibraryTabConfigs: Record<'sfdl' | 'hc' | 'sfxm' | 'yzpc', Ba
       { name: 'bz', label: 'Ghi chú', type: 'textarea', hideInTable: true },
       { name: 'zfbl', label: 'Tỷ lệ tự trả', type: 'number', step: 'any', hideInTable: true },
       { name: 'dwjls', label: 'Số lượng đơn vị tính', type: 'number', step: '1', defaultValue: '1', hideInTable: true },
+      { name: 'CreatorCode', label: 'Người tạo', hideInForm: true },
+      { name: 'CreateTime', label: 'Thời gian tạo', hideInForm: true },
+      { name: 'LastModifierCode', label: 'Sửa cuối', hideInForm: true },
+      { name: 'LastModifyTime', label: 'Thời gian sửa cuối', hideInForm: true },
     ],
     note: 'Tích chọn nhiều hạng mục rồi bấm Đồng bộ: hệ thống gửi Type=sfxm kèm danh sách mã hạng mục đã chọn (idList) vào cơ sở hiện tại, đúng nút Đồng bộ của tab Hạng mục thu phí cơ bản gốc; hạng mục đã đồng bộ sẽ bị từ chối. Thêm mới/Sửa ghi thẳng vào thư viện chung như form gốc.',
     toolbarActions: [
@@ -220,6 +228,10 @@ export const commonLibraryTabConfigs: Record<'sfdl' | 'hc' | 'sfxm' | 'yzpc', Ba
       { name: 'zbz', label: 'Cờ tuần', type: 'select', required: true, defaultValue: '1', options: [{ value: '1', label: 'Có' }, { value: '0', label: 'Không' }] },
       { name: 'zxsj', label: 'Thời gian thực hiện', required: true },
       { name: 'zt', label: 'Hiệu lực' },
+      { name: 'CreatorCode', label: 'Người tạo', hideInForm: true },
+      { name: 'CreateTime', label: 'Thời gian tạo', hideInForm: true },
+      { name: 'LastModifierCode', label: 'Sửa cuối', hideInForm: true },
+      { name: 'LastModifyTime', label: 'Thời gian sửa cuối', hideInForm: true },
     ],
     note: 'Tích chọn nhiều tần suất rồi bấm Đồng bộ: hệ thống gửi Type=yzpc kèm danh sách mã tần suất đã chọn (idList) vào cơ sở hiện tại, đúng nút Đồng bộ của tab Tần suất y lệnh gốc; tần suất đã đồng bộ sẽ bị từ chối. Thêm mới/Sửa ghi thẳng vào thư viện chung như form gốc.',
     toolbarActions: [
