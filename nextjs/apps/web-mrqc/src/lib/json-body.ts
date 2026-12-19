@@ -28,15 +28,29 @@
  * form nên không bao giờ gần ngưỡng, và khóa trùng chôn sâu hơn
  * ngưỡng cũng không tới được đường ghi vì hình dạng đó đã sai
  * schema ở tầng nông.
+ *
+ * dot-1760: req.text() giải mã UTF-8 kiểu thay thế — byte không
+ * phải UTF-8 hợp lệ trong một chuỗi (vd 0xFF trong code/value của
+ * cai-dat, password login, nội dung tin-nhan) thành U+FFFD rồi vẫn
+ * qua schema strict và ghi/đăng nhập với giá trị đã hỏng im lặng,
+ * thay vì 400 như mọi body hỏng khác (kể cả khi Content-Type khai
+ * đúng charset=utf-8, dot-1760 ở lib/content-type). Nay đọc
+ * arrayBuffer và giải mã TextDecoder fatal: UTF-8 hỏng trả null để
+ * schema cũ trả 400 wording cũ trước mọi gọi gốc/ghi. UTF-8 hợp lệ
+ * giữ nguyên từng giá trị, kể cả U+FFFD thật được mã hóa đúng
+ * (EF BF BD) và BOM đầu body (decoder bỏ BOM như req.text() cũ).
+ * Client thật JSON.stringify rồi fetch mã hóa UTF-8 nên không chạm.
  */
 export const MAX_JSON_DEPTH = 100;
 
 export async function parseJsonBody(req: {
-  text: () => Promise<string>;
+  arrayBuffer: () => Promise<ArrayBuffer>;
 }): Promise<unknown> {
   let raw: string;
   try {
-    raw = await req.text();
+    raw = new TextDecoder('utf-8', { fatal: true }).decode(
+      await req.arrayBuffer(),
+    );
   } catch {
     return null;
   }

@@ -70,7 +70,10 @@ describe('dot-1744: khóa JSON trùng trong body POST bị chặn 400', () => {
   });
 
   it('hành vi thật: trùng khóa (kể cả escape/lồng/mảng) null, hợp lệ giữ nguyên', async () => {
-    const req = (body: string) => ({ text: async () => body });
+    // dot-1760: parseJsonBody đọc arrayBuffer + giải mã UTF-8 fatal.
+    const req = (body: string) => ({
+      arrayBuffer: async () => new TextEncoder().encode(body).buffer as ArrayBuffer,
+    });
     // Trùng cấp ngoài + escape + lồng + trong mảng entity.
     await expect(parseJsonBody(req('{"username":"a","username":"b","password":"x"}'))).resolves.toBeNull();
     await expect(parseJsonBody(req('{"code":"A","\\u0063ode":"B","value":"1"}'))).resolves.toBeNull();
@@ -101,7 +104,7 @@ describe('dot-1744: khóa JSON trùng trong body POST bị chặn 400', () => {
     await expect(parseJsonBody(req('{"code":"A",}'))).resolves.toBeNull();
     await expect(
       parseJsonBody({
-        text: async () => {
+        arrayBuffer: async () => {
           throw new Error('body hỏng');
         },
       }),

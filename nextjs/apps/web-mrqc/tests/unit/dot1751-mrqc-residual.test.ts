@@ -22,7 +22,10 @@ import { hasDuplicateJsonKeys, MAX_JSON_DEPTH, parseJsonBody } from '@/lib/json-
  */
 const SRC = join(process.cwd(), 'src');
 const read = (p: string) => readFileSync(join(SRC, p), 'utf8');
-const req = (body: string) => ({ text: async () => body });
+// dot-1760: parseJsonBody đọc arrayBuffer + giải mã UTF-8 fatal.
+const req = (body: string) => ({
+  arrayBuffer: async () => new TextEncoder().encode(body).buffer as ArrayBuffer,
+});
 const nest = (depth: number, inner = '1') => '['.repeat(depth) + inner + ']'.repeat(depth);
 
 describe('dot-1751: JSON lồng quá sâu trả null 400, không tràn stack 500', () => {
