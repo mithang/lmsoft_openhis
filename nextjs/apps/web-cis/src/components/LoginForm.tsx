@@ -7,7 +7,19 @@ import { AppButton } from '@his-next/ui-web';
 import { resolveSafeNextPath, errorText } from '@/lib/text-normalize';
 
 // dot-1597: env trắng/đệm -> mặc định/trim (trước link SSO trắng/hỏng).
-const SSO_URL = (process.env.NEXT_PUBLIC_SSO_URL ?? '').trim().replace(/\/+$/, '') || 'http://127.0.0.1:5208';
+// dot-1619: env không phải URL http/https (thiếu scheme, scheme lạ)
+// lùi mặc định thay link hỏng/không an toàn.
+const SSO_URL = (() => {
+  const raw = (process.env.NEXT_PUBLIC_SSO_URL ?? '').trim().replace(/\/+$/, '');
+  try {
+    const u = new URL(raw);
+    return u.protocol === 'http:' || u.protocol === 'https:'
+      ? raw
+      : 'http://127.0.0.1:5208';
+  } catch {
+    return 'http://127.0.0.1:5208';
+  }
+})();
 
 export function LoginForm() {
   const router = useRouter();
@@ -31,9 +43,13 @@ export function LoginForm() {
         // dot-1578: username đệm trim trước gửi (mật khẩu giữ nguyên văn).
         body: JSON.stringify({ username: username.trim(), password }),
       });
-      const json = (await res.json()) as { ok: boolean; error?: string };
-      if (!json.ok) {
-        setError(errorText('Đăng nhập thất bại', json.error));
+      const json = (await res.json().catch(() => null)) as
+        | { ok: boolean; error?: string }
+        | null;
+      // dot-1619: HTTP lỗi kèm ok:true không được đẩy sang trang đích
+      // như đăng nhập thành công (như CisWriteForm dot-463).
+      if (!res.ok || !json?.ok) {
+        setError(errorText('Đăng nhập thất bại', json?.error));
         return;
       }
       // dot-1578: next chỉ path nội bộ (trước đây đẩy nguyên văn —

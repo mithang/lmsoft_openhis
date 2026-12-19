@@ -4,7 +4,7 @@ import { friendlyErrorMessage } from '@his-next/i18n';
 import { useState } from 'react';
 import { AppButton } from '@his-next/ui-web';
 import { CIS_WRITE_ACTIONS, coerceWriteArgs } from '@/lib/cis-write';
-import { errorText } from '@/lib/text-normalize';
+import { errorText, firstNonBlank } from '@/lib/text-normalize';
 
 /**
  * dot-149: form ghi thật CIS — action chính của controller .NET gốc, field
@@ -13,7 +13,7 @@ import { errorText } from '@/lib/text-normalize';
  * và phải tích xác nhận mới gửi được.
  */
 export function CisWriteForm({ slug }: { slug: string }) {
-  const actions = CIS_WRITE_ACTIONS[slug] ?? [];
+  const actions = CIS_WRITE_ACTIONS[slug.trim()] ?? [];
   const [actionName, setActionName] = useState(actions[0]?.action ?? '');
   const cfg = actions.find((a) => a.action === actionName) ?? actions[0];
   const [values, setValues] = useState<Record<string, string>>({});
@@ -41,10 +41,18 @@ export function CisWriteForm({ slug }: { slug: string }) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ slug, action: cfg.action, args: coerced.args }),
       });
-      const json = (await res.json()) as { ok: boolean; error?: string; data?: unknown };
+      const json = (await res.json().catch(() => null)) as
+        | { ok: boolean; error?: string; data?: unknown }
+        | null;
       // dot-463: HTTP lỗi không được báo thành công dù body có ok:true.
-      if (!res.ok || !json.ok) throw new Error(errorText('Lỗi ghi dữ liệu', json.error));
-      setResult(typeof json.data === 'string' ? json.data || 'Thành công' : JSON.stringify(json.data ?? { ok: true }, null, 2));
+      if (!res.ok || !json?.ok) throw new Error(errorText('Lỗi ghi dữ liệu', json?.error));
+      // dot-1619: kết quả chuỗi chỉ-khoảng-trắng hiện 'Thành công' thay
+      // hộp kết quả trắng; đệm trim như errorText.
+      setResult(
+        typeof json.data === 'string'
+          ? firstNonBlank(json.data) || 'Thành công'
+          : JSON.stringify(json.data ?? { ok: true }, null, 2),
+      );
     } catch (e) {
       setError(friendlyErrorMessage(e, 'Không kết nối được máy chủ'));
     } finally {

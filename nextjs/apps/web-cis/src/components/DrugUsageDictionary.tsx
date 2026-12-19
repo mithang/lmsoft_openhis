@@ -5,7 +5,7 @@ import { AppButton, AppTable } from '@his-next/ui-web';
 import { yplxLabel } from '@/lib/drug-usage-dict';
 import type { JoinedFormulation } from '@/lib/drug-usage-dict';
 import type { DrugUsage } from '@his-next/shared-types';
-import { displayText, errorText } from '@/lib/text-normalize';
+import { displayText, errorText, safeCount } from '@/lib/text-normalize';
 
 const ROWS_PER_PAGE = 10;
 
@@ -56,10 +56,17 @@ export function DrugUsageDictionary() {
     if (!isLatest()) return;
     if (uRes.status === 'fulfilled') {
       try {
-        const json = (await uRes.value.json()) as { ok: boolean; error?: string; data?: UsagePage };
+        const json = (await uRes.value.json().catch(() => null)) as
+          | { ok: boolean; error?: string; data?: UsagePage }
+          | null;
         if (!isLatest()) return;
-        if (!json.ok || !json.data) setUsageError(errorText('Không tải được danh mục cách dùng', json.error));
-        else setUsage(json.data);
+        // dot-1619: HTTP lỗi kèm ok:true / rows không phải mảng / total
+        // âm-thập phân từng báo tải được rồi vỡ render hoặc hiện thô.
+        if (!uRes.value.ok || !json?.ok || !json.data || !Array.isArray(json.data.rows)) {
+          setUsageError(errorText('Không tải được danh mục cách dùng', json?.error));
+        } else {
+          setUsage({ ...json.data, total: safeCount(json.data.total, json.data.rows.length) });
+        }
       } catch {
         if (!isLatest()) return;
         setUsageError('Không kết nối được máy chủ, vui lòng thử lại');
@@ -72,10 +79,15 @@ export function DrugUsageDictionary() {
     }
     if (fRes.status === 'fulfilled') {
       try {
-        const json = (await fRes.value.json()) as { ok: boolean; error?: string; data?: FormPage };
+        const json = (await fRes.value.json().catch(() => null)) as
+          | { ok: boolean; error?: string; data?: FormPage }
+          | null;
         if (!isLatest()) return;
-        if (!json.ok || !json.data) setFormError(errorText('Không tải được quan hệ dạng bào chế', json.error));
-        else setForms(json.data);
+        if (!fRes.value.ok || !json?.ok || !json.data || !Array.isArray(json.data.rows)) {
+          setFormError(errorText('Không tải được quan hệ dạng bào chế', json?.error));
+        } else {
+          setForms({ ...json.data, total: safeCount(json.data.total, json.data.rows.length) });
+        }
       } catch {
         if (!isLatest()) return;
         setFormError('Không kết nối được máy chủ, vui lòng thử lại');

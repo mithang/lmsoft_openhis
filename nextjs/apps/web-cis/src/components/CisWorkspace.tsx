@@ -5,7 +5,7 @@ import { AppButton } from '@his-next/ui-web';
 import { CIS_WORKSPACES } from '@/lib/cis-workspaces';
 import { cisWorkspaceColumns } from '@/lib/cis-sensitive';
 import { fieldLabel, formatCellValue, friendlyErrorMessage } from '@his-next/i18n';
-import { cleanSearchFilters, errorText } from '@/lib/text-normalize';
+import { cleanSearchFilters, errorText, safeCount } from '@/lib/text-normalize';
 
 /**
  * dot-148: workspace dữ liệu thật cho trang CIS — form đúng tên tham số gốc,
@@ -13,7 +13,7 @@ import { cleanSearchFilters, errorText } from '@/lib/text-normalize';
  * Lỗi backend hiện nguyên văn (không dữ liệu giả).
  */
 export function CisWorkspace({ slug }: { slug: string }) {
-  const cfg = CIS_WORKSPACES[slug];
+  const cfg = CIS_WORKSPACES[slug.trim()];
   const [values, setValues] = useState<Record<string, string>>(() => Object.fromEntries((cfg?.fields ?? []).filter((f) => f.defaultValue !== undefined).map((f) => [f.name, f.defaultValue as string])));
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -30,12 +30,19 @@ export function CisWorkspace({ slug }: { slug: string }) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ service: cfg.service, method: cfg.method, args: { rows: 20, page: 1, ...args } }),
       });
-      const json = (await res.json()) as { ok: boolean; error?: string; data?: unknown };
-      if (!json.ok) throw new Error(errorText('Lỗi tải dữ liệu', json.error));
+      const json = (await res.json().catch(() => null)) as
+        | { ok: boolean; error?: string; data?: unknown }
+        | null;
+      if (!res.ok || !json?.ok) {
+        throw new Error(errorText('Lỗi tải dữ liệu', json?.error));
+      }
       const d = json.data as { rows?: unknown; records?: number } | unknown[];
       const list = Array.isArray(d) ? d : Array.isArray(d?.rows) ? (d.rows as unknown[]) : d ? [d] : [];
       setRows(list.map((r) => (r && typeof r === 'object' ? (r as Record<string, unknown>) : { value: r })));
-      setTotal(!Array.isArray(d) && typeof d?.records === 'number' ? d.records : list.length);
+      // dot-1619: records âm/thập phân/nhỏ hơn số dòng hiện thô.
+      setTotal(
+        !Array.isArray(d) ? safeCount(d?.records, list.length) : list.length,
+      );
     } catch (e) {
       setError(friendlyErrorMessage(e, 'Không kết nối được máy chủ'));
       setRows(null);

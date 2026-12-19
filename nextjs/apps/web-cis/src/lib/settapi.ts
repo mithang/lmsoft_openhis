@@ -60,30 +60,62 @@ async function postSett<T>(path: string, body: unknown, dataSchema: z.ZodType<T>
     throw new SettApiError(0, 'Không kết nối được hệ thống viện phí (mất kết nối hoặc quá thời gian chờ), vui lòng thử lại');
   }
   if (!res.ok) throw new SettApiError(res.status, `Hệ thống viện phí trả lỗi HTTP ${res.status}`);
-  const json = (await res.json()) as unknown;
-  const env = SettResponseSchema.parse(json);
+  // dot-1619: body không JSON / envelope sai hình dạng từng ném
+  // SyntaxError/ZodError thô lên UI thay lỗi viện phí đọc được.
+  const json = (await res.json().catch(() => null)) as unknown;
+  const envParsed = SettResponseSchema.safeParse(json);
+  if (!envParsed.success) {
+    throw new SettApiError(0, 'Hệ thống viện phí trả dữ liệu không hợp lệ, vui lòng thử lại');
+  }
+  const env = envParsed.data;
   if (env.code !== SettApiCode.OK) {
     // dot-1607: msg trắng lùi sub_msg thật thay vì mã lỗi chung chung.
     throw new SettApiError(env.code, errorText(`Hệ thống viện phí trả mã ${env.code}`, env.msg, env.sub_msg));
   }
-  return dataSchema.parse(env.data);
+  const dataParsed = dataSchema.safeParse(env.data);
+  if (!dataParsed.success) {
+    throw new SettApiError(env.code, 'Hệ thống viện phí trả dữ liệu không hợp lệ, vui lòng thử lại');
+  }
+  return dataParsed.data;
 }
+
+/** Field hiển thị lỏng (dot-1619): vendor trả số/bool ở cột chuỗi
+ * (như zt dot-114, zybz E5 int) từng làm cả danh sách census vỡ parse;
+ * số không hữu hạn -> null như cis-api. */
+const looseStr = z
+  .union([z.string(), z.number(), z.boolean()])
+  .nullable()
+  .optional()
+  .transform((v) =>
+    v === null || v === undefined || (typeof v === 'number' && !Number.isFinite(v))
+      ? null
+      : String(v),
+  );
+const looseNum = z
+  .union([z.number(), z.string()])
+  .nullable()
+  .optional()
+  .transform((v) => {
+    if (v === null || v === undefined) return null;
+    const n = typeof v === 'number' ? v : Number(v.trim());
+    return Number.isFinite(n) ? n : null;
+  });
 
 /** 1 dòng bệnh nhân nội trú — đúng cột SQL gốc trả về (passthrough cho field lạ). */
 export const InHosPatientRowSchema = z
   .object({
-    zyh: z.string().nullable().optional(),
-    xm: z.string().nullable().optional(),
-    xb: z.string().nullable().optional(),
-    zybz: z.string().nullable().optional(),
-    brxzmc: z.string().nullable().optional(),
-    kh: z.string().nullable().optional(),
-    nl: z.string().nullable().optional(),
-    cw: z.string().nullable().optional(),
-    ryrq: z.string().nullable().optional(),
-    cyrq: z.string().nullable().optional(),
-    bqmc: z.string().nullable().optional(),
-    zyts: z.number().nullable().optional(),
+    zyh: looseStr,
+    xm: looseStr,
+    xb: looseStr,
+    zybz: looseStr,
+    brxzmc: looseStr,
+    kh: looseStr,
+    nl: looseStr,
+    cw: looseStr,
+    ryrq: looseStr,
+    cyrq: looseStr,
+    bqmc: looseStr,
+    zyts: looseNum,
   })
   .passthrough();
 

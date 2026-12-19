@@ -7,7 +7,7 @@ import type { OperatorModel } from '@his-next/shared-types';
 import { baseApi } from './baseapi';
 import { authCenterUrl } from './env';
 import { getSession, SESSION_COOKIE } from './session';
-import { decodeJwtExp } from './user-token';
+import { tokenCacheExpiresAtMs } from './user-token';
 import { stripCisSensitive } from './cis-sensitive';
 
 /**
@@ -58,18 +58,28 @@ interface CachedAppToken {
   expiresAtMs: number;
 }
 let cachedAppToken: CachedAppToken | null = null;
+let catalogTokenInflight: Promise<string> | null = null;
 
-/** App-token target HIS.BaseAPI; tự xin lại khi hết hạn (theo `exp`, xin lại trước 60s). */
+/** App-token target HIS.BaseAPI; tự xin lại khi hết hạn (theo `exp`, xin lại trước 60s).
+ * dot-1619: gộp xin song song thành 1 request như user-token dot-185;
+ * hạn cache qua tokenCacheExpiresAtMs (exp đã qua/cực lớn không giữ mãi). */
 export async function getCatalogAppToken(): Promise<string> {
   if (cachedAppToken && cachedAppToken.expiresAtMs - Date.now() > 60_000) return cachedAppToken.token;
-  const res = await authClient().post(
-    '/api/Auth/GetAppToken',
-    { AppId: CATALOG_APP_ID, Data: CATALOG_TOKEN_TARGET },
-    AppTokenSchema,
-  );
-  const exp = decodeJwtExp(res.Token);
-  cachedAppToken = { token: res.Token, expiresAtMs: exp ? exp * 1000 : Date.now() + 60_000 };
-  return res.Token;
+  if (catalogTokenInflight) return catalogTokenInflight;
+  catalogTokenInflight = (async (): Promise<string> => {
+    const res = await authClient().post(
+      '/api/Auth/GetAppToken',
+      { AppId: CATALOG_APP_ID, Data: CATALOG_TOKEN_TARGET },
+      AppTokenSchema,
+    );
+    cachedAppToken = { token: res.Token, expiresAtMs: tokenCacheExpiresAtMs(res.Token) };
+    return res.Token;
+  })();
+  try {
+    return await catalogTokenInflight;
+  } finally {
+    catalogTokenInflight = null;
+  }
 }
 
 /* ---- Kiểu lỏng dùng chung: string/number/bool đều chấp nhận, null OK ---- */

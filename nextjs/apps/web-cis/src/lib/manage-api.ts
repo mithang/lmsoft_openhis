@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { ApiClient } from '@his-next/api-client';
 import { authCenterUrl, manageApiUrl } from './env';
-import { decodeJwtExp } from './user-token';
+import { tokenCacheExpiresAtMs } from './user-token';
 import { stripCisSensitive } from './cis-sensitive';
 import { firstNonBlank, searchText } from './text-normalize';
 
@@ -71,18 +71,27 @@ interface CachedAppToken {
   expiresAtMs: number;
 }
 let cachedAppToken: CachedAppToken | null = null;
+let appTokenInflight: Promise<string> | null = null;
 
-/** App-token target API.Manage; tự xin lại khi hết hạn (theo `exp`, xin lại trước 60s). */
+/** App-token target API.Manage; tự xin lại khi hết hạn (theo `exp`, xin lại trước 60s).
+ * dot-1619: gộp xin song song + hạn cache tokenCacheExpiresAtMs như catalog. */
 export async function getAppToken(): Promise<string> {
   if (cachedAppToken && cachedAppToken.expiresAtMs - Date.now() > 60_000) return cachedAppToken.token;
-  const res = await authClient().post(
-    '/api/Auth/GetAppToken',
-    { AppId: MANAGE_APP_ID, Data: MANAGE_TOKEN_TARGET },
-    AppTokenSchema,
-  );
-  const exp = decodeJwtExp(res.Token);
-  cachedAppToken = { token: res.Token, expiresAtMs: exp ? exp * 1000 : Date.now() + 60_000 };
-  return res.Token;
+  if (appTokenInflight) return appTokenInflight;
+  appTokenInflight = (async (): Promise<string> => {
+    const res = await authClient().post(
+      '/api/Auth/GetAppToken',
+      { AppId: MANAGE_APP_ID, Data: MANAGE_TOKEN_TARGET },
+      AppTokenSchema,
+    );
+    cachedAppToken = { token: res.Token, expiresAtMs: tokenCacheExpiresAtMs(res.Token) };
+    return res.Token;
+  })();
+  try {
+    return await appTokenInflight;
+  } finally {
+    appTokenInflight = null;
+  }
 }
 
 /** Timestamp envelope vendor: "yyyy-MM-dd HH:mm:ss" (đúng format probe đã gọi thành công). */
@@ -372,8 +381,16 @@ export function filterByKeyword<T extends Record<string, unknown>>(
  * OrganizeId PACS không còn lọt payload — không cột hiển thị nào dùng). */
 export function paginateRows<T>(rows: T[], page: number, pageSize: number): { data: T[]; total: number; count: number } {
   const total = rows.length;
-  const start = (page - 1) * pageSize;
-  const data = stripCisSensitive(rows.slice(start, start + pageSize));
+  // dot-1619: page/pageSize thập phân/NaN/Infinity/<=0 ở tầng lib từng
+  // slice từ cuối (page=0 -> start âm) hoặc rỗng lệch; chuẩn hoá số
+  // nguyên, pageSize kẹp 1..100 đúng contract. Trang vượt cuối vẫn
+  // trả rỗng (contract dot-72 giữ nguyên, không kẹp trang cuối).
+  const safePage = Number.isFinite(page) ? Math.max(1, Math.trunc(page)) : 1;
+  const safeSize = Number.isFinite(pageSize)
+    ? Math.min(100, Math.max(1, Math.trunc(pageSize)))
+    : 1;
+  const start = (safePage - 1) * safeSize;
+  const data = stripCisSensitive(rows.slice(start, start + safeSize));
   return { data, total, count: data.length };
 }
 
@@ -383,17 +400,35 @@ interface CachedFullList {
   fetchedAtMs: number;
 }
 const fullListCache = new Map<string, CachedFullList>();
+const fullListInflight = new Map<string, Promise<unknown[]>>();
 
 /**
  * Lấy full list có cache 60s (chỉ dùng cho bảng lớn HisDiagnose/HisOperation).
  * Cache key = tên action + OrganizeId; hết 60s gọi lại 8016.
+ * dot-1619: key đệm trim (cùng bảng/tổ chức không thành 2 cache),
+ * key trắng không dùng cache chung, và gộp loader song song cùng key
+ * (bảng 37.781 dòng từng tải 2 lần khi 2 request cùng lúc cache lạnh).
  */
 export async function getCachedFullList<T>(key: string, loader: () => Promise<T[]>): Promise<T[]> {
-  const cached = fullListCache.get(key);
+  const cacheKey = key.trim();
+  if (!cacheKey) return loader();
+  const cached = fullListCache.get(cacheKey);
   if (cached && Date.now() - cached.fetchedAtMs < FULL_LIST_TTL_MS) return cached.rows as T[];
-  const rows = await loader();
-  fullListCache.set(key, { rows, fetchedAtMs: Date.now() });
-  return rows;
+  const pending = fullListInflight.get(cacheKey);
+  if (pending) return pending as Promise<T[]>;
+  const promise = (async (): Promise<T[]> => {
+    const rows = await loader();
+    fullListCache.set(cacheKey, { rows, fetchedAtMs: Date.now() });
+    return rows;
+  })();
+  fullListInflight.set(cacheKey, promise as Promise<unknown[]>);
+  try {
+    return await promise;
+  } finally {
+    if (fullListInflight.get(cacheKey) === (promise as Promise<unknown[]>)) {
+      fullListInflight.delete(cacheKey);
+    }
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -479,7 +514,8 @@ export function yzztLabel(
   v: number | null | undefined,
   row?: { Yzlb?: string | null; Zxsj?: string | null },
 ): string {
-  if (v === null || v === undefined) return 'Không rõ';
+  // dot-1619: Yzzt NaN/Infinity hiện 'Không rõ' thay 'Không rõ (NaN)'.
+  if (v === null || v === undefined || !Number.isFinite(v)) return 'Không rõ';
   // dot-1607: Zxsj chỉ-khoảng-trắng = chưa thực hiện (trước truthy nên
   // hiện 'Thực hiện'); Yzlb đệm trim trước so nhánh gốc.
   if (row && v === 3) return firstNonBlank(row.Zxsj) ? 'Thực hiện' : 'Duyệt';
@@ -618,7 +654,14 @@ export interface CenterPatientQuery {
 }
 
 export async function getCenterPatients(q: CenterPatientQuery, organizeId: string): Promise<CenterPatient[]> {
-  return callManage('/api/MedicalBl/MedicalCenterPatInfo', q, z.array(CenterPatientSchema), organizeId);
+  // dot-1619: trim mọi field query ở tầng lib như zyh getCenterDiaglist.
+  const clean: CenterPatientQuery = {
+    brbz: q.brbz.trim(),
+    ksrq: q.ksrq.trim(),
+    jsrq: q.jsrq.trim(),
+    srz: q.srz.trim(),
+  };
+  return callManage('/api/MedicalBl/MedicalCenterPatInfo', clean, z.array(CenterPatientSchema), organizeId);
 }
 
 export async function getCenterDiaglist(zyh: string, organizeId: string): Promise<CenterDiag[]> {

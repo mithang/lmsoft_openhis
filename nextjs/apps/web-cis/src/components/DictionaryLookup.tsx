@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppButton, AppTable } from '@his-next/ui-web';
 import { cellValue } from './LisPacsBrowser';
-import { errorText } from '@/lib/text-normalize';
+import { errorText, safeCount } from '@/lib/text-normalize';
 
 export interface DictionaryColumn {
   key: string;
@@ -65,7 +65,7 @@ export function DictionaryLookup({
       try {
         const qs = new URLSearchParams({
           page: String(p),
-          pageSize: String(pageSize),
+          pageSize: String(Number.isFinite(pageSize) ? Math.min(100, Math.max(1, Math.trunc(pageSize))) : 15),
           ...(q ? { keyword: q } : {}),
         });
         const res = await fetch(`${endpoint}?${qs}`);
@@ -81,7 +81,12 @@ export function DictionaryLookup({
           setError(errorText(`Không tải được dữ liệu (HTTP ${res.status})`, json.error));
           setResult(null);
         } else {
-          setResult({ data: json.data, total: json.total ?? 0, count: json.count ?? json.data.length });
+          // dot-1619: total/count âm/thập phân/nhỏ hơn số dòng hiện thô.
+          setResult({
+            data: json.data,
+            total: safeCount(json.total, json.data.length),
+            count: safeCount(json.count, json.data.length),
+          });
         }
       } catch {
         if (!isLatest()) return;
@@ -104,7 +109,16 @@ export function DictionaryLookup({
     setPage(1);
   }
 
-  const totalPages = result ? Math.max(1, Math.ceil(result.total / pageSize)) : 1;
+  const safePageSize = Number.isFinite(pageSize)
+    ? Math.min(100, Math.max(1, Math.trunc(pageSize)))
+    : 15;
+  const totalPages = result ? Math.max(1, Math.ceil(result.total / safePageSize)) : 1;
+  const safePage = Math.min(Math.max(1, page), totalPages);
+  // dot-1619: tổng co lại làm page vượt cuối từng hiện 'Trang 999/5'
+  // + bảng rỗng; kẹp về trang cuối và tải lại trang đó.
+  useEffect(() => {
+    if (result && page > totalPages) setPage(totalPages);
+  }, [result, page, totalPages]);
   const tableColumns = columns.map((c, idx) => ({
     key: c.key,
     header: c.header,
@@ -149,7 +163,7 @@ export function DictionaryLookup({
           {loading
             ? 'Đang tải dữ liệu…'
             : result
-              ? `Tổng ${result.total} dòng${appliedQ ? ` — khớp từ khóa “${appliedQ}”` : ''} — trang ${page} / ${totalPages}`
+              ? `Tổng ${result.total} dòng${appliedQ ? ` — khớp từ khóa “${appliedQ}”` : ''} — trang ${safePage} / ${totalPages}`
               : 'Chưa tải được dữ liệu'}
         </p>
 
@@ -177,20 +191,20 @@ export function DictionaryLookup({
                 <AppButton
                   type="button"
                   variant="secondary"
-                  disabled={page <= 1}
-                  onClick={() => setPage(page - 1)}
+                  disabled={safePage <= 1}
+                  onClick={() => setPage(safePage - 1)}
                   data-testid={`${testIdPrefix}-prev`}
                 >
                   Trang trước
                 </AppButton>
                 <span data-testid={`${testIdPrefix}-pageinfo`}>
-                  Trang {page} / {totalPages}
+                  Trang {safePage} / {totalPages}
                 </span>
                 <AppButton
                   type="button"
                   variant="secondary"
-                  disabled={page >= totalPages}
-                  onClick={() => setPage(page + 1)}
+                  disabled={safePage >= totalPages}
+                  onClick={() => setPage(safePage + 1)}
                   data-testid={`${testIdPrefix}-next`}
                 >
                   Trang sau

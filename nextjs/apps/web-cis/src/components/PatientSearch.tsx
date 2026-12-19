@@ -22,8 +22,15 @@ export function PatientSearch() {
       // dot-1578: filter trắng bỏ, đệm trim trước khi gửi BFF.
       const qs = new URLSearchParams(cleanSearchFilters(filters));
       const res = await fetch(`/api/cis/patients?${qs.toString()}`);
-      const json = (await res.json()) as { ok: boolean; error?: string; detail?: string; endpoint?: string; unlock?: string };
-      setResult(json);
+      const json = (await res.json().catch(() => null)) as
+        | { ok: boolean; error?: string; detail?: string; endpoint?: string; unlock?: string }
+        | null;
+      // dot-1619: HTTP lỗi kèm ok:true không hiện 'Đã tải dữ liệu'.
+      setResult(
+        json
+          ? { ...json, ok: res.ok && json.ok }
+          : { ok: false, error: 'Không kết nối được máy chủ, vui lòng thử lại' },
+      );
     } catch {
       setResult({ ok: false, error: 'Không kết nối được máy chủ, vui lòng thử lại' });
     } finally {

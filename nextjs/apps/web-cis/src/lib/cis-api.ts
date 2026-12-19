@@ -4,7 +4,7 @@ import { ApiClient } from '@his-next/api-client';
 import { cisApiUrl, svcNextjsAccount, svcNextjsPassword } from './env';
 import { DEMO_ORGANIZE_ID } from './manage-api';
 import { stripCisSensitive } from './cis-sensitive';
-import { errorText } from './text-normalize';
+import { errorText, firstNonBlank } from './text-normalize';
 
 /**
  * Client BFF gọi CIS.API 5334 — dot-76 (E4 + E5, chỉ đọc).
@@ -48,7 +48,12 @@ const nullableStr = z
   .union([z.string(), z.number(), z.boolean()])
   .nullable()
   .optional()
-  .transform((v) => (v === null || v === undefined ? v : String(v)));
+  // dot-1619: số không hữu hạn -> null (trước String(NaN)='NaN' hiện thô).
+  .transform((v) =>
+    v === null || v === undefined || (typeof v === 'number' && !Number.isFinite(v))
+      ? null
+      : String(v),
+  );
 
 /**
  * 1 lượt khám ngoại trú — E4 `PatientTreatmentInfoQuery` (data là LIST).
@@ -143,6 +148,7 @@ interface CachedCisToken {
   expiresAtMs: number;
 }
 let cachedCisToken: CachedCisToken | null = null;
+let cisTokenInflight: Promise<string> | null = null;
 
 /**
  * GUID token CIS.API qua tài khoản dịch vụ; tự xin lại khi sắp hết hạn
@@ -155,19 +161,29 @@ export async function getCisToken(): Promise<string> {
     cachedCisToken.expiresAtMs = Date.now() + CIS_TOKEN_TTL_MS;
     return cachedCisToken.token;
   }
-  const passwordMd5 = createHash('md5').update(svcNextjsPassword(), 'utf-8').digest('hex');
-  const res = await cisClient().post(
-    '/api/Auth/GetToken',
-    {
-      Account: svcNextjsAccount(),
-      Password: passwordMd5,
-      TokenType: CIS_TOKEN_TYPE,
-      Timestamp: formatCisTimestamp(),
-    },
-    GetTokenDataSchema,
-  );
-  cachedCisToken = { token: res.token, expiresAtMs: Date.now() + CIS_TOKEN_TTL_MS };
-  return res.token;
+  // dot-1619: gộp GetToken song song (trang chủ/workspace gọi cùng lúc
+  // cache lạnh từng xin nhiều token GUID và ghi đè cache lẫn nhau).
+  if (cisTokenInflight) return cisTokenInflight;
+  cisTokenInflight = (async (): Promise<string> => {
+    const passwordMd5 = createHash('md5').update(svcNextjsPassword(), 'utf-8').digest('hex');
+    const res = await cisClient().post(
+      '/api/Auth/GetToken',
+      {
+        Account: svcNextjsAccount(),
+        Password: passwordMd5,
+        TokenType: CIS_TOKEN_TYPE,
+        Timestamp: formatCisTimestamp(),
+      },
+      GetTokenDataSchema,
+    );
+    cachedCisToken = { token: res.token, expiresAtMs: Date.now() + CIS_TOKEN_TTL_MS };
+    return res.token;
+  })();
+  try {
+    return await cisTokenInflight;
+  } finally {
+    cisTokenInflight = null;
+  }
 }
 
 /** E4 — tra cứu thông tin điều trị ngoại trú theo mzh (trả list, thường 1 dòng). */
@@ -175,7 +191,8 @@ export async function getTreatmentInfo(mzh: string, organizeId: string): Promise
   const token = await getCisToken();
   return cisClient().post(
     '/api/PatientSeekingInfo/PatientTreatmentInfoQuery',
-    cisEnvelope({ mzh, OrganizeId: organizeId }, token),
+    // dot-1619: trim mã ở tầng lib như các endpoint Manage/Sett.
+    cisEnvelope({ mzh: mzh.trim(), OrganizeId: organizeId.trim() }, token),
     // Schema có .transform (input string|number|boolean → output string) nên
     // input/output khác nhau; ApiClient chỉ cần ZodType<Output> để safeParse.
     z.array(TreatmentInfoSchema) as unknown as z.ZodType<TreatmentInfo[]>,
@@ -191,7 +208,7 @@ export async function getInpatientBaseInfo(
   const token = await getCisToken();
   return cisClient().post(
     '/api/PatInfo/InpatientBaseInfo',
-    cisEnvelope({ zyh, xm, OrganizeId: organizeId }, token),
+    cisEnvelope({ zyh: zyh.trim(), xm: xm.trim(), OrganizeId: organizeId.trim() }, token),
     // Như getTreatmentInfo: schema có .transform nên cast về ZodType<Output>.
     InpatientBaseInfoSchema as unknown as z.ZodType<InpatientBaseInfo>,
   );
@@ -281,11 +298,16 @@ export async function invokeCis(
     body: JSON.stringify({
       Token: token, TokenType: CIS_TOKEN_TYPE, Timestamp: formatCisTimestamp(),
       // dot-531: args qua sanitize nested-identity trước khi tới backend.
-      Service: service, Method: method, Args: sanitizeCisInvokeArgs(args),
+      // dot-1619: service/method/identity đệm trim, identity trắng bỏ
+      // như thiếu ở tầng lib (route đã trim nhưng caller trực tiếp thì chưa).
+      Service: service.trim(), Method: method.trim(), Args: sanitizeCisInvokeArgs(args),
       // dot-149: identity người dùng thật từ session BFF (server-to-server).
-      OperatorAccount: operator?.account, OperatorUserId: operator?.userId,
-      OperatorUserName: operator?.userName, OperatorRygh: operator?.rygh,
-      OperatorDepartmentCode: operator?.departmentCode, OperatorOrganizeId: operator?.organizeId,
+      OperatorAccount: firstNonBlank(operator?.account) || undefined,
+      OperatorUserId: firstNonBlank(operator?.userId) || undefined,
+      OperatorUserName: firstNonBlank(operator?.userName) || undefined,
+      OperatorRygh: firstNonBlank(operator?.rygh) || undefined,
+      OperatorDepartmentCode: firstNonBlank(operator?.departmentCode) || undefined,
+      OperatorOrganizeId: firstNonBlank(operator?.organizeId) || undefined,
     }),
     cache: 'no-store',
     signal: AbortSignal.timeout(60000),
@@ -293,10 +315,23 @@ export async function invokeCis(
   } catch {
     throw new Error('Không kết nối được API gốc (mất kết nối hoặc quá thời gian chờ), vui lòng thử lại');
   }
-  const json = (await res.json()) as { code?: number; msg?: string; sub_msg?: string; data?: unknown };
+  // dot-1619: body không phải JSON (HTML lỗi proxy) từng ném SyntaxError
+  // thô; HTTP lỗi kèm code 10000 từng báo thành công như CisWriteForm dot-463.
+  const json = (await res.json().catch(() => null)) as
+    | { code?: number; msg?: string; sub_msg?: string; data?: unknown }
+    | null;
+  if (!json) throw new Error(`Dịch vụ khám chữa bệnh trả dữ liệu không hợp lệ (HTTP ${res.status})`);
   // dot-1607: sub_msg trắng không chặn msg/fallback (trước đây hộp lỗi
   // trắng), đệm trim — như errorText phía client dot-1597.
-  if (json.code !== 10000) throw new Error(errorText(`Dịch vụ khám chữa bệnh trả mã ${json.code}`, json.sub_msg, json.msg));
+  if (!res.ok || json.code !== 10000) {
+    throw new Error(
+      errorText(
+        `Dịch vụ khám chữa bệnh trả mã ${json.code ?? `HTTP ${res.status}`}`,
+        json.sub_msg,
+        json.msg,
+      ),
+    );
+  }
   // dot-1336: strip đệ quy cột nhạy cảm/kỹ thuật (OrganizeId/zjh/AppId/
   // RptHost/RptUrl/...) khỏi response trước khi bất kỳ route nào trả
   // browser — xem cis-sensitive.ts. Người dùng nội bộ duy nhất đọc

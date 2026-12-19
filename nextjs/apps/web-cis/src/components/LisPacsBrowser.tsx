@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { AppButton, AppTable } from '@his-next/ui-web';
-import { displayText, errorText } from '@/lib/text-normalize';
+import { displayText, errorText, safeCount } from '@/lib/text-normalize';
 
 export interface LisPacsColumn {
   key: string;
@@ -249,7 +249,11 @@ export function LisPacsBrowser({ variant, testIdPrefix }: { variant: LisPacsVari
         setError(errorText(`Không tải được dữ liệu (HTTP ${res.status})`, json.error));
         setResult(null);
       } else {
-        setResult({ data: json.data, total: json.total ?? 0, count: json.count ?? json.data.length });
+        setResult({
+          data: json.data,
+          total: safeCount(json.total, json.data.length),
+          count: safeCount(json.count, json.data.length),
+        });
       }
     } catch {
       if (!isLatest()) return;
@@ -281,6 +285,11 @@ export function LisPacsBrowser({ variant, testIdPrefix }: { variant: LisPacsVari
   }
 
   const totalPages = result ? Math.max(1, Math.ceil(result.total / PAGE_SIZE)) : 1;
+  const safePage = Math.min(Math.max(1, page), totalPages);
+  // dot-1619: kẹp page vượt cuối như DictionaryLookup.
+  useEffect(() => {
+    if (result && page > totalPages) setPage(totalPages);
+  }, [result, page, totalPages]);
   const columns = (tab?.columns ?? []).map((c, idx) => ({
     key: c.key,
     header: c.header,
@@ -331,7 +340,7 @@ export function LisPacsBrowser({ variant, testIdPrefix }: { variant: LisPacsVari
           {loading
             ? 'Đang tải dữ liệu…'
             : result
-              ? `Tổng ${result.total} dòng${appliedQ ? ` — khớp từ khóa “${appliedQ}”` : ''} — trang ${page} / ${totalPages}`
+              ? `Tổng ${result.total} dòng${appliedQ ? ` — khớp từ khóa “${appliedQ}”` : ''} — trang ${safePage} / ${totalPages}`
               : 'Chưa tải được dữ liệu'}
         </p>
 
@@ -359,19 +368,19 @@ export function LisPacsBrowser({ variant, testIdPrefix }: { variant: LisPacsVari
                 <AppButton
                   type="button"
                   variant="secondary"
-                  disabled={page <= 1}
-                  onClick={() => setPage(page - 1)}
+                  disabled={safePage <= 1}
+                  onClick={() => setPage(safePage - 1)}
                 >
                   Trang trước
                 </AppButton>
                 <span data-testid={`${testIdPrefix}-pageinfo`}>
-                  Trang {page} / {totalPages}
+                  Trang {safePage} / {totalPages}
                 </span>
                 <AppButton
                   type="button"
                   variant="secondary"
-                  disabled={page >= totalPages}
-                  onClick={() => setPage(page + 1)}
+                  disabled={safePage >= totalPages}
+                  onClick={() => setPage(safePage + 1)}
                 >
                   Trang sau
                 </AppButton>

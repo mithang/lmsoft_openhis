@@ -54,6 +54,19 @@ export function decodeJwtExp(token: string): number | null {
   }
 }
 
+/** Hạn cache token (dot-1619): exp đã qua/âm hoặc exp*1000 tràn
+ * Infinity từng làm cache giữ token hết hạn 60s (exp=0 lùi fallback)
+ * hoặc không bao giờ xin lại (exp cực lớn). exp hợp lệ dùng đúng hạn
+ * nhưng trần cache 1 giờ (TTL token đã verify); không có exp giữ
+ * fallback 60s cũ; exp đã qua -> hạn = now (không tái dùng). */
+export function tokenCacheExpiresAtMs(token: string, nowMs = Date.now()): number {
+  const exp = decodeJwtExp(token);
+  if (exp === null) return nowMs + 60_000;
+  const expMs = exp * 1000;
+  if (!Number.isFinite(expMs) || expMs <= nowMs) return nowMs;
+  return Math.min(expMs, nowMs + 3_600_000);
+}
+
 interface CachedToken {
   token: string;
   expiresAtMs: number;
@@ -94,8 +107,7 @@ export async function getUserToken(operator: OperatorModel): Promise<string> {
     },
     TokenSchema,
   );
-  const exp = decodeJwtExp(res.Token);
-  cache.set(key, { token: res.Token, expiresAtMs: exp ? exp * 1000 : Date.now() + 60_000 });
+  cache.set(key, { token: res.Token, expiresAtMs: tokenCacheExpiresAtMs(res.Token) });
   return res.Token;
   })();
   inflight.set(key, promise);
@@ -121,18 +133,32 @@ export async function getUserToken(operator: OperatorModel): Promise<string> {
  * Token chỉ giữ trong bộ nhớ server-side, cache theo `exp`, không trả ra
  * browser, không ghi log.
  */
-let cachedServiceToken: CachedToken | null = null;
-/** dot-185: trang chủ gọi 5 endpoint song song — gộp xin token dịch vụ thành 1 request. */
-let serviceInflight: Promise<string> | null = null;
+/** Khóa cache token dịch vụ (dot-1619): token xin theo OrganizeId +
+ * tài khoản dịch vụ — cache toàn cục cũ trả token của tổ chức A cho
+ * tổ chức B tới hết hạn. Chế độ app-token không theo tổ chức. */
+export function serviceTokenCacheKey(
+  organizeId: string | null | undefined,
+  account: string | null | undefined,
+): string {
+  const acc = (account ?? '').trim();
+  return acc ? `${acc}@${(organizeId ?? '').trim()}` : 'app-token';
+}
+
+const serviceTokenCache = new Map<string, CachedToken>();
+/** dot-185: trang chủ gọi 5 endpoint song song — gộp xin token dịch vụ thành 1 request (theo khóa tổ chức dot-1619). */
+const serviceTokenInflight = new Map<string, Promise<string>>();
 
 export async function getServiceToken(organizeId?: string | null): Promise<string> {
-  if (cachedServiceToken && cachedServiceToken.expiresAtMs - Date.now() > 60_000) {
-    return cachedServiceToken.token;
-  }
-  if (serviceInflight) return serviceInflight;
-  const promise = (async (): Promise<string> => {
   const org = organizeId?.trim() || '';
   const account = process.env.SVC_NEXTJS_ACCOUNT?.trim();
+  const key = serviceTokenCacheKey(org, account);
+  const cached = serviceTokenCache.get(key);
+  if (cached && cached.expiresAtMs - Date.now() > 60_000) {
+    return cached.token;
+  }
+  const pending = serviceTokenInflight.get(key);
+  if (pending) return pending;
+  const promise = (async (): Promise<string> => {
   const res = account
     ? await authClient().post(
         '/api/Auth/GetUserToken',
@@ -156,14 +182,13 @@ export async function getServiceToken(organizeId?: string | null): Promise<strin
         { AppId: BFF_APP_ID, Data: BASE_API_LICENSE },
         TokenSchema,
       );
-  const exp = decodeJwtExp(res.Token);
-  cachedServiceToken = { token: res.Token, expiresAtMs: exp ? exp * 1000 : Date.now() + 60_000 };
+  serviceTokenCache.set(key, { token: res.Token, expiresAtMs: tokenCacheExpiresAtMs(res.Token) });
   return res.Token;
   })();
-  serviceInflight = promise;
+  serviceTokenInflight.set(key, promise);
   try {
     return await promise;
   } finally {
-    if (serviceInflight === promise) serviceInflight = null;
+    if (serviceTokenInflight.get(key) === promise) serviceTokenInflight.delete(key);
   }
 }

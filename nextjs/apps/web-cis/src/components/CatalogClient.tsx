@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { AppTable, ErrorState, LoadingState } from '@his-next/ui-web';
 import { foldSearchText, formatCellValue, friendlyErrorMessage } from '@his-next/i18n';
-import { errorText } from '@/lib/text-normalize';
+import { collapseSearchWhitespace, errorText, firstNonBlank } from '@/lib/text-normalize';
 
 export type Row = Record<string, unknown>;
 
@@ -133,16 +133,24 @@ export function CatalogClient({
 
   const filtered = useMemo(() => {
     if (!rows) return [];
-    const q = foldSearchText(query.trim());
+    // dot-1619: gộp khoảng trắng liên tiếp hai phía — từ khóa 2 dấu
+    // cách từng trượt dòng 1 dấu cách như các tìm kiếm dot-1607.
+    const q = collapseSearchWhitespace(foldSearchText(query.trim()));
     if (!q) return rows;
     return rows.filter((r) =>
-      foldSearchText(searchKeys.map((k) => catalogCellText(r[k], 'text')).join(' ')).includes(q),
+      collapseSearchWhitespace(
+        foldSearchText(searchKeys.map((k) => catalogCellText(r[k], 'text')).join(' ')),
+      ).includes(q),
     );
   }, [rows, query, searchKeys]);
 
-  const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
-  const safePage = Math.min(page, totalPages);
-  const pageRows = filtered.slice((safePage - 1) * pageSize, safePage * pageSize);
+  // dot-1619: pageSize thập phân/NaN/<=0 từ prop từng làm slice lệch.
+  const safePageSize = Number.isFinite(pageSize)
+    ? Math.min(100, Math.max(1, Math.trunc(pageSize)))
+    : 10;
+  const totalPages = Math.max(1, Math.ceil(filtered.length / safePageSize));
+  const safePage = Math.min(Math.max(1, page), totalPages);
+  const pageRows = filtered.slice((safePage - 1) * safePageSize, safePage * safePageSize);
 
   if (loadError) {
     return (
@@ -218,11 +226,15 @@ export function CatalogClient({
           ]}
           rows={pageRows}
           getRowKey={(row, i) => catalogRowKey(row, rowKeyFields, i)}
-          emptyTitle={query.trim() ? 'Không tìm thấy dòng nào' : emptyTitle}
+          emptyTitle={
+            query.trim()
+              ? 'Không tìm thấy dòng nào'
+              : firstNonBlank(emptyTitle) || 'Chưa có dữ liệu'
+          }
           emptyDescription={
             query.trim()
               ? 'Thử từ khóa khác hoặc xóa bộ lọc tìm kiếm.'
-              : (emptyDescription ?? 'Danh sách hiện đang trống.')
+              : firstNonBlank(emptyDescription) || 'Danh sách hiện đang trống.'
           }
         />
       </div>

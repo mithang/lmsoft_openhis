@@ -68,6 +68,29 @@ export function searchText(v: unknown): string {
   return String(v ?? '').trim().toLowerCase().replace(/\s+/g, ' ');
 }
 
+/** Gộp khoảng trắng liên tiếp (dot-1619): tìm kiếm danh mục qua
+ * foldSearchText (package dùng chung, chỉ bỏ dấu/thường) còn trượt
+ * từ khóa 2 dấu cách như các tìm kiếm dot-1607 đã sửa. */
+export function collapseSearchWhitespace(v: string): string {
+  return v.trim().replace(/\s+/g, ' ');
+}
+
+/** Số đếm/tổng hiển thị (dot-1619): total/records vendor âm, thập
+ * phân, NaN/Infinity hoặc nhỏ hơn số dòng đã trả từng hiện thô
+ * ('Tổng -3', 'Trang 1/2.5', '5 / 2 người dùng'). Chuẩn hoá số
+ * nguyên >= minimum (thường = số dòng thật đã có); chuỗi số đệm
+ * vẫn đọc được, giá trị lạ lùi minimum. */
+export function safeCount(value: unknown, minimum = 0): number {
+  const min = Number.isFinite(minimum) ? Math.max(0, Math.trunc(minimum)) : 0;
+  const n =
+    typeof value === 'number'
+      ? value
+      : typeof value === 'string' && value.trim() !== ''
+        ? Number(value.trim())
+        : NaN;
+  return Number.isFinite(n) && n >= 0 ? Math.max(Math.trunc(n), min) : min;
+}
+
 /** Lỗi + chi tiết panel chặn: trắng = thiếu từng phần, cả hai
  * thiếu -> câu mặc định thay đoạn trắng (dot-1597). */
 export function blockedErrorText(

@@ -188,11 +188,20 @@ export function adoptTargetFromRequest(req: {
 }): string {
   // dot-1607: next chỉ-khoảng-trắng ở kênh trước không chặn kênh dự
   // phòng phía sau (trước đây truthy nên deep-link thật ở header bị bỏ, về '/').
-  const fromNextUrl = req.nextUrl.searchParams.get('next');
-  if (firstNonBlank(fromNextUrl)) return resolveAdoptTarget(fromNextUrl);
+  // dot-1619: next không an toàn (URL ngoài, //evil, backslash, ký tự
+  // điều khiển) ở kênh trước cũng không chặn deep-link hợp lệ ở kênh
+  // dự phòng — mỗi kênh vẫn qua resolveAdoptTarget riêng, không nới guard.
+  const channelTarget = (v: string | null | undefined): string | null => {
+    const raw = firstNonBlank(v);
+    if (!raw) return null;
+    const resolved = resolveAdoptTarget(raw);
+    return resolved === '/' && raw !== '/' ? null : resolved;
+  };
+  const fromNextUrl = channelTarget(req.nextUrl.searchParams.get('next'));
+  if (fromNextUrl) return fromNextUrl;
   try {
-    const fromRawUrl = new URL(req.url).searchParams.get('next');
-    if (firstNonBlank(fromRawUrl)) return resolveAdoptTarget(fromRawUrl);
+    const fromRawUrl = channelTarget(new URL(req.url).searchParams.get('next'));
+    if (fromRawUrl) return fromRawUrl;
   } catch {
     // URL thô không parse được — rơi xuống header.
   }

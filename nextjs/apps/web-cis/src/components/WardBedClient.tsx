@@ -31,9 +31,15 @@ interface BffResponse {
 
 async function fetchWardBed(): Promise<{ areas: PatiArea[]; relations: WardDeptRelation[] }> {
   const res = await fetch('/api/quan-ly-giuong');
-  const json = (await res.json()) as BffResponse;
-  if (!res.ok || !json.ok || !json.data) {
-    throw new Error(errorText('Không tải được khu bệnh / quan hệ khoa–khu', json.error));
+  const json = (await res.json().catch(() => null)) as BffResponse | null;
+  if (
+    !res.ok ||
+    !json?.ok ||
+    !json.data ||
+    !Array.isArray(json.data.areas) ||
+    !Array.isArray(json.data.relations)
+  ) {
+    throw new Error(errorText('Không tải được khu bệnh / quan hệ khoa–khu', json?.error));
   }
   return json.data;
 }

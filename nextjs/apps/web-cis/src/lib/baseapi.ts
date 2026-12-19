@@ -20,7 +20,7 @@ import { baseApiAppId, baseApiUrl } from './env';
 import { getServiceToken, getUserToken } from './user-token';
 import { normalizeMenuNode, type MenuNode } from './menu';
 import { sessionOrgCode } from './session-org';
-import { firstNonBlank } from './text-normalize';
+import { firstNonBlank, safeCount } from './text-normalize';
 import type { OperatorModel } from '@his-next/shared-types';
 
 /**
@@ -73,7 +73,9 @@ export async function getMediUsageList(code?: string, yplx?: number) {
   // dot-1607: code đệm trim/trắng bỏ, yplx không hữu hạn bỏ như thiếu.
   const req = DrugUsageRequestSchema.parse({
     code: firstNonBlank(code) || undefined,
-    yplx: typeof yplx === 'number' && Number.isFinite(yplx) ? yplx : undefined,
+    // dot-1619: yplx thập phân/âm/0 không phải mã loại thuốc, bỏ như thiếu.
+    yplx:
+      typeof yplx === 'number' && Number.isInteger(yplx) && yplx > 0 ? yplx : undefined,
   });
   return baseApi().post('/api/system/GetMediUsageList', envelope(req), z.array(DrugUsageSchema));
 }
@@ -89,7 +91,10 @@ export async function getDrugFormulationUsageList() {
  * từ lỗi 401. BFF KHÔNG tự mint JWT (cần AppSecret), KHÔNG đoán credential. */
 
 export async function buildLoginStatusOpr(userId: string) {
-  return baseApi().post('/api/login/BuildLoginStatusOpr', envelope(userId.trim()), OperatorModelSchema);
+  // dot-1619: userId trắng không gọi upstream với mã rỗng.
+  const clean = userId.trim();
+  if (!clean) throw new Error('Phiên đăng nhập thiếu mã người dùng');
+  return baseApi().post('/api/login/BuildLoginStatusOpr', envelope(clean), OperatorModelSchema);
 }
 
 export async function getUserInfoByToken(accessToken: string): Promise<boolean> {
@@ -161,7 +166,18 @@ export async function getSysUserPage(page: number, rows: number, keyword?: strin
     search: kw,
     queryParams: { keyword: kw },
   });
-  return baseApi().post('/api/sysuser/GetSysUserPage', svcEnvelope(req, operator), z.object({ total: z.number(), rows: z.array(SysUserVOSchema).nullable().optional() }), await svcAuth(operator));
+  const page = await baseApi().post('/api/sysuser/GetSysUserPage', svcEnvelope(req, operator), z.object({ total: z.number(), rows: z.array(SysUserVOSchema).nullable().optional() }), await svcAuth(operator));
+  // dot-1619: total vendor âm/thập phân/nhỏ hơn số dòng hiện thô ở trang chủ.
+  return { ...page, total: safeCount(page.total, page.rows?.length ?? 0) };
+}
+
+/** Danh sách mã vai trò chuẩn hoá (dot-1619): đệm trim, trắng bỏ,
+ * trùng bỏ — role ['   '] từng chặn enrich BuildLoginStatusOpr và
+ * gửi vai trò trắng lên GetMenuList nên menu rỗng. */
+export function normalizeRoleIdList(
+  roles: readonly (string | null | undefined)[] | null | undefined,
+): string[] {
+  return [...new Set((roles ?? []).map((r) => (r ?? '').trim()).filter((r) => r !== ''))];
 }
 
 export async function getMenuList(operator: SvcOperatorContext) {
@@ -173,13 +189,13 @@ export async function getMenuList(operator: SvcOperatorContext) {
   // không chặn fallback; mã đệm trim trước khi gửi upstream.
   const operatorUserId = firstNonBlank(operator.userId);
   const full: SvcOperatorContext =
-    operator.roleIdList && operator.roleIdList.length > 0
+    normalizeRoleIdList(operator.roleIdList).length > 0
       ? operator
       : operatorUserId
         ? await baseApi().post('/api/login/BuildLoginStatusOpr', svcEnvelope(operatorUserId, operator), OperatorModelSchema, auth)
         : operator;
   const req = MenuAuthRequestSchema.parse({
-    RoleIdList: full.roleIdList ?? [],
+    RoleIdList: normalizeRoleIdList(full.roleIdList),
     IsRoot: full.isRoot ?? false,
     IsAdministrator: full.isAdministrator ?? false,
     UserId: firstNonBlank(full.userId, operator.userId) || undefined,

@@ -4,7 +4,7 @@ import { friendlyErrorMessage } from '@his-next/i18n';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { AppTable, ErrorState, LoadingState } from '@his-next/ui-web';
-import { errorText } from '@/lib/text-normalize';
+import { errorText, safeCount } from '@/lib/text-normalize';
 
 /**
  * Dòng user thật qua BFF GET /api/nguoi-dung (BaseAPI POST api/sysuser/GetSysUserPage,
@@ -154,7 +154,7 @@ export function UsersClient() {
         );
       }
       setRows(body.data);
-      setTotal(typeof body.total === 'number' ? body.total : body.data.length);
+      setTotal(safeCount(body.total, body.data.length));
     } catch (e: unknown) {
       setLoadError(friendlyErrorMessage(e, 'Không tải được dữ liệu'));
     }
@@ -180,6 +180,12 @@ export function UsersClient() {
   }, []);
 
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
+  const safePage = Math.min(Math.max(1, page), totalPages);
+  // dot-1619: tổng co lại (lọc/xóa) làm page vượt cuối hiện
+  // 'Trang 999/5' + bảng rỗng; kẹp về trang cuối và tải lại.
+  useEffect(() => {
+    if (rows !== null && page > totalPages) setPage(totalPages);
+  }, [rows, page, totalPages]);
 
   const deptLabel = useMemo(() => {
     if (!dept) return '';
@@ -371,12 +377,12 @@ export function UsersClient() {
       </div>
 
       <p className="mt-2 flex flex-wrap items-center gap-2 text-sm text-slate-600" data-testid="nguoi-dung-pagination">
-        Trang {page} / {totalPages} — tổng {total} người dùng.
+        Trang {safePage} / {totalPages} — tổng {total} người dùng.
         <button
           type="button"
           data-testid="nguoi-dung-prev"
-          disabled={page <= 1}
-          onClick={() => setPage(page - 1)}
+          disabled={safePage <= 1}
+          onClick={() => setPage(safePage - 1)}
           className="inline-flex min-h-[44px] items-center justify-center rounded-md border border-slate-300 px-3 text-sm font-medium text-slate-800 hover:bg-slate-100 disabled:opacity-40"
         >
           Trang trước
@@ -384,8 +390,8 @@ export function UsersClient() {
         <button
           type="button"
           data-testid="nguoi-dung-next"
-          disabled={page >= totalPages}
-          onClick={() => setPage(page + 1)}
+          disabled={safePage >= totalPages}
+          onClick={() => setPage(safePage + 1)}
           className="inline-flex min-h-[44px] items-center justify-center rounded-md border border-slate-300 px-3 text-sm font-medium text-slate-800 hover:bg-slate-100 disabled:opacity-40"
         >
           Trang sau

@@ -376,6 +376,42 @@ export function findCisWriteAction(slug: string, action: string): CisWriteAction
   return CIS_WRITE_ACTIONS[slug.trim()]?.find((a) => a.action === action.trim()) ?? null;
 }
 
+/** Giá trị option hợp lệ của field (bỏ option trống '— Chọn —'). */
+function fieldOptionValues(f: CisWriteField): string[] {
+  return (f.options ?? []).map((o) => o.value.trim()).filter((v) => v !== '');
+}
+
+/** Ngày/giờ form hợp lệ thật (dot-1619): '2026-02-30', '2026-13-01',
+ * '25:00' từng qua coerce/validate rồi backend Bind lỗi khó hiểu.
+ * date: yyyy-MM-dd; datetime: yyyy-MM-ddTHH:mm(:ss) hoặc cách bằng
+ * khoảng trắng như dữ liệu gốc. Kiểm tra ngày tồn tại thật. */
+export function isValidWriteDateTime(
+  value: string,
+  type: 'date' | 'datetime',
+): boolean {
+  const raw = value.trim();
+  const m =
+    type === 'date'
+      ? /^(\d{4})-(\d{2})-(\d{2})$/.exec(raw)
+      : /^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})(?::(\d{2}))?$/.exec(raw);
+  if (!m) return false;
+  const [, y, mo, d, hh, mm, ss] = m;
+  const date = new Date(Date.UTC(Number(y), Number(mo) - 1, Number(d)));
+  if (
+    date.getUTCFullYear() !== Number(y) ||
+    date.getUTCMonth() !== Number(mo) - 1 ||
+    date.getUTCDate() !== Number(d)
+  ) {
+    return false;
+  }
+  if (type === 'datetime') {
+    if (Number(hh) > 23 || Number(mm) > 59 || (ss !== undefined && Number(ss) > 59)) {
+      return false;
+    }
+  }
+  return true;
+}
+
 /** Ép kiểu field form theo khai báo gốc trước khi gửi BFF. */
 export function coerceWriteArgs(
   cfg: CisWriteAction,
@@ -387,6 +423,18 @@ export function coerceWriteArgs(
     if (raw === '') {
       if (f.required) return { error: `Thiếu trường bắt buộc: ${f.label}` };
       continue;
+    }
+    // dot-1619: giá trị ngoài danh sách option (state form bị sửa /
+    // gọi thẳng) và ngày không tồn tại bị chặn ngay ở coerce.
+    const optionValues = fieldOptionValues(f);
+    if (optionValues.length > 0 && !optionValues.includes(raw)) {
+      return { error: `Giá trị không hợp lệ ở trường: ${f.label}` };
+    }
+    if (
+      (f.type === 'date' || f.type === 'datetime') &&
+      !isValidWriteDateTime(raw, f.type)
+    ) {
+      return { error: `Ngày/giờ không hợp lệ ở trường: ${f.label}` };
     }
     if (f.type === 'json') {
       try { args[f.name] = JSON.parse(raw); } catch { return { error: `JSON không hợp lệ ở trường: ${f.label}` }; }
@@ -426,7 +474,42 @@ export function validateCisWriteArgs(
       if (f.required) return { error: `Thiếu trường bắt buộc: ${f.label}` };
       continue;
     }
-    if (f.type !== 'json') continue;
+    // dot-1619: gọi thẳng BFF từng lọt field number chữ/âm/NaN/Infinity,
+    // option ngoài danh sách, ngày không tồn tại và field text dạng
+    // object/mảng/bool (client coerce chỉ chặn form). Chỉ chặn điều
+    // chắc chắn từ khai báo field; chuỗi số đệm vẫn nhận như form gửi.
+    const optionValues = fieldOptionValues(f);
+    if (optionValues.length > 0) {
+      const rawOption =
+        typeof v === 'string' || typeof v === 'number' ? String(v).trim() : '';
+      if (!optionValues.includes(rawOption)) {
+        return { error: `Giá trị không hợp lệ ở trường: ${f.label}` };
+      }
+    }
+    if (f.type === 'number') {
+      const n =
+        typeof v === 'number'
+          ? v
+          : typeof v === 'string'
+            ? Number(v.trim())
+            : NaN;
+      if (!Number.isFinite(n) || n < 0) {
+        return { error: `Số không hợp lệ ở trường: ${f.label}` };
+      }
+      continue;
+    }
+    if (f.type === 'date' || f.type === 'datetime') {
+      if (typeof v !== 'string' || !isValidWriteDateTime(v, f.type)) {
+        return { error: `Ngày/giờ không hợp lệ ở trường: ${f.label}` };
+      }
+      continue;
+    }
+    if (f.type !== 'json') {
+      if (typeof v === 'object' || typeof v === 'boolean') {
+        return { error: `Giá trị không hợp lệ ở trường: ${f.label}` };
+      }
+      continue;
+    }
     const placeholder = (f.placeholder ?? '').trim();
     if (placeholder.startsWith('[') && !Array.isArray(v)) {
       return { error: `Trường ${f.label} phải là danh sách JSON` };

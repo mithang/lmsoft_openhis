@@ -8,6 +8,7 @@ import { baseApi } from './baseapi';
 import { getSession, SESSION_COOKIE } from './session';
 import { BFF_APP_ID, getUserToken } from './user-token';
 import { stripCisSensitive } from './cis-sensitive';
+import { safeCount } from './text-normalize';
 
 /**
  * Bảng người dùng chỉ-đọc — dot-114 (#126, CIS; copy mẫu dot-56/dot-111).
@@ -256,9 +257,11 @@ export async function fetchSysUserPage(
     SysUserPageDataSchema,
     { headers },
   );
+  const rows = (page.rows ?? []).map(toPublicUser);
   return {
-    rows: (page.rows ?? []).map(toPublicUser),
-    total: page.total,
+    rows,
+    // dot-1619: total vendor âm/thập phân/nhỏ hơn số dòng trang hiện thô.
+    total: safeCount(page.total, rows.length),
     departmentFiltered: false,
   };
 }

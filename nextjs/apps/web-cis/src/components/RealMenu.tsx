@@ -3,7 +3,7 @@ import { friendlyErrorMessage } from '@his-next/i18n';
 
 import { useEffect, useState } from 'react';
 import { groupMenuByWorkspace, normalizeMenuNode, orgStatusLabel, type MenuNode } from '@/lib/menu';
-import { displayText, errorText } from '@/lib/text-normalize';
+import { displayText, errorText, safeCount } from '@/lib/text-normalize';
 
 /**
  * Mục menu thật trên sidebar (dot-54, #59 — phần admin).
@@ -33,10 +33,17 @@ export function RealMenu() {
       try {
         const res = await fetch('/api/menu', { credentials: 'same-origin' });
         const json = (await res.json().catch(() => null)) as { ok?: boolean; data?: MenuPayload; detail?: string; error?: string } | null;
-        if (!res.ok || !json?.ok || !json.data) {
+        if (!res.ok || !json?.ok || !json.data || !Array.isArray(json.data.nodes)) {
           throw new Error(errorText(`HTTP ${res.status}`, json?.detail, json?.error));
         }
-        if (!cancelled) setPayload(json.data);
+        if (!cancelled) {
+          // dot-1619: total âm/thập phân/nhỏ hơn số node hiện thô;
+          // nodes không phải mảng từng vỡ cả sidebar menu.
+          setPayload({
+            ...json.data,
+            total: safeCount(json.data.total, json.data.nodes.length),
+          });
+        }
       } catch (e) {
         if (!cancelled) setError(friendlyErrorMessage(e, 'Lỗi tải menu'));
       }
