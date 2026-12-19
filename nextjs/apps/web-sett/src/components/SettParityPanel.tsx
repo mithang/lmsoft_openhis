@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { formatCellValue, friendlyErrorMessage } from '@his-next/i18n';
+import { settCatalogColumns, type SettCatalogKind } from '@/lib/sett-catalog-columns';
 
 /**
  * dot-154: panel dùng chung cho các trang Sett parity — gọi BFF
@@ -31,6 +32,9 @@ export interface ParitySection {
   columns: ParityColumn[];
   submitLabel?: string;
   autoLoad?: boolean;
+  /** dot-1398: section catalog nhập tay — cột theo loại danh mục đã gửi
+   * (sett-catalog-columns.ts) thay cột tĩnh chỉ khớp mặc định. */
+  catalogColumns?: SettCatalogKind;
   confirm?: string;
   rowAction?: { label: string; action: string; paramKey: string; rowKey: string; confirm: string; hideWhen?: { key: string; values: string[] } };
 }
@@ -89,6 +93,9 @@ function Section({ section }: { section: ParitySection }) {
   const [msg, setMsg] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  // dot-1398: snapshot params đã gửi thành công — cột catalog theo loại
+  // đã tra, không nhảy cột khi người dùng đang gõ lại field.
+  const [submitted, setSubmitted] = useState<Record<string, unknown> | null>(null);
 
   const run = useCallback(
     async (params: Record<string, unknown>): Promise<boolean> => {
@@ -97,6 +104,7 @@ function Section({ section }: { section: ParitySection }) {
       try {
         const json = await callParity(section.action, params);
         const parsed = toRows(json.data);
+        setSubmitted(params);
         setRows(parsed.rows);
         setRecords(parsed.records);
         setMsg(json.msg?.trim() || null);
@@ -159,6 +167,10 @@ function Section({ section }: { section: ParitySection }) {
       setLoading(false);
     }
   }
+
+  const columns = section.catalogColumns
+    ? settCatalogColumns(section.catalogColumns, String(submitted?.catalog ?? ''), rows ?? [])
+    : section.columns;
 
   return (
     <section className="mt-6 rounded-md border border-slate-200 bg-white p-4">
@@ -224,7 +236,7 @@ function Section({ section }: { section: ParitySection }) {
               <table className="min-w-full border-collapse text-sm">
                 <thead>
                   <tr>
-                    {section.columns.map((c) => (
+                    {columns.map((c) => (
                       <th key={c.key} className="border-b border-slate-200 px-2 py-2 text-left font-semibold text-slate-800">
                         {c.label}
                       </th>
@@ -235,7 +247,7 @@ function Section({ section }: { section: ParitySection }) {
                 <tbody>
                   {rows.map((row, i) => (
                     <tr key={i} className="odd:bg-slate-50">
-                      {section.columns.map((c) => (
+                      {columns.map((c) => (
                         <td key={c.key} className="whitespace-nowrap px-2 py-2 text-slate-800">
                           {cell(row[c.key], c.key)}
                         </td>

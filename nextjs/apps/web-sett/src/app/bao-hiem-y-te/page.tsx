@@ -23,7 +23,7 @@ export default async function Page() {
           columns: [{ key: 'brxz', label: 'Mã loại bệnh nhân' }, { key: 'brxzmc', label: 'Tên loại' }, { key: 'insutype', label: 'Loại BHYT' }] },
         { title: 'Danh mục BHYT đã lưu', action: 'HospiterRes_CatalogueData',
           fields: [{ name: 'catalog', label: 'Danh mục', defaultValue: 'dic_sfdl' }],
-          columns: [{ key: 'dlmc', label: 'Loại phí' }, { key: 'ybmc', label: 'Tên BHYT' }] },
+          columns: [{ key: 'dlmc', label: 'Loại phí' }, { key: 'ybmc', label: 'Tên BHYT' }], catalogColumns: 'yb' },
       ]} />
     </Shell>
   );
