@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { checkPwd } from '@/lib/baseapi';
 import { hasInvalidQueryParams } from '@/lib/query-param';
+import { hasJsonContentType } from '@/lib/content-type';
 import { createSession, sessionCookieHeader } from '@/lib/session';
 
 /**
@@ -26,6 +27,12 @@ export async function POST(req: NextRequest) {
   // request sai dạng không tính là lần đăng nhập.
   if (hasInvalidQueryParams(req.nextUrl.searchParams, [])) {
     return NextResponse.json({ ok: false, error: 'Tham số truy vấn không hợp lệ' }, { status: 400 });
+  }
+  // dot-1715: body JSON nhưng Content-Type không kiểm — text/plain
+  // (simple request, không preflight) vẫn parse+ghi thật; client thật
+  // gửi application/json. 415 trước parse/ghi, 401/query guard vẫn trước.
+  if (!hasJsonContentType(req)) {
+    return NextResponse.json({ ok: false, error: 'Định dạng nội dung yêu cầu không được hỗ trợ' }, { status: 415 });
   }
   const parsed = BodySchema.safeParse(await req.json().catch(() => null));
   if (!parsed.success) {

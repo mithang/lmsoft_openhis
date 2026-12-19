@@ -5,6 +5,7 @@ import { getSession, SESSION_COOKIE } from '@/lib/session';
 import { DEMO_ORGANIZE_ID } from '@/lib/manage-api';
 import { isCanonicalPositiveId } from '@/lib/int-param';
 import { hasInvalidQueryParams } from '@/lib/query-param';
+import { hasJsonContentType } from '@/lib/content-type';
 import { deleteQcItem, getItemMxData, getZkxmList, submitQcItem } from '@/lib/mrqc-api';
 
 /**
@@ -97,6 +98,12 @@ export async function POST(req: NextRequest) {
   // route có param). Client thật không gửi query; 401 giữ trước 400.
   if (hasInvalidQueryParams(req.nextUrl.searchParams, [])) {
     return NextResponse.json({ ok: false, error: 'Tham số truy vấn không hợp lệ' }, { status: 400 });
+  }
+  // dot-1715: body JSON nhưng Content-Type không kiểm — text/plain
+  // (simple request, không preflight) vẫn parse+ghi thật; client thật
+  // gửi application/json. 415 trước parse/ghi, 401/query guard vẫn trước.
+  if (!hasJsonContentType(req)) {
+    return NextResponse.json({ ok: false, error: 'Định dạng nội dung yêu cầu không được hỗ trợ' }, { status: 415 });
   }
   const parsed = z.object({ item: ItemSchema }).strict().safeParse(await req.json().catch(() => null));
   if (!parsed.success) {
