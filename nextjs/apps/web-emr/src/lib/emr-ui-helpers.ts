@@ -87,9 +87,11 @@ export function hljlSubmitPayload(data: EmrUiRow, blId: string, zyh: string) {
  * bị pickColumns bỏ lặng lẽ rồi lấp cột audit/mã nội bộ — khóa bằng unit
  * test dot1332 với row mẫu đúng shape VO. PAT_COLS hợp nhất 4 scope
  * my/ward/discharged/list (phần PAT_COLS của dot-1312 BLOCKED gộp vào đây):
- * sex/age/cqrq/RecordStu là tên thật (xb/nl/cyrq/bazt không tồn tại), age chỉ
- * my/ward/discharged còn birth chỉ list, bqmc không scope nào trả (DTO thiếu
- * property) và blh trống ở my (SQL không select) nên bỏ khỏi mảng chung.
+ * sex/age/cqrq/RecordStu là tên thật (xb/nl/cyrq/bazt không tồn tại), birth
+ * chỉ list, blh trống ở my (SQL không select) nên bỏ khỏi mảng chung.
+ * dot-1439: list (GetPatList/PatListVO) nay cũng trả age + bqmc (VO bổ sung
+ * property, SQL age từ birth) nhưng 3 scope DTO còn lại không có bqmc nên
+ * PAT_COLS chung vẫn không chứa bqmc — home đọc bqmc trực tiếp.
  */
 export const PAT_COLS = ['zyh', 'xm', 'sex', 'age', 'birth', 'cwmc', 'ryrq', 'cqrq', 'zdmc', 'ysmc', 'RecordStu'];
 /** PatMedRecordTreeVO: Name/Docname/Blrq/Blzt/bllx/BlId (không có blmc). */

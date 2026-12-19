@@ -113,7 +113,8 @@ export function sexLabel(sex: string | null | undefined): string {
  *   (PatMedRecordList.cshtml + Outpatient/Index.cshtml); đây là trạng thái
  *   văn bản meddocsrelation, KHÔNG phải tham số lọc blzt (=RecordStu).
  * - RecordStu 0..3: EnumRecordStu (EMR EnumDB.cs) wtj/ytj/th/yqs — trường
- *   thật của PatListVO/PAT_COLS. bazt không có trường/enum gốc nên giữ mã thô.
+ *   thật của PatListVO/PAT_COLS; dot-1439 home đọc thẳng RecordStu
+ *   (bazt không có trường/enum gốc, đã bỏ khỏi home).
  */
 const EMR_STATUS_LABELS: Record<string, Record<string, string>> = {
   ghzt: { '1': 'Đã thu phí' },

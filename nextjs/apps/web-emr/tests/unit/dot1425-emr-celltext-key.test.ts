@@ -55,10 +55,11 @@ describe('dot-1425 — EMR cellText key + nhãn trạng thái', () => {
     expect(offenders).toEqual([]);
   });
 
-  it('home 8 cột truyền đúng key cột', () => {
+  it('home 8 cột truyền đúng key cột (dot-1439: sex/age/RecordStu thật)', () => {
     const page = readFileSync(join(root, 'src/app/page.tsx'), 'utf8');
-    for (const key of ['zyh', 'xm', 'xb', 'nl', 'bqmc', 'cwmc', 'ryrq', 'bazt']) {
+    for (const key of ['zyh', 'xm', 'age', 'bqmc', 'cwmc', 'ryrq', 'RecordStu']) {
       expect(page).toContain(`, '${key}')`);
     }
+    expect(page).toContain('sexLabel(r.sex');
   });
 });
