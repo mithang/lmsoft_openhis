@@ -25,6 +25,62 @@ export const ORDER_TYPE_LABELS: Record<string, string> = {
   '2': 'Phiếu hủy',
 };
 
+/**
+ * dot-1663: option lọc đúng gốc PurchasingPlanQuery/
+ * PurchaseOrderQuery — DropDownList "Tất cả" + enum, assembleParam
+ * đổi '' thành sentinel (-1 auditState/orderType, -2 orderProcess
+ * ẩn display:none) để SQL không lọc. Next trước đây don-hang
+ * thiếu hẳn orderType/orderProcess nên backend OrderInfo mặc
+ * định ?? 0/0 = chỉ Phiếu lưu tạm + Chờ xử lý, đơn chính thức/
+ * đã xử lý không bao giờ hiện; ke-hoach auditState trống bị
+ * HerpViews bỏ khỏi query (backend ?? -1 nên đúng Tất cả nhưng
+ * không tường minh). Nay gửi sentinel tường minh như gốc.
+ */
+export const PLAN_AUDIT_STATE_OPTIONS = [
+  { value: '-1', label: 'Tất cả' },
+  { value: '0', label: 'Chờ xử lý' },
+  { value: '1', label: 'Đã duyệt' },
+  { value: '2', label: 'Không duyệt' },
+  { value: '3', label: 'Đã hủy' },
+  { value: '4', label: 'Lưu tạm' },
+];
+export const ORDER_TYPE_OPTIONS = [
+  { value: '-1', label: 'Tất cả' },
+  { value: '0', label: 'Phiếu lưu tạm' },
+  { value: '1', label: 'Phiếu chính thức' },
+  { value: '2', label: 'Phiếu hủy' },
+];
+
+/**
+ * dot-1663: ngày mặc định ô tìm đúng gốc — PurchasingPlanQuery/
+ * PurchaseOrderQuery kssj đầu tháng 00:00, jssj hôm nay+2 giờ
+ * (ô date hôm nay + BFF jssj cuối ngày cho PlanInfo/OrderInfo);
+ * Purchase/Index + Purchase/ReIndex kssj hôm nay-6 tháng
+ * (AddMonths(-6) kẹp cuối tháng), jssj hôm nay (SQL tự
+ * +' 23:59:59'). Trước đây 4 trang ngày trống nên backend
+ * StartDate/EndDate 1900..2999 hiện mọi thời gian.
+ */
+export function herpPurchaseSearchDates(now: Date = new Date()): {
+  firstOfMonth: string;
+  today: string;
+  sixMonthsAgo: string;
+} {
+  const pad = (n: number) => String(n).padStart(2, '0');
+  const fmt = (y: number, m: number, d: number) =>
+    `${y}-${pad(m + 1)}-${pad(d)}`;
+  const y = now.getFullYear();
+  const m = now.getMonth();
+  const targetMonth = m - 6;
+  const ty = y + Math.floor(targetMonth / 12);
+  const tm = ((targetMonth % 12) + 12) % 12;
+  const lastDay = new Date(ty, tm + 1, 0).getDate();
+  return {
+    firstOfMonth: fmt(y, m, 1),
+    today: fmt(y, m, now.getDate()),
+    sixMonthsAgo: fmt(ty, tm, Math.min(now.getDate(), lastDay)),
+  };
+}
+
 /** Formatter Purchase/Index.cshtml: ddlx/ddzt/cgfs/sfhbsfw. */
 export const PURCHASE_DDLX_LABELS: Record<string, string> = {
   '1': 'Đơn mua sắm tự thực hiện của bệnh viện',

@@ -14,6 +14,12 @@ export default async function Page() {
   // ddlDJLX chỉ Wbrk=1 mặc định 1, ô deliveryNo/fph/pdh. Trước
   // đây trang không có ô tìm kiếm và không gửi shzt nên SQL
   // auditState<>'4' hiện chứng từ KHÔNG tạm lưu.
+  // dot-1663 fix-forward verify dot-1658: gốc MyTemporary gọi
+  // SelectReceiptMainInfo?from=approval (không phải
+  // 'temporary') nên alldjlx theo cấp kho + điều kiện kho
+  // kiểu approval; from='temporary' cũ rơi nhánh mặc định
+  // alldjlx 1..5,7 + (ckkf OR rkkf), chọn djlx Tất cả hiện
+  // thêm tạm lưu djlx 7/phía kho xuất mà gốc không hiện.
   const now = new Date();
   const pad = (n: number) => String(n).padStart(2, '0');
   const today = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
@@ -21,7 +27,7 @@ export default async function Page() {
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <HerpGridView config={{
         title: 'Chứng từ tạm lưu', description: 'Chứng từ của tôi đang tạm lưu, xóa tạm lưu — đúng bản gốc.',
-        action: 'ReceiptMain', fixedParams: { from: 'temporary', shzt: '4' }, idField: 'crkId',
+        action: 'ReceiptMain', fixedParams: { from: 'approval', shzt: '4' }, idField: 'crkId',
         searchFields: [
           { name: 'deliveryNo', label: 'Số phiếu giao hàng', placeholder: 'Số phiếu giao hàng' },
           { name: 'kssj', label: 'Từ ngày', type: 'date', defaultValue: today }, { name: 'jssj', label: 'Đến ngày', type: 'date', defaultValue: today },

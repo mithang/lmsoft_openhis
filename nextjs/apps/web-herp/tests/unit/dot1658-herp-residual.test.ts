@@ -108,7 +108,7 @@ describe('dot-1658 Herp residual tìm kiếm chứng từ', () => {
     }
     expect(chungTu).toContain('options: RECEIPT_DJLX_OPTIONS');
     expect(duyet).toContain('options: RECEIPT_APPROVAL_DJLX_OPTIONS');
-    expect(tamLuu).toContain("fixedParams: { from: 'temporary', shzt: '4' }");
+    expect(tamLuu).toContain("fixedParams: { from: 'approval', shzt: '4' }"); // dot-1663 fix-forward verify dot-1658: goc MyTemporary from=approval
     expect(tamLuu).toContain("name: 'djlx', label: 'Loại phiếu', type: 'select', defaultValue: '1'");
     expect(tamLuu).toContain("{ value: '1', label: 'Nhập kho ngoài' }");
   });

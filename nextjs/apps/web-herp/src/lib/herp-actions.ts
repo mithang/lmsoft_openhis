@@ -329,12 +329,36 @@ function wrapBillPayGridPayload(
   return payload;
 }
 
+/**
+ * dot-1663: PlanInfo/AuditPlanInfo/AdoptPlanInfo/
+ * AdoptWaitingPlanInfo/OrderInfo/TempOrderInfo nhận kssj/jssj
+ * PHẲNG (PlanInfoRequest/OrderInfoRequest), SQL CreateTime/
+ * LastModifyTime BETWEEN @kssj AND @jssj — gốc jssj là datetime
+ * hôm nay+2 giờ nên ô date yyyy-mm-dd gửi nguyên = 00:00 cắt
+ * mất phiếu trong ngày kết thúc; ngày thuần -> cuối ngày như
+ * ReceiptMain dot-1658, datetime giữ nguyên, kiểu khác không
+ * đụng (fail-closed). ReturnedGrid/PurchaseGrid KHÔNG ở đây:
+ * SQL tự @jssj+' 23:59:59', thêm cuối ngày sẽ hỏng chuỗi.
+ */
+const HERP_FLAT_DATE_END_ACTIONS = new Set([
+  'PlanInfo', 'AuditPlanInfo', 'AdoptPlanInfo',
+  'AdoptWaitingPlanInfo', 'OrderInfo', 'TempOrderInfo',
+]);
+
 export function wrapHerpParamPayload(
   action: string,
   payload: Record<string, unknown>,
 ): Record<string, unknown> {
   if (action === 'YyQuery') return wrapYyQueryPayload(payload);
   if (action === 'BillPayGrid') return wrapBillPayGridPayload(payload);
+  if (
+    HERP_FLAT_DATE_END_ACTIONS.has(action)
+    && typeof payload.jssj === 'string'
+    && /^\d{4}-\d{2}-\d{2}$/.test(payload.jssj)
+  ) {
+    payload.jssj = `${payload.jssj}T23:59:59`;
+    return payload;
+  }
   const spec = HERP_PARAM_WRAP[action];
   if (!spec || payload.param) return payload;
   const param: Record<string, unknown> = {};
