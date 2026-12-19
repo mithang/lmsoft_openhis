@@ -31,8 +31,8 @@ import {
  * BillGrid OutputStructYY156, DeliveryGrid OutputStructYY153,
  * BillPayGrid PurchaseYY157VO do API dựng. Nhãn/hidden/formatter theo
  * colModel gốc PurchasingPlanQuery/PurchaseOrderQuery/Purchase Index/
- * ReIndex/Bill/Delivery/BillPay. tra-cuu (YyQuery 11 struct) giữ
- * auto-grid — không khai cột tĩnh sai schema.
+ * ReIndex/Bill/Delivery/BillPay. tra-cuu (YyQuery 11 struct) từ
+ * dot-1467 dùng cột động theo mã ở lib/mua-hang-yy.ts.
  */
 const read = (p: string) => readFileSync(join(process.cwd(), p), 'utf8');
 
@@ -151,9 +151,10 @@ describe('dot-1370 Herp mua-hang explicit columns', () => {
       const src = read(path);
       for (const n of needles) expect(src, `${path}: ${n}`).toContain(n);
     }
-    // tra-cuu: YyQuery 11 struct khác nhau — không khai cột tĩnh.
+    // tra-cuu: YyQuery 11 struct khác nhau — cột động theo mã
+    // (dot-1467, khóa riêng ở dot1467-herp-yy-dynamic.test.ts).
     const traCuu = read('src/app/mua-hang/tra-cuu/page.tsx');
-    expect(traCuu).toContain("action: 'YyQuery'");
+    expect(traCuu).toContain('<YyQueryView />');
     expect(traCuu).not.toContain('columns:');
   });
 });

@@ -13,8 +13,9 @@ import { RECEIPT_SHZT_LABELS, type ChungTuColumn } from '@/lib/chung-tu';
  * giữ nguyên tên property (kể cả hoa: SJTHRQ, FPBH...).
  * Chỉ hiển thị: row gốc không đổi nên detailParam/idField/rowActions
  * (cgdh/orderNo/cgId/thId) và payload xóa giữ nguyên.
- * Trang mua-hang/tra-cuu (YyQuery) KHÔNG khai ở đây: 11 mã YY trả 11
- * struct khác nhau, một bộ cột tĩnh sẽ tạo cột trống/sai schema.
+ * Trang mua-hang/tra-cuu (YyQuery) khai riêng ở lib/mua-hang-yy.ts
+ * (dot-1467): 11 mã YY trả 11 struct khác nhau nên cột/ô tìm động
+ * theo mã, không dùng một bộ cột tĩnh ở đây.
  */
 
 /** EnumOrderTypeHrp [Description] (EnumDB.cs), formatter PurchaseOrderQuery. */

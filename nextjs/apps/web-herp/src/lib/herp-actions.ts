@@ -185,10 +185,61 @@ export function mapHerpSelectOptions(
   return out;
 }
 
+/**
+ * dot-1467: YyQuery nhận điều kiện lồng dưới `main`
+ * (YyQueryRequest {yy, main:JObject}, controller deserialize vào
+ * PurchaseMainYY* theo yy) — gửi phẳng qybm như trang cũ bị backend
+ * bỏ, main rỗng. BFF nhận phẳng từ query rồi bọc đúng contract,
+ * whitelist trường main của đúng mã YY (getPostData gốc, bỏ cursor
+ * *CXTJ backend YyLoop tự phân trang và DDBH '' cố định của YY151).
+ * Ngày QSRQ/JZRQ bỏ '-' thành yyyyMMdd như gốc. qybm thường (client
+ * cũ) map sang QYBM khi mã đó có trường này. Mã lạ giữ nguyên để
+ * backend trả lỗi rõ "không được hỗ trợ".
+ */
+const HERP_YY_MAIN_KEYS: Record<string, string[]> = {
+  '151': ['QSRQ', 'JZRQ', 'QYBM', 'DDLX', 'CGLX', 'DJTXF', 'DDMXBH', 'CGFS'],
+  '152': ['QSRQ', 'JZRQ', 'QYBM', 'DJTXF', 'THMXBH', 'THDBH', 'CGFS'],
+  '154': ['QSRQ', 'JZRQ', 'QYBM', 'PSDH'],
+  '155': ['PSDBH'],
+  '157': ['QSRQ', 'JZRQ', 'QYBM', 'FPDM', 'FPH'],
+  '158': ['FPBH'],
+  '159': ['DDBH'],
+  '160': ['QSRQ', 'JZRQ', 'FPDM', 'FPH'],
+  '161': ['PSDBH'],
+  '162': ['THDBH'],
+  '164': ['QYBM', 'QYMC'],
+};
+
+function wrapYyQueryPayload(payload: Record<string, unknown>): Record<string, unknown> {
+  if (payload.main) return payload;
+  const yy = String(payload.yy ?? '').trim().toUpperCase().replace('YY', '');
+  const keys = HERP_YY_MAIN_KEYS[yy];
+  if (!keys) return payload;
+  const main: Record<string, unknown> = {};
+  for (const k of keys) {
+    let v = payload[k];
+    if ((v === undefined || v === '') && k === 'QYBM') v = payload.qybm;
+    if (v === undefined || v === '') continue;
+    main[k] = (k === 'QSRQ' || k === 'JZRQ') && typeof v === 'string'
+      ? v.replaceAll('-', '')
+      : v;
+  }
+  const cursorKeys = [
+    'DDMXBHCXTJ', 'THMXBHCXTJ', 'PSDBHCXTJ', 'PSMXBHCXTJ',
+    'FPBHCXTJ', 'FPMXBHCXTJ', 'QYBMCXTJ',
+  ];
+  for (const k of new Set([...Object.values(HERP_YY_MAIN_KEYS).flat(), ...cursorKeys, 'qybm'])) {
+    delete payload[k];
+  }
+  if (Object.keys(main).length) payload.main = main;
+  return payload;
+}
+
 export function wrapHerpParamPayload(
   action: string,
   payload: Record<string, unknown>,
 ): Record<string, unknown> {
+  if (action === 'YyQuery') return wrapYyQueryPayload(payload);
   const spec = HERP_PARAM_WRAP[action];
   if (!spec || payload.param) return payload;
   const param: Record<string, unknown> = {};

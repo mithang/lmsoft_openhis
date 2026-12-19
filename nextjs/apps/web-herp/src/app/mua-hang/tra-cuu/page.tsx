@@ -1,19 +1,20 @@
 import { Shell } from '@/components/Shell';
-import { HerpGridView } from '@/components/HerpViews';
+import { YyQueryView } from '@/components/YyQueryView';
 import { requireOperator } from '@/lib/require-operator';
 
 export const dynamic = 'force-dynamic';
 
-/** mua-hang/tra-cuu — Tra cứu mua hàng (dot-146: dữ liệu thật qua Herp.API bọc logic gốc). */
+/**
+ * mua-hang/tra-cuu — Tra cứu mua hàng YY động (dot-1467): 9 mã chọn
+ * trực tiếp đúng 9 view QueryYY* gốc, YY155/YY158 là chi tiết của
+ * YY154/YY157; ô tìm/cột/formatter/guard theo từng mã, BFF bọc
+ * điều kiện vào `main` đúng YyQueryRequest.
+ */
 export default async function Page() {
   const operator = await requireOperator();
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
-      <HerpGridView config={{
-        title: 'Tra cứu mua hàng', description: 'Cứu YY151/152/154/155/157/158/159/160/161/162/164 — đúng bản gốc QueryYY* gốc. Chọn mã YY rồi tìm.',
-        action: 'YyQuery', paged: false,
-        searchFields: [{ name: 'yy', label: 'Mã tra cứu YY', type: 'select', options: ['151','152','154','155','157','158','159','160','161','162','164'].map((v) => ({ value: v, label: 'YY' + v })) }, { name: 'qybm', label: 'Mã doanh nghiệp' }],
-      }} />
+      <YyQueryView />
     </Shell>
   );
 }
