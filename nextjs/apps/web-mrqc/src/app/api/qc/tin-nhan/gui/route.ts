@@ -34,9 +34,13 @@ const BodySchema = z.object({
     // Nay bắt buộc ngày/giờ có thật; client điền sẵn hôm nay ICT cả hai.
     qxclsj: bodyDateParam,
     zkrq: bodyDateParam,
-  }),
+  // dot-1695: sendvo .strict() — khóa lạ bị strip im lặng; form
+  // client đúng 11 khóa MsgSendVo.
+  }).strict(),
   zyysgh: z.string().refine((v) => v.trim().length > 0),
-});
+// dot-1695: cấp ngoài .strict() — khóa lạ (vd organizeId/dryRun) bị
+// strip rồi vẫn gửi tin thật; client chỉ gửi {sendvo,zyysgh}.
+}).strict();
 
 export async function POST(req: NextRequest) {
   const operator = getSession(req.cookies.get(SESSION_COOKIE)?.value);

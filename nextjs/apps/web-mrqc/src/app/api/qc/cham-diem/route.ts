@@ -84,7 +84,9 @@ const BodySchema = z.object({
       ysc: z.number().int().nullable().optional(),
       BlmbId: z.string().optional(),
       Zyh: z.string().optional(),
-    }),
+    // dot-1695: entity .strict() — khóa lạ trong dòng (vd Id hạng
+    // mục khác) bị strip im lặng; client dựng đúng 7 khóa/dòng.
+    }).strict(),
   ).min(1),
   bllx: z.string().refine((v) => v.trim().length > 0),
   blmc: z.string().optional(),
@@ -95,7 +97,9 @@ const BodySchema = z.object({
   // sơ/loại mẫu khác) trước đây qua nguyên văn. Client thật dựng
   // entity từ bảng đã tải với Zyh=zyh, BlmbId=bllx và Code duy nhất
   // (ô qxs khóa theo Code); Zyh/BlmbId vắng/rỗng giữ nguyên.
-}).refine(
+  // dot-1695: cấp ngoài .strict() — khóa lạ (vd organizeId/dryRun)
+  // bị strip rồi vẫn lưu điểm tổ chức phiên; client đúng 4 khóa.
+}).strict().refine(
   (body) =>
     new Set(body.entity.map((e) => e.Code)).size === body.entity.length &&
     body.entity.every(

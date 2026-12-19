@@ -49,7 +49,11 @@ const SubmitSchema = z.object({
   // vẫn nhận ''/toàn khoảng trắng ghi xuống Sys_Config; chặn 400 tại
   // BFF, giá trị hợp lệ giữ nguyên văn (không trim payload).
   value: z.string().max(4000).refine((v) => v.trim().length > 0),
-});
+// dot-1695: .strict() — khóa lạ trong body (vd organizeId tổ chức
+// khác, dryRun) trước đây bị zod strip im lặng rồi vẫn ghi tổ chức
+// của phiên như đã lọc/chạy thử (song song query dot-1688); client
+// thật chỉ gửi {code,value}. Áp cho mọi POST body MRQC vòng này.
+}).strict();
 
 export async function POST(req: NextRequest) {
   const operator = getSession(req.cookies.get(SESSION_COOKIE)?.value);

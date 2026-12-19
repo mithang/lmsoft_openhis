@@ -31,7 +31,9 @@ const BodySchema = z.object({
       new Set(ids).size === ids.length
     );
   }),
-});
+// dot-1695: .strict() — {shbhlist,dryRun:true} trước đây bị strip
+// khóa lạ rồi vẫn phê duyệt thật; client thật chỉ gửi {shbhlist}.
+}).strict();
 
 export async function POST(req: NextRequest) {
   const operator = getSession(req.cookies.get(SESSION_COOKIE)?.value);

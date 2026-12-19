@@ -20,7 +20,9 @@ const BodySchema = z.object({
   keyword: z.string().trim().max(200).optional().default(''),
   page: z.number().int().min(1).max(10000).optional().default(1),
   rows: z.number().int().min(1).max(100).optional().default(20),
-});
+// dot-1695: .strict() — khóa lạ (vd organizeId) bị strip im lặng,
+// đọc dữ liệu tổ chức phiên như đã lọc; client gửi đúng 4 khóa.
+}).strict();
 
 export async function POST(req: NextRequest) {
   const operator = getSession(req.cookies.get(SESSION_COOKIE)?.value);

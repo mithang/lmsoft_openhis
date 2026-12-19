@@ -14,7 +14,9 @@ import { createSession, sessionCookieHeader } from '@/lib/session';
 // dot-1646: username toàn khoảng trắng chặn 400 trước CheckPwd (client
 // đã chặn nhưng BFF trực tiếp vẫn gửi lên gốc, tính là lần đăng nhập
 // sai); khoảng trắng quanh username cắt bỏ như ô nhập, password giữ nguyên.
-const BodySchema = z.object({ username: z.string().trim().min(1), password: z.string().min(1) });
+// dot-1695: .strict() — khóa lạ trong body bị strip im lặng;
+// client thật chỉ gửi {username,password}, chặn trước CheckPwd.
+const BodySchema = z.object({ username: z.string().trim().min(1), password: z.string().min(1) }).strict();
 
 export async function POST(req: NextRequest) {
   const parsed = BodySchema.safeParse(await req.json().catch(() => null));
