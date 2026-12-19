@@ -58,14 +58,22 @@ namespace NewtouchHIS.Lib.Services.ApiService
             var tokenResult = await _httpClient.PostAsync<Result>(_getAppToken, reqObj.ToJson());
             if (tokenResult != null && tokenResult.BusData != null)
             {
-                var tokenObj = JsonConvert.DeserializeObject<JWTToken>(tokenResult.BusData.ToJson());
-                if (tokenObj != null && !string.IsNullOrWhiteSpace(tokenObj.Token))
+                // BusData là envelope BusResult<JWTToken> {code,msg,data:{Token}}
+                // (đúng contract AuthController.GetAppToken và cách
+                // AuthCenterAppService/HttpPostWithBusResult bóc envelope),
+                // không phải JWTToken trần.
+                var tokenObj = JsonConvert.DeserializeObject<BusResult<JWTToken>>(tokenResult.BusData.ToJson());
+                if (tokenObj != null && tokenObj.code == ResponseResultCode.SUCCESS
+                    && tokenObj.Data != null && !string.IsNullOrWhiteSpace(tokenObj.Data.Token))
                 {
-                    RedisHelper.SetString(redisKey, tokenObj.Token);
-                    return tokenObj.Token;
+                    RedisHelper.SetString(redisKey, tokenObj.Data.Token);
+                    return tokenObj.Data.Token;
                 }
+                // Thất bại phải nổi rõ như FailedException, không trả JSON
+                // lỗi giả danh token cho caller dùng làm Bearer.
+                throw new FailedException($"[Xác thực] lấy AppToken thất bại:{tokenObj?.msg ?? tokenResult.ToJson()}");
             }
-            return tokenResult?.ToJson() ?? "";
+            throw new FailedException($"[Xác thực] giao diện trả về bất thường({_getAppToken}):{tokenResult?.ToJson()}");
         }
         /// <summary>
         /// Người dùng lấy Token
@@ -79,8 +87,9 @@ namespace NewtouchHIS.Lib.Services.ApiService
             }
             var key = GetUserCacheKey(user.OrganizeId, user.UserCode, accessAppId);
 
-
-            return null;
+            // Chưa triển khai lấy user token tại đây: trả FAIL rõ thay vì
+            // null (caller đọc .code sẽ NRE, che mất nguyên nhân).
+            return new BusResult<string> { code = ResponseResultCode.FAIL, msg = "Chức năng lấy Token người dùng chưa được mở" };
         }
         //public async Task<BusResult<string>> GetUserTokenRefesh(OperatorModel user, string accessAppId)
         //{

@@ -34,10 +34,15 @@ namespace NewtouchHIS.Lib.Services.DrgGroup
             if (_drgGrouperPolicy.TryGetValue((EnumDrgGrouperTypePolicy)record.versionPolicy, out var groupVersion))
             {
                 var drgPolicy = _serviceProvider.GetService(groupVersion);
-                if (drgPolicy is IDrgGroupBasePolicy execPolicy)
+                if (drgPolicy is not IDrgGroupBasePolicy execPolicy)
                 {
-                    result = await execPolicy.GroupMedRecordAsync(record);
+                    // Policy đã đăng ký trong bảng nhưng DI không resolve được:
+                    // phải FAIL rõ, không để BusResult mặc định (code=Default).
+                    result.code = ResponseResultCode.FAIL;
+                    result.msg = "Tạm thời chưa hỗ trợ phân tích nhóm DRG cho khu vực này";
+                    return result;
                 }
+                result = await execPolicy.GroupMedRecordAsync(record);
             }
             else
             {
@@ -62,10 +67,15 @@ namespace NewtouchHIS.Lib.Services.DrgGroup
             if (_drgGrouperPolicy.TryGetValue((EnumDrgGrouperTypePolicy)record.versionPolicy, out var groupVersion))
             {
                 var drgPolicy = _serviceProvider.GetService(groupVersion);
-                if (drgPolicy is IDrgGroupBasePolicy execPolicy)
+                if (drgPolicy is not IDrgGroupBasePolicy execPolicy)
                 {
-                    result = await execPolicy.GroupMedRecordAsync(record);
+                    // Policy đã đăng ký trong bảng nhưng DI không resolve được:
+                    // phải FAIL rõ, không để BusResult mặc định (code=Default).
+                    result.code = ResponseResultCode.FAIL;
+                    result.msg = "Tạm thời chưa hỗ trợ phân tích nhóm DRG cho khu vực này";
+                    return result;
                 }
+                result = await execPolicy.GroupMedRecordAsync(record);
             }
             else
             {
@@ -91,10 +101,15 @@ namespace NewtouchHIS.Lib.Services.DrgGroup
             if (_drgGrouperPolicy.TryGetValue((EnumDrgGrouperTypePolicy)record.versionPolicy, out var groupVersion))
             {
                 var drgPolicy = _serviceProvider.GetService(groupVersion);
-                if (drgPolicy is IDrgGroupBasePolicy execPolicy)
+                if (drgPolicy is not IDrgGroupBasePolicy execPolicy)
                 {
-                    result = await execPolicy.GroupFileRecordAsync(record);
+                    // Policy đã đăng ký trong bảng nhưng DI không resolve được:
+                    // phải FAIL rõ, không để BusResult mặc định (code=Default).
+                    result.code = ResponseResultCode.FAIL;
+                    result.msg = "Tạm thời chưa hỗ trợ phân tích nhóm DRG cho khu vực này";
+                    return result;
                 }
+                result = await execPolicy.GroupFileRecordAsync(record);
             }
             else
             {

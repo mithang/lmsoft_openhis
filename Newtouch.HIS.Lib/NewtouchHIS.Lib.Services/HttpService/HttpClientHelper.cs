@@ -246,7 +246,9 @@ namespace NewtouchHIS.Lib.Services.HttpService
             }
             catch (WebException wex)
             {
-                responseStatusCode = (int)((((HttpWebResponse)wex.Response)).StatusCode);
+                // WebException không có Response (timeout/DNS/kết nối bị từ chối):
+                // status 0 + chuỗi rỗng, không để NRE che lỗi gốc.
+                responseStatusCode = wex.Response is HttpWebResponse errorResponse ? (int)errorResponse.StatusCode : 0;
                 return string.Empty;
             }
         }
@@ -308,7 +310,9 @@ namespace NewtouchHIS.Lib.Services.HttpService
             }
             catch (WebException wex)
             {
-                responseStatusCode = (int)((((HttpWebResponse)wex.Response)).StatusCode);
+                // WebException không có Response (timeout/DNS/kết nối bị từ chối):
+                // status 0 + chuỗi rỗng, không để NRE che lỗi gốc.
+                responseStatusCode = wex.Response is HttpWebResponse errorResponse ? (int)errorResponse.StatusCode : 0;
                 return string.Empty;
             }
         }

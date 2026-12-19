@@ -136,6 +136,13 @@ namespace NewtouchHIS.Lib.Services.DrgGroup
                 result.code = ResponseResultCode.SUCCESS;
                 result.Data = new DrgGroupFileResult { rows = csvRead, file = Path.GetFileName(recordResult) };
             }
+            else
+            {
+                // CSV kết quả rỗng (chỉ có header): FAIL rõ thay vì
+                // BusResult mặc định (code=Default, msg rỗng).
+                result.msg = "Lấy kết quả nhóm thất bại";
+                result.code = ResponseResultCode.FAIL;
+            }
             //result.Data = new DrgGroupFileResult { file = recordResult };
             return result;
         }
