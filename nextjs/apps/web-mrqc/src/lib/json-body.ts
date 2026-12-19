@@ -56,17 +56,34 @@
  * \ud83d\ude00), tiếng Việt và U+FFFD thật giữ nguyên; client thật
  * lấy chuỗi từ ô nhập trình duyệt (ký tự Unicode hoàn chỉnh) rồi
  * JSON.stringify nên không chạm.
+ *
+ * dot-1780: body JSON không có trần kích thước — cả 7 route POST
+ * đọc toàn bộ body vào bộ nhớ rồi giải mã/quét khóa trùng/JSON.parse/
+ * quét surrogate, mỗi bước lại sao chép khuếch đại, và login chưa
+ * đăng nhập cũng gửi được body hàng chục/hàng trăm MB (password hay
+ * entity cham-diem không có trần độ dài ở schema) làm áp lực bộ nhớ
+ * trên máy chủ trước khi schema kịp từ chối. Nay body quá
+ * MAX_JSON_BODY_BYTES coi như body hỏng (parse trả null, schema cũ
+ * trả 400 wording cũ trước mọi gọi gốc/ghi/băm password): đọc theo
+ * stream và hủy ngay khi vượt trần nên không đệm toàn bộ body quá
+ * khổ, mock không có stream thì kiểm tra byteLength của
+ * arrayBuffer. Payload thật lớn nhất là entity cham-diem (mỗi dòng
+ * 7 khóa ngắn; vài nghìn dòng vẫn dưới trần), cai-dat value tối đa
+ * 4000 ký tự, các route còn lại là form nhỏ — client thật
+ * JSON.stringify từ object form nên không chạm trần.
  */
 export const MAX_JSON_DEPTH = 100;
+export const MAX_JSON_BODY_BYTES = 1024 * 1024;
 
 export async function parseJsonBody(req: {
   arrayBuffer: () => Promise<ArrayBuffer>;
+  body?: ReadableStream<Uint8Array> | null;
 }): Promise<unknown> {
+  const bytes = await readJsonBodyBytes(req);
+  if (bytes === null) return null;
   let raw: string;
   try {
-    raw = new TextDecoder('utf-8', { fatal: true }).decode(
-      await req.arrayBuffer(),
-    );
+    raw = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
   } catch {
     return null;
   }
@@ -88,6 +105,54 @@ export async function parseJsonBody(req: {
   // vì TextDecoder fatal ở trên không bao giờ sinh ra) bị mã hóa
   // UTF-8 phía sau thay bằng U+FFFD im lặng — chặn như body hỏng.
   return containsLoneSurrogate(parsed) ? null : parsed;
+}
+
+/**
+ * dot-1780: đọc body tối đa MAX_JSON_BODY_BYTES byte; quá trần hoặc
+ * lỗi đọc trả null. Request thật có stream nên hủy reader ngay khi
+ * vượt trần thay vì đệm toàn bộ body quá khổ vào bộ nhớ; mock chỉ
+ * có arrayBuffer (test cũ) thì kiểm tra byteLength sau khi đọc.
+ */
+async function readJsonBodyBytes(req: {
+  arrayBuffer: () => Promise<ArrayBuffer>;
+  body?: ReadableStream<Uint8Array> | null;
+}): Promise<Uint8Array | null> {
+  try {
+    const stream = req.body;
+    if (stream && typeof stream.getReader === 'function') {
+      const reader = stream.getReader();
+      const chunks: Uint8Array[] = [];
+      let total = 0;
+      try {
+        for (;;) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          if (!value) continue;
+          total += value.byteLength;
+          if (total > MAX_JSON_BODY_BYTES) {
+            await reader.cancel().catch(() => undefined);
+            return null;
+          }
+          chunks.push(value);
+        }
+      } finally {
+        reader.releaseLock();
+      }
+      const bytes = new Uint8Array(total);
+      let offset = 0;
+      for (const chunk of chunks) {
+        bytes.set(chunk, offset);
+        offset += chunk.byteLength;
+      }
+      return bytes;
+    }
+    const buffer = await req.arrayBuffer();
+    return buffer.byteLength > MAX_JSON_BODY_BYTES
+      ? null
+      : new Uint8Array(buffer);
+  } catch {
+    return null;
+  }
 }
 
 /**
