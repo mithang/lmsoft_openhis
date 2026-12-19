@@ -73,6 +73,13 @@ export function MenuWriteClient() {
         Icon: form.icon || null, UrlAddress: form.urlAddress || null,
         Target: form.target || null, px: form.px ? Number(form.px) : null,
         Description: form.description || null, zt: form.zt ? 'true' : 'false',
+        // dot-1459: OrganizeId trống (null) là menu dùng chung theo gốc
+        // SysModule/Form (hidden, không required) + SysConfigDmnService
+        // lọc (OrganizeId == null || OrganizeId == orgId). Tạo mới:
+        // backend sso-admin ép tổ chức phiên nếu không phải root/quản trị
+        // hệ thống, root/quản trị giữ null dùng chung — đúng gốc
+        // SysModuleBaseController.SubmitForm. Sửa: giữ nguyên org đã tải
+        // từ GetMenuFormJson, không tự đổi tổ chức menu.
         OrganizeId: form.organizeId || null,
       },
     });
@@ -144,6 +151,12 @@ export function MenuWriteClient() {
         <label className={`${labelCls} sm:col-span-2`}>Mô tả
           <textarea rows={3} data-testid="menu-desc" className={inputCls} value={form.description} onChange={(e) => set('description', e.target.value)} />
         </label>
+        <p className="text-sm text-slate-600 sm:col-span-2" data-testid="menu-organize-note">
+          Tổ chức của menu: {form.id
+            ? (form.organizeId || 'dùng chung cho mọi tổ chức (OrganizeId trống)')
+            : 'hệ thống tự gán theo phiên đăng nhập; quản trị hệ thống tạo menu dùng chung (OrganizeId trống)'}.
+          Không nhập tay mã tổ chức tại đây.
+        </p>
         <label className="flex min-h-[44px] items-center gap-2 text-sm font-medium text-slate-800">
           <input type="checkbox" className="h-5 w-5" data-testid="menu-zt" checked={form.zt} onChange={(e) => set('zt', e.target.checked)} />
           {ztLabel('1')}

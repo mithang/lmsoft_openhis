@@ -52,8 +52,14 @@ export function RoleClient() {
     setForm({
       name: role?.name ?? '', code: role?.code ?? '', description: role?.description ?? '',
       px: role?.px != null ? String(role.px) : '', zt: role ? role.zt === '1' : true,
-      // dot-223: OrganizeId bắt buộc gốc; tạo mới mặc định tổ chức của vai trò hiện có, sửa giữ nguyên (disabled).
-      organizeId: role?.organizeId ?? roles[0]?.organizeId ?? '',
+      // dot-1459: KHÔNG lấy dòng đầu lưới làm tổ chức đích. Gốc
+      // SysRole/SubmitForm + backend sso-admin đều gọi
+      // NewEntity/ModifiedEntity(OrganizeId phiên) ghi đè OrganizeId của
+      // form — vai trò luôn lưu vào tổ chức của phiên đăng nhập, select
+      // tổ chức ở form gốc không quyết định nơi lưu. Prefill dòng đầu
+      // lưới (đã lọc theo từ khóa) gây hiểu nhầm chọn được tổ chức đích,
+      // và lưới rỗng thì chặn lưu bắt nhập GUID bịa.
+      organizeId: role?.organizeId ?? '',
     });
     const perm = await ssoAdmin<unknown[]>('GetPermissionTree', { roleId: role?.id ?? '' });
     const flat = (perm ?? []).map(normalizeTreeNode);
@@ -74,7 +80,6 @@ export function RoleClient() {
   const save = () => {
     // dot-321: trống/âm chặn tiếng Việt, không gọi API.
     if (!form.name.trim()) { setError('Vui lòng nhập Tên vai trò'); return; }
-    if (!form.organizeId.trim() && !selected?.organizeId) { setError('Vui lòng nhập Tổ chức'); return; }
     if (form.px.trim() !== '' && (!Number.isFinite(Number(form.px)) || Number(form.px) < 0)) { setError('Trường Thứ tự phải là số không âm'); return; }
     void run(async () => {
     const id = await ssoAdmin<string>('SubmitRoleForm', {
@@ -83,7 +88,10 @@ export function RoleClient() {
       role: {
         Name: form.name, Code: form.code || null, Description: form.description || null,
         px: form.px ? Number(form.px) : null, zt: form.zt ? 'true' : 'false',
-        OrganizeId: form.organizeId || selected?.organizeId || null,
+        // dot-1459: gửi org hiện tại của vai trò khi sửa, null khi tạo
+        // mới; backend ghi đè bằng tổ chức phiên (NewEntity/ModifiedEntity)
+        // như gốc — không gửi giá trị người dùng tự nhập.
+        OrganizeId: selected?.organizeId ?? null,
       },
     });
     setMsg(`Đã lưu vai trò ${form.name}`);
@@ -168,7 +176,10 @@ export function RoleClient() {
               <textarea rows={3} data-testid="role-desc" className={inputCls} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} />
             </label>
             <label className={labelCls}>Tổ chức (OrganizeId)
-              <input data-testid="role-organize" className={inputCls} required disabled={!!selected} value={form.organizeId} onChange={(e) => setForm({ ...form, organizeId: e.target.value })} />
+              <input data-testid="role-organize" className={inputCls} disabled readOnly value={form.organizeId} placeholder="Tổ chức của phiên đăng nhập" />
+              <span className="mt-1 block text-xs font-normal text-slate-600">
+                Vai trò luôn thuộc tổ chức của phiên đăng nhập — hệ thống tự gán khi lưu, không chọn tổ chức khác tại đây.
+              </span>
             </label>
             <label className={labelCls}>Thứ tự
               <input data-testid="role-px" type="number" min={0} step={1} className={inputCls} value={form.px} onChange={(e) => setForm({ ...form, px: e.target.value })} />
