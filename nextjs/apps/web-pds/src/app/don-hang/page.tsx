@@ -6,7 +6,7 @@ import { YFBM_OPTIONS } from '@/lib/yfbm-options';
 
 export const dynamic = 'force-dynamic';
 
-/** /don-hang — dot-150 parity ApplyBillController. dot-1443: nút Kết thúc (Bill/Abandonzt, gốc ApplyOutStock ẩn nút khi ffzt Đã phát hết/Đã kết thúc, gửi sldId khóa chính của dòng). dot-1641: filter gốc ApplyOutStock (startTime = hôm nay-1 tháng, endTime = hôm nay+1 giờ, ffzt dropdown Tất cả/0..3 không chọn sẵn -> JS gửi -1) trước đây bị hardcode listParams ffzt=-1 + ngày 2020-2030, không lọc được trạng thái/kỳ — nay filter thật (API ApplyMainInfoSearch ffzt int, SQL CreateTime BETWEEN + ffzt=-1 bỏ lọc; endTime gửi cuối ngày thay +1 giờ để không cắt phiếu tạo hôm nay; ngày không clearable vì API DateTime không nullable, xóa trắng giữ mặc định như mua-thuoc dot-1622). */
+/** /don-hang — dot-150 parity ApplyBillController. dot-1443: nút Kết thúc (Bill/Abandonzt, gốc ApplyOutStock ẩn nút khi ffzt Đã phát hết/Đã kết thúc, gửi sldId khóa chính của dòng). dot-1641: filter gốc ApplyOutStock (startTime = hôm nay-1 tháng, endTime = hôm nay+1 giờ, ffzt dropdown Tất cả/0..3 không chọn sẵn -> JS gửi -1) trước đây bị hardcode listParams ffzt=-1 + ngày 2020-2030, không lọc được trạng thái/kỳ — nay filter thật (API ApplyMainInfoSearch ffzt int, SQL CreateTime BETWEEN + ffzt=-1 bỏ lọc; endTime gửi cuối ngày thay +1 giờ để không cắt phiếu tạo hôm nay; ngày không clearable vì API DateTime không nullable, xóa trắng giữ mặc định như mua-thuoc dot-1622). dot-1694: header Sldh/slbmmc/CreateTime 'Số đơn lĩnh'/'Khoa lĩnh'/'Thời gian lĩnh' đúng label gốc ApplyOutStock, ckbmmc 'Khoa phát thuốc' như ApplyBill/Query (trước 'Số phiếu lĩnh'/'Bộ phận lĩnh'/'Bộ phận xuất'/'Ngày tạo'). */
 export default async function Page() {
   const operator = await requireOperator();
   // dot-1641: gốc ApplyOutStock startTime = DateTime.Now.AddMonths(-1)
@@ -21,10 +21,10 @@ export default async function Page() {
       <ParityPanel config={{ 
         listEndpoint: '/api/Bill/ApplyMainInfoSearch', paged: true,
         columns: [
-          { key: 'Sldh', header: 'Số phiếu lĩnh' }, { key: 'slbmmc', header: 'Bộ phận lĩnh' },
-          { key: 'ckbmmc', header: 'Bộ phận xuất' },
+          { key: 'Sldh', header: 'Số đơn lĩnh' }, { key: 'slbmmc', header: 'Khoa lĩnh' },
+          { key: 'ckbmmc', header: 'Khoa phát thuốc' },
           { key: 'ffzt', header: 'Trạng thái phát', align: 'center', labels: { '0': 'Chưa phát', '1': 'Đã phát một phần', '2': 'Đã phát hết', '3': 'Đã kết thúc' } },
-          { key: 'CreateTime', header: 'Ngày tạo' }, { key: 'CreatorCode', header: 'Người tạo' },
+          { key: 'CreateTime', header: 'Thời gian lĩnh' }, { key: 'CreatorCode', header: 'Người tạo' },
         ],
         rowKey: 'sldId',
         deleteEndpoint: '/api/Bill/Abandonzt', keyParam: 'sldId', keyField: 'sldId',

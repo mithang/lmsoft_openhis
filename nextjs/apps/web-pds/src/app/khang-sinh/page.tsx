@@ -4,7 +4,7 @@ import { requireOperator } from '@/lib/require-operator';
 
 export const dynamic = 'force-dynamic';
 
-/** /khang-sinh — dot-150 parity AntibioticTypeController (7 action). dot-1680: bỏ option lọc 'Cấp 3' bịa — gốc AntibioticTypeQuery chỉ có 2 lưới typelevel=1/2, formatter/form chỉ cấp 1/2 (khác trả 'error'), SQL typelevel=@Level nên cấp 3 luôn rỗng gây hiểu nhầm có dữ liệu cấp 3. */
+/** /khang-sinh — dot-150 parity AntibioticTypeController (7 action). dot-1680: bỏ option lọc 'Cấp 3' bịa — gốc AntibioticTypeQuery chỉ có 2 lưới typelevel=1/2, formatter/form chỉ cấp 1/2 (khác trả 'error'), SQL typelevel=@Level nên cấp 3 luôn rỗng gây hiểu nhầm có dữ liệu cấp 3. dot-1694: lưới cấp 2 gốc lọc theo parentId dòng cấp 1 đã chọn (onSelectRow -> SelectGridList?typelevel=2 + parentId=rowdata.Id), FE trước chỉ gửi typelevel nên SQL GetValidListByOrg parentId rỗng -> chỉ dòng cấp 2 không cha (gần như rỗng) — nay filter 'Cấp trên' options thật từ chính SelectGridList typelevel=1 (Id/typeName, API ListRequest đã có parentId), rỗng = cấp 1 gốc (SQL parentId IS NULL/''); form parentId cũng dropdown cấp 1 thay nhập mã tay (gốc hidden parentId truyền từ dòng cấp 1 đã chọn). */
 export default async function Page() {
   const operator = await requireOperator();
   return (
@@ -31,15 +31,19 @@ export default async function Page() {
             { value: '2', label: 'Thuốc sử dụng đặc biệt' },
           ] },
           { name: 'qxjbmc', label: 'Tên cấp quyền' },
-          { name: 'parentId', label: 'Mã cấp trên' },
+          { name: 'parentId', label: 'Cấp trên (cho cấp 2)', type: 'select', optionsEndpoint: '/api/AntibioticType/SelectGridList', optionsParams: { typelevel: '1' }, idField: 'Id', textField: 'typeName' },
         ],
         submitEndpoint: '/api/AntibioticType/submitForm',
         keyParam: 'Id', keyField: 'Id',
         deleteEndpoint: '/api/AntibioticType/DeleteData',
         deleteLabel: 'Xóa mềm loại kháng sinh này?',
-        filters: [{ name: 'typelevel', label: 'Cấp loại', defaultValue: '1', options: [
-          { value: '1', label: 'Cấp 1' }, { value: '2', label: 'Cấp 2' },
-        ] }],
+        filters: [
+          { name: 'typelevel', label: 'Cấp loại', defaultValue: '1', options: [
+            { value: '1', label: 'Cấp 1' }, { value: '2', label: 'Cấp 2' },
+          ] },
+          { name: 'parentId', label: 'Cấp trên (cho cấp 2)', optionsEndpoint: '/api/AntibioticType/SelectGridList', optionsParams: { typelevel: '1' }, idField: 'Id', textField: 'typeName', emptyOptionLabel: 'Không chọn cấp trên', emptyOptionsLabel: 'Chưa có phân loại cấp 1' },
+        ],
+        note: 'Xem cấp 2: chọn Cấp 2 và cấp trên tương ứng như lưới phải bản gốc; xem cấp 1 để trống cấp trên.',
         searchPlaceholder: 'Tên nhóm kháng sinh',
       }} />
     </Shell>

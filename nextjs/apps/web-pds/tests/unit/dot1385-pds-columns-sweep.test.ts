@@ -110,7 +110,8 @@ describe('dot-1385 PDS columns sweep', () => {
     );
     expect(columns).not.toContain("'parentId'");
     expect(page).toContain("rowKey: 'Id'");
-    expect(page).toContain("{ name: 'parentId', label: 'Mã cấp trên' }");
+    // dot-1694: parentId form là dropdown cấp 1 thật, không nhập mã tay.
+    expect(page).toContain("{ name: 'parentId', label: 'Cấp trên (cho cấp 2)', type: 'select', optionsEndpoint: '/api/AntibioticType/SelectGridList', optionsParams: { typelevel: '1' }, idField: 'Id', textField: 'typeName' }");
     expect(page).toContain("keyParam: 'Id', keyField: 'Id'");
     expect(page).toContain("deleteEndpoint: '/api/AntibioticType/DeleteData'");
   });
