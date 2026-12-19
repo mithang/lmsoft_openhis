@@ -357,9 +357,13 @@ and not exists(select 1 from mr_dic_sfxmrel b with(nolock) where a.sfxmCode=b.sf
                 // try roi bi catch goi lai thanh "Bất thường:Exception of type ...").
                 // FailedException chi set Msg (khong set Message) nen catch cu dung
                 // ex.Message se de lo ten kieu exception mac dinh.
+                // dot-483: dedupe khong phan biet hoa/thuong (collation SQL) de
+                // so distinct ids yeu cau voi so ma khop; ids trung trong
+                // request van la success hop le nhu cu.
                 var idList = ids.Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries)
                     .Select(s => s.Trim())
                     .Where(s => s.Length > 0)
+                    .Distinct(StringComparer.OrdinalIgnoreCase)
                     .ToList();
                 if (idList.Count == 0)
                 {
@@ -386,12 +390,20 @@ and not exists(select 1 from mr_dic_sfxmrel b with(nolock) where a.sfxmCode=b.sf
                 {
                     countPars.Add(new SugarParameter("@id" + i, idList[i]));
                 }
+                // dot-483: count(distinct sfxmCode) thay count(*) (view trung
+                // dong mot ma co the che ma khac bi thieu). Partial
+                // 0<matched<distinct truoc day insert tap con roi SUCCESS im
+                // lang; nay fail ro TRUOC insert, khong ghi mot phan.
                 var matched = this.FindScalarList<int>(
-                    string.Format("select count(*) from [NewtouchHIS_Base].[dbo].[V_S_xt_sfxm] with(nolock) where sfxmCode in({0}) and OrganizeId=@orgId", string.Join(",", inNames)),
+                    string.Format("select count(distinct sfxmCode) from [NewtouchHIS_Base].[dbo].[V_S_xt_sfxm] with(nolock) where sfxmCode in({0}) and OrganizeId=@orgId", string.Join(",", inNames)),
                     countPars.ToArray()).FirstOrDefault();
                 if (matched == 0)
                 {
                     throw new FailedException("Không tìm thấy khoản thu HIS tương ứng.");
+                }
+                if (matched < idList.Count)
+                {
+                    throw new FailedException("Chỉ tìm thấy " + matched + "/" + idList.Count + " khoản thu HIS tương ứng, chưa lưu khoản nào. Vui lòng kiểm tra lại danh sách đã chọn.");
                 }
                 try
                 {
