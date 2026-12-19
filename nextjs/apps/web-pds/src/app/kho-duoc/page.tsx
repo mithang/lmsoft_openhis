@@ -4,7 +4,7 @@ import { requireOperator } from '@/lib/require-operator';
 
 export const dynamic = 'force-dynamic';
 
-/** /kho-duoc — dot-150 parity PharmacyDepartmentController Web (3 action). dot-1661: placeholder theo gốc PharmacyDepartment/Index + SQL keyword LIKE yfbmCode/yfbmmc/py (trước đây thiếu chữ đầu pinyin). dot-1736: label form px 'Sắp xếp' đúng formTitle + grid PharmacyDepartment Form/Index (trước 'Thứ tự'; zt form 'Trạng thái' giữ nguyên vì formTitle gốc 'Trạng thái:' + checkbox 'Hiệu lực'). */
+/** /kho-duoc — dot-150 parity PharmacyDepartmentController Web (3 action). dot-1661: placeholder theo gốc PharmacyDepartment/Index + SQL keyword LIKE yfbmCode/yfbmmc/py (trước đây thiếu chữ đầu pinyin). dot-1736: label form px 'Sắp xếp' đúng formTitle + grid PharmacyDepartment Form/Index (trước 'Thứ tự'; zt form 'Trạng thái' giữ nguyên vì formTitle gốc 'Trạng thái:' + checkbox 'Hiệu lực'). dot-1746: bổ sung cột lưới px 'Sắp xếp' cuối lưới đúng PharmacyDepartment/Index (trước chỉ có form px; GetGridJson select * xt_yfbm + VO px nên dữ liệu thật, align right như quay-thuoc/tu-dien). */
 export default async function Page() {
   const operator = await requireOperator();
   return (
@@ -20,6 +20,7 @@ export default async function Page() {
           { key: 'mzzybz', header: 'Loại phát', labels: { '0': 'Không phát thuốc', '1': 'Thuốc ngoại trú', '2': 'Thuốc nội trú', '3': 'Dùng chung' } },
           { key: 'yjbmjb', header: 'Cấp', align: 'center' },
           { key: 'zt', header: 'Hiệu lực', labels: { '1': 'Đang dùng', '0': 'Đã tắt' } },
+          { key: 'px', header: 'Sắp xếp', align: 'right' },
         ],
         rowKey: 'yfbmId',
         formFields: [
