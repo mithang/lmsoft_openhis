@@ -397,7 +397,7 @@ export async function getCachedFullList<T>(key: string, loader: () => Promise<T[
 // CONCAT(float ypjl, dw); DeptName null thật ở demo (zxksdm không join
 // được); tên y lệnh tiếng Trung giữ nguyên văn, không dịch.
 // Trạng thái Yzzt theo EnumYzzt (HisEnum.cs): 0 Chờ duyệt, 1 Duyệt,
-// 2 Thực hiện, 3 DC, 4 Dừng. Lọc yzlx ở service: cq → Yzlb='Dài hạn',
+// 2 Thực hiện, 3 đã lệnh dừng/hủy (DC gốc, rút lại được), 4 Dừng. Lọc yzlx ở service: cq → Yzlb='Dài hạn',
 // ls → 'Tạm thời', dr → CreateTime hôm nay, zx → Yzzt=2; y lệnh XN/KT
 // (yzlx 6/7) bị service `delete ... where yzlx='6' or yzlx='7'` —
 // không bao giờ hiện ở trang này.
@@ -441,16 +441,38 @@ export const DOCTOR_ADVICE_TABS: { value: DoctorAdviceYzlx; label: string }[] = 
   { value: 'zx', label: 'Đã thực hiện' },
 ];
 
-/** Nhãn trạng thái y lệnh — đúng EnumYzzt (HisEnum.cs) + Description vendor. */
+/**
+ * Nhãn trạng thái y lệnh cho bộ lọc/chú thích — EnumYzzt gốc
+ * (EnumDBzy.cs/HisEnum.cs): 0 Chờ duyệt, 1 Duyệt, 2 Thực hiện,
+ * 3 DC, 4 Dừng. dot-1476: mã 3 không hiện thô "DC" nữa — gốc CIS
+ * (AdviceList.cshtml) không bao giờ hiện "DC" ở cột trạng thái:
+ * y lệnh đã ra lệnh dừng/hủy nhưng rút lại được (Advicedc khôi phục
+ * Duyệt/Thực hiện, xóa giờ dừng), nên nhãn lọc là "Đã lệnh dừng/hủy"
+ * và ô bảng hiện theo yzztLabel có ngữ cảnh dòng bên dưới.
+ */
 export const YZZT_LABELS: Record<number, string> = {
   0: 'Chờ duyệt',
   1: 'Duyệt',
   2: 'Thực hiện',
-  3: 'DC',
+  3: 'Đã lệnh dừng/hủy',
   4: 'Dừng',
 };
-export function yzztLabel(v: number | null | undefined): string {
+
+/**
+ * Nhãn trạng thái 1 dòng y lệnh — đúng formatter gốc CIS
+ * (AdviceList/ZyyzQueryAdviceList/MedicalorderQuery.cshtml):
+ * mã 3 (đã lệnh dừng/hủy, rút lại được) hiện "Thực hiện" nếu đã có
+ * giờ thực hiện cuối, chưa có thì "Duyệt"; mã 4 hiện "Dừng" với
+ * y lệnh dài hạn, "Hủy bỏ" với y lệnh tạm thời. Không có ngữ cảnh
+ * dòng thì dùng nhãn lọc/chú thích ở trên. Giá trị mã không đổi.
+ */
+export function yzztLabel(
+  v: number | null | undefined,
+  row?: { Yzlb?: string | null; Zxsj?: string | null },
+): string {
   if (v === null || v === undefined) return 'Không rõ';
+  if (row && v === 3) return row.Zxsj ? 'Thực hiện' : 'Duyệt';
+  if (row && v === 4) return row.Yzlb === 'Tạm thời' ? 'Hủy bỏ' : 'Dừng';
   return YZZT_LABELS[v] ?? `Không rõ (${v})`;
 }
 

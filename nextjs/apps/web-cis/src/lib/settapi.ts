@@ -56,13 +56,13 @@ async function postSett<T>(path: string, body: unknown, dataSchema: z.ZodType<T>
       signal: AbortSignal.timeout(30000),
     });
   } catch {
-    throw new SettApiError(0, 'Không kết nối được Sett.API (mất kết nối hoặc quá thời gian chờ), vui lòng thử lại');
+    throw new SettApiError(0, 'Không kết nối được hệ thống viện phí (mất kết nối hoặc quá thời gian chờ), vui lòng thử lại');
   }
-  if (!res.ok) throw new SettApiError(res.status, `Sett.API trả HTTP ${res.status} ở ${path}`);
+  if (!res.ok) throw new SettApiError(res.status, `Hệ thống viện phí trả lỗi HTTP ${res.status}`);
   const json = (await res.json()) as unknown;
   const env = SettResponseSchema.parse(json);
   if (env.code !== SettApiCode.OK) {
-    throw new SettApiError(env.code, env.msg || `Sett.API trả mã ${env.code}`);
+    throw new SettApiError(env.code, env.msg || `Hệ thống viện phí trả mã ${env.code}`);
   }
   return dataSchema.parse(env.data);
 }

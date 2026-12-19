@@ -519,7 +519,7 @@ export function PatientRecord360Search({
                       <td className="whitespace-nowrap px-3 py-2">{cell(r.Yfmc)}</td>
                       <td className="whitespace-nowrap px-3 py-2">{cell(r.Yzpcmc)}</td>
                       <td className="whitespace-nowrap px-3 py-2">{cell(r.Ysmc)}</td>
-                      <td className="whitespace-nowrap px-3 py-2">{yzztLabel(r.Yzzt)}</td>
+                      <td className="whitespace-nowrap px-3 py-2">{yzztLabel(r.Yzzt, r)}</td>
                       <td className="whitespace-nowrap px-3 py-2">{adviceTime(r.Kssj)}</td>
                     </tr>
                   ))}

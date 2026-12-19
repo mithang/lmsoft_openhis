@@ -154,7 +154,7 @@ export function WardBedClient() {
       <div data-testid="area-widgets" className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {areas.length === 0 ? (
           <p data-testid="area-widgets-empty" className="text-sm text-slate-600">
-            Chưa có khu bệnh nào (dữ liệu thật từ BaseAPI, không phải lỗi tải).
+            Chưa có khu bệnh nào (dữ liệu thật từ hệ thống gốc, không phải lỗi tải).
           </p>
         ) : (
           grouped.map(({ area, relations: depts }) => (
@@ -199,8 +199,8 @@ export function WardBedClient() {
       {/* Bảng quan hệ khoa–khu */}
       <h2 className="mt-8 text-lg font-semibold text-slate-900">Quan hệ khoa – khu bệnh</h2>
       <p className="mt-1 text-sm text-slate-600">
-        {visibleRelations.length}/{relations.length} dòng (BaseAPI{' '}
-        API gốc). API gốc chỉ nhận mã tổ chức nên bảng liệt kê toàn bộ quan hệ của
+        {visibleRelations.length}/{relations.length} dòng (dữ liệu thật từ hệ thống gốc).
+        Hệ thống gốc chỉ nhận mã tổ chức nên bảng liệt kê toàn bộ quan hệ của
         tổ chức hiện tại; lọc theo khu/từ khóa thực hiện tại trang này.
       </p>
       {visibleRelations.length === 0 ? (
@@ -241,9 +241,9 @@ export function WardBedClient() {
           Chuyển giường / thêm sửa giường / mức phí giường — chưa mở
         </h3>
         <p className="mt-1 text-sm text-amber-800">
-          Đây là thao tác <strong>ghi</strong> (WardMaintenance / BedLevelCharge ở CIS Web nội bộ) — cần quyết mở
-          khóa ghi riêng; cột BedNo còn thiếu cũng là quyết chờ người dùng. Trang này chỉ đọc khu bệnh và quan hệ
-          khoa–khu từ BaseAPI, không có nút thực hiện các thao tác trên. Tên khu/khoa giữ nguyên giá trị API trả
+          Đây là thao tác <strong>ghi</strong> (bảo trì giường / mức phí giường ở hệ thống nội trú gốc) — cần quyết mở
+          khóa ghi riêng; cột số giường còn thiếu cũng là quyết chờ người dùng. Trang này chỉ đọc khu bệnh và quan hệ
+          khoa–khu từ hệ thống gốc, không có nút thực hiện các thao tác trên. Tên khu/khoa giữ nguyên giá trị hệ thống gốc trả
           về, không tự dịch.
         </p>
       </div>

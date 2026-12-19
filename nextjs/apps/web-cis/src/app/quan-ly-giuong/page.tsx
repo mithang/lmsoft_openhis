@@ -20,7 +20,7 @@ export default async function QuanLyGiuongPage() {
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Quản lý giường — Khu bệnh</h1>
       <p className="mt-1 text-sm text-slate-600">
-        Sơ đồ khu bệnh và quan hệ khoa–khu bệnh nội trú (chỉ đọc, dữ liệu thật từ BaseAPI). Tổng số giường /
+        Sơ đồ khu bệnh và quan hệ khoa–khu bệnh nội trú (chỉ đọc, dữ liệu thật từ hệ thống gốc). Tổng số giường /
         giường trống chưa có dữ liệu vì API không trả các số đó.
       </p>
       <WardBedClient />

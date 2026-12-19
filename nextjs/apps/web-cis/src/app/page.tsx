@@ -106,7 +106,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
     { href: '/don-thuoc', name: 'Đơn thuốc', desc: 'Đơn thuốc ngoại trú, kiểm tra dị ứng/liều trước khi kê.', status: 'Dữ liệu thật' },
     { href: '/chi-dinh', name: 'Chỉ định / Y lệnh', desc: 'Y lệnh, chỉ định xét nghiệm/CĐHA, phẫu thuật.', status: 'Dữ liệu thật' },
     { href: '/hang-doi', name: 'Hàng đợi / Gọi số', desc: 'Danh sách hàng đợi thật; gọi số qua hệ thống viện phí còn chờ quyết F-API-01.', status: 'Danh sách thật · gọi số chờ F-API-01' },
-    { href: '/truyen-dich', name: 'Truyền dịch / Tiêm', desc: 'Truyền dịch ngoại trú, in nhãn chai; đồng bộ toa qua Sett.API.', status: 'Dữ liệu thật' },
+    { href: '/truyen-dich', name: 'Truyền dịch / Tiêm', desc: 'Truyền dịch ngoại trú, in nhãn chai; đồng bộ toa qua hệ thống viện phí.', status: 'Dữ liệu thật' },
     { href: '/nhap-vien', name: 'Nhập viện / Vào khu', desc: 'Danh sách nội trú thật, ghi xếp giường/chuyển khu; danh sách chờ nhập viện còn chờ mã truy cập hệ thống viện phí.', status: 'Dữ liệu thật' },
     { href: '/danh-sach-noi-tru', name: 'Danh sách nội trú', desc: 'Sách đi buồng thật; phí/trả thuốc/in ấn còn giới hạn thật trong trang.', status: 'Dữ liệu thật' },
     { href: '/bao-cao', name: 'Báo cáo khám chữa bệnh', desc: 'Báo cáo khám ngoại trú/nội trú theo khoảng ngày.', status: 'Dữ liệu thật' },
@@ -174,7 +174,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
           </p>
           <BlockedPanel
             kind="BLOCKED-JWT"
-            title="Chưa tải được danh sách chờ khám qua Sett.API"
+            title="Chưa tải được danh sách chờ khám qua hệ thống viện phí"
             endpoint="Danh sách chờ khám từ hệ thống viện phí gốc (cần mã truy cập riêng)"
             unlock="Cần quyết F-API-01 về mã truy cập hệ thống viện phí, đang chờ người dùng quyết."
           />
@@ -185,7 +185,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
         <AppCard title="Trạng thái kết nối API (kiểm tra trực tiếp khi tải trang)" subtitle="Nguồn dữ liệu nào bị từ chối quyền là chặn thật — không giấu, không bịa số.">
           <div className="overflow-x-auto">
           <AppTable
-            caption="Trạng thái kết nối các API BaseAPI"
+            caption="Trạng thái kết nối các nguồn dữ liệu gốc"
             columns={[
               { key: 'name', header: 'Dữ liệu', render: (r) => r.name },
               { key: 'endpoint', header: 'Điểm cuối API', render: (r) => r.endpoint },
@@ -269,7 +269,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
               </nav>
             </>
           ) : (
-            <ErrorState title="Không tải được danh sách cách dùng thuốc" description="BaseAPI không trả dữ liệu. Thử tải lại trang." />
+            <ErrorState title="Không tải được danh sách cách dùng thuốc" description="Hệ thống gốc không trả dữ liệu. Thử tải lại trang." />
           )}
         </AppCard>
       </section>

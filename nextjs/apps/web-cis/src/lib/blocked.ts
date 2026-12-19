@@ -31,7 +31,7 @@ export interface BlockedIntegration {
 
 const JWT_UNLOCK = 'Đã nối mã truy cập dịch vụ; nếu vẫn lỗi, kiểm tra hệ thống xác thực.';
 const NOAPI_UNLOCK = 'Đã nối dữ liệu thật qua API gốc tới nghiệp vụ gốc; xem khu làm việc ở từng trang.';
-const SETT_UNLOCK = 'Cần mã truy cập Sett.API (quyết F-API-01 đang chờ người dùng) và Sett.API đang chạy.';
+const SETT_UNLOCK = 'Cần mã truy cập hệ thống viện phí (quyết F-API-01 đang chờ người dùng) và hệ thống viện phí đang chạy.';
 
 export const BLOCKED_INTEGRATIONS: BlockedIntegration[] = [
   { id: 'menu', name: 'Menu theo vai trò', endpoint: 'Dữ liệu thật qua API', kind: 'BLOCKED-JWT', unlock: JWT_UNLOCK },
@@ -48,13 +48,13 @@ export const BLOCKED_INTEGRATIONS: BlockedIntegration[] = [
   { id: 'cis-inpatient', name: 'Nội trú (nhập viện / sinh hiệu / thực hiện y lệnh)', endpoint: 'Dữ liệu gốc của cổng tương ứng', kind: 'BLOCKED-NO-API', unlock: NOAPI_UNLOCK },
   { id: 'cis-orders', name: 'Duyệt y lệnh / thử phản ứng / dị ứng', endpoint: 'Dữ liệu gốc của cổng tương ứng', kind: 'BLOCKED-NO-API', unlock: NOAPI_UNLOCK },
   { id: 'cis-queue', name: 'Hàng đợi phòng khám', endpoint: 'Dữ liệu gốc của cổng tương ứng', kind: 'BLOCKED-NO-API', unlock: NOAPI_UNLOCK },
-  { id: 'cis-sett', name: 'Tra cứu chờ khám / gọi số / ký bệnh án qua Sett.API', endpoint: 'Dữ liệu gốc của cổng tương ứng', kind: 'BLOCKED-JWT', unlock: SETT_UNLOCK },
+  { id: 'cis-sett', name: 'Tra cứu chờ khám / gọi số / ký bệnh án qua hệ thống viện phí', endpoint: 'Dữ liệu gốc của cổng tương ứng', kind: 'BLOCKED-JWT', unlock: SETT_UNLOCK },
   { id: 'cis-report', name: 'Báo cáo khám chữa bệnh', endpoint: 'Dữ liệu gốc của cổng tương ứng', kind: 'BLOCKED-NO-API', unlock: NOAPI_UNLOCK },
   { id: 'cis-template', name: 'Mẫu bệnh án / mẫu đơn / mẫu chỉ định', endpoint: 'Hệ thống CIS gốc (đã nối khu làm việc qua API gốc)', kind: 'BLOCKED-NO-API', unlock: NOAPI_UNLOCK },
   { id: 'cis-system', name: 'Quản trị hệ thống (người dùng / vai trò / khoa)', endpoint: 'Dữ liệu gốc của cổng tương ứng', kind: 'BLOCKED-NO-API', unlock: NOAPI_UNLOCK },
   { id: 'cis-stock', name: 'Kho khoa / vật tư khoa / giường', endpoint: 'Dữ liệu gốc của cổng tương ứng', kind: 'BLOCKED-NO-API', unlock: NOAPI_UNLOCK },
   { id: 'cis-api', name: 'API gốc — dữ liệu khám qua API', endpoint: 'Dữ liệu gốc của cổng tương ứng', kind: 'BLOCKED-NO-API', unlock: 'Đã nối mã truy cập dịch vụ; nếu vẫn lỗi, kiểm tra hệ thống xác thực.' },
-  { id: 'cis-default', name: 'Trang mặc định', endpoint: 'Trang mặc định của CIS Web gốc chỉ có ảnh nền, không có nội dung', kind: 'HARD-BAN', unlock: 'Không mở: bản gốc cũng là trang trống, không có nội dung để chuyển đổi.' },
+  { id: 'cis-default', name: 'Trang mặc định', endpoint: 'Trang mặc định của hệ thống khám chữa bệnh gốc chỉ có ảnh nền, không có nội dung', kind: 'HARD-BAN', unlock: 'Không mở: bản gốc cũng là trang trống, không có nội dung để chuyển đổi.' },
   { id: 'cis-unique', name: 'Mã duy nhất', endpoint: 'Hệ thống CIS gốc — ghi trực tiếp vào cơ sở dữ liệu để sinh mã', kind: 'HARD-BAN', unlock: 'Không mở: không bao giờ gọi như kiểm tra, giống Base Web.' },
 ];
 
@@ -74,7 +74,7 @@ export function blockKindLabel(kind: BlockKind): string {
 export function blockKindExplainer(kind: BlockKind): string {
   switch (kind) {
     case 'BLOCKED-JWT':
-      return 'Dữ liệu này cần mã truy cập của BaseAPI hoặc mã truy cập Sett.API. Cổng mới không tự tạo mã truy cập — mã truy cập dịch vụ đã nối; riêng mã truy cập Sett.API còn chờ quyết F-API-01.';
+      return 'Dữ liệu này cần mã truy cập hệ thống gốc hoặc mã truy cập hệ thống viện phí. Cổng mới không tự tạo mã truy cập — mã truy cập dịch vụ đã nối; riêng mã truy cập hệ thống viện phí còn chờ quyết F-API-01.';
     case 'BLOCKED-NO-API':
       return 'Mục này chưa có đường dữ liệu thật trong cổng mới (lý do cụ thể ở Nguồn dữ liệu gốc Mở khóa bằng bên dưới). Cổng mới không ghi/đọc trực tiếp cơ sở dữ liệu; phần đã nối đi qua API gốc tới nghiệp vụ gốc hoặc mã truy cập dịch vụ.';
     case 'HARD-BAN':

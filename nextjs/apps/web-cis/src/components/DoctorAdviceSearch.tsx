@@ -208,7 +208,7 @@ export function DoctorAdviceSearch({ initialZyh, initialYzlx }: { initialZyh?: s
                   <td className="whitespace-nowrap px-3 py-2">{cell(r.Ysmc)}</td>
                   <td className="whitespace-nowrap px-3 py-2">{cell(r.Zxr)}</td>
                   <td className="whitespace-nowrap px-3 py-2">{cell(r.DeptName)}</td>
-                  <td className="whitespace-nowrap px-3 py-2">{yzztLabel(r.Yzzt)}</td>
+                  <td className="whitespace-nowrap px-3 py-2">{yzztLabel(r.Yzzt, r)}</td>
                   <td className="whitespace-nowrap px-3 py-2">{adviceTime(r.Kssj)}</td>
                   <td className="whitespace-nowrap px-3 py-2">{adviceTime(r.Tzsj)}</td>
                   <td className="whitespace-nowrap px-3 py-2">{adviceTime(r.Shsj)}</td>

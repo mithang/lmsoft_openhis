@@ -137,7 +137,7 @@ describe('dot-101 #96 — nhãn trạng thái Yzzt (EnumYzzt vendor)', () => {
     expect(yzztLabel(0)).toBe('Chờ duyệt');
     expect(yzztLabel(1)).toBe('Duyệt');
     expect(yzztLabel(2)).toBe('Thực hiện');
-    expect(yzztLabel(3)).toBe('DC');
+    expect(yzztLabel(3)).toBe('Đã lệnh dừng/hủy');
     expect(yzztLabel(4)).toBe('Dừng');
   });
 
