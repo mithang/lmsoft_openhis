@@ -4,7 +4,10 @@
  * slice(0, 8) theo thứ tự khóa JSON — cột nghiệp vụ thứ 9 trở đi
  * bị che lặng lẽ, panel chi tiết còn chỉ nhìn dòng đầu nên khóa
  * chỉ xuất hiện ở dòng sau cũng mất. Nay hiện MỌI khóa nghiệp vụ
- * thấy trong 20 dòng đầu (bảng đã overflow-x-auto), chỉ bỏ khóa
+ * thấy trong mọi dòng (bảng đã overflow-x-auto; dot-1701 bỏ bound
+ * 20 dòng đầu của dot-1686 — lưới chính pageSize=20 nên không đổi,
+ * nhưng panel chi tiết không phân trang, khóa chỉ xuất hiện từ
+ * dòng 21 trở đi vẫn bị che), chỉ bỏ khóa
  * cấu trúc không phải dữ liệu nghiệp vụ: organizeId (identity tổ
  * chức, BFF tự truyền) và khóa cây TreeGrid/TreeView (entityJson
  * là JSON lồng của chính dòng, isLeaf/expanded/checkstate... là
@@ -24,12 +27,15 @@ export function herpFallbackColumnKeys(
   rows: readonly Record<string, unknown>[],
 ): string[] {
   const keys: string[] = [];
-  for (const r of rows.slice(0, 20)) {
+  const seen = new Set<string>();
+  for (const r of rows) {
     if (!r || typeof r !== 'object') continue;
     for (const k of Object.keys(r)) {
+      if (seen.has(k)) continue;
+      seen.add(k);
       if (/organizeid/i.test(k)) continue;
       if (HERP_FALLBACK_STRUCTURAL_KEYS.has(k.toLowerCase())) continue;
-      if (!keys.includes(k)) keys.push(k);
+      keys.push(k);
     }
   }
   keys.sort((a, b) => {

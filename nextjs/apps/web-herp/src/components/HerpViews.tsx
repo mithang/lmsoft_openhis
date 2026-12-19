@@ -692,6 +692,15 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
       .map((k) => ({ key: k, label: LABELS[k] ?? fieldLabel(k) }));
   }, [rows, config.columns]);
 
+  // dot-1701: cột chi tiết fallback tính một lần (trước tính lại ở
+  // thead + mỗi dòng tbody, quét toàn bộ detail.rows mỗi lần).
+  const detailColumns = useMemo(() => {
+    if (config.detailColumns) return config.detailColumns;
+    if (!detail) return [];
+    return herpFallbackColumnKeys(detail.rows)
+      .map((k) => ({ key: k, label: LABELS[k] ?? fieldLabel(k) }));
+  }, [detail, config.detailColumns]);
+
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
 
   /** dot-1493: nạp selector khi bấm/gõ (clickautotrigger/keyup gốc). */
@@ -1786,7 +1795,7 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
               <table className="w-full min-w-[560px] border-collapse text-sm">
                 <thead>
                   <tr className="border-b border-slate-200 text-left text-slate-600">
-                    {(config.detailColumns ?? herpFallbackColumnKeys(detail.rows).map((k) => ({ key: k, label: LABELS[k] ?? fieldLabel(k) }))).map((c) => (
+                    {detailColumns.map((c) => (
                       <th key={c.key} className="px-2 py-2 font-semibold">{c.label}</th>
                     ))}
                     {(config.detailRowActions?.length || config.detailForm) ? (
@@ -1797,7 +1806,7 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
                 <tbody>
                   {detail.rows.map((r, i) => (
                     <tr key={i} className="border-b border-slate-100">
-                      {(config.detailColumns ?? herpFallbackColumnKeys(detail.rows).map((k) => ({ key: k, label: LABELS[k] ?? fieldLabel(k) }))).map((c) => (
+                      {detailColumns.map((c) => (
                         <td key={c.key} className="px-2 py-2 text-slate-800">{formatColumnCell(c, r[c.key])}</td>
                       ))}
                       {(config.detailRowActions?.length || config.detailForm) ? (
