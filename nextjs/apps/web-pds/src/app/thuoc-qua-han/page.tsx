@@ -27,7 +27,7 @@ export default async function Page() {
           { value: '00000021', label: 'Kho thuốc Y học cổ truyền' },
         ] }],
         searchPlaceholder: 'Mã/tên thuốc',
-        note: 'Sách gồm lô đã quá hạn và sắp hết hạn theo quy tắc xử lý gốc; sửa hạn dùng qua API đã bọc, chưa gắn biểu mẫu vòng này.',
+        note: 'Sách gồm lô đã quá hạn và sắp hết hạn theo quy tắc xử lý gốc; sửa hạn dùng theo dòng ở trang Thuốc sắp hết hạn.',
       }} />
     </Shell>
   );

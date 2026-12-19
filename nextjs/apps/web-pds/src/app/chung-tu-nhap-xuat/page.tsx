@@ -5,7 +5,7 @@ import { requireOperator } from '@/lib/require-operator';
 
 export const dynamic = 'force-dynamic';
 
-/** /chung-tu-nhap-xuat — dot-150 parity DrugStockSearch + Bill. */
+/** /chung-tu-nhap-xuat — dot-150 parity DrugStockSearch + Bill. dot-1472 BLOCKED PharmacyDrugStorage/UpdateFph (bổ sung số hóa đơn chi tiết chứng từ): gốc ReceiptApproval chỉ ô nhập khi fph của dòng chi tiết trống + confirm, nhưng cổng mới chưa có danh sách chi tiết chứng từ theo dòng (SelectReceipDetailInfo) để giữ guard chỉ-khi-trống, và backend chỉ chặn rỗng/>50 ký tự/khác tổ chức — không chặn ghi đè số hóa đơn của chứng từ đã duyệt. Mở panel nhập tay mã chi tiết ẩn có rủi ro ghi đè hóa đơn/tiền nên không wire; mở khóa khi có danh sách chi tiết theo dòng với guard khi-trống hoặc backend chặn ghi đè/đã duyệt. */
 export default async function Page() {
   const operator = await requireOperator();
   return (
@@ -27,7 +27,7 @@ export default async function Page() {
           { value: '00000021', label: 'Kho thuốc Y học cổ truyền' },
         ] }],
         searchPlaceholder: 'Mã/tên thuốc',
-        note: 'Duyệt chứng từ ở biểu mẫu dưới.',
+        note: 'Duyệt chứng từ ở biểu mẫu dưới. Bổ sung số hóa đơn cho chi tiết chứng từ chưa mở trên cổng mới: chưa có danh sách chi tiết theo dòng để chỉ bổ sung khi số hóa đơn đang trống như trang gốc, và hệ thống gốc không chặn sửa số hóa đơn của chứng từ đã duyệt — mở ghi tay có rủi ro ghi đè hóa đơn.',
       }} />
 
       <StockActionPanel config={{ title: 'Duyệt chứng từ nhập/xuất', endpoint: '/api/PharmacyDrugStorage/SubmitReceiptApproval',

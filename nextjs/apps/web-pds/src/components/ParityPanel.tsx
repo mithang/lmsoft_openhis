@@ -77,11 +77,33 @@ export interface ParityConfig {
    * Backend vẫn validate; guard này khớp ẩn/hiện nút của trang gốc.
    */
   deleteWhen?: { field: string; values: string[] };
+  /**
+   * dot-1472: thao tác ghi theo dòng ngoài xóa (vd Nghiệm thu, bổ sung số
+   * hóa đơn khi đang trống, sửa hạn dùng) — khóa lấy từ dòng chọn như trang
+   * gốc, không nhập tay mã ẩn. `when`/`whenEmpty` khớp guard ẩn/hiện của
+   * gốc; `prompt` nhập một giá trị trước khi xác nhận ({value} trong
+   * confirmLabel được thay bằng giá trị đã nhập). Backend vẫn validate.
+   */
+  rowActions?: ParityRowAction[];
   filters?: ParityFilter[];
   searchPlaceholder?: string;
   emptyTitle?: string;
   note?: string;
   pageSize?: number;
+}
+
+export interface ParityRowAction {
+  endpoint: string;
+  label: string;
+  confirmLabel: string;
+  notice: string;
+  keyParam: string;
+  keyField: string;
+  fixedParams?: Record<string, unknown>;
+  when?: { field: string; values: string[] };
+  /** Chỉ hiện nút khi row[field] trống/null (gốc: ô nhập hóa đơn khi chưa có số). */
+  whenEmpty?: string;
+  prompt?: { param: string; label: string; type?: 'text' | 'date'; maxLength?: number };
 }
 
 type Row = Record<string, unknown>;
@@ -282,6 +304,48 @@ export function ParityPanel({ config }: { config: ParityConfig }) {
     }
   }
 
+  async function runRowAction(row: Row, action: ParityRowAction) {
+    const params: Record<string, unknown> = {
+      ...(action.fixedParams ?? {}),
+      [action.keyParam]: row[action.keyField],
+    };
+    let value = '';
+    if (action.prompt) {
+      const entered = window.prompt(action.prompt.label);
+      if (entered === null) return;
+      value = entered.trim();
+      if (!value) {
+        setError('Vui lòng nhập giá trị trước khi thực hiện.');
+        return;
+      }
+      if (action.prompt.maxLength && value.length > action.prompt.maxLength) {
+        setError(`Giá trị tối đa ${action.prompt.maxLength} ký tự.`);
+        return;
+      }
+      if (action.prompt.type === 'date') {
+        const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+        const d = m ? new Date(`${value}T00:00:00Z`) : null;
+        if (!m || !d || Number.isNaN(d.getTime()) || d.toISOString().slice(0, 10) !== value) {
+          setError('Ngày phải đúng định dạng năm-tháng-ngày (ví dụ: 2030-12-31).');
+          return;
+        }
+      }
+      params[action.prompt.param] = value;
+    }
+    if (!window.confirm(action.confirmLabel.replace('{value}', value))) return;
+    setNotice('');
+    setError('');
+    try {
+      const data = await callParity(action.endpoint, params);
+      // Như dot-1443: chuỗi lỗi trong data kèm SUCCESS là thất bại thật.
+      if (typeof data === 'string' && data.trim() !== '') throw new Error(data);
+      setNotice(action.notice);
+      await load(page, keyword, filters);
+    } catch (e) {
+      setError(friendlyErrorMessage(e, 'Thực hiện thất bại'));
+    }
+  }
+
   const columns = [
     ...config.columns.map((c) => ({
       key: c.key,
@@ -289,13 +353,13 @@ export function ParityPanel({ config }: { config: ParityConfig }) {
       align: c.align,
       render: (row: Row) => displayValue(row, c),
     })),
-    ...(config.formFields || config.deleteEndpoint
+    ...(config.formFields || config.deleteEndpoint || config.rowActions?.length
       ? [
           {
             key: '__actions',
             header: 'Thao tác',
             render: (row: Row) => (
-              <span className="flex gap-2">
+              <span className="flex flex-wrap gap-2">
                 {config.formFields ? (
                   <button type="button" className="text-blue-700 underline" onClick={() => void openEdit(row)}>
                     Sửa
@@ -308,6 +372,25 @@ export function ParityPanel({ config }: { config: ParityConfig }) {
                     {config.deleteButtonLabel ?? 'Xóa'}
                   </button>
                 ) : null}
+                {(config.rowActions ?? [])
+                  .filter(
+                    (a) =>
+                      (!a.when || a.when.values.includes(String(row[a.when.field] ?? ''))) &&
+                      (!a.whenEmpty ||
+                        row[a.whenEmpty] === null ||
+                        row[a.whenEmpty] === undefined ||
+                        String(row[a.whenEmpty]).trim() === ''),
+                  )
+                  .map((a) => (
+                    <button
+                      key={`${a.endpoint}-${a.label}`}
+                      type="button"
+                      className="text-teal-700 underline"
+                      onClick={() => void runRowAction(row, a)}
+                    >
+                      {a.label}
+                    </button>
+                  ))}
               </span>
             ),
           },

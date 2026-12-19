@@ -14,8 +14,10 @@ import { describe, expect, it } from 'vitest';
  * Gap dot-1443 (PurchaseStateUpdate, Purchase/UpdateFph, UpdateExpired,
  * PharmacyDrugStorage/UpdateFph, KcApplyNoReturnDrugs): dot này KHÔNG
  * wire write mới, chỉ ghi residual trong report. (dot-1460 sau đó đã
- * wire KcApplyNoReturnDrugs theo spec dot-1448; assert gap bên dưới
- * chỉ còn các endpoint chưa wire.)
+ * wire KcApplyNoReturnDrugs theo spec dot-1448; dot-1472 wire
+ * PurchaseStateUpdate/Purchase-UpdateFph/UpdateExpired theo dòng và
+ * khóa BLOCKED PharmacyDrugStorage/UpdateFph — assert gap bên dưới chỉ
+ * còn endpoint blocked đó.)
  */
 const read = (rel: string) => readFileSync(join(process.cwd(), rel), 'utf8');
 
@@ -118,7 +120,7 @@ describe('dot-1452 PDS nhãn mã thuốc nội bộ (ypId còn sót)', () => {
     expect(read('tests/e2e/dot73-stock.spec.ts')).not.toContain("getByLabel('Mã thuốc nội bộ (ypId)')");
   });
 
-  it('gap dot-1443 còn lại vẫn chỉ ở allowlist (KcApplyNoReturnDrugs đã wire dot-1460)', () => {
+  it('gap dot-1443 còn lại: chỉ PharmacyDrugStorage/UpdateFph chưa wire (dot-1460/1472 đã wire phần còn lại)', () => {
     const allow = read('src/lib/pds-parity-allowlist.ts');
     for (const path of [
       '/api/Purchase/PurchaseStateUpdate',
@@ -129,9 +131,13 @@ describe('dot-1452 PDS nhãn mã thuốc nội bộ (ypId còn sót)', () => {
     ]) {
       expect(allow, path).toContain(`{ path: '${path}', write: true }`);
     }
-    // Không panel/row-action nào trong src/app trỏ tới các endpoint gap
-    // còn lại. KcApplyNoReturnDrugs đã có panel dot-1460 (test riêng
-    // dot1460 khóa contract), KcApplyNoReturnDrugsConfirm dot-1435.
+    // dot-1472 đã wire 3 endpoint theo dòng (test riêng dot1472 khóa
+    // contract); chỉ PharmacyDrugStorage/UpdateFph còn BLOCKED — không
+    // panel/row-action nào trong src/app trỏ tới nó (Purchase/UpdateFph
+    // là endpoint khác, đã wire ở mua-thuoc).
+    expect(read('src/app/mua-thuoc/page.tsx')).toContain("endpoint: '/api/Purchase/PurchaseStateUpdate'");
+    expect(read('src/app/mua-thuoc/page.tsx')).toContain("endpoint: '/api/Purchase/UpdateFph'");
+    expect(read('src/app/thuoc-sap-het-han/page.tsx')).toContain("endpoint: '/api/DrugStockSearch/UpdateExpired'");
     const appDir = join(process.cwd(), 'src/app');
     for (const d of readdirSync(appDir, { withFileTypes: true }).filter((x) => x.isDirectory())) {
       let src: string;
@@ -140,9 +146,9 @@ describe('dot-1452 PDS nhãn mã thuốc nội bộ (ypId còn sót)', () => {
       } catch {
         continue;
       }
-      for (const ep of ['PurchaseStateUpdate', 'UpdateFph', 'UpdateExpired']) {
-        expect(src, `${d.name}: ${ep}`).not.toContain(ep);
-      }
+      expect(src, `${d.name}: PharmacyDrugStorage/UpdateFph`).not.toContain(
+        '/api/PharmacyDrugStorage/UpdateFph',
+      );
     }
   });
 });

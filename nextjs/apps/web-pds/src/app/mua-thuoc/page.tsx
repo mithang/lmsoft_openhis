@@ -5,7 +5,7 @@ import { requireOperator } from '@/lib/require-operator';
 
 export const dynamic = 'force-dynamic';
 
-/** /mua-thuoc — dot-150 parity PurchaseController. dot-1443: nút Hủy bỏ (PurchaseDelete, gốc btn_delete chỉ cho đơn Đã lưu ddzt=1, gửi cgId của dòng chọn; backend cũng chặn ddzt!=1). */
+/** /mua-thuoc — dot-150 parity PurchaseController. dot-1443: nút Hủy bỏ (PurchaseDelete, gốc btn_delete chỉ cho đơn Đã lưu ddzt=1, gửi cgId của dòng chọn; backend cũng chặn ddzt!=1). dot-1472: Nghiệm thu (PurchaseStateUpdate ddzt 2->3, gốc btn_receive chỉ đơn Đã gửi báo cáo) + Bổ sung số hóa đơn (Purchase/UpdateFph ghi ddbh, gốc chỉ ô nhập khi ddbh trống, confirm nguyên văn, backend chặn rỗng/>20 ký tự/khác tổ chức). Duyệt/thu hồi duyệt/hủy của màn PurchaseApproval gốc chưa gắn: cùng ddzt nhưng nhãn xung đột với màn này (1 Chờ duyệt/2 Đã duyệt/3 Đã hủy so với 1 Đã lưu/2 Đã gửi báo cáo/3 Đã nghiệm thu) — cần quyết nhãn/màn duyệt riêng, không tự suy. */
 export default async function Page() {
   const operator = await requireOperator();
   return (
@@ -25,9 +25,20 @@ export default async function Page() {
         deleteButtonLabel: 'Hủy bỏ', deleteNotice: 'Đã hủy bỏ đơn mua.',
         deleteLabel: 'Bạn có chắc muốn hủy bỏ đơn mua này? Chỉ hủy được đơn đang ở trạng thái Đã lưu.',
         deleteWhen: { field: 'ddzt', values: ['1'] },
+        rowActions: [
+          { endpoint: '/api/Purchase/PurchaseStateUpdate', label: 'Nghiệm thu', keyParam: 'cgId', keyField: 'cgId',
+            fixedParams: { ddzt: 3 }, when: { field: 'ddzt', values: ['2'] },
+            confirmLabel: 'Bạn có chắc muốn nghiệm thu đơn mua này? Sau nghiệm thu đơn chuyển sang Đã nghiệm thu và không thu hồi được.',
+            notice: 'Đã nghiệm thu đơn mua.' },
+          { endpoint: '/api/Purchase/UpdateFph', label: 'Bổ sung số hóa đơn', keyParam: 'cgId', keyField: 'cgId',
+            whenEmpty: 'ddbh',
+            prompt: { param: 'ddbh', label: 'Nhập số hóa đơn (tối đa 20 ký tự)', maxLength: 20 },
+            confirmLabel: 'Bạn có chắc muốn đổi số hóa đơn thành {value} không?',
+            notice: 'Đã bổ sung số hóa đơn.' },
+        ],
         searchPlaceholder: 'Từ khóa đơn mua',
         emptyTitle: 'Chưa có đơn mua',
-        note: 'Danh sách gồm đơn mua mọi trạng thái trong khoảng ngày lọc; bảng trống nghĩa là chưa có đơn mua nào trong khoảng này. Tạo đơn mua ở biểu mẫu dưới.',
+        note: 'Danh sách gồm đơn mua mọi trạng thái trong khoảng ngày lọc; bảng trống nghĩa là chưa có đơn mua nào trong khoảng này. Nghiệm thu chỉ hiện với đơn Đã gửi báo cáo; bổ sung số hóa đơn chỉ hiện khi đơn chưa có số. Tạo đơn mua ở biểu mẫu dưới.',
       }} />
       <h2 className="mt-8 text-lg font-semibold text-slate-900">Hóa đơn mua</h2>
       <ParityPanel config={{

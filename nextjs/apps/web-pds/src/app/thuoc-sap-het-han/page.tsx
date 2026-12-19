@@ -4,7 +4,7 @@ import { requireOperator } from '@/lib/require-operator';
 
 export const dynamic = 'force-dynamic';
 
-/** /thuoc-sap-het-han — dot-150 parity GetStockExpiredSearchByPage. */
+/** /thuoc-sap-het-han — dot-150 parity GetStockExpiredSearchByPage. dot-1472: Sửa hạn sử dụng theo dòng (DrugStockSearch/UpdateExpired, gốc ExpiredDateManage nút Sửa hạn sử dụng + form ExpiredDateForm bắt buộc nhập hạn, gửi kcId của dòng + yxq; backend chặn khác tổ chức/sai định dạng ngày, API chặn 0 dòng). */
 export default async function Page() {
   const operator = await requireOperator();
   return (
@@ -19,13 +19,21 @@ export default async function Page() {
           { key: 'yxq', header: 'Hạn dùng' }, { key: 'kcslStr', header: 'Tồn', align: 'right' },
           { key: 'sccj', header: 'Nhà sản xuất' },
         ],
-        rowKey: 'kcId', filters: [{ name: 'yfbmCode', label: 'Kho / nhà thuốc', defaultValue: '00000019', options: [
+        rowKey: 'kcId',
+        rowActions: [
+          { endpoint: '/api/DrugStockSearch/UpdateExpired', label: 'Sửa hạn sử dụng', keyParam: 'kcId', keyField: 'kcId',
+            prompt: { param: 'yxq', label: 'Nhập hạn dùng mới (năm-tháng-ngày, ví dụ: 2030-12-31)', type: 'date' },
+            confirmLabel: 'Bạn có chắc muốn sửa hạn dùng thành {value} không?',
+            notice: 'Đã sửa hạn dùng.' },
+        ],
+        filters: [{ name: 'yfbmCode', label: 'Kho / nhà thuốc', defaultValue: '00000019', options: [
           { value: '00000018', label: 'Nhà thuốc Y học cổ truyền' },
           { value: '00000019', label: 'Nhà thuốc Tây y' },
           { value: '00000020', label: 'Kho thuốc Tây y' },
           { value: '00000021', label: 'Kho thuốc Y học cổ truyền' },
         ] }],
         searchPlaceholder: 'Mã/tên thuốc',
+        note: 'Sửa hạn sử dụng theo từng dòng tồn; kiểm tra kỹ số lô và hạn in trên bao bì trước khi xác nhận.',
       }} />
     </Shell>
   );
