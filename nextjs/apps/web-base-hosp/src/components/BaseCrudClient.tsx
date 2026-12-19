@@ -378,6 +378,14 @@ export function dictSelectOptions(
  * select form SurgeryFrom EnumSSLX 0 Loại chẩn đoán/1 Loại
  * điều trị/2 Loại thủ thuật/3 Phẫu thuật; mã lạ fallback mã
  * gốc thay vì rỗng như nhánh else formatter gốc).
+ * dot-1790 thêm AuthorizedLev/AuthorizedPeriod (Registor: select
+ * form bắt buộc EnumAuthorizedLev 0 Đăng nhập mô phỏng/1 Truy cập
+ * bằng salt/2 Truy cập bằng token + EnumAuthorizedPeriod 0 Dài
+ * hạn/1 Tháng/2 Nửa năm/3 Năm theo Description enum như dropdown
+ * form gốc; formatter lưới gốc dùng chữ khác cùng nghĩa — Đăng
+ * nhập ủy quyền/khẩu lệnh, Hiệu lực vĩnh viễn/1 tháng/1 năm —
+ * options form là nguồn chắc chắn như tiền lệ dot-1601, mã lạ
+ * fallback mã gốc thay vì rỗng như nhánh else formatter gốc).
  * rỗng/không khớp -> undefined để caller fallback formatCellValue
  * (—/mã gốc), không bịa nhãn như nhánh else của formatter gốc. */
 export function knownSelectCellLabel(
@@ -404,7 +412,9 @@ export function knownSelectCellLabel(
     name !== 'typelevel' &&
     name !== 'Ex1' &&
     name !== 'CollectionMethod' &&
-    name !== 'sslx'
+    name !== 'sslx' &&
+    name !== 'AuthorizedLev' &&
+    name !== 'AuthorizedPeriod'
   )
     return undefined;
   if (value == null || String(value) === '') return undefined;
