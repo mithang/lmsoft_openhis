@@ -38,7 +38,11 @@ export function MauPhiClient() {
           { name: 'mzzybz', label: 'Ngoại/nội trú', type: 'select', options: [
             { value: '0', label: 'Dùng chung' }, { value: '1', label: 'Ngoại trú' }, { value: '2', label: 'Nội trú' },
           ] },
-          { name: 'kffw', label: 'Phạm vi (0 toàn viện, 1 khoa, 2 cá nhân)', type: 'number' },
+          // dot-438: phạm vi chỉ có 3 giá trị gốc 0/1/2 — select thay ô số
+          // tự do (99/1.5 trước đây gửi thẳng), payload Number(...) giữ nguyên.
+          { name: 'kffw', label: 'Phạm vi', type: 'select', defaultValue: '0', options: [
+            { value: '0', label: 'Toàn viện' }, { value: '1', label: 'Khoa' }, { value: '2', label: 'Cá nhân' },
+          ] },
           { name: 'zt', label: 'Hiệu lực', type: 'select', options: [
             { value: '', label: 'Hiệu lực (mặc định)' }, { value: 'true', label: 'Hiệu lực' }, { value: 'false', label: 'Không hiệu lực' },
           ] },
