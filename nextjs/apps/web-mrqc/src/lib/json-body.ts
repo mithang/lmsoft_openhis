@@ -16,7 +16,21 @@
  * theo cấu trúc JSON thật, và tính hợp lệ cuối cùng vẫn do
  * JSON.parse quyết định như req.json() cũ (body hỏng/rỗng/đọc lỗi
  * đều null).
+ *
+ * dot-1751: quét đệ quy không giới hạn độ sâu nên body JSON lồng
+ * ~10.000 tầng (chỉ ~20KB, vd login
+ * {"username":[[[...]]],"password":"x"} — chưa đăng nhập cũng gửi
+ * được) làm scanValue ném RangeError tràn stack ra khỏi handler
+ * thành 500, trong khi req.json() cũ parse được rồi schema strict
+ * trả 400. Nay quá MAX_JSON_DEPTH tầng coi như body không hợp lệ
+ * (parse trả null, schema cũ trả 400 wording cũ): schema thật sâu
+ * tối đa 3 tầng (entity[]/item/sendvo), client thật dựng từ object
+ * form nên không bao giờ gần ngưỡng, và khóa trùng chôn sâu hơn
+ * ngưỡng cũng không tới được đường ghi vì hình dạng đó đã sai
+ * schema ở tầng nông.
  */
+export const MAX_JSON_DEPTH = 100;
+
 export async function parseJsonBody(req: {
   text: () => Promise<string>;
 }): Promise<unknown> {
@@ -26,7 +40,14 @@ export async function parseJsonBody(req: {
   } catch {
     return null;
   }
-  if (hasDuplicateJsonKeys(raw)) return null;
+  // dot-1751 fix-forward verify dot-1744 FAIL tĩnh: ngoài giới hạn
+  // độ sâu trong scanner, bọc luôn lời gọi quét để mọi RangeError
+  // còn sót đều thành null (400 wording cũ), không thoát thành 500.
+  try {
+    if (hasDuplicateJsonKeys(raw)) return null;
+  } catch {
+    return null;
+  }
   try {
     return JSON.parse(raw) as unknown;
   } catch {
@@ -73,9 +94,11 @@ export function hasDuplicateJsonKeys(raw: string): boolean {
     return null;
   };
 
-  // Quét một giá trị JSON; true = có khóa trùng, false = không,
+  // Quét một giá trị JSON; true = có khóa trùng hoặc lồng quá sâu
+  // (dot-1751, coi như body không hợp lệ), false = không,
   // null = cấu trúc hỏng/lạ (để JSON.parse quyết định).
-  const scanValue = (): boolean | null => {
+  const scanValue = (depth: number): boolean | null => {
+    if (depth > MAX_JSON_DEPTH) return true;
     skipWs();
     if (i >= n) return null;
     const c = raw[i];
@@ -97,7 +120,7 @@ export function hasDuplicateJsonKeys(raw: string): boolean {
         skipWs();
         if (raw[i] !== ':') return null;
         i += 1;
-        const nested = scanValue();
+        const nested = scanValue(depth + 1);
         if (nested !== false) return nested;
         skipWs();
         if (raw[i] === ',') {
@@ -118,7 +141,7 @@ export function hasDuplicateJsonKeys(raw: string): boolean {
         return false;
       }
       for (;;) {
-        const nested = scanValue();
+        const nested = scanValue(depth + 1);
         if (nested !== false) return nested;
         skipWs();
         if (raw[i] === ',') {
@@ -141,5 +164,5 @@ export function hasDuplicateJsonKeys(raw: string): boolean {
     return i > start ? false : null;
   };
 
-  return scanValue() === true;
+  return scanValue(0) === true;
 }
