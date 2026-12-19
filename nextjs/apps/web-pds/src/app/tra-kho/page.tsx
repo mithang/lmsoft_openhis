@@ -6,7 +6,7 @@ import { YFBM_OPTIONS } from '@/lib/yfbm-options';
 
 export const dynamic = 'force-dynamic';
 
-/** /tra-kho — dot-151 parity lõi kho PDS (bọc controller gốc, dữ liệu thật). */
+/** /tra-kho — dot-151 parity lõi kho PDS (bọc controller gốc, dữ liệu thật). dot-1648: cùng lớp nhap-kho — filter gốc ReceiptQueryV2 qsrj/jsrj/shzt/djlx/fph thay listParams ngày hardcode 2020-2030, cột shzt như lưới gốc; gys multiselect gốc chưa gắn (MedicineSupplierList chưa có API/allowlist). */
 export default async function Page() {
   const operator = await requireOperator();
   return (
@@ -16,12 +16,29 @@ export default async function Page() {
 
       <ParityPanel config={{ 
         listEndpoint: '/api/PharmacyDrugStorage/SelectReceiptMainInfoV2', paged: true,
-        listParams: { qsrj: '2020-01-01', jsrj: '2030-01-01', from: 'query' },
+        listParams: { from: 'query' },
         columns: [
           { key: 'pdh', header: 'Số chứng từ' }, { key: 'djlxmc', header: 'Loại chứng từ' },
+          { key: 'shzt', header: 'Trạng thái duyệt', labels: { '0': 'Chưa duyệt', '1': 'Đã đạt', '2': 'Không đạt', '3': 'Đã hủy' } },
           { key: 'ckbmmc', header: 'Kho xuất' }, { key: 'rkbmmc', header: 'Kho nhập' }, { key: 'czsj', header: 'Ngày tạo' },
         ],
-        rowKey: 'crkId', filters: [{ name: 'yfbmCode', label: 'Kho / nhà thuốc', ...YFBM_OPTIONS, defaultFirstOption: true }], searchPlaceholder: 'Số chứng từ', searchParam: 'pdh', emptyTitle: 'Chưa có chứng từ trả kho',
+        rowKey: 'crkId', filters: [
+          { name: 'yfbmCode', label: 'Kho / nhà thuốc', ...YFBM_OPTIONS, defaultFirstOption: true },
+          { name: 'qsrj', label: 'Từ ngày', type: 'date', defaultValue: '2020-01-01' },
+          { name: 'jsrj', label: 'Đến ngày', type: 'date', endOfDay: true, defaultValue: '2030-01-01' },
+          { name: 'shzt', label: 'Trạng thái duyệt', defaultValue: '', options: [
+            { value: '', label: 'Tất cả' }, { value: '0', label: 'Chưa duyệt' },
+            { value: '1', label: 'Đã đạt' }, { value: '2', label: 'Không đạt' },
+            { value: '3', label: 'Đã hủy' },
+          ] },
+          { name: 'djlx', label: 'Loại chứng từ', numeric: true, defaultValue: '', options: [
+            { value: '', label: 'Tất cả' }, { value: '1', label: 'Nhập kho thuốc' },
+            { value: '2', label: 'Xuất kho ra ngoài' }, { value: '3', label: 'Xuất kho trực tiếp' },
+            { value: '4', label: 'Xuất kho theo đơn lĩnh' }, { value: '5', label: 'Trả lại phát thuốc nội bộ' },
+            { value: '6', label: 'Phát thuốc cho khoa' },
+          ] },
+          { name: 'fph', label: 'Số hóa đơn', type: 'text', placeholder: 'Số hóa đơn' },
+        ], searchPlaceholder: 'Số chứng từ', searchParam: 'pdh', emptyTitle: 'Chưa có chứng từ trả kho',
       }} />
       <StockActionPanel config={{ title: 'Trả lại kho theo chứng từ', endpoint: '/api/OutOrInStored/SubmitReturnInward',
         confirmText: 'Ghi trả thuốc lại kho và cộng tồn?',

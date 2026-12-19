@@ -283,8 +283,12 @@ export function ParityPanel({ config }: { config: ParityConfig }) {
                 : v;
             return [
               k,
-              f?.numeric && value !== ''
-                ? Number(value)
+              // dot-1648: filter numeric rỗng (Tất cả, vd djlx int?) gửi
+              // null để bỏ lọc — '' vỡ bind int?/int, 0 lại lọc rỗng.
+              f?.numeric
+                ? value === ''
+                  ? null
+                  : Number(value)
                 : f?.endOfDay && value !== ''
                   ? `${value} 23:59:59`
                   : value,

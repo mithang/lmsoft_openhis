@@ -6,7 +6,7 @@ import { YFBM_OPTIONS } from '@/lib/yfbm-options';
 
 export const dynamic = 'force-dynamic';
 
-/** /nhap-kho — dot-151 parity lõi kho PDS (bọc controller gốc, dữ liệu thật). */
+/** /nhap-kho — dot-151 parity lõi kho PDS (bọc controller gốc, dữ liệu thật). dot-1648: filter gốc ReceiptQueryV2 (qsrj/jsrj + shzt Tất cả/0..3 + djlx Tất cả/1..6 numeric + fph Số hóa đơn) trước đây bị hardcode listParams qsrj/jsrj 2020-2030 và thiếu shzt/djlx/fph nên không lọc được — nay filter thật (API ReceiptGridRequest qsrj/jsrj DateTime?/djlx int?/shzt/fph string, SQL Czsj BETWEEN + shzt/djlx bằng + fph LIKE, rỗng bỏ lọc; djlx rỗng gửi null qua ParityPanel numeric, '' sẽ vỡ bind int? và 0 lọc rỗng; jsrj endOfDay vì BETWEEN cắt chứng từ ngày cuối; mặc định ngày giữ khoảng rộng 2020-2030 như mua-thuoc dot-1622, không clearable vì '' vỡ bind DateTime?; gys multiselect gốc chưa gắn vì MedicineSupplierList chưa có trong API/allowlist). Cột shzt bổ sung như lưới gốc. */
 export default async function Page() {
   const operator = await requireOperator();
   return (
@@ -16,13 +16,30 @@ export default async function Page() {
 
       <ParityPanel config={{ 
         listEndpoint: '/api/PharmacyDrugStorage/SelectReceiptMainInfoV2', paged: true,
-        listParams: { qsrj: '2020-01-01', jsrj: '2030-01-01', from: 'query' },
+        listParams: { from: 'query' },
         columns: [
           { key: 'pdh', header: 'Số chứng từ' }, { key: 'djlxmc', header: 'Loại chứng từ' },
+          { key: 'shzt', header: 'Trạng thái duyệt', labels: { '0': 'Chưa duyệt', '1': 'Đã đạt', '2': 'Không đạt', '3': 'Đã hủy' } },
           { key: 'ckbmmc', header: 'Kho xuất' }, { key: 'rkbmmc', header: 'Kho nhập' },
           { key: 'gysmc', header: 'Nhà cung cấp' }, { key: 'czsj', header: 'Ngày tạo' },
         ],
-        rowKey: 'crkId', filters: [{ name: 'yfbmCode', label: 'Kho / nhà thuốc', ...YFBM_OPTIONS, defaultFirstOption: true }], searchPlaceholder: 'Số chứng từ', searchParam: 'pdh',
+        rowKey: 'crkId', filters: [
+          { name: 'yfbmCode', label: 'Kho / nhà thuốc', ...YFBM_OPTIONS, defaultFirstOption: true },
+          { name: 'qsrj', label: 'Từ ngày', type: 'date', defaultValue: '2020-01-01' },
+          { name: 'jsrj', label: 'Đến ngày', type: 'date', endOfDay: true, defaultValue: '2030-01-01' },
+          { name: 'shzt', label: 'Trạng thái duyệt', defaultValue: '', options: [
+            { value: '', label: 'Tất cả' }, { value: '0', label: 'Chưa duyệt' },
+            { value: '1', label: 'Đã đạt' }, { value: '2', label: 'Không đạt' },
+            { value: '3', label: 'Đã hủy' },
+          ] },
+          { name: 'djlx', label: 'Loại chứng từ', numeric: true, defaultValue: '', options: [
+            { value: '', label: 'Tất cả' }, { value: '1', label: 'Nhập kho thuốc' },
+            { value: '2', label: 'Xuất kho ra ngoài' }, { value: '3', label: 'Xuất kho trực tiếp' },
+            { value: '4', label: 'Xuất kho theo đơn lĩnh' }, { value: '5', label: 'Trả lại phát thuốc nội bộ' },
+            { value: '6', label: 'Phát thuốc cho khoa' },
+          ] },
+          { name: 'fph', label: 'Số hóa đơn', type: 'text', placeholder: 'Số hóa đơn' },
+        ], searchPlaceholder: 'Số chứng từ', searchParam: 'pdh',
         emptyTitle: 'Chưa có chứng từ',
         note: 'Sách chứng từ nhập/xuất của kho đã chọn (gốc).',
       }} />
