@@ -16,8 +16,13 @@ import type { ChungTuColumn } from '@/lib/chung-tu';
  * Ngày: gốc QSRQ/JZRQ = kssj/jssj bỏ '-' (mặc định đầu tháng -> hôm
  * nay, guard >30 ngày). Ô date Next yyyy-mm-dd bỏ '-' thành yyyyMMdd
  * cả hai đầu — không sao chép lỗi gốc jssj dd/MM/yyyy còn dấu '/'.
- * QYBM gốc là py nhà cung cấp chọn từ floating selector (hidden
- * qybm); ở đây ô text mã py, selector là residual riêng.
+ * QYBM của YY151/152/154/157 gốc là py nhà cung cấp chọn từ
+ * floating selector (ô #qy hiện tên, hidden #qybm = py; nguồn
+ * /Storage/GetSupplierList?key=, cột Mã=py + Nhà cung cấp=name) —
+ * dot-1483 wire selector qua BFF StorageSupplierList (backend
+ * HerpController.Storage cùng predicate zt/py|name/supplierType,
+ * thêm OrganizeId), chọn xong vẫn gửi QYBM=py như dot-1467.
+ * YY164 gốc là ô text mã doanh nghiệp thường, giữ nguyên text.
  * Cursor *CXTJ gốc gửi '' và backend YyLoop tự phân trang SFWJ nên
  * không khai ô/cursor; DDBH YY151 gốc gửi '' cố định cũng không khai.
  * Gốc không tự tải lưới khi mở trang (//gridList()) — chỉ khi bấm
@@ -31,6 +36,11 @@ export interface YySearchField {
   options?: { value: string; label: string }[];
   placeholder?: string;
   required?: boolean;
+  /**
+   * dot-1483: floating selector nhà cung cấp gốc (#qy + hidden
+   * #qybm) — ô hiện tên, giá trị gửi đi QYBM = py của dòng chọn.
+   */
+  supplierSelector?: boolean;
 }
 
 export interface YyVariant {
@@ -118,8 +128,9 @@ const dateFields: YySearchField[] = [
   { name: 'JZRQ', label: 'Đến ngày', type: 'date' },
 ];
 const qybmField: YySearchField = {
-  name: 'QYBM', label: 'Mã doanh nghiệp (py nhà cung cấp)',
-  placeholder: 'Mã doanh nghiệp (py nhà cung cấp)',
+  name: 'QYBM', label: 'Tên doanh nghiệp',
+  placeholder: 'Vui lòng chọn doanh nghiệp',
+  supplierSelector: true,
 };
 const djtxfField: YySearchField = {
   name: 'DJTXF', label: 'Bên lập chứng từ', type: 'select',
@@ -366,6 +377,57 @@ export function buildYyQuery(
     const v = (values[f.name] ?? '').trim();
     if (!v) continue;
     out[f.name] = f.type === 'date' ? v.replaceAll('-', '') : v;
+  }
+  return out;
+}
+
+/**
+ * dot-1483: nguồn floating selector QYBM gốc
+ * /Storage/GetSupplierList?key=<#qy> (StorageController.GetSupplierList:
+ * zt=Enable, py|name Contains key hoặc key rỗng, supplierType
+ * null|2) — backend Herp.API StorageSupplierList cùng predicate
+ * (thêm OrganizeId từ session), request {key}, đã có trong BFF
+ * allowlist 'rows'. Không tự tải khi mở trang: chỉ gọi khi người
+ * dùng bấm/gõ vào ô như clickautotrigger/keyup gốc.
+ */
+export const YY_SUPPLIER_SELECTOR_ACTION = 'StorageSupplierList';
+
+export interface YySupplierOption {
+  /** Mã py — giá trị hidden #qybm gốc, gửi đi là QYBM. */
+  py: string;
+  /** Tên nhà cung cấp — hiện trong ô #qy sau khi chọn như gốc. */
+  name: string;
+}
+
+/** Query BFF cho selector: key là chữ đang gõ (gốc ajaxparameters). */
+export function buildYySupplierQuery(key: string): Record<string, string> {
+  return { action: YY_SUPPLIER_SELECTOR_ACTION, key: key.trim() };
+}
+
+/**
+ * Map danh sách nhà cung cấp thật thành option Mã (py) + Nhà cung
+ * cấp (name) đúng colModel gốc (Id ẩn). Bỏ dòng thiếu py (không có
+ * mã để gửi QYBM), name thiếu thì hiện py, trùng py giữ cả hai
+ * dòng như gốc. Dữ liệu không phải mảng/{rows} -> [] (không bịa).
+ */
+export function mapYySupplierOptions(data: unknown): YySupplierOption[] {
+  const rows = Array.isArray(data)
+    ? data
+    : data && typeof data === 'object'
+      && Array.isArray((data as { rows?: unknown }).rows)
+      ? (data as { rows: unknown[] }).rows
+      : null;
+  if (!rows) return [];
+  const out: YySupplierOption[] = [];
+  for (const row of rows) {
+    if (!row || typeof row !== 'object' || Array.isArray(row)) continue;
+    const r = row as Record<string, unknown>;
+    if (r.py == null || String(r.py).trim() === '') continue;
+    const py = String(r.py);
+    const name = r.name == null || String(r.name).trim() === ''
+      ? py
+      : String(r.name);
+    out.push({ py, name });
   }
   return out;
 }

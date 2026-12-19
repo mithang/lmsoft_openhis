@@ -1,10 +1,12 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { formatCellValue, friendlyErrorMessage } from '@his-next/i18n';
 import type { ChungTuColumn } from '@/lib/chung-tu';
 import {
-  YY_TOP_CODES, YY_VARIANTS, buildYyQuery, defaultYyValues, validateYySearch,
+  YY_TOP_CODES, YY_VARIANTS, buildYyQuery, buildYySupplierQuery,
+  defaultYyValues, mapYySupplierOptions, validateYySearch,
+  type YySupplierOption,
 } from '@/lib/mua-hang-yy';
 
 /**
@@ -13,6 +15,15 @@ import {
  * không tự tải lưới khi mở trang (//gridList()) nên trang chỉ gọi
  * YyQuery khi bấm Tra cứu; YY155/YY158 là chi tiết của dòng
  * YY154/YY157 như gốc, không phải mã chọn trực tiếp.
+ *
+ * dot-1483: QYBM của YY151/152/154/157 là floating selector nhà
+ * cung cấp gốc (#qy hiện tên + hidden #qybm = py, nguồn
+ * /Storage/GetSupplierList?key=) qua BFF StorageSupplierList —
+ * chỉ gọi khi bấm/gõ vào ô như clickautotrigger/keyup gốc, không
+ * tự tải khi mở trang/đổi mã; chọn dòng thì QYBM=py, ô hiện tên.
+ * Sửa tay chữ trong ô thì xóa QYBM đã chọn (không gửi py cũ của
+ * doanh nghiệp khác như hidden gốc còn sót). YY164 giữ ô text mã
+ * doanh nghiệp như gốc.
  */
 
 type Row = Record<string, unknown>;
@@ -21,6 +32,8 @@ const inputCls =
   'min-h-[44px] rounded-md border border-slate-300 px-3 text-base outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-600';
 const btnCls = 'min-h-[44px] rounded-md bg-teal-700 px-4 text-sm font-semibold text-white';
 const btn2Cls = 'min-h-[36px] rounded-md border border-slate-300 px-3 text-sm font-medium text-slate-700';
+/** Trần dòng render của selector; gốc cuộn trong khung 300px. */
+const SUPPLIER_RENDER_LIMIT = 100;
 
 function cell(c: ChungTuColumn, v: unknown): string {
   if (c.format && v != null && v !== '') {
@@ -37,6 +50,15 @@ async function fetchYy(code: string, values: Record<string, string>): Promise<Ro
     { ok?: boolean; data?: unknown; error?: string } | null;
   if (!res.ok || !json?.ok) throw new Error(json?.error || `Lỗi ${res.status}`);
   return Array.isArray(json.data) ? (json.data as Row[]) : [];
+}
+
+async function fetchSuppliers(key: string): Promise<YySupplierOption[]> {
+  const qs = new URLSearchParams(buildYySupplierQuery(key));
+  const res = await fetch(`/api/herp?${qs.toString()}`, { headers: { accept: 'application/json' } });
+  const json = (await res.json().catch(() => null)) as
+    { ok?: boolean; data?: unknown; error?: string } | null;
+  if (!res.ok || !json?.ok) throw new Error(json?.error || `Lỗi ${res.status}`);
+  return mapYySupplierOptions(json.data);
 }
 
 function YyTable({ columns, rows, caption, detailLabel, onDetail }: {
@@ -92,7 +114,25 @@ export function YyQueryView() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [detail, setDetail] = useState<{ code: string; rows: Row[] } | null>(null);
+  // Selector QYBM: chữ hiện trong ô (#qy gốc) tách khỏi QYBM=py đã chọn.
+  const [supplierText, setSupplierText] = useState('');
+  const [supplierOptions, setSupplierOptions] = useState<YySupplierOption[] | null>(null);
+  const [supplierOpen, setSupplierOpen] = useState(false);
+  const [supplierLoading, setSupplierLoading] = useState(false);
+  const [supplierError, setSupplierError] = useState('');
+  const supplierTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const supplierSeq = useRef(0);
   const variant = YY_VARIANTS[code];
+
+  function resetSupplier() {
+    if (supplierTimer.current) clearTimeout(supplierTimer.current);
+    supplierSeq.current += 1;
+    setSupplierText('');
+    setSupplierOptions(null);
+    setSupplierOpen(false);
+    setSupplierLoading(false);
+    setSupplierError('');
+  }
 
   function changeCode(next: string) {
     setCode(next);
@@ -100,6 +140,44 @@ export function YyQueryView() {
     setRows(null);
     setDetail(null);
     setError('');
+    resetSupplier();
+  }
+
+  async function loadSuppliers(key: string) {
+    const seq = ++supplierSeq.current;
+    setSupplierLoading(true);
+    setSupplierError('');
+    try {
+      const options = await fetchSuppliers(key);
+      if (seq !== supplierSeq.current) return;
+      setSupplierOptions(options);
+      setSupplierOpen(true);
+    } catch (e) {
+      if (seq !== supplierSeq.current) return;
+      setSupplierOptions(null);
+      setSupplierOpen(true);
+      setSupplierError(friendlyErrorMessage(e, 'Không tải được danh sách nhà cung cấp'));
+    } finally {
+      if (seq === supplierSeq.current) setSupplierLoading(false);
+    }
+  }
+
+  function onSupplierText(next: string) {
+    setSupplierText(next);
+    // Sửa tay = chưa chọn doanh nghiệp nào: xóa QYBM=py cũ.
+    setValues((v) => (v.QYBM ? { ...v, QYBM: '' } : v));
+    if (supplierTimer.current) clearTimeout(supplierTimer.current);
+    supplierTimer.current = setTimeout(() => void loadSuppliers(next), 300);
+  }
+
+  function pickSupplier(option: YySupplierOption) {
+    if (supplierTimer.current) clearTimeout(supplierTimer.current);
+    supplierSeq.current += 1;
+    setSupplierText(option.name);
+    setValues((v) => ({ ...v, QYBM: option.py }));
+    setSupplierOpen(false);
+    setSupplierLoading(false);
+    setSupplierError('');
   }
 
   async function search() {
@@ -144,6 +222,8 @@ export function YyQueryView() {
     }
   }
 
+  const shownSuppliers = (supplierOptions ?? []).slice(0, SUPPLIER_RENDER_LIMIT);
+
   return (
     <div>
       <h1 className="text-2xl font-bold text-slate-900">Tra cứu mua hàng</h1>
@@ -163,7 +243,79 @@ export function YyQueryView() {
         {variant.searchFields.map((f) => (
           <label key={f.name} className="flex flex-col gap-1 text-sm text-slate-700">
             {f.label}{f.required ? ' *' : ''}
-            {f.type === 'select' ? (
+            {f.supplierSelector ? (
+              <span
+                className="relative flex flex-col"
+                onBlur={(e) => {
+                  if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+                    setSupplierOpen(false);
+                  }
+                }}
+              >
+                <input
+                  className={inputCls}
+                  type="text"
+                  autoComplete="off"
+                  role="combobox"
+                  aria-expanded={supplierOpen}
+                  aria-label="Tên doanh nghiệp"
+                  placeholder={f.placeholder ?? f.label}
+                  value={supplierText}
+                  onFocus={() => void loadSuppliers(supplierText)}
+                  onChange={(e) => onSupplierText(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Escape') setSupplierOpen(false);
+                    else if (e.key === 'Enter') {
+                      if (supplierOpen && shownSuppliers.length > 0) {
+                        pickSupplier(shownSuppliers[0]);
+                      } else {
+                        void search();
+                      }
+                    }
+                  }}
+                />
+                {values.QYBM ? (
+                  <span className="mt-1 text-xs text-slate-500">{`Mã: ${values.QYBM}`}</span>
+                ) : null}
+                {supplierOpen ? (
+                  <span className="absolute left-0 top-full z-20 mt-1 block max-h-[300px] w-[400px] max-w-[90vw] overflow-y-auto rounded-md border border-slate-300 bg-white shadow-lg">
+                    <span className="block border-b border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600">
+                      Nhà cung cấp vật tư
+                    </span>
+                    {supplierLoading ? (
+                      <span className="block px-3 py-2 text-sm text-slate-600">Đang tải…</span>
+                    ) : supplierError ? (
+                      <span role="alert" className="block px-3 py-2 text-sm text-red-800">
+                        {supplierError}
+                      </span>
+                    ) : shownSuppliers.length === 0 ? (
+                      <span className="block px-3 py-2 text-sm text-slate-500">
+                        Không có nhà cung cấp khớp (rỗng thật từ hệ thống gốc).
+                      </span>
+                    ) : (
+                      <>
+                        {shownSuppliers.map((o, i) => (
+                          <button
+                            key={`${o.py}-${i}`}
+                            type="button"
+                            className="flex w-full gap-3 px-3 py-2 text-left text-sm hover:bg-teal-50"
+                            onClick={() => pickSupplier(o)}
+                          >
+                            <span className="w-[45%] shrink-0 font-medium text-slate-800">{o.py}</span>
+                            <span className="text-slate-700">{o.name}</span>
+                          </button>
+                        ))}
+                        {(supplierOptions?.length ?? 0) > SUPPLIER_RENDER_LIMIT ? (
+                          <span className="block px-3 py-2 text-xs text-slate-500">
+                            {`Còn ${(supplierOptions?.length ?? 0) - SUPPLIER_RENDER_LIMIT} nhà cung cấp — gõ thêm để lọc.`}
+                          </span>
+                        ) : null}
+                      </>
+                    )}
+                  </span>
+                ) : null}
+              </span>
+            ) : f.type === 'select' ? (
               <select
                 className={inputCls}
                 value={values[f.name] ?? ''}
