@@ -41,7 +41,6 @@ describe('columnsOf', () => {
   it('hợp các key theo thứ tự xuất hiện, không trùng, không đoán trước', () => {
     expect(columnsOf(ORDER_FIXTURE)).toEqual([
       'OrderNo',
-      'CardNo',
       'VisitNo',
       'OrderStu',
       'OrderAmt',
@@ -49,6 +48,8 @@ describe('columnsOf', () => {
       'UnitPrice',
       'Paid',
     ]);
+    // dot-1338: CardNo bị denylist cột động strip có chủ đích dù fixture có.
+    expect(columnsOf(ORDER_FIXTURE)).not.toContain('CardNo');
   });
 
   it('danh sách rỗng -> không có cột nào', () => {
