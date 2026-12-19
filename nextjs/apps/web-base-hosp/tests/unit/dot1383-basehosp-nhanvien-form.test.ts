@@ -132,7 +132,8 @@ describe('dot-1383 nhan-vien form-parity zc/kflb/gjybdm/Description', () => {
     expect(formNames).toEqual([
       'gh', 'Name', 'py', 'DepartmentCode', 'zc', 'kflb', 'zjlx', 'zjh',
       'HeadIcon', 'MobilePhone', 'Birthday', 'WeChat', 'Email', 'gjybdm',
-      'MsEmail', 'yszydm', 'Description', 'px', 'Gender', 'zt',
+      'MsEmail', 'yszydm', 'Description', 'mbqx', 'px', 'asLoginUser',
+      'Gender', 'zt',
     ]);
     // Preload/submit vẫn đúng action gốc.
     expect(src).toContain("formAction: 'Staff_GetFormJson'");

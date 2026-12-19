@@ -137,7 +137,8 @@ describe('dot-1405 nhan-vien field form gốc còn thiếu', () => {
     expect(formNames).toEqual([
       'gh', 'Name', 'py', 'DepartmentCode', 'zc', 'kflb', 'zjlx', 'zjh',
       'HeadIcon', 'MobilePhone', 'Birthday', 'WeChat', 'Email', 'gjybdm',
-      'MsEmail', 'yszydm', 'Description', 'px', 'Gender', 'zt',
+      'MsEmail', 'yszydm', 'Description', 'mbqx', 'px', 'asLoginUser',
+      'Gender', 'zt',
     ]);
     // Bảng giữ nguyên như dot-1383 (7 field mới đều hideInTable).
     expect(tableNames).toEqual([
@@ -151,16 +152,16 @@ describe('dot-1405 nhan-vien field form gốc còn thiếu', () => {
 
   it('không thêm field residual nhạy cảm/cần quyết định', () => {
     const names = fields.map((f) => f.name);
+    // dot-1462 đã mở mbqx/asLoginUser (field) + dutyList (staffDutyList,
+    // không phải field) — khóa chi tiết ở dot1462 test. Còn cấm ở đây:
     for (const excluded of [
       'OrganizeId',
-      'mbqx',
-      'asLoginUser',
       'dzqmUpload',
       'dutyList',
       'ManagerCode',
       'TopOrganizeId',
     ]) {
-      expect(names, `${excluded} không được khai ở dot-1405`).not.toContain(excluded);
+      expect(names, `${excluded} không được khai thành field`).not.toContain(excluded);
     }
   });
 

@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { fieldLabel, formatCellValue, friendlyErrorMessage } from '@his-next/i18n';
 
 /**
@@ -32,6 +32,13 @@ export interface BaseField {
   createOnly?: boolean;
   /** Gửi lồng ngoài entity, vd 'logOnEntity.UserPassword' đúng backend User_SubmitForm. */
   submitAs?: string;
+  /** dot-1462: gửi param phẳng cấp cao nhất (Extra), KHÔNG lồng entity —
+   * vd asLoginUser: backend Staff_SubmitForm đọc PBool(r,...) từ Extra,
+   * SysStaffEntity không có field này nên lồng entity là gửi giả (bị bỏ). */
+  submitTopLevel?: boolean;
+  /** dot-1462: blur field này (zjh, zjlx='1') suy Birthday/Gender như
+   * Staff/Form.cshtml gốc; xem staffIdentityDerive. */
+  identityBlur?: boolean;
   /** dot-1329: chỉ ở form (param tạo/ghi, list không có) — ẩn cột, vẫn nhập/gửi như cũ. */
   hideInTable?: boolean;
   /** dot-1329: chỉ ở cột (giá trị list/VO tính sẵn) — không render form, không validate, không vào payload. Cấm kèm required/hideInTable/createOnly/submitAs/password (test khóa). */
@@ -90,6 +97,55 @@ export function dateInputValue(raw: unknown): string {
   return /^\d{4}-\d{2}-\d{2}/.test(s) ? s.slice(0, 10) : s;
 }
 
+/** dot-1462: blur zjh như Staff/Form.cshtml gốc — chỉ khi zjlx='1'
+ * (CMND/CCCD) và số giấy tờ 18 ký tự: Birthday = ký tự 7-14
+ * (substr(6,8) -> yyyy-MM-dd), Gender = ký tự 17 lẻ 'true' (Nam) /
+ * chẵn 'false' (Nữ). CCCD 12 số / CMND 9 số gốc KHÔNG suy (không tự
+ * bịa logic CCCD Việt Nam). Nhánh 15 ký tự của gốc lỗi (substr(6,8)
+ * trên YYMMDD 6 ký tự cho năm ~90xx, charAt(16) ngoài chuỗi luôn
+ * 'true') nên không replicate lỗi ghi dữ liệu sai; ngày không tồn
+ * tại (vd 30/02) cũng không ghi. */
+export function staffIdentityDerive(
+  zjlx: string,
+  zjh: string,
+): { Birthday: string; Gender: string } | null {
+  const id = (zjh ?? '').trim();
+  if (zjlx !== '1' || id.length !== 18) return null;
+  const csrq = id.slice(6, 14);
+  if (!/^\d{8}$/.test(csrq) || !/^\d$/.test(id.charAt(16))) return null;
+  const Birthday = `${csrq.slice(0, 4)}-${csrq.slice(4, 6)}-${csrq.slice(6, 8)}`;
+  const d = new Date(`${Birthday}T00:00:00Z`);
+  if (Number.isNaN(d.getTime()) || d.toISOString().slice(0, 10) !== Birthday) return null;
+  return { Birthday, Gender: Number(id.charAt(16)) % 2 === 1 ? 'true' : 'false' };
+}
+
+/** dot-1462: rows Duty_GetDutyList [{id,text,checkstate}] -> options +
+ * tập đang gán (checkstate>0, đúng Node backend); bỏ row thiếu id/text. */
+export function dutySelectionFromRows(data: unknown): {
+  options: { id: string; text: string }[];
+  selected: string[];
+} {
+  const options: { id: string; text: string }[] = [];
+  const selected: string[] = [];
+  if (!Array.isArray(data)) return { options, selected };
+  for (const r of data) {
+    if (!r || typeof r !== 'object') continue;
+    const id = (r as Row).id;
+    const text = (r as Row).text;
+    if (id == null || String(id) === '' || text == null || String(text) === '') continue;
+    options.push({ id: String(id), text: String(text) });
+    if (Number((r as Row).checkstate ?? 0) > 0) selected.push(String(id));
+  }
+  return { options, selected };
+}
+
+/** dot-1462: dutyList chỉ gửi khi đã tải cây vị trí thành công (csv
+ * như gốc String(getCheckedNodes()), rỗng = xóa hết có chủ đích);
+ * chưa tải/lỗi tải -> undefined = vắng mặt, backend giữ gán cũ. */
+export function dutyListSubmitValue(loaded: boolean, selected: string[]): string | undefined {
+  return loaded ? selected.join(',') : undefined;
+}
+
 export interface BaseRowAction {
   label: string;
   action: string;
@@ -128,6 +184,11 @@ export interface BaseCrudConfig {
   toolbarActions?: BaseRowAction[];
   /** Ủy quyền khoa dược cho thuốc (form gốc SysMedicine): checkbox yfbmCode. */
   pharmacyEmpowerment?: boolean;
+  /** dot-1462: bước 2 form Staff gốc — checkbox vị trí (Duty_GetDutyList
+   * {staffId}, checkstate>0 = đang gán), gửi dutyList csv cấp cao nhất
+   * kèm Staff_SubmitForm. Chỉ gửi khi tải thành công: vắng mặt backend
+   * giữ nguyên gán cũ (PListOrClear), gửi rỗng là xóa hết vị trí. */
+  staffDutyList?: boolean;
   note?: string;
 }
 
@@ -230,6 +291,12 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
   const [editingId, setEditingId] = useState('');
   // dot-1383: options từ điển theo tên field (chỉ field khai dictCode).
   const [dictOptions, setDictOptions] = useState<Record<string, { value: string; label: string }[]>>({});
+  // dot-1462: vị trí nhân viên (staffDutyList) trong form Staff.
+  const [dutyOptions, setDutyOptions] = useState<{ id: string; text: string }[]>([]);
+  const [dutySelected, setDutySelected] = useState<string[]>([]);
+  const [dutyLoaded, setDutyLoaded] = useState(false);
+  const [dutyError, setDutyError] = useState('');
+  const dutyReqRef = useRef(0);
   const pageSize = 20;
   const idField = config.idField ?? 'Id';
 
@@ -300,6 +367,29 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
 
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
 
+  function loadDuties(staffId: string) {
+    if (!config.staffDutyList) return;
+    const req = ++dutyReqRef.current;
+    setDutyLoaded(false);
+    setDutyError('');
+    setDutyOptions([]);
+    setDutySelected([]);
+    bffGet('Duty_GetDutyList', staffId ? { staffId } : {})
+      .then((data) => {
+        if (dutyReqRef.current !== req) return;
+        const sel = dutySelectionFromRows(data);
+        setDutyOptions(sel.options);
+        setDutySelected(sel.selected);
+        setDutyLoaded(true);
+      })
+      .catch(() => {
+        if (dutyReqRef.current !== req) return;
+        // Lỗi tải: dutyLoaded giữ false -> submit không gửi dutyList,
+        // backend giữ nguyên vị trí cũ thay vì xóa hết.
+        setDutyError('Không tải được danh sách vị trí — lưu sẽ giữ nguyên vị trí hiện tại.');
+      });
+  }
+
   function openAdd() {
     const init: Record<string, string> = {};
     for (const f of formFields(config.fields)) init[f.name] = f.defaultValue ?? (f.name === 'zt' ? '1' : f.type === 'checkbox' ? '0' : '');
@@ -308,6 +398,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
     setInitialForm(init);
     setNotice('');
     setError('');
+    loadDuties('');
   }
 
   async function openEdit(row: Row) {
@@ -370,6 +461,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
     }
     setForm(init);
     setInitialForm(init);
+    loadDuties(id === '—' ? '' : id);
   }
 
   async function submitForm() {
@@ -378,6 +470,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
     setError('');
     const entity: Record<string, unknown> = {};
     const nested: Record<string, Record<string, unknown>> = {};
+    const topLevel: Record<string, unknown> = {};
     let hasValue = false;
     for (const f of formFields(config.fields)) {
       if (f.createOnly && editingId) continue;
@@ -402,10 +495,12 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
         if (f.submitAs) {
           const [outer, inner] = f.submitAs.split('.');
           if (outer && inner) (nested[outer] ??= {})[inner] = value;
+        } else if (f.submitTopLevel) {
+          topLevel[f.name] = value;
         } else {
           entity[f.name] = value;
         }
-        if (f.name !== 'zt' && f.type !== 'password') hasValue = true;
+        if (f.name !== 'zt' && f.type !== 'password' && !f.submitTopLevel) hasValue = true;
       }
     }
     if (!hasValue && !editingId) {
@@ -416,10 +511,15 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
     const action = editingId ? (config.updateAction ?? config.submitAction) : config.submitAction;
     if (!action) return;
     try {
+      const dutyList = config.staffDutyList
+        ? dutyListSubmitValue(dutyLoaded, dutySelected)
+        : undefined;
       const data = await bffPost(action, {
         ...(editingId ? { keyValue: editingId } : {}),
         ...(config.flatSubmit ? entity : {}),
         ...nested,
+        ...topLevel,
+        ...(dutyList !== undefined ? { dutyList } : {}),
         entity,
       });
       setNotice(ackMessage(data));
@@ -738,7 +838,12 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
             {editingId ? `Sửa bản ghi ${editingId}` : 'Thêm mới'}
           </h3>
           <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
-            {formFields(config.fields).map((f) => (
+            {formFields(config.fields)
+              // dot-1462: createOnly không phải mật khẩu (asLoginUser) ẩn
+              // hẳn khi sửa như gốc ẩn #divCreateAsLoginUser; mật khẩu giữ
+              // ô ****** disabled như trước.
+              .filter((f) => !(f.createOnly && editingId && f.type !== 'password'))
+              .map((f) => (
               <label key={f.name} className="min-w-0 text-sm text-slate-700">
                 {f.label}
                 {f.required ? ' *' : ''}
@@ -775,12 +880,52 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
                     step={f.type === 'number' ? (f.step ?? 'any') : undefined}
                     value={form[f.name] ?? ''}
                     onChange={(e) => setForm({ ...form, [f.name]: e.target.value })}
+                    onBlur={
+                      f.identityBlur
+                        ? (e) => {
+                            const derived = staffIdentityDerive(form.zjlx ?? '', e.target.value);
+                            if (derived) setForm((prev) => (prev ? { ...prev, ...derived } : prev));
+                          }
+                        : undefined
+                    }
                     placeholder={f.placeholder ?? f.label}
                   />
                 )}
               </label>
             ))}
           </div>
+          {config.staffDutyList ? (
+            <fieldset className="mt-4">
+              <legend className="text-sm font-medium text-slate-700">Vị trí liên quan</legend>
+              {dutyError ? (
+                <p className="mt-1 text-sm text-amber-800">{dutyError}</p>
+              ) : !dutyLoaded ? (
+                <p className="mt-1 text-sm text-slate-600">Đang tải danh sách vị trí…</p>
+              ) : dutyOptions.length === 0 ? (
+                <p className="mt-1 text-sm text-slate-600">Chưa có vị trí hiệu lực.</p>
+              ) : (
+                <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
+                  {dutyOptions.map((d) => (
+                    <label key={d.id} className="flex min-h-[40px] items-center gap-2 text-sm text-slate-700">
+                      <input
+                        type="checkbox"
+                        className="h-5 w-5"
+                        checked={dutySelected.includes(d.id)}
+                        onChange={(e) =>
+                          setDutySelected(
+                            e.target.checked
+                              ? [...dutySelected, d.id]
+                              : dutySelected.filter((c) => c !== d.id),
+                          )
+                        }
+                      />
+                      {d.text}
+                    </label>
+                  ))}
+                </div>
+              )}
+            </fieldset>
+          ) : null}
           <div className="mt-3 flex flex-wrap gap-2">
             <button type="button" className={btnCls} onClick={() => void submitForm()}>
               Lưu
