@@ -1,6 +1,6 @@
 'use client';
 
-import { bffCount, bffErrorText, bffNoteText } from '@/lib/bff-envelope';
+import { bffCount, bffErrorText, bffNoteText, bffObject, bffObjectRows } from '@/lib/bff-envelope';
 import { useRef, useState } from 'react';
 import { AppButton, AppTable } from '@his-next/ui-web';
 import { BlockedPanel } from './BlockedPanel';
@@ -72,19 +72,24 @@ export function DoctorSchedule() {
       if (filters.ks.trim()) qs.set('ks', filters.ks.trim());
       if (filters.ysgh.trim()) qs.set('ysgh', filters.ysgh.trim());
       const res = await fetch(`/api/sett/booking-schedule?${qs.toString()}`);
-      const json = (await res.json().catch(() => null)) as {
-        ok: boolean;
-        error?: string;
-        note?: string;
-        data?: BookingRow[];
-        pagination?: { page: number; rows: number; records: number | null };
-      };
+      const raw = (await res.json().catch(() => null)) as {
+        ok?: unknown;
+        error?: unknown;
+        note?: unknown;
+        data?: unknown;
+        pagination?: unknown;
+      } | null;
+      // dot-1786: pagination chưa tin cậy -> bffObject (mảng -> null, cùng
+      // fallback page/rows/records như nhánh typeof object cũ).
+      const json = raw
+        ? { ok: raw.ok, error: raw.error, note: raw.note, data: raw.data, pagination: bffObject(raw.pagination) }
+        : null;
       if (seq !== seqRef.current) return;
       if (!json?.ok || !Array.isArray(json.data)) {
         setError(bffErrorText(json?.error, 'Không tải được lịch trực'));
         return;
       }
-      setRows(json.data.filter((r) => typeof r === 'object' && r !== null && !Array.isArray(r)));
+      setRows(bffObjectRows<BookingRow>(json.data));
       setPagination(
         json.pagination && typeof json.pagination === 'object'
           ? {

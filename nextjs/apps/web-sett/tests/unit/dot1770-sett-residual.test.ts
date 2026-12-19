@@ -12,7 +12,8 @@ import {
  * verify dot-1764 CONDITIONAL PASS xuất hiện trước commit, không
  * fix-forward mới; verify dot-1754 CONDITIONAL PASS giữ điều kiện chain).
  * 1) Catalogue/row allowlist nơi schema + consumer trong repo chứng minh
- *    được: RegRecordRow 8 field, InHosPatientRow 7 field cũ + 5 field
+ *    được: RegRecordRow 10 field (8 cũ + mjzbz/ghzt fix-forward
+ *    dot-1786 theo verify dot-1770 FAIL), InHosPatientRow 7 field cũ + 5 field
  *    passthrough consumer đã đọc (cyrq/zybz/brxzmc/nl/xb), pagination
  *    registration 4 field — `.strip()` thay `.passthrough()`, field lạ
  *    không lọt về browser. Dòng registration vẫn passthrough (lock
@@ -27,17 +28,21 @@ import {
 const src = (rel: string) => readFileSync(join(process.cwd(), rel), 'utf8');
 
 describe('dot-1770 row allowlist strip (schema + consumer đã chứng minh)', () => {
-  it('RegRecordRowSchema chỉ giữ đúng 8 field đã khai, tiền thật giữ nguyên', () => {
+  it('RegRecordRowSchema giữ đúng 10 field (gồm mjzbz/ghzt timeline đọc), patid/field lạ strip', () => {
     const parsed = RegRecordRowSchema.parse({
       mzh: '2410221740001', kh: '10000', xm: 'A Binh', blh: '11000',
       ghf: 0, zlf: 5, ghrq: '2024-10-22 17:33:16', brxz: '0',
-      futureSensitiveField: 'KHONG_DUOC_LO', userPassword: 'HASH_BI_LO',
+      mjzbz: '12', ghzt: '1',
+      patid: 'PAT_BI_LO', futureSensitiveField: 'KHONG_DUOC_LO', userPassword: 'HASH_BI_LO',
     }) as Record<string, unknown>;
     expect(Object.keys(parsed).sort()).toEqual([
-      'blh', 'brxz', 'ghf', 'ghrq', 'kh', 'mzh', 'xm', 'zlf',
+      'blh', 'brxz', 'ghf', 'ghrq', 'ghzt', 'kh', 'mjzbz', 'mzh', 'xm', 'zlf',
     ]);
     expect(parsed['ghf']).toBe(0);
     expect(parsed['zlf']).toBe(5);
+    expect(parsed['mjzbz']).toBe('12');
+    expect(parsed['ghzt']).toBe('1');
+    expect(parsed['patid']).toBeUndefined();
   });
 
   it('InHosPatientRowSchema giữ hợp 12 field consumer đọc, field lạ bị strip', () => {

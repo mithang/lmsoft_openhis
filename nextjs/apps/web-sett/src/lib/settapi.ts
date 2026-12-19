@@ -220,12 +220,23 @@ export async function getOutPatientRegistration(keyword: string, page: number, r
 
 /**
  * Hồ sơ đăng ký theo thẻ/mã khám — POST api/PatientAnon/OutpatRegRecord (cần OrganizeId).
- * dot-1770: `.strip()` allowlist đúng 8 field đã khai thay `.passthrough()`
- * — hợp consumer trong repo chỉ đọc 8 field này (RegRecordSearch +
- * PatientLookup cột tường minh đủ 8; payment-object-groups/AdminOps/
- * cashier-desk/OpsDashboard chỉ subset mzh/ghf/zlf), field lạ/nhạy cảm
- * vendor trả thêm không lọt về browser qua BFF reg-record.
+ * dot-1770: `.strip()` allowlist thay `.passthrough()`; dot-1786
+ * fix-forward verify dot-1770/1778 FAIL: allowlist đúng 10 field —
+ * 8 field cũ + `mjzbz`/`ghzt` mà visit-timeline đọc từ dòng reg-record
+ * (fallback "Mã mjzbz"/nhãn thiếu/CSV, entry khai ghzt) từng bị strip
+ * mất. Consumer còn lại: RegRecordSearch + PatientLookup cột tường
+ * minh, payment-object-groups/AdminOps/cashier-desk/OpsDashboard chỉ
+ * subset mzh/ghf/zlf. Cột SQL chưa consumer tường minh
+ * (ghnm/patid/ks/ys/ghly/ckf/gbf/xb/jsrq/ScheduId) + field lạ/nhạy cảm
+ * vẫn strip, không lọt về browser qua BFF reg-record. mjzbz/ghzt loose
+ * chuỗi|số hữu hạn + `.catch(undefined)` như InHos dot-1770: consumer
+ * asString nhận cả số, field hỏng bỏ không vỡ cả danh sách.
  */
+const looseRegRecordText = z
+  .union([z.string(), z.number().finite()])
+  .nullable()
+  .optional()
+  .catch(undefined);
 export const RegRecordRowSchema = z
   .object({
     mzh: z.string().nullable().optional(),
@@ -236,6 +247,8 @@ export const RegRecordRowSchema = z
     zlf: z.number().finite().nullable().optional(),
     ghrq: z.string().nullable().optional(),
     brxz: z.string().nullable().optional(),
+    mjzbz: looseRegRecordText,
+    ghzt: looseRegRecordText,
   })
   .strip();
 

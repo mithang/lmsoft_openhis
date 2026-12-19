@@ -1,6 +1,6 @@
 'use client';
 
-import { bffErrorText, bffObjectRows } from '@/lib/bff-envelope';
+import { bffErrorText, bffObject, bffObjectRows } from '@/lib/bff-envelope';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppButton, AppTable } from '@his-next/ui-web';
 import { dedupeFormulationsByJxCode, reverseFormulations, usagesForFormulation, yplxLabel } from '@/lib/drug-usage-dict';
@@ -13,6 +13,23 @@ const ROWS_PER_PAGE = 10;
 
 type UsagePage = { rows: DrugUsage[]; total: number; page: number; records: number; totalPages?: number };
 type FormPage = { rows: JoinedFormulation[]; total: number; page: number; records: number; totalPages?: number };
+
+/**
+ * dot-1786: dựng page tường minh từ data chưa tin cậy (đã qua bffObject +
+ * guard rows là mảng) thay spread cast UsagePage/FormPage. total/page/
+ * records số hữu hạn >= 0 giữ nguyên (kể cả lẻ như trước), hỏng -> fallback
+ * số dòng thật/trang yêu cầu; totalPages không consumer nào đọc nên không
+ * dựng lại, field lạ trong data không vào state.
+ */
+function pageOf<T extends object>(
+  data: Record<string, unknown>,
+  fallbackPage: number,
+): { rows: T[]; total: number; page: number; records: number } {
+  const rows = bffObjectRows<T>(data.rows);
+  const num = (v: unknown, fb: number) =>
+    typeof v === 'number' && Number.isFinite(v) && v >= 0 ? v : fb;
+  return { rows, total: num(data.total, rows.length), page: num(data.page, fallbackPage), records: num(data.records, rows.length) };
+}
 
 /**
  * Tra cứu cách dùng thuốc — TỪ ĐIỂN DANH MỤC, dữ liệu THẬT qua BFF
@@ -62,10 +79,11 @@ export function DrugUsageDictionary() {
     if (!isLatest()) return;
     if (uRes.status === 'fulfilled') {
       try {
-        const json = (await uRes.value.json().catch(() => null)) as { ok: boolean; error?: string; data?: UsagePage };
+        const raw = (await uRes.value.json().catch(() => null)) as { ok?: unknown; error?: unknown; data?: unknown } | null;
+        const json = raw ? { ok: raw.ok, error: raw.error, data: bffObject(raw.data) } : null;
         if (!isLatest()) return;
         if (!json?.ok || !json?.data || !Array.isArray(json.data.rows)) setUsageError(bffErrorText(json?.error, 'Không tải được danh mục cách dùng'));
-        else setUsage({ ...json.data, rows: bffObjectRows<DrugUsage>(json.data.rows) });
+        else setUsage(pageOf<DrugUsage>(json.data, up));
       } catch {
         if (!isLatest()) return;
         setUsageError('Không kết nối được máy chủ, vui lòng thử lại');
@@ -78,10 +96,11 @@ export function DrugUsageDictionary() {
     }
     if (fRes.status === 'fulfilled') {
       try {
-        const json = (await fRes.value.json().catch(() => null)) as { ok: boolean; error?: string; data?: FormPage };
+        const raw = (await fRes.value.json().catch(() => null)) as { ok?: unknown; error?: unknown; data?: unknown } | null;
+        const json = raw ? { ok: raw.ok, error: raw.error, data: bffObject(raw.data) } : null;
         if (!isLatest()) return;
         if (!json?.ok || !json?.data || !Array.isArray(json.data.rows)) setFormError(bffErrorText(json?.error, 'Không tải được quan hệ dạng bào chế'));
-        else setForms({ ...json.data, rows: bffObjectRows<JoinedFormulation>(json.data.rows) });
+        else setForms(pageOf<JoinedFormulation>(json.data, fp));
       } catch {
         if (!isLatest()) return;
         setFormError('Không kết nối được máy chủ, vui lòng thử lại');
@@ -110,7 +129,8 @@ export function DrugUsageDictionary() {
     try {
       const qs = new URLSearchParams({ page: '1', rows: '50', ...(y ? { yplx: y } : {}) });
       const res = await fetch(`/api/drug-formulations?${qs}`);
-      const json = (await res.json().catch(() => null)) as { ok: boolean; error?: string; data?: FormPage };
+      const raw = (await res.json().catch(() => null)) as { ok?: unknown; error?: unknown; data?: unknown } | null;
+      const json = raw ? { ok: raw.ok, error: raw.error, data: bffObject(raw.data) } : null;
       if (seq !== reverseSeqRef.current) return;
       if (!json?.ok || !json?.data || !Array.isArray(json.data.rows)) {
         setReverseError(bffErrorText(json?.error, 'Không tải được quan hệ dạng bào chế'));

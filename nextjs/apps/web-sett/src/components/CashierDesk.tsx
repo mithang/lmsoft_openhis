@@ -1,6 +1,6 @@
 'use client';
 
-import { bffCount, bffErrorText } from '@/lib/bff-envelope';
+import { bffCount, bffErrorText, bffObject, bffObjectRows } from '@/lib/bff-envelope';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { BlockedPanel } from './BlockedPanel';
@@ -58,18 +58,21 @@ export function CashierDesk() {
     setError(null);
     try {
       const res = await fetch('/api/sett/cashier-desk');
-      const json = (await res.json().catch(() => null)) as {
-        ok: boolean;
-        error?: string;
-        data?: { rows: CashierDeskRow[]; total: number; unpaidCases: number; fetchedAt?: string };
-      };
+      const raw = (await res.json().catch(() => null)) as {
+        ok?: unknown;
+        error?: unknown;
+        data?: unknown;
+      } | null;
+      // dot-1786: data chưa tin cậy -> bffObject narrow (mảng/chuỗi -> null,
+      // cùng nhánh lỗi như guard rows cũ), literal total dot-1602 giữ nguyên.
+      const json = raw ? { ok: raw.ok, error: raw.error, data: bffObject(raw.data) } : null;
       if (seq !== seqRef.current) return;
       if (!json?.ok || !json?.data || !Array.isArray(json.data.rows)) {
         setError(bffErrorText(json?.error, 'Không tải được dữ liệu'));
         setRows(null);
         return;
       }
-      const rows = json.data.rows.filter((r) => typeof r === 'object' && r !== null && !Array.isArray(r));
+      const rows = bffObjectRows<CashierDeskRow>(json.data.rows);
       setRows(rows);
       setTotal(bffCount(json.data.total, rows.length));
       setLastRefresh(new Date());
