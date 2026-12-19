@@ -14,7 +14,10 @@ export default async function Page() {
       <SettParityPanel sections={[
         { title: 'Hồ sơ BHYT', action: 'MedicalInsurance_SelectFilingList', autoLoad: true,
           fields: [{ name: 'keyword', label: 'Từ khóa (tên/mã bệnh nhân)'}],
-          columns: [{ key: 'patId', label: 'Mã bệnh nhân' }, { key: 'xm', label: 'Họ tên' }, { key: 'blh', label: 'Mã hồ sơ' }, { key: 'ksrq', label: 'Từ ngày' }, { key: 'jsrq', label: 'Đến ngày' }, { key: 'zcs', label: 'Tổng lần' }, { key: 'sycs', label: 'Số lần còn lại' }], rowAction: { label: 'Xóa hồ sơ', action: 'MedicalInsurance_DeleteForm', paramKey: 'id', rowKey: 'id', confirm: 'Xóa hồ sơ BHYT này?' } },
+          // dot-1468: nhãn blh đúng gốc MedicalInsurance/Index.cshtml:61
+          // 'Số hồ sơ bệnh án' (Form.cshtml:16 cùng nhãn), không phải
+          // 'Mã hồ sơ'; chỉ đổi nhãn, key/payload blh giữ nguyên.
+          columns: [{ key: 'patId', label: 'Mã bệnh nhân' }, { key: 'xm', label: 'Họ tên' }, { key: 'blh', label: 'Số hồ sơ bệnh án' }, { key: 'ksrq', label: 'Từ ngày' }, { key: 'jsrq', label: 'Đến ngày' }, { key: 'zcs', label: 'Tổng lần' }, { key: 'sycs', label: 'Số lần còn lại' }], rowAction: { label: 'Xóa hồ sơ', action: 'MedicalInsurance_DeleteForm', paramKey: 'id', rowKey: 'id', confirm: 'Xóa hồ sơ BHYT này?' } },
         // dot-1438: sycs gốc 'còn lại Số lần' readonly tự =zcs (Form.cshtml
         // newtouch_Readonly + zcs change -> sycs), không phải 'Đã dùng';
         // payload sycs giữ nguyên tên/giá trị =zcs như gốc.

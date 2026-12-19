@@ -142,9 +142,10 @@ describe('dot-1412 Sett write/rowAction params', () => {
     expect(fieldNames('CommercialInsuranceFiling_SubmitForm')).toEqual([
       'patId', 'bxCode', 'ksrq', 'jsrq', 'zcs', 'sycs',
     ]);
-    // Cột blh ở danh sách BHYT giữ nguyên (join xt_brjbxx, hiển thị thật).
+    // Cột blh ở danh sách BHYT giữ nguyên (join xt_brjbxx, hiển thị thật);
+    // nhãn 'Số hồ sơ bệnh án' đúng gốc từ dot-1468 (trước là 'Mã hồ sơ').
     expect(read('src/app/bao-hiem-y-te/page.tsx')).toContain(
-      "{ key: 'blh', label: 'Mã hồ sơ' }",
+      "{ key: 'blh', label: 'Số hồ sơ bệnh án' }",
     );
   });
 

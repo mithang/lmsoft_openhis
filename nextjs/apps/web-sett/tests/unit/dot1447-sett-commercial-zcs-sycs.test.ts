@@ -13,7 +13,8 @@ import { callSettParity } from '@/lib/sett-parity';
  * BHYT + form đăng ký (dot-1438); zcs giữ nguyên nhãn gốc 'Số lần'
  * (khác BHYT gốc 'Tổng số lần' -> FE 'Tổng lần').
  * BHYT: list đã có zcs/sycs sau jsrq từ trước, không thiếu tương tự;
- * nhãn blh 'Mã hồ sơ' khóa dot-1412 không đụng.
+ * nhãn blh BHYT lúc đó 'Mã hồ sơ' (dot-1468 sau này sửa thành
+ * 'Số hồ sơ bệnh án' đúng gốc MedicalInsurance/Index.cshtml:61).
  */
 
 const read = (rel: string) => readFileSync(join(process.cwd(), rel), 'utf8');
@@ -61,9 +62,9 @@ describe('dot-1447 Sett list thương mại cột zcs/sycs', () => {
     expect(cols.split("key: 'sycs'")).toHaveLength(2);
   });
 
-  it('BHYT không thiếu tương tự: đã có zcs/sycs sau jsrq, nhãn blh dot-1412 nguyên', () => {
+  it('BHYT không thiếu tương tự: đã có zcs/sycs sau jsrq, nhãn blh đúng gốc dot-1468', () => {
     const cols = columnsOf(read('src/app/bao-hiem-y-te/page.tsx'), 'MedicalInsurance_SelectFilingList');
-    expect(cols).toContain("{ key: 'blh', label: 'Mã hồ sơ' }");
+    expect(cols).toContain("{ key: 'blh', label: 'Số hồ sơ bệnh án' }");
     expect(cols).toContain("{ key: 'zcs', label: 'Tổng lần' }");
     expect(cols).toContain("{ key: 'sycs', label: 'Số lần còn lại' }");
     expect(cols.indexOf("key: 'jsrq'")).toBeLessThan(cols.indexOf("key: 'zcs'"));
