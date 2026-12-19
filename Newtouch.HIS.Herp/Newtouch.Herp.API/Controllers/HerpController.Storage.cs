@@ -407,6 +407,16 @@ namespace Newtouch.Herp.API.Controllers
         {
             return Run(par, nameof(SubmitApplyOutStock), (req, resp) =>
             {
+                // dot-476: SubmitApplyOutStock lọc dòng theo điều kiện
+                // bmdwsysl >= xfsl && sl >= bmdwsysl và bỏ qua nhóm kho không
+                // còn dòng nào; nếu MỌI dòng đều bị lọc thì không chứng từ
+                // nào được tạo nhưng kết quả vẫn rỗng (= thành công giả).
+                // Chặn rõ trường hợp không ghi dòng nào; trường hợp một phần
+                // dòng đủ điều kiện giữ nguyên hành vi lọc của gốc.
+                if (req.ckmx == null || req.ckmx.Count == 0)
+                    throw Fail("Chi tiết xuất kho không được để trống!");
+                if (!req.ckmx.Any(p => p != null && p.bmdwsysl >= p.xfsl && p.sl >= p.bmdwsysl))
+                    throw Fail("Không có chi tiết phiếu lĩnh nào đủ điều kiện phát hàng, vui lòng tải lại dữ liệu và thử lại");
                 var result = _applyBillApp.SubmitApplyOutStock(req.ckmx, Org(req), UserCode(req));
                 if (!string.IsNullOrWhiteSpace(result)) throw Fail(result);
                 resp.data = Ok("Thao tác thành công");
@@ -540,6 +550,29 @@ namespace Newtouch.Herp.API.Controllers
             {
                 if (req.dto == null) throw Fail("Dữ liệu duyệt phiếu không được để trống");
                 req.dto.OrganizeId = Org(req);
+                // dot-476: quy trình duyệt dispatch theo dto.djlx mà không
+                // đối chiếu loại phiếu thật, và hủy duyệt nhập kho ngoài
+                // (Wbrk + Cancelled) chỉ ghi khi phiếu đang Adopt — phiếu
+                // lưu tạm/trạng thái lạ rơi qua mọi nhánh, không ghi dòng
+                // nào nhưng vẫn trả thành công. Đối chiếu phiếu thật
+                // (cùng điều kiện Validata của quy trình) trước khi duyệt:
+                // loại phiếu lệch -> fail rõ thay vì chạy sai quy trình;
+                // hủy duyệt Wbrk ngoài Adopt/Waiting/Refuse/Cancelled (ba
+                // trạng thái sau đã có thông điệp fail riêng ở quy trình)
+                // -> fail rõ thay vì thành công giả. Phiếu không tồn tại
+                // vẫn để quy trình trả "Không tìm thấy phiếu" như cũ.
+                var dj = _crkdjRepo.FindEntity(p => p.Id == req.dto.djId
+                    && p.zt == ((int)Enumzt.Enable).ToString() && p.OrganizeId == Org(req));
+                if (dj != null && dj.djlx != req.dto.djlx)
+                    throw Fail("Loại phiếu không khớp với phiếu đã chỉ định, vui lòng tải lại dữ liệu và thử lại");
+                if (dj != null
+                    && req.dto.djlx == (int)EnumOutOrInStorageBillType.Wbrk
+                    && req.dto.shzt == ((int)EnumAuditState.Cancelled).ToString()
+                    && dj.auditState != ((int)EnumAuditState.Adopt).ToString()
+                    && dj.auditState != ((int)EnumAuditState.Waiting).ToString()
+                    && dj.auditState != ((int)EnumAuditState.Refuse).ToString()
+                    && dj.auditState != ((int)EnumAuditState.Cancelled).ToString())
+                    throw Fail("Trạng thái phiếu hiện tại không cho phép hủy duyệt, vui lòng tải lại dữ liệu và thử lại");
                 var result = _outOrInStorageBillApprovalApp.Approval(req.dto);
                 if (!string.IsNullOrWhiteSpace(result)) throw Fail(result);
                 resp.data = Ok("Thao tác thành công");
