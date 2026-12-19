@@ -1,3 +1,4 @@
+using NewtouchHIS.Lib.Base.Exceptions;
 using Newtouch.MRQC.Domain;
 using Newtouch.MRQC.Domain.Entity.QcItemManage;
 using Newtouch.MRQC.Infrastructure;
@@ -37,7 +38,14 @@ namespace Newtouch.MRQC.Repository
     {
         public void DeleteForm(int Id, string orgId)
         {
-            this.Delete(a => a.Id == Id && a.OrganizeId == orgId);
+            // dot-497: trước đây rows bị nuốt, caller ZkDetailDel luôn trả
+            // SUCCESS kể cả Id/org không tồn tại. Xóa 0 dòng = không tìm
+            // thấy hạng mục cần xóa, fail rõ (tiền lệ dot488/dot491).
+            var rows = this.Delete(a => a.Id == Id && a.OrganizeId == orgId);
+            if (rows == 0)
+            {
+                throw new FailedException("Không tìm thấy hạng mục kiểm soát chất lượng cần xóa.");
+            }
         }
     }
 }
