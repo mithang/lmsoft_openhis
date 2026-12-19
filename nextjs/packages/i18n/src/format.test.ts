@@ -52,6 +52,32 @@ describe('formatCellValue — ô bảng dot-189', () => {
     expect(formatCellValue('000000', 'account')).toBe('000000');
     expect(formatCellValue('001234', 'account')).toBe('001234');
   });
+  it('neo từ camelCase: chuỗi con tien/fee/count không còn nuốt key không phải tiền (dot-1306)', () => {
+    // Nguyên văn: tên bệnh nhân, phản hồi, nội/ngoại trú, quận/huyện, thời gian kê đơn/hạn xử lý.
+    expect(formatCellValue('001234', 'patientName')).toBe('001234');
+    expect(formatCellValue('001234', 'patient')).toBe('001234');
+    expect(formatCellValue('001234', 'inpatient')).toBe('001234');
+    expect(formatCellValue('001234', 'outpatient')).toBe('001234');
+    expect(formatCellValue('001234', 'feedback')).toBe('001234');
+    expect(formatCellValue('001234', 'county')).toBe('001234');
+    expect(formatCellValue('001234', 'klsj')).toBe('001234');
+    expect(formatCellValue('001234', 'qxclsj')).toBe('001234');
+    // Vẫn format tiền/số lượng đúng lớp.
+    expect(formatCellValue('1234567', 'tongTien')).toBe('1.234.567');
+    expect(formatCellValue('150000', 'phiDangKy')).toBe('150.000');
+    expect(formatCellValue('1234', 'dongPhi')).toBe('1.234');
+    expect(formatCellValue('1234', 'cfCount')).toBe('1.234');
+    expect(formatCellValue('50000', 'regFee')).toBe('50.000');
+    expect(formatCellValue('12345', 'lsj')).toBe('12.345');
+    expect(formatCellValue('12345', 'ylsj')).toBe('12.345');
+    expect(formatCellValue('1234', 'soLuong')).toBe('1.234');
+    // account neo hậu tố: tài khoản nguyên văn, số tiền tài khoản vẫn là tiền.
+    expect(formatCellValue('001234', 'bankAccount')).toBe('001234');
+    expect(formatCellValue('1234567', 'accountAmount')).toBe('1.234.567');
+    // Mã vẫn nguyên văn sau khi neo 'code'.
+    expect(formatCellValue('001234', 'ypCodes')).toBe('001234');
+    expect(formatCellValue('001234', 'zhCode')).toBe('001234');
+  });
   it('trạng thái kèm nhãn, boolean, rỗng', () => {
     expect(formatCellValue('1', 'zt')).toBe('1 — Đang dùng');
     expect(formatCellValue(2, 'ghzt')).toBe('2 — Đã hủy');
