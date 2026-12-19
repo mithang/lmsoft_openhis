@@ -23,7 +23,9 @@ const readRepo = (p: string) => readFileSync(join(repo, p), 'utf8');
  *   x.CreateTime, không x.CreatorCode/x.LastModifyTime → chỉ thêm
  *   Thời gian tạo, không cột rỗng giả (residual backend SELECT).
  * - Cột hideInForm (chỉ bảng, không form/payload), nhãn đúng grid gốc,
- *   đặt cuối fields sau zt. LastModifierCode ngoài phạm vi brief.
+ *   đặt cuối fields sau zt. LastModifierCode bổ sung ở dot-1591
+ *   cho đúng 8 config CreatorCode (thứ tự gốc CreatorCode →
+ *   CreateTime → LastModifierCode → LastModifyTime).
  * - flCode/badlCode/nbdlCode allowlist chưa duyệt không mở;
  *   zhxz/ypcd giữ nguyên.
  */
@@ -40,6 +42,7 @@ const CREATOR_ACTIONS = new Set([
 const LABELS: Record<string, string> = {
   CreatorCode: 'Người tạo',
   CreateTime: 'Thời gian tạo',
+  LastModifierCode: 'Sửa cuối',
   LastModifyTime: 'Thời gian sửa cuối',
 };
 
@@ -91,7 +94,7 @@ describe('dot-1581 BaseWeb cột audit grid gốc vs VO', () => {
     for (const { rel, src, action } of pages) {
       const seg = fieldsSegment(src);
       const expected = CREATOR_ACTIONS.has(action)
-        ? ['CreatorCode', 'CreateTime', 'LastModifyTime']
+        ? ['CreatorCode', 'CreateTime', 'LastModifierCode', 'LastModifyTime']
         : action === 'SysMedicine_GetGridJson'
           ? ['CreateTime']
           : ['CreateTime', 'LastModifyTime'];
@@ -112,7 +115,7 @@ describe('dot-1581 BaseWeb cột audit grid gốc vs VO', () => {
       expect(names.slice(-expected.length), rel).toEqual(expected);
       expect(names[names.length - expected.length - 1], rel).toBe('zt');
     }
-    expect(auditCount).toBe(67);
+    expect(auditCount).toBe(75); // 67 dot-1581 + 8 LastModifierCode dot-1591
   });
 
   it('grid gốc: Base.Web Thời gian tạo/sửa cuối; Người tạo ở 3 grid Base + grid HOSP', () => {

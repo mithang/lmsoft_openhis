@@ -184,8 +184,8 @@ describe('dot-1355 tier-2b: 11 cột VO hideInForm ở 5 trang', () => {
       }
     }
     // 11 tier-2b + jxmc dot-1343 + isSynch thuốc/OrganizeName người dùng
-    // dot-1366 = 14 + 67 cột audit dot-1581 = 81, không cột hideInForm
-    // lậu ngoài phạm vi.
-    expect(hideInFormCount).toBe(81);
+    // dot-1366 = 14 + 67 cột audit dot-1581 + 8 LastModifierCode
+    // dot-1591 = 89, không cột hideInForm lậu ngoài phạm vi.
+    expect(hideInFormCount).toBe(89);
   });
 });
