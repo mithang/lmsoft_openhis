@@ -81,9 +81,12 @@ const ISO_RE = /^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2})(?::(\d{2})(?:\.(\
 // là ngoại lệ đích danh trong CODE — CODE chạy trước nên thắng 'lsj' của
 // MONEY, không cần lookbehind. 'so_luong' giữ lớp số lượng cho key camelCase
 // soLuong (chuẩn hóa thành so_luong, không còn khớp 'soluong' trần).
+// dot-1337 (W225 P2): je(_?str)?$/sl(_?str)?$ phủ pinyin viết liền
+// (bcje/pdsl, ZFJE) + họ *Str (slStr); giữ zje|kcsl|kysl|djsl cho key chứa
+// ở giữa, CODE vẫn chạy trước nên klsj/ypCodeStr giữ nguyên văn.
 const CODE_KEY_RE = /(id$|code(s|\d+|str)?$|(^|_)code_|account$|dm$|bh$|hm$|nm$|zyh|mzh|fph|^ph$|phone$|(^|_)tel(_|$)|cccd|cmnd|(^|_)year(_|$)|^nam$|^klsj$|^qxclsj$)/;
-const MONEY_KEY_RE = /((^|_)(tien|gia|phi|amount|money|price|cost|fee|total)(_|$)|zje|ghf|zlf|lsj|pfj|cbj|^dj$|^je$|_je$)/;
-const QTY_KEY_RE = /((^|_)(quantity|qty|count|soluong|so_luong)(_|$)|kcsl|kysl|djsl|^sl$|_sl$)/;
+const MONEY_KEY_RE = /((^|_)(tien|gia|phi|amount|money|price|cost|fee|total)(_|$)|zje|ghf|zlf|lsj|pfj|cbj|^dj$|je(_?str)?$)/;
+const QTY_KEY_RE = /((^|_)(quantity|qty|count|soluong|so_luong)(_|$)|kcsl|kysl|djsl|sl(_?str)?$)/;
 const STATUS_LABELS: Record<string, Record<string, string>> = {
   zt: { '1': 'Đang dùng', '0': 'Ngừng dùng' },
   ghzt: { '0': 'Chưa thu phí', '2': 'Đã hủy' },
