@@ -220,13 +220,19 @@ export function emrFieldLabel(key: string, sharedLabel: (key: string) => string)
 }
 
 /**
- * dot-1344 denylist cột TỰ ĐỘNG của pickColumns: cột nhạy cảm/kỹ thuật không
- * được lấp vào bảng khi preferred thiếu/không đủ (trước đây sfzh/cardno/
- * OrganizeId/CreatorCode... hiện thành cột kèm nhãn fallback). Chỉ chặn cột
- * tự suy — preferred tường minh vẫn giữ (vd Id trong STRUCTURE/RULES/BLCTGL/
- * BLYS_COLS là chủ đích khóa dòng; kiểm tại tip dot-1332: không preferred
- * nào thuộc denylist này). So khớp không phân biệt hoa/thường; nhóm
- * credential khớp theo đoạn tên (token/pwd/secret/password/apikey).
+ * dot-1344 denylist cột của pickColumns: cột nhạy cảm/kỹ thuật không được
+ * lấp vào bảng khi preferred thiếu/không đủ (trước đây sfzh/cardno/
+ * OrganizeId/CreatorCode... hiện thành cột kèm nhãn fallback).
+ * dot-1377 (residual verify dot-1369): denylist áp cho CẢ nhánh preferred
+ * (kể cả khi rows rỗng) — trường kỹ thuật/nhạy cảm không bao giờ thành cột
+ * dù khai preferred tường minh, để preferred thêm sau này không vô tình lộ
+ * OrganizeId/AppId/CreatorCode... Cột nghiệp vụ preferred hiện tại không
+ * thuộc denylist (khóa bằng test dot1377: mọi *_COLS + preferred inline
+ * giữ đủ, vd Id trong STRUCTURE/RULES/BLCTGL/BLYS_COLS là chủ đích khóa
+ * dòng và không nằm trong denylist). So khớp không phân biệt hoa/thường;
+ * nhóm credential khớp theo đoạn tên (token/pwd/secret/password/apikey).
+ * Ranh giới dot-1356 giữ nguyên: EntityForm/scalarEntries không qua
+ * denylist này, vẫn giữ mọi trường nhập/sửa.
  */
 export const EMR_DENIED_AUTO_COLS = [
   'OrganizeId', 'TopOrganizeId', 'sfzh', 'zjh', 'cardno', 'lxrdh',
@@ -258,11 +264,14 @@ export function detailEntries(data: EmrUiRow | null | undefined): [string, unkno
 
 /**
  * Cột bảng: cột ưu tiên (nếu có trong dữ liệu) trước, rồi các trường vô hướng
- * còn lại theo thứ tự xuất hiện (trừ denylist cột nhạy cảm/kỹ thuật); tối đa
- * `max` cột để mobile không vỡ layout (bảng vẫn cuộn ngang trong khung).
+ * còn lại theo thứ tự xuất hiện; denylist cột nhạy cảm/kỹ thuật áp cho cả
+ * hai nhánh (dot-1377) kể cả preferred khi rows rỗng; tối đa `max` cột để
+ * mobile không vỡ layout (bảng vẫn cuộn ngang trong khung).
  */
 export function pickColumns(rows: EmrUiRow[], preferred: string[] = [], max = 8): string[] {
-  if (rows.length === 0) return preferred.slice(0, max);
+  if (rows.length === 0) {
+    return preferred.filter((p) => !isDeniedAutoColumn(p)).slice(0, max);
+  }
   const present = new Map<string, string>();
   for (const row of rows) {
     for (const [k, v] of Object.entries(row)) {
@@ -272,7 +281,7 @@ export function pickColumns(rows: EmrUiRow[], preferred: string[] = [], max = 8)
   const cols: string[] = [];
   for (const p of preferred) {
     const actual = present.get(p.toLowerCase());
-    if (actual && !cols.includes(actual)) cols.push(actual);
+    if (actual && !cols.includes(actual) && !isDeniedAutoColumn(actual)) cols.push(actual);
   }
   for (const actual of present.values()) {
     if (cols.length >= max) break;

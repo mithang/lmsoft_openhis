@@ -124,11 +124,12 @@ describe('dot-1344 — pickColumns denylist cột tự động', () => {
     expect(EMR_DENIED_AUTO_COLS).toContain('OrganizeId');
   });
 
-  it('preferred tường minh không bị denylist giết (chủ đích nghiệp vụ)', () => {
-    // Id là preferred chủ đích của STRUCTURE/RULES/BLCTGL/BLYS_COLS
+  it('preferred nghiệp vụ không bị denylist giết; preferred denylist bị chặn (dot-1377)', () => {
+    // Id là preferred chủ đích của STRUCTURE/RULES/BLCTGL/BLYS_COLS, không thuộc denylist
     expect(pickColumns([{ Id: 'x', xm: 'An' }], STRUCTURE_COLS, 8)).toContain('Id');
-    // kể cả key thuộc denylist: khai tường minh thì giữ, tự suy thì chặn
-    expect(pickColumns([row], ['cardno'], 8)).toContain('cardno');
+    // dot-1377 đảo hành vi cũ: key thuộc denylist khai tường minh cũng chặn,
+    // không chỉ chặn cột tự suy (guard residual verify dot-1369)
+    expect(pickColumns([row], ['cardno'], 8)).not.toContain('cardno');
     expect(pickColumns([row], [], 10)).not.toContain('cardno');
   });
 
