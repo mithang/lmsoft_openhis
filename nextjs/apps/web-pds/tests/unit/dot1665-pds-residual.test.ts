@@ -73,9 +73,17 @@ describe('dot-1665 PDS SysMedicine cột lưới gốc còn thiếu', () => {
       expect(selectList).toContain(field);
     }
     // Gốc có cột CreatorCode/LastModifierCode/LastModifyTime/px nhưng
-    // SELECT không trả — gắn FE sẽ rỗng vĩnh viễn nên không gắn.
+    // SELECT không trả các cột đó — gắn FE sẽ rỗng vĩnh viễn nên không
+    // gắn. dot-1673 (fix-forward verify dot-1665): assert cũ
+    // not.toContain('LastModifyTime') quá rộng sẽ đỏ vì
+    // d.LastModifyTime nằm trong CASE tính isSynch trước FROM, không
+    // phải cột output — thu hẹp về cột output x./alias, giữ nguyên
+    // guard CreatorCode/LastModifierCode/px, không bỏ kiểm tra.
+    expect(selectList).toContain('d.LastModifyTime then');
+    expect(selectList).toContain('end isSynch');
     for (const field of [
-      'CreatorCode', 'LastModifierCode', 'LastModifyTime', 'x.px',
+      'CreatorCode', 'LastModifierCode', 'x.LastModifyTime',
+      ' LastModifyTime,', 'x.px',
     ]) {
       expect(selectList).not.toContain(field);
     }
@@ -129,7 +137,7 @@ describe('dot-1665 PDS SysMedicine cột lưới gốc còn thiếu', () => {
       "{ key: 'ypbzdm', header: 'Mã đóng gói thuốc' }",
       "'0': 'Dùng chung', '1': 'Ngoại trú', '2': 'Nội trú',",
       "}, defaultLabel: 'Khác' },",
-      "{ key: 'cxjje', header: 'Giá trần BHYT', align: 'right' }",
+      "{ key: 'cxjje', header: 'Giá trần BHYT', align: 'right', labels: { '0': '0.00' } }",
       "{ key: 'CreateTime', header: 'Thời gian tạo' }",
     ]) {
       expect(page).toContain(lit);
