@@ -253,7 +253,7 @@ describe('formatMoneyVnd / formatQueueTime / formatDateVi', () => {
     expect(formatQueueTime('2024-10-12T08:30:00')).toBe('08:30 12/10');
     expect(formatQueueTime('2024-10-12 08:30:00')).toBe('08:30 12/10');
     expect(formatQueueTime(null)).toBe('—');
-    expect(formatQueueTime('không parse được')).toBe('không parse được');
+    expect(formatQueueTime('không parse được')).toBe('—');
   });
 
   it('ngày: "2024-10-12T00:00:00" -> "12/10/2024"', () => {
@@ -473,7 +473,7 @@ describe('isDischargedRow / filterDischargedInHos / inHosStatusText / formatInHo
     expect(formatInHosDate('2024-10-24 00:00:00')).toBe('00:00:00 24/10/2024');
     expect(formatInHosDate('2024-10-24')).toBe('24/10/2024');
     expect(formatInHosDate(null)).toBe('—');
-    expect(formatInHosDate('không parse được')).toBe('không parse được');
+    expect(formatInHosDate('không parse được')).toBe('—');
   });
 });
 

@@ -562,15 +562,129 @@ export const BookRecordRowSchema = z
 
 export type BookRecordRow = z.infer<typeof BookRecordRowSchema>;
 
+/**
+ * Parse ngày/giờ dạng máy từ Sett.API cho HIỂN THỊ (dot-1414) — dùng chung
+ * cho lịch trực/hẹn, nội trú, hàng đợi, bệnh nhân. Nhận chắc chắn các dạng:
+ * yyyy-MM-dd / yyyy/MM/dd / yyyyMMdd / dd/MM/yyyy / dd-MM-yyyy, kèm giờ tùy
+ * chọn HH:mm[:ss[.fff]] (phân cách T hoặc khoảng trắng), ISO kèm múi giờ
+ * (Z/±HH:mm -> quy về giờ địa phương), en-US MM/dd/yyyy hh:mm[:ss] AM/PM,
+ * vi-VN dd/MM/yyyy hh:mm[:ss] SA/CH và gọn yyyyMMddHHmm[ss].
+ * Ngày/giờ phải có thật trên lịch (2024-13-45, 29/02/2023, 25:00 -> null).
+ * Chuỗi không parse được -> null để nơi hiển thị fallback '—', KHÔNG hiện
+ * chuỗi thô dạng máy; payload/logic (todayStr, scheduleOutDateOf, paradata)
+ * không qua hàm này.
+ */
+interface MachineDateTime {
+  y: number;
+  mo: number;
+  d: number;
+  h?: number;
+  mi?: number;
+  sec?: number;
+}
+
+function machineDateTime(
+  y: number,
+  mo: number,
+  d: number,
+  h?: string,
+  mi?: string,
+  sec?: string,
+): MachineDateTime | null {
+  const probe = new Date(Date.UTC(y, mo - 1, d));
+  if (probe.getUTCFullYear() !== y || probe.getUTCMonth() !== mo - 1 || probe.getUTCDate() !== d) {
+    return null;
+  }
+  if (h === undefined) return { y, mo, d };
+  const hh = Number(h);
+  const mm = Number(mi);
+  const ss = sec === undefined ? undefined : Number(sec);
+  if (hh > 23 || mm > 59 || (ss !== undefined && ss > 59)) return null;
+  return { y, mo, d, h: hh, mi: mm, sec: ss };
+}
+
+function parseMachineDateTime(value: string | null | undefined): MachineDateTime | null {
+  if (!value) return null;
+  const s = value.trim();
+  if (!s) return null;
+  // en-US có AM/PM: MM/dd/yyyy hh:mm[:ss] AM — dấu AM/PM làm hết mơ hồ dd/MM.
+  let m = s.match(
+    /^(\d{1,2})\/(\d{1,2})\/(\d{4})[T ](\d{1,2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?\s*([AaPp])[Mm]$/,
+  );
+  if (m) {
+    const h12 = Number(m[4]);
+    if (h12 < 1 || h12 > 12) return null;
+    const h = String((h12 % 12) + (m[7].toLowerCase() === 'p' ? 12 : 0));
+    return machineDateTime(Number(m[3]), Number(m[1]), Number(m[2]), h, m[5], m[6]);
+  }
+  // vi-VN có SA/CH: dd/MM/yyyy hh:mm[:ss] SA|CH (thứ tự Việt giữ nguyên).
+  m = s.match(
+    /^(\d{1,2})\/(\d{1,2})\/(\d{4})[T ](\d{1,2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?\s*(SA|CH)$/i,
+  );
+  if (m) {
+    const h12 = Number(m[4]);
+    if (h12 < 1 || h12 > 12) return null;
+    const h = String((h12 % 12) + (m[7].toUpperCase() === 'CH' ? 12 : 0));
+    return machineDateTime(Number(m[3]), Number(m[2]), Number(m[1]), h, m[5], m[6]);
+  }
+  // dd/MM/yyyy hoặc dd-MM-yyyy (đã là thứ tự Việt) kèm giờ tùy chọn.
+  m = s.match(
+    /^(\d{1,2})[/-](\d{1,2})[/-](\d{4})(?:[T ](\d{1,2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?)?$/,
+  );
+  if (m) return machineDateTime(Number(m[3]), Number(m[2]), Number(m[1]), m[4], m[5], m[6]);
+  // yyyy-MM-dd / yyyy/MM/dd / yyyyMMdd kèm giờ + múi giờ tùy chọn.
+  m = s.match(
+    /^(\d{4})(?:[-/](\d{1,2})[-/](\d{1,2})|(\d{2})(\d{2}))(?:[T ](\d{1,2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?(Z|[+-]\d{2}:?\d{2})?)?$/,
+  );
+  if (!m) {
+    // Gọn máy yyyyMMddHHmm[ss] — chỉ nhận khi ngày/giờ có thật.
+    const c = s.match(/^(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})(\d{2})?$/);
+    return c ? machineDateTime(Number(c[1]), Number(c[2]), Number(c[3]), c[4], c[5], c[6]) : null;
+  }
+  const parsed = machineDateTime(
+    Number(m[1]),
+    Number(m[2] ?? m[4]),
+    Number(m[3] ?? m[5]),
+    m[6],
+    m[7],
+    m[8],
+  );
+  if (!parsed || !m[9]) return parsed;
+  // Có múi giờ rõ ràng thì quy về giờ địa phương như màn Tài khoản.
+  const dt = new Date(s.replace(' ', 'T'));
+  if (Number.isNaN(dt.getTime())) return null;
+  return {
+    y: dt.getFullYear(),
+    mo: dt.getMonth() + 1,
+    d: dt.getDate(),
+    h: dt.getHours(),
+    mi: dt.getMinutes(),
+    sec: dt.getSeconds(),
+  };
+}
+
+const pad2 = (n: number): string => String(n).padStart(2, '0');
+
+/** Giờ hiển thị HH:mm từ giờ thuần (HH:mm[:ss]) hoặc datetime dạng máy; sai -> null. */
+function machineTimeHm(value: unknown): string | null {
+  if (typeof value !== 'string' || !value.trim()) return null;
+  const s = value.trim();
+  const t = s.match(/^(\d{1,2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?$/);
+  if (t) {
+    return Number(t[1]) <= 23 && Number(t[2]) <= 59 && (t[3] === undefined || Number(t[3]) <= 59)
+      ? `${pad2(Number(t[1]))}:${t[2]}`
+      : null;
+  }
+  const parsed = parseMachineDateTime(s);
+  return parsed && parsed.h !== undefined ? `${pad2(parsed.h)}:${pad2(parsed.mi ?? 0)}` : null;
+}
+
 /** Khung giờ trực của 1 dòng Y009 — như web `periodCell`: "Buổi (giờ – giờ)" hoặc "giờ – giờ" hoặc "—". */
 export function scheduleTimeRange(row: Record<string, unknown>): string {
-  const start = bookingFieldOf(row, 'PeriodStart');
-  const end = bookingFieldOf(row, 'PeriodEnd');
+  const start = machineTimeHm(bookingFieldOf(row, 'PeriodStart'));
+  const end = machineTimeHm(bookingFieldOf(row, 'PeriodEnd'));
   const desc = bookingFieldOf(row, 'PeriodDesc');
-  const span =
-    typeof start === 'string' && start.trim() && typeof end === 'string' && end.trim()
-      ? `${start.trim()} – ${end.trim()}`
-      : '—';
+  const span = start && end ? `${start} – ${end}` : '—';
   return typeof desc === 'string' && desc.trim() ? `${desc.trim()} (${span})` : span;
 }
 
@@ -781,16 +895,15 @@ export function inHosStatusText(row: InHosPatientRow): string {
  * giả) — hiển thị đúng ngày, không thêm giờ (như web `formatDischargeDate`).
  */
 export function formatInHosDate(value: string | null | undefined): string {
-  if (!value) return '—';
-  const s = value.trim();
-  if (!s) return '—';
-  if (/^\d{4}-\d{2}-\d{2}$/.test(s)) {
-    const [y, m, d] = s.split('-');
-    return `${d}/${m}/${y}`;
-  }
-  const m = s.match(/^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2}):(\d{2})/);
-  if (m) return `${m[4]}:${m[5]}:${m[6]} ${m[3]}/${m[2]}/${m[1]}`;
-  return s;
+  const p = parseMachineDateTime(value);
+  if (!p) return '—';
+  const date = `${pad2(p.d)}/${pad2(p.mo)}/${p.y}`;
+  if (p.h === undefined) return date;
+  const time =
+    p.sec === undefined
+      ? `${pad2(p.h)}:${pad2(p.mi ?? 0)}`
+      : `${pad2(p.h)}:${pad2(p.mi ?? 0)}:${pad2(p.sec)}`;
+  return `${time} ${date}`;
 }
 
 /** 1 dòng hồ sơ đăng ký kèm số chờ hôm nay (nếu ca đó đang chờ khám). */
@@ -934,20 +1047,19 @@ export function formatMoneyVnd(v: number | null | undefined): string {
   return `${v.toLocaleString('vi-VN', { minimumFractionDigits: 0, maximumFractionDigits: 2 })} ₫`;
 }
 
-/** "2024-10-12T08:30:00" -> "08:30 12/10"; không parse được thì trả nguyên văn. */
+/** "2024-10-12T08:30:00" -> "08:30 12/10"; chỉ-ngày -> "12/10/2024"; không parse được -> '—'. */
 export function formatQueueTime(ghsj: string | null | undefined): string {
-  if (!ghsj) return '—';
-  const m = ghsj.match(/(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})/);
-  if (!m) return ghsj;
-  return `${m[4]}:${m[5]} ${m[3]}/${m[2]}`;
+  const p = parseMachineDateTime(ghsj);
+  if (!p) return '—';
+  return p.h === undefined
+    ? `${pad2(p.d)}/${pad2(p.mo)}/${p.y}`
+    : `${pad2(p.h)}:${pad2(p.mi ?? 0)} ${pad2(p.d)}/${pad2(p.mo)}`;
 }
 
-/** "2024-10-12T08:30:00" -> "12/10/2024"; không parse được thì trả nguyên văn. */
+/** "2024-10-12T08:30:00" -> "12/10/2024"; không parse được -> '—', không hiện chuỗi thô. */
 export function formatDateVi(s: string | null | undefined): string {
-  if (!s) return '—';
-  const m = s.match(/(\d{4})-(\d{2})-(\d{2})/);
-  if (!m) return s;
-  return `${m[3]}/${m[2]}/${m[1]}`;
+  const p = parseMachineDateTime(s);
+  return p ? `${pad2(p.d)}/${pad2(p.mo)}/${p.y}` : '—';
 }
 
 // ---------------------------------------------------------------------------
