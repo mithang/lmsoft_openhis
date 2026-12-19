@@ -1,5 +1,6 @@
 'use client';
 
+import { bffErrorText, bffNoteText } from '@/lib/bff-envelope';
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 import { AppTable } from '@his-next/ui-web';
@@ -81,11 +82,11 @@ export function ShiftHandoverBoard() {
       const res = await fetch(`/api/sett/booking-schedule?ksrq=${today}&jsrq=${today}`);
       const json = (await res.json()) as { ok: boolean; data?: BookingRow[]; note?: string; error?: string };
       if (!json.ok || !Array.isArray(json.data)) {
-        setScheduleError(json.error ?? 'Không tải được lịch trực hôm nay.');
+        setScheduleError(bffErrorText(json.error, 'Không tải được lịch trực hôm nay.'));
         setScheduleRows(null);
       } else {
         setScheduleRows(json.data);
-        setScheduleNote(json.note ?? null);
+        setScheduleNote(bffNoteText(json.note));
       }
     } catch {
       setScheduleError('Không kết nối được máy chủ, vui lòng thử lại.');
@@ -97,7 +98,7 @@ export function ShiftHandoverBoard() {
       const res = await fetch('/api/sett/in-hos-patients');
       const json = (await res.json()) as { ok: boolean; data?: Row[]; error?: string };
       if (!json.ok || !Array.isArray(json.data)) {
-        setInHosError(json.error ?? 'Không tải được danh sách nội trú.');
+        setInHosError(bffErrorText(json.error, 'Không tải được danh sách nội trú.'));
         setInHos(null);
         setDischarged(null);
       } else {

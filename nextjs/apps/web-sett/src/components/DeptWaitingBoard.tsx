@@ -1,5 +1,6 @@
 'use client';
 
+import { bffCount, bffErrorText } from '@/lib/bff-envelope';
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { BlockedPanel } from './BlockedPanel';
@@ -38,13 +39,14 @@ export function DeptWaitingBoard() {
         error?: string;
         data?: { list: QueueRow[]; pagination?: { records?: number } };
       };
-      if (!json.ok || !json.data) {
-        setError(json.error ?? 'Không tải được dữ liệu');
+      if (!json.ok || !json.data || !Array.isArray(json.data.list)) {
+        setError(bffErrorText(json.error, 'Không tải được dữ liệu'));
         setDepts(null);
         return;
       }
-      setDepts(groupDeptWaiting(json.data.list));
-      setTotal(json.data.pagination?.records ?? json.data.list.length);
+      const list = json.data.list.filter((r) => typeof r === 'object' && r !== null && !Array.isArray(r));
+      setDepts(groupDeptWaiting(list));
+      setTotal(bffCount(json.data.pagination?.records, list.length));
       setLastRefresh(new Date());
     } catch {
       setError('Không kết nối được máy chủ, vui lòng thử lại');

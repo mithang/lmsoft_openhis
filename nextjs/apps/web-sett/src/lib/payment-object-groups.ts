@@ -71,6 +71,12 @@ export function paymentObjectLabel(brxzmc: string | null | undefined): string {
   return nonEmpty(brxzmc) ?? UNKNOWN_PAYMENT_OBJECT_LABEL;
 }
 
+function validRows<T>(rows: T[]): T[] {
+  return Array.isArray(rows)
+    ? rows.filter((r) => typeof r === 'object' && r !== null && !Array.isArray(r))
+    : [];
+}
+
 function asNumber(v: unknown): number | null {
   // dot-1575: Infinity lọt qua !isNaN thành queno/zyts/ghf/zlf/tổng phí
   // không hữu hạn ở entry; chỉ số hữu hạn, 0 thật giữ nguyên.
@@ -88,7 +94,7 @@ export function feeByMzh(rows: PaymentObjectRegRecordRow[]): {
 } {
   const totalByMzh = new Map<string, number>();
   const hasFeeMzhs = new Set<string>();
-  for (const r of rows) {
+  for (const r of validRows(rows)) {
     const mzh = nonEmpty(r.mzh);
     if (!mzh) continue;
     const ghf = asNumber(r.ghf);
@@ -110,9 +116,10 @@ export function groupByPaymentObject(
   regRecords: PaymentObjectRegRecordRow[],
 ): PaymentObjectGroup[] {
   const { totalByMzh, hasFeeMzhs } = feeByMzh(regRecords);
-  const order = countBy(registrations, (r) => paymentObjectLabel(r.brxzmc));
+  const validRegistrations = validRows(registrations);
+  const order = countBy(validRegistrations, (r) => paymentObjectLabel(r.brxzmc));
   const byLabel = new Map<string, PaymentObjectRegistrationRow[]>();
-  for (const r of registrations) {
+  for (const r of validRegistrations) {
     const label = paymentObjectLabel(r.brxzmc);
     const list = byLabel.get(label) ?? [];
     list.push(r);
@@ -146,7 +153,7 @@ export function groupByPaymentObject(
 export function distinctRegistrationMzhs(rows: PaymentObjectRegistrationRow[]): string[] {
   const seen = new Set<string>();
   const out: string[] = [];
-  for (const r of rows) {
+  for (const r of validRows(rows)) {
     const mzh = nonEmpty(r.mzh);
     if (!mzh || seen.has(mzh)) continue;
     seen.add(mzh);
@@ -160,7 +167,7 @@ export function distinctRegistrationMzhs(rows: PaymentObjectRegistrationRow[]): 
 export function regRecordCallsForMzhs(mzhs: string[]): { url: string }[] {
   const seen = new Set<string>();
   const out: { url: string }[] = [];
-  for (const raw of mzhs) {
+  for (const raw of Array.isArray(mzhs) ? mzhs : []) {
     const mzh = nonEmpty(raw);
     if (!mzh || seen.has(mzh)) continue;
     seen.add(mzh);

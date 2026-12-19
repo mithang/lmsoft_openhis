@@ -55,6 +55,7 @@ export interface UpcomingAppointment {
 
 /** Lấy giá trị field không phân biệt hoa/thường (Sett.API trả key lẫn lộn). */
 function field(row: Row, name: string): unknown {
+  if (typeof row !== 'object' || row === null || Array.isArray(row)) return undefined;
   const k = Object.keys(row).find((x) => x.toLowerCase() === name.toLowerCase());
   return k ? row[k] : undefined;
 }
@@ -118,7 +119,9 @@ export interface PartitionedAppointments {
  */
 export function partitionAppointments(rows: Row[], nowMs: number = Date.now()): PartitionedAppointments {
   const byKey = new Map<string, UpcomingAppointment>();
-  for (const row of rows) {
+  const now = typeof nowMs === 'number' && Number.isFinite(nowMs) ? nowMs : Date.now();
+  for (const row of Array.isArray(rows) ? rows : []) {
+    if (typeof row !== 'object' || row === null || Array.isArray(row)) continue;
     const key = appointmentKeyOf(row);
     const appt = toUpcomingAppointment(row);
     const prev = byKey.get(key);
@@ -134,7 +137,7 @@ export function partitionAppointments(rows: Row[], nowMs: number = Date.now()): 
   const out: PartitionedAppointments = { upcoming: [], past: [], unknown: [] };
   for (const appt of byKey.values()) {
     if (appt.visitMs === null) out.unknown.push(appt);
-    else if (appt.visitMs > nowMs) out.upcoming.push(appt);
+    else if (appt.visitMs > now) out.upcoming.push(appt);
     else out.past.push(appt);
   }
   out.upcoming.sort((a, b) => (a.visitMs ?? 0) - (b.visitMs ?? 0));
@@ -144,11 +147,13 @@ export function partitionAppointments(rows: Row[], nowMs: number = Date.now()): 
 
 /** Số ngày nguyên từ now tới lịch khám (làm tròn xuống; 0 = trong hôm nay). */
 export function daysUntil(visitMs: number, nowMs: number): number {
+  if (!Number.isFinite(visitMs) || !Number.isFinite(nowMs)) return 0;
   return Math.max(0, Math.floor((visitMs - nowMs) / 86_400_000));
 }
 
 /** Nhãn các field chưa có ở lịch khám này (hiển thị rõ, không giấu). */
 export function upcomingMissingLabels(entry: UpcomingAppointment): string[] {
+  entry = (typeof entry === 'object' && entry !== null ? entry : {}) as UpcomingAppointment;
   const missing: string[] = [];
   if (!entry.ksmc) missing.push('khoa');
   if (!entry.ysxm) missing.push('bác sĩ');

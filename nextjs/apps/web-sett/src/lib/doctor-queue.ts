@@ -22,9 +22,15 @@ export function doctorLabel(ysxm: string | null | undefined): string {
 
 /** Các bác sĩ đang có ca chờ (distinct theo nhãn, xếp theo tên vi-VN).
  * "Chưa phân bác sĩ" xếp theo đúng thứ tự localeCompare như các tên khác. */
+function validRows<T>(rows: T[]): T[] {
+  return Array.isArray(rows)
+    ? rows.filter((r) => typeof r === 'object' && r !== null && !Array.isArray(r))
+    : [];
+}
+
 export function distinctDoctors(rows: QueueRow[]): string[] {
   const set = new Set<string>();
-  for (const r of rows) set.add(doctorLabel(r.ysxm));
+  for (const r of validRows(rows)) set.add(doctorLabel(r.ysxm));
   return [...set].sort((a, b) => a.localeCompare(b, 'vi-VN'));
 }
 
@@ -32,7 +38,8 @@ export function distinctDoctors(rows: QueueRow[]): string[] {
  * doctorLabel của ysxm, không phân biệt hoa thường, bỏ khoảng trắng thừa).
  * Bác sĩ rỗng ("Tất cả bác sĩ") -> trả nguyên danh sách. */
 export function filterQueueRowsByDoctor<T extends QueueRow>(rows: T[], doctor: string): T[] {
+  const list = validRows(rows);
   const want = typeof doctor === 'string' ? doctor.trim().toLowerCase() : '';
-  if (want === '') return rows;
-  return rows.filter((r) => doctorLabel(r.ysxm).toLowerCase() === want);
+  if (want === '') return list;
+  return list.filter((r) => doctorLabel(r.ysxm).toLowerCase() === want);
 }

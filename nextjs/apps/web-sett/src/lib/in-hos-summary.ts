@@ -51,6 +51,7 @@ export interface InHosSummaryEntry {
 
 /** Lấy giá trị field không phân biệt hoa/thường (Sett.API trả key lẫn lộn). */
 function field(row: Row, name: string): unknown {
+  if (typeof row !== 'object' || row === null || Array.isArray(row)) return undefined;
   const k = Object.keys(row).find((x) => x.toLowerCase() === name.toLowerCase());
   return k ? row[k] : undefined;
 }
@@ -118,6 +119,7 @@ export function mergeInHosSummary(patients: Row[]): InHosSummaryEntry | null {
 
 /** Nhãn các field hành chính chưa có ở đợt này (hiển thị rõ, không giấu). */
 export function summaryMissingLabels(entry: InHosSummaryEntry): string[] {
+  entry = (typeof entry === 'object' && entry !== null ? entry : {}) as InHosSummaryEntry;
   const missing: string[] = [];
   if (!entry.bqmc) missing.push('khu');
   if (!entry.cw) missing.push('giường');

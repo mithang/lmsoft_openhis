@@ -1,5 +1,6 @@
 'use client';
 
+import { bffNoteText } from '@/lib/bff-envelope';
 import { useState } from 'react';
 import Link from 'next/link';
 import { AppButton, AppTable } from '@his-next/ui-web';
@@ -113,8 +114,8 @@ export function UpcomingAppointments({ initialCode = '' }: { initialCode?: strin
         timelineRegRecordCalls(c).map(async (call) => {
           try {
             const json = await fetchJson(call.url);
-            if (json.ok && Array.isArray(json.data)) return { rows: json.data as Row[], note: json.note ?? null };
-            return { rows: [] as Row[], note: json.note ?? json.error ?? null };
+            if (json.ok && Array.isArray(json.data)) return { rows: json.data as Row[], note: bffNoteText(json.note) };
+            return { rows: [] as Row[], note: bffNoteText(json.note) ?? bffNoteText(json.error) };
           } catch {
             return { rows: [] as Row[], note: 'Không kết nối được máy chủ cho hồ sơ đăng ký.' };
           }
@@ -130,9 +131,9 @@ export function UpcomingAppointments({ initialCode = '' }: { initialCode?: strin
           try {
             const json = await fetchJson(call.url);
             if (json.ok && json.data && typeof json.data === 'object' && Array.isArray((json.data as { list?: unknown[] }).list)) {
-              return { rows: (json.data as { list: Row[] }).list, note: json.note ?? null };
+              return { rows: (json.data as { list: Row[] }).list, note: bffNoteText(json.note) };
             }
-            return { rows: [] as Row[], note: json.note ?? json.error ?? null };
+            return { rows: [] as Row[], note: bffNoteText(json.note) ?? bffNoteText(json.error) };
           } catch {
             return { rows: [] as Row[], note: 'Không kết nối được máy chủ cho đăng ký chờ khám.' };
           }
@@ -156,9 +157,9 @@ export function UpcomingAppointments({ initialCode = '' }: { initialCode?: strin
         const bookJson = await fetchJson(`/api/sett/book-record?kh=${encodeURIComponent(bookKhValue)}`);
         if (bookJson.ok && Array.isArray(bookJson.data)) {
           bookRows = bookJson.data as BookingRow[];
-          bookNoteText = bookJson.note ?? null;
+          bookNoteText = bffNoteText(bookJson.note);
         } else {
-          bookNoteText = bookJson.note ?? bookJson.error ?? null;
+          bookNoteText = bffNoteText(bookJson.note) ?? bffNoteText(bookJson.error);
         }
       } catch {
         bookNoteText = 'Không kết nối được máy chủ cho sổ đặt lịch.';

@@ -54,10 +54,11 @@ export function partitionInHosByDischarge(rows: Row[]): {
  * sai 1 ngày). Dùng Intl với timeZone cố định để luôn đúng ngày VN.
  */
 export function todayStrVn(d = new Date()): string {
+  const safe = d instanceof Date && Number.isFinite(d.getTime()) ? d : new Date();
   return new Intl.DateTimeFormat('en-CA', {
     timeZone: 'Asia/Ho_Chi_Minh',
     year: 'numeric',
     month: '2-digit',
     day: '2-digit',
-  }).format(d);
+  }).format(safe);
 }

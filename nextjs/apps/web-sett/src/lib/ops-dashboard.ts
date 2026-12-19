@@ -47,10 +47,19 @@ export interface CountGroup {
 }
 
 /** Gom nhóm theo 1 khóa, xếp theo số lượng giảm dần rồi tên (vi-VN). */
+function validRows<T>(rows: T[]): T[] {
+  // dot-1602: entry null/số/chuỗi trong mảng cast thẳng crash field access
+  // và bị đếm thành ca/BN giả; chỉ dòng object thật mới đếm.
+  return Array.isArray(rows)
+    ? rows.filter((r) => typeof r === 'object' && r !== null && !Array.isArray(r))
+    : [];
+}
+
 export function countBy<T>(rows: T[], keyFn: (r: T) => string): CountGroup[] {
   const map = new Map<string, number>();
-  for (const r of rows) {
-    const k = keyFn(r);
+  for (const r of validRows(rows)) {
+    const raw = typeof keyFn === 'function' ? keyFn(r) : null;
+    const k = typeof raw === 'string' && raw.trim() !== '' ? raw : 'Chưa rõ';
     map.set(k, (map.get(k) ?? 0) + 1);
   }
   return [...map.entries()]
@@ -88,7 +97,7 @@ export function wardLabel(bqmc: string | null | undefined): string {
  * formatDateTimeVi ở money.ts.
  */
 export function parseSettDateTime(value: string | null | undefined): number | null {
-  if (!value) return null;
+  if (typeof value !== 'string' || value.trim() === '') return null; // dot-1602: runtime lạ crash .trim
   const s = value.trim();
   let d: Date;
   if (/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}(:\d{2})?$/.test(s)) {
@@ -113,7 +122,8 @@ export interface OpdSummary {
   unknownTimeCount: number;
 }
 
-export function summarizeOpd(rows: OpdRow[]): OpdSummary {
+export function summarizeOpd(input: OpdRow[]): OpdSummary {
+  const rows = validRows(input);
   let earliest: { ms: number; raw: string } | null = null;
   let latest: { ms: number; raw: string } | null = null;
   let unknownTimeCount = 0;
@@ -123,7 +133,7 @@ export function summarizeOpd(rows: OpdRow[]): OpdSummary {
       unknownTimeCount += 1;
       continue;
     }
-    const raw = (r.ghsj ?? '').trim();
+    const raw = typeof r.ghsj === 'string' ? r.ghsj.trim() : '';
     if (!earliest || ms < earliest.ms) earliest = { ms, raw };
     if (!latest || ms > latest.ms) latest = { ms, raw };
   }
@@ -166,7 +176,8 @@ export interface InHosSummary {
   stayDistribution: CountGroup[];
 }
 
-export function summarizeInHos(rows: InHosRow[]): InHosSummary {
+export function summarizeInHos(input: InHosRow[]): InHosSummary {
+  const rows = validRows(input);
   const currentlyInRows = rows.filter((r) => !isDischarged(r.zybz));
   const discharged = rows.length - currentlyInRows.length;
   const distMap = new Map<StayBucket, number>();

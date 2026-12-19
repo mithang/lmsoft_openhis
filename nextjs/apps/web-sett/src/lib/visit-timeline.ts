@@ -82,6 +82,7 @@ export interface VisitTimelineEntry {
 
 /** Lấy giá trị field không phân biệt hoa/thường (Sett.API trả key lẫn lộn). */
 function field(row: Row, name: string): unknown {
+  if (typeof row !== 'object' || row === null || Array.isArray(row)) return undefined;
   const k = Object.keys(row).find((x) => x.toLowerCase() === name.toLowerCase());
   return k ? row[k] : undefined;
 }
@@ -122,7 +123,7 @@ export function timelineRegRecordCalls(code: string): { section: string; url: st
 export function registrationCallsForMzhs(mzhs: string[]): { section: string; url: string }[] {
   const seen = new Set<string>();
   const out: { section: string; url: string }[] = [];
-  for (const raw of mzhs) {
+  for (const raw of Array.isArray(mzhs) ? mzhs : []) {
     const mzh = normalizeLookupCode(raw);
     if (!mzh || seen.has(mzh)) continue;
     seen.add(mzh);
@@ -138,7 +139,7 @@ export function registrationCallsForMzhs(mzhs: string[]): { section: string; url
 /** Các mzh riêng biệt trong danh sách dòng reg-record (để gọi pha 2). */
 export function distinctMzhs(rows: Row[]): string[] {
   const out: string[] = [];
-  for (const r of rows) {
+  for (const r of Array.isArray(rows) ? rows : []) {
     const mzh = asString(field(r, 'mzh'));
     if (mzh && !out.includes(mzh)) out.push(mzh);
   }
@@ -151,7 +152,7 @@ export function distinctMzhs(rows: Row[]): string[] {
  * Cùng quy ước múi giờ với lib/money.ts formatDateTimeVi (naive = +07:00).
  */
 export function parseVisitDate(value: string | null | undefined): number | null {
-  if (!value) return null;
+  if (typeof value !== 'string' || value.trim() === '') return null;
   const s = value.trim();
   let d: Date;
   if (/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}(:\d{2})?$/.test(s)) {
@@ -294,6 +295,8 @@ export function mergeVisitTimeline(regRecords: Row[], registrations: Row[]): Vis
 
 /** Nhãn các field chưa có ở lần khám này (hiển thị rõ, không giấu). */
 export function visitMissingLabels(entry: VisitTimelineEntry): string[] {
+  const safe = (typeof entry === 'object' && entry !== null ? entry : {}) as VisitTimelineEntry;
+  entry = safe;
   const missing: string[] = [];
   if (!entry.ksmc) missing.push('khoa');
   if (!entry.ysxm) missing.push('bác sĩ');
@@ -309,8 +312,8 @@ export function visitTotalFee(entry: VisitTimelineEntry): number | null {
   // dot-1575: một phía phí không hữu hạn -> null fail-closed như tổng
   // CSV dot-1561 (không cộng thô ra Infinity, không bỏ phía hỏng để
   // hiện tổng thiếu); 0 thật + phí hữu hạn giữ nguyên.
-  const ghf = entry.ghf ?? null;
-  const zlf = entry.zlf ?? null;
+  const ghf = typeof entry === 'object' && entry !== null ? (entry.ghf ?? null) : null;
+  const zlf = typeof entry === 'object' && entry !== null ? (entry.zlf ?? null) : null;
   if (ghf === null && zlf === null) return null;
   if ((ghf !== null && !Number.isFinite(ghf)) || (zlf !== null && !Number.isFinite(zlf))) return null;
   return (ghf ?? 0) + (zlf ?? 0);
@@ -365,16 +368,16 @@ function compareFeeOf(v: unknown): number | null {
 }
 
 function compareStatusOf(e: VisitTimelineEntry): string | null {
-  const value = compareTextOf(e.mjzbzValue);
+  const value = compareTextOf(e?.mjzbzValue);
   if (value) return value;
-  const code = compareTextOf(e.mjzbz);
+  const code = compareTextOf(e?.mjzbz);
   return code ? `Mã ${code}` : null;
 }
 
 function compareObjectOf(e: VisitTimelineEntry): string | null {
-  const value = compareTextOf(e.brxzmc);
+  const value = compareTextOf(e?.brxzmc);
   if (value) return value;
-  const code = compareTextOf(e.brxz);
+  const code = compareTextOf(e?.brxz);
   return code ? `Mã ${code}` : null;
 }
 
@@ -383,6 +386,8 @@ function dash(v: string | null): string {
 }
 
 export function compareVisits(a: VisitTimelineEntry, b: VisitTimelineEntry): VisitCompareField[] {
+  a = (typeof a === 'object' && a !== null ? a : {}) as VisitTimelineEntry;
+  b = (typeof b === 'object' && b !== null ? b : {}) as VisitTimelineEntry;
   const totalA = compareFeeOf(visitTotalFee(a));
   const totalB = compareFeeOf(visitTotalFee(b));
   const visitDateA = compareTextOf(a.visitDate);
@@ -464,7 +469,11 @@ export function compareVisits(a: VisitTimelineEntry, b: VisitTimelineEntry): Vis
 
 /** Bật/tắt chọn một lần khám để so sánh: tối đa 2; đủ 2 rồi thì không thêm nữa. */
 export function toggleCompareSelection(selected: string[], key: string): string[] {
-  if (selected.includes(key)) return selected.filter((k) => k !== key);
-  if (selected.length >= 2) return selected;
-  return [...selected, key];
+  const list = (Array.isArray(selected) ? selected : []).filter(
+    (k): k is string => typeof k === 'string' && k.trim() !== '',
+  );
+  if (typeof key !== 'string' || key.trim() === '') return list;
+  if (list.includes(key)) return list.filter((k) => k !== key);
+  if (list.length >= 2) return list;
+  return [...list, key];
 }

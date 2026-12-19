@@ -1,9 +1,10 @@
 'use client';
 
+import { bffErrorText } from '@/lib/bff-envelope';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AppButton } from '@his-next/ui-web';
 import { formatCountValue } from '@/lib/booking-esb';
-import { formatCountVi, formatDateTimeVi, formatVND } from '@/lib/money';
+import { formatCountVi, formatDateTimeVi, formatTextValue, formatVND } from '@/lib/money';
 import type { InHosRow, OpdRow } from '@/lib/ops-dashboard';
 import {
   buildAdminKpis,
@@ -15,7 +16,7 @@ import {
   type RegRecordFeeRow,
   type RelationRow,
 } from '@/lib/admin-ops-dashboard';
-import { parseSettDateTime } from '@/lib/ops-dashboard';
+import { deptLabel, parseSettDateTime } from '@/lib/ops-dashboard';
 
 /**
  * Dashboard vận hành góc quản trị — tính năng #77 (nghiên cứu đợt 8 §#77),
@@ -71,8 +72,10 @@ const EMPTY_DATA: LoadedData = {
 
 async function fetchJson<T>(url: string): Promise<T> {
   const res = await fetch(url);
-  const json = (await res.json()) as { ok: boolean; error?: string; data?: unknown };
-  if (!json.ok) throw new Error(json.error ?? `máy chủ trả lỗi ở ${url}`);
+  const json = (await res.json()) as { ok: boolean; error?: string; data?: unknown } | null;
+  if (!json || typeof json !== 'object' || !json.ok) {
+    throw new Error(bffErrorText(json?.error, `máy chủ trả lỗi ở ${url}`));
+  }
   return json.data as T;
 }
 
@@ -118,11 +121,19 @@ export function AdminOpsDashboard() {
           if (next.regRecordRows === null) nextErrors.push({ source, message: 'Máy chủ trả dữ liệu không đúng dạng' });
           break;
         case 'drug-usage':
-          next.drugUsageCount = typeof (v as { total?: unknown }).total === 'number' ? (v as { total: number }).total : null;
+          next.drugUsageCount = typeof (v as { total?: unknown }).total === 'number' &&
+            Number.isInteger((v as { total: number }).total) &&
+            (v as { total: number }).total >= 0
+            ? (v as { total: number }).total
+            : null;
           if (next.drugUsageCount === null) nextErrors.push({ source, message: 'Máy chủ trả dữ liệu không đúng dạng' });
           break;
         case 'drug-formulations':
-          next.drugFormulationCount = typeof (v as { total?: unknown }).total === 'number' ? (v as { total: number }).total : null;
+          next.drugFormulationCount = typeof (v as { total?: unknown }).total === 'number' &&
+            Number.isInteger((v as { total: number }).total) &&
+            (v as { total: number }).total >= 0
+            ? (v as { total: number }).total
+            : null;
           if (next.drugFormulationCount === null) nextErrors.push({ source, message: 'Máy chủ trả dữ liệu không đúng dạng' });
           break;
         case 'khoa':
@@ -379,7 +390,7 @@ export function AdminOpsDashboard() {
             {longest ? (
               <>
                 <p className="mt-1 min-w-0 break-words text-sm text-slate-700">
-                  {longest.brxm ?? '—'} · Số khám bệnh {longest.mzh ?? '—'} · {longest.ksmc ?? 'Chưa phân khoa'} · Số
+                  {formatTextValue(longest.brxm)} · Số khám bệnh {formatTextValue(longest.mzh)} · {deptLabel(longest.ksmc)} · Số
                   thứ tự {formatCountValue(longest.queno)} · Đăng ký {formatDateTimeVi(longest.ghsj)}
                 </p>
                 <p className="mt-1 text-sm text-slate-600">

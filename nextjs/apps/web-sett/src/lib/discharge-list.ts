@@ -47,6 +47,7 @@ export interface DischargeEntry {
 
 /** Lấy giá trị field không phân biệt hoa/thường (Sett.API trả key lẫn lộn). */
 function field(row: Row, name: string): unknown {
+  if (typeof row !== 'object' || row === null || Array.isArray(row)) return undefined;
   const k = Object.keys(row).find((x) => x.toLowerCase() === name.toLowerCase());
   return k ? row[k] : undefined;
 }
@@ -118,7 +119,9 @@ export function formatDischargeDate(value: string | null | undefined): string {
  * khi không có zyh thì dùng số thẻ kh qua `?code=`.
  */
 export function dischargeSummaryUrl(entry: DischargeEntry): string {
-  if (entry.zyh) return `/tom-tat-nam-vien?zyh=${encodeURIComponent(entry.zyh)}`;
-  if (entry.kh) return `/tom-tat-nam-vien?code=${encodeURIComponent(entry.kh)}`;
+  const zyh = typeof entry?.zyh === 'string' && entry.zyh.trim() !== '' ? entry.zyh.trim() : null;
+  const kh = typeof entry?.kh === 'string' && entry.kh.trim() !== '' ? entry.kh.trim() : null;
+  if (zyh) return `/tom-tat-nam-vien?zyh=${encodeURIComponent(zyh)}`;
+  if (kh) return `/tom-tat-nam-vien?code=${encodeURIComponent(kh)}`;
   return '/tom-tat-nam-vien';
 }

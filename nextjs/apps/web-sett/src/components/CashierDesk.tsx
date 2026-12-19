@@ -1,10 +1,11 @@
 'use client';
 
+import { bffCount, bffErrorText } from '@/lib/bff-envelope';
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { BlockedPanel } from './BlockedPanel';
 import { formatCountValue } from '@/lib/booking-esb';
-import { formatDateTimeVi } from '@/lib/money';
+import { formatDateTimeVi, formatTextValue } from '@/lib/money';
 import {
   deskDeptOptions,
   feesLabel,
@@ -60,13 +61,14 @@ export function CashierDesk() {
         error?: string;
         data?: { rows: CashierDeskRow[]; total: number; unpaidCases: number; fetchedAt?: string };
       };
-      if (!json.ok || !json.data) {
-        setError(json.error ?? 'Không tải được dữ liệu');
+      if (!json.ok || !json.data || !Array.isArray(json.data.rows)) {
+        setError(bffErrorText(json.error, 'Không tải được dữ liệu'));
         setRows(null);
         return;
       }
-      setRows(json.data.rows);
-      setTotal(json.data.total);
+      const rows = json.data.rows.filter((r) => typeof r === 'object' && r !== null && !Array.isArray(r));
+      setRows(rows);
+      setTotal(bffCount(json.data.total, rows.length));
       setLastRefresh(new Date());
     } catch {
       setError('Không kết nối được máy chủ, vui lòng thử lại');
@@ -260,21 +262,21 @@ export function CashierDesk() {
                     </span>
                     <span className="min-w-0 flex-1">
                       <span className="block break-words text-base font-semibold text-slate-900">
-                        {r.brxm ?? '—'}
+                        {formatTextValue(r.brxm)}
                       </span>
                       <span className="mt-0.5 block break-words text-sm text-slate-600">
-                        {r.ysxm ? `BS ${r.ysxm}` : 'Chưa phân bác sĩ'} · {formatDateTimeVi(r.ghsj)}
+                        {formatTextValue(r.ysxm) !== '—' ? `BS ${formatTextValue(r.ysxm)}` : 'Chưa phân bác sĩ'} · {formatDateTimeVi(r.ghsj)}
                       </span>
                       <span className="mt-0.5 block break-words text-sm text-slate-600">
-                        {r.mzh ? `Số khám: ${r.mzh}` : ''}
-                        {r.mjzbzValue ? ` · ${r.mjzbzValue}` : ''}
+                        {formatTextValue(r.mzh) !== '—' ? `Số khám: ${formatTextValue(r.mzh)}` : ''}
+                        {formatTextValue(r.mjzbzValue) !== '—' ? ` · ${formatTextValue(r.mjzbzValue)}` : ''}
                       </span>
                       <span className="mt-0.5 block break-words text-sm font-medium text-slate-800">
                         {feesLabel(r)}
                       </span>
                     </span>
                     <span className="flex shrink-0 flex-col items-end gap-1">
-                      {r.unpaidStatus === 'unpaid' && r.mzh ? (
+                      {r.unpaidStatus === 'unpaid' && typeof r.mzh === 'string' && r.mzh.trim() !== '' ? (
                         <Link prefetch={false}
                           href={`/tra-cuu-thu-phi?mzh=${encodeURIComponent(r.mzh)}`}
                           data-testid="cashier-unpaid-flag"

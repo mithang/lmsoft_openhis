@@ -40,7 +40,14 @@ export interface CashierDeskSummary {
 }
 
 /** Tổng hợp 3 số trên dải thống kê đầu trang. */
-export function summarizeDesk(rows: CashierDeskRow[]): CashierDeskSummary {
+function validRows<T>(rows: T[]): T[] {
+  return Array.isArray(rows)
+    ? rows.filter((r) => typeof r === 'object' && r !== null && !Array.isArray(r))
+    : [];
+}
+
+export function summarizeDesk(input: CashierDeskRow[]): CashierDeskSummary {
+  const rows = validRows(input);
   return {
     total: rows.length,
     unpaidCases: rows.filter((r) => r.unpaidStatus === 'unpaid').length,
@@ -55,7 +62,7 @@ export function summarizeDesk(rows: CashierDeskRow[]): CashierDeskSummary {
  * khi chưa lấy được phí — tiền lệ dot-21).
  */
 export function feesLabel(row: CashierDeskRow): string {
-  if (!row.feesKnown) return 'Chưa có dữ liệu phí';
+  if (typeof row !== 'object' || row === null || row.feesKnown !== true) return 'Chưa có dữ liệu phí';
   return `Phí khám ${formatBookingMoney(row.ghf)} · Phí điều trị ${formatBookingMoney(row.zlf)}`;
 }
 
@@ -64,11 +71,18 @@ export function feesLabel(row: CashierDeskRow): string {
  * "Chưa rõ — lỗi tra cứu" (Y028 lỗi thật, không phải rỗng).
  */
 export function unpaidLabel(row: CashierDeskRow): string {
-  if (row.unpaidStatus === 'unpaid') {
-    const total = row.unpaidTotal > 0 ? ` · ${formatBookingMoney(row.unpaidTotal)}` : '';
+  if (typeof row === 'object' && row !== null && row.unpaidStatus === 'unpaid') {
+    // dot-1602: unpaidCount Infinity/object/lẻ hiện "Còn Infinity đơn" giả.
+    if (typeof row.unpaidCount !== 'number' || !Number.isInteger(row.unpaidCount) || row.unpaidCount <= 0) {
+      return 'Chưa rõ — lỗi tra cứu';
+    }
+    const total =
+      typeof row.unpaidTotal === 'number' && Number.isFinite(row.unpaidTotal) && row.unpaidTotal > 0
+        ? ` · ${formatBookingMoney(row.unpaidTotal)}`
+        : '';
     return `Còn ${row.unpaidCount} đơn chưa trả${total}`;
   }
-  if (row.unpaidStatus === 'clear') return 'Không nợ';
+  if (typeof row === 'object' && row !== null && row.unpaidStatus === 'clear') return 'Không nợ';
   return 'Chưa rõ — lỗi tra cứu';
 }
 
@@ -80,7 +94,7 @@ export function filterDeskRows(rows: CashierDeskRow[], keyword: string, dept: st
 /** Nhóm theo khoa (như QueueBoard): khoa xếp theo tên vi-VN, dòng trong khoa xếp theo queno tăng dần. */
 export function groupDeskByDept(rows: CashierDeskRow[]): { dept: string; rows: CashierDeskRow[] }[] {
   const map = new Map<string, CashierDeskRow[]>();
-  for (const r of rows) {
+  for (const r of validRows(rows)) {
     const dept = deptLabel(r.ksmc);
     const list = map.get(dept);
     if (list) list.push(r);
@@ -99,7 +113,7 @@ export function groupDeskByDept(rows: CashierDeskRow[]): { dept: string; rows: C
 /** Danh sách khoa có trong dữ liệu, kèm số ca mỗi khoa (cho chip lọc). */
 export function deskDeptOptions(rows: CashierDeskRow[]): { dept: string; count: number }[] {
   const map = new Map<string, number>();
-  for (const r of rows) {
+  for (const r of validRows(rows)) {
     const d = deptLabel(r.ksmc);
     map.set(d, (map.get(d) ?? 0) + 1);
   }

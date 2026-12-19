@@ -1,5 +1,6 @@
 'use client';
 
+import { bffNoteText } from '@/lib/bff-envelope';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { AppButton } from '@his-next/ui-web';
@@ -110,8 +111,8 @@ export function VisitTimeline() {
         timelineRegRecordCalls(c).map(async (call) => {
           try {
             const json = await fetchJson(call.url);
-            if (json.ok && Array.isArray(json.data)) return { rows: json.data as Row[], note: json.note ?? null, failed: false };
-            return { rows: [] as Row[], note: json.note ?? json.error ?? null, failed: false };
+            if (json.ok && Array.isArray(json.data)) return { rows: json.data as Row[], note: bffNoteText(json.note), failed: false };
+            return { rows: [] as Row[], note: bffNoteText(json.note) ?? bffNoteText(json.error), failed: false };
           } catch {
             return { rows: [] as Row[], note: 'Không kết nối được máy chủ cho hồ sơ đăng ký.', failed: true };
           }
@@ -127,9 +128,9 @@ export function VisitTimeline() {
           try {
             const json = await fetchJson(call.url);
             if (json.ok && json.data && typeof json.data === 'object' && Array.isArray((json.data as { list?: unknown[] }).list)) {
-              return { rows: (json.data as { list: Row[] }).list, note: json.note ?? null, failed: false };
+              return { rows: (json.data as { list: Row[] }).list, note: bffNoteText(json.note), failed: false };
             }
-            return { rows: [] as Row[], note: json.note ?? json.error ?? null, failed: false };
+            return { rows: [] as Row[], note: bffNoteText(json.note) ?? bffNoteText(json.error), failed: false };
           } catch {
             return { rows: [] as Row[], note: 'Không kết nối được máy chủ cho đăng ký chờ khám.', failed: true };
           }

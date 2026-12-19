@@ -35,12 +35,19 @@ export function deptLabel(ksmc: string | null | undefined): string {
 
 /** Nhóm theo khoa (ksmc); khoa xếp theo tên (vi-VN), dòng trong khoa xếp theo
  * comparator (mặc định queno tăng dần, null cuối — hành vi cũ). */
+function validRows<T>(rows: T[]): T[] {
+  return Array.isArray(rows)
+    ? rows.filter((r) => typeof r === 'object' && r !== null && !Array.isArray(r))
+    : [];
+}
+
 export function groupQueueByDept(
   rows: QueueRow[],
   compare: (a: QueueRow, b: QueueRow) => number = compareQueueByQueno,
 ): QueueGroup[] {
   const map = new Map<string, QueueRow[]>();
-  for (const r of rows) {
+  const cmp = typeof compare === 'function' ? compare : compareQueueByQueno;
+  for (const r of validRows(rows)) {
     const dept = deptLabel(r.ksmc);
     const list = map.get(dept);
     if (list) list.push(r);
@@ -48,7 +55,7 @@ export function groupQueueByDept(
   }
   const groups: QueueGroup[] = [...map.entries()].map(([dept, list]) => ({
     dept,
-    rows: [...list].sort(compare),
+    rows: [...list].sort(cmp),
   }));
   groups.sort((a, b) => a.dept.localeCompare(b.dept, 'vi-VN'));
   return groups;
@@ -62,8 +69,8 @@ export type QueueSortMode = 'queno' | 'ghsj';
 export function compareQueueByQueno(a: QueueRow, b: QueueRow): number {
   // dot-1575: queno NaN làm hiệu NaN (sort không ổn định); queno không
   // hữu hạn xếp cuối như null, 0 thật vẫn đầu.
-  const qa = typeof a.queno === 'number' && Number.isFinite(a.queno) ? a.queno : Number.POSITIVE_INFINITY;
-  const qb = typeof b.queno === 'number' && Number.isFinite(b.queno) ? b.queno : Number.POSITIVE_INFINITY;
+  const qa = typeof a?.queno === 'number' && Number.isFinite(a.queno) ? a.queno : Number.POSITIVE_INFINITY;
+  const qb = typeof b?.queno === 'number' && Number.isFinite(b.queno) ? b.queno : Number.POSITIVE_INFINITY;
   return qa === qb ? 0 : qa - qb;
 }
 
@@ -80,8 +87,8 @@ function ghsjTime(ghsj: string | null | undefined): number | null {
  * null/không parse được xuống cuối; hòa ghsj thì queno nhỏ trước (null cuối).
  * Chỉ cần thứ tự tương đối của ghsj nên vẫn đúng dù dữ liệu demo từ 2024. */
 export function compareQueueByGhsj(a: QueueRow, b: QueueRow): number {
-  const ta = ghsjTime(a.ghsj);
-  const tb = ghsjTime(b.ghsj);
+  const ta = ghsjTime(a?.ghsj);
+  const tb = ghsjTime(b?.ghsj);
   if (ta === null && tb === null) return compareQueueByQueno(a, b);
   if (ta === null) return 1;
   if (tb === null) return -1;
@@ -93,7 +100,7 @@ export function compareQueueByGhsj(a: QueueRow, b: QueueRow): number {
  * 'queno' giữ thứ tự cũ; 'ghsj' đưa ca đăng ký sớm nhất lên đầu. */
 export function sortQueueRows<T extends QueueRow>(rows: T[], mode: QueueSortMode): T[] {
   const compare = mode === 'ghsj' ? compareQueueByGhsj : compareQueueByQueno;
-  return [...rows].sort(compare);
+  return validRows(rows).sort(compare);
 }
 
 /** Lọc nhanh theo tên bệnh nhân / mã khám (mzh) / số bệnh án (blh) / mã pinyin
@@ -101,13 +108,11 @@ export function sortQueueRows<T extends QueueRow>(rows: T[], mode: QueueSortMode
  * là bắt buộc: BFF đã trả dòng khớp py từ proc, nhưng lọc cũ chỉ xét
  * brxm/mzh/blh nên "AB" bị loại khỏi danh sách đang hiển thị. */
 export function filterQueueRows<T extends QueueRow>(rows: T[], keyword: string): T[] {
-  const list = Array.isArray(rows) ? rows : [];
+  const list = validRows(rows);
   const q = typeof keyword === 'string' ? keyword.trim().toLowerCase() : '';
   if (q === '') return list;
   return list.filter(
     (r) =>
-      typeof r === 'object' &&
-      r !== null &&
       [r.brxm, r.mzh, r.blh, r.py].some(
         (v) =>
           (typeof v === 'string' || (typeof v === 'number' && Number.isFinite(v))) &&

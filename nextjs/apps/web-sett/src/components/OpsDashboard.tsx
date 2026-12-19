@@ -1,4 +1,5 @@
 'use client';
+import { bffErrorText, bffNoteText } from '@/lib/bff-envelope';
 import { friendlyErrorMessage } from '@his-next/i18n';
 
 import Link from 'next/link';
@@ -12,7 +13,7 @@ import {
   paymentObjectGroupsToSection,
 } from '@/lib/csv-export';
 import { formatCountValue } from '@/lib/booking-esb';
-import { formatDateTimeVi, formatVND } from '@/lib/money';
+import { formatDateTimeVi, formatTextValue, formatVND } from '@/lib/money';
 import {
   formatSnapshotTimeVi,
   isOpsSnapshotData,
@@ -28,8 +29,11 @@ import {
 } from '@/lib/payment-object-groups';
 import { LatestNotices } from './LatestNotices';
 import {
+  deptLabel,
+  doctorLabel,
   summarizeInHos,
   summarizeOpd,
+  wardLabel,
   type CountGroup,
   type InHosRow,
   type OpdRow,
@@ -109,12 +113,12 @@ export function OpsDashboard() {
         data?: { list?: OpdRow[] };
       };
       let loadedOpd: OpdRow[] | null = null;
-      if (!regJson.ok || !regJson.data || !Array.isArray(regJson.data.list)) {
+      if (!regJson || typeof regJson !== 'object' || !regJson.ok || !regJson.data || !Array.isArray(regJson.data.list)) {
         setOpdRows(null);
-        setOpdError(regJson.error ?? 'Không tải được danh sách chờ khám');
+        setOpdError(bffErrorText(regJson?.error, 'Không tải được danh sách chờ khám'));
         setFeeGroups(null);
       } else {
-        loadedOpd = regJson.data.list;
+        loadedOpd = regJson.data.list.filter((r) => typeof r === 'object' && r !== null && !Array.isArray(r));
         setOpdRows(loadedOpd);
       }
       const inhJson = (await inhRes.json()) as {
@@ -124,13 +128,13 @@ export function OpsDashboard() {
         data?: InHosRow[];
       };
       let loadedInh: InHosRow[] | null = null;
-      if (!inhJson.ok || !Array.isArray(inhJson.data)) {
+      if (!inhJson || typeof inhJson !== 'object' || !inhJson.ok || !Array.isArray(inhJson.data)) {
         setInHosRows(null);
-        setInHosError(inhJson.error ?? 'Không tải được danh sách nội trú');
+        setInHosError(bffErrorText(inhJson?.error, 'Không tải được danh sách nội trú'));
       } else {
-        loadedInh = inhJson.data;
+        loadedInh = inhJson.data.filter((r) => typeof r === 'object' && r !== null && !Array.isArray(r));
         setInHosRows(loadedInh);
-        setInHosNote(inhJson.note ?? null);
+        setInHosNote(bffNoteText(inhJson?.note));
       }
       setLastUpdated(new Date());
       // #36 — pha 2: reg-record theo từng mzh của các ca đang chờ (tái dùng
@@ -139,7 +143,7 @@ export function OpsDashboard() {
       if (loadedOpd) {
         setFeeLoading(true);
         try {
-          const calls = regRecordCallsForMzhs(loadedOpd.map((r) => r.mzh ?? ''));
+          const calls = regRecordCallsForMzhs(loadedOpd.map((r) => (typeof r.mzh === 'string' ? r.mzh : '')));
           const allRecords: PaymentObjectRegRecordRow[] = [];
           for (const call of calls) {
             const res = await fetch(call.url);
@@ -148,10 +152,10 @@ export function OpsDashboard() {
               error?: string;
               data?: PaymentObjectRegRecordRow[];
             };
-            if (!json.ok || !Array.isArray(json.data)) {
-              throw new Error(json.error ?? 'Không tải được hồ sơ đăng ký');
+            if (!json || typeof json !== 'object' || !json.ok || !Array.isArray(json.data)) {
+              throw new Error(bffErrorText(json?.error, 'Không tải được hồ sơ đăng ký'));
             }
-            allRecords.push(...json.data);
+            allRecords.push(...json.data.filter((r) => typeof r === 'object' && r !== null && !Array.isArray(r)));
           }
           loadedFees = groupByPaymentObject(loadedOpd, allRecords);
           setFeeGroups(loadedFees);
@@ -324,10 +328,10 @@ export function OpsDashboard() {
                 </div>
                 {!wallMode && opdRows ? (
                   <ul className="mt-4 flex flex-col gap-2 text-sm text-slate-600">
-                    {opdRows.map((r) => (
-                      <li key={r.mzh ?? `${r.brxm ?? ''}|${r.queno ?? ''}`} className="min-w-0 break-words">
-                        {r.brxm ?? '—'} · Số khám bệnh {r.mzh ?? '—'} · {r.ksmc ?? 'Chưa phân khoa'}
-                        {r.ysxm ? ` · BS ${r.ysxm}` : ' · Chưa phân bác sĩ'} · Số thứ tự {formatCountValue(r.queno)} ·{' '}
+                    {opdRows.map((r, i) => (
+                      <li key={`${formatTextValue(r.mzh)}|${formatTextValue(r.brxm)}|${formatCountValue(r.queno)}|${i}`} className="min-w-0 break-words">
+                        {formatTextValue(r.brxm)} · Số khám bệnh {formatTextValue(r.mzh)} · {deptLabel(r.ksmc)}
+                        {formatTextValue(r.ysxm) !== '—' ? ` · BS ${formatTextValue(r.ysxm)}` : ` · ${doctorLabel(r.ysxm)}`} · Số thứ tự {formatCountValue(r.queno)} ·{' '}
                         {formatDateTimeVi(r.ghsj)}
                       </li>
                     ))}
@@ -450,13 +454,17 @@ export function OpsDashboard() {
                 </div>
                 {!wallMode && inHosRows ? (
                   <ul className="mt-4 flex flex-col gap-2 text-sm text-slate-600">
-                    {inHosRows.map((r) => (
-                      <li key={r.zyh ?? `${r.xm ?? ''}|${r.ryrq ?? ''}`} className="min-w-0 break-words">
-                        {r.xm ?? '—'} · Số nội trú {r.zyh ?? '—'} · {r.bqmc ?? 'Chưa phân khu'}
-                        {r.cw ? ` · Giường ${r.cw}` : ''} · Vào viện {formatDateTimeVi(r.ryrq)}
-                        {r.cyrq ? ` · Ra viện ${formatDateTimeVi(r.cyrq)}` : ''} ·{' '}
-                        {typeof r.zyts === 'number' ? `${r.zyts} ngày nằm` : 'Chưa rõ số ngày nằm'} ·{' '}
-                        {r.zybz === '3' ? 'Đã xuất viện (mã 3)' : r.zybz ? `Trạng thái mã ${r.zybz}` : 'Chưa rõ trạng thái'}
+                    {inHosRows.map((r, i) => (
+                      <li key={`${formatTextValue(r.zyh)}|${formatTextValue(r.xm)}|${formatTextValue(r.ryrq)}|${i}`} className="min-w-0 break-words">
+                        {formatTextValue(r.xm)} · Số nội trú {formatTextValue(r.zyh)} · {wardLabel(r.bqmc)}
+                        {formatTextValue(r.cw) !== '—' ? ` · Giường ${formatTextValue(r.cw)}` : ''} · Vào viện {formatDateTimeVi(r.ryrq)}
+                        {typeof r.cyrq === 'string' && r.cyrq.trim() !== '' ? ` · Ra viện ${formatDateTimeVi(r.cyrq)}` : ''} ·{' '}
+                        {formatCountValue(r.zyts) !== '—' ? `${formatCountValue(r.zyts)} ngày nằm` : 'Chưa rõ số ngày nằm'} ·{' '}
+                        {typeof r.zybz === 'string' && r.zybz.trim() === '3'
+                          ? 'Đã xuất viện (mã 3)'
+                          : formatTextValue(r.zybz) !== '—'
+                            ? `Trạng thái mã ${formatTextValue(r.zybz)}`
+                            : 'Chưa rõ trạng thái'}
                       </li>
                     ))}
                   </ul>

@@ -1,5 +1,6 @@
 'use client';
 
+import { bffErrorText } from '@/lib/bff-envelope';
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 import {
@@ -41,7 +42,7 @@ export function DischargeList() {
       const res = await fetch('/api/sett/in-hos-patients');
       const json = (await res.json()) as { ok: boolean; data?: unknown; error?: string };
       if (!json.ok || !Array.isArray(json.data)) {
-        setError(json.error ?? 'Không tải được danh sách nội trú.');
+        setError(bffErrorText(json.error, 'Không tải được danh sách nội trú.'));
         setEntries(null);
         return;
       }

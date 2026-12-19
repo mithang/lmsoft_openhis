@@ -1,5 +1,6 @@
 'use client';
 
+import { bffErrorText, bffNoteText } from '@/lib/bff-envelope';
 import { useEffect, useState } from 'react';
 import { fieldLabel } from '@his-next/i18n';
 import { AppButton, AppTable } from '@his-next/ui-web';
@@ -114,14 +115,14 @@ export function PatientLookup({ initialCode = '' }: { initialCode?: string }) {
         calls.map(async (call) => {
           try {
             const json = await fetchJson(call.url);
-            if (json.ok && Array.isArray(json.data)) return { section: call.section, rows: json.data as Row[], note: json.note ?? null, url: call.url, failed: false };
+            if (json.ok && Array.isArray(json.data)) return { section: call.section, rows: json.data as Row[], note: bffNoteText(json.note), url: call.url, failed: false };
             // BFF registration trả {list, pagination}; các BFF còn lại trả mảng.
             if (json.ok && json.data && typeof json.data === 'object' && Array.isArray((json.data as { list?: unknown[] }).list)) {
-              return { section: call.section, rows: (json.data as { list: Row[] }).list, note: json.note ?? null, url: call.url, failed: false };
+              return { section: call.section, rows: (json.data as { list: Row[] }).list, note: bffNoteText(json.note), url: call.url, failed: false };
             }
             // 40004 "không có bản ghi" đã được BFF chuyển thành [] ở 7/8 BFF;
             // reg-record trả 502 kèm code 40004 thì coi là rỗng thật, không phải lỗi chặn.
-            return { section: call.section, rows: [] as Row[], note: json.note ?? json.error ?? null, url: call.url, failed: false };
+            return { section: call.section, rows: [] as Row[], note: bffNoteText(json.note) ?? bffNoteText(json.error), url: call.url, failed: false };
           } catch {
             return { section: call.section, rows: [] as Row[], note: 'Không kết nối được máy chủ cho phần này.', url: call.url, failed: true };
           }
@@ -197,10 +198,10 @@ export function PatientLookup({ initialCode = '' }: { initialCode?: string }) {
     try {
       const json = await fetchJson(`/api/sett/order-detail?${new URLSearchParams({ orderNo }).toString()}`);
       if (!json.ok || !Array.isArray(json.data)) {
-        setOrderDetailError(json.error ?? 'Không tải được chi tiết đơn hàng');
+        setOrderDetailError(bffErrorText(json.error, 'Không tải được chi tiết đơn hàng'));
         return;
       }
-      setOrderDetail({ orderNo, rows: json.data as Row[], note: json.note ?? null });
+      setOrderDetail({ orderNo, rows: json.data as Row[], note: bffNoteText(json.note) });
     } catch {
       setOrderDetailError('Không kết nối được máy chủ, vui lòng thử lại');
     } finally {
@@ -215,10 +216,10 @@ export function PatientLookup({ initialCode = '' }: { initialCode?: string }) {
     try {
       const json = await fetchJson(`/api/sett/lis-report-detail?${new URLSearchParams({ sqdh, ywlx }).toString()}`);
       if (!json.ok || !Array.isArray(json.data)) {
-        setLisDetailError(json.error ?? 'Không tải được chi tiết báo cáo');
+        setLisDetailError(bffErrorText(json.error, 'Không tải được chi tiết báo cáo'));
         return;
       }
-      setLisDetail({ sqdh, rows: json.data as Row[], note: json.note ?? null });
+      setLisDetail({ sqdh, rows: json.data as Row[], note: bffNoteText(json.note) });
     } catch {
       setLisDetailError('Không kết nối được máy chủ, vui lòng thử lại');
     } finally {

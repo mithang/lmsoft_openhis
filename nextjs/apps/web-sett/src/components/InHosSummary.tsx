@@ -1,5 +1,6 @@
 'use client';
 
+import { bffNoteText } from '@/lib/bff-envelope';
 import { fieldLabel, formatCellValue } from '@his-next/i18n';
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
@@ -92,8 +93,8 @@ export function InHosSummary() {
   async function fetchSection(url: string): Promise<{ rows: Row[]; note: string | null }> {
     try {
       const json = await fetchJson(url);
-      if (json.ok && Array.isArray(json.data)) return { rows: json.data as Row[], note: json.note ?? null };
-      return { rows: [] as Row[], note: json.note ?? json.error ?? null };
+      if (json.ok && Array.isArray(json.data)) return { rows: json.data as Row[], note: bffNoteText(json.note) };
+      return { rows: [] as Row[], note: bffNoteText(json.note) ?? bffNoteText(json.error) };
     } catch {
       return { rows: [] as Row[], note: 'Không kết nối được máy chủ.' };
     }

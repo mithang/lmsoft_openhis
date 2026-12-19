@@ -1,5 +1,6 @@
 'use client';
 
+import { bffCount, bffErrorText, bffNoteText } from '@/lib/bff-envelope';
 import { useState } from 'react';
 import { AppButton, AppTable } from '@his-next/ui-web';
 import { BlockedPanel } from './BlockedPanel';
@@ -76,13 +77,26 @@ export function DoctorSchedule() {
         data?: BookingRow[];
         pagination?: { page: number; rows: number; records: number | null };
       };
-      if (!json.ok || !json.data) {
-        setError(json.error ?? 'Không tải được lịch trực');
+      if (!json.ok || !Array.isArray(json.data)) {
+        setError(bffErrorText(json.error, 'Không tải được lịch trực'));
         return;
       }
-      setRows(json.data);
-      setPagination(json.pagination ?? { page: p, rows: 20, records: null });
-      setNote(json.note ?? null);
+      setRows(json.data.filter((r) => typeof r === 'object' && r !== null && !Array.isArray(r)));
+      setPagination(
+        json.pagination && typeof json.pagination === 'object'
+          ? {
+              page: Math.max(1, bffCount(json.pagination.page, p)),
+              rows: Math.max(1, bffCount(json.pagination.rows, 20)),
+              records:
+                typeof json.pagination.records === 'number' &&
+                Number.isInteger(json.pagination.records) &&
+                json.pagination.records >= 0
+                  ? json.pagination.records
+                  : null,
+            }
+          : { page: p, rows: 20, records: null },
+      );
+      setNote(bffNoteText(json.note));
       setPage(p);
       setSearched(`${formatCellValue(filters.ksrq)} → ${formatCellValue(filters.jsrq)}`);
     } catch {

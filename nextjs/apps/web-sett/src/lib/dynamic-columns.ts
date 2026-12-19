@@ -89,7 +89,7 @@ const SECRET_COLUMN_PATTERN = /pwd|password|token|secret/i;
 
 /** True nếu cột không được hiện ở bảng động/CSV, bất kể hoa/thường. */
 export function isDeniedDynamicColumn(key: string): boolean {
-  return DENIED_DYNAMIC_COLUMNS.has(key.toLowerCase()) || SECRET_COLUMN_PATTERN.test(key);
+  return typeof key === 'string' && (DENIED_DYNAMIC_COLUMNS.has(key.toLowerCase()) || SECRET_COLUMN_PATTERN.test(key));
 }
 
 /**
@@ -98,7 +98,8 @@ export function isDeniedDynamicColumn(key: string): boolean {
  */
 export function dynamicColumnKeys(rows: Record<string, unknown>[]): string[] {
   const keys: string[] = [];
-  for (const r of rows) {
+  for (const r of Array.isArray(rows) ? rows : []) {
+    if (typeof r !== 'object' || r === null || Array.isArray(r)) continue;
     for (const k of Object.keys(r)) {
       if (!keys.includes(k) && !isDeniedDynamicColumn(k)) keys.push(k);
     }
@@ -124,7 +125,7 @@ export function dynamicColumnKeys(rows: Record<string, unknown>[]): string[] {
  * giữ lại cho ngoại lệ tương lai có bằng chứng consumer.
  */
 export function stripDeniedDynamicColumns<T>(value: T, keep: readonly string[] = []): T {
-  const keepLower = new Set(keep.map((k) => k.toLowerCase()));
+  const keepLower = new Set((Array.isArray(keep) ? keep : []).filter((k) => typeof k === 'string').map((k) => k.toLowerCase()));
   const strip = (v: unknown): unknown => {
     if (Array.isArray(v)) return v.map(strip);
     if (v !== null && typeof v === 'object') {

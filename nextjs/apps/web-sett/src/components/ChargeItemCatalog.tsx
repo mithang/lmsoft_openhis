@@ -1,5 +1,6 @@
 'use client';
 
+import { bffCount, bffErrorText } from '@/lib/bff-envelope';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppButton } from '@his-next/ui-web';
 import type { ChargeItem } from '@/lib/manage-api';
@@ -57,13 +58,14 @@ export function ChargeItemCatalog() {
       };
       if (seq !== seqRef.current) return;
       if (!res.ok || !json.ok || !Array.isArray(json.data)) {
-        setError(json.error ?? `Không tải được danh mục phí (HTTP ${res.status})`);
+        setError(bffErrorText(json.error, `Không tải được danh mục phí (HTTP ${res.status})`));
         setRows(null);
       } else {
-        setRows(json.data);
-        setTotal(json.total ?? json.data.length);
-        setPage(json.page ?? p);
-        setTotalPages(json.totalPages ?? 1);
+        const rows = json.data.filter((r) => typeof r === 'object' && r !== null && !Array.isArray(r));
+        setRows(rows);
+        setTotal(bffCount(json.total, rows.length));
+        setPage(Math.max(1, bffCount(json.page, p)));
+        setTotalPages(Math.max(1, bffCount(json.totalPages, 1)));
       }
     } catch {
       if (seq !== seqRef.current) return;

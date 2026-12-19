@@ -1,5 +1,6 @@
 'use client';
 
+import { bffErrorText, bffNoteText } from '@/lib/bff-envelope';
 import { useEffect, useState } from 'react';
 import { fieldLabel } from '@his-next/i18n';
 import { AppButton, AppTable } from '@his-next/ui-web';
@@ -64,12 +65,12 @@ export function LisReportSearch({ initialMzh = '' }: { initialMzh?: string }) {
       const qs = new URLSearchParams({ sqdh, ywlx });
       const res = await fetch(`/api/sett/lis-report-detail?${qs.toString()}`);
       const json = (await res.json()) as { ok: boolean; error?: string; note?: string; data?: Row[] };
-      if (!json.ok || !json.data) {
-        setDetailError(json.error ?? 'Không tải được chi tiết báo cáo');
+      if (!json.ok || !Array.isArray(json.data)) {
+        setDetailError(bffErrorText(json.error, 'Không tải được chi tiết báo cáo'));
         return;
       }
       setDetailRows(json.data);
-      setDetailNote(json.note ?? null);
+      setDetailNote(bffNoteText(json.note));
     } catch {
       setDetailError('Không kết nối được máy chủ, vui lòng thử lại');
     } finally {
@@ -96,12 +97,12 @@ export function LisReportSearch({ initialMzh = '' }: { initialMzh?: string }) {
       );
       const res = await fetch(`/api/sett/lis-report?${qs.toString()}`);
       const json = (await res.json()) as { ok: boolean; error?: string; note?: string; data?: Row[] };
-      if (!json.ok || !json.data) {
-        setError(json.error ?? 'Không tải được dữ liệu');
+      if (!json.ok || !Array.isArray(json.data)) {
+        setError(bffErrorText(json.error, 'Không tải được dữ liệu'));
         return;
       }
       setRows(json.data);
-      setNote(json.note ?? null);
+      setNote(bffNoteText(json.note));
       // Lịch sử tra cứu gần đây (#27): chỉ ghi khi tra cứu đã chạy xong (kể
       // cả 0 dòng) và có mã BN (mzh/kh/zyh); tra thẳng sqdh thì không ghi
       // (sqdh là số phiếu, không phải mã BN). Ghi kèm TRƯỜNG đã dùng

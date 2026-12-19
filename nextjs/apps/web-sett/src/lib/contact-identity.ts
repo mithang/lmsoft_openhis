@@ -71,6 +71,7 @@ export interface ContactIdentity {
 
 /** Lấy giá trị field không phân biệt hoa/thường (Sett.API trả key lẫn lộn). */
 function field(row: Row, name: string): unknown {
+  if (typeof row !== 'object' || row === null || Array.isArray(row)) return undefined;
   const k = Object.keys(row).find((x) => x.toLowerCase() === name.toLowerCase());
   return k ? row[k] : undefined;
 }
@@ -113,35 +114,36 @@ export function contactIdentityFromRow(row: Row): ContactIdentity {
 
 /** Trích các field liên hệ/nhân thân từ 1 lần khám đã gộp (#6). */
 export function contactIdentityFromEntry(entry: VisitTimelineEntry): ContactIdentity {
+  entry = (typeof entry === 'object' && entry !== null ? entry : {}) as VisitTimelineEntry;
   return {
-    sex: entry.sex,
-    sexValue: entry.sexValue,
-    birth: entry.birth,
-    nlshow: entry.nlshow,
-    province: entry.province,
-    city: entry.city,
-    county: entry.county,
-    address: entry.address,
-    contPerName: entry.contPerName,
-    contPerPhone: entry.contPerPhone,
-    contPerRel: entry.contPerRel,
-    contPerRelValue: entry.contPerRelValue,
-    contactNum: entry.contactNum,
-    zjlx: entry.zjlx,
-    zjlxValue: entry.zjlxValue,
-    zjh: entry.zjh,
-    maritalStatus: entry.maritalStatus,
-    maritalStatusValue: entry.maritalStatusValue,
-    status: entry.status,
-    statusValue: entry.statusValue,
-    ybjsh: entry.ybjsh,
-    sbbh: entry.sbbh,
+    sex: asString(entry.sex),
+    sexValue: asString(entry.sexValue),
+    birth: asString(entry.birth),
+    nlshow: asString(entry.nlshow),
+    province: asString(entry.province),
+    city: asString(entry.city),
+    county: asString(entry.county),
+    address: asString(entry.address),
+    contPerName: asString(entry.contPerName),
+    contPerPhone: asString(entry.contPerPhone),
+    contPerRel: asString(entry.contPerRel),
+    contPerRelValue: asString(entry.contPerRelValue),
+    contactNum: asString(entry.contactNum),
+    zjlx: asString(entry.zjlx),
+    zjlxValue: asString(entry.zjlxValue),
+    zjh: asString(entry.zjh),
+    maritalStatus: asString(entry.maritalStatus),
+    maritalStatusValue: asString(entry.maritalStatusValue),
+    status: asString(entry.status),
+    statusValue: asString(entry.statusValue),
+    ybjsh: asString(entry.ybjsh),
+    sbbh: asString(entry.sbbh),
   };
 }
 
 /** Chuỗi có chứa ký tự CJK (tiếng Trung) không — để gắn nhãn "(chưa dịch)". */
 export function hasCjk(value: string): boolean {
-  return /[\u3400-\u9FFF\uF900-\uFAFF]/.test(value);
+  return typeof value === 'string' && /[\u3400-\u9FFF\uF900-\uFAFF]/.test(value);
 }
 
 /**
@@ -175,7 +177,8 @@ export function formatBirthDate(value: string | null | undefined): string {
 
 /** Ghép địa chỉ từ các phần còn lại; tất cả trống thì null (hiển thị "—"). */
 export function formatAddress(ci: Pick<ContactIdentity, 'province' | 'city' | 'county' | 'address'>): string | null {
-  const parts = [ci.province, ci.city, ci.county, ci.address].filter(
+  const safe = (typeof ci === 'object' && ci !== null ? ci : {}) as typeof ci;
+  const parts = [safe.province, safe.city, safe.county, safe.address].filter(
     (p): p is string => typeof p === 'string' && p.trim().length > 0,
   );
   return parts.length > 0 ? parts.join(', ') : null;
@@ -183,6 +186,7 @@ export function formatAddress(ci: Pick<ContactIdentity, 'province' | 'city' | 'c
 
 /** Khối có ít nhất 1 field liên hệ/nhân thân nào khác null không. */
 export function hasContactIdentityData(ci: ContactIdentity): boolean {
+  ci = (typeof ci === 'object' && ci !== null ? ci : {}) as ContactIdentity;
   return Object.values(ci).some((v) => v !== null);
 }
 
@@ -193,6 +197,7 @@ export function hasContactIdentityData(ci: ContactIdentity): boolean {
  * trống thật khi nhóm này rỗng, dù địa chỉ/BHYT vẫn có giá trị.
  */
 export function hasContactPersonData(ci: ContactIdentity): boolean {
+  ci = (typeof ci === 'object' && ci !== null ? ci : {}) as ContactIdentity;
   return (
     ci.contPerName !== null ||
     ci.contPerPhone !== null ||
@@ -209,6 +214,7 @@ export function hasContactPersonData(ci: ContactIdentity): boolean {
  * hasContactPersonData cho ghi chú trống thật trên giao diện.
  */
 export function hasContactInfoData(ci: ContactIdentity): boolean {
+  ci = (typeof ci === 'object' && ci !== null ? ci : {}) as ContactIdentity;
   return (
     ci.contPerName !== null ||
     ci.contPerPhone !== null ||
@@ -230,7 +236,7 @@ export function hasContactInfoData(ci: ContactIdentity): boolean {
  * trạng thái trống thật).
  */
 export function newestEntryWithContactIdentity(entries: VisitTimelineEntry[]): VisitTimelineEntry | null {
-  for (const e of entries) {
+  for (const e of Array.isArray(entries) ? entries : []) {
     if (hasContactIdentityData(contactIdentityFromEntry(e))) return e;
   }
   return null;

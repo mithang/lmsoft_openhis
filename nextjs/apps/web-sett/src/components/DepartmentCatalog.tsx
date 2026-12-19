@@ -1,5 +1,6 @@
 'use client';
 
+import { bffErrorText } from '@/lib/bff-envelope';
 import { useEffect, useMemo, useState } from 'react';
 import { AppButton } from '@his-next/ui-web';
 import type { Department } from '@/lib/admin-ops';
@@ -38,7 +39,7 @@ export function DepartmentCatalog() {
         const json = (await res.json()) as { ok: boolean; error?: string; data?: Department[] };
         if (cancelled) return;
         if (!res.ok || !json.ok || !Array.isArray(json.data)) {
-          setError(json.error ?? `Không tải được danh mục khoa (HTTP ${res.status})`);
+          setError(bffErrorText(json.error, `Không tải được danh mục khoa (HTTP ${res.status})`));
           setRows(null);
         } else {
           setRows(json.data);

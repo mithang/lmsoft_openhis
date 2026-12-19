@@ -1,5 +1,6 @@
 'use client';
 
+import { bffErrorText, bffNoteText } from '@/lib/bff-envelope';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppButton, AppTable } from '@his-next/ui-web';
 import { BlockedPanel } from './BlockedPanel';
@@ -79,12 +80,12 @@ export function BillUnpaidLookup({ initialMzh = '' }: { initialMzh?: string }) {
       if (forMzh) qs.set('mzh', forMzh);
       const res = await fetch(`/api/sett/bill-items?${qs.toString()}`);
       const json = (await res.json()) as { ok: boolean; error?: string; note?: string; data?: BookingRow[] };
-      if (!json.ok || !json.data) {
-        setDetailError(json.error ?? 'Không tải được chi tiết đơn thuốc');
+      if (!json.ok || !Array.isArray(json.data)) {
+        setDetailError(bffErrorText(json.error, 'Không tải được chi tiết đơn thuốc'));
         return;
       }
       setDetailRows(json.data);
-      setDetailNote(json.note ?? null);
+      setDetailNote(bffNoteText(json.note));
     } catch {
       setDetailError('Không kết nối được máy chủ, vui lòng thử lại');
     } finally {
@@ -106,12 +107,12 @@ export function BillUnpaidLookup({ initialMzh = '' }: { initialMzh?: string }) {
     try {
       const res = await fetch(`/api/sett/bill-unpaid?mzh=${encodeURIComponent(m)}`);
       const json = (await res.json()) as { ok: boolean; error?: string; note?: string; data?: BookingRow[] };
-      if (!json.ok || !json.data) {
-        setError(json.error ?? 'Không tải được dữ liệu');
+      if (!json.ok || !Array.isArray(json.data)) {
+        setError(bffErrorText(json.error, 'Không tải được dữ liệu'));
         return;
       }
       setUnpaid(json.data);
-      setUnpaidNote(json.note ?? null);
+      setUnpaidNote(bffNoteText(json.note));
       setSearchedMzh(m);
     } catch {
       setError('Không kết nối được máy chủ, vui lòng thử lại');

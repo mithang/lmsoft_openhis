@@ -67,14 +67,23 @@ function nonEmpty(v: string | null | undefined): string | null {
 }
 
 /** Khoa đang hoạt động: zt = "1" (chuỗi hoặc số 1), có mã + tên; trùng mã thì giữ dòng đầu. */
+function validRows<T>(rows: T[]): T[] {
+  return Array.isArray(rows)
+    ? rows.filter((r) => typeof r === 'object' && r !== null && !Array.isArray(r))
+    : [];
+}
+
 export function isActiveDept(row: DeptRow): boolean {
-  return String(row.zt ?? '').trim() === '1' && nonEmpty(row.code) !== null && nonEmpty(row.name) !== null;
+  if (typeof row !== 'object' || row === null || Array.isArray(row)) return false;
+  // dot-1602: String(['1']) === '1' biến zt mảng thành khoa đang hoạt động giả.
+  const active = row.zt === 1 || (typeof row.zt === 'string' && row.zt.trim() === '1');
+  return active && nonEmpty(row.code) !== null && nonEmpty(row.name) !== null;
 }
 
 export function activeDepartments(departments: DeptRow[]): ActiveDept[] {
   const seen = new Set<string>();
   const out: ActiveDept[] = [];
-  for (const d of departments) {
+  for (const d of validRows(departments)) {
     if (!isActiveDept(d)) continue;
     const code = nonEmpty(d.code) as string;
     if (seen.has(code)) continue;
@@ -119,16 +128,17 @@ export function buildDeptWidgets(input: {
   areas: AreaRow[];
   relations: RelationRow[];
 }): DeptWidgetsResult {
-  const active = activeDepartments(input.departments);
+  const safe = (input ?? {}) as typeof input;
+  const active = activeDepartments(safe.departments);
   const deptByName = new Map(active.map((d) => [d.name.trim(), d]));
   const areaCodeByName = new Map<string, string>();
-  for (const a of input.areas) {
+  for (const a of validRows(safe.areas)) {
     const name = nonEmpty(a.bqmc);
     const code = nonEmpty(a.bqCode);
     if (name && code && !areaCodeByName.has(name)) areaCodeByName.set(name, code);
   }
   const deptCodesByAreaCode = new Map<string, string[]>();
-  for (const r of input.relations) {
+  for (const r of validRows(safe.relations)) {
     const areaCode = nonEmpty(r.bq);
     const deptCode = nonEmpty(r.ks);
     if (!areaCode || !deptCode) continue;
@@ -150,8 +160,8 @@ export function buildDeptWidgets(input: {
 
   let unassignedWaiting = 0;
   const unassignedWaitingLabels: string[] = [];
-  for (const r of input.opdRows) {
-    const dept = deptByName.get((r.ksmc ?? '').trim());
+  for (const r of validRows(safe.opdRows)) {
+    const dept = deptByName.get(nonEmpty(r.ksmc) ?? '');
     if (!dept) {
       unassignedWaiting += 1;
       const label = nonEmpty(r.ksmc) ?? 'Chưa phân khoa';
@@ -163,8 +173,8 @@ export function buildDeptWidgets(input: {
 
   let unassignedInHos = 0;
   const sharedAreaDeptCodes: string[] = [];
-  for (const r of input.inHosRows) {
-    const areaCode = areaCodeByName.get((r.bqmc ?? '').trim());
+  for (const r of validRows(safe.inHosRows)) {
+    const areaCode = areaCodeByName.get(nonEmpty(r.bqmc) ?? '');
     const deptCodes = areaCode ? (deptCodesByAreaCode.get(areaCode) ?? []) : [];
     if (deptCodes.length === 0) {
       unassignedInHos += 1;
@@ -227,16 +237,17 @@ export interface SharedArea {
  * khu đó không bị hiểu là đếm trùng ở KPI tổng (KPI tổng đếm BN 1 lần).
  */
 export function sharedAreas(input: { areas: AreaRow[]; relations: RelationRow[]; departments: DeptRow[] }): SharedArea[] {
-  const active = activeDepartments(input.departments);
+  const safe = (input ?? {}) as typeof input;
+  const active = activeDepartments(safe.departments);
   const nameByCode = new Map(active.map((d) => [d.code, d.name]));
   const areaNameByCode = new Map<string, string>();
-  for (const a of input.areas) {
+  for (const a of validRows(safe.areas)) {
     const code = nonEmpty(a.bqCode);
     const name = nonEmpty(a.bqmc);
     if (code && name && !areaNameByCode.has(code)) areaNameByCode.set(code, name);
   }
   const deptCodesByAreaCode = new Map<string, string[]>();
-  for (const r of input.relations) {
+  for (const r of validRows(safe.relations)) {
     const areaCode = nonEmpty(r.bq);
     const deptCode = nonEmpty(r.ks);
     if (!areaCode || !deptCode || !nameByCode.has(deptCode)) continue;
@@ -256,7 +267,8 @@ export function sharedAreas(input: { areas: AreaRow[]; relations: RelationRow[];
 }
 
 /** Tổng phí lịch sử của các lần khám (ghf + zlf từng dòng; null/không phải số = 0, không đoán). */
-export function sumRegRecordFees(rows: RegRecordFeeRow[]): { visits: number; totalFee: number } {
+export function sumRegRecordFees(input: RegRecordFeeRow[]): { visits: number; totalFee: number } {
+  const rows = validRows(input);
   let totalFee = 0;
   for (const r of rows) {
     // dot-1575: Infinity lọt qua !isNaN thành tổng phí Infinity.
@@ -268,7 +280,7 @@ export function sumRegRecordFees(rows: RegRecordFeeRow[]): { visits: number; tot
 /** BN chờ lâu nhất = ca có ghsj đọc được SỚM NHẤT; không đọc được ngày nào → null (không đoán). */
 export function longestWaitingPatient(rows: OpdRow[]): OpdRow | null {
   let best: { ms: number; row: OpdRow } | null = null;
-  for (const r of rows) {
+  for (const r of validRows(rows)) {
     const ms = parseSettDateTime(r.ghsj);
     if (ms === null) continue;
     if (!best || ms < best.ms) best = { ms, row: r };
@@ -302,17 +314,22 @@ export function buildAdminKpis(input: {
   drugFormulationCount: number;
   departments: DeptRow[];
 }): AdminKpis {
-  const currentlyIn = input.inHosRows.filter((r) => !isDischarged(r.zybz)).length;
-  const fees = sumRegRecordFees(input.regRecordRows);
+  const safe = (input ?? {}) as typeof input;
+  const opdRows = validRows(safe.opdRows);
+  const inHosRows = validRows(safe.inHosRows);
+  const currentlyIn = inHosRows.filter((r) => !isDischarged(r.zybz)).length;
+  const fees = sumRegRecordFees(safe.regRecordRows);
+  const count = (v: unknown): number =>
+    typeof v === 'number' && Number.isInteger(v) && v >= 0 ? v : 0;
   return {
-    waiting: input.opdRows.length,
-    inHosTotal: input.inHosRows.length,
+    waiting: opdRows.length,
+    inHosTotal: inHosRows.length,
     currentlyIn,
-    discharged: input.inHosRows.length - currentlyIn,
+    discharged: inHosRows.length - currentlyIn,
     regVisits: fees.visits,
     regTotalFee: fees.totalFee,
-    drugUsageCount: input.drugUsageCount,
-    drugFormulationCount: input.drugFormulationCount,
-    deptCount: activeDepartments(input.departments).length,
+    drugUsageCount: count(safe.drugUsageCount),
+    drugFormulationCount: count(safe.drugFormulationCount),
+    deptCount: activeDepartments(safe.departments).length,
   };
 }

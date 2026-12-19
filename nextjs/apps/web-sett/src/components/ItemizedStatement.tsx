@@ -1,5 +1,6 @@
 'use client';
 
+import { bffErrorText, bffNoteText } from '@/lib/bff-envelope';
 import { fieldLabel } from '@his-next/i18n';
 import { useState } from 'react';
 import Link from 'next/link';
@@ -89,12 +90,12 @@ export function ItemizedStatement({ initialVisitNo = '' }: { initialVisitNo?: st
       const qs = new URLSearchParams({ presId, mzh: forMzh });
       const res = await fetch(`/api/sett/bill-items?${qs.toString()}`);
       const json = (await res.json()) as { ok: boolean; error?: string; note?: string; data?: BookingRow[] };
-      if (!json.ok || !json.data) {
-        setUnpaidDetailError(json.error ?? 'Không tải được chi tiết đơn thuốc');
+      if (!json.ok || !Array.isArray(json.data)) {
+        setUnpaidDetailError(bffErrorText(json.error, 'Không tải được chi tiết đơn thuốc'));
         return;
       }
       setUnpaidDetailRows(json.data);
-      setUnpaidDetailNote(json.note ?? null);
+      setUnpaidDetailNote(bffNoteText(json.note));
     } catch {
       setUnpaidDetailError('Không kết nối được máy chủ, vui lòng thử lại');
     } finally {
@@ -115,12 +116,12 @@ export function ItemizedStatement({ initialVisitNo = '' }: { initialVisitNo?: st
     try {
       const res = await fetch(`/api/sett/bill-unpaid?mzh=${encodeURIComponent(forMzh)}`);
       const json = (await res.json()) as { ok: boolean; error?: string; note?: string; data?: BookingRow[] };
-      if (!json.ok || !json.data) {
-        setUnpaidError(json.error ?? 'Không tải được đơn chưa thanh toán');
+      if (!json.ok || !Array.isArray(json.data)) {
+        setUnpaidError(bffErrorText(json.error, 'Không tải được đơn chưa thanh toán'));
         return;
       }
       setUnpaidRows(json.data);
-      setUnpaidNote(json.note ?? null);
+      setUnpaidNote(bffNoteText(json.note));
     } catch {
       setUnpaidError('Không kết nối được máy chủ, vui lòng thử lại');
     } finally {
@@ -138,12 +139,12 @@ export function ItemizedStatement({ initialVisitNo = '' }: { initialVisitNo?: st
       const qs = new URLSearchParams({ orderNo });
       const res = await fetch(`/api/sett/order-detail?${qs.toString()}`);
       const json = (await res.json()) as { ok: boolean; error?: string; note?: string; data?: StatementRow[] };
-      if (!json.ok || !json.data) {
-        setDetailError(json.error ?? 'Không tải được chi tiết đơn hàng');
+      if (!json.ok || !Array.isArray(json.data)) {
+        setDetailError(bffErrorText(json.error, 'Không tải được chi tiết đơn hàng'));
         return;
       }
       setDetailRows(json.data);
-      setDetailNote(json.note ?? null);
+      setDetailNote(bffNoteText(json.note));
     } catch {
       setDetailError('Không kết nối được máy chủ, vui lòng thử lại');
     } finally {
@@ -179,12 +180,12 @@ export function ItemizedStatement({ initialVisitNo = '' }: { initialVisitNo?: st
       const qs = new URLSearchParams(keys);
       const res = await fetch(`/api/sett/orders?${qs.toString()}`);
       const json = (await res.json()) as { ok: boolean; error?: string; note?: string; data?: StatementRow[] };
-      if (!json.ok || !json.data) {
-        setError(json.error ?? 'Không tải được dữ liệu');
+      if (!json.ok || !Array.isArray(json.data)) {
+        setError(bffErrorText(json.error, 'Không tải được dữ liệu'));
         return;
       }
       setOrders(json.data);
-      setNote(json.note ?? null);
+      setNote(bffNoteText(json.note));
       setSearchedKeys(
         Object.entries(keys)
           .map(([k, v]) => `${k}=${v}`)

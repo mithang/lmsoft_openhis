@@ -1,5 +1,6 @@
 'use client';
 
+import { bffCount, bffErrorText } from '@/lib/bff-envelope';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { BlockedPanel } from './BlockedPanel';
@@ -15,7 +16,7 @@ import type { CalledEntry } from '@/lib/call-number';
 import { filterQueueRowsByDept } from '@/lib/dept-waiting';
 import { distinctDoctors, doctorLabel, filterQueueRowsByDoctor } from '@/lib/doctor-queue';
 import { formatCountValue } from '@/lib/booking-esb';
-import { formatDateTimeVi } from '@/lib/money';
+import { formatDateTimeVi, formatTextValue } from '@/lib/money';
 import {
   formatSnapshotTimeVi,
   isQueueSnapshotData,
@@ -195,19 +196,20 @@ export function QueueBoard({
         error?: string;
         data?: { list: QueueRow[]; pagination?: { records?: number } };
       };
-      if (!json.ok || !json.data) {
+      if (!json.ok || !json.data || !Array.isArray(json.data.list)) {
         // BFF trả lỗi (máy chủ còn trả lời): KHÔNG dùng snapshot — snapshot
         // chỉ dành cho mất mạng (fetch throw), không che lỗi server.
-        setError(json.error ?? 'Không tải được dữ liệu');
+        setError(bffErrorText(json.error, 'Không tải được dữ liệu'));
         setRows(null);
         return;
       }
-      const total = json.data.pagination?.records ?? json.data.list.length;
-      setRows(json.data.list);
+      const list = json.data.list.filter((r) => typeof r === 'object' && r !== null && !Array.isArray(r));
+      const total = bffCount(json.data.pagination?.records, list.length);
+      setRows(list);
       setTotal(total);
       setLastRefresh(new Date());
       // Lưu snapshot mỗi lần tải tươi thành công (ghi đè bản cũ).
-      saveOfflineSnapshot(QUEUE_SNAPSHOT_KEY, { rows: json.data.list, total });
+      saveOfflineSnapshot(QUEUE_SNAPSHOT_KEY, { rows: list, total });
       setSnapshotAt(null);
       setShowingSnapshot(false);
     } catch {
@@ -298,7 +300,7 @@ export function QueueBoard({
       speakingFallbackRef.current.arm();
       setTtsNote(
         res.voice
-          ? `Đang đọc bằng giọng tiếng Việt: ${res.voice.name ?? ''} (${res.voice.lang ?? 'vi-VN'}).`
+          ? `Đang đọc bằng giọng tiếng Việt: ${typeof res.voice.name === 'string' ? res.voice.name : ''} (${typeof res.voice.lang === 'string' && res.voice.lang.trim() !== '' ? res.voice.lang : 'vi-VN'}).`
           : 'Không tìm thấy giọng tiếng Việt trên máy này — đang đọc bằng giọng mặc định của trình duyệt.',
       );
     } else if (res.status === 'locked') {
@@ -324,17 +326,19 @@ export function QueueBoard({
   function callNumber(row: QueueRow) {
     const key = queueRowKey(row);
     const now = new Date().toLocaleTimeString('vi-VN', { hour12: false });
+    const textOrNull = (v: unknown): string | null =>
+      typeof v === 'string' && v.trim() !== '' ? v : typeof v === 'number' && Number.isFinite(v) ? String(v) : null;
     const entry: CalledEntry = {
       key,
-      queno: row.queno ?? null,
-      brxm: row.brxm ?? null,
-      ksmc: row.ksmc ?? null,
-      ysxm: row.ysxm ?? null,
+      queno: typeof row.queno === 'number' && Number.isFinite(row.queno) ? row.queno : null,
+      brxm: textOrNull(row.brxm),
+      ksmc: textOrNull(row.ksmc),
+      ysxm: textOrNull(row.ysxm),
       calledAt: now,
     };
     const text = buildCallAnnouncement(row);
     setCalled((prev) => ({ ...prev, [key]: now }));
-    setCurrentCall({ row, entry, text });
+    setCurrentCall({ row: { queno: entry.queno, brxm: entry.brxm, ksmc: entry.ksmc, ysxm: entry.ysxm }, entry, text });
     setRecentCalls((prev) => pushRecentCall(prev, entry, 5));
     chime();
     speakText(text);
@@ -380,6 +384,7 @@ export function QueueBoard({
   const doctors = rows ? distinctDoctors(rows) : [];
   const doctorCounts = new Map<string, number>();
   for (const r of rows ?? []) {
+    if (typeof r !== 'object' || r === null) continue;
     const d = doctorLabel(r.ysxm);
     doctorCounts.set(d, (doctorCounts.get(d) ?? 0) + 1);
   }
@@ -669,14 +674,14 @@ export function QueueBoard({
                 {formatCountValue(currentCall.entry.queno)}
               </p>
               <p className="mt-3 break-words text-2xl font-bold text-slate-900">
-                {currentCall.entry.brxm ?? '—'}
+                {formatTextValue(currentCall.entry.brxm)}
               </p>
               <p className="mt-1 break-words text-lg text-slate-700">
-                {currentCall.entry.ksmc ? `Vào phòng khám ${currentCall.entry.ksmc}` : ''}
+                {formatTextValue(currentCall.entry.ksmc) !== '—' ? `Vào phòng khám ${formatTextValue(currentCall.entry.ksmc)}` : ''}
               </p>
               <p className="mt-2 text-sm text-slate-600">
                 Đã gọi lúc {currentCall.entry.calledAt}
-                {currentCall.row.ysxm ? ` · BS ${currentCall.row.ysxm}` : ''}
+                {formatTextValue(currentCall.row.ysxm) !== '—' ? ` · BS ${formatTextValue(currentCall.row.ysxm)}` : ''}
               </p>
             </>
           ) : (
@@ -705,10 +710,10 @@ export function QueueBoard({
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="block break-words text-sm font-semibold text-slate-900">
-                      {e.brxm ?? '—'}
+                      {formatTextValue(e.brxm)}
                     </span>
                     <span className="block break-words text-xs text-slate-600">
-                      {e.ksmc ?? ''} · Đã gọi {e.calledAt}
+                      {formatTextValue(e.ksmc) !== '—' ? formatTextValue(e.ksmc) : ''} · Đã gọi {e.calledAt}
                     </span>
                   </span>
                   <button
@@ -840,15 +845,15 @@ export function QueueBoard({
                             tv ? 'text-2xl' : 'text-base'
                           }`}
                         >
-                          {kiosk ? maskPatientName(r.brxm) : (r.brxm ?? '—')}
+                          {kiosk ? maskPatientName(r.brxm) : formatTextValue(r.brxm)}
                         </span>
                         <span className="mt-0.5 block break-words text-sm text-slate-600">
-                          {r.ysxm ? `BS ${r.ysxm}` : 'Chưa phân bác sĩ'} · {formatDateTimeVi(r.ghsj)}
+                          {formatTextValue(r.ysxm) !== '—' ? `BS ${formatTextValue(r.ysxm)}` : 'Chưa phân bác sĩ'} · {formatDateTimeVi(r.ghsj)}
                         </span>
                         <span className="mt-0.5 block break-words text-sm text-slate-600">
-                          {r.mzh ? `Số khám: ${r.mzh}` : ''}{' '}
-                          {r.mjzbzValue ? `· ${r.mjzbzValue}` : ''}
-                          {r.brxzmc ? ` · ${r.brxzmc}` : ''}
+                          {formatTextValue(r.mzh) !== '—' ? `Số khám: ${formatTextValue(r.mzh)}` : ''}{' '}
+                          {formatTextValue(r.mjzbzValue) !== '—' ? `· ${formatTextValue(r.mjzbzValue)}` : ''}
+                          {formatTextValue(r.brxzmc) !== '—' ? ` · ${formatTextValue(r.brxzmc)}` : ''}
                         </span>
                       </span>
                       <span className="flex shrink-0 flex-col items-end gap-1">
@@ -872,7 +877,7 @@ export function QueueBoard({
                           <button
                             type="button"
                             onClick={() => callNumber(r)}
-                            aria-label={`Gọi số ${formatCountValue(r.queno)} bệnh nhân ${r.brxm ?? ''}`}
+                            aria-label={`Gọi số ${formatCountValue(r.queno)} bệnh nhân ${formatTextValue(r.brxm) !== '—' ? formatTextValue(r.brxm) : ''}`}
                             className="min-h-[44px] rounded-md border border-slate-300 px-3 text-sm font-semibold text-slate-800"
                           >
                             Gọi số
