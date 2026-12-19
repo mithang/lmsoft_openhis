@@ -31,8 +31,8 @@ namespace Newtouch.DomainServices.Inpatient
         public List<DeptApplyNoResp> SelectApplyNoStatus(string orgId, string sqdArr, string UserCode)
         {
 
-            const string sql = @"
-select sqzt,djh sqd from Newtouch_CIS.[dbo].zy_bqksby 
+            string sql = @"
+select sqzt,djh sqd from " + DbNames.Name("CisDb", "Newtouch_CIS") + @".[dbo].zy_bqksby
 where  organizeid=@orgId and zt=1 and djh in ( select col from f_split(@sqdArr,',') )
 ";
             var param = new DbParameter[]
@@ -109,8 +109,8 @@ where  organizeid=@orgId and zt=1 and djh in ( select col from f_split(@sqdArr,'
         public string SelectKcthApplyNoStatus(string orgId, string sqdArr, string UserCode)
         {
 
-            const string sql = @"
-select thzt sqd from Newtouch_CIS.[dbo].[zy_ksbyth] 
+            string sql = @"
+select thzt sqd from " + DbNames.Name("CisDb", "Newtouch_CIS") + @".[dbo].[zy_ksbyth]
 where  organizeid=@orgId and zt=1 and djh =@djh
 ";
             var param = new DbParameter[]
