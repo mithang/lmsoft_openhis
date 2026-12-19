@@ -12,7 +12,7 @@ import { DEMO_ORGANIZE_ID, getMedicineList, queryPharmacyDepartments } from '@/l
  * Chỉ đọc, yêu cầu đã login. ypId phải là số (ypId "x" → vendor trả 20000, BFF trả 502).
  */
 const QuerySchema = z.object({
-  ypId: z.string().regex(/^\d+$/, 'ypId phải là số'),
+  ypId: z.string().regex(/^\d+$/, 'Mã thuốc nội bộ phải là số'),
 });
 
 export async function GET(req: NextRequest) {
@@ -23,7 +23,7 @@ export async function GET(req: NextRequest) {
   const sp = req.nextUrl.searchParams;
   const parsed = QuerySchema.safeParse({ ypId: sp.get('ypId') ?? undefined });
   if (!parsed.success) {
-    return NextResponse.json({ ok: false, error: 'Tham số truy vấn không hợp lệ (ypId phải là số)' }, { status: 400 });
+    return NextResponse.json({ ok: false, error: 'Tham số truy vấn không hợp lệ (mã thuốc nội bộ phải là số)' }, { status: 400 });
   }
   const { ypId } = parsed.data;
   const organizeId = operator.topOrganizeId ?? DEMO_ORGANIZE_ID;
@@ -42,8 +42,8 @@ export async function GET(req: NextRequest) {
       rows: departments,
       total: departments.length,
       notes: [
-        'Danh sách là các dược (nhà thuốc/kho thuốc) đã được ủy quyền cho thuốc này (xt_yp_bmypxx + V_S_xt_yfbm).',
-        'ypId không tồn tại trả danh sách rỗng — không phải lỗi.',
+        'Danh sách là các dược (nhà thuốc/kho thuốc) đã được ủy quyền cho thuốc này.',
+        'Mã thuốc nội bộ không tồn tại trả danh sách rỗng — không phải lỗi.',
       ],
     });
   } catch (e) {

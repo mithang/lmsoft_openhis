@@ -344,7 +344,7 @@ export function StockSearch() {
               <h3 className="font-semibold text-slate-900">Bộ phận nhà thuốc đã ủy quyền cho thuốc này</h3>
               {selected.ypId == null ? (
                 <p className="mt-1 text-sm text-slate-600">
-                  Thuốc này không có ypId trong danh mục nên chưa tra được bộ phận nhà thuốc.
+                  Thuốc này không có mã thuốc nội bộ trong danh mục nên chưa tra được bộ phận nhà thuốc.
                 </p>
               ) : deptLoading ? (
                 <p className="mt-1 text-sm text-slate-600">Đang tải bộ phận nhà thuốc…</p>

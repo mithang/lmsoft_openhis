@@ -85,7 +85,7 @@ test.describe('dot-73 — bộ phận nhà thuốc theo thuốc', () => {
     const page = await ctx.newPage();
     await page.goto('/tra-cuu-bo-phan-nha-thuoc');
     await expect(page.getByRole('heading', { name: 'Tra cứu bộ phận nhà thuốc theo thuốc' })).toBeVisible();
-    await page.getByLabel('Mã thuốc nội bộ (ypId)').fill('980');
+    await page.getByLabel('Mã thuốc nội bộ').fill('980');
     await page.getByRole('button', { name: 'Tra cứu bộ phận nhà thuốc' }).click();
     await expect(page.getByTestId('dept-summary')).toContainText('2 bộ phận nhà thuốc', { timeout: 120_000 });
     await expect(page.getByRole('table', { name: 'Danh sách bộ phận nhà thuốc theo thuốc' })).toBeVisible();
