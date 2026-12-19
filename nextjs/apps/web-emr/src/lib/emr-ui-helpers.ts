@@ -27,7 +27,58 @@ export function fieldText(row: EmrUiRow | null | undefined, names: string[]): st
 
 /** Khóa dòng cho sửa/xóa: thử các tên khóa gốc thường gặp. */
 export function rowKeyValue(row: EmrUiRow, extraNames: string[] = []): string {
-  return fieldText(row, [...extraNames, 'Id', 'id', 'keyValue', 'blid', 'BlId', 'zyh', 'mzh']);
+  // dot-1328: KHÔNG fallback zyh/mzh — đó là khóa bệnh nhân, không phải PK
+  // dòng; row thiếu Id (vd form thêm mới {zyh}) phải trả '' để UI dựng form
+  // thêm mới thay vì gửi zyh làm keyValue sửa/xóa. Mọi caller hiện tại đều
+  // có Id/id/keyValue/blid thật (quét idfield-scan §3.1).
+  return fieldText(row, [...extraNames, 'Id', 'id', 'keyValue', 'blid', 'BlId']);
+}
+
+/**
+ * dot-1328 Rules sửa: GetRuleItem backend trả LIST entity PascalCase
+ * (MrWritingRulesEntity Bllx/RulesType/RulesDay/Remark/Px/Id) trong khi form
+ * + SubmitRule DTO dùng lowercase (bllx/rulesType/.../id/czlx). Lấy data[0]
+ * (chấp nhận cả object đơn) và map case; czlx suy từ id thật.
+ */
+export function ruleFormFromItem(data: unknown): EmrUiRow | null {
+  const item = Array.isArray(data) ? data[0] : data;
+  if (!item || typeof item !== 'object') return null;
+  const row = item as EmrUiRow;
+  const id = fieldText(row, ['Id', 'id']);
+  return {
+    bllx: fieldText(row, ['Bllx', 'bllx']),
+    rulesType: fieldText(row, ['RulesType', 'rulesType']),
+    rulesDay: fieldText(row, ['RulesDay', 'rulesDay']),
+    remark: fieldText(row, ['Remark', 'remark']),
+    px: fieldText(row, ['Px', 'px']),
+    id,
+    czlx: id ? 'update' : 'insert',
+  };
+}
+
+/**
+ * dot-1328 TemplateDuty assign: DTO AssignTemplateDutyRequest.list là JSON
+ * STRING [{gxId,dutyCode,dutyName,ctrlLevel(int),zt(string)}]
+ * (TemplateCtrlRequestDto), còn GetTemplateDuty trả row khóa `Id`
+ * (isnull(b.Id,newid())Id) — map Id→gxId rồi JSON.stringify, bỏ trường thừa
+ * (mbId/OrganizeId/CreateTime...) để không gửi khóa lạ.
+ */
+export function templateDutyListJson(rows: EmrUiRow[]): string {
+  return JSON.stringify(rows.map((r) => ({
+    gxId: fieldText(r, ['gxId', 'Id', 'id']),
+    dutyCode: fieldText(r, ['dutyCode', 'DutyCode']),
+    dutyName: fieldText(r, ['dutyName', 'DutyName']),
+    ctrlLevel: Number(getField(r, ['ctrlLevel', 'CtrlLevel']) ?? 0) || 0,
+    zt: String(getField(r, ['zt', 'Zt']) ?? '1'),
+  })));
+}
+
+/**
+ * dot-1328 SubmitHljl: DTO SubmitHljlRequest.data là List<HljldataVO> +
+ * blId/zyh riêng — bọc data:[data], không gửi object đơn.
+ */
+export function hljlSubmitPayload(data: EmrUiRow, blId: string, zyh: string) {
+  return { data: [data], blId, zyh };
 }
 
 /**

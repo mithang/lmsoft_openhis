@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { ApiClient } from '@his-next/api-client';
 import type { OperatorModel } from '@his-next/shared-types';
 import { emrApiUrl, svcNextjsAccount, svcNextjsPassword } from './env';
+import { hljlSubmitPayload, templateDutyListJson } from './emr-ui-helpers';
 
 /**
  * Client BFF gọi EMR.API 5335 — dot-145 (parity web .NET EMR).
@@ -299,7 +300,10 @@ export const getBlysmx = (keyword: string, ctx: EmrCallContext) => rows('GetBlys
 
 export const getRulesBllxTree = (ctx: EmrCallContext) => rows('GetRulesBllxTree', {}, ctx);
 export const getRulesList = (bllx: string, ctx: EmrCallContext) => rows('GetRulesList', { bllx }, ctx);
-export const getRuleItem = (id: string, ctx: EmrCallContext) => row('GetRuleItem', { id }, ctx);
+// dot-1328: GetRuleItem trả LIST entity (ToList) — lấy phần tử đầu, không
+// parse bằng schema object (zod record sẽ fail trên mảng).
+export const getRuleItem = async (id: string, ctx: EmrCallContext) =>
+  (await rows('GetRuleItem', { id }, ctx))[0] ?? null;
 
 export const getBlctglTree = (parentId: string, qx: string, ctx: EmrCallContext) =>
   rows('GetBlctglTree', { parentId, qx }, ctx);
@@ -381,11 +385,14 @@ export const submitHomeBasic = (vo: EmrRow, reldto: EmrRow | null, blmbId: strin
 export const submitHomeDiag = (list: EmrRow[], ctx: EmrCallContext) => ack('SubmitHomeDiag', { list }, ctx);
 export const submitHomeOp = (list: EmrRow[], ctx: EmrCallContext) => ack('SubmitHomeOp', { list }, ctx);
 
+// dot-1328: DTO list là JSON string [{gxId,...}] — map Id→gxId + stringify
+// ở BFF (FE vẫn gửi mảng row như cũ).
 export const assignTemplateDuty = (list: EmrRow[], mbId: string, ctx: EmrCallContext) =>
-  ack('AssignTemplateDuty', { list, mbId }, ctx);
+  ack('AssignTemplateDuty', { list: templateDutyListJson(list), mbId }, ctx);
 
+// dot-1328: DTO data là List<HljldataVO> — bọc [data] kèm blId/zyh.
 export const submitHljl = (data: EmrRow, blId: string, zyh: string, ctx: EmrCallContext) =>
-  ack('SubmitHljl', { data, blId, zyh }, ctx);
+  ack('SubmitHljl', hljlSubmitPayload(data, blId, zyh), ctx);
 export const deleteHljl = (id: string, ctx: EmrCallContext) => ack('DeleteHljl', { id }, ctx);
 
 export const lockRecord = (blid: string, bllx: string, isLock: boolean, ctx: EmrCallContext) =>

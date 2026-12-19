@@ -4,7 +4,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { fieldLabel } from '@his-next/i18n';
 import { DEFAULT_ZYH } from '@/lib/emr-record';
-import { fieldText, rowKeyValue } from '@/lib/emr-ui-helpers';
+import { fieldText, rowKeyValue, ruleFormFromItem } from '@/lib/emr-ui-helpers';
 import {
   ConfirmDelete, DataTable, DetailList, EntityForm, Field, LimitNote, Notice, State,
   btnCls, ghostCls, inputCls, rowsOf, totalOf, useBff, useSubmit, type Row,
@@ -171,8 +171,9 @@ export function RulesView() {
     const id = rowKeyValue(r);
     const resp = await fetch(`/api/emr/rules?${new URLSearchParams({ action: 'item', id })}`);
     const j = await resp.json();
-    if (j.ok && j.data) setEditing(j.data as Row);
-    else if (j.ok) setEditing(r);
+    // dot-1328: GetRuleItem trả list entity PascalCase — data[0] + map case
+    // sang field form lowercase, nếu không form trống và id='' + czlx=update.
+    if (j.ok) setEditing((ruleFormFromItem(j.data) ?? ruleFormFromItem(r) ?? r) as Row);
     else setMsg({ ok: false, text: `Lỗi: ${j.error ?? 'không rõ'}` });
   };
   return (
@@ -219,7 +220,7 @@ export function RulesView() {
               action: 'submit',
               bllx: String(entity.bllx ?? ''), rulesType: String(entity.rulesType ?? ''),
               rulesDay: String(entity.rulesDay ?? ''), remark: String(entity.remark ?? ''),
-              px: String(entity.px ?? ''), id: String(entity.id ?? entity.Id ?? ''),
+              px: String(entity.px ?? ''), id: String(entity.id || entity.Id || ''),
               czlx: String(entity.czlx ?? (entity.id || entity.Id ? 'update' : 'insert')),
             };
             void submit('/api/emr/rules', body, 'Đã lưu quy tắc bệnh án.')
