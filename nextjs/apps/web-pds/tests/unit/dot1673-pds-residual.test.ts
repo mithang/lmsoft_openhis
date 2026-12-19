@@ -25,7 +25,7 @@ const readRepo = (rel: string) =>
   readFileSync(join(process.cwd(), '../../../', rel), 'utf8');
 
 describe('dot-1673 PDS fix-forward verify dot-1665 + cxjje 0.00', () => {
-  it('SQL: d.LastModifyTime chỉ trong CASE isSynch, không cột output audit/px', () => {
+  it('SQL: d.LastModifyTime trong CASE isSynch + cột output audit/px dot-1687', () => {
     const svc = readRepo(
       'Newtouch.HIS.PDS/Newtouch.PDS.Infrastructure/PharmacyDrugStorage/SysMedicineDmnService.cs',
     );
@@ -38,22 +38,21 @@ describe('dot-1673 PDS fix-forward verify dot-1665 + cxjje 0.00', () => {
     // trước FROM nhưng chỉ là toán hạng so sánh trong CASE isSynch.
     expect(selectList).toContain('d.LastYBUploadTime >= d.LastModifyTime then');
     expect(selectList).toContain('end isSynch');
+    // dot-1687 đảo guard vắng mặt thành hiện diện x.* (không nới).
     for (const field of [
-      'CreatorCode', 'LastModifierCode', 'x.LastModifyTime',
-      ' LastModifyTime,', 'x.px',
+      'x.CreatorCode', 'x.LastModifierCode', 'x.LastModifyTime', 'x.px',
     ]) {
-      expect(selectList).not.toContain(field);
+      expect(selectList).toContain(field);
     }
   });
 
   it('test dot1665 đã thu hẹp assert, không còn guard trần LastModifyTime', () => {
     const t1665 = readApp('tests/unit/dot1665-pds-residual.test.ts');
     expect(t1665).toContain("'x.LastModifyTime'");
-    expect(t1665).toContain("' LastModifyTime,'");
     expect(t1665).toContain("expect(selectList).toContain('d.LastModifyTime then');");
-    // Guard cũ quá rộng đã mất; guard còn lại không bị bỏ.
+    // Guard cũ quá rộng đã mất; dot-1687 guard hiện diện x.* thay thế.
     expect(t1665).not.toContain("'LastModifierCode', 'LastModifyTime', 'x.px'");
-    expect(t1665).toContain("'CreatorCode', 'LastModifierCode', 'x.LastModifyTime',");
+    expect(t1665).toContain("'x.CreatorCode', 'x.LastModifierCode', 'x.LastModifyTime', 'x.px',");
   });
 
   it('cxjje=0 hiện 0.00 đúng formatter gốc, null giữ —', () => {

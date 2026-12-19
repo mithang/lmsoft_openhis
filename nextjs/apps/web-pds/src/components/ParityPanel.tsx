@@ -102,10 +102,12 @@ export interface ParityFilter {
    * giữ defaultValue (kssj/jssj mua-thuoc, backend DateTime không
    * nullable và không có sentinel bỏ lọc). emptyValue là giá trị gửi
    * khi rỗng: mặc định '' (backend string bỏ lọc); backend DateTime
-   * có sentinel <= MinDateTime thì khai '0001-01-01'.
+   * có sentinel <= MinDateTime thì khai '0001-01-01'; backend
+   * DateTime? bỏ lọc khi null (dot-1687 linh-thuoc) thì khai null —
+   * '' vỡ bind JSON DateTime?.
    */
   clearable?: boolean;
-  emptyValue?: string;
+  emptyValue?: string | null;
   defaultValue?: string;
   /** Bước nhập số (vd '1' cho số nguyên); mặc định 'any' để nhập thập phân giá. */
   step?: string;
@@ -295,7 +297,9 @@ export function ParityPanel({ config }: { config: ParityConfig }) {
             const value =
               f?.type === 'date' && v === ''
                 ? f.clearable
-                  ? (f.emptyValue ?? '')
+                  ? f.emptyValue !== undefined
+                    ? f.emptyValue
+                    : ''
                   : f.defaultValue
                     ? f.defaultValue
                     : v
@@ -308,7 +312,7 @@ export function ParityPanel({ config }: { config: ParityConfig }) {
                 ? value === ''
                   ? null
                   : Number(value)
-                : f?.endOfDay && value !== ''
+                : f?.endOfDay && value
                   ? `${value} 23:59:59`
                   : value,
             ];

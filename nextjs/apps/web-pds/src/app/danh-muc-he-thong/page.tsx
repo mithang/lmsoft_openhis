@@ -4,7 +4,7 @@ import { requireOperator } from '@/lib/require-operator';
 
 export const dynamic = 'force-dynamic';
 
-/** /danh-muc-he-thong — dot-150 parity SysMedicineController. dot-1661: filter gốc SysMedicine/Index (zt Tất cả/0 Không hiệu lực/1 Hiệu lực mặc định Tất cả + phân loại thuốc ypflCode chọn từ GetListSelectJson, rỗng bỏ lọc) trước đây thiếu hẳn nên không lọc được thuốc đã tắt/theo phân loại dù API GridRequest + SQL GetPaginationList đọc cả hai (zt/ypflCode rỗng bỏ lọc); placeholder theo gốc/SQL keyword LIKE ypCode/ypmc/gjybdm/ybdm/py. dot-1665: bổ sung cột hiển thị gốc SysMedicine/Index mà SQL GetPaginationList select thật (ybdm/gjybmc/gjybdm/zfxz formatter 0..6/bzdw/mzcls/mzcldw/zycls/zycldw/djdw/zfbl/sfdlMc/ycmc/ypbzdm/mzzybz formatter 0 Dùng chung/1 Ngoại trú/2 Nội trú/khác Khác/cxjje/CreateTime) trước đây FE chỉ có 6 cột nên không đối chiếu được BHYT/tự trả/đơn vị lẻ; không thêm cột hidden gốc (xnhybdm/spm/py/isSynch) và CreatorCode/LastModifierCode/LastModifyTime/px vì SQL không select các field đó (thêm sẽ rỗng vĩnh viễn). dot-1673: cxjje=0 hiện '0.00' đúng formatter gốc SysMedicine/Index (cxjje==0||null -> "0.00") qua labels opt-in; null vẫn '—' không bịa số 0 cho dữ liệu thiếu, khác gốc có chủ đích đã ghi từ dot-1665. */
+/** /danh-muc-he-thong — dot-150 parity SysMedicineController. dot-1661: filter gốc SysMedicine/Index (zt Tất cả/0 Không hiệu lực/1 Hiệu lực mặc định Tất cả + phân loại thuốc ypflCode chọn từ GetListSelectJson, rỗng bỏ lọc) trước đây thiếu hẳn nên không lọc được thuốc đã tắt/theo phân loại dù API GridRequest + SQL GetPaginationList đọc cả hai (zt/ypflCode rỗng bỏ lọc); placeholder theo gốc/SQL keyword LIKE ypCode/ypmc/gjybdm/ybdm/py. dot-1665: bổ sung cột hiển thị gốc SysMedicine/Index mà SQL GetPaginationList select thật (ybdm/gjybmc/gjybdm/zfxz formatter 0..6/bzdw/mzcls/mzcldw/zycls/zycldw/djdw/zfbl/sfdlMc/ycmc/ypbzdm/mzzybz formatter 0 Dùng chung/1 Ngoại trú/2 Nội trú/khác Khác/cxjje/CreateTime) trước đây FE chỉ có 6 cột nên không đối chiếu được BHYT/tự trả/đơn vị lẻ; không thêm cột hidden gốc (xnhybdm/spm/py/isSynch). dot-1687: SQL GetPaginationList nay select x.CreatorCode/x.LastModifierCode/x.LastModifyTime/x.px (entity xt_yp + VO đã có field, px ghi modelyp.px) nên gắn 4 cột gốc Người tạo/Sửa cuối/Thời gian sửa cuối/Sắp xếp quanh CreateTime. dot-1673: cxjje=0 hiện '0.00' đúng formatter gốc SysMedicine/Index (cxjje==0||null -> "0.00") qua labels opt-in; null vẫn '—' không bịa số 0 cho dữ liệu thiếu, khác gốc có chủ đích đã ghi từ dot-1665. */
 export default async function Page() {
   const operator = await requireOperator();
   return (
@@ -41,7 +41,11 @@ export default async function Page() {
           }, defaultLabel: 'Khác' },
           { key: 'cxjje', header: 'Giá trần BHYT', align: 'right', labels: { '0': '0.00' } },
           { key: 'zt', header: 'Trạng thái', labels: { '1': 'Đang dùng', '0': 'Đã tắt' } },
+          { key: 'CreatorCode', header: 'Người tạo' },
           { key: 'CreateTime', header: 'Thời gian tạo' },
+          { key: 'LastModifierCode', header: 'Sửa cuối', align: 'center' },
+          { key: 'LastModifyTime', header: 'Thời gian sửa cuối', align: 'center' },
+          { key: 'px', header: 'Sắp xếp' },
         ],
         rowKey: 'ypId',
         formFields: [

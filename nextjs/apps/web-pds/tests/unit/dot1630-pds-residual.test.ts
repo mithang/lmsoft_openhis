@@ -87,9 +87,9 @@ describe('dot-1630 PDS residual options yjbmjb / cap-phat mặc định / chuyen
   it('ParityPanel clearable date + emptyOptionLabel', () => {
     const panel = readApp('src/components/ParityPanel.tsx');
     expect(panel).toContain('clearable?: boolean;');
-    expect(panel).toContain('emptyValue?: string;');
+    expect(panel).toContain('emptyValue?: string | null;');
     expect(panel).toContain('emptyOptionLabel?: string;');
-    expect(panel).toContain("(f.emptyValue ?? '')");
+    expect(panel).toContain('f.emptyValue !== undefined');
     expect(panel).toContain("{f.emptyOptionLabel ?? 'Vui lòng chọn'}");
   });
 

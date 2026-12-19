@@ -42,7 +42,7 @@ namespace Newtouch.HIS.DomainServices.PharmacyDrugStorage
             var sql = @"
             SELECT x.ypId, x.zxdw,x.ypCode,x.ypmc,x.spm,x.py,x.bzdw,x.mzcls,x.mzcldw,x.zycls,x.zycldw,
             x.djdw,x.lsj,x.pfj,x.zfbl,x.zfxz,x.dlCode,x.ycmc,x.zt,0 bgbz,x.ypbzdm,x.cxjje
-			,x.nbdl,x.mzzybz,x.CreateTime,d.pzwh,
+			,x.nbdl,x.mzzybz,x.CreateTime,x.CreatorCode,x.LastModifierCode,x.LastModifyTime,x.px,d.pzwh,
             d.yptssx,d.ypflCode,d.zlff,d.jzlx,d.mrbzq,d.sjap,d.zbbz,d.yl,d.yldw,d.zjtzsj
 			,d.ghdw,d.ypcd,d.ypgg,d.ybdm,d.xnhybdm, d.gjybdm,c.dlmc sfdlMc, e.jxmc jxmc, f.ypflmc ypflMc, case when d.ybdm IS NULL then '2' when d.ybdm IS NOT NULL AND d.LastYBUploadTime IS NOT NULL AND d.LastYBUploadTime >= d.LastModifyTime then '1' else '0' end isSynch,d.gjybmc
             FROM " + DbNames.Name("BaseDb", "NewtouchHIS_Base") + @".dbo.xt_yp as x  

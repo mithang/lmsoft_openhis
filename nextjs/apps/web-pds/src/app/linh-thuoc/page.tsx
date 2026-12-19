@@ -7,7 +7,7 @@ import { YFBM_OPTIONS } from '@/lib/yfbm-options';
 
 export const dynamic = 'force-dynamic';
 
-/** /linh-thuoc — dot-150 parity PharmacyController. dot-1680: filter gốc RequisitionSearchIndex (txtStartDate = hôm nay 00:00, txtEndDate = hôm nay, ddlFfzt Tất cả/0..3 EnumSLDDeliveryStatus không chọn sẵn nên mặc định Tất cả) trước đây thiếu hẳn, chỉ có yfbmCode nên không lọc được ngày/trạng thái phát và hiện mọi kỳ — nay filter thật (API GridRequest startDate/endDate DateTime?/ffzt int?, SQL CreateTime >= @qsrj AND <= @jsrj + ffzt = @ffzt khi có giá trị; ffzt numeric rỗng gửi null bỏ lọc, '' vỡ bind int?; endDate endOfDay vì SQL <= cắt đơn lĩnh tạo hôm nay; ngày không clearable vì '' vỡ bind DateTime?, xóa trắng giữ mặc định hôm nay như nhap-kho dot-1648). Nhãn cột ffzt=2 theo formatter lưới gốc 'Đã phát toàn bộ'; dropdown lọc theo Description enum 'Đã phát hết' như ToDescSelectList gốc. */
+/** /linh-thuoc — dot-150 parity PharmacyController. dot-1680: filter gốc RequisitionSearchIndex (txtStartDate = hôm nay 00:00, txtEndDate = hôm nay, ddlFfzt Tất cả/0..3 EnumSLDDeliveryStatus không chọn sẵn nên mặc định Tất cả) trước đây thiếu hẳn, chỉ có yfbmCode nên không lọc được ngày/trạng thái phát và hiện mọi kỳ — nay filter thật (API GridRequest startDate/endDate DateTime?/ffzt int?, SQL CreateTime >= @qsrj AND <= @jsrj + ffzt = @ffzt khi có giá trị; ffzt numeric rỗng gửi null bỏ lọc, '' vỡ bind int?; endDate endOfDay vì SQL <= cắt đơn lĩnh tạo hôm nay; dot-1687 ngày clearable emptyValue null như gốc WdatePicker xóa trắng bỏ lọc — API DateTime? nhận null, SQL HasValue mới lọc, '' vỡ bind nên panel gửi null). Nhãn cột ffzt=2 theo formatter lưới gốc 'Đã phát toàn bộ'; dropdown lọc theo Description enum 'Đã phát hết' như ToDescSelectList gốc. */
 export default async function Page() {
   const operator = await requireOperator();
   const today = formatLocalDate(new Date());
@@ -25,8 +25,8 @@ export default async function Page() {
         ],
         rowKey: 'sldId', filters: [
           { name: 'yfbmCode', label: 'Kho / nhà thuốc', ...YFBM_OPTIONS, defaultFirstOption: true },
-          { name: 'startDate', label: 'Từ ngày', type: 'date', defaultValue: today },
-          { name: 'endDate', label: 'Đến ngày', type: 'date', endOfDay: true, defaultValue: today },
+          { name: 'startDate', label: 'Từ ngày', type: 'date', defaultValue: today, clearable: true, emptyValue: null },
+          { name: 'endDate', label: 'Đến ngày', type: 'date', endOfDay: true, defaultValue: today, clearable: true, emptyValue: null },
           { name: 'ffzt', label: 'Trạng thái cấp phát', numeric: true, defaultValue: '', options: [
             { value: '', label: 'Tất cả' }, { value: '0', label: 'Chưa phát' },
             { value: '1', label: 'Đã phát một phần' }, { value: '2', label: 'Đã phát hết' },

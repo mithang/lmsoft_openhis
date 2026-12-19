@@ -75,13 +75,14 @@ describe('dot-1680 PDS residual linh-thuoc filters + khang-sinh cap 3', () => {
     expect(page).toContain("import { formatLocalDate } from '@/lib/local-date';");
     expect(page).toContain('const today = formatLocalDate(new Date());');
     expect(page).toContain(
-      "{ name: 'startDate', label: 'Từ ngày', type: 'date', defaultValue: today }",
+      "{ name: 'startDate', label: 'Từ ngày', type: 'date', defaultValue: today, clearable: true, emptyValue: null }",
     );
     expect(page).toContain(
-      "{ name: 'endDate', label: 'Đến ngày', type: 'date', endOfDay: true, defaultValue: today }",
+      "{ name: 'endDate', label: 'Đến ngày', type: 'date', endOfDay: true, defaultValue: today, clearable: true, emptyValue: null }",
     );
-    // DateTime? không clearable ('' vỡ bind) như nhap-kho dot-1648.
-    expect(page).not.toContain("name: 'startDate', label: 'Từ ngày', type: 'date', defaultValue: today, clearable");
+    // dot-1687: clearable gửi null ('' vỡ bind DateTime?) như gốc
+    // WdatePicker xóa trắng bỏ lọc ngày.
+    expect(page).toContain('clearable: true, emptyValue: null');
     expect(page).toContain(
       "{ name: 'ffzt', label: 'Trạng thái cấp phát', numeric: true, defaultValue: '', options: [",
     );

@@ -9,8 +9,9 @@ import { describe, expect, it } from 'vitest';
  * ycmc/ypbzdm/mzzybz (formatter 0/1/2/khác Khác)/cxjje/CreateTime và SQL
  * GetPaginationList select thật các field đó — không đối chiếu được
  * BHYT/tính chất tự trả/đơn vị lẻ trên FE. Không thêm cột hidden gốc
- * (xnhybdm/spm/py/isSynch) và CreatorCode/LastModifierCode/
- * LastModifyTime/px vì SELECT không trả các field đó (rỗng vĩnh viễn).
+ * (xnhybdm/spm/py/isSynch). CreatorCode/LastModifierCode/
+ * LastModifyTime/px: dot-1687 SQL select x.* + FE gắn cột (test này
+ * cập nhật guard theo, không nới).
  * Không đụng Shell/HO71/token #106.
  */
 const readApp = (rel: string) => readFileSync(join(process.cwd(), rel), 'utf8');
@@ -55,7 +56,7 @@ describe('dot-1665 PDS SysMedicine cột lưới gốc còn thiếu', () => {
     }
   });
 
-  it('SQL GetPaginationList select thật field mới, không select CreatorCode/px', () => {
+  it('SQL GetPaginationList select thật field mới + audit/px dot-1687', () => {
     const svc = readRepo(
       'Newtouch.HIS.PDS/Newtouch.PDS.Infrastructure/PharmacyDrugStorage/SysMedicineDmnService.cs',
     );
@@ -72,20 +73,15 @@ describe('dot-1665 PDS SysMedicine cột lưới gốc còn thiếu', () => {
     ]) {
       expect(selectList).toContain(field);
     }
-    // Gốc có cột CreatorCode/LastModifierCode/LastModifyTime/px nhưng
-    // SELECT không trả các cột đó — gắn FE sẽ rỗng vĩnh viễn nên không
-    // gắn. dot-1673 (fix-forward verify dot-1665): assert cũ
-    // not.toContain('LastModifyTime') quá rộng sẽ đỏ vì
-    // d.LastModifyTime nằm trong CASE tính isSynch trước FROM, không
-    // phải cột output — thu hẹp về cột output x./alias, giữ nguyên
-    // guard CreatorCode/LastModifierCode/px, không bỏ kiểm tra.
+    // dot-1687: SELECT nay trả cột output audit/px từ x (xt_yp) —
+    // guard vắng mặt cũ đảo thành guard hiện diện đúng alias x.,
+    // không nới. d.LastModifyTime trong CASE isSynch vẫn còn.
     expect(selectList).toContain('d.LastModifyTime then');
     expect(selectList).toContain('end isSynch');
     for (const field of [
-      'CreatorCode', 'LastModifierCode', 'x.LastModifyTime',
-      ' LastModifyTime,', 'x.px',
+      'x.CreatorCode', 'x.LastModifierCode', 'x.LastModifyTime', 'x.px',
     ]) {
-      expect(selectList).not.toContain(field);
+      expect(selectList).toContain(field);
     }
     const vo = readRepo(
       'Newtouch.HIS.PDS/Newtouch.PDS.Infrastructure/ValueObjects/PharmacyDrugStorage/SysMedicineVO.cs',
@@ -110,7 +106,8 @@ describe('dot-1665 PDS SysMedicine cột lưới gốc còn thiếu', () => {
       'ypCode', 'ypmc', 'ybdm', 'gjybmc', 'gjybdm', 'ypgg', 'zxdw',
       'zfxz', 'lsj', 'bzdw', 'mzcls', 'mzcldw', 'zycls', 'zycldw',
       'djdw', 'zfbl', 'sfdlMc', 'ycmc', 'ypbzdm', 'mzzybz', 'cxjje',
-      'zt', 'CreateTime',
+      'zt', 'CreatorCode', 'CreateTime', 'LastModifierCode',
+      'LastModifyTime', 'px',
     ];
     let prev = -1;
     for (const key of keys) {
@@ -138,14 +135,15 @@ describe('dot-1665 PDS SysMedicine cột lưới gốc còn thiếu', () => {
       "'0': 'Dùng chung', '1': 'Ngoại trú', '2': 'Nội trú',",
       "}, defaultLabel: 'Khác' },",
       "{ key: 'cxjje', header: 'Giá trần BHYT', align: 'right', labels: { '0': '0.00' } }",
+      "{ key: 'CreatorCode', header: 'Người tạo' }",
       "{ key: 'CreateTime', header: 'Thời gian tạo' }",
+      "{ key: 'LastModifierCode', header: 'Sửa cuối', align: 'center' }",
+      "{ key: 'LastModifyTime', header: 'Thời gian sửa cuối', align: 'center' }",
+      "{ key: 'px', header: 'Sắp xếp' }",
     ]) {
       expect(page).toContain(lit);
     }
-    for (const key of [
-      'xnhybdm', 'spm', 'isSynch', 'CreatorCode', 'LastModifierCode',
-      'LastModifyTime', 'px',
-    ]) {
+    for (const key of ['xnhybdm', 'spm', 'isSynch']) {
       expect(page).not.toContain(`{ key: '${key}',`);
     }
   });

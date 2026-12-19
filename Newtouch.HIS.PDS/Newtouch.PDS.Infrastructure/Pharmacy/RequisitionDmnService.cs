@@ -133,7 +133,7 @@ namespace Newtouch.HIS.DomainServices
 select sld.sldId,sld.Sldh,sld.CreateTime,sld.ffzt ,slyfbm.yfbmmc slbmmc,ckyfbm.yfbmmc ckbmmc
 from xt_yp_sld(nolock) sld
 left join [NewtouchHIS_Base]..V_S_xt_yfbm(nolock) slyfbm on slyfbm.yfbmCode = sld.Slbm and slyfbm.OrganizeId = sld.OrganizeId 
-left join [NewtouchHIS_Base]..V_S_xt_yfbm(nolock) ckyfbm on ckyfbm.yfbmCode = sld.Slbm and ckyfbm.OrganizeId = sld.OrganizeId
+left join [NewtouchHIS_Base]..V_S_xt_yfbm(nolock) ckyfbm on ckyfbm.yfbmCode = sld.Ckbm and ckyfbm.OrganizeId = sld.OrganizeId
 where sld.zt = '1' 
 and sld.OrganizeId =@Organizeid
 ");
