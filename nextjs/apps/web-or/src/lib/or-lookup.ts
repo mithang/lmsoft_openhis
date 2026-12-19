@@ -60,6 +60,18 @@ export function isEmptyCellValue(value: unknown): boolean {
   return false;
 }
 
+/**
+ * dot-1551 (residual dot-1542): text ô hiển thị thường ngoài DataTable —
+ * các nơi cũ `value ?? '—'` / `String(value ?? '—')` còn lọt ''/toàn
+ * khoảng trắng (và [] -> '' qua String) trắng ô, lệch convention ô rỗng
+ * '—' dot-1424/dot-1445/dot-1542. Giá trị thật giữ nguyên văn qua
+ * String(value) như cũ (0/false là thật, không trim mã/tên thật).
+ * Chỉ hiển thị; payload/filter/key không đổi.
+ */
+export function plainCellText(value: unknown): string {
+  return isEmptyCellValue(value) ? '—' : String(value);
+}
+
 /** Text 1 ô DataTable array-mode: rỗng -> '—' bất kể cột có format hay không. */
 export function columnCellText(
   col: LookupColumn,

@@ -8,6 +8,7 @@ import { cookies } from 'next/headers';
 import { SSO_COOKIE } from '@/lib/cookies';
 import { asArray, callParity, normalizeGrid } from '@/lib/or-api';
 import { Shell } from '@/components/Shell';
+import { plainCellText } from '@/lib/or-lookup';
 
 export const dynamic = 'force-dynamic';
 
@@ -206,11 +207,11 @@ export default async function DashboardPage({ searchParams }: PageProps) {
               <AppTable
                 caption="Lịch sắp xếp ca mổ gần nhất"
                 columns={[
-                  { key: 'Applyno', header: 'Số đơn', render: (r) => String(r.Applyno ?? '—') },
-                  { key: 'xm', header: 'Họ tên', render: (r) => String(r.xm ?? '—') },
-                  { key: 'ssmc', header: 'Phẫu thuật', render: (r) => String(r.ssmc ?? '—') },
-                  { key: 'sssj', header: 'Thời gian mổ', render: (r) => String(r.sssj ?? '—') },
-                  { key: 'oproom', header: 'Phòng mổ', render: (r) => String(r.oproom ?? '—') },
+                  { key: 'Applyno', header: 'Số đơn', render: (r) => plainCellText(r.Applyno) },
+                  { key: 'xm', header: 'Họ tên', render: (r) => plainCellText(r.xm) },
+                  { key: 'ssmc', header: 'Phẫu thuật', render: (r) => plainCellText(r.ssmc) },
+                  { key: 'sssj', header: 'Thời gian mổ', render: (r) => plainCellText(r.sssj) },
+                  { key: 'oproom', header: 'Phòng mổ', render: (r) => plainCellText(r.oproom) },
                 ]}
                 rows={arrangeGrid.rows.slice(0, 5)}
                 emptyTitle="Chưa có ca sắp xếp"
@@ -278,8 +279,8 @@ export default async function DashboardPage({ searchParams }: PageProps) {
                   { key: 'yfCode', header: 'Mã', render: (r) => r.yfCode },
                   { key: 'yfmc', header: 'Tên cách dùng', render: (r) => r.yfmc },
                   { key: 'py', header: 'Mã vần', render: (r) => drugUsagePyText(r.py) },
-                  { key: 'yplx', header: 'Loại', render: (r) => (r.yplx === '1' ? 'Thuốc tây' : r.yplx === '2' ? 'Thuốc đông y' : `Loại ${r.yplx ?? '—'}`) },
-                  { key: 'zt', header: 'Hiệu lực', render: (r) => (r.zt === '1' ? '✓ Hiệu lực' : r.zt === '0' ? 'Ngừng dùng' : `Hiệu lực ${r.zt ?? '—'}`) },
+                  { key: 'yplx', header: 'Loại', render: (r) => (r.yplx === '1' ? 'Thuốc tây' : r.yplx === '2' ? 'Thuốc đông y' : `Loại ${plainCellText(r.yplx)}`) },
+                  { key: 'zt', header: 'Hiệu lực', render: (r) => (r.zt === '1' ? '✓ Hiệu lực' : r.zt === '0' ? 'Ngừng dùng' : `Hiệu lực ${plainCellText(r.zt)}`) },
                 ]}
                 rows={pageRows}
                 emptyTitle="Không tìm thấy cách dùng thuốc"

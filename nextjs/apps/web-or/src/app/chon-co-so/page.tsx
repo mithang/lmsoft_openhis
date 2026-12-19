@@ -1,6 +1,7 @@
 import { Shell } from '@/components/Shell';
 import { requireOperator } from '@/lib/require-operator';
 import { getOrgList } from '@/lib/baseapi';
+import { plainCellText } from '@/lib/or-lookup';
 
 export const dynamic = 'force-dynamic';
 
@@ -24,11 +25,11 @@ export default async function OrgChoosePage() {
         <dl className="text-sm">
           <div className="flex flex-wrap gap-1">
             <dt className="font-semibold">Tên cơ sở:</dt>
-            <dd>{org?.name ?? '—'}</dd>
+            <dd>{plainCellText(org?.name)}</dd>
           </div>
           <div className="mt-1 flex flex-wrap gap-1">
             <dt className="font-semibold">Tài khoản:</dt>
-            <dd>{operator.userCode ?? '—'}</dd>
+            <dd>{plainCellText(operator.userCode)}</dd>
           </div>
         </dl>
         <p className="mt-3 text-sm text-slate-600">

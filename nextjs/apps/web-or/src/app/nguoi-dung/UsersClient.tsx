@@ -4,6 +4,7 @@ import { friendlyErrorMessage } from '@his-next/i18n';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { AppTable, ErrorState, LoadingState } from '@his-next/ui-web';
+import { isEmptyCellValue, plainCellText } from '@/lib/or-lookup';
 
 /**
  * Dòng user thật qua BFF GET /api/nguoi-dung (BaseAPI POST api/sysuser/GetSysUserPage,
@@ -32,8 +33,8 @@ interface ListResponse {
 }
 
 function text(v: unknown): string {
-  if (v === null || v === undefined || v === '') return '—';
-  return String(v);
+  // dot-1551: gồm cả toàn khoảng trắng/[]/{} rỗng -> '—' (plainCellText).
+  return plainCellText(v);
 }
 
 /** Trạng thái khóa — chỉ ghi đúng giá trị dữ liệu, không suy diễn thêm. */
@@ -252,14 +253,14 @@ export function UsersClient() {
               key: 'dept',
               header: 'Khoa',
               render: (r: UserRow) =>
-                r.departmentName ? `${r.departmentName} (${text(r.departmentCode)})` : text(r.departmentCode),
+                !isEmptyCellValue(r.departmentName) ? `${r.departmentName} (${text(r.departmentCode)})` : text(r.departmentCode),
             },
             {
               key: 'org',
               header: 'Tổ chức',
               // dot-1482: tên tổ chức trống hiện '—', không fallback GUID
               // organizeId rút gọn/title GUID đầy đủ (tiền lệ MRQC dot-1415).
-              render: (r: UserRow) => r.organizeName ?? '—',
+              render: (r: UserRow) => text(r.organizeName),
             },
             {
               key: 'status',

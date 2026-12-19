@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { ErrorState, LoadingState } from '@his-next/ui-web';
 import { lockText, type UserRow } from '../UsersClient';
 import { languageTypeLabel } from '@/lib/or-enum-labels';
+import { isEmptyCellValue, plainCellText } from '@/lib/or-lookup';
 
 interface DetailResponse {
   ok?: boolean;
@@ -23,8 +24,8 @@ function Field({ label, value }: { label: string; value: string }) {
 }
 
 function text(v: unknown): string {
-  if (v === null || v === undefined || v === '') return '—';
-  return String(v);
+  // dot-1551: gồm cả toàn khoảng trắng/[]/{} rỗng -> '—' (plainCellText).
+  return plainCellText(v);
 }
 
 /**
@@ -91,11 +92,11 @@ export function UserDetailClient({ account }: { account: string }) {
         <Field label="Mã nhân viên" value={text(row.gh)} />
         <Field
           label="Khoa"
-          value={row.departmentName ? `${row.departmentName} (${text(row.departmentCode)})` : text(row.departmentCode)}
+          value={!isEmptyCellValue(row.departmentName) ? `${row.departmentName} (${text(row.departmentCode)})` : text(row.departmentCode)}
         />
         <Field
           label="Tên tổ chức"
-          value={row.organizeName ?? '—'}
+          value={text(row.organizeName)}
         />
         <Field label="Ngôn ngữ" value={languageTypeLabel(row.languageType)} />
         <Field
