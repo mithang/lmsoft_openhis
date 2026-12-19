@@ -4,7 +4,7 @@ import { requireOperator } from '@/lib/require-operator';
 
 export const dynamic = 'force-dynamic';
 
-/** /kho-duoc — dot-150 parity PharmacyDepartmentController Web (3 action). */
+/** /kho-duoc — dot-150 parity PharmacyDepartmentController Web (3 action). dot-1661: placeholder theo gốc PharmacyDepartment/Index + SQL keyword LIKE yfbmCode/yfbmmc/py (trước đây thiếu chữ đầu pinyin). */
 export default async function Page() {
   const operator = await requireOperator();
   return (
@@ -36,7 +36,7 @@ export default async function Page() {
         ],
         submitEndpoint: '/api/PharmacyDepartment/submitForm',
         keyParam: 'keyValue', keyField: 'yfbmId',
-        searchPlaceholder: 'Mã/tên bộ phận',
+        searchPlaceholder: 'Tên/Mã/Chữ đầu pinyin',
       }} />
     </Shell>
   );

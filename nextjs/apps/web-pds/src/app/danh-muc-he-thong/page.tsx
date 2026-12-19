@@ -4,7 +4,7 @@ import { requireOperator } from '@/lib/require-operator';
 
 export const dynamic = 'force-dynamic';
 
-/** /danh-muc-he-thong — dot-150 parity SysMedicineController. */
+/** /danh-muc-he-thong — dot-150 parity SysMedicineController. dot-1661: filter gốc SysMedicine/Index (zt Tất cả/0 Không hiệu lực/1 Hiệu lực mặc định Tất cả + phân loại thuốc ypflCode chọn từ GetListSelectJson, rỗng bỏ lọc) trước đây thiếu hẳn nên không lọc được thuốc đã tắt/theo phân loại dù API GridRequest + SQL GetPaginationList đọc cả hai (zt/ypflCode rỗng bỏ lọc); placeholder theo gốc/SQL keyword LIKE ypCode/ypmc/gjybdm/ybdm/py. */
 export default async function Page() {
   const operator = await requireOperator();
   return (
@@ -57,7 +57,17 @@ export default async function Page() {
         submitEndpoint: '/api/SysMedicine/submitForm', entityParam: 'model',
         formEndpoint: '/api/SysMedicine/GetFormJson', formKeyParam: 'keyValue',
         keyParam: 'keyValue', keyField: 'ypId',
-        searchPlaceholder: 'Mã/tên thuốc',
+        filters: [
+          { name: 'zt', label: 'Trạng thái hiệu lực', options: [
+            { value: '', label: 'Tất cả' }, { value: '0', label: 'Không hiệu lực' },
+            { value: '1', label: 'Hiệu lực' },
+          ] },
+          { name: 'ypflCode', label: 'Phân loại thuốc',
+            optionsEndpoint: '/api/SysMedicine/GetListSelectJson',
+            idField: 'ypflCode', textField: 'ypflmc',
+            emptyOptionLabel: 'Tất cả phân loại', emptyOptionsLabel: 'Chưa có phân loại thuốc' },
+        ],
+        searchPlaceholder: 'Tên/Mã/Chữ đầu pinyin',
         note: 'Sửa thuốc giữ nguyên ủy quyền kho hiện có trừ khi chọn lại kho ở bản gốc; biểu mẫu này không đổi ủy quyền kho.',
       }} />
     </Shell>
