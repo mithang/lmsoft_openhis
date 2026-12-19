@@ -698,8 +698,12 @@ namespace Newtouch.HIS.Base.HOSP.API.Controllers
         {
             return Run(req, r =>
             {
+                // dot-478: thiếu gh domain return im lặng (success giả);
+                // AuthorityList rỗng tường minh = xóa hết ủy quyền như
+                // gốc Split, vắng mặt = giữ nguyên (PListOrClear).
+                Require(P(r, "gh"), "Vui lòng chọn nhân viên");
                 Svc<ISysMedicineAuthorityRelationRepo>().UpdateAuthority(P(r, "gh"), Org(r),
-                    PList(r, "AuthorityList", "authorityList").ToArray());
+                    PListOrClear(r, "AuthorityList", "authorityList"));
                 return Ok("Thao tác thành công.");
             });
         }

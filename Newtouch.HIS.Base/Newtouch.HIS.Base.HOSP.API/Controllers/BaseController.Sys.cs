@@ -126,7 +126,10 @@ namespace Newtouch.HIS.Base.HOSP.API.Controllers
                 var repo = Svc<ISysOrganizeRepository>();
                 if (repo.IQueryable().Any(p => p.ParentId == keyValue))
                     throw Fail("Tổ chức vẫn còn cơ sở cấp dưới, không thể xóa.");
-                repo.Delete(p => p.Id == keyValue);
+                // dot-478: Delete trả rows-affected; id không tồn tại
+                // (0 dòng) không được báo xóa thành công.
+                if (repo.Delete(p => p.Id == keyValue) <= 0)
+                    throw Fail("Không tìm thấy tổ chức cần xóa.");
                 return Ok("Xóa thành công.");
             });
         }
@@ -557,11 +560,12 @@ namespace Newtouch.HIS.Base.HOSP.API.Controllers
             return Run(req, r =>
             {
                 var keyValue = Key(r);
-                if (!string.IsNullOrWhiteSpace(keyValue))
-                {
-                    Svc<ISysModuleDmnService>().UpdateAuthOrganizeList(keyValue,
-                        string.Join(",", PList(r, "orgList")), 2);
-                }
+                // dot-478: thiếu keyValue là không ghi gì; fail rõ thay
+                // vì success giả (orgList rỗng vẫn = xóa ủy quyền như
+                // domain gốc, giữ nguyên).
+                Require(keyValue, "Vui lòng chọn nút chức năng");
+                Svc<ISysModuleDmnService>().UpdateAuthOrganizeList(keyValue,
+                    string.Join(",", PList(r, "orgList")), 2);
                 return Ok("Thao tác thành công.");
             });
         }
@@ -572,8 +576,8 @@ namespace Newtouch.HIS.Base.HOSP.API.Controllers
             return Run(req, r =>
             {
                 var keyValue = Key(r);
-                if (!string.IsNullOrWhiteSpace(keyValue))
-                    Svc<ISysModuleDmnService>().AuthAllOrganize(keyValue, 2);
+                Require(keyValue, "Vui lòng chọn nút chức năng");
+                Svc<ISysModuleDmnService>().AuthAllOrganize(keyValue, 2);
                 return Ok("Thao tác thành công.");
             });
         }
@@ -584,8 +588,8 @@ namespace Newtouch.HIS.Base.HOSP.API.Controllers
             return Run(req, r =>
             {
                 var keyValue = Key(r);
-                if (!string.IsNullOrWhiteSpace(keyValue))
-                    Svc<ISysModuleDmnService>().AuthCancelAllOrganize(keyValue, 2);
+                Require(keyValue, "Vui lòng chọn nút chức năng");
+                Svc<ISysModuleDmnService>().AuthCancelAllOrganize(keyValue, 2);
                 return Ok("Thao tác thành công.");
             });
         }
@@ -629,11 +633,13 @@ namespace Newtouch.HIS.Base.HOSP.API.Controllers
             {
                 var keyValue = Key(r);
                 var orgList = PList(r, "orgList");
-                if (!string.IsNullOrWhiteSpace(keyValue) && orgList.Count > 0)
-                {
-                    Svc<ISysApplicationDmnService>().UpdateAuthOrganizeList(keyValue,
-                        string.Join(",", orgList), UserCode(r));
-                }
+                // dot-478: domain ném lỗi khi orgList rỗng; guard cũ nuốt
+                // cả hai trường hợp thiếu tham số thành success giả.
+                Require(keyValue, "Vui lòng chọn ứng dụng");
+                if (orgList.Count == 0)
+                    throw Fail("Vui lòng chọn tổ chức được ủy quyền.");
+                Svc<ISysApplicationDmnService>().UpdateAuthOrganizeList(keyValue,
+                    string.Join(",", orgList), UserCode(r));
                 return Ok("Thao tác thành công.");
             });
         }
@@ -644,8 +650,8 @@ namespace Newtouch.HIS.Base.HOSP.API.Controllers
             return Run(req, r =>
             {
                 var keyValue = Key(r);
-                if (!string.IsNullOrWhiteSpace(keyValue))
-                    Svc<ISysApplicationDmnService>().AuthAllOrganize(keyValue, UserCode(r));
+                Require(keyValue, "Vui lòng chọn ứng dụng");
+                Svc<ISysApplicationDmnService>().AuthAllOrganize(keyValue, UserCode(r));
                 return Ok("Thao tác thành công.");
             });
         }
@@ -656,8 +662,8 @@ namespace Newtouch.HIS.Base.HOSP.API.Controllers
             return Run(req, r =>
             {
                 var keyValue = Key(r);
-                if (!string.IsNullOrWhiteSpace(keyValue))
-                    Svc<ISysApplicationDmnService>().AuthCancelAllOrganize(keyValue);
+                Require(keyValue, "Vui lòng chọn ứng dụng");
+                Svc<ISysApplicationDmnService>().AuthCancelAllOrganize(keyValue);
                 return Ok("Thao tác thành công.");
             });
         }

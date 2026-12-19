@@ -374,7 +374,7 @@ namespace Newtouch.HIS.Base.HOSP.API.Controllers
             {
                 var vo = Ent<ReortMXListVO>(r);
                 var isSuccess = Svc<ISysReportDmnService>().SubmitForm(vo, P(r, "Type", "type"));
-                return Ok(isSuccess);
+                return OkOrFail(isSuccess);
             });
         }
 
@@ -385,7 +385,7 @@ namespace Newtouch.HIS.Base.HOSP.API.Controllers
             {
                 var vo = Ent<ReortMXListVO>(r);
                 var isSuccess = Svc<ISysReportDmnService>().SubmitFormMain(vo);
-                return Ok(isSuccess);
+                return OkOrFail(isSuccess);
             });
         }
 
@@ -396,20 +396,20 @@ namespace Newtouch.HIS.Base.HOSP.API.Controllers
             {
                 var isSuccess = Svc<ISysReportDmnService>()
                     .ReportStop(P(r, "ReportId"), P(r, "ReportStatus"));
-                return Ok(isSuccess);
+                return OkOrFail(isSuccess);
             });
         }
 
         [HttpPost("ReportManagement_ReportDel")]
         public ContentResult ReportManagement_ReportDel([FromBody] BaseRequest req)
         {
-            return Run(req, r => Ok(Svc<ISysReportDmnService>().ReportDel(P(r, "ReportId"))));
+            return Run(req, r => OkOrFail(Svc<ISysReportDmnService>().ReportDel(P(r, "ReportId"))));
         }
 
         [HttpPost("ReportManagement_ReportDelMain")]
         public ContentResult ReportManagement_ReportDelMain([FromBody] BaseRequest req)
         {
-            return Run(req, r => Ok(Svc<ISysReportDmnService>().ReportDelMain(P(r, "ReportId"))));
+            return Run(req, r => OkOrFail(Svc<ISysReportDmnService>().ReportDelMain(P(r, "ReportId"))));
         }
 
         #endregion
@@ -464,7 +464,12 @@ namespace Newtouch.HIS.Base.HOSP.API.Controllers
             return Run(req, r =>
             {
                 var ksCode = P(r, "ksCode");
-                foreach (var gh in PList(r, "expert"))
+                var expertList = PList(r, "expert");
+                // dot-478: gốc expert rỗng -> Split cho [""] -> Error
+                // "Không tìm thấy nhân viên."; PList bỏ rỗng nên phải
+                // fail rõ thay vì success 0 phòng khám được tạo.
+                if (expertList.Count == 0) throw Fail("Vui lòng chọn chuyên gia.");
+                foreach (var gh in expertList)
                 {
                     var staff = Svc<ISysStaffRepo>().IQueryable()
                         .Where(p => p.gh == gh && p.OrganizeId == Org(r) && p.zt == "1")
