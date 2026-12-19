@@ -20,6 +20,7 @@ import { useAuth } from '../../src/lib/auth';
 import {
   billItemsTotal,
   formatMoneyVndFixed,
+  formatTextValue,
   getBillItemDetail,
   getBillUnpaidByMzh,
   presIdOf,
@@ -36,6 +37,9 @@ function UnpaidRow({
   onDetail: (presId: string) => void;
 }) {
   const presId = presIdOf(row as unknown as Record<string, unknown>);
+  // dot-1553: chuỗi rỗng/khoảng trắng -> '—'/ẩn đoạn phụ, không hiện trống
+  const ksmc = formatTextValue(row.ksmc, '');
+  const ysmc = formatTextValue(row.ysmc, '');
   return (
     <Box
       backgroundColor={tokens.colors.surface.card}
@@ -46,12 +50,12 @@ function UnpaidRow({
       marginBottom="$2"
     >
       <Text fontWeight="$bold" color={tokens.colors.text.primary}>
-        Đơn {presId ?? '—'} · {row.cfh ?? '—'}
+        Đơn {formatTextValue(presId)} · {formatTextValue(row.cfh)}
       </Text>
       <Text fontSize="$sm" color={tokens.colors.text.secondary}>
-        {row.cflxmc ?? '—'}
-        {row.ksmc ? ` · ${row.ksmc}` : ''}
-        {row.ysmc ? ` · BS ${row.ysmc}` : ''}
+        {formatTextValue(row.cflxmc)}
+        {ksmc ? ` · ${ksmc}` : ''}
+        {ysmc ? ` · BS ${ysmc}` : ''}
       </Text>
       <Text fontSize="$sm" color={tokens.colors.text.primary}>
         Tổng tiền chưa trả: {formatMoneyVndFixed(row.zje)}
@@ -66,6 +70,7 @@ function UnpaidRow({
 }
 
 function BillItemCard({ row }: { row: BillItemRow }) {
+  const dw = formatTextValue(row.dw, '');
   return (
     <Box
       backgroundColor={tokens.colors.surface.card}
@@ -77,14 +82,14 @@ function BillItemCard({ row }: { row: BillItemRow }) {
       testID="fee-item-row"
     >
       <Text fontWeight="$bold" color={tokens.colors.text.primary}>
-        Mã thuốc {row.yp ?? '—'} · {row.cflxmc ?? '—'}
+        Mã thuốc {formatTextValue(row.yp)} · {formatTextValue(row.cflxmc)}
       </Text>
       <Text fontSize="$sm" color={tokens.colors.text.secondary}>
-        Đơn {row.cfh ?? '—'}
-        {row.dw ? ` · Đơn vị ${row.dw}` : ''}
+        Đơn {formatTextValue(row.cfh)}
+        {dw ? ` · Đơn vị ${dw}` : ''}
       </Text>
       <Text fontSize="$sm" color={tokens.colors.text.primary}>
-        Đơn giá {formatMoneyVndFixed(row.dj)} × Số lượng {row.sl ?? '—'} ={' '}
+        Đơn giá {formatMoneyVndFixed(row.dj)} × Số lượng {formatTextValue(row.sl)} ={' '}
         {formatMoneyVndFixed(row.je)}
       </Text>
     </Box>
