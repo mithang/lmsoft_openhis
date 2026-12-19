@@ -15,7 +15,7 @@ export default async function Page() {
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Phòng bệnh</h1>
-      <BaseCrudClient config={{ title: "Phòng bệnh", description: "Phòng bệnh: danh mục phòng trong khu + khoa phụ trách. Dữ liệu thật qua API gốc — đọc/ghi đúng thao tác gốc.", listAction: 'SysWardRoom_GetGridJson', idField: 'bfId', fields: [{ name: 'bqCode', label: 'Mã khu' , required: true}, { name: 'bfNo', label: 'Số phòng' , required: true}, { name: 'bfCode', label: 'Mã phòng' , required: true}, { name: 'ksCode', label: 'Mã khoa' }, { name: 'bz', label: 'Ghi chú', type: 'textarea' }, { name: 'px', label: 'Thứ tự', type: 'number', step: '1' }, { name: 'zt', label: 'Trạng thái' }], formAction: 'SysWardRoom_GetFormJson', submitAction: 'SysWardRoom_SubmitForm' }} />
+      <BaseCrudClient config={{ title: "Phòng bệnh", description: "Phòng bệnh: danh mục phòng trong khu + khoa phụ trách. Dữ liệu thật qua API gốc — đọc/ghi đúng thao tác gốc.", listAction: 'SysWardRoom_GetGridJson', idField: 'bfId', fields: [{ name: 'bqCode', label: 'Mã khu' , required: true}, { name: 'bqmc', label: 'Tên khu', hideInForm: true }, { name: 'bfNo', label: 'Số phòng' , required: true}, { name: 'bfCode', label: 'Mã phòng' , required: true}, { name: 'ksCode', label: 'Mã khoa' }, { name: 'ksmc', label: 'Tên khoa', hideInForm: true }, { name: 'bz', label: 'Ghi chú', type: 'textarea' }, { name: 'px', label: 'Thứ tự', type: 'number', step: '1' }, { name: 'zt', label: 'Trạng thái' }], formAction: 'SysWardRoom_GetFormJson', submitAction: 'SysWardRoom_SubmitForm' }} />
     </Shell>
   );
 }

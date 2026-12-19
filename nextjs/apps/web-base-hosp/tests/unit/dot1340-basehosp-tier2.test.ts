@@ -88,6 +88,8 @@ const MEDICINE_TUPLES = [
   ['lsj', 'Giá bán lẻ', false, false, true],
   ['px', 'Thứ tự', false, false, false],
   ['dlCode', 'Nhóm lớn (mã)', false, false, true],
+  ['sfdlMc', 'Nhóm phí', false, true, false], // dot-1351 tier-2b
+  ['ypflMc', 'Phân loại', false, true, false], // dot-1351 tier-2b
   ['ypgg', 'Quy cách thuốc', false, false, true],
   ['jxmc', 'Dạng bào chế', false, true, false],
   ['jldw', 'Đơn vị liều', false, false, true],
@@ -106,6 +108,8 @@ describe('dot-1340 tier-2 hideInForm BaseHosp', () => {
       ['xtsfxmName', 'Tên hạng mục hệ thống', false, true, false],
       ['kfsfxmCode', 'Mã phục hồi', false, false, true],
       ['xtsfxmCode', 'Mã hệ thống', false, false, true],
+      ['xtsfxm_duration', 'Thời lượng', false, true, false], // dot-1351 tier-2b
+      ['dj', 'Đơn giá', false, true, false], // dot-1351 tier-2b
     ]);
     const src = page('phuc-hoi/doi-chieu-hang-muc');
     expect(src).toContain("listAction: 'RehabChargeItemComparison_GetRehabChargeItemComparisonList'");
@@ -119,6 +123,8 @@ describe('dot-1340 tier-2 hideInForm BaseHosp', () => {
       'xtsfxmName',
       'kfsfxmCode',
       'xtsfxmCode',
+      'xtsfxm_duration', // dot-1351 tier-2b
+      'dj', // dot-1351 tier-2b
     ]);
     expect(formFields(asBaseFields('phuc-hoi/doi-chieu-hang-muc')).map((f) => f.name)).toEqual([
       'kfsfxmCode',
