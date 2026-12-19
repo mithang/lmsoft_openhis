@@ -1,6 +1,7 @@
 using NewtouchHIS.Lib.Framework.Operator;
 using DbConfigHelper;
 using NewtouchHIS.Lib.Base.Model;
+using NewtouchHIS.Lib.Base.Exceptions;
 using Newtouch.EMR.Infrastructure;
 using Newtouch.EMR.Domain.Entity;
 using Newtouch.EMR.Domain.IRepository;
@@ -45,6 +46,15 @@ where a.mbId=@mbbh and a.zyh=@zyh and a.OrganizeId=@orgId order by b.CreateTime 
             {
                 return;
             }
+            // dot-488: xoa-cu (zt=0) + chen-moi tung dong truoc day chay
+            // ngoai transaction — loi o dong sau de lai du lieu do dang
+            // (dong cu da xoa, dong moi chen do). Boc ca batch trong mot
+            // EmrTransaction (cung mau SaveSrlBatch G18) va kiem rows:
+            // dong sua da duoc API kiem ton tai+org truoc, update 0 dong
+            // = dong vua bien mat (race) -> fail ro + rollback thay vi
+            // chen trung ban sao.
+            using (var db = new EmrTransaction().BeginTrans())
+            {
             foreach (var item in data)
             {
                 item.blId = (string.IsNullOrWhiteSpace(item.blId)) ? blId : item.blId;
@@ -53,10 +63,14 @@ where a.mbId=@mbbh and a.zyh=@zyh and a.OrganizeId=@orgId order by b.CreateTime 
                     // 7-fix: tham so hoa (truoc day noi rygh khong dau nhay + Id truc tiep).
                 var sqldelete = "update " + DbNames.Name("EmrDb", "Newtouch_EMR") + ".[dbo].[bl_hljldata] set zt='0',LastModifierCode=@rygh"
                         +",LastModifyTime=getdate()  where Id=@itemId";
-                    ExecuteSqlCommand(sqldelete, new SugarParameter[] {
+                    int delRows = db.ExecuteCommand(sqldelete, new SugarParameter[] {
                         new SugarParameter("@rygh", user.rygh ?? ""),
                         new SugarParameter("@itemId", item.Id ?? "")
                     });
+                    if (delRows == 0)
+                    {
+                        throw new FailedException("Không tìm thấy ghi chép điều dưỡng.");
+                    }
                     item.Id = null;
                 }
 //                var sql = @"insert into [Newtouch_EMR].[dbo].[bl_hljldata] values(
@@ -75,7 +89,7 @@ newId(),@blId,@jlrq,@tw,@mb,@hx,@xy,@ybhd,@cxxdjc" +
 ",@zkhl,@dglb,@hlzd,@nl,@wy,@bqhlcontent,@hsqm" +
 ",'1',getdate(),@userCode,NULL,NULL,@userOrgId,@jlwzsj,@zyh)";
 
-                ExecuteSqlCommand(sql,new SugarParameter[] {
+                int insRows = db.ExecuteCommand(sql,new SugarParameter[] {
                     new SugarParameter("blId",item.blId),
                     new SugarParameter("jlrq",item.jlrq),
                     new SugarParameter("tw",item.tw??""),
@@ -102,7 +116,13 @@ newId(),@blId,@jlrq,@tw,@mb,@hx,@xy,@ybhd,@cxxdjc" +
                     new SugarParameter("userCode",user.UserCode ?? ""),
                     new SugarParameter("userOrgId",user.OrganizeId ?? ""),
                     new SugarParameter("zyh",zyh ?? "")
-                });                 
+                });
+                if (insRows != 1)
+                {
+                    throw new FailedException("Lưu ghi chép điều dưỡng thất bại.");
+                }
+            }
+            db.Commit();
             }
 
         }
