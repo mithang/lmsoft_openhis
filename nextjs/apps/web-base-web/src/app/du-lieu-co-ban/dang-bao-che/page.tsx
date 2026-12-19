@@ -52,7 +52,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ t
             columns={[
               { key: 'jxCode', header: 'Mã dạng bào chế', mono: true },
               { key: 'yfCode', header: 'Cách dùng liên hệ (mã)', mono: true },
-              { key: 'zt', header: 'Trạng thái', mono: true },
+              { key: 'zt', header: 'Trạng thái', valueLabels: { '1': 'Đang dùng', '0': 'Ngừng dùng' } },
             ]}
             rowKeyFields={['jxCode']}
             source="Dữ liệu thật từ hệ thống gốc."

@@ -226,7 +226,10 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
     const keys: string[] = [];
     for (const r of rows.slice(0, 20)) {
       for (const k of Object.keys(r)) {
-        if (!keys.includes(k) && !/organizeid/i.test(k)) keys.push(k);
+        // dot-1410: cot suy tu row (fields rong) khong hien truong ky thuat
+        // tho: *Id/GUID, nguoi tao/sua, organize/topOrganize. Ma nghiep vu
+        // (code/*Code) giu nguyen.
+        if (!keys.includes(k) && !/(^id$|id$|organizeid|creator|modifier|createtime|lastmodify)/i.test(k)) keys.push(k);
       }
     }
     return keys.slice(0, 8).map((k) => ({ key: k, label: fieldLabel(k), valueLabels: undefined as Record<string, string> | undefined }));
@@ -371,7 +374,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
   async function deleteRow(row: Row) {
     if (!config.deleteAction) return;
     const id = fmt(row[idField] ?? row.Id ?? row.id ?? '');
-    if (!window.confirm(`Xóa bản ghi ${id}? Thao tác này ghi thật vào hệ thống.`)) return;
+    if (!window.confirm('Xóa bản ghi này? Thao tác này ghi thật vào hệ thống.')) return;
     setNotice('');
     setError('');
     try {
@@ -533,7 +536,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
       {form && config.submitAction ? (
         <div className="mt-4 rounded-md border border-slate-200 p-4">
           <h3 className="text-base font-semibold text-slate-900">
-            {editingId ? `Sửa bản ghi ${editingId}` : 'Thêm mới'}
+            {editingId ? 'Sửa bản ghi' : 'Thêm mới'}
           </h3>
           <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
             {formFields(config.fields).map((f) => (

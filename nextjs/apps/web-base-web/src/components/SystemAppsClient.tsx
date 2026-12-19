@@ -8,7 +8,9 @@ import { authTypeLabel, filterRegApps, type RegApp } from '@/lib/reg-apps';
  * Bảng ứng dụng hệ thống chỉ-đọc — dot-123 #135 (mẫu SSO AppsClient dot-53,
  * rút gọn: không link trang chi tiết SSO). Dữ liệu qua BFF
  * GET /api/applications; tìm kiếm + chi tiết inline phía client (12 dòng).
- * Không nút thêm/sửa/xóa — ghi chờ quyết #1.
+ * Không nút thêm/sửa/xóa — ghi chờ quyết #1. dot-1410: nhãn 'bản gốc'
+ * (quét sót) -> 'Mã ứng dụng' (appId là mã nghiệp vụ giữ nguyên), ẩn
+ * authId GUID thô, Host -> 'Địa chỉ máy chủ'.
  */
 export function SystemAppsClient() {
   const [apps, setApps] = useState<RegApp[] | null>(null);
@@ -76,7 +78,7 @@ export function SystemAppsClient() {
             { key: 'appName', header: 'Tên ứng dụng', render: (r: RegApp) => r.appName || '(chưa đặt tên)' },
             {
               key: 'appId',
-              header: 'bản gốc',
+              header: 'Mã ứng dụng',
               render: (r: RegApp) => <span className="break-all font-mono text-[13px]">{r.appId}</span>,
             },
             { key: 'authType', header: 'Loại', render: (r: RegApp) => authTypeLabel(r.authType) },
@@ -122,7 +124,7 @@ export function SystemAppsClient() {
           </div>
           <dl className="mt-3 grid grid-cols-1 gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
             <div>
-              <dt className="font-medium text-slate-600">bản gốc</dt>
+              <dt className="font-medium text-slate-600">Mã ứng dụng</dt>
               <dd className="break-all font-mono text-[13px] text-slate-900">{selected.appId}</dd>
             </div>
             <div>
@@ -133,7 +135,6 @@ export function SystemAppsClient() {
               <dt className="font-medium text-slate-600">Loại cấp quyền</dt>
               <dd className="text-slate-900">
                 {authTypeLabel(selected.authType)}
-                {selected.authType !== null ? ` (${selected.authType})` : ''}
               </dd>
             </div>
             <div>
@@ -145,12 +146,8 @@ export function SystemAppsClient() {
               <dd className="break-all text-slate-900">{selected.domain || '—'}</dd>
             </div>
             <div>
-              <dt className="font-medium text-slate-600">Host</dt>
+              <dt className="font-medium text-slate-600">Địa chỉ máy chủ</dt>
               <dd className="break-all text-slate-900">{selected.host || '—'}</dd>
-            </div>
-            <div>
-              <dt className="font-medium text-slate-600">bản gốc</dt>
-              <dd className="break-all font-mono text-[13px] text-slate-900">{selected.authId || '—'}</dd>
             </div>
           </dl>
         </section>

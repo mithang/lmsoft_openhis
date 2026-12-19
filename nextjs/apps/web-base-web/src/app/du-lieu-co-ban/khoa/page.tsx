@@ -8,7 +8,8 @@ export const dynamic = 'force-dynamic';
 /**
  * Khoa (GetsysDepartList) — 17 dòng thật sau khi BFF lọc theo tổ chức hiện tại
  * (probe thô trả 18 = 17 org demo + 1 org khác; BFF lọc bỏ dòng org khác).
- * Cột thật: code / name / py (+ organizeId). BFF đã lọc theo tổ chức hiện tại
+ * Cột thật: code / name / py. dot-1410: không hiện cột organizeId (GUID,
+ * mọi dòng cùng tổ chức của phiên). BFF đã lọc theo tổ chức hiện tại
  * (endpoint gốc trả toàn bộ khoa zt=1, BFF chỉ giữ dòng thuộc org của phiên đăng nhập).
  */
 export default async function Page() {
@@ -35,12 +36,11 @@ export default async function Page() {
           { key: 'code', header: 'Mã khoa', mono: true },
           { key: 'name', header: 'Tên khoa' },
           { key: 'py', header: 'Mã vần', mono: true },
-          { key: 'organizeId', header: 'Tổ chức', mono: true },
         ]}
         rowKeyFields={['id']}
         source="Dữ liệu thật từ hệ thống gốc, đã lọc theo tổ chức của phiên đăng nhập."
       />
-      <BaseCrudClient config={{ title: "Quản trị khoa/phòng", description: "Đọc/ghi dữ liệu thật, đúng thao tác của hệ thống gốc. Phần đọc phía trên giữ nguyên.", listAction: 'Department_GetTreeGridJson', idField: 'Id', fields: [{ name: 'Name', label: 'Tên khoa/phòng' , required: true}, { name: 'Code', label: 'Mã khoa' , required: true}, { name: 'py', label: 'Mã vần' , required: true}, { name: 'ParentId', label: 'Khoa cha' }, { name: 'px', label: 'Thứ tự', type: 'number', step: '1' }, { name: 'mzzybz', label: 'Cờ ngoại trú/nội trú', type: 'select', required: true, options: [{ value: '', label: '==Vui lòng chọn==' }, { value: '0', label: 'Chung' }, { value: '1', label: 'Ngoại trú' }, { value: '2', label: 'Nội trú' }] }, { name: 'OrganizeName', label: 'Cơ sở', hideInForm: true }, { name: 'gjksmc', label: 'Khoa BHYT', hideInForm: true }, { name: 'zt', label: 'Trạng thái' }], formAction: 'Department_GetFormJson', submitAction: 'Department_SubmitForm', rowActions: [{ label: 'Cập nhật trạng thái tải BHYT', action: 'Department_UpdateYbUpload', params: { id: 'Id' }, promptField: { name: 'uploadYB', label: 'Đã tải lên BHYT (1 = đã tải, 0 = chưa)', allowedValues: ['0', '1'] } }] }} />
+      <BaseCrudClient config={{ title: "Quản trị khoa/phòng", description: "Đọc/ghi dữ liệu thật, đúng thao tác của hệ thống gốc. Phần đọc phía trên giữ nguyên.", listAction: 'Department_GetTreeGridJson', idField: 'Id', fields: [{ name: 'Name', label: 'Tên khoa/phòng' , required: true}, { name: 'Code', label: 'Mã khoa' , required: true}, { name: 'py', label: 'Mã vần' , required: true}, { name: 'ParentId', label: 'Khoa cha (mã)' }, { name: 'px', label: 'Thứ tự', type: 'number', step: '1' }, { name: 'mzzybz', label: 'Cờ ngoại trú/nội trú', type: 'select', required: true, options: [{ value: '', label: '==Vui lòng chọn==' }, { value: '0', label: 'Chung' }, { value: '1', label: 'Ngoại trú' }, { value: '2', label: 'Nội trú' }] }, { name: 'OrganizeName', label: 'Cơ sở', hideInForm: true }, { name: 'gjksmc', label: 'Khoa BHYT', hideInForm: true }, { name: 'zt', label: 'Trạng thái' }], formAction: 'Department_GetFormJson', submitAction: 'Department_SubmitForm', rowActions: [{ label: 'Cập nhật trạng thái tải BHYT', action: 'Department_UpdateYbUpload', params: { id: 'Id' }, promptField: { name: 'uploadYB', label: 'Đã tải lên BHYT (1 = đã tải, 0 = chưa)', allowedValues: ['0', '1'] } }] }} />
     </CatalogPageShell>
   );
 }

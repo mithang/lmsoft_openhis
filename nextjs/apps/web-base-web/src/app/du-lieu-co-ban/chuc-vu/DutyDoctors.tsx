@@ -56,8 +56,8 @@ export function DutyDoctors({ dutyCode, dutyName }: { dutyCode: string; dutyName
       ) : rows.length === 0 ? (
         <div data-testid="duty-doctors-empty">
           <p className="mt-2 rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-700">
-            Chưa có bác sĩ ngoại trú nào cho chức vụ này — điểm cuối hiện trả rỗng (lỗi của nhà cung cấp gốc: không truyền
-            DutyCode). Không phải do chưa chọn chức vụ.
+            Chưa có bác sĩ ngoại trú nào cho chức vụ này — hệ thống gốc hiện trả rỗng (lỗi của nhà cung cấp gốc:
+            không truyền mã chức vụ khi truy vấn). Không phải do chưa chọn chức vụ.
           </p>
           <p className="mt-2 text-sm text-slate-600">
             Nguồn: bác sĩ theo chức vụ từ hệ thống gốc.

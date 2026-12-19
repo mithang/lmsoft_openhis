@@ -29,7 +29,8 @@ function text(v: unknown): string {
 /**
  * Chi tiết người dùng chỉ-đọc (dot-56 #61): hồ sơ đầy đủ từ row thật qua
  * BFF GET /api/nguoi-dung/[account]. Mục Role và Session ghi rõ chưa có dữ
- * liệu — KHÔNG bịa role, KHÔNG bịa session.
+ * liệu — KHÔNG bịa role, KHÔNG bịa session. dot-1410: không hiện GUID
+ * organizeId/id/topOrganizeId thô (chỉ tên tổ chức).
  */
 export function UserDetailClient({ account }: { account: string }) {
   const [row, setRow] = useState<UserRow | null>(null);
@@ -92,13 +93,10 @@ export function UserDetailClient({ account }: { account: string }) {
           label="Khoa"
           value={row.departmentName ? `${row.departmentName} (${text(row.departmentCode)})` : text(row.departmentCode)}
         />
-        <Field label="Mã tổ chức" value={text(row.organizeId)} />
         <Field
           label="Tên tổ chức"
           value={row.organizeName ?? '— (dữ liệu gốc trống — xem ghi chú ở trang danh sách)'}
         />
-        <Field label="Mã người dùng" value={text(row.id)} />
-        <Field label="Tổ chức cấp trên" value={text(row.topOrganizeId)} />
         <Field label="Ngôn ngữ" value={text(row.languageType)} />
         <Field
           label="Trạng thái khóa"

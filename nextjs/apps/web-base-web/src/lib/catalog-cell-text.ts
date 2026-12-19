@@ -26,8 +26,18 @@ function itemLabel(item: unknown): string {
   return String(item);
 }
 
-export function catalogCellText(value: unknown, format: CatalogCellFormat | undefined): string {
+export function catalogCellText(
+  value: unknown,
+  format: CatalogCellFormat | undefined,
+  valueLabels?: Record<string, string>,
+): string {
   if (value === null || value === undefined || value === '') return '—';
+  // dot-1410: nhan Viet theo ma gia tri (zt/yplx) khi cot khai bao;
+  // ma ngoai map giu nguyen ma tho (trung thuc, khong doan).
+  if (valueLabels) {
+    const label = valueLabels[String(value)];
+    if (label) return label;
+  }
   if (format === 'count') {
     if (Array.isArray(value)) return `${value.length} mục`;
     if (typeof value === 'object') return `${Object.keys(value as Record<string, unknown>).length} mục`;

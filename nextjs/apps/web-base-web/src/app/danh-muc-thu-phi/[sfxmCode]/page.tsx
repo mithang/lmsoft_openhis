@@ -77,10 +77,10 @@ export default async function ChargeItemDetailPage({
               { label: 'Cờ đặc biệt', value: fmtDetail(row.tsbz) },
               { label: 'Cờ thu phí', value: fmtDetail(row.sfbz) },
               { label: 'Thực hiện', value: fmtDetail(row.zxks) },
-              { label: 'Cách', value: fmtDetail(row.gg) },
+              { label: 'Quy cách', value: fmtDetail(row.gg) },
               { label: 'Nhà sản xuất', value: fmtDetail(row.sccj) },
               { label: 'Số đăng ký', value: fmtDetail(row.pzwh) },
-              { label: 'Chú', value: fmtDetail(row.bz) },
+              { label: 'Ghi chú', value: fmtDetail(row.bz) },
             ],
           },
         ]}

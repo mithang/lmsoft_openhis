@@ -25,8 +25,7 @@ export default async function Page() {
       intro={
         <>
           Danh sách 43 cách dùng thuốc (uống, tiêm, bôi...) — dùng khi kê đơn và ghi y lệnh. Dữ liệu thật từ hệ thống gốc. Đây là dữ liệu tham chiếu, không phải danh mục đầy đủ
-          của API gốc. Loại thuốc: “1” = thuốc tây, “2” = thuốc đông y; trạng thái “1” =
-          đang dùng. Tên cách dùng mẫu còn tiếng Trung ở vài dòng — hiển thị thô, không tự dịch.
+          của API gốc. Tên cách dùng mẫu còn tiếng Trung ở vài dòng — hiển thị thô, không tự dịch.
         </>
       }
     >
@@ -39,10 +38,10 @@ export default async function Page() {
         columns={[
           { key: 'yfCode', header: 'Mã cách dùng', mono: true },
           { key: 'yfmc', header: 'Tên cách dùng' },
-          { key: 'yplx', header: 'Loại thuốc', mono: true },
+          { key: 'yplx', header: 'Loại thuốc', valueLabels: { '1': 'Thuốc Tây', '2': 'Thuốc Đông y' } },
           { key: 'py', header: 'Mã vần', mono: true },
           { key: 'px', header: 'Thứ tự', mono: true },
-          { key: 'zt', header: 'Trạng thái', mono: true },
+          { key: 'zt', header: 'Trạng thái', valueLabels: { '1': 'Đang dùng', '0': 'Ngừng dùng' } },
         ]}
         rowKeyFields={['yfCode']}
         source="Nguồn dữ liệu: cách dùng thuốc từ hệ thống gốc (máy chủ phân trang sẵn, trang lấy hết 43 dòng rồi tìm kiếm/phân trang phía trình duyệt)."

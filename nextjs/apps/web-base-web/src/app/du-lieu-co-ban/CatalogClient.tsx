@@ -20,6 +20,8 @@ export interface CatalogColumn {
    * (dot-1382: `items` là mảng {name,code,zt}, không phải dictionary).
    */
   format?: CatalogCellFormat;
+  /** dot-1410: nhãn Việt theo mã giá trị (vd zt '1'/'0'); mã lạ giữ nguyên. Chỉ hiển thị. */
+  valueLabels?: Record<string, string>;
 }
 
 /**
@@ -159,9 +161,9 @@ export function CatalogClient({
               header: c.header,
               render: (r: Row) =>
                 c.mono ? (
-                  <span className="break-all font-mono text-[13px]">{catalogCellText(r[c.field ?? c.key], c.format)}</span>
+                  <span className="break-all font-mono text-[13px]">{catalogCellText(r[c.field ?? c.key], c.format, c.valueLabels)}</span>
                 ) : (
-                  catalogCellText(r[c.field ?? c.key], c.format)
+                  catalogCellText(r[c.field ?? c.key], c.format, c.valueLabels)
                 ),
             })),
             ...(onSelectRow
