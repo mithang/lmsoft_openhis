@@ -41,6 +41,8 @@ describe('dot-459 — dispatch: POST thiếu identity → 401 handler không ch�
     const { id } = createSession(operator);
     return new NextRequest('http://127.0.0.1:3535/api/emr/test', {
       ...init,
+      // RequestInit.signal cho phép null, NextRequest chỉ nhận AbortSignal|undefined.
+      signal: init?.signal ?? undefined,
       headers: { cookie: `${SESSION_COOKIE}=${id}`, 'content-type': 'application/json' },
     });
   }

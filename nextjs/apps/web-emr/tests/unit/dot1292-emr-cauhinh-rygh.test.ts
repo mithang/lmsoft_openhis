@@ -31,6 +31,8 @@ function authedRequest(
   const { id } = createSession(operator);
   return new NextRequest('http://127.0.0.1:3535/api/cau-hinh', {
     ...init,
+    // RequestInit.signal cho phép null, NextRequest chỉ nhận AbortSignal|undefined.
+    signal: init?.signal ?? undefined,
     headers: { cookie: `${SESSION_COOKIE}=${id}`, 'content-type': 'application/json' },
   });
 }
