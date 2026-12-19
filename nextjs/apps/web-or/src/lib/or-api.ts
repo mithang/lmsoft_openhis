@@ -142,15 +142,29 @@ export function parityEnvelope(
   };
 }
 
-/** Field nhạy cảm không trả ra browser (mẫu CIS strip zjh/sfzh/cardno). */
-const SENSITIVE_FIELDS = new Set(['sfzh', 'sfz', 'cardno', 'zjh']);
+/**
+ * Field nhạy cảm không trả ra browser (mẫu CIS strip zjh/sfzh/cardno).
+ * dot-1339: so khớp không phân biệt hoa/thường như MRMS (VO PascalCase
+ * Sfzh/CardNo không lọt) và bổ sung organizeid/toporganizeid (khóa kỹ thuật
+ * lộ qua LookupPanel render mọi scalar: PatListVO/ApplyVO/ArrangeListVO/
+ * RegistrationListVO/OpApplySubmitDTO đều có OrganizeId), birth/csrq (ngày
+ * sinh PatListVO/ApplyVO) và lxrdh (điện thoại liên hệ PatListVO) + sfzhm
+ * như MRMS. Không cột khai báo nào của web-or dùng các field này (tuổi nl,
+ * giới xb, tên liên hệ lxr/lxrgx giữ nguyên) nên strip ở BFF không giết cột
+ * nghiệp vụ, đồng thời chặn cả payload lẫn hiển thị LookupPanel.
+ */
+const SENSITIVE_FIELDS = new Set([
+  'sfzh', 'sfz', 'sfzhm', 'cardno', 'zjh',
+  'organizeid', 'toporganizeid',
+  'birth', 'csrq', 'lxrdh',
+]);
 
 export function stripSensitive<T>(data: T): T {
   if (Array.isArray(data)) return data.map((d) => stripSensitive(d)) as T;
   if (data && typeof data === 'object') {
     const out: Record<string, unknown> = {};
     for (const [k, v] of Object.entries(data as Record<string, unknown>)) {
-      if (SENSITIVE_FIELDS.has(k)) continue;
+      if (SENSITIVE_FIELDS.has(k.toLowerCase())) continue;
       out[k] = stripSensitive(v);
     }
     return out as T;
