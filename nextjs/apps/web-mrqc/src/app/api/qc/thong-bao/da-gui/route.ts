@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { getSession, SESSION_COOKIE } from '@/lib/session';
 import { DEMO_ORGANIZE_ID, getSentNotices } from '@/lib/manage-api';
-import { stripPayload } from '@/lib/strip-payload';
+import { stripJsonString, stripPayload } from '@/lib/strip-payload';
 
 /**
  * GET /api/qc/thong-bao/da-gui — tin QC đã gửi
@@ -56,6 +56,13 @@ export async function GET(req: NextRequest) {
       toDateTime(parsed.data.jsrq, true) ?? range.jsrq,
       operator.topOrganizeId ?? DEMO_ORGANIZE_ID,
     );
+    // dot-1375: chuỗi ContentData gốc cũng phải strip trước khi trả browser
+    // (getSentNotices đã strip ở lib; strip lại ở route là defense-in-depth,
+    // idempotent). FE chỉ dùng bản `parsed`, không parse chuỗi gốc.
+    const stripRow = <T extends (typeof data)[number]>(n: T): T => ({
+      ...n,
+      ContentData: stripJsonString(n.ContentData, [], 'null'),
+    });
     if (parsed.data.dcl === '1') {
       data = data
         .filter((n) => String(n.GroupTag ?? '').includes('ZKNoticeBl'))
@@ -66,9 +73,12 @@ export async function GET(req: NextRequest) {
           } catch {
             parsedContent = null;
           }
-          // ContentData là JSON lồng trong chuỗi — strip cả bản đã parse.
-          return { ...n, parsed: stripPayload(parsedContent) };
+          // ContentData là JSON lồng trong chuỗi — strip cả bản đã parse
+          // lẫn chuỗi gốc trong cùng response.
+          return { ...stripRow(n), parsed: stripPayload(parsedContent) };
         });
+    } else {
+      data = data.map(stripRow);
     }
     return NextResponse.json({ ok: true, data, count: data.length });
   } catch (e) {

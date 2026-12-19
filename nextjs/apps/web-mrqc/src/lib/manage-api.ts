@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { ApiClient, ApiError } from '@his-next/api-client';
 import { authCenterUrl, manageApiUrl } from './env';
 import { decodeJwtExp } from './user-token';
-import { stripPayload } from './strip-payload';
+import { stripJsonString, stripPayload } from './strip-payload';
 
 /**
  * Client BFF gọi WebAPI.Manage 8016 (central API MRQC) — dot-60.
@@ -471,7 +471,12 @@ export async function getNoticeWaitProc(organizeId: string): Promise<MsgNoticeQu
     organizeId,
   );
   // AppId/CreatorCode là cột tường minh ở chi tiết NoticeTabs — giữ; OrganizeId/LastModifierCode strip.
-  return stripPayload(data ?? [], ['AppId', 'CreatorCode']);
+  // dot-1375: ContentData là JSON lồng trong chuỗi — strip cả trong chuỗi gốc
+  // (FE không dùng chuỗi này; malformed → null, xem stripJsonString).
+  return stripPayload(data ?? [], ['AppId', 'CreatorCode']).map((n) => ({
+    ...n,
+    ContentData: stripJsonString(n.ContentData, ['AppId', 'CreatorCode'], 'null'),
+  }));
 }
 
 /**
@@ -486,7 +491,11 @@ export async function getNoticeUnReadProc(organizeId: string): Promise<MsgNotice
     z.array(MsgNoticeQueueSchema).nullable(),
     organizeId,
   );
-  return stripPayload(data ?? [], ['AppId', 'CreatorCode']);
+  // dot-1375: strip trong chuỗi ContentData như getNoticeWaitProc.
+  return stripPayload(data ?? [], ['AppId', 'CreatorCode']).map((n) => ({
+    ...n,
+    ContentData: stripJsonString(n.ContentData, ['AppId', 'CreatorCode'], 'null'),
+  }));
 }
 
 // ---------------------------------------------------------------------------
@@ -533,7 +542,13 @@ export async function getNoticeGroups(organizeId: string): Promise<NoticeGroup[]
     organizeId,
   );
   // AppId/CreatorCode là cột tường minh ở NoticeGroups — giữ.
-  return stripPayload(data ?? [], ['AppId', 'CreatorCode']);
+  // dot-1375: DefaultContentData hiển thị nguyên chuỗi ("Dữ liệu mẫu") nên
+  // strip trong chuỗi JSON, giữ field; chuỗi không phải JSON (mẫu hiển thị)
+  // giữ nguyên văn — xem stripJsonString.
+  return stripPayload(data ?? [], ['AppId', 'CreatorCode']).map((g) => ({
+    ...g,
+    DefaultContentData: stripJsonString(g.DefaultContentData, ['AppId', 'CreatorCode']),
+  }));
 }
 
 // ---------------------------------------------------------------------------
@@ -607,7 +622,12 @@ export async function getSentNotices(
       organizeId,
       MRQC_APP_ID,
     );
-    return stripPayload(data ?? []).sort((a, b) => String(b.CreateTime ?? '').localeCompare(String(a.CreateTime ?? '')));
+    // dot-1375: strip trong chuỗi ContentData gốc (route da-gui parse bản đã
+    // strip này thành `parsed`; FE không dùng chuỗi gốc). Malformed → null,
+    // `parsed` ở route vốn đã null trong trường hợp đó.
+    return stripPayload(data ?? [])
+      .map((n) => ({ ...n, ContentData: stripJsonString(n.ContentData, [], 'null') }))
+      .sort((a, b) => String(b.CreateTime ?? '').localeCompare(String(a.CreateTime ?? '')));
   } catch (e) {
     if (e instanceof ApiError && e.code === 40004) return [];
     throw e;

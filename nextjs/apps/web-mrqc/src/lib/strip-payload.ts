@@ -23,6 +23,9 @@
  *   nằm trong denylist nên luôn được giữ (chính sách hiển thị riêng).
  * - Field credential/`__proto__` KHÔNG bao giờ được preserve, kể cả khi
  *   caller lỡ truyền vào `preserve`.
+ * - dot-1375: chuỗi JSON lồng (`ContentData`/`DefaultContentData`) được
+ *   strip ngay trong chuỗi qua `stripJsonString` — bản parsed đã strip
+ *   (dot-1361) không đủ vì chuỗi gốc vẫn trả browser.
  */
 
 /** Field kỹ thuật: strip mặc định, chỉ giữ khi caller preserve tường minh. */
@@ -94,4 +97,46 @@ export function stripPayload<T>(value: T, preserve: readonly string[] = []): T {
   };
 
   return walk(value) as T;
+}
+
+/**
+ * dot-1375 — strip field kỹ thuật/credential BÊN TRONG chuỗi JSON lồng
+ * (`ContentData` của MsgNoticeQueue, `DefaultContentData` của nhóm thông
+ * báo) trước khi trả browser, giữ nguyên field/shape chuỗi để consumer
+ * hiện tại không vỡ: FE chỉ dùng bản `parsed` của ContentData
+ * (TinNhanClient) hoặc không dùng chuỗi gốc (tin đã gửi/chưa đọc/chờ xử
+ * lý), còn DefaultContentData được hiển thị nguyên chuỗi ở NoticeGroups
+ * ("Dữ liệu mẫu") nên phải giữ field dạng chuỗi parse được.
+ *
+ * - JSON object/array hợp lệ → `JSON.stringify(stripPayload(parsed))`,
+ *   cùng `preserve` theo endpoint như tầng ngoài; credential/`__proto__`
+ *   vẫn strip tuyệt đối. Field nghiệp vụ (xm/jzh/fknr...) giữ nguyên.
+ * - JSON nguyên thủy (`123`, `"abc"`, `true`) không có field để lộ →
+ *   giữ nguyên văn, không reformat.
+ * - null/undefined/'' giữ nguyên.
+ * - Không phải JSON hợp lệ: theo `onInvalid`. Mặc định 'keep' giữ nguyên
+ *   văn — dành cho DefaultContentData, nơi chuỗi có thể là mẫu hiển thị
+ *   ngoài hợp đồng JSON và việc xóa sẽ làm trắng cột "Dữ liệu mẫu" của
+ *   dữ liệu hợp lệ (residual đã ghi nhận: chuỗi ngoài hợp đồng JSON
+ *   không strip theo field được). 'null' dành cho ContentData: hợp đồng
+ *   ghi là `JSON.stringify(sendvo)`, FE không dùng chuỗi gốc và bản
+ *   `parsed` vốn đã null khi parse lỗi, nên null hóa không đổi hành vi
+ *   hiển thị mà đóng luôn đường rò qua chuỗi malformed.
+ */
+export function stripJsonString(
+  value: string | null | undefined,
+  preserve: readonly string[] = [],
+  onInvalid: 'keep' | 'null' = 'keep',
+): string | null | undefined {
+  if (value === null || value === undefined || value.trim() === '') return value;
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(value);
+  } catch {
+    return onInvalid === 'null' ? null : value;
+  }
+  if (Array.isArray(parsed) || isPlainObject(parsed)) {
+    return JSON.stringify(stripPayload(parsed, preserve));
+  }
+  return value;
 }
