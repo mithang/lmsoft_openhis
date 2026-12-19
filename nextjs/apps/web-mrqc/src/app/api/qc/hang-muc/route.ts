@@ -35,18 +35,21 @@ export async function GET(req: NextRequest) {
   }
 }
 
+// dot-1646: POST trước đây nhận Score/Px âm, Id lẻ/âm và czlx=update
+// không Id gửi thẳng lên gốc (client đã chặn số âm, GET/DELETE cùng
+// route đã đòi Id integer > 0) — chặn 400 tại BFF, payload hợp lệ giữ nguyên.
 const ItemSchema = z.object({
-  Id: z.number().nullable().optional(),
+  Id: z.number().int().positive().nullable().optional(),
   BlmbId: z.string().optional(),
   Bllmbmc: z.string().optional(),
   zklx: z.string().optional(),
   Code: z.string().optional(),
   Name: z.string().optional(),
   Remark: z.string().optional(),
-  Score: z.number(),
-  Px: z.number().nullable().optional(),
+  Score: z.number().finite().min(0),
+  Px: z.number().finite().min(0).nullable().optional(),
   czlx: z.enum(['insert', 'update']),
-});
+}).refine((item) => item.czlx !== 'update' || (item.Id !== null && item.Id !== undefined));
 
 export async function POST(req: NextRequest) {
   const operator = getSession(req.cookies.get(SESSION_COOKIE)?.value);

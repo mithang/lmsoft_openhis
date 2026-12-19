@@ -58,7 +58,7 @@ describe('dot-1592 MRQC residual chắc chắn', () => {
     expect(users).toContain('data-testid="nguoi-dung-dept-error"');
     expect(users).toContain('không có nghĩa là tổ chức');
     expect(users).toContain('Danh sách khoa để lọc chỉ lấy từ 100 người dùng đầu tiên nên có thể còn thiếu khoa');
-    expect(users).toContain('setDeptTruncated(typeof body.total === \'number\' && body.total > body.data.length);');
+    expect(users).toContain('setDeptTruncated(typeof body.total === \'number\' && Number.isFinite(body.total) && body.total > body.data.length);');
     expect(users).toContain('const pageBeyondTotal = rows !== null && rows.length === 0 && total > 0;');
     expect(users).toContain("'Trang này không có người dùng nào'");
     expect(users).toContain('Không có người dùng nào khớp từ khóa và khoa đã tìm trong dữ liệu trả về.');

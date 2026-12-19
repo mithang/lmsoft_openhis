@@ -32,22 +32,26 @@ export async function GET(req: NextRequest) {
   }
 }
 
+// dot-1646: POST trước đây nhận entity=[] (báo lưu thành công giả),
+// qxs thiếu/âm/vượt 20 và bllx/zyh toàn khoảng trắng gửi lên gốc —
+// client đã chặn qxs 0..20 (dot-321) và ẩn nút Lưu khi bảng trống;
+// chặn 400 tại BFF, payload hợp lệ giữ nguyên.
 const BodySchema = z.object({
   entity: z.array(
     z.object({
-      Code: z.string().optional(),
+      Code: z.string().refine((v) => v.trim().length > 0),
       Name: z.string().optional(),
       Remark: z.string().optional(),
       Score: z.number().nullable().optional(),
-      qxs: z.number().nullable().optional(),
+      qxs: z.number().finite().min(0).max(20),
       ysc: z.number().nullable().optional(),
       BlmbId: z.string().optional(),
       Zyh: z.string().optional(),
     }),
-  ),
-  bllx: z.string().min(1),
+  ).min(1),
+  bllx: z.string().refine((v) => v.trim().length > 0),
   blmc: z.string().optional(),
-  zyh: z.string().min(1),
+  zyh: z.string().refine((v) => v.trim().length > 0),
 });
 
 export async function POST(req: NextRequest) {

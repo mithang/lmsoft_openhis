@@ -32,7 +32,10 @@ export async function GET(req: NextRequest) {
 
 const SubmitSchema = z.object({
   code: z.string().trim().min(1).max(200),
-  value: z.string().max(4000),
+  // dot-1646: client đòi Giá trị mới không trống (dot-321) nhưng BFF
+  // vẫn nhận ''/toàn khoảng trắng ghi xuống Sys_Config; chặn 400 tại
+  // BFF, giá trị hợp lệ giữ nguyên văn (không trim payload).
+  value: z.string().max(4000).refine((v) => v.trim().length > 0),
 });
 
 export async function POST(req: NextRequest) {

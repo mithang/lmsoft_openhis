@@ -11,7 +11,10 @@ import { createSession, sessionCookieHeader } from '@/lib/session';
  * BLOCKED ở Phase 0 — session BFF chỉ chứa danh tính đã verify từ CheckPwd
  * (Id/Account/TopOrganizeId), không bịa thêm vai trò/khoa. Xem baseapi.ts.
  */
-const BodySchema = z.object({ username: z.string().min(1), password: z.string().min(1) });
+// dot-1646: username toàn khoảng trắng chặn 400 trước CheckPwd (client
+// đã chặn nhưng BFF trực tiếp vẫn gửi lên gốc, tính là lần đăng nhập
+// sai); khoảng trắng quanh username cắt bỏ như ô nhập, password giữ nguyên.
+const BodySchema = z.object({ username: z.string().trim().min(1), password: z.string().min(1) });
 
 export async function POST(req: NextRequest) {
   const parsed = BodySchema.safeParse(await req.json().catch(() => null));

@@ -15,15 +15,17 @@ const BodySchema = z.object({
     jzh: z.string().default(''),
     ks: z.string().default(''),
     ch: z.string().default(''),
-    zyys: z.string().default(''),
+    // dot-1646: zyys/fknr client bắt buộc (dot-321) — BFF default ''
+    // trước đây vẫn gửi tin trống lên gốc; đòi không toàn khoảng trắng.
+    zyys: z.string().default('').refine((v) => v.trim().length > 0),
     zklx: z.string().default(''),
     hzwd: z.string().default(''),
-    fknr: z.string().default(''),
+    fknr: z.string().default('').refine((v) => v.trim().length > 0),
     wtdj: z.string().default(''),
     qxclsj: z.string().default(''),
     zkrq: z.string().default(''),
   }),
-  zyysgh: z.string().min(1),
+  zyysgh: z.string().refine((v) => v.trim().length > 0),
 });
 
 export async function POST(req: NextRequest) {

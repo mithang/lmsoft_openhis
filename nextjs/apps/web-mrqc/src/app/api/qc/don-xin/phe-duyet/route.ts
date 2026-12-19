@@ -13,7 +13,12 @@ import { resolveOperatorDepartmentCode } from '@/lib/baseapi';
  * trạng thái cục bộ Mr_Apply qua MRQC.API. Không transaction xuyên hệ
  * thống (giống gốc) — lỗi bước 2 được báo rõ kèm trạng thái bước 1.
  */
-const BodySchema = z.object({ shbhlist: z.string().min(1) });
+// dot-1646: shbhlist toàn khoảng trắng/dấu phẩy (vd ' ', ',,') trước
+// đây qua min(1) rồi mới tra khoa + ghi phê duyệt lên gốc; đòi ít
+// nhất một mã đơn không trống, chuỗi hợp lệ giữ nguyên văn.
+const BodySchema = z.object({
+  shbhlist: z.string().refine((v) => v.split(',').some((id) => id.trim().length > 0)),
+});
 
 export async function POST(req: NextRequest) {
   const operator = getSession(req.cookies.get(SESSION_COOKIE)?.value);
