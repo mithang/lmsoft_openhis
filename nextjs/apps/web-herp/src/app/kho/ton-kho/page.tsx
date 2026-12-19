@@ -1,6 +1,7 @@
 import { Shell } from '@/components/Shell';
 import { HerpGridView } from '@/components/HerpViews';
 import { requireOperator } from '@/lib/require-operator';
+import { WAREHOUSE_STORAGE_COLUMNS, WAREHOUSE_STORAGE_DETAIL_COLUMNS } from '@/lib/kho-grid';
 
 export const dynamic = 'force-dynamic';
 
@@ -11,7 +12,7 @@ export default async function Page() {
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <HerpGridView config={{
  title: 'Tồn kho', description: 'Tồn kho theo kho/lô/hạn dùng — đúng bản gốc.',
- action: 'WarehouseStorage',
+ action: 'WarehouseStorage', columns: WAREHOUSE_STORAGE_COLUMNS, detailColumns: WAREHOUSE_STORAGE_DETAIL_COLUMNS,
  searchFields: [{ name: 'keyWord', label: 'Từ khóa vật tư' }, { name: 'warehouseId', label: 'Mã kho' }, { name: 'ygq', label: 'Đã hết hạn', type: 'checkbox', defaultValue: '0' }, { name: 'mxyx', label: 'Chỉ tồn hiệu lực', type: 'checkbox', defaultValue: '1', uncheckedValue: '' }],
  detailAction: 'WarehouseStorageDetail', detailParam: 'proId',
 }} />

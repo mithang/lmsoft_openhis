@@ -1,6 +1,7 @@
 import { Shell } from '@/components/Shell';
 import { HerpGridView } from '@/components/HerpViews';
 import { requireOperator } from '@/lib/require-operator';
+import { CARRY_OVER_COLUMNS } from '@/lib/kho-grid';
 
 export const dynamic = 'force-dynamic';
 
@@ -11,7 +12,7 @@ export default async function Page() {
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <HerpGridView config={{
         title: 'Kết chuyển kho', description: 'Kết chuyển tồn kho kỳ — đúng bản gốc.',
-        action: 'CarryOverDetail',
+        action: 'CarryOverDetail', columns: CARRY_OVER_COLUMNS,
         searchFields: [{ name: 'jzsj', label: 'Thời điểm kết chuyển', placeholder: 'yyyy-MM-dd HH:mm:ss' }, { name: 'keyWork', label: 'Từ khóa' }],
         toolbarActions: [
           { label: 'Lần kết chuyển cuối', action: 'LastCarryTime' },

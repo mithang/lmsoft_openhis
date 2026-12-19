@@ -1,6 +1,7 @@
 import { Shell } from '@/components/Shell';
 import { HerpGridView } from '@/components/HerpViews';
 import { requireOperator } from '@/lib/require-operator';
+import { EXPIRED_STORAGE_COLUMNS } from '@/lib/kho-grid';
 
 export const dynamic = 'force-dynamic';
 
@@ -11,7 +12,7 @@ export default async function Page() {
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <HerpGridView config={{
  title: 'Vật tư hết hạn', description: 'Vật tư sắp/đã hết hạn theo lô — đúng bản gốc.',
- action: 'ExpiredStorage',
+ action: 'ExpiredStorage', columns: EXPIRED_STORAGE_COLUMNS,
  searchFields: [{ name: 'keyWord', label: 'Từ khóa vật tư' }, { name: 'warehouseId', label: 'Mã kho' }, { name: 'mxyx', label: 'Chỉ tồn hiệu lực', type: 'checkbox', defaultValue: '1', uncheckedValue: '' }],
  
 }} />

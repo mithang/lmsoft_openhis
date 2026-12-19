@@ -1,0 +1,167 @@
+import type { ChungTuColumn } from '@/lib/chung-tu';
+
+/**
+ * Cột tường minh nhóm kho còn lại (dot-1393) — thay cột tự suy
+ * Object.keys tối đa 8 qua LABELS/fieldLabel (fallback 'Trường dữ
+ * liệu', có thể lộ CreatorCode/zt/productId/pdmxId và cắt mất cột
+ * nghiệp vụ phía sau) bằng colModel gốc .NET, đối chiếu từng
+ * action Herp.API -> service/SQL -> VO:
+ * - cap-phat: ApplyBillQueryV2 -> SelectApplyBillInfo (V2) ->
+ *   VApplyBillInfoEntity; chi tiết ApplyBillDetailBySldh ->
+ *   SelectApplyBillDetail -> VApplyBillDetailEntity; gốc
+ *   BillManage/ApplyBill/Query.cshtml (2 lưới).
+ * - het-han: ExpiredStorage -> SelectStorageDetail(isExpired) ->
+ *   VProductStorageDetailEntity; gốc Storage/ExpiredStorageQuery.
+ * - ket-chuyen: CarryOverDetail -> SelectCarryOverDetail ->
+ *   VCarryOverDetailEntity; gốc StockCarryOver/Index.
+ * - kiem-ke: InventoryQueryList -> QueryInventoryInfoList ->
+ *   VInventoryInfoEntity; gốc StockInventory/InventoryQuery lưới
+ *   gridKCInfo (có ph/pc/yxq — lưới NoPc là action khác).
+ * - thong-ke: PsiStatistics -> GetPsiStatistics ->
+ *   VPsiStatisticsEntity; gốc PSIStatistics/Index.
+ * - ton-kho: WarehouseStorage -> GetProductStorage(paged) ->
+ *   VProductStorageEntity; chi tiết WarehouseStorageDetail ->
+ *   GetProductStorageDetail -> VProductStorageDetailEntity; gốc
+ *   Storage/WarehouseStorageQuery (2 lưới).
+ * Cột gốc hidden (productId, pdmxId, kcsl ket-chuyen, qclsze/qmlsze
+ * thong-ke, lsj/bmdwmc/lsze/yxqStr ton-kho chính) không hiển thị;
+ * CreatorCode/ckbmId/rkbmId (cap-phat) và zt (chi tiết ton-kho, gốc
+ * icon toggle) cũng không hiện. yxqStr không khai: SQL tồn kho phân
+ * trang không chọn cột này (chỉ có trong VO) nên khai sẽ là cột trống.
+ * Nhãn bmdwmc gốc thong-ke 'Giá đơn vị' / chi tiết ton-kho 'Đơn vị
+ * đơn giá' là dịch lệch của đơn vị định giá (field là tên đơn vị,
+ * không phải giá) nên dùng 'Đơn vị định giá' như dieu-chinh-gia
+ * dot-1381; ket-chuyen gốc 'Đơn vị' giữ nguyên.
+ * Chỉ hiển thị: row gốc không đổi nên action/filter/detailParam/
+ * idField/rowActions/payload giữ nguyên.
+ */
+
+/** EnumApplyProcess [Description] (EnumDB.cs), formatter ApplyBill/Query. */
+export const APPLY_PROCESS_LABELS: Record<string, string> = {
+  '1': 'Chờ xử lý',
+  '2': 'Đã duyệt',
+  '3': 'Không duyệt',
+  '4': 'Đang giao',
+  '5': 'Hoàn thành một phần',
+  '6': 'Hoàn thành tất cả',
+  '7': 'Từ chối nhận hàng',
+};
+
+/** EnumApplyType [Description] (EnumDB.cs), formatter ApplyBill/Query. */
+export const APPLY_TYPE_LABELS: Record<string, string> = {
+  '1': 'Khoa phòng lĩnh',
+  '2': 'Kho lĩnh',
+};
+
+/** cap-phat chính; CreatorCode/ckbmId/rkbmId trong row nhưng không hiện. */
+export const APPLY_BILL_COLUMNS: ChungTuColumn[] = [
+  { key: 'applyProcess', label: 'Trạng thái xử lý', format: APPLY_PROCESS_LABELS },
+  { key: 'applyType', label: 'Loại phiếu', format: APPLY_TYPE_LABELS },
+  { key: 'sldh', label: 'Số phiếu' },
+  { key: 'ckbmmc', label: 'Kho xuất' },
+  { key: 'rkbmmc', label: 'Kho nhập' },
+  { key: 'rkksmc', label: 'Khoa nhập' },
+  { key: 'CreateTime', label: 'Thời gian tạo' },
+  { key: 'CreatorName', label: 'Người tạo' },
+];
+
+/** cap-phat chi tiết (lưới 2 ApplyBill/Query); productId gốc không hiện. */
+export const APPLY_BILL_DETAIL_COLUMNS: ChungTuColumn[] = [
+  { key: 'lbmc', label: 'Loại' },
+  { key: 'wzmc', label: 'Tên' },
+  { key: 'slStr', label: 'Số lượng lĩnh' },
+  { key: 'yfslStr', label: 'Số lượng đã phát' },
+  { key: 'gg', label: 'Quy cách' },
+  { key: 'brand', label: 'Nhãn hiệu' },
+  { key: 'sccj', label: 'Nhà sản xuất' },
+];
+
+/** het-han; productId gốc hidden, zt trong row nhưng không hiện. */
+export const EXPIRED_STORAGE_COLUMNS: ChungTuColumn[] = [
+  { key: 'wzmc', label: 'Tên' },
+  { key: 'gg', label: 'Quy cách' },
+  { key: 'yxq', label: 'Hạn sử dụng' },
+  { key: 'ph', label: 'Số lô' },
+  { key: 'pc', label: 'Lô' },
+  { key: 'bmkcslStr', label: 'Số lượng' },
+  { key: 'bmjjdjdw', label: 'Đơn vị đơn giá' },
+  { key: 'jjze', label: 'Tổng giá nhập' },
+  { key: 'lb', label: 'Loại' },
+  { key: 'brand', label: 'Thương hiệu' },
+  { key: 'sccj', label: 'Nhà sản xuất' },
+];
+
+/** ket-chuyen; kcsl/productId gốc hidden. */
+export const CARRY_OVER_COLUMNS: ChungTuColumn[] = [
+  { key: 'wzmc', label: 'Tên vật tư' },
+  { key: 'gg', label: 'Quy cách' },
+  { key: 'jzsl', label: 'Kết chuyển số lượng' },
+  { key: 'pc', label: 'Lô' },
+  { key: 'ph', label: 'Số lô' },
+  { key: 'lsj', label: 'Đơn giá bán lẻ' },
+  { key: 'bmdwmc', label: 'Đơn vị' },
+  { key: 'lsze', label: 'Tổng bán lẻ' },
+  { key: 'supplierName', label: 'Nhà sản xuất' },
+  { key: 'CreateTime', label: 'Thời gian tạo' },
+];
+
+/** kiem-ke (gridKCInfo có lô); pdmxId/productId gốc hidden. */
+export const INVENTORY_COLUMNS: ChungTuColumn[] = [
+  { key: 'wzmc', label: 'Tên vật tư' },
+  { key: 'gg', label: 'Quy cách' },
+  { key: 'llsl', label: 'Số lượng lý thuyết' },
+  { key: 'deptSjsl', label: '(Thực tế) Số khoa phòng' },
+  { key: 'deptdw', label: 'Đơn vị' },
+  { key: 'minSjsl', label: '(Thực tế) Số nhỏ nhất' },
+  { key: 'zxdw', label: 'Đơn vị' },
+  { key: 'zhyz', label: 'Hệ số' },
+  { key: 'ph', label: 'Số lô' },
+  { key: 'pc', label: 'Lô' },
+  { key: 'yxq', label: 'Hạn sử dụng' },
+  { key: 'lsj', label: 'Giá bán lẻ' },
+  { key: 'lllsje', label: 'Thành tiền bán lẻ(Lý)' },
+  { key: 'sjlsje', label: 'Thành tiền bán lẻ(Thực)' },
+  { key: 'py', label: 'Phiên âm' },
+];
+
+/** thong-ke; qclsze/qmlsze/productId gốc hidden. */
+export const PSI_STATISTICS_COLUMNS: ChungTuColumn[] = [
+  { key: 'lbmc', label: 'Loại' },
+  { key: 'wzmc', label: 'Tên vật tư' },
+  { key: 'gg', label: 'Quy cách' },
+  { key: 'bmdwmc', label: 'Đơn vị định giá' },
+  { key: 'qcsl', label: 'Đầu kỳ số lượng' },
+  { key: 'rksl', label: 'Số lượng nhập kho' },
+  { key: 'rklsze', label: 'Tổng bán lẻ nhập kho' },
+  { key: 'cksl', label: 'Số lượng xuất kho' },
+  { key: 'cklsze', label: 'Tổng bán lẻ xuất kho' },
+  { key: 'sysl', label: 'Số lượng lãi lỗ' },
+  { key: 'sylsze', label: 'Tổng bán lẻ lãi lỗ' },
+  { key: 'qmsl', label: 'Cuối kỳ số lượng' },
+  { key: 'tjsyze', label: 'Điều chỉnh giá tổng lãi lỗ' },
+];
+
+/** ton-kho chính; lsj/bmdwmc/lsze/yxqStr/productId gốc hidden/không chọn. */
+export const WAREHOUSE_STORAGE_COLUMNS: ChungTuColumn[] = [
+  { key: 'wzmc', label: 'Tên' },
+  { key: 'py', label: 'Phiên âm' },
+  { key: 'lb', label: 'Loại' },
+  { key: 'gg', label: 'Quy cách' },
+  { key: 'slStr', label: 'Số lượng' },
+  { key: 'jjze', label: 'Tổng giá nhập' },
+  { key: 'brand', label: 'Thương hiệu' },
+  { key: 'sccj', label: 'Nhà sản xuất' },
+];
+
+/** ton-kho chi tiết theo lô; productId gốc hidden, zt icon gốc không hiện. */
+export const WAREHOUSE_STORAGE_DETAIL_COLUMNS: ChungTuColumn[] = [
+  { key: 'wzmc', label: 'Tên' },
+  { key: 'ph', label: 'Số lô' },
+  { key: 'pc', label: 'Lô' },
+  { key: 'bmkcslStr', label: 'Số lượng tồn kho' },
+  { key: 'bmdjslStr', label: 'Số lượng đóng băng' },
+  { key: 'jj', label: 'Đơn giá nhập' },
+  { key: 'bmdwmc', label: 'Đơn vị định giá' },
+  { key: 'jjze', label: 'Tổng giá nhập' },
+  { key: 'yxq', label: 'Hạn sử dụng' },
+];
