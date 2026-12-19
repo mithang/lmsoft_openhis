@@ -22,6 +22,11 @@ import { middleware } from '@/middleware';
  * middleware exempt exact-match '/api/health'. dot-1293: sửa typecheck
  * env (NODE_ENV readonly của Next types — TS2540/2704 khi gán/xoá trực
  * tiếp process.env) bằng vi.stubEnv/vi.unstubAllEnvs, giữ nguyên assert.
+ * dot-1297: sửa TS2345 signal ở reqWithSession — RequestInit của DOM có
+ * signal?: AbortSignal | null, còn RequestInit của Next (constructor
+ * NextRequest) ghi đè signal?: AbortSignal (không null), nên init lấy
+ * đúng kiểu constructor NextRequest thay vì RequestInit toàn cục; chỉ
+ * đổi kiểu, runtime/assert không đổi.
  * CHƯA CHẠY theo cổng tài nguyên đóng — queued verifier.
  */
 
@@ -54,7 +59,10 @@ const operator = {
   organizeId: 'org-sub',
 };
 
-function reqWithSession(path: string, init: RequestInit = {}): NextRequest {
+function reqWithSession(
+  path: string,
+  init: NonNullable<ConstructorParameters<typeof NextRequest>[1]> = {},
+): NextRequest {
   const { id } = createSession(operator);
   return new NextRequest(`http://127.0.0.1:3533${path}`, {
     ...init,
