@@ -5,7 +5,7 @@ import { YFBM_OPTIONS } from '@/lib/yfbm-options';
 
 export const dynamic = 'force-dynamic';
 
-/** /thuoc-qua-han — dot-150 parity DrugStockSearch.ExpiredDrugsQuery. dot-1641: select sel_gqrq gốc ExpiredDrugsView (0 Đã hết hạn mặc định/7 Hết hạn hôm nay/1-3 Hết hạn trong 1-3 tháng/4 Hết hạn sau 3 tháng/6 Hết hạn sau 6 tháng, gửi gpyf) trước đây bị hardcode listParams gpyf=0 nên chỉ xem được lô đã hết hạn — nay filter thật (API gpyf int, SQL switch gpyf theo DATEDIFF yxq; keyword LIKE ypCode/ypmc nên placeholder Mã/tên thuốc). Panel cảnh báo ở trang chủ giữ gpyf=0 cố định. dot-1711: header yxq 'Hạn sử dụng', kcslStr 'Số lượng tồn kho' đúng gốc ExpiredDrugsView (trước 'Hạn dùng'/'Tồn'). */
+/** /thuoc-qua-han — dot-150 parity DrugStockSearch.ExpiredDrugsQuery. dot-1641: select sel_gqrq gốc ExpiredDrugsView (0 Đã hết hạn mặc định/7 Hết hạn hôm nay/1-3 Hết hạn trong 1-3 tháng/4 Hết hạn sau 3 tháng/6 Hết hạn sau 6 tháng, gửi gpyf) trước đây bị hardcode listParams gpyf=0 nên chỉ xem được lô đã hết hạn — nay filter thật (API gpyf int, SQL switch gpyf theo DATEDIFF yxq; keyword LIKE ypCode/ypmc nên placeholder Mã/tên thuốc). Panel cảnh báo ở trang chủ giữ gpyf=0 cố định. dot-1711: header yxq 'Hạn sử dụng', kcslStr 'Số lượng tồn kho' đúng gốc ExpiredDrugsView (trước 'Hạn dùng'/'Tồn'). dot-1779: cột lưới đủ 15 cột đúng thứ tự/nhãn colModel ExpiredDrugsView (ypdm/ypmc/gg/py/sccj/gysmc/yxq/ph/pc/kcslStr/djslStr/jjdjdw/jjze/lsjdjdw/lsze), bổ sung py/gysmc/pc/djslStr/jjdjdw/jjze/lsjdjdw/lsze vốn thiếu và sccj về trước yxq như gốc (SQL SelectExpiredDrugs select đủ + DrugStockInfoVEntity có đủ field nên dữ liệu thật, không sửa backend; panel cảnh báo trang chủ giữ bộ cột tóm tắt). */
 export default async function Page() {
   const operator = await requireOperator();
   return (
@@ -16,9 +16,16 @@ export default async function Page() {
         listEndpoint: '/api/DrugStockSearch/ExpiredDrugsQuery', paged: true,
         columns: [
           { key: 'ypdm', header: 'Mã thuốc' }, { key: 'ypmc', header: 'Tên thuốc' },
-          { key: 'gg', header: 'Quy cách' }, { key: 'ph', header: 'Số lô' },
-          { key: 'yxq', header: 'Hạn sử dụng' }, { key: 'kcslStr', header: 'Số lượng tồn kho', align: 'right' },
-          { key: 'sccj', header: 'Nhà sản xuất' },
+          { key: 'gg', header: 'Quy cách' }, { key: 'py', header: 'Pinyin' },
+          { key: 'sccj', header: 'Nhà sản xuất' }, { key: 'gysmc', header: 'Tên nhà cung cấp' },
+          { key: 'yxq', header: 'Hạn sử dụng' }, { key: 'ph', header: 'Số lô' },
+          { key: 'pc', header: 'Lô' },
+          { key: 'kcslStr', header: 'Số lượng tồn kho', align: 'right' },
+          { key: 'djslStr', header: 'Số lượng đóng băng', align: 'right' },
+          { key: 'jjdjdw', header: 'Đơn vị giá nhập' },
+          { key: 'jjze', header: 'Tổng giá nhập', align: 'right' },
+          { key: 'lsjdjdw', header: 'Đơn giá lẻ' },
+          { key: 'lsze', header: 'Tổng giá lẻ', align: 'right' },
         ],
         rowKey: 'ypdm', filters: [
           { name: 'yfbmCode', label: 'Kho / nhà thuốc', ...YFBM_OPTIONS, defaultFirstOption: true },
