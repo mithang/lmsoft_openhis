@@ -304,7 +304,7 @@ export function UpcomingAppointments({ initialCode = '' }: { initialCode?: strin
                         </div>
                         <div className="flex min-w-0 flex-wrap gap-1">
                           <dt className="font-semibold text-slate-800">Số thứ tự:</dt>
-                          <dd className="min-w-0 break-words text-slate-600">{entry.queno ?? '—'}</dd>
+                          <dd className="min-w-0 break-words text-slate-600">{formatCountValue(entry.queno)}</dd>
                         </div>
                         <div className="flex min-w-0 flex-wrap gap-1">
                           <dt className="font-semibold text-slate-800">Trạng thái đăng ký:</dt>

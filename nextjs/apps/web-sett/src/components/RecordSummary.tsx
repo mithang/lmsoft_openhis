@@ -6,6 +6,7 @@ import { AppButton } from '@his-next/ui-web';
 import { BlockedPanel } from './BlockedPanel';
 import { PrintButton, PrintFooter, PrintHeader } from './PrintButton';
 import { hasPrintableData, printSectionClassName } from '@/lib/print';
+import { formatCountValue } from '@/lib/booking-esb';
 import { formatCountVi, formatDateTimeVi, formatVND } from '@/lib/money';
 import { dedupeRows, normalizeLookupCode, type Row } from '@/lib/patient-lookup';
 import { RecentLookups } from './RecentLookups';
@@ -337,7 +338,7 @@ export function RecordSummary() {
                               </div>
                               <div className="flex min-w-0 flex-wrap gap-1">
                                 <dt className="font-semibold text-slate-800">Số thứ tự:</dt>
-                                <dd className="min-w-0 break-words text-slate-600">{entry.queno ?? '—'}</dd>
+                                <dd className="min-w-0 break-words text-slate-600">{formatCountValue(entry.queno)}</dd>
                               </div>
                               <div className="flex min-w-0 flex-wrap gap-1">
                                 <dt className="font-semibold text-slate-800">Phí khám:</dt>

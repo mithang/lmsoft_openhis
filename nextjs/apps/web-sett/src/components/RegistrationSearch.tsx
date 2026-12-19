@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { AppButton, AppTable } from '@his-next/ui-web';
 import { BlockedPanel } from './BlockedPanel';
+import { formatCountValue } from '@/lib/booking-esb';
 import { formatDateTimeVi } from '@/lib/money';
 
 /**
@@ -100,7 +101,7 @@ export function RegistrationSearch() {
                 { key: 'ghsj', header: 'Giờ đăng ký', render: (r) => formatDateTimeVi(r.ghsj) },
                 { key: 'mjzbzValue', header: 'Loại khám', render: (r) => r.mjzbzValue ?? '—' },
                 { key: 'brxzmc', header: 'Đối tượng', render: (r) => r.brxzmc ?? '—' },
-                { key: 'queno', header: 'Số thứ tự', render: (r) => (r.queno ?? '—').toString() },
+                { key: 'queno', header: 'Số thứ tự', render: (r) => formatCountValue(r.queno) },
               ]}
               rows={rows}
               emptyTitle="Không có ca chờ khám khớp từ khóa"

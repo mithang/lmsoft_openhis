@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AppButton } from '@his-next/ui-web';
+import { formatCountValue } from '@/lib/booking-esb';
 import { formatCountVi, formatDateTimeVi, formatVND } from '@/lib/money';
 import type { InHosRow, OpdRow } from '@/lib/ops-dashboard';
 import {
@@ -379,7 +380,7 @@ export function AdminOpsDashboard() {
               <>
                 <p className="mt-1 min-w-0 break-words text-sm text-slate-700">
                   {longest.brxm ?? '—'} · Số khám bệnh {longest.mzh ?? '—'} · {longest.ksmc ?? 'Chưa phân khoa'} · Số
-                  thứ tự {longest.queno ?? '—'} · Đăng ký {formatDateTimeVi(longest.ghsj)}
+                  thứ tự {formatCountValue(longest.queno)} · Đăng ký {formatDateTimeVi(longest.ghsj)}
                 </p>
                 <p className="mt-1 text-sm text-slate-600">
                   Dữ liệu mẫu từ 2024 — ca này trên giấy tờ đã chờ{' '}

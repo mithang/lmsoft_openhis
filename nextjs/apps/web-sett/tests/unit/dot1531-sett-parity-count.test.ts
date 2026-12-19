@@ -82,7 +82,7 @@ describe('dot-1531 parity count sl/tongSl/refundNum + queno', () => {
     expect(formatStatementValue(NaN)).toBe('—');
     expect(formatStatementValue(0)).toBe('0');
     expect(formatStatementValue('abc')).toBe('abc');
-    expect(formatStatementValue('')).toBe('');
+    expect(formatStatementValue('')).toBe('—'); // dot-1545: rỗng -> —, không ô trống
     expect(formatStatementValue(true)).toBe('Có');
     expect(formatStatementValue(15000)).toBe('15.000');
   });

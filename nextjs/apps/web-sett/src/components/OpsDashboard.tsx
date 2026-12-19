@@ -11,6 +11,7 @@ import {
   opsDashboardToSections,
   paymentObjectGroupsToSection,
 } from '@/lib/csv-export';
+import { formatCountValue } from '@/lib/booking-esb';
 import { formatDateTimeVi, formatVND } from '@/lib/money';
 import {
   formatSnapshotTimeVi,
@@ -326,7 +327,7 @@ export function OpsDashboard() {
                     {opdRows.map((r) => (
                       <li key={r.mzh ?? `${r.brxm ?? ''}|${r.queno ?? ''}`} className="min-w-0 break-words">
                         {r.brxm ?? '—'} · Số khám bệnh {r.mzh ?? '—'} · {r.ksmc ?? 'Chưa phân khoa'}
-                        {r.ysxm ? ` · BS ${r.ysxm}` : ' · Chưa phân bác sĩ'} · Số thứ tự {r.queno ?? '—'} ·{' '}
+                        {r.ysxm ? ` · BS ${r.ysxm}` : ' · Chưa phân bác sĩ'} · Số thứ tự {formatCountValue(r.queno)} ·{' '}
                         {formatDateTimeVi(r.ghsj)}
                       </li>
                     ))}

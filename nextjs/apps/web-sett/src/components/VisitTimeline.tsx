@@ -11,6 +11,7 @@ import { buildCsvDocument, csvFileName, visitTimelineToSection } from '@/lib/csv
 import { PrintButton, PrintFooter, PrintHeader } from './PrintButton';
 import { printSectionClassName } from '@/lib/print';
 import { BLOCKED_INTEGRATIONS } from '@/lib/blocked';
+import { formatCountValue } from '@/lib/booking-esb';
 import { formatDateTimeVi, formatVND } from '@/lib/money';
 import { dedupeRows, normalizeLookupCode, type Row } from '@/lib/patient-lookup';
 import { RecentLookups } from './RecentLookups';
@@ -328,7 +329,7 @@ export function VisitTimeline() {
                         </div>
                         <div className="flex min-w-0 flex-wrap gap-1">
                           <dt className="font-semibold text-slate-800">Số thứ tự:</dt>
-                          <dd className="min-w-0 break-words text-slate-600">{entry.queno ?? '—'}</dd>
+                          <dd className="min-w-0 break-words text-slate-600">{formatCountValue(entry.queno)}</dd>
                         </div>
                         <div className="flex min-w-0 flex-wrap gap-1">
                           <dt className="font-semibold text-slate-800">Trạng thái đăng ký:</dt>
