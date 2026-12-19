@@ -55,8 +55,11 @@ describe('dot-1321 BaseHosp shape A', () => {
     const src = page('thanh-toan/quan-he-uy-quyen-thuoc');
     expect(fieldsOf(src)).toEqual(['Name', 'gh', 'DepartmentName', 'DepartmentCode', 'zt']);
     expect(src).not.toContain("{ name: 'qxCode'");
-    // Wiring gán quyền (form/submit/rowAction) là dot C — không đụng ở dot A.
-    expect(src).toContain('SysMedicineAuthorityRelation_UpdateAuthority');
+    // Wiring gán quyền: dot-1501 assignment cây checkbox gốc, không
+    // form/submit quan hệ trên dòng nhân viên, không prompt GUID raw.
+    expect(src).toContain('medicineAuthorityAssignment: true');
+    expect(src).not.toContain('SysMedicineAuthorityRelation_SubmitForm');
+    expect(src).not.toContain('promptField');
   });
 
   it('cach-dung-thuoc: catalog bỏ cột zt, quản trị SysMedicineUsage giữ zt', () => {

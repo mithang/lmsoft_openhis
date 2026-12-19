@@ -146,6 +146,77 @@ export function dutyListSubmitValue(loaded: boolean, selected: string[]): string
   return loaded ? selected.join(',') : undefined;
 }
 
+export interface AuthorityLeaf { id: string; text: string; value: string }
+export interface AuthorityGroup { id: string; text: string; leaves: AuthorityLeaf[] }
+
+/** dot-1501: rows SysMedicineAuthorityRelation_GetAuthorityList (Node
+ * backend/goc Form.cshtml treeview): nhom cha parentId null (id 1/2/3
+ * Thuoc dac biet/Nhom thu phi lon/Khang sinh), la parentId=rel_lxcode,
+ * id=qxId (GUID noi bo, khong hien), text=qxmc, value=qxCode,
+ * checkstate>0 = dang gan cho gh. La parentId khong khop nhom nao van
+ * hien duoi heading tong hop (id '' khong gui) thay vi bien mat am tham;
+ * bo row thieu id/text, trung id la lay ban dau. */
+export function authorityTreeFromRows(data: unknown): {
+  groups: AuthorityGroup[];
+  selected: string[];
+} {
+  const groups: AuthorityGroup[] = [];
+  const selected: string[] = [];
+  if (!Array.isArray(data)) return { groups, selected };
+  const leaves: { parentId: string; leaf: AuthorityLeaf; checked: boolean }[] = [];
+  const seenLeaf = new Set<string>();
+  for (const r of data) {
+    if (!r || typeof r !== 'object') continue;
+    const row = r as Row;
+    const id = row.id == null ? '' : String(row.id);
+    const text = row.text == null ? '' : String(row.text);
+    if (!id || !text) continue;
+    const parentId = row.parentId == null ? '' : String(row.parentId);
+    if (!parentId) {
+      if (!groups.some((g) => g.id === id)) groups.push({ id, text, leaves: [] });
+      continue;
+    }
+    if (seenLeaf.has(id)) continue;
+    seenLeaf.add(id);
+    leaves.push({
+      parentId,
+      leaf: { id, text, value: row.value == null ? '' : String(row.value) },
+      checked: Number(row.checkstate ?? 0) > 0,
+    });
+  }
+  for (const { parentId, leaf, checked } of leaves) {
+    let group = groups.find((g) => g.id === parentId);
+    if (!group) {
+      group = groups.find((g) => g.id === '');
+      if (!group) {
+        group = { id: '', text: 'Quyền khác', leaves: [] };
+        groups.push(group);
+      }
+    }
+    group.leaves.push(leaf);
+    if (checked) selected.push(leaf.id);
+  }
+  return { groups, selected };
+}
+
+/** dot-1501: AuthorityList csv nguyen payload goc
+ * String($("#AuthorityList").getCheckedNodes()): quet DOM theo thu tu
+ * cay (nhom roi la cua nhom), gom ca id nhom khi co it nhat mot la duoc
+ * chon (checkbox_1/2 cua wdtree) truoc cac la da chon cua nhom do.
+ * Chi gui id la ton tai trong cay da tai (khong GUID go tay/gia);
+ * rong = '' tuong minh (backend PListOrClear: xoa het uy quyen). */
+export function authorityListCsv(groups: AuthorityGroup[], selected: string[]): string {
+  const chosen = new Set(selected);
+  const out: string[] = [];
+  for (const g of groups) {
+    const picked = g.leaves.filter((l) => chosen.has(l.id)).map((l) => l.id);
+    if (!picked.length) continue;
+    if (g.id) out.push(g.id);
+    out.push(...picked);
+  }
+  return out.join(',');
+}
+
 export interface BaseRowAction {
   label: string;
   action: string;
@@ -232,6 +303,13 @@ export interface BaseCrudConfig {
   toolbarActions?: BaseRowAction[];
   /** Ủy quyền khoa dược cho thuốc (form gốc SysMedicine): checkbox yfbmCode. */
   pharmacyEmpowerment?: boolean;
+  /** dot-1501: gan quyen thuoc theo nhan vien (goc
+   * SysMedicineAuthorityRelation Index btn_edit -> Form treeview):
+   * nut dong "Gan quyen" tai SysMedicineAuthorityRelation_GetAuthorityList
+   * {gh} (checkstate>0 = dang gan), luu
+   * SysMedicineAuthorityRelation_UpdateAuthority {gh, AuthorityList csv}
+   * nguyen payload goc. Hien ten/ma quyen, khong prompt GUID raw. */
+  medicineAuthorityAssignment?: boolean;
   /** dot-1462: bước 2 form Staff gốc — checkbox vị trí (Duty_GetDutyList
    * {staffId}, checkstate>0 = đang gán), gửi dutyList csv cấp cao nhất
    * kèm Staff_SubmitForm. Chỉ gửi khi tải thành công: vắng mặt backend
@@ -361,6 +439,14 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
   // tải lại/tìm kiếm/chuyển trang xóa chọn như jqGrid reloadGrid gốc).
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const dutyReqRef = useRef(0);
+  // dot-1501: panel gan quyen thuoc (medicineAuthorityAssignment).
+  const [authRow, setAuthRow] = useState<Row | null>(null);
+  const [authGroups, setAuthGroups] = useState<AuthorityGroup[]>([]);
+  const [authSelected, setAuthSelected] = useState<string[]>([]);
+  const [authLoaded, setAuthLoaded] = useState(false);
+  const [authLoading, setAuthLoading] = useState(false);
+  const [authKeyword, setAuthKeyword] = useState('');
+  const authReqRef = useRef(0);
   const pageSize = 20;
   const idField = config.idField ?? 'Id';
 
@@ -715,7 +801,73 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
     }
   }
 
-  const hasRowButtons = Boolean((config.submitAction && !config.hideEdit) || config.deleteAction || config.rowActions?.length || config.pharmacyEmpowerment);
+  async function openAuthorityAssignment(row: Row) {
+    const gh = row.gh == null ? '' : String(row.gh).trim();
+    setNotice('');
+    if (!gh) {
+      // Goc btn_edit chan khi chua chon ban ghi; thieu gh thi khong goi
+      // GetAuthorityList (backend tra cay khong checkstate, luu se ghi sai).
+      setError('Vui lòng chọn nhân viên có mã nhân viên để gán quyền');
+      return;
+    }
+    setError('');
+    const req = ++authReqRef.current;
+    setAuthLoading(true);
+    setAuthLoaded(false);
+    setAuthKeyword('');
+    try {
+      const data = await bffGet('SysMedicineAuthorityRelation_GetAuthorityList', { gh });
+      if (authReqRef.current !== req) return;
+      const tree = authorityTreeFromRows(data);
+      setAuthGroups(tree.groups);
+      setAuthSelected(tree.selected);
+      setAuthRow(row);
+      setAuthLoaded(true);
+    } catch (e) {
+      if (authReqRef.current !== req) return;
+      setAuthRow(null);
+      setError(friendlyErrorMessage(e, 'Không tải được danh sách quyền ủy quyền'));
+    } finally {
+      if (authReqRef.current === req) setAuthLoading(false);
+    }
+  }
+
+  async function saveAuthorityAssignment() {
+    if (!authRow || !authLoaded) return;
+    const gh = authRow.gh == null ? '' : String(authRow.gh).trim();
+    if (!gh) {
+      setError('Vui lòng chọn nhân viên có mã nhân viên để gán quyền');
+      return;
+    }
+    if (
+      authSelected.length === 0 &&
+      !window.confirm('Chưa chọn quyền nào — lưu sẽ xóa hết ủy quyền thuốc của nhân viên này. Tiếp tục?')
+    ) {
+      return;
+    }
+    setNotice('');
+    setError('');
+    setAuthLoading(true);
+    try {
+      const data = await bffPost('SysMedicineAuthorityRelation_UpdateAuthority', {
+        gh,
+        AuthorityList: authorityListCsv(authGroups, authSelected),
+      });
+      setNotice(ackMessage(data));
+      // Tai lai cay de dau tich khop du lieu vua ghi (goc reloadGrid Qx).
+      const fresh = await bffGet('SysMedicineAuthorityRelation_GetAuthorityList', { gh });
+      const tree = authorityTreeFromRows(fresh);
+      setAuthGroups(tree.groups);
+      setAuthSelected(tree.selected);
+      setAuthLoaded(true);
+    } catch (e) {
+      setError(friendlyErrorMessage(e, 'Lưu gán quyền thất bại'));
+    } finally {
+      setAuthLoading(false);
+    }
+  }
+
+  const hasRowButtons = Boolean((config.submitAction && !config.hideEdit) || config.deleteAction || config.rowActions?.length || config.pharmacyEmpowerment || config.medicineAuthorityAssignment);
   const hasMultiSelect = Boolean((config.toolbarActions ?? []).some((a) => a.selectedIdsParam));
   const pageIds = rows
     .map((r) => (r[idField] == null ? '' : String(r[idField])))
@@ -864,6 +1016,11 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
                             Ủy quyền khoa dược
                           </button>
                         ) : null}
+                        {config.medicineAuthorityAssignment ? (
+                          <button type="button" className={btnGhostCls} disabled={authLoading} onClick={() => void openAuthorityAssignment(row)}>
+                            Gán quyền
+                          </button>
+                        ) : null}
                         {(config.rowActions ?? []).filter((a) => rowActionVisible(a, row)).map((a) => (
                           <button key={a.action + a.label} type="button" className={btnGhostCls} onClick={() => void runAction(a, row)}>
                             {a.label}
@@ -942,6 +1099,103 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
               Lưu ủy quyền
             </button>
             <button type="button" className={btnGhostCls} onClick={() => setEmpRow(null)}>
+              Đóng
+            </button>
+          </div>
+        </div>
+      ) : null}
+
+      {authRow && config.medicineAuthorityAssignment ? (
+        <div className="mt-4 rounded-md border border-slate-200 p-4">
+          <h3 className="text-base font-semibold text-slate-900">
+            Gán quyền — {fmt(authRow.Name ?? '')} ({fmt(authRow.gh ?? '')})
+          </h3>
+          <p className="mt-1 text-sm text-slate-600">
+            Tích quyền ủy quyền thuốc cho nhân viên, đúng cây quyền biểu mẫu gốc. Lưu sẽ thay tập quyền hiện tại bằng tập đã chọn; bỏ tích hết rồi lưu là xóa hết ủy quyền.
+          </p>
+          <label className="mt-3 block min-w-0 text-sm text-slate-700">
+            Tên quyền
+            <input
+              className={inputCls}
+              value={authKeyword}
+              onChange={(e) => setAuthKeyword(e.target.value)}
+              placeholder="Lọc theo tên / mã quyền"
+            />
+          </label>
+          {authGroups.map((g) => {
+            const kw = authKeyword.trim().toLowerCase();
+            const leaves = kw
+              ? g.leaves.filter((l) => l.text.toLowerCase().includes(kw) || l.value.toLowerCase().includes(kw))
+              : g.leaves;
+            if (kw && leaves.length === 0) return null;
+            const pickedCount = g.leaves.filter((l) => authSelected.includes(l.id)).length;
+            return (
+              <fieldset key={g.id || g.text} className="mt-3">
+                <legend className="text-sm font-medium text-slate-800">
+                  <label className="flex min-h-[40px] items-center gap-2">
+                    <input
+                      type="checkbox"
+                      className="h-5 w-5"
+                      aria-label={`Chọn tất cả quyền nhóm ${g.text}`}
+                      checked={g.leaves.length > 0 && pickedCount === g.leaves.length}
+                      ref={(el) => {
+                        if (el) el.indeterminate = pickedCount > 0 && pickedCount < g.leaves.length;
+                      }}
+                      disabled={g.leaves.length === 0}
+                      onChange={(e) => {
+                        const ids = g.leaves.map((l) => l.id);
+                        setAuthSelected(
+                          e.target.checked
+                            ? [...authSelected, ...ids.filter((id) => !authSelected.includes(id))]
+                            : authSelected.filter((id) => !ids.includes(id)),
+                        );
+                      }}
+                    />
+                    {g.text} ({pickedCount}/{g.leaves.length})
+                  </label>
+                </legend>
+                {leaves.length === 0 ? (
+                  <p className="mt-1 text-sm text-slate-600">Chưa có quyền hiệu lực trong nhóm này.</p>
+                ) : (
+                  <div className="mt-1 grid grid-cols-1 gap-2 sm:grid-cols-2">
+                    {leaves.map((l) => (
+                      <label key={l.id} className="flex min-h-[40px] items-center gap-2 text-sm text-slate-700">
+                        <input
+                          type="checkbox"
+                          className="h-5 w-5"
+                          checked={authSelected.includes(l.id)}
+                          onChange={(e) =>
+                            setAuthSelected(
+                              e.target.checked
+                                ? [...authSelected, l.id]
+                                : authSelected.filter((c) => c !== l.id),
+                            )
+                          }
+                        />
+                        {l.value ? `${l.text} (${l.value})` : l.text}
+                      </label>
+                    ))}
+                  </div>
+                )}
+              </fieldset>
+            );
+          })}
+          {authGroups.length === 0 ? (
+            <p className="mt-2 text-sm text-slate-600">Chưa có quyền ủy quyền hiệu lực.</p>
+          ) : null}
+          <div className="mt-3 flex flex-wrap gap-2">
+            <button type="button" className={btnCls} disabled={authLoading || !authLoaded} onClick={() => void saveAuthorityAssignment()}>
+              Lưu gán quyền
+            </button>
+            <button
+              type="button"
+              className={btnGhostCls}
+              onClick={() => {
+                authReqRef.current += 1;
+                setAuthRow(null);
+                setAuthLoaded(false);
+              }}
+            >
               Đóng
             </button>
           </div>

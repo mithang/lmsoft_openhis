@@ -62,12 +62,13 @@ describe('dot-1449 rowAction params dung ten backend', () => {
     expect(src).not.toContain("params: { keyValue: 'Id' }");
   });
 
-  it('quan-he-uy-quyen-thuoc: gh tu dong + prompt AuthorityList canh bao xoa het', () => {
+  it('quan-he-uy-quyen-thuoc: dot-1501 bo prompt, gan quyen cay checkbox gh/AuthorityList', () => {
     const src = page('thanh-toan/quan-he-uy-quyen-thuoc');
-    expect(src).toContain(
-      "action: 'SysMedicineAuthorityRelation_UpdateAuthority', params: { gh: 'gh' }, promptField: { name: 'AuthorityList'",
-    );
-    expect(src).toContain('để trống = xóa hết ủy quyền');
+    // dot-1501 thay prompt csv GUID raw bang assignment cay goc
+    // (GetAuthorityList {gh} -> UpdateAuthority {gh, AuthorityList csv}
+    // trong BaseCrudClient, khoa chi tiet o dot1501 test).
+    expect(src).toContain('medicineAuthorityAssignment: true');
+    expect(src).not.toContain('promptField');
     expect(src).not.toContain("params: { keyValue: 'Id' }");
   });
 
