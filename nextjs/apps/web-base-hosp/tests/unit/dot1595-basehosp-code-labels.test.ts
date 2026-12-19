@@ -158,7 +158,7 @@ describe('dot-1595 code labels cwdj/typelevel/CategoryCode/Ex1/Type BaseHosp', (
       "{ name: 'Type', label: 'Loại', type: 'select', required: true, dictCode: 'ChargeCateType' }",
     );
     expect(page('du-lieu-co-ban/loai-khang-sinh')).toContain(
-      "{ name: 'typelevel', label: 'Cấp phân loại', type: 'select', required: true, options: [{ value: '', label: '==Vui lòng chọn==' }, { value: '1', label: 'Phân loại cấp 1' }, { value: '2', label: 'Phân loại cấp 2' }] }",
+      "{ name: 'typelevel', label: 'Cấp phân loại', type: 'select', required: true, defaultValue: '1', options: [{ value: '', label: '==Vui lòng chọn==' }, { value: '1', label: 'Phân loại cấp 1' }, { value: '2', label: 'Phân loại cấp 2' }] }",
     );
     expect(page('to-chuc/du-an')).toContain(
       "{ name: 'Ex1', label: 'Loại nút', type: 'select', hideInForm: true, options: [{ value: 'p', label: 'Nút cha' }, { value: 'c', label: 'Nút con' }] }",

@@ -57,7 +57,7 @@ const EXPECTED = {
     listAction: 'CommonLibrary_GetGridJson',
     idField: 'ypId',
     fixedParams: { dlCode: '18' },
-    fields: ['ypmc', 'ypCode', 'py', 'ypgg', 'ycmc', 'sfdlMc', 'ypflMc', 'lsj', 'zt', 'dlCode', 'bzdw', 'jldw', 'jl', 'ybbz', 'zfxz', 'zycldw', 'mzcldw', 'jzlx', 'jybz', 'jx'], // dot-1601 +jzlx/jybz
+    fields: ['ypmc', 'ypCode', 'py', 'ypgg', 'ycmc', 'sfdlMc', 'ypflMc', 'lsj', 'zt', 'dlCode', 'bzdw', 'jldw', 'jl', 'ybbz', 'zfxz', 'zycldw', 'mzcldw', 'jzlx', 'jybz', 'jx', 'yptssx', 'tsypbz'], // dot-1601 +jzlx/jybz, dot-1627 dict (zbbz comment-out gốc)
   },
   sfxm: {
     listAction: 'SysChargeItem_GetGridJson',
@@ -66,7 +66,7 @@ const EXPECTED = {
     fields: [
       'sfxmmc', 'gg', 'sfxmCode', 'ybdm', 'gjybdm', 'gjybmc',
       'sccj', 'dj', 'sfdlmc', 'cxjje', 'zt', 'px',
-      'py', 'sfdlCode', 'dw', 'mzzybz', 'ybbz', 'ssdj', 'jjcl', 'ssbz', 'tsbz', 'sfbz', // dot-1601 +jjcl, dot-1610 +ssbz/tsbz/sfbz
+      'py', 'sfdlCode', 'badlCode', 'sqlx', 'dw', 'mzzybz', 'ybbz', 'ssdj', 'jjcl', 'ssbz', 'tsbz', 'sfbz', // dot-1601 +jjcl, dot-1610 +ssbz/tsbz/sfbz, dot-1627 +badlCode/sqlx
     ],
   },
   yzpc: {

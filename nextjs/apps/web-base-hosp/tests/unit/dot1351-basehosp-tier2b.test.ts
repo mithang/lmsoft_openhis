@@ -127,15 +127,15 @@ const TIER2B: Array<[string, Array<[string, string]>]> = [
   [
     'thanh-toan/giuong-benh',
     [
-      ['bqmc', 'Tên khu'],
-      ['bfNo', 'Số phòng'],
+      ['bqmc', 'Khu bệnh'], // dot-1627 nhãn grid gốc
+      ['bfNo', 'Phòng bệnh'],
     ],
   ],
   [
     'thanh-toan/phong-benh',
     [
-      ['bqmc', 'Tên khu'],
-      ['ksmc', 'Tên khoa'],
+      ['bqmc', 'Khu bệnh'],
+      ['ksmc', 'Khoa'],
     ],
   ],
   ['thanh-toan/quan-he-phan-loai-phi', [['dlmc', 'Tên phân loại']]],

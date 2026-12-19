@@ -87,7 +87,7 @@ const MEDICINE_TUPLES = [
   ['bzdw', 'Đơn vị đóng gói', false, false, true],
   ['lsj', 'Giá bán lẻ', false, false, true],
   ['px', 'Thứ tự', false, false, false],
-  ['dlCode', 'Nhóm lớn (mã)', false, false, true],
+  ['dlCode', 'Nhóm lớn', false, false, true], // dot-1627 FK select
   ['sfdlMc', 'Nhóm lớn', false, true, false], // dot-1351 tier-2b, nhãn gốc dot-1428
   ['ypflMc', 'Phân loại', false, true, false], // dot-1351 tier-2b
   ['ypgg', 'Quy cách thuốc', false, false, true],
@@ -99,6 +99,11 @@ const MEDICINE_TUPLES = [
   ['zycldw', 'Đơn vị nội trú', false, false, true],
   ['mzcldw', 'Đơn vị ngoại trú', false, false, true],
   ['isSynch', 'Trạng thái đồng bộ BHYT', false, true, false], // dot-1428 tier-2c
+  ['jzlx', 'Loại ghi sổ khu bệnh', true, false, true], // dot-1601
+  ['jybz', 'Cờ thuốc cơ bản', true, false, true], // dot-1601
+  ['zbbz', 'Hình thức đấu thầu', true, false, false], // dot-1627 dict
+  ['yptssx', 'Thuộc tính thuốc', true, false, false], // dot-1627 dict
+  ['tsypbz', 'Cờ thuốc đặc biệt', true, false, false], // dot-1627 dict
   ['zt', 'Trạng thái', false, false, false],
 ];
 
@@ -145,7 +150,8 @@ describe('dot-1340 tier-2 hideInForm BaseHosp', () => {
       expect(src).toContain('pharmacyEmpowerment: true');
       // Không hideInTable cho jx (cột mã trống là lỗi SQL backend, dot riêng):
       // bảng giữ cả jx + jxmc, form chỉ loại jxmc, jx vẫn nhập/gửi.
-      expect(src).not.toContain('hideInTable');
+      // (hideInTable của jzlx/jybz dot-1601 + dict dot-1627 là field khác.)
+      expect(src).toContain("{ name: 'jx', label: 'Mã dạng bào chế' }");
       const tableNames = tableFields(asBaseFields(rel)).map((f) => f.name);
       expect(tableNames).toContain('jx');
       expect(tableNames).toContain('jxmc');

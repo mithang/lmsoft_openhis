@@ -22,6 +22,22 @@ export interface BaseField {
    * (vd DoctorTitle/RehabTreatmentMethod của form Staff); cột bảng hiện
    * tên mục thay mã khi từ điển tải được, lỗi tải thì hiện mã gốc. */
   dictCode?: string;
+  /** dot-1627: select FK nạp live từ action catalog gốc (TreeSelect/
+   * ListSelect/BindSelect trả Node {id,text} hoặc entity rows qua
+   * optionsValueField/optionsLabelField, vd badlCode dlCode/dlmc).
+   * Cột bảng hiện text thay mã khi tải được, lỗi tải fallback mã gốc
+   * như dictCode; giá trị hiện tại ngoài danh sách vẫn hiện option mã
+   * gốc (dictSelectOptions) để preload không bị che. Trang thư viện
+   * chung (libraryScope) gửi kèm marker để BFF cấp orgScope="*" cho
+   * đúng action options allowlist (base-bff). */
+  optionsAction?: string;
+  optionsParams?: Record<string, string>;
+  optionsValueField?: string;
+  optionsLabelField?: string;
+  /** dot-1627: options phụ thuộc field khác trong form (bfCode theo
+   * bqCode như SysWardBed/Form gốc: đổi khu bệnh nạp lại phòng và
+   * xóa lựa chọn phòng cũ); param gửi backend trùng tên field cha. */
+  optionsDependsOn?: string;
   placeholder?: string;
   required?: boolean;
   /** Giá trị mặc định khi thêm mới (select gốc không có option rỗng, vd qxjb=0). */
@@ -61,14 +77,37 @@ export function pickFormSource(data: unknown): Row | null {
 /** dot-1383: chuẩn hóa rows ItemsData_GetSelectJson [{id,text}] -> options
  * (bỏ mục thiếu id/text, id ép chuỗi vì enum trả số). */
 export function dictOptionsFromRows(data: unknown): { value: string; label: string }[] {
-  if (!Array.isArray(data)) return [];
+  return liveOptionsFromRows(data);
+}
+
+/** dot-1627: chuẩn hóa rows options live -> options. Nhận mảng rows
+ * hoặc {rows:[...]} (action kind paged như AntibioticType_SelectGridList
+ * BFF transform mảng thành {rows,total}); value/label field mặc định
+ * id/text của Node tree/bind-select gốc, entity ListSelect khai
+ * dlCode/dlmc... Bỏ mục thiếu value/label, trùng value giữ mục đầu
+ * (tree gốc có thể trùng mã giữa các nhánh — select phẳng không phân
+ * biệt được, giữ một option cho mỗi mã gửi đi). */
+export function liveOptionsFromRows(
+  data: unknown,
+  valueField = 'id',
+  labelField = 'text',
+): { value: string; label: string }[] {
+  const rows = Array.isArray(data)
+    ? data
+    : data && typeof data === 'object' && Array.isArray((data as Row).rows)
+      ? ((data as Row).rows as unknown[])
+      : [];
   const out: { value: string; label: string }[] = [];
-  for (const r of data) {
+  const seen = new Set<string>();
+  for (const r of rows) {
     if (!r || typeof r !== 'object') continue;
-    const id = (r as Row).id;
-    const text = (r as Row).text;
+    const id = (r as Row)[valueField];
+    const text = (r as Row)[labelField];
     if (id == null || String(id) === '' || text == null || String(text) === '') continue;
-    out.push({ value: String(id), label: String(text) });
+    const value = String(id);
+    if (seen.has(value)) continue;
+    seen.add(value);
+    out.push({ value, label: String(text) });
   }
   return out;
 }
@@ -681,28 +720,110 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
     // Chỉ tải lần đầu theo listAction; tìm kiếm/phân trang gọi load trực tiếp.
   }, [config.listAction]);
 
-  const dictFieldsKey = config.fields
-    .filter((f) => f.dictCode)
-    .map((f) => `${f.name}:${f.dictCode}`)
-    .join(',');
+  // dot-1383 dictCode + dot-1627 optionsAction (không phụ thuộc field
+  // khác): nạp options live một lần theo khai báo field.
+  const liveFieldsKey = JSON.stringify(
+    config.fields
+      .filter((f) => (f.dictCode || f.optionsAction) && !f.optionsDependsOn)
+      .map((f) => [
+        f.name,
+        f.dictCode ?? '',
+        f.optionsAction ?? '',
+        f.optionsParams ?? {},
+        f.optionsValueField ?? '',
+        f.optionsLabelField ?? '',
+      ]),
+  );
+  const libraryScopeKey = config.libraryScope ? 'common' : '';
   useEffect(() => {
-    if (!dictFieldsKey) return;
+    const specs = JSON.parse(liveFieldsKey) as [
+      string,
+      string,
+      string,
+      Record<string, string>,
+      string,
+      string,
+    ][];
+    if (!specs.length) return;
     let cancelled = false;
-    for (const pair of dictFieldsKey.split(',')) {
-      const [name, code] = pair.split(':');
-      bffGet('ItemsData_GetSelectJson', { code })
+    for (const [name, code, action, params, valueField, labelField] of specs) {
+      const req = code
+        ? bffGet('ItemsData_GetSelectJson', { code })
+        : bffGet(action, {
+            ...params,
+            ...(libraryScopeKey ? { libraryScope: libraryScopeKey } : {}),
+          });
+      req
         .then((data) => {
-          if (!cancelled) setDictOptions((prev) => ({ ...prev, [name]: dictOptionsFromRows(data) }));
+          if (!cancelled)
+            setDictOptions((prev) => ({
+              ...prev,
+              [name]: liveOptionsFromRows(data, valueField || 'id', labelField || 'text'),
+            }));
         })
         .catch(() => {
-          // Từ điển lỗi: giữ options rỗng, select/cột hiện mã gốc (như grid
+          // Options lỗi: giữ options rỗng, select/cột hiện mã gốc (như grid
           // gốc khi top.clients.dataItems vắng), không chặn form/payload.
         });
     }
     return () => {
       cancelled = true;
     };
-  }, [dictFieldsKey]);
+  }, [liveFieldsKey, libraryScopeKey]);
+
+  // dot-1627: options phụ thuộc field cha trong form (bfCode theo
+  // bqCode): form đóng/cha rỗng -> xóa options con; cha đổi -> nạp lại
+  // đúng param gốc (bqCode) và cleanup hủy kết quả cũ về muộn.
+  const dependsFieldsKey = JSON.stringify(
+    config.fields
+      .filter((f) => f.optionsAction && f.optionsDependsOn)
+      .map((f) => [
+        f.name,
+        f.optionsAction ?? '',
+        f.optionsDependsOn ?? '',
+        form?.[f.optionsDependsOn ?? ''] ?? '',
+        f.optionsParams ?? {},
+        f.optionsValueField ?? '',
+        f.optionsLabelField ?? '',
+      ]),
+  );
+  useEffect(() => {
+    const specs = JSON.parse(dependsFieldsKey) as [
+      string,
+      string,
+      string,
+      string,
+      Record<string, string>,
+      string,
+      string,
+    ][];
+    if (!specs.length) return;
+    let cancelled = false;
+    for (const [name, action, dependsOn, parentValue, params, valueField, labelField] of specs) {
+      if (!parentValue) {
+        setDictOptions((prev) => (prev[name]?.length ? { ...prev, [name]: [] } : prev));
+        continue;
+      }
+      bffGet(action, {
+        ...params,
+        [dependsOn]: parentValue,
+        ...(libraryScopeKey ? { libraryScope: libraryScopeKey } : {}),
+      })
+        .then((data) => {
+          if (!cancelled)
+            setDictOptions((prev) => ({
+              ...prev,
+              [name]: liveOptionsFromRows(data, valueField || 'id', labelField || 'text'),
+            }));
+        })
+        .catch(() => {
+          if (!cancelled) setDictOptions((prev) => ({ ...prev, [name]: [] }));
+        });
+    }
+    return () => {
+      cancelled = true;
+    };
+  }, [dependsFieldsKey, libraryScopeKey]);
 
   const columns = useMemo(() => {
     if (config.fields.length)
@@ -710,6 +831,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
         key: f.name,
         label: f.label,
         dictCode: f.dictCode,
+        liveOptions: !!(f.dictCode || f.optionsAction),
         options: f.options,
       }));
     const keys: string[] = [];
@@ -722,6 +844,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
       key: k,
       label: fieldLabel(k),
       dictCode: undefined as string | undefined,
+      liveOptions: false,
       options: undefined as { value: string; label: string }[] | undefined,
     }));
   }, [rows, config.fields]);
@@ -1253,7 +1376,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
                             : formatCellValue(row[c.key], c.key)
                         : (knownSelectCellLabel(c.key, row[c.key], c.options) ??
                           knownFlagCellLabel(c.key, row[c.key], row) ??
-                          (c.dictCode
+                          (c.liveOptions
                             ? (dictOptions[c.key]?.find((o) => o.value === String(row[c.key] ?? ''))
                                 ?.label ?? formatCellValue(row[c.key], c.key))
                             : formatCellValue(row[c.key], c.key)))}
@@ -1595,9 +1718,18 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
                   <select
                     className={inputCls}
                     value={form[f.name] ?? (f.name === 'zt' ? '1' : '')}
-                    onChange={(e) => setForm({ ...form, [f.name]: e.target.value })}
+                    onChange={(e) => {
+                      // dot-1627: đổi field cha thì xóa lựa chọn field
+                      // con phụ thuộc (bfCode khi đổi bqCode) như gốc
+                      // bindSelect nạp lại danh sách phòng.
+                      const next = { ...form, [f.name]: e.target.value };
+                      for (const dep of config.fields) {
+                        if (dep.optionsDependsOn === f.name) next[dep.name] = '';
+                      }
+                      setForm(next);
+                    }}
                   >
-                    {(f.dictCode
+                    {(f.dictCode || f.optionsAction
                       ? dictSelectOptions(dictOptions[f.name], form[f.name] ?? '')
                       : (f.options ?? [
                           { value: '1', label: 'Đang dùng (1)' },

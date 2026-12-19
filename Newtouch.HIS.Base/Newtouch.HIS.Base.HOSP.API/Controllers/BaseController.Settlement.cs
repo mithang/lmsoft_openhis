@@ -533,7 +533,10 @@ namespace Newtouch.HIS.Base.HOSP.API.Controllers
         [HttpPost("SysMedicalRecordChargeCategory_GetListSelectJson")]
         public ContentResult SysMedicalRecordChargeCategory_GetListSelectJson([FromBody] BaseRequest req)
         {
-            return Run(req, r => Svc<ISysMedicalRecordChargeCategoryRepo>().GetValidList(Org(r)));
+            // dot-1627: gốc SysChargeItem/Form organizeId=session còn
+            // CommonLibrary/ChargeItemForm organizeId="*" — ScopeOrg
+            // giữ cả hai (orgScope="*" chỉ qua BFF marker thư viện).
+            return Run(req, r => Svc<ISysMedicalRecordChargeCategoryRepo>().GetValidList(ScopeOrg(r)));
         }
 
         [HttpPost("SysMedicalRecordChargeCategory_GetGridJson")]

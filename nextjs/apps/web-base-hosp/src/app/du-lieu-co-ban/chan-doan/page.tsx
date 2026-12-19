@@ -39,7 +39,7 @@ export default async function ChanDoanPage() {
       <div className="mt-4">
         <DiagnoseLookup />
       </div>
-      <BaseCrudClient config={{ title: "Quản trị chẩn đoán", description: "Đọc/ghi thật qua API gốc, đúng thao tác của hệ thống Base gốc. Phần đọc phía trên giữ nguyên.", listAction: 'SysDiagnosis_GetGridJson', idField: 'zdId', fields: [{ name: 'zdCode', label: 'Mã chẩn đoán' , required: true}, { name: 'zdmc', label: 'Tên chẩn đoán' , required: true}, { name: 'icd10', label: 'ICD-10' }, { name: 'py', label: 'Mã vần' , required: true}, { name: 'wb', label: 'Mã ngũ bút' }, { name: 'px', label: 'Thứ tự', type: 'number', step: '1' }, { name: 'mxb', label: 'Bệnh mạn tính', type: 'checkbox', defaultValue: '1', hideInTable: true }, { name: 'zt', label: 'Trạng thái' }], formAction: 'SysDiagnosis_GetFormJson', submitAction: 'SysDiagnosis_SubmitForm' }} />
+      <BaseCrudClient config={{ title: "Quản trị chẩn đoán", description: "Đọc/ghi thật qua API gốc, đúng thao tác của hệ thống Base gốc. Phần đọc phía trên giữ nguyên.", listAction: 'SysDiagnosis_GetGridJson', idField: 'zdId', fields: [{ name: 'zdCode', label: 'Mã chẩn đoán' , required: true}, { name: 'zdmc', label: 'Tên chẩn đoán' , required: true}, { name: 'icd10', label: 'ICD-10' }, { name: 'zdlx', label: 'Loại chẩn đoán', type: 'select', dictCode: 'DiagnosisType' }, { name: 'py', label: 'Mã vần' , required: true}, { name: 'wb', label: 'Mã ngũ bút' }, { name: 'px', label: 'Thứ tự', type: 'number', step: '1' }, { name: 'mxb', label: 'Bệnh mạn tính', type: 'checkbox', defaultValue: '1', hideInTable: true }, { name: 'zt', label: 'Trạng thái' }], formAction: 'SysDiagnosis_GetFormJson', submitAction: 'SysDiagnosis_SubmitForm' }} />
     </Shell>
   );
 }

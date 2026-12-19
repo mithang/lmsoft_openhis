@@ -24,8 +24,9 @@ describe('dot-1321 BaseHosp shape A', () => {
   it('thu-vien-chung: cột SysMedicineVO, bỏ Name/Code (dot-1480 thêm field form hideInTable + formAction gốc)', () => {
     const src = page('he-thong/thu-vien-chung');
     expect(fieldsOf(src)).toEqual([
-      'ypmc', 'ypCode', 'py', 'ypgg', 'ycmc', 'sfdlMc', 'ypflMc', 'lsj', 'zt',
-      'dlCode', 'bzdw', 'jldw', 'jl', 'ybbz', 'zfxz', 'zycldw', 'mzcldw', 'jx',
+      'ypmc', 'ypCode', 'py', 'ypgg', 'ycmc', 'sfdlMc', 'ypflMc', 'lsj',
+      'jzlx', 'jybz', 'zt', 'dlCode', 'bzdw', 'jldw', 'jl', 'ybbz', 'zfxz',
+      'zycldw', 'mzcldw', 'jx', 'zbbz', 'yptssx', 'tsypbz', // dot-1601 jzlx/jybz, dot-1627 dict
     ]);
     expect(src).toContain("idField: 'ypId'");
     // dot-1480: preload sửa đúng gốc SysCommonMedicineAdd

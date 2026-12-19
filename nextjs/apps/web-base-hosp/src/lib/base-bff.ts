@@ -63,6 +63,17 @@ export const COMMON_LIBRARY_FORM_ACTIONS = new Set([
   'SysMedicalOrderFrequency_SubmitForm',
 ]);
 
+/** dot-1627: options FK của form thư viện chung gốc nạp organizeId="*"
+ * (ChargeItemForm sfdlCode/badlCode, SysCommonMedicineAdd dlCode,
+ * SysCommonChargeCategoryForm ParentId): marker libraryScope='common'
+ * cấp orgScope="*" cho đúng 2 action options này (backend ScopeOrg);
+ * trang thường không marker vẫn đọc tổ chức session. Chỉ mở quyền
+ * ĐỌC catalog "*" như grid/form, không đổi đích ghi/Sync. */
+export const COMMON_LIBRARY_OPTIONS_ACTIONS = new Set([
+  'ChargeCategory_GetTreeSelectJson',
+  'SysMedicalRecordChargeCategory_GetListSelectJson',
+]);
+
 export function withBaseOrgScope(
   action: string,
   payload: Record<string, unknown>,
@@ -71,7 +82,9 @@ export function withBaseOrgScope(
   if (action === 'CommonLibrary_GetGridJson') return { ...rest, orgScope: '*' };
   if (
     libraryScope === 'common' &&
-    (COMMON_LIBRARY_GRID_ACTIONS.has(action) || COMMON_LIBRARY_FORM_ACTIONS.has(action))
+    (COMMON_LIBRARY_GRID_ACTIONS.has(action) ||
+      COMMON_LIBRARY_FORM_ACTIONS.has(action) ||
+      COMMON_LIBRARY_OPTIONS_ACTIONS.has(action))
   ) {
     return { ...rest, orgScope: '*' };
   }
