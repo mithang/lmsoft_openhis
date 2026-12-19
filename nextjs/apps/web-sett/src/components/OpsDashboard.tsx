@@ -101,6 +101,11 @@ export function OpsDashboard() {
   const load = useCallback(async () => {
     const seq = ++seqRef.current;
     setLoading(true);
+    // dot-1675 (verify dot-1664 CONDITIONAL): load cũ đang pha phí mà
+    // load mới nhất lỗi pha 1/mất mạng thì finally bản cũ bị seq guard,
+    // feeLoading kẹt true tới chu kỳ thành công kế tiếp. Reset ngay đầu
+    // load mới nhất (pha phí của nó tự bật lại) + outer finally bên dưới.
+    setFeeLoading(false);
     setOpdError(null);
     setInHosError(null);
     setFeeError(null);
@@ -195,7 +200,10 @@ export function OpsDashboard() {
         setFeeError('Không kết nối được máy chủ, vui lòng thử lại');
       }
     } finally {
-      if (seq === seqRef.current) setLoading(false);
+      if (seq === seqRef.current) {
+        setLoading(false);
+        setFeeLoading(false); // dot-1675: load mới nhất lỗi pha 1/catch không kẹt spinner phí
+      }
     }
   }, [restoreSnapshot]);
 

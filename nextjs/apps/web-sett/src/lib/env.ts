@@ -8,12 +8,28 @@ function requiredEnv(name: string, hint: string): string {
   if (!v) throw new Error(`Thiếu cấu hình ${name} (vd ${hint})`);
   return v;
 }
+// dot-1675: URL env toàn "/" bị strip thành '' (fetch tương đối hỏng khó
+// hiểu, optional không về fallback), "http://"/không scheme/thiếu host
+// cũng vậy. Chỉ URL parse được + scheme http/https/redis(s) + có host
+// mới thật; giá trị thật (kèm path/credentials) giữ nguyên từng ký tự.
+function validServiceUrl(v: string): string | null {
+  const stripped = v.replace(/\/+$/, '');
+  try {
+    const u = new URL(stripped);
+    if (!['http:', 'https:', 'redis:', 'rediss:'].includes(u.protocol) || !u.hostname) return null;
+    return stripped;
+  } catch {
+    return null;
+  }
+}
 function requiredUrl(name: string, hint: string): string {
-  return requiredEnv(name, hint).replace(/\/+$/, '');
+  const v = validServiceUrl(requiredEnv(name, hint));
+  if (!v) throw new Error(`Thiếu cấu hình ${name} (vd ${hint})`);
+  return v;
 }
 function optionalUrl(name: string, fallback: string): string {
   const v = process.env[name]?.trim();
-  return (v || fallback).replace(/\/+$/, '');
+  return (v && validServiceUrl(v)) || fallback;
 }
 export function baseApiUrl(): string {
   return requiredUrl('BASE_API_URL', 'http://127.0.0.1:7001');

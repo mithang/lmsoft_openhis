@@ -98,6 +98,33 @@ export function hasNonexistentIsoDate(value: string): boolean {
   return d > days;
 }
 
+/** dot-1675: giờ 24:00 JS lăn sang 00:00 hôm sau (.NET DateTime không
+ * bao giờ phát 24:00), ngày yyyy/MM/dd không tồn tại lăn tháng như ISO,
+ * và dd/MM/yyyy bị JS parse kiểu Mỹ MM/dd (12/10 -> 10/12) — cả ba đều
+ * thành ngày/giờ thật khác. Nhận diện để caller giữ thô/null fail-closed;
+ * hasNonexistentIsoDate giữ nguyên ngữ nghĩa ISO (test dot-1664). */
+export function hasRollingSettDateTime(value: string): boolean {
+  if (typeof value !== 'string') return false;
+  const s = value.trim();
+  const slashYmd = s.match(/^(\d{4})\/(\d{2})\/(\d{2})(?=$|[T ])/);
+  if (slashYmd && hasNonexistentIsoDate(`${slashYmd[1]}-${slashYmd[2]}-${slashYmd[3]}`)) return true;
+  if (/^\d{2}\/\d{2}\/\d{4}(?=$|[T ])/.test(s)) return true;
+  const time = s.match(/^\d{4}[-/]\d{2}[-/]\d{2}[T ](\d{2}):\d{2}/);
+  return time !== null && Number(time[1]) > 23;
+}
+
+/** dot-1675: tham số trang/số đếm query chỉ nguyên thập phân thuần —
+ * Number() nhận "0x10"->16/"1e2"->100 thành trang giả (cùng lớp hex/
+ * exponent tiền dot-1664); nguyên thật (kể cả 0/âm/007) giữ để caller
+ * tự clamp/throw như cũ, chuỗi khổng lồ quá safe-integer về fallback. */
+export function intParamOf(raw: string | null | undefined, fallback: number): number {
+  if (typeof raw !== 'string') return fallback;
+  const s = raw.trim();
+  if (!/^-?\d+$/.test(s)) return fallback;
+  const n = Number(s);
+  return Number.isSafeInteger(n) ? n : fallback;
+}
+
 /**
  * Parse ngày/giờ Sett.API thành ms epoch dùng chung (naive = +07:00 như
  * formatDateTimeVi); ngày không tồn tại/không parse được -> null, không
@@ -107,7 +134,7 @@ export function hasNonexistentIsoDate(value: string): boolean {
 export function parseSettDateTimeMs(value: string | null | undefined): number | null {
   if (typeof value !== 'string' || value.trim() === '') return null;
   const s = value.trim();
-  if (hasNonexistentIsoDate(s)) return null;
+  if (hasNonexistentIsoDate(s) || hasRollingSettDateTime(s)) return null; // dot-1675: 24:00/slash không lăn ngày
   let d: Date;
   if (/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}(:\d{2})?$/.test(s)) {
     d = new Date(`${s.replace(' ', 'T')}+07:00`);
@@ -146,7 +173,7 @@ export function formatDateTimeVi(value: string | null | undefined): string {
   const s = value.trim();
   // dot-1664: ngày không tồn tại giữ thô như chuỗi không parse được,
   // không hiện ngày lăn tháng giả.
-  if (hasNonexistentIsoDate(s)) return s;
+  if (hasNonexistentIsoDate(s) || hasRollingSettDateTime(s)) return s; // dot-1675
   let d: Date;
   if (/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}(:\d{2})?$/.test(s)) {
     d = new Date(`${s.replace(' ', 'T')}+07:00`);

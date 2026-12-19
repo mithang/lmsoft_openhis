@@ -1,7 +1,7 @@
 'use client';
 
 import { bffErrorText, bffNoteText, bffObject, bffObjectRows } from '@/lib/bff-envelope';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { fieldLabel } from '@his-next/i18n';
 import { AppButton, AppTable } from '@his-next/ui-web';
 import { BlockedPanel } from './BlockedPanel';
@@ -79,6 +79,7 @@ export function PatientLookup({ initialCode = '' }: { initialCode?: string }) {
   const [lisYwlxBySqdh, setLisYwlxBySqdh] = useState<Record<string, '1' | '2'>>({});
   /** Lịch sử tra cứu gần đây (#27): lưu cục bộ, nạp sau mount (tránh SSR). */
   const [recent, setRecent] = useState<RecentLookup[]>([]);
+  const seqRef = useRef(0); // dot-1675: bấm recent/chi tiết chồng tra cứu, kết quả BN cũ chậm không ghi đè BN mới
   useEffect(() => {
     setRecent(loadRecentLookups());
   }, []);
@@ -100,7 +101,9 @@ export function PatientLookup({ initialCode = '' }: { initialCode?: string }) {
 
   /** Chạy tra cứu mới cho 1 mã (dùng chung cho submit form + chọn từ lịch sử gần đây). */
   async function runLookup(c: string) {
+    const seq = ++seqRef.current;
     setLoading(true);
+    setDetailLoading(false);
     setError(null);
     setSections(null);
     setSearchedCode(null);
@@ -128,6 +131,7 @@ export function PatientLookup({ initialCode = '' }: { initialCode?: string }) {
           }
         }),
       );
+      if (seq !== seqRef.current) return;
       const merged: Sections = {};
       for (const s of SECTION_ORDER) {
         const parts = results.filter((r) => r.section === s);
@@ -162,9 +166,10 @@ export function PatientLookup({ initialCode = '' }: { initialCode?: string }) {
         );
       }
     } catch {
+      if (seq !== seqRef.current) return;
       setError('Không kết nối được máy chủ, vui lòng thử lại');
     } finally {
-      setLoading(false);
+      if (seq === seqRef.current) setLoading(false);
     }
   }
 
@@ -192,38 +197,44 @@ export function PatientLookup({ initialCode = '' }: { initialCode?: string }) {
   }
 
   async function fetchOrderDetail(orderNo: string) {
+    const seq = ++seqRef.current;
     setDetailLoading(true);
     setOrderDetailError(null);
     setOrderDetail(null);
     try {
       const json = await fetchJson(`/api/sett/order-detail?${new URLSearchParams({ orderNo }).toString()}`);
+      if (seq !== seqRef.current) return;
       if (!json?.ok || !Array.isArray(json.data)) {
         setOrderDetailError(bffErrorText(json?.error, 'Không tải được chi tiết đơn hàng'));
         return;
       }
       setOrderDetail({ orderNo, rows: bffObjectRows<Row>(json.data), note: bffNoteText(json?.note) });
     } catch {
+      if (seq !== seqRef.current) return;
       setOrderDetailError('Không kết nối được máy chủ, vui lòng thử lại');
     } finally {
-      setDetailLoading(false);
+      if (seq === seqRef.current) setDetailLoading(false);
     }
   }
 
   async function fetchLisDetail(sqdh: string, ywlx: '1' | '2') {
+    const seq = ++seqRef.current;
     setDetailLoading(true);
     setLisDetailError(null);
     setLisDetail(null);
     try {
       const json = await fetchJson(`/api/sett/lis-report-detail?${new URLSearchParams({ sqdh, ywlx }).toString()}`);
+      if (seq !== seqRef.current) return;
       if (!json?.ok || !Array.isArray(json.data)) {
         setLisDetailError(bffErrorText(json?.error, 'Không tải được chi tiết báo cáo'));
         return;
       }
       setLisDetail({ sqdh, rows: bffObjectRows<Row>(json.data), note: bffNoteText(json?.note) });
     } catch {
+      if (seq !== seqRef.current) return;
       setLisDetailError('Không kết nối được máy chủ, vui lòng thử lại');
     } finally {
-      setDetailLoading(false);
+      if (seq === seqRef.current) setDetailLoading(false);
     }
   }
 

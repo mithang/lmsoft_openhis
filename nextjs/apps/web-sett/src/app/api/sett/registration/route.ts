@@ -2,6 +2,7 @@ import { friendlyErrorMessage } from '@his-next/i18n';
 import { NextRequest, NextResponse } from 'next/server';
 import { getSession, SESSION_COOKIE } from '@/lib/session';
 import { SettApiError } from '@/lib/settapi';
+import { intParamOf } from '@/lib/money';
 
 /**
  * GET /api/sett/registration?q=&page=&rows= — danh sách đăng ký chờ khám THẬT
@@ -20,8 +21,8 @@ export async function GET(req: NextRequest) {
   const q = (sp.get('q') ?? '').trim();
   // dot-1633: page=1e999 -> Infinity gửi pagination.page=null xuống gốc
   // (JSON.stringify), page/rows lẻ gửi số lẻ — chỉ nguyên >=1 mới thật.
-  const rawPage = Number(sp.get('page') ?? '1');
-  const rawRows = Number(sp.get('rows') ?? '10');
+  const rawPage = intParamOf(sp.get('page'), 1); // dot-1675: hex/exponent về mặc định
+  const rawRows = intParamOf(sp.get('rows'), 10);
   const page = Number.isInteger(rawPage) && rawPage >= 1 ? rawPage : 1;
   const rows = Number.isInteger(rawRows) && rawRows >= 1 ? Math.min(50, rawRows) : 10;
   try {

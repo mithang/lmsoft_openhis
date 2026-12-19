@@ -1,9 +1,10 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { formatCellValue, friendlyErrorMessage } from '@his-next/i18n';
 import { settCatalogColumns, type SettCatalogKind } from '@/lib/sett-catalog-columns';
 import { formatCountValue } from '@/lib/booking-esb';
+import { decimalValueOf, hasNonexistentIsoDate } from '@/lib/money';
 import { bffCount, bffErrorText, bffKeyText, bffMsgText, bffNoteText, bffObject, bffObjectRows } from '@/lib/bff-envelope';
 import {
   filterCommercialInsurance,
@@ -159,8 +160,10 @@ function SelectorBlock({
   const [picked, setPicked] = useState<{ value: string; label: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const seqRef = useRef(0); // dot-1675: Enter trong ô keyword bỏ qua nút disabled, tra cũ chậm ghi đè tra mới -> chọn nhầm patId/bxCode
 
   async function onSearch() {
+    const seq = ++seqRef.current;
     const kw = keyword.trim();
     if (selector.requireKeyword && kw === '') {
       setError('Vui lòng nhập từ khóa tra cứu');
@@ -177,12 +180,14 @@ function SelectorBlock({
       if (selector.clientFilter === 'commercialInsurance') {
         found = filterCommercialInsurance(found, kw);
       }
+      if (seq !== seqRef.current) return;
       setRows(found);
     } catch (e) {
+      if (seq !== seqRef.current) return;
       setError(friendlyErrorMessage(e, 'Lỗi không xác định'));
       setRows(null);
     } finally {
-      setLoading(false);
+      if (seq === seqRef.current) setLoading(false);
     }
   }
 
@@ -348,12 +353,28 @@ function Section({ section }: { section: ParitySection }) {
     }
     // dot-289: số âm/không hữu hạn chặn bằng thông báo tiếng Việt (form noValidate,
     // không để validation gốc trình duyệt hiện thông báo theo locale).
-    const badNum = (section.fields ?? []).find(
-      (f) => f.type === 'number' && (values[f.name] ?? '').trim() !== '' &&
-        (!Number.isFinite(Number(values[f.name])) || Number(values[f.name]) < 0),
-    );
+    // dot-1675: Number() nhận "1e3" (gõ được trong input number) /"0x10"
+    // thành 1000/16 rồi gửi chuỗi thô xuống ghi tiền/BHYT (zfje/price/
+    // zcs) — chỉ thập phân thuần qua decimalValueOf như tiền API
+    // dot-1664; giá trị thật (.5/5./+3/0) giữ nguyên payload.
+    const badNum = (section.fields ?? []).find((f) => {
+      if (f.type !== 'number' || (values[f.name] ?? '').trim() === '') return false;
+      const n = decimalValueOf(values[f.name]);
+      return n === null || n < 0;
+    });
     if (badNum) {
       setError(`Trường ${badNum.label} phải là số không âm`);
+      return;
+    }
+    // dot-1675: ngày không tồn tại (defaultValue hỏng 31/02) gửi xuống
+    // ghi BHYT/báo cáo thành ngày lăn tháng phía gốc — chặn như dot-1664.
+    const badDate = (section.fields ?? []).find(
+      (f) => f.type === 'date' && (values[f.name] ?? '').trim() !== '' &&
+        (!/^\d{4}-\d{2}-\d{2}$/.test((values[f.name] ?? '').trim()) ||
+          hasNonexistentIsoDate((values[f.name] ?? '').trim())),
+    );
+    if (badDate) {
+      setError(`Trường ${badDate.label} phải là ngày hợp lệ`);
       return;
     }
     if (section.confirm && !window.confirm(section.confirm)) return;

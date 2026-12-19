@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getSession, SESSION_COOKIE } from '@/lib/session';
 import { resolveTopOrganizeId } from '@/lib/catalog';
 import { SettApiError, isSettNotFound, getBookRecord } from '@/lib/settapi';
+import { hasNonexistentIsoDate } from '@/lib/money';
 
 /**
  * GET /api/sett/book-record?kh=&ksrq=&jsrq=&ks=&ysgh=&yyzt=&bookId= — bản
@@ -20,6 +21,14 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ ok: false, error: 'Phiên đăng nhập không hợp lệ' }, { status: 401 });
   }
   const sp = req.nextUrl.searchParams;
+  // dot-1675: ksrq/jsrq không tồn tại không gửi xuống gốc lăn tháng.
+  const badDate = ['ksrq', 'jsrq'].find((k) => {
+    const v = (sp.get(k) ?? '').trim();
+    return v !== '' && (!/^\d{4}-\d{2}-\d{2}$/.test(v) || hasNonexistentIsoDate(v));
+  });
+  if (badDate) {
+    return NextResponse.json({ ok: false, error: 'Ngày lọc phải là ngày hợp lệ (yyyy-MM-dd)' }, { status: 400 });
+  }
   try {
     const data = await getBookRecord(resolveTopOrganizeId(operator), {
       kh: (sp.get('kh') ?? '').trim() || undefined,

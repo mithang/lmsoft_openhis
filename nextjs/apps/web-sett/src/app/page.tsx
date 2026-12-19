@@ -8,7 +8,7 @@ import { requireOperator } from '@/lib/require-operator';
 import { SettParityPanel } from '@/components/SettParityPanel';
 import { Shell } from '@/components/Shell';
 import { formatCellValue } from '@his-next/i18n';
-import { formatTextValue } from '@/lib/money';
+import { formatTextValue, intParamOf } from '@/lib/money';
 import { bffCount } from '@/lib/bff-envelope';
 import { friendlyErrorMessage } from '@his-next/i18n';
 
@@ -44,7 +44,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
   // trang anh em, (sp.q).trim crash; page=1e999 -> Infinity làm slice/
   // formatNumber hỏng. Fail-closed về mặc định, q/page/yplx thật giữ.
   const q = typeof sp.q === 'string' ? sp.q.trim() : '';
-  const rawPage = typeof sp.page === 'string' ? Number(sp.page) : NaN;
+  const rawPage = typeof sp.page === 'string' ? intParamOf(sp.page, NaN) : NaN; // dot-1675: ?page=0x10 không thành trang 16
   const page = Number.isFinite(rawPage) && rawPage >= 1 ? Math.trunc(rawPage) : 1;
   const rowsPerPage = 10;
   const yplx = sp.yplx === '1' || sp.yplx === '2' ? Number(sp.yplx) : undefined;

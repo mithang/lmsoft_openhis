@@ -28,7 +28,7 @@ import { formatDischargeDate, type DischargeEntry } from './discharge-list';
 import { formatDateVi, outDateOf, type BookingRow } from './booking-esb';
 import { fieldLabel, formatCellValue } from '@his-next/i18n';
 import { dynamicColumnKeys } from './dynamic-columns';
-import { hasNonexistentIsoDate } from './money';
+import { hasNonexistentIsoDate, hasRollingSettDateTime } from './money';
 
 /** Tra cứu ô theo tên cột, không phân biệt hoa/thường — như các component Sett.API. */
 function validRows<T>(rows: T[]): T[] {
@@ -419,7 +419,7 @@ export function genericRowsToSection(title: string, rows: Record<string, unknown
       keys.map((k) => {
         const v = r[k];
         // dot-1664: ngày không tồn tại giữ thô, không qua formatCellValue lăn tháng.
-        if (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}([T ]\d{2}:\d{2})?/.test(v) && !hasNonexistentIsoDate(v)) return formatCellValue(v, k);
+        if (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}([T ]\d{2}:\d{2})?/.test(v) && !hasNonexistentIsoDate(v) && !hasRollingSettDateTime(v)) return formatCellValue(v, k); // dot-1675: 24:00 không qua formatCellValue lăn ngày
         return text(v as string | number | null | undefined);
       }),
     ),

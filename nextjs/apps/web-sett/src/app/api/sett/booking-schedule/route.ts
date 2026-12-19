@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getSession, SESSION_COOKIE } from '@/lib/session';
 import { resolveTopOrganizeId } from '@/lib/catalog';
 import { SettApiError, isSettNotFound, getBookingSchedule } from '@/lib/settapi';
+import { hasNonexistentIsoDate, intParamOf } from '@/lib/money';
 
 /**
  * GET /api/sett/booking-schedule?ksrq=&jsrq=&ks=&ysgh=&page=&rows= — lịch
@@ -19,8 +20,17 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ ok: false, error: 'Phiên đăng nhập không hợp lệ' }, { status: 401 });
   }
   const sp = req.nextUrl.searchParams;
-  const page = Number(sp.get('page') ?? '1');
-  const rows = Number(sp.get('rows') ?? '20');
+  const page = intParamOf(sp.get('page'), 1); // dot-1675: hex/exponent không thành trang giả
+  const rows = intParamOf(sp.get('rows'), 20);
+  // dot-1675: ksrq/jsrq 31/02 gửi xuống gốc lăn tháng thành khoảng lọc
+  // khác — 400 rõ như ywlx lis-report, ngày thật giữ nguyên.
+  const badDate = ['ksrq', 'jsrq'].find((k) => {
+    const v = (sp.get(k) ?? '').trim();
+    return v !== '' && (!/^\d{4}-\d{2}-\d{2}$/.test(v) || hasNonexistentIsoDate(v));
+  });
+  if (badDate) {
+    return NextResponse.json({ ok: false, error: 'Ngày lọc phải là ngày hợp lệ (yyyy-MM-dd)' }, { status: 400 });
+  }
   try {
     const { rows: data, pagination } = await getBookingSchedule(resolveTopOrganizeId(operator), {
       fromDate: (sp.get('ksrq') ?? '').trim() || undefined,

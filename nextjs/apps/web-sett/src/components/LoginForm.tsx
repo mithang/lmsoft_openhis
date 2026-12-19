@@ -10,7 +10,16 @@ import { resolveSafeNextPath } from '@/lib/safe-next';
 
 // dot-1664: env trắng/khoảng trắng quanh/dấu / cuối làm link SSO hỏng
 // ("   /Login/Index", "//Login/Index"); trắng = mặc định như env server.
-const SSO_URL = (process.env.NEXT_PUBLIC_SSO_URL?.trim() || 'http://127.0.0.1:5208').replace(/\/+$/, '');
+// dot-1675: env toàn "/" strip thành '' -> link tương đối /Login/Index
+// sai origin; scheme lạ/thiếu host cũng về mặc định, URL thật giữ nguyên.
+const SSO_URL = (() => {
+  const v = (process.env.NEXT_PUBLIC_SSO_URL?.trim() || '').replace(/\/+$/, '');
+  try {
+    const u = new URL(v);
+    if ((u.protocol === 'http:' || u.protocol === 'https:') && u.hostname) return v;
+  } catch { /* về mặc định */ }
+  return 'http://127.0.0.1:5208';
+})();
 
 export function LoginForm() {
   const router = useRouter();

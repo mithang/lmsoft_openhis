@@ -1,4 +1,4 @@
-import { hasNonexistentIsoDate } from './money';
+import { hasNonexistentIsoDate, hasRollingSettDateTime } from './money';
 
 /**
  * Lịch sử tra cứu gần đây — tính năng #27, Sett dot-20 (nghiên cứu đợt 4,
@@ -77,7 +77,7 @@ export function isRecentLookup(v: unknown): v is RecentLookup {
     v.code.trim().length > 0 &&
     (v.name === null || (typeof v.name === 'string' && v.name.trim().length > 0)) &&
     typeof v.at === 'string' &&
-    !hasNonexistentIsoDate(v.at.trim()) && // dot-1664: giờ tra cứu 31/02 không lăn tháng
+    !hasNonexistentIsoDate(v.at.trim()) && !hasRollingSettDateTime(v.at.trim()) && // dot-1664/1675
     Number.isFinite(Date.parse(v.at.trim())) &&
     fieldOk &&
     ywlxOk
@@ -127,7 +127,7 @@ export function addRecentLookup(list: RecentLookup[], entry: RecentLookup): Rece
   // lại (lịch sử biến mất im lặng). Fail-closed giữ danh sách cũ.
   if (!isRecord(entry) || typeof entry.code !== 'string') return safeList;
   const code = entry.code.trim();
-  if (!code || typeof entry.at !== 'string' || hasNonexistentIsoDate(entry.at.trim()) || !Number.isFinite(Date.parse(entry.at.trim()))) return safeList;
+  if (!code || typeof entry.at !== 'string' || hasNonexistentIsoDate(entry.at.trim()) || hasRollingSettDateTime(entry.at.trim()) || !Number.isFinite(Date.parse(entry.at.trim()))) return safeList;
   const name = typeof entry.name === 'string' && entry.name.trim() !== '' ? entry.name.trim() : null;
   const clean: RecentLookup = { code, name, at: entry.at.trim() };
   if (entry.field === 'mzh' || entry.field === 'kh' || entry.field === 'zyh') clean.field = entry.field;

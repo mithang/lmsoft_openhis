@@ -2,7 +2,7 @@
 
 import { bffErrorText, bffNoteText, bffObjectRows } from '@/lib/bff-envelope';
 import Link from 'next/link';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppTable } from '@his-next/ui-web';
 import { BlockedPanel } from './BlockedPanel';
 import { BLOCKED_INTEGRATIONS } from '@/lib/blocked';
@@ -73,7 +73,9 @@ export function ShiftHandoverBoard() {
   const [inHosLoading, setInHosLoading] = useState(true);
   const [lastRefresh, setLastRefresh] = useState<Date | null>(null);
 
+  const seqRef = useRef(0); // dot-1675: Làm mới chồng load 2 pha, bản cũ không ghi đè
   const load = useCallback(async () => {
+    const seq = ++seqRef.current;
     setScheduleLoading(true);
     setInHosLoading(true);
     setScheduleError(null);
@@ -81,6 +83,7 @@ export function ShiftHandoverBoard() {
     try {
       const res = await fetch(`/api/sett/booking-schedule?ksrq=${today}&jsrq=${today}`);
       const json = (await res.json().catch(() => null)) as { ok: boolean; data?: BookingRow[]; note?: string; error?: string };
+      if (seq !== seqRef.current) return;
       if (!json?.ok || !Array.isArray(json.data)) {
         setScheduleError(bffErrorText(json?.error, 'Không tải được lịch trực hôm nay.'));
         setScheduleRows(null);
@@ -89,14 +92,17 @@ export function ShiftHandoverBoard() {
         setScheduleNote(bffNoteText(json?.note));
       }
     } catch {
+      if (seq !== seqRef.current) return;
       setScheduleError('Không kết nối được máy chủ, vui lòng thử lại.');
       setScheduleRows(null);
     } finally {
-      setScheduleLoading(false);
+      if (seq === seqRef.current) setScheduleLoading(false);
     }
+    if (seq !== seqRef.current) return;
     try {
       const res = await fetch('/api/sett/in-hos-patients');
       const json = (await res.json().catch(() => null)) as { ok: boolean; data?: Row[]; error?: string };
+      if (seq !== seqRef.current) return;
       if (!json?.ok || !Array.isArray(json.data)) {
         setInHosError(bffErrorText(json?.error, 'Không tải được danh sách nội trú.'));
         setInHos(null);
@@ -107,12 +113,15 @@ export function ShiftHandoverBoard() {
         setDischarged(part.discharged);
       }
     } catch {
+      if (seq !== seqRef.current) return;
       setInHosError('Không kết nối được máy chủ, vui lòng thử lại.');
       setInHos(null);
       setDischarged(null);
     } finally {
-      setInHosLoading(false);
-      setLastRefresh(new Date());
+      if (seq === seqRef.current) {
+        setInHosLoading(false);
+        setLastRefresh(new Date());
+      }
     }
   }, [today]);
 

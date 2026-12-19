@@ -13,7 +13,7 @@
  * Dùng StorageLike (mẫu recent-lookups.ts) để test được trong môi trường node.
  */
 
-import { hasNonexistentIsoDate } from './money';
+import { hasNonexistentIsoDate, hasRollingSettDateTime } from './money';
 import type { StorageLike } from './recent-lookups';
 import type { QueueRow } from './queue-board';
 import type { InHosRow, OpdRow } from './ops-dashboard';
@@ -165,7 +165,7 @@ export function loadOfflineSnapshot<T>(
     const { savedAt, data } = parsed;
     if (
       typeof savedAt !== 'string' ||
-      hasNonexistentIsoDate(savedAt) || // dot-1664: savedAt 31/02 lăn tháng thành giờ snapshot giả
+      hasNonexistentIsoDate(savedAt) || hasRollingSettDateTime(savedAt) || // dot-1664/1675: 31/02 + 24:00 lăn thành giờ snapshot giả
       Number.isNaN(Date.parse(savedAt)) ||
       !validate(data)
     ) {
@@ -184,7 +184,7 @@ export function loadOfflineSnapshot<T>(
  */
 export function formatSnapshotTimeVi(iso: string | null | undefined): string {
   if (typeof iso !== 'string' || iso.trim() === '') return '—';
-  if (hasNonexistentIsoDate(iso.trim())) return iso.trim(); // dot-1664
+  if (hasNonexistentIsoDate(iso.trim()) || hasRollingSettDateTime(iso.trim())) return iso.trim(); // dot-1664/1675
   const d = new Date(iso.trim());
   if (Number.isNaN(d.getTime())) return iso.trim();
   const time = new Intl.DateTimeFormat('vi-VN', {

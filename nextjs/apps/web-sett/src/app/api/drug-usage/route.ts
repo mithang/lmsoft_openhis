@@ -2,6 +2,7 @@ import { friendlyErrorMessage } from '@his-next/i18n';
 import { NextRequest, NextResponse } from 'next/server';
 import { getMediUsageList } from '@/lib/baseapi';
 import { getSession, SESSION_COOKIE } from '@/lib/session';
+import { intParamOf } from '@/lib/money';
 import { filterDrugUsage, paginate } from '@/lib/drug-usage-dict';
 import type { YplxFilter } from '@/lib/drug-usage-dict';
 
@@ -19,8 +20,8 @@ export async function GET(req: NextRequest) {
   }
   const sp = req.nextUrl.searchParams;
   const q = (sp.get('q') ?? '').trim().toLowerCase();
-  const page = Math.max(1, Number(sp.get('page') ?? '1') || 1);
-  const rows = Math.min(50, Math.max(1, Number(sp.get('rows') ?? '10') || 10));
+  const page = Math.max(1, intParamOf(sp.get('page'), 1) || 1); // dot-1675: page=0x10/1e2 không thành trang giả
+  const rows = Math.min(50, Math.max(1, intParamOf(sp.get('rows'), 10) || 10));
   const rawYplx = sp.get('yplx') ?? '';
   const yplx: YplxFilter = rawYplx === '1' || rawYplx === '2' ? rawYplx : '';
   try {
