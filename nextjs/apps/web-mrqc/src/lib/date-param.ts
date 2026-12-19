@@ -31,3 +31,14 @@ export function isRealDateParam(v: string): boolean {
 export const bodyDateParam = z.string().refine(isRealDateParam);
 
 export const queryDateParam = bodyDateParam.optional();
+
+/**
+ * dot-1676: khoảng ngày hiệu lực (sau toDateTime/mặc định từng route,
+ * dạng cố định 'yyyy-MM-dd HH:mm:ss' nên so sánh chuỗi = so sánh thời
+ * gian) mà Từ ngày > Đến ngày trước đây đi thẳng lên gốc trả rỗng khó
+ * hiểu như không có dữ liệu; client ô type=date không chặn chéo.
+ * Nay các route ksrq/jsrq chặn 400, khoảng hợp lệ giữ nguyên.
+ */
+export function isInvertedDateRange(ksrq: string, jsrq: string): boolean {
+  return ksrq > jsrq;
+}

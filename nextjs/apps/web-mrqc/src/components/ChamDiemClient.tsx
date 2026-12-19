@@ -79,6 +79,15 @@ export function ChamDiemClient({ initialZyh }: { initialZyh?: string }) {
 
   async function load(target?: { bllx: string; zyh: string }) {
     const requested = target ?? { bllx, zyh };
+    // dot-1676: chưa chọn loại mẫu (mặc định '')/xóa trống số nhập
+    // viện mà Tải thì trước đây bảng rỗng giả + loadedFor rỗng; chặn
+    // tại client kèm hướng dẫn, BFF GET cũng chặn 400.
+    if (!requested.bllx.trim() || !requested.zyh.trim()) {
+      setLoadError('Vui lòng chọn loại mẫu bệnh án và nhập số nhập viện trước khi tải bảng chấm điểm');
+      setLoadedFor(null);
+      setRows([]);
+      return;
+    }
     const seq = ++seqRef.current;
     setLoading(true);
     setLoadError(null);

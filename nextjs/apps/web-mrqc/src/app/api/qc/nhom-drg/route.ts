@@ -31,8 +31,16 @@ export async function GET(req: NextRequest) {
   const organizeId = operator.topOrganizeId ?? DEMO_ORGANIZE_ID;
   const sp = req.nextUrl.searchParams;
 
+  // dot-1676: batch chỉ '1' hoặc vắng (như tyzkxm dot-1668); giá trị
+  // lạ ('0'/'2'/''/'abc') trước đây lặng lẽ rơi về nhóm đơn, batch=1
+  // kèm zyh thì zyh bị bỏ qua im lặng. Client chỉ gửi một trong hai.
+  const batch = sp.get('batch');
+  if ((batch !== null && batch !== '1') || (batch === '1' && sp.get('zyh') !== null)) {
+    return NextResponse.json({ ok: false, error: 'Tham số truy vấn không hợp lệ' }, { status: 400 });
+  }
+
   try {
-    if (sp.get('batch') === '1') {
+    if (batch === '1') {
       const real = await buildDrgRecord('01000', organizeId);
       const results = await groupByMedRecordList([real, VENDOR_EXAMPLE_RECORD], organizeId);
       return NextResponse.json({

@@ -24,11 +24,24 @@ export async function GET(req: NextRequest) {
   if (tyzkxm !== null && tyzkxm !== '1') {
     return NextResponse.json({ ok: false, error: 'Tham số truy vấn không hợp lệ' }, { status: 400 });
   }
+  // dot-1676: bllx vắng/rỗng (cả hai nhánh) và zyh vắng/rỗng (bảng
+  // chấm) trước đây gửi mã trống lên gốc trả bảng rỗng như loại mẫu
+  // chưa có hạng mục — client mặc định chưa chọn loại mẫu vẫn bấm
+  // Tải được, loadedFor rỗng rồi Lưu mới 400 (POST cùng route đã đòi
+  // bllx/zyh không trống từ dot-1646). Nay 400 ngay tại GET.
+  const bllx = sp.get('bllx') ?? '';
+  const zyh = sp.get('zyh') ?? '';
+  if (!bllx.trim() || (tyzkxm !== '1' && !zyh.trim())) {
+    return NextResponse.json(
+      { ok: false, error: 'Thiếu mã loại mẫu bệnh án hoặc số nhập viện' },
+      { status: 400 },
+    );
+  }
   try {
     const data =
       tyzkxm === '1'
-        ? await getTyzkxm(sp.get('bllx') ?? '', sp.get('keyword') ?? '', organizeId)
-        : await getScoreData(sp.get('bllx') ?? '', sp.get('zyh') ?? '', organizeId);
+        ? await getTyzkxm(bllx, sp.get('keyword') ?? '', organizeId)
+        : await getScoreData(bllx, zyh, organizeId);
     return NextResponse.json({ ok: true, data, count: data.length });
   } catch (e) {
     return NextResponse.json(

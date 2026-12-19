@@ -2,7 +2,7 @@ import { friendlyErrorMessage } from '@his-next/i18n';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { getSession, SESSION_COOKIE } from '@/lib/session';
-import { queryDateParam } from '@/lib/date-param';
+import { isInvertedDateRange, queryDateParam } from '@/lib/date-param';
 import { DEMO_ORGANIZE_ID, getCenterPatients } from '@/lib/manage-api';
 
 /**
@@ -46,12 +46,19 @@ export async function GET(req: NextRequest) {
   if (!parsed.success) {
     return NextResponse.json({ ok: false, error: 'Tham số truy vấn không hợp lệ' }, { status: 400 });
   }
+  const ksrq = toDateTime(parsed.data.ksrq, false) ?? '2024-10-01 00:00:00';
+  const jsrq = toDateTime(parsed.data.jsrq, true) ?? '2024-12-31 23:59:59';
+  // dot-1676: khoảng hiệu lực ngược (kể cả một đầu vắng rơi mặc định)
+  // trước đây lên gốc trả rỗng như không có bệnh nhân; nay 400.
+  if (isInvertedDateRange(ksrq, jsrq)) {
+    return NextResponse.json({ ok: false, error: 'Từ ngày phải trước hoặc bằng Đến ngày' }, { status: 400 });
+  }
   try {
     const data = await getCenterPatients(
       {
         brbz: parsed.data.brbz ?? '1',
-        ksrq: toDateTime(parsed.data.ksrq, false) ?? '2024-10-01 00:00:00',
-        jsrq: toDateTime(parsed.data.jsrq, true) ?? '2024-12-31 23:59:59',
+        ksrq,
+        jsrq,
         srz: parsed.data.srz ?? '',
       },
       operator.topOrganizeId ?? DEMO_ORGANIZE_ID,

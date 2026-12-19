@@ -2,7 +2,8 @@ import { friendlyErrorMessage } from '@his-next/i18n';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { getSession, SESSION_COOKIE } from '@/lib/session';
-import { queryDateParam } from '@/lib/date-param';
+import { isInvertedDateRange, queryDateParam } from '@/lib/date-param';
+import { decimalIntParam } from '@/lib/int-param';
 import { DEMO_ORGANIZE_ID } from '@/lib/manage-api';
 import { getBlApplyList } from '@/lib/mrqc-api';
 
@@ -19,8 +20,10 @@ const QuerySchema = z.object({
   // chuỗi lạ/rỗng trước đây lên gốc thành 502 hoặc rơi về mặc định.
   ksrq: queryDateParam,
   jsrq: queryDateParam,
-  page: z.coerce.number().int().positive().optional(),
-  rows: z.coerce.number().int().positive().max(200).optional(),
+  // dot-1676: z.coerce nhận '0x2'=2/'1e2'=100/'+1' — chỉ thập phân
+  // chuẩn, vắng giữ mặc định page=1/rows=50 như cũ.
+  page: decimalIntParam(1).optional(),
+  rows: decimalIntParam(1, 200).optional(),
 });
 
 function toDateTime(v: string | undefined, endOfDay: boolean): string | undefined {
@@ -45,14 +48,21 @@ export async function GET(req: NextRequest) {
   if (!parsed.success) {
     return NextResponse.json({ ok: false, error: 'Tham số truy vấn không hợp lệ' }, { status: 400 });
   }
+  const ksrq = toDateTime(parsed.data.ksrq, false) ?? '2020-01-01 00:00:00';
+  const jsrq = toDateTime(parsed.data.jsrq, true) ?? '2030-12-31 23:59:59';
+  // dot-1676: khoảng hiệu lực ngược trước đây lên gốc trả rỗng như
+  // không có đơn xin; nay 400.
+  if (isInvertedDateRange(ksrq, jsrq)) {
+    return NextResponse.json({ ok: false, error: 'Từ ngày phải trước hoặc bằng Đến ngày' }, { status: 400 });
+  }
   try {
     const data = await getBlApplyList(
       {
         page: parsed.data.page ?? 1,
         rows: parsed.data.rows ?? 50,
         applyStutas: parsed.data.applyStutas ?? '',
-        ksrq: toDateTime(parsed.data.ksrq, false) ?? '2020-01-01 00:00:00',
-        jsrq: toDateTime(parsed.data.jsrq, true) ?? '2030-12-31 23:59:59',
+        ksrq,
+        jsrq,
       },
       operator.topOrganizeId ?? DEMO_ORGANIZE_ID,
     );

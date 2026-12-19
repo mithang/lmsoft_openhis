@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { getSession, SESSION_COOKIE } from '@/lib/session';
 import { DEMO_ORGANIZE_ID } from '@/lib/manage-api';
+import { isCanonicalPositiveId } from '@/lib/int-param';
 import { deleteQcItem, getItemMxData, getZkxmList, submitQcItem } from '@/lib/mrqc-api';
 
 /**
@@ -19,7 +20,10 @@ export async function GET(req: NextRequest) {
   const id = req.nextUrl.searchParams.get('id');
   // dot-1642: id=abc/1.5/-2 trước đây gửi NaN/số lẻ/âm lên gốc thành
   // 502 khó hiểu; DELETE cùng route đã chặn integer > 0 — GET chặn như vậy.
-  if (id && (!Number.isInteger(Number(id)) || Number(id) <= 0)) {
+  // dot-1676: Number() còn nhận '0x9'=9/'1e2'=100/' 9'/'+9' và id vượt
+  // miền an toàn mất chính xác (9007199254740993 -> ...992); chỉ nhận
+  // thập phân chuẩn, id rỗng vẫn giữ danh sách như dot-1642.
+  if (id && !isCanonicalPositiveId(id)) {
     return NextResponse.json({ ok: false, error: 'Mã hạng mục không hợp lệ' }, { status: 400 });
   }
   try {
@@ -89,12 +93,14 @@ export async function DELETE(req: NextRequest) {
   if (!operator) {
     return NextResponse.json({ ok: false, error: 'Phiên đăng nhập không hợp lệ' }, { status: 401 });
   }
-  const id = Number(req.nextUrl.searchParams.get('id'));
-  if (!Number.isInteger(id) || id <= 0) {
+  // dot-1676: như GET — '0x9'/'1e2' trước đây xóa hạng mục 9/100,
+  // id vượt miền an toàn xóa nhầm dòng kề; chỉ thập phân chuẩn.
+  const idRaw = req.nextUrl.searchParams.get('id') ?? '';
+  if (!isCanonicalPositiveId(idRaw)) {
     return NextResponse.json({ ok: false, error: 'Thiếu mã hạng mục cần xóa' }, { status: 400 });
   }
   try {
-    await deleteQcItem(id, operator.topOrganizeId ?? DEMO_ORGANIZE_ID);
+    await deleteQcItem(Number(idRaw), operator.topOrganizeId ?? DEMO_ORGANIZE_ID);
     return NextResponse.json({ ok: true, message: 'Đã xóa hạng mục kiểm soát chất lượng' });
   } catch (e) {
     return NextResponse.json(

@@ -88,12 +88,13 @@ describe('dot-1642 MRQC residual chắc chắn', () => {
   });
 
   it('hang-muc GET id không phải integer > 0 là 400, không gửi NaN lên gốc', () => {
-    expect(hangMucRoute).toContain(
-      'if (id && (!Number.isInteger(Number(id)) || Number(id) <= 0)) {',
-    );
+    // dot-1676: literal mới chặt hơn (thập phân chuẩn + miền an toàn,
+    // chặn thêm 0x9/1e2/id mất chính xác) — không nới guard dot-1642.
+    expect(hangMucRoute).toContain('if (id && !isCanonicalPositiveId(id)) {');
     expect(hangMucRoute).toContain("error: 'Mã hạng mục không hợp lệ' }, { status: 400 }");
     // Vị từ đúng như nguồn: abc/1.5/-2/0 chặn, 5 qua, rỗng giữ danh sách.
-    const blocked = (id: string) => Boolean(id) && (!Number.isInteger(Number(id)) || Number(id) <= 0);
+    const blocked = (id: string) =>
+      Boolean(id) && !(/^\d+$/.test(id) && Number.isSafeInteger(Number(id)) && Number(id) > 0);
     expect(blocked('abc')).toBe(true);
     expect(blocked('1.5')).toBe(true);
     expect(blocked('-2')).toBe(true);

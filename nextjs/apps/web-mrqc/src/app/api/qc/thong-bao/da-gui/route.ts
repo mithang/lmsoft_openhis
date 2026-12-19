@@ -2,7 +2,7 @@ import { formatDateISO, friendlyErrorMessage } from '@his-next/i18n';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { getSession, SESSION_COOKIE } from '@/lib/session';
-import { queryDateParam } from '@/lib/date-param';
+import { isInvertedDateRange, queryDateParam } from '@/lib/date-param';
 import { DEMO_ORGANIZE_ID, getSentNotices } from '@/lib/manage-api';
 import { stripJsonString, stripPayload } from '@/lib/strip-payload';
 
@@ -59,11 +59,18 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ ok: false, error: 'Tham số truy vấn không hợp lệ' }, { status: 400 });
   }
   const range = monthRange();
+  const ksrq = toDateTime(parsed.data.ksrq, false) ?? range.ksrq;
+  const jsrq = toDateTime(parsed.data.jsrq, true) ?? range.jsrq;
+  // dot-1676: khoảng hiệu lực ngược trước đây lên gốc trả rỗng như
+  // chưa gửi tin nào; nay 400.
+  if (isInvertedDateRange(ksrq, jsrq)) {
+    return NextResponse.json({ ok: false, error: 'Từ ngày phải trước hoặc bằng Đến ngày' }, { status: 400 });
+  }
   try {
     let data = await getSentNotices(
       parsed.data.status ?? '',
-      toDateTime(parsed.data.ksrq, false) ?? range.ksrq,
-      toDateTime(parsed.data.jsrq, true) ?? range.jsrq,
+      ksrq,
+      jsrq,
       operator.topOrganizeId ?? DEMO_ORGANIZE_ID,
     );
     // dot-1375: chuỗi ContentData gốc cũng phải strip trước khi trả browser
