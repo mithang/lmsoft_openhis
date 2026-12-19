@@ -37,14 +37,14 @@ export default function AccountScreen() {
         <Text fontWeight="$bold" color={tokens.colors.text.primary}>
           {identity?.account ?? 'Chưa đăng nhập'}
         </Text>
-        <Text color={tokens.colors.text.secondary}>UserId: {identity?.userId ?? '—'}</Text>
+        <Text color={tokens.colors.text.secondary}>Mã người dùng: {identity?.userId ?? '—'}</Text>
         <Text color={tokens.colors.text.secondary}>
           Tổ chức: {identity?.topOrganizeId ?? '—'}
         </Text>
         <Text color={tokens.colors.text.secondary}>
           Xác minh lúc: {identity?.verifiedAt ?? '—'}
         </Text>
-        <Text color={tokens.colors.text.secondary}>AppId: {identity?.appId ?? baseApiAppId()}</Text>
+        <Text color={tokens.colors.text.secondary}>Mã ứng dụng: {identity?.appId ?? baseApiAppId()}</Text>
       </Box>
 
       <Text fontSize="$lg" fontWeight="$bold" marginBottom="$2" color={tokens.colors.text.primary}>
