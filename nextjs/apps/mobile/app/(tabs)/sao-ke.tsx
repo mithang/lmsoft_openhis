@@ -24,6 +24,7 @@ import { useAuth } from '../../src/lib/auth';
 import {
   columnsOf,
   formatStatementValue,
+  formatTextValue,
   getOrderDetailQuery,
   getOrderQuery,
   orderNoOf,
@@ -69,7 +70,7 @@ function OrderCard({
       testID={`order-card-${statementRowKey(row as unknown as Record<string, unknown>, index)}`}
     >
       <Text fontWeight="$bold" color={tokens.colors.text.primary}>
-        Đơn {orderNo ?? '—'}
+        Đơn {formatTextValue(orderNo)}
       </Text>
       <KeyValueRows row={row} />
       {orderNo !== null ? (

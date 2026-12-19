@@ -1110,8 +1110,8 @@ export function formatCountValue(v: unknown): string {
  * InpatientRow/DischargeRow), dot-1553 áp thêm màn thu-phi
  * (UnpaidRow/BillItemCard), dot-1559 áp thêm màn lich-truc
  * (ScheduleCard/BookRecordCard), dot-1565 áp thêm màn thuoc
- * (UsageRow/FormulationRow); các màn khác còn `?? '—'`
- * để dot riêng từng màn, không sweep mù.
+ * (UsageRow/FormulationRow), dot-1567 áp nốt màn index (yfmc/account)
+ * + sao-ke (orderNo) — app mobile không còn `?? '—'` hiển thị.
  */
 export function formatTextValue(v: unknown, fallback = '—'): string {
   if (typeof v === 'string') return v.trim() !== '' ? v.trim() : fallback;
