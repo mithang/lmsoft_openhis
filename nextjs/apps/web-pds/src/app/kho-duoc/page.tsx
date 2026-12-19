@@ -4,7 +4,7 @@ import { requireOperator } from '@/lib/require-operator';
 
 export const dynamic = 'force-dynamic';
 
-/** /kho-duoc — dot-150 parity PharmacyDepartmentController Web (3 action). dot-1661: placeholder theo gốc PharmacyDepartment/Index + SQL keyword LIKE yfbmCode/yfbmmc/py (trước đây thiếu chữ đầu pinyin). */
+/** /kho-duoc — dot-150 parity PharmacyDepartmentController Web (3 action). dot-1661: placeholder theo gốc PharmacyDepartment/Index + SQL keyword LIKE yfbmCode/yfbmmc/py (trước đây thiếu chữ đầu pinyin). dot-1736: label form px 'Sắp xếp' đúng formTitle + grid PharmacyDepartment Form/Index (trước 'Thứ tự'; zt form 'Trạng thái' giữ nguyên vì formTitle gốc 'Trạng thái:' + checkbox 'Hiệu lực'). */
 export default async function Page() {
   const operator = await requireOperator();
   return (
@@ -31,7 +31,7 @@ export default async function Page() {
             { value: '0', label: 'Không phát thuốc' }, { value: '1', label: 'Thuốc ngoại trú' },
             { value: '2', label: 'Thuốc nội trú' }, { value: '3', label: 'Dùng chung ngoại trú/nội trú' }] },
           { name: 'yjbmjb', label: 'Cấp khoa dược', type: 'number', required: true },
-          { name: 'px', label: 'Thứ tự', type: 'number' },
+          { name: 'px', label: 'Sắp xếp', type: 'number' },
           { name: 'zt', label: 'Trạng thái', type: 'select', options: [{ value: '1', label: 'Đang dùng' }, { value: '0', label: 'Đã tắt' }] },
         ],
         submitEndpoint: '/api/PharmacyDepartment/submitForm',

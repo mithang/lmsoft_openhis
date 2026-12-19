@@ -4,7 +4,7 @@ import { requireOperator } from '@/lib/require-operator';
 
 export const dynamic = 'force-dynamic';
 
-/** /quay-thuoc — dot-150 parity PharmacyWindowController (4 action). dot-1711: header px 'Sắp xếp', zt 'Hiệu lực' đúng gốc PharmacyWindow/Index (trước 'Thứ tự'/'Trạng thái'); yfckCode/yfckmc giữ 'Mã/Tên cửa sổ' rõ hơn 'Mã'/'Tên' gốc và khớp nhãn form. */
+/** /quay-thuoc — dot-150 parity PharmacyWindowController (4 action). dot-1711: header px 'Sắp xếp', zt 'Hiệu lực' đúng gốc PharmacyWindow/Index (trước 'Thứ tự'/'Trạng thái'); yfckCode/yfckmc giữ 'Mã/Tên cửa sổ' rõ hơn 'Mã'/'Tên' gốc và khớp nhãn form. dot-1736: label form px 'Sắp xếp' đúng formTitle PharmacyWindow/Form (trước 'Thứ tự', header đã đúng dot-1711; zt form 'Trạng thái' giữ nguyên vì formTitle gốc là 'Trạng thái:' + checkbox 'Hiệu lực'). */
 export default async function Page() {
   const operator = await requireOperator();
   return (
@@ -23,7 +23,7 @@ export default async function Page() {
         formFields: [
           { name: 'yfckCode', label: 'Mã cửa sổ', required: true },
           { name: 'yfckmc', label: 'Tên cửa sổ', required: true },
-          { name: 'px', label: 'Thứ tự', type: 'number' },
+          { name: 'px', label: 'Sắp xếp', type: 'number' },
           { name: 'zt', label: 'Trạng thái', type: 'select', options: [{ value: '1', label: 'Đang dùng' }, { value: '0', label: 'Đã tắt' }] },
         ],
         submitEndpoint: '/api/PharmacyWindow/submitForm',
