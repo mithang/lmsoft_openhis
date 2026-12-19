@@ -3,6 +3,7 @@ import { friendlyErrorMessage } from '@his-next/i18n';
 
 import { useCallback, useEffect, useState } from 'react';
 import { AppTable, ErrorState, LoadingState } from '@his-next/ui-web';
+import { plainCellText } from '@/lib/or-lookup';
 
 /**
  * Bảng nhân viên chỉ-đọc qua BFF GET /api/nhan-vien (API.Manage
@@ -30,8 +31,10 @@ interface ListResponse {
 }
 
 function text(v: unknown): string {
-  if (v === null || v === undefined || v === '') return '—';
-  return String(v);
+  // dot-1556: helper chung plainCellText (dot-1551) — text() cục bộ cũ
+  // lọt toàn khoảng trắng, lệch 2 trang người dùng đã sửa; giá trị thật
+  // giữ nguyên văn, chỉ hiển thị.
+  return plainCellText(v);
 }
 
 export function StaffClient() {

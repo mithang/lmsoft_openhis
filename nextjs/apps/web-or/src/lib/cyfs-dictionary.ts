@@ -18,6 +18,21 @@
  * -> `Mã X (chưa xác minh ý nghĩa)`; chưa tải/lỗi tải (map null) -> mã gốc
  * nguyên văn (không bịa, không nuốt mã). Payload/filter không đổi — chỉ
  * Column.format hiển thị.
+ *
+ * dot-1556: tổng quát hóa helper theo Type cho lxrgx (residual
+ * dot-1542/dot-1551 "enum shbq/lxrgx chưa chắc" — nay chắc chắn gốc):
+ * lxrgx là MÃ dictionary SysItem Type='RelativeType', không phải text tự
+ * do — Sett inpatientRegister.cshtml `#lxrgx` bindSelect
+ * `$.itemDetails.getItems('RelativeType')` option value=Code, text=Name
+ * (PatientBasic.js `#jjllrgx` cùng mẫu, BookingService.Reg ghi
+ * mz_gh.lxrgx = jjllrgx); CIS TreatmentDmnService join
+ * V_C_Sys_ItemsDetail CateCode='RelativeType' AND Code = gh.lxrgx;
+ * zy_brxxk.lxrgx (nguồn GetPatInfo OR đọc thẳng) do CIS
+ * EntryRegistrationDmnService copy từ InPatientDetailQuery
+ * contPerRel (mã; contPerRelValue mới là tên hiển thị, cùng cặp
+ * zjlx/zjlxValue, sex/sexValue trong InPatientDetailQueryDto).
+ * Cùng nguồn GetItemDetailsList như cqfs nên dùng chung helper;
+ * shbq ngược lại là text tự do gốc (input type=text, Len 200) — giữ thô.
  */
 
 export interface CqfsItem {
@@ -41,11 +56,12 @@ function textOf(v: unknown): string {
 }
 
 /**
- * Trích đúng nhóm Type='cqfs' từ GetItemDetailsList. Nhóm khác, mục thiếu
- * Code/Name bị bỏ; Code trùng giữ mục đầu (thứ tự px backend trả) để kết
- * quả ổn định. Không có nhóm cqfs -> [] (dictionary rỗng thật, không seed).
+ * Trích đúng nhóm Type cho trước từ GetItemDetailsList (dot-1556 tổng
+ * quát hóa từ cqfs dot-1418). Nhóm khác, mục thiếu Code/Name bị bỏ; Code
+ * trùng giữ mục đầu (thứ tự px backend trả) để kết quả ổn định. Không có
+ * nhóm -> [] (dictionary rỗng thật, không seed).
  */
-export function extractCqfsItems(groups: unknown): CqfsItem[] {
+export function extractItemDetailsItems(groups: unknown, type: string): CqfsItem[] {
   if (!Array.isArray(groups)) return [];
   const items: CqfsItem[] = [];
   const seen = new Set<string>();
@@ -53,7 +69,7 @@ export function extractCqfsItems(groups: unknown): CqfsItem[] {
     const group = asRecord(rawGroup);
     // Khớp chính xác như gốc CIS `value.Type === "cqfs"` (không trim Type:
     // probe dot-121 có type trailing-space là khóa hệ thống khác).
-    if (!group || pick(group, 'type', 'Type') !== 'cqfs') continue;
+    if (!group || pick(group, 'type', 'Type') !== type) continue;
     const rawItems = pick(group, 'items', 'Items');
     if (!Array.isArray(rawItems)) continue;
     for (const rawItem of rawItems) {
@@ -69,8 +85,13 @@ export function extractCqfsItems(groups: unknown): CqfsItem[] {
   return items;
 }
 
-/** Map Code -> Name từ mục cqfs đã trích (BFF trả về FE). */
-export function cqfsNameMap(items: readonly CqfsItem[] | null | undefined): Map<string, string> {
+/** Trích nhóm Type='cqfs' (cyfs, dot-1418). */
+export function extractCqfsItems(groups: unknown): CqfsItem[] {
+  return extractItemDetailsItems(groups, 'cqfs');
+}
+
+/** Map Code -> Name từ mục dictionary đã trích (BFF trả về FE). */
+export function itemNameMap(items: readonly CqfsItem[] | null | undefined): Map<string, string> {
   const map = new Map<string, string>();
   for (const item of items ?? []) {
     const code = textOf(item?.code);
@@ -80,14 +101,20 @@ export function cqfsNameMap(items: readonly CqfsItem[] | null | undefined): Map<
   return map;
 }
 
+/** Map Code -> Name cqfs (dot-1418). */
+export function cqfsNameMap(items: readonly CqfsItem[] | null | undefined): Map<string, string> {
+  return itemNameMap(items);
+}
+
 /**
- * Nhãn cyfs theo dictionary đã tải.
+ * Nhãn mã dictionary SysItem theo map đã tải (cyfs dot-1418, lxrgx
+ * RelativeType dot-1556).
  * - map null/undefined (chưa tải xong hoặc lỗi tải): mã gốc nguyên văn.
- * - map có mã: Name thật từ SysItem cqfs.
+ * - map có mã: Name thật từ SysItem.
  * - map đã tải nhưng mã lạ: giữ mã + ghi chú chưa xác minh.
  * - rỗng/null: '—' (dot-1424, nhất quán ô rỗng cột không format).
  */
-export function cyfsLabel(
+export function itemDictionaryLabel(
   value: unknown,
   names: ReadonlyMap<string, string> | null | undefined,
 ): string {
@@ -97,11 +124,19 @@ export function cyfsLabel(
   return names.get(code) ?? `Mã ${code} (chưa xác minh ý nghĩa)`;
 }
 
+/** Nhãn cyfs theo dictionary cqfs đã tải (dot-1418). */
+export function cyfsLabel(
+  value: unknown,
+  names: ReadonlyMap<string, string> | null | undefined,
+): string {
+  return itemDictionaryLabel(value, names);
+}
+
 /**
- * Parse response BFF GET /api/dictionary/cqfs ở FE. Sai shape/ok=false ->
+ * Parse response BFF GET /api/dictionary/* ở FE. Sai shape/ok=false ->
  * null để cột hiện mã gốc, không throw làm vỡ panel Pat.
  */
-export function parseCqfsResponse(json: unknown): Map<string, string> | null {
+export function parseItemDictionaryResponse(json: unknown): Map<string, string> | null {
   const rec = asRecord(json);
   if (!rec || rec.ok !== true || !Array.isArray(rec.data)) return null;
   const items: CqfsItem[] = [];
@@ -113,5 +148,10 @@ export function parseCqfsResponse(json: unknown): Map<string, string> | null {
     if (!code || !name) return null;
     items.push({ code, name });
   }
-  return cqfsNameMap(items);
+  return itemNameMap(items);
+}
+
+/** Parse response BFF GET /api/dictionary/cqfs ở FE (dot-1418). */
+export function parseCqfsResponse(json: unknown): Map<string, string> | null {
+  return parseItemDictionaryResponse(json);
 }

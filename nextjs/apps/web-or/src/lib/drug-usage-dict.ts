@@ -37,6 +37,33 @@ export function drugUsagePyText(py: string | null | undefined): string {
   return py == null || py.trim() === '' ? '—' : py;
 }
 
+/**
+ * dot-1556: text cột "Cách dùng kèm theo (tên đã join)" — join cũ
+ * `names.map((n, i) => n ?? codes[i] ?? '').join(', ')` lọt tên
+ * ''/toàn khoảng trắng (yfmc string vẫn có thể rỗng) thành đoạn trắng
+ * ", ,", và mảng rỗng thành ô trắng, lệch convention ô rỗng '—'
+ * dot-1424/dot-1445/dot-1542. Tên thật giữ nguyên văn; tên rỗng fallback
+ * mã tương ứng nguyên văn; cả hai rỗng bỏ đoạn; không còn đoạn nào -> '—'.
+ * Chỉ hiển thị, join/filter/payload không đổi.
+ */
+export function formulationUsageNamesText(
+  names: readonly (string | null)[],
+  codes: readonly string[],
+): string {
+  const parts: string[] = [];
+  const len = Math.max(names.length, codes.length);
+  for (let i = 0; i < len; i += 1) {
+    const name = names[i];
+    if (name != null && name.trim() !== '') {
+      parts.push(name);
+      continue;
+    }
+    const code = codes[i];
+    if (code != null && code.trim() !== '') parts.push(code);
+  }
+  return parts.length > 0 ? parts.join(', ') : '—';
+}
+
 /** Tách chuỗi yfCode nhiều mã ("5,402,601") thành ["5","402","601"]. */
 export function splitYfCodes(raw: string | null | undefined): string[] {
   return (raw ?? '')

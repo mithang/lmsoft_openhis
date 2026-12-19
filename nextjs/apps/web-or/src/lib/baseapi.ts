@@ -19,7 +19,7 @@ import { z } from 'zod';
 import { baseApiAppId, baseApiUrl } from './env';
 import { getServiceToken, getUserToken } from './user-token';
 import { dedupeMenuNodes, normalizeMenuNode, type MenuNode } from './menu';
-import { extractCqfsItems, type CqfsItem } from './cyfs-dictionary';
+import { extractCqfsItems, extractItemDetailsItems, type CqfsItem } from './cyfs-dictionary';
 import type { OperatorModel } from '@his-next/shared-types';
 
 /**
@@ -225,13 +225,30 @@ export async function getRegAppList(operator?: SvcOperatorContext | null) {
  * dictionary xuống browser.
  */
 export async function getCqfsDictionary(organizeId: string): Promise<CqfsItem[]> {
+  const groups = await fetchItemDetailsGroups(organizeId);
+  return extractCqfsItems(groups ?? []);
+}
+
+/**
+ * dot-1556: dictionary SysItem Type='RelativeType' thật cho nhãn lxrgx
+ * (quan hệ người liên hệ là mã Code gốc Sett bindSelect
+ * itemDetails.getItems('RelativeType'), xem cyfs-dictionary.ts). Cùng
+ * nguồn/envelope/JWT/org-session như cqfs dot-1418; chỉ trả mục
+ * RelativeType ra ngoài, không lộ toàn bộ dictionary xuống browser.
+ */
+export async function getRelativeTypeDictionary(organizeId: string): Promise<CqfsItem[]> {
+  const groups = await fetchItemDetailsGroups(organizeId);
+  return extractItemDetailsItems(groups ?? [], 'RelativeType');
+}
+
+/** Nhóm dictionary SysItem thô từ GetItemDetailsList (org session, không fallback demo). */
+async function fetchItemDetailsGroups(organizeId: string) {
   const org = organizeId.trim();
   if (!org) throw new Error('Phiên đăng nhập thiếu mã tổ chức');
-  const groups = await baseApi().post(
+  return baseApi().post(
     '/api/system/GetItemDetailsList',
     { AppId: 'His.NextJS', OrganizeId: org, Timestamp: formatDotNetTimestamp() },
     z.array(z.object({}).passthrough()).nullable(),
     await svcAuth({ topOrganizeId: org }),
   );
-  return extractCqfsItems(groups ?? []);
 }

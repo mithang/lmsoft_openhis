@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppButton, AppTable } from '@his-next/ui-web';
-import { drugUsagePyText, yplxLabel } from '@/lib/drug-usage-dict';
+import { drugUsagePyText, formulationUsageNamesText, yplxLabel } from '@/lib/drug-usage-dict';
 import type { JoinedFormulation } from '@/lib/drug-usage-dict';
 import type { DrugUsage } from '@his-next/shared-types';
 
@@ -298,7 +298,7 @@ export function DrugUsageDictionary() {
                       header: 'Cách dùng kèm theo (tên đã join)',
                       render: (r) => (
                         <span className="break-words">
-                          {r.yfNames.map((n, i) => n ?? r.yfCodes[i] ?? '').join(', ')}
+                          {formulationUsageNamesText(r.yfNames, r.yfCodes)}
                           <span className="block text-xs text-slate-500">Mã: {r.yfCode}</span>
                         </span>
                       ),
