@@ -15,7 +15,10 @@ import { dynamicColumnKeys } from './dynamic-columns';
  *   giu-cho); prm_aac001/prm_aac002 (định danh cá nhân BHYT) + jyyzm (mã
  *   xác thực) không hiện ở bảng danh mục và từ dot-1408 bị strip khỏi
  *   payload BFF rybl21 (sett-parity.ts). dic_sfdl `select *` nhưng cột
- *   dlmc/ybmc đã có bằng chứng (dot-1331). zdinfo/dic_jx `select *`,
+ *   dlmc/ybmc đã có bằng chứng (dot-1331); từ dot-1438 denylist chung +
+ *   cấm phụ cũng bị strip khỏi payload BFF dic_sfdl như zdinfo/dic_jx
+ *   (dlmc/ybmc + key nghiệp vụ ngoài denylist giữ nguyên cho fallback
+ *   cột động). zdinfo/dic_jx `select *`,
  *   schema không có trong repo (chỉ biết yb_zdinfo.label qua discovery
  *   DB) -> cột động từ key thật của row qua denylist, nhãn = tên cột gốc
  *   (không đoán nhãn); từ dot-1432 cùng tập denylist + cấm phụ đó cũng

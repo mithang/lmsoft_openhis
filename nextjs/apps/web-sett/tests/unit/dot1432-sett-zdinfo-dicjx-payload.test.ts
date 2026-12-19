@@ -17,7 +17,8 @@ import { callSettParity } from '@/lib/sett-parity';
  * nhạy cảm ngoài denylist là residual cần schema thật.
  * Gate đúng action + loại zdinfo/dic_jx, chuẩn hóa Trim + U+0085 + hạ
  * thường như backend/dot-1420. rybl21 giữ strip hẹp 3 key (không lan
- * denylist), dic_sfdl/loại lạ/lookup jyyzm/action ghi giữ nguyên.
+ * denylist), loại lạ/lookup jyyzm/action ghi giữ nguyên. (dot-1438:
+ * dic_sfdl nay strip như zdinfo/dic_jx — test riêng dot1438.)
  */
 
 const read = (rel: string) => readFileSync(join(process.cwd(), rel), 'utf8');
@@ -100,8 +101,8 @@ describe('dot-1432 Sett zdinfo/dic_jx strip payload denylist + cấm phụ', () 
     }
   });
 
-  it('không lan: dic_sfdl/loại lạ giữ nguyên, rybl21 chỉ strip hẹp 3 key', async () => {
-    for (const catalog of ['dic_sfdl', '\u0085dic_sfdl\u0085', 'loai_la', 'zd\u0085info']) {
+  it('không lan: loại lạ giữ nguyên, rybl21 chỉ strip hẹp 3 key', async () => {
+    for (const catalog of ['loai_la', 'zd\u0085info']) {
       const data = [{ dlmc: 'Phi', ybmc: 'BHYT', Id: 1, jyyzm: 'GIU', prm_aac001: 'GIU2' }];
       const restore = mockSettFetch(data);
       try {
@@ -154,7 +155,7 @@ describe('dot-1432 Sett zdinfo/dic_jx strip payload denylist + cấm phụ', () 
       expect(section.slice(0, section.indexOf('},')), page).not.toContain('rowAction');
     }
     const parity = read('src/lib/sett-parity.ts');
-    expect(parity).toContain("v === 'zdinfo' || v === 'dic_jx'");
+    expect(parity).toContain("v === 'zdinfo' || v === 'dic_jx' || v === 'dic_sfdl'");
     expect(parity).toContain("action !== 'HospiterRes_CatalogueData'");
     // không thêm jyyzm/prm_aac* vào denylist chung (sẽ vỡ lookup jyyzm)
     const dyn = read('src/lib/dynamic-columns.ts');

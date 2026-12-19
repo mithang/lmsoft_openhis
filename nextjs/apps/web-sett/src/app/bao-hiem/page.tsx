@@ -20,12 +20,17 @@ export default async function Page() {
           columns: [{ key: 'bxCode', label: 'Mã' }], submitLabel: 'Thêm', confirm: 'Thêm bảo hiểm thương mại?' },
         { title: 'Hồ sơ bảo hiểm thương mại', action: 'CommercialInsuranceFiling_SelectList', autoLoad: true,
           fields: [{ name: 'keyword', label: 'Từ khóa (tên/mã bệnh nhân/mã bảo hiểm)'}],
-          columns: [{ key: 'patId', label: 'Mã bệnh nhân' }, { key: 'xm', label: 'Họ tên' }, { key: 'bxCode', label: 'Mã BH' }, { key: 'bxName', label: 'Tên BH' }, { key: 'ksrq', label: 'Từ ngày' }, { key: 'jsrq', label: 'Đến ngày' }], rowAction: { label: 'Xóa hồ sơ', action: 'CommercialInsuranceFiling_DeleteForm', paramKey: 'id', rowKey: 'id', confirm: 'Xóa hồ sơ này?' } },
+          // dot-1438: cột blh backend FilingList trả (join xt_brjbxx) mà FE chưa hiện;
+          // gốc Index.cshtml blh 'Số hồ sơ bệnh án' là cột hiện đầu tiên, trước xm.
+          columns: [{ key: 'blh', label: 'Số hồ sơ bệnh án' }, { key: 'patId', label: 'Mã bệnh nhân' }, { key: 'xm', label: 'Họ tên' }, { key: 'bxCode', label: 'Mã BH' }, { key: 'bxName', label: 'Tên BH' }, { key: 'ksrq', label: 'Từ ngày' }, { key: 'jsrq', label: 'Đến ngày' }], rowAction: { label: 'Xóa hồ sơ', action: 'CommercialInsuranceFiling_DeleteForm', paramKey: 'id', rowKey: 'id', confirm: 'Xóa hồ sơ này?' } },
+        // dot-1438: sycs gốc 'còn lại Số lần' readonly tự =zcs (Form.cshtml
+        // newtouch_Readonly + zcs keyup/blur/keyup -> sycs), không phải 'Đã dùng';
+        // payload sycs giữ nguyên tên/giá trị =zcs như gốc.
         // dot-1412: không field blh ở submit hồ sơ — blh gốc chỉ là ô tra cứu bệnh nhân
         // (Form.cshtml GetPatSerarchView/ajaxLoadDataResult -> patId), backend FilingSubmit
         // insert xt_ybbab/xt_sbbab không có cột blh; blh ở danh sách là join xt_brjbxx.
         { title: 'Đăng ký hồ sơ', action: 'CommercialInsuranceFiling_SubmitForm',
-          fields: [{ name: 'patId', label: 'Mã bệnh nhân' , required: true}, { name: 'bxCode', label: 'Mã BH' , required: true}, { name: 'ksrq', label: 'Từ ngày', type: 'date' , required: true}, { name: 'jsrq', label: 'Đến ngày', type: 'date' , required: true}, { name: 'zcs', label: 'Tổng lần', type: 'number', required: true }, { name: 'sycs', label: 'Đã dùng', type: 'number', required: true }],
+          fields: [{ name: 'patId', label: 'Mã bệnh nhân' , required: true}, { name: 'bxCode', label: 'Mã BH' , required: true}, { name: 'ksrq', label: 'Từ ngày', type: 'date' , required: true}, { name: 'jsrq', label: 'Đến ngày', type: 'date' , required: true}, { name: 'zcs', label: 'Tổng lần', type: 'number', required: true }, { name: 'sycs', label: 'Số lần còn lại', type: 'number', required: true, derivedFrom: 'zcs' }],
           columns: [{ key: 'patId', label: 'Mã bệnh nhân' }], submitLabel: 'Đăng ký', confirm: 'Đăng ký hồ sơ bảo hiểm?' },
       ]} />
     </Shell>

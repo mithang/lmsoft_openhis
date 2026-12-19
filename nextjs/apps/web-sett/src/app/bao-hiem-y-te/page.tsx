@@ -14,12 +14,15 @@ export default async function Page() {
       <SettParityPanel sections={[
         { title: 'Hồ sơ BHYT', action: 'MedicalInsurance_SelectFilingList', autoLoad: true,
           fields: [{ name: 'keyword', label: 'Từ khóa (tên/mã bệnh nhân)'}],
-          columns: [{ key: 'patId', label: 'Mã bệnh nhân' }, { key: 'xm', label: 'Họ tên' }, { key: 'blh', label: 'Mã hồ sơ' }, { key: 'ksrq', label: 'Từ ngày' }, { key: 'jsrq', label: 'Đến ngày' }, { key: 'zcs', label: 'Tổng lần' }, { key: 'sycs', label: 'Đã dùng' }], rowAction: { label: 'Xóa hồ sơ', action: 'MedicalInsurance_DeleteForm', paramKey: 'id', rowKey: 'id', confirm: 'Xóa hồ sơ BHYT này?' } },
+          columns: [{ key: 'patId', label: 'Mã bệnh nhân' }, { key: 'xm', label: 'Họ tên' }, { key: 'blh', label: 'Mã hồ sơ' }, { key: 'ksrq', label: 'Từ ngày' }, { key: 'jsrq', label: 'Đến ngày' }, { key: 'zcs', label: 'Tổng lần' }, { key: 'sycs', label: 'Số lần còn lại' }], rowAction: { label: 'Xóa hồ sơ', action: 'MedicalInsurance_DeleteForm', paramKey: 'id', rowKey: 'id', confirm: 'Xóa hồ sơ BHYT này?' } },
+        // dot-1438: sycs gốc 'còn lại Số lần' readonly tự =zcs (Form.cshtml
+        // newtouch_Readonly + zcs change -> sycs), không phải 'Đã dùng';
+        // payload sycs giữ nguyên tên/giá trị =zcs như gốc.
         // dot-1412: không field blh ở submit hồ sơ — blh gốc chỉ là ô tra cứu bệnh nhân
         // (Form.cshtml GetPatSerarchView/ajaxLoadDataResult -> patId), backend FilingSubmit
         // insert xt_ybbab/xt_sbbab không có cột blh; blh ở danh sách là join xt_brjbxx.
         { title: 'Đăng ký hồ sơ BHYT', action: 'MedicalInsurance_SubmitForm',
-          fields: [{ name: 'patId', label: 'Mã bệnh nhân' , required: true}, { name: 'ksrq', label: 'Từ ngày', type: 'date' , required: true}, { name: 'jsrq', label: 'Đến ngày', type: 'date' , required: true}, { name: 'zcs', label: 'Tổng lần', type: 'number', required: true }, { name: 'sycs', label: 'Đã dùng', type: 'number', required: true }],
+          fields: [{ name: 'patId', label: 'Mã bệnh nhân' , required: true}, { name: 'ksrq', label: 'Từ ngày', type: 'date' , required: true}, { name: 'jsrq', label: 'Đến ngày', type: 'date' , required: true}, { name: 'zcs', label: 'Tổng lần', type: 'number', required: true }, { name: 'sycs', label: 'Số lần còn lại', type: 'number', required: true, derivedFrom: 'zcs' }],
           columns: [{ key: 'patId', label: 'Mã bệnh nhân' }], submitLabel: 'Đăng ký', confirm: 'Đăng ký hồ sơ BHYT?' },
         { title: 'Loại bệnh nhân theo loại BHYT', action: 'HospiterRes_GetBrxzbyxzlx', autoLoad: true,
           fields: [{ name: 'insutype', label: 'Loại BHYT' }],

@@ -20,6 +20,10 @@ export interface ParityField {
   required?: boolean;
   /** Bước nhập số (vd '1' cho số nguyên); mặc định 'any' để nhập thập phân tiền/tỷ lệ. */
   step?: string;
+  /** dot-1438: field readonly tự bằng field nguồn (sycs = zcs ở form hồ sơ
+   * bảo hiểm gốc: newtouch_Readonly + $('#sycs').val($('#zcs').val())).
+   * Chỉ áp cho input text/number; payload vẫn gửi field này như cũ. */
+  derivedFrom?: string;
 }
 export interface ParityColumn {
   key: string;
@@ -85,9 +89,25 @@ async function callParity(action: string, params: Record<string, unknown>) {
 }
 
 function Section({ section }: { section: ParitySection }) {
-  const [values, setValues] = useState<Record<string, string>>(() =>
-    Object.fromEntries((section.fields ?? []).map((f) => [f.name, f.defaultValue ?? ''])),
-  );
+  const [values, setValues] = useState<Record<string, string>>(() => {
+    const init = Object.fromEntries(
+      (section.fields ?? []).map((f) => [f.name, f.defaultValue ?? '']),
+    );
+    for (const f of section.fields ?? []) {
+      if (f.derivedFrom) init[f.name] = init[f.derivedFrom] ?? '';
+    }
+    return init;
+  });
+  // dot-1438: đổi field nguồn thì field derivedFrom đi theo ngay (như gốc
+  // zcs keyup/blur/change -> sycs), không để hai giá trị lệch nhau.
+  const setField = (name: string, value: string) =>
+    setValues((v) => {
+      const next = { ...v, [name]: value };
+      for (const f of section.fields ?? []) {
+        if (f.derivedFrom === name) next[f.name] = value;
+      }
+      return next;
+    });
   const [rows, setRows] = useState<Row[] | null>(null);
   const [records, setRecords] = useState<number | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
@@ -181,16 +201,16 @@ function Section({ section }: { section: ParitySection }) {
             {f.label}
             {f.type === 'textarea' ? (
               <textarea rows={3} value={values[f.name] ?? ''} placeholder={f.placeholder} aria-required={f.required || undefined}
-                onChange={(e) => setValues((v) => ({ ...v, [f.name]: e.target.value }))}
+                onChange={(e) => setField(f.name, e.target.value)}
                 className="min-h-[44px] rounded-md border border-slate-300 px-3 py-2 text-base outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-600" />
             ) : f.type === 'checkbox' ? (
               <input type="checkbox" checked={(values[f.name] ?? f.defaultValue ?? '0') === '1' || values[f.name] === 'true'}
-                onChange={(e) => setValues((v) => ({ ...v, [f.name]: e.target.checked ? '1' : '0' }))} className="h-5 w-5" />
+                onChange={(e) => setField(f.name, e.target.checked ? '1' : '0')} className="h-5 w-5" />
             ) : f.type === 'select' ? (
               <select
                 value={values[f.name] ?? ''}
                 aria-required={f.required || undefined}
-                onChange={(e) => setValues((v) => ({ ...v, [f.name]: e.target.value }))}
+                onChange={(e) => setField(f.name, e.target.value)}
                 className="min-h-[44px] rounded-md border border-slate-300 px-3 text-base outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-600"
               >
                 {(f.options ?? []).map((o) => (
@@ -204,9 +224,10 @@ function Section({ section }: { section: ParitySection }) {
                 step={f.type === 'number' ? (f.step ?? 'any') : undefined}
                 value={values[f.name] ?? ''}
                 placeholder={f.placeholder}
+                readOnly={!!f.derivedFrom}
                 aria-required={f.required || undefined}
-                onChange={(e) => setValues((v) => ({ ...v, [f.name]: e.target.value }))}
-                className="min-h-[44px] rounded-md border border-slate-300 px-3 text-base outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-600"
+                onChange={(e) => setField(f.name, e.target.value)}
+                className={`min-h-[44px] rounded-md border border-slate-300 px-3 text-base outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-600${f.derivedFrom ? ' bg-slate-100 text-slate-600' : ''}`}
               />
             )}
           </label>

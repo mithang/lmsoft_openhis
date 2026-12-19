@@ -325,9 +325,9 @@ const STRIP_DENIED_PARITY_ACTIONS = new Map<string, readonly string[]>([
  * action + đúng loại rybl21 (rỗng/thiếu catalog = mặc định rybl21 của
  * backend, chuẩn hóa Trim + hạ thường như backend/panel dot-1398; key
  * catalog khớp không phân biệt hoa/thường, bất kỳ biến thể nào chỉ về
- * rybl21/rỗng cũng strip để không lách qua case). dic_sfdl và mọi action
- * khác — gồm lookup jyyzm và các action ghi HospiterRes_S0xsubmit/
- * XnhCancelRybl — không strip theo nhánh này.
+ * rybl21/rỗng cũng strip để không lách qua case). Mọi action khác — gồm
+ * lookup jyyzm và các action ghi HospiterRes_S0xsubmit/XnhCancelRybl —
+ * không strip theo nhánh này (dic_sfdl strip từ dot-1438, xem dưới).
  * dot-1420 (verify W371): .NET Trim coi U+0085 (NEL) là whitespace, JS
  * trim() thì không — catalog "\u0085rybl21\u0085" lách strip trong khi
  * backend vẫn chuẩn hóa thành rybl21. Chuẩn hóa thêm \u0085 ở hai đầu
@@ -349,6 +349,18 @@ const STRIP_DENIED_PARITY_ACTIONS = new Map<string, readonly string[]>([
  * thật. Gate đúng action + loại zdinfo/dic_jx, chuẩn hóa như rybl21
  * (Trim + U+0085 + hạ thường, key catalog không phân biệt hoa/thường,
  * bất kỳ biến thể nào chỉ về zdinfo/dic_jx cũng strip).
+ *
+ * dot-1438: cùng audit cho dic_sfdl (`select top 50 *` từ
+ * yb_upload_dic_sfdl) — loại select * cuối cùng của YbCatalogue còn
+ * nguyên payload. Cột tường minh dlmc/ybmc (dot-1331) ngoài denylist nên
+ * giữ nguyên; nếu row thiếu cả hai, cột hiển thị rơi về cột động qua
+ * đúng denylist chung + cấm phụ (sett-catalog-columns) nên tập key đó
+ * không có consumer hiển thị, và 2 section CatalogueData không
+ * rowAction/hideWhen/rowKey — strip khỏi payload không đổi hành vi.
+ * Key nghiệp vụ khác ngoài denylist giữ nguyên (fallback cột động còn
+ * cần); không bịa thêm denylist, cột lạ nhạy cảm ngoài denylist vẫn là
+ * residual cần schema thật. Gate đúng action + loại dic_sfdl, chuẩn hóa
+ * Trim + U+0085 + hạ thường, key catalog không phân biệt hoa/thường.
  */
 const RYBL21_STRIP_KEYS = ['prm_aac001', 'prm_aac002', 'jyyzm'] as const;
 
@@ -376,13 +388,13 @@ function isRybl21Catalogue(
   return values.length === 0 || values.some((v) => v === '' || v === 'rybl21');
 }
 
-function isZdinfoDicJxCatalogue(
+function isSelectStarCatalogue(
   action: SettParityAction,
   params: Record<string, unknown>,
 ): boolean {
   const values = catalogueValues(action, params);
   if (values === null) return false;
-  return values.some((v) => v === 'zdinfo' || v === 'dic_jx');
+  return values.some((v) => v === 'zdinfo' || v === 'dic_jx' || v === 'dic_sfdl');
 }
 
 /** Strip key phụ theo action (đệ quy, không phân biệt hoa/thường, không mutate). */
@@ -458,15 +470,16 @@ export async function callSettParity(
     msg: json.msg ?? '',
     // dot-1359/dot-1378: chỉ action trong map strip denylist + key phụ
     // (xem STRIP_DENIED_PARITY_ACTIONS); dot-1408: rybl21 strip hẹp 3 key
-    // định danh/mã xác thực (isRybl21Catalogue); dot-1432: zdinfo/dic_jx
-    // strip denylist chung + cùng 3 key cấm phụ (isZdinfoDicJxCatalogue),
+    // định danh/mã xác thực (isRybl21Catalogue); dot-1432/dot-1438:
+    // zdinfo/dic_jx/dic_sfdl strip denylist chung + cùng 3 key cấm phụ
+    // (isSelectStarCatalogue),
     // còn lại nguyên payload.
     data: STRIP_DENIED_PARITY_ACTIONS.has(action)
       ? stripExtraParityKeys(
           stripDeniedDynamicColumns(json.data ?? null),
           STRIP_DENIED_PARITY_ACTIONS.get(action) ?? [],
         )
-      : isZdinfoDicJxCatalogue(action, params)
+      : isSelectStarCatalogue(action, params)
         ? stripExtraParityKeys(
             stripDeniedDynamicColumns(json.data ?? null),
             RYBL21_STRIP_KEYS,

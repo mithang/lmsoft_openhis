@@ -115,8 +115,9 @@ describe('dot-1408 Sett rybl21 strip payload aac001/aac002/jyyzm', () => {
   it('không lan: loại catalog khác giữ nguyên payload', async () => {
     // dot-1420: NEL bọc loại khác / NEL giữa chuỗi không thành rybl21.
     // dot-1432: zdinfo/dic_jx nay strip denylist + cấm phụ (test riêng
-    // dot1432) nên không còn thuộc ca giữ-nguyên này; dic_sfdl vẫn giữ.
-    for (const catalog of ['dic_sfdl', '\u0085dic_sfdl\u0085', 'ry\u0085bl21']) {
+    // dot1432) nên không còn thuộc ca giữ-nguyên này; dot-1438 dic_sfdl
+    // cũng strip (test riêng dot1438).
+    for (const catalog of ['ry\u0085bl21']) {
       const data = { rows: [{ dlmc: 'Phi', ybmc: 'BHYT', jyyzm: 'GIU', prm_aac001: 'GIU2' }] };
       const restore = mockSettFetch(data);
       try {
