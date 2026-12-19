@@ -4,7 +4,7 @@ import { requireOperator } from '@/lib/require-operator';
 
 export const dynamic = 'force-dynamic';
 
-/** /quay-thuoc — dot-150 parity PharmacyWindowController (4 action). */
+/** /quay-thuoc — dot-150 parity PharmacyWindowController (4 action). dot-1711: header px 'Sắp xếp', zt 'Hiệu lực' đúng gốc PharmacyWindow/Index (trước 'Thứ tự'/'Trạng thái'); yfckCode/yfckmc giữ 'Mã/Tên cửa sổ' rõ hơn 'Mã'/'Tên' gốc và khớp nhãn form. */
 export default async function Page() {
   const operator = await requireOperator();
   return (
@@ -16,8 +16,8 @@ export default async function Page() {
         columns: [
           { key: 'yfckCode', header: 'Mã cửa sổ' },
           { key: 'yfckmc', header: 'Tên cửa sổ' },
-          { key: 'px', header: 'Thứ tự', align: 'right' },
-          { key: 'zt', header: 'Trạng thái', labels: { '1': 'Đang dùng', '0': 'Đã tắt' } },
+          { key: 'px', header: 'Sắp xếp', align: 'right' },
+          { key: 'zt', header: 'Hiệu lực', labels: { '1': 'Đang dùng', '0': 'Đã tắt' } },
         ],
         rowKey: 'yfckId',
         formFields: [

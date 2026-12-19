@@ -5,7 +5,7 @@ import { YFBM_OPTIONS } from '@/lib/yfbm-options';
 
 export const dynamic = 'force-dynamic';
 
-/** /thuoc-qua-han — dot-150 parity DrugStockSearch.ExpiredDrugsQuery. dot-1641: select sel_gqrq gốc ExpiredDrugsView (0 Đã hết hạn mặc định/7 Hết hạn hôm nay/1-3 Hết hạn trong 1-3 tháng/4 Hết hạn sau 3 tháng/6 Hết hạn sau 6 tháng, gửi gpyf) trước đây bị hardcode listParams gpyf=0 nên chỉ xem được lô đã hết hạn — nay filter thật (API gpyf int, SQL switch gpyf theo DATEDIFF yxq; keyword LIKE ypCode/ypmc nên placeholder Mã/tên thuốc). Panel cảnh báo ở trang chủ giữ gpyf=0 cố định. */
+/** /thuoc-qua-han — dot-150 parity DrugStockSearch.ExpiredDrugsQuery. dot-1641: select sel_gqrq gốc ExpiredDrugsView (0 Đã hết hạn mặc định/7 Hết hạn hôm nay/1-3 Hết hạn trong 1-3 tháng/4 Hết hạn sau 3 tháng/6 Hết hạn sau 6 tháng, gửi gpyf) trước đây bị hardcode listParams gpyf=0 nên chỉ xem được lô đã hết hạn — nay filter thật (API gpyf int, SQL switch gpyf theo DATEDIFF yxq; keyword LIKE ypCode/ypmc nên placeholder Mã/tên thuốc). Panel cảnh báo ở trang chủ giữ gpyf=0 cố định. dot-1711: header yxq 'Hạn sử dụng', kcslStr 'Số lượng tồn kho' đúng gốc ExpiredDrugsView (trước 'Hạn dùng'/'Tồn'). */
 export default async function Page() {
   const operator = await requireOperator();
   return (
@@ -17,7 +17,7 @@ export default async function Page() {
         columns: [
           { key: 'ypdm', header: 'Mã thuốc' }, { key: 'ypmc', header: 'Tên thuốc' },
           { key: 'gg', header: 'Quy cách' }, { key: 'ph', header: 'Số lô' },
-          { key: 'yxq', header: 'Hạn dùng' }, { key: 'kcslStr', header: 'Tồn', align: 'right' },
+          { key: 'yxq', header: 'Hạn sử dụng' }, { key: 'kcslStr', header: 'Số lượng tồn kho', align: 'right' },
           { key: 'sccj', header: 'Nhà sản xuất' },
         ],
         rowKey: 'ypdm', filters: [

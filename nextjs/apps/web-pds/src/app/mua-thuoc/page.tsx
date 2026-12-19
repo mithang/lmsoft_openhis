@@ -5,7 +5,7 @@ import { requireOperator } from '@/lib/require-operator';
 
 export const dynamic = 'force-dynamic';
 
-/** /mua-thuoc — dot-150 parity PurchaseController. dot-1443: nút Hủy bỏ (PurchaseDelete, gốc btn_delete chỉ cho đơn Đã lưu ddzt=1, gửi cgId của dòng chọn; backend cũng chặn ddzt!=1). dot-1472: Nghiệm thu (PurchaseStateUpdate ddzt 2->3, gốc btn_receive chỉ đơn Đã gửi báo cáo) + Bổ sung số hóa đơn (Purchase/UpdateFph ghi ddbh, gốc chỉ ô nhập khi ddbh trống, confirm nguyên văn, backend chặn rỗng/>20 ký tự/khác tổ chức). Duyệt/thu hồi duyệt/hủy của màn PurchaseApproval gốc ở màn riêng /duyet-mua-thuoc (dot-1495): cùng ddzt nhưng nhãn màn duyệt (1 Chờ duyệt/2 Đã duyệt/3 Đã hủy) nhãn xung đột với màn này (1 Đã lưu/2 Đã gửi báo cáo/3 Đã nghiệm thu) nên giữ nhãn riêng từng màn như gốc. dot-1622: kssj/jssj gốc Purchase/Index + BillView là ô ngày sửa được, trước đây hardcode listParams — nay filter date (mặc định giữ khoảng rộng 2020-2030, xóa trắng giữ mặc định vì backend DateTime không nullable). Panel hóa đơn trước đây KHÔNG gửi fpzt: SQL GetBillStoreGridJson chỉ bỏ lọc khi fpzt='9', thiếu -> fp.fpzt=@fpzt null -> danh sách trống luôn; gốc BillView JS gửi fpzt:"9" cố định (select trạng thái bị comment) — nay listParams fpzt '9'. */
+/** /mua-thuoc — dot-150 parity PurchaseController. dot-1443: nút Hủy bỏ (PurchaseDelete, gốc btn_delete chỉ cho đơn Đã lưu ddzt=1, gửi cgId của dòng chọn; backend cũng chặn ddzt!=1). dot-1472: Nghiệm thu (PurchaseStateUpdate ddzt 2->3, gốc btn_receive chỉ đơn Đã gửi báo cáo) + Bổ sung số hóa đơn (Purchase/UpdateFph ghi ddbh, gốc chỉ ô nhập khi ddbh trống, confirm nguyên văn, backend chặn rỗng/>20 ký tự/khác tổ chức). Duyệt/thu hồi duyệt/hủy của màn PurchaseApproval gốc ở màn riêng /duyet-mua-thuoc (dot-1495): cùng ddzt nhưng nhãn màn duyệt (1 Chờ duyệt/2 Đã duyệt/3 Đã hủy) nhãn xung đột với màn này (1 Đã lưu/2 Đã gửi báo cáo/3 Đã nghiệm thu) nên giữ nhãn riêng từng màn như gốc. dot-1622: kssj/jssj gốc Purchase/Index + BillView là ô ngày sửa được, trước đây hardcode listParams — nay filter date (mặc định giữ khoảng rộng 2020-2030, xóa trắng giữ mặc định vì backend DateTime không nullable). Panel hóa đơn trước đây KHÔNG gửi fpzt: SQL GetBillStoreGridJson chỉ bỏ lọc khi fpzt='9', thiếu -> fp.fpzt=@fpzt null -> danh sách trống luôn; gốc BillView JS gửi fpzt:"9" cố định (select trạng thái bị comment) — nay listParams fpzt '9'. dot-1711: header ddbh 'Số đơn hàng', ddzt 'Trạng thái đơn hàng' đúng gốc Purchase/Index (trước 'Số đơn đặt'/'Trạng thái đơn'). */
 export default async function Page() {
   const operator = await requireOperator();
   return (
@@ -20,8 +20,8 @@ export default async function Page() {
           { name: 'jssj', label: 'Đến', type: 'date', defaultValue: '2030-01-01' },
         ],
         columns: [
-          { key: 'ddbh', header: 'Số đơn đặt' },
-          { key: 'gysName', header: 'Nhà cung cấp' }, { key: 'ddzt', header: 'Trạng thái đơn', align: 'center', labels: { '1': 'Đã lưu', '2': 'Đã gửi báo cáo', '3': 'Đã nghiệm thu' } },
+          { key: 'ddbh', header: 'Số đơn hàng' },
+          { key: 'gysName', header: 'Nhà cung cấp' }, { key: 'ddzt', header: 'Trạng thái đơn hàng', align: 'center', labels: { '1': 'Đã lưu', '2': 'Đã gửi báo cáo', '3': 'Đã nghiệm thu' } },
           { key: 'CreateTime', header: 'Ngày tạo' }, { key: 'CreatorCode', header: 'Người tạo' },
         ],
         rowKey: 'cgId',

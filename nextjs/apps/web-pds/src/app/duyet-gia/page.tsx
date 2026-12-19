@@ -7,7 +7,7 @@ import { YFBM_OPTIONS } from '@/lib/yfbm-options';
 
 export const dynamic = 'force-dynamic';
 
-/** /duyet-gia — dot-151 parity lõi kho PDS (bọc controller gốc, dữ liệu thật). dot-1641: panel lịch sử txtStartTime/txtEndTime gốc PriceAdjustmentHistory (mặc định hôm nay-31 00:00 .. hôm nay) trước đây bị hardcode listParams 2020-2030 — nay filter date thật (API startTime/endTime string, SQL zxsj>@startTime AND zxsj<@endTime, trống bỏ lọc nên clearable; endTime gửi cuối ngày để không cắt lịch sử hiệu lực hôm nay). */
+/** /duyet-gia — dot-151 parity lõi kho PDS (bọc controller gốc, dữ liệu thật). dot-1641: panel lịch sử txtStartTime/txtEndTime gốc PriceAdjustmentHistory (mặc định hôm nay-31 00:00 .. hôm nay) trước đây bị hardcode listParams 2020-2030 — nay filter date thật (API startTime/endTime string, SQL zxsj>@startTime AND zxsj<@endTime, trống bỏ lọc nên clearable; endTime gửi cuối ngày để không cắt lịch sử hiệu lực hôm nay). dot-1711: header pfj 'Giá bán buôn mới' cả duyệt (PriceAdjustmentApproval) lẫn lịch sử, lịch sử lsj 'Giá lẻ mới' + tzsj 'Thời gian điều chỉnh' đúng gốc PriceAdjustmentHistory (trước 'Giá buôn (mới)'/'Giá lẻ'/'Ngày điều chỉnh' — pfj/lsj là giá MỚI, giá gốc là ypfj/ylsj). */
 export default async function Page() {
   const operator = await requireOperator();
   // dot-230/1558: gốc PriceAdjustmentRequest mặc định zxsj =
@@ -30,7 +30,7 @@ export default async function Page() {
         listEndpoint: '/api/DrugStorage/SelectMedicineAdjustPriceApprovalInfoList', paged: true,
         columns: [
           { key: 'ypCode', header: 'Mã thuốc' }, { key: 'ypmc', header: 'Tên thuốc' },
-          { key: 'pfj', header: 'Giá buôn mới', align: 'right' }, { key: 'lsj', header: 'Giá lẻ mới', align: 'right' },
+          { key: 'pfj', header: 'Giá bán buôn mới', align: 'right' }, { key: 'lsj', header: 'Giá lẻ mới', align: 'right' },
           { key: 'shzt', header: 'Trạng thái duyệt', align: 'center' },
         ],
         rowKey: 'ypCode', searchPlaceholder: 'Mã/tên thuốc', searchParam: 'inputCode',
@@ -60,8 +60,8 @@ export default async function Page() {
         ],
         columns: [
           { key: 'ypcode', header: 'Mã thuốc' }, { key: 'ypmc', header: 'Tên thuốc' },
-          { key: 'pfj', header: 'Giá buôn', align: 'right' }, { key: 'lsj', header: 'Giá lẻ', align: 'right' },
-          { key: 'tzsj', header: 'Ngày điều chỉnh' },
+          { key: 'pfj', header: 'Giá bán buôn mới', align: 'right' }, { key: 'lsj', header: 'Giá lẻ mới', align: 'right' },
+          { key: 'tzsj', header: 'Thời gian điều chỉnh' },
         ],
         rowKey: 'ypcode', searchPlaceholder: 'Mã/tên thuốc', searchParam: 'inputCode', emptyTitle: 'Chưa có lịch sử điều chỉnh giá',
       }} />

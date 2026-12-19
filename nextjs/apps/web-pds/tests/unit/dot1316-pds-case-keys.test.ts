@@ -78,7 +78,7 @@ describe('dot-1316 PDS case-sensitive keys theo panel', () => {
     const page = read('src/app/duyet-gia/page.tsx');
     const history = panel(page, '/api/DrugStorage/SelectMedicineAdjustPriceHistoryInfoList');
     expect(history).toContain("{ key: 'ypcode', header: 'Mã thuốc' }");
-    expect(history).toContain("{ key: 'tzsj', header: 'Ngày điều chỉnh' }");
+    expect(history).toContain("{ key: 'tzsj', header: 'Thời gian điều chỉnh' }");
     expect(history).toContain("rowKey: 'ypcode'");
     expect(history).not.toContain("'ypCode'");
     expect(history).not.toContain("'CreateTime'");
