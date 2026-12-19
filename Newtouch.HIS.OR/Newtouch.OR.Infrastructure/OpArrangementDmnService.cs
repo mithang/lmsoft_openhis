@@ -62,7 +62,7 @@ namespace Newtouch.OR.ManageSystem.DomainServices
             //		where a.organizeid=b.organizeid and a.zyh=b.zyh and a.[Applyno]=b.[Applyno] and b.zt='1')
             //";
             #endregion
-            string sql = @"select a.OrganizeId,a.Id,ApplyId,a.Applyno,ssxh,a.zyh,a.xm,a.xb,a.ks,d.bqmc bq,
+            string sql = @"select a.OrganizeId,a.Id,b.Id as arrangeId,ApplyId,a.Applyno,ssxh,a.zyh,a.xm,a.xb,a.ks,d.bqmc bq,
 e.cwmc ch,a.zd,b.sqzt,c.ssmc,c.ssdm,a.sssj,isnull(b.ysgh,a.ysgh) ysgh,isnull(b.ysxm,a.ysxm) ysxm,a.AnesCode,oproom,oporder,
 zlys1,zlys2,zlys3,zlys4,xhhs,xshs,a.ssbw,a.zt,a.CreateTime,a.CreatorCode,a.LastModifyTime,a.LastModifierCode,
 (case when datediff(yy,a.csrq,getdate())>=1 then convert(varchar(3),datediff(yy,a.csrq,getdate()))+' tuổi' 
@@ -137,7 +137,7 @@ where a.zt='1' and a.sqzt<> " + (int)EnumSqzt.yqx;
 
         public ArrangeListVO GetArrangeObjByApplyId(string ApplyId, string OrganizeId)
         {
-            string sql = @"select Top 1 a.OrganizeId,b.Id,a.id ApplyId,a.Applyno,ssxh,a.zyh,a.xm,a.xb,a.ks,a.bq,a.ch,a.zd,b.sqzt,ssmcn as ssmc,a.ssdm,a.sssj,
+            string sql = @"select Top 1 a.OrganizeId,b.Id,b.Id as arrangeId,a.id ApplyId,a.Applyno,ssxh,a.zyh,a.xm,a.xb,a.ks,a.bq,a.ch,a.zd,b.sqzt,ssmcn as ssmc,a.ssdm,a.sssj,
 case when b.sqzt='1' or b.sqzt is null then a.ysgh else b.ysgh end ysgh,
 case when b.sqzt='1' or b.sqzt is null then a.ysxm else b.ysxm end ysxm,
 b.AnesCode,oproom,oporder,zlys1,zlys2,zlys3,zlys4,zlys1name=(select top 1 ryxm from [dbo].[OR_OpStaffRecord] where rygh=(select top 1 zlys1 from [dbo].OR_Arrangement where applyId=@ApplyId)),

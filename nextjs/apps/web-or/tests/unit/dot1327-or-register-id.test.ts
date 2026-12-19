@@ -15,7 +15,8 @@ import { describe, expect, it } from 'vitest';
  * (OR_ApplyInfo.Id = keyValue xếp/hủy) + ApplyId (=b.ApplyId, null khi chưa
  * xếp, trùng Id khi đã xếp). Nhãn cũ Id "Mã lịch"/ApplyId "Mã đơn" hoán đổi;
  * sửa Id -> "Mã đơn", bỏ cột ApplyId thừa. Không đổi SQL Id vì view gốc .NET
- * OpArrangement/Index dùng row.Id làm ApplyId.
+ * OpArrangement/Index dùng row.Id làm ApplyId. (dot-1330 bổ sung cột
+ * arrangeId "Mã lịch" thật b.Id; test dưới cập nhật theo trạng thái mới.)
  */
 const read = (rel: string) => readFileSync(join(process.cwd(), rel), 'utf8');
 const readRepo = (rel: string) => readFileSync(join(process.cwd(), '../../../', rel), 'utf8');
@@ -64,13 +65,13 @@ describe('dot-1327 khóa OpRegister registrationId/arrangeId', () => {
     expect(forms).toContain('arrangeId: v.arrangeId');
   });
 
-  it('FE sap-xep: Id nhãn Mã đơn (ApplyInfo.Id=keyValue), bỏ ApplyId/Mã lịch sai', () => {
+  it('FE sap-xep: Id nhãn Mã đơn (ApplyInfo.Id=keyValue), bỏ ApplyId, arrangeId Mã lịch thật (dot-1330)', () => {
     const t = read('src/app/sap-xep/Client.tsx');
     const grid = segment(t, 'Lịch sắp xếp', 'Xếp lịch cho đơn');
     expect(grid).toContain('endpoint="/api/OpArrangement/GetGridList"');
     expect(grid).toContain("{key:'Id',label:'Mã đơn'}");
     expect(grid).not.toContain("{key:'ApplyId'");
-    expect(grid).not.toContain('Mã lịch');
+    expect(grid).toContain("{key:'arrangeId',label:'Mã lịch'}");
     expect(grid).toContain("{key:'Applyno',label:'Số đơn'}");
     const forms = segment(t, 'Xếp lịch cho đơn');
     expect(forms).toContain("{name:'keyValue',label:'Mã đơn',required:true}");

@@ -26,6 +26,14 @@ namespace Newtouch.OR.ManageSystem.Domain.ValueObjects
         public string ApplyId { get; set; }
 
         /// <summary>
+        /// Mã lịch thật (OR_Arrangement.Id, b.Id qua left join); null khi chưa xếp lịch.
+        /// Id giữ nguyên nghĩa cũ theo từng query (GetArrangeList: OR_ApplyInfo.Id =
+        /// keyValue xếp/hủy; GetArrangeObjByApplyId: OR_Arrangement.Id).
+        /// </summary>
+        /// <returns></returns>
+        public string arrangeId { get; set; }
+
+        /// <summary>
         /// Mã đơn đăng ký
         /// </summary>
         /// <returns></returns>
