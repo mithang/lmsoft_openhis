@@ -101,12 +101,18 @@ export async function getIdentity(
   if (raw === null) return null;
   try {
     const parsed: unknown = JSON.parse(raw);
+    // dot-468: chuỗi rỗng/toàn khoảng trắng không phải danh tính đã xác
+    // minh — coi như chưa đăng nhập, không qua màn gate bằng phiên rỗng.
+    const field = (name: string): string => {
+      const v = (parsed as Record<string, unknown> | null)?.[name];
+      return typeof v === 'string' ? v.trim() : '';
+    };
     if (
       typeof parsed === 'object' &&
       parsed !== null &&
-      typeof (parsed as Record<string, unknown>)['userId'] === 'string' &&
-      typeof (parsed as Record<string, unknown>)['account'] === 'string' &&
-      typeof (parsed as Record<string, unknown>)['topOrganizeId'] === 'string'
+      field('userId') !== '' &&
+      field('account') !== '' &&
+      field('topOrganizeId') !== ''
     ) {
       return parsed as VerifiedIdentity;
     }

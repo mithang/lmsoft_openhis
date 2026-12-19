@@ -28,7 +28,7 @@
  * {httpStatus, message, busData:{code,msg,data}, timeOut}; body camelCase;
  * Timestamp PHẢI là ISO 8601.
  */
-import { ApiClient } from '@his-next/api-client';
+import { ApiClient, ApiError } from '@his-next/api-client';
 import {
   DrugFormulationUsageSchema,
   DrugUsageRequestSchema,
@@ -52,21 +52,65 @@ function envelope<T>(data: T) {
   return { AppId: baseApiAppId(), Timestamp: formatDotNetTimestamp(), Data: data };
 }
 
+/**
+ * Bọc mọi gọi BaseAPI (dot-468, không đổi endpoint/payload/auth):
+ * - ApiClient dùng chung ném ApiError message "HTTP <mã>" cho HTTP non-2xx —
+ *   đổi thành tiếng Việt, giữ nguyên code/status/retryable để probe trạng
+ *   thái (connection.ts) vẫn phân biệt được 401 bị chặn.
+ * - Envelope code 10000 nhưng data null/thiếu (BusResultSchema cho phép
+ *   data nullable) KHÔNG phải thành công/rỗng thật — fail-closed tiếng
+ *   Việt, tránh probe báo "Hoạt động", danh sách báo rỗng giả, login vào
+ *   danh tính rỗng.
+ */
+async function postBaseChecked<T>(path: string, body: unknown, dataSchema: z.ZodType<T>): Promise<T> {
+  let data: T;
+  try {
+    data = await baseApi().post(path, body, dataSchema);
+  } catch (e) {
+    if (e instanceof ApiError && /^HTTP \d+$/.test(e.message.trim())) {
+      throw new ApiError(`Máy chủ phản hồi lỗi (mã ${e.status ?? e.message.replace('HTTP ', '')}), vui lòng thử lại`, {
+        code: e.code,
+        status: e.status,
+        traceId: e.traceId,
+        retryable: e.retryable,
+      });
+    }
+    throw e;
+  }
+  if (data === null || data === undefined) {
+    throw new ApiError('Dữ liệu trả về không đúng định dạng, vui lòng thử lại', {
+      code: 'BAD_SCHEMA',
+    });
+  }
+  return data;
+}
+
+/** Danh tính CheckPwd phải đủ id/account/topOrganizeId mới coi là đăng nhập. */
+export function assertVerifiedIdentity<T extends { id: string; account: string; topOrganizeId: string }>(
+  user: T | null | undefined,
+): T {
+  if (!user || !user.id.trim() || !user.account.trim() || !user.topOrganizeId.trim()) {
+    throw new Error('Đăng nhập thất bại — hệ thống không xác nhận danh tính, vui lòng thử lại');
+  }
+  return user;
+}
+
 /** CheckPwd — AllowAnonymous. Password MD5 ở client (mật khẩu gốc không log/không lưu). */
 export async function checkPwd(username: string, passwordPlain: string) {
   const parsed = LoginBOSchema.parse({ Username: username, Password: md5(passwordPlain) });
-  return baseApi().post('/api/login/CheckPwd', envelope(parsed), SysUserVSchema);
+  const user = await postBaseChecked('/api/login/CheckPwd', envelope(parsed), SysUserVSchema);
+  return assertVerifiedIdentity(user);
 }
 
 /** Cách dùng thuốc — AllowAnonymous. Dữ liệu tham chiếu thật. */
 export async function getMediUsageList(code?: string, yplx?: number) {
   const req = DrugUsageRequestSchema.parse({ code: code ?? undefined, yplx: yplx ?? undefined });
-  return baseApi().post('/api/system/GetMediUsageList', envelope(req), z.array(DrugUsageSchema));
+  return postBaseChecked('/api/system/GetMediUsageList', envelope(req), z.array(DrugUsageSchema));
 }
 
 /** Dạng bào chế ↔ cách dùng — AllowAnonymous (Data là string rỗng). */
 export async function getDrugFormulationUsageList() {
-  return baseApi().post(
+  return postBaseChecked(
     '/api/system/GetDrugFormulationUsageList',
     envelope(''),
     z.array(DrugFormulationUsageSchema),
@@ -76,7 +120,7 @@ export async function getDrugFormulationUsageList() {
 /* ---- JWT-GATED (401 khi chưa có JWT — chỉ dùng để probe trạng thái thật) ---- */
 
 export async function probeMenuList() {
-  return baseApi().post(
+  return postBaseChecked(
     '/api/system/GetMenuList',
     envelope({ RoleIdList: [], IsRoot: false, IsAdministrator: false, ValidLimit: true }),
     z.array(z.object({}).passthrough()),
@@ -84,11 +128,11 @@ export async function probeMenuList() {
 }
 
 export async function probeOrgList() {
-  return baseApi().post('/api/organize/OrgList', envelope(''), z.array(z.object({}).passthrough()));
+  return postBaseChecked('/api/organize/OrgList', envelope(''), z.array(z.object({}).passthrough()));
 }
 
 export async function probeDepartList() {
-  return baseApi().post(
+  return postBaseChecked(
     '/api/organize/GetsysDepartList',
     envelope(''),
     z.array(z.object({}).passthrough()),
@@ -96,7 +140,7 @@ export async function probeDepartList() {
 }
 
 export async function probeSysUserPage() {
-  return baseApi().post(
+  return postBaseChecked(
     '/api/sysuser/GetSysUserPage',
     envelope({
       order: 'asc',

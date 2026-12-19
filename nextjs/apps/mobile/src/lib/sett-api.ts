@@ -51,6 +51,28 @@ export class SettApiError extends Error {
 
 const SETT_TIMEOUT_MS = 15000;
 
+/**
+ * Message lỗi từ envelope Sett (dot-468): `msg` nghiệp vụ trước; `msg`
+ * rỗng/toàn khoảng trắng thì giữ `sub_msg` chi tiết (trừ sub_msg dạng JSON
+ * phân trang của Y009 — không đưa JSON thô ra UI), rồi `sub_code`, cuối
+ * cùng mới generic tiếng Việt kèm mã. Trước đây sub_msg/sub_code bị bỏ và
+ * msg toàn khoảng trắng hiện thành lỗi trống trên UI.
+ */
+export function settEnvelopeErrorMessage(env: {
+  code: number;
+  msg?: string | null;
+  sub_code?: string | null;
+  sub_msg?: string | null;
+}): string {
+  const msg = typeof env.msg === 'string' ? env.msg.trim() : '';
+  if (msg) return msg;
+  const subMsg = typeof env.sub_msg === 'string' ? env.sub_msg.trim() : '';
+  if (subMsg && !subMsg.startsWith('{') && !subMsg.startsWith('[')) return subMsg;
+  const subCode = typeof env.sub_code === 'string' ? env.sub_code.trim() : '';
+  if (subCode) return `Máy chủ viện phí báo lỗi (${subCode}), vui lòng thử lại`;
+  return `Máy chủ viện phí báo lỗi (mã ${env.code}), vui lòng thử lại`;
+}
+
 async function postSettEnvelope<T>(
   path: string,
   body: unknown,
@@ -65,20 +87,53 @@ async function postSettEnvelope<T>(
       body: JSON.stringify(body),
       signal: ctrl.signal,
     });
-    if (!res.ok)
+    if (!res.ok) {
+      // HTTP lỗi kèm envelope (nếu có) vẫn giữ msg/sub_msg nghiệp vụ thay vì
+      // chỉ mã HTTP; body không phải JSON/envelope thì generic tiếng Việt.
+      let detail: string | null = null;
+      try {
+        const errEnv = SettResponseSchema.safeParse(await res.json());
+        if (errEnv.success) {
+          const candidate = settEnvelopeErrorMessage(errEnv.data);
+          // Chỉ dùng khi envelope thật sự có msg/sub_msg/sub_code.
+          if (
+            (errEnv.data.msg ?? '').trim() ||
+            ((errEnv.data.sub_msg ?? '').trim() &&
+              !(errEnv.data.sub_msg ?? '').trim().startsWith('{')) ||
+            (errEnv.data.sub_code ?? '').trim()
+          ) {
+            detail = candidate;
+          }
+        }
+      } catch {
+        detail = null;
+      }
       throw new SettApiError(
         res.status,
-        `Máy chủ viện phí phản hồi lỗi (mã ${res.status}), vui lòng thử lại`,
-      );
-    const json: unknown = await res.json();
-    const env = SettResponseSchema.parse(json);
-    if (env.code !== SettApiCode.OK) {
-      throw new SettApiError(
-        env.code,
-        env.msg || `Máy chủ viện phí báo lỗi (mã ${env.code}), vui lòng thử lại`,
+        detail ?? `Máy chủ viện phí phản hồi lỗi (mã ${res.status}), vui lòng thử lại`,
       );
     }
-    return { data: dataSchema.parse(env.data), subMsg: env.sub_msg ?? null };
+    let json: unknown;
+    try {
+      json = await res.json();
+    } catch {
+      throw new SettApiError(0, 'Dữ liệu trả về không đúng định dạng, vui lòng thử lại');
+    }
+    const envParsed = SettResponseSchema.safeParse(json);
+    if (!envParsed.success) {
+      throw new SettApiError(0, 'Dữ liệu trả về không đúng định dạng, vui lòng thử lại');
+    }
+    const env = envParsed.data;
+    if (env.code !== SettApiCode.OK) {
+      throw new SettApiError(env.code, settEnvelopeErrorMessage(env));
+    }
+    // code 10000 nhưng data sai schema/null: fail-closed tiếng Việt, không
+    // để ZodError (JSON tiếng Anh) lọt ra UI, không coi là rỗng/thành công.
+    const dataParsed = dataSchema.safeParse(env.data);
+    if (!dataParsed.success) {
+      throw new SettApiError(0, 'Dữ liệu trả về không đúng định dạng, vui lòng thử lại');
+    }
+    return { data: dataParsed.data, subMsg: env.sub_msg ?? null };
   } finally {
     clearTimeout(timer);
   }
@@ -753,8 +808,14 @@ export interface PatientLookupResult {
   records: PatientLookupRecord[];
   /** Ca chờ khớp mã tra cứu (đăng ký hôm nay). */
   waiting: RegistrationRow[];
-  /** true khi cả 3 lần gọi đều lỗi mạng/lỗi máy chủ (không phải 40004 rỗng). */
+  /**
+   * true khi kết quả không đáng tin để kết luận "không tìm thấy": cả 3 lần
+   * gọi đều lỗi, hoặc có phần lỗi mà phần còn lại rỗng (dot-468 — lỗi một
+   * phần không bị nuốt thành rỗng giả; 40004 rỗng thật không tính là lỗi).
+   */
   allFailed: boolean;
+  /** true khi có phần lỗi nhưng vẫn có dữ liệu thật để hiển thị kèm cảnh báo. */
+  partialFailed: boolean;
 }
 
 /** Khử dòng trùng (cùng JSON) — giữ thứ tự xuất hiện (như web `dedupeRows`). */
@@ -807,6 +868,7 @@ export async function lookupPatient(
   const mzhs = [...new Set(records.map((r) => r.mzh ?? '').filter((m) => m !== ''))];
   let waiting = parts[0].value;
   let phase2Ok = parts[0].ok;
+  let phase2Failed = false;
   if (mzhs.length > 0) {
     const extra = await Promise.all(
       mzhs.map((m) =>
@@ -817,6 +879,7 @@ export async function lookupPatient(
       ),
     );
     phase2Ok = extra.some((p) => p.ok);
+    phase2Failed = extra.some((p) => !p.ok);
     waiting = dedupeRows([...waiting, ...extra.flatMap((p) => p.value)]);
   }
   const enriched = records.map((r) => {
@@ -825,10 +888,15 @@ export async function lookupPatient(
       ? { ...r, queue: { queno: q.queno ?? null, ksmc: q.ksmc ?? null, ysxm: q.ysxm ?? null, ghsj: q.ghsj ?? null } }
       : { ...r };
   });
+  const anyFailed = parts.some((p) => !p.ok) || phase2Failed;
+  const hasData = enriched.length > 0 || waiting.length > 0;
+  const allFailed =
+    (parts.every((p) => !p.ok) && !phase2Ok) || (anyFailed && !hasData);
   return {
     records: enriched,
     waiting,
-    allFailed: parts.every((p) => !p.ok) && !phase2Ok,
+    allFailed,
+    partialFailed: anyFailed && hasData && !allFailed,
   };
 }
 
