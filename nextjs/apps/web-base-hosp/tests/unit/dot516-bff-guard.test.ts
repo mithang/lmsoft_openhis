@@ -19,8 +19,10 @@ import { middleware } from '@/middleware';
  * và health, middleware lớp 1, session TTL/cookie. Đối chiếu code thật
  * tại caac49cc1 (37 route.ts); dot-1280: thêm health/route.ts unauth
  * hằng số của dot-1271 vào inventory + EXEMPT (38 route.ts), khóa
- * middleware exempt exact-match '/api/health'. CHƯA CHẠY theo cổng tài
- * nguyên đóng — queued verifier.
+ * middleware exempt exact-match '/api/health'. dot-1293: sửa typecheck
+ * env (NODE_ENV readonly của Next types — TS2540/2704 khi gán/xoá trực
+ * tiếp process.env) bằng vi.stubEnv/vi.unstubAllEnvs, giữ nguyên assert.
+ * CHƯA CHẠY theo cổng tài nguyên đóng — queued verifier.
  */
 
 const apiRoot = resolve(__dirname, '../../src/app/api');
@@ -182,8 +184,7 @@ describe('dot516 middleware lớp 1', () => {
 describe('dot516 session TTL/cookie', () => {
   afterEach(() => {
     vi.useRealTimers();
-    delete process.env.NODE_ENV;
-    process.env.NODE_ENV = 'test';
+    vi.unstubAllEnvs();
   });
 
   it('tên cookie riêng của cổng Base HOSP + cookie SSO đúng hợp đồng', () => {
@@ -215,7 +216,7 @@ describe('dot516 session TTL/cookie', () => {
 
   it('cookie header HttpOnly/SameSite=Lax/Path=/, Secure chỉ production', () => {
     const { id, expiresAt } = createSession(operator);
-    process.env.NODE_ENV = 'test';
+    vi.stubEnv('NODE_ENV', 'test');
     const dev = sessionCookieHeader(id, expiresAt);
     expect(dev).toContain(`${SESSION_COOKIE}=${id}`);
     expect(dev).toContain('HttpOnly');
@@ -226,7 +227,7 @@ describe('dot516 session TTL/cookie', () => {
     expect(maxAge).toBeGreaterThan(1700);
     expect(maxAge).toBeLessThanOrEqual(1800);
 
-    process.env.NODE_ENV = 'production';
+    vi.stubEnv('NODE_ENV', 'production');
     expect(sessionCookieHeader(id, expiresAt)).toContain('; Secure');
 
     const cleared = clearSessionCookieHeader();
