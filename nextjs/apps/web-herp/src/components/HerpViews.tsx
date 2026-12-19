@@ -651,8 +651,18 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
     if (!fields.length) return;
     let cancelled = false;
     void (async () => {
+      // dot-1798: nạp đầu cũng ghi seq theo field như các đường
+      // nạp lại — cờ cancelled chỉ chặn khi đổi action/unmount,
+      // còn đổi cha/nạp lại cùng trang lúc nạp đầu chưa về thì
+      // kết quả nạp đầu (kể cả lỗi) về muộn không được ghi đè
+      // option/giá trị tươi hay hiện optionsError ma. Gán seq
+      // đồng bộ ngay khi dispatch để lần nạp sau vượt qua được.
+      const initialSeqs: number[] = [];
       const results = await Promise.allSettled(
-        fields.map(async (f) => {
+        fields.map(async (f, idx) => {
+          const seq = (optionsSeq.current[f.optionsKey] ?? 0) + 1;
+          optionsSeq.current[f.optionsKey] = seq;
+          initialSeqs[idx] = seq;
           // dot-1686: slbm mở trang applyType '' (Tất cả) như
           // trigger change gốc — không nạp cây nào, chỉ Tất cả;
           // cha có defaultValue khớp khóa thì nạp đúng nguồn đó.
@@ -691,6 +701,11 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
       const failedLabels: string[] = [];
       const succeededLabels: string[] = [];
       for (let i = 0; i < results.length; i++) {
+        // dot-1798: field đã có lần nạp mới hơn (đổi cha/nạp
+        // lại/refresh) thì bỏ qua cả thành công lẫn lỗi của nạp
+        // đầu; auto-select phía dưới chỉ xét loaded còn hiệu lực,
+        // còn tải lưới hoãn vẫn chạy với searchRef tươi nhất.
+        if (initialSeqs[i] !== optionsSeq.current[fields[i].optionsKey]) continue;
         const r = results[i];
         if (r.status === 'fulfilled') {
           loaded[r.value.field.optionsKey] = r.value.options;
