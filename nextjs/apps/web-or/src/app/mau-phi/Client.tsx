@@ -22,7 +22,7 @@ export function MauPhiClient() {
           { key: 'sfmbmc', label: 'Tên mẫu thu phí' },
           { key: 'zje', label: 'Tổng số tiền' },
           { key: 'mzzybz', label: 'Dấu hiệu ngoại trú/nội trú', format: mzzybzLabel },
-          { key: 'ks', label: 'Khoa hạng mục thu phí' },
+          { key: 'ks', label: 'Mã khoa hạng mục thu phí' },
           { key: 'zt', label: 'Hiệu lực', format: ztLabel },
         ]}
         filters={[{ name: 'keyword', label: 'Từ khóa' }]}
@@ -64,7 +64,7 @@ export function MauPhiClient() {
       <LookupPanel
         title="Chi tiết mẫu phí"
         endpoint="/api/SysChargeTemplate/ChargeTemplate_EditForm_Data"
-        columns={[{key:'TemplateEntity.sfmbbh',label:'Số mẫu'},{key:'TemplateEntity.sfmb',label:'Mã mẫu'},{key:'TemplateEntity.sfmbmc',label:'Tên mẫu'},{key:'TemplateEntity.mzzybz',label:'Dấu hiệu ngoại trú/nội trú',format:mzzybzLabel},{key:'TemplateEntity.kffw',label:'Phạm vi',format:kffwLabel},{key:'TemplateEntity.ks',label:'Khoa hạng mục thu phí'},{key:'TemplateEntity.zt',label:'Hiệu lực',format:ztLabel}]}
+        columns={[{key:'TemplateEntity.sfmbbh',label:'Số mẫu'},{key:'TemplateEntity.sfmb',label:'Mã mẫu'},{key:'TemplateEntity.sfmbmc',label:'Tên mẫu'},{key:'TemplateEntity.mzzybz',label:'Dấu hiệu ngoại trú/nội trú',format:mzzybzLabel},{key:'TemplateEntity.kffw',label:'Phạm vi',format:kffwLabel},{key:'TemplateEntity.ks',label:'Mã khoa hạng mục thu phí'},{key:'TemplateEntity.zt',label:'Hiệu lực',format:ztLabel}]}
         nestedSections={[{key:'SysList',title:'Hạng mục thu phí phẫu thuật',columns:[{key:'sfxmCode',label:'Mã hạng mục'},{key:'sfxmmc',label:'Tên hạng mục thu phí'},{key:'dw',label:'Đơn vị'},{key:'sl',label:'Số lượng'},{key:'bw',label:'Vị trí'},{key:'sfdlmc',label:'Nhóm thu phí lớn'}]}]}
         fields={[{ name: 'keyValue', label: 'Số mẫu', required: true }]}
         buildParams={(v) => ({ keyValue: v.keyValue })}

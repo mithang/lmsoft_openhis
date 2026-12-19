@@ -61,6 +61,31 @@ export function parseBqList(data: unknown): CatalogOption[] | null {
   return parseCatalogOptions(data, ['bqcode', 'bqCode'], ['bqmc', 'bqMc']);
 }
 
+/**
+ * dot-1574 (residual dot-1556 để lại: cột mã bq/ks/oproom join Name,
+ * semantics bq khác theo endpoint nên không join toàn cục): nhãn hiển thị
+ * cho cột MÃ danh mục gốc (oproom=OR_Room.Code, bq mã=WardCode/bqcode,
+ * AnesCode) join Name thật từ chính danh mục bindSelect gốc đã tải cho
+ * form/filter (dot-1528), mẫu qkdjLabel dot-1497:
+ * - options null/undefined (chưa tải/lỗi tải): mã gốc nguyên văn.
+ * - có trong danh mục: Name thật; đã tải mà mã lạ (kể cả danh mục rỗng):
+ *   giữ mã + ghi chú chưa xác minh, không bịa tên.
+ * - rỗng/null/toàn khoảng trắng: '—' như ô rỗng dot-1424.
+ * CHỈ áp cho bề mặt đã chứng minh giá trị là mã theo endpoint (xem từng
+ * Client): bq ở GetArrangeList/GetApplyInfoByKey là bqmc TÊN sẵn
+ * (d.bqmc bq / bqmc bq) nên không qua helper này. Payload/filter/key
+ * không đổi.
+ */
+export function catalogNameLabel(
+  value: unknown,
+  options: readonly CatalogOption[] | null | undefined,
+): string {
+  const code = textOf(value);
+  if (!code) return '—';
+  if (!options) return code;
+  return options.find((o) => o.code === code)?.name ?? `Mã ${code} (chưa xác minh ý nghĩa)`;
+}
+
 export interface CatalogFieldSpec {
   name: string;
   label: string;

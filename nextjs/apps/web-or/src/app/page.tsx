@@ -9,6 +9,7 @@ import { SSO_COOKIE } from '@/lib/cookies';
 import { asArray, callParity, normalizeGrid } from '@/lib/or-api';
 import { Shell } from '@/components/Shell';
 import { plainCellText } from '@/lib/or-lookup';
+import { catalogNameLabel, parseRoomList } from '@/lib/or-catalog-options';
 
 export const dynamic = 'force-dynamic';
 
@@ -48,7 +49,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
     topOrganizeId: operator.topOrganizeId,
     userCode: operator.userCode,
   };
-  const [drugRes, formRes, orgRes, deptRes, userRes, menuRes, appsRes, patRes, arrangeRes] =
+  const [drugRes, formRes, orgRes, deptRes, userRes, menuRes, appsRes, patRes, arrangeRes, roomRes] =
     await Promise.allSettled([
       getMediUsageList(undefined, yplx),
       getDrugFormulationUsageList(),
@@ -59,6 +60,9 @@ export default async function DashboardPage({ searchParams }: PageProps) {
       getRegAppList(operator),
       callParity(parityOperator, '/api/ORPatient/ORPatList', { ksrq: todayStr, jsrq: todayStr, page: 1, rows: 20 }, ssoToken),
       callParity(parityOperator, '/api/OpArrangement/GetGridList', { page: 1, rows: 20, queryParams: { keyword: null, bq: null, room: null, sszt: null } }, ssoToken),
+      // dot-1574: oproom của GetGridList là OR_Room.Code -> tải danh mục
+      // phòng gốc để join Name; lỗi tải -> null -> cột hiện mã gốc.
+      callParity(parityOperator, '/api/Common/GetRoomlist', {}, ssoToken),
     ]);
 
   const drugs = drugRes.status === 'fulfilled' ? drugRes.value : null;
@@ -113,6 +117,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
 
   const todayPats = patRes.status === 'fulfilled' ? asArray(patRes.value) : null;
   const arrangeGrid = arrangeRes.status === 'fulfilled' ? normalizeGrid(arrangeRes.value) : null;
+  const roomOptions = roomRes.status === 'fulfilled' ? parseRoomList(roomRes.value) : null;
 
   const orModules: { href: string; name: string; desc: string; status: string }[] = [
     { href: '/lich-mo', name: 'Đơn xin mổ / Lịch mổ', desc: 'Đơn xin mổ của bệnh nhân nội trú, danh sách chờ mổ theo khoa và phẫu thuật viên.', status: 'DỮ LIỆU THẬT + GHI THẬT' },
@@ -211,7 +216,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
                   { key: 'xm', header: 'Họ tên', render: (r) => plainCellText(r.xm) },
                   { key: 'ssmc', header: 'Phẫu thuật', render: (r) => plainCellText(r.ssmc) },
                   { key: 'sssj', header: 'Thời gian mổ', render: (r) => plainCellText(r.sssj) },
-                  { key: 'oproom', header: 'Phòng mổ', render: (r) => plainCellText(r.oproom) },
+                  { key: 'oproom', header: 'Phòng mổ', render: (r) => catalogNameLabel(r.oproom, roomOptions) },
                 ]}
                 rows={arrangeGrid.rows.slice(0, 5)}
                 emptyTitle="Chưa có ca sắp xếp"
