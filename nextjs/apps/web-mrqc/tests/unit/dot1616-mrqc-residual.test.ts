@@ -120,6 +120,6 @@ describe('dot-1616 MRQC residual chắc chắn', () => {
     expect(staff).toContain('Số nhân viên trong dữ liệu trả về cho điều kiện đã tìm: {rows.length}');
     expect(drg).toContain('const seq = ++singleSeqRef.current;');
     expect(drg).toContain('const seq = ++batchSeqRef.current;');
-    expect(drg).toContain('if (!res.ok || !json?.ok)');
+    expect(drg).toContain('!json?.ok ||'); // dot-1642: guard mo rong result/messages/results, khong noi
   });
 });

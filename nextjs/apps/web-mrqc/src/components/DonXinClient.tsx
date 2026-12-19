@@ -48,8 +48,9 @@ export function DonXinClient() {
       const res = await fetch(`/api/qc/don-xin?applyStutas=${encodeURIComponent(st)}`);
       const json = (await res.json().catch(() => null)) as { ok?: boolean; data?: Row[]; error?: string } | null;
       if (seq !== seqRef.current) return;
-      if (!res.ok || !json?.ok) throw new Error(json?.error ?? 'Không tải được danh sách đơn xin');
-      setRows(json.data ?? []);
+      if (!res.ok || !json?.ok || !Array.isArray(json.data))
+        throw new Error(json?.error ?? `Không tải được danh sách đơn xin (HTTP ${res.status})`);
+      setRows(json.data);
       setLoadedStatus(st);
       setChecked(new Set());
     } catch (e) {

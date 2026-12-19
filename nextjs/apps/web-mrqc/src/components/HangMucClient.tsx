@@ -54,12 +54,16 @@ export function HangMucClient() {
         error?: string;
       } | null;
       if (seq !== typesSeqRef.current) return;
-      if (!res.ok || !json?.ok) throw new Error(json?.error ?? 'Không tải được danh sách loại mẫu bệnh án');
+      // dot-1642: như ChamDiemClient — data sai shape là lỗi tải, không
+      // nuốt thành danh sách loại mẫu trống / crash for..of.
+      const data = json?.data;
+      if (!res.ok || !json?.ok || !data || !Array.isArray(data.types) || !Array.isArray(data.templates))
+        throw new Error(json?.error ?? `Không tải được danh sách loại mẫu bệnh án (HTTP ${res.status})`);
       const opts: TypeOption[] = [];
-      for (const t of json.data?.types ?? []) {
+      for (const t of data.types) {
         if (t.Id) opts.push({ value: String(t.Id), label: `${fmt(t.Bllxmc)} (${fmt(t.Bllx ?? t.Id)})` });
       }
-      for (const t of json.data?.templates ?? []) {
+      for (const t of data.templates) {
         const id = t.Id ?? t.MbId;
         if (id) opts.push({ value: String(id), label: `Mẫu: ${fmt(t.Blmc ?? t.Mbmc ?? id)}` });
       }
@@ -84,8 +88,9 @@ export function HangMucClient() {
       const res = await fetch(`/api/qc/hang-muc?blmbId=${encodeURIComponent(id)}`);
       const json = (await res.json().catch(() => null)) as { ok?: boolean; data?: Row[]; error?: string } | null;
       if (seq !== seqRef.current) return;
-      if (!res.ok || !json?.ok) throw new Error(json?.error ?? 'Không tải được hạng mục QC');
-      setRows(json.data ?? []);
+      if (!res.ok || !json?.ok || !Array.isArray(json.data))
+        throw new Error(json?.error ?? `Không tải được hạng mục QC (HTTP ${res.status})`);
+      setRows(json.data);
       setLoadedFor(id);
     } catch (e) {
       if (seq !== seqRef.current) return;

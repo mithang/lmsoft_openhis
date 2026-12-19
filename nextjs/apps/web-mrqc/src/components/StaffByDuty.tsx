@@ -37,8 +37,9 @@ export function StaffByDuty() {
       const res = await fetch(`/api/qc/nhan-vien?${qs.toString()}`);
       const json = (await res.json().catch(() => null)) as { ok?: boolean; data?: Row[]; error?: string } | null;
       if (seq !== seqRef.current) return;
-      if (!res.ok || !json?.ok) throw new Error(json?.error ?? 'Không tải được danh sách nhân viên');
-      setRows(json.data ?? []);
+      if (!res.ok || !json?.ok || !Array.isArray(json.data))
+        throw new Error(json?.error ?? `Không tải được danh sách nhân viên (HTTP ${res.status})`);
+      setRows(json.data);
       setLoadedFor(requested);
     } catch (err) {
       if (seq !== seqRef.current) return;

@@ -46,9 +46,9 @@ export function SysConfigClient() {
     try {
       const res = await fetch(`/api/qc/cai-dat?keyword=${encodeURIComponent(kw)}`);
       const json = (await res.json().catch(() => null)) as { ok?: boolean; data?: SysConfigRow[]; error?: string } | null;
-      if (!res.ok || !json?.ok) throw new Error(json?.error || `máy chủ trả HTTP ${res.status}`);
+      if (!res.ok || !json?.ok || !Array.isArray(json.data)) throw new Error(json?.error || `máy chủ trả HTTP ${res.status}`);
       if (seq !== seqRef.current) return;
-      setRows(json.data ?? []);
+      setRows(json.data);
       setLoadedKeyword(kw);
     } catch (e) {
       if (seq !== seqRef.current) return;

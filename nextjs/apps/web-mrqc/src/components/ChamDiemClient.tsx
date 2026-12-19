@@ -51,12 +51,17 @@ export function ChamDiemClient({ initialZyh }: { initialZyh?: string }) {
         error?: string;
       } | null;
       if (seq !== typesSeqRef.current) return;
-      if (!res.ok || !json?.ok) throw new Error(json?.error ?? 'Không tải được danh sách loại mẫu bệnh án');
+      // dot-1642: ok:true nhưng data/types/templates sai shape là lỗi tải
+      // (như BllxTree/HangMucTypes dot-1629), không nuốt thành danh sách
+      // loại mẫu trống / crash for..of khi types là object.
+      const data = json?.data;
+      if (!res.ok || !json?.ok || !data || !Array.isArray(data.types) || !Array.isArray(data.templates))
+        throw new Error(json?.error ?? `Không tải được danh sách loại mẫu bệnh án (HTTP ${res.status})`);
       const opts: { value: string; label: string }[] = [];
-      for (const t of json.data?.types ?? []) {
+      for (const t of data.types) {
         if (t.Id) opts.push({ value: String(t.Id), label: `${fmt(t.Bllxmc)} (${fmt(t.Bllx ?? t.Id)})` });
       }
-      for (const t of json.data?.templates ?? []) {
+      for (const t of data.templates) {
         const id = t.Id ?? t.MbId;
         if (id) opts.push({ value: String(id), label: `Mẫu: ${fmt(t.Blmc ?? t.Mbmc ?? id)}` });
       }
@@ -82,11 +87,12 @@ export function ChamDiemClient({ initialZyh }: { initialZyh?: string }) {
       const res = await fetch(`/api/qc/cham-diem?bllx=${encodeURIComponent(requested.bllx)}&zyh=${encodeURIComponent(requested.zyh)}`);
       const json = (await res.json().catch(() => null)) as { ok?: boolean; data?: Row[]; error?: string } | null;
       if (seq !== seqRef.current) return;
-      if (!res.ok || !json?.ok) throw new Error(json?.error ?? 'Không tải được bảng chấm điểm');
-      setRows(json.data ?? []);
+      if (!res.ok || !json?.ok || !Array.isArray(json.data))
+        throw new Error(json?.error ?? `Không tải được bảng chấm điểm (HTTP ${res.status})`);
+      setRows(json.data);
       setLoadedFor(requested);
       const init: Record<string, string> = {};
-      for (const r of json.data ?? []) init[String(r.Code)] = String(r.qxs ?? 0);
+      for (const r of json.data) init[String(r.Code)] = String(r.qxs ?? 0);
       setQxs(init);
     } catch (e) {
       if (seq !== seqRef.current) return;

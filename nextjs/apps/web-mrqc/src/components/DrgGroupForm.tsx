@@ -124,7 +124,17 @@ export function DrgGroupForm() {
         setError(json?.error ?? `Không tìm thấy hồ sơ ${target}`);
         return;
       }
-      if (!res.ok || !json?.ok) {
+      // dot-1642: ok:true nhưng thiếu result/messages (hoặc zdList sai
+      // shape) trước đây là phase success trắng / crash .join — là lỗi.
+      if (
+        !res.ok ||
+        !json?.ok ||
+        !json.result ||
+        typeof json.result !== 'object' ||
+        Array.isArray(json.result) ||
+        !Array.isArray(json.result.messages) ||
+        (json.input !== undefined && !Array.isArray(json.input?.zdList))
+      ) {
         setPhase('error');
         setError(json?.error ?? `Không nhóm được DRG (HTTP ${res.status})`);
         return;
@@ -147,7 +157,12 @@ export function DrgGroupForm() {
       const res = await fetch('/api/qc/nhom-drg?batch=1');
       const json = (await res.json().catch(() => null)) as BatchResponse | null;
       if (seq !== batchSeqRef.current) return;
-      if (!res.ok || !json?.ok) {
+      if (
+        !res.ok ||
+        !json?.ok ||
+        !Array.isArray(json.results) ||
+        json.results.some((r) => !r || typeof r !== 'object' || !Array.isArray(r.messages))
+      ) {
         setBatchPhase('error');
         setBatchError(json?.error ?? `Không chạy được nhóm hàng loạt (HTTP ${res.status})`);
         return;

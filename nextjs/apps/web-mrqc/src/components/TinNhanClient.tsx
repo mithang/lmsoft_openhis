@@ -75,8 +75,9 @@ export function TinNhanClient({ initialJzh, initialXm }: { initialJzh?: string; 
       const json = (await res.json().catch(() => null)) as
         | { ok?: boolean; data?: Row[]; error?: string }
         | null;
-      if (!res.ok || !json?.ok) throw new Error(json?.error ?? fallback);
-      return json.data ?? [];
+      if (!res.ok || !json?.ok || !Array.isArray(json.data))
+        throw new Error(json?.error ?? `${fallback} (HTTP ${res.status})`);
+      return json.data;
     };
     const [sentResult, dclResult] = await Promise.allSettled([
       loadOne(`/api/qc/thong-bao/da-gui?status=${encodeURIComponent(st)}`, 'Không tải được tin đã gửi'),
@@ -111,8 +112,9 @@ export function TinNhanClient({ initialJzh, initialXm }: { initialJzh?: string; 
         | { ok?: boolean; data?: Row[]; error?: string }
         | null;
       if (seq !== doctorsSeqRef.current) return;
-      if (!res.ok || !json?.ok) throw new Error(json?.error ?? 'Không tải được danh sách bác sĩ');
-      setDoctors(json.data ?? []);
+      if (!res.ok || !json?.ok || !Array.isArray(json.data))
+        throw new Error(json?.error ?? `Không tải được danh sách bác sĩ (HTTP ${res.status})`);
+      setDoctors(json.data);
     } catch (e) {
       if (seq !== doctorsSeqRef.current) return;
       setDoctors([]);

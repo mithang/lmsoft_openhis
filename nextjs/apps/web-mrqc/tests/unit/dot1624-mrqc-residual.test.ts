@@ -40,8 +40,8 @@ describe('dot-1624 MRQC residual chắc chắn', () => {
     expect(tinNhan).not.toContain('setSent(ja.ok ? (ja.data ?? []) : []);');
     expect(tinNhan).not.toContain('setDoctors(json.ok ? (json.data ?? []) : []);');
     // HTTP lỗi / body rỗng là lỗi tải, kể cả khi gửi tin.
-    expect(tinNhan).toContain('if (!res.ok || !json?.ok) throw new Error(json?.error ?? fallback);');
-    expect(tinNhan).toContain("if (!res.ok || !json?.ok) throw new Error(json?.error ?? 'Không tải được danh sách bác sĩ');");
+    expect(tinNhan).toContain('if (!res.ok || !json?.ok || !Array.isArray(json.data))'); // dot-1642: data sai shape là lỗi
+    expect(tinNhan).toContain('Không tải được danh sách bác sĩ (HTTP ${res.status})'); // dot-1642 guard Array.isArray o tren
     expect(tinNhan).toContain("if (!res.ok || !json?.ok) throw new Error(json?.error ?? 'Gửi tin nhắn thất bại');");
     expect(tinNhan).toContain('await res.json().catch(() => null)');
   });

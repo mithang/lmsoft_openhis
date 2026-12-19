@@ -17,6 +17,11 @@ export async function GET(req: NextRequest) {
   }
   const organizeId = operator.topOrganizeId ?? DEMO_ORGANIZE_ID;
   const id = req.nextUrl.searchParams.get('id');
+  // dot-1642: id=abc/1.5/-2 trước đây gửi NaN/số lẻ/âm lên gốc thành
+  // 502 khó hiểu; DELETE cùng route đã chặn integer > 0 — GET chặn như vậy.
+  if (id && (!Number.isInteger(Number(id)) || Number(id) <= 0)) {
+    return NextResponse.json({ ok: false, error: 'Mã hạng mục không hợp lệ' }, { status: 400 });
+  }
   try {
     const data = id
       ? await getItemMxData(Number(id), organizeId)

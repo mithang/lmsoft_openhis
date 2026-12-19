@@ -52,7 +52,7 @@ function useSsoGrid<T>(action: string) {
       const json = (await r.json().catch(() => null)) as
         | { ok?: boolean; data?: SsoAdminGrid<T>; error?: string }
         | null;
-      if (!r.ok || !json?.ok || !json.data) {
+      if (!r.ok || !json?.ok || !json.data || !Array.isArray(json.data.rows)) {
         throw new Error(json?.error ?? `Không tải được dữ liệu (HTTP ${r.status})`);
       }
       if (seq !== seqRef.current) return;

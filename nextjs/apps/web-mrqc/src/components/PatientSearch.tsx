@@ -41,10 +41,11 @@ export function PatientSearch() {
       const res = await fetch(`/api/qc/patients?${qs.toString()}`);
       const json = (await res.json().catch(() => null)) as { ok?: boolean; data?: Row[]; error?: string } | null;
       if (seq !== seqRef.current) return;
-      if (!res.ok || !json?.ok) throw new Error(json?.error ?? 'Không tải được danh sách hồ sơ');
-      setRows(json.data ?? []);
+      if (!res.ok || !json?.ok || !Array.isArray(json.data))
+        throw new Error(json?.error ?? `Không tải được danh sách hồ sơ (HTTP ${res.status})`);
+      setRows(json.data);
       setLoadedFilters(f);
-      setSelected((json.data ?? [])[0] ?? null);
+      setSelected(json.data[0] ?? null);
     } catch (e) {
       if (seq !== seqRef.current) return;
       setError(friendlyErrorMessage(e, 'Không kết nối được máy chủ, vui lòng thử lại'));

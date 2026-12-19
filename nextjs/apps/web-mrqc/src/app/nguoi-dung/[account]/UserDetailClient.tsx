@@ -48,7 +48,7 @@ export function UserDetailClient({ account }: { account: string }) {
         credentials: 'same-origin',
       });
       const body = (await r.json().catch(() => null)) as DetailResponse | null;
-      if (!r.ok || !body?.ok || !body.data) {
+      if (!r.ok || !body?.ok || !body.data || typeof body.data !== 'object' || Array.isArray(body.data)) {
         throw new Error(
           body?.error ??
             (r.status === 401
