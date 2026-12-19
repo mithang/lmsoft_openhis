@@ -67,8 +67,11 @@ export function BillUnpaidLookup({ initialMzh = '' }: { initialMzh?: string }) {
   const [detailError, setDetailError] = useState<string | null>(null);
   const [detailPresId, setDetailPresId] = useState<string | null>(null);
   const [detailMzh, setDetailMzh] = useState<string | null>(null);
+  const seqRef = useRef(0); // dot-1683: 2 form dùng chung seq — chi tiết đơn cũ không hiện dưới tra cứu mzh mới và ngược lại
 
   async function fetchDetail(pid: string, forMzh?: string) {
+    const seq = ++seqRef.current;
+    setLoading(false);
     setDetailLoading(true);
     setDetailError(null);
     setDetailNote(null);
@@ -80,6 +83,7 @@ export function BillUnpaidLookup({ initialMzh = '' }: { initialMzh?: string }) {
       if (forMzh) qs.set('mzh', forMzh);
       const res = await fetch(`/api/sett/bill-items?${qs.toString()}`);
       const json = (await res.json().catch(() => null)) as { ok: boolean; error?: string; note?: string; data?: BookingRow[] };
+      if (seq !== seqRef.current) return;
       if (!json?.ok || !Array.isArray(json.data)) {
         setDetailError(bffErrorText(json?.error, 'Không tải được chi tiết đơn thuốc'));
         return;
@@ -87,13 +91,16 @@ export function BillUnpaidLookup({ initialMzh = '' }: { initialMzh?: string }) {
       setDetailRows(bffObjectRows<BookingRow>(json.data));
       setDetailNote(bffNoteText(json?.note));
     } catch {
+      if (seq !== seqRef.current) return;
       setDetailError('Không kết nối được máy chủ, vui lòng thử lại');
     } finally {
-      setDetailLoading(false);
+      if (seq === seqRef.current) setDetailLoading(false);
     }
   }
 
   const fetchUnpaid = useCallback(async (m: string) => {
+    const seq = ++seqRef.current;
+    setDetailLoading(false);
     setLoading(true);
     setError(null);
     setUnpaidNote(null);
@@ -107,6 +114,7 @@ export function BillUnpaidLookup({ initialMzh = '' }: { initialMzh?: string }) {
     try {
       const res = await fetch(`/api/sett/bill-unpaid?mzh=${encodeURIComponent(m)}`);
       const json = (await res.json().catch(() => null)) as { ok: boolean; error?: string; note?: string; data?: BookingRow[] };
+      if (seq !== seqRef.current) return;
       if (!json?.ok || !Array.isArray(json.data)) {
         setError(bffErrorText(json?.error, 'Không tải được dữ liệu'));
         return;
@@ -115,9 +123,10 @@ export function BillUnpaidLookup({ initialMzh = '' }: { initialMzh?: string }) {
       setUnpaidNote(bffNoteText(json?.note));
       setSearchedMzh(m);
     } catch {
+      if (seq !== seqRef.current) return;
       setError('Không kết nối được máy chủ, vui lòng thử lại');
     } finally {
-      setLoading(false);
+      if (seq === seqRef.current) setLoading(false);
     }
   }, []);
 

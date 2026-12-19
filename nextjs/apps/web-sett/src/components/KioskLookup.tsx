@@ -99,6 +99,8 @@ export function KioskLookup() {
   const rafRef = useRef<number | null>(null);
   const scanStartRef = useRef<number>(0);
   const noCodeShownRef = useRef(false);
+  const seqRef = useRef(0); // dot-1683: quét camera khi tra tay đang chạy (nút camera không disabled theo loading) -> kết quả mã cũ ghi đè
+  const cameraSeqRef = useRef(0); // dot-1683: bấm Dừng/unmount khi getUserMedia đang chờ -> stream về sau vẫn bật camera
 
   // Phát hiện BarcodeDetector sau khi mount (tránh lệch SSR).
   useEffect(() => {
@@ -118,6 +120,7 @@ export function KioskLookup() {
   );
 
   function stopCamera() {
+    cameraSeqRef.current++;
     if (rafRef.current !== null) {
       cancelAnimationFrame(rafRef.current);
       rafRef.current = null;
@@ -154,6 +157,7 @@ export function KioskLookup() {
    * để bệnh nhân chọn. Không có lần khám nào thì trống trung thực.
    */
   async function runLookup(c: string) {
+    const seq = ++seqRef.current;
     setLoading(true);
     setError(null);
     setRegistrationRows(null);
@@ -164,6 +168,7 @@ export function KioskLookup() {
     setPhase2Registrations([]);
     try {
       const results = await Promise.all(lookupQuerySets(c).map(fetchCallRows));
+      if (seq !== seqRef.current) return;
       const regParts = results.filter((r) => r.section === 'registration');
       if (regParts.every((r) => r.failed)) {
         setError('Không kết nối được máy chủ, vui lòng thử lại');
@@ -186,6 +191,7 @@ export function KioskLookup() {
       }
       const mzhs = distinctMzhs(recordRows);
       const phase2 = await Promise.all(registrationCallsForMzhs(mzhs).map(fetchCallRows));
+      if (seq !== seqRef.current) return;
       if (mzhs.length > 0 && phase2.length > 0 && phase2.every((r) => r.failed)) {
         setError('Không kết nối được máy chủ, vui lòng thử lại');
         return;
@@ -202,9 +208,10 @@ export function KioskLookup() {
       setDerivedFromCode(c);
       setSearchedCode(c);
     } catch {
+      if (seq !== seqRef.current) return;
       setError('Không kết nối được máy chủ, vui lòng thử lại');
     } finally {
-      setLoading(false);
+      if (seq === seqRef.current) setLoading(false);
     }
   }
 
@@ -242,10 +249,15 @@ export function KioskLookup() {
     }
     setCameraStatus('scanning');
     noCodeShownRef.current = false;
+    const cameraSeq = ++cameraSeqRef.current;
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
         video: { facingMode: 'environment' },
       });
+      if (cameraSeq !== cameraSeqRef.current) {
+        stream.getTracks().forEach((t) => t.stop());
+        return;
+      }
       streamRef.current = stream;
       const video = videoRef.current;
       if (!video) {
@@ -255,12 +267,16 @@ export function KioskLookup() {
       }
       video.srcObject = stream;
       await video.play();
+      if (cameraSeq !== cameraSeqRef.current) {
+        stopCamera();
+        return;
+      }
       scanStartRef.current = Date.now();
       const detector = new window.BarcodeDetector({
         formats: ['qr_code', 'code_128', 'code_39', 'ean_13', 'ean_8', 'upc_a', 'upc_e'],
       });
       const tick = async () => {
-        if (!streamRef.current) return;
+        if (!streamRef.current || cameraSeq !== cameraSeqRef.current) return;
         try {
           const codes = await detector.detect(video);
           const first = codes[0]?.rawValue;
@@ -286,6 +302,7 @@ export function KioskLookup() {
       };
       rafRef.current = requestAnimationFrame(() => void tick());
     } catch (err) {
+      if (cameraSeq !== cameraSeqRef.current) return;
       stopCamera();
       if (err instanceof DOMException && err.name === 'NotAllowedError') setCameraStatus('denied');
       else setCameraStatus('error');

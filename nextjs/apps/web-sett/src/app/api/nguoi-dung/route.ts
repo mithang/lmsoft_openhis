@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
+import { intParamOf } from '@/lib/money';
 import {
   fetchSysUserPage,
   getUsersOperator,
@@ -38,7 +39,14 @@ const QuerySchema = z.object({
 export async function GET(req: NextRequest) {
   const operator = getUsersOperator(req);
   if (!operator) return usersUnauthorized();
-  const parsed = QuerySchema.safeParse(Object.fromEntries(req.nextUrl.searchParams.entries()));
+  // dot-1683: z.coerce.number nhận offset=0x10/limit=1e2/offset= (rỗng->0)
+  // thành phân trang giả như lớp dot-1675 — chỉ nguyên thập phân thuần,
+  // dạng hỏng thành NaN để schema trả 400 như offset=-1/limit=0 cũ.
+  const rawQuery: Record<string, unknown> = Object.fromEntries(req.nextUrl.searchParams.entries());
+  for (const k of ['offset', 'limit'] as const) {
+    if (k in rawQuery) rawQuery[k] = intParamOf(rawQuery[k] as string, NaN);
+  }
+  const parsed = QuerySchema.safeParse(rawQuery);
   if (!parsed.success) {
     return NextResponse.json(
       { ok: false, error: 'Tham số truy vấn không hợp lệ', kind: 'VALIDATION' },

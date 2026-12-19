@@ -166,6 +166,10 @@ function SelectorBlock({
     const seq = ++seqRef.current;
     const kw = keyword.trim();
     if (selector.requireKeyword && kw === '') {
+      // dot-1683 (steer verify dot-1675): seq đã tăng nên tra cũ bị guard
+      // cả finally — nhánh này là bản mới nhất, phải tự tắt loading kẻo
+      // nút Tra cứu kẹt disabled. Không dời seq xuống sau validate.
+      setLoading(false);
       setError('Vui lòng nhập từ khóa tra cứu');
       setRows(null);
       return;

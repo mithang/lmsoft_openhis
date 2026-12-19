@@ -1,7 +1,7 @@
 'use client';
 import { friendlyErrorMessage } from '@his-next/i18n';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { AppTable, ErrorState, LoadingState } from '@his-next/ui-web';
 import { bffCount, bffErrorText, bffKeyText, bffObjectRows } from '@/lib/bff-envelope';
@@ -81,8 +81,10 @@ export function UsersClient() {
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState<number>(5);
   const [order, setOrder] = useState<'asc' | 'desc'>('asc');
+  const seqRef = useRef(0); // dot-1683: đổi trang/lọc nhanh, load cũ chậm ghi đè danh sách của bộ lọc mới
 
   const load = useCallback(async () => {
+    const seq = ++seqRef.current;
     setRows(null);
     setLoadError(null);
     const params = new URLSearchParams({
@@ -96,6 +98,7 @@ export function UsersClient() {
     try {
       const r = await fetch(`/api/nguoi-dung?${params.toString()}`, { credentials: 'same-origin' });
       const body = (await r.json().catch(() => null)) as ListResponse | null;
+      if (seq !== seqRef.current) return;
       if (!r.ok || !body?.ok || !Array.isArray(body.data)) {
         throw new Error(
           bffErrorText(
@@ -109,6 +112,7 @@ export function UsersClient() {
       setRows(list);
       setTotal(bffCount(body.total, list.length));
     } catch (e: unknown) {
+      if (seq !== seqRef.current) return;
       setLoadError(friendlyErrorMessage(e, 'Không tải được dữ liệu'));
     }
   }, [page, pageSize, order, appliedKeyword, dept]);

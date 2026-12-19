@@ -1,7 +1,7 @@
 'use client';
 
 import { bffErrorText, bffNoteText, bffObjectRows } from '@/lib/bff-envelope';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { fieldLabel } from '@his-next/i18n';
 import { AppButton, AppTable } from '@his-next/ui-web';
 import { BlockedPanel } from './BlockedPanel';
@@ -51,11 +51,12 @@ export function LisReportSearch({ initialMzh = '' }: { initialMzh?: string }) {
   const [filters, setFilters] = useState({ ywlx: '1', mzh: initialMzh, kh: '', zyh: '', sqdh: '' });
   /** Lịch sử tra cứu gần đây (#27): lưu cục bộ, nạp sau mount (tránh SSR). */
   const [recent, setRecent] = useState<RecentLookup[]>([]);
+  const seqRef = useRef(0); // dot-1683: bấm recent khi tra/chi tiết cũ đang chạy -> bản cũ ghi đè + ghi lịch sử sai BN
   useEffect(() => {
     setRecent(loadRecentLookups());
   }, []);
 
-  async function fetchDetail(sqdh: string, ywlx: string) {
+  async function fetchDetail(sqdh: string, ywlx: string, seq = ++seqRef.current) {
     setDetailLoading(true);
     setDetailError(null);
     setDetailNote(null);
@@ -65,6 +66,7 @@ export function LisReportSearch({ initialMzh = '' }: { initialMzh?: string }) {
       const qs = new URLSearchParams({ sqdh, ywlx });
       const res = await fetch(`/api/sett/lis-report-detail?${qs.toString()}`);
       const json = (await res.json().catch(() => null)) as { ok: boolean; error?: string; note?: string; data?: Row[] };
+      if (seq !== seqRef.current) return;
       if (!json?.ok || !Array.isArray(json.data)) {
         setDetailError(bffErrorText(json?.error, 'Không tải được chi tiết báo cáo'));
         return;
@@ -72,24 +74,29 @@ export function LisReportSearch({ initialMzh = '' }: { initialMzh?: string }) {
       setDetailRows(bffObjectRows<Row>(json.data));
       setDetailNote(bffNoteText(json?.note));
     } catch {
+      if (seq !== seqRef.current) return;
       setDetailError('Không kết nối được máy chủ, vui lòng thử lại');
     } finally {
-      setDetailLoading(false);
+      if (seq === seqRef.current) setDetailLoading(false);
     }
   }
 
   /** Chạy tra cứu mới với 1 bộ lọc (dùng chung cho submit form + chọn từ lịch sử gần đây). */
   async function runLookup(f: typeof filters) {
+    const seq = ++seqRef.current;
     setLoading(true);
+    setDetailLoading(false);
     setError(null);
     setNote(null);
     setRows(null);
     setDetailRows(null);
+    setDetailNote(null);
+    setDetailError(null);
     setDetailSqdh(null);
     try {
       // Nhập thẳng sqdh -> tra chi tiết luôn (đúng field gốc Detail).
       if (f.sqdh.trim()) {
-        await fetchDetail(f.sqdh.trim(), f.ywlx);
+        await fetchDetail(f.sqdh.trim(), f.ywlx, seq);
         return;
       }
       const qs = new URLSearchParams(
@@ -97,6 +104,7 @@ export function LisReportSearch({ initialMzh = '' }: { initialMzh?: string }) {
       );
       const res = await fetch(`/api/sett/lis-report?${qs.toString()}`);
       const json = (await res.json().catch(() => null)) as { ok: boolean; error?: string; note?: string; data?: Row[] };
+      if (seq !== seqRef.current) return;
       if (!json?.ok || !Array.isArray(json.data)) {
         setError(bffErrorText(json?.error, 'Không tải được dữ liệu'));
         return;
@@ -127,9 +135,10 @@ export function LisReportSearch({ initialMzh = '' }: { initialMzh?: string }) {
         );
       }
     } catch {
+      if (seq !== seqRef.current) return;
       setError('Không kết nối được máy chủ, vui lòng thử lại');
     } finally {
-      setLoading(false);
+      if (seq === seqRef.current) setLoading(false);
     }
   }
 

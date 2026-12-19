@@ -1,7 +1,7 @@
 'use client';
 
 import { bffNoteText, bffObject, bffObjectRows } from '@/lib/bff-envelope';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { AppButton } from '@his-next/ui-web';
 import { BlockedPanel } from './BlockedPanel';
@@ -86,6 +86,7 @@ export function VisitTimeline() {
   const [notes, setNotes] = useState<string[]>([]);
   /** Lịch sử tra cứu gần đây (#27): lưu cục bộ, nạp sau mount (tránh SSR). */
   const [recent, setRecent] = useState<RecentLookup[]>([]);
+  const seqRef = useRef(0); // dot-1683: bấm recent khi tra cũ đang chạy -> hồ sơ BN cũ ghi đè + ghi lịch sử sai
   /** #33 — so sánh 2 lần khám: khóa = mzh (duy nhất sau khi gộp), tối đa 2. */
   const [compareKeys, setCompareKeys] = useState<string[]>([]);
   useEffect(() => {
@@ -99,6 +100,7 @@ export function VisitTimeline() {
 
   /** Chạy tra cứu mới cho 1 mã (dùng chung cho submit form + chọn từ lịch sử gần đây). */
   async function runLookup(c: string) {
+    const seq = ++seqRef.current;
     setLoading(true);
     setError(null);
     setEntries(null);
@@ -120,6 +122,7 @@ export function VisitTimeline() {
       );
       const regRecords = dedupeRows(phase1.flatMap((p) => p.rows));
       const collectedNotes = phase1.map((p) => p.note).filter((n): n is string => !!n);
+      if (seq !== seqRef.current) return;
       // Pha 2 — đăng ký chờ khám theo từng mzh riêng (bổ sung khoa/bác sĩ/số thứ tự).
       const registrations: Row[] = [];
       const regCalls = registrationCallsForMzhs(distinctMzhs(regRecords));
@@ -137,6 +140,7 @@ export function VisitTimeline() {
         }),
       );
       registrations.push(...phase2.flatMap((p) => p.rows));
+      if (seq !== seqRef.current) return;
       setNotes(collectedNotes);
       setEntries(mergeVisitTimeline(regRecords, registrations));
       setSearchedCode(c);
@@ -152,9 +156,10 @@ export function VisitTimeline() {
         );
       }
     } catch {
+      if (seq !== seqRef.current) return;
       setError('Không kết nối được máy chủ, vui lòng thử lại');
     } finally {
-      setLoading(false);
+      if (seq === seqRef.current) setLoading(false);
     }
   }
 
