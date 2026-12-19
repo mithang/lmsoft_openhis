@@ -44,7 +44,15 @@ namespace Newtouch.OR.ManageSystem.DomainServices
 				sql += ",b.ysxm,zlys1name = (select top 1 StaffName from NewtouchHIS_Base..V_C_Sys_StaffWard  where StaffGh = (select top 1 zlys1 from[dbo].OR_Arrangement where id = @arrangeId and OrganizeId=@OrganizeId and zt='1') and OrganizeId=@OrganizeId and zt='1'),zlys2name = (select top 1 StaffName from NewtouchHIS_Base..V_C_Sys_StaffWard  where StaffGh = (select top 1 zlys2 from[dbo].OR_Arrangement where id = @arrangeId and OrganizeId=@OrganizeId and zt='1') and OrganizeId=@OrganizeId and zt='1'),xhhsname = (select top 1 StaffName from NewtouchHIS_Base..V_C_Sys_StaffWard  where StaffGh = (select top 1 xhhs from[dbo].OR_Arrangement where id = @arrangeId and OrganizeId=@OrganizeId and zt='1') and OrganizeId=@OrganizeId and zt='1'),xshsname = (select top 1 StaffName from NewtouchHIS_Base..V_C_Sys_StaffWard  where StaffGh = (select top 1 xshs from[dbo].OR_Arrangement where id = @arrangeId and OrganizeId=@OrganizeId and zt='1') and OrganizeId=@OrganizeId and zt='1')";
 
 			}
-            sql += "from [OR_Arrangement] b left join [OR_Registration] a on a.ArrangeId = b.Id left join[OR_ApplyInfo] c on b.ApplyId = c.Id left join [dbo].[OR_ApplyInfo_Expand] e on e.Applyno=c.Applyno and e.OrganizeId=@OrganizeId and e.zt=1 and e.px=1 left join[OR_Operation] d on e.ssmc = d.ssmc and d.organizeId=@OrganizeId where b.zt=1 ";
+            // dot-1718: join dang ky a truoc day chi theo ArrangeId nen
+            // dang ky da xoa (DeleteForm zt='0', sqzt='3') van cap
+            // ssxh/gio mo va nhan doi dong khi dang ky lai
+            // (FirstOrDefault tuy y); join don c khong co so, join
+            // danh muc phau thuat d khong zt (DeleteForm zt='0',
+            // GetOperations loc zt='1') nen phau thuat da xoa van cap
+            // ssjb/ssdm. Them co so/hieu luc nhu join expand e
+            // dot-1698. Chi doc.
+            sql += "from [OR_Arrangement] b left join [OR_Registration] a on a.ArrangeId = b.Id and a.OrganizeId=b.OrganizeId and a.zt='1' left join[OR_ApplyInfo] c on b.ApplyId = c.Id and c.OrganizeId=b.OrganizeId left join [dbo].[OR_ApplyInfo_Expand] e on e.Applyno=c.Applyno and e.OrganizeId=@OrganizeId and e.zt=1 and e.px=1 left join[OR_Operation] d on e.ssmc = d.ssmc and d.organizeId=@OrganizeId and d.zt='1' where b.zt=1 ";
             if (!string.IsNullOrWhiteSpace(OrganizeId))
             {
 	            sql += " and b.OrganizeId=@OrganizeId ";
@@ -68,8 +76,20 @@ namespace Newtouch.OR.ManageSystem.DomainServices
         /// <returns></returns>
         public IList<ArrangeRegVO> GetPagintionList(Pagination pagination, string OrganizeId,string keyword, string bq,string djzt)
         {
+            // dot-1718: OrganizeId rong truoc day bo loc co so nen doc
+            // lich/dang ky benh nhan moi co so (caller API truyen
+            // r.OrganizeId session co the rong); fail-closed nhu
+            // getRegistrationInfo dot-1698. Join dang ky b chi theo
+            // ArrangeId nen dang ky da xoa (zt='0') van cap ssxh/djzt
+            // va nhan doi dong khi dang ky lai; join expand c thieu
+            // zt nhu getApplyExtendByApplyno. Chi doc.
+            if (string.IsNullOrWhiteSpace(OrganizeId))
+            {
+                if (pagination != null) pagination.records = 0;
+                return new List<ArrangeRegVO>();
+            }
             var sql = new StringBuilder();
-            sql.Append("select a.[OrganizeId],a.[Id],a.[Id] as arrangeId,b.[Id] as registrationId ,[ApplyId],a.[Applyno],a.[zyh] ,[xm],[ks],[bq],[ch],[zd],a.[sqzt],c.[ssmc],c.[ssdm],[sssj],[ysgh],[ysxm] ,a.[AnesCode],a.[oproom] ,a.[oporder] ,[zlys1],[zlys2],[zlys3],[zlys4],[xhhs] ,[xshs] ,a.[ssbw],a.[zt],a.[CreateTime],a.[CreatorCode],a.[LastModifyTime],a.[LastModifierCode],b.ssxh,b.sqzt as djzt from [OR_Arrangement] a left join [OR_Registration] b on a.id = b.ArrangeId left join [OR_ApplyInfo_Expand] c on a.organizeId=c.organizeId and a.applyno=c.applyno and px=1  where a.zt != 0");
+            sql.Append("select a.[OrganizeId],a.[Id],a.[Id] as arrangeId,b.[Id] as registrationId ,[ApplyId],a.[Applyno],a.[zyh] ,[xm],[ks],[bq],[ch],[zd],a.[sqzt],c.[ssmc],c.[ssdm],[sssj],[ysgh],[ysxm] ,a.[AnesCode],a.[oproom] ,a.[oporder] ,[zlys1],[zlys2],[zlys3],[zlys4],[xhhs] ,[xshs] ,a.[ssbw],a.[zt],a.[CreateTime],a.[CreatorCode],a.[LastModifyTime],a.[LastModifierCode],b.ssxh,b.sqzt as djzt from [OR_Arrangement] a left join [OR_Registration] b on a.id = b.ArrangeId and a.OrganizeId=b.OrganizeId and b.zt='1' left join [OR_ApplyInfo_Expand] c on a.organizeId=c.organizeId and a.applyno=c.applyno and c.px=1 and c.zt=1  where a.zt != 0");
             sql.Append(" and a.sqzt in(2,4)");
             List<SugarParameter> pars = null;
             if (!string.IsNullOrWhiteSpace(keyword))

@@ -23,6 +23,13 @@ namespace Newtouch.OR.ManageSystem.DomainServices
         //public IList<ArrangeListVO> GetArrangeList(Pagination pagination, QueryArrangeDto dto) 
         public IList<ArrangeListVO> GetArrangeList(QueryArrangeDto dto)
         {
+            // dot-1718: dto/orgId null truoc day bo loc co so (chi loc
+            // khi dto.orgId != null) nen thieu co so van doc don benh
+            // nhan moi co so; caller API/Web deu dien orgId tu session
+            // (r.OrganizeId/OrganizeId) co the null. Fail-closed nhu
+            // guard khoa/co so dot-1698. Chi doc.
+            if (dto == null || string.IsNullOrWhiteSpace(dto.orgId))
+                return new List<ArrangeListVO>();
             #region Chú thíchSQL
             //            string sql = @"SELECT [OrganizeId]
             //      ,[Id]
@@ -62,13 +69,18 @@ namespace Newtouch.OR.ManageSystem.DomainServices
             //		where a.organizeid=b.organizeid and a.zyh=b.zyh and a.[Applyno]=b.[Applyno] and b.zt='1')
             //";
             #endregion
+            // dot-1718: join lich b truoc day chi theo ApplyId (khong
+            // co so/hieu luc nhu getArrangeIdByApplyId b.zt='1' +
+            // OrganizeId, GetArrangeObjByApplyId a.OrganizeId=b.
+            // OrganizeId and a.zt=b.zt), join expand c chi px=1 khong
+            // zt nhu getApplyExtendByApplyno/dot-1698 (zt=1). Chi doc.
             string sql = @"select a.OrganizeId,a.Id,b.Id as arrangeId,ApplyId,a.Applyno,ssxh,a.zyh,a.xm,a.xb,a.ks,d.bqmc bq,
 e.cwmc ch,a.zd,b.sqzt,c.ssmc,c.ssdm,a.sssj,isnull(b.ysgh,a.ysgh) ysgh,isnull(b.ysxm,a.ysxm) ysxm,a.AnesCode,oproom,oporder,
 zlys1,zlys2,zlys3,zlys4,xhhs,xshs,a.ssbw,a.zt,a.CreateTime,a.CreatorCode,a.LastModifyTime,a.LastModifierCode,
 (case when datediff(yy,a.csrq,getdate())>=1 then convert(varchar(3),datediff(yy,a.csrq,getdate()))+' tuổi' 
 else convert(varchar(2),datediff(mm,a.csrq,getdate()))+' tháng' end  )nl 
-from [dbo].OR_ApplyInfo a left join [dbo].OR_Arrangement b on a.Id=b.ApplyId 
-left join [OR_ApplyInfo_Expand] c on a.organizeId=c.organizeId and a.applyno=c.applyno and px=1  
+from [dbo].OR_ApplyInfo a left join [dbo].OR_Arrangement b on a.Id=b.ApplyId and a.OrganizeId=b.OrganizeId and b.zt='1'
+left join [OR_ApplyInfo_Expand] c on a.organizeId=c.organizeId and a.applyno=c.applyno and c.px=1 and c.zt=1
 left join NewtouchHIS_Base.dbo.V_S_xt_cw e with(nolock) on a.organizeid=e.organizeid and a.ch=e.cwcode and e.zt=1 
 left join NewtouchHIS_Base..V_S_xt_bq  d with(nolock) on a.organizeid=d.organizeid and a.bq=d.bqcode and d.zt=1
 where a.zt='1' and a.sqzt<> " + (int)EnumSqzt.yqx;
