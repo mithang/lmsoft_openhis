@@ -78,15 +78,21 @@ export default async function Page() {
       }} />
       <ParityPanel config={{ 
         listEndpoint: '/api/DrugStockSearch/DrugAndStockSearchByPage', paged: true,
+        // dot-1596: DrugAndStockSearchByPage là lưới chính StockQuery gốc
+        // (tổng hợp theo thuốc/kho, SQL select ypdm/ypmc/gg/dw/kcsl/kykc/
+        // slStr/sccj); ph/yxq/kcslStr/djslStr là cột lưới chi tiết theo lô
+        // gốc, SQL này không select nên 4 cột cũ trống luôn. keyword SQL
+        // chỉ LIKE ypmc nên placeholder 'Tên thuốc' như txtINPUTCODE gốc.
         columns: [
           { key: 'ypdm', header: 'Mã thuốc' }, { key: 'ypmc', header: 'Tên thuốc' },
-          { key: 'gg', header: 'Quy cách' }, { key: 'ph', header: 'Số lô' },
-          { key: 'yxq', header: 'Hạn dùng' }, { key: 'kcslStr', header: 'Tồn', align: 'right' },
-          { key: 'djslStr', header: 'Đóng băng', align: 'right' },
+          { key: 'gg', header: 'Quy cách' }, { key: 'dw', header: 'Đơn vị' },
+          { key: 'kcsl', header: 'Tồn', align: 'right' },
+          { key: 'kykc', header: 'Khả dụng', align: 'right' },
+          { key: 'slStr', header: 'Tồn quy đổi' }, { key: 'sccj', header: 'Nhà sản xuất' },
         ],
         rowKey: 'ypdm', filters: [{ name: 'yfbmCode', label: 'Kho / nhà thuốc', ...YFBM_OPTIONS, defaultFirstOption: true }],
-        searchPlaceholder: 'Mã/tên thuốc',
-        note: 'Tồn kho theo lô phục vụ tra chứng từ. Duyệt chứng từ ở biểu mẫu dưới.',
+        searchPlaceholder: 'Tên thuốc',
+        note: 'Tồn tổng hợp theo thuốc/kho phục vụ tra chứng từ (không theo lô/hạn dùng từng dòng). Duyệt chứng từ ở biểu mẫu dưới.',
       }} />
 
       <StockActionPanel config={{ title: 'Duyệt chứng từ nhập/xuất', endpoint: '/api/PharmacyDrugStorage/SubmitReceiptApproval',
