@@ -45,8 +45,8 @@ const MOBILE_TOKEN_UNLOCK =
 export const BLOCKED_INTEGRATIONS: BlockedIntegration[] = [
   {
     id: 'menu',
-    name: 'Menu theo vai trò',
-    endpoint: 'Menu hệ thống từ hệ thống gốc',
+    name: 'Danh mục chức năng theo vai trò',
+    endpoint: 'Danh mục chức năng hệ thống từ hệ thống gốc',
     kind: 'BLOCKED-MOBILE-TOKEN',
     unlock: MOBILE_TOKEN_UNLOCK,
   },
