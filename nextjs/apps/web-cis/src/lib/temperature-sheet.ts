@@ -15,6 +15,14 @@
  * mã tổ chức, không khớp tổ chức nào, tên trống) trả trạng thái
  * blocked tường minh để trang hiện panel chặn, không bịa tên.
  * Payload workspace/ghi sinh hiệu và BFF strip param cấu hình giữ nguyên.
+ *
+ * dot-1511 (điều kiện verify dot-1499 §4): OrgList không bảo đảm thứ
+ * tự, nên find(organizeId || topOrganizeId) có thể gặp tổ chức con
+ * (topOrganizeId = mã gốc) đứng trước tổ chức gốc và in tên tổ chức
+ * con. Nay ưu tiên khớp exact organizeId với mã phiên trước; không có
+ * exact mà nhiều tổ chức cùng khớp topOrganizeId thì blocked
+ * 'org-ambiguous' (lý do thứ 5, mở rộng 4 lý do cũ) thay vì chọn theo
+ * thứ tự danh sách; đúng một tổ chức khớp topOrganizeId thì dùng như cũ.
  */
 export interface TemperatureSheetOrg {
   organizeId?: string | null;
@@ -31,7 +39,12 @@ export type TemperatureSheetOrgName =
   | { status: 'ok'; name: string }
   | {
       status: 'blocked';
-      reason: 'orglist-unavailable' | 'no-session-org' | 'org-not-found' | 'org-name-empty';
+      reason:
+        | 'orglist-unavailable'
+        | 'no-session-org'
+        | 'org-not-found'
+        | 'org-name-empty'
+        | 'org-ambiguous';
     };
 
 const norm = (v: string | null | undefined): string => (v ?? '').trim().toLowerCase();
@@ -43,9 +56,14 @@ export function resolveTemperatureSheetOrgName(
   if (!orgs) return { status: 'blocked', reason: 'orglist-unavailable' };
   const sessionOrgId = norm(operator?.topOrganizeId) || norm(operator?.organizeId);
   if (!sessionOrgId) return { status: 'blocked', reason: 'no-session-org' };
-  const org = orgs.find(
-    (o) => norm(o.organizeId) === sessionOrgId || norm(o.topOrganizeId) === sessionOrgId,
-  );
+  // dot-1511: exact organizeId trước — tổ chức con khớp qua
+  // topOrganizeId không được thắng tổ chức gốc chỉ vì đứng trước.
+  let org = orgs.find((o) => norm(o.organizeId) === sessionOrgId);
+  if (!org) {
+    const topMatches = orgs.filter((o) => norm(o.topOrganizeId) === sessionOrgId);
+    if (topMatches.length > 1) return { status: 'blocked', reason: 'org-ambiguous' };
+    org = topMatches[0];
+  }
   if (!org) return { status: 'blocked', reason: 'org-not-found' };
   const name = (org.name ?? '').trim();
   if (!name) return { status: 'blocked', reason: 'org-name-empty' };

@@ -37,8 +37,16 @@ export default async function SinhHieuPage() {
         <BlockedPanel
           kind="BLOCKED-NO-API"
           title="Chưa có tên cơ sở thật cho đầu phiếu nhiệt độ"
-          endpoint="Tên cơ sở trên phiếu gốc lấy từ cấu hình máy chủ; cổng mới chỉ hiện tên tra từ danh sách tổ chức trong hệ thống gốc khớp cơ sở của phiên đăng nhập, không tự đặt tên thay thế."
-          unlock="Kiểm tra danh sách tổ chức của hệ thống gốc và cơ sở gắn với tài khoản đăng nhập; có tên thật khớp phiên thì đầu phiếu hiện tự động."
+          endpoint={
+            sheetOrg.reason === 'org-ambiguous'
+              ? 'Danh sách tổ chức có nhiều tổ chức cùng thuộc cơ sở gốc của phiên đăng nhập nhưng không có tổ chức gốc khớp chính xác; cổng mới không chọn tên theo thứ tự danh sách để tránh in sai cơ sở trên phiếu.'
+              : 'Tên cơ sở trên phiếu gốc lấy từ cấu hình máy chủ; cổng mới chỉ hiện tên tra từ danh sách tổ chức trong hệ thống gốc khớp cơ sở của phiên đăng nhập, không tự đặt tên thay thế.'
+          }
+          unlock={
+            sheetOrg.reason === 'org-ambiguous'
+              ? 'Bổ sung/kiểm tra tổ chức gốc khớp chính xác mã cơ sở của phiên trong danh sách tổ chức của hệ thống gốc; có tổ chức gốc khớp thì đầu phiếu hiện tự động.'
+              : 'Kiểm tra danh sách tổ chức của hệ thống gốc và cơ sở gắn với tài khoản đăng nhập; có tên thật khớp phiên thì đầu phiếu hiện tự động.'
+          }
         />
       )}
       <CisWorkspace slug="sinh-hieu" />
