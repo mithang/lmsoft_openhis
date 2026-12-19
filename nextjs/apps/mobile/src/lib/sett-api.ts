@@ -1094,6 +1094,26 @@ export function formatCountValue(v: unknown): string {
     : '—';
 }
 
+/**
+ * Chữ hiển thị trên thẻ từ field chuỗi/số có thể rỗng (dot-1536,
+ * residual dot-1522): thẻ hàng đợi render `field ?? '—'` cho field
+ * RegistrationRow khai z.string().nullable().optional() (brxm/mzh/
+ * ksmc/ysxm) nên chuỗi rỗng/toàn khoảng trắng lọt qua zod và hiện
+ * trống sau nhãn (ysxm toàn khoảng trắng còn truthy -> "BS   ").
+ * Chuỗi thật -> nguyên vẹn (cắt khoảng trắng quanh; mã như mzh giữ
+ * số 0 đầu, không qua format số), số hữu hạn (kể cả 0 thật của
+ * queno) -> chuỗi số; rỗng/khoảng trắng/object/mảng/bool/vô cực ->
+ * fallback fail-closed ('—' mặc định, hoặc nhãn riêng như 'Chưa rõ
+ * khoa'/'' để ẩn đoạn phụ). Chỉ dùng cho hiển thị, payload/logic
+ * không qua hàm này. Các màn khác còn `?? '—'` (noi-tru/thu-phi/
+ * benh-nhan/lich-truc) để dot riêng từng màn, không sweep mù.
+ */
+export function formatTextValue(v: unknown, fallback = '—'): string {
+  if (typeof v === 'string') return v.trim() !== '' ? v.trim() : fallback;
+  if (typeof v === 'number' && Number.isFinite(v)) return String(v);
+  return fallback;
+}
+
 /** "2024-10-12T08:30:00" -> "08:30 12/10"; chỉ-ngày -> "12/10/2024"; không parse được -> '—'. */
 export function formatQueueTime(ghsj: string | null | undefined): string {
   const p = parseMachineDateTime(ghsj);
