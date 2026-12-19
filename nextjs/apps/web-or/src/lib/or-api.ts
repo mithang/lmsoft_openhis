@@ -159,12 +159,29 @@ const SENSITIVE_FIELDS = new Set([
   'birth', 'csrq', 'lxrdh',
 ]);
 
+/**
+ * dot-1395: trường chết của zy_brxxk (PatListVO sfqj bool?/gdxmzxrq
+ * DateTime?) — truy toàn repo: doc-comment entity/VO chỉ lặp lại tên
+ * trường, không colModel/form/nhãn gốc nào; nơi ghi duy nhất là
+ * ety.sfqj=null (EMR ZybrjbxxDmnService đồng bộ), các gán còn lại đều
+ * comment-out (CIS EntryRegistration, EMR gdxmzxrq) hoặc copy nguyên
+ * trạng (EMR Repo/Controller); sfqj chỉ được cast thành brzt ở CIS/EMR
+ * (alias trạng thái điều dưỡng, không phải nhãn của chính sfqj).
+ * Không nghĩa chắc chắn thì không khai cột/bịa nhãn (dot-1365 residual)
+ * và cũng không để payload BFF mang field vô nghĩa ra browser: strip
+ * tại đây (mọi callParity, gồm GetPatInfo/GetPatInfobyzyh). Nếu sau này
+ * vendor/hospital xác nhận nghĩa + có nơi ghi thật, gỡ khỏi set này và
+ * khai cột kèm nhãn gốc.
+ */
+const DEAD_FIELDS = new Set(['sfqj', 'gdxmzxrq']);
+
 export function stripSensitive<T>(data: T): T {
   if (Array.isArray(data)) return data.map((d) => stripSensitive(d)) as T;
   if (data && typeof data === 'object') {
     const out: Record<string, unknown> = {};
     for (const [k, v] of Object.entries(data as Record<string, unknown>)) {
-      if (SENSITIVE_FIELDS.has(k.toLowerCase())) continue;
+      const lk = k.toLowerCase();
+      if (SENSITIVE_FIELDS.has(lk) || DEAD_FIELDS.has(lk)) continue;
       out[k] = stripSensitive(v);
     }
     return out as T;
