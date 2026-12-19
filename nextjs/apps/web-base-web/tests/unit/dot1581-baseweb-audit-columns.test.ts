@@ -19,9 +19,9 @@ const readRepo = (p: string) => readFileSync(join(repo, p), 'utf8');
  * - VO/SELECT list: entity select * / IQueryable, a.* (SysChargeItem),
  *   dept.* (Department), sfxm.* (RehabChargeItem), tường minh
  *   CreatorCode/CreateTime/LastModifyTime (Ward/User) → đủ 3 cột.
- *   Ngoại lệ SysMedicineVO: SELECT GetPaginationList chỉ nạp
- *   x.CreateTime, không x.CreatorCode/x.LastModifyTime → chỉ thêm
- *   Thời gian tạo, không cột rỗng giả (residual backend SELECT).
+ *   SysMedicineVO: dot-1598 SELECT GetPaginationList/GetPaginationListdm
+ *   nạp đủ x.CreatorCode/x.CreateTime/x.LastModifierCode/
+ *   x.LastModifyTime (grid HOSP SysMedicine đủ 4 cột) → đủ 4 cột.
  * - Cột hideInForm (chỉ bảng, không form/payload), nhãn đúng grid gốc,
  *   đặt cuối fields sau zt. LastModifierCode bổ sung ở dot-1591
  *   cho đúng 8 config CreatorCode (thứ tự gốc CreatorCode →
@@ -38,6 +38,7 @@ const CREATOR_ACTIONS = new Set([
   'SysNation_GetGridJson',
   'SysNationality_GetGridJson',
   'SysMedicineClassification_GetGridJson',
+  'SysMedicine_GetGridJson', // dot-1598
 ]);
 const LABELS: Record<string, string> = {
   CreatorCode: 'Người tạo',
@@ -95,9 +96,7 @@ describe('dot-1581 BaseWeb cột audit grid gốc vs VO', () => {
       const seg = fieldsSegment(src);
       const expected = CREATOR_ACTIONS.has(action)
         ? ['CreatorCode', 'CreateTime', 'LastModifierCode', 'LastModifyTime']
-        : action === 'SysMedicine_GetGridJson'
-          ? ['CreateTime']
-          : ['CreateTime', 'LastModifyTime'];
+        : ['CreateTime', 'LastModifyTime'];
       auditCount += expected.length;
       for (const f of expected) {
         expect(seg, `${rel}:${f}`).toContain(
@@ -115,7 +114,7 @@ describe('dot-1581 BaseWeb cột audit grid gốc vs VO', () => {
       expect(names.slice(-expected.length), rel).toEqual(expected);
       expect(names[names.length - expected.length - 1], rel).toBe('zt');
     }
-    expect(auditCount).toBe(75); // 67 dot-1581 + 8 LastModifierCode dot-1591
+    expect(auditCount).toBe(78); // 67 dot-1581 + 8 LastModifierCode dot-1591 + 3 SysMedicine dot-1598
   });
 
   it('grid gốc: Base.Web Thời gian tạo/sửa cuối; Người tạo ở 3 grid Base + grid HOSP', () => {
@@ -170,7 +169,7 @@ describe('dot-1581 BaseWeb cột audit grid gốc vs VO', () => {
     expect(user).toContain(',a.LastModifyTime');
   });
 
-  it('SysMedicine: SELECT chỉ x.CreateTime → không thêm CreatorCode/LastModifyTime rỗng giả', () => {
+  it('SysMedicine dot-1598: SELECT đủ 4 cột audit → FE đủ 4 cột hideInForm', () => {
     const svc = readRepo(
       'Newtouch.HIS.Base/Newtouch.HIS.Base.Infrastructure/DomainServices/PharmacyDrugStorage/SysMedicineDmnService.cs',
     );
@@ -179,13 +178,12 @@ describe('dot-1581 BaseWeb cột audit grid gốc vs VO', () => {
     expect(start).toBeGreaterThanOrEqual(0);
     expect(end).toBeGreaterThan(start);
     const method = svc.slice(start, end);
-    expect(method).toContain('x.CreateTime');
-    expect(method).not.toContain('x.CreatorCode');
-    expect(method).not.toContain('x.LastModifyTime');
+    for (const f of ['CreatorCode', 'CreateTime', 'LastModifierCode', 'LastModifyTime'])
+      expect(method).toContain(`x.${f}`);
     const page = read('src/app/danh-muc-thuoc/page.tsx');
     expect(page).toContain("{ name: 'CreateTime', label: 'Thời gian tạo', hideInForm: true }");
-    expect(fieldsSegment(page)).not.toContain("name: 'CreatorCode'");
-    expect(fieldsSegment(page)).not.toContain("name: 'LastModifyTime'");
+    expect(fieldsSegment(page)).toContain("name: 'CreatorCode'");
+    expect(fieldsSegment(page)).toContain("name: 'LastModifyTime'");
   });
 
   it('flCode/badlCode/nbdlCode/zhxz/ypcd giữ nguyên, allowlist không mở', () => {

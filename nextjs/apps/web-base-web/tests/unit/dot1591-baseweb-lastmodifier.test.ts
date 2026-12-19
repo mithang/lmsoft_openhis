@@ -177,11 +177,11 @@ describe('dot-1591 BaseWeb cột Sửa cuối LastModifierCode', () => {
     }
   });
 
-  it('SysMedicine vẫn chỉ CreateTime; BFF cấm khai lastmodifiercode', () => {
+  it('SysMedicine dot-1598 đủ audit; BFF cấm khai lastmodifiercode', () => {
     const page = read('src/app/danh-muc-thuoc/page.tsx');
-    expect(fieldsSegment(page)).not.toContain("name: 'LastModifierCode'");
-    expect(fieldsSegment(page)).not.toContain("name: 'CreatorCode'");
-    expect(fieldsSegment(page)).not.toContain("name: 'LastModifyTime'");
+    expect(fieldsSegment(page)).toContain("name: 'LastModifierCode'");
+    expect(fieldsSegment(page)).toContain("name: 'CreatorCode'");
+    expect(fieldsSegment(page)).toContain("name: 'LastModifyTime'");
     expect(read('src/lib/base-actions.ts')).toContain("'lastmodifiercode'");
   });
 
