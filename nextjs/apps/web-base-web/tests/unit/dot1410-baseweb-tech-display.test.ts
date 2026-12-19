@@ -102,17 +102,13 @@ describe('dot-1410 khong hien GUID/nhan tho', () => {
     expect(src).toContain('if (editingId) entity[idField] = editingId;');
   });
 
-  it('ParentId 9 field label (ma), ItemId select tu cay dot-1444; nhan cat gon sua', () => {
+  it('ParentId 5 field label (ma) con lai (ItemsData bo dot-1450), ItemId select tu cay dot-1444; nhan cat gon sua', () => {
     const pages = [
       'src/app/co-so/page.tsx',
       'src/app/co-so/chi-tiet/page.tsx',
       'src/app/du-lieu-co-ban/khoa/page.tsx',
-      'src/app/du-lieu-co-ban/ma-loi/page.tsx',
       'src/app/du-lieu-co-ban/nhom-thu-phi/page.tsx',
-      'src/app/du-lieu-co-ban/phuong-thuc-tra-tien-mat/page.tsx',
       'src/app/du-lieu-co-ban/sys-items/page.tsx',
-      'src/app/du-lieu-co-ban/tinh-chat-benh-nhan/page.tsx',
-      'src/app/tu-dien/page.tsx',
     ];
     for (const rel of pages) {
       const src = readApp(rel);
