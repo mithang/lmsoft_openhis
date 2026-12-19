@@ -33,8 +33,8 @@ namespace Newtouch.OR.ManageSystem.DomainServices
             if (sqzt == "4" || sqzt=="Đã đăng ký")
             { //Đã đăng ký
                 sql += "d.ssjb,a.ssmc as ssmc,d.ssdm,c.sssj as sssqsj,b.sssj as ssapsj,a.sskssj,a.ssjssj,a.oproom,a.oporder,a.AnesCode,a.ssbw,a.qkdj,a.isgl,a.isjun,a.shuxl,a.shixl,a.zrxl,a.zcxl,a.ryzd,a.ryzdmc,";
-                sql += "ysgh=(select rygh from [dbo].[OR_OpStaffRecord] where OrganizeId=@OrganizeId and ssxh=a.ssxh and rylb='1' and px='1' and zt='1'),zlys1 = (select rygh from[dbo].[OR_OpStaffRecord] where OrganizeId=@OrganizeId and ssxh = a.ssxh and rylb = '2' and px = '1' and zt='1'),zlys2=(select rygh from[dbo].[OR_OpStaffRecord] where OrganizeId=@OrganizeId and ssxh = a.ssxh and rylb = '2' and px = '2' and zt='1'),xhhs=(select rygh from[dbo].[OR_OpStaffRecord] where OrganizeId=@OrganizeId and ssxh = a.ssxh and rylb = '3' and px = '1' and zt='1'),xshs=(select rygh from[dbo].[OR_OpStaffRecord] where OrganizeId=@OrganizeId and ssxh = a.ssxh and rylb = '4' and px = '1' and zt='1'),mzys=(select rygh from[dbo].[OR_OpStaffRecord] where OrganizeId=@OrganizeId and ssxh = a.ssxh and rylb = '5' and px = '1' and zt='1')";
-				sql += ",ysxm=(select ryxm from [dbo].[OR_OpStaffRecord] where OrganizeId=@OrganizeId and ssxh=a.ssxh and rylb='1' and px='1' and zt='1'), zlys1name = (select ryxm from[dbo].[OR_OpStaffRecord] where OrganizeId=@OrganizeId and ssxh = a.ssxh and rylb = '2' and px = '1' and zt = '1'), zlys2name = (select ryxm from[dbo].[OR_OpStaffRecord] where OrganizeId=@OrganizeId and ssxh = a.ssxh and rylb = '2' and px = '2' and zt = '1'), xhhsname = (select ryxm from[dbo].[OR_OpStaffRecord] where OrganizeId=@OrganizeId and ssxh = a.ssxh and rylb = '3' and px = '1' and zt = '1'), xshsname = (select ryxm from[dbo].[OR_OpStaffRecord] where OrganizeId=@OrganizeId and ssxh = a.ssxh and rylb = '4' and px = '1' and zt = '1'), mzysname = (select ryxm from[dbo].[OR_OpStaffRecord] where OrganizeId=@OrganizeId and ssxh = a.ssxh and rylb = '5' and px = '1' and zt = '1')";
+                sql += "ysgh=(select top 1 rygh from [dbo].[OR_OpStaffRecord] where OrganizeId=@OrganizeId and ssxh=a.ssxh and rylb='1' and px='1' and zt='1' order by CreateTime desc, Id desc),zlys1 = (select top 1 rygh from[dbo].[OR_OpStaffRecord] where OrganizeId=@OrganizeId and ssxh = a.ssxh and rylb = '2' and px = '1' and zt='1' order by CreateTime desc, Id desc),zlys2=(select top 1 rygh from[dbo].[OR_OpStaffRecord] where OrganizeId=@OrganizeId and ssxh = a.ssxh and rylb = '2' and px = '2' and zt='1' order by CreateTime desc, Id desc),xhhs=(select top 1 rygh from[dbo].[OR_OpStaffRecord] where OrganizeId=@OrganizeId and ssxh = a.ssxh and rylb = '3' and px = '1' and zt='1' order by CreateTime desc, Id desc),xshs=(select top 1 rygh from[dbo].[OR_OpStaffRecord] where OrganizeId=@OrganizeId and ssxh = a.ssxh and rylb = '4' and px = '1' and zt='1' order by CreateTime desc, Id desc),mzys=(select top 1 rygh from[dbo].[OR_OpStaffRecord] where OrganizeId=@OrganizeId and ssxh = a.ssxh and rylb = '5' and px = '1' and zt='1' order by CreateTime desc, Id desc)";
+				sql += ",ysxm=(select top 1 ryxm from [dbo].[OR_OpStaffRecord] where OrganizeId=@OrganizeId and ssxh=a.ssxh and rylb='1' and px='1' and zt='1' order by CreateTime desc, Id desc), zlys1name = (select top 1 ryxm from[dbo].[OR_OpStaffRecord] where OrganizeId=@OrganizeId and ssxh = a.ssxh and rylb = '2' and px = '1' and zt='1' order by CreateTime desc, Id desc), zlys2name = (select top 1 ryxm from[dbo].[OR_OpStaffRecord] where OrganizeId=@OrganizeId and ssxh = a.ssxh and rylb = '2' and px = '2' and zt='1' order by CreateTime desc, Id desc), xhhsname = (select top 1 ryxm from[dbo].[OR_OpStaffRecord] where OrganizeId=@OrganizeId and ssxh = a.ssxh and rylb = '3' and px = '1' and zt='1' order by CreateTime desc, Id desc), xshsname = (select top 1 ryxm from[dbo].[OR_OpStaffRecord] where OrganizeId=@OrganizeId and ssxh = a.ssxh and rylb = '4' and px = '1' and zt='1' order by CreateTime desc, Id desc), mzysname = (select top 1 ryxm from[dbo].[OR_OpStaffRecord] where OrganizeId=@OrganizeId and ssxh = a.ssxh and rylb = '5' and px = '1' and zt='1' order by CreateTime desc, Id desc)";
 			}
             else
             {//Đã xếp lịch
@@ -50,12 +50,19 @@ namespace Newtouch.OR.ManageSystem.DomainServices
             // nhung loc thang zt='1' lam mat dang ky da huy
             // (zt='0', sqzt='3' la trang thai hien thi/loc co chu
             // dich). Giu co so + uu tien ban hieu luc, chi lo ban
-            // huy khi khong co ban hieu luc. Join don c khong co so, join
+            // huy khi khong co ban hieu luc. dot-1735: nhieu ban huy
+            // lien tiep (hoac nhieu ban hieu luc) van nhan doi/FirstOrDefault
+            // tuy y -> chi giu 1 ban: uu tien hieu luc, trong cung hang
+            // lay CreateTime/Id moi nhat (huy-only van djzt='3' ban huy
+            // moi nhat). Scalar subquery nhan vien mo (rylb/px) khong
+            // top 1 nen trung dong hieu luc (race/du lieu cu) lam loi
+            // SQL "subquery returned more than 1" -> top 1 moi nhat nhu
+            // nhanh else da top 1. Join don c khong co so, join
             // danh muc phau thuat d khong zt (DeleteForm zt='0',
             // GetOperations loc zt='1') nen phau thuat da xoa van cap
             // ssjb/ssdm. Them co so/hieu luc nhu join expand e
             // dot-1698. Chi doc.
-            sql += "from [OR_Arrangement] b left join [OR_Registration] a on a.ArrangeId = b.Id and a.OrganizeId=b.OrganizeId and (a.zt='1' or not exists (select 1 from [OR_Registration] a2 where a2.ArrangeId=b.Id and a2.OrganizeId=b.OrganizeId and a2.zt='1')) left join[OR_ApplyInfo] c on b.ApplyId = c.Id and c.OrganizeId=b.OrganizeId left join [dbo].[OR_ApplyInfo_Expand] e on e.Applyno=c.Applyno and e.OrganizeId=@OrganizeId and e.zt=1 and e.px=1 left join[OR_Operation] d on e.ssmc = d.ssmc and d.organizeId=@OrganizeId and d.zt='1' where b.zt=1 ";
+            sql += "from [OR_Arrangement] b left join [OR_Registration] a on a.ArrangeId = b.Id and a.OrganizeId=b.OrganizeId and not exists (select 1 from [OR_Registration] a2 where a2.ArrangeId=b.Id and a2.OrganizeId=b.OrganizeId and ((case when a2.zt='1' then 1 else 0 end)>(case when a.zt='1' then 1 else 0 end) or ((case when a2.zt='1' then 1 else 0 end)=(case when a.zt='1' then 1 else 0 end) and (a2.CreateTime>a.CreateTime or (a2.CreateTime=a.CreateTime and a2.Id>a.Id))))) left join[OR_ApplyInfo] c on b.ApplyId = c.Id and c.OrganizeId=b.OrganizeId left join [dbo].[OR_ApplyInfo_Expand] e on e.Applyno=c.Applyno and e.OrganizeId=@OrganizeId and e.zt=1 and e.px=1 left join[OR_Operation] d on e.ssmc = d.ssmc and d.organizeId=@OrganizeId and d.zt='1' where b.zt=1 ";
             if (!string.IsNullOrWhiteSpace(OrganizeId))
             {
 	            sql += " and b.OrganizeId=@OrganizeId ";
@@ -87,7 +94,10 @@ namespace Newtouch.OR.ManageSystem.DomainServices
             // dot-1725 (verify dot-1718): khong loc thang zt='1' vi
             // dang ky da huy zt='0'/sqzt='3' la bucket djzt='3' Huy
             // dang ky co chu dich — giu co so + uu tien ban hieu luc,
-            // chi lo ban huy khi khong co ban hieu luc. Join expand c thieu
+            // chi lo ban huy khi khong co ban hieu luc. dot-1735: nhieu
+            // ban huy lien tiep van nhan doi dong grid -> chi giu 1 ban
+            // (uu tien hieu luc, cung hang CreateTime/Id moi nhat);
+            // huy-only van djzt='3'. Join expand c thieu
             // zt nhu getApplyExtendByApplyno. Chi doc.
             if (string.IsNullOrWhiteSpace(OrganizeId))
             {
@@ -95,7 +105,7 @@ namespace Newtouch.OR.ManageSystem.DomainServices
                 return new List<ArrangeRegVO>();
             }
             var sql = new StringBuilder();
-            sql.Append("select a.[OrganizeId],a.[Id],a.[Id] as arrangeId,b.[Id] as registrationId ,[ApplyId],a.[Applyno],a.[zyh] ,[xm],[ks],[bq],[ch],[zd],a.[sqzt],c.[ssmc],c.[ssdm],[sssj],[ysgh],[ysxm] ,a.[AnesCode],a.[oproom] ,a.[oporder] ,[zlys1],[zlys2],[zlys3],[zlys4],[xhhs] ,[xshs] ,a.[ssbw],a.[zt],a.[CreateTime],a.[CreatorCode],a.[LastModifyTime],a.[LastModifierCode],b.ssxh,b.sqzt as djzt from [OR_Arrangement] a left join [OR_Registration] b on a.id = b.ArrangeId and a.OrganizeId=b.OrganizeId and (b.zt='1' or not exists (select 1 from [OR_Registration] b2 where b2.ArrangeId=a.Id and b2.OrganizeId=a.OrganizeId and b2.zt='1')) left join [OR_ApplyInfo_Expand] c on a.organizeId=c.organizeId and a.applyno=c.applyno and c.px=1 and c.zt=1  where a.zt != 0");
+            sql.Append("select a.[OrganizeId],a.[Id],a.[Id] as arrangeId,b.[Id] as registrationId ,[ApplyId],a.[Applyno],a.[zyh] ,[xm],[ks],[bq],[ch],[zd],a.[sqzt],c.[ssmc],c.[ssdm],[sssj],[ysgh],[ysxm] ,a.[AnesCode],a.[oproom] ,a.[oporder] ,[zlys1],[zlys2],[zlys3],[zlys4],[xhhs] ,[xshs] ,a.[ssbw],a.[zt],a.[CreateTime],a.[CreatorCode],a.[LastModifyTime],a.[LastModifierCode],b.ssxh,b.sqzt as djzt from [OR_Arrangement] a left join [OR_Registration] b on a.id = b.ArrangeId and a.OrganizeId=b.OrganizeId and not exists (select 1 from [OR_Registration] b2 where b2.ArrangeId=a.Id and b2.OrganizeId=a.OrganizeId and ((case when b2.zt='1' then 1 else 0 end)>(case when b.zt='1' then 1 else 0 end) or ((case when b2.zt='1' then 1 else 0 end)=(case when b.zt='1' then 1 else 0 end) and (b2.CreateTime>b.CreateTime or (b2.CreateTime=b.CreateTime and b2.Id>b.Id))))) left join [OR_ApplyInfo_Expand] c on a.organizeId=c.organizeId and a.applyno=c.applyno and c.px=1 and c.zt=1  where a.zt != 0");
             sql.Append(" and a.sqzt in(2,4)");
             List<SugarParameter> pars = null;
             if (!string.IsNullOrWhiteSpace(keyword))

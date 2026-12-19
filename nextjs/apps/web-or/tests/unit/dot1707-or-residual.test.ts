@@ -36,7 +36,7 @@ describe('dot-1707 fix-forward verify dot-1698: dot1674 dấu cách from[dbo]', 
   it('assertion khớp SQL thật, dạng có dấu cách không còn trong test dot1674', () => {
     const sql = readRepo(`${INFRA}/OPRegisterDmnService.cs`);
     const needle =
-      "mzysname = (select ryxm from[dbo].[OR_OpStaffRecord] where OrganizeId=@OrganizeId and ssxh = a.ssxh and rylb = '5'";
+      "mzysname = (select top 1 ryxm from[dbo].[OR_OpStaffRecord] where OrganizeId=@OrganizeId and ssxh = a.ssxh and rylb = '5'";
     expect(sql).toContain(needle);
     expect(sql).not.toContain(needle.replace('from[dbo]', 'from [dbo]'));
     const t1674 = read('tests/unit/dot1674-or-residual.test.ts');
