@@ -3,6 +3,7 @@ import { friendlyErrorMessage } from '@his-next/i18n';
 
 import { useEffect, useMemo, useState } from 'react';
 import { AppTable, ErrorState, LoadingState } from '@his-next/ui-web';
+import { catalogCellText, type CatalogCellFormat } from '@/lib/catalog-cell-text';
 import { extractCatalogRows } from '@/lib/drug-dictionary';
 
 export type Row = Record<string, unknown>;
@@ -13,27 +14,12 @@ export interface CatalogColumn {
   mono?: boolean;
   /** Field dữ liệu trong row; mặc định = key. */
   field?: string;
-  /** 'text' mặc định; 'count' = đếm key của object; 'keys' = liệt kê key của object. */
-  format?: 'text' | 'count' | 'keys';
-}
-
-function cellText(value: unknown, format: CatalogColumn['format']): string {
-  if (value === null || value === undefined || value === '') return '—';
-  if (format === 'count') {
-    if (typeof value === 'object') return `${Object.keys(value as Record<string, unknown>).length} mục`;
-    return String(value);
-  }
-  if (format === 'keys') {
-    if (typeof value === 'object') {
-      const keys = Object.keys(value as Record<string, unknown>);
-      if (keys.length === 0) return '—';
-      const joined = keys.join(', ');
-      return joined.length > 150 ? `${joined.slice(0, 150)}…` : joined;
-    }
-    return String(value);
-  }
-  if (typeof value === 'boolean') return value ? 'Có' : 'Không';
-  return String(value);
+  /**
+   * 'text' mặc định; 'count' = số phần tử mảng (sys-items `items`) hoặc số
+   * key của object; 'keys' = liệt kê mã mục của mảng / key của object
+   * (dot-1382: `items` là mảng {name,code,zt}, không phải dictionary).
+   */
+  format?: CatalogCellFormat;
 }
 
 /**
@@ -114,7 +100,7 @@ export function CatalogClient({
     if (!q) return rows;
     return rows.filter((r) =>
       searchKeys
-        .map((k) => cellText(r[k], 'text'))
+        .map((k) => catalogCellText(r[k], 'text'))
         .join(' ')
         .toLowerCase()
         .includes(q),
@@ -173,9 +159,9 @@ export function CatalogClient({
               header: c.header,
               render: (r: Row) =>
                 c.mono ? (
-                  <span className="break-all font-mono text-[13px]">{cellText(r[c.field ?? c.key], c.format)}</span>
+                  <span className="break-all font-mono text-[13px]">{catalogCellText(r[c.field ?? c.key], c.format)}</span>
                 ) : (
-                  cellText(r[c.field ?? c.key], c.format)
+                  catalogCellText(r[c.field ?? c.key], c.format)
                 ),
             })),
             ...(onSelectRow

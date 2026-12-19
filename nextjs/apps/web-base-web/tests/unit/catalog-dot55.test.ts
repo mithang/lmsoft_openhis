@@ -148,9 +148,19 @@ describe('catalog.ts — schema parse đúng sample thật từ probe dot-55', (
     expect(rows.map((r) => CashPaySchema.parse(r).xjzffsmc)).toEqual(['Tien mat', 'Thanh toan']);
   });
 
-  it('SysItemSchema parse dòng từ điển thật (type + items là object)', () => {
-    expect(SysItemSchema.parse({ type: 'OrganizeType', items: { key: 'value' } }).type).toBe('OrganizeType');
-    expect(SysItemSchema.parse({ type: 'XT_YP_TSSX', items: {} }).type).toBe('XT_YP_TSSX');
+  it('SysItemSchema parse dòng từ điển thật (type + items là mảng mục con, dot-1382)', () => {
+    const row = SysItemSchema.parse({
+      type: 'OrganizeType',
+      items: [
+        { name: 'Bệnh viện', code: '1', zt: '1' },
+        { name: 'Phòng khám', code: '2', zt: '1' },
+      ],
+    });
+    expect(row.type).toBe('OrganizeType');
+    expect(row.items?.map((i) => i.code)).toEqual(['1', '2']);
+    // Nhóm không có mục con: service trả [] (VO Items nullable → null cũng OK).
+    expect(SysItemSchema.parse({ type: 'XT_YP_TSSX', items: [] }).items).toEqual([]);
+    expect(SysItemSchema.parse({ type: 'XT_YP_TSSX', items: null }).items).toBeNull();
   });
 
   it('schema lỏng: field lạ vẫn passthrough, không vỡ', () => {
