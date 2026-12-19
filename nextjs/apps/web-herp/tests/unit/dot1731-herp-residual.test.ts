@@ -82,6 +82,7 @@ describe('dot-1731 Herp residual ô fallback biến thể casing dòng muộn', 
       /\{formatColumnCell\(c, herpFallbackCellValue\(r, c\.key\)\)\}/g,
     )).toHaveLength(2);
     expect(views).not.toContain('{formatColumnCell(c, r[c.key])}');
-    expect(views.match(/herpFallbackLabel\(LABELS, k\)/g)).toHaveLength(2);
+    // dot-1741: thêm chỗ thứ 3 ở ackMessage, đếm exact vẫn khóa.
+    expect(views.match(/herpFallbackLabel\(LABELS, k\)/g)).toHaveLength(3);
   });
 });

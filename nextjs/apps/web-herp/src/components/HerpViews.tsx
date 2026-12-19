@@ -20,8 +20,8 @@ import {
   buildProducerQuery, mapProducerOptions, type ProducerOption,
 } from '@/lib/herp-producer';
 import {
-  herpFallbackCellValue, herpFallbackColumnKeys, herpFallbackLabel,
-  herpOptionsActionForParentValue,
+  herpAckMessageText, herpFallbackCellValue, herpFallbackColumnKeys,
+  herpFallbackLabel, herpOptionsActionForParentValue,
 } from '@/lib/herp-grid-fallback';
 
 /**
@@ -312,14 +312,19 @@ function ackMessage(data: unknown, successMessage?: string): string {
   if (successMessage) return successMessage;
   const r = (data as { result?: unknown } | null)?.result;
   if (r && typeof r === 'object') {
-    const m = (r as Row).message ?? (r as Row).msg;
-    if (typeof m === 'string' && m) return m;
+    // dot-1741: Message/Msg biến thể casing cũng là câu ack (helper
+    // exact trước biến thể); nhãn extra qua herpFallbackLabel như
+    // cột fallback dot-1731 — DJH/FPH/ZT không còn rơi fieldLabel thô.
+    const m = herpAckMessageText(r as Row);
+    if (m) return m;
     const extra = Object.entries(r as Row)
-      // Bỏ message/msg, key kỹ thuật/nhạy cảm, giá trị rỗng và object
-      // lồng (formatCellValue JSON.stringify sẽ lộ key thô bên trong).
-      .filter(([k, v]) => k !== 'message' && k !== 'msg' && !ACK_HIDDEN_KEY_RE.test(k)
+      // Bỏ message/msg mọi casing, key kỹ thuật/nhạy cảm, giá trị
+      // rỗng và object lồng (formatCellValue JSON.stringify sẽ lộ
+      // key thô bên trong).
+      .filter(([k, v]) => k.toLowerCase() !== 'message' && k.toLowerCase() !== 'msg'
+        && !ACK_HIDDEN_KEY_RE.test(k)
         && v != null && v !== '' && typeof v !== 'object')
-      .map(([k, v]) => `${LABELS[k] ?? fieldLabel(k)}: ${formatCellValue(v, k)}`)
+      .map(([k, v]) => `${herpFallbackLabel(LABELS, k) ?? fieldLabel(k)}: ${formatCellValue(v, k)}`)
       .join(' · ');
     return extra ? `Thao tác thành công (${extra})` : 'Thao tác thành công';
   }

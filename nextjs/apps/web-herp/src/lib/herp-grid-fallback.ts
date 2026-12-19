@@ -114,6 +114,33 @@ export function herpFallbackLabel(
 }
 
 /**
+ * dot-1741: câu ack trong result ghi. ackMessage cũ chỉ đọc
+ * message/msg exact — backend trả biến thể casing (Message/Msg,
+ * entity/DTO PascalCase như tiền đề dot-1721/1731) thì câu thật
+ * không được nhận, lại lọt vào extra dạng "Message: …" nhãn thô;
+ * message rỗng cũng che mất msg có giá trị vì `??` chỉ bỏ
+ * null/undefined. Nay: message trước msg, trong mỗi khóa exact
+ * trước biến thể casing, chỉ nhận chuỗi khác rỗng; không có trả
+ * undefined để caller hiện câu thành công chung + extra như cũ.
+ */
+export function herpAckMessageText(
+  row: Record<string, unknown>,
+): string | undefined {
+  if (!row || typeof row !== 'object') return undefined;
+  for (const wanted of ['message', 'msg']) {
+    const exact = row[wanted];
+    if (typeof exact === 'string' && exact) return exact;
+    for (const k of Object.keys(row)) {
+      if (k !== wanted && k.toLowerCase() === wanted) {
+        const v = row[k];
+        if (typeof v === 'string' && v) return v;
+      }
+    }
+  }
+  return undefined;
+}
+
+/**
  * dot-1686: action nạp option đổi theo giá trị ô cha (slbm
  * cap-phat: applyType '1' nạp cây khoa, '2' nạp cây kho, '' Tất cả
  * không nạp gì như trigger change gốc). Fail-closed: chỉ khớp

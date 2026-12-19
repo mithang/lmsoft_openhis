@@ -14,7 +14,9 @@ const ack = views.slice(views.indexOf('function ackMessage'), views.indexOf('exp
 
 describe('dot-1342 Herp ack label + Id Mã', () => {
   it('ack dùng nhãn LABELS/fieldLabel, không còn template key thô', () => {
-    expect(ack).toContain('LABELS[k] ?? fieldLabel(k)');
+    // dot-1741: nhãn ack qua herpFallbackLabel (biến thể casing
+    // DJH/FPH giữ nhãn), vẫn fallback fieldLabel như cũ.
+    expect(ack).toContain('herpFallbackLabel(LABELS, k) ?? fieldLabel(k)');
     expect(ack).not.toContain('`${k}: ${formatCellValue(v, k)}`');
     expect(ack).not.toContain('${k}:');
   });
