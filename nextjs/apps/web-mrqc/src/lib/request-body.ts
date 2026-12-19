@@ -12,11 +12,44 @@
  * drug-usage (quyết định dot-1629). Body đọc lỗi cũng coi là sai dạng
  * (fail-closed); dot-1738 logout/DELETE hang-muc bỏ catch rỗng cũ
  * và dùng chung helper này nên lỗi đọc ở đó cũng chặn 400.
+ *
+ * dot-1791: mặt còn lại dot-1780 ghi rõ chưa sửa — helper này đọc
+ * req.text() không trần nên đệm toàn bộ body vào bộ nhớ (rồi giải mã
+ * UTF-8) chỉ để biết body rỗng hay không, trong khi mọi body không
+ * rỗng đều bị 400 như nhau bất kể kích thước. Logout không kiểm phiên
+ * trước guard này nên request chưa đăng nhập cũng gửi được body hàng
+ * chục/hàng trăm MB bắt máy chủ đệm trọn trước khi kịp trả 400, song
+ * song trần MAX_JSON_BODY_BYTES dot-1780 ở 7 route POST JSON. Nay
+ * request thật đọc theo stream: chunk đầu tiên có byte là đủ kết
+ * luận body lạ và hủy reader ngay, không đệm phần còn lại — chặt hơn
+ * một trần kích thước cố định vì chỉ một chunk của runtime vào bộ
+ * nhớ. Semantics giữ nguyên từng trường hợp: body rỗng qua, mọi body
+ * không rỗng (kể cả một byte trắng/NUL) chặn, lỗi đọc chặn
+ * fail-closed; mock chỉ có text() (test cũ, không có stream) vẫn đi
+ * đường cũ. Client thật không gửi body ở các route này nên không
+ * payload hợp lệ nào bị chạm.
  */
 export async function hasUnexpectedBody(req: {
   text: () => Promise<string>;
+  body?: ReadableStream<Uint8Array> | null;
 }): Promise<boolean> {
   try {
+    const stream = req.body;
+    if (stream && typeof stream.getReader === 'function') {
+      const reader = stream.getReader();
+      try {
+        for (;;) {
+          const { done, value } = await reader.read();
+          if (done) return false;
+          if (value && value.byteLength > 0) {
+            await reader.cancel().catch(() => undefined);
+            return true;
+          }
+        }
+      } finally {
+        reader.releaseLock();
+      }
+    }
     return (await req.text()).length > 0;
   } catch {
     return true;
