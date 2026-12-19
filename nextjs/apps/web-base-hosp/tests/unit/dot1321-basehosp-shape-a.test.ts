@@ -45,7 +45,7 @@ describe('dot-1321 BaseHosp shape A', () => {
       expect(src).not.toContain(ghost);
     }
     expect(src).toContain("{ name: 'rel_value', label: 'Giá trị liên hệ', required: true }");
-    expect(fieldsOf(src)).toEqual(['qxCode', 'qxmc', 'rel_lxcode', 'rel_value', 'zt']);
+    expect(fieldsOf(src)).toEqual(['qxCode', 'qxmc', 'rel_lxcode', 'rel_lxname', 'rel_value', 'rel_name', 'zt']); // +rel_*name hideInForm dot-1329
   });
 
   it('quan-he-uy-quyen-thuoc: phần cột nhân viên SysStaffVO, bỏ qxCode', () => {

@@ -28,6 +28,23 @@ export interface BaseField {
   createOnly?: boolean;
   /** Gửi lồng ngoài entity, vd 'logOnEntity.UserPassword' đúng backend User_SubmitForm. */
   submitAs?: string;
+  /** dot-1329: chỉ ở form (param tạo/ghi, list không có) — ẩn cột, vẫn nhập/gửi như cũ. */
+  hideInTable?: boolean;
+  /** dot-1329: chỉ ở cột (giá trị list/VO tính sẵn) — không render form, không validate, không vào payload. Cấm kèm required/hideInTable/createOnly/submitAs/password (test khóa). */
+  hideInForm?: boolean;
+}
+
+/** dot-1329: field hiện cột bảng (loại form-only/createOnly/password, giữ cột-only). */
+export const tableFields = (fields: BaseField[]) =>
+  fields.filter((f) => !f.hideInTable && !f.createOnly && f.type !== 'password');
+/** dot-1329: field vào form/payload (loại cột-only, giữ form-only kể cả required). */
+export const formFields = (fields: BaseField[]) => fields.filter((f) => !f.hideInForm);
+/** dot-1329: nguồn preload sửa — object dùng luôn, mảng lấy phần tử đầu
+ * (Project_GetMlByKmdm trả List<ProjectZbVO>), rỗng/null/không-object -> null. */
+export function pickFormSource(data: unknown): Row | null {
+  const v = Array.isArray(data) ? data[0] : data;
+  if (!v || typeof v !== 'object' || Array.isArray(v)) return null;
+  return Object.keys(v as Row).length ? (v as Row) : null;
 }
 
 export interface BaseRowAction {
@@ -54,7 +71,13 @@ export interface BaseCrudConfig {
   idField?: string;
   /** Action đọc 1 bản ghi khi sửa (keyValue=id); thiếu thì lấy từ dòng. */
   formAction?: string;
+  /** dot-1329: map param preload từ dòng {param: 'rowField'} thay {keyValue: id} mặc định (vd du-an {kmdm: 'id'}). */
+  formActionParams?: Record<string, string>;
   submitAction?: string;
+  /** dot-1329: action ghi khi sửa (thiếu = submitAction như cũ). Khi khai kèm formAction, preload lỗi/rỗng thì không mở form sửa trống. */
+  updateAction?: string;
+  /** dot-1329: ẩn nút Sửa từng dòng (action tạo-only, sửa = tạo thêm); Thêm mới giữ nguyên. */
+  hideEdit?: boolean;
   /** Action gốc nhận tham số phẳng (không bọc entity): Project_InsertMl, Consult_CreateNormalConsult. */
   flatSubmit?: boolean;
   deleteAction?: string;
@@ -196,7 +219,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
   }, [config.listAction]);
 
   const columns = useMemo(() => {
-    if (config.fields.length) return config.fields.filter((f) => !f.createOnly && f.type !== 'password').map((f) => ({ key: f.name, label: f.label }));
+    if (config.fields.length) return tableFields(config.fields).map((f) => ({ key: f.name, label: f.label }));
     const keys: string[] = [];
     for (const r of rows.slice(0, 20)) {
       for (const k of Object.keys(r)) {
@@ -210,7 +233,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
 
   function openAdd() {
     const init: Record<string, string> = {};
-    for (const f of config.fields) init[f.name] = f.defaultValue ?? (f.name === 'zt' ? '1' : f.type === 'checkbox' ? '0' : '');
+    for (const f of formFields(config.fields)) init[f.name] = f.defaultValue ?? (f.name === 'zt' ? '1' : f.type === 'checkbox' ? '0' : '');
     setEditingId('');
     setForm(init);
     setInitialForm(init);
@@ -224,16 +247,49 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
     setNotice('');
     setError('');
     let src: Row = row;
+    if (config.formAction && config.updateAction && (!id || id === '—')) {
+      // dot-1329 chốt an toàn: không preload được thì không mở form sửa
+      // trống (submit updateAction với mặc định sẽ ghi đè dữ liệu cũ).
+      setForm(null);
+      setEditingId('');
+      setError('Không xác định được bản ghi để sửa. Vui lòng tải lại danh sách rồi thử lại.');
+      return;
+    }
     if (config.formAction && id && id !== '—') {
       try {
-        const data = await bffGet(config.formAction, { keyValue: id });
-        if (data && typeof data === 'object' && !Array.isArray(data)) src = data as Row;
+        const params: Record<string, string> = config.formActionParams
+          ? Object.fromEntries(
+              Object.entries(config.formActionParams).map(([param, srcField]) => [
+                param,
+                row[srcField] == null ? '' : String(row[srcField]),
+              ]),
+            )
+          : { keyValue: id };
+        const data = await bffGet(config.formAction, params);
+        if (config.updateAction) {
+          const picked = pickFormSource(data);
+          if (!picked) {
+            setForm(null);
+            setEditingId('');
+            setError('Không tải được dữ liệu gốc của bản ghi để sửa. Vui lòng thử lại, biểu mẫu chưa được mở để tránh ghi đè dữ liệu cũ.');
+            return;
+          }
+          src = picked;
+        } else if (data && typeof data === 'object' && !Array.isArray(data)) {
+          src = data as Row;
+        }
       } catch (e) {
+        if (config.updateAction) {
+          setForm(null);
+          setEditingId('');
+          setError(friendlyErrorMessage(e, 'Không tải được dữ liệu gốc của bản ghi để sửa. Vui lòng thử lại, biểu mẫu chưa được mở để tránh ghi đè dữ liệu cũ.'));
+          return;
+        }
         setError(friendlyErrorMessage(e, 'Không tải được bản ghi để sửa'));
       }
     }
     const init: Record<string, string> = {};
-    for (const f of config.fields) {
+    for (const f of formFields(config.fields)) {
       // createOnly (mật khẩu) không bao giờ nạp từ bản ghi khi sửa.
       const v = f.createOnly ? null : src[f.name];
       init[f.name] = v == null ? (f.defaultValue ?? (f.name === 'zt' ? '1' : '')) : String(v);
@@ -249,7 +305,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
     const entity: Record<string, unknown> = {};
     const nested: Record<string, Record<string, unknown>> = {};
     let hasValue = false;
-    for (const f of config.fields) {
+    for (const f of formFields(config.fields)) {
       if (f.createOnly && editingId) continue;
       // Mật khẩu không trim (khoảng trắng có thể là một phần mật khẩu).
       const v = f.type === 'password' ? (form[f.name] ?? '') : (form[f.name] ?? '').trim();
@@ -283,8 +339,10 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
       return;
     }
     if (editingId) entity[idField] = editingId;
+    const action = editingId ? (config.updateAction ?? config.submitAction) : config.submitAction;
+    if (!action) return;
     try {
-      const data = await bffPost(config.submitAction, {
+      const data = await bffPost(action, {
         ...(editingId ? { keyValue: editingId } : {}),
         ...(config.flatSubmit ? entity : {}),
         ...nested,
@@ -299,7 +357,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
       setForm((prev) => {
         if (!prev) return prev;
         const next = { ...prev };
-        for (const f of config.fields) if (f.type === 'password') next[f.name] = '';
+        for (const f of formFields(config.fields)) if (f.type === 'password') next[f.name] = '';
         return next;
       });
       setError(friendlyErrorMessage(e, 'Lưu thất bại'));
@@ -403,7 +461,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
     }
   }
 
-  const hasRowButtons = Boolean(config.submitAction || config.deleteAction || config.rowActions?.length || config.pharmacyEmpowerment);
+  const hasRowButtons = Boolean((config.submitAction && !config.hideEdit) || config.deleteAction || config.rowActions?.length || config.pharmacyEmpowerment);
 
   return (
     <section aria-label={config.title} className="mt-4 min-w-0 max-w-full">
@@ -505,7 +563,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
                   {hasRowButtons ? (
                     <td className="whitespace-nowrap px-3 py-2">
                       <div className="flex flex-wrap gap-1">
-                        {config.submitAction ? (
+                        {config.submitAction && !config.hideEdit ? (
                           <button type="button" className={btnGhostCls} onClick={() => void openEdit(row)}>Sửa</button>
                         ) : null}
                         {config.pharmacyEmpowerment ? (
@@ -603,7 +661,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
             {editingId ? `Sửa bản ghi ${editingId}` : 'Thêm mới'}
           </h3>
           <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
-            {config.fields.map((f) => (
+            {formFields(config.fields).map((f) => (
               <label key={f.name} className="min-w-0 text-sm text-slate-700">
                 {f.label}
                 {f.required ? ' *' : ''}
