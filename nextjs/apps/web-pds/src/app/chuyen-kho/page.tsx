@@ -7,7 +7,7 @@ import { YFBM_OPTIONS } from '@/lib/yfbm-options';
 
 export const dynamic = 'force-dynamic';
 
-/** /chuyen-kho — dot-151 parity lõi kho PDS (bọc controller gốc, dữ liệu thật). dot-1630: filter gốc Transfer/Warehousing (sldh + fybm nhà thuốc phát + startDate/endDate mặc định -31..hôm nay + ffzt Tất cả/0/1 ToSomeDescSelectList) trước đây chỉ có yfbmCode kho lĩnh + listParams ngày hardcode 2020-2030, không lọc được kho phát/trạng thái/ngày — nay filter thật (API RequestInfo -> GetTransferOrders: fybm lọc Ckbm, ffzt rỗng -> -1 bỏ lọc, ngày <= MinDateTime bỏ lọc nên xóa trắng gửi emptyValue '0001-01-01'); nhãn cột ffzt theo formatter Warehousing 'Chưa nhập kho/Nhập kho một phần/Đã nhập kho'. */
+/** /chuyen-kho — dot-151 parity lõi kho PDS (bọc controller gốc, dữ liệu thật). dot-1702: header lưới đúng label gốc Warehousing (Sldh 'Số đơn đăng ký', yfbmmc 'Tên khoa dược', ffzt 'Trạng thái phát thuốc', CreateTime 'Thời gian đăng ký'; trước 'Số đơn lĩnh/chuyển'/'Bộ phận lĩnh'/'Trạng thái phát'/'Ngày tạo'). dot-1630: filter gốc Transfer/Warehousing (sldh + fybm nhà thuốc phát + startDate/endDate mặc định -31..hôm nay + ffzt Tất cả/0/1 ToSomeDescSelectList) trước đây chỉ có yfbmCode kho lĩnh + listParams ngày hardcode 2020-2030, không lọc được kho phát/trạng thái/ngày — nay filter thật (API RequestInfo -> GetTransferOrders: fybm lọc Ckbm, ffzt rỗng -> -1 bỏ lọc, ngày <= MinDateTime bỏ lọc nên xóa trắng gửi emptyValue '0001-01-01'); nhãn cột ffzt theo formatter Warehousing 'Chưa nhập kho/Nhập kho một phần/Đã nhập kho'. */
 export default async function Page() {
   const operator = await requireOperator();
   // dot-1630: gốc Warehousing startDate = DateTime.Now.AddDays(-31)
@@ -23,9 +23,9 @@ export default async function Page() {
       <ParityPanel config={{ 
         listEndpoint: '/api/OutOrInStored/RequestInfo', paged: true,
         columns: [
-          { key: 'Sldh', header: 'Số đơn lĩnh/chuyển' }, { key: 'yfbmmc', header: 'Bộ phận lĩnh' },
-          { key: 'Ckbm', header: 'Mã bộ phận xuất' }, { key: 'ffzt', header: 'Trạng thái phát', align: 'center', labels: { '0': 'Chưa nhập kho', '1': 'Nhập kho một phần', '2': 'Đã nhập kho', '3': 'Đã kết thúc' } },
-          { key: 'CreateTime', header: 'Ngày tạo' },
+          { key: 'Sldh', header: 'Số đơn đăng ký' }, { key: 'yfbmmc', header: 'Tên khoa dược' },
+          { key: 'Ckbm', header: 'Mã bộ phận xuất' }, { key: 'ffzt', header: 'Trạng thái phát thuốc', align: 'center', labels: { '0': 'Chưa nhập kho', '1': 'Nhập kho một phần', '2': 'Đã nhập kho', '3': 'Đã kết thúc' } },
+          { key: 'CreateTime', header: 'Thời gian đăng ký' },
         ],
         rowKey: 'sldId', filters: [
           { name: 'yfbmCode', label: 'Kho / nhà thuốc', ...YFBM_OPTIONS, defaultFirstOption: true },
@@ -37,7 +37,7 @@ export default async function Page() {
             { value: '1', label: 'Đã phát một phần' },
           ] },
         ],
-        searchPlaceholder: 'Số đơn lĩnh/chuyển', searchParam: 'sldh',
+        searchPlaceholder: 'Số đơn đăng ký', searchParam: 'sldh',
         emptyTitle: 'Chưa có yêu cầu điều chuyển/lĩnh',
       }} />
       <StockActionPanel config={{ title: 'Tra tồn kho đích', endpoint: '/api/OutOrInStored/DrugStockSearch',

@@ -7,7 +7,7 @@ import { YFBM_OPTIONS } from '@/lib/yfbm-options';
 
 export const dynamic = 'force-dynamic';
 
-/** /cap-phat-khoa — dot-151 parity lõi kho PDS (bọc controller gốc, dữ liệu thật). dot-1443: nút Kết thúc (DrugStorage/Abandonzt, gốc ApplyDelivery gửi id=sldId khóa chính, chỉ khi ffzt Chưa phát/Đã phát một phần; gốc không hỏi xác nhận, bản này hỏi trước khi ghi). dot-1622: filter gốc ApplyDelivery (sldh + slbm text + txtStartDate/txtEndDate + ffzt dropdown Tất cả/0..3) trước đây bị hardcode listParams 2020-2030/ffzt=-1, không đổi được — nay filter thật gửi đúng param RequestInfo (API GetMedicineRequestInfo LIKE sldh/slbm, ffzt=-1 bỏ lọc, ngày trống bỏ lọc; txtEndDate gửi cuối ngày vì SQL <= @endTime). Nhãn cột ffzt=2 theo formatter lưới ApplyDelivery 'Đã phát toàn bộ'; dropdown lọc theo Description enum 'Đã phát hết' như ToDescSelectList gốc. dot-1630: mặc định đúng gốc ApplyDelivery — txtStartDate = hôm nay-31, txtEndDate = hôm nay (xóa trắng bỏ lọc ngày), ffzt mặc định '0' Chưa phát (ToDescSelectList(selectedValue=None=0), optionLabel 'Tất cả' không được chọn sẵn) thay vì trống/-1. */
+/** /cap-phat-khoa — dot-151 parity lõi kho PDS (bọc controller gốc, dữ liệu thật). dot-1443: nút Kết thúc (DrugStorage/Abandonzt, gốc ApplyDelivery gửi id=sldId khóa chính, chỉ khi ffzt Chưa phát/Đã phát một phần; gốc không hỏi xác nhận, bản này hỏi trước khi ghi). dot-1622: filter gốc ApplyDelivery (sldh + slbm text + txtStartDate/txtEndDate + ffzt dropdown Tất cả/0..3) trước đây bị hardcode listParams 2020-2030/ffzt=-1, không đổi được — nay filter thật gửi đúng param RequestInfo (API GetMedicineRequestInfo LIKE sldh/slbm, ffzt=-1 bỏ lọc, ngày trống bỏ lọc; txtEndDate gửi cuối ngày vì SQL <= @endTime). Nhãn cột ffzt=2 theo formatter lưới ApplyDelivery 'Đã phát toàn bộ'; dropdown lọc theo Description enum 'Đã phát hết' như ToDescSelectList gốc. dot-1702: header lưới đúng label gốc ApplyDelivery (Slbm 'Khoa lĩnh' mã + yfbmmc 'Tên khoa dược' tên join theo Slbm trong GetMedicineRequestInfo, ffzt 'Trạng thái phát thuốc', CreateTime 'Thời gian lĩnh'; trước gán yfbmmc='Khoa lĩnh' thiếu cột Slbm, ffzt/CreateTime 'Trạng thái phát'/'Ngày tạo'). dot-1630: mặc định đúng gốc ApplyDelivery — txtStartDate = hôm nay-31, txtEndDate = hôm nay (xóa trắng bỏ lọc ngày), ffzt mặc định '0' Chưa phát (ToDescSelectList(selectedValue=None=0), optionLabel 'Tất cả' không được chọn sẵn) thay vì trống/-1. */
 export default async function Page() {
   const operator = await requireOperator();
   // dot-1630: gốc ApplyDelivery txtStartDate = DateTime.Now.AddDays(-31)
@@ -33,9 +33,10 @@ export default async function Page() {
           ] },
         ],
         columns: [
-          { key: 'Sldh', header: 'Số đơn lĩnh' }, { key: 'yfbmmc', header: 'Khoa lĩnh' },
-          { key: 'Ckbm', header: 'Mã kho xuất' }, { key: 'ffzt', header: 'Trạng thái phát', align: 'center', labels: { '0': 'Chưa phát', '1': 'Đã phát một phần', '2': 'Đã phát toàn bộ', '3': 'Đã kết thúc' } },
-          { key: 'CreateTime', header: 'Ngày tạo' },
+          { key: 'Sldh', header: 'Số đơn lĩnh' }, { key: 'Slbm', header: 'Khoa lĩnh' },
+          { key: 'yfbmmc', header: 'Tên khoa dược' },
+          { key: 'Ckbm', header: 'Mã kho xuất' }, { key: 'ffzt', header: 'Trạng thái phát thuốc', align: 'center', labels: { '0': 'Chưa phát', '1': 'Đã phát một phần', '2': 'Đã phát toàn bộ', '3': 'Đã kết thúc' } },
+          { key: 'CreateTime', header: 'Thời gian lĩnh' },
         ],
         rowKey: 'sldId',
         deleteEndpoint: '/api/DrugStorage/Abandonzt', keyParam: 'id', keyField: 'sldId',

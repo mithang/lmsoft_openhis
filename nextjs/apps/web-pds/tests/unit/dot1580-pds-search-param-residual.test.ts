@@ -47,7 +47,7 @@ const PANELS: Record<string, { endpoint: string; placeholder: string; param: str
   },
   'chuyen-kho': {
     endpoint: '/api/OutOrInStored/RequestInfo',
-    placeholder: 'Số đơn lĩnh/chuyển',
+    placeholder: 'Số đơn đăng ký',
     param: 'sldh',
   },
   'linh-thuoc': {

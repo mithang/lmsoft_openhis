@@ -67,17 +67,17 @@ describe('dot-1385 PDS columns sweep', () => {
     // vẫn Description 'Đã phát hết'); don-hang giữ enum (ApplyOutStock
     // formatter GetDescription).
     expect(readApp('src/app/cap-phat-khoa/page.tsx')).toContain(
-      "{ key: 'ffzt', header: 'Trạng thái phát', align: 'center', labels: { '0': 'Chưa phát', '1': 'Đã phát một phần', '2': 'Đã phát toàn bộ', '3': 'Đã kết thúc' } }",
+      "{ key: 'ffzt', header: 'Trạng thái phát thuốc', align: 'center', labels: { '0': 'Chưa phát', '1': 'Đã phát một phần', '2': 'Đã phát toàn bộ', '3': 'Đã kết thúc' } }",
     );
     expect(readApp('src/app/chuyen-kho/page.tsx')).toContain(
-      "{ key: 'ffzt', header: 'Trạng thái phát', align: 'center', labels: { '0': 'Chưa nhập kho', '1': 'Nhập kho một phần', '2': 'Đã nhập kho', '3': 'Đã kết thúc' } }",
+      "{ key: 'ffzt', header: 'Trạng thái phát thuốc', align: 'center', labels: { '0': 'Chưa nhập kho', '1': 'Nhập kho một phần', '2': 'Đã nhập kho', '3': 'Đã kết thúc' } }",
     );
     expect(readApp('src/app/linh-thuoc/page.tsx')).toContain(
-      "{ key: 'ffzt', header: 'Trạng thái phát', align: 'center', labels: { '0': 'Chưa phát', '1': 'Đã phát một phần', '2': 'Đã phát toàn bộ', '3': 'Đã kết thúc' } }",
+      "{ key: 'ffzt', header: 'Trạng thái phát thuốc', align: 'center', labels: { '0': 'Chưa phát', '1': 'Đã phát một phần', '2': 'Đã phát toàn bộ', '3': 'Đã kết thúc' } }",
     );
     expect(readApp('src/app/linh-thuoc/page.tsx')).toContain("rowKey: 'sldId'");
     const donHang = readApp('src/app/don-hang/page.tsx');
-    expect(donHang).toContain(`{ key: 'ffzt', header: 'Trạng thái phát', align: 'center', ${FFZT} }`);
+    expect(donHang).toContain(`{ key: 'ffzt', header: 'Trạng thái phát thuốc', align: 'center', ${FFZT} }`);
     expect(donHang).toContain("rowKey: 'sldId'");
     expect(readApp('src/app/don-hang/page.tsx')).not.toContain("'3': 'Đã trả'");
   });

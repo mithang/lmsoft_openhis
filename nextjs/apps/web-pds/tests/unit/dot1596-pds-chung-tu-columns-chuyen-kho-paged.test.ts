@@ -73,7 +73,7 @@ describe('dot-1596 PDS cột chung-tu theo SQL thật + chuyen-kho phân trang t
   it('chuyen-kho giữ paged/sldh, backend cắt trang PageResult thay list đầy đủ', () => {
     const page = readApp('src/app/chuyen-kho/page.tsx');
     expect(page).toContain("listEndpoint: '/api/OutOrInStored/RequestInfo', paged: true,");
-    expect(page).toContain("searchPlaceholder: 'Số đơn lĩnh/chuyển', searchParam: 'sldh'");
+    expect(page).toContain("searchPlaceholder: 'Số đơn đăng ký', searchParam: 'sldh'");
 
     const api = readRepo(
       'Newtouch.HIS.PDS/Newtouch.PDS.API/Controllers/OutOrInStoredController.cs',
