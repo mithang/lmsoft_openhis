@@ -3,7 +3,7 @@ import { friendlyErrorMessage } from '@his-next/i18n';
 
 import { useCallback, useState } from 'react';
 import { AppTable } from '@his-next/ui-web';
-import type { SysUserRow } from '@/lib/menu-admin';
+import { ztLabel, type SysUserRow } from '@/lib/menu-admin';
 
 const PAGE_SIZE = 5;
 
@@ -90,7 +90,7 @@ export function SysUserClient({
             { key: 'gh', header: 'Mã NV', render: (r) => r.gh ?? '—' },
             { key: 'department', header: 'Khoa / Phòng', render: (r) => r.departmentName ?? r.departmentCode ?? '—' },
             { key: 'locked', header: 'Khóa', render: (r) => (r.locked ? 'Đã khóa' : 'Không') },
-            { key: 'zt', header: 'Trạng thái', render: (r) => (r.zt === '1' ? 'Đang dùng' : r.zt ?? '—') },
+            { key: 'zt', header: 'Trạng thái', render: (r) => ztLabel(r.zt) },
             { key: 'org', header: 'Cơ sở', render: (r) => r.organizeName ?? r.organizeId ?? '—' },
           ]}
           rows={rows}

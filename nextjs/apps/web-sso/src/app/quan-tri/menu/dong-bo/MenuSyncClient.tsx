@@ -3,7 +3,7 @@ import { friendlyErrorMessage } from '@his-next/i18n';
 
 import { useCallback, useEffect, useState } from 'react';
 import { AppTable } from '@his-next/ui-web';
-import type { MenuSyncRow } from '@/lib/menu-admin';
+import { menuTargetLabel, type MenuSyncRow } from '@/lib/menu-admin';
 import type { RegApp } from '@/lib/reg-apps';
 import { btnCls, inputCls, labelCls, ssoAdmin } from '@/lib/sso-admin-client';
 
@@ -162,7 +162,7 @@ export function MenuSyncClient({
             },
             { key: 'name', header: 'Tên menu', render: (r) => r.name },
             { key: 'url', header: 'Đường dẫn', render: (r) => r.urlAddress ?? '—' },
-            { key: 'target', header: 'Cách mở', render: (r) => r.target ?? '—' },
+            { key: 'target', header: 'Cách mở', render: (r) => menuTargetLabel(r.target) },
             {
               key: 'isSync',
               header: '(đã đồng bộ)',
