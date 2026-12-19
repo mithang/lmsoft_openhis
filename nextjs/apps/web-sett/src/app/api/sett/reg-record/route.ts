@@ -1,7 +1,7 @@
 import { friendlyErrorMessage } from '@his-next/i18n';
 import { NextRequest, NextResponse } from 'next/server';
 import { getSession, SESSION_COOKIE } from '@/lib/session';
-import { SettApiError } from '@/lib/settapi';
+import { SettApiError, isSettNotFound } from '@/lib/settapi';
 
 /**
  * GET /api/sett/reg-record?kh=&mzh= — hồ sơ đăng ký THẬT qua Sett.API 7002
@@ -29,7 +29,7 @@ export async function GET(req: NextRequest) {
     const data = await getOutpatRegRecord(operator.topOrganizeId ?? '', kh || undefined, mzh || undefined);
     return NextResponse.json({ ok: true, data });
   } catch (e) {
-    if (e instanceof SettApiError && e.code === 40004) {
+    if (isSettNotFound(e)) {
       return NextResponse.json({ ok: true, data: [], note: e.message });
     }
     if (e instanceof SettApiError) {

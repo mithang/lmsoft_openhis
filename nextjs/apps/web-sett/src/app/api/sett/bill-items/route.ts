@@ -1,7 +1,7 @@
 import { friendlyErrorMessage } from '@his-next/i18n';
 import { NextRequest, NextResponse } from 'next/server';
 import { getSession, SESSION_COOKIE } from '@/lib/session';
-import { SettApiError, getBillItemDetail } from '@/lib/settapi';
+import { SettApiError, isSettNotFound, getBillItemDetail } from '@/lib/settapi';
 
 /**
  * GET /api/sett/bill-items?presId=&mzh= — chi tiết hạng mục đơn thuốc
@@ -27,7 +27,7 @@ export async function GET(req: NextRequest) {
     const data = await getBillItemDetail(operator.topOrganizeId ?? '', presId, mzh || undefined);
     return NextResponse.json({ ok: true, data });
   } catch (e) {
-    if (e instanceof SettApiError && e.code === 40004) {
+    if (isSettNotFound(e)) {
       return NextResponse.json({ ok: true, data: [], note: e.message });
     }
     if (e instanceof SettApiError) {

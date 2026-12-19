@@ -63,10 +63,50 @@ export class SettApiError extends Error {
   constructor(
     public code: number,
     message: string,
+    public subCode: string | null = null,
+    public subMsg: string | null = null,
   ) {
     super(message);
     this.name = 'SettApiError';
   }
+}
+
+/**
+ * dot-469: dựng message lỗi từ envelope mà không mất sub_msg/sub_code.
+ * Backend Sett (ResponseBaseOld.Fail/Error) để chi tiết ở msg, sub_msg=''
+ * và sub_code='SETT_FAIL'/'SETT_ERROR' hoặc mã riêng (vd
+ * GATEWAY_PARAM_REQUIRED, PARITY_KEY_REQUIRED); các host khác trong họ
+ * envelope này lại để chi tiết ở sub_msg. Ưu tiên sub_msg (trim) rồi msg
+ * (trim — msg toàn khoảng trắng không được thành lỗi trống), và giữ mã
+ * riêng trong message để chẩn đoán không bị nuốt ở BFF/UI.
+ */
+export function settErrorMessage(env: {
+  code: number;
+  msg?: string | null;
+  sub_code?: string | null;
+  sub_msg?: string | null;
+}): string {
+  const subMsg = env.sub_msg?.trim();
+  const msg = env.msg?.trim();
+  const subCode = env.sub_code?.trim();
+  const base = subMsg || msg || `Sett.API trả mã ${env.code}`;
+  if (subCode && subCode !== 'SETT_FAIL' && subCode !== 'SETT_ERROR' && !base.includes(subCode)) {
+    return `${base} [${subCode}]`;
+  }
+  return base;
+}
+
+/**
+ * dot-469: chỉ 40004 "rỗng thật" (sub_code rỗng/SETT_FAIL mặc định của
+ * ResponseBaseOld.Fail) mới được BFF chuyển thành danh sách rỗng.
+ * 40004 kèm sub_code riêng (vd GATEWAY_PARAM_REQUIRED khi thiếu
+ * OrganizeId ở cổng BookingESB) là lỗi cấu hình/tham số — chuyển thành
+ * [] hay "không nợ" là thành công giả, phải nổi lên thành lỗi.
+ */
+export function isSettNotFound(e: unknown): e is SettApiError {
+  if (!(e instanceof SettApiError) || e.code !== SettApiCode.NOT_FOUND) return false;
+  const subCode = e.subCode?.trim();
+  return !subCode || subCode === 'SETT_FAIL';
 }
 
 async function postSett<T>(path: string, body: unknown, dataSchema: z.ZodType<T>): Promise<T> {
@@ -95,11 +135,24 @@ async function postSettEnvelope<T>(
   } catch {
     throw new SettApiError(0, 'Không kết nối được Sett.API (mất kết nối hoặc quá thời gian chờ), vui lòng thử lại');
   }
-  if (!res.ok) throw new SettApiError(res.status, `Sett.API trả HTTP ${res.status} ở ${path}`);
+  if (!res.ok) {
+    // dot-469: HTTP lỗi vẫn có thể kèm envelope {msg, sub_code, sub_msg}
+    // (proxy/host trung gian) — giữ chi tiết đó thay vì chỉ "HTTP <status>".
+    const env = SettResponseSchema.safeParse(await res.json().catch(() => null));
+    if (env.success && (env.data.msg?.trim() || env.data.sub_msg?.trim())) {
+      throw new SettApiError(
+        env.data.code !== SettApiCode.OK ? env.data.code : res.status,
+        settErrorMessage(env.data),
+        env.data.sub_code ?? null,
+        env.data.sub_msg ?? null,
+      );
+    }
+    throw new SettApiError(res.status, `Sett.API trả HTTP ${res.status} ở ${path}`);
+  }
   const json = (await res.json()) as unknown;
   const env = SettResponseSchema.parse(json);
   if (env.code !== SettApiCode.OK) {
-    throw new SettApiError(env.code, env.msg || `Sett.API trả mã ${env.code}`);
+    throw new SettApiError(env.code, settErrorMessage(env), env.sub_code ?? null, env.sub_msg ?? null);
   }
   return { data: dataSchema.parse(env.data), subMsg: env.sub_msg ?? null };
 }

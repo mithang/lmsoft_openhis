@@ -1,7 +1,7 @@
 import { friendlyErrorMessage } from '@his-next/i18n';
 import { NextRequest, NextResponse } from 'next/server';
 import { getSession, SESSION_COOKIE } from '@/lib/session';
-import { SettApiError } from '@/lib/settapi';
+import { isSettNotFound } from '@/lib/settapi';
 
 /**
  * GET /api/sett/order-detail?orderNo= — chi tiết đơn hàng THẬT qua Sett.API
@@ -22,7 +22,7 @@ export async function GET(req: NextRequest) {
     const data = await getOrderDetailQuery(operator.topOrganizeId ?? '', orderNo);
     return NextResponse.json({ ok: true, data });
   } catch (e) {
-    if (e instanceof SettApiError && e.code === 40004) {
+    if (isSettNotFound(e)) {
       return NextResponse.json({ ok: true, data: [], note: e.message });
     }
     return NextResponse.json({ ok: false, error: friendlyErrorMessage(e, 'Lỗi máy chủ') }, { status: 502 });

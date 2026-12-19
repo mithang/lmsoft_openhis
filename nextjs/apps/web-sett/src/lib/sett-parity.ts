@@ -1,4 +1,5 @@
 import { settApiUrl } from './env';
+import { settErrorMessage } from './settapi';
 
 /**
  * dot-154 Sett parity phần 1 — BFF client gọi Sett.API /api/Parity/{action}.
@@ -252,6 +253,19 @@ export interface ParityResult {
   code: number;
   msg: string;
   data: unknown;
+  /** dot-469: giữ nguyên sub_code/sub_msg của envelope (trước đây bị bỏ). */
+  subCode: string | null;
+  subMsg: string | null;
+}
+
+/** dot-469: message lỗi parity không mất sub_msg/sub_code (xem settapi). */
+export function parityErrorMessage(result: ParityResult): string {
+  return settErrorMessage({
+    code: result.code,
+    msg: result.msg,
+    sub_code: result.subCode,
+    sub_msg: result.subMsg,
+  });
 }
 
 export async function callSettParity(
@@ -280,7 +294,34 @@ export async function callSettParity(
   } catch {
     throw new Error('Không kết nối được Sett.API (mất kết nối hoặc quá thời gian chờ), vui lòng thử lại');
   }
-  if (!res.ok) throw new Error(`Sett.API trả HTTP ${res.status}`);
-  const json = (await res.json()) as { code?: number; msg?: string; data?: unknown };
-  return { code: json.code ?? 20000, msg: json.msg ?? '', data: json.data ?? null };
+  const json = (await res.json().catch(() => null)) as {
+    code?: number;
+    msg?: string;
+    data?: unknown;
+    sub_code?: string | null;
+    sub_msg?: string | null;
+  } | null;
+  if (!res.ok) {
+    // dot-469: HTTP lỗi kèm envelope thì giữ msg/sub_code/sub_msg qua
+    // ParityResult để route map thành lỗi, không nuốt thành "HTTP <status>"
+    // và không bao giờ coi HTTP lỗi là thành công kể cả khi code=10000.
+    if (json && (json.msg?.trim() || json.sub_msg?.trim() || json.sub_code?.trim())) {
+      return {
+        code: json.code && json.code !== 10000 ? json.code : 20000,
+        msg: json.msg ?? '',
+        data: null,
+        subCode: json.sub_code ?? null,
+        subMsg: json.sub_msg ?? null,
+      };
+    }
+    throw new Error(`Sett.API trả HTTP ${res.status}`);
+  }
+  if (!json) throw new Error('Sett.API trả dữ liệu không hợp lệ');
+  return {
+    code: json.code ?? 20000,
+    msg: json.msg ?? '',
+    data: json.data ?? null,
+    subCode: json.sub_code ?? null,
+    subMsg: json.sub_msg ?? null,
+  };
 }

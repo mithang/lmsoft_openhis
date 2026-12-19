@@ -1,7 +1,7 @@
 import { friendlyErrorMessage } from '@his-next/i18n';
 import { NextRequest, NextResponse } from 'next/server';
 import { getSession, SESSION_COOKIE } from '@/lib/session';
-import { SettApiError, getBillUnpaidByMzh } from '@/lib/settapi';
+import { SettApiError, isSettNotFound, getBillUnpaidByMzh } from '@/lib/settapi';
 
 /**
  * GET /api/sett/bill-unpaid?mzh= — đơn thuốc ngoại trú chưa thanh toán
@@ -23,7 +23,7 @@ export async function GET(req: NextRequest) {
     const data = await getBillUnpaidByMzh(operator.topOrganizeId ?? '', mzh);
     return NextResponse.json({ ok: true, data });
   } catch (e) {
-    if (e instanceof SettApiError && e.code === 40004) {
+    if (isSettNotFound(e)) {
       return NextResponse.json({ ok: true, data: [], note: e.message });
     }
     if (e instanceof SettApiError) {

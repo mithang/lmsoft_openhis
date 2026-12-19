@@ -1,7 +1,7 @@
 import { friendlyErrorMessage } from '@his-next/i18n';
 import { NextRequest, NextResponse } from 'next/server';
 import { getSession, SESSION_COOKIE } from '@/lib/session';
-import { SettApiError, getBookRecord } from '@/lib/settapi';
+import { SettApiError, isSettNotFound, getBookRecord } from '@/lib/settapi';
 
 /**
  * GET /api/sett/book-record?kh=&ksrq=&jsrq=&ks=&ysgh=&yyzt=&bookId= — bản
@@ -31,7 +31,7 @@ export async function GET(req: NextRequest) {
     });
     return NextResponse.json({ ok: true, data });
   } catch (e) {
-    if (e instanceof SettApiError && e.code === 40004) {
+    if (isSettNotFound(e)) {
       return NextResponse.json({ ok: true, data: [], note: e.message });
     }
     if (e instanceof SettApiError) {

@@ -60,8 +60,23 @@ async function callParity(action: string, params: Record<string, unknown>) {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ action, params }),
   });
-  const json = (await res.json()) as { ok: boolean; data?: unknown; msg?: string; error?: string };
-  if (!json.ok) throw new Error(json.error ?? 'Không tải được dữ liệu');
+  const json = (await res.json()) as {
+    ok: boolean;
+    data?: unknown;
+    msg?: string;
+    sub_msg?: string;
+    error?: string;
+  };
+  // dot-469: HTTP lỗi không bao giờ là thành công kể cả khi body ok=true;
+  // error rỗng/toàn khoảng trắng thì fallback kèm status.
+  if (!res.ok || !json.ok) {
+    throw new Error(json.error?.trim() || `Không tải được dữ liệu (HTTP ${res.status})`);
+  }
+  // sub_msg khác msg (chi tiết bổ sung) thì giữ cả hai, không nuốt.
+  const subMsg = json.sub_msg?.trim();
+  if (subMsg && subMsg !== json.msg?.trim()) {
+    json.msg = json.msg?.trim() ? `${json.msg.trim()} — ${subMsg}` : subMsg;
+  }
   return json;
 }
 
@@ -76,7 +91,7 @@ function Section({ section }: { section: ParitySection }) {
   const [loading, setLoading] = useState(false);
 
   const run = useCallback(
-    async (params: Record<string, unknown>) => {
+    async (params: Record<string, unknown>): Promise<boolean> => {
       setLoading(true);
       setError(null);
       try {
@@ -84,10 +99,14 @@ function Section({ section }: { section: ParitySection }) {
         const parsed = toRows(json.data);
         setRows(parsed.rows);
         setRecords(parsed.records);
-        setMsg(json.msg || null);
+        setMsg(json.msg?.trim() || null);
+        return true;
       } catch (e) {
+        // dot-469: xóa msg thành công cũ để không hiện cạnh lỗi mới.
+        setMsg(null);
         setError(friendlyErrorMessage(e, 'Lỗi không xác định'));
         setRows(null);
+        return false;
       } finally {
         setLoading(false);
       }
@@ -129,9 +148,12 @@ function Section({ section }: { section: ParitySection }) {
       const json = await callParity(section.rowAction.action, {
         [section.rowAction.paramKey]: row[section.rowAction.rowKey],
       });
-      setMsg(json.msg || 'Đã thực hiện');
-      await run(values);
+      const actionMsg = json.msg?.trim() || 'Đã thực hiện';
+      setMsg(actionMsg);
+      // dot-469: reload danh sách không được nuốt msg của thao tác vừa xong.
+      if (await run(values)) setMsg(actionMsg);
     } catch (e) {
+      setMsg(null);
       setError(friendlyErrorMessage(e, 'Lỗi không xác định'));
     } finally {
       setLoading(false);
