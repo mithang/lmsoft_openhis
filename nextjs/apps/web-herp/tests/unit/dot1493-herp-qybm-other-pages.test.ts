@@ -23,8 +23,9 @@ import {
 const read = (p: string) => readFileSync(join(process.cwd(), p), 'utf8');
 
 const PAGES = [
-  ['src/app/mua-hang/giao-hang/page.tsx', 'DeliveryGrid', 'psmxbhcxtj'],
-  ['src/app/mua-hang/hoa-don/page.tsx', 'BillGrid', 'fpmxbhcxtj'],
+  // dot-1524: cursor cố định fixedParams như postData gốc, không nhập tay.
+  ['src/app/mua-hang/giao-hang/page.tsx', 'DeliveryGrid', "fixedParams: { psmxbhcxtj: '' }"],
+  ['src/app/mua-hang/hoa-don/page.tsx', 'BillGrid', "fixedParams: { fpmxbhcxtj: '1' }"],
   ['src/app/mua-hang/thanh-toan/page.tsx', 'BillPayGrid', null],
 ] as const;
 
@@ -37,7 +38,7 @@ describe('dot-1493 Herp qybm selector giao-hang/hoa-don/thanh-toan', () => {
         "{ name: 'qybm', label: 'Nhà cung cấp', placeholder: 'Vui lòng chọn nhà cung cấp', required: true, supplierSelector: true }",
       );
       expect(page, path).not.toContain("label: 'Mã doanh nghiệp'");
-      if (cursor) expect(page, path).toContain(`{ name: '${cursor}'`);
+      if (cursor) expect(page, path).toContain(cursor);
     }
   });
 
@@ -52,13 +53,13 @@ describe('dot-1493 Herp qybm selector giao-hang/hoa-don/thanh-toan', () => {
     ])).toEqual([{ py: 'CTA', name: 'Công ty A' }]);
   });
 
-  it('payload nguyên: qybm=py đã chọn, cursor giữ nguyên, BFF không bọc', () => {
+  it('payload: giao/hoa phẳng qybm+cursor, thanh-toan bọc main (dot-1524)', () => {
     expect(wrapHerpParamPayload('DeliveryGrid', { qybm: 'CTA', psmxbhcxtj: 'x' }))
       .toEqual({ qybm: 'CTA', psmxbhcxtj: 'x' });
     expect(wrapHerpParamPayload('BillGrid', { qybm: 'CTA', fpmxbhcxtj: '1' }))
       .toEqual({ qybm: 'CTA', fpmxbhcxtj: '1' });
     expect(wrapHerpParamPayload('BillPayGrid', { qybm: 'CTA' }))
-      .toEqual({ qybm: 'CTA' });
+      .toEqual({ main: { QSRQ: '', JZRQ: '', QYBM: 'CTA', FPDM: ' ', FPH: ' ', FPBHCXTJ: ' ' } });
   });
 
   it('component: chọn/sửa tay/không tự tải/guard đúng gốc', () => {

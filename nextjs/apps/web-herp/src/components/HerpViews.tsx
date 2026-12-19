@@ -120,6 +120,11 @@ export interface HerpGridConfig {
    * (btn_search gốc PSIStatistics: chỉ chặn khi kết thúc khác rỗng,
    * so chuỗi datetime 'yyyy-MM-dd HH:mm:ss' như gốc). */
   searchRangeGuard?: { startField: string; endField: string; message: string };
+  /** dot-1524 opt-in: guard khoảng ngày tối đa 30 ngày gốc
+   * (BillPay btn_search: getDaysBetween(kssj,jssj) > 30 chặn
+   * 'Ngày không được vượt quá 30 ngày'; getDaysBetween =
+   * Math.round(Math.abs(chênh)/ngày)). Thiếu = không guard. */
+  searchDateRange30?: { startField: string; endField: string; message: string };
   /** dot-1493 opt-in: gốc //gridList() khi mở trang (Delivery/Bill/
    * BillPay) — không tự tải lưới, chỉ khi bấm Tìm kiếm; ô
    * supplierSelector trống thì chặn 'Vui lòng chọn nhà cung cấp'
@@ -349,7 +354,9 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
       if (Object.keys(updates).length) setSearch(merged);
       // Load đầu bị hoãn ở effect trên khi có auto-select: tải lưới tại
       // đây kể cả mốc rỗng/lỗi nạp (rỗng thật, thông báo đã hiện riêng).
-      if (fields.some((f) => f.optionsAutoSelectFirst)) {
+      // dot-1524: manualLoad (gốc //gridList()) thì chỉ tự chọn mốc
+      // vào ô, không tự tải lưới — chờ bấm Tìm kiếm như btn_search gốc.
+      if (fields.some((f) => f.optionsAutoSelectFirst) && !config.manualLoad) {
         setPage(1);
         void load(1, merged);
       }
@@ -431,6 +438,17 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
       setNotice('');
       setError('Vui lòng chọn nhà cung cấp');
       return;
+    }
+    const range30 = config.searchDateRange30;
+    if (range30) {
+      const start = Date.parse((search[range30.startField] ?? '').trim());
+      const end = Date.parse((search[range30.endField] ?? '').trim());
+      if (Number.isFinite(start) && Number.isFinite(end)
+        && Math.round(Math.abs(end - start) / 86_400_000) > 30) {
+        setNotice('');
+        setError(range30.message);
+        return;
+      }
     }
     const guard = config.searchRangeGuard;
     if (guard) {

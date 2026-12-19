@@ -235,11 +235,46 @@ function wrapYyQueryPayload(payload: Record<string, unknown>): Record<string, un
   return payload;
 }
 
+/**
+ * dot-1524: BillPayGrid nhận điều kiện lồng dưới `main`
+ * (BillPayGridRequest.main = PurchaseMainYY157) — gửi qybm phẳng
+ * như trang cũ bị backend bỏ, main rỗng. BFF nhận phẳng từ query
+ * (qybm=py selector dot-1493 + QSRQ/JZRQ ô ngày) rồi bọc đúng
+ * getPostData gốc BillPay.cshtml: {QSRQ,JZRQ,QYBM,FPDM:' ',FPH:' ',
+ * FPBHCXTJ:' '}, ngày bỏ '-' thành yyyyMMdd như gốc. FPDM/FPH/
+ * FPBHCXTJ cố định ' ' gốc — client khai khác cũng ghi đè. Thiếu
+ * ngày/mã giữ khóa '' như gốc luôn gửi đủ khóa (DTO
+ * ConvertEmptyStringToNull=false), không bịa ngày ở BFF.
+ */
+function wrapBillPayGridPayload(
+  payload: Record<string, unknown>,
+): Record<string, unknown> {
+  if (payload.main) return payload;
+  const date = (v: unknown) => (typeof v === 'string' ? v.replaceAll('-', '') : '');
+  const qybm = typeof payload.qybm === 'string' && payload.qybm
+    ? payload.qybm
+    : typeof payload.QYBM === 'string' ? payload.QYBM : '';
+  const main: Record<string, unknown> = {
+    QSRQ: date(payload.QSRQ),
+    JZRQ: date(payload.JZRQ),
+    QYBM: qybm,
+    FPDM: ' ',
+    FPH: ' ',
+    FPBHCXTJ: ' ',
+  };
+  for (const k of ['qybm', 'QYBM', 'QSRQ', 'JZRQ', 'FPDM', 'FPH', 'FPBHCXTJ']) {
+    delete payload[k];
+  }
+  payload.main = main;
+  return payload;
+}
+
 export function wrapHerpParamPayload(
   action: string,
   payload: Record<string, unknown>,
 ): Record<string, unknown> {
   if (action === 'YyQuery') return wrapYyQueryPayload(payload);
+  if (action === 'BillPayGrid') return wrapBillPayGridPayload(payload);
   const spec = HERP_PARAM_WRAP[action];
   if (!spec || payload.param) return payload;
   const param: Record<string, unknown> = {};
