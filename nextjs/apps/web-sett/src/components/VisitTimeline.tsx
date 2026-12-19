@@ -93,9 +93,11 @@ export function VisitTimeline() {
     setRecent(loadRecentLookups());
   }, []);
 
-  async function fetchJson(url: string): Promise<{ ok: boolean; data?: unknown; note?: string; error?: string }> {
+  // dot-1796: envelope unknown that (ok/note/error runtime la khong con
+  // type noi doi boolean/string; consumer guard Array.isArray + bff*Text).
+  async function fetchJson(url: string): Promise<{ ok?: unknown; data?: unknown; note?: unknown; error?: unknown }> {
     const res = await fetch(url);
-    return (bffObject(await res.json().catch(() => null)) ?? { ok: false }) as { ok: boolean; data?: unknown; note?: string; error?: string };
+    return (bffObject(await res.json().catch(() => null)) ?? { ok: false }) as { ok?: unknown; data?: unknown; note?: unknown; error?: unknown };
   }
 
   /** Chạy tra cứu mới cho 1 mã (dùng chung cho submit form + chọn từ lịch sử gần đây). */

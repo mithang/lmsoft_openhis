@@ -86,9 +86,11 @@ export function InHosSummary() {
   const autoRanRef = useRef(false);
   const seqRef = useRef(0); // dot-1692: deep-link tự tra + Enter tra mã khác, bản cũ chậm ghi đè tóm tắt mới
 
-  async function fetchJson(url: string): Promise<{ ok: boolean; data?: unknown; note?: string; error?: string }> {
+  // dot-1796: envelope unknown that (ok/note/error runtime la khong con
+  // type noi doi boolean/string; consumer guard Array.isArray + bff*Text).
+  async function fetchJson(url: string): Promise<{ ok?: unknown; data?: unknown; note?: unknown; error?: unknown }> {
     const res = await fetch(url);
-    return (bffObject(await res.json().catch(() => null)) ?? { ok: false }) as { ok: boolean; data?: unknown; note?: string; error?: string };
+    return (bffObject(await res.json().catch(() => null)) ?? { ok: false }) as { ok?: unknown; data?: unknown; note?: unknown; error?: unknown };
   }
 
   async function fetchSection(url: string): Promise<{ rows: Row[]; note: string | null }> {

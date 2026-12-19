@@ -1,6 +1,6 @@
 'use client';
 
-import { bffCount, bffErrorText } from '@/lib/bff-envelope';
+import { bffCount, bffErrorText, bffObject, bffObjectRows } from '@/lib/bff-envelope';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { BlockedPanel } from './BlockedPanel';
@@ -213,10 +213,11 @@ export function QueueBoard({
       const json = (await res.json().catch(() => null)) as {
         ok?: unknown;
         error?: unknown;
-        data?: { list?: unknown; pagination?: { records?: unknown } } | null;
+        data?: unknown; // dot-1796: data/pagination qua bffObject duoi
       } | null;
       if (seq !== seqRef.current) return;
-      if (!json?.ok || !json?.data || !Array.isArray(json.data.list)) {
+      const data = bffObject(json?.data);
+      if (!json?.ok || !data || !Array.isArray(data.list)) {
         // BFF trả lỗi (máy chủ còn trả lời): KHÔNG dùng snapshot — snapshot
         // chỉ dành cho mất mạng (fetch throw), không che lỗi server.
         // dot-1747: rows đã xóa thì banner snapshot cũ cũng phải tắt,
@@ -229,10 +230,8 @@ export function QueueBoard({
         setSnapshotAt(null);
         return;
       }
-      const list = json.data.list.filter(
-        (r: unknown): r is QueueRow => typeof r === 'object' && r !== null && !Array.isArray(r),
-      );
-      const total = bffCount(json.data.pagination?.records, list.length);
+      const list = bffObjectRows<QueueRow>(data.list);
+      const total = bffCount(bffObject(data.pagination)?.records, list.length);
       setRows(list);
       setTotal(total);
       setLastRefresh(new Date());

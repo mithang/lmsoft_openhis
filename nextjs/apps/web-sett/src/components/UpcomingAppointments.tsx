@@ -85,9 +85,11 @@ export function UpcomingAppointments({ initialCode = '' }: { initialCode?: strin
   const [bookKh, setBookKh] = useState<string | null>(null);
   const seqRef = useRef(0); // dot-1692: Enter khi nút disabled vẫn submit, 3 pha tra cũ chậm ghi đè lịch BN mới
 
-  async function fetchJson(url: string): Promise<{ ok: boolean; data?: unknown; note?: string; error?: string }> {
+  // dot-1796: envelope unknown that (ok/note/error runtime la khong con
+  // type noi doi boolean/string; consumer guard Array.isArray + bff*Text).
+  async function fetchJson(url: string): Promise<{ ok?: unknown; data?: unknown; note?: unknown; error?: unknown }> {
     const res = await fetch(url);
-    return (bffObject(await res.json().catch(() => null)) ?? { ok: false }) as { ok: boolean; data?: unknown; note?: string; error?: string };
+    return (bffObject(await res.json().catch(() => null)) ?? { ok: false }) as { ok?: unknown; data?: unknown; note?: unknown; error?: unknown };
   }
 
   async function onSubmit(e: React.FormEvent) {
@@ -162,7 +164,9 @@ export function UpcomingAppointments({ initialCode = '' }: { initialCode?: strin
       try {
         const bookJson = await fetchJson(`/api/sett/book-record?kh=${encodeURIComponent(bookKhValue)}`);
         if (bookJson.ok && Array.isArray(bookJson.data)) {
-          bookRows = bookJson.data as BookingRow[];
+          // dot-1796: entry null/so/chuoi/mang bo nhu moi section khac —
+          // truoc day cast thang lam bookRecords.length/CSV/bang dem dong gia.
+          bookRows = bffObjectRows<BookingRow>(bookJson.data);
           bookNoteText = bffNoteText(bookJson.note);
         } else {
           bookNoteText = bffNoteText(bookJson.note) ?? bffNoteText(bookJson.error);

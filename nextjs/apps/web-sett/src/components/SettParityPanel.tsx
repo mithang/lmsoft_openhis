@@ -133,7 +133,7 @@ async function callParity(action: string, params: Record<string, unknown>) {
   });
   const raw = bffObject(await res.json().catch(() => null));
   const json = (raw ?? {}) as {
-    ok?: boolean;
+    ok?: unknown; // dot-1796: runtime la khong con type noi doi boolean
     data?: unknown;
     msg?: unknown;
     sub_msg?: unknown;
