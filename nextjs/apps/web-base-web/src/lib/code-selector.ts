@@ -49,6 +49,16 @@
  *   staff.Name alias đúng 3 field (cột hiện tên; form sửa nạp mã
  *   gh thật qua Ward_GetFormJson FindEntity). Tùy chọn như gốc:
  *   chọn rỗng khi sửa xóa thật null tường minh.
+ * - mzprintreportcode/mzprintbillcode/reportdlcode (dot-1635,
+ *   ChargeCategory/Form.cshtml): <select> không required bindSelect
+ *   ChargeCategory_GetTreeSelectJson (dlCode) như sfdlCode, form-only.
+ * - mrpc/mryf/ypflCode/zbbz/yptssx/tsypbz (dot-1635,
+ *   SysMedicineAdd.cshtml): tần suất GetPcSelectJson {id,text}, cách
+ *   dùng GetUsageFloat {yfCode,yfmc}, phân loại thuốc
+ *   SysMedicineClassification_GetListSelectJson {ypflCode,ypflmc},
+ *   đấu thầu/thuộc tính/đặc biệt ItemsData_GetSelectJson code
+ *   MedicineTenderMethod/XT_YP_TSSX/tsypbz {id,text}; đều form-only
+ *   không required như gốc, chọn rỗng khi sửa xóa thật null tường minh.
  * Payload giữ nguyên: value gửi lên vẫn là mã (jxCode/dlCode/Code)
  * đúng field cũ; chỉ nhãn hiển thị đổi thành tên. Mã của mục zt='0'
  * không có trong GetValidList nên khi sửa giữ lựa chọn hiện tại

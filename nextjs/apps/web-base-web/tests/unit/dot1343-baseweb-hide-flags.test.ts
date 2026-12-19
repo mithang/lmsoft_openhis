@@ -166,12 +166,13 @@ describe('dot-1343 cấu trúc BaseCrudClient (mirror tối thiểu)', () => {
 });
 
 describe('dot-1343 danh-muc-thuoc jxmc cột-only (như dot-1340 BaseHosp)', () => {
-  it('tuple 21 field exact (dot-1355 sfdlMc/ypflMc, dot-1366 isSynch, dot-1515 nhãn selector, dot-1581 CreateTime audit): jxmc hideInForm không required, jx Dạng bào chế', () => {
+  it('tuple 54 field exact (dot-1626 spm/ycmc/mzcls/zycls/zfbl + cột hideInForm, dot-1635 form-only hideInTable + mzcls/zycls required theo JS gốc): jxmc hideInForm không required, jx Dạng bào chế', () => {
     expect(tuples('danh-muc-thuoc')).toEqual([
       ['ypCode', 'Mã thuốc', false, false, true],
       ['ypmc', 'Tên thuốc', false, false, true],
+      ['spm', 'Tên thương mại', true, false, false],
       ['py', 'Mã vần', false, false, true],
-      ['jx', 'Dạng bào chế', false, false, false],
+      ['jx', 'Dạng bào chế', false, false, true],
       ['bzdw', 'Đơn vị đóng gói', false, false, true],
       ['lsj', 'Giá bán lẻ', false, false, true],
       ['px', 'Thứ tự', false, false, false],
@@ -179,16 +180,48 @@ describe('dot-1343 danh-muc-thuoc jxmc cột-only (như dot-1340 BaseHosp)', () 
       ['sfdlMc', 'Tên nhóm phí', false, true, false],
       ['ypflMc', 'Tên phân loại thuốc', false, true, false],
       ['ypgg', 'Quy cách thuốc', false, false, true],
+      ['ycmc', 'Tên nhà sản xuất', false, false, false],
       ['jxmc', 'Tên dạng bào chế', false, true, false],
       ['jldw', 'Đơn vị liều', false, false, true],
       ['jl', 'Hệ số chuyển đổi liều', false, false, true],
       ['ybbz', 'Cờ BHYT', false, false, true],
       ['zfxz', 'Tính chất tự trả', false, false, true],
+      ['zfbl', 'Tỷ lệ tự trả', false, false, false],
       ['zycldw', 'Đơn vị nội trú', false, false, true],
+      ['zycls', 'Số lượng lẻ nội trú', false, false, true],
       ['mzcldw', 'Đơn vị ngoại trú', false, false, true],
+      ['mzcls', 'Số lượng lẻ ngoại trú', false, false, true],
+      ['djdw', 'Đơn vị định giá', false, true, false],
+      ['ypbzdm', 'Mã đóng gói thuốc', false, true, false],
+      ['mzzybz', 'Cờ ngoại trú/nội trú', false, true, false],
+      ['cxjje', 'Giá trần BHYT', false, true, false],
+      ['ypflCode', 'Phân loại thuốc', true, false, false],
+      ['pzwh', 'Số đăng ký', true, false, false],
+      ['mrjl', 'Liều dùng mặc định', true, false, false],
+      ['mrpc', 'Tần suất mặc định', true, false, false],
+      ['mryf', 'Cách dùng mặc định', true, false, false],
+      ['gjybdm', 'Mã BHYT quốc gia', true, false, false],
+      ['gjybmc', 'Tên BHYT quốc gia', true, false, false],
+      ['ybdm', 'Mã BHYT tỉnh', true, false, false],
+      ['ybgg', 'Quy cách BHYT', true, false, false],
+      ['kcyjz', 'Giá trị cảnh báo tồn kho', true, false, false],
+      ['bz', 'Ghi chú', true, false, false],
+      ['pfj', 'Giá bán buôn', true, false, false],
+      ['zxdw', 'Đơn vị nhỏ nhất', true, false, false],
+      ['bzs', 'Hệ số chuyển đổi kho thuốc', true, false, true],
+      ['dcxl', 'Giới hạn một lần', true, false, false],
+      ['mbxl', 'Giới hạn bệnh mạn tính', true, false, false],
+      ['zbbz', 'Hình thức đấu thầu', true, false, false],
+      ['yptssx', 'Thuộc tính thuốc', true, false, false],
+      ['jzlx', 'Loại ghi sổ khu bệnh', true, false, true],
+      ['jybz', 'Cờ thuốc cơ bản', true, false, true],
+      ['tsypbz', 'Cờ thuốc đặc biệt', true, false, false],
       ['isSynch', 'Trạng thái đồng bộ BHYT', false, true, false],
       ['zt', 'Trạng thái', false, false, false],
+      ['CreatorCode', 'Người tạo', false, true, false],
       ['CreateTime', 'Thời gian tạo', false, true, false],
+      ['LastModifierCode', 'Sửa cuối', false, true, false],
+      ['LastModifyTime', 'Thời gian sửa cuối', false, true, false],
     ]);
     const src = page('danh-muc-thuoc');
     expect(src).toContain("listAction: 'SysMedicine_GetGridJson'");
@@ -196,20 +229,21 @@ describe('dot-1343 danh-muc-thuoc jxmc cột-only (như dot-1340 BaseHosp)', () 
     expect(src).toContain("formAction: 'SysMedicine_GetFormJson'");
     expect(src).toContain("submitAction: 'SysMedicine_SubmitForm'");
     // Không hideInTable cho jx (cột mã trống là lỗi SQL backend, dot riêng):
-    // bảng giữ cả jx + jxmc, form chỉ loại jxmc, jx vẫn nhập/gửi.
-    expect(src).not.toContain('hideInTable');
+    // bảng giữ cả jx + jxmc, form chỉ loại jxmc, jx vẫn nhập/gửi;
+    // hideInTable chỉ spm (dot-1626) + form-only dot-1635.
+    expect(parseFields(src).filter((f) => f.hideInTable)).toHaveLength(22);
     const tableNames = tableFields(asBaseFields('danh-muc-thuoc')).map((f) => f.name);
     expect(tableNames).toContain('jx');
     expect(tableNames).toContain('jxmc');
     expect(tableNames).toContain('isSynch');
     expect(tableNames).toContain('CreateTime');
-    expect(tableNames).toHaveLength(21);
+    expect(tableNames).toHaveLength(32);
     const formNames = formFields(asBaseFields('danh-muc-thuoc')).map((f) => f.name);
     expect(formNames).toContain('jx');
     expect(formNames).not.toContain('jxmc');
     expect(formNames).not.toContain('isSynch');
     expect(formNames).not.toContain('CreateTime');
-    expect(formNames).toHaveLength(16);
+    expect(formNames).toHaveLength(42);
     // Hết trùng nhãn trong config CRUD: đúng 1 field "Dạng bào chế" (jx selector, dot-1515).
     expect(
       parseFields(src)
@@ -242,7 +276,7 @@ describe('dot-1343 quét toàn bộ config BaseWeb', () => {
     }
   });
 
-  it('cả 30 trang CRUD dùng hideInForm (dot-1355 tier-2b + dot-1581 cột audit), hideInTable khoa + nhom-thu-phi fjCode + danh-muc-thuoc spm (dot-1626 form-only/grid ẩn gốc)', () => {
+  it('cả 30 trang CRUD dùng hideInForm (dot-1355 tier-2b + dot-1581 cột audit), hideInTable khoa + nhom-thu-phi fjCode + danh-muc-thuoc spm (dot-1626) + danh-muc-thu-phi/danh-muc-thuoc form-only (dot-1635)', () => {
     const pages = allCrudPages(appDir);
     const withHideInForm = pages
       .filter(({ src }) => parseFields(src).some((f) => f.hideInForm))
@@ -283,6 +317,7 @@ describe('dot-1343 quét toàn bộ config BaseWeb', () => {
       .filter(({ src }) => parseFields(src).some((f) => f.hideInTable))
       .map(({ rel }) => rel);
     expect(withHideInTable.sort()).toEqual([
+      'danh-muc-thu-phi/page.tsx',
       'danh-muc-thuoc/page.tsx',
       'du-lieu-co-ban/khoa/page.tsx',
       'du-lieu-co-ban/nhom-thu-phi/page.tsx',

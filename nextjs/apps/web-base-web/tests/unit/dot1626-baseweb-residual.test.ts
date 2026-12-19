@@ -203,9 +203,9 @@ describe('dot-1626 BaseWeb User Description + SysMedicine columns', () => {
     for (const s of [
       "{ name: 'spm', label: 'Tên thương mại', hideInTable: true }",
       "{ name: 'ycmc', label: 'Tên nhà sản xuất' }",
-      "{ name: 'zycls', label: 'Số lượng lẻ nội trú', type: 'number', step: 'any' }",
-      "{ name: 'mzcls', label: 'Số lượng lẻ ngoại trú', type: 'number', step: 'any' }",
-      "{ name: 'zfbl', label: 'Tỷ lệ tự trả', type: 'number', step: 'any' }",
+      "{ name: 'zycls', label: 'Số lượng lẻ nội trú', type: 'number', step: '1', required: true }",
+      "{ name: 'mzcls', label: 'Số lượng lẻ ngoại trú', type: 'number', step: '1', required: true }",
+      "{ name: 'zfbl', label: 'Tỷ lệ tự trả', type: 'number', step: 'any', allowNegative: true }",
       "{ name: 'djdw', label: 'Đơn vị định giá', hideInForm: true }",
       "{ name: 'ypbzdm', label: 'Mã đóng gói thuốc', hideInForm: true }",
       "{ name: 'cxjje', label: 'Giá trần BHYT', hideInForm: true, valueLabels: { '0': '0.00', '': '0.00' } }",

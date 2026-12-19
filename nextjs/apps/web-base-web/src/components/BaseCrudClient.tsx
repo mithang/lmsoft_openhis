@@ -50,6 +50,9 @@ export interface BaseField {
   defaultValue?: string;
   /** Bước nhập số (vd '1' cho thứ tự nguyên); mặc định 'any' để nhập thập phân tiền/giá. */
   step?: string;
+  /** dot-1635: số âm hợp lệ theo entity gốc (zfbl SysChargeItem/SysMedicine:
+   * âm = tự trả định mức, vd -2300) — mặc định validate số không âm. */
+  allowNegative?: boolean;
   /** Chỉ nhập khi tạo mới (vd mật khẩu ban đầu); sửa hiện ****** disabled như form gốc, không gửi. */
   createOnly?: boolean;
   /** Gửi lồng ngoài entity, vd 'logOnEntity.UserPassword' đúng backend User_SubmitForm. */
@@ -536,8 +539,8 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
         setError(f.type === 'select' ? `Vui lòng chọn ${f.label}` : `Vui lòng nhập ${f.label}`);
         return;
       }
-      if (f.type === 'number' && v !== '' && (!Number.isFinite(Number(v)) || Number(v) < 0)) {
-        setError(`Trường ${f.label} phải là số không âm`);
+      if (f.type === 'number' && v !== '' && (!Number.isFinite(Number(v)) || (!f.allowNegative && Number(v) < 0))) {
+        setError(f.allowNegative ? `Trường ${f.label} phải là số` : `Trường ${f.label} phải là số không âm`);
         return;
       }
       // dot-455: email rỗng vẫn được (gốc không bắt buộc); email cũ chưa

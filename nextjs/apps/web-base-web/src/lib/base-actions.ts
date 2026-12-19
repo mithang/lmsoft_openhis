@@ -173,10 +173,15 @@ function sanitizeRecord(
       // SysDiagnosis, select DiagnosisType không required như gốc);
       // dot-1604 thêm entity.kzr_gh/hsz_gh/kfzlsz_gh: null (xóa
       // trưởng khoa/y tá trưởng/trưởng KTV PHCN tùy chọn của Ward,
-      // selector Ward_Selectzccx xz=1/2/3 không required như gốc).
+      // selector Ward_Selectzccx xz=1/2/3 không required như gốc);
+      // dot-1635 thêm entity.mzprintreportcode/mzprintbillcode/
+      // reportdlcode (ChargeCategory, select cây tùy chọn như gốc;
+      // backend mzprint* rỗng -> dlCode của chính bản ghi, reportdlcode
+      // xóa thật null) + entity.mrpc/mryf/ypflCode/zbbz/yptssx/tsypbz
+      // (SysMedicine form-only, selector tùy chọn như gốc).
       // Null ở mọi vị trí khác (kể cả cấp cao nhất/trong mảng/entity
       // lồng khác) vẫn bị bỏ như cũ.
-      if (v === null && inEntity && ['parentid', 'zxks', 'sqlx', 'zdlx', 'kzr_gh', 'hsz_gh', 'kfzlsz_gh'].includes(k.toLowerCase())) out[k] = null;
+      if (v === null && inEntity && ['parentid', 'zxks', 'sqlx', 'zdlx', 'kzr_gh', 'hsz_gh', 'kfzlsz_gh', 'mzprintreportcode', 'mzprintbillcode', 'reportdlcode', 'mrpc', 'mryf', 'ypflcode', 'zbbz', 'yptssx', 'tsypbz'].includes(k.toLowerCase())) out[k] = null;
       continue;
     }
     if (typeof v === 'string') {
