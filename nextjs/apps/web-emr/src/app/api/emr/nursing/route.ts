@@ -4,7 +4,7 @@ import {
   getSrlScl, saveSrlScl, submitHljl, submitNursing,
 } from '@/lib/emr-api';
 import {
-  emrAction, emrBffGet, emrBffPost, emrDate, emrEntity, emrPage, emrReqStr, emrRows, emrStr,
+  emrAction, emrBffGet, emrBffPost, emrDate, emrEntity, emrHljlEntity, emrPage, emrReqStr, emrRows, emrStr,
 } from '@/lib/emr-bff';
 
 /**
@@ -65,8 +65,12 @@ export const POST = emrBffPost({
     }),
     (q, ctx) => saveSrlScl(q.kind, q.segments, q.zyh, q.rq, q.sj, q.bllx, ctx),
   ),
+  // dot-1463: blId rỗng -> backend bỏ RequireRelation và BtnSubmit insert
+  // dòng mồ côi blId='' mà HljlLoadData (cần cả zyh+blId) không đọc lại
+  // được; contract SubmitHljl không có mbbh để server tự tạo blId như
+  // BtnSubmit web gốc nên bắt buộc blId + jlwzsj/jlrq (emrHljlEntity).
   'submit-hljl': emrAction(
-    z.object({ data: emrEntity, blId: emrStr, zyh: emrReqStr }),
+    z.object({ data: emrHljlEntity, blId: emrReqStr, zyh: emrReqStr }),
     (q, ctx) => submitHljl(q.data, q.blId, q.zyh, ctx),
   ),
   'delete-hljl': emrAction(

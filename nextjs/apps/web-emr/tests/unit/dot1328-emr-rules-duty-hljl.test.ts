@@ -35,10 +35,10 @@ describe('dot-1328 — EMR Rules/TemplateDuty/Hljl payload', () => {
       { dutyCode: 'New', dutyName: 'Mới' },
     ]);
     expect(typeof json).toBe('string');
+    // dot-1463: ctrlLevel=0 (non) bị lọc như gốc AcceptClick lev!="0" —
+    // dòng Nurse 0/zt0 và dòng New 0 không gửi (trước đây gửi cả hai).
     expect(JSON.parse(json)).toEqual([
       { gxId: 'gx-1', dutyCode: 'Doctor', dutyName: 'Bác sĩ', ctrlLevel: 2, zt: '1' },
-      { gxId: 'gx-2', dutyCode: 'Nurse', dutyName: 'Điều dưỡng', ctrlLevel: 0, zt: '0' },
-      { gxId: '', dutyCode: 'New', dutyName: 'Mới', ctrlLevel: 0, zt: '1' },
     ]);
   });
 

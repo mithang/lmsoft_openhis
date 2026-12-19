@@ -32,6 +32,20 @@ export const emrPage = z.coerce.number().int().min(1).max(10000).optional().defa
 export const emrRows = z.coerce.number().int().min(1).max(500).optional().default(50);
 export const emrEntity = z.record(z.string(), z.unknown());
 export const emrEntityList = z.array(emrEntity).max(500);
+/**
+ * dot-1463 Hljl empty: gốc HljlGraph.BtnSubmit chặn từng dòng thiếu
+ * jlwzsj/jlrq ("Ghi chú ngày và giờ ghi không được để trống") và không
+ * POST khi không có dòng chờ nộp. Backend SubmitHljl chỉ Require zyh +
+ * data.Count>0 nên data={} vẫn insert dòng bl_hljldata rỗng (jlwzsj null,
+ * không bao giờ hiện lại qua HljlLoadData between ngày) — chặn tại BFF
+ * đúng điều kiện gốc, khóa không phân biệt hoa/thường như helper UI.
+ */
+export const emrHljlEntity = emrEntity.refine((data) => {
+  const has = (name: string) => Object.entries(data).some(
+    ([k, v]) => k.toLowerCase() === name && v !== null && v !== undefined && String(v).trim() !== '',
+  );
+  return has('jlwzsj') && has('jlrq');
+}, 'Ghi chú ngày và giờ ghi không được để trống');
 export const emrHtml = z.string().max(2_000_000);
 export const emrDocData = z.array(z.unknown()).max(1000).optional().default([]);
 

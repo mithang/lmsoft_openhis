@@ -249,6 +249,15 @@ function HljlPanel({ initialZyh }: { initialZyh: string }) {
       {editing && (
         <EntityForm title="Ghi chép điều dưỡng" initial={editing}
           fields={fieldText(editing, ['Id', 'id']) ? undefined : sampleFields} /* dot-1328: thêm mới {zyh,blId} không phải sửa — blId/zyh không phải PK dòng */
+          /* dot-1463 empty: gốc BtnSubmit chặn thiếu jlwzsj/jlrq; lưới rỗng
+             sampleFields undefined nên form thêm mới chỉ có {zyh,blId} và
+             lưu được dòng rỗng mồ côi — required blId/jlwzsj/jlrq (luôn
+             hiện kể cả lưới rỗng) + ensure trường lâm sàng HljldataVO. */
+          requiredFields={['blId', 'jlwzsj', 'jlrq']}
+          ensureFields={['tw', 'mb', 'hx', 'xy', 'ybhd', 'cxxdjc', 'xroyx', 'hljb',
+            'xzjs', 'pbjyxkt', 'ycyf', 'ddyf', 'qtjh', 'zkhl', 'dglb', 'hlzd',
+            'nl', 'wy', 'bqhlcontent', 'hsqm']}
+          fieldTypes={{ bqhlcontent: 'textarea' }}
           fieldKinds={HLJL_FIELD_KINDS}
           submitLabel="Lưu ghi chép" busy={busy}
           onCancel={() => setEditing(null)}

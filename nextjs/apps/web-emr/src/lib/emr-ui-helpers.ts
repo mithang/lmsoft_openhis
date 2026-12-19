@@ -62,15 +62,24 @@ export function ruleFormFromItem(data: unknown): EmrUiRow | null {
  * (TemplateCtrlRequestDto), còn GetTemplateDuty trả row khóa `Id`
  * (isnull(b.Id,newid())Id) — map Id→gxId rồi JSON.stringify, bỏ trường thừa
  * (mbId/OrganizeId/CreateTime...) để không gửi khóa lạ.
+ * dot-1463 empty: gốc FormQX.AcceptClick chỉ push dòng lev!="0"
+ * (EnummbqxFp non=0/read=1/edit=2); không chọn dòng nào thì list="[]"
+ * gửi đi và TempCtrlAssigned foreach rỗng = no-op thành công, KHÔNG xóa
+ * phân công cũ. Dòng ctrlLevel=0/rỗng ({}) mà Next gửi trước đây bị
+ * backend insert thành dòng "Chưa phân bổ" zt='1' (dutyCode rỗng nếu
+ * dòng trống) — lọc tại đây như gốc. Tắt phân công vẫn đi qua
+ * ctrlLevel 1/2 + zt='0' (toggle gốc giữ checkbox đã chọn).
  */
 export function templateDutyListJson(rows: EmrUiRow[]): string {
-  return JSON.stringify(rows.map((r) => ({
-    gxId: fieldText(r, ['gxId', 'Id', 'id']),
-    dutyCode: fieldText(r, ['dutyCode', 'DutyCode']),
-    dutyName: fieldText(r, ['dutyName', 'DutyName']),
-    ctrlLevel: Number(getField(r, ['ctrlLevel', 'CtrlLevel']) ?? 0) || 0,
-    zt: String(getField(r, ['zt', 'Zt']) ?? '1'),
-  })));
+  return JSON.stringify(rows
+    .map((r) => ({
+      gxId: fieldText(r, ['gxId', 'Id', 'id']),
+      dutyCode: fieldText(r, ['dutyCode', 'DutyCode']),
+      dutyName: fieldText(r, ['dutyName', 'DutyName']),
+      ctrlLevel: Number(getField(r, ['ctrlLevel', 'CtrlLevel']) ?? 0) || 0,
+      zt: String(getField(r, ['zt', 'Zt']) ?? '1'),
+    }))
+    .filter((r) => r.ctrlLevel !== 0));
 }
 
 /**
