@@ -34,7 +34,7 @@ async function fetchWardBed(): Promise<{ areas: PatiArea[]; relations: WardDeptR
   const json = (await res.json().catch(() => null)) as BffResponse | null;
   if (
     !res.ok ||
-    !json?.ok ||
+    json?.ok !== true ||
     !json.data ||
     !Array.isArray(json.data.areas) ||
     !Array.isArray(json.data.relations)

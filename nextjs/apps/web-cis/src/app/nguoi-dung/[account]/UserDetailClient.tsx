@@ -47,7 +47,7 @@ export function UserDetailClient({ account }: { account: string }) {
         // toàn '—' như tìm thấy người dùng.
         if (
           !r.ok ||
-          !body?.ok ||
+          body?.ok !== true ||
           !body.data ||
           typeof body.data !== 'object' ||
           Array.isArray(body.data)

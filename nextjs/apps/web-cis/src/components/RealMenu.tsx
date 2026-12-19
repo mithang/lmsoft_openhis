@@ -33,7 +33,7 @@ export function RealMenu() {
       try {
         const res = await fetch('/api/menu', { credentials: 'same-origin' });
         const json = (await res.json().catch(() => null)) as { ok?: boolean; data?: MenuPayload; detail?: string; error?: string } | null;
-        if (!res.ok || !json?.ok || !json.data || !Array.isArray(json.data.nodes)) {
+        if (!res.ok || json?.ok !== true || !json.data || !Array.isArray(json.data.nodes)) {
           throw new Error(errorText(`HTTP ${res.status}`, json?.detail, json?.error));
         }
         if (!cancelled) {

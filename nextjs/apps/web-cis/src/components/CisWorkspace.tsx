@@ -41,7 +41,7 @@ export function CisWorkspace({ slug }: { slug: string }) {
       const json = (await res.json().catch(() => null)) as
         | { ok: boolean; error?: string; data?: unknown }
         | null;
-      if (!res.ok || !json?.ok) {
+      if (!res.ok || json?.ok !== true) {
         throw new Error(errorText('Lỗi tải dữ liệu', json?.error));
       }
       if (seq !== seqRef.current) return;

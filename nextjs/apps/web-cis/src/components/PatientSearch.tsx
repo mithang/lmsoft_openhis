@@ -38,9 +38,9 @@ export function PatientSearch() {
         json
           ? {
               ...json,
-              ok: res.ok && json.ok && json.data !== undefined,
+              ok: res.ok && json.ok === true && json.data !== undefined,
               error:
-                res.ok && json.ok && json.data === undefined
+                res.ok && json.ok === true && json.data === undefined
                   ? 'Máy chủ trả kết quả không đúng định dạng'
                   : json.error,
             }
@@ -62,6 +62,8 @@ export function PatientSearch() {
           <label className="flex flex-col gap-1 text-sm font-medium text-slate-800">
             Mã thẻ
             <input
+              name="kh"
+              aria-label="Mã thẻ"
               value={filters.kh}
               onChange={(e) => setFilters({ ...filters, kh: e.target.value })}
               placeholder="Mã thẻ"
@@ -71,6 +73,8 @@ export function PatientSearch() {
           <label className="flex flex-col gap-1 text-sm font-medium text-slate-800">
             Họ tên bệnh nhân
             <input
+              name="xm"
+              aria-label="Họ tên bệnh nhân"
               value={filters.xm}
               onChange={(e) => setFilters({ ...filters, xm: e.target.value })}
               placeholder="Họ tên bệnh nhân"
@@ -80,6 +84,8 @@ export function PatientSearch() {
           <label className="flex flex-col gap-1 text-sm font-medium text-slate-800">
             Từ ngày
             <input
+              name="ksrq"
+              aria-label="Từ ngày"
               value={filters.ksrq}
               onChange={(e) => setFilters({ ...filters, ksrq: e.target.value })}
               placeholder="Từ ngày"
@@ -89,6 +95,8 @@ export function PatientSearch() {
           <label className="flex flex-col gap-1 text-sm font-medium text-slate-800">
             Đến ngày
             <input
+              name="jsrq"
+              aria-label="Đến ngày"
               value={filters.jsrq}
               onChange={(e) => setFilters({ ...filters, jsrq: e.target.value })}
               placeholder="Đến ngày"

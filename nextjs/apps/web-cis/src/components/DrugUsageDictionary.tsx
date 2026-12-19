@@ -64,7 +64,7 @@ export function DrugUsageDictionary() {
         if (!isLatest()) return;
         // dot-1619: HTTP lỗi kèm ok:true / rows không phải mảng / total
         // âm-thập phân từng báo tải được rồi vỡ render hoặc hiện thô.
-        if (!uRes.value.ok || !json?.ok || !json.data || !Array.isArray(json.data.rows)) {
+        if (!uRes.value.ok || json?.ok !== true || !json.data || !Array.isArray(json.data.rows)) {
           setUsageError(errorText('Không tải được danh mục cách dùng', json?.error));
         } else {
           const rows = objectRows<DrugUsage>(json.data.rows);
@@ -86,7 +86,7 @@ export function DrugUsageDictionary() {
           | { ok: boolean; error?: string; data?: FormPage }
           | null;
         if (!isLatest()) return;
-        if (!fRes.value.ok || !json?.ok || !json.data || !Array.isArray(json.data.rows)) {
+        if (!fRes.value.ok || json?.ok !== true || !json.data || !Array.isArray(json.data.rows)) {
           setFormError(errorText('Không tải được quan hệ dạng bào chế', json?.error));
         } else {
           const rows = objectRows<JoinedFormulation>(json.data.rows);
@@ -173,6 +173,8 @@ export function DrugUsageDictionary() {
         <label className="min-w-0 flex-1 basis-64">
           <span className="mb-1 block text-sm font-medium text-slate-700">Từ khóa (tên / mã / mã PY)</span>
           <input
+            name="keyword"
+            aria-label="Từ khóa (tên / mã / mã PY)"
             value={keyword}
             onChange={(e) => setKeyword(e.target.value)}
             placeholder="Ví dụ: Sac truoc hoặc Uong"
@@ -203,6 +205,8 @@ export function DrugUsageDictionary() {
           </label>
           <input
             id="copied-yfcode"
+            name="copiedYfCode"
+            aria-label="Mã cách dùng đã chép"
             data-testid="copied-yfcode"
             readOnly
             value={copiedCode}

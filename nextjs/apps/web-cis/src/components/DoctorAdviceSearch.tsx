@@ -86,7 +86,7 @@ export function DoctorAdviceSearch({ initialZyh, initialYzlx }: { initialZyh?: s
         | { ok: boolean; error?: string; data?: DoctorAdvice[]; total?: number }
         | null;
       if (seq !== seqRef.current) return;
-      if (!res.ok || !json?.ok || !Array.isArray(json.data)) {
+      if (!res.ok || json?.ok !== true || !Array.isArray(json.data)) {
         setError(errorText(`Không tải được y lệnh nội trú (HTTP ${res.status})`, json?.error));
         setRows([]);
         setTotal(0);
@@ -146,6 +146,7 @@ export function DoctorAdviceSearch({ initialZyh, initialYzlx }: { initialZyh?: s
         <label className="min-w-0 flex-1 basis-48">
           <span className="mb-1 block text-sm font-medium text-slate-700">Số nhập viện</span>
           <input
+            name="zyh"
             value={zyh}
             onChange={(e) => setZyh(e.target.value)}
             placeholder="Ví dụ: 01000"
@@ -180,6 +181,7 @@ export function DoctorAdviceSearch({ initialZyh, initialYzlx }: { initialZyh?: s
         <label className="ml-auto flex items-center gap-2 text-sm text-slate-700">
           Trạng thái
           <select
+            name="yzzt"
             value={status}
             onChange={(e) => setStatus(e.target.value)}
             className="rounded-md border border-slate-300 px-2 py-1.5 text-sm"

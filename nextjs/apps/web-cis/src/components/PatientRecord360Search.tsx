@@ -121,7 +121,7 @@ export function PatientRecord360Search({
       const res = await fetch(`/api/cis/treatment-info?mzh=${encodeURIComponent(m)}`);
       const json = (await res.json().catch(() => null)) as { ok: boolean; error?: string; data?: TreatmentInfo[] } | null;
       if (seq !== seqRef.current) return;
-      if (!res.ok || !json?.ok || !Array.isArray(json.data)) {
+      if (!res.ok || json?.ok !== true || !Array.isArray(json.data)) {
         setTreatment({ status: 'error', error: errorText(`Không tải được lượt khám (HTTP ${res.status})`, json?.error), data: null });
       } else if (objectRows<TreatmentInfo>(json.data).length === 0) {
         setTreatment({ status: 'empty', error: null, data: [] });
@@ -141,7 +141,7 @@ export function PatientRecord360Search({
       const res = await fetch(`/api/cis/inpatient-info?${qs}`);
       const json = (await res.json().catch(() => null)) as { ok: boolean; error?: string; data?: InpatientBaseInfo | null } | null;
       if (seq !== seqRef.current) return;
-      if (!res.ok || !json?.ok || (json.data != null && (typeof json.data !== 'object' || Array.isArray(json.data)))) {
+      if (!res.ok || json?.ok !== true || (json.data != null && (typeof json.data !== 'object' || Array.isArray(json.data)))) {
         setInpatient({ status: 'error', error: errorText(`Không tải được thông tin nội trú (HTTP ${res.status})`, json?.error), data: null });
       } else if (!json.data) {
         setInpatient({ status: 'empty', error: null, data: null });
@@ -163,7 +163,7 @@ export function PatientRecord360Search({
       const res = await fetch(`/api/cis/y-lenh-noi-tru?${qs}`);
       const json = (await res.json().catch(() => null)) as { ok: boolean; error?: string; data?: DoctorAdvice[]; total?: number } | null;
       if (!isLatest()) return;
-      if (!res.ok || !json?.ok || !Array.isArray(json.data)) {
+      if (!res.ok || json?.ok !== true || !Array.isArray(json.data)) {
         setAdvice({ status: 'error', error: errorText(`Không tải được y lệnh (HTTP ${res.status})`, json?.error), data: null });
         setAdviceTotal(0);
       } else if (objectRows<DoctorAdvice>(json.data).length === 0) {
@@ -196,7 +196,7 @@ export function PatientRecord360Search({
         setDrg({ status: 'empty', error: null, data: null });
       } else if (
         !res.ok ||
-        !json?.ok ||
+        json?.ok !== true ||
         !json.result ||
         typeof json.result !== 'object' ||
         !Array.isArray(json.result.messages) ||
@@ -266,6 +266,7 @@ export function PatientRecord360Search({
         <label className="min-w-0 flex-1 basis-48">
           <span className="mb-1 block text-sm font-medium text-slate-700">Số khám bệnh ngoại trú</span>
           <input
+            name="mzh"
             value={mzh}
             onChange={(e) => setMzh(e.target.value)}
             placeholder="Ví dụ: 2410221410001"
@@ -277,6 +278,7 @@ export function PatientRecord360Search({
         <label className="min-w-0 flex-1 basis-48">
           <span className="mb-1 block text-sm font-medium text-slate-700">Số nhập viện</span>
           <input
+            name="zyh"
             value={zyh}
             onChange={(e) => setZyh(e.target.value)}
             placeholder="Ví dụ: 01000"
@@ -288,6 +290,7 @@ export function PatientRecord360Search({
         <label className="min-w-0 flex-1 basis-48">
           <span className="mb-1 block text-sm font-medium text-slate-700">Họ tên bệnh nhân — bắt buộc khi tra nội trú</span>
           <input
+            name="xm"
             value={xm}
             onChange={(e) => setXm(e.target.value)}
             placeholder="Ví dụ: A Binh"

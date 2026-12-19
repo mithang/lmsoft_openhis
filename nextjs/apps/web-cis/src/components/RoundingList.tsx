@@ -149,6 +149,7 @@ export function RoundingList() {
         <label className="ml-1 flex items-center gap-2 text-sm text-slate-700">
           Khu/Buồng
           <select
+            name="ward"
             value={ward}
             onChange={(e) => setWard(e.target.value)}
             aria-label="Lọc theo khu/buồng"
@@ -156,8 +157,8 @@ export function RoundingList() {
             className="rounded-md border border-slate-300 bg-white px-2 py-1.5 text-sm"
           >
             <option value="">Tất cả khu/buồng</option>
-            {wards.map((w) => (
-              <option key={w} value={w}>
+            {wards.map((w, wi) => (
+              <option key={`${w}-${wi}`} value={w}>
                 {w}
               </option>
             ))}

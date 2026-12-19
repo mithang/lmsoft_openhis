@@ -80,7 +80,7 @@ describe('dot-1662 số/tiền/nhãn sai kiểu', () => {
     expect(formatFee('100')).toBe('100');
     expect(formatFee(-0.001)).toBe('0');
     expect(formatFee('0x10')).toBe('—');
-    expect(outpRegTotalFee([{ zje: '100' }, { zje: 50 }])).toBe(150);
+    expect(outpRegTotalFee({ ghf: '100', zlf: 50, ckf: null, gbf: undefined })).toBe(150);
   });
   it('sortOutpReg giữ mili giây + offset, chuẩn không đổi', () => {
     const rows = [

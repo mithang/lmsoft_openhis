@@ -80,6 +80,8 @@ export function OutpRegSearch() {
         <label className="min-w-44 flex-1 text-sm text-slate-700">
           Mã thẻ
           <input
+            name="kh"
+            aria-label="Mã thẻ"
             className={inputCls}
             value={kh}
             onChange={(e) => setKh(e.target.value)}
@@ -90,6 +92,8 @@ export function OutpRegSearch() {
         <label className="min-w-44 flex-1 text-sm text-slate-700">
           Số khám bệnh
           <input
+            name="mzh"
+            aria-label="Số khám bệnh"
             className={inputCls}
             value={mzh}
             onChange={(e) => setMzh(e.target.value)}

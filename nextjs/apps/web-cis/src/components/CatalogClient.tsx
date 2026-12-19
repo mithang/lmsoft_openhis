@@ -146,7 +146,7 @@ export function CatalogClient({
     fetch(`/api/danh-muc/${encodeURIComponent(slug.trim())}`, { credentials: 'same-origin' })
       .then(async (r) => {
         const body = (await r.json().catch(() => null)) as { ok?: boolean; data?: unknown; error?: string } | null;
-        if (!r.ok || !body?.ok) {
+        if (!r.ok || body?.ok !== true) {
           throw new Error(
             errorText(
               r.status === 401 ? 'Phiên đăng nhập đã hết hạn — đăng nhập lại.' : `Không tải được dữ liệu (HTTP ${r.status})`,

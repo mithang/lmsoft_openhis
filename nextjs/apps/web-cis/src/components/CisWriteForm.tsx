@@ -52,7 +52,7 @@ export function CisWriteForm({ slug }: { slug: string }) {
         | { ok: boolean; error?: string; data?: unknown }
         | null;
       // dot-463: HTTP lỗi không được báo thành công dù body có ok:true.
-      if (!res.ok || !json?.ok) throw new Error(errorText('Lỗi ghi dữ liệu', json?.error));
+      if (!res.ok || json?.ok !== true) throw new Error(errorText('Lỗi ghi dữ liệu', json?.error));
       // dot-1619: kết quả chuỗi chỉ-khoảng-trắng hiện 'Thành công' thay
       // hộp kết quả trắng; đệm trim như errorText.
       setResult(

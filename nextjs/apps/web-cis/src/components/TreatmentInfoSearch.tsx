@@ -71,7 +71,7 @@ export function TreatmentInfoSearch({ initialMzh }: { initialMzh?: string }) {
         data?: TreatmentRow[];
       } | null;
       if (seq !== seqRef.current) return;
-      if (!res.ok || !json?.ok || !Array.isArray(json.data)) {
+      if (!res.ok || json?.ok !== true || !Array.isArray(json.data)) {
         setError(errorText(`Không tải được thông tin điều trị (HTTP ${res.status})`, json?.error));
         setRows(null);
       } else {
@@ -114,6 +114,7 @@ export function TreatmentInfoSearch({ initialMzh }: { initialMzh?: string }) {
         <label className="min-w-0 flex-1 basis-64">
           <span className="mb-1 block text-sm font-medium text-slate-700">Số khám bệnh</span>
           <input
+            name="mzh"
             value={mzh}
             onChange={(e) => setMzh(e.target.value)}
             placeholder="Ví dụ: 2410221410001"

@@ -38,9 +38,9 @@ export function EncounterSearch() {
         json
           ? {
               ...json,
-              ok: res.ok && json.ok && json.data !== undefined,
+              ok: res.ok && json.ok === true && json.data !== undefined,
               error:
-                res.ok && json.ok && json.data === undefined
+                res.ok && json.ok === true && json.data === undefined
                   ? 'Máy chủ trả kết quả không đúng định dạng'
                   : json.error,
             }
@@ -62,6 +62,8 @@ export function EncounterSearch() {
           <label className="flex flex-col gap-1 text-sm font-medium text-slate-800">
             Số khám bệnh
             <input
+              name="mzh"
+              aria-label="Số khám bệnh"
               value={filters.mzh}
               onChange={(e) => setFilters({ ...filters, mzh: e.target.value })}
               placeholder="Số khám bệnh"
@@ -71,6 +73,8 @@ export function EncounterSearch() {
           <label className="flex flex-col gap-1 text-sm font-medium text-slate-800">
             Họ tên bệnh nhân
             <input
+              name="xm"
+              aria-label="Họ tên bệnh nhân"
               value={filters.xm}
               onChange={(e) => setFilters({ ...filters, xm: e.target.value })}
               placeholder="Họ tên bệnh nhân"

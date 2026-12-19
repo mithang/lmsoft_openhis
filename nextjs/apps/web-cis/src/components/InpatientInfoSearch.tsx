@@ -121,7 +121,7 @@ export function InpatientInfoSearch({ initialZyh, initialXm }: { initialZyh?: st
       // hiện hồ sơ rỗng như tìm thấy; chỉ object hoặc null mới hợp lệ.
       if (
         !res.ok ||
-        !json?.ok ||
+        json?.ok !== true ||
         // dot-1662: found:false kèm data object từng hiện hồ sơ
         // như tìm thấy; found:true thiếu data cũng là sai shape.
         (json.found === false && json.data != null) ||
@@ -171,6 +171,7 @@ export function InpatientInfoSearch({ initialZyh, initialXm }: { initialZyh?: st
         <label className="min-w-0 flex-1 basis-48">
           <span className="mb-1 block text-sm font-medium text-slate-700">Số nhập viện</span>
           <input
+            name="zyh"
             value={zyh}
             onChange={(e) => setZyh(e.target.value)}
             placeholder="Ví dụ: 01000"
@@ -182,6 +183,7 @@ export function InpatientInfoSearch({ initialZyh, initialXm }: { initialZyh?: st
         <label className="min-w-0 flex-1 basis-48">
           <span className="mb-1 block text-sm font-medium text-slate-700">Họ tên bệnh nhân</span>
           <input
+            name="xm"
             value={xm}
             onChange={(e) => setXm(e.target.value)}
             placeholder="Ví dụ: A Binh"

@@ -245,7 +245,7 @@ export function LisPacsBrowser({ variant, testIdPrefix }: { variant: LisPacsVari
       const res = await fetch(`${endpoint}?${qs}`);
       const json = (await res.json().catch(() => null)) as { ok: boolean; error?: string; data?: Record<string, unknown>[]; total?: number; count?: number } | null;
       if (!isLatest()) return;
-      if (!res.ok || !json?.ok || !Array.isArray(json.data)) {
+      if (!res.ok || json?.ok !== true || !Array.isArray(json.data)) {
         setError(errorText(`Không tải được dữ liệu (HTTP ${res.status})`, json?.error));
         setResult(null);
       } else {
@@ -324,6 +324,7 @@ export function LisPacsBrowser({ variant, testIdPrefix }: { variant: LisPacsVari
         <label className="min-w-0 flex-1 basis-64">
           <span className="mb-1 block text-sm font-medium text-slate-700">Từ khóa (mã / tên)</span>
           <input
+            name="keyword"
             value={keyword}
             onChange={(e) => setKeyword(e.target.value)}
             placeholder="Ví dụ: KS04, hoặc mã chẩn đoán"

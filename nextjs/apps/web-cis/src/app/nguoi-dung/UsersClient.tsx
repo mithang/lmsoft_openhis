@@ -226,7 +226,7 @@ export function UsersClient() {
     try {
       const r = await fetch(`/api/nguoi-dung?${params.toString()}`, { credentials: 'same-origin' });
       const body = (await r.json().catch(() => null)) as ListResponse | null;
-      if (!r.ok || !body?.ok || !Array.isArray(body.data)) {
+      if (!r.ok || body?.ok !== true || !Array.isArray(body.data)) {
         throw new Error(
           errorText(
             r.status === 401 ? 'Phiên đăng nhập đã hết hạn — đăng nhập lại.' : `Không tải được dữ liệu (HTTP ${r.status})`,
@@ -264,7 +264,7 @@ export function UsersClient() {
             { credentials: 'same-origin' },
           );
           const body = (await r.json().catch(() => null)) as ListResponse | null;
-          if (!r.ok || !body?.ok || !Array.isArray(body.data)) break;
+          if (!r.ok || body?.ok !== true || !Array.isArray(body.data)) break;
           const pageRows = objectRows<UserRow>(body.data);
           collected.push(...pageRows);
           // dot-1704: bước theo cửa sổ vendor offset+100, không theo

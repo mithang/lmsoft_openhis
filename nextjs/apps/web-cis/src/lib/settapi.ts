@@ -1,6 +1,11 @@
 import { z } from 'zod';
 import { settApiUrl } from './env';
-import { errorText, firstNonBlank } from './text-normalize';
+import {
+  errorText,
+  firstNonBlank,
+  parseDecimalIntParam,
+  parseDecimalNumber,
+} from './text-normalize';
 
 /**
  * BFF client gọi Sett.API .NET THẬT (http://127.0.0.1:7002) — portal CIS.
@@ -29,12 +34,30 @@ import { errorText, firstNonBlank } from './text-normalize';
 
 export const SettApiCode = { OK: 10000, NOT_FOUND: 40004, ERROR: 20000 } as const;
 
+// dot-1775: code chuỗi số ('10000'/'+10000'/'10000.0') từng vỡ
+// envelope thành lỗi dữ liệu dù census thật; hex/khoa học/boolean
+// vẫn sai hình dạng tường minh. msg/sub_* số/object từng vỡ cả
+// envelope — số hữu hạn thành chuỗi, sai kiểu thành thiếu để
+// errorText lùi fallback (không hiện '[object Object]').
+const looseMsg = z
+  .unknown()
+  .optional()
+  .transform((v): string | null =>
+    typeof v === 'string'
+      ? v
+      : typeof v === 'number' && Number.isFinite(v)
+        ? String(v)
+        : null,
+  );
 const SettResponseSchema = z.object({
-  code: z.number(),
-  msg: z.string().nullable().optional(),
+  code: z
+    .unknown()
+    .transform((v) => parseDecimalIntParam(v))
+    .pipe(z.number().int()),
+  msg: looseMsg,
   data: z.unknown().nullable().optional(),
-  sub_code: z.string().nullable().optional(),
-  sub_msg: z.string().nullable().optional(),
+  sub_code: looseMsg,
+  sub_msg: looseMsg,
 });
 
 export class SettApiError extends Error {
@@ -82,37 +105,25 @@ async function postSett<T>(path: string, body: unknown, dataSchema: z.ZodType<T>
 /** Field hiển thị lỏng (dot-1619): vendor trả số/bool ở cột chuỗi
  * (như zt dot-114, zybz E5 int) từng làm cả danh sách census vỡ parse;
  * số không hữu hạn -> null như cis-api. */
+// dot-1775: field census object/mảng từng ném vỡ cả danh sách
+// (union chỉ string/number/boolean, sót sau looseStr dot-1767 ở
+// catalog/base/users/ward/cis-api); sai kiểu thành null như thiếu,
+// boolean vẫn null như dot-1662. zyts '+5'/'.5'/'5.' từng thành
+// null dù là số ngày thật — qua parseDecimalNumber như phí dot-1767,
+// hex/khoa học/boolean vẫn thiếu.
 const looseStr = z
-  .union([z.string(), z.number(), z.boolean()])
-  .nullable()
+  .unknown()
   .optional()
-  .transform((v) =>
-    // dot-1662: zybz/xb boolean thành 'true' hiện mã thô; boolean
-    // không phải mã/trạng thái census nên thành thiếu.
-    v === null ||
-    v === undefined ||
-    typeof v === 'boolean' ||
-    (typeof v === 'number' && !Number.isFinite(v))
-      ? null
-      : String(v),
+  .transform((v): string | null =>
+    typeof v === 'string' ||
+    (typeof v === 'number' && Number.isFinite(v))
+      ? String(v)
+      : null,
   );
 const looseNum = z
-  .union([z.number(), z.string(), z.boolean()])
-  .nullable()
+  .unknown()
   .optional()
-  .transform((v) => {
-    // dot-1662: zyts chuỗi trắng Number('')=0 từng hiện 0 ngày nằm
-    // thay thiếu; hex/khoa học/boolean cũng không phải số ngày.
-    if (v === null || v === undefined || typeof v === 'boolean') return null;
-    const text = typeof v === 'string' ? v.trim() : '';
-    const n =
-      typeof v === 'number'
-        ? v
-        : /^-?\d+(\.\d+)?$/.test(text)
-          ? Number(text)
-          : NaN;
-    return Number.isFinite(n) ? n : null;
-  });
+  .transform((v) => parseDecimalNumber(v));
 
 /** 1 dòng bệnh nhân nội trú — đúng cột SQL gốc trả về (passthrough cho field lạ). */
 export const InHosPatientRowSchema = z

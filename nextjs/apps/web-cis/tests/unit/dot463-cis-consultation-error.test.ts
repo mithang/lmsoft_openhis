@@ -37,6 +37,6 @@ describe('dot-463 CIS consultation status error mapping', () => {
 
   it('UI không báo thành công khi HTTP lỗi dù body ok:true', () => {
     const form = readFileSync(join(process.cwd(), 'src/components/CisWriteForm.tsx'), 'utf8');
-    expect(form).toContain('if (!res.ok || !json.ok)');
+    expect(form).toContain('if (!res.ok || json?.ok !== true)');
   });
 });

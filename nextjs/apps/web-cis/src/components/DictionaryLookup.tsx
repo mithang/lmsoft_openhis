@@ -77,7 +77,7 @@ export function DictionaryLookup({
           count?: number;
         } | null;
         if (!isLatest()) return;
-        if (!res.ok || !json?.ok || !Array.isArray(json.data)) {
+        if (!res.ok || json?.ok !== true || !Array.isArray(json.data)) {
           setError(errorText(`Không tải được dữ liệu (HTTP ${res.status})`, json?.error));
           setResult(null);
         } else {
@@ -147,6 +147,8 @@ export function DictionaryLookup({
         <div className="flex flex-col gap-3 sm:flex-row">
           <input
             id={`${testIdPrefix}-search-input`}
+            name="keyword"
+            aria-label="Tìm theo mã hoặc tên"
             data-testid={`${testIdPrefix}-search-input`}
             value={keyword}
             onChange={(e) => setKeyword(e.target.value)}
