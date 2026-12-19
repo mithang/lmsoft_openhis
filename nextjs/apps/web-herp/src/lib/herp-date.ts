@@ -40,8 +40,12 @@ const formatter = new Intl.DateTimeFormat('en-US', {
 });
 
 const pad = (n: number) => String(n).padStart(2, '0');
+// dot-1789 (fix-forward verify dot-1777): đệm năm đủ 4 chữ số —
+// năm 0100-0999 trước đây ra "999-01-01" không hợp lệ cho ô
+// input type=date (chuỗi ma hiện trống); sentinel 0001 vẫn về
+// '' ở herpDateInputValue như pin dot-1777.
 const fmtDate = (y: number, m: number, d: number) =>
-  `${y}-${pad(m)}-${pad(d)}`;
+  `${String(y).padStart(4, '0')}-${pad(m)}-${pad(d)}`;
 
 /** Thành phần ngày/giờ Việt Nam của một thời điểm (instant). */
 export function herpVietnamParts(now = new Date()): HerpVietnamParts {

@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   HERP_READ_ACTIONS, herpAckNestedSelectValue, herpClearOptionsError,
-  herpRefreshedSelectValue,
+  herpOptionsSeqIsCurrent, herpRefreshedSelectValue,
   mapHerpSelectOptions, reconcileHerpSelectValue,
   type HerpSelectOption,
 } from '@/lib/herp-actions';
@@ -529,10 +529,15 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
       batch: (HerpField & { optionsKey: string })[],
       parentValues: (f: HerpField & { optionsKey: string }) => string,
     ) => {
+      // dot-1789: rejected không mang seq — ghi seq theo vị trí
+      // để lỗi của lần nạp cũ về muộn không ghi đè optionsError
+      // của lần nạp mới đã thành công.
+      const seqs: number[] = [];
       const results = await Promise.allSettled(
-        batch.map(async (f) => {
+        batch.map(async (f, idx) => {
           const seq = (optionsSeq.current[f.optionsKey] ?? 0) + 1;
           optionsSeq.current[f.optionsKey] = seq;
+          seqs[idx] = seq;
           // dot-1686: action theo giá trị cha (slbm); cha ''/lạ
           // thì option rỗng thật, không gọi BFF.
           const action = f.optionsActionByParentValue
@@ -556,7 +561,12 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
       const detailClears: Record<string, string> = {};
       for (let i = 0; i < results.length; i++) {
         const r = results[i];
-        if (r.status === 'rejected') { failedLabels.push(batch[i].label); continue; }
+        if (r.status === 'rejected') {
+          if (herpOptionsSeqIsCurrent(seqs[i], optionsSeq.current[batch[i].optionsKey])) {
+            failedLabels.push(batch[i].label);
+          }
+          continue;
+        }
         if (r.value.seq !== optionsSeq.current[r.value.field.optionsKey]) continue;
         const f = r.value.field;
         succeededLabels.push(f.label);
@@ -868,11 +878,17 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
         && f.optionsDependsOn === changedName,
     );
     if (!fields.length) return;
+    // dot-1789: ghi seq theo vị trí như reload-all — rejected
+    // của lần đổi cha cũ về muộn không được xóa trắng giá trị
+    // con/derivedTextField vừa nạp tươi của lần đổi cha sau,
+    // cũng không hiện optionsError ma.
+    const seqs: number[] = [];
     const results = await Promise.allSettled(
-      fields.map(async (f) => {
+      fields.map(async (f, idx) => {
         const seqKey = scope === 'form' ? `form:${f.name}` : f.name;
         const seq = (optionsSeq.current[seqKey] ?? 0) + 1;
         optionsSeq.current[seqKey] = seq;
+        seqs[idx] = seq;
         // dot-1686: đổi applyType thì đổi nguồn slbm; về '' Tất cả
         // (hoặc giá trị lạ) xóa option + reset như gốc, không gọi
         // BFF và không gửi param applyType cho action cây.
@@ -928,6 +944,10 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
           ));
         }
       } else {
+        if (!herpOptionsSeqIsCurrent(
+          seqs[i],
+          optionsSeq.current[scope === 'form' ? `form:${fields[i].name}` : fields[i].name],
+        )) continue;
         failedLabels.push(fields[i].label);
         if (!preserveValue) {
           updates[fields[i].name] = '';
@@ -1185,8 +1205,12 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
         ? (config.searchFields ?? []).find((f) => f.name === refresh.field)
         : undefined;
       if (refresh && refreshField?.optionsAction) {
+        // dot-1789: seq khai ngoài try để catch biết lần refresh
+        // này còn mới nhất không — lỗi về muộn sau khi đổi kho
+        // nạp pdId tươi thành công không hiện optionsError ma.
+        let seq = -1;
         try {
-          const seq = (optionsSeq.current[refreshField.name] ?? 0) + 1;
+          seq = (optionsSeq.current[refreshField.name] ?? 0) + 1;
           optionsSeq.current[refreshField.name] = seq;
           const options = mapHerpSelectOptions(
             await bffGet(
@@ -1229,9 +1253,11 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
               ? '' : herpClearOptionsError(prev, [refreshField.label])));
           }
         } catch {
-          setOptionsError(
-            `Không tải được danh sách ${refreshField.label} từ hệ thống gốc, vui lòng thử lại sau`,
-          );
+          if (herpOptionsSeqIsCurrent(seq, optionsSeq.current[refreshField.name])) {
+            setOptionsError(
+              `Không tải được danh sách ${refreshField.label} từ hệ thống gốc, vui lòng thử lại sau`,
+            );
+          }
         }
         setPage(1);
         await load(1, nextSearch);

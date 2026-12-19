@@ -337,6 +337,23 @@ export function herpClearOptionsError(
 }
 
 /**
+ * dot-1789: kết quả nạp select bị rejected không mang seq theo
+ * (Promise.allSettled chỉ trả reason), nên các đường nạp trước
+ * đây chỉ chống race cho nhánh fulfilled — nạp cũ về muộn mà
+ * lỗi vẫn ghi đè optionsError (và ở dependent còn xóa trắng giá
+ * trị con vừa nạp tươi của lần đổi cha sau). Helper này quyết
+ * định một lần nạp có còn là lần mới nhất của field không: chỉ
+ * seq khớp đúng seq hiện tại mới được báo lỗi/xóa giá trị; seq
+ * thiếu (chưa gán) hoặc đã bị lần nạp sau vượt qua thì bỏ qua.
+ */
+export function herpOptionsSeqIsCurrent(
+  seq: number | undefined,
+  currentSeq: number | undefined,
+): boolean {
+  return seq != null && seq === currentSeq;
+}
+
+/**
  * dot-1467: YyQuery nhận điều kiện lồng dưới `main`
  * (YyQueryRequest {yy, main:JObject}, controller deserialize vào
  * PurchaseMainYY* theo yy) — gửi phẳng qybm như trang cũ bị backend
