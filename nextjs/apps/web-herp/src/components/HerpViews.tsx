@@ -814,11 +814,28 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
         // dot-1589: mở Sửa nạp lại option ô con theo cha đã prefill
         // nhưng giữ giá trị con của dòng (fillInput gốc trigger
         // change rồi val con); đổi cha tay thì reset như cũ.
+        // dot-1650: giữ không có nghĩa giữ Id ma — fillInput gốc
+        // val(con) sau bindSelect tươi theo cha, con đã xóa/
+        // ngừng dùng (GetlicenceType zt Enable) không khớp
+        // option nào thì ô trống, submit lấy '' + derivedTextField
+        // = option:selected text (rỗng/nhãn mới). Đối chiếu giá
+        // trị prefill với option vừa nạp như detail dot-1645;
+        // lỗi nạp (nhánh dưới) giữ nguyên, không xóa oan.
         if (!preserveValue) {
           updates[r.value.field.name] = r.value.field.optionsAutoSelectFirst && scope === 'search'
             ? (r.value.options.find((o) => o.value !== '')?.value ?? '')
             : '';
           if (r.value.field.derivedTextField) updates[r.value.field.derivedTextField] = '';
+        } else {
+          const current = scope === 'form' ? formRef.current : searchRef.current;
+          Object.assign(updates, reconcileHerpSelectValue(
+            r.value.field.name,
+            current?.[r.value.field.name] ?? '',
+            r.value.options,
+            r.value.field.derivedTextField,
+            r.value.field.derivedTextField
+              ? current?.[r.value.field.derivedTextField] : undefined,
+          ));
         }
       } else {
         failedLabels.push(fields[i].label);
@@ -867,6 +884,10 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
   /** dot-1589: mở form (thêm/sửa) nạp option ô con theo giá trị cha
    * hiện có; sửa thì giữ giá trị con prefill từ dòng. */
   function reloadFormDependents(values: Record<string, string>, preserveValue: boolean) {
+    // dot-1650: đồng bộ ref ngay khi mở Sửa để đối chiếu ô con
+    // sau nạp tươi đọc đúng giá trị prefill, không đọc form cũ
+    // nếu response về trước render.
+    if (preserveValue) formRef.current = values;
     const parents = new Set(
       (config.formFields ?? [])
         .filter((f) => f.optionsAction && f.optionsDependsOn)
@@ -1566,6 +1587,38 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
                               for (const fld of config.formFields ?? []) {
                                 f[fld.name] = fmt(r[fld.name] ?? '') === '—' ? (fld.defaultValue ?? '') : String(r[fld.name] ?? '');
                                 if (fld.derivedTextField) f[fld.derivedTextField] = String(r[fld.derivedTextField] ?? '');
+                                // dot-1650: prefill Sửa form chính đối
+                                // chiếu option như detail dot-1645 —
+                                // gốc initControl bindSelect đồng bộ
+                                // (minUnit/typeId/belongedId chỉ zt
+                                // hiệu lực) rồi FillInput/fillInput
+                                // val(Id) không khớp option nào thì
+                                // ô trống, submit lấy '' (+ derived
+                                // option:selected rỗng/nhãn mới) và
+                                // câu bắt buộc chạy; Next trước đây
+                                // giữ Id/tên ma trong state dù ô hiện
+                                // trống. Select độc lập đối chiếu
+                                // option động đã nạp (chưa nạp/lỗi
+                                // nạp chưa có khóa thì giữ, không
+                                // xóa oan) hoặc option tĩnh (zfxz
+                                // 1/4/5/6 gốc); ô con phụ thuộc
+                                // (licenceTypeId/sfxmCode/productId)
+                                // đối chiếu sau nạp tươi theo cha
+                                // trong reloadDependentOptions, không
+                                // đối chiếu option cũ của cha trước.
+                                if (fld.type === 'select' && !fld.optionsDependsOn) {
+                                  const opts = fld.optionsAction
+                                    ? dynamicOptions[`form:${fld.name}`]
+                                    : fld.options;
+                                  if (opts) {
+                                    Object.assign(f, reconcileHerpSelectValue(
+                                      fld.name, f[fld.name], opts,
+                                      fld.derivedTextField,
+                                      fld.derivedTextField
+                                        ? f[fld.derivedTextField] : undefined,
+                                    ));
+                                  }
+                                }
                               }
                               resetProducerSelector();
                               setForm(f);
