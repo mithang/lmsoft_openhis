@@ -13,7 +13,7 @@ import * as fs from 'node:fs';
  * dùng 1 lần đúng trước đó); auth-probe dùng svc-nextjs nên không tính.
  */
 const STORAGE_PATH = '/tmp/dot76-storage.json';
-const BASE_URL = process.env.PDS_E2E_BASE_URL ?? 'http://127.0.0.1:3525';
+const BASE_URL = process.env.CIS_E2E_BASE_URL ?? 'http://127.0.0.1:3525';
 
 export default async function globalSetup() {
   try {

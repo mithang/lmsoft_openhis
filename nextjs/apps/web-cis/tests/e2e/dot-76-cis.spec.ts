@@ -4,7 +4,7 @@ import * as fs from 'node:fs';
 /**
  * E2E dot-76 — 2 trang tra cứu CIS.API thật qua BFF /api/cis/*
  * (CIS.API 5334, token GUID tài khoản dịch vụ svc-nextjs), portal CIS,
- * chạy trên bản production staging (PDS_E2E_BASE_URL, mặc định
+ * chạy trên bản production staging (CIS_E2E_BASE_URL, mặc định
  * 127.0.0.1:3525 — xem playwright config override
  * /tmp/dot76-playwright.config.ts: KHÔNG dùng webServer, chỉ dùng server
  * staging đã chạy).

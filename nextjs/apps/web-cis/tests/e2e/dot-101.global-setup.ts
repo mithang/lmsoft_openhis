@@ -12,7 +12,7 @@ import * as fs from 'node:fs';
  * cho hồi quy UALogin adopt (script riêng, xem báo cáo §7).
  */
 const STORAGE_PATH = '/tmp/dot101-storage.json';
-const BASE_URL = process.env.PDS_E2E_BASE_URL ?? 'http://127.0.0.1:3630';
+const BASE_URL = process.env.CIS_E2E_BASE_URL ?? 'http://127.0.0.1:3630';
 
 export default async function globalSetup() {
   try {
