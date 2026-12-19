@@ -438,6 +438,14 @@ namespace HIS.BaseAPI.Controllers
         {
             var q = request.Data ?? new MenuSyncQuery();
             var list = q.list ?? new List<SysModuleExtendVO>();
+            // dot-479: list rỗng thì AddRange không ghi dòng nào nhưng vẫn
+            // trả SUCCESS (silent success, lại còn tạo menu cha mồ côi ở
+            // dưới). UI đã disable nút khi chưa chọn; API fail rõ tại đây,
+            // trước mọi side-effect.
+            if (list.Count == 0)
+            {
+                return Fail<string>("Chưa chọn menu để đồng bộ");
+            }
             SysModuleEntity? parentEty = new SysModuleEntity();
             if (!string.IsNullOrWhiteSpace(q.parentMenuId))
             {
@@ -605,6 +613,16 @@ namespace HIS.BaseAPI.Controllers
         public async Task<BusResult<string>> SubmitRoleUser(Request<RoleUserQuery> request)
         {
             var q = request.Data ?? new RoleUserQuery();
+            // dot-479: submitRoleUser guard `roleEntity == null` là guard
+            // chết (GetByWhere trả [] chứ không null) — roleId ma + userList
+            // rỗng thì không ghi dòng nào vẫn Ok, userList có phần tử thì
+            // roleEntity[0] ném IndexOutOfRange. Kiểm tra role tồn tại tại
+            // controller (GetForm cùng UnionDb, không lọc zt như domain).
+            // userList rỗng + role thật = gỡ hết người dùng, vẫn Ok như cũ.
+            if (string.IsNullOrWhiteSpace(q.roleId) || await _sysRole.GetForm(q.roleId) == null)
+            {
+                return Fail<string>("Không tìm thấy vai trò");
+            }
             await _userRoleAuth.submitRoleUser(q.roleId, q.userList ?? new List<FirstSecond>(), q.userCode);
             return Ok("Thao tác thành công");
         }
@@ -614,6 +632,13 @@ namespace HIS.BaseAPI.Controllers
         public async Task<BusResult<string>> DeleteRoleForm(Request<SsoAdminQuery> request)
         {
             var q = request.Data ?? new SsoAdminQuery();
+            // dot-479: keyValue trống fail rõ như DeleteMenuForm cùng file,
+            // thay vì dựa vào exception của domain (code ERROR). Role không
+            // tồn tại / mã Administrator domain vẫn throw như cũ.
+            if (string.IsNullOrWhiteSpace(q.keyValue))
+            {
+                return Fail<string>("Thông tin vai trò bất thường, vui lòng tải lại và thử lại");
+            }
             await _sysRole.DeleteForm(q.keyValue);
             return Ok("Xóa thành công.");
         }
