@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { fieldLabel, formatCellValue, friendlyErrorMessage } from '@his-next/i18n';
-import { lookupNestedRows, lookupObjectRows, type LookupNestedSection } from '@/lib/or-lookup';
+import { columnCellText, isEmptyCellValue, lookupNestedRows, lookupObjectRows, type LookupNestedSection } from '@/lib/or-lookup';
 
 /**
  * dot-152 — component parity OR: gọi BFF /api/or/parity (allowlist) tới
@@ -125,7 +125,7 @@ export function DataTable({ columns, rows }: { columns: Column[]; rows: Row[] })
             <tr key={String(r.Id ?? r.id ?? i)} className="border-b border-slate-100">
               {columns.map((c) => (
                 <td key={c.key} className="px-2 py-2 align-top">
-                  {c.format ? c.format(r[c.key]) : cell(r[c.key], c.key)}
+                  {columnCellText(c, r[c.key], cell)}
                 </td>
               ))}
             </tr>
@@ -436,7 +436,7 @@ export function LookupPanel({
                   columns
                     ? lookupObjectRows(result as Row, columns, cell)
                     : Object.entries(result as Row)
-                        .filter(([, v]) => v !== null && v !== '' && typeof v !== 'object')
+                        .filter(([, v]) => !isEmptyCellValue(v) && typeof v !== 'object')
                         .map(([k, v]) => ({ field: fieldLabel(k), value: cell(v, k) }))
                 }
               />

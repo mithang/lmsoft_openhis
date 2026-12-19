@@ -44,7 +44,9 @@ function codeOf(value: unknown): string {
 
 function labelFrom(map: Record<string, string>, value: unknown): string {
   const code = codeOf(value);
-  if (!code) return 'Chưa có dữ liệu';
+  // dot-1424: ô rỗng nhất quán '—' như cột không format (formatCellValue),
+  // không 'Chưa có dữ liệu' (chữ đó dành cho trạng thái bảng/panel rỗng).
+  if (!code) return '—';
   return map[code] ?? `Mã ${code} (chưa xác minh ý nghĩa)`;
 }
 

@@ -153,12 +153,17 @@ export function buildChargeItemPageQuery(keyword: string, page: number, pageSize
   };
 }
 
-/** Nhãn ngoại/nội trú từ mzzybz: 0 chung / 1 ngoại trú / 2 nội trú; khác → mã gốc. */
+/**
+ * Nhãn ngoại/nội trú từ mzzybz: 0 chung / 1 ngoại trú / 2 nội trú; khác → mã gốc.
+ * dot-1424: rỗng -> '—' như các ô kề dùng cell()/formatCellValue trong
+ * ChargeItemSearch (scopeLabel render thẳng vào td), không 'Chưa có dữ liệu'.
+ */
 export function mzzybzLabel(code: string | null | undefined): string {
-  if (code === '0') return 'Chung (ngoại + nội trú)';
-  if (code === '1') return 'Ngoại trú';
-  if (code === '2') return 'Nội trú';
-  return code ? `Mã ${code} (chưa xác minh ý nghĩa)` : 'Chưa có dữ liệu';
+  const c = code?.trim();
+  if (c === '0') return 'Chung (ngoại + nội trú)';
+  if (c === '1') return 'Ngoại trú';
+  if (c === '2') return 'Nội trú';
+  return c ? `Mã ${c} (chưa xác minh ý nghĩa)` : '—';
 }
 
 /** Trang hạng mục thu phí — GetChargeItemPage (phân trang server-side, total 23949 demo). */

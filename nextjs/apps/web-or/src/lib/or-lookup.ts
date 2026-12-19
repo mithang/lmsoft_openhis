@@ -28,6 +28,32 @@ export interface LookupNestedSection {
   columns: LookupColumn[];
 }
 
+/**
+ * dot-1424 (residual verify dot-1403): ô rỗng của cột có `format` phải
+ * nhất quán với cột không format — `cell()` -> `formatCellValue`
+ * (@his-next/i18n) trả '—' cho null/undefined/''. Trước đây DataTable
+ * array-mode gọi thẳng `c.format(r[key])` nên nhãn Pat/cyfs trả
+ * 'Chưa có dữ liệu' lệch các ô kề. Chuỗi toàn khoảng trắng cũng là rỗng
+ * (nhãn enum/dictionary đều trim mã); 0/false là giá trị thật (zybz=0,
+ * cardtype=0) nên không rỗng. Object-mode giữ convention hiện hành của
+ * cả cột format lẫn không format: bỏ dòng rỗng, không hiện '—'.
+ */
+export function isEmptyCellValue(value: unknown): boolean {
+  return value === null || value === undefined ||
+    (typeof value === 'string' && value.trim() === '');
+}
+
+/** Text 1 ô DataTable array-mode: rỗng -> '—' bất kể cột có format hay không. */
+export function columnCellText(
+  col: LookupColumn,
+  value: unknown,
+  format: (value: unknown, key: string) => string,
+): string {
+  if (isEmptyCellValue(value)) return '—';
+  if (col.format) return col.format(value);
+  return format(value, col.key.split('.').pop() ?? col.key);
+}
+
 function lookupValue(result: Record<string, unknown>, key: string): unknown {
   let value: unknown = result;
   for (const part of key.split('.')) {
@@ -51,12 +77,12 @@ export function lookupObjectRows(
       // dot-1371: chỉ nối mảng scalar (ssdm/ssmcn string[]); mảng object
       // (ss/SysList) thuộc nestedSections, không render thô JSON ở đây.
       const parts = value
-        .filter((v) => v !== null && v !== undefined && v !== '' && typeof v !== 'object')
+        .filter((v) => !isEmptyCellValue(v) && typeof v !== 'object')
         .map((v) => fmt(v));
       if (parts.length > 0) rows.push({ field: col.label, value: parts.join(', ') });
       continue;
     }
-    if (value === null || value === undefined || value === '' || typeof value === 'object') continue;
+    if (isEmptyCellValue(value) || typeof value === 'object') continue;
     rows.push({ field: col.label, value: fmt(value) });
   }
   return rows;
@@ -79,7 +105,7 @@ export function lookupNestedRows(
     const row: Record<string, unknown> = {};
     for (const col of section.columns) {
       const v = (item as Record<string, unknown>)[col.key];
-      if (v === null || v === undefined || v === '' || typeof v === 'object') continue;
+      if (isEmptyCellValue(v) || typeof v === 'object') continue;
       row[col.key] = v;
     }
     if (Object.keys(row).length > 0) rows.push(row);

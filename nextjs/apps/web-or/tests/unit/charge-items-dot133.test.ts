@@ -57,7 +57,7 @@ describe('normalizeChargeItem / mzzybzLabel', () => {
     expect(r).not.toHaveProperty('extra');
     expect(mzzybzLabel('1')).toBe('Ngoại trú');
     expect(mzzybzLabel('2')).toBe('Nội trú');
-    expect(mzzybzLabel(null)).toBe('Chưa có dữ liệu');
+    expect(mzzybzLabel(null)).toBe('—'); // dot-1424
   });
 });
 

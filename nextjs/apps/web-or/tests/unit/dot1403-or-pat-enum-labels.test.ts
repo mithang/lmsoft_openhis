@@ -32,8 +32,8 @@ describe('dot-1403 OR Pat nhãn enum ryfs/cardtype/zybz, cyfs dictionary dot-141
     expect(zybzLabel(7)).toBe('Đang chuyển khu');
     expect(zybzLabel('9')).toBe('Hồ sơ hủy');
     expect(zybzLabel('4')).toBe('Mã 4 (chưa xác minh ý nghĩa)');
-    expect(zybzLabel('')).toBe('Chưa có dữ liệu');
-    expect(zybzLabel(null)).toBe('Chưa có dữ liệu');
+    expect(zybzLabel('')).toBe('—'); // dot-1424
+    expect(zybzLabel(null)).toBe('—'); // dot-1424
   });
 
   it('ryfs: chỉ hệ med_type Sett/Base, hệ EMR 1/2/3/4 giữ mã', () => {

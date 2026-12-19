@@ -63,8 +63,8 @@ describe('dot-1418 OR cyfs dictionary cqfs thật', () => {
     // Chưa tải/lỗi tải: mã gốc nguyên văn, không gắn nhãn bịa/chưa xác minh.
     expect(cyfsLabel('2', null)).toBe('2');
     expect(cyfsLabel(2, undefined)).toBe('2');
-    expect(cyfsLabel('', names)).toBe('Chưa có dữ liệu');
-    expect(cyfsLabel(null, null)).toBe('Chưa có dữ liệu');
+    expect(cyfsLabel('', names)).toBe('—'); // dot-1424
+    expect(cyfsLabel(null, null)).toBe('—'); // dot-1424
     // Dictionary rỗng thật (đã tải, không có cqfs): mọi mã đều lạ.
     expect(cyfsLabel('2', cqfsNameMap([]))).toBe('Mã 2 (chưa xác minh ý nghĩa)');
   });

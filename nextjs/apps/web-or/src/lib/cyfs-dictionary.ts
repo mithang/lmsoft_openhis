@@ -85,14 +85,14 @@ export function cqfsNameMap(items: readonly CqfsItem[] | null | undefined): Map<
  * - map null/undefined (chưa tải xong hoặc lỗi tải): mã gốc nguyên văn.
  * - map có mã: Name thật từ SysItem cqfs.
  * - map đã tải nhưng mã lạ: giữ mã + ghi chú chưa xác minh.
- * - rỗng/null: 'Chưa có dữ liệu' (như các nhãn Pat dot-1403).
+ * - rỗng/null: '—' (dot-1424, nhất quán ô rỗng cột không format).
  */
 export function cyfsLabel(
   value: unknown,
   names: ReadonlyMap<string, string> | null | undefined,
 ): string {
   const code = textOf(value);
-  if (!code) return 'Chưa có dữ liệu';
+  if (!code) return '—';
   if (!names) return code;
   return names.get(code) ?? `Mã ${code} (chưa xác minh ý nghĩa)`;
 }
