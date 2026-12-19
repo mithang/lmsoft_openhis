@@ -2,6 +2,7 @@ import { Shell } from '@/components/Shell';
 import { HerpGridView } from '@/components/HerpViews';
 import { ChungTuForm } from '@/components/ChungTuForm';
 import { requireOperator } from '@/lib/require-operator';
+import { CHUNG_TU_COLUMNS, CHUNG_TU_DETAIL_COLUMNS } from '@/lib/chung-tu';
 
 export const dynamic = 'force-dynamic';
 
@@ -27,7 +28,9 @@ export default async function Page() {
             { value: '4', label: 'Lưu tạm' },
           ] },
         ],
+        columns: CHUNG_TU_COLUMNS,
         detailAction: 'ReceiptDetail', detailParam: 'crkId',
+        detailColumns: CHUNG_TU_DETAIL_COLUMNS,
       }} />
       <ChungTuForm />
     </Shell>

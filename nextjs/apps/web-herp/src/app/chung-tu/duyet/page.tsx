@@ -1,6 +1,7 @@
 import { Shell } from '@/components/Shell';
 import { HerpGridView } from '@/components/HerpViews';
 import { requireOperator } from '@/lib/require-operator';
+import { CHUNG_TU_COLUMNS, CHUNG_TU_DETAIL_COLUMNS } from '@/lib/chung-tu';
 
 export const dynamic = 'force-dynamic';
 
@@ -31,15 +32,9 @@ export default async function Page() {
           { name: 'kssj', label: 'Từ ngày', type: 'date' }, { name: 'jssj', label: 'Đến ngày', type: 'date' },
           { name: 'pdh', label: 'Số phiếu' }, { name: 'fph', label: 'Số hóa đơn' },
         ],
+        columns: CHUNG_TU_COLUMNS,
         detailAction: 'ReceiptDetail', detailParam: 'crkId',
-        detailColumns: [
-          { key: 'lbmc', label: 'Loại' }, { key: 'wzmc', label: 'Tên vật tư' },
-          { key: 'slStr', label: 'Số lượng' }, { key: 'ljze', label: 'Tổng giá bán lẻ' },
-          { key: 'jjze', label: 'Tổng giá nhập' }, { key: 'jxcj', label: 'Chênh lệch giá nhập-bán' },
-          { key: 'gg', label: 'Quy cách' }, { key: 'ph', label: 'Số lô' },
-          { key: 'pc', label: 'Số mẻ' }, { key: 'fph', label: 'Số hóa đơn' },
-          { key: 'sccj', label: 'Nhà sản xuất' },
-        ],
+        detailColumns: CHUNG_TU_DETAIL_COLUMNS,
         detailRowActions: [{
           label: 'Cập nhật số hóa đơn', action: 'UpdateReceiptFph',
           params: { crkmxId: 'crkmxId' },

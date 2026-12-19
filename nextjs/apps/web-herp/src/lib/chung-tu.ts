@@ -176,3 +176,51 @@ export function buildApprovalPayload(
   }
   return { dto: { djId, djlx, shzt } };
 }
+
+/**
+ * Cột tường minh lưới chứng từ (dot-1350) — thay cột tự suy Object.keys
+ * tối đa 8 qua LABELS/fieldLabel (fallback 'Trường dữ liệu').
+ * Nguồn key thật: ReceiptMain -> KfCrkdjDmnService.GetCrkdjMainList ->
+ * VCrkdjEntity (Newtonsoft không contract resolver nên giữ nguyên tên
+ * property, gồm 'Pdh' hoa); ReceiptDetail -> GetCrkdjmxList ->
+ * VCrkdjmxEntity. Thứ tự/nhãn theo colModel gốc Query/Approval/
+ * MyTemporaryCrkdj.cshtml; cột gốc hidden (crkId, ckbmId, rkbmId,
+ * crkfsId) và cksj (không có trong colModel gốc) không hiển thị —
+ * crkId/djlx vẫn nằm trong row cho rowActions/detailParam.
+ */
+export interface ChungTuColumn { key: string; label: string }
+
+export const CHUNG_TU_COLUMNS: ChungTuColumn[] = [
+  { key: 'shzt', label: 'Trạng thái duyệt' },
+  { key: 'djlx', label: 'Loại phiếu' },
+  { key: 'Pdh', label: 'Số phiếu' },
+  { key: 'deliveryNo', label: 'Số phiếu giao hàng' },
+  { key: 'ckbmmc', label: 'Kho xuất' },
+  { key: 'rkbmmc', label: 'Bộ phận nhập' },
+  { key: 'crkfsmc', label: 'Hình thức xuất/nhập kho' },
+  { key: 'czsj', label: 'Thời gian thao tác' },
+  { key: 'rksj', label: 'Thời gian nhập' },
+  { key: 'ljze', label: 'Tổng giá bán lẻ' },
+  { key: 'jjze', label: 'Tổng giá nhập' },
+  { key: 'jxcj', label: 'Chênh lệch giá nhập-bán' },
+];
+
+/** MyTemporaryCrkdj gốc: rkbmmc nhãn 'Kho nhập', không có cột rksj. */
+export const CHUNG_TU_TEMPORARY_COLUMNS: ChungTuColumn[] = CHUNG_TU_COLUMNS
+  .filter((c) => c.key !== 'rksj')
+  .map((c) => (c.key === 'rkbmmc' ? { ...c, label: 'Kho nhập' } : c));
+
+/** Chi tiết chứng từ (VCrkdjmxEntity); crkmxId/sl/dw gốc hidden. */
+export const CHUNG_TU_DETAIL_COLUMNS: ChungTuColumn[] = [
+  { key: 'lbmc', label: 'Loại' },
+  { key: 'wzmc', label: 'Tên vật tư' },
+  { key: 'slStr', label: 'Số lượng' },
+  { key: 'ljze', label: 'Tổng giá bán lẻ' },
+  { key: 'jjze', label: 'Tổng giá nhập' },
+  { key: 'jxcj', label: 'Chênh lệch giá nhập-bán' },
+  { key: 'gg', label: 'Quy cách' },
+  { key: 'ph', label: 'Số lô' },
+  { key: 'pc', label: 'Số mẻ' },
+  { key: 'fph', label: 'Số hóa đơn' },
+  { key: 'sccj', label: 'Nhà sản xuất' },
+];
