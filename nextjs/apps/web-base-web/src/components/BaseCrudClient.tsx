@@ -558,7 +558,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
     ) {
       entity[parentField.name] = null;
     }
-    // dot-1533: selector mã tùy chọn (zxks) chọn rỗng khi sửa mà mã
+    // dot-1533: selector mã tùy chọn (zxks, dot-1543 sqlx) chọn rỗng khi sửa mà mã
     // cũ có thật → null tường minh xóa thật như gốc post rỗng;
     // vòng lặp trên bỏ field rỗng nên thiếu bước này backend giữ
     // mã cũ (mirror dot-1496). Required/tạo mới không vào đây.

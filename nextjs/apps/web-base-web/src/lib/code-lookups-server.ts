@@ -132,3 +132,29 @@ export async function fetchChargeCategoryNameMap(
     return new Map();
   }
 }
+
+/**
+ * dot-1543 — mục từ điển Code→Name qua ItemsData_GetSelectJson
+ * (allowlist 'rows' sẵn): node {id=Code, text=Name}, lọc zt='1' +
+ * OrganizeId='*' hoặc org truyền vào (org bản ghi khi có, thiếu
+ * thì org session). Dùng cho sqlx code='ExamTypeID' ở chi tiết
+ * hạng mục thu phí; fail-soft map rỗng giữ mã thô.
+ */
+export async function fetchItemsDataNameMap(
+  operator: OperatorModel,
+  code: string,
+  organizeId?: string | null,
+): Promise<CodeNameMap> {
+  try {
+    const org = organizeId?.trim() ? organizeId.trim() : sessionOrganizeId(operator);
+    const data = await callBase(
+      'ItemsData_GetSelectJson',
+      { code },
+      { identity: identityFromOperator(operator), organizeId: org },
+      'rows',
+    );
+    return buildCodeNameMap(data, ['id'], ['text']);
+  } catch {
+    return new Map();
+  }
+}

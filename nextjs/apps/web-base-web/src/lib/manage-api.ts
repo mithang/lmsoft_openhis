@@ -177,6 +177,7 @@ export const ChargeItemSchema = z
     tsbz: nullableStr,
     sfbz: nullableStr,
     zxks: nullableStr,
+    sqlx: nullableStr,
     gg: nullableStr,
     sccj: nullableStr,
     bz: nullableStr,

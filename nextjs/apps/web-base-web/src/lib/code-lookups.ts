@@ -53,6 +53,13 @@
  * - ypcd: rà toàn repo (cs/cshtml) chỉ có entity int? không
  *   comment + SQL select/copy, không form field/selector/
  *   dictionary/enum nào → giữ "Xuất xứ (mã)", không bịa tên.
+ * dot-1543 — sqlx (loại đăng ký hạng mục thu phí): form gốc
+ * SysChargeItem/Form.cshtml <select> không required bindSelect
+ * /ItemsData/GetSelectJson param code="ExamTypeID" → node
+ * {id=Code, text=Name} (Sys_ItemsDetail zt='1', OrganizeId='*'
+ * hoặc org bản ghi); action ItemsData_GetSelectJson đã allowlist
+ * sẵn nên chi tiết tra tên fail-soft + form CRUD selector cùng
+ * nguồn, payload giữ mã sqlx. flCode/ypcd/zhxz giữ nguyên.
  */
 
 export type CodeNameMap = ReadonlyMap<string, string>;

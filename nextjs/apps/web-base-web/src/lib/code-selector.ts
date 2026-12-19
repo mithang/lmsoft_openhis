@@ -23,6 +23,17 @@
  *   text=Name khoa}; action đã allowlist, chi tiết đã tra tên
  *   dot-1433 nhưng form CRUD chưa có field. Chọn rỗng khi sửa
  *   xóa thật qua null tường minh (isCodeSelectorCleared).
+ * - sqlx (dot-1543, SysChargeItem/Form.cshtml "Loại đăng ký"):
+ *   <select> không required bindSelect /ItemsData/GetSelectJson
+ *   param code="ExamTypeID" → node {id=Code, text=Name} mục
+ *   Sys_ItemsDetail zt='1' (org '*' hoặc org phiên); action
+ *   ItemsData_GetSelectJson đã allowlist 'rows'. Chọn rỗng khi
+ *   sửa xóa thật null tường minh như zxks.
+ * - CategoryCode (dot-1543, Organize/Form.cshtml "Phân loại"):
+ *   <select required> bindSelect /ItemsData/GetSelectJson param
+ *   code="OrganizeType" (không phân biệt tổ chức) → {id=Code,
+ *   text=Name}; grid gốc Index.cshtml hiện tên phân loại qua
+ *   dataItems['OrganizeType']. Trước đây form Next nhập tay mã.
  * Payload giữ nguyên: value gửi lên vẫn là mã (jxCode/dlCode/Code)
  * đúng field cũ; chỉ nhãn hiển thị đổi thành tên. Mã của mục zt='0'
  * không có trong GetValidList nên khi sửa giữ lựa chọn hiện tại
@@ -256,7 +267,9 @@ export function checkedCodeOptionsOrNull(
  * dot-1533 — xóa thật mã selector tùy chọn khi sửa (zxks khoa
  * thực hiện mặc định, form gốc SysChargeItem select không
  * required bindSelect Department/GetTreeSelectJson — action đã
- * allowlist): chọn rỗng mà mã cũ có thật → gửi null tường minh
+ * allowlist; dot-1543 sqlx loại đăng ký cùng form, select không
+ * required bindSelect ItemsData/GetSelectJson ExamTypeID):
+ * chọn rỗng mà mã cũ có thật → gửi null tường minh
  * (backend Ent overlay: vắng mặt giữ cũ, null mới xóa; mirror
  * dot-1496 ParentId). Tạo mới/required/mã cũ đã rỗng/vẫn chọn
  * mã → không phải xóa, payload giữ nguyên.

@@ -6,7 +6,11 @@ import { DEMO_ORGANIZE_ID, getChargeItemByCode } from '@/lib/manage-api';
 import { requireOperator } from '@/lib/require-operator';
 import { flagLabel, zfxzLabel } from '@/lib/code-labels';
 import { lookupLabel } from '@/lib/code-lookups';
-import { fetchChargeCategoryNameMap, fetchDepartmentNameMap } from '@/lib/code-lookups-server';
+import {
+  fetchChargeCategoryNameMap,
+  fetchDepartmentNameMap,
+  fetchItemsDataNameMap,
+} from '@/lib/code-lookups-server';
 
 export const dynamic = 'force-dynamic';
 
@@ -37,13 +41,17 @@ export default async function ChargeItemDetailPage({
   // GetTreeSelectJson theo org của hạng mục) — tra tên khoa fail-soft,
   // không tra được giữ mã thô.
   const empty = new Map<string, string>();
-  const [deptNames, sfdlNames] = await Promise.all([
+  const [deptNames, sfdlNames, sqlxNames] = await Promise.all([
     row.zxks?.trim() ? fetchDepartmentNameMap(operator, row.OrganizeId) : empty,
     // dot-1506: sfdlCode là dlCode của ChargeCategory (form gốc
     // bindSelect GetTreeSelectJson theo org hạng mục) — tra tên
     // fail-soft; flCode giữ mã (dot-1533: endpoint phân loại có
     // thật nhưng action chưa allowlist, không tự mở — residual).
     row.sfdlCode?.trim() ? fetchChargeCategoryNameMap(operator, row.OrganizeId) : empty,
+    // dot-1543: sqlx là Code loại đăng ký (form gốc bindSelect
+    // ItemsData/GetSelectJson code=ExamTypeID, action allowlist
+    // sẵn) — tra tên fail-soft, không tra được giữ mã thô.
+    row.sqlx?.trim() ? fetchItemsDataNameMap(operator, 'ExamTypeID', row.OrganizeId) : empty,
   ]);
 
   return (
@@ -92,6 +100,7 @@ export default async function ChargeItemDetailPage({
               { label: 'Cờ đặc biệt', value: flagLabel(row.tsbz, 'Hạng mục thông thường', 'Hạng mục đặc biệt') },
               { label: 'Cờ thu phí', value: flagLabel(row.sfbz, 'Hạng mục không thu phí', 'Hạng mục thu phí') },
               { label: 'Khoa thực hiện mặc định', value: lookupLabel(row.zxks, deptNames) },
+              { label: 'Loại đăng ký', value: lookupLabel(row.sqlx, sqlxNames) },
               { label: 'Quy cách', value: fmtDetail(row.gg) },
               { label: 'Nhà sản xuất', value: fmtDetail(row.sccj) },
               { label: 'Số đăng ký', value: fmtDetail(row.pzwh) },
