@@ -87,11 +87,13 @@ describe('dot-1486 Sett nhãn form danh mục bảo hiểm thương mại đúng
       expect(submit).not.toContain(old);
     }
     const fields = submit.slice(submit.indexOf('fields:'), submit.indexOf('columns:'));
+    // dot-1547 fix-forward: remark 'Ghi chú' tùy chọn đã thêm đúng gốc
+    // Form:112 + backend SybxSubmit đọc remark (xem test dot1547).
     expect([...fields.matchAll(/name: '(\w+)'/g)].map((m) => m[1])).toEqual([
-      'bxCode', 'Name', 'EnglishName', 'bxbl',
+      'bxCode', 'Name', 'EnglishName', 'bxbl', 'remark',
     ]);
-    // Không thêm field residual/bịa ở dot label-only.
-    for (const name of ['remark', 'sfxmList', 'kbxm', 'zt', 'CreatorCode', 'CreateTime']) {
+    // Không thêm field residual/bịa còn lại (backend không ghi kbxm/zt).
+    for (const name of ['sfxmList', 'kbxm', 'zt', 'CreatorCode', 'CreateTime']) {
       expect(submit).not.toContain(`name: '${name}'`);
     }
     // Danh sách danh mục giữ nguyên keyword + xóa theo Id.

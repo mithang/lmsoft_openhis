@@ -12,9 +12,18 @@ export default async function Page() {
       <h1 className="text-2xl font-bold text-slate-900">Bảo hiểm thương mại</h1>
       <p className="mt-1 text-sm text-slate-600">Gốc: danh mục bảo hiểm thương mại và hồ sơ đăng ký — thêm/xóa mềm thật.</p>
       <SettParityPanel sections={[
+        // dot-1547: cột danh mục đúng gốc CommercialInsurance/
+        // Index.cshtml:60-65 — bxCode 'Mã', Name 'Tên công ty',
+        // EnglishName 'Tiếng Anh', bxbl 'Tỷ lệ thanh toán', remark
+        // 'Ghi chú' (backend SybxList đã select remark mà FE chưa
+        // hiện; nhãn cũ Tên/Tên tiếng Anh/Tỷ lệ lệch gốc). Cột gốc
+        // kbxmmc 'có thể báo Khoản mục' (Index:64) KHÔNG thêm:
+        // SybxList không select kbxmmc, schema không chắc chắn —
+        // không bịa cột luôn rỗng. Selector chọn công ty ở form hồ
+        // sơ dưới giữ nhãn cột riêng của nó (dot-1505), không đổi.
         { title: 'Danh mục bảo hiểm thương mại', action: 'CommercialInsurance_GetListJson', autoLoad: true,
           fields: [{ name: 'keyword', label: 'Từ khóa (mã/tên)'}],
-          columns: [{ key: 'bxCode', label: 'Mã' }, { key: 'Name', label: 'Tên' }, { key: 'EnglishName', label: 'Tên tiếng Anh' }, { key: 'bxbl', label: 'Tỷ lệ' }], rowAction: { label: 'Xóa', action: 'CommercialInsurance_DeleteForm', paramKey: 'Id', rowKey: 'Id', confirm: 'Xóa bảo hiểm này?' } },
+          columns: [{ key: 'bxCode', label: 'Mã' }, { key: 'Name', label: 'Tên công ty' }, { key: 'EnglishName', label: 'Tiếng Anh' }, { key: 'bxbl', label: 'Tỷ lệ thanh toán' }, { key: 'remark', label: 'Ghi chú' }], rowAction: { label: 'Xóa', action: 'CommercialInsurance_DeleteForm', paramKey: 'Id', rowKey: 'Id', confirm: 'Xóa bảo hiểm này?' } },
         // dot-1486: nhãn form danh mục đúng gốc CommercialInsurance/
         // Form.cshtml — Name 'Tên công ty' (98, required 100),
         // EnglishName 'Tiếng Anh' (102, required 104), bxbl 'Tỷ lệ
@@ -22,16 +31,19 @@ export default async function Page() {
         // EnglishName -> bxbl giữ nguyên. bxCode không có trong form
         // gốc nhưng backend SybxSubmit bắt buộc bxCode/Name nên vẫn
         // hiện nhập tay đầu form, nhãn 'Mã' đúng cột Index.cshtml:60 —
-        // không ẩn field bắt buộc của payload. Residual ngoài scope
-        // label-only: remark 'Ghi chú' (112, backend nhận tùy chọn mà
-        // FE chưa có field), selector sfxmList 'có thể báo Khoản mục'
-        // (118-119, payload kbxm backend chưa ghi), zt 'Hiệu lực'
-        // checkbox (120-123, backend ghi cứng zt='1'), CreatorCode/
-        // CreateTime readonly (127-133, backend tự ghi); cột danh mục
-        // ở section trên vẫn Tên/Tên tiếng Anh/Tỷ lệ so với Index:61-63
-        // Tên công ty/Tiếng Anh/Tỷ lệ thanh toán — dot riêng.
+        // không ẩn field bắt buộc của payload.
+        // dot-1547: thêm remark 'Ghi chú' tùy chọn đúng gốc Form:112
+        // (không required), sau bxbl như thứ tự gốc; backend
+        // SybxSubmit đã đọc remark tùy chọn (insert mặc định rỗng,
+        // action đã allowlist sẵn — không mở allowlist mới), để
+        // trống thì sanitize BFF bỏ chuỗi rỗng nên payload cũ giữ
+        // nguyên. Residual còn lại không bịa: selector sfxmList 'có
+        // thể báo Khoản mục' (118-119, payload kbxm backend không
+        // đọc/ghi), zt 'Hiệu lực' checkbox (120-123, backend ghi
+        // cứng zt='1'), CreatorCode/CreateTime readonly (127-133,
+        // backend tự ghi).
         { title: 'Thêm bảo hiểm thương mại', action: 'CommercialInsurance_SubmitForm',
-          fields: [{ name: 'bxCode', label: 'Mã' , required: true}, { name: 'Name', label: 'Tên công ty' , required: true}, { name: 'EnglishName', label: 'Tiếng Anh' , required: true}, { name: 'bxbl', label: 'Tỷ lệ thanh toán', type: 'number', step: 'any' , required: true}],
+          fields: [{ name: 'bxCode', label: 'Mã' , required: true}, { name: 'Name', label: 'Tên công ty' , required: true}, { name: 'EnglishName', label: 'Tiếng Anh' , required: true}, { name: 'bxbl', label: 'Tỷ lệ thanh toán', type: 'number', step: 'any' , required: true}, { name: 'remark', label: 'Ghi chú'}],
           columns: [{ key: 'bxCode', label: 'Mã' }], submitLabel: 'Thêm', confirm: 'Thêm bảo hiểm thương mại?' },
         { title: 'Hồ sơ bảo hiểm thương mại', action: 'CommercialInsuranceFiling_SelectList', autoLoad: true,
           // dot-1505: ô keyword gốc Index.cshtml:26 placeholder 'Số hồ
