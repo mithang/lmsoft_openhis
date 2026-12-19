@@ -74,7 +74,7 @@ describe('dot-1678 FE searchFields 3 trang + BaseCrudClient', () => {
     expect(cc).toContain(`searchFields: [${ZT_DEFAULT}], fields:`);
     const sci = read('src/app/danh-muc-thu-phi/page.tsx');
     expect(sci).toContain(
-      "searchFields: [{ name: 'sfdl', label: 'Nhóm thu phí lớn', type: 'select', options: [{ value: '', label: '==Vui lòng chọn==' }], codeSelector: { action: 'ChargeCategory_GetTreeSelectJson', valueFields: ['id', 'value'], labelFields: ['text'], tree: true } }, " +
+      "searchFields: [{ name: 'sfdl', label: 'Nhóm thu phí lớn', type: 'select', options: [{ value: '', label: '==Vui lòng chọn==' }], codeSelector: { action: 'ChargeCategory_GetTreeSelectJson', valueFields: ['id', 'value'], labelFields: ['text'], tree: true }, autoSearch: true }, " +
         `${ZT_DEFAULT}], fields:`,
     );
     const sm = read('src/app/danh-muc-thuoc/page.tsx');

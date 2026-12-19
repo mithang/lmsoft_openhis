@@ -80,6 +80,11 @@ export interface BaseField {
    * mã thật gửi nguyên field cũ, nhãn/cột hiện tên. Một config có thể
    * có nhiều field codeSelector. Xem lib/code-selector. */
   codeSelector?: CodeSelectorSpec;
+  /** dot-1691: chỉ searchField select mà Index gốc có change handler
+   * trigger btn_search (SysChargeItem sfdl) — đổi là tìm ngay trang 1
+   * với keyword + toàn bộ search hiện tại như btn_search gốc; zt/ypflCode
+   * gốc không có handler nên không khai. */
+  autoSearch?: boolean;
 }
 
 /** dot-1343: field hiện cột bảng (loại form-only/createOnly/password, giữ cột-only). */
@@ -878,7 +883,14 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
               <select
                 className={inputCls}
                 value={search[f.name] ?? f.defaultValue ?? ''}
-                onChange={(e) => setSearch({ ...search, [f.name]: e.target.value })}
+                onChange={(e) => {
+                  const nextSearch = { ...search, [f.name]: e.target.value };
+                  setSearch(nextSearch);
+                  if (f.autoSearch && requireType()) {
+                    setPage(1);
+                    void load(1, keyword, nextSearch);
+                  }
+                }}
               >
                 {(f.options ?? [{ value: '', label: 'Tất cả' }]).map((o) => (
                   <option key={o.value} value={o.value}>{o.label}</option>

@@ -85,7 +85,7 @@ describe('dot-1626 BaseWeb SysChargeItem gg/ybdm/gjybdm/gjybmc/sccj/zfxz/cxjje/p
         page.indexOf(`name: '${order[i]}'`),
       );
     }
-    expect(page.indexOf("name: 'px'")).toBeLessThan(page.indexOf("name: 'zt'"));
+    expect(page.indexOf("name: 'px'")).toBeLessThan(page.indexOf("{ name: 'zt', label: 'Trạng thái' }"));
     const zfxz = {
       name: 'zfxz',
       valueLabels: {
@@ -216,7 +216,7 @@ describe('dot-1626 BaseWeb User Description + SysMedicine columns', () => {
       "name: 'mzzybz', label: 'Cờ ngoại trú/nội trú', hideInForm: true, valueLabels: { '0': 'Chung', '1': 'Ngoại trú', '2': 'Nội trú', '': 'Khác' }",
     );
     expect(page.indexOf("name: 'ypmc'")).toBeLessThan(page.indexOf("name: 'spm'"));
-    expect(page.indexOf("name: 'cxjje'")).toBeLessThan(page.indexOf("name: 'zt'"));
+    expect(page.indexOf("name: 'cxjje'")).toBeLessThan(page.indexOf("{ name: 'zt', label: 'Trạng thái' }"));
     const mzzybz = {
       name: 'mzzybz',
       valueLabels: { '0': 'Chung', '1': 'Ngoại trú', '2': 'Nội trú', '': 'Khác' },
