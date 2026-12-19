@@ -6,7 +6,7 @@ import { YFBM_OPTIONS } from '@/lib/yfbm-options';
 
 export const dynamic = 'force-dynamic';
 
-/** /tra-nha-cung-cap — dot-151 parity lõi kho PDS (bọc controller gốc, dữ liệu thật). dot-1648: cùng lớp nhap-kho — filter gốc ReceiptQueryV2 qsrj/jsrj/shzt/djlx/fph thay listParams ngày hardcode 2020-2030, cột shzt như lưới gốc; gys multiselect gốc chưa gắn (MedicineSupplierList chưa có API/allowlist). */
+/** /tra-nha-cung-cap — dot-151 parity lõi kho PDS (bọc controller gốc, dữ liệu thật). dot-1648: cùng lớp nhap-kho — filter gốc ReceiptQueryV2 qsrj/jsrj/shzt/djlx/fph thay listParams ngày hardcode 2020-2030, cột shzt như lưới gốc; gys multiselect gốc chưa gắn (MedicineSupplierList chưa có API/allowlist). dot-1771: cột lưới đúng thứ tự/nhãn colModel ReceiptQueryV2 (shzt/djlxmc/pdh/ckbmmc/gysmc/rkbmmc/crkfsmc/pjze/ljze/zje/czsj/jxcj; gốc trùng ljze/zje hai lần nên FE giữ một cột mỗi khóa), bổ sung crkfsmc/pjze/ljze/zje/jxcj vốn thiếu (ReceiptQueryVO có đủ) và tra-kho/tra-nha-cung-cap bổ sung gysmc/rkbmmc còn thiếu. */
 export default async function Page() {
   const operator = await requireOperator();
   return (
@@ -18,9 +18,15 @@ export default async function Page() {
         listEndpoint: '/api/PharmacyDrugStorage/SelectReceiptMainInfoV2', paged: true,
         listParams: { from: 'query' },
         columns: [
-          { key: 'pdh', header: 'Số chứng từ' }, { key: 'djlxmc', header: 'Loại chứng từ' },
           { key: 'shzt', header: 'Trạng thái duyệt', labels: { '0': 'Chưa duyệt', '1': 'Đã đạt', '2': 'Không đạt', '3': 'Đã hủy' } },
-          { key: 'gysmc', header: 'Nhà cung cấp' }, { key: 'ckbmmc', header: 'Kho xuất' }, { key: 'czsj', header: 'Thời gian gửi' },
+          { key: 'djlxmc', header: 'Loại chứng từ' }, { key: 'pdh', header: 'Số chứng từ' },
+          { key: 'ckbmmc', header: 'Kho xuất' }, { key: 'gysmc', header: 'Nhà cung cấp' },
+          { key: 'rkbmmc', header: 'Kho nhập' }, { key: 'crkfsmc', header: 'Cách nhập/xuất kho' },
+          { key: 'pjze', header: 'Tiền giá bán buôn', align: 'right' },
+          { key: 'ljze', header: 'Tiền giá lẻ', align: 'right' },
+          { key: 'zje', header: 'Tổng số tiền giá nhập', align: 'right' },
+          { key: 'czsj', header: 'Thời gian gửi' },
+          { key: 'jxcj', header: 'Chênh lệch nhập-xuất', align: 'right' },
         ],
         rowKey: 'crkId', filters: [
           { name: 'yfbmCode', label: 'Kho / nhà thuốc', ...YFBM_OPTIONS, defaultFirstOption: true },

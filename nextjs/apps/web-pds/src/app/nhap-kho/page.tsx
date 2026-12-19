@@ -6,7 +6,7 @@ import { YFBM_OPTIONS } from '@/lib/yfbm-options';
 
 export const dynamic = 'force-dynamic';
 
-/** /nhap-kho — dot-151 parity lõi kho PDS (bọc controller gốc, dữ liệu thật). dot-1648: filter gốc ReceiptQueryV2 (qsrj/jsrj + shzt Tất cả/0..3 + djlx Tất cả/1..6 numeric + fph Số hóa đơn) trước đây bị hardcode listParams qsrj/jsrj 2020-2030 và thiếu shzt/djlx/fph nên không lọc được — nay filter thật (API ReceiptGridRequest qsrj/jsrj DateTime?/djlx int?/shzt/fph string, SQL Czsj BETWEEN + shzt/djlx bằng + fph LIKE, rỗng bỏ lọc; djlx rỗng gửi null qua ParityPanel numeric, '' sẽ vỡ bind int? và 0 lọc rỗng; jsrj endOfDay vì BETWEEN cắt chứng từ ngày cuối; mặc định ngày giữ khoảng rộng 2020-2030 như mua-thuoc dot-1622, không clearable vì '' vỡ bind DateTime?; gys multiselect gốc chưa gắn vì MedicineSupplierList chưa có trong API/allowlist). Cột shzt bổ sung như lưới gốc. */
+/** /nhap-kho — dot-151 parity lõi kho PDS (bọc controller gốc, dữ liệu thật). dot-1648: filter gốc ReceiptQueryV2 (qsrj/jsrj + shzt Tất cả/0..3 + djlx Tất cả/1..6 numeric + fph Số hóa đơn) trước đây bị hardcode listParams qsrj/jsrj 2020-2030 và thiếu shzt/djlx/fph nên không lọc được — nay filter thật (API ReceiptGridRequest qsrj/jsrj DateTime?/djlx int?/shzt/fph string, SQL Czsj BETWEEN + shzt/djlx bằng + fph LIKE, rỗng bỏ lọc; djlx rỗng gửi null qua ParityPanel numeric, '' sẽ vỡ bind int? và 0 lọc rỗng; jsrj endOfDay vì BETWEEN cắt chứng từ ngày cuối; mặc định ngày giữ khoảng rộng 2020-2030 như mua-thuoc dot-1622, không clearable vì '' vỡ bind DateTime?; gys multiselect gốc chưa gắn vì MedicineSupplierList chưa có trong API/allowlist). Cột shzt bổ sung như lưới gốc. dot-1771: cột lưới đúng thứ tự/nhãn colModel ReceiptQueryV2 (shzt/djlxmc/pdh/ckbmmc/gysmc/rkbmmc/crkfsmc/pjze/ljze/zje/czsj/jxcj; gốc trùng ljze/zje hai lần nên FE giữ một cột mỗi khóa), bổ sung crkfsmc/pjze/ljze/zje/jxcj vốn thiếu (ReceiptQueryVO có đủ) và tra-kho/tra-nha-cung-cap bổ sung gysmc/rkbmmc còn thiếu. */
 export default async function Page() {
   const operator = await requireOperator();
   return (
@@ -18,10 +18,15 @@ export default async function Page() {
         listEndpoint: '/api/PharmacyDrugStorage/SelectReceiptMainInfoV2', paged: true,
         listParams: { from: 'query' },
         columns: [
-          { key: 'pdh', header: 'Số chứng từ' }, { key: 'djlxmc', header: 'Loại chứng từ' },
           { key: 'shzt', header: 'Trạng thái duyệt', labels: { '0': 'Chưa duyệt', '1': 'Đã đạt', '2': 'Không đạt', '3': 'Đã hủy' } },
-          { key: 'ckbmmc', header: 'Kho xuất' }, { key: 'rkbmmc', header: 'Kho nhập' },
-          { key: 'gysmc', header: 'Nhà cung cấp' }, { key: 'czsj', header: 'Thời gian gửi' },
+          { key: 'djlxmc', header: 'Loại chứng từ' }, { key: 'pdh', header: 'Số chứng từ' },
+          { key: 'ckbmmc', header: 'Kho xuất' }, { key: 'gysmc', header: 'Nhà cung cấp' },
+          { key: 'rkbmmc', header: 'Kho nhập' }, { key: 'crkfsmc', header: 'Cách nhập/xuất kho' },
+          { key: 'pjze', header: 'Tiền giá bán buôn', align: 'right' },
+          { key: 'ljze', header: 'Tiền giá lẻ', align: 'right' },
+          { key: 'zje', header: 'Tổng số tiền giá nhập', align: 'right' },
+          { key: 'czsj', header: 'Thời gian gửi' },
+          { key: 'jxcj', header: 'Chênh lệch nhập-xuất', align: 'right' },
         ],
         rowKey: 'crkId', filters: [
           { name: 'yfbmCode', label: 'Kho / nhà thuốc', ...YFBM_OPTIONS, defaultFirstOption: true },
