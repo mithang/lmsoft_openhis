@@ -152,6 +152,12 @@ export default function PatientLookupScreen() {
         />
       ) : (
         <>
+          {lookupQuery.data.partialFailed ? (
+            <Text color={tokens.colors.status.warning.fg} marginTop="$4" accessibilityRole="alert">
+              Một phần dữ liệu chưa tải được — kết quả dưới đây có thể chưa đầy đủ, vui lòng thử
+              lại.
+            </Text>
+          ) : null}
           <Text fontSize="$lg" fontWeight="$bold" marginTop="$4" marginBottom="$2">
             Hồ sơ đăng ký
           </Text>
