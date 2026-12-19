@@ -57,7 +57,11 @@ namespace Newtouch.OR.API.Controllers
         {
             var response = CommonExecute<ParityRequest, DefaultResponse>((r, resp) =>
             {
-                resp.data = _repo.FindEntity(r.keyValue);
+                // dot-1689: GetFormJson truoc day FindEntity(keyValue) khong
+                // loc co so/hieu luc nen doc duoc ban ghi co so khac/da xoa
+                // neu biet Id; dung predicate nhu DeleteData cung controller
+                // (Id + OrganizeId session + zt=1). Chi doc.
+                resp.data = _repo.FindEntity(p => p.Id == r.keyValue && p.OrganizeId == r.OrganizeId && p.zt == "1");
                 resp.code = ResponseResultCode.SUCCESS;
             }, req);
             return CreateResponse(response);
@@ -138,7 +142,11 @@ namespace Newtouch.OR.API.Controllers
         {
             var response = CommonExecute<ParityRequest, DefaultResponse>((r, resp) =>
             {
-                resp.data = _repo.FindEntity(r.keyValue);
+                // dot-1689: GetFormJson truoc day FindEntity(keyValue) khong
+                // loc co so/hieu luc nen doc duoc ban ghi co so khac/da xoa
+                // neu biet Id; dung predicate nhu DeleteData cung controller
+                // (Id + OrganizeId session + zt=1). Chi doc.
+                resp.data = _repo.FindEntity(p => p.Id == r.keyValue && p.OrganizeId == r.OrganizeId && p.zt == "1");
                 resp.code = ResponseResultCode.SUCCESS;
             }, req);
             return CreateResponse(response);
@@ -219,7 +227,11 @@ namespace Newtouch.OR.API.Controllers
         {
             var response = CommonExecute<ParityRequest, DefaultResponse>((r, resp) =>
             {
-                resp.data = _repo.FindEntity(r.keyValue);
+                // dot-1689: GetFormJson truoc day FindEntity(keyValue) khong
+                // loc co so/hieu luc nen doc duoc ban ghi co so khac/da xoa
+                // neu biet Id; dung predicate nhu DeleteData cung controller
+                // (Id + OrganizeId session + zt=1). Chi doc.
+                resp.data = _repo.FindEntity(p => p.Id == r.keyValue && p.OrganizeId == r.OrganizeId && p.zt == "1");
                 resp.code = ResponseResultCode.SUCCESS;
             }, req);
             return CreateResponse(response);
@@ -300,7 +312,11 @@ namespace Newtouch.OR.API.Controllers
         {
             var response = CommonExecute<ParityRequest, DefaultResponse>((r, resp) =>
             {
-                resp.data = _repo.FindEntity(r.keyValue);
+                // dot-1689: GetFormJson truoc day FindEntity(keyValue) khong
+                // loc co so/hieu luc nen doc duoc ban ghi co so khac/da xoa
+                // neu biet Id; dung predicate nhu DeleteData cung controller
+                // (Id + OrganizeId session + zt=1). Chi doc.
+                resp.data = _repo.FindEntity(p => p.Id == r.keyValue && p.OrganizeId == r.OrganizeId && p.zt == "1");
                 resp.code = ResponseResultCode.SUCCESS;
             }, req);
             return CreateResponse(response);
@@ -381,7 +397,11 @@ namespace Newtouch.OR.API.Controllers
         {
             var response = CommonExecute<ParityRequest, DefaultResponse>((r, resp) =>
             {
-                resp.data = _repo.FindEntity(r.keyValue);
+                // dot-1689: GetFormJson truoc day FindEntity(keyValue) khong
+                // loc co so/hieu luc nen doc duoc ban ghi co so khac/da xoa
+                // neu biet Id; dung predicate nhu DeleteData cung controller
+                // (Id + OrganizeId session + zt=1). Chi doc.
+                resp.data = _repo.FindEntity(p => p.Id == r.keyValue && p.OrganizeId == r.OrganizeId && p.zt == "1");
                 resp.code = ResponseResultCode.SUCCESS;
             }, req);
             return CreateResponse(response);

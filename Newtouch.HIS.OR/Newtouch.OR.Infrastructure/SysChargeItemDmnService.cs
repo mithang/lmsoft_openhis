@@ -289,14 +289,19 @@ left join NewtouchHIS_Base.[dbo].V_S_xt_sfdl(nolock) sfdl on sfdl.dlCode = b.sfd
         {
             //Danh sách khoản thu phí
             // dot-1674: them mzzybz,kffw (DTO byte non-nullable; thieu select thi payload luon 0 -> FE hien Chung/Toan vien gia cho moi mau, grid Search select mb.mzzybz that, writer insert xt_sfmb co 2 cot nay).
+            // dot-1689: orgId truoc day khong duoc dung (caller API/Web deu
+            // truyen OrganizeId session) nen biet sfmbbh la doc duoc mau phi
+            // co so khac, SysList lai lay theo OrganizeId cua mau do. Loc
+            // dung co so nhu GetChargeTemplateChargeItemList/Search. Chi doc.
             string sql = @"select sfmbbh,OrganizeId,sfmb,sfmbmc,mzzybz,kffw,ks,px,zt
 from [NewtouchHIS_Sett].[dbo].xt_sfmb with(nolock)
-where sfmbbh=@Id
+where sfmbbh=@Id and OrganizeId=@orgId
             ";
 
             var templateEntity = this.FindList<SysChargeTemplateDto>(sql, new SugarParameter[]
             {
-                new SugarParameter("@Id",keyValue), 
+                new SugarParameter("@Id",keyValue),
+                new SugarParameter("@orgId",orgId),
             }).FirstOrDefault();
             
             if (templateEntity == null || string.IsNullOrWhiteSpace(keyValue) || templateEntity.OrganizeId == null)

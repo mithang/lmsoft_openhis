@@ -2,7 +2,7 @@ import { friendlyErrorMessage } from '@his-next/i18n';
 import { NextRequest, NextResponse } from 'next/server';
 import { getMediUsageList } from '@/lib/baseapi';
 import { getSession, SESSION_COOKIE } from '@/lib/session';
-import { filterDrugUsage } from '@/lib/drug-usage-dict';
+import { filterDrugUsage, paginate } from '@/lib/drug-usage-dict';
 import type { YplxFilter } from '@/lib/drug-usage-dict';
 
 /**
@@ -27,9 +27,11 @@ export async function GET(req: NextRequest) {
   try {
     const all = await getMediUsageList();
     const filtered = filterDrugUsage(all, q, yplx);
-    const total = filtered.length;
-    const pageRows = filtered.slice((page - 1) * rows, page * rows);
-    return NextResponse.json({ ok: true, pagedByBff: true, data: { rows: pageRows, total, page, records: total } });
+    // dot-1689: page vuot total truoc day slice rong + tra page tho
+    // (trang 999/trong du total>0), lech /api/drug-formulations dung
+    // paginate kep trang cuoi va dashboard clampListPage dot-1674.
+    const { pageRows, total, page: safePage, totalPages } = paginate(filtered, page, rows);
+    return NextResponse.json({ ok: true, pagedByBff: true, data: { rows: pageRows, total, page: safePage, records: total, totalPages } });
   } catch (e) {
     return NextResponse.json({ ok: false, error: friendlyErrorMessage(e, 'Lỗi máy chủ') }, { status: 502 });
   }

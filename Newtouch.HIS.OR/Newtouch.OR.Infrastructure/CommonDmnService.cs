@@ -80,19 +80,21 @@ where zt='1' and organizeid=@orgId
 FROM [dbo].[OR_Operation] with(nolock)
 where zt='1' and organizeid=@orgId
 ";
+            // dot-1689: hai nhanh loc truoc day thieu dau dong ngoac va
+            // like '@ssdm%' la chuoi literal (khong phai tham so) nen
+            // ssdm khac rong la SQL loi cu phap; caller hien tai chi goi
+            // ssdm rong (toan danh muc, dot-1682) nen chua lo. Loc tien
+            // to ma/ten bang tham so nhu y goc (exact hoac prefix, OR
+            // ma/ten nhu FilterOperations mot tu). Chi doc.
             if (!string.IsNullOrWhiteSpace(ssdm))
             {
-                sql += " and (ssdm=@ssdm or ssdm like '@ssdm%' ";
-            }
-
-            if (!string.IsNullOrWhiteSpace(ssdm))
-            {
-                sql += " and (ssmc=@ssdm or ssmc like '@ssdm%' ";
+                sql += " and (ssdm=@ssdm or ssdm like @ssdmLike or ssmc=@ssdm or ssmc like @ssdmLike) ";
             }
 
             return this.FindList<OperationDicVO>(sql, new SugarParameter[] {
                 new SugarParameter("@orgId",orgId??"1"),
-                new SugarParameter("@ssdm",ssdm==null?"":ssdm)
+                new SugarParameter("@ssdm",ssdm==null?"":ssdm),
+                new SugarParameter("@ssdmLike",(ssdm==null?"":ssdm)+"%")
             });
         }
         public IList<OperationDicVO> GetOperations(string[] ssdm, string orgId)

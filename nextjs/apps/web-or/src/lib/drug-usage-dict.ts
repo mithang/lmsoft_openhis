@@ -184,11 +184,17 @@ export function filterJoinedFormulations(rows: JoinedFormulation[], q: string, y
 
 /** Phân trang phía BFF (API gốc không phân trang) — giống mẫu /api/drug-usage. */
 export function paginate<T>(rows: T[], page: number, rowsPerPage: number): { pageRows: T[]; total: number; page: number; totalPages: number } {
+  // dot-1689: page/rowsPerPage le/NaN/<=0 truoc day lot vao slice
+  // (page=1.5 tra page le, NaN slice rong) — chuan hoa so nguyen
+  // nhu clampListPage dot-1674, trang vuot cuoi kep trang cuoi.
+  const size = Math.floor(rowsPerPage);
+  const safeSize = Number.isFinite(size) && size >= 1 ? size : 10;
   const total = rows.length;
-  const totalPages = Math.max(1, Math.ceil(total / rowsPerPage));
-  const safePage = Math.min(Math.max(1, page), totalPages);
+  const totalPages = Math.max(1, Math.ceil(total / safeSize));
+  const current = Math.floor(page);
+  const safePage = Number.isFinite(current) ? Math.min(Math.max(1, current), totalPages) : 1;
   return {
-    pageRows: rows.slice((safePage - 1) * rowsPerPage, safePage * rowsPerPage),
+    pageRows: rows.slice((safePage - 1) * safeSize, safePage * safeSize),
     total,
     page: safePage,
     totalPages,
