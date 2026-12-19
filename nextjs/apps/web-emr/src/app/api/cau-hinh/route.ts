@@ -1,7 +1,7 @@
 import { friendlyErrorMessage } from '@his-next/i18n';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
-import { getSysConfigList, submitSysConfig } from '@/lib/emr-api';
+import { getSysConfigList, hasEmrIdentityCode, submitSysConfig } from '@/lib/emr-api';
 import { emrContextFromSession } from '@/lib/emr-bff';
 
 /**
@@ -37,10 +37,13 @@ export async function POST(req: NextRequest) {
   if (!ctx) {
     return NextResponse.json({ ok: false, error: 'Phiên đăng nhập không hợp lệ' }, { status: 401 });
   }
-  // dot-459: đường ghi trực tiếp ngoài emrBffPost; backend SysConfigSubmit
-  // dùng req.userCode trực tiếp (không fallback rygh) nên đòi riêng userCode
-  // non-blank, chặn trước khi gọi backend.
-  if (ctx.identity.userCode.trim() === '') {
+  // dot-459/dot-1292: đường ghi trực tiếp ngoài emrBffPost nên guard riêng
+  // tại route, nhưng cùng tiêu chí hasEmrIdentityCode như dispatch emr-bff:
+  // backend SysConfigSubmit (dot-471) suy modifierCode từ userCode non-blank,
+  // trống thì fallback rygh, cả hai trống/whitespace mới fail
+  // EMR_IDENTITY_REQUIRED. Chỉ chặn khi thiếu cả hai; phiên chỉ có rygh vẫn
+  // ghi được (guard riêng userCode trước đây chặn oan ca này).
+  if (!hasEmrIdentityCode(ctx.identity)) {
     return NextResponse.json(
       { ok: false, error: 'Phiên đăng nhập thiếu mã người dùng (CreatorCode), vui lòng đăng nhập lại' },
       { status: 401 },
