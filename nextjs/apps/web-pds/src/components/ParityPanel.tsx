@@ -78,6 +78,24 @@ export interface ParityFilter {
    * (đợt kiểm kê pdId) khai nhãn riêng, không báo sai là kho.
    */
   emptyOptionsLabel?: string;
+  /**
+   * dot-1630: nhãn option rỗng của filter select không bắt buộc (vd
+   * fybm chuyen-kho: rỗng = không lọc kho phát như gốc Warehousing
+   * gửi fybm=''). Không khai giữ 'Vui lòng chọn' (filter bắt buộc
+   * chọn như rkbm xuat-kho dot-1603).
+   */
+  emptyOptionLabel?: string;
+  /**
+   * dot-1630: filter date có defaultValue tương đối (gốc ApplyDelivery/
+   * Warehousing mặc định -31 ngày..hôm nay) nhưng xóa trắng được để bỏ
+   * lọc ngày như gốc (WdatePicker xóa được). Không khai thì xóa trắng
+   * giữ defaultValue (kssj/jssj mua-thuoc, backend DateTime không
+   * nullable và không có sentinel bỏ lọc). emptyValue là giá trị gửi
+   * khi rỗng: mặc định '' (backend string bỏ lọc); backend DateTime
+   * có sentinel <= MinDateTime thì khai '0001-01-01'.
+   */
+  clearable?: boolean;
+  emptyValue?: string;
   defaultValue?: string;
   /** Bước nhập số (vd '1' cho số nguyên); mặc định 'any' để nhập thập phân giá. */
   step?: string;
@@ -252,9 +270,17 @@ export function ParityPanel({ config }: { config: ParityConfig }) {
             const f = config.filters?.find((x) => x.name === k);
             // dot-1622: date có defaultValue (kssj/jssj DateTime backend
             // không nullable) bị xóa trắng thì giữ mặc định, không gửi ''
-            // làm bind lỗi; date không mặc định (cap-phat-khoa) gửi ''
-            // để SQL bỏ lọc ngày như gốc.
-            const value = f?.type === 'date' && v === '' && f.defaultValue ? f.defaultValue : v;
+            // làm bind lỗi. dot-1630: date clearable (mặc định tương đối
+            // -31..hôm nay như gốc) xóa trắng thì gửi emptyValue để bỏ
+            // lọc ngày như gốc, không kẹt ở mặc định.
+            const value =
+              f?.type === 'date' && v === ''
+                ? f.clearable
+                  ? (f.emptyValue ?? '')
+                  : f.defaultValue
+                    ? f.defaultValue
+                    : v
+                : v;
             return [
               k,
               f?.numeric && value !== ''
@@ -666,12 +692,13 @@ export function ParityPanel({ config }: { config: ParityConfig }) {
                     ? (f.emptyOptionsLabel ?? 'Chưa có kho được gán')
                     : 'Đang tải…'}
                 </option>
-              ) : !(filters[f.name] ?? '') ? (
+              ) : !(filters[f.name] ?? '') &&
+                !(f.options ?? []).some((o) => o.value === '') ? (
                 // dot-1603: filter không mặc định (vd nhà thuốc đích rkbm
                 // xuat-kho) phải hiện ô trống bắt buộc chọn; trước đây
                 // select hiện phần tử đầu trong khi state vẫn '' nên
                 // không chọn lại được chính phần tử đầu đó.
-                <option value="">Vui lòng chọn</option>
+                <option value="">{f.emptyOptionLabel ?? 'Vui lòng chọn'}</option>
               ) : null}
               {(f.options ?? options[f.name] ?? []).map((o) => (
                 <option key={o.value} value={o.value}>

@@ -109,7 +109,8 @@ describe('dot-1487 yfbmCode dynamic', () => {
     // và rkbm đích bỏ defaultFirst (-0/-1); bao-cao + duoc-khoa bỏ
     // filter yfbmCode chết của SelectStockTotal (-2/-2): 43/40.
     // dot-1622: rkbm xuat-kho (filter + field) sang lower-list (-2/-0): 41/40.
-    expect(all.match(/\.\.\.YFBM_OPTIONS/g)).toHaveLength(41);
+    // dot-1630: chuyen-kho thêm filter fybm nhà thuốc phát (+1/-0): 42/40.
+    expect(all.match(/\.\.\.YFBM_OPTIONS/g)).toHaveLength(42);
     expect(all.match(/defaultFirstOption: true/g)).toHaveLength(40);
     for (const seg of [
       "{ name: 'yfbmCode', label: 'Kho đích', type: 'select', required: true, ...YFBM_OPTIONS }",

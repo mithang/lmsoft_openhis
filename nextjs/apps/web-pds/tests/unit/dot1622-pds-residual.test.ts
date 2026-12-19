@@ -63,12 +63,13 @@ describe('dot-1622 PDS residual rkbm lower / mua-thuoc fpzt+ngày / cap-phat-kho
     expect(page).toContain(
       "{ name: 'slbm', label: 'Khoa lĩnh (mã)', type: 'text', placeholder: 'Vui lòng nhập bộ phận lĩnh thuốc' }",
     );
-    expect(page).toContain("{ name: 'txtStartDate', label: 'Từ ngày', type: 'date' }");
+    // dot-1630: mặc định ngày -31..hôm nay clearable + ffzt '0' gốc.
+    expect(page).toContain("{ name: 'txtStartDate', label: 'Từ ngày', type: 'date', defaultValue: startDate, clearable: true }");
     expect(page).toContain(
-      "{ name: 'txtEndDate', label: 'Đến ngày', type: 'date', endOfDay: true }",
+      "{ name: 'txtEndDate', label: 'Đến ngày', type: 'date', endOfDay: true, defaultValue: endDate, clearable: true }",
     );
     expect(page).toContain(
-      "{ name: 'ffzt', label: 'Trạng thái phát thuốc', defaultValue: '-1', options: [",
+      "{ name: 'ffzt', label: 'Trạng thái phát thuốc', defaultValue: '0', options: [",
     );
     expect(page).toContain("{ value: '-1', label: 'Tất cả' }");
     expect(page).toContain("'2': 'Đã phát toàn bộ'");

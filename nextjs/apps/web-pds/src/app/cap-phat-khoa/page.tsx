@@ -1,14 +1,20 @@
 import { Shell } from '@/components/Shell';
 import { ParityPanel } from '@/components/ParityPanel';
 import { StockActionPanel } from '@/components/StockActionPanel';
+import { formatLocalDate } from '@/lib/local-date';
 import { requireOperator } from '@/lib/require-operator';
 import { YFBM_OPTIONS } from '@/lib/yfbm-options';
 
 export const dynamic = 'force-dynamic';
 
-/** /cap-phat-khoa — dot-151 parity lõi kho PDS (bọc controller gốc, dữ liệu thật). dot-1443: nút Kết thúc (DrugStorage/Abandonzt, gốc ApplyDelivery gửi id=sldId khóa chính, chỉ khi ffzt Chưa phát/Đã phát một phần; gốc không hỏi xác nhận, bản này hỏi trước khi ghi). dot-1622: filter gốc ApplyDelivery (sldh + slbm text + txtStartDate/txtEndDate + ffzt dropdown Tất cả/0..3) trước đây bị hardcode listParams 2020-2030/ffzt=-1, không đổi được — nay filter thật gửi đúng param RequestInfo (API GetMedicineRequestInfo LIKE sldh/slbm, ffzt=-1 bỏ lọc, ngày trống bỏ lọc; txtEndDate gửi cuối ngày vì SQL <= @endTime). Nhãn cột ffzt=2 theo formatter lưới ApplyDelivery 'Đã phát toàn bộ'; dropdown lọc theo Description enum 'Đã phát hết' như ToDescSelectList gốc. */
+/** /cap-phat-khoa — dot-151 parity lõi kho PDS (bọc controller gốc, dữ liệu thật). dot-1443: nút Kết thúc (DrugStorage/Abandonzt, gốc ApplyDelivery gửi id=sldId khóa chính, chỉ khi ffzt Chưa phát/Đã phát một phần; gốc không hỏi xác nhận, bản này hỏi trước khi ghi). dot-1622: filter gốc ApplyDelivery (sldh + slbm text + txtStartDate/txtEndDate + ffzt dropdown Tất cả/0..3) trước đây bị hardcode listParams 2020-2030/ffzt=-1, không đổi được — nay filter thật gửi đúng param RequestInfo (API GetMedicineRequestInfo LIKE sldh/slbm, ffzt=-1 bỏ lọc, ngày trống bỏ lọc; txtEndDate gửi cuối ngày vì SQL <= @endTime). Nhãn cột ffzt=2 theo formatter lưới ApplyDelivery 'Đã phát toàn bộ'; dropdown lọc theo Description enum 'Đã phát hết' như ToDescSelectList gốc. dot-1630: mặc định đúng gốc ApplyDelivery — txtStartDate = hôm nay-31, txtEndDate = hôm nay (xóa trắng bỏ lọc ngày), ffzt mặc định '0' Chưa phát (ToDescSelectList(selectedValue=None=0), optionLabel 'Tất cả' không được chọn sẵn) thay vì trống/-1. */
 export default async function Page() {
   const operator = await requireOperator();
+  // dot-1630: gốc ApplyDelivery txtStartDate = DateTime.Now.AddDays(-31)
+  // 00:00, txtEndDate = DateTime.Now (lịch local, xem local-date.ts).
+  const now = new Date();
+  const startDate = formatLocalDate(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 31));
+  const endDate = formatLocalDate(now);
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Cấp phát cho khoa</h1>
@@ -18,9 +24,9 @@ export default async function Page() {
         listEndpoint: '/api/DrugStorage/RequestInfo', paged: true,
         filters: [
           { name: 'slbm', label: 'Khoa lĩnh (mã)', type: 'text', placeholder: 'Vui lòng nhập bộ phận lĩnh thuốc' },
-          { name: 'txtStartDate', label: 'Từ ngày', type: 'date' },
-          { name: 'txtEndDate', label: 'Đến ngày', type: 'date', endOfDay: true },
-          { name: 'ffzt', label: 'Trạng thái phát thuốc', defaultValue: '-1', options: [
+          { name: 'txtStartDate', label: 'Từ ngày', type: 'date', defaultValue: startDate, clearable: true },
+          { name: 'txtEndDate', label: 'Đến ngày', type: 'date', endOfDay: true, defaultValue: endDate, clearable: true },
+          { name: 'ffzt', label: 'Trạng thái phát thuốc', defaultValue: '0', options: [
             { value: '-1', label: 'Tất cả' }, { value: '0', label: 'Chưa phát' },
             { value: '1', label: 'Đã phát một phần' }, { value: '2', label: 'Đã phát hết' },
             { value: '3', label: 'Đã kết thúc' },

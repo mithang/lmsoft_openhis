@@ -1,14 +1,20 @@
 import { Shell } from '@/components/Shell';
 import { ParityPanel } from '@/components/ParityPanel';
 import { StockActionPanel } from '@/components/StockActionPanel';
+import { formatLocalDate } from '@/lib/local-date';
 import { requireOperator } from '@/lib/require-operator';
 import { YFBM_OPTIONS } from '@/lib/yfbm-options';
 
 export const dynamic = 'force-dynamic';
 
-/** /chuyen-kho — dot-151 parity lõi kho PDS (bọc controller gốc, dữ liệu thật). */
+/** /chuyen-kho — dot-151 parity lõi kho PDS (bọc controller gốc, dữ liệu thật). dot-1630: filter gốc Transfer/Warehousing (sldh + fybm nhà thuốc phát + startDate/endDate mặc định -31..hôm nay + ffzt Tất cả/0/1 ToSomeDescSelectList) trước đây chỉ có yfbmCode kho lĩnh + listParams ngày hardcode 2020-2030, không lọc được kho phát/trạng thái/ngày — nay filter thật (API RequestInfo -> GetTransferOrders: fybm lọc Ckbm, ffzt rỗng -> -1 bỏ lọc, ngày <= MinDateTime bỏ lọc nên xóa trắng gửi emptyValue '0001-01-01'); nhãn cột ffzt theo formatter Warehousing 'Chưa nhập kho/Nhập kho một phần/Đã nhập kho'. */
 export default async function Page() {
   const operator = await requireOperator();
+  // dot-1630: gốc Warehousing startDate = DateTime.Now.AddDays(-31)
+  // 00:00, endDate = DateTime.Now (lịch local, xem local-date.ts).
+  const now = new Date();
+  const startDate = formatLocalDate(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 31));
+  const endDate = formatLocalDate(now);
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Chuyển kho / điều chuyển thuốc</h1>
@@ -16,13 +22,21 @@ export default async function Page() {
 
       <ParityPanel config={{ 
         listEndpoint: '/api/OutOrInStored/RequestInfo', paged: true,
-        listParams: { startDate: '2020-01-01', endDate: '2030-01-01' },
         columns: [
           { key: 'Sldh', header: 'Số đơn lĩnh/chuyển' }, { key: 'yfbmmc', header: 'Bộ phận lĩnh' },
-          { key: 'Ckbm', header: 'Mã bộ phận xuất' }, { key: 'ffzt', header: 'Trạng thái phát', align: 'center', labels: { '0': 'Chưa phát', '1': 'Đã phát một phần', '2': 'Đã phát hết', '3': 'Đã kết thúc' } },
+          { key: 'Ckbm', header: 'Mã bộ phận xuất' }, { key: 'ffzt', header: 'Trạng thái phát', align: 'center', labels: { '0': 'Chưa nhập kho', '1': 'Nhập kho một phần', '2': 'Đã nhập kho', '3': 'Đã kết thúc' } },
           { key: 'CreateTime', header: 'Ngày tạo' },
         ],
-        rowKey: 'sldId', filters: [{ name: 'yfbmCode', label: 'Kho / nhà thuốc', ...YFBM_OPTIONS, defaultFirstOption: true }],
+        rowKey: 'sldId', filters: [
+          { name: 'yfbmCode', label: 'Kho / nhà thuốc', ...YFBM_OPTIONS, defaultFirstOption: true },
+          { name: 'fybm', label: 'Nhà thuốc phát thuốc', ...YFBM_OPTIONS, emptyOptionLabel: 'Tất cả nhà thuốc phát' },
+          { name: 'startDate', label: 'Từ ngày', type: 'date', defaultValue: startDate, clearable: true, emptyValue: '0001-01-01' },
+          { name: 'endDate', label: 'Đến ngày', type: 'date', endOfDay: true, defaultValue: endDate, clearable: true, emptyValue: '0001-01-01' },
+          { name: 'ffzt', label: 'Trạng thái phát thuốc', defaultValue: '', options: [
+            { value: '', label: 'Tất cả' }, { value: '0', label: 'Chưa phát' },
+            { value: '1', label: 'Đã phát một phần' },
+          ] },
+        ],
         searchPlaceholder: 'Số đơn lĩnh/chuyển', searchParam: 'sldh',
         emptyTitle: 'Chưa có yêu cầu điều chuyển/lĩnh',
       }} />

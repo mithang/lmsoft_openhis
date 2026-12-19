@@ -54,7 +54,12 @@ export default async function DictionariesPage() {
           c.yfbmmc as yfCode (TÊN, không phải mã; gốc FypzIndex header
           "Kho thuốc"/"Nhà thuốc", placeholder "Kho thuốc/Nhà thuốc",
           keyword LIKE cả hai tên). Sửa phải nạp GetFypzFormJson như gốc
-          FypzForm (mã thật) — prefill từ dòng lưới sẽ gửi tên thành mã. */}
+          FypzForm (mã thật) — prefill từ dòng lưới sẽ gửi tên thành mã.
+          dot-1630: options tách cấp yjbmjb như gốc FypzForm (ykCode
+          GetCodeSelectJson yjbmjb=1 kho thuốc, yfCode yjbmjb=2 nhà
+          thuốc; SQL GetCodeName lọc xt_yfbm.yjbmjb=@yjbmjb) — trước đây
+          cả hai dùng GetYFYKCodeSelectJson (không lọc cấp) nên chọn
+          được nhà thuốc làm kho thuốc và ngược lại. */}
       <ParityPanel config={{
         listEndpoint: '/api/Dictionaries/GetFypzPagintionGridJson', paged: true,
         columns: [
@@ -65,8 +70,8 @@ export default async function DictionariesPage() {
         formEndpoint: '/api/Dictionaries/GetFypzFormJson', formKeyParam: 'keyValue',
         searchPlaceholder: 'Kho thuốc/Nhà thuốc',
         formFields: [
-          { name: 'ykCode', label: 'Kho thuốc', required: true, optionsEndpoint: '/api/Dictionaries/GetYFYKCodeSelectJson' },
-          { name: 'yfCode', label: 'Nhà thuốc', required: true, optionsEndpoint: '/api/Dictionaries/GetYFYKCodeSelectJson' },
+          { name: 'ykCode', label: 'Kho thuốc', required: true, optionsEndpoint: '/api/Dictionaries/GetCodeSelectJson', optionsParams: { yjbmjb: '1' } },
+          { name: 'yfCode', label: 'Nhà thuốc', required: true, optionsEndpoint: '/api/Dictionaries/GetCodeSelectJson', optionsParams: { yjbmjb: '2' } },
           { name: 'zt', label: 'Trạng thái', type: 'select', options: [{ value: '1', label: 'Đang dùng' }, { value: '0', label: 'Đã tắt' }] },
         ],
         submitEndpoint: '/api/Dictionaries/SubmitFypzForm',
@@ -79,7 +84,10 @@ export default async function DictionariesPage() {
           (TÊN; gốc KsFypzIndex header "Nhà thuốc"/"Khoa"). Keyword SQL
           chỉ LIKE tên nhà thuốc (b.yfbmmc) dù placeholder gốc ghi
           "Nhà thuốc/Khoa" -> placeholder ghi đúng phạm vi thật. Sửa nạp
-          GetKsFypzFormJson (mã thật) như gốc KsFypzForm. */}
+          GetKsFypzFormJson (mã thật) như gốc KsFypzForm. dot-1630:
+          yfCode GetCodeSelectJson yjbmjb=2 và ksCode
+          GetKsCodeSelectJson yjbmjb=2 đúng gốc KsFypzForm (trước đây
+          yfCode không lọc cấp, ksCode gửi yjbmjb=0). */}
       <ParityPanel config={{
         listEndpoint: '/api/Dictionaries/GetKsFypzGridJson', paged: true,
         columns: [
@@ -90,8 +98,8 @@ export default async function DictionariesPage() {
         formEndpoint: '/api/Dictionaries/GetKsFypzFormJson', formKeyParam: 'keyValue',
         searchPlaceholder: 'Tên nhà thuốc',
         formFields: [
-          { name: 'ksCode', label: 'Khoa', required: true, optionsEndpoint: '/api/Dictionaries/GetKsCodeSelectJson', optionsParams: { yjbmjb: '0' } },
-          { name: 'yfCode', label: 'Nhà thuốc', required: true, optionsEndpoint: '/api/Dictionaries/GetYFYKCodeSelectJson' },
+          { name: 'ksCode', label: 'Khoa', required: true, optionsEndpoint: '/api/Dictionaries/GetKsCodeSelectJson', optionsParams: { yjbmjb: '2' } },
+          { name: 'yfCode', label: 'Nhà thuốc', required: true, optionsEndpoint: '/api/Dictionaries/GetCodeSelectJson', optionsParams: { yjbmjb: '2' } },
           { name: 'zt', label: 'Trạng thái', type: 'select', options: [{ value: '1', label: 'Đang dùng' }, { value: '0', label: 'Đã tắt' }] },
         ],
         submitEndpoint: '/api/Dictionaries/SubmitKsFypzForm',

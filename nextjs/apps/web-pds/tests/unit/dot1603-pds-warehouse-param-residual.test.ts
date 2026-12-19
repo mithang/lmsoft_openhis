@@ -55,8 +55,12 @@ describe('dot-1603 PDS param kho chắc chắn: xuat-kho thiếu yfbmCode, Selec
 
   it('ParityPanel: filter không mặc định hiện option trống Vui lòng chọn', () => {
     const src = readApp('src/components/ParityPanel.tsx');
-    expect(src).toContain(") : !(filters[f.name] ?? '') ? (");
-    expect(src).toContain('<option value="">Vui lòng chọn</option>');
+    // dot-1630: không thêm option rỗng trùng khi options tĩnh đã có
+    // value '' (ffzt Tất cả chuyen-kho).
+    expect(src).toContain("!(f.options ?? []).some((o) => o.value === '')");
+    // dot-1630: nhãn option rỗng tùy filter (emptyOptionLabel),
+    // mặc định vẫn 'Vui lòng chọn' cho filter bắt buộc chọn.
+    expect(src).toContain(`<option value="">{f.emptyOptionLabel ?? 'Vui lòng chọn'}</option>`);
   });
 
   it('bao-cao + duoc-khoa SelectStockTotal: không còn filter yfbmCode chết, cột dw bỏ ở bao-cao', () => {

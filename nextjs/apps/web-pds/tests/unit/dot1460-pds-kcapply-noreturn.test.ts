@@ -115,8 +115,10 @@ describe('dot-1460 PDS panel KcApplyNoReturnDrugs (F6 Trả lại)', () => {
 
     const cap = readApp('src/app/cap-phat-khoa/page.tsx');
     // dot-1622: filter gốc ApplyDelivery thay listParams hardcode.
-    expect(cap).toContain("{ name: 'txtStartDate', label: 'Từ ngày', type: 'date' }");
-    expect(cap).toContain("{ name: 'ffzt', label: 'Trạng thái phát thuốc', defaultValue: '-1'");
+    // dot-1630: mặc định ngày -31..hôm nay clearable, ffzt mặc định
+    // '0' (ToDescSelectList selectedValue None gốc).
+    expect(cap).toContain("{ name: 'txtStartDate', label: 'Từ ngày', type: 'date', defaultValue: startDate, clearable: true }");
+    expect(cap).toContain("{ name: 'ffzt', label: 'Trạng thái phát thuốc', defaultValue: '0'");
     expect(
       readRepo('Newtouch.HIS.PDS/Newtouch.PDS.API/Controllers/DrugStorageController.cs'),
     ).toContain('var ffzt = req.ffzt == "" ? "-1" : req.ffzt;');
