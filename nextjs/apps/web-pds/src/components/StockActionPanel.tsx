@@ -30,6 +30,14 @@ export interface StockField {
   /** Mặc định phần tử đầu options động (gốc CurrentYfbm = FirstOrDefault);
    * chỉ cho "kho hiện tại", kho đích/nhận/xuất phải tự chọn. */
   defaultFirstOption?: boolean;
+  /**
+   * dot-1622: options phụ thuộc field khác trong cùng panel (rkbm đích
+   * GetTheLowerYfbmCodeList theo yfbmCode kho hiện tại). Map param ->
+   * tên field nguồn; đổi nguồn thì xóa giá trị phụ thuộc, nạp lại.
+   */
+  optionsParamsFromField?: Record<string, string>;
+  /** dot-1622: nhãn khi options động rỗng (mặc định giữ nhãn kho dot-1487). */
+  emptyOptionsLabel?: string;
 }
 
 export interface StockResultColumn {
@@ -67,26 +75,40 @@ export function StockActionPanel({ config }: { config: StockActionConfig }) {
   const [options, setOptions] = useState<Record<string, SelectOption[]>>({});
 
   useEffect(() => {
-    for (const f of config.fields) {
-      if (!f.optionsEndpoint) continue;
-      void (async () => {
+    void (async () => {
+      const values: Record<string, string> = Object.fromEntries(
+        config.fields.map((f) => [f.name, f.defaultValue ?? '']),
+      );
+      const loadOptions = async (f: StockField) => {
+        if (!f.optionsEndpoint) return;
         try {
+          const fromField = Object.fromEntries(
+            Object.entries(f.optionsParamsFromField ?? {}).map(([param, source]) => [
+              param,
+              values[source] ?? '',
+            ]),
+          );
           const opts = await fetchParityOptions(
-            f.optionsEndpoint!,
-            f.optionsParams ?? {},
+            f.optionsEndpoint,
+            { ...(f.optionsParams ?? {}), ...fromField },
             f.idField ?? 'id',
             f.textField ?? 'text',
           );
           setOptions((prev) => ({ ...prev, [f.name]: opts }));
-          if (f.defaultFirstOption && opts[0]) {
+          if (f.defaultFirstOption && opts[0] && !values[f.name]) {
+            values[f.name] = opts[0].value;
             setForm((prev) => (prev[f.name] ? prev : { ...prev, [f.name]: opts[0].value }));
           }
         } catch {
           /* lookup lỗi: select trống trung thực, trường bắt buộc chặn gửi */
           setOptions((prev) => ({ ...prev, [f.name]: [] }));
         }
-      })();
-    }
+      };
+      const dynamic = config.fields.filter((f) => f.optionsEndpoint);
+      // dot-1622: field phụ thuộc nạp sau field nguồn có mặc định.
+      await Promise.all(dynamic.filter((f) => !f.optionsParamsFromField).map(loadOptions));
+      await Promise.all(dynamic.filter((f) => f.optionsParamsFromField).map(loadOptions));
+    })();
     // Chỉ nạp options một lần khi mount.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -182,11 +204,38 @@ export function StockActionPanel({ config }: { config: StockActionConfig }) {
               <select
                 className="min-h-[44px] rounded-md border border-slate-300 px-3 py-2"
                 value={form[f.name] ?? ''}
-                onChange={(e) => setForm({ ...form, [f.name]: e.target.value })}
+                onChange={(e) => {
+                  const next = { ...form, [f.name]: e.target.value };
+                  // dot-1622: đổi field nguồn (kho hiện tại) -> xóa giá
+                  // trị phụ thuộc cũ (rkbm đích) + nạp lại options.
+                  const dependents = config.fields.filter(
+                    (d) =>
+                      d.optionsEndpoint &&
+                      Object.values(d.optionsParamsFromField ?? {}).includes(f.name),
+                  );
+                  for (const d of dependents) next[d.name] = '';
+                  setForm(next);
+                  for (const d of dependents) {
+                    const fromField = Object.fromEntries(
+                      Object.entries(d.optionsParamsFromField ?? {}).map(([param, source]) => [
+                        param,
+                        next[source] ?? '',
+                      ]),
+                    );
+                    void fetchParityOptions(
+                      d.optionsEndpoint!,
+                      { ...(d.optionsParams ?? {}), ...fromField },
+                      d.idField ?? 'id',
+                      d.textField ?? 'text',
+                    )
+                      .then((opts) => setOptions((prev) => ({ ...prev, [d.name]: opts })))
+                      .catch(() => setOptions((prev) => ({ ...prev, [d.name]: [] })));
+                  }
+                }}
               >
                 <option value="">
                   {f.optionsEndpoint && options[f.name]?.length === 0
-                    ? 'Chưa có kho được gán'
+                    ? (f.emptyOptionsLabel ?? 'Chưa có kho được gán')
                     : 'Chưa chọn'}
                 </option>
                 {(f.options ?? options[f.name] ?? []).map((o) => (

@@ -96,9 +96,9 @@ describe('dot-1460 PDS panel KcApplyNoReturnDrugs (F6 Trả lại)', () => {
 
   it('fix-forward dot-1443: listParams mua-thuoc/don-hang/cap-phat-khoa đúng contract gốc/API', () => {
     const mua = readApp('src/app/mua-thuoc/page.tsx');
-    expect(mua).toContain(
-      "listParams: { kssj: '2020-01-01', jssj: '2030-01-01', ddzt: 0 }",
-    );
+    // dot-1622: kssj/jssj filter date, ddzt 0 giữ trong listParams.
+    expect(mua).toContain('listParams: { ddzt: 0 }');
+    expect(mua).toContain("defaultValue: '2020-01-01'");
     expect(mua).not.toContain('ddzt: -1');
     expect(mua).toContain('đơn mua mọi trạng thái trong khoảng ngày lọc');
     expect(mua).not.toContain('bảng trống là dữ liệu thật');
@@ -114,9 +114,9 @@ describe('dot-1460 PDS panel KcApplyNoReturnDrugs (F6 Trả lại)', () => {
     );
 
     const cap = readApp('src/app/cap-phat-khoa/page.tsx');
-    expect(cap).toContain(
-      "listParams: { txtStartDate: '2020-01-01', txtEndDate: '2030-01-01', ffzt: '-1' }",
-    );
+    // dot-1622: filter gốc ApplyDelivery thay listParams hardcode.
+    expect(cap).toContain("{ name: 'txtStartDate', label: 'Từ ngày', type: 'date' }");
+    expect(cap).toContain("{ name: 'ffzt', label: 'Trạng thái phát thuốc', defaultValue: '-1'");
     expect(
       readRepo('Newtouch.HIS.PDS/Newtouch.PDS.API/Controllers/DrugStorageController.cs'),
     ).toContain('var ffzt = req.ffzt == "" ? "-1" : req.ffzt;');

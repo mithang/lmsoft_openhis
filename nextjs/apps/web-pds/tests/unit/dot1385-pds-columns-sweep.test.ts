@@ -60,8 +60,12 @@ describe('dot-1385 PDS columns sweep', () => {
     for (const d of ['Chưa phát', 'Đã phát một phần', 'Đã phát hết', 'Đã kết thúc']) {
       expect(enumDb).toContain(`[Description("${d}")]`);
     }
+    // dot-1622: cột cap-phat-khoa theo formatter ApplyDelivery
+    // 'Đã phát toàn bộ'; 3 trang còn lại giữ Description enum.
+    expect(readApp('src/app/cap-phat-khoa/page.tsx')).toContain(
+      "{ key: 'ffzt', header: 'Trạng thái phát', align: 'center', labels: { '0': 'Chưa phát', '1': 'Đã phát một phần', '2': 'Đã phát toàn bộ', '3': 'Đã kết thúc' } }",
+    );
     for (const rel of [
-      'src/app/cap-phat-khoa/page.tsx',
       'src/app/chuyen-kho/page.tsx',
       'src/app/linh-thuoc/page.tsx',
       'src/app/don-hang/page.tsx',
@@ -83,7 +87,9 @@ describe('dot-1385 PDS columns sweep', () => {
     );
     // dot-1460 fix-forward dot-1443: ddzt 0 = mọi trạng thái (repo chỉ
     // bỏ lọc khi ddzt==0; -1 cũ lọc ddzt=-1 nên bảng luôn trống).
-    expect(purchase).toContain('listParams: { kssj: \'2020-01-01\', jssj: \'2030-01-01\', ddzt: 0 }');
+    // dot-1622: kssj/jssj thành filter date sửa được (mặc định 2020-2030).
+    expect(purchase).toContain('listParams: { ddzt: 0 }');
+    expect(purchase).toContain("{ name: 'kssj', label: 'Thời gian đơn hàng từ', type: 'date', defaultValue: '2020-01-01' }");
     const bill = sliceFrom(page, '/api/Purchase/GetBillStoreGridJson', '<StockActionPanel');
     expect(bill).toContain(
       "{ key: 'fpzt', header: 'Trạng thái nhập kho', align: 'center', labels: { '0': 'Chưa nhập kho', '1': 'Đã nhập kho' } }",

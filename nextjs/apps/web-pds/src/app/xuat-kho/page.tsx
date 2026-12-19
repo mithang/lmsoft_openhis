@@ -17,7 +17,15 @@ export const dynamic = 'force-dynamic';
  * defaultFirstOption như kho hiện tại, rkbm không mặc định (phải chọn
  * đích). Cột kcsl/pc cũ trống luôn vì SQL tổng hợp theo thuốc không
  * select kcsl/pc (chỉ ypdm/ypmc/dlmc/gg/ycmc/slStr/lsj/lsze/dw/
- * lsjdjdw) — thay bằng gg/ycmc/slStr/lsjdjdw/lsze như lưới gốc. */
+ * lsjdjdw) — thay bằng gg/ycmc/slStr/lsjdjdw/lsze như lưới gốc.
+ * dot-1622: rkbm đích trước đây dùng YFBM_OPTIONS (kho user được gán,
+ * gồm cả kho hiện tại) trong khi gốc GetTargetDept chỉ nạp nhà thuốc
+ * CẤP DƯỚI kho hiện tại qua GetTheLowerYfbmCodeList(keyword,
+ * CurrentYfbm) — SQL xt_yp_fypz ykCode=@yfbmCode, keyword phải gửi ''
+ * (null -> LIKE '%'+null+'%' = null, rỗng luôn). Nay filter + field
+ * rkbm nạp lower-list phụ thuộc yfbmCode đã chọn. fyfs panel dưới
+ * trước đây nhập tay mã, gốc bindSelect GetCrkfs?crkbz=1
+ * (crkfsCode/crkfsmc) — nay select đúng endpoint đó. */
 export default async function Page() {
   const operator = await requireOperator();
   return (
@@ -36,7 +44,7 @@ export default async function Page() {
         ],
         rowKey: 'ypdm', filters: [
           { name: 'yfbmCode', label: 'Kho hiện tại', ...YFBM_OPTIONS, defaultFirstOption: true },
-          { name: 'rkbm', label: 'Nhà thuốc đích', ...YFBM_OPTIONS },
+          { name: 'rkbm', label: 'Nhà thuốc đích', optionsEndpoint: '/api/DrugStorage/GetTheLowerYfbmCodeList', optionsParams: { keyword: '' }, optionsParamsFromFilter: { yfbmCode: 'yfbmCode' }, idField: 'yfbmCode', textField: 'yfbmmc', emptyOptionsLabel: 'Chưa có nhà thuốc cấp dưới kho hiện tại' },
         ],
         // dot-1612: gốc DirectDeliveryBatch chỉ chọn kho đích, API
         // GetDirectDeliveryDrugsList không đọc keyword -> ẩn ô tìm chết
@@ -54,9 +62,10 @@ export default async function Page() {
       <StockActionPanel config={{ title: 'Xuất trực tiếp hàng loạt', endpoint: '/api/DrugStorage/DirectDeliveryBatchSubmit',
         confirmText: 'Xuất trực tiếp các thuốc đã chọn?',
         fields: [ { name: 'yfbmCode', label: 'Kho hiện tại', type: 'select', required: true, ...YFBM_OPTIONS, defaultFirstOption: true },
-          { name: 'rkbm', label: 'Nhận', type: 'select', required: true, ...YFBM_OPTIONS },
+          { name: 'rkbm', label: 'Nhà thuốc đích', type: 'select', required: true, optionsEndpoint: '/api/DrugStorage/GetTheLowerYfbmCodeList', optionsParams: { keyword: '' }, optionsParamsFromField: { yfbmCode: 'yfbmCode' }, idField: 'yfbmCode', textField: 'yfbmmc', emptyOptionsLabel: 'Chưa có nhà thuốc cấp dưới kho hiện tại' },
           { name: 'ypCodes', label: 'Mã thuốc (cách nhau dấu phẩy)', required: true },
-          { name: 'djh', label: 'Số chứng từ', required: true }, { name: 'fyfs', label: 'Phương thức phát', required: true },
+          { name: 'djh', label: 'Số chứng từ', required: true },
+          { name: 'fyfs', label: 'Cách phát thuốc', type: 'select', required: true, optionsEndpoint: '/api/DrugStorage/GetCrkfs', optionsParams: { crkbz: '1' }, idField: 'crkfsCode', textField: 'crkfsmc', emptyOptionsLabel: 'Chưa có phương thức phát' },
         ] }} />
       <StockActionPanel config={{ title: 'Xuất trực tiếp theo chứng từ', endpoint: '/api/OutOrInStored/SubmitDeliveryDirect',
         confirmText: 'Ghi xuất trực tiếp theo chứng từ này?',

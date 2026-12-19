@@ -6,7 +6,7 @@ import { YFBM_OPTIONS } from '@/lib/yfbm-options';
 
 export const dynamic = 'force-dynamic';
 
-/** /cap-phat-khoa — dot-151 parity lõi kho PDS (bọc controller gốc, dữ liệu thật). dot-1443: nút Kết thúc (DrugStorage/Abandonzt, gốc ApplyDelivery gửi id=sldId khóa chính, chỉ khi ffzt Chưa phát/Đã phát một phần; gốc không hỏi xác nhận, bản này hỏi trước khi ghi). */
+/** /cap-phat-khoa — dot-151 parity lõi kho PDS (bọc controller gốc, dữ liệu thật). dot-1443: nút Kết thúc (DrugStorage/Abandonzt, gốc ApplyDelivery gửi id=sldId khóa chính, chỉ khi ffzt Chưa phát/Đã phát một phần; gốc không hỏi xác nhận, bản này hỏi trước khi ghi). dot-1622: filter gốc ApplyDelivery (sldh + slbm text + txtStartDate/txtEndDate + ffzt dropdown Tất cả/0..3) trước đây bị hardcode listParams 2020-2030/ffzt=-1, không đổi được — nay filter thật gửi đúng param RequestInfo (API GetMedicineRequestInfo LIKE sldh/slbm, ffzt=-1 bỏ lọc, ngày trống bỏ lọc; txtEndDate gửi cuối ngày vì SQL <= @endTime). Nhãn cột ffzt=2 theo formatter lưới ApplyDelivery 'Đã phát toàn bộ'; dropdown lọc theo Description enum 'Đã phát hết' như ToDescSelectList gốc. */
 export default async function Page() {
   const operator = await requireOperator();
   return (
@@ -16,10 +16,19 @@ export default async function Page() {
 
       <ParityPanel config={{ 
         listEndpoint: '/api/DrugStorage/RequestInfo', paged: true,
-        listParams: { txtStartDate: '2020-01-01', txtEndDate: '2030-01-01', ffzt: '-1' },
+        filters: [
+          { name: 'slbm', label: 'Khoa lĩnh (mã)', type: 'text', placeholder: 'Vui lòng nhập bộ phận lĩnh thuốc' },
+          { name: 'txtStartDate', label: 'Từ ngày', type: 'date' },
+          { name: 'txtEndDate', label: 'Đến ngày', type: 'date', endOfDay: true },
+          { name: 'ffzt', label: 'Trạng thái phát thuốc', defaultValue: '-1', options: [
+            { value: '-1', label: 'Tất cả' }, { value: '0', label: 'Chưa phát' },
+            { value: '1', label: 'Đã phát một phần' }, { value: '2', label: 'Đã phát hết' },
+            { value: '3', label: 'Đã kết thúc' },
+          ] },
+        ],
         columns: [
           { key: 'Sldh', header: 'Số đơn lĩnh' }, { key: 'yfbmmc', header: 'Khoa lĩnh' },
-          { key: 'Ckbm', header: 'Mã kho xuất' }, { key: 'ffzt', header: 'Trạng thái phát', align: 'center', labels: { '0': 'Chưa phát', '1': 'Đã phát một phần', '2': 'Đã phát hết', '3': 'Đã kết thúc' } },
+          { key: 'Ckbm', header: 'Mã kho xuất' }, { key: 'ffzt', header: 'Trạng thái phát', align: 'center', labels: { '0': 'Chưa phát', '1': 'Đã phát một phần', '2': 'Đã phát toàn bộ', '3': 'Đã kết thúc' } },
           { key: 'CreateTime', header: 'Ngày tạo' },
         ],
         rowKey: 'sldId',

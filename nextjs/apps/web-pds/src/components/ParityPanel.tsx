@@ -47,6 +47,23 @@ export interface ParityField {
 export interface ParityFilter {
   name: string;
   label: string;
+  /**
+   * dot-1622: filter nhập tay như gốc ApplyDelivery (slbm text,
+   * txtStartDate/txtEndDate date) / Purchase kssj/jssj — trước đây
+   * ParityFilter chỉ select nên các trang phải hardcode listParams,
+   * người dùng không đổi được điều kiện lọc gốc. Không khai = select.
+   */
+  type?: 'select' | 'text' | 'date';
+  placeholder?: string;
+  /** dot-1622: filter date gửi cuối ngày (SQL <= @endTime, gốc chọn cả giờ). */
+  endOfDay?: boolean;
+  /**
+   * dot-1622: options phụ thuộc giá trị filter khác (rkbm đích =
+   * GetTheLowerYfbmCodeList theo yfbmCode kho hiện tại, gốc
+   * DirectDeliveryBatch GetTargetDept). Map param -> tên filter nguồn;
+   * đổi nguồn thì xóa giá trị phụ thuộc và nạp lại options.
+   */
+  optionsParamsFromFilter?: Record<string, string>;
   /** Options tĩnh; bỏ trống khi dùng optionsEndpoint (dot-1487 kho động). */
   options?: { value: string; label: string }[];
   optionsEndpoint?: string;
@@ -231,10 +248,22 @@ export function ParityPanel({ config }: { config: ParityConfig }) {
       try {
         // dot-1495: filter numeric gửi số (API int); còn lại giữ chuỗi như cũ.
         const fltParams = Object.fromEntries(
-          Object.entries(flt).map(([k, v]) => [
-            k,
-            config.filters?.find((f) => f.name === k)?.numeric && v !== '' ? Number(v) : v,
-          ]),
+          Object.entries(flt).map(([k, v]) => {
+            const f = config.filters?.find((x) => x.name === k);
+            // dot-1622: date có defaultValue (kssj/jssj DateTime backend
+            // không nullable) bị xóa trắng thì giữ mặc định, không gửi ''
+            // làm bind lỗi; date không mặc định (cap-phat-khoa) gửi ''
+            // để SQL bỏ lọc ngày như gốc.
+            const value = f?.type === 'date' && v === '' && f.defaultValue ? f.defaultValue : v;
+            return [
+              k,
+              f?.numeric && value !== ''
+                ? Number(value)
+                : f?.endOfDay && value !== ''
+                  ? `${value} 23:59:59`
+                  : value,
+            ];
+          }),
         );
         const params: Record<string, unknown> = { ...(config.listParams ?? {}), ...fltParams };
         if (config.paged) {
@@ -281,22 +310,30 @@ export function ParityPanel({ config }: { config: ParityConfig }) {
     }
     void (async () => {
       const next = { ...filters };
-      await Promise.all(
-        dynamicFilters.map(async (f) => {
-          try {
-            const opts = await fetchParityOptions(
-              f.optionsEndpoint!,
-              f.optionsParams ?? {},
-              f.idField ?? 'id',
-              f.textField ?? 'text',
-            );
-            setOptions((prev) => ({ ...prev, [f.name]: opts }));
-            if (f.defaultFirstOption && !next[f.name] && opts[0]) next[f.name] = opts[0].value;
-          } catch {
-            setOptions((prev) => ({ ...prev, [f.name]: [] }));
-          }
-        }),
-      );
+      const loadOptions = async (f: ParityFilter) => {
+        try {
+          const fromFilter = Object.fromEntries(
+            Object.entries(f.optionsParamsFromFilter ?? {}).map(([param, source]) => [
+              param,
+              next[source] ?? '',
+            ]),
+          );
+          const opts = await fetchParityOptions(
+            f.optionsEndpoint!,
+            { ...(f.optionsParams ?? {}), ...fromFilter },
+            f.idField ?? 'id',
+            f.textField ?? 'text',
+          );
+          setOptions((prev) => ({ ...prev, [f.name]: opts }));
+          if (f.defaultFirstOption && !next[f.name] && opts[0]) next[f.name] = opts[0].value;
+        } catch {
+          setOptions((prev) => ({ ...prev, [f.name]: [] }));
+        }
+      };
+      // dot-1622: filter phụ thuộc (rkbm theo yfbmCode) nạp SAU filter
+      // nguồn đã có mặc định phần tử đầu, không nạp với kho rỗng.
+      await Promise.all(dynamicFilters.filter((f) => !f.optionsParamsFromFilter).map(loadOptions));
+      await Promise.all(dynamicFilters.filter((f) => f.optionsParamsFromFilter).map(loadOptions));
       setFilters(next);
       void load(1, '', next);
     })();
@@ -579,12 +616,47 @@ export function ParityPanel({ config }: { config: ParityConfig }) {
         {(config.filters ?? []).map((f) => (
           <label key={f.name} className="flex flex-col gap-1 text-sm">
             <span className="font-medium text-slate-700">{f.label}</span>
+            {f.type === 'text' || f.type === 'date' ? (
+              <input
+                className="min-h-[44px] rounded-md border border-slate-300 px-3 py-2"
+                type={f.type}
+                value={filters[f.name] ?? ''}
+                placeholder={f.placeholder}
+                onChange={(e) => setFilters({ ...filters, [f.name]: e.target.value })}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') void load(1, keyword, filters);
+                }}
+              />
+            ) : (
             <select
               className="min-h-[44px] rounded-md border border-slate-300 px-3 py-2"
               value={filters[f.name] ?? ''}
               onChange={(e) => {
                 const next = { ...filters, [f.name]: e.target.value };
+                // dot-1622: đổi filter nguồn (kho hiện tại) thì giá trị
+                // phụ thuộc cũ (rkbm đích cấp dưới kho cũ) không còn
+                // hợp lệ — xóa và nạp lại options theo nguồn mới.
+                const dependents = (config.filters ?? []).filter(
+                  (d) => d.optionsEndpoint && Object.values(d.optionsParamsFromFilter ?? {}).includes(f.name),
+                );
+                for (const d of dependents) next[d.name] = '';
                 setFilters(next);
+                for (const d of dependents) {
+                  const fromFilter = Object.fromEntries(
+                    Object.entries(d.optionsParamsFromFilter ?? {}).map(([param, source]) => [
+                      param,
+                      next[source] ?? '',
+                    ]),
+                  );
+                  void fetchParityOptions(
+                    d.optionsEndpoint!,
+                    { ...(d.optionsParams ?? {}), ...fromFilter },
+                    d.idField ?? 'id',
+                    d.textField ?? 'text',
+                  )
+                    .then((opts) => setOptions((prev) => ({ ...prev, [d.name]: opts })))
+                    .catch(() => setOptions((prev) => ({ ...prev, [d.name]: [] })));
+                }
                 void load(1, keyword, next);
               }}
             >
@@ -607,6 +679,7 @@ export function ParityPanel({ config }: { config: ParityConfig }) {
                 </option>
               ))}
             </select>
+            )}
           </label>
         ))}
         <AppButton onClick={() => void load(1, keyword, filters)}>Tìm</AppButton>
