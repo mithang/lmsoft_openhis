@@ -19,6 +19,8 @@ import { z } from 'zod';
 import { baseApiAppId, baseApiUrl } from './env';
 import { getServiceToken, getUserToken } from './user-token';
 import { normalizeMenuNode, type MenuNode } from './menu';
+import { sessionOrgCode } from './session-org';
+import { firstNonBlank } from './text-normalize';
 import type { OperatorModel } from '@his-next/shared-types';
 
 /**
@@ -109,8 +111,9 @@ export interface SvcOperatorContext {
   topOrganizeId?: string | null;
 }
 
-function svcOrganizeId(operator?: SvcOperatorContext | null): string {
-  return operator?.topOrganizeId || operator?.organizeId || SVC_DEMO_ORGANIZE_ID;
+/** dot-1578: top trắng lùi organize/demo, mã đệm trim (sessionOrgCode). */
+export function svcOrganizeId(operator?: SvcOperatorContext | null): string {
+  return sessionOrgCode(operator) || SVC_DEMO_ORGANIZE_ID;
 }
 
 /** Envelope BaseAPI khi gọi bằng JWT dịch vụ: AppId caller His.NextJS + OrganizeId của phiên. */
@@ -153,17 +156,20 @@ export async function getMenuList(operator: SvcOperatorContext) {
   // Session BFF chỉ có danh tính CheckPwd (không roleIdList): enrich vai trò
   // thật của người dùng đã đăng nhập qua BuildLoginStatusOpr bằng JWT dịch vụ
   // (mẫu web-sso dot-63), rồi mới xin menu theo vai trò — không menu giả.
+  // dot-1578: userId trắng không gọi BuildLoginStatusOpr('   ') và
+  // không chặn fallback; mã đệm trim trước khi gửi upstream.
+  const operatorUserId = firstNonBlank(operator.userId);
   const full: SvcOperatorContext =
     operator.roleIdList && operator.roleIdList.length > 0
       ? operator
-      : operator.userId
-        ? await baseApi().post('/api/login/BuildLoginStatusOpr', svcEnvelope(operator.userId, operator), OperatorModelSchema, auth)
+      : operatorUserId
+        ? await baseApi().post('/api/login/BuildLoginStatusOpr', svcEnvelope(operatorUserId, operator), OperatorModelSchema, auth)
         : operator;
   const req = MenuAuthRequestSchema.parse({
     RoleIdList: full.roleIdList ?? [],
     IsRoot: full.isRoot ?? false,
     IsAdministrator: full.isAdministrator ?? false,
-    UserId: full.userId ?? operator.userId ?? undefined,
+    UserId: firstNonBlank(full.userId, operator.userId) || undefined,
     ValidLimit: true,
   });
   return baseApi().post('/api/system/GetMenuList', svcEnvelope(req, operator), z.array(z.object({}).passthrough()), auth);
@@ -184,9 +190,12 @@ export async function getMenuList(operator: SvcOperatorContext) {
  */
 export async function getMenuListbyAppId(operator: OperatorModel): Promise<MenuNode[]> {
   const token = await getUserToken(operator);
-  const userId = operator.userId ?? '';
+  // dot-1578: mã trắng coi như thiếu (trước đây '   ' qua được kiểm
+  // tra !userId/!organizeId rồi gửi nguyên văn), mã đệm trim, top
+  // trắng lùi organizeId.
+  const userId = firstNonBlank(operator.userId);
   if (!userId) throw new Error('Phiên đăng nhập thiếu mã người dùng');
-  const organizeId = operator.topOrganizeId ?? operator.organizeId ?? '';
+  const organizeId = sessionOrgCode(operator);
   if (!organizeId) throw new Error('Phiên đăng nhập thiếu mã tổ chức');
   const req = MenuAuthRequestSchema.parse({
     UserId: userId,

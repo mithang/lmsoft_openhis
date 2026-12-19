@@ -3,6 +3,9 @@ import { ApiClient } from '@his-next/api-client';
 import { formatDotNetTimestamp } from '@his-next/shared-types';
 import type { OperatorModel } from '@his-next/shared-types';
 import { authCenterUrl } from './env';
+import { sessionOrgCode } from './session-org';
+import { firstNonBlank } from './text-normalize';
+import { operatorAccount, userTokenCacheKey } from './operator-identity';
 
 /**
  * JWT theo user thật từ AuthCenter 8015 — dùng chung cho các BFF route cần
@@ -58,15 +61,19 @@ const inflight = new Map<string, Promise<string>>();
 
 /** JWT theo user thật; tự xin lại khi hết hạn (theo `exp`, xin lại trước 60s). */
 export async function getUserToken(operator: OperatorModel): Promise<string> {
-  const key = `${operator.userId ?? operator.userCode ?? ''}@${operator.topOrganizeId ?? ''}`;
+  // dot-1578: khóa cache + account/org đã trim, trắng = thiếu lùi
+  // fallback (userCode trắng lùi userName, top trắng lùi organizeId)
+  // — trước đây cùng user mã đệm/trắng thành khóa cache khác và
+  // account/org trắng gửi nguyên văn AuthCenter.
+  const organizeId = sessionOrgCode(operator);
+  const key = userTokenCacheKey(operator, organizeId);
   const cached = cache.get(key);
   if (cached && cached.expiresAtMs - Date.now() > 60_000) return cached.token;
   const pending = inflight.get(key);
   if (pending) return pending;
   const promise = (async (): Promise<string> => {
-  const account = operator.userCode ?? operator.userName ?? '';
+  const account = operatorAccount(operator);
   if (!account) throw new Error('Phiên đăng nhập thiếu mã người dùng');
-  const organizeId = operator.topOrganizeId ?? '';
   const res = await authClient().post(
     '/api/Auth/GetUserToken',
     {
@@ -76,7 +83,7 @@ export async function getUserToken(operator: OperatorModel): Promise<string> {
       Data: {
         TopOrganizeId: organizeId,
         UserCode: account,
-        UserName: operator.userName ?? account,
+        UserName: firstNonBlank(operator.userName) || account,
         Account: account,
         Timestamp: formatDotNetTimestamp(),
         KeyLicense: BASE_API_LICENSE,

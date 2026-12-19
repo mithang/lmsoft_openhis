@@ -2,7 +2,8 @@
 import { friendlyErrorMessage } from '@his-next/i18n';
 
 import { useEffect, useState } from 'react';
-import { groupMenuByWorkspace, normalizeMenuNode, type MenuNode } from '@/lib/menu';
+import { groupMenuByWorkspace, normalizeMenuNode, orgStatusLabel, type MenuNode } from '@/lib/menu';
+import { displayText } from '@/lib/text-normalize';
 
 /**
  * Mục menu thật trên sidebar (dot-54, #59 — phần admin).
@@ -54,7 +55,7 @@ export function RealMenu() {
             Tổng {payload.total} mục · tên mục giữ nguyên dữ liệu gốc (chưa có dấu)
           </p>
           <p data-testid="org-status" className="mt-2 break-words rounded-md bg-slate-100 px-2 py-2 text-xs text-slate-700">
-            Tổ chức hiện tại: {payload.organizeName ?? (payload.organizeId ? `${payload.organizeId.slice(0, 8)}…` : '—')} — mẫu chỉ có
+            Tổ chức hiện tại: {orgStatusLabel(payload.organizeName, payload.organizeId)} — mẫu chỉ có
             1 tổ chức (không có tổ chức con), nên không hiển thị bộ chọn tổ chức giả.
           </p>
           <p data-testid="admin-menu-note" className="mt-2 break-words rounded-md bg-amber-50 px-2 py-2 text-xs text-amber-900">
@@ -90,18 +91,18 @@ function RealMenuTree({ nodes }: { nodes: unknown[] }) {
             {g.workspace} ({g.roots.reduce((n, r) => n + 1 + r.children.length, 0)})
           </h3>
           <ul className="mt-1 min-w-0">
-            {g.roots.map((r) => (
-              <li key={r.node.id} className="min-w-0 px-2 py-1">
+            {g.roots.map((r, ri) => (
+              <li key={`${r.node.id.trim() || 'root'}-${ri}`} className="min-w-0 px-2 py-1">
                 <p data-testid="real-menu-item" className="break-words text-sm font-semibold text-slate-800">
-                  {r.node.name}
+                  {displayText(r.node.name)}
                 </p>
                 {r.children.length > 0 ? (
                   <ul className="ml-3 mt-1 min-w-0 border-l border-slate-200 pl-2">
-                    {r.children.map((c) => (
-                      <li key={c.id} data-testid="real-menu-item" className="min-w-0 py-1">
-                        <p className="break-words text-sm text-slate-800">{c.name}</p>
-                        {c.urlAddress ? (
-                          <p className="break-words text-xs text-slate-500">{c.urlAddress}</p>
+                    {r.children.map((c, ci) => (
+                      <li key={`${c.id.trim() || 'child'}-${ci}`} data-testid="real-menu-item" className="min-w-0 py-1">
+                        <p className="break-words text-sm text-slate-800">{displayText(c.name)}</p>
+                        {(c.urlAddress ?? '').trim() ? (
+                          <p className="break-words text-xs text-slate-500">{(c.urlAddress ?? '').trim()}</p>
                         ) : null}
                       </li>
                     ))}
@@ -118,10 +119,10 @@ function RealMenuTree({ nodes }: { nodes: unknown[] }) {
             Mục chưa xếp nhóm — thiếu nhóm cha trong dữ liệu trả về ({orphans.length})
           </h3>
           <ul className="mt-1 min-w-0">
-            {orphans.map((o) => (
-              <li key={o.id} data-testid="real-menu-item" className="min-w-0 px-2 py-1">
-                <p className="break-words text-sm text-slate-800">{o.name}</p>
-                {o.urlAddress ? <p className="break-words text-xs text-slate-500">{o.urlAddress}</p> : null}
+            {orphans.map((o, oi) => (
+              <li key={`${o.id.trim() || 'orphan'}-${oi}`} data-testid="real-menu-item" className="min-w-0 px-2 py-1">
+                <p className="break-words text-sm text-slate-800">{displayText(o.name)}</p>
+                {(o.urlAddress ?? '').trim() ? <p className="break-words text-xs text-slate-500">{(o.urlAddress ?? '').trim()}</p> : null}
               </li>
             ))}
           </ul>

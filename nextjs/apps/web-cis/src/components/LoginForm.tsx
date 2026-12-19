@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { AppAlert } from '@his-next/ui-web';
 import { AppButton } from '@his-next/ui-web';
+import { resolveSafeNextPath } from '@/lib/text-normalize';
 
 const SSO_URL = process.env.NEXT_PUBLIC_SSO_URL ?? 'http://127.0.0.1:5208';
 
@@ -26,14 +27,17 @@ export function LoginForm() {
       const res = await fetch('/api/auth/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ username, password }),
+        // dot-1578: username đệm trim trước gửi (mật khẩu giữ nguyên văn).
+        body: JSON.stringify({ username: username.trim(), password }),
       });
       const json = (await res.json()) as { ok: boolean; error?: string };
       if (!json.ok) {
         setError(json.error ?? 'Đăng nhập thất bại');
         return;
       }
-      router.push(searchParams.get('next') ?? '/');
+      // dot-1578: next chỉ path nội bộ (trước đây đẩy nguyên văn —
+      // URL tuyệt đối/trắng thành đích redirect ngoài/trắng).
+      router.push(resolveSafeNextPath(searchParams.get('next')));
       router.refresh();
     } catch {
       setError('Không kết nối được máy chủ, vui lòng thử lại');

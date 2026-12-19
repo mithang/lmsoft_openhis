@@ -2,6 +2,7 @@ import { friendlyErrorMessage } from '@his-next/i18n';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { getSession, SESSION_COOKIE } from '@/lib/session';
+import { sessionOrgCode } from '@/lib/session-org';
 import {
   DEMO_ORGANIZE_ID,
   filterByKeyword,
@@ -37,7 +38,7 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ ok: false, error: 'Tham số truy vấn không hợp lệ' }, { status: 400 });
   }
   try {
-    const rows = await getHisUserDept(operator.topOrganizeId ?? DEMO_ORGANIZE_ID);
+    const rows = await getHisUserDept(sessionOrgCode(operator) || DEMO_ORGANIZE_ID);
     const filtered = filterByKeyword(rows, parsed.data.keyword ?? '', LIS_PACS_SEARCH_FIELDS['his-user-dept']);
     const page = paginateRows(filtered, parsed.data.page, parsed.data.pageSize);
     return NextResponse.json({ ok: true, ...page });

@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { ErrorState, LoadingState } from '@his-next/ui-web';
 import { lockText, ztLabel, type UserRow } from '../UsersClient';
+import { displayText } from '@/lib/text-normalize';
 
 interface DetailResponse {
   ok?: boolean;
@@ -22,8 +23,8 @@ function Field({ label, value }: { label: string; value: string }) {
 }
 
 function text(v: unknown): string {
-  if (v === null || v === undefined || v === '') return '—';
-  return String(v);
+  // dot-1578: như danh sách dot-1563 — trắng hiện '—', đệm trim.
+  return displayText(v);
 }
 
 /**
@@ -39,7 +40,7 @@ export function UserDetailClient({ account }: { account: string }) {
     let cancelled = false;
     setRow(null);
     setLoadError(null);
-    fetch(`/api/nguoi-dung/${encodeURIComponent(account)}`, { credentials: 'same-origin' })
+    fetch(`/api/nguoi-dung/${encodeURIComponent(account.trim())}`, { credentials: 'same-origin' })
       .then(async (r) => {
         const body = (await r.json().catch(() => null)) as DetailResponse | null;
         if (!r.ok || !body?.ok || !body.data) {
@@ -90,12 +91,12 @@ export function UserDetailClient({ account }: { account: string }) {
         <Field label="Mã nhân viên" value={text(row.gh)} />
         <Field
           label="Khoa"
-          value={row.departmentName ? `${row.departmentName} (${text(row.departmentCode)})` : text(row.departmentCode)}
+          value={(row.departmentName ?? '').trim() ? `${(row.departmentName ?? '').trim()} (${text(row.departmentCode)})` : text(row.departmentCode)}
         />
         <Field label="Mã tổ chức" value={text(row.organizeId)} />
         <Field
           label="Tên tổ chức"
-          value={row.organizeName ?? '— (dữ liệu gốc trống — xem ghi chú ở trang danh sách)'}
+          value={(row.organizeName ?? '').trim() || '— (dữ liệu gốc trống — xem ghi chú ở trang danh sách)'}
         />
         <Field label="Mã người dùng" value={text(row.id)} />
         <Field label="Tổ chức cấp trên" value={text(row.topOrganizeId)} />

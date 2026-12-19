@@ -5,6 +5,7 @@ import { AppButton } from '@his-next/ui-web';
 import { CIS_WORKSPACES } from '@/lib/cis-workspaces';
 import { cisWorkspaceColumns } from '@/lib/cis-sensitive';
 import { fieldLabel, formatCellValue, friendlyErrorMessage } from '@his-next/i18n';
+import { cleanSearchFilters } from '@/lib/text-normalize';
 
 /**
  * dot-148: workspace dữ liệu thật cho trang CIS — form đúng tên tham số gốc,
@@ -64,7 +65,8 @@ export function CisWorkspace({ slug }: { slug: string }) {
         className="mt-3 flex flex-col gap-4 rounded-md border border-slate-200 bg-white p-4"
         onSubmit={(e) => {
           e.preventDefault();
-          void load(Object.fromEntries(Object.entries(values).filter(([, v]) => v !== '')));
+          // dot-1578: filter trắng bỏ, đệm trim trước khi gửi invoke.
+          void load(cleanSearchFilters(values));
         }}
       >
         {cfg.fields.length > 0 && (
@@ -124,7 +126,8 @@ export function CisWorkspace({ slug }: { slug: string }) {
                   <tr key={i} className="border-b border-slate-100">
                     {cols.map((c) => (
                       <td key={c} className="max-w-[240px] truncate px-3 py-2 text-slate-800">
-                        {r[c] === null || r[c] === undefined ? '' : formatCellValue(r[c], c)}
+                        {/* dot-1578: ô trống/trắng hiện '—' như formatCellValue rỗng, đệm trim trước format (zt/ngày đệm). */}
+                        {formatCellValue(typeof r[c] === 'string' ? (r[c] as string).trim() || null : r[c], c)}
                       </td>
                     ))}
                   </tr>

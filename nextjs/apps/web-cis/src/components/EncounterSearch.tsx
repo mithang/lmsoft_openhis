@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { AppButton } from '@his-next/ui-web';
 import { BlockedPanel } from './BlockedPanel';
+import { cleanSearchFilters } from '@/lib/text-normalize';
 
 /**
  * Tra cứu lượt khám — form lọc thật (đúng tên field gốc .NET). Submit gọi BFF /api/cis/encounter;
@@ -18,7 +19,8 @@ export function EncounterSearch() {
     setLoading(true);
     setResult(null);
     try {
-      const qs = new URLSearchParams(Object.fromEntries(Object.entries(filters).filter(([, v]) => v !== '')));
+      // dot-1578: filter trắng bỏ, đệm trim trước khi gửi BFF.
+      const qs = new URLSearchParams(cleanSearchFilters(filters));
       const res = await fetch(`/api/cis/encounter?${qs.toString()}`);
       const json = (await res.json()) as { ok: boolean; error?: string; detail?: string; endpoint?: string; unlock?: string };
       setResult(json);

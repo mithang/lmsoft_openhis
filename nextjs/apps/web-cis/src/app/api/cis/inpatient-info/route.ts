@@ -2,6 +2,7 @@ import { friendlyErrorMessage } from '@his-next/i18n';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { getSession, SESSION_COOKIE } from '@/lib/session';
+import { sessionOrgCode } from '@/lib/session-org';
 import {
   DEMO_ORGANIZE_ID,
   getInpatientBaseInfo,
@@ -38,7 +39,7 @@ export async function GET(req: NextRequest) {
     const row = await getInpatientBaseInfo(
       parsed.data.zyh,
       parsed.data.xm,
-      operator.topOrganizeId ?? DEMO_ORGANIZE_ID,
+      sessionOrgCode(operator) || DEMO_ORGANIZE_ID,
     );
     if (!row) {
       return NextResponse.json({ ok: true, found: false, data: null });

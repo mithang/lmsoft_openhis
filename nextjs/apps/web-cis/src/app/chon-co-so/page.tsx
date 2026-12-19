@@ -1,7 +1,8 @@
 import { Shell } from '@/components/Shell';
 import { requireOperator } from '@/lib/require-operator';
 import { getOrgList } from '@/lib/baseapi';
-import { resolveSessionOrgName } from '@/lib/session-org';
+import { resolveSessionOrgName, sessionOrgCode } from '@/lib/session-org';
+import { displayText } from '@/lib/text-normalize';
 
 export const dynamic = 'force-dynamic';
 
@@ -20,7 +21,7 @@ export default async function OrgChoosePage() {
   // con đứng trước gốc, hoặc tổ chức đầu danh sách khi không khớp.
   const orgName = resolveSessionOrgName(orgs, operator);
   return (
-    <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
+    <Shell userCode={(operator.userCode ?? '').trim() || (operator.userName ?? '').trim()}>
       <h1 className="text-2xl font-bold text-slate-900">Chọn cơ sở y tế</h1>
       <p className="mt-1 text-sm text-slate-600">
         Cơ sở y tế hiện tại của tài khoản (đơn cơ sở — chỉ có một cơ sở trong triển khai này).
@@ -29,7 +30,7 @@ export default async function OrgChoosePage() {
         <dl className="text-sm">
           <div className="flex flex-wrap gap-1">
             <dt className="font-semibold">Mã tổ chức:</dt>
-            <dd>{operator.topOrganizeId || operator.organizeId || '—'}</dd>
+            <dd>{displayText(sessionOrgCode(operator))}</dd>
           </div>
           <div className="mt-1 flex flex-wrap gap-1">
             <dt className="font-semibold">Tên cơ sở:</dt>
@@ -37,7 +38,7 @@ export default async function OrgChoosePage() {
           </div>
           <div className="mt-1 flex flex-wrap gap-1">
             <dt className="font-semibold">Tài khoản:</dt>
-            <dd>{operator.userCode ?? '—'}</dd>
+            <dd>{displayText(operator.userCode)}</dd>
           </div>
         </dl>
         <p className="mt-3 text-sm text-slate-600">

@@ -21,10 +21,34 @@ const SESSION_TTL_MS = 30 * 60 * 1000;
 interface SessionRecord { operator: OperatorModel; expiresAt: number; }
 const store = new Map<string, SessionRecord>();
 
+/**
+ * Chuẩn hoá operator khi vào session (dot-1578): mọi field chuỗi
+ * trim, chỉ-khoảng-trắng -> null; mảng mã (roleIdList/yfbmCodeList…)
+ * trim + bỏ phần tử trắng. Nguồn phiên là CheckPwd/Redis SSO — cột
+ * char đệm từng làm userCode/org/role đệm-trắng lan tới Shell, menu,
+ * token và identity upstream dù từng điểm gọi đã trim riêng.
+ */
+export function normalizeSessionOperator(operator: OperatorModel): OperatorModel {
+  const out: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(operator)) {
+    if (typeof v === 'string') {
+      const s = v.trim();
+      out[k] = s === '' ? null : s;
+    } else if (Array.isArray(v)) {
+      out[k] = v
+        .map((x) => (typeof x === 'string' ? x.trim() : x))
+        .filter((x) => x !== '');
+    } else {
+      out[k] = v;
+    }
+  }
+  return out as OperatorModel;
+}
+
 export function createSession(operator: OperatorModel): { id: string; expiresAt: number } {
   const id = randomUUID();
   const expiresAt = Date.now() + SESSION_TTL_MS;
-  store.set(id, { operator, expiresAt });
+  store.set(id, { operator: normalizeSessionOperator(operator), expiresAt });
   return { id, expiresAt };
 }
 

@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { AppButton } from '@his-next/ui-web';
 import { formatCellValue } from '@his-next/i18n';
+import { displayText } from '@/lib/text-normalize';
 
 /** 1 bệnh nhân nội trú đã strip sfzh + cardno (xem lib/cis-api.ts publicInpatientBaseInfo). */
 export interface InpatientRow {
@@ -26,8 +27,8 @@ export interface InpatientRow {
 }
 
 function cell(v: unknown): string {
-  if (v === null || v === undefined || v === '') return '—';
-  return String(v);
+  // dot-1578: ô chỉ-khoảng-trắng hiện '—', đệm trim (displayText).
+  return displayText(v);
 }
 
 /**
@@ -181,9 +182,9 @@ export function InpatientInfoSearch({ initialZyh, initialXm }: { initialZyh?: st
               {field('Số nhập viện', row.zyh, 'inpatient-search-zyh-value')}
               {field('Họ tên', row.xm)}
               {field('Giới tính', sexLabel(row.sex))}
-              {field('Ngày sinh', formatCellValue(row.birth, 'birth'))}
+              {field('Ngày sinh', formatCellValue((row.birth ?? '').trim() || null, 'birth'))}
               {field('Số bệnh án', row.blh)}
-              {field('Ngày nhập viện', formatCellValue(row.ryrq, 'ryrq'))}
+              {field('Ngày nhập viện', formatCellValue((row.ryrq ?? '').trim() || null, 'ryrq'))}
               {field('Khoa (mã)', row.DeptCode)}
               {field('Buồng (mã)', row.WardCode)}
               {field('Giường (mã)', row.BedCode, 'inpatient-search-bed-value')}

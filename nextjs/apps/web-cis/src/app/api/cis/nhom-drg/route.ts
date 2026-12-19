@@ -1,6 +1,7 @@
 import { friendlyErrorMessage } from '@his-next/i18n';
 import { NextRequest, NextResponse } from 'next/server';
 import { getSession, SESSION_COOKIE } from '@/lib/session';
+import { sessionOrgCode } from '@/lib/session-org';
 import { DEMO_ORGANIZE_ID, groupByMedRecord } from '@/lib/manage-api';
 import { buildDrgRecord, DrgRecordNotFoundError } from '@/lib/drg-group';
 
@@ -24,7 +25,7 @@ export async function GET(req: NextRequest) {
   if (!operator) {
     return NextResponse.json({ ok: false, error: 'Phiên đăng nhập không hợp lệ' }, { status: 401 });
   }
-  const organizeId = operator.topOrganizeId ?? DEMO_ORGANIZE_ID;
+  const organizeId = sessionOrgCode(operator) || DEMO_ORGANIZE_ID;
   const sp = req.nextUrl.searchParams;
 
   const zyh = sp.get('zyh');

@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { formatCellValue } from '@his-next/i18n';
 import { ghztLabel, type OutpReg } from '@/lib/manage-api';
 import { formatFee, outpRegTotalFee, validateOutpRegInput } from '@/lib/outp-reg';
+import { displayText } from '@/lib/text-normalize';
 
 /**
  * Tra cứu đăng ký khám — dot-126 #139 (Outpatient/OutpRegQuery qua BFF
@@ -125,14 +126,14 @@ export function OutpRegSearch() {
                 <tbody className="divide-y divide-slate-100 bg-white">
                   {rows.map((r, i) => (
                     <tr key={`${r.ghnm ?? r.mzh ?? 'row'}-${i}`}>
-                      <td className={tdCls}>{r.mzh ?? '—'}</td>
+                      <td className={tdCls}>{displayText(r.mzh)}</td>
                       <td className={tdCls}>
-                        {r.xm ?? '—'}
-                        {r.kh ? <span className="block text-xs text-slate-500">Số thẻ: {r.kh}</span> : null}
+                        {displayText(r.xm)}
+                        {(r.kh ?? '').trim() ? <span className="block text-xs text-slate-500">Số thẻ: {(r.kh ?? '').trim()}</span> : null}
                       </td>
-                      <td className={tdCls}>{r.ks ?? '—'}</td>
-                      <td className={tdCls}>{r.ys ?? '—'}</td>
-                      <td className={tdCls}>{formatCellValue(r.ghrq, 'ghrq')}</td>
+                      <td className={tdCls}>{displayText(r.ks)}</td>
+                      <td className={tdCls}>{displayText(r.ys)}</td>
+                      <td className={tdCls}>{formatCellValue((r.ghrq ?? '').trim() || null, 'ghrq')}</td>
                       <td className={tdCls}>
                         {ghztLabel(r.ghzt)}
                       </td>
@@ -140,7 +141,7 @@ export function OutpRegSearch() {
                         {formatFee(r.ghf)} / {formatFee(r.zlf)} / {formatFee(r.ckf)} / {formatFee(r.gbf)}
                       </td>
                       <td className={`${tdCls} font-semibold`}>{formatFee(outpRegTotalFee(r))}</td>
-                      <td className={tdCls}>{r.brxz ?? '—'}</td>
+                      <td className={tdCls}>{displayText(r.brxz)}</td>
                     </tr>
                   ))}
                 </tbody>

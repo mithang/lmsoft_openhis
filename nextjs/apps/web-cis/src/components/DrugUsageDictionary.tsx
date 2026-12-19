@@ -5,6 +5,7 @@ import { AppButton, AppTable } from '@his-next/ui-web';
 import { yplxLabel } from '@/lib/drug-usage-dict';
 import type { JoinedFormulation } from '@/lib/drug-usage-dict';
 import type { DrugUsage } from '@his-next/shared-types';
+import { displayText } from '@/lib/text-normalize';
 
 const ROWS_PER_PAGE = 10;
 
@@ -204,22 +205,22 @@ export function DrugUsageDictionary() {
                 <AppTable
                   caption="Danh sách cách dùng thuốc"
                   rows={usage.rows}
-                  getRowKey={(r) => r.yfCode}
+                  getRowKey={(r, i) => r.yfCode.trim() || String(i)}
                   columns={[
                     {
                       key: 'yfCode',
                       header: 'Mã cách dùng',
-                      render: (r) => <span data-testid="drug-usage-row">{r.yfCode}</span>,
+                      render: (r) => <span data-testid="drug-usage-row">{displayText(r.yfCode)}</span>,
                     },
-                    { key: 'yfmc', header: 'Tên cách dùng', render: (r) => r.yfmc },
-                    { key: 'py', header: 'Mã vần', render: (r) => r.py ?? '' },
+                    { key: 'yfmc', header: 'Tên cách dùng', render: (r) => displayText(r.yfmc) },
+                    { key: 'py', header: 'Mã vần', render: (r) => displayText(r.py) },
                     { key: 'yplx', header: 'Loại thuốc', render: (r) => yplxLabel(r.yplx) },
                     {
                       key: 'copy',
                       header: 'Chép mã',
                       render: (r) => (
-                        <AppButton type="button" variant="secondary" onClick={() => void copyYfCode(r.yfCode)}>
-                          {copiedCode === r.yfCode ? 'Đã chép' : `Chép mã ${r.yfCode}`}
+                        <AppButton type="button" variant="secondary" disabled={!r.yfCode.trim()} onClick={() => void copyYfCode(r.yfCode.trim())}>
+                          {copiedCode !== null && copiedCode === r.yfCode.trim() ? 'Đã chép' : `Chép mã ${displayText(r.yfCode)}`}
                         </AppButton>
                       ),
                     },
@@ -291,15 +292,15 @@ export function DrugUsageDictionary() {
                     {
                       key: 'jxCode',
                       header: 'Mã dạng bào chế',
-                      render: (r) => <span data-testid="drug-formulation-row">{r.jxCode}</span>,
+                      render: (r) => <span data-testid="drug-formulation-row">{displayText(r.jxCode)}</span>,
                     },
                     {
                       key: 'yfNames',
                       header: 'Cách dùng kèm theo (tên đã join)',
                       render: (r) => (
                         <span className="break-words">
-                          {r.yfNames.map((n, i) => n ?? r.yfCodes[i] ?? '').join(', ')}
-                          <span className="block text-xs text-slate-500">Mã: {r.yfCode}</span>
+                          {r.yfNames.map((n, i) => (n ?? '').trim() || r.yfCodes[i] || '—').join(', ') || '—'}
+                          <span className="block text-xs text-slate-500">Mã: {displayText(r.yfCode)}</span>
                         </span>
                       ),
                     },

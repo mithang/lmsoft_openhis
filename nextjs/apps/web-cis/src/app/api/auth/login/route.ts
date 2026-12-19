@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { checkPwd } from '@/lib/baseapi';
 import { createSession, sessionCookieHeader } from '@/lib/session';
+import { firstNonBlank } from '@/lib/text-normalize';
 
 /**
  * POST /api/auth/login — BFF login.
@@ -11,7 +12,10 @@ import { createSession, sessionCookieHeader } from '@/lib/session';
  * BLOCKED ở Phase 0 — session BFF chỉ chứa danh tính đã verify từ CheckPwd
  * (Id/Account/TopOrganizeId), không bịa thêm vai trò/khoa. Xem baseapi.ts.
  */
-const BodySchema = z.object({ username: z.string().min(1), password: z.string().min(1) });
+// dot-1578: username đệm trim, chỉ-khoảng-trắng bị chặn như rỗng
+// (trước đây qua min(1) rồi gửi nguyên văn CheckPwd); mật khẩu giữ
+// nguyên văn (khoảng trắng có thể là một phần mật khẩu).
+const BodySchema = z.object({ username: z.string().trim().min(1), password: z.string().min(1) });
 
 export async function POST(req: NextRequest) {
   const parsed = BodySchema.safeParse(await req.json().catch(() => null));
@@ -20,16 +24,18 @@ export async function POST(req: NextRequest) {
   }
   try {
     const user = await checkPwd(parsed.data.username, parsed.data.password);
-    if (!user?.id) {
+    const userId = firstNonBlank(user?.id);
+    const account = firstNonBlank(user?.account);
+    if (!userId || !account) {
       return NextResponse.json({ ok: false, error: 'Tên đăng nhập hoặc mật khẩu không đúng' }, { status: 401 });
     }
     const session = createSession({
-      userId: user.id,
-      userCode: user.account,
-      userName: user.account,
-      topOrganizeId: user.topOrganizeId,
+      userId,
+      userCode: account,
+      userName: account,
+      topOrganizeId: firstNonBlank(user?.topOrganizeId) || null,
     });
-    const res = NextResponse.json({ ok: true, user: { userCode: user.account, userId: user.id } });
+    const res = NextResponse.json({ ok: true, user: { userCode: account, userId } });
     res.headers.set('Set-Cookie', sessionCookieHeader(session.id, session.expiresAt));
     return res;
   } catch (e) {

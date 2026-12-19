@@ -117,10 +117,16 @@ export function joinFormulationUsage(
       }
     }
     return {
-      jxCode: f.jxCode ?? '',
+      // dot-1578: mã dạng bào chế đệm/trắng hiển thị đã trim; tên cách
+      // dùng chỉ-khoảng-trắng coi như chưa khớp (null) để UI lùi mã —
+      // trước đây '' không phải null nên join tên ra đoạn trống ', ,'.
+      jxCode: (f.jxCode ?? '').trim(),
       yfCode: f.yfCode ?? '',
       yfCodes: codes,
-      yfNames: matched.map((m) => m?.yfmc ?? null),
+      yfNames: matched.map((m) => {
+        const name = (m?.yfmc ?? '').trim();
+        return name === '' ? null : name;
+      }),
       yplxValues: [...new Set(present.map((m) => normalizeYplxCode(m.yplx)).filter((v) => v !== ''))],
       yplxDominant: dominant,
       zt: f.zt ?? null,

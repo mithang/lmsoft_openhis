@@ -9,16 +9,20 @@ import {
   type DoctorAdvice,
   type DoctorAdviceYzlx,
 } from '@/lib/manage-api';
+import { displayText } from '@/lib/text-normalize';
 
 function cell(v: unknown): string {
-  if (v === null || v === undefined || v === '') return '—';
-  return String(v);
+  // dot-1578: ô chỉ-khoảng-trắng hiện '—', đệm trim (displayText).
+  return displayText(v);
 }
 
 /** Hiển thị mốc giờ vendor "yyyy-MM-dd HH:mm:ss.fff" — giữ nguyên văn, chỉ cắt phần mili giây. */
 export function adviceTime(v: string | null | undefined): string {
-  if (!v) return '—';
-  return v.replace(/\.000$/, '');
+  // dot-1578: giờ trắng -> '—', đệm trim trước cắt mili giây
+  // (trước đây ' 2026-…:00.000 ' giữ nguyên cả đệm lẫn .000).
+  const s = (v ?? '').trim();
+  if (!s) return '—';
+  return s.replace(/\.000$/, '');
 }
 
 /**
@@ -194,9 +198,9 @@ export function DoctorAdviceSearch({ initialZyh, initialYzlx }: { initialZyh?: s
                 <tr key={`${r.Xmdm ?? ''}-${i}`} className="border-b border-slate-100 last:border-0" data-testid="doctor-advice-row">
                   <td className="px-3 py-2 font-medium text-slate-900">
                     {cell(r.Yzmc)}
-                    {r.YztagName ? (
+                    {(r.YztagName ?? '').trim() ? (
                       <span className="ml-2 rounded bg-amber-100 px-1.5 py-0.5 text-xs font-normal text-amber-800">
-                        {r.YztagName}
+                        {(r.YztagName ?? '').trim()}
                       </span>
                     ) : null}
                     <span className="block text-xs font-normal text-slate-500">{cell(r.Yzlb)}</span>

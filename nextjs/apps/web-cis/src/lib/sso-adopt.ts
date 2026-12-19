@@ -1,6 +1,7 @@
 import Redis from 'ioredis';
 import { OperatorModelSchema, type OperatorModel } from '@his-next/shared-types';
 import { redisPassword, redisUrl } from './env';
+import { firstNonBlank, resolveSafeNextPath } from './text-normalize';
 
 /**
  * Nhận phiên SSO .NET (dot-87, UALogin portal CIS — theo mẫu dot-84 đã
@@ -76,9 +77,20 @@ function withTimeout<T>(p: Promise<T>, ms: number): Promise<T> {
 export function normalizeOperator(raw: unknown): OperatorModel | null {
   if (!raw || typeof raw !== 'object') return null;
   const o = raw as Record<string, unknown>;
-  const asStr = (v: unknown): string | null => (typeof v === 'string' ? v : null);
+  // dot-1578: field đệm trim, chỉ-khoảng-trắng -> null; mảng mã bỏ
+  // phần tử trắng (role đệm từng không khớp menu theo vai trò).
+  const asStr = (v: unknown): string | null => {
+    if (typeof v !== 'string') return null;
+    const s = v.trim();
+    return s === '' ? null : s;
+  };
   const asStrArr = (v: unknown): string[] | null =>
-    Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : null;
+    Array.isArray(v)
+      ? v
+          .filter((x): x is string => typeof x === 'string')
+          .map((x) => x.trim())
+          .filter((x) => x !== '')
+      : null;
   const asBool = (v: unknown): boolean | undefined =>
     typeof v === 'boolean' ? v : undefined;
   const candidate = {
@@ -134,7 +146,8 @@ export async function validateSsoToken(
     return null;
   }
   const operator = normalizeOperator(parsed);
-  if (!operator || (!operator.userId && !operator.userCode)) return null;
+  // dot-1578: UserId/UserCode chỉ-khoảng-trắng coi như thiếu như rỗng.
+  if (!operator || !firstNonBlank(operator.userId, operator.userCode)) return null;
   try {
     await redis.expire(ssoRedisKey(token), SSO_SESSION_TTL_SECONDS);
   } catch {
@@ -150,9 +163,9 @@ export async function validateSsoToken(
  * đúng luật này để không mở open-redirect qua route adopt.)
  */
 export function resolveAdoptTarget(next: string | null | undefined): string {
-  if (!next) return '/';
-  if (!next.startsWith('/') || next.startsWith('//') || next.includes('\\')) return '/';
-  return next;
+  // dot-1578: luật dùng chung text-normalize (trim đệm quanh path
+  // thật; LoginForm dùng cùng luật chống open-redirect).
+  return resolveSafeNextPath(next);
 }
 
 /**

@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { getSession, SESSION_COOKIE } from '@/lib/session';
 import { invokeCis } from '@/lib/cis-api';
+import { cleanOperatorIdentity } from '@/lib/operator-identity';
 import {
   CONSULTATION_STATUS_SCOPE,
   findCisWriteAction,
@@ -35,14 +36,8 @@ export async function POST(req: NextRequest) {
   if (!cfg) {
     return NextResponse.json({ ok: false, error: `Thao tác ghi không nằm trong allowlist: ${parsed.data.slug}/${parsed.data.action}` }, { status: 403 });
   }
-  const identity = {
-    account: operator.userCode ?? undefined,
-    userId: operator.userId ?? undefined,
-    userName: operator.userName ?? undefined,
-    rygh: operator.rygh ?? undefined,
-    departmentCode: operator.departmentCode ?? undefined,
-    organizeId: operator.organizeId ?? operator.topOrganizeId ?? undefined,
-  };
+  // dot-1578: identity phiên trim, trắng = thiếu (không gửi mã trắng).
+  const identity = cleanOperatorIdentity(operator);
   // dot-1406: chỉ forward field allowlist (chặn conflinktoOR/yyId/
   // startDateTime/Iskf... tiêm qua gọi thẳng BFF — xem cis-write.ts).
   const args = pickCisWriteArgs(cfg, parsed.data.args ?? {});

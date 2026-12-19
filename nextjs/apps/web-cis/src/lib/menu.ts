@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { firstNonBlank } from './text-normalize';
 
 /**
  * Menu thật từ BaseAPI `POST api/System/GetMenuListbyAppId` (dot-54, #59).
@@ -36,6 +37,22 @@ export type MenuNode = z.infer<typeof MenuNodeSchema>;
 
 export function normalizeMenuNode(raw: unknown): MenuNode {
   return MenuNodeSchema.parse(raw);
+}
+
+/**
+ * Nhãn tổ chức hiện tại ở RealMenu (dot-1578): tên chỉ-khoảng-trắng
+ * không chặn fallback mã cắt ngắn, mã đệm trim trước khi cắt 8 ký tự
+ * (trước đây slice nguyên văn nên mã đệm hiện khoảng trắng + thiếu
+ * ký tự), cả hai trống -> '—'.
+ */
+export function orgStatusLabel(
+  organizeName: string | null | undefined,
+  organizeId: string | null | undefined,
+): string {
+  const name = firstNonBlank(organizeName);
+  if (name) return name;
+  const id = firstNonBlank(organizeId);
+  return id ? `${id.slice(0, 8)}…` : '—';
 }
 
 /**

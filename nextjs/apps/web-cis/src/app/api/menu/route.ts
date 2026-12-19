@@ -4,7 +4,7 @@ import { getMenuListbyAppId, getOrgList } from '@/lib/baseapi';
 import { baseApiAppId } from '@/lib/env';
 import { getSession, SESSION_COOKIE } from '@/lib/session';
 import { stripCisSensitive } from '@/lib/cis-sensitive';
-import { resolveSessionOrgName } from '@/lib/session-org';
+import { resolveSessionOrgName, sessionOrgCode } from '@/lib/session-org';
 
 /**
  * GET /api/menu — menu thật theo AppId CIS (BaseAPI POST api/System/GetMenuListbyAppId).
@@ -25,7 +25,8 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ ok: false, error: 'Phiên đăng nhập không hợp lệ' }, { status: 401 });
   }
   try {
-    const organizeId = operator.topOrganizeId ?? operator.organizeId ?? null;
+    // dot-1578: top trắng lùi organizeId, mã đệm trim, trống -> null.
+    const organizeId = sessionOrgCode(operator) || null;
     const [nodes, orgs] = await Promise.all([
       getMenuListbyAppId(operator),
       // Tên cơ sở thật thay GUID thô (dot-179); OrgList lỗi thì menu vẫn trả,

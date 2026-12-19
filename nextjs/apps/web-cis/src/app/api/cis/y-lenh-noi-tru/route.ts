@@ -2,6 +2,7 @@ import { friendlyErrorMessage } from '@his-next/i18n';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { getSession, SESSION_COOKIE } from '@/lib/session';
+import { sessionOrgCode } from '@/lib/session-org';
 import {
   DEMO_ORGANIZE_ID,
   DOCTOR_ADVICE_YZLX,
@@ -49,7 +50,7 @@ export async function GET(req: NextRequest) {
     const rows = await getDoctorAdvice(
       parsed.data.zyh,
       parsed.data.yzlx as DoctorAdviceYzlx,
-      operator.topOrganizeId ?? DEMO_ORGANIZE_ID,
+      sessionOrgCode(operator) || DEMO_ORGANIZE_ID,
     );
     // Yzlb service trả bị lỗi mã hóa ('Dài h?n') — sửa mojibake theo giá
     // trị gốc từng dòng, không ghi đè nhãn tab (dr/zx chứa cả dài hạn +

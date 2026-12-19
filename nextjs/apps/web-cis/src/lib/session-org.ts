@@ -31,6 +31,8 @@ export interface SessionOrg {
   name?: string | null;
 }
 
+import { firstNonBlank } from './text-normalize';
+
 export interface SessionOrgOperator {
   organizeId?: string | null;
   topOrganizeId?: string | null;
@@ -50,12 +52,27 @@ export type SessionOrgName =
 
 const norm = (v: string | null | undefined): string => (v ?? '').trim().toLowerCase();
 
+/**
+ * Mã tổ chức phiên (dot-1578): topOrganizeId trước, trắng/đệm coi như
+ * thiếu rồi lùi organizeId — cùng thứ tự resolver dưới đây và
+ * resolveUserOrganizeId. Trước đây 17 route BFF còn
+ * `operator.topOrganizeId ?? DEMO_ORGANIZE_ID` nên top chỉ-khoảng-trắng
+ * gửi nguyên văn upstream, top đệm gửi đệm, top thiếu bỏ qua
+ * organizeId thật mà rơi về tổ chức demo. Trả '' khi phiên không có
+ * mã nào — caller tự quyết fallback demo/thiếu.
+ */
+export function sessionOrgCode(
+  operator: SessionOrgOperator | null | undefined,
+): string {
+  return firstNonBlank(operator?.topOrganizeId, operator?.organizeId);
+}
+
 export function resolveSessionOrg(
   orgs: readonly SessionOrg[] | null | undefined,
   operator: SessionOrgOperator | null | undefined,
 ): SessionOrgName {
   if (!orgs) return { status: 'blocked', reason: 'orglist-unavailable' };
-  const sessionOrgId = norm(operator?.topOrganizeId) || norm(operator?.organizeId);
+  const sessionOrgId = sessionOrgCode(operator).toLowerCase();
   if (!sessionOrgId) return { status: 'blocked', reason: 'no-session-org' };
   // Exact organizeId trước — tổ chức con khớp qua topOrganizeId không
   // được thắng tổ chức gốc chỉ vì đứng trước trong OrgList (dot-1511).

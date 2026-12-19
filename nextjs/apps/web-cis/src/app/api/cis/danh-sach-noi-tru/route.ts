@@ -1,6 +1,7 @@
 import { friendlyErrorMessage } from '@his-next/i18n';
 import { NextRequest, NextResponse } from 'next/server';
 import { getSession, SESSION_COOKIE } from '@/lib/session';
+import { sessionOrgCode } from '@/lib/session-org';
 import { DEMO_ORGANIZE_ID, getDoctorAdvice } from '@/lib/manage-api';
 import { SettApiError, getInHosPatientQuery } from '@/lib/settapi';
 import { toRoundingRow } from '@/lib/rounding-list';
@@ -25,14 +26,17 @@ export async function GET(req: NextRequest) {
   if (!operator) {
     return NextResponse.json({ ok: false, error: 'Phiên đăng nhập không hợp lệ' }, { status: 401 });
   }
-  const organizeId = operator.topOrganizeId ?? DEMO_ORGANIZE_ID;
+  const organizeId = sessionOrgCode(operator) || DEMO_ORGANIZE_ID;
   try {
     const census = await getInHosPatientQuery(organizeId, {});
     const rows = await Promise.all(
       census.map(async (row) => {
-        if (!row.zyh) return toRoundingRow(row, null);
+        // dot-1578: zyh census trắng coi như thiếu, đệm trim trước
+        // khi đếm y lệnh (trước đây '   ' gọi upstream nguyên văn).
+        const zyh = (row.zyh ?? '').trim();
+        if (!zyh) return toRoundingRow(row, null);
         try {
-          const advice = await getDoctorAdvice(row.zyh, 'cq', organizeId);
+          const advice = await getDoctorAdvice(zyh, 'cq', organizeId);
           return toRoundingRow(row, advice.length);
         } catch {
           return toRoundingRow(row, null);

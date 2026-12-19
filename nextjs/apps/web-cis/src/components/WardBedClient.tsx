@@ -12,6 +12,7 @@ import {
   type PatiArea,
   type WardDeptRelation,
 } from '@/lib/ward-bed';
+import { displayText } from '@/lib/text-normalize';
 
 /**
  * Khu bệnh / quan hệ khoa–khu — client CHỈ ĐỌC (dot-117 #130, CIS).
@@ -129,8 +130,8 @@ export function WardBedClient() {
           className="max-w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900"
         >
           <option value={ALL_AREAS}>Tất cả các khu</option>
-          {areas.map((a) => (
-            <option key={a.bqId ?? a.bqCode ?? a.bqmc} value={areaCodeValue(a.bqCode)} disabled={!areaCodeValue(a.bqCode)}>
+          {areas.map((a, ai) => (
+            <option key={`${a.bqId ?? areaCodeValue(a.bqCode) ?? ''}-${ai}`} value={areaCodeValue(a.bqCode)} disabled={!areaCodeValue(a.bqCode)}>
               {areaOptionLabel(a)}
             </option>
           ))}
@@ -159,10 +160,10 @@ export function WardBedClient() {
             Chưa có khu bệnh nào (dữ liệu thật từ hệ thống gốc, không phải lỗi tải).
           </p>
         ) : (
-          grouped.map(({ area, relations: depts }) => (
+          grouped.map(({ area, relations: depts }, areaIndex) => (
             <div
-              key={area.bqId ?? area.bqCode ?? area.bqmc}
-              data-testid={`area-widget-${area.bqCode ?? ''}`}
+              key={`${area.bqId ?? areaCodeValue(area.bqCode) ?? ''}-${areaIndex}`}
+              data-testid={`area-widget-${areaCodeValue(area.bqCode)}`}
               className="rounded-md border border-slate-200 bg-white p-4"
             >
               <p className="text-base font-semibold text-slate-900">{(area.bqmc ?? '').trim() || '—'}</p>
@@ -178,7 +179,7 @@ export function WardBedClient() {
                 <ul className="mt-1 list-disc space-y-1 pl-5 text-sm text-slate-700">
                   {depts.map((r, i) => (
                     <li key={`${r.ks ?? ''}-${i}`}>
-                      {r.ksmc ?? '—'} (<span className="font-mono">{r.ks ?? '—'}</span>)
+                      {displayText(r.ksmc)} (<span className="font-mono">{displayText(r.ks)}</span>)
                     </li>
                   ))}
                 </ul>
@@ -227,10 +228,10 @@ export function WardBedClient() {
             <tbody>
               {visibleRelations.map((r, i) => (
                 <tr key={`${r.ks ?? ''}-${r.bq ?? ''}-${i}`} className="border-t border-slate-200">
-                  <td className="px-4 py-3 font-mono">{r.ks ?? '—'}</td>
-                  <td className="px-4 py-3">{r.ksmc ?? '—'}</td>
-                  <td className="px-4 py-3 font-mono">{r.bq ?? '—'}</td>
-                  <td className="px-4 py-3">{r.bqmc ?? '—'}</td>
+                  <td className="px-4 py-3 font-mono">{displayText(r.ks)}</td>
+                  <td className="px-4 py-3">{displayText(r.ksmc)}</td>
+                  <td className="px-4 py-3 font-mono">{displayText(r.bq)}</td>
+                  <td className="px-4 py-3">{displayText(r.bqmc)}</td>
                 </tr>
               ))}
             </tbody>

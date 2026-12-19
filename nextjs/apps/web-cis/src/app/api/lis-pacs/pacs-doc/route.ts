@@ -2,6 +2,7 @@ import { friendlyErrorMessage } from '@his-next/i18n';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { getSession, SESSION_COOKIE } from '@/lib/session';
+import { sessionOrgCode } from '@/lib/session-org';
 import {
   DEMO_ORGANIZE_ID,
   filterByKeyword,
@@ -39,7 +40,7 @@ export async function GET(req: NextRequest) {
   }
   try {
     const keyword = parsed.data.keyword ?? '';
-    const rows = await getPacsDoc(keyword, operator.topOrganizeId ?? DEMO_ORGANIZE_ID);
+    const rows = await getPacsDoc(keyword, sessionOrgCode(operator) || DEMO_ORGANIZE_ID);
     const filtered = filterByKeyword(rows, keyword, LIS_PACS_SEARCH_FIELDS['pacs-doc']);
     const page = paginateRows(filtered, parsed.data.page, parsed.data.pageSize);
     return NextResponse.json({ ok: true, ...page });

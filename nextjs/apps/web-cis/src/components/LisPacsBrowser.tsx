@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { AppButton, AppTable } from '@his-next/ui-web';
+import { displayText } from '@/lib/text-normalize';
 
 export interface LisPacsColumn {
   key: string;
@@ -206,11 +207,9 @@ type PageData = { data: Record<string, unknown>[]; total: number; count: number 
 
 const PAGE_SIZE = 15;
 
-/** Hiển thị giá trị thô: null/undefined/rỗng → "—"; boolean → Có/Không. */
+/** Hiển thị giá trị thô: null/undefined/rỗng/trắng → "—"; boolean → Có/Không (dot-1578). */
 export function cellValue(v: unknown): string {
-  if (v === null || v === undefined || v === '') return '—';
-  if (typeof v === 'boolean') return v ? 'Có' : 'Không';
-  return String(v);
+  return displayText(v);
 }
 
 function defaultRender(key: string) {

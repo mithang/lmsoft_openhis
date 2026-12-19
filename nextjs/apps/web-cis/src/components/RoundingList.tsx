@@ -15,6 +15,7 @@ import {
   type RoundingFilter,
   type RoundingRow,
 } from '@/lib/rounding-list';
+import { displayText } from '@/lib/text-normalize';
 
 /**
  * Danh sách đi buồng nội trú — tính năng #121 (nghiên cứu đợt 12 §3 #121).
@@ -174,23 +175,23 @@ export function RoundingList() {
               </tr>
             </thead>
             <tbody>
-              {visible.map((row) => (
-                <tr key={row.zyh ?? `${row.xm ?? ''}-${row.ryrq ?? ''}`} className="border-b border-slate-100 last:border-0">
+              {visible.map((row, rowIndex) => (
+                <tr key={`${(row.zyh ?? '').trim() || 'row'}-${rowIndex}`} className="border-b border-slate-100 last:border-0">
                   <td className="px-3 py-2">
                     <Link prefetch={false}
                       href={patient360Url(row)}
                       className="font-medium text-teal-700 hover:underline"
                       title="Mở hồ sơ bệnh nhân 360°"
                     >
-                      {row.xm ?? '—'}
+                      {displayText(row.xm)}
                     </Link>
-                    <div className="text-xs text-slate-500">Số nội trú: {row.zyh ?? '—'}</div>
+                    <div className="text-xs text-slate-500">Số nội trú: {displayText(row.zyh)}</div>
                   </td>
-                  <td className="px-3 py-2">{row.nl ?? '—'}</td>
-                  <td className="px-3 py-2">{row.bqmc ?? '—'}</td>
-                  <td className="px-3 py-2">{row.cw ?? '—'}</td>
+                  <td className="px-3 py-2">{displayText(row.nl)}</td>
+                  <td className="px-3 py-2">{displayText(row.bqmc)}</td>
+                  <td className="px-3 py-2">{displayText(row.cw)}</td>
                   <td className="px-3 py-2">{formatRoundingDate(row.ryrq)}</td>
-                  <td className="px-3 py-2">{row.zyts ?? '—'}</td>
+                  <td className="px-3 py-2">{displayText(row.zyts)}</td>
                   <td className="px-3 py-2">{roundingStatusText(row)}</td>
                   <td className="px-3 py-2">
                     {row.cqCount === null ? (

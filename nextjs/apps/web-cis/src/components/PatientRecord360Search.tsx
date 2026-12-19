@@ -17,12 +17,17 @@ import {
   PATIENT_360_LIMITS,
   PATIENT_360_TABS,
   buildPatientBanner,
+  inpatientDetailUrl,
+  treatmentDetailUrl,
+  treatmentRowKey,
   type Patient360TabId,
 } from '@/lib/patient-360';
 import { adviceTime } from '@/components/DoctorAdviceSearch';
 
 function cell(v: unknown, key?: string): string {
-  return formatCellValue(v, key);
+  // dot-1578: chuỗi trắng/đệm trim trước formatCellValue — ô trắng
+  // hiện '—', ngày/zt đệm vẫn format/nhãn đúng.
+  return formatCellValue(typeof v === 'string' ? v.trim() || null : v, key);
 }
 
 function field(label: string, value: unknown, testId?: string, key?: string) {
@@ -342,9 +347,9 @@ export function PatientRecord360Search({
             </p>
           )}
           {treatment.status === 'found' &&
-            (treatment.data ?? []).map((row) => (
+            (treatment.data ?? []).map((row, rowIndex) => (
               <section
-                key={row.jzId ?? row.mzh ?? ''}
+                key={treatmentRowKey(row, rowIndex)}
                 aria-label="Thông tin lượt khám"
                 className="rounded-lg border border-slate-200 bg-white p-4"
                 data-testid="patient-360-treatment-row"
@@ -372,7 +377,7 @@ export function PatientRecord360Search({
                 <p className="mt-3 text-sm">
                   <Link prefetch={false}
                     className="font-medium text-teal-700 underline"
-                    href={`/tra-cuu-ngoai-tru/dieu-tri?mzh=${encodeURIComponent(row.mzh ?? searchedMzh)}`}
+                    href={treatmentDetailUrl(row, searchedMzh)}
                     data-testid="patient-360-treatment-detail-link"
                   >
                     Xem chi tiết lượt khám →
@@ -420,9 +425,9 @@ export function PatientRecord360Search({
                 {field('Số nhập viện', inpatient.data.zyh)}
                 {field('Họ tên', inpatient.data.xm)}
                 {field('Giới tính', sexLabel(inpatient.data.sex))}
-                {field('Ngày sinh', formatCellValue(inpatient.data.birth, 'birth'))}
+                {field('Ngày sinh', formatCellValue((inpatient.data.birth ?? '').trim() || null, 'birth'))}
                 {field('Số bệnh án', inpatient.data.blh)}
-                {field('Ngày nhập viện', formatCellValue(inpatient.data.ryrq, 'ryrq'))}
+                {field('Ngày nhập viện', formatCellValue((inpatient.data.ryrq ?? '').trim() || null, 'ryrq'))}
                 {field('Khoa (mã)', inpatient.data.DeptCode)}
                 {field('Buồng (mã)', inpatient.data.WardCode)}
                 {field('Giường (mã)', inpatient.data.BedCode)}
@@ -433,7 +438,7 @@ export function PatientRecord360Search({
               <p className="mt-3 text-sm">
                 <Link prefetch={false}
                   className="font-medium text-teal-700 underline"
-                  href={`/danh-sach-noi-tru/thong-tin-co-ban?zyh=${encodeURIComponent(inpatient.data.zyh ?? searchedZyh)}&xm=${encodeURIComponent(inpatient.data.xm ?? searchedXm)}`}
+                  href={inpatientDetailUrl(inpatient.data, searchedZyh, searchedXm)}
                   data-testid="patient-360-inpatient-detail-link"
                 >
                   Xem chi tiết nội trú →
@@ -508,9 +513,9 @@ export function PatientRecord360Search({
                         >
                           {cell(r.Yzmc)}
                         </Link>
-                        {r.YztagName ? (
+                        {(r.YztagName ?? '').trim() ? (
                           <span className="ml-2 rounded bg-amber-100 px-1.5 py-0.5 text-xs font-normal text-amber-800">
-                            {r.YztagName}
+                            {(r.YztagName ?? '').trim()}
                           </span>
                         ) : null}
                         <span className="block text-xs font-normal text-slate-500">{cell(r.Yzlb)}</span>
@@ -587,7 +592,7 @@ export function PatientRecord360Search({
                   <p className="text-xs font-medium uppercase tracking-wide text-slate-500">Thông báo bộ xử lý</p>
                   <ul className="mt-1 list-disc space-y-1 pl-5 text-sm text-slate-900">
                     {drg.data.result.messages.map((m, i) => (
-                      <li key={i}>{m}</li>
+                      <li key={i}>{cell(m)}</li>
                     ))}
                   </ul>
                 </div>

@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { AppButton } from '@his-next/ui-web';
+import { displayText } from '@/lib/text-normalize';
 
 /** 1 lượt khám ngoại trú đã strip zjh + kh (xem lib/cis-api.ts publicTreatmentInfo). */
 export interface TreatmentRow {
@@ -25,8 +26,8 @@ export interface TreatmentRow {
 }
 
 function cell(v: unknown): string {
-  if (v === null || v === undefined || v === '') return '—';
-  return String(v);
+  // dot-1578: ô chỉ-khoảng-trắng hiện '—', đệm trim (displayText).
+  return displayText(v);
 }
 
 function field(label: string, value: unknown, testId?: string) {

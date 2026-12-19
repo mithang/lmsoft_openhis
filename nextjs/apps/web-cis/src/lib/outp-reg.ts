@@ -51,7 +51,12 @@ export function formatFee(v: number | null | undefined): string {
   return v.toLocaleString('vi-VN', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
 }
 
-/** Sắp xếp đăng ký mới nhất trước theo ghrq (chuỗi yyyy-MM-dd HH:mm:ss so sánh được). */
+/** Sắp xếp đăng ký mới nhất trước theo ghrq (chuỗi yyyy-MM-dd HH:mm:ss so sánh được).
+ * dot-1578: trim trước so sánh — ghrq đệm khoảng trắng từng xếp
+ * trước mọi ngày thật (khoảng trắng < chữ số) nên đăng ký mới nhất
+ * đệm rơi xuống cuối; ghrq trắng coi như thiếu. */
 export function sortOutpReg(rows: OutpReg[]): OutpReg[] {
-  return [...rows].sort((a, b) => (b.ghrq ?? '').localeCompare(a.ghrq ?? ''));
+  return [...rows].sort((a, b) =>
+    (b.ghrq ?? '').trim().localeCompare((a.ghrq ?? '').trim()),
+  );
 }

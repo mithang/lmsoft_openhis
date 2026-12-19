@@ -1,6 +1,7 @@
 import { friendlyErrorMessage } from '@his-next/i18n';
 import { NextRequest, NextResponse } from 'next/server';
 import { getSession, SESSION_COOKIE } from '@/lib/session';
+import { sessionOrgCode } from '@/lib/session-org';
 import { DEMO_ORGANIZE_ID, getOutpReg } from '@/lib/manage-api';
 import { sortOutpReg, validateOutpRegInput } from '@/lib/outp-reg';
 import { stripCisSensitive } from '@/lib/cis-sensitive';
@@ -23,7 +24,7 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ ok: false, error: validated.error }, { status: 400 });
   }
   try {
-    const rows = await getOutpReg(validated.query, operator.topOrganizeId ?? DEMO_ORGANIZE_ID);
+    const rows = await getOutpReg(validated.query, sessionOrgCode(operator) || DEMO_ORGANIZE_ID);
     // dot-1376: strip passthrough nhạy cảm; kh giữ (OutpRegSearch hiện Số thẻ).
     const data = stripCisSensitive(sortOutpReg(rows));
     return NextResponse.json({ ok: true, data, total: data.length, count: data.length });

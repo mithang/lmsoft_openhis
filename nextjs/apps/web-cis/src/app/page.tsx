@@ -6,6 +6,7 @@ import { filterDrugUsage, normalizeYplxCode, parseYplxFilter } from '@/lib/drug-
 import { requireOperator } from '@/lib/require-operator';
 import { BlockedPanel } from '@/components/BlockedPanel';
 import { Shell } from '@/components/Shell';
+import { displayText, firstNonBlank } from '@/lib/text-normalize';
 
 export const dynamic = 'force-dynamic';
 
@@ -113,12 +114,12 @@ export default async function DashboardPage({ searchParams }: PageProps) {
   ];
 
   return (
-    <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
+    <Shell userCode={firstNonBlank(operator.userCode, operator.userName)}>
       <header className="mb-6">
         <h1 className="text-2xl font-bold text-slate-900">Tổng quan — Khám chữa bệnh ngoại trú</h1>
         <p className="mt-1 text-sm text-slate-600">
-          Xin chào <strong>{operator.userName ?? operator.userCode ?? ''}</strong>
-          {operator.userCode ? ` (${operator.userCode})` : ''} — dữ liệu thật từ hệ thống gốc.
+          Xin chào <strong>{displayText(firstNonBlank(operator.userName, operator.userCode))}</strong>
+          {firstNonBlank(operator.userCode) ? ` (${firstNonBlank(operator.userCode)})` : ''} — dữ liệu thật từ hệ thống gốc.
           Menu hiển thị theo vai trò của tài khoản đăng nhập.
         </p>
       </header>
@@ -239,9 +240,9 @@ export default async function DashboardPage({ searchParams }: PageProps) {
               <AppTable
                 caption="Danh sách cách dùng thuốc"
                 columns={[
-                  { key: 'yfCode', header: 'Mã', render: (r) => r.yfCode },
-                  { key: 'yfmc', header: 'Tên cách dùng', render: (r) => r.yfmc },
-                  { key: 'py', header: 'Mã vần', render: (r) => r.py ?? '—' },
+                  { key: 'yfCode', header: 'Mã', render: (r) => displayText(r.yfCode) },
+                  { key: 'yfmc', header: 'Tên cách dùng', render: (r) => displayText(r.yfmc) },
+                  { key: 'py', header: 'Mã vần', render: (r) => displayText(r.py) },
                   { key: 'yplx', header: 'Loại', render: (r) => { const c = (r.yplx ?? '').trim(); return c === '1' ? 'Thuốc tây' : c === '2' ? 'Thuốc đông y' : c ? `Loại ${c}` : '—'; } },
                   { key: 'zt', header: 'Hiệu lực', render: (r) => { const c = (r.zt ?? '').trim(); return c === '1' ? '✓ Hiệu lực' : c === '0' ? 'Ngừng dùng' : c ? `Hiệu lực ${c}` : '—'; } },
                 ]}

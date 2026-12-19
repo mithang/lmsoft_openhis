@@ -197,7 +197,7 @@ export function CatalogClient({
                     render: (r: Row) => (
                       <button
                         type="button"
-                        data-testid={`${testId}-select-${String(r[searchKeys[0] ?? ''] ?? '')}`}
+                        data-testid={`${testId}-select-${String(r[searchKeys[0] ?? ''] ?? '').trim()}`}
                         onClick={() => onSelectRow(r)}
                         className="inline-flex min-h-[44px] items-center justify-center rounded-md border border-slate-300 px-3 text-sm font-medium text-slate-800 hover:bg-slate-100"
                       >

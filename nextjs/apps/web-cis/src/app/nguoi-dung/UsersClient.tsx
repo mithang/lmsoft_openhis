@@ -83,6 +83,23 @@ export function lockText(locked: boolean | null): string {
   return 'Không rõ';
 }
 
+/**
+ * Link chi tiết người dùng (dot-1578): account đệm trim; account
+ * trống/trắng -> null (không link chết /nguoi-dung/ hay /%20%20).
+ */
+export function userDetailHref(account: string | null | undefined): string | null {
+  const a = (account ?? '').trim();
+  return a === '' ? null : `/nguoi-dung/${encodeURIComponent(a)}`;
+}
+
+/** Khóa dòng người dùng: account/id đệm trim, trắng lùi chỉ số. */
+export function userRowKey(
+  row: Pick<UserRow, 'account' | 'id'>,
+  index: number,
+): string {
+  return (row.account ?? '').trim() || (row.id ?? '').trim() || String(index);
+}
+
 function shortOrgId(organizeId: string | null): string {
   const id = (organizeId ?? '').trim();
   if (!id) return '—';
@@ -271,15 +288,20 @@ export function UsersClient() {
             {
               key: 'account',
               header: 'Tài khoản',
-              render: (r: UserRow) => (
-                <Link prefetch={false}
-                  href={`/nguoi-dung/${encodeURIComponent(r.account ?? '')}`}
-                  data-testid={`nguoi-dung-row-${r.account ?? ''}`}
-                  className="font-mono text-[13px] font-medium text-teal-800 underline hover:text-teal-900"
-                >
-                  {text(r.account)}
-                </Link>
-              ),
+              render: (r: UserRow) => {
+                const href = userDetailHref(r.account);
+                return href ? (
+                  <Link prefetch={false}
+                    href={href}
+                    data-testid={`nguoi-dung-row-${(r.account ?? '').trim()}`}
+                    className="font-mono text-[13px] font-medium text-teal-800 underline hover:text-teal-900"
+                  >
+                    {text(r.account)}
+                  </Link>
+                ) : (
+                  text(r.account)
+                );
+              },
             },
             { key: 'name', header: 'Tên nhân viên', render: (r: UserRow) => text(r.name) },
             {
@@ -315,18 +337,23 @@ export function UsersClient() {
             {
               key: 'detail',
               header: '',
-              render: (r: UserRow) => (
-                <Link prefetch={false}
-                  href={`/nguoi-dung/${encodeURIComponent(r.account ?? '')}`}
-                  className="inline-flex min-h-[44px] items-center justify-center rounded-md border border-slate-300 px-3 text-sm font-medium text-slate-800 hover:bg-slate-100"
-                >
-                  Xem chi tiết
-                </Link>
-              ),
+              render: (r: UserRow) => {
+                const href = userDetailHref(r.account);
+                return href ? (
+                  <Link prefetch={false}
+                    href={href}
+                    className="inline-flex min-h-[44px] items-center justify-center rounded-md border border-slate-300 px-3 text-sm font-medium text-slate-800 hover:bg-slate-100"
+                  >
+                    Xem chi tiết
+                  </Link>
+                ) : (
+                  '—'
+                );
+              },
             },
           ]}
           rows={rows}
-          getRowKey={(row) => row.account ?? row.id ?? ''}
+          getRowKey={(row, i) => userRowKey(row, i)}
           emptyTitle={appliedKeyword.trim() || dept ? 'Không tìm thấy người dùng nào' : 'Chưa có người dùng nào'}
           emptyDescription={
             appliedKeyword.trim() || dept
