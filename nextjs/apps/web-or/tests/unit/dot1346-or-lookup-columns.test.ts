@@ -19,6 +19,10 @@ import { lookupObjectRows } from '@/lib/or-lookup';
  * Arrange ssxh/ysgh/zlys3/zlys4 (SQL có select), ApplyVO ysgh/mzysName
  * (mzysName đúng VO nhưng backend chưa populate — residual, cột rỗng
  * tới khi SQL/controller điền; OpApplyDTO/mẫu phí/arrangeId đã đủ).
+ * dot-1365 chốt residual Pat dot-1352 theo VO/SQL/colModel-form gốc:
+ * +DeptCode/WardCode/zybz/rqrq/cqrq/ryfs/cyfs/cardtype (SQL GetPatList
+ * cả 2 nhánh đều select; nhãn EMR/CIS/Sett gốc, mã giữ tiền tố Mã).
+ * sfqj/gdxmzxrq không nhãn gốc chắc chắn — giữ residual, không khai.
  */
 const read = (rel: string) => readFileSync(join(process.cwd(), rel), 'utf8');
 const readRepo = (rel: string) => readFileSync(join(process.cwd(), '../../../', rel), 'utf8');
@@ -80,9 +84,13 @@ const PANELS: Panel[] = [
     vo: [`${INFRA}/ValueObjects/PatListVO.cs`],
     columns: [
       ['zyh', 'Số nhập viện'], ['blh', 'Số bệnh án'], ['xm', 'Họ tên'], ['sex', 'Giới tính'],
-      ['nl', 'Tuổi'], ['WardName', 'Khu bệnh'], ['ch', 'Giường'], ['cwmc', 'Tên giường'],
-      ['ryrq', 'Ngày nhập viện'], ['zdmc', 'Chẩn đoán'], ['cyzdmc', 'Chẩn đoán ra viện'],
-      ['brxzmc', 'Loại bệnh nhân'], ['hljb', 'Cấp chăm sóc'], ['wzjb', 'Cấp bệnh nặng'],
+      ['nl', 'Tuổi'], ['DeptCode', 'Mã khoa'], ['WardCode', 'Mã khu bệnh'],
+      ['WardName', 'Khu bệnh'], ['ch', 'Giường'], ['cwmc', 'Tên giường'],
+      ['zybz', 'Dấu hiệu đang nằm viện'], ['ryrq', 'Ngày nhập viện'],
+      ['rqrq', 'Ngày vào khu'], ['cqrq', 'Ngày ra khỏi khu'], ['zdmc', 'Chẩn đoán'],
+      ['cyzdmc', 'Chẩn đoán ra viện'], ['ryfs', 'Mã hình thức nhập viện'],
+      ['cyfs', 'Mã phương thức ra khu'], ['brxzmc', 'Loại bệnh nhân'],
+      ['cardtype', 'Mã loại thẻ'], ['hljb', 'Cấp chăm sóc'], ['wzjb', 'Cấp bệnh nặng'],
       ['ysgh', 'Mã bác sĩ điều trị'], ['lxr', 'Người liên hệ'],
       ['lxrgx', 'Quan hệ người liên hệ'], ['Memo', 'Ghi chú'],
     ],
