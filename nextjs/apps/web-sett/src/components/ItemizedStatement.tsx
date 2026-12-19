@@ -172,6 +172,11 @@ export function ItemizedStatement({ initialVisitNo = '' }: { initialVisitNo?: st
     e.preventDefault();
     const keys = Object.fromEntries(Object.entries(filters).filter(([, v]) => v.trim() !== ''));
     if (Object.keys(keys).length === 0) {
+      ++seqRef.current; // dot-1692: tra/chi tiết cũ không ghi đè lỗi nhập khóa, loading không kẹt
+      setLoading(false);
+      setDetailLoading(false);
+      setUnpaidLoading(false);
+      setUnpaidDetailLoading(false);
       setError('Cần nhập ít nhất một khóa tra cứu: số đơn hàng, số thẻ hoặc số khám bệnh.');
       return;
     }

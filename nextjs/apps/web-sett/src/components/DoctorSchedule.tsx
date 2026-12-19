@@ -1,7 +1,7 @@
 'use client';
 
 import { bffCount, bffErrorText, bffNoteText } from '@/lib/bff-envelope';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { AppButton, AppTable } from '@his-next/ui-web';
 import { BlockedPanel } from './BlockedPanel';
 import { addDaysStr, todayStr, type BookingRow } from '@/lib/booking-esb';
@@ -55,8 +55,10 @@ export function DoctorSchedule() {
   const [note, setNote] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [searched, setSearched] = useState<string | null>(null);
+  const seqRef = useRef(0); // dot-1692: Enter/đổi trang khi nút disabled, trang/tra cũ chậm ghi đè mới
 
   async function fetchPage(p: number) {
+    const seq = ++seqRef.current;
     setLoading(true);
     setError(null);
     setNote(null);
@@ -77,6 +79,7 @@ export function DoctorSchedule() {
         data?: BookingRow[];
         pagination?: { page: number; rows: number; records: number | null };
       };
+      if (seq !== seqRef.current) return;
       if (!json?.ok || !Array.isArray(json.data)) {
         setError(bffErrorText(json?.error, 'Không tải được lịch trực'));
         return;
@@ -100,15 +103,17 @@ export function DoctorSchedule() {
       setPage(p);
       setSearched(`${formatCellValue(filters.ksrq)} → ${formatCellValue(filters.jsrq)}`);
     } catch {
-      setError('Không kết nối được máy chủ, vui lòng thử lại');
+      if (seq === seqRef.current) setError('Không kết nối được máy chủ, vui lòng thử lại');
     } finally {
-      setLoading(false);
+      if (seq === seqRef.current) setLoading(false);
     }
   }
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!filters.ksrq || !filters.jsrq) {
+      ++seqRef.current; // dot-1692: bản tra cũ không ghi đè lỗi validate
+      setLoading(false);
       setError('Chọn khoảng ngày (từ ngày – đến ngày) để xem lịch trực.');
       return;
     }

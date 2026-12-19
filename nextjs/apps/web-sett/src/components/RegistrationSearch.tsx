@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { AppButton, AppTable } from '@his-next/ui-web';
 import { BlockedPanel } from './BlockedPanel';
 import { formatCountValue } from '@/lib/booking-esb';
@@ -33,9 +33,11 @@ export function RegistrationSearch() {
   const [total, setTotal] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [keyword, setKeyword] = useState('');
+  const seqRef = useRef(0); // dot-1692: Enter khi nút disabled vẫn submit, tra cũ chậm ghi đè tra mới
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
+    const seq = ++seqRef.current;
     setLoading(true);
     setError(null);
     setRows(null);
@@ -47,6 +49,7 @@ export function RegistrationSearch() {
         error?: string;
         data?: { list: RegRow[]; pagination?: { records?: number } };
       };
+      if (seq !== seqRef.current) return;
       if (!json?.ok || !json?.data || !Array.isArray(json.data.list)) {
         setError(bffErrorText(json?.error, 'Không tải được dữ liệu'));
         return;
@@ -57,9 +60,9 @@ export function RegistrationSearch() {
       setRows(list);
       setTotal(bffCount(json.data.pagination?.records, list.length));
     } catch {
-      setError('Không kết nối được máy chủ, vui lòng thử lại');
+      if (seq === seqRef.current) setError('Không kết nối được máy chủ, vui lòng thử lại');
     } finally {
-      setLoading(false);
+      if (seq === seqRef.current) setLoading(false);
     }
   }
 

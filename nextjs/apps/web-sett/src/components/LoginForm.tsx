@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { AppAlert } from '@his-next/ui-web';
 import { AppButton } from '@his-next/ui-web';
@@ -28,13 +28,16 @@ export function LoginForm() {
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const busyRef = useRef(false); // dot-1692: Enter khi đang đăng nhập gửi lần 2, tốn lượt khóa tài khoản
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (busyRef.current) return;
     // dot-321: trống chặn tiếng Việt trong trang, không gửi đăng nhập.
     if (!username.trim()) { setError('Vui lòng nhập tên đăng nhập'); return; }
     if (!password) { setError('Vui lòng nhập mật khẩu'); return; }
     setError(null);
+    busyRef.current = true;
     setLoading(true);
     try {
       const res = await fetch('/api/auth/login', {
@@ -55,6 +58,7 @@ export function LoginForm() {
     } catch {
       setError('Không kết nối được máy chủ, vui lòng thử lại');
     } finally {
+      busyRef.current = false;
       setLoading(false);
     }
   }

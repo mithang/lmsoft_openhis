@@ -167,6 +167,8 @@ export function VisitTimeline() {
     e.preventDefault();
     const c = normalizeLookupCode(code);
     if (!c) {
+      ++seqRef.current; // dot-1692: tra cũ không ghi đè lỗi nhập mã, loading không kẹt
+      setLoading(false);
       setError('Nhập số thẻ hoặc số khám bệnh để xem lịch sử khám.');
       return;
     }

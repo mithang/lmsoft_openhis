@@ -84,6 +84,7 @@ export function InHosSummary() {
   });
   /** Deep-link đã tự chạy 1 lần chưa (tránh chạy lại khi StrictMode gọi effect 2 lần). */
   const autoRanRef = useRef(false);
+  const seqRef = useRef(0); // dot-1692: deep-link tự tra + Enter tra mã khác, bản cũ chậm ghi đè tóm tắt mới
 
   async function fetchJson(url: string): Promise<{ ok: boolean; data?: unknown; note?: string; error?: string }> {
     const res = await fetch(url);
@@ -101,6 +102,7 @@ export function InHosSummary() {
   }
 
   async function runLookup(c: string) {
+    const seq = ++seqRef.current;
     setLoading(true);
     setError(null);
     setEntry(null);
@@ -111,6 +113,7 @@ export function InHosSummary() {
     try {
       const calls = summaryCalls(c);
       const results = await Promise.all(calls.map((call) => fetchSection(call.url)));
+      if (seq !== seqRef.current) return;
       const bySection = (section: string) =>
         results.filter((_, i) => calls[i].section === section);
       const notesOf = (section: string) =>
@@ -126,9 +129,9 @@ export function InHosSummary() {
       setLisReports(lis);
       setSearchedCode(c);
     } catch {
-      setError('Không kết nối được máy chủ, vui lòng thử lại');
+      if (seq === seqRef.current) setError('Không kết nối được máy chủ, vui lòng thử lại');
     } finally {
-      setLoading(false);
+      if (seq === seqRef.current) setLoading(false);
     }
   }
 
@@ -136,6 +139,8 @@ export function InHosSummary() {
     e.preventDefault();
     const c = normalizeLookupCode(code);
     if (!c) {
+      ++seqRef.current; // dot-1692: bản tra cũ không ghi đè lỗi validate, loading không kẹt
+      setLoading(false);
       setError('Nhập số nội trú hoặc số thẻ để xem tóm tắt đợt nằm viện.');
       return;
     }

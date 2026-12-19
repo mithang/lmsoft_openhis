@@ -1,7 +1,7 @@
 'use client';
 
 import { bffErrorText, bffObjectRows } from '@/lib/bff-envelope';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { AppButton, AppTable } from '@his-next/ui-web';
 import { BlockedPanel } from './BlockedPanel';
 import { formatDateTimeVi, formatTextValue, formatVND } from '@/lib/money';
@@ -26,12 +26,14 @@ interface RegRecordRow {
 
 export function RegRecordSearch() {
   const [loading, setLoading] = useState(false);
+  const seqRef = useRef(0); // dot-1692: Enter khi nút disabled vẫn submit, tra cũ chậm ghi đè tra mới
   const [rows, setRows] = useState<RegRecordRow[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [filters, setFilters] = useState({ kh: '', mzh: '' });
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
+    const seq = ++seqRef.current;
     setLoading(true);
     setError(null);
     setRows(null);
@@ -39,15 +41,16 @@ export function RegRecordSearch() {
       const qs = new URLSearchParams(Object.fromEntries(Object.entries(filters).filter(([, v]) => v !== '')));
       const res = await fetch(`/api/sett/reg-record?${qs.toString()}`);
       const json = (await res.json().catch(() => null)) as { ok: boolean; error?: string; data?: RegRecordRow[] };
+      if (seq !== seqRef.current) return;
       if (!json?.ok || !Array.isArray(json.data)) {
         setError(bffErrorText(json?.error, 'Không tải được dữ liệu'));
         return;
       }
       setRows(bffObjectRows<RegRecordRow>(json.data));
     } catch {
-      setError('Không kết nối được máy chủ, vui lòng thử lại');
+      if (seq === seqRef.current) setError('Không kết nối được máy chủ, vui lòng thử lại');
     } finally {
-      setLoading(false);
+      if (seq === seqRef.current) setLoading(false);
     }
   }
 

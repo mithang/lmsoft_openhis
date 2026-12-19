@@ -134,6 +134,9 @@ export function BillUnpaidLookup({ initialMzh = '' }: { initialMzh?: string }) {
     e.preventDefault();
     const m = mzh.trim();
     if (!m) {
+      ++seqRef.current; // dot-1692: tra/chi tiết cũ không ghi đè lỗi nhập mã, loading không kẹt
+      setLoading(false);
+      setDetailLoading(false);
       setError('Nhập số khám bệnh để tra cứu đơn thuốc chưa thanh toán.');
       return;
     }
@@ -155,6 +158,9 @@ export function BillUnpaidLookup({ initialMzh = '' }: { initialMzh?: string }) {
     e.preventDefault();
     const p = presId.trim();
     if (!p) {
+      ++seqRef.current; // dot-1692: tra/chi tiết cũ không ghi đè lỗi nhập mã, loading không kẹt
+      setLoading(false);
+      setDetailLoading(false);
       setDetailError('Nhập mã đơn thuốc để xem chi tiết từng hạng mục.');
       return;
     }

@@ -234,6 +234,8 @@ export function KioskLookup() {
     e.preventDefault();
     const c = normalizeLookupCode(code);
     if (!c) {
+      ++seqRef.current; // dot-1692: tra cũ không ghi đè lỗi nhập mã, loading không kẹt
+      setLoading(false);
       setError('Nhập mã thẻ, số khám bệnh hoặc số nhập viện để tra cứu.');
       return;
     }
@@ -247,6 +249,7 @@ export function KioskLookup() {
       setCameraStatus('unsupported');
       return;
     }
+    stopCamera(); // dot-1692 steer verify dot-1683: stream no-code cũ không mồ côi khi quét lại
     setCameraStatus('scanning');
     noCodeShownRef.current = false;
     const cameraSeq = ++cameraSeqRef.current;
@@ -279,6 +282,7 @@ export function KioskLookup() {
         if (!streamRef.current || cameraSeq !== cameraSeqRef.current) return;
         try {
           const codes = await detector.detect(video);
+          if (cameraSeq !== cameraSeqRef.current) return; // dot-1692: Dừng/quét lại lúc detect chờ -> mã cũ không giết lần quét mới
           const first = codes[0]?.rawValue;
           if (first) {
             const scanned = normalizeScannedCode(first);

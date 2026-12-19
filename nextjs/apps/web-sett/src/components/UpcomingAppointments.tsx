@@ -1,7 +1,7 @@
 'use client';
 
 import { bffNoteText, bffObject, bffObjectRows } from '@/lib/bff-envelope';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import Link from 'next/link';
 import { AppButton, AppTable } from '@his-next/ui-web';
 import { BlockedPanel } from './BlockedPanel';
@@ -83,6 +83,7 @@ export function UpcomingAppointments({ initialCode = '' }: { initialCode?: strin
   const [bookRecords, setBookRecords] = useState<BookingRow[] | null>(null);
   const [bookNote, setBookNote] = useState<string | null>(null);
   const [bookKh, setBookKh] = useState<string | null>(null);
+  const seqRef = useRef(0); // dot-1692: Enter khi nút disabled vẫn submit, 3 pha tra cũ chậm ghi đè lịch BN mới
 
   async function fetchJson(url: string): Promise<{ ok: boolean; data?: unknown; note?: string; error?: string }> {
     const res = await fetch(url);
@@ -93,9 +94,12 @@ export function UpcomingAppointments({ initialCode = '' }: { initialCode?: strin
     e.preventDefault();
     const c = normalizeLookupCode(code);
     if (!c) {
+      ++seqRef.current; // dot-1692: bản tra cũ không ghi đè lỗi validate, loading không kẹt
+      setLoading(false);
       setError('Nhập số thẻ hoặc số khám bệnh để xem lịch khám sắp tới.');
       return;
     }
+    const seq = ++seqRef.current;
     setLoading(true);
     setError(null);
     setUpcoming(null);
@@ -121,6 +125,7 @@ export function UpcomingAppointments({ initialCode = '' }: { initialCode?: strin
           }
         }),
       );
+      if (seq !== seqRef.current) return;
       const regRecords = dedupeRows(phase1.flatMap((p) => p.rows));
       const collectedNotes = phase1.map((p) => p.note).filter((n): n is string => !!n);
       // Pha 2 — đăng ký chờ khám theo từng mzh riêng (nguồn duy nhất có ghsj/khoa/bác sĩ/số thứ tự).
@@ -139,6 +144,7 @@ export function UpcomingAppointments({ initialCode = '' }: { initialCode?: strin
           }
         }),
       );
+      if (seq !== seqRef.current) return;
       registrations.push(...phase2.flatMap((p) => p.rows));
       // Bổ sung dot-34 — sổ đặt lịch Y021 theo số thẻ (kh) lấy từ hồ sơ
       // đăng ký vừa tra (Y021 không có filter mzh; không có kh thì dùng mã
@@ -164,6 +170,7 @@ export function UpcomingAppointments({ initialCode = '' }: { initialCode?: strin
       } catch {
         bookNoteText = 'Không kết nối được máy chủ cho sổ đặt lịch.';
       }
+      if (seq !== seqRef.current) return;
       setBookRecords(bookRows);
       setBookNote(bookNoteText);
       setBookKh(bookKhValue);
@@ -176,9 +183,9 @@ export function UpcomingAppointments({ initialCode = '' }: { initialCode?: strin
       setUnknown(part.unknown);
       setSearchedCode(c);
     } catch {
-      setError('Không kết nối được máy chủ, vui lòng thử lại');
+      if (seq === seqRef.current) setError('Không kết nối được máy chủ, vui lòng thử lại');
     } finally {
-      setLoading(false);
+      if (seq === seqRef.current) setLoading(false);
     }
   }
 

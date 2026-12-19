@@ -1,7 +1,7 @@
 'use client';
 
 import { bffErrorText, bffNoteText, bffObjectRows } from '@/lib/bff-envelope';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { AppButton, AppTable } from '@his-next/ui-web';
 import { BlockedPanel } from './BlockedPanel';
 import { formatCountValue } from '@/lib/booking-esb';
@@ -24,6 +24,7 @@ interface InHosRow {
 
 export function InHosPatientSearch() {
   const [loading, setLoading] = useState(false);
+  const seqRef = useRef(0); // dot-1692: Enter khi nút disabled vẫn submit, tra cũ chậm ghi đè tra mới
   const [rows, setRows] = useState<InHosRow[] | null>(null);
   const [note, setNote] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -31,6 +32,7 @@ export function InHosPatientSearch() {
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
+    const seq = ++seqRef.current;
     setLoading(true);
     setError(null);
     setNote(null);
@@ -39,6 +41,7 @@ export function InHosPatientSearch() {
       const qs = new URLSearchParams(Object.fromEntries(Object.entries(filters).filter(([, v]) => v !== '')));
       const res = await fetch(`/api/sett/in-hos-patients?${qs.toString()}`);
       const json = (await res.json().catch(() => null)) as { ok: boolean; error?: string; note?: string; data?: InHosRow[] };
+      if (seq !== seqRef.current) return;
       if (!json?.ok || !Array.isArray(json.data)) {
         setError(bffErrorText(json?.error, 'Không tải được dữ liệu'));
         return;
@@ -46,9 +49,9 @@ export function InHosPatientSearch() {
       setRows(bffObjectRows<InHosRow>(json.data));
       setNote(bffNoteText(json?.note));
     } catch {
-      setError('Không kết nối được máy chủ, vui lòng thử lại');
+      if (seq === seqRef.current) setError('Không kết nối được máy chủ, vui lòng thử lại');
     } finally {
-      setLoading(false);
+      if (seq === seqRef.current) setLoading(false);
     }
   }
 

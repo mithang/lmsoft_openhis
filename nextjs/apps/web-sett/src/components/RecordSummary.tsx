@@ -169,6 +169,8 @@ export function RecordSummary() {
     e.preventDefault();
     const c = normalizeLookupCode(code);
     if (!c) {
+      ++seqRef.current; // dot-1692: tra cũ không ghi đè lỗi nhập mã, loading không kẹt
+      setLoading(false);
       setError('Nhập số thẻ, số khám bệnh hoặc số nhập viện để xem tóm tắt hồ sơ.');
       return;
     }
