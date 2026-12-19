@@ -84,7 +84,7 @@ namespace Newtouch.EMR.API.Controllers
         [Route("SubmitElement")]
         public ContentResult SubmitElement([FromBody] SubmitElementRequest par)
         {
-            return Run(par, (req, resp) =>
+            return RunWrite(par, (req, resp) =>
             {
                 var orgId = Org(req);
                 if (req.entity == null)
@@ -113,7 +113,7 @@ namespace Newtouch.EMR.API.Controllers
         [Route("DeleteElement")]
         public ContentResult DeleteElement([FromBody] DeleteByKeyRequest par)
         {
-            return Run(par, (req, resp) =>
+            return RunWrite(par, (req, resp) =>
             {
                 // Repo gốc đã lọc org + zt và ném lỗi khi không thấy.
                 _elementDomainRepo.DeleteForm(req.keyValue, Org(req), Rygh(req));
@@ -125,7 +125,7 @@ namespace Newtouch.EMR.API.Controllers
         [Route("SubmitElementDetail")]
         public ContentResult SubmitElementDetail([FromBody] SubmitElementDetailRequest par)
         {
-            return Run(par, (req, resp) =>
+            return RunWrite(par, (req, resp) =>
             {
                 var orgId = Org(req);
                 if (req.entity == null)
@@ -156,7 +156,7 @@ namespace Newtouch.EMR.API.Controllers
         [Route("DeleteElementDetail")]
         public ContentResult DeleteElementDetail([FromBody] DeleteByKeyRequest par)
         {
-            return Run(par, (req, resp) =>
+            return RunWrite(par, (req, resp) =>
             {
                 var orgId = Org(req);
                 int id;
@@ -215,7 +215,7 @@ namespace Newtouch.EMR.API.Controllers
         [Route("SubmitRule")]
         public ContentResult SubmitRule([FromBody] SubmitRuleRequest par)
         {
-            return Run(par, (req, resp) =>
+            return RunWrite(par, (req, resp) =>
             {
                 var vo = new RulesEntityVo
                 {
@@ -237,7 +237,7 @@ namespace Newtouch.EMR.API.Controllers
         [Route("DeleteRule")]
         public ContentResult DeleteRule([FromBody] DeleteRuleRequest par)
         {
-            return Run(par, (req, resp) =>
+            return RunWrite(par, (req, resp) =>
             {
                 var rows = _mrWritingRulesRepo.DeleteForm(req.id, Org(req));
                 if (rows == 0)
@@ -305,7 +305,7 @@ namespace Newtouch.EMR.API.Controllers
         [Route("SubmitBlctgl")]
         public ContentResult SubmitBlctgl([FromBody] SubmitBlctglRequest par)
         {
-            return Run(par, (req, resp) =>
+            return RunWrite(par, (req, resp) =>
             {
                 var orgId = Org(req);
                 var entity = req.entity;
@@ -357,7 +357,7 @@ namespace Newtouch.EMR.API.Controllers
         [Route("DeleteBlctgl")]
         public ContentResult DeleteBlctgl([FromBody] DeleteByKeyRequest par)
         {
-            return Run(par, (req, resp) =>
+            return RunWrite(par, (req, resp) =>
             {
                 // Repo gốc đã lọc org và ném lỗi khi không thấy.
                 _blctglRepo.DeleteForm(req.keyValue, Org(req));
@@ -430,7 +430,7 @@ namespace Newtouch.EMR.API.Controllers
         [Route("SubmitBlys")]
         public ContentResult SubmitBlys([FromBody] SubmitBlysRequest par)
         {
-            return Run(par, (req, resp) =>
+            return RunWrite(par, (req, resp) =>
             {
                 var orgId = Org(req);
                 var entity = req.entity;
@@ -466,7 +466,7 @@ namespace Newtouch.EMR.API.Controllers
         [Route("DeleteBlys")]
         public ContentResult DeleteBlys([FromBody] DeleteByKeyRequest par)
         {
-            return Run(par, (req, resp) =>
+            return RunWrite(par, (req, resp) =>
             {
                 var orgId = Org(req);
                 var existing = _blysRepo.FindEntity(p => p.Id == req.keyValue && p.OrganizeId == orgId);
@@ -533,7 +533,7 @@ namespace Newtouch.EMR.API.Controllers
         [Route("AssignTemplateDuty")]
         public ContentResult AssignTemplateDuty([FromBody] AssignTemplateDutyRequest par)
         {
-            return Run(par, (req, resp) =>
+            return RunWrite(par, (req, resp) =>
             {
                 var orgId = Org(req);
                 Require(req.mbId, "Mã mẫu bệnh án không được để trống.");

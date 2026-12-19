@@ -86,6 +86,20 @@ namespace Newtouch.EMR.API.Controllers
                     resp.sub_msg = resp.msg;
                     return;
                 }
+                // dot-471: đường ghi này nằm ngoài EmrController.RunWrite.
+                // Cả userCode lẫn rygh trống/whitespace thì fail trước khi
+                // ghi, không bịa user; một mã hợp lệ dùng fallback như
+                // UserCode(req) của EmrController (trước đây chỉ userCode
+                // nên rygh hợp lệ vẫn ghi modifier rỗng).
+                if (string.IsNullOrWhiteSpace(req.userCode)
+                    && string.IsNullOrWhiteSpace(req.rygh))
+                {
+                    resp.code = APIRequestHelper.ResponseResultCode.FAIL;
+                    resp.msg = "Thiếu mã người dùng (userCode/rygh); vui lòng đăng nhập lại trước khi ghi dữ liệu.";
+                    resp.sub_code = "EMR_IDENTITY_REQUIRED";
+                    resp.sub_msg = resp.msg;
+                    return;
+                }
                 if (string.IsNullOrWhiteSpace(req.code) || req.value == null)
                 {
                     resp.code = APIRequestHelper.ResponseResultCode.FAIL;
@@ -93,7 +107,10 @@ namespace Newtouch.EMR.API.Controllers
                     resp.sub_msg = resp.msg;
                     return;
                 }
-                var n = _sysConfigRepo.UpdateValue(req.code.Trim(), req.OrganizeId, req.value, req.userCode);
+                var modifierCode = !string.IsNullOrWhiteSpace(req.userCode)
+                    ? req.userCode.Trim()
+                    : req.rygh.Trim();
+                var n = _sysConfigRepo.UpdateValue(req.code.Trim(), req.OrganizeId, req.value, modifierCode);
                 if (n <= 0)
                 {
                     resp.code = APIRequestHelper.ResponseResultCode.FAIL;

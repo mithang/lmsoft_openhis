@@ -152,7 +152,7 @@ namespace Newtouch.EMR.API.Controllers
         [Route("SubmitNursing")]
         public ContentResult SubmitNursing([FromBody] SubmitNursingRequest par)
         {
-            return Run(par, (req, resp) =>
+            return RunWrite(par, (req, resp) =>
             {
                 var orgId = Org(req);
                 if (req.entity == null)
@@ -194,7 +194,7 @@ namespace Newtouch.EMR.API.Controllers
         [Route("DeleteNursing")]
         public ContentResult DeleteNursing([FromBody] DeleteNursingRequest par)
         {
-            return Run(par, (req, resp) =>
+            return RunWrite(par, (req, resp) =>
             {
                 var orgId = Org(req);
                 Require(req.keyValue, "Mã phiếu điều dưỡng không được để trống.");
@@ -233,7 +233,7 @@ namespace Newtouch.EMR.API.Controllers
         [Route("SaveSrlScl")]
         public ContentResult SaveSrlScl([FromBody] SaveSrlSclRequest par)
         {
-            return Run(par, (req, resp) =>
+            return RunWrite(par, (req, resp) =>
             {
                 var orgId = Org(req);
                 if (string.IsNullOrWhiteSpace(req.zyh) || string.IsNullOrWhiteSpace(req.rq)
@@ -427,7 +427,7 @@ namespace Newtouch.EMR.API.Controllers
         [Route("SubmitHomeBasic")]
         public ContentResult SubmitHomeBasic([FromBody] SubmitHomeBasicRequest par)
         {
-            return Run(par, (req, resp) =>
+            return RunWrite(par, (req, resp) =>
             {
                 if (req.vo == null)
                     throw new FailedException("Thông tin trang đầu bệnh án không được để trống.");
@@ -450,7 +450,7 @@ namespace Newtouch.EMR.API.Controllers
         [Route("SubmitHomeDiag")]
         public ContentResult SubmitHomeDiag([FromBody] SubmitHomeDiagRequest par)
         {
-            return Run(par, (req, resp) =>
+            return RunWrite(par, (req, resp) =>
             {
                 var orgId = Org(req);
                 if (req.list == null || req.list.Count == 0)
@@ -480,7 +480,7 @@ namespace Newtouch.EMR.API.Controllers
         [Route("SubmitHomeOp")]
         public ContentResult SubmitHomeOp([FromBody] SubmitHomeOpRequest par)
         {
-            return Run(par, (req, resp) =>
+            return RunWrite(par, (req, resp) =>
             {
                 if (req.list == null || req.list.Count == 0)
                     throw new FailedException("Danh sách phẫu thuật không được để trống");
@@ -516,7 +516,7 @@ namespace Newtouch.EMR.API.Controllers
         [Route("SubmitHljl")]
         public ContentResult SubmitHljl([FromBody] SubmitHljlRequest par)
         {
-            return Run(par, (req, resp) =>
+            return RunWrite(par, (req, resp) =>
             {
                 var orgId = Org(req);
                 Require(req.zyh, "Số nhập viện không được để trống.");
@@ -547,7 +547,7 @@ namespace Newtouch.EMR.API.Controllers
         [Route("DeleteHljl")]
         public ContentResult DeleteHljl([FromBody] DeleteHljlRequest par)
         {
-            return Run(par, (req, resp) =>
+            return RunWrite(par, (req, resp) =>
             {
                 var orgId = Org(req);
                 Require(req.id, "Mã ghi chép điều dưỡng không được để trống.");
