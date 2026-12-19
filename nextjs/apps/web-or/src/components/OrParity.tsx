@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { fieldLabel, formatCellValue, friendlyErrorMessage } from '@his-next/i18n';
-import { lookupObjectRows } from '@/lib/or-lookup';
+import { lookupNestedRows, lookupObjectRows, type LookupNestedSection } from '@/lib/or-lookup';
 
 /**
  * dot-152 — component parity OR: gọi BFF /api/or/parity (allowlist) tới
@@ -359,12 +359,15 @@ export function LookupPanel({
   fields,
   buildParams,
   columns,
+  nestedSections,
 }: {
   title: string;
   endpoint: string;
   fields: Field[];
   buildParams: (values: Record<string, string>) => Record<string, unknown>;
   columns?: Column[];
+  /** dot-1371: mảng lồng nghiệp vụ (ss/SysList) hiện thành bảng con whitelist. */
+  nestedSections?: LookupNestedSection[];
 }) {
   const [values, setValues] = useState<Record<string, string>>(() => initialValues(fields));
   const [result, setResult] = useState<unknown>(null);
@@ -421,19 +424,31 @@ export function LookupPanel({
               rows={result as Row[]}
             />
           ) : typeof result === 'object' ? (
-            <DataTable
-              columns={[
-                { key: 'field', label: 'Trường' },
-                { key: 'value', label: 'Giá trị' },
-              ]}
-              rows={
-                columns
-                  ? lookupObjectRows(result as Row, columns, cell)
-                  : Object.entries(result as Row)
-                      .filter(([, v]) => v !== null && v !== '' && typeof v !== 'object')
-                      .map(([k, v]) => ({ field: fieldLabel(k), value: cell(v, k) }))
-              }
-            />
+            <>
+              <DataTable
+                columns={[
+                  { key: 'field', label: 'Trường' },
+                  { key: 'value', label: 'Giá trị' },
+                ]}
+                rows={
+                  columns
+                    ? lookupObjectRows(result as Row, columns, cell)
+                    : Object.entries(result as Row)
+                        .filter(([, v]) => v !== null && v !== '' && typeof v !== 'object')
+                        .map(([k, v]) => ({ field: fieldLabel(k), value: cell(v, k) }))
+                }
+              />
+              {(nestedSections ?? []).map((section) => {
+                const rows = lookupNestedRows(result as Row, section);
+                if (rows.length === 0) return null;
+                return (
+                  <div key={section.key} className="mt-4">
+                    <h3 className="text-sm font-semibold text-slate-900">{section.title}</h3>
+                    <DataTable columns={section.columns} rows={rows} />
+                  </div>
+                );
+              })}
+            </>
           ) : (
             <p className="text-sm">{cell(result)}</p>
           )}

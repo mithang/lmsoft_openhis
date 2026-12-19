@@ -64,6 +64,7 @@ export function MauPhiClient() {
         title="Chi tiết mẫu phí"
         endpoint="/api/SysChargeTemplate/ChargeTemplate_EditForm_Data"
         columns={[{key:'TemplateEntity.sfmbbh',label:'Số mẫu'},{key:'TemplateEntity.sfmb',label:'Mã mẫu'},{key:'TemplateEntity.sfmbmc',label:'Tên mẫu'},{key:'TemplateEntity.mzzybz',label:'Ngoại/nội trú'},{key:'TemplateEntity.kffw',label:'Phạm vi'},{key:'TemplateEntity.ks',label:'Khoa'},{key:'TemplateEntity.zt',label:'Trạng thái'}]}
+        nestedSections={[{key:'SysList',title:'Hạng mục thu phí phẫu thuật',columns:[{key:'sfxmCode',label:'Mã hạng mục'},{key:'sfxmmc',label:'Tên hạng mục thu phí'},{key:'dw',label:'Đơn vị'},{key:'sl',label:'Số lượng'}]}]}
         fields={[{ name: 'keyValue', label: 'Số mẫu', required: true }]}
         buildParams={(v) => ({ keyValue: v.keyValue })}
       />

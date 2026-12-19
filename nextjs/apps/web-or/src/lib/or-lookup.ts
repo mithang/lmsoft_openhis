@@ -4,10 +4,35 @@
  * tiếng Việt của panel (không qua fieldLabel fallback 'Trường dữ liệu').
  * Key chấm (vd TemplateEntity.sfmbmc của SysChargeTemplateInfoVM) đi vào
  * object lồng; giá trị null/rỗng/object/mảng bị bỏ như nhánh cũ.
+ *
+ * dot-1371: mảng lồng nghiệp vụ gốc không còn bị nuốt —
+ * - Mảng scalar (OpApplySubmitDTO.ssdm/ssmcn string[]: mã mọi phẫu thuật /
+ *   tên phẫu thuật chính, OPApplyDmnService.GetOpApplybyApplyNo) nối ', '
+ *   vào cột chính khi panel khai cột đó.
+ * - Mảng object (RegistrationListVO/ApplyVO.ss List<ORApplyInfoExpandEntity>
+ *   danh sách phẫu thuật theo px; SysChargeTemplateInfoVM.SysList hạng mục
+ *   mẫu phí) hiện qua `nestedSections` whitelist cột nghiệp vụ — trường kỹ
+ *   thuật/audit/denied của phần tử (OrganizeId/Id/CreatorCode/py...) không
+ *   bao giờ lọt vì chỉ copy đúng key đã khai, giá trị scalar.
  */
 export interface LookupColumn {
   key: string;
   label: string;
+}
+
+export interface LookupNestedSection {
+  key: string;
+  title: string;
+  columns: LookupColumn[];
+}
+
+function lookupValue(result: Record<string, unknown>, key: string): unknown {
+  let value: unknown = result;
+  for (const part of key.split('.')) {
+    if (!value || typeof value !== 'object') return undefined;
+    value = (value as Record<string, unknown>)[part];
+  }
+  return value;
 }
 
 export function lookupObjectRows(
@@ -17,16 +42,44 @@ export function lookupObjectRows(
 ): { field: string; value: string }[] {
   const rows: { field: string; value: string }[] = [];
   for (const col of columns) {
-    let value: unknown = result;
-    for (const part of col.key.split('.')) {
-      if (!value || typeof value !== 'object') {
-        value = undefined;
-        break;
-      }
-      value = (value as Record<string, unknown>)[part];
+    const value = lookupValue(result, col.key);
+    const leaf = col.key.split('.').pop() ?? col.key;
+    if (Array.isArray(value)) {
+      // dot-1371: chỉ nối mảng scalar (ssdm/ssmcn string[]); mảng object
+      // (ss/SysList) thuộc nestedSections, không render thô JSON ở đây.
+      const parts = value
+        .filter((v) => v !== null && v !== undefined && v !== '' && typeof v !== 'object')
+        .map((v) => format(v, leaf));
+      if (parts.length > 0) rows.push({ field: col.label, value: parts.join(', ') });
+      continue;
     }
     if (value === null || value === undefined || value === '' || typeof value === 'object') continue;
-    rows.push({ field: col.label, value: format(value, col.key.split('.').pop() ?? col.key) });
+    rows.push({ field: col.label, value: format(value, leaf) });
+  }
+  return rows;
+}
+
+/**
+ * dot-1371: hàng cho 1 nestedSection — chỉ key cột đã khai, chỉ scalar,
+ * bỏ phần tử không phải object và hàng rỗng toàn bộ. Không khai thì không
+ * hiện: payload/edit/delete key của panel không đổi.
+ */
+export function lookupNestedRows(
+  result: Record<string, unknown>,
+  section: LookupNestedSection,
+): Record<string, unknown>[] {
+  const value = lookupValue(result, section.key);
+  if (!Array.isArray(value)) return [];
+  const rows: Record<string, unknown>[] = [];
+  for (const item of value) {
+    if (!item || typeof item !== 'object' || Array.isArray(item)) continue;
+    const row: Record<string, unknown> = {};
+    for (const col of section.columns) {
+      const v = (item as Record<string, unknown>)[col.key];
+      if (v === null || v === undefined || v === '' || typeof v === 'object') continue;
+      row[col.key] = v;
+    }
+    if (Object.keys(row).length > 0) rows.push(row);
   }
   return rows;
 }

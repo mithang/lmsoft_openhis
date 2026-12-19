@@ -14,6 +14,7 @@ export function SapXepChiTietClient() {
         buildParams={(v) => ({ ApplyId: v.ApplyId })} />
       <LookupPanel title="Đơn gốc theo khóa" endpoint="/api/OpArrangement/GetApplyInfoByKey"
         columns={[{key:'Applyno',label:'Số đơn'},{key:'zyh',label:'Số nhập viện'},{key:'xm',label:'Họ tên'},{key:'xb',label:'Giới tính'},{key:'ks',label:'Khoa'},{key:'bq',label:'Khu bệnh'},{key:'ch',label:'Giường'},{key:'ryrq',label:'Ngày nhập viện'},{key:'zd',label:'Chẩn đoán'},{key:'sqzt',label:'Trạng thái đơn'},{key:'ssmcn',label:'Phẫu thuật'},{key:'ssdm',label:'Mã phẫu thuật'},{key:'sssj',label:'Thời gian mổ'},{key:'ysgh',label:'Mã bác sĩ mổ chính'},{key:'ysxm',label:'Bác sĩ mổ chính'},{key:'mzys',label:'Mã bác sĩ gây mê'},{key:'mzysName',label:'Tên bác sĩ gây mê'},{key:'AnesCode',label:'Mã gây mê'},{key:'ssbw',label:'Vị trí mổ'},{key:'isgl',label:'Cách ly'}]}
+        nestedSections={[{key:'ss',title:'Danh sách phẫu thuật',columns:[{key:'px',label:'Thứ tự'},{key:'ssmc',label:'Tên phẫu thuật'},{key:'ssdm',label:'Mã phẫu thuật'}]}]}
         fields={[{name:'keyValue',label:'Mã đơn',required:true}]}
         buildParams={(v) => ({ keyValue: v.keyValue })} />
       <LookupPanel title="Mã lịch theo đơn" endpoint="/api/OpArrangement/getArrangeIdByApplyId"

@@ -11,8 +11,9 @@ import { lookupObjectRows } from '@/lib/or-lookup';
  * PascalCase serializer) + OrParity object-mode dùng lookupObjectRows.
  * Test khóa: đúng key+nhãn+thứ tự từng panel, key thuộc VO thật, không cột
  * denied dot-1339 (OrganizeId/birth/csrq/lxrdh/sfzh/sfz/cardno...), nhãn
- * không phải 'Trường dữ liệu'. Residual: ss/SysList (mảng lồng) và
- * ssdm/ssmcn dạng string[] của OpApplySubmitDTO không render ở panel này.
+ * không phải 'Trường dữ liệu'. Residual ss/SysList + ssdm/ssmcn string[]
+ * đã chốt ở dot-1371 (nestedSections whitelist + nối mảng scalar; ssmcn
+ * chỉ tên phẫu thuật chính nên nhãn 'Phẫu thuật chính').
  * dot-1352 bổ sung cột nghiệp vụ còn thiếu theo nhận xét verify W253:
  * Registration bq/ch/zd/ryzdmc/ssjb/sssqsj/ssapsj/shuxl/shixl/zrxl/zcxl/
  * shbq/memo (SQL getRegistrationInfo có select), Pat cyzdmc/Memo,
@@ -72,7 +73,8 @@ const PANELS: Panel[] = [
     vo: [`${INFRA}/DTO/InputDto/OpApplyDTO.cs`],
     columns: [
       ['Applyno', 'Số đơn'], ['zyh', 'Số nhập viện'], ['bqmc', 'Khu bệnh'], ['bedcode', 'Giường'],
-      ['zdmc', 'Chẩn đoán'], ['sssj', 'Thời gian mổ dự kiến'], ['ssbw', 'Vị trí mổ'],
+      ['zdmc', 'Chẩn đoán'], ['ssmcn', 'Phẫu thuật chính'], ['ssdm', 'Mã phẫu thuật'],
+      ['sssj', 'Thời gian mổ dự kiến'], ['ssbw', 'Vị trí mổ'],
       ['AnesCode', 'Mã gây mê'], ['ysgh', 'Mã bác sĩ mổ'], ['ysxm', 'Tên bác sĩ mổ'],
       ['mzys', 'Mã bác sĩ gây mê'], ['mzysxm', 'Tên bác sĩ gây mê'], ['isgl', 'Cách ly'],
       ['sqzt', 'Trạng thái đơn'],
