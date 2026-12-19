@@ -109,7 +109,7 @@ describe('dot-1373 nhan-vien cột stored-proc VO hideInForm', () => {
     }
   });
 
-  it('thứ tự cột + form gốc 9 field không đổi (payload ghi giữ nguyên)', () => {
+  it('thứ tự cột + form (dot-1383 thêm zc/kflb/gjybdm/Description, khóa chi tiết ở dot1383 test)', () => {
     expect(fields.map((f) => f.name)).toEqual([
       'gh',
       'Name',
@@ -118,8 +118,12 @@ describe('dot-1373 nhan-vien cột stored-proc VO hideInForm', () => {
       'DepartmentName',
       'OrganizeName',
       'staffNames',
+      'zc',
+      'kflb',
       'MobilePhone',
       'Email',
+      'gjybdm',
+      'Description',
       'px',
       'Gender',
       'zt',
@@ -129,8 +133,12 @@ describe('dot-1373 nhan-vien cột stored-proc VO hideInForm', () => {
       'Name',
       'py',
       'DepartmentCode',
+      'zc',
+      'kflb',
       'MobilePhone',
       'Email',
+      'gjybdm',
+      'Description',
       'px',
       'Gender',
       'zt',
@@ -139,12 +147,10 @@ describe('dot-1373 nhan-vien cột stored-proc VO hideInForm', () => {
 
   it('không lộ cột chưa chắc/nhạy cảm/kỹ thuật, không hideInForm+required', () => {
     const names = fields.map((f) => f.name);
+    // gjybdm/zc/kflb/Description: dot-1383 đã thêm form-parity (khóa ở
+    // dot1383 test, gjybdm hideInTable) nên không còn trong danh sách vắng.
     for (const excluded of [
       'staffName',
-      'gjybdm',
-      'zc',
-      'kflb',
-      'Description',
       'CreatorCode',
       'CreateTime',
       'LastModifierCode',

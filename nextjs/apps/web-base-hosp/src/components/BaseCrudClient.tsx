@@ -18,6 +18,10 @@ export interface BaseField {
   label: string;
   type?: 'text' | 'date' | 'number' | 'select' | 'password' | 'textarea' | 'checkbox' | 'email';
   options?: { value: string; label: string }[];
+  /** dot-1383: select nạp từ từ điển gốc ItemsData_GetSelectJson {code}
+   * (vd DoctorTitle/RehabTreatmentMethod của form Staff); cột bảng hiện
+   * tên mục thay mã khi từ điển tải được, lỗi tải thì hiện mã gốc. */
+  dictCode?: string;
   placeholder?: string;
   required?: boolean;
   /** Giá trị mặc định khi thêm mới (select gốc không có option rỗng, vd qxjb=0). */
@@ -45,6 +49,35 @@ export function pickFormSource(data: unknown): Row | null {
   const v = Array.isArray(data) ? data[0] : data;
   if (!v || typeof v !== 'object' || Array.isArray(v)) return null;
   return Object.keys(v as Row).length ? (v as Row) : null;
+}
+
+/** dot-1383: chuẩn hóa rows ItemsData_GetSelectJson [{id,text}] -> options
+ * (bỏ mục thiếu id/text, id ép chuỗi vì enum trả số). */
+export function dictOptionsFromRows(data: unknown): { value: string; label: string }[] {
+  if (!Array.isArray(data)) return [];
+  const out: { value: string; label: string }[] = [];
+  for (const r of data) {
+    if (!r || typeof r !== 'object') continue;
+    const id = (r as Row).id;
+    const text = (r as Row).text;
+    if (id == null || String(id) === '' || text == null || String(text) === '') continue;
+    out.push({ value: String(id), label: String(text) });
+  }
+  return out;
+}
+
+/** dot-1383: options cho select dictCode — option rỗng gốc + mục từ điển;
+ * giá trị hiện tại không có trong từ điển (mục đã ngừng/không tải được)
+ * vẫn hiện thành option mã gốc để preload không bị che mất. */
+export function dictSelectOptions(
+  dictOptions: { value: string; label: string }[] | undefined,
+  currentValue: string,
+): { value: string; label: string }[] {
+  const opts = [{ value: '', label: '==Vui lòng chọn==' }, ...(dictOptions ?? [])];
+  if (currentValue !== '' && !opts.some((o) => o.value === currentValue)) {
+    opts.push({ value: currentValue, label: currentValue });
+  }
+  return opts;
 }
 
 export interface BaseRowAction {
@@ -185,6 +218,8 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
   const [empSelected, setEmpSelected] = useState<string[]>([]);
   const [empLoading, setEmpLoading] = useState(false);
   const [editingId, setEditingId] = useState('');
+  // dot-1383: options từ điển theo tên field (chỉ field khai dictCode).
+  const [dictOptions, setDictOptions] = useState<Record<string, { value: string; label: string }[]>>({});
   const pageSize = 20;
   const idField = config.idField ?? 'Id';
 
@@ -218,15 +253,39 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
     // Chỉ tải lần đầu theo listAction; tìm kiếm/phân trang gọi load trực tiếp.
   }, [config.listAction]);
 
+  const dictFieldsKey = config.fields
+    .filter((f) => f.dictCode)
+    .map((f) => `${f.name}:${f.dictCode}`)
+    .join(',');
+  useEffect(() => {
+    if (!dictFieldsKey) return;
+    let cancelled = false;
+    for (const pair of dictFieldsKey.split(',')) {
+      const [name, code] = pair.split(':');
+      bffGet('ItemsData_GetSelectJson', { code })
+        .then((data) => {
+          if (!cancelled) setDictOptions((prev) => ({ ...prev, [name]: dictOptionsFromRows(data) }));
+        })
+        .catch(() => {
+          // Từ điển lỗi: giữ options rỗng, select/cột hiện mã gốc (như grid
+          // gốc khi top.clients.dataItems vắng), không chặn form/payload.
+        });
+    }
+    return () => {
+      cancelled = true;
+    };
+  }, [dictFieldsKey]);
+
   const columns = useMemo(() => {
-    if (config.fields.length) return tableFields(config.fields).map((f) => ({ key: f.name, label: f.label }));
+    if (config.fields.length)
+      return tableFields(config.fields).map((f) => ({ key: f.name, label: f.label, dictCode: f.dictCode }));
     const keys: string[] = [];
     for (const r of rows.slice(0, 20)) {
       for (const k of Object.keys(r)) {
         if (!keys.includes(k) && !/organizeid/i.test(k)) keys.push(k);
       }
     }
-    return keys.slice(0, 8).map((k) => ({ key: k, label: fieldLabel(k) }));
+    return keys.slice(0, 8).map((k) => ({ key: k, label: fieldLabel(k), dictCode: undefined as string | undefined }));
   }, [rows, config.fields]);
 
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
@@ -557,7 +616,10 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
                           : String(row[c.key]) === '0'
                             ? 'Ngừng dùng (0)'
                             : formatCellValue(row[c.key], c.key)
-                        : formatCellValue(row[c.key], c.key)}
+                        : c.dictCode
+                          ? (dictOptions[c.key]?.find((o) => o.value === String(row[c.key] ?? ''))?.label ??
+                            formatCellValue(row[c.key], c.key))
+                          : formatCellValue(row[c.key], c.key)}
                     </td>
                   ))}
                   {hasRowButtons ? (
@@ -679,10 +741,13 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
                     value={form[f.name] ?? (f.name === 'zt' ? '1' : '')}
                     onChange={(e) => setForm({ ...form, [f.name]: e.target.value })}
                   >
-                    {(f.options ?? [
-                      { value: '1', label: 'Đang dùng (1)' },
-                      { value: '0', label: 'Ngừng dùng (0)' },
-                    ]).map((o) => (
+                    {(f.dictCode
+                      ? dictSelectOptions(dictOptions[f.name], form[f.name] ?? '')
+                      : (f.options ?? [
+                          { value: '1', label: 'Đang dùng (1)' },
+                          { value: '0', label: 'Ngừng dùng (0)' },
+                        ])
+                    ).map((o) => (
                       <option key={o.value} value={o.value}>{o.label}</option>
                     ))}
                   </select>
