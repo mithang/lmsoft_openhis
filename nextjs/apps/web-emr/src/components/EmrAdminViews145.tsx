@@ -6,7 +6,7 @@ import { fieldLabel } from '@his-next/i18n';
 import { DEFAULT_ZYH } from '@/lib/emr-record';
 import {
   BLCTGL_COLS, DIAG_COLS, OUTPATIENT_COLS, OUTPATIENT_TREE_COLS, RULES_TREE_COLS,
-  STRUCTURE_COLS, blctglSubmitFields, emrFieldLabel, fieldText, rowKeyValue, ruleFormFromItem,
+  STRUCTURE_COLS, blctglSubmitFields, emrFieldLabel, fieldText, isDeniedAutoColumn, rowKeyValue, ruleFormFromItem,
 } from '@/lib/emr-ui-helpers';
 import {
   ConfirmDelete, DataTable, DetailList, EntityForm, Field, LimitNote, Notice, State,
@@ -392,10 +392,13 @@ export function BasyReport({ data }: { data: Row }) {
   const op = asRows(data.op);
   // Payload phẳng (không có main) vẫn render như cũ để không mất dữ liệu.
   const flat = main ? null : data;
+  // dot-1356: mục lồng hiện key ở h3 — key thuộc denylist dot-1344
+  // (nhạy cảm/kỹ thuật/credential) không render cả mục.
   const nested = flat
     ? Object.entries(flat).filter(
         (entry): entry is [string, Row[]] =>
-          Array.isArray(entry[1]) && entry[1].length > 0 && typeof entry[1][0] === 'object',
+          !isDeniedAutoColumn(entry[0])
+          && Array.isArray(entry[1]) && entry[1].length > 0 && typeof entry[1][0] === 'object',
       )
     : [];
   return (

@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { fieldLabel } from '@his-next/i18n';
 import { DEFAULT_ZYH, cellText, groupRecordTree, sexLabel } from '@/lib/emr-record';
-import { emrFieldLabel } from '@/lib/emr-ui-helpers';
+import { detailEntries, emrFieldLabel, isDeniedAutoColumn } from '@/lib/emr-ui-helpers';
 
 /** dot-1344: nhãn cục bộ EMR trước, map chung i18n sau. */
 const labelOf = (key: string) => emrFieldLabel(key, fieldLabel);
@@ -122,12 +122,16 @@ export function PatientDetailView({ initialZyh }: { initialZyh: string }) {
   const { res, loading } = useBff('/api/benh-an/patients');
   const rows = Array.isArray(res?.data) ? res.data : [];
   const p = rows.find((r) => String(r.Zyh) === applied);
-  const fields: [string, unknown][] = p ? [
-    ['Số nhập viện', p.Zyh], ['Họ tên', p.Xm], ['Giới', sexLabel(p.Sex as string)], ['Tuổi', p.Age],
-    ['Khoa', p.DeptName], ['Giường', p.BedName], ['Ngày vào viện', p.Ryrq], ['Ngày ra viện', p.Cyrq],
-    ['Loại phí', p.Fylb], ['Thẻ y tế', p.HealthCardNo], ['Bác sĩ vào viện (mã)', p.RyysGh],
-    ['Bác sĩ điều trị', p.Zyys], ['Người liên hệ', p.Lxrxm], ['Điện thoại liên hệ', p.Lxrdh],
-  ] : [];
+  // dot-1356: dt chi tiết lọc theo denylist dot-1344 trên TÊN TRƯỜNG gốc
+  // (Lxrdh bị strip khỏi hiển thị; dữ liệu row p giữ nguyên cho thao tác).
+  const fields: [string, unknown][] = p ? ([
+    ['Zyh', 'Số nhập viện', p.Zyh], ['Xm', 'Họ tên', p.Xm], ['Sex', 'Giới', sexLabel(p.Sex as string)], ['Age', 'Tuổi', p.Age],
+    ['DeptName', 'Khoa', p.DeptName], ['BedName', 'Giường', p.BedName], ['Ryrq', 'Ngày vào viện', p.Ryrq], ['Cyrq', 'Ngày ra viện', p.Cyrq],
+    ['Fylb', 'Loại phí', p.Fylb], ['HealthCardNo', 'Thẻ y tế', p.HealthCardNo], ['RyysGh', 'Bác sĩ vào viện (mã)', p.RyysGh],
+    ['Zyys', 'Bác sĩ điều trị', p.Zyys], ['Lxrxm', 'Người liên hệ', p.Lxrxm], ['Lxrdh', 'Điện thoại liên hệ', p.Lxrdh],
+  ] as [string, string, unknown][])
+    .filter(([key]) => !isDeniedAutoColumn(key))
+    .map(([, label, v]) => [label, v] as [string, unknown]) : [];
   return (
     <>
       <ZyhForm zyh={zyh} setZyh={setZyh} onSubmit={() => setApplied(zyh.trim())} />
@@ -209,7 +213,7 @@ export function HomeRecordView({ initialZyh }: { initialZyh: string }) {
       <State loading={loading} res={res} emptyText="Bệnh nhân này chưa có trang bìa bệnh án trong hệ thống — dữ liệu gốc trả về rỗng, không hiển thị trang bìa giả. Soạn/ghi trang bìa cần API ghi của bản gốc (chưa có)." />
       {data && (
         <dl className="mt-4 grid grid-cols-1 gap-2 rounded border border-slate-200 bg-white p-4 text-sm sm:grid-cols-2">
-          {Object.entries(data).filter(([, v]) => v !== null && v !== '' && typeof v !== 'object').map(([k, v]) => (
+          {detailEntries(data).map(([k, v]) => (
             <div key={k} className="flex justify-between gap-4 border-b border-slate-100 pb-1">
               <dt className="text-slate-500">{labelOf(k)}</dt><dd className="font-medium">{cellText(v)}</dd>
             </div>

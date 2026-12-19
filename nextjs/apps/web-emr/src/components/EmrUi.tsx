@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { fieldLabel } from '@his-next/i18n';
 import { cellText } from '@/lib/emr-record';
 import {
-  applyEntityEdits, emrFieldLabel, pickColumns, scalarEntries, type EmrUiRow,
+  applyEntityEdits, detailEntries, emrFieldLabel, pickColumns, scalarEntries, type EmrUiRow,
 } from '@/lib/emr-ui-helpers';
 
 /** dot-1344: nhãn cục bộ EMR trước, map chung i18n sau. */
@@ -192,12 +192,14 @@ export function DataTable({
   );
 }
 
-/** Danh sách cặp trường/giá trị của 1 object thật (trang bìa, form, meta…). */
+/**
+ * Danh sách cặp trường/giá trị của 1 object thật (trang bìa, form, meta…).
+ * dot-1356: detailEntries strip trường nhạy cảm/kỹ thuật (denylist dot-1344)
+ * khỏi hiển thị; EntityForm bên dưới giữ nguyên trường sửa (ranh giới rõ).
+ */
 export function DetailList({ data, title }: { data: Row | null; title?: string }) {
   if (!data) return null;
-  const entries = Object.entries(data).filter(
-    ([, v]) => v !== null && v !== '' && typeof v !== 'object',
-  );
+  const entries = detailEntries(data);
   if (entries.length === 0) return null;
   return (
     <section className="mt-4">

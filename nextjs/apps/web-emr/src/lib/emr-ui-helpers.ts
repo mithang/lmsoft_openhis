@@ -240,6 +240,23 @@ export function isDeniedAutoColumn(key: string): boolean {
 }
 
 /**
+ * dot-1356: cùng denylist dot-1344 áp cho hiển thị chi tiết tự suy
+ * (DetailList + dt trang bìa EmrRecordViews + mục lồng h3 BasyReport) —
+ * trước đây các chỗ này hiện MỌI trường vô hướng kể cả sfzh/cardno/lxrdh/
+ * OrganizeId/CreatorCode/AppId/token. Ranh giới: EntityForm/scalarEntries
+ * GIỮ nguyên mọi trường nhập/sửa (vd LXRDH là requiredFields trang bìa,
+ * payload sửa cần trường gốc) — chỉ strip ở tầng HIỂN THỊ chi tiết, dữ
+ * liệu gốc trong row không bị đụng nên keyValue/thao tác từ row riêng
+ * (rowKeyValue ở DataTable actions) không ảnh hưởng.
+ */
+export function detailEntries(data: EmrUiRow | null | undefined): [string, unknown][] {
+  if (!data) return [];
+  return Object.entries(data).filter(
+    ([k, v]) => v !== null && v !== '' && typeof v !== 'object' && !isDeniedAutoColumn(k),
+  );
+}
+
+/**
  * Cột bảng: cột ưu tiên (nếu có trong dữ liệu) trước, rồi các trường vô hướng
  * còn lại theo thứ tự xuất hiện (trừ denylist cột nhạy cảm/kỹ thuật); tối đa
  * `max` cột để mobile không vỡ layout (bảng vẫn cuộn ngang trong khung).
