@@ -83,8 +83,8 @@ describe('dot-1332 — preferred khớp VO từng endpoint', () => {
   it('advice/LIS-PACS tách tab, blys tree+grid, surgery BasyOpDto', () => {
     expectNoDeadNames(ADVICE_COLS, ['yzlb', 'yzlx', 'yzzt', 'kssj', 'ysmc', 'yznr',
       'zh', 'tzsj', 'yl', 'yldw', 'yf', 'pc', 'yzt']);
-    expectNoDeadNames(LIS_PACS_COLS, ['OrganizeId', 'xm', 'xb', 'lissqdh', 'sqdh',
-      'xmCode', 'xmmc', 'ztId', 'ztmc', 'sqsj', 'zje', 'syncStatus']);
+    expectNoDeadNames(LIS_PACS_COLS, ['OrganizeId', 'xm', 'lissqdh', 'sqdh',
+      'ztId', 'ztmc', 'sqsj', 'syncStatus']);
     expectNoDeadNames(BLYS_TREE_COLS, ['id', 'value', 'text', 'parentId', 'hasChildren',
       'yssjid', 'ysmc', 'yscode', 'Id', 'px', 'zt']);
     expectNoDeadNames(BLYS_GRID_COLS, ['ysmc', 'yscode', 'px', 'zt', 'Id', 'yssjid']);

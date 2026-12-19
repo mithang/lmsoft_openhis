@@ -114,8 +114,8 @@ export const NURSING_PAT_COLS = ['zyh', 'hzxm', 'sex', 'nl', 'bqmc', 'rqrq'];
 export const HLJL_COLS = ['jlrq', 'jlwzsj', 'bqhlcontent', 'hsqm', 'zt'];
 /** AdviceListGridVO: yznr/yzlx/kssj/tzsj/ysmc/yzzt. */
 export const ADVICE_COLS = ['yznr', 'yzlx', 'kssj', 'tzsj', 'ysmc', 'yzzt'];
-/** Lis/PacsReportSqdhValueVo: sqdh/xmmc/xm/sqsj/ztmc/syncStatus. */
-export const LIS_PACS_COLS = ['sqdh', 'xmmc', 'xm', 'sqsj', 'ztmc', 'syncStatus'];
+/** Lis/PacsReportSqdhValueVo: sqdh/xm/sqsj/ztmc/syncStatus (xmmc/xb/xmCode/zje bị comment trong VO). */
+export const LIS_PACS_COLS = ['sqdh', 'xm', 'sqsj', 'ztmc', 'syncStatus'];
 /** Blys: gốc wrapper {text,id,parentId}, con BlysEntity {ysmc,yssjid,yscode}. */
 export const BLYS_TREE_COLS = ['text', 'ysmc', 'id', 'parentId', 'yssjid', 'yscode'];
 export const BLYS_GRID_COLS = ['ysmc', 'yscode', 'px', 'zt'];
