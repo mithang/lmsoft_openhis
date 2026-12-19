@@ -42,7 +42,11 @@ async function dispatch(
   if (!ctx) {
     return NextResponse.json({ ok: false, error: 'Phiên đăng nhập không hợp lệ' }, { status: 401 });
   }
-  const kind = allowlist[action];
+  // dot-522 (carry C1 dot-516): chỉ own-property mới là action hợp lệ —
+  // `allowlist[action]` trần lấy thuộc tính kế thừa (constructor/toString/
+  // __proto__/hasOwnProperty/valueOf…) truthy nên lọt qua 403 tới callBase
+  // upstream kèm token dịch vụ + identity session.
+  const kind = Object.hasOwn(allowlist, action) ? allowlist[action] : undefined;
   if (!kind) {
     return NextResponse.json(
       { ok: false, error: `Thao tác không nằm trong allowlist: ${action || '(thiếu action)'}` },
