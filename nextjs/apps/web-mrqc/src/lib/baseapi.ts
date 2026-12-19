@@ -183,6 +183,28 @@ export async function getMenuList(operator: SvcOperatorContext) {
   return stripPayload(await baseApi().post('/api/system/GetMenuList', svcEnvelope(req, operator), z.array(z.object({}).passthrough()), auth));
 }
 
+/**
+ * dot-1402: mã khoa thật của người dùng đã đăng nhập cho write-action cần
+ * ApproveDept ([Required] trên MedicalApplyApproveVo — gửi '' là backend
+ * Manage trả lỗi validation trước khi phê duyệt). Session SSO-adopt đã có
+ * departmentCode; session login trực tiếp (CheckPwd) thì không — enrich
+ * qua BuildLoginStatusOpr bằng JWT dịch vụ, đúng mẫu getMenuList ở trên.
+ * Không bịa khoa: không lấy được thì trả null để caller chặn trước khi ghi.
+ */
+export async function resolveOperatorDepartmentCode(operator: OperatorModel): Promise<string | null> {
+  const existing = operator.departmentCode?.trim();
+  if (existing) return existing;
+  if (!operator.userId) return null;
+  const auth = await svcAuth(operator);
+  const full = await baseApi().post(
+    '/api/login/BuildLoginStatusOpr',
+    svcEnvelope(operator.userId, operator),
+    OperatorModelSchema,
+    auth,
+  );
+  return full.departmentCode?.trim() || null;
+}
+
 /* ---- ĐÃ MỞ KHÓA dot-54 (#59, phần admin) ---- */
 
 /**

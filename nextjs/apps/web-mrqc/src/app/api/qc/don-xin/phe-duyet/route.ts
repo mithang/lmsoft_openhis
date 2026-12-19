@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { getSession, SESSION_COOKIE } from '@/lib/session';
 import { DEMO_ORGANIZE_ID, modifyApplyApprove } from '@/lib/manage-api';
 import { updateApplyStatus } from '@/lib/mrqc-api';
+import { resolveOperatorDepartmentCode } from '@/lib/baseapi';
 
 /**
  * POST /api/qc/don-xin/phe-duyet — phê duyệt đơn xin bệnh án
@@ -24,8 +25,34 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ ok: false, error: 'Thiếu danh sách đơn cần phê duyệt' }, { status: 400 });
   }
   const organizeId = operator.topOrganizeId ?? DEMO_ORGANIZE_ID;
-  const userCode = operator.userCode ?? operator.rygh ?? '';
-  const deptCode = operator.departmentCode ?? '';
+  const userCode = (operator.userCode ?? operator.rygh ?? '').trim();
+  // dot-1402: ApprovePerson/ApproveDept đều [Required] trên
+  // MedicalApplyApproveVo (Manage) và userCode [Required] trên
+  // UpdateApplyStatusRequest (MRQC.API) — session login trực tiếp không có
+  // departmentCode nên trước đây ApproveDept='' luôn bị backend từ chối.
+  // Lấy khoa thật qua BuildLoginStatusOpr (lib/baseapi); thiếu hẳn thì chặn
+  // rõ TRƯỚC mọi ghi, không gửi param rỗng xuống backend, không bịa khoa.
+  if (!userCode) {
+    return NextResponse.json(
+      { ok: false, error: 'Phê duyệt thất bại, phiên đăng nhập thiếu mã người phê duyệt, vui lòng đăng nhập lại' },
+      { status: 409 },
+    );
+  }
+  let deptCode: string;
+  try {
+    deptCode = (await resolveOperatorDepartmentCode(operator)) ?? '';
+  } catch {
+    return NextResponse.json(
+      { ok: false, error: 'Phê duyệt thất bại, không lấy được khoa phê duyệt từ phiên đăng nhập, vui lòng đăng nhập lại' },
+      { status: 502 },
+    );
+  }
+  if (!deptCode) {
+    return NextResponse.json(
+      { ok: false, error: 'Phê duyệt thất bại, phiên đăng nhập thiếu khoa phê duyệt, vui lòng đăng nhập lại hoặc liên hệ quản trị' },
+      { status: 409 },
+    );
+  }
   try {
     const central = await modifyApplyApprove(parsed.data.shbhlist, userCode, deptCode, organizeId);
     if (!central) {
