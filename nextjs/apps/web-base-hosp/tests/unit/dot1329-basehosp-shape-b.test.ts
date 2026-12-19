@@ -221,7 +221,7 @@ describe('dot-1329 bốn trang đích đúng bảng spec §4', () => {
     expect(tuples('to-chuc/du-an')).toEqual([
       ['text', false, true, false],
       ['value', false, true, false],
-      ['parentId', true, true, false],
+      ['parentId', false, true, false],
       ['Ex1', false, true, false],
       ['kmmc', true, false, true],
       ['kmdm', true, false, true],
