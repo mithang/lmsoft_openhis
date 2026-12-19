@@ -121,10 +121,12 @@ describe('dot-1392 từng đường payload', () => {
 });
 
 describe('dot-1392 không đổi ghi/consumer hiển thị', () => {
-  it('field ghi brId/cfId/jzId/yzId/gmxxId/yyId trong cis-write giữ nguyên', () => {
+  it('field ghi brId/cfId/jzId/yzId/gmxxId trong cis-write giữ nguyên', () => {
+    // dot-1406: yyId bỏ khỏi form SaveYy (gốc luôn '', SaveYY xóa
+    // DeleteById(yyId) trước khi thêm) — không còn field ghi yyId.
     const write = read('src/lib/cis-write.ts');
     for (const f of ["name: 'brId'", "name: 'cfId'", "name: 'jzId'",
-      "name: 'yzId'", "name: 'gmxxId'", "name: 'yyId'", "name: 'Id'"]) {
+      "name: 'yzId'", "name: 'gmxxId'", "name: 'Id'"]) {
       expect(write, f).toContain(f);
     }
   });

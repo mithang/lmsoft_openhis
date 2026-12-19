@@ -169,9 +169,13 @@ export const CIS_WRITE_ACTIONS: Record<string, CisWriteAction[]> = {
       service: 'IInfusionApp', method: 'Grouping',
       fields: [
         { name: 'tags', label: 'Mã chai truyền (danh sách mã dạng JSON)', type: 'json', required: true, placeholder: '[1,2]' },
-        { name: 'groupNo', label: 'Số nhóm', required: true },
+        // dot-1406: gốc InfusionController.Grouping(tags, kh, mzh) tự tạo
+        // groupNo = CreateGroupNo(kh, mzh) phía server; form cũ bắt người
+        // dùng tự nhập groupNo (trùng/sai nhóm). BFF suy groupNo như gốc.
+        { name: 'kh', label: 'Số thẻ', required: true },
+        mzh,
       ],
-      note: 'Gốc.',
+      note: 'Gốc; số nhóm tự tạo từ số thẻ/số khám bệnh như hệ thống gốc.',
     },
     {
       action: 'SetSeatNum', title: 'Gán số ghế',
@@ -239,7 +243,9 @@ export const CIS_WRITE_ACTIONS: Record<string, CisWriteAction[]> = {
         { name: 'yzlx', label: 'Loại y lệnh' },
         zyh,
         { name: 'iszt', label: 'Y lệnh tạm thời' },
-        { name: 'conflinktoOR', label: 'Liên kết OR' },
+        // dot-1406: conflinktoOR gốc do controller ghi đè từ cấu hình
+        // EnableLinkToOR, không nhận từ người dùng (giá trị 'true' mở
+        // nhánh xóa liên kết OR trong AdviceDel) — bỏ khỏi form/BFF.
       ],
       note: 'Bản gốc; tổ chức từ phiên đăng nhập.', irreversible: true,
     },
@@ -301,7 +307,10 @@ export const CIS_WRITE_ACTIONS: Record<string, CisWriteAction[]> = {
       action: 'SaveYy', title: 'Lưu đặt hẹn khám',
       service: 'IBespeakRegisterApp', method: 'SaveYY',
       fields: [
-        { name: 'yyId', label: 'Mã hẹn (trống = mới)' },
+        // dot-1406: gốc SaveYy luôn truyền yyId='' và SaveYY xóa
+        // DeleteById(yyId) trước khi thêm mới — không cho nhập yyId
+        // (nhập mã hẹn có sẵn sẽ xóa hẹn đó). Thiếu yyId -> null,
+        // DeleteById(null) trả 0 an toàn như ''.
         { name: 'brId', label: 'Mã bệnh nhân', required: true },
         { name: 'blh', label: 'Số bệnh án' },
         { name: 'zjlx', label: 'Loại giấy tờ', type: 'number' },
@@ -321,7 +330,10 @@ export const CIS_WRITE_ACTIONS: Record<string, CisWriteAction[]> = {
       action: 'SaveYy', title: 'Lưu đặt hẹn khám',
       service: 'IBespeakRegisterApp', method: 'SaveYY',
       fields: [
-        { name: 'yyId', label: 'Mã hẹn (trống = mới)' },
+        // dot-1406: gốc SaveYy luôn truyền yyId='' và SaveYY xóa
+        // DeleteById(yyId) trước khi thêm mới — không cho nhập yyId
+        // (nhập mã hẹn có sẵn sẽ xóa hẹn đó). Thiếu yyId -> null,
+        // DeleteById(null) trả 0 an toàn như ''.
         { name: 'brId', label: 'Mã bệnh nhân', required: true },
         { name: 'blh', label: 'Số bệnh án' },
         { name: 'zjlx', label: 'Loại giấy tờ', type: 'number' },
@@ -337,6 +349,25 @@ export const CIS_WRITE_ACTIONS: Record<string, CisWriteAction[]> = {
     },
   ],
 };
+
+/**
+ * dot-1406: BFF chỉ forward đúng field khai trong allowlist. Trước đây args
+ * thừa gọi thẳng BFF lọt xuống Bind backend: conflinktoOR='true' (gốc từ
+ * cấu hình), yyId (SaveYY xóa hẹn đó trước khi thêm), startDateTime/
+ * endDateTime (gốc DateTime.Now — lùi thời gian truyền dịch), Iskf/zxks/
+ * IsRehabAuthtoNurse (nhánh phục hồi gốc tự đặt). Khóa lạ bị bỏ, không lỗi
+ * để form cũ còn gửi field đã gỡ vẫn ghi được phần hợp lệ.
+ */
+export function pickCisWriteArgs(
+  cfg: CisWriteAction,
+  args: Record<string, unknown>,
+): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  for (const f of cfg.fields) {
+    if (Object.prototype.hasOwnProperty.call(args, f.name)) out[f.name] = args[f.name];
+  }
+  return out;
+}
 
 /** Tra action ghi theo slug trang + tên action gốc; null nếu ngoài allowlist. */
 export function findCisWriteAction(slug: string, action: string): CisWriteAction | null {

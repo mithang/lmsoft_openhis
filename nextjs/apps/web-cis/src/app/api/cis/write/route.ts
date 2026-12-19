@@ -6,6 +6,7 @@ import { invokeCis } from '@/lib/cis-api';
 import {
   CONSULTATION_STATUS_SCOPE,
   findCisWriteAction,
+  pickCisWriteArgs,
   validateCisWriteArgs,
   validateConsultationStatusArgs,
   verifyConsultationStatusResult,
@@ -42,7 +43,9 @@ export async function POST(req: NextRequest) {
     departmentCode: operator.departmentCode ?? undefined,
     organizeId: operator.organizeId ?? operator.topOrganizeId ?? undefined,
   };
-  const args = parsed.data.args ?? {};
+  // dot-1406: chỉ forward field allowlist (chặn conflinktoOR/yyId/
+  // startDateTime/Iskf... tiêm qua gọi thẳng BFF — xem cis-write.ts).
+  const args = pickCisWriteArgs(cfg, parsed.data.args ?? {});
   // dot-454: deep-validate required/hình dạng JSON lồng nhau ở BFF trước
   // khi gọi domain gốc; args hợp lệ giữ nguyên, không mutate.
   const invalid = validateCisWriteArgs(cfg, args);
@@ -55,6 +58,21 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ ok: false, error: consultation.error }, { status: 400 });
   }
   try {
+    // dot-1406: Grouping gốc tự tạo groupNo = CreateGroupNo(kh, mzh);
+    // không nhận groupNo từ client (pickCisWriteArgs đã bỏ nếu có gửi).
+    if (parsed.data.slug === 'truyen-dich' && cfg.action === 'Grouping') {
+      const kh = typeof args.kh === 'string' ? args.kh.trim() : '';
+      const mzh = typeof args.mzh === 'string' ? args.mzh.trim() : '';
+      if (!kh || !mzh) {
+        return NextResponse.json({ ok: false, error: 'Thiếu số thẻ/số khám bệnh để tạo số nhóm truyền dịch' }, { status: 400 });
+      }
+      const groupNo = await invokeCis('IInfusionApp', 'CreateGroupNo', { kh, mzh }, identity);
+      if (typeof groupNo !== 'string' || !groupNo.trim()) {
+        throw new Error('Không tạo được số nhóm truyền dịch từ số thẻ/số khám bệnh');
+      }
+      const data = await invokeCis(cfg.service, cfg.method, { tags: args.tags, groupNo }, identity);
+      return NextResponse.json({ ok: true, data });
+    }
     const data = await invokeCis(cfg.service, cfg.method, consultation ? { Id: consultation.Id, sqzt: consultation.sqzt } : args, identity);
     if (consultation) {
       let readBack: unknown;
