@@ -1,6 +1,7 @@
 import { friendlyErrorMessage } from '@his-next/i18n';
 import { NextRequest, NextResponse } from 'next/server';
 import { getSession, SESSION_COOKIE } from '@/lib/session';
+import { hasInvalidQueryParams } from '@/lib/query-param';
 import { DEMO_ORGANIZE_ID, groupByMedRecord, groupByMedRecordList } from '@/lib/manage-api';
 import { buildDrgRecord, DrgRecordNotFoundError, VENDOR_EXAMPLE_RECORD } from '@/lib/drg-group';
 
@@ -30,6 +31,10 @@ export async function GET(req: NextRequest) {
   }
   const organizeId = operator.topOrganizeId ?? DEMO_ORGANIZE_ID;
   const sp = req.nextUrl.searchParams;
+  // dot-1681: khóa query trùng/lạ bị bỏ qua im lặng + rơi mặc định.
+  if (hasInvalidQueryParams(sp, ['zyh', 'batch'])) {
+    return NextResponse.json({ ok: false, error: 'Tham số truy vấn không hợp lệ' }, { status: 400 });
+  }
 
   // dot-1676: batch chỉ '1' hoặc vắng (như tyzkxm dot-1668); giá trị
   // lạ ('0'/'2'/''/'abc') trước đây lặng lẽ rơi về nhóm đơn, batch=1

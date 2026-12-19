@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { getSession, SESSION_COOKIE } from '@/lib/session';
 import { DEMO_ORGANIZE_ID } from '@/lib/manage-api';
 import { getScoreData, getTyzkxm, saveScoreDate } from '@/lib/mrqc-api';
+import { hasInvalidQueryParams } from '@/lib/query-param';
 
 /**
  * /api/qc/cham-diem — chấm điểm hồ sơ (MedicalCenter gốc, dot-143).
@@ -18,10 +19,22 @@ export async function GET(req: NextRequest) {
   }
   const organizeId = operator.topOrganizeId ?? DEMO_ORGANIZE_ID;
   const sp = req.nextUrl.searchParams;
+  // dot-1681: khóa query trùng/lạ bị bỏ qua im lặng + rơi mặc định.
+  if (hasInvalidQueryParams(sp, ['bllx', 'zyh', 'keyword', 'tyzkxm'])) {
+    return NextResponse.json({ ok: false, error: 'Tham số truy vấn không hợp lệ' }, { status: 400 });
+  }
   // dot-1668: tyzkxm chỉ '1' (GetTyzkxm) hoặc vắng (bảng chấm); giá trị
   // lạ trước đây lặng lẽ rơi về bảng chấm như đã chọn đúng nguồn dữ liệu.
   const tyzkxm = sp.get('tyzkxm');
   if (tyzkxm !== null && tyzkxm !== '1') {
+    return NextResponse.json({ ok: false, error: 'Tham số truy vấn không hợp lệ' }, { status: 400 });
+  }
+  // dot-1681: hai nhánh loại trừ nhau nhưng param của nhánh kia bị bỏ
+  // qua im lặng (như batch+zyh dot-1676): tyzkxm=1 kèm zyh, hoặc
+  // keyword ở nhánh bảng chấm — người gọi tưởng đã lọc theo hồ sơ/từ
+  // khóa. Client thật chỉ gửi bllx+zyh (bảng chấm) hoặc bllx+keyword+
+  // tyzkxm=1 (hạng mục theo loại).
+  if ((tyzkxm === '1' && sp.get('zyh') !== null) || (tyzkxm === null && sp.get('keyword') !== null)) {
     return NextResponse.json({ ok: false, error: 'Tham số truy vấn không hợp lệ' }, { status: 400 });
   }
   // dot-1676: bllx vắng/rỗng (cả hai nhánh) và zyh vắng/rỗng (bảng

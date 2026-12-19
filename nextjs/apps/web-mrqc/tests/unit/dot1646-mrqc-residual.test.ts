@@ -70,20 +70,27 @@ describe('dot-1646 MRQC residual chắc chắn', () => {
   });
 
   it('phe-duyet: shbhlist không có mã đơn nào là 400, chuỗi hợp lệ giữ nguyên', () => {
-    expect(pheDuyet).toContain(
-      "shbhlist: z.string().refine((v) => v.split(',').some((id) => id.trim().length > 0)),",
-    );
-    const hasId = (v: string) => v.split(',').some((id) => id.trim().length > 0);
+    // dot-1681: chuẩn đoạn chặt hơn (mọi đoạn không rỗng/không đệm/
+    // không trùng) thay vị từ some() cũ — không nới guard.
+    expect(pheDuyet).toContain('ids.every((id) => id.length > 0 && id === id.trim())');
+    expect(pheDuyet).toContain('new Set(ids).size === ids.length');
+    const hasId = (v: string) => {
+      const ids = v.split(',');
+      return ids.every((id) => id.length > 0 && id === id.trim()) && new Set(ids).size === ids.length;
+    };
     expect(hasId('')).toBe(false);
     expect(hasId(' ')).toBe(false);
     expect(hasId(',,')).toBe(false);
+    expect(hasId('DON-001,,DON-002')).toBe(false);
+    expect(hasId('DON-001,DON-001')).toBe(false);
     expect(hasId('DON-001,DON-002')).toBe(true);
   });
 
   it('hang-muc POST: Score/Px không âm, Id integer > 0, update phải có Id', () => {
-    expect(hangMuc).toContain('Id: z.number().int().positive().nullable().optional(),');
+    // dot-1681: Id/Px thêm miền an toàn + Px nguyên — chặt hơn.
+    expect(hangMuc).toContain('Id: z.number().int().positive().refine(Number.isSafeInteger).nullable().optional(),');
     expect(hangMuc).toContain('Score: z.number().finite().min(0),');
-    expect(hangMuc).toContain('Px: z.number().finite().min(0).nullable().optional(),');
+    expect(hangMuc).toContain('Px: z.number().int().min(0).refine(Number.isSafeInteger).nullable().optional(),');
     expect(hangMuc).toContain(
       "}).refine((item) => item.czlx !== 'update' || (item.Id !== null && item.Id !== undefined));",
     );
@@ -91,7 +98,7 @@ describe('dot-1646 MRQC residual chắc chắn', () => {
 
   it('cham-diem POST: entity không rỗng, qxs 0..20, Code/bllx/zyh không trống', () => {
     expect(chamDiem).toContain(').min(1),');
-    expect(chamDiem).toContain('qxs: z.number().finite().min(0).max(20),');
+    expect(chamDiem).toContain('qxs: z.number().int().min(0).max(20),'); // dot-1668 int, dot-1681 sua literal cu
     expect(chamDiem).toContain('Code: z.string().refine((v) => v.trim().length > 0),');
     expect(chamDiem).toContain('bllx: z.string().refine((v) => v.trim().length > 0),');
     expect(chamDiem).toContain('zyh: z.string().refine((v) => v.trim().length > 0),');

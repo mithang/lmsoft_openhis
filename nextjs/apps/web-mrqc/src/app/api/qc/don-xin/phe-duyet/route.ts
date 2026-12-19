@@ -17,7 +17,19 @@ import { resolveOperatorDepartmentCode } from '@/lib/baseapi';
 // đây qua min(1) rồi mới tra khoa + ghi phê duyệt lên gốc; đòi ít
 // nhất một mã đơn không trống, chuỗi hợp lệ giữ nguyên văn.
 const BodySchema = z.object({
-  shbhlist: z.string().refine((v) => v.split(',').some((id) => id.trim().length > 0)),
+  // dot-1681: dot-1646 chỉ đòi ít nhất một mã không trống — 'A,,B',
+  // ' A ' và 'A,A' vẫn qua, gửi nguyên văn cho cả hai hệ thống (một
+  // bên trim/bỏ đoạn rỗng, bên kia không thì trạng thái phê duyệt
+  // lệch nhau; trùng mã phê duyệt hai lần). Client thật join(',') từ
+  // tập mã đã chọn nên luôn chuẩn: mọi đoạn không rỗng, không khoảng
+  // trắng đệm, không trùng.
+  shbhlist: z.string().refine((v) => {
+    const ids = v.split(',');
+    return (
+      ids.every((id) => id.length > 0 && id === id.trim()) &&
+      new Set(ids).size === ids.length
+    );
+  }),
 });
 
 export async function POST(req: NextRequest) {

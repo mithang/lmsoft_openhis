@@ -9,6 +9,7 @@ import {
 } from '@/lib/users';
 import { stripPayload } from '@/lib/strip-payload';
 import { decimalIntParam } from '@/lib/int-param';
+import { hasInvalidQueryParams } from '@/lib/query-param';
 
 /**
  * GET /api/nguoi-dung — bảng người dùng chỉ-đọc (BaseAPI GetSysUserPage).
@@ -45,7 +46,12 @@ const QuerySchema = z.object({
 export async function GET(req: NextRequest) {
   const operator = getUsersOperator(req);
   if (!operator) return usersUnauthorized();
-  const parsed = QuerySchema.safeParse(Object.fromEntries(req.nextUrl.searchParams.entries()));
+  const sp = req.nextUrl.searchParams;
+  // dot-1681: khóa query trùng/lạ bị bỏ qua im lặng + rơi mặc định.
+  if (hasInvalidQueryParams(sp, ['keyword', 'offset', 'limit', 'sort', 'order', 'departmentCode'])) {
+    return NextResponse.json({ ok: false, error: 'Tham số truy vấn không hợp lệ', kind: 'VALIDATION' }, { status: 400 });
+  }
+  const parsed = QuerySchema.safeParse(Object.fromEntries(sp.entries()));
   if (!parsed.success) {
     return NextResponse.json(
       { ok: false, error: 'Tham số truy vấn không hợp lệ', kind: 'VALIDATION' },

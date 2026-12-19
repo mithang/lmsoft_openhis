@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { getSession, SESSION_COOKIE } from '@/lib/session';
 import { DEMO_ORGANIZE_ID } from '@/lib/manage-api';
 import { isCanonicalPositiveId } from '@/lib/int-param';
+import { hasInvalidQueryParams } from '@/lib/query-param';
 import { deleteQcItem, getItemMxData, getZkxmList, submitQcItem } from '@/lib/mrqc-api';
 
 /**
@@ -17,7 +18,17 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ ok: false, error: 'Phiên đăng nhập không hợp lệ' }, { status: 401 });
   }
   const organizeId = operator.topOrganizeId ?? DEMO_ORGANIZE_ID;
-  const id = req.nextUrl.searchParams.get('id');
+  const sp = req.nextUrl.searchParams;
+  // dot-1681: khóa query trùng/lạ bị bỏ qua im lặng + rơi mặc định.
+  if (hasInvalidQueryParams(sp, ['id', 'blmbId'])) {
+    return NextResponse.json({ ok: false, error: 'Tham số truy vấn không hợp lệ' }, { status: 400 });
+  }
+  // dot-1681: id (chi tiết) và blmbId (danh sách theo loại mẫu) loại
+  // trừ nhau; gửi cả hai trước đây id thắng, blmbId bị bỏ qua im lặng.
+  if (sp.get('id') !== null && sp.get('blmbId') !== null) {
+    return NextResponse.json({ ok: false, error: 'Tham số truy vấn không hợp lệ' }, { status: 400 });
+  }
+  const id = sp.get('id');
   // dot-1642: id=abc/1.5/-2 trước đây gửi NaN/số lẻ/âm lên gốc thành
   // 502 khó hiểu; DELETE cùng route đã chặn integer > 0 — GET chặn như vậy.
   // dot-1676: Number() còn nhận '0x9'=9/'1e2'=100/' 9'/'+9' và id vượt
@@ -29,7 +40,7 @@ export async function GET(req: NextRequest) {
   try {
     const data = id
       ? await getItemMxData(Number(id), organizeId)
-      : await getZkxmList(req.nextUrl.searchParams.get('blmbId') ?? '', organizeId);
+      : await getZkxmList(sp.get('blmbId') ?? '', organizeId);
     return NextResponse.json({ ok: true, data, count: data.length });
   } catch (e) {
     return NextResponse.json(
@@ -51,7 +62,11 @@ export async function GET(req: NextRequest) {
 // giờ hiện). Nay chặn 400 tại BFF; update backend bỏ qua BlmbId nên
 // chỉ đòi BlmbId khi insert, payload hợp lệ giữ nguyên văn.
 const ItemSchema = z.object({
-  Id: z.number().int().positive().nullable().optional(),
+  // dot-1681: Id JSON 9007199254740993 parse thành ...992 (vẫn
+  // integer) — update nhầm dòng kề như DELETE dot-1676; đòi miền
+  // an toàn. Px là thứ tự hiển thị (ô client step=1) nhưng 1.5 vẫn
+  // qua finite>=0; nay số nguyên miền an toàn, null/vắng giữ nguyên.
+  Id: z.number().int().positive().refine(Number.isSafeInteger).nullable().optional(),
   BlmbId: z.string().optional(),
   Bllmbmc: z.string().refine((v) => v.trim().length > 0),
   zklx: z.enum(['1', '2']),
@@ -59,7 +74,7 @@ const ItemSchema = z.object({
   Name: z.string().refine((v) => v.trim().length > 0),
   Remark: z.string().refine((v) => v.trim().length > 0),
   Score: z.number().finite().min(0),
-  Px: z.number().finite().min(0).nullable().optional(),
+  Px: z.number().int().min(0).refine(Number.isSafeInteger).nullable().optional(),
   czlx: z.enum(['insert', 'update']),
 }).refine((item) => item.czlx !== 'update' || (item.Id !== null && item.Id !== undefined))
   .refine((item) => item.czlx !== 'insert' || (item.BlmbId !== undefined && item.BlmbId.trim().length > 0));
@@ -95,7 +110,12 @@ export async function DELETE(req: NextRequest) {
   }
   // dot-1676: như GET — '0x9'/'1e2' trước đây xóa hạng mục 9/100,
   // id vượt miền an toàn xóa nhầm dòng kề; chỉ thập phân chuẩn.
-  const idRaw = req.nextUrl.searchParams.get('id') ?? '';
+  const sp = req.nextUrl.searchParams;
+  // dot-1681: khóa query trùng/lạ bị bỏ qua im lặng + rơi mặc định.
+  if (hasInvalidQueryParams(sp, ['id'])) {
+    return NextResponse.json({ ok: false, error: 'Tham số truy vấn không hợp lệ' }, { status: 400 });
+  }
+  const idRaw = sp.get('id') ?? '';
   if (!isCanonicalPositiveId(idRaw)) {
     return NextResponse.json({ ok: false, error: 'Thiếu mã hạng mục cần xóa' }, { status: 400 });
   }

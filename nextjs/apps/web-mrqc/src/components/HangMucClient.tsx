@@ -114,6 +114,12 @@ export function HangMucClient() {
     const badNum = ([[form.Score, 'Điểm trừ'], [form.Px, 'Thứ tự hiển thị']] as [string, string][])
       .find(([v]) => v.trim() !== '' && (!Number.isFinite(Number(v)) || Number(v) < 0));
     if (badNum) { setError(`Trường ${badNum[1]} phải là số không âm`); setMessage(null); return; }
+    // dot-1681: Px là thứ tự hiển thị (ô step=1, form noValidate nên
+    // gõ 1.5 vẫn qua) — BFF nay đòi số nguyên, chặn tại client kèm
+    // hướng dẫn thay vì lỗi 400 chung.
+    if (form.Px.trim() !== '' && !Number.isSafeInteger(Number(form.Px))) {
+      setError('Trường Thứ tự hiển thị phải là số nguyên không âm'); setMessage(null); return;
+    }
     // dot-1659: chưa chọn/tải loại mẫu mà lưu thì BlmbId rỗng tạo hạng
     // mục mồ côi không hiện ở danh sách nào (gốc chỉ thêm từ dòng loại
     // mẫu đã chọn); chặn tại client kèm hướng dẫn, BFF cũng chặn 400.

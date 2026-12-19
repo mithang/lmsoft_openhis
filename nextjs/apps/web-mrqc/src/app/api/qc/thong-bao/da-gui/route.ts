@@ -2,6 +2,7 @@ import { formatDateISO, friendlyErrorMessage } from '@his-next/i18n';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { getSession, SESSION_COOKIE } from '@/lib/session';
+import { hasInvalidQueryParams } from '@/lib/query-param';
 import { isInvertedDateRange, queryDateParam } from '@/lib/date-param';
 import { DEMO_ORGANIZE_ID, getSentNotices } from '@/lib/manage-api';
 import { stripJsonString, stripPayload } from '@/lib/strip-payload';
@@ -49,6 +50,10 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ ok: false, error: 'Phiên đăng nhập không hợp lệ' }, { status: 401 });
   }
   const sp = req.nextUrl.searchParams;
+  // dot-1681: khóa query trùng/lạ bị bỏ qua im lặng + rơi mặc định.
+  if (hasInvalidQueryParams(sp, ['status', 'ksrq', 'jsrq', 'dcl'])) {
+    return NextResponse.json({ ok: false, error: 'Tham số truy vấn không hợp lệ' }, { status: 400 });
+  }
   const parsed = QuerySchema.safeParse({
     status: sp.get('status') ?? undefined,
     ksrq: sp.get('ksrq') ?? undefined,

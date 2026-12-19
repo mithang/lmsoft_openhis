@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { getSession, SESSION_COOKIE } from '@/lib/session';
 import { DEMO_ORGANIZE_ID } from '@/lib/manage-api';
 import { getSysConfigList, submitSysConfig } from '@/lib/mrqc-api';
+import { hasInvalidQueryParams } from '@/lib/query-param';
 
 /**
  * /api/qc/cai-dat — cấu hình hệ thống MRQC (Sys_Config, dot-160).
@@ -16,9 +17,21 @@ export async function GET(req: NextRequest) {
   if (!operator) {
     return NextResponse.json({ ok: false, error: 'Phiên đăng nhập không hợp lệ' }, { status: 401 });
   }
+  const sp = req.nextUrl.searchParams;
+  // dot-1681: khóa query trùng/lạ bị bỏ qua im lặng + rơi mặc định.
+  if (hasInvalidQueryParams(sp, ['keyword'])) {
+    return NextResponse.json({ ok: false, error: 'Tham số truy vấn không hợp lệ' }, { status: 400 });
+  }
+  // dot-1681: keyword >200 trước đây bị slice cắt cụt im lặng thành
+  // từ khóa khác (kết quả như đã tìm đúng chuỗi dài); POST cùng route
+  // đã max(200) cho code. Nay 400, keyword hợp lệ giữ nguyên trim cũ.
+  const keyword = (sp.get('keyword') ?? '').trim();
+  if (keyword.length > 200) {
+    return NextResponse.json({ ok: false, error: 'Từ khóa tìm kiếm quá dài' }, { status: 400 });
+  }
   try {
     const data = await getSysConfigList(
-      (req.nextUrl.searchParams.get('keyword') ?? '').trim().slice(0, 200),
+      keyword,
       operator.topOrganizeId ?? DEMO_ORGANIZE_ID,
     );
     return NextResponse.json({ ok: true, data, count: data.length });
