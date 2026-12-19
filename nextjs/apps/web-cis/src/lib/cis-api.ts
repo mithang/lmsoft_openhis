@@ -216,6 +216,45 @@ export function publicInpatientBaseInfo(row: InpatientBaseInfo): Omit<InpatientB
   return rest;
 }
 
+/**
+ * dot-531: bỏ identity/envelope client tự khai trong args invoke/write, đệ quy
+ * mọi cấp object + mảng (kể cả mảng lồng mảng), không phân biệt hoa/thường.
+ * Bằng chứng backend `CisController`: param identity cấp trên bị `Bind` ghi đè
+ * từ identity session, nhưng entity lồng (`entity.OrganizeId/CreatorCode/...`)
+ * chỉ được `FillIdentity` điền khi trống — giá trị client khai được giữ nguyên;
+ * phần tử mảng còn không được điền/kiểm. Strip ở BFF để backend tự điền từ
+ * session như controller .NET gốc. Chỉ khóa identity/envelope rõ; field nghiệp
+ * vụ lồng sâu (kể cả khóa mơ hồ user/ys/kscode/yyys — có thể là dữ liệu chọn
+ * thật) giữ nguyên, kể cả null/rỗng/0. Không mutate input.
+ */
+const CIS_INVOKE_IDENTITY_KEYS = new Set([
+  'organizeid', 'toporganizeid', 'orgid',
+  'usercode', 'creatorcode', 'lastmodifiercode', 'creatorname', 'lastmodifiername',
+  'userid', 'account', 'operatorcode',
+  'operatoraccount', 'operatoruserid', 'operatorusername', 'operatorrygh',
+  'operatordepartmentcode', 'operatororganizeid',
+  'token', 'tokentype', 'appid', '__proto__',
+]);
+
+function sanitizeCisInvokeValue(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(sanitizeCisInvokeValue);
+  if (value && typeof value === 'object') {
+    const out: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(value)) {
+      if (CIS_INVOKE_IDENTITY_KEYS.has(k.toLowerCase())) continue;
+      out[k] = sanitizeCisInvokeValue(v);
+    }
+    return out;
+  }
+  return value;
+}
+
+export function sanitizeCisInvokeArgs(
+  args: Record<string, unknown>,
+): Record<string, unknown> {
+  return sanitizeCisInvokeValue(args) as Record<string, unknown>;
+}
+
 /** dot-148: gọi domain gốc CIS qua CisController.Invoke (token svc-nextjs, envelope gốc). */
 export interface CisOperatorIdentity {
   account?: string; userId?: string; userName?: string;
@@ -234,7 +273,8 @@ export async function invokeCis(
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
       Token: token, TokenType: CIS_TOKEN_TYPE, Timestamp: formatCisTimestamp(),
-      Service: service, Method: method, Args: args,
+      // dot-531: args qua sanitize nested-identity trước khi tới backend.
+      Service: service, Method: method, Args: sanitizeCisInvokeArgs(args),
       // dot-149: identity người dùng thật từ session BFF (server-to-server).
       OperatorAccount: operator?.account, OperatorUserId: operator?.userId,
       OperatorUserName: operator?.userName, OperatorRygh: operator?.rygh,
