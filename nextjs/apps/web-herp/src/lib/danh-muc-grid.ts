@@ -91,6 +91,10 @@ export const PENDING_COUNT_COLUMNS: ChungTuColumn[] = [
  * - ProductUnits (vat-tu): SQL SelectProductUnits chọn
  *   unitId/dwmc/zhyz/productId; gốc Product/Form lưới đơn vị
  *   (unitId hidden) hiện Đơn vị + Hệ số chuyển đổi, nên dwmc/zhyz.
+ *   dot-1620: panel vat-tu chuyển sang ProductUnitList (rel
+ *   entity như GetProductUnitGridJson gốc: Id/unit/unitId/zhyz)
+ *   để sửa/xóa được theo Id — ProductUnits distinct không có
+ *   Id nên cột tên là unit thay dwmc.
  * Chỉ hiển thị: row/action/detailParam giữ nguyên.
  */
 export const WAREHOUSE_PRODUCT_COLUMNS: ChungTuColumn[] = [
@@ -119,7 +123,7 @@ export const SUPPLIER_CONTACT_COLUMNS: ChungTuColumn[] = [
 ];
 
 export const PRODUCT_UNIT_COLUMNS: ChungTuColumn[] = [
-  { key: 'dwmc', label: 'Đơn vị' },
+  { key: 'unit', label: 'Đơn vị' },
   { key: 'zhyz', label: 'Hệ số chuyển đổi' },
 ];
 

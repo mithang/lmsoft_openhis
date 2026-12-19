@@ -57,7 +57,9 @@ describe('dot-1570 Herp residual detail auto-grid + filters + zt', () => {
       expect(supView).toMatch(new RegExp(`name: '${k}'`));
     }
 
-    expect(keys(PRODUCT_UNIT_COLUMNS)).toEqual(['dwmc', 'zhyz']);
+    // dot-1620: panel sang ProductUnitList (rel entity unit/zhyz
+    // như GetProductUnitGridJson gốc) để sửa/xóa theo Id.
+    expect(keys(PRODUCT_UNIT_COLUMNS)).toEqual(['unit', 'zhyz']);
     const svc = readRepo(
       'Newtouch.HIS.Herp/Newtouch.Herp.Infrastructure/DomainServices/Product/WzProductDmnService.cs',
     );
@@ -76,7 +78,7 @@ describe('dot-1570 Herp residual detail auto-grid + filters + zt', () => {
       "detailAction: 'SupplierContacts', detailParam: 'id', detailColumns: SUPPLIER_CONTACT_COLUMNS,",
     );
     expect(read('src/app/vat-tu/page.tsx')).toContain(
-      "detailAction: 'ProductUnits', detailParam: 'productId', detailColumns: PRODUCT_UNIT_COLUMNS,",
+      "detailAction: 'ProductUnitList', detailParam: 'productId', detailColumns: PRODUCT_UNIT_COLUMNS,",
     );
   });
 

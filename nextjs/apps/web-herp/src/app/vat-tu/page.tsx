@@ -13,7 +13,7 @@ export default async function Page() {
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <HerpGridView config={{
         title: 'Danh mục vật tư',
-        description: 'Cứu, thêm/sửa/xóa vật tư, kiểm tra trùng mã, xem đơn vị đi kèm — đúng bản gốc.',
+        description: 'Cứu, thêm/sửa/xóa vật tư, kiểm tra trùng mã, thêm/sửa/xóa đơn vị khả dụng — đúng bản gốc.',
         action: 'ProductList',
         searchFields: [{ name: 'keyWord', label: 'Từ khóa (mã/tên/py)' }, { name: 'lb', label: 'Loại', type: 'select', optionsAction: 'TypeTree', optionsValueKey: 'id', optionsTextKey: 'text' }, { name: 'zt', label: 'Trạng thái', type: 'select', options: [{ value: '1', label: 'Đang dùng' }, { value: '0', label: 'Ngừng dùng' }] }],
         columns: [{ key: 'productCode', label: 'Mã vật tư' }, { key: 'name', label: 'Tên vật tư' }, { key: 'py', label: 'Mã tra nhanh' }, { key: 'gg', label: 'Quy cách' }, { key: 'brand', label: 'Nhãn hiệu' }, { key: 'supplierName', label: 'Nhà cung cấp' }, { key: 'jj', label: 'Giá nhập' }, { key: 'lsj', label: 'Giá bán lẻ' }, { key: 'zt', label: 'Hiệu lực', format: ZT_LABELS }],
@@ -44,7 +44,30 @@ export default async function Page() {
           { name: 'imageUrl', label: 'Đường dẫn ảnh' },
         ],
         deleteAction: 'ProductDelete',
-        detailAction: 'ProductUnits', detailParam: 'productId', detailColumns: PRODUCT_UNIT_COLUMNS,
+        // dot-1620 tab Đơn vị khả dụng Product/Form gốc: lưới
+        // GetProductUnitGridJson = rel entity (Id/unit/unitId/
+        // zhyz) -> ProductUnitList (ProductUnits distinct dwmc
+        // không Id, không sửa/xóa được); form unitId select
+        // GetProductUnitSelectJson Id/name ('' ==Vui lòng chọn==)
+        // + zhyz, Xóa/Xác nhận, sửa btn_edit nạp dòng, Xóa
+        // DeleteProductUnit relId. Gốc SubmitUnit kiểm nhầm
+        // #contactName/#telphone (copy Supplier, không tồn tại
+        // ở Product/Form) nên câu chặn không bao giờ chạy; Next
+        // kiểm đúng unitId/zhyz với nguyên văn câu gốc.
+        // Tab Thêm đơn vị gốc trùng trang vat-tu/don-vi
+        // (UnitSubmit name/remark/zt) nên không dựng lại ở đây.
+        detailAction: 'ProductUnitList', detailParam: 'productId', detailColumns: PRODUCT_UNIT_COLUMNS,
+        detailTitle: 'Đơn vị khả dụng', detailTitleField: 'name',
+        detailForm: {
+          title: 'Đơn vị khả dụng', submitAction: 'ProductUnitSubmit',
+          entityKey: 'rel', parentParam: 'keyWord', cleanLabel: 'Xóa',
+          parentRequiredMessage: 'Vui lòng gửi thông tin cơ bản của vật tư trước rồi mới sửa đơn vị vật tư',
+          fields: [
+            { name: 'unitId', label: 'Đơn vị', type: 'select', required: true, optionsAction: 'UnitSelect', optionsValueKey: 'Id', optionsTextKey: 'name', optionsEmptyLabel: '==Vui lòng chọn==', derivedTextField: 'unitName', derivedRowField: 'unit', requiredMessage: 'Đơn vịlà bắt buộc' },
+            { name: 'zhyz', label: 'Hệ số chuyển đổi', type: 'number', required: true, requiredMessage: 'Hệ số chuyển đổi là bắt buộc' },
+          ],
+        },
+        detailRowActions: [{ label: 'Xóa', action: 'ProductUnitDelete', params: { relId: 'Id' } }],
         toolbarActions: [{ label: 'Sinh mã vật tư', action: 'ProductCode' }],
       }} />
       <HerpUpload kind="product" title="Tải ảnh vật tư" accept=".jpg,.bmp,.png" hint="Đúng bản gốc: ảnh jpg/bmp/png, tối đa 5MB. Đường dẫn trả về dán vào trường imageUrl của vật tư." />

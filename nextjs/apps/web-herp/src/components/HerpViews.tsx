@@ -400,6 +400,21 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
     const fields = [
       ...(config.searchFields ?? []).map((f) => ({ f, key: f.name })),
       ...(config.formFields ?? []).map((f) => ({ f, key: `form:${f.name}` })),
+      // dot-1620: select trong panel chi tiết (unitId tab Đơn vị
+      // khả dụng bindSelect GetProductUnitSelectJson gốc), khóa
+      // riêng detail:<name> như form:.
+      ...(config.detailForm?.fields ?? [])
+        .filter((f) => f.type === 'select' && f.optionsAction)
+        .map((f) => ({
+          f: {
+            name: f.name, label: f.label, type: 'select' as const,
+            optionsAction: f.optionsAction,
+            optionsValueKey: f.optionsValueKey,
+            optionsTextKey: f.optionsTextKey,
+            optionsEmptyLabel: f.optionsEmptyLabel,
+          } as HerpField,
+          key: `detail:${f.name}`,
+        })),
     ].filter(({ f, key }) => f.optionsAction && !seen.has(key) && seen.add(key))
       .map(({ f, key }) => ({ ...f, optionsKey: key }));
     if (!fields.length) return;
@@ -769,7 +784,10 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
 
   /** dot-1614: Xác nhận tab Người liên hệ gốc — validate đúng câu
    * gốc, POST ContactSubmit {contact:{...,keyWord,id?}}, xong
-   * tải lại lưới liên hệ + xóa trắng ô như LoadContacts gốc. */
+   * tải lại lưới liên hệ + xóa trắng ô như LoadContacts gốc.
+   * dot-1620: dùng chung tab Đơn vị khả dụng Product/Form
+   * (ProductUnitSubmit {rel:{unitId,unitName,zhyz,keyWord,id?}},
+   * LoadUnit/CleanUnitInput gốc). */
   async function submitDetailForm() {
     const cfg = config.detailForm;
     if (!cfg || !detail?.source) return;
@@ -1181,13 +1199,38 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
               {config.detailForm.fields.map((f) => (
                 <label key={f.name} className="flex flex-col gap-1 text-sm text-slate-700">
                   {f.label}{f.required ? ' *' : ''}
-                  <input
-                    className={inputCls}
-                    type="text"
-                    placeholder={f.placeholder ?? f.label}
-                    value={detailForm[f.name] ?? ''}
-                    onChange={(e) => setDetailForm({ ...detailForm, [f.name]: e.target.value })}
-                  />
+                  {f.type === 'select' ? (
+                    <select
+                      className={inputCls}
+                      value={detailForm[f.name] ?? ''}
+                      onChange={(e) => {
+                        const next = { ...detailForm, [f.name]: e.target.value };
+                        // dot-1620: unitName = option:selected text
+                        // như SubmitUnit gốc.
+                        if (f.derivedTextField) {
+                          const opt = (dynamicOptions[`detail:${f.name}`] ?? [])
+                            .find((o) => o.value === e.target.value);
+                          next[f.derivedTextField] = opt?.label ?? '';
+                        }
+                        setDetailForm(next);
+                      }}
+                    >
+                      <option value="">{f.optionsEmptyLabel ?? '==Vui lòng chọn=='}</option>
+                      {(dynamicOptions[`detail:${f.name}`] ?? [])
+                        .filter((o) => o.value !== '')
+                        .map((o) => (
+                          <option key={o.value} value={o.value}>{o.label}</option>
+                        ))}
+                    </select>
+                  ) : (
+                    <input
+                      className={inputCls}
+                      type={f.type === 'number' ? 'number' : 'text'}
+                      placeholder={f.placeholder ?? f.label}
+                      value={detailForm[f.name] ?? ''}
+                      onChange={(e) => setDetailForm({ ...detailForm, [f.name]: e.target.value })}
+                    />
+                  )}
                 </label>
               ))}
               <div className="flex items-end gap-2">
@@ -1195,7 +1238,7 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
                   type="button" className={btn2Cls}
                   onClick={() => { setDetailForm({}); setDetailEditingId(''); }}
                 >
-                  Xóa trắng
+                  {config.detailForm.cleanLabel ?? 'Xóa trắng'}
                 </button>
                 <button type="submit" className={btnCls}>Xác nhận</button>
               </div>
@@ -1232,6 +1275,13 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
                                   const f: Record<string, string> = {};
                                   for (const fld of config.detailForm!.fields) {
                                     f[fld.name] = String(r[fld.name] ?? '');
+                                    // dot-1620: tên đi kèm từ dòng
+                                    // lưới (unit) như btn_edit gốc.
+                                    if (fld.derivedTextField) {
+                                      f[fld.derivedTextField] = String(
+                                        r[fld.derivedRowField ?? fld.derivedTextField] ?? '',
+                                      );
+                                    }
                                   }
                                   setDetailForm(f);
                                   setDetailEditingId(String(r[idField] ?? ''));
