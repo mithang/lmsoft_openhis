@@ -124,6 +124,31 @@ export function excludeSelfAndDescendants(
   return options.filter((o) => !excluded.has(o.value));
 }
 
+/**
+ * dot-1496 — người dùng chọn rỗng để xóa cấp cha khi SỬA bản ghi đang có
+ * cha (field tùy chọn: Department/ChargeCategory/ItemsType). Payload cũ
+ * bỏ hẳn ParentId rỗng, mà backend Ent overlay giữ giá trị cũ khi field
+ * vắng mặt nên cha không bị xóa thật; chỉ null tường minh mới xóa (comment
+ * Ent trong BaseController.cs). Không gửi '' thay null: Department lưu ''
+ * sẽ lệch các chỗ kiểm ParentId == null (cây khoa ở UserStaff), còn
+ * ChargeCategory ParentId là int? nên '' không có chứng minh bind an
+ * toàn; ItemsType thì chuẩn hóa cả null/''/'0' thành null. Tạo mới, field
+ * bắt buộc (Organize — backend chặn ParentId rỗng), cha cũ đã rỗng/'0'
+ * (gốc) hoặc vẫn còn chọn cha đều không phải xóa cha: payload giữ nguyên
+ * như trước, không đổi create hợp lệ.
+ */
+export function isParentCleared(
+  editingId: unknown,
+  required: boolean | undefined,
+  initial: unknown,
+  current: unknown,
+): boolean {
+  if (!clean(editingId) || required) return false;
+  const before = clean(initial);
+  if (!before || before === '0') return false;
+  return clean(current) === '';
+}
+
 export function isKnownParent(options: readonly ParentOption[], id: unknown): boolean {
   const s = clean(id);
   return s !== '' && s !== '0' && options.some((o) => o.value === s);

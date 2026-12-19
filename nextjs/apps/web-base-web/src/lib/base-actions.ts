@@ -153,11 +153,24 @@ export const BASE_FORBIDDEN_FIELDS = new Set([
   'usercode', 'rygh', 'username', 'creatorcode', 'lastmodifiercode', 'orgscope',
 ]);
 
-function sanitizeRecord(input: Record<string, unknown>): Record<string, unknown> {
+function sanitizeRecord(
+  input: Record<string, unknown>,
+  inEntity = false,
+  topLevel = true,
+): Record<string, unknown> {
   const out: Record<string, unknown> = {};
   for (const [k, v] of Object.entries(input)) {
     if (BASE_FORBIDDEN_FIELDS.has(k.toLowerCase())) continue;
-    if (v === undefined || v === null) continue;
+    if (v === undefined || v === null) {
+      // dot-1496: ngoại lệ duy nhất — entity.ParentId: null tường minh là
+      // lệnh xóa cấp cha (backend Ent overlay: field vắng mặt giữ cha cũ,
+      // null tường minh mới xóa; Department/ItemsType ParentId string,
+      // ChargeCategory int?, Organize bắt buộc nên backend tự chặn null).
+      // Null ở mọi vị trí khác (kể cả ParentId cấp cao nhất/trong mảng/
+      // entity lồng khác) vẫn bị bỏ như cũ.
+      if (v === null && inEntity && k.toLowerCase() === 'parentid') out[k] = null;
+      continue;
+    }
     if (typeof v === 'string') {
       if (v.length > 200_000) throw new Error(`Tham số ${k} quá dài`);
       // Ngày rỗng bỏ khỏi payload: backend DateTime? binding '' fail (dot-145).
@@ -170,12 +183,18 @@ function sanitizeRecord(input: Record<string, unknown>): Record<string, unknown>
       // dot-183: entity trong mảng cũng bỏ identity client khai.
       out[k] = v.map((item) =>
         item && typeof item === 'object' && !Array.isArray(item)
-          ? sanitizeRecord(item as Record<string, unknown>)
+          ? sanitizeRecord(item as Record<string, unknown>, false, false)
           : item,
       );
     } else if (typeof v === 'object') {
       // entity lồng nhau cũng phải bỏ identity/OrganizeId client khai.
-      out[k] = sanitizeRecord(v as Record<string, unknown>);
+      // Chỉ object đúng tên 'entity' ở cấp payload mới được giữ
+      // ParentId: null (dot-1496); object lồng sâu hơn thì không.
+      out[k] = sanitizeRecord(
+        v as Record<string, unknown>,
+        topLevel && k.toLowerCase() === 'entity',
+        false,
+      );
     }
   }
   return out;

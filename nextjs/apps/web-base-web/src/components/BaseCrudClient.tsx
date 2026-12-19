@@ -11,6 +11,7 @@ import {
 import {
   excludeSelfAndDescendants,
   isKnownParent,
+  isParentCleared,
   parentDisplayLabel,
   parseParentTree,
   type ParentOption,
@@ -461,6 +462,17 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
         }
         if (f.name !== 'zt' && f.type !== 'password') hasValue = true;
       }
+    }
+    // dot-1496: chọn rỗng xóa cấp cha khi sửa (field parentTree tùy chọn,
+    // cha cũ có thật) phải gửi ParentId: null tường minh — vòng lặp trên
+    // bỏ field rỗng, mà backend Ent overlay giữ cha cũ khi field vắng mặt
+    // nên trước đây xóa cha không có tác dụng. Tạo mới/Organize bắt buộc/
+    // cha cũ đã rỗng giữ nguyên payload (xem isParentCleared).
+    if (
+      parentField &&
+      isParentCleared(editingId, parentField.required, initialForm[parentField.name], form[parentField.name])
+    ) {
+      entity[parentField.name] = null;
     }
     if (!hasValue && !editingId) {
       setError('Vui lòng nhập ít nhất một trường trước khi lưu');
