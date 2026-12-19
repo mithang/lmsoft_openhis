@@ -56,7 +56,8 @@ namespace Newtouch.HIS.DomainServices
                     ffzt = (int)EnumSLDDeliveryStatus.None,
                 };
                 mainEntity.Create(true);
-                db.Insert(mainEntity);
+                if (db.Insert(mainEntity) <= 0)
+                    throw new FailedException("Không ghi được đơn lĩnh [" + sldh + "]");
 
                 foreach (var mx in mxList)
                 {
@@ -80,7 +81,8 @@ namespace Newtouch.HIS.DomainServices
                         yfsl = 0,   //Số lượng đã phát
                     };
                     mxEntity.Create(true);
-                    db.Insert(mxEntity);
+                    if (db.Insert(mxEntity) <= 0)
+                        throw new FailedException("Không ghi được chi tiết đơn lĩnh, mã thuốc: " + mx.ypCode);
                 }
                 db.Commit();
             }

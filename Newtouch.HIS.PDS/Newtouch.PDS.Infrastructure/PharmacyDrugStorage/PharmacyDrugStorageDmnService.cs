@@ -785,12 +785,17 @@ AND pdxx.yfbmCode = @yfbmCode
             {
                 //Xóa bảng kiểm kê
                 var inventoryEntity = db.FindEntity<SysMedicineInventoryEntity>(p => p.pdId == pdId);
-                db.Delete(inventoryEntity);
+                // dot-584B lop E: thao tac nguoi dung huy kiem ke — strict, header khong ton tai/0-row la loi ro. Cho parent chot 8.1 (brief dot-597).
+                if (inventoryEntity == null)
+                    throw new Exception("Không tìm thấy phiếu kiểm kê [" + pdId + "]");
+                if (db.Delete(inventoryEntity) <= 0)
+                    throw new Exception("Không xóa được phiếu kiểm kê [" + pdId + "]");
                 //Xóa bảng chi tiết kiểm kê
                 var inventoryDetailEntityList = db.IQueryable<SysMedicineInventoryDetailEntity>().Where(a => a.pdId == pdId).ToList();
                 foreach (var item in inventoryDetailEntityList)
                 {
-                    db.Delete(item);
+                    if (db.Delete(item) <= 0)
+                        throw new Exception("Không xóa được chi tiết kiểm kê [" + item.pdmxId + "]");
                 }
                 db.Commit();
             }
@@ -936,7 +941,8 @@ where kcxx.yfbmCode=@YfbmCode ");
                         zq = zq
                     };
                     entity.Create();
-                    db.Insert(entity);
+                    if (db.Insert(entity) <= 0)
+                        throw new Exception("Không ghi được kết chuyển tồn kho [" + item.ypdm + "/" + item.ph + "]");
                 }
                 db.Commit();
             }

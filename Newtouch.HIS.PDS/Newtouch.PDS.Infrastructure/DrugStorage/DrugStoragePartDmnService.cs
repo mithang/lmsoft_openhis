@@ -497,12 +497,12 @@ where crkId = @crkId and a.zt='1'
 				var inventoryEntity = db.FindEntity<SysMedicineStorageIOReceiptEntity>(p => p.crkId == crkId && p.OrganizeId == orgId);
 				if (inventoryEntity == null) return 0;
 				if (inventoryEntity.shzt != "0") return 0;
-				db.Delete(inventoryEntity);
+				if (db.Delete(inventoryEntity) <= 0) return 0;
 				//Xóa bảng chi tiết xuất nhập kho
 				var inventoryDetailEntityList = db.IQueryable<SysMedicineStorageIOReceiptDetailEntity>().Where(a => a.crkId == crkId).ToList();
 				foreach (var item in inventoryDetailEntityList)
 				{
-					db.Delete(item);
+					if (db.Delete(item) <= 0) return 0;
 				}
 				db.Commit();
 				return 1;
@@ -520,7 +520,7 @@ where crkId = @crkId and a.zt='1'
 				if (inventoryEntity.shzt == "2" || inventoryEntity.shzt == "3") return -1;
 				inventoryEntity.shzt = "0";
 				inventoryEntity.Modify();
-				db.Update(inventoryEntity);
+				if (db.Update(inventoryEntity) <= 0) return -1;
 				db.Commit();
 				return 1;
 			}

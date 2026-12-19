@@ -72,8 +72,10 @@ namespace Newtouch.HIS.DomainServices.BillManage
             }
             using (var db = new EFDbTransaction().BeginTrans())
             {
-                db.Insert(sysMedicineRequisitionEntity);
-                db.Insert(sysMedicineRequisitionDetailEntities);
+                if (db.Insert(sysMedicineRequisitionEntity) <= 0)
+                    return string.Format("Không ghi được đơn lĩnh [{0}]", sysMedicineRequisitionEntity.Sldh);
+                if (db.Insert(sysMedicineRequisitionDetailEntities) != sysMedicineRequisitionDetailEntities.Count)
+                    return string.Format("Không ghi đủ chi tiết đơn lĩnh [{0}]", sysMedicineRequisitionEntity.Sldh);
                 db.Commit();
                 return "";
             }
@@ -89,12 +91,15 @@ namespace Newtouch.HIS.DomainServices.BillManage
             {
                 //Xóa bảng xuất nhập kho
                 var inventoryEntity = db.FindEntity<SysMedicineStorageIOReceiptEntity>(p => p.crkId == crkId);
-                db.Delete(inventoryEntity);
+                // dot-584B lop E: rollback bu tru NX2-001 — header da mat thi idempotent (khong throw), detail van strict o duoi. Cho parent chot 8.1 (brief dot-597).
+                if (inventoryEntity != null && db.Delete(inventoryEntity) <= 0)
+                    throw new Exception(string.Format("Không xóa được phiếu [{0}]", crkId));
                 //Xóa bảng chi tiết xuất nhập kho
                 var inventoryDetailEntityList = db.IQueryable<SysMedicineStorageIOReceiptDetailEntity>().Where(a => a.crkId == crkId).ToList();
                 foreach (var item in inventoryDetailEntityList)
                 {
-                    db.Delete(item);
+                    if (db.Delete(item) <= 0)
+                        throw new Exception(string.Format("Không xóa được chi tiết phiếu [{0}]", item.crkmxId));
                 }
                 db.Commit();
             }
@@ -319,7 +324,8 @@ SELECT @@ROWCOUNT;
             if (sldEntity == null) throw new Exception(string.Format("Không tìm thấy khóa chính là【{0}】đơn lĩnh của", sldId));
             sldEntity.ffzt = IsPartProvide(group) ? (int)EnumSLDDeliveryStatus.Part : (int)EnumSLDDeliveryStatus.All;
             sldEntity.Modify();
-            db.Update(sldEntity);
+            if (db.Update(sldEntity) <= 0)
+                throw new Exception(string.Format("Không cập nhật được đơn lĩnh [{0}]", sldId));
             #endregion
 
             #region Sửa thông tin bảng chi tiết
@@ -330,7 +336,8 @@ SELECT @@ROWCOUNT;
                 if (mx == null) throw new Exception(string.Format("Không tìm thấy khóa chính là【{0}】chi tiết đơn lĩnh của", p.sldmxId));
                 mx.yfsl = mx.yfsl + p.xfsl;
                 mx.Modify();
-                db.Update(mx);
+                if (db.Update(mx) <= 0)
+                    throw new Exception(string.Format("Không cập nhật được chi tiết đơn lĩnh [{0}]", p.sldmxId));
             });
             #endregion
         }

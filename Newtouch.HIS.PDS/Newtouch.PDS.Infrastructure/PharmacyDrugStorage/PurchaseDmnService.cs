@@ -136,7 +136,9 @@ order by sxh
                             yyjhdh = cgEntity.yyjhdh,
                             zwdhrq = cgEntity.zwdhrq,
                         };
-                        db.Insert(cg);
+                        // dot-584B: bat buoc return, cam throw — catch duoi lam ex.InnerException.ToString() se NRE voi throw thuong.
+                        if (db.Insert(cg) <= 0)
+                            return "Không ghi được chứng từ mua hàng [" + cg.ddbh + "]";
                         foreach (var cgmxEntity in cgmxList)
                         {
                             cgmxEntity.cgmxId = Guid.NewGuid().ToString();
