@@ -5,6 +5,7 @@ using System.Linq;
 using System.Reflection;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Newtouch.CIS.API.Envelope;
 using Newtouch.CIS.API.Services;
@@ -29,10 +30,12 @@ namespace Newtouch.CIS.API.Controllers
     public class CisController : ApiControllerBase
     {
         private readonly IServiceProvider _sp;
+        private readonly IConfiguration _config;
 
-        public CisController(TokenStore tokenStore, IServiceProvider sp) : base(tokenStore)
+        public CisController(TokenStore tokenStore, IServiceProvider sp, IConfiguration config) : base(tokenStore)
         {
             _sp = sp;
+            _config = config;
         }
 
         public class CisInvokeRequest : JSONRequestBase
@@ -196,7 +199,10 @@ namespace Newtouch.CIS.API.Controllers
             int s = 0;
             foreach (var p in m.GetParameters())
             {
-                if (args.Property(p.Name, StringComparison.OrdinalIgnoreCase) != null) s += 2;
+                // dot-1416: param cấu hình server tự điền (conflinktoOR) —
+                // không thưởng điểm cho giá trị client gửi kèm.
+                if (IsServerConfigParam(p.Name)) s += 1;
+                else if (args.Property(p.Name, StringComparison.OrdinalIgnoreCase) != null) s += 2;
                 else if (IsIdentityParam(p.Name) || p.ParameterType == typeof(Pagination)) s += 1;
                 else if (p.HasDefaultValue || !p.ParameterType.IsValueType || Nullable.GetUnderlyingType(p.ParameterType) != null) s += 0;
                 else s -= 2;
@@ -210,6 +216,23 @@ namespace Newtouch.CIS.API.Controllers
             return n == "organizeid" || n == "orgid" || n == "toporganizeid" || n == "usercode" ||
                    n == "creatorcode" || n == "account" || n == "userid" || n == "operatorcode" || n == "ghry" ||
                    n == "opr" || n == "czr" || n == "yyys" || n == "username";
+        }
+
+        // dot-1416: DelForm gốc (DoctorsAdviceController) ghi đè conflinktoOR
+        // từ cấu hình EnableLinkToOR trước khi gọi AdviceDel — 'true' (đúng
+        // chữ thường) mới mở nhánh xóa liên kết OR. AppConfig.Get(key) ở
+        // gốc là _config[key] ?? "" (InfraCompat), nhưng API host không gọi
+        // AppConfig.Init (chỉ CIS Web Program.cs gọi) nên Get ở đây luôn
+        // trả "". API Program.cs nạp đúng appsettings.json của CIS Web +
+        // env (env thắng), nên đọc thẳng IConfiguration cho cùng nguồn/giá
+        // trị như Web mà không Init toàn cục (Init sẽ đổi hành vi các
+        // AppConfig.Get khác trong Infrastructure — ngoài phạm vi dot này).
+        // Thiếu key -> "" như gốc, không bịa 'true'/'false'; không chuẩn
+        // hóa hoa/thường (JSON bool true -> "True" cũng như gốc, không mở
+        // nhánh OR).
+        private static bool IsServerConfigParam(string name)
+        {
+            return string.Equals(name, "conflinktoOR", StringComparison.OrdinalIgnoreCase);
         }
 
         private object Bind(ParameterInfo p, JObject args)
@@ -250,6 +273,12 @@ namespace Newtouch.CIS.API.Controllers
                 if (pg.rows == null || pg.rows <= 0) pg.rows = 20;
                 if (pg.page == null || pg.page <= 0) pg.page = 1;
                 return pg;
+            }
+            if (IsServerConfigParam(p.Name) && t == typeof(string))
+            {
+                // dot-1416: luôn ghi đè từ cấu hình server như DelForm gốc,
+                // kể cả khi client/BFF gửi conflinktoOR kèm theo.
+                return _config?["EnableLinkToOR"] ?? "";
             }
             if (IsIdentityParam(p.Name) && (t == typeof(string)))
             {
