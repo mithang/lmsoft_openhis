@@ -160,8 +160,8 @@ describe('dot-1610 checkbox flags thieu ssbz/tsbz/sfbz/zxks/zlks/mxb BaseHosp', 
     expect(client).toContain("[f.name]: e.target.checked ? '1' : '0'");
   });
 
-  it('khong lam yjbz/jcbz/LanguageType + khong dung uploadYB/ReportUrl/role gate', () => {
-    expect(srcCount("name: 'yjbz'")).toBe(0);
+  it('yjbz lam o dot-1617 (x1), jcbz/LanguageType khong lam + khong dung uploadYB/ReportUrl/role gate', () => {
+    expect(srcCount("name: 'yjbz'")).toBe(1);
     expect(srcCount("name: 'jcbz'")).toBe(0);
     expect(srcCount("name: 'LanguageType'")).toBe(0);
     // jcbz/LanguageType o goc nam trong khoi comment @* ... *@

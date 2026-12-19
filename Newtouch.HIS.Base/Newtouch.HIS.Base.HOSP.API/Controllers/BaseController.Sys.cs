@@ -218,8 +218,13 @@ namespace Newtouch.HIS.Base.HOSP.API.Controllers
                 var repo = Svc<ISysDepartmentRepository>();
                 var keyValue = Key(r);
                 var old = !string.IsNullOrWhiteSpace(keyValue) ? repo.FindEntity(keyValue) : null;
+                // dot-1617: yjbz entity bool, checkbox Next gui "1"/"0"
+                // (preload bool gui "true"/"false") — chuan hoa token
+                // thanh boolean JSON truoc Ent, roi ApplyFlag ghi bool.
+                NormalizeBoolFlag(r, "yjbz");
                 var entity = Ent<SysDepartmentEntity>(r, old);
                 var isEdit = !string.IsNullOrWhiteSpace(keyValue);
+                ApplyFlag(entity, r, "yjbz", isEdit, "0");
                 ApplyFlag(entity, r, "zt", isEdit);
                 ApplyFlag(entity, r, "zxks", isEdit, "0");
                 ApplyFlag(entity, r, "zlks", isEdit, "0");

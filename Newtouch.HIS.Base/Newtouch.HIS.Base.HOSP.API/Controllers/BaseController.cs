@@ -498,6 +498,17 @@ namespace Newtouch.HIS.Base.HOSP.API.Controllers
             try
             {
                 var target = Nullable.GetUnderlyingType(prop.PropertyType) ?? prop.PropertyType;
+                // dot-1617: Convert.ChangeType("1", typeof(bool)) throw
+                // (bi catch nuot, giu gia tri cu) — field bool goc (yjbz)
+                // nhan "1"/"true"/"on" cua checkbox nhu ApplyFlag.
+                if (target == typeof(bool) && value is string flag)
+                {
+                    var on = flag.Trim() == "1"
+                        || string.Equals(flag.Trim(), "true", StringComparison.OrdinalIgnoreCase)
+                        || string.Equals(flag.Trim(), "on", StringComparison.OrdinalIgnoreCase);
+                    prop.SetValue(entity, on);
+                    return;
+                }
                 prop.SetValue(entity, value == null ? null : Convert.ChangeType(value, target, CultureInfo.InvariantCulture));
             }
             catch { }
@@ -528,6 +539,34 @@ namespace Newtouch.HIS.Base.HOSP.API.Controllers
             var on = v == "1" || string.Equals(v, "true", StringComparison.OrdinalIgnoreCase)
                 || string.Equals(v, "on", StringComparison.OrdinalIgnoreCase);
             SetProp(entity, field, on ? "1" : "0");
+        }
+
+        /// <summary>dot-1617: field bool gốc (yjbz Department) — checkbox
+        /// Next gửi "1"/"0", preload bool gửi "true"/"false"; Ent
+        /// (Newtonsoft ToObject) chưa chắc bind chuỗi "1" sang bool nên
+        /// chuẩn hoá token entity thành boolean JSON TRƯỚC Ent. Vắng
+        /// mặt giữ nguyên (sửa overlay giá trị cũ, tạo mới bool mặc
+        /// định false = checkbox gốc không checked); rỗng/null thì bỏ
+        /// hẳn property để cùng semantics vắng mặt, không ghi đè cũ.</summary>
+        protected static void NormalizeBoolFlag(BaseRequest req, string field)
+        {
+            if (req.entity == null) return;
+            var prop = req.entity.Properties().FirstOrDefault(p =>
+                string.Equals(p.Name, field, StringComparison.OrdinalIgnoreCase));
+            if (prop == null) return;
+            var token = prop.Value;
+            if (token == null || token.Type == JTokenType.Null
+                || (token.Type == JTokenType.String && string.IsNullOrWhiteSpace(token.ToString())))
+            {
+                prop.Remove();
+                return;
+            }
+            var v = token.Type == JTokenType.Boolean
+                ? (token.Value<bool>() ? "true" : "false")
+                : token.ToString().Trim();
+            var on = v == "1" || string.Equals(v, "true", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(v, "on", StringComparison.OrdinalIgnoreCase);
+            prop.Value = new JValue(on);
         }
 
         /// <summary>Ép OrganizeId + CreatorCode (tạo mới)/LastModifierCode từ
