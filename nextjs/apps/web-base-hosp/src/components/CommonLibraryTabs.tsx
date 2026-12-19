@@ -54,7 +54,7 @@ export const commonLibraryTabConfigs: Record<'sfdl' | 'hc' | 'sfxm' | 'yzpc', Ba
       { name: 'dlmc', label: 'Tên', required: true },
       { name: 'dlCode', label: 'Mã', required: true },
       { name: 'mzzybz', label: 'Cờ ngoại trú/nội trú', type: 'select', required: true, options: [{ value: '', label: '==Vui lòng chọn==' }, { value: '0', label: 'Chung' }, { value: '1', label: 'Ngoại trú' }, { value: '2', label: 'Nội trú' }] },
-      { name: 'dllb', label: 'Loại nhóm lớn' },
+      { name: 'dllb', label: 'Loại nhóm lớn', type: 'select', required: true, options: [{ value: '', label: '==Vui lòng chọn==' }, { value: '1', label: 'Thuốc' }, { value: '2', label: 'Hạng mục điều trị' }, { value: '3', label: 'Hạng mục không điều trị' }] },
       { name: 'fjmc', label: 'Phân loại sở thuộc' },
       { name: 'sn', label: 'Thuế suất' },
       { name: 'zt', label: 'Hiệu lực' },

@@ -87,6 +87,25 @@ export function dictSelectOptions(
   return opts;
 }
 
+/** dot-1546: nhãn ô bảng cho mzzybz/dllb theo options của chính field
+ * (gốc HOSP.Web ChargeCategory/Index + CommonLibrary/Index formatter:
+ * mzzybz 0 Chung/1 Ngoại trú/2 Nội trú; dllb EnumSfdlDllb 1 Thuốc/
+ * 2 Hạng mục điều trị/3 Hạng mục không điều trị). Theo options từng
+ * field nên mzzybz khoa dược (0 Không phát thuốc/3 Dùng chung…) giữ
+ * đúng nghĩa riêng. Chỉ 2 field này: select khác chưa đối chiếu
+ * formatter từng gốc nên giữ mã như cũ. Giá trị rỗng/không khớp ->
+ * undefined để caller fallback formatCellValue (—/mã gốc), không bịa
+ * nhãn như nhánh else của formatter gốc. */
+export function mzzybzDllbCellLabel(
+  name: string,
+  value: unknown,
+  options: { value: string; label: string }[] | undefined,
+): string | undefined {
+  if (name !== 'mzzybz' && name !== 'dllb') return undefined;
+  if (value == null || String(value) === '') return undefined;
+  return options?.find((o) => o.value === String(value))?.label;
+}
+
 /** dot-1405: preload field type 'date' — GetFormJson trả DateTime ISO đầy
  * đủ (vd Birthday '1990-01-02T00:00:00'), input date chỉ nhận yyyy-MM-dd
  * nên cắt 10 ký tự đầu khi đúng tiền tố ISO; giá trị khác giữ nguyên chuỗi
@@ -567,14 +586,24 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
 
   const columns = useMemo(() => {
     if (config.fields.length)
-      return tableFields(config.fields).map((f) => ({ key: f.name, label: f.label, dictCode: f.dictCode }));
+      return tableFields(config.fields).map((f) => ({
+        key: f.name,
+        label: f.label,
+        dictCode: f.dictCode,
+        options: f.options,
+      }));
     const keys: string[] = [];
     for (const r of rows.slice(0, 20)) {
       for (const k of Object.keys(r)) {
         if (!keys.includes(k) && !/organizeid/i.test(k)) keys.push(k);
       }
     }
-    return keys.slice(0, 8).map((k) => ({ key: k, label: fieldLabel(k), dictCode: undefined as string | undefined }));
+    return keys.slice(0, 8).map((k) => ({
+      key: k,
+      label: fieldLabel(k),
+      dictCode: undefined as string | undefined,
+      options: undefined as { value: string; label: string }[] | undefined,
+    }));
   }, [rows, config.fields]);
 
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
@@ -1102,10 +1131,11 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
                           : String(row[c.key]) === '0'
                             ? 'Ngừng dùng (0)'
                             : formatCellValue(row[c.key], c.key)
-                        : c.dictCode
-                          ? (dictOptions[c.key]?.find((o) => o.value === String(row[c.key] ?? ''))?.label ??
-                            formatCellValue(row[c.key], c.key))
-                          : formatCellValue(row[c.key], c.key)}
+                        : (mzzybzDllbCellLabel(c.key, row[c.key], c.options) ??
+                          (c.dictCode
+                            ? (dictOptions[c.key]?.find((o) => o.value === String(row[c.key] ?? ''))
+                                ?.label ?? formatCellValue(row[c.key], c.key))
+                            : formatCellValue(row[c.key], c.key)))}
                     </td>
                   ))}
                   {hasRowButtons ? (
