@@ -96,13 +96,19 @@ export function splitYfCodes(raw: string | null | undefined): string[] {
     .filter((s) => s !== '');
 }
 
-/** Lọc cách dùng thuốc: chuỗi con không phân biệt hoa/thường trên yfmc/yfCode/py + lọc yplx. */
+/** dot-1788: bỏ dấu như workspaceOf dot-1776 — yfmc đã dịch có dấu
+ * không khớp keyword không dấu và ngược lại. */
+function foldText(v: string): string {
+  return v.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd');
+}
+
+/** Lọc cách dùng thuốc: chuỗi con không phân biệt hoa/thường/dấu trên yfmc/yfCode/py + lọc yplx. */
 export function filterDrugUsage(rows: DrugUsage[], q: string, yplx: YplxFilter): DrugUsage[] {
-  const needle = q.trim().toLowerCase();
+  const needle = foldText(q.trim());
   return rows.filter((r) => {
     if (yplx !== '' && (r.yplx ?? '').trim() !== yplx) return false;
     if (needle === '') return true;
-    return `${r.yfmc ?? ''} ${r.yfCode ?? ''} ${r.py ?? ''}`.toLowerCase().includes(needle);
+    return foldText(`${r.yfmc ?? ''} ${r.yfCode ?? ''} ${r.py ?? ''}`).includes(needle);
   });
 }
 
@@ -140,12 +146,13 @@ export function joinFormulationUsage(
   // dot-1768: yfCode có khoảng trắng bao quanh không khớp mã đã tách/trim;
   // mã trùng giữ mục đầu như catalog khác (trước đây mục sau ghi đè).
   for (const u of usages) {
-    const code = (u.yfCode ?? '').trim();
+    // dot-1788: mã trùng/khác hoa-thường là cùng cách dùng (dot-1776).
+    const code = (u.yfCode ?? '').trim().toLowerCase();
     if (code && !byCode.has(code)) byCode.set(code, u);
   }
   return formulations.map((f) => {
     const codes = splitYfCodes(f.yfCode);
-    const matched = codes.map((c) => byCode.get(c) ?? null);
+    const matched = codes.map((c) => byCode.get(c.toLowerCase()) ?? null);
     const present = matched.filter((m): m is DrugUsage => m !== null);
     const counts = new Map<string, number>();
     for (const m of present) {
@@ -180,11 +187,11 @@ export function joinFormulationUsage(
  * lọc "có ≥1 mã thuộc loại" trả cả 36 dòng cho đông y, không phân biệt được).
  */
 export function filterJoinedFormulations(rows: JoinedFormulation[], q: string, yplx: YplxFilter): JoinedFormulation[] {
-  const needle = q.trim().toLowerCase();
+  const needle = foldText(q.trim());
   return rows.filter((r) => {
     if (yplx !== '' && r.yplxDominant !== yplx) return false;
     if (needle === '') return true;
-    const hay = `${r.jxCode} ${r.yfCode} ${r.yfNames.filter((n): n is string => n !== null).join(' ')}`.toLowerCase();
+    const hay = foldText(`${r.jxCode} ${r.yfCode} ${r.yfNames.filter((n): n is string => n !== null).join(' ')}`);
     return hay.includes(needle);
   });
 }

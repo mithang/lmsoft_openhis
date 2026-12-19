@@ -133,14 +133,28 @@ export function parsePageParams(searchParams: URLSearchParams): { page: number; 
   return { page, pageSize };
 }
 
+/** dot-1788: page/pageSize qua runtime cast (NaN/lẻ/≤0, pageSize >100)
+ * lọt offset/limit không hợp lệ upstream và totalPages NaN — chuẩn hóa
+ * như parsePageParams (page nguyên ≥1, pageSize nguyên 1–100), sai về
+ * mặc định 1/20 thay vì gửi trần. Route vẫn throw 400 qua parsePageParams. */
+function safePage(page: number): number {
+  return Number.isInteger(page) && page >= 1 ? page : 1;
+}
+function safePageSize(pageSize: number): number {
+  return Number.isInteger(pageSize) && pageSize >= 1 ? Math.min(pageSize, 100) : 20;
+}
+
 /** Offset 0-based cho action Page từ page 1-based. */
 export function pageOffset(page: number, pageSize: number): number {
-  return (page - 1) * pageSize;
+  return (safePage(page) - 1) * safePageSize(pageSize);
 }
 
 /** Gói kết quả Page thành CatalogPage (totalPages ≥ 1 kể cả total 0). */
 export function toCatalogPage<T>(rows: T[], total: number, page: number, pageSize: number): CatalogPage<T> {
-  return { rows, total, page, pageSize, totalPages: Math.max(1, Math.ceil(total / pageSize)) };
+  const safeTotal = Number.isFinite(total) && total > 0 ? Math.floor(total) : 0;
+  const safePg = safePage(page);
+  const safeSize = safePageSize(pageSize);
+  return { rows, total: safeTotal, page: safePg, pageSize: safeSize, totalPages: Math.max(1, Math.ceil(safeTotal / safeSize)) };
 }
 
 /** Body Data cho GetChargeItemPage: keyword qua queryParams.keyword (đã verify live). */
@@ -148,7 +162,7 @@ export function buildChargeItemPageQuery(keyword: string, page: number, pageSize
   const kw = keyword.trim();
   return {
     offset: pageOffset(page, pageSize),
-    limit: pageSize,
+    limit: safePageSize(pageSize),
     queryParams: kw ? { keyword: kw } : {},
   };
 }
@@ -171,8 +185,8 @@ export async function getChargeItemPage(
   organizeId: string,
   opts: { keyword?: string; page?: number; pageSize?: number } = {},
 ): Promise<CatalogPage<ChargeItem>> {
-  const page = opts.page ?? 1;
-  const pageSize = opts.pageSize ?? 20;
+  const page = safePage(opts.page ?? 1);
+  const pageSize = safePageSize(opts.pageSize ?? 20);
   const token = await getAppToken();
   const data = await manageClient().post(
     '/api/BaseData/GetChargeItemPage',

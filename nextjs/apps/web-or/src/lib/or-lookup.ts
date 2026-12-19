@@ -205,17 +205,20 @@ export function firstNonEmptyText(...values: unknown[]): string {
 export function departmentOptionsFromRows(
   rows: readonly { departmentCode?: unknown; departmentName?: unknown }[],
 ): { code: string; name: string }[] {
-  const seen = new Map<string, string>();
+  // dot-1788: mã khoa ' KS01 '/'ks01'/'KS01' là cùng khoa — trước đây
+  // thành 2-3 option, value còn khoảng trắng gửi đi lọc; giữ mã trim
+  // của mục đầu, tên thật đầu tiên vẫn thắng tên rỗng.
+  const seen = new Map<string, { code: string; name: string }>();
   for (const row of rows) {
     if (isEmptyCellValue(row.departmentCode)) continue;
-    const code = String(row.departmentCode);
+    const code = String(row.departmentCode).trim();
+    const key = code.toLowerCase();
     const name = isEmptyCellValue(row.departmentName) ? '' : String(row.departmentName);
-    if (!seen.has(code) || (seen.get(code) === '' && name !== '')) {
-      seen.set(code, name);
-    }
+    const prev = seen.get(key);
+    if (!prev) seen.set(key, { code, name });
+    else if (prev.name === '' && name !== '') prev.name = name;
   }
-  return [...seen.entries()]
-    .map(([code, name]) => ({ code, name }))
+  return [...seen.values()]
     .sort((a, b) =>
       departmentText(a.name, a.code).localeCompare(departmentText(b.name, b.code), 'vi'),
     );

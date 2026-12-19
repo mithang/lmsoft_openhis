@@ -53,20 +53,31 @@ export function normalizeStaff(raw: HisDoctor): StaffRow {
   };
 }
 
-/** Lọc keyword contains không phân biệt hoa/thường trên mã/tên/chức vụ/chức danh/vai trò khoa/mã HIS. */
+/** dot-1788: bỏ dấu như workspaceOf dot-1776 — tên/chức vụ đã dịch có
+ * dấu ('Bác sĩ', 'Điều dưỡng') không khớp keyword gõ không dấu và ngược
+ * lại (dữ liệu vendor không dấu, keyword có dấu). */
+function foldText(v: string): string {
+  return v.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd');
+}
+
+/** Lọc keyword contains không phân biệt hoa/thường/dấu trên mã/tên/chức vụ/chức danh/vai trò khoa/mã HIS. */
 export function filterStaff(rows: StaffRow[], keyword: string): StaffRow[] {
-  const kw = keyword.trim().toLowerCase();
+  const kw = foldText(keyword.trim());
   if (!kw) return rows;
   return rows.filter((r) =>
     [r.code, r.name, r.position, r.title, r.deptRole, r.hisCode].some(
-      (v) => v !== null && v.toLowerCase().includes(kw),
+      (v) => v !== null && foldText(v).includes(kw),
     ),
   );
 }
 
 /** Số người duy nhất theo mã (dòng không mã không tính). */
 export function countDistinctPeople(rows: StaffRow[]): number {
-  return new Set(rows.map((r) => r.code).filter((c): c is string => c !== null)).size;
+  // dot-1788: mã trùng khác hoa/thường/khoảng trắng là cùng người
+  // (nhất quán dedupe mã dot-1776), mã rỗng không tính.
+  return new Set(
+    rows.map((r) => r.code?.trim().toLowerCase()).filter((c): c is string => !!c),
+  ).size;
 }
 
 /** OrganizeId gửi upstream: org của user trong session (trim, top trước).
