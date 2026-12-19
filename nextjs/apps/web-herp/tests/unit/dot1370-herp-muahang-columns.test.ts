@@ -143,9 +143,9 @@ describe('dot-1370 Herp mua-hang explicit columns', () => {
       ['src/app/mua-hang/don-hang/page.tsx', ["action: 'OrderInfo'", 'columns: ORDER_COLUMNS', "detailAction: 'OrderDetailGroup', detailParam: 'orderNo', detailColumns: ORDER_DETAIL_COLUMNS"]],
       ['src/app/mua-hang/page.tsx', ["action: 'PurchaseGrid'", 'columns: PURCHASE_COLUMNS', "detailAction: 'PurchaseDetailById', detailParam: 'cgId', detailColumns: PURCHASE_DETAIL_COLUMNS, idField: 'cgId'", "action: 'PurchaseDelete', params: { cgId: 'cgId' }"]],
       ['src/app/mua-hang/tra-hang/page.tsx', ["action: 'ReturnedGrid'", 'columns: RETURNED_COLUMNS', "detailAction: 'ReturnedDetailById', detailParam: 'thId', detailColumns: RETURNED_DETAIL_COLUMNS, idField: 'thId'", "action: 'ReturnedDelete', params: { thId: 'thId' }"]],
-      ['src/app/mua-hang/hoa-don/page.tsx', ["action: 'BillGrid', paged: false, columns: BILL_COLUMNS"]],
-      ['src/app/mua-hang/giao-hang/page.tsx', ["action: 'DeliveryGrid', paged: false, columns: DELIVERY_COLUMNS"]],
-      ['src/app/mua-hang/thanh-toan/page.tsx', ["action: 'BillPayGrid', paged: false, columns: BILL_PAY_COLUMNS"]],
+      ['src/app/mua-hang/hoa-don/page.tsx', ["action: 'BillGrid', paged: false, manualLoad: true, columns: BILL_COLUMNS"]],
+      ['src/app/mua-hang/giao-hang/page.tsx', ["action: 'DeliveryGrid', paged: false, manualLoad: true, columns: DELIVERY_COLUMNS"]],
+      ['src/app/mua-hang/thanh-toan/page.tsx', ["action: 'BillPayGrid', paged: false, manualLoad: true, columns: BILL_PAY_COLUMNS"]],
     ];
     for (const [path, needles] of pages) {
       const src = read(path);

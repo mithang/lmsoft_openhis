@@ -2,6 +2,9 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { HERP_READ_ACTIONS, mapHerpSelectOptions, type HerpSelectOption } from '@/lib/herp-actions';
+import {
+  buildYySupplierQuery, mapYySupplierOptions, type YySupplierOption,
+} from '@/lib/mua-hang-yy';
 import { fieldLabel, formatCellValue, friendlyErrorMessage } from '@his-next/i18n';
 
 /**
@@ -41,6 +44,13 @@ export interface HerpField {
    * action (vd checkbox autoCarryDown kiểm kê gốc: mặc định checked
    * '1', chỉ vào payload EndInventory, không vào InventoryQueryList). */
   excludeFromSearch?: boolean;
+  /** dot-1493 opt-in: floating selector nhà cung cấp gốc (Delivery/
+   * Bill/BillPay #yq hiện tên + hidden #yqbm = py, nguồn
+   * /Storage/GetSupplierList?key=, cột Mã=py + Nhà cung cấp=name)
+   * qua BFF StorageSupplierList, tái dùng helper dot-1483. Chọn
+   * dòng thì search[name]=py (payload qybm nguyên), ô hiện tên;
+   * sửa tay xóa py đã chọn; chỉ gọi khi bấm/gõ, không tự tải. */
+  supplierSelector?: boolean;
 }
 
 export interface HerpRowAction {
@@ -110,6 +120,11 @@ export interface HerpGridConfig {
    * (btn_search gốc PSIStatistics: chỉ chặn khi kết thúc khác rỗng,
    * so chuỗi datetime 'yyyy-MM-dd HH:mm:ss' như gốc). */
   searchRangeGuard?: { startField: string; endField: string; message: string };
+  /** dot-1493 opt-in: gốc //gridList() khi mở trang (Delivery/Bill/
+   * BillPay) — không tự tải lưới, chỉ khi bấm Tìm kiếm; ô
+   * supplierSelector trống thì chặn 'Vui lòng chọn nhà cung cấp'
+   * như btn_search gốc. Thiếu = tự tải khi mở như cũ. */
+  manualLoad?: boolean;
   /** Cấp heading tiêu đề; trang nhúng nhiều lưới (trang chủ) dùng 2 để giữ 1 h1/trang. */
   headingLevel?: 1 | 2;
 }
@@ -199,7 +214,7 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
   const [rows, setRows] = useState<Row[]>([]);
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(!config.manualLoad);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [search, setSearch] = useState<Record<string, string>>(() => Object.fromEntries((config.searchFields ?? []).filter((f) => f.defaultValue != null).map((f) => [f.name, f.defaultValue as string])));
@@ -210,6 +225,16 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
   // (không bị load lưới xóa mất, trang không vỡ khi action mốc lỗi).
   const [dynamicOptions, setDynamicOptions] = useState<Record<string, HerpSelectOption[]>>({});
   const [optionsError, setOptionsError] = useState('');
+  // dot-1493: selector nhà cung cấp theo tên ô — chữ hiện (#yq gốc)
+  // tách khỏi search[name]=py đã chọn (#yqbm gốc).
+  const [supplierText, setSupplierText] = useState<Record<string, string>>({});
+  const [supplierOptions, setSupplierOptions] = useState<Record<string, YySupplierOption[] | null>>({});
+  const [supplierOpen, setSupplierOpen] = useState<Record<string, boolean>>({});
+  const [supplierLoading, setSupplierLoading] = useState<Record<string, boolean>>({});
+  const [supplierError, setSupplierError] = useState<Record<string, string>>({});
+  const supplierTimer = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
+  const supplierSeq = useRef<Record<string, number>>({});
+  const [searched, setSearched] = useState(false);
   const searchRef = useRef(search);
   searchRef.current = search;
   const pageSize = 20;
@@ -217,6 +242,7 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
 
   const load = useCallback(
     async (p: number, s: Record<string, string>) => {
+      setSearched(true);
       setLoading(true);
       setError('');
       try {
@@ -273,6 +299,7 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
   useEffect(() => {
     // dot-1431: có select tự chọn mốc đầu thì chờ nạp mốc xong mới tải
     // lưới 1 lần (effect dưới), tránh load trống ghi đè load có mốc.
+    if (config.manualLoad) return;
     if ((config.searchFields ?? []).some((f) => f.optionsAction && f.optionsAutoSelectFirst)) return;
     void load(1, Object.fromEntries((config.searchFields ?? []).filter((f) => f.defaultValue != null).map((f) => [f.name, f.defaultValue as string])));
   }, [config.action]);
@@ -349,8 +376,62 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
 
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
 
+  /** dot-1493: nạp selector khi bấm/gõ (clickautotrigger/keyup gốc). */
+  async function loadSuppliers(field: string, key: string) {
+    const seq = (supplierSeq.current[field] ?? 0) + 1;
+    supplierSeq.current[field] = seq;
+    setSupplierLoading((v) => ({ ...v, [field]: true }));
+    setSupplierError((v) => ({ ...v, [field]: '' }));
+    try {
+      const { action, ...params } = buildYySupplierQuery(key);
+      const options = mapYySupplierOptions(await bffGet(action, params));
+      if (seq !== supplierSeq.current[field]) return;
+      setSupplierOptions((v) => ({ ...v, [field]: options }));
+      setSupplierOpen((v) => ({ ...v, [field]: true }));
+    } catch (e) {
+      if (seq !== supplierSeq.current[field]) return;
+      setSupplierOptions((v) => ({ ...v, [field]: null }));
+      setSupplierOpen((v) => ({ ...v, [field]: true }));
+      setSupplierError((v) => ({
+        ...v,
+        [field]: friendlyErrorMessage(e, 'Không tải được danh sách nhà cung cấp'),
+      }));
+    } finally {
+      if (seq === supplierSeq.current[field]) {
+        setSupplierLoading((v) => ({ ...v, [field]: false }));
+      }
+    }
+  }
+
+  function onSupplierText(field: string, next: string) {
+    setSupplierText((v) => ({ ...v, [field]: next }));
+    // Sửa tay = chưa chọn nhà cung cấp nào: xóa py cũ, không gửi
+    // mã của nhà cung cấp khác như hidden gốc còn sót.
+    setSearch((v) => (v[field] ? { ...v, [field]: '' } : v));
+    if (supplierTimer.current[field]) clearTimeout(supplierTimer.current[field]);
+    supplierTimer.current[field] = setTimeout(() => void loadSuppliers(field, next), 300);
+  }
+
+  function pickSupplier(field: string, option: YySupplierOption) {
+    if (supplierTimer.current[field]) clearTimeout(supplierTimer.current[field]);
+    supplierSeq.current[field] = (supplierSeq.current[field] ?? 0) + 1;
+    setSupplierText((v) => ({ ...v, [field]: option.name }));
+    setSearch((v) => ({ ...v, [field]: option.py }));
+    setSupplierOpen((v) => ({ ...v, [field]: false }));
+    setSupplierLoading((v) => ({ ...v, [field]: false }));
+    setSupplierError((v) => ({ ...v, [field]: '' }));
+  }
+
   /** dot-1431: tìm kiếm qua guard khoảng mốc gốc (nếu khai) trước load. */
   function submitSearch() {
+    // dot-1493: btn_search gốc chặn khi chưa chọn nhà cung cấp.
+    if ((config.searchFields ?? []).some(
+      (f) => f.supplierSelector && !(search[f.name] ?? '').trim(),
+    )) {
+      setNotice('');
+      setError('Vui lòng chọn nhà cung cấp');
+      return;
+    }
     const guard = config.searchRangeGuard;
     if (guard) {
       const start = (search[guard.startField] ?? '').trim();
@@ -512,8 +593,79 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
         <div className="mt-4 flex flex-wrap items-end gap-2">
           {(config.searchFields ?? []).map((f) => (
             <label key={f.name} className="flex flex-col gap-1 text-sm text-slate-700">
-              {f.label}
-              {f.type === 'checkbox' ? (
+              {f.label}{f.required ? ' *' : ''}
+              {f.supplierSelector ? (
+                <span
+                  className="relative flex flex-col"
+                  onBlur={(e) => {
+                    if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+                      setSupplierOpen((v) => ({ ...v, [f.name]: false }));
+                    }
+                  }}
+                >
+                  <input
+                    className={inputCls}
+                    type="text"
+                    autoComplete="off"
+                    role="combobox"
+                    aria-expanded={supplierOpen[f.name] ?? false}
+                    aria-label={f.label}
+                    placeholder={f.placeholder ?? f.label}
+                    value={supplierText[f.name] ?? ''}
+                    onFocus={() => void loadSuppliers(f.name, supplierText[f.name] ?? '')}
+                    onChange={(e) => onSupplierText(f.name, e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Escape') {
+                        setSupplierOpen((v) => ({ ...v, [f.name]: false }));
+                      } else if (e.key === 'Enter') {
+                        const shown = (supplierOptions[f.name] ?? []).slice(0, 100);
+                        if (supplierOpen[f.name] && shown.length > 0) pickSupplier(f.name, shown[0]);
+                        else submitSearch();
+                      }
+                    }}
+                  />
+                  {search[f.name] ? (
+                    <span className="mt-1 text-xs text-slate-500">{`Mã: ${search[f.name]}`}</span>
+                  ) : null}
+                  {supplierOpen[f.name] ? (
+                    <span className="absolute left-0 top-full z-20 mt-1 block max-h-[300px] w-[400px] max-w-[90vw] overflow-y-auto rounded-md border border-slate-300 bg-white shadow-lg">
+                      <span className="block border-b border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600">
+                        Nhà cung cấp vật tư
+                      </span>
+                      {supplierLoading[f.name] ? (
+                        <span className="block px-3 py-2 text-sm text-slate-600">Đang tải…</span>
+                      ) : supplierError[f.name] ? (
+                        <span role="alert" className="block px-3 py-2 text-sm text-red-800">
+                          {supplierError[f.name]}
+                        </span>
+                      ) : (supplierOptions[f.name] ?? []).length === 0 ? (
+                        <span className="block px-3 py-2 text-sm text-slate-500">
+                          Không có nhà cung cấp khớp (rỗng thật từ hệ thống gốc).
+                        </span>
+                      ) : (
+                        <>
+                          {(supplierOptions[f.name] ?? []).slice(0, 100).map((o, i) => (
+                            <button
+                              key={`${o.py}-${i}`}
+                              type="button"
+                              className="flex w-full gap-3 px-3 py-2 text-left text-sm hover:bg-teal-50"
+                              onClick={() => pickSupplier(f.name, o)}
+                            >
+                              <span className="w-[45%] shrink-0 font-medium text-slate-800">{o.py}</span>
+                              <span className="text-slate-700">{o.name}</span>
+                            </button>
+                          ))}
+                          {(supplierOptions[f.name]?.length ?? 0) > 100 ? (
+                            <span className="block px-3 py-2 text-xs text-slate-500">
+                              {`Còn ${(supplierOptions[f.name]?.length ?? 0) - 100} nhà cung cấp — gõ thêm để lọc.`}
+                            </span>
+                          ) : null}
+                        </>
+                      )}
+                    </span>
+                  ) : null}
+                </span>
+              ) : f.type === 'checkbox' ? (
                 <input type="checkbox" checked={(search[f.name] ?? f.defaultValue ?? '0') === '1'}
                   onChange={(e) => setSearch({ ...search, [f.name]: e.target.checked ? '1' : (f.uncheckedValue ?? '0') })} className="h-5 w-5" />
               ) : f.type === 'select' ? (
@@ -644,7 +796,7 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
             {loading ? (
               <tr><td className="px-2 py-4 text-slate-500" colSpan={columns.length + 1}>Đang tải dữ liệu thật…</td></tr>
             ) : rows.length === 0 ? (
-              <tr><td className="px-2 py-4 text-slate-500" colSpan={columns.length + 1}>Không có dữ liệu (rỗng thật từ hệ thống gốc).</td></tr>
+              <tr><td className="px-2 py-4 text-slate-500" colSpan={columns.length + 1}>{config.manualLoad && !searched ? 'Chưa tra cứu — chọn nhà cung cấp rồi bấm Tìm kiếm (bản gốc cũng chỉ tải khi bấm Lấy chi tiết).' : 'Không có dữ liệu (rỗng thật từ hệ thống gốc).'}</td></tr>
             ) : (
               rows.map((r, i) => (
                 <tr key={String(r[idField] ?? i)} className="border-b border-slate-100">

@@ -12,8 +12,8 @@ export default async function Page() {
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <HerpGridView config={{
         title: 'Thanh toán', description: 'Toán hóa đơn mua — đúng bản gốc.',
-        action: 'BillPayGrid', paged: false, columns: BILL_PAY_COLUMNS,
-        searchFields: [{ name: 'qybm', label: 'Mã doanh nghiệp' }],
+        action: 'BillPayGrid', paged: false, manualLoad: true, columns: BILL_PAY_COLUMNS,
+        searchFields: [{ name: 'qybm', label: 'Nhà cung cấp', placeholder: 'Vui lòng chọn nhà cung cấp', required: true, supplierSelector: true }],
       }} />
     </Shell>
   );
