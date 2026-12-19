@@ -26,6 +26,9 @@ import { buildSysUserPageBody, resolveUserOrganizeId, resolveVendorSort } from '
  * dùng stub cục bộ. Hai nhóm kỳ vọng bảo mật hiện CHƯA đạt được ghi rõ là
  * carry (prototype bypass + sanitize lồng/case-variant) — chúng phải đỏ cho
  * tới vòng sửa production riêng, không được nới test để xanh giả.
+ * dot-1270: thêm health/route.ts unauth của dot-1265 vào inventory +
+ * EXCEPTIONS (33→34 route), khóa middleware exempt exact-match
+ * '/api/health' và health hằng số không session/env.
  */
 
 const appRoot = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -72,12 +75,21 @@ const EXPECTED_ROUTES = [
   'emr/home/route.ts', 'emr/nursing/route.ts', 'emr/outpatient/route.ts',
   'emr/patients/route.ts', 'emr/print/route.ts', 'emr/records/route.ts',
   'emr/rules/route.ts', 'emr/structure/route.ts', 'emr/template-duty/route.ts',
-  'menu/route.ts', 'nguoi-dung/[account]/route.ts', 'nguoi-dung/route.ts',
+  'health/route.ts', 'menu/route.ts', 'nguoi-dung/[account]/route.ts',
+  'nguoi-dung/route.ts',
   'nhan-vien/route.ts', 'nhan-vien/sys-staff/route.ts', 'sso-admin/route.ts',
   'xem-y-lenh/route.ts',
 ];
 
-const EXCEPTIONS = ['auth/login/route.ts', 'auth/logout/route.ts', 'auth/sso-adopt/route.ts'];
+/**
+ * Ngoại lệ không session-guard-401: login/logout/sso-adopt + health
+ * (dot-1265: unauth, hằng số { ok, app, port }, không đọc session/env;
+ * khóa riêng bên dưới). Thêm ngoại lệ mới phải sửa test này có chủ đích.
+ */
+const EXCEPTIONS = [
+  'auth/login/route.ts', 'auth/logout/route.ts', 'auth/sso-adopt/route.ts',
+  'health/route.ts',
+];
 
 /** Guard token thật của từng route guarded không qua emr dispatch. */
 const DIRECT_GUARDS: Record<string, string> = {
@@ -159,12 +171,14 @@ function mockReq(opts: {
 }
 
 describe('dot514 inventory BFF route EMR', () => {
-  it('đúng 33 route file; route mới chưa phân loại guard/ngoại lệ sẽ làm test đỏ', () => {
+  it('đúng 34 route file; route mới chưa phân loại guard/ngoại lệ sẽ làm test đỏ', () => {
     expect(walkRoutes(apiRoot)).toEqual(EXPECTED_ROUTES);
-    expect(EXCEPTIONS).toHaveLength(3);
+    expect(EXPECTED_ROUTES).toHaveLength(34);
+    expect(EXCEPTIONS).toHaveLength(4);
     expect(EMR_ROUTES).toHaveLength(11);
     expect(Object.keys(DIRECT_GUARDS)).toHaveLength(19);
-    // 19 guard trực tiếp/helper + 11 emr dispatch + 3 ngoại lệ = 33.
+    // 19 guard trực tiếp/helper + 11 emr dispatch + 4 ngoại lệ = 34.
+    expect(19 + 11 + 4).toBe(34);
     expect(19 + EMR_ROUTES.length + EXCEPTIONS.length).toBe(EXPECTED_ROUTES.length);
   });
 
@@ -190,11 +204,23 @@ describe('dot514 inventory BFF route EMR', () => {
     expect(src('lib/emr-bff.ts')).toContain('{ status: 401 }');
   });
 
-  it('middleware lớp 1: /api/* không cookie session -> 401, chỉ trừ /api/auth/*', () => {
+  it('middleware lớp 1: /api/* không cookie session -> 401, chỉ trừ /api/auth/* + /api/health exact-match', () => {
     const mw = src('middleware.ts');
     expect(mw).toContain("pathname.startsWith('/api/auth/')");
+    // Health exempt exact-match duy nhất — prefix '/api/health*' không được exempt.
+    expect(mw).toContain("pathname === '/api/health'");
+    expect(mw).not.toContain("startsWith('/api/health");
     expectBefore(mw, 'if (!req.cookies.get(SESSION_COOKIE)?.value)', "pathname.startsWith('/api/')", 'middleware');
     expect(mw).toContain('{ status: 401 }');
+  });
+
+  it('health (dot-1265): unauth hằng số {ok,web-emr,3535}, không session/env', () => {
+    const health = routeSrc('health/route.ts');
+    expect(health).toContain('export function GET()');
+    expect(health).toContain("NextResponse.json({ ok: true, app: 'web-emr', port: 3535 })");
+    // Unauth thật: không session/cookie/query/env/upstream, không 401-guard giả.
+    expect(health).not.toMatch(/getSession|SESSION_COOKIE|cookies|searchParams|process\.env|fetch\(/);
+    expect(health).not.toContain('{ status: 401 }');
   });
 });
 
