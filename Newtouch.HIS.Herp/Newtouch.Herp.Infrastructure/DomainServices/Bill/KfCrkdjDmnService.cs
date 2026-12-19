@@ -392,12 +392,12 @@ ORDER BY s.LastModifyTime DESC  ");
                 var mx = ikfCrkmxRepo.IQueryable(p => p.crkId == crkId);
                 if (mx != null && mx.Count() > 0)
                 {
-                    mx.ToList().ForEach(p =>
+                    foreach (var p in mx.ToList())
                     {
-                        ikfCrkmxRepo.Delete(p);
-                    });
+                        if (ikfCrkmxRepo.Delete(p) <= 0) return "Xóa phiếu lưu tạm thất bại";
+                    }
                 }
-                iKfCrkdjRepo.Delete(crkdj);
+                if (iKfCrkdjRepo.Delete(crkdj) <= 0) return "Xóa phiếu lưu tạm thất bại";
                 db.Commit();
                 return "";
             }
