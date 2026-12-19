@@ -23,10 +23,6 @@ export default async function OrgChoosePage() {
       <div className="mt-4 rounded-md border border-slate-200 bg-white p-4" data-testid="current-org">
         <dl className="text-sm">
           <div className="flex flex-wrap gap-1">
-            <dt className="font-semibold">Mã tổ chức:</dt>
-            <dd>{operator.topOrganizeId ?? '—'}</dd>
-          </div>
-          <div className="mt-1 flex flex-wrap gap-1">
             <dt className="font-semibold">Tên cơ sở:</dt>
             <dd>{org?.name ?? '—'}</dd>
           </div>
@@ -36,7 +32,7 @@ export default async function OrgChoosePage() {
           </div>
         </dl>
         <p className="mt-3 text-sm text-slate-600">
-          Tên cơ sở tra từ hệ thống gốc `OrgList` bằng mã truy cập dịch vụ (gồm cả tổ chức gốc). Chỉ có một cơ sở nên không có lựa chọn khác để chuyển đổi.
+          Tên cơ sở tra từ hệ thống gốc. Chỉ có một cơ sở nên không có lựa chọn khác để chuyển đổi.
         </p>
       </div>
     </Shell>

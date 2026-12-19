@@ -87,7 +87,7 @@ export function SysConfigClient() {
       <section className="mt-4 rounded-md border border-slate-200 bg-white p-3">
         <h2 className="font-semibold">Cập nhật giá trị cấu hình</h2>
         <p className="mt-1 text-sm text-slate-600">
-          Chỉ sửa Value của dòng đã có (theo Mã, đúng tổ chức); đảo ngược bằng cách ghi lại giá trị cũ.
+          Chỉ sửa Giá trị của dòng đã có (theo Mã, đúng tổ chức); đảo ngược bằng cách ghi lại giá trị cũ.
           Mã không tồn tại sẽ báo lỗi rõ, không tạo dòng mới. Bấm 1 dòng ở bảng để điền sẵn.
         </p>
         <form noValidate className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-3"

@@ -43,11 +43,6 @@ export function lockText(locked: boolean | null): string {
   return 'Không rõ';
 }
 
-function shortOrgId(organizeId: string | null): string {
-  if (!organizeId) return '—';
-  return organizeId.length > 13 ? `${organizeId.slice(0, 8)}…` : organizeId;
-}
-
 const PAGE_SIZES = [5, 10] as const;
 
 /**
@@ -262,14 +257,7 @@ export function UsersClient() {
             {
               key: 'org',
               header: 'Tổ chức',
-              render: (r: UserRow) =>
-                r.organizeName ? (
-                  r.organizeName
-                ) : (
-                  <span title={r.organizeId ?? ''} className="font-mono text-[13px]">
-                    {shortOrgId(r.organizeId)}
-                  </span>
-                ),
+              render: (r: UserRow) => r.organizeName ?? '—',
             },
             {
               key: 'status',
@@ -328,7 +316,7 @@ export function UsersClient() {
       </p>
 
       <p className="mt-4 text-sm text-slate-600">
-        Nguồn: danh sách người dùng từ hệ thống gốc. Tổ chức hiển thị mã rút gọn khi tên tổ chức trống trong dữ liệu gốc.
+        Nguồn: danh sách người dùng từ hệ thống gốc. Tên tổ chức trống trong dữ liệu gốc hiển thị “—”.
       </p>
     </div>
   );

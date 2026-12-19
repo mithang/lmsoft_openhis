@@ -45,8 +45,6 @@ export default async function CenterBlwsTreePage({ searchParams }: { searchParam
           { key: 'Bllx', label: 'Loại mẫu', field: 'Bllx' },
           { key: 'IsRoot', label: 'Là gốc', field: 'IsRoot', map: { '1': 'Gốc', '0': 'Văn bản' } },
           { key: 'Zyh', label: 'Số nhập viện', field: 'Zyh' },
-          { key: 'BlId', label: 'Mã văn bản', field: 'BlId' },
-          { key: 'MbId', label: 'Mã mẫu', field: 'MbId' },
           { key: 'Doccode', label: 'Mã người lập', field: 'Doccode' },
           { key: 'Docname', label: 'Người lập', field: 'Docname' },
           { key: 'Blrq', label: 'Ngày lập', field: 'Blrq' },

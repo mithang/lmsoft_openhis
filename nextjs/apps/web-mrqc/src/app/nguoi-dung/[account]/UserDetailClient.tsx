@@ -92,13 +92,10 @@ export function UserDetailClient({ account }: { account: string }) {
           label="Khoa"
           value={row.departmentName ? `${row.departmentName} (${text(row.departmentCode)})` : text(row.departmentCode)}
         />
-        <Field label="Mã tổ chức" value={text(row.organizeId)} />
         <Field
           label="Tên tổ chức"
           value={row.organizeName ?? '— (dữ liệu gốc trống — xem ghi chú ở trang danh sách)'}
         />
-        <Field label="Mã người dùng" value={text(row.id)} />
-        <Field label="Tổ chức cấp trên" value={text(row.topOrganizeId)} />
         <Field label="Ngôn ngữ" value={text(row.languageType)} />
         <Field
           label="Trạng thái khóa"

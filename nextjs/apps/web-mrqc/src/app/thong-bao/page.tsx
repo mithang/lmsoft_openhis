@@ -63,11 +63,16 @@ export default async function MessageBoxPage() {
         details={[
           { key: 'Title', label: 'Tiêu đề', field: 'Title' },
           { key: 'Content', label: 'Nội dung', field: 'Content' },
-          { key: 'GroupTag', label: 'Nhóm', field: 'GroupTag' },
+          { key: 'Group', label: 'Nhóm', fields: ['GroupName', 'GroupTag'] },
           { key: 'SendFrom', label: 'Người gửi', field: 'SendFrom' },
           { key: 'Recipient', label: 'Người nhận', field: 'Recipient' },
-          { key: 'NoticeStu', label: 'Trạng thái', field: 'NoticeStu' },
-          { key: 'CreateTime', label: 'Thời gian tạo nhóm', field: 'CreateTime' },
+          {
+            key: 'NoticeStu',
+            label: 'Trạng thái',
+            field: 'NoticeStu',
+            map: { '0': 'Chưa gửi', '1': 'Đã gửi', '2': 'Đã đọc', '9': 'Chờ xử lý' },
+          },
+          { key: 'CreateTime', label: 'Thời gian tạo', field: 'CreateTime' },
         ]}
         rowKeyFields={['NoticeId', 'Title', 'Recipient']}
         caption="Tin kiểm soát chất lượng đã gửi"

@@ -26,7 +26,7 @@ const DETAILS = [
   { key: 'DefaultOpenPath', label: 'Đường dẫn mở', field: 'DefaultOpenPath' },
   { key: 'CreateTime', label: 'Tạo lúc', field: 'CreateTime' },
   { key: 'CreatorCode', label: 'Người tạo', field: 'CreatorCode' },
-  { key: 'zt', label: 'Trạng thái', field: 'zt' },
+  { key: 'zt', label: 'Trạng thái', field: 'zt', map: { '1': 'Đang dùng', '0': 'Ngừng dùng' } },
 ];
 
 export function NoticeGroups() {

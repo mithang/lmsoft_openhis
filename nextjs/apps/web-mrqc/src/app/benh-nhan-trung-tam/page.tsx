@@ -62,7 +62,7 @@ export default async function CenterPatientsPage() {
           { key: 'TotalFee', label: 'Tổng phí', field: 'TotalFee' },
           { key: 'Sfzh', label: 'Số CMND/CCCD', field: 'Sfzh' },
           { key: 'HealthCardNo', label: 'Số thẻ BHYT', field: 'HealthCardNo' },
-          { key: 'RyysGh', label: 'Bác sĩ nhập viện', field: 'RyysGh' },
+          { key: 'RyysGh', label: 'Mã bác sĩ nhập viện', field: 'RyysGh' },
           { key: 'Bazt', label: 'Trạng thái bệnh án', field: 'Bazt' },
         ]}
         rowKeyFields={['Zyh']}
