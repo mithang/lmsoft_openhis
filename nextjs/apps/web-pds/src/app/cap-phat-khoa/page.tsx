@@ -17,8 +17,8 @@ export default async function Page() {
         listEndpoint: '/api/DrugStorage/RequestInfo', paged: true,
         listParams: { txtStartDate: '2020-01-01', txtEndDate: '2030-01-01' },
         columns: [
-          { key: 'sldh', header: 'Số đơn lĩnh' }, { key: 'slbmmc', header: 'Khoa lĩnh' },
-          { key: 'ckbmmc', header: 'Kho xuất' }, { key: 'ffzt', header: 'Trạng thái phát', align: 'center' },
+          { key: 'Sldh', header: 'Số đơn lĩnh' }, { key: 'yfbmmc', header: 'Khoa lĩnh' },
+          { key: 'Ckbm', header: 'Mã kho xuất' }, { key: 'ffzt', header: 'Trạng thái phát', align: 'center' },
           { key: 'CreateTime', header: 'Ngày tạo' },
         ],
         rowKey: 'sldId', emptyTitle: 'Chưa có yêu cầu lĩnh của khoa',

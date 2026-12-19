@@ -17,8 +17,8 @@ export default async function Page() {
         listEndpoint: '/api/OutOrInStored/RequestInfo', paged: true,
         listParams: { startDate: '2020-01-01', endDate: '2030-01-01' },
         columns: [
-          { key: 'sldh', header: 'Số đơn lĩnh/chuyển' }, { key: 'slbmmc', header: 'Bộ phận lĩnh' },
-          { key: 'ckbmmc', header: 'Bộ phận xuất' }, { key: 'ffzt', header: 'Trạng thái', align: 'center' },
+          { key: 'Sldh', header: 'Số đơn lĩnh/chuyển' }, { key: 'yfbmmc', header: 'Bộ phận lĩnh' },
+          { key: 'Ckbm', header: 'Mã bộ phận xuất' }, { key: 'ffzt', header: 'Trạng thái', align: 'center' },
           { key: 'CreateTime', header: 'Ngày tạo' },
         ],
         rowKey: 'sldId', filters: [{ name: 'yfbmCode', label: 'Kho / nhà thuốc', defaultValue: '00000020', options: [

@@ -34,9 +34,9 @@ export default async function Page() {
         listParams: { sidx: 'ypCode', sord: 'asc' },
         columns: [
           { key: 'ypCode', header: 'Mã thuốc' }, { key: 'ypmc', header: 'Tên thuốc' },
-          { key: 'kcsl', header: 'Tồn kho', align: 'right' }, { key: 'ypdw', header: 'Đơn vị' },
+          { key: 'Kcslstr', header: 'Tồn kho', align: 'right' }, { key: 'dw', header: 'Đơn vị' },
         ],
-        rowKey: 'cfh', filters: [{ name: 'yfbmCode', label: 'Kho / nhà thuốc', defaultValue: '00000019', options: [
+        rowKey: 'ypCode', filters: [{ name: 'yfbmCode', label: 'Kho / nhà thuốc', defaultValue: '00000019', options: [
           { value: '00000018', label: 'Nhà thuốc Y học cổ truyền' },
           { value: '00000019', label: 'Nhà thuốc Tây y' },
           { value: '00000020', label: 'Kho thuốc Tây y' },

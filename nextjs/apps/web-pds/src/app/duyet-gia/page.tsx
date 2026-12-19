@@ -44,11 +44,11 @@ export default async function Page() {
         listEndpoint: '/api/DrugStorage/SelectMedicineAdjustPriceHistoryInfoList', paged: true,
         listParams: { startTime: '2020-01-01', endTime: '2030-01-01' },
         columns: [
-          { key: 'ypCode', header: 'Mã thuốc' }, { key: 'ypmc', header: 'Tên thuốc' },
+          { key: 'ypcode', header: 'Mã thuốc' }, { key: 'ypmc', header: 'Tên thuốc' },
           { key: 'pfj', header: 'Giá buôn', align: 'right' }, { key: 'lsj', header: 'Giá lẻ', align: 'right' },
-          { key: 'CreateTime', header: 'Ngày điều chỉnh' },
+          { key: 'tzsj', header: 'Ngày điều chỉnh' },
         ],
-        rowKey: 'ypCode', emptyTitle: 'Chưa có lịch sử điều chỉnh giá',
+        rowKey: 'ypcode', emptyTitle: 'Chưa có lịch sử điều chỉnh giá',
       }} />
     </Shell>
   );

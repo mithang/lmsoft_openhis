@@ -16,10 +16,10 @@ export default async function Page() {
       <ParityPanel config={{ 
         listEndpoint: '/api/DrugStorage/GetDirectDeliveryDrugsList', paged: true,
         columns: [
-          { key: 'ypCode', header: 'Mã thuốc' }, { key: 'ypmc', header: 'Tên thuốc' },
+          { key: 'ypdm', header: 'Mã thuốc' }, { key: 'ypmc', header: 'Tên thuốc' },
           { key: 'kcsl', header: 'Tồn kho', align: 'right' }, { key: 'pc', header: 'Lô' },
         ],
-        rowKey: 'ypCode', filters: [{ name: 'rkbm', label: 'Kho nhận', defaultValue: '00000019', options: [
+        rowKey: 'ypdm', filters: [{ name: 'rkbm', label: 'Kho nhận', defaultValue: '00000019', options: [
           { value: '00000018', label: 'Nhà thuốc Y học cổ truyền' }, { value: '00000019', label: 'Nhà thuốc Tây y' },
           { value: '00000020', label: 'Kho thuốc Tây y' }, { value: '00000021', label: 'Kho thuốc Y học cổ truyền' },
         ] }],

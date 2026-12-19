@@ -17,7 +17,7 @@ export default async function Page() {
         listParams: { kssj: '2020-01-01', jssj: '2030-01-01', ddzt: -1 },
         columns: [
           { key: 'cgId', header: 'Mã đơn mua' }, { key: 'ddbh', header: 'Số đơn đặt' },
-          { key: 'gysmc', header: 'Nhà cung cấp' }, { key: 'ddzt', header: 'Trạng thái đơn', align: 'center' },
+          { key: 'gysName', header: 'Nhà cung cấp' }, { key: 'ddzt', header: 'Trạng thái đơn', align: 'center' },
           { key: 'CreateTime', header: 'Ngày tạo' }, { key: 'CreatorCode', header: 'Người tạo' },
         ],
         rowKey: 'cgId',
@@ -30,7 +30,7 @@ export default async function Page() {
         listEndpoint: '/api/Purchase/GetBillStoreGridJson', paged: true,
         listParams: { kssj: '2020-01-01', jssj: '2030-01-01' },
         columns: [
-          { key: 'fph', header: 'Số hóa đơn' }, { key: 'gysmc', header: 'Nhà cung cấp' },
+          { key: 'fph', header: 'Số hóa đơn' },
           { key: 'fpzt', header: 'Trạng thái', align: 'center' }, { key: 'CreateTime', header: 'Ngày tạo' },
         ],
         rowKey: 'fph',

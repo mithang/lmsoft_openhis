@@ -17,7 +17,7 @@ export default async function Page() {
         listEndpoint: '/api/PharmacyDrugStorage/SelectInventoryInfoList', paged: true,
         columns: [
           { key: 'ypCode', header: 'Mã thuốc' }, { key: 'ypmc', header: 'Tên thuốc' },
-          { key: 'kcsl', header: 'Tồn sổ sách', align: 'right' }, { key: 'pdsl', header: 'Số kiểm kê', align: 'right' },
+          { key: 'llsl', header: 'Tồn sổ sách', align: 'right' }, { key: 'sjsl', header: 'Số kiểm kê', align: 'right' },
           { key: 'pc', header: 'Lô' },
         ],
         rowKey: 'ypCode', filters: [{ name: 'yfbmCode', label: 'Kho / nhà thuốc', defaultValue: '00000020', options: [

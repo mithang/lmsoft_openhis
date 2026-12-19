@@ -20,7 +20,7 @@ export default async function Page() {
           { key: 'yxq', header: 'Hạn dùng' }, { key: 'kcslStr', header: 'Tồn', align: 'right' },
           { key: 'sccj', header: 'Nhà sản xuất' },
         ],
-        rowKey: 'kcId', filters: [{ name: 'yfbmCode', label: 'Kho / nhà thuốc', defaultValue: '00000019', options: [
+        rowKey: 'ypdm', filters: [{ name: 'yfbmCode', label: 'Kho / nhà thuốc', defaultValue: '00000019', options: [
           { value: '00000018', label: 'Nhà thuốc Y học cổ truyền' },
           { value: '00000019', label: 'Nhà thuốc Tây y' },
           { value: '00000020', label: 'Kho thuốc Tây y' },
