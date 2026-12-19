@@ -1,3 +1,4 @@
+import { formatDateISO } from '@his-next/i18n';
 import { Shell } from '@/components/Shell';
 import { ParityPanel } from '@/components/ParityPanel';
 import { StockActionPanel } from '@/components/StockActionPanel';
@@ -8,7 +9,7 @@ export const dynamic = 'force-dynamic';
 /** /duyet-gia — dot-151 parity lõi kho PDS (bọc controller gốc, dữ liệu thật). */
 export default async function Page() {
   const operator = await requireOperator();
-  const tomorrow = new Date(Date.now() + 86400000).toISOString().slice(0, 10); // dot-230: gốc mặc định ngày mai
+  const tomorrow = formatDateISO(new Date(Date.now() + 86400000)); // dot-230: gốc mặc định ngày mai; dot-1242: ngày ICT, không phải UTC
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Điều chỉnh và duyệt giá thuốc</h1>

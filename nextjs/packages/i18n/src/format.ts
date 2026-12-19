@@ -45,6 +45,20 @@ export function formatDate(value: string | Date | null | undefined): string {
   return dateFmt.format(d);
 }
 
+/**
+ * Ngày ISO `yyyy-MM-dd` theo Asia/Ho_Chi_Minh (dot-1242, lỗi dot-1234 R2) —
+ * dùng cho input type=date / tham số ngày gửi API. KHÔNG dùng
+ * `toISOString().slice(0, 10)`: đó là ngày UTC, sai ngày hôm qua trong
+ * 00:00–06:59 ICT. Không truyền value = hôm nay (ICT).
+ */
+export function formatDateISO(value: Date = new Date()): string {
+  const parts = Object.fromEntries(
+    new Intl.DateTimeFormat(LOCALE, { timeZone: TIME_ZONE, day: '2-digit', month: '2-digit', year: 'numeric' })
+      .formatToParts(value).map((p) => [p.type, p.value]),
+  );
+  return `${parts.year}-${parts.month}-${parts.day}`;
+}
+
 export function formatDateTime(value: string | Date | null | undefined): string {
   if (!value) return '—';
   const d = typeof value === 'string' ? new Date(value) : value;

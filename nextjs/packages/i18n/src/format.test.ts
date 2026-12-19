@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { foldSearchText, formatCellValue, formatCurrencyVND, formatDate, formatDateTime, formatNumber, formatNumber2, parseViNumber } from './format.js';
+import { foldSearchText, formatCellValue, formatCurrencyVND, formatDate, formatDateISO, formatDateTime, formatNumber, formatNumber2, parseViNumber } from './format.js';
 
 describe('format vi-VN — bài học 37.5 thành 375 nếu sai culture', () => {
   it('37.5 phải ra "37,5" (dấu phẩy thập phân), không phải "375"', () => {
@@ -14,6 +14,15 @@ describe('format vi-VN — bài học 37.5 thành 375 nếu sai culture', () => 
     expect(formatDate('2026-12-11T03:00:00Z')).toBe('11/12/2026');
     // Intl vi-VN (CLDR) đặt giờ TRƯỚC ngày: '10:00:00 11/12/2026' — theo chuẩn Intl, không tự đảo thứ tự.
     expect(formatDateTime('2026-12-11T03:00:00Z')).toBe('10:00:00 11/12/2026');
+  });
+  it('formatDateISO theo ICT, không lùi ngày trong 00:00–06:59 ICT (dot-1242)', () => {
+    // 17:30Z = 00:30 ICT ngày hôm sau; toISOString().slice(0,10) cho 2026-12-19 (sai).
+    expect(formatDateISO(new Date('2026-12-19T17:30:00Z'))).toBe('2026-12-20');
+    // 16:59Z = 23:59 ICT cùng ngày; 17:00Z = 00:00 ICT ngày hôm sau.
+    expect(formatDateISO(new Date('2026-12-19T16:59:00Z'))).toBe('2026-12-19');
+    expect(formatDateISO(new Date('2026-12-19T17:00:00Z'))).toBe('2026-12-20');
+    // Kiểu PDS "ngày mai": 00:30 ICT 20/12 + 1 ngày = 21/12, không phải 20/12.
+    expect(formatDateISO(new Date(Date.parse('2026-12-19T17:30:00Z') + 86400000))).toBe('2026-12-21');
   });
   it('parse số nhập theo vi-VN', () => {
     expect(parseViNumber('37,5')).toBe(37.5);
