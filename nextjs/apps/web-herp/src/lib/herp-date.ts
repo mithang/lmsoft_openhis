@@ -91,3 +91,36 @@ export function herpVietnamTimestamp(now = new Date()): string {
   const p = herpVietnamParts(now);
   return `${fmtDate(p.year, p.month, p.day)}T${pad(p.hour)}:${pad(p.minute)}:${pad(p.second)}`;
 }
+
+/**
+ * dot-1769: giá trị prefill cho ô `input type=date` khi bấm Sửa.
+ * Herp.API serialize DateTime "yyyy-MM-dd HH:mm:ss"
+ * (ApiControllerBase DateFormatString) nên dòng giấy phép mang
+ * qxrq/sxrq dạng "2026-12-20 00:00:00"; prefill nguyên văn vào
+ * ô date là giá trị không hợp lệ — trình duyệt hiện ô trống dù
+ * state vẫn giữ chuỗi datetime, người dùng tưởng ngày bắt buộc
+ * bị mất/nhập lại làm đổi ngày gốc (gốc Licence/Form cũng cắt
+ * data.qxrq.substring(0,10) khi nạp sửa). Nay cắt đúng phần ngày
+ * yyyy-mm-dd (kèm biến thể dd/MM/yyyy của ô WdatePicker gốc),
+ * ngày lịch không tồn tại/kiểu lạ -> '' để câu bắt buộc chạy
+ * thay vì giữ chuỗi ma không hiện được. Chỉ prefill hiển thị:
+ * khóa gửi đi vẫn fld.name chuẩn, giá trị gửi là yyyy-mm-dd như
+ * ô date người dùng tự chọn.
+ */
+export function herpDateInputValue(value: unknown): string {
+  if (typeof value !== 'string') return '';
+  const s = value.trim();
+  const iso = /^(\d{4})-(\d{2})-(\d{2})(?:[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})?)?$/.exec(s);
+  const dmy = iso ? null : /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(s);
+  if (!iso && !dmy) return '';
+  const year = Number(iso ? iso[1] : dmy![3]);
+  const month = Number(iso ? iso[2] : dmy![2]);
+  const day = Number(iso ? iso[3] : dmy![1]);
+  const check = new Date(Date.UTC(year, month - 1, day));
+  if (
+    check.getUTCFullYear() !== year
+    || check.getUTCMonth() !== month - 1
+    || check.getUTCDate() !== day
+  ) return '';
+  return fmtDate(year, month, day);
+}
