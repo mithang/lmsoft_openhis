@@ -54,7 +54,11 @@ export function decodeJwtExp(token: string): number | null {
     const payload = JSON.parse(
       Buffer.from(parts[1].replace(/-/g, '+').replace(/_/g, '/'), 'base64').toString('utf8'),
     ) as { exp?: unknown };
-    return typeof payload.exp === 'number' ? payload.exp : null;
+    // dot-1633: exp=1e999 parse thành Infinity -> cache token vô hạn,
+    // không bao giờ xin lại sau khi token thật hết hạn; exp âm/0 cũng
+    // không phải hạn thật. Chỉ số hữu hạn >0 mới là exp.
+    const exp = (payload as { exp?: unknown } | null)?.exp;
+    return typeof exp === 'number' && Number.isFinite(exp) && exp > 0 ? exp : null;
   } catch {
     return null;
   }

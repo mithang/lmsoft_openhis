@@ -42,7 +42,11 @@ export function decodeJwtExp(token: string): number | null {
     const payload = JSON.parse(
       Buffer.from(parts[1].replace(/-/g, '+').replace(/_/g, '/'), 'base64').toString('utf8'),
     ) as { exp?: unknown };
-    return typeof payload.exp === 'number' ? payload.exp : null;
+    // dot-1633: exp=1e999 parse thành Infinity -> cache token vô hạn,
+    // không bao giờ xin lại sau khi token thật hết hạn; exp âm/0 cũng
+    // không phải hạn thật. Chỉ số hữu hạn >0 mới là exp.
+    const exp = (payload as { exp?: unknown } | null)?.exp;
+    return typeof exp === 'number' && Number.isFinite(exp) && exp > 0 ? exp : null;
   } catch {
     return null;
   }
@@ -58,6 +62,12 @@ const inflight = new Map<string, Promise<string>>();
 
 /** JWT theo user thật; tự xin lại khi hết hạn (theo `exp`, xin lại trước 60s). */
 export async function getUserToken(operator: OperatorModel): Promise<string> {
+  // dot-1633: token hết hạn của user không quay lại nằm mãi trong cache —
+  // quét xóa khi cache lớn để Map không phình vô hạn theo thời gian chạy.
+  if (cache.size >= 500) {
+    const now = Date.now();
+    for (const [k, v] of cache) if (v.expiresAtMs <= now) cache.delete(k);
+  }
   const key = `${operator.userId ?? operator.userCode ?? ''}@${operator.topOrganizeId ?? ''}`;
   const cached = cache.get(key);
   if (cached && cached.expiresAtMs - Date.now() > 60_000) return cached.token;

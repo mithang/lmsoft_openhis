@@ -59,12 +59,13 @@ export function presIdOf(row: BookingRow): string | null {
 
 /** Tổng tiền các đơn chưa thanh toán (zje) — số, chưa format. */
 export function unpaidTotal(rows: BookingRow[]): number {
-  return rows.reduce((sum, r) => sum + (numOf(r, 'zje') ?? 0), 0);
+  // dot-1633: rows runtime null/không-mảng không crash .reduce.
+  return (Array.isArray(rows) ? rows : []).reduce((sum, r) => sum + (numOf(r, 'zje') ?? 0), 0);
 }
 
 /** Tổng thành tiền các hạng mục Y029 (je). */
 export function billItemsTotal(rows: BookingRow[]): number {
-  return rows.reduce((sum, r) => sum + (numOf(r, 'je') ?? 0), 0);
+  return (Array.isArray(rows) ? rows : []).reduce((sum, r) => sum + (numOf(r, 'je') ?? 0), 0);
 }
 
 /**
@@ -155,8 +156,10 @@ export function buildScheduleParadata(params: {
   page?: number;
   rows?: number;
 }): Record<string, unknown> {
-  const page = params.page && params.page >= 1 ? params.page : 1;
-  const rows = params.rows && params.rows >= 1 ? params.rows : 20;
+  // dot-1633: page/rows Infinity/lẻ -> pagination JSON null/lẻ xuống
+  // gốc; chỉ nguyên >=1 mới thật (cùng chuẩn getBookingSchedule).
+  const page = params.page && Number.isInteger(params.page) && params.page >= 1 ? params.page : 1;
+  const rows = params.rows && Number.isInteger(params.rows) && params.rows >= 1 ? Math.min(100, params.rows) : 20;
   const paradata: Record<string, unknown> = {
     pagination: JSON.stringify({ page, rows, sidx: '', sord: '' }),
   };

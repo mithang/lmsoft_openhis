@@ -23,7 +23,11 @@ import { adoptTargetFromRequest, validateSsoToken } from '@/lib/sso-adopt';
  * cookie SSO + session BFF còn nguyên.
  */
 function redirectTo(location: string, setCookie?: string): NextResponse {
-  const headers: Record<string, string> = { Location: location };
+  // dot-1633: đích hợp lệ có thể chứa tiếng Việt (?next=/tổng-quan đã
+  // decode) — Location header thô chứa ký tự >255 làm Headers ném
+  // TypeError (500 / rơi về login dù SSO hợp lệ). encodeURI giữ nguyên
+  // path/query/hash tương đối + %XX sẵn có, chỉ mã hóa ký tự ngoài ASCII.
+  const headers: Record<string, string> = { Location: encodeURI(location) };
   if (setCookie) headers['Set-Cookie'] = setCookie;
   return new NextResponse(null, { status: 302, headers });
 }

@@ -23,6 +23,13 @@ interface SessionRecord { operator: OperatorModel; expiresAt: number; }
 const store = new Map<string, SessionRecord>();
 
 export function createSession(operator: OperatorModel): { id: string; expiresAt: number } {
+  // dot-1633: session hết hạn chỉ bị xóa khi chính id đó được đọc lại —
+  // đăng nhập/adopt lặp làm store phình vô hạn theo thời gian chạy.
+  // Quét xóa hết hạn khi store lớn (chi phí dồn theo ngưỡng, không mỗi lần).
+  if (store.size >= 1000) {
+    const now = Date.now();
+    for (const [k, v] of store) if (v.expiresAt < now) store.delete(k);
+  }
   const id = randomUUID();
   const expiresAt = Date.now() + SESSION_TTL_MS;
   store.set(id, { operator, expiresAt });

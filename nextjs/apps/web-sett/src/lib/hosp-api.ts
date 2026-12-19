@@ -92,7 +92,7 @@ async function getHospToken(): Promise<string> {
     } | null;
     // dot-1611: msg/sub_msg object/blank không thành "[object Object]";
     // token phải chuỗi có nội dung mới cache (blank/object -> lỗi thật).
-    const token = bffNoteText(json?.data?.token);
+    const token = bffNoteText(json?.data?.token)?.trim() ?? null; // dot-1633: token có khoảng trắng quanh không cache/gửi nguyên văn
     if (!res.ok || json?.code !== 10000 || !token) {
       throw new Error(
         bffNoteText(json?.sub_msg) ?? bffNoteText(json?.msg) ?? `API gốc cấp mã truy cập trả HTTP ${res.status}`,

@@ -21,7 +21,10 @@ export async function GET(
 ) {
   const operator = getUsersOperator(req);
   if (!operator) return usersUnauthorized();
-  const account = decodeURIComponent((await params).account ?? '').trim();
+  // dot-1633: Next đã decode params 1 lần — decode lần nữa crash
+  // URIError với account chứa '%' thật (vd '100%') và biến account
+  // 'a%20b' thành 'a b' tra sai người. Dùng nguyên param, chỉ trim.
+  const account = ((await params).account ?? '').trim();
   if (!account) {
     return NextResponse.json(
       { ok: false, error: 'Thiếu mã tài khoản', kind: 'VALIDATION' },

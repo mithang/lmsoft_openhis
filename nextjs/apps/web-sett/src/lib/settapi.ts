@@ -195,9 +195,14 @@ export const RegistrationListSchema = z.object({
 
 /** Đăng ký chờ khám — POST api/Patient/OutPatientRegistrationQuery. */
 export async function getOutPatientRegistration(keyword: string, page: number, rows: number) {
+  // dot-1633: page/rows Infinity/lẻ không gửi pagination hỏng (null/lẻ)
+  // xuống gốc — cùng chuẩn getBookingSchedule dot-1611; rows trần 50
+  // như route registration/cashier (caller thật tối đa 50).
+  const safePage = Number.isInteger(page) && page >= 1 ? page : 1;
+  const safeRows = Number.isInteger(rows) && rows >= 1 ? Math.min(50, rows) : 10;
   return postSett(
     '/api/Patient/OutPatientRegistrationQuery',
-    { keyword: keyword || '', pagination: { rows, page } },
+    { keyword: keyword || '', pagination: { rows: safeRows, page: safePage } },
     RegistrationListSchema,
   );
 }
@@ -421,7 +426,7 @@ export async function getBookingSchedule(
 ): Promise<{ rows: BookingRow[]; pagination: { page: number; rows: number; records: number | null } }> {
   // dot-1611: page/rows Infinity/lẻ không gửi pagination hỏng xuống gốc.
   const page = params.page && Number.isInteger(params.page) && params.page >= 1 ? params.page : 1;
-  const rowsPerPage = params.rows && Number.isInteger(params.rows) && params.rows >= 1 ? params.rows : 20;
+  const rowsPerPage = params.rows && Number.isInteger(params.rows) && params.rows >= 1 ? Math.min(100, params.rows) : 20; // dot-1633: trần 100, rows khổng lồ không kéo toàn bộ lịch trực
   const paradata: Record<string, unknown> = {
     pagination: JSON.stringify({ page, rows: rowsPerPage, sidx: '', sord: '' }),
   };

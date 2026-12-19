@@ -18,8 +18,12 @@ export async function GET(req: NextRequest) {
   }
   const sp = req.nextUrl.searchParams;
   const q = (sp.get('q') ?? '').trim();
-  const page = Math.max(1, Number(sp.get('page') ?? '1') || 1);
-  const rows = Math.min(50, Math.max(1, Number(sp.get('rows') ?? '10') || 10));
+  // dot-1633: page=1e999 -> Infinity gửi pagination.page=null xuống gốc
+  // (JSON.stringify), page/rows lẻ gửi số lẻ — chỉ nguyên >=1 mới thật.
+  const rawPage = Number(sp.get('page') ?? '1');
+  const rawRows = Number(sp.get('rows') ?? '10');
+  const page = Number.isInteger(rawPage) && rawPage >= 1 ? rawPage : 1;
+  const rows = Number.isInteger(rawRows) && rawRows >= 1 ? Math.min(50, rawRows) : 10;
   try {
     const data = await getOutPatientRegistration(q, page, rows);
     return NextResponse.json({ ok: true, data });

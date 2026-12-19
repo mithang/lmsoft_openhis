@@ -282,10 +282,11 @@ export default async function DashboardPage({ searchParams }: PageProps) {
             <label className="sr-only" htmlFor="yplx">
               Loại thuốc
             </label>
+            {/* dot-1633: defaultValue từ yplx đã chuẩn hóa — sp.yplx lặp/lạ không khớp option nào */}
             <select
               id="yplx"
               name="yplx"
-              defaultValue={sp.yplx ?? ''}
+              defaultValue={yplx ? String(yplx) : ''}
               className="min-h-[44px] rounded-md border border-slate-300 px-3 text-base outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-600"
             >
               <option value="">Tất cả loại thuốc</option>

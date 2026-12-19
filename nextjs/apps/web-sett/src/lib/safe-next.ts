@@ -10,8 +10,12 @@
  * thẳng, `?next=//evil`/`https://evil` lọt.
  */
 export function resolveSafeNextPath(next: string | null | undefined): string {
-  if (!next) return '/';
+  // dot-1633: runtime không phải chuỗi (cast từ envelope/header lạ) không
+  // crash .startsWith; DEL/C1 control (\u007f-\u009f) cũng từ chối như
+  // \u0000-\u0020 — không để ký tự điều khiển lọt vào Location/router.
+  if (typeof next !== 'string' || !next) return '/';
   if (/[\u0000-\u0020]/.test(next)) return '/';
+  if (/[\u007f-\u009f]/.test(next)) return '/';
   if (!next.startsWith('/') || next.startsWith('//') || next.includes('\\')) return '/';
   return next;
 }
