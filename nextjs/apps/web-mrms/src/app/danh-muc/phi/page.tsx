@@ -15,7 +15,7 @@ export default async function Page() {
       <ParityGrid endpoint="/api/MrFee/GetFeeOne" columns={[{key:'code',label:'Mã loại phí cấp 1'},{key:'name',label:'Tên loại phí cấp 1'}]} filters={[]} note="" />
       <ParityWriteForm title="Thêm/sửa loại phí" endpoint="/api/MrFee/submitForm"
         submitLabel="Lưu loại phí"
-        fields={[{name:'keyValue',label:'Mã (để trống khi thêm)'},{name:'diagCode',label:'Mã loại phí',required:true},{name:'Name',label:'Tên loại phí',required:true},{name:'ParentCode',label:'Mã cha'}]}
+        fields={[{name:'keyValue',label:'Mã (để trống khi thêm)'},{name:'code1',label:'Nhóm thu phí cấp 1'},{name:'code2',label:'Nhóm thu phí cấp 2'},{name:'Name',label:'Tên',required:true},{name:'ShortCode',label:'ShortCode'}]}
         wrapKind="mrfee" />
       <ParityWriteForm title="Xóa loại phí" endpoint="/api/MrFee/DeleteData"
         submitLabel="Xóa loại phí" fields={[{name:'keyValue',label:'Mã loại phí',required:true}]} />

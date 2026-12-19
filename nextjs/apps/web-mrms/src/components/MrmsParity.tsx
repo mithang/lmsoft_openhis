@@ -196,11 +196,12 @@ export function ParityWriteForm(props: {
           try {
             const v = values;
             const params: Record<string, unknown> =
-              props.wrapKind === 'zd' ? { zyh: v.zyh, diagCode: v.diagCode, dto: [{ BAH: v.bah, JBMC: v.zdmc, JBDM: v.zddm }] }
-              : props.wrapKind === 'op' ? { dto: [{ BAH: v.bah, SSJCZMC: v.ssjczmc, SSJCZBM: v.ssjczbm, SSJCZRQ: v.ssjczrq, SZ: v.sz }] }
-              : props.wrapKind === 'patbasic' ? { keyValue: v.keyValue, dto: { ...v, Id: v.keyValue, XM: v.XM, BAH: v.BAH, ZYH: v.zyhArchive } }
+              // dot-1325: zd ghim diagCode='DiagnosticSave' (hằng gốc MainEdit.cshtml) + dto.ZYH để dòng insert hiện lại ở lưới lọc ZYH; op thêm ZYH; patbasic thêm reldto:{} tránh NRE; mrfee gửi code1/code2/name/ShortCode đúng gốc MrFee/Form.cshtml (Code/ParentCode backend không đọc).
+              props.wrapKind === 'zd' ? { zyh: v.zyh, diagCode: 'DiagnosticSave', dto: [{ BAH: v.bah, ZYH: v.zyh, JBMC: v.zdmc, JBDM: v.zddm }] }
+              : props.wrapKind === 'op' ? { dto: [{ BAH: v.bah, ZYH: v.zyh, SSJCZMC: v.ssjczmc, SSJCZBM: v.ssjczbm, SSJCZRQ: v.ssjczrq, SZ: v.sz }] }
+              : props.wrapKind === 'patbasic' ? { keyValue: v.keyValue, dto: { ...v, Id: v.keyValue, XM: v.XM, BAH: v.BAH, ZYH: v.zyhArchive }, reldto: {} }
               : props.wrapKind === 'dicdept' ? { keyValue: v.keyValue || null, entity: { Id: v.keyValue || null, ksbm: v.ksbm, ksmc: v.ksmc, zt: '1' } }
-              : props.wrapKind === 'mrfee' ? { keyValue: v.keyValue || null, entity: { Code: v.diagCode, Name: v.Name, ParentCode: v.ParentCode } }
+              : props.wrapKind === 'mrfee' ? { keyValue: v.keyValue || null, entity: { code1: v.code1 || null, code2: v.code2 || null, name: v.Name, ShortCode: v.ShortCode || null } }
               : props.wrapKind === 'lock' ? { blid: v.blid, bllx: v.bllx, isToLock: Number(v.isToLock) }
               : { ...values };
             const data = await callParity(props.endpoint, params);
