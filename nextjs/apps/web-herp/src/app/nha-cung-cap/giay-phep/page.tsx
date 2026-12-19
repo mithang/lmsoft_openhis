@@ -5,17 +5,18 @@ import { requireOperator } from '@/lib/require-operator';
 import {
   LICENCE_BELONGED_COLUMNS, LICENCE_COLUMNS, LICENCE_TYPE_COLUMNS,
 } from '@/lib/danh-muc-grid';
+import { herpVietnamToday, herpVietnamTodayPlusYears } from '@/lib/herp-date';
 
 export const dynamic = 'force-dynamic';
 
 /** nha-cung-cap/giay-phep — Giấy phép nhà cung cấp (dot-146: dữ liệu thật qua Herp.API bọc logic gốc). */
 export default async function Page() {
   const operator = await requireOperator();
-  // dot-1589: Licence/Form gốc qxrq = hôm nay, sxrq = hôm nay +1 năm.
-  const today = new Date(new Date().toLocaleString('en-US', { timeZone: 'Asia/Ho_Chi_Minh' }));
-  const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-  const qxrqDefault = iso(today);
-  const sxrqDefault = iso(new Date(today.getFullYear() + 1, today.getMonth(), today.getDate()));
+  // dot-1589: Licence/Form gốc qxrq = hôm nay, sxrq = hôm nay
+  // +1 năm (DateTime.AddYears). dot-1693 qua helper giờ Việt Nam
+  // chung thay hack toLocaleString; 29/02 kẹp 28/02 như AddYears.
+  const qxrqDefault = herpVietnamToday();
+  const sxrqDefault = herpVietnamTodayPlusYears(1);
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <HerpGridView config={{

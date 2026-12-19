@@ -1,4 +1,5 @@
 import type { ChungTuColumn } from '@/lib/chung-tu';
+import { herpVietnamFirstOfMonth, herpVietnamToday } from '@/lib/herp-date';
 
 /**
  * Tra cứu YY động (dot-1467) — thay lưới tự suy tối đa 8 cột + ô qybm
@@ -326,18 +327,15 @@ export const YY_VARIANTS: Record<string, YyVariant> = {
 /** Mã chọn trực tiếp trên trang (9 view gốc); 155/158 chỉ qua chi tiết. */
 export const YY_TOP_CODES = ['151', '152', '154', '157', '159', '160', '161', '162', '164'];
 
-function isoDate(d: Date): string {
-  const p = (n: number) => String(n).padStart(2, '0');
-  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
-}
-
-/** Mặc định gốc: từ đầu tháng đến hôm nay cho mã có ô ngày. */
+/** Mặc định gốc: từ đầu tháng đến hôm nay (giờ Việt Nam,
+ * dot-1693 — client chạy TZ nào cũng như DateTime.Now gốc)
+ * cho mã có ô ngày. */
 export function defaultYyValues(code: string, today = new Date()): Record<string, string> {
   const variant = YY_VARIANTS[code];
   if (!variant?.searchFields.some((f) => f.type === 'date')) return {};
   return {
-    QSRQ: isoDate(new Date(today.getFullYear(), today.getMonth(), 1)),
-    JZRQ: isoDate(today),
+    QSRQ: herpVietnamFirstOfMonth(today),
+    JZRQ: herpVietnamToday(today),
   };
 }
 

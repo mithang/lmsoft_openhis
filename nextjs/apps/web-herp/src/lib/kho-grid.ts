@@ -1,4 +1,5 @@
 import type { ChungTuColumn } from '@/lib/chung-tu';
+import { herpVietnamParts } from '@/lib/herp-date';
 
 /**
  * Cột tường minh nhóm kho còn lại (dot-1393) — thay cột tự suy
@@ -101,9 +102,11 @@ export function herpApplyOutStockSearchDates(now = new Date()): {
 } {
   const pad = (n: number) => String(n).padStart(2, '0');
   const fmt = (y: number, m: number, d: number) => `${y}-${pad(m + 1)}-${pad(d)}`;
-  const y = now.getFullYear(); const m = now.getMonth(); const d = now.getDate();
+  // dot-1693: y/m/d giờ Việt Nam (m 0-based cho phép tính cũ).
+  const vn = herpVietnamParts(now);
+  const y = vn.year; const m = vn.month - 1; const d = vn.day;
   const py = m === 0 ? y - 1 : y; const pm = m === 0 ? 11 : m - 1;
-  const lastDay = new Date(py, pm + 1, 0).getDate();
+  const lastDay = new Date(Date.UTC(py, pm + 1, 0)).getUTCDate();
   return { oneMonthAgo: fmt(py, pm, Math.min(d, lastDay)), today: fmt(y, m, d) };
 }
 

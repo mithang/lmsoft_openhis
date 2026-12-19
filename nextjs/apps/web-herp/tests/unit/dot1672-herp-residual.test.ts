@@ -67,13 +67,13 @@ describe('dot-1672 Herp residual cap-phat + djlx querystring + param lồng', ()
       { value: '1', label: 'Khoa phòng lĩnh' },
       { value: '2', label: 'Kho lĩnh' },
     ]);
-    expect(herpApplyOutStockSearchDates(new Date(2026, 11, 20))).toEqual({
+    expect(herpApplyOutStockSearchDates(new Date(Date.UTC(2026, 11, 20, 12)))).toEqual({
       oneMonthAgo: '2026-11-20', today: '2026-12-20',
     });
     // AddMonths(-1) kẹp: 31/03 -> 28/02; qua năm 15/01 -> 15/12.
-    expect(herpApplyOutStockSearchDates(new Date(2026, 2, 31)).oneMonthAgo)
+    expect(herpApplyOutStockSearchDates(new Date(Date.UTC(2026, 2, 31, 12))).oneMonthAgo)
       .toBe('2026-02-28');
-    expect(herpApplyOutStockSearchDates(new Date(2026, 0, 15)).oneMonthAgo)
+    expect(herpApplyOutStockSearchDates(new Date(Date.UTC(2026, 0, 15, 12))).oneMonthAgo)
       .toBe('2025-12-15');
     const page = read('src/app/kho/cap-phat/page.tsx');
     expect(page).toContain('applyProcesses: APPLY_OUT_STOCK_PROCESSES');

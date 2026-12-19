@@ -44,8 +44,8 @@ describe('dot-1679 Herp residual kho ReceiptMain + ygq querystring', () => {
   });
 
   it('helper ngày hôm nay + shzt option 0..3 không Temporary', () => {
-    expect(herpReceiptSearchToday(new Date(2026, 11, 20))).toBe('2026-12-20');
-    expect(herpReceiptSearchToday(new Date(2026, 0, 5))).toBe('2026-01-05');
+    expect(herpReceiptSearchToday(new Date(Date.UTC(2026, 11, 20, 12)))).toBe('2026-12-20');
+    expect(herpReceiptSearchToday(new Date(Date.UTC(2026, 0, 5, 12)))).toBe('2026-01-05');
     expect(RECEIPT_SHZT_OPTIONS.map((o) => o.value)).toEqual(['0', '1', '2', '3']);
   });
 

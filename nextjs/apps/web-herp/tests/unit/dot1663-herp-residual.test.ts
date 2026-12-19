@@ -119,15 +119,15 @@ describe('dot-1663 Herp residual mua-hang + tam-luu from', () => {
       { value: '1', label: 'Phiếu chính thức' },
       { value: '2', label: 'Phiếu hủy' },
     ]);
-    expect(herpPurchaseSearchDates(new Date(2026, 11, 20))).toEqual({
+    expect(herpPurchaseSearchDates(new Date(Date.UTC(2026, 11, 20, 12)))).toEqual({
       firstOfMonth: '2026-12-01',
       today: '2026-12-20',
       sixMonthsAgo: '2026-06-20',
     });
     // 31/08 - 6 tháng = 28/02 (AddMonths kẹp), không tràn 03/03.
-    expect(herpPurchaseSearchDates(new Date(2026, 7, 31)).sixMonthsAgo)
+    expect(herpPurchaseSearchDates(new Date(Date.UTC(2026, 7, 31, 12))).sixMonthsAgo)
       .toBe('2026-02-28');
-    expect(herpPurchaseSearchDates(new Date(2026, 0, 15)).sixMonthsAgo)
+    expect(herpPurchaseSearchDates(new Date(Date.UTC(2026, 0, 15, 12))).sixMonthsAgo)
       .toBe('2025-07-15');
   });
 

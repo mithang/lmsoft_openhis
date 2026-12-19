@@ -1,7 +1,7 @@
 import { Shell } from '@/components/Shell';
 import { HerpGridView } from '@/components/HerpViews';
 import { requireOperator } from '@/lib/require-operator';
-import { CHUNG_TU_DETAIL_COLUMNS, CHUNG_TU_TEMPORARY_COLUMNS, herpReceiptDjlxFromQuery } from '@/lib/chung-tu';
+import { CHUNG_TU_DETAIL_COLUMNS, CHUNG_TU_TEMPORARY_COLUMNS, herpReceiptDjlxFromQuery, herpReceiptSearchToday } from '@/lib/chung-tu';
 
 export const dynamic = 'force-dynamic';
 
@@ -27,9 +27,7 @@ export default async function Page({ searchParams }: {
   const djlxQuery = herpReceiptDjlxFromQuery(
     (await searchParams).djlx, [{ value: '1' }],
   );
-  const now = new Date();
-  const pad = (n: number) => String(n).padStart(2, '0');
-  const today = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+  const today = herpReceiptSearchToday(); // dot-1693 giờ Việt Nam
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <HerpGridView config={{

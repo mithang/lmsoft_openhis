@@ -18,7 +18,7 @@ describe('herp-api dot-146', () => {
   it('envelope: payload không ghi đè được identity/OrganizeId/Token', () => {
     const env = buildHerpEnvelope(
       { keyWord: 'gạc', OrganizeId: 'fake', userCode: 'hacker', Token: 'x' },
-      'tok', identity, 'org-1', new Date(2026, 11, 15, 22, 0, 0),
+      'tok', identity, 'org-1', new Date(Date.UTC(2026, 11, 15, 15, 0, 0)), // 22:00 giờ VN
     );
     expect(env.OrganizeId).toBe('org-1');
     expect(env.userCode).toBe('000000');
@@ -29,7 +29,7 @@ describe('herp-api dot-146', () => {
   });
 
   it('timestamp + token cache + nhận diện lỗi token', () => {
-    expect(formatHerpTimestamp(new Date(2026, 0, 2, 3, 4, 5))).toBe('2026-01-02T03:04:05');
+    expect(formatHerpTimestamp(new Date(Date.UTC(2026, 0, 1, 20, 4, 5)))).toBe('2026-01-02T03:04:05'); // giờ VN
     expect(herpTokenCacheValid(0, 10 * 60 * 1000)).toBe(true);
     expect(herpTokenCacheValid(0, 30 * 1000)).toBe(false);
     expect(isHerpTokenInvalidError(new Error('Token không hợp lệ hoặc đã hết hạn'))).toBe(true);

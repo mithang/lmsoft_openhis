@@ -2,7 +2,7 @@ import { Shell } from '@/components/Shell';
 import { HerpGridView } from '@/components/HerpViews';
 import { ChungTuForm } from '@/components/ChungTuForm';
 import { requireOperator } from '@/lib/require-operator';
-import { CHUNG_TU_COLUMNS, CHUNG_TU_DETAIL_COLUMNS, RECEIPT_DJLX_OPTIONS, RECEIPT_SHZT_OPTIONS } from '@/lib/chung-tu';
+import { CHUNG_TU_COLUMNS, CHUNG_TU_DETAIL_COLUMNS, RECEIPT_DJLX_OPTIONS, RECEIPT_SHZT_OPTIONS, herpReceiptSearchToday } from '@/lib/chung-tu';
 
 export const dynamic = 'force-dynamic';
 
@@ -14,9 +14,7 @@ export default async function Page() {
   // initShzt mặc định Waiting=0, có ô deliveryNo Số phiếu giao
   // hàng; trước đây ngày/shzt trống nên backend hiện mọi ngày,
   // mọi trạng thái (trừ tạm lưu) và không lọc được deliveryNo.
-  const now = new Date();
-  const pad = (n: number) => String(n).padStart(2, '0');
-  const today = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+  const today = herpReceiptSearchToday(); // dot-1693 giờ Việt Nam
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <HerpGridView config={{

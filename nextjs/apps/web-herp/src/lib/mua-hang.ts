@@ -1,4 +1,5 @@
 import { RECEIPT_SHZT_LABELS, type ChungTuColumn } from '@/lib/chung-tu';
+import { herpVietnamParts } from '@/lib/herp-date';
 
 /**
  * Cột tường minh nhóm mua-hang (dot-1370) — thay cột tự suy Object.keys
@@ -68,16 +69,18 @@ export function herpPurchaseSearchDates(now: Date = new Date()): {
   const pad = (n: number) => String(n).padStart(2, '0');
   const fmt = (y: number, m: number, d: number) =>
     `${y}-${pad(m + 1)}-${pad(d)}`;
-  const y = now.getFullYear();
-  const m = now.getMonth();
+  // dot-1693: y/m/d giờ Việt Nam (m 0-based cho phép tính cũ).
+  const vn = herpVietnamParts(now);
+  const y = vn.year;
+  const m = vn.month - 1;
   const targetMonth = m - 6;
   const ty = y + Math.floor(targetMonth / 12);
   const tm = ((targetMonth % 12) + 12) % 12;
-  const lastDay = new Date(ty, tm + 1, 0).getDate();
+  const lastDay = new Date(Date.UTC(ty, tm + 1, 0)).getUTCDate();
   return {
     firstOfMonth: fmt(y, m, 1),
-    today: fmt(y, m, now.getDate()),
-    sixMonthsAgo: fmt(ty, tm, Math.min(now.getDate(), lastDay)),
+    today: fmt(y, m, vn.day),
+    sixMonthsAgo: fmt(ty, tm, Math.min(vn.day, lastDay)),
   };
 }
 

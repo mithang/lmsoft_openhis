@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { z } from 'zod';
 import type { OperatorModel } from '@his-next/shared-types';
 import { herpApiUrl, svcNextjsAccount, svcNextjsPassword } from './env';
+import { herpVietnamTimestamp } from './herp-date';
 
 /**
  * Client BFF gọi Herp.API 5336 — dot-146 (parity web .NET Herp).
@@ -49,8 +50,9 @@ export function identityFromOperator(operator: OperatorModel): HerpIdentity {
 }
 
 export function formatHerpTimestamp(d = new Date()): string {
-  const p = (n: number) => String(n).padStart(2, '0');
-  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
+  // dot-1693: giờ Việt Nam như DateTime.Now gốc (Lib Request.cs),
+  // không lệch 7 giờ khi tiến trình Next chạy UTC.
+  return herpVietnamTimestamp(d);
 }
 
 /** Payload trước, envelope + identity sau: client không ghi đè được. */

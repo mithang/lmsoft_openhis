@@ -1,7 +1,7 @@
 import { Shell } from '@/components/Shell';
 import { HerpGridView } from '@/components/HerpViews';
 import { requireOperator } from '@/lib/require-operator';
-import { CHUNG_TU_COLUMNS, CHUNG_TU_DETAIL_COLUMNS, RECEIPT_APPROVAL_DJLX_OPTIONS, RECEIPT_SHZT_OPTIONS, herpReceiptDjlxFromQuery } from '@/lib/chung-tu';
+import { CHUNG_TU_COLUMNS, CHUNG_TU_DETAIL_COLUMNS, RECEIPT_APPROVAL_DJLX_OPTIONS, RECEIPT_SHZT_OPTIONS, herpReceiptDjlxFromQuery, herpReceiptSearchToday } from '@/lib/chung-tu';
 
 export const dynamic = 'force-dynamic';
 
@@ -25,9 +25,7 @@ export default async function Page({ searchParams }: {
   const djlxQuery = herpReceiptDjlxFromQuery(
     (await searchParams).djlx, RECEIPT_APPROVAL_DJLX_OPTIONS,
   );
-  const now = new Date();
-  const pad = (n: number) => String(n).padStart(2, '0');
-  const today = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+  const today = herpReceiptSearchToday(); // dot-1693 giờ Việt Nam
   const approval = (label: string, shzt: string) => ({
     label,
     action: 'ReceiptApproval',

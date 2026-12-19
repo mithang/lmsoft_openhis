@@ -12,6 +12,8 @@
  * Hàm thuần, không gọi mạng — unit test ở tests/unit/chung-tu-dot160.test.ts.
  */
 
+import { herpVietnamToday } from '@/lib/herp-date';
+
 export type ChungTuMode = 'in' | 'out';
 
 export interface ChungTuHeader {
@@ -343,8 +345,9 @@ export const RECEIPT_APPROVAL_DJLX_OPTIONS = RECEIPT_DJLX_OPTIONS.filter(
  * thời gian, khác chung-tu/duyet/tam-luu đã đúng từ dot-1658.
  */
 export function herpReceiptSearchToday(now = new Date()): string {
-  const pad = (n: number) => String(n).padStart(2, '0');
-  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+  // dot-1693: giờ Việt Nam tường minh (gốc DateTime.Now server
+  // bệnh viện), không theo TZ tiến trình Next.
+  return herpVietnamToday(now);
 }
 
 /** dot-1672: Approval/MyTemporaryCrkdj gốc đọc querystring djlx —

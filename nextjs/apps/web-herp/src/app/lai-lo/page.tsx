@@ -2,6 +2,7 @@ import { Shell } from '@/components/Shell';
 import { HerpGridView } from '@/components/HerpViews';
 import { requireOperator } from '@/lib/require-operator';
 import { LOSS_PROFIT_COLUMNS } from '@/lib/kho-grid';
+import { herpVietnamFirstOfMonth, herpVietnamToday } from '@/lib/herp-date';
 
 export const dynamic = 'force-dynamic';
 
@@ -20,10 +21,9 @@ export const dynamic = 'force-dynamic';
  */
 export default async function Page() {
   const operator = await requireOperator();
-  const now = new Date();
-  const pad = (n: number) => String(n).padStart(2, '0');
-  const today = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
-  const firstOfMonth = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-01`;
+  // dot-1693: đầu tháng -> hôm nay giờ Việt Nam như gốc.
+  const today = herpVietnamToday();
+  const firstOfMonth = herpVietnamFirstOfMonth();
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <HerpGridView config={{

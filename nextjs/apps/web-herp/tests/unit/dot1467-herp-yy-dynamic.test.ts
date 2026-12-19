@@ -114,7 +114,7 @@ describe('dot-1467 Herp YY dynamic', () => {
   });
 
   it('mặc định ngày đầu tháng -> hôm nay; mã không ngày thì rỗng', () => {
-    const today = new Date(2026, 11, 20);
+    const today = new Date(Date.UTC(2026, 11, 20, 12)); // 19:00 giờ VN
     expect(defaultYyValues('154', today)).toEqual({ QSRQ: '2026-12-01', JZRQ: '2026-12-20' });
     expect(defaultYyValues('159', today)).toEqual({});
     expect(defaultYyValues('164', today)).toEqual({});
