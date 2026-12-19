@@ -35,7 +35,7 @@ export default async function PharmacyDrugStoragePage() {
           { key: 'Kcslstr', header: 'Tồn', align: 'right' }, { key: 'ycmc', header: 'Nhà sản xuất' },
         ],
         rowKey: 'ypCode', filters: [{ name: 'yfbmCode', label: 'Kho / nhà thuốc', ...YFBM_OPTIONS, defaultFirstOption: true }],
-        searchPlaceholder: 'Mã/tên thuốc',
+        searchPlaceholder: 'Mã/tên thuốc', searchParam: 'inputCode',
         emptyTitle: 'Chưa có tồn kho ở kho đã chọn',
         note: 'Tổng tồn theo kho (gốc).',
       }} />

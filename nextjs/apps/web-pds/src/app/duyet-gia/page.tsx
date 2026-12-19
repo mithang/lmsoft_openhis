@@ -29,7 +29,7 @@ export default async function Page() {
           { key: 'pfj', header: 'Giá buôn mới', align: 'right' }, { key: 'lsj', header: 'Giá lẻ mới', align: 'right' },
           { key: 'shzt', header: 'Trạng thái duyệt', align: 'center' },
         ],
-        rowKey: 'ypCode', searchPlaceholder: 'Mã/tên thuốc',
+        rowKey: 'ypCode', searchPlaceholder: 'Mã/tên thuốc', searchParam: 'inputCode',
         emptyTitle: 'Chưa có yêu cầu điều chỉnh giá',
         note: 'Sách chờ duyệt giá (gốc).',
       }} />
@@ -56,7 +56,7 @@ export default async function Page() {
           { key: 'pfj', header: 'Giá buôn', align: 'right' }, { key: 'lsj', header: 'Giá lẻ', align: 'right' },
           { key: 'tzsj', header: 'Ngày điều chỉnh' },
         ],
-        rowKey: 'ypcode', emptyTitle: 'Chưa có lịch sử điều chỉnh giá',
+        rowKey: 'ypcode', searchPlaceholder: 'Mã/tên thuốc', searchParam: 'inputCode', emptyTitle: 'Chưa có lịch sử điều chỉnh giá',
       }} />
     </Shell>
   );

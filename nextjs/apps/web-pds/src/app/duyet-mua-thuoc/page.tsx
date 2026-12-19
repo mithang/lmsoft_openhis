@@ -16,9 +16,11 @@ export const dynamic = 'force-dynamic';
  * { cgId, ddzt } tới PurchaseStateUpdate (allowlist write sẵn, backend
  * chặn chuyển trạng thái ngoài máy 1->2/1->3/2->1/2->3); gốc chọn
  * nhiều dòng, cổng mới thao tác theo dòng + confirm. Bổ sung số hóa
- * đơn khi ddbh trống như ô nhập gốc. Chưa có: lọc số chứng từ/nhà
+ * đơn khi ddbh trống như ô nhập gốc. Chưa có: lọc nhà
  * cung cấp, chi tiết chứng từ, sửa chứng từ chờ duyệt, phiếu in,
- * thêm đơn mới (tạo đơn ở trang Mua thuốc / Đặt hàng).
+ * thêm đơn mới (tạo đơn ở trang Mua thuốc / Đặt hàng). dot-1568: ô
+ * tìm gửi yyjhdh như #yyjhdh "Số chứng từ" gốc (keyword cũ bị API bỏ
+ * qua); lọc nhà cung cấp selgys/gysCode vẫn chưa có.
  */
 export default async function Page() {
   const operator = await requireOperator();
@@ -63,7 +65,7 @@ export default async function Page() {
             confirmLabel: 'Bạn có chắc muốn đổi số hóa đơn thành {value} không?',
             notice: 'Đã bổ sung số hóa đơn.' },
         ],
-        searchPlaceholder: 'Từ khóa chứng từ',
+        searchPlaceholder: 'Số chứng từ', searchParam: 'yyjhdh',
         emptyTitle: 'Chưa có chứng từ mua',
         note: 'Mặc định chỉ hiện chứng từ Chờ duyệt; đổi Trạng thái duyệt để xem Đã duyệt, Đã hủy hoặc Tất cả. Duyệt và Hủy bỏ chỉ hiện với chứng từ Chờ duyệt, Thu hồi duyệt chỉ hiện với chứng từ Đã duyệt. Bổ sung số hóa đơn chỉ hiện khi chứng từ chưa có số.',
       }} />
