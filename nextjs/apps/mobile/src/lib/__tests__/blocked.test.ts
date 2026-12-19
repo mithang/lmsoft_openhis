@@ -12,11 +12,12 @@ describe('blocked integrations', () => {
     }
   });
 
-  it('mục token mobile ghi rõ BLOCKED + chờ quyết F-API-01', () => {
+  it('mục token mobile ghi rõ BLOCKED + chờ cấp mã truy cập di động, không lộ mã nội bộ', () => {
     const token = getBlockedIntegration('mobile-token');
     expect(token).toBeDefined();
     expect(token?.kind).toBe('BLOCKED-MOBILE-TOKEN');
-    expect(token?.unlock).toMatch(/F-API-01/);
+    expect(token?.unlock).toMatch(/cấp mã truy cập cho ứng dụng di động/);
+    expect(token?.unlock).not.toMatch(/F-API-01/);
   });
 
   it('id không tồn tại trả undefined (không bịa)', () => {

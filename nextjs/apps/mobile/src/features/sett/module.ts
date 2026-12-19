@@ -18,7 +18,7 @@ export const settModule: FeatureModule = {
   summary:
     'Thu viện phí, quyết toán BHYT, tra cứu hóa đơn — làm cuối cùng theo kế hoạch §4 (rủi ro tiền tệ vi-VN cao nhất, phải kiểm tra kỹ số/tiền/ngày). Đã mở trên di động cho nhân viên: tra cứu bệnh nhân + hàng đợi (mục Bệnh nhân / Hàng đợi, dữ liệu thật từ hệ thống bệnh viện, không cần mã truy cập); phần còn lại của mô-đun vẫn chặn.',
   unlock:
-    'Tra cứu bệnh nhân + hàng đợi đã dùng được (không cần mã truy cập). Phần còn lại cần mã truy cập di động (quyết F-API-01; mã truy cập web chỉ cấp qua máy chủ) và kết nối hệ thống viện phí; kiểm tra tiền tệ/số thập phân vi-VN là mục bắt buộc trước khi mở.',
+    'Tra cứu bệnh nhân + hàng đợi đã dùng được (không cần mã truy cập). Phần còn lại cần mã truy cập di động (mã truy cập web chỉ cấp qua máy chủ) và kết nối hệ thống viện phí; kiểm tra tiền tệ/số thập phân vi-VN là mục bắt buộc trước khi mở.',
   actions: [
     'Tra cứu hóa đơn viện phí',
     'Thu viện phí',

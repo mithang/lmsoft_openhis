@@ -46,7 +46,7 @@ export default function ConnectionStatusScreen() {
         kind="BLOCKED-MOBILE-TOKEN"
         title="4 mục dữ liệu bị chặn vì ứng dụng chưa có mã truy cập"
         endpoint="GetMenuList, OrgList, GetsysDepartList, GetSysUserPage"
-        unlock="Mã truy cập web đã mở qua máy chủ; ứng dụng không có mã truy cập riêng và không tự tạo mã truy cập — chờ quyết F-API-01."
+        unlock="Mã truy cập web đã mở qua máy chủ; ứng dụng không có mã truy cập riêng và không tự tạo mã truy cập — chờ bệnh viện cấp mã truy cập cho ứng dụng di động."
       />
     </ScrollView>
   );

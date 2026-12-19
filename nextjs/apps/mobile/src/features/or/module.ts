@@ -18,7 +18,7 @@ export const orModule: FeatureModule = {
   summary:
     'Lịch mổ, đăng ký mổ, theo dõi ca mổ (Chờ → Đang mổ → Xong) — theo luồng mổ chuẩn kiểu Epic OpTime / Cerner SurgiNet.',
   unlock:
-    'Hệ thống gốc đã có kết nối tương đương; ứng dụng di động cần mã truy cập riêng (quyết F-API-01) mới gọi được dữ liệu nghiệp vụ.',
+    'Hệ thống gốc đã có kết nối tương đương; ứng dụng di động cần mã truy cập riêng mới gọi được dữ liệu nghiệp vụ.',
   actions: [
     'Xem lịch mổ hôm nay',
     'Đăng ký mổ',

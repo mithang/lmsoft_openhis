@@ -40,7 +40,7 @@ export const BLOCK_KIND_SHORT_LABEL: Record<BlockKind, string> = {
 } as const;
 
 const MOBILE_TOKEN_UNLOCK =
-  'Mã truy cập web đã mở qua máy chủ nhưng ứng dụng di động không giữ được thông tin xác thực dịch vụ và không có phiên đăng nhập chung để gọi qua máy chủ. Cần quyết kiến trúc mã truy cập di động/F-API-01: máy chủ cấp mã truy cập ngắn hạn sau đăng nhập đã xác minh. Ứng dụng không tự tạo mã truy cập, không nhúng thông tin xác thực.';
+  'Mã truy cập web đã mở qua máy chủ nhưng ứng dụng di động không giữ được thông tin xác thực dịch vụ và không có phiên đăng nhập chung để gọi qua máy chủ. Cần bệnh viện cấp mã truy cập cho ứng dụng di động: máy chủ cấp mã truy cập ngắn hạn sau đăng nhập đã xác minh. Ứng dụng không tự tạo mã truy cập, không nhúng thông tin xác thực.';
 
 export const BLOCKED_INTEGRATIONS: BlockedIntegration[] = [
   {
@@ -77,7 +77,7 @@ export const BLOCKED_INTEGRATIONS: BlockedIntegration[] = [
     endpoint: 'Thông tin người dùng + trạng thái đăng nhập',
     kind: 'BLOCKED-MOBILE-TOKEN',
     unlock:
-      'Cần mã truy cập di động mang vai trò/khoa (quyết xác thực di động/F-API-01). Đăng nhập hiện chỉ xác minh danh tính, không cấp mã truy cập.',
+      'Cần mã truy cập di động mang vai trò/khoa. Đăng nhập hiện chỉ xác minh danh tính, không cấp mã truy cập.',
   },
   {
     id: 'mobile-token',

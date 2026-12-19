@@ -20,7 +20,7 @@ export const mrqcModule: FeatureModule = {
   summary:
     'Danh sách hồ sơ chờ QC → xem hồ sơ → chấm điểm theo hạng mục → ghi thiếu sót → gửi phản hồi — theo luồng rà soát hồ sơ của Epic/Cerner.',
   unlock:
-    'Mã truy cập web đã mở qua máy chủ (Hệ thống gốc đã có kết nối tương đương + cấu hình hệ thống); ứng dụng di động cần mã truy cập riêng (quyết F-API-01) mới gọi được dữ liệu chấm điểm.',
+    'Mã truy cập web đã mở qua máy chủ (Hệ thống gốc đã có kết nối tương đương + cấu hình hệ thống); ứng dụng di động cần mã truy cập riêng mới gọi được dữ liệu chấm điểm.',
   actions: [
     'Danh sách hồ sơ chờ QC',
     'Xem trước hồ sơ',
