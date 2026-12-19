@@ -2,7 +2,9 @@
 
 import { useState } from 'react';
 import { DEFAULT_ZYH } from '@/lib/emr-record';
-import { fieldText, formatSegments, parseSegments, rowKeyValue } from '@/lib/emr-ui-helpers';
+import {
+  HLJL_COLS, NURSING_PAT_COLS, fieldText, formatSegments, parseSegments, rowKeyValue,
+} from '@/lib/emr-ui-helpers';
 import {
   ConfirmDelete, DataTable, EntityForm, Field, LimitNote, Notice, State,
   btnCls, ghostCls, inputCls, rowsOf, totalOf, useBff, useSubmit, type Row,
@@ -85,7 +87,7 @@ export function NursingView({
       <h2 className="mt-5 text-base font-semibold text-slate-900">Cây bệnh nhân điều dưỡng</h2>
       <State loading={patTree.loading} res={patTree.res} hasData={patRows.length > 0}
         emptyText="Chưa có bệnh nhân nào trong cây điều dưỡng." />
-      <DataTable rows={patRows} preferred={['text', 'xm', 'zyh', 'bqmc', 'cwmc']}
+      <DataTable rows={patRows} preferred={NURSING_PAT_COLS}
         onRowClick={(r) => {
           const v = fieldText(r, ['zyh', 'Zyh', 'id', 'Id']);
           if (v) setZyh(v);
@@ -223,7 +225,7 @@ function HljlPanel({ initialZyh }: { initialZyh: string }) {
       </form>
       <State loading={loading} res={res} hasData={rows.length > 0}
         emptyText="Chưa có ghi chép — cần nhập đúng Số nhập viện + Mã bệnh án (blId) và khoảng ngày." />
-      <DataTable rows={rows} preferred={['rq', 'sj', 'nr', 'hsqm', 'zt']} maxCols={9}
+      <DataTable rows={rows} preferred={HLJL_COLS} maxCols={9}
         actions={(r) => (
           <>
             <button type="button" className={ghostCls} onClick={() => {

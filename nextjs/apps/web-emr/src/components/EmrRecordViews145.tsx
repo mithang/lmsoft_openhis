@@ -3,7 +3,10 @@
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { DEFAULT_ZYH } from '@/lib/emr-record';
-import { fieldText, rowKeyValue, sanitizeRecordHtml } from '@/lib/emr-ui-helpers';
+import {
+  ADVICE_COLS, BLYS_GRID_COLS, BLYS_TREE_COLS, LIS_PACS_COLS, PAT_COLS, SURGERY_COLS,
+  TREE_COLS, fieldText, isRecordDoc, rowKeyValue, sanitizeRecordHtml,
+} from '@/lib/emr-ui-helpers';
 import {
   ConfirmDelete, DataTable, DetailList, EntityForm, Field, LimitNote, Notice, State,
   btnCls, ghostCls, inputCls, rowsOf, totalOf, useBff, useSubmit, type Row,
@@ -16,21 +19,19 @@ import {
  * không giả vờ tương đương. Đọc nội dung không khóa/backup như web gốc.
  */
 
-const PAT_COLS = ['zyh', 'xm', 'xb', 'nl', 'bqmc', 'cwmc', 'ryrq', 'cyrq', 'blh', 'bazt'];
-const TREE_COLS = ['blmc', 'docname', 'blrq', 'blzt', 'bllx', 'blid'];
-
 function treeDocParams(zyh: string, r: Row): string {
   const p = new URLSearchParams({
     zyh,
-    blid: fieldText(r, ['blid', 'BlId', 'Id', 'id']),
+    blid: fieldText(r, ['blid', 'BlId']),
     bllx: fieldText(r, ['bllx', 'Bllx']),
-    blmc: fieldText(r, ['blmc', 'Blmc']),
+    // dot-1332: PatMedRecordTreeVO không có blmc — tên văn bản là Name.
+    blmc: fieldText(r, ['Name', 'name', 'Docname', 'docname']),
   });
   return p.toString();
 }
 
 function isDoc(r: Row): boolean {
-  return fieldText(r, ['IsRoot', 'isRoot']) !== '1' && !!fieldText(r, ['blid', 'BlId', 'Id', 'id']);
+  return isRecordDoc(r);
 }
 
 /** Cây văn bản của 1 bệnh nhân + link soạn/xem/in/gộp. */
@@ -281,13 +282,13 @@ export function MergeView({ initialZyh }: { initialZyh: string }) {
       {docs.length > 0 && (
         <ul className="mt-4 space-y-2">
           {docs.map((d, i) => {
-            const id = fieldText(d, ['blid', 'BlId', 'Id', 'id']);
+            const id = fieldText(d, ['blid', 'BlId']);
             return (
               <li key={i} className="flex min-w-0 items-center gap-2 rounded border border-slate-200 bg-white px-3 py-2 text-sm">
                 <input type="checkbox" checked={selected.has(id)} onChange={() => toggle(id)}
-                  aria-label={`Chọn ${fieldText(d, ['blmc', 'Blmc'])}`} />
+                  aria-label={`Chọn ${fieldText(d, ['Name', 'name', 'Docname', 'docname'])}`} />
                 <span className="min-w-0 break-words">
-                  {fieldText(d, ['blmc', 'Blmc']) || id} · {fieldText(d, ['docname', 'Docname'])} · {fieldText(d, ['blrq', 'Blrq'])}
+                  {fieldText(d, ['Name', 'name', 'Docname', 'docname']) || id} · {fieldText(d, ['docname', 'Docname'])} · {fieldText(d, ['blrq', 'Blrq'])}
                 </span>
               </li>
             );
@@ -382,7 +383,7 @@ export function AdviceView({ initialZyh }: { initialZyh: string }) {
       {rows.length > 0 && (
         <>
           <p className="mt-4 text-sm text-slate-600">{rows.length}{totalOf(res) ? ` / ${totalOf(res)}` : ''} dòng</p>
-          <DataTable rows={rows} preferred={['yzmc', 'yzlx', 'kssj', 'jssj', 'ysmc', 'zt', 'xmmc', 'jyjg']} maxCols={10} />
+          <DataTable rows={rows} preferred={tab === 'advice' ? ADVICE_COLS : LIS_PACS_COLS} maxCols={10} />
         </>
       )}
     </>
@@ -419,11 +420,11 @@ export function BlysView() {
       <h2 className="mt-5 text-base font-semibold text-slate-900">Cây yếu tố bệnh án</h2>
       <State loading={tree.loading} res={tree.res} hasData={treeRows.length > 0}
         emptyText="Chưa có nút cây yếu tố nào cho mã cha đã chọn." />
-      <DataTable rows={treeRows} preferred={['text', 'name', 'ysmc', 'id', 'parentId']} />
+      <DataTable rows={treeRows} preferred={BLYS_TREE_COLS} />
       <h2 className="mt-5 text-base font-semibold text-slate-900">Danh sách yếu tố/bác sĩ ghi chép</h2>
       <State loading={grid.loading} res={grid.res} hasData={rows.length > 0}
         emptyText="Không có yếu tố/bác sĩ nào khớp từ khóa." />
-      <DataTable rows={rows} preferred={['ysmc', 'ysbm', 'name', 'code', 'px', 'zt']}
+      <DataTable rows={rows} preferred={BLYS_GRID_COLS}
         actions={(r) => (
           <>
             <button type="button" className={ghostCls}
@@ -633,7 +634,7 @@ export function SurgeryView({ initialZyh, editMode }: { initialZyh: string; edit
             'Đã lưu danh sách phẫu thuật trang bìa.')} />
       ) : (
         <>
-          <DataTable rows={rows} preferred={['ssmc', 'ssdm', 'ssrq', 'ssys', 'mzfs', 'ssjb']} maxCols={10} />
+          <DataTable rows={rows} preferred={SURGERY_COLS} maxCols={10} />
           <p className="mt-3 text-sm">
             <Link prefetch={false} className="text-blue-700 underline" href={`/benh-an/phau-thuat/soan?zyh=${encodeURIComponent(applied.zyh)}`}>
               Soạn/sửa phẫu thuật trang bìa

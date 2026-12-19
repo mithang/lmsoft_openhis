@@ -4,7 +4,10 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { fieldLabel } from '@his-next/i18n';
 import { DEFAULT_ZYH } from '@/lib/emr-record';
-import { fieldText, rowKeyValue, ruleFormFromItem } from '@/lib/emr-ui-helpers';
+import {
+  BLCTGL_COLS, DIAG_COLS, OUTPATIENT_COLS, OUTPATIENT_TREE_COLS, RULES_TREE_COLS,
+  STRUCTURE_COLS, blctglSubmitFields, fieldText, rowKeyValue, ruleFormFromItem,
+} from '@/lib/emr-ui-helpers';
 import {
   ConfirmDelete, DataTable, DetailList, EntityForm, Field, LimitNote, Notice, State,
   btnCls, ghostCls, inputCls, rowsOf, totalOf, useBff, useSubmit, type Row,
@@ -51,7 +54,7 @@ export function StructureView() {
       <h2 className="mt-5 text-base font-semibold text-slate-900">Cây yếu tố cấu trúc bệnh án</h2>
       <State loading={tree.loading} res={tree.res} hasData={treeRows.length > 0}
         emptyText="Chưa có yếu tố cấu trúc nào." />
-      <DataTable rows={treeRows} preferred={['text', 'name', 'ysmc', 'id', 'parentId', 'px', 'zt']} maxCols={9}
+      <DataTable rows={treeRows} preferred={STRUCTURE_COLS} maxCols={9}
         onRowClick={(r) => {
           const id = rowKeyValue(r);
           setElementId(id);
@@ -181,7 +184,7 @@ export function RulesView() {
       <h2 className="mt-4 text-base font-semibold text-slate-900">Loại văn bản áp quy tắc</h2>
       <State loading={tree.loading} res={tree.res} hasData={treeRows.length > 0}
         emptyText="Chưa có loại văn bản nào trong cây quy tắc." />
-      <DataTable rows={treeRows} preferred={['text', 'name', 'bllxmc', 'id', 'bllx']}
+      <DataTable rows={treeRows} preferred={RULES_TREE_COLS}
         onRowClick={(r) => {
           const v = fieldText(r, ['bllx', 'Id', 'id', 'code']);
           setBllx(v);
@@ -268,7 +271,7 @@ export function BlctglView({ mode }: { mode: 'main' | 'xem' | 'chan-doan' | 'hie
           <h2 className="mt-5 text-base font-semibold text-slate-900">Cây danh mục quản lý bệnh án</h2>
           <State loading={tree.loading} res={tree.res} hasData={treeRows.length > 0}
             emptyText="Chưa có mục danh mục nào ở cấp đã chọn." />
-          <DataTable rows={treeRows} preferred={['text', 'mlmc', 'name', 'id', 'parentId', 'mlqx', 'px', 'zt']} maxCols={9}
+          <DataTable rows={treeRows} preferred={BLCTGL_COLS} maxCols={9}
             onRowClick={(r) => setParentId(rowKeyValue(r))}
             actions={readOnly ? undefined : (r) => (
               <>
@@ -300,7 +303,7 @@ export function BlctglView({ mode }: { mode: 'main' | 'xem' | 'chan-doan' | 'hie
           {diagRows.length > 0 && (
             <p className="mt-2 text-sm text-slate-600">{diagRows.length}{totalOf(diag.res) ? ` / ${totalOf(diag.res)}` : ''} chẩn đoán</p>
           )}
-          <DataTable rows={diagRows} preferred={['zddm', 'zdmc', 'zdlx', 'pym']} maxCols={9} />
+          <DataTable rows={diagRows} preferred={DIAG_COLS} maxCols={9} />
         </>
       )}
       {editing && (
@@ -310,11 +313,11 @@ export function BlctglView({ mode }: { mode: 'main' | 'xem' | 'chan-doan' | 'hie
           submitLabel="Lưu mục" busy={busy}
           onCancel={() => setEditing(null)}
           onSubmit={(entity) => {
+            // dot-1332: type='mulu' khi tạo mục gốc + map qx (blctglSubmitFields).
+            const f = blctglSubmitFields(entity, parentId, editing.keyValue, qx);
             void submit('/api/emr/blctgl', {
-              action: 'submit', entity, keyValue: editing.keyValue,
-              type: fieldText(entity, ['type']), mlqx: fieldText(entity, ['mlqx']),
-              mlmc: fieldText(entity, ['mlmc', 'name', 'text']),
-              parentId: fieldText(entity, ['parentId']) || parentId,
+              action: 'submit', entity: f.entity, keyValue: editing.keyValue,
+              type: f.type, mlqx: f.mlqx, mlmc: f.mlmc, parentId: f.parentId,
             }, 'Đã lưu mục danh mục bệnh án.').then((r) => { if (r.ok) setEditing(null); });
           }} />
       )}
@@ -351,7 +354,7 @@ export function OutpatientView() {
       {rows.length > 0 && (
         <p className="mt-4 text-sm text-slate-600">{rows.length}{totalOf(list.res) ? ` / ${totalOf(list.res)}` : ''} lượt ngoại trú — bấm dòng để xem bệnh nhân + cây văn bản</p>
       )}
-      <DataTable rows={rows} preferred={['mzh', 'xm', 'xb', 'nl', 'ksmc', 'jzrq', 'zdmc']} maxCols={9}
+      <DataTable rows={rows} preferred={OUTPATIENT_COLS} maxCols={9}
         onRowClick={(r) => setMzh(fieldText(r, ['mzh', 'Mzh']))} />
       {mzh && (
         <>
@@ -361,7 +364,7 @@ export function OutpatientView() {
           <h2 className="mt-5 text-base font-semibold text-slate-900">Cây văn bản ngoại trú</h2>
           <State loading={tree.loading} res={tree.res} hasData={treeRows.length > 0}
             emptyText="Lượt ngoại trú chưa có văn bản bệnh án nào." />
-          <DataTable rows={treeRows} preferred={['blmc', 'docname', 'blrq', 'blzt', 'bllx']} />
+          <DataTable rows={treeRows} preferred={OUTPATIENT_TREE_COLS} />
         </>
       )}
     </>

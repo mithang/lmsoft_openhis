@@ -82,6 +82,85 @@ export function hljlSubmitPayload(data: EmrUiRow, blId: string, zyh: string) {
 }
 
 /**
+ * dot-1332 (emr-preferred-fieldtext-scan): preferred theo TÊN THẬT của VO/
+ * serializer EMR.API từng endpoint (kiểm cả kế thừa + SQL select). Tên sai
+ * bị pickColumns bỏ lặng lẽ rồi lấp cột audit/mã nội bộ — khóa bằng unit
+ * test dot1332 với row mẫu đúng shape VO. PAT_COLS hợp nhất 4 scope
+ * my/ward/discharged/list (phần PAT_COLS của dot-1312 BLOCKED gộp vào đây):
+ * sex/age/cqrq/RecordStu là tên thật (xb/nl/cyrq/bazt không tồn tại), age chỉ
+ * my/ward/discharged còn birth chỉ list, bqmc không scope nào trả (DTO thiếu
+ * property) và blh trống ở my (SQL không select) nên bỏ khỏi mảng chung.
+ */
+export const PAT_COLS = ['zyh', 'xm', 'sex', 'age', 'birth', 'cwmc', 'ryrq', 'cqrq', 'zdmc', 'ysmc', 'RecordStu'];
+/** PatMedRecordTreeVO: Name/Docname/Blrq/Blzt/bllx/BlId (không có blmc). */
+export const TREE_COLS = ['Name', 'docname', 'blrq', 'blzt', 'bllx', 'blid'];
+export const OUTPATIENT_TREE_COLS = ['Name', 'docname', 'blrq', 'blzt', 'bllx'];
+/** CqyzPrintVo đủ tzsj/deptname; LsyzPrintVo là zfsj/wardname — tách mảng. */
+export const YZ_COLS_CQ = ['xmmc', 'yzpcmc', 'kssj', 'tzsj', 'ysgh', 'deptname', 'bedCode', 'yzzt'];
+export const YZ_COLS_LS = ['xmmc', 'yzpcmc', 'kssj', 'zfsj', 'ysgh', 'wardname', 'bedCode', 'yzzt'];
+/** bl_ElementDomainEntity: Table_Name/Table_EngLish_Name/Bllx/Px/Zt/Id. */
+export const STRUCTURE_COLS = ['Table_Name', 'Table_EngLish_Name', 'Bllx', 'Id', 'Px', 'Zt'];
+/** bl_bllxEntity (Rules-tree): bỏ text/name thừa không tồn tại. */
+export const RULES_TREE_COLS = ['bllxmc', 'Id', 'bllx', 'ParentId', 'IsRoot'];
+/** Blctgl: gốc wrapper {text,id,parentId}, con BlctglEntity {mc,qx,ctnr,zt}. */
+export const BLCTGL_COLS = ['text', 'mc', 'id', 'parentId', 'qx', 'ctnr', 'zt'];
+/** DiagnoseDTO qua SQL zdCode/zdmc zdName/icd10/zdlx (không zddm/zdmc/pym). */
+export const DIAG_COLS = ['zdCode', 'zdName', 'icd10', 'zdlx'];
+/** TreatEntityVO: nlshow/ghksmc/zlkssj, không có zdmc. */
+export const OUTPATIENT_COLS = ['mzh', 'xm', 'xb', 'nlshow', 'ghksmc', 'zlkssj'];
+/** InpWardPatTreeVO: hzxm/sex/nl/bqmc/rqrq (không text/xm/cwmc). */
+export const NURSING_PAT_COLS = ['zyh', 'hzxm', 'sex', 'nl', 'bqmc', 'rqrq'];
+/** HljldataVO: jlrq/jlwzsj/bqhlcontent/hsqm/zt (không rq/sj/nr). */
+export const HLJL_COLS = ['jlrq', 'jlwzsj', 'bqhlcontent', 'hsqm', 'zt'];
+/** AdviceListGridVO: yznr/yzlx/kssj/tzsj/ysmc/yzzt. */
+export const ADVICE_COLS = ['yznr', 'yzlx', 'kssj', 'tzsj', 'ysmc', 'yzzt'];
+/** Lis/PacsReportSqdhValueVo: sqdh/xmmc/xm/sqsj/ztmc/syncStatus. */
+export const LIS_PACS_COLS = ['sqdh', 'xmmc', 'xm', 'sqsj', 'ztmc', 'syncStatus'];
+/** Blys: gốc wrapper {text,id,parentId}, con BlysEntity {ysmc,yssjid,yscode}. */
+export const BLYS_TREE_COLS = ['text', 'ysmc', 'id', 'parentId', 'yssjid', 'yscode'];
+export const BLYS_GRID_COLS = ['ysmc', 'yscode', 'px', 'zt'];
+/** BasyOpDto: SSJCZMC/SSJCZBM/SSJCZRQ/SZMC/MZFS/SSJB. */
+export const SURGERY_COLS = ['SSJCZMC', 'SSJCZBM', 'SSJCZRQ', 'SZMC', 'MZFS', 'SSJB'];
+
+/**
+ * dot-1332 IsRoot an toàn: PatMedRecordTreeVO không có IsRoot (chỉ shape
+ * Manage mới có) nên không dựa vào nó một mình — văn bản thật phải có BlId
+ * riêng; KHÔNG fallback Id/id (nút nhóm mang Id sẽ bị coi là văn bản, link
+ * Soạn/Xóa/Gộp sai đối tượng). IsRoot='1' nếu backend bổ sung sau vẫn chặn.
+ */
+export function isRecordDoc(row: EmrUiRow): boolean {
+  return fieldText(row, ['IsRoot', 'isRoot']) !== '1'
+    && !!fieldText(row, ['blid', 'BlId']);
+}
+
+/**
+ * dot-1332 Blctgl submit: form không nguồn nào có trường `type` nên trước
+ * đây type luôn '' — tạo mục gốc không vào nhánh mulu của SubmitBlctgl
+ * (parentId='0', qx=mlqx, mc=mlmc), dòng mới parentId='' + qx=0 không hiện
+ * ở cây nào. Tạo mới không cha -> type='mulu'; mlqx rỗng lấy quyền đang lọc
+ * cây (fallbackQx); mlmc lấy mc người dùng gõ; qx map vào entity cho nhánh
+ * mục con (backend giữ entity.qx) khi có mlqx thật, không ghi đè khi sửa.
+ */
+export function blctglSubmitFields(
+  entity: EmrUiRow, parentIdState: string, keyValue: string, fallbackQx: string,
+): { entity: EmrUiRow; type: string; mlqx: string; mlmc: string; parentId: string } {
+  const parentId = fieldText(entity, ['parentId']) || parentIdState;
+  // Fallback quyền lọc chỉ khi tạo mới — sửa mục không được ghi đè qx gốc
+  // (trừ khi người dùng chọn mlqx tường minh trong form).
+  const explicitMlqx = fieldText(entity, ['mlqx']);
+  const mlqx = explicitMlqx || (!keyValue ? fallbackQx : '');
+  const mlmc = fieldText(entity, ['mlmc', 'mc', 'name', 'text']);
+  const isRootCreate = !keyValue && !parentId;
+  return {
+    entity: mlqx ? { ...entity, qx: mlqx } : entity,
+    type: isRootCreate ? 'mulu' : '',
+    mlqx,
+    mlmc,
+    parentId,
+  };
+}
+
+/**
  * Cột bảng: cột ưu tiên (nếu có trong dữ liệu) trước, rồi các trường vô hướng
  * còn lại theo thứ tự xuất hiện; tối đa `max` cột để mobile không vỡ layout
  * (bảng vẫn cuộn ngang trong khung).

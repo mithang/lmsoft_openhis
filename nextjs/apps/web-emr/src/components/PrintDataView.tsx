@@ -8,8 +8,8 @@
 import { useState } from 'react';
 import { DataTable, DetailList, Field, State, btnCls, rowsOf, useBff, type Row } from './EmrUi';
 import { DEFAULT_ZYH } from '@/lib/emr-record';
+import { YZ_COLS_CQ, YZ_COLS_LS } from '@/lib/emr-ui-helpers';
 
-const YZ_COLS = ['xmmc', 'yzpcmc', 'kssj', 'tzsj', 'ysgh', 'deptname', 'bedCode', 'yzzt'];
 const HL_COLS = ['rqsj', 'tw', 'ml', 'hxpl', 'xy', 'ysqk', 'hsqm'];
 
 function PrintSection({
@@ -73,13 +73,13 @@ export function PrintDataView() {
       <PrintSection
         title="Dữ liệu in y lệnh dài hạn"
         url={q('cqyz', { isSign: applied.isSign })}
-        preferred={YZ_COLS}
+        preferred={YZ_COLS_CQ}
         emptyText="Không có dòng y lệnh dài hạn nào cho số nhập viện này."
       />
       <PrintSection
         title="Dữ liệu in y lệnh lâm thời"
         url={q('lsyz', { isSign: applied.isSign })}
-        preferred={YZ_COLS}
+        preferred={YZ_COLS_LS}
         emptyText="Không có dòng y lệnh lâm thời nào cho số nhập viện này."
       />
       <PrintSection
