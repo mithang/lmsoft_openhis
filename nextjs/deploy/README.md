@@ -67,9 +67,14 @@ heap 128MB median/max xấu đi rõ nên không dùng. Launcher mặc định
   cổng nào** (trước đây thiếu file = thử bật cả 11, ngược kết luận RAM).
   Muốn chạy phải tạo shed file tường minh liệt kê mọi app không chạy thường
   trực, chỉ để ngoài 2–3 cổng đã chốt trên máy 8GB; máy riêng muốn bật cả 11
-  cũng phải ghi tường minh 1 dòng comment (vd `# allow-all`). Chốt phụ: dừng
-  khởi động thêm khi RAM available <400MB. **Chưa gắn vào `recovery.sh`
-  prod/watchdog** — gắn là bước deploy riêng, sau khi user quyết cổng nào.
+  cũng phải ghi tường minh 1 dòng comment (vd `# allow-all`). Đọc shed có
+  chuẩn hoá (dot-596): trim whitespace đầu/cuối từng dòng (CRLF, space, tab
+  đều khớp), bỏ dòng trống/BOM; cổng chỉ mở khi có ≥1 dòng có nghĩa (tên
+  app hoặc comment tường minh `#...`) — file toàn whitespace hoặc toàn dòng
+  lạ vẫn default-deny 0 cổng kèm cảnh báo, dòng lạ (vd gõ sai tên app) bị
+  cảnh báo và bỏ qua. Chốt phụ: dừng khởi động thêm khi RAM available
+  <400MB. **Chưa gắn vào `recovery.sh` prod/watchdog** — gắn là bước deploy
+  riêng, sau khi user quyết cổng nào.
 - `systemd/openhis-next@.service` — mẫu unit 1 app (`NEXT_HEAP_MB=256` thống
   nhất launcher/README, `MemoryMax=512M` là trần bảo vệ không phải ngân sách
   RAM, restart on-failure) cho máy chủ thật; chỉ enable số cổng đã chốt theo
