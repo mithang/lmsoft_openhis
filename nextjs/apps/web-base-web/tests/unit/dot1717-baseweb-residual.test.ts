@@ -1,0 +1,94 @@
+import { readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { describe, expect, it } from 'vitest';
+
+const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
+const repo = join(root, '../../..');
+const read = (p: string) => readFileSync(join(root, p), 'utf8');
+const readRepo = (p: string) => readFileSync(join(repo, p), 'utf8');
+
+/**
+ * dot-1717 — audit placeholder ô form (residual sau dot-1699/1710
+ * placeholder keyword): Form gốc (Base.Web ưu tiên, HOSP.Web cho
+ * ChargeCategory/SysChargeItem/Department/Ward/User/SysMedicine —
+ * form thuốc gốc là SysMedicineAdd.cshtml) khai placeholder khác
+ * rỗng cho 58 field trên 24 trang, FE trước đây chỉ có
+ * UserPassword, còn lại rơi về placeholder=label. Nay khai đúng
+ * nguyên văn gốc qua BaseField.placeholder sẵn có (client
+ * `f.placeholder ?? f.label` x3: textarea/input form/input search);
+ * payload không đổi. Trang gốc placeholder rỗng/không khai
+ * (SysMedicineUsage, Rehab x2, Application) giữ fallback nhãn,
+ * không bịa. Không mở flCode/badlCode/nbdlCode/isKss/kssId.
+ * Assert exact cũ dot1571 (WeChat), dot1626 (sn/zycls/mzcls),
+ * dot1635 (kcyjz/bzs/zycls/mzcls) cập nhật theo object mới.
+ */
+const CASES: Array<[string, string, Array<[string, string]>]> = [
+  ['cau-hinh-toan-cuc', 'Newtouch.HIS.Base/Newtouch.HIS.Base.Web/Views/SysGlobalConfig/Form.cshtml', [['Name', 'Vui lòng nhập tên'], ['Code', 'Vui lòng nhập mã'], ['Value', 'Vui lòng nhập giá trị']]],
+  ['co-so', 'Newtouch.HIS.Base/Newtouch.HIS.Base.Web/Views/Organize/Form.cshtml', [['Name', 'Vui lòng nhập tên'], ['Code', 'Vui lòng nhập mã'], ['WeChat', 'Vui lòng nhập số WeChat chính thức'], ['Address', 'Vui lòng nhập địa chỉ']]],
+  ['co-so/chi-tiet', 'Newtouch.HIS.Base/Newtouch.HIS.Base.Web/Views/Organize/Form.cshtml', [['Name', 'Vui lòng nhập tên'], ['Code', 'Vui lòng nhập mã'], ['WeChat', 'Vui lòng nhập số WeChat chính thức'], ['Address', 'Vui lòng nhập địa chỉ']]],
+  ['danh-muc-thu-phi', 'Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Views/SysChargeItem/Form.cshtml', [['sfxmCode', 'Vui lòng nhập mã']]],
+  ['du-lieu-co-ban/chan-doan', 'Newtouch.HIS.Base/Newtouch.HIS.Base.Web/Views/SysDiagnosis/Form.cshtml', [['zdmc', 'Vui lòng nhập tên'], ['zdCode', 'Vui lòng nhập mã']]],
+  ['du-lieu-co-ban/chuc-vu', 'Newtouch.HIS.Base/Newtouch.HIS.Base.Web/Views/Duty/Form.cshtml', [['Name', 'Vui lòng nhập tên'], ['Code', 'Vui lòng nhập mã']]],
+  ['du-lieu-co-ban/chung-hau-dong-y', 'Newtouch.HIS.Base/Newtouch.HIS.Base.Web/Views/SysTCMSyndrome/Form.cshtml', [['zhmc', 'Vui lòng nhập tên'], ['zhCode', 'Vui lòng nhập mã']]],
+  ['du-lieu-co-ban/dan-toc', 'Newtouch.HIS.Base/Newtouch.HIS.Base.Web/Views/SysNation/Form.cshtml', [['mzmc', 'Vui lòng nhập tên'], ['mzCode', 'Vui lòng nhập mã']]],
+  ['du-lieu-co-ban/dang-bao-che', 'Newtouch.HIS.Base/Newtouch.HIS.Base.Web/Views/SysMedicineFormulation/Form.cshtml', [['jxmc', 'Vui lòng nhập tên'], ['jxCode', 'Vui lòng nhập mã']]],
+  ['du-lieu-co-ban/don-vi-thuoc', 'Newtouch.HIS.Base/Newtouch.HIS.Base.Web/Views/SysMedicineUnit/Form.cshtml', [['ypdwmc', 'Vui lòng nhập tên'], ['ypdwCode', 'Vui lòng nhập mã']]],
+  ['du-lieu-co-ban/khoa', 'Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Views/Department/Form.cshtml', [['Name', 'Vui lòng nhập tên'], ['Code', 'Vui lòng nhập mã']]],
+  ['du-lieu-co-ban/khu-benh', 'Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Views/Ward/Form.cshtml', [['bqmc', 'Vui lòng nhập tên'], ['bqCode', 'Vui lòng nhập mã']]],
+  ['du-lieu-co-ban/ma-loi', 'Newtouch.HIS.Base/Newtouch.HIS.Base.Web/Views/ItemsData/Form.cshtml', [['Name', 'Vui lòng nhập tên'], ['Code', 'Vui lòng nhập mã']]],
+  ['du-lieu-co-ban/nhom-thu-phi', 'Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Views/ChargeCategory/Form.cshtml', [['dlmc', 'Vui lòng nhập tên'], ['dlCode', 'Vui lòng nhập mã'], ['sn', 'Giữ tối đa 4 chữ số thập phân']]],
+  ['du-lieu-co-ban/phan-loai-thuoc', 'Newtouch.HIS.Base/Newtouch.HIS.Base.Web/Views/SysMedicineClassification/Form.cshtml', [['ypflmc', 'Vui lòng nhập tên'], ['ypflCode', 'Vui lòng nhập mã']]],
+  ['du-lieu-co-ban/phuong-thuc-nhap-xuat', 'Newtouch.HIS.Base/Newtouch.HIS.Base.Web/Views/SysMedicineStorageIOMode/Form.cshtml', [['crkfsmc', 'Vui lòng nhập tên'], ['crkfsCode', 'Vui lòng nhập mã']]],
+  ['du-lieu-co-ban/phuong-thuc-tra-tien-mat', 'Newtouch.HIS.Base/Newtouch.HIS.Base.Web/Views/ItemsData/Form.cshtml', [['Name', 'Vui lòng nhập tên'], ['Code', 'Vui lòng nhập mã']]],
+  ['du-lieu-co-ban/quoc-tich', 'Newtouch.HIS.Base/Newtouch.HIS.Base.Web/Views/SysNationality/Form.cshtml', [['gjmc', 'Vui lòng nhập tên'], ['gjCode', 'Vui lòng nhập mã']]],
+  ['du-lieu-co-ban/sys-items', 'Newtouch.HIS.Base/Newtouch.HIS.Base.Web/Views/ItemsType/Form.cshtml', [['Name', 'Vui lòng nhập tên'], ['Code', 'Vui lòng nhập mã']]],
+  ['du-lieu-co-ban/tinh-chat-benh-nhan', 'Newtouch.HIS.Base/Newtouch.HIS.Base.Web/Views/ItemsData/Form.cshtml', [['Name', 'Vui lòng nhập tên'], ['Code', 'Vui lòng nhập mã']]],
+  ['du-lieu-co-ban/vi-tri', 'Newtouch.HIS.Base/Newtouch.HIS.Base.Web/Views/Duty/Form.cshtml', [['Name', 'Vui lòng nhập tên'], ['Code', 'Vui lòng nhập mã']]],
+  ['quan-tri/nguoi-dung', 'Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Views/User/Form.cshtml', [['Account', 'Vui lòng nhập tài khoản'], ['UserPassword', 'Vui lòng nhập mật khẩu']]],
+  ['tu-dien', 'Newtouch.HIS.Base/Newtouch.HIS.Base.Web/Views/ItemsData/Form.cshtml', [['Name', 'Vui lòng nhập tên'], ['Code', 'Vui lòng nhập mã']]],
+  ['danh-muc-thuoc', 'Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Views/SysMedicine/SysMedicineAdd.cshtml', [['kcyjz', 'Đặt giá trị theo đơn vị nhỏ nhất'], ['zycldw', 'Đơn vị nội trú'], ['zycls', 'Hệ số chuyển đổi nội trú'], ['mzcldw', 'Đơn vị ngoại trú'], ['mzcls', 'Hệ số chuyển đổi ngoại trú'], ['bzdw', 'Đơn vị kho thuốc'], ['bzs', 'Hệ số chuyển đổi kho thuốc']]],
+];
+
+describe('dot-1717 placeholder form đúng Form gốc', () => {
+  it('provenance: id + placeholder gốc từng field', () => {
+    for (const [, form, fields] of CASES) {
+      const orig = readRepo(form);
+      for (const [name, ph] of fields) {
+        expect(orig, `${form}#${name}`).toMatch(
+          new RegExp(`id="${name}"[^>]*placeholder="${ph}"`),
+        );
+      }
+    }
+  });
+
+  it('FE: mỗi field khai placeholder gốc đúng 1 lần trong object, blocked vắng mặt', () => {
+    for (const [page, , fields] of CASES) {
+      const fe = read(`src/app/${page}/page.tsx`);
+      for (const [name, ph] of fields) {
+        const m = fe.match(new RegExp(`\\{ name: '${name}'.*?\\}(?=, \\{ name:|\\],)`, 's'));
+        expect(m, `${page} ${name}`).not.toBeNull();
+        expect(m![0]).toContain(`placeholder: '${ph}'`);
+        expect(m![0].match(/placeholder:/g)).toHaveLength(1);
+      }
+      for (const blocked of ['flCode', 'badlCode', 'nbdlCode', 'isKss', 'kssId']) {
+        expect(fe, page).not.toContain(`name: '${blocked}'`);
+      }
+    }
+  });
+
+  it('guard: trang gốc không placeholder form giữ fallback nhãn; client fallback x3', () => {
+    for (const page of [
+      'du-lieu-co-ban/cach-dung-thuoc',
+      'phuc-hoi/khoan-thu',
+      'phuc-hoi/phan-loai-phi',
+      'ung-dung',
+      'ung-dung/co-so',
+      'co-so/ung-dung',
+    ]) {
+      expect(read(`src/app/${page}/page.tsx`), page).not.toContain('placeholder:');
+    }
+    const client = read('src/components/BaseCrudClient.tsx');
+    expect(client.match(/placeholder=\{f\.placeholder \?\? f\.label\}/g)).toHaveLength(3);
+  });
+});

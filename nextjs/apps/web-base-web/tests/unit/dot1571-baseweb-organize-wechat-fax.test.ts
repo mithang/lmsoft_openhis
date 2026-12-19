@@ -49,7 +49,7 @@ describe('dot-1571 BaseWeb Organize WeChat/Fax/Description + xóa text tùy ch�
   it('wire CRUD 2 trang co-so: WeChat/Fax/Description tùy chọn, không TopOrganizeId', () => {
     for (const p of ['src/app/co-so/page.tsx', 'src/app/co-so/chi-tiet/page.tsx']) {
       const page = read(p);
-      expect(page).toContain("{ name: 'WeChat', label: 'WeChat' }");
+      expect(page).toContain("{ name: 'WeChat', label: 'WeChat', placeholder: 'Vui lòng nhập số WeChat chính thức' }");
       expect(page).toContain("{ name: 'Fax', label: 'Fax' }");
       expect(page).toContain("{ name: 'Description', label: 'Giới thiệu', type: 'textarea' }");
       expect(page).not.toContain("name: 'WeChat', label: 'WeChat', required");

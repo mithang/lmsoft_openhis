@@ -140,7 +140,7 @@ describe('dot-1626 BaseWeb ChargeCategory dllb/fjCode/fjmc/px/sn', () => {
     expect(page).toContain("{ name: 'fjmc', label: 'Phân loại sở thuộc', hideInForm: true }");
     expect(page).toContain("{ name: 'px', label: 'Thứ tự', type: 'number', step: '1' }");
     expect(page).toContain(
-      "{ name: 'sn', label: 'Thuế suất', type: 'number', step: 'any', valueLabels: { '': '0' } }",
+      "{ name: 'sn', label: 'Thuế suất', type: 'number', step: 'any', valueLabels: { '': '0' }, placeholder: 'Giữ tối đa 4 chữ số thập phân' }",
     );
     const order = ['ParentId', 'dllb', 'fjCode', 'fjmc', 'mzzybz', 'px', 'sn', 'zt'];
     for (let i = 1; i < order.length; i++) {
@@ -203,8 +203,8 @@ describe('dot-1626 BaseWeb User Description + SysMedicine columns', () => {
     for (const s of [
       "{ name: 'spm', label: 'Tên thương mại', hideInTable: true }",
       "{ name: 'ycmc', label: 'Tên nhà sản xuất' }",
-      "{ name: 'zycls', label: 'Số lượng lẻ nội trú', type: 'number', step: '1', required: true }",
-      "{ name: 'mzcls', label: 'Số lượng lẻ ngoại trú', type: 'number', step: '1', required: true }",
+      "{ name: 'zycls', label: 'Số lượng lẻ nội trú', type: 'number', step: '1', required: true, placeholder: 'Hệ số chuyển đổi nội trú' }",
+      "{ name: 'mzcls', label: 'Số lượng lẻ ngoại trú', type: 'number', step: '1', required: true, placeholder: 'Hệ số chuyển đổi ngoại trú' }",
       "{ name: 'zfbl', label: 'Tỷ lệ tự trả', type: 'number', step: 'any', allowNegative: true }",
       "{ name: 'djdw', label: 'Đơn vị định giá', hideInForm: true }",
       "{ name: 'ypbzdm', label: 'Mã đóng gói thuốc', hideInForm: true }",
