@@ -13,7 +13,7 @@ export default async function Page() {
       <HerpGridView config={{
  title: 'Nhập kho', description: 'Chứng từ nhập kho + lưu tạm — đúng bản gốc (lưu phiếu qua biểu mẫu chứng từ ở trang Chứng từ kho).',
  action: 'ReceiptMain',
- fixedParams: { from: 'query' }, searchFields: [{ name: 'kssj', label: 'Từ ngày', type: 'date' }, { name: 'jssj', label: 'Đến ngày', type: 'date' }], detailAction: 'ReceiptDetail', detailParam: 'crkId', toolbarActions: [{ label: 'Sinh số phiếu nhập', action: 'GenerateRkdh' }],
+ fixedParams: { from: 'query' }, searchFields: [{ name: 'kssj', label: 'Từ ngày', type: 'date' }, { name: 'jssj', label: 'Đến ngày', type: 'date' }], detailAction: 'ReceiptDetail', detailParam: 'crkId', idField: 'crkId', toolbarActions: [{ label: 'Sinh số phiếu nhập', action: 'GenerateRkdh' }],
 }} />
       <ChungTuForm initialMode="in" lockMode />
     </Shell>
