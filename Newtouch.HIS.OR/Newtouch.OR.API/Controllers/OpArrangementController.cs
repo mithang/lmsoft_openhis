@@ -92,10 +92,16 @@ namespace Newtouch.OR.API.Controllers
                 // dot-474 (rows-affected): repo trả số dòng SqlSugar ghi;
                 // mỗi write đúng 1 dòng (Insert mới/Update theo khóa), 0 dòng
                 // nghĩa là không ghi được — fail rõ thay vì success giả.
-                EnsureWritten(_arrangementRepo.SubmitForm(entity, applyId, arrangeId),
-                    "Lưu lịch xếp phẫu thuật không thành công, vui lòng tải lại dữ liệu và thử lại");
-                EnsureWritten(_applyInfoRepo.UpdateSqzt(applyId, "2"),
-                    "Cập nhật trạng thái đơn phẫu thuật không thành công, vui lòng tải lại dữ liệu và thử lại");
+                // dot-551: cả chuỗi ghi trong 1 transaction OrDb (mẫu
+                // OPApplyDmnService) — write sau fail thì write trước
+                // rollback thay vì commit dở; guard/đọc ở trên giữ ngoài.
+                RunInTransaction(() =>
+                {
+                    EnsureWritten(_arrangementRepo.SubmitForm(entity, applyId, arrangeId),
+                        "Lưu lịch xếp phẫu thuật không thành công, vui lòng tải lại dữ liệu và thử lại");
+                    EnsureWritten(_applyInfoRepo.UpdateSqzt(applyId, "2"),
+                        "Cập nhật trạng thái đơn phẫu thuật không thành công, vui lòng tải lại dữ liệu và thử lại");
+                });
                 resp.data = new { message = "Thao tác thành công." };
                 resp.code = ResponseResultCode.SUCCESS;
             }, req));
@@ -195,11 +201,15 @@ namespace Newtouch.OR.API.Controllers
                     throw new FailedException("Không tìm thấy lịch xếp phẫu thuật");
                 var arrange = _arrangementRepo.FindEntity(arrangeId);
                 var wasArranged = arrange != null && arrange.sqzt == "2";
-                EnsureWritten(_arrangementRepo.DeleteForm(arrangeId),
-                    "Xóa lịch xếp phẫu thuật không thành công, vui lòng tải lại dữ liệu và thử lại");
-                if (wasArranged)
-                    EnsureWritten(_applyInfoRepo.UpdateSqzt(r.keyValue, "1"),
-                        "Cập nhật trạng thái đơn phẫu thuật không thành công, vui lòng tải lại dữ liệu và thử lại");
+                // dot-551: xóa lịch + trả sqzt về "1" cùng 1 transaction.
+                RunInTransaction(() =>
+                {
+                    EnsureWritten(_arrangementRepo.DeleteForm(arrangeId),
+                        "Xóa lịch xếp phẫu thuật không thành công, vui lòng tải lại dữ liệu và thử lại");
+                    if (wasArranged)
+                        EnsureWritten(_applyInfoRepo.UpdateSqzt(r.keyValue, "1"),
+                            "Cập nhật trạng thái đơn phẫu thuật không thành công, vui lòng tải lại dữ liệu và thử lại");
+                });
                 resp.data = new { message = "Thao tác thành công." };
                 resp.code = ResponseResultCode.SUCCESS;
             }, req));
@@ -209,6 +219,26 @@ namespace Newtouch.OR.API.Controllers
         private static void EnsureWritten(int rows, string message)
         {
             if (rows <= 0) throw new FailedException(message);
+        }
+
+        // dot-551: transaction xuyên repo trên connection OrDb dùng chung
+        // (RepositoryBase.Db đều là OrDb.GetConnection() của SqlSugarScope
+        // tĩnh), đúng mẫu OPApplyDmnService.SubmitApplyForm. Lỗi rollback
+        // (đã rollback/connection đóng) không được che exception gốc.
+        private static void RunInTransaction(Action writes)
+        {
+            var db = OrDb.GetConnection();
+            db.Ado.BeginTran();
+            try
+            {
+                writes();
+                db.Ado.CommitTran();
+            }
+            catch
+            {
+                try { db.Ado.RollbackTran(); } catch { /* giữ exception gốc */ }
+                throw;
+            }
         }
     }
 }
