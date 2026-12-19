@@ -1,3 +1,5 @@
+using System;
+using System.Collections.Generic;
 using System.Linq;
 using Microsoft.AspNetCore.Mvc;
 using Newtouch.MRQC.API.Envelope;
@@ -27,19 +29,22 @@ namespace Newtouch.MRQC.API.Controllers
         private readonly IQcBlzkDmnService _qcBlzkDmn;
         private readonly ICommonDmnService _commonDmn;
         private readonly IQcItemDataRepo _qcItemDataRepo;
+        private readonly IMrApplyRepo _mrApplyRepo;
 
         public QcController(
             TokenStore tokenStore,
             IMrApplyDmnService mrApplyDmn,
             IQcBlzkDmnService qcBlzkDmn,
             ICommonDmnService commonDmn,
-            IQcItemDataRepo qcItemDataRepo)
+            IQcItemDataRepo qcItemDataRepo,
+            IMrApplyRepo mrApplyRepo)
             : base(tokenStore)
         {
             _mrApplyDmn = mrApplyDmn;
             _qcBlzkDmn = qcBlzkDmn;
             _commonDmn = commonDmn;
             _qcItemDataRepo = qcItemDataRepo;
+            _mrApplyRepo = mrApplyRepo;
         }
 
         /// <summary>Apply/GetBlApplyList gốc: {rows,total,page,records}.</summary>
@@ -73,6 +78,16 @@ namespace Newtouch.MRQC.API.Controllers
         /// Phần ghi cục bộ của Apply/ApprovalApply gốc. BFF phải gọi Manage
         /// MedicalApplyHandle/ModifyApplyApprove trước (đúng thứ tự gốc:
         /// central trước, cục bộ sau, không transaction xuyên hệ thống).
+        ///
+        /// dot-470 (partial success): domain UpdateApplyStatus chỉ throw khi
+        /// UPDATE 0 dòng; cập nhật được 1 phần danh sách (id không tồn tại /
+        /// zt != '1' / khác OrganizeId / token bị domain lọc bỏ im lặng) vẫn
+        /// trả data=true. Kiểm tra trước khi ghi: mọi id phân biệt phải khớp
+        /// đúng predicate của UPDATE domain (id + OrganizeId + zt='1'), thiếu
+        /// bất kỳ id nào thì throw FailedException (envelope FAIL) TRƯỚC khi
+        /// ghi — không partial write, caller không nhận thành công giả.
+        /// Không lọc ApplyStatus để giữ nguyên khả năng retry/idempotency
+        /// của domain (đơn đã duyệt vẫn cập nhật lại được như trước).
         /// </summary>
         [HttpPost("UpdateApplyStatus")]
         [DefaultAuthorize]
@@ -80,11 +95,42 @@ namespace Newtouch.MRQC.API.Controllers
         {
             var response = CommonExecute<UpdateApplyStatusRequest, DefaultResponse>((req, resp) =>
             {
+                var ids = ParseApplyIds(req.shbhlist);
+                var matched = _mrApplyRepo
+                    .IQueryable(p => ids.Contains(p.Id) && p.OrganizeId == req.OrganizeId && p.zt == "1")
+                    .Select(p => p.Id)
+                    .ToList();
+                var matchedCount = new HashSet<string>(matched, StringComparer.OrdinalIgnoreCase).Count;
+                if (matchedCount != ids.Count)
+                {
+                    throw new FailedException(
+                        "Phê duyệt thất bại, không tìm thấy đủ đơn chờ phê duyệt, vui lòng làm mới danh sách chờ phê duyệt");
+                }
                 _mrApplyDmn.UpdateApplyStatus(req.shbhlist, req.OrganizeId, req.deptCode, req.userCode);
                 resp.data = true;
                 resp.code = ResponseResultCode.SUCCESS;
             }, par);
             return CreateResponse(par, response);
+        }
+
+        /// <summary>
+        /// Parse shbhlist đúng cách domain (split ',' + trim + bỏ token rỗng)
+        /// nhưng token chứa ký tự ngoài [chữ/số/-] thì throw rõ thay vì bị
+        /// domain lọc bỏ im lặng. Distinct không phân biệt hoa/thường (collation
+        /// SQL Server mặc định) để id trùng không gây false-partial.
+        /// </summary>
+        private static List<string> ParseApplyIds(string shbhlist)
+        {
+            var tokens = (shbhlist ?? "").Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries)
+                .Select(s => s.Trim())
+                .Where(s => s.Length > 0)
+                .ToList();
+            if (tokens.Count == 0 || tokens.Any(s => !s.All(c => char.IsLetterOrDigit(c) || c == '-')))
+            {
+                throw new FailedException(
+                    "Phê duyệt thất bại, không tìm thấy đơn chờ phê duyệt, vui lòng làm mới danh sách chờ phê duyệt");
+            }
+            return tokens.Distinct(StringComparer.OrdinalIgnoreCase).ToList();
         }
 
         /// <summary>SysItem/GetZkxmList gốc: hạng mục theo BlmbId, sắp Px.</summary>
