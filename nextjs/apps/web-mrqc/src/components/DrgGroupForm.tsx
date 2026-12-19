@@ -68,7 +68,7 @@ function EngineMessages({ messages, label }: { messages: string[]; label?: strin
   return (
     <div className="mt-4">
       <h3 className="text-sm font-semibold text-slate-900">
-        Thông điệp của engine (nguyên văn){label ? ` — ${label}` : ''}
+        Thông điệp của bộ máy phân nhóm (nguyên văn){label ? ` — ${label}` : ''}
       </h3>
       <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-slate-700" data-testid="drg-messages">
         {messages.map((m, i) => (
@@ -138,13 +138,13 @@ export function DrgGroupForm() {
       <div role="alert" className="rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
         <p className="font-semibold">Giới hạn thật của tính năng này</p>
         <ul className="mt-1 list-disc space-y-1 pl-5">
-          <li>Engine chỉ trả MÃ nhóm (MDC / ADRG / DRG) — không có tên DRG (377 tên DRG vẫn chặn, không bịa tên).</li>
+          <li>Bộ máy phân nhóm chỉ trả MÃ nhóm (MDC / ADRG / DRG) — không có tên DRG (377 tên DRG vẫn chặn, không bịa tên).</li>
           <li>
             Hồ sơ mẫu duy nhất có dữ liệu là <strong>01000</strong>; chẩn đoán mẫu &ldquo;0.001 / Cho xac
-            dinh&rdquo; không phải mã ICD-10 thật nên engine trả &ldquo;không vào được nhóm&rdquo; (MDC 0000) — đó
-            là kết quả trung thực của engine, không phải lỗi.
+            dinh&rdquo; không phải mã ICD-10 thật nên bộ máy phân nhóm trả &ldquo;không vào được nhóm&rdquo; (MDC 0000) — đó
+            là kết quả trung thực của bộ máy phân nhóm, không phải lỗi.
           </li>
-          <li>Trạng thái và thông điệp của engine hiển thị nguyên văn (tiếng Trung), không dịch nghĩa mã.</li>
+          <li>Trạng thái và thông điệp của bộ máy phân nhóm hiển thị nguyên văn (tiếng Trung), không dịch nghĩa mã.</li>
           <li>Chỉ đọc — không có nút thêm/sửa/xóa.</li>
         </ul>
       </div>
@@ -211,7 +211,7 @@ export function DrgGroupForm() {
             <EngineMessages messages={single.result.messages} />
             {single.input && (
               <div className="mt-4">
-                <h3 className="text-sm font-semibold text-slate-900">Dữ liệu đầu vào đã gửi cho engine</h3>
+                <h3 className="text-sm font-semibold text-slate-900">Dữ liệu đầu vào đã gửi cho bộ máy phân nhóm</h3>
                 <table className="mt-2 w-full text-sm" data-testid="drg-input">
                   <tbody>
                     <tr className="border-t border-slate-200">
@@ -250,7 +250,7 @@ export function DrgGroupForm() {
         <h2 className="text-lg font-semibold text-slate-900">Nhóm hàng loạt (2 hồ sơ mẫu kiểm chứng)</h2>
         <p className="mt-1 text-sm text-slate-600">
           Chạy bộ xử lý cho 2 hồ sơ đã xác minh ở kiểm tra: hồ sơ mẫu thật 01000 và ví dụ mẫu của nhà cung cấp gốc 22058878
-          (dữ liệu mẫu trong comment controller, không phải hồ sơ thật).
+          (dữ liệu mẫu của nhà cung cấp gốc, không phải hồ sơ thật).
         </p>
         <button
           type="button"

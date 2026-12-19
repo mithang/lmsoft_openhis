@@ -10,7 +10,7 @@ export default async function Page() {
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Khoản mục không tính phí / giờ kỹ thuật viên</h1>
-      <p className="mt-1 text-sm text-slate-600">Giờ làm kỹ thuật viên thật từ dữ liệu gốc (demo có thể trống thật); phí nội trú đọc kèm để đối chiếu.</p>
+      <p className="mt-1 text-sm text-slate-600">Giờ làm kỹ thuật viên thật từ dữ liệu gốc (dữ liệu mẫu có thể trống thật); phí nội trú đọc kèm để đối chiếu.</p>
       <SettParityPanel sections={[
         { title: 'Giờ kỹ thuật viên', action: 'Therapeutist_GetStaffHourList', autoLoad: true,
           fields: [{ name: 'keyword', label: 'Từ khóa (tên/mã NV)' }],

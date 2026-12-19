@@ -10,7 +10,7 @@ export default async function Page() {
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Phiếu điều trị — bản ghi phát hành</h1>
-      <p className="mt-1 text-sm text-slate-600">Bản ghi điều trị đồng bộ đọc/hủy thật; demo trống thì hiện trống thật.</p>
+      <p className="mt-1 text-sm text-slate-600">Bản ghi điều trị đồng bộ đọc/hủy thật; dữ liệu mẫu trống thì hiện trống thật.</p>
       <SettParityPanel sections={[
         { title: 'Bản ghi điều trị', action: 'IssueTreat_GetListJson', autoLoad: true,
           fields: [{ name: 'keyword', label: 'Từ khóa (tên/mã BN)'}],

@@ -74,7 +74,7 @@ export default async function AboutPage() {
         <p className="mt-3 text-sm text-slate-600">
           Tiền tệ hiển thị theo vi-VN (dấu &apos;,&apos; thập phân, dấu &apos;.&apos; phân cách hàng nghìn).
           Dữ liệu nghiệp vụ đã nối thật qua Sett.API (đăng ký, thu ngân, nhập viện, tạm ứng,
-          quyết toán, báo cáo, danh mục); mục còn chặn (engine thanh toán, BHYT/DRG/JG, mẫu in)
+          quyết toán, báo cáo, danh mục); mục còn chặn (bộ máy thanh toán, BHYT/DRG/JG, mẫu in)
           ghi rõ ở từng trang. Trang này chỉ mô tả chung, không chứa số liệu.
         </p>
       </div>

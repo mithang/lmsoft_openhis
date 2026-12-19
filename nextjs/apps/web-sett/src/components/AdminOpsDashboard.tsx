@@ -383,7 +383,7 @@ export function AdminOpsDashboard() {
                 </p>
                 <p className="mt-1 text-sm text-slate-600">
                   Dữ liệu mẫu từ 2024 — ca này trên giấy tờ đã chờ{' '}
-                  {longestDays !== null ? `${longestDays} ngày` : 'rất lâu'} vì demo không có ca mới, không phải ca
+                  {longestDays !== null ? `${longestDays} ngày` : 'rất lâu'} vì dữ liệu mẫu không có ca mới, không phải ca
                   thật đang chờ ở quầy.
                 </p>
               </>
@@ -418,9 +418,9 @@ export function AdminOpsDashboard() {
             Không có % lấp đầy giường — không điểm cuối nào trả tổng số giường / trạng thái giường (blocked
             bed-occupancy-pct).
           </li>
-          <li>Không có dự báo census, không có thời gian chờ trung bình (demo 1 ca từ 2024 — mọi số trung bình đều vô nghĩa).</li>
+          <li>Không có dự báo số bệnh nhân đang nằm, không có thời gian chờ trung bình (dữ liệu mẫu chỉ 1 ca từ 2024 — mọi số trung bình đều vô nghĩa).</li>
           <li>
-            Tổng phí 50 ₫ là tổng phí LỊCH SỬ của 4 lần khám gắn với thẻ demo kh=10000, không phải doanh thu hôm nay
+            Tổng phí 50 ₫ là tổng phí LỊCH SỬ của 4 lần khám gắn với thẻ mẫu kh=10000, không phải doanh thu hôm nay
             hay tổng phí của ca đang chờ.
           </li>
           <li>KPI 0 trên trang này = 0 dòng dữ liệu thật, không phải lỗi hiển thị.</li>

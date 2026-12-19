@@ -230,7 +230,7 @@ export function DoctorAdviceSearch({ initialZyh, initialYzlx }: { initialZyh?: s
         <p className="font-medium">Giới hạn dữ liệu thật</p>
         <ul className="mt-1 list-disc space-y-1 pl-5">
           <li>4 y lệnh dài hạn mẫu đều đã ở trạng thái Dừng.</li>
-          <li>Tạm thời Hôm nay Đã thực hiện hiện rỗng thật trên dữ liệu mẫu (= 0 dòng; 4 y lệnh demo đều từ 10/2024).</li>
+          <li>Tạm thời Hôm nay Đã thực hiện hiện rỗng thật trên dữ liệu mẫu (= 0 dòng; 4 y lệnh mẫu đều từ 10/2024).</li>
           <li>Y lệnh xét nghiệm / kiểm tra (yzlx 6/7) bị hệ thống gốc lọc bỏ cứng — không hiện ở trang này.</li>
           <li>Tên thuốc / chỉ định giữ nguyên văn tiếng Trung (chưa dịch).</li>
           <li>Trang chỉ đọc — không có nút kê / sửa / dừng y lệnh.</li>

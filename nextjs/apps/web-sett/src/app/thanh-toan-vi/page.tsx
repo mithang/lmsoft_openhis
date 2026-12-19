@@ -10,7 +10,7 @@ export default async function Page() {
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Thanh toán ví (MicroPay)</h1>
-      <p className="mt-1 text-sm text-slate-600">Đọc giao dịch ví thật. toán/hoàn tiền qua cổng ví gốc chưa triển khai SDK — trả lỗi rõ, không giả lập giao dịch tiền.</p>
+      <p className="mt-1 text-sm text-slate-600">Đọc giao dịch ví thật. Thanh toán/hoàn tiền qua cổng ví gốc chưa nối — trả lỗi rõ, không giả lập giao dịch tiền.</p>
       <SettParityPanel sections={[
         { title: 'Giao dịch thanh toán ví', action: 'MicroPay_MicroTradeQuery', autoLoad: true,
           fields: [{ name: 'out_trade_no', label: 'Mã giao dịch' }],

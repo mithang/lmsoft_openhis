@@ -350,7 +350,7 @@ export function PreviewView({ initial, printMode }: { initial: Record<string, st
         <article className="mt-4 max-w-full overflow-x-auto rounded border border-slate-200 bg-white p-4 text-sm print:border-0"
           dangerouslySetInnerHTML={{ __html: sanitizeRecordHtml(html) }} />
       )}
-      <LimitNote>Đọc nội dung không tạo khóa/backup như web gốc; bản in là HTML văn bản gốc render trên trình duyệt.</LimitNote>
+      <LimitNote>Đọc nội dung không tạo khóa/bản sao lưu như web gốc; bản in là văn bản gốc hiển thị trên trình duyệt.</LimitNote>
     </>
   );
 }

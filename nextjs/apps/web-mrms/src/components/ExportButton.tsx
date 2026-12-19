@@ -40,7 +40,7 @@ export function ExportButton() {
           <BlockedPanel
             kind="HARD-BAN"
             title="Chưa xuất được bảng trang đầu bệnh án"
-            endpoint={result.endpoint ?? 'MRHomePage/MainRecord/MedicalRecordExportQuery — GHI FILE CSV XUỐNG ĐĨA MÁY CHỦ'}
+            endpoint={result.endpoint ?? 'Xuất bảng trang đầu bệnh án — ghi tệp CSV xuống đĩa máy chủ'}
             unlock={result.unlock}
           >
             <p className="mt-2 text-sm text-slate-600">{result.detail ?? result.error}</p>

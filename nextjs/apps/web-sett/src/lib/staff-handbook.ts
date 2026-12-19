@@ -152,7 +152,7 @@ export const STATUS_CODES: StatusCodeRow[] = [
   {
     field: 'zybz (trạng thái nội trú)',
     rawValue: '3',
-    meaning: 'Đã xuất viện (mã 3) — theo hàm zybzLabel trong src/lib/in-hos-summary.ts.',
+    meaning: 'Đã xuất viện (mã 3).',
     seen: true,
     untranslated: false,
     example: 'BN nội trú zyh 01000 có zybz="3", ngày ra 2024-10-24.',

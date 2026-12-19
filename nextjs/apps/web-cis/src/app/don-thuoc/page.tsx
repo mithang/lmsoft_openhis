@@ -17,7 +17,7 @@ export default async function DonThuocPage() {
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Đơn thuốc</h1>
-      <p className="mt-1 text-sm text-slate-600">Đơn thuốc ngoại trú: tra cứu, xem chi tiết, in đơn. Kê đơn kiểm tra dị ứng/liều theo chuẩn an toàn lâm sàng — cảnh báo cố định, không toast.</p>
+      <p className="mt-1 text-sm text-slate-600">Đơn thuốc ngoại trú: tra cứu, xem chi tiết, in đơn. Kê đơn kiểm tra dị ứng/liều theo chuẩn an toàn lâm sàng — cảnh báo cố định trên trang.</p>
       <div className="mt-4 rounded-lg border border-teal-200 bg-teal-50 p-4">
         <p className="text-sm font-medium text-slate-900">Tra cứu cách dùng thuốc (từ điển danh mục)</p>
         <p className="mt-1 text-sm text-slate-600">
