@@ -13,8 +13,13 @@ export function CaMoDangKySauMoClient() {
         filters={[{name:'keyword',label:'Từ khóa'},{name:'bq',label:'Khu bệnh'},{name:'djzt',label:'Trạng thái đăng ký',type:'select',options:[
           {value:'',label:'Tất cả trạng thái'},{value:'1',label:'Chờ đăng ký'},
           {value:'2',label:'Đã đăng ký'},{value:'3',label:'Hủy đăng ký'}]}]} />
+      {/* dot-456: sqzt ở đây nhận text djzt đã format như view gốc OpRegister/Index
+          (Chờ/Đã/Hủy đăng ký), không phải mã EnumSqzt 1/2/3; service chỉ rẽ nhánh
+          khi sqzt="Đã đăng ký" (hoặc "4"), còn lại là nhánh đã xếp lịch. */}
       <LookupPanel title="Chi tiết đăng ký theo lịch" endpoint="/api/OpRegister/getRegistrationInfo"
-        fields={[{name:'arrangeId',label:'Mã lịch',required:true},{name:'sqzt',label:'Trạng thái'}]}
+        fields={[{name:'arrangeId',label:'Mã lịch',required:true},{name:'sqzt',label:'Trạng thái đăng ký',type:'select',options:[
+          {value:'',label:'Vui lòng chọn'},{value:'Chờ đăng ký',label:'Chờ đăng ký'},
+          {value:'Đã đăng ký',label:'Đã đăng ký'},{value:'Hủy đăng ký',label:'Hủy đăng ký'}]}]}
         buildParams={(v) => ({ arrangeId: v.arrangeId, sqzt: v.sqzt || null })} />
       <ActionForm title="Ghi đăng ký sau mổ" endpoint="/api/OpRegister/submitForm" submitLabel="Lưu đăng ký"
         confirmText="Lưu đăng ký sau mổ này vào dữ liệu thật?"
