@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { ApiClient } from '@his-next/api-client';
 import { cisApiUrl, svcNextjsAccount, svcNextjsPassword } from './env';
 import { DEMO_ORGANIZE_ID } from './manage-api';
+import { stripCisSensitive } from './cis-sensitive';
 
 /**
  * Client BFF gọi CIS.API 5334 — dot-76 (E4 + E5, chỉ đọc).
@@ -288,5 +289,9 @@ export async function invokeCis(
   }
   const json = (await res.json()) as { code?: number; sub_msg?: string; data?: unknown };
   if (json.code !== 10000) throw new Error(json.sub_msg || `Dịch vụ khám chữa bệnh trả mã ${json.code}`);
-  return json.data;
+  // dot-1336: strip đệ quy cột nhạy cảm/kỹ thuật (OrganizeId/zjh/AppId/
+  // RptHost/RptUrl/...) khỏi response trước khi bất kỳ route nào trả
+  // browser — xem cis-sensitive.ts. Người dùng nội bộ duy nhất đọc
+  // response là verifyConsultationStatusResult (chỉ sqzt), không ảnh hưởng.
+  return stripCisSensitive(json.data);
 }

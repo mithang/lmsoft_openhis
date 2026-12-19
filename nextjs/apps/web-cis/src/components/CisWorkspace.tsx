@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { AppButton } from '@his-next/ui-web';
 import { CIS_WORKSPACES } from '@/lib/cis-workspaces';
+import { cisWorkspaceColumns } from '@/lib/cis-sensitive';
 import { fieldLabel, formatCellValue, friendlyErrorMessage } from '@his-next/i18n';
 
 /**
@@ -47,7 +48,9 @@ export function CisWorkspace({ slug }: { slug: string }) {
   }, [slug]);
 
   if (!cfg) return null;
-  const cols = rows && rows.length > 0 ? Object.keys(rows[0]).slice(0, 10) : [];
+  // dot-1336: lọc denylist cột nhạy cảm/kỹ thuật trước slice(0, 10)
+  // (BFF invokeCis đã strip payload; đây là phòng thủ chiều sâu ở FE).
+  const cols = cisWorkspaceColumns(rows);
 
   return (
     // dot-227: bảng rộng cuộn trong khung overflow-x-auto riêng; clip ở gốc
