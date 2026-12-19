@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { ErrorState, LoadingState } from '@his-next/ui-web';
 import { lockText, type UserRow } from '../UsersClient';
 import { languageTypeLabel } from '@/lib/or-enum-labels';
-import { isEmptyCellValue, plainCellText } from '@/lib/or-lookup';
+import { departmentText, plainCellText, userZtSuffix } from '@/lib/or-lookup';
 
 interface DetailResponse {
   ok?: boolean;
@@ -92,7 +92,7 @@ export function UserDetailClient({ account }: { account: string }) {
         <Field label="Mã nhân viên" value={text(row.gh)} />
         <Field
           label="Khoa"
-          value={!isEmptyCellValue(row.departmentName) ? `${row.departmentName} (${text(row.departmentCode)})` : text(row.departmentCode)}
+          value={departmentText(row.departmentName, row.departmentCode)}
         />
         <Field
           label="Tên tổ chức"
@@ -101,7 +101,7 @@ export function UserDetailClient({ account }: { account: string }) {
         <Field label="Ngôn ngữ" value={languageTypeLabel(row.languageType)} />
         <Field
           label="Trạng thái khóa"
-          value={`${lockText(row.locked)}${row.zt !== null && row.zt !== undefined && row.zt !== '' ? ` (${row.zt === '1' ? 'Đang dùng' : row.zt === '0' ? 'Ngừng dùng' : `Trạng thái ${row.zt}`})` : ''}`}
+          value={`${lockText(row.locked)}${userZtSuffix(row.zt)}`}
         />
       </dl>
 

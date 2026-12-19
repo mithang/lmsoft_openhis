@@ -72,6 +72,41 @@ export function plainCellText(value: unknown): string {
   return isEmptyCellValue(value) ? '—' : String(value);
 }
 
+/**
+ * dot-1606 (residual dot-1482/dot-1551): text hiển thị thường còn sót
+ * guard rỗng/toàn khoảng trắng ngoài DataTable —
+ * - departmentText: tên khoa có mà mã rỗng cũ hiện `Tên (—)`, tên rỗng
+ *   hiện mã, cả hai rỗng '—'; giá trị thật giữ nguyên văn.
+ * - userZtSuffix: guard cũ `zt !== ''` lọt toàn khoảng trắng thành
+ *   `(Trạng thái   )`; zt SysUser '1' Đang dùng/'0' Ngừng dùng (trim như
+ *   nhãn enum), lạ giữ mã chưa xác minh, rỗng không suffix.
+ * - operatorGreetingText: userName null cũ hiện mã hai lần `X (X)`,
+ *   userName toàn khoảng trắng chặn fallback mã và suffix `(   )`;
+ *   chọn giá trị không rỗng đầu tiên, suffix mã chỉ khi khác tên hiển thị.
+ * Chỉ hiển thị; payload/filter/key/session không đổi.
+ */
+export function departmentText(name: unknown, code: unknown): string {
+  if (!isEmptyCellValue(name)) {
+    return isEmptyCellValue(code) ? String(name) : `${String(name)} (${String(code)})`;
+  }
+  return plainCellText(code);
+}
+
+export function userZtSuffix(zt: unknown): string {
+  if (isEmptyCellValue(zt)) return '';
+  const code = String(zt).trim();
+  if (code === '1') return ' (Đang dùng)';
+  if (code === '0') return ' (Ngừng dùng)';
+  return ` (Mã ${code} (chưa xác minh ý nghĩa))`;
+}
+
+export function operatorGreetingText(userName: unknown, userCode: unknown): string {
+  const name = !isEmptyCellValue(userName) ? String(userName) : null;
+  const code = !isEmptyCellValue(userCode) ? String(userCode) : null;
+  if (name && code && name !== code) return `${name} (${code})`;
+  return name ?? code ?? '—';
+}
+
 /** Text 1 ô DataTable array-mode: rỗng -> '—' bất kể cột có format hay không. */
 export function columnCellText(
   col: LookupColumn,

@@ -5,6 +5,7 @@ import { AppButton, AppTable } from '@his-next/ui-web';
 import { drugUsagePyText, formulationUsageNamesText, yplxLabel } from '@/lib/drug-usage-dict';
 import type { JoinedFormulation } from '@/lib/drug-usage-dict';
 import type { DrugUsage } from '@his-next/shared-types';
+import { plainCellText } from '@/lib/or-lookup';
 
 const ROWS_PER_PAGE = 10;
 
@@ -209,9 +210,9 @@ export function DrugUsageDictionary() {
                     {
                       key: 'yfCode',
                       header: 'Mã cách dùng',
-                      render: (r) => <span data-testid="drug-usage-row">{r.yfCode}</span>,
+                      render: (r) => <span data-testid="drug-usage-row">{plainCellText(r.yfCode)}</span>,
                     },
-                    { key: 'yfmc', header: 'Tên cách dùng', render: (r) => r.yfmc },
+                    { key: 'yfmc', header: 'Tên cách dùng', render: (r) => plainCellText(r.yfmc) },
                     { key: 'py', header: 'Mã PY', render: (r) => drugUsagePyText(r.py) },
                     { key: 'yplx', header: 'Loại thuốc', render: (r) => yplxLabel(r.yplx) },
                     {
@@ -291,7 +292,7 @@ export function DrugUsageDictionary() {
                     {
                       key: 'jxCode',
                       header: 'Mã dạng bào chế',
-                      render: (r) => <span data-testid="drug-formulation-row">{r.jxCode}</span>,
+                      render: (r) => <span data-testid="drug-formulation-row">{plainCellText(r.jxCode)}</span>,
                     },
                     {
                       key: 'yfNames',
@@ -299,7 +300,7 @@ export function DrugUsageDictionary() {
                       render: (r) => (
                         <span className="break-words">
                           {formulationUsageNamesText(r.yfNames, r.yfCodes)}
-                          <span className="block text-xs text-slate-500">Mã: {r.yfCode}</span>
+                          <span className="block text-xs text-slate-500">Mã: {plainCellText(r.yfCode)}</span>
                         </span>
                       ),
                     },

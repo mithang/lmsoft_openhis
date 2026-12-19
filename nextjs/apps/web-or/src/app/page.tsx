@@ -8,7 +8,7 @@ import { cookies } from 'next/headers';
 import { SSO_COOKIE } from '@/lib/cookies';
 import { asArray, callParity, normalizeGrid } from '@/lib/or-api';
 import { Shell } from '@/components/Shell';
-import { plainCellText } from '@/lib/or-lookup';
+import { operatorGreetingText, plainCellText } from '@/lib/or-lookup';
 import { catalogNameLabel, parseRoomList } from '@/lib/or-catalog-options';
 
 export const dynamic = 'force-dynamic';
@@ -136,8 +136,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
       <header className="mb-6">
         <h1 className="text-2xl font-bold text-slate-900">Tổng quan — Hệ thống phòng mổ</h1>
         <p className="mt-1 text-sm text-slate-600">
-          Xin chào <strong>{operator.userName ?? operator.userCode ?? ''}</strong>
-          {operator.userCode ? ` (${operator.userCode})` : ''} — dữ liệu thật từ hệ thống gốc.
+          Xin chào <strong>{operatorGreetingText(operator.userName, operator.userCode)}</strong> — dữ liệu thật từ hệ thống gốc.
           Menu hiển thị theo vai trò của tài khoản đăng nhập.
         </p>
       </header>
@@ -281,8 +280,8 @@ export default async function DashboardPage({ searchParams }: PageProps) {
               <AppTable
                 caption="Danh sách cách dùng thuốc"
                 columns={[
-                  { key: 'yfCode', header: 'Mã', render: (r) => r.yfCode },
-                  { key: 'yfmc', header: 'Tên cách dùng', render: (r) => r.yfmc },
+                  { key: 'yfCode', header: 'Mã', render: (r) => plainCellText(r.yfCode) },
+                  { key: 'yfmc', header: 'Tên cách dùng', render: (r) => plainCellText(r.yfmc) },
                   { key: 'py', header: 'Mã vần', render: (r) => drugUsagePyText(r.py) },
                   { key: 'yplx', header: 'Loại', render: (r) => (r.yplx === '1' ? 'Thuốc tây' : r.yplx === '2' ? 'Thuốc đông y' : `Loại ${plainCellText(r.yplx)}`) },
                   { key: 'zt', header: 'Hiệu lực', render: (r) => (r.zt === '1' ? '✓ Hiệu lực' : r.zt === '0' ? 'Ngừng dùng' : `Hiệu lực ${plainCellText(r.zt)}`) },

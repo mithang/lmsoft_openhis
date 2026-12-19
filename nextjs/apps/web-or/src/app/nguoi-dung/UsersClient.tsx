@@ -4,7 +4,7 @@ import { friendlyErrorMessage } from '@his-next/i18n';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { AppTable, ErrorState, LoadingState } from '@his-next/ui-web';
-import { isEmptyCellValue, plainCellText } from '@/lib/or-lookup';
+import { departmentText, plainCellText, userZtSuffix } from '@/lib/or-lookup';
 
 /**
  * Dòng user thật qua BFF GET /api/nguoi-dung (BaseAPI POST api/sysuser/GetSysUserPage,
@@ -253,7 +253,7 @@ export function UsersClient() {
               key: 'dept',
               header: 'Khoa',
               render: (r: UserRow) =>
-                !isEmptyCellValue(r.departmentName) ? `${r.departmentName} (${text(r.departmentCode)})` : text(r.departmentCode),
+                departmentText(r.departmentName, r.departmentCode),
             },
             {
               key: 'org',
@@ -268,7 +268,7 @@ export function UsersClient() {
               render: (r: UserRow) => (
                 <span>
                   {lockText(r.locked)}
-                  {r.zt !== null && r.zt !== undefined && r.zt !== '' ? ` (${r.zt === '1' ? 'Đang dùng' : r.zt === '0' ? 'Ngừng dùng' : `Trạng thái ${r.zt}`})` : ''}
+                  {userZtSuffix(r.zt)}
                 </span>
               ),
             },
