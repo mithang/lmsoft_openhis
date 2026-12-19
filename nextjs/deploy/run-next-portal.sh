@@ -3,8 +3,17 @@
 # Dùng: run-next-portal.sh <web-sso|web-sett|web-cis|web-pds|web-herp|web-emr|web-mrms|web-or|web-mrqc|web-base-hosp|web-base-web>
 # Bind 127.0.0.1 duy nhất — mở public/reverse proxy là quyết định riêng của user.
 # Env tùy chọn: OPENHIS_NEXT_ROOT (mặc định: thư mục nextjs/ chứa deploy/),
-#               NEXT_HEAP_MB (mặc định 256; dot-213 đo warm RSS thấp hơn 512,
-#               median đáp ứng không đổi; tăng qua env nếu cổng tải nặng).
+#               NEXT_HEAP_MB (mặc định 256 thống nhất mọi template dot-502;
+#               dot-213 đo warm RSS thấp hơn heap 512, median đáp ứng không
+#               đổi; chỉ tăng qua env cho cổng tải nặng đã đo lại RSS).
+# CẢNH BÁO BUILD CŨ (dot-501 gap 1/5): launcher chỉ kiểm tra BUILD_ID TỒN TẠI,
+# không chứng minh bản build khớp source hiện tại. Nếu app/packages đã đổi
+# sau lần build (BUILD_ID cũ hơn commit chạm app/packages) thì khởi động sẽ
+# chạy CODE CŨ lặng lẽ — phải rebuild tuần tự từng app trước khi deploy.
+# NEXT_PUBLIC_* là biến BUILD-TIME đã đóng vào client bundle: đổi port/URL
+# public trong .env.local sau build KHÔNG có hiệu lực với client, copy
+# .env.local vào standalone lúc start chỉ đổi biến server-runtime. Đổi bất
+# kỳ NEXT_PUBLIC_* nào cũng phải rebuild app đó.
 set -euo pipefail
 
 app="${1:-}"
@@ -46,7 +55,24 @@ unset http_proxy https_proxy HTTP_PROXY HTTPS_PROXY ALL_PROXY all_proxy
 export NODE_ENV=production
 export NODE_OPTIONS="--max-old-space-size=${NEXT_HEAP_MB:-256}"
 
-echo "[$(date '+%F %T')] start $app port=$port heap=${NEXT_HEAP_MB:-256}MB build=$(cat "$app_dir/.next/BUILD_ID")"
+build_id="$(cat "$app_dir/.next/BUILD_ID")"
+build_mtime="$(stat -c %Y "$app_dir/.next/BUILD_ID" 2>/dev/null || echo 0)"
+case "$build_mtime" in ''|*[!0-9]*) build_mtime=0 ;; esac
+if [ "$build_mtime" -gt 0 ]; then
+  build_time="$(date -d "@$build_mtime" '+%F %T' 2>/dev/null || echo unknown)"
+else
+  build_time="unknown"
+fi
+echo "[$(date '+%F %T')] start $app port=$port heap=${NEXT_HEAP_MB:-256}MB build=$build_id build_time=$build_time"
+# Cảnh báo (không chặn) khi HEAD repo mới hơn bản build: commit mới có thể
+# không chạm app này, nhưng cũng có thể là code chưa build — người deploy
+# phải đối chiếu commit chạm app/packages sau build_time trước khi tin bản
+# chạy là bản mới. Không có git/repo thì bỏ qua, cảnh báo đầu file vẫn áp dụng.
+head_time="$(git -C "$next_root" log -1 --format=%ct 2>/dev/null || echo 0)"
+case "$head_time" in ''|*[!0-9]*) head_time=0 ;; esac
+if [ "$build_mtime" -gt 0 ] && [ "$head_time" -gt "$build_mtime" ]; then
+  echo "CẢNH BÁO: HEAD repo ($(date -d "@$head_time" '+%F %T' 2>/dev/null || echo unknown)) mới hơn BUILD_ID của $app — nếu commit sau build chạm app/packages thì bản sắp chạy là CODE CŨ, rebuild tuần tự app này trước khi deploy. Đổi NEXT_PUBLIC_* cũng bắt buộc rebuild (build-time)." >&2
+fi
 
 if [ -f "$standalone_dir/server.js" ]; then
   # Next standalone không tự chứa static/public/.env.local: đồng bộ từ bản

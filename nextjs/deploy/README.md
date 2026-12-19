@@ -1,8 +1,10 @@
-# Deploy production web Next.js — kế hoạch (dot-212, RAM dot-213)
+# Deploy production web Next.js — kế hoạch (dot-212, RAM dot-213, an toàn dot-502)
 
 Trạng thái: **thiết kế + thử 1 app xong, chưa deploy production hàng loạt,
-chưa mở public.** Mở public / reverse proxy / TLS / tên miền là quyết định
-của user, không tự làm.
+chưa mở public, chưa cài systemd, chưa gắn recovery/watchdog.** Các template
+trong thư mục này mặc định an toàn (default-deny, heap 256) nhưng sửa template
+không phải là deploy. Mở public / reverse proxy / TLS / tên miền, cài systemd
+hay gắn watchdog đều là quyết định riêng của user, không tự làm.
 
 ## Cổng cố định (khớp `start` trong package.json từng app, bind 127.0.0.1)
 
@@ -53,24 +55,56 @@ heap 128MB median/max xấu đi rõ nên không dùng. Launcher mặc định
 
 ## Thành phần trong thư mục này
 
-- `run-next-portal.sh <app>` — launcher 1 app: kiểm tra `.next/BUILD_ID`,
-  `.env.local`, từ chối nếu cổng đã có tiến trình, proxy unset, heap trần
-  `NEXT_HEAP_MB` (mặc định 256), bind 127.0.0.1. Ưu tiên standalone
+- `run-next-portal.sh <app>` — launcher 1 app: kiểm tra `.next/BUILD_ID`
+  tồn tại (chỉ tồn tại, xem cảnh báo build cũ dưới), `.env.local`, từ chối
+  nếu cổng đã có tiến trình, proxy unset, heap trần `NEXT_HEAP_MB` (mặc định
+  256 thống nhất mọi template), bind 127.0.0.1. Ưu tiên standalone
   `server.js` (đồng bộ `.next/static` + `public` + `.env.local` vào gói
   standalone mỗi lần khởi động), thiếu standalone thì fallback `next start`.
   Cả 11 cổng đã bật `output: 'standalone'` trong `next.config.ts` (dot-213).
-- `recovery-next.sh` — mẫu recovery idempotent: chỉ khởi động app đang tắt,
-  tôn trọng `~/workspace/shed-next.txt`, dừng khởi động thêm khi RAM
-  available <400MB. **Chưa gắn vào `recovery.sh` prod** — gắn là bước deploy
-  riêng, sau khi user quyết chạy thường trực cổng nào.
-- `systemd/openhis-next@.service` — mẫu unit 1 app (`MemoryMax=640M`,
-  restart on-failure) cho máy chủ thật. Máy hiện tại sống bằng
-  recovery.sh + watchdog; không cài unit vòng này.
+- `recovery-next.sh` — mẫu recovery idempotent, **default-deny** (dot-502):
+  thiếu `~/workspace/shed-next.txt` hoặc file rỗng thì **không khởi động
+  cổng nào** (trước đây thiếu file = thử bật cả 11, ngược kết luận RAM).
+  Muốn chạy phải tạo shed file tường minh liệt kê mọi app không chạy thường
+  trực, chỉ để ngoài 2–3 cổng đã chốt trên máy 8GB; máy riêng muốn bật cả 11
+  cũng phải ghi tường minh 1 dòng comment (vd `# allow-all`). Đọc shed có
+  chuẩn hoá (dot-596): trim whitespace đầu/cuối từng dòng (CRLF, space, tab
+  đều khớp), bỏ dòng trống/BOM; cổng chỉ mở khi có ≥1 dòng có nghĩa (tên
+  app hoặc comment tường minh `#...`) — file toàn whitespace hoặc toàn dòng
+  lạ vẫn default-deny 0 cổng kèm cảnh báo, dòng lạ (vd gõ sai tên app) bị
+  cảnh báo và bỏ qua. Chốt phụ: dừng khởi động thêm khi RAM available
+  <400MB. **Chưa gắn vào `recovery.sh` prod/watchdog** — gắn là bước deploy
+  riêng, sau khi user quyết cổng nào.
+- `systemd/openhis-next@.service` — mẫu unit 1 app (`NEXT_HEAP_MB=256` thống
+  nhất launcher/README, `MemoryMax=512M` là trần bảo vệ không phải ngân sách
+  RAM, restart on-failure) cho máy chủ thật; chỉ enable số cổng đã chốt theo
+  RAM, không enable cả 11 theo mặc định. Máy hiện tại sống bằng
+  recovery.sh + watchdog; chưa cài unit, không tự cài.
+
+## Cảnh báo bắt buộc trước mọi lần deploy (dot-501)
+
+- **BUILD_ID cũ = chạy code cũ.** Launcher chỉ kiểm tra `.next/BUILD_ID` tồn
+  tại và cảnh báo khi HEAD repo mới hơn mốc build; nó không chứng minh bản
+  build khớp source. Nếu có commit chạm app/`packages` sau lần build, phải
+  **rebuild tuần tự từng app** trước khi deploy, nếu không sẽ chạy code cũ
+  lặng lẽ. Đối chiếu mốc build trong log launcher với commit chạm app/packages.
+- **`NEXT_PUBLIC_*` là build-time.** Các biến này đã đóng vào client bundle
+  lúc build; đổi port/URL public trong `.env.local` sau build không có hiệu
+  lực với client, copy `.env.local` vào standalone lúc start chỉ đổi biến
+  server-runtime. Đổi bất kỳ `NEXT_PUBLIC_*` nào (vd lên máy/tên miền thật)
+  **bắt buộc rebuild** app đó, sửa env rồi restart là chưa đủ và sẽ deploy
+  sai URL lặng lẽ.
 
 ## Quy trình deploy 1 cổng (khi user quyết)
 
-1. Build tuần tự app đó ở `nextjs/` (pnpm `~/.local/bin/pnpm`), ghi BUILD_ID.
-2. Kiểm tra `.env.local` đủ khóa theo `.env.local.example` (không in giá trị).
+1. Build tuần tự đúng 1 app ở `nextjs/` (pnpm `~/.local/bin/pnpm`), ghi
+   BUILD_ID + mốc build: `pnpm --filter @his-next/<app> build`. Không chạy
+   script `build` ở root `nextjs/` cho deploy 1 cổng — nó build cả packages,
+   `web-sample` và `mobile`, nặng RAM/đĩa ngoài phạm vi. Build lại cũng bắt
+   buộc khi BUILD_ID cũ hơn source hoặc khi đổi `NEXT_PUBLIC_*` (mục trên).
+2. Kiểm tra `.env.local` đủ khóa theo `.env.local.example` của chính app đó
+   (khóa khác nhau theo app, không dùng root `.env.example` làm chuẩn;
+   không in giá trị).
 3. Khởi động bằng launcher, probe trang chính HTTP 200 + đăng nhập adopt
    1 lượt kiểm chứng, chụp desktop/mobile.
 4. Theo dõi RSS/RAM available 15 phút; tụt dưới 300MB thì tắt cổng vừa thêm.
