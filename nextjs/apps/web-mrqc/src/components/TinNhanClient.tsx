@@ -1,5 +1,5 @@
 'use client';
-import { formatCellValue, friendlyErrorMessage } from '@his-next/i18n';
+import { formatCellValue, formatDateISO, friendlyErrorMessage } from '@his-next/i18n';
 
 import { useCallback, useEffect, useState } from 'react';
 import { AppButton, AppTable } from '@his-next/ui-web';
@@ -36,7 +36,11 @@ export function TinNhanClient({ initialJzh, initialXm }: { initialJzh?: string; 
     fknr: '',
     wtdj: '0',
     qxclsj: '',
-    zkrq: new Date().toISOString().slice(0, 10),
+    // dot-1492 (residual dot-1242): ngày kiểm soát mặc định theo ICT,
+    // không phải UTC — ngày UTC lùi 1 ngày trong 00:00–06:59 ICT.
+    // formatDateISO do dot-1242 thêm vào @his-next/i18n: phải merge
+    // dot-1137 + dot-1242 trước khi dot-1492 lên live.
+    zkrq: formatDateISO(),
   });
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
