@@ -37,10 +37,27 @@ export interface LookupNestedSection {
  * (nhãn enum/dictionary đều trim mã); 0/false là giá trị thật (zybz=0,
  * cardtype=0) nên không rỗng. Object-mode giữ convention hiện hành của
  * cả cột format lẫn không format: bỏ dòng rỗng, không hiện '—'.
+ *
+ * dot-1445 (residual dot-1424): mảng rỗng [] lọt qua guard trên nên cột
+ * không format array-mode hiện '[]' (`formatCellValue`: object ->
+ * JSON.stringify) lệch '—' của ô rỗng kề; object rỗng {} cùng nhánh
+ * JSON.stringify hiện '{}' nên cùng logic rỗng. Mảng/object có phần tử
+ * giữ nguyên hiển thị cũ (JSON thô / format của cột). Mọi caller còn lại
+ * (lookupObjectRows/lookupNestedRows/LookupPanel không columns) đều đã
+ * kèm `typeof v !== 'object'` nên mở rộng này chỉ đổi columnCellText
+ * array-mode, object/nested-mode bỏ dòng/khóa như cũ.
  */
 export function isEmptyCellValue(value: unknown): boolean {
-  return value === null || value === undefined ||
-    (typeof value === 'string' && value.trim() === '');
+  if (value === null || value === undefined) return true;
+  if (typeof value === 'string') return value.trim() === '';
+  if (Array.isArray(value)) return value.length === 0;
+  if (typeof value === 'object') {
+    // Chỉ plain object (dữ liệu JSON từ API); Date/class instance không rỗng.
+    const proto = Object.getPrototypeOf(value);
+    return (proto === Object.prototype || proto === null) &&
+      Object.keys(value).length === 0;
+  }
+  return false;
 }
 
 /** Text 1 ô DataTable array-mode: rỗng -> '—' bất kể cột có format hay không. */
