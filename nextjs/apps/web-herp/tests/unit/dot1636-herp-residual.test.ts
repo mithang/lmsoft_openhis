@@ -157,8 +157,11 @@ describe('dot-1636 Herp residual bảo trì chủ thể/loại giấy phép', ()
     );
     expect(view).toContain('if (editingId) payload.keyValue = editingId;');
     expect(view).toContain('params: { id: idField }');
-    // Prefill Sửa lấy belongedId từ row (backend đã select).
-    expect(view).toContain('f[fld.name] = fmt(r[fld.name] ?? \'\')');
+    // Prefill Sửa lấy belongedId từ row (backend đã select);
+    // dot-1755 qua fallback casing như ô lưới dot-1731.
+    expect(view).toContain(
+      "f[fld.name] = fmt(herpFallbackCellValue(r, fld.name) ?? '')",
+    );
   });
 
   it('productCode dot-1310 BLOCKED giữ nguyên', () => {

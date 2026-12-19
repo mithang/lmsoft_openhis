@@ -1,4 +1,5 @@
 import type { HerpResultKind } from './herp-api';
+import { herpFallbackCellValue } from './herp-grid-fallback';
 
 /**
  * Allowlist action Herp.API (dot-146) — BFF chỉ gọi action khai tại đây,
@@ -191,6 +192,11 @@ export interface HerpSelectOption {
  * hoặc value null. Trùng value giữ dòng đầu (CarryJzJssjDate chèn
  * ''/'Hiện tại' trước placeholder '' của GetlsjzDateTime khi rỗng).
  * Dữ liệu không phải mảng -> [] (không bịa option).
+ * dot-1755: khóa value/text tra qua herpFallbackCellValue như ô
+ * lưới dot-1731/1748 — dòng chỉ mang biến thể casing (PDID/PDSJ,
+ * VALUE/TEXT) trước bị bỏ option/nhãn rơi về value; exact thắng,
+ * exact null tường minh vẫn bỏ dòng, value '' biến thể vẫn giữ,
+ * giá trị option nguyên văn không chuẩn hóa.
  */
 export function mapHerpSelectOptions(
   data: unknown,
@@ -203,11 +209,13 @@ export function mapHerpSelectOptions(
   for (const row of data) {
     if (!row || typeof row !== 'object' || Array.isArray(row)) continue;
     const r = row as Record<string, unknown>;
-    if (!(valueKey in r) || r[valueKey] == null) continue;
-    const value = String(r[valueKey]);
+    const rawValue = herpFallbackCellValue(r, valueKey);
+    if (rawValue == null) continue;
+    const value = String(rawValue);
     if (seen.has(value)) continue;
     seen.add(value);
-    const label = r[textKey] == null ? value : String(r[textKey]);
+    const rawLabel = herpFallbackCellValue(r, textKey);
+    const label = rawLabel == null ? value : String(rawLabel);
     out.push({ value, label });
   }
   return out;

@@ -1101,7 +1101,9 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
     }
     // dot-1530: form nhiều ô gốc (Delivery/Bill/BillPay btn_accept).
     for (const f of a.promptFields ?? []) {
-      const prefill = f.defaultFromRow && row ? fmt(row[f.defaultFromRow] ?? '') : '';
+      // dot-1755: prefill modal btn_accept (FPHSZJE...) qua fallback
+      // casing như ô lưới; chỉ giá trị hiện sẵn, người dùng xác nhận.
+      const prefill = f.defaultFromRow && row ? fmt(herpFallbackCellValue(row, f.defaultFromRow) ?? '') : '';
       const v = window.prompt(f.label, prefill === '—' ? '' : prefill);
       if (v == null) return false;
       const value = v.trim();
@@ -1644,8 +1646,13 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
                             onClick={() => {
                               const f: Record<string, string> = {};
                               for (const fld of config.formFields ?? []) {
-                                f[fld.name] = fmt(r[fld.name] ?? '') === '—' ? (fld.defaultValue ?? '') : String(r[fld.name] ?? '');
-                                if (fld.derivedTextField) f[fld.derivedTextField] = String(r[fld.derivedTextField] ?? '');
+                                // dot-1755: prefill Sửa qua fallback casing
+                                // như ô lưới dot-1731 — dòng biến thể
+                                // (Name/BelongedId...) trước trống ô, lưu
+                                // có thể ghi đè rỗng; exact/null giữ nguyên,
+                                // khóa gửi đi vẫn fld.name chuẩn.
+                                f[fld.name] = fmt(herpFallbackCellValue(r, fld.name) ?? '') === '—' ? (fld.defaultValue ?? '') : String(herpFallbackCellValue(r, fld.name) ?? '');
+                                if (fld.derivedTextField) f[fld.derivedTextField] = String(herpFallbackCellValue(r, fld.derivedTextField) ?? '');
                                 // dot-1650: prefill Sửa form chính đối
                                 // chiếu option như detail dot-1645 —
                                 // gốc initControl bindSelect đồng bộ
@@ -1824,12 +1831,12 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
                                 onClick={() => {
                                   const f: Record<string, string> = {};
                                   for (const fld of config.detailForm!.fields) {
-                                    f[fld.name] = String(r[fld.name] ?? '');
+                                    f[fld.name] = String(herpFallbackCellValue(r, fld.name) ?? '');
                                     // dot-1620: tên đi kèm từ dòng
                                     // lưới (unit) như btn_edit gốc.
                                     if (fld.derivedTextField) {
                                       f[fld.derivedTextField] = String(
-                                        r[fld.derivedRowField ?? fld.derivedTextField] ?? '',
+                                        herpFallbackCellValue(r, fld.derivedRowField ?? fld.derivedTextField) ?? '',
                                       );
                                     }
                                     // dot-1645: đơn vị của dòng đã
