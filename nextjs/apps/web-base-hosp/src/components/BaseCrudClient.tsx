@@ -127,8 +127,15 @@ export function dictSelectOptions(
  * options từng field nên mzzybz
  * khoa dược (0 Không phát thuốc/3 Dùng chung…) giữ đúng nghĩa
  * riêng, không đưa vào i18n toàn cục. Chỉ các field này: select
- * ẩn cột (ReportType/mbqx/zjlx) và select từ điển (zc/kflb, đã
- * map qua dictOptions) không vào allowlist. Giá trị
+ * ẩn cột (ReportType/mbqx/zjlx) và select từ điển (zc/kflb +
+ * dot-1595 cwdj BedGrade/CategoryCode OrganizeType/Type
+ * ChargeCateType, đã map qua dictOptions) không vào allowlist.
+ * dot-1595 thêm typelevel (formatter grid AntibioticTypeQuerry +
+ * label form AntibioticTypeSettingForm 1 Phân loại cấp 1/2 Phân
+ * loại cấp 2, gốc else 'error' nên mã lạ fallback mã gốc thay vì
+ * hiện error) và Ex1 (ProjectController TreeViewdata: nút cha
+ * sjkmdm rỗng Ex1='p', nút con Ex1='c'; gốc không hiện cột, options
+ * chỉ để map nhãn cột, hideInForm nên không vào form/payload). Giá trị
  * rỗng/không khớp -> undefined để caller fallback formatCellValue
  * (—/mã gốc), không bịa nhãn như nhánh else của formatter gốc. */
 export function knownSelectCellLabel(
@@ -151,7 +158,9 @@ export function knownSelectCellLabel(
     name !== 'rel_lxcode' &&
     name !== 'qxjb' &&
     name !== 'Target' &&
-    name !== 'Gender'
+    name !== 'Gender' &&
+    name !== 'typelevel' &&
+    name !== 'Ex1'
   )
     return undefined;
   if (value == null || String(value) === '') return undefined;
