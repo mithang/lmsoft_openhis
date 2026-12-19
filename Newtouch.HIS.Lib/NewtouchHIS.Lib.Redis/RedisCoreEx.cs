@@ -472,13 +472,19 @@ namespace NewtouchHIS.Lib.Redis
         /// </summary>
         /// <param name="redisKey">khóa</param>
         /// <param name="hashFields">Vùng chứa trường</param>
-        public static void SetHash(string redisKey, IEnumerable<KeyValuePair<string, string>> hashFields)
+        /// <returns>Kết quả trả về (true: nghĩa là thành công, false: chưa kết nối nên không ghi gì)</returns>
+        public static bool SetHash(string redisKey, IEnumerable<KeyValuePair<string, string>> hashFields)
         {
             if (ConnetStatus)
             {
                 var entries = hashFields.Select(x => new HashEntry(x.Key, x.Value));
 
                 _DB.HashSet(redisKey, entries.ToArray());
+                return true;
+            }
+            else
+            {
+                return false;
             }
 
         }
@@ -705,16 +711,18 @@ namespace NewtouchHIS.Lib.Redis
         /// </summary>
         /// <param name="redisKey"></param>
         /// <param name="hashFields"></param>
-        public static async Task SetHashOfAsync(string redisKey, IEnumerable<KeyValuePair<string, string>> hashFields)
+        /// <returns>Kết quả trả về (true:nghĩa là thành công, false: chưa kết nối nên không ghi gì)</returns>
+        public static async Task<bool> SetHashOfAsync(string redisKey, IEnumerable<KeyValuePair<string, string>> hashFields)
         {
             if (ConnetStatus)
             {
                 var entries = hashFields.Select(x => new HashEntry(x.Key, x.Value));
                 await _DB.HashSetAsync(redisKey, entries.ToArray());
+                return true;
             }
             else
             {
-                return;
+                return false;
             }
 
         }
@@ -2011,7 +2019,7 @@ namespace NewtouchHIS.Lib.Redis
 
         public void Dispose()
         {
-            _ConnMultiplexer.Dispose();
+            _ConnMultiplexer?.Dispose();
         }
 
 
