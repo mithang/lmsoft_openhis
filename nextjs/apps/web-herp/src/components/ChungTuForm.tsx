@@ -260,7 +260,7 @@ export function ChungTuForm({
             {lines.map((l, i) => (
               <tr key={i} className="border-b border-slate-100 align-top">
                 <td className="relative px-1 py-1">
-                  <input className={inputCls} value={l.wzmc} placeholder="Gõ tên/mã vật tư để tra"
+                  <input className={inputCls} value={l.wzmc} placeholder="Gõ tên/mã vật tư để tra" aria-label={`Vật tư dòng ${i + 1}`} aria-required={true}
                     onChange={(e) => {
                       setLine(i, { wzmc: e.target.value, productId: '' });
                       void searchProduct(i, e.target.value);
@@ -279,33 +279,33 @@ export function ChungTuForm({
                     </ul>
                   ) : null}
                 </td>
-                <td className="px-1 py-1"><input className={inputCls} type="number" min="1" step="1" value={l.sl}
+                <td className="px-1 py-1"><input className={inputCls} type="number" min="1" step="1" value={l.sl} aria-label={`Số lượng dòng ${i + 1}`} aria-required={true}
                   onChange={(e) => setLine(i, { sl: e.target.value })} /></td>
                 <td className="px-1 py-1">
-                  <input className={inputCls} value={l.unitName} placeholder="Tên đơn vị"
+                  <input className={inputCls} value={l.unitName} placeholder="Tên đơn vị" aria-label={`Tên đơn vị dòng ${i + 1}`}
                     onChange={(e) => setLine(i, { unitName: e.target.value })} />
-                  <input className={`${inputCls} mt-1`} value={l.unitId} placeholder="Mã đơn vị"
+                  <input className={`${inputCls} mt-1`} value={l.unitId} placeholder="Mã đơn vị" aria-label={`Mã đơn vị dòng ${i + 1}`}
                     onChange={(e) => setLine(i, { unitId: e.target.value })} />
                 </td>
-                <td className="px-1 py-1"><input className={inputCls} type="number" min="1" step="1" value={l.zhyz}
+                <td className="px-1 py-1"><input className={inputCls} type="number" min="1" step="1" value={l.zhyz} aria-label={`Hệ số dòng ${i + 1}`}
                   onChange={(e) => setLine(i, { zhyz: e.target.value })} /></td>
-                <td className="px-1 py-1"><input className={inputCls} value={l.ph}
+                <td className="px-1 py-1"><input className={inputCls} value={l.ph} aria-label={`Số lô dòng ${i + 1}`}
                   onChange={(e) => setLine(i, { ph: e.target.value })} /></td>
                 {mode === 'out' ? (
-                  <td className="px-1 py-1"><input className={inputCls} value={l.pc}
+                  <td className="px-1 py-1"><input className={inputCls} value={l.pc} aria-label={`Số mẻ dòng ${i + 1}`}
                     onChange={(e) => setLine(i, { pc: e.target.value })} /></td>
                 ) : null}
-                <td className="px-1 py-1"><input className={inputCls} value={l.fph}
+                <td className="px-1 py-1"><input className={inputCls} value={l.fph} aria-label={`Số hóa đơn dòng ${i + 1}`}
                   onChange={(e) => setLine(i, { fph: e.target.value })} /></td>
-                <td className="px-1 py-1"><input className={inputCls} type="date" value={l.yxq}
+                <td className="px-1 py-1"><input className={inputCls} type="date" value={l.yxq} aria-label={`Hạn dùng dòng ${i + 1}`} aria-required={true}
                   onChange={(e) => setLine(i, { yxq: e.target.value })} /></td>
-                <td className="px-1 py-1"><input className={inputCls} type="number" min="0" step="any" value={l.jj}
+                <td className="px-1 py-1"><input className={inputCls} type="number" min="0" step="any" value={l.jj} aria-label={`Giá nhập dòng ${i + 1}`}
                   onChange={(e) => setLine(i, { jj: e.target.value })} /></td>
-                <td className="px-1 py-1"><input className={inputCls} type="number" min="0" step="any" value={l.lsj}
+                <td className="px-1 py-1"><input className={inputCls} type="number" min="0" step="any" value={l.lsj} aria-label={`Giá bán lẻ dòng ${i + 1}`}
                   onChange={(e) => setLine(i, { lsj: e.target.value })} /></td>
-                <td className="px-1 py-1"><input className={inputCls} type="date" value={l.scrq}
+                <td className="px-1 py-1"><input className={inputCls} type="date" value={l.scrq} aria-label={`Ngày sản xuất dòng ${i + 1}`}
                   onChange={(e) => setLine(i, { scrq: e.target.value })} /></td>
-                <td className="px-1 py-1"><input className={inputCls} value={l.remark}
+                <td className="px-1 py-1"><input className={inputCls} value={l.remark} aria-label={`Ghi chú dòng ${i + 1}`}
                   onChange={(e) => setLine(i, { remark: e.target.value })} /></td>
                 <td className="px-1 py-1">
                   <button type="button" className={btn2Cls} disabled={lines.length <= 1}

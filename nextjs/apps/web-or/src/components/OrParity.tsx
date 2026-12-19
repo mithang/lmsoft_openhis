@@ -246,6 +246,7 @@ export function GridPanel({
           <DataTable columns={columns} rows={grid.rows} />
           <div className="mt-3 flex gap-2">
             <button
+              type="button"
               className={btnGhostCls}
               disabled={loading || page <= 1}
               onClick={() => void load(values, page - 1)}
@@ -253,13 +254,14 @@ export function GridPanel({
               Trang trước
             </button>
             <button
+              type="button"
               className={btnGhostCls}
               disabled={loading || page >= totalPages}
               onClick={() => void load(values, page + 1)}
             >
               Trang sau
             </button>
-            <button className={btnGhostCls} disabled={loading} onClick={() => void load(values, page)}>
+            <button type="button" className={btnGhostCls} disabled={loading} onClick={() => void load(values, page)}>
               Tải lại
             </button>
           </div>
@@ -484,7 +486,7 @@ export function CatalogPanel({
         buildParams={(v) => ({ keyValue: v.keyValue })}
         onSuccess={() => setReloadKey((k) => k + 1)}
       />
-      <button className={`${btnGhostCls} mt-4`} onClick={() => setReloadKey(reloadKey + 1)}>
+      <button type="button" className={`${btnGhostCls} mt-4`} onClick={() => setReloadKey(reloadKey + 1)}>
         Tải lại danh mục
       </button>
     </div>

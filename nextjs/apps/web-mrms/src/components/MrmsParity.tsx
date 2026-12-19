@@ -149,8 +149,8 @@ export function ParityGrid(props: {
         </table>
       </div>
       <div className="mt-2 flex gap-2">
-        <button className={btnCls} disabled={page <= 1 || loading} onClick={() => void load(page - 1, values)}>Trang trước</button>
-        <button className={btnCls} disabled={rows.length < 20 || loading} onClick={() => void load(page + 1, values)}>Trang sau</button>
+        <button type="button" className={btnCls} disabled={page <= 1 || loading} onClick={() => void load(page - 1, values)}>Trang trước</button>
+        <button type="button" className={btnCls} disabled={rows.length < 20 || loading} onClick={() => void load(page + 1, values)}>Trang sau</button>
       </div>
       {detail ? (
         <div className="mt-3 rounded-md border border-slate-200 bg-white p-3">
