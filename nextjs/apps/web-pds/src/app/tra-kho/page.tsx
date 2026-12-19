@@ -21,7 +21,7 @@ export default async function Page() {
           { key: 'pdh', header: 'Số chứng từ' }, { key: 'djlxmc', header: 'Loại chứng từ' },
           { key: 'ckbmmc', header: 'Kho xuất' }, { key: 'rkbmmc', header: 'Kho nhập' }, { key: 'czsj', header: 'Ngày tạo' },
         ],
-        rowKey: 'crkId', filters: [{ name: 'yfbmCode', label: 'Kho / nhà thuốc', ...YFBM_OPTIONS, defaultFirstOption: true }], emptyTitle: 'Chưa có chứng từ trả kho',
+        rowKey: 'crkId', filters: [{ name: 'yfbmCode', label: 'Kho / nhà thuốc', ...YFBM_OPTIONS, defaultFirstOption: true }], searchPlaceholder: 'Số chứng từ', searchParam: 'pdh', emptyTitle: 'Chưa có chứng từ trả kho',
       }} />
       <StockActionPanel config={{ title: 'Trả lại kho theo chứng từ', endpoint: '/api/OutOrInStored/SubmitReturnInward',
         confirmText: 'Ghi trả thuốc lại kho và cộng tồn?',

@@ -21,7 +21,7 @@ export default async function Page() {
           { key: 'pdh', header: 'Số chứng từ' }, { key: 'djlxmc', header: 'Loại chứng từ' },
           { key: 'gysmc', header: 'Nhà cung cấp' }, { key: 'ckbmmc', header: 'Kho xuất' }, { key: 'czsj', header: 'Ngày tạo' },
         ],
-        rowKey: 'crkId', filters: [{ name: 'yfbmCode', label: 'Kho / nhà thuốc', ...YFBM_OPTIONS, defaultFirstOption: true }], emptyTitle: 'Chưa có chứng từ trả nhà cung cấp',
+        rowKey: 'crkId', filters: [{ name: 'yfbmCode', label: 'Kho / nhà thuốc', ...YFBM_OPTIONS, defaultFirstOption: true }], searchPlaceholder: 'Số chứng từ', searchParam: 'pdh', emptyTitle: 'Chưa có chứng từ trả nhà cung cấp',
       }} />
       <StockActionPanel config={{ title: 'Trả nhà cung cấp theo chứng từ', endpoint: '/api/OutOrInStored/SubmitReturnInwardToGys',
         confirmText: 'Ghi trả hàng nhà cung cấp và trừ tồn?',

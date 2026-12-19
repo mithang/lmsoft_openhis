@@ -44,7 +44,7 @@ export default async function Page() {
             { value: '3', label: 'Đã hủy' },
           ] },
         ],
-        searchPlaceholder: 'Số chứng từ',
+        searchPlaceholder: 'Số chứng từ', searchParam: 'pdh',
         emptyTitle: 'Chưa có chứng từ',
         note: 'Danh sách chứng từ chờ duyệt của kho/nhà thuốc đã chọn (2 tháng gần nhất như trang gốc; kho thuốc loại 1,2,5, nhà thuốc loại 3,4,6). Chọn Chi tiết để xem dòng chi tiết; chỉ dòng đang trống số hóa đơn mới có nút bổ sung, không sửa số đã có.',
         detail: {

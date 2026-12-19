@@ -22,7 +22,7 @@ export default async function Page() {
           { key: 'ckbmmc', header: 'Kho xuất' }, { key: 'rkbmmc', header: 'Kho nhập' },
           { key: 'gysmc', header: 'Nhà cung cấp' }, { key: 'czsj', header: 'Ngày tạo' },
         ],
-        rowKey: 'crkId', filters: [{ name: 'yfbmCode', label: 'Kho / nhà thuốc', ...YFBM_OPTIONS, defaultFirstOption: true }],
+        rowKey: 'crkId', filters: [{ name: 'yfbmCode', label: 'Kho / nhà thuốc', ...YFBM_OPTIONS, defaultFirstOption: true }], searchPlaceholder: 'Số chứng từ', searchParam: 'pdh',
         emptyTitle: 'Chưa có chứng từ',
         note: 'Sách chứng từ nhập/xuất của kho đã chọn (gốc).',
       }} />

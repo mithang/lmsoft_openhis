@@ -116,6 +116,13 @@ export interface ParityConfig {
   detail?: ParityDetailConfig;
   filters?: ParityFilter[];
   searchPlaceholder?: string;
+  /**
+   * dot-1564: tên param backend thật cho ô tìm kiếm khi paged (mặc định
+   * 'keyword'). Endpoint chứng từ SelectReceiptMainInfo(V2) không đọc
+   * keyword — gốc ReceiptApproval/ReceiptQuery gửi pdh (txtPDH) — nên
+   * trang chứng từ khai searchParam: 'pdh', không khai giữ 'keyword' cũ.
+   */
+  searchParam?: string;
   emptyTitle?: string;
   note?: string;
   pageSize?: number;
@@ -219,7 +226,7 @@ export function ParityPanel({ config }: { config: ParityConfig }) {
         if (config.paged) {
           params.page = p;
           params.rows = pageSize;
-          params.keyword = kw;
+          params[config.searchParam ?? 'keyword'] = kw;
         }
         const data = await callParity<unknown>(config.listEndpoint, params);
         if (my !== seq.current) return;
