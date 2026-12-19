@@ -211,7 +211,7 @@ describe('dot-1635 SysMedicine form-only', () => {
       "{ name: 'bz', label: 'Ghi chú', type: 'textarea', hideInTable: true }",
       "{ name: 'pfj', label: 'Giá bán buôn', type: 'number', step: 'any', hideInTable: true }",
       "{ name: 'zxdw', label: 'Đơn vị nhỏ nhất', hideInTable: true }",
-      "{ name: 'bzs', label: 'Hệ số chuyển đổi kho thuốc', type: 'number', step: '1', required: true, hideInTable: true, placeholder: 'Hệ số chuyển đổi kho thuốc' }",
+      "{ name: 'bzs', label: 'Hệ số chuyển đổi kho thuốc', type: 'number', step: '1', required: true, positiveInteger: 'Hệ số chuyển đổi kho thuốc phải lớn hơn 0 số nguyên!', hideInTable: true, placeholder: 'Hệ số chuyển đổi kho thuốc' }",
       "{ name: 'dcxl', label: 'Giới hạn một lần', type: 'number', step: 'any', hideInTable: true }",
       "{ name: 'mbxl', label: 'Giới hạn bệnh mạn tính', type: 'number', step: 'any', hideInTable: true }",
       "params: { code: 'MedicineTenderMethod' }",
@@ -221,8 +221,8 @@ describe('dot-1635 SysMedicine form-only', () => {
       "{ value: '1', label: 'Làm tròn theo ngày' }, { value: '2', label: 'Làm tròn theo lần' }",
       "name: 'jybz', label: 'Cờ thuốc cơ bản', type: 'select', required: true, hideInTable: true",
       "{ value: '3', label: 'Thuốc không cơ bản' }, { value: '4', label: 'Không thuộc các loại trên' }",
-      "{ name: 'zycls', label: 'Số lượng lẻ nội trú', type: 'number', step: '1', required: true, placeholder: 'Hệ số chuyển đổi nội trú' }",
-      "{ name: 'mzcls', label: 'Số lượng lẻ ngoại trú', type: 'number', step: '1', required: true, placeholder: 'Hệ số chuyển đổi ngoại trú' }",
+      "{ name: 'zycls', label: 'Số lượng lẻ nội trú', type: 'number', step: '1', required: true, positiveInteger: 'Hệ số chuyển đổi nội trú phải lớn hơn 0 số nguyên!', placeholder: 'Hệ số chuyển đổi nội trú' }",
+      "{ name: 'mzcls', label: 'Số lượng lẻ ngoại trú', type: 'number', step: '1', required: true, positiveInteger: 'Hệ số chuyển đổi ngoại trú phải lớn hơn 0 số nguyên!', placeholder: 'Hệ số chuyển đổi ngoại trú' }",
       "{ name: 'zfbl', label: 'Tỷ lệ tự trả', type: 'number', step: 'any', allowNegative: true }",
     ]) {
       expect(page).toContain(s);

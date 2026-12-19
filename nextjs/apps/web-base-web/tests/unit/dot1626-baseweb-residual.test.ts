@@ -203,8 +203,8 @@ describe('dot-1626 BaseWeb User Description + SysMedicine columns', () => {
     for (const s of [
       "{ name: 'spm', label: 'Tên thương mại', hideInTable: true }",
       "{ name: 'ycmc', label: 'Tên nhà sản xuất' }",
-      "{ name: 'zycls', label: 'Số lượng lẻ nội trú', type: 'number', step: '1', required: true, placeholder: 'Hệ số chuyển đổi nội trú' }",
-      "{ name: 'mzcls', label: 'Số lượng lẻ ngoại trú', type: 'number', step: '1', required: true, placeholder: 'Hệ số chuyển đổi ngoại trú' }",
+      "{ name: 'zycls', label: 'Số lượng lẻ nội trú', type: 'number', step: '1', required: true, positiveInteger: 'Hệ số chuyển đổi nội trú phải lớn hơn 0 số nguyên!', placeholder: 'Hệ số chuyển đổi nội trú' }",
+      "{ name: 'mzcls', label: 'Số lượng lẻ ngoại trú', type: 'number', step: '1', required: true, positiveInteger: 'Hệ số chuyển đổi ngoại trú phải lớn hơn 0 số nguyên!', placeholder: 'Hệ số chuyển đổi ngoại trú' }",
       "{ name: 'zfbl', label: 'Tỷ lệ tự trả', type: 'number', step: 'any', allowNegative: true }",
       "{ name: 'djdw', label: 'Đơn vị định giá', hideInForm: true }",
       "{ name: 'ypbzdm', label: 'Mã đóng gói thuốc', hideInForm: true }",

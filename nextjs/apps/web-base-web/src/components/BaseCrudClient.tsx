@@ -31,6 +31,7 @@ import { isOptionalTextCleared } from '@/lib/optional-text-clear';
 import { applyAutoInitials } from '@/lib/py-initials';
 import { applyConditionalClear, isFieldVisible } from '@/lib/conditional-field';
 import { optionalNumberClearValue } from '@/lib/optional-number-clear';
+import { isPositiveInteger } from '@/lib/positive-integer';
 
 /**
  * CRUD danh mục Base dùng chung (dot-147): bảng dữ liệu thật từ BFF /api/base
@@ -97,6 +98,12 @@ export interface BaseField {
    * Ẩn thì không render, không validate, submit gửi '' tường minh
    * xóa thật như formSerialize gốc post rỗng. Xem lib/conditional-field. */
   visibleWhen?: { field: string; value: string };
+  /** dot-1745: số nguyên dương đúng regex submitForm gốc
+   * SysMedicineAdd (`/^[1-9]\d*$/` cho zycls/mzcls/bzs), giá trị
+   * là message lỗi gốc của field; sai thì client xóa ô + báo
+   * message đó trước validate required như gốc trước formValid,
+   * input min=1. Xem lib/positive-integer. */
+  positiveInteger?: string;
 }
 
 /** dot-1343: field hiện cột bảng (loại form-only/createOnly/password, giữ cột-only). */
@@ -524,6 +531,20 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
     if (!config.submitAction || !form) return;
     setNotice('');
     setError('');
+    // dot-1745: field positiveInteger (zycls/mzcls/bzs SysMedicine)
+    // kiểm regex /^[1-9]\d*$/ trước mọi validate khác như
+    // submitForm gốc kiểm trước formValid; sai thì xóa giá trị ô
+    // đó (`$("#zycls").val("")` gốc) + báo đúng message gốc, dừng
+    // lưu — 0/01/1.5 không còn gửi xuống entity decimal.
+    for (const f of formFields(config.fields)) {
+      if (!f.positiveInteger || !isFieldVisible(f, form)) continue;
+      if (f.createOnly && editingId) continue;
+      if (!isPositiveInteger((form[f.name] ?? '').trim())) {
+        setForm({ ...form, [f.name]: '' });
+        setError(f.positiveInteger);
+        return;
+      }
+    }
     // dot-1444: ItemId phải là loại thật chọn từ cây. Tạo mới/đổi loại
     // mà giá trị không thuộc cây (cây chưa tải xong/lỗi, giá trị lạ) đều
     // chặn trước POST; sửa mà giữ nguyên ItemId cũ ngoài cây vẫn cho qua
@@ -1243,7 +1264,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
                     className={inputCls}
                     type={f.type === 'date' ? 'date' : f.type === 'number' ? 'number' : f.type === 'password' ? 'password' : f.type === 'email' ? 'email' : 'text'}
                     autoComplete={f.type === 'password' ? 'new-password' : f.type === 'email' ? 'email' : undefined}
-                    min={f.type === 'number' && !f.allowNegative ? 0 : undefined}
+                    min={f.type === 'number' ? (f.positiveInteger ? 1 : !f.allowNegative ? 0 : undefined) : undefined}
                     step={f.type === 'number' ? (f.step ?? 'any') : undefined}
                     value={form[f.name] ?? ''}
                     onChange={(e) => setForm(applyConditionalClear(config.fields, applyAutoInitials(config.fields, form, f.name, e.target.value)))}
