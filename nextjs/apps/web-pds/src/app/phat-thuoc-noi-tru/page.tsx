@@ -5,7 +5,7 @@ import { requireOperator } from '@/lib/require-operator';
 
 export const dynamic = 'force-dynamic';
 
-/** /phat-thuoc-noi-tru — dot-150 parity HospitalizationPharmacy. dot-1400: DispensingDrugs/ExecuteReturnDrugV2/ApplyNoSendDrugs gửi yfbmCode tường minh (gốc lấy Constants.CurrentYfbm từ phiên, API đọc req.yfbmCode — trước đây FE không gửi nên null). ApplyNoReturnDrugs backend không đọc yfbmCode nên không thêm. dot-1435: thêm panel KcApplyNoReturnDrugsConfirm (F3 trang Trả thuốc khoa gốc, param Sqd + yfbmCode phiên) và ExecuteReturnDrug V1 (RepercussionIndex mặc định trả view 2019; bản 2021 là action riêng RepercussionIndex2021 dùng V2 kèm zytyapplyno — V1 không có trường đó, đồng bộ phí theo zyh). */
+/** /phat-thuoc-noi-tru — dot-150 parity HospitalizationPharmacy. dot-1400: DispensingDrugs/ExecuteReturnDrugV2/ApplyNoSendDrugs gửi yfbmCode tường minh (gốc lấy Constants.CurrentYfbm từ phiên, API đọc req.yfbmCode — trước đây FE không gửi nên null). ApplyNoReturnDrugs backend không đọc yfbmCode nên không thêm. dot-1435: thêm panel KcApplyNoReturnDrugsConfirm (F3 trang Trả thuốc khoa gốc, param Sqd + yfbmCode phiên) và ExecuteReturnDrug V1 (RepercussionIndex mặc định trả view 2019; bản 2021 là action riêng RepercussionIndex2021 dùng V2 kèm zytyapplyno — V1 không có trường đó, đồng bộ phí theo zyh). dot-1443: thêm panel DeleteYzxx (F7 DispenseIndex, yzId/zxId dòng chi tiết) + CancelArrangement (F6, pc/ph/ypCode/zxId/yzId + yfbmCode thay CurrentYfbm phiên); danh sách bệnh nhân chỉ có zyh nên hai panel nhập mã dòng chi tiết như các panel hiện có. */
 export default async function Page() {
   const operator = await requireOperator();
   return (
@@ -34,6 +34,22 @@ export default async function Page() {
         fields: [
           { name: 'yfbmCode', label: 'Kho / nhà thuốc', type: 'select', required: true, defaultValue: '00000019', options: [{ value: '00000018', label: 'Nhà thuốc Y học cổ truyền' }, { value: '00000019', label: 'Nhà thuốc Tây y' }, { value: '00000020', label: 'Kho thuốc Tây y' }, { value: '00000021', label: 'Kho thuốc Y học cổ truyền' }] },
           { name: 'fyls', label: 'Tiết phát', type: 'json', required: true, placeholder: '[{"yzId":"...","zxId":"...","ypCode":"...","ph":"...","pc":"...","yfbmCode":"..."}]' }] }} />
+      <StockActionPanel config={{ title: 'Xóa y lệnh nội trú', endpoint: '/api/HospitalizationPharmacy/DeleteYzxx',
+        confirmText: 'Bạn có chắc thực hiện xóa y lệnh không?',
+        note: 'Trang gốc phát thuốc nội trú, phím Xóa y lệnh: nhập mã y lệnh và mã thực hiện y lệnh của dòng chi tiết; y lệnh đã phát thuốc hoặc trả thuốc sẽ bị hệ thống chặn.',
+        fields: [
+          { name: 'yzId', label: 'Mã y lệnh', required: true },
+          { name: 'zxId', label: 'Mã thực hiện y lệnh', required: true }] }} />
+      <StockActionPanel config={{ title: 'Hủy xếp thuốc nội trú', endpoint: '/api/HospitalizationPharmacy/CancelArrangement',
+        confirmText: 'Bạn có chắc thực hiện hủy xếp thuốc không?',
+        note: 'Trang gốc phát thuốc nội trú, phím Hủy xếp thuốc: nhập đúng dòng chi tiết đã xếp (y lệnh, thực hiện y lệnh, mã thuốc, số lô, lô) và chọn kho/nhà thuốc đã xếp; hủy sẽ giải phóng tồn kho đóng băng.',
+        fields: [
+          { name: 'yfbmCode', label: 'Kho / nhà thuốc', type: 'select', required: true, defaultValue: '00000019', options: [{ value: '00000018', label: 'Nhà thuốc Y học cổ truyền' }, { value: '00000019', label: 'Nhà thuốc Tây y' }, { value: '00000020', label: 'Kho thuốc Tây y' }, { value: '00000021', label: 'Kho thuốc Y học cổ truyền' }] },
+          { name: 'yzId', label: 'Mã y lệnh', required: true },
+          { name: 'zxId', label: 'Mã thực hiện y lệnh', required: true },
+          { name: 'ypCode', label: 'Mã thuốc', required: true },
+          { name: 'ph', label: 'Số lô', required: true },
+          { name: 'pc', label: 'Lô', required: true }] }} />
       <StockActionPanel config={{ title: 'Trả thuốc nội trú theo đơn xin trả thuốc (bản 2021)', endpoint: '/api/HospitalizationPharmacy/ExecuteReturnDrugV2',
         confirmText: 'Xác nhận thực hiện trả thuốc nội trú theo đơn xin trả thuốc và cộng tồn?',
         note: 'Bản 2021: mỗi dòng chi tiết phải kèm số đơn xin trả thuốc (zytyapplyno), số lượng trả (sl) và hệ số quy đổi (zhyz).',

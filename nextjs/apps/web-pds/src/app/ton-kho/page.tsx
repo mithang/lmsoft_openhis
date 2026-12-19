@@ -56,6 +56,16 @@ export default async function StockPage() {
           { key: 'dw', header: 'Đơn vị tại kho' }, { key: 'fybmdw', header: 'Đơn vị bộ phận phát thuốc' },
         ],
         resultEmptyText: 'Chưa có số tồn cho thuốc/kho đã chọn.' }} />
+      <StockActionPanel config={{ title: 'Đặt trạng thái tồn kho theo lô', endpoint: '/api/DrugStockSearch/UpdateKcxxZt',
+        confirmText: 'Bạn có chắc muốn đổi trạng thái hiệu lực của lô tồn kho này?',
+        note: 'Trang gốc tra cứu tồn kho, nút bật/tắt trạng thái trên dòng chi tiết lô: nhập mã thuốc, số lô, lô và chọn kho cùng trạng thái đích; lô không hiệu lực sẽ không được cấp phát.',
+        fields: [
+          { name: 'yfbmCode', label: 'Kho / nhà thuốc', type: 'select', required: true, defaultValue: '00000019', options: [{ value: '00000018', label: 'Nhà thuốc Y học cổ truyền' }, { value: '00000019', label: 'Nhà thuốc Tây y' }, { value: '00000020', label: 'Kho thuốc Tây y' }, { value: '00000021', label: 'Kho thuốc Y học cổ truyền' }] },
+          { name: 'ypdm', label: 'Mã thuốc', required: true },
+          { name: 'ph', label: 'Số lô', required: true },
+          { name: 'pc', label: 'Lô', required: true },
+          { name: 'zt', label: 'Trạng thái tồn kho', type: 'select', required: true, options: [{ value: '1', label: 'Hiệu lực' }, { value: '0', label: 'Không hiệu lực' }] },
+        ] }} />
     </Shell>
   );
 }

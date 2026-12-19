@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 /**
  * dot-1400: rà rowAction/delete params web-pds đối chiếu PDS.API + gốc .NET.
  * Khớp sẵn (khóa lại): AntibioticType DeleteData đọc `Id` (gốc DeleteData(string Id)),
- * Dictionaries Delete*/Submit* đọc `keyValue`, PharmacyDepartment/PharmacyWindow/
+ * Dictionaries Delete.../Submit... đọc `keyValue`, PharmacyDepartment/PharmacyWindow/
  * SysMedicine submitForm+GetFormJson đọc `keyValue` (int?), Purchase SubmitPurchase
  * đọc `entity/detailList/keyValue`.
  * Sửa chắc chắn:

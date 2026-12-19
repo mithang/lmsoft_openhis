@@ -67,6 +67,16 @@ export interface ParityConfig {
   keyField?: string;
   deleteEndpoint?: string;
   deleteLabel?: string;
+  /** dot-1443: nhãn nút row action khi không phải xóa (vd Hủy bỏ/Kết thúc). */
+  deleteButtonLabel?: string;
+  /** dot-1443: thông điệp thành công tương ứng nhãn nút (mặc định Đã xóa.). */
+  deleteNotice?: string;
+  /**
+   * dot-1443: chỉ hiện nút khi row[field] thuộc values — guard trạng thái
+   * gốc (vd PurchaseDelete chỉ ddzt=1 Đã lưu, Abandonzt chỉ ffzt 0/1).
+   * Backend vẫn validate; guard này khớp ẩn/hiện nút của trang gốc.
+   */
+  deleteWhen?: { field: string; values: string[] };
   filters?: ParityFilter[];
   searchPlaceholder?: string;
   emptyTitle?: string;
@@ -260,8 +270,11 @@ export function ParityPanel({ config }: { config: ParityConfig }) {
     if (!window.confirm(config.deleteLabel ?? 'Xóa bản ghi này?')) return;
     setError('');
     try {
-      await callParity(config.deleteEndpoint, { [config.keyParam]: row[config.keyField] });
-      setNotice('Đã xóa.');
+      const data = await callParity(config.deleteEndpoint, { [config.keyParam]: row[config.keyField] });
+      // dot-1443: Bill/Abandonzt API trả chuỗi lỗi trong data kèm SUCCESS
+      // (gốc Web trả Error(result)); chuỗi không rỗng = thất bại thật.
+      if (typeof data === 'string' && data.trim() !== '') throw new Error(data);
+      setNotice(config.deleteNotice ?? 'Đã xóa.');
       await load(page, keyword, filters);
     } catch (e) {
       setError(friendlyErrorMessage(e, 'Xóa thất bại'));
@@ -287,9 +300,11 @@ export function ParityPanel({ config }: { config: ParityConfig }) {
                     Sửa
                   </button>
                 ) : null}
-                {config.deleteEndpoint ? (
+                {config.deleteEndpoint &&
+                (!config.deleteWhen ||
+                  config.deleteWhen.values.includes(String(row[config.deleteWhen.field] ?? ''))) ? (
                   <button type="button" className="text-red-700 underline" onClick={() => void remove(row)}>
-                    Xóa
+                    {config.deleteButtonLabel ?? 'Xóa'}
                   </button>
                 ) : null}
               </span>

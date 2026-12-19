@@ -5,7 +5,7 @@ import { requireOperator } from '@/lib/require-operator';
 
 export const dynamic = 'force-dynamic';
 
-/** /mua-thuoc — dot-150 parity PurchaseController. */
+/** /mua-thuoc — dot-150 parity PurchaseController. dot-1443: nút Hủy bỏ (PurchaseDelete, gốc btn_delete chỉ cho đơn Đã lưu ddzt=1, gửi cgId của dòng chọn; backend cũng chặn ddzt!=1). */
 export default async function Page() {
   const operator = await requireOperator();
   return (
@@ -21,6 +21,10 @@ export default async function Page() {
           { key: 'CreateTime', header: 'Ngày tạo' }, { key: 'CreatorCode', header: 'Người tạo' },
         ],
         rowKey: 'cgId',
+        deleteEndpoint: '/api/Purchase/PurchaseDelete', keyParam: 'cgId', keyField: 'cgId',
+        deleteButtonLabel: 'Hủy bỏ', deleteNotice: 'Đã hủy bỏ đơn mua.',
+        deleteLabel: 'Bạn có chắc muốn hủy bỏ đơn mua này? Chỉ hủy được đơn đang ở trạng thái Đã lưu.',
+        deleteWhen: { field: 'ddzt', values: ['1'] },
         searchPlaceholder: 'Từ khóa đơn mua',
         emptyTitle: 'Chưa có đơn mua',
         note: 'Hiện chưa có đơn mua nào trong khoảng lọc — bảng trống là dữ liệu thật, không phải lỗi. Tạo đơn mua ở biểu mẫu dưới.',

@@ -5,7 +5,7 @@ import { requireOperator } from '@/lib/require-operator';
 
 export const dynamic = 'force-dynamic';
 
-/** /cap-phat-khoa — dot-151 parity lõi kho PDS (bọc controller gốc, dữ liệu thật). */
+/** /cap-phat-khoa — dot-151 parity lõi kho PDS (bọc controller gốc, dữ liệu thật). dot-1443: nút Kết thúc (DrugStorage/Abandonzt, gốc ApplyDelivery gửi id=sldId khóa chính, chỉ khi ffzt Chưa phát/Đã phát một phần; gốc không hỏi xác nhận, bản này hỏi trước khi ghi). */
 export default async function Page() {
   const operator = await requireOperator();
   return (
@@ -21,7 +21,12 @@ export default async function Page() {
           { key: 'Ckbm', header: 'Mã kho xuất' }, { key: 'ffzt', header: 'Trạng thái phát', align: 'center', labels: { '0': 'Chưa phát', '1': 'Đã phát một phần', '2': 'Đã phát hết', '3': 'Đã kết thúc' } },
           { key: 'CreateTime', header: 'Ngày tạo' },
         ],
-        rowKey: 'sldId', emptyTitle: 'Chưa có yêu cầu lĩnh của khoa',
+        rowKey: 'sldId',
+        deleteEndpoint: '/api/DrugStorage/Abandonzt', keyParam: 'id', keyField: 'sldId',
+        deleteButtonLabel: 'Kết thúc', deleteNotice: 'Đã kết thúc phiếu lĩnh.',
+        deleteLabel: 'Bạn có chắc muốn chấm dứt không? Sau khi chấm dứt sẽ không thể tiếp tục phát thuốc!',
+        deleteWhen: { field: 'ffzt', values: ['0', '1'] },
+        emptyTitle: 'Chưa có yêu cầu lĩnh của khoa',
       }} />
       <StockActionPanel config={{ title: 'Phát thuốc cho khoa', endpoint: '/api/DrugStorage/DispensingMedicineToKs',
         confirmText: 'Phát thuốc cho khoa và trừ tồn kho?',
