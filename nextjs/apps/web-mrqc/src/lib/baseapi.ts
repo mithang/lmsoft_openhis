@@ -19,6 +19,7 @@ import { z } from 'zod';
 import { baseApiAppId, baseApiUrl } from './env';
 import { getServiceToken, getUserToken } from './user-token';
 import { normalizeMenuNode, type MenuNode } from './menu';
+import { stripPayload } from './strip-payload';
 import type { OperatorModel } from '@his-next/shared-types';
 
 /**
@@ -71,12 +72,13 @@ export async function checkPwd(username: string, passwordPlain: string) {
 /** Cách dùng thuốc — AllowAnonymous. Dữ liệu tham chiếu thật (MRQC không có luồng QC nào dùng tới — xem ROUTE-INVENTORY.md §0). */
 export async function getMediUsageList(code?: string, yplx?: number) {
   const req = DrugUsageRequestSchema.parse({ code: code ?? undefined, yplx: yplx ?? undefined });
-  return baseApi().post('/api/system/GetMediUsageList', envelope(req), z.array(DrugUsageSchema));
+  // dot-1361: strip field kỹ thuật/credential thừa khỏi response đọc.
+  return stripPayload(await baseApi().post('/api/system/GetMediUsageList', envelope(req), z.array(DrugUsageSchema)));
 }
 
 /** Dạng bào chế ↔ cách dùng — AllowAnonymous (Data là string rỗng). */
 export async function getDrugFormulationUsageList() {
-  return baseApi().post('/api/system/GetDrugFormulationUsageList', envelope(''), z.array(DrugFormulationUsageSchema));
+  return stripPayload(await baseApi().post('/api/system/GetDrugFormulationUsageList', envelope(''), z.array(DrugFormulationUsageSchema)));
 }
 
 /* ---- JWT-GATED (401 khi chưa có JWT — chỉ dùng để probe trạng thái thật) ---- */
@@ -129,11 +131,18 @@ async function svcAuth(operator?: SvcOperatorContext | null) {
 }
 
 export async function getOrgList(operator?: SvcOperatorContext | null) {
-  return baseApi().post('/api/organize/OrgList', svcEnvelope('', operator), z.array(SysOrgVoSchema), await svcAuth(operator));
+  // organizeId/topOrganizeId là dữ liệu tường minh (chon-co-so/menu khớp org
+  // hiện tại) — giữ; credential/field kỹ thuật khác vẫn strip.
+  return stripPayload(
+    await baseApi().post('/api/organize/OrgList', svcEnvelope('', operator), z.array(SysOrgVoSchema), await svcAuth(operator)),
+    ['organizeId', 'topOrganizeId'],
+  );
 }
 
 export async function getDepartList(operator?: SvcOperatorContext | null) {
-  return baseApi().post('/api/organize/GetsysDepartList', svcEnvelope('', operator), z.array(SysDepartmentSchema), await svcAuth(operator));
+  return stripPayload(
+    await baseApi().post('/api/organize/GetsysDepartList', svcEnvelope('', operator), z.array(SysDepartmentSchema), await svcAuth(operator)),
+  );
 }
 
 export async function getSysUserPage(page: number, rows: number, keyword?: string, operator?: SvcOperatorContext | null) {
@@ -145,7 +154,12 @@ export async function getSysUserPage(page: number, rows: number, keyword?: strin
     search: keyword ?? '',
     queryParams: { keyword: keyword ?? '' },
   });
-  return baseApi().post('/api/sysuser/GetSysUserPage', svcEnvelope(req, operator), z.object({ total: z.number(), rows: z.array(SysUserVOSchema).nullable().optional() }), await svcAuth(operator));
+  // Chỉ dùng để đếm/probe (dashboard/connection-status); vẫn strip để
+  // userPassword/userSecretkey/token thừa không lọt qua bất kỳ đường nào.
+  return stripPayload(
+    await baseApi().post('/api/sysuser/GetSysUserPage', svcEnvelope(req, operator), z.object({ total: z.number(), rows: z.array(SysUserVOSchema).nullable().optional() }), await svcAuth(operator)),
+    ['organizeId', 'topOrganizeId'],
+  );
 }
 
 export async function getMenuList(operator: SvcOperatorContext) {
@@ -166,7 +180,7 @@ export async function getMenuList(operator: SvcOperatorContext) {
     UserId: full.userId ?? operator.userId ?? undefined,
     ValidLimit: true,
   });
-  return baseApi().post('/api/system/GetMenuList', svcEnvelope(req, operator), z.array(z.object({}).passthrough()), auth);
+  return stripPayload(await baseApi().post('/api/system/GetMenuList', svcEnvelope(req, operator), z.array(z.object({}).passthrough()), auth));
 }
 
 /* ---- ĐÃ MỞ KHÓA dot-54 (#59, phần admin) ---- */
@@ -207,5 +221,5 @@ export async function getMenuListbyAppId(operator: OperatorModel): Promise<MenuN
 
 /** Ứng dụng đã đăng ký (GetRegAppList) — JWT dịch vụ dot-160, envelope AppId His.NextJS (mẫu verify dot-53). */
 export async function getRegAppList(operator?: SvcOperatorContext | null) {
-  return baseApi().post('/api/system/GetRegAppList', svcEnvelope('', operator), z.array(z.object({}).passthrough()), await svcAuth(operator));
+  return stripPayload(await baseApi().post('/api/system/GetRegAppList', svcEnvelope('', operator), z.array(z.object({}).passthrough()), await svcAuth(operator)));
 }

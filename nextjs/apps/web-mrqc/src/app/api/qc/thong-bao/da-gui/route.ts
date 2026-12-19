@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { getSession, SESSION_COOKIE } from '@/lib/session';
 import { DEMO_ORGANIZE_ID, getSentNotices } from '@/lib/manage-api';
+import { stripPayload } from '@/lib/strip-payload';
 
 /**
  * GET /api/qc/thong-bao/da-gui — tin QC đã gửi
@@ -65,7 +66,8 @@ export async function GET(req: NextRequest) {
           } catch {
             parsedContent = null;
           }
-          return { ...n, parsed: parsedContent };
+          // ContentData là JSON lồng trong chuỗi — strip cả bản đã parse.
+          return { ...n, parsed: stripPayload(parsedContent) };
         });
     }
     return NextResponse.json({ ok: true, data, count: data.length });

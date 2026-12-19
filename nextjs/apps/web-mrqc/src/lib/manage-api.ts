@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { ApiClient, ApiError } from '@his-next/api-client';
 import { authCenterUrl, manageApiUrl } from './env';
 import { decodeJwtExp } from './user-token';
+import { stripPayload } from './strip-payload';
 
 /**
  * Client BFF gọi WebAPI.Manage 8016 (central API MRQC) — dot-60.
@@ -279,15 +280,16 @@ export interface CenterPatientQuery {
 }
 
 export async function getCenterPatients(q: CenterPatientQuery, organizeId: string): Promise<CenterPatient[]> {
-  return callManage('/api/MedicalBl/MedicalCenterPatInfo', q, z.array(CenterPatientSchema), organizeId);
+  // dot-1361: strip field kỹ thuật/credential thừa; Sfzh/HealthCardNo giữ nguyên (cột tường minh).
+  return stripPayload(await callManage('/api/MedicalBl/MedicalCenterPatInfo', q, z.array(CenterPatientSchema), organizeId));
 }
 
 export async function getCenterDiaglist(zyh: string, organizeId: string): Promise<CenterDiag[]> {
-  return callManage('/api/MedicalBl/MedicalCenterDiaglist', { zyh }, z.array(CenterDiagSchema), organizeId);
+  return stripPayload(await callManage('/api/MedicalBl/MedicalCenterDiaglist', { zyh }, z.array(CenterDiagSchema), organizeId));
 }
 
 export async function getCenterBlwsTree(zyh: string, organizeId: string): Promise<CenterBlwsNode[]> {
-  return callManage('/api/MedicalBl/MedicalCenterBlwsTree', { zyh }, z.array(CenterBlwsNodeSchema), organizeId);
+  return stripPayload(await callManage('/api/MedicalBl/MedicalCenterBlwsTree', { zyh }, z.array(CenterBlwsNodeSchema), organizeId));
 }
 
 export async function getDoctorAdviceRecord(
@@ -295,17 +297,19 @@ export async function getDoctorAdviceRecord(
   yzlx: string,
   organizeId: string,
 ): Promise<DoctorAdvice[]> {
-  return callManage(
-    '/api/MedicalDoctorsAdvice/GetDoctorAdviceRecore',
-    { zyh, yzlx },
-    z.array(DoctorAdviceSchema),
-    organizeId,
+  return stripPayload(
+    await callManage(
+      '/api/MedicalDoctorsAdvice/GetDoctorAdviceRecore',
+      { zyh, yzlx },
+      z.array(DoctorAdviceSchema),
+      organizeId,
+    ),
   );
 }
 
 export async function getBllxTreeRecord(organizeId: string): Promise<BllxTreeRecord[]> {
   const data = await callManage('/api/MedicalBl/MedicalbllxTreeRecord', '', BllxTreeDataSchema, organizeId);
-  return data.bllxmbRecord;
+  return stripPayload(data.bllxmbRecord, ['OrganizeId']);
 }
 
 /**
@@ -315,7 +319,8 @@ export async function getBllxTreeRecord(organizeId: string): Promise<BllxTreeRec
  */
 export async function getBllxRecord(organizeId: string): Promise<BllxRecord[]> {
   const data = await callManage('/api/MedicalBl/MedicalbllxRecord', '', BllxDataSchema, organizeId);
-  return data.bllxRecord;
+  // OrganizeId là cột tường minh "Tổ chức" (loai-benh-an/BllxTree) — giữ.
+  return stripPayload(data.bllxRecord, ['OrganizeId']);
 }
 
 /**
@@ -325,7 +330,8 @@ export async function getBllxRecord(organizeId: string): Promise<BllxRecord[]> {
  */
 export async function getBlmbRecord(organizeId: string): Promise<BlmbRecord[]> {
   const data = await callManage('/api/MedicalBl/MedicalblmbRecord', '', BlmbDataSchema, organizeId);
-  return data.blmbRecord;
+  // OrganizeId là cột tường minh "Tổ chức" (mau-benh-an/BllxTree) — giữ.
+  return stripPayload(data.blmbRecord, ['OrganizeId']);
 }
 
 // ---------------------------------------------------------------------------
@@ -378,7 +384,7 @@ const DrgGroupListSchema = z.array(DrgGroupResultSchema);
 
 /** Nhóm DRG 1 hồ sơ: POST api/DRGGrouper/DrgGroupByMedRecord. */
 export async function groupByMedRecord(record: DrgMedRecord, organizeId: string): Promise<DrgGroupResult> {
-  return callManage('/api/DRGGrouper/DrgGroupByMedRecord', record, DrgGroupResultSchema, organizeId);
+  return stripPayload(await callManage('/api/DRGGrouper/DrgGroupByMedRecord', record, DrgGroupResultSchema, organizeId));
 }
 
 /** Nhóm DRG hàng loạt: POST api/DRGGrouper/DrgGroupByMedRecordList. */
@@ -386,11 +392,13 @@ export async function groupByMedRecordList(
   records: DrgMedRecord[],
   organizeId: string,
 ): Promise<DrgGroupResult[]> {
-  return callManage(
-    '/api/DRGGrouper/DrgGroupByMedRecordList',
-    { medicalList: records, medicalArr: [], version: 'chs_drg_11' },
-    DrgGroupListSchema,
-    organizeId,
+  return stripPayload(
+    await callManage(
+      '/api/DRGGrouper/DrgGroupByMedRecordList',
+      { medicalList: records, medicalArr: [], version: 'chs_drg_11' },
+      DrgGroupListSchema,
+      organizeId,
+    ),
   );
 }
 
@@ -462,7 +470,8 @@ export async function getNoticeWaitProc(organizeId: string): Promise<MsgNoticeQu
     z.array(MsgNoticeQueueSchema).nullable(),
     organizeId,
   );
-  return data ?? [];
+  // AppId/CreatorCode là cột tường minh ở chi tiết NoticeTabs — giữ; OrganizeId/LastModifierCode strip.
+  return stripPayload(data ?? [], ['AppId', 'CreatorCode']);
 }
 
 /**
@@ -477,7 +486,7 @@ export async function getNoticeUnReadProc(organizeId: string): Promise<MsgNotice
     z.array(MsgNoticeQueueSchema).nullable(),
     organizeId,
   );
-  return data ?? [];
+  return stripPayload(data ?? [], ['AppId', 'CreatorCode']);
 }
 
 // ---------------------------------------------------------------------------
@@ -523,7 +532,8 @@ export async function getNoticeGroups(organizeId: string): Promise<NoticeGroup[]
     z.array(NoticeGroupSchema).nullable(),
     organizeId,
   );
-  return data ?? [];
+  // AppId/CreatorCode là cột tường minh ở NoticeGroups — giữ.
+  return stripPayload(data ?? [], ['AppId', 'CreatorCode']);
 }
 
 // ---------------------------------------------------------------------------
@@ -564,7 +574,7 @@ export async function getInspectionExamination(q: InspectionExamQuery, organizeI
     z.array(InspectionExamSchema).nullable(),
     organizeId,
   );
-  return data ?? [];
+  return stripPayload(data ?? []);
 }
 
 /** Dòng tin đã gửi — MsgQueue/NoticeQuery (join nhóm, CreateTime của nhóm như gốc). */
@@ -597,7 +607,7 @@ export async function getSentNotices(
       organizeId,
       MRQC_APP_ID,
     );
-    return (data ?? []).sort((a, b) => String(b.CreateTime ?? '').localeCompare(String(a.CreateTime ?? '')));
+    return stripPayload(data ?? []).sort((a, b) => String(b.CreateTime ?? '').localeCompare(String(a.CreateTime ?? '')));
   } catch (e) {
     if (e instanceof ApiError && e.code === 40004) return [];
     throw e;
@@ -723,5 +733,5 @@ export type HisDoctor = z.infer<typeof HisDoctorSchema>;
 /** Danh sách bác sĩ (không tham số, không lọc tổ chức — đúng gốc Manage). */
 export async function getHisDoctors(organizeId: string): Promise<HisDoctor[]> {
   const data = await callManage('/api/lis/HisDoctorQuery', '', z.array(HisDoctorSchema).nullable(), organizeId);
-  return data ?? [];
+  return stripPayload(data ?? []);
 }

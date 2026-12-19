@@ -7,6 +7,7 @@ import {
   usersOk,
   usersUnauthorized,
 } from '@/lib/users';
+import { stripPayload } from '@/lib/strip-payload';
 
 /**
  * GET /api/nguoi-dung — bảng người dùng chỉ-đọc (BaseAPI GetSysUserPage).
@@ -55,7 +56,12 @@ export async function GET(req: NextRequest) {
       keyword: q.keyword || undefined,
       departmentCode: q.departmentCode || undefined,
     });
-    return usersOk(page.rows, page.total, { departmentFiltered: page.departmentFiltered });
+    // dot-1361: strip credential/kỹ thuật thừa (kể cả biến thể hoa/thường
+    // của userPassword/userSecretkey mà toPublicUser chưa phủ); giữ
+    // organizeId/topOrganizeId — cột tường minh ở UsersClient/UserDetail.
+    return usersOk(stripPayload(page.rows, ['organizeId', 'topOrganizeId']), page.total, {
+      departmentFiltered: page.departmentFiltered,
+    });
   } catch (e) {
     return usersError(e, 'danh sách người dùng');
   }

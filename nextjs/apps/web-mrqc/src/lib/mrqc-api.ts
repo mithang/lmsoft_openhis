@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { z } from 'zod';
 import { ApiClient } from '@his-next/api-client';
 import { mrqcApiUrl, svcNextjsAccount, svcNextjsPassword } from './env';
+import { stripPayload } from './strip-payload';
 
 /**
  * Client BFF gọi MRQC.API 5320 — dot-143 (parity web .NET MRQC).
@@ -170,8 +171,9 @@ export interface ApplyListQuery {
 }
 
 /** Apply/GetBlApplyList — danh sách đơn xin bệnh án. */
-export function getBlApplyList(q: ApplyListQuery, organizeId: string): Promise<ApplyList> {
-  return callQc('/api/Qc/GetBlApplyList', { ...q }, ApplyListSchema as unknown as z.ZodType<ApplyList>, organizeId);
+export async function getBlApplyList(q: ApplyListQuery, organizeId: string): Promise<ApplyList> {
+  // dot-1361: strip đệ quy field kỹ thuật/credential thừa khỏi response đọc.
+  return stripPayload(await callQc('/api/Qc/GetBlApplyList', { ...q }, ApplyListSchema as unknown as z.ZodType<ApplyList>, organizeId));
 }
 
 /** Phần ghi cục bộ của Apply/ApprovalApply (sau ModifyApplyApprove ở Manage). */
@@ -180,18 +182,18 @@ export function updateApplyStatus(shbhlist: string, deptCode: string, userCode: 
 }
 
 /** SysItem/GetZkxmList — hạng mục QC theo BlmbId (keyword gốc). */
-export function getZkxmList(keyword: string, organizeId: string): Promise<QcItem[]> {
-  return callQc('/api/Qc/GetZkxmList', { keyword }, z.array(QcItemSchema) as unknown as z.ZodType<QcItem[]>, organizeId);
+export async function getZkxmList(keyword: string, organizeId: string): Promise<QcItem[]> {
+  return stripPayload(await callQc('/api/Qc/GetZkxmList', { keyword }, z.array(QcItemSchema) as unknown as z.ZodType<QcItem[]>, organizeId));
 }
 
 /** SysItem/GetItemMXData — chi tiết 1 hạng mục. */
-export function getItemMxData(id: number, organizeId: string): Promise<QcItem[]> {
-  return callQc('/api/Qc/GetItemMXData', { Id: id }, z.array(QcItemSchema) as unknown as z.ZodType<QcItem[]>, organizeId);
+export async function getItemMxData(id: number, organizeId: string): Promise<QcItem[]> {
+  return stripPayload(await callQc('/api/Qc/GetItemMXData', { Id: id }, z.array(QcItemSchema) as unknown as z.ZodType<QcItem[]>, organizeId));
 }
 
 /** MedicalCenter/GetTyzkxm — hạng mục theo loại + từ khóa tên. */
-export function getTyzkxm(bllx: string, keyword: string, organizeId: string): Promise<QcItem[]> {
-  return callQc('/api/Qc/GetTyzkxm', { bllx, keyword }, z.array(QcItemSchema) as unknown as z.ZodType<QcItem[]>, organizeId);
+export async function getTyzkxm(bllx: string, keyword: string, organizeId: string): Promise<QcItem[]> {
+  return stripPayload(await callQc('/api/Qc/GetTyzkxm', { bllx, keyword }, z.array(QcItemSchema) as unknown as z.ZodType<QcItem[]>, organizeId));
 }
 
 export interface QcItemForm {
@@ -218,8 +220,8 @@ export function deleteQcItem(id: number, organizeId: string): Promise<boolean> {
 }
 
 /** MedicalCenter/Getybbxbldata — hạng mục + điểm đã chấm của hồ sơ. */
-export function getScoreData(bllx: string, zyh: string, organizeId: string): Promise<ScoreItem[]> {
-  return callQc('/api/Qc/Getybbxbldata', { bllx, zyh }, z.array(ScoreItemSchema) as unknown as z.ZodType<ScoreItem[]>, organizeId);
+export async function getScoreData(bllx: string, zyh: string, organizeId: string): Promise<ScoreItem[]> {
+  return stripPayload(await callQc('/api/Qc/Getybbxbldata', { bllx, zyh }, z.array(ScoreItemSchema) as unknown as z.ZodType<ScoreItem[]>, organizeId));
 }
 
 export interface ScoreFormItem {
@@ -246,12 +248,14 @@ export function saveScoreDate(
 }
 
 /** Common/GetStaffListByDutyCode — nhân viên theo chức vụ. */
-export function getStaffByDutyCode(dutyCode: string, keyword: string, organizeId: string): Promise<DutyStaff[]> {
-  return callQc(
-    '/api/Qc/GetStaffByDutyCode',
-    { dutyCode, keyword },
-    z.array(DutyStaffSchema) as unknown as z.ZodType<DutyStaff[]>,
-    organizeId,
+export async function getStaffByDutyCode(dutyCode: string, keyword: string, organizeId: string): Promise<DutyStaff[]> {
+  return stripPayload(
+    await callQc(
+      '/api/Qc/GetStaffByDutyCode',
+      { dutyCode, keyword },
+      z.array(DutyStaffSchema) as unknown as z.ZodType<DutyStaff[]>,
+      organizeId,
+    ),
   );
 }
 
@@ -275,21 +279,27 @@ export const SysConfigSchema = z
 export type SysConfig = z.infer<typeof SysConfigSchema>;
 
 /** Default/SysConfigList — cấu hình hệ thống của tổ chức (zt='1', lọc keyword). */
-export function getSysConfigList(keyword: string, organizeId: string): Promise<SysConfig[]> {
-  return callQc('/api/Default/SysConfigList', { keyword }, z.array(SysConfigSchema) as unknown as z.ZodType<SysConfig[]>, organizeId);
+export async function getSysConfigList(keyword: string, organizeId: string): Promise<SysConfig[]> {
+  // LastModifierCode là cột tường minh "Người sửa cuối" (SysConfigClient) — giữ;
+  // OrganizeId/CreatorCode không hiển thị — strip.
+  return stripPayload(
+    await callQc('/api/Default/SysConfigList', { keyword }, z.array(SysConfigSchema) as unknown as z.ZodType<SysConfig[]>, organizeId),
+    ['LastModifierCode'],
+  );
 }
 
 /** Default/SysConfigSubmit — sửa Sys_Config.Value theo Code (đảo ngược được). */
-export function submitSysConfig(
+export async function submitSysConfig(
   code: string,
   value: string,
   userCode: string,
   organizeId: string,
 ): Promise<{ code: string; updated: number }> {
-  return callQc(
+  // Chỉ strip data của response ghi; request {code,value,userCode} giữ nguyên.
+  return stripPayload(await callQc(
     '/api/Default/SysConfigSubmit',
     { code, value, userCode },
     z.object({ code: z.string(), updated: z.number() }).passthrough() as unknown as z.ZodType<{ code: string; updated: number }>,
     organizeId,
-  );
+  ));
 }

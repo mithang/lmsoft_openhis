@@ -5,6 +5,7 @@ import { getSession, SESSION_COOKIE } from '@/lib/session';
 import {
   callSsoAdmin, isSsoAdminReadAction, normalizeGrid, normalizeRole, normalizeSysLog,
 } from '@/lib/sso-admin';
+import { stripPayload } from '@/lib/strip-payload';
 
 /**
  * POST /api/sso-admin {action, keyword?, page?, rows?} — BFF dot-162 chỉ
@@ -39,7 +40,8 @@ export async function POST(req: NextRequest) {
       action === 'GetSysLogGridJson'
         ? normalizeGrid(raw, normalizeSysLog)
         : normalizeGrid(raw, normalizeRole);
-    return NextResponse.json({ ok: true, data, count: data.rows.length });
+    // normalize* đã pick field tường minh; strip thêm để khóa ranh giới payload.
+    return NextResponse.json({ ok: true, data: stripPayload(data), count: data.rows.length });
   } catch (e) {
     return NextResponse.json(
       { ok: false, error: friendlyErrorMessage(e, 'Không gọi được hệ thống gốc') },

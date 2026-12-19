@@ -5,6 +5,7 @@ import {
   usersError,
   usersUnauthorized,
 } from '@/lib/users';
+import { stripPayload } from '@/lib/strip-payload';
 
 /**
  * GET /api/nguoi-dung/[account] — chi tiết 1 người dùng (chỉ-đọc).
@@ -47,7 +48,7 @@ export async function GET(
     }
     return NextResponse.json({
       ok: true,
-      data: row,
+      data: stripPayload(row, ['organizeId', 'topOrganizeId']),
       source: { endpoint: 'api/sysuser/GetSysUserPage' },
       orgFiltered: true,
     });
