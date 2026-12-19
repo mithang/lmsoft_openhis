@@ -42,7 +42,7 @@ export interface ChargeItemRow {
   price: number | null;
   /** zfbl — tỉ lệ tự trả. */
   selfPayRatio: number | null;
-  /** zfxz — tính chất tự trả (mã gốc). */
+  /** zfxz — tính chất tự trả (mã gốc; nhãn hiển thị qua selfPayKindLabel dot-1497). */
   selfPayKind: string | null;
   /** mzzybz đã đổi nhãn ngoại/nội trú. */
   scopeLabel: string;

@@ -24,6 +24,36 @@
  *   form Next.js true/false): 1/true Hiệu lực, 0/false Không hiệu lực.
  * - kffw phạm vi mẫu phí: option form cùng trang mau-phi 0 Toàn viện/
  *   1 Khoa/2 Cá nhân (không có formatter gốc trong view).
+ *
+ * dot-1497 (residual dot-1482): qkdj/hljb/wzjb/languageType/selfPayKind.
+ * - hljb/wzjb: cột zy_brxxk qua OPApply GetPatInfo (OPApplyDmnService.cs
+ *   GetPatList/GetPatInfobyzyh SELECT [wzjb],[hljb] FROM zy_brxxk); hệ enum
+ *   CIS của chính bảng đó: EnumHljb (CIS EnumDBzy.cs:286-308) 1 Cấp I/
+ *   2 Cấp II/3 Cấp III/4 Cấp đặc biệt (formatter CIS
+ *   _InpatientMahjongCardList.cshtml $.enum.getDescByValue("EnumHljb")),
+ *   EnumWzjb (EnumDBzy.cs:336-353) 1 Thông thường/2 Bệnh nặng/3 Nguy kịch
+ *   (select gốc EntryAreaFrom.cshtml data-EnumType="EnumWzjb"). Không mượn
+ *   wording Center ClientEnum ("I Cấp"/"Đặc cấp") vì nguồn là CIS.
+ * - selfPayKind = zfxz của SysChargeItemVO qua GetChargeItemPage
+ *   (ChargeItemService.cs zfxz = a.zfxz): formatter grid danh mục hạng mục
+ *   phí SysChargeItem/Index.cshtml:93-95 map 0 Được thanh toán/1 Tự trả/
+ *   2 Tự trả theo loại/3 Tự túc hoàn toàn/4 Loại A/5 Loại B/6 Loại C
+ *   (= EnumZiFuXingZhi Base EnumDB.cs:61-96, Jia/Yi/Bing ngầm 4/5/6).
+ *   Form ghi hiện hành ChargeItemForm.cshtml dùng EnumZFXZv2 (chỉ 1/4/5/6)
+ *   nhưng hiển thị vẫn theo formatter grid 0-6 cho dữ liệu cũ 0/2/3.
+ * - languageType = Sys_User.LanguageType qua GetSysUserPage
+ *   (SysUserDmnService.cs LanguageType = a.LanguageType): writer duy nhất
+ *   chuẩn hóa "true"/"en" -> "en", còn lại null (HOSP UserController.cs:94;
+ *   HOSP.API BaseController.UserStaff.cs:63-69); form gốc checkbox
+ *   "Tiếng Anh" checked iff === "en" (User/Form.cshtml:35,79). Rỗng giữ
+ *   '—' (không suy ngôn ngữ mặc định), giá trị khác giữ mã chưa xác minh.
+ * - qkdj KHÔNG phải enum: OR_Registration.qkdj (getRegistrationInfo
+ *   OPRegisterDmnService.cs a.qkdj cả 2 nhánh) là Code của danh mục
+ *   OR_NotchGrade; form gốc PostoperativeReg.cshtml:241,401-406 bindSelect
+ *   GetNotchGradelist id=Code text=Name (CommonDmnService.cs:203-215
+ *   SELECT Code,Name FROM OR_NotchGrade zt='1' theo org). Nhãn = Name thật
+ *   join từ danh mục đó; chưa tải/lỗi tải hiện mã gốc, đã tải mà mã lạ giữ
+ *   mã chưa xác minh (mẫu cyfs dot-1418). Không hardcode cấp vết mổ.
  */
 
 function codeOf(value: unknown): string {
@@ -134,4 +164,102 @@ const KFFW_LABELS: Record<string, string> = {
 /** kffw phạm vi mẫu phí: 0/1/2 -> nhãn option form; khác -> mã chưa xác minh. */
 export function kffwLabel(value: unknown): string {
   return labelFrom(KFFW_LABELS, value);
+}
+
+const HLJB_LABELS: Record<string, string> = {
+  '1': 'Cấp I',
+  '2': 'Cấp II',
+  '3': 'Cấp III',
+  '4': 'Cấp đặc biệt',
+};
+
+/** hljb cấp chăm sóc zy_brxxk (EnumHljb CIS): 1-4 -> nhãn; khác -> mã chưa xác minh. */
+export function hljbLabel(value: unknown): string {
+  return labelFrom(HLJB_LABELS, value);
+}
+
+const WZJB_LABELS: Record<string, string> = {
+  '1': 'Thông thường',
+  '2': 'Bệnh nặng',
+  '3': 'Nguy kịch',
+};
+
+/** wzjb mức độ nguy kịch zy_brxxk (EnumWzjb CIS): 1/2/3 -> nhãn; khác -> mã chưa xác minh. */
+export function wzjbLabel(value: unknown): string {
+  return labelFrom(WZJB_LABELS, value);
+}
+
+const ZFXZ_LABELS: Record<string, string> = {
+  '0': 'Được thanh toán',
+  '1': 'Tự trả',
+  '2': 'Tự trả theo loại',
+  '3': 'Tự túc hoàn toàn',
+  '4': 'Loại A',
+  '5': 'Loại B',
+  '6': 'Loại C',
+};
+
+/**
+ * selfPayKind/zfxz hạng mục phí: 0-6 theo formatter SysChargeItem gốc
+ * (EnumZiFuXingZhi); ngoài 0-6 -> mã chưa xác minh, không mượn nhánh else.
+ */
+export function selfPayKindLabel(value: unknown): string {
+  return labelFrom(ZFXZ_LABELS, value);
+}
+
+const LANGUAGE_TYPE_LABELS: Record<string, string> = {
+  en: 'Tiếng Anh',
+};
+
+/**
+ * languageType người dùng: chỉ "en" có bằng chứng (writer chuẩn hóa về
+ * "en"/null, checkbox gốc Tiếng Anh); rỗng '—', khác -> mã chưa xác minh.
+ */
+export function languageTypeLabel(value: unknown): string {
+  return labelFrom(LANGUAGE_TYPE_LABELS, value);
+}
+
+/** Một mục danh mục cấp vết mổ OR_NotchGrade (value Code, text Name như gốc). */
+export interface NotchGradeOption {
+  code: string;
+  name: string;
+}
+
+/**
+ * Parse data GetNotchGradelist (mảng ORNotchGradeEntity; nhận cả
+ * PascalCase Code/Name lẫn camelCase code/name). Không phải mảng -> null
+ * (chưa tải/lỗi tải); mảng rỗng -> [] (danh mục rỗng thật). Mục thiếu
+ * Code/Name bị bỏ, Code trùng giữ mục đầu để kết quả ổn định.
+ */
+export function parseNotchGradeList(data: unknown): NotchGradeOption[] | null {
+  if (!Array.isArray(data)) return null;
+  const items: NotchGradeOption[] = [];
+  const seen = new Set<string>();
+  for (const raw of data) {
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) continue;
+    const rec = raw as Record<string, unknown>;
+    const code = codeOf(rec.Code ?? rec.code);
+    const name = codeOf(rec.Name ?? rec.name);
+    if (!code || !name || seen.has(code)) continue;
+    seen.add(code);
+    items.push({ code, name });
+  }
+  return items;
+}
+
+/**
+ * Nhãn qkdj theo danh mục cấp vết mổ đã tải.
+ * - grades null/undefined (chưa tải xong hoặc lỗi tải): mã gốc nguyên văn.
+ * - có trong danh mục: Name thật.
+ * - đã tải nhưng mã lạ: giữ mã + ghi chú chưa xác minh.
+ * - rỗng/null: '—'.
+ */
+export function qkdjLabel(
+  value: unknown,
+  grades: readonly NotchGradeOption[] | null | undefined,
+): string {
+  const code = codeOf(value);
+  if (!code) return '—';
+  if (!grades) return code;
+  return grades.find((g) => g.code === code)?.name ?? `Mã ${code} (chưa xác minh ý nghĩa)`;
 }

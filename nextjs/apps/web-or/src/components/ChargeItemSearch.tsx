@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppButton } from '@his-next/ui-web';
 import type { ChargeItemRow } from '@/lib/charge-items';
 import { formatCellValue } from '@his-next/i18n';
+import { selfPayKindLabel } from '@/lib/or-enum-labels';
 
 function cell(v: unknown, key?: string): string {
   return formatCellValue(v, key);
@@ -149,7 +150,7 @@ export function ChargeItemSearch() {
                       <td className="whitespace-nowrap px-4 py-3 text-slate-700">{cell(row.unit)}</td>
                       <td className="whitespace-nowrap px-4 py-3 text-slate-700">{cell(row.price, 'price')}</td>
                       <td className="whitespace-nowrap px-4 py-3 text-slate-700">
-                        Tính chất tự trả {cell(row.selfPayKind)} · Tỷ lệ tự trả {cell(row.selfPayRatio)}
+                        Tính chất tự trả {selfPayKindLabel(row.selfPayKind)} · Tỷ lệ tự trả {cell(row.selfPayRatio)}
                       </td>
                       <td className="whitespace-nowrap px-4 py-3 text-slate-700">{row.scopeLabel}</td>
                     </tr>
