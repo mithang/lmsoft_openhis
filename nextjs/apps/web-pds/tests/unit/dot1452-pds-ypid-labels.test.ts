@@ -16,8 +16,9 @@ import { describe, expect, it } from 'vitest';
  * wire write mới, chỉ ghi residual trong report. (dot-1460 sau đó đã
  * wire KcApplyNoReturnDrugs theo spec dot-1448; dot-1472 wire
  * PurchaseStateUpdate/Purchase-UpdateFph/UpdateExpired theo dòng và
- * khóa BLOCKED PharmacyDrugStorage/UpdateFph — assert gap bên dưới chỉ
- * còn endpoint blocked đó.)
+ * khóa BLOCKED PharmacyDrugStorage/UpdateFph; dot-1518 mở khóa endpoint
+ * đó bằng danh sách chi tiết theo dòng guard fph trống — assert gap bên
+ * dưới khóa nó chỉ wire ở chung-tu-nhap-xuat.)
  */
 const read = (rel: string) => readFileSync(join(process.cwd(), rel), 'utf8');
 
@@ -120,7 +121,7 @@ describe('dot-1452 PDS nhãn mã thuốc nội bộ (ypId còn sót)', () => {
     expect(read('tests/e2e/dot73-stock.spec.ts')).not.toContain("getByLabel('Mã thuốc nội bộ (ypId)')");
   });
 
-  it('gap dot-1443 còn lại: chỉ PharmacyDrugStorage/UpdateFph chưa wire (dot-1460/1472 đã wire phần còn lại)', () => {
+  it('gap dot-1443 đã wire hết: PharmacyDrugStorage/UpdateFph chỉ ở chung-tu-nhap-xuat detail guard (dot-1518)', () => {
     const allow = read('src/lib/pds-parity-allowlist.ts');
     for (const path of [
       '/api/Purchase/PurchaseStateUpdate',
@@ -132,14 +133,19 @@ describe('dot-1452 PDS nhãn mã thuốc nội bộ (ypId còn sót)', () => {
       expect(allow, path).toContain(`{ path: '${path}', write: true }`);
     }
     // dot-1472 đã wire 3 endpoint theo dòng (test riêng dot1472 khóa
-    // contract); chỉ PharmacyDrugStorage/UpdateFph còn BLOCKED — không
-    // panel/row-action nào trong src/app trỏ tới nó (Purchase/UpdateFph
+    // contract); dot-1518 wire PharmacyDrugStorage/UpdateFph duy nhất ở
+    // detail chung-tu-nhap-xuat với guard fph trống (test dot1518 khóa
+    // contract) — trang khác không được trỏ tới nó (Purchase/UpdateFph
     // là endpoint khác, đã wire ở mua-thuoc).
     expect(read('src/app/mua-thuoc/page.tsx')).toContain("endpoint: '/api/Purchase/PurchaseStateUpdate'");
     expect(read('src/app/mua-thuoc/page.tsx')).toContain("endpoint: '/api/Purchase/UpdateFph'");
     expect(read('src/app/thuoc-sap-het-han/page.tsx')).toContain("endpoint: '/api/DrugStockSearch/UpdateExpired'");
+    const chungTu = read('src/app/chung-tu-nhap-xuat/page.tsx');
+    expect(chungTu).toContain("endpoint: '/api/PharmacyDrugStorage/UpdateFph'");
+    expect(chungTu).toContain("whenEmpty: 'fph',");
     const appDir = join(process.cwd(), 'src/app');
     for (const d of readdirSync(appDir, { withFileTypes: true }).filter((x) => x.isDirectory())) {
+      if (d.name === 'chung-tu-nhap-xuat') continue;
       let src: string;
       try {
         src = read(`src/app/${d.name}/page.tsx`);

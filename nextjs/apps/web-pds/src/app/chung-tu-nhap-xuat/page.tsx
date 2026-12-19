@@ -6,13 +6,73 @@ import { YFBM_OPTIONS } from '@/lib/yfbm-options';
 
 export const dynamic = 'force-dynamic';
 
-/** /chung-tu-nhap-xuat — dot-150 parity DrugStockSearch + Bill. dot-1472 BLOCKED PharmacyDrugStorage/UpdateFph (bổ sung số hóa đơn chi tiết chứng từ): gốc ReceiptApproval chỉ ô nhập khi fph của dòng chi tiết trống + confirm, nhưng cổng mới chưa có danh sách chi tiết chứng từ theo dòng (SelectReceipDetailInfo) để giữ guard chỉ-khi-trống, và backend chỉ chặn rỗng/>50 ký tự/khác tổ chức — không chặn ghi đè số hóa đơn của chứng từ đã duyệt. Mở panel nhập tay mã chi tiết ẩn có rủi ro ghi đè hóa đơn/tiền nên không wire; mở khóa khi có danh sách chi tiết theo dòng với guard khi-trống hoặc backend chặn ghi đè/đã duyệt. */
+/** /chung-tu-nhap-xuat — dot-150 parity DrugStockSearch + Bill. dot-1518 mở khóa residual dot-1472 PharmacyDrugStorage/UpdateFph bằng danh sách chi tiết theo dòng đúng gốc ReceiptApproval: danh sách chính SelectReceiptMainInfo?from=approval (mặc định shzt=0 Chưa duyệt như gốc, kho theo phiên dot-1487), chọn Chi tiết -> SelectReceipDetailInfo {crkId, djlx} của dòng, nút Bổ sung số hóa đơn chỉ hiện khi fph dòng chi tiết trống (whenEmpty) + prompt tối đa 50 ký tự + confirm nguyên văn gốc, gửi {crkmxId, fph}; khóa lấy từ dòng chi tiết, không nhập tay mã ẩn. Backend chỉ chặn rỗng/>50/khác tổ chức, không chặn ghi đè/đã duyệt — guard khi-trống là guard UI của gốc (như Purchase/UpdateFph dot-1472), race/danh sách cũ vẫn là residual. Chưa có yfbmjb của kho đã chọn ở FE nên API from=approval mặc định nhóm kho thuốc djlx 1,2,5; chứng từ nhà thuốc 3,4,6 chưa hiện ở danh sách này. */
 export default async function Page() {
   const operator = await requireOperator();
+  // Gốc ReceiptApproval: qsrj = hôm nay - 2 tháng, jsrj = hôm nay (SQL
+  // Czsj < jsrj) — jsrj lấy ngày mai để chứng từ hôm nay không bị cắt.
+  const now = new Date();
+  const qsrj = new Date(now.getFullYear(), now.getMonth() - 2, now.getDate()).toISOString().slice(0, 10);
+  const jsrj = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1).toISOString().slice(0, 10);
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Chứng từ nhập / xuất</h1>
-      <p className="mt-1 text-sm text-slate-600">Tồn kho theo lô phục vụ tra chứng từ và chi tiết chứng từ nhập/xuất thật từ API gốc.</p>
+      <p className="mt-1 text-sm text-slate-600">Chứng từ nhập/xuất và chi tiết chứng từ thật từ API gốc; bổ sung số hóa đơn chỉ cho dòng chi tiết đang trống số hóa đơn như trang gốc.</p>
+      <ParityPanel config={{
+        listEndpoint: '/api/PharmacyDrugStorage/SelectReceiptMainInfo', paged: true,
+        listParams: { from: 'approval', qsrj, jsrj },
+        columns: [
+          { key: 'shzt', header: 'Trạng thái duyệt', labels: { '0': 'Chưa duyệt', '1': 'Đã đạt', '2': 'Không đạt', '3': 'Đã hủy' } },
+          { key: 'djlxmc', header: 'Loại chứng từ' }, { key: 'pdh', header: 'Số chứng từ' },
+          { key: 'ckbmmc', header: 'Khoa xuất kho' }, { key: 'gysmc', header: 'Nhà cung cấp' },
+          { key: 'rkbmmc', header: 'Khoa nhập kho' }, { key: 'crkfsmc', header: 'Cách nhập/xuất kho' },
+          { key: 'czsj', header: 'Thời gian thao tác' },
+          { key: 'pjze', header: 'Tiền giá bán buôn', align: 'right' },
+          { key: 'ljze', header: 'Tiền giá lẻ', align: 'right' },
+          { key: 'zje', header: 'Tổng số tiền giá nhập', align: 'right' },
+          { key: 'jxcj', header: 'Chênh lệch nhập-xuất', align: 'right' },
+        ],
+        rowKey: 'crkId',
+        filters: [
+          { name: 'yfbmCode', label: 'Kho / nhà thuốc', ...YFBM_OPTIONS, defaultFirstOption: true },
+          { name: 'shzt', label: 'Trạng thái duyệt', defaultValue: '0', options: [
+            { value: '', label: 'Tất cả' }, { value: '0', label: 'Chưa duyệt' },
+            { value: '1', label: 'Đã đạt' }, { value: '2', label: 'Không đạt' },
+            { value: '3', label: 'Đã hủy' },
+          ] },
+        ],
+        searchPlaceholder: 'Số chứng từ',
+        emptyTitle: 'Chưa có chứng từ',
+        note: 'Danh sách chứng từ chờ duyệt của kho đã chọn (2 tháng gần nhất như trang gốc). Chọn Chi tiết để xem dòng chi tiết; chỉ dòng đang trống số hóa đơn mới có nút bổ sung, không sửa số đã có.',
+        detail: {
+          title: 'Chi tiết chứng từ',
+          endpoint: '/api/PharmacyDrugStorage/SelectReceipDetailInfo',
+          params: { crkId: 'crkId', djlx: 'djlx' },
+          labelField: 'pdh',
+          rowKey: 'crkmxId',
+          emptyTitle: 'Chưa có chi tiết chứng từ',
+          columns: [
+            { key: 'fph', header: 'Số hóa đơn' }, { key: 'yplbmc', header: 'Loại thuốc' },
+            { key: 'ypmc', header: 'Tên thuốc' }, { key: 'sl', header: 'Số lượng', align: 'right' },
+            { key: 'dw', header: 'Đơn vị' }, { key: 'gg', header: 'Quy cách' },
+            { key: 'ph', header: 'Số lô' }, { key: 'pc', header: 'Lô' },
+            { key: 'sccj', header: 'Nhà sản xuất' },
+            { key: 'pjze', header: 'Số tiền giá bán buôn', align: 'right' },
+            { key: 'ljze', header: 'Số tiền giá lẻ', align: 'right' },
+            { key: 'jj', header: 'Giá nhập', align: 'right' },
+            { key: 'zje', header: 'Tổng số tiền giá nhập', align: 'right' },
+            { key: 'jxcj', header: 'Chênh lệch nhập-xuất', align: 'right' },
+            { key: 'kl', header: 'Tỷ lệ chiết khấu', align: 'right' },
+          ],
+          rowActions: [
+            { endpoint: '/api/PharmacyDrugStorage/UpdateFph', label: 'Bổ sung số hóa đơn', keyParam: 'crkmxId', keyField: 'crkmxId',
+              whenEmpty: 'fph',
+              prompt: { param: 'fph', label: 'Số hóa đơn', maxLength: 50 },
+              confirmLabel: 'Bạn có chắc muốn đổi số hóa đơn thành {value} không?',
+              notice: 'Đổi số hóa đơn thành công.' },
+          ],
+        },
+      }} />
       <ParityPanel config={{ 
         listEndpoint: '/api/DrugStockSearch/DrugAndStockSearchByPage', paged: true,
         columns: [
@@ -23,7 +83,7 @@ export default async function Page() {
         ],
         rowKey: 'ypdm', filters: [{ name: 'yfbmCode', label: 'Kho / nhà thuốc', ...YFBM_OPTIONS, defaultFirstOption: true }],
         searchPlaceholder: 'Mã/tên thuốc',
-        note: 'Duyệt chứng từ ở biểu mẫu dưới. Bổ sung số hóa đơn cho chi tiết chứng từ chưa mở trên cổng mới: chưa có danh sách chi tiết theo dòng để chỉ bổ sung khi số hóa đơn đang trống như trang gốc, và hệ thống gốc không chặn sửa số hóa đơn của chứng từ đã duyệt — mở ghi tay có rủi ro ghi đè hóa đơn.',
+        note: 'Tồn kho theo lô phục vụ tra chứng từ. Duyệt chứng từ ở biểu mẫu dưới.',
       }} />
 
       <StockActionPanel config={{ title: 'Duyệt chứng từ nhập/xuất', endpoint: '/api/PharmacyDrugStorage/SubmitReceiptApproval',

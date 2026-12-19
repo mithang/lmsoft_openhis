@@ -105,6 +105,15 @@ export interface ParityConfig {
    * confirmLabel được thay bằng giá trị đã nhập). Backend vẫn validate.
    */
   rowActions?: ParityRowAction[];
+  /**
+   * dot-1518: danh sách chi tiết theo dòng chính (master-detail như gốc
+   * ReceiptApproval: chọn chứng từ -> SelectReceipDetailInfo(crkId,djlx)
+   * -> grid chi tiết). Nút "Chi tiết" lấy param từ dòng chính, không nhập
+   * tay mã ẩn; rowActions của chi tiết giữ guard when/whenEmpty của gốc
+   * (vd bổ sung số hóa đơn chỉ khi fph dòng chi tiết trống). Trang không
+   * khai detail giữ hành vi cũ.
+   */
+  detail?: ParityDetailConfig;
   filters?: ParityFilter[];
   searchPlaceholder?: string;
   emptyTitle?: string;
@@ -124,6 +133,19 @@ export interface ParityRowAction {
   /** Chỉ hiện nút khi row[field] trống/null (gốc: ô nhập hóa đơn khi chưa có số). */
   whenEmpty?: string;
   prompt?: { param: string; label: string; type?: 'text' | 'date'; maxLength?: number };
+}
+
+export interface ParityDetailConfig {
+  title: string;
+  endpoint: string;
+  /** Param gửi backend -> field lấy từ dòng chính (vd { crkId: 'crkId', djlx: 'djlx' }). */
+  params: Record<string, string>;
+  columns: ParityColumn[];
+  rowKey: string;
+  /** Field dòng chính hiện cạnh tiêu đề chi tiết (vd pdh số chứng từ). */
+  labelField?: string;
+  emptyTitle?: string;
+  rowActions?: ParityRowAction[];
 }
 
 type Row = Record<string, unknown>;
@@ -165,11 +187,24 @@ export function ParityPanel({ config }: { config: ParityConfig }) {
   const [form, setForm] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
   const [options, setOptions] = useState<Record<string, { value: string; label: string }[]>>({});
+  const [detailRow, setDetailRow] = useState<Row | null>(null);
+  const [detailRows, setDetailRows] = useState<Row[]>([]);
+  const [detailLoading, setDetailLoading] = useState(false);
+  const [detailError, setDetailError] = useState('');
   const seq = useRef(0);
+  const detailSeq = useRef(0);
 
   const load = useCallback(
     async (p: number, kw: string, flt: Record<string, string>) => {
       const my = ++seq.current;
+      // dot-1518: tải lại danh sách chính thì xóa chi tiết cũ như gốc
+      // (btn_search clearGridData grid chi tiết) — tránh guard fph của
+      // chứng từ cũ áp lên danh sách mới.
+      detailSeq.current += 1;
+      setDetailRow(null);
+      setDetailRows([]);
+      setDetailError('');
+      setDetailLoading(false);
       setLoading(true);
       setError('');
       try {
@@ -363,7 +398,39 @@ export function ParityPanel({ config }: { config: ParityConfig }) {
     }
   }
 
-  async function runRowAction(row: Row, action: ParityRowAction) {
+  async function loadDetail(row: Row) {
+    if (!config.detail) return;
+    const my = ++detailSeq.current;
+    setDetailRow(row);
+    setDetailRows([]);
+    setDetailError('');
+    setDetailLoading(true);
+    try {
+      const params = Object.fromEntries(
+        Object.entries(config.detail.params).map(([param, field]) => [param, row[field]]),
+      );
+      const data = await callParity<unknown>(config.detail.endpoint, params);
+      if (my !== detailSeq.current) return;
+      if (Array.isArray(data)) {
+        setDetailRows(data as Row[]);
+      } else {
+        const d = (data ?? {}) as { rows?: Row[] };
+        setDetailRows(d.rows ?? []);
+      }
+    } catch (e) {
+      if (my === detailSeq.current) {
+        setDetailError(friendlyErrorMessage(e, 'Không tải được chi tiết'));
+      }
+    } finally {
+      if (my === detailSeq.current) setDetailLoading(false);
+    }
+  }
+
+  async function runRowAction(
+    row: Row,
+    action: ParityRowAction,
+    reload: () => Promise<void> = () => load(page, keyword, filters),
+  ) {
     const params: Record<string, unknown> = {
       ...(action.fixedParams ?? {}),
       [action.keyParam]: row[action.keyField],
@@ -399,10 +466,36 @@ export function ParityPanel({ config }: { config: ParityConfig }) {
       // Như dot-1443: chuỗi lỗi trong data kèm SUCCESS là thất bại thật.
       if (typeof data === 'string' && data.trim() !== '') throw new Error(data);
       setNotice(action.notice);
-      await load(page, keyword, filters);
+      await reload();
     } catch (e) {
       setError(friendlyErrorMessage(e, 'Thực hiện thất bại'));
     }
+  }
+
+  function rowActionButtons(
+    row: Row,
+    actions: ParityRowAction[] | undefined,
+    reload?: () => Promise<void>,
+  ) {
+    return (actions ?? [])
+      .filter(
+        (a) =>
+          (!a.when || a.when.values.includes(String(row[a.when.field] ?? ''))) &&
+          (!a.whenEmpty ||
+            row[a.whenEmpty] === null ||
+            row[a.whenEmpty] === undefined ||
+            String(row[a.whenEmpty]).trim() === ''),
+      )
+      .map((a) => (
+        <button
+          key={`${a.endpoint}-${a.label}`}
+          type="button"
+          className="text-teal-700 underline"
+          onClick={() => void runRowAction(row, a, reload)}
+        >
+          {a.label}
+        </button>
+      ));
   }
 
   const columns = [
@@ -412,13 +505,18 @@ export function ParityPanel({ config }: { config: ParityConfig }) {
       align: c.align,
       render: (row: Row) => displayValue(row, c),
     })),
-    ...(config.formFields || config.deleteEndpoint || config.rowActions?.length
+    ...(config.formFields || config.deleteEndpoint || config.rowActions?.length || config.detail
       ? [
           {
             key: '__actions',
             header: 'Thao tác',
             render: (row: Row) => (
               <span className="flex flex-wrap gap-2">
+                {config.detail ? (
+                  <button type="button" className="text-blue-700 underline" onClick={() => void loadDetail(row)}>
+                    Chi tiết
+                  </button>
+                ) : null}
                 {config.formFields ? (
                   <button type="button" className="text-blue-700 underline" onClick={() => void openEdit(row)}>
                     Sửa
@@ -431,25 +529,7 @@ export function ParityPanel({ config }: { config: ParityConfig }) {
                     {config.deleteButtonLabel ?? 'Xóa'}
                   </button>
                 ) : null}
-                {(config.rowActions ?? [])
-                  .filter(
-                    (a) =>
-                      (!a.when || a.when.values.includes(String(row[a.when.field] ?? ''))) &&
-                      (!a.whenEmpty ||
-                        row[a.whenEmpty] === null ||
-                        row[a.whenEmpty] === undefined ||
-                        String(row[a.whenEmpty]).trim() === ''),
-                  )
-                  .map((a) => (
-                    <button
-                      key={`${a.endpoint}-${a.label}`}
-                      type="button"
-                      className="text-teal-700 underline"
-                      onClick={() => void runRowAction(row, a)}
-                    >
-                      {a.label}
-                    </button>
-                  ))}
+                {rowActionButtons(row, config.rowActions)}
               </span>
             ),
           },
@@ -589,6 +669,59 @@ export function ParityPanel({ config }: { config: ParityConfig }) {
         ) : null}
       </div>
       {config.note ? <p className="mt-2 text-sm text-slate-500">{config.note}</p> : null}
+      {config.detail ? (
+        <div className="mt-6">
+          <h2 className="text-base font-semibold text-slate-900">
+            {config.detail.title}
+            {detailRow && config.detail.labelField && detailRow[config.detail.labelField]
+              ? ` — ${String(detailRow[config.detail.labelField])}`
+              : ''}
+          </h2>
+          {!detailRow ? (
+            <p className="mt-2 text-sm text-slate-500">Chọn Chi tiết ở một dòng phía trên để xem danh sách chi tiết.</p>
+          ) : (
+            <>
+              {detailError ? (
+                <p role="alert" className="mt-3 rounded-md bg-red-50 px-3 py-2 text-sm text-red-800">
+                  {detailError}
+                </p>
+              ) : null}
+              <div className="mt-3">
+                <AppTable
+                  columns={[
+                    ...config.detail.columns.map((c) => ({
+                      key: c.key,
+                      header: c.header,
+                      align: c.align,
+                      render: (row: Row) => displayValue(row, c),
+                    })),
+                    ...(config.detail.rowActions?.length
+                      ? [
+                          {
+                            key: '__detail_actions',
+                            header: 'Thao tác',
+                            render: (row: Row) => (
+                              <span className="flex flex-wrap gap-2">
+                                {rowActionButtons(row, config.detail!.rowActions, () =>
+                                  detailRow ? loadDetail(detailRow) : Promise.resolve(),
+                                )}
+                              </span>
+                            ),
+                          },
+                        ]
+                      : []),
+                  ]}
+                  rows={detailRows}
+                  loading={detailLoading}
+                  emptyTitle={config.detail.emptyTitle ?? 'Chưa có chi tiết'}
+                  emptyDescription="Dòng đã chọn không có chi tiết nào."
+                  getRowKey={(row, i) => String(row[config.detail!.rowKey] ?? i)}
+                />
+              </div>
+            </>
+          )}
+        </div>
+      ) : null}
     </div>
   );
 }

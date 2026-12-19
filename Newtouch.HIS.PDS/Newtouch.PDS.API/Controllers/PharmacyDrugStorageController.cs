@@ -322,7 +322,17 @@ namespace Newtouch.PDS.API.Controllers
         {
             var response = CommonExecute<ReceiptRequest, DefaultResponse>((req, resp) =>
             {
-                resp.data = _pharmacyDrugStorageApp.SelectReceipDetailInfo(req.crkId, req.djlx);
+                // dot-1518: không qua PharmacyDrugStorageApp — App đọc
+                // OperatorProvider.GetCurrent().OrganizeId (cookie phiên
+                // .NET, null khi BFF Next.js không kèm cookie SSO) trong
+                // khi controller này đã tuyên bố thay bằng req.OrganizeId.
+                // Gọi thẳng DmnService như SelectReceiptMainInfo, giữ
+                // nguyên validation của App (crkId rỗng, djlx âm).
+                if (string.IsNullOrEmpty(req.crkId))
+                    throw new FailedException("CrkId_is_empty");
+                if (req.djlx < 0)
+                    throw new NewtouchHIS.Lib.Base.Exceptions.FailedCodeException("RECEIPTNO_IS_EMPTY");
+                resp.data = _pharmacyDrugStorageDmnService.SelectReceipDetailInfo(req.crkId, req.djlx, req.OrganizeId);
                 resp.code = ResponseResultCode.SUCCESS;
             }, par);
             return CreateResponse(par, response);

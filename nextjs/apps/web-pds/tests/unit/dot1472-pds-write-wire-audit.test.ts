@@ -25,15 +25,12 @@ import { describe, expect, it } from 'vitest';
  *    "Sửa hạn sử dụng" + ExpiredDateForm bắt buộc hạn, gửi { kcId,
  *    yxq }; row action prompt ngày năm-tháng-ngày + confirm. Backend
  *    chặn khác tổ chức/sai định dạng; API chặn 0 dòng.
- * 4. PharmacyDrugStorage/UpdateFph — BLOCKED, không wire: gốc
- *    ReceiptApproval chỉ ô nhập khi fph dòng chi tiết trống, nhưng
- *    cổng mới chưa có danh sách chi tiết chứng từ theo dòng
- *    (SelectReceipDetailInfo) để giữ guard khi-trống; backend chỉ
- *    chặn rỗng/>50/khác tổ chức, không chặn ghi đè số hóa đơn của
- *    chứng từ đã duyệt. Panel nhập tay mã chi tiết ẩn = rủi ro ghi
- *    đè hóa đơn/tiền. Note blocked hiển thị ở chung-tu-nhap-xuat;
- *    mở khóa khi có danh sách chi tiết theo dòng guard khi-trống
- *    hoặc backend chặn ghi đè/đã duyệt.
+ * 4. PharmacyDrugStorage/UpdateFph — BLOCKED ở dot-1472 (chưa có danh
+ *    sách chi tiết theo dòng để giữ guard fph trống; backend chỉ chặn
+ *    rỗng/>50/khác tổ chức, không chặn ghi đè/đã duyệt); dot-1518 đã
+ *    mở khóa bằng detail SelectReceipDetailInfo + whenEmpty fph ở
+ *    chung-tu-nhap-xuat — assert mục 4 bên dưới khóa đúng phạm vi đó,
+ *    trang khác vẫn cấm wire.
  * ParityPanel thêm rowActions (when/whenEmpty/prompt/confirm/notice,
  * chuỗi lỗi trong data = thất bại như dot-1443); trang không khai
  * rowActions giữ hành vi cũ.
@@ -155,9 +152,10 @@ describe('dot-1472 PDS write wire audit (3 wire theo dòng + 1 blocked)', () => 
     );
   });
 
-  it('PharmacyDrugStorage/UpdateFph BLOCKED: không wire ở bất kỳ trang nào, note + lý do gốc/backend khóa', () => {
+  it('PharmacyDrugStorage/UpdateFph: dot-1518 wire duy nhất detail chung-tu guard fph trống, trang khác cấm', () => {
     const appDir = join(process.cwd(), 'src/app');
     for (const d of readdirSync(appDir, { withFileTypes: true }).filter((x) => x.isDirectory())) {
+      if (d.name === 'chung-tu-nhap-xuat') continue;
       let src: string;
       try {
         src = readApp(`src/app/${d.name}/page.tsx`);
@@ -165,13 +163,13 @@ describe('dot-1472 PDS write wire audit (3 wire theo dòng + 1 blocked)', () => 
         continue;
       }
       expect(src, d.name).not.toContain("endpoint: '/api/PharmacyDrugStorage/UpdateFph'");
-      expect(src, d.name).not.toContain('rowActions: [\n          { endpoint: \'/api/PharmacyDrugStorage/UpdateFph\'');
     }
     const page = readApp('src/app/chung-tu-nhap-xuat/page.tsx');
-    expect(page).toContain('dot-1472 BLOCKED PharmacyDrugStorage/UpdateFph');
-    expect(page).toContain('Bổ sung số hóa đơn cho chi tiết chứng từ chưa mở trên cổng mới');
-    expect(page).toContain('không chặn sửa số hóa đơn của chứng từ đã duyệt');
-    expect(page).toContain('mở ghi tay có rủi ro ghi đè hóa đơn');
+    expect(page).toContain("endpoint: '/api/PharmacyDrugStorage/SelectReceipDetailInfo',");
+    expect(page).toContain("endpoint: '/api/PharmacyDrugStorage/UpdateFph'");
+    expect(page).toContain("whenEmpty: 'fph',");
+    expect(page).not.toContain('dot-1472 BLOCKED PharmacyDrugStorage/UpdateFph');
+    expect(page).not.toContain('Bổ sung số hóa đơn cho chi tiết chứng từ chưa mở trên cổng mới');
 
     // Gốc: chỉ ô nhập khi fph dòng chi tiết trống + confirm; gửi crkmxId+fph.
     const view = readWeb('Views/PharmacyDrugStorage/ReceiptApproval.cshtml');
