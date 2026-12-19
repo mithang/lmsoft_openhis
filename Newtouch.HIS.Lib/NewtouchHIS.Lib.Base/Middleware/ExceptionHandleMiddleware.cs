@@ -102,10 +102,10 @@ namespace NewtouchHIS.Lib.Base.Middleware
                 switch (e)
                 {
                     case FailedException ex:
-                        error = new AjaxResult { state = ResultType.error.ToString(), message = ex.Msg }.ToJson();
+                        error = new AjaxResult { state = ResultType.error.ToString(), code = ex.Code, message = !string.IsNullOrWhiteSpace(ex.Msg) ? ex.Msg : (!string.IsNullOrWhiteSpace(ex.Code) ? ex.Code : "Xử lý nghiệp vụ thất bại") }.ToJson();
                         if (ex.Log)
                         {
-                            _logger.LogError(new AjaxResult { state = ResultType.error.ToString(), message = ex.Msg, exStackTrace = ex.Data.ToJson() }.ToJson());
+                            _logger.LogError(new AjaxResult { state = ResultType.error.ToString(), code = ex.Code, message = ex.Msg, exStackTrace = ex.Data.ToJson() }.ToJson());
                         }
                         break;
                     case RuntimeBinderException:
@@ -124,7 +124,7 @@ namespace NewtouchHIS.Lib.Base.Middleware
                 switch (e)
                 {
                     case FailedException ex:
-                        error = new AjaxResult { state = ResultType.error.ToString(), message = ex.Msg }.ToJson();
+                        error = new AjaxResult { state = ResultType.error.ToString(), code = ex.Code, message = !string.IsNullOrWhiteSpace(ex.Msg) ? ex.Msg : (!string.IsNullOrWhiteSpace(ex.Code) ? ex.Code : "Xử lý nghiệp vụ thất bại") }.ToJson();
                         if (ex.Log)
                         {
                             _logger.LogError(error);
