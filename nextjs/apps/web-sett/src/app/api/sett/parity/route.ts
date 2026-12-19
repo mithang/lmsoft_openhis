@@ -4,6 +4,7 @@ import { getSession, SESSION_COOKIE } from '@/lib/session';
 import {
   SETT_PARITY_ACTIONS,
   callSettParity,
+  parityErrorMessage,
   type SettParityAction,
 } from '@/lib/sett-parity';
 
@@ -39,12 +40,23 @@ export async function POST(req: NextRequest) {
       params,
     );
     if (result.code !== 10000) {
+      // dot-469: error giữ sub_msg/sub_code; sub_code trả kèm để chẩn đoán.
       return NextResponse.json(
-        { ok: false, error: result.msg || `Sett.API trả mã ${result.code}`, code: result.code },
+        {
+          ok: false,
+          error: parityErrorMessage(result),
+          code: result.code,
+          ...(result.subCode ? { sub_code: result.subCode } : {}),
+        },
         { status: 502 },
       );
     }
-    return NextResponse.json({ ok: true, data: result.data, msg: result.msg });
+    return NextResponse.json({
+      ok: true,
+      data: result.data,
+      msg: result.msg,
+      ...(result.subMsg ? { sub_msg: result.subMsg } : {}),
+    });
   } catch (e) {
     return NextResponse.json(
       { ok: false, error: friendlyErrorMessage(e, 'Lỗi máy chủ') },

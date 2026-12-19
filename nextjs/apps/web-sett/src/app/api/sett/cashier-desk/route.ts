@@ -2,7 +2,7 @@ import { friendlyErrorMessage } from '@his-next/i18n';
 import { NextRequest, NextResponse } from 'next/server';
 import { getSession, SESSION_COOKIE } from '@/lib/session';
 import { z } from 'zod';
-import { SettApiError, getBillUnpaidByMzh, getOutPatientRegistration, getOutpatRegRecord, RegistrationRowSchema } from '@/lib/settapi';
+import { SettApiError, isSettNotFound, getBillUnpaidByMzh, getOutPatientRegistration, getOutpatRegRecord, RegistrationRowSchema } from '@/lib/settapi';
 
 type RegistrationRow = z.infer<typeof RegistrationRowSchema>;
 import { unpaidTotal } from '@/lib/booking-esb';
@@ -96,7 +96,7 @@ async function enrichRow(organizeId: string, q: RegistrationRow): Promise<Cashie
     row.unpaidTotal = total;
     row.unpaidStatus = unpaid.length > 0 ? 'unpaid' : 'clear';
   } catch (e) {
-    if (e instanceof SettApiError && e.code === 40004) {
+    if (isSettNotFound(e)) {
       // Không có đơn chưa thanh toán — rỗng thật, không phải lỗi.
       unpaidCache.set(cacheKey, { at: Date.now(), count: 0, total: 0 });
       row.unpaidStatus = 'clear';

@@ -1,7 +1,7 @@
 import { friendlyErrorMessage } from '@his-next/i18n';
 import { NextRequest, NextResponse } from 'next/server';
 import { getSession, SESSION_COOKIE } from '@/lib/session';
-import { SettApiError, getBookingSchedule } from '@/lib/settapi';
+import { SettApiError, isSettNotFound, getBookingSchedule } from '@/lib/settapi';
 
 /**
  * GET /api/sett/booking-schedule?ksrq=&jsrq=&ks=&ysgh=&page=&rows= — lịch
@@ -31,7 +31,7 @@ export async function GET(req: NextRequest) {
     });
     return NextResponse.json({ ok: true, data, pagination });
   } catch (e) {
-    if (e instanceof SettApiError && e.code === 40004) {
+    if (isSettNotFound(e)) {
       return NextResponse.json({ ok: true, data: [], pagination: { page: 1, rows: 20, records: 0 }, note: e.message });
     }
     if (e instanceof SettApiError) {
