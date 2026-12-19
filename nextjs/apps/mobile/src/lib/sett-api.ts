@@ -425,18 +425,44 @@ export async function getBillItemDetail(
 
 /** Ngày hôm nay (yyyy-MM-dd, giờ địa phương) — mặc định lọc lịch trực. */
 export function todayStr(d = new Date()): string {
-  const y = d.getFullYear();
+  const y = String(d.getFullYear()).padStart(4, '0');
   const m = String(d.getMonth() + 1).padStart(2, '0');
   const day = String(d.getDate()).padStart(2, '0');
   return `${y}-${m}-${day}`;
 }
 
-/** Cộng n ngày vào chuỗi yyyy-MM-dd (vd mặc định đến ngày = hôm nay + 30). */
+/**
+ * Cộng n ngày vào chuỗi yyyy-MM-dd (vd mặc định đến ngày = hôm nay + 30).
+ * dot-1600: ngày không có thật trên lịch (2024-02-31, 2024-13-01) trước
+ * đây lăn sang tháng khác thành ngày lọc giả; days NaN/vô cực/thập phân
+ * cho "NaN-NaN-NaN" hoặc lăn ngày — cả hai -> null fail-closed để nơi gọi
+ * fallback ngày thật (lich-truc: `addDaysStr(fromDate, 30) ?? fromDate`).
+ */
 export function addDaysStr(dateStr: string, days: number): string | null {
   const m = dateStr.match(/^(\d{4})-(\d{2})-(\d{2})$/);
-  if (!m) return null;
-  const d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]) + days);
+  if (!m || !Number.isInteger(days)) return null;
+  const y = Number(m[1]);
+  const mo = Number(m[2]);
+  const day = Number(m[3]);
+  const probe = new Date(2000, 0, 1);
+  probe.setFullYear(y, mo - 1, day);
+  if (probe.getFullYear() !== y || probe.getMonth() !== mo - 1 || probe.getDate() !== day) {
+    return null;
+  }
+  const d = new Date(2000, 0, 1);
+  d.setFullYear(y, mo - 1, day + days);
   return todayStr(d);
+}
+
+/**
+ * page/rows phân trang khả thi (dot-1600, residual dot-1593): parse phía
+ * nhận đã chặn vô cực/thập phân, nhưng phía dựng paradata chỉ kiểm >= 1
+ * nên page vô cực thành `"page":null` trong JSON pagination, rows thập
+ * phân gửi nguyên 2.5. Số nguyên hữu hạn >= 1 giữ nguyên, còn lại mặc
+ * định — payload hợp lệ không đổi.
+ */
+function schedulePageOf(v: number | undefined, fallback: number): number {
+  return v !== undefined && Number.isInteger(v) && v >= 1 ? v : fallback;
 }
 
 /** Paradata Y009 optype=1: ksrq/jsrq/ks/ysgh + pagination chuỗi JSON. */
@@ -448,8 +474,8 @@ export function buildScheduleParadata(params: {
   page?: number;
   rows?: number;
 }): Record<string, unknown> {
-  const page = params.page && params.page >= 1 ? params.page : 1;
-  const rows = params.rows && params.rows >= 1 ? params.rows : 20;
+  const page = schedulePageOf(params.page, 1);
+  const rows = schedulePageOf(params.rows, 20);
   const paradata: Record<string, unknown> = {
     pagination: JSON.stringify({ page, rows, sidx: '', sord: '' }),
   };
@@ -720,12 +746,23 @@ export function scheduleTimeRange(row: Record<string, unknown>): string {
   return typeof desc === 'string' && desc.trim() ? `${desc.trim()} (${span})` : span;
 }
 
-/** Ngày OutDate (yyyy-MM-dd) của 1 dòng Y009/Y021, null khi không đọc được. */
+/**
+ * Ngày OutDate (yyyy-MM-dd) của 1 dòng Y009/Y021, null khi không đọc
+ * được. dot-1600: regex tiền tố cũ nhận cả ngày giả (2024-13-45,
+ * 2024-02-31), đuôi rác ("2024-10-12abc") và giờ giả (25:00) thành ngày
+ * logic thật — nay khớp toàn chuỗi + kiểm lịch/giờ thật như
+ * parseMachineDateTime dot-1414; datetime thật giữ nguyên phần ngày.
+ */
 export function scheduleOutDateOf(row: Record<string, unknown>): string | null {
   const v = bookingFieldOf(row, 'OutDate');
   if (typeof v !== 'string' || !v.trim()) return null;
-  const m = v.trim().match(/^(\d{4})-(\d{2})-(\d{2})/);
-  return m ? `${m[1]}-${m[2]}-${m[3]}` : null;
+  const m = v
+    .trim()
+    .match(/^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{1,2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?(Z|[+-]\d{2}:?\d{2})?)?$/);
+  if (!m) return null;
+  return machineDateTime(Number(m[1]), Number(m[2]), Number(m[3]), m[4], m[5], m[6])
+    ? `${m[1]}-${m[2]}-${m[3]}`
+    : null;
 }
 
 /**
@@ -737,8 +774,8 @@ export async function getDoctorSchedule(
   organizeId: string,
   params: { fromDate?: string; toDate?: string; ks?: string; ysgh?: string; page?: number; rows?: number },
 ): Promise<{ rows: ScheduleRow[]; pagination: { page: number; rows: number; records: number } }> {
-  const page = params.page && params.page >= 1 ? params.page : 1;
-  const rowsPerPage = params.rows && params.rows >= 1 ? params.rows : 20;
+  const page = schedulePageOf(params.page, 1);
+  const rowsPerPage = schedulePageOf(params.rows, 20);
   try {
     const { data, subMsg } = await callBookingESB(
       organizeId,
@@ -878,9 +915,16 @@ export function filterInpatientInHos(rows: InHosPatientRow[]): InHosPatientRow[]
   return dedupeRows(rows).filter((r) => !isDischargedRow(r as unknown as Record<string, unknown>));
 }
 
-/** Tên khu (bqmc) của 1 dòng, đã trim; rỗng khi không có khu. */
+/**
+ * Tên khu (bqmc) của 1 dòng, đã trim; rỗng khi không có khu. dot-1600:
+ * đọc qua inHosFieldOf như zybz (dot-1593) — key lệch hoa/thường/khoảng
+ * trắng (" BQMC ") trước đây bị coi như không có khu nên mất chip lọc và
+ * lọc khu loại nhầm dòng; giá trị object/bool/vô cực dưới key lệch (lọt
+ * schema passthrough) -> rỗng fail-closed qua formatTextValue, không vỡ
+ * `.trim()` như đọc thẳng row.bqmc.
+ */
 export function wardOf(row: InHosPatientRow): string {
-  return (row.bqmc ?? '').trim();
+  return formatTextValue(inHosFieldOf(row as unknown as Record<string, unknown>, 'bqmc'), '');
 }
 
 /**
@@ -1016,7 +1060,11 @@ export async function lookupPatient(
   ]);
   const records = dedupeRows([...parts[1].value, ...parts[2].value]);
   // Pha 2 — suy mzh từ hồ sơ đăng ký rồi tra số chờ theo từng mzh.
-  const mzhs = [...new Set(records.map((r) => r.mzh ?? '').filter((m) => m !== ''))];
+  // dot-1600: mzh có khoảng trắng quanh (" 2410120860003 ") trước đây
+  // gửi nguyên làm keyword pha 2 và không khớp mzh sạch của ca chờ nên
+  // mất số chờ — trim như mọi mã tra cứu khác (mzh/presId/orderNo đã
+  // trim ở getter); mzh toàn khoảng trắng không tra pha 2.
+  const mzhs = [...new Set(records.map((r) => (r.mzh ?? '').trim()).filter((m) => m !== ''))];
   let waiting = parts[0].value;
   let phase2Ok = parts[0].ok;
   let phase2Failed = false;
@@ -1034,7 +1082,9 @@ export async function lookupPatient(
     waiting = dedupeRows([...waiting, ...extra.flatMap((p) => p.value)]);
   }
   const enriched = records.map((r) => {
-    const q = waiting.find((w) => w.mzh !== null && w.mzh !== undefined && w.mzh !== '' && w.mzh === r.mzh);
+    const rmzh = (r.mzh ?? '').trim();
+    const q =
+      rmzh === '' ? undefined : waiting.find((w) => (w.mzh ?? '').trim() === rmzh);
     return q !== undefined
       ? { ...r, queue: { queno: q.queno ?? null, ksmc: q.ksmc ?? null, ysxm: q.ysxm ?? null, ghsj: q.ghsj ?? null } }
       : { ...r };
@@ -1071,9 +1121,14 @@ export function groupQueueByDepartment(rows: RegistrationRow[]): DepartmentGroup
       ksmc,
       count: rs.length,
       rows: [...rs].sort((a, b) => {
-        if (a.queno === null || a.queno === undefined) return 1;
-        if (b.queno === null || b.queno === undefined) return -1;
-        return a.queno - b.queno;
+        // dot-1600: queno vô cực (JSON -1e999 qua z.number) trước đây
+        // xếp đầu hàng đợi dù hiển thị '—' — coi như thiếu số chờ, xếp
+        // cuối như null; queno hữu hạn (kể cả 0) giữ nguyên thứ tự.
+        const aq = a.queno !== null && a.queno !== undefined && Number.isFinite(a.queno) ? a.queno : null;
+        const bq = b.queno !== null && b.queno !== undefined && Number.isFinite(b.queno) ? b.queno : null;
+        if (aq === null) return bq === null ? 0 : 1;
+        if (bq === null) return -1;
+        return aq - bq;
       }),
     }))
     .sort((a, b) => b.count - a.count || a.ksmc.localeCompare(b.ksmc, 'vi'));

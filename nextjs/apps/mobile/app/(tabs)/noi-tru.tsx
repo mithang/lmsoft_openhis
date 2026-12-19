@@ -122,7 +122,9 @@ function InpatientRow({
   row: InHosPatientRow;
   onSelect: (zyh: string) => void;
 }) {
-  const zyh = row.zyh ?? '';
+  // dot-1600: zyh toàn khoảng trắng không hiện nút (bấm vào tra paradata
+  // rỗng = toàn bộ danh sách); zyh thật trim như ô nhập tay ở dưới.
+  const zyh = (row.zyh ?? '').trim();
   const cw = formatTextValue(row.cw, '');
   return (
     <Box
@@ -161,7 +163,9 @@ function DischargeRow({
   row: InHosPatientRow;
   onSelect: (zyh: string) => void;
 }) {
-  const zyh = row.zyh ?? '';
+  // dot-1600: zyh toàn khoảng trắng không hiện nút (bấm vào tra paradata
+  // rỗng = toàn bộ danh sách); zyh thật trim như ô nhập tay ở dưới.
+  const zyh = (row.zyh ?? '').trim();
   const cw = formatTextValue(row.cw, '');
   return (
     <Box
