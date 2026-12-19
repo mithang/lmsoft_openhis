@@ -40,9 +40,19 @@ export default async function Page() {
         // dot-1412: không field blh ở submit hồ sơ — blh gốc chỉ là ô tra cứu bệnh nhân
         // (Form.cshtml GetPatSerarchView/ajaxLoadDataResult -> patId), backend FilingSubmit
         // insert xt_ybbab/xt_sbbab không có cột blh; blh ở danh sách là join xt_brjbxx.
+        // dot-1481: nhãn form đúng gốc CommercialInsuranceFiling/Form.cshtml
+        // — patId 'mã nội bộ bệnh nhân' (27, chuẩn hóa viết hoa đầu; gốc
+        // readonly tự điền qua tra cứu blh, Next chưa có selector nên vẫn
+        // nhập tay, name/payload giữ nguyên), bxCode 'Mã công ty bảo hiểm'
+        // (gốc hiện bxName 'Công ty bảo hiểm':20, bxCode ẩn ở data-label
+        // :97/:180, selector cột bxCode 'Mã':155 — Next nhập thẳng mã nên
+        // nhãn phải nói rõ mã, không ghi tên công ty), ksrq 'Ngày bắt đầu'
+        // (51), jsrq 'Ngày kết thúc' (55), zcs 'Tổng số lần' (61), sycs
+        // chuẩn hóa 'Số lần còn lại' (65, dot-1438). Thứ tự/name field giữ
+        // nguyên khóa payload dot-1412/dot-1479.
         { title: 'Đăng ký hồ sơ', action: 'CommercialInsuranceFiling_SubmitForm',
-          fields: [{ name: 'patId', label: 'Mã bệnh nhân' , required: true}, { name: 'bxCode', label: 'Mã BH' , required: true}, { name: 'ksrq', label: 'Từ ngày', type: 'date' , required: true}, { name: 'jsrq', label: 'Đến ngày', type: 'date' , required: true}, { name: 'zcs', label: 'Tổng lần', type: 'number', required: true }, { name: 'sycs', label: 'Số lần còn lại', type: 'number', required: true, derivedFrom: 'zcs' }],
-          columns: [{ key: 'patId', label: 'Mã bệnh nhân' }], submitLabel: 'Đăng ký', confirm: 'Đăng ký hồ sơ bảo hiểm?' },
+          fields: [{ name: 'patId', label: 'Mã nội bộ bệnh nhân' , required: true}, { name: 'bxCode', label: 'Mã công ty bảo hiểm' , required: true}, { name: 'ksrq', label: 'Ngày bắt đầu', type: 'date' , required: true}, { name: 'jsrq', label: 'Ngày kết thúc', type: 'date' , required: true}, { name: 'zcs', label: 'Tổng số lần', type: 'number', required: true }, { name: 'sycs', label: 'Số lần còn lại', type: 'number', required: true, derivedFrom: 'zcs' }],
+          columns: [{ key: 'patId', label: 'Mã nội bộ bệnh nhân' }], submitLabel: 'Đăng ký', confirm: 'Đăng ký hồ sơ bảo hiểm?' },
       ]} />
     </Shell>
   );

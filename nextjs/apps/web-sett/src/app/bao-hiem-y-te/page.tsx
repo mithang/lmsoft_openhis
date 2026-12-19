@@ -22,10 +22,9 @@ export default async function Page() {
           // csny), zjh 'Số giấy tờ', ksrq 'Ngày bắt đầu', jsrq 'Ngày
           // kết thúc', zcs 'Tổng số lần', sycs chuẩn hóa 'Số lần còn
           // lại' (dot-1438); patId gốc hidden (Index:69) nên bỏ cột
-          // hiện (payload/id xóa giữ nguyên). Residual backend:
-          // ParityService.FilingList (medical) chưa select
-          // nlshow/zjh/csny nên 2 cột mới trống tới khi backend bổ
-          // sung br.zjh + tuổi — không bịa dữ liệu ở FE.
+          // hiện (payload/id xóa giữ nguyên). Backend dot-1478 đã
+          // select br.csny/br.zjh + tính nlshow từ csny nên cột
+          // Tuổi/Số giấy tờ có dữ liệu thật (khóa ở dot1471 test).
           columns: [{ key: 'blh', label: 'Số hồ sơ bệnh án' }, { key: 'xm', label: 'Họ tên' }, { key: 'nlshow', label: 'Tuổi' }, { key: 'zjh', label: 'Số giấy tờ' }, { key: 'ksrq', label: 'Ngày bắt đầu' }, { key: 'jsrq', label: 'Ngày kết thúc' }, { key: 'zcs', label: 'Tổng số lần' }, { key: 'sycs', label: 'Số lần còn lại' }], rowAction: { label: 'Xóa hồ sơ', action: 'MedicalInsurance_DeleteForm', paramKey: 'id', rowKey: 'id', confirm: 'Xóa hồ sơ BHYT này?' } },
         // dot-1438: sycs gốc 'còn lại Số lần' readonly tự =zcs (Form.cshtml
         // newtouch_Readonly + zcs change -> sycs), không phải 'Đã dùng';
@@ -33,9 +32,16 @@ export default async function Page() {
         // dot-1412: không field blh ở submit hồ sơ — blh gốc chỉ là ô tra cứu bệnh nhân
         // (Form.cshtml GetPatSerarchView/ajaxLoadDataResult -> patId), backend FilingSubmit
         // insert xt_ybbab/xt_sbbab không có cột blh; blh ở danh sách là join xt_brjbxx.
+        // dot-1481: nhãn form đúng gốc MedicalInsurance/Form.cshtml —
+        // patId 'mã nội bộ bệnh nhân' (22, chuẩn hóa viết hoa đầu; gốc
+        // readonly tự điền qua tra cứu blh, Next chưa có selector nên
+        // vẫn nhập tay, name/payload giữ nguyên), ksrq 'Ngày bắt đầu'
+        // (38), jsrq 'Ngày kết thúc' (42), zcs 'Tổng số lần' (48),
+        // sycs chuẩn hóa 'Số lần còn lại' (52, dot-1438). Thứ tự/name
+        // field giữ nguyên khóa payload dot-1412/dot-1471.
         { title: 'Đăng ký hồ sơ BHYT', action: 'MedicalInsurance_SubmitForm',
-          fields: [{ name: 'patId', label: 'Mã bệnh nhân' , required: true}, { name: 'ksrq', label: 'Từ ngày', type: 'date' , required: true}, { name: 'jsrq', label: 'Đến ngày', type: 'date' , required: true}, { name: 'zcs', label: 'Tổng lần', type: 'number', required: true }, { name: 'sycs', label: 'Số lần còn lại', type: 'number', required: true, derivedFrom: 'zcs' }],
-          columns: [{ key: 'patId', label: 'Mã bệnh nhân' }], submitLabel: 'Đăng ký', confirm: 'Đăng ký hồ sơ BHYT?' },
+          fields: [{ name: 'patId', label: 'Mã nội bộ bệnh nhân' , required: true}, { name: 'ksrq', label: 'Ngày bắt đầu', type: 'date' , required: true}, { name: 'jsrq', label: 'Ngày kết thúc', type: 'date' , required: true}, { name: 'zcs', label: 'Tổng số lần', type: 'number', required: true }, { name: 'sycs', label: 'Số lần còn lại', type: 'number', required: true, derivedFrom: 'zcs' }],
+          columns: [{ key: 'patId', label: 'Mã nội bộ bệnh nhân' }], submitLabel: 'Đăng ký', confirm: 'Đăng ký hồ sơ BHYT?' },
         { title: 'Loại bệnh nhân theo loại BHYT', action: 'HospiterRes_GetBrxzbyxzlx', autoLoad: true,
           fields: [{ name: 'insutype', label: 'Loại BHYT' }],
           columns: [{ key: 'brxz', label: 'Mã loại bệnh nhân' }, { key: 'brxzmc', label: 'Tên loại' }, { key: 'insutype', label: 'Loại BHYT' }] },
