@@ -80,6 +80,16 @@ export function dictSelectOptions(
   return opts;
 }
 
+/** dot-1405: preload field type 'date' — GetFormJson trả DateTime ISO đầy
+ * đủ (vd Birthday '1990-01-02T00:00:00'), input date chỉ nhận yyyy-MM-dd
+ * nên cắt 10 ký tự đầu khi đúng tiền tố ISO; giá trị khác giữ nguyên chuỗi
+ * (không tự đoán định dạng dd/MM). Submit gửi yyyy-MM-dd, backend
+ * ViDateTimeJsonConverter parse đúng format này. */
+export function dateInputValue(raw: unknown): string {
+  const s = raw == null ? '' : String(raw);
+  return /^\d{4}-\d{2}-\d{2}/.test(s) ? s.slice(0, 10) : s;
+}
+
 export interface BaseRowAction {
   label: string;
   action: string;
@@ -351,7 +361,12 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
     for (const f of formFields(config.fields)) {
       // createOnly (mật khẩu) không bao giờ nạp từ bản ghi khi sửa.
       const v = f.createOnly ? null : src[f.name];
-      init[f.name] = v == null ? (f.defaultValue ?? (f.name === 'zt' ? '1' : '')) : String(v);
+      init[f.name] =
+        v == null
+          ? (f.defaultValue ?? (f.name === 'zt' ? '1' : ''))
+          : f.type === 'date'
+            ? dateInputValue(v)
+            : String(v);
     }
     setForm(init);
     setInitialForm(init);

@@ -120,9 +120,17 @@ describe('dot-1373 nhan-vien cột stored-proc VO hideInForm', () => {
       'staffNames',
       'zc',
       'kflb',
+      // dot-1405 thêm 7 field form gốc còn thiếu (hideInTable, khóa ở dot1405 test)
+      'zjlx',
+      'zjh',
+      'HeadIcon',
       'MobilePhone',
+      'Birthday',
+      'WeChat',
       'Email',
       'gjybdm',
+      'MsEmail',
+      'yszydm',
       'Description',
       'px',
       'Gender',
@@ -135,9 +143,17 @@ describe('dot-1373 nhan-vien cột stored-proc VO hideInForm', () => {
       'DepartmentCode',
       'zc',
       'kflb',
+      // dot-1405 thêm 7 field form gốc còn thiếu (hideInTable, khóa ở dot1405 test)
+      'zjlx',
+      'zjh',
+      'HeadIcon',
       'MobilePhone',
+      'Birthday',
+      'WeChat',
       'Email',
       'gjybdm',
+      'MsEmail',
+      'yszydm',
       'Description',
       'px',
       'Gender',
@@ -155,8 +171,7 @@ describe('dot-1373 nhan-vien cột stored-proc VO hideInForm', () => {
       'CreateTime',
       'LastModifierCode',
       'LastModifyTime',
-      'zjh',
-      'Birthday',
+      // zjh/Birthday: dot-1405 đã thêm form-only hideInTable (khóa ở dot1405 test)
     ]) {
       expect(names, `${excluded} không được khai`).not.toContain(excluded);
     }

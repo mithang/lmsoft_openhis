@@ -127,9 +127,12 @@ describe('dot-1383 nhan-vien form-parity zc/kflb/gjybdm/Description', () => {
       expect(tableNames, `${name} phải hiện cột như grid gốc`).toContain(name);
     }
     // Thứ tự form đầy đủ sau dot-1383 (payload entity đúng tên field gốc).
+    // dot-1405 thêm zjlx/zjh/HeadIcon/Birthday/WeChat/MsEmail/yszydm
+    // (hideInTable, khóa chi tiết ở dot1405 test).
     expect(formNames).toEqual([
-      'gh', 'Name', 'py', 'DepartmentCode', 'zc', 'kflb', 'MobilePhone',
-      'Email', 'gjybdm', 'Description', 'px', 'Gender', 'zt',
+      'gh', 'Name', 'py', 'DepartmentCode', 'zc', 'kflb', 'zjlx', 'zjh',
+      'HeadIcon', 'MobilePhone', 'Birthday', 'WeChat', 'Email', 'gjybdm',
+      'MsEmail', 'yszydm', 'Description', 'px', 'Gender', 'zt',
     ]);
     // Preload/submit vẫn đúng action gốc.
     expect(src).toContain("formAction: 'Staff_GetFormJson'");
