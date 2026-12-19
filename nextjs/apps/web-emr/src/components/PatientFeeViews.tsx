@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { btnCls, inputCls, useBff, type Row } from '@/components/EmrUi';
+import { formatCellValue } from '@his-next/i18n';
 import { FEE_ITEMS, SETTLEMENT_COLUMNS, formatFee, hasFeeData } from '@/lib/patient-fee';
 
 /**
@@ -156,9 +157,7 @@ export function PatientInsuranceFeeView({ initialZyh = '' }: { initialZyh?: stri
                             <td key={c.key} className="px-2 py-2 text-slate-800">
                               {money.has(c.key)
                                 ? formatFee(r[c.key])
-                                : r[c.key] == null || r[c.key] === ''
-                                  ? '—'
-                                  : String(r[c.key]).slice(0, 19)}
+                                : formatCellValue(r[c.key], c.key)}
                             </td>
                           ))}
                         </tr>

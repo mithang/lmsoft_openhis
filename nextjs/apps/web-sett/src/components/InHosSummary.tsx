@@ -1,6 +1,6 @@
 'use client';
 
-import { fieldLabel } from '@his-next/i18n';
+import { fieldLabel, formatCellValue } from '@his-next/i18n';
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { AppButton, AppTable } from '@his-next/ui-web';
@@ -23,12 +23,16 @@ function blockedById(id: string) {
   return BLOCKED_INTEGRATIONS.find((b) => b.id === id);
 }
 
-/** Giá trị ô bảng động: số theo vi-VN, không gán đơn vị tiền (cột tiền thật chỉ biết khi có dòng). */
-function cellValue(v: unknown): string {
-  if (v === null || v === undefined) return '—';
-  if (typeof v === 'number') return Number.isInteger(v) ? formatCountVi(v) : formatDecimalVi(v, 2);
+/** Giá trị ô bảng động: số theo vi-VN, không gán đơn vị tiền (cột tiền thật chỉ biết khi có dòng).
+ * dot-439: chuỗi ngày ISO + mã theo khóa qua formatCellValue (trước hiện ISO thô). */
+function cellValue(v: unknown, key: string): string {
+  if (v === null || v === undefined || v === '') return '—';
+  if (typeof v === 'number') {
+    if (/(^id$|id$|code|dm$|bh$|hm$|nm$|zyh|mzh|fph)/i.test(key)) return String(v);
+    return Number.isInteger(v) ? formatCountVi(v) : formatDecimalVi(v, 2);
+  }
   if (typeof v === 'boolean') return v ? 'Có' : 'Không';
-  return String(v);
+  return formatCellValue(v, key);
 }
 
 /**
@@ -309,7 +313,7 @@ export function InHosSummary() {
                     columns={dynamicColumns(unpaidBills).map((k) => ({
                       key: k,
                       header: fieldLabel(k),
-                      render: (r: Row) => cellValue(r[k]),
+                      render: (r: Row) => cellValue(r[k], k),
                     }))}
                     rows={unpaidBills}
                     emptyTitle="Chưa có hóa đơn chưa thanh toán cho đợt này"
@@ -344,7 +348,7 @@ export function InHosSummary() {
                     columns={dynamicColumns(lisReports).map((k) => ({
                       key: k,
                       header: fieldLabel(k),
-                      render: (r: Row) => cellValue(r[k]),
+                      render: (r: Row) => cellValue(r[k], k),
                     }))}
                     rows={lisReports}
                     emptyTitle="Chưa có báo cáo xét nghiệm trong đợt này"
