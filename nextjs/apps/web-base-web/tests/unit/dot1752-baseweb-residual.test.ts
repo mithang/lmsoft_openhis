@@ -60,7 +60,7 @@ describe('dot-1752 cxjje SysMedicine form+cột như ybdj/cxjje gốc', () => {
   it('FE: cxjje number step any không hide, không field ybdj/blocked, vào form+cột', () => {
     const page = read('src/app/danh-muc-thuoc/page.tsx');
     expect(page).toContain(
-      "{ name: 'cxjje', label: 'Giá trần BHYT', type: 'number', step: 'any', valueLabels: { '0': '0.00', '': '0.00' } }",
+      "{ name: 'cxjje', label: 'Giá trần BHYT', type: 'number', step: 'any', decimalOnly: true, valueLabels: { '0': '0.00', '': '0.00' } }", // dot-1793 decimalOnly oninput goc ybdj
     );
     for (const blocked of ['ybdj', 'flCode', 'badlCode', 'nbdlCode', 'isKss', 'kssId']) {
       expect(page, blocked).not.toContain(`name: '${blocked}'`);

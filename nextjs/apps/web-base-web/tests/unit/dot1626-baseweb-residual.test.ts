@@ -72,7 +72,7 @@ describe('dot-1626 BaseWeb SysChargeItem gg/ybdm/gjybdm/gjybmc/sccj/zfxz/cxjje/p
       "{ name: 'gjybdm', label: 'Mã BHYT quốc gia' }",
       "{ name: 'gjybmc', label: 'Tên BHYT quốc gia' }",
       "{ name: 'sccj', label: 'Nhà sản xuất' }",
-      "{ name: 'cxjje', label: 'Số tiền vượt giá trần', type: 'number', step: 'any', digitsOnly: true, valueLabels: { '0': '0.00', '': '0.00' } }" // dot-1773 digitsOnly oninput goc,
+      "{ name: 'cxjje', label: 'Số tiền vượt giá trần', type: 'number', step: 'any', digitsOnly: true, valueLabels: { '0': '0.00', '': '0.00' } }", // dot-1773 digitsOnly oninput goc
       "{ name: 'px', label: 'Thứ tự', type: 'number', step: '1' }",
     ]) {
       expect(page).toContain(s);
@@ -209,7 +209,7 @@ describe('dot-1626 BaseWeb User Description + SysMedicine columns', () => {
       "{ name: 'zfbl', label: 'Tỷ lệ tự trả', type: 'number', step: 'any', allowNegative: true }",
       "{ name: 'djdw', label: 'Đơn vị định giá', hideInForm: true }",
       "{ name: 'ypbzdm', label: 'Mã đóng gói thuốc', hideInForm: true }",
-      "{ name: 'cxjje', label: 'Giá trần BHYT', type: 'number', step: 'any', valueLabels: { '0': '0.00', '': '0.00' } }",
+      "{ name: 'cxjje', label: 'Giá trần BHYT', type: 'number', step: 'any', decimalOnly: true, valueLabels: { '0': '0.00', '': '0.00' } }", // dot-1793 decimalOnly oninput goc ybdj
     ]) {
       expect(page).toContain(s);
     }

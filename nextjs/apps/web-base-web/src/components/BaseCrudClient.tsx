@@ -33,7 +33,7 @@ import { applyConditionalClear, isFieldVisible } from '@/lib/conditional-field';
 import { optionalNumberClearValue } from '@/lib/optional-number-clear';
 import { isPositiveInteger } from '@/lib/positive-integer';
 import { editInitialValue } from '@/lib/edit-initial-value';
-import { blurDecimalValue, digitsOnlyValue } from '@/lib/input-format';
+import { blurDecimalValue, decimalOnlyValue, digitsOnlyValue } from '@/lib/input-format';
 
 /**
  * CRUD danh mục Base dùng chung (dot-147): bảng dữ liệu thật từ BFF /api/base
@@ -114,6 +114,11 @@ export interface BaseField {
    * lsjOnBlur/pfjOnBlur gốc SysMedicineAdd (n=4, rỗng giữ rỗng).
    * Xem lib/input-format. */
   blurDecimals?: number;
+  /** dot-1793: gõ/dán chỉ giữ chữ số + dấu chấm như oninput gốc
+   * ybdj(=cxjje)/dcxl/mbxl SysMedicineAdd
+   * (`value.replace(/[^0-9.]/g,'')`); giá trị cũ nạp sửa không
+   * đụng ô giữ nguyên. Xem lib/input-format. */
+  decimalOnly?: boolean;
 }
 
 /** dot-1343: field hiện cột bảng (loại form-only/createOnly/password, giữ cột-only). */
@@ -1281,7 +1286,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
                     min={f.type === 'number' ? (f.positiveInteger ? 1 : !f.allowNegative ? 0 : undefined) : undefined}
                     step={f.type === 'number' ? (f.step ?? 'any') : undefined}
                     value={form[f.name] ?? ''}
-                    onChange={(e) => setForm(applyConditionalClear(config.fields, applyAutoInitials(config.fields, form, f.name, f.digitsOnly ? digitsOnlyValue(e.target.value) : e.target.value)))}
+                    onChange={(e) => setForm(applyConditionalClear(config.fields, applyAutoInitials(config.fields, form, f.name, f.digitsOnly ? digitsOnlyValue(e.target.value) : f.decimalOnly ? decimalOnlyValue(e.target.value) : e.target.value)))}
                     onBlur={f.blurDecimals !== undefined ? () => setForm({ ...form, [f.name]: blurDecimalValue(form[f.name] ?? '', f.blurDecimals as number) }) : undefined}
                     placeholder={f.placeholder ?? f.label}
                   />

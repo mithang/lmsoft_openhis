@@ -16,12 +16,24 @@
  *   được (ô number FE không gõ chữ được, gốc text thì thành
  *   "NaN") giữ nguyên để validate số của client báo lỗi thay
  *   vì ghi "NaN" vào state.
+ * - dot-1793 (verify dot-1773 chỉ ra): SysMedicineAdd
+ *   ybdj (=cxjje thuốc, nạp data.cxjje)/dcxl/mbxl
+ *   `oninput="value=value.replace(/[^0-9.]/g,'')"` — gõ/dán chỉ
+ *   giữ chữ số + dấu chấm (1e3 → 13, -5 → 5, 1,5 → 15 như gốc;
+ *   FE number trước đây nhận 1e3=1000, âm bị validate chặn).
+ *   Khai `decimalOnly: true` đúng 3 field đó. Giá trị cũ nạp
+ *   sửa không đụng ô giữ nguyên như gốc.
  * Thuần, để test khóa.
  */
 
 /** dot-1773: nguyên văn regex oninput gốc cxjje SysChargeItem. */
 export function digitsOnlyValue(value: string): string {
   return value.replace(/[^\d]/g, '');
+}
+
+/** dot-1793: nguyên văn regex oninput gốc ybdj/dcxl/mbxl SysMedicineAdd. */
+export function decimalOnlyValue(value: string): string {
+  return value.replace(/[^0-9.]/g, '');
 }
 
 /** dot-1773: nguyên văn lsjOnBlur/pfjOnBlur gốc — rỗng giữ rỗng,

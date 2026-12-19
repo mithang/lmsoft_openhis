@@ -82,7 +82,7 @@ describe('dot-1773 cxjje digits-only + lsj/pfj blur toFixed(4) như gốc', () =
     expect(med).not.toContain('digitsOnly');
     const client = read('src/components/BaseCrudClient.tsx');
     expect(client).toContain("import { blurDecimalValue, digitsOnlyValue } from '@/lib/input-format';");
-    expect(client).toContain('f.digitsOnly ? digitsOnlyValue(e.target.value) : e.target.value');
+    expect(client).toContain('f.digitsOnly ? digitsOnlyValue(e.target.value) : f.decimalOnly ? decimalOnlyValue(e.target.value) : e.target.value'); // dot-1793 them nhanh decimalOnly
     expect(client).toContain(
       'onBlur={f.blurDecimals !== undefined ? () => setForm({ ...form, [f.name]: blurDecimalValue(form[f.name] ?? \'\', f.blurDecimals as number) }) : undefined}',
     );
