@@ -162,13 +162,15 @@ function sanitizeRecord(
   for (const [k, v] of Object.entries(input)) {
     if (BASE_FORBIDDEN_FIELDS.has(k.toLowerCase())) continue;
     if (v === undefined || v === null) {
-      // dot-1496: ngoại lệ duy nhất — entity.ParentId: null tường minh là
-      // lệnh xóa cấp cha (backend Ent overlay: field vắng mặt giữ cha cũ,
-      // null tường minh mới xóa; Department/ItemsType ParentId string,
-      // ChargeCategory int?, Organize bắt buộc nên backend tự chặn null).
-      // Null ở mọi vị trí khác (kể cả ParentId cấp cao nhất/trong mảng/
-      // entity lồng khác) vẫn bị bỏ như cũ.
-      if (v === null && inEntity && k.toLowerCase() === 'parentid') out[k] = null;
+      // dot-1496: entity.ParentId: null tường minh là lệnh xóa cấp cha
+      // (backend Ent overlay: field vắng mặt giữ cha cũ, null tường minh
+      // mới xóa; Department/ItemsType ParentId string, ChargeCategory
+      // int?, Organize bắt buộc nên backend tự chặn null). dot-1533:
+      // thêm entity.zxks: null (xóa khoa thực hiện mặc định tùy chọn
+      // của SysChargeItem khi sửa, mirror ParentId). Null ở mọi vị trí
+      // khác (kể cả cấp cao nhất/trong mảng/entity lồng khác) vẫn bị
+      // bỏ như cũ.
+      if (v === null && inEntity && ['parentid', 'zxks'].includes(k.toLowerCase())) out[k] = null;
       continue;
     }
     if (typeof v === 'string') {

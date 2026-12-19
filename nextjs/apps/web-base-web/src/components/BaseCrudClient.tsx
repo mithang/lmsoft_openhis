@@ -17,10 +17,11 @@ import {
   type ParentOption,
 } from '@/lib/parent-tree';
 import {
+  checkedCodeOptionsOrNull,
   checkedCodesPayload,
   codeDisplayLabel,
+  isCodeSelectorCleared,
   isUnknownChangedCode,
-  parseCheckedCodeOptions,
   parseCodeSelectorOptions,
   type CheckedCodeOption,
   type CodeSelectorOption,
@@ -557,6 +558,15 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
     ) {
       entity[parentField.name] = null;
     }
+    // dot-1533: selector mã tùy chọn (zxks) chọn rỗng khi sửa mà mã
+    // cũ có thật → null tường minh xóa thật như gốc post rỗng;
+    // vòng lặp trên bỏ field rỗng nên thiếu bước này backend giữ
+    // mã cũ (mirror dot-1496). Required/tạo mới không vào đây.
+    for (const f of codeFields) {
+      if (isCodeSelectorCleared(editingId, f.required, initialForm[f.name], form[f.name])) {
+        entity[f.name] = null;
+      }
+    }
     if (!hasValue && !editingId) {
       setError('Vui lòng nhập ít nhất một trường trước khi lưu');
       return;
@@ -595,7 +605,12 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
     setCheckPanel({ action: a, payload, title, options: [], selected: [] });
     try {
       const data = await bffGet(spec.action, payload);
-      const options = parseCheckedCodeOptions(data, spec);
+      // dot-1533: shape hỏng (non-array / mảng không rỗng parse 0
+      // options) là lỗi tải — vào error + khóa Lưu, tuyệt đối
+      // không ready với panel rỗng giả rồi lưu '' xóa hết liên hệ.
+      // Cây [] thật vẫn ready (options=[] hợp lệ).
+      const options = checkedCodeOptionsOrNull(data, spec);
+      if (!options) throw new Error('Dữ liệu danh sách chọn không đúng định dạng');
       setCheckPanel({
         action: a,
         payload,

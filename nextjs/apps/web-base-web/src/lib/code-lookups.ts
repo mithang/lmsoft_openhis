@@ -42,6 +42,17 @@
  *   SysChargeClassification_GetTreeSelectJson chưa trong allowlist
  *   BFF → không gọi, giữ mã. Mã của mục zt='0' không có trong
  *   GetValidList nên giữ mã thô (fail-soft trung thực).
+ * dot-1533 đối chiếu lại cả hai, vẫn blocked, không mở allowlist:
+ * - flCode: form gốc SysChargeItem/Form.cshtml KHÔNG có field
+ *   flCode (chỉ sfdlCode/badlCode/nbdlCode/zxks/sqlx selector);
+ *   endpoint gốc SysChargeClassificationController.GetTreeSelectJson
+ *   + API parity SysChargeClassification_GetTreeSelectJson có thật
+ *   (node id=value=flCode, text=flmc, GetValidList theo org) NHƯNG
+ *   action chưa trong BASE_READ_ACTIONS → giữ "Mã phân loại" mã
+ *   thô ở chi tiết, chờ parent/user duyệt mở allowlist riêng.
+ * - ypcd: rà toàn repo (cs/cshtml) chỉ có entity int? không
+ *   comment + SQL select/copy, không form field/selector/
+ *   dictionary/enum nào → giữ "Xuất xứ (mã)", không bịa tên.
  */
 
 export type CodeNameMap = ReadonlyMap<string, string>;

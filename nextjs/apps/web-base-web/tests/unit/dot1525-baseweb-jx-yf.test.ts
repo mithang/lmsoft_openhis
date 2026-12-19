@@ -128,7 +128,8 @@ describe('dot-1525 jx required + yf checkbox selector', () => {
     expect(page).not.toContain("header: 'Mã dạng bào chế'");
 
     const client = read('src/components/BaseCrudClient.tsx');
-    expect(client).toContain('parseCheckedCodeOptions(data, spec)');
+    // dot-1533: strict shape — hỏng là error khóa Lưu, [] thật ready
+    expect(client).toContain('checkedCodeOptionsOrNull(data, spec)');
     expect(client).toContain('[spec.name]: checkedCodesPayload(checkPanel.options, checkPanel.selected)');
     expect(client).toContain("disabled={checkState !== 'ready' || checkSaving}");
     expect(client).toContain('Liên hệ hiện tại được giữ nguyên; tải lại được danh sách mới lưu được.');

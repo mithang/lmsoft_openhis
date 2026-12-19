@@ -17,6 +17,12 @@
  *   bindSelect /RehabChargeItem/GetsfflBindSelect?OrganizeId=<org>;
  *   backend Node(Code, Name, Code, "0") → {id=Code, text=Name,
  *   value=Code, parentId="0"}.
+ * - zxks (dot-1533, SysChargeItem/Form.cshtml): <select> không
+ *   required bindSelect /Department/GetTreeSelectJson?organizeId=
+ *   <org>, mặc định treeidFieldName="Code" → node {id=Code khoa,
+ *   text=Name khoa}; action đã allowlist, chi tiết đã tra tên
+ *   dot-1433 nhưng form CRUD chưa có field. Chọn rỗng khi sửa
+ *   xóa thật qua null tường minh (isCodeSelectorCleared).
  * Payload giữ nguyên: value gửi lên vẫn là mã (jxCode/dlCode/Code)
  * đúng field cũ; chỉ nhãn hiển thị đổi thành tên. Mã của mục zt='0'
  * không có trong GetValidList nên khi sửa giữ lựa chọn hiện tại
@@ -226,6 +232,44 @@ export function parseCheckedCodeOptions(
     out.push(opt);
   }
   return out;
+}
+
+/**
+ * dot-1533 — bản strict cho panel checkbox (lỗ dot-1525): shape
+ * hỏng phải là lỗi tải, không phải danh sách rỗng giả. Non-array
+ * (null/object/…) hoặc mảng không rỗng mà parse ra 0 options
+ * (node hỏng/thiếu mã-tên/trùng mã mơ hồ hết) → null để UI vào
+ * error + khóa Lưu; mảng [] thật (cây gốc không có cách dùng
+ * zt='1' nào) vẫn là [] hợp lệ → ready, lưu '' đúng gốc.
+ */
+export function checkedCodeOptionsOrNull(
+  data: unknown,
+  spec: Pick<CodeSelectorSpec, 'valueFields' | 'labelFields'>,
+): CheckedCodeOption[] | null {
+  if (!Array.isArray(data)) return null;
+  const options = parseCheckedCodeOptions(data, spec);
+  if (data.length > 0 && options.length === 0) return null;
+  return options;
+}
+
+/**
+ * dot-1533 — xóa thật mã selector tùy chọn khi sửa (zxks khoa
+ * thực hiện mặc định, form gốc SysChargeItem select không
+ * required bindSelect Department/GetTreeSelectJson — action đã
+ * allowlist): chọn rỗng mà mã cũ có thật → gửi null tường minh
+ * (backend Ent overlay: vắng mặt giữ cũ, null mới xóa; mirror
+ * dot-1496 ParentId). Tạo mới/required/mã cũ đã rỗng/vẫn chọn
+ * mã → không phải xóa, payload giữ nguyên.
+ */
+export function isCodeSelectorCleared(
+  editingId: unknown,
+  required: boolean | undefined,
+  initial: unknown,
+  current: unknown,
+): boolean {
+  if (!clean(editingId) || required) return false;
+  if (!clean(initial)) return false;
+  return clean(current) === '';
 }
 
 /**

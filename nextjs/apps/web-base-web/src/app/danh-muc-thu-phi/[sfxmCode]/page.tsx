@@ -41,7 +41,8 @@ export default async function ChargeItemDetailPage({
     row.zxks?.trim() ? fetchDepartmentNameMap(operator, row.OrganizeId) : empty,
     // dot-1506: sfdlCode là dlCode của ChargeCategory (form gốc
     // bindSelect GetTreeSelectJson theo org hạng mục) — tra tên
-    // fail-soft; flCode giữ mã (action phân loại chưa allowlist).
+    // fail-soft; flCode giữ mã (dot-1533: endpoint phân loại có
+    // thật nhưng action chưa allowlist, không tự mở — residual).
     row.sfdlCode?.trim() ? fetchChargeCategoryNameMap(operator, row.OrganizeId) : empty,
   ]);
 
