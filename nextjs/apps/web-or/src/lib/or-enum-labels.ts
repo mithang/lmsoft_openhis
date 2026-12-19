@@ -64,7 +64,10 @@ function codeOf(value: unknown): string {
 function labelFrom(map: Record<string, string>, value: unknown): string {
   const code = codeOf(value);
   if (!code) return '—';
-  return map[code] ?? `Mã ${code} (chưa xác minh ý nghĩa)`;
+  // dot-1802: mã '__proto__'/'constructor'/'toString' qua map[code] trả
+  // Object.prototype/hàm (không phải string) -> render vỡ; chỉ own-key
+  // mới là nhãn, còn lại mã chưa xác minh như mã lạ khác.
+  return Object.hasOwn(map, code) ? map[code] : `Mã ${code} (chưa xác minh ý nghĩa)`;
 }
 
 const SQZT_LABELS: Record<string, string> = {

@@ -150,10 +150,14 @@ export function clampListPage(page: unknown, totalPages: unknown): number {
  * Chỉ hiển thị; payload/filter/key/session không đổi.
  */
 export function departmentText(name: unknown, code: unknown): string {
+  // dot-1802: tên/mã khoa bao khoảng trắng giữ nguyên văn hiển thị
+  // ' Khoa Ngoại  ( KS01 )' (tên option đã trim dot-1797, đường
+  // departmentText trực tiếp còn sót) -> trim cả hai, rỗng nguyên.
   if (!isEmptyCellValue(name)) {
-    return isEmptyCellValue(code) ? String(name) : `${String(name)} (${String(code)})`;
+    const cleanName = String(name).trim();
+    return isEmptyCellValue(code) ? cleanName : `${cleanName} (${String(code).trim()})`;
   }
-  return plainCellText(code);
+  return isEmptyCellValue(code) ? '—' : String(code).trim();
 }
 
 export function userZtSuffix(zt: unknown): string {
@@ -168,8 +172,10 @@ export function userZtSuffix(zt: unknown): string {
 }
 
 export function operatorGreetingText(userName: unknown, userCode: unknown): string {
-  const name = !isEmptyCellValue(userName) ? String(userName) : null;
-  const code = !isEmptyCellValue(userCode) ? String(userCode) : null;
+  // dot-1802: tên đệm khoảng trắng ' NV01 ' khác mã 'NV01' qua so khớp
+  // trần -> hiện trùng ' NV01  (NV01)' oan; trim trước khi so/hiển thị.
+  const name = !isEmptyCellValue(userName) ? String(userName).trim() : null;
+  const code = !isEmptyCellValue(userCode) ? String(userCode).trim() : null;
   if (name && code && name !== code) return `${name} (${code})`;
   return name ?? code ?? '—';
 }

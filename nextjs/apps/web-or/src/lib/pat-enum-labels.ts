@@ -63,7 +63,10 @@ function labelFrom(map: Record<string, string>, value: unknown): string {
   // dot-1424: ô rỗng nhất quán '—' như cột không format (formatCellValue),
   // không 'Chưa có dữ liệu' (chữ đó dành cho trạng thái bảng/panel rỗng).
   if (!code) return '—';
-  return map[code] ?? `Mã ${code} (chưa xác minh ý nghĩa)`;
+  // dot-1802: mã '__proto__'/'constructor'/'toString' qua map[code] trả
+  // Object.prototype/hàm (không phải string) -> render vỡ; chỉ own-key
+  // mới là nhãn, còn lại mã chưa xác minh như mã lạ khác.
+  return Object.hasOwn(map, code) ? map[code] : `Mã ${code} (chưa xác minh ý nghĩa)`;
 }
 
 const ZYBZ_LABELS: Record<string, string> = {

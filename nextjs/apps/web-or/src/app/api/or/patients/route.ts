@@ -41,7 +41,15 @@ export async function GET(req: NextRequest) {
         userCode: operator.userCode,
       },
       '/api/ORPatient/ORPatList',
-      { zyh: q.zyh ?? '', ksrq: q.ksrq ?? '', jsrq: q.jsrq ?? '', djzt: q.djzt ?? '' },
+      // dot-1802: zyh/djzt/ngày bao khoảng trắng gửi trần upstream ->
+      // lọc mã ' 1 '/zyh đệm không khớp 0 dòng oan (cùng lớp yplx
+      // dot-1797); trim, rỗng giữ '' như cũ, key/endpoint nguyên.
+      {
+        zyh: (q.zyh ?? '').trim(),
+        ksrq: (q.ksrq ?? '').trim(),
+        jsrq: (q.jsrq ?? '').trim(),
+        djzt: (q.djzt ?? '').trim(),
+      },
       req.cookies.get(SSO_COOKIE)?.value,
     );
     return NextResponse.json({ ok: true, data });

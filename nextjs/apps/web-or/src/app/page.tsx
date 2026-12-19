@@ -35,7 +35,10 @@ export default async function DashboardPage({ searchParams }: PageProps) {
   const q = (sp.q ?? '').trim();
   const page = Math.max(1, Number(sp.page ?? '1') || 1);
   const rowsPerPage = 10;
-  const yplx = sp.yplx === '1' || sp.yplx === '2' ? Number(sp.yplx) : undefined;
+  // dot-1802: bản sao sót route dot-1797 — yplx=' 1 ' qua so khớp trần
+  // thành undefined bỏ lọc thuốc dashboard; trim trước khi nhận 1/2.
+  const rawYplx = (sp.yplx ?? '').trim();
+  const yplx = rawYplx === '1' || rawYplx === '2' ? Number(rawYplx) : undefined;
 
   // dot-162: tóm tắt lịch mổ thật — ORPatList hôm nay + OpArrangement
   // GetGridList, cookie SSO như BFF parity, normalizeGrid cho grid sắp xếp.

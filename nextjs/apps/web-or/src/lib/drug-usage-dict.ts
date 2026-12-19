@@ -41,11 +41,14 @@ export function drugUsageYplxCellText(yplx: string | null | undefined): string {
   return `Mã ${code} (chưa xác minh ý nghĩa)`;
 }
 
-export function drugUsageZtCellText(zt: string | null | undefined): string {
-  const code = (zt ?? '').trim();
+export function drugUsageZtCellText(zt: string | boolean | null | undefined): string {
+  const code = String(zt ?? '').trim();
   if (code === '') return '—';
-  if (code === '1') return '✓ Hiệu lực';
-  if (code === '0') return 'Ngừng dùng';
+  // dot-1802: bản sao sót ztLabel dot-1763/userZtSuffix dot-1797 — zt
+  // 'True'/true/'False'/false (.NET bool) hiện mã chưa xác minh oan.
+  const lower = code.toLowerCase();
+  if (code === '1' || lower === 'true') return '✓ Hiệu lực';
+  if (code === '0' || lower === 'false') return 'Ngừng dùng';
   return `Mã ${code} (chưa xác minh ý nghĩa)`;
 }
 
