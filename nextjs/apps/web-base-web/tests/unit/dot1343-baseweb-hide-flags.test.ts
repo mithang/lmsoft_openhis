@@ -242,7 +242,7 @@ describe('dot-1343 quét toàn bộ config BaseWeb', () => {
     }
   });
 
-  it('cả 30 trang CRUD dùng hideInForm (dot-1355 tier-2b + dot-1581 cột audit), chưa trang nào dùng hideInTable', () => {
+  it('cả 30 trang CRUD dùng hideInForm (dot-1355 tier-2b + dot-1581 cột audit), hideInTable chỉ khoa (dot-1613 checkbox form-only yjbz/zxks/zlks)', () => {
     const pages = allCrudPages(appDir);
     const withHideInForm = pages
       .filter(({ src }) => parseFields(src).some((f) => f.hideInForm))
@@ -282,6 +282,6 @@ describe('dot-1343 quét toàn bộ config BaseWeb', () => {
     const withHideInTable = pages
       .filter(({ src }) => parseFields(src).some((f) => f.hideInTable))
       .map(({ rel }) => rel);
-    expect(withHideInTable).toEqual([]);
+    expect(withHideInTable).toEqual(['du-lieu-co-ban/khoa/page.tsx']);
   });
 });

@@ -218,6 +218,10 @@ namespace Newtouch.HIS.Base.HOSP.API.Controllers
                 var repo = Svc<ISysDepartmentRepository>();
                 var keyValue = Key(r);
                 var old = !string.IsNullOrWhiteSpace(keyValue) ? repo.FindEntity(keyValue) : null;
+                // dot-1613: yjbz bool nhận checkbox "1"/"0" của FE (gốc
+                // post "true"/vắng mặt) — chuẩn hoá trước Ent, zxks/zlks
+                // string vẫn qua ApplyFlag "1"/"0" như cũ.
+                NormalizeBoolFlag(r, "yjbz");
                 var entity = Ent<SysDepartmentEntity>(r, old);
                 var isEdit = !string.IsNullOrWhiteSpace(keyValue);
                 ApplyFlag(entity, r, "zt", isEdit);

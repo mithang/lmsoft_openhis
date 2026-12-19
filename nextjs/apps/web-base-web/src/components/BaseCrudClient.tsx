@@ -60,7 +60,9 @@ export interface BaseField {
   hideInForm?: boolean;
   /** dot-1366: nhãn hiển thị cột theo mã giá trị list (vd isSynch '0'/'1'/'2',
    * Locked true/false) — chỉ hiển thị bảng, không vào form/payload; giá trị
-   * ngoài map giữ nguyên mã qua formatCellValue. */
+   * ngoài map giữ nguyên mã qua formatCellValue. dot-1613: khóa '' là nhãn
+   * cho null/rỗng khi formatter gốc có nhánh else (UploadYB/RevokeYB
+   * Department: null -> Chưa tải lên/Chưa thu hồi như '0'). */
   valueLabels?: Record<string, string>;
   /** dot-1485: ParentId chọn từ cây cấp cha gốc (bindSelect TreeSelect)
    * thay nhập tay GUID/mã: options nạp từ action (đã allowlist BFF),
@@ -82,14 +84,21 @@ export const formFields = (fields: BaseField[]) => fields.filter((f) => !f.hideI
 
 /** dot-1366: hiển thị ô bảng — valueLabels của field (khóa String(value),
  * boolean true/false -> 'true'/'false') thắng; zt giữ nhãn cũ; còn lại
- * formatCellValue (null -> '—', mã lạ giữ nguyên). Chỉ hiển thị. */
+ * formatCellValue (null -> '—', mã lạ giữ nguyên). Chỉ hiển thị.
+ * dot-1613: valueLabels[''] (nếu khai) thắng cho null/undefined/rỗng —
+ * mirror nhánh else của formatter gốc; field không khai '' giữ '—' cũ. */
 export function cellDisplayValue(
   field: Pick<BaseField, 'name' | 'valueLabels'>,
   value: unknown,
 ): string {
-  if (field.valueLabels && value !== null && value !== undefined) {
-    const label = field.valueLabels[String(value)];
-    if (label) return label;
+  if (field.valueLabels) {
+    if (value === null || value === undefined || value === '') {
+      const emptyLabel = field.valueLabels[''];
+      if (emptyLabel) return emptyLabel;
+    } else {
+      const label = field.valueLabels[String(value)];
+      if (label) return label;
+    }
   }
   if (field.name === 'zt') {
     if (String(value) === '1') return 'Đang dùng (1)';
