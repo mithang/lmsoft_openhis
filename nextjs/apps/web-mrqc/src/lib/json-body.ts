@@ -40,6 +40,22 @@
  * giữ nguyên từng giá trị, kể cả U+FFFD thật được mã hóa đúng
  * (EF BF BD) và BOM đầu body (decoder bỏ BOM như req.text() cũ).
  * Client thật JSON.stringify rồi fetch mã hóa UTF-8 nên không chạm.
+ *
+ * dot-1772: mặt còn lại của dot-1760 — escape surrogate lẻ trong
+ * chuỗi JSON (vd {"code":"A\ud800","value":"1"} của cai-dat,
+ * password login "x\udc00y", nội dung tin-nhan) là byte ASCII hoàn
+ * toàn hợp lệ nên qua cả TextDecoder fatal lẫn schema strict, nhưng
+ * chuỗi kết quả không phải Unicode hoàn chỉnh: mọi lần mã hóa UTF-8
+ * ở phía sau đều thay surrogate lẻ bằng U+FFFD im lặng — checkPwd
+ * băm md5 password theo UTF-8 nên các password chỉ khác nhau ở code
+ * unit surrogate lẻ gộp thành cùng một hash, còn giá trị ghi xuống
+ * gốc bị hỏng khác với giá trị người gọi gửi. Nay chuỗi (khóa hay
+ * giá trị, bất kỳ tầng nào) chứa surrogate lẻ coi như body hỏng:
+ * parse trả null để schema cũ trả 400 wording cũ trước mọi gọi
+ * gốc/ghi/băm password. Cặp surrogate hợp lệ (vd emoji
+ * \ud83d\ude00), tiếng Việt và U+FFFD thật giữ nguyên; client thật
+ * lấy chuỗi từ ô nhập trình duyệt (ký tự Unicode hoàn chỉnh) rồi
+ * JSON.stringify nên không chạm.
  */
 export const MAX_JSON_DEPTH = 100;
 
@@ -62,11 +78,53 @@ export async function parseJsonBody(req: {
   } catch {
     return null;
   }
+  let parsed: unknown;
   try {
-    return JSON.parse(raw) as unknown;
+    parsed = JSON.parse(raw) as unknown;
   } catch {
     return null;
   }
+  // dot-1772: surrogate lẻ (chỉ tới được qua escape \uD800-\uDFFF,
+  // vì TextDecoder fatal ở trên không bao giờ sinh ra) bị mã hóa
+  // UTF-8 phía sau thay bằng U+FFFD im lặng — chặn như body hỏng.
+  return containsLoneSurrogate(parsed) ? null : parsed;
+}
+
+/**
+ * dot-1772: true nếu bất kỳ chuỗi nào trong cây JSON đã parse (khóa
+ * hay giá trị) chứa surrogate lẻ. Duyệt lặp bằng stack tường minh
+ * thay vì đệ quy nên không phụ thuộc độ sâu cây; cây từ JSON.parse
+ * không có chu trình.
+ */
+function containsLoneSurrogate(root: unknown): boolean {
+  const stack: unknown[] = [root];
+  while (stack.length > 0) {
+    const value = stack.pop();
+    if (typeof value === 'string') {
+      if (hasLoneSurrogate(value)) return true;
+    } else if (Array.isArray(value)) {
+      for (const item of value) stack.push(item);
+    } else if (value !== null && typeof value === 'object') {
+      for (const [key, item] of Object.entries(value)) {
+        stack.push(key, item);
+      }
+    }
+  }
+  return false;
+}
+
+function hasLoneSurrogate(s: string): boolean {
+  for (let i = 0; i < s.length; i += 1) {
+    const code = s.charCodeAt(i);
+    if (code >= 0xd800 && code <= 0xdbff) {
+      const next = i + 1 < s.length ? s.charCodeAt(i + 1) : 0;
+      if (next < 0xdc00 || next > 0xdfff) return true;
+      i += 1;
+    } else if (code >= 0xdc00 && code <= 0xdfff) {
+      return true;
+    }
+  }
+  return false;
 }
 
 /**
