@@ -34,11 +34,14 @@ namespace Newtouch.HIS.DomainServices
                 {
                     throw new FailedException("Không tìm thấy vai trò cần xóa");
                 }
-                db.Delete<SysRoleEntity>(t => t.Id == keyValue);
+                if (db.Delete<SysRoleEntity>(t => t.Id == keyValue) <= 0)
+                    throw new FailedException("Không xóa được vai trò: " + keyValue);
+                // dot-584C lop C: rows co the = 0 hop le (khong co dong con) — khong check.
                 db.Delete<SysRoleAuthorizeEntity>(t => t.RoleId == keyValue);
                 // G37 F37-8: xoa ca Sys_UserRole trong cung transaction —
                 // neu khong, user van giu RoleId tro toi role da xoa
                 // (dong mo coi).
+                // dot-584C lop C: rows co the = 0 hop le (khong co dong con) — khong check.
                 db.Delete<SysUserRoleEntity>(t => t.RoleId == keyValue);
                 db.Commit();
             }
@@ -69,18 +72,22 @@ namespace Newtouch.HIS.DomainServices
                         throw new FailedException("Không tìm thấy vai trò cần sửa");
                     }
                     List<string> igone = new List<string>();
-                    db.Update(roleEntity);
+                    if (db.Update(roleEntity) <= 0)
+                        throw new FailedException("Không cập nhật được vai trò: " + keyValue);
                 }
                 else
                 {
-                    db.Insert(roleEntity);
+                    if (db.Insert(roleEntity) <= 0)
+                        throw new FailedException("Không ghi được vai trò mới");
                 }
 
+                // dot-584C lop C: rows co the = 0 hop le (khong co dong con) — khong check.
                 db.Delete<SysRoleAuthorizeEntity>(t => t.RoleId == roleEntity.Id);
 
                 for (int i = 0; i < roleAuthorizeEntitys.Count; i++)
                 {
-                    db.Insert(roleAuthorizeEntitys[i]);
+                    if (db.Insert(roleAuthorizeEntitys[i]) <= 0)
+                        throw new FailedException("Không ghi được quyền của vai trò: " + roleEntity.Id);
                 }
                 db.Commit();
             }

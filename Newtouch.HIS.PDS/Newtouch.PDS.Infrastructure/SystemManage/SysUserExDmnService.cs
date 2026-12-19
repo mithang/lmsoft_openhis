@@ -171,11 +171,13 @@ where a.UserId = @userId";
                         oldRoleList.Remove(oldRoleList.Where(p => p.RoleId == roleLists[i].RoleId).First());
                         continue;
                     }
-                    db.Insert(roleLists[i]);
+                    if (db.Insert(roleLists[i]) <= 0)
+                        throw new FailedException("Không ghi được vai trò của người dùng: role=" + roleLists[i].RoleId + " user=" + keyValue);
                 }
                 foreach (var item in oldRoleList)
                 {
-                    db.Delete(item);
+                    if (db.Delete(item) <= 0)
+                        throw new FailedException("Không xóa được vai trò của người dùng: role=" + item.RoleId + " user=" + keyValue);
                 }
                 db.Commit();
             }

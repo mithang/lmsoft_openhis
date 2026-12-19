@@ -258,7 +258,8 @@ namespace Newtouch.HIS.DomainServices.PharmacyDrugStorage
                         zt = "1",
                     };
                     purchaseLogEntity.Create(true);
-                    db.Insert(purchaseLogEntity);
+                    if (db.Insert(purchaseLogEntity) <= 0)
+                        AppLogger.Info("[LOI GHI LOG] Khong ghi duoc PurchaseLog YY009 param=" + param + " orgId=" + orgId);
                     db.Commit();
                 }
 
@@ -342,7 +343,8 @@ namespace Newtouch.HIS.DomainServices.PharmacyDrugStorage
                         zt = "1",
                     };
                     purchaseLogEntity.Create(true);
-                    db.Insert(purchaseLogEntity);
+                    if (db.Insert(purchaseLogEntity) <= 0)
+                        AppLogger.Info("[LOI GHI LOG] Khong ghi duoc PurchaseLog YY010 param=" + param + " orgId=" + orgId);
                     db.Commit();
                 }
 
@@ -410,7 +412,8 @@ namespace Newtouch.HIS.DomainServices.PharmacyDrugStorage
                         zt = "1",
                     };
                     purchaseLogEntity.Create(true);
-                    db.Insert(purchaseLogEntity);
+                    if (db.Insert(purchaseLogEntity) <= 0)
+                        AppLogger.Info("[LOI GHI LOG] Khong ghi duoc PurchaseLog YY011 param=" + param + " orgId=" + orgId);
                     db.Commit();
                 }
                 //Thông báo lỗi
@@ -485,7 +488,8 @@ namespace Newtouch.HIS.DomainServices.PharmacyDrugStorage
                         zt = "1",
                     };
                     purchaseLogEntity.Create(true);
-                    db.Insert(purchaseLogEntity);
+                    if (db.Insert(purchaseLogEntity) <= 0)
+                        AppLogger.Info("[LOI GHI LOG] Khong ghi duoc PurchaseLog YY012 param=" + param + " orgId=" + orgId);
                     db.Commit();
                     //Thông báo lỗi
                     var ztcljg = ReadXmlContent(responseXML, "XMLDATA/HEAD/ZTCLJG");
@@ -607,7 +611,8 @@ namespace Newtouch.HIS.DomainServices.PharmacyDrugStorage
                         zt = "1",
                     };
                     purchaseLogEntity.Create(true);
-                    db.Insert(purchaseLogEntity);
+                    if (db.Insert(purchaseLogEntity) <= 0)
+                        AppLogger.Info("[LOI GHI LOG] Khong ghi duoc PurchaseLog YY004 param=" + param + " orgId=" + orgId);
                     db.Commit();
                     //Thông báo lỗi
                     var ztcljg = ReadXmlContent(responseXML, "XMLDATA/HEAD/ZTCLJG");
@@ -665,7 +670,8 @@ namespace Newtouch.HIS.DomainServices.PharmacyDrugStorage
                         zt = "1",
                     };
                     purchaseLogEntity.Create(true);
-                    db.Insert(purchaseLogEntity);
+                    if (db.Insert(purchaseLogEntity) <= 0)
+                        AppLogger.Info("[LOI GHI LOG] Khong ghi duoc PurchaseLog YY019 param=" + param + " orgId=" + orgId);
                     db.Commit();
                     //Thông báo lỗi
                     var ztcljg = ReadXmlContent(responseXML, "XMLDATA/HEAD/ZTCLJG");
@@ -771,7 +777,8 @@ namespace Newtouch.HIS.DomainServices.PharmacyDrugStorage
                         zt = "1",
                     };
                     purchaseLogEntity.Create(true);
-                    db.Insert(purchaseLogEntity);
+                    if (db.Insert(purchaseLogEntity) <= 0)
+                        AppLogger.Info("[LOI GHI LOG] Khong ghi duoc PurchaseLog YY003 param=" + param + " orgId=" + orgId);
                     db.Commit();
                     //Thông báo lỗi
                     var ztcljg = ReadXmlContent(responseXML, "XMLDATA/HEAD/ZTCLJG");
@@ -835,7 +842,8 @@ namespace Newtouch.HIS.DomainServices.PharmacyDrugStorage
                         zt = "1",
                     };
                     purchaseLogEntity.Create(true);
-                    db.Insert(purchaseLogEntity);
+                    if (db.Insert(purchaseLogEntity) <= 0)
+                        AppLogger.Info("[LOI GHI LOG] Khong ghi duoc PurchaseLog YY018 param=" + param + " orgId=" + orgId);
                     db.Commit();
                     //Thông báo lỗi
                     var ztcljg = ReadXmlContent(responseXML, "XMLDATA/HEAD/ZTCLJG");
@@ -896,7 +904,8 @@ namespace Newtouch.HIS.DomainServices.PharmacyDrugStorage
                         zt = "1",
                     };
                     purchaseLogEntity.Create(true);
-                    db.Insert(purchaseLogEntity);
+                    if (db.Insert(purchaseLogEntity) <= 0)
+                        AppLogger.Info("[LOI GHI LOG] Khong ghi duoc PurchaseLog YY001 param=" + param + " orgId=" + orgId);
                     db.Commit();
                 }
                 //Thông báo lỗi
