@@ -144,7 +144,12 @@ export interface BaseCrudConfig {
   listAction: string;
   /** Tham số cố định cho action đọc. */
   fixedParams?: Record<string, string>;
-  /** Trường tìm kiếm phụ (ngoài keyword mặc định). */
+  /** Trường tìm kiếm phụ (ngoài keyword mặc định). dot-1678: type
+   * 'select' (options tĩnh) hoặc codeSelector (options từ selector gốc
+   * đã allowlist) render select thay nhập tay; defaultValue là giá trị
+   * lọc mặc định như Index gốc (vd zt='1' ChargeCategory/SysChargeItem,
+   * zt rỗng SysMedicine) — gửi ngay lần tải đầu và giữ khi phân trang/
+   * tải lại sau ghi, chọn rỗng thì không gửi param (như gốc post rỗng). */
   searchFields?: BaseField[];
   /** Ẩn ô keyword mặc định (action gốc không nhận keyword). */
   hideKeyword?: boolean;
@@ -167,6 +172,14 @@ export interface BaseCrudConfig {
 }
 
 type Row = Record<string, unknown>;
+
+/** dot-1678: giá trị lọc mặc định của searchFields (chỉ field khai
+ * defaultValue khác rỗng); field không khai giữ rỗng = không gửi param. */
+export function searchDefaults(searchFields?: BaseField[]): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const f of searchFields ?? []) if (f.defaultValue) out[f.name] = f.defaultValue;
+  return out;
+}
 
 /** dot-455: định dạng email theo đúng regex checkEamil gốc .NET
  * (StaffController.checkEamil / Staff_CheckEamil). Form gốc Organize/Staff
@@ -273,7 +286,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [keyword, setKeyword] = useState('');
-  const [search, setSearch] = useState<Record<string, string>>({});
+  const [search, setSearch] = useState<Record<string, string>>(() => searchDefaults(config.searchFields));
   const [form, setForm] = useState<Record<string, string> | null>(null);
   // dot-455: giá trị nạp lúc mở form, để phân biệt email cũ chưa sửa.
   const [initialForm, setInitialForm] = useState<Record<string, string>>({});
@@ -348,7 +361,12 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [parentField?.parentTree?.action]);
 
-  const codeFields = config.fields.filter((f) => f.codeSelector);
+  // dot-1678: selector của searchFields (sfdl/ypflCode) nạp chung
+  // codeOptions với form; trùng tên (ypflCode lọc + form cùng spec)
+  // chỉ nạp một lần, field form thắng để cột/form giữ nguyên hành vi cũ.
+  const codeFields = [...config.fields, ...(config.searchFields ?? [])]
+    .filter((f) => f.codeSelector)
+    .filter((f, i, arr) => arr.findIndex((x) => x.name === f.name) === i);
 
   const loadCodeSelectors = useCallback(async () => {
     const fields = codeFields;
@@ -382,7 +400,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
       void loadTree();
       return;
     }
-    void load(1, '', {});
+    void load(1, '', searchDefaults(config.searchFields));
     // Chỉ tải lần đầu theo listAction; tìm kiếm/phân trang gọi load trực tiếp.
   }, [config.listAction, config.itemsTypeFilter, loadTree]);
 
@@ -856,13 +874,32 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
         {(config.searchFields ?? []).map((f) => (
           <label key={f.name} className="min-w-0 flex-1 basis-40 text-sm text-slate-700">
             {f.label}
-            <input
-              className={inputCls}
-              value={search[f.name] ?? ''}
-              onChange={(e) => setSearch({ ...search, [f.name]: e.target.value })}
-              onKeyDown={(e) => { if (e.key === 'Enter' && requireType()) { setPage(1); void load(1, keyword, search); } }}
-              placeholder={f.placeholder ?? f.label}
-            />
+            {f.type === 'select' || f.codeSelector ? (
+              <select
+                className={inputCls}
+                value={search[f.name] ?? f.defaultValue ?? ''}
+                onChange={(e) => setSearch({ ...search, [f.name]: e.target.value })}
+              >
+                {(f.options ?? [{ value: '', label: 'Tất cả' }]).map((o) => (
+                  <option key={o.value} value={o.value}>{o.label}</option>
+                ))}
+                {f.codeSelector
+                  ? (codeOptions[f.name] ?? [])
+                      .filter((o) => o.value !== '')
+                      .map((o) => (
+                        <option key={o.value} value={o.value}>{o.label}</option>
+                      ))
+                  : null}
+              </select>
+            ) : (
+              <input
+                className={inputCls}
+                value={search[f.name] ?? ''}
+                onChange={(e) => setSearch({ ...search, [f.name]: e.target.value })}
+                onKeyDown={(e) => { if (e.key === 'Enter' && requireType()) { setPage(1); void load(1, keyword, search); } }}
+                placeholder={f.placeholder ?? f.label}
+              />
+            )}
           </label>
         ))}
         <button
