@@ -1,7 +1,7 @@
 import { Shell } from '@/components/Shell';
 import { requireOperator } from '@/lib/require-operator';
 import { getOrgList } from '@/lib/baseapi';
-import { plainCellText } from '@/lib/or-lookup';
+import { plainCellText, operatorShellText } from '@/lib/or-lookup';
 
 export const dynamic = 'force-dynamic';
 
@@ -16,7 +16,7 @@ export default async function OrgChoosePage() {
   const orgs = await getOrgList(operator).catch(() => []);
   const org = orgs.find((o) => o.organizeId === operator.topOrganizeId || o.topOrganizeId === operator.topOrganizeId) ?? orgs[0];
   return (
-    <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
+    <Shell userCode={operatorShellText(operator.userCode, operator.userName)}>
       <h1 className="text-2xl font-bold text-slate-900">Chọn cơ sở y tế</h1>
       <p className="mt-1 text-sm text-slate-600">
         Cơ sở y tế hiện tại của tài khoản (đơn cơ sở — chỉ có một cơ sở trong triển khai này).

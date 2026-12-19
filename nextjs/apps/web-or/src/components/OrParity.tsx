@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { fieldLabel, formatCellValue, friendlyErrorMessage } from '@his-next/i18n';
-import { columnCellText, isEmptyCellValue, lookupNestedRows, lookupObjectRows, type LookupNestedSection } from '@/lib/or-lookup';
+import { actionSuccessText, columnCellText, isEmptyCellValue, lookupNestedRows, lookupObjectRows, type LookupNestedSection } from '@/lib/or-lookup';
 import type { CatalogOption } from '@/lib/or-catalog-options';
 
 /**
@@ -345,11 +345,9 @@ export function ActionForm({
               endpoint,
               buildParams(values),
             );
-            setMessage(
-              [data?.message, data?.applyno ? `Số đơn: ${data.applyno}` : '', data?.ssxh ? `Số đăng ký: ${data.ssxh}` : '']
-                .filter(Boolean)
-                .join(' — ') || 'Thao tác thành công.',
-            );
+            // dot-1615: phần message/số đơn/số đăng ký rỗng/toàn khoảng
+            // trắng bị bỏ thay vì lọt qua filter(Boolean).
+            setMessage(actionSuccessText(data?.message, data?.applyno, data?.ssxh));
             onSuccess?.();
           } catch (err) {
             setError(friendlyErrorMessage(err, 'Thao tác thất bại'));

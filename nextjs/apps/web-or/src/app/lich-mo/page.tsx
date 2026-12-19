@@ -1,4 +1,5 @@
 import { Shell } from '@/components/Shell';
+import { operatorShellText } from '@/lib/or-lookup';
 import { requireOperator } from '@/lib/require-operator';
 import { LichMoClient } from './Client';
 
@@ -8,7 +9,7 @@ export const dynamic = 'force-dynamic';
 export default async function Page() {
   const operator = await requireOperator();
   return (
-    <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
+    <Shell userCode={operatorShellText(operator.userCode, operator.userName)}>
       <LichMoClient />
     </Shell>
   );

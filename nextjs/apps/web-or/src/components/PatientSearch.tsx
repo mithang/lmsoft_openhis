@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { AppButton } from '@his-next/ui-web';
 import { AppTable } from '@his-next/ui-web';
 import { BlockedPanel } from './BlockedPanel';
+import { firstNonEmptyText } from '@/lib/or-lookup';
 
 /**
  * Tìm bệnh nhân đăng ký mổ — form lọc thật (zyh / ksrq / jsrq / djzt, đúng tên
@@ -93,7 +94,7 @@ export function PatientSearch() {
             endpoint="Danh sách bệnh nhân đăng ký mổ (hệ thống gốc)"
             unlock={result.unlock}
           >
-            <p className="mt-2 text-sm text-slate-600">{result.detail ?? result.error}</p>
+            <p className="mt-2 text-sm text-slate-600">{firstNonEmptyText(result.detail, result.error, 'Không rõ lỗi.')}</p>
           </BlockedPanel>
         ) : null}
         {!result ? (

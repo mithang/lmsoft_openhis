@@ -4,7 +4,7 @@ import { friendlyErrorMessage } from '@his-next/i18n';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { AppTable, ErrorState, LoadingState } from '@his-next/ui-web';
-import { departmentText, plainCellText, userZtSuffix } from '@/lib/or-lookup';
+import { departmentOptionsFromRows, departmentText, plainCellText, userZtSuffix } from '@/lib/or-lookup';
 
 /**
  * Dòng user thật qua BFF GET /api/nguoi-dung (BaseAPI POST api/sysuser/GetSysUserPage,
@@ -102,18 +102,10 @@ export function UsersClient() {
       .then(async (r) => {
         const body = (await r.json().catch(() => null)) as ListResponse | null;
         if (!r.ok || !body?.ok || !Array.isArray(body.data)) return;
-        const seen = new Map<string, string>();
-        for (const row of body.data) {
-          if (row.departmentCode && !seen.has(row.departmentCode)) {
-            seen.set(row.departmentCode, row.departmentName ?? row.departmentCode);
-          }
-        }
+        // dot-1615: mã khoa rỗng/toàn khoảng trắng không vào dropdown,
+        // tên rỗng không che tên thật cùng mã (departmentOptionsFromRows).
         if (!cancelled) {
-          setDeptOptions(
-            [...seen.entries()]
-              .map(([code, name]) => ({ code, name }))
-              .sort((a, b) => a.name.localeCompare(b.name, 'vi')),
-          );
+          setDeptOptions(departmentOptionsFromRows(body.data));
         }
       })
       .catch(() => undefined);
@@ -125,9 +117,9 @@ export function UsersClient() {
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
 
   const deptLabel = useMemo(() => {
-    if (!dept) return '';
+    if (!dept.trim()) return '';
     const found = deptOptions.find((d) => d.code === dept);
-    return found ? `${found.name} (${found.code})` : dept;
+    return found ? departmentText(found.name, found.code) : dept;
   }, [dept, deptOptions]);
 
   if (loadError) {
@@ -182,7 +174,7 @@ export function UsersClient() {
             <option value="">Tất cả khoa</option>
             {deptOptions.map((d) => (
               <option key={d.code} value={d.code}>
-                {d.name} ({d.code})
+                {departmentText(d.name, d.code)}
               </option>
             ))}
           </select>
@@ -319,7 +311,7 @@ export function UsersClient() {
       </p>
 
       <p className="mt-4 text-sm text-slate-600">
-        Nguồn: danh sách người dùng từ hệ thống gốc. Tổ chức hiển thị mã rút gọn khi tên tổ chức trống trong dữ liệu gốc.
+        Nguồn: danh sách người dùng từ hệ thống gốc. Tên tổ chức trống trong dữ liệu gốc hiển thị “—”, không hiển thị mã tổ chức.
       </p>
     </div>
   );

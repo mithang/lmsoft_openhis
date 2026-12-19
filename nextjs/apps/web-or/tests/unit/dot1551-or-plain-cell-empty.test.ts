@@ -40,9 +40,12 @@ describe('dot-1551 ô hiển thị thường rỗng -> —', () => {
 
   it('mọi nơi hiển thị cũ dùng helper chung, mẫu ?? — đã hết ngoài comment', () => {
     const page = read('src/app/page.tsx');
-    for (const key of ['Applyno', 'xm', 'ssmc', 'sssj', 'oproom']) {
+    for (const key of ['Applyno', 'xm', 'ssmc', 'sssj']) {
       expect(page).toContain(`plainCellText(r.${key})`);
     }
+    // dot-1615: oproom đã sang catalogNameLabel từ dot-1574 (join tên
+    // phòng thật, rỗng vẫn '—') — kỳ vọng cũ plainCellText(r.oproom) hết.
+    expect(page).toContain('catalogNameLabel(r.oproom, roomOptions)');
     expect(page).toContain('`Loại ${plainCellText(r.yplx)}`');
     expect(page).toContain('`Hiệu lực ${plainCellText(r.zt)}`');
 
@@ -58,9 +61,11 @@ describe('dot-1551 ô hiển thị thường rỗng -> —', () => {
     }
     expect(users).toContain('text(r.organizeName)');
     expect(detail).toContain('text(row.organizeName)');
-    // departmentName toàn khoảng trắng không còn hiện "   (mã)".
-    expect(users).toContain('!isEmptyCellValue(r.departmentName)');
-    expect(detail).toContain('!isEmptyCellValue(row.departmentName)');
+    // departmentName toàn khoảng trắng không còn hiện "   (mã)":
+    // dot-1606 gỡ guard isEmptyCellValue tại chỗ, thay bằng
+    // departmentText dùng chung (dot-1615 cập nhật kỳ vọng, không nới guard).
+    expect(users).toContain('departmentText(r.departmentName, r.departmentCode)');
+    expect(detail).toContain('departmentText(row.departmentName, row.departmentCode)');
 
     for (const src of [page, org, users, detail]) {
       expect(src).not.toContain("?? '—'");

@@ -1,4 +1,5 @@
 import { Shell } from '@/components/Shell';
+import { operatorShellText } from '@/lib/or-lookup';
 import { CatalogPanel, GridPanel } from '@/components/OrParity';
 import { requireOperator } from '@/lib/require-operator';
 
@@ -8,7 +9,7 @@ export const dynamic = 'force-dynamic';
 export default async function Page() {
   const operator = await requireOperator();
   return (
-    <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
+    <Shell userCode={operatorShellText(operator.userCode, operator.userName)}>
       <h1 className="text-2xl font-bold text-slate-900">Nhân viên phòng mổ</h1>
       <p className="mt-1 text-sm text-slate-600">Danh mục nhân viên phẫu thuật gốc — đọc/ghi thật từ hệ thống gốc, đúng nguồn gốc thay cho danh sách bác sĩ chung trước đây.</p>
       <CatalogPanel title="Nhân viên phẫu thuật" base="/api/OPStaff"

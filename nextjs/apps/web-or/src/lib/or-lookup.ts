@@ -107,6 +107,64 @@ export function operatorGreetingText(userName: unknown, userCode: unknown): stri
   return name ?? code ?? '—';
 }
 
+/**
+ * dot-1615 (residual dot-1606): text hiển thị thường còn sót guard
+ * rỗng/toàn khoảng trắng —
+ * - operatorShellText: 19 page truyền Shell (không chạm Shell.tsx) cũ
+ *   `userCode ?? userName ?? ''` lọt userCode ''/toàn khoảng trắng chặn
+ *   fallback userName, cả hai rỗng hiện trắng sau "Đã đăng nhập:" ->
+ *   ưu tiên mã như cũ, rỗng mới fallback tên, cả hai rỗng '—'.
+ * - firstNonEmptyText: `detail ?? error` lọt detail ''/toàn khoảng
+ *   trắng chặn error thật -> giá trị không rỗng đầu tiên, hết thì '—'.
+ * - departmentOptionsFromRows: dropdown khoa người dùng cũ nhận mã khoa
+ *   toàn khoảng trắng (truthy), tên ''/toàn khoảng trắng qua `??` hiện
+ *   "   (mã)"/trùng "mã (mã)", dòng đầu tên rỗng che tên thật dòng sau
+ *   cùng mã -> bỏ mã rỗng, tên thật đầu tiên thắng, nhãn qua
+ *   departmentText (tên rỗng chỉ mã). Mã giữ nguyên văn làm value lọc.
+ * - actionSuccessText: message/applyno/ssxh toàn khoảng trắng lọt qua
+ *   filter(Boolean) thành "   — Số đơn:    " -> bỏ phần rỗng, hết phần
+ *   thật mới "Thao tác thành công." như cũ.
+ * Chỉ hiển thị; payload/filter/key/session/clipboard không đổi.
+ */
+export function operatorShellText(userCode: unknown, userName: unknown): string {
+  if (!isEmptyCellValue(userCode)) return String(userCode);
+  return plainCellText(userName);
+}
+
+export function firstNonEmptyText(...values: unknown[]): string {
+  for (const v of values) {
+    if (!isEmptyCellValue(v)) return String(v);
+  }
+  return '—';
+}
+
+export function departmentOptionsFromRows(
+  rows: readonly { departmentCode?: unknown; departmentName?: unknown }[],
+): { code: string; name: string }[] {
+  const seen = new Map<string, string>();
+  for (const row of rows) {
+    if (isEmptyCellValue(row.departmentCode)) continue;
+    const code = String(row.departmentCode);
+    const name = isEmptyCellValue(row.departmentName) ? '' : String(row.departmentName);
+    if (!seen.has(code) || (seen.get(code) === '' && name !== '')) {
+      seen.set(code, name);
+    }
+  }
+  return [...seen.entries()]
+    .map(([code, name]) => ({ code, name }))
+    .sort((a, b) =>
+      departmentText(a.name, a.code).localeCompare(departmentText(b.name, b.code), 'vi'),
+    );
+}
+
+export function actionSuccessText(message: unknown, applyno: unknown, ssxh: unknown): string {
+  const parts: string[] = [];
+  if (!isEmptyCellValue(message)) parts.push(String(message));
+  if (!isEmptyCellValue(applyno)) parts.push(`Số đơn: ${String(applyno)}`);
+  if (!isEmptyCellValue(ssxh)) parts.push(`Số đăng ký: ${String(ssxh)}`);
+  return parts.length > 0 ? parts.join(' — ') : 'Thao tác thành công.';
+}
+
 /** Text 1 ô DataTable array-mode: rỗng -> '—' bất kể cột có format hay không. */
 export function columnCellText(
   col: LookupColumn,

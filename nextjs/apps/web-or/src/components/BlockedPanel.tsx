@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { AppAlert } from '@his-next/ui-web';
 import { blockKindExplainer, blockKindLabel, type BlockKind } from '@/lib/blocked';
+import { isEmptyCellValue } from '@/lib/or-lookup';
 
 /**
  * Panel trạng thái chặn — alert cố định, KHÔNG phải toast dismiss được
@@ -29,7 +30,7 @@ export function BlockedPanel({
             <dt className="font-semibold">Nguồn dữ liệu gốc:</dt>
             <dd className="min-w-0 break-words">{endpoint}</dd>
           </div>
-          {unlock ? (
+          {!isEmptyCellValue(unlock) ? (
             <div className="mt-1 flex flex-wrap gap-1">
               <dt className="font-semibold">Mở khóa bằng:</dt>
               <dd className="min-w-0 break-words">{unlock}</dd>

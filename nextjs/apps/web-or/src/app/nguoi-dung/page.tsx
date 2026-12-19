@@ -1,5 +1,6 @@
 import { requireOperator } from '@/lib/require-operator';
 import { Shell } from '@/components/Shell';
+import { operatorShellText } from '@/lib/or-lookup';
 import { UsersClient } from './UsersClient';
 
 export const dynamic = 'force-dynamic';
@@ -20,7 +21,7 @@ export const dynamic = 'force-dynamic';
 export default async function UsersPage() {
   const operator = await requireOperator();
   return (
-    <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
+    <Shell userCode={operatorShellText(operator.userCode, operator.userName)}>
       <h1 className="text-2xl font-bold text-slate-900">Người dùng hệ thống</h1>
       <p className="mt-1 text-sm text-slate-600">
         Danh sách người dùng của tổ chức hiện tại — dữ liệu thật từ hệ thống gốc. Bấm mã tài khoản hoặc “Xem chi tiết” để mở hồ sơ người dùng.

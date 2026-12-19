@@ -8,7 +8,7 @@ import { cookies } from 'next/headers';
 import { SSO_COOKIE } from '@/lib/cookies';
 import { asArray, callParity, normalizeGrid } from '@/lib/or-api';
 import { Shell } from '@/components/Shell';
-import { operatorGreetingText, plainCellText } from '@/lib/or-lookup';
+import { operatorGreetingText, plainCellText, operatorShellText } from '@/lib/or-lookup';
 import { catalogNameLabel, parseRoomList } from '@/lib/or-catalog-options';
 
 export const dynamic = 'force-dynamic';
@@ -132,7 +132,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
   ];
 
   return (
-    <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
+    <Shell userCode={operatorShellText(operator.userCode, operator.userName)}>
       <header className="mb-6">
         <h1 className="text-2xl font-bold text-slate-900">Tổng quan — Hệ thống phòng mổ</h1>
         <p className="mt-1 text-sm text-slate-600">

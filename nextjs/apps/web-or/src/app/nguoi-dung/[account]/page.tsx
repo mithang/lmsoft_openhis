@@ -1,5 +1,6 @@
 import { requireOperator } from '@/lib/require-operator';
 import { Shell } from '@/components/Shell';
+import { operatorShellText } from '@/lib/or-lookup';
 import { UserDetailClient } from './UserDetailClient';
 
 export const dynamic = 'force-dynamic';
@@ -14,7 +15,7 @@ export default async function UserDetailPage({ params }: { params: Promise<{ acc
   const { account } = await params;
   const decoded = decodeURIComponent(account);
   return (
-    <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
+    <Shell userCode={operatorShellText(operator.userCode, operator.userName)}>
       <h1 className="text-2xl font-bold text-slate-900">
         Người dùng: <span className="font-mono text-[22px]">{decoded}</span>
       </h1>

@@ -1,4 +1,5 @@
 import { Shell } from '@/components/Shell';
+import { operatorShellText } from '@/lib/or-lookup';
 import { DrugUsageDictionary } from '@/components/DrugUsageDictionary';
 import { requireOperator } from '@/lib/require-operator';
 
@@ -20,7 +21,7 @@ export const dynamic = 'force-dynamic';
 export default async function TraCuuCachDungThuocPage() {
   const operator = await requireOperator();
   return (
-    <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
+    <Shell userCode={operatorShellText(operator.userCode, operator.userName)}>
       <h1 className="text-2xl font-bold text-slate-900">Tra cứu cách dùng thuốc</h1>
       <p className="mt-1 text-sm text-slate-600">
         Từ điển danh mục cách dùng thuốc và dạng bào chế dùng kèm — để bác sĩ gây mê tra cứu khi
