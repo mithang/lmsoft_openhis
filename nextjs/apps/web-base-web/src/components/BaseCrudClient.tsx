@@ -158,6 +158,11 @@ export interface BaseCrudConfig {
   searchFields?: BaseField[];
   /** Ẩn ô keyword mặc định (action gốc không nhận keyword). */
   hideKeyword?: boolean;
+  /** dot-1699: placeholder ô keyword đúng Index gốc từng trang
+   * (vd ChargeCategory chỉ 'Tên' vì keyword chỉ lọc dlmc,
+   * SysChargeItem/SysMedicine 'Tên/Mã/Mã đầu chữ'); thiếu thì
+   * giữ mặc định chung 'Tìm theo mã / tên'. */
+  keywordPlaceholder?: string;
   fields: BaseField[];
   idField?: string;
   /** Action đọc 1 bản ghi khi sửa (keyValue=id); thiếu thì lấy từ dòng. */
@@ -872,7 +877,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
               value={keyword}
               onChange={(e) => setKeyword(e.target.value)}
               onKeyDown={(e) => { if (e.key === 'Enter' && requireType()) { setPage(1); void load(1, keyword, search); } }}
-              placeholder="Tìm theo mã / tên"
+              placeholder={config.keywordPlaceholder ?? 'Tìm theo mã / tên'}
             />
           </label>
         ) : null}

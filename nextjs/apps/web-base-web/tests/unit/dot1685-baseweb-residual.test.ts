@@ -11,8 +11,8 @@ const infra = 'Newtouch.HIS.Base/Newtouch.HIS.Base.Infrastructure/';
 
 /**
  * dot-1685 — backend ChargeCategory scope "*" bỏ qua zt (residual
- * dot-1678 ghi rõ, không có verify-report dot-1678 nên đây là
- * fix-forward tự chứng minh từ gốc): Index gốc luôn post
+ * dot-1678 ghi rõ; verify dot-1678 CONDITIONAL về test dot1626
+ * đã fix-forward ở dot-1691, comment stale này sửa ở dot-1699): Index gốc luôn post
  * zt=$("#yxzt").val() (mặc định '1' Hiệu lực) bất kể organizeId,
  * FE dot-1678 gửi zt default '1', nhánh tổ chức lọc thật qua
  * SysChargeCategoryRepo.GetList(orgId, zt) (zt rỗng = tất cả),
