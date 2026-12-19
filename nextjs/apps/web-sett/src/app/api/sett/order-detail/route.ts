@@ -1,6 +1,7 @@
 import { friendlyErrorMessage } from '@his-next/i18n';
 import { NextRequest, NextResponse } from 'next/server';
 import { getSession, SESSION_COOKIE } from '@/lib/session';
+import { resolveTopOrganizeId } from '@/lib/catalog';
 import { isSettNotFound } from '@/lib/settapi';
 
 /**
@@ -19,7 +20,7 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ ok: false, error: 'Cần số đơn hàng' }, { status: 400 });
   }
   try {
-    const data = await getOrderDetailQuery(operator.topOrganizeId ?? '', orderNo);
+    const data = await getOrderDetailQuery(resolveTopOrganizeId(operator), orderNo);
     return NextResponse.json({ ok: true, data });
   } catch (e) {
     if (isSettNotFound(e)) {

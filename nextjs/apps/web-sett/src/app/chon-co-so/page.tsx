@@ -2,6 +2,7 @@ import { Shell } from '@/components/Shell';
 import { requireOperator } from '@/lib/require-operator';
 import { getOrgList } from '@/lib/baseapi';
 import { formatTextValue } from '@/lib/money';
+import { pickOrganizeId, resolveTopOrganizeId } from '@/lib/catalog';
 
 export const dynamic = 'force-dynamic';
 
@@ -16,7 +17,16 @@ export const dynamic = 'force-dynamic';
 export default async function OrgChoosePage() {
   const operator = await requireOperator();
   const orgs = await getOrgList(operator).catch(() => []);
-  const org = orgs.find((o) => o.organizeId === operator.topOrganizeId || o.topOrganizeId === operator.topOrganizeId) ?? orgs[0];
+  const currentOrgId = resolveTopOrganizeId(operator);
+  // dot-1651: không khớp mã session thì tên cơ sở là —, không lấy org đầu
+  // tiên trong danh sách làm cơ sở hiện tại giả; khớp trim/không phân biệt hoa thường.
+  const org = (Array.isArray(orgs) ? orgs : []).find(
+    (o) =>
+      currentOrgId !== '' &&
+      [pickOrganizeId(o?.organizeId), pickOrganizeId(o?.topOrganizeId)].some(
+        (id) => id !== '' && id.toLowerCase() === currentOrgId.toLowerCase(),
+      ),
+  );
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Chọn cơ sở y tế</h1>
@@ -27,7 +37,7 @@ export default async function OrgChoosePage() {
         <dl className="text-sm">
           <div className="flex flex-wrap gap-1">
             <dt className="font-semibold">Mã tổ chức:</dt>
-            <dd className="min-w-0 break-all">{formatTextValue(operator.topOrganizeId)}</dd>
+            <dd className="min-w-0 break-all">{formatTextValue(currentOrgId)}</dd>
           </div>
           <div className="mt-1 flex flex-wrap gap-1">
             <dt className="font-semibold">Tên cơ sở:</dt>

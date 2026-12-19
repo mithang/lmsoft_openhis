@@ -1,6 +1,7 @@
 import { friendlyErrorMessage } from '@his-next/i18n';
 import { NextRequest, NextResponse } from 'next/server';
 import { getSession, SESSION_COOKIE } from '@/lib/session';
+import { resolveTopOrganizeId } from '@/lib/catalog';
 import { SettApiError, isSettNotFound, getBookRecord } from '@/lib/settapi';
 
 /**
@@ -20,7 +21,7 @@ export async function GET(req: NextRequest) {
   }
   const sp = req.nextUrl.searchParams;
   try {
-    const data = await getBookRecord(operator.topOrganizeId ?? '', {
+    const data = await getBookRecord(resolveTopOrganizeId(operator), {
       kh: (sp.get('kh') ?? '').trim() || undefined,
       ksrq: (sp.get('ksrq') ?? '').trim() || undefined,
       jsrq: (sp.get('jsrq') ?? '').trim() || undefined,

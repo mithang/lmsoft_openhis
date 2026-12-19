@@ -1,41 +1,47 @@
 /** Env server-side cho BFF. Lỗi rõ ràng nếu thiếu — không default lén sang host khác. */
+// dot-1651: env toàn khoảng trắng/có khoảng trắng quanh trước đây qua guard
+// `if (!v)` rồi fetch " http://.../ " hỏng khó hiểu / AppId " " gửi xuống
+// gốc. URL/AppId/account trim + trắng = thiếu; mật khẩu KHÔNG trim giá trị
+// thật, chỉ trắng-hoàn-toàn mới coi là thiếu.
+function requiredEnv(name: string, hint: string): string {
+  const v = process.env[name]?.trim();
+  if (!v) throw new Error(`Thiếu cấu hình ${name} (vd ${hint})`);
+  return v;
+}
+function requiredUrl(name: string, hint: string): string {
+  return requiredEnv(name, hint).replace(/\/+$/, '');
+}
+function optionalUrl(name: string, fallback: string): string {
+  const v = process.env[name]?.trim();
+  return (v || fallback).replace(/\/+$/, '');
+}
 export function baseApiUrl(): string {
-  const v = process.env.BASE_API_URL;
-  if (!v) throw new Error('Thiếu cấu hình BASE_API_URL (vd http://127.0.0.1:7001)');
-  return v.replace(/\/+$/, '');
+  return requiredUrl('BASE_API_URL', 'http://127.0.0.1:7001');
 }
 export function baseApiAppId(): string {
-  return process.env.BASE_API_APP_ID || 'HIS.BaseAPI';
+  return process.env.BASE_API_APP_ID?.trim() || 'HIS.BaseAPI';
 }
 export function ssoUrl(): string {
-  const v = process.env.SSO_URL;
-  if (!v) throw new Error('Thiếu cấu hình SSO_URL (vd http://127.0.0.1:5208)');
-  return v.replace(/\/+$/, '');
+  return requiredUrl('SSO_URL', 'http://127.0.0.1:5208');
 }
 /** AuthCenter (8015) — cấp app-token cho BFF (dot-79: GetsysDepartList + GetsysPatiAreaList + GetsysWardDeptRelation). */
 export function authCenterUrl(): string {
-  const v = process.env.AUTHCENTER_URL;
-  if (!v) throw new Error('Thiếu cấu hình AUTHCENTER_URL (vd http://127.0.0.1:8015)');
-  return v.replace(/\/+$/, '');
+  return requiredUrl('AUTHCENTER_URL', 'http://127.0.0.1:8015');
 }
 /** WebAPI.Manage 8016 — danh mục phí GetChargeItemPage (dot-116 #128). */
 export function manageApiUrl(): string {
-  const v = process.env.MANAGE_API_URL;
-  if (!v) throw new Error('Thiếu cấu hình MANAGE_API_URL (vd http://127.0.0.1:8016)');
-  return v.replace(/\/+$/, '');
+  return requiredUrl('MANAGE_API_URL', 'http://127.0.0.1:8016');
 }
 /** Sett.API .NET thật (http://127.0.0.1:7002) — không yêu cầu JWT (xem lib/settapi.ts). */
 export function settApiUrl(): string {
-  return (process.env.SETT_API_URL || 'http://127.0.0.1:7002').replace(/\/+$/, '');
+  return optionalUrl('SETT_API_URL', 'http://127.0.0.1:7002');
 }
 export function sessionSecret(): string {
   return process.env.BFF_SESSION_SECRET || 'dev-only-change-me';
 }
 /** Redis chứa phiên SSO .NET (cùng Redis với stack .NET: 127.0.0.1:6379). */
 export function redisUrl(): string {
-  const v = process.env.REDIS_URL;
-  if (!v) throw new Error('Thiếu cấu hình REDIS_URL (vd redis://127.0.0.1:6379)');
-  return v.replace(/\/+$/, '');
+  return requiredUrl('REDIS_URL', 'redis://127.0.0.1:6379');
 }
 /**
  * Mật khẩu Redis của stack (đã có trong ~/.redis.env, .NET dùng qua
@@ -48,16 +54,14 @@ export function redisPassword(): string {
 
 /** HOSP.API 5333 — BaseController (dot-162: User_SubmitPersonalPassword). */
 export function hospApiUrl(): string {
-  return (process.env.HOSP_API_URL || 'http://127.0.0.1:5333').replace(/\/+$/, '');
+  return optionalUrl('HOSP_API_URL', 'http://127.0.0.1:5333');
 }
 /** Tài khoản dịch vụ BFF svc-nextjs (dot-160: JWT dịch vụ trang chủ qua AuthCenter). */
 export function svcNextjsAccount(): string {
-  const v = process.env.SVC_NEXTJS_ACCOUNT;
-  if (!v) throw new Error('Thiếu cấu hình SVC_NEXTJS_ACCOUNT (tài khoản dịch vụ BFF)');
-  return v;
+  return requiredEnv('SVC_NEXTJS_ACCOUNT', 'tài khoản dịch vụ BFF');
 }
 export function svcNextjsPassword(): string {
   const v = process.env.SVC_NEXTJS_PASSWORD;
-  if (!v) throw new Error('Thiếu cấu hình SVC_NEXTJS_PASSWORD (mật khẩu tài khoản dịch vụ BFF)');
+  if (!v || v.trim() === '') throw new Error('Thiếu cấu hình SVC_NEXTJS_PASSWORD (mật khẩu tài khoản dịch vụ BFF)');
   return v;
 }

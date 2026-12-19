@@ -1,6 +1,7 @@
 import { friendlyErrorMessage } from '@his-next/i18n';
 import { NextRequest, NextResponse } from 'next/server';
 import { getSession, SESSION_COOKIE } from '@/lib/session';
+import { resolveTopOrganizeId } from '@/lib/catalog';
 import { bffObject } from '@/lib/bff-envelope';
 import {
   SETT_PARITY_ACTIONS,
@@ -38,7 +39,7 @@ export async function POST(req: NextRequest) {
   const params = bffObject(body.params) ?? {};
   try {
     const result = await callSettParity(
-      operator.topOrganizeId ?? '',
+      resolveTopOrganizeId(operator),
       operator.userCode ?? '',
       action as SettParityAction,
       params,

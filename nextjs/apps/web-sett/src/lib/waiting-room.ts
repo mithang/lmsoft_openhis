@@ -23,6 +23,9 @@ export const NOTICE_ROTATE_MS = 12_000;
  * total <= 0 thì ở yên 0 (không có tin nào để xoay).
  */
 export function nextNoticeIndex(current: number, total: number): number {
-  if (total <= 0) return 0;
+  // dot-1651: total/current NaN/Infinity/lẻ/âm thành index NaN -> khối tin
+  // rỗng giả + "Tin NaN/n"; chỉ nguyên hợp lệ mới xoay.
+  if (!Number.isInteger(total) || total <= 0) return 0;
+  if (!Number.isInteger(current) || current < 0 || current >= total) return 0;
   return (current + 1) % total;
 }

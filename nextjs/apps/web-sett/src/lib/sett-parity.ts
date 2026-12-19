@@ -442,7 +442,7 @@ export async function callSettParity(
   params: Record<string, unknown>,
 ): Promise<ParityResult> {
   const headers: Record<string, string> = { 'Content-Type': 'application/json' };
-  const key = process.env.SETT_PARITY_KEY;
+  const key = process.env.SETT_PARITY_KEY?.trim();
   if (key) headers['X-Parity-Key'] = key;
   let res: Response;
   try {
@@ -452,8 +452,8 @@ export async function callSettParity(
     signal: AbortSignal.timeout(60000),
     body: JSON.stringify({
       AppId: 'Sett',
-      OrganizeId: organizeId,
-      user: userCode,
+      OrganizeId: typeof organizeId === 'string' ? organizeId.trim() : '',
+      user: typeof userCode === 'string' ? userCode.trim() : '',
       methodcode: action,
       paradata: sanitizeParityParams(params),
     }),

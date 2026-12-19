@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { ApiClient } from '@his-next/api-client';
 import { authCenterUrl, manageApiUrl } from './env';
+import { pickOrganizeId } from './catalog';
 
 /**
  * Client BFF gọi WebAPI.Manage 8016 (`BaseData`) — dot-116 #128, CHỈ ĐỌC.
@@ -97,7 +98,7 @@ export function formatManageTimestamp(d = new Date()): string {
 
 /** Envelope `RequestBus<T>` gửi WebAPI.Manage. */
 export function manageEnvelope<T>(data: T, organizeId: string) {
-  return { AppId: MANAGE_APP_ID, OrganizeId: organizeId, Timestamp: formatManageTimestamp(), Data: data };
+  return { AppId: MANAGE_APP_ID, OrganizeId: pickOrganizeId(organizeId), Timestamp: formatManageTimestamp(), Data: data };
 }
 
 // ---------------------------------------------------------------------------
@@ -106,7 +107,7 @@ export function manageEnvelope<T>(data: T, organizeId: string) {
 // ---------------------------------------------------------------------------
 
 const optStr = z.string().nullable().optional();
-const optNum = z.number().nullable().optional();
+const optNum = z.number().finite().nullable().optional(); // dot-1651: giá/tỷ lệ Infinity không qua schema thành JSON null
 
 /** 1 hạng mục thu phí — SysChargeItemVO, GetChargeItemPage (total 23949). */
 export const ChargeItemSchema = z
@@ -147,8 +148,8 @@ export interface CatalogPage<T> {
 
 /** Kiểm tra + chuẩn hóa page/pageSize query (page 1-based, pageSize 1–100). Sai → throw (BFF trả 400). */
 export function parsePageParams(searchParams: URLSearchParams): { page: number; pageSize: number } {
-  const rawPage = searchParams.get('page');
-  const rawSize = searchParams.get('pageSize');
+  const rawPage = searchParams?.get?.('page') ?? null;
+  const rawSize = searchParams?.get?.('pageSize') ?? null;
   const page = rawPage === null ? 1 : Number(rawPage);
   const pageSize = rawSize === null ? 20 : Number(rawSize);
   if (!Number.isInteger(page) || page < 1) throw new Error('Tham số trang không hợp lệ (phải là số nguyên ≥ 1)');
@@ -159,20 +160,27 @@ export function parsePageParams(searchParams: URLSearchParams): { page: number; 
 
 /** Offset 0-based cho action Page từ page 1-based. */
 export function pageOffset(page: number, pageSize: number): number {
-  return (page - 1) * pageSize;
+  const safePage = Number.isInteger(page) && page >= 1 ? page : 1;
+  const safeSize = Number.isInteger(pageSize) && pageSize >= 1 ? Math.min(100, pageSize) : 20;
+  return (safePage - 1) * safeSize;
 }
 
 /** Gói kết quả Page thành CatalogPage (totalPages ≥ 1 kể cả total 0). */
 export function toCatalogPage<T>(rows: T[], total: number, page: number, pageSize: number): CatalogPage<T> {
-  return { rows, total, page, pageSize, totalPages: Math.max(1, Math.ceil(total / pageSize)) };
+  const safeRows = Array.isArray(rows) ? rows : [];
+  const safeTotal = Number.isInteger(total) && total >= 0 ? total : safeRows.length;
+  const safePage = Number.isInteger(page) && page >= 1 ? page : 1;
+  const safeSize = Number.isInteger(pageSize) && pageSize >= 1 ? Math.min(100, pageSize) : 20;
+  return { rows: safeRows, total: safeTotal, page: safePage, pageSize: safeSize, totalPages: Math.max(1, Math.ceil(safeTotal / safeSize)) };
 }
 
 /** Body Data cho GetChargeItemPage: keyword qua queryParams.keyword. */
 export function buildChargeItemPageQuery(keyword: string, page: number, pageSize: number) {
-  const kw = keyword.trim();
+  const kw = typeof keyword === 'string' ? keyword.trim() : '';
+  const safeSize = Number.isInteger(pageSize) && pageSize >= 1 ? Math.min(100, pageSize) : 20;
   return {
-    offset: pageOffset(page, pageSize),
-    limit: pageSize,
+    offset: pageOffset(page, safeSize),
+    limit: safeSize,
     queryParams: kw ? { keyword: kw } : {},
   };
 }
@@ -198,12 +206,12 @@ export async function getChargeItemPage(
   organizeId: string,
   opts: { keyword?: string; page?: number; pageSize?: number } = {},
 ): Promise<CatalogPage<ChargeItem>> {
-  const page = opts.page ?? 1;
-  const pageSize = opts.pageSize ?? 20;
+  const page = Number.isInteger(opts?.page) && (opts.page as number) >= 1 ? (opts.page as number) : 1;
+  const pageSize = Number.isInteger(opts?.pageSize) && (opts.pageSize as number) >= 1 ? Math.min(100, opts.pageSize as number) : 20;
   const token = await getManageAppToken();
   const data = await manageClient().post(
     '/api/BaseData/GetChargeItemPage',
-    manageEnvelope(buildChargeItemPageQuery(opts.keyword ?? '', page, pageSize), organizeId),
+    manageEnvelope(buildChargeItemPageQuery(opts?.keyword ?? '', page, pageSize), organizeId),
     PageDataSchema(ChargeItemSchema),
     { headers: { Authorization: `Bearer ${token}` } },
   );

@@ -184,14 +184,18 @@ export const RegistrationRowSchema = z
     mjzbzValue: z.string().nullable().optional(),
     brxzmc: z.string().nullable().optional(),
     zjh: z.string().nullable().optional(),
-    queno: z.number().nullable().optional(),
+    queno: z.number().finite().nullable().optional(),
   })
   .passthrough();
 
+const paginationCount = z.number().int().nonnegative().optional().catch(undefined);
 export const RegistrationListSchema = z.object({
   list: z.array(RegistrationRowSchema),
+  // dot-1651: pagination records/page/rows/total Infinity/âm/lẻ trước đây
+  // qua z.number() rồi JSON thành null/tổng giả ở route; field hỏng bị bỏ
+  // (consumer bffCount fallback theo list thật), list thật vẫn giữ.
   pagination: z
-    .object({ page: z.number().optional(), rows: z.number().optional(), records: z.number().optional(), total: z.number().optional() })
+    .object({ page: paginationCount, rows: paginationCount, records: paginationCount, total: paginationCount })
     .passthrough()
     .nullable()
     .optional(),
@@ -218,8 +222,8 @@ export const RegRecordRowSchema = z
     kh: z.string().nullable().optional(),
     xm: z.string().nullable().optional(),
     blh: z.string().nullable().optional(),
-    ghf: z.number().nullable().optional(),
-    zlf: z.number().nullable().optional(),
+    ghf: z.number().finite().nullable().optional(),
+    zlf: z.number().finite().nullable().optional(),
     ghrq: z.string().nullable().optional(),
     brxz: z.string().nullable().optional(),
   })
@@ -228,7 +232,7 @@ export const RegRecordRowSchema = z
 export async function getOutpatRegRecord(organizeId: string, kh?: string, mzh?: string) {
   return postSett(
     '/api/PatientAnon/OutpatRegRecord',
-    { AppId: 'Sett', OrganizeId: organizeId, methodcode: 'OutpatRegRecord', paradata: { kh: kh ?? '', mzh: mzh ?? '' } },
+    { AppId: 'Sett', OrganizeId: typeof organizeId === 'string' ? organizeId.trim() : '', methodcode: 'OutpatRegRecord', paradata: { kh: kh ?? '', mzh: mzh ?? '' } },
     z.array(RegRecordRowSchema),
   );
 }
@@ -242,14 +246,14 @@ export const InHosPatientRowSchema = z
     bqmc: z.string().nullable().optional(),
     cw: z.string().nullable().optional(),
     ryrq: z.string().nullable().optional(),
-    zyts: z.number().nullable().optional(),
+    zyts: z.number().finite().nullable().optional(),
   })
   .passthrough();
 
 export async function getInHosPatientQuery(organizeId: string, params: { kh?: string; zjh?: string; xm?: string; zyh?: string }) {
   return postSett(
     '/api/PatientAnon/InHosPatientQuery',
-    { AppId: 'Sett', OrganizeId: organizeId, methodcode: 'InHosPatientQuery', paradata: params },
+    { AppId: 'Sett', OrganizeId: typeof organizeId === 'string' ? organizeId.trim() : '', methodcode: 'InHosPatientQuery', paradata: params },
     z.array(InHosPatientRowSchema),
   );
 }
@@ -260,7 +264,7 @@ export async function getInHosBillUnpaid(organizeId: string, params: { kh?: stri
   // strip cột denylist khỏi payload BFF, consumer không đọc cột nào bị strip.
   return stripDeniedDynamicColumns(await postSett(
     '/api/PatientAnon/InHosBillUnpaid',
-    { AppId: 'Sett', OrganizeId: organizeId, methodcode: 'InHosBillUnpaid', paradata: params },
+    { AppId: 'Sett', OrganizeId: typeof organizeId === 'string' ? organizeId.trim() : '', methodcode: 'InHosBillUnpaid', paradata: params },
     z.array(z.object({}).passthrough()),
   ));
 }
@@ -276,7 +280,7 @@ export async function getOrderQuery(organizeId: string, params: { OrderNo?: stri
   // Payload orders nay strip hết denied kể cả CardNo.
   return stripDeniedDynamicColumns(await postSett(
     '/api/OrderCenter/OrderQuery',
-    { AppId: 'Sett', OrganizeId: organizeId, methodcode: 'OrderQuery', paradata: params },
+    { AppId: 'Sett', OrganizeId: typeof organizeId === 'string' ? organizeId.trim() : '', methodcode: 'OrderQuery', paradata: params },
     z.array(z.object({}).passthrough()),
   ));
 }
@@ -311,7 +315,7 @@ export async function getOrderDetailQuery(organizeId: string, orderNo: string) {
   // dot-1500: unwrap {mzList}/{zyList} ở schema trên, payload gửi giữ nguyên.
   return stripDeniedDynamicColumns(await postSett(
     '/api/OrderCenter/OrderDetailQuery',
-    { AppId: 'Sett', OrganizeId: organizeId, methodcode: 'OrderDetailQuery', paradata: { OrderNo: orderNo } },
+    { AppId: 'Sett', OrganizeId: typeof organizeId === 'string' ? organizeId.trim() : '', methodcode: 'OrderDetailQuery', paradata: { OrderNo: orderNo } },
     OrderDetailDataSchema,
   ));
 }
@@ -340,7 +344,7 @@ export async function getPatientLisReport(
   // tiết + cột nghiệp vụ — strip OrganizeId/sfzh/zjh/token... ở payload.
   return stripDeniedDynamicColumns(await postSett(
     '/api/PatientAnon/PatientLisReport',
-    { AppId: 'Sett', OrganizeId: organizeId, methodcode: 'PatientLisReport', paradata: params },
+    { AppId: 'Sett', OrganizeId: typeof organizeId === 'string' ? organizeId.trim() : '', methodcode: 'PatientLisReport', paradata: params },
     z.array(LisReportRowSchema),
   ));
 }
@@ -360,7 +364,7 @@ export async function getPatientLisReportDetail(organizeId: string, sqdh: string
   // dot-1345: như PatientLisReport — bảng động + CSV, strip ở payload.
   return stripDeniedDynamicColumns(await postSett(
     '/api/PatientAnon/PatientLisReportDetail',
-    { AppId: 'Sett', OrganizeId: organizeId, methodcode: 'PatientLisReportDetail', paradata: { sqdh, ywlx } },
+    { AppId: 'Sett', OrganizeId: typeof organizeId === 'string' ? organizeId.trim() : '', methodcode: 'PatientLisReportDetail', paradata: { sqdh, ywlx } },
     z.array(LisReportDetailRowSchema),
   ));
 }
@@ -396,7 +400,7 @@ export async function callBookingESB(
 ): Promise<{ rows: BookingRow[]; subMsg: string | null }> {
   const body: Record<string, unknown> = {
     AppId: 'Sett',
-    OrganizeId: organizeId,
+    OrganizeId: typeof organizeId === 'string' ? organizeId.trim() : '',
     methodcode,
     paradata,
   };

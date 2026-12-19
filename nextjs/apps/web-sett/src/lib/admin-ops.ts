@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { ApiClient } from '@his-next/api-client';
 import { formatDotNetTimestamp } from '@his-next/shared-types';
 import { authCenterUrl, baseApiUrl } from './env';
+import { pickOrganizeId } from './catalog';
 
 /**
  * Client BFF cho danh mục khoa/khu bệnh — dot-79 (#77, portal Sett), CHỈ ĐỌC.
@@ -89,7 +90,7 @@ export async function getAppToken(): Promise<string> {
 
 /** Envelope BaseAPI cho endpoint danh mục khoa/khu (probe đã verify). */
 export function adminOpsEnvelope(organizeId: string) {
-  return { AppId: ADMIN_OPS_APP_ID, Timestamp: formatDotNetTimestamp(), OrganizeId: organizeId };
+  return { AppId: ADMIN_OPS_APP_ID, Timestamp: formatDotNetTimestamp(), OrganizeId: pickOrganizeId(organizeId) };
 }
 
 // ---------------------------------------------------------------------------
@@ -97,7 +98,7 @@ export function adminOpsEnvelope(organizeId: string) {
 // `.passthrough()`; vendor có thể trả null ở bất kỳ cột nào).
 // ---------------------------------------------------------------------------
 
-const looseStr = z.union([z.string(), z.number(), z.boolean()]).nullable().optional();
+const looseStr = z.union([z.string(), z.number().finite(), z.boolean()]).nullable().optional(); // dot-1651: zt/flag Infinity không qua schema
 const optStr = z.string().nullable().optional();
 
 /** 1 khoa/phòng — GetsysDepartList, 18 dòng zt=1 đã probe (KS01 Khoa Noi…). */
@@ -125,7 +126,7 @@ export type Department = z.infer<typeof DepartmentSchema>;
 /** 1 khu bệnh — GetsysPatiAreaList, 3 dòng đã probe (dot-78). */
 export const PatiAreaSchema = z
   .object({
-    bqId: z.number().nullable().optional(),
+    bqId: z.number().finite().nullable().optional(),
     bqCode: optStr,
     bqmc: optStr,
     organizeId: optStr,

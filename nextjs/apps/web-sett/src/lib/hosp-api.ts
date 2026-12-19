@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import type { OperatorModel } from '@his-next/shared-types';
 import { hospApiUrl, svcNextjsAccount, svcNextjsPassword } from './env';
 import { bffNoteText } from './bff-envelope';
+import { pickOrganizeId } from './catalog';
 
 /**
  * dot-162 — client HOSP.API rút gọn cho Sett (copy thu hẹp mẫu
@@ -58,12 +59,12 @@ export function buildPersonalPasswordPayload(
 ): Record<string, unknown> {
   return {
     newpwd,
-    OrganizeId: operator.organizeId ?? operator.topOrganizeId ?? '',
+    OrganizeId: pickOrganizeId(operator?.organizeId, operator?.topOrganizeId),
     Token: token,
     TokenType: HOSP_TOKEN_TYPE,
     Timestamp: formatHospTimestamp(now),
-    userCode: operator.userCode ?? '',
-    userName: operator.userName ?? '',
+    userCode: pickOrganizeId(operator?.userCode),
+    userName: pickOrganizeId(operator?.userName),
   };
 }
 
@@ -134,7 +135,7 @@ async function postPersonalPassword(operator: OperatorModel, newpwd: string, tok
 
 /** Đổi mật khẩu của chính operator trong session qua HOSP.API. */
 export async function submitPersonalPassword(operator: OperatorModel, newpwd: string): Promise<string> {
-  if (!operator.userCode) throw new Error('Không xác định được tài khoản hiện tại');
+  if (!pickOrganizeId(operator?.userCode)) throw new Error('Không xác định được tài khoản hiện tại');
   const token = await getHospToken();
   try {
     return await postPersonalPassword(operator, newpwd, token);

@@ -1,6 +1,7 @@
 import { friendlyErrorMessage } from '@his-next/i18n';
 import { NextRequest, NextResponse } from 'next/server';
 import { getSession, SESSION_COOKIE } from '@/lib/session';
+import { resolveTopOrganizeId } from '@/lib/catalog';
 import { isSettNotFound } from '@/lib/settapi';
 
 /**
@@ -30,7 +31,7 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ ok: false, error: 'ywlx phải là "1" (ngoại trú) hoặc "2" (nội trú)' }, { status: 400 });
   }
   try {
-    const data = await getPatientLisReportDetail(operator.topOrganizeId ?? '', sqdh, ywlx as '1' | '2');
+    const data = await getPatientLisReportDetail(resolveTopOrganizeId(operator), sqdh, ywlx as '1' | '2');
     return NextResponse.json({ ok: true, data });
   } catch (e) {
     if (isSettNotFound(e)) {

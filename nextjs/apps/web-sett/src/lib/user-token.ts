@@ -3,6 +3,7 @@ import { ApiClient } from '@his-next/api-client';
 import { formatDotNetTimestamp } from '@his-next/shared-types';
 import type { OperatorModel } from '@his-next/shared-types';
 import { authCenterUrl } from './env';
+import { pickOrganizeId, resolveTopOrganizeId } from './catalog';
 
 /**
  * JWT theo user thật từ AuthCenter 8015 — dùng chung cho các BFF route cần
@@ -68,15 +69,15 @@ export async function getUserToken(operator: OperatorModel): Promise<string> {
     const now = Date.now();
     for (const [k, v] of cache) if (v.expiresAtMs <= now) cache.delete(k);
   }
-  const key = `${operator.userId ?? operator.userCode ?? ''}@${operator.topOrganizeId ?? ''}`;
+  const account = pickOrganizeId(operator?.userCode, operator?.userName);
+  const organizeId = operator ? resolveTopOrganizeId(operator) : '';
+  const key = `${pickOrganizeId(operator?.userId, account)}@${organizeId}`;
   const cached = cache.get(key);
   if (cached && cached.expiresAtMs - Date.now() > 60_000) return cached.token;
   const pending = inflight.get(key);
   if (pending) return pending;
   const promise = (async (): Promise<string> => {
-  const account = operator.userCode ?? operator.userName ?? '';
   if (!account) throw new Error('Phiên đăng nhập thiếu mã người dùng');
-  const organizeId = operator.topOrganizeId ?? '';
   const res = await authClient().post(
     '/api/Auth/GetUserToken',
     {
@@ -86,7 +87,7 @@ export async function getUserToken(operator: OperatorModel): Promise<string> {
       Data: {
         TopOrganizeId: organizeId,
         UserCode: account,
-        UserName: operator.userName ?? account,
+        UserName: pickOrganizeId(operator.userName, account),
         Account: account,
         Timestamp: formatDotNetTimestamp(),
         KeyLicense: BASE_API_LICENSE,

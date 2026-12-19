@@ -80,7 +80,9 @@ export const HOSPITAL_NOTICES: HospitalNotice[] = [
 
 /** 3 tin mới nhất — dashboard #46 hiện tối đa 3 tin (hiện chỉ có 2 tin mẫu nên trả 2). */
 export function latestNotices(count = 2): HospitalNotice[] {
-  return HOSPITAL_NOTICES.slice(0, count);
+  // dot-1651: count âm slice(0,-1) trả tin đầu giả; NaN/Infinity/lẻ clamp nguyên.
+  const safe = Number.isInteger(count) ? Math.min(HOSPITAL_NOTICES.length, Math.max(0, count)) : 2;
+  return HOSPITAL_NOTICES.slice(0, safe);
 }
 
 /**

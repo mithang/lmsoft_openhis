@@ -1,6 +1,7 @@
 import { friendlyErrorMessage } from '@his-next/i18n';
 import { NextRequest, NextResponse } from 'next/server';
 import { getSession, SESSION_COOKIE } from '@/lib/session';
+import { resolveTopOrganizeId } from '@/lib/catalog';
 import { isSettNotFound } from '@/lib/settapi';
 
 /**
@@ -43,7 +44,7 @@ export async function GET(req: NextRequest) {
     );
   }
   try {
-    const data = await getPatientLisReport(operator.topOrganizeId ?? '', params);
+    const data = await getPatientLisReport(resolveTopOrganizeId(operator), params);
     return NextResponse.json({ ok: true, data });
   } catch (e) {
     if (isSettNotFound(e)) {

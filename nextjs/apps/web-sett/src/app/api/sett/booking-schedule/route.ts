@@ -1,6 +1,7 @@
 import { friendlyErrorMessage } from '@his-next/i18n';
 import { NextRequest, NextResponse } from 'next/server';
 import { getSession, SESSION_COOKIE } from '@/lib/session';
+import { resolveTopOrganizeId } from '@/lib/catalog';
 import { SettApiError, isSettNotFound, getBookingSchedule } from '@/lib/settapi';
 
 /**
@@ -21,7 +22,7 @@ export async function GET(req: NextRequest) {
   const page = Number(sp.get('page') ?? '1');
   const rows = Number(sp.get('rows') ?? '20');
   try {
-    const { rows: data, pagination } = await getBookingSchedule(operator.topOrganizeId ?? '', {
+    const { rows: data, pagination } = await getBookingSchedule(resolveTopOrganizeId(operator), {
       fromDate: (sp.get('ksrq') ?? '').trim() || undefined,
       toDate: (sp.get('jsrq') ?? '').trim() || undefined,
       ks: (sp.get('ks') ?? '').trim() || undefined,

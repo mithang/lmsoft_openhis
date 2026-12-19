@@ -14,10 +14,26 @@ import type { Department } from './admin-ops';
  */
 
 /** OrganizeId của user trong session (ưu tiên org trực tiếp, fallback top). */
+export function pickOrganizeId(...values: unknown[]): string {
+  for (const v of values) {
+    if (typeof v === 'string' && v.trim() !== '') return v.trim();
+  }
+  return '';
+}
+
 export function resolveOrganizeId(operator: OperatorModel): string {
   // dot-1590: org runtime object/toàn khoảng trắng thành khóa lọc giả.
-  const pick = (v: unknown): string => (typeof v === 'string' && v.trim() !== '' ? v.trim() : '');
-  return pick(operator?.organizeId) || pick(operator?.topOrganizeId);
+  return pickOrganizeId(operator?.organizeId, operator?.topOrganizeId);
+}
+
+/**
+ * OrganizeId cho envelope Sett/BaseAPI: giữ ưu tiên topOrganizeId như các
+ * route cũ, nhưng top trắng/thiếu thì rơi về organizeId thật thay vì gửi
+ * "   "/"" xuống gốc (dot-1651; tiền lệ users/baseapi top ?? organize).
+ * Org thật giữ nguyên giá trị, chỉ bỏ khoảng trắng quanh mã.
+ */
+export function resolveTopOrganizeId(operator: OperatorModel): string {
+  return pickOrganizeId(operator?.topOrganizeId, operator?.organizeId);
 }
 
 type OrgRow = Record<string, unknown>;

@@ -1,6 +1,7 @@
 import { friendlyErrorMessage } from '@his-next/i18n';
 import { NextRequest, NextResponse } from 'next/server';
 import { getSession, SESSION_COOKIE } from '@/lib/session';
+import { resolveTopOrganizeId } from '@/lib/catalog';
 import { bffCount } from '@/lib/bff-envelope';
 import { z } from 'zod';
 import { SettApiError, isSettNotFound, getBillUnpaidByMzh, getOutPatientRegistration, getOutpatRegRecord, RegistrationRowSchema } from '@/lib/settapi';
@@ -119,7 +120,7 @@ export async function GET(req: NextRequest) {
   if (!operator) {
     return NextResponse.json({ ok: false, error: 'Phiên đăng nhập không hợp lệ' }, { status: 401 });
   }
-  const organizeId = operator.topOrganizeId ?? '';
+  const organizeId = resolveTopOrganizeId(operator);
   try {
     const reg = await getOutPatientRegistration('', 1, 50);
     const rows = await mapLimit(reg.list, ENRICH_CONCURRENCY, (q) => enrichRow(organizeId, q));
