@@ -7,6 +7,7 @@ import { getSysConfigList, submitSysConfig } from '@/lib/mrqc-api';
 import { hasInvalidQueryParams } from '@/lib/query-param';
 import { hasUnexpectedBody } from '@/lib/request-body';
 import { hasJsonContentType } from '@/lib/content-type';
+import { parseJsonBody } from '@/lib/json-body';
 
 /**
  * /api/qc/cai-dat — cấu hình hệ thống MRQC (Sys_Config, dot-160).
@@ -80,7 +81,7 @@ export async function POST(req: NextRequest) {
   if (!hasJsonContentType(req)) {
     return NextResponse.json({ ok: false, error: 'Định dạng nội dung yêu cầu không được hỗ trợ' }, { status: 415 });
   }
-  const parsed = SubmitSchema.safeParse(await req.json().catch(() => null));
+  const parsed = SubmitSchema.safeParse(await parseJsonBody(req));
   if (!parsed.success) {
     return NextResponse.json({ ok: false, error: 'Thiếu mã/giá trị cấu hình' }, { status: 400 });
   }

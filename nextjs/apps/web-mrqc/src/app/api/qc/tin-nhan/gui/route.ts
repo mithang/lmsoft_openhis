@@ -6,6 +6,7 @@ import { DEMO_ORGANIZE_ID, sendQcNotice } from '@/lib/manage-api';
 import { bodyDateParam } from '@/lib/date-param';
 import { hasInvalidQueryParams } from '@/lib/query-param';
 import { hasJsonContentType } from '@/lib/content-type';
+import { parseJsonBody } from '@/lib/json-body';
 
 /**
  * POST /api/qc/tin-nhan/gui — gửi tin QC cho bác sĩ điều trị
@@ -61,7 +62,7 @@ export async function POST(req: NextRequest) {
   if (!hasJsonContentType(req)) {
     return NextResponse.json({ ok: false, error: 'Định dạng nội dung yêu cầu không được hỗ trợ' }, { status: 415 });
   }
-  const parsed = BodySchema.safeParse(await req.json().catch(() => null));
+  const parsed = BodySchema.safeParse(await parseJsonBody(req));
   if (!parsed.success) {
     return NextResponse.json({ ok: false, error: 'Thiếu người nhận, nội dung tin hoặc ngày kiểm soát/thời hạn xử lý không hợp lệ' }, { status: 400 });
   }

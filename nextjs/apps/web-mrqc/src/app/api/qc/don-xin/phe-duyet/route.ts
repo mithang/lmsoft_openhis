@@ -7,6 +7,7 @@ import { updateApplyStatus } from '@/lib/mrqc-api';
 import { resolveOperatorDepartmentCode } from '@/lib/baseapi';
 import { hasInvalidQueryParams } from '@/lib/query-param';
 import { hasJsonContentType } from '@/lib/content-type';
+import { parseJsonBody } from '@/lib/json-body';
 
 /**
  * POST /api/qc/don-xin/phe-duyet — phê duyệt đơn xin bệnh án
@@ -54,7 +55,7 @@ export async function POST(req: NextRequest) {
   if (!hasJsonContentType(req)) {
     return NextResponse.json({ ok: false, error: 'Định dạng nội dung yêu cầu không được hỗ trợ' }, { status: 415 });
   }
-  const parsed = BodySchema.safeParse(await req.json().catch(() => null));
+  const parsed = BodySchema.safeParse(await parseJsonBody(req));
   if (!parsed.success) {
     return NextResponse.json({ ok: false, error: 'Thiếu danh sách đơn cần phê duyệt' }, { status: 400 });
   }

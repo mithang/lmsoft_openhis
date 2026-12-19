@@ -40,7 +40,7 @@ const JSON_CLIENTS = [
 ];
 
 describe('dot-1715: POST JSON MRQC đòi Content-Type application/json', () => {
-  it('cả 7 route có đúng 1 guard, sau query guard, trước req.json()', () => {
+  it('cả 7 route có đúng 1 guard, sau query guard, trước parseJsonBody(req) (dot-1744 thay req.json())', () => {
     for (const p of JSON_POST_ROUTES) {
       const route = read(p);
       expect(route.split('if (!hasJsonContentType(req))').length - 1).toBe(1);
@@ -49,7 +49,7 @@ describe('dot-1715: POST JSON MRQC đòi Content-Type application/json', () => {
         route.indexOf('if (!hasJsonContentType(req))'),
       );
       expect(route.indexOf('if (!hasJsonContentType(req))')).toBeLessThan(
-        route.indexOf('req.json()'),
+        route.indexOf('parseJsonBody(req)'),
       );
       expect(route).toContain("{ status: 415 }");
     }

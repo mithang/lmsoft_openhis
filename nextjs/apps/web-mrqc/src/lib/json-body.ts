@@ -1,0 +1,145 @@
+/**
+ * dot-1744: 7 route POST body JSON trước đây parse bằng req.json() —
+ * khóa trùng trong cùng một object bị JSON.parse lấy giá trị cuối
+ * và bỏ giá trị đầu im lặng (kể cả khóa viết escape, vd
+ * "code" và "\u0063ode"), song song khóa query trùng dot-1681:
+ * login {"username":"a","username":"b"} đăng nhập tài khoản b,
+ * cai-dat ghi mã cấu hình thứ hai, phe-duyet duyệt danh sách đơn
+ * thứ hai, hang-muc item.Id trùng update hạng mục thứ hai,
+ * tin-nhan zyysgh trùng gửi bác sĩ thứ hai. Client thật dựng body
+ * bằng JSON.stringify từ object nên không bao giờ có khóa trùng.
+ * Nay body có khóa trùng ở bất kỳ tầng object nào (kể cả lồng
+ * trong item/sendvo/entity) coi như JSON hỏng: parse trả null để
+ * schema strict hiện có trả 400 wording cũ từng route, trước mọi
+ * gọi gốc/ghi. JSON hợp lệ không trùng giữ nguyên từng giá trị;
+ * chuỗi chứa dấu ngoặc/quote/khóa giả không bị nhận nhầm vì quét
+ * theo cấu trúc JSON thật, và tính hợp lệ cuối cùng vẫn do
+ * JSON.parse quyết định như req.json() cũ (body hỏng/rỗng/đọc lỗi
+ * đều null).
+ */
+export async function parseJsonBody(req: {
+  text: () => Promise<string>;
+}): Promise<unknown> {
+  let raw: string;
+  try {
+    raw = await req.text();
+  } catch {
+    return null;
+  }
+  if (hasDuplicateJsonKeys(raw)) return null;
+  try {
+    return JSON.parse(raw) as unknown;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Quét cấu trúc JSON để tìm khóa trùng trong cùng object. Chỉ cần
+ * đủ đúng để không bỏ sót khóa trùng ở JSON hợp lệ: JSON hỏng thì
+ * JSON.parse ở parseJsonBody sẽ trả null, nên quét gặp cấu trúc lạ
+ * chỉ dừng và trả false thay vì tự quyết định tính hợp lệ.
+ */
+export function hasDuplicateJsonKeys(raw: string): boolean {
+  let i = 0;
+  const n = raw.length;
+
+  const skipWs = () => {
+    while (i < n && (raw[i] === ' ' || raw[i] === '\t' || raw[i] === '\n' || raw[i] === '\r')) {
+      i += 1;
+    }
+  };
+
+  // Đọc một chuỗi JSON tại i (raw[i] === '"'), trả giá trị đã giải
+  // mã escape để "code" và "\u0063ode" so bằng nhau; null nếu hỏng.
+  const readString = (): string | null => {
+    const start = i;
+    i += 1;
+    while (i < n) {
+      const c = raw[i];
+      if (c === '\\') {
+        i += 2;
+      } else if (c === '"') {
+        i += 1;
+        try {
+          return JSON.parse(raw.slice(start, i)) as string;
+        } catch {
+          return null;
+        }
+      } else {
+        i += 1;
+      }
+    }
+    return null;
+  };
+
+  // Quét một giá trị JSON; true = có khóa trùng, false = không,
+  // null = cấu trúc hỏng/lạ (để JSON.parse quyết định).
+  const scanValue = (): boolean | null => {
+    skipWs();
+    if (i >= n) return null;
+    const c = raw[i];
+    if (c === '{') {
+      i += 1;
+      const seen = new Set<string>();
+      skipWs();
+      if (raw[i] === '}') {
+        i += 1;
+        return false;
+      }
+      for (;;) {
+        skipWs();
+        if (raw[i] !== '"') return null;
+        const key = readString();
+        if (key === null) return null;
+        if (seen.has(key)) return true;
+        seen.add(key);
+        skipWs();
+        if (raw[i] !== ':') return null;
+        i += 1;
+        const nested = scanValue();
+        if (nested !== false) return nested;
+        skipWs();
+        if (raw[i] === ',') {
+          i += 1;
+        } else if (raw[i] === '}') {
+          i += 1;
+          return false;
+        } else {
+          return null;
+        }
+      }
+    }
+    if (c === '[') {
+      i += 1;
+      skipWs();
+      if (raw[i] === ']') {
+        i += 1;
+        return false;
+      }
+      for (;;) {
+        const nested = scanValue();
+        if (nested !== false) return nested;
+        skipWs();
+        if (raw[i] === ',') {
+          i += 1;
+        } else if (raw[i] === ']') {
+          i += 1;
+          return false;
+        } else {
+          return null;
+        }
+      }
+    }
+    if (c === '"') {
+      return readString() === null ? null : false;
+    }
+    // Số/true/false/null: tiêu thụ tới dấu phân cách; JSON.parse
+    // kiểm tra tính hợp lệ thật của token này.
+    const start = i;
+    while (i < n && !',}] \t\n\r'.includes(raw[i])) i += 1;
+    return i > start ? false : null;
+  };
+
+  return scanValue() === true;
+}
