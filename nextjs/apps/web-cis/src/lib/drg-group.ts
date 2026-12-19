@@ -206,7 +206,11 @@ export function buildDrgRecordFromData(
  * hồ oan. Chỉ Sex (mã giới số) mới bỏ số 0 đầu — DeptCode '01'
  * vs '1' giữ phân biệt như mã khoa thật; Ryrq chỉ chuẩn hoá khi
  * ngày tồn tại thật và giờ hợp lệ, ngày/giờ hỏng giữ nguyên văn
- * fail-closed. Boolean Sex vẫn khác số như dot-1696. */
+ * fail-closed. Boolean Sex vẫn khác số như dot-1696.
+ * dot-1727: Ryrq slash kèm giờ ('2024/10/16 08:30:00',
+ * '10/16/2024 08:30') cùng ngày dương lịch còn mơ hồ oan trong
+ * khi calcInHospitalDays đã đọc được dạng này; chuẩn hoá như
+ * ISO datetime, giờ/ngày hỏng vẫn giữ nguyên văn fail-closed. */
 export function sameDrgPatientIdentity(
   a: CenterPatient,
   b: CenterPatient,
@@ -233,10 +237,15 @@ export function sameDrgPatientIdentity(
         text,
       );
     const slash =
-      /^(\d{4})\/(\d{1,2})\/(\d{1,2})$/.exec(text) ??
+      /^(\d{4})\/(\d{1,2})\/(\d{1,2})(?:[T ](\d{2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?)?$/.exec(
+        text,
+      ) ??
       (() => {
-        const m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(text);
-        return m ? [m[0], m[3], m[1], m[2]] : null;
+        const m =
+          /^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:[T ](\d{2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?)?$/.exec(
+            text,
+          );
+        return m ? [m[0], m[3], m[1], m[2], m[4], m[5], m[6]] : null;
       })();
     const parts = iso ?? slash;
     if (!parts) return text;
@@ -246,10 +255,10 @@ export function sameDrgPatientIdentity(
       check.getUTCFullYear() !== year ||
       check.getUTCMonth() !== month - 1 ||
       check.getUTCDate() !== day ||
-      (iso?.[4] !== undefined &&
-        (Number(iso[4]) > 23 ||
-          Number(iso[5]) > 59 ||
-          Number(iso[6] ?? 0) > 59))
+      (parts[4] !== undefined &&
+        (Number(parts[4]) > 23 ||
+          Number(parts[5]) > 59 ||
+          Number(parts[6] ?? 0) > 59))
     ) {
       return text;
     }

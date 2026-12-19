@@ -108,7 +108,12 @@ export async function buildLoginStatusOpr(userId: string) {
  * chuỗi JSON rỗng ngữ nghĩa ('[null]') cũng không phải danh tính;
  * khóa trạng thái envelope (code/msg/message/success) không tự
  * tính là thông tin user, nhưng data/userId thật kèm theo vẫn tính.
- * Chuỗi mã toàn số 0 nguyên ('000000') giữ nguyên là mã thật. */
+ * Chuỗi mã toàn số 0 nguyên ('000000') giữ nguyên là mã thật.
+ * dot-1727: chuỗi JSON mã hoá hai lớp ('"null"'/'"[null]"') và
+ * envelope chỉ khóa trạng thái dạng khác (status/state/errcode/
+ * errmsg/errorCode/errorMessage/isSuccess) còn true cùng lý do;
+ * xét theo nội dung đã parse, khóa trạng thái không tự là danh
+ * tính — userId/data thật kèm theo (kể cả '"000000"') vẫn tính. */
 export function hasUserInfoPayload(raw: unknown): boolean {
   if (typeof raw === 'string') {
     const text = raw.trim().toLowerCase();
@@ -139,10 +144,15 @@ export function hasUserInfoPayload(raw: unknown): boolean {
     ) {
       return false;
     }
-    // Chuỗi JSON ('[null]'/'{"code":0,"msg":"ok"}') xét theo nội
-    // dung đã parse như payload object/mảng thật; parse hỏng thì
-    // giữ là chuỗi có nội dung như cũ.
-    if (text.startsWith('[') || text.startsWith('{')) {
+    // Chuỗi JSON ('[null]'/'{"code":0,"msg":"ok"}', dot-1727 thêm
+    // mã hoá hai lớp '"null"'/'"[null]"') xét theo nội dung đã
+    // parse như payload thật; parse hỏng thì giữ là chuỗi có nội
+    // dung như cũ.
+    if (
+      text.startsWith('[') ||
+      text.startsWith('{') ||
+      text.startsWith('"')
+    ) {
       try {
         return hasUserInfoPayload(JSON.parse(raw.trim()));
       } catch {
@@ -157,7 +167,19 @@ export function hasUserInfoPayload(raw: unknown): boolean {
     return Object.entries(raw)
       .filter(
         ([key]) =>
-          !['code', 'msg', 'message', 'success'].includes(key.toLowerCase()),
+          ![
+            'code',
+            'msg',
+            'message',
+            'success',
+            'issuccess',
+            'status',
+            'state',
+            'errcode',
+            'errmsg',
+            'errorcode',
+            'errormessage',
+          ].includes(key.toLowerCase()),
       )
       .some(([, value]) => hasUserInfoPayload(value));
   }

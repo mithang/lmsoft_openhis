@@ -252,18 +252,31 @@ export default async function DashboardPage({ searchParams }: PageProps) {
               Tìm kiếm
             </button>
           </form>
+          {/* dot-1727 (verify dot-1704 §3): khi danh sách lỗi tải
+              (filtered=null) câu "danh sách dưới đây chưa lọc/đang
+              hiển thị trang đầu" là sai — dưới là ErrorState; đổi
+              chữ theo trạng thái tải thật, vẫn cảnh báo param. */}
           {yplxInvalid ? (
             <p role="alert" className="mb-3 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
-              Tham số loại thuốc không hợp lệ — chỉ nhận thuốc tây hoặc thuốc đông y; danh sách dưới đây chưa lọc theo loại.
+              Tham số loại thuốc không hợp lệ — chỉ nhận thuốc tây hoặc thuốc đông y;{' '}
+              {filtered
+                ? 'danh sách dưới đây chưa lọc theo loại.'
+                : 'danh sách chưa tải được nên chưa áp dụng lọc theo loại.'}
             </p>
           ) : null}
           {qConflict || pageConflict ? (
             <p role="alert" className="mb-3 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
               Tham số {qConflict && pageConflict ? 'tìm kiếm và phân trang' : qConflict ? 'tìm kiếm' : 'phân trang'} bị lặp với giá trị khác nhau
               {' — '}
-              {qConflict ? 'danh sách dưới đây chưa lọc theo từ khóa' : ''}
-              {qConflict && pageConflict ? ' và ' : ''}
-              {pageConflict ? 'đang hiển thị trang đầu' : ''}
+              {filtered ? (
+                <>
+                  {qConflict ? 'danh sách dưới đây chưa lọc theo từ khóa' : ''}
+                  {qConflict && pageConflict ? ' và ' : ''}
+                  {pageConflict ? 'đang hiển thị trang đầu' : ''}
+                </>
+              ) : (
+                'danh sách chưa tải được nên chưa áp dụng tìm kiếm/phân trang'
+              )}
               . Hãy tìm kiếm lại để lọc đúng.
             </p>
           ) : null}
