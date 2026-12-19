@@ -322,12 +322,14 @@ describe('dot-509 session TTL/cookie', () => {
 
 describe('dot-509 khóa tĩnh mọi BFF route OR', () => {
   // Entry không guard 401: login (tạo session), logout (hủy session),
-  // sso-adopt (nhận phiên SSO, redirect). Thêm exempt mới phải sửa test
-  // này có chủ đích — đó là điểm khóa.
+  // sso-adopt (nhận phiên SSO, redirect), health (dot-1266: unauth, hằng số
+  // { ok, app, port }, không đọc session/DB/env). Thêm exempt mới phải sửa
+  // test này có chủ đích — đó là điểm khóa.
   const ENTRY_EXEMPT = new Set([
     'auth/login/route.ts',
     'auth/logout/route.ts',
     'auth/sso-adopt/route.ts',
+    'health/route.ts',
   ]);
   // Route dùng helper lib thay vì getSession trực tiếp (đã đối chiếu:
   // users.ts/charge-items.ts/staff.ts đều getSession + status 401 thật,
