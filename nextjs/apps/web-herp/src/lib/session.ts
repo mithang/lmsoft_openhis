@@ -45,11 +45,32 @@ export function destroySession(id: string | undefined | null): void {
   if (id) store.delete(id);
 }
 
+function secureAttr(): string {
+  return process.env.NODE_ENV === 'production' ? '; Secure' : '';
+}
+
 export function sessionCookieHeader(id: string, expiresAt: number): string {
-  const secure = process.env.NODE_ENV === 'production' ? '; Secure' : '';
-  return `${SESSION_COOKIE}=${id}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${Math.floor((expiresAt - Date.now()) / 1000)}${secure}`;
+  const maxAge = Math.max(0, Math.floor((expiresAt - Date.now()) / 1000));
+  return `${SESSION_COOKIE}=${id}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${maxAge}${secureAttr()}`;
+}
+
+/**
+ * dot-533 (carry dot-511 #7): header refresh cookie theo sliding server.
+ * Chỉ cấp khi session còn sống (đồng thời slide expiresAt +30 phút như
+ * getSession); id rỗng/lạ/hết hạn -> null, hết hạn thì xóa, không hồi sinh
+ * và không mint session mới. Caller phải gắn header này vào response
+ * (Set-Cookie) thì browser mới gia hạn Max-Age — wiring ở route/middleware
+ * ngoài phạm vi vòng này, helper này là phần thuộc session lib.
+ */
+export function refreshSessionCookieHeader(id: string | undefined | null): string | null {
+  if (!id) return null;
+  const rec = store.get(id);
+  if (!rec) return null;
+  if (rec.expiresAt < Date.now()) { store.delete(id); return null; }
+  rec.expiresAt = Date.now() + SESSION_TTL_MS;
+  return sessionCookieHeader(id, rec.expiresAt);
 }
 
 export function clearSessionCookieHeader(): string {
-  return `${SESSION_COOKIE}=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0`;
+  return `${SESSION_COOKIE}=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0${secureAttr()}`;
 }

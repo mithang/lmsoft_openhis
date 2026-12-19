@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { z } from 'zod';
 import type { OperatorModel } from '@his-next/shared-types';
 import { herpApiUrl, svcNextjsAccount, svcNextjsPassword } from './env';
+import { HERP_UPLOAD_TOO_LARGE_MESSAGE, isHerpUploadTooLarge } from './upload';
 
 /**
  * Client BFF gọi Herp.API 5336 — dot-146 (parity web .NET Herp).
@@ -299,6 +300,11 @@ export async function uploadHerpFile(
   file: File,
   ctx: HerpCallContext,
 ): Promise<{ path: string; fileName: string }> {
+  // dot-533: chặn >5MB ngay tại lib với message thống nhất (xem lib/upload.ts),
+  // trước khi xin token/gọi upstream.
+  if (isHerpUploadTooLarge(file.size)) {
+    throw new Error(HERP_UPLOAD_TOO_LARGE_MESSAGE);
+  }
   const attempt = async (token: string) => {
     const form = new FormData();
     form.append('file', file, file.name);
