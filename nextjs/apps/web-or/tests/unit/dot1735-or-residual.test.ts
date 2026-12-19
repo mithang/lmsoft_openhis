@@ -33,7 +33,7 @@ describe('dot-1735 join đăng ký giữ đúng 1 bản (hiệu lực > hủy, m
   it('GetPagintionList: not-exists bản thắng hạng/mới hơn, cấm join dot-1725 lộ mọi bản hủy', () => {
     const list = segment(svc, 'public IList<ArrangeRegVO> GetPagintionList', 'public IList<RegistrationListVO> GetPatOpRegistList');
     expect(list).toContain(
-      "left join [OR_Registration] b on a.id = b.ArrangeId and a.OrganizeId=b.OrganizeId and not exists (select 1 from [OR_Registration] b2 where b2.ArrangeId=a.Id and b2.OrganizeId=a.OrganizeId and ((case when b2.zt='1' then 1 else 0 end)>(case when b.zt='1' then 1 else 0 end) or ((case when b2.zt='1' then 1 else 0 end)=(case when b.zt='1' then 1 else 0 end) and (b2.CreateTime>b.CreateTime or (b2.CreateTime=b.CreateTime and b2.Id>b.Id)))))",
+      "left join [OR_Registration] b on a.id = b.ArrangeId and a.OrganizeId=b.OrganizeId and not exists (select 1 from [OR_Registration] b2 where b2.ArrangeId=a.Id and b2.OrganizeId=a.OrganizeId and ((case when b2.zt='1' then 1 else 0 end)>(case when b.zt='1' then 1 else 0 end) or ((case when b2.zt='1' then 1 else 0 end)=(case when b.zt='1' then 1 else 0 end) and (isnull(b2.CreateTime,'1900-01-01')>isnull(b.CreateTime,'1900-01-01') or (isnull(b2.CreateTime,'1900-01-01')=isnull(b.CreateTime,'1900-01-01') and b2.Id>b.Id)))))",
     );
     expect(list).not.toContain("(b.zt='1' or not exists");
     // Bucket hủy + filter djzt giữ nguyên (fix-forward dot-1725).
@@ -44,7 +44,7 @@ describe('dot-1735 join đăng ký giữ đúng 1 bản (hiệu lực > hủy, m
   it('getRegistrationInfo: cùng điều kiện alias a/a2, cấm join cũ', () => {
     const info = segment(svc, 'public RegistrationListVO getRegistrationInfo', 'public IList<ArrangeRegVO> GetPagintionList');
     expect(info).toContain(
-      "left join [OR_Registration] a on a.ArrangeId = b.Id and a.OrganizeId=b.OrganizeId and not exists (select 1 from [OR_Registration] a2 where a2.ArrangeId=b.Id and a2.OrganizeId=b.OrganizeId and ((case when a2.zt='1' then 1 else 0 end)>(case when a.zt='1' then 1 else 0 end) or ((case when a2.zt='1' then 1 else 0 end)=(case when a.zt='1' then 1 else 0 end) and (a2.CreateTime>a.CreateTime or (a2.CreateTime=a.CreateTime and a2.Id>a.Id)))))",
+      "left join [OR_Registration] a on a.ArrangeId = b.Id and a.OrganizeId=b.OrganizeId and not exists (select 1 from [OR_Registration] a2 where a2.ArrangeId=b.Id and a2.OrganizeId=b.OrganizeId and ((case when a2.zt='1' then 1 else 0 end)>(case when a.zt='1' then 1 else 0 end) or ((case when a2.zt='1' then 1 else 0 end)=(case when a.zt='1' then 1 else 0 end) and (isnull(a2.CreateTime,'1900-01-01')>isnull(a.CreateTime,'1900-01-01') or (isnull(a2.CreateTime,'1900-01-01')=isnull(a.CreateTime,'1900-01-01') and a2.Id>a.Id)))))",
     );
     expect(info).not.toContain("(a.zt='1' or not exists");
     // Entity đăng ký có CreateTime/Id làm khóa newest/tie-break.

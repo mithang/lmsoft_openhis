@@ -74,7 +74,7 @@ describe('dot-1718 OPRegister list/detail join đăng ký đã xóa + thiếu c�
     // dot-1725 fix-forward verify dot-1718: hủy-only còn djzt='3',
     // hủy+active đúng 1 dòng hiệu lực; cấm zt='1' trần giết bucket hủy.
     expect(list).toContain(
-      "left join [OR_Registration] b on a.id = b.ArrangeId and a.OrganizeId=b.OrganizeId and not exists (select 1 from [OR_Registration] b2 where b2.ArrangeId=a.Id and b2.OrganizeId=a.OrganizeId and ((case when b2.zt='1' then 1 else 0 end)>(case when b.zt='1' then 1 else 0 end) or ((case when b2.zt='1' then 1 else 0 end)=(case when b.zt='1' then 1 else 0 end) and (b2.CreateTime>b.CreateTime or (b2.CreateTime=b.CreateTime and b2.Id>b.Id)))))",
+      "left join [OR_Registration] b on a.id = b.ArrangeId and a.OrganizeId=b.OrganizeId and not exists (select 1 from [OR_Registration] b2 where b2.ArrangeId=a.Id and b2.OrganizeId=a.OrganizeId and ((case when b2.zt='1' then 1 else 0 end)>(case when b.zt='1' then 1 else 0 end) or ((case when b2.zt='1' then 1 else 0 end)=(case when b.zt='1' then 1 else 0 end) and (isnull(b2.CreateTime,'1900-01-01')>isnull(b.CreateTime,'1900-01-01') or (isnull(b2.CreateTime,'1900-01-01')=isnull(b.CreateTime,'1900-01-01') and b2.Id>b.Id)))))",
     );
     expect(list).not.toContain("a.OrganizeId=b.OrganizeId and b.zt='1' left join");
     expect(list).toContain('a.applyno=c.applyno and c.px=1 and c.zt=1');
@@ -86,7 +86,7 @@ describe('dot-1718 OPRegister list/detail join đăng ký đã xóa + thiếu c�
   it('getRegistrationInfo: join đăng ký a/đơn c/danh mục d thêm cơ sở/hiệu lực', () => {
     const info = segment(svc, 'public RegistrationListVO getRegistrationInfo', 'public IList<ArrangeRegVO> GetPagintionList');
     expect(info).toContain(
-      "left join [OR_Registration] a on a.ArrangeId = b.Id and a.OrganizeId=b.OrganizeId and not exists (select 1 from [OR_Registration] a2 where a2.ArrangeId=b.Id and a2.OrganizeId=b.OrganizeId and ((case when a2.zt='1' then 1 else 0 end)>(case when a.zt='1' then 1 else 0 end) or ((case when a2.zt='1' then 1 else 0 end)=(case when a.zt='1' then 1 else 0 end) and (a2.CreateTime>a.CreateTime or (a2.CreateTime=a.CreateTime and a2.Id>a.Id)))))",
+      "left join [OR_Registration] a on a.ArrangeId = b.Id and a.OrganizeId=b.OrganizeId and not exists (select 1 from [OR_Registration] a2 where a2.ArrangeId=b.Id and a2.OrganizeId=b.OrganizeId and ((case when a2.zt='1' then 1 else 0 end)>(case when a.zt='1' then 1 else 0 end) or ((case when a2.zt='1' then 1 else 0 end)=(case when a.zt='1' then 1 else 0 end) and (isnull(a2.CreateTime,'1900-01-01')>isnull(a.CreateTime,'1900-01-01') or (isnull(a2.CreateTime,'1900-01-01')=isnull(a.CreateTime,'1900-01-01') and a2.Id>a.Id)))))",
     );
     expect(info).not.toContain("a.OrganizeId=b.OrganizeId and a.zt='1' left join");
     expect(info).toContain('left join[OR_ApplyInfo] c on b.ApplyId = c.Id and c.OrganizeId=b.OrganizeId');

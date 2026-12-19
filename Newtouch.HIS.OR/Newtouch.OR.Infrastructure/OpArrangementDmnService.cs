@@ -74,13 +74,17 @@ namespace Newtouch.OR.ManageSystem.DomainServices
             // OrganizeId, GetArrangeObjByApplyId a.OrganizeId=b.
             // OrganizeId and a.zt=b.zt), join expand c chi px=1 khong
             // zt nhu getApplyExtendByApplyno/dot-1698 (zt=1). Chi doc.
+            // dot-1742: lich hieu luc trung ApplyId (Any-check writer
+            // khong khoa) va expand px=1 trung (luon Insert khong
+            // dup-check) nhan doi dong grid -> ban thang moi nhat
+            // (coalesce CreateTime null-safe). Chi doc.
             string sql = @"select a.OrganizeId,a.Id,b.Id as arrangeId,ApplyId,a.Applyno,ssxh,a.zyh,a.xm,a.xb,a.ks,d.bqmc bq,
 e.cwmc ch,a.zd,b.sqzt,c.ssmc,c.ssdm,a.sssj,isnull(b.ysgh,a.ysgh) ysgh,isnull(b.ysxm,a.ysxm) ysxm,a.AnesCode,oproom,oporder,
 zlys1,zlys2,zlys3,zlys4,xhhs,xshs,a.ssbw,a.zt,a.CreateTime,a.CreatorCode,a.LastModifyTime,a.LastModifierCode,
 (case when datediff(yy,a.csrq,getdate())>=1 then convert(varchar(3),datediff(yy,a.csrq,getdate()))+' tuổi' 
 else convert(varchar(2),datediff(mm,a.csrq,getdate()))+' tháng' end  )nl 
-from [dbo].OR_ApplyInfo a left join [dbo].OR_Arrangement b on a.Id=b.ApplyId and a.OrganizeId=b.OrganizeId and b.zt='1'
-left join [OR_ApplyInfo_Expand] c on a.organizeId=c.organizeId and a.applyno=c.applyno and c.px=1 and c.zt=1
+from [dbo].OR_ApplyInfo a left join [dbo].OR_Arrangement b on a.Id=b.ApplyId and a.OrganizeId=b.OrganizeId and b.zt='1' and not exists (select 1 from [dbo].OR_Arrangement b2 where b2.ApplyId=a.Id and b2.OrganizeId=a.OrganizeId and b2.zt='1' and (isnull(b2.CreateTime,'1900-01-01')>isnull(b.CreateTime,'1900-01-01') or (isnull(b2.CreateTime,'1900-01-01')=isnull(b.CreateTime,'1900-01-01') and b2.Id>b.Id)))
+left join [OR_ApplyInfo_Expand] c on a.organizeId=c.organizeId and a.applyno=c.applyno and c.px=1 and c.zt=1 and not exists (select 1 from [OR_ApplyInfo_Expand] c2 where c2.Applyno=c.applyno and c2.OrganizeId=c.organizeId and c2.px=1 and c2.zt=1 and (isnull(c2.CreateTime,'1900-01-01')>isnull(c.CreateTime,'1900-01-01') or (isnull(c2.CreateTime,'1900-01-01')=isnull(c.CreateTime,'1900-01-01') and c2.Id>c.Id)))
 left join NewtouchHIS_Base.dbo.V_S_xt_cw e with(nolock) on a.organizeid=e.organizeid and a.ch=e.cwcode and e.zt=1 
 left join NewtouchHIS_Base..V_S_xt_bq  d with(nolock) on a.organizeid=d.organizeid and a.bq=d.bqcode and d.zt=1
 where a.zt='1' and a.sqzt<> " + (int)EnumSqzt.yqx;
@@ -151,6 +155,10 @@ where a.zt='1' and a.sqzt<> " + (int)EnumSqzt.yqx;
                 sql += " and a.Id=@ApplyId";
                 para.Add(new SugarParameter("@ApplyId", ApplyId));
             }
+            // dot-1742: lich hieu luc trung ApplyId (Any-check writer
+            // khong khoa, du lieu cu) truoc day FirstOrDefault tuy y ->
+            // ban moi nhat xac dinh nhu ban thang GetArrangeList.
+            sql += " order by b.CreateTime desc, b.Id desc";
             return Db.Ado.SqlQuery<string>(sql, para.ToArray()).FirstOrDefault();
         }
 
@@ -167,16 +175,20 @@ where a.zt='1' and a.sqzt<> " + (int)EnumSqzt.yqx;
             // phap gay me trong du don a.AnesCode co gia tri, lech ysgh/
             // ysxm/ssbw cung SQL da fallback ve don khi chua xep. Nay
             // cung case do; da xep thi giu b.AnesCode cua lich. Chi doc.
+            // dot-1742: lich trung hieu luc lam Top 1/FirstOrDefault
+            // tuy y va 4 scalar ten nhan vien top 1 khong order co the
+            // lay lich khac dong b -> ban thang moi nhat + order ca
+            // scalar trong/ngoai dong bo. Chi doc.
             string sql = @"select Top 1 a.OrganizeId,b.Id,b.Id as arrangeId,a.id ApplyId,a.Applyno,ssxh,a.zyh,a.xm,a.xb,a.ks,a.bq,a.ch,a.zd,b.sqzt,ssmcn as ssmc,a.ssdm,a.sssj,
 case when b.sqzt='1' or b.sqzt is null then a.ysgh else b.ysgh end ysgh,
 case when b.sqzt='1' or b.sqzt is null then a.ysxm else b.ysxm end ysxm,
-case when b.sqzt='1' or b.sqzt is null then a.AnesCode else b.AnesCode end AnesCode,oproom,oporder,zlys1,zlys2,zlys3,zlys4,zlys1name=(select top 1 ryxm from [dbo].[OR_OpStaffRecord] where OrganizeId=@OrganizeId and zt='1' and rygh=(select top 1 zlys1 from [dbo].OR_Arrangement where applyId=@ApplyId and OrganizeId=@OrganizeId and zt='1')),
-zlys2name=(select top 1 ryxm from [dbo].[OR_OpStaffRecord] where OrganizeId=@OrganizeId and zt='1' and rygh=(select top 1 zlys2 from [dbo].OR_Arrangement where applyId=@ApplyId and OrganizeId=@OrganizeId and zt='1')),
-xhhsname=(select top 1 ryxm from [dbo].[OR_OpStaffRecord] where OrganizeId=@OrganizeId and zt='1' and rygh=(select top 1 xhhs from [dbo].OR_Arrangement where applyId=@ApplyId and OrganizeId=@OrganizeId and zt='1')),
-xshsname=(select top 1 ryxm from [dbo].[OR_OpStaffRecord] where OrganizeId=@OrganizeId and zt='1' and rygh=(select top 1 xshs from [dbo].OR_Arrangement where applyId=@ApplyId and OrganizeId=@OrganizeId and zt='1')),
+case when b.sqzt='1' or b.sqzt is null then a.AnesCode else b.AnesCode end AnesCode,oproom,oporder,zlys1,zlys2,zlys3,zlys4,zlys1name=(select top 1 ryxm from [dbo].[OR_OpStaffRecord] where OrganizeId=@OrganizeId and zt='1' and rygh=(select top 1 zlys1 from [dbo].OR_Arrangement where applyId=@ApplyId and OrganizeId=@OrganizeId and zt='1' order by CreateTime desc, Id desc) order by CreateTime desc, Id desc),
+zlys2name=(select top 1 ryxm from [dbo].[OR_OpStaffRecord] where OrganizeId=@OrganizeId and zt='1' and rygh=(select top 1 zlys2 from [dbo].OR_Arrangement where applyId=@ApplyId and OrganizeId=@OrganizeId and zt='1' order by CreateTime desc, Id desc) order by CreateTime desc, Id desc),
+xhhsname=(select top 1 ryxm from [dbo].[OR_OpStaffRecord] where OrganizeId=@OrganizeId and zt='1' and rygh=(select top 1 xhhs from [dbo].OR_Arrangement where applyId=@ApplyId and OrganizeId=@OrganizeId and zt='1' order by CreateTime desc, Id desc) order by CreateTime desc, Id desc),
+xshsname=(select top 1 ryxm from [dbo].[OR_OpStaffRecord] where OrganizeId=@OrganizeId and zt='1' and rygh=(select top 1 xshs from [dbo].OR_Arrangement where applyId=@ApplyId and OrganizeId=@OrganizeId and zt='1' order by CreateTime desc, Id desc) order by CreateTime desc, Id desc),
 xhhs,xshs,case when b.sqzt='1' or b.sqzt is null then a.ssbw else b.ssbw end ssbw,a.zt,a.CreateTime,a.CreatorCode,a.LastModifyTime,a.LastModifierCode,(case when datediff(yy,csrq,getdate())>=1 then convert(varchar(3),datediff(yy,csrq,getdate()))+' tuổi' else convert(varchar(2),datediff(mm,csrq,getdate()))+' tháng' end  )nl  
 from [dbo].OR_ApplyInfo a 
-left join [dbo].OR_Arrangement b on a.Id=b.ApplyId and a.OrganizeId=b.OrganizeId  and a.zt=b.zt 
+left join [dbo].OR_Arrangement b on a.Id=b.ApplyId and a.OrganizeId=b.OrganizeId  and a.zt=b.zt and not exists (select 1 from [dbo].OR_Arrangement b2 where b2.ApplyId=a.Id and b2.OrganizeId=a.OrganizeId and b2.zt='1' and (isnull(b2.CreateTime,'1900-01-01')>isnull(b.CreateTime,'1900-01-01') or (isnull(b2.CreateTime,'1900-01-01')=isnull(b.CreateTime,'1900-01-01') and b2.Id>b.Id)))
 where a.zt='1'";
 
             var para = new List<SugarParameter>();

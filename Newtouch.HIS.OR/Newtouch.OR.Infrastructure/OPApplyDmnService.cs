@@ -151,12 +151,15 @@ namespace Newtouch.OR.ManageSystem.DomainServices
             // applyno+px nen keo ssmcn/ssdm cua don co so khac (va dong
             // expand da xoa zt<>1, tien le getApplyExtendByApplyno loc
             // zt=1+OrganizeId). Chi doc.
+            // dot-1742: expand px=1 trung hieu luc (writer luon Insert
+            // khong dup-check) nhan doi dong don -> ban thang moi nhat
+            // nhu OPRegister/OpArrangement. Chi doc.
             string sql = @"SELECT a.[OrganizeId],a.[Id],a.[Applyno],a.[zyh],[xm],[xb],[csrq],[sfz],[ks]
 ,[bq],[ch],[ryrq],[zd],[sqzt],b.ssmc ssmcn,b.[ssdm],[sssj],[ysgh],[ysxm]
 ,[AnesCode],ssbw,isgl,mzys,a.[zt],a.[CreateTime],a.[CreatorCode],a.[LastModifyTime],a.[LastModifierCode]
 FROM [dbo].[OR_ApplyInfo] a with(nolock) 
 left join [dbo].[OR_ApplyInfo_Expand] b
-on a.applyno=b.applyno and a.OrganizeId=b.OrganizeId and b.zt=1 and b.px=1
+on a.applyno=b.applyno and a.OrganizeId=b.OrganizeId and b.zt=1 and b.px=1 and not exists (select 1 from [dbo].[OR_ApplyInfo_Expand] b2 where b2.Applyno=b.applyno and b2.OrganizeId=b.OrganizeId and b2.px=1 and b2.zt=1 and (isnull(b2.CreateTime,'1900-01-01')>isnull(b.CreateTime,'1900-01-01') or (isnull(b2.CreateTime,'1900-01-01')=isnull(b.CreateTime,'1900-01-01') and b2.Id>b.Id)))
     where a.zt='1' and a.[OrganizeId]=@orgId ";
             if (!string.IsNullOrWhiteSpace(zyh))
             {
