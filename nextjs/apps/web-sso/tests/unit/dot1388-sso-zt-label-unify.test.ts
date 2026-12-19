@@ -19,6 +19,64 @@ function srcFiles(dir: string): string[] {
 }
 
 /**
+ * dot-1396 (residual verify dot-1388): quét nhãn trạng thái hard-code MỌI
+ * dạng — JSX text trần (>Ngừng<), string ('…', "…") và template (`…`) —
+ * bằng substring trần, không chỉ dạng 'Ngừng' như dot-1388. Allowlist khóa
+ * đúng số lần xuất hiện ở đúng file của từng semantics; thêm một chỗ
+ * hard-code nữa (kể cả trong file được phép) là đỏ. Chữ trong comment bị
+ * stripComments loại trước khi đếm; prose thường (vd "đang hoạt động"
+ * trong câu chú thích AppsClient) không phải nhãn nên không quét.
+ */
+const STATUS_LABEL_ALLOWLIST: Record<string, Record<string, number>> = {
+  // zt: chỉ helper ztLabel định nghĩa cặp nhãn; "Đang dùng" đã bỏ hẳn.
+  'Đang hoạt động': { 'src/lib/menu-admin.ts': 1 },
+  'Ngừng': { 'src/lib/menu-admin.ts': 1 },
+  'Đang dùng': {},
+  // noticeStu: chỉ helper noticeStuLabel; ngoại lệ tab "Đã gửi" ở
+  // NoticeClient là hướng thư msgtype=2 (cặp với "Đã nhận"), khác mã
+  // noticeStu=1 nên không ép qua helper, chỉ khóa đúng 1 lần.
+  'Chưa gửi': { 'src/lib/sso-admin-shared.ts': 1 },
+  'Đã gửi': {
+    'src/lib/sso-admin-shared.ts': 1,
+    'src/app/quan-tri/thong-bao/NoticeClient.tsx': 1,
+  },
+  'Đã đọc': { 'src/lib/sso-admin-shared.ts': 1 },
+  'Chờ xử lý': { 'src/lib/sso-admin-shared.ts': 1 },
+  // locked: một bề mặt duy nhất ở lưới người dùng.
+  'Đã khóa': { 'src/app/quan-tri/nguoi-dung/SysUserClient.tsx': 1 },
+  // kết nối/probe: trang chủ + route probe + câu chặn tích hợp.
+  'Kết nối được': {
+    'src/app/page.tsx': 1,
+    'src/app/api/connection-status/route.ts': 1,
+  },
+  'Chưa kết nối được': { 'src/app/page.tsx': 2, 'src/lib/blocked.ts': 1 },
+  'đang chạy': { 'src/app/page.tsx': 2 },
+  'không phản hồi': { 'src/app/page.tsx': 2 },
+  'chưa kiểm tra': { 'src/app/page.tsx': 2 },
+  // đồng bộ menu: một bề mặt (nhãn lưới + câu kết quả đồng bộ).
+  'Đã đồng bộ': { 'src/app/quan-tri/menu/dong-bo/MenuSyncClient.tsx': 2 },
+  'Chưa đồng bộ': { 'src/app/quan-tri/menu/dong-bo/MenuSyncClient.tsx': 1 },
+  // kết quả nhật ký: một bề mặt ở lưới SysLog.
+  'Thành công': { 'src/app/quan-tri/nhat-ky/SysLogClient.tsx': 1 },
+  'Thất bại': { 'src/app/quan-tri/nhat-ky/SysLogClient.tsx': 1 },
+};
+
+function hardCodedLabelViolations(files: Array<[string, string]>): string[] {
+  const violations: string[] = [];
+  for (const [file, raw] of files) {
+    const code = stripComments(raw);
+    for (const [label, allowed] of Object.entries(STATUS_LABEL_ALLOWLIST)) {
+      const count = code.split(label).length - 1;
+      const max = allowed[file] ?? 0;
+      if (count > max) {
+        violations.push(`${file}: "${label}" x${count} (cho phép x${max})`);
+      }
+    }
+  }
+  return violations;
+}
+
+/**
  * dot-1388 — thống nhất nhãn zt toàn web-sso (residual verify dot-1380).
  * Gốc .NET SSO: checkbox "có hiệu lực" ở SysModule/Form + SysRole/Form,
  * lưới toggle-on khi zt="1" (SysModule/Index, SysRole/Index) — cùng
@@ -58,19 +116,40 @@ describe('dot-1388 ztLabel — một nhãn duy nhất cho zt=1/0', () => {
     }
   });
 
-  it('không còn hard-code nhãn zt ngoài helper; "Đang dùng" biến mất khỏi code', () => {
-    for (const file of srcFiles('src')) {
-      const code = stripComments(read(file));
-      expect(code, `${file} còn "Đang dùng"`).not.toContain('Đang dùng');
-      if (file !== 'src/lib/menu-admin.ts') {
-        expect(code, `${file} hard-code "Đang hoạt động"`).not.toContain('Đang hoạt động');
-        expect(code, `${file} hard-code "Ngừng"`).not.toContain("'Ngừng'");
-      }
-    }
-    // Helper là nơi duy nhất định nghĩa cặp nhãn.
+  it('không hard-code nhãn trạng thái mọi dạng ngoài helper/allowlist khóa số lượng', () => {
+    const violations = hardCodedLabelViolations(
+      srcFiles('src').map((file) => [file, read(file)] as [string, string]),
+    );
+    expect(violations).toEqual([]);
+    // Helper là nơi duy nhất định nghĩa cặp nhãn zt.
     const helper = stripComments(read('src/lib/menu-admin.ts'));
     expect(helper.match(/'Đang hoạt động'/g)).toHaveLength(1);
     expect(helper.match(/'Ngừng'/g)).toHaveLength(1);
+  });
+
+  it('quét bắt JSX trần/string/template và vượt khóa số lượng (dot-1396)', () => {
+    const mutations: Array<[string, string]> = [
+      ['src/app/x.tsx', '<span>Ngừng</span>'],
+      ['src/app/x.tsx', '<span>Đang hoạt động</span>'],
+      ['src/app/x.tsx', 'const s = "Ngừng";'],
+      ['src/app/x.tsx', 'const s = `Ngừng`;'],
+      ['src/app/x.tsx', "{'Ngừng'}"],
+      ['src/app/x.tsx', '<span>Đã gửi</span>'],
+      // Thêm lần thứ hai ngay trong file được phép cũng đỏ.
+      ['src/app/quan-tri/nguoi-dung/SysUserClient.tsx', "'Đã khóa' 'Đã khóa'"],
+    ];
+    for (const mutation of mutations) {
+      expect(
+        hardCodedLabelViolations([mutation]),
+        `${mutation[1]} phải bị quét bắt`,
+      ).toHaveLength(1);
+    }
+    // Đúng allowlist và chữ trong comment thì không tính.
+    expect(
+      hardCodedLabelViolations([
+        ['src/lib/menu-admin.ts', "return 'Ngừng'; // Ngừng\n/* Đang hoạt động */"],
+      ]),
+    ).toEqual([]);
   });
 
   it('RoleClient không còn ternary zt inline suy null/lạ thành Ngừng', () => {
