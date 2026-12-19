@@ -87,8 +87,9 @@ describe('dot-1546 mzzybz/dllb khong con raw trong o bang BaseHosp', () => {
 
   it('helper discriminating: field khac/rong/la/khong options -> undefined (fallback cu)', () => {
     // dot-1557 supersede: ybbz/ssdj nay map theo options (test dot1557 khoa);
-    // select chua doi chieu (zfxz) van giu ma nhu cu.
-    expect(knownSelectCellLabel('zfxz', '1', [{ value: '1', label: 'Tự trả' }])).toBeUndefined();
+    // dot-1566 supersede tiep: zfxz nay map (test dot1566 khoa); select
+    // chua doi chieu grid formatter (yjbmjb) van giu ma nhu cu.
+    expect(knownSelectCellLabel('yjbmjb', '1', [{ value: '1', label: 'Khoa dược cấp 1' }])).toBeUndefined();
     expect(knownSelectCellLabel('mzzybz', '', MZ)).toBeUndefined();
     expect(knownSelectCellLabel('mzzybz', null, MZ)).toBeUndefined();
     expect(knownSelectCellLabel('dllb', undefined, DLLB)).toBeUndefined();

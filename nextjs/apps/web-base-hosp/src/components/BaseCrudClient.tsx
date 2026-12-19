@@ -87,27 +87,46 @@ export function dictSelectOptions(
   return opts;
 }
 
-/** dot-1546 + dot-1557: nhãn ô bảng cho mzzybz/dllb/ybbz/ssdj theo
- * options của chính field (gốc HOSP.Web: mzzybz formatter
- * ChargeCategory/Index + CommonLibrary/Index 0 Chung/1 Ngoại trú/
- * 2 Nội trú; dllb EnumSfdlDllb 1 Thuốc/2 Hạng mục điều trị/3 Hạng
- * mục không điều trị; ybbz select form SysChargeItem/Form +
- * SysMedicine/SysMedicineAdd + CommonLibrary/ChargeItemForm 1 Có/
- * 0 Không; ssdj select form SysChargeItem/Form +
- * CommonLibrary/ChargeItemForm 1-4 Phẫu thuật cấp 1-4 — grid gốc
- * không có cột ybbz/ssdj nên nhãn form là nguồn chắc chắn). Theo
- * options từng field nên mzzybz khoa dược (0 Không phát thuốc/3
- * Dùng chung…) giữ đúng nghĩa riêng, không đưa mzzybz vào i18n
- * toàn cục. Chỉ 4 field này: select khác chưa đối chiếu từng gốc
- * nên giữ mã như cũ. Giá trị rỗng/không khớp -> undefined để
- * caller fallback formatCellValue (—/mã gốc), không bịa nhãn như
- * nhánh else của formatter gốc. */
+/** dot-1546 + dot-1557 + dot-1566: nhãn ô bảng cho select đã đối
+ * chiếu gốc theo options của chính field (gốc HOSP.Web: mzzybz
+ * formatter ChargeCategory/Index + CommonLibrary/Index 0 Chung/
+ * 1 Ngoại trú/2 Nội trú; dllb EnumSfdlDllb 1 Thuốc/2 Hạng mục
+ * điều trị/3 Hạng mục không điều trị; ybbz select form
+ * SysChargeItem/Form + SysMedicine/SysMedicineAdd +
+ * CommonLibrary/ChargeItemForm 1 Có/0 Không; ssdj select form
+ * SysChargeItem/Form + CommonLibrary/ChargeItemForm 1-4 Phẫu
+ * thuật cấp 1-4 — grid gốc không có cột ybbz/ssdj nên nhãn form
+ * là nguồn chắc chắn; dot-1566 thêm 5 field grid gốc có formatter
+ * nhãn: yplx SysMedicineUsage/Index 1 Thuốc Tây/2 Thuốc Đông y;
+ * crkbz SysMedicineStorageIOMode/Index + ProductCrkfs/Index
+ * EnumCrkbz 0 Nhập kho/1 Xuất kho; cwlx SysWardBed/Index
+ * EnumWardBedType 1 Nam/2 Nữ/3 Hỗn hợp; zxzqdw
+ * SysMedicalOrderFrequency/Index 1 ngày/2 giờ/3 Phút; zfxz
+ * SysMedicine/Index + CommonLibrary/Index theo EnumZFXZv2
+ * 1 Tự trả/4 Loại A/5 Loại B/6 Loại C — formatter gốc còn
+ * 0/2/3 ngoài options form nên các mã đó fallback mã gốc, không
+ * tự thêm option vào form). Theo options từng field nên mzzybz
+ * khoa dược (0 Không phát thuốc/3 Dùng chung…) giữ đúng nghĩa
+ * riêng, không đưa mzzybz vào i18n toàn cục. Chỉ các field này:
+ * select khác chưa đối chiếu từng gốc nên giữ mã như cũ. Giá trị
+ * rỗng/không khớp -> undefined để caller fallback formatCellValue
+ * (—/mã gốc), không bịa nhãn như nhánh else của formatter gốc. */
 export function knownSelectCellLabel(
   name: string,
   value: unknown,
   options: { value: string; label: string }[] | undefined,
 ): string | undefined {
-  if (name !== 'mzzybz' && name !== 'dllb' && name !== 'ybbz' && name !== 'ssdj')
+  if (
+    name !== 'mzzybz' &&
+    name !== 'dllb' &&
+    name !== 'ybbz' &&
+    name !== 'ssdj' &&
+    name !== 'yplx' &&
+    name !== 'crkbz' &&
+    name !== 'cwlx' &&
+    name !== 'zxzqdw' &&
+    name !== 'zfxz'
+  )
     return undefined;
   if (value == null || String(value) === '') return undefined;
   return options?.find((o) => o.value === String(value))?.label;

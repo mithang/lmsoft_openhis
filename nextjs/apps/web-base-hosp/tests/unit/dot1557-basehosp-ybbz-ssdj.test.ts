@@ -78,7 +78,8 @@ describe('dot-1557 ybbz/ssdj khong con raw + mzzybz i18n BaseHosp', () => {
   });
 
   it('helper discriminating: select khac/rong/la/khong options -> undefined', () => {
-    expect(knownSelectCellLabel('zfxz', '1', [{ value: '1', label: 'Tự trả' }])).toBeUndefined();
+    // dot-1566 supersede: zfxz nay map theo options (test dot1566 khoa).
+    expect(knownSelectCellLabel('zbz', '1', [{ value: '1', label: 'Có' }])).toBeUndefined();
     expect(knownSelectCellLabel('yjbmjb', '1', [{ value: '1', label: 'Khoa dược cấp 1' }])).toBeUndefined();
     expect(knownSelectCellLabel('ybbz', '', YBBZ)).toBeUndefined();
     expect(knownSelectCellLabel('ybbz', null, YBBZ)).toBeUndefined();
