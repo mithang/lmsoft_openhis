@@ -312,6 +312,18 @@ function ackMessage(data: unknown, successMessage?: string): string {
   return 'Thao tác thành công';
 }
 
+/** dot-1639: trang gộp nhiều panel (giấy phép + bảo trì chủ thể/
+ * loại dot-1636) — gốc là trang riêng nên bindSelect nạp tươi mỗi
+ * lần mở Form/Index; Next nạp option 1 lần khi mở trang nên danh
+ * mục vừa thêm/sửa/xóa ở panel dưới không hiện ở select panel
+ * trên (phải tải lại trang). Ghi/xóa xong phát sự kiện này, mọi
+ * HerpGridView cùng trang nạp lại option select của mình. */
+export const HERP_GRID_MUTATED_EVENT = 'herp:grid-mutated';
+
+function broadcastHerpMutation(action: string) {
+  window.dispatchEvent(new CustomEvent(HERP_GRID_MUTATED_EVENT, { detail: { action } }));
+}
+
 export function HerpGridView({ config }: { config: HerpGridConfig }) {
   const [rows, setRows] = useState<Row[]>([]);
   const [total, setTotal] = useState(0);
@@ -360,6 +372,9 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
   const [searched, setSearched] = useState(false);
   const searchRef = useRef(search);
   searchRef.current = search;
+  // dot-1639: giá trị form hiện tại cho listener nạp lại option.
+  const formRef = useRef(form);
+  formRef.current = form;
   const pageSize = 20;
   const idField = config.idField ?? 'Id';
 
@@ -427,25 +442,16 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
     void load(1, Object.fromEntries((config.searchFields ?? []).filter((f) => f.defaultValue != null).map((f) => [f.name, f.defaultValue as string])));
   }, [config.action]);
 
-  // dot-1431: nạp option cho select có optionsAction (bindSelect gốc).
-  // Tự chọn option đầu (ddl gốc chọn sẵn) khi ô còn trống rồi tải lại
-  // lưới 1 lần với mốc đã chọn; ô người dùng đã đổi không bị ghi đè.
-  // Lỗi từng action: hiện thông báo tiếng Việt, option giữ rỗng thật.
-  useEffect(() => {
-    // dot-1582: formFields cũng nạp optionsAction (vd parentId loại
-    // vật tư bindSelect TypeTree gốc ProductType/Form).
-    // dot-1589: option form khóa riêng `form:<name>` — trùng tên với
-    // search (belongedId/licenceTypeId giấy phép, sfdlCode/
-    // productTypeId chi phí) mà phụ thuộc ô cha khác nhau, dùng
-    // chung khóa thì đổi cha ở form ghi đè option của thanh tìm.
-    // auto-select/tải lưới chỉ xét searchFields như cũ.
+  /** dot-1639: danh sách select nạp option động + khóa state
+   * (search = tên ô, form:/detail: riêng như dot-1589/1620),
+   * dùng chung nạp đầu và nạp lại sau ghi/xóa panel khác. */
+  function selectOptionFields(): (HerpField & { optionsKey: string })[] {
     const seen = new Set<string>();
-    const fields = [
+    return [
       ...(config.searchFields ?? []).map((f) => ({ f, key: f.name })),
       ...(config.formFields ?? []).map((f) => ({ f, key: `form:${f.name}` })),
       // dot-1620: select trong panel chi tiết (unitId tab Đơn vị
-      // khả dụng bindSelect GetProductUnitSelectJson gốc), khóa
-      // riêng detail:<name> như form:.
+      // khả dụng bindSelect GetProductUnitSelectJson gốc).
       ...(config.detailForm?.fields ?? [])
         .filter((f) => f.type === 'select' && f.optionsAction)
         .map((f) => ({
@@ -460,6 +466,109 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
         })),
     ].filter(({ f, key }) => f.optionsAction && !seen.has(key) && seen.add(key))
       .map(({ f, key }) => ({ ...f, optionsKey: key }));
+  }
+
+  /** dot-1639: nạp lại option mọi select sau khi panel cùng trang
+   * thêm/sửa/xóa danh mục (chủ thể/loại giấy phép). Ô không phụ
+   * thuộc nạp trước; giá trị đang chọn còn trong danh sách mới
+   * thì giữ, đã bị xóa thì xóa trắng (+ derivedTextField) thay vì
+   * giữ Id ma gửi lên backend. Ô con phụ thuộc nạp theo cha hiện
+   * tại (sau khi cha có thể vừa bị xóa trắng), giữ giá trị con
+   * còn tồn tại. Lỗi nạp: giữ option cũ + thông báo như nạp đầu. */
+  async function reloadAllSelectOptions() {
+    const fields = selectOptionFields();
+    if (!fields.length) return;
+    const failedLabels: string[] = [];
+    const loadFields = async (
+      batch: (HerpField & { optionsKey: string })[],
+      parentValues: (f: HerpField & { optionsKey: string }) => string,
+    ) => {
+      const results = await Promise.allSettled(
+        batch.map(async (f) => {
+          const seq = (optionsSeq.current[f.optionsKey] ?? 0) + 1;
+          optionsSeq.current[f.optionsKey] = seq;
+          const params = f.optionsDependsOn
+            ? { [f.optionsDependsParam ?? f.optionsDependsOn]: parentValues(f) }
+            : {};
+          const options = mapHerpSelectOptions(
+            await bffGet(f.optionsAction as string, params),
+            f.optionsValueKey ?? 'value',
+            f.optionsTextKey ?? 'text',
+          );
+          return { field: f, options, seq };
+        }),
+      );
+      const loaded: Record<string, HerpSelectOption[]> = {};
+      const searchClears: Record<string, string> = {};
+      const formClears: Record<string, string> = {};
+      for (let i = 0; i < results.length; i++) {
+        const r = results[i];
+        if (r.status === 'rejected') { failedLabels.push(batch[i].label); continue; }
+        if (r.value.seq !== optionsSeq.current[r.value.field.optionsKey]) continue;
+        const f = r.value.field;
+        loaded[f.optionsKey] = r.value.options;
+        const isForm = f.optionsKey.startsWith('form:');
+        const current = isForm
+          ? (formRef.current?.[f.name] ?? '')
+          : f.optionsKey.startsWith('detail:')
+            ? ''
+            : (searchRef.current[f.name] ?? '');
+        if (current && !r.value.options.some((o) => o.value === current)) {
+          const clears = isForm ? formClears : searchClears;
+          clears[f.name] = '';
+          if (f.derivedTextField) clears[f.derivedTextField] = '';
+        }
+      }
+      if (Object.keys(loaded).length) {
+        setDynamicOptions((prev) => ({ ...prev, ...loaded }));
+      }
+      if (Object.keys(searchClears).length) {
+        setSearch((prev) => ({ ...prev, ...searchClears }));
+      }
+      if (Object.keys(formClears).length) {
+        setForm((prev) => (prev ? { ...prev, ...formClears } : prev));
+      }
+      return { searchClears, formClears };
+    };
+    const independent = fields.filter((f) => !f.optionsDependsOn);
+    const dependent = fields.filter((f) => f.optionsDependsOn);
+    const cleared = await loadFields(independent, () => '');
+    if (dependent.length) {
+      await loadFields(dependent, (f) => {
+        const parent = f.optionsDependsOn as string;
+        return f.optionsKey.startsWith('form:')
+          ? (parent in cleared.formClears ? '' : (formRef.current?.[parent] ?? ''))
+          : (parent in cleared.searchClears ? '' : (searchRef.current[parent] ?? ''));
+      });
+    }
+    if (failedLabels.length) {
+      setOptionsError(
+        `Không tải được danh sách ${failedLabels.join(', ')} từ hệ thống gốc, vui lòng thử lại sau`,
+      );
+    }
+  }
+
+  // dot-1639: panel cùng trang ghi/xóa xong -> nạp lại select.
+  useEffect(() => {
+    const onMutated = () => { void reloadAllSelectOptions(); };
+    window.addEventListener(HERP_GRID_MUTATED_EVENT, onMutated);
+    return () => window.removeEventListener(HERP_GRID_MUTATED_EVENT, onMutated);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [config.action]);
+
+  // dot-1431: nạp option cho select có optionsAction (bindSelect gốc).
+  // Tự chọn option đầu (ddl gốc chọn sẵn) khi ô còn trống rồi tải lại
+  // lưới 1 lần với mốc đã chọn; ô người dùng đã đổi không bị ghi đè.
+  // Lỗi từng action: hiện thông báo tiếng Việt, option giữ rỗng thật.
+  useEffect(() => {
+    // dot-1582: formFields cũng nạp optionsAction (vd parentId loại
+    // vật tư bindSelect TypeTree gốc ProductType/Form).
+    // dot-1589: option form khóa riêng `form:<name>` — trùng tên với
+    // search (belongedId/licenceTypeId giấy phép, sfdlCode/
+    // productTypeId chi phí) mà phụ thuộc ô cha khác nhau, dùng
+    // chung khóa thì đổi cha ở form ghi đè option của thanh tìm.
+    // auto-select/tải lưới chỉ xét searchFields như cũ.
+    const fields = selectOptionFields();
     if (!fields.length) return;
     let cancelled = false;
     void (async () => {
@@ -921,6 +1030,9 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
           ))
         : await bffPost(a.action, payload);
       setNotice(ackMessage(data, a.successMessage));
+      // dot-1639: xóa danh mục ở panel này -> select panel khác
+      // cùng trang bỏ Id đã xóa, không chờ tải lại trang.
+      if (a.action === config.deleteAction) broadcastHerpMutation(a.action);
       await load(page, search);
       return true;
     } catch (e) {
@@ -967,6 +1079,7 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
         buildDetailFormPayload(cfg, detailForm, parentId, detailEditingId),
       );
       setNotice(ackMessage(data));
+      broadcastHerpMutation(cfg.submitAction);
       setDetailForm({});
       setDetailEditingId('');
       await showDetail(detail.source);
@@ -1022,6 +1135,10 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
     try {
       const data = await bffPost(config.submitAction, payload);
       setNotice(ackMessage(data));
+      // dot-1639: thêm/sửa danh mục xong -> select các panel cùng
+      // trang (vd chủ thể/loại ở form + thanh tìm giấy phép) nạp
+      // lại ngay như mở lại Form/Index gốc, không tải lại trang.
+      broadcastHerpMutation(config.submitAction);
       closeForm();
       await load(page, search);
     } catch (e) {
