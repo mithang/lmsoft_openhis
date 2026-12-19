@@ -271,11 +271,11 @@ export function KioskLookup() {
       video.srcObject = stream;
       await video.play();
       if (cameraSeq !== cameraSeqRef.current) {
-        // dot-1712: Dừng rồi quét lại đúng lúc play() đang chờ — gọi
-        // stopCamera() toàn cục ở đây tăng token lần nữa + stop
-        // streamRef/cancel raf của lần quét MỚI (status vẫn scanning mà
-        // stream đã chết). Chỉ stop track của chính stream cũ này, như
-        // nhánh getUserMedia về muộn ở trên; không đụng streamRef/token.
+        // dot-1712: Dừng rồi quét lại đúng lúc play() đang chờ — gọi hàm
+        // dừng toàn cục ở đây tăng token lần nữa + stop stream/cancel raf
+        // của lần quét MỚI (status vẫn scanning mà stream đã chết). Chỉ
+        // stop track của chính stream cũ này, như nhánh getUserMedia về
+        // muộn ở trên; không đụng stream/token của lần mới.
         stream.getTracks().forEach((t) => t.stop());
         return;
       }

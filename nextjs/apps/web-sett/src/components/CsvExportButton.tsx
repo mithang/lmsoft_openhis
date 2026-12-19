@@ -38,7 +38,17 @@ export function CsvExportButton({
   testId?: string;
 }) {
   const enabled = shouldEnableCsvExport({ hasData, loading, error });
-  const [downloadedFile, setDownloadedFile] = useState<string | null>(null);
+  // dot-1720: banner "Đã tải tệp …" chỉ đúng khi dữ liệu đang hiện vẫn
+  // là dữ liệu đã xuất — tra cứu mới/auto-refresh đổi dòng thì ẩn banner
+  // cũ. So nội dung bỏ dòng giờ xuất (buildCsvDocument đóng dấu mỗi lần
+  // parent render, so nguyên văn sẽ ẩn banner oan dù dữ liệu không đổi).
+  const csvBody = (value: string) =>
+    value
+      .split(/\r\n|\n/)
+      .filter((line) => !line.startsWith('# Ngày giờ xuất:'))
+      .join('\n');
+  const [downloaded, setDownloaded] = useState<{ fileName: string; body: string } | null>(null);
+  const downloadedFile = downloaded && downloaded.body === csvBody(csv) ? downloaded.fileName : null;
 
   return (
     <div className="no-print mt-3" data-testid={`${testId}-wrap`}>
@@ -46,7 +56,7 @@ export function CsvExportButton({
         type="button"
         disabled={!enabled}
         onClick={() => {
-          if (downloadCsv(fileName, csv)) setDownloadedFile(fileName);
+          if (downloadCsv(fileName, csv)) setDownloaded({ fileName, body: csvBody(csv) });
         }}
         aria-label={CSV_BUTTON_LABEL}
         data-testid={testId}

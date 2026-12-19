@@ -152,12 +152,21 @@ export function QueueBoard({
   // Fallback "Đang đọc…" (dot-32): 1 instance cho cả component, arm lại mỗi
   // lần đọc mới (arm hủy hẹn cũ), cancel khi onend/onerror hoặc unmount.
   const speakingFallbackRef = useRef<ReturnType<typeof createSpeakingFallback> | null>(null);
+  // dot-1720: token lượt đọc — onend/onerror của utterance cũ (bị
+  // synth.cancel() khi gọi số mới / tắt tiếng) không được hủy fallback
+  // hay tắt "Đang đọc…" của lượt mới.
+  const speechSeqRef = useRef(0);
 
-  // Unmount: hủy hẹn fallback đang chờ (không setState sau unmount).
+  // Unmount: hủy hẹn fallback + dừng đọc to (điều hướng SPA sang trang
+  // khác mà speechSynthesis vẫn đọc tên BN của bảng cũ là lộ thông tin).
   useEffect(() => {
     return () => {
+      speechSeqRef.current++;
       speakingFallbackRef.current?.cancel();
       speakingFallbackRef.current = null;
+      if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+      }
     };
   }, []);
 
@@ -275,16 +284,19 @@ export function QueueBoard({
       setSpeaking(false);
       return;
     }
+    const speechSeq = ++speechSeqRef.current;
     const res = speakAnnouncement(window.speechSynthesis, text, {
       audioUnlocked,
       muted,
       createUtterance: (t) => {
         const u = new SpeechSynthesisUtterance(t);
         u.onend = () => {
+          if (speechSeq !== speechSeqRef.current) return;
           speakingFallbackRef.current?.cancel();
           setSpeaking(false);
         };
         u.onerror = () => {
+          if (speechSeq !== speechSeqRef.current) return;
           speakingFallbackRef.current?.cancel();
           setSpeaking(false);
         };
@@ -324,6 +336,20 @@ export function QueueBoard({
       playAttentionChime(ctx);
     } catch {
       // Chuông lỗi thì bỏ qua, vẫn đọc to / hiện bảng.
+    }
+  }
+
+  /** Tắt tiếng phải dừng lượt đang đọc ngay, không chỉ chặn lượt sau. */
+  function toggleMute() {
+    const next = !muted;
+    setMuted(next);
+    if (next) {
+      speechSeqRef.current++;
+      speakingFallbackRef.current?.cancel();
+      setSpeaking(false);
+      if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+      }
     }
   }
 
@@ -616,7 +642,7 @@ export function QueueBoard({
           )}
           <button
             type="button"
-            onClick={() => setMuted((m) => !m)}
+            onClick={toggleMute}
             aria-pressed={muted}
             className="min-h-[44px] rounded-md border border-slate-300 px-4 text-sm font-semibold text-slate-800"
           >
