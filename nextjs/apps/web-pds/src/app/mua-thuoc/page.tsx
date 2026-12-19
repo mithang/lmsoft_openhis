@@ -40,10 +40,10 @@ export default async function Page() {
 
       <StockActionPanel config={{ title: 'Tạo đơn mua thuốc', endpoint: '/api/Purchase/SubmitPurchase',
         confirmText: 'Tạo đơn mua thuốc này?',
-        note: 'entity/detailList đúng bản gốc; để trống keyValue khi tạo mới.',
+        note: 'Nhập thông tin đơn mua và chi tiết thuốc mua; để trống khóa đơn khi tạo mới, chỉ nhập khi sửa đơn đã có.',
         fields: [
-          { name: 'entity', label: 'Đơn mua (entity JSON)', type: 'json', required: true, placeholder: '{"gysCode":"...","ddbh":"..."}' },
-          { name: 'detailList', label: 'Chi tiết thuốc mua (detailList JSON mảng)', type: 'json', required: true, placeholder: '[{"ypCode":"...","sl":1}]' },
+          { name: 'entity', label: 'Thông tin đơn mua', type: 'json', required: true, placeholder: '{"gysCode":"...","ddbh":"..."}' },
+          { name: 'detailList', label: 'Chi tiết thuốc mua', type: 'json', required: true, placeholder: '[{"ypCode":"...","sl":1}]' },
           { name: 'keyValue', label: 'Khóa đơn khi sửa' },
         ] }} />
     </Shell>

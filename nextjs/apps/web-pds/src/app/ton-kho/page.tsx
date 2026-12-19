@@ -18,7 +18,7 @@ export default async function StockPage() {
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Tồn kho thuốc</h1>
       <p className="mt-1 text-sm text-slate-600">
-        Tồn kho thuốc toàn viện tổng hợp theo thuốc/kho thật từ API gốc (bọc DrugStockSearch gốc; bản phân trang gốc không trả lô/hạn từng dòng). Tra cứu
+        Tồn kho thuốc toàn viện, tổng hợp theo thuốc và kho (không hiển thị lô/hạn dùng từng dòng). Tra cứu
         nhanh theo kho tại 
         <Link prefetch={false} href="/tra-cuu-ton-kho" className="font-semibold text-teal-700 underline">Tra cứu tồn kho</Link>,
         cảnh báo hạn dùng tại 
@@ -41,7 +41,7 @@ export default async function StockPage() {
         ] }],
         searchPlaceholder: 'Tên thuốc',
         emptyTitle: 'Chưa có tồn kho ở kho đã chọn',
-        note: 'Tồn tổng hợp theo thuốc/kho (gốc trả kcsl/kykc/slStr, không có lô/hạn từng dòng).',
+        note: 'Tồn tổng hợp theo thuốc/kho: số lượng tồn, số khả dụng và tồn quy đổi; không hiển thị lô/hạn dùng từng dòng.',
       }} />
       <StockActionPanel config={{ title: 'Tồn + đơn vị theo thuốc/dược', endpoint: '/api/Pharmacy/GetYpKcslAndYpdw',
         note: 'Số lượng tồn và đơn vị thuốc đúng bản gốc.',

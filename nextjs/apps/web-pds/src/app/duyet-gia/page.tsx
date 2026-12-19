@@ -35,7 +35,7 @@ export default async function Page() {
         ] }} />
       <StockActionPanel config={{ title: 'Duyệt điều chỉnh giá', endpoint: '/api/DrugStorage/MedicineAdjustPriceApproval',
         confirmText: 'Thực hiện duyệt/từ chối điều chỉnh giá?',
-        note: 'operationType theo bản gốc (4 = thực thi duyệt).',
+        note: 'Giữ loại thao tác 4 để thực thi duyệt như quy trình gốc.',
         fields: [
           { name: 'ypCodeStr', label: 'Mã thuốc', required: true },
           { name: 'operationType', label: 'Loại thao tác', type: 'number', required: true, defaultValue: '4' },
