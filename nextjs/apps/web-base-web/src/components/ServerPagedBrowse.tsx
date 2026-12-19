@@ -1,5 +1,5 @@
 'use client';
-import { friendlyErrorMessage } from '@his-next/i18n';
+import { formatCellValue, friendlyErrorMessage } from '@his-next/i18n';
 
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
@@ -61,17 +61,16 @@ function fmt(v: unknown): string {
 }
 
 function cellText(row: Row, cell: BrowseCell): string {
-  let s: string;
+  // dot-439: ngày/tiền/trạng thái qua formatCellValue theo khóa cột
+  // (trước hiện giá thô 1500.5); map tra trên giá trị thô trước khi định dạng.
   if (cell.fields && cell.fields.length > 0) {
-    const parts = cell.fields.map((f) => fmt(row[f])).filter((p) => p !== '—');
-    s = parts.length > 0 ? parts.join(' / ') : '—';
-  } else if (cell.field) {
-    s = fmt(row[cell.field]);
-  } else {
-    s = '—';
+    const parts = cell.fields.map((f) => formatCellValue(row[f], f)).filter((p) => p !== '—');
+    return parts.length > 0 ? parts.join(' / ') : '—';
   }
-  if (cell.map && s !== '—') s = cell.map[s] ?? s;
-  return s;
+  if (!cell.field) return '—';
+  const raw = fmt(row[cell.field]);
+  if (cell.map && raw !== '—' && cell.map[raw] !== undefined) return cell.map[raw];
+  return formatCellValue(row[cell.field], cell.field);
 }
 
 export function ServerPagedBrowse({

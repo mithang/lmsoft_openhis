@@ -1,5 +1,5 @@
 'use client';
-import { friendlyErrorMessage } from '@his-next/i18n';
+import { formatCellValue, friendlyErrorMessage } from '@his-next/i18n';
 
 import { useState } from 'react';
 import { AppTable } from '@his-next/ui-web';
@@ -122,7 +122,7 @@ export function WorkspaceClient({
             <p className="mb-2 text-sm text-slate-600">{totals.length} dòng thống kê (kèm dòng Tổng cộng như bản gốc khi có dữ liệu)</p>
             {totals.length > 0 ? (
               <AppTable caption="Thống kê theo vai trò"
-                columns={totalCols.map((c) => ({ key: c, header: c, render: (r: TotalRow) => String(r[c] ?? '—') }))}
+                columns={totalCols.map((c) => ({ key: c, header: c, render: (r: TotalRow) => formatCellValue(r[c], c) }))}
                 rows={totals} getRowKey={(r: TotalRow) => String(r.brxz ?? JSON.stringify(r))} />
             ) : null}
           </div>

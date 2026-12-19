@@ -1,5 +1,5 @@
 'use client';
-import { friendlyErrorMessage } from '@his-next/i18n';
+import { formatCellValue, friendlyErrorMessage } from '@his-next/i18n';
 
 import { useCallback, useEffect, useState } from 'react';
 import { AppButton, AppTable } from '@his-next/ui-web';
@@ -240,7 +240,7 @@ export function TinNhanClient({ initialJzh, initialXm }: { initialJzh?: string; 
             { key: 'from', header: 'Người gửi', render: (r: Row) => fmt(r.SendFrom) },
             { key: 'recipient', header: 'Người nhận', render: (r: Row) => fmt(r.Recipient) },
             { key: 'stu', header: 'Trạng thái', render: (r: Row) => NOTICE_STU[String(r.NoticeStu)] ?? fmt(r.NoticeStu) },
-            { key: 'time', header: 'Thời gian tạo nhóm', render: (r: Row) => fmt(r.CreateTime) },
+            { key: 'time', header: 'Thời gian tạo nhóm', render: (r: Row) => formatCellValue(r.CreateTime, 'CreateTime') },
           ]}
           rows={sent}
           getRowKey={(r: Row, i: number) => `${String(r.NoticeId ?? r.Id ?? i)}`}

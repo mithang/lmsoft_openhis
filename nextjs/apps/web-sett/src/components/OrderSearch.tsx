@@ -43,8 +43,13 @@ export function OrderSearch() {
 
   const val = (r: Record<string, unknown>, key: string): string => {
     const v = r[key];
-    if (v === null || v === undefined) return '—';
-    if (typeof v === 'number') return formatVND(v);
+    if (v === null || v === undefined || v === '') return '—';
+    // dot-439: chỉ TotalAmount định dạng tiền (số hoặc chuỗi số);
+    // số đơn/thẻ/khám là mã, trạng thái chưa có nhãn chắc — giữ nguyên.
+    if (key === 'TotalAmount') {
+      const n = typeof v === 'number' ? v : Number(v);
+      return Number.isFinite(n) ? formatVND(n) : String(v);
+    }
     return String(v);
   };
 
