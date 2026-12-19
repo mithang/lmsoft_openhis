@@ -359,7 +359,13 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
   // lưới 1 lần với mốc đã chọn; ô người dùng đã đổi không bị ghi đè.
   // Lỗi từng action: hiện thông báo tiếng Việt, option giữ rỗng thật.
   useEffect(() => {
-    const fields = (config.searchFields ?? []).filter((f) => f.optionsAction);
+    // dot-1582: formFields cũng nạp optionsAction (vd parentId loại
+    // vật tư bindSelect TypeTree gốc ProductType/Form) — dedupe theo
+    // name, searchFields thắng khi trùng tên; auto-select/tải lưới
+    // chỉ xét searchFields như cũ.
+    const seen = new Set<string>();
+    const fields = [...(config.searchFields ?? []), ...(config.formFields ?? [])]
+      .filter((f) => f.optionsAction && !seen.has(f.name) && seen.add(f.name));
     if (!fields.length) return;
     let cancelled = false;
     void (async () => {
@@ -401,7 +407,7 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
       // đây kể cả mốc rỗng/lỗi nạp (rỗng thật, thông báo đã hiện riêng).
       // dot-1524: manualLoad (gốc //gridList()) thì chỉ tự chọn mốc
       // vào ô, không tự tải lưới — chờ bấm Tìm kiếm như btn_search gốc.
-      if (fields.some((f) => f.optionsAutoSelectFirst) && !config.manualLoad) {
+      if ((config.searchFields ?? []).some((f) => f.optionsAutoSelectFirst) && !config.manualLoad) {
         setPage(1);
         void load(1, merged);
       }
@@ -903,8 +909,8 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
                   value={form[f.name] ?? ''}
                   onChange={(e) => setForm({ ...form, [f.name]: e.target.value })}
                 >
-                  <option value="">— Chọn —</option>
-                  {(f.options ?? []).map((o) => (
+                  <option value="">{f.optionsEmptyLabel ?? '— Chọn —'}</option>
+                  {(dynamicOptions[f.name] ?? f.options ?? []).map((o) => (
                     <option key={o.value} value={o.value}>{o.label}</option>
                   ))}
                 </select>

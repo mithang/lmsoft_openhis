@@ -14,9 +14,9 @@ export default async function Page() {
         title: 'Loại vật tư', description: 'Cây loại vật tư — đúng bản gốc.',
         action: 'TypeList', paged: false,
         searchFields: [{ name: 'keyWord', label: 'Từ khóa' }],
-        columns: [{ key: 'name', label: 'Tên loại' }, { key: 'parentId', label: 'Loại cha' }, { key: 'px', label: 'Thứ tự' }, { key: 'remark', label: 'Ghi chú' }, { key: 'zt', label: 'Hiệu lực', format: ZT_LABELS }],
+        columns: [{ key: 'name', label: 'Tên loại' }, { key: 'remark', label: 'Ghi chú' }, { key: 'zt', label: 'Hiệu lực', format: ZT_LABELS }, { key: 'CreatorCode', label: 'Người tạo' }, { key: 'CreateTime', label: 'Thời gian tạo' }],
         submitAction: 'TypeSubmit',
-        formFields: [{ name: 'name', label: 'Tên loại', required: true }, { name: 'parentId', label: 'Mã loại cha' }, { name: 'px', label: 'Thứ tự', type: 'number' }, { name: 'remark', label: 'Ghi chú' }, { name: 'zt', label: 'Trạng thái', type: 'select', defaultValue: '1', options: [{ value: '1', label: 'Hiệu lực' }, { value: '0', label: 'Không hiệu lực' }] }],
+        formFields: [{ name: 'parentId', label: 'Cấp trên', type: 'select', optionsAction: 'TypeTree', optionsValueKey: 'id', optionsTextKey: 'text', optionsEmptyLabel: '==Vui lòng chọn==' }, { name: 'name', label: 'Tên loại', required: true }, { name: 'px', label: 'Thứ tự', type: 'number' }, { name: 'remark', label: 'Ghi chú' }, { name: 'zt', label: 'Trạng thái', type: 'select', defaultValue: '1', options: [{ value: '1', label: 'Hiệu lực' }, { value: '0', label: 'Không hiệu lực' }] }],
         deleteAction: 'TypeDelete',
       }} />
     </Shell>
