@@ -263,14 +263,38 @@ export async function getOrderQuery(organizeId: string, params: { OrderNo?: stri
   ));
 }
 
+/**
+ * dot-1500 (residual dot-1488): hình data chi tiết đơn THẬT của Sett.API
+ * (OrderService.OrderDetail) KHÔNG phải mảng thuần mà là object
+ * {mzList:[...]} (đơn ngoại trú: OrderNo/mzh/cfh/cfje/cfmc/cflx/ksmc/
+ * ysmc/brxz/sfxmmc/sfxm/cfxmmx) hoặc {zyList:[...]} (đơn nội trú:
+ * OrderNo/zyh/dlcode/dlmc/je) — đúng OrderDetailVO gốc. Trước đây schema
+ * ép z.array nên đơn thật nào cũng lỗi parse ở BFF (demo 0 đơn nên chưa
+ * lộ; mobile đã sửa ở dot-1488, web-sett còn sót). Nhận cả mảng thuần để
+ * tương thích fixture/backend cũ (test dot-1345); object không có
+ * mzList/zyList (hoặc null/sai kiểu) vẫn fail-closed, không coi là rỗng.
+ */
+const OrderDetailDataSchema = z.union([
+  z.array(z.object({}).passthrough()),
+  z
+    .object({
+      mzList: z.array(z.object({}).passthrough()).optional(),
+      zyList: z.array(z.object({}).passthrough()).optional(),
+    })
+    .passthrough()
+    .refine((d) => Array.isArray(d.mzList) || Array.isArray(d.zyList))
+    .transform((d) => d.mzList ?? d.zyList ?? []),
+]);
+
 /** Chi tiết đơn hàng — POST api/OrderCenter/OrderDetailQuery. */
 export async function getOrderDetailQuery(organizeId: string, orderNo: string) {
   // dot-1345: bảng động PatientLookup/ItemizedStatement + CSV; consumer chỉ
   // đọc cột nghiệp vụ tường minh (OrderNo/mzh/zyh/dlcode/je...) — strip hết.
+  // dot-1500: unwrap {mzList}/{zyList} ở schema trên, payload gửi giữ nguyên.
   return stripDeniedDynamicColumns(await postSett(
     '/api/OrderCenter/OrderDetailQuery',
     { AppId: 'Sett', OrganizeId: organizeId, methodcode: 'OrderDetailQuery', paradata: { OrderNo: orderNo } },
-    z.array(z.object({}).passthrough()),
+    OrderDetailDataSchema,
   ));
 }
 
