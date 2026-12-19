@@ -224,3 +224,35 @@ export const CHUNG_TU_DETAIL_COLUMNS: ChungTuColumn[] = [
   { key: 'fph', label: 'Số hóa đơn' },
   { key: 'sccj', label: 'Nhà sản xuất' },
 ];
+
+/**
+ * Cột nhóm kho (dot-1358) — kho/nhap-kho|xuat-kho|xuat-truc-tiep cùng
+ * ReceiptMain (from=query) + ReceiptDetail như chung-tu nên tái dùng
+ * đúng tập key/thứ tự CHUNG_TU_COLUMNS, chỉ đổi nhãn ckbmmc/rkbmmc/
+ * crkfsmc theo ngữ cảnh từng trang. Căn cứ SQL GetCrkdjMainList:
+ * djlx=1 (Wbrk nhập ngoài) ckbmmc = tên nhà cung cấp (ckgys),
+ * rkbmmc = kho nhập (rkkf); djlx=2 (Wbck xuất ngoài) ckbmmc = kho
+ * xuất (ckkf), rkbmmc = tên nhà cung cấp (rkgys); djlx=3 (Zjck xuất
+ * trực tiếp) ckbm = kho hiện tại, rkbm nhãn gốc 'Kho nhập'
+ * (DirectDelivery.cshtml). Nhãn hình thức theo form gốc InStorage
+ * ('Hình thức nhập kho') / OutStorage+DirectDelivery ('Hình thức
+ * xuất kho'). crkId/djlx vẫn trong row cho detailParam/rowActions.
+ */
+const relabelChungTu = (labels: Record<string, string>): ChungTuColumn[] =>
+  CHUNG_TU_COLUMNS.map((c) => (labels[c.key] ? { ...c, label: labels[c.key] } : c));
+
+export const KHO_NHAP_COLUMNS: ChungTuColumn[] = relabelChungTu({
+  ckbmmc: 'Nhà cung cấp',
+  rkbmmc: 'Kho nhập',
+  crkfsmc: 'Hình thức nhập kho',
+});
+
+export const KHO_XUAT_COLUMNS: ChungTuColumn[] = relabelChungTu({
+  rkbmmc: 'Nhà cung cấp',
+  crkfsmc: 'Hình thức xuất kho',
+});
+
+export const KHO_XUAT_TRUC_TIEP_COLUMNS: ChungTuColumn[] = relabelChungTu({
+  rkbmmc: 'Kho nhập',
+  crkfsmc: 'Hình thức xuất kho',
+});
