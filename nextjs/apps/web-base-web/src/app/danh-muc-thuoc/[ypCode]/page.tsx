@@ -5,6 +5,13 @@ import { DetailGroups, fmtDetail } from '@/components/DetailGroups';
 import { DEMO_ORGANIZE_ID, getMedicineByCode } from '@/lib/manage-api';
 import { requireOperator } from '@/lib/require-operator';
 import { flagLabel, jzlxLabel, zfxzLabel } from '@/lib/code-labels';
+import { lookupLabel } from '@/lib/code-lookups';
+import {
+  fetchChargeCategoryNameMap,
+  fetchFormulationNameMap,
+  fetchMedicineClassificationNameMap,
+  fetchMedicineUsageNameMap,
+} from '@/lib/code-lookups-server';
 
 export const dynamic = 'force-dynamic';
 
@@ -20,6 +27,18 @@ export default async function MedicineDetailPage({ params }: { params: Promise<{
   const code = decodeURIComponent(ypCode);
   const row = await getMedicineByCode(code, operator.topOrganizeId ?? DEMO_ORGANIZE_ID);
   if (!row) notFound();
+
+  // dot-1506: jx/dlCode/yfCode/ypflCode là mã của selector gốc
+  // (SysMedicineAdd) — tra tên fail-soft qua action allowlist, không
+  // tra được (kể cả mục zt='0') giữ mã thô; ypcd không nguồn tên giữ
+  // nhãn "(mã)". Chỉ gọi lookup khi mã có mặt.
+  const empty = new Map<string, string>();
+  const [jxNames, dlNames, yfNames, ypflNames] = await Promise.all([
+    row.jx?.trim() ? fetchFormulationNameMap(operator) : empty,
+    row.dlCode?.trim() ? fetchChargeCategoryNameMap(operator, row.OrganizeId) : empty,
+    row.yfCode?.trim() ? fetchMedicineUsageNameMap(operator) : empty,
+    row.ypflCode?.trim() ? fetchMedicineClassificationNameMap(operator) : empty,
+  ]);
 
   const jl = [fmtDetail(row.jl), fmtDetail(row.jldw)].filter((p) => p !== '—').join(' ') || '—';
   return (
@@ -49,7 +68,7 @@ export default async function MedicineDetailPage({ params }: { params: Promise<{
           {
             title: 'Dạng / liều',
             rows: [
-              { label: 'Dạng bào chế (mã)', value: fmtDetail(row.jx) },
+              { label: 'Dạng bào chế', value: lookupLabel(row.jx, jxNames) },
               { label: 'Hàm lượng', value: jl },
               { label: 'Quy cách', value: fmtDetail(row.ypgg) },
               { label: 'Số lượng / đơn vị đóng gói', value: `${fmtDetail(row.bzs)} / ${fmtDetail(row.bzdw)}` },
@@ -62,9 +81,9 @@ export default async function MedicineDetailPage({ params }: { params: Promise<{
             rows: [
               { label: 'Nhà sản xuất', value: fmtDetail(row.ycmc) },
               { label: 'Đơn vị cung ứng', value: fmtDetail(row.ghdw) },
-              { label: 'Nhóm thuốc (mã)', value: fmtDetail(row.dlCode) },
-              { label: 'Đường dùng (mã)', value: fmtDetail(row.yfCode) },
-              { label: 'Phân loại thuốc (mã)', value: fmtDetail(row.ypflCode) },
+              { label: 'Nhóm thuốc', value: lookupLabel(row.dlCode, dlNames) },
+              { label: 'Đường dùng', value: lookupLabel(row.yfCode, yfNames) },
+              { label: 'Phân loại thuốc', value: lookupLabel(row.ypflCode, ypflNames) },
               { label: 'Xuất xứ (mã)', value: fmtDetail(row.ypcd) },
             ],
           },

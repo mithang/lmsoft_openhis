@@ -75,7 +75,8 @@ describe('dot-1433 BaseWeb lookup type/zxks, zhxz giữ mã', () => {
     const server = read('src/lib/code-lookups-server.ts');
     expect(server).toContain("callBase(\n      'ItemsType_GetTreeJson'");
     expect(server).toContain("callBase(\n      'Department_GetTreeSelectJson'");
-    expect(server.match(/catch \{\s*return new Map\(\);/g)).toHaveLength(2);
+    // dot-1506 thêm 4 fetcher fail-soft cùng mẫu: tổng đúng 6
+    expect(server.match(/catch \{\s*return new Map\(\);/g)).toHaveLength(6);
   });
 
   it('wire đúng chỗ; zhxz vẫn "(mã)" không map đoán; payload không đổi', () => {

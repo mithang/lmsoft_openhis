@@ -23,6 +23,25 @@
  *
  * Chỉ hiển thị: payload/form/submit không đổi. Mã không tra được (lookup
  * lỗi/rỗng, mã lạ, trùng mã khác tên) giữ nguyên mã thô; rỗng → "—".
+ *
+ * dot-1506 — chi tiết thuốc/thu phí (Manage VO chỉ trả mã):
+ * - jx: SysMedicineAdd.cshtml ô jxmc floating selector
+ *   /SysMedicineFormulation/GetListSelectJson, chọn ghi jx=jxCode,
+ *   hiện jxmc; repo GetValidList xt_ypjx zt='1' {jxCode, jxmc}.
+ * - dlCode (thuốc) + sfdlCode (hạng mục): form gốc bindSelect
+ *   /ChargeCategory/GetTreeSelectJson?organizeId=<org của bản ghi>,
+ *   mặc định treeidFieldName="Code" → node {id=dlCode, text=dlmc};
+ *   backend parity giữ contract, GetValidList org + zt='1'.
+ * - yfCode: entity SysMedicine "Cách dùng thuốc"; gốc GetUsageFloat
+ *   xt_ypyf zt='1' {yfCode, yfmc} (selector mryfmc cùng nguồn).
+ * - ypflCode: SysMedicineAdd.cshtml ô ypflMc floating selector
+ *   /SysMedicineClassification/GetListSelectJson, chọn ghi
+ *   ypflCode, hiện ypflmc; repo GetValidList xt_ypfl zt='1'.
+ * - ypcd: int? không comment/form selector/dictionary gốc tìm được
+ *   → giữ "Xuất xứ (mã)", không đoán. flCode: nguồn tên
+ *   SysChargeClassification_GetTreeSelectJson chưa trong allowlist
+ *   BFF → không gọi, giữ mã. Mã của mục zt='0' không có trong
+ *   GetValidList nên giữ mã thô (fail-soft trung thực).
  */
 
 export type CodeNameMap = ReadonlyMap<string, string>;

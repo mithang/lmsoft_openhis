@@ -44,8 +44,11 @@ describe('dot-1427 BaseWeb mã residual zfxz/jzlx/dllx + Users organizeName rỗ
     expect(med).toContain("label: 'Loại ghi sổ khu bệnh', value: jzlxLabel(row.jzlx)");
     expect(med).not.toContain('Loại kê đơn');
     expect(med).toContain('value: zfxzLabel(row.zfxz)');
-    for (const l of ['Dạng bào chế (mã)', 'Nhóm thuốc (mã)', 'Đường dùng (mã)', 'Phân loại thuốc (mã)', 'Xuất xứ (mã)'])
-      expect(med).toContain(l);
+    // dot-1506: 4 mã đầu đã lookup tên thật (khóa ở test dot-1506),
+    // chỉ ypcd không nguồn tên còn "(mã)".
+    for (const l of ['Dạng bào chế (mã)', 'Nhóm thuốc (mã)', 'Đường dùng (mã)', 'Phân loại thuốc (mã)'])
+      expect(med).not.toContain(l);
+    expect(med).toContain('Xuất xứ (mã)');
     const chg = read('src/app/danh-muc-thu-phi/[sfxmCode]/page.tsx');
     expect(chg).toContain('value: zfxzLabel(row.zfxz)');
     expect(chg).toContain("label: 'Loại hạng mục', value: fmtDetail(row.dllx)");

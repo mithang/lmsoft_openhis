@@ -6,7 +6,7 @@ import { DEMO_ORGANIZE_ID, getChargeItemByCode } from '@/lib/manage-api';
 import { requireOperator } from '@/lib/require-operator';
 import { flagLabel, zfxzLabel } from '@/lib/code-labels';
 import { lookupLabel } from '@/lib/code-lookups';
-import { fetchDepartmentNameMap } from '@/lib/code-lookups-server';
+import { fetchChargeCategoryNameMap, fetchDepartmentNameMap } from '@/lib/code-lookups-server';
 
 export const dynamic = 'force-dynamic';
 
@@ -36,9 +36,14 @@ export default async function ChargeItemDetailPage({
   // dot-1433: zxks là Code khoa (form gốc bindSelect Department/
   // GetTreeSelectJson theo org của hạng mục) — tra tên khoa fail-soft,
   // không tra được giữ mã thô.
-  const deptNames = row.zxks?.trim()
-    ? await fetchDepartmentNameMap(operator, row.OrganizeId)
-    : new Map<string, string>();
+  const empty = new Map<string, string>();
+  const [deptNames, sfdlNames] = await Promise.all([
+    row.zxks?.trim() ? fetchDepartmentNameMap(operator, row.OrganizeId) : empty,
+    // dot-1506: sfdlCode là dlCode của ChargeCategory (form gốc
+    // bindSelect GetTreeSelectJson theo org hạng mục) — tra tên
+    // fail-soft; flCode giữ mã (action phân loại chưa allowlist).
+    row.sfdlCode?.trim() ? fetchChargeCategoryNameMap(operator, row.OrganizeId) : empty,
+  ]);
 
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
@@ -59,7 +64,7 @@ export default async function ChargeItemDetailPage({
               { label: 'Mã hạng mục', value: fmtDetail(row.sfxmCode) },
               { label: 'Tên hạng mục', value: fmtDetail(row.sfxmmc) },
               { label: 'Mã phiên âm', value: fmtDetail(row.py) },
-              { label: 'Mã nhóm thu phí', value: fmtDetail(row.sfdlCode) },
+              { label: 'Nhóm thu phí', value: lookupLabel(row.sfdlCode, sfdlNames) },
               { label: 'Loại hạng mục', value: fmtDetail(row.dllx) } /* dllx = Name loại sẵn từ backend, không phải mã */,
               { label: 'Mã phân loại', value: fmtDetail(row.flCode) },
             ],

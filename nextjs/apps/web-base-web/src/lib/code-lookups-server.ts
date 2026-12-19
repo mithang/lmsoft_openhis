@@ -55,3 +55,80 @@ export async function fetchDepartmentNameMap(
     return new Map();
   }
 }
+
+/**
+ * dot-1506 — 4 lookup chi tiết thuốc/thu phí, action đều đã trong
+ * BASE_READ_ACTIONS; bằng chứng gốc ở code-lookups.ts. keyword rỗng
+ * = toàn bộ mục zt='1' như selector gốc khi chưa gõ.
+ */
+
+/** Dạng bào chế jxCode→jxmc (entity xt_ypjx, không lấy jxId làm khóa). */
+export async function fetchFormulationNameMap(operator: OperatorModel): Promise<CodeNameMap> {
+  try {
+    const data = await callBase(
+      'SysMedicineFormulation_GetListSelectJson',
+      {},
+      { identity: identityFromOperator(operator), organizeId: sessionOrganizeId(operator) },
+      'rows',
+    );
+    return buildCodeNameMap(data, ['jxCode'], ['jxmc']);
+  } catch {
+    return new Map();
+  }
+}
+
+/** Phân loại thuốc ypflCode→ypflmc (entity xt_ypfl). */
+export async function fetchMedicineClassificationNameMap(
+  operator: OperatorModel,
+): Promise<CodeNameMap> {
+  try {
+    const data = await callBase(
+      'SysMedicineClassification_GetListSelectJson',
+      {},
+      { identity: identityFromOperator(operator), organizeId: sessionOrganizeId(operator) },
+      'rows',
+    );
+    return buildCodeNameMap(data, ['ypflCode'], ['ypflmc']);
+  } catch {
+    return new Map();
+  }
+}
+
+/** Cách dùng yfCode→yfmc (xt_ypyf qua GetUsageFloat, allowlist 'any'). */
+export async function fetchMedicineUsageNameMap(operator: OperatorModel): Promise<CodeNameMap> {
+  try {
+    const data = await callBase(
+      'SysMedicine_GetUsageFloat',
+      {},
+      { identity: identityFromOperator(operator), organizeId: sessionOrganizeId(operator) },
+      'any',
+    );
+    return buildCodeNameMap(data, ['yfCode'], ['yfmc']);
+  } catch {
+    return new Map();
+  }
+}
+
+/**
+ * Nhóm thu phí dlCode→dlmc theo org của bản ghi (dlCode thuốc /
+ * sfdlCode hạng mục; form gốc bindSelect organizeId của bản ghi,
+ * thiếu thì org session). Không truyền treeidFieldName → mặc định
+ * "Code": node {id=dlCode, text=dlmc, value=dlCode}.
+ */
+export async function fetchChargeCategoryNameMap(
+  operator: OperatorModel,
+  organizeId?: string | null,
+): Promise<CodeNameMap> {
+  try {
+    const org = organizeId?.trim() ? organizeId.trim() : sessionOrganizeId(operator);
+    const data = await callBase(
+      'ChargeCategory_GetTreeSelectJson',
+      {},
+      { identity: identityFromOperator(operator), organizeId: org },
+      'rows',
+    );
+    return buildCodeNameMap(data, ['id', 'value'], ['text']);
+  } catch {
+    return new Map();
+  }
+}
