@@ -57,7 +57,7 @@ const EXPECTED = {
     listAction: 'CommonLibrary_GetGridJson',
     idField: 'ypId',
     fixedParams: { dlCode: '18' },
-    fields: ['ypmc', 'ypCode', 'py', 'ypgg', 'ycmc', 'sfdlMc', 'ypflMc', 'lsj', 'zt', 'dlCode', 'bzdw', 'jldw', 'jl', 'ybbz', 'zfxz', 'zycldw', 'mzcldw', 'jzlx', 'jybz', 'jx', 'yptssx', 'tsypbz'], // dot-1601 +jzlx/jybz, dot-1627 dict (zbbz comment-out gốc)
+    fields: ['ypmc', 'ypCode', 'py', 'ypgg', 'ycmc', 'sfdlMc', 'ypflMc', 'lsj', 'zt', 'dlCode', 'bzdw', 'jldw', 'jl', 'ybbz', 'zfxz', 'zycldw', 'mzcldw', 'jzlx', 'jybz', 'jx', 'yptssx', 'tsypbz', 'spm', 'pzwh', 'mrjl', 'gjybdm', 'gjybmc', 'ybdm', 'ybgg', 'zfbl', 'bz', 'pfj', 'zxdw', 'zycls', 'mzcls', 'bzs', 'dcxl', 'mbxl', 'djdw', 'ypbzdm', 'mzzybz', 'cxjje', 'ypzsm'], // dot-1601 +jzlx/jybz, dot-1627 dict (zbbz comment-out gốc), dot-1647 field thuốc/vật tư
   },
   sfxm: {
     listAction: 'SysChargeItem_GetGridJson',

@@ -27,6 +27,7 @@ describe('dot-1321 BaseHosp shape A', () => {
       'ypmc', 'ypCode', 'py', 'ypgg', 'ycmc', 'sfdlMc', 'ypflMc', 'lsj',
       'jzlx', 'jybz', 'zt', 'dlCode', 'bzdw', 'jldw', 'jl', 'ybbz', 'zfxz',
       'zycldw', 'mzcldw', 'jx', 'zbbz', 'yptssx', 'tsypbz', // dot-1601 jzlx/jybz, dot-1627 dict
+      'spm', 'pzwh', 'mrjl', 'gjybdm', 'gjybmc', 'ybdm', 'ybgg', 'zfbl', 'bz', 'pfj', 'zxdw', 'zycls', 'mzcls', 'bzs', 'dcxl', 'mbxl', 'djdw', 'ypbzdm', 'mzzybz', 'cxjje', 'ypzsm', // dot-1647 field thuốc
     ]);
     expect(src).toContain("idField: 'ypId'");
     // dot-1480: preload sửa đúng gốc SysCommonMedicineAdd
