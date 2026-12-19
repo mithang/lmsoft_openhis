@@ -9,6 +9,8 @@ import { describe, expect, it, vi } from 'vitest';
 // (W196). Bao-cao chỉ phần cột — wiring giữ nguyên từng chữ chờ dot C;
 // hideEdit chỉ tu-van; du-an nối Project_UpdateMl kèm preload
 // Project_GetMlByKmdm + chốt không mở form sửa trống khi preload lỗi/rỗng.
+// dot-1456: quét config toàn app gồm cả component (ItemsDataByType của
+// dot-1441) và khóa exact 57 config, sửa đếm thiếu 56<57 tiền tồn tại.
 vi.mock('@his-next/i18n', () => ({
   fieldLabel: (k: string) => k,
   formatCellValue: (v: unknown) => String(v ?? ''),
@@ -28,24 +30,27 @@ const appDir = join(srcDir, 'app');
 const page = (rel: string) => readFileSync(join(appDir, rel, 'page.tsx'), 'utf8');
 const client = readFileSync(join(srcDir, 'components/BaseCrudClient.tsx'), 'utf8');
 
-/** Trích đoạn fields: [...] cân bằng ngoặc (bỏ qua searchFields/options lồng). */
-function fieldsSegment(src: string): string {
-  const start = src.indexOf('fields: [');
-  expect(start).toBeGreaterThanOrEqual(0);
-  let depth = 0;
-  let quote = '';
-  for (let i = start + 'fields: '.length; i < src.length; i++) {
-    const c = src[i];
-    if (quote) {
-      if (c === quote && src[i - 1] !== '\\') quote = '';
-    } else if (c === "'" || c === '"' || c === '`') quote = c;
-    else if (c === '[' || c === '{') depth++;
-    else if (c === ']' || c === '}') {
-      depth--;
-      if (depth === 0) return src.slice(start, i + 1);
+/** Trích mọi đoạn fields: [...] cân bằng ngoặc (bỏ qua searchFields/options lồng).
+ * dot-1456: một file có thể chứa config ngoài page (component), mỗi mảng
+ * fields: là một config — đếm theo mảng, không đếm theo file/page. */
+function fieldsSegments(src: string): string[] {
+  const starts = [...src.matchAll(/(?<![A-Za-z])fields: \[/g)].map((m) => m.index);
+  return starts.map((start) => {
+    let depth = 0;
+    let quote = '';
+    for (let i = start + 'fields: '.length; i < src.length; i++) {
+      const c = src[i];
+      if (quote) {
+        if (c === quote && src[i - 1] !== '\\') quote = '';
+      } else if (c === "'" || c === '"' || c === '`') quote = c;
+      else if (c === '[' || c === '{') depth++;
+      else if (c === ']' || c === '}') {
+        depth--;
+        if (depth === 0) return src.slice(start, i + 1);
+      }
     }
-  }
-  throw new Error('fields segment không đóng ngoặc');
+    throw new Error('fields segment không đóng ngoặc');
+  });
 }
 
 interface ParsedField {
@@ -58,9 +63,10 @@ interface ParsedField {
   password: boolean;
 }
 
-function parseFields(src: string): ParsedField[] {
-  const seg = fieldsSegment(src);
-  const starts = [...seg.matchAll(/\{ name: '([^']+)'/g)];
+function parseFieldSegment(seg: string): ParsedField[] {
+  // \s* sau {: field nhiều dòng trong component (ItemId của ItemsDataByType,
+  // dot-1441) vẫn phải được đếm, không gộp vào field trước.
+  const starts = [...seg.matchAll(/\{\s*name: '([^']+)'/g)];
   return starts.map((m, i) => {
     const chunk = seg.slice(m.index, starts[i + 1]?.index ?? seg.length);
     return {
@@ -75,20 +81,54 @@ function parseFields(src: string): ParsedField[] {
   });
 }
 
+function parseFields(src: string): ParsedField[] {
+  const segs = fieldsSegments(src);
+  expect(segs.length).toBeGreaterThanOrEqual(1);
+  return parseFieldSegment(segs[0]);
+}
+
 const tuples = (rel: string) =>
   parseFields(page(rel)).map((f) => [f.name, f.hideInTable, f.hideInForm, f.required]);
 
-function allCrudPages(dir: string, prefix = ''): { rel: string; src: string }[] {
-  const out: { rel: string; src: string }[] = [];
-  for (const e of readdirSync(dir, { withFileTypes: true })) {
-    const rel = prefix ? `${prefix}/${e.name}` : e.name;
-    if (e.isDirectory()) out.push(...allCrudPages(join(dir, e.name), rel));
-    else if (e.name === 'page.tsx') {
-      const src = readFileSync(join(dir, e.name), 'utf8');
-      if (src.includes('BaseCrudClient config')) out.push({ rel, src });
+/** Mọi file chứa config BaseCrud thật: page inline config lẫn component
+ * render <BaseCrudClient> với config dựng trong component (dot-1441 chuyển
+ * config tu-dien sang ItemsDataByType nên quét chỉ page.tsx đếm thiếu 1:
+ * 56 thay vì 57 — dot-1456). Trừ chính BaseCrudClient.tsx (định nghĩa
+ * type/helper, không phải config). Config import từ nơi khác mà file
+ * render không có mảng fields: sẽ làm tổng dưới đây lệch -> đỏ để cập
+ * nhật cách quét có chủ đích, không lọt im lặng. */
+function crudSourceFiles(): { rel: string; src: string }[] {
+  const walk = (
+    dir: string,
+    prefix: string,
+    accept: (name: string) => boolean,
+  ): { rel: string; src: string }[] => {
+    const out: { rel: string; src: string }[] = [];
+    for (const e of readdirSync(dir, { withFileTypes: true })) {
+      const rel = prefix ? `${prefix}/${e.name}` : e.name;
+      if (e.isDirectory()) out.push(...walk(join(dir, e.name), rel, accept));
+      else if (accept(e.name)) {
+        const src = readFileSync(join(dir, e.name), 'utf8');
+        if (src.includes('<BaseCrudClient')) out.push({ rel, src });
+      }
     }
-  }
-  return out;
+    return out;
+  };
+  return [
+    ...walk(appDir, '', (name) => name === 'page.tsx'),
+    ...walk(
+      join(srcDir, 'components'),
+      'components',
+      (name) => name.endsWith('.tsx') && name !== 'BaseCrudClient.tsx',
+    ),
+  ];
+}
+
+/** Một entry cho mỗi config thật (mỗi mảng fields: trong file nguồn CRUD). */
+function allCrudConfigs(): { rel: string; src: string; fields: ParsedField[] }[] {
+  return crudSourceFiles().flatMap(({ rel, src }) =>
+    fieldsSegments(src).map((seg) => ({ rel, src, fields: parseFieldSegment(seg) })),
+  );
 }
 
 describe('dot-1329 helper thuần tableFields/formFields/pickFormSource', () => {
@@ -285,10 +325,29 @@ describe('dot-1329 bốn trang đích đúng bảng spec §4', () => {
 
 describe('dot-1329 cấm cấu hình toàn app', () => {
   it('57 config: không hideInForm+required/hideInTable/createOnly/submitAs/password, không bảng 0 cột', () => {
-    const pages = allCrudPages(appDir);
-    expect(pages.length).toBeGreaterThanOrEqual(57);
-    for (const { rel, src } of pages) {
-      const fields = parseFields(src);
+    const configs = allCrudConfigs();
+    // dot-1456: khóa exact tổng config thật = 56 page inline + 1 config
+    // tu-dien trong components/ItemsDataByType.tsx (dot-1441). Thiếu/thừa
+    // 1 config đều đỏ; thêm config mới phải nâng số này có chủ đích kèm
+    // rà soát cấm cấu hình dưới đây, không hạ ngưỡng cho xanh.
+    expect(configs.length).toBe(57);
+    expect(crudSourceFiles().length).toBe(57);
+    // Config tu-dien phải nằm trong tập quét và đủ 7 field như trước
+    // dot-1441 (Name/Code/ItemId required, ParentId/Description/px/zt).
+    const tuDien = configs.filter((c) => c.rel === 'components/ItemsDataByType.tsx');
+    expect(tuDien).toHaveLength(1);
+    expect(
+      tuDien[0].fields.map((f) => [f.name, f.hideInTable, f.hideInForm, f.required]),
+    ).toEqual([
+      ['Name', false, false, true],
+      ['Code', false, false, true],
+      ['ItemId', false, false, true],
+      ['ParentId', false, false, false],
+      ['Description', false, false, false],
+      ['px', false, false, false],
+      ['zt', false, false, false],
+    ]);
+    for (const { rel, fields } of configs) {
       for (const f of fields) {
         if (f.hideInForm) {
           expect(f.required, `${rel}:${f.name} hideInForm+required`).toBe(false);
@@ -308,14 +367,16 @@ describe('dot-1329 cấm cấu hình toàn app', () => {
   });
 
   it('hideEdit chỉ tu-van, updateAction/formActionParams chỉ du-an trong dot B', () => {
-    const pages = allCrudPages(appDir);
-    expect(pages.filter((p) => p.src.includes('hideEdit: true')).map((p) => p.rel)).toEqual([
+    // dot-1456: quét cả component config (ItemsDataByType) như page, để
+    // config chuyển vào component không thoát các cấm này.
+    const configs = allCrudConfigs();
+    expect(configs.filter((p) => p.src.includes('hideEdit: true')).map((p) => p.rel)).toEqual([
       'he-thong/tu-van/page.tsx',
     ]);
-    expect(pages.filter((p) => p.src.includes('updateAction:')).map((p) => p.rel)).toEqual([
+    expect(configs.filter((p) => p.src.includes('updateAction:')).map((p) => p.rel)).toEqual([
       'to-chuc/du-an/page.tsx',
     ]);
-    expect(pages.filter((p) => p.src.includes('formActionParams:')).map((p) => p.rel)).toEqual([
+    expect(configs.filter((p) => p.src.includes('formActionParams:')).map((p) => p.rel)).toEqual([
       'to-chuc/du-an/page.tsx',
     ]);
   });
