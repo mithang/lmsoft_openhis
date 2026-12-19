@@ -15,6 +15,15 @@
  * topOrganizeId thì dùng, nhiều khớp top không exact là mơ hồ —
  * không chọn theo thứ tự, không fallback tổ chức đầu danh sách.
  * Không đọc/bịa AppConfig/HospitalName.
+ *
+ * dot-1527: residual dot-1519 — trùng exact organizeId (dữ liệu hỏng)
+ * vẫn lấy bản ghi đầu tiên nên tên hiển thị phụ thuộc thứ tự OrgList
+ * (đảo thứ tự là đổi tên, một bản tên trống/một bản có tên còn lật
+ * org-name-empty <-> ok). Nay nhiều bản exact khác tên (sau trim)
+ * hoặc khác topOrganizeId (chuẩn hoá trim/thường) là mơ hồ
+ * 'org-ambiguous' như nhiều khớp top — fail-closed, không chọn theo
+ * thứ tự; các bản exact giống hệt nhau (cùng tên/top) vẫn dùng được
+ * như một bản duy nhất, tên trống giống hệt vẫn 'org-name-empty'.
  */
 export interface SessionOrg {
   organizeId?: string | null;
@@ -50,7 +59,18 @@ export function resolveSessionOrg(
   if (!sessionOrgId) return { status: 'blocked', reason: 'no-session-org' };
   // Exact organizeId trước — tổ chức con khớp qua topOrganizeId không
   // được thắng tổ chức gốc chỉ vì đứng trước trong OrgList (dot-1511).
-  let org = orgs.find((o) => norm(o.organizeId) === sessionOrgId);
+  // Trùng exact khác tên/top là dữ liệu hỏng mơ hồ (dot-1527): không
+  // lấy bản đầu theo thứ tự; giống hệt nhau thì dùng như một bản.
+  const exactMatches = orgs.filter((o) => norm(o.organizeId) === sessionOrgId);
+  let org: SessionOrg | undefined = exactMatches[0];
+  if (org && exactMatches.length > 1) {
+    const firstName = (org.name ?? '').trim();
+    const firstTop = norm(org.topOrganizeId);
+    const identical = exactMatches.every(
+      (o) => (o.name ?? '').trim() === firstName && norm(o.topOrganizeId) === firstTop,
+    );
+    if (!identical) return { status: 'blocked', reason: 'org-ambiguous' };
+  }
   if (!org) {
     const topMatches = orgs.filter((o) => norm(o.topOrganizeId) === sessionOrgId);
     if (topMatches.length > 1) return { status: 'blocked', reason: 'org-ambiguous' };

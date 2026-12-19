@@ -27,6 +27,10 @@
  * dot-1519: logic khớp chuyển sang resolver dùng chung
  * lib/session-org.ts để menu và /chon-co-so hết lệch thứ tự/fallback
  * org đầu; API và hành vi của module này giữ nguyên.
+ *
+ * dot-1527: trùng exact organizeId khác tên/top trong resolver chung
+ * cũng blocked 'org-ambiguous' (giống hệt nhau vẫn dùng); API/lý do
+ * của module này không đổi, chỉ hết chọn bản exact đầu theo thứ tự.
  */
 import {
   resolveSessionOrg,
