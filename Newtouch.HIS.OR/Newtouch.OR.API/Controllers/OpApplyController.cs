@@ -122,7 +122,11 @@ namespace Newtouch.OR.API.Controllers
                     return;
                 }
                 var oplist = _applyDmnService.GetOpApplybyzyh(r.zyh, r.sqlx, r.OrganizeId);
-                resp.data = new { rows = oplist, page = 1, records = 1, total = oplist.Count };
+                // dot-1682: records truoc day hardcode 1 (ke thua Web goc)
+                // trong khi total=Count; FE GridPanel lay records||total
+                // lam tong dong nen luon hien "Tong 1 dong"/1 trang du
+                // nhieu don. records=Count nhu GetPatGridList ke ben.
+                resp.data = new { rows = oplist, page = 1, records = oplist.Count, total = oplist.Count };
                 resp.code = ResponseResultCode.SUCCESS;
             }, req));
 

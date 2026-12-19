@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { fieldLabel, formatCellValue, friendlyErrorMessage } from '@his-next/i18n';
-import { actionSuccessText, columnCellText, firstNonEmptyText, isEmptyCellValue, lookupNestedRows, lookupObjectRows, type LookupNestedSection } from '@/lib/or-lookup';
+import { actionSuccessText, columnCellText, firstNonEmptyText, gridPageRows, isEmptyCellValue, lookupNestedRows, lookupObjectRows, type LookupNestedSection } from '@/lib/or-lookup';
 import type { CatalogOption } from '@/lib/or-catalog-options';
 
 /**
@@ -283,7 +283,8 @@ export function GridPanel({
           <p className="mt-3 text-sm text-slate-500">
             Tổng {grid.records || grid.total} dòng — trang {page}/{totalPages}
           </p>
-          <DataTable columns={columns} rows={grid.rows} />
+          {/* dot-1682: endpoint tra toan bo dong thi slice theo trang; server-paged giu nguyen. */}
+          <DataTable columns={columns} rows={gridPageRows(grid.rows, page, pageSize, grid.records || grid.total)} />
           <div className="mt-3 flex gap-2">
             <button
               className={btnGhostCls}

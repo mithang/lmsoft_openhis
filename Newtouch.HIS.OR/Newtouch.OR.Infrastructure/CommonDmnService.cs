@@ -34,7 +34,12 @@ where zt='1' and organizeid=@orgId
             {
                 sql += " and bqcode=@bqcode ";
             }
-            if (!string.IsNullOrWhiteSpace(bqcode))
+            // dot-1682: dieu kien exists staff-ward truoc day kiem
+            // bqcode thay vi staffgh, ma moi caller hien tai truyen
+            // staffgh=null (@ysgh='') nen tra Getbqlist theo code luon
+            // rong. Kiem dung tham so staffgh; khong co staffgh thi
+            // chi loc bqcode exact nhu GetRoomlist/GetAneslist. Chi doc.
+            if (!string.IsNullOrWhiteSpace(staffgh))
             {
                 sql += @" and exists(select 1 from NewtouchHIS_Base..V_C_Sys_StaffWard b with(nolock) 
  where a.organizeid = b.organizeid and b.staffgh = @ysgh and b.bqCode = a.bqcode  and b.zt = 1)";

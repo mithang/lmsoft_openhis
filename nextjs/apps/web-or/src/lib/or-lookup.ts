@@ -101,6 +101,33 @@ export function dateTimeCellText(value: unknown, key?: string): string {
  * tren N". Kep ve trang cuoi that; page le/NaN/<=0 ve 1, totalPages
  * le/NaN/<=0 coi nhu 1. Chi hien thi phan trang client-side.
  */
+/**
+ * dot-1682: GridPanel hua phan trang pageSize/trang, nhung nhieu
+ * endpoint OR tra TOAN BO dong khong phan trang server
+ * (GetPatGridList/GetGridList sap xep/GetGridListOP/ORPatList/
+ * GetDicChargeItems: rows.length === records) — truoc day hien het
+ * >pageSize dong o trang 1 va nut Trang sau tai lai cung toan bo
+ * dong do gan nhan trang 2. Payload toan-bo (records === rows.length
+ * va vuot pageSize) thi slice client theo trang da kep; payload
+ * phan trang server (records > rows.length, vd catalog/
+ * GetPagintionListForRegistration qua QueryWithPage) giu nguyen
+ * rows server tra. Chi hien thi; payload/filter/key khong doi.
+ */
+export function gridPageRows<T>(
+  rows: readonly T[],
+  page: unknown,
+  pageSize: unknown,
+  records: unknown,
+): T[] {
+  const size = Math.floor(Number(pageSize));
+  if (!Number.isFinite(size) || size < 1) return [...rows];
+  if (rows.length <= size) return [...rows];
+  if (Number(records) !== rows.length) return [...rows];
+  const totalPages = Math.ceil(rows.length / size);
+  const current = clampListPage(page, totalPages);
+  return rows.slice((current - 1) * size, current * size);
+}
+
 export function clampListPage(page: unknown, totalPages: unknown): number {
   const total = Math.floor(Number(totalPages));
   const last = Number.isFinite(total) && total >= 1 ? total : 1;
