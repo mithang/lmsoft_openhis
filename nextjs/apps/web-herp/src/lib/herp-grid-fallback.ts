@@ -26,6 +26,14 @@
  * nên fallback hiện hai cột trùng hệt (cùng nhãn Mã), tương tự
  * ParentId/parentId ở dòng muộn. Nay dedupe không phân biệt
  * hoa/thường, giữ khóa xuất hiện đầu tiên.
+ * dot-1731: cột giữ casing xuất hiện đầu tiên nhưng render cũ tra
+ * r[key] exact — dòng muộn chỉ mang biến thể casing khác (ID/
+ * Name/ParentId/ZT) bị trống ô dù có giá trị. herpFallbackCellValue
+ * tra exact trước, thiếu mới lấy biến thể không phân biệt
+ * hoa/thường; null tường minh ở khóa exact vẫn giữ nguyên.
+ * Cùng vòng: biến thể casing của khóa ưu tiên (Name/GG/ZT) vẫn
+ * được ưu tiên thứ tự + nhãn như bản thường (verify dot-1721
+ * residual giữ-khóa-đầu mất ưu tiên/nhãn).
  */
 const HERP_FALLBACK_STRUCTURAL_KEYS = new Set([
   'entityjson', 'isleaf', 'expanded', 'checkstate', 'showcheck',
@@ -34,8 +42,11 @@ const HERP_FALLBACK_STRUCTURAL_KEYS = new Set([
 ]);
 
 const HERP_FALLBACK_PREFERRED_KEYS = [
+  // So khớp lowercase ở sort dot-1731; khóa ưu tiên viết thường/camel đều khớp biến thể casing.
   'productCode', 'name', 'wzmc', 'djh', 'cgdh', 'kcmc', 'kfmc', 'py', 'gg', 'zt',
 ];
+const HERP_FALLBACK_PREFERRED_LOWER =
+  HERP_FALLBACK_PREFERRED_KEYS.map((k) => k.toLowerCase());
 
 export function herpFallbackColumnKeys(
   rows: readonly Record<string, unknown>[],
@@ -54,11 +65,52 @@ export function herpFallbackColumnKeys(
     }
   }
   keys.sort((a, b) => {
-    const ia = HERP_FALLBACK_PREFERRED_KEYS.indexOf(a);
-    const ib = HERP_FALLBACK_PREFERRED_KEYS.indexOf(b);
+    // dot-1731: ưu tiên không phân biệt hoa/thường (Name như name).
+    const ia = HERP_FALLBACK_PREFERRED_LOWER.indexOf(a.toLowerCase());
+    const ib = HERP_FALLBACK_PREFERRED_LOWER.indexOf(b.toLowerCase());
     return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
   });
   return keys;
+}
+
+/**
+ * dot-1731: giá trị ô theo khóa cột. Khóa exact có giá trị (kể cả
+ * null tường minh của backend) thì dùng đúng khóa đó; chỉ khi
+ * exact vắng mặt (undefined) mới lấy khóa đầu tiên trùng không
+ * phân biệt hoa/thường — cùng tiền đề dot-1721 hai biến thể là
+ * một trường (Id/id cùng giá trị TreeGridJson). Không có biến thể
+ * nào trả undefined như r[key] cũ. Chỉ hiển thị, row không đổi.
+ */
+export function herpFallbackCellValue(
+  row: Record<string, unknown>,
+  key: string,
+): unknown {
+  if (!row || typeof row !== 'object') return undefined;
+  const exact = row[key];
+  if (exact !== undefined) return exact;
+  const lower = key.toLowerCase();
+  for (const k of Object.keys(row)) {
+    if (k.toLowerCase() === lower && row[k] !== undefined) return row[k];
+  }
+  return undefined;
+}
+
+/**
+ * dot-1731: nhãn cột fallback theo khóa: exact trước, thiếu mới
+ * lấy nhãn của biến thể casing khác trong cùng bảng nhãn (WZMC
+ * như wzmc, Name như name); không có trả undefined để caller
+ * fallback fieldLabel như cũ.
+ */
+export function herpFallbackLabel(
+  labels: Record<string, string>,
+  key: string,
+): string | undefined {
+  if (labels[key] !== undefined) return labels[key];
+  const lower = key.toLowerCase();
+  for (const k of Object.keys(labels)) {
+    if (k.toLowerCase() === lower) return labels[k];
+  }
+  return undefined;
 }
 
 /**

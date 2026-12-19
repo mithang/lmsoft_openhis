@@ -20,7 +20,8 @@ import {
   buildProducerQuery, mapProducerOptions, type ProducerOption,
 } from '@/lib/herp-producer';
 import {
-  herpFallbackColumnKeys, herpOptionsActionForParentValue,
+  herpFallbackCellValue, herpFallbackColumnKeys, herpFallbackLabel,
+  herpOptionsActionForParentValue,
 } from '@/lib/herp-grid-fallback';
 
 /**
@@ -689,7 +690,7 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
     // dot-1686: fallback hiện mọi cột nghiệp vụ, không cắt 8 cột
     // che dữ liệu phía sau (helper bỏ khóa cấu trúc/organizeId).
     return herpFallbackColumnKeys(rows)
-      .map((k) => ({ key: k, label: LABELS[k] ?? fieldLabel(k) }));
+      .map((k) => ({ key: k, label: herpFallbackLabel(LABELS, k) ?? fieldLabel(k) }));
   }, [rows, config.columns]);
 
   // dot-1701: cột chi tiết fallback tính một lần (trước tính lại ở
@@ -698,7 +699,7 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
     if (config.detailColumns) return config.detailColumns;
     if (!detail) return [];
     return herpFallbackColumnKeys(detail.rows)
-      .map((k) => ({ key: k, label: LABELS[k] ?? fieldLabel(k) }));
+      .map((k) => ({ key: k, label: herpFallbackLabel(LABELS, k) ?? fieldLabel(k) }));
   }, [detail, config.detailColumns]);
 
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
@@ -1623,7 +1624,7 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
               rows.map((r, i) => (
                 <tr key={String(r[idField] ?? i)} className="border-b border-slate-100">
                   {columns.map((c) => (
-                    <td key={c.key} className="px-2 py-2 text-slate-800">{formatColumnCell(c, r[c.key])}</td>
+                    <td key={c.key} className="px-2 py-2 text-slate-800">{formatColumnCell(c, herpFallbackCellValue(r, c.key))}</td>
                   ))}
                   {(config.submitAction || config.deleteAction || config.rowActions?.length || config.detailAction) && (
                     <td className="px-2 py-2">
@@ -1807,7 +1808,7 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
                   {detail.rows.map((r, i) => (
                     <tr key={i} className="border-b border-slate-100">
                       {detailColumns.map((c) => (
-                        <td key={c.key} className="px-2 py-2 text-slate-800">{formatColumnCell(c, r[c.key])}</td>
+                        <td key={c.key} className="px-2 py-2 text-slate-800">{formatColumnCell(c, herpFallbackCellValue(r, c.key))}</td>
                       ))}
                       {(config.detailRowActions?.length || config.detailForm) ? (
                         <td className="px-2 py-2">

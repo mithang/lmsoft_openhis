@@ -92,8 +92,10 @@ describe('dot-1367 Herp shzt/djlx formatter', () => {
     expect(views).toContain('const label = c.format[String(v)]');
     expect(views).toContain('if (label) return label;');
     expect(views).toContain('return formatCellValue(v, c.key);');
-    // Lưới chính + panel chi tiết cùng qua formatColumnCell.
-    expect(views.match(/\{formatColumnCell\(c, r\[c\.key\]\)\}/g)).toHaveLength(2);
+    // Lưới chính + panel chi tiết cùng qua formatColumnCell;
+    // dot-1731 tra ô qua herpFallbackCellValue (biến thể casing
+    // dòng muộn) — vẫn khóa đúng 2 chỗ render như cũ.
+    expect(views.match(/\{formatColumnCell\(c, herpFallbackCellValue\(r, c\.key\)\)\}/g)).toHaveLength(2);
     // Không map toàn cục theo key trong HerpViews (shzt nơi khác, vd
     // điều chỉnh giá, khác enum) — chỉ cột nào khai format mới đổi.
     expect(views).not.toContain('RECEIPT_SHZT_LABELS');
