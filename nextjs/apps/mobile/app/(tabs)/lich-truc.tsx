@@ -21,6 +21,7 @@ import { EmptyState, ErrorState, LoadingState } from '../../src/components/Scree
 import { useAuth } from '../../src/lib/auth';
 import {
   addDaysStr,
+  formatCountValue,
   formatDateVi,
   formatMoneyVndValue,
   getBookRecords,
@@ -53,7 +54,7 @@ function ScheduleCard({ row }: { row: ScheduleRow }) {
         Khung giờ trực: {scheduleTimeRange(row as unknown as Record<string, unknown>)}
       </Text>
       <Text fontSize="$sm" color={tokens.colors.text.primary}>
-        Số khám tối đa: {row.TotalNum ?? '—'} · Đã đặt hẹn: {row.YYNum ?? '—'}
+        Số khám tối đa: {formatCountValue(row.TotalNum)} · Đã đặt hẹn: {formatCountValue(row.YYNum)}
       </Text>
     </Box>
   );

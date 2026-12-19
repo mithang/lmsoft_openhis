@@ -1065,6 +1065,32 @@ export function formatMoneyVndValue(v: unknown): string {
   return '—';
 }
 
+/**
+ * Số đếm từ field lịch trực Y009 có thể là chuỗi (dot-1516, residual
+ * dot-1510): TotalNum/YYNum khai schema union string|number (gốc Sett
+ * BookingService.GetSchedule select thẳng 2 cột này từ
+ * mz_ghpb_schedule), nhưng thẻ lịch trực mobile render `?? '—'` nên
+ * chuỗi rỗng/toàn khoảng trắng hiện trống sau nhãn. Số và chuỗi số
+ * (kể cả khoảng trắng quanh, 0 thật) -> đếm vi-VN như web-sett
+ * DoctorSchedule (formatStatementValue, số nguyên -> formatCountVi);
+ * rỗng/chữ/object/Infinity -> '—' fail-closed, không trả chuỗi thô
+ * (web còn trả String(v) cho chuỗi nên ô rỗng ở web vẫn trống — ngoài
+ * phạm vi mobile). Nhãn chính trên thẻ nên hiện '—' như null, không
+ * ẩn đoạn như PayFee/QueueNo (đoạn phụ tùy chọn). Payload/logic
+ * không qua hàm này.
+ */
+export function formatCountValue(v: unknown): string {
+  const n =
+    typeof v === 'number'
+      ? v
+      : typeof v === 'string' && v.trim() !== ''
+        ? Number(v.trim())
+        : NaN;
+  return Number.isFinite(n)
+    ? n.toLocaleString('vi-VN', { minimumFractionDigits: 0, maximumFractionDigits: 2 })
+    : '—';
+}
+
 /** "2024-10-12T08:30:00" -> "08:30 12/10"; chỉ-ngày -> "12/10/2024"; không parse được -> '—'. */
 export function formatQueueTime(ghsj: string | null | undefined): string {
   const p = parseMachineDateTime(ghsj);
