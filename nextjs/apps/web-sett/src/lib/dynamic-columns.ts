@@ -13,6 +13,20 @@
  * ở khối danh tính...) không đi qua đây nên không bị ảnh hưởng; cột nghiệp
  * vụ của SQL tường minh (dlCode/dlmc/je, OrderNo/mzh/cfh/cfje/zyh...) giữ
  * nguyên.
+ *
+ * dot-1386 rà lại toàn bộ điểm render/export động còn lại: CSV PatientLookup
+ * xuất generic cả section registration (row passthrough của proc đăng ký —
+ * bảng trên màn hình chỉ hiện cột tường minh, nhưng CSV hợp mọi key) nên
+ * alias của nhóm đã cấm vẫn lọt: idCardNo (trùng zjh), contPerPhoneNum/
+ * ContactNum/phone (alias lxrdh/mobilephone), ADDRESS/province/city/county,
+ * ybjsh/sbbh (số BHYT, alias sbkh/jkkh), zjlx/maritalStatus + người liên hệ.
+ * Thêm các alias đó + PayLsh (số giao dịch thanh toán, không consumer — payload
+ * Order_GetList/orders) vào denylist. Consumer tường minh không vỡ: khối
+ * danh tính đọc row registration gốc (payload registration không strip),
+ * cột phone/ghnm parity là cột khai báo ở action không strip hẹp.
+ * KHÔNG cấm kh/zyh/mzh/sqdh/birth: khóa nghiệp vụ hiển thị có chủ đích
+ * (cột Số thẻ reg-record/nội trú, mở chi tiết theo sqdh, ngày sinh khối
+ * danh tính) — khóa test dot1386.
  */
 
 /** Tên cột cấm (đã hạ thường) trong bảng động + CSV. */
@@ -32,11 +46,33 @@ const DENIED_DYNAMIC_COLUMNS = new Set([
   'sfz',
   'sfzhm',
   'zjh',
+  // dot-1386 alias cùng nhóm: idCardNo trùng zjh trong row registration;
+  // ybjsh/sbbh là số BHYT; zjlx là loại giấy tờ đi cặp với zjh
+  'idcardno',
+  'ybjsh',
+  'sbbh',
+  'zjlx',
+  'zjlxvalue',
   // Liên hệ cá nhân (không phải mục đích bảng viện phí/xét nghiệm động)
   'lxrdh',
   'mobilephone',
   'email',
   'wechat',
+  // dot-1386 alias liên hệ/nhân thân của row registration (CSV generic
+  // PatientLookup): SĐT + người liên hệ + địa chỉ nhà + hôn nhân
+  'phone',
+  'contperphone',
+  'contperphonenum',
+  'contactnum',
+  'contpername',
+  'contperrel',
+  'contperrelvalue',
+  'address',
+  'province',
+  'city',
+  'county',
+  'maritalstatus',
+  'maritalstatusvalue',
   // Khóa kỹ thuật / audit nội bộ của select *
   'id',
   'patid',
@@ -44,6 +80,8 @@ const DENIED_DYNAMIC_COLUMNS = new Set([
   'dzid',
   'creatorcode',
   'lastmodifiercode',
+  // dot-1386: số giao dịch thanh toán (Order_GetList/orders, không consumer)
+  'paylsh',
 ]);
 
 /** Cột bí mật theo mẫu con chuỗi (giữ quy tắc CSV dot-190). */
