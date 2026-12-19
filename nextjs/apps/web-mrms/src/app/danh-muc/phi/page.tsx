@@ -17,7 +17,7 @@ export default async function Page() {
         submitLabel="Lưu loại phí"
         fields={[{name:'keyValue',label:'Mã bản ghi (Id, để trống khi thêm)'},{name:'code1',label:'Nhóm thu phí cấp 1'},{name:'code2',label:'Nhóm thu phí cấp 2'},{name:'Name',label:'Tên',required:true},{name:'ShortCode',label:'ShortCode'}]}
         wrapKind="mrfee"
-        note="Khi sửa (có Mã bản ghi): điền lại Nhóm thu phí cấp 1/2 của nhóm cha hiện tại — để trống cả hai sẽ chuyển loại phí thành nhóm cấp 1 và tính lại mã. Mã bản ghi là Id (id1/id2/id3 trong chi tiết dòng), không phải mã loại phí." />
+        note="Nhóm thu phí cấp 2 chỉ nhập khi đã nhập Nhóm thu phí cấp 1 (để trống cấp 1 mà có cấp 2 sẽ bị chặn, tránh thành nhóm cấp 1 và bỏ qua mã cấp 2). Khi sửa (có Mã bản ghi): điền lại Nhóm thu phí cấp 1/2 của nhóm cha hiện tại — để trống cả hai sẽ chuyển loại phí thành nhóm cấp 1 và tính lại mã. Mã bản ghi là Id (id1/id2/id3 trong chi tiết dòng), không phải mã loại phí." />
       <ParityWriteForm title="Xóa loại phí" prefillIdChannel="mrms-phi" prefillIdField="keyValue" endpoint="/api/MrFee/DeleteData"
         submitLabel="Xóa loại phí" fields={[{name:'keyValue',label:'Mã bản ghi loại phí (Id)',required:true}]} />
     </Shell>

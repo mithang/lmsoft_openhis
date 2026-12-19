@@ -11,6 +11,7 @@ import { fieldLabel, formatCellValue, formatNumber, friendlyErrorMessage } from 
 import { visibleAutoColumnKeys } from '@/lib/mrms-auto-columns';
 import { parityRowsOf, visibleDetailEntries } from '@/lib/mrms-parity-shape';
 import { PARITY_PREFILL_ID_EVENT, prefillIdForChannel, prefillIdFromRow } from '@/lib/mrms-prefill-id';
+import { MRFEE_CODE2_WITHOUT_CODE1_MESSAGE, mrfeeCode2WithoutCode1 } from '@/lib/mrfee-lev-guard';
 
 export interface Field { name: string; label: string; type?: string; placeholder?: string; required?: boolean; options?: { value: string; label: string }[]; defaultValue?: string; step?: string }
 export interface Column { key: string; label: string }
@@ -236,6 +237,13 @@ export function ParityWriteForm(props: {
           // dot-289: số âm/không hữu hạn chặn tiếng Việt (form noValidate).
           const badNum = props.fields.find((f) => f.type === 'number' && (values[f.name] ?? '').trim() !== '' && (!Number.isFinite(Number(values[f.name])) || Number(values[f.name]) < 0));
           if (badNum) { setError(`Trường ${badNum.label} phải là số không âm`); return; }
+          // dot-1484: code1 trống + code2 có — gốc Form.cshtml cascade
+          // code2 theo code1 nên tổ hợp này không tạo được; backend
+          // MrFeeRepo chỉ xét code1 null là hạ Lev=1, bỏ qua code2 im
+          // lặng. Chặn trước confirm, không đổi payload khi hợp lệ.
+          if (props.wrapKind === 'mrfee' && mrfeeCode2WithoutCode1(values)) {
+            setError(MRFEE_CODE2_WITHOUT_CODE1_MESSAGE); return;
+          }
           // dot-1404: MrFeeRepo.SubmitForm khi sửa mà code1/code2 đều null
           // thì hạ Lev=1, ParentCode=null và tính lại Code (không merge-skip
           // như name/ShortCode) — sửa tên mà để trống nhóm cha là chuyển cấp
