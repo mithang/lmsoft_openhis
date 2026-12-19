@@ -88,7 +88,7 @@ const MEDICINE_TUPLES = [
   ['lsj', 'Giá bán lẻ', false, false, true],
   ['px', 'Thứ tự', false, false, false],
   ['dlCode', 'Nhóm lớn (mã)', false, false, true],
-  ['sfdlMc', 'Nhóm phí', false, true, false], // dot-1351 tier-2b
+  ['sfdlMc', 'Nhóm lớn', false, true, false], // dot-1351 tier-2b, nhãn gốc dot-1428
   ['ypflMc', 'Phân loại', false, true, false], // dot-1351 tier-2b
   ['ypgg', 'Quy cách thuốc', false, false, true],
   ['jxmc', 'Dạng bào chế', false, true, false],
@@ -98,6 +98,7 @@ const MEDICINE_TUPLES = [
   ['zfxz', 'Tính chất tự trả', false, false, true],
   ['zycldw', 'Đơn vị nội trú', false, false, true],
   ['mzcldw', 'Đơn vị ngoại trú', false, false, true],
+  ['isSynch', 'Trạng thái đồng bộ BHYT', false, true, false], // dot-1428 tier-2c
   ['zt', 'Trạng thái', false, false, false],
 ];
 

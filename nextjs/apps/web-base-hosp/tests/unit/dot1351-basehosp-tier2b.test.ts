@@ -84,35 +84,35 @@ const TIER2B: Array<[string, Array<[string, string]>]> = [
   [
     'du-lieu-co-ban/danh-muc-thuoc',
     [
-      ['sfdlMc', 'Nhóm phí'],
+      ['sfdlMc', 'Nhóm lớn'],
       ['ypflMc', 'Phân loại'],
     ],
   ],
   [
     'du-lieu-co-ban/thuoc',
     [
-      ['sfdlMc', 'Nhóm phí'],
+      ['sfdlMc', 'Nhóm lớn'],
       ['ypflMc', 'Phân loại'],
     ],
   ],
   [
     'thanh-toan/hang-muc-phi',
     [
-      ['sfdlmc', 'Tên nhóm phí'],
+      ['sfdlmc', 'Nhóm thu phí lớn'],
       ['isSynch', 'Trạng thái đồng bộ BHYT'],
     ],
   ],
   [
     'du-lieu-co-ban/danh-muc-thu-phi',
     [
-      ['sfdlmc', 'Tên nhóm phí'],
+      ['sfdlmc', 'Nhóm thu phí lớn'],
       ['isSynch', 'Trạng thái đồng bộ BHYT'],
     ],
   ],
   [
     'du-lieu-co-ban/vat-tu',
     [
-      ['sfdlmc', 'Tên nhóm phí'],
+      ['sfdlmc', 'Nhóm thu phí lớn'],
       ['isSynch', 'Trạng thái đồng bộ BHYT'],
     ],
   ],
