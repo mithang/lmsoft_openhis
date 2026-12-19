@@ -50,13 +50,14 @@ const EXPECTED = {
     listAction: 'ChargeCategory_GetTreeGridJson',
     idField: 'dlId',
     fixedParams: { libraryScope: 'common' },
-    fields: ['dlmc', 'dlCode', 'mzzybz', 'dllb', 'fjmc', 'sn', 'zt', 'px', 'py', 'ParentId'],
+    // dot-1601: +fjCode (enum bat buoc form goc, hideInTable).
+    fields: ['dlmc', 'dlCode', 'mzzybz', 'dllb', 'fjmc', 'fjCode', 'sn', 'zt', 'px', 'py', 'ParentId'],
   },
   hc: {
     listAction: 'CommonLibrary_GetGridJson',
     idField: 'ypId',
     fixedParams: { dlCode: '18' },
-    fields: ['ypmc', 'ypCode', 'py', 'ypgg', 'ycmc', 'sfdlMc', 'ypflMc', 'lsj', 'zt', 'dlCode', 'bzdw', 'jldw', 'jl', 'ybbz', 'zfxz', 'zycldw', 'mzcldw', 'jx'],
+    fields: ['ypmc', 'ypCode', 'py', 'ypgg', 'ycmc', 'sfdlMc', 'ypflMc', 'lsj', 'zt', 'dlCode', 'bzdw', 'jldw', 'jl', 'ybbz', 'zfxz', 'zycldw', 'mzcldw', 'jzlx', 'jybz', 'jx'], // dot-1601 +jzlx/jybz
   },
   sfxm: {
     listAction: 'SysChargeItem_GetGridJson',
@@ -65,7 +66,7 @@ const EXPECTED = {
     fields: [
       'sfxmmc', 'gg', 'sfxmCode', 'ybdm', 'gjybdm', 'gjybmc',
       'sccj', 'dj', 'sfdlmc', 'cxjje', 'zt', 'px',
-      'py', 'sfdlCode', 'dw', 'mzzybz', 'ybbz', 'ssdj',
+      'py', 'sfdlCode', 'dw', 'mzzybz', 'ybbz', 'ssdj', 'jjcl', // dot-1601 +jjcl
     ],
   },
   yzpc: {

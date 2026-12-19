@@ -135,7 +135,14 @@ export function dictSelectOptions(
  * loại cấp 2, gốc else 'error' nên mã lạ fallback mã gốc thay vì
  * hiện error) và Ex1 (ProjectController TreeViewdata: nút cha
  * sjkmdm rỗng Ex1='p', nút con Ex1='c'; gốc không hiện cột, options
- * chỉ để map nhãn cột, hideInForm nên không vào form/payload). Giá trị
+ * chỉ để map nhãn cột, hideInForm nên không vào form/payload).
+ * dot-1601 thêm CollectionMethod (RehabChargeItem: form select bắt
+ * buộc EnumCollectionMethod 1 Số lần dịch vụ/2 Thời lượng — Time
+ * ngầm =2; formatter grid gốc 1 Số lần dịch vụ/0 Thời lượng nên mã
+ * 0 legacy cũng map Thời lượng, form chỉ gửi 1/2 theo enum). Các
+ * field enum bắt buộc gốc bị thiếu hẳn fjCode/jjcl/jzlx/jybz cùng
+ * dot này đều hideInTable (grid gốc không có cột mã) nên không vào
+ * allowlist. Giá trị
  * rỗng/không khớp -> undefined để caller fallback formatCellValue
  * (—/mã gốc), không bịa nhãn như nhánh else của formatter gốc. */
 export function knownSelectCellLabel(
@@ -160,10 +167,14 @@ export function knownSelectCellLabel(
     name !== 'Target' &&
     name !== 'Gender' &&
     name !== 'typelevel' &&
-    name !== 'Ex1'
+    name !== 'Ex1' &&
+    name !== 'CollectionMethod'
   )
     return undefined;
   if (value == null || String(value) === '') return undefined;
+  // dot-1601: formatter grid RehabChargeItem gốc 0 -> Thời lượng
+  // (enum form Time=2); mã 0 legacy giữ nhãn gốc, không thêm option 0.
+  if (name === 'CollectionMethod' && String(value) === '0') return 'Thời lượng';
   return options?.find((o) => o.value === String(value))?.label;
 }
 
