@@ -12,9 +12,13 @@ export default async function Page() {
       <h1 className="text-2xl font-bold text-slate-900">Bảo mật hệ thống — nhật ký</h1>
       <p className="mt-1 text-sm text-slate-600">Nhật ký hệ thống thật, lọc IP thêm/xóa mềm thật qua Sett.API — chỉ CRUD danh mục, chưa có lớp trung gian đọc. lưu cơ sở dữ liệu cần quyết vận hành, không giả lập.</p>
       <SettParityPanel sections={[
+        // dot-1294 (W90): SysLogList select Id,Date,Account,... qua Q() ->
+        // dictionary key nguyên văn r.GetName(i); Newtonsoft không camelCase
+        // dictionary key nên cột Tài khoản đọc 'Account' (trước đọc
+        // 'mã tài khoản' — không tồn tại trong JSON nên luôn trống).
         { title: 'Nhật ký hệ thống', action: 'SystemSecurity_GetLogList', autoLoad: true,
           fields: [{ name: 'keyword', label: 'Từ khóa (tài khoản/mô-đun/loại)' }],
-          columns: [{ key: 'Date', label: 'Thời gian' }, { key: 'mã tài khoản', label: 'Tài khoản' }, { key: 'NickName', label: 'Tên' }, { key: 'Type', label: 'Loại' }, { key: 'ModuleName', label: 'Mô-đun' }, { key: 'Result', label: 'Kết quả' }, { key: 'Description', label: 'Mô tả' }] },
+          columns: [{ key: 'Date', label: 'Thời gian' }, { key: 'Account', label: 'Tài khoản' }, { key: 'NickName', label: 'Tên' }, { key: 'Type', label: 'Loại' }, { key: 'ModuleName', label: 'Mô-đun' }, { key: 'Result', label: 'Kết quả' }, { key: 'Description', label: 'Mô tả' }] },
         { title: 'Lọc IP', action: 'FilterIP_GetGridJson', autoLoad: true,
           fields: [{ name: 'keyword', label: 'Từ khóa IP/mô tả'}],
           columns: [{ key: 'Id', label: 'Mã' }, { key: 'F_Type', label: 'Loại' }, { key: 'F_StartIP', label: 'IP từ' }, { key: 'F_EndIP', label: 'IP đến' }, { key: 'F_Description', label: 'Mô tả' }], rowAction: { label: 'Xóa dải IP', action: 'FilterIP_DeleteForm', paramKey: 'Id', rowKey: 'Id', confirm: 'Xóa mềm dải IP này?' } },
