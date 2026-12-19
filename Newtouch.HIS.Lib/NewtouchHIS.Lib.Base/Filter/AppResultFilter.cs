@@ -240,7 +240,8 @@ namespace NewtouchHIS.Lib.Base.Filter
                 switch (context.Exception)
                 {
                     case FailedException ex:
-                        result = Result.BuildResult(ex.Data, ex.Msg, watch.ElapsedMilliseconds, ResponseResultCode.FAIL);
+                        // dot-492: message không bao giờ null/rỗng — fallback Code rồi generic.
+                        result = Result.BuildResult(ex.Data, !string.IsNullOrWhiteSpace(ex.Msg) ? ex.Msg : (!string.IsNullOrWhiteSpace(ex.Code) ? ex.Code : "Xử lý nghiệp vụ thất bại"), watch.ElapsedMilliseconds, ResponseResultCode.FAIL);
                         break;
                     default:
                         // QA PHASE 2 (API-13/CTR-07): với lỗi DB, BusData.data
