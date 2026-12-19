@@ -16,6 +16,10 @@ import { describe, expect, it } from 'vitest';
  * panel paged giữ nguyên (mặc định keyword, hideSearch chặn gửi).
  * (2) dot1495 hai assert stale cập nhật ghim literal mới trong chính
  * file đó (kssj/jssj trước ddzt; numeric rỗng null/Number).
+ * (3) verify dot-1648 FAIL tĩnh: test dot1648 tự đỏ 2 assert
+ * id="ddlDJLX"/id="ddlSHZT" (view gốc DropDownList("ddlDJLX",…)/
+ * DropDownList("ddlSHZT",…)) + dot1588 còn 1 assert panel numeric cũ
+ * stale — cả ba ghim đúng literal mới/gốc, không nới guard.
  * Không đụng Shell/HO71/token #106.
  */
 const readApp = (rel: string) => readFileSync(join(process.cwd(), rel), 'utf8');
@@ -146,5 +150,27 @@ describe('dot-1653 PDS residual keyWork non-paged + cơ chế ParityPanel', () =
     expect(panel).toContain(
       "f?.numeric\n                ? value === ''\n                  ? null\n                  : Number(value)",
     );
+  });
+
+  it('dot1648 assert ddlDJLX/ddlSHZT ghim DropDownList gốc; dot1588 numeric ghim literal mới', () => {
+    const t1648 = readApp('tests/unit/dot1648-pds-residual.test.ts');
+    expect(t1648).not.toContain("toContain('id=\"ddlDJLX\"')");
+    expect(t1648).not.toContain("toContain('id=\"ddlSHZT\"')");
+    const view = readRepo(
+      'Newtouch.HIS.PDS/Newtouch.PDS.Web/Views/PharmacyDrugStorage/ReceiptQueryV2.cshtml',
+    );
+    for (const lit of [
+      '@Html.DropDownList("ddlDJLX", EnumDanJuLX.yaopinruku.ToSomeDescSelectList(String.Join(",", djlxItemStrs)), "Tất cả", new { @class = "form-control" })',
+      '@Html.DropDownList("ddlSHZT", EnumDjShzt.WaitingApprove.ToDescSelectList(), "Tất cả", new { @class = "form-control" })',
+    ]) {
+      expect(view, lit).toContain(lit);
+      expect(t1648, lit).toContain(lit);
+    }
+    const t1588 = readApp('tests/unit/dot1588-pds-kiem-ke-pdid.test.ts');
+    expect(t1588).not.toContain(
+      "config.filters?.find((f) => f.name === k)?.numeric && v !== '' ? Number(v) : v",
+    );
+    expect(t1588).toContain('? null');
+    expect(t1588).toContain(': Number(value)');
   });
 });

@@ -65,8 +65,15 @@ describe('dot-1648 PDS residual filter ReceiptQueryV2 cho 3 panel V2', () => {
     expect(view).toContain('id="txtStartDate"');
     expect(view).toContain('id="txtEndDate"');
     expect(view).toContain('id="txtFPH"');
-    expect(view).toContain('id="ddlDJLX"');
-    expect(view).toContain('id="ddlSHZT"');
+    // dot-1653: ghim đúng literal gốc DropDownList (assert cũ
+    // id="ddlDJLX"/id="ddlSHZT" tự đỏ — view gốc không có id= đó,
+    // Html.DropDownList tự sinh id từ tên; không nới guard).
+    expect(view).toContain(
+      '@Html.DropDownList("ddlDJLX", EnumDanJuLX.yaopinruku.ToSomeDescSelectList(String.Join(",", djlxItemStrs)), "Tất cả", new { @class = "form-control" })',
+    );
+    expect(view).toContain(
+      '@Html.DropDownList("ddlSHZT", EnumDjShzt.WaitingApprove.ToDescSelectList(), "Tất cả", new { @class = "form-control" })',
+    );
     const api = readRepo(
       'Newtouch.HIS.PDS/Newtouch.PDS.API/Controllers/PharmacyDrugStorageController.cs',
     );

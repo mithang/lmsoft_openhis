@@ -130,7 +130,9 @@ describe('dot-1588 PDS kiem-ke gửi pdId/ypzt/kcxs theo gốc', () => {
     const panel = readApp('src/components/ParityPanel.tsx');
     expect(panel).toContain('emptyOptionsLabel?: string;');
     expect(panel).toContain("(f.emptyOptionsLabel ?? 'Chưa có kho được gán')");
-    // Filter numeric (kcxs) gửi số như ddzt dot-1495.
-    expect(panel).toContain("config.filters?.find((f) => f.name === k)?.numeric && v !== '' ? Number(v) : v");
+    // Filter numeric (kcxs) gửi số như ddzt dot-1495. dot-1653: ghim
+    // literal numeric mới sau dot-1630/1648 (rỗng gửi null, có giá
+    // trị gửi Number; assert chuỗi numeric cũ stale, không nới).
+    expect(panel).toContain("f?.numeric\n                ? value === ''\n                  ? null\n                  : Number(value)");
   });
 });
