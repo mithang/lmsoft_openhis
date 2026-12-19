@@ -1,0 +1,112 @@
+/**
+ * dot-1623 (residual ks/DeptCode dot-1574/1586/1594/1606/1615 để lại
+ * "chưa có danh mục khoa trong allowlist parity"): danh mục khoa THẬT đã
+ * có sẵn qua BaseAPI `POST api/organize/GetsysDepartList`
+ * (OrgServiceController -> SysDepartmentDmnService.GetList ->
+ * Sys_Department, entity [SugarTable("Sys_Department")]; web-or đã gọi
+ * getDepartList cho trang chủ/connection-status, web-base-web/hosp đã
+ * probe live). Không cần allowlist parity OR.API mới, không backend mới.
+ *
+ * Namespace Code chắc chắn: ks = pat.DeptCode (OPApplyDmnService writer
+ * ety.ks = pat.DeptCode), zy_brxxk.DeptCode join V_S_Sys_Department
+ * e.Code cùng OrganizeId zt='1' (CIS EntryRegistrationDmnService /
+ * InpatientPatientDmnService), mẫu phí mb.ks = d.code V_S_Sys_Department
+ * (OR SysChargeItemDmnService). Nên ks/DeptCode join Sys_Department.Name
+ * theo Code là đúng gốc.
+ *
+ * LỆCH VENDOR (probe web-base-web/hosp catalog.ts): GetList(keyword) bỏ
+ * qua OrganizeId, trả TOÀN BỘ khoa zt='1' mọi org -> BFF PHẢI lọc chặt
+ * organizeId thuộc org của session (không giữ dòng thiếu org, không
+ * fallback org demo) trước khi trả {code, name}[] xuống browser.
+ * Hiển thị như dictionary cqfs dot-1418: có tên -> Name thật; đã tải mà
+ * mã lạ -> `Mã X (chưa xác minh ý nghĩa)`; chưa tải/lỗi (map null) ->
+ * mã gốc nguyên văn; rỗng -> '—'. Payload/filter/key không đổi.
+ */
+import { itemDictionaryLabel, type CqfsItem } from './cyfs-dictionary';
+
+type LooseRecord = Record<string, unknown>;
+
+function asRecord(v: unknown): LooseRecord | null {
+  return v && typeof v === 'object' && !Array.isArray(v) ? (v as LooseRecord) : null;
+}
+
+function pick(rec: LooseRecord, camel: string, pascal: string): unknown {
+  return rec[camel] ?? rec[pascal];
+}
+
+function textOf(v: unknown): string {
+  if (v === null || v === undefined) return '';
+  return String(v).trim();
+}
+
+/**
+ * Trích {code, name} từ GetsysDepartList, lọc chặt theo org session:
+ * chỉ dòng organizeId khớp một org session (không phân biệt hoa/thường),
+ * zt nếu có phải '1', Code/Name không rỗng, Code trùng giữ mục đầu.
+ * Org session rỗng -> [] (không đoán org, không lộ khoa org khác).
+ */
+export function extractDepartmentItems(
+  rows: unknown,
+  sessionOrgIds: readonly (string | null | undefined)[],
+): CqfsItem[] {
+  const orgs = new Set(
+    sessionOrgIds.map((o) => textOf(o).toLowerCase()).filter(Boolean),
+  );
+  if (!Array.isArray(rows) || orgs.size === 0) return [];
+  const items: CqfsItem[] = [];
+  const seen = new Set<string>();
+  for (const raw of rows) {
+    const rec = asRecord(raw);
+    if (!rec) continue;
+    const org = textOf(pick(rec, 'organizeId', 'OrganizeId')).toLowerCase();
+    if (!org || !orgs.has(org)) continue;
+    const zt = pick(rec, 'zt', 'Zt');
+    if (zt !== null && zt !== undefined && textOf(zt) !== '1') continue;
+    const code = textOf(pick(rec, 'code', 'Code'));
+    const name = textOf(pick(rec, 'name', 'Name'));
+    if (!code || !name || seen.has(code)) continue;
+    seen.add(code);
+    items.push({ code, name });
+  }
+  return items;
+}
+
+/** Map Code -> Name khoa từ mục đã trích (BFF trả về FE). */
+export function departmentNameMap(
+  items: readonly CqfsItem[] | null | undefined,
+): Map<string, string> {
+  const map = new Map<string, string>();
+  for (const item of items ?? []) {
+    const code = textOf(item?.code);
+    const name = textOf(item?.name);
+    if (code && name && !map.has(code)) map.set(code, name);
+  }
+  return map;
+}
+
+/**
+ * Parse response BFF GET /api/dictionary/department ở FE. Sai shape/
+ * ok=false -> null để cột hiện mã khoa gốc, không throw vỡ panel.
+ */
+export function parseDepartmentResponse(json: unknown): Map<string, string> | null {
+  const rec = asRecord(json);
+  if (!rec || rec.ok !== true || !Array.isArray(rec.data)) return null;
+  const items: CqfsItem[] = [];
+  for (const raw of rec.data) {
+    const item = asRecord(raw);
+    if (!item) return null;
+    const code = textOf(item.code);
+    const name = textOf(item.name);
+    if (!code || !name) return null;
+    items.push({ code, name });
+  }
+  return departmentNameMap(items);
+}
+
+/** Nhãn cột ks/DeptCode theo map khoa đã tải (mẫu itemDictionaryLabel). */
+export function departmentNameLabel(
+  value: unknown,
+  names: ReadonlyMap<string, string> | null | undefined,
+): string {
+  return itemDictionaryLabel(value, names);
+}

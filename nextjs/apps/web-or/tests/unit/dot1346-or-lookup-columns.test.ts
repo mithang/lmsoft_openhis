@@ -24,6 +24,13 @@ import { lookupObjectRows } from '@/lib/or-lookup';
  * +DeptCode/WardCode/zybz/rqrq/cqrq/ryfs/cyfs/cardtype (SQL GetPatList
  * cả 2 nhánh đều select; nhãn EMR/CIS/Sett gốc, mã giữ tiền tố Mã).
  * sfqj/gdxmzxrq không nhãn gốc chắc chắn — giữ residual, không khai.
+ * dot-1623 sửa drift kỳ vọng (không nới khóa): AnesCode đã join AnesName
+ * nhãn 'Phương pháp gây mê' (dot-1574), ks/DeptCode join tên khoa nhãn
+ * 'Khoa'/'Khoa hạng mục thu phí' (dot-1623), ch/bedcode nhãn gốc
+ * 'Số giường', mẫu phí mzzybz/zt nhãn hiện hành, sqzt panel Arrange
+ * 'Trạng thái phẫu thuật' (ssztLabel); regex declaredColumns nhận cả
+ * format arrow (v)=>helper(v,options) — trước đây cột format arrow bị
+ * bỏ qua im lặng khỏi phép so key+nhãn+thứ tự.
  */
 const read = (rel: string) => readFileSync(join(process.cwd(), rel), 'utf8');
 const readRepo = (rel: string) => readFileSync(join(process.cwd(), '../../../', rel), 'utf8');
@@ -53,10 +60,10 @@ const PANELS: Panel[] = [
     vo: [`${INFRA}/ValueObjects/RegistrationListVO.cs`],
     columns: [
       ['applyno', 'Số đơn'], ['zyh', 'Số nhập viện'], ['xm', 'Họ tên'], ['xb', 'Giới tính'],
-      ['nl', 'Tuổi'], ['bq', 'Khu bệnh'], ['ch', 'Giường'], ['ssxh', 'Số đăng ký'],
+      ['nl', 'Tuổi'], ['bq', 'Khu bệnh'], ['ch', 'Số giường'], ['ssxh', 'Số đăng ký'],
       ['zd', 'Chẩn đoán'], ['ryzdmc', 'Chẩn đoán nhập viện'], ['ssmc', 'Phẫu thuật'],
       ['ssdm', 'Mã phẫu thuật'], ['sszdmc', 'Chẩn đoán phẫu thuật'], ['ssjb', 'Cấp phẫu thuật'],
-      ['oproom', 'Phòng mổ'], ['oporder', 'Thứ tự mổ'], ['AnesCode', 'Mã gây mê'],
+      ['oproom', 'Phòng mổ'], ['oporder', 'Thứ tự mổ'], ['AnesCode', 'Phương pháp gây mê'],
       ['ssbw', 'Vị trí mổ'], ['qkdj', 'Cấp vết mổ'], ['isgl', 'Cách ly'], ['isjun', 'Vô khuẩn'],
       ['sssqsj', 'Thời gian đăng ký mổ'], ['ssapsj', 'Thời gian xếp lịch'],
       ['sskssj', 'Giờ bắt đầu mổ'], ['ssjssj', 'Giờ kết thúc mổ'],
@@ -72,10 +79,10 @@ const PANELS: Panel[] = [
     endpoint: '/api/OpApply/GetFormJson',
     vo: [`${INFRA}/DTO/InputDto/OpApplyDTO.cs`],
     columns: [
-      ['Applyno', 'Số đơn'], ['zyh', 'Số nhập viện'], ['bqmc', 'Khu bệnh'], ['bedcode', 'Giường'],
+      ['Applyno', 'Số đơn'], ['zyh', 'Số nhập viện'], ['bqmc', 'Khu bệnh'], ['bedcode', 'Số giường'],
       ['zdmc', 'Chẩn đoán'], ['ssmcn', 'Tên phẫu thuật'], ['ssdm', 'Mã phẫu thuật'],
       ['sssj', 'Thời gian mổ dự kiến'], ['ssbw', 'Vị trí mổ'],
-      ['AnesCode', 'Mã gây mê'], ['ysgh', 'Mã bác sĩ mổ'], ['ysxm', 'Tên bác sĩ mổ'],
+      ['AnesCode', 'Phương pháp gây mê'], ['ysgh', 'Mã bác sĩ mổ'], ['ysxm', 'Tên bác sĩ mổ'],
       ['mzys', 'Mã bác sĩ gây mê'], ['mzysxm', 'Tên bác sĩ gây mê'], ['isgl', 'Cách ly'],
       ['sqzt', 'Trạng thái đơn'],
     ],
@@ -86,8 +93,8 @@ const PANELS: Panel[] = [
     vo: [`${INFRA}/ValueObjects/PatListVO.cs`],
     columns: [
       ['zyh', 'Số nhập viện'], ['blh', 'Số bệnh án'], ['xm', 'Họ tên'], ['sex', 'Giới tính'],
-      ['nl', 'Tuổi'], ['DeptCode', 'Mã khoa'], ['WardCode', 'Mã khu bệnh'],
-      ['WardName', 'Khu bệnh'], ['ch', 'Giường'], ['cwmc', 'Tên giường'],
+      ['nl', 'Tuổi'], ['DeptCode', 'Khoa'], ['WardCode', 'Mã khu bệnh'],
+      ['WardName', 'Khu bệnh'], ['ch', 'Số giường'], ['cwmc', 'Tên giường'],
       ['zybz', 'Dấu hiệu đang nằm viện'], ['ryrq', 'Ngày nhập viện'],
       ['rqrq', 'Ngày vào khu'], ['cqrq', 'Ngày ra khỏi khu'], ['zdmc', 'Chẩn đoán'],
       ['cyzdmc', 'Chẩn đoán ra viện'], ['ryfs', 'Hình thức nhập viện'],
@@ -106,9 +113,9 @@ const PANELS: Panel[] = [
     ],
     columns: [
       ['TemplateEntity.sfmbbh', 'Số mẫu'], ['TemplateEntity.sfmb', 'Mã mẫu'],
-      ['TemplateEntity.sfmbmc', 'Tên mẫu'], ['TemplateEntity.mzzybz', 'Ngoại/nội trú'],
-      ['TemplateEntity.kffw', 'Phạm vi'], ['TemplateEntity.ks', 'Khoa'],
-      ['TemplateEntity.zt', 'Trạng thái'],
+      ['TemplateEntity.sfmbmc', 'Tên mẫu'], ['TemplateEntity.mzzybz', 'Dấu hiệu ngoại trú/nội trú'],
+      ['TemplateEntity.kffw', 'Phạm vi'], ['TemplateEntity.ks', 'Khoa hạng mục thu phí'],
+      ['TemplateEntity.zt', 'Hiệu lực'],
     ],
   },
   {
@@ -117,10 +124,10 @@ const PANELS: Panel[] = [
     vo: [`${INFRA}/ValueObjects/ArrangeListVO.cs`],
     columns: [
       ['Applyno', 'Số đơn'], ['ssxh', 'Số đăng ký'], ['zyh', 'Số nhập viện'], ['xm', 'Họ tên'],
-      ['xb', 'Giới tính'], ['nl', 'Tuổi'], ['ks', 'Khoa'], ['bq', 'Khu bệnh'], ['ch', 'Giường'],
-      ['zd', 'Chẩn đoán'], ['sqzt', 'Trạng thái đơn'], ['ssmc', 'Phẫu thuật'],
+      ['xb', 'Giới tính'], ['nl', 'Tuổi'], ['ks', 'Khoa'], ['bq', 'Khu bệnh'], ['ch', 'Số giường'],
+      ['zd', 'Chẩn đoán'], ['sqzt', 'Trạng thái phẫu thuật'], ['ssmc', 'Phẫu thuật'],
       ['ssdm', 'Mã phẫu thuật'], ['sssj', 'Thời gian mổ'], ['oproom', 'Phòng mổ'],
-      ['oporder', 'Thứ tự mổ'], ['AnesCode', 'Mã gây mê'], ['ssbw', 'Vị trí mổ'],
+      ['oporder', 'Thứ tự mổ'], ['AnesCode', 'Phương pháp gây mê'], ['ssbw', 'Vị trí mổ'],
       ['ysgh', 'Mã bác sĩ mổ chính'], ['ysxm', 'Bác sĩ mổ chính'], ['zlys1name', 'Phụ mổ 1'],
       ['zlys2name', 'Phụ mổ 2'], ['zlys3', 'Phụ mổ 3'], ['zlys4', 'Phụ mổ 4'],
       ['xhhsname', 'Y tá lưu động'], ['xshsname', 'Y tá rửa tay'], ['arrangeId', 'Mã lịch'],
@@ -132,11 +139,11 @@ const PANELS: Panel[] = [
     vo: [`${INFRA}/ValueObjects/ApplyVO.cs`],
     columns: [
       ['Applyno', 'Số đơn'], ['zyh', 'Số nhập viện'], ['xm', 'Họ tên'], ['xb', 'Giới tính'],
-      ['ks', 'Khoa'], ['bq', 'Khu bệnh'], ['ch', 'Giường'], ['ryrq', 'Ngày nhập viện'],
+      ['ks', 'Khoa'], ['bq', 'Khu bệnh'], ['ch', 'Số giường'], ['ryrq', 'Ngày nhập viện'],
       ['zd', 'Chẩn đoán'], ['sqzt', 'Trạng thái đơn'], ['ssmcn', 'Phẫu thuật'],
       ['ssdm', 'Mã phẫu thuật'], ['sssj', 'Thời gian mổ'], ['ysgh', 'Mã bác sĩ mổ chính'],
       ['ysxm', 'Bác sĩ mổ chính'], ['mzys', 'Mã bác sĩ gây mê'],
-      ['mzysName', 'Tên bác sĩ gây mê'], ['AnesCode', 'Mã gây mê'], ['ssbw', 'Vị trí mổ'],
+      ['mzysName', 'Tên bác sĩ gây mê'], ['AnesCode', 'Phương pháp gây mê'], ['ssbw', 'Vị trí mổ'],
       ['isgl', 'Cách ly'],
     ],
   },
@@ -154,7 +161,7 @@ function declaredColumns(panel: Panel): [string, string][] {
   expect(at, panel.endpoint).toBeGreaterThanOrEqual(0);
   const m = src.slice(at).match(/columns=\{\[([\s\S]*?)\]\}/);
   expect(m, `${panel.endpoint} phải khai columns`).toBeTruthy();
-  return [...m![1].matchAll(/\{key:'([^']+)',label:'([^']+)'(?:,format:\w+)?\}/g)].map(
+  return [...m![1].matchAll(/\{key:'([^']+)',label:'([^']+)'(?:,format:(?:\w+|\(v\)=>\w+\(v,\w+\)))?\}/g)].map(
     (x) => [x[1], x[2]] as [string, string],
   );
 }

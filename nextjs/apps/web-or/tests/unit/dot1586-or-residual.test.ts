@@ -134,11 +134,11 @@ describe('dot-1586 wiring 3 form ekip + payload không đổi', () => {
     expect(dangKy).toContain("{name:'ysxm',label:'Tên bác sĩ mổ (để trống hệ thống tự lấy theo bác sĩ mổ)'}");
   });
 
-  it('ks/ch không bị đụng: nhãn trung thực cũ, ch không format join', () => {
+  it('ks join tên khoa dot-1623, ch nhãn Số giường không format join', () => {
     const chiTiet = read('src/app/sap-xep/chi-tiet/Client.tsx');
-    expect(chiTiet).toContain("{key:'ks',label:'Mã khoa'}");
-    expect(chiTiet).toContain("{key:'ch',label:'Giường'}");
-    expect(sauMo).toContain("{key:'ch',label:'Giường'}");
+    expect(chiTiet).toContain("{key:'ks',label:'Khoa',format:(v)=>departmentNameLabel(v,deptNames)}");
+    expect(chiTiet).toContain("{key:'ch',label:'Số giường'}");
+    expect(sauMo).toContain("{key:'ch',label:'Số giường'}");
   });
 });
 

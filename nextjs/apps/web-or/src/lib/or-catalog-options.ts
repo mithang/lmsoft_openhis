@@ -28,8 +28,10 @@
  * Endpoint /api/Common/GetStafflist đã có sẵn allowlist parity, không mở
  * mới. V_C_Sys_StaffWard có thể trùng nhân viên theo khu -> parse dedupe
  * theo rygh giữ mục đầu. Chưa tải/lỗi/rỗng -> nhập mã tay như cũ.
- * ks (mã khoa, chưa có danh mục khoa allowlist) và ch (writer gốc lẫn
- * pat.ch/pat.cwmc) không chứng minh được nên không đụng.
+ * ks (mã khoa) khi đó chưa join — dot-1623 đã join tên khoa thật qua
+ * BaseAPI GetsysDepartList (xem department-dictionary.ts); ch (writer
+ * gốc lẫn pat.ch BedCode/pat.cwmc tên giường) vẫn không format join,
+ * chỉ nhãn gốc 'Số giường'.
  *
  * dot-1594 (residual dot-1586 để lại): cột mã nhân viên không kèm tên
  * join Name thật qua catalogNameLabel + chính GetStafflist trên —

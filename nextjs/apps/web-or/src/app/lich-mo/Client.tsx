@@ -18,7 +18,7 @@ export function LichMoClient() {
       <h1 className="text-2xl font-bold text-slate-900">Đơn xin mổ / Lịch mổ</h1>
       <p className="mt-1 text-sm text-slate-600">Bệnh nhân nội trú chờ đơn mổ và đơn theo bệnh nhân — dữ liệu thật từ hệ thống gốc.</p>
       <GridPanel title="Bệnh nhân nội trú" endpoint="/api/OpApply/GetPatGridList"
-        columns={[{key:'zyh',label:'Số nhập viện'},{key:'xm',label:'Họ tên'},{key:'WardName',label:'Khu bệnh'},{key:'ch',label:'Giường'},{key:'zdmc',label:'Chẩn đoán'},{key:'ryrq',label:'Ngày nhập viện'}]}
+        columns={[{key:'zyh',label:'Số nhập viện'},{key:'xm',label:'Họ tên'},{key:'WardName',label:'Khu bệnh'},{key:'ch',label:'Số giường'},{key:'zdmc',label:'Chẩn đoán'},{key:'ryrq',label:'Ngày nhập viện'}]}
         filters={[{name:'keyword',label:'Từ khóa'},bqField]} />
       <GridPanel title="Đơn mổ theo bệnh nhân" endpoint="/api/OpApply/GetGridListOP"
         columns={[{key:'Applyno',label:'Số đơn'},{key:'zyh',label:'Số nhập viện'},{key:'xm',label:'Họ tên'},{key:'ssmcn',label:'Phẫu thuật'},{key:'sssj',label:'Thời gian mổ'},{key:'sqzt',label:'Trạng thái',format:sqztLabel},{key:'Id',label:'Mã đơn'}]}

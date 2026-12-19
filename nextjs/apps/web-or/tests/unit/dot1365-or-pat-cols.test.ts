@@ -17,6 +17,8 @@ import { describe, expect, it } from 'vitest';
  *   nhãn 'Phương thức ra khu' + join dictionary cqfs thật).
  * - cardtype: form Sett CardManagement 'Loại thẻ' (EnumCardType, giá trị
  *   mã) -> 'Mã loại thẻ'; cardno vẫn denied dot-1339, không khai.
+ * dot-1623: DeptCode join tên khoa thật (GetsysDepartList) nhãn 'Khoa';
+ * regex cột nhận format arrow để đủ 26 cột (ysgh catalogNameLabel).
  * SQL: GetPatInfo -> OPApplyDmnService.GetPatList, cả 2 nhánh đều select
  * đủ 8 trường. Residual giữ nguyên: sfqj (bool, chỉ cast brzt, không nhãn
  * gốc) và gdxmzxrq (không nơi ghi/nhãn gốc) — không khai, không bịa.
@@ -25,7 +27,7 @@ const read = (rel: string) => readFileSync(join(process.cwd(), rel), 'utf8');
 const readRepo = (rel: string) => readFileSync(join(process.cwd(), '../../../', rel), 'utf8');
 
 const ADDED: [string, string][] = [
-  ['DeptCode', 'Mã khoa'],
+  ['DeptCode', 'Khoa'],
   ['WardCode', 'Mã khu bệnh'],
   ['zybz', 'Dấu hiệu đang nằm viện'],
   ['rqrq', 'Ngày vào khu'],
@@ -42,7 +44,7 @@ describe('dot-1365 OR PatList cột ryfs/cyfs + mã còn lại', () => {
     expect(at).toBeGreaterThanOrEqual(0);
     const m = src.slice(at).match(/columns=\{\[([\s\S]*?)\]\}/);
     expect(m).toBeTruthy();
-    const cols = [...m![1].matchAll(/\{key:'([^']+)',label:'([^']+)'(?:,format:\w+)?\}/g)].map(
+    const cols = [...m![1].matchAll(/\{key:'([^']+)',label:'([^']+)'(?:,format:(?:\w+|\(v\)=>\w+\(v,\w+\)))?\}/g)].map(
       (x) => [x[1], x[2]] as [string, string],
     );
     expect(cols).toHaveLength(26);

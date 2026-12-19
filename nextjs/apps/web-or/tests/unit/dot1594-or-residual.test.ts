@@ -82,11 +82,11 @@ describe('dot-1594 wiring cột mã nhân viên không kèm tên', () => {
     expect(chiTiet).toContain("{key:'zlys1name',label:'Phụ mổ 1'}");
   });
 
-  it('ks/ch/ssdm chưa chứng minh an toàn: giữ nguyên, không đụng', () => {
-    expect(count(chiTiet, "{key:'ks',label:'Mã khoa'}")).toBe(2);
-    expect(dangKy).toContain("{key:'DeptCode',label:'Mã khoa'}");
+  it('ks/DeptCode join tên khoa dot-1623; ssdm nhập tay, ch Số giường không join', () => {
+    expect(count(chiTiet, "{key:'ks',label:'Khoa',format:(v)=>departmentNameLabel(v,deptNames)}")).toBe(2);
+    expect(dangKy).toContain("{key:'DeptCode',label:'Khoa',format:(v)=>departmentNameLabel(v,deptNames)}");
     expect(dangKy).toContain("{name:'ssdm',label:'Mã phẫu thuật',required:true}");
-    expect(dangKy).toContain("{key:'ch',label:'Giường'}");
+    expect(dangKy).toContain("{key:'ch',label:'Số giường'}");
   });
 });
 

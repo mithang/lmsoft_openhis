@@ -106,9 +106,9 @@ describe('dot-1606 wiring hiển thị', () => {
     expect(dict).toContain('copyYfCode(r.yfCode)');
   });
 
-  it('residual chưa chứng minh giữ nguyên: ks/DeptCode mã khoa, ssdm nhập tay', () => {
-    expect(read('src/app/sap-xep/chi-tiet/Client.tsx')).toContain("{key:'ks',label:'Mã khoa'}");
-    expect(read('src/app/lich-mo/dang-ky/Client.tsx')).toContain("{key:'DeptCode',label:'Mã khoa'}");
+  it('ks/DeptCode join tên khoa dot-1623, ssdm nhập tay giữ nguyên', () => {
+    expect(read('src/app/sap-xep/chi-tiet/Client.tsx')).toContain("{key:'ks',label:'Khoa',format:(v)=>departmentNameLabel(v,deptNames)}");
+    expect(read('src/app/lich-mo/dang-ky/Client.tsx')).toContain("{key:'DeptCode',label:'Khoa',format:(v)=>departmentNameLabel(v,deptNames)}");
     expect(read('src/app/lich-mo/dang-ky/Client.tsx')).toContain("{name:'ssdm',label:'Mã phẫu thuật',required:true}");
   });
 });

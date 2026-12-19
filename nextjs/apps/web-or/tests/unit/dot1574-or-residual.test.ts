@@ -102,15 +102,16 @@ describe('dot-1574 wiring từng bề mặt theo semantics endpoint', () => {
     expect(dk).toContain('oproom: v.oproom || null');
   });
 
-  it('sap-xep/chi-tiet: panel1 bq mã join, panel2 bq tên giữ nguyên, ks Mã khoa', () => {
+  it('sap-xep/chi-tiet: panel1 bq mã join, panel2 bq tên giữ nguyên, ks join tên khoa dot-1623', () => {
     const t = read('src/app/sap-xep/chi-tiet/Client.tsx');
     // bq panel1 + oproom + AnesCode x2 = 4; panel2 bq KHÔNG format.
     expect(count(t, 'catalogNameLabel(v,bqOptions)')).toBe(1);
     expect(count(t, 'catalogNameLabel(v,roomOptions)')).toBe(1);
     expect(count(t, 'catalogNameLabel(v,anesOptions)')).toBe(2);
-    expect(t).toContain("{key:'bq',label:'Khu bệnh'},{key:'ch',label:'Giường'},{key:'ryrq'");
-    expect(count(t, "{key:'ks',label:'Mã khoa'}")).toBe(2);
-    expect(t).not.toContain("{key:'ks',label:'Khoa'}");
+    expect(t).toContain("{key:'bq',label:'Khu bệnh'},{key:'ch',label:'Số giường'},{key:'ryrq'");
+    // dot-1623: ks join tên khoa thật, hết nhãn mã trần.
+    expect(count(t, "{key:'ks',label:'Khoa',format:(v)=>departmentNameLabel(v,deptNames)}")).toBe(2);
+    expect(t).not.toContain("{key:'ks',label:'Mã khoa'}");
     expect(t).not.toContain("label:'Mã gây mê'");
   });
 
@@ -123,11 +124,11 @@ describe('dot-1574 wiring từng bề mặt theo semantics endpoint', () => {
     expect(gm).toContain("{key:'AnesName',label:'Tên gây mê'}");
   });
 
-  it('mau-phi ks là mã khoa ở grid + lookup', () => {
+  it('mau-phi ks join tên khoa ở grid + lookup (dot-1623)', () => {
     const t = read('src/app/mau-phi/Client.tsx');
-    expect(t).toContain("{ key: 'ks', label: 'Mã khoa hạng mục thu phí' }");
-    expect(t).toContain("{key:'TemplateEntity.ks',label:'Mã khoa hạng mục thu phí'}");
-    expect(t).not.toContain("label: 'Khoa hạng mục thu phí'");
+    expect(t).toContain("{ key: 'ks', label: 'Khoa hạng mục thu phí', format: (v) => departmentNameLabel(v, deptNames) }");
+    expect(t).toContain("{key:'TemplateEntity.ks',label:'Khoa hạng mục thu phí',format:(v)=>departmentNameLabel(v,deptNames)}");
+    expect(t).not.toContain("label: 'Mã khoa hạng mục thu phí'");
   });
 
   it('không mở allowlist mới: GetRoomlist/Getbqlist/GetAneslist đã có sẵn', () => {

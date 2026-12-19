@@ -6,6 +6,8 @@ import { catalogField, catalogNameLabel, parseAnesList, parseStaffList } from '@
 import { cyfsLabel, itemDictionaryLabel, parseCqfsResponse, parseItemDictionaryResponse } from '@/lib/cyfs-dictionary';
 import { cardtypeLabel, ryfsLabel, zybzLabel } from '@/lib/pat-enum-labels';
 import { genderLabel, hljbLabel, wzjbLabel } from '@/lib/or-enum-labels';
+import { departmentNameLabel } from '@/lib/department-dictionary';
+import { useDepartmentNames } from '@/lib/use-department-names';
 
 /** dot-178: tách client để buildParams (function) không truyền từ Server Component (500 RSC). */
 export function LichMoDangKyClient() {
@@ -59,6 +61,10 @@ export function LichMoDangKyClient() {
   // GetNameByGh(ysgh) ghi đè khi tìm thấy; giữ ô tùy chọn làm fallback
   // khi mã không có trong Sys_Staff, payload ysxm vẫn gửi như cũ.
   const staffOptions = useCatalogOptions('/api/Common/GetStafflist', parseStaffList);
+  // dot-1623: DeptCode (zy_brxxk, join V_S_Sys_Department.Code gốc CIS)
+  // join tên khoa thật qua BFF department; ch=[BedCode] ch SQL GetPatList
+  // nhãn gốc 'Số giường' (ApplyOPDetail #sq_bedcode), cwmc tên giường kèm.
+  const deptNames = useDepartmentNames();
   const ysghField = catalogField({ name: 'ysgh', label: 'Bác sĩ mổ', required: true, options: staffOptions, emptyLabel: 'Vui lòng chọn', fallbackLabel: 'Mã bác sĩ mổ' });
   const mzysField = catalogField({ name: 'mzys', label: 'Bác sĩ gây mê', options: staffOptions, emptyLabel: 'Chưa chọn', fallbackLabel: 'Mã bác sĩ gây mê' });
   return (
@@ -88,7 +94,7 @@ export function LichMoDangKyClient() {
           ysgh: v.ysgh || null, ysxm: v.ysxm || null, mzys: v.mzys || null, isgl: v.isgl || null,
         } })} />
       <LookupPanel title="Tra bệnh nhân" endpoint="/api/OpApply/GetPatInfo"
-        columns={[{key:'zyh',label:'Số nhập viện'},{key:'blh',label:'Số bệnh án'},{key:'xm',label:'Họ tên'},{key:'sex',label:'Giới tính',format:genderLabel},{key:'nl',label:'Tuổi'},{key:'DeptCode',label:'Mã khoa'},{key:'WardCode',label:'Mã khu bệnh'},{key:'WardName',label:'Khu bệnh'},{key:'ch',label:'Giường'},{key:'cwmc',label:'Tên giường'},{key:'zybz',label:'Dấu hiệu đang nằm viện',format:zybzLabel},{key:'ryrq',label:'Ngày nhập viện'},{key:'rqrq',label:'Ngày vào khu'},{key:'cqrq',label:'Ngày ra khỏi khu'},{key:'zdmc',label:'Chẩn đoán'},{key:'cyzdmc',label:'Chẩn đoán ra viện'},{key:'ryfs',label:'Hình thức nhập viện',format:ryfsLabel},{key:'cyfs',label:'Phương thức ra khu',format:cyfsFormat},{key:'brxzmc',label:'Loại bệnh nhân'},{key:'cardtype',label:'Loại thẻ',format:cardtypeLabel},{key:'hljb',label:'Cấp chăm sóc',format:hljbLabel},{key:'wzjb',label:'Cấp bệnh nặng',format:wzjbLabel},{key:'ysgh',label:'Bác sĩ điều trị',format:(v)=>catalogNameLabel(v,staffOptions)},{key:'lxr',label:'Người liên hệ'},{key:'lxrgx',label:'Quan hệ người liên hệ',format:lxrgxFormat},{key:'Memo',label:'Ghi chú'}]}
+        columns={[{key:'zyh',label:'Số nhập viện'},{key:'blh',label:'Số bệnh án'},{key:'xm',label:'Họ tên'},{key:'sex',label:'Giới tính',format:genderLabel},{key:'nl',label:'Tuổi'},{key:'DeptCode',label:'Khoa',format:(v)=>departmentNameLabel(v,deptNames)},{key:'WardCode',label:'Mã khu bệnh'},{key:'WardName',label:'Khu bệnh'},{key:'ch',label:'Số giường'},{key:'cwmc',label:'Tên giường'},{key:'zybz',label:'Dấu hiệu đang nằm viện',format:zybzLabel},{key:'ryrq',label:'Ngày nhập viện'},{key:'rqrq',label:'Ngày vào khu'},{key:'cqrq',label:'Ngày ra khỏi khu'},{key:'zdmc',label:'Chẩn đoán'},{key:'cyzdmc',label:'Chẩn đoán ra viện'},{key:'ryfs',label:'Hình thức nhập viện',format:ryfsLabel},{key:'cyfs',label:'Phương thức ra khu',format:cyfsFormat},{key:'brxzmc',label:'Loại bệnh nhân'},{key:'cardtype',label:'Loại thẻ',format:cardtypeLabel},{key:'hljb',label:'Cấp chăm sóc',format:hljbLabel},{key:'wzjb',label:'Cấp bệnh nặng',format:wzjbLabel},{key:'ysgh',label:'Bác sĩ điều trị',format:(v)=>catalogNameLabel(v,staffOptions)},{key:'lxr',label:'Người liên hệ'},{key:'lxrgx',label:'Quan hệ người liên hệ',format:lxrgxFormat},{key:'Memo',label:'Ghi chú'}]}
         fields={[{name:'zyh',label:'Số nhập viện',required:true}]}
         buildParams={(v) => ({ zyh: v.zyh })} />
       <LookupPanel title="Tra phẫu thuật" endpoint="/api/Common/GetOperations"

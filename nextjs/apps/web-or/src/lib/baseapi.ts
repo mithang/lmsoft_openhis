@@ -20,6 +20,7 @@ import { baseApiAppId, baseApiUrl } from './env';
 import { getServiceToken, getUserToken } from './user-token';
 import { dedupeMenuNodes, normalizeMenuNode, type MenuNode } from './menu';
 import { extractCqfsItems, extractItemDetailsItems, type CqfsItem } from './cyfs-dictionary';
+import { extractDepartmentItems } from './department-dictionary';
 import type { OperatorModel } from '@his-next/shared-types';
 
 /**
@@ -239,6 +240,30 @@ export async function getCqfsDictionary(organizeId: string): Promise<CqfsItem[]>
 export async function getRelativeTypeDictionary(organizeId: string): Promise<CqfsItem[]> {
   const groups = await fetchItemDetailsGroups(organizeId);
   return extractItemDetailsItems(groups ?? [], 'RelativeType');
+}
+
+/**
+ * dot-1623: danh mục khoa thật cho join ks/DeptCode -> Name. Cùng wire
+ * getDepartList đã dùng trang chủ (envelope svcEnvelope Data='', JWT dịch
+ * vụ dot-160) nhưng org CHỈ từ session (rỗng throw, không fallback demo
+ * của svcOrganizeId) và lọc chặt organizeId thuộc org session vì vendor
+ * GetList bỏ qua OrganizeId, trả khoa mọi org (probe web-base-web/hosp).
+ * Chỉ trả {code, name}[] của org mình, không lộ khoa org khác.
+ */
+export async function getDepartmentDictionary(
+  sessionOrgIds: readonly (string | null | undefined)[],
+): Promise<CqfsItem[]> {
+  const orgs = sessionOrgIds.filter(
+    (o): o is string => typeof o === 'string' && o.trim() !== '',
+  );
+  if (orgs.length === 0) throw new Error('Phiên đăng nhập thiếu mã tổ chức');
+  const rows = await baseApi().post(
+    '/api/organize/GetsysDepartList',
+    svcEnvelope('', { topOrganizeId: orgs[0] }),
+    z.array(z.object({}).passthrough()).nullable(),
+    await svcAuth({ topOrganizeId: orgs[0] }),
+  );
+  return extractDepartmentItems(rows ?? [], orgs);
 }
 
 /** Nhóm dictionary SysItem thô từ GetItemDetailsList (org session, không fallback demo). */
