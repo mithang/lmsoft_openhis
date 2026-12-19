@@ -143,7 +143,10 @@ export function buildSysUserPageBody(
  * Session login chỉ lưu topOrganizeId; dot-55 đã verify topOrganizeId của
  * user demo = org demo 6d5752a7-234a-403e-aa1c-df8b45d3469f. */
 export function resolveUserOrganizeId(operator: OperatorModel): string {
-  return operator.topOrganizeId ?? operator.organizeId ?? '';
+  // dot-1563: top trống/chỉ-khoảng-trắng lùi sang organizeId (như
+  // session-org norm) thay vì chặn ở '   ' rồi báo thiếu cơ sở; mã
+  // trả về đã trim để body upstream không mang đệm khoảng trắng.
+  return (operator.topOrganizeId ?? '').trim() || (operator.organizeId ?? '').trim();
 }
 
 /**
@@ -175,8 +178,12 @@ export function filterByDepartmentCode<T extends { departmentCode?: string | nul
 ): T[] {
   const want = departmentCode.trim().toLowerCase();
   if (!want) return rows;
+  // dot-1563: trim cả mã phía dòng — route đã zod-trim tham số lọc nên
+  // dòng departmentCode đệm ' KS01 ' từng bị loại khỏi chính khoa của
+  // nó (option dropdown sinh từ dòng đó chọn vào ra 0 dòng).
   return rows.filter(
-    (r) => typeof r.departmentCode === 'string' && r.departmentCode.toLowerCase() === want,
+    (r) =>
+      typeof r.departmentCode === 'string' && r.departmentCode.trim().toLowerCase() === want,
   );
 }
 

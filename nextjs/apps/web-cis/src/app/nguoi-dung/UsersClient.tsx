@@ -33,8 +33,36 @@ interface ListResponse {
 }
 
 function text(v: unknown): string {
-  if (v === null || v === undefined || v === '') return '—';
-  return String(v);
+  if (v === null || v === undefined) return '—';
+  // dot-1563: chuỗi chỉ-khoảng-trắng hiện '—' như rỗng (không ô trắng),
+  // giá trị đệm hiển thị đã trim như các nhãn mã dot-1535/1548.
+  const s = String(v).trim();
+  return s === '' ? '—' : s;
+}
+
+/**
+ * Option dropdown khoa từ dòng thật (dot-1563): mã đệm ' KS01 '/'ks01'
+ * là MỘT khoa (lọc BFF không phân biệt hoa/thường + route trim tham
+ * số) nên dedupe theo mã trim/thường, giữ dạng mã đầu tiên đã trim;
+ * mã chỉ-khoảng-trắng không thành option trắng; tên khoa trống/đệm
+ * lùi về mã (không hiện '   (KS01)'). Trước đây option sinh từ dòng
+ * departmentCode đệm chọn vào bị route trim rồi lọc trượt chính dòng
+ * đó, và ' KS01 '/'KS01' thành 2 option cùng khoa.
+ */
+export function deptOptionsFromRows(
+  rows: Pick<UserRow, 'departmentCode' | 'departmentName'>[],
+): { code: string; name: string }[] {
+  const seen = new Map<string, { code: string; name: string }>();
+  for (const row of rows) {
+    const code = (row.departmentCode ?? '').trim();
+    if (!code) continue;
+    const key = code.toLowerCase();
+    if (!seen.has(key)) {
+      const name = (row.departmentName ?? '').trim();
+      seen.set(key, { code, name: name || code });
+    }
+  }
+  return [...seen.values()].sort((a, b) => a.name.localeCompare(b.name, 'vi'));
 }
 
 /** Nhãn zt dùng chung danh sách/chi tiết: trim mã đệm, trống -> '' (không hiện hậu tố rỗng).
@@ -56,8 +84,9 @@ export function lockText(locked: boolean | null): string {
 }
 
 function shortOrgId(organizeId: string | null): string {
-  if (!organizeId) return '—';
-  return organizeId.length > 13 ? `${organizeId.slice(0, 8)}…` : organizeId;
+  const id = (organizeId ?? '').trim();
+  if (!id) return '—';
+  return id.length > 13 ? `${id.slice(0, 8)}…` : id;
 }
 
 const PAGE_SIZES = [5, 10] as const;
@@ -118,19 +147,7 @@ export function UsersClient() {
       .then(async (r) => {
         const body = (await r.json().catch(() => null)) as ListResponse | null;
         if (!r.ok || !body?.ok || !Array.isArray(body.data)) return;
-        const seen = new Map<string, string>();
-        for (const row of body.data) {
-          if (row.departmentCode && !seen.has(row.departmentCode)) {
-            seen.set(row.departmentCode, row.departmentName ?? row.departmentCode);
-          }
-        }
-        if (!cancelled) {
-          setDeptOptions(
-            [...seen.entries()]
-              .map(([code, name]) => ({ code, name }))
-              .sort((a, b) => a.name.localeCompare(b.name, 'vi')),
-          );
-        }
+        if (!cancelled) setDeptOptions(deptOptionsFromRows(body.data));
       })
       .catch(() => undefined);
     return () => {
@@ -269,16 +286,18 @@ export function UsersClient() {
               key: 'dept',
               header: 'Khoa',
               render: (r: UserRow) =>
-                r.departmentName ? `${r.departmentName} (${text(r.departmentCode)})` : text(r.departmentCode),
+                (r.departmentName ?? '').trim()
+                  ? `${(r.departmentName ?? '').trim()} (${text(r.departmentCode)})`
+                  : text(r.departmentCode),
             },
             {
               key: 'org',
               header: 'Tổ chức',
               render: (r: UserRow) =>
-                r.organizeName ? (
-                  r.organizeName
+                (r.organizeName ?? '').trim() ? (
+                  (r.organizeName ?? '').trim()
                 ) : (
-                  <span title={r.organizeId ?? ''} className="font-mono text-[13px]">
+                  <span title={(r.organizeId ?? '').trim()} className="font-mono text-[13px]">
                     {shortOrgId(r.organizeId)}
                   </span>
                 ),

@@ -16,8 +16,18 @@ export interface CatalogColumn {
   format?: 'text' | 'count' | 'keys';
 }
 
-function cellText(value: unknown, format: CatalogColumn['format'], key?: string): string {
-  if (value === null || value === undefined || value === '') return '—';
+/**
+ * Text 1 ô danh mục (dot-1563): chuỗi đệm trim trước khi format để
+ * zt ' 1 ' vẫn khớp nhãn trạng thái của formatCellValue (trước đây
+ * hiện thô ' 1 ' không nhãn, trái ztLabel dot-1535/1548), chuỗi
+ * chỉ-khoảng-trắng hiện '—' như rỗng thay vì ô trắng.
+ */
+export function catalogCellText(value: unknown, format: CatalogColumn['format'], key?: string): string {
+  if (value === null || value === undefined) return '—';
+  if (typeof value === 'string') {
+    value = value.trim();
+    if (value === '') return '—';
+  }
   if (format === 'count') {
     if (typeof value === 'object') return `${Object.keys(value as Record<string, unknown>).length} mục`;
     return String(value);
@@ -33,6 +43,17 @@ function cellText(value: unknown, format: CatalogColumn['format'], key?: string)
   }
   if (typeof value === 'boolean') return value ? 'Có' : 'Không';
   return formatCellValue(value, key);
+}
+
+/**
+ * Khóa dòng bảng danh mục (dot-1563): trim từng field khóa để mã đệm
+ * ' KS01 '/'KS01' không thành 2 khóa khác nhau cho cùng một dòng, và
+ * khóa chỉ-khoảng-trắng lùi về chỉ số dòng như khóa rỗng (trước đây
+ * '   ' truthy nên nhiều dòng không mã trùng khóa trắng).
+ */
+export function catalogRowKey(row: Row, rowKeyFields: string[], index: number): string {
+  const k = rowKeyFields.map((f) => String(row[f] ?? '').trim()).join('|');
+  return k.replace(/\|+$/, '') || String(index);
 }
 
 /**
@@ -107,7 +128,7 @@ export function CatalogClient({
     const q = foldSearchText(query.trim());
     if (!q) return rows;
     return rows.filter((r) =>
-      foldSearchText(searchKeys.map((k) => cellText(r[k], 'text')).join(' ')).includes(q),
+      foldSearchText(searchKeys.map((k) => catalogCellText(r[k], 'text')).join(' ')).includes(q),
     );
   }, [rows, query, searchKeys]);
 
@@ -163,9 +184,9 @@ export function CatalogClient({
               header: c.header,
               render: (r: Row) =>
                 c.mono ? (
-                  <span className="break-all font-mono text-[13px]">{cellText(r[c.field ?? c.key], c.format, c.field ?? c.key)}</span>
+                  <span className="break-all font-mono text-[13px]">{catalogCellText(r[c.field ?? c.key], c.format, c.field ?? c.key)}</span>
                 ) : (
-                  cellText(r[c.field ?? c.key], c.format, c.field ?? c.key)
+                  catalogCellText(r[c.field ?? c.key], c.format, c.field ?? c.key)
                 ),
             })),
             ...(onSelectRow
@@ -188,10 +209,7 @@ export function CatalogClient({
               : []),
           ]}
           rows={pageRows}
-          getRowKey={(row, i) => {
-            const k = rowKeyFields.map((f) => String(row[f] ?? '')).join('|');
-            return k.replace(/\|+$/, '') || String(i);
-          }}
+          getRowKey={(row, i) => catalogRowKey(row, rowKeyFields, i)}
           emptyTitle={query.trim() ? 'Không tìm thấy dòng nào' : emptyTitle}
           emptyDescription={
             query.trim()

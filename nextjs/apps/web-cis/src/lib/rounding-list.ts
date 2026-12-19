@@ -69,15 +69,20 @@ export function filterRoundingRows(
   let out = rows;
   if (status === 'discharged') out = out.filter((r) => roundingStatus(r) === 'discharged');
   else if (status === 'in') out = out.filter((r) => roundingStatus(r) === 'in');
-  if (ward) out = out.filter((r) => (r.bqmc ?? '') === ward);
+  // dot-1563: trim hai phía như selector khu bệnh dot-1535 — ' Khu 1 '
+  // và 'Khu 1' là một khu, lọc theo dạng đã trim không loại dòng đệm;
+  // ward chỉ-khoảng-trắng = tất cả (như filterRelationsByArea).
+  const want = ward.trim();
+  if (want) out = out.filter((r) => (r.bqmc ?? '').trim() === want);
   return out;
 }
 
-/** Danh sách khu/buồng (bqmc) distinct, đã sắp xếp — cho ô lọc theo khu. */
+/** Danh sách khu/buồng (bqmc) distinct, đã sắp xếp — cho ô lọc theo khu.
+ * dot-1563: trim trước dedupe, bỏ tên chỉ-khoảng-trắng (không option trắng). */
 export function wardOptions(rows: RoundingRow[]): string[] {
-  return [...new Set(rows.map((r) => r.bqmc ?? '').filter(Boolean))].sort((a, b) =>
-    a.localeCompare(b, 'vi-VN'),
-  );
+  return [
+    ...new Set(rows.map((r) => (r.bqmc ?? '').trim()).filter((w) => w !== '')),
+  ].sort((a, b) => a.localeCompare(b, 'vi-VN'));
 }
 
 /**
@@ -91,11 +96,15 @@ export function roundingStatusText(row: InHosPatientRow): string {
   return 'Đang nằm';
 }
 
-/** Link sang trang Hồ sơ bệnh nhân 360° #116 (deep-link ?zyh=&xm=). */
+/** Link sang trang Hồ sơ bệnh nhân 360° #116 (deep-link ?zyh=&xm=).
+ * dot-1563: trim zyh/xm, chỉ-khoảng-trắng = thiếu (trang đích tự tra
+ * theo giá trị đã trim nên param đệm/trắng chỉ làm link chết). */
 export function patient360Url(row: InHosPatientRow): string {
   const qs = new URLSearchParams();
-  if (row.zyh) qs.set('zyh', row.zyh);
-  if (row.xm) qs.set('xm', row.xm);
+  const zyh = (row.zyh ?? '').trim();
+  const xm = (row.xm ?? '').trim();
+  if (zyh) qs.set('zyh', zyh);
+  if (xm) qs.set('xm', xm);
   const q = qs.toString();
   return q ? `/ho-so-benh-nhan-360?${q}` : '/ho-so-benh-nhan-360';
 }
@@ -103,7 +112,8 @@ export function patient360Url(row: InHosPatientRow): string {
 /** Link sang trang Y lệnh nội trú của BN đó, tab Dài hạn (dot-101). */
 export function doctorAdviceUrl(row: InHosPatientRow): string {
   const qs = new URLSearchParams();
-  if (row.zyh) qs.set('zyh', row.zyh);
+  const zyh = (row.zyh ?? '').trim();
+  if (zyh) qs.set('zyh', zyh);
   qs.set('yzlx', 'cq');
   return `/danh-sach-noi-tru/y-lenh?${qs.toString()}`;
 }
@@ -114,9 +124,10 @@ export function doctorAdviceUrl(row: InHosPatientRow): string {
  * rỗng/null -> '—'. Không tự suy giờ/ngày khác.
  */
 export function formatRoundingDate(value: string | null | undefined): string {
-  if (!value) return '—';
-  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(value.trim());
-  if (!m) return value;
+  const v = (value ?? '').trim();
+  if (!v) return '—';
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(v);
+  if (!m) return v;
   return `${m[3]}/${m[2]}/${m[1]}`;
 }
 

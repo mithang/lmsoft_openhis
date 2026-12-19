@@ -73,19 +73,45 @@ export interface WorkspaceGroup {
   roots: MenuRootGroup[];
 }
 
-/** Nhóm cây menu phẳng thành nhóm workspace; node mồ côi tách riêng. */
+/**
+ * Nhóm cây menu phẳng thành nhóm workspace; node mồ côi tách riêng.
+ * dot-1563: id/parentId trim hai phía (parentId chỉ-khoảng-trắng là
+ * gốc, cha đệm ' id ' vẫn khớp con); node sâu hơn 2 cấp hiện dưới
+ * gốc tổ tiên theo thứ tự DFS (trước đây node cháu có cha trong danh
+ * sách nên không mồ côi, nhưng chỉ con trực tiếp của gốc được render
+ * nên cháu biến mất im lặng); node vòng cha (không tới được gốc nào)
+ * vào orphans hiện rõ thay vì biến mất.
+ */
 export function groupMenuByWorkspace(nodes: MenuNode[]): { groups: WorkspaceGroup[]; orphans: MenuNode[] } {
-  const byId = new Map(nodes.map((n) => [n.id, n]));
-  const roots = nodes.filter((n) => !n.parentId);
-  const orphans = nodes.filter((n) => n.parentId && !byId.has(n.parentId));
+  const idKey = (n: MenuNode): string => (n.id ?? '').trim();
+  const parentKey = (n: MenuNode): string => (n.parentId ?? '').trim();
+  const ids = new Set(nodes.map(idKey).filter((id) => id !== ''));
+  const roots = nodes.filter((n) => parentKey(n) === '');
   const childrenByParent = new Map<string, MenuNode[]>();
   for (const n of nodes) {
-    if (n.parentId && byId.has(n.parentId)) {
-      const arr = childrenByParent.get(n.parentId) ?? [];
+    const parent = parentKey(n);
+    if (parent !== '' && ids.has(parent)) {
+      const arr = childrenByParent.get(parent) ?? [];
       arr.push(n);
-      childrenByParent.set(n.parentId, arr);
+      childrenByParent.set(parent, arr);
     }
   }
+  const reached = new Set<MenuNode>(roots);
+  const descendantsOf = (root: MenuNode): MenuNode[] => {
+    const out: MenuNode[] = [];
+    const seen = new Set<MenuNode>([root]);
+    const visit = (parent: MenuNode): void => {
+      for (const child of childrenByParent.get(idKey(parent)) ?? []) {
+        if (seen.has(child)) continue;
+        seen.add(child);
+        reached.add(child);
+        out.push(child);
+        visit(child);
+      }
+    };
+    visit(root);
+    return out;
+  };
   const groups: WorkspaceGroup[] = [];
   for (const root of roots) {
     const workspace = workspaceOf(root.name ?? '');
@@ -94,7 +120,8 @@ export function groupMenuByWorkspace(nodes: MenuNode[]): { groups: WorkspaceGrou
       g = { workspace, roots: [] };
       groups.push(g);
     }
-    g.roots.push({ node: root, children: childrenByParent.get(root.id) ?? [] });
+    g.roots.push({ node: root, children: descendantsOf(root) });
   }
+  const orphans = nodes.filter((n) => !reached.has(n));
   return { groups, orphans };
 }

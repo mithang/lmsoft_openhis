@@ -115,14 +115,25 @@ export function catalogEnvelope(organizeId?: string | null, data?: unknown) {
     AppId: CATALOG_APP_ID,
     Timestamp: formatDotNetTimestamp(),
   };
-  if (organizeId) body['OrganizeId'] = organizeId;
+  // dot-1563: mã tổ chức đệm khoảng trắng không gửi nguyên văn lên
+  // upstream; chỉ-khoảng-trắng = thiếu mã (bỏ field như null/rỗng).
+  const org = (organizeId ?? '').trim();
+  if (org) body['OrganizeId'] = org;
   if (data !== undefined) body['Data'] = data;
   return body;
 }
 
-/** OrganizeId gửi upstream = org của user trong session (topOrganizeId). */
+/**
+ * OrganizeId gửi upstream = org của user trong session.
+ * dot-1563: giữ thứ tự organizeId trước topOrganizeId (lọc khoa theo
+ * organizeId — đổi sang top sẽ giữ cả khoa tổ chức khác cùng top, xem
+ * fixture dot-112), nhưng mã trống/chỉ-khoảng-trắng phải lùi sang
+ * topOrganizeId như session-org (norm trim) thay vì chặn ở ''/'   '
+ * rồi fetchCatalog báo thiếu cơ sở dù phiên có top thật. Mã trả về đã
+ * trim để envelope/lọc cùng một dạng.
+ */
 export function resolveOrganizeId(operator: OperatorModel): string {
-  return operator.organizeId ?? operator.topOrganizeId ?? '';
+  return (operator.organizeId ?? '').trim() || (operator.topOrganizeId ?? '').trim();
 }
 
 type OrgRow = Record<string, unknown>;
@@ -134,11 +145,16 @@ type OrgRow = Record<string, unknown>;
  * Dòng không có cả hai cột thì giữ lại (không đủ thông tin để loại).
  */
 export function filterByOrg<T extends OrgRow>(rows: T[], organizeId: string): T[] {
-  if (!organizeId) return rows;
-  const want = organizeId.toLowerCase();
+  // dot-1563: trim hai phía như session-org — mã đệm ' ORG ' không
+  // thành tổ chức lạ bị lọc mất, mã chỉ-khoảng-trắng = không có cột
+  // org (giữ dòng như rỗng/null, không loại oan).
+  const want = organizeId.trim().toLowerCase();
+  if (!want) return rows;
+  const norm = (v: unknown): string | null =>
+    typeof v === 'string' && v.trim() !== '' ? v.trim().toLowerCase() : null;
   return rows.filter((r) => {
-    const org = typeof r['organizeId'] === 'string' ? r['organizeId'].toLowerCase() : null;
-    const top = typeof r['topOrganizeId'] === 'string' ? r['topOrganizeId'].toLowerCase() : null;
+    const org = norm(r['organizeId']);
+    const top = norm(r['topOrganizeId']);
     if (!org && !top) return true;
     return org === want || top === want;
   });

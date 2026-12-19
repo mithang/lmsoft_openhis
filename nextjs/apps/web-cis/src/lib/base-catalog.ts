@@ -175,9 +175,13 @@ export function baseCatalogTabBySlug(slug: string): BaseCatalogTab | null {
   return BASE_CATALOG_TABS.find((t) => t.slug === slug) ?? null;
 }
 
-/** Số chức vụ khác nhau trong bảng gán chức vụ (probe: 10 dòng → 8 mã). */
+/** Số chức vụ khác nhau trong bảng gán chức vụ (probe: 10 dòng → 8 mã).
+ * dot-1563: trim trước dedupe — ' A '/'A' là một mã, mã
+ * chỉ-khoảng-trắng không tính là một chức vụ. */
 export function distinctDutyCount(rows: StaffDuty[]): number {
-  return new Set(rows.map((r) => r.dutyCode).filter((c): c is string => Boolean(c))).size;
+  return new Set(
+    rows.map((r) => (r.dutyCode ?? '').trim()).filter((c) => c !== ''),
+  ).size;
 }
 
 /** Trang danh mục/từ điển CIS đã có — hub chỉ gom link, không nhân bản. */
