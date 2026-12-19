@@ -29,11 +29,26 @@ export interface ParityOperator {
 }
 
 
-/** Trường identity/envelope client không được khai (dot-244: đệ quy + không phân biệt hoa/thường). */
+/**
+ * Trường identity/envelope client không được khai (dot-244: đệ quy + không
+ * phân biệt hoa/thường). dot-525: chặn thêm khóa prototype — gán
+ * `out['__proto__']` sẽ đổi prototype của object kết quả thay vì tạo own
+ * property, nên phải bỏ như identity ở mọi độ sâu/case.
+ */
 const PARITY_IDENTITY_KEYS = new Set([
   'appid', 'token', 'tokentype', 'timestamp',
   'organizeid', 'toporganizeid', 'usercode', 'rygh', 'creatorcode', 'lastmodifiercode',
+  '__proto__', 'constructor', 'prototype',
 ]);
+
+/** Đệ quy mọi độ sâu mảng/object (dot-525: mảng lồng mảng `[[{…}]]` không lọt). */
+function sanitizeParityValue(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(sanitizeParityValue);
+  if (value && typeof value === 'object') {
+    return sanitizeParityParams(value as Record<string, unknown>);
+  }
+  return value;
+}
 
 export function sanitizeParityParams(
   params: Record<string, unknown>,
@@ -41,17 +56,7 @@ export function sanitizeParityParams(
   const out: Record<string, unknown> = {};
   for (const [k, v] of Object.entries(params)) {
     if (PARITY_IDENTITY_KEYS.has(k.toLowerCase())) continue;
-    if (Array.isArray(v)) {
-      out[k] = v.map((item) =>
-        item && typeof item === 'object' && !Array.isArray(item)
-          ? sanitizeParityParams(item as Record<string, unknown>)
-          : item,
-      );
-    } else if (v && typeof v === 'object') {
-      out[k] = sanitizeParityParams(v as Record<string, unknown>);
-    } else {
-      out[k] = v;
-    }
+    out[k] = sanitizeParityValue(v);
   }
   return out;
 }
