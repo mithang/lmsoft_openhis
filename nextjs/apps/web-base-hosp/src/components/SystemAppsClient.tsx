@@ -76,7 +76,7 @@ export function SystemAppsClient() {
             { key: 'appName', header: 'Tên ứng dụng', render: (r: RegApp) => r.appName || '(chưa đặt tên)' },
             {
               key: 'appId',
-              header: 'bản gốc',
+              header: 'Mã ứng dụng',
               render: (r: RegApp) => <span className="break-all font-mono text-[13px]">{r.appId}</span>,
             },
             { key: 'authType', header: 'Loại', render: (r: RegApp) => authTypeLabel(r.authType) },
@@ -122,7 +122,7 @@ export function SystemAppsClient() {
           </div>
           <dl className="mt-3 grid grid-cols-1 gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
             <div>
-              <dt className="font-medium text-slate-600">bản gốc</dt>
+              <dt className="font-medium text-slate-600">Mã ứng dụng</dt>
               <dd className="break-all font-mono text-[13px] text-slate-900">{selected.appId}</dd>
             </div>
             <div>
@@ -149,7 +149,7 @@ export function SystemAppsClient() {
               <dd className="break-all text-slate-900">{selected.host || '—'}</dd>
             </div>
             <div>
-              <dt className="font-medium text-slate-600">bản gốc</dt>
+              <dt className="font-medium text-slate-600">Mã ủy quyền</dt>
               <dd className="break-all font-mono text-[13px] text-slate-900">{selected.authId || '—'}</dd>
             </div>
           </dl>
