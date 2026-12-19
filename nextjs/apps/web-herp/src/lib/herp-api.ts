@@ -1,6 +1,5 @@
 import { createHash } from 'node:crypto';
 import { z } from 'zod';
-import { ApiClient } from '@his-next/api-client';
 import type { OperatorModel } from '@his-next/shared-types';
 import { herpApiUrl, svcNextjsAccount, svcNextjsPassword } from './env';
 
@@ -112,10 +111,56 @@ export type HerpAck = z.infer<typeof HerpAckSchema>;
 
 const GetTokenDataSchema = z.object({ token: z.string().min(1) }).passthrough();
 
-let _client: ApiClient | null = null;
-function client(): ApiClient {
-  _client ??= new ApiClient({ baseUrl: herpApiUrl(), timeoutMs: 30000, maxRetries: 1 });
-  return _client;
+/**
+ * dot-461: envelope Herp.API là {code,msg,sub_code,sub_msg,data} — lỗi
+ * nghiệp vụ (vd tạo chứng từ nhiều dòng, duyệt chứng từ) là code=40004
+ * (FAIL) kèm sub_msg tiếng Việt, msg=null, data=null (HerpController.Run
+ * + Fail()). BusResultSchema/ApiClient dùng chung chỉ giữ {code,msg,data}
+ * nên sub_msg bị strip và UI chỉ thấy "Lỗi nghiệp vụ (mã 40004)" — không
+ * biết dòng nào/vì sao duyệt thất bại. Parse tại đây (như uploadHerpFile đã
+ * làm) để giữ nguyên sub_msg; code != 10000 luôn throw, không bao giờ
+ * thành ack thành công giả.
+ */
+type Row = Record<string, unknown>;
+
+export function parseHerpEnvelope<T>(json: unknown, dataSchema: z.ZodType<T>): T {
+  if (!json || typeof json !== 'object' || typeof (json as Row).code !== 'number') {
+    throw new Error('Dữ liệu trả về không đúng định dạng');
+  }
+  const env = json as { code: number; msg?: unknown; sub_msg?: unknown; data?: unknown };
+  if (env.code !== 10000) {
+    const detail =
+      typeof env.sub_msg === 'string' && env.sub_msg.trim()
+        ? env.sub_msg
+        : typeof env.msg === 'string' && env.msg.trim()
+          ? env.msg
+          : `Lỗi nghiệp vụ (mã ${env.code})`;
+    throw new Error(detail);
+  }
+  const parsed = dataSchema.safeParse(env.data ?? null);
+  if (!parsed.success) throw new Error('Dữ liệu trả về không đúng định dạng');
+  return parsed.data;
+}
+
+/** POST JSON tới Herp.API + parseHerpEnvelope; không retry ghi (tránh trùng chứng từ/duyệt lại), token-invalid retry ở callHerpPath. */
+async function postHerpJson<T>(path: string, body: Record<string, unknown>, dataSchema: z.ZodType<T>): Promise<T> {
+  let res: Response;
+  try {
+    res = await fetch(`${herpApiUrl()}${path}`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', accept: 'application/json' },
+      body: JSON.stringify(body),
+      signal: AbortSignal.timeout(30000),
+    });
+  } catch {
+    throw new Error('Không kết nối được API gốc (mất kết nối hoặc quá thời gian chờ), vui lòng thử lại');
+  }
+  const json: unknown = await res.json().catch(() => null);
+  if (json && typeof json === 'object' && typeof (json as Row).code === 'number') {
+    return parseHerpEnvelope(json, dataSchema);
+  }
+  if (!res.ok) throw new Error(`API gốc trả HTTP ${res.status}`);
+  throw new Error('Dữ liệu trả về không đúng định dạng');
 }
 
 interface HerpTokenStore {
@@ -144,7 +189,7 @@ export async function getHerpToken(): Promise<string> {
   }
   tokenStore.inFlight ??= (async () => {
     const passwordMd5 = createHash('md5').update(svcNextjsPassword(), 'utf-8').digest('hex');
-    const res = await client().post(
+    const res = await postHerpJson(
       '/api/Auth/GetToken',
       {
         AppId: HERP_APP_ID,
@@ -207,12 +252,12 @@ export async function callHerpPath(
             : (z.unknown() as z.ZodType<unknown>);
   const token = await getHerpToken();
   try {
-    return await client().post(path, buildHerpEnvelope(payload, token, ctx.identity, ctx.organizeId), schema);
+    return await postHerpJson(path, buildHerpEnvelope(payload, token, ctx.identity, ctx.organizeId), schema);
   } catch (e) {
     if (!isHerpTokenInvalidError(e)) throw e;
     invalidateHerpToken(token);
     const fresh = await getHerpToken();
-    return client().post(path, buildHerpEnvelope(payload, fresh, ctx.identity, ctx.organizeId), schema);
+    return postHerpJson(path, buildHerpEnvelope(payload, fresh, ctx.identity, ctx.organizeId), schema);
   }
 }
 
