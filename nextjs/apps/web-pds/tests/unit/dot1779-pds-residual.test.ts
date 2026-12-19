@@ -54,9 +54,9 @@ describe('dot-1779 PDS cột lưới thuoc-qua-han đúng gốc ExpiredDrugsView
       "{ key: 'pc', header: 'Lô' }",
       "{ key: 'djslStr', header: 'Số lượng đóng băng', align: 'right' }",
       "{ key: 'jjdjdw', header: 'Đơn vị giá nhập' }",
-      "{ key: 'jjze', header: 'Tổng giá nhập', align: 'right' }",
+      "{ key: 'jjze', header: 'Tổng giá nhập', align: 'right', format: 'money2' }",
       "{ key: 'lsjdjdw', header: 'Đơn giá lẻ' }",
-      "{ key: 'lsze', header: 'Tổng giá lẻ', align: 'right' }",
+      "{ key: 'lsze', header: 'Tổng giá lẻ', align: 'right', format: 'money2' }",
       "{ key: 'kcslStr', header: 'Số lượng tồn kho', align: 'right' }",
       "listEndpoint: '/api/DrugStockSearch/ExpiredDrugsQuery'",
     ]) expect(page).toContain(lit);

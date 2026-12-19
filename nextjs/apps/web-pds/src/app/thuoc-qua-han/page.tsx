@@ -23,9 +23,9 @@ export default async function Page() {
           { key: 'kcslStr', header: 'Số lượng tồn kho', align: 'right' },
           { key: 'djslStr', header: 'Số lượng đóng băng', align: 'right' },
           { key: 'jjdjdw', header: 'Đơn vị giá nhập' },
-          { key: 'jjze', header: 'Tổng giá nhập', align: 'right' },
+          { key: 'jjze', header: 'Tổng giá nhập', align: 'right', format: 'money2' },
           { key: 'lsjdjdw', header: 'Đơn giá lẻ' },
-          { key: 'lsze', header: 'Tổng giá lẻ', align: 'right' },
+          { key: 'lsze', header: 'Tổng giá lẻ', align: 'right', format: 'money2' },
         ],
         rowKey: 'ypdm', filters: [
           { name: 'yfbmCode', label: 'Kho / nhà thuốc', ...YFBM_OPTIONS, defaultFirstOption: true },

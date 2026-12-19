@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppButton, AppTable } from '@his-next/ui-web';
-import { foldSearchText, formatCellValue, friendlyErrorMessage } from '@his-next/i18n';
+import { foldSearchText, formatCellValue, formatNumber2, friendlyErrorMessage } from '@his-next/i18n';
 import { fetchParityOptions } from '@/lib/yfbm-options';
 
 /**
@@ -24,6 +24,14 @@ export interface ParityColumn {
    * không khai giữ nguyên '—'/giá trị thô như cũ.
    */
   defaultLabel?: string;
+  /**
+   * dot-1787: cột tiền gốc có formatter `val.toFixed(2)` (ReceiptQueryV2/
+   * Approval pjze/ljze/zje/jxcj + chi tiết jj) — hiện đúng 2 số thập
+   * phân qua formatNumber2 vi-VN (123,40; 1.234,50) thay formatCellValue
+   * chung (123,4). Opt-in từng cột; không khai giữ nguyên. Null/rỗng
+   * vẫn '—' như cũ, không bịa 0,00 cho dữ liệu thiếu.
+   */
+  format?: 'money2';
 }
 
 export interface ParityField {
@@ -243,6 +251,10 @@ function displayValue(row: Row, col: ParityColumn): string {
   const s = String(v);
   if (col.labels && col.labels[s] !== undefined) return col.labels[s];
   if (col.labels && col.defaultLabel !== undefined) return col.defaultLabel;
+  if (col.format === 'money2') {
+    const n = typeof v === 'number' ? v : /^-?\d+(\.\d+)?$/.test(s) ? Number(s) : Number.NaN;
+    if (Number.isFinite(n)) return formatNumber2(n);
+  }
   return formatCellValue(v, col.key);
 }
 

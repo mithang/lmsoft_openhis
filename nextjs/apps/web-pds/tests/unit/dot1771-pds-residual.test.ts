@@ -64,11 +64,11 @@ describe('dot-1771 PDS cột lưới chứng từ tra cứu đúng gốc Receipt
       expect([...order].sort((a, b) => a - b)).toEqual(order);
       for (const lit of [
         "{ key: 'crkfsmc', header: 'Cách nhập/xuất kho' }",
-        "{ key: 'pjze', header: 'Tiền giá bán buôn', align: 'right' }",
-        "{ key: 'ljze', header: 'Tiền giá lẻ', align: 'right' }",
-        "{ key: 'zje', header: 'Tổng số tiền giá nhập', align: 'right' }",
+        "{ key: 'pjze', header: 'Tiền giá bán buôn', align: 'right', format: 'money2' }",
+        "{ key: 'ljze', header: 'Tiền giá lẻ', align: 'right', format: 'money2' }",
+        "{ key: 'zje', header: 'Tổng số tiền giá nhập', align: 'right', format: 'money2' }",
         "{ key: 'czsj', header: 'Thời gian gửi' }",
-        "{ key: 'jxcj', header: 'Chênh lệch nhập-xuất', align: 'right' }",
+        "{ key: 'jxcj', header: 'Chênh lệch nhập-xuất', align: 'right', format: 'money2' }",
         "listEndpoint: '/api/PharmacyDrugStorage/SelectReceiptMainInfoV2'",
         "listParams: { from: 'query' }",
         "rowKey: 'crkId'",
