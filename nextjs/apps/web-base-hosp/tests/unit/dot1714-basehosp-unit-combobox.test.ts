@@ -45,7 +45,7 @@ const SUGGEST =
   "suggestionsAction: 'SysMedicineUnit_GetListSelectJson', optionsValueField: 'ypdwmc', optionsLabelField: 'ypdwmc'";
 
 describe('dot-1714 BaseHosp combobox don vi + fix-forward dot-1705-verify', () => {
-  it('fix-forward: exact dot1321=52 khop page, dot1477 sfxm=36 (parse bo comment //)', () => {
+  it('fix-forward: exact dot1321=65 (dot-1759 yp khang sinh) khop page, dot1477 sfxm=36 (parse bo comment //)', () => {
     const strip = (src: string) =>
       src
         .split('\n')
@@ -58,7 +58,7 @@ describe('dot-1714 BaseHosp combobox don vi + fix-forward dot-1705-verify', () =
     const pageNames = [...page('he-thong/thu-vien-chung').matchAll(/\{ name: '([^']+)'/g)].map(
       (m) => m[1],
     );
-    expect(exact1321).toHaveLength(52);
+    expect(exact1321).toHaveLength(65);
     expect(exact1321).toEqual(pageNames);
     expect(exact1321.indexOf('ypflCode')).toBe(exact1321.indexOf('ypflMc') + 1);
     expect(exact1321.indexOf('mrpc')).toBe(exact1321.indexOf('mrjl') + 1);

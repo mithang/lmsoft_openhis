@@ -47,7 +47,7 @@ const SN =
   "{ name: 'sn', label: 'Thuế suất', type: 'number', step: 'any', submitEmptyAsZero: true, placeholder: 'Giữ tối đa 4 chữ số thập phân' }";
 
 describe('dot-1749 BaseHosp sn rong gui 0 ChargeCategory', () => {
-  it('exact dot1321=52 khop page + dot1477 sfxm=36 khong vo (parse bo comment //)', () => {
+  it('exact dot1321=65 (dot-1759 yp khang sinh) khop page + dot1477 sfxm=36 khong vo (parse bo comment //)', () => {
     const strip = (src: string) =>
       src
         .split('\n')
@@ -59,7 +59,7 @@ describe('dot-1749 BaseHosp sn rong gui 0 ChargeCategory', () => {
     const pageNames = [...page('he-thong/thu-vien-chung').matchAll(/\{ name: '([^']+)'/g)].map(
       (m) => m[1],
     );
-    expect(exact1321).toHaveLength(52);
+    expect(exact1321).toHaveLength(65);
     expect(exact1321).toEqual(pageNames);
     const t1477 = strip(read(join(unitDir, 'dot1477-basehosp-commonlibrary-tabs.test.ts')));
     const exact1477 = quoted(t1477.match(/sfxm: \{[\s\S]*?fields: \[([\s\S]*?)\],\s*\},/)![1]);

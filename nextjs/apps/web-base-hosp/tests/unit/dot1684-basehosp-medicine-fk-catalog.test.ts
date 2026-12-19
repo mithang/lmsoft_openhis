@@ -106,10 +106,12 @@ describe('dot-1684 FK/catalog thuốc BaseHosp', () => {
     for (const f of [JX, YPFL, MRYF, mrpc('CommonLibrary_GetPcSelectJson')]) {
       expect(count(yp, f)).toBe(1);
     }
-    expect(yp).not.toContain("name: 'isKss'");
+    // dot-1759: tab yp da co tab khang sinh nhu SysCommonMedicineAdd goc
+    expect(yp).toContain("name: 'isKss'");
+    expect(yp).not.toContain("name: 'kssId'");
   });
 
-  it('FE tab hc: jx/mrpc/mryf select, không ypflCode/isKss/kssId', () => {
+  it('FE tab hc: jx/mrpc/mryf select, không ypflCode/kssId, có isKss (dot-1759)', () => {
     const hc = commonLibraryTabConfigs.hc.fields;
     const byName = new Map(hc.map((f) => [f.name, f]));
     expect(byName.get('jx')).toMatchObject({
@@ -134,7 +136,7 @@ describe('dot-1684 FK/catalog thuốc BaseHosp', () => {
       optionsValueField: 'yfCode',
       optionsLabelField: 'yfmc',
     });
-    for (const name of ['ypflCode', 'isKss', 'kssId']) {
+    for (const name of ['ypflCode', 'kssId']) {
       expect(byName.has(name)).toBe(false);
     }
     for (const name of ['jx', 'mrpc', 'mryf']) {

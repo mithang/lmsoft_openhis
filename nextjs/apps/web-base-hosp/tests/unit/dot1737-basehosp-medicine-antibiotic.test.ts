@@ -77,7 +77,7 @@ const FIELDS = [
 ];
 
 describe('dot-1737 BaseHosp tab khang sinh isKss/kssId 2 trang thuoc', () => {
-  it('exact dot1321=52 khop page + dot1477 sfxm=36 khong vo (parse bo comment //)', () => {
+  it('exact dot1321=65 (dot-1759 yp khang sinh) khop page + dot1477 sfxm=36 khong vo (parse bo comment //)', () => {
     const strip = (src: string) =>
       src
         .split('\n')
@@ -89,7 +89,7 @@ describe('dot-1737 BaseHosp tab khang sinh isKss/kssId 2 trang thuoc', () => {
     const pageNames = [...page('he-thong/thu-vien-chung').matchAll(/\{ name: '([^']+)'/g)].map(
       (m) => m[1],
     );
-    expect(exact1321).toHaveLength(52);
+    expect(exact1321).toHaveLength(65);
     expect(exact1321).toEqual(pageNames);
     const t1477 = strip(read(join(unitDir, 'dot1477-basehosp-commonlibrary-tabs.test.ts')));
     const exact1477 = quoted(t1477.match(/sfxm: \{[\s\S]*?fields: \[([\s\S]*?)\],\s*\},/)![1]);
@@ -139,10 +139,10 @@ describe('dot-1737 BaseHosp tab khang sinh isKss/kssId 2 trang thuoc', () => {
       ]);
       expect(names[at + 13]).toBe('CreatorCode');
     }
-    // Residual yp/hc giu nguyen de khong vo exact 52 (steer controller)
-    expect(page('he-thong/thu-vien-chung')).not.toContain("name: 'isKss'");
+    // dot-1759: yp/hc da them tab khang sinh, exact 52->65 co chu dich
+    expect(page('he-thong/thu-vien-chung')).toContain("name: 'isKss'");
     const tabs = read(join(appRoot, 'src/components/CommonLibraryTabs.tsx'));
-    expect(tabs).not.toContain("name: 'isKss'");
+    expect(tabs).toContain("name: 'isKss'");
   });
 
   it('helper: qxjb derive, preload map, Kss entity, ack id, range, showWhen', () => {

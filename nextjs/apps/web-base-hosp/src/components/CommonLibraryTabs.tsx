@@ -35,7 +35,11 @@ import { BaseCrudClient, type BaseCrudConfig } from './BaseCrudClient';
  * gốc/trang danh mục cùng entity, field form-only hideInTable để cột
  * lưới giữ nguyên dot-1477; sửa preload bản ghi "*" rồi Ent merge
  * old nên field ngoài form không bị xóa. Không nút Xóa (gốc không có)
- * và không ủy quyền khoa dược (kho của tổ chức session, không phải
+ * dot-1759: tab yp/hc thêm tab kháng sinh isKss + 12 subfield
+ * showWhen/submitExclude + medicineAntibiotic đúng SysCommonMedicineAdd/
+ * SysCommonStuffAdd gốc (preload GetKssById, SaveKss SubmitKssForm trước,
+ * isKss=0 kssId=""; Kss org session, thuốc ghi "*" qua libraryScope);
+ * exact yp 52->65 có chủ đích, sfxm 36 giữ nguyên. Không ủy quyền khoa dược (kho của tổ chức session, không phải
  * "*"; submit thuốc không gửi p nên backend empowerment no-op).
  */
 
@@ -87,6 +91,7 @@ export const commonLibraryTabConfigs: Record<'sfdl' | 'hc' | 'sfxm' | 'yzpc', Ba
     libraryScope: true,
     formAction: 'CommonLibrary_GetFormJson',
     submitAction: 'SysMedicine_SubmitForm',
+    medicineAntibiotic: true, // dot-1759 tab khang sinh SysCommonStuffAdd goc
     idField: 'ypId',
     fields: [
       { name: 'ypmc', label: 'Tên vật tư', required: true },
@@ -132,6 +137,19 @@ export const commonLibraryTabConfigs: Record<'sfdl' | 'hc' | 'sfxm' | 'yzpc', Ba
       { name: 'mzzybz', label: 'Cờ ngoại trú/nội trú', type: 'select', hideInForm: true, options: [{ value: '0', label: 'Chung' }, { value: '1', label: 'Ngoại trú' }, { value: '2', label: 'Nội trú' }] },
       { name: 'cxjje', label: 'Giá trần BHYT', type: 'number', step: 'any', hideInForm: true },
       { name: 'ypzsm', label: 'Số chuẩn thuốc quốc gia', hideInForm: true },
+      { name: 'isKss', label: 'Kháng sinh', type: 'select', hideInTable: true, defaultValue: '0', options: [{ value: '1', label: 'Có' }, { value: '0', label: 'Không' }] },
+      { name: 'kssType1', label: 'Phân loại kháng sinh cấp 1', type: 'select', required: true, hideInTable: true, showWhen: { field: 'isKss', equals: '1' }, submitExclude: true, optionsAction: 'AntibioticType_GetSelectJson', optionsParams: { parentId: '' } },
+      { name: 'kssType2', label: 'Phân loại kháng sinh cấp 2', type: 'select', hideInTable: true, showWhen: { field: 'isKss', equals: '1' }, submitExclude: true, optionsAction: 'AntibioticType_GetSelectJson', optionsDependsOn: 'kssType1', optionsDependsOnParam: 'parentId', optionsDependsOnSplit: '|' },
+      { name: 'qxjb', label: 'Cấp quyền kháng sinh', type: 'select', hideInTable: true, defaultValue: '0', showWhen: { field: 'isKss', equals: '1' }, submitExclude: true, options: [{ value: '0', label: 'Thuốc dùng không hạn chế' }, { value: '1', label: 'Thuốc dùng hạn chế' }, { value: '2', label: 'Thuốc sử dụng đặc biệt' }] },
+      { name: 'jlfwks', label: 'Liều một lần từ', type: 'number', step: 'any', hideInTable: true, showWhen: { field: 'isKss', equals: '1' }, submitExclude: true },
+      { name: 'jlfwjs', label: 'Liều một lần đến', type: 'number', step: 'any', hideInTable: true, showWhen: { field: 'isKss', equals: '1' }, submitExclude: true },
+      { name: 'pcfwks', label: 'Phạm vi tần suất từ (lần/giờ)', type: 'number', step: 'any', hideInTable: true, showWhen: { field: 'isKss', equals: '1' }, submitExclude: true },
+      { name: 'pcfwjs', label: 'Phạm vi tần suất đến (lần/giờ)', type: 'number', step: 'any', hideInTable: true, showWhen: { field: 'isKss', equals: '1' }, submitExclude: true },
+      { name: 'DDDnum', label: 'Giá trị DDD', type: 'number', step: 'any', hideInTable: true, showWhen: { field: 'isKss', equals: '1' }, submitExclude: true },
+      { name: 'DDDdw', label: 'Đơn vị DDD', hideInTable: true, showWhen: { field: 'isKss', equals: '1' }, submitExclude: true },
+      { name: 'kssjldw', label: 'Đơn vị liều kháng sinh (g)', hideInTable: true, showWhen: { field: 'isKss', equals: '1' }, submitExclude: true },
+      { name: 'xj', label: 'Hiệu giá (mg)', type: 'number', step: 'any', hideInTable: true, showWhen: { field: 'isKss', equals: '1' }, submitExclude: true },
+      { name: 'kp', label: 'Bình rỗng', type: 'select', hideInTable: true, defaultValue: '0', showWhen: { field: 'isKss', equals: '1' }, submitExclude: true, options: [{ value: '1', label: 'Có' }, { value: '0', label: 'Không' }] },
       { name: 'CreatorCode', label: 'Người tạo', hideInForm: true },
       { name: 'CreateTime', label: 'Thời gian tạo', hideInForm: true },
       { name: 'LastModifierCode', label: 'Sửa cuối', hideInForm: true },

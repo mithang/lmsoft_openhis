@@ -93,10 +93,10 @@ describe('dot-1705 BaseHosp zxks tab sfxm + fix-forward dot1321', () => {
     expect(COMMON_LIBRARY_OPTIONS_ACTIONS.has('Department_GetTreeSelectJson')).toBe(false);
   });
 
-  it('fix-forward dot1321 exact: ypflCode sau ypflMc, mrpc/mryf sau mrjl, khop page 52 field', () => {
+  it('fix-forward dot1321 exact: ypflCode sau ypflMc, mrpc/mryf sau mrjl, khop page 65 field (dot-1759 yp khang sinh)', () => {
     const page = read(join(appRoot, 'src/app/he-thong/thu-vien-chung/page.tsx'));
     const names = fieldsOf(page);
-    expect(names).toHaveLength(52);
+    expect(names).toHaveLength(65);
     expect(names.indexOf('ypflCode')).toBe(names.indexOf('ypflMc') + 1);
     expect(names.indexOf('mrpc')).toBe(names.indexOf('mrjl') + 1);
     expect(names.indexOf('mryf')).toBe(names.indexOf('mrpc') + 1);
