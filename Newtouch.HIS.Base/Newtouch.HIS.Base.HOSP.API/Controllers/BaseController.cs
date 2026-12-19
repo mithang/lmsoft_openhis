@@ -252,6 +252,34 @@ namespace Newtouch.HIS.Base.HOSP.API.Controllers
             return jo;
         }
 
+        /// <summary>dot-478: domain trả chuỗi rỗng = thành công, chuỗi khác
+        /// rỗng = thông điệp lỗi (vd SysReportDmnService). Không bọc lỗi
+        /// thành envelope SUCCESS nữa: fail rõ, giữ nguyên văn sub_msg;
+        /// thành công giữ nguyên data={message:""} như trước.</summary>
+        protected static object OkOrFail(string result)
+        {
+            if (!string.IsNullOrWhiteSpace(result)) throw Fail(result);
+            return Ok(result ?? "");
+        }
+
+        /// <summary>dot-478: danh sách gán (chức vụ/ủy quyền) mà domain coi
+        /// mảng rỗng là "không làm gì" (guard Count()==0) trong khi web gốc
+        /// gửi (list ?? "").Split(',') = [""] để xóa hết gán cũ. Phân biệt:
+        /// field vắng mặt -> mảng rỗng (giữ nguyên gán cũ, vd form nhân
+        /// viên không gửi dutyList); field có mặt nhưng rỗng -> [""] để
+        /// domain xóa hết đúng nghĩa gốc; có phần tử -> như PList.</summary>
+        protected static string[] PListOrClear(BaseRequest req, params string[] names)
+        {
+            var list = PList(req, names);
+            if (list.Count > 0) return list.ToArray();
+            var present = names.Any(name =>
+            {
+                var token = ExtraToken(req, name);
+                return token != null && token.Type != JTokenType.Null;
+            });
+            return present ? new[] { "" } : new string[0];
+        }
+
         #endregion
 
         #region Params

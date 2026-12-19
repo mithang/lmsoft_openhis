@@ -125,6 +125,11 @@ namespace Newtouch.HIS.Base.HOSP.API.Controllers
                 if (target != null && string.Equals(target.Account, UserCode(r),
                         StringComparison.OrdinalIgnoreCase))
                     throw Fail("Không thể vô hiệu tài khoản của chính mình.");
+                // dot-478: UpdateLockedStatus im lặng khi không có dòng
+                // logon (0 dòng ghi) — kiểm đúng predicate của repo.
+                if (!Svc<ISysUserLogOnRepository>().IQueryable()
+                        .Any(p => p.UserId == keyValue))
+                    throw Fail("Không tìm thấy tài khoản.");
                 Svc<ISysUserLogOnRepository>().UpdateLockedStatus(keyValue, true);
                 return Ok("Vô hiệu tài khoản thành công.");
             });
@@ -137,6 +142,9 @@ namespace Newtouch.HIS.Base.HOSP.API.Controllers
             {
                 var keyValue = Key(r);
                 Require(keyValue, "Vui lòng chọn tài khoản");
+                if (!Svc<ISysUserLogOnRepository>().IQueryable()
+                        .Any(p => p.UserId == keyValue))
+                    throw Fail("Không tìm thấy tài khoản.");
                 Svc<ISysUserLogOnRepository>().UpdateLockedStatus(keyValue, false);
                 return Ok("Bật tài khoản thành công.");
             });
@@ -334,7 +342,7 @@ namespace Newtouch.HIS.Base.HOSP.API.Controllers
                 var asLoginUser = PBool(r, false, "asLoginUser");
                 Svc<ISysStaffDmnService>().SubmitForm(entity, keyValue, asLoginUser, out var staffId);
                 Svc<ISysStaffDmnService>().UpdateStaffDuty(entity.Id,
-                    PList(r, "dutyList").ToArray());
+                    PListOrClear(r, "dutyList"));
                 return Ok("Thao tác thành công.", new { staffId = staffId });
             });
         }
@@ -355,7 +363,7 @@ namespace Newtouch.HIS.Base.HOSP.API.Controllers
                 var keyValue = Key(r);
                 Require(keyValue, "Vui lòng chọn nhân viên");
                 Svc<ISysStaffDmnService>().UpdateStaffDuty(keyValue,
-                    PList(r, "dutyList").ToArray());
+                    PListOrClear(r, "dutyList"));
                 return Ok("Thao tác thành công.");
             });
         }
