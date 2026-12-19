@@ -3,7 +3,7 @@ import { friendlyErrorMessage } from '@his-next/i18n';
 
 import { useEffect, useState } from 'react';
 import { groupMenuByWorkspace, normalizeMenuNode, type MenuNode } from '@/lib/menu';
-import { isEmptyCellValue, plainCellText } from '@/lib/or-lookup';
+import { firstNonEmptyText, isEmptyCellValue, plainCellText } from '@/lib/or-lookup';
 
 /**
  * Mục menu thật trên sidebar (dot-54, #59 — phần admin).
@@ -34,7 +34,8 @@ export function RealMenu() {
         const res = await fetch('/api/menu', { credentials: 'same-origin' });
         const json = (await res.json().catch(() => null)) as { ok?: boolean; data?: MenuPayload; detail?: string; error?: string } | null;
         if (!res.ok || !json?.ok || !json.data) {
-          throw new Error(json?.detail || json?.error || `HTTP ${res.status}`);
+          // dot-1634: detail/error toàn khoảng trắng qua || chặn fallback.
+          throw new Error(firstNonEmptyText(json?.detail, json?.error, `HTTP ${res.status}`));
         }
         if (!cancelled) setPayload(json.data);
       } catch (e) {

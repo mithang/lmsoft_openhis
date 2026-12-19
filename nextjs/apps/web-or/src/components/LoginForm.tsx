@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { AppAlert } from '@his-next/ui-web';
 import { AppButton } from '@his-next/ui-web';
+import { firstNonEmptyText } from '@/lib/or-lookup';
 
 const SSO_URL = process.env.NEXT_PUBLIC_SSO_URL ?? 'http://127.0.0.1:5208';
 
@@ -30,7 +31,9 @@ export function LoginForm() {
       });
       const json = (await res.json()) as { ok: boolean; error?: string };
       if (!json.ok) {
-        setError(json.error ?? 'Đăng nhập thất bại');
+        // dot-1634: error ''/toàn khoảng trắng qua ?? chặn fallback, '' còn
+        // falsy nên không hiện lỗi nào -> firstNonEmptyText (dot-1615).
+        setError(firstNonEmptyText(json.error, 'Đăng nhập thất bại'));
         return;
       }
       router.push(searchParams.get('next') ?? '/');

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { fieldLabel, formatCellValue, friendlyErrorMessage } from '@his-next/i18n';
-import { actionSuccessText, columnCellText, isEmptyCellValue, lookupNestedRows, lookupObjectRows, type LookupNestedSection } from '@/lib/or-lookup';
+import { actionSuccessText, columnCellText, firstNonEmptyText, isEmptyCellValue, lookupNestedRows, lookupObjectRows, type LookupNestedSection } from '@/lib/or-lookup';
 import type { CatalogOption } from '@/lib/or-catalog-options';
 
 /**
@@ -26,7 +26,8 @@ export async function callParity<T = unknown>(
     | { ok: boolean; data?: T; error?: string }
     | null;
   if (!res.ok || !json?.ok) {
-    throw new Error(json?.error || `máy chủ trả HTTP ${res.status}`);
+    // dot-1634: error toàn khoảng trắng qua || (truthy) chặn fallback HTTP.
+    throw new Error(firstNonEmptyText(json?.error, `máy chủ trả HTTP ${res.status}`));
   }
   return json.data as T;
 }
@@ -62,7 +63,10 @@ export function useCatalogOptions(
 }
 
 export function cell(v: unknown, key?: string): string {
-  return formatCellValue(v, key);
+  // dot-1634: formatCellValue chỉ chặn '' nên chuỗi toàn khoảng trắng
+  // hiện trắng và []/{} hiện JSON thô; guard rỗng dot-1424/1445 tại
+  // cell() (DataTable đã guard qua columnCellText, scalar result chưa).
+  return isEmptyCellValue(v) ? '—' : formatCellValue(v, key);
 }
 
 export interface Column {

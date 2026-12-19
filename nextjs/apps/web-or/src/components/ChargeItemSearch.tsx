@@ -5,6 +5,7 @@ import { AppButton } from '@his-next/ui-web';
 import type { ChargeItemRow } from '@/lib/charge-items';
 import { formatCellValue } from '@his-next/i18n';
 import { selfPayKindLabel } from '@/lib/or-enum-labels';
+import { firstNonEmptyText, isEmptyCellValue } from '@/lib/or-lookup';
 
 function cell(v: unknown, key?: string): string {
   return formatCellValue(v, key);
@@ -50,7 +51,8 @@ export function ChargeItemSearch() {
       };
       if (seq !== seqRef.current) return;
       if (!res.ok || !json.ok || !Array.isArray(json.data)) {
-        setError(json.error ?? `Không tải được danh mục hạng mục phí (HTTP ${res.status})`);
+        // dot-1634: error ''/toàn khoảng trắng qua ?? chặn fallback HTTP.
+        setError(firstNonEmptyText(json.error, `Không tải được danh mục hạng mục phí (HTTP ${res.status})`));
         setRows(null);
       } else {
         setRows(json.data);
@@ -145,7 +147,7 @@ export function ChargeItemSearch() {
                       <td className="break-words px-4 py-3 font-medium text-slate-900">{cell(row.name)}</td>
                       <td className="break-words px-4 py-3 text-slate-700">
                         {cell(row.categoryCode)}
-                        {row.categoryName ? ` — ${row.categoryName}` : ''}
+                        {!isEmptyCellValue(row.categoryName) ? ` — ${row.categoryName}` : ''}
                       </td>
                       <td className="whitespace-nowrap px-4 py-3 text-slate-700">{cell(row.unit)}</td>
                       <td className="whitespace-nowrap px-4 py-3 text-slate-700">{cell(row.price, 'price')}</td>

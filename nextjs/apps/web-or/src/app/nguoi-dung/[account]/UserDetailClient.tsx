@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { ErrorState, LoadingState } from '@his-next/ui-web';
 import { lockText, type UserRow } from '../UsersClient';
 import { languageTypeLabel } from '@/lib/or-enum-labels';
-import { departmentText, plainCellText, userZtSuffix } from '@/lib/or-lookup';
+import { departmentText, firstNonEmptyText, plainCellText, userZtSuffix } from '@/lib/or-lookup';
 
 interface DetailResponse {
   ok?: boolean;
@@ -45,13 +45,17 @@ export function UserDetailClient({ account }: { account: string }) {
       .then(async (r) => {
         const body = (await r.json().catch(() => null)) as DetailResponse | null;
         if (!r.ok || !body?.ok || !body.data) {
+          // dot-1634: error ''/toàn khoảng trắng qua ?? chặn fallback
+          // 401/404/HTTP (friendlyErrorMessage chỉ còn fallback chung).
           throw new Error(
-            body?.error ??
-              (r.status === 401
+            firstNonEmptyText(
+              body?.error,
+              r.status === 401
                 ? 'Phiên đăng nhập đã hết hạn — đăng nhập lại.'
                 : r.status === 404
                   ? `Không tìm thấy người dùng có tài khoản “${account}”.`
-                  : `Không tải được dữ liệu (HTTP ${r.status})`),
+                  : `Không tải được dữ liệu (HTTP ${r.status})`,
+            ),
           );
         }
         if (!cancelled) setRow(body.data);

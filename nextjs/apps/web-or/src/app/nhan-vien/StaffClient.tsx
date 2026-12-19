@@ -3,7 +3,7 @@ import { friendlyErrorMessage } from '@his-next/i18n';
 
 import { useCallback, useEffect, useState } from 'react';
 import { AppTable, ErrorState, LoadingState } from '@his-next/ui-web';
-import { plainCellText } from '@/lib/or-lookup';
+import { firstNonEmptyText, plainCellText } from '@/lib/or-lookup';
 
 /**
  * Bảng nhân viên chỉ-đọc qua BFF GET /api/nhan-vien (API.Manage
@@ -56,9 +56,12 @@ export function StaffClient() {
       const r = await fetch(`/api/nhan-vien${qs ? `?${qs}` : ''}`, { credentials: 'same-origin' });
       const body = (await r.json().catch(() => null)) as ListResponse | null;
       if (!r.ok || !body?.ok || !Array.isArray(body.data)) {
+        // dot-1634: error ''/toàn khoảng trắng qua ?? chặn fallback 401/HTTP.
         throw new Error(
-          body?.error ??
-            (r.status === 401 ? 'Phiên đăng nhập đã hết hạn — đăng nhập lại.' : `Không tải được dữ liệu (HTTP ${r.status})`),
+          firstNonEmptyText(
+            body?.error,
+            r.status === 401 ? 'Phiên đăng nhập đã hết hạn — đăng nhập lại.' : `Không tải được dữ liệu (HTTP ${r.status})`,
+          ),
         );
       }
       setRows(body.data);
