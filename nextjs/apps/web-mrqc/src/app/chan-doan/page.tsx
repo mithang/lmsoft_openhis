@@ -51,7 +51,7 @@ export default async function CenterDiagPage({ searchParams }: { searchParams: P
         rowKeyFields={['Zyh', 'ZdOrder']}
         caption="Danh sách chẩn đoán"
         emptyTitle="Không tìm thấy chẩn đoán nào"
-        emptyDescription="Bệnh nhân này chưa có chẩn đoán, hoặc số nhập viện không đúng. Thử số nhập viện 01000 (bệnh nhân mẫu)."
+        emptyDescription="Không có chẩn đoán nào trong dữ liệu trả về cho số nhập viện đã tìm. Kiểm tra lại số nhập viện."
         searchLabel="Tìm chẩn đoán"
       />
     </Shell>

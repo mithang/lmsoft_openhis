@@ -42,7 +42,7 @@ export default async function BlmbPage() {
         rowKeyFields={['Id']}
         caption="Mẫu bệnh án"
         emptyTitle="Không tìm thấy mẫu bệnh án nào"
-        emptyDescription="Chưa có mẫu bệnh án nào trong tổ chức mẫu."
+        emptyDescription="Chưa có mẫu bệnh án nào trong dữ liệu trả về."
         searchLabel="Tải lại danh sách"
         clientSearchFields={['Mbmc', 'Mbbm']}
         clientSearchLabel="Tìm kiếm mẫu bệnh án (tên hoặc mã mẫu)"

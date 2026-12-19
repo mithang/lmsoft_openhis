@@ -42,7 +42,7 @@ export function NoticeGroups() {
         rowKeyFields={['GroupTag']}
         caption="Nhóm thông báo kiểm soát chất lượng"
         emptyTitle="Chưa có nhóm thông báo"
-        emptyDescription="Hệ thống chưa cấu hình nhóm thông báo nào cho tổ chức này."
+        emptyDescription="Chưa có nhóm thông báo nào trong dữ liệu trả về cho tổ chức này."
         searchLabel="Tải lại"
         clientSearchFields={['GroupTag', 'GroupName', 'GroupDesc']}
         clientSearchLabel="Tìm nhóm thông báo"

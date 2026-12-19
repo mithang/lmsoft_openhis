@@ -102,7 +102,7 @@ test.describe('dot-83 — tìm kiếm / lọc client-side', () => {
     await expect(page.getByTestId('manage-browse-result')).toContainText('Nhap vien Ghi chep');
     await page.getByLabel('Tìm kiếm mẫu bệnh án (tên hoặc mã mẫu)').fill('zzz-khong-co');
     await expect(page.getByTestId('manage-browse-count')).toContainText(
-      'Không tìm thấy dòng dữ liệu nào với điều kiện trên.',
+      'Không có dòng nào khớp bộ lọc trong danh sách đã tải.',
     );
   });
 });

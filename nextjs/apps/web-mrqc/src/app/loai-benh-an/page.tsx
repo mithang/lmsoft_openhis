@@ -38,7 +38,7 @@ export default async function BllxPage() {
         rowKeyFields={['Id']}
         caption="Loại bệnh án"
         emptyTitle="Không tìm thấy loại bệnh án nào"
-        emptyDescription="Chưa có loại bệnh án nào trong tổ chức mẫu."
+        emptyDescription="Chưa có loại bệnh án nào trong dữ liệu trả về."
         searchLabel="Tải lại danh sách"
         clientSearchFields={['Bllxmc', 'Bllx']}
         clientSearchLabel="Tìm kiếm loại bệnh án (tên hoặc mã)"

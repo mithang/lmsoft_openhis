@@ -68,7 +68,7 @@ export default async function CenterPatientsPage() {
         rowKeyFields={['Zyh']}
         caption="Danh sách bệnh nhân trung tâm"
         emptyTitle="Không tìm thấy bệnh nhân nào"
-        emptyDescription="Thử nới khoảng ngày hoặc đổi loại bệnh nhân. Tổ chức mẫu hiện chỉ có 1 bệnh nhân nội trú trong khoảng ngày mặc định."
+        emptyDescription="Không có bệnh nhân nào khớp loại bệnh nhân, khoảng ngày và từ khóa đã tìm trong dữ liệu trả về. Thử nới khoảng ngày hoặc đổi loại bệnh nhân."
         searchLabel="Tìm bệnh nhân"
       />
     </Shell>

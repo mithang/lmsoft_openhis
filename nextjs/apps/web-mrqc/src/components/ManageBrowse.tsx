@@ -110,8 +110,8 @@ export function ManageBrowse({
   details,
   rowKeyFields,
   caption,
-  emptyTitle,
-  emptyDescription,
+  emptyTitle: pageEmptyTitle,
+  emptyDescription: pageEmptyDescription,
   searchLabel,
   clientSearchFields,
   clientSearchLabel,
@@ -125,21 +125,30 @@ export function ManageBrowse({
   const [page, setPage] = useState(1);
   const [clientQuery, setClientQuery] = useState('');
   const [clientFilterValue, setClientFilterValue] = useState('');
+  // (dot-1584) Chỉ kết luận rỗng cho đúng điều kiện đã tải thành công:
+  // requested = lần yêu cầu gần nhất (thử lại đúng lần đó), loaded = điều
+  // kiện của dữ liệu đang hiển thị. Sửa form sau khi tải không đổi kết luận.
+  const [requestedParams, setRequestedParams] = useState<Record<string, string> | null>(null);
+  const [loadedParams, setLoadedParams] = useState<Record<string, string> | null>(null);
 
   const fetchRows = useCallback(
     async (p: Record<string, string>) => {
+      const requested = { ...p };
+      setRequestedParams(requested);
       setLoading(true);
       setError(null);
       setSelected(null);
       setPage(1);
       try {
-        const qs = new URLSearchParams(Object.fromEntries(Object.entries(p).filter(([, v]) => v !== '')));
+        const qs = new URLSearchParams(Object.fromEntries(Object.entries(requested).filter(([, v]) => v !== '')));
         const res = await fetch(`${apiPath}?${qs.toString()}`);
         const json = (await res.json()) as { ok: boolean; data?: Row[]; error?: string };
         if (!res.ok || !json.ok) throw new Error(json.error ?? `Tải dữ liệu thất bại (HTTP ${res.status})`);
         setRows(Array.isArray(json.data) ? json.data : []);
+        setLoadedParams(requested);
       } catch (e) {
         setRows(null);
+        setLoadedParams(null);
         setError(friendlyErrorMessage(e, 'Không tải được dữ liệu'));
       } finally {
         setLoading(false);
@@ -179,6 +188,43 @@ export function ManageBrowse({
   useEffect(() => {
     setPage(1);
   }, [clientQuery, clientFilterValue]);
+
+  // (dot-1584) Phân biệt 3 loại rỗng: lọc client-side hết dòng (danh sách đã
+  // tải vẫn có dữ liệu), điều kiện form đã đổi nhưng chưa tìm lại, và rỗng
+  // thật theo điều kiện đã tìm (mới dùng emptyTitle/emptyDescription của trang).
+  const paramsChanged =
+    loadedParams !== null &&
+    [...new Set([...Object.keys(params), ...Object.keys(loadedParams)])].some(
+      (k) => (params[k] ?? '') !== (loadedParams[k] ?? ''),
+    );
+  const clientFilterActive = clientQuery.trim() !== '' || clientFilterValue !== '';
+  const clientFilteredEmpty =
+    filteredRows.length === 0 && clientFilterActive && (rows?.length ?? 0) > 0;
+  const emptyTitle = clientFilteredEmpty
+    ? 'Không có dòng nào khớp bộ lọc trong danh sách đã tải'
+    : paramsChanged
+      ? 'Điều kiện tìm kiếm đã thay đổi'
+      : pageEmptyTitle;
+  const emptyDescription = clientFilteredEmpty
+    ? 'Danh sách đã tải có dữ liệu nhưng không có dòng nào khớp từ khóa hoặc bộ lọc hiện tại. Xóa hoặc đổi bộ lọc để xem lại các dòng đã tải; trạng thái trống này không có nghĩa là hệ thống chưa có dữ liệu.'
+    : paramsChanged
+      ? 'Danh sách trống này là kết quả của điều kiện đã tìm trước đó, chưa áp dụng điều kiện hiện tại trên biểu mẫu. Bấm nút tìm kiếm hoặc tải lại phía trên để tìm theo điều kiện mới.'
+      : pageEmptyDescription;
+  const countText =
+    filteredRows.length === 0
+      ? clientFilteredEmpty
+        ? 'Không có dòng nào khớp bộ lọc trong danh sách đã tải.'
+        : paramsChanged
+          ? 'Không tìm thấy dòng dữ liệu nào với điều kiện đã tìm trước đó; điều kiện hiện tại chưa được áp dụng.'
+          : 'Không tìm thấy dòng dữ liệu nào với điều kiện đã tìm.'
+      : paramsChanged
+        ? `Tìm thấy ${filteredRows.length} dòng dữ liệu thật. Danh sách này theo điều kiện đã tìm trước đó; điều kiện hiện tại chưa được áp dụng.`
+        : `Tìm thấy ${filteredRows.length} dòng dữ liệu thật.`;
+  const requestedChanged =
+    requestedParams !== null &&
+    [...new Set([...Object.keys(params), ...Object.keys(requestedParams)])].some(
+      (k) => (params[k] ?? '') !== (requestedParams[k] ?? ''),
+    );
 
   function onSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -278,13 +324,19 @@ export function ManageBrowse({
         {loading ? (
           <LoadingState label="Đang tải dữ liệu thật từ hệ thống gốc..." />
         ) : error ? (
-          <ErrorState title="Không tải được dữ liệu" description={error} onRetry={() => void fetchRows(params)} />
+          <ErrorState
+            title="Không tải được dữ liệu"
+            description={
+              requestedChanged
+                ? `${error} Thử lại sẽ tải lại đúng điều kiện của lần yêu cầu trước, chưa áp dụng điều kiện hiện tại trên biểu mẫu.`
+                : error
+            }
+            onRetry={() => void fetchRows(requestedParams ?? params)}
+          />
         ) : (
           <>
             <p className="mb-2 text-sm text-slate-600" data-testid="manage-browse-count">
-              {filteredRows.length === 0
-                ? 'Không tìm thấy dòng dữ liệu nào với điều kiện trên.'
-                : `Tìm thấy ${filteredRows.length} dòng dữ liệu thật.`}
+              {countText}
             </p>
             <AppTable
               caption={caption}

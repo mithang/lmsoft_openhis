@@ -77,7 +77,7 @@ export default async function MessageBoxPage() {
         rowKeyFields={['NoticeId', 'Title', 'Recipient']}
         caption="Tin kiểm soát chất lượng đã gửi"
         emptyTitle="Chưa có tin nào"
-        emptyDescription="Không có tin QC nào ở trạng thái/khoảng ngày đã chọn. Gửi tin mới ở trang Tin nhắn QC."
+        emptyDescription="Không có tin QC nào khớp trạng thái và khoảng ngày đã tìm trong dữ liệu trả về. Gửi tin mới ở trang Tin nhắn QC."
         searchLabel="Tìm tin"
       />
       <h2 className="mt-6 text-lg font-semibold text-slate-900">Nhóm thông báo đã cấu hình</h2>

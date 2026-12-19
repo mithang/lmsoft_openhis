@@ -68,7 +68,7 @@ export default async function InspectionExamPage({
         rowKeyFields={['Sqdh', 'Sqxm']}
         caption="Danh sách đơn cận lâm sàng"
         emptyTitle="Không tìm thấy đơn cận lâm sàng nào"
-        emptyDescription="Bệnh nhân chưa có đơn loại đã chọn trong khoảng ngày, hoặc số nhập viện/mã khám chưa đúng."
+        emptyDescription="Không có đơn cận lâm sàng nào khớp số nhập viện/mã khám, loại đơn và khoảng ngày đã tìm trong dữ liệu trả về. Kiểm tra lại số nhập viện/mã khám hoặc đổi loại đơn, khoảng ngày."
         searchLabel="Tìm cận lâm sàng"
       />
     </Shell>
