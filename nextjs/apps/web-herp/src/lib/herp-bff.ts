@@ -51,19 +51,9 @@ async function dispatch(
   }
   try {
     const payload = sanitizeHerpPayload(rawInput);
-    // ReceiptMain (dot-160): điều kiện tìm kiếm gốc nằm trong
-    // CrkdjSearchParamDTO lồng dưới `param`; BFF nhận phẳng từ query rồi
-    // bọc lại đúng contract, nếu không kssj/jssj/pdh bị backend bỏ qua.
-    if (action === 'ReceiptMain' && !payload.param) {
-      const param: Record<string, unknown> = {};
-      for (const k of ['shzt', 'kssj', 'jssj', 'fph', 'pdh', 'djlx', 'deliveryNo']) {
-        if (payload[k] !== undefined && payload[k] !== '') param[k] = payload[k];
-        delete payload[k];
-      }
-      if (Object.keys(param).length) payload.param = param;
-    }
-    // dot-1429: kiem-ke/thong-ke cùng mẫu lồng `param`
-    // (InventorySearchDTO/PsiStatisticsDTO) — bọc ở herp-actions.
+    // dot-1429/1658: ReceiptMain (CrkdjSearchParamDTO, jssj cuối
+    // ngày) + kiem-ke/thong-ke/lai-lo cùng mẫu lồng `param` —
+    // bọc ở herp-actions, nếu không điều kiện phẳng bị backend bỏ.
     wrapHerpParamPayload(action, payload);
     // page/rows từ query là chuỗi — ép số cho backend Pagination.
     for (const k of ['page', 'rows']) {

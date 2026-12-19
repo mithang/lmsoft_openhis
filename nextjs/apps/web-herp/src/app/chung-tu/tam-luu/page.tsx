@@ -8,11 +8,27 @@ export const dynamic = 'force-dynamic';
 /** chung-tu/tam-luu — Chứng từ tạm lưu (dot-146; dot-160 xóa tạm lưu đúng MyTemporaryCrkdj gốc). */
 export default async function Page() {
   const operator = await requireOperator();
+  // dot-1658 đúng MyTemporaryCrkdj.cshtml gốc: getSearchPostData
+  // luôn gửi shzt=Temporary(4), txtStartDate hôm nay 00:00,
+  // txtEndDate hôm nay+1 giờ (ô date + BFF jssj cuối ngày),
+  // ddlDJLX chỉ Wbrk=1 mặc định 1, ô deliveryNo/fph/pdh. Trước
+  // đây trang không có ô tìm kiếm và không gửi shzt nên SQL
+  // auditState<>'4' hiện chứng từ KHÔNG tạm lưu.
+  const now = new Date();
+  const pad = (n: number) => String(n).padStart(2, '0');
+  const today = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <HerpGridView config={{
         title: 'Chứng từ tạm lưu', description: 'Chứng từ của tôi đang tạm lưu, xóa tạm lưu — đúng bản gốc.',
-        action: 'ReceiptMain', fixedParams: { from: 'temporary' }, idField: 'crkId',
+        action: 'ReceiptMain', fixedParams: { from: 'temporary', shzt: '4' }, idField: 'crkId',
+        searchFields: [
+          { name: 'deliveryNo', label: 'Số phiếu giao hàng', placeholder: 'Số phiếu giao hàng' },
+          { name: 'kssj', label: 'Từ ngày', type: 'date', defaultValue: today }, { name: 'jssj', label: 'Đến ngày', type: 'date', defaultValue: today },
+          { name: 'fph', label: 'Số hóa đơn' },
+          { name: 'pdh', label: 'Số phiếu' },
+          { name: 'djlx', label: 'Loại phiếu', type: 'select', defaultValue: '1', optionsEmptyLabel: 'Tất cả', options: [{ value: '1', label: 'Nhập kho ngoài' }] },
+        ],
         columns: CHUNG_TU_TEMPORARY_COLUMNS,
         detailAction: 'ReceiptDetail', detailParam: 'crkId',
         detailColumns: CHUNG_TU_DETAIL_COLUMNS,

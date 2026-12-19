@@ -294,6 +294,18 @@ export const KHO_XUAT_TRUC_TIEP_COLUMNS: ChungTuColumn[] = relabelChungTu({
   crkfsmc: 'Hình thức xuất kho',
 });
 
+/** dot-1658: ddlSHZT Query/Approval gốc bindSelect
+ * QueryCommonAuditState ('' ==Tất cả== + Waiting/Adopt/Refuse/
+ * Cancelled, không có Temporary=4) rồi initShzt đặt mặc định
+ * Waiting=0; trang cũ không mặc định (backend shzt rỗng =
+ * auditState<>'4', hiện mọi trạng thái) và thừa option Lưu tạm. */
+export const RECEIPT_SHZT_OPTIONS: { value: string; label: string }[] = [
+  { value: '0', label: 'Chờ xử lý' },
+  { value: '1', label: 'Đã duyệt' },
+  { value: '2', label: 'Không duyệt' },
+  { value: '3', label: 'Đã hủy' },
+];
+
 /**
  * Lọc loại phiếu mặc định nhóm kho (dot-1362) — ReceiptMain hỗ trợ lọc
  * thật: BFF bọc djlx phẳng vào CrkdjSearchParamDTO.param.djlx, SQL
@@ -314,3 +326,11 @@ export const RECEIPT_DJLX_OPTIONS: { value: string; label: string }[] = [
   { value: '5', label: 'Trả lại nội bộ' },
   { value: '7', label: 'Xuất kho đến khoa' },
 ];
+
+/** dot-1658: ddlDJLX Approval gốc theo cấp kho (cấp 1: 1,2,3,5;
+ * cấp khác: 3,4) — hợp hai tập = 1..5, không có 7 (ReceiptMain
+ * from=approval alldjlx cũng không chứa 7); cấp kho thật do
+ * backend lọc tiếp. MyTemporaryCrkdj ddlDJLX chỉ Wbrk=1. */
+export const RECEIPT_APPROVAL_DJLX_OPTIONS = RECEIPT_DJLX_OPTIONS.filter(
+  (o) => o.value !== '7',
+);

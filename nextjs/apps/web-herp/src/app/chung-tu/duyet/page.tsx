@@ -1,7 +1,7 @@
 import { Shell } from '@/components/Shell';
 import { HerpGridView } from '@/components/HerpViews';
 import { requireOperator } from '@/lib/require-operator';
-import { CHUNG_TU_COLUMNS, CHUNG_TU_DETAIL_COLUMNS } from '@/lib/chung-tu';
+import { CHUNG_TU_COLUMNS, CHUNG_TU_DETAIL_COLUMNS, RECEIPT_APPROVAL_DJLX_OPTIONS, RECEIPT_SHZT_OPTIONS } from '@/lib/chung-tu';
 
 export const dynamic = 'force-dynamic';
 
@@ -13,6 +13,14 @@ export const dynamic = 'force-dynamic';
  */
 export default async function Page() {
   const operator = await requireOperator();
+  // dot-1658 đúng Approval.cshtml gốc: txtStartDate hôm nay
+  // 00:00, txtEndDate hôm nay+1 giờ (ô date + BFF jssj cuối
+  // ngày), initShzt mặc định Waiting=0, ddlDJLX theo cấp kho
+  // (hợp 1..5) và ô deliveryNo; trước đây thiếu shzt/djlx/
+  // deliveryNo, ngày trống hiện mọi ngày/mọi trạng thái.
+  const now = new Date();
+  const pad = (n: number) => String(n).padStart(2, '0');
+  const today = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
   const approval = (label: string, shzt: string) => ({
     label,
     action: 'ReceiptApproval',
@@ -29,8 +37,12 @@ export default async function Page() {
         title: 'Duyệt chứng từ', description: 'Duyệt/từ chối/hủy/trả lại chứng từ nhập/xuất chờ duyệt — đúng bản gốc.',
         action: 'ReceiptMain', fixedParams: { from: 'approval' }, idField: 'crkId',
         searchFields: [
-          { name: 'kssj', label: 'Từ ngày', type: 'date' }, { name: 'jssj', label: 'Đến ngày', type: 'date' },
-          { name: 'pdh', label: 'Số phiếu' }, { name: 'fph', label: 'Số hóa đơn' },
+          { name: 'shzt', label: 'Trạng thái duyệt', type: 'select', defaultValue: '0', optionsEmptyLabel: '==Tất cả==', options: RECEIPT_SHZT_OPTIONS },
+          { name: 'kssj', label: 'Từ ngày', type: 'date', defaultValue: today }, { name: 'jssj', label: 'Đến ngày', type: 'date', defaultValue: today },
+          { name: 'fph', label: 'Số hóa đơn' },
+          { name: 'pdh', label: 'Số phiếu' },
+          { name: 'djlx', label: 'Loại phiếu', type: 'select', optionsEmptyLabel: 'Tất cả', options: RECEIPT_APPROVAL_DJLX_OPTIONS },
+          { name: 'deliveryNo', label: 'Số phiếu giao hàng', placeholder: 'Số phiếu giao hàng' },
         ],
         columns: CHUNG_TU_COLUMNS,
         detailAction: 'ReceiptDetail', detailParam: 'crkId',

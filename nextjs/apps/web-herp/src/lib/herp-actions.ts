@@ -160,6 +160,18 @@ const HERP_PARAM_WRAP: Record<
     numberKeys: [],
     dateEndKeys: ['endTime'],
   },
+  // dot-1658: ReceiptMain điều kiện gốc CrkdjSearchParamDTO lồng
+  // dưới `param` (trước bọc riêng trong herp-bff dot-160, chuyển
+  // về đây để dùng chung dateEndKeys): SQL GetCrkdjMainList lọc
+  // CreateTime BETWEEN @kssj AND @jssj, gốc txtEndDate là
+  // datetime hôm nay+1/2 giờ (WdatePicker HH:mm:ss) nên ô date
+  // yyyy-mm-dd gửi nguyên = 00:00 cắt mất chứng từ trong ngày
+  // kết thúc — jssj ngày thuần -> cuối ngày như endTime lai-lo.
+  ReceiptMain: {
+    keys: ['shzt', 'kssj', 'jssj', 'fph', 'pdh', 'djlx', 'deliveryNo'],
+    numberKeys: [],
+    dateEndKeys: ['jssj'],
+  },
 };
 
 export interface HerpSelectOption {
