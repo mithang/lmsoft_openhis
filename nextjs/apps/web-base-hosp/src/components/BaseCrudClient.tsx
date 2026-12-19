@@ -87,21 +87,28 @@ export function dictSelectOptions(
   return opts;
 }
 
-/** dot-1546: nhãn ô bảng cho mzzybz/dllb theo options của chính field
- * (gốc HOSP.Web ChargeCategory/Index + CommonLibrary/Index formatter:
- * mzzybz 0 Chung/1 Ngoại trú/2 Nội trú; dllb EnumSfdlDllb 1 Thuốc/
- * 2 Hạng mục điều trị/3 Hạng mục không điều trị). Theo options từng
- * field nên mzzybz khoa dược (0 Không phát thuốc/3 Dùng chung…) giữ
- * đúng nghĩa riêng. Chỉ 2 field này: select khác chưa đối chiếu
- * formatter từng gốc nên giữ mã như cũ. Giá trị rỗng/không khớp ->
- * undefined để caller fallback formatCellValue (—/mã gốc), không bịa
- * nhãn như nhánh else của formatter gốc. */
-export function mzzybzDllbCellLabel(
+/** dot-1546 + dot-1557: nhãn ô bảng cho mzzybz/dllb/ybbz/ssdj theo
+ * options của chính field (gốc HOSP.Web: mzzybz formatter
+ * ChargeCategory/Index + CommonLibrary/Index 0 Chung/1 Ngoại trú/
+ * 2 Nội trú; dllb EnumSfdlDllb 1 Thuốc/2 Hạng mục điều trị/3 Hạng
+ * mục không điều trị; ybbz select form SysChargeItem/Form +
+ * SysMedicine/SysMedicineAdd + CommonLibrary/ChargeItemForm 1 Có/
+ * 0 Không; ssdj select form SysChargeItem/Form +
+ * CommonLibrary/ChargeItemForm 1-4 Phẫu thuật cấp 1-4 — grid gốc
+ * không có cột ybbz/ssdj nên nhãn form là nguồn chắc chắn). Theo
+ * options từng field nên mzzybz khoa dược (0 Không phát thuốc/3
+ * Dùng chung…) giữ đúng nghĩa riêng, không đưa mzzybz vào i18n
+ * toàn cục. Chỉ 4 field này: select khác chưa đối chiếu từng gốc
+ * nên giữ mã như cũ. Giá trị rỗng/không khớp -> undefined để
+ * caller fallback formatCellValue (—/mã gốc), không bịa nhãn như
+ * nhánh else của formatter gốc. */
+export function knownSelectCellLabel(
   name: string,
   value: unknown,
   options: { value: string; label: string }[] | undefined,
 ): string | undefined {
-  if (name !== 'mzzybz' && name !== 'dllb') return undefined;
+  if (name !== 'mzzybz' && name !== 'dllb' && name !== 'ybbz' && name !== 'ssdj')
+    return undefined;
   if (value == null || String(value) === '') return undefined;
   return options?.find((o) => o.value === String(value))?.label;
 }
@@ -1131,7 +1138,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
                           : String(row[c.key]) === '0'
                             ? 'Ngừng dùng (0)'
                             : formatCellValue(row[c.key], c.key)
-                        : (mzzybzDllbCellLabel(c.key, row[c.key], c.options) ??
+                        : (knownSelectCellLabel(c.key, row[c.key], c.options) ??
                           (c.dictCode
                             ? (dictOptions[c.key]?.find((o) => o.value === String(row[c.key] ?? ''))
                                 ?.label ?? formatCellValue(row[c.key], c.key))

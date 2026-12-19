@@ -11,14 +11,14 @@
 // Truoc dot nay: BaseCrudClient o bang chi map zt/dictCode, con lai
 // formatCellValue -> mzzybz/dllb hien ma 0/1/2/3 tho; CommonLibrary
 // sfdl dllb la text tu do; phan-loai-phi thieu han field/cot dllb.
-// Sua hep: helper mzzybzDllbCellLabel theo options tung field (mzzybz
+// Sua hep: helper knownSelectCellLabel theo options tung field (mzzybz
 // khoa duoc nghia rieng giu nguyen), dllb select required dung goc o
 // 2 noi ChargeCategory. Select khac (ybbz/ssdj...) khong doi.
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { mzzybzDllbCellLabel } from '../../src/components/BaseCrudClient';
+import { knownSelectCellLabel } from '../../src/components/BaseCrudClient';
 import { commonLibraryTabConfigs } from '../../src/components/CommonLibraryTabs';
 
 const unitDir = dirname(fileURLToPath(import.meta.url));
@@ -64,12 +64,12 @@ describe('dot-1546 mzzybz/dllb khong con raw trong o bang BaseHosp', () => {
   });
 
   it('helper: mzzybz/dllb map dung options, so/chuoi deu khop', () => {
-    expect(mzzybzDllbCellLabel('mzzybz', '0', MZ)).toBe('Chung');
-    expect(mzzybzDllbCellLabel('mzzybz', 1, MZ)).toBe('Ngoại trú');
-    expect(mzzybzDllbCellLabel('mzzybz', '2', MZ)).toBe('Nội trú');
-    expect(mzzybzDllbCellLabel('dllb', 1, DLLB)).toBe('Thuốc');
-    expect(mzzybzDllbCellLabel('dllb', '2', DLLB)).toBe('Hạng mục điều trị');
-    expect(mzzybzDllbCellLabel('dllb', 3, DLLB)).toBe('Hạng mục không điều trị');
+    expect(knownSelectCellLabel('mzzybz', '0', MZ)).toBe('Chung');
+    expect(knownSelectCellLabel('mzzybz', 1, MZ)).toBe('Ngoại trú');
+    expect(knownSelectCellLabel('mzzybz', '2', MZ)).toBe('Nội trú');
+    expect(knownSelectCellLabel('dllb', 1, DLLB)).toBe('Thuốc');
+    expect(knownSelectCellLabel('dllb', '2', DLLB)).toBe('Hạng mục điều trị');
+    expect(knownSelectCellLabel('dllb', 3, DLLB)).toBe('Hạng mục không điều trị');
   });
 
   it('helper: mzzybz khoa duoc nghia rieng theo options field, khong ep Chung', () => {
@@ -80,25 +80,26 @@ describe('dot-1546 mzzybz/dllb khong con raw trong o bang BaseHosp', () => {
       { value: '2', label: 'Thuốc nội trú' },
       { value: '3', label: 'Dùng chung ngoại trú/nội trú' },
     ];
-    expect(mzzybzDllbCellLabel('mzzybz', '0', khoaDuoc)).toBe('Không phát thuốc');
-    expect(mzzybzDllbCellLabel('mzzybz', '3', khoaDuoc)).toBe('Dùng chung ngoại trú/nội trú');
+    expect(knownSelectCellLabel('mzzybz', '0', khoaDuoc)).toBe('Không phát thuốc');
+    expect(knownSelectCellLabel('mzzybz', '3', khoaDuoc)).toBe('Dùng chung ngoại trú/nội trú');
     expect(page('du-lieu-co-ban/khoa-duoc')).toContain("label: 'Không phát thuốc'");
   });
 
   it('helper discriminating: field khac/rong/la/khong options -> undefined (fallback cu)', () => {
-    expect(mzzybzDllbCellLabel('ybbz', '1', [{ value: '1', label: 'Có' }])).toBeUndefined();
-    expect(mzzybzDllbCellLabel('ssdj', '1', [{ value: '1', label: 'Phẫu thuật cấp 1' }])).toBeUndefined();
-    expect(mzzybzDllbCellLabel('mzzybz', '', MZ)).toBeUndefined();
-    expect(mzzybzDllbCellLabel('mzzybz', null, MZ)).toBeUndefined();
-    expect(mzzybzDllbCellLabel('dllb', undefined, DLLB)).toBeUndefined();
-    expect(mzzybzDllbCellLabel('dllb', '9', DLLB)).toBeUndefined();
-    expect(mzzybzDllbCellLabel('mzzybz', '1', undefined)).toBeUndefined();
+    // dot-1557 supersede: ybbz/ssdj nay map theo options (test dot1557 khoa);
+    // select chua doi chieu (zfxz) van giu ma nhu cu.
+    expect(knownSelectCellLabel('zfxz', '1', [{ value: '1', label: 'Tự trả' }])).toBeUndefined();
+    expect(knownSelectCellLabel('mzzybz', '', MZ)).toBeUndefined();
+    expect(knownSelectCellLabel('mzzybz', null, MZ)).toBeUndefined();
+    expect(knownSelectCellLabel('dllb', undefined, DLLB)).toBeUndefined();
+    expect(knownSelectCellLabel('dllb', '9', DLLB)).toBeUndefined();
+    expect(knownSelectCellLabel('mzzybz', '1', undefined)).toBeUndefined();
   });
 
   it('BaseCrudClient: cot mang options + o dung helper truoc dictCode/format', () => {
     const client = read(join(appRoot, 'src/components/BaseCrudClient.tsx'));
     expect(client).toContain('options: f.options');
-    expect(client).toContain('mzzybzDllbCellLabel(c.key, row[c.key], c.options)');
+    expect(client).toContain('knownSelectCellLabel(c.key, row[c.key], c.options)');
     expect(client).toContain('formatCellValue(row[c.key], c.key)');
   });
 

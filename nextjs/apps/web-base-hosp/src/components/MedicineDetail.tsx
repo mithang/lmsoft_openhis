@@ -9,6 +9,15 @@ function cell(v: unknown, key?: string): string {
   return formatCellValue(v, key);
 }
 
+/** dot-1557: nhãn Cờ BHYT — select form gốc SysMedicine/
+ * SysMedicineAdd.cshtml:176-180 (1 Có / 0 Không); giá trị khác/rỗng
+ * giữ fallback formatCellValue (mã gốc/—), không bịa nhãn. */
+export function ybbzLabelClient(code: unknown): string {
+  if (String(code ?? '') === '1') return 'Có';
+  if (String(code ?? '') === '0') return 'Không';
+  return cell(code);
+}
+
 function field(label: string, value: unknown, testId?: string, key?: string) {
   return (
     <div className="min-w-0">
@@ -135,7 +144,7 @@ export function MedicineDetail({ ypCode }: { ypCode: string }) {
             null,
             <>
               {field('Trạng thái', row.zt, 'medicine-detail-zt', 'zt')}
-              {field('Cờ BHYT', row.ybbz, 'medicine-detail-ybbz')}
+              {field('Cờ BHYT', ybbzLabelClient(row.ybbz), 'medicine-detail-ybbz')}
               {field('Mã đường dùng', row.yfCode, 'medicine-detail-yfcode')}
             </>,
           )}
