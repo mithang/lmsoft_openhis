@@ -1055,6 +1055,9 @@ export function formatMoneyVnd(v: number | null | undefined): string {
  * liệu thật. Chuỗi số (kể cả khoảng trắng quanh) -> formatMoneyVnd như
  * số; rỗng/chữ/object/Infinity -> '—' fail-closed (không trả chuỗi thô
  * như web, đúng nguyên tắc dot-1473). Payload/logic không qua hàm này.
+ * dot-1522: dùng chung cho RegFee lịch trực Y009 (cột "Phí khám" của
+ * web-sett DoctorSchedule) — trước đây thẻ lịch trực mobile thiếu hẳn
+ * cột này dù schema đã khai RegFee union string|number.
  */
 export function formatMoneyVndValue(v: unknown): string {
   if (typeof v === 'number') return Number.isFinite(v) ? formatMoneyVnd(v) : '—';

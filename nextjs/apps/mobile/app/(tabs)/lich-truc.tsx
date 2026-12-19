@@ -54,6 +54,9 @@ function ScheduleCard({ row }: { row: ScheduleRow }) {
         Khung giờ trực: {scheduleTimeRange(row as unknown as Record<string, unknown>)}
       </Text>
       <Text fontSize="$sm" color={tokens.colors.text.primary}>
+        Phí khám: {formatMoneyVndValue(row.RegFee)}
+      </Text>
+      <Text fontSize="$sm" color={tokens.colors.text.primary}>
         Số khám tối đa: {formatCountValue(row.TotalNum)} · Đã đặt hẹn: {formatCountValue(row.YYNum)}
       </Text>
     </Box>
