@@ -1,7 +1,7 @@
 'use client';
 import { friendlyErrorMessage } from '@his-next/i18n';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { AppTable, ErrorState, LoadingState } from '@his-next/ui-web';
 
@@ -49,11 +49,16 @@ const PAGE_SIZES = [5, 10] as const;
  * Bảng user chỉ-đọc (dot-111 #120, MRQC — copy mẫu dot-56 #61): tìm kiếm theo tên/Account + lọc khoa
  * (dropdown lấy từ khoa có thật trong dữ liệu trả về, không hardcode) +
  * phân trang server-side (offset/limit) + sort theo Account (asc/desc).
- * Không nút tạo/sửa/xóa/reset/mở khóa.
+ * Không nút tạo/sửa/xóa/reset/mở khóa. dot-1592: biểu mẫu luôn hiện khi
+ * tải/lỗi; bảng cũ khi tải lại được ghi rõ thuộc lần tải trước; danh sách
+ * khoa tải lỗi/thiếu (vượt 100 dòng đầu) hiện rõ thay vì im lặng chỉ còn
+ * "Tất cả khoa"; rỗng phân biệt lọc/trang vượt tổng/chưa có; từ khóa sửa
+ * dở chưa tìm không bị trình bày như đã áp dụng; phản hồi muộn không ghi đè.
  */
 export function UsersClient() {
   const [rows, setRows] = useState<UserRow[] | null>(null);
   const [total, setTotal] = useState(0);
+  const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [keyword, setKeyword] = useState('');
   const [appliedKeyword, setAppliedKeyword] = useState('');
@@ -62,9 +67,13 @@ export function UsersClient() {
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState<number>(5);
   const [order, setOrder] = useState<'asc' | 'desc'>('asc');
+  const [deptError, setDeptError] = useState<string | null>(null);
+  const [deptTruncated, setDeptTruncated] = useState(false);
+  const seqRef = useRef(0);
 
   const load = useCallback(async () => {
-    setRows(null);
+    const seq = ++seqRef.current;
+    setLoading(true);
     setLoadError(null);
     const params = new URLSearchParams({
       offset: String((page - 1) * pageSize),
@@ -83,10 +92,15 @@ export function UsersClient() {
             (r.status === 401 ? 'Phiên đăng nhập đã hết hạn — đăng nhập lại.' : `Không tải được dữ liệu (HTTP ${r.status})`),
         );
       }
+      if (seq !== seqRef.current) return;
       setRows(body.data);
       setTotal(typeof body.total === 'number' ? body.total : body.data.length);
     } catch (e: unknown) {
+      if (seq !== seqRef.current) return;
+      setRows(null);
       setLoadError(friendlyErrorMessage(e, 'Không tải được dữ liệu'));
+    } finally {
+      if (seq === seqRef.current) setLoading(false);
     }
   }, [page, pageSize, order, appliedKeyword, dept]);
 
@@ -95,31 +109,39 @@ export function UsersClient() {
   }, [load]);
 
   // Dropdown khoa: lấy từ khoa có thật trong dữ liệu trả về (1 lần, limit lớn).
-  useEffect(() => {
-    let cancelled = false;
-    fetch('/api/nguoi-dung?offset=0&limit=100&sort=Account&order=asc', { credentials: 'same-origin' })
-      .then(async (r) => {
-        const body = (await r.json().catch(() => null)) as ListResponse | null;
-        if (!r.ok || !body?.ok || !Array.isArray(body.data)) return;
-        const seen = new Map<string, string>();
-        for (const row of body.data) {
-          if (row.departmentCode && !seen.has(row.departmentCode)) {
-            seen.set(row.departmentCode, row.departmentName ?? row.departmentCode);
-          }
+  // dot-1592: lỗi tải / tổng vượt số dòng đã lấy phải hiện rõ — im lặng để
+  // dropdown chỉ còn "Tất cả khoa" sẽ bị đọc thành tổ chức chưa có khoa nào,
+  // và khoa chỉ xuất hiện sau 100 dòng đầu sẽ thiếu mà không ai biết.
+  const loadDeptOptions = useCallback(async () => {
+    setDeptError(null);
+    try {
+      const r = await fetch('/api/nguoi-dung?offset=0&limit=100&sort=Account&order=asc', { credentials: 'same-origin' });
+      const body = (await r.json().catch(() => null)) as ListResponse | null;
+      if (!r.ok || !body?.ok || !Array.isArray(body.data)) {
+        throw new Error(body?.error ?? `Không tải được danh sách khoa (HTTP ${r.status})`);
+      }
+      const seen = new Map<string, string>();
+      for (const row of body.data) {
+        if (row.departmentCode && !seen.has(row.departmentCode)) {
+          seen.set(row.departmentCode, row.departmentName ?? row.departmentCode);
         }
-        if (!cancelled) {
-          setDeptOptions(
-            [...seen.entries()]
-              .map(([code, name]) => ({ code, name }))
-              .sort((a, b) => a.name.localeCompare(b.name, 'vi')),
-          );
-        }
-      })
-      .catch(() => undefined);
-    return () => {
-      cancelled = true;
-    };
+      }
+      setDeptOptions(
+        [...seen.entries()]
+          .map(([code, name]) => ({ code, name }))
+          .sort((a, b) => a.name.localeCompare(b.name, 'vi')),
+      );
+      setDeptTruncated(typeof body.total === 'number' && body.total > body.data.length);
+    } catch (e: unknown) {
+      setDeptOptions([]);
+      setDeptTruncated(false);
+      setDeptError(friendlyErrorMessage(e, 'Không tải được danh sách khoa'));
+    }
   }, []);
+
+  useEffect(() => {
+    void loadDeptOptions();
+  }, [loadDeptOptions]);
 
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
 
@@ -129,23 +151,20 @@ export function UsersClient() {
     return found ? `${found.name} (${found.code})` : dept;
   }, [dept, deptOptions]);
 
-  if (loadError) {
-    return (
-      <div data-testid="nguoi-dung-error">
-        <ErrorState title="Không tải được danh sách người dùng" description={loadError} onRetry={() => void load()} />
-        <p className="mt-2 text-sm text-slate-600">
-          Nguồn: danh sách người dùng từ hệ thống gốc.
-        </p>
-      </div>
-    );
-  }
-  if (rows === null) {
-    return (
-      <div data-testid="nguoi-dung-loading">
-        <LoadingState label="Đang tải danh sách người dùng…" />
-      </div>
-    );
-  }
+  const keywordChanged = keyword.trim() !== appliedKeyword.trim();
+  const filtered = appliedKeyword.trim() !== '' || dept !== '';
+  // Rỗng ở trang vượt tổng (total > 0) không có nghĩa là chưa có người dùng.
+  const pageBeyondTotal = rows !== null && rows.length === 0 && total > 0;
+  const emptyTitle = pageBeyondTotal
+    ? 'Trang này không có người dùng nào'
+    : filtered
+      ? 'Không tìm thấy người dùng nào'
+      : 'Chưa có người dùng nào';
+  const emptyDescription = pageBeyondTotal
+    ? `Điều kiện đã tìm có tổng ${total} người dùng nhưng trang ${page} không có dòng nào. Quay lại trang trước để xem.`
+    : filtered
+      ? 'Không có người dùng nào khớp từ khóa và khoa đã tìm trong dữ liệu trả về. Thử từ khóa khác hoặc xóa bộ lọc khoa.'
+      : 'Chưa có người dùng nào trong dữ liệu trả về của tổ chức này.';
 
   return (
     <div>
@@ -202,7 +221,7 @@ export function UsersClient() {
           }}
           className="inline-flex min-h-[44px] items-center justify-center rounded-md border border-slate-300 px-3 text-sm font-medium text-slate-800 hover:bg-slate-100"
         >
-          Account: {order === 'asc' ? 'A → Z' : 'Z → A'}
+          Tài khoản: {order === 'asc' ? 'A → Z' : 'Z → A'}
         </button>
         <label className="flex flex-col gap-1 text-sm font-medium text-slate-800">
           Số dòng / trang
@@ -224,6 +243,47 @@ export function UsersClient() {
         </label>
       </form>
 
+      {deptError ? (
+        <p className="mb-2 text-sm text-red-700" role="alert" data-testid="nguoi-dung-dept-error">
+          {deptError} Danh sách khoa để lọc chưa tải được — mục “Tất cả khoa” ở trên không có nghĩa là tổ chức
+          chưa có khoa nào.{' '}
+          <button type="button" className="font-medium underline" onClick={() => void loadDeptOptions()}>
+            Tải lại danh sách khoa
+          </button>
+        </p>
+      ) : deptTruncated ? (
+        <p className="mb-2 text-sm text-slate-600" role="status">
+          Danh sách khoa để lọc chỉ lấy từ 100 người dùng đầu tiên nên có thể còn thiếu khoa; lọc theo từ khóa
+          vẫn tra toàn bộ danh sách.
+        </p>
+      ) : null}
+      {keywordChanged && !loading ? (
+        <p className="mb-2 text-sm text-slate-600" role="status">
+          Từ khóa trên biểu mẫu đã thay đổi nhưng chưa được tìm; kết quả bên dưới vẫn thuộc lần tìm trước
+          {appliedKeyword.trim() ? ` với từ khóa “${appliedKeyword.trim()}”` : ' (không lọc từ khóa)'}. Bấm Tìm
+          kiếm để áp dụng.
+        </p>
+      ) : null}
+
+      {loadError ? (
+        <div data-testid="nguoi-dung-error">
+          <ErrorState
+            title="Không tải được danh sách người dùng"
+            description={`${loadError} Danh sách trống ở đây không có nghĩa là chưa có người dùng nào; thử lại sẽ tải đúng từ khóa, khoa và trang của lần yêu cầu trước.`}
+            onRetry={() => void load()}
+          />
+        </div>
+      ) : rows === null ? (
+        <div data-testid="nguoi-dung-loading">
+          <LoadingState label="Đang tải danh sách người dùng…" />
+        </div>
+      ) : (
+        <>
+          {loading ? (
+            <p className="mb-2 text-sm text-slate-600" role="status" data-testid="nguoi-dung-reloading">
+              Đang tải lại… Bảng bên dưới là kết quả của lần tải trước, chưa phải điều kiện đang yêu cầu.
+            </p>
+          ) : null}
       <p className="mb-2 text-sm text-slate-600" data-testid="nguoi-dung-count">
         Tổng số: {rows.length} / {total} người dùng
         {appliedKeyword.trim() ? ` — khớp từ khóa “${appliedKeyword.trim()}”` : ''}
@@ -284,12 +344,8 @@ export function UsersClient() {
           ]}
           rows={rows}
           getRowKey={(row) => row.account ?? row.id ?? ''}
-          emptyTitle={appliedKeyword.trim() || dept ? 'Không tìm thấy người dùng nào' : 'Chưa có người dùng nào'}
-          emptyDescription={
-            appliedKeyword.trim() || dept
-              ? 'Thử từ khóa khác hoặc xóa bộ lọc khoa.'
-              : 'Danh sách người dùng hiện đang trống.'
-          }
+          emptyTitle={emptyTitle}
+          emptyDescription={emptyDescription}
         />
       </div>
 
@@ -298,7 +354,7 @@ export function UsersClient() {
         <button
           type="button"
           data-testid="nguoi-dung-prev"
-          disabled={page <= 1}
+          disabled={loading || page <= 1}
           onClick={() => setPage(page - 1)}
           className="inline-flex min-h-[44px] items-center justify-center rounded-md border border-slate-300 px-3 text-sm font-medium text-slate-800 hover:bg-slate-100 disabled:opacity-40"
         >
@@ -307,13 +363,15 @@ export function UsersClient() {
         <button
           type="button"
           data-testid="nguoi-dung-next"
-          disabled={page >= totalPages}
+          disabled={loading || page >= totalPages}
           onClick={() => setPage(page + 1)}
           className="inline-flex min-h-[44px] items-center justify-center rounded-md border border-slate-300 px-3 text-sm font-medium text-slate-800 hover:bg-slate-100 disabled:opacity-40"
         >
           Trang sau
         </button>
       </p>
+        </>
+      )}
 
       <p className="mt-4 text-sm text-slate-600">
         Nguồn: danh sách người dùng từ hệ thống gốc. Tên tổ chức trống trong dữ liệu gốc hiển thị “—”.

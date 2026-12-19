@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppTable, ErrorState, LoadingState } from '@his-next/ui-web';
 import { formatCellValue, friendlyErrorMessage } from '@his-next/i18n';
 import type { RoleRow, SsoAdminGrid, SysLogRow } from '@/lib/sso-admin';
@@ -9,7 +9,10 @@ import type { RoleRow, SsoAdminGrid, SysLogRow } from '@/lib/sso-admin';
  * Lưới nhật ký hệ thống + vai trò chỉ-đọc (dot-162) qua BFF /api/sso-admin
  * (BaseAPI api/ssoadmin GetSysLogGridJson/GetRoleGridJson, danh tính từ
  * session server-side). Tìm theo từ khóa + phân trang server-side; lỗi/rỗng
- * hiển thị trung thực, không dữ liệu giả.
+ * hiển thị trung thực, không dữ liệu giả. dot-1592: khi đang tải lại, lưới
+ * cũ được ghi rõ là kết quả lần tải trước (không trình bày như điều kiện
+ * hiện tại); rỗng phân biệt có/không từ khóa đã tìm; biểu mẫu luôn hiện để
+ * sửa điều kiện khi lỗi; phản hồi về muộn không ghi đè lần yêu cầu mới.
  */
 
 const inputCls =
@@ -27,11 +30,15 @@ function text(v: unknown): string {
 function useSsoGrid<T>(action: string) {
   const [grid, setGrid] = useState<SsoAdminGrid<T> | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
   const [keyword, setKeyword] = useState('');
   const [applied, setApplied] = useState('');
   const [page, setPage] = useState(1);
+  const seqRef = useRef(0);
 
   const load = useCallback(async () => {
+    const seq = ++seqRef.current;
+    setLoading(true);
     setError(null);
     try {
       const r = await fetch('/api/sso-admin', {
@@ -45,15 +52,19 @@ function useSsoGrid<T>(action: string) {
       if (!r.ok || !json?.ok || !json.data) {
         throw new Error(json?.error ?? `Không tải được dữ liệu (HTTP ${r.status})`);
       }
+      if (seq !== seqRef.current) return;
       setGrid(json.data);
     } catch (e) {
+      if (seq !== seqRef.current) return;
       setError(friendlyErrorMessage(e, 'Không tải được dữ liệu'));
       setGrid(null);
+    } finally {
+      if (seq === seqRef.current) setLoading(false);
     }
   }, [action, applied, page]);
 
   useEffect(() => { void load(); }, [load]);
-  return { grid, error, keyword, setKeyword, applied, setApplied, page, setPage, load };
+  return { grid, error, loading, keyword, setKeyword, applied, setApplied, page, setPage, load };
 }
 
 function GridChrome<T>({
@@ -65,21 +76,8 @@ function GridChrome<T>({
   state: ReturnType<typeof useSsoGrid<T>>;
   children: React.ReactNode;
 }) {
-  const { grid, error, keyword, setKeyword, setApplied, page, setPage, load } = state;
-  if (error) {
-    return (
-      <div data-testid={`${testId}-error`}>
-        <ErrorState title="Không tải được dữ liệu" description={error} onRetry={() => void load()} />
-      </div>
-    );
-  }
-  if (!grid) {
-    return (
-      <div data-testid={`${testId}-loading`}>
-        <LoadingState label="Đang tải dữ liệu thật…" />
-      </div>
-    );
-  }
+  const { grid, error, loading, keyword, setKeyword, applied, setApplied, page, setPage, load } = state;
+  const keywordChanged = keyword.trim() !== applied;
   return (
     <div data-testid={testId}>
       <form
@@ -98,17 +96,45 @@ function GridChrome<T>({
         </label>
         <button type="submit" className={btnCls}>Tìm kiếm</button>
       </form>
-      <p className="mb-2 text-sm text-slate-600" data-testid={`${testId}-count`}>
-        Tổng số: {grid.records} dòng · trang {grid.page}/{Math.max(1, grid.total)}
-      </p>
-      {children}
-      <nav aria-label="Phân trang" className="mt-4 flex items-center justify-between text-sm text-slate-700">
-        <span>Trang {grid.page} trên {Math.max(1, grid.total)}</span>
-        <span className="flex gap-2">
-          <button type="button" className={ghostCls} disabled={page <= 1} onClick={() => setPage(page - 1)}>Trước</button>
-          <button type="button" className={ghostCls} disabled={page >= Math.max(1, grid.total)} onClick={() => setPage(page + 1)}>Sau</button>
-        </span>
-      </nav>
+      {keywordChanged && !loading ? (
+        <p className="mb-2 text-sm text-slate-600" role="status">
+          Từ khóa trên biểu mẫu đã thay đổi nhưng chưa được tìm; kết quả bên dưới vẫn thuộc lần tìm trước
+          {applied ? ` với từ khóa “${applied}”` : ' (không lọc từ khóa)'}. Bấm Tìm kiếm để áp dụng.
+        </p>
+      ) : null}
+      {error ? (
+        <div data-testid={`${testId}-error`}>
+          <ErrorState
+            title="Không tải được dữ liệu"
+            description={`${error} Danh sách trống ở đây không có nghĩa là chưa có dữ liệu; thử lại sẽ tải đúng từ khóa và trang của lần yêu cầu trước.`}
+            onRetry={() => void load()}
+          />
+        </div>
+      ) : !grid ? (
+        <div data-testid={`${testId}-loading`}>
+          <LoadingState label="Đang tải dữ liệu thật…" />
+        </div>
+      ) : (
+        <>
+          {loading ? (
+            <p className="mb-2 text-sm text-slate-600" role="status" data-testid={`${testId}-reloading`}>
+              Đang tải lại… Bảng bên dưới là kết quả của lần tải trước, chưa phải điều kiện đang yêu cầu.
+            </p>
+          ) : null}
+          <p className="mb-2 text-sm text-slate-600" data-testid={`${testId}-count`}>
+            Tổng số: {grid.records} dòng · trang {grid.page}/{Math.max(1, grid.total)}
+            {applied ? ` — khớp từ khóa đã tìm “${applied}”` : ''}
+          </p>
+          {children}
+          <nav aria-label="Phân trang" className="mt-4 flex items-center justify-between text-sm text-slate-700">
+            <span>Trang {grid.page} trên {Math.max(1, grid.total)}</span>
+            <span className="flex gap-2">
+              <button type="button" className={ghostCls} disabled={loading || page <= 1} onClick={() => setPage(page - 1)}>Trước</button>
+              <button type="button" className={ghostCls} disabled={loading || page >= Math.max(1, grid.total)} onClick={() => setPage(page + 1)}>Sau</button>
+            </span>
+          </nav>
+        </>
+      )}
     </div>
   );
 }
@@ -137,8 +163,12 @@ export function SysLogGrid() {
         ]}
         rows={state.grid?.rows ?? []}
         getRowKey={(r: SysLogRow, i: number) => r.id || String(i)}
-        emptyTitle="Chưa có dòng nhật ký nào"
-        emptyDescription="Nhật ký của tổ chức hiện đang trống hoặc không khớp từ khóa."
+        emptyTitle={state.applied ? 'Không tìm thấy dòng nhật ký nào' : 'Chưa có dòng nhật ký nào'}
+        emptyDescription={
+          state.applied
+            ? `Không có dòng nhật ký nào khớp từ khóa đã tìm “${state.applied}” trong dữ liệu trả về. Thử từ khóa khác.`
+            : 'Chưa có dòng nhật ký nào trong dữ liệu trả về của tổ chức này.'
+        }
       />
     </GridChrome>
   );
@@ -165,8 +195,12 @@ export function RoleGrid() {
         ]}
         rows={state.grid?.rows ?? []}
         getRowKey={(r: RoleRow, i: number) => r.id || String(i)}
-        emptyTitle="Chưa có vai trò nào"
-        emptyDescription="Danh sách vai trò hiện đang trống hoặc không khớp từ khóa."
+        emptyTitle={state.applied ? 'Không tìm thấy vai trò nào' : 'Chưa có vai trò nào'}
+        emptyDescription={
+          state.applied
+            ? `Không có vai trò nào khớp từ khóa đã tìm “${state.applied}” trong dữ liệu trả về. Thử từ khóa khác.`
+            : 'Chưa có vai trò nào trong dữ liệu trả về của tổ chức này.'
+        }
       />
     </GridChrome>
   );
