@@ -167,6 +167,12 @@ export function QueueBoard({
       if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
         window.speechSynthesis.cancel();
       }
+      // dot-1728: đóng AudioContext chuông — không đóng thì mỗi lần vào
+      // lại bảng là 1 context mới, trình duyệt giới hạn số context sống
+      // nên chuông sẽ im lặng hỏng sau vài lần điều hướng SPA.
+      const ctx = audioCtxRef.current;
+      audioCtxRef.current = null;
+      if (ctx) void ctx.close().catch(() => undefined);
     };
   }, []);
 
@@ -401,17 +407,22 @@ export function QueueBoard({
   // Sắp xếp #56: SAU các lọc hiện có (keyword + khoa + bác sĩ), trước khi
   // nhóm theo khoa; comparator tương ứng truyền vào groupQueueByDept để
   // thứ tự trong khoa khớp thứ tự đã sắp.
+  // Bác sĩ đang có ca chờ — tính từ danh sách đã tải (trước khi lọc bác sĩ).
+  const doctors = rows ? distinctDoctors(rows) : [];
+  // dot-1728: bác sĩ đã chọn hết ca sau auto-refresh/tra mới thì option
+  // biến khỏi select (trình duyệt hiện "Tất cả bác sĩ") nhưng state cũ vẫn
+  // lọc rỗng — lọc + hiển thị theo bác sĩ còn trong danh sách; bác sĩ có
+  // ca lại thì lọc cũ tự áp lại, không mất lựa chọn vì 1 lần tải transient.
+  const effectiveDoctor = doctors.includes(doctor) ? doctor : '';
   const visibleRows = rows
     ? sortQueueRows(
         filterQueueRowsByDoctor(
           filterQueueRowsByDept(filterQueueRows(rows, appliedKeyword), initialDept),
-          doctor,
+          effectiveDoctor,
         ),
         sort,
       )
     : [];
-  // Bác sĩ đang có ca chờ — tính từ danh sách đã tải (trước khi lọc bác sĩ).
-  const doctors = rows ? distinctDoctors(rows) : [];
   const doctorCounts = new Map<string, number>();
   for (const r of rows ?? []) {
     if (typeof r !== 'object' || r === null) continue;
@@ -424,7 +435,7 @@ export function QueueBoard({
   );
   const deptFilter = initialDept.trim();
   const deptFilterActive = deptFilter !== '';
-  const doctorFilter = doctor.trim();
+  const doctorFilter = effectiveDoctor.trim();
   const doctorFilterActive = doctorFilter !== '';
 
   return (
@@ -528,7 +539,7 @@ export function QueueBoard({
           <label className="flex min-h-[44px] items-center gap-2 text-sm font-medium text-slate-800">
             Bác sĩ
             <select
-              value={doctor}
+              value={effectiveDoctor}
               onChange={(e) => setDoctor(e.target.value)}
               data-testid="queue-doctor-filter"
               aria-label="Lọc theo bác sĩ"
