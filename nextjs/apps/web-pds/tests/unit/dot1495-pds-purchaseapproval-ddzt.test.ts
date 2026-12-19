@@ -34,7 +34,12 @@ describe('dot-1495 PDS PurchaseApproval ddzt (màn duyệt riêng)', () => {
     // dot-1641: kssj/jssj filter date mặc định gốc thay listParams hardcode.
     expect(page).toContain("{ name: 'kssj', label: 'Thời gian đơn hàng từ', type: 'date', defaultValue: kssj }");
     expect(page).not.toContain("listParams: { kssj: '2020-01-01'");
-    expect(page).toContain("filters: [{ name: 'ddzt', label: 'Trạng thái duyệt', numeric: true, defaultValue: '1', options: [");
+    // dot-1653: ghim literal mới sau dot-1641 thêm kssj/jssj trước
+    // ddzt (assert cũ filters mở đầu ngay ddzt đã stale, không nới).
+    expect(page).toContain("{ name: 'jssj', label: 'Đến', type: 'date', defaultValue: jssj },");
+    expect(page).toContain("          { name: 'ddzt', label: 'Trạng thái duyệt', numeric: true, defaultValue: '1', options: [");
+    expect(page.indexOf("{ name: 'kssj'")).toBeLessThan(page.indexOf("{ name: 'jssj'"));
+    expect(page.indexOf("{ name: 'jssj'")).toBeLessThan(page.indexOf("{ name: 'ddzt'"));
     expect(page).toContain("{ value: '0', label: 'Tất cả' }, { value: '1', label: 'Chờ duyệt' },");
     expect(page).toContain("{ value: '2', label: 'Đã duyệt' }, { value: '3', label: 'Đã hủy' },");
     for (const col of [
@@ -103,7 +108,9 @@ describe('dot-1495 PDS PurchaseApproval ddzt (màn duyệt riêng)', () => {
   it('ParityPanel numeric filter gửi số; filter cũ giữ chuỗi; mua-thuoc nguyên nhãn Index', () => {
     const panel = readApp('src/components/ParityPanel.tsx');
     expect(panel).toContain('numeric?: boolean;');
-    expect(panel).toContain("config.filters?.find((f) => f.name === k)?.numeric && v !== '' ? Number(v) : v,");
+    // dot-1653: ghim literal numeric mới sau dot-1630/1648 (rỗng gửi
+    // null, có giá trị gửi Number; assert chuỗi numeric cũ stale).
+    expect(panel).toContain("f?.numeric\n                ? value === ''\n                  ? null\n                  : Number(value)");
     expect(panel).toContain('const params: Record<string, unknown> = { ...(config.listParams ?? {}), ...fltParams };');
     expect(panel).not.toContain('...(config.listParams ?? {}), ...flt }');
 

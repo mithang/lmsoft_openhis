@@ -41,8 +41,10 @@ describe('dot-1612 PDS ẩn ô tìm chết + tu-dien header/form mã thật', ()
   it('ParityPanel hideSearch: ẩn ô tìm, không gửi param tìm, panel khác giữ nguyên', () => {
     const src = readApp('src/components/ParityPanel.tsx');
     expect(src).toContain('hideSearch?: boolean;');
+    // dot-1653: cơ chế gửi mở rộng searchParam tường minh cả
+    // non-paged (keyWork bao-cao); hideSearch vẫn chặn gửi như cũ.
     expect(src).toContain(
-      "if (!config.hideSearch) params[config.searchParam ?? 'keyword'] = kw;",
+      "if (!config.hideSearch && (config.paged || config.searchParam)) params[config.searchParam ?? 'keyword'] = kw;",
     );
     expect(src).toContain('{config.hideSearch ? null : (');
     expect(src).toContain("placeholder={config.searchPlaceholder ?? 'Tìm kiếm'}");

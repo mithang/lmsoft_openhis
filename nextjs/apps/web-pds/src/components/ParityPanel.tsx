@@ -158,10 +158,16 @@ export interface ParityConfig {
   filters?: ParityFilter[];
   searchPlaceholder?: string;
   /**
-   * dot-1564: tên param backend thật cho ô tìm kiếm khi paged (mặc định
-   * 'keyword'). Endpoint chứng từ SelectReceiptMainInfo(V2) không đọc
-   * keyword — gốc ReceiptApproval/ReceiptQuery gửi pdh (txtPDH) — nên
-   * trang chứng từ khai searchParam: 'pdh', không khai giữ 'keyword' cũ.
+   * dot-1564: tên param backend thật cho ô tìm kiếm (mặc định
+   * 'keyword' khi paged). Endpoint chứng từ SelectReceiptMainInfo(V2)
+   * không đọc keyword — gốc ReceiptApproval/ReceiptQuery gửi pdh
+   * (txtPDH) — nên trang chứng từ khai searchParam: 'pdh', không khai
+   * giữ 'keyword' cũ. dot-1653: khai tường minh thì gửi cả khi
+   * non-paged (bao-cao GetDrugDeliveryList trả List, không phân
+   * trang, param gốc keyWork) và không lọc client lại trên cột hiển
+   * thị — server đã LIKE cả cột không hiển thị (CardNo/Fph) nên lọc
+   * lại sẽ loại đúng dòng khớp Số thẻ/Số hóa đơn. Panel non-paged
+   * không khai searchParam giữ nguyên lọc client, không gửi keyword.
    */
   searchParam?: string;
   /**
@@ -299,13 +305,20 @@ export function ParityPanel({ config }: { config: ParityConfig }) {
         if (config.paged) {
           params.page = p;
           params.rows = pageSize;
-          // dot-1612: hideSearch thì không gửi param tìm chết nữa.
-          if (!config.hideSearch) params[config.searchParam ?? 'keyword'] = kw;
         }
+        // dot-1612: hideSearch thì không gửi param tìm chết nữa.
+        // dot-1653: searchParam khai tường minh (keyWork bao-cao) gửi
+        // cả khi non-paged — trước đây chỉ gửi trong nhánh paged nên
+        // keyWork là param chết, ô tìm chỉ lọc client cột hiển thị.
+        // Panel non-paged không khai searchParam vẫn không gửi
+        // keyword (giữ lọc client như cũ, không hồi quy).
+        if (!config.hideSearch && (config.paged || config.searchParam)) params[config.searchParam ?? 'keyword'] = kw;
         const data = await callParity<unknown>(config.listEndpoint, params);
         if (my !== seq.current) return;
         if (Array.isArray(data)) {
-          const q = foldSearchText(kw.trim());
+          // dot-1653: đã gửi searchParam cho server lọc (LIKE cả cột
+          // không hiển thị CardNo/Fph) thì không lọc client lại.
+          const q = config.searchParam ? '' : foldSearchText(kw.trim());
           const filtered = q
             ? data.filter((r) =>
                 config.columns.some((c) => foldSearchText(String((r as Row)[c.key] ?? '')).includes(q)),
