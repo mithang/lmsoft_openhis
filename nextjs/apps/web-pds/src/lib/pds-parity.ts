@@ -71,6 +71,48 @@ export function parityEnvelope(
   };
 }
 
+export interface ParityEnvelope {
+  code?: number;
+  sub_code?: string | null;
+  sub_msg?: string | null;
+  msg?: string | null;
+  data?: unknown;
+}
+
+/**
+ * dot-465 — mở envelope parity, fail-closed:
+ * - HTTP non-2xx vẫn đọc envelope để giữ `sub_msg`/`msg` (trước đây ném
+ *   "API gốc trả HTTP …" trước khi parse body nên mất thông điệp nghiệp vụ
+ *   nếu host/proxy trả envelope kèm status lỗi); non-2xx không bao giờ là
+ *   thành công kể cả khi code = 10000.
+ * - HTTP 2xx nhưng body không phải envelope hoặc code != 10000 → ném lỗi,
+ *   không trả data (UI không báo thành công giả).
+ * - `sub_msg` rỗng/toàn khoảng trắng → lùi về `msg`, rồi mới tới mã lỗi.
+ */
+export function unwrapParityEnvelope<T = unknown>(httpStatus: number, json: unknown): T {
+  const env =
+    json && typeof json === 'object' && !Array.isArray(json)
+      ? (json as ParityEnvelope)
+      : null;
+  const detail =
+    (typeof env?.sub_msg === 'string' ? env.sub_msg.trim() : '') ||
+    (typeof env?.msg === 'string' ? env.msg.trim() : '');
+  if (httpStatus < 200 || httpStatus >= 300) {
+    throw new ParityError(
+      detail || `API gốc trả HTTP ${httpStatus}`,
+      env?.sub_code || env?.code || `HTTP_${httpStatus}`,
+    );
+  }
+  if (!env) throw new Error('API gốc trả dữ liệu không hợp lệ');
+  if (env.code !== 10000) {
+    throw new ParityError(
+      detail || `API gốc lỗi mã ${env.code ?? 'không rõ'}`,
+      env.sub_code || env.code || 'UNKNOWN',
+    );
+  }
+  return env.data as T;
+}
+
 /**
  * Gọi 1 endpoint parity, trả `data` của envelope. Fetch trực tiếp (không qua
  * ApiClient) để giữ `sub_msg` — thông điệp lỗi nghiệp vụ tiếng Việt của
@@ -100,21 +142,8 @@ export async function callParity<T = unknown>(
     body: JSON.stringify(parityEnvelope(operator, extra)),
     signal: AbortSignal.timeout(60000),
   });
-  if (!res.ok) throw new ParityError(`API gốc trả HTTP ${res.status}`, `HTTP_${res.status}`);
-  const json = (await res.json()) as {
-    code?: number;
-    sub_code?: string | null;
-    sub_msg?: string | null;
-    msg?: string | null;
-    data?: unknown;
-  };
-  if (json.code !== 10000) {
-    throw new ParityError(
-      json.sub_msg || json.msg || `API gốc lỗi mã ${json.code ?? 'không rõ'}`,
-      json.sub_code || json.code || 'UNKNOWN',
-    );
-  }
-  return json.data as T;
+  const json: unknown = await res.json().catch(() => null);
+  return unwrapParityEnvelope<T>(res.status, json);
 }
 
 /** Chuẩn hóa kết quả grid {rows,total,page,records} của backend. */
