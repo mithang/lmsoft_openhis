@@ -43,13 +43,13 @@ export const CIS_WRITE_ACTIONS: Record<string, CisWriteAction[]> = {
       service: 'IMedicalRecordDmnService', method: 'SaveMedicalRecord',
       fields: [
         { name: 'jzObject', label: 'Lượt khám', type: 'json', required: true, placeholder: '{"mzh":"...","blh":"...","xm":"..."}' },
-        { name: 'xydList', label: 'Chẩn đoán Tây y (xydList JSON)', type: 'json', placeholder: '[]' },
-        { name: 'zyzdList', label: 'Chẩn đoán Đông y (zyzdList JSON)', type: 'json', placeholder: '[]' },
+        { name: 'xydList', label: 'Chẩn đoán Tây y (danh sách dạng JSON)', type: 'json', placeholder: '[]' },
+        { name: 'zyzdList', label: 'Chẩn đoán Đông y (danh sách dạng JSON)', type: 'json', placeholder: '[]' },
         { name: 'blObject', label: 'Bệnh án', type: 'json', required: true, placeholder: '{}' },
         { name: 'cfDto', label: 'Đơn thuốc (danh sách đơn thuốc dạng JSON)', type: 'json', placeholder: '[]' },
-        { name: 'cfzdlist', label: 'Chẩn đoán kèm đơn (cfzdlist JSON)', type: 'json', placeholder: '[]' },
+        { name: 'cfzdlist', label: 'Chẩn đoán kèm đơn (danh sách dạng JSON)', type: 'json', placeholder: '[]' },
       ],
-      note: 'Bản gốc; operatorCode từ phiên đăng nhập, trả về trong kết quả.',
+      note: 'Bản gốc; mã người thực hiện lấy từ phiên đăng nhập, trả về trong kết quả.',
       irreversible: true,
     },
     {
@@ -60,8 +60,8 @@ export const CIS_WRITE_ACTIONS: Record<string, CisWriteAction[]> = {
     {
       action: 'sendSinglePresToHis', title: 'Gửi đơn thuốc sang HIS',
       service: 'IMedicalRecordDmnService', method: 'sendPresToHis',
-      fields: [mzh, { name: 'cfId', label: 'Mã đơn thuốc (cfId, trống = tất cả đơn của lượt khám)' }],
-      note: 'Bản gốc; opr từ phiên đăng nhập.', irreversible: true,
+      fields: [mzh, { name: 'cfId', label: 'Mã đơn thuốc (trống = tất cả đơn của lượt khám)' }],
+      note: 'Bản gốc; người thực hiện lấy từ phiên đăng nhập.', irreversible: true,
     },
     {
       action: 'SubmitDiag', title: 'Lưu chẩn đoán thường dùng',
@@ -73,7 +73,7 @@ export const CIS_WRITE_ACTIONS: Record<string, CisWriteAction[]> = {
       action: 'SaveReservationData', title: 'Lưu hẹn tái khám',
       service: 'IReservationRepo', method: 'SubmitForm',
       fields: [{ name: 'entity', label: 'Hẹn tái khám', type: 'json', required: true, placeholder: '{"mzh":"...","yyrq":"2026-12-20","yysj":"08:00","yyks":"...","yylxfs":"..."}' }],
-      note: 'Bản gốc; yyys/tổ chức/zt từ phiên đăng nhập.',
+      note: 'Bản gốc; bác sĩ hẹn/tổ chức/trạng thái lấy từ phiên đăng nhập.',
     },
   ],
   'duyet-y-lenh': [
@@ -89,7 +89,7 @@ export const CIS_WRITE_ACTIONS: Record<string, CisWriteAction[]> = {
       fields: [
         { name: 'patList', label: 'Danh sách bệnh nhân', required: true },
         { name: 'Yzxz', label: 'Tính chất y lệnh', type: 'number', required: true, options: [{ value: '', label: '— Chọn tính chất y lệnh —' }, { value: '1', label: '1 — Tạm thời' }, { value: '2', label: '2 — Dài hạn' }] },
-        { name: 'orderList', label: 'Danh sách y lệnh (orderList JSON)', type: 'json', placeholder: '[]' },
+        { name: 'orderList', label: 'Danh sách y lệnh (danh sách dạng JSON)', type: 'json', placeholder: '[]' },
       ],
       note: 'Bản gốc (nhánh thường); người dùng từ phiên đăng nhập.', irreversible: true,
     },
@@ -139,7 +139,7 @@ export const CIS_WRITE_ACTIONS: Record<string, CisWriteAction[]> = {
       action: 'SaveChangeArea', title: 'Chuyển khu bệnh nhân',
       service: 'IEntryRegistrationDmnService', method: 'SaveChangeAreaPatInfo',
       fields: [{ name: 'patChangeAreaRequestDto', label: 'Thông tin chuyển khu', type: 'json', required: true, placeholder: '{"zyh":"...","rqrq":"2026-12-17 08:00:00","cwCode":"...","wzjb":"...","ysgh":"...","ysmc":"...","lastcwCode":"...","WardCode":"...","DeptCode":"..."}' }],
-      note: 'Bản gốc (qqlx≠0); tổ chức/người dùng từ phiên đăng nhập.', irreversible: true,
+      note: 'Bản gốc; tổ chức/người dùng từ phiên đăng nhập.', irreversible: true,
     },
     {
       action: 'ChangeBed', title: 'Chuyển giường',
@@ -168,7 +168,7 @@ export const CIS_WRITE_ACTIONS: Record<string, CisWriteAction[]> = {
       action: 'Grouping', title: 'Nhóm chai truyền',
       service: 'IInfusionApp', method: 'Grouping',
       fields: [
-        { name: 'tags', label: 'Mã chai truyền (tags JSON)', type: 'json', required: true, placeholder: '[1,2]' },
+        { name: 'tags', label: 'Mã chai truyền (danh sách mã dạng JSON)', type: 'json', required: true, placeholder: '[1,2]' },
         { name: 'groupNo', label: 'Số nhóm', required: true },
       ],
       note: 'Gốc.',
@@ -214,8 +214,8 @@ export const CIS_WRITE_ACTIONS: Record<string, CisWriteAction[]> = {
     {
       action: 'sendSinglePresToHis', title: 'Gửi đơn thuốc sang HIS',
       service: 'IMedicalRecordDmnService', method: 'sendPresToHis',
-      fields: [mzh, { name: 'cfId', label: 'Mã đơn thuốc (cfId, trống = tất cả)' }],
-      note: 'Bản gốc; opr từ phiên đăng nhập.', irreversible: true,
+      fields: [mzh, { name: 'cfId', label: 'Mã đơn thuốc (trống = tất cả)' }],
+      note: 'Bản gốc; người thực hiện lấy từ phiên đăng nhập.', irreversible: true,
     },
   ],
   'chi-dinh': [
@@ -229,7 +229,7 @@ export const CIS_WRITE_ACTIONS: Record<string, CisWriteAction[]> = {
         zyh,
         { name: 'iszt', label: 'Y lệnh tạm thời' },
       ],
-      note: 'Bản gốc; czr/tổ chức từ phiên đăng nhập.', irreversible: true,
+      note: 'Bản gốc; người thao tác/tổ chức từ phiên đăng nhập.', irreversible: true,
     },
     {
       action: 'DelForm', title: 'Xóa y lệnh chưa duyệt',
@@ -259,8 +259,8 @@ export const CIS_WRITE_ACTIONS: Record<string, CisWriteAction[]> = {
       action: 'SubmitForm', title: 'Lưu sinh hiệu',
       service: 'IInpatientVitalSignsRepo', method: 'SubmitForm',
       fields: [
-        { name: 'entity', label: 'Hiệu (JSON: zyh, rq, sj bắt buộc)', type: 'json', required: true, jsonRequiredKeys: ['zyh', 'rq', 'sj'], placeholder: '{"zyh":"...","rq":"2026-12-17","sj":8}' },
-        { name: 'keyValue', label: 'Khóa chính khi sửa (keyValue, trống = thêm mới)' },
+        { name: 'entity', label: 'Sinh hiệu (dữ liệu dạng JSON; số nhập viện, ngày, giờ bắt buộc)', type: 'json', required: true, jsonRequiredKeys: ['zyh', 'rq', 'sj'], placeholder: '{"zyh":"...","rq":"2026-12-17","sj":8}' },
+        { name: 'keyValue', label: 'Khóa chính khi sửa (trống = thêm mới)' },
       ],
       note: 'Bản gốc.',
     },
@@ -301,7 +301,7 @@ export const CIS_WRITE_ACTIONS: Record<string, CisWriteAction[]> = {
       action: 'SaveYy', title: 'Lưu đặt hẹn khám',
       service: 'IBespeakRegisterApp', method: 'SaveYY',
       fields: [
-        { name: 'yyId', label: 'Mã hẹn (yyId, trống = mới)' },
+        { name: 'yyId', label: 'Mã hẹn (trống = mới)' },
         { name: 'brId', label: 'Mã bệnh nhân', required: true },
         { name: 'blh', label: 'Số bệnh án' },
         { name: 'zjlx', label: 'Loại giấy tờ', type: 'number' },
@@ -321,7 +321,7 @@ export const CIS_WRITE_ACTIONS: Record<string, CisWriteAction[]> = {
       action: 'SaveYy', title: 'Lưu đặt hẹn khám',
       service: 'IBespeakRegisterApp', method: 'SaveYY',
       fields: [
-        { name: 'yyId', label: 'Mã hẹn (yyId, trống = mới)' },
+        { name: 'yyId', label: 'Mã hẹn (trống = mới)' },
         { name: 'brId', label: 'Mã bệnh nhân', required: true },
         { name: 'blh', label: 'Số bệnh án' },
         { name: 'zjlx', label: 'Loại giấy tờ', type: 'number' },

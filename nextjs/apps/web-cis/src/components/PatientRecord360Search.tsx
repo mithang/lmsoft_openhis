@@ -353,7 +353,7 @@ export function PatientRecord360Search({
                   {cell(row.xm)} — {cell(row.mzh)}
                 </h3>
                 <p className="mt-1 text-sm text-slate-600">
-                  Nguồn: API gốc 5334 POST api/PatientSeekingInfo/PatientTreatmentInfoQuery. Số giấy tờ không hiển thị.
+                  Nguồn: thông tin lượt khám từ hệ thống khám chữa bệnh gốc. Số giấy tờ không hiển thị.
                 </p>
                 <dl className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
                   {field('Số khám bệnh', row.mzh)}
@@ -413,7 +413,7 @@ export function PatientRecord360Search({
                 {cell(inpatient.data.xm)} — {cell(inpatient.data.zyh)}
               </h3>
               <p className="mt-1 text-sm text-slate-600">
-                Nguồn: API gốc 5334 POST api/PatInfo/InpatientBaseInfo — 1 bệnh nhân theo zyh + xm khớp chính xác. Số
+                Nguồn: thông tin nội trú từ hệ thống khám chữa bệnh gốc — 1 bệnh nhân theo số nhập viện và họ tên khớp chính xác. Số
                 CCCD không hiển thị.
               </p>
               <dl className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -568,7 +568,7 @@ export function PatientRecord360Search({
                 Mã DRG: <span data-testid="patient-360-drg-code">{cell(drg.data.result.drg)}</span>
               </h3>
               <p className="mt-1 text-sm text-slate-600">
-                Nguồn: hệ thống gốc POST api/DRGGrouper/DrgGroupByMedRecord (bộ xử lý chs_drg_11). Bộ xử lý chỉ trả
+                Nguồn: phân nhóm DRG từ hệ thống gốc. Bộ xử lý phân nhóm chỉ trả
                 mã nhóm — không có tên nhóm DRG. Trạng thái và thông báo của bộ xử lý giữ nguyên văn, không dịch.
               </p>
               <dl className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">

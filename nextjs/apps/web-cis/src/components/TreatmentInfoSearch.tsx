@@ -144,7 +144,7 @@ export function TreatmentInfoSearch({ initialMzh }: { initialMzh?: string }) {
               {cell(row.xm)} — {cell(row.mzh)}
             </h2>
             <p className="mt-1 text-sm text-slate-600">
-              Nguồn: API gốc 5334 POST api/PatientSeekingInfo/PatientTreatmentInfoQuery — 1 lượt khám theo mzh.
+              Nguồn: thông tin lượt khám từ hệ thống khám chữa bệnh gốc — 1 lượt khám theo số khám bệnh.
               Số giấy tờ không hiển thị.
             </p>
             <dl className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">

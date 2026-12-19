@@ -171,7 +171,7 @@ export function InpatientInfoSearch({ initialZyh, initialXm }: { initialZyh?: st
               {cell(row.xm)} — {cell(row.zyh)}
             </h2>
             <p className="mt-1 text-sm text-slate-600">
-              Nguồn: API gốc 5334 POST api/PatInfo/InpatientBaseInfo — 1 bệnh nhân theo zyh + xm khớp chính xác.
+              Nguồn: thông tin nội trú từ hệ thống khám chữa bệnh gốc — 1 bệnh nhân theo số nhập viện và họ tên khớp chính xác.
               Số CCCD không hiển thị.
             </p>
             <dl className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">

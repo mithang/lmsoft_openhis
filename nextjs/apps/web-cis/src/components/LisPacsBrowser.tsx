@@ -35,7 +35,7 @@ const LIS_HIS_TABS: LisPacsTab[] = [
     key: 'his-dept',
     label: 'Khoa',
     endpoint: '/api/lis-pacs/his-dept',
-    sourceNote: 'Nguồn: API gốc POST api/lis/HisDeptQuery — 18 khoa mẫu.',
+    sourceNote: 'Nguồn: danh mục khoa từ hệ thống khám chữa bệnh gốc — 18 khoa mẫu.',
     columns: [
       { key: 'KSDM', header: 'Mã khoa' },
       { key: 'KSMC', header: 'Tên khoa' },
@@ -48,7 +48,7 @@ const LIS_HIS_TABS: LisPacsTab[] = [
     key: 'his-doctor',
     label: 'Bác sĩ',
     endpoint: '/api/lis-pacs/his-doctor',
-    sourceNote: 'Nguồn: API gốc POST api/lis/HisDoctorQuery — 14 bác sĩ mẫu.',
+    sourceNote: 'Nguồn: danh mục bác sĩ từ hệ thống khám chữa bệnh gốc — 14 bác sĩ mẫu.',
     columns: [
       { key: 'RYDM', header: 'Mã nhân viên' },
       { key: 'RYXM', header: 'Tên' },
@@ -63,7 +63,7 @@ const LIS_HIS_TABS: LisPacsTab[] = [
     label: 'Chẩn đoán',
     endpoint: '/api/lis-pacs/his-diagnose',
     sourceNote:
-      'Nguồn: API gốc POST api/lis/HisDiagnoseQuery — 37.781 chẩn đoán mẫu; tên tiếng Trung giữ nguyên như API trả, lọc theo mã/tên/ICD-10.',
+      'Nguồn: danh mục chẩn đoán từ hệ thống khám chữa bệnh gốc — 37.781 chẩn đoán mẫu; tên tiếng Trung giữ nguyên như dữ liệu gốc, lọc theo mã/tên/ICD-10.',
     columns: [
       { key: 'ZDDM', header: 'Mã chẩn đoán' },
       { key: 'ZDMC', header: 'Tên chẩn đoán' },
@@ -76,7 +76,7 @@ const LIS_HIS_TABS: LisPacsTab[] = [
     label: 'Phẫu thuật',
     endpoint: '/api/lis-pacs/his-operation',
     sourceNote:
-      'Nguồn: API gốc POST api/lis/HisOperationQuery — 13.470 phẫu thuật mẫu; tên tiếng Trung giữ nguyên như API trả.',
+      'Nguồn: danh mục phẫu thuật từ hệ thống khám chữa bệnh gốc — 13.470 phẫu thuật mẫu; tên tiếng Trung giữ nguyên như dữ liệu gốc.',
     columns: [
       { key: 'SSDM', header: 'Mã phẫu thuật' },
       { key: 'SSMC', header: 'Tên phẫu thuật' },
@@ -89,7 +89,7 @@ const LIS_HIS_TABS: LisPacsTab[] = [
     key: 'his-patient-info',
     label: 'Bệnh nhân',
     endpoint: '/api/lis-pacs/his-patient-info',
-    sourceNote: 'Nguồn: API gốc POST api/lis/HisPatientInfoQuery — 5 bệnh nhân mẫu.',
+    sourceNote: 'Nguồn: thông tin bệnh nhân từ hệ thống khám chữa bệnh gốc — 5 bệnh nhân mẫu.',
     columns: [
       { key: 'BRBH', header: 'Mã bệnh nhân' },
       { key: 'BRXM', header: 'Tên' },
@@ -119,7 +119,7 @@ const LIS_TU_DIEN_TABS: LisPacsTab[] = [
     key: 'lis-dept',
     label: 'Khoa LIS',
     endpoint: '/api/lis-pacs/lis-dept',
-    sourceNote: 'Nguồn: API gốc POST api/lis/LisDeptQuery — 18 khoa LIS mẫu.',
+    sourceNote: 'Nguồn: danh mục khoa từ hệ thống xét nghiệm (LIS) — 18 khoa LIS mẫu.',
     columns: [
       { key: 'code', header: 'Mã khoa' },
       { key: 'name', header: 'Tên khoa' },
@@ -133,7 +133,7 @@ const LIS_TU_DIEN_TABS: LisPacsTab[] = [
     key: 'lis-doctor',
     label: 'Bác sĩ LIS',
     endpoint: '/api/lis-pacs/lis-doctor',
-    sourceNote: 'Nguồn: API gốc POST api/lis/LisDoctorQuery — 2 bác sĩ LIS mẫu.',
+    sourceNote: 'Nguồn: danh mục bác sĩ từ hệ thống xét nghiệm (LIS) — 2 bác sĩ LIS mẫu.',
     columns: [
       { key: 'code', header: 'Mã bác sĩ' },
       { key: 'name', header: 'Tên' },
@@ -169,7 +169,7 @@ const PACS_TABS: LisPacsTab[] = [
     key: 'pacs-dept',
     label: 'Khoa PACS',
     endpoint: '/api/lis-pacs/pacs-dept',
-    sourceNote: 'Nguồn: API gốc POST api/pacs/PacsDeptQuery — 3 khoa PACS mẫu.',
+    sourceNote: 'Nguồn: danh mục khoa từ hệ thống chẩn đoán hình ảnh (PACS) — 3 khoa PACS mẫu.',
     columns: [
       { key: 'ks', header: 'Mã khoa' },
       { key: 'ksmc', header: 'Tên khoa' },
@@ -182,7 +182,7 @@ const PACS_TABS: LisPacsTab[] = [
     key: 'pacs-doc',
     label: 'Bác sĩ PACS',
     endpoint: '/api/lis-pacs/pacs-doc',
-    sourceNote: 'Nguồn: API gốc POST api/pacs/PacsDocQuery — 2 bác sĩ PACS mẫu.',
+    sourceNote: 'Nguồn: danh mục bác sĩ từ hệ thống chẩn đoán hình ảnh (PACS) — 2 bác sĩ PACS mẫu.',
     columns: [
       { key: 'code', header: 'Mã bác sĩ' },
       { key: 'name', header: 'Tên' },

@@ -32,7 +32,7 @@ export default async function TuDienChanDoanPage() {
         dòng/trang. Tên chẩn đoán tiếng Trung giữ nguyên văn như dữ liệu gốc.
       </p>
       <p className="mt-1 text-sm text-slate-600">
-        Lưu ý: cột mã ICD-10 của API (ZDDM_ICD10) bằng đúng mã gốc ZDDM ở cả 37.781 dòng, không phải bảng map sang
+        Lưu ý: cột mã ICD-10 trong dữ liệu gốc bằng đúng mã chẩn đoán gốc ở cả 37.781 dòng, không phải bảng đối chiếu sang
         ICD-10 quốc tế; từ điển có lẫn mã hội chứng Đông y (ZY*/ZZ*), hiện đúng mã gốc.
       </p>
       <div className="mt-4">

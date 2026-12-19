@@ -100,7 +100,7 @@ export const BASE_CATALOG_TABS: BaseCatalogTab[] = [
     ],
     rowKeyFields: ['id'],
     pageSize: 10,
-    note: 'máy chủ lọc theo tổ chức của phiên (điểm cuối API gốc trả thêm khoa tổ chức khác). Trang chi tiết: /khoa-phong.',
+    note: 'máy chủ lọc theo tổ chức của phiên đăng nhập (dữ liệu gốc còn gồm khoa của tổ chức khác). Trang chi tiết: /khoa-phong.',
   },
   {
     slug: 'chuc-vu',
