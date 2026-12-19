@@ -35,6 +35,9 @@ export interface HerpRowAction {
   nestedParams?: { key: string; params: Record<string, string>; numberParams?: string[] };
   confirm?: string;
   promptField?: { name: string; label: string; required?: boolean; allowedValues?: string[] };
+  /** dot-1311: chỉ hiện nút khi trường này trống (gốc: bổ sung số hóa đơn
+   * khi fph rỗng, đã có thì hiện text không sửa — Approval/MyTemporary). */
+  visibleWhenEmptyField?: string;
 }
 
 export interface HerpGridConfig {
@@ -58,6 +61,11 @@ export interface HerpGridConfig {
   rowActions?: HerpRowAction[];
   detailAction?: string;
   detailParam?: string;
+  /** dot-1311 opt-in: cột panel chi tiết khai tường minh (thiếu = slice(0,8) cũ). */
+  detailColumns?: { key: string; label: string }[];
+  /** dot-1311 opt-in: nút trên từng dòng panel chi tiết (params map từ dòng
+   * chi tiết, vd crkmxId của kf_crkmx); thiếu = panel read-only như cũ. */
+  detailRowActions?: HerpRowAction[];
   /** Nút toolbar gọi action ghi không cần dòng (vd sinh số, kết chuyển). */
   toolbarActions?: HerpRowAction[];
   note?: string;
@@ -77,6 +85,7 @@ const LABELS: Record<string, string> = {
   kcmc: 'Tên kho', kfmc: 'Tên kho', warehouseName: 'Kho', sl: 'Số lượng', kcsl: 'Tồn',
   ph: 'Số lô', pc: 'Số mẻ', yxq: 'Hạn dùng', dj: 'Đơn giá', je: 'Số tiền',
   shzt: 'Trạng thái duyệt', djzt: 'Trạng thái phiếu', bz: 'Ghi chú', remark: 'Ghi chú',
+  crkmxId: 'ID chi tiết', fph: 'Số hóa đơn',
 };
 
 function fmt(v: unknown): string {
@@ -131,7 +140,7 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
   const [search, setSearch] = useState<Record<string, string>>(() => Object.fromEntries((config.searchFields ?? []).filter((f) => f.defaultValue != null).map((f) => [f.name, f.defaultValue as string])));
   const [form, setForm] = useState<Record<string, string> | null>(null);
   const [editingId, setEditingId] = useState('');
-  const [detail, setDetail] = useState<{ title: string; rows: Row[] } | null>(null);
+  const [detail, setDetail] = useState<{ title: string; rows: Row[]; source?: Row } | null>(null);
   const pageSize = 20;
   const idField = config.idField ?? 'Id';
 
@@ -208,8 +217,8 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
 
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
 
-  async function runRowAction(a: HerpRowAction, row?: Row) {
-    if (a.confirm && !window.confirm(a.confirm)) return;
+  async function runRowAction(a: HerpRowAction, row?: Row): Promise<boolean> {
+    if (a.confirm && !window.confirm(a.confirm)) return false;
     const payload: Record<string, unknown> = {};
     for (const [param, src] of Object.entries(a.params ?? {})) {
       payload[param] = src.startsWith('=') ? src.slice(1) : row ? fmt(row[src] ?? '') : '';
@@ -224,7 +233,7 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
     }
     if (a.promptField) {
       const v = window.prompt(a.promptField.label, '');
-      if (v == null) return;
+      if (v == null) return false;
       // dot-380: ô hộp thoại có luật rõ (trạng thái 1/0, mã bắt buộc) phải
       // chặn trống/giá trị sai tiếng Việt trước POST; ô không khai luật giữ
       // nguyên (có thể là xóa/gán rỗng theo nghiệp vụ).
@@ -232,12 +241,12 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
       if (a.promptField.allowedValues && !a.promptField.allowedValues.includes(value)) {
         setNotice('');
         setError(`Vui lòng nhập đúng ${a.promptField.label}`);
-        return;
+        return false;
       }
       if (a.promptField.required && !value) {
         setNotice('');
         setError(`Vui lòng nhập ${a.promptField.label}`);
-        return;
+        return false;
       }
       payload[a.promptField.name] = a.promptField.allowedValues || a.promptField.required ? value : v;
     }
@@ -253,10 +262,21 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
         : await bffPost(a.action, payload);
       setNotice(ackMessage(data));
       await load(page, search);
+      return true;
     } catch (e) {
       setError(friendlyErrorMessage(e, 'Thao tác thất bại'));
+      return false;
     }
   }
+
+  /** dot-1311: ghi từ dòng chi tiết xong tải lại panel (fph mới) từ dòng nguồn. */
+  async function runDetailRowAction(a: HerpRowAction, detailRow: Row) {
+    const ok = await runRowAction(a, detailRow);
+    if (ok && detail?.source) await showDetail(detail.source);
+  }
+
+  const actionVisible = (a: HerpRowAction, row: Row) =>
+    !a.visibleWhenEmptyField || row[a.visibleWhenEmptyField] == null || String(row[a.visibleWhenEmptyField]).trim() === '';
 
   async function submitForm() {
     if (!config.submitAction || !form) return;
@@ -301,7 +321,7 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
           : data && typeof data === 'object'
             ? [data as Row]
             : [];
-      setDetail({ title: `Chi tiết ${fmt(row[idField] ?? '')}`, rows: list });
+      setDetail({ title: `Chi tiết ${fmt(row[idField] ?? '')}`, rows: list, source: row });
     } catch (e) {
       setError(friendlyErrorMessage(e, 'Không tải được chi tiết'));
     }
@@ -475,7 +495,7 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
                             Sửa
                           </button>
                         ) : null}
-                        {(config.rowActions ?? []).map((a) => (
+                        {(config.rowActions ?? []).filter((a) => actionVisible(a, r)).map((a) => (
                           <button key={a.label} type="button" className={btn2Cls} onClick={() => void runRowAction(a, r)}>
                             {a.label}
                           </button>
@@ -533,17 +553,31 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
               <table className="w-full min-w-[560px] border-collapse text-sm">
                 <thead>
                   <tr className="border-b border-slate-200 text-left text-slate-600">
-                    {Object.keys(detail.rows[0]).filter((k) => !/organizeid/i.test(k)).slice(0, 8).map((k) => (
-                      <th key={k} className="px-2 py-2 font-semibold">{LABELS[k] ?? fieldLabel(k)}</th>
+                    {(config.detailColumns ?? Object.keys(detail.rows[0]).filter((k) => !/organizeid/i.test(k)).slice(0, 8).map((k) => ({ key: k, label: LABELS[k] ?? fieldLabel(k) }))).map((c) => (
+                      <th key={c.key} className="px-2 py-2 font-semibold">{c.label}</th>
                     ))}
+                    {config.detailRowActions?.length ? (
+                      <th className="px-2 py-2 font-semibold">Thao tác</th>
+                    ) : null}
                   </tr>
                 </thead>
                 <tbody>
                   {detail.rows.map((r, i) => (
                     <tr key={i} className="border-b border-slate-100">
-                      {Object.keys(detail.rows[0]).filter((k) => !/organizeid/i.test(k)).slice(0, 8).map((k) => (
-                        <td key={k} className="px-2 py-2 text-slate-800">{formatCellValue(r[k], k)}</td>
+                      {(config.detailColumns ?? Object.keys(detail.rows[0]).filter((k) => !/organizeid/i.test(k)).slice(0, 8).map((k) => ({ key: k, label: LABELS[k] ?? fieldLabel(k) }))).map((c) => (
+                        <td key={c.key} className="px-2 py-2 text-slate-800">{formatCellValue(r[c.key], c.key)}</td>
                       ))}
+                      {config.detailRowActions?.length ? (
+                        <td className="px-2 py-2">
+                          <div className="flex flex-wrap gap-1">
+                            {config.detailRowActions.filter((a) => actionVisible(a, r)).map((a) => (
+                              <button key={a.label} type="button" className={btn2Cls} onClick={() => void runDetailRowAction(a, r)}>
+                                {a.label}
+                              </button>
+                            ))}
+                          </div>
+                        </td>
+                      ) : null}
                     </tr>
                   ))}
                 </tbody>

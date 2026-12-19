@@ -11,7 +11,7 @@ export default async function Page() {
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <HerpGridView config={{
-        title: 'Chứng từ kho', description: 'Vấn chứng từ nhập/xuất, chi tiết, cập nhật số hóa đơn — đúng bản gốc. Tạo chứng từ nhiều dòng ở biểu mẫu dưới lưới.',
+        title: 'Chứng từ kho', description: 'Vấn chứng từ nhập/xuất, chi tiết — đúng bản gốc (truy vấn chỉ xem; bổ sung số hóa đơn ở Duyệt/Tạm lưu). Tạo chứng từ nhiều dòng ở biểu mẫu dưới lưới.',
         action: 'ReceiptMain', fixedParams: { from: 'query' }, idField: 'crkId',
         searchFields: [
           { name: 'kssj', label: 'Từ ngày', type: 'date' }, { name: 'jssj', label: 'Đến ngày', type: 'date' },
@@ -28,7 +28,6 @@ export default async function Page() {
           ] },
         ],
         detailAction: 'ReceiptDetail', detailParam: 'crkId',
-        rowActions: [{ label: 'Cập nhật số hóa đơn', action: 'UpdateReceiptFph', params: { crkmxId: 'Id' }, promptField: { name: 'fph', label: 'Số hóa đơn' } }],
       }} />
       <ChungTuForm />
     </Shell>
