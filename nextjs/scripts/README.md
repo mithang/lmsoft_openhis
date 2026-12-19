@@ -28,7 +28,8 @@ node nextjs/scripts/check-column-keys.mjs /path/to/nextjs
   script kèm lý do, hoặc gắn marker `column-key-guard: allow` trên cùng
   dòng / dòng ngay trên.
 
-Chưa gắn vào `package.json` scripts để tránh conflict với các branch
-đang chạy song song; khi tích hợp CI, thêm bước chạy lệnh trên (hoặc
-script `"check:column-keys": "node scripts/check-column-keys.mjs"` ở
-`nextjs/package.json`) trong một vòng riêng.
+Đã gắn vào `nextjs/package.json` scripts (dot-1302): chạy
+`pnpm check:column-keys` từ thư mục `nextjs/` (tương đương
+`node scripts/check-column-keys.mjs`). Repo chưa có cấu hình CI
+(`.github/` v.v.) nên đây là điểm gắn cho CI khi có: thêm bước chạy
+lệnh trên và coi exit `1` là fail.
