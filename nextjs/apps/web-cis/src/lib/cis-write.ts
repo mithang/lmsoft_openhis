@@ -12,6 +12,13 @@ export interface CisWriteField {
   placeholder?: string;
   required?: boolean;
   options?: { value: string; label: string }[];
+  /**
+   * dot-454: khóa bắt buộc bên trong entity JSON lồng nhau — CHỈ khai khi
+   * nhãn/contract trong config nói rõ "bắt buộc" (không suy từ placeholder,
+   * vì placeholder chỉ là ví dụ: vd dị ứng {blh,xmmc} là payload hợp lệ
+   * dù placeholder còn xm/Result).
+   */
+  jsonRequiredKeys?: string[];
 }
 export interface CisWriteAction {
   /** Tên action gốc trong controller .NET. */
@@ -252,7 +259,7 @@ export const CIS_WRITE_ACTIONS: Record<string, CisWriteAction[]> = {
       action: 'SubmitForm', title: 'Lưu sinh hiệu',
       service: 'IInpatientVitalSignsRepo', method: 'SubmitForm',
       fields: [
-        { name: 'entity', label: 'Hiệu (JSON: zyh, rq, sj bắt buộc)', type: 'json', required: true, placeholder: '{"zyh":"...","rq":"2026-12-17","sj":8}' },
+        { name: 'entity', label: 'Hiệu (JSON: zyh, rq, sj bắt buộc)', type: 'json', required: true, jsonRequiredKeys: ['zyh', 'rq', 'sj'], placeholder: '{"zyh":"...","rq":"2026-12-17","sj":8}' },
         { name: 'keyValue', label: 'Khóa chính khi sửa (keyValue, trống = thêm mới)' },
       ],
       note: 'Bản gốc.',
@@ -361,4 +368,49 @@ export function coerceWriteArgs(
     }
   }
   return { args };
+}
+
+/**
+ * dot-454: deep-validate args ở BFF /api/cis/write (client coerceWriteArgs
+ * chỉ chặn form; gọi thẳng BFF trước đây lọt mọi args). Chỉ chặn điều chắc
+ * chắn từ config gốc, không mutate args, không chặn khóa thừa:
+ * - trường required thiếu/rỗng (đúng coerceWriteArgs phía client);
+ * - field 'json' sai hình dạng theo placeholder contract ('[' = danh sách,
+ *   '{' = entity) — payload hợp lệ từ form luôn đã parse đúng hình dạng này;
+ * - khóa lồng nhau trong jsonRequiredKeys (chỉ khai khi nhãn nói rõ bắt
+ *   buộc, hiện chỉ sinh hiệu zyh/rq/sj) thiếu/rỗng/sai kiểu vô hướng.
+ * Khóa placeholder còn lại KHÔNG suy là bắt buộc (chưa có bằng chứng).
+ */
+export function validateCisWriteArgs(
+  cfg: CisWriteAction,
+  args: Record<string, unknown>,
+): { error: string } | null {
+  const isBlank = (v: unknown) =>
+    v === undefined || v === null || (typeof v === 'string' && v.trim() === '');
+  for (const f of cfg.fields) {
+    const v = args[f.name];
+    if (isBlank(v)) {
+      if (f.required) return { error: `Thiếu trường bắt buộc: ${f.label}` };
+      continue;
+    }
+    if (f.type !== 'json') continue;
+    const placeholder = (f.placeholder ?? '').trim();
+    if (placeholder.startsWith('[') && !Array.isArray(v)) {
+      return { error: `Trường ${f.label} phải là danh sách JSON` };
+    }
+    if (placeholder.startsWith('{')) {
+      if (typeof v !== 'object' || Array.isArray(v)) {
+        return { error: `Trường ${f.label} phải là đối tượng JSON` };
+      }
+      const entity = v as Record<string, unknown>;
+      for (const key of f.jsonRequiredKeys ?? []) {
+        const kv = entity[key];
+        if (isBlank(kv) || typeof kv === 'object' || typeof kv === 'boolean'
+          || (typeof kv === 'number' && !Number.isFinite(kv))) {
+          return { error: `Thiếu trường bắt buộc "${key}" trong trường ${f.label}` };
+        }
+      }
+    }
+  }
+  return null;
 }

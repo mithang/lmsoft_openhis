@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { getSession, SESSION_COOKIE } from '@/lib/session';
 import { invokeCis } from '@/lib/cis-api';
-import { findCisWriteAction } from '@/lib/cis-write';
+import { findCisWriteAction, validateCisWriteArgs } from '@/lib/cis-write';
 
 /**
  * POST /api/cis/write — BFF ghi CIS theo allowlist action gốc (dot-149).
@@ -28,6 +28,10 @@ export async function POST(req: NextRequest) {
   if (!cfg) {
     return NextResponse.json({ ok: false, error: `Thao tác ghi không nằm trong allowlist: ${parsed.data.slug}/${parsed.data.action}` }, { status: 403 });
   }
+  // dot-454: deep-validate required/hình dạng JSON lồng nhau ở BFF trước
+  // khi gọi domain gốc; args hợp lệ giữ nguyên, không mutate.
+  const invalid = validateCisWriteArgs(cfg, parsed.data.args ?? {});
+  if (invalid) return NextResponse.json({ ok: false, error: invalid.error }, { status: 400 });
   try {
     const data = await invokeCis(cfg.service, cfg.method, parsed.data.args ?? {}, {
       account: operator.userCode ?? undefined,
