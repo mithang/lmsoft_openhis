@@ -187,6 +187,16 @@ namespace Newtouch.MRMS.API.Controllers
         public IActionResult Save([FromBody] SaveRequest req) => Run(req, r =>
         {
             if (r.list == null || r.list.Count == 0) throw new FailedException("Chưa chọn quan hệ thu phí nào để lưu");
+            // dot-473: kiem tra toan bo danh sach TRUOC khi ghi dong dau
+            // tien (cung dieu kien/message domain SubmitForm throw). Truoc
+            // day dong loi o giua danh sach lam cac dong truoc da ghi xong
+            // moi fail = partial-write. Id khong ton tai/khac org van chi
+            // phat hien duoc khi UPDATE (rows=0) nen van fail ro giua ghi.
+            foreach (var o in r.list)
+            {
+                if (string.IsNullOrWhiteSpace(o.Id)) throw new FailedException("Không tìm thấy thông tin quan hệ thu phí.");
+                if (string.IsNullOrWhiteSpace(o.feetypecode)) throw new FailedException("Nhóm thu phí bệnh án không được để trống");
+            }
             foreach (var o in r.list)
             {
                 if (string.IsNullOrWhiteSpace(o.OrganizeId)) o.OrganizeId = r.OrganizeId;

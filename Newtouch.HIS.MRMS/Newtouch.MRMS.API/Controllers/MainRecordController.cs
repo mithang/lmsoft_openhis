@@ -178,17 +178,49 @@ namespace Newtouch.MRMS.API.Controllers
             return new { message = "Thao tác thành công.", zd = zdMsg };
         });
 
+        // dot-473: repo tra rows 0/1 nhung truoc day controller luon boc
+        // SUCCESS {rows} ke ca rows=0; caller ParityWriteForm khong doc
+        // rows nen hien "Thao tac thanh cong" gia khi Id/ZYH/XM khong
+        // khop. Nay thieu dinh danh -> fail truoc khi ghi; rows<=0 ->
+        // fail ro (Updatebazt/CXUpdatebazt ghi 2 DB: mot phan co the da
+        // cap nhat truoc khi phan con lai khong khop, message noi kiem
+        // tra truoc khi thu lai). Thanh cong giu nguyen payload {rows}.
+        private static void RequireArchiveIdentity(ParityRequest r)
+        {
+            if (string.IsNullOrWhiteSpace(r.dataId) || string.IsNullOrWhiteSpace(r.zyhArchive)
+                || string.IsNullOrWhiteSpace(r.XM))
+                throw new FailedException("Thiếu thông tin định danh hồ sơ (Id, số nhập viện, họ tên) để lưu trữ/hủy lưu trữ.");
+        }
+
         [HttpPost("guidang")]
         public IActionResult guidang([FromBody] ParityRequest req) => Run(req, r =>
-            new { rows = _basyRepo.Updatebazt(r.dataId, r.zyhArchive, r.XM) });
+        {
+            RequireArchiveIdentity(r);
+            var rows = _basyRepo.Updatebazt(r.dataId, r.zyhArchive, r.XM);
+            if (rows <= 0)
+                throw new FailedException("Lưu trữ hồ sơ không thành công: không tìm thấy hồ sơ khớp Id, số nhập viện và họ tên. Vui lòng kiểm tra lại thông tin hồ sơ trước khi thử lại.");
+            return new { rows };
+        });
 
         [HttpPost("CXguidang")]
         public IActionResult CXguidang([FromBody] ParityRequest req) => Run(req, r =>
-            new { rows = _basyRepo.CXUpdatebazt(r.dataId, r.zyhArchive, r.XM, r.OrganizeId, r.UserCode, DateTime.Now) });
+        {
+            RequireArchiveIdentity(r);
+            var rows = _basyRepo.CXUpdatebazt(r.dataId, r.zyhArchive, r.XM, r.OrganizeId, r.UserCode, DateTime.Now);
+            if (rows <= 0)
+                throw new FailedException("Hủy lưu trữ hồ sơ không thành công: không tìm thấy hồ sơ khớp Id, số nhập viện và họ tên. Vui lòng kiểm tra lại thông tin hồ sơ trước khi thử lại.");
+            return new { rows };
+        });
 
         [HttpPost("CXGDZT")]
         public IActionResult CXGDZT([FromBody] ParityRequest req) => Run(req, r =>
-            new { rows = _basyRepo.CXGDZT(r.dataId, r.zyhArchive, r.XM, r.OrganizeId, r.UserCode, DateTime.Now) });
+        {
+            RequireArchiveIdentity(r);
+            var rows = _basyRepo.CXGDZT(r.dataId, r.zyhArchive, r.XM, r.OrganizeId, r.UserCode, DateTime.Now);
+            if (rows <= 0)
+                throw new FailedException("Hủy lưu trữ hồ sơ không thành công: không tìm thấy hồ sơ khớp Id, số nhập viện và họ tên. Vui lòng kiểm tra lại thông tin hồ sơ trước khi thử lại.");
+            return new { rows };
+        });
 
         [HttpPost("AjaxValueIndex")]
         public IActionResult AjaxValueIndex([FromBody] ParityRequest req) => Run(req, r =>
