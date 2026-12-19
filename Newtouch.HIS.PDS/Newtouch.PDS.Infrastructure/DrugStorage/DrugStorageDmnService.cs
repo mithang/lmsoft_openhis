@@ -407,6 +407,8 @@ where yp.OrganizeId=@OrganizeId
 		/// <param name="ypCodeList"></param>
 		public string ExecteAdjustPrice(ArrayList ypCodeList)
 		{
+			// dot-554: danh sách rỗng trước đây vẫn trả "Thao tác thành công"
+			if (ypCodeList == null || ypCodeList.Count == 0) return "Thực hiện thay đổi giá thất bại";
 			var executeTime = DateTime.Now;
 			foreach (var item in ypCodeList)
 			{
@@ -430,7 +432,8 @@ where ypCode=@ypCode and OrganizeId=@OrganizeId ";
 					new SugarParameter("@LastModifierCode", OperatorProvider.GetCurrent().UserCode),
 					new SugarParameter("@OrganizeId", OperatorProvider.GetCurrent().OrganizeId)
 				};
-				ExecuteSqlCommand(strSql, param);
+				// dot-554: 0 row = không có dòng thuốc khớp để đổi giá, không được đánh dấu đã thực hiện
+				if (ExecuteSqlCommand(strSql, param) <= 0) return "Thực hiện thay đổi giá thất bại";
 
 				try
 				{
@@ -492,7 +495,9 @@ update " + DbNames.Name("BaseDb", "NewtouchHIS_Base") + @".dbo.V_S_xt_yp set pfj
 						new SugarParameter("@ypCode", entity.ypCode),
 						new SugarParameter("@OrganizeId", OperatorProvider.GetCurrent().OrganizeId)
 					};
-					ExecuteSqlCommand(strSql2, param2);
+					// dot-554: đã trả thất bại ở dưới; rollback giá 0 row thì ghi log để truy vết (giá có thể chưa khôi phục)
+					if (ExecuteSqlCommand(strSql2, param2) <= 0)
+						AppLogger.Instance.Error("Khôi phục giá thuốc sau điều chỉnh giá thất bại không khớp dòng nào", null, "ExecteAdjustPrice rollback 0 rows ypCode=" + entity.ypCode);
 					return "Thực hiện thay đổi giá thất bại";
 				}
 				//Lưu bản ghi nhật ký thay đổi cũ
@@ -743,7 +748,9 @@ GROUP BY d.Slbm ,M.sldmxId ,m.sldId ,d.sldh ,M.ypcode ,J.ypmc, ypsx.ypgg ,J.py ,
 			strSql.Append("UPDATE  dbo.xt_yp_sld ");
 			strSql.Append("SET     ffzt = " + (int)EnumSLDDeliveryStatus.Abandon + " ");
 			strSql.Append("WHERE   sldId = @sldId AND OrganizeId = @OrganizeId");
-			ExecuteSqlCommand(strSql.ToString(), new SugarParameter("@sldId", id), new SugarParameter("@OrganizeId", organizeId));
+			// dot-554: pre-check ở trên rồi vẫn check rows (race xóa/tắt giữa chừng)
+			if (ExecuteSqlCommand(strSql.ToString(), new SugarParameter("@sldId", id), new SugarParameter("@OrganizeId", organizeId)) <= 0)
+				throw new FailedException("Không tìm thấy đơn lĩnh.");
 		}
 
 		#endregion

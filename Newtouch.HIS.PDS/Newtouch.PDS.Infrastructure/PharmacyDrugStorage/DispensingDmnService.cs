@@ -155,7 +155,8 @@ namespace Newtouch.HIS.DomainServices
                     p.gjzt = "1";
                     p.LastModifyTime = DateTime.Now;
                     p.LastModifierCode = creatorCode;
-                    _mzphRepo.Update(p);
+                    // dot-554: 0 row = dòng xếp thuốc không còn tồn tại, hủy đóng băng chưa được ghi nhận
+                    if (_mzphRepo.Update(p) <= 0) return "Không tìm thấy chi tiết xếp thuốc cần hủy đóng băng";
                 };
                 db.Commit();
 
@@ -186,7 +187,8 @@ namespace Newtouch.HIS.DomainServices
                     p.gjzt = "1";
                     p.LastModifyTime = DateTime.Now;
                     p.LastModifierCode = creatorCode;
-                    _mzphRepo.Update(p);
+                    // dot-554: 0 row = dòng xếp thuốc không còn tồn tại, trả đóng băng chưa được ghi nhận
+                    if (_mzphRepo.Update(p) <= 0) return "Không tìm thấy chi tiết xếp thuốc cần trả đóng băng";
                 };
                 db.Commit();
 
@@ -250,7 +252,8 @@ namespace Newtouch.HIS.DomainServices
                     mzCf.fybz = ((int)EnumFybz.Yf).ToString();
                     mzCf.LastModiFierCode = creatorCode;
                     mzCf.LastModifyTime = DateTime.Now;
-                    _mzCfRepo.Update(mzCf);
+                    // dot-554: 0 row = đơn thuốc vừa bị xóa/đổi, không được trừ tồn tiếp
+                    if (_mzCfRepo.Update(mzCf) <= 0) throw new FailedException("Cập nhật trạng thái phát thuốc của đơn thuốc thất bại");
 
                     var sysl = (int)mzph.sl;
                     kcxx.ToList().ForEach(p =>
@@ -268,7 +271,8 @@ namespace Newtouch.HIS.DomainServices
                             p.djsl = 0;
                             p.kcsl -= p.djsl;
                         }
-                        _kcxx.Update(p);
+                        // dot-554: 0 row = dòng tồn kho không còn tồn tại, trừ tồn chưa được ghi
+                        if (_kcxx.Update(p) <= 0) throw new FailedException("Cập nhật tồn kho phát thuốc thất bại");
                     });
                 });
                 db.Commit();
@@ -427,7 +431,7 @@ WHERE ypdm=@ypCode AND yfbmCode=@yfbmCode AND ph=@ph AND pc=@pc AND zt='1' AND t
                         new SugarParameter("@ph", itemKc.ph),
                         new SugarParameter("@pc", itemKc.pc),
                         };
-                        db.ExecuteSqlCommandNoLog(sqlKcxx, paramKcxx);
+                        if (db.ExecuteSqlCommandNoLog(sqlKcxx, paramKcxx) <= 0) throw new Exception(string.Format("Thuốc【{0}】Đóng băng tồn kho thất bại", itemKc.ypdm)); // dot-554: 0 row = dòng tồn kho vừa bị tắt/xóa
 
                         #endregion Sửa số lượng đóng băng tồn kho
                     }
@@ -580,7 +584,7 @@ WHERE ypdm=@ypCode AND yfbmCode=@yfbmCode AND ph=@ph AND pc=@pc AND zt='1' AND t
                                 new SugarParameter("@ph", itemKc.ph),
                                 new SugarParameter("@pc", itemKc.pc),
                             };
-                            db.ExecuteSqlCommandNoLog(sqlKcxx, paramKcxx);
+                            if (db.ExecuteSqlCommandNoLog(sqlKcxx, paramKcxx) <= 0) throw new Exception(string.Format("Thuốc【{0}】Đóng băng tồn kho thất bại", itemKc.ypdm)); // dot-554: 0 row = dòng tồn kho vừa bị tắt/xóa
 
                             #endregion Sửa số lượng đóng băng tồn kho
                         }
@@ -619,7 +623,8 @@ WHERE ypdm=@ypCode AND yfbmCode=@yfbmCode AND ph=@ph AND pc=@pc AND zt='1' AND t
                 {
                     var sykc = zyph.sl;
                     var pckcxxList = yxkcxx.FindAll(p => p.ph == zyph.ph && p.pc == zyph.pc);
-                    if (pckcxxList.Count == 0) continue;
+                    // dot-554: không có tồn đóng băng khớp lô thì không được đánh dấu đã hủy xếp thuốc
+                    if (pckcxxList.Count == 0) return string.Format("Thuốc【{0}】Không tìm thấy tồn kho đóng băng của lô cần hủy", bookItemDo.YpCode);
                     foreach (var pckcxx in pckcxxList)
                     {
                         int subtactSl;
@@ -633,13 +638,16 @@ WHERE ypdm=@ypCode AND yfbmCode=@yfbmCode AND ph=@ph AND pc=@pc AND zt='1' AND t
                             subtactSl = pckcxx.djsl;
                             sykc -= pckcxx.djsl;
                         }
-                        kcxxRepo.SubtractForzenKc(subtactSl, pckcxx.pc, pckcxx.ph, pckcxx.ypdm, pckcxx.yfbmCode,
-                            pckcxx.OrganizeId, bookItemDo.CreatorCode);
+                        if (subtactSl > 0 && kcxxRepo.SubtractForzenKc(subtactSl, pckcxx.pc, pckcxx.ph, pckcxx.ypdm, pckcxx.yfbmCode,
+                            pckcxx.OrganizeId, bookItemDo.CreatorCode) <= 0)
+                            return string.Format("Thuốc【{0}】Giải phóng tồn kho đóng băng thất bại", bookItemDo.YpCode);
                     }
+                    // dot-554: tồn đóng băng của lô không đủ cho dòng xếp thuốc này
+                    if (sykc > 0) return string.Format("Thuốc【{0}】Số lượng đóng băng tồn kho không đủ", bookItemDo.YpCode);
 
                     zyph.gjzt = "1";
                     zyph.zt = "0";
-                    zyphRepo.Update(zyph);
+                    if (zyphRepo.Update(zyph) <= 0) return "Không tìm thấy thông tin xếp thuốc cần hủy";
                 }
 
                 db.Commit();
@@ -684,13 +692,16 @@ WHERE ypdm=@ypCode AND yfbmCode=@yfbmCode AND ph=@ph AND pc=@pc AND zt='1' AND t
                         subtactSl = pckcxx.djsl;
                         sykc -= pckcxx.djsl;
                     }
-                    kcxxRepo.SubtractForzenKc(subtactSl, pckcxx.pc, pckcxx.ph, pckcxx.ypdm, pckcxx.yfbmCode,
-                        pckcxx.OrganizeId, param.userCode);
+                    // dot-554: 0 row = dòng tồn kho vừa bị tắt/xóa, đóng băng chưa được giải phóng
+                    if (subtactSl > 0 && kcxxRepo.SubtractForzenKc(subtactSl, pckcxx.pc, pckcxx.ph, pckcxx.ypdm, pckcxx.yfbmCode,
+                        pckcxx.OrganizeId, param.userCode) <= 0)
+                        return string.Format("Thuốc【{0}】Giải phóng tồn kho đóng băng thất bại", param.ypCode);
                 }
+                if (sykc > 0) return string.Format("Thuốc【{0}】Số lượng đóng băng tồn kho không đủ", param.ypCode);
 
                 zyph.gjzt = "1";
                 zyph.zt = "0";
-                zyphRepo.Update(zyph);
+                if (zyphRepo.Update(zyph) <= 0) return "Không tìm thấy thông tin xếp thuốc cần hủy";
             }
 
             return "";
@@ -742,6 +753,9 @@ WHERE ypdm=@ypCode AND yfbmCode=@yfbmCode AND ph=@ph AND pc=@pc AND zt='1' AND t
         public string HospitalizationDispensing(List<ZyYpyzzxphEntity> zyphLs, List<ZyYpyzxxEntity> yzLs, string userCode,out string fyid,string organizeId)
         {
             fyid = Guid.NewGuid().ToString();//Phát thuốc ID
+            // dot-554: rỗng/toàn sl<=0 trước đây vẫn commit + return "" (phát thuốc giả, yz vẫn bị đánh dấu đã phát)
+            if (zyphLs == null || zyphLs.Count == 0 || !zyphLs.Any(p => p.sl > 0)) return "Thông tin xếp thuốc cần phát không được để trống";
+            if (yzLs == null || yzLs.Count == 0) return "Không tìm thấy y lệnh cần phát thuốc";
             using (var db = new EFDbTransaction().BeginTrans())
             {
                 foreach (var zyph in zyphLs)
@@ -801,7 +815,7 @@ WHERE pc=@pc AND ph=@ph AND ypdm=@ypCode AND OrganizeId=@OrganizeId AND yfbmCode
                                 new SugarParameter("@OrganizeId", kcxx.OrganizeId),
                                 new SugarParameter("@yfbmCode", kcxx.yfbmCode)
                             };
-                            db.ExecuteSqlCommand(sql2, param2);
+                            if (db.ExecuteSqlCommand(sql2, param2) <= 0) return string.Format("Lô【{1}】của thuốc【{0}】Trừ tồn kho phát thuốc thất bại", ypmc, zyph.pc); // dot-554
                         }
                     }
                     else
@@ -835,7 +849,7 @@ WHERE pc=@pc AND ph=@ph AND ypdm=@ypCode AND OrganizeId=@OrganizeId AND yfbmCode
                                 new SugarParameter("@OrganizeId", kcxx.OrganizeId),
                                 new SugarParameter("@yfbmCode", kcxx.yfbmCode)
                             };
-                            db.ExecuteSqlCommand(sql2, param2);
+                            if (db.ExecuteSqlCommand(sql2, param2) <= 0) return string.Format("Lô【{1}】của thuốc【{0}】Trừ tồn kho phát thuốc thất bại", ypmc, zyph.pc); // dot-554
                         }
                     }
                     #endregion
@@ -1067,6 +1081,7 @@ select [Id]
       ,[LastModifyTime] from [NewtouchHIS_PDS].dbo.xt_bqksby where
  organizeId=@orgId  and zt='1' and djh=@Djh";
                   var ksbyxx=this.FirstOrDefault<XtksbyEntity>(sql, new[] { new SugarParameter("@orgId", organizeId), new SugarParameter("@Djh", Djh.Trim()) });
+                    if (ksbyxx == null) return "Thu hồi thất bại! Không tìm thấy chứng từ cần thu hồi"; // dot-554: trước đây NRE
                     if (ksbyxx.shzt!="1")
                     {
                         return "Thu hồi thất bại! Chứng từ phải ở trạng thái đã gửi mới có thể thu hồi!";
@@ -1078,7 +1093,7 @@ delete from  xt_bqksby where id=@Id and organizeId=@orgId";
                         new SugarParameter("@Id", ksbyxx.Id),
                         new SugarParameter("@orgId", organizeId),
                     };
-                    db.ExecuteSqlCommand(sqlByxx, paramByxx);
+                    if (db.ExecuteSqlCommand(sqlByxx, paramByxx) <= 0) return "Thu hồi thất bại! Không tìm thấy chứng từ cần thu hồi"; // dot-554
                     string sqlBymxxx = @"
 delete from  xt_bqksbymx where byid=@byid and organizeId=@orgId";
                     var paramBymxxx = new SugarParameter[]
@@ -1186,6 +1201,7 @@ SELECT [Id]
   FROM [NewtouchHIS_PDS].[dbo].[xt_ksbyth] where
  organizeId=@orgId  and zt='1' and djh=@Djh";
                     var ksbyxx = this.FirstOrDefault<XtksbythEntity>(sql, new[] { new SugarParameter("@orgId", organizeId), new SugarParameter("@Djh", Djh.Trim()) });
+                    if (ksbyxx == null) return "Thu hồi thất bại! Không tìm thấy chứng từ cần thu hồi"; // dot-554: trước đây NRE
                     if (ksbyxx.thzt != "2")
                     {
                         return "Thu hồi thất bại! Chứng từ phải ở trạng thái đã gửi mới có thể thu hồi!";
@@ -1197,7 +1213,7 @@ delete from  xt_ksbyth where id=@Id and organizeId=@orgId";
                         new SugarParameter("@Id", ksbyxx.Id),
                         new SugarParameter("@orgId", organizeId),
                     };
-                    db.ExecuteSqlCommand(sqlByxx, paramByxx);
+                    if (db.ExecuteSqlCommand(sqlByxx, paramByxx) <= 0) return "Thu hồi thất bại! Không tìm thấy chứng từ cần thu hồi"; // dot-554
                     string sqlBymxxx = @"
 delete from  xt_ksbythmx where byid=@byid and organizeId=@orgId";
                     var paramBymxxx = new SugarParameter[]

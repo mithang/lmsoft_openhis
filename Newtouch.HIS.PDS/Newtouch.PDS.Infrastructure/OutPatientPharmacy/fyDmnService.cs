@@ -95,19 +95,6 @@ namespace Newtouch.HIS.DomainServices
             {
                 foreach (var item in detaildata)
                 {
-                    var strSql = new StringBuilder();
-                    strSql.Append(@"   UPDATE    kc
-                                  SET       kc.Kcsl = kc.Kcsl - @sl ,
-                                            kc.Djsl = kc.Djsl - @sl
-                                  FROM      XT_YP_KCXX kc
-                                  WHERE     1 = 1
-                                            AND kc.yfbmCode = @deptCode
-                                            AND kc.Ypdm = @yp
-                                            AND LTRIM(RTRIM(kc.pc)) = @pc;
-
-                                    UPDATE  dbo.mz_cfmxph
-                                    SET     LastModifyTime = GETDATE()
-                                    WHERE   cfmxphId = @cfmxphId;");
                     var paraList = new SugarParameter[]
                     {
                         new SugarParameter("@sl", item.sl),
@@ -116,7 +103,20 @@ namespace Newtouch.HIS.DomainServices
                         new SugarParameter("@pc", item.pc.Trim()),
                         new SugarParameter("@cfmxphId", item.cfmxphId)
                     };
-                    db.ExecuteSqlCommand(strSql.ToString(), paraList);
+                    // dot-554: tách batch 2 UPDATE để check rows từng câu (batch gộp che mất câu 0 row)
+                    if (db.ExecuteSqlCommand(@"   UPDATE    kc
+                                  SET       kc.Kcsl = kc.Kcsl - @sl ,
+                                            kc.Djsl = kc.Djsl - @sl
+                                  FROM      XT_YP_KCXX kc
+                                  WHERE     1 = 1
+                                            AND kc.yfbmCode = @deptCode
+                                            AND kc.Ypdm = @yp
+                                            AND LTRIM(RTRIM(kc.pc)) = @pc;", paraList) <= 0)
+                        throw new NewtouchHIS.Lib.Base.Exceptions.FailedException(string.Format("Mã thuốc là{0}không tìm thấy tồn kho để trừ khi phát thuốc", item.ypCode));
+                    if (db.ExecuteSqlCommand(@"UPDATE  dbo.mz_cfmxph
+                                    SET     LastModifyTime = GETDATE()
+                                    WHERE   cfmxphId = @cfmxphId;", paraList) <= 0)
+                        throw new NewtouchHIS.Lib.Base.Exceptions.FailedException("Không tìm thấy chi tiết xếp thuốc của đơn thuốc");
                     if (!cfnmList.Contains(item.cfnm))
                     {
                         cfnmList.Add(item.cfnm);
@@ -189,6 +189,7 @@ namespace Newtouch.HIS.DomainServices
                     const string sql1 = @"UPDATE dbo.xt_yp_kcxx SET djsl=0, kcsl-=@sl, LastModifyTime=GETDATE(), LastModifierCode=@userCode WHERE kcId=@kcId AND zt='1'";
                     const string sql2 = @"UPDATE dbo.xt_yp_kcxx SET djsl-=@sl, kcsl-=@sl, LastModifyTime=GETDATE(), LastModifierCode=@userCode WHERE kcId=@kcId AND zt='1'";
                     var effectiveCfmx = new List<MzCfmxEntity>();
+                    var anyDispensed = false; // dot-554
                     foreach (var ypCode in cfmx.Select(o => o.ypCode).Distinct().ToList())
                     {
                         var mxphs = mxphRepo.GetListByGroup(cfh, ypCode, yfbmCode, organizeId, gjzt: "0");
@@ -198,6 +199,7 @@ namespace Newtouch.HIS.DomainServices
                         foreach (var mxph in mxphs)
                         {
                             if (mxph.sl <= 0) continue;
+                            anyDispensed = true;
                             var kcxxs = kcxxRepo.SelectData(ypCode, mxph.ph, mxph.pc, yfbmCode, organizeId);
                             if (kcxxs == null || kcxxs.Count == 0) return string.Format("Mã thuốc là{0}, Lô{1}, Số lô{2}thuốc không tìm thấy thông tin tồn kho", ypCode, mxph.pc, mxph.ph);
                             if (kcxxs.Sum(p => p.djsl) < mxph.sl) return string.Format("Mã thuốc là{0}, Lô{1}, Số lô{2}thuốc đã đóng băng tồn kho không đủ", ypCode, mxph.pc, mxph.ph);
@@ -215,18 +217,23 @@ namespace Newtouch.HIS.DomainServices
                                 {
                                     sysl = 0;
                                     param.Add(new SugarParameter("@sl", mxph.sl));
-                                    db.ExecuteSqlCommand(sql2, param.ToArray());
+                                    // dot-554: 0 row = dòng tồn kho vừa bị tắt/xóa, trừ tồn chưa được ghi
+                                    if (db.ExecuteSqlCommand(sql2, param.ToArray()) <= 0)
+                                        return string.Format("Mã thuốc là{0}, Lô{1}, Số lô{2}trừ tồn kho phát thuốc thất bại", ypCode, mxph.pc, mxph.ph);
                                 }
                                 else
                                 {
                                     sysl -= kcxx.djsl;
                                     param.Add(new SugarParameter("@sl", kcxx.djsl));
-                                    db.ExecuteSqlCommand(sql1, param.ToArray());
+                                    if (db.ExecuteSqlCommand(sql1, param.ToArray()) <= 0)
+                                        return string.Format("Mã thuốc là{0}, Lô{1}, Số lô{2}trừ tồn kho phát thuốc thất bại", ypCode, mxph.pc, mxph.ph);
                                 }
                             }
                         }
                     }
 
+                    // dot-554: không có dòng xếp thuốc hiệu lực/sl>0 mà vẫn lật fybz=đã phát là success giả
+                    if (effectiveCfmx.Count == 0 || !anyDispensed) return "Không tìm thấy thuốc đã xếp cần phát của đơn thuốc";
                     foreach (var mx in effectiveCfmx)
                     {
                         var mzczjl = new MzCfypczjlEntity
@@ -244,7 +251,8 @@ namespace Newtouch.HIS.DomainServices
                         };
                         db.Insert(mzczjl);
                     }
-                    new MzCfRepo(new DefaultDatabaseFactory()).UpdateFybzByCfh(cfh, EnumFybz.Yf, organizeId);
+                    if (new MzCfRepo(new DefaultDatabaseFactory()).UpdateFybzByCfh(cfh, EnumFybz.Yf, organizeId) <= 0)
+                        return "Cập nhật trạng thái phát thuốc của đơn thuốc thất bại"; // dot-554
 
                     db.Commit();
                     return "";
@@ -297,7 +305,12 @@ namespace Newtouch.HIS.DomainServices
                                         CreatorCode = userCode,
                                         CreateTime = DateTime.Now
                                     };
-                                    new MzCfypczjlRepo(new DefaultDatabaseFactory()).Insert(entity);
+                                    // dot-554: insert bản ghi thao tác 0 row thì không coi là phát thuốc thành công
+                                    if (new MzCfypczjlRepo(new DefaultDatabaseFactory()).Insert(entity) <= 0)
+                                    {
+                                        errorMsg.Append("Lưu bản ghi phát thuốc thất bại;");
+                                        return false;
+                                    }
                                     return true;
                                 }
 
@@ -316,7 +329,9 @@ namespace Newtouch.HIS.DomainServices
                 }
                 if (!string.IsNullOrWhiteSpace(errorMsg.ToString())) return errorMsg.ToString();
 
-                _mzCfRepo.UpdateFybzByCfh(cfh, EnumFybz.Yf, organizeId);
+                // dot-554: 0 row = đơn thuốc không còn tồn tại/khác org, không commit success giả
+                if (_mzCfRepo.UpdateFybzByCfh(cfh, EnumFybz.Yf, organizeId) <= 0)
+                    return "Cập nhật trạng thái phát thuốc của đơn thuốc thất bại";
 
                 db.Commit();
                 return errorMsg.ToString();
@@ -521,7 +536,9 @@ namespace Newtouch.HIS.DomainServices
                         new SugarParameter("@pc", item.pc),
                         new SugarParameter("@cfmxphId", item.cfmxphId)
                     };
-                    db.ExecuteSqlCommand(strSql.ToString(), paraList);
+                    // dot-554: 0 row = không có tồn kho khớp để giải phóng đóng băng, caller (UpdateRpApp) phải biết
+                    if (db.ExecuteSqlCommand(strSql.ToString(), paraList) <= 0)
+                        throw new NewtouchHIS.Lib.Base.Exceptions.FailedException(string.Format("Mã thuốc là{0}không tìm thấy tồn kho để giải phóng đóng băng", item.yp));
                 }
                 db.Commit();
             }
