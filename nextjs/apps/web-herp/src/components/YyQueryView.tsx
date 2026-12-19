@@ -3,6 +3,7 @@
 import { useRef, useState } from 'react';
 import { formatCellValue, friendlyErrorMessage } from '@his-next/i18n';
 import type { ChungTuColumn } from '@/lib/chung-tu';
+import { herpFallbackCellValue } from '@/lib/herp-grid-fallback';
 import {
   YY_TOP_CODES, YY_VARIANTS, buildYyQuery, buildYySupplierQuery,
   defaultYyValues, mapYySupplierOptions, validateYySearch,
@@ -24,6 +25,14 @@ import {
  * Sửa tay chữ trong ô thì xóa QYBM đã chọn (không gửi py cũ của
  * doanh nghiệp khác như hidden gốc còn sót). YY164 giữ ô text mã
  * doanh nghiệp như gốc.
+ *
+ * dot-1748: ô bảng YY qua herpFallbackCellValue như cột tường
+ * minh HerpViews dot-1731 — cột khai khóa viết hoa gốc
+ * (DDLX/PM/GG) còn dòng chỉ mang biến thể casing (ddlx/pm/gg)
+ * thì render exact cũ trống ô dù có giá trị; exact có giá trị
+ * kể cả null/0 vẫn thắng biến thể. Chỉ hiển thị: param lấy chi
+ * tiết YY155/158 (row[param]) giữ exact như cũ, không case-fold
+ * khóa gửi đi (verify dot-1731 mục 2).
  */
 
 type Row = Record<string, unknown>;
@@ -90,7 +99,7 @@ function YyTable({ columns, rows, caption, detailLabel, onDetail }: {
           ) : rows.map((r, i) => (
             <tr key={i} className="border-b border-slate-100">
               {columns.map((c) => (
-                <td key={c.key} className="px-2 py-2 text-slate-800">{cell(c, r[c.key])}</td>
+                <td key={c.key} className="px-2 py-2 text-slate-800">{cell(c, herpFallbackCellValue(r, c.key))}</td>
               ))}
               {onDetail ? (
                 <td className="px-2 py-2">
