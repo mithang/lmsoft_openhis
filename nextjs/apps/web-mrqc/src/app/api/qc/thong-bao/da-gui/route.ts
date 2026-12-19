@@ -13,10 +13,13 @@ import { stripJsonString, stripPayload } from '@/lib/strip-payload';
  * ContentData đã parse (MsgSendVo) trong field `parsed`.
  */
 const QuerySchema = z.object({
-  status: z.string().optional(),
+  // dot-1654: status chỉ ''/0/1/2/9 như ô chọn; giá trị khác qua
+  // Number(status) thành NaN (JSON null = tất cả) hoặc mã lạ rỗng.
+  status: z.enum(['', '0', '1', '2', '9']).optional(),
   ksrq: z.string().optional(),
   jsrq: z.string().optional(),
-  dcl: z.string().optional(),
+  // dcl chỉ ''/1; giá trị khác trước đây lặng lẽ trả danh sách không lọc.
+  dcl: z.enum(['', '1']).optional(),
 });
 
 function toDateTime(v: string | undefined, endOfDay: boolean): string | undefined {

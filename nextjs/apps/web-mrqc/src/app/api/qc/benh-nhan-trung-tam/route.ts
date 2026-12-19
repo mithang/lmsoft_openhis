@@ -12,7 +12,9 @@ import { DEMO_ORGANIZE_ID, getCenterPatients } from '@/lib/manage-api';
  * 2024-10-01 → 2024-12-31, demo có 1 BN nội trú zyh=01000).
  */
 const QuerySchema = z.object({
-  brbz: z.string().optional(),
+  // dot-1654: brbz chỉ 1/2/3 (radio gốc); giá trị khác/rỗng backend
+  // MedicalCenterPatInfo không lọc trạng thái+ngày = trả mọi bệnh nhân.
+  brbz: z.enum(['1', '2', '3']).optional(),
   ksrq: z.string().optional(),
   jsrq: z.string().optional(),
   srz: z.string().optional(),

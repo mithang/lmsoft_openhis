@@ -40,6 +40,7 @@ export default async function DoctorAdvicePage({ searchParams }: { searchParams:
             name: 'yzlx',
             label: 'Loại y lệnh',
             options: [
+              { value: 'qb', label: 'Tất cả' },
               { value: 'cq', label: 'Dài hạn' },
               { value: 'ls', label: 'Tạm thời' },
               { value: 'dr', label: 'Trong ngày' },

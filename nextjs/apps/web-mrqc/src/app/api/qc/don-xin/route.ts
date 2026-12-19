@@ -11,7 +11,9 @@ import { getBlApplyList } from '@/lib/mrqc-api';
  * applyStutas: "" tất cả, "0" chưa phê duyệt, "1" đã phê duyệt.
  */
 const QuerySchema = z.object({
-  applyStutas: z.string().optional(),
+  // dot-1654: applyStutas chỉ ''/0/1 (radio gốc Apply/Index); giá trị
+  // khác backend lọc ApplyStatus=<giá trị lạ> = rỗng gây hiểu nhầm.
+  applyStutas: z.enum(['', '0', '1']).optional(),
   ksrq: z.string().optional(),
   jsrq: z.string().optional(),
   page: z.coerce.number().int().positive().optional(),

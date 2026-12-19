@@ -14,7 +14,9 @@ import { DEMO_ORGANIZE_ID, getCenterPatients } from '@/lib/manage-api';
  * Nay gọi đúng MedicalCenterPatInfo như gốc.
  */
 const QuerySchema = z.object({
-  brbz: z.string().optional(),
+  // dot-1654: brbz chỉ 1/2/3 (radio gốc); giá trị khác/rỗng backend
+  // MedicalCenterPatInfo không lọc trạng thái+ngày = trả mọi bệnh nhân.
+  brbz: z.enum(['1', '2', '3']).optional(),
   ksrq: z.string().optional(),
   jsrq: z.string().optional(),
   srz: z.string().optional(),

@@ -9,9 +9,16 @@ import { DEMO_ORGANIZE_ID, getDoctorAdviceRecord } from '@/lib/manage-api';
  * BFF gọi WebAPI.Manage 8016 `POST api/MedicalDoctorsAdvice/GetDoctorAdviceRecore`
  * bằng app-token AuthCenter (xem lib/manage-api.ts). Chỉ đọc, yêu cầu đã login.
  * Mặc định zyh=01000, yzlx=cq (y lệnh dài hạn — đã probe PASS, 4 dòng).
- * yzlx: cq=dài hạn, ls=tạm thời, dr=trong ngày, zx=đang thực hiện.
+ * yzlx: qb=tất cả, cq=dài hạn, ls=tạm thời, dr=trong ngày, zx=đang
+ * thực hiện (radio gốc MedicalCenter/Index, qb là mặc định gốc).
+ * dot-1654: yzlx ngoài tập này trước đây qua BFF và backend Manage
+ * (MedicalDoctorsAdviceService chỉ lọc cq/ls/dr/zx) hiểu thành không
+ * lọc = trả tất cả, người gọi tưởng đã lọc; nay 400 tại BFF.
  */
-const QuerySchema = z.object({ zyh: z.string().optional(), yzlx: z.string().optional() });
+const QuerySchema = z.object({
+  zyh: z.string().optional(),
+  yzlx: z.enum(['qb', 'cq', 'ls', 'dr', 'zx']).optional(),
+});
 
 export async function GET(req: NextRequest) {
   const operator = getSession(req.cookies.get(SESSION_COOKIE)?.value);
