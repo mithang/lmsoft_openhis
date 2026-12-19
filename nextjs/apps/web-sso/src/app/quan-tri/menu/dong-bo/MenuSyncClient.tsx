@@ -134,7 +134,7 @@ export function MenuSyncClient({
             checked={showSync}
             onChange={(e) => setShowSync(e.target.checked)}
           />
-          Chỉ hiện menu đã đồng bộ (ShowSync)
+          Chỉ hiện menu đã đồng bộ
         </label>
       </div>
       <p className="mt-2 text-sm text-slate-600" data-testid="sync-count">
