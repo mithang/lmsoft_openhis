@@ -40,7 +40,9 @@ export function TinNhanClient({ initialJzh, initialXm }: { initialJzh?: string; 
     hzwd: '',
     fknr: '',
     wtdj: '0',
-    qxclsj: '',
+    // dot-1668: thời hạn xử lý điền sẵn hôm nay ICT như form gốc điền
+    // sẵn thời điểm hiện tại (trước đây trống, tin gửi đi không hạn).
+    qxclsj: formatDateISO(),
     // dot-1492 (residual dot-1242): ngày kiểm soát mặc định theo ICT,
     // không phải UTC — ngày UTC lùi 1 ngày trong 00:00–06:59 ICT.
     // formatDateISO do dot-1242 thêm vào @his-next/i18n: phải merge
@@ -133,6 +135,9 @@ export function TinNhanClient({ initialJzh, initialXm }: { initialJzh?: string; 
     if (!zyysgh.trim()) { setError('Vui lòng chọn Người nhận — bác sĩ điều trị'); setMessage(null); return; }
     if (!form.zyys.trim()) { setError('Vui lòng nhập Bác sĩ điều trị'); setMessage(null); return; }
     if (!form.fknr.trim()) { setError('Vui lòng nhập Nội dung phản hồi'); setMessage(null); return; }
+    // dot-1668: ngày kiểm soát/thời hạn xử lý bắt buộc (DateTime gốc).
+    if (!form.zkrq) { setError('Vui lòng chọn Ngày kiểm soát'); setMessage(null); return; }
+    if (!form.qxclsj) { setError('Vui lòng chọn Thời hạn xử lý'); setMessage(null); return; }
     setSending(true);
     setError(null);
     setMessage(null);
@@ -167,8 +172,8 @@ export function TinNhanClient({ initialJzh, initialXm }: { initialJzh?: string; 
     { name: 'hzwd', label: 'Văn bản hồ sơ' },
     { name: 'fknr', label: 'Nội dung phản hồi', required: true, type: 'textarea' },
     { name: 'wtdj', label: 'Mức độ vấn đề', options: [{ value: '0', label: 'Bình thường' }, { value: '1', label: 'Nghiêm trọng' }, { value: '2', label: 'Đặc biệt nghiêm trọng' }, { value: '3', label: 'Sự cố' }] },
-    { name: 'zkrq', label: 'Ngày kiểm soát', type: 'date' },
-    { name: 'qxclsj', label: 'Thời hạn xử lý', type: 'date' },
+    { name: 'zkrq', label: 'Ngày kiểm soát', type: 'date', required: true },
+    { name: 'qxclsj', label: 'Thời hạn xử lý', type: 'date', required: true },
   ];
 
   return (

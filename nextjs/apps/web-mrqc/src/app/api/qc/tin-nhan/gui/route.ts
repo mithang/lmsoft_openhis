@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { getSession, SESSION_COOKIE } from '@/lib/session';
 import { DEMO_ORGANIZE_ID, sendQcNotice } from '@/lib/manage-api';
+import { bodyDateParam } from '@/lib/date-param';
 
 /**
  * POST /api/qc/tin-nhan/gui — gửi tin QC cho bác sĩ điều trị
@@ -25,8 +26,13 @@ const BodySchema = z.object({
     // (mặc định 0 Bình thường); BFF trước đây nhận mọi chuỗi/rỗng ghi
     // thẳng vào nội dung tin ('mức độ vấn đề:9'/trống).
     wtdj: z.enum(['0', '1', '2', '3']).default('0'),
-    qxclsj: z.string().default(''),
-    zkrq: z.string().default(''),
+    // dot-1668: qxclsj/zkrq gốc MsgSendVo là DateTime (qxclsj form gốc
+    // điền sẵn thời điểm hiện tại, zkrq server gốc tự gán DateTime.Now);
+    // BFF trước đây default ''/nhận mọi chuỗi ghi thẳng vào ContentData
+    // tin ('thời hạn xử lý:' trống/'abc', ngày kiểm soát không tồn tại).
+    // Nay bắt buộc ngày/giờ có thật; client điền sẵn hôm nay ICT cả hai.
+    qxclsj: bodyDateParam,
+    zkrq: bodyDateParam,
   }),
   zyysgh: z.string().refine((v) => v.trim().length > 0),
 });
@@ -38,7 +44,7 @@ export async function POST(req: NextRequest) {
   }
   const parsed = BodySchema.safeParse(await req.json().catch(() => null));
   if (!parsed.success) {
-    return NextResponse.json({ ok: false, error: 'Thiếu người nhận hoặc nội dung tin' }, { status: 400 });
+    return NextResponse.json({ ok: false, error: 'Thiếu người nhận, nội dung tin hoặc ngày kiểm soát/thời hạn xử lý không hợp lệ' }, { status: 400 });
   }
   try {
     const ids = await sendQcNotice(

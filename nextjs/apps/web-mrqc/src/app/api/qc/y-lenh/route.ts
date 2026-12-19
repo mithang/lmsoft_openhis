@@ -16,7 +16,10 @@ import { DEMO_ORGANIZE_ID, getDoctorAdviceRecord } from '@/lib/manage-api';
  * lọc = trả tất cả, người gọi tưởng đã lọc; nay 400 tại BFF.
  */
 const QuerySchema = z.object({
-  zyh: z.string().optional(),
+  // dot-1668: zyh=''/' ' tường minh trước đây qua ?? mặc định và
+  // đi lên gốc thành mã trống (rỗng khó hiểu); vắng param vẫn mặc định cũ,
+  // ManageBrowse bỏ param rỗng nên client thật không bị chặn.
+  zyh: z.string().refine((v) => v.trim().length > 0).optional(),
   yzlx: z.enum(['qb', 'cq', 'ls', 'dr', 'zx']).optional(),
 });
 

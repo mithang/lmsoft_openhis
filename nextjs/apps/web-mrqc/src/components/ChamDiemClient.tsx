@@ -106,8 +106,8 @@ export function ChamDiemClient({ initialZyh }: { initialZyh?: string }) {
 
   async function save() {
     // dot-321: ô Số lỗi nằm ngoài form nên min/max gốc không chặn khi bấm nút; chặn trống/âm/vượt 20 tiếng Việt, không gọi API.
-    const bad = rows.find((r) => { const v = (qxs[String(r.Code)] ?? '').trim(); return v === '' || !Number.isFinite(Number(v)) || Number(v) < 0 || Number(v) > 20; });
-    if (bad) { setError(`Trường Số lỗi hạng mục ${fmt(bad.Code)} phải là số từ 0 đến 20`); setMessage(null); return; }
+    const bad = rows.find((r) => { const v = (qxs[String(r.Code)] ?? '').trim(); return v === '' || !Number.isInteger(Number(v)) || Number(v) < 0 || Number(v) > 20; });
+    if (bad) { setError(`Trường Số lỗi hạng mục ${fmt(bad.Code)} phải là số nguyên từ 0 đến 20`); setMessage(null); return; }
     if (!loadedFor) { setError('Chưa tải bảng chấm điểm thành công — tải bảng rồi mới lưu được'); setMessage(null); return; }
     // dot-1616: đích ghi là loại mẫu + hồ sơ của bảng đã tải, không phải ô nhập hiện tại.
     const { bllx: saveBllx, zyh: saveZyh } = loadedFor;

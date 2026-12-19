@@ -10,7 +10,12 @@ import { DEMO_ORGANIZE_ID, getCenterDiaglist } from '@/lib/manage-api';
  * app-token AuthCenter (xem lib/manage-api.ts). Chỉ đọc, yêu cầu đã login.
  * zyh mặc định 01000 = BN nội trú duy nhất của org demo (đã probe PASS).
  */
-const QuerySchema = z.object({ zyh: z.string().optional() });
+// dot-1668: zyh=''/' ' tường minh trước đây qua ?? mặc định và đi lên
+// gốc thành mã trống (rỗng khó hiểu); vắng param vẫn mặc định 01000,
+// ManageBrowse bỏ param rỗng nên client thật không bị chặn.
+const QuerySchema = z.object({
+  zyh: z.string().refine((v) => v.trim().length > 0).optional(),
+});
 
 export async function GET(req: NextRequest) {
   const operator = getSession(req.cookies.get(SESSION_COOKIE)?.value);

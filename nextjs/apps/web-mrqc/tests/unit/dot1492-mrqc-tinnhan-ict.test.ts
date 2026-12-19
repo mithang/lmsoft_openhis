@@ -15,7 +15,8 @@ import { describe, expect, it } from 'vitest';
  *
  * Audit kèm theo: đây là chỗ ngày-UTC duy nhất trong src/ web-mrqc;
  * CreateTime ở bảng tin đã gửi đã hiển thị ICT qua formatCellValue,
- * qxclsj để trống cho người dùng chọn (input type=date, không convert),
+ * qxclsj để trống cho người dùng chọn (input type=date, không convert)
+ * [dot-1668: qxclsj nay điền sẵn hôm nay ICT + bắt buộc cả hai ngày],
  * zkrq trong payload giữ nguyên khóa/kiểu yyyy-MM-dd.
  */
 
@@ -56,9 +57,9 @@ describe('dot-1492 MRQC TinNhan zkrq ICT', () => {
   });
 
   it('giữ nguyên field/payload: zkrq + qxclsj vẫn input type=date, khóa payload không đổi', () => {
-    expect(tinNhan).toContain("{ name: 'zkrq', label: 'Ngày kiểm soát', type: 'date' }");
-    expect(tinNhan).toContain("{ name: 'qxclsj', label: 'Thời hạn xử lý', type: 'date' }");
-    expect(tinNhan).toContain("qxclsj: '',");
+    expect(tinNhan).toContain("{ name: 'zkrq', label: 'Ngày kiểm soát', type: 'date', required: true }");
+    expect(tinNhan).toContain("{ name: 'qxclsj', label: 'Thời hạn xử lý', type: 'date', required: true }");
+    expect(tinNhan).toContain('qxclsj: formatDateISO(),');
     expect(tinNhan).toContain('body: JSON.stringify({ sendvo: form, zyysgh })');
   });
 

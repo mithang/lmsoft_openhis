@@ -18,9 +18,15 @@ export async function GET(req: NextRequest) {
   }
   const organizeId = operator.topOrganizeId ?? DEMO_ORGANIZE_ID;
   const sp = req.nextUrl.searchParams;
+  // dot-1668: tyzkxm chỉ '1' (GetTyzkxm) hoặc vắng (bảng chấm); giá trị
+  // lạ trước đây lặng lẽ rơi về bảng chấm như đã chọn đúng nguồn dữ liệu.
+  const tyzkxm = sp.get('tyzkxm');
+  if (tyzkxm !== null && tyzkxm !== '1') {
+    return NextResponse.json({ ok: false, error: 'Tham số truy vấn không hợp lệ' }, { status: 400 });
+  }
   try {
     const data =
-      sp.get('tyzkxm') === '1'
+      tyzkxm === '1'
         ? await getTyzkxm(sp.get('bllx') ?? '', sp.get('keyword') ?? '', organizeId)
         : await getScoreData(sp.get('bllx') ?? '', sp.get('zyh') ?? '', organizeId);
     return NextResponse.json({ ok: true, data, count: data.length });
@@ -42,9 +48,14 @@ const BodySchema = z.object({
       Code: z.string().refine((v) => v.trim().length > 0),
       Name: z.string().optional(),
       Remark: z.string().optional(),
-      Score: z.number().nullable().optional(),
-      qxs: z.number().finite().min(0).max(20),
-      ysc: z.number().nullable().optional(),
+      // dot-1668: Score gốc decimal? là điểm trừ mỗi lỗi (hang-muc POST
+      // đã chặn âm dot-1646) nhưng ở đây âm/Infinity (JSON 1e999) vẫn
+      // ghi ScoreMcValue âm/null; qxs/ysc gốc int? (ô Số lỗi step=1)
+      // nhưng 1.5 vẫn qua BFF lên binding int gốc. Nay Score finite
+      // >= 0, qxs số nguyên 0..20, ysc số nguyên; null/vắng giữ nguyên.
+      Score: z.number().finite().min(0).nullable().optional(),
+      qxs: z.number().int().min(0).max(20),
+      ysc: z.number().int().nullable().optional(),
       BlmbId: z.string().optional(),
       Zyh: z.string().optional(),
     }),
