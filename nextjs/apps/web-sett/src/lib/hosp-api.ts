@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import type { OperatorModel } from '@his-next/shared-types';
 import { hospApiUrl, svcNextjsAccount, svcNextjsPassword } from './env';
+import { bffNoteText } from './bff-envelope';
 
 /**
  * dot-162 — client HOSP.API rút gọn cho Sett (copy thu hẹp mẫu
@@ -89,11 +90,16 @@ async function getHospToken(): Promise<string> {
       sub_msg?: string;
       data?: { token?: string };
     } | null;
-    if (!res.ok || json?.code !== 10000 || !json.data?.token) {
-      throw new Error(json?.sub_msg || json?.msg || `API gốc cấp mã truy cập trả HTTP ${res.status}`);
+    // dot-1611: msg/sub_msg object/blank không thành "[object Object]";
+    // token phải chuỗi có nội dung mới cache (blank/object -> lỗi thật).
+    const token = bffNoteText(json?.data?.token);
+    if (!res.ok || json?.code !== 10000 || !token) {
+      throw new Error(
+        bffNoteText(json?.sub_msg) ?? bffNoteText(json?.msg) ?? `API gốc cấp mã truy cập trả HTTP ${res.status}`,
+      );
     }
-    cachedToken = { token: json.data.token, expiresAtMs: Date.now() + TOKEN_CACHE_MS };
-    return json.data.token;
+    cachedToken = { token, expiresAtMs: Date.now() + TOKEN_CACHE_MS };
+    return token;
   })().finally(() => {
     inFlight = null;
   });
@@ -118,9 +124,9 @@ async function postPersonalPassword(operator: OperatorModel, newpwd: string, tok
     data?: unknown;
   } | null;
   if (!res.ok || json?.code !== 10000) {
-    throw new Error(json?.sub_msg || json?.msg || `API gốc trả HTTP ${res.status}`);
+    throw new Error(bffNoteText(json?.sub_msg) ?? bffNoteText(json?.msg) ?? `API gốc trả HTTP ${res.status}`);
   }
-  return typeof json.data === 'string' && json.data ? json.data : 'Đặt lại mật khẩu thành công.';
+  return bffNoteText(json.data) ?? 'Đặt lại mật khẩu thành công.';
 }
 
 /** Đổi mật khẩu của chính operator trong session qua HOSP.API. */

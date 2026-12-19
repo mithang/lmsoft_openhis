@@ -5,6 +5,8 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { AppAlert } from '@his-next/ui-web';
 import { AppButton } from '@his-next/ui-web';
 import { AccessibilityToolbar } from './AccessibilityToolbar';
+import { bffErrorText, bffObject } from '@/lib/bff-envelope';
+import { resolveSafeNextPath } from '@/lib/safe-next';
 
 const SSO_URL = process.env.NEXT_PUBLIC_SSO_URL ?? 'http://127.0.0.1:5208';
 
@@ -29,12 +31,15 @@ export function LoginForm() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ username, password }),
       });
-      const json = (await res.json()) as { ok: boolean; error?: string };
-      if (!json.ok) {
-        setError(json.error ?? 'Đăng nhập thất bại');
+      // dot-1611: envelope null/mảng/error object-blank không crash panel
+      // lỗi; HTTP lỗi không là thành công kể cả body ok=true; next chỉ
+      // path cùng origin (chống open-redirect ?next=//evil).
+      const json = bffObject(await res.json().catch(() => null));
+      if (!res.ok || !json?.ok) {
+        setError(bffErrorText(json?.error, 'Đăng nhập thất bại'));
         return;
       }
-      router.push(searchParams.get('next') ?? '/');
+      router.push(resolveSafeNextPath(searchParams.get('next')));
       router.refresh();
     } catch {
       setError('Không kết nối được máy chủ, vui lòng thử lại');

@@ -87,9 +87,9 @@ export function settErrorMessage(env: {
   sub_code?: string | null;
   sub_msg?: string | null;
 }): string {
-  const subMsg = env.sub_msg?.trim();
-  const msg = env.msg?.trim();
-  const subCode = env.sub_code?.trim();
+  const subMsg = typeof env.sub_msg === 'string' ? env.sub_msg.trim() : '';
+  const msg = typeof env.msg === 'string' ? env.msg.trim() : '';
+  const subCode = typeof env.sub_code === 'string' ? env.sub_code.trim() : '';
   const base = subMsg || msg || `Sett.API trả mã ${env.code}`;
   if (subCode && subCode !== 'SETT_FAIL' && subCode !== 'SETT_ERROR' && !base.includes(subCode)) {
     return `${base} [${subCode}]`;
@@ -106,7 +106,7 @@ export function settErrorMessage(env: {
  */
 export function isSettNotFound(e: unknown): e is SettApiError {
   if (!(e instanceof SettApiError) || e.code !== SettApiCode.NOT_FOUND) return false;
-  const subCode = e.subCode?.trim();
+  const subCode = typeof e.subCode === 'string' ? e.subCode.trim() : '';
   return !subCode || subCode === 'SETT_FAIL';
 }
 
@@ -410,8 +410,9 @@ export async function getBookingSchedule(
   organizeId: string,
   params: { fromDate?: string; toDate?: string; ks?: string; ysgh?: string; page?: number; rows?: number },
 ): Promise<{ rows: BookingRow[]; pagination: { page: number; rows: number; records: number | null } }> {
-  const page = params.page && params.page >= 1 ? params.page : 1;
-  const rowsPerPage = params.rows && params.rows >= 1 ? params.rows : 20;
+  // dot-1611: page/rows Infinity/lẻ không gửi pagination hỏng xuống gốc.
+  const page = params.page && Number.isInteger(params.page) && params.page >= 1 ? params.page : 1;
+  const rowsPerPage = params.rows && Number.isInteger(params.rows) && params.rows >= 1 ? params.rows : 20;
   const paradata: Record<string, unknown> = {
     pagination: JSON.stringify({ page, rows: rowsPerPage, sidx: '', sord: '' }),
   };
@@ -424,7 +425,7 @@ export async function getBookingSchedule(
   if (subMsg) {
     try {
       const parsed = JSON.parse(subMsg) as { records?: unknown };
-      if (typeof parsed.records === 'number') records = parsed.records;
+      if (typeof parsed.records === 'number' && Number.isInteger(parsed.records) && parsed.records >= 0) records = parsed.records;
     } catch {
       records = null;
     }

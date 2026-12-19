@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { ErrorState, LoadingState } from '@his-next/ui-web';
 import { lockText, type UserRow } from '../UsersClient';
+import { bffErrorText, bffKeyText, bffObject } from '@/lib/bff-envelope';
 
 interface DetailResponse {
   ok?: boolean;
@@ -46,17 +47,22 @@ export function UserDetailClient({ account }: { account: string }) {
     fetch(`/api/nguoi-dung/${encodeURIComponent(account)}`, { credentials: 'same-origin' })
       .then(async (r) => {
         const body = (await r.json().catch(() => null)) as DetailResponse | null;
-        if (!r.ok || !body?.ok || !body.data) {
+        // dot-1611: data mảng/chuỗi/số không thành hồ sơ giả; error
+        // object/blank không crash panel.
+        const data = bffObject(body?.data);
+        if (!r.ok || !body?.ok || !data) {
           throw new Error(
-            body?.error ??
-              (r.status === 401
+            bffErrorText(
+              body?.error,
+              r.status === 401
                 ? 'Phiên đăng nhập đã hết hạn — đăng nhập lại.'
                 : r.status === 404
                   ? `Không tìm thấy người dùng có tài khoản “${account}”.`
-                  : `Không tải được dữ liệu (HTTP ${r.status})`),
+                  : `Không tải được dữ liệu (HTTP ${r.status})`,
+            ),
           );
         }
-        if (!cancelled) setRow(body.data);
+        if (!cancelled) setRow(data as unknown as UserRow);
       })
       .catch((e: unknown) => {
         if (!cancelled) setLoadError(friendlyErrorMessage(e, 'Không tải được dữ liệu'));
@@ -94,19 +100,19 @@ export function UserDetailClient({ account }: { account: string }) {
         <Field label="Mã nhân viên" value={text(row.gh)} />
         <Field
           label="Khoa"
-          value={row.departmentName ? `${row.departmentName} (${text(row.departmentCode)})` : text(row.departmentCode)}
+          value={bffKeyText(row.departmentName) ? `${bffKeyText(row.departmentName)} (${text(row.departmentCode)})` : text(row.departmentCode)}
         />
         <Field label="Mã tổ chức" value={text(row.organizeId)} />
         <Field
           label="Tên tổ chức"
-          value={row.organizeName ?? '— (dữ liệu gốc trống — xem ghi chú ở trang danh sách)'}
+          value={bffKeyText(row.organizeName) ?? '— (dữ liệu gốc trống — xem ghi chú ở trang danh sách)'}
         />
         <Field label="Mã người dùng" value={text(row.id)} />
         <Field label="Tổ chức cấp trên" value={text(row.topOrganizeId)} />
         <Field label="Ngôn ngữ" value={text(row.languageType)} />
         <Field
           label="Trạng thái khóa"
-          value={`${lockText(row.locked)}${row.zt !== null && row.zt !== undefined && row.zt !== '' ? ` (${row.zt === '1' ? 'Đang dùng' : row.zt === '0' ? 'Ngừng dùng' : `Trạng thái ${row.zt}`})` : ''}`}
+          value={`${lockText(row.locked)}${bffKeyText(row.zt) ? ` (${bffKeyText(row.zt) === '1' ? 'Đang dùng' : bffKeyText(row.zt) === '0' ? 'Ngừng dùng' : `Trạng thái ${bffKeyText(row.zt)}`})` : ''}`}
         />
       </dl>
 

@@ -5,6 +5,7 @@ import { AppButton, AppTable } from '@his-next/ui-web';
 import { BlockedPanel } from './BlockedPanel';
 import { formatCountValue } from '@/lib/booking-esb';
 import { formatDateTimeVi, formatTextValue } from '@/lib/money';
+import { bffCount, bffErrorText, bffObjectRows } from '@/lib/bff-envelope';
 
 /**
  * Tra cứu đăng ký chờ khám — dữ liệu THẬT qua BFF /api/sett/registration
@@ -47,12 +48,14 @@ export function RegistrationSearch() {
         data?: { list: RegRow[]; pagination?: { records?: number } };
       };
       if (!json.ok || !json.data || !Array.isArray(json.data.list)) {
-        setError(typeof json.error === 'string' && json.error.trim() ? json.error : 'Không tải được dữ liệu');
+        setError(bffErrorText(json.error, 'Không tải được dữ liệu'));
         return;
       }
-      setRows(json.data.list);
-      const records = json.data.pagination?.records;
-      setTotal(typeof records === 'number' && Number.isFinite(records) ? records : json.data.list.length);
+      // dot-1611: entry hỏng bỏ (không crash render), records âm/lẻ/
+      // Infinity không thành tổng giả — fallback số dòng thật.
+      const list = bffObjectRows<RegRow>(json.data.list);
+      setRows(list);
+      setTotal(bffCount(json.data.pagination?.records, list.length));
     } catch {
       setError('Không kết nối được máy chủ, vui lòng thử lại');
     } finally {

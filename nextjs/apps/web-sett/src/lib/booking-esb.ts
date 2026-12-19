@@ -29,6 +29,8 @@ export type BookingRow = Record<string, unknown>;
 
 /** Đọc field của 1 dòng không phân biệt hoa/thường (Sett.API trả key lẫn lộn). */
 export function fieldOf(row: BookingRow, name: string): unknown {
+  // dot-1611: entry null/mảng runtime không crash Object.keys.
+  if (!row || typeof row !== 'object' || Array.isArray(row)) return undefined;
   const key = Object.keys(row).find((k) => k.toLowerCase() === name.toLowerCase());
   return key ? row[key] : undefined;
 }
@@ -193,7 +195,13 @@ export function parseSchedulePagination(
   if (!subMsg) return null;
   try {
     const parsed = JSON.parse(subMsg) as { page?: unknown; rows?: unknown; records?: unknown };
-    if (typeof parsed.page === 'number' && typeof parsed.rows === 'number' && typeof parsed.records === 'number') {
+    // dot-1611: page/rows/records Infinity (1e999)/âm/lẻ/0-trang không
+    // thành phân trang giả.
+    if (
+      typeof parsed.page === 'number' && Number.isInteger(parsed.page) && parsed.page >= 1 &&
+      typeof parsed.rows === 'number' && Number.isInteger(parsed.rows) && parsed.rows >= 1 &&
+      typeof parsed.records === 'number' && Number.isInteger(parsed.records) && parsed.records >= 0
+    ) {
       return { page: parsed.page, rows: parsed.rows, records: parsed.records };
     }
     return null;

@@ -1,6 +1,7 @@
 import Redis from 'ioredis';
 import { OperatorModelSchema, type OperatorModel } from '@his-next/shared-types';
 import { redisPassword, redisUrl } from './env';
+import { resolveSafeNextPath } from './safe-next';
 
 /**
  * Nhận phiên SSO .NET (dot-89, UALogin cho portal Sett — theo mẫu dot-84
@@ -150,9 +151,7 @@ export async function validateSsoToken(
  * đúng luật này để không mở open-redirect qua route adopt.)
  */
 export function resolveAdoptTarget(next: string | null | undefined): string {
-  if (!next) return '/';
-  if (!next.startsWith('/') || next.startsWith('//') || next.includes('\\')) return '/';
-  return next;
+  return resolveSafeNextPath(next);
 }
 
 /**

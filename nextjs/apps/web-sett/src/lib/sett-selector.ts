@@ -23,6 +23,8 @@ export type SelectorRow = Record<string, unknown>;
 
 /** Giá trị khóa ghi vào field đích; null/rỗng -> null (không chọn). */
 export function selectorPickValue(row: SelectorRow, valueKey: string): string | null {
+  // dot-1611: row null/mảng runtime không crash, không chọn khóa giả.
+  if (!row || typeof row !== 'object' || Array.isArray(row)) return null;
   const v = row[valueKey];
   // dot-1575: String(v) ép object/array/bool/Infinity thành
   // "[object Object]"/"1,2"/"true"/"Infinity" rồi ghi vào field đích
@@ -48,9 +50,12 @@ export function selectorPickedLabel(row: SelectorRow, pickedKeys: string[]): str
  * Keyword rỗng trả toàn bộ danh sách đã tải.
  */
 export function filterCommercialInsurance(rows: SelectorRow[], keyword: string): SelectorRow[] {
-  const kw = keyword.trim().toLowerCase();
-  if (kw === '') return [...rows];
-  return rows.filter((r) =>
+  const kw = (typeof keyword === 'string' ? keyword : '').trim().toLowerCase();
+  const list = (Array.isArray(rows) ? rows : []).filter(
+    (r) => r !== null && typeof r === 'object' && !Array.isArray(r),
+  );
+  if (kw === '') return [...list];
+  return list.filter((r) =>
     ['bxCode', 'Name', 'EnglishName'].some((k) => {
       const v = r[k];
       // dot-1575: object/array không thành "[object Object]" để khớp keyword.

@@ -3,6 +3,7 @@ import { friendlyErrorMessage } from '@his-next/i18n';
 
 import { useState } from 'react';
 import { AppButton } from '@his-next/ui-web';
+import { bffErrorText, bffNoteText } from '@/lib/bff-envelope';
 
 /**
  * dot-162 — form đổi mật khẩu cá nhân đúng gốc
@@ -34,8 +35,10 @@ export function ChangePasswordForm() {
         body: JSON.stringify({ newpwd, renewpwd }),
       });
       const json = (await res.json().catch(() => null)) as { ok?: boolean; data?: string; error?: string } | null;
-      if (!res.ok || !json?.ok) throw new Error(json?.error || `Lỗi ${res.status}`);
-      setNotice(json.data || 'Đặt lại mật khẩu thành công.');
+      // dot-1611: error/data object-blank không thành "[object Object]"/
+      // crash notice sau khi đổi đã thành công. Payload giữ nguyên.
+      if (!res.ok || !json?.ok) throw new Error(bffErrorText(json?.error, `Lỗi ${res.status}`));
+      setNotice(bffNoteText(json.data) ?? 'Đặt lại mật khẩu thành công.');
       setNewpwd('');
       setRenewpwd('');
     } catch (e) {

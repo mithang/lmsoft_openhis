@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { formatCellValue, friendlyErrorMessage } from '@his-next/i18n';
 import { settCatalogColumns, type SettCatalogKind } from '@/lib/sett-catalog-columns';
 import { formatCountValue } from '@/lib/booking-esb';
+import { bffCount, bffErrorText, bffKeyText, bffMsgText, bffNoteText, bffObject, bffObjectRows } from '@/lib/bff-envelope';
 import {
   filterCommercialInsurance,
   selectorPickedLabel,
@@ -76,11 +77,17 @@ export interface ParitySection {
 type Row = Record<string, unknown>;
 
 function toRows(data: unknown): { rows: Row[]; records: number | null } {
-  if (Array.isArray(data)) return { rows: data as Row[], records: data.length };
-  if (data && typeof data === 'object') {
-    const obj = data as Record<string, unknown>;
+  // dot-1611: entry null/số/chuỗi/mảng bỏ (không crash row[key]/đếm giả);
+  // records Infinity/âm/lẻ -> số dòng thật. Object đơn giữ records 1.
+  if (Array.isArray(data)) {
+    const rows = bffObjectRows<Row>(data);
+    return { rows, records: rows.length };
+  }
+  const obj = bffObject(data);
+  if (obj) {
     if (Array.isArray(obj.rows)) {
-      return { rows: obj.rows as Row[], records: typeof obj.records === 'number' ? obj.records : obj.rows.length };
+      const rows = bffObjectRows<Row>(obj.rows);
+      return { rows, records: bffCount(obj.records, rows.length) };
     }
     return { rows: [obj], records: 1 };
   }
@@ -118,24 +125,24 @@ async function callParity(action: string, params: Record<string, unknown>) {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ action, params }),
   });
-  const json = (await res.json()) as {
-    ok: boolean;
+  const raw = bffObject(await res.json().catch(() => null));
+  const json = (raw ?? {}) as {
+    ok?: boolean;
     data?: unknown;
-    msg?: string;
-    sub_msg?: string;
-    error?: string;
+    msg?: unknown;
+    sub_msg?: unknown;
+    error?: unknown;
   };
   // dot-469: HTTP lỗi không bao giờ là thành công kể cả khi body ok=true;
   // error rỗng/toàn khoảng trắng thì fallback kèm status.
+  // dot-1611: envelope null/mảng, error/msg/sub_msg object/số không crash
+  // `.trim()` — nhất là sau ghi thành công (báo lỗi giả -> gửi lại).
   if (!res.ok || !json.ok) {
-    throw new Error(json.error?.trim() || `Không tải được dữ liệu (HTTP ${res.status})`);
+    throw new Error(bffErrorText(json.error, `Không tải được dữ liệu (HTTP ${res.status})`));
   }
   // sub_msg khác msg (chi tiết bổ sung) thì giữ cả hai, không nuốt.
-  const subMsg = json.sub_msg?.trim();
-  if (subMsg && subMsg !== json.msg?.trim()) {
-    json.msg = json.msg?.trim() ? `${json.msg.trim()} — ${subMsg}` : subMsg;
-  }
-  return json;
+  const merged = bffMsgText(json.msg, json.sub_msg);
+  return { ...json, msg: merged ?? undefined };
 }
 
 function SelectorBlock({
@@ -313,7 +320,7 @@ function Section({ section }: { section: ParitySection }) {
         setSubmitted(params);
         setRows(parsed.rows);
         setRecords(parsed.records);
-        setMsg(json.msg?.trim() || null);
+        setMsg(bffNoteText(json.msg));
         return true;
       } catch (e) {
         // dot-469: xóa msg thành công cũ để không hiện cạnh lỗi mới.
@@ -362,7 +369,7 @@ function Section({ section }: { section: ParitySection }) {
       const json = await callParity(section.rowAction.action, {
         [section.rowAction.paramKey]: row[section.rowAction.rowKey],
       });
-      const actionMsg = json.msg?.trim() || 'Đã thực hiện';
+      const actionMsg = bffNoteText(json.msg) ?? 'Đã thực hiện';
       setMsg(actionMsg);
       // dot-469: reload danh sách không được nuốt msg của thao tác vừa xong.
       if (await run(values)) setMsg(actionMsg);
@@ -469,7 +476,7 @@ function Section({ section }: { section: ParitySection }) {
                       ))}
                       {section.rowAction ? (
                         <td className="px-2 py-2">
-                          {section.rowAction.hideWhen?.values.includes(String(row[section.rowAction.hideWhen.key] ?? '')) ? (
+                          {section.rowAction.hideWhen?.values.includes(bffKeyText(row[section.rowAction.hideWhen.key]) ?? '') ? (
                             <span className="text-slate-400">—</span>
                           ) : (
                           <button

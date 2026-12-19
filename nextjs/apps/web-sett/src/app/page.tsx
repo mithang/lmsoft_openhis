@@ -9,6 +9,8 @@ import { SettParityPanel } from '@/components/SettParityPanel';
 import { Shell } from '@/components/Shell';
 import { formatCellValue } from '@his-next/i18n';
 import { formatTextValue } from '@/lib/money';
+import { bffCount } from '@/lib/bff-envelope';
+import { friendlyErrorMessage } from '@his-next/i18n';
 
 export const dynamic = 'force-dynamic';
 
@@ -81,35 +83,35 @@ export default async function DashboardPage({ searchParams }: PageProps) {
       name: 'Tổ chức',
       endpoint: 'Dữ liệu thật qua API',
       status: orgRes.status,
-      detail: orgRes.status === 'rejected' ? String(orgRes.reason) : `${orgRes.value.length} tổ chức`,
+      detail: orgRes.status === 'rejected' ? friendlyErrorMessage(orgRes.reason, 'Không kết nối được nguồn dữ liệu') : `${orgRes.value.length} tổ chức`,
       unlock: 'Đã kết nối bằng mã truy cập dịch vụ; nếu vẫn lỗi, kiểm tra hệ thống xác thực và cấu hình máy chủ.',
     },
     {
       name: 'Khoa / Phòng',
       endpoint: 'Dữ liệu thật qua API',
       status: deptRes.status,
-      detail: deptRes.status === 'rejected' ? String(deptRes.reason) : `${deptRes.value.length} khoa`,
+      detail: deptRes.status === 'rejected' ? friendlyErrorMessage(deptRes.reason, 'Không kết nối được nguồn dữ liệu') : `${deptRes.value.length} khoa`,
       unlock: 'Đã kết nối bằng mã truy cập dịch vụ; nếu vẫn lỗi, kiểm tra hệ thống xác thực và cấu hình máy chủ.',
     },
     {
       name: 'Người dùng',
       endpoint: 'Dữ liệu thật qua API',
       status: userRes.status,
-      detail: userRes.status === 'rejected' ? String(userRes.reason) : `${userRes.value.total} người dùng`,
+      detail: userRes.status === 'rejected' ? friendlyErrorMessage(userRes.reason, 'Không kết nối được nguồn dữ liệu') : `${bffCount(userRes.value.total, 0)} người dùng`,
       unlock: 'Đã kết nối bằng mã truy cập dịch vụ; nếu vẫn lỗi, kiểm tra hệ thống xác thực và cấu hình máy chủ.',
     },
     {
       name: 'Menu theo vai trò',
       endpoint: 'Dữ liệu thật qua API',
       status: menuRes.status,
-      detail: menuRes.status === 'rejected' ? String(menuRes.reason) : `${menuRes.value.length} mục menu`,
+      detail: menuRes.status === 'rejected' ? friendlyErrorMessage(menuRes.reason, 'Không kết nối được nguồn dữ liệu') : `${menuRes.value.length} mục menu`,
       unlock: 'Đã kết nối bằng mã truy cập dịch vụ; nếu vẫn lỗi, kiểm tra hệ thống xác thực và cấu hình máy chủ.',
     },
     {
       name: 'Ứng dụng đã đăng ký',
       endpoint: 'Dữ liệu thật qua API',
       status: appsRes.status,
-      detail: appsRes.status === 'rejected' ? String(appsRes.reason) : `${appsRes.value.length} ứng dụng`,
+      detail: appsRes.status === 'rejected' ? friendlyErrorMessage(appsRes.reason, 'Không kết nối được nguồn dữ liệu') : `${appsRes.value.length} ứng dụng`,
       unlock: 'Đã kết nối bằng mã truy cập dịch vụ; nếu vẫn lỗi, kiểm tra hệ thống xác thực và cấu hình máy chủ.',
     },
   ];
@@ -150,7 +152,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
 
       <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 [&_*]:min-w-0 [&_p]:break-words">
         <AppCard title="Ca chờ khám (dữ liệu thật)" subtitle="Danh sách chờ khám thật từ hệ thống viện phí gốc">
-          {registrations ? <p className="text-3xl font-bold text-teal-700">{formatNumber(typeof registrations.pagination?.records === 'number' && Number.isFinite(registrations.pagination.records) ? registrations.pagination.records : registrations.list.length)}</p> : <ErrorState title="Không tải được" />}
+          {registrations ? <p className="text-3xl font-bold text-teal-700">{formatNumber(bffCount(registrations.pagination?.records, registrations.list.length))}</p> : <ErrorState title="Không tải được" />}
         </AppCard>
         <AppCard title="Cách dùng thuốc (tham chiếu)" subtitle="Cách dùng thuốc — dữ liệu thật (Sett dùng cách dùng thuốc khi tính phí thuốc)">
           {drugs ? <p className="text-3xl font-bold text-teal-700">{formatNumber(drugs.length)}</p> : <ErrorState title="Không tải được" />}

@@ -4,6 +4,7 @@ import { friendlyErrorMessage } from '@his-next/i18n';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { AppTable, ErrorState, LoadingState } from '@his-next/ui-web';
+import { bffCount, bffErrorText, bffKeyText, bffObjectRows } from '@/lib/bff-envelope';
 
 /**
  * Dòng user thật qua BFF GET /api/nguoi-dung (BaseAPI POST api/sysuser/GetSysUserPage,
@@ -47,9 +48,18 @@ export function lockText(locked: boolean | null): string {
   return 'Không rõ';
 }
 
-function shortOrgId(organizeId: string | null): string {
-  if (!organizeId) return '—';
-  return organizeId.length > 13 ? `${organizeId.slice(0, 8)}…` : organizeId;
+function shortOrgId(organizeId: unknown): string {
+  // dot-1611: organizeId runtime số/object không crash .length/.slice.
+  const id = bffKeyText(organizeId);
+  if (!id) return '—';
+  return id.length > 13 ? `${id.slice(0, 8)}…` : id;
+}
+
+/** zt runtime: chỉ mã chuỗi/số hữu hạn mới hiện; object/bool/blank bỏ. */
+function ztText(zt: unknown): string {
+  const code = bffKeyText(zt);
+  if (!code) return '';
+  return ` (${code === '1' ? 'Đang dùng' : code === '0' ? 'Ngừng dùng' : `Trạng thái ${code}`})`;
 }
 
 const PAGE_SIZES = [5, 10] as const;
@@ -88,12 +98,16 @@ export function UsersClient() {
       const body = (await r.json().catch(() => null)) as ListResponse | null;
       if (!r.ok || !body?.ok || !Array.isArray(body.data)) {
         throw new Error(
-          body?.error ??
-            (r.status === 401 ? 'Phiên đăng nhập đã hết hạn — đăng nhập lại.' : `Không tải được dữ liệu (HTTP ${r.status})`),
+          bffErrorText(
+            body?.error,
+            r.status === 401 ? 'Phiên đăng nhập đã hết hạn — đăng nhập lại.' : `Không tải được dữ liệu (HTTP ${r.status})`,
+          ),
         );
       }
-      setRows(body.data);
-      setTotal(typeof body.total === 'number' ? body.total : body.data.length);
+      // dot-1611: entry hỏng bỏ, total Infinity/âm/lẻ không thành tổng giả.
+      const list = bffObjectRows<UserRow>(body.data);
+      setRows(list);
+      setTotal(bffCount(body.total, list.length));
     } catch (e: unknown) {
       setLoadError(friendlyErrorMessage(e, 'Không tải được dữ liệu'));
     }
@@ -111,9 +125,10 @@ export function UsersClient() {
         const body = (await r.json().catch(() => null)) as ListResponse | null;
         if (!r.ok || !body?.ok || !Array.isArray(body.data)) return;
         const seen = new Map<string, string>();
-        for (const row of body.data) {
-          if (row.departmentCode && !seen.has(row.departmentCode)) {
-            seen.set(row.departmentCode, row.departmentName ?? row.departmentCode);
+        for (const row of bffObjectRows<UserRow>(body.data)) {
+          const code = bffKeyText(row.departmentCode);
+          if (code && !seen.has(code)) {
+            seen.set(code, bffKeyText(row.departmentName) ?? code);
           }
         }
         if (!cancelled) {
@@ -248,8 +263,8 @@ export function UsersClient() {
               header: 'Tài khoản',
               render: (r: UserRow) => (
                 <Link prefetch={false}
-                  href={`/nguoi-dung/${encodeURIComponent(r.account ?? '')}`}
-                  data-testid={`nguoi-dung-row-${r.account ?? ''}`}
+                  href={`/nguoi-dung/${encodeURIComponent(bffKeyText(r.account) ?? '')}`}
+                  data-testid={`nguoi-dung-row-${bffKeyText(r.account) ?? ''}`}
                   className="font-mono text-[13px] font-medium text-teal-800 underline hover:text-teal-900"
                 >
                   {text(r.account)}
@@ -261,16 +276,18 @@ export function UsersClient() {
               key: 'dept',
               header: 'Khoa',
               render: (r: UserRow) =>
-                r.departmentName ? `${r.departmentName} (${text(r.departmentCode)})` : text(r.departmentCode),
+                bffKeyText(r.departmentName)
+                  ? `${bffKeyText(r.departmentName)} (${text(r.departmentCode)})`
+                  : text(r.departmentCode),
             },
             {
               key: 'org',
               header: 'Tổ chức',
               render: (r: UserRow) =>
-                r.organizeName ? (
-                  r.organizeName
+                bffKeyText(r.organizeName) ? (
+                  bffKeyText(r.organizeName)
                 ) : (
-                  <span title={r.organizeId ?? ''} className="font-mono text-[13px]">
+                  <span title={bffKeyText(r.organizeId) ?? ''} className="font-mono text-[13px]">
                     {shortOrgId(r.organizeId)}
                   </span>
                 ),
@@ -281,7 +298,7 @@ export function UsersClient() {
               render: (r: UserRow) => (
                 <span>
                   {lockText(r.locked)}
-                  {r.zt !== null && r.zt !== undefined && r.zt !== '' ? ` (${r.zt === '1' ? 'Đang dùng' : r.zt === '0' ? 'Ngừng dùng' : `Trạng thái ${r.zt}`})` : ''}
+                  {ztText(r.zt)}
                 </span>
               ),
             },
@@ -290,7 +307,7 @@ export function UsersClient() {
               header: '',
               render: (r: UserRow) => (
                 <Link prefetch={false}
-                  href={`/nguoi-dung/${encodeURIComponent(r.account ?? '')}`}
+                  href={`/nguoi-dung/${encodeURIComponent(bffKeyText(r.account) ?? '')}`}
                   className="inline-flex min-h-[44px] items-center justify-center rounded-md border border-slate-300 px-3 text-sm font-medium text-slate-800 hover:bg-slate-100"
                 >
                   Xem chi tiết
@@ -299,7 +316,7 @@ export function UsersClient() {
             },
           ]}
           rows={rows}
-          getRowKey={(row) => row.account ?? row.id ?? ''}
+          getRowKey={(row) => bffKeyText(row.account) ?? bffKeyText(row.id) ?? ''}
           emptyTitle={appliedKeyword.trim() || dept ? 'Không tìm thấy người dùng nào' : 'Chưa có người dùng nào'}
           emptyDescription={
             appliedKeyword.trim() || dept

@@ -141,15 +141,20 @@ export function settCatalogColumns(
   catalogValue: string | null | undefined,
   rows: Record<string, unknown>[],
 ): CatalogColumn[] {
+  // dot-1611: catalogValue/rows entry hỏng runtime không crash .replace/
+  // Object.keys; cột chỉ từ dòng object thật.
+  const safeRows = (Array.isArray(rows) ? rows : []).filter(
+    (r) => r !== null && typeof r === 'object' && !Array.isArray(r),
+  );
   const cat =
-    (catalogValue ?? '').replace(/^[\s\u0085]+|[\s\u0085]+$/g, '').toLowerCase() ||
+    (typeof catalogValue === 'string' ? catalogValue : '').replace(/^[\s\u0085]+|[\s\u0085]+$/g, '').toLowerCase() ||
     (kind === 'yb' ? 'rybl21' : 'department');
   const declared =
     kind === 'yb' ? YB_CATALOG_COLUMNS[cat] : (SYSTEM_CATALOG_COLUMNS[cat] ?? codeNamePy);
-  if (!declared) return dynamicCatalogColumns(rows);
-  if (rows.length === 0) return declared;
+  if (!declared) return dynamicCatalogColumns(safeRows);
+  if (safeRows.length === 0) return declared;
   const actualByLower = new Map<string, string>();
-  for (const r of rows) {
+  for (const r of safeRows) {
     for (const k of Object.keys(r)) {
       if (!actualByLower.has(k.toLowerCase())) actualByLower.set(k.toLowerCase(), k);
     }
@@ -157,5 +162,5 @@ export function settCatalogColumns(
   const present = declared
     .filter((c) => actualByLower.has(c.key.toLowerCase()))
     .map((c) => ({ key: actualByLower.get(c.key.toLowerCase())!, label: c.label }));
-  return present.length > 0 ? present : dynamicCatalogColumns(rows);
+  return present.length > 0 ? present : dynamicCatalogColumns(safeRows);
 }
