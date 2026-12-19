@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using System.Reflection;
 using System.Threading.Tasks;
@@ -52,6 +53,116 @@ namespace Newtouch.CIS.API.Controllers
             public string OperatorOrganizeId { get; set; }
         }
 
+        // dot-1287 (spec dot-472): contract khóa nested bắt buộc cho 8 entity mà
+        // Invoke gọi thẳng domain, bypass validate của controller .NET gốc.
+        // Mức A = controller gốc chặn rõ; B = khóa lookup/occupy, thiếu thì domain
+        // chắc chắn fail; C = khóa bệnh nhân ngữ nghĩa (blh dị ứng: thiếu tạo dòng
+        // mồ côi, form gốc luôn gửi). blObject chỉ bắt non-null object ({} hợp lệ).
+        // Không bắt khóa thừa, không mutate Args; khóa string chấp nhận scalar số
+        // (Newtonsoft bind được, vd cyzdtype:1); rq/rqrq phải parse được ngày.
+        private sealed class NestedContract
+        {
+            public string Param;
+            public string[] Required;
+            public string[] Dates;
+        }
+
+        private static readonly Dictionary<string, NestedContract[]> NestedContracts =
+            new Dictionary<string, NestedContract[]>(StringComparer.OrdinalIgnoreCase)
+            {
+                ["Newtouch.Domain.IDomainServices.IMedicalRecordDmnService.SaveMedicalRecord"] = new[]
+                {
+                    new NestedContract { Param = "jzObject", Required = new[] { "mzh" } },
+                    new NestedContract { Param = "blObject", Required = new string[0] },
+                },
+                ["Newtouch.Domain.IRepository.IComDiagnosisRepo.SubmitDiag"] = new[]
+                {
+                    new NestedContract { Param = "entity", Required = new[] { "cyzdmc", "cyzdbm", "icd10", "cyzdtype" } },
+                },
+                ["Newtouch.Domain.IRepository.IReservationRepo.SubmitForm"] = new[]
+                {
+                    new NestedContract { Param = "entity", Required = new[] { "mzh" } },
+                },
+                ["Newtouch.Domain.IDomainServices.IEntryRegistrationDmnService.SavePatInArea"] = new[]
+                {
+                    new NestedContract { Param = "inareaReq", Required = new[] { "zyh", "cwCode", "bq", "rq" }, Dates = new[] { "rq" } },
+                },
+                ["Newtouch.Domain.IDomainServices.IEntryRegistrationDmnService.SaveChangeAreaPatInfo"] = new[]
+                {
+                    new NestedContract { Param = "patChangeAreaRequestDto", Required = new[] { "zyh", "cwCode", "lastcwCode", "WardCode", "rqrq" }, Dates = new[] { "rqrq" } },
+                },
+                ["Newtouch.Domain.IDomainServices.IEntryRegistrationDmnService.ChangeBed"] = new[]
+                {
+                    new NestedContract { Param = "reqDto", Required = new[] { "zyh", "bedCode" } },
+                },
+                ["Newtouch.Domain.IDomainServices.IAllergyManageDmnService.SaveAllergyInfo"] = new[]
+                {
+                    new NestedContract { Param = "entity", Required = new[] { "blh" } },
+                },
+            };
+
+        private static NestedContract[] ContractFor(Type iface, string method)
+        {
+            NestedContract[] c;
+            return iface != null && NestedContracts.TryGetValue(iface.FullName + "." + method, out c)
+                ? c : new NestedContract[0];
+        }
+
+        private static FailedException NestedRequired(string detail)
+        {
+            return new FailedException("Thiếu dữ liệu bắt buộc: " + detail, "NESTED_REQUIRED");
+        }
+
+        /// <summary>
+        /// dot-1287: pre-validate Args trước vòng candidate overload (catch trong
+        /// vòng lặp sẽ nuốt lỗi validate nếu ném sau Bind). So khóa không phân
+        /// biệt hoa thường như Bind hiện tại.
+        /// </summary>
+        private static void ValidateNested(Type iface, string method, JObject args)
+        {
+            foreach (var contract in ContractFor(iface, method))
+            {
+                var prop = args.Property(contract.Param, StringComparison.OrdinalIgnoreCase);
+                var obj = prop?.Value as JObject;
+                if (obj == null)
+                    throw NestedRequired(contract.Param + " phải là object");
+                foreach (var key in contract.Required ?? new string[0])
+                {
+                    var kp = obj.Property(key, StringComparison.OrdinalIgnoreCase);
+                    if (kp == null || kp.Value.Type == JTokenType.Null)
+                        throw NestedRequired(contract.Param + "." + key);
+                    var v = kp.Value;
+                    if (v.Type == JTokenType.Object || v.Type == JTokenType.Array ||
+                        v.Type == JTokenType.Boolean)
+                        throw NestedRequired(contract.Param + "." + key + " sai kiểu dữ liệu");
+                    if (v.Type == JTokenType.String && string.IsNullOrWhiteSpace(v.Value<string>()))
+                        throw NestedRequired(contract.Param + "." + key);
+                }
+                foreach (var key in contract.Dates ?? new string[0])
+                {
+                    var v = obj.Property(key, StringComparison.OrdinalIgnoreCase)?.Value;
+                    var dt = DateTime.MinValue;
+                    bool ok;
+                    if (v != null && v.Type == JTokenType.Date)
+                    {
+                        dt = v.Value<DateTime>();
+                        ok = dt != DateTime.MinValue;
+                    }
+                    else if (v != null && v.Type == JTokenType.String)
+                    {
+                        ok = (DateTime.TryParse(v.Value<string>(), CultureInfo.InvariantCulture,
+                                  DateTimeStyles.None, out dt) ||
+                              DateTime.TryParse(v.Value<string>(), new CultureInfo("vi-VN"),
+                                  DateTimeStyles.None, out dt)) &&
+                             dt != DateTime.MinValue;
+                    }
+                    else ok = false;
+                    if (!ok)
+                        throw NestedRequired(contract.Param + "." + key + " phải là ngày hợp lệ");
+                }
+            }
+        }
+
         private CisInvokeRequest _req;
         private string EffOrgId => !string.IsNullOrWhiteSpace(_req?.OperatorOrganizeId) ? _req.OperatorOrganizeId : UserIdentity.OrganizeId;
         private string EffAccount => !string.IsNullOrWhiteSpace(_req?.OperatorAccount) ? _req.OperatorAccount : (UserIdentity.Account ?? UserIdentity.UserCode);
@@ -79,6 +190,13 @@ namespace Newtouch.CIS.API.Controllers
                         {
                             name = m.Name,
                             parameters = m.GetParameters().Select(p => new { name = p.Name, type = Friendly(p.ParameterType) }).ToArray(),
+                            // dot-1287: expose contract nested để BFF mirror validate.
+                            nestedRequired = ContractFor(t, m.Name).Select(c => new
+                            {
+                                param = c.Param,
+                                required = c.Required ?? new string[0],
+                                dates = c.Dates ?? new string[0],
+                            }).ToArray(),
                             returns = Friendly(m.ReturnType),
                         }).ToArray(),
                     });
@@ -120,6 +238,9 @@ namespace Newtouch.CIS.API.Controllers
                     .ToList();
                 if (candidates.Count == 0)
                     throw new FailedException("Không có method gốc: " + req.Service + "." + req.Method, "METHOD_NOT_FOUND");
+                // dot-1287: validate nested trước vòng candidate để catch (Exception)
+                // thử overload không nuốt lỗi contract (spec dot-472).
+                ValidateNested(iface, req.Method, args);
                 Exception last = null;
                 foreach (var m in candidates)
                 {
