@@ -12,7 +12,7 @@ export default async function Page() {
   const operator = await requireOperator();
   // Gốc ReceiptApproval: qsrj = hôm nay - 2 tháng, jsrj = hôm nay (SQL
   // Czsj < jsrj) — jsrj lấy ngày mai để chứng từ hôm nay không bị cắt.
-  // dot-1549: format ngày local, không toISOString (UTC) kẻo lệch 1 ngày
+  // dot-1549: format ngày local, không format UTC kẻo lệch 1 ngày
   // ở Asia/Saigon làm jsrj thành hôm nay và cắt mất chứng từ hôm nay.
   const now = new Date();
   const qsrj = formatLocalDate(new Date(now.getFullYear(), now.getMonth() - 2, now.getDate()));

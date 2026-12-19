@@ -1,6 +1,7 @@
 import { Shell } from '@/components/Shell';
 import { ParityPanel } from '@/components/ParityPanel';
 import { StockActionPanel } from '@/components/StockActionPanel';
+import { formatLocalDate } from '@/lib/local-date';
 import { requireOperator } from '@/lib/require-operator';
 import { YFBM_OPTIONS } from '@/lib/yfbm-options';
 
@@ -9,7 +10,13 @@ export const dynamic = 'force-dynamic';
 /** /duyet-gia — dot-151 parity lõi kho PDS (bọc controller gốc, dữ liệu thật). */
 export default async function Page() {
   const operator = await requireOperator();
-  const tomorrow = new Date(Date.now() + 86400000).toISOString().slice(0, 10); // dot-230: gốc mặc định ngày mai
+  // dot-230/1558: gốc PriceAdjustmentRequest mặc định zxsj =
+  // DateTime.Now.AddDays(1) (lịch local, minDate ngày mai). Không lấy
+  // thời điểm +24h rồi format theo UTC: ở Asia/Saigon lúc
+  // 00:00-06:59 ngày UTC của "ngày mai" vẫn là hôm nay local, zxsj
+  // mặc định lùi thành hôm nay (đã qua 00:00) trái minDate gốc.
+  const now = new Date();
+  const tomorrow = formatLocalDate(new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1));
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Điều chỉnh và duyệt giá thuốc</h1>
