@@ -43,8 +43,10 @@ describe('dot-1589 Herp residual form manual ID', () => {
     const vatTu = read('src/app/vat-tu/page.tsx');
     expect(vatTu).toContain("{ name: 'typeId', label: 'Loại', type: 'select', required: true, optionsAction: 'TypeTree'");
     expect(vatTu).toContain("{ name: 'minUnit', label: 'Đơn vị nhỏ nhất', type: 'select', required: true, optionsAction: 'UnitSelect', optionsValueKey: 'Id', optionsTextKey: 'name'");
-    expect(vatTu).toContain("optionsAction: 'Producers', optionsValueKey: 'Id', optionsTextKey: 'name'");
-    expect(vatTu).toContain("derivedTextField: 'supplierName'");
+    // dot-1632 thay select Producers nạp toàn bộ bằng floating
+    // GetProducers đúng gốc (producerSelector + derived giữ nguyên).
+    expect(vatTu).toContain("{ name: 'supplierId', label: 'Nhà sản xuất', producerSelector: true, derivedTextField: 'supplierName' }");
+    expect(vatTu).not.toContain("optionsAction: 'Producers'");
     expect(vatTu).toContain("{ value: '1', label: 'Tự trả' }, { value: '4', label: 'Loại A' }, { value: '5', label: 'Loại B' }, { value: '6', label: 'Loại C' }");
     for (const name of ['zxqds', 'zfbl', 'ybdm', 'gjybdm', 'hcgjybdm', 'zblb', 'hslb', 'kcyjz']) {
       expect(vatTu).toContain(`{ name: '${name}'`);

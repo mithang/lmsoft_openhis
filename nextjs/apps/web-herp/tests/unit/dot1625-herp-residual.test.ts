@@ -16,9 +16,9 @@ import { HERP_READ_ACTIONS, HERP_WRITE_ACTIONS } from '@/lib/herp-actions';
  * (checkstate theo rel), Lưu gửi CSV như AcceptClick gốc,
  * cây chưa nạp đúng bản ghi thì chặn Lưu.
  * Tab Đơn vị Product đã xong dot-1620; supplierId floating
- * GetProducers còn residual (select Producers nạp toàn bộ,
- * khóa trạng thái hiện tại ở dưới); productCode dot-1310
- * BLOCKED không mở lại.
+ * GetProducers còn residual tại dot-1625 (select Producers nạp
+ * toàn bộ) — đã sửa dot-1632, assert dưới cập nhật theo;
+ * productCode dot-1310 BLOCKED không mở lại.
  */
 const read = (p: string) => readFileSync(join(process.cwd(), p), 'utf8');
 const readRepo = (p: string) =>
@@ -155,12 +155,14 @@ describe('dot-1625 Herp residual tab Khoa phòng/Nhân sự Warehouse', () => {
     expect(HERP_WRITE_ACTIONS.WarehouseSubmit).toBe('ack');
   });
 
-  it('supplierId floating còn residual + productCode dot-1310 BLOCKED giữ nguyên', () => {
+  it('supplierId floating đã sửa dot-1632 + productCode dot-1310 BLOCKED giữ nguyên', () => {
     const vatTu = read('src/app/vat-tu/page.tsx');
     // Gốc: #supplierName floating GetProducers?keyword= chữ gõ,
-    // chọn dòng ghi #supplierId hidden; Next hiện select
-    // Producers nạp toàn bộ + derived supplierName (dot-1589).
-    expect(vatTu).toContain("optionsAction: 'Producers'");
+    // chọn dòng ghi #supplierId hidden; dot-1632 thay select
+    // Producers nạp toàn bộ (dot-1589) bằng producerSelector,
+    // derived supplierName giữ nguyên.
+    expect(vatTu).not.toContain("optionsAction: 'Producers'");
+    expect(vatTu).toContain('producerSelector: true');
     expect(vatTu).toContain("derivedTextField: 'supplierName'");
     expect(vatTu).toContain("{ name: 'productCode', label: 'Mã vật tư', required: true }");
     expect(vatTu).toContain('dot-1310 BLOCKED');

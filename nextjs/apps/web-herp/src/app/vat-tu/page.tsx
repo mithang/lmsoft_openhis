@@ -21,8 +21,10 @@ export default async function Page() {
         // dot-1589 form đúng Product/Form gốc: typeId select
         // GetPatientTreeSelectJson ('' ==Vui lòng chọn==), minUnit
         // select GetProductUnitSelectJson Id/name ('' =Vui lòng
-        // chọn=), supplierId floating GetProducers (hiện tên, hidden
-        // Id) -> select Producers Id/name + derived supplierName;
+        // chọn=); dot-1632 supplierId floating GetProducers đúng
+        // gốc (ô hiện supplierName, hidden Id, keyword = chữ gõ,
+        // chọn dòng ghi cả supplierId + supplierName) thay select
+        // Producers nạp toàn bộ dot-1589;
         // bổ sung ô gốc còn thiếu zxqds/zfxz(EnumZFXZv2 1/4/5/6)/
         // zfbl/ybdm/gjybdm/hcgjybdm/zblb/hslb/kcyjz (entity nhận đủ).
         // productCode giữ nguyên (dot-1310 BLOCKED không mở lại).
@@ -32,7 +34,7 @@ export default async function Page() {
           { name: 'minUnit', label: 'Đơn vị nhỏ nhất', type: 'select', required: true, optionsAction: 'UnitSelect', optionsValueKey: 'Id', optionsTextKey: 'name', optionsEmptyLabel: '=Vui lòng chọn=' },
           { name: 'jj', label: 'Giá nhập', type: 'number', required: true }, { name: 'lsj', label: 'Giá bán lẻ', type: 'number', required: true },
           { name: 'productCode', label: 'Mã vật tư', required: true },
-          { name: 'supplierId', label: 'Nhà sản xuất', type: 'select', optionsAction: 'Producers', optionsValueKey: 'Id', optionsTextKey: 'name', optionsEmptyLabel: '==Vui lòng chọn==', derivedTextField: 'supplierName' },
+          { name: 'supplierId', label: 'Nhà sản xuất', producerSelector: true, derivedTextField: 'supplierName' },
           { name: 'brand', label: 'Thương hiệu' }, { name: 'zxqds', label: 'Số lượng đặt tối thiểu', type: 'number' },
           { name: 'zczh', label: 'Số giấy đăng ký' }, { name: 'gg', label: 'Kiểu mẫu, quy cách' },
           { name: 'sffy', label: 'Có tái sử dụng không', type: 'checkbox', defaultValue: '0' }, { name: 'sfgt', label: 'Có theo ca mổ không', type: 'checkbox', defaultValue: '0' }, { name: 'sflkc', label: 'Có tồn kho bằng 0 không', type: 'checkbox', defaultValue: '0' },

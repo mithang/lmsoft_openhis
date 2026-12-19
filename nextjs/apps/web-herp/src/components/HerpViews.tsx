@@ -13,6 +13,9 @@ import {
   buildCheckTreePayload, checkTreesNotReady, initialCheckTreeState,
   type CheckTreeConfig, type CheckTreeState,
 } from '@/lib/herp-check-tree';
+import {
+  buildProducerQuery, mapProducerOptions, type ProducerOption,
+} from '@/lib/herp-producer';
 
 /**
  * View nghiệp vụ Herp dùng chung (dot-146): lưới dữ liệu thật từ BFF
@@ -79,6 +82,14 @@ export interface HerpField {
    * dòng thì search[name]=py (payload qybm nguyên), ô hiện tên;
    * sửa tay xóa py đã chọn; chỉ gọi khi bấm/gõ, không tự tải. */
   supplierSelector?: boolean;
+  /** dot-1632 opt-in (form): floating selector Nhà sản xuất gốc
+   * (Product/Form #supplierName hiện tên + hidden #supplierId,
+   * nguồn GetProducers?keyword= chữ đang gõ, cột name + Id ẩn)
+   * qua BFF Producers, helper herp-producer. Ô hiện/gửi tên qua
+   * derivedTextField (supplierName), form[name] giữ Id đã chọn;
+   * sửa tay xóa Id cũ; chỉ gọi khi bấm/gõ, không nạp toàn bộ
+   * khi mở trang/form như select Producers dot-1589. */
+  producerSelector?: boolean;
   /** dot-1589 opt-in (form): chọn select thì ghi nhãn option vào
    * trường text đi kèm như gốc (ProductSfxm/Form sfxmmc/sfdlmc =
    * option:selected text, Product/Form supplierName của floating
@@ -330,6 +341,16 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
   const [supplierError, setSupplierError] = useState<Record<string, string>>({});
   const supplierTimer = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
   const supplierSeq = useRef<Record<string, number>>({});
+  // dot-1632: floating selector Nhà sản xuất trong form — chữ hiện
+  // nằm ở form[derivedTextField] (#supplierName gốc), Id đã chọn ở
+  // form[name] (#supplierId hidden gốc); state dưới chỉ giữ danh
+  // sách gợi ý theo tên ô.
+  const [producerOptions, setProducerOptions] = useState<Record<string, ProducerOption[] | null>>({});
+  const [producerOpen, setProducerOpen] = useState<Record<string, boolean>>({});
+  const [producerLoading, setProducerLoading] = useState<Record<string, boolean>>({});
+  const [producerError, setProducerError] = useState<Record<string, string>>({});
+  const producerTimer = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
+  const producerSeq = useRef<Record<string, number>>({});
   // dot-1540: chống race nạp lại option phụ thuộc khi đổi kho liên tục.
   const optionsSeq = useRef<Record<string, number>>({});
   const [searched, setSearched] = useState(false);
@@ -549,6 +570,75 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
     setSupplierError((v) => ({ ...v, [field]: '' }));
   }
 
+  /** dot-1632: nạp gợi ý Nhà sản xuất khi bấm/gõ (clickautotrigger/
+   * keyup gốc), keyword = chữ đang hiện trong ô, nguyên văn. */
+  async function loadProducers(field: string, keyword: string) {
+    const seq = (producerSeq.current[field] ?? 0) + 1;
+    producerSeq.current[field] = seq;
+    setProducerLoading((v) => ({ ...v, [field]: true }));
+    setProducerError((v) => ({ ...v, [field]: '' }));
+    try {
+      const { action, ...params } = buildProducerQuery(keyword);
+      const options = mapProducerOptions(await bffGet(action, params));
+      if (seq !== producerSeq.current[field]) return;
+      setProducerOptions((v) => ({ ...v, [field]: options }));
+      setProducerOpen((v) => ({ ...v, [field]: true }));
+    } catch (e) {
+      if (seq !== producerSeq.current[field]) return;
+      setProducerOptions((v) => ({ ...v, [field]: null }));
+      setProducerOpen((v) => ({ ...v, [field]: true }));
+      setProducerError((v) => ({
+        ...v,
+        [field]: friendlyErrorMessage(e, 'Không tải được danh sách nhà sản xuất'),
+      }));
+    } finally {
+      if (seq === producerSeq.current[field]) {
+        setProducerLoading((v) => ({ ...v, [field]: false }));
+      }
+    }
+  }
+
+  function onProducerText(f: HerpField, next: string) {
+    // Sửa tay = chưa chọn nhà sản xuất nào: ghi tên đang gõ vào
+    // derivedTextField (#supplierName gốc, submit kèm như gốc),
+    // xóa Id cũ (#supplierId hidden) để không gửi mã của nhà sản
+    // xuất khác kèm tên mới.
+    setForm((prev) => (prev
+      ? { ...prev, [f.name]: '', ...(f.derivedTextField ? { [f.derivedTextField]: next } : {}) }
+      : prev));
+    if (producerTimer.current[f.name]) clearTimeout(producerTimer.current[f.name]);
+    producerTimer.current[f.name] = setTimeout(() => void loadProducers(f.name, next), 300);
+  }
+
+  function pickProducer(f: HerpField, option: ProducerOption) {
+    if (producerTimer.current[f.name]) clearTimeout(producerTimer.current[f.name]);
+    producerSeq.current[f.name] = (producerSeq.current[f.name] ?? 0) + 1;
+    // itemdbclickhandler gốc: supplierName = data-name,
+    // supplierId = data-Id — payload gửi cả hai như postData gốc.
+    setForm((prev) => (prev
+      ? {
+          ...prev,
+          [f.name]: option.id,
+          ...(f.derivedTextField ? { [f.derivedTextField]: option.name } : {}),
+        }
+      : prev));
+    setProducerOpen((v) => ({ ...v, [f.name]: false }));
+    setProducerLoading((v) => ({ ...v, [f.name]: false }));
+    setProducerError((v) => ({ ...v, [f.name]: '' }));
+  }
+
+  /** dot-1632: đóng/mở form khác thì bỏ gợi ý nhà sản xuất cũ,
+   * không mang danh sách của bản ghi trước sang. */
+  function resetProducerSelector() {
+    for (const t of Object.values(producerTimer.current)) clearTimeout(t);
+    producerTimer.current = {};
+    for (const k of Object.keys(producerSeq.current)) producerSeq.current[k] += 1;
+    setProducerOptions({});
+    setProducerOpen({});
+    setProducerLoading({});
+    setProducerError({});
+  }
+
   /** dot-1540: đổi ô cha (warehouseId) -> nạp lại option ô con phụ
    * thuộc (pdId/mốc kết chuyển của đúng kho), reset giá trị con cũ
    * của kho trước; lỗi nạp hiện thông báo, option con giữ rỗng thật
@@ -692,6 +782,7 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
    * của kho trước sang form sau. */
   function closeForm() {
     checkTreesSeq.current += 1;
+    resetProducerSelector();
     setForm(null);
     setEditingId('');
     setCheckTrees({});
@@ -1096,7 +1187,7 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
             <button
               type="button"
               className={btnCls}
-              onClick={() => { const init: Record<string, string> = {}; for (const fld of config.formFields ?? []) if (fld.defaultValue != null) init[fld.name] = fld.defaultValue; setForm(init); setEditingId(''); reloadFormDependents(init, false); void loadCheckTrees(''); }}
+              onClick={() => { const init: Record<string, string> = {}; for (const fld of config.formFields ?? []) if (fld.defaultValue != null) init[fld.name] = fld.defaultValue; resetProducerSelector(); setForm(init); setEditingId(''); reloadFormDependents(init, false); void loadCheckTrees(''); }}
             >
               Thêm mới
             </button>
@@ -1131,7 +1222,79 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
           {config.formFields.map((f) => (
             <label key={f.name} className="flex flex-col gap-1 text-sm text-slate-700">
               {f.label}{f.required ? ' *' : ''}
-              {f.type === 'textarea' ? (
+              {f.producerSelector ? (
+                <span
+                  className="relative flex flex-col"
+                  onBlur={(e) => {
+                    if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+                      setProducerOpen((v) => ({ ...v, [f.name]: false }));
+                    }
+                  }}
+                >
+                  <input
+                    className={inputCls}
+                    type="text"
+                    autoComplete="off"
+                    role="combobox"
+                    aria-expanded={producerOpen[f.name] ?? false}
+                    aria-label={f.label}
+                    placeholder={f.placeholder ?? f.label}
+                    value={f.derivedTextField ? (form[f.derivedTextField] ?? '') : ''}
+                    onFocus={() => void loadProducers(
+                      f.name,
+                      f.derivedTextField ? (form[f.derivedTextField] ?? '') : '',
+                    )}
+                    onChange={(e) => onProducerText(f, e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Escape') {
+                        setProducerOpen((v) => ({ ...v, [f.name]: false }));
+                      } else if (e.key === 'Enter') {
+                        const shown = (producerOptions[f.name] ?? []).slice(0, 100);
+                        if (producerOpen[f.name] && shown.length > 0) {
+                          e.preventDefault();
+                          pickProducer(f, shown[0]);
+                        }
+                      }
+                    }}
+                  />
+                  {producerOpen[f.name] ? (
+                    <span className="absolute left-0 top-full z-20 mt-1 block max-h-[300px] w-[400px] max-w-[90vw] overflow-y-auto rounded-md border border-slate-300 bg-white shadow-lg">
+                      <span className="block border-b border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600">
+                        Nhà sản xuất
+                      </span>
+                      {producerLoading[f.name] ? (
+                        <span className="block px-3 py-2 text-sm text-slate-600">Đang tải…</span>
+                      ) : producerError[f.name] ? (
+                        <span role="alert" className="block px-3 py-2 text-sm text-red-800">
+                          {producerError[f.name]}
+                        </span>
+                      ) : (producerOptions[f.name] ?? []).length === 0 ? (
+                        <span className="block px-3 py-2 text-sm text-slate-500">
+                          Không có nhà sản xuất khớp (rỗng thật từ hệ thống gốc).
+                        </span>
+                      ) : (
+                        <>
+                          {(producerOptions[f.name] ?? []).slice(0, 100).map((o, i) => (
+                            <button
+                              key={`${o.id}-${i}`}
+                              type="button"
+                              className="block w-full px-3 py-2 text-left text-sm text-slate-700 hover:bg-teal-50"
+                              onClick={() => pickProducer(f, o)}
+                            >
+                              {o.name}
+                            </button>
+                          ))}
+                          {(producerOptions[f.name]?.length ?? 0) > 100 ? (
+                            <span className="block px-3 py-2 text-xs text-slate-500">
+                              {`Còn ${(producerOptions[f.name]?.length ?? 0) - 100} nhà sản xuất — gõ thêm để lọc.`}
+                            </span>
+                          ) : null}
+                        </>
+                      )}
+                    </span>
+                  ) : null}
+                </span>
+              ) : f.type === 'textarea' ? (
                 <textarea rows={3} className={inputCls} placeholder={f.placeholder ?? f.label} value={form[f.name] ?? ''}
                   onChange={(e) => setForm({ ...form, [f.name]: e.target.value })} />
               ) : f.type === 'checkbox' ? (
@@ -1259,6 +1422,7 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
                                 f[fld.name] = fmt(r[fld.name] ?? '') === '—' ? (fld.defaultValue ?? '') : String(r[fld.name] ?? '');
                                 if (fld.derivedTextField) f[fld.derivedTextField] = String(r[fld.derivedTextField] ?? '');
                               }
+                              resetProducerSelector();
                               setForm(f);
                               setEditingId(String(r[idField] ?? ''));
                               reloadFormDependents(f, true);
