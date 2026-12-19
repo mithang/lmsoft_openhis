@@ -165,7 +165,8 @@ namespace NewtouchHIS.Lib.Framework.Operator
 
             OperatorModel? operatorModel = null;
 
-            if (_enableMultipleLoginLimit)
+            // dot-541: SIDELINED phai map null+SIDELINED ke ca khi limit tat, tranh DeserializeObject nem JsonReaderException.
+            if (_enableMultipleLoginLimit || encryptedResult == "SIDELINED")
             {
                 //đã vô hiệu hóa đăng nhập nhiều nơi
                 if (encryptedResult == "SIDELINED")
