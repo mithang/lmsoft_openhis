@@ -20,6 +20,19 @@ describe('format vi-VN — bài học 37.5 thành 375 nếu sai culture', () => 
     expect(parseViNumber('1.234.567,89')).toBe(1234567.89);
     expect(parseViNumber('abc')).toBeNull();
   });
+  it('parseViNumber dot-1243: "37.5" -> 37.5 (không thành 375), cùng ngữ nghĩa parseDecimalVi web-sett', () => {
+    expect(parseViNumber('37.5')).toBe(37.5);
+    expect(parseViNumber('37.5')).not.toBe(375);
+    expect(parseViNumber('37,5')).toBe(37.5);
+    expect(parseViNumber('1.234.567,89')).toBe(1234567.89);
+    expect(parseViNumber('15.000')).toBe(15000);
+    expect(parseViNumber('15.000,50')).toBe(15000.5);
+    expect(parseViNumber('')).toBeNull();
+    expect(parseViNumber('   ')).toBeNull();
+    expect(parseViNumber('abc')).toBeNull();
+    expect(parseViNumber('37,5,1')).toBeNull();
+    expect(parseViNumber('1.23.45')).toBeNull();
+  });
   it('giá trị rỗng trả về gạch ngang', () => {
     expect(formatNumber(null)).toBe('—');
     expect(formatDate('không-phải-ngày')).toBe('—');

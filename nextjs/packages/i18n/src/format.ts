@@ -60,15 +60,20 @@ export function formatTime(value: string | Date | null | undefined): string {
 }
 
 /**
- * Parse số người dùng nhập theo vi-VN ("37,5" -> 37.5; "1.234.567,89" -> 1234567.89).
- * Dùng khi nhận input tiền/số từ form — không dùng Number("37,5") (ra NaN).
+ * Parse số người dùng nhập theo vi-VN ("37,5" -> 37.5; "15.000" -> 15000;
+ * "1.234.567,89" -> 1234567.89; "37.5" kiểu nhập sai culture -> 37.5,
+ * KHÔNG thành 375 — dot-1243, cùng ngữ nghĩa parseDecimalVi của web-sett).
+ * Dùng khi nhận input tiền/số từ form — không dùng Number("37,5") (ra NaN),
+ * không xóa mọi dấu '.' vô điều kiện ("37.5" sẽ thành 375).
+ * Rỗng/không đúng định dạng -> null.
  */
 export function parseViNumber(input: string): number | null {
   const s = input.trim().replace(/\s/g, '');
   if (!s) return null;
-  const normalized = s.replace(/\./g, '').replace(',', '.');
-  const n = Number(normalized);
-  return Number.isNaN(n) ? null : n;
+  if (/^-?\d+,\d+$/.test(s)) return Number(s.replace(',', '.'));
+  if (/^-?\d{1,3}(\.\d{3})+(,\d+)?$/.test(s)) return Number(s.replace(/\./g, '').replace(',', '.'));
+  if (/^-?\d+(\.\d+)?$/.test(s)) return Number(s);
+  return null;
 }
 
 const ISO_RE = /^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2})(?::(\d{2})(?:\.(\d+))?)?)?(Z|[+-]\d{2}:?\d{2})?$/;
