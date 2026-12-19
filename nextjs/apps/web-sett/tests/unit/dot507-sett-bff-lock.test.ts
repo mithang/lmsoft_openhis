@@ -22,8 +22,9 @@ import { SETT_PARITY_ACTIONS, sanitizeParityParams } from '@/lib/sett-parity';
  * - Identity end-to-end: params client khai OrganizeId/user/AppId/... bị strip
  *   khỏi body gửi Sett.API; OrganizeId/user lấy từ session, AppId cố định.
  * - Session: TTL 30 phút sliding, destroy, cookie HttpOnly/SameSite=Lax.
- * - Khóa tĩnh: mọi BFF route (trừ 3 entry login/logout/sso-adopt) phải có
- *   session guard + 401 — thêm route mới quên guard là test đỏ.
+ * - Khóa tĩnh: mọi BFF route (trừ 3 entry login/logout/sso-adopt và health
+ *   dot-1275 unauth hằng số) phải có session guard + 401 — thêm route mới
+ *   quên guard là test đỏ.
  * Mock fetch, không gọi Sett.API thật, không secret (org/user giả lập).
  */
 
@@ -222,12 +223,14 @@ describe('dot-507 session TTL/cookie', () => {
 
 describe('dot-507 khóa tĩnh mọi BFF route Sett', () => {
   // Entry không guard 401: login (tạo session), logout (hủy session),
-  // sso-adopt (nhận phiên SSO, redirect 302). Thêm exempt mới phải sửa test
-  // này có chủ đích — đó là điểm khóa.
+  // sso-adopt (nhận phiên SSO, redirect 302), health (dot-1275: unauth,
+  // hằng số { ok, app, port }, không đọc session/DB/env). Thêm exempt mới
+  // phải sửa test này có chủ đích — đó là điểm khóa.
   const ENTRY_EXEMPT = new Set([
     'auth/login/route.ts',
     'auth/logout/route.ts',
     'auth/sso-adopt/route.ts',
+    'health/route.ts',
   ]);
 
   function walkRoutes(dir: string, out: string[] = []): string[] {
@@ -242,7 +245,8 @@ describe('dot-507 khóa tĩnh mọi BFF route Sett', () => {
   it('route ngoài exempt đều có session guard + 401; sso-adopt vẫn check session', () => {
     const apiDir = join(process.cwd(), 'src', 'app', 'api');
     const routes = walkRoutes(apiDir);
-    expect(routes.length).toBeGreaterThanOrEqual(29);
+    // Inventory: 29 route trước dot-1275 + health/route.ts = 30.
+    expect(routes.length).toBeGreaterThanOrEqual(30);
     const violations: string[] = [];
     for (const file of routes) {
       const rel = relative(apiDir, file);
