@@ -105,7 +105,7 @@ describe('dot-1410 khong hien GUID/nhan tho', () => {
     expect(src).toContain('if (editingId) entity[idField] = editingId;');
   });
 
-  it('ParentId 5 field label (ma) con lai (ItemsData bo dot-1450), ItemId select tu cay dot-1444; nhan cat gon sua', () => {
+  it('ParentId 5 field select cay dot-1485 (ItemsData bo dot-1450), ItemId select tu cay dot-1444; nhan cat gon sua', () => {
     const pages = [
       'src/app/co-so/page.tsx',
       'src/app/co-so/chi-tiet/page.tsx',
@@ -115,7 +115,9 @@ describe('dot-1410 khong hien GUID/nhan tho', () => {
     ];
     for (const rel of pages) {
       const src = readApp(rel);
-      expect(src, rel).toMatch(/\{ name: 'ParentId', label: '[^']+ \(mã\)'/);
+      // dot-1485: khong con nhap tay '(ma)', ParentId la select cay cap cha.
+      expect(src, rel).toMatch(/\{ name: 'ParentId', label: '[^']+', type: 'select', (required: true, )?parentTree: \{ action: '[A-Za-z]+_Get(Child)?TreeSelectJson'/);
+      expect(src, rel).not.toMatch(/ParentId', label: '[^']+ \(mã\)'/);
     }
     expect(readApp('src/app/tu-dien/page.tsx')).toContain(
       "{ name: 'ItemId', label: 'Loại từ điển', type: 'select', required: true }",

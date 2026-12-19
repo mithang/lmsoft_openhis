@@ -8,6 +8,13 @@ import {
   parseItemsTypeTree,
   type ItemsTypeOption,
 } from '@/lib/items-type-tree';
+import {
+  excludeSelfAndDescendants,
+  isKnownParent,
+  parentDisplayLabel,
+  parseParentTree,
+  type ParentOption,
+} from '@/lib/parent-tree';
 
 /**
  * CRUD danh mục Base dùng chung (dot-147): bảng dữ liệu thật từ BFF /api/base
@@ -42,6 +49,11 @@ export interface BaseField {
    * Locked true/false) — chỉ hiển thị bảng, không vào form/payload; giá trị
    * ngoài map giữ nguyên mã qua formatCellValue. */
   valueLabels?: Record<string, string>;
+  /** dot-1485: ParentId chọn từ cây cấp cha gốc (bindSelect TreeSelect)
+   * thay nhập tay GUID/mã: options nạp từ action (đã allowlist BFF),
+   * value là Id/dlId thật gửi nguyên định dạng cũ, cột hiện tên cấp cha.
+   * Mỗi config tối đa một field parentTree. Xem lib/parent-tree. */
+  parentTree?: { action: string; params?: Record<string, string> };
 }
 
 /** dot-1343: field hiện cột bảng (loại form-only/createOnly/password, giữ cột-only). */
@@ -194,6 +206,9 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
   const [loading, setLoading] = useState(!config.itemsTypeFilter);
   const [treeOptions, setTreeOptions] = useState<ItemsTypeOption[]>([]);
   const [treeState, setTreeState] = useState<'idle' | 'loading' | 'ready' | 'error'>('idle');
+  // dot-1485: cây cấp cha cho field ParentId (nếu config khai parentTree).
+  const [parentOptions, setParentOptions] = useState<ParentOption[]>([]);
+  const [parentState, setParentState] = useState<'idle' | 'loading' | 'ready' | 'error'>('idle');
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [keyword, setKeyword] = useState('');
@@ -248,6 +263,30 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
     }
   }, []);
 
+  const parentField = config.fields.find((f) => f.parentTree);
+
+  const loadParentTree = useCallback(async () => {
+    const field = config.fields.find((f) => f.parentTree);
+    if (!field?.parentTree) return;
+    setParentState('loading');
+    try {
+      const data = await bffGet(field.parentTree.action, field.parentTree.params ?? {});
+      setParentOptions(parseParentTree(data));
+      setParentState('ready');
+    } catch {
+      // Fail-soft: list vẫn tải, form giữ giá trị cha cũ nhưng không cho
+      // chọn mới (không rơi về nhập GUID tay), có nút tải lại cây.
+      setParentOptions([]);
+      setParentState('error');
+    }
+  }, [config]);
+
+  useEffect(() => {
+    if (parentField) void loadParentTree();
+    // Chỉ tải cây cấp cha lần đầu theo action khai trong config.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [parentField?.parentTree?.action]);
+
   useEffect(() => {
     if (config.itemsTypeFilter) {
       void loadTree();
@@ -284,7 +323,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
   }
 
   const columns = useMemo(() => {
-    if (config.fields.length) return tableFields(config.fields).map((f) => ({ key: f.name, label: f.label, valueLabels: f.valueLabels }));
+    if (config.fields.length) return tableFields(config.fields).map((f) => ({ key: f.name, label: f.label, valueLabels: f.valueLabels, parentTree: Boolean(f.parentTree) }));
     const keys: string[] = [];
     for (const r of rows.slice(0, 20)) {
       for (const k of Object.keys(r)) {
@@ -294,7 +333,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
         if (!keys.includes(k) && !/(^id$|id$|organizeid|creator|modifier|createtime|lastmodify)/i.test(k)) keys.push(k);
       }
     }
-    return keys.slice(0, 8).map((k) => ({ key: k, label: fieldLabel(k), valueLabels: undefined as Record<string, string> | undefined }));
+    return keys.slice(0, 8).map((k) => ({ key: k, label: fieldLabel(k), valueLabels: undefined as Record<string, string> | undefined, parentTree: false }));
   }, [rows, config.fields]);
 
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
@@ -337,6 +376,9 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
     // dot-1444: bản ghi thiếu ItemId thì lấy loại đang chọn như gốc;
     // có sẵn thì giữ nguyên (kể cả loại đã rời cây, không khóa sửa).
     if (config.itemsTypeFilter && !init.ItemId) init.ItemId = selectedTypeId;
+    // dot-1485: ParentId '0' là gốc (ChargeCategory int?/ItemsType chuẩn
+    // hóa '0' -> null ở API) — hiện lựa chọn rỗng thay vì mục lạ.
+    if (parentField && init[parentField.name] === '0') init[parentField.name] = '';
     setForm(init);
     setInitialForm(init);
   }
@@ -357,6 +399,34 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
       }
       if (!isKnownItemsType(treeOptions, itemId) && itemId !== (initialForm.ItemId ?? '').trim()) {
         setError('Vui lòng chọn loại từ điển trong danh sách');
+        return;
+      }
+    }
+    // dot-1485: ParentId phải là cấp cha thật chọn từ cây. Giá trị lạ
+    // mới đổi bị chặn trước POST; sửa giữ nguyên cha cũ ngoài cây vẫn
+    // cho qua (không khóa bản ghi cũ, mirror dot-1444/email dot-455).
+    // Chọn chính mình/cấp dưới bị chặn (chu trình; backend cũng chặn).
+    if (parentField) {
+      const f = parentField;
+      const v = (form[f.name] ?? '').trim();
+      const initial = (initialForm[f.name] ?? '').trim();
+      if (f.required && !v) {
+        setError(`Vui lòng chọn ${f.label}`);
+        return;
+      }
+      if (v && editingId && v === editingId) {
+        setError(`${f.label} không thể chọn chính bản ghi hoặc cấp dưới làm cấp cha`);
+        return;
+      }
+      if (v && v !== initial && !isKnownParent(parentOptions, v)) {
+        setError(`Vui lòng chọn ${f.label} trong danh sách`);
+        return;
+      }
+      if (
+        v && v !== initial && editingId && isKnownParent(parentOptions, v) &&
+        !excludeSelfAndDescendants(parentOptions, editingId).some((o) => o.value === v)
+      ) {
+        setError(`${f.label} không thể chọn chính bản ghi hoặc cấp dưới làm cấp cha`);
         return;
       }
     }
@@ -472,6 +542,8 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
   }
 
   const hasRowButtons = Boolean(config.submitAction || config.deleteAction || config.rowActions?.length);
+  // dot-1485: lựa chọn cấp cha khi sửa loại chính mình + cấp dưới.
+  const parentSelectOptions = excludeSelfAndDescendants(parentOptions, editingId);
 
   return (
     <section aria-label={config.title} className="mt-4 min-w-0 max-w-full">
@@ -528,6 +600,21 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
             </p>
           ) : null}
         </div>
+      ) : null}
+
+      {parentField && parentState === 'error' ? (
+        <div className="mt-3 flex flex-wrap items-end gap-2">
+          <p role="alert" className="min-w-0 flex-1 basis-64 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+            Không tải được cây cấp cha. Danh sách vẫn xem được; khi sửa, cấp cha hiện tại được giữ nguyên cho tới khi tải lại được cây.
+          </p>
+          <button type="button" className={btnGhostCls} onClick={() => void loadParentTree()}>
+            Tải lại cây cấp cha
+          </button>
+        </div>
+      ) : parentField && parentState === 'ready' && parentOptions.length === 0 ? (
+        <p role="status" className="mt-3 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+          Chưa có cấp cha nào đang dùng để chọn.
+        </p>
       ) : null}
 
       <div className="mt-3 flex flex-wrap items-end gap-2">
@@ -599,9 +686,17 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
                 <tr key={fmt(row[idField] ?? i)} className="border-t border-slate-100">
                   {columns.map((c) => (
                     <td key={c.key} className="max-w-[240px] break-words px-3 py-2 text-slate-800">
-                      {config.itemsTypeFilter && c.key === 'ItemId'
-                        ? itemsTypeDisplayLabel(treeOptions, row[c.key])
-                        : cellDisplayValue({ name: c.key, valueLabels: c.valueLabels }, row[c.key])}
+                      {c.parentTree
+                        ? parentState === 'ready'
+                          ? parentDisplayLabel(parentOptions, row[c.key])
+                          : !row[c.key] || row[c.key] === '0'
+                            ? '—'
+                            : parentState === 'error'
+                              ? 'Chưa tải được cấp cha'
+                              : 'Đang tải cấp cha…'
+                        : config.itemsTypeFilter && c.key === 'ItemId'
+                          ? itemsTypeDisplayLabel(treeOptions, row[c.key])
+                          : cellDisplayValue({ name: c.key, valueLabels: c.valueLabels }, row[c.key])}
                     </td>
                   ))}
                   {hasRowButtons ? (
@@ -680,9 +775,34 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
                   <select
                     className={inputCls}
                     value={form[f.name] ?? (f.name === 'zt' ? '1' : '')}
+                    disabled={Boolean(f.parentTree) && parentState !== 'ready'}
                     onChange={(e) => setForm({ ...form, [f.name]: e.target.value })}
                   >
-                    {(config.itemsTypeFilter && f.name === 'ItemId'
+                    {(f.parentTree
+                      ? [
+                          {
+                            value: '',
+                            label: parentState === 'loading'
+                              ? 'Đang tải cây cấp cha…'
+                              : f.required
+                                ? `— Chọn ${f.label} —`
+                                : '==Vui lòng chọn==',
+                          },
+                          ...parentSelectOptions.map((o) => ({ value: o.value, label: o.label })),
+                          // Sửa bản ghi có cha đã rời cây (hoặc dữ liệu cũ tự
+                          // trỏ/cấp dưới): giữ lựa chọn hiện tại không hiện
+                          // GUID, submit chặn đổi sang giá trị lạ/chu trình.
+                          ...(form[f.name] && form[f.name] !== '0' &&
+                          !parentSelectOptions.some((o) => o.value === form[f.name])
+                            ? [{
+                                value: form[f.name],
+                                label: isKnownParent(parentOptions, form[f.name])
+                                  ? 'Cấp cha hiện tại của bản ghi'
+                                  : 'Cấp cha hiện tại của bản ghi (không còn trong cây)',
+                              }]
+                            : []),
+                        ]
+                      : config.itemsTypeFilter && f.name === 'ItemId'
                       ? [
                           { value: '', label: '— Chọn loại từ điển —' },
                           ...treeOptions.map((o) => ({ value: o.value, label: o.label })),

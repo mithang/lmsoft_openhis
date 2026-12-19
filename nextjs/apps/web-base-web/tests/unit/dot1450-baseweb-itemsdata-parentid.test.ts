@@ -77,7 +77,7 @@ describe('dot-1450 BaseWeb ItemsData không còn ParentId nhập tay', () => {
     }
   });
 
-  it('ParentId của các khối khác (có gốc cây cha) không bị đụng', () => {
+  it('ParentId của các khối khác (có gốc cây cha) không bị đụng — dot-1485 chuyển select cây', () => {
     for (const rel of [
       'src/app/co-so/page.tsx',
       'src/app/co-so/chi-tiet/page.tsx',
@@ -85,8 +85,10 @@ describe('dot-1450 BaseWeb ItemsData không còn ParentId nhập tay', () => {
       'src/app/du-lieu-co-ban/nhom-thu-phi/page.tsx',
       'src/app/du-lieu-co-ban/sys-items/page.tsx',
     ]) {
+      // dot-1485: 5 khối này vẫn giữ ParentId nhưng chọn từ cây gốc,
+      // không còn nhập tay '(mã)' như lúc dot-1450.
       expect(readApp(rel), rel).toMatch(
-        /\{ name: 'ParentId', label: '[^']+ \(mã\)'/,
+        /\{ name: 'ParentId', label: '[^']+', type: 'select', (required: true, )?parentTree: \{ action: '[A-Za-z]+_Get(Child)?TreeSelectJson'/,
       );
     }
   });
