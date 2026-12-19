@@ -69,19 +69,22 @@ const CASES: Case[] = [
       patid: 7, ywlsh: 'LS1', xm: 'BN A', xb: 'Nam', brxz: 'BHYT', brly: 'Ngoại trú',
     },
     sensitiveInSlice: ['OrganizeId'],
-    expectedCols: ['Id', 'ScheduId', 'pbId', 'ywbz', 'ywlx', 'patid', 'ywlsh', 'xm', 'xb', 'brxz'],
+    // dot-1392: ScheduId/pbId/patid ID nội bộ không consumer — strip, cột nghiệp vụ lấp vào
+    expectedCols: ['Id', 'ywbz', 'ywlx', 'ywlsh', 'xm', 'xb', 'brxz', 'brly'],
   },
   {
     slug: 'hoi-chan', service: 'IClinicDmnService', method: 'GetClinicApplyGridJson',
     row: clinicRow, // zjh prop 12 ngoài slice nhưng trong payload
     sensitiveInSlice: ['OrganizeId'],
-    expectedCols: ['Id', 'sqsj', 'jzsj', 'ks', 'ysgh', 'sqzt', 'patid', 'xm', 'xb', 'nl'],
+    // dot-1392: patid strip — birth lấp vào cột cuối
+    expectedCols: ['Id', 'sqsj', 'jzsj', 'ks', 'ysgh', 'sqzt', 'xm', 'xb', 'nl', 'birth'],
   },
   {
     slug: 'lich-hen-phong-kham', service: 'IClinicDmnService', method: 'GetClinicApplyGridJson',
     row: clinicRow,
     sensitiveInSlice: ['OrganizeId'],
-    expectedCols: ['Id', 'sqsj', 'jzsj', 'ks', 'ysgh', 'sqzt', 'patid', 'xm', 'xb', 'nl'],
+    // dot-1392: patid strip — birth lấp vào cột cuối
+    expectedCols: ['Id', 'sqsj', 'jzsj', 'ks', 'ysgh', 'sqzt', 'xm', 'xb', 'nl', 'birth'],
   },
   {
     slug: 'duyet-y-lenh', service: 'IOrderAuditDmnService', method: 'GetWardTree',
@@ -126,7 +129,8 @@ const CASES: Case[] = [
       py: 'CDA', ParentId: null, bdsfxm: false, CreateTime: '2026-12-20', CreatorCode: 'admin',
     },
     sensitiveInSlice: ['OrganizeId'],
-    expectedCols: ['Id', 'Name', 'DietType', 'DietGroup', 'py', 'ParentId', 'bdsfxm', 'CreateTime', 'CreatorCode'],
+    // dot-1392: ParentId strip (menu giữ riêng qua keep)
+    expectedCols: ['Id', 'Name', 'DietType', 'DietGroup', 'py', 'bdsfxm', 'CreateTime', 'CreatorCode'],
   },
   {
     slug: 'sinh-hieu', service: 'IInpatientVitalSignsRepo', method: 'GetPaginationList',

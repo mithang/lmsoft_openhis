@@ -82,6 +82,26 @@ export const CIS_SENSITIVE_FIELDS: ReadonlySet<string> = new Set([
   'lxrdz',
   'gzdwjdz',
   'address',
+  // ID nội bộ không consumer FE thật (dot-1392 rà từng trường payload):
+  // BRID his-patient-info (cột/rowKey là BRBH), patid/ScheduId dang-ky-kham
+  // + workspace hàng đợi/hội chẩn (chỉ hiện generic, không rowKey/edit/link;
+  // rowKey đăng ký là ghnm), pbId hàng đợi, parentId khoa/dinh dưỡng
+  // (menu giữ qua keep — groupMenuByWorkspace), staffId chức vụ (rowKey
+  // staffGh+dutyCode), mzId dân tộc (rowKey mzCode), yfId cách dùng thuốc
+  // (rowKey/copy yfCode). Strip chỉ response: field ghi brId/cfId/yzId/
+  // gmxxId/yyId/jzId trong cis-write + tìm keyword server-side giữ nguyên.
+  // KHÔNG strip ID có consumer: id/Id (rowKey khoa/menu/users, Mã bệnh
+  // nhân nội trú, Mã người dùng), jzId (hiện + key 360), cfId/yzId/gmxxId/
+  // yyId (mã nhập form ghi), gjId/bqId/ghnm (rowKey/key), userId (danh
+  // tính phiên của chính người dùng ở auth login/session).
+  'brid',
+  'patid',
+  'scheduid',
+  'pbid',
+  'parentid',
+  'staffid',
+  'mzid',
+  'yfid',
   // Khóa kỹ thuật không bao giờ là cột nghiệp vụ (như dot-531 phía request)
   '__proto__',
 ]);

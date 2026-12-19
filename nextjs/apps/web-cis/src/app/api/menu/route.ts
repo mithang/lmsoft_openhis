@@ -39,8 +39,10 @@ export async function GET(req: NextRequest) {
       ok: true,
       data: {
         // dot-1376: node organizeId/appId không consumer; appId/organizeId
-        // cấp trên giữ (RealMenu hiện tổ chức hiện tại).
-        nodes: stripCisSensitive(nodes),
+        // cấp trên giữ (RealMenu hiện tổ chức hiện tại). dot-1392: parentId
+        // vào denylist (khoa/dinh dưỡng không consumer) nhưng menu giữ qua
+        // keep — RealMenu groupMenuByWorkspace dựng cây theo parentId.
+        nodes: stripCisSensitive(nodes, new Set(['parentid'])),
         total: nodes.length,
         appId: baseApiAppId(),
         organizeId,

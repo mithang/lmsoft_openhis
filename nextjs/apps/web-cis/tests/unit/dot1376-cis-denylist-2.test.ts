@@ -109,7 +109,7 @@ describe('dot-1376 khóa tĩnh các đường strip còn lại', () => {
     expect(read('src/app/api/cis/dang-ky-kham/route.ts')).toContain('stripCisSensitive(sortOutpReg(rows))');
     expect(read('src/app/api/quan-ly-giuong/route.ts')).toContain('stripCisSensitive({ areas, relations })');
     const menu = read('src/app/api/menu/route.ts');
-    expect(menu).toContain('nodes: stripCisSensitive(nodes)');
+    expect(menu).toContain("nodes: stripCisSensitive(nodes, new Set(['parentid']))"); // dot-1392 keep parentId cho groupMenuByWorkspace
     expect(menu).toContain('appId: baseApiAppId()'); // cấp trên: RealMenu consumer
     expect(read('src/app/api/drug-usage/route.ts')).toContain('stripCisSensitive(pageRows)');
     expect(read('src/app/api/drug-formulations/route.ts')).toContain('stripCisSensitive(pageRows)');
