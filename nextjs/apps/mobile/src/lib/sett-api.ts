@@ -1106,8 +1106,9 @@ export function formatCountValue(v: unknown): string {
  * fallback fail-closed ('—' mặc định, hoặc nhãn riêng như 'Chưa rõ
  * khoa'/'' để ẩn đoạn phụ). Chỉ dùng cho hiển thị, payload/logic
  * không qua hàm này. dot-1539 áp thêm màn benh-nhan (RecordCard/
- * WaitingRow); các màn khác còn `?? '—'` (noi-tru/thu-phi/lich-truc)
- * để dot riêng từng màn, không sweep mù.
+ * WaitingRow), dot-1544 áp thêm màn noi-tru (InHosSummaryCard/
+ * InpatientRow/DischargeRow); các màn khác còn `?? '—'`
+ * (thu-phi/lich-truc) để dot riêng từng màn, không sweep mù.
  */
 export function formatTextValue(v: unknown, fallback = '—'): string {
   if (typeof v === 'string') return v.trim() !== '' ? v.trim() : fallback;

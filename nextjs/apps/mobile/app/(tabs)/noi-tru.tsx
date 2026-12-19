@@ -35,12 +35,15 @@ import {
   filterInHosByWard,
   filterInpatientInHos,
   formatInHosDate,
+  formatTextValue,
   getInHosPatients,
   inHosStatusText,
   type InHosPatientRow,
 } from '../../src/lib/sett-api';
 
 function InHosSummaryCard({ row }: { row: InHosPatientRow }) {
+  // dot-1544: chuỗi rỗng/khoảng trắng -> '—'/ẩn đoạn giường, không hiện trống
+  const cw = formatTextValue(row.cw, '');
   return (
     <Box
       testID="in-hos-summary"
@@ -52,10 +55,10 @@ function InHosSummaryCard({ row }: { row: InHosPatientRow }) {
       marginBottom="$2"
     >
       <Text fontWeight="$bold" color={tokens.colors.text.primary}>
-        {row.xm ?? '—'} · {inHosStatusText(row)}
+        {formatTextValue(row.xm)} · {inHosStatusText(row)}
       </Text>
       <Text fontSize="$sm" color={tokens.colors.text.secondary}>
-        Số nội trú {row.zyh ?? '—'} · Thẻ {row.kh ?? '—'}
+        Số nội trú {formatTextValue(row.zyh)} · Thẻ {formatTextValue(row.kh)}
       </Text>
       <Text fontSize="$sm" color={tokens.colors.text.primary}>
         Nhập viện: {formatInHosDate(row.ryrq)}
@@ -64,11 +67,11 @@ function InHosSummaryCard({ row }: { row: InHosPatientRow }) {
         Ra viện: {formatInHosDate(row.cyrq)}
       </Text>
       <Text fontSize="$sm" color={tokens.colors.text.primary}>
-        Số ngày nằm: {row.zyts ?? '—'} ngày · {row.bqmc ?? '—'}
-        {row.cw ? ` · Giường ${row.cw}` : ''}
+        Số ngày nằm: {formatTextValue(row.zyts)} ngày · {formatTextValue(row.bqmc)}
+        {cw ? ` · Giường ${cw}` : ''}
       </Text>
       <Text fontSize="$sm" color={tokens.colors.text.primary}>
-        Đối tượng: {row.brxzmc ?? '—'}
+        Đối tượng: {formatTextValue(row.brxzmc)}
       </Text>
     </Box>
   );
@@ -120,6 +123,7 @@ function InpatientRow({
   onSelect: (zyh: string) => void;
 }) {
   const zyh = row.zyh ?? '';
+  const cw = formatTextValue(row.cw, '');
   return (
     <Box
       backgroundColor={tokens.colors.surface.card}
@@ -131,14 +135,15 @@ function InpatientRow({
       testID={`in-hos-inpatient-row-${zyh || 'unknown'}`}
     >
       <Text fontWeight="$bold" color={tokens.colors.text.primary}>
-        {row.xm ?? '—'} · {inHosStatusText(row)}
+        {formatTextValue(row.xm)} · {inHosStatusText(row)}
       </Text>
       <Text fontSize="$sm" color={tokens.colors.text.secondary}>
-        Số nội trú {zyh || '—'} · {row.bqmc ?? '—'}
-        {row.cw ? ` · Giường ${row.cw}` : ''}
+        Số nội trú {formatTextValue(zyh)} · {formatTextValue(row.bqmc)}
+        {cw ? ` · Giường ${cw}` : ''}
       </Text>
       <Text fontSize="$sm" color={tokens.colors.text.primary}>
-        Nhập viện: {formatInHosDate(row.ryrq)} · {row.zyts ?? '—'} ngày nằm · {row.brxzmc ?? '—'}
+        Nhập viện: {formatInHosDate(row.ryrq)} · {formatTextValue(row.zyts)} ngày nằm ·{' '}
+        {formatTextValue(row.brxzmc)}
       </Text>
       {zyh !== '' ? (
         <AppButton onPress={() => onSelect(zyh)} testID={`in-hos-view-in-${zyh}`}>
@@ -157,6 +162,7 @@ function DischargeRow({
   onSelect: (zyh: string) => void;
 }) {
   const zyh = row.zyh ?? '';
+  const cw = formatTextValue(row.cw, '');
   return (
     <Box
       backgroundColor={tokens.colors.surface.card}
@@ -168,15 +174,15 @@ function DischargeRow({
       testID={`in-hos-discharge-row-${zyh || 'unknown'}`}
     >
       <Text fontWeight="$bold" color={tokens.colors.text.primary}>
-        {row.xm ?? '—'} · {inHosStatusText(row)}
+        {formatTextValue(row.xm)} · {inHosStatusText(row)}
       </Text>
       <Text fontSize="$sm" color={tokens.colors.text.secondary}>
-        Số nội trú {zyh || '—'} · {row.bqmc ?? '—'}
-        {row.cw ? ` · Giường ${row.cw}` : ''}
+        Số nội trú {formatTextValue(zyh)} · {formatTextValue(row.bqmc)}
+        {cw ? ` · Giường ${cw}` : ''}
       </Text>
       <Text fontSize="$sm" color={tokens.colors.text.primary}>
-        {formatInHosDate(row.ryrq)} → {formatInHosDate(row.cyrq)} · {row.zyts ?? '—'} ngày ·{' '}
-        {row.brxzmc ?? '—'}
+        {formatInHosDate(row.ryrq)} → {formatInHosDate(row.cyrq)} · {formatTextValue(row.zyts)} ngày ·{' '}
+        {formatTextValue(row.brxzmc)}
       </Text>
       {zyh !== '' ? (
         <AppButton onPress={() => onSelect(zyh)} testID={`in-hos-view-${zyh}`}>
