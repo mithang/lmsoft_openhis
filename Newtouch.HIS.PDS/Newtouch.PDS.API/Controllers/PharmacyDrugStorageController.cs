@@ -25,7 +25,11 @@ namespace Newtouch.PDS.API.Controllers
     /// - OperatorProvider.GetCurrent().OrganizeId → req.OrganizeId (body,
     ///   ApiControllerBase điền từ identity khi trống).
     /// - Constants.CurrentYfbm (Redis theo user đăng nhập .NET) →
-    ///   yfbmCode/yfbmjb do UI chọn kho gửi lên trong body.
+    ///   yfbmCode do UI chọn kho gửi lên trong body; yfbmjb (dot-1537)
+    ///   backend tự suy từ V_S_xt_yfbm.yjbmjb theo yfbmCode+OrganizeId
+    ///   như gốc (GetYfbmListByUserId: CONVERT(VARCHAR(4), yjbmjb) as
+    ///   yfbmjb; 1 kho thuốc, 2 nhà thuốc) — yfbmjb client gửi chỉ là
+    ///   fallback khi không tra được kho, không lái được nhóm djlx.
     /// - PharmacyDepartmentList: gốc dùng curUser.UserId (Sys_User.Id,
     ///   KHÔNG phải UserCode — SQL so A.Id=@userId) → field userId trong
     ///   body, trống thì lấy Identity.UserId của token.
@@ -56,6 +60,7 @@ namespace Newtouch.PDS.API.Controllers
         private readonly ISysMedicineStockCarryOverRepo _sysMedicineStockCarryOverRepo;
         private readonly ISysMedicineStorageIOReceiptDetailRepo _sysMedicineStorageIOReceiptDetailRepo;
         private readonly IDrugStorageApp _drugStorageApp;
+        private readonly ISysPharmacyDepartmentRepo _sysPharmacyDepartmentRepo;
 
         public PharmacyDrugStorageController(TokenStore tokenStore,
             IPharmacyDrugStorageApp pharmacyDrugStorageApp,
@@ -64,7 +69,8 @@ namespace Newtouch.PDS.API.Controllers
             ISysUserExDmnService sysUserDmnService,
             ISysMedicineStockCarryOverRepo sysMedicineStockCarryOverRepo,
             ISysMedicineStorageIOReceiptDetailRepo sysMedicineStorageIOReceiptDetailRepo,
-            IDrugStorageApp drugStorageApp)
+            IDrugStorageApp drugStorageApp,
+            ISysPharmacyDepartmentRepo sysPharmacyDepartmentRepo)
             : base(tokenStore)
         {
             _pharmacyDrugStorageApp = pharmacyDrugStorageApp;
@@ -74,6 +80,25 @@ namespace Newtouch.PDS.API.Controllers
             _sysMedicineStockCarryOverRepo = sysMedicineStockCarryOverRepo;
             _sysMedicineStorageIOReceiptDetailRepo = sysMedicineStorageIOReceiptDetailRepo;
             _drugStorageApp = drugStorageApp;
+            _sysPharmacyDepartmentRepo = sysPharmacyDepartmentRepo;
+        }
+
+        /// <summary>
+        /// dot-1537: Constants.CurrentYfbm.yfbmjb của gốc là yjbmjb của kho
+        /// hiện tại (1 kho thuốc, 2 nhà thuốc — LoginUserCurrentYfbmModel).
+        /// UI Next.js chỉ chọn yfbmCode (PharmacyDepartmentList không trả
+        /// yjbmjb) nên trước đây yfbmjb trống: approval luôn nhóm kho thuốc
+        /// djlx 1,2,5, chứng từ nhà thuốc 3,4,6 không hiện. Backend tự tra
+        /// yjbmjb theo yfbmCode+OrganizeId (repo gốc GetYjbmjbByCode trên
+        /// V_S_xt_yfbm, cùng nguồn GetYfbmListByUserId dựng CurrentYfbm);
+        /// yfbmjb client gửi chỉ fallback khi không tra được (thiếu mã kho
+        /// hoặc kho không thuộc tổ chức — danh sách khi đó cũng rỗng vì
+        /// SQL lọc Rkbm/Ckbm = yfbmCode trong OrganizeId).
+        /// </summary>
+        private string ResolveYfbmjb(ReceiptGridRequest req)
+        {
+            return _sysPharmacyDepartmentRepo.GetYjbmjbByCode(req.yfbmCode, req.OrganizeId)
+                ?? req.yfbmjb;
         }
 
         public class ReceiptGridRequest : ParityRequest
@@ -88,7 +113,8 @@ namespace Newtouch.PDS.API.Controllers
             public string @from { get; set; }
             // Gốc V2: Request.Query["gys[]"].
             public string gys { get; set; }
-            // Thay Constants.CurrentYfbm.yfbmCode / .yfbmjb của gốc.
+            // Thay Constants.CurrentYfbm.yfbmCode của gốc; yfbmjb backend
+            // tự suy theo yfbmCode (dot-1537), field này chỉ fallback.
             public string yfbmCode { get; set; }
             public string yfbmjb { get; set; }
         }
@@ -171,9 +197,10 @@ namespace Newtouch.PDS.API.Controllers
             var response = CommonExecute<ReceiptGridRequest, DefaultResponse>((req, resp) =>
             {
                 var p = ParityPaging.ToPagination(req);
-                // Logic chọn allUseableDjlx copy nguyên gốc; curYfbmjb/yfbmCode
-                // từ body thay Constants.CurrentYfbm, OrganizeId thay OperatorProvider.
-                var curYfbmjb = req.yfbmjb;
+                // Logic chọn allUseableDjlx copy nguyên gốc; yfbmCode từ body
+                // thay Constants.CurrentYfbm, yfbmjb backend tự suy theo kho
+                // đã chọn (dot-1537), OrganizeId thay OperatorProvider.
+                var curYfbmjb = ResolveYfbmjb(req);
                 var allUseableDjlx = "1,2,3,4,5,6";
                 switch (req.@from ?? "query")
                 {
@@ -210,8 +237,9 @@ namespace Newtouch.PDS.API.Controllers
             {
                 var p = ParityPaging.ToPagination(req);
                 // Logic chọn allUseableDjlx copy nguyên gốc (EnumDanJuLX);
-                // curYfbmjb/yfbmCode từ body thay Constants.CurrentYfbm.
-                var curYfbmjb = req.yfbmjb;
+                // yfbmCode từ body thay Constants.CurrentYfbm, yfbmjb backend
+                // tự suy theo kho đã chọn (dot-1537).
+                var curYfbmjb = ResolveYfbmjb(req);
                 var allUseableDjlx = new[] {
                     ((int)EnumDanJuLX.yaopinruku).ToString(),
                     ((int)EnumDanJuLX.waibucuku).ToString(),

@@ -21,8 +21,8 @@ import { describe, expect, it } from 'vitest';
  *   req.OrganizeId thay App đọc OperatorProvider cookie (null qua BFF khi
  *   thiếu cookie SSO), giữ validation App; SQL chi tiết lọc thêm
  *   crkdj.OrganizeId = @Organizeid (tham số đã truyền nhưng chưa dùng).
- * Residual: chưa có yfbmjb kho đã chọn nên from=approval mặc định djlx
- * 1,2,5 (kho thuốc); chứng từ nhà thuốc 3,4,6 chưa hiện.
+ * Residual yfbmjb (from=approval mặc định djlx 1,2,5, nhà thuốc 3,4,6
+ * chưa hiện) đã đóng ở dot-1537: backend tự suy yfbmjb theo kho đã chọn.
  */
 const readApp = (rel: string) => readFileSync(join(process.cwd(), rel), 'utf8');
 const readApi = (rel: string) =>
@@ -72,8 +72,10 @@ describe('dot-1518 PDS PharmacyDrugStorage detail list/guard + UpdateFph', () =>
     expect(page).toContain("notice: 'Đổi số hóa đơn thành công.'");
     expect(page).not.toContain('dot-1472 BLOCKED PharmacyDrugStorage/UpdateFph');
     expect(page).not.toContain('Bổ sung số hóa đơn cho chi tiết chứng từ chưa mở trên cổng mới');
-    // Residual yfbmjb ghi trung thực trên trang.
-    expect(page).toContain('chứng từ nhà thuốc 3,4,6 chưa hiện ở danh sách này');
+    // dot-1537 đóng residual yfbmjb: trang ghi nhóm djlx theo kho đã chọn,
+    // không còn tuyên bố nhà thuốc 3,4,6 chưa hiện.
+    expect(page).toContain('kho thuốc loại 1,2,5, nhà thuốc loại 3,4,6');
+    expect(page).not.toContain('chứng từ nhà thuốc 3,4,6 chưa hiện');
   });
 
   it('không trang nào khác wire PharmacyDrugStorage/UpdateFph (không nhập tay mã ẩn)', () => {

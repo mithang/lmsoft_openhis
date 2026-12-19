@@ -6,7 +6,7 @@ import { YFBM_OPTIONS } from '@/lib/yfbm-options';
 
 export const dynamic = 'force-dynamic';
 
-/** /chung-tu-nhap-xuat — dot-150 parity DrugStockSearch + Bill. dot-1518 mở khóa residual dot-1472 PharmacyDrugStorage/UpdateFph bằng danh sách chi tiết theo dòng đúng gốc ReceiptApproval: danh sách chính SelectReceiptMainInfo?from=approval (mặc định shzt=0 Chưa duyệt như gốc, kho theo phiên dot-1487), chọn Chi tiết -> SelectReceipDetailInfo {crkId, djlx} của dòng, nút Bổ sung số hóa đơn chỉ hiện khi fph dòng chi tiết trống (whenEmpty) + prompt tối đa 50 ký tự + confirm nguyên văn gốc, gửi {crkmxId, fph}; khóa lấy từ dòng chi tiết, không nhập tay mã ẩn. Backend chỉ chặn rỗng/>50/khác tổ chức, không chặn ghi đè/đã duyệt — guard khi-trống là guard UI của gốc (như Purchase/UpdateFph dot-1472), race/danh sách cũ vẫn là residual. Chưa có yfbmjb của kho đã chọn ở FE nên API from=approval mặc định nhóm kho thuốc djlx 1,2,5; chứng từ nhà thuốc 3,4,6 chưa hiện ở danh sách này. */
+/** /chung-tu-nhap-xuat — dot-150 parity DrugStockSearch + Bill. dot-1518 mở khóa residual dot-1472 PharmacyDrugStorage/UpdateFph bằng danh sách chi tiết theo dòng đúng gốc ReceiptApproval: danh sách chính SelectReceiptMainInfo?from=approval (mặc định shzt=0 Chưa duyệt như gốc, kho theo phiên dot-1487), chọn Chi tiết -> SelectReceipDetailInfo {crkId, djlx} của dòng, nút Bổ sung số hóa đơn chỉ hiện khi fph dòng chi tiết trống (whenEmpty) + prompt tối đa 50 ký tự + confirm nguyên văn gốc, gửi {crkmxId, fph}; khóa lấy từ dòng chi tiết, không nhập tay mã ẩn. Backend chỉ chặn rỗng/>50/khác tổ chức, không chặn ghi đè/đã duyệt — guard khi-trống là guard UI của gốc (như Purchase/UpdateFph dot-1472), race/danh sách cũ vẫn là residual. dot-1537: yfbmjb backend tự suy từ yjbmjb của kho đã chọn (1 kho thuốc -> approval djlx 1,2,5; 2 nhà thuốc -> djlx 3,4,6 như gốc ReceiptApproval), FE chỉ gửi yfbmCode. */
 export default async function Page() {
   const operator = await requireOperator();
   // Gốc ReceiptApproval: qsrj = hôm nay - 2 tháng, jsrj = hôm nay (SQL
@@ -43,7 +43,7 @@ export default async function Page() {
         ],
         searchPlaceholder: 'Số chứng từ',
         emptyTitle: 'Chưa có chứng từ',
-        note: 'Danh sách chứng từ chờ duyệt của kho đã chọn (2 tháng gần nhất như trang gốc). Chọn Chi tiết để xem dòng chi tiết; chỉ dòng đang trống số hóa đơn mới có nút bổ sung, không sửa số đã có.',
+        note: 'Danh sách chứng từ chờ duyệt của kho/nhà thuốc đã chọn (2 tháng gần nhất như trang gốc; kho thuốc loại 1,2,5, nhà thuốc loại 3,4,6). Chọn Chi tiết để xem dòng chi tiết; chỉ dòng đang trống số hóa đơn mới có nút bổ sung, không sửa số đã có.',
         detail: {
           title: 'Chi tiết chứng từ',
           endpoint: '/api/PharmacyDrugStorage/SelectReceipDetailInfo',
