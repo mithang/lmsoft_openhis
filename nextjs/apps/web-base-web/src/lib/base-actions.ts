@@ -178,10 +178,13 @@ function sanitizeRecord(
       // reportdlcode (ChargeCategory, select cây tùy chọn như gốc;
       // backend mzprint* rỗng -> dlCode của chính bản ghi, reportdlcode
       // xóa thật null) + entity.mrpc/mryf/ypflCode/zbbz/yptssx/tsypbz
-      // (SysMedicine form-only, selector tùy chọn như gốc).
+      // (SysMedicine form-only, selector tùy chọn như gốc);
+      // dot-1644 thêm entity.px/cxjje/dwjls/duration/mrjl/kcyjz/dcxl/
+      // mbxl: null (xóa thật number tùy chọn nullable khi sửa như gốc
+      // post rỗng; sn/zfbl/pfj gửi 0 nên không vào danh sách null).
       // Null ở mọi vị trí khác (kể cả cấp cao nhất/trong mảng/entity
       // lồng khác) vẫn bị bỏ như cũ.
-      if (v === null && inEntity && ['parentid', 'zxks', 'sqlx', 'zdlx', 'kzr_gh', 'hsz_gh', 'kfzlsz_gh', 'mzprintreportcode', 'mzprintbillcode', 'reportdlcode', 'mrpc', 'mryf', 'ypflcode', 'zbbz', 'yptssx', 'tsypbz'].includes(k.toLowerCase())) out[k] = null;
+      if (v === null && inEntity && ['parentid', 'zxks', 'sqlx', 'zdlx', 'kzr_gh', 'hsz_gh', 'kfzlsz_gh', 'mzprintreportcode', 'mzprintbillcode', 'reportdlcode', 'mrpc', 'mryf', 'ypflcode', 'zbbz', 'yptssx', 'tsypbz', 'px', 'cxjje', 'dwjls', 'duration', 'mrjl', 'kcyjz', 'dcxl', 'mbxl'].includes(k.toLowerCase())) out[k] = null;
       continue;
     }
     if (typeof v === 'string') {

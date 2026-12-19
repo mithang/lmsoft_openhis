@@ -28,6 +28,7 @@ import {
   type CodeSelectorSpec,
 } from '@/lib/code-selector';
 import { isOptionalTextCleared } from '@/lib/optional-text-clear';
+import { optionalNumberClearValue } from '@/lib/optional-number-clear';
 
 /**
  * CRUD danh mục Base dùng chung (dot-147): bảng dữ liệu thật từ BFF /api/base
@@ -51,7 +52,9 @@ export interface BaseField {
   /** Bước nhập số (vd '1' cho thứ tự nguyên); mặc định 'any' để nhập thập phân tiền/giá. */
   step?: string;
   /** dot-1635: số âm hợp lệ theo entity gốc (zfbl SysChargeItem/SysMedicine:
-   * âm = tự trả định mức, vd -2300) — mặc định validate số không âm. */
+   * âm = tự trả định mức, vd -2300) — mặc định validate số không âm.
+   * dot-1644: field này cũng bỏ min=0 cứng ở input (spinner/:invalid
+   * lệch giá trị âm hợp lệ), field number thường giữ min=0. */
   allowNegative?: boolean;
   /** Chỉ nhập khi tạo mới (vd mật khẩu ban đầu); sửa hiện ****** disabled như form gốc, không gửi. */
   createOnly?: boolean;
@@ -591,6 +594,16 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
       if (isOptionalTextCleared(editingId, f, initialForm[f.name], form[f.name])) {
         entity[f.name] = '';
       }
+    }
+    // dot-1644: field number tùy chọn để rỗng phải ghi đè thật như
+    // form gốc post rỗng — nullable (px/cxjje/dwjls/duration/mrjl/
+    // kcyjz/dcxl/mbxl) sửa+xóa gửi null tường minh, còn sn (JS gốc
+    // rỗng -> 0) và zfbl/pfj (decimal non-nullable) gửi 0; vòng lặp
+    // trên bỏ field rỗng nên thiếu bước này backend giữ giá trị cũ
+    // (mirror dot-1571, xem optional-number-clear).
+    for (const f of formFields(config.fields)) {
+      const clearValue = optionalNumberClearValue(editingId, f, initialForm[f.name], form[f.name]);
+      if (clearValue !== undefined) entity[f.name] = clearValue;
     }
     if (!hasValue && !editingId) {
       setError('Vui lòng nhập ít nhất một trường trước khi lưu');
@@ -1149,7 +1162,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
                     className={inputCls}
                     type={f.type === 'date' ? 'date' : f.type === 'number' ? 'number' : f.type === 'password' ? 'password' : f.type === 'email' ? 'email' : 'text'}
                     autoComplete={f.type === 'password' ? 'new-password' : f.type === 'email' ? 'email' : undefined}
-                    min={f.type === 'number' ? 0 : undefined}
+                    min={f.type === 'number' && !f.allowNegative ? 0 : undefined}
                     step={f.type === 'number' ? (f.step ?? 'any') : undefined}
                     value={form[f.name] ?? ''}
                     onChange={(e) => setForm({ ...form, [f.name]: e.target.value })}
