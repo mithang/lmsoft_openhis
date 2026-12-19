@@ -13,6 +13,12 @@ import { lookupObjectRows } from '@/lib/or-lookup';
  * denied dot-1339 (OrganizeId/birth/csrq/lxrdh/sfzh/sfz/cardno...), nhãn
  * không phải 'Trường dữ liệu'. Residual: ss/SysList (mảng lồng) và
  * ssdm/ssmcn dạng string[] của OpApplySubmitDTO không render ở panel này.
+ * dot-1352 bổ sung cột nghiệp vụ còn thiếu theo nhận xét verify W253:
+ * Registration bq/ch/zd/ryzdmc/ssjb/sssqsj/ssapsj/shuxl/shixl/zrxl/zcxl/
+ * shbq/memo (SQL getRegistrationInfo có select), Pat cyzdmc/Memo,
+ * Arrange ssxh/ysgh/zlys3/zlys4 (SQL có select), ApplyVO ysgh/mzysName
+ * (mzysName đúng VO nhưng backend chưa populate — residual, cột rỗng
+ * tới khi SQL/controller điền; OpApplyDTO/mẫu phí/arrangeId đã đủ).
  */
 const read = (rel: string) => readFileSync(join(process.cwd(), rel), 'utf8');
 const readRepo = (rel: string) => readFileSync(join(process.cwd(), '../../../', rel), 'utf8');
@@ -42,12 +48,17 @@ const PANELS: Panel[] = [
     vo: [`${INFRA}/ValueObjects/RegistrationListVO.cs`],
     columns: [
       ['applyno', 'Số đơn'], ['zyh', 'Số nhập viện'], ['xm', 'Họ tên'], ['xb', 'Giới tính'],
-      ['nl', 'Tuổi'], ['ssxh', 'Số đăng ký'], ['ssmc', 'Phẫu thuật'], ['ssdm', 'Mã phẫu thuật'],
-      ['sszdmc', 'Chẩn đoán phẫu thuật'], ['oproom', 'Phòng mổ'], ['oporder', 'Thứ tự mổ'],
-      ['AnesCode', 'Mã gây mê'], ['ssbw', 'Vị trí mổ'], ['qkdj', 'Cấp vết mổ'], ['isgl', 'Cách ly'],
-      ['isjun', 'Vô khuẩn'], ['sskssj', 'Giờ bắt đầu mổ'], ['ssjssj', 'Giờ kết thúc mổ'],
-      ['ysxm', 'Bác sĩ mổ chính'], ['zlys1name', 'Phụ mổ 1'], ['zlys2name', 'Phụ mổ 2'],
-      ['xhhsname', 'Y tá lưu động'], ['xshsname', 'Y tá rửa tay'], ['mzysname', 'Bác sĩ gây mê'],
+      ['nl', 'Tuổi'], ['bq', 'Khu bệnh'], ['ch', 'Giường'], ['ssxh', 'Số đăng ký'],
+      ['zd', 'Chẩn đoán'], ['ryzdmc', 'Chẩn đoán nhập viện'], ['ssmc', 'Phẫu thuật'],
+      ['ssdm', 'Mã phẫu thuật'], ['sszdmc', 'Chẩn đoán phẫu thuật'], ['ssjb', 'Cấp phẫu thuật'],
+      ['oproom', 'Phòng mổ'], ['oporder', 'Thứ tự mổ'], ['AnesCode', 'Mã gây mê'],
+      ['ssbw', 'Vị trí mổ'], ['qkdj', 'Cấp vết mổ'], ['isgl', 'Cách ly'], ['isjun', 'Vô khuẩn'],
+      ['sssqsj', 'Thời gian đăng ký mổ'], ['ssapsj', 'Thời gian xếp lịch'],
+      ['sskssj', 'Giờ bắt đầu mổ'], ['ssjssj', 'Giờ kết thúc mổ'],
+      ['shuxl', 'Lượng truyền máu'], ['shixl', 'Lượng mất máu'], ['zrxl', 'Tổng lượng vào'],
+      ['zcxl', 'Tổng lượng ra'], ['shbq', 'Tình trạng bệnh'], ['ysxm', 'Bác sĩ mổ chính'],
+      ['zlys1name', 'Phụ mổ 1'], ['zlys2name', 'Phụ mổ 2'], ['xhhsname', 'Y tá lưu động'],
+      ['xshsname', 'Y tá rửa tay'], ['mzysname', 'Bác sĩ gây mê'], ['memo', 'Ghi chú'],
       ['arrangeId', 'Mã lịch'],
     ],
   },
@@ -70,9 +81,10 @@ const PANELS: Panel[] = [
     columns: [
       ['zyh', 'Số nhập viện'], ['blh', 'Số bệnh án'], ['xm', 'Họ tên'], ['sex', 'Giới tính'],
       ['nl', 'Tuổi'], ['WardName', 'Khu bệnh'], ['ch', 'Giường'], ['cwmc', 'Tên giường'],
-      ['ryrq', 'Ngày nhập viện'], ['zdmc', 'Chẩn đoán'], ['brxzmc', 'Loại bệnh nhân'],
-      ['hljb', 'Cấp chăm sóc'], ['wzjb', 'Cấp bệnh nặng'], ['ysgh', 'Mã bác sĩ điều trị'],
-      ['lxr', 'Người liên hệ'], ['lxrgx', 'Quan hệ người liên hệ'],
+      ['ryrq', 'Ngày nhập viện'], ['zdmc', 'Chẩn đoán'], ['cyzdmc', 'Chẩn đoán ra viện'],
+      ['brxzmc', 'Loại bệnh nhân'], ['hljb', 'Cấp chăm sóc'], ['wzjb', 'Cấp bệnh nặng'],
+      ['ysgh', 'Mã bác sĩ điều trị'], ['lxr', 'Người liên hệ'],
+      ['lxrgx', 'Quan hệ người liên hệ'], ['Memo', 'Ghi chú'],
     ],
   },
   {
@@ -94,13 +106,14 @@ const PANELS: Panel[] = [
     endpoint: '/api/OpArrangement/GetArrangeObjByApplyId',
     vo: [`${INFRA}/ValueObjects/ArrangeListVO.cs`],
     columns: [
-      ['Applyno', 'Số đơn'], ['zyh', 'Số nhập viện'], ['xm', 'Họ tên'], ['xb', 'Giới tính'],
-      ['nl', 'Tuổi'], ['ks', 'Khoa'], ['bq', 'Khu bệnh'], ['ch', 'Giường'], ['zd', 'Chẩn đoán'],
-      ['sqzt', 'Trạng thái đơn'], ['ssmc', 'Phẫu thuật'], ['ssdm', 'Mã phẫu thuật'],
-      ['sssj', 'Thời gian mổ'], ['oproom', 'Phòng mổ'], ['oporder', 'Thứ tự mổ'],
-      ['AnesCode', 'Mã gây mê'], ['ssbw', 'Vị trí mổ'], ['ysxm', 'Bác sĩ mổ chính'],
-      ['zlys1name', 'Phụ mổ 1'], ['zlys2name', 'Phụ mổ 2'], ['xhhsname', 'Y tá lưu động'],
-      ['xshsname', 'Y tá rửa tay'], ['arrangeId', 'Mã lịch'],
+      ['Applyno', 'Số đơn'], ['ssxh', 'Số đăng ký'], ['zyh', 'Số nhập viện'], ['xm', 'Họ tên'],
+      ['xb', 'Giới tính'], ['nl', 'Tuổi'], ['ks', 'Khoa'], ['bq', 'Khu bệnh'], ['ch', 'Giường'],
+      ['zd', 'Chẩn đoán'], ['sqzt', 'Trạng thái đơn'], ['ssmc', 'Phẫu thuật'],
+      ['ssdm', 'Mã phẫu thuật'], ['sssj', 'Thời gian mổ'], ['oproom', 'Phòng mổ'],
+      ['oporder', 'Thứ tự mổ'], ['AnesCode', 'Mã gây mê'], ['ssbw', 'Vị trí mổ'],
+      ['ysgh', 'Mã bác sĩ mổ chính'], ['ysxm', 'Bác sĩ mổ chính'], ['zlys1name', 'Phụ mổ 1'],
+      ['zlys2name', 'Phụ mổ 2'], ['zlys3', 'Mã phụ mổ 3'], ['zlys4', 'Mã phụ mổ 4'],
+      ['xhhsname', 'Y tá lưu động'], ['xshsname', 'Y tá rửa tay'], ['arrangeId', 'Mã lịch'],
     ],
   },
   {
@@ -111,8 +124,9 @@ const PANELS: Panel[] = [
       ['Applyno', 'Số đơn'], ['zyh', 'Số nhập viện'], ['xm', 'Họ tên'], ['xb', 'Giới tính'],
       ['ks', 'Khoa'], ['bq', 'Khu bệnh'], ['ch', 'Giường'], ['ryrq', 'Ngày nhập viện'],
       ['zd', 'Chẩn đoán'], ['sqzt', 'Trạng thái đơn'], ['ssmcn', 'Phẫu thuật'],
-      ['ssdm', 'Mã phẫu thuật'], ['sssj', 'Thời gian mổ'], ['ysxm', 'Bác sĩ mổ chính'],
-      ['mzys', 'Mã bác sĩ gây mê'], ['AnesCode', 'Mã gây mê'], ['ssbw', 'Vị trí mổ'],
+      ['ssdm', 'Mã phẫu thuật'], ['sssj', 'Thời gian mổ'], ['ysgh', 'Mã bác sĩ mổ chính'],
+      ['ysxm', 'Bác sĩ mổ chính'], ['mzys', 'Mã bác sĩ gây mê'],
+      ['mzysName', 'Tên bác sĩ gây mê'], ['AnesCode', 'Mã gây mê'], ['ssbw', 'Vị trí mổ'],
       ['isgl', 'Cách ly'],
     ],
   },
