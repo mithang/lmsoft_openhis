@@ -365,8 +365,22 @@ const STRIP_DENIED_PARITY_ACTIONS = new Map<string, readonly string[]>([
  * cần); không bịa thêm denylist, cột lạ nhạy cảm ngoài denylist vẫn là
  * residual cần schema thật. Gate đúng action + loại dic_sfdl, chuẩn hóa
  * Trim + U+0085 + hạ thường, key catalog không phân biệt hoa/thường.
+ *
+ * dot-1514: đóng residual akc* của dot-1398/1408/1420. Đối chiếu gốc:
+ * prm_akc190 = "Số hiệu khám" (Sett.Web DischargeSettle/Index.cshtml:1231,
+ * CancelIndex.cshtml:558), được gán zyh/mzh/jzbh (CIS DoctorserviceDmnService
+ * :615, MedicalRecordDmnService:2799, Sett DealGuiAnNotConfirm.cshtml:90)
+ * — định danh lượt khám, không phải cột danh mục. prm_akc021 (string) /
+ * prm_akc023 (int) chỉ xuất hiện ở GuianRybl21OutInfoEntity
+ * (VOs_PatientManage.cs:119-120), toàn repo không nhãn/comment/consumer
+ * nào khác — không đoán nhãn, không hiển thị. Cả ba đều không nằm trong
+ * cột rybl21 hiển thị (prm_ykc010/prm_aac003/jylsh), 2 section
+ * CatalogueData không rowAction/hideWhen/rowKey, FE không gửi akc* đi
+ * (grep src) — strip khỏi payload BFF catalogue (rybl21 + select* dùng
+ * chung hằng này, gương CATALOG_EXTRA_DENIED ở sett-catalog-columns)
+ * không đổi hành vi/money/write; lookup jyyzm + action ghi giữ nguyên.
  */
-const RYBL21_STRIP_KEYS = ['prm_aac001', 'prm_aac002', 'jyyzm'] as const;
+const RYBL21_STRIP_KEYS = ['prm_aac001', 'prm_aac002', 'jyyzm', 'prm_akc190', 'prm_akc021', 'prm_akc023'] as const;
 
 /** Giá trị catalog đã chuẩn hóa như backend; null nếu không phải action. */
 function catalogueValues(

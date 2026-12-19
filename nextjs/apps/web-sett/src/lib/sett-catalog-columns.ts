@@ -14,7 +14,12 @@ import { dynamicColumnKeys } from './dynamic-columns';
  *   nhãn/consumer (mã đăng ký/họ tên/số giao dịch, như section dang-ky-
  *   giu-cho); prm_aac001/prm_aac002 (định danh cá nhân BHYT) + jyyzm (mã
  *   xác thực) không hiện ở bảng danh mục và từ dot-1408 bị strip khỏi
- *   payload BFF rybl21 (sett-parity.ts). dic_sfdl `select *` nhưng cột
+ *   payload BFF rybl21 (sett-parity.ts); prm_akc190 (số hiệu khám =
+ *   zyh/mzh/jzbh, gốc DischargeSettle/Index.cshtml:1231) +
+ *   prm_akc021/prm_akc023 (chỉ có ở GuianRybl21OutInfoEntity
+ *   VOs_PatientManage.cs:119-120, không nhãn/consumer trong repo) cũng
+ *   không hiện và từ dot-1514 bị strip khỏi payload BFF catalogue +
+ *   cấm ở fallback cột động (không đoán nhãn). dic_sfdl `select *` nhưng cột
  *   dlmc/ybmc đã có bằng chứng (dot-1331); từ dot-1438 denylist chung +
  *   cấm phụ cũng bị strip khỏi payload BFF dic_sfdl như zdinfo/dic_jx
  *   (dlmc/ybmc + key nghiệp vụ ngoài denylist giữ nguyên cho fallback
@@ -36,7 +41,7 @@ import { dynamicColumnKeys } from './dynamic-columns';
  * trị đã gửi. Cột tường minh được khớp case-insensitive với key thật của
  * row (select * giữ case cột DB) và bị bỏ nếu không row nào có key đó —
  * không cột trống; nếu mọi cột tường minh đều vắng thì rơi về cột động
- * qua denylist chung + cấm phụ prm_aac001/prm_aac002/jyyzm.
+ * qua denylist chung + cấm phụ prm_aac001/prm_aac002/jyyzm/prm_akc*.
  */
 export interface CatalogColumn {
   key: string;
@@ -115,7 +120,7 @@ const SYSTEM_CATALOG_COLUMNS: Record<string, CatalogColumn[]> = {
 
 /** Cấm phụ riêng bảng danh mục (không thêm vào denylist chung: jyyzm còn
  * consumer tường minh ở section tra mã xác thực dang-ky-giu-cho). */
-const CATALOG_EXTRA_DENIED = new Set(['prm_aac001', 'prm_aac002', 'jyyzm']);
+const CATALOG_EXTRA_DENIED = new Set(['prm_aac001', 'prm_aac002', 'jyyzm', 'prm_akc190', 'prm_akc021', 'prm_akc023']);
 
 function dynamicCatalogColumns(rows: Record<string, unknown>[]): CatalogColumn[] {
   return dynamicColumnKeys(rows)
