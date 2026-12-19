@@ -1,4 +1,4 @@
-import { formatDecimalVi } from './money';
+import { formatCountVi, formatDecimalVi } from './money';
 
 /**
  * BookingESB chỉ-đọc — logic thuần (dot-34, user duyệt 2026-12-12:
@@ -71,6 +71,30 @@ export function formatBookingMoney(v: unknown): string {
   }
   if (v === null || v === undefined || v === '') return '—';
   return String(v);
+}
+
+/**
+ * Số đếm lịch trực hiển thị (dot-1523, residual dot-1516 mobile):
+ * TotalNum/YYNum gốc là int (OutBookScheduleVO) nhưng Sett.API Y009
+ * select thẳng 2 cột mz_ghpb_schedule qua SettDb.Read (DBNull -> null,
+ * còn lại giữ nguyên kiểu DB) và jqGrid gốc Sett.Web so chuỗi '0' nên
+ * giá trị tới web có thể là số, chuỗi số, null hoặc chuỗi rỗng.
+ * Số/chuỗi số hợp lệ (kể cả 0 thật, khoảng trắng quanh) -> đếm vi-VN
+ * như formatStatementValue cũ cho số nguyên; rỗng/toàn khoảng trắng/
+ * chữ/object/bool/NaN/Infinity -> '—' fail-closed (trước đây
+ * DoctorSchedule hiện ô trống/chuỗi thô, ShiftHandover hiện NaN thô,
+ * SettParityPanel hiện trống cho null). Không đổi dữ liệu/payload —
+ * chỉ hiển thị; CSV lịch trực giữ số thô cho Excel (csv-export.ts).
+ */
+export function formatCountValue(v: unknown): string {
+  const n =
+    typeof v === 'number'
+      ? v
+      : typeof v === 'string' && v.trim() !== ''
+        ? Number(v.trim())
+        : NaN;
+  if (!Number.isFinite(n)) return '—';
+  return Number.isInteger(n) ? formatCountVi(n) : formatDecimalVi(n, 2);
 }
 
 /** Ngày hôm nay (yyyy-MM-dd, giờ địa phương) — mặc định lọc lịch trực. */

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { formatCellValue, friendlyErrorMessage } from '@his-next/i18n';
 import { settCatalogColumns, type SettCatalogKind } from '@/lib/sett-catalog-columns';
+import { formatCountValue } from '@/lib/booking-esb';
 import {
   filterCommercialInsurance,
   selectorPickedLabel,
@@ -87,6 +88,10 @@ function toRows(data: unknown): { rows: Row[]; records: number | null } {
 }
 
 function cell(v: unknown, key?: string): string {
+  // dot-1523: cột số lượng lịch khám (TotalNum/YYNum ở /dang-ky-ngoai-tru,
+  // /dat-lich-kham) rỗng/null -> '—' nhất quán DoctorSchedule, không ô trống.
+  const k = (key ?? '').toLowerCase();
+  if (k === 'totalnum' || k === 'yynum') return formatCountValue(v);
   if (v === null || v === undefined) return '';
   return formatCellValue(v, key);
 }

@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { AppButton, AppTable } from '@his-next/ui-web';
 import { BlockedPanel } from './BlockedPanel';
 import { addDaysStr, todayStr, type BookingRow } from '@/lib/booking-esb';
-import { formatBookingMoney } from '@/lib/booking-esb';
+import { formatBookingMoney, formatCountValue } from '@/lib/booking-esb';
 import { formatStatementValue } from '@/lib/itemized-statement';
 import { PrintButton, PrintFooter, PrintHeader } from './PrintButton';
 import { CsvExportButton } from './CsvExportButton';
@@ -218,8 +218,8 @@ export function DoctorSchedule() {
                 { key: 'ghxmmc', header: 'Hạng mục khám', render: (r: BookingRow) => formatStatementValue(cell(r, 'ghxmmc')) },
                 { key: 'Period', header: 'Buổi trực', render: (r: BookingRow) => periodCell(r) },
                 { key: 'RegFee', header: 'Phí khám', render: (r: BookingRow) => formatBookingMoney(cell(r, 'RegFee')) },
-                { key: 'TotalNum', header: 'Số khám tối đa', render: (r: BookingRow) => formatStatementValue(cell(r, 'TotalNum')) },
-                { key: 'YYNum', header: 'Đã đặt hẹn', render: (r: BookingRow) => formatStatementValue(cell(r, 'YYNum')) },
+                { key: 'TotalNum', header: 'Số khám tối đa', render: (r: BookingRow) => formatCountValue(cell(r, 'TotalNum')) },
+                { key: 'YYNum', header: 'Đã đặt hẹn', render: (r: BookingRow) => formatCountValue(cell(r, 'YYNum')) },
               ]}
               rows={rows}
               emptyTitle="Không có lịch trực nào"

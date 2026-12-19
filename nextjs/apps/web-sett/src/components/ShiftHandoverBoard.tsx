@@ -6,7 +6,7 @@ import { AppTable } from '@his-next/ui-web';
 import { BlockedPanel } from './BlockedPanel';
 import { BLOCKED_INTEGRATIONS } from '@/lib/blocked';
 import { formatDateVi, type BookingRow } from '@/lib/booking-esb';
-import { formatBookingMoney } from '@/lib/booking-esb';
+import { formatBookingMoney, formatCountValue } from '@/lib/booking-esb';
 import { formatDischargeDate, inHosSummaryUrl } from '@/lib/in-hos-list';
 import { partitionInHosByDischarge, todayStrVn } from '@/lib/shift-handover';
 import type { DischargeEntry } from '@/lib/discharge-list';
@@ -185,8 +185,8 @@ export function ShiftHandoverBoard() {
                   { key: 'ghxmmc', header: 'Hạng mục khám', render: (r: BookingRow) => textCell(r, 'ghxmmc') },
                   { key: 'Period', header: 'Buổi trực', render: (r: BookingRow) => periodCell(r) },
                   { key: 'RegFee', header: 'Phí khám', render: (r: BookingRow) => formatBookingMoney(cell(r, 'RegFee')) },
-                  { key: 'TotalNum', header: 'Số khám tối đa', render: (r: BookingRow) => textCell(r, 'TotalNum') },
-                  { key: 'YYNum', header: 'Đã đặt hẹn', render: (r: BookingRow) => textCell(r, 'YYNum') },
+                  { key: 'TotalNum', header: 'Số khám tối đa', render: (r: BookingRow) => formatCountValue(cell(r, 'TotalNum')) },
+                  { key: 'YYNum', header: 'Đã đặt hẹn', render: (r: BookingRow) => formatCountValue(cell(r, 'YYNum')) },
                 ]}
                 rows={scheduleRows}
                 emptyTitle="Không có lịch trực hôm nay"
