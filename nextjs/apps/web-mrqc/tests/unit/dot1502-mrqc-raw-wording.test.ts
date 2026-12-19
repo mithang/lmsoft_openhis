@@ -19,6 +19,9 @@ import { XEM_TRUOC_FULL_PREVIEW_UNLOCK, XEM_TRUOC_TREE_ENDPOINT } from '@/lib/ho
  * Giữ tên riêng/viết tắt nghiệp vụ đã thống nhất: MRQC, QC, DRG/MDC/ADRG,
  * ICD-10, LIS, Excel, Windows, HTTP (mã lỗi), CMND/CCCD/BHYT.
  * Không đụng chính sách Sfzh/HealthCardNo, payload, backend.
+ * dot-1569: kept 'hàng đợi thông báo' đã stale sau dot-1517/1538 đổi wording
+ * thong-bao-chua-doc — thay bằng wording hiển thị hiện tại của dot-1538 và
+ * khóa cụm cũ vào BANNED (không đưa lại UI, không nới guard).
  */
 
 const EXCLUDED = new Set(['src/components/Shell.tsx', 'src/components/TinNhanClient.tsx']);
@@ -61,6 +64,8 @@ const BANNED = [
   'NoticeRead',
   'NoticeListRead',
   'job thông báo',
+  'hàng đợi thông báo',
+  'Hàng đợi thông báo',
   'tab chờ',
   'hai tab',
   'gán/đổi role',
@@ -116,7 +121,8 @@ describe('dot-1502 MRQC quét nhãn thô/tiếng Anh còn lại (ngoài dot-1415
       "{ value: 'cq', label: 'Dài hạn' }",
       "{ value: 'zx', label: 'Đang thực hiện' }",
       'tiến trình thông báo',
-      'hàng đợi thông báo',
+      'Sau khi đăng nhập, cả hai mục chưa đọc và chờ xử lý đều xem được tại trang này',
+      'Danh sách trống không đồng nghĩa lỗi tải',
       'gán/đổi vai trò, đặt lại mật khẩu',
       'Mã chức vụ (để trống = tất cả)',
       'trạng thái ra viện mặc định',
