@@ -209,7 +209,7 @@ describe('dot-1635 SysMedicine form-only', () => {
       "{ name: 'ybgg', label: 'Quy cách BHYT', hideInTable: true }",
       "{ name: 'kcyjz', label: 'Giá trị cảnh báo tồn kho', type: 'number', step: '1', hideInTable: true, placeholder: 'Đặt giá trị theo đơn vị nhỏ nhất' }",
       "{ name: 'bz', label: 'Ghi chú', type: 'textarea', hideInTable: true }",
-      "{ name: 'pfj', label: 'Giá bán buôn', type: 'number', step: 'any', hideInTable: true }",
+      "{ name: 'pfj', label: 'Giá bán buôn', type: 'number', step: 'any', blurDecimals: 4, hideInTable: true }" // dot-1773 blurDecimals pfjOnBlur goc,
       "{ name: 'zxdw', label: 'Đơn vị nhỏ nhất', hideInTable: true }",
       "{ name: 'bzs', label: 'Hệ số chuyển đổi kho thuốc', type: 'number', step: '1', required: true, positiveInteger: 'Hệ số chuyển đổi kho thuốc phải lớn hơn 0 số nguyên!', hideInTable: true, placeholder: 'Hệ số chuyển đổi kho thuốc' }",
       "{ name: 'dcxl', label: 'Giới hạn một lần', type: 'number', step: 'any', hideInTable: true }",
