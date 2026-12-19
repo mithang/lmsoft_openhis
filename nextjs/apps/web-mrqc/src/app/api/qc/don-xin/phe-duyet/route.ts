@@ -34,11 +34,27 @@ export async function POST(req: NextRequest) {
         { status: 409 },
       );
     }
-    await updateApplyStatus(parsed.data.shbhlist, deptCode, userCode, organizeId);
+    // dot-460: bước 2 trả false/ném lỗi thì KHÔNG báo thành công giả và
+    // không báo thất bại toàn bộ — central đã phê duyệt, chỉ cập nhật cục
+    // bộ lỗi; người dùng phải làm mới/kiểm tra trước khi phê duyệt lại.
+    const localError =
+      'Phê duyệt trên hệ thống trung tâm đã thành công nhưng cập nhật trạng thái đơn tại MRQC thất bại, vui lòng làm mới danh sách và kiểm tra lại trước khi phê duyệt lại';
+    let local: boolean;
+    try {
+      local = await updateApplyStatus(parsed.data.shbhlist, deptCode, userCode, organizeId);
+    } catch {
+      return NextResponse.json({ ok: false, error: localError }, { status: 502 });
+    }
+    if (!local) {
+      return NextResponse.json({ ok: false, error: localError }, { status: 409 });
+    }
     return NextResponse.json({ ok: true, message: 'Phê duyệt thành công' });
   } catch (e) {
+    // ApiClient ném "HTTP <mã>" thô khi backend lỗi transport — không đưa
+    // nguyên văn ra UI, thay bằng thông báo tiếng Việt rõ (dot-460).
+    const msg = friendlyErrorMessage(e, 'Phê duyệt thất bại');
     return NextResponse.json(
-      { ok: false, error: friendlyErrorMessage(e, 'Phê duyệt thất bại') },
+      { ok: false, error: /^HTTP \d+$/.test(msg) ? 'Phê duyệt thất bại, máy chủ không phản hồi đúng, vui lòng thử lại' : msg },
       { status: 502 },
     );
   }
