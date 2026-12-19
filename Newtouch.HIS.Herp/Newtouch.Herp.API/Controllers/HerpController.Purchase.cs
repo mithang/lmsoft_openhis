@@ -130,7 +130,7 @@ namespace Newtouch.Herp.API.Controllers
         {
             return Run(par, nameof(PurchaseState), (req, resp) =>
             {
-                _purchaseRepo.PurchaseStateUpdate(req.cgId, req.ddzt, Org(req));
+                _purchaseRepo.PurchaseStateUpdate(FirstNonEmpty(req.cgId), req.ddzt, Org(req));
                 resp.data = Ok("Thao tác thành công");
             });
         }
@@ -549,7 +549,7 @@ namespace Newtouch.Herp.API.Controllers
         {
             return Run(par, nameof(ReturnedState), (req, resp) =>
             {
-                _returnedRepo.PurchaseReturnStateUpdate(req.thId, req.thdzt, Org(req));
+                _returnedRepo.PurchaseReturnStateUpdate(FirstNonEmpty(req.thId), req.thdzt, Org(req));
                 resp.data = Ok("Thao tác thành công");
             });
         }

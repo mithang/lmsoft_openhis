@@ -1,4 +1,5 @@
 using NewtouchHIS.Lib.Base.Model;
+using NewtouchHIS.Lib.Base.Exceptions;
 using Newtouch.Herp.Domain.Entity;
 using SqlSugar;
 using Newtouch.Herp.Domain.IRepository;
@@ -82,36 +83,38 @@ and createtime BETWEEN @kssj  AND  @jssj+' 23:59:59' ";
 
         public void PurchaseReturnDelete(string thId, string orgId)
         {
-            var dbEntity = this.FindEntity(p => p.thId == thId);
+            var dbEntity = this.FindEntity(p => p.thId == thId && p.OrganizeId == orgId);
             // G12: thId bogus -> FindEntity null -> deref NRE.
-            if (dbEntity == null) throw new Exception("Không tìm thấy đơn trả hàng đã chỉ định");
+            if (dbEntity == null) throw new FailedException("Không tìm thấy đơn trả hàng đã chỉ định");
             //properties
             dbEntity.zt = "0";
             dbEntity.Modify(thId);
-            this.Update(dbEntity);
+            if (this.Update(dbEntity) != 1) throw new FailedException("Không tìm thấy đơn trả hàng đã chỉ định");
 
         }
         public void PurchaseReturnStateUpdate(string thId, int thdzt, string orgId)
         {
-            var dbEntity = this.FindEntity(p => p.thId == thId);
+            var dbEntity = this.FindEntity(p => p.thId == thId && p.OrganizeId == orgId);
             // G12: như trên.
-            if (dbEntity == null) throw new Exception("Không tìm thấy đơn trả hàng đã chỉ định");
+            if (dbEntity == null) throw new FailedException("Không tìm thấy đơn trả hàng đã chỉ định");
             //properties
             dbEntity.thdzt = thdzt;
             dbEntity.Modify(thId);
-            this.Update(dbEntity);
+            if (this.Update(dbEntity) != 1) throw new FailedException("Không tìm thấy đơn trả hàng đã chỉ định");
 
         }
         public void PurchaseDdbhUpdate(string thId, string ddbh, string orgId)
         {
-            var dbEntity = this.FindEntity(p => p.thId == thId);
+            var dbEntity = this.FindEntity(p => p.thId == thId && p.OrganizeId == orgId);
             // G12: như trên (đường này chỉ tới sau khi YY113 trả ddbh, nhưng
             // guard phòng thủ vẫn cần nếu thId bị xóa giữa chừng).
-            if (dbEntity == null) throw new Exception("Không tìm thấy đơn trả hàng đã chỉ định");
+            if (dbEntity == null) throw new FailedException("Không tìm thấy đơn trả hàng đã chỉ định");
+            if (string.IsNullOrWhiteSpace(ddbh)) throw new FailedException("Mã đơn hàng không được để trống.");
+            if (dbEntity.zt != "1") throw new FailedException("Đơn trả hàng đã bị xóa, không thể cập nhật mã đơn hàng.");
             //properties
             dbEntity.THDBH = ddbh;
             dbEntity.Modify(thId);
-            this.Update(dbEntity);
+            if (this.Update(dbEntity) != 1) throw new FailedException("Không tìm thấy đơn trả hàng đã chỉ định");
 
         }
 
