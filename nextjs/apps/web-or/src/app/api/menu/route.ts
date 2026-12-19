@@ -34,9 +34,17 @@ export async function GET(req: NextRequest) {
     ]);
     // dot-1750: bỏ fallback org đầu danh sách — org session không khớp danh sách thì
     // gắn tên cơ sở đầu tiên là sai cơ sở; null để UI hiện '—' (dot-1606).
-    const organizeName =
-      orgs.find((o) => o.organizeId && organizeId && o.organizeId.toLowerCase() === organizeId.toLowerCase())?.name ??
-      null;
+    // dot-1763 (note verify dot-1750): khớp cả organizeId lẫn topOrganizeId
+    // của org như chon-co-so (session top != org.organizeId trước đây hiện
+    // '—' dù org đúng có trong danh sách); tên toàn khoảng trắng -> null.
+    const matchedOrg = organizeId
+      ? orgs.find((o) =>
+          [o.organizeId, o.topOrganizeId].some(
+            (id) => id?.trim() && id.trim().toLowerCase() === organizeId.toLowerCase(),
+          ),
+        )
+      : undefined;
+    const organizeName = matchedOrg?.name?.trim() ? matchedOrg.name.trim() : null;
     return NextResponse.json({
       ok: true,
       data: {

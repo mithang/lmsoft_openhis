@@ -189,7 +189,8 @@ export async function getMenuList(operator: SvcOperatorContext) {
  */
 export async function getMenuListbyAppId(operator: OperatorModel): Promise<MenuNode[]> {
   const token = await getUserToken(operator);
-  const userId = operator.userId ?? '';
+  // dot-1763: userId toàn khoảng trắng qua ??/guard rỗng, gửi trần upstream.
+  const userId = operator.userId?.trim() ?? '';
   if (!userId) throw new Error('Phiên đăng nhập thiếu mã người dùng');
   // dot-1750: trim-pick, org toàn khoảng trắng không che org thật.
   const organizeId = operator.topOrganizeId?.trim()

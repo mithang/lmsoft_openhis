@@ -208,8 +208,14 @@ const ZT_LABELS: Record<string, string> = {
   false: 'Không hiệu lực',
 };
 
-/** zt hiệu lực mẫu phí: 1/true Hiệu lực, 0/false Không hiệu lực; khác -> mã chưa xác minh. */
+/** zt hiệu lực mẫu phí: 1/true Hiệu lực, 0/false Không hiệu lực; khác -> mã chưa xác minh.
+ * dot-1763: DTO zt là string, form gửi 'true'/'false' còn .NET bool
+ * ToString là 'True'/'False' -> khớp true/false không phân biệt hoa/thường
+ * ở chi tiết/grid mẫu phí, mã lạ vẫn chưa xác minh. Chỉ nhãn hiển thị. */
 export function ztLabel(value: unknown): string {
+  const code = codeOf(value);
+  const lower = code.toLowerCase();
+  if (lower === 'true' || lower === 'false') return ZT_LABELS[lower];
   return labelFrom(ZT_LABELS, value);
 }
 
@@ -296,8 +302,9 @@ export function parseNotchGradeList(data: unknown): NotchGradeOption[] | null {
   for (const raw of data) {
     if (!raw || typeof raw !== 'object' || Array.isArray(raw)) continue;
     const rec = raw as Record<string, unknown>;
-    const code = codeOf(rec.Code ?? rec.code);
-    const name = codeOf(rec.Name ?? rec.name);
+    // dot-1763: Code/Name ''/toàn khoảng trắng qua ?? che code/name thật.
+    const code = codeOf(rec.Code) || codeOf(rec.code);
+    const name = codeOf(rec.Name) || codeOf(rec.name);
     if (!code || !name || seen.has(code)) continue;
     seen.add(code);
     items.push({ code, name });

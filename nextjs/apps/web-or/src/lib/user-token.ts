@@ -56,17 +56,34 @@ const cache = new Map<string, CachedToken>();
 /** dot-185: gộp các lần xin token song song cùng user thành 1 request AuthCenter. */
 const inflight = new Map<string, Promise<string>>();
 
+/** dot-1763: trim-pick account/org/userName cho GetUserToken — ?? cũ để
+ * userCode/topOrganizeId toàn khoảng trắng che userName/organizeId thật,
+ * gửi org khoảng trắng lên AuthCenter và khóa cache theo chuỗi chưa trim
+ * (cùng user/org hai khóa). Thiếu account/org -> throw trước upstream
+ * (caller users/menu đã guard org như vậy từ dot-1750); không fallback demo. */
+export function resolveUserTokenContext(operator: OperatorModel): {
+  account: string;
+  organizeId: string;
+  userName: string;
+  cacheKey: string;
+} {
+  const account = operator.userCode?.trim() || operator.userName?.trim() || '';
+  if (!account) throw new Error('Phiên đăng nhập thiếu mã người dùng');
+  const organizeId = operator.topOrganizeId?.trim() || operator.organizeId?.trim() || '';
+  if (!organizeId) throw new Error('Phiên đăng nhập thiếu mã tổ chức');
+  const userName = operator.userName?.trim() || account;
+  const identity = operator.userId?.trim() || account;
+  return { account, organizeId, userName, cacheKey: `${identity}@${organizeId}` };
+}
+
 /** JWT theo user thật; tự xin lại khi hết hạn (theo `exp`, xin lại trước 60s). */
 export async function getUserToken(operator: OperatorModel): Promise<string> {
-  const key = `${operator.userId ?? operator.userCode ?? ''}@${operator.topOrganizeId ?? ''}`;
+  const { account, organizeId, userName, cacheKey: key } = resolveUserTokenContext(operator);
   const cached = cache.get(key);
   if (cached && cached.expiresAtMs - Date.now() > 60_000) return cached.token;
   const pending = inflight.get(key);
   if (pending) return pending;
   const promise = (async (): Promise<string> => {
-  const account = operator.userCode ?? operator.userName ?? '';
-  if (!account) throw new Error('Phiên đăng nhập thiếu mã người dùng');
-  const organizeId = operator.topOrganizeId ?? '';
   const res = await authClient().post(
     '/api/Auth/GetUserToken',
     {
@@ -76,7 +93,7 @@ export async function getUserToken(operator: OperatorModel): Promise<string> {
       Data: {
         TopOrganizeId: organizeId,
         UserCode: account,
-        UserName: operator.userName ?? account,
+        UserName: userName,
         Account: account,
         Timestamp: formatDotNetTimestamp(),
         KeyLicense: BASE_API_LICENSE,

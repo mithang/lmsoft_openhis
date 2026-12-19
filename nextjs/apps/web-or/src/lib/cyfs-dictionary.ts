@@ -47,7 +47,16 @@ function asRecord(v: unknown): LooseRecord | null {
 }
 
 function pick(rec: LooseRecord, camel: string, pascal: string): unknown {
-  return rec[camel] ?? rec[pascal];
+  // dot-1763: alias camel ''/toàn khoảng trắng qua ?? che alias PascalCase
+  // thật (code/name/org/zt) -> mục bị bỏ oan; chọn alias có nội dung đầu
+  // tiên, mảng/object tính là có nội dung (items), hết thì undefined.
+  for (const v of [rec[camel], rec[pascal]]) {
+    if (v === null || v === undefined) continue;
+    if (typeof v === 'string' && v.trim() === '') continue;
+    if (Array.isArray(v) && v.length === 0) continue;
+    return v;
+  }
+  return undefined;
 }
 
 function textOf(v: unknown): string {

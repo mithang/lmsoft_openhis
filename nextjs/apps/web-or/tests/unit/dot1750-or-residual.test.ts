@@ -86,7 +86,8 @@ describe('dot-1750 tên cơ sở không fallback orgs[0]', () => {
     const route = read('src/app/api/menu/route.ts');
     expect(route).not.toContain('orgs[0]');
     expect(route).toContain('operator.topOrganizeId?.trim()');
-    expect(route).toContain('?.name ??\n      null;');
+    expect(route).toContain('[o.organizeId, o.topOrganizeId]');
+    expect(route).toContain('matchedOrg?.name?.trim() ? matchedOrg.name.trim() : null');
   });
 
   it('chon-co-so: khớp session trim/case-insensitive, không orgs[0]', () => {
