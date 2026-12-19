@@ -35,9 +35,10 @@ describe('dot-1549 PDS formatLocalDate qsrj/jsrj không lệch múi giờ', () =
       join(process.cwd(), 'src/app/chung-tu-nhap-xuat/page.tsx'),
       'utf8',
     );
-    expect(page).toContain("import { formatLocalDate } from '@/lib/local-date';");
+    // dot-1757: import thêm addMonthsClamped (trừ tháng kẹp cuối tháng).
+    expect(page).toContain("import { addMonthsClamped, formatLocalDate } from '@/lib/local-date';");
     expect(page).toContain(
-      'const qsrj = formatLocalDate(new Date(now.getFullYear(), now.getMonth() - 2, now.getDate()));',
+      'const qsrj = formatLocalDate(addMonthsClamped(now, -2));',
     );
     expect(page).toContain(
       'const jsrj = formatLocalDate(new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1));',

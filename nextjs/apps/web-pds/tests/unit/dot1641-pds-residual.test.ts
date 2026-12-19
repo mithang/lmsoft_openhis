@@ -31,7 +31,8 @@ describe('dot-1641 PDS residual filter gốc thay listParams hardcode', () => {
   it('don-hang startTime -1 tháng/endTime hôm nay endOfDay, ffzt Tất cả -1 numeric', () => {
     const page = readApp('src/app/don-hang/page.tsx');
     expect(page).not.toContain("listParams: { ffzt: -1");
-    expect(page).toContain('now.getMonth() - 1');
+    // dot-1757: trừ 1 tháng kẹp cuối tháng như AddMonths(-1) gốc.
+    expect(page).toContain('const startTime = formatLocalDate(addMonthsClamped(now, -1));');
     expect(page).toContain(
       "{ name: 'startTime', label: 'Từ ngày', type: 'date', defaultValue: startTime }",
     );

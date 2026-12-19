@@ -1,6 +1,6 @@
 import { Shell } from '@/components/Shell';
 import { ParityPanel } from '@/components/ParityPanel';
-import { formatLocalDate } from '@/lib/local-date';
+import { addMonthsClamped, formatLocalDate } from '@/lib/local-date';
 import { requireOperator } from '@/lib/require-operator';
 import { YFBM_OPTIONS } from '@/lib/yfbm-options';
 
@@ -11,8 +11,11 @@ export default async function Page() {
   const operator = await requireOperator();
   // dot-1641: gốc ApplyOutStock startTime = DateTime.Now.AddMonths(-1)
   // 00:00, endTime = DateTime.Now.AddHours(1) (lịch local).
+  // dot-1757: trừ 1 tháng kẹp cuối tháng như AddMonths(-1) gốc, không
+  // dựng new Date(y, m - 1, d) kẻo tràn tháng (31/03 -> 03/03 thay
+  // vì 28/02) cắt mất phiếu lĩnh cuối kỳ trước.
   const now = new Date();
-  const startTime = formatLocalDate(new Date(now.getFullYear(), now.getMonth() - 1, now.getDate()));
+  const startTime = formatLocalDate(addMonthsClamped(now, -1));
   const endTime = formatLocalDate(now);
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>

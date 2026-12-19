@@ -1,7 +1,7 @@
 import { Shell } from '@/components/Shell';
 import { ParityPanel } from '@/components/ParityPanel';
 import { StockActionPanel } from '@/components/StockActionPanel';
-import { formatLocalDate } from '@/lib/local-date';
+import { addMonthsClamped, formatLocalDate } from '@/lib/local-date';
 import { requireOperator } from '@/lib/require-operator';
 import { YFBM_OPTIONS } from '@/lib/yfbm-options';
 
@@ -14,8 +14,11 @@ export default async function Page() {
   // Czsj < jsrj) — jsrj lấy ngày mai để chứng từ hôm nay không bị cắt.
   // dot-1549: format ngày local, không format UTC kẻo lệch 1 ngày
   // ở Asia/Saigon làm jsrj thành hôm nay và cắt mất chứng từ hôm nay.
+  // dot-1757: trừ 2 tháng kẹp cuối tháng như AddMonths(-2) gốc, không
+  // dựng new Date(y, m - 2, d) kẻo tràn tháng (31/08 -> 01/07 thay
+  // vì 30/06) cắt mất chứng từ cuối kỳ.
   const now = new Date();
-  const qsrj = formatLocalDate(new Date(now.getFullYear(), now.getMonth() - 2, now.getDate()));
+  const qsrj = formatLocalDate(addMonthsClamped(now, -2));
   const jsrj = formatLocalDate(new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1));
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
