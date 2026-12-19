@@ -155,6 +155,13 @@ export const commonLibraryTabConfigs: Record<'sfdl' | 'hc' | 'sfxm' | 'yzpc', Ba
       { name: 'ssbz', label: 'Cờ thực hiện', type: 'checkbox', defaultValue: '1', hideInTable: true },
       { name: 'tsbz', label: 'Cờ đặc biệt', type: 'checkbox', defaultValue: '0', hideInTable: true },
       { name: 'sfbz', label: 'Cờ thu phí', type: 'checkbox', defaultValue: '1', hideInTable: true },
+      { name: 'zfxz', label: 'Tính chất tự trả', type: 'select', required: true, options: [{ value: '', label: '==Vui lòng chọn==' }, { value: '1', label: 'Tự trả' }, { value: '4', label: 'Loại A' }, { value: '5', label: 'Loại B' }, { value: '6', label: 'Loại C' }] },
+      { name: 'pzwh', label: 'Số đăng ký', hideInTable: true },
+      { name: 'wjdm', label: 'Mã giá', hideInTable: true },
+      { name: 'duration', label: 'Thời lượng (phút)', type: 'number', step: '1', hideInTable: true },
+      { name: 'bz', label: 'Ghi chú', type: 'textarea', hideInTable: true },
+      { name: 'zfbl', label: 'Tỷ lệ tự trả', type: 'number', step: 'any', hideInTable: true },
+      { name: 'dwjls', label: 'Số lượng đơn vị tính', type: 'number', step: '1', defaultValue: '1', hideInTable: true },
     ],
     note: 'Tích chọn nhiều hạng mục rồi bấm Đồng bộ: hệ thống gửi Type=sfxm kèm danh sách mã hạng mục đã chọn (idList) vào cơ sở hiện tại, đúng nút Đồng bộ của tab Hạng mục thu phí cơ bản gốc; hạng mục đã đồng bộ sẽ bị từ chối. Thêm mới/Sửa ghi thẳng vào thư viện chung như form gốc.',
     toolbarActions: [

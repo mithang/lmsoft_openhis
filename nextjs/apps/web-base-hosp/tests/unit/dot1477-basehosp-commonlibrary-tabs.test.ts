@@ -67,6 +67,7 @@ const EXPECTED = {
       'sfxmmc', 'gg', 'sfxmCode', 'ybdm', 'gjybdm', 'gjybmc',
       'sccj', 'dj', 'sfdlmc', 'cxjje', 'zt', 'px',
       'py', 'sfdlCode', 'badlCode', 'sqlx', 'dw', 'mzzybz', 'ybbz', 'ssdj', 'jjcl', 'ssbz', 'tsbz', 'sfbz', // dot-1601 +jjcl, dot-1610 +ssbz/tsbz/sfbz, dot-1627 +badlCode/sqlx
+      'zfxz', 'pzwh', 'wjdm', 'duration', 'bz', 'zfbl', 'dwjls', // dot-1643 form goc con thieu
     ],
   },
   yzpc: {
