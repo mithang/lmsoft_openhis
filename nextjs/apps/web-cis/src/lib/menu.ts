@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { firstNonBlank } from './text-normalize';
+import { firstNonBlank, parseDecimalNumber } from './text-normalize';
 
 /**
  * Menu thật từ BaseAPI `POST api/System/GetMenuListbyAppId` (dot-54, #59).
@@ -21,32 +21,51 @@ import { firstNonBlank } from './text-normalize';
 // dot-1640: id/name số (kiểu thật vendor hay trả int như E4/E5)
 // từng làm normalizeMenuNode ném và vỡ toàn bộ menu vì 1 node.
 const menuStr = z
-  .union([z.string(), z.number(), z.boolean()])
+  // Thiếu id/name vẫn ném như cũ (node không danh tính/tên là dữ
+  // liệu hỏng tường minh); object/mảng có mặt thì thành rỗng.
+  .union([
+    z.string(),
+    z.number(),
+    z.boolean(),
+    z.array(z.unknown()),
+    z.object({}).passthrough(),
+  ])
   // dot-1662: id/name boolean/NaN từng hiện 'true'/'NaN' làm mục
   // menu thật; sai kiểu thành rỗng để hiện '—'/mồ côi tường minh.
+  // dot-1756: id/name object/mảng từng ném vỡ toàn bộ menu như
+  // px boolean; mọi sai kiểu đều thành rỗng, không vỡ 1 node.
   .transform((v) =>
-    typeof v === 'boolean' || (typeof v === 'number' && !Number.isFinite(v))
-      ? ''
-      : String(v),
+    typeof v === 'string' ||
+    (typeof v === 'number' && Number.isFinite(v))
+      ? String(v)
+      : '',
   );
 // dot-1652: các field chuỗi còn lại cùng họ id/name dot-1640 —
 // parentId/code/zt số từng làm normalizeMenuNode ném vỡ toàn menu;
 // px chuỗi số cũng vậy. Ép về đúng kiểu hiển thị/so khớp.
-const menuOptStr = menuStr.nullable().optional();
+// dot-1756: menuOptStr boolean/object từng thành '' (menuStr) hoặc
+// ném vỡ menu; boolean không phải mã/tên nên thành null như optStr
+// catalog/users dot-1662 (parentId null vẫn là gốc, urlAddress null
+// vẫn ẩn ghi chú như '' cũ).
+const menuOptStr = z
+  .unknown()
+  .optional()
+  .transform((v) =>
+    v === undefined
+      ? undefined
+      : typeof v === 'string' ||
+          (typeof v === 'number' && Number.isFinite(v))
+        ? String(v)
+        : null,
+  );
 const menuPx = z
-  .union([z.number(), z.string()])
-  .nullable()
+  .unknown()
   .optional()
   .transform((v) => {
     if (v === null || v === undefined) return v;
-    const text = typeof v === 'string' ? v.trim() : '';
-    const n =
-      typeof v === 'number'
-        ? v
-        : /^-?\d+(\.\d+)?$/.test(text)
-          ? Number(text)
-          : NaN;
-    return Number.isFinite(n) ? n : null;
+    // dot-1756: px boolean/object từng ném vỡ toàn menu (union chỉ
+    // number|string); px '+5'/'.5'/'5.' từng thành null như thiếu.
+    return parseDecimalNumber(v);
   });
 export const MenuNodeSchema = z.object({
   id: menuStr,

@@ -5,6 +5,7 @@ import {
   type CenterPatient,
   type DrgMedRecord,
 } from './manage-api';
+import { parseDecimalNumber } from './text-normalize';
 
 /**
  * Dựng record đầu vào engine DRG từ zyh (dot-108 #116) — chỉ đọc.
@@ -77,8 +78,10 @@ export function parseAge(value: unknown): number | null {
  * hỏng/hậu tố rác -> null fail-closed như dot-1631/1640/1652.
  */
 export function parseRyrqCalendarDate(
-  raw: string,
+  raw: unknown,
 ): { year: number; month: number; day: number } | null {
+  // dot-1756: Ryrq boolean/object runtime từng vỡ .trim() cả nhóm DRG.
+  if (typeof raw !== 'string') return null;
   const text = raw.trim();
   // dot-1743 (verify dot-1732 §5): tab/nhiều khoảng trắng trước
   // giờ, 'a.m.'/'p.m.', offset chỉ giờ ('+07') cùng ngày thật;
@@ -127,7 +130,8 @@ export function calcInHospitalDays(ryrq: string | null | undefined, now: Date): 
   // dot-1607: ryrq đệm trim; dot-1732 dùng chung ngữ pháp
   // parseRyrqCalendarDate với identity (ISO 1 chữ số/t-z thường/
   // slash AM-PM-offset/chấm YMD đọc được, ngày-giờ hỏng null).
-  const raw = (ryrq ?? '').trim();
+  // dot-1756: ryrq boolean/object runtime -> null như thiếu.
+  const raw = typeof ryrq === 'string' ? ryrq.trim() : '';
   if (!raw) return null;
   const parts = parseRyrqCalendarDate(raw);
   if (!parts) {
@@ -168,20 +172,25 @@ export function buildDrgRecordFromData(
     throw new DrgRecordNotFoundError(`Không tìm thấy hồ sơ nội trú có số nhập viện ${zyh}`);
   }
   const zdList = [...diags]
-    .filter((d) => d.Zddm && d.Zddm.trim().length > 0)
+    // dot-1756: Zddm boolean/object từng vỡ .trim() (truthy không có
+    // trim), phần tử diag null/vô hướng cũng vậy; chỉ mã chuỗi/số
+    // hữu hạn mới là chẩn đoán, ZdOrder boolean từng Number(true)=1
+    // xếp lên đầu và '0x2'/'1e1' thành thứ tự giả.
+    .filter(
+      (d) =>
+        d !== null &&
+        typeof d === 'object' &&
+        ((typeof d.Zddm === 'string' && d.Zddm.trim().length > 0) ||
+          (typeof d.Zddm === 'number' && Number.isFinite(d.Zddm))),
+    )
     .sort((a, b) => {
-      // dot-1607: ZdOrder trắng Number('   ')=0 từng xếp chẩn đoán
-      // không thứ tự lên đầu; không hữu hạn cũng xuống cuối như thiếu.
-      const order = (v: string | number | null | undefined): number => {
-        if (v === null || v === undefined || (typeof v === 'string' && v.trim() === '')) {
-          return Number.MAX_SAFE_INTEGER;
-        }
-        const n = Number(v);
-        return Number.isFinite(n) ? n : Number.MAX_SAFE_INTEGER;
+      const order = (v: unknown): number => {
+        const n = parseDecimalNumber(v);
+        return n !== null ? n : Number.MAX_SAFE_INTEGER;
       };
       return order(a.ZdOrder) - order(b.ZdOrder);
     })
-    .map((d) => (d.Zddm as string).trim());
+    .map((d) => String(d.Zddm).trim());
   if (zdList.length === 0) {
     throw new DrgRecordNotFoundError(`Hồ sơ ${zyh} không có chẩn đoán nào để nhóm DRG`);
   }

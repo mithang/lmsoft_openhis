@@ -87,6 +87,11 @@ export async function getUserToken(operator: OperatorModel): Promise<string> {
   // account/org trắng gửi nguyên văn AuthCenter.
   const organizeId = sessionOrgCode(operator);
   const key = userTokenCacheKey(operator, organizeId);
+  // dot-1756: dọn token hết hạn ngay khi vào, không chỉ khi xin mới
+  // thành công — AuthCenter lỗi kéo dài từng giữ token chết vô hạn.
+  for (const [k, v] of cache) {
+    if (v.expiresAtMs <= Date.now()) cache.delete(k);
+  }
   const cached = cache.get(key);
   if (cached && cached.expiresAtMs - Date.now() > 60_000) return cached.token;
   const pending = inflight.get(key);
@@ -165,6 +170,10 @@ export async function getServiceToken(organizeId?: string | null): Promise<strin
   const org = organizeId?.trim() || '';
   const account = process.env.SVC_NEXTJS_ACCOUNT?.trim();
   const key = serviceTokenCacheKey(org, account);
+  // dot-1756: prune khi vào như cache user ở trên.
+  for (const [k, v] of serviceTokenCache) {
+    if (v.expiresAtMs <= Date.now()) serviceTokenCache.delete(k);
+  }
   const cached = serviceTokenCache.get(key);
   if (cached && cached.expiresAtMs - Date.now() > 60_000) {
     return cached.token;

@@ -81,8 +81,8 @@ export function CisWriteForm({ slug }: { slug: string }) {
           onChange={(e) => { setActionName(e.target.value); setValues({}); setConfirm(false); setError(null); setResult(null); }}
           className={inputCls}
         >
-          {actions.map((a) => (
-            <option key={a.action} value={a.action}>{a.title}</option>
+          {actions.map((a, ai) => (
+            <option key={`${a.action}-${ai}`} value={a.action}>{a.title}</option>
           ))}
         </select>
       </label>
@@ -93,11 +93,13 @@ export function CisWriteForm({ slug }: { slug: string }) {
         onSubmit={(e) => { e.preventDefault(); void submit(); }}
       >
         <div className="grid gap-4 md:grid-cols-2">
-          {cfg.fields.map((f) => (
-            <label key={f.name} className={`flex flex-col gap-1 text-sm font-medium text-slate-800 ${f.type === 'json' || f.type === 'textarea' ? 'md:col-span-2' : ''}`}>
+          {cfg.fields.map((f, fi) => (
+            <label key={`${f.name}-${fi}`} className={`flex flex-col gap-1 text-sm font-medium text-slate-800 ${f.type === 'json' || f.type === 'textarea' ? 'md:col-span-2' : ''}`}>
               {f.label}{f.required ? ' *' : ''}
               {f.type === 'json' || f.type === 'textarea' ? (
                 <textarea
+                  name={f.name}
+                  aria-label={f.label}
                   value={values[f.name] ?? ''}
                   placeholder={f.placeholder}
                   rows={4}
@@ -106,14 +108,18 @@ export function CisWriteForm({ slug }: { slug: string }) {
                 />
               ) : f.options ? (
                 <select
+                  name={f.name}
+                  aria-label={f.label}
                   value={values[f.name] ?? ''}
                   onChange={(e) => setValues({ ...values, [f.name]: e.target.value })}
                   className={inputCls}
                 >
-                  {f.options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+                  {f.options.map((o, oi) => <option key={`${o.value}-${oi}`} value={o.value}>{o.label}</option>)}
                 </select>
               ) : (
                 <input
+                  name={f.name}
+                  aria-label={f.label}
                   type={f.type === 'number' ? 'number' : f.type === 'date' ? 'date' : f.type === 'datetime' ? 'datetime-local' : 'text'}
                   min={f.type === 'number' ? 0 : undefined}
                   step={f.type === 'number' ? 'any' : undefined}

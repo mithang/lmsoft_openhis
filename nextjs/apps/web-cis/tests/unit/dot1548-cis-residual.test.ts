@@ -79,7 +79,9 @@ describe('dot-1548 yplx/yfCode đệm — lọc/đếm/join nhất quán nhãn d
 
   it('trang chủ đếm đông y + parse ?yplx= qua helper chung; 2 route BFF cùng parse', () => {
     const page = readSrc('app/page.tsx');
-    expect(page).toContain("normalizeYplxCode(d.yplx) === '2'");
+    // dot-1756 fix-forward: dot-1743 đếm qua normalizeNumericCode
+    // (yplx '02'/'+2' cũng là đông y), khóa nguồn theo helper mới.
+    expect(page).toContain("normalizeNumericCode(d.yplx) === '2'");
     expect(page).not.toContain("d.yplx === '2'");
     expect(page).toContain('parseYplxFilter(sp.yplx)');
     expect(readSrc('app/api/drug-usage/route.ts')).toContain("parseYplxFilter(sp.get('yplx'))");

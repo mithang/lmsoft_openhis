@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { AppTable, ErrorState, LoadingState } from '@his-next/ui-web';
 import { foldSearchText, formatCellValue, friendlyErrorMessage } from '@his-next/i18n';
-import { collapseSearchWhitespace, errorText, firstNonBlank } from '@/lib/text-normalize';
+import { collapseSearchWhitespace, errorText, firstNonBlank, normalizeTestId } from '@/lib/text-normalize';
 
 export type Row = Record<string, unknown>;
 
@@ -128,6 +128,9 @@ export function CatalogClient({
   onSelectRow?: (row: Row) => void;
   selectLabel?: string;
 }) {
+  // dot-1756: testId đệm/khoảng trắng từng ra data-testid có dấu
+  // cách không khớp selector; chuẩn hoá một lần cho mọi testid con.
+  const safeTestId = normalizeTestId(testId, 'catalog');
   const [rows, setRows] = useState<Row[] | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [query, setQuery] = useState('');
@@ -198,7 +201,7 @@ export function CatalogClient({
 
   if (loadError) {
     return (
-      <div data-testid={`${testId}-error`}>
+      <div data-testid={`${safeTestId}-error`}>
         <ErrorState title="Không tải được danh sách" description={loadError} />
         <p className="mt-2 text-sm text-slate-600">Nguồn: {source}</p>
       </div>
@@ -206,7 +209,7 @@ export function CatalogClient({
   }
   if (rows === null) {
     return (
-      <div data-testid={`${testId}-loading`}>
+      <div data-testid={`${safeTestId}-loading`}>
         <LoadingState label="Đang tải danh sách…" />
       </div>
     );
@@ -218,7 +221,7 @@ export function CatalogClient({
         <label className="flex grow flex-col gap-1 text-sm font-medium text-slate-800">
           {searchPlaceholder}
           <input
-            data-testid={`${testId}-search`}
+            data-testid={`${safeTestId}-search`}
             value={query}
             onChange={(e) => {
               setQuery(e.target.value);
@@ -230,17 +233,18 @@ export function CatalogClient({
         </label>
       </div>
 
-      <p className="mb-2 text-sm text-slate-600" data-testid={`${testId}-count`}>
+      <p className="mb-2 text-sm text-slate-600" data-testid={`${safeTestId}-count`}>
         Tổng số: {filtered.length} / {rows.length} dòng
         {query.trim() ? ` — khớp từ khóa “${query.trim()}”` : ''}
       </p>
 
-      <div data-testid={`${testId}-table`}>
+      <div data-testid={`${safeTestId}-table`}>
         <AppTable
           caption={caption}
           columns={[
-            ...columns.map((c) => ({
-              key: c.key,
+            ...columns.map((c, ci) => ({
+              // dot-1756: 2 cột trùng key từng trùng khóa React/AppTable.
+              key: `${c.key}-${ci}`,
               header: c.header,
               render: (r: Row) =>
                 c.mono ? (
@@ -257,7 +261,7 @@ export function CatalogClient({
                     render: (r: Row) => (
                       <button
                         type="button"
-                        data-testid={`${testId}-select-${catalogCellText(r[searchKeys[0] ?? ''], 'text')}`}
+                        data-testid={`${safeTestId}-select-${normalizeTestId(catalogRowKey(r, rowKeyFields, 0), 'row')}`}
                         onClick={() => onSelectRow(r)}
                         className="inline-flex min-h-[44px] items-center justify-center rounded-md border border-slate-300 px-3 text-sm font-medium text-slate-800 hover:bg-slate-100"
                       >
@@ -284,11 +288,11 @@ export function CatalogClient({
       </div>
 
       {totalPages > 1 ? (
-        <p className="mt-2 flex flex-wrap items-center gap-2 text-sm text-slate-600" data-testid={`${testId}-pagination`}>
+        <p className="mt-2 flex flex-wrap items-center gap-2 text-sm text-slate-600" data-testid={`${safeTestId}-pagination`}>
           Trang {safePage} / {totalPages} — {filtered.length} dòng.
           <button
             type="button"
-            data-testid={`${testId}-prev`}
+            data-testid={`${safeTestId}-prev`}
             disabled={safePage <= 1}
             onClick={() => setPage(safePage - 1)}
             className="inline-flex min-h-[44px] items-center justify-center rounded-md border border-slate-300 px-3 text-sm font-medium text-slate-800 hover:bg-slate-100 disabled:opacity-40"
@@ -297,7 +301,7 @@ export function CatalogClient({
           </button>
           <button
             type="button"
-            data-testid={`${testId}-next`}
+            data-testid={`${safeTestId}-next`}
             disabled={safePage >= totalPages}
             onClick={() => setPage(safePage + 1)}
             className="inline-flex min-h-[44px] items-center justify-center rounded-md border border-slate-300 px-3 text-sm font-medium text-slate-800 hover:bg-slate-100 disabled:opacity-40"

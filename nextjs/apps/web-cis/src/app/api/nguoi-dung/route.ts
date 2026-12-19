@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { cleanQueryParam, conflictingQueryParams } from '@/lib/text-normalize';
+import { cleanQueryParam, conflictingQueryParams, parseDecimalIntParam } from '@/lib/text-normalize';
 import { z } from 'zod';
 import {
   fetchSysUserPage,
@@ -29,10 +29,12 @@ import {
  */
 const QuerySchema = z.object({
   keyword: z.string().trim().max(100).optional(),
-  offset: z.coerce.number().int().min(0).default(0),
-  limit: z.coerce.number().int().min(1).max(100).default(20),
+  offset: z.union([z.string(), z.number()]).transform((v) => parseDecimalIntParam(v)).pipe(z.number().int().min(0)).default(0),
+  limit: z.union([z.string(), z.number()]).transform((v) => parseDecimalIntParam(v)).pipe(z.number().int().min(1).max(100)).default(20),
   sort: z.string().trim().default('account'),
-  order: z.enum(['asc', 'desc']).default('asc'),
+  // dot-1756: order 'ASC'/'Desc' đệm-hoa từng 400 dù buildSysUserPageBody
+  // đã chuẩn hoá thường; sort đệm đã trim ở trên.
+  order: z.string().trim().toLowerCase().pipe(z.enum(['asc', 'desc'])).default('asc'),
   departmentCode: z.string().trim().max(50).optional(),
 });
 

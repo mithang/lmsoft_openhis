@@ -36,8 +36,8 @@ export function BlockedActionForm({
         className="flex flex-col gap-4 rounded-md border border-slate-200 bg-white p-4"
       >
         {hint ? <p className="text-sm text-slate-600">{hint}</p> : null}
-        {fields.map((f) => (
-          <label key={f.name} className="flex flex-col gap-1 text-sm font-medium text-slate-800">
+        {fields.map((f, fi) => (
+          <label key={`${f.name}-${fi}`} className="flex flex-col gap-1 text-sm font-medium text-slate-800">
             {f.label}
             <input
               name={f.name}

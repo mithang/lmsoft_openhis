@@ -9,6 +9,7 @@ import { authCenterUrl } from './env';
 import { getSession, SESSION_COOKIE } from './session';
 import { tokenCacheExpiresAtMs } from './user-token';
 import { stripCisSensitive } from './cis-sensitive';
+import { normalizeOptBool, parseDecimalNumber } from './text-normalize';
 
 /**
  * Danh mục dùng chung chỉ-đọc — dot-112 (#124, CIS), mở rộng dot-55 (#60).
@@ -87,44 +88,29 @@ const looseStr = z.union([z.string(), z.number(), z.boolean()]).nullable().optio
 // dot-1652: code/id khoa số, mzzybz chuỗi số, yjbz 1/0 từng vỡ
 // parse cả danh sách khoa vì 1 dòng.
 const optStr = z
-  .union([z.string(), z.number(), z.boolean()])
-  .nullable()
+  .unknown()
   .optional()
   .transform((v) =>
-    v === null || v === undefined || typeof v === 'boolean'
-      ? null
-      : typeof v === 'number' && !Number.isFinite(v)
-        ? null
-        : String(v),
+    // dot-1756: mã/tên object/mảng từng ném vỡ cả danh sách vì 1
+    // dòng (union chỉ string/number/boolean); sai kiểu thành thiếu
+    // như boolean dot-1662, không hiện '[object Object]'.
+    typeof v === 'string' ||
+          (typeof v === 'number' && Number.isFinite(v))
+        ? String(v)
+        : null,
   );
 const optNum = z
-  .union([z.number(), z.string(), z.boolean()])
-  .nullable()
+  .unknown()
   .optional()
   .transform((v) => {
-    if (v === null || v === undefined || typeof v === 'boolean') return null;
-    const text = typeof v === 'string' ? v.trim() : '';
-    const n =
-      typeof v === 'number'
-        ? v
-        : /^-?\d+(\.\d+)?$/.test(text)
-          ? Number(text)
-          : NaN;
-    return Number.isFinite(n) ? n : null;
+    // dot-1756: '+5'/'.5'/'5.' là số thật như normalizeNumericCode
+    // dot-1743; boolean/object/mảng thành null thay vì ném vỡ.
+    return parseDecimalNumber(v);
   });
 const optBool = z
-  .union([z.boolean(), z.number(), z.string()])
-  .nullable()
+  .unknown()
   .optional()
-  .transform((v) =>
-    v === null || v === undefined
-      ? v
-      : v === true || v === 1 || (typeof v === 'string' && ['1', 'true'].includes(v.trim().toLowerCase()))
-        ? true
-        : v === false || v === 0 || (typeof v === 'string' && ['0', 'false'].includes(v.trim().toLowerCase()))
-          ? false
-          : null,
-  );
+  .transform((v) => normalizeOptBool(v));
 
 /** Khoa — GetsysDepartList, 18 dòng probe (17 org demo + 1 org khác). */
 export const DepartSchema = z

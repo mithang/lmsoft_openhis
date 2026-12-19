@@ -147,6 +147,8 @@ describe('dot-1597 guard tĩnh', () => {
     expect(read('app/api/cis/write/route.ts')).toContain('slug: z.string().trim().min(1)');
     expect(read('middleware.ts')).toContain('SESSION_COOKIE)?.value?.trim()');
     expect(read('components/PatientRecord360Search.tsx')).toContain('useState(initialZyh.trim())');
-    expect(read('app/danh-sach-noi-tru/y-lenh/page.tsx')).toContain("(sp.yzlx ?? '').trim()");
+    // dot-1756 fix-forward: dot-1696 yzlx qua unambiguousQueryValue
+    // (lặp mâu thuẫn không tự chọn tab), vẫn trim trước khớp tab.
+    expect(read('app/danh-sach-noi-tru/y-lenh/page.tsx')).toContain("(unambiguousQueryValue(sp.yzlx) ?? '').trim()");
   });
 });

@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { searchText } from './text-normalize';
+import { parseDecimalNumber, searchText } from './text-normalize';
 
 /**
  * Khu bệnh / quan hệ khoa–khu CHỈ-ĐỌC — dot-117 (#130, CIS), lấp stub
@@ -28,32 +28,24 @@ const looseStr = z.union([z.string(), z.number(), z.boolean()]).nullable().optio
 // dot-1652: bqCode/ks/bq số, bqId chuỗi số từng vỡ parse cả danh
 // sách khu/quan hệ; ép về đúng kiểu so khớp/hiển thị.
 const optStr = z
-  .union([z.string(), z.number(), z.boolean()])
-  .nullable()
+  .unknown()
   .optional()
   .transform((v) =>
-    // dot-1662: mã/tên boolean là sai kiểu -> thiếu, không vỡ cả
-    // danh sách và không hiện 'true' như mã thật.
-    v === null || v === undefined || typeof v === 'boolean'
-      ? null
-      : typeof v === 'number' && !Number.isFinite(v)
-        ? null
-        : String(v),
+    // dot-1756: mã/tên object/mảng từng ném vỡ cả danh sách vì 1
+    // dòng (union chỉ string/number/boolean); sai kiểu thành thiếu
+    // như boolean dot-1662, không hiện '[object Object]'.
+    typeof v === 'string' ||
+          (typeof v === 'number' && Number.isFinite(v))
+        ? String(v)
+        : null,
   );
 const optNum = z
-  .union([z.number(), z.string(), z.boolean()])
-  .nullable()
+  .unknown()
   .optional()
   .transform((v) => {
-    if (v === null || v === undefined || typeof v === 'boolean') return null;
-    const text = typeof v === 'string' ? v.trim() : '';
-    const n =
-      typeof v === 'number'
-        ? v
-        : /^-?\d+(\.\d+)?$/.test(text)
-          ? Number(text)
-          : NaN;
-    return Number.isFinite(n) ? n : null;
+    // dot-1756: '+5'/'.5'/'5.' là số thật như normalizeNumericCode
+    // dot-1743; boolean/object/mảng thành null thay vì ném vỡ.
+    return parseDecimalNumber(v);
   });
 
 /** 1 khu bệnh — GetsysPatiAreaList, 3 dòng probe dot-117. */

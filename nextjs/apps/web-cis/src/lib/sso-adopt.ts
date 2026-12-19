@@ -1,7 +1,7 @@
 import Redis from 'ioredis';
 import { OperatorModelSchema, type OperatorModel } from '@his-next/shared-types';
 import { redisPassword, redisUrl } from './env';
-import { firstNonBlank, resolveSafeNextPath } from './text-normalize';
+import { firstNonBlank, normalizeOptBool, resolveSafeNextPath } from './text-normalize';
 
 /**
  * Nhận phiên SSO .NET (dot-87, UALogin portal CIS — theo mẫu dot-84 đã
@@ -100,12 +100,10 @@ export function normalizeOperator(raw: unknown): OperatorModel | null {
       ? [...new Set(list.map((x) => asStr(x)).filter((x): x is string => x !== null))]
       : null;
   };
-  const asBool = (v: unknown): boolean | undefined => {
-    if (typeof v === 'boolean') return v;
-    if (v === 1 || (typeof v === 'string' && ['1', 'true'].includes(v.trim().toLowerCase()))) return true;
-    if (v === 0 || (typeof v === 'string' && ['0', 'false'].includes(v.trim().toLowerCase()))) return false;
-    return undefined;
-  };
+  // dot-1756: cờ admin ' 01 '/'+1'/'1.0'/'-0' là boolean thật như
+  // optBool dot-1756; lạ/thiếu -> undefined như cũ.
+  const asBool = (v: unknown): boolean | undefined =>
+    normalizeOptBool(v) ?? undefined;
   const candidate = {
     userId: asStr(o['UserId']),
     staffId: asStr(o['StaffId']),

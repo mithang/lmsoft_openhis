@@ -104,19 +104,23 @@ export function CisWorkspace({ slug }: { slug: string }) {
       >
         {cfg.fields.length > 0 && (
           <div className="grid gap-4 md:grid-cols-2">
-            {cfg.fields.map((f) => (
-              <label key={f.name} className="flex flex-col gap-1 text-sm font-medium text-slate-800">
+            {cfg.fields.map((f, fi) => (
+              <label key={`${f.name}-${fi}`} className="flex flex-col gap-1 text-sm font-medium text-slate-800">
                 {f.label}
                 {f.options ? (
                   <select
+                    name={f.name}
+                    aria-label={f.label}
                     value={values[f.name] ?? ''}
                     onChange={(e) => setValues({ ...values, [f.name]: e.target.value })}
                     className="min-h-[44px] rounded-md border border-slate-300 px-3 text-base outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-600"
                   >
-                    {f.options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+                    {f.options.map((o, oi) => <option key={`${o.value}-${oi}`} value={o.value}>{o.label}</option>)}
                   </select>
                 ) : (
                   <input
+                    name={f.name}
+                    aria-label={f.label}
                     type={f.type === 'date' ? 'date' : 'text'}
                     value={values[f.name] ?? ''}
                     onChange={(e) => setValues({ ...values, [f.name]: e.target.value })}

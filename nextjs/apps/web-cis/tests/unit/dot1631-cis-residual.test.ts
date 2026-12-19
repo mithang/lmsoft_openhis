@@ -210,7 +210,8 @@ describe('dot-1631 race/thành công giả (khóa tĩnh)', () => {
 
   it('logout/chép mã không báo thành công giả', () => {
     const logout = src('components/LogoutButton.tsx');
-    expect(logout).toContain('if (!res.ok) throw');
+    // dot-1756 fix-forward: dot-1640 thêm ok:false vào cùng guard.
+    expect(logout).toContain('if (!res.ok || json?.ok !== true) throw');
     expect(logout).toContain('Chưa đăng xuất được');
     const drug = src('components/DrugUsageDictionary.tsx');
     expect(drug).toContain('ok = document.execCommand');

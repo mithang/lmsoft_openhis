@@ -8,7 +8,7 @@ import { baseApi } from './baseapi';
 import { getSession, SESSION_COOKIE } from './session';
 import { BFF_APP_ID, getUserToken } from './user-token';
 import { stripCisSensitive } from './cis-sensitive';
-import { safeCount } from './text-normalize';
+import { normalizeOptBool, safeCount } from './text-normalize';
 
 /**
  * Bảng người dùng chỉ-đọc — dot-114 (#126, CIS; copy mẫu dot-56/dot-111).
@@ -42,31 +42,21 @@ import { safeCount } from './text-normalize';
 // dot-1652: account/gh/departmentCode số, locked 1/0, total chuỗi
 // số từng vỡ parse cả trang người dùng vì 1 dòng/1 field.
 const optStr = z
-  .union([z.string(), z.number(), z.boolean()])
-  .nullable()
+  .unknown()
   .optional()
   .transform((v) =>
-    // dot-1662: mã/tên boolean là sai kiểu -> thiếu, không vỡ cả
-    // danh sách và không hiện 'true' như mã thật.
-    v === null || v === undefined || typeof v === 'boolean'
-      ? null
-      : typeof v === 'number' && !Number.isFinite(v)
-        ? null
-        : String(v),
+    // dot-1756: mã/tên object/mảng từng ném vỡ cả danh sách vì 1
+    // dòng (union chỉ string/number/boolean); sai kiểu thành thiếu
+    // như boolean dot-1662, không hiện '[object Object]'.
+    typeof v === 'string' ||
+          (typeof v === 'number' && Number.isFinite(v))
+        ? String(v)
+        : null,
   );
 const optBool = z
-  .union([z.boolean(), z.number(), z.string()])
-  .nullable()
+  .unknown()
   .optional()
-  .transform((v) =>
-    v === null || v === undefined
-      ? v
-      : v === true || v === 1 || (typeof v === 'string' && ['1', 'true'].includes(v.trim().toLowerCase()))
-        ? true
-        : v === false || v === 0 || (typeof v === 'string' && ['0', 'false'].includes(v.trim().toLowerCase()))
-          ? false
-          : null,
-  );
+  .transform((v) => normalizeOptBool(v));
 const looseStr = z.union([z.string(), z.number(), z.boolean()]).nullable().optional();
 
 /**

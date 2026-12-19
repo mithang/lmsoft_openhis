@@ -141,6 +141,57 @@ export function collapseSearchWhitespace(v: string): string {
   return v.trim().replace(/\s+/g, ' ');
 }
 
+/** Số thập phân vendor dạng khác (dot-1756): optNum/menuPx từng chỉ
+ * nhận '-?\d+(\.\d+)?' nên '+5'/'.5'/'5.' thành null như thiếu,
+ * trái normalizeNumericCode dot-1743 đã nhận '+1'/'1.'. Chỉ thập
+ * phân nguyên văn (dấu +/-, thiếu phần nguyên hoặc phần thập phân)
+ * mới đọc; hex/khoa học/boolean/object là thiếu. KHÔNG dùng cho
+ * write form — '+5'/'.5' ở write vẫn chặn fail-closed dot-1662. */
+export function parseDecimalNumber(v: unknown): number | null {
+  if (typeof v === 'number') return Number.isFinite(v) ? v : null;
+  if (typeof v !== 'string') return null;
+  const text = v.trim();
+  if (!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(text)) return null;
+  const n = Number(text);
+  return Number.isFinite(n) ? n : null;
+}
+
+/** Cờ boolean vendor dạng khác (dot-1756): optBool catalog/users và
+ * asBool SSO từng chỉ nhận '1'/'0'/'true'/'false' nên ' 01 '/' +1 '/
+ * '1.0'/'-0' thành null/undefined như thiếu cờ, trái yjbz PACS
+ * dot-1743. null/undefined giữ nguyên để schema phân biệt thiếu;
+ * giá trị lạ -> null. */
+export function normalizeOptBool(
+  v: unknown,
+): boolean | null | undefined {
+  if (v === null || v === undefined) return v;
+  if (v === true || normalizeNumericCode(v) === '1') return true;
+  if (v === false || normalizeNumericCode(v) === '0') return false;
+  if (typeof v === 'string') {
+    const text = v.trim().toLowerCase();
+    if (text === 'true') return true;
+    if (text === 'false') return false;
+  }
+  return null;
+}
+
+/** Tham số nguyên query BFF (dot-1756): z.coerce.number từng nhận
+ * '0x10'/'1e2' thành 16/100 như parsePaginationParam dot-1662 đã
+ * chặn ở drug-usage; '+5'/'05'/'5.'/'5.0' là nguyên thật. Phân số
+ * thật/hex/khoa học -> null để schema pipe number 400 tường minh. */
+export function parseDecimalIntParam(v: unknown): number | null {
+  const n = parseDecimalNumber(v);
+  return n !== null && Number.isInteger(n) ? n : null;
+}
+
+/** testId từ prop (dot-1756): testId đệm/chứa khoảng trắng từng ra
+ * data-testid=" khoa -search" không khớp selector E2E; gộp khoảng
+ * trắng thành '-', trắng/rỗng lùi fallback. */
+export function normalizeTestId(v: unknown, fallback: string): string {
+  const text = typeof v === 'string' ? v.trim().replace(/\s+/g, '-') : '';
+  return text || fallback;
+}
+
 /** Số đếm/tổng hiển thị (dot-1619): total/records vendor âm, thập
  * phân, NaN/Infinity hoặc nhỏ hơn số dòng đã trả từng hiện thô
  * ('Tổng -3', 'Trang 1/2.5', '5 / 2 người dùng'). Chuẩn hoá số
@@ -154,12 +205,15 @@ export function safeCount(value: unknown, minimum = 0): number {
   // thập phân vendor; tổng cực lớn kẹp MAX_SAFE_INTEGER để phân
   // trang/format không ra số không biểu diễn chính xác được.
   const text = typeof value === 'string' ? value.trim() : '';
+  // dot-1756: total '+12'/'12.' và nhóm nghìn bằng khoảng trắng
+  // ('1 000', NBSP) từng lùi minimum dù là tổng thật; nhóm phải đúng
+  // 1-3 chữ số rồi từng nhóm 3 ('1 00' vẫn lạ -> minimum), hex/khoa
+  // học vẫn bị chặn như dot-1662.
+  const grouped = /^\+?\d{1,3}(?:[ \u00a0]\d{3})+(?:\.0*)?$/.test(text)
+    ? text.replace(/[ \u00a0]/g, '')
+    : text;
   const n =
-    typeof value === 'number'
-      ? value
-      : /^\d+(\.\d+)?$/.test(text)
-        ? Number(text)
-        : NaN;
+    typeof value === 'number' ? value : (parseDecimalNumber(grouped) ?? NaN);
   return Number.isFinite(n) && n >= 0
     ? Math.min(Math.max(Math.trunc(n), min), Number.MAX_SAFE_INTEGER)
     : min;

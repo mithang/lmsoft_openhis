@@ -12,7 +12,7 @@ import {
   paginateRows,
   type DoctorAdviceYzlx,
 } from '@/lib/manage-api';
-import { cleanQueryParam, conflictingQueryParams } from '@/lib/text-normalize';
+import { cleanQueryParam, conflictingQueryParams, parseDecimalIntParam } from '@/lib/text-normalize';
 
 /**
  * GET /api/cis/y-lenh-noi-tru?zyh=&yzlx=cq|ls|dr|zx&yzzt=&page=&pageSize=
@@ -26,9 +26,9 @@ import { cleanQueryParam, conflictingQueryParams } from '@/lib/text-normalize';
 const QuerySchema = z.object({
   zyh: z.string().trim().min(1),
   yzlx: z.enum(DOCTOR_ADVICE_YZLX).default('cq'),
-  yzzt: z.coerce.number().int().min(0).max(4).optional(),
-  page: z.coerce.number().int().min(1).default(1),
-  pageSize: z.coerce.number().int().min(1).max(100).default(50),
+  yzzt: z.union([z.string(), z.number()]).transform((v) => parseDecimalIntParam(v)).pipe(z.number().int().min(0).max(4)).optional(),
+  page: z.union([z.string(), z.number()]).transform((v) => parseDecimalIntParam(v)).pipe(z.number().int().min(1)).default(1),
+  pageSize: z.union([z.string(), z.number()]).transform((v) => parseDecimalIntParam(v)).pipe(z.number().int().min(1).max(100)).default(50),
 });
 
 export async function GET(req: NextRequest) {

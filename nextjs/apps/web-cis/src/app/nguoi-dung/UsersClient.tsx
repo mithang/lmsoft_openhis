@@ -4,7 +4,7 @@ import { friendlyErrorMessage } from '@his-next/i18n';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { AppTable, ErrorState, LoadingState } from '@his-next/ui-web';
-import { errorText, normalizeNumericCode, objectRows, safeCount } from '@/lib/text-normalize';
+import { displayText, errorText, normalizeNumericCode, normalizeTestId, objectRows, safeCount } from '@/lib/text-normalize';
 
 /**
  * Dòng user thật qua BFF GET /api/nguoi-dung (BaseAPI POST api/sysuser/GetSysUserPage,
@@ -33,18 +33,14 @@ interface ListResponse {
   error?: string;
 }
 
+export function userCellText(v: unknown): string {
+  // dot-1756: text mảng ['Khoa','A'] từng hiện '—' (typeof object)
+  // trái displayText/catalogCellText đã nối mảng vô hướng; dùng
+  // chung displayText để boolean/NaN/object/mảng nhất quán.
+  return displayText(v);
+}
 function text(v: unknown): string {
-  if (v === null || v === undefined) return '—';
-  // dot-1607: số không hữu hạn hiện '—' như displayText.
-  if (typeof v === 'number' && !Number.isFinite(v)) return '—';
-  // dot-1563: chuỗi chỉ-khoảng-trắng hiện '—' như rỗng (không ô trắng),
-  // giá trị đệm hiển thị đã trim như các nhãn mã dot-1535/1548.
-  // dot-1631: object hiện '[object Object]' như displayText.
-  if (typeof v === 'object') return '—';
-  // dot-1640: boolean hiện 'true' tiếng Anh như displayText đã sửa.
-  if (typeof v === 'boolean') return v ? 'Có' : 'Không';
-  const s = String(v).trim();
-  return s === '' ? '—' : s;
+  return userCellText(v);
 }
 
 /**
@@ -70,11 +66,16 @@ export function deptOptionsFromRows(
     if (!code || code === 'NaN' || code === 'Infinity') continue;
     const key = code.toLowerCase();
     if (!seen.has(key)) {
+      // dot-1756: tên khoa mảng vô hướng nối như ô hiển thị thay vì
+      // lùi về mã; object/boolean vẫn lùi mã như cũ.
       const name =
         typeof row.departmentName === 'string' ||
-        typeof row.departmentName === 'number'
+        (typeof row.departmentName === 'number' &&
+          Number.isFinite(row.departmentName))
           ? String(row.departmentName).trim()
-          : '';
+          : Array.isArray(row.departmentName)
+            ? displayText(row.departmentName).replace(/^—$/, '')
+            : '';
       seen.set(key, { code, name: name || code });
     }
   }
@@ -135,7 +136,10 @@ export function userRowKey(
   index: number,
 ): string {
   const keyText = (v: unknown): string =>
-    typeof v === 'string' || typeof v === 'number'
+    // dot-1756: account/id NaN/Infinity từng thành khóa 'NaN' trùng
+    // mọi dòng sai kiểu như catalogRowKey dot-1662.
+    typeof v === 'string' ||
+    (typeof v === 'number' && Number.isFinite(v))
       ? String(v).trim()
       : '';
   return keyText(row.account) || keyText(row.id) || String(index);
@@ -411,7 +415,7 @@ export function UsersClient() {
                 return href ? (
                   <Link prefetch={false}
                     href={href}
-                    data-testid={`nguoi-dung-row-${text(r.account)}`}
+                    data-testid={`nguoi-dung-row-${normalizeTestId(text(r.account), 'row')}`}
                     className="font-mono text-[13px] font-medium text-teal-800 underline hover:text-teal-900"
                   >
                     {text(r.account)}

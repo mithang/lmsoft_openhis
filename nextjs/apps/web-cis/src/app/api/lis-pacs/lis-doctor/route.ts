@@ -10,7 +10,7 @@ import {
   LIS_PACS_SEARCH_FIELDS,
   paginateRows,
 } from '@/lib/manage-api';
-import { cleanQueryParam, conflictingQueryParams } from '@/lib/text-normalize';
+import { cleanQueryParam, conflictingQueryParams, parseDecimalIntParam } from '@/lib/text-normalize';
 
 /**
  * GET /api/lis-pacs/lis-doctor?keyword=&page=&pageSize= — 2 bác sĩ LIS thật
@@ -19,8 +19,8 @@ import { cleanQueryParam, conflictingQueryParams } from '@/lib/text-normalize';
  */
 const QuerySchema = z.object({
   keyword: z.string().optional(),
-  page: z.coerce.number().int().min(1).default(1),
-  pageSize: z.coerce.number().int().min(1).max(100).default(15),
+  page: z.union([z.string(), z.number()]).transform((v) => parseDecimalIntParam(v)).pipe(z.number().int().min(1)).default(1),
+  pageSize: z.union([z.string(), z.number()]).transform((v) => parseDecimalIntParam(v)).pipe(z.number().int().min(1).max(100)).default(15),
 });
 
 export async function GET(req: NextRequest) {

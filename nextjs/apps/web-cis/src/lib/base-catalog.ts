@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { PatiAreaSchema } from './ward-bed';
+import { parseDecimalNumber } from './text-normalize';
 
 /**
  * Danh mục nền CIS chỉ-đọc — dot-128 (#141, research-16 mục 16h).
@@ -25,32 +26,24 @@ const looseStr = z.union([z.string(), z.number(), z.boolean()]).nullable().optio
 // dot-1652: dutyCode/mzCode/gjCode số, mzId/gjId chuỗi số từng vỡ
 // parse cả danh mục nền vì 1 dòng.
 const optStr = z
-  .union([z.string(), z.number(), z.boolean()])
-  .nullable()
+  .unknown()
   .optional()
   .transform((v) =>
-    // dot-1662: mã/tên boolean là sai kiểu -> thiếu, không vỡ cả
-    // danh sách và không hiện 'true' như mã thật.
-    v === null || v === undefined || typeof v === 'boolean'
-      ? null
-      : typeof v === 'number' && !Number.isFinite(v)
-        ? null
-        : String(v),
+    // dot-1756: mã/tên object/mảng từng ném vỡ cả danh sách vì 1
+    // dòng (union chỉ string/number/boolean); sai kiểu thành thiếu
+    // như boolean dot-1662, không hiện '[object Object]'.
+    typeof v === 'string' ||
+          (typeof v === 'number' && Number.isFinite(v))
+        ? String(v)
+        : null,
   );
 const optNum = z
-  .union([z.number(), z.string(), z.boolean()])
-  .nullable()
+  .unknown()
   .optional()
   .transform((v) => {
-    if (v === null || v === undefined || typeof v === 'boolean') return null;
-    const text = typeof v === 'string' ? v.trim() : '';
-    const n =
-      typeof v === 'number'
-        ? v
-        : /^-?\d+(\.\d+)?$/.test(text)
-          ? Number(text)
-          : NaN;
-    return Number.isFinite(n) ? n : null;
+    // dot-1756: '+5'/'.5'/'5.' là số thật như normalizeNumericCode
+    // dot-1743; boolean/object/mảng thành null thay vì ném vỡ.
+    return parseDecimalNumber(v);
   });
 
 /** 1 dòng gán chức vụ nhân viên — GetsysStaffDutyList, 10 dòng probe. */

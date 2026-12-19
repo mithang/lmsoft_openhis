@@ -3,7 +3,7 @@ import { ApiClient } from '@his-next/api-client';
 import { authCenterUrl, manageApiUrl } from './env';
 import { tokenCacheExpiresAtMs } from './user-token';
 import { stripCisSensitive } from './cis-sensitive';
-import { firstNonBlank, normalizeNumericCode, searchText } from './text-normalize';
+import { firstNonBlank, normalizeNumericCode, normalizeOptBool, parseDecimalNumber, searchText } from './text-normalize';
 
 /**
  * Client BFF gọi WebAPI.Manage 8016 — dot-72 #89: tra cứu LIS / PACS thật
@@ -133,34 +133,38 @@ async function callManage<T>(
 // endpoint (E4/E5 int, HisPatientInfo string, Yzzt/Yzlx int) từng
 // làm schema ném vỡ cả danh sách vì 1 dòng; ép về đúng kiểu dùng.
 const nullableStr = z
-  // dot-1662: field mã/tên/isUse dạng boolean từng vỡ parse cả
-  // danh sách; boolean không phải mã/tên nên thành thiếu (null),
-  // cờ thật đã có schema optBool riêng ở PacsDept.yjbz.
-  .union([z.string(), z.number(), z.boolean()])
-  .nullable()
+  .unknown()
   .optional()
   .transform((v) =>
-    v === null || v === undefined || typeof v === 'boolean'
-      ? null
-      : typeof v === 'number' && !Number.isFinite(v)
-        ? null
-        : String(v),
+    // dot-1756: object/mảng thành thiếu như boolean dot-1662,
+    // không ném vỡ cả danh sách vì 1 dòng sai kiểu.
+    typeof v === 'string' ||
+          (typeof v === 'number' && Number.isFinite(v))
+        ? String(v)
+        : null,
   );
 const nullableNum = z
-  .union([z.number(), z.string(), z.boolean()])
-  .nullable()
+  .unknown()
   .optional()
   .transform((v) => {
-    if (v === null || v === undefined || typeof v === 'boolean') return null;
-    const text = typeof v === 'string' ? v.trim() : '';
-    const n =
-      typeof v === 'number'
-        ? v
-        : /^-?\d+(\.\d+)?$/.test(text)
-          ? Number(text)
-          : NaN;
-    return Number.isFinite(n) ? n : null;
+    // dot-1756: '+5'/'.5'/'5.' đọc được; boolean/object -> null.
+    return parseDecimalNumber(v);
   });
+
+// dot-1756: field vô hướng giữ nguyên string/number (Sex/TotalFee/
+// ZdOrder/ZdType) từng ném vỡ cả danh sách khi vendor trả boolean/
+// object; sai kiểu thành null như thiếu, consumer đã fail-closed.
+const looseScalar = z
+  .unknown()
+  .optional()
+  .transform((v) =>
+    v === undefined
+      ? undefined
+      : typeof v === 'string' ||
+          (typeof v === 'number' && Number.isFinite(v))
+        ? v
+        : null,
+  );
 
 /** Khoa HIS — ep01 (18 dòng). */
 export const HisDeptSchema = z
@@ -297,20 +301,8 @@ export const PacsDeptSchema = z
     OrganizeId: nullableStr,
     ks: nullableStr,
     ksmc: nullableStr,
-    yjbz: z
-      .union([z.boolean(), z.number(), z.string()])
-      .nullable()
-      .optional()
-      .transform((v) =>
-        v === null || v === undefined
-          ? v
-          : // dot-1743: yjbz đệm/'01'/'1.0' từng thành null như thiếu.
-            v === true || normalizeNumericCode(v) === '1' || (typeof v === 'string' && v.trim().toLowerCase() === 'true')
-            ? true
-            : v === false || normalizeNumericCode(v) === '0' || (typeof v === 'string' && v.trim().toLowerCase() === 'false')
-              ? false
-              : null,
-      ),
+    // dot-1756: dùng chung normalizeOptBool (đệm/'01'/'+1'/'1.0'/'-0').
+    yjbz: z.unknown().optional().transform((v) => normalizeOptBool(v)),
     mzzybz: nullableNum,
     zt: nullableStr,
   })
@@ -461,6 +453,11 @@ const fullListInflight = new Map<string, Promise<unknown[]>>();
 export async function getCachedFullList<T>(key: string, loader: () => Promise<T[]>): Promise<T[]> {
   const cacheKey = key.trim();
   if (!cacheKey) return loader();
+  // dot-1756: prune full-list hết TTL khi vào — loader lỗi từng giữ
+  // bảng 37.781 dòng hết hạn vô hạn vì prune chỉ chạy sau khi tải xong.
+  for (const [k, v] of fullListCache) {
+    if (Date.now() - v.fetchedAtMs >= FULL_LIST_TTL_MS) fullListCache.delete(k);
+  }
   const cached = fullListCache.get(cacheKey);
   if (cached && Date.now() - cached.fetchedAtMs < FULL_LIST_TTL_MS) return cached.rows as T[];
   const pending = fullListInflight.get(cacheKey);
@@ -671,14 +668,14 @@ export const CenterPatientSchema = z
     BedCode: nullableStr,
     BedName: nullableStr,
     Xm: nullableStr,
-    Sex: z.union([z.string(), z.number()]).nullable().optional(),
+    Sex: looseScalar,
     Age: nullableStr,
     Ryrq: nullableStr,
     Cyrq: nullableStr,
     HealthCardNo: nullableStr,
     Zyh: nullableStr,
     Fylb: nullableStr,
-    TotalFee: z.union([z.string(), z.number()]).nullable().optional(),
+    TotalFee: looseScalar,
     RyysGh: nullableStr,
     Zyys: nullableStr,
     Zzys1: nullableStr,
@@ -701,8 +698,8 @@ export type CenterPatient = z.infer<typeof CenterPatientSchema>;
 export const CenterDiagSchema = z
   .object({
     Zyh: nullableStr,
-    ZdOrder: z.union([z.string(), z.number()]).nullable().optional(),
-    ZdType: z.union([z.string(), z.number()]).nullable().optional(),
+    ZdOrder: looseScalar,
+    ZdType: looseScalar,
     Zddm: nullableStr,
     Zdmc: nullableStr,
     Zdrq: nullableStr,
