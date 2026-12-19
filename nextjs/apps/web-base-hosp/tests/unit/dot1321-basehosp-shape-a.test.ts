@@ -65,7 +65,12 @@ describe('dot-1321 BaseHosp shape A', () => {
 
   it('doi-chieu-hang-muc: bỏ field zt (VO/SQL không select zt)', () => {
     const src = page('phuc-hoi/doi-chieu-hang-muc');
-    expect(fieldsOf(src)).toEqual(['kfsfxmName', 'xtsfxmName', 'kfsfxmCode', 'xtsfxmCode']);
+    // +xtsfxm_duration/dj hideInForm dot-1351 (cột VO hiện bảng, vắng form).
+    expect(fieldsOf(src)).toEqual([
+      'kfsfxmName', 'xtsfxmName', 'kfsfxmCode', 'xtsfxmCode', 'xtsfxm_duration', 'dj',
+    ]);
+    expect(src).toContain("{ name: 'xtsfxm_duration', label: 'Thời lượng', type: 'number', hideInForm: true }");
+    expect(src).toContain("{ name: 'dj', label: 'Đơn giá', type: 'number', step: 'any', hideInForm: true }");
     expect(src).not.toContain("{ name: 'zt'");
   });
 });
