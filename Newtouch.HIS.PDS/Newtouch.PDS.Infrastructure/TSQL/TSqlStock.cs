@@ -964,9 +964,9 @@ END CATCH
 BEGIN
 	DROP TABLE #ypkc;
 END
-DECLARE @resultMsg VARCHAR(500);
+DECLARE @resultMsg NVARCHAR(500);
 SET @resultMsg=''
-select kcxx.kcId,ksby.Id byId,ksby.OrganizeId,ksby.djh,ksby.ksbm,ksby.bqbm,bymx.ypdm,kcxx.pc,kcxx.ph,
+select IDENTITY(int,1,1) rowId,kcxx.kcId,ksby.Id byId,ksby.OrganizeId,ksby.djh,ksby.ksbm,ksby.bqbm,bymx.ypdm,kcxx.pc,kcxx.ph,
 yp.ypmc,yp.ypgg,kcxx.yfbmCode,(kcxx.kcsl-kcxx.djsl) kykc ,
 kcxx.zhyz,yp.zxdw,yp.bzdw,
 bymx.sl,bymx.pfj,bymx.lsj,kcxx.jj,kcxx.yxq,yp.ycmc
@@ -978,6 +978,43 @@ join dbo.xt_yp_kcxx(NOLOCK) kcxx ON kcxx.ypdm=bymx.ypdm  AND kcxx.OrganizeId=bym
 and bymx.pc=kcxx.pc and bymx.ph=kcxx.ph and kcxx.yfbmCode=@yfbmCode
 where ksby.zt=1  and ksby.OrganizeId=@orgId and shzt=1
  and yfbm=@yfbmCode and djh in ( select col from f_split(@sqdArr,','))
+
+-- dot-486: truoc day #ypkc rong (so don trong/khong ton tai/shzt<>1/yfbm
+-- lech/khong co ton kho khop) thi WHILE no-op, COMMIT, tra '' = phat thanh
+-- cong ma khong phat gi; list co so don hong cung bi nuot, detail thieu
+-- ton kho bi bo qua lang roi van shzt=3. Nay fail ro truoc khi ghi;
+-- don hop le du detail giu nguyen duong success cu.
+ IF NOT EXISTS(SELECT 1 FROM #ypkc)
+	BEGIN
+		SET @resultMsg=CONCAT(N'【Số đơn:',@sqdArr,N'】không tồn tại, không ở trạng thái chờ phát hoặc không có tồn kho khớp ở kho đã chọn!')
+        select @resultMsg;
+		RETURN;
+	END
+ IF EXISTS(select 1 from f_split(@sqdArr,',') sp where ltrim(rtrim(sp.col))<>''
+	and not exists(select 1 from #ypkc k where k.djh=ltrim(rtrim(sp.col))))
+	BEGIN
+		select top 1 @resultMsg=ltrim(rtrim(sp.col)) from f_split(@sqdArr,',') sp
+		where ltrim(rtrim(sp.col))<>''
+		and not exists(select 1 from #ypkc k where k.djh=ltrim(rtrim(sp.col)))
+		SET @resultMsg=CONCAT(N'【Số đơn:',@resultMsg,N'】không tồn tại, không ở trạng thái chờ phát hoặc không có tồn kho khớp ở kho đã chọn!')
+        select @resultMsg;
+		RETURN;
+	END
+ IF EXISTS(select 1 from [xt_bqksby] (nolock) ksby
+	join [xt_bqksbymx] (nolock) bymx on ksby.Id=bymx.byId and ksby.OrganizeId=bymx.OrganizeId and bymx.zt=1
+	where ksby.zt=1 and ksby.OrganizeId=@orgId and ksby.shzt=1 and ksby.yfbm=@yfbmCode
+	and ksby.djh in (select col from f_split(@sqdArr,','))
+	and not exists(select 1 from #ypkc k where k.byId=ksby.Id and k.ypdm=bymx.ypdm and k.pc=bymx.pc and k.ph=bymx.ph))
+	BEGIN
+		select top 1 @resultMsg=ksby.djh+N' Mã thuốc:'+bymx.ypdm from [xt_bqksby] (nolock) ksby
+		join [xt_bqksbymx] (nolock) bymx on ksby.Id=bymx.byId and ksby.OrganizeId=bymx.OrganizeId and bymx.zt=1
+		where ksby.zt=1 and ksby.OrganizeId=@orgId and ksby.shzt=1 and ksby.yfbm=@yfbmCode
+		and ksby.djh in (select col from f_split(@sqdArr,','))
+		and not exists(select 1 from #ypkc k where k.byId=ksby.Id and k.ypdm=bymx.ypdm and k.pc=bymx.pc and k.ph=bymx.ph)
+		SET @resultMsg=CONCAT(N'【Số đơn:',@resultMsg,N'】không có tồn kho khớp ở kho đã chọn, chưa phát thuốc!')
+        select @resultMsg;
+		RETURN;
+	END
 
  IF EXISTS(SELECT 1 FROM #ypkc where kykc<sl)
 	BEGIN
@@ -997,11 +1034,12 @@ DECLARE @pc VARCHAR(50);
 DECLARE @ph VARCHAR(50);
 DECLARE @ksbm VARCHAR(50);  
 DECLARE @bqbm VARCHAR(50); 
+DECLARE @rowId INT;
 WHILE EXISTS(SELECT 1 FROM #ypkc)
 BEGIN
-SELECT top 1 @djh=djh,@sqsl=sl,@kcId=kcId,@byId=byId,@ypdm=ypdm,@pc=pc,@ph=ph,@ksbm=ksbm,@bqbm=bqbm FROM #ypkc
+SELECT top 1 @rowId=rowId,@djh=djh,@sqsl=sl,@kcId=kcId,@byId=byId,@ypdm=ypdm,@pc=pc,@ph=ph,@ksbm=ksbm,@bqbm=bqbm FROM #ypkc
 if EXISTS(select * from " + DbNames.Name("CisDb", "Newtouch_CIS") + @".[dbo].[xt_ksby_kcxx] 
-where ypdm=@ypdm and ph=@ph and pc=@pc and yfbmCode=@yfbmCode and ksbm=@ksbm and bqbm=@bqbm and zt=1)
+where OrganizeId=@orgId and ypdm=@ypdm and ph=@ph and pc=@pc and yfbmCode=@yfbmCode and ksbm=@ksbm and bqbm=@bqbm and zt=1)
 begin
 	update " + DbNames.Name("CisDb", "Newtouch_CIS") + @".[dbo].[xt_ksby_kcxx] set kcsl=kcsl+@sqsl,lastmodifiercode=@userCode ,lastmodifytime=getdate()
 	where OrganizeId=@orgId and ypdm=@ypdm and ph=@ph and pc=@pc and yfbmCode=@yfbmCode and ksbm=@ksbm and bqbm=@bqbm and zt=1 
@@ -1028,12 +1066,22 @@ select NEWID(),
 	   1,
 	   ksbm,
 	   bqbm
- from #ypkc WHERE djh=@djh
+ from #ypkc WHERE rowId=@rowId
 end
 
  update [xt_yp_kcxx] set kcsl=kcsl-@sqsl,lastmodifiercode=@userCode ,lastmodifytime=getdate() where kcId=@kcId and OrganizeId=@orgId
+ IF @@ROWCOUNT=0
+	BEGIN
+		SET @resultMsg=CONCAT(N'【Số đơn:',@djh,N' Mã thuốc:',@ypdm,N'】không trừ được tồn kho nhà thuốc, chưa phát thuốc!')
+		BREAK;
+	END
 
  update [xt_bqksby] set shzt=3,lastmodifiercode=@userCode ,lastmodifytime=getdate()  where Id=@byId and OrganizeId=@orgId
+ IF @@ROWCOUNT=0
+	BEGIN
+		SET @resultMsg=CONCAT(N'【Số đơn:',@djh,N'】không cập nhật được trạng thái đơn xin chuẩn bị thuốc, chưa phát thuốc!')
+		BREAK;
+	END
  update " + DbNames.Name("CisDb", "Newtouch_CIS") + @".[dbo].zy_bqksby set shzt=3,lastmodifiercode=@userCode ,lastmodifytime=getdate() where djh=@djh and OrganizeId=@orgId
 
  IF @@ERROR <> 0
@@ -1041,7 +1089,7 @@ end
 		SET @resultMsg= CONCAT('【Số đơn:',@resultMsg,'】Chèn vào bảng tồn kho thuốc dự trữ khoa thất bại') 
 		BREAK;
 	END
-DELETE FROM #ypkc WHERE djh=@djh
+DELETE FROM #ypkc WHERE rowId=@rowId
 END
 
  select @resultMsg;
@@ -1061,60 +1109,97 @@ END CATCH
  select @resultMsg resultMsg";
 
         public static string KsbyTslStock => @"
-DECLARE @resultMsg VARCHAR(500);
+-- dot-486: truoc day select khong TOP gan @djh/@ypdm/@tsl = dong cuoi,
+-- don nhieu detail chi tra detail cuoi roi thzt=3; @djh/@kcId NULL so voi
+-- '' khong bao gio kich hoat fail (update 0 dong van tra '' = tra thanh
+-- cong, hoac thzt=3 ma ton kho khong duoc cong); khong transaction; confirm
+-- lai sau khi thzt=3 van cong ton kho lan nua. Nay: lay moi detail vao
+-- #thmx, fail ro khi khong co detail chua tra / khong co ton kho khop,
+-- tra tung detail trong 1 transaction. Don 1 detail hop le giu nguyen.
+IF EXISTS(SELECT 1 FROM tempdb..sysobjects WHERE id=OBJECT_ID(N'tempdb..#thmx') AND type='U')
+BEGIN
+	DROP TABLE #thmx;
+END
+DECLARE @resultMsg NVARCHAR(500);
 SET @resultMsg=''
-DECLARE @djh VARCHAR(50); 
-DECLARE @kcId VARCHAR(50); 
-DECLARE @byId VARCHAR(50); 
-DECLARE @tsl Decimal(12,2); 
-DECLARE @ypdm VARCHAR(20); 
-DECLARE @pc VARCHAR(50); 
+DECLARE @djh VARCHAR(50);
+DECLARE @kcId VARCHAR(50);
+DECLARE @tsl Decimal(12,2);
+DECLARE @ypdm VARCHAR(20);
+DECLARE @pc VARCHAR(50);
 DECLARE @ph VARCHAR(50);
-DECLARE @ksbm VARCHAR(50);  
-DECLARE @bqbm VARCHAR(50); 
+DECLARE @rowId INT;
 
-select @djh=djh,@ph=ph,@pc=pc,@ypdm=ypdm,@tsl=tsl from [xt_ksbyth] (nolock) ksby
+select IDENTITY(int,1,1) rowId,ksby.djh,bymx.ph,bymx.pc,bymx.ypdm,bymx.tsl
+into #thmx
+from [xt_ksbyth] (nolock) ksby
 join [xt_ksbythmx]  (nolock) bymx on ksby.Id=bymx.byId and ksby.OrganizeId=bymx.OrganizeId and bymx.zt=1
 where ksby.zt=1  and ksby.OrganizeId=@orgId
- and yfbm=@yfbmCode and djh =@sqd
-if(@djh='')
+ and yfbm=@yfbmCode and djh =@sqd and isnull(ksby.thzt,'0')<>'3'
+if NOT EXISTS(select 1 from #thmx)
 begin
-	SET @resultMsg=CONCAT('【Số đơn:',@djh,'】không tồn tại!')
+	SET @resultMsg=CONCAT(N'【Số đơn:',@sqd,N'】không tồn tại, đã trả hoặc không ở kho đã chọn!')
 	SELECT @resultMsg;
 	RETURN;
 end
+select top 1 @djh=djh from #thmx
 
 if NOT EXISTS(select 1 from " + DbNames.Name("CisDb", "Newtouch_CIS") + @".[dbo].[zy_ksbyth] (nolock) where OrganizeId=@orgId
 and djh =@sqd and thzt=2 and zt=1)
 begin
-	SET @resultMsg=CONCAT('【Số đơn trạm bác sĩ:',@djh,'】không phải trạng thái đã đăng ký hoặc số đơn không tồn tại,không thể trả thuốc!')
+	SET @resultMsg=CONCAT(N'【Số đơn trạm bác sĩ:',@djh,N'】không phải trạng thái đã đăng ký hoặc số đơn không tồn tại,không thể trả thuốc!')
 	SELECT @resultMsg;
 	RETURN;
 end
 
-if EXISTS(select 1 from " + DbNames.Name("CisDb", "Newtouch_CIS") + @".[dbo].[xt_ksby_kcxx] (nolock) where OrganizeId=@orgId
- and yfbmCode=@yfbmCode and ypdm=@ypdm and pc=@pc and ph=@ph and zt=1 and (kcsl-djsl)<@tsl)
- begin
- SET @resultMsg=CONCAT('Thuốc:',@ypdm,'Số lượng tồn kho hiệu lực trong thông tin tồn kho thuốc dự trữ khoa nhỏ hơn số lượng trả,không thể trả thuốc!')
-	SELECT @resultMsg;
-	RETURN;
- end
+BEGIN TRY
+ BEGIN TRANSACTION
+WHILE EXISTS(SELECT 1 FROM #thmx)
+BEGIN
+ select top 1 @rowId=rowId,@ph=ph,@pc=pc,@ypdm=ypdm,@tsl=tsl from #thmx
 
-select top 1 @kcId=kcId from xt_yp_kcxx(NOLOCK) kcxx  
- where OrganizeId=@orgId and yfbmCode=@yfbmCode and ypdm=@ypdm and pc=@pc and ph=@ph and zt=1
- if(@kcId='')
- begin
-    SET @resultMsg=CONCAT('【Tồn kho nhà thuốc không có mã thuốc:',@ypdm,'】!')
-	SELECT @resultMsg;
-	RETURN;
- end
+ if EXISTS(select 1 from " + DbNames.Name("CisDb", "Newtouch_CIS") + @".[dbo].[xt_ksby_kcxx] (nolock) where OrganizeId=@orgId
+  and yfbmCode=@yfbmCode and ypdm=@ypdm and pc=@pc and ph=@ph and zt=1 and (kcsl-djsl)<@tsl)
+  begin
+  SET @resultMsg=CONCAT(N'Thuốc:',@ypdm,N'Số lượng tồn kho hiệu lực trong thông tin tồn kho thuốc dự trữ khoa nhỏ hơn số lượng trả,không thể trả thuốc!')
+	BREAK;
+  end
 
- update xt_yp_kcxx set kcsl=kcsl+@tsl,lastmodifiercode=@userCode ,lastmodifytime=getdate()
- where OrganizeId=@orgId and ypdm=@ypdm and ph=@ph and pc=@pc and yfbmCode=@yfbmCode and zt=1 
+ SET @kcId=NULL;
+ select top 1 @kcId=kcId from xt_yp_kcxx(NOLOCK) kcxx
+  where OrganizeId=@orgId and yfbmCode=@yfbmCode and ypdm=@ypdm and pc=@pc and ph=@ph and zt=1
+  if(@kcId is null or @kcId='')
+  begin
+     SET @resultMsg=CONCAT(N'【Tồn kho nhà thuốc không có mã thuốc:',@ypdm,N'】!')
+	BREAK;
+  end
 
+  update xt_yp_kcxx set kcsl=kcsl+@tsl,lastmodifiercode=@userCode ,lastmodifytime=getdate()
+  where kcId=@kcId and OrganizeId=@orgId
+  IF @@ROWCOUNT=0
+  begin
+     SET @resultMsg=CONCAT(N'【Tồn kho nhà thuốc không có mã thuốc:',@ypdm,N'】!')
+	BREAK;
+  end
+
+ DELETE FROM #thmx WHERE rowId=@rowId
+END
+
+IF(@resultMsg='')
+BEGIN
  update [xt_ksbyth] set thzt=3,lastmodifiercode=@userCode ,lastmodifytime=getdate()  where djh=@djh and OrganizeId=@orgId
  update " + DbNames.Name("CisDb", "Newtouch_CIS") + @".[dbo].zy_bqksby set shzt=3,lastmodifiercode=@userCode ,lastmodifytime=getdate() where djh=@djh and OrganizeId=@orgId
-
+	COMMIT TRANSACTION;
+END
+ELSE
+BEGIN
+	ROLLBACK TRANSACTION;
+END
+END TRY
+BEGIN CATCH
+	SET @resultMsg=ERROR_MESSAGE();
+	IF @@TRANCOUNT>0 ROLLBACK TRANSACTION;
+END CATCH
  select @resultMsg;
 ";
     }

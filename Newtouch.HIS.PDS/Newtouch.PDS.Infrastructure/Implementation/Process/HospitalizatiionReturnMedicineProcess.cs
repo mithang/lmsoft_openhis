@@ -79,7 +79,10 @@ namespace Newtouch.HIS.Application.Implementation.Process
                                 o =>
                                 {
                                     var tmp = Request.tyDrugDetail.FindAll(a => a.applyNo == item && a.yzId == yzId && a.zxId == z && a.ypCode == o);
-                                    if (!applyDetail.Exists(p => p.ypCode == o)) return;
+                                    // dot-486: item sl/zhyz<=0 da bi loc o App truoc Process, nen ypCode
+                                    // o day la dong tra that; khong thuoc applyDetail thi fail ro thay vi
+                                    // skip lang (truoc day tyRpDetail rong van Complete+SUCCESS, khong tra gi).
+                                    if (!applyDetail.Exists(p => p.ypCode == o)) throw new Exception(string.Format("Đơn xin trả thuốc【{0}】không có mã thuốc【{1}】trong chi tiết xin trả, vui lòng tải lại dữ liệu và thử lại!", item, o));
 
                                     var sqtysl = applyDetail.FindAll(p => p.ypCode == o).Sum(i => i.tysl * i.zhyz);
                                     if (sqtysl < tmp.Sum(i => i.sl * i.zhyz)) throw new Exception(string.Format("Đơn xin trả thuốc【{0}】của thuốc【{1}】Số lượng trả thuốc không được lớn hơn số lượng xin trả thuốc!", item, tmp[0].ypmc));
