@@ -13,7 +13,7 @@ export default async function Page() {
       <p className="mt-1 text-sm text-slate-600">Phiếu lĩnh thuốc thật từ API gốc. Chọn kho xuất để xem phiếu lĩnh chờ xử lý.</p>
       <ParityPanel config={{ 
         listEndpoint: '/api/Bill/ApplyMainInfoSearch', paged: true,
-        listParams: { ffzt: -1, startTime: '2020-01-01', endTime: '2030-01-01' },
+        listParams: { ffzt: -1, djh: '', startTime: '2020-01-01', endTime: '2030-01-01' },
         columns: [
           { key: 'Sldh', header: 'Số phiếu lĩnh' }, { key: 'slbmmc', header: 'Bộ phận lĩnh' },
           { key: 'ckbmmc', header: 'Bộ phận xuất' },

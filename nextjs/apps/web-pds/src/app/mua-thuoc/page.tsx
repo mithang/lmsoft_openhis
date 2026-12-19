@@ -14,7 +14,7 @@ export default async function Page() {
       <p className="mt-1 text-sm text-slate-600">Đơn mua thuốc thật từ API gốc. Hóa đơn mua ở bảng dưới. lên sàn ngoài chưa bọc.</p>
       <ParityPanel config={{
         listEndpoint: '/api/Purchase/GetPurchaseGridJson', paged: true,
-        listParams: { kssj: '2020-01-01', jssj: '2030-01-01', ddzt: -1 },
+        listParams: { kssj: '2020-01-01', jssj: '2030-01-01', ddzt: 0 },
         columns: [
           { key: 'ddbh', header: 'Số đơn đặt' },
           { key: 'gysName', header: 'Nhà cung cấp' }, { key: 'ddzt', header: 'Trạng thái đơn', align: 'center', labels: { '1': 'Đã lưu', '2': 'Đã gửi báo cáo', '3': 'Đã nghiệm thu' } },
@@ -27,7 +27,7 @@ export default async function Page() {
         deleteWhen: { field: 'ddzt', values: ['1'] },
         searchPlaceholder: 'Từ khóa đơn mua',
         emptyTitle: 'Chưa có đơn mua',
-        note: 'Hiện chưa có đơn mua nào trong khoảng lọc — bảng trống là dữ liệu thật, không phải lỗi. Tạo đơn mua ở biểu mẫu dưới.',
+        note: 'Danh sách gồm đơn mua mọi trạng thái trong khoảng ngày lọc; bảng trống nghĩa là chưa có đơn mua nào trong khoảng này. Tạo đơn mua ở biểu mẫu dưới.',
       }} />
       <h2 className="mt-8 text-lg font-semibold text-slate-900">Hóa đơn mua</h2>
       <ParityPanel config={{

@@ -81,7 +81,9 @@ describe('dot-1385 PDS columns sweep', () => {
     expect(purchase).toContain(
       "labels: { '1': 'Đã lưu', '2': 'Đã gửi báo cáo', '3': 'Đã nghiệm thu' }",
     );
-    expect(purchase).toContain('listParams: { kssj: \'2020-01-01\', jssj: \'2030-01-01\', ddzt: -1 }');
+    // dot-1460 fix-forward dot-1443: ddzt 0 = mọi trạng thái (repo chỉ
+    // bỏ lọc khi ddzt==0; -1 cũ lọc ddzt=-1 nên bảng luôn trống).
+    expect(purchase).toContain('listParams: { kssj: \'2020-01-01\', jssj: \'2030-01-01\', ddzt: 0 }');
     const bill = sliceFrom(page, '/api/Purchase/GetBillStoreGridJson', '<StockActionPanel');
     expect(bill).toContain(
       "{ key: 'fpzt', header: 'Trạng thái nhập kho', align: 'center', labels: { '0': 'Chưa nhập kho', '1': 'Đã nhập kho' } }",

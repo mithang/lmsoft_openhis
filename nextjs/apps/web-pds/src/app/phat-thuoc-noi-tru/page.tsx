@@ -5,7 +5,7 @@ import { requireOperator } from '@/lib/require-operator';
 
 export const dynamic = 'force-dynamic';
 
-/** /phat-thuoc-noi-tru — dot-150 parity HospitalizationPharmacy. dot-1400: DispensingDrugs/ExecuteReturnDrugV2/ApplyNoSendDrugs gửi yfbmCode tường minh (gốc lấy Constants.CurrentYfbm từ phiên, API đọc req.yfbmCode — trước đây FE không gửi nên null). ApplyNoReturnDrugs backend không đọc yfbmCode nên không thêm. dot-1435: thêm panel KcApplyNoReturnDrugsConfirm (F3 trang Trả thuốc khoa gốc, param Sqd + yfbmCode phiên) và ExecuteReturnDrug V1 (RepercussionIndex mặc định trả view 2019; bản 2021 là action riêng RepercussionIndex2021 dùng V2 kèm zytyapplyno — V1 không có trường đó, đồng bộ phí theo zyh). dot-1443: thêm panel DeleteYzxx (F7 DispenseIndex, yzId/zxId dòng chi tiết) + CancelArrangement (F6, pc/ph/ypCode/zxId/yzId + yfbmCode thay CurrentYfbm phiên); danh sách bệnh nhân chỉ có zyh nên hai panel nhập mã dòng chi tiết như các panel hiện có. */
+/** /phat-thuoc-noi-tru — dot-150 parity HospitalizationPharmacy. dot-1400: DispensingDrugs/ExecuteReturnDrugV2/ApplyNoSendDrugs gửi yfbmCode tường minh (gốc lấy Constants.CurrentYfbm từ phiên, API đọc req.yfbmCode — trước đây FE không gửi nên null). ApplyNoReturnDrugs backend không đọc yfbmCode nên không thêm. dot-1435: thêm panel KcApplyNoReturnDrugsConfirm (F3 trang Trả thuốc khoa gốc, param Sqd + yfbmCode phiên) và ExecuteReturnDrug V1 (RepercussionIndex mặc định trả view 2019; bản 2021 là action riêng RepercussionIndex2021 dùng V2 kèm zytyapplyno — V1 không có trường đó, đồng bộ phí theo zyh). dot-1443: thêm panel DeleteYzxx (F7 DispenseIndex, yzId/zxId dòng chi tiết) + CancelArrangement (F6, pc/ph/ypCode/zxId/yzId + yfbmCode thay CurrentYfbm phiên); danh sách bệnh nhân chỉ có zyh nên hai panel nhập mã dòng chi tiết như các panel hiện có. dot-1460: thêm panel KcApplyNoReturnDrugs (F6 Trả lại trang Trả thuốc khoa gốc, chỉ Sqd, không yfbmCode/SqdArr; khác F3 KcApplyNoReturnDrugsConfirm nhận thuốc vào tồn kho khoa) — gốc gửi OrganizeId/SqdArray/UserCode sang CIS UpdateReturnApplyNoStatus (gate thzt='1' -> shzt=5), identity/org từ session/BFF; giới hạn token #106 chưa quyết nên CIS có thể từ chối, lỗi hiện nguyên văn. */
 export default async function Page() {
   const operator = await requireOperator();
   return (
@@ -73,6 +73,10 @@ export default async function Page() {
         fields: [
           { name: 'yfbmCode', label: 'Kho / nhà thuốc', type: 'select', required: true, defaultValue: '00000019', options: [{ value: '00000018', label: 'Nhà thuốc Y học cổ truyền' }, { value: '00000019', label: 'Nhà thuốc Tây y' }, { value: '00000020', label: 'Kho thuốc Tây y' }, { value: '00000021', label: 'Kho thuốc Y học cổ truyền' }] },
           { name: 'Sqd', label: 'Số đơn xin trả thuốc khoa', required: true }] }} />
+      <StockActionPanel config={{ title: 'Trả lại đơn xin trả thuốc tồn kho khoa', endpoint: '/api/HospitalizationPharmacy/KcApplyNoReturnDrugs',
+        confirmText: 'Bạn có chắc muốn trả lại đơn đăng ký đã chọn không?',
+        note: 'Trang gốc Trả thuốc khoa, nút Trả lại: chỉ nhập số đơn xin trả thuốc của khoa, không chọn kho. Khác nút Xác nhận ở trên (nhận thuốc vào tồn kho khoa): thao tác này trả lại đơn đăng ký. Giới hạn đã biết: thao tác gốc gọi CIS API bằng mã truy cập phiên; nếu CIS từ chối, lỗi hiện nguyên văn.',
+        fields: [{ name: 'Sqd', label: 'Số đơn xin trả thuốc khoa', required: true }] }} />
       <StockActionPanel config={{ title: 'Nhận trả theo đơn xin của khoa', endpoint: '/api/HospitalizationPharmacy/ApplyNoReturnDrugs',
         confirmText: 'Nhận trả thuốc theo đơn xin đã chọn?',
         note: 'Giới hạn đã biết: thao tác gốc gọi CIS API bằng mã truy cập phiên; nếu CIS từ chối, lỗi hiện nguyên văn.',

@@ -268,6 +268,7 @@ export function ParityPanel({ config }: { config: ParityConfig }) {
   async function remove(row: Row) {
     if (!config.deleteEndpoint || !config.keyParam || !config.keyField) return;
     if (!window.confirm(config.deleteLabel ?? 'Xóa bản ghi này?')) return;
+    setNotice('');
     setError('');
     try {
       const data = await callParity(config.deleteEndpoint, { [config.keyParam]: row[config.keyField] });
