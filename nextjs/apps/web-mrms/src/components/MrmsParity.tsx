@@ -9,6 +9,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { fieldLabel, formatCellValue, formatNumber, friendlyErrorMessage } from '@his-next/i18n';
 import { visibleAutoColumnKeys } from '@/lib/mrms-auto-columns';
+import { parityRowsOf, visibleDetailEntries } from '@/lib/mrms-parity-shape';
 
 export interface Field { name: string; label: string; type?: string; placeholder?: string; required?: boolean; options?: { value: string; label: string }[]; defaultValue?: string; step?: string }
 export interface Column { key: string; label: string }
@@ -41,11 +42,9 @@ async function callParity(endpoint: string, params: Record<string, unknown>) {
   return json.data;
 }
 
-function rowsOf(data: unknown): Record<string, unknown>[] {
-  if (Array.isArray(data)) return data as Record<string, unknown>[];
-  const d = data as { rows?: unknown } | null;
-  return Array.isArray(d?.rows) ? (d.rows as Record<string, unknown>[]) : [];
-}
+// dot-1341: rowsOf theo contract từng endpoint (parityRowsOf): lưới
+// array/{rows} giữ nguyên; GetFormJson/GetFormJsonFee (BasyVO object đơn)
+// và LoadMedicalRecordHtml ({...record}) thành 1 dòng thay vì lưới rỗng.
 function totalOf(data: unknown, rows: unknown[]): number {
   const d = data as { records?: unknown; total?: unknown } | null;
   if (typeof d?.records === 'number' && d.records > 1) return d.records;
@@ -77,7 +76,7 @@ export function ParityGrid(props: {
       const params: Record<string, unknown> = { ...(props.initialParams ?? {}), page: p, rows: 20 };
       for (const [k, v] of Object.entries(vals)) if (v !== '') params[k] = v;
       const data = await callParity(props.endpoint, params);
-      const r = rowsOf(data);
+      const r = parityRowsOf(data, props.endpoint);
       setRows(r); setTotal(totalOf(data, r)); setPage(p);
     } catch (e) {
       setError(friendlyErrorMessage(e, 'Không tải được dữ liệu'));
@@ -155,7 +154,8 @@ export function ParityGrid(props: {
         <div className="mt-3 rounded-md border border-slate-200 bg-white p-3">
           <h2 className="mb-2 font-semibold">Chi tiết dòng đã chọn</h2>
           <dl className="grid grid-cols-1 gap-1 text-sm sm:grid-cols-2">
-            {Object.entries(detail).map(([k, v]) => (
+            {/* dot-1341: chi tiết lọc OrganizeId/JKKH/PATID/DH/địa chỉ/SFZH (case-insensitive, cả object lồng) */}
+            {visibleDetailEntries(detail).map(([k, v]) => (
               <div key={k} className="break-words"><dt className="inline font-medium text-slate-600">{fieldLabel(k)}: </dt>
                 <dd className="inline">{cell(v, k)}</dd></div>
             ))}

@@ -1,3 +1,5 @@
+import { isSensitiveParityKey } from './mrms-parity-shape';
+
 /**
  * dot-1295: cột tự động (auto-column) của lưới parity MRMS không hiển thị
  * khóa kỹ thuật trần "Id"/"id"/"ID"/"Id1"… — trước đây dot-279 chỉ đẩy
@@ -7,6 +9,7 @@
  * không đổi: Id vẫn còn trong panel chi tiết khi chọn dòng, filter/sort/
  * key của lưới không đụng tới.
  */
+
 export function isTechnicalIdKey(key: string): boolean {
   return /^id\d*$/i.test(key);
 }
@@ -17,8 +20,10 @@ export function isTechnicalIdKey(key: string): boolean {
  * Nếu dòng chỉ có khóa Id kỹ thuật thì giữ lại để lưới không trắng trơn.
  */
 export function visibleAutoColumnKeys(keys: readonly string[]): string[] {
-  const visible = keys.filter((k) => !isTechnicalIdKey(k));
-  const pool = visible.length ? visible : [...keys];
+  // dot-1341: cột tự động cũng ẩn khóa nhạy cảm (OrganizeId/JKKH/PATID/
+  // DH/địa chỉ/SFZH) — lưới ≤8 cột của BasyVO nếu không sẽ hiện JKKH/PATID.
+  const visible = keys.filter((k) => !isTechnicalIdKey(k) && !isSensitiveParityKey(k));
+  const pool = visible.length ? visible : keys.filter((k) => !isSensitiveParityKey(k));
   return pool.sort(
     (a, b) =>
       Number(isTechnicalIdKey(a) || /Id$/.test(a)) -

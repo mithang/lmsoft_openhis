@@ -58,8 +58,9 @@ describe('dot-1295 ẩn cột Id tự động MRMS', () => {
     expect(parity).toContain('autoKeys.slice(0, 8).map((k) => ({ key: k, label: fieldLabel(k) }))');
     // Cột tường minh đi thẳng props.columns, không qua bộ lọc Id.
     expect(parity).toContain('props.columns?.length');
-    // Panel chi tiết vẫn liệt kê mọi trường của dòng (kể cả Id để copy).
-    expect(parity).toContain('Object.entries(detail)');
+    // Panel chi tiết giữ Id để copy; dot-1341 lọc khóa nhạy cảm ở chi tiết
+    // (visibleDetailEntries) thay vì liệt kê mọi trường.
+    expect(parity).toContain('visibleDetailEntries(detail)');
     // Id nghiệp vụ tường minh còn nguyên ở 3 trang scaffold.
     expect(read('src/app/bao-cao/lich-su-benh-nhan/page.tsx')).toContain(
       '{"key": "Id", "label": "Mã hồ sơ"}',

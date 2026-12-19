@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import { mrmsApiUrl, svcNextjsAccount, svcNextjsPassword } from './env';
+import { stripSensitiveDeep } from './mrms-parity-shape';
 
 /**
  * dot-153 — client BFF gọi MRMS.API 5331 (endpoint parity bọc controller gốc
@@ -143,20 +144,14 @@ export function parityEnvelope(
   };
 }
 
-/** Field nhạy cảm không trả ra browser (mẫu CIS strip zjh/sfzh/cardno). */
-const SENSITIVE_FIELDS = new Set(['sfzh', 'sfz', 'cardno', 'zjh', 'sfzhm']);
-
+/**
+ * Field nhạy cảm không trả ra browser: denylist dùng chung dot-1341
+ * (mrms-parity-shape) gồm sfzh/cardno/zjh cũ + OrganizeId/JKKH/PATID/
+ * DH/LXRDH/địa chỉ — payload BasyVO/record trước đây vẫn chứa các trường
+ * này dù lưới rỗng. Đệ quy, không phân biệt hoa/thường.
+ */
 export function stripSensitive<T>(data: T): T {
-  if (Array.isArray(data)) return data.map((d) => stripSensitive(d)) as T;
-  if (data && typeof data === 'object') {
-    const out: Record<string, unknown> = {};
-    for (const [k, v] of Object.entries(data as Record<string, unknown>)) {
-      if (SENSITIVE_FIELDS.has(k.toLowerCase())) continue;
-      out[k] = stripSensitive(v);
-    }
-    return out as T;
-  }
-  return data;
+  return stripSensitiveDeep(data);
 }
 
 /** Gọi 1 endpoint parity, trả `data` đã strip field nhạy cảm. */
