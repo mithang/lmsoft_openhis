@@ -189,7 +189,10 @@ describe('dot-1366 cột bổ sung hideInForm', () => {
             [
               // dot-1626: cxjje/sn number tùy chọn form gốc, nhãn cột
               // formatter 0/null (cxjje 0.00, sn null->0).
+              // dot-1752: cxjje SysMedicine vào form+cột như alias
+              // ybdj gốc (number tùy chọn, không hideInForm).
               'danh-muc-thu-phi/page.tsx:cxjje',
+              'danh-muc-thuoc/page.tsx:cxjje',
               'du-lieu-co-ban/nhom-thu-phi/page.tsx:sn',
             ].includes(`${rel}:${f.name}`)
           ) {

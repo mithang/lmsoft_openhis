@@ -32,6 +32,7 @@ import { applyAutoInitials } from '@/lib/py-initials';
 import { applyConditionalClear, isFieldVisible } from '@/lib/conditional-field';
 import { optionalNumberClearValue } from '@/lib/optional-number-clear';
 import { isPositiveInteger } from '@/lib/positive-integer';
+import { editInitialValue } from '@/lib/edit-initial-value';
 
 /**
  * CRUD danh mục Base dùng chung (dot-147): bảng dữ liệu thật từ BFF /api/base
@@ -510,8 +511,12 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
     let init: Record<string, string> = {};
     for (const f of formFields(config.fields)) {
       // createOnly (mật khẩu) không bao giờ nạp từ bản ghi khi sửa.
+      // dot-1762: defaultValue chỉ là mặc định thêm mới (HTML gốc
+      // preselect/value/checked) — sửa bản ghi null không tự điền
+      // jjcl=2/dwjls=1/ssbz/sfbz/mxb=1 rồi ghi đè như formSerialize
+      // gốc nạp null thành rỗng/không tick (zt giữ '1', xem helper).
       const v = f.createOnly ? null : src[f.name];
-      init[f.name] = v == null ? (f.defaultValue ?? (f.name === 'zt' ? '1' : '')) : String(v);
+      init[f.name] = editInitialValue(f, v);
     }
     // dot-1444: bản ghi thiếu ItemId thì lấy loại đang chọn như gốc;
     // có sẵn thì giữ nguyên (kể cả loại đã rời cây, không khóa sửa).
