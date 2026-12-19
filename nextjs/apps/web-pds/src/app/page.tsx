@@ -102,6 +102,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
   const pdsModules: { href: string; name: string; desc: string; status: string }[] = [
     { href: '/nhap-kho', name: 'Nhập kho thuốc', desc: 'Phiếu nhập kho, nhập theo đơn mua, xác nhận nhập kho.', status: 'DỮ LIỆU THẬT + GHI THẬT' },
     { href: '/mua-thuoc', name: 'Mua thuốc / Đặt hàng', desc: 'Kế hoạch mua, đơn đặt hàng, nhà cung cấp, trạng thái đơn.', status: 'DỮ LIỆU THẬT + GHI THẬT' },
+    { href: '/duyet-mua-thuoc', name: 'Duyệt chứng từ mua hàng', desc: 'Chứng từ mua chờ duyệt, duyệt/thu hồi duyệt/hủy bỏ theo trạng thái.', status: 'DỮ LIỆU THẬT + GHI THẬT' },
     { href: '/phat-thuoc-ngoai-tru', name: 'Phát thuốc ngoại trú', desc: 'Đơn thuốc chờ phát, danh sách phát thuốc và chi tiết đơn — đọc thật qua Sett.API; ghi chờ quyết F-API-01.', status: 'DỮ LIỆU THẬT (đọc)' },
     { href: '/phat-thuoc-noi-tru', name: 'Phát thuốc nội trú', desc: 'Phát thuốc theo y lệnh nội trú, lĩnh thuốc khoa, trả thuốc.', status: 'DỮ LIỆU THẬT + GHI THẬT' },
     { href: '/ton-kho', name: 'Tồn kho thuốc', desc: 'Tồn kho theo thuốc và dược, số lượng tồn, lô/hạn dùng.', status: 'DỮ LIỆU THẬT' },

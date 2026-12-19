@@ -58,6 +58,12 @@ export interface ParityFilter {
   defaultValue?: string;
   /** Bước nhập số (vd '1' cho số nguyên); mặc định 'any' để nhập thập phân giá. */
   step?: string;
+  /**
+   * dot-1495: gửi giá trị filter dạng số thay chuỗi — API gốc khai int
+   * (vd GridRequest.ddzt trạng thái duyệt mua hàng), chuỗi "1" không
+   * bind được int. Chỉ khai cho filter số; filter cũ giữ chuỗi.
+   */
+  numeric?: boolean;
 }
 
 export interface ParityConfig {
@@ -167,7 +173,14 @@ export function ParityPanel({ config }: { config: ParityConfig }) {
       setLoading(true);
       setError('');
       try {
-        const params: Record<string, unknown> = { ...(config.listParams ?? {}), ...flt };
+        // dot-1495: filter numeric gửi số (API int); còn lại giữ chuỗi như cũ.
+        const fltParams = Object.fromEntries(
+          Object.entries(flt).map(([k, v]) => [
+            k,
+            config.filters?.find((f) => f.name === k)?.numeric && v !== '' ? Number(v) : v,
+          ]),
+        );
+        const params: Record<string, unknown> = { ...(config.listParams ?? {}), ...fltParams };
         if (config.paged) {
           params.page = p;
           params.rows = pageSize;

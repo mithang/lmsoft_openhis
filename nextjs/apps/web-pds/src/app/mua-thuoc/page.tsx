@@ -5,7 +5,7 @@ import { requireOperator } from '@/lib/require-operator';
 
 export const dynamic = 'force-dynamic';
 
-/** /mua-thuoc — dot-150 parity PurchaseController. dot-1443: nút Hủy bỏ (PurchaseDelete, gốc btn_delete chỉ cho đơn Đã lưu ddzt=1, gửi cgId của dòng chọn; backend cũng chặn ddzt!=1). dot-1472: Nghiệm thu (PurchaseStateUpdate ddzt 2->3, gốc btn_receive chỉ đơn Đã gửi báo cáo) + Bổ sung số hóa đơn (Purchase/UpdateFph ghi ddbh, gốc chỉ ô nhập khi ddbh trống, confirm nguyên văn, backend chặn rỗng/>20 ký tự/khác tổ chức). Duyệt/thu hồi duyệt/hủy của màn PurchaseApproval gốc chưa gắn: cùng ddzt nhưng nhãn xung đột với màn này (1 Chờ duyệt/2 Đã duyệt/3 Đã hủy so với 1 Đã lưu/2 Đã gửi báo cáo/3 Đã nghiệm thu) — cần quyết nhãn/màn duyệt riêng, không tự suy. */
+/** /mua-thuoc — dot-150 parity PurchaseController. dot-1443: nút Hủy bỏ (PurchaseDelete, gốc btn_delete chỉ cho đơn Đã lưu ddzt=1, gửi cgId của dòng chọn; backend cũng chặn ddzt!=1). dot-1472: Nghiệm thu (PurchaseStateUpdate ddzt 2->3, gốc btn_receive chỉ đơn Đã gửi báo cáo) + Bổ sung số hóa đơn (Purchase/UpdateFph ghi ddbh, gốc chỉ ô nhập khi ddbh trống, confirm nguyên văn, backend chặn rỗng/>20 ký tự/khác tổ chức). Duyệt/thu hồi duyệt/hủy của màn PurchaseApproval gốc ở màn riêng /duyet-mua-thuoc (dot-1495): cùng ddzt nhưng nhãn màn duyệt (1 Chờ duyệt/2 Đã duyệt/3 Đã hủy) nhãn xung đột với màn này (1 Đã lưu/2 Đã gửi báo cáo/3 Đã nghiệm thu) nên giữ nhãn riêng từng màn như gốc. */
 export default async function Page() {
   const operator = await requireOperator();
   return (
