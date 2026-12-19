@@ -62,7 +62,8 @@ and fp.createtime BETWEEN @kssj  AND  @jssj+' 23:59:59' ";
                 new SugarParameter("@kssj", kssj),
                 new SugarParameter("@jssj", jssj),
                 new SugarParameter("@fpzt", fpzt),
-                new SugarParameter("@fph", "'%"+fph+"%'"),
+                // dot-1580: bỏ dấu nháy literal trong giá trị param — cũ "'%"+fph+"%'" khiến LIKE @fph đòi fph bắt đầu/kết thúc bằng ' nên tìm số hóa đơn không bao giờ khớp; các LIKE param khác trong PDS đều "%"+x+"%".
+                new SugarParameter("@fph", "%"+fph+"%"),
             };
 
             return QueryWithPage<PurchaseBillVO>(sql, pagination, parms.ToArray());

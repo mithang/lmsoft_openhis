@@ -22,6 +22,7 @@ export default async function Page() {
           { key: 'pc', header: 'Lô' },
         ],
         rowKey: 'ypCode', filters: [{ name: 'yfbmCode', label: 'Kho / nhà thuốc', ...YFBM_OPTIONS, defaultFirstOption: true }],
+        searchPlaceholder: 'Mã/tên thuốc', searchParam: 'srm',
         emptyTitle: 'Chưa có dữ liệu kiểm kê',
         note: 'Chọn kho rồi tìm; khi có đợt kiểm kê, danh sách lọc theo đợt và thời gian kiểm kê.',
       }} />

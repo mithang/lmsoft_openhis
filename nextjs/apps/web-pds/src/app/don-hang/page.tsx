@@ -27,6 +27,7 @@ export default async function Page() {
         deleteLabel: 'Bạn có chắc muốn chấm dứt không? Sau khi chấm dứt sẽ không thể tiếp tục phát thuốc!',
         deleteWhen: { field: 'ffzt', values: ['0', '1'] },
         filters: [{ name: 'yfbmCode', label: 'Kho / nhà thuốc', ...YFBM_OPTIONS, defaultFirstOption: true }],
+        searchPlaceholder: 'Số đơn lĩnh', searchParam: 'djh',
         emptyTitle: 'Chưa có phiếu lĩnh',
         note: 'Tiết phiếu qua API và xuất kho qua bản gốc đã bọc; nút xuất kho thật chưa gắn vòng này.',
       }} />

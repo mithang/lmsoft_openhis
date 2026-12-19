@@ -27,6 +27,7 @@ export default async function Page() {
         deleteButtonLabel: 'Kết thúc', deleteNotice: 'Đã kết thúc phiếu lĩnh.',
         deleteLabel: 'Bạn có chắc muốn chấm dứt không? Sau khi chấm dứt sẽ không thể tiếp tục phát thuốc!',
         deleteWhen: { field: 'ffzt', values: ['0', '1'] },
+        searchPlaceholder: 'Số đơn lĩnh', searchParam: 'sldh',
         emptyTitle: 'Chưa có yêu cầu lĩnh của khoa',
       }} />
       <StockActionPanel config={{ title: 'Phát thuốc cho khoa', endpoint: '/api/DrugStorage/DispensingMedicineToKs',

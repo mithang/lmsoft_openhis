@@ -40,11 +40,13 @@ describe('dot-1564 PDS tìm chứng từ gửi pdh thay keyword bị bỏ qua', 
       expect(src.split("searchParam: 'pdh'").length - 1, page).toBe(1);
     }
     // Trang khác không khai searchParam -> vẫn gửi keyword như cũ
-    // (trừ các trang dot-1568 khai yyjhdh/inputCode theo gốc).
+    // (trừ các trang dot-1568 khai yyjhdh/inputCode và dot-1580 khai
+    // fph/djh/sldh/srm theo gốc).
     const appDir = join(process.cwd(), 'src/app');
     for (const d of readdirSync(appDir, { withFileTypes: true }).filter((x) => x.isDirectory())) {
       if (d.name in RECEIPT_PAGES) continue;
       if (['duyet-mua-thuoc', 'duyet-gia', 'duoc-khoa', 'bao-cao'].includes(d.name)) continue; // dot-1568
+      if (['mua-thuoc', 'don-hang', 'cap-phat-khoa', 'chuyen-kho', 'linh-thuoc', 'kiem-ke'].includes(d.name)) continue; // dot-1580
       let src: string;
       try {
         src = readApp(`src/app/${d.name}/page.tsx`);

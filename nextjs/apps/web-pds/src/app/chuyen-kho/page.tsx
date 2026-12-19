@@ -23,6 +23,7 @@ export default async function Page() {
           { key: 'CreateTime', header: 'Ngày tạo' },
         ],
         rowKey: 'sldId', filters: [{ name: 'yfbmCode', label: 'Kho / nhà thuốc', ...YFBM_OPTIONS, defaultFirstOption: true }],
+        searchPlaceholder: 'Số đơn lĩnh/chuyển', searchParam: 'sldh',
         emptyTitle: 'Chưa có yêu cầu điều chuyển/lĩnh',
       }} />
       <StockActionPanel config={{ title: 'Tra tồn kho đích', endpoint: '/api/OutOrInStored/DrugStockSearch',

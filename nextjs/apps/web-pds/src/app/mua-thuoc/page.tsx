@@ -50,7 +50,7 @@ export default async function Page() {
           { key: 'fphszje', header: 'Tổng số tiền hóa đơn bao gồm thuế', align: 'right' },
           { key: 'fpzt', header: 'Trạng thái nhập kho', align: 'center', labels: { '0': 'Chưa nhập kho', '1': 'Đã nhập kho' } }, { key: 'CreateTime', header: 'Ngày tạo' },
         ],
-        rowKey: 'fph',
+        rowKey: 'fph', searchPlaceholder: 'Số hóa đơn', searchParam: 'fph',
         emptyTitle: 'Chưa có hóa đơn mua',
       }} />
 

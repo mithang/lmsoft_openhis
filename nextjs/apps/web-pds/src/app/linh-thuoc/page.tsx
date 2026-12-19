@@ -22,6 +22,7 @@ export default async function Page() {
           { key: 'CreateTime', header: 'Ngày tạo' },
         ],
         rowKey: 'sldId', filters: [{ name: 'yfbmCode', label: 'Kho / nhà thuốc', ...YFBM_OPTIONS, defaultFirstOption: true }],
+        searchPlaceholder: 'Số đơn lĩnh', searchParam: 'sldh',
         emptyTitle: 'Chưa có đơn lĩnh',
         note: 'Tạo đơn lĩnh ở biểu mẫu dưới. Lưu ý gốc không có hủy đơn lĩnh.',
       }} />
