@@ -40,6 +40,14 @@ export interface HerpRowAction {
   visibleWhenEmptyField?: string;
 }
 
+export interface HerpColumn {
+  key: string;
+  label: string;
+  /** dot-1367 opt-in: map mã -> nhãn (formatter cột gốc, vd shzt/djlx
+   * chứng từ); thiếu = formatCellValue như cũ, mã lạ giữ nguyên mã. */
+  format?: Record<string, string>;
+}
+
 export interface HerpGridConfig {
   title: string;
   description: string;
@@ -49,7 +57,7 @@ export interface HerpGridConfig {
   fixedParams?: Record<string, string>;
   searchFields?: HerpField[];
   /** Cột ưu tiên hiển thị (key gốc); thiếu thì tự suy. */
-  columns?: { key: string; label: string }[];
+  columns?: HerpColumn[];
   idField?: string;
   paged?: boolean;
   /** Form thêm/sửa: action ghi + trường entity. */
@@ -62,7 +70,7 @@ export interface HerpGridConfig {
   detailAction?: string;
   detailParam?: string;
   /** dot-1311 opt-in: cột panel chi tiết khai tường minh (thiếu = slice(0,8) cũ). */
-  detailColumns?: { key: string; label: string }[];
+  detailColumns?: HerpColumn[];
   /** dot-1311 opt-in: nút trên từng dòng panel chi tiết (params map từ dòng
    * chi tiết, vd crkmxId của kf_crkmx); thiếu = panel read-only như cũ. */
   detailRowActions?: HerpRowAction[];
@@ -96,6 +104,19 @@ function fmt(v: unknown): string {
   if (typeof v === 'object') return JSON.stringify(v);
   const s = String(v);
   return s.length > 80 ? `${s.slice(0, 80)}…` : s;
+}
+
+/**
+ * dot-1367: ô có format map (formatter enum gốc) hiện nhãn; mã không
+ * trong map/rỗng đi formatCellValue như cũ (mã lạ giữ nguyên, rỗng '—').
+ * Chỉ hiển thị — row gốc không đổi nên payload/filter vẫn mã số.
+ */
+function formatColumnCell(c: HerpColumn, v: unknown): string {
+  if (c.format && v != null && v !== '') {
+    const label = c.format[String(v)];
+    if (label) return label;
+  }
+  return formatCellValue(v, c.key);
 }
 
 async function bffGet(action: string, params: Record<string, string>): Promise<unknown> {
@@ -484,7 +505,7 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
               rows.map((r, i) => (
                 <tr key={String(r[idField] ?? i)} className="border-b border-slate-100">
                   {columns.map((c) => (
-                    <td key={c.key} className="px-2 py-2 text-slate-800">{formatCellValue(r[c.key], c.key)}</td>
+                    <td key={c.key} className="px-2 py-2 text-slate-800">{formatColumnCell(c, r[c.key])}</td>
                   ))}
                   {(config.submitAction || config.deleteAction || config.rowActions?.length || config.detailAction) && (
                     <td className="px-2 py-2">
@@ -576,7 +597,7 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
                   {detail.rows.map((r, i) => (
                     <tr key={i} className="border-b border-slate-100">
                       {(config.detailColumns ?? Object.keys(detail.rows[0]).filter((k) => !/organizeid/i.test(k)).slice(0, 8).map((k) => ({ key: k, label: LABELS[k] ?? fieldLabel(k) }))).map((c) => (
-                        <td key={c.key} className="px-2 py-2 text-slate-800">{formatCellValue(r[c.key], c.key)}</td>
+                        <td key={c.key} className="px-2 py-2 text-slate-800">{formatColumnCell(c, r[c.key])}</td>
                       ))}
                       {config.detailRowActions?.length ? (
                         <td className="px-2 py-2">

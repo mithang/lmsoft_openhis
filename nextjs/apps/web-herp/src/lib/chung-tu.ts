@@ -188,11 +188,48 @@ export function buildApprovalPayload(
  * crkfsId) và cksj (không có trong colModel gốc) không hiển thị —
  * crkId/djlx vẫn nằm trong row cho rowActions/detailParam.
  */
-export interface ChungTuColumn { key: string; label: string }
+export interface ChungTuColumn {
+  key: string;
+  label: string;
+  /** Map mã -> nhãn hiển thị (formatter cột gốc); mã lạ giữ nguyên mã. */
+  format?: Record<string, string>;
+}
+
+/**
+ * Formatter shzt/djlx (dot-1367) — port formatter colModel gốc
+ * Query/Approval/MyTemporaryCrkdj.cshtml: shzt (string trong
+ * VCrkdjEntity) switch theo EnumAuditState, djlx (int) switch theo
+ * EnumOutOrInStorageBillType, cả hai trả GetDescription() nên nhãn =
+ * [Description] trong Herp EnumDB.cs. shzt đủ 0..4 ở cả 3 view gốc.
+ * djlx: formatter gốc thiếu Slck=4 (cả 3 view) và chukuzhikeshi=7 chỉ
+ * có ở Query (Approval/MyTemporary thiếu) nên gốc hiện trống cho các
+ * giá trị đó, dù ReceiptMain trả được (alldjlx query cấp kho 1 =
+ * 1,2,3,4,5,7; approval 1,2,3,5 hoặc 3,4,5) và ddlDJLX gốc vẫn liệt
+ * kê chúng bằng chính Description này — map đủ 1,2,3,4,5,7 theo
+ * Description, không bịa. Ngoài tập này (6,8,9,10,11 không tới được
+ * qua ReceiptMain) giữ nguyên mã thay vì trống như gốc để không giấu
+ * dữ liệu lạ. Chỉ hiển thị: payload duyệt/filter djlx giữ mã số.
+ */
+export const RECEIPT_SHZT_LABELS: Record<string, string> = {
+  '0': 'Chờ xử lý',
+  '1': 'Đã duyệt',
+  '2': 'Không duyệt',
+  '3': 'Đã hủy',
+  '4': 'Lưu tạm',
+};
+
+export const RECEIPT_DJLX_LABELS: Record<string, string> = {
+  '1': 'Nhập kho ngoài',
+  '2': 'Xuất kho ngoài',
+  '3': 'Xuất kho trực tiếp',
+  '4': 'Xuất kho theo đơn lĩnh',
+  '5': 'Trả lại nội bộ',
+  '7': 'Xuất kho đến khoa',
+};
 
 export const CHUNG_TU_COLUMNS: ChungTuColumn[] = [
-  { key: 'shzt', label: 'Trạng thái duyệt' },
-  { key: 'djlx', label: 'Loại phiếu' },
+  { key: 'shzt', label: 'Trạng thái duyệt', format: RECEIPT_SHZT_LABELS },
+  { key: 'djlx', label: 'Loại phiếu', format: RECEIPT_DJLX_LABELS },
   { key: 'Pdh', label: 'Số phiếu' },
   { key: 'deliveryNo', label: 'Số phiếu giao hàng' },
   { key: 'ckbmmc', label: 'Kho xuất' },
