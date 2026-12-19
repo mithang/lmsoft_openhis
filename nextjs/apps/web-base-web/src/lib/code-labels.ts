@@ -30,8 +30,9 @@
  *   nhãn. EnumXTZHXZ là tính chất tài khoản bệnh nhân (xt_zh), khác
  *   bảng — không áp sang.
  * - sys-items `type`: GetItemDetailsList trả Type = Sys_Items.Code
- *   (khóa consumer, vd OrganizeType), không kèm Name của loại; không
- *   hardcode dictionary tên loại.
+ *   (khóa consumer, vd OrganizeType), không kèm Name của loại;
+ *   dot-1433 tra tên thật qua ItemsType_GetTreeJson (code-lookups.ts),
+ *   không hardcode dictionary tên loại.
  * - zfxz (thuốc + hạng mục thu phí): formatter colModel gốc
  *   SysMedicine/Index.cshtml và SysChargeItem/Index.cshtml cùng map
  *   0 Được thanh toán/1 Tự trả/2 Tự trả theo loại/3 Tự túc hoàn toàn/
@@ -48,7 +49,8 @@
  *   V_C_Sys_ItemsDetail) nên hiển thị text sẵn, không map.
  * - zxks (hạng mục thu phí): SysChargeItem Form.cshtml "Khoa thực hiện
  *   mặc định" bindSelect Department/GetTreeSelectJson — giá trị là mã
- *   khoa, chi tiết không có lookup tên khoa nên giữ mã, sửa nhãn đúng.
+ *   khoa; dot-1433 tra tên khoa qua Department_GetTreeSelectJson theo
+ *   org của hạng mục (code-lookups.ts), không tra được giữ mã.
  */
 
 export const DLLB_LABELS: Record<string, string> = {

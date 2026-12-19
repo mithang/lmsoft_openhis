@@ -5,6 +5,8 @@ import { DetailGroups, fmtDetail } from '@/components/DetailGroups';
 import { DEMO_ORGANIZE_ID, getChargeItemByCode } from '@/lib/manage-api';
 import { requireOperator } from '@/lib/require-operator';
 import { flagLabel, zfxzLabel } from '@/lib/code-labels';
+import { lookupLabel } from '@/lib/code-lookups';
+import { fetchDepartmentNameMap } from '@/lib/code-lookups-server';
 
 export const dynamic = 'force-dynamic';
 
@@ -31,6 +33,12 @@ export default async function ChargeItemDetailPage({
   const code = decodeURIComponent(sfxmCode);
   const row = await getChargeItemByCode(code, operator.topOrganizeId ?? DEMO_ORGANIZE_ID);
   if (!row) notFound();
+  // dot-1433: zxks là Code khoa (form gốc bindSelect Department/
+  // GetTreeSelectJson theo org của hạng mục) — tra tên khoa fail-soft,
+  // không tra được giữ mã thô.
+  const deptNames = row.zxks?.trim()
+    ? await fetchDepartmentNameMap(operator, row.OrganizeId)
+    : new Map<string, string>();
 
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
@@ -77,7 +85,7 @@ export default async function ChargeItemDetailPage({
               { label: 'Cờ thực hiện', value: flagLabel(row.ssbz, 'Không cần thực hiện', 'Cần thực hiện') },
               { label: 'Cờ đặc biệt', value: flagLabel(row.tsbz, 'Hạng mục thông thường', 'Hạng mục đặc biệt') },
               { label: 'Cờ thu phí', value: flagLabel(row.sfbz, 'Hạng mục không thu phí', 'Hạng mục thu phí') },
-              { label: 'Khoa thực hiện mặc định (mã)', value: fmtDetail(row.zxks) },
+              { label: 'Khoa thực hiện mặc định', value: lookupLabel(row.zxks, deptNames) },
               { label: 'Quy cách', value: fmtDetail(row.gg) },
               { label: 'Nhà sản xuất', value: fmtDetail(row.sccj) },
               { label: 'Số đăng ký', value: fmtDetail(row.pzwh) },

@@ -26,10 +26,10 @@ export default async function Page() {
         slug="sys-items"
         testId="sys-items"
         caption="Danh sách nhóm từ điển"
-        searchKeys={['type']}
+        searchKeys={['type', 'typeLabel']}
         searchPlaceholder="Tìm kiếm nhóm (loại)"
         columns={[
-          { key: 'type', header: 'Loại (mã)', mono: true },
+          { key: 'typeLabel', header: 'Loại' },
           { key: 'items-count', field: 'items', header: 'Số mục', format: 'count' },
           { key: 'items-keys', field: 'items', header: 'Các mục', format: 'keys' },
         ]}

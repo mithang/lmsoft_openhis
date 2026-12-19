@@ -46,7 +46,7 @@ describe('dot-1417 nhãn mã BaseWeb (chỉ giá trị có bằng chứng gốc)
     expect(labelFromMap(' 1 ', DLLB_LABELS)).toBe('Thuốc');
   });
 
-  it('áp đúng trang: dllb/brxzlb valueLabels, zhxz/type giữ mã (mã), zxks nhãn gốc', () => {
+  it('áp đúng trang: dllb/brxzlb valueLabels, zhxz giữ mã (mã), type/zxks lookup dot-1433', () => {
     expect(read('src/app/du-lieu-co-ban/nhom-thu-phi/page.tsx')).toContain(
       "header: 'Loại nhóm lớn', valueLabels: DLLB_LABELS",
     );
@@ -57,10 +57,11 @@ describe('dot-1417 nhãn mã BaseWeb (chỉ giá trị có bằng chứng gốc)
     expect(cash).toContain("header: 'Tính chất tài khoản (mã)'");
     expect(cash).not.toContain('valueLabels');
     const sysItems = read('src/app/du-lieu-co-ban/sys-items/page.tsx');
-    expect(sysItems).toContain("header: 'Loại (mã)'");
+    // dot-1433: type tra tên loại thật (typeLabel), không hardcode valueLabels
+    expect(sysItems).toContain("{ key: 'typeLabel', header: 'Loại' }");
     expect(sysItems).not.toContain('valueLabels');
     const charge = read('src/app/danh-muc-thu-phi/[sfxmCode]/page.tsx');
-    expect(charge).toContain("label: 'Khoa thực hiện mặc định (mã)'");
+    expect(charge).toContain("label: 'Khoa thực hiện mặc định', value: lookupLabel(row.zxks, deptNames)");
     // ssbz gốc là Cờ thực hiện, không phải phẫu thuật
     expect(charge).toContain("label: 'Cờ thực hiện'");
     expect(charge).not.toContain('Cờ phẫu thuật');
