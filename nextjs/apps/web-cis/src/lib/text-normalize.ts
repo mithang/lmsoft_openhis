@@ -195,6 +195,18 @@ export function unambiguousQueryValue(
   return values.size === 1 ? [...values][0] : undefined;
 }
 
+/** Param trang lặp mâu thuẫn (dot-1732): unambiguousQueryValue bỏ
+ * giá trị mâu thuẫn để không tra sai người (dot-1696) nhưng 4 trang
+ * deep-link bỏ im lặng — người dùng tưởng liên kết đã áp dụng
+ * trong khi ô tra cứu trống/tab mặc định. Trang chủ đã cảnh báo
+ * q/page từ dot-1704; helper này để các trang còn lại cảnh báo
+ * cùng mẫu. Lặp giống hệt/đệm không mâu thuẫn. */
+export function hasConflictingQueryValue(
+  value: string | string[] | null | undefined,
+): boolean {
+  return Array.isArray(value) && unambiguousQueryValue(value) === undefined;
+}
+
 /** Param query API lặp với giá trị mâu thuẫn (dot-1690): sp.get()
  * lấy giá trị đầu, bỏ giá trị sau im lặng (?zyh=001&zyh=002 tra
  * bệnh nhân 001 như không có 002; ?zyh=&zyh=002 trắng che mã thật),

@@ -113,7 +113,13 @@ export async function buildLoginStatusOpr(userId: string) {
  * envelope chỉ khóa trạng thái dạng khác (status/state/errcode/
  * errmsg/errorCode/errorMessage/isSuccess) còn true cùng lý do;
  * xét theo nội dung đã parse, khóa trạng thái không tự là danh
- * tính — userId/data thật kèm theo (kể cả '"000000"') vẫn tính. */
+ * tính — userId/data thật kèm theo (kể cả '"000000"') vẫn tính.
+ * dot-1732: envelope lỗi/kết quả dạng khác ({error:'invalid
+ * token'}/{result:'ok'}/{error_code:0}/{retCode:0}/{statusCode:
+ * 200}/khóa đệm ' code ') và chuỗi trạng thái trần 'ok'/'success'
+ * còn true cùng lý do. Khóa so sau trim + bỏ '_/-'/khoảng trắng;
+ * khóa lưỡng nghĩa (result/ok/authenticated...) chỉ là trạng thái
+ * khi giá trị nguyên thuỷ — {result:{userId}} vẫn là danh tính. */
 export function hasUserInfoPayload(raw: unknown): boolean {
   if (typeof raw === 'string') {
     const text = raw.trim().toLowerCase();
@@ -131,6 +137,9 @@ export function hasUserInfoPayload(raw: unknown): boolean {
         '+infinity',
         '[]',
         '{}',
+        'ok',
+        'success',
+        'successful',
       ].includes(text)
     ) {
       return false;
@@ -164,23 +173,58 @@ export function hasUserInfoPayload(raw: unknown): boolean {
   if (typeof raw === 'number') return Number.isFinite(raw) && raw !== 0;
   if (Array.isArray(raw)) return raw.some(hasUserInfoPayload);
   if (raw !== null && typeof raw === 'object') {
+    // dot-1732: khóa đệm/gạch dưới (' code '/'error_code'/
+    // 'is_success') từng lọt danh sách trạng thái nguyên văn.
+    const normKey = (key: string) =>
+      key.trim().toLowerCase().replace(/[\s_-]+/g, '');
+    const alwaysStatus = [
+      'code',
+      'msg',
+      'message',
+      'success',
+      'issuccess',
+      'status',
+      'state',
+      'errcode',
+      'errmsg',
+      'errorcode',
+      'errormessage',
+      'error',
+      'errors',
+      'err',
+      'resultcode',
+      'resultmessage',
+      'retcode',
+      'retmsg',
+      'retmessage',
+      'statuscode',
+    ];
+    // Khóa lưỡng nghĩa: giá trị nguyên thuỷ là trạng thái
+    // ({result:'ok'}/{authenticated:1}), object lồng nhau có thể
+    // chứa danh tính thật ({result:{userId}}) nên xét đệ quy.
+    const primitiveStatus = [
+      'result',
+      'ret',
+      'ok',
+      'valid',
+      'isvalid',
+      'authenticated',
+      'isauthenticated',
+      'authorized',
+      'isauthorized',
+    ];
     return Object.entries(raw)
-      .filter(
-        ([key]) =>
-          ![
-            'code',
-            'msg',
-            'message',
-            'success',
-            'issuccess',
-            'status',
-            'state',
-            'errcode',
-            'errmsg',
-            'errorcode',
-            'errormessage',
-          ].includes(key.toLowerCase()),
-      )
+      .filter(([key, value]) => {
+        const k = normKey(key);
+        if (alwaysStatus.includes(k)) return false;
+        if (
+          primitiveStatus.includes(k) &&
+          (value === null || typeof value !== 'object')
+        ) {
+          return false;
+        }
+        return true;
+      })
       .some(([, value]) => hasUserInfoPayload(value));
   }
   return false;

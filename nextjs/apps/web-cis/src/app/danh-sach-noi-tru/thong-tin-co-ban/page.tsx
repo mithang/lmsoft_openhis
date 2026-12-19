@@ -1,5 +1,9 @@
 import { Shell } from '@/components/Shell';
-import { unambiguousQueryValue } from '@/lib/text-normalize'; // dot-1696: param lặp mâu thuẫn không tự tra
+import {
+  hasConflictingQueryValue,
+  unambiguousQueryValue,
+} from '@/lib/text-normalize'; // dot-1696: param lặp mâu thuẫn không tự tra; dot-1732: cảnh báo thay bỏ im lặng
+import { DuplicateParamWarning } from '@/components/DuplicateParamWarning';
 import { InpatientInfoSearch } from '@/components/InpatientInfoSearch';
 import { requireOperator } from '@/lib/require-operator';
 
@@ -29,6 +33,12 @@ export default async function ThongTinCoBanPage({
         API gốc 5334 qua máy chủ, chỉ đọc. Số CCCD không hiển thị.
       </p>
       <div className="mt-4">
+        <DuplicateParamWarning
+          labels={[
+            ...(hasConflictingQueryValue(sp.zyh) ? ['số nhập viện'] : []),
+            ...(hasConflictingQueryValue(sp.xm) ? ['họ tên'] : []),
+          ]}
+        />
         <InpatientInfoSearch initialZyh={unambiguousQueryValue(sp.zyh)} initialXm={unambiguousQueryValue(sp.xm)} />
       </div>
     </Shell>

@@ -63,61 +63,82 @@ export function parseAge(value: unknown): number | null {
   return age >= 0 && age <= 150 ? age : null;
 }
 
-/** Số ngày nội trú: hiệu ngày dương lịch (bỏ giờ) từ ryrq tới hôm nay, tối thiểu 0. */
-export function calcInHospitalDays(ryrq: string | null | undefined, now: Date): number | null {
-  // dot-1607: ryrq đệm trim trước replace — ' 2024-..' từng thành
-  // 'T2024-..' không parse được dù ngày thật hợp lệ.
-  const raw = (ryrq ?? '').trim();
-  if (!raw) return null;
-  // dot-1631: JS cuộn '2026-02-30' thành 02/03 nên số ngày nội trú
-  // lệch im lặng; ngày ISO không tồn tại -> null như ngày hỏng.
-  const iso =
-    /^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})?)?$/.exec(raw);
-  // dot-1640: ryrq dạng ISO nhưng hậu tố rác/giờ 25:99 từng parse
-  // cuộn sang ngày khác; dạng không-ISO khác giữ đường parse cũ.
-  // dot-1652: ISO có Z/offset là dạng hợp lệ thật từng bị trả null;
-  // ngược lại '2026/02/30'/'2026-2-30'/'02/30/2026' JS cuộn thành
-  // 02/03 nên số ngày lệch im lặng như ISO không tồn tại dot-1631.
-  if (/^\d{4}-\d{1,2}-\d{1,2}/.test(raw) && !iso) return null;
-  const slash =
-    /^(\d{4})\/(\d{1,2})\/(\d{1,2})/.exec(raw) ??
-    (() => {
-      const m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})/.exec(raw);
-      return m ? [m[0], m[3], m[1], m[2]] : null;
-    })();
-  if (slash) {
-    const check = new Date(Date.UTC(Number(slash[1]), Number(slash[2]) - 1, Number(slash[3])));
-    if (
-      check.getUTCFullYear() !== Number(slash[1]) ||
-      check.getUTCMonth() !== Number(slash[2]) - 1 ||
-      check.getUTCDate() !== Number(slash[3])
-    ) {
-      return null;
-    }
-  }
+/**
+ * Ngày dương lịch ghi trong chuỗi Ryrq (dot-1732): một ngữ pháp
+ * dùng chung calcInHospitalDays + sameDrgPatientIdentity, trước
+ * đây hai nơi lệch nhau — ISO 1 chữ số tháng/ngày/giờ
+ * ('2024-10-6'/'T8:30'), 't...z' thường, slash kèm AM/PM hoặc
+ * offset ('10/16/2024 8:30:00 AM'/'2024/10/16 08:30+07:00'),
+ * chấm năm-tháng-ngày ('2024.10.16') đều là cùng ngày thật nhưng
+ * identity coi mơ hồ và/hoặc calc trả null. Chỉ trả ngày khi
+ * ngày tồn tại thật và giờ hợp lệ (AM/PM: giờ 1–12); ngày/giờ
+ * hỏng/hậu tố rác -> null fail-closed như dot-1631/1640/1652.
+ */
+export function parseRyrqCalendarDate(
+  raw: string,
+): { year: number; month: number; day: number } | null {
+  const text = raw.trim();
+  const time =
+    '(?:[Tt ](\\d{1,2}):(\\d{2})(?::(\\d{2})(?:\\.\\d+)?)?\\s*(?:([AaPp])[Mm])?\\s*(?:[Zz]|[+-]\\d{2}:?\\d{2})?)?';
+  const ymd = new RegExp(
+    `^(\\d{4})[-/.](\\d{1,2})[-/.](\\d{1,2})${time}$`,
+  ).exec(text);
+  const mdy = ymd
+    ? null
+    : new RegExp(
+        `^(\\d{1,2})\\/(\\d{1,2})\\/(\\d{4})${time}$`,
+      ).exec(text);
+  const m = ymd ?? mdy;
+  if (!m) return null;
+  const [year, month, day] = ymd
+    ? [Number(m[1]), Number(m[2]), Number(m[3])]
+    : [Number(m[3]), Number(m[1]), Number(m[2])];
+  const check = new Date(Date.UTC(year, month - 1, day));
   if (
-    iso?.[4] !== undefined &&
-    (Number(iso[4]) > 23 || Number(iso[5]) > 59 || Number(iso[6] ?? 0) > 59)
+    check.getUTCFullYear() !== year ||
+    check.getUTCMonth() !== month - 1 ||
+    check.getUTCDate() !== day
   ) {
     return null;
   }
-  if (iso) {
-    const check = new Date(Date.UTC(Number(iso[1]), Number(iso[2]) - 1, Number(iso[3])));
-    if (
-      check.getUTCFullYear() !== Number(iso[1]) ||
-      check.getUTCMonth() !== Number(iso[2]) - 1 ||
-      check.getUTCDate() !== Number(iso[3])
-    ) {
+  if (m[4] !== undefined) {
+    const hour = Number(m[4]);
+    const hourOk = m[7] ? hour >= 1 && hour <= 12 : hour <= 23;
+    if (!hourOk || Number(m[5]) > 59 || Number(m[6] ?? 0) > 59) {
       return null;
     }
   }
-  const d = new Date(raw.replace(' ', 'T'));
-  if (Number.isNaN(d.getTime())) return null;
-  // dot-1652: ngày dương lịch ghi trong chuỗi ISO là ngày vào viện;
+  return { year, month, day };
+}
+
+/** Số ngày nội trú: hiệu ngày dương lịch (bỏ giờ) từ ryrq tới hôm nay, tối thiểu 0. */
+export function calcInHospitalDays(ryrq: string | null | undefined, now: Date): number | null {
+  // dot-1607: ryrq đệm trim; dot-1732 dùng chung ngữ pháp
+  // parseRyrqCalendarDate với identity (ISO 1 chữ số/t-z thường/
+  // slash AM-PM-offset/chấm YMD đọc được, ngày-giờ hỏng null).
+  const raw = (ryrq ?? '').trim();
+  if (!raw) return null;
+  const parts = parseRyrqCalendarDate(raw);
+  if (!parts) {
+    // Dạng ngày nhận diện được nhưng hỏng/hậu tố rác
+    // ('2026-02-30'/'2026-01-05abc'/'2026/02/30'/'02/30/2026',
+    // dot-1631/1640/1652): JS Date cuộn sang ngày khác nên
+    // fail-closed; dạng lạ khác giữ đường parse cũ.
+    if (
+      /^\d{4}[-/.]\d{1,2}[-/.]\d{1,2}/.test(raw) ||
+      /^\d{1,2}\/\d{1,2}\/\d{4}/.test(raw)
+    ) {
+      return null;
+    }
+    const d = new Date(raw.replace(' ', 'T'));
+    if (Number.isNaN(d.getTime())) return null;
+    const start = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+    const end = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    return Math.max(0, Math.round((end.getTime() - start.getTime()) / 86_400_000));
+  }
+  // dot-1652: ngày dương lịch ghi trong chuỗi là ngày vào viện;
   // parse instant có Z/offset rồi lấy ngày local có thể lệch 1 ngày.
-  const start = iso
-    ? new Date(Number(iso[1]), Number(iso[2]) - 1, Number(iso[3]))
-    : new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  const start = new Date(parts.year, parts.month - 1, parts.day);
   const end = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   return Math.max(0, Math.round((end.getTime() - start.getTime()) / 86_400_000));
 }
@@ -210,7 +231,10 @@ export function buildDrgRecordFromData(
  * dot-1727: Ryrq slash kèm giờ ('2024/10/16 08:30:00',
  * '10/16/2024 08:30') cùng ngày dương lịch còn mơ hồ oan trong
  * khi calcInHospitalDays đã đọc được dạng này; chuẩn hoá như
- * ISO datetime, giờ/ngày hỏng vẫn giữ nguyên văn fail-closed. */
+ * ISO datetime, giờ/ngày hỏng vẫn giữ nguyên văn fail-closed.
+ * dot-1732: Sex '1.' và Ryrq ISO 1 chữ số/'t...z'/slash AM-PM-
+ * offset/chấm YMD cùng ngày còn mơ hồ oan; nay identity + calc
+ * dùng chung parseRyrqCalendarDate, hỏng vẫn fail-closed. */
 export function sameDrgPatientIdentity(
   a: CenterPatient,
   b: CenterPatient,
@@ -225,45 +249,20 @@ export function sameDrgPatientIdentity(
           : `\0${typeof v}`;
   const sexNorm = (v: unknown): string => {
     const text = norm(v);
-    const m = /^([+-]?)(\d+)(?:\.0+)?$/.exec(text);
+    const m = /^([+-]?)(\d+)(?:\.0*)?$/.exec(text); // dot-1732: '1.' = 1 như '1.0'
     if (!m) return text;
     const digits = m[2].replace(/^0+(?=\d)/, '');
     return digits === '0' ? '0' : `${m[1] === '-' ? '-' : ''}${digits}`;
   };
   const ryrqNorm = (v: unknown): string => {
     const text = norm(v);
-    const iso =
-      /^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})?)?$/.exec(
-        text,
-      );
-    const slash =
-      /^(\d{4})\/(\d{1,2})\/(\d{1,2})(?:[T ](\d{2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?)?$/.exec(
-        text,
-      ) ??
-      (() => {
-        const m =
-          /^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:[T ](\d{2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?)?$/.exec(
-            text,
-          );
-        return m ? [m[0], m[3], m[1], m[2], m[4], m[5], m[6]] : null;
-      })();
-    const parts = iso ?? slash;
+    // dot-1732: cùng ngữ pháp parseRyrqCalendarDate với calc
+    // (ISO 1 chữ số/t-z thường/slash AM-PM-offset/chấm YMD);
+    // hỏng giữ nguyên văn fail-closed như trước.
+    const parts = parseRyrqCalendarDate(text);
     if (!parts) return text;
-    const [year, month, day] = [Number(parts[1]), Number(parts[2]), Number(parts[3])];
-    const check = new Date(Date.UTC(year, month - 1, day));
-    if (
-      check.getUTCFullYear() !== year ||
-      check.getUTCMonth() !== month - 1 ||
-      check.getUTCDate() !== day ||
-      (parts[4] !== undefined &&
-        (Number(parts[4]) > 23 ||
-          Number(parts[5]) > 59 ||
-          Number(parts[6] ?? 0) > 59))
-    ) {
-      return text;
-    }
     const pad = (n: number) => String(n).padStart(2, '0');
-    return `${year}-${pad(month)}-${pad(day)}`;
+    return `${parts.year}-${pad(parts.month)}-${pad(parts.day)}`;
   };
   const ageA = parseAge(a.Age);
   const ageB = parseAge(b.Age);
