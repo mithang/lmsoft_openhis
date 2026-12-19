@@ -34,7 +34,8 @@ export const MANAGE_TOKEN_TARGET = 'API.Manage';
 /** Tổ chức demo — fallback khi session thiếu organizeId/topOrganizeId. */
 export const DEMO_ORGANIZE_ID = '6d5752a7-234a-403e-aa1c-df8b45d3469f';
 
-const AppTokenSchema = z.object({ Token: z.string().min(1) }).passthrough();
+// dot-1764: allowlist `.strip()` — chỉ Token được dùng (như admin-ops).
+const AppTokenSchema = z.object({ Token: z.string().min(1) }).strip();
 
 let _authClient: ApiClient | null = null;
 function authClient(): ApiClient {
@@ -104,7 +105,9 @@ export function manageEnvelope<T>(data: T, organizeId: string) {
 
 // ---------------------------------------------------------------------------
 // Schemas — khớp field response thật đã probe (14f). Mọi field
-// nullable/optional + `.passthrough()`; chỉ khai field dùng tới.
+// nullable/optional; chỉ khai field dùng tới. dot-1764: `.strip()`
+// allowlist thay `.passthrough()` — ChargeItemCatalog chỉ đọc subset
+// field đã khai, field lạ vendor trả thêm không lọt về browser.
 // ---------------------------------------------------------------------------
 
 const optStr = z.string().nullable().optional();
@@ -129,11 +132,11 @@ export const ChargeItemSchema = z
     sccj: optStr,
     dllx: optStr,
   })
-  .passthrough();
+  .strip();
 export type ChargeItem = z.infer<typeof ChargeItemSchema>;
 
 const PageDataSchema = <T extends z.ZodTypeAny>(rowSchema: T) =>
-  z.object({ rows: z.array(rowSchema).nullable().optional(), total: z.number().int().nonnegative() }).passthrough();
+  z.object({ rows: z.array(rowSchema).nullable().optional(), total: z.number().int().nonnegative() }).strip();
 
 export interface CatalogPage<T> {
   rows: T[];

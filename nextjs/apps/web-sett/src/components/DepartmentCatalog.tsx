@@ -36,7 +36,8 @@ export function DepartmentCatalog() {
     (async () => {
       try {
         const res = await fetch('/api/danh-muc/khoa');
-        const json = (await res.json().catch(() => null)) as { ok: boolean; error?: string; data?: Department[] };
+        // dot-1764: envelope unknown + guard runtime, không cast thẳng.
+        const json = (await res.json().catch(() => null)) as { ok?: unknown; error?: unknown; data?: unknown } | null;
         if (cancelled) return;
         if (!res.ok || !json?.ok || !Array.isArray(json.data)) {
           setError(bffErrorText(json?.error, `Không tải được danh mục khoa (HTTP ${res.status})`));

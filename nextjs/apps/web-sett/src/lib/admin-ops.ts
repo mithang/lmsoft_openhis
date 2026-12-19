@@ -63,7 +63,9 @@ export function decodeJwtExp(token: string): number | null {
   }
 }
 
-const AppTokenSchema = z.object({ Token: z.string().min(1) }).passthrough();
+// dot-1764: allowlist `.strip()` như users dot-1754 — chỉ Token được
+// dùng, field lạ vendor trả thêm không giữ trong bộ nhớ server/BFF.
+const AppTokenSchema = z.object({ Token: z.string().min(1) }).strip();
 
 interface CachedAppToken {
   token: string;
@@ -94,8 +96,11 @@ export function adminOpsEnvelope(organizeId: string) {
 }
 
 // ---------------------------------------------------------------------------
-// Schemas — khớp đúng field response thật đã probe (mọi field nullable/optional,
-// `.passthrough()`; vendor có thể trả null ở bất kỳ cột nào).
+// Schemas — khớp đúng field response thật đã probe (mọi field nullable/optional;
+// vendor có thể trả null ở bất kỳ cột nào). dot-1764: `.strip()` allowlist
+// thay `.passthrough()` — consumer (DepartmentCatalog/AdminOps/filterByOrg)
+// chỉ đọc đúng field đã khai, field lạ/nhạy cảm vendor trả thêm không lọt
+// về browser qua BFF danh-muc/khoa|khu-benh|khu-theo-khoa.
 // ---------------------------------------------------------------------------
 
 const looseStr = z.union([z.string(), z.number().finite(), z.boolean()]).nullable().optional(); // dot-1651: zt/flag Infinity không qua schema
@@ -120,7 +125,7 @@ export const DepartmentSchema = z
     mzzybz: looseStr,
     yjbz: looseStr,
   })
-  .passthrough();
+  .strip();
 export type Department = z.infer<typeof DepartmentSchema>;
 
 /** 1 khu bệnh — GetsysPatiAreaList, 3 dòng đã probe (dot-78). */
@@ -133,7 +138,7 @@ export const PatiAreaSchema = z
     py: optStr,
     zt: looseStr,
   })
-  .passthrough();
+  .strip();
 export type PatiArea = z.infer<typeof PatiAreaSchema>;
 
 /** 1 quan hệ khoa–khu — GetsysWardDeptRelation, 4 dòng đã probe (dot-78). */
@@ -146,7 +151,7 @@ export const WardDeptRelationSchema = z
     bqmc: optStr,
     bqpy: optStr,
   })
-  .passthrough();
+  .strip();
 export type WardDeptRelation = z.infer<typeof WardDeptRelationSchema>;
 
 /** Khoa/phòng — GetsysDepartList qua BaseAPI bằng app-token. */

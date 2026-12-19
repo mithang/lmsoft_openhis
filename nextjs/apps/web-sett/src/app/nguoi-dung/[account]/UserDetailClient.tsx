@@ -7,10 +7,32 @@ import { ErrorState, LoadingState } from '@his-next/ui-web';
 import { lockText, type UserRow } from '../UsersClient';
 import { bffErrorText, bffKeyText, bffObject } from '@/lib/bff-envelope';
 
+// dot-1764: envelope BFF chưa tin cậy — unknown + bffObject/guard.
 interface DetailResponse {
-  ok?: boolean;
-  data?: UserRow;
-  error?: string;
+  ok?: unknown;
+  data?: unknown;
+  error?: unknown;
+}
+
+const strOrNull = (v: unknown): string | null => (typeof v === 'string' ? v : null);
+
+/** Chỉ 12 field UserRow đã khai (khớp allowlist strip dot-1754 phía BFF);
+ * field lạ/object/số runtime không thành hồ sơ giả. */
+function toUserRow(data: Record<string, unknown>): UserRow {
+  return {
+    gh: strOrNull(data.gh),
+    name: strOrNull(data.name),
+    departmentCode: strOrNull(data.departmentCode),
+    departmentName: strOrNull(data.departmentName),
+    organizeId: strOrNull(data.organizeId),
+    organizeName: strOrNull(data.organizeName),
+    id: strOrNull(data.id),
+    topOrganizeId: strOrNull(data.topOrganizeId),
+    account: strOrNull(data.account),
+    languageType: strOrNull(data.languageType),
+    locked: typeof data.locked === 'boolean' ? data.locked : null,
+    zt: bffKeyText(data.zt),
+  };
 }
 
 function Field({ label, value }: { label: string; value: string }) {
@@ -62,7 +84,7 @@ export function UserDetailClient({ account }: { account: string }) {
             ),
           );
         }
-        if (!cancelled) setRow(data as unknown as UserRow);
+        if (!cancelled) setRow(toUserRow(data));
       })
       .catch((e: unknown) => {
         if (!cancelled) setLoadError(friendlyErrorMessage(e, 'Không tải được dữ liệu'));

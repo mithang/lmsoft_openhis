@@ -1,6 +1,6 @@
 'use client';
 
-import { bffCount, bffErrorText } from '@/lib/bff-envelope';
+import { bffCount, bffErrorText, bffObjectRows } from '@/lib/bff-envelope';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppButton } from '@his-next/ui-web';
 import type { ChargeItem } from '@/lib/manage-api';
@@ -48,20 +48,21 @@ export function ChargeItemCatalog() {
       const res = await fetch(
         `/api/danh-muc/phi?keyword=${encodeURIComponent(kw)}&page=${p}&pageSize=${PAGE_SIZE}`,
       );
+      // dot-1764: envelope unknown + guard/bffCount/bffObjectRows.
       const json = (await res.json().catch(() => null)) as {
-        ok: boolean;
-        error?: string;
-        data?: ChargeItem[];
-        total?: number;
-        page?: number;
-        totalPages?: number;
-      };
+        ok?: unknown;
+        error?: unknown;
+        data?: unknown;
+        total?: unknown;
+        page?: unknown;
+        totalPages?: unknown;
+      } | null;
       if (seq !== seqRef.current) return;
       if (!res.ok || !json?.ok || !Array.isArray(json.data)) {
         setError(bffErrorText(json?.error, `Không tải được danh mục phí (HTTP ${res.status})`));
         setRows(null);
       } else {
-        const rows = json.data.filter((r) => typeof r === 'object' && r !== null && !Array.isArray(r));
+        const rows = bffObjectRows<ChargeItem>(json.data);
         setRows(rows);
         setTotal(bffCount(json.total, rows.length));
         setPage(Math.max(1, bffCount(json.page, p)));

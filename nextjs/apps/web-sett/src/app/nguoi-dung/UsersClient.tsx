@@ -25,11 +25,13 @@ export interface UserRow {
   zt: string | null;
 }
 
+// dot-1764: envelope BFF chưa tin cậy — unknown + guard/bffObjectRows/
+// bffCount/bffErrorText ở caller, không cast thẳng ok/data/total/error.
 interface ListResponse {
-  ok?: boolean;
-  data?: UserRow[];
-  total?: number;
-  error?: string;
+  ok?: unknown;
+  data?: unknown;
+  total?: unknown;
+  error?: unknown;
 }
 
 function text(v: unknown): string {
