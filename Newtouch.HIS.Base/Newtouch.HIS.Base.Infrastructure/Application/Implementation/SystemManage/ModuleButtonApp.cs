@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using Newtouch.HIS.Application.Interface;
 using Newtouch.HIS.Domain.Entity;
 using Newtouch.HIS.Domain.IRepository;
+using NewtouchHIS.Lib.Base.Exceptions;
 
 namespace Newtouch.HIS.Application.Implementation.SystemManage
 {
@@ -33,7 +34,11 @@ namespace Newtouch.HIS.Application.Implementation.SystemManage
         /// <param name="keyValue"></param>
         public void DeleteForm(string keyValue)
         {
-            _moduleButtonRepository.Delete(t => t.Id == keyValue);
+            // dot-491: delete 0 row (nut khong ton tai/da xoa) -> fail ro.
+            if (_moduleButtonRepository.Delete(t => t.Id == keyValue) == 0)
+            {
+                throw new FailedException("Không tìm thấy nút chức năng cần xóa.");
+            }
         }
 
     }

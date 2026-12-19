@@ -107,7 +107,12 @@ namespace Newtouch.HIS.Repository
         /// <param name="keyValue"></param>
         public void DeleteForm(string sfflId, string OrganizeId)
         {
-            this.Delete(a => a.OrganizeId == OrganizeId && a.sfflId == sfflId);
+            // dot-491: DeleteForm chi dinh ban ghi can xoa; delete 0 row
+            // (khong ton tai/khac to chuc) -> fail ro thay vi success gia.
+            if (this.Delete(a => a.OrganizeId == OrganizeId && a.sfflId == sfflId) == 0)
+            {
+                throw new FailedException("Không tìm thấy phân loại thu phí phục hồi chức năng cần xóa.");
+            }
         }
 
     }

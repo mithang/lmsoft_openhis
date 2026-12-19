@@ -74,6 +74,13 @@ and a.zt = '1' and b.zt = '1'";
             using (var db = new DbTrans())
             {
                 var roleEntity = db.IQueryable<SysRoleEntity>(p => p.Id == roleId).FirstOrDefault();
+                // dot-491: vai tro khong ton tai truoc day delete 0 row +
+                // insert gan cho roleId rac roi success (userList rong) hoac
+                // NRE o roleEntity.OrganizeId. Fail ro truoc delete.
+                if (roleEntity == null)
+                {
+                    throw new FailedException("Không tìm thấy vai trò cần gán người dùng.");
+                }
 
                 if (userList != null)
                 {

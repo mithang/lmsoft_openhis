@@ -102,7 +102,12 @@ namespace Newtouch.HIS.Repository
         /// </summary>
         public void DeleteForm(string orgId, int yzpcId)
         {
-            this.Delete(a => a.yzpcId == yzpcId && a.OrganizeId == orgId);
+            // dot-491: DeleteForm chi dinh ban ghi can xoa; delete 0 row
+            // (khong ton tai/khac to chuc) -> fail ro thay vi success gia.
+            if (this.Delete(a => a.yzpcId == yzpcId && a.OrganizeId == orgId) == 0)
+            {
+                throw new FailedException("Không tìm thấy tần suất y lệnh cần xóa.");
+            }
         }
 
 
