@@ -41,9 +41,10 @@ describe('dot-1313 BaseHosp idField/param-src', () => {
     expect(src).not.toContain("idField: 'Id'");
   });
 
-  it('phan-loai-phi rowAction Đổi trạng thái đọc keyValue từ dlId', () => {
+  it('phan-loai-phi rowAction Bật/Tắt hiệu lực đọc keyValue từ dlId (dot-1541)', () => {
     const src = page('thanh-toan/phan-loai-phi');
-    expect(src).toContain("params: { keyValue: 'dlId' }");
+    expect(src).toContain("params: { keyValue: 'dlId', zt: '=1' }");
+    expect(src).toContain("params: { keyValue: 'dlId', zt: '=0' }");
     expect(src).not.toContain("keyValue: 'Id'");
   });
 });

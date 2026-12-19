@@ -74,10 +74,10 @@ describe('dot-1449 rowAction params dung ten backend', () => {
 
   it('audit mau dung: keyValue/id co fallback backend thi giu nguyen', () => {
     expect(page('du-lieu-co-ban/danh-muc-thu-phi')).toContain(
-      "action: 'SysChargeItem_UpdateZt', params: { keyValue: 'sfxmId' }",
+      "action: 'SysChargeItem_UpdateZt', params: { keyValue: 'sfxmId', zt: '=1' }",
     );
     expect(page('thanh-toan/phan-loai-phi')).toContain(
-      "action: 'ChargeCategory_UpdateZt', params: { keyValue: 'dlId' }",
+      "action: 'ChargeCategory_UpdateZt', params: { keyValue: 'dlId', zt: '=1' }",
     );
     expect(page('to-chuc/khoa-phong')).toContain(
       "action: 'Department_UpdateYbUpload', params: { id: 'Id' }",
