@@ -1,4 +1,5 @@
 using NewtouchHIS.Lib.Base.Exceptions;
+using NewtouchHIS.Lib.Base.Extension;
 using NewtouchHIS.Lib.Base.Model;
 using Newtouch.MRQC.Domain;
 using Newtouch.MRQC.Domain.ValueObjects.Apply;
@@ -77,9 +78,16 @@ where apply.zt='1' and apply.OrganizeId=@OrgId and ApplyDate>=@ksrq and ApplyDat
             // PORT FIX: the original used dbo.f_split(@shbhlist,',') but f_split
             // does not exist in the restored Newtouch_MRQC database, so the
             // original statement could never run here. Split in C# instead.
+            // dot-489: không lọc bỏ im lặng token ngoài [letter/digit/-] nữa
+            // (f_split gốc không lọc; IN-list đã parameterize nên filter chỉ
+            // gây partial success giả, vd id chứa '_'). Mọi token không rỗng
+            // là id ứng viên; token không khớp dòng nào sẽ fail ở rows-check
+            // dưới đây. Distinct OrdinalIgnoreCase (collation SQL Server mặc
+            // định không phân biệt hoa/thường) để trùng id không false-partial.
             var ids = (shbhlist ?? "").Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries)
                 .Select(s => s.Trim())
-                .Where(s => s.Length > 0 && s.All(c => char.IsLetterOrDigit(c) || c == '-'))
+                .Where(s => s.Length > 0)
+                .Distinct(StringComparer.OrdinalIgnoreCase)
                 .ToList();
             if (ids.Count == 0)
             {
@@ -97,11 +105,28 @@ where apply.zt='1' and apply.OrganizeId=@OrgId and ApplyDate>=@ksrq and ApplyDat
                 new SugarParameter("@sprq", DateTime.Now),
                 new SugarParameter("@status", (int)ApplyStatusEnum.ysp)
             };
-            int cnt = MrqcDb.GetConnection().Ado.ExecuteCommand(sql, pars.ToArray());
-            if (cnt == 0)
+            // dot-489: rows-affected phải bằng đúng số id phân biệt. Trước đây
+            // chỉ cnt==0 mới throw nên partial (một số id không tồn tại /
+            // zt!='1' / khác OrganizeId) vẫn success giả và phần khớp đã
+            // commit. Chạy trong UseTranStrict (mẫu BA-005 QcBlzkDmnService,
+            // cùng 1 connection) và throw ngay trong transaction khi lệch
+            // dòng -> rollback toàn bộ, không partial write cục bộ, caller
+            // nhận lỗi rõ thay vì data=true/Success giả. Đủ dòng -> commit,
+            // return void như cũ (không lọc ApplyStatus: retry đơn đã duyệt
+            // vẫn update như trước).
+            var db = MrqcDb.GetConnection();
+            db.Ado.UseTranStrict(() =>
             {
-                throw new FailedException("Phê duyệt thất bại, không tìm thấy đơn chờ phê duyệt!");
-            }
+                int cnt = db.Ado.ExecuteCommand(sql, pars.ToArray());
+                if (cnt == 0)
+                {
+                    throw new FailedException("Phê duyệt thất bại, không tìm thấy đơn chờ phê duyệt!");
+                }
+                if (cnt != ids.Count)
+                {
+                    throw new FailedException("Phê duyệt thất bại, một số đơn không tìm thấy hoặc không thuộc tổ chức hiện tại, vui lòng làm mới danh sách chờ phê duyệt!");
+                }
+            });
         }
     }
 
