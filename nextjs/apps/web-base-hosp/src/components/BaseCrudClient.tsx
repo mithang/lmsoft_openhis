@@ -153,6 +153,36 @@ export interface BaseRowAction {
   params?: Record<string, string>;
   confirm?: string;
   promptField?: { name: string; label: string; required?: boolean; allowedValues?: string[] };
+  /** dot-1470: toolbar multi-select như jqGrid multiselect/selarrrow gốc —
+   * hiện checkbox từng dòng (khóa idField), gửi mảng id số đã chọn dưới
+   * tên param này (vd CommonLibrary_Sync {Type:'=yp', idList:[...]} đúng
+   * btn_Sync1 gốc + backend PIntList). Chưa chọn dòng nào thì chặn trước
+   * confirm/POST như gốc ("Vui lòng chọn ít nhất một bản ghi"). */
+  selectedIdsParam?: string;
+}
+
+/** dot-1470: id đã chọn -> mảng số nguyên dương duy nhất (backend
+ * PIntList bỏ phần tử không parse được; FE lọc trước để không gửi id giả). */
+export function selectedIdList(selected: string[]): number[] {
+  const out: number[] = [];
+  for (const raw of selected) {
+    const n = Number(raw);
+    if (Number.isInteger(n) && n > 0 && !out.includes(n)) out.push(n);
+  }
+  return out;
+}
+
+/** dot-1470: payload multi-select cho toolbar action; null = chưa chọn
+ * hợp lệ (chặn gửi), action không khai selectedIdsParam -> {} như cũ.
+ * Trần 500 khớp backend CommonLibrary_Sync (mỗi lần tối đa 500 mục). */
+export function multiSelectPayload(
+  action: BaseRowAction,
+  selected: string[],
+): Record<string, unknown> | null {
+  if (!action.selectedIdsParam) return {};
+  const ids = selectedIdList(selected);
+  if (ids.length === 0 || ids.length > 500) return null;
+  return { [action.selectedIdsParam]: ids };
 }
 
 export interface BaseCrudConfig {
@@ -296,6 +326,9 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
   const [dutySelected, setDutySelected] = useState<string[]>([]);
   const [dutyLoaded, setDutyLoaded] = useState(false);
   const [dutyError, setDutyError] = useState('');
+  // dot-1470: dòng đã tích cho toolbar multi-select (chỉ trang hiện tại;
+  // tải lại/tìm kiếm/chuyển trang xóa chọn như jqGrid reloadGrid gốc).
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const dutyReqRef = useRef(0);
   const pageSize = 20;
   const idField = config.idField ?? 'Id';
@@ -312,6 +345,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
         params.rows = String(pageSize);
         const data = await bffGet(config.listAction, params);
         const norm = normalizeRows(data);
+        setSelectedIds([]);
         setRows(norm.rows);
         setTotal(norm.total);
       } catch (e) {
@@ -539,8 +573,20 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
   }
 
   async function runAction(a: BaseRowAction, row?: Row) {
+    // dot-1470: kiểm chọn trước confirm như btn_Sync1 gốc; chưa chọn thì
+    // không POST (backend cũng Fail "Vui lòng chọn mục cần đồng bộ").
+    const multi = multiSelectPayload(a, selectedIds);
+    if (multi === null) {
+      setNotice('');
+      setError(
+        selectedIdList(selectedIds).length > 500
+          ? 'Mỗi lần chỉ đồng bộ tối đa 500 mục.'
+          : 'Vui lòng chọn ít nhất một bản ghi',
+      );
+      return;
+    }
     if (a.confirm && !window.confirm(a.confirm)) return;
-    const payload: Record<string, unknown> = {};
+    const payload: Record<string, unknown> = { ...multi };
     for (const [param, src] of Object.entries(a.params ?? {})) {
       payload[param] = src.startsWith('=') ? src.slice(1) : row ? fmt(row[src] ?? '') : '';
     }
@@ -636,6 +682,11 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
   }
 
   const hasRowButtons = Boolean((config.submitAction && !config.hideEdit) || config.deleteAction || config.rowActions?.length || config.pharmacyEmpowerment);
+  const hasMultiSelect = Boolean((config.toolbarActions ?? []).some((a) => a.selectedIdsParam));
+  const pageIds = rows
+    .map((r) => (r[idField] == null ? '' : String(r[idField])))
+    .filter((id) => selectedIdList([id]).length === 1);
+  const allPageSelected = pageIds.length > 0 && pageIds.every((id) => selectedIds.includes(id));
 
   return (
     <section aria-label={config.title} className="mt-4 min-w-0 max-w-full">
@@ -699,7 +750,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
         ) : null}
         {(config.toolbarActions ?? []).map((a) => (
           <button key={a.action + a.label} type="button" className={btnGhostCls} onClick={() => void runAction(a)}>
-            {a.label}
+            {a.selectedIdsParam ? `${a.label} (${selectedIds.length})` : a.label}
           </button>
         ))}
       </div>
@@ -709,6 +760,18 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
           <caption className="sr-only">{config.title}</caption>
           <thead className="bg-slate-50 text-slate-700">
             <tr>
+              {hasMultiSelect ? (
+                <th className="whitespace-nowrap px-3 py-2 font-semibold">
+                  <input
+                    type="checkbox"
+                    className="h-5 w-5"
+                    aria-label="Chọn tất cả bản ghi trên trang"
+                    checked={allPageSelected}
+                    disabled={pageIds.length === 0}
+                    onChange={(e) => setSelectedIds(e.target.checked ? pageIds : [])}
+                  />
+                </th>
+              ) : null}
               {columns.map((c) => (
                 <th key={c.key} className="whitespace-nowrap px-3 py-2 font-semibold">{c.label}</th>
               ))}
@@ -717,12 +780,31 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
           </thead>
           <tbody>
             {loading ? (
-              <tr><td className="px-3 py-3 text-slate-600" colSpan={columns.length + 1}>Đang tải dữ liệu thật…</td></tr>
+              <tr><td className="px-3 py-3 text-slate-600" colSpan={columns.length + (hasMultiSelect ? 1 : 0) + (hasRowButtons ? 1 : 0)}>Đang tải dữ liệu thật…</td></tr>
             ) : rows.length === 0 ? (
-              <tr><td className="px-3 py-3 text-slate-600" colSpan={columns.length + 1}>Chưa có dữ liệu.</td></tr>
+              <tr><td className="px-3 py-3 text-slate-600" colSpan={columns.length + (hasMultiSelect ? 1 : 0) + (hasRowButtons ? 1 : 0)}>Chưa có dữ liệu.</td></tr>
             ) : (
               rows.map((row, i) => (
                 <tr key={fmt(row[idField] ?? i)} className="border-t border-slate-100">
+                  {hasMultiSelect ? (
+                    <td className="whitespace-nowrap px-3 py-2">
+                      <input
+                        type="checkbox"
+                        className="h-5 w-5"
+                        aria-label={`Chọn bản ghi ${row[idField] == null ? '' : String(row[idField])}`}
+                        checked={selectedIds.includes(row[idField] == null ? '' : String(row[idField]))}
+                        disabled={selectedIdList([row[idField] == null ? '' : String(row[idField])]).length !== 1}
+                        onChange={(e) => {
+                          const id = row[idField] == null ? '' : String(row[idField]);
+                          setSelectedIds(
+                            e.target.checked
+                              ? [...selectedIds, id]
+                              : selectedIds.filter((c) => c !== id),
+                          );
+                        }}
+                      />
+                    </td>
+                  ) : null}
                   {columns.map((c) => (
                     <td key={c.key} className="max-w-[240px] break-words px-3 py-2 text-slate-800">
                       {c.key === 'zt'

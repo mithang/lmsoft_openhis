@@ -548,7 +548,10 @@ namespace Newtouch.HIS.Base.HOSP.API.Controllers
                 var dlCode = P(r, "dlCode");
                 var zxyfl = P(r, "zxyfl");
                 if (!string.IsNullOrEmpty(zxyfl)) dlCode = zxyfl;
-                var rows = Svc<ICommonLibraryDmnService>().GetPaginationList(Org(r), pagination,
+                // dot-1470: luoi goc doc organizeId="*" (thu vien dung chung);
+                // BFF truyen orgScope="*" cho rieng action doc nay, Sync van
+                // Org(r) to chuc session lam dich.
+                var rows = Svc<ICommonLibraryDmnService>().GetPaginationList(ScopeOrg(r), pagination,
                     P(r, "zt"), P(r, "ypflCode"), Keyword(r), P(r, "ypgg"), P(r, "ycmc"), dlCode);
                 return Paged(rows, pagination);
             });

@@ -132,7 +132,11 @@ describe('dot-1373 nhan-vien cột stored-proc VO hideInForm', () => {
       'MsEmail',
       'yszydm',
       'Description',
+      // dot-1462 thêm mbqx/asLoginUser (hideInTable, khóa ở dot1462 test);
+      // bổ sung scope dot-1470 theo verify dot-1462 CONDITIONAL.
+      'mbqx',
       'px',
+      'asLoginUser',
       'Gender',
       'zt',
     ]);
@@ -155,7 +159,11 @@ describe('dot-1373 nhan-vien cột stored-proc VO hideInForm', () => {
       'MsEmail',
       'yszydm',
       'Description',
+      // dot-1462 thêm mbqx/asLoginUser (hideInTable, khóa ở dot1462 test);
+      // bổ sung scope dot-1470 theo verify dot-1462 CONDITIONAL.
+      'mbqx',
       'px',
+      'asLoginUser',
       'Gender',
       'zt',
     ]);

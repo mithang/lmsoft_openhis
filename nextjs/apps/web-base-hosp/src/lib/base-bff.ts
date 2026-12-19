@@ -32,6 +32,18 @@ export function baseResultCount(data: unknown): number {
   return data == null ? 0 : 1;
 }
 
+/** dot-1470: lưới thư viện chung gốc đọc organizeId="*" (tab Thuốc/Vật tư
+ * cơ bản, CommonLibrary/Index.cshtml gridList1/3) nên BFF tự truyền
+ * orgScope="*" cho riêng CommonLibrary_GetGridJson — client không khai
+ * được (sanitize bỏ orgscope). CommonLibrary_Sync KHÔNG nhận orgScope:
+ * đích đồng bộ là tổ chức session như backend Org(r). */
+export function withBaseOrgScope(
+  action: string,
+  payload: Record<string, unknown>,
+): Record<string, unknown> {
+  return action === 'CommonLibrary_GetGridJson' ? { ...payload, orgScope: '*' } : payload;
+}
+
 async function dispatch(
   req: NextRequest,
   allowlist: Record<string, 'paged' | 'rows' | 'row' | 'ack' | 'any'>,
@@ -50,7 +62,7 @@ async function dispatch(
     );
   }
   try {
-    const payload = sanitizeBasePayload(rawInput);
+    const payload = withBaseOrgScope(action, sanitizeBasePayload(rawInput));
     // page/rows từ query là chuỗi — ép số cho backend Pagination.
     for (const k of ['page', 'rows']) {
       if (typeof payload[k] === 'string') {
