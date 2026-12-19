@@ -95,6 +95,21 @@ export function dateTimeCellText(value: unknown, key?: string): string {
 }
 
 /**
+ * dot-1674: trang dashboard cach dung thuoc — page tu URL vuot
+ * totalPages (bookmark/back sau khi loc thu hep, hoac page=999) cu
+ * slice rong va hien "Khong tim thay" du tong > 0, nav "Trang 999
+ * tren N". Kep ve trang cuoi that; page le/NaN/<=0 ve 1, totalPages
+ * le/NaN/<=0 coi nhu 1. Chi hien thi phan trang client-side.
+ */
+export function clampListPage(page: unknown, totalPages: unknown): number {
+  const total = Math.floor(Number(totalPages));
+  const last = Number.isFinite(total) && total >= 1 ? total : 1;
+  const current = Math.floor(Number(page));
+  if (!Number.isFinite(current) || current < 1) return 1;
+  return Math.min(current, last);
+}
+
+/**
  * dot-1606 (residual dot-1482/dot-1551): text hiển thị thường còn sót
  * guard rỗng/toàn khoảng trắng ngoài DataTable —
  * - departmentText: tên khoa có mà mã rỗng cũ hiện `Tên (—)`, tên rỗng

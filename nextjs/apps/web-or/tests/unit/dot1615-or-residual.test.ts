@@ -162,7 +162,7 @@ describe('dot-1615 wiring hiển thị', () => {
       "{name:'ssdm',label:'Mã phẫu thuật',required:true}",
     );
     const page = read('src/app/page.tsx');
-    expect(page).toContain('`Loại ${plainCellText(r.yplx)}`');
-    expect(page).toContain('`Hiệu lực ${plainCellText(r.zt)}`');
+    expect(page).toContain("{ key: 'yplx', header: 'Loại', render: (r) => drugUsageYplxCellText(r.yplx) }");
+    expect(page).toContain("{ key: 'zt', header: 'Hiệu lực', render: (r) => drugUsageZtCellText(r.zt) }");
   });
 });

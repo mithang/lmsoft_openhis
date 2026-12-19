@@ -288,7 +288,8 @@ left join NewtouchHIS_Base.[dbo].V_S_xt_sfdl(nolock) sfdl on sfdl.dlCode = b.sfd
         public SysChargeTemplateInfoVM GetSysChargeTemplateInfo(string keyValue,string orgId)
         {
             //Danh sách khoản thu phí
-            string sql = @"select sfmbbh,OrganizeId,sfmb,sfmbmc,ks,px,zt 
+            // dot-1674: them mzzybz,kffw (DTO byte non-nullable; thieu select thi payload luon 0 -> FE hien Chung/Toan vien gia cho moi mau, grid Search select mb.mzzybz that, writer insert xt_sfmb co 2 cot nay).
+            string sql = @"select sfmbbh,OrganizeId,sfmb,sfmbmc,mzzybz,kffw,ks,px,zt
 from [NewtouchHIS_Sett].[dbo].xt_sfmb with(nolock)
 where sfmbbh=@Id
             ";

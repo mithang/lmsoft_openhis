@@ -137,10 +137,15 @@ where a.zt='1' and a.sqzt<> " + (int)EnumSqzt.yqx;
 
         public ArrangeListVO GetArrangeObjByApplyId(string ApplyId, string OrganizeId)
         {
+            // dot-1674: AnesCode truoc day chi b.AnesCode (OR_Arrangement)
+            // nen chua xep lich (left join b null/sqzt='1') cot Phuong
+            // phap gay me trong du don a.AnesCode co gia tri, lech ysgh/
+            // ysxm/ssbw cung SQL da fallback ve don khi chua xep. Nay
+            // cung case do; da xep thi giu b.AnesCode cua lich. Chi doc.
             string sql = @"select Top 1 a.OrganizeId,b.Id,b.Id as arrangeId,a.id ApplyId,a.Applyno,ssxh,a.zyh,a.xm,a.xb,a.ks,a.bq,a.ch,a.zd,b.sqzt,ssmcn as ssmc,a.ssdm,a.sssj,
 case when b.sqzt='1' or b.sqzt is null then a.ysgh else b.ysgh end ysgh,
 case when b.sqzt='1' or b.sqzt is null then a.ysxm else b.ysxm end ysxm,
-b.AnesCode,oproom,oporder,zlys1,zlys2,zlys3,zlys4,zlys1name=(select top 1 ryxm from [dbo].[OR_OpStaffRecord] where rygh=(select top 1 zlys1 from [dbo].OR_Arrangement where applyId=@ApplyId)),
+case when b.sqzt='1' or b.sqzt is null then a.AnesCode else b.AnesCode end AnesCode,oproom,oporder,zlys1,zlys2,zlys3,zlys4,zlys1name=(select top 1 ryxm from [dbo].[OR_OpStaffRecord] where rygh=(select top 1 zlys1 from [dbo].OR_Arrangement where applyId=@ApplyId)),
 zlys2name=(select top 1 ryxm from [dbo].[OR_OpStaffRecord] where rygh=(select top 1 zlys2 from [dbo].OR_Arrangement where applyId=@ApplyId)),
 xhhsname=(select top 1 ryxm from [dbo].[OR_OpStaffRecord] where rygh=(select top 1 xhhs from [dbo].OR_Arrangement where applyId=@ApplyId)),
 xshsname=(select top 1 ryxm from [dbo].[OR_OpStaffRecord] where rygh=(select top 1 xshs from [dbo].OR_Arrangement where applyId=@ApplyId)),

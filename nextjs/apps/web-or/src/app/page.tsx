@@ -8,7 +8,7 @@ import { cookies } from 'next/headers';
 import { SSO_COOKIE } from '@/lib/cookies';
 import { asArray, callParity, normalizeGrid } from '@/lib/or-api';
 import { Shell } from '@/components/Shell';
-import { dateTimeCellText, operatorGreetingText, plainCellText, operatorShellText } from '@/lib/or-lookup';
+import { clampListPage, dateTimeCellText, operatorGreetingText, plainCellText, operatorShellText } from '@/lib/or-lookup';
 import { catalogNameLabel, parseRoomList } from '@/lib/or-catalog-options';
 
 export const dynamic = 'force-dynamic';
@@ -74,7 +74,10 @@ export default async function DashboardPage({ searchParams }: PageProps) {
   const yplxFilter: YplxFilter = yplx === undefined ? '' : (String(yplx) as YplxFilter);
   const filtered = drugs ? filterDrugUsage(drugs, q, yplxFilter) : null;
   const totalPages = filtered ? Math.max(1, Math.ceil(filtered.length / rowsPerPage)) : 1;
-  const pageRows = filtered ? filtered.slice((page - 1) * rowsPerPage, page * rowsPerPage) : [];
+  // dot-1674: page URL vuot totalPages -> kep trang cuoi that thay vi
+  // slice rong + "Khong tim thay" gia du tong > 0.
+  const effectivePage = clampListPage(page, totalPages);
+  const pageRows = filtered ? filtered.slice((effectivePage - 1) * rowsPerPage, effectivePage * rowsPerPage) : [];
 
   const gated: { name: string; endpoint: string; status: string; detail: string; unlock: string }[] = [
     {
@@ -264,7 +267,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
             <select
               id="yplx"
               name="yplx"
-              defaultValue={sp.yplx ?? ''}
+              defaultValue={yplx ? String(yplx) : ''}
               className="min-h-[44px] rounded-md border border-slate-300 px-3 text-base outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-600"
             >
               <option value="">Tất cả loại thuốc</option>
@@ -292,16 +295,16 @@ export default async function DashboardPage({ searchParams }: PageProps) {
               />
               <nav aria-label="Phân trang cách dùng thuốc" className="mt-4 flex items-center justify-between text-sm text-slate-700">
                 <span>
-                  Trang {formatNumber(page)} trên {formatNumber(totalPages)} — tổng {formatNumber(filtered.length)} cách dùng
+                  Trang {formatNumber(effectivePage)} trên {formatNumber(totalPages)} — tổng {formatNumber(filtered.length)} cách dùng
                 </span>
                 <span className="flex gap-2">
-                  {page > 1 ? (
-                    <Link prefetch={false} href={`/?q=${encodeURIComponent(q)}&page=${page - 1}${yplx ? `&yplx=${yplx}` : ''}`} className="rounded-md border border-slate-300 px-3 py-2 hover:bg-slate-100">
+                  {effectivePage > 1 ? (
+                    <Link prefetch={false} href={`/?q=${encodeURIComponent(q)}&page=${effectivePage - 1}${yplx ? `&yplx=${yplx}` : ''}`} className="rounded-md border border-slate-300 px-3 py-2 hover:bg-slate-100">
                       Trước
                     </Link>
                   ) : null}
-                  {page < totalPages ? (
-                    <Link prefetch={false} href={`/?q=${encodeURIComponent(q)}&page=${page + 1}${yplx ? `&yplx=${yplx}` : ''}`} className="rounded-md border border-slate-300 px-3 py-2 hover:bg-slate-100">
+                  {effectivePage < totalPages ? (
+                    <Link prefetch={false} href={`/?q=${encodeURIComponent(q)}&page=${effectivePage + 1}${yplx ? `&yplx=${yplx}` : ''}`} className="rounded-md border border-slate-300 px-3 py-2 hover:bg-slate-100">
                       Sau
                     </Link>
                   ) : null}

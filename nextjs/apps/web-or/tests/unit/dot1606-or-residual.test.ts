@@ -94,8 +94,8 @@ describe('dot-1606 wiring hiển thị', () => {
     expect(page).toContain('operatorGreetingText(operator.userName, operator.userCode)');
     expect(page).toContain("{ key: 'yfCode', header: 'Mã', render: (r) => plainCellText(r.yfCode) }");
     expect(page).toContain("{ key: 'yfmc', header: 'Tên cách dùng', render: (r) => plainCellText(r.yfmc) }");
-    expect(page).toContain('`Loại ${plainCellText(r.yplx)}`');
-    expect(page).toContain('`Hiệu lực ${plainCellText(r.zt)}`');
+    expect(page).toContain("{ key: 'yplx', header: 'Loại', render: (r) => drugUsageYplxCellText(r.yplx) }");
+    expect(page).toContain("{ key: 'zt', header: 'Hiệu lực', render: (r) => drugUsageZtCellText(r.zt) }");
   });
 
   it('DrugUsageDictionary: yfCode/yfmc/jxCode/danh sách mã plainCellText, chép mã nguyên', () => {
