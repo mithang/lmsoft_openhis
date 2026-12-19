@@ -1070,9 +1070,11 @@ export function formatDateVi(s: string | null | undefined): string {
 //   1 trong 3 mã; POST api/OrderCenter/OrderDetailQuery {paradata:{OrderNo}}.
 // Envelope Sett.API {code,msg,data,sub_code,sub_msg}: 10000 OK, 40004 =
 // không có bản ghi (rỗng, không phải lỗi), 20000 = lỗi.
-// Schema passthrough z.object({}).passthrough() vì Sett.API trả select * —
-// schema chỉ biết khi có dòng thật. Demo 0 đơn hàng (probe các đợt trước:
-// VisitNo/CardNo đều 40004) nên KHÔNG hardcode tên cột tiền/trạng thái.
+// Schema passthrough z.object({}).passthrough() vì OrderQuery trả
+// select * order_info; chi tiết trả {mzList}/{zyList} (dot-1488 audit
+// OrderService gốc). Demo 0 đơn hàng (probe các đợt trước: VisitNo/CardNo
+// đều 40004) nên cột hiển thị vẫn động theo key thật, chỉ gắn nhãn Việt
+// cho cột đã biết nghĩa (STATEMENT_LABELS), cột lạ giữ tên gốc.
 // Ghi đơn / thanh toán (OrderCreate, PayOrder...) KHÔNG gọi — chờ quyết
 // mở khóa ghi #1, chỉ tra cứu.
 // ---------------------------------------------------------------------------
@@ -1129,6 +1131,27 @@ export async function getOrderQuery(organizeId: string, params: OrderQueryParams
 }
 
 /**
+ * Hình data chi tiết đơn THẬT của Sett.API (OrderService.OrderDetail,
+ * dot-1488 audit payload): KHÔNG phải mảng thuần mà là object
+ * {mzList:[...]} (đơn ngoại trú) hoặc {zyList:[...]} (đơn nội trú) —
+ * đúng OrderDetailVO gốc. Trước đây schema ép z.array nên đơn thật nào
+ * cũng lỗi "không đúng định dạng" (demo 0 đơn nên chưa lộ). Nhận cả
+ * mảng thuần để tương thích fixture/backend cũ; object không có
+ * mzList/zyList vẫn fail-closed như cũ, không coi là rỗng.
+ */
+const OrderDetailDataSchema = z.union([
+  z.array(OrderRowSchema),
+  z
+    .object({
+      mzList: z.array(OrderRowSchema).optional(),
+      zyList: z.array(OrderRowSchema).optional(),
+    })
+    .passthrough()
+    .refine((d) => Array.isArray(d.mzList) || Array.isArray(d.zyList))
+    .transform((d) => d.mzList ?? d.zyList ?? []),
+]);
+
+/**
  * Chi tiết đơn hàng — POST api/OrderCenter/OrderDetailQuery.
  * OrganizeId + OrderNo bắt buộc. 40004 -> [].
  */
@@ -1144,7 +1167,7 @@ export async function getOrderDetailQuery(organizeId: string, orderNo: string): 
     return await postSett(
       '/api/OrderCenter/OrderDetailQuery',
       { AppId: 'Sett', OrganizeId: organizeId, methodcode: 'OrderDetailQuery', paradata: { OrderNo: no } },
-      z.array(OrderRowSchema),
+      OrderDetailDataSchema,
     );
   } catch (e) {
     if (e instanceof SettApiError && e.code === SettApiCode.NOT_FOUND) {
@@ -1179,11 +1202,17 @@ export function columnsOf(rows: StatementRow[]): string[] {
 }
 
 /**
- * Nhãn tiếng Việt cho cột sao kê ĐÃ biết nghĩa (dot-1409): khóa tra cứu của
- * chính màn Sao kê (mã đơn/mã thẻ/mã lần khám), cột đơn hàng ở cổng web
- * (loại/trạng thái/số tiền/đã trả) và cột dòng phí ở màn Thu phí. Cột chưa
- * biết nghĩa giữ nguyên tên gốc — schema động, đổi thành nhãn chung sẽ mất
- * thông tin để đối chiếu, không đoán nghĩa.
+ * Nhãn tiếng Việt cho cột sao kê ĐÃ biết nghĩa (dot-1409, mở rộng dot-1488
+ * theo payload THẬT của Sett.API): OrderQuery là `select * from order_info`
+ * (cột theo OrderInfoEntity + insert/update OrderService: PayLsh/PayerId/
+ * PayTime/PayWay/SettTradeNo/Memo/patid/CreatorCode/CreateTime/
+ * LastModifierCode/LastModifyTime/OrganizeId/zt); OrderDetailQuery mzList
+ * (OrderNo/mzh/cfh/cfje/cfmc=cflxmc/cflx/ksmc/ysmc/brxz/sfxmmc/sfxm/
+ * cfxmmx=cfnm) và zyList (OrderNo/zyh/dlcode/dlmc/je) — nhãn lấy đúng
+ * cách gọi đã dùng ở mobile/web-sett (mzh Số khám, zyh Số nội trú,
+ * sfxmmc Tên hạng mục, dlmc Tên phân loại...). Cột chưa biết nghĩa
+ * (Id, dzId, cột lạ) giữ nguyên tên gốc — schema động, đổi thành nhãn
+ * chung sẽ mất thông tin để đối chiếu, không đoán nghĩa.
  */
 const STATEMENT_LABELS: Record<string, string> = {
   orderno: 'Mã đơn',
@@ -1193,6 +1222,19 @@ const STATEMENT_LABELS: Record<string, string> = {
   orderstu: 'Trạng thái',
   orderamt: 'Số tiền',
   payfee: 'Đã trả',
+  paylsh: 'Số giao dịch thanh toán',
+  payerid: 'Người thanh toán',
+  paytime: 'Thời gian thanh toán',
+  payway: 'Phương thức thanh toán',
+  setttradeno: 'Số quyết toán nội bộ',
+  memo: 'Ghi chú',
+  organizeid: 'Mã cơ sở',
+  patid: 'Mã bệnh nhân',
+  creatorcode: 'Người tạo',
+  createtime: 'Ngày tạo',
+  lastmodifiercode: 'Người sửa đổi cuối',
+  lastmodifytime: 'Thời gian sửa đổi cuối',
+  zt: 'Trạng thái hiệu lực',
   orderdate: 'Ngày đơn',
   totalamount: 'Tổng tiền',
   quantity: 'Số lượng',
@@ -1201,8 +1243,19 @@ const STATEMENT_LABELS: Record<string, string> = {
   itemname: 'Tên hạng mục',
   price: 'Đơn giá',
   amount: 'Số tiền',
+  mzh: 'Số khám',
+  zyh: 'Số nội trú',
   cfh: 'Số đơn',
+  cfje: 'Số tiền',
+  cfmc: 'Loại đơn',
+  cflx: 'Mã loại đơn',
   cflxmc: 'Loại đơn',
+  brxz: 'Mã đối tượng',
+  sfxm: 'Mã hạng mục',
+  sfxmmc: 'Tên hạng mục',
+  cfxmmx: 'Mã đơn thuốc',
+  dlcode: 'Mã phân loại',
+  dlmc: 'Tên phân loại',
   ksmc: 'Khoa',
   ysmc: 'Bác sĩ',
   yp: 'Mã thuốc',
