@@ -5,8 +5,10 @@ import Link from 'next/link';
 import { fieldLabel } from '@his-next/i18n';
 import { DEFAULT_ZYH } from '@/lib/emr-record';
 import {
-  BLCTGL_COLS, DIAG_COLS, OUTPATIENT_COLS, OUTPATIENT_TREE_COLS, RULES_TREE_COLS,
-  STRUCTURE_COLS, blctglSubmitFields, emrFieldLabel, fieldText, isDeniedAutoColumn, rowKeyValue, ruleFormFromItem,
+  BLCTGL_COLS, BLCTGL_FIELD_KINDS, DIAG_COLS, OUTPATIENT_COLS, OUTPATIENT_TREE_COLS, RULES_FIELD_KINDS,
+  RULES_TREE_COLS, STRUCTURE_COLS, STRUCTURE_DETAIL_FIELD_KINDS, STRUCTURE_ELEMENT_FIELD_KINDS,
+  TEMPLATE_DUTY_FIELD_KINDS, blctglSubmitFields, emrFieldLabel, fieldText, isDeniedAutoColumn,
+  rowKeyValue, ruleFormFromItem,
 } from '@/lib/emr-ui-helpers';
 import {
   ConfirmDelete, DataTable, DetailList, EntityForm, Field, LimitNote, Notice, State,
@@ -115,6 +117,7 @@ export function StructureView() {
           title={editing.detail ? 'Chi tiết yếu tố cấu trúc' : 'Yếu tố cấu trúc bệnh án'}
           initial={editing.entity}
           fields={editing.keyValue ? undefined : sampleFieldsOf(editing.detail ? detailRows : treeRows)}
+          fieldKinds={editing.detail ? STRUCTURE_DETAIL_FIELD_KINDS : STRUCTURE_ELEMENT_FIELD_KINDS}
           requiredFields={editing.detail ? ['Table_Column_Code','Table_Colunn_Name','Table_Column_Type','Table_Column_No','Element_Name','Sybz','Element_ID','Element_Type','Px'] : ['Table_EngLish_Name','Table_Name','Regex']}
           submitLabel={editing.detail ? 'Lưu chi tiết' : 'Lưu yếu tố'}
           busy={busy}
@@ -146,6 +149,7 @@ export function StructureAddView() {
         title="Thêm yếu tố cấu trúc bệnh án"
         initial={{}}
         fields={sampleFieldsOf(rows) ?? ['Id', 'ysmc', 'ysbm', 'parentId', 'px', 'zt', 'remark']}
+        fieldKinds={STRUCTURE_ELEMENT_FIELD_KINDS}
         requiredFields={['Table_EngLish_Name','Table_Name','Regex']}
         submitLabel="Thêm yếu tố"
         busy={busy}
@@ -219,6 +223,7 @@ export function RulesView() {
       {editing && (
         <EntityForm title="Quy tắc bệnh án" initial={editing}
           fields={['bllx', 'rulesType', 'rulesDay', 'remark', 'px', 'id', 'czlx']} requiredFields={['bllx','rulesType','rulesDay','remark']}
+          fieldKinds={RULES_FIELD_KINDS}
           submitLabel="Lưu quy tắc" busy={busy}
           onCancel={() => setEditing(null)}
           onSubmit={(entity) => {
@@ -312,6 +317,7 @@ export function BlctglView({ mode }: { mode: 'main' | 'xem' | 'chan-doan' | 'hie
       {editing && (
         <EntityForm title="Mục danh mục quản lý bệnh án" initial={editing.entity}
           fields={editing.keyValue ? undefined : sampleFieldsOf(treeRows)} requiredFields={['mc']} ensureFields={['ctnr','mlmc','mlqx']} fieldTypes={{ ctnr: 'textarea' }}
+          fieldKinds={BLCTGL_FIELD_KINDS}
           fieldOptions={{ mlqx: [{ value: '', label: '— Chọn quyền —' }, { value: '1', label: '1 — Cá nhân' }, { value: '2', label: '2 — Khoa' }, { value: '0', label: '0 — Toàn viện' }] }}
           submitLabel="Lưu mục" busy={busy}
           onCancel={() => setEditing(null)}
@@ -511,6 +517,7 @@ export function TemplateDutyView() {
           {editing !== null && dutyRows[editing] && (
             <EntityForm title={`Sửa phân công dòng ${editing + 1}`} initial={dutyRows[editing]}
               fields={Object.keys(dutyRows[editing]).length === 0 ? sampleFieldsOf(dutyRows) : undefined}
+              fieldKinds={TEMPLATE_DUTY_FIELD_KINDS}
               submitLabel="Áp dụng vào danh sách" busy={busy}
               onCancel={() => setEditing(null)}
               onSubmit={(entity) => {

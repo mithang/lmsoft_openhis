@@ -4,7 +4,8 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { fieldLabel } from '@his-next/i18n';
 import { cellText } from '@/lib/emr-record';
 import {
-  applyEntityEdits, detailEntries, emrFieldLabel, pickColumns, scalarEntries, type EmrUiRow,
+  applyEntityEdits, detailEntries, emrFieldLabel, entityFieldKindError, pickColumns,
+  scalarEntries, type EmrFieldKinds, type EmrUiRow,
 } from '@/lib/emr-ui-helpers';
 
 /** dot-1344: nhãn cục bộ EMR trước, map chung i18n sau. */
@@ -260,7 +261,7 @@ export function Field({
  * sách trường `fields` khi thêm mới. Gửi entity đã gộp (giữ trường lồng).
  */
 export function EntityForm({
-  title, initial, fields, requiredFields, ensureFields, fieldOptions, fieldTypes, submitLabel, busy, onSubmit, onCancel,
+  title, initial, fields, requiredFields, ensureFields, fieldOptions, fieldTypes, fieldKinds, submitLabel, busy, onSubmit, onCancel,
 }: {
   title: string;
   initial: Row;
@@ -273,6 +274,13 @@ export function EntityForm({
   fieldOptions?: Record<string, { value: string; label: string }[]>;
   /** Type textarea/checkbox theo tên trường gốc (dot-234). */
   fieldTypes?: Record<string, string>;
+  /**
+   * Kiểu DTO đích theo trường (dot-1461): int/decimal validate + convert
+   * số, string giữ mã nguyên văn ('001'). Khai theo đúng DTO của form —
+   * tên trường trùng nhau giữa các DTO có kiểu khác nhau (Px/Id/Zt/qx/NL)
+   * nên không có map toàn cục; không khai thì hành vi cũ.
+   */
+  fieldKinds?: EmrFieldKinds;
   submitLabel: string;
   busy: boolean;
   onSubmit: (entity: Row) => void;
@@ -294,6 +302,16 @@ export function EntityForm({
         e.preventDefault();
         const missing = requiredKeys.find((k) => !(edits[k] ?? '').trim());
         if (missing) { setError(`Vui lòng nhập ${labelOf(missing)}`); return; }
+        // dot-1461: '2.5' vào trường int của DTO đích (kể cả trường mới
+        // gốc null) chặn tiếng Việt tại form thay vì lỗi deserialize
+        // backend; decimal nhận '2.5', mã string giữ '001'.
+        const badKind = entityFieldKindError(edits, fieldKinds);
+        if (badKind) {
+          setError(badKind.kind === 'int'
+            ? `Trường ${labelOf(badKind.key)} phải là số nguyên`
+            : `Trường ${labelOf(badKind.key)} phải là số hợp lệ`);
+          return;
+        }
         // dot-409: trường gốc là số mà nhập chữ/1e999 thì applyEntityEdits gửi
         // nguyên chuỗi hoặc Infinity (JSON thành null) tới POST ghi. Chặn tiếng
         // Việt trước onSubmit; âm giữ nguyên, rỗng (xóa trắng số gốc) thì
@@ -303,7 +321,7 @@ export function EntityForm({
         );
         if (badNum) { setError(`Trường ${labelOf(badNum)} phải là số hợp lệ`); return; }
         setError('');
-        onSubmit(applyEntityEdits(initial, edits));
+        onSubmit(applyEntityEdits(initial, edits, fieldKinds));
       }}
     >
       <h2 className="text-base font-semibold text-slate-900">{title}</h2>

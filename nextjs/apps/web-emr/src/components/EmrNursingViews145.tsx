@@ -3,7 +3,8 @@
 import { useState } from 'react';
 import { DEFAULT_ZYH } from '@/lib/emr-record';
 import {
-  HLJL_COLS, NURSING_CHECKBOX_FIELDS, NURSING_PAT_COLS, fieldText, formatSegments,
+  HLJL_COLS, HLJL_FIELD_KINDS, NURSING_CHECKBOX_FIELDS, NURSING_FIELD_KINDS, NURSING_PAT_COLS,
+  fieldText, formatSegments,
   normalizeNursingCheckboxFields, parseSegments, rowKeyValue,
 } from '@/lib/emr-ui-helpers';
 import {
@@ -115,6 +116,7 @@ export function NursingView({
           title={editing.keyValue ? 'Sửa phiếu điều dưỡng' : 'Thêm phiếu điều dưỡng'}
           initial={editing.entity}
           fields={editing.keyValue ? undefined : sampleFields} requiredFields={['zyh','xm','rq','sj']}
+          fieldKinds={NURSING_FIELD_KINDS}
           ensureFields={['hlgcjg','hlczjg','gms','dghl','jybq',...NURSING_CHECKBOX_FIELDS]}
           fieldTypes={{ hlgcjg: 'textarea', hlczjg: 'textarea', gms: 'textarea', dghl: 'textarea', jybq: 'textarea', zbdmbz: 'checkbox', fcssaqb: 'checkbox', shssaqb: 'checkbox', fcssfxpgb: 'checkbox', shssfxpgb: 'checkbox', glbz: 'checkbox' }}
           submitLabel="Lưu phiếu"
@@ -247,6 +249,7 @@ function HljlPanel({ initialZyh }: { initialZyh: string }) {
       {editing && (
         <EntityForm title="Ghi chép điều dưỡng" initial={editing}
           fields={fieldText(editing, ['Id', 'id']) ? undefined : sampleFields} /* dot-1328: thêm mới {zyh,blId} không phải sửa — blId/zyh không phải PK dòng */
+          fieldKinds={HLJL_FIELD_KINDS}
           submitLabel="Lưu ghi chép" busy={busy}
           onCancel={() => setEditing(null)}
           onSubmit={(data) => {

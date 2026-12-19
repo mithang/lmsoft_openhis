@@ -355,12 +355,169 @@ const NON_NULLABLE_DATETIME_LOWER = new Set(
 );
 
 /**
+ * dot-1461 (residual dot-1453): chuỗi số ở trường MỚI (gốc undefined/null)
+ * trước đây giữ nguyên chuỗi vì helper generic không biết DTO đích là int
+ * ('2.5' bind lỗi deserialize toàn request), decimal ('2.5' đúng) hay mã
+ * chuỗi ('001' phải giữ, ép Number thành 1). Audit DTO đích từng
+ * EntityForm (EmrRequests.cs + entity/VO/DTO) cho thấy KHÔNG dùng được
+ * map toàn cục theo tên: Px là string (bl_ElementDomain) nhưng int
+ * (detail/Blys/Rules), Id int (structure) nhưng string (Blys/Basy/Blctgl
+ * ID), Zt int (structure) nhưng zt string (Blctgl/Blys/Basy), qx int?
+ * (Blctgl) nhưng QX decimal? (BasyVO), NL decimal (BasyVO) nhưng nl
+ * string (HljldataVO), tw/ml/hxpl string (nursing/Hljl) dù trông như số.
+ * Vì vậy metadata khai THEO FORM/DTO đích dưới đây (mỗi map chỉ dùng cho
+ * đúng form gửi tới DTO đó); trường không khai giữ hành vi cũ (không
+ * đoán). EntityForm validate theo map (lỗi tiếng Việt trước khi gửi),
+ * applyEntityEdits convert int/decimal hợp lệ thành Number, mã chuỗi giữ
+ * nguyên văn kể cả '001'.
+ */
+export type EmrFieldKind = 'int' | 'decimal' | 'string';
+export type EmrFieldKinds = Record<string, EmrFieldKind>;
+
+function fieldKinds(ints: string[], decimals: string[], strings: string[]): EmrFieldKinds {
+  const out: EmrFieldKinds = {};
+  for (const k of ints) out[k] = 'int';
+  for (const k of decimals) out[k] = 'decimal';
+  for (const k of strings) out[k] = 'string';
+  return out;
+}
+
+/** SubmitElementRequest -> bl_ElementDomainEntity: Id/Zt int, Px STRING. */
+export const STRUCTURE_ELEMENT_FIELD_KINDS = fieldKinds(
+  ['Id', 'Zt'], [],
+  ['OrganizeId', 'Bllx', 'Table_EngLish_Name', 'Table_Name', 'Regex', 'Px', 'CreatorCode', 'LastModifierCode'],
+);
+/** SubmitElementDetailRequest -> bl_ElementDomain_DetailEntity. */
+export const STRUCTURE_DETAIL_FIELD_KINDS = fieldKinds(
+  ['Id', 'ElementId', 'Table_Column_No', 'Element_Type', 'Sybz', 'Px', 'Zt'], [],
+  ['OrganizeId', 'Table_Name', 'Table_Column_Code', 'Table_Colunn_Name', 'Table_Column_Type',
+    'Element_ID', 'Element_Name', 'Element_Type_Name', 'ysmxId', 'AreValue', 'CreatorCode', 'LastModifierCode'],
+);
+/** SubmitRuleRequest: rulesDay int, px int?; bllx/rulesType/id/czlx string. */
+export const RULES_FIELD_KINDS = fieldKinds(
+  ['rulesDay', 'px'], [], ['bllx', 'rulesType', 'remark', 'id', 'czlx'],
+);
+/** SubmitBlctglRequest -> BlctglEntity: qx int?, zt/ID/parentId string. */
+export const BLCTGL_FIELD_KINDS = fieldKinds(
+  ['qx'], [],
+  ['ID', 'OrganizeId', 'mc', 'ksbm', 'ctnr', 'py', 'parentId', 'CreatorCode', 'LastModifierCode', 'zt', 'mlqx', 'mlmc'],
+);
+/** SubmitBlysRequest -> BlysEntity: ListSource/yslx/px int?, còn lại string. */
+export const BLYS_FIELD_KINDS = fieldKinds(
+  ['ListSource', 'yslx', 'px'], [],
+  ['CreatorCode', 'LastModifierCode', 'zt', 'OrganizeId', 'yssjid', 'ysmc', 'yscode',
+    'BackgroundText', 'DataSource', 'BindingPath', 'AutoUpdate', 'Readonly', 'TypeName',
+    'Description', 'UserEditable', 'EditStyle', 'Value', 'Id', 'Style', 'Format'],
+);
+/**
+ * SubmitNursingRequest -> bl_hljl_yb/wz/ssEntity: mọi trường nghiệp vụ là
+ * string (kể cả sinh hiệu tz/tw/hxpl/ml/ssy/szy/xybhd/xy và checkbox
+ * dot-1446) — '36.5' nhiệt độ và mã '001' giữ nguyên chuỗi.
+ */
+export const NURSING_FIELD_KINDS = fieldKinds(
+  [], [],
+  ['Id', 'rq', 'sj', 'zyh', 'xm', 'hldj', 'hllx', 'tz', 'tw', 'hxpl', 'ml', 'ssy', 'szy',
+    'xybhd', 'xy', 'ysqk', 'zt', 'OrganizeId', 'CreatorCode', 'LastModifierCode',
+    ...NURSING_CHECKBOX_FIELDS],
+);
+/** SubmitHljlRequest -> HljldataVO: tw/nl/... string, không trường số. */
+export const HLJL_FIELD_KINDS = fieldKinds(
+  [], [],
+  ['Id', 'blId', 'jlrq', 'tw', 'mb', 'hx', 'xy', 'ybhd', 'hljb', 'nl', 'zt', 'jlwzsj',
+    'mbbh', 'OrganizeId', 'CreatorCode', 'LastModifierCode'],
+);
+/** SubmitHomeDiagRequest -> BasyZdDto: ZDOrder int, JBDM/ZDLX/zt string. */
+export const BASY_DIAG_FIELD_KINDS = fieldKinds(
+  ['ZDOrder'], [],
+  ['Id', 'BAH', 'ZYH', 'JBDM', 'JBMC', 'RYBQ', 'RYBQMS', 'CYQK', 'CYQKMS', 'zt', 'ZDLX', 'ZDLB'],
+);
+/** SubmitHomeOpRequest -> BasyOpDto: SSOrder/SSLX int, SQZBSJT decimal?. */
+export const BASY_OP_FIELD_KINDS = fieldKinds(
+  ['SSOrder', 'SSLX'], ['SQZBSJT'],
+  ['Id', 'BAH', 'ZYH', 'SSJCZBM', 'SSJB', 'SSJCZMC', 'SZ', 'YZ', 'EZ', 'QKDJ', 'QKYHLB',
+    'MZFS', 'MZYS', 'zt', 'QKYHDJ', 'SZMC', 'YZMC', 'EZMC', 'MZYSMC', 'MZFSMS', 'MZFJ_ASA',
+    'QKBW', 'SSQKGR', 'SSBFZ', 'SSBFZMC'],
+);
+/**
+ * SubmitHomeBasicRequest -> BasyVO: NL decimal, cyts/BZYYSNL int?, các
+ * trường decimal? còn lại liệt kê đủ theo VO; mã chuỗi (JKKH/BAH/ZYH/
+ * SFZH/bưu chính/điện thoại...) giữ nguyên văn.
+ */
+export const BASY_BASIC_FIELD_KINDS = fieldKinds(
+  ['cyts', 'BZYYSNL'],
+  ['NL', 'BZYZSNL', 'XSECSTZ', 'XSERYTZ', 'RYSJS', 'CYSJS', 'QJCS', 'QJCGCS', 'HXB', 'XXB',
+    'XJ', 'QX', 'ZTXHS', 'BDB', 'LCD', 'SZQXZ', 'SZQXY', 'SZQXN', 'RYQ_T', 'RYQ_XS', 'RYQ_F',
+    'RYH_T', 'RYH_XS', 'RYH_F', 'ZFY', 'ZFJE', 'YLFUF', 'ZLCZF', 'HLF', 'QTFY', 'BLZDF',
+    'SYSZDF', 'YXXZDF', 'LCZDXMF', 'FSSZLXMF', 'WLZLF', 'SSZLF', 'MAF', 'SSF', 'KFF', 'ZYZLF',
+    'XYF', 'KJYWF', 'ZCYF', 'ZCYF1', 'XF', 'BDBLZPF', 'QDBLZPF', 'NXYZLZPF', 'XBYZLZPF',
+    'HCYYCLF', 'YYCLF', 'YCXYYCLF', 'QTF', 'BZLZF', 'ZYBLZHZF', 'ZYZL', 'ZYWZ', 'ZYGS',
+    'ZCYJF', 'ZYTNZL', 'ZYGCZL', 'ZYTSZL', 'ZYQT', 'ZYTSTPJG', 'BZSS', 'ZYZJF', 'SYCXSJ',
+    'LYTXNSDZ'],
+  ['Id', 'JKKH', 'ZYCS', 'BAH', 'PATID', 'ZYH', 'XB', 'GG', 'MZ', 'SFZH', 'ZY', 'HY', 'DH',
+    'XZZYB', 'HKDYB', 'DWDH', 'DWYB', 'GX', 'LXRDH', 'RYTJ', 'RYKB', 'RYBF', 'ZKKB', 'CYKB',
+    'CYBF', 'SJZYTS', 'MZZDDM', 'RYZDDM', 'BLZDDM', 'BLH', 'XX', 'RH', 'LYFS', 'zt', 'bazt',
+    'CreatorCode', 'LastModifierCode'],
+);
+/** AssignTemplateDutyRequest.list -> TemplateCtrlRequestDto: ctrlLevel int. */
+export const TEMPLATE_DUTY_FIELD_KINDS = fieldKinds(
+  ['ctrlLevel'], [], ['gxId', 'Id', 'dutyCode', 'dutyName', 'zt'],
+);
+
+function kindOf(kinds: EmrFieldKinds | undefined, key: string): EmrFieldKind | undefined {
+  if (!kinds) return undefined;
+  if (kinds[key]) return kinds[key];
+  const lower = key.toLowerCase();
+  for (const [k, v] of Object.entries(kinds)) {
+    if (k.toLowerCase() === lower) return v;
+  }
+  return undefined;
+}
+
+const INT_RE = /^[+-]?\d+$/;
+const DECIMAL_RE = /^[+-]?(\d+(\.\d*)?|\.\d+)([eE][+-]?\d+)?$/;
+
+function isValidKindValue(kind: EmrFieldKind, raw: string): boolean {
+  const v = raw.trim();
+  if (kind === 'int') {
+    // int DTO là Int32 — ngoài khoảng cũng là lỗi bind backend.
+    return INT_RE.test(v) && Number(v) >= -2147483648 && Number(v) <= 2147483647;
+  }
+  if (kind === 'decimal') return DECIMAL_RE.test(v) && Number.isFinite(Number(v));
+  return true;
+}
+
+/**
+ * dot-1461: trường khai int/decimal mà nhập sai dạng ('2.5' vào int, chữ
+ * vào decimal, '1e999' tràn) -> trả trường lỗi đầu tiên để EntityForm
+ * chặn bằng tiếng Việt trước onSubmit; rỗng không lỗi (xóa trắng xử lý ở
+ * applyEntityEdits dot-1407/1446), string/không khai không lỗi.
+ */
+export function entityFieldKindError(
+  edits: Record<string, string>, kinds?: EmrFieldKinds,
+): { key: string; kind: EmrFieldKind } | null {
+  for (const [k, raw] of Object.entries(edits)) {
+    const kind = kindOf(kinds, k);
+    if ((kind === 'int' || kind === 'decimal') && raw.trim() !== '' && !isValidKindValue(kind, raw)) {
+      return { key: k, kind };
+    }
+  }
+  return null;
+}
+
+/**
  * Gộp giá trị form (chuỗi) vào entity gốc: giữ nguyên trường lồng không sửa,
  * ép lại số/bool theo kiểu gốc khi parse được, chuỗi rỗng giữ rỗng (không
  * tự ý thành null — backend/domain gốc quyết), trừ số gốc (dot-1446) và
  * khóa DateTime không-nullable (dot-1453) xóa trắng thì bỏ field.
+ * dot-1461: có `kinds` (metadata theo DTO đích của form) thì int/decimal
+ * hợp lệ convert Number kể cả trường mới/gốc null, mã string giữ nguyên
+ * văn; giá trị sai dạng giữ nguyên chuỗi tại đây (EntityForm đã chặn bằng
+ * entityFieldKindError — helper không tự sửa/đoán), không khai kinds thì
+ * hành vi cũ nguyên vẹn.
  */
-export function applyEntityEdits(original: EmrUiRow, edits: Record<string, string>): EmrUiRow {
+export function applyEntityEdits(
+  original: EmrUiRow, edits: Record<string, string>, kinds?: EmrFieldKinds,
+): EmrUiRow {
   const out: EmrUiRow = { ...original };
   for (const [k, raw] of Object.entries(edits)) {
     const orig = original[k];
@@ -373,6 +530,25 @@ export function applyEntityEdits(original: EmrUiRow, edits: Record<string, strin
     // (xóa thật).
     if (raw === '' && (orig === undefined || orig === null)) {
       delete out[k];
+      continue;
+    }
+    // dot-1461: metadata theo DTO đích thắng suy luận từ giá trị gốc —
+    // mã string giữ nguyên văn ('001', kể cả gốc đang là số do dòng mẫu
+    // trả số, xóa trắng gửi '' xóa thật); int/decimal xóa trắng bỏ field
+    // như dot-1446 kể cả gốc null/string; hợp lệ convert Number kể cả
+    // trường mới; sai dạng giữ chuỗi (EntityForm chặn trước, xem
+    // entityFieldKindError).
+    const kind = kindOf(kinds, k);
+    if (kind === 'string') {
+      out[k] = raw;
+      continue;
+    }
+    if (kind === 'int' || kind === 'decimal') {
+      if (raw.trim() === '') {
+        delete out[k];
+      } else {
+        out[k] = isValidKindValue(kind, raw) ? Number(raw.trim()) : raw;
+      }
       continue;
     }
     // dot-1446: trường GỐC LÀ SỐ mà xóa trắng (kể cả khoảng trắng) thì
