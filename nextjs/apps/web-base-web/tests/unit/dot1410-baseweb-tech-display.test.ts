@@ -83,7 +83,10 @@ describe('dot-1410 khong hien GUID/nhan tho', () => {
     const dang = readApp('src/app/du-lieu-co-ban/dang-bao-che/page.tsx');
     expect(dang).toContain("valueLabels: { '1': 'Đang dùng', '0': 'Ngừng dùng' }");
     const client = readApp('src/app/du-lieu-co-ban/CatalogClient.tsx');
-    expect(client).toContain('catalogCellText(r[c.field ?? c.key], c.format, c.valueLabels)');
+    // dot-1454: caller truyền thêm field dữ liệu cho fallback formatCellValue
+    expect(client).toContain(
+      'catalogCellText(r[c.field ?? c.key], c.format, c.valueLabels, c.field ?? c.key)',
+    );
 
     const duty = readApp('src/app/du-lieu-co-ban/chuc-vu/DutyDoctors.tsx');
     expect(duty).not.toContain('DutyCode).');

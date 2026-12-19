@@ -161,9 +161,9 @@ export function CatalogClient({
               header: c.header,
               render: (r: Row) =>
                 c.mono ? (
-                  <span className="break-all font-mono text-[13px]">{catalogCellText(r[c.field ?? c.key], c.format, c.valueLabels)}</span>
+                  <span className="break-all font-mono text-[13px]">{catalogCellText(r[c.field ?? c.key], c.format, c.valueLabels, c.field ?? c.key)}</span>
                 ) : (
-                  catalogCellText(r[c.field ?? c.key], c.format, c.valueLabels)
+                  catalogCellText(r[c.field ?? c.key], c.format, c.valueLabels, c.field ?? c.key)
                 ),
             })),
             ...(onSelectRow

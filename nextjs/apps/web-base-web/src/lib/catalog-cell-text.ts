@@ -8,7 +8,16 @@
  * `items` là MẢNG object, không phải dictionary. Bản cũ dùng
  * Object.keys(mảng) cho format 'keys' → hiện chỉ số "0, 1, 2, …"
  * thay mã mục; 'count' đúng ngẫu nhiên vì keys(mảng).length = độ dài.
+ *
+ * dot-1454: port ý đồ dot-1149 vào đây (dot-1149 nguyên trạng conflict
+ * CatalogClient sau khi tách helper này, không merge/cherry-pick; dot-1454
+ * supersede dot-1149 khi merge) — fallback cột text dùng
+ * formatCellValue(value, field) như base-hosp CatalogClient:20-37 thay
+ * String(value): tiền/ngày/zt format theo field, object/mảng JSON thay
+ * [object Object], mã/ID giữ nguyên. Cột tường minh thắng fallback:
+ * valueLabels (dot-1410) hit trả nhãn, count/keys (dot-1382) giữ nguyên.
  */
+import { formatCellValue } from '@his-next/i18n';
 
 export type CatalogCellFormat = 'text' | 'count' | 'keys';
 
@@ -30,6 +39,8 @@ export function catalogCellText(
   value: unknown,
   format: CatalogCellFormat | undefined,
   valueLabels?: Record<string, string>,
+  /** Field dữ liệu của cột (c.field ?? c.key) để formatCellValue nhận diện tiền/ngày/zt/mã. */
+  field?: string,
 ): string {
   if (value === null || value === undefined || value === '') return '—';
   // dot-1410: nhan Viet theo ma gia tri (zt/yplx) khi cot khai bao;
@@ -59,5 +70,7 @@ export function catalogCellText(
     return String(value);
   }
   if (typeof value === 'boolean') return value ? 'Có' : 'Không';
-  return String(value);
+  // dot-1454 (ý đồ dot-1149): fallback format theo field như base-hosp,
+  // không String(value) thô. valueLabels/count/keys ở trên đã thắng trước.
+  return formatCellValue(value, field);
 }
