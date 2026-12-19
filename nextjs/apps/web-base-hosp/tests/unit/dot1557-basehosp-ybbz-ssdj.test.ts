@@ -78,9 +78,11 @@ describe('dot-1557 ybbz/ssdj khong con raw + mzzybz i18n BaseHosp', () => {
   });
 
   it('helper discriminating: select khac/rong/la/khong options -> undefined', () => {
-    // dot-1566 supersede: zfxz nay map theo options (test dot1566 khoa).
-    expect(knownSelectCellLabel('zbz', '1', [{ value: '1', label: 'Có' }])).toBeUndefined();
-    expect(knownSelectCellLabel('yjbmjb', '1', [{ value: '1', label: 'Khoa dược cấp 1' }])).toBeUndefined();
+    // dot-1566 supersede: zfxz nay map theo options (test dot1566 khoa);
+    // dot-1579 supersede tiep: zbz/yjbmjb nay map (test dot1579 khoa);
+    // select an cot (mbqx/zjlx) ngoai allowlist van giu ma nhu cu.
+    expect(knownSelectCellLabel('mbqx', '1', [{ value: '1', label: 'Cá nhân' }])).toBeUndefined();
+    expect(knownSelectCellLabel('zjlx', '1', [{ value: '1', label: 'CMND/CCCD' }])).toBeUndefined();
     expect(knownSelectCellLabel('ybbz', '', YBBZ)).toBeUndefined();
     expect(knownSelectCellLabel('ybbz', null, YBBZ)).toBeUndefined();
     expect(knownSelectCellLabel('ssdj', '9', SSDJ)).toBeUndefined();

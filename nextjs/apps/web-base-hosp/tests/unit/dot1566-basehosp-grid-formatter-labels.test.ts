@@ -120,7 +120,10 @@ describe('dot-1566 grid formatter labels yplx/crkbz/cwlx/zxzqdw/zfxz BaseHosp', 
   });
 
   it('helper discriminating: select khac/rong/la/khong options -> undefined', () => {
-    for (const name of ['yjbmjb', 'zbz', 'rel_lxcode', 'qxjb', 'Target', 'Gender']) {
+    // dot-1579 supersede: yjbmjb/zbz/rel_lxcode/qxjb/Target/Gender nay
+    // map theo options (test dot1579 khoa); select an cot ngoai
+    // allowlist van giu ma.
+    for (const name of ['ReportType', 'mbqx', 'zjlx']) {
       expect(knownSelectCellLabel(name, '1', [{ value: '1', label: 'X' }])).toBeUndefined();
     }
     // zfxz 0/2/3: formatter goc co nhan nhung ngoai options form

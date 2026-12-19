@@ -87,7 +87,8 @@ export function dictSelectOptions(
   return opts;
 }
 
-/** dot-1546 + dot-1557 + dot-1566: nhãn ô bảng cho select đã đối
+/** dot-1546 + dot-1557 + dot-1566 + dot-1579: nhãn ô bảng cho
+ * select đã đối
  * chiếu gốc theo options của chính field (gốc HOSP.Web: mzzybz
  * formatter ChargeCategory/Index + CommonLibrary/Index 0 Chung/
  * 1 Ngoại trú/2 Nội trú; dllb EnumSfdlDllb 1 Thuốc/2 Hạng mục
@@ -105,10 +106,29 @@ export function dictSelectOptions(
  * SysMedicine/Index + CommonLibrary/Index theo EnumZFXZv2
  * 1 Tự trả/4 Loại A/5 Loại B/6 Loại C — formatter gốc còn
  * 0/2/3 ngoài options form nên các mã đó fallback mã gốc, không
- * tự thêm option vào form). Theo options từng field nên mzzybz
+ * tự thêm option vào form; dot-1579 thêm 6 field select tĩnh hiện
+ * cột còn lại, khép toàn bộ nhóm này: yjbmjb select form
+ * PharmacyDepartment/Form 1 Khoa dược cấp 1/2 Khoa dược cấp 2
+ * (grid gốc không có cột, như ybbz/ssdj); zbz select form
+ * SysMedicalOrderFrequency/Form 1 Có/0 Không (grid gốc có cột
+ * nhưng không formatter, hiện mã thô); rel_lxcode select form
+ * SysMedicineAuthority/Form 1 Thuốc đặc biệt/2 Nhóm thu phí lớn/
+ * 3 Kháng sinh (grid gốc hiện cột tên rel_lxname thay mã);
+ * qxjb select form AntibioticType/AntibioticTypeSettingForm
+ * 0 Thuốc dùng không hạn chế/1 Thuốc dùng hạn chế/2 Thuốc sử
+ * dụng đặc biệt (grid gốc ẩn qxjb, hiện qxjbmc lưu từ nhãn đã
+ * chọn); Target formatter grid Module/Index + select form
+ * Module/Form expand Không có trang/iframe Trang khung/open
+ * Trang bật lên/blank Cửa sổ mới — formatter gốc còn subpage/
+ * toplocation ngoài options form nên fallback mã gốc như zfxz;
+ * Gender formatter grid Staff/Index true Nam/false Nữ + select
+ * form Staff/Form — String(true/false) khớp options, trước đây
+ * boolean rơi formatCellValue thành Có/Không sai gốc). Theo
+ * options từng field nên mzzybz
  * khoa dược (0 Không phát thuốc/3 Dùng chung…) giữ đúng nghĩa
- * riêng, không đưa mzzybz vào i18n toàn cục. Chỉ các field này:
- * select khác chưa đối chiếu từng gốc nên giữ mã như cũ. Giá trị
+ * riêng, không đưa vào i18n toàn cục. Chỉ các field này: select
+ * ẩn cột (ReportType/mbqx/zjlx) và select từ điển (zc/kflb, đã
+ * map qua dictOptions) không vào allowlist. Giá trị
  * rỗng/không khớp -> undefined để caller fallback formatCellValue
  * (—/mã gốc), không bịa nhãn như nhánh else của formatter gốc. */
 export function knownSelectCellLabel(
@@ -125,7 +145,13 @@ export function knownSelectCellLabel(
     name !== 'crkbz' &&
     name !== 'cwlx' &&
     name !== 'zxzqdw' &&
-    name !== 'zfxz'
+    name !== 'zfxz' &&
+    name !== 'yjbmjb' &&
+    name !== 'zbz' &&
+    name !== 'rel_lxcode' &&
+    name !== 'qxjb' &&
+    name !== 'Target' &&
+    name !== 'Gender'
   )
     return undefined;
   if (value == null || String(value) === '') return undefined;
