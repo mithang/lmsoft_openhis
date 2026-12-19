@@ -88,7 +88,7 @@ export const BASE_READ_ACTIONS: Record<string, BaseResultKind> = {
   'SysNationality_GetFormJson': 'row',
   'SysDiagnosis_GetGridJson': 'paged',
   'SysDiagnosis_SurgeryGetGridJson': 'paged',
-  'SysDiagnosis_SurgeryUpGetGridJson': 'paged',
+  'SysDiagnosis_SurgeryUpGetGridJson': 'row',
   'SysDiagnosis_GetFormJson': 'row',
   'SysTCMSyndrome_GetGridJson': 'paged',
   'SysTCMSyndrome_GetFormJson': 'row',

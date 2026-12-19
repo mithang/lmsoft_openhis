@@ -373,6 +373,13 @@ namespace Newtouch.HIS.Base.HOSP.API.Controllers
                 var repo = Svc<ISysSurgeryRepo>();
                 var keyValue = KeyInt(r);
                 var old = keyValue.HasValue ? repo.FindEntity(keyValue.Value) : null;
+                // dot-1697: SurgeryEntity.zt bool duy nhat trong Base
+                // (grid/form Surgery goc checkbox Hieu luc); FE checkbox
+                // gui "1"/"0", Ent (Newtonsoft ToObject) khong bind
+                // chuoi "1" sang bool nhu dot-1617 yjbz -> chuan hoa
+                // token thanh boolean JSON truoc Ent, ApplyFlag sau
+                // van giu semantics vang mat (sua giu cu, tao mac dinh 1).
+                NormalizeBoolFlag(r, "zt");
                 var entity = Ent<SurgeryEntity>(r, old);
                 ApplyFlag(entity, r, "zt", keyValue.HasValue);
                 ForceIdentity(entity, r, null, keyValue.HasValue);

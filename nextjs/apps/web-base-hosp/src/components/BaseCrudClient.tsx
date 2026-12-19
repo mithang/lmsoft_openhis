@@ -182,6 +182,10 @@ export function dictSelectOptions(
  * field enum bắt buộc gốc bị thiếu hẳn fjCode/jjcl/jzlx/jybz cùng
  * dot này đều hideInTable (grid gốc không có cột mã) nên không vào
  * allowlist. Giá trị
+ * dot-1697 thêm sslx (formatter grid SysDiagnosis/Surgery +
+ * select form SurgeryFrom EnumSSLX 0 Loại chẩn đoán/1 Loại
+ * điều trị/2 Loại thủ thuật/3 Phẫu thuật; mã lạ fallback mã
+ * gốc thay vì rỗng như nhánh else formatter gốc).
  * rỗng/không khớp -> undefined để caller fallback formatCellValue
  * (—/mã gốc), không bịa nhãn như nhánh else của formatter gốc. */
 export function knownSelectCellLabel(
@@ -207,7 +211,8 @@ export function knownSelectCellLabel(
     name !== 'Gender' &&
     name !== 'typelevel' &&
     name !== 'Ex1' &&
-    name !== 'CollectionMethod'
+    name !== 'CollectionMethod' &&
+    name !== 'sslx'
   )
     return undefined;
   if (value == null || String(value) === '') return undefined;
