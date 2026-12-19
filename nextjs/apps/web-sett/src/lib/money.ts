@@ -65,6 +65,22 @@ export function parseDecimalVi(raw: string): number | null {
   return Number.isFinite(n) ? n : null;
 }
 
+/**
+ * Ô chữ/mã/tên hiển thị (dot-1590, residual dot-1575): render typed
+ * `r.xxx ?? '—'` ở component nhận JSON cast thẳng (InHosPatientSearch,
+ * RegRecordSearch, RegistrationSearch, dashboard, DrugUsageDictionary)
+ * crash React khi runtime là object/array và hiện ô trống khi toàn
+ * khoảng trắng; bool/Infinity/NaN thành chữ giả. Chỉ chuỗi có nội dung
+ * (giữ nguyên thô, kể cả khoảng trắng quanh như các bản sao cell
+ * dot-1575) và số hữu hạn (0 thật giữ "0") mới hiện, còn lại '—'.
+ * Chỉ hiển thị, không đổi dữ liệu/payload.
+ */
+export function formatTextValue(v: unknown): string {
+  if (typeof v === 'string') return v.trim() === '' ? '—' : v;
+  if (typeof v === 'number' && Number.isFinite(v)) return String(v);
+  return '—';
+}
+
 /** Ngày giờ -> "12/10/2024 17:08:11" (Asia/Ho_Chi_Minh, vi-VN).
  * Sett.API trả ngày giờ địa phương KHÔNG kèm múi giờ ("2024-10-12 17:08:11")
  * — chuỗi naive được hiểu là giờ Việt Nam (+07:00), KHÔNG parse thành UTC

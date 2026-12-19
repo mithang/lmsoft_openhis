@@ -73,9 +73,9 @@ export function isRecentLookup(v: unknown): v is RecentLookup {
   return (
     typeof v.code === 'string' &&
     v.code.trim().length > 0 &&
-    (v.name === null || typeof v.name === 'string') &&
+    (v.name === null || (typeof v.name === 'string' && v.name.trim().length > 0)) &&
     typeof v.at === 'string' &&
-    Number.isFinite(Date.parse(v.at)) &&
+    Number.isFinite(Date.parse(v.at.trim())) &&
     fieldOk &&
     ywlxOk
   );
@@ -86,11 +86,17 @@ export function isRecentLookup(v: unknown): v is RecentLookup {
  * tối đa 10). JSON hỏng / không phải mảng -> [].
  */
 export function parseRecentLookups(raw: string | null): RecentLookup[] {
-  if (!raw) return [];
+  if (typeof raw !== 'string' || raw.trim() === '') return [];
   try {
     const parsed: unknown = JSON.parse(raw);
     if (!Array.isArray(parsed)) return [];
-    return parsed.filter(isRecentLookup).slice(0, MAX_RECENT_LOOKUPS);
+    // dot-1590: chuẩn hóa code/name/at có khoảng trắng quanh khi đọc
+    // lại localStorage — mã giữ nguyên khoảng trắng gọi BFF sai, tên
+    // toàn khoảng trắng hiện ô trống ở RecentLookups.
+    return parsed
+      .filter(isRecentLookup)
+      .map((e) => ({ ...e, code: e.code.trim(), name: e.name?.trim() ?? null, at: e.at.trim() }))
+      .slice(0, MAX_RECENT_LOOKUPS);
   } catch {
     return [];
   }
@@ -112,12 +118,18 @@ export function loadRecentLookups(storage: StorageLike | null = browserStorage()
  * nhất rớt). Entry cũ không có field/ywlx thì giữ nguyên (không bịa field).
  */
 export function addRecentLookup(list: RecentLookup[], entry: RecentLookup): RecentLookup[] {
+  const safeList = (Array.isArray(list) ? list : []).filter(isRecentLookup);
+  // dot-1590: entry runtime lạ (code/name object, at không phải ngày)
+  // trước đây crash .trim hoặc lưu vào localStorage rồi bị lọc khi đọc
+  // lại (lịch sử biến mất im lặng). Fail-closed giữ danh sách cũ.
+  if (!isRecord(entry) || typeof entry.code !== 'string') return safeList;
   const code = entry.code.trim();
-  if (!code) return list;
-  const clean: RecentLookup = { code, name: entry.name, at: entry.at };
+  if (!code || typeof entry.at !== 'string' || !Number.isFinite(Date.parse(entry.at.trim()))) return safeList;
+  const name = typeof entry.name === 'string' && entry.name.trim() !== '' ? entry.name.trim() : null;
+  const clean: RecentLookup = { code, name, at: entry.at.trim() };
   if (entry.field === 'mzh' || entry.field === 'kh' || entry.field === 'zyh') clean.field = entry.field;
   if (entry.ywlx === '1' || entry.ywlx === '2') clean.ywlx = entry.ywlx;
-  return [clean, ...list.filter((e) => e.code !== code)].slice(0, MAX_RECENT_LOOKUPS);
+  return [clean, ...safeList.filter((e) => e.code.trim() !== code)].slice(0, MAX_RECENT_LOOKUPS);
 }
 
 /** Ghi danh sách xuống storage (mặc định localStorage). */
@@ -152,7 +164,7 @@ export function clearRecentLookups(storage: StorageLike | null = browserStorage(
  * Mã ngắn (<= 4 ký tự) thì che toàn bộ trừ ký tự cuối — không lộ mã ngắn.
  */
 export function maskLookupCode(code: string): string {
-  const c = code.trim();
+  const c = (typeof code === 'string' ? code : typeof code === 'number' && Number.isFinite(code) ? String(code) : '').trim();
   if (c.length === 0) return '';
   if (c.length <= 4) return '•'.repeat(c.length - 1) + c.slice(-1);
   return '•'.repeat(c.length - 4) + c.slice(-4);
@@ -164,8 +176,9 @@ export function maskLookupCode(code: string): string {
  * Trả null khi không có tên thật — KHÔNG bịa tên.
  */
 export function nameFromRows(rows: Record<string, unknown>[], keys: string[] = ['brxm', 'xm']): string | null {
-  const wanted = keys.map((k) => k.toLowerCase());
-  for (const row of rows) {
+  const wanted = (Array.isArray(keys) ? keys : []).filter((k) => typeof k === 'string').map((k) => k.toLowerCase());
+  for (const row of Array.isArray(rows) ? rows : []) {
+    if (!isRecord(row)) continue;
     for (const k of Object.keys(row)) {
       if (!wanted.includes(k.toLowerCase())) continue;
       const v = row[k];

@@ -65,7 +65,7 @@ export function RecentLookups({
                   className="flex w-full min-h-[44px] flex-col items-start gap-0.5 px-1 py-2 text-left text-sm hover:bg-teal-50 focus:bg-teal-50 focus:outline-none focus:ring-2 focus:ring-teal-600 sm:flex-row sm:items-center sm:gap-3"
                   title={`Tra cứu lại mã ${maskLookupCode(e.code)} — gọi lại dữ liệu mới, không dùng kết quả cũ`}
                 >
-                  <span className="font-medium text-slate-900">{e.name ?? 'Không rõ tên'}</span>
+                  <span className="font-medium text-slate-900">{typeof e.name === 'string' && e.name.trim() !== '' ? e.name : 'Không rõ tên'}</span>
                   <span className="text-slate-600">Mã: {maskLookupCode(e.code)}</span>
                   <span className="text-slate-500">{formatDateTimeVi(e.at)}</span>
                 </button>

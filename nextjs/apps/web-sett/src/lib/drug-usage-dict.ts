@@ -18,16 +18,34 @@ import type { DrugFormulationUsage, DrugUsage } from '@his-next/shared-types';
 
 export type YplxFilter = '' | '1' | '2';
 
+// dot-1590 (residual dot-1575): field danh mục typed string nhưng JSON
+// gốc có thể trả số/object/array/bool — template `${r.yfmc}` biến
+// object thành "[object Object]" khớp tìm kiếm giả, splitYfCodes crash
+// .split, join để jxCode/yfmc object lọt ra render crash React. Chỉ
+// chuỗi có nội dung / số hữu hạn mới là mã/tên thật, còn lại rỗng/null.
+function textOrEmpty(v: unknown): string {
+  if (typeof v === 'string') return v.trim() === '' ? '' : v;
+  if (typeof v === 'number' && Number.isFinite(v)) return String(v);
+  return '';
+}
+function textOrNull(v: unknown): string | null {
+  const s = textOrEmpty(v);
+  return s === '' ? null : s;
+}
+function isRecord(v: unknown): v is Record<string, unknown> {
+  return typeof v === 'object' && v !== null && !Array.isArray(v);
+}
+
 /** "1" thuốc tây, "2" thuốc đông y, còn lại chưa rõ loại — không bịa nhãn khác. */
 export function yplxLabel(yplx: string | null | undefined): string {
-  if (yplx === '1') return 'Thuốc tây';
-  if (yplx === '2') return 'Thuốc đông y';
+  if (yplx === '1' || (yplx as unknown) === 1) return 'Thuốc tây';
+  if (yplx === '2' || (yplx as unknown) === 2) return 'Thuốc đông y';
   return 'Chưa rõ loại';
 }
 
 /** Tách chuỗi yfCode nhiều mã ("5,402,601") thành ["5","402","601"]. */
 export function splitYfCodes(raw: string | null | undefined): string[] {
-  return (raw ?? '')
+  return textOrEmpty(raw)
     .split(',')
     .map((s) => s.trim())
     .filter((s) => s !== '');
@@ -35,11 +53,12 @@ export function splitYfCodes(raw: string | null | undefined): string[] {
 
 /** Lọc cách dùng thuốc: chuỗi con không phân biệt hoa/thường trên yfmc/yfCode/py + lọc yplx. */
 export function filterDrugUsage(rows: DrugUsage[], q: string, yplx: YplxFilter): DrugUsage[] {
-  const needle = q.trim().toLowerCase();
-  return rows.filter((r) => {
-    if (yplx !== '' && (r.yplx ?? '') !== yplx) return false;
+  const needle = typeof q === 'string' ? q.trim().toLowerCase() : '';
+  return (Array.isArray(rows) ? rows : []).filter((r) => {
+    if (!isRecord(r)) return false;
+    if (yplx !== '' && textOrEmpty(r.yplx) !== yplx) return false;
     if (needle === '') return true;
-    return `${r.yfmc ?? ''} ${r.yfCode ?? ''} ${r.py ?? ''}`.toLowerCase().includes(needle);
+    return [r.yfmc, r.yfCode, r.py].map(textOrEmpty).join(' ').toLowerCase().includes(needle);
   });
 }
 
@@ -76,14 +95,18 @@ export function joinFormulationUsage(
   usages: DrugUsage[],
 ): JoinedFormulation[] {
   const byCode = new Map<string, DrugUsage>();
-  for (const u of usages) byCode.set(u.yfCode, u);
-  return formulations.map((f) => {
-    const codes = splitYfCodes(f.yfCode);
+  for (const u of Array.isArray(usages) ? usages : []) {
+    if (!isRecord(u)) continue;
+    const code = textOrEmpty(u.yfCode).trim();
+    if (code !== '') byCode.set(code, u);
+  }
+  return (Array.isArray(formulations) ? formulations : []).filter(isRecord).map((f) => {
+    const codes = splitYfCodes(textOrEmpty(f.yfCode));
     const matched = codes.map((c) => byCode.get(c) ?? null);
     const present = matched.filter((m): m is DrugUsage => m !== null);
     const counts = new Map<string, number>();
     for (const m of present) {
-      const v = m.yplx ?? '';
+      const v = textOrEmpty(m.yplx);
       if (v !== '') counts.set(v, (counts.get(v) ?? 0) + 1);
     }
     let dominant = '';
@@ -95,14 +118,14 @@ export function joinFormulationUsage(
       }
     }
     return {
-      jxCode: f.jxCode ?? '',
-      yfCode: f.yfCode ?? '',
+      jxCode: textOrEmpty(f.jxCode),
+      yfCode: textOrEmpty(f.yfCode),
       yfCodes: codes,
-      yfNames: matched.map((m) => m?.yfmc ?? null),
-      yfYplx: matched.map((m) => m?.yplx ?? null),
-      yplxValues: [...new Set(present.map((m) => m.yplx ?? '').filter((v) => v !== ''))],
+      yfNames: matched.map((m) => (m ? textOrNull(m.yfmc) : null)),
+      yfYplx: matched.map((m) => (m ? textOrNull(m.yplx) : null)),
+      yplxValues: [...new Set(present.map((m) => textOrEmpty(m.yplx)).filter((v) => v !== ''))],
       yplxDominant: dominant,
-      zt: f.zt ?? null,
+      zt: textOrNull(f.zt),
       usageCount: codes.length,
     };
   });
@@ -115,11 +138,13 @@ export function joinFormulationUsage(
  * lọc "có ≥1 mã thuộc loại" trả cả 36 dòng cho đông y, không phân biệt được).
  */
 export function filterJoinedFormulations(rows: JoinedFormulation[], q: string, yplx: YplxFilter): JoinedFormulation[] {
-  const needle = q.trim().toLowerCase();
-  return rows.filter((r) => {
-    if (yplx !== '' && r.yplxDominant !== yplx) return false;
+  const needle = typeof q === 'string' ? q.trim().toLowerCase() : '';
+  return (Array.isArray(rows) ? rows : []).filter((r) => {
+    if (!isRecord(r)) return false;
+    if (yplx !== '' && textOrEmpty(r.yplxDominant) !== yplx) return false;
     if (needle === '') return true;
-    const hay = `${r.jxCode} ${r.yfCode} ${r.yfNames.filter((n): n is string => n !== null).join(' ')}`.toLowerCase();
+    const names = Array.isArray(r.yfNames) ? r.yfNames.map(textOrEmpty) : [];
+    const hay = [textOrEmpty(r.jxCode), textOrEmpty(r.yfCode), ...names].join(' ').toLowerCase();
     return hay.includes(needle);
   });
 }
@@ -140,11 +165,16 @@ export interface ReverseUsage {
 
 /** Các cách dùng đi kèm một dạng bào chế, theo đúng thứ tự chuỗi yfCode gốc. */
 export function usagesForFormulation(row: JoinedFormulation, yplx: YplxFilter): ReverseUsage[] {
-  const all = row.yfCodes.map((code, i) => ({
-    yfCode: code,
-    yfmc: row.yfNames[i] ?? null,
-    yplx: row.yfYplx[i] ?? null,
-  }));
+  const codes = isRecord(row) && Array.isArray(row.yfCodes) ? row.yfCodes : [];
+  const names = isRecord(row) && Array.isArray(row.yfNames) ? row.yfNames : [];
+  const yplxs = isRecord(row) && Array.isArray(row.yfYplx) ? row.yfYplx : [];
+  const all = codes
+    .map((code, i) => ({
+      yfCode: textOrEmpty(code),
+      yfmc: textOrNull(names[i]),
+      yplx: textOrNull(yplxs[i]),
+    }))
+    .filter((u) => u.yfCode !== '');
   if (yplx === '') return all;
   // Lọc theo loại của TỪNG cách dùng (khác lọc danh sách dạng bào chế ở
   // dưới — dạng bào chế trộn loại nên 1 dạng có thể chứa cả 2 loại).
@@ -168,7 +198,9 @@ export function reverseFormulations(rows: JoinedFormulation[], yplx: YplxFilter)
  */
 export function dedupeFormulationsByJxCode(rows: JoinedFormulation[]): JoinedFormulation[] {
   const seen = new Set<string>();
-  return rows.filter((r) => {
+  return (Array.isArray(rows) ? rows : []).filter((r) => {
+    // jxCode object/rỗng không chọn được ở <select> (value crash/giả).
+    if (!isRecord(r) || typeof r.jxCode !== 'string' || r.jxCode.trim() === '') return false;
     if (seen.has(r.jxCode)) return false;
     seen.add(r.jxCode);
     return true;
@@ -177,11 +209,21 @@ export function dedupeFormulationsByJxCode(rows: JoinedFormulation[]): JoinedFor
 
 /** Phân trang phía BFF (API gốc không phân trang) — giống mẫu /api/drug-usage. */
 export function paginate<T>(rows: T[], page: number, rowsPerPage: number): { pageRows: T[]; total: number; page: number; totalPages: number } {
-  const total = rows.length;
-  const totalPages = Math.max(1, Math.ceil(total / rowsPerPage));
-  const safePage = Math.min(Math.max(1, page), totalPages);
+  const list = Array.isArray(rows) ? rows : [];
+  const total = list.length;
+  // dot-1590: rowsPerPage 0/NaN/Infinity -> totalPages Infinity/NaN,
+  // page NaN -> safePage NaN slice rỗng giả. Mặc định 10/1 fail-closed.
+  const perPage =
+    typeof rowsPerPage === 'number' && Number.isFinite(rowsPerPage) && rowsPerPage >= 1
+      ? Math.trunc(rowsPerPage)
+      : 10;
+  const totalPages = Math.max(1, Math.ceil(total / perPage));
+  const safePage = Math.min(
+    Math.max(1, typeof page === 'number' && Number.isFinite(page) ? Math.trunc(page) : 1),
+    totalPages,
+  );
   return {
-    pageRows: rows.slice((safePage - 1) * rowsPerPage, safePage * rowsPerPage),
+    pageRows: list.slice((safePage - 1) * perPage, safePage * perPage),
     total,
     page: safePage,
     totalPages,

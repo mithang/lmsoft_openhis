@@ -31,7 +31,9 @@ export const KIOSK_IDLE_SECONDS_MAX = 300;
  * (giá trị nhỏ nhất hợp lệ) để test reset mà không phải chờ 60 giây.
  */
 export function parseIdleSeconds(raw: string | null | undefined): number {
-  if (raw === null || raw === undefined) return KIOSK_IDLE_SECONDS_DEFAULT;
+  // dot-1590: runtime không phải chuỗi crash .trim; parseInt nhận
+  // "60abc"->60/"10.9"->10 là giây giả từ query hỏng -> mặc định.
+  if (typeof raw !== 'string' || !/^-?\d+$/.test(raw.trim())) return KIOSK_IDLE_SECONDS_DEFAULT;
   const n = Number.parseInt(raw.trim(), 10);
   if (!Number.isFinite(n)) return KIOSK_IDLE_SECONDS_DEFAULT;
   if (n < KIOSK_IDLE_SECONDS_MIN || n > KIOSK_IDLE_SECONDS_MAX) return KIOSK_IDLE_SECONDS_DEFAULT;
@@ -47,7 +49,7 @@ export function parseIdleSeconds(raw: string | null | undefined): number {
  * nhất là tên gọi nên giữ nguyên; rỗng/null → "—".
  */
 export function maskPatientName(name: string | null | undefined): string {
-  if (name === null || name === undefined) return '—';
+  if (typeof name !== 'string') return '—'; // dot-1590: object/số crash .trim/che giả
   const words = name.trim().split(/\s+/).filter((w) => w !== '');
   if (words.length === 0) return '—';
   if (words.length === 1) return words[0] as string;
@@ -72,8 +74,8 @@ export const MASK_RULE_NOTE =
  * che phần còn lại. Rỗng → "—".
  */
 export function maskLookupCode(code: string | null | undefined): string {
-  if (code === null || code === undefined) return '—';
-  const c = code.trim();
+  const raw = typeof code === 'string' ? code : typeof code === 'number' && Number.isFinite(code) ? String(code) : '';
+  const c = raw.trim();
   if (c === '') return '—';
   if (c.length <= 3) return c[0] + '*'.repeat(c.length - 1);
   return c.slice(0, 2) + '*'.repeat(c.length - 3) + c.slice(-1);
@@ -104,12 +106,17 @@ export interface QueueTicket {
  * phần. Tên bệnh nhân KHÔNG in lên phiếu (phiếu công khai, tránh lộ tên).
  */
 export function buildQueueTicket(input: QueueTicketInput): QueueTicket {
+  // dot-1590: phiếu in render thẳng ksmc/ysxm — object crash, toàn
+  // khoảng trắng ô trống, queno Infinity/bool là số chờ giả.
+  const text = (v: unknown): string | null =>
+    typeof v === 'string' && v.trim() !== '' ? v : typeof v === 'number' && Number.isFinite(v) ? String(v) : null;
+  const src = (input ?? {}) as QueueTicketInput;
   return {
-    queno: input.queno ?? null,
-    ksmc: input.ksmc ?? null,
-    ysxm: input.ysxm ?? null,
-    ghsj: input.ghsj ?? null,
-    maskedCode: maskLookupCode(input.code),
+    queno: typeof src.queno === 'number' && Number.isFinite(src.queno) ? src.queno : null,
+    ksmc: text(src.ksmc),
+    ysxm: text(src.ysxm),
+    ghsj: text(src.ghsj),
+    maskedCode: maskLookupCode(src.code),
   };
 }
 
@@ -131,6 +138,9 @@ export function ticketFromQueueRow(row: QueueRow, code: string | null | undefine
  * giữa mã — mã quét nguyên vẹn mới tra cứu đúng.
  */
 export function normalizeScannedCode(raw: string): string {
+  if (typeof raw !== 'string') {
+    return typeof raw === 'number' && Number.isFinite(raw) ? String(raw) : '';
+  }
   // Bỏ ký tự điều khiển ở cuối mã (CR/LF máy quét keyboard-wedge thường thêm
   // sau mã) bằng vòng lặp charCode — không dùng regex chứa ký tự điều khiển
   // (eslint no-control-regex). trim() cuối dọn khoảng trắng 2 đầu.

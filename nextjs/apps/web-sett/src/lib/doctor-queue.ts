@@ -32,7 +32,7 @@ export function distinctDoctors(rows: QueueRow[]): string[] {
  * doctorLabel của ysxm, không phân biệt hoa thường, bỏ khoảng trắng thừa).
  * Bác sĩ rỗng ("Tất cả bác sĩ") -> trả nguyên danh sách. */
 export function filterQueueRowsByDoctor<T extends QueueRow>(rows: T[], doctor: string): T[] {
-  const want = doctor.trim().toLowerCase();
+  const want = typeof doctor === 'string' ? doctor.trim().toLowerCase() : '';
   if (want === '') return rows;
   return rows.filter((r) => doctorLabel(r.ysxm).toLowerCase() === want);
 }

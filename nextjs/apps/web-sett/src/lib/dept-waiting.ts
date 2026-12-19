@@ -58,7 +58,7 @@ export function groupDeptWaiting(rows: QueueRow[]): DeptWaitingRow[] {
  * ksmc, không phân biệt hoa thường, bỏ khoảng trắng thừa). Khoa rỗng -> trả
  * nguyên danh sách. Dùng cho /hang-doi-kham?khoa=<tên khoa>. */
 export function filterQueueRowsByDept<T extends QueueRow>(rows: T[], dept: string): T[] {
-  const want = dept.trim().toLowerCase();
+  const want = typeof dept === 'string' ? dept.trim().toLowerCase() : '';
   if (want === '') return rows;
   return rows.filter((r) => deptLabel(r.ksmc).toLowerCase() === want);
 }

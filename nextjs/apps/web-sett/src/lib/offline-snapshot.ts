@@ -58,19 +58,64 @@ function isRowArray(v: unknown): v is Record<string, unknown>[] {
   return Array.isArray(v) && v.every((r) => isRecord(r));
 }
 
+// dot-1590 (residual dot-1575): validator snapshot chỉ kiểm rows là
+// mảng object + total là number — localStorage hỏng/cũ mang field
+// object/array/bool (brxm/ksmc/xm render crash React), queno/zyts
+// không hữu hạn, total âm/lẻ/Infinity, feeGroups số giả vẫn qua và
+// hiện như dữ liệu thật kèm giờ lưu. Kiểm field đã biết của
+// QueueRow/OpdRow/InHosRow/PaymentObjectGroup; field lạ giữ nguyên.
+const SNAPSHOT_TEXT_FIELDS = [
+  'mzh', 'blh', 'brxm', 'ksmc', 'ysxm', 'ghsj', 'mjzbz', 'mjzbzValue',
+  'brxzmc', 'zjh', 'py', 'zyh', 'xm', 'bqmc', 'cw', 'ryrq', 'cyrq', 'zybz',
+] as const;
+function isSnapshotRow(r: Record<string, unknown>): boolean {
+  for (const k of SNAPSHOT_TEXT_FIELDS) {
+    const v = r[k];
+    if (v !== undefined && v !== null && typeof v !== 'string' && !(typeof v === 'number' && Number.isFinite(v))) {
+      return false;
+    }
+  }
+  for (const k of ['queno', 'zyts'] as const) {
+    const v = r[k];
+    if (v !== undefined && v !== null && !(typeof v === 'number' && Number.isFinite(v))) return false;
+  }
+  return true;
+}
+function isSnapshotRowArray(v: unknown): v is Record<string, unknown>[] {
+  return isRowArray(v) && v.every(isSnapshotRow);
+}
+function isCount(v: unknown): boolean {
+  return typeof v === 'number' && Number.isFinite(v) && Number.isInteger(v) && v >= 0;
+}
+
 /** Validate hình dạng snapshot bảng hàng đợi — sai hình thì coi như không có snapshot. */
 export function isQueueSnapshotData(data: unknown): data is QueueSnapshotData {
   if (!isRecord(data)) return false;
-  return isRowArray(data.rows) && typeof data.total === 'number';
+  return isSnapshotRowArray(data.rows) && isCount(data.total);
 }
 
 /** Validate hình dạng snapshot dashboard — sai hình thì coi như không có snapshot. */
 export function isOpsSnapshotData(data: unknown): data is OpsSnapshotData {
   if (!isRecord(data)) return false;
-  if (!isRowArray(data.opdRows) || !isRowArray(data.inHosRows)) return false;
+  if (!isSnapshotRowArray(data.opdRows) || !isSnapshotRowArray(data.inHosRows)) return false;
   const f = data.feeGroups;
   if (f !== null && !Array.isArray(f)) return false;
-  if (Array.isArray(f) && !f.every((g) => isRecord(g) && typeof g.label === 'string')) return false;
+  if (
+    Array.isArray(f) &&
+    !f.every(
+      (g) =>
+        isRecord(g) &&
+        typeof g.label === 'string' &&
+        g.label.trim() !== '' &&
+        isCount(g.count) &&
+        typeof g.totalFee === 'number' &&
+        Number.isFinite(g.totalFee) &&
+        isCount(g.feeCases) &&
+        (g.avgFee === null || (typeof g.avgFee === 'number' && Number.isFinite(g.avgFee))),
+    )
+  ) {
+    return false;
+  }
   return true;
 }
 
@@ -136,9 +181,9 @@ export function loadOfflineSnapshot<T>(
  * thì trả nguyên chuỗi (hoặc '—') để giao diện không bịa giờ.
  */
 export function formatSnapshotTimeVi(iso: string | null | undefined): string {
-  if (!iso) return '—';
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return iso;
+  if (typeof iso !== 'string' || iso.trim() === '') return '—';
+  const d = new Date(iso.trim());
+  if (Number.isNaN(d.getTime())) return iso.trim();
   const time = new Intl.DateTimeFormat('vi-VN', {
     timeZone: 'Asia/Ho_Chi_Minh',
     hour: '2-digit',

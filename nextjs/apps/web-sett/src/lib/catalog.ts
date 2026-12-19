@@ -15,7 +15,9 @@ import type { Department } from './admin-ops';
 
 /** OrganizeId của user trong session (ưu tiên org trực tiếp, fallback top). */
 export function resolveOrganizeId(operator: OperatorModel): string {
-  return operator.organizeId ?? operator.topOrganizeId ?? '';
+  // dot-1590: org runtime object/toàn khoảng trắng thành khóa lọc giả.
+  const pick = (v: unknown): string => (typeof v === 'string' && v.trim() !== '' ? v.trim() : '');
+  return pick(operator?.organizeId) || pick(operator?.topOrganizeId);
 }
 
 type OrgRow = Record<string, unknown>;
@@ -27,9 +29,11 @@ type OrgRow = Record<string, unknown>;
  * Org rỗng → trả nguyên danh sách (không lọc lén).
  */
 export function filterByOrg<T extends OrgRow>(rows: T[], organizeId: string): T[] {
-  if (!organizeId) return rows;
-  const want = organizeId.toLowerCase();
-  return rows.filter((r) => {
+  const list = Array.isArray(rows) ? rows : [];
+  if (typeof organizeId !== 'string' || organizeId.trim() === '') return list;
+  const want = organizeId.trim().toLowerCase();
+  return list.filter((r) => {
+    if (typeof r !== 'object' || r === null) return false;
     const org = typeof r['organizeId'] === 'string' ? r['organizeId'].toLowerCase() : null;
     const top = typeof r['topOrganizeId'] === 'string' ? r['topOrganizeId'].toLowerCase() : null;
     if (!org && !top) return true;
@@ -39,6 +43,7 @@ export function filterByOrg<T extends OrgRow>(rows: T[], organizeId: string): T[
 
 /** Bỏ dấu tiếng Việt để tìm kiếm client-side không cần gõ dấu. */
 export function foldVi(s: string): string {
+  if (typeof s !== 'string') return '';
   return s
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
@@ -50,19 +55,29 @@ export function foldVi(s: string): string {
 
 /** Tìm khoa client-side theo mã / tên / mã vần (py) / mã BHYT (ybksbm). */
 export function searchDepartments(rows: Department[], keyword: string): Department[] {
+  const list = Array.isArray(rows) ? rows : [];
   const kw = foldVi(keyword);
-  if (!kw) return rows;
-  return rows.filter((r) =>
-    [r.code, r.name, r.py, r.ybksbm].some((v) => typeof v === 'string' && foldVi(v).includes(kw)),
+  if (!kw) return list;
+  return list.filter(
+    (r) =>
+      typeof r === 'object' &&
+      r !== null &&
+      [r.code, r.name, r.py, r.ybksbm].some(
+        (v) =>
+          (typeof v === 'string' || (typeof v === 'number' && Number.isFinite(v))) &&
+          foldVi(String(v)).includes(kw),
+      ),
   );
 }
 
 /** Sắp xếp khoa theo mã rồi tên (ổn định, không đổi mảng gốc). */
 export function sortDepartments(rows: Department[]): Department[] {
-  return [...rows].sort((a, b) => {
-    const byCode = String(a.code ?? '').localeCompare(String(b.code ?? ''), 'vi');
+  const key = (v: unknown): string =>
+    typeof v === 'string' ? v : typeof v === 'number' && Number.isFinite(v) ? String(v) : '';
+  return [...(Array.isArray(rows) ? rows : [])].sort((a, b) => {
+    const byCode = key(a?.code).localeCompare(key(b?.code), 'vi');
     if (byCode !== 0) return byCode;
-    return String(a.name ?? '').localeCompare(String(b.name ?? ''), 'vi');
+    return key(a?.name).localeCompare(key(b?.name), 'vi');
   });
 }
 

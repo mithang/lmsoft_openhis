@@ -101,14 +101,29 @@ export function sortQueueRows<T extends QueueRow>(rows: T[], mode: QueueSortMode
  * là bắt buộc: BFF đã trả dòng khớp py từ proc, nhưng lọc cũ chỉ xét
  * brxm/mzh/blh nên "AB" bị loại khỏi danh sách đang hiển thị. */
 export function filterQueueRows<T extends QueueRow>(rows: T[], keyword: string): T[] {
-  const q = keyword.trim().toLowerCase();
-  if (q === '') return rows;
-  return rows.filter((r) =>
-    [r.brxm, r.mzh, r.blh, r.py].some((v) => (v ?? '').toLowerCase().includes(q)),
+  const list = Array.isArray(rows) ? rows : [];
+  const q = typeof keyword === 'string' ? keyword.trim().toLowerCase() : '';
+  if (q === '') return list;
+  return list.filter(
+    (r) =>
+      typeof r === 'object' &&
+      r !== null &&
+      [r.brxm, r.mzh, r.blh, r.py].some(
+        (v) =>
+          (typeof v === 'string' || (typeof v === 'number' && Number.isFinite(v))) &&
+          String(v).toLowerCase().includes(q),
+      ),
   );
 }
 
 /** Khóa định danh 1 dòng để trạng thái "đã gọi" cục bộ (không ghi DB). */
 export function queueRowKey(r: QueueRow): string {
-  return r.mzh ?? `${r.brxm ?? ''}|${r.queno ?? ''}`;
+  // dot-1590: mzh/brxm object thành khóa "[object Object]" trùng nhau,
+  // queno Infinity/NaN thành khóa giả cho trạng thái đã gọi.
+  const text = (v: unknown): string =>
+    typeof v === 'string' && v.trim() !== '' ? v.trim() : typeof v === 'number' && Number.isFinite(v) ? String(v) : '';
+  const mzh = text(r?.mzh);
+  if (mzh !== '') return mzh;
+  const queno = typeof r?.queno === 'number' && Number.isFinite(r.queno) ? String(r.queno) : '';
+  return `${text(r?.brxm)}|${queno}`;
 }

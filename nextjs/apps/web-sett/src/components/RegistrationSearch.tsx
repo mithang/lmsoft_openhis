@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { AppButton, AppTable } from '@his-next/ui-web';
 import { BlockedPanel } from './BlockedPanel';
 import { formatCountValue } from '@/lib/booking-esb';
-import { formatDateTimeVi } from '@/lib/money';
+import { formatDateTimeVi, formatTextValue } from '@/lib/money';
 
 /**
  * Tra cứu đăng ký chờ khám — dữ liệu THẬT qua BFF /api/sett/registration
@@ -46,12 +46,13 @@ export function RegistrationSearch() {
         error?: string;
         data?: { list: RegRow[]; pagination?: { records?: number } };
       };
-      if (!json.ok || !json.data) {
-        setError(json.error ?? 'Không tải được dữ liệu');
+      if (!json.ok || !json.data || !Array.isArray(json.data.list)) {
+        setError(typeof json.error === 'string' && json.error.trim() ? json.error : 'Không tải được dữ liệu');
         return;
       }
       setRows(json.data.list);
-      setTotal(json.data.pagination?.records ?? json.data.list.length);
+      const records = json.data.pagination?.records;
+      setTotal(typeof records === 'number' && Number.isFinite(records) ? records : json.data.list.length);
     } catch {
       setError('Không kết nối được máy chủ, vui lòng thử lại');
     } finally {
@@ -93,14 +94,14 @@ export function RegistrationSearch() {
             <AppTable
               caption="Danh sách đăng ký chờ khám"
               columns={[
-                { key: 'mzh', header: 'Số khám bệnh', render: (r) => r.mzh ?? '—' },
-                { key: 'brxm', header: 'Họ tên', render: (r) => r.brxm ?? '—' },
-                { key: 'blh', header: 'Số bệnh án', render: (r) => r.blh ?? '—' },
-                { key: 'ksmc', header: 'Khoa', render: (r) => r.ksmc ?? '—' },
-                { key: 'ysxm', header: 'Bác sĩ', render: (r) => r.ysxm ?? '—' },
+                { key: 'mzh', header: 'Số khám bệnh', render: (r) => formatTextValue(r.mzh) },
+                { key: 'brxm', header: 'Họ tên', render: (r) => formatTextValue(r.brxm) },
+                { key: 'blh', header: 'Số bệnh án', render: (r) => formatTextValue(r.blh) },
+                { key: 'ksmc', header: 'Khoa', render: (r) => formatTextValue(r.ksmc) },
+                { key: 'ysxm', header: 'Bác sĩ', render: (r) => formatTextValue(r.ysxm) },
                 { key: 'ghsj', header: 'Giờ đăng ký', render: (r) => formatDateTimeVi(r.ghsj) },
-                { key: 'mjzbzValue', header: 'Loại khám', render: (r) => r.mjzbzValue ?? '—' },
-                { key: 'brxzmc', header: 'Đối tượng', render: (r) => r.brxzmc ?? '—' },
+                { key: 'mjzbzValue', header: 'Loại khám', render: (r) => formatTextValue(r.mjzbzValue) },
+                { key: 'brxzmc', header: 'Đối tượng', render: (r) => formatTextValue(r.brxzmc) },
                 { key: 'queno', header: 'Số thứ tự', render: (r) => formatCountValue(r.queno) },
               ]}
               rows={rows}

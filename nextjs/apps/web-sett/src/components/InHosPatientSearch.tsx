@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { AppButton, AppTable } from '@his-next/ui-web';
 import { BlockedPanel } from './BlockedPanel';
 import { formatCountValue } from '@/lib/booking-esb';
-import { formatDateTimeVi } from '@/lib/money';
+import { formatDateTimeVi, formatTextValue } from '@/lib/money';
 
 /**
  * Tra cứu bệnh nhân nội trú — dữ liệu THẬT qua BFF /api/sett/in-hos-patients
@@ -38,12 +38,12 @@ export function InHosPatientSearch() {
       const qs = new URLSearchParams(Object.fromEntries(Object.entries(filters).filter(([, v]) => v !== '')));
       const res = await fetch(`/api/sett/in-hos-patients?${qs.toString()}`);
       const json = (await res.json()) as { ok: boolean; error?: string; note?: string; data?: InHosRow[] };
-      if (!json.ok || !json.data) {
-        setError(json.error ?? 'Không tải được dữ liệu');
+      if (!json.ok || !Array.isArray(json.data)) {
+        setError(typeof json.error === 'string' && json.error.trim() ? json.error : 'Không tải được dữ liệu');
         return;
       }
       setRows(json.data);
-      setNote(json.note ?? null);
+      setNote(typeof json.note === 'string' && json.note.trim() ? json.note : null);
     } catch {
       setError('Không kết nối được máy chủ, vui lòng thử lại');
     } finally {
@@ -91,11 +91,11 @@ export function InHosPatientSearch() {
             <AppTable
               caption="Danh sách bệnh nhân nội trú"
               columns={[
-                { key: 'zyh', header: 'Số nội trú', render: (r) => r.zyh ?? '—' },
-                { key: 'xm', header: 'Họ tên', render: (r) => r.xm ?? '—' },
-                { key: 'kh', header: 'Số thẻ', render: (r) => r.kh ?? '—' },
-                { key: 'bqmc', header: 'Khu', render: (r) => r.bqmc ?? '—' },
-                { key: 'cw', header: 'Giường', render: (r) => r.cw ?? '—' },
+                { key: 'zyh', header: 'Số nội trú', render: (r) => formatTextValue(r.zyh) },
+                { key: 'xm', header: 'Họ tên', render: (r) => formatTextValue(r.xm) },
+                { key: 'kh', header: 'Số thẻ', render: (r) => formatTextValue(r.kh) },
+                { key: 'bqmc', header: 'Khu', render: (r) => formatTextValue(r.bqmc) },
+                { key: 'cw', header: 'Giường', render: (r) => formatTextValue(r.cw) },
                 { key: 'ryrq', header: 'Ngày vào viện', render: (r) => formatDateTimeVi(r.ryrq) },
                 // dot-1575: zyts là count như PatientLookup dot-1561 — chuỗi chữ/object/bool/Infinity -> '—', 0 thật giữ 0.
                 { key: 'zyts', header: 'Số ngày nằm viện', render: (r) => formatCountValue(r.zyts) },

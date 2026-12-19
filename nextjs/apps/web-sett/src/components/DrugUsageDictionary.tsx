@@ -5,6 +5,8 @@ import { AppButton, AppTable } from '@his-next/ui-web';
 import { dedupeFormulationsByJxCode, reverseFormulations, usagesForFormulation, yplxLabel } from '@/lib/drug-usage-dict';
 import type { JoinedFormulation } from '@/lib/drug-usage-dict';
 import type { DrugUsage } from '@his-next/shared-types';
+import { formatCountValue } from '@/lib/booking-esb';
+import { formatTextValue } from '@/lib/money';
 
 const ROWS_PER_PAGE = 10;
 
@@ -57,7 +59,7 @@ export function DrugUsageDictionary() {
       try {
         const json = (await uRes.value.json()) as { ok: boolean; error?: string; data?: UsagePage };
         if (!isLatest()) return;
-        if (!json.ok || !json.data) setUsageError(json.error ?? 'Không tải được danh mục cách dùng');
+        if (!json.ok || !json.data || !Array.isArray(json.data.rows)) setUsageError(typeof json.error === 'string' && json.error.trim() ? json.error : 'Không tải được danh mục cách dùng');
         else setUsage(json.data);
       } catch {
         if (!isLatest()) return;
@@ -73,7 +75,7 @@ export function DrugUsageDictionary() {
       try {
         const json = (await fRes.value.json()) as { ok: boolean; error?: string; data?: FormPage };
         if (!isLatest()) return;
-        if (!json.ok || !json.data) setFormError(json.error ?? 'Không tải được quan hệ dạng bào chế');
+        if (!json.ok || !json.data || !Array.isArray(json.data.rows)) setFormError(typeof json.error === 'string' && json.error.trim() ? json.error : 'Không tải được quan hệ dạng bào chế');
         else setForms(json.data);
       } catch {
         if (!isLatest()) return;
@@ -103,8 +105,8 @@ export function DrugUsageDictionary() {
       const qs = new URLSearchParams({ page: '1', rows: '50', ...(y ? { yplx: y } : {}) });
       const res = await fetch(`/api/drug-formulations?${qs}`);
       const json = (await res.json()) as { ok: boolean; error?: string; data?: FormPage };
-      if (!json.ok || !json.data) {
-        setReverseError(json.error ?? 'Không tải được quan hệ dạng bào chế');
+      if (!json.ok || !json.data || !Array.isArray(json.data.rows)) {
+        setReverseError(typeof json.error === 'string' && json.error.trim() ? json.error : 'Không tải được quan hệ dạng bào chế');
         setReverseForms(null);
         return;
       }
@@ -142,8 +144,8 @@ export function DrugUsageDictionary() {
     void load(appliedQ, y, 1, 1);
   }
 
-  const usageTotalPages = usage ? Math.max(1, Math.ceil(usage.total / ROWS_PER_PAGE)) : 1;
-  const formTotalPages = forms ? Math.max(1, Math.ceil(forms.total / ROWS_PER_PAGE)) : 1;
+  const usageTotalPages = usage && typeof usage.total === 'number' && Number.isFinite(usage.total) && usage.total > 0 ? Math.ceil(usage.total / ROWS_PER_PAGE) : 1;
+  const formTotalPages = forms && typeof forms.total === 'number' && Number.isFinite(forms.total) && forms.total > 0 ? Math.ceil(forms.total / ROWS_PER_PAGE) : 1;
 
   return (
     <div className="space-y-6">
@@ -204,7 +206,7 @@ export function DrugUsageDictionary() {
           Danh mục cách dùng thuốc
         </h2>
         <p className="mt-1 text-sm text-slate-600">
-          {usage ? `Tổng ${usage.total} cách dùng` : 'Đang tải danh mục cách dùng…'}
+          {usage ? `Tổng ${formatCountValue(usage.total)} cách dùng` : 'Đang tải danh mục cách dùng…'}
           {appliedQ ? ` — khớp từ khóa “${appliedQ}”` : ''}
           {yplx ? ` — loại ${yplxLabel(yplx)}` : ''}
         </p>
@@ -229,10 +231,10 @@ export function DrugUsageDictionary() {
                     {
                       key: 'yfCode',
                       header: 'Mã cách dùng',
-                      render: (r) => <span data-testid="drug-usage-row">{r.yfCode}</span>,
+                      render: (r) => <span data-testid="drug-usage-row">{formatTextValue(r.yfCode)}</span>,
                     },
-                    { key: 'yfmc', header: 'Tên cách dùng', render: (r) => r.yfmc },
-                    { key: 'py', header: 'Mã PY', render: (r) => r.py ?? '' },
+                    { key: 'yfmc', header: 'Tên cách dùng', render: (r) => formatTextValue(r.yfmc) },
+                    { key: 'py', header: 'Mã PY', render: (r) => formatTextValue(r.py) },
                     { key: 'yplx', header: 'Loại thuốc', render: (r) => yplxLabel(r.yplx) },
                   ]}
                 />
@@ -276,7 +278,7 @@ export function DrugUsageDictionary() {
           Dạng bào chế ↔ cách dùng
         </h2>
         <p className="mt-1 text-sm text-slate-600">
-          {forms ? `Tổng ${forms.total} dạng bào chế` : 'Đang tải quan hệ dạng bào chế…'} — mỗi dạng bào chế dùng
+          {forms ? `Tổng ${formatCountValue(forms.total)} dạng bào chế` : 'Đang tải quan hệ dạng bào chế…'} — mỗi dạng bào chế dùng
           kèm một danh sách cách dùng (tên đã join từ danh mục trên). Chưa có tên dạng bào chế từ nguồn đọc
           công khai nên cột đầu hiển thị mã dạng bào chế thô. Lọc loại thuốc áp dụng theo loại
           chủ đạo của dạng bào chế (loại chiếm đa số cách dùng kèm theo).
@@ -302,19 +304,19 @@ export function DrugUsageDictionary() {
                     {
                       key: 'jxCode',
                       header: 'Mã dạng bào chế',
-                      render: (r) => <span data-testid="drug-formulation-row">{r.jxCode}</span>,
+                      render: (r) => <span data-testid="drug-formulation-row">{formatTextValue(r.jxCode)}</span>,
                     },
                     {
                       key: 'yfNames',
                       header: 'Cách dùng kèm theo (tên đã join)',
                       render: (r) => (
                         <span className="break-words">
-                          {r.yfNames.map((n, i) => n ?? r.yfCodes[i] ?? '').join(', ')}
-                          <span className="block text-xs text-slate-500">Mã: {r.yfCode}</span>
+                          {(Array.isArray(r.yfNames) ? r.yfNames : []).map((n, i) => formatTextValue(n ?? (Array.isArray(r.yfCodes) ? r.yfCodes[i] : null))).join(', ')}
+                          <span className="block text-xs text-slate-500">Mã: {formatTextValue(r.yfCode)}</span>
                         </span>
                       ),
                     },
-                    { key: 'usageCount', header: 'Số cách dùng', render: (r) => String(r.usageCount) },
+                    { key: 'usageCount', header: 'Số cách dùng', render: (r) => formatCountValue(r.usageCount) },
                   ]}
                 />
               </div>
@@ -393,7 +395,7 @@ export function DrugUsageDictionary() {
               >
                 {(reverseForms ?? []).map((r) => (
                   <option key={r.jxCode} value={r.jxCode}>
-                    {r.jxCode} — {r.usageCount} cách dùng ({yplxLabel(r.yplxDominant)})
+                    {formatTextValue(r.jxCode)} — {formatCountValue(r.usageCount)} cách dùng ({yplxLabel(r.yplxDominant)})
                   </option>
                 ))}
               </select>
@@ -412,9 +414,9 @@ export function DrugUsageDictionary() {
             {!reverseLoading && !reverseError && reverseSelected && (
               <>
                 <p data-testid="reverse-summary" className="break-words text-sm text-slate-600">
-                  Dạng bào chế <strong className="text-slate-900">{reverseSelected.jxCode}</strong> có{' '}
+                  Dạng bào chế <strong className="text-slate-900">{formatTextValue(reverseSelected.jxCode)}</strong> có{' '}
                   <strong className="text-slate-900">{reverseUsages.length} cách dùng</strong>
-                  {yplx ? ` — loại ${yplxLabel(yplx)}` : ''} (mã gốc: {reverseSelected.yfCode}).
+                  {yplx ? ` — loại ${yplxLabel(yplx)}` : ''} (mã gốc: {formatTextValue(reverseSelected.yfCode)}).
                 </p>
                 {reverseUsages.length === 0 ? (
                   <p data-testid="reverse-usage-empty" className="mt-2 text-sm text-slate-600">
@@ -430,9 +432,9 @@ export function DrugUsageDictionary() {
                         {
                           key: 'yfCode',
                           header: 'Mã cách dùng',
-                          render: (r) => <span data-testid="reverse-usage-row">{r.yfCode}</span>,
+                          render: (r) => <span data-testid="reverse-usage-row">{formatTextValue(r.yfCode)}</span>,
                         },
-                        { key: 'yfmc', header: 'Tên cách dùng', render: (r) => r.yfmc ?? r.yfCode },
+                        { key: 'yfmc', header: 'Tên cách dùng', render: (r) => formatTextValue(r.yfmc ?? r.yfCode) },
                         { key: 'yplx', header: 'Loại thuốc', render: (r) => yplxLabel(r.yplx) },
                       ]}
                     />

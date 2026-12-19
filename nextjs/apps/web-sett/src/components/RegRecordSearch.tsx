@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { AppButton, AppTable } from '@his-next/ui-web';
 import { BlockedPanel } from './BlockedPanel';
-import { formatDateTimeVi, formatVND } from '@/lib/money';
+import { formatDateTimeVi, formatTextValue, formatVND } from '@/lib/money';
 
 /**
  * Tra cứu hồ sơ đăng ký + tiền phí đã thu — dữ liệu THẬT qua BFF
@@ -38,8 +38,8 @@ export function RegRecordSearch() {
       const qs = new URLSearchParams(Object.fromEntries(Object.entries(filters).filter(([, v]) => v !== '')));
       const res = await fetch(`/api/sett/reg-record?${qs.toString()}`);
       const json = (await res.json()) as { ok: boolean; error?: string; data?: RegRecordRow[] };
-      if (!json.ok || !json.data) {
-        setError(json.error ?? 'Không tải được dữ liệu');
+      if (!json.ok || !Array.isArray(json.data)) {
+        setError(typeof json.error === 'string' && json.error.trim() ? json.error : 'Không tải được dữ liệu');
         return;
       }
       setRows(json.data);
@@ -91,9 +91,9 @@ export function RegRecordSearch() {
             <AppTable
               caption="Hồ sơ đăng ký + phí đã thu"
               columns={[
-                { key: 'mzh', header: 'Số khám bệnh', render: (r) => r.mzh ?? '—' },
-                { key: 'xm', header: 'Họ tên', render: (r) => r.xm ?? '—' },
-                { key: 'blh', header: 'Số bệnh án', render: (r) => r.blh ?? '—' },
+                { key: 'mzh', header: 'Số khám bệnh', render: (r) => formatTextValue(r.mzh) },
+                { key: 'xm', header: 'Họ tên', render: (r) => formatTextValue(r.xm) },
+                { key: 'blh', header: 'Số bệnh án', render: (r) => formatTextValue(r.blh) },
                 { key: 'ghrq', header: 'Giờ đăng ký', render: (r) => formatDateTimeVi(r.ghrq) },
                 { key: 'ghf', header: 'Phí khám', render: (r) => formatVND(r.ghf) },
                 { key: 'zlf', header: 'Phí điều trị', render: (r) => formatVND(r.zlf) },
