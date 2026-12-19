@@ -46,7 +46,9 @@ import {
  * dot-513: khóa tĩnh BFF security web-mrqc tại base caac49cc1.
  * Chỉ đọc nguồn + hàm thuần/fake Redis — không login/DB/mạng/upstream
  * (không gọi DCWriter hay bất kỳ service MRQC ngoài nào).
- * Số liệu là của MRQC thật: 34 route file / 38 handler, 31 file guarded,
+ * Số liệu là của MRQC thật: 35 route file / 38 handler, 31 file guarded
+ * (dot-1268: thêm health/route.ts unauth của dot-1263 vào inventory +
+ * EXCEPTIONS, khóa middleware exempt exact-match '/api/health'),
  * allowlist action duy nhất ở sso-admin với 2 action đọc.
  * Hành vi chưa đúng ngoài phạm vi sửa KHÔNG khóa thành expected ở đây —
  * ghi carry trong dot-513-report.md (vd fallback DEMO_ORGANIZE_ID khi
@@ -82,8 +84,17 @@ const routeFiles = (
   .filter((p) => p.endsWith('route.ts'))
   .sort();
 
-/** Ngoại lệ không session-guard-401: login/logout/sso-adopt (khóa riêng bên dưới). */
-const EXCEPTIONS = ['auth/login/route.ts', 'auth/logout/route.ts', 'auth/sso-adopt/route.ts'];
+/**
+ * Ngoại lệ không session-guard-401: login/logout/sso-adopt + health
+ * (dot-1263: unauth, hằng số { ok, app, port }, không đọc session/DB/env;
+ * khóa riêng bên dưới). Thêm ngoại lệ mới phải sửa test này có chủ đích.
+ */
+const EXCEPTIONS = [
+  'auth/login/route.ts',
+  'auth/logout/route.ts',
+  'auth/sso-adopt/route.ts',
+  'health/route.ts',
+];
 const GUARDED = routeFiles.filter((p) => !EXCEPTIONS.includes(p));
 
 interface Handler {
@@ -105,7 +116,7 @@ const ALL_HANDLERS = routeFiles.flatMap(handlersOf);
 const GUARDED_HANDLERS = GUARDED.flatMap(handlersOf);
 
 describe('dot513 inventory BFF route MRQC', () => {
-  it('đúng 34 route file; route mới chưa phân loại guard/ngoại lệ sẽ làm test đỏ', () => {
+  it('đúng 35 route file; route mới chưa phân loại guard/ngoại lệ sẽ làm test đỏ', () => {
     expect(routeFiles).toEqual([
       'auth/login/route.ts',
       'auth/logout/route.ts',
@@ -114,6 +125,7 @@ describe('dot513 inventory BFF route MRQC', () => {
       'connection-status/route.ts',
       'drug-formulations/route.ts',
       'drug-usage/route.ts',
+      'health/route.ts',
       'menu/route.ts',
       'nguoi-dung/[account]/route.ts',
       'nguoi-dung/route.ts',
@@ -145,6 +157,8 @@ describe('dot513 inventory BFF route MRQC', () => {
     expect(GUARDED).toHaveLength(31);
   });
 
+  // Health là `export function GET` (không async) nên handlersOf không đếm:
+  // 35 route file nhưng vẫn 38 handler async / 35 handler guarded.
   it('đúng 38 handler (GET 29 / POST 8 / DELETE 1), 35 handler guarded', () => {
     expect(ALL_HANDLERS).toHaveLength(38);
     expect(ALL_HANDLERS.filter((h) => h.method === 'GET')).toHaveLength(29);
@@ -550,7 +564,24 @@ describe('dot513 session TTL/cookie', () => {
   });
 });
 
-describe('dot513 ngoại lệ login/logout/sso-adopt khóa riêng', () => {
+describe('dot513 ngoại lệ login/logout/sso-adopt/health khóa riêng', () => {
+  it('health (dot-1263): unauth hằng số {ok,app,port}; middleware exempt exact-match /api/health', () => {
+    const src = code(`${API}/health/route.ts`);
+    expect(src).toContain('export function GET()');
+    expect(src).toContain("NextResponse.json({ ok: true, app: 'web-mrqc', port: 3020 })");
+    // Unauth thật: không session/cookie/query/env/upstream, không 401-guard giả.
+    expect(src).not.toMatch(/getSession|SESSION_COOKIE|cookies|searchParams|process\.env|fetch\(/);
+    expect(src).not.toContain('{ status: 401 }');
+
+    const mw = code('src/middleware.ts');
+    // Exact-match duy nhất cho health — prefix '/api/health*' không được exempt.
+    expect(mw).toContain("pathname === '/api/health'");
+    expect(mw).not.toContain("pathname.startsWith('/api/health')");
+    // Các exempt cũ giữ nguyên, không nới guard khác nhân tiện health.
+    expect(mw).toContain("pathname === '/login'");
+    expect(mw).toContain("pathname.startsWith('/api/auth/')");
+  });
+
   it('login: parse 400 → checkPwd → chỉ tạo session khi có user.id, response tối thiểu', () => {
     const src = code(`${API}/auth/login/route.ts`);
     expect(src).toContain('username: z.string().min(1)');
