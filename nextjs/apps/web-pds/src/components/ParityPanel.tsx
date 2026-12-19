@@ -89,6 +89,10 @@ export interface ParityFilter {
    * fybm chuyen-kho: rỗng = không lọc kho phát như gốc Warehousing
    * gửi fybm=''). Không khai giữ 'Vui lòng chọn' (filter bắt buộc
    * chọn như rkbm xuat-kho dot-1603).
+   * dot-1670 (fix-forward verify dot-1661): có khai thì option rỗng
+   * luôn hiện bất kể giá trị hiện tại, để chọn lại bỏ lọc được (vd
+   * 'Tất cả phân loại' ypflCode, 'Tất cả nhà thuốc phát' fybm) như
+   * gốc xóa trắng ô lọc; không khai chỉ hiện khi đang rỗng.
    */
   emptyOptionLabel?: string;
   /**
@@ -718,12 +722,16 @@ export function ParityPanel({ config }: { config: ParityConfig }) {
                     ? (f.emptyOptionsLabel ?? 'Chưa có kho được gán')
                     : 'Đang tải…'}
                 </option>
-              ) : !(filters[f.name] ?? '') &&
+              ) : (f.emptyOptionLabel || !(filters[f.name] ?? '')) &&
                 !(f.options ?? []).some((o) => o.value === '') ? (
                 // dot-1603: filter không mặc định (vd nhà thuốc đích rkbm
                 // xuat-kho) phải hiện ô trống bắt buộc chọn; trước đây
                 // select hiện phần tử đầu trong khi state vẫn '' nên
                 // không chọn lại được chính phần tử đầu đó.
+                // dot-1670: filter khai emptyOptionLabel (không bắt buộc,
+                // rỗng = bỏ lọc) giữ option rỗng cả sau khi đã chọn để
+                // quay lại 'Tất cả…' được; rkbm không khai nên chọn xong
+                // option 'Vui lòng chọn' vẫn biến mất như cũ.
                 <option value="">{f.emptyOptionLabel ?? 'Vui lòng chọn'}</option>
               ) : null}
               {(f.options ?? options[f.name] ?? []).map((o) => (
