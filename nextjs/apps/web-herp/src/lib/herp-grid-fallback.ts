@@ -11,12 +11,20 @@
  * cấu trúc không phải dữ liệu nghiệp vụ: organizeId (identity tổ
  * chức, BFF tự truyền) và khóa cây TreeGrid/TreeView (entityJson
  * là JSON lồng của chính dòng, isLeaf/expanded/checkstate... là
- * trạng thái hiển thị cây). Cột ưu tiên quen thuộc đưa lên trước,
- * còn lại giữ thứ tự xuất hiện đầu tiên (sort ổn định).
+ * trạng thái hiển thị cây). dot-1716 bổ sung ba khóa TreeGridJson
+ * gốc (Herp Infrastructure TreeModels) tự chèn vào mọi dòng cây
+ * mà danh sách cũ sót: parent (bản sao adjacency của parentId),
+ * loaded (hằng true) và treeLevel (độ sâu cây tính khi dựng JSON)
+ * — cả ba không phải trường entity/DTO nào của Herp. Giữ nguyên
+ * parentId (khóa cha nghiệp vụ, dot-1686 khóa test) và level
+ * (cấp kho nghiệp vụ 1-6, dot-238 trong TreeModels). Cột ưu tiên
+ * quen thuộc đưa lên trước, còn lại giữ thứ tự xuất hiện đầu tiên
+ * (sort ổn định).
  */
 const HERP_FALLBACK_STRUCTURAL_KEYS = new Set([
   'entityjson', 'isleaf', 'expanded', 'checkstate', 'showcheck',
   'complete', 'haschildren', 'isexpand',
+  'parent', 'loaded', 'treelevel',
 ]);
 
 const HERP_FALLBACK_PREFERRED_KEYS = [
