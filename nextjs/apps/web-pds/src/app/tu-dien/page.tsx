@@ -31,23 +31,23 @@ export default async function DictionariesPage() {
       <ParityPanel config={{
         listEndpoint: '/api/Dictionaries/GetPagintionGridJson', paged: true,
         columns: [
-          { key: 'syyy', header: 'Lý do lãi/lỗ' },
-          { key: 'sybz', header: 'Loại', labels: { '0': 'Lỗ', '1': 'Lãi' } },
-          { key: 'px', header: 'Thứ tự', align: 'right' },
-          { key: 'zt', header: 'Trạng thái', labels: { '1': 'Đang dùng', '0': 'Đã tắt' } },
+          { key: 'syyy', header: 'Nguyên nhân lãi/lỗ' },
+          { key: 'sybz', header: 'Cờ thừa thiếu', labels: { '0': 'Báo hỏng', '1': 'Báo thừa' } },
+          { key: 'px', header: 'Sắp xếp', align: 'right' },
+          { key: 'zt', header: 'Hiệu lực', labels: { '1': 'Đang dùng', '0': 'Đã tắt' } },
         ],
         rowKey: 'syyyId',
         formFields: [
-          { name: 'syyy', label: 'Lý do lãi/lỗ', required: true },
-          { name: 'sybz', label: 'Loại lãi/lỗ', type: 'select', required: true, options: [{ value: '0', label: 'Lỗ' }, { value: '1', label: 'Lãi' }] },
-          { name: 'px', label: 'Thứ tự', type: 'number' },
+          { name: 'syyy', label: 'Nguyên nhân lãi/lỗ', required: true },
+          { name: 'sybz', label: 'Cờ thừa thiếu', type: 'select', required: true, options: [{ value: '0', label: 'Báo hỏng' }, { value: '1', label: 'Báo thừa' }] },
+          { name: 'px', label: 'Sắp xếp', type: 'number' },
           { name: 'zt', label: 'Trạng thái', type: 'select', options: [{ value: '1', label: 'Đang dùng' }, { value: '0', label: 'Đã tắt' }] },
         ],
         submitEndpoint: '/api/Dictionaries/SubmitSyyyForm',
         keyParam: 'keyValue', keyField: 'syyyId',
         deleteEndpoint: '/api/Dictionaries/DeleteSyyyForm',
         deleteLabel: 'Xóa cứng lý do lãi/lỗ này như bản gốc?',
-        searchPlaceholder: 'Lý do lãi/lỗ',
+        searchPlaceholder: 'Nguyên nhân lãi/lỗ',
       }} />
       <h2 className="mt-8 text-lg font-semibold text-slate-900">Cấu hình phát thuốc kho → nhà thuốc</h2>
       {/* dot-1612: SQL GetPagintionList select b.yfbmmc as ykCode /
@@ -64,7 +64,7 @@ export default async function DictionariesPage() {
         listEndpoint: '/api/Dictionaries/GetFypzPagintionGridJson', paged: true,
         columns: [
           { key: 'ykCode', header: 'Kho thuốc' }, { key: 'yfCode', header: 'Nhà thuốc' },
-          { key: 'zt', header: 'Trạng thái', labels: { '1': 'Đang dùng', '0': 'Đã tắt' } },
+          { key: 'zt', header: 'Hiệu lực', labels: { '1': 'Đang dùng', '0': 'Đã tắt' } },
         ],
         rowKey: 'Id',
         formEndpoint: '/api/Dictionaries/GetFypzFormJson', formKeyParam: 'keyValue',
@@ -92,7 +92,7 @@ export default async function DictionariesPage() {
         listEndpoint: '/api/Dictionaries/GetKsFypzGridJson', paged: true,
         columns: [
           { key: 'ksCode', header: 'Khoa' }, { key: 'yfCode', header: 'Nhà thuốc' },
-          { key: 'zt', header: 'Trạng thái', labels: { '1': 'Đang dùng', '0': 'Đã tắt' } },
+          { key: 'zt', header: 'Hiệu lực', labels: { '1': 'Đang dùng', '0': 'Đã tắt' } },
         ],
         rowKey: 'Id',
         formEndpoint: '/api/Dictionaries/GetKsFypzFormJson', formKeyParam: 'keyValue',

@@ -20,7 +20,7 @@ export default async function Page() {
         columns: [
           { key: 'pdh', header: 'Số chứng từ' }, { key: 'djlxmc', header: 'Loại chứng từ' },
           { key: 'shzt', header: 'Trạng thái duyệt', labels: { '0': 'Chưa duyệt', '1': 'Đã đạt', '2': 'Không đạt', '3': 'Đã hủy' } },
-          { key: 'ckbmmc', header: 'Kho xuất' }, { key: 'rkbmmc', header: 'Kho nhập' }, { key: 'czsj', header: 'Ngày tạo' },
+          { key: 'ckbmmc', header: 'Kho xuất' }, { key: 'rkbmmc', header: 'Kho nhập' }, { key: 'czsj', header: 'Thời gian gửi' },
         ],
         rowKey: 'crkId', filters: [
           { name: 'yfbmCode', label: 'Kho / nhà thuốc', ...YFBM_OPTIONS, defaultFirstOption: true },

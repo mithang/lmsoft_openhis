@@ -19,7 +19,7 @@ export default async function Page() {
           { key: 'ksCode', header: 'Mã khoa' },
           { key: 'mzzybz', header: 'Loại phát', labels: { '0': 'Không phát thuốc', '1': 'Thuốc ngoại trú', '2': 'Thuốc nội trú', '3': 'Dùng chung' } },
           { key: 'yjbmjb', header: 'Cấp', align: 'center' },
-          { key: 'zt', header: 'Trạng thái', labels: { '1': 'Đang dùng', '0': 'Đã tắt' } },
+          { key: 'zt', header: 'Hiệu lực', labels: { '1': 'Đang dùng', '0': 'Đã tắt' } },
         ],
         rowKey: 'yfbmId',
         formFields: [

@@ -21,7 +21,7 @@ export default async function Page() {
           { key: 'pdh', header: 'Số chứng từ' }, { key: 'djlxmc', header: 'Loại chứng từ' },
           { key: 'shzt', header: 'Trạng thái duyệt', labels: { '0': 'Chưa duyệt', '1': 'Đã đạt', '2': 'Không đạt', '3': 'Đã hủy' } },
           { key: 'ckbmmc', header: 'Kho xuất' }, { key: 'rkbmmc', header: 'Kho nhập' },
-          { key: 'gysmc', header: 'Nhà cung cấp' }, { key: 'czsj', header: 'Ngày tạo' },
+          { key: 'gysmc', header: 'Nhà cung cấp' }, { key: 'czsj', header: 'Thời gian gửi' },
         ],
         rowKey: 'crkId', filters: [
           { name: 'yfbmCode', label: 'Kho / nhà thuốc', ...YFBM_OPTIONS, defaultFirstOption: true },

@@ -68,8 +68,8 @@ describe('dot-1316 PDS case-sensitive keys theo panel', () => {
 
   it('kiem-ke InventoryInfoVO: llsl/sjsl, không kcsl/pdsl', () => {
     const p = panel(read('src/app/kiem-ke/page.tsx'), '/api/PharmacyDrugStorage/SelectInventoryInfoList');
-    expect(p).toContain("{ key: 'llsl', header: 'Tồn sổ sách'");
-    expect(p).toContain("{ key: 'sjsl', header: 'Số kiểm kê'");
+    expect(p).toContain("{ key: 'llsl', header: 'Số lý thuyết'");
+    expect(p).toContain("{ key: 'sjslstr', header: 'Số thực tế'");
     expect(p).not.toContain("{ key: 'kcsl'");
     expect(p).not.toContain("{ key: 'pdsl'");
   });
