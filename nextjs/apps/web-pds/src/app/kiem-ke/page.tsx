@@ -21,10 +21,28 @@ export default async function Page() {
           { key: 'llsl', header: 'Tồn sổ sách', align: 'right' }, { key: 'sjsl', header: 'Số kiểm kê', align: 'right' },
           { key: 'pc', header: 'Lô' },
         ],
-        rowKey: 'ypCode', filters: [{ name: 'yfbmCode', label: 'Kho / nhà thuốc', ...YFBM_OPTIONS, defaultFirstOption: true }],
+        rowKey: 'ypCode',
+        // dot-1588: gốc StockInventory nạp ddlRQ từ GetPDDateDropdownList
+        // (option data-pdId, text pdsj), mặc định đợt đầu rồi Search gửi
+        // pdId/srm/ypzt/kcxs (yplb ẩn ở V2, gửi ''). Panel cũ chỉ gửi
+        // yfbmCode (API SelectInventoryInfoList không đọc, kho lấy
+        // CurrentYfbm phía server) nên pdId trống -> rows null, luôn trống.
+        filters: [
+          { name: 'pdId', label: 'Ngày kiểm kê', optionsEndpoint: '/api/PharmacyDrugStorage/GetPDDateDropdownList', idField: 'pdId', textField: 'pdsj', defaultFirstOption: true, emptyOptionsLabel: 'Chưa có đợt kiểm kê' },
+          { name: 'ypzt', label: 'Trạng thái thuốc', defaultValue: '-1', options: [
+            { value: '-1', label: 'Tất cả' }, { value: '1', label: 'Bật' }, { value: '0', label: 'Ngừng dùng' },
+          ] },
+          { name: 'kcxs', label: 'Hiển thị tồn kho', numeric: true, defaultValue: '-1', options: [
+            { value: '-1', label: 'Tất cả' },
+            { value: '0', label: 'Hiển thị tồn kho bằng 0' },
+            { value: '1', label: 'Không hiển thị số lượng lý thuyết bằng 0' },
+            { value: '2', label: 'Không hiển thị số lượng thực tế bằng 0' },
+            { value: '4', label: 'Không hiển thị khi cả hai đều bằng 0' },
+          ] },
+        ],
         searchPlaceholder: 'Mã/tên thuốc', searchParam: 'srm',
         emptyTitle: 'Chưa có dữ liệu kiểm kê',
-        note: 'Chọn kho rồi tìm; khi có đợt kiểm kê, danh sách lọc theo đợt và thời gian kiểm kê.',
+        note: 'Chọn đợt kiểm kê rồi tìm; danh sách lọc theo đợt, trạng thái thuốc và hiển thị tồn kho.',
       }} />
       <StockActionPanel config={{ title: 'Bắt đầu kiểm kê', endpoint: '/api/PharmacyDrugStorage/StartInventory',
         confirmText: 'Bắt đầu đợt kiểm kê mới cho kho đã chọn?',

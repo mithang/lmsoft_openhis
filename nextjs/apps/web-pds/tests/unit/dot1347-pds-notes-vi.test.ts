@@ -56,7 +56,8 @@ describe('dot-1347 PDS note kỹ thuật Việt hóa', () => {
     );
     const kiemKe = read(PAGES[1]);
     expect(kiemKe).toContain(
-      "note: 'Chọn kho rồi tìm; khi có đợt kiểm kê, danh sách lọc theo đợt và thời gian kiểm kê.'",
+      // dot-1588: panel danh sách lọc theo đợt kiểm kê (pdId), không còn filter kho chết.
+      "note: 'Chọn đợt kiểm kê rồi tìm; danh sách lọc theo đợt, trạng thái thuốc và hiển thị tồn kho.'",
     );
     expect(kiemKe).toContain("label: 'Kết quả kiểm kê'");
     const muaThuoc = read(PAGES[2]);

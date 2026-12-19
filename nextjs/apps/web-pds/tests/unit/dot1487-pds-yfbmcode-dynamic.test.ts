@@ -99,8 +99,14 @@ describe('dot-1487 yfbmCode dynamic', () => {
   it('44 field/filter kho dùng YFBM_OPTIONS; đích/xuất/nhận không defaultFirst', () => {
     const pages = walk(join(process.cwd(), 'src/app')).filter((f) => f.endsWith('page.tsx'));
     const all = pages.map((f) => readFileSync(f, 'utf8')).join('\n');
+    // dot-1588: bỏ filter yfbmCode chết ở panel danh sách kiem-ke
+    // (SelectInventoryInfoList không đọc yfbmCode, kho = CurrentYfbm
+    // server; thay bằng pdId động defaultFirst như ddlRQ gốc).
+    // Số thực trên stacked chain trước dot-1588 là 45 YFBM/42
+    // defaultFirst (test cũ 44/41 đã stale +1/+1); sau khi bỏ 1 filter
+    // kho và thêm pdId defaultFirst: 44/42.
     expect(all.match(/\.\.\.YFBM_OPTIONS/g)).toHaveLength(44);
-    expect(all.match(/defaultFirstOption: true/g)).toHaveLength(41);
+    expect(all.match(/defaultFirstOption: true/g)).toHaveLength(42);
     for (const seg of [
       "{ name: 'yfbmCode', label: 'Kho đích', type: 'select', required: true, ...YFBM_OPTIONS }",
       "{ name: 'fybmCode', label: 'Bộ phận xuất', type: 'select', required: true, ...YFBM_OPTIONS }",

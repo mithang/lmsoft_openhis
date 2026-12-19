@@ -55,6 +55,12 @@ export interface ParityFilter {
   textField?: string;
   /** Mặc định phần tử đầu options động — xem ParityField.defaultFirstOption. */
   defaultFirstOption?: boolean;
+  /**
+   * dot-1588: nhãn khi options động rỗng. Mặc định giữ nguyên
+   * 'Chưa có kho được gán' cho filter kho (dot-1487); filter động khác
+   * (đợt kiểm kê pdId) khai nhãn riêng, không báo sai là kho.
+   */
+  emptyOptionsLabel?: string;
   defaultValue?: string;
   /** Bước nhập số (vd '1' cho số nguyên); mặc định 'any' để nhập thập phân giá. */
   step?: string;
@@ -573,7 +579,9 @@ export function ParityPanel({ config }: { config: ParityConfig }) {
             >
               {(f.options ?? options[f.name] ?? []).length === 0 ? (
                 <option value="">
-                  {f.optionsEndpoint && options[f.name] ? 'Chưa có kho được gán' : 'Đang tải…'}
+                  {f.optionsEndpoint && options[f.name]
+                    ? (f.emptyOptionsLabel ?? 'Chưa có kho được gán')
+                    : 'Đang tải…'}
                 </option>
               ) : null}
               {(f.options ?? options[f.name] ?? []).map((o) => (
