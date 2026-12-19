@@ -27,11 +27,11 @@ export default async function Page() {
         slug="ma-loi"
         testId="ma-loi"
         caption="Danh sách ánh xạ mã lỗi"
-        searchKeys={['code', 'message']}
+        searchKeys={['code', 'msg']}
         searchPlaceholder="Tìm kiếm ánh xạ mã lỗi (mã / thông báo)"
         columns={[
           { key: 'code', header: 'Mã lỗi', mono: true },
-          { key: 'message', header: 'Thông báo' },
+          { key: 'msg', header: 'Thông báo' },
         ]}
         rowKeyFields={['code']}
         emptyTitle="Chưa có bản ghi ánh xạ mã lỗi nào trên hệ mẫu"

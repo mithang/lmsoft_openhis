@@ -148,8 +148,22 @@ export const StaffDutySchema = z
   .passthrough();
 export type StaffDuty = z.infer<typeof StaffDutySchema>;
 
-/** Bác sĩ theo chức vụ — GetStaffByDutyCode, LUÔN 0 dòng (bug vendor). */
-export const DutyStaffSchema = z.object({}).passthrough();
+/**
+ * Bác sĩ theo chức vụ — GetStaffByDutyCode, LUÔN 0 dòng (bug vendor).
+ * Field đúng SysDutyStaffVO (BaseAPI camelCase): chỉ có `dutyCode`,
+ * KHÔNG có `dutyName`/`staffId` (dot-1308).
+ */
+export const DutyStaffSchema = z
+  .object({
+    staffName: optStr,
+    staffPY: optStr,
+    staffGh: optStr,
+    ks: optStr,
+    ksmc: optStr,
+    kspy: optStr,
+    dutyCode: optStr,
+  })
+  .passthrough();
 export type DutyStaff = z.infer<typeof DutyStaffSchema>;
 
 /** Khu bệnh — GetsysPatiAreaList, 3 dòng. */
@@ -223,8 +237,22 @@ export const SysItemSchema = z
   .passthrough();
 export type SysItem = z.infer<typeof SysItemSchema>;
 
-/** Mã lỗi — GetSysFailedCodeMessageMapList, 0 dòng (bảng đang trống). */
-export const FailedCodeMessageSchema = z.object({}).passthrough();
+/**
+ * Mã lỗi — GetSysFailedCodeMessageMapList, 0 dòng (bảng đang trống).
+ * Field đúng SysFailedCodeMessageMappEntity: thông báo là `msg`,
+ * KHÔNG có `message` (dot-1308).
+ */
+export const FailedCodeMessageSchema = z
+  .object({
+    id: optStr,
+    organizeId: optStr,
+    topOrganizeId: optStr,
+    code: optStr,
+    msg: optStr,
+    px: optNum,
+    createTime: optStr,
+  })
+  .passthrough();
 export type FailedCodeMessage = z.infer<typeof FailedCodeMessageSchema>;
 
 /* ---- Envelope + lọc org ---- */

@@ -71,10 +71,10 @@ export function DutyDoctors({ dutyCode, dutyName }: { dutyCode: string; dutyName
               { key: 'staffName', header: 'Tên bác sĩ', render: (r: Row) => String(r.staffName ?? '—') },
               { key: 'staffGh', header: 'Mã nhân viên', render: (r: Row) => String(r.staffGh ?? '—') },
               { key: 'staffPY', header: 'Mã vần', render: (r: Row) => String(r.staffPY ?? '—') },
-              { key: 'dutyName', header: 'Chức vụ', render: (r: Row) => String(r.dutyName ?? '—') },
+              { key: 'dutyCode', header: 'Mã chức vụ', render: (r: Row) => String(r.dutyCode ?? '—') },
             ]}
             rows={rows}
-            getRowKey={(r, i) => String(r.staffId ?? i)}
+            getRowKey={(r, i) => `${r.staffGh ?? ''}-${r.dutyCode ?? ''}-${i}`}
             emptyTitle="Chưa có bác sĩ ngoại trú nào"
           />
           <p className="mt-2 text-sm text-slate-600" data-testid="duty-doctors-count">
