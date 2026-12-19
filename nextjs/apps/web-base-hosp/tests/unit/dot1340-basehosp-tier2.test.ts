@@ -83,13 +83,14 @@ const MEDICINE_TUPLES = [
   ['ypCode', 'Mã thuốc', false, false, true],
   ['ypmc', 'Tên thuốc', false, false, true],
   ['py', 'Mã vần', false, false, true],
-  ['jx', 'Mã dạng bào chế', false, false, false],
+  ['jx', 'Dạng bào chế', true, false, false],
   ['bzdw', 'Đơn vị đóng gói', false, false, true],
   ['lsj', 'Giá bán lẻ', false, false, true],
   ['px', 'Thứ tự', false, false, false],
-  ['dlCode', 'Nhóm lớn', false, false, true], // dot-1627 FK select
-  ['sfdlMc', 'Nhóm lớn', false, true, false], // dot-1351 tier-2b, nhãn gốc dot-1428
-  ['ypflMc', 'Phân loại', false, true, false], // dot-1351 tier-2b
+  ['dlCode', 'Nhóm lớn', false, false, true],
+  ['sfdlMc', 'Nhóm lớn', false, true, false],
+  ['ypflMc', 'Phân loại', false, true, false],
+  ['ypflCode', 'Phân loại thuốc', true, false, false],
   ['ypgg', 'Quy cách thuốc', false, false, true],
   ['jxmc', 'Dạng bào chế', false, true, false],
   ['jldw', 'Đơn vị liều', false, false, true],
@@ -98,14 +99,42 @@ const MEDICINE_TUPLES = [
   ['zfxz', 'Tính chất tự trả', false, false, true],
   ['zycldw', 'Đơn vị nội trú', false, false, true],
   ['mzcldw', 'Đơn vị ngoại trú', false, false, true],
-  ['isSynch', 'Trạng thái đồng bộ BHYT', false, true, false], // dot-1428 tier-2c
-  ['jzlx', 'Loại ghi sổ khu bệnh', true, false, true], // dot-1601
-  ['jybz', 'Cờ thuốc cơ bản', true, false, true], // dot-1601
-  ['zbbz', 'Hình thức đấu thầu', true, false, false], // dot-1627 dict
-  ['yptssx', 'Thuộc tính thuốc', true, false, false], // dot-1627 dict
-  ['tsypbz', 'Cờ thuốc đặc biệt', true, false, false], // dot-1627 dict
+  ['isSynch', 'Trạng thái đồng bộ BHYT', false, true, false],
+  ['jzlx', 'Loại ghi sổ khu bệnh', true, false, true],
+  ['jybz', 'Cờ thuốc cơ bản', true, false, true],
+  ['zbbz', 'Hình thức đấu thầu', true, false, false],
+  ['yptssx', 'Thuộc tính thuốc', true, false, false],
+  ['tsypbz', 'Cờ thuốc đặc biệt', true, false, false],
   ['zt', 'Trạng thái', false, false, false],
-];
+  ['spm', 'Tên thương mại', true, false, false],
+  ['pzwh', 'Số đăng ký', true, false, false],
+  ['mrjl', 'Liều dùng mặc định', true, false, false],
+  ['mrpc', 'Tần suất mặc định', true, false, false],
+  ['mryf', 'Cách dùng mặc định', true, false, false],
+  ['gjybdm', 'Mã BHYT quốc gia', false, false, false],
+  ['gjybmc', 'Tên BHYT quốc gia', false, false, false],
+  ['ybdm', 'Mã BHYT', false, false, false],
+  ['ybgg', 'Quy cách BHYT', true, false, false],
+  ['zfbl', 'Tỷ lệ tự trả', false, false, false],
+  ['bz', 'Ghi chú', true, false, false],
+  ['pfj', 'Giá bán buôn', true, false, false],
+  ['zxdw', 'Đơn vị nhỏ nhất', true, false, false],
+  ['zycls', 'Số lượng lẻ nội trú', false, false, false],
+  ['mzcls', 'Số lượng lẻ ngoại trú', false, false, false],
+  ['bzs', 'Hệ số chuyển đổi kho thuốc', true, false, false],
+  ['dcxl', 'Giới hạn một lần', true, false, false],
+  ['mbxl', 'Giới hạn bệnh mạn tính', true, false, false],
+  ['djdw', 'Đơn vị định giá', false, true, false],
+  ['ypbzdm', 'Mã đóng gói thuốc', false, true, false],
+  ['mzzybz', 'Cờ ngoại trú/nội trú', false, true, false],
+  ['cxjje', 'Giá trần BHYT', false, true, false],
+  ['ycmc', 'Tên nhà sản xuất', false, false, false],
+  ['kcyjz', 'Giá trị cảnh báo tồn kho', true, false, false],
+  ['CreatorCode', 'Người tạo', false, true, false],
+  ['CreateTime', 'Thời gian tạo', false, true, false],
+  ['LastModifierCode', 'Sửa cuối', false, true, false],
+  ['LastModifyTime', 'Thời gian sửa cuối', false, true, false],
+]; // dot-1684: exact day du (dot-1647/1656/1684 them field sau zt, jx select catalog hideInTable, +ypflCode/mrpc/mryf)
 
 describe('dot-1340 tier-2 hideInForm BaseHosp', () => {
   it('doi-chieu-hang-muc: 2 tên cột-only không required, 2 mã required giữ nguyên', () => {
@@ -139,7 +168,7 @@ describe('dot-1340 tier-2 hideInForm BaseHosp', () => {
   });
 
   it.each(['du-lieu-co-ban/danh-muc-thuoc', 'du-lieu-co-ban/thuoc'])(
-    '%s: jxmc cột-only không required, jx mã ghi thật nhãn Mã dạng bào chế',
+    '%s: jxmc cột-only không required, jx select catalog Dạng bào chế dot-1684',
     (rel) => {
       expect(tuples(rel)).toEqual(MEDICINE_TUPLES);
       const src = page(rel);
@@ -148,18 +177,20 @@ describe('dot-1340 tier-2 hideInForm BaseHosp', () => {
       expect(src).toContain("formAction: 'SysMedicine_GetFormJson'");
       expect(src).toContain("submitAction: 'SysMedicine_SubmitForm'");
       expect(src).toContain('pharmacyEmpowerment: true');
-      // Không hideInTable cho jx (cột mã trống là lỗi SQL backend, dot riêng):
-      // bảng giữ cả jx + jxmc, form chỉ loại jxmc, jx vẫn nhập/gửi.
-      // (hideInTable của jzlx/jybz dot-1601 + dict dot-1627 là field khác.)
-      expect(src).toContain("{ name: 'jx', label: 'Mã dạng bào chế' }");
+      // dot-1684: jx select catalog formulation (jxCode/jxmc) hideInTable
+      // như tab thư viện chung; bảng giữ cột tên jxmc, form gửi mã jx.
+      expect(src).toContain(
+        "{ name: 'jx', label: 'Dạng bào chế', type: 'select', hideInTable: true, optionsAction: 'SysMedicineFormulation_GetListSelectJson', optionsValueField: 'jxCode', optionsLabelField: 'jxmc' }",
+      );
       const tableNames = tableFields(asBaseFields(rel)).map((f) => f.name);
-      expect(tableNames).toContain('jx');
+      expect(tableNames).not.toContain('jx');
       expect(tableNames).toContain('jxmc');
       const formNames = formFields(asBaseFields(rel)).map((f) => f.name);
       expect(formNames).toContain('jx');
       expect(formNames).not.toContain('jxmc');
-      // Hết trùng nhãn: đúng 1 field nhãn "Dạng bào chế" (jxmc cột-only).
+      // Nhãn "Dạng bào chế" đúng 2 field: jx form-only + jxmc cột-only.
       expect(parseFields(src).filter((f) => f.label === 'Dạng bào chế').map((f) => f.name)).toEqual([
+        'jx',
         'jxmc',
       ]);
     },
