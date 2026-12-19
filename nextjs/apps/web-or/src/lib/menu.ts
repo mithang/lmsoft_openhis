@@ -73,7 +73,15 @@ export function dedupeMenuNodes(nodes: MenuNode[]): MenuNode[] {
  * Nhóm xuất hiện theo thứ tự nhóm gốc đầu tiên gặp — không sắp xếp lại.
  */
 export function workspaceOf(rootName: string): string {
-  const n = rootName.toLowerCase();
+  // dot-1776: tên nhóm đã dịch có dấu ('Ngoại trú', 'Bệnh án', 'Dược')
+  // không chứa chuỗi không dấu nên rơi hết vào Quản trị; bỏ dấu + gộp
+  // khoảng trắng/dấu câu trước khi khớp, thứ tự quy tắc giữ nguyên.
+  const n = rootName
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/đ/g, 'd')
+    .replace(/[^a-z0-9]+/g, ' ');
   if (n.includes('ngoai tru')) return 'Khám ngoại trú';
   if (n.includes('noi tru')) return 'Nội trú';
   if (n.includes('vat tu') || n.includes('thuoc') || n.includes('duoc')) return 'Dược / Vật tư';

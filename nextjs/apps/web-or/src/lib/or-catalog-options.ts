@@ -73,8 +73,11 @@ function parseCatalogOptions(
     const rec = raw as Record<string, unknown>;
     const code = textOf(codeKeys.map((k) => rec[k]).find((v) => textOf(v)));
     const name = textOf(nameKeys.map((k) => rec[k]).find((v) => textOf(v)));
-    if (!code || !name || seen.has(code)) continue;
-    seen.add(code);
+    // dot-1776: mã danh mục trùng khác hoa/thường là cùng mã (khớp lọc
+    // khoa/org đã không phân biệt hoa-thường) -> giữ mục đầu, tránh 2
+    // option cùng mã; value giữ nguyên văn mục đầu.
+    if (!code || !name || seen.has(code.toLowerCase())) continue;
+    seen.add(code.toLowerCase());
     items.push({ code, name });
   }
   return items;
@@ -122,7 +125,13 @@ export function catalogNameLabel(
   const code = textOf(value);
   if (!code) return '—';
   if (!options) return code;
-  return options.find((o) => o.code === code)?.name ?? `Mã ${code} (chưa xác minh ý nghĩa)`;
+  // dot-1776: dòng dữ liệu mã khác hoa/thường với danh mục vẫn là mã đó,
+  // không ghi chưa xác minh oan (khớp chính xác thắng trước).
+  return (
+    options.find((o) => o.code === code)?.name ??
+    options.find((o) => o.code.toLowerCase() === code.toLowerCase())?.name ??
+    `Mã ${code} (chưa xác minh ý nghĩa)`
+  );
 }
 
 export interface CatalogFieldSpec {

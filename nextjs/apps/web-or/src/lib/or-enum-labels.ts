@@ -305,8 +305,9 @@ export function parseNotchGradeList(data: unknown): NotchGradeOption[] | null {
     // dot-1763: Code/Name ''/toàn khoảng trắng qua ?? che code/name thật.
     const code = codeOf(rec.Code) || codeOf(rec.code);
     const name = codeOf(rec.Name) || codeOf(rec.name);
-    if (!code || !name || seen.has(code)) continue;
-    seen.add(code);
+    // dot-1776: Code cấp vết mổ trùng khác hoa/thường là cùng mục.
+    if (!code || !name || seen.has(code.toLowerCase())) continue;
+    seen.add(code.toLowerCase());
     items.push({ code, name });
   }
   return items;
@@ -326,5 +327,9 @@ export function qkdjLabel(
   const code = codeOf(value);
   if (!code) return '—';
   if (!grades) return code;
-  return grades.find((g) => g.code === code)?.name ?? `Mã ${code} (chưa xác minh ý nghĩa)`;
+  return (
+    grades.find((g) => g.code === code)?.name ??
+    grades.find((g) => g.code.toLowerCase() === code.toLowerCase())?.name ??
+    `Mã ${code} (chưa xác minh ý nghĩa)`
+  );
 }

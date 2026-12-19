@@ -73,7 +73,11 @@ export async function checkPwd(username: string, passwordPlain: string) {
 
 /** Cách dùng thuốc — AllowAnonymous. Dữ liệu tham chiếu thật (OR không có luồng nghiệp vụ nào dùng tới — xem ROUTE-INVENTORY.md §0). */
 export async function getMediUsageList(code?: string, yplx?: number) {
-  const req = DrugUsageRequestSchema.parse({ code: code ?? undefined, yplx: yplx ?? undefined });
+  // dot-1776: code toàn khoảng trắng gửi trần thành lọc mã '   ' -> 0 dòng;
+  // yplx NaN/Infinity/lẻ qua runtime làm DTO số nguyên upstream lỗi.
+  const cleanCode = code?.trim() ? code.trim() : undefined;
+  const cleanYplx = yplx !== undefined && Number.isInteger(yplx) ? yplx : undefined;
+  const req = DrugUsageRequestSchema.parse({ code: cleanCode, yplx: cleanYplx });
   return baseApi().post('/api/system/GetMediUsageList', envelope(req), z.array(DrugUsageSchema));
 }
 
@@ -140,13 +144,19 @@ export async function getDepartList(operator?: SvcOperatorContext | null) {
 }
 
 export async function getSysUserPage(page: number, rows: number, keyword?: string, operator?: SvcOperatorContext | null) {
+  // dot-1776: bản sao ở baseapi còn lỗi dot-1768 đã sửa ở users.ts —
+  // keyword toàn khoảng trắng gửi trần -> vendor Contains('   ') 0 dòng;
+  // page/rows NaN/lẻ/<=0 qua runtime cho offset/limit không hợp lệ.
+  const safePage = Number.isInteger(page) && page >= 1 ? page : 1;
+  const safeRows = Number.isInteger(rows) && rows >= 1 ? rows : 1;
+  const cleanKeyword = keyword?.trim() ?? '';
   const req = OLPaginationSchema(QueryParamsBaseSchema).parse({
     order: 'asc',
     sort: 'Account',
-    offset: (page - 1) * rows,
-    limit: rows,
-    search: keyword ?? '',
-    queryParams: { keyword: keyword ?? '' },
+    offset: (safePage - 1) * safeRows,
+    limit: safeRows,
+    search: cleanKeyword,
+    queryParams: { keyword: cleanKeyword },
   });
   return baseApi().post('/api/sysuser/GetSysUserPage', svcEnvelope(req, operator), z.object({ total: z.number(), rows: z.array(SysUserVOSchema).nullable().optional() }), await svcAuth(operator));
 }
@@ -156,17 +166,23 @@ export async function getMenuList(operator: SvcOperatorContext) {
   // Session BFF chỉ có danh tính CheckPwd (không roleIdList): enrich vai trò
   // thật của người dùng đã đăng nhập qua BuildLoginStatusOpr bằng JWT dịch vụ
   // (mẫu web-sso dot-63), rồi mới xin menu theo vai trò — không menu giả.
+  // dot-1776: roleIdList chỉ chứa khoảng trắng truthy/length>0 chặn enrich
+  // vai trò thật rồi gửi role '   ' upstream; userId khoảng trắng qua ??
+  // che userId thật (cùng lỗi dot-1763 ở getMenuListbyAppId, đường này sót).
+  const cleanRoles = (roles?: string[] | null) =>
+    [...new Set((roles ?? []).map((r) => r?.trim()).filter((r): r is string => !!r))];
+  const operatorUserId = operator.userId?.trim() ? operator.userId.trim() : undefined;
   const full: SvcOperatorContext =
-    operator.roleIdList && operator.roleIdList.length > 0
+    cleanRoles(operator.roleIdList).length > 0
       ? operator
-      : operator.userId
-        ? await baseApi().post('/api/login/BuildLoginStatusOpr', svcEnvelope(operator.userId, operator), OperatorModelSchema, auth)
+      : operatorUserId
+        ? await baseApi().post('/api/login/BuildLoginStatusOpr', svcEnvelope(operatorUserId, operator), OperatorModelSchema, auth)
         : operator;
   const req = MenuAuthRequestSchema.parse({
-    RoleIdList: full.roleIdList ?? [],
+    RoleIdList: cleanRoles(full.roleIdList),
     IsRoot: full.isRoot ?? false,
     IsAdministrator: full.isAdministrator ?? false,
-    UserId: full.userId ?? operator.userId ?? undefined,
+    UserId: (full.userId?.trim() ? full.userId.trim() : undefined) ?? operatorUserId,
     ValidLimit: true,
   });
   return baseApi().post('/api/system/GetMenuList', svcEnvelope(req, operator), z.array(z.object({}).passthrough()), auth);

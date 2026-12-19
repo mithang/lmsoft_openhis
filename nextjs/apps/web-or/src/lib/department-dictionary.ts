@@ -75,8 +75,10 @@ export function extractDepartmentItems(
     if (zt !== null && zt !== undefined && textOf(zt) !== '' && textOf(zt) !== '1') continue;
     const code = textOf(pick(rec, 'code', 'Code'));
     const name = textOf(pick(rec, 'name', 'Name'));
-    if (!code || !name || seen.has(code)) continue;
-    seen.add(code);
+    // dot-1776: mã khoa trùng khác hoa/thường là cùng khoa (lọc khoa
+    // users.ts đã khớp không phân biệt hoa-thường).
+    if (!code || !name || seen.has(code.toLowerCase())) continue;
+    seen.add(code.toLowerCase());
     items.push({ code, name });
   }
   return items;
@@ -87,10 +89,14 @@ export function departmentNameMap(
   items: readonly CqfsItem[] | null | undefined,
 ): Map<string, string> {
   const map = new Map<string, string>();
+  const seen = new Set<string>();
   for (const item of items ?? []) {
     const code = textOf(item?.code);
     const name = textOf(item?.name);
-    if (code && name && !map.has(code)) map.set(code, name);
+    if (code && name && !seen.has(code.toLowerCase())) {
+      seen.add(code.toLowerCase());
+      map.set(code, name);
+    }
   }
   return map;
 }

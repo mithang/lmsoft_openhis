@@ -91,8 +91,9 @@ export function extractItemDetailsItems(groups: unknown, type: string): CqfsItem
       if (zt !== '' && zt !== '1' && zt !== 'true') continue;
       const code = textOf(pick(item, 'code', 'Code'));
       const name = textOf(pick(item, 'name', 'Name'));
-      if (!code || !name || seen.has(code)) continue;
-      seen.add(code);
+      // dot-1776: Code trùng khác hoa/thường là cùng mục dictionary.
+      if (!code || !name || seen.has(code.toLowerCase())) continue;
+      seen.add(code.toLowerCase());
       items.push({ code, name });
     }
   }
@@ -107,10 +108,16 @@ export function extractCqfsItems(groups: unknown): CqfsItem[] {
 /** Map Code -> Name từ mục dictionary đã trích (BFF trả về FE). */
 export function itemNameMap(items: readonly CqfsItem[] | null | undefined): Map<string, string> {
   const map = new Map<string, string>();
+  const seen = new Set<string>();
   for (const item of items ?? []) {
     const code = textOf(item?.code);
     const name = textOf(item?.name);
-    if (code && name && !map.has(code)) map.set(code, name);
+    // dot-1776: giữ mục đầu theo mã không phân biệt hoa/thường, khóa map
+    // giữ nguyên văn mã mục đầu như cũ.
+    if (code && name && !seen.has(code.toLowerCase())) {
+      seen.add(code.toLowerCase());
+      map.set(code, name);
+    }
   }
   return map;
 }
@@ -135,7 +142,13 @@ export function itemDictionaryLabel(
   const code = textOf(value);
   if (!code) return '—';
   if (!names) return code;
-  return names.get(code) ?? `Mã ${code} (chưa xác minh ý nghĩa)`;
+  // dot-1776: mã dòng dữ liệu khác hoa/thường với dictionary vẫn khớp
+  // (khớp chính xác thắng trước), không ghi chưa xác minh oan.
+  if (names.has(code)) return names.get(code)!;
+  for (const [k, v] of names) {
+    if (k.toLowerCase() === code.toLowerCase()) return v;
+  }
+  return `Mã ${code} (chưa xác minh ý nghĩa)`;
 }
 
 /** Nhãn cyfs theo dictionary cqfs đã tải (dot-1418). */
