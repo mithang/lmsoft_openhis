@@ -13,7 +13,7 @@ export default async function Page() {
  title: 'Tồn kho', description: 'Tồn kho theo kho/lô/hạn dùng — đúng bản gốc.',
  action: 'WarehouseStorage',
  searchFields: [{ name: 'keyWord', label: 'Từ khóa vật tư' }, { name: 'warehouseId', label: 'Mã kho' }, { name: 'ygq', label: 'Đã hết hạn', type: 'checkbox', defaultValue: '0' }, { name: 'mxyx', label: 'Chỉ tồn hiệu lực', type: 'checkbox', defaultValue: '1', uncheckedValue: '' }],
- detailAction: 'WarehouseStorageDetail', detailParam: 'proId',
+ detailAction: 'WarehouseStorageDetail', detailParam: 'proId', idField: 'productId',
 }} />
     </Shell>
   );
