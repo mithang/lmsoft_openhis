@@ -6,12 +6,15 @@ import { fieldLabel } from '@his-next/i18n';
 import { DEFAULT_ZYH } from '@/lib/emr-record';
 import {
   BLCTGL_COLS, DIAG_COLS, OUTPATIENT_COLS, OUTPATIENT_TREE_COLS, RULES_TREE_COLS,
-  STRUCTURE_COLS, blctglSubmitFields, fieldText, rowKeyValue, ruleFormFromItem,
+  STRUCTURE_COLS, blctglSubmitFields, emrFieldLabel, fieldText, rowKeyValue, ruleFormFromItem,
 } from '@/lib/emr-ui-helpers';
 import {
   ConfirmDelete, DataTable, DetailList, EntityForm, Field, LimitNote, Notice, State,
   btnCls, ghostCls, inputCls, rowsOf, totalOf, useBff, useSubmit, type Row,
 } from './EmrUi';
+
+/** dot-1344: nhãn cục bộ EMR trước, map chung i18n sau. */
+const labelOf = (key: string) => emrFieldLabel(key, fieldLabel);
 
 /**
  * View quản trị EMR dot-145: cấu trúc Bljgh, quy tắc MedicalRules, quản lý
@@ -414,7 +417,7 @@ export function BasyReport({ data }: { data: Row }) {
       {fee && <DetailList data={fee} title="Viện phí" />}
       {nested.map(([k, rows]) => (
         <section key={k} className="mt-4">
-          <h3 className="text-base font-semibold text-slate-900">{fieldLabel(k)}</h3>
+          <h3 className="text-base font-semibold text-slate-900">{labelOf(k)}</h3>
           <DataTable rows={rows} maxCols={10} />
         </section>
       ))}

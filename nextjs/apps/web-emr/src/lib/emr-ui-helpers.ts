@@ -161,9 +161,88 @@ export function blctglSubmitFields(
 }
 
 /**
+ * dot-1344 nhãn cục bộ EMR: key preferred/*_COLS (rà lại tại tip dot-1332
+ * fb9da18f3) chưa có trong map chung @his-next/i18n nên header/form rơi về
+ * 'Trường dữ liệu' hàng loạt. Map cục bộ thay vì phình map chung (key generic
+ * text/name/mc/xy chỉ đúng nghĩa trong EMR). Căn cứ: scan §2.8 + comment VO/
+ * entity gốc (zc='Chức danh' SysStaffEntity, ysqk='Tình hình ăn uống'
+ * bl_hljl_ybEntity, xy='Thở oxy' cùng entity — KHÔNG phải 'Huyết áp' như
+ * scan đoán, proc in usp_hljld của vendor chưa kiểm được alias; SZMC/MZFS
+ * BasyOpDto, qx/mc/ctnr BlctglEntity, yssjid='Phần tử cấp trên' form Blys
+ * gốc, Table_Name/Table_EngLish_Name form BlmlAdd gốc, cqrq/rqrq ngày
+ * ra/vào khu theo view CIS gốc, zfsj alias tzsj trong SQL CIS).
+ * kssj/name/parentId ghi đè cục bộ: map chung 'Từ ngày'/'Dữ liệu'/'Loại cha'
+ * sai nghĩa trong lưới y lệnh/cây EMR.
+ */
+export const EMR_FIELD_LABELS: Record<string, string> = {
+  age: 'Tuổi', birth: 'Ngày sinh', sex: 'Giới tính', cqrq: 'Ngày ra khu',
+  rqrq: 'Ngày vào khu', cwmc: 'Tên giường', bqmc: 'Tên khu bệnh',
+  hzxm: 'Họ tên bệnh nhân', nlshow: 'Tuổi', ghksmc: 'Khoa đăng ký',
+  zlkssj: 'Thời gian bắt đầu khám',
+  Name: 'Tên', name: 'Tên', text: 'Tên', mc: 'Tên', parentId: 'Mục cha',
+  blrq: 'Ngày ghi bệnh án', blzt: 'Trạng thái bệnh án',
+  bllxmc: 'Tên loại bệnh án', Blmbmc: 'Tên mẫu bệnh án', IsRoot: 'Mục gốc',
+  Table_Name: 'Tên bảng', Table_EngLish_Name: 'Tên bảng (tiếng Anh)',
+  rulesType: 'Loại quy tắc', rulesDay: 'Số ngày quy tắc',
+  qx: 'Quyền thư mục', mlqx: 'Quyền thư mục', mlmc: 'Tên thư mục',
+  ctnr: 'Nội dung mục từ', yssjid: 'Phần tử cấp trên', yscode: 'Mã phần tử',
+  zdCode: 'Mã chẩn đoán', zdName: 'Tên chẩn đoán', zdlx: 'Loại chẩn đoán',
+  gh: 'Mã nhân viên', DepartmentCode: 'Mã khoa', zc: 'Chức danh',
+  MobilePhone: 'Điện thoại',
+  Score: 'Điểm', TotalScore: 'Tổng điểm',
+  xmmc: 'Tên hạng mục', yzpcmc: 'Tên tần suất', kssj: 'Thời gian bắt đầu',
+  tzsj: 'Thời gian dừng', zfsj: 'Thời gian dừng', ysgh: 'Mã bác sĩ',
+  yzzt: 'Trạng thái y lệnh', yznr: 'Nội dung y lệnh', yzlx: 'Loại y lệnh',
+  sqdh: 'Số phiếu yêu cầu', sqsj: 'Thời gian yêu cầu', ztmc: 'Tên trạng thái',
+  syncStatus: 'Trạng thái đồng bộ',
+  rqsj: 'Ngày giờ', tw: 'Nhiệt độ', ml: 'Mạch', hxpl: 'Nhịp thở',
+  xy: 'Thở oxy', ysqk: 'Tình hình ăn uống', hsqm: 'Điều dưỡng ký tên',
+  sj: 'Thời gian', hllx: 'Loại chăm sóc', jlrq: 'Ngày ghi',
+  jlwzsj: 'Thời gian ghi chép', bqhlcontent: 'Nội dung chăm sóc',
+  SZMC: 'Tên bác sĩ phẫu thuật chính', MZFS: 'Phương pháp gây mê',
+};
+
+const EMR_FIELD_LABELS_LOWER: Record<string, string> = Object.fromEntries(
+  Object.entries(EMR_FIELD_LABELS).map(([k, v]) => [k.toLowerCase(), v]),
+);
+
+/** Nhãn cục bộ EMR (không phân biệt hoa/thường); undefined nếu không có. */
+export function emrLocalLabel(key: string): string | undefined {
+  return EMR_FIELD_LABELS[key] ?? EMR_FIELD_LABELS_LOWER[key.toLowerCase()];
+}
+
+/**
+ * Nhãn hiển thị EMR: ưu tiên map cục bộ, còn lại map chung i18n truyền vào
+ * (helpers giữ thuần, không import i18n vì emr-api phía server cũng dùng).
+ */
+export function emrFieldLabel(key: string, sharedLabel: (key: string) => string): string {
+  return emrLocalLabel(key) ?? sharedLabel(key);
+}
+
+/**
+ * dot-1344 denylist cột TỰ ĐỘNG của pickColumns: cột nhạy cảm/kỹ thuật không
+ * được lấp vào bảng khi preferred thiếu/không đủ (trước đây sfzh/cardno/
+ * OrganizeId/CreatorCode... hiện thành cột kèm nhãn fallback). Chỉ chặn cột
+ * tự suy — preferred tường minh vẫn giữ (vd Id trong STRUCTURE/RULES/BLCTGL/
+ * BLYS_COLS là chủ đích khóa dòng; kiểm tại tip dot-1332: không preferred
+ * nào thuộc denylist này). So khớp không phân biệt hoa/thường; nhóm
+ * credential khớp theo đoạn tên (token/pwd/secret/password/apikey).
+ */
+export const EMR_DENIED_AUTO_COLS = [
+  'OrganizeId', 'TopOrganizeId', 'sfzh', 'zjh', 'cardno', 'lxrdh',
+  'CreatorCode', 'LastModifierCode', 'AppId', 'idcard', 'identitycard',
+];
+const DENIED_AUTO_LOWER = new Set(EMR_DENIED_AUTO_COLS.map((k) => k.toLowerCase()));
+const DENIED_AUTO_PATTERN = /(password|passwd|pwd|secret|token|apikey|api_key|authorization|sessionid)/i;
+
+export function isDeniedAutoColumn(key: string): boolean {
+  return DENIED_AUTO_LOWER.has(key.toLowerCase()) || DENIED_AUTO_PATTERN.test(key);
+}
+
+/**
  * Cột bảng: cột ưu tiên (nếu có trong dữ liệu) trước, rồi các trường vô hướng
- * còn lại theo thứ tự xuất hiện; tối đa `max` cột để mobile không vỡ layout
- * (bảng vẫn cuộn ngang trong khung).
+ * còn lại theo thứ tự xuất hiện (trừ denylist cột nhạy cảm/kỹ thuật); tối đa
+ * `max` cột để mobile không vỡ layout (bảng vẫn cuộn ngang trong khung).
  */
 export function pickColumns(rows: EmrUiRow[], preferred: string[] = [], max = 8): string[] {
   if (rows.length === 0) return preferred.slice(0, max);
@@ -180,7 +259,7 @@ export function pickColumns(rows: EmrUiRow[], preferred: string[] = [], max = 8)
   }
   for (const actual of present.values()) {
     if (cols.length >= max) break;
-    if (!cols.includes(actual)) cols.push(actual);
+    if (!cols.includes(actual) && !isDeniedAutoColumn(actual)) cols.push(actual);
   }
   return cols.slice(0, max);
 }

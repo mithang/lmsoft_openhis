@@ -4,8 +4,11 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { fieldLabel } from '@his-next/i18n';
 import { cellText } from '@/lib/emr-record';
 import {
-  applyEntityEdits, pickColumns, scalarEntries, type EmrUiRow,
+  applyEntityEdits, emrFieldLabel, pickColumns, scalarEntries, type EmrUiRow,
 } from '@/lib/emr-ui-helpers';
+
+/** dot-1344: nhãn cục bộ EMR trước, map chung i18n sau. */
+const labelOf = (key: string) => emrFieldLabel(key, fieldLabel);
 
 /**
  * UI dùng chung EMR dot-145: fetch BFF /api/emr/*, 4 trạng thái
@@ -159,7 +162,7 @@ export function DataTable({
         <thead className="bg-slate-50 text-slate-600">
           <tr>
             {cols.map((c) => (
-              <th key={c} className="whitespace-nowrap px-3 py-2 font-medium">{fieldLabel(c)}</th>
+              <th key={c} className="whitespace-nowrap px-3 py-2 font-medium">{labelOf(c)}</th>
             ))}
             {actions ? <th className="whitespace-nowrap px-3 py-2 font-medium">Thao tác</th> : null}
           </tr>
@@ -202,7 +205,7 @@ export function DetailList({ data, title }: { data: Row | null; title?: string }
       <dl className="mt-2 grid grid-cols-1 gap-2 rounded border border-slate-200 bg-white p-4 text-sm sm:grid-cols-2">
         {entries.map(([k, v]) => (
           <div key={k} className="flex min-w-0 justify-between gap-4 border-b border-slate-100 pb-1">
-            <dt className="shrink-0 text-slate-500">{fieldLabel(k)}</dt>
+            <dt className="shrink-0 text-slate-500">{labelOf(k)}</dt>
             <dd className="min-w-0 break-words text-right font-medium">{cellText(v)}</dd>
           </div>
         ))}
@@ -285,14 +288,14 @@ export function EntityForm({
       onSubmit={(e) => {
         e.preventDefault();
         const missing = requiredKeys.find((k) => !(edits[k] ?? '').trim());
-        if (missing) { setError(`Vui lòng nhập ${fieldLabel(missing)}`); return; }
+        if (missing) { setError(`Vui lòng nhập ${labelOf(missing)}`); return; }
         // dot-409: trường gốc là số mà nhập chữ/1e999 thì applyEntityEdits gửi
         // nguyên chuỗi hoặc Infinity (JSON thành null) tới POST ghi. Chặn tiếng
         // Việt trước onSubmit; âm/rỗng giữ nguyên chính sách cũ của EMR.
         const badNum = keys.find(
           (k) => typeof initial[k] === 'number' && (edits[k] ?? '').trim() !== '' && !Number.isFinite(Number(edits[k])),
         );
-        if (badNum) { setError(`Trường ${fieldLabel(badNum)} phải là số hợp lệ`); return; }
+        if (badNum) { setError(`Trường ${labelOf(badNum)} phải là số hợp lệ`); return; }
         setError('');
         onSubmit(applyEntityEdits(initial, edits));
       }}
@@ -302,7 +305,7 @@ export function EntityForm({
         {keys.map((k) => (
           <Field
             key={k}
-            label={fieldLabel(k)}
+            label={labelOf(k)}
             required={requiredKeys.includes(k)}
             options={fieldOptions?.[k] ?? fieldOptions?.[k.toLowerCase()]}
             type={fieldTypes?.[k] ?? fieldTypes?.[k.toLowerCase()]}

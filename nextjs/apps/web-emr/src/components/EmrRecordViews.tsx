@@ -4,6 +4,10 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { fieldLabel } from '@his-next/i18n';
 import { DEFAULT_ZYH, cellText, groupRecordTree, sexLabel } from '@/lib/emr-record';
+import { emrFieldLabel } from '@/lib/emr-ui-helpers';
+
+/** dot-1344: nhãn cục bộ EMR trước, map chung i18n sau. */
+const labelOf = (key: string) => emrFieldLabel(key, fieldLabel);
 
 /**
  * Hiển thị bệnh án EMR chỉ-đọc (dot-144 parity) — dữ liệu thật qua BFF
@@ -136,7 +140,7 @@ export function PatientDetailView({ initialZyh }: { initialZyh: string }) {
           <dl className="mt-4 grid grid-cols-1 gap-2 rounded border border-slate-200 bg-white p-4 text-sm sm:grid-cols-2">
             {fields.map(([k, v]) => (
               <div key={k} className="flex justify-between gap-4 border-b border-slate-100 pb-1">
-                <dt className="text-slate-500">{fieldLabel(k)}</dt><dd className="font-medium">{cellText(v)}</dd>
+                <dt className="text-slate-500">{labelOf(k)}</dt><dd className="font-medium">{cellText(v)}</dd>
               </div>
             ))}
           </dl>
@@ -207,7 +211,7 @@ export function HomeRecordView({ initialZyh }: { initialZyh: string }) {
         <dl className="mt-4 grid grid-cols-1 gap-2 rounded border border-slate-200 bg-white p-4 text-sm sm:grid-cols-2">
           {Object.entries(data).filter(([, v]) => v !== null && v !== '' && typeof v !== 'object').map(([k, v]) => (
             <div key={k} className="flex justify-between gap-4 border-b border-slate-100 pb-1">
-              <dt className="text-slate-500">{fieldLabel(k)}</dt><dd className="font-medium">{cellText(v)}</dd>
+              <dt className="text-slate-500">{labelOf(k)}</dt><dd className="font-medium">{cellText(v)}</dd>
             </div>
           ))}
         </dl>
