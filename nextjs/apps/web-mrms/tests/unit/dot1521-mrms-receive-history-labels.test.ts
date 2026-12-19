@@ -14,7 +14,11 @@ import { describe, expect, it } from 'vitest';
 //   (giu). Chi doi nhan hien thi: key/name/endpoint/thu tu cot giu.
 // Khong nới: RecordStu/bah cua luoi ky nhan khong co trong colModel
 // PatList goc, MZZD/Id cua lich su khong co trong grid1 goc — giu
-// nguyen nhan hien tai, khong suy tu module khac. (Sua dot-1532:
+// nguyen nhan hien tai, khong suy tu module khac. (Sua dot-1554:
+// bah bo vi GetPagintionList khong select bah, cot goc
+// zybz/sex/cqrq/zdmc them dung colModel, RecordStu thanh "Trang
+// thai benh an"; type=2 co dinh + kssj/jssj mac dinh goc.)
+// (Sua dot-1532:
 // tra-cuu-xuat-vien DeptName "Khoa"/cyzdmc "Chan doan ra vien" KHONG
 // theo OutHosPatQuery — view do khong co 2 cot nay; dot-1532 doi cot
 // sex/bqmc/BedCode dung goc + nhan cyzdmc theo Receive:447.)
@@ -30,12 +34,15 @@ const colsOf = (page: string) =>
 describe('dot-1521 MRMS nhan ky nhan theo Receive.cshtml', () => {
   it('cot PatList dung goc, thu tu cot + cot khong co trong goc giu nguyen', () => {
     expect(colsOf(nhanHoSo)).toEqual([
+      ['zybz', 'Trạng thái'],
       ['zyh', 'Số nội trú'],
       ['xm', 'Họ tên'],
       ['DeptName', 'Khoa xuất viện'],
+      ['sex', 'Giới tính'],
+      ['cqrq', 'Thời gian xuất viện'],
+      ['zdmc', 'Chẩn đoán nhập viện'],
       ['cyzdmc', 'Chẩn đoán xuất viện'],
-      ['RecordStu', 'Trạng thái'],
-      ['bah', 'Số lưu trữ'],
+      ['RecordStu', 'Trạng thái bệnh án'],
     ]);
     expect(nhanHoSo).toContain('endpoint="/api/Record/PatList"');
   });
@@ -43,7 +50,8 @@ describe('dot-1521 MRMS nhan ky nhan theo Receive.cshtml', () => {
   it('filter keyword/zyh dung placeholder goc, filter khac giu nguyen', () => {
     expect(nhanHoSo).toContain('{"name": "keyword", "label": "Tên bệnh nhân/Số nội trú"}');
     expect(nhanHoSo).toContain('{"name": "zyh", "label": "Số nội trú"}');
-    expect(nhanHoSo).toContain('{"name": "type", "label": "Loại truy vấn"}');
+    expect(nhanHoSo).not.toContain('{"name": "type", "label": "Loại truy vấn"}');
+    expect(nhanHoSo).toContain("initialParams={{ type: '2' }}");
     expect(nhanHoSo).toContain('{"name": "blzt", "label": "Trạng thái bệnh án"');
     for (const old of ['Số nhập viện', '"Khoa"', 'Chẩn đoán ra viện', '"Từ khóa"']) {
       expect(nhanHoSo).not.toContain(old);

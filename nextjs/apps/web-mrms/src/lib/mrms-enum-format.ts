@@ -13,6 +13,10 @@
  * - RecordStu (EnumRecordStu 1-4): formatter RecordStuMS
  *   OutHosPatQuery.cshtml:102-118 — 1 Đã gửi, 2 Đã trả lại,
  *   3 Đã ký nhận, 4 Chưa gửi.
+ * - zybz (EnumZYBZ, dot-1554): formatter cột "Trạng thái" lưới ký
+ *   nhận Receive.cshtml:410-424 — 2/3 Xuất viện, 1 Đang nội trú,
+ *   7 Chuyển khu, 9 Hủy nhập viện, còn lại (kể cả 0) "Khác";
+ *   text sẵn giữ nguyên như XB.
  * Mã lạ của bazt/RecordStu giữ nguyên mã (gốc formatter trả "" nhưng
  * giấu dữ liệu thì mất tín hiệu; không đoán nhãn). Chỉ hiển thị:
  * key/payload/filter không đổi. Rỗng/null trả null để caller hiện "—"
@@ -39,6 +43,14 @@ const RECORD_STU_LABELS: Record<string, string> = {
   '4': 'Chưa gửi',
 };
 
+const ZYBZ_LABELS: Record<string, string> = {
+  '1': 'Đang nội trú',
+  '2': 'Xuất viện',
+  '3': 'Xuất viện',
+  '7': 'Chuyển khu',
+  '9': 'Hủy nhập viện',
+};
+
 /**
  * Nhãn enum MRMS cho một ô theo key cột; null = không phải enum MRMS
  * (caller format như cũ), '' = rỗng (caller hiện "—").
@@ -54,5 +66,10 @@ export function mrmsEnumLabel(value: unknown, key?: string): string | null {
   }
   if (k === 'bazt') return BAZT_LABELS[s] ?? null;
   if (k === 'recordstu') return RECORD_STU_LABELS[s] ?? null;
+  if (k === 'zybz') {
+    if (ZYBZ_LABELS[s]) return ZYBZ_LABELS[s];
+    // Formatter gốc else "Khác" (kể cả 0); text sẵn giữ nguyên.
+    return /^-?\d+$/.test(s) ? 'Khác' : null;
+  }
   return null;
 }
