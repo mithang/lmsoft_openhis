@@ -68,7 +68,12 @@ namespace Newtouch.HIS.Repository.Settlement
 
 				entity.Modify();
 				entity.id = keyValue.Value;
-				this.Update(entity);
+				// dot-553: nhanh update chi dinh ban ghi can sua; Update 0 row
+				// (keyValue khong ton tai) -> fail ro thay vi success gia.
+				if (this.Update(entity) == 0)
+				{
+					throw new FailedException("Không tìm thấy phẫu thuật cần sửa.");
+				}
 
 				if (oldEntity != null)
 				{
