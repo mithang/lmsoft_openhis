@@ -77,12 +77,23 @@ const ItemSchema = z.object({
   Px: z.number().int().min(0).refine(Number.isSafeInteger).nullable().optional(),
   czlx: z.enum(['insert', 'update']),
 }).refine((item) => item.czlx !== 'update' || (item.Id !== null && item.Id !== undefined))
-  .refine((item) => item.czlx !== 'insert' || (item.BlmbId !== undefined && item.BlmbId.trim().length > 0));
+  .refine((item) => item.czlx !== 'insert' || (item.BlmbId !== undefined && item.BlmbId.trim().length > 0))
+  // dot-1688: insert kèm Id (client thật suy czlx từ Id nên insert
+  // luôn Id=null) — gốc bỏ qua Id thì tạo dòng mới, dùng Id thì ghi
+  // đè hạng mục cũ, hai nghĩa trong một payload. Nay 400.
+  .refine((item) => item.czlx !== 'insert' || item.Id === null || item.Id === undefined);
 
 export async function POST(req: NextRequest) {
   const operator = getSession(req.cookies.get(SESSION_COOKIE)?.value);
   if (!operator) {
     return NextResponse.json({ ok: false, error: 'Phiên đăng nhập không hợp lệ' }, { status: 401 });
+  }
+  // dot-1688: route không nhận query — khóa lạ (vd organizeId=...,
+  // dryRun=1 ở POST ghi) trước đây bị bỏ qua im lặng, trả/ghi dữ liệu
+  // của phiên như đã lọc/chạy thử đúng ý người gọi (dot-1681 mới chặn
+  // route có param). Client thật không gửi query; 401 giữ trước 400.
+  if (hasInvalidQueryParams(req.nextUrl.searchParams, [])) {
+    return NextResponse.json({ ok: false, error: 'Tham số truy vấn không hợp lệ' }, { status: 400 });
   }
   const parsed = z.object({ item: ItemSchema }).safeParse(await req.json().catch(() => null));
   if (!parsed.success) {

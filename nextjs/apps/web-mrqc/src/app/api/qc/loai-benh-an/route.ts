@@ -2,6 +2,7 @@ import { friendlyErrorMessage } from '@his-next/i18n';
 import { NextRequest, NextResponse } from 'next/server';
 import { getSession, SESSION_COOKIE } from '@/lib/session';
 import { DEMO_ORGANIZE_ID, getBllxRecord } from '@/lib/manage-api';
+import { hasInvalidQueryParams } from '@/lib/query-param';
 
 /**
  * GET /api/qc/loai-benh-an — Loại bệnh án (dot-64 #86a).
@@ -14,6 +15,13 @@ export async function GET(req: NextRequest) {
   const operator = getSession(req.cookies.get(SESSION_COOKIE)?.value);
   if (!operator) {
     return NextResponse.json({ ok: false, error: 'Phiên đăng nhập không hợp lệ' }, { status: 401 });
+  }
+  // dot-1688: route không nhận query — khóa lạ (vd organizeId=...,
+  // dryRun=1 ở POST ghi) trước đây bị bỏ qua im lặng, trả/ghi dữ liệu
+  // của phiên như đã lọc/chạy thử đúng ý người gọi (dot-1681 mới chặn
+  // route có param). Client thật không gửi query; 401 giữ trước 400.
+  if (hasInvalidQueryParams(req.nextUrl.searchParams, [])) {
+    return NextResponse.json({ ok: false, error: 'Tham số truy vấn không hợp lệ' }, { status: 400 });
   }
   try {
     const data = await getBllxRecord(operator.topOrganizeId ?? DEMO_ORGANIZE_ID);

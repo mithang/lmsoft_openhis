@@ -89,12 +89,33 @@ const BodySchema = z.object({
   bllx: z.string().refine((v) => v.trim().length > 0),
   blmc: z.string().optional(),
   zyh: z.string().refine((v) => v.trim().length > 0),
-});
+  // dot-1688: entity trùng Code (hai dòng qxs khác nhau cho cùng hạng
+  // mục — thứ tự thắng mơ hồ) hoặc Zyh/BlmbId trong entity lệch
+  // zyh/bllx cấp ngoài (đích ghi hai nghĩa: gốc có thể chấm nhầm hồ
+  // sơ/loại mẫu khác) trước đây qua nguyên văn. Client thật dựng
+  // entity từ bảng đã tải với Zyh=zyh, BlmbId=bllx và Code duy nhất
+  // (ô qxs khóa theo Code); Zyh/BlmbId vắng/rỗng giữ nguyên.
+}).refine(
+  (body) =>
+    new Set(body.entity.map((e) => e.Code)).size === body.entity.length &&
+    body.entity.every(
+      (e) =>
+        (!e.Zyh?.trim() || e.Zyh === body.zyh) &&
+        (!e.BlmbId?.trim() || e.BlmbId === body.bllx),
+    ),
+);
 
 export async function POST(req: NextRequest) {
   const operator = getSession(req.cookies.get(SESSION_COOKIE)?.value);
   if (!operator) {
     return NextResponse.json({ ok: false, error: 'Phiên đăng nhập không hợp lệ' }, { status: 401 });
+  }
+  // dot-1688: route không nhận query — khóa lạ (vd organizeId=...,
+  // dryRun=1 ở POST ghi) trước đây bị bỏ qua im lặng, trả/ghi dữ liệu
+  // của phiên như đã lọc/chạy thử đúng ý người gọi (dot-1681 mới chặn
+  // route có param). Client thật không gửi query; 401 giữ trước 400.
+  if (hasInvalidQueryParams(req.nextUrl.searchParams, [])) {
+    return NextResponse.json({ ok: false, error: 'Tham số truy vấn không hợp lệ' }, { status: 400 });
   }
   const parsed = BodySchema.safeParse(await req.json().catch(() => null));
   if (!parsed.success) {

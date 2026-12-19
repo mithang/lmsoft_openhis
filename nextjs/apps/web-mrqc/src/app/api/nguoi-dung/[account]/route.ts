@@ -6,6 +6,7 @@ import {
   usersUnauthorized,
 } from '@/lib/users';
 import { stripPayload } from '@/lib/strip-payload';
+import { hasInvalidQueryParams } from '@/lib/query-param';
 
 /**
  * GET /api/nguoi-dung/[account] — chi tiết 1 người dùng (chỉ-đọc).
@@ -22,6 +23,13 @@ export async function GET(
 ) {
   const operator = getUsersOperator(req);
   if (!operator) return usersUnauthorized();
+  // dot-1688: route không nhận query — khóa lạ (vd organizeId=...,
+  // dryRun=1 ở POST ghi) trước đây bị bỏ qua im lặng, trả/ghi dữ liệu
+  // của phiên như đã lọc/chạy thử đúng ý người gọi (dot-1681 mới chặn
+  // route có param). Client thật không gửi query; 401 giữ trước 400.
+  if (hasInvalidQueryParams(req.nextUrl.searchParams, [])) {
+    return NextResponse.json({ ok: false, error: 'Tham số truy vấn không hợp lệ' }, { status: 400 });
+  }
   const account = decodeURIComponent((await params).account ?? '').trim();
   if (!account) {
     return NextResponse.json(
