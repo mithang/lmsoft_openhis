@@ -20,6 +20,13 @@ async function callParity(endpoint: string, params: Record<string, unknown>) {
   });
   const json = (await res.json().catch(() => null)) as { ok?: boolean; data?: unknown; error?: string } | null;
   if (!res.ok || !json?.ok) throw new Error(json?.error || `máy chủ trả HTTP ${res.status}`);
+  // dot-466: một số action Record gốc trả lỗi lồng trong data kèm envelope
+  // SUCCESS ({state:'error', message} — PreView/HandleDCWriterServicePage).
+  // Không được hiện thành thành công/lưới trống: ném message gốc thành lỗi.
+  const d = json.data as { state?: unknown; message?: unknown } | null;
+  if (d && typeof d === 'object' && !Array.isArray(d) && d.state === 'error') {
+    throw new Error(typeof d.message === 'string' && d.message.trim() ? d.message : 'Thao tác thất bại');
+  }
   return json.data;
 }
 
