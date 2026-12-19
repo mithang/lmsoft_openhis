@@ -158,6 +158,54 @@ export function knownSelectCellLabel(
   return options?.find((o) => o.value === String(value))?.label;
 }
 
+/** dot-1587: nhãn ô bảng cho cột cờ/boolean hiện cột còn hiện thô
+ * 1/0/true/false, đối chiếu gốc HOSP.Web từng field:
+ * - ynwbz/fybz: checkbox form PharmacyDepartment/Form (nhãn tích
+ *   Trong viện / Cho phép phát thuốc, controller gốc
+ *   PharmacyDepartmentController true->'1' còn lại '0'; grid Index
+ *   không có 2 cột này như yjbmjb) nên 1 Trong viện/0 Ngoài viện,
+ *   1 Cho phép phát thuốc/0 Không cho phép phát thuốc. Đây là toàn
+ *   bộ checkbox hiện cột (asLoginUser ẩn cột + createOnly).
+ * - Locked: formatter grid User/Index cột Cho phép đăng nhập —
+ *   Locked===true hoặc zt!=='1' -> Vô hiệu, còn lại Bình thường
+ *   (bool? SysUserVO, null + zt='1' là Bình thường như gốc; trước
+ *   đây boolean rơi formatCellValue thành Có/Không dưới nhãn Khóa,
+ *   zt='0' vẫn hiện Không gây hiểu nhầm tài khoản dùng được).
+ * - checkstate: RoleAuthorizeController.GetPermissionTree +
+ *   BaseController RoleAuthorize_GetPermissionTree đặt
+ *   checkstate=Count(quyền đã gán) nên >0 Đã gán, 0 Chưa gán
+ *   (trùng lặp >1 vẫn Đã gán như checkbox cây gốc).
+ * isSynch/zt đã có nhãn formatCellValue (dot-1364), IsOpenToOrg
+ * bool đã hiện Có/Không đúng nghĩa Mở cho cơ sở nên không vào
+ * allowlist. Giá trị lạ/rỗng -> undefined để caller fallback
+ * formatCellValue (—/mã gốc), không bịa nhãn. */
+export function knownFlagCellLabel(
+  name: string,
+  value: unknown,
+  row?: Record<string, unknown>,
+): string | undefined {
+  const flag =
+    value === true || value === 1 || value === '1' || value === 'true'
+      ? true
+      : value === false || value === 0 || value === '0' || value === 'false'
+        ? false
+        : undefined;
+  if (name === 'ynwbz') return flag === undefined ? undefined : flag ? 'Trong viện' : 'Ngoài viện';
+  if (name === 'fybz')
+    return flag === undefined ? undefined : flag ? 'Cho phép phát thuốc' : 'Không cho phép phát thuốc';
+  if (name === 'Locked') {
+    if (flag === undefined && value != null) return undefined;
+    return flag === true || String(row?.zt ?? '') !== '1' ? 'Vô hiệu' : 'Bình thường';
+  }
+  if (name === 'checkstate') {
+    if (value == null || String(value).trim() === '') return undefined;
+    const n = Number(value);
+    if (!Number.isFinite(n) || n < 0) return undefined;
+    return n > 0 ? 'Đã gán' : 'Chưa gán';
+  }
+  return undefined;
+}
+
 /** dot-1405: preload field type 'date' — GetFormJson trả DateTime ISO đầy
  * đủ (vd Birthday '1990-01-02T00:00:00'), input date chỉ nhận yyyy-MM-dd
  * nên cắt 10 ký tự đầu khi đúng tiền tố ISO; giá trị khác giữ nguyên chuỗi
@@ -1184,6 +1232,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
                             ? 'Ngừng dùng (0)'
                             : formatCellValue(row[c.key], c.key)
                         : (knownSelectCellLabel(c.key, row[c.key], c.options) ??
+                          knownFlagCellLabel(c.key, row[c.key], row) ??
                           (c.dictCode
                             ? (dictOptions[c.key]?.find((o) => o.value === String(row[c.key] ?? ''))
                                 ?.label ?? formatCellValue(row[c.key], c.key))

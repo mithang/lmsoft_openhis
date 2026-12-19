@@ -152,7 +152,7 @@ const TIER2B: Array<[string, Array<[string, string]>]> = [
       ['gh', 'Mã nhân viên'],
       ['Name', 'Họ tên'],
       ['DepartmentName', 'Khoa'],
-      ['Locked', 'Khóa'],
+      ['Locked', 'Cho phép đăng nhập'], // dot-1587: nhan cot goc User/Index
     ],
   ],
   ['to-chuc/nut-chuc-nang', [['IsOpenToOrg', 'Mở cho cơ sở']]],

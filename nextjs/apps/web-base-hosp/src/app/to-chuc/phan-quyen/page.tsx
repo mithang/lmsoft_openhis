@@ -15,7 +15,7 @@ export default async function Page() {
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Phân quyền vai trò</h1>
-      <BaseCrudClient config={{ title: "Phân quyền vai trò", description: "Cây quyền hệ thống (menu + nút) theo vai trò: menu hiệu lực + danh sách quyền đã gán của vai trò. Dữ liệu thật qua API gốc — đọc/ghi đúng thao tác gốc.", listAction: 'RoleAuthorize_GetPermissionTree', idField: 'id', fields: [{ name: 'text', label: 'Quyền' }, { name: 'value', label: 'Mã quyền' }, { name: 'checkstate', label: 'Đã gán (1/0)' }, { name: 'parentId', label: 'Mã cấp trên' }], hideKeyword: true, searchFields: [{ name: 'roleId', label: 'Mã vai trò' }] }} />
+      <BaseCrudClient config={{ title: "Phân quyền vai trò", description: "Cây quyền hệ thống (menu + nút) theo vai trò: menu hiệu lực + danh sách quyền đã gán của vai trò. Dữ liệu thật qua API gốc — đọc/ghi đúng thao tác gốc.", listAction: 'RoleAuthorize_GetPermissionTree', idField: 'id', fields: [{ name: 'text', label: 'Quyền' }, { name: 'value', label: 'Mã quyền' }, { name: 'checkstate', label: 'Trạng thái gán' }, { name: 'parentId', label: 'Mã cấp trên' }], hideKeyword: true, searchFields: [{ name: 'roleId', label: 'Mã vai trò' }] }} />
     </Shell>
   );
 }
