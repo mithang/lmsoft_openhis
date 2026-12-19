@@ -144,7 +144,8 @@ describe('dot-1411 Herp detailParam keys cap-phat/ton-kho', () => {
     expect(ton).toContain(
       'columns: WAREHOUSE_STORAGE_COLUMNS, detailColumns: WAREHOUSE_STORAGE_DETAIL_COLUMNS',
     );
-    expect(ton).toContain("{ name: 'warehouseId', label: 'Mã kho' }");
+    // dot-1540: warehouseId chọn từ CurrentUserKfList thay nhập tay.
+    expect(ton).toContain("optionsAction: 'CurrentUserKfList', optionsValueKey: 'kfId', optionsTextKey: 'kfName'");
     expect(ton).not.toContain('submitAction');
   });
 

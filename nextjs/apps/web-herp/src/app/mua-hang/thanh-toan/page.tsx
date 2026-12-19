@@ -28,7 +28,7 @@ export default async function Page() {
         searchDateRange30: { startField: 'QSRQ', endField: 'JZRQ', message: 'Ngày không được vượt quá 30 ngày' },
         searchFields: [{ name: 'QSRQ', label: 'Từ ngày', type: 'date', defaultValue: firstOfMonth }, { name: 'JZRQ', label: 'Đến ngày', type: 'date', defaultValue: today }, { name: 'qybm', label: 'Nhà cung cấp', placeholder: 'Vui lòng chọn nhà cung cấp', required: true, supplierSelector: true }],
         rowActions: [{
-          label: 'Xác nhận thanh toán', action: 'BillPayAccept',
+          label: 'Xác nhận thanh toán', action: 'BillPayAccept', successMessage: 'Nghiệm thu thành công',
           nestedParams: { key: 'main', params: { FPID: 'FPBH', FPDM: 'FPDM', FPH: 'FPH', QYBM: 'QYBM' } },
           promptFields: [
             { name: 'FPHSZJE', label: 'Tổng số tiền hóa đơn đã gồm thuế', required: true, number: true, defaultFromRow: 'FPHSZJE', requiredMessage: 'Tổng số tiền hóa đơn đã gồm thuế là bắt buộc' },

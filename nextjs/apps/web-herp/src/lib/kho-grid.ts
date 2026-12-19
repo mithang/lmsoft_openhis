@@ -165,3 +165,33 @@ export const WAREHOUSE_STORAGE_DETAIL_COLUMNS: ChungTuColumn[] = [
   { key: 'jjze', label: 'Tổng giá nhập' },
   { key: 'yxq', label: 'Hạn sử dụng' },
 ];
+
+/**
+ * dot-1540 lai-lo: colModel gốc QueryProfitAndLoss (VLossAndProditEntity
+ * qua SelectLossAndProditInfoList), thay cột tự suy slice-8 (lộ
+ * productId GUID hidden gốc, sybz enum thô, cắt cột sau). sybz
+ * formatter gốc: '1' Báo thừa, còn lại Báo hỏng (giá trị thật chỉ
+ * 0/1 từ kc_syyy.sybz); productId gốc hidden không hiện.
+ */
+export const LOSS_SYBZ_LABELS: Record<string, string> = {
+  '1': 'Báo thừa',
+  '0': 'Báo hỏng',
+};
+
+export const LOSS_PROFIT_COLUMNS: ChungTuColumn[] = [
+  { key: 'sybz', label: 'Dấu hiệu lãi lỗ', format: LOSS_SYBZ_LABELS },
+  { key: 'syyy', label: 'Nguyên nhân lãi lỗ' },
+  { key: 'djh', label: 'Số phiếu' },
+  { key: 'wzmc', label: 'Tên vật tư' },
+  { key: 'syslStr', label: 'Số lượng lãi lỗ' },
+  { key: 'jj', label: 'Giá nhập' },
+  { key: 'lsj', label: 'Giá bán lẻ' },
+  { key: 'ljze', label: 'Tổng bán lẻ' },
+  { key: 'Bgsj', label: 'Thời gian báo cáo' },
+  { key: 'lb', label: 'Loại vật tư' },
+  { key: 'gg', label: 'Quy cách' },
+  { key: 'cd', label: 'Xuất xứ' },
+  { key: 'Ph', label: 'Số lô' },
+  { key: 'Yxq', label: 'Hạn sử dụng' },
+  { key: 'Zrr', label: 'Người chịu trách nhiệm' },
+];

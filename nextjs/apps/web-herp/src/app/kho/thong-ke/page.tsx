@@ -11,7 +11,10 @@ export const dynamic = 'force-dynamic';
  * (ksjzsj/jsjzsj/wzzt/srm/dl/rate/noPSI) — kssj/jssj/keyWord phẳng cũ
  * bị bỏ, lọc ngày/từ khóa không tác dụng. Gốc PSIStatistics/Index
  * getSearchPostData gửi ksjzsj/jsjzsj/srm; BFF bọc vào param,
- * warehouseId giữ phẳng ở request base (residual riêng).
+ * warehouseId giữ phẳng ở request base; dot-1540 chọn kho từ
+ * CurrentUserKfList (kfId/kfName, tự chọn kho đầu = kho hiện tại
+ * gốc) thay nhập GUID tay, đổi kho nạp lại mốc kết chuyển của
+ * đúng kho (optionsDependsOn).
  * dot-1431: ksjzsj/jsjzsj không nhập ô date yyyy-mm-dd nữa (qc/qm gốc
  * exact-match CONVERT(VARCHAR(19),jzsj,120)=@kssj/@jssj nên ngày
  * trần không khớp mốc nào) — select nạp mốc kết chuyển thật như
@@ -28,7 +31,7 @@ export default async function Page() {
       <HerpGridView config={{
         title: 'Thống kê nhập–xuất–tồn', description: 'Thống kê PSI theo kho/kỳ — đúng bản gốc.',
         action: 'PsiStatistics', columns: PSI_STATISTICS_COLUMNS,
-        searchFields: [{ name: 'warehouseId', label: 'Mã kho' }, { name: 'ksjzsj', label: 'Thời gian bắt đầu', type: 'select', optionsAction: 'CarryLsjzDate', optionsValueKey: 'value', optionsTextKey: 'text', optionsEmptyLabel: '— Chọn mốc kết chuyển —', optionsAutoSelectFirst: true }, { name: 'jsjzsj', label: 'Thời gian kết thúc', type: 'select', optionsAction: 'CarryJzJssjDate', optionsValueKey: 'value', optionsTextKey: 'text', optionsEmptyLabel: 'Hiện tại' }, { name: 'srm', label: 'Từ khóa vật tư', placeholder: 'Tên vật tư/Phiên âm' }],
+        searchFields: [{ name: 'warehouseId', label: 'Kho', type: 'select', optionsAction: 'CurrentUserKfList', optionsValueKey: 'kfId', optionsTextKey: 'kfName', optionsEmptyLabel: 'Kho hiện tại (mặc định)', optionsAutoSelectFirst: true }, { name: 'ksjzsj', label: 'Thời gian bắt đầu', type: 'select', optionsAction: 'CarryLsjzDate', optionsValueKey: 'value', optionsTextKey: 'text', optionsEmptyLabel: '— Chọn mốc kết chuyển —', optionsAutoSelectFirst: true, optionsDependsOn: 'warehouseId' }, { name: 'jsjzsj', label: 'Thời gian kết thúc', type: 'select', optionsAction: 'CarryJzJssjDate', optionsValueKey: 'value', optionsTextKey: 'text', optionsEmptyLabel: 'Hiện tại', optionsDependsOn: 'warehouseId' }, { name: 'srm', label: 'Từ khóa vật tư', placeholder: 'Tên vật tư/Phiên âm' }],
         searchRangeGuard: { startField: 'ksjzsj', endField: 'jsjzsj', message: 'Thời gian kết thúc kết chuyển phải lớn hơn kỳ sổ bắt đầu' },
       }} />
     </Shell>

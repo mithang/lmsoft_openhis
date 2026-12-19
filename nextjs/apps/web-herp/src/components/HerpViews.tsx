@@ -36,9 +36,21 @@ export interface HerpField {
   /** Nhãn option rỗng value='' (mặc định 'Tất cả'); backend đã trả
    * option '' (vd 'Hiện tại') thì không thêm option rỗng thứ hai. */
   optionsEmptyLabel?: string;
+  /** dot-1540 opt-in: không thêm option rỗng '' (select tĩnh đã có
+   * giá trị 'tất cả' riêng, vd sybz lãi lỗ -1 gốc; '' gửi lên thành
+   * sybz rỗng, backend lọc không khớp dòng nào). */
+  optionsNoEmpty?: boolean;
   /** dot-1431: tự chọn option đầu như ddl gốc (bindSelect chọn sẵn dòng
    * đầu) khi ô còn trống, rồi tải lại lưới với mốc đã chọn. */
   optionsAutoSelectFirst?: boolean;
+  /** dot-1540 opt-in: option phụ thuộc ô khác (vd pdId kiểm kê, mốc
+   * kết chuyển thống kê phụ thuộc warehouseId đã chọn) — đổi ô cha
+   * thì nạp lại option với {[optionsDependsOn]: value} (InventoryDates
+   * nhận warehouseId, CarryLsjzDate/CarryJzJssjDate suy CurrentKfId
+   * từ warehouseId envelope), reset ô con về option đầu nếu
+   * optionsAutoSelectFirst, không thì '' (jsjzsj 'Hiện tại'). Thiếu =
+   * nạp 1 lần khi mở như cũ. */
+  optionsDependsOn?: string;
   /** dot-1440 opt-in: ô hiện ở thanh tìm kiếm nhưng KHÔNG gửi kèm
    * action đọc lưới — chỉ giữ state nuôi paramsFromSearch của row
    * action (vd checkbox autoCarryDown kiểm kê gốc: mặc định checked
@@ -62,6 +74,11 @@ export interface HerpRowAction {
    * (vd pdId kiểm kê: gốc Cancel/EndInventory gửi ddlRQ option:selected,
    * row VInventoryInfoEntity không có pdId). Trống thì chặn, không gửi 0. */
   paramsFromSearch?: Record<string, string>;
+  /** dot-1540 opt-in: như paramsFromSearch nhưng trống thì bỏ qua,
+   * không chặn (vd warehouseId kiểm kê: chọn kho thì Start/End gửi
+   * đúng kho đó, chưa chọn/nạp kfList lỗi thì backend tự lấy kho đầu
+   * tiên của user như gốc, không khóa thao tác). */
+  paramsFromSearchOptional?: Record<string, string>;
   /** dot-1429 opt-in: ép số cho param long/int của backend (vd pdId). */
   numberParams?: string[];
   /** Payload lồng 1 cấp (vd duyệt chứng từ {dto:{djId,djlx,shzt}} dot-160);
@@ -88,6 +105,11 @@ export interface HerpRowAction {
   /** dot-1311: chỉ hiện nút khi trường này trống (gốc: bổ sung số hóa đơn
    * khi fph rỗng, đã có thì hiện text không sửa — Approval/MyTemporary). */
   visibleWhenEmptyField?: string;
+  /** dot-1540 opt-in: câu thành công đúng form gốc (vd btn_accept
+   * Delivery/Bill/BillPayForm đều modalMsg 'Nghiệm thu thành công')
+   * thay ack chung/backend 'Thao tác thành công'. Thiếu = ack cũ
+   * (giữ số phiếu sinh ra ở toolbar đọc). */
+  successMessage?: string;
 }
 
 export interface HerpColumn {
@@ -208,7 +230,9 @@ async function bffPost(action: string, payload: Record<string, unknown>): Promis
 // vừa ghi là thông tin xác nhận người dùng cần, như số chứng từ/hóa đơn.
 const ACK_HIDDEN_KEY_RE = /organizeid|token|pwd|password|secret|credential/i;
 
-function ackMessage(data: unknown): string {
+function ackMessage(data: unknown, successMessage?: string): string {
+  // dot-1540: form gốc hiện câu cố định khi Success, không hiện ack backend.
+  if (successMessage) return successMessage;
   const r = (data as { result?: unknown } | null)?.result;
   if (r && typeof r === 'object') {
     const m = (r as Row).message ?? (r as Row).msg;
@@ -250,6 +274,8 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
   const [supplierError, setSupplierError] = useState<Record<string, string>>({});
   const supplierTimer = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
   const supplierSeq = useRef<Record<string, number>>({});
+  // dot-1540: chống race nạp lại option phụ thuộc khi đổi kho liên tục.
+  const optionsSeq = useRef<Record<string, number>>({});
   const [searched, setSearched] = useState(false);
   const searchRef = useRef(search);
   searchRef.current = search;
@@ -440,6 +466,61 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
     setSupplierError((v) => ({ ...v, [field]: '' }));
   }
 
+  /** dot-1540: đổi ô cha (warehouseId) -> nạp lại option ô con phụ
+   * thuộc (pdId/mốc kết chuyển của đúng kho), reset giá trị con cũ
+   * của kho trước; lỗi nạp hiện thông báo, option con giữ rỗng thật
+   * qua updates '' (không gửi mốc của kho khác). */
+  async function reloadDependentOptions(changedName: string, changedValue: string) {
+    const fields = (config.searchFields ?? []).filter(
+      (f) => f.optionsAction && f.optionsDependsOn === changedName,
+    );
+    if (!fields.length) return;
+    const results = await Promise.allSettled(
+      fields.map(async (f) => {
+        const seq = (optionsSeq.current[f.name] ?? 0) + 1;
+        optionsSeq.current[f.name] = seq;
+        const options = mapHerpSelectOptions(
+          await bffGet(f.optionsAction as string, { [changedName]: changedValue }),
+          f.optionsValueKey ?? 'value',
+          f.optionsTextKey ?? 'text',
+        );
+        return { field: f, options, seq };
+      }),
+    );
+    const loaded: Record<string, HerpSelectOption[]> = {};
+    const updates: Record<string, string> = {};
+    const failedLabels: string[] = [];
+    for (let i = 0; i < results.length; i++) {
+      const r = results[i];
+      if (r.status === 'fulfilled') {
+        if (r.value.seq !== optionsSeq.current[r.value.field.name]) continue;
+        loaded[r.value.field.name] = r.value.options;
+        updates[r.value.field.name] = r.value.field.optionsAutoSelectFirst
+          ? (r.value.options.find((o) => o.value !== '')?.value ?? '')
+          : '';
+      } else {
+        failedLabels.push(fields[i].label);
+        updates[fields[i].name] = '';
+      }
+    }
+    if (Object.keys(loaded).length) {
+      setDynamicOptions((prev) => ({ ...prev, ...loaded }));
+    }
+    if (Object.keys(updates).length) {
+      setSearch((prev) => ({ ...prev, ...updates }));
+    }
+    if (failedLabels.length) {
+      setOptionsError(
+        `Không tải được danh sách ${failedLabels.join(', ')} từ hệ thống gốc, vui lòng thử lại sau`,
+      );
+    }
+  }
+
+  function onSearchFieldChange(f: HerpField, value: string) {
+    setSearch((prev) => ({ ...prev, [f.name]: value }));
+    void reloadDependentOptions(f.name, value);
+  }
+
   /** dot-1431: tìm kiếm qua guard khoảng mốc gốc (nếu khai) trước load. */
   function submitSearch() {
     // dot-1493: btn_search gốc chặn khi chưa chọn nhà cung cấp.
@@ -502,6 +583,10 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
       const raw = (search[src] ?? '').trim();
       payload[param] = a.numberParams?.includes(param) ? Number(raw) : raw;
     }
+    for (const [param, src] of Object.entries(a.paramsFromSearchOptional ?? {})) {
+      const raw = (search[src] ?? '').trim();
+      if (raw) payload[param] = a.numberParams?.includes(param) ? Number(raw) : raw;
+    }
     if (a.nestedParams) {
       const nested: Record<string, unknown> = {};
       for (const [param, src] of Object.entries(a.nestedParams.params)) {
@@ -563,7 +648,7 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
             Object.entries(payload).map(([k, v]) => [k, String(v ?? '')]),
           ))
         : await bffPost(a.action, payload);
-      setNotice(ackMessage(data));
+      setNotice(ackMessage(data, a.successMessage));
       await load(page, search);
       return true;
     } catch (e) {
@@ -725,12 +810,13 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
                 <select
                   className={inputCls}
                   value={search[f.name] ?? ''}
-                  onChange={(e) => setSearch({ ...search, [f.name]: e.target.value })}
+                  onChange={(e) => onSearchFieldChange(f, e.target.value)}
                   onKeyDown={(e) => { if (e.key === 'Enter') submitSearch(); }}
                 >
                   {/* dot-1431: backend đã trả option '' (vd 'Hiện tại')
                       thì không thêm option rỗng thứ hai trùng value. */}
-                  {(dynamicOptions[f.name] ?? f.options ?? []).some((o) => o.value === '')
+                  {f.optionsNoEmpty
+                    || (dynamicOptions[f.name] ?? f.options ?? []).some((o) => o.value === '')
                     ? null
                     : <option value="">{f.optionsEmptyLabel ?? 'Tất cả'}</option>}
                   {(dynamicOptions[f.name] ?? f.options ?? []).map((o) => (

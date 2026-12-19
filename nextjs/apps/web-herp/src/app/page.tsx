@@ -181,7 +181,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
               description: 'Tồn kho thật theo kho/lô/hạn dùng — đúng bản gốc.',
               action: 'WarehouseStorage',
               headingLevel: 2,
-              searchFields: [{ name: 'keyWord', label: 'Từ khóa vật tư' }, { name: 'warehouseId', label: 'Mã kho' }],
+              searchFields: [{ name: 'keyWord', label: 'Từ khóa vật tư' }, { name: 'warehouseId', label: 'Kho', type: 'select', optionsAction: 'CurrentUserKfList', optionsValueKey: 'kfId', optionsTextKey: 'kfName', optionsEmptyLabel: 'Kho hiện tại (mặc định)', optionsAutoSelectFirst: true }],
             }}
           />
         </div>

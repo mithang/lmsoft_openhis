@@ -15,7 +15,7 @@ export default async function Page() {
         action: 'DeliveryGrid', paged: false, manualLoad: true, columns: DELIVERY_COLUMNS, fixedParams: { psmxbhcxtj: '' },
         searchFields: [{ name: 'qybm', label: 'Nhà cung cấp', placeholder: 'Vui lòng chọn nhà cung cấp', required: true, supplierSelector: true }],
         rowActions: [{
-          label: 'Nghiệm thu chi tiết', action: 'DeliveryAccept',
+          label: 'Nghiệm thu chi tiết', action: 'DeliveryAccept', successMessage: 'Nghiệm thu thành công',
           nestedParams: { key: 'vo', params: { PSMXBH: 'PSMXBH', HCTBDM: 'HCTBDM', SCPH: 'SCPH', PSL: 'PSL' }, numberParams: ['PSL'] },
           promptFields: [
             { name: 'PSYSLX', label: 'Loại nghiệm thu giao hàng (1: Kiểm nghiệm trước, 2: Nghiệm thu thử nghiệm)', required: true, allowedValues: ['1', '2'] },

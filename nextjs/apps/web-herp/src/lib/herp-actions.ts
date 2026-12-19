@@ -127,11 +127,16 @@ export function sanitizeHerpPayload(input: Record<string, unknown>): Record<stri
  * thong-ke lọc ngày/từ khóa không tác dụng. BFF nhận phẳng từ query rồi
  * bọc đúng contract như ReceiptMain (dot-160, giữ nguyên trong herp-bff).
  * warehouseId/page/rows ở HerpRequestBase/HerpPagedRequest, giữ phẳng
- * (warehouseId thô là residual riêng). pdId (long)/kcxs (int) ép số;
+ * (dot-1540: warehouseId chọn từ CurrentUserKfList kfId/kfName như
+ * ddlkfbm gốc PriceAdjustment, tự chọn kho đầu = kho hiện tại gốc).
+ * pdId (long)/kcxs (int) ép số;
  * pdId không phải số dương thì bỏ khỏi param (backend pdId=0, rỗng
  * thật) thay vì gửi chuỗi/NaN làm hỏng binding long.
  */
-const HERP_PARAM_WRAP: Record<string, { keys: string[]; numberKeys: string[] }> = {
+const HERP_PARAM_WRAP: Record<
+  string,
+  { keys: string[]; numberKeys: string[]; dateEndKeys?: string[] }
+> = {
   InventoryQueryList: {
     keys: ['pdId', 'pdsj', 'keyWord', 'wzzt', 'lb', 'kcxs'],
     numberKeys: ['pdId', 'kcxs'],
@@ -143,6 +148,17 @@ const HERP_PARAM_WRAP: Record<string, { keys: string[]; numberKeys: string[] }> 
   PsiStatistics: {
     keys: ['ksjzsj', 'jsjzsj', 'wzzt', 'srm', 'dl', 'rate', 'noPSI'],
     numberKeys: [],
+  },
+  // dot-1540: LossProfitList nhận param LossAndProditSearchDTO
+  // {startTime,endTime,syyy,inputCode,sybz} (getSearchPostData gốc
+  // QueryProfitAndLoss) — trang cũ gửi kssj/jssj phẳng bị bỏ, param
+  // null -> sybz '' + BETWEEN MinDate/MinDate nên lưới luôn rỗng.
+  // endTime ô date yyyy-mm-dd -> cuối ngày (gốc txtEndDate là
+  // datetime 'hôm nay HH:mm:ss', BETWEEN gồm cả ngày kết thúc).
+  LossProfitList: {
+    keys: ['startTime', 'endTime', 'syyy', 'inputCode', 'sybz'],
+    numberKeys: [],
+    dateEndKeys: ['endTime'],
   },
 };
 
@@ -287,6 +303,12 @@ export function wrapHerpParamPayload(
       if (!Number.isFinite(n)) continue;
       if (k === 'pdId' && n <= 0) continue;
       param[k] = Math.trunc(n);
+    } else if (
+      spec.dateEndKeys?.includes(k)
+      && typeof v === 'string'
+      && /^\d{4}-\d{2}-\d{2}$/.test(v)
+    ) {
+      param[k] = `${v}T23:59:59`;
     } else {
       param[k] = v;
     }

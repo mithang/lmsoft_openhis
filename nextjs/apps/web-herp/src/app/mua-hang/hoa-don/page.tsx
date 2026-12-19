@@ -15,7 +15,7 @@ export default async function Page() {
         action: 'BillGrid', paged: false, manualLoad: true, columns: BILL_COLUMNS, fixedParams: { fpmxbhcxtj: '1' },
         searchFields: [{ name: 'qybm', label: 'Nhà cung cấp', placeholder: 'Vui lòng chọn nhà cung cấp', required: true, supplierSelector: true }],
         rowActions: [{
-          label: 'Nghiệm thu chi tiết', action: 'BillAccept',
+          label: 'Nghiệm thu chi tiết', action: 'BillAccept', successMessage: 'Nghiệm thu thành công',
           nestedParams: { key: 'main', params: { FPID: 'FPBH', FPDM: 'FPDM', FPH: 'FPH', QYBM: 'QYBM', FPYSJG: '=1' } },
           promptFields: [
             { name: 'FPHSZJE', label: 'Tổng số tiền hóa đơn đã gồm thuế', required: true, number: true, defaultFromRow: 'FPHSZJE', requiredMessage: 'Tổng số tiền hóa đơn đã gồm thuế là bắt buộc' },
