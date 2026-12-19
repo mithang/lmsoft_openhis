@@ -18,8 +18,8 @@ export default async function BllxTreePage() {
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Cây loại mẫu bệnh án</h1>
       <p className="mt-1 text-sm text-slate-600">
-        Cây 6 loại bệnh án, mỗi loại mở ra các mẫu bệnh án thuộc loại đó (Y lệnh đơn, Văn bản chăm
-        sóc, Vào/ra viện Ghi chép, Văn bản khác, Trang đầu bệnh án, Hồ sơ diễn biến bệnh). Dữ liệu
+        Cây loại bệnh án theo dữ liệu hệ thống gốc trả về, mỗi loại mở ra các mẫu bệnh án thuộc
+        loại đó. Dữ liệu
         thật từ hệ thống gốc, kết nối bằng quyền truy cập của hệ thống — tổ chức mẫu, chỉ đọc, không
         ghi. Đường dẫn mẫu là dữ liệu gốc, hiển thị nguyên văn.
       </p>

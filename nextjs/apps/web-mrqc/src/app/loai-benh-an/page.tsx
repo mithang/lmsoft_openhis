@@ -18,8 +18,7 @@ export default async function BllxPage() {
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Loại bệnh án</h1>
       <p className="mt-1 text-sm text-slate-600">
-        Các loại bệnh án dùng khi lập/chấm bệnh án (Y lệnh đơn, Văn bản chăm sóc, Vào/ra viện Ghi
-        chép, Văn bản khác, Trang đầu bệnh án, Hồ sơ diễn biến bệnh). Dữ liệu thật từ hệ thống gốc, kết nối bằng quyền truy cập của hệ thống — tổ chức mẫu, chỉ đọc, không ghi.
+        Các loại bệnh án dùng khi lập/chấm bệnh án theo dữ liệu hệ thống gốc trả về. Dữ liệu thật từ hệ thống gốc, kết nối bằng quyền truy cập của hệ thống — tổ chức mẫu, chỉ đọc, không ghi.
       </p>
       <ManageBrowse
         apiPath="/api/qc/loai-benh-an"

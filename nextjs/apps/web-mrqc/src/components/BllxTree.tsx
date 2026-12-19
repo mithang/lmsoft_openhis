@@ -14,6 +14,11 @@ import { buildBllxTree } from '@/lib/bllx-tree';
  * gọi thêm endpoint). Tên loại/mẫu tiếng Việt không dấu giữ nguyên;
  * `Mblj` là đường dẫn template gốc (còn tiếng Trung) — hiện nguyên văn.
  * Đủ 4 trạng thái: loading / empty / error / success. Không nút ghi.
+ * dot-1599: tìm kiếm gồm cả mẫu không ghép được vào loại nào (trước đây
+ * mẫu unmatched không vào tìm kiếm nên rỗng kết luận sai), số mẫu ở đầu
+ * loại khi đang tìm ghi rõ khớp/tổng, nút mở/thu tất cả khóa khi đang tìm
+ * (kết quả tìm luôn mở, bấm không có tác dụng), rỗng phân biệt chưa có
+ * dữ liệu trả về với không khớp từ khóa.
  */
 
 interface TreeResponse {
@@ -67,28 +72,40 @@ export function BllxTree() {
   );
 
   const q = query.trim().toLowerCase();
+  const matches = (t: BlmbRecord) =>
+    fmt(t.Mbmc).toLowerCase().includes(q) || fmt(t.Mbbm).toLowerCase().includes(q);
   const visibleNodes = useMemo(() => {
     if (!tree) return [];
-    if (q === '') return tree.nodes;
     return tree.nodes
       .map((n) => ({
         ...n,
-        templates: n.templates.filter(
-          (t) => fmt(t.Mbmc).toLowerCase().includes(q) || fmt(t.Mbbm).toLowerCase().includes(q),
-        ),
+        totalTemplates: n.templates.length,
+        templates: q === '' ? n.templates : n.templates.filter(matches),
       }))
-      .filter((n) => n.templates.length > 0);
+      .filter((n) => q === '' || n.templates.length > 0);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tree, q]);
-
+  // dot-1599: mẫu không ghép được vào loại vẫn là mẫu thật đã tải — phải
+  // vào tìm kiếm và đếm khớp, nếu không rỗng/đếm sẽ kết luận thiếu mẫu.
+  const visibleUnmatched = useMemo(() => {
+    if (!tree) return [];
+    return q === '' ? tree.unmatched : tree.unmatched.filter(matches);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tree, q]);
   const totalTemplates = tree?.counts.templates ?? 0;
-  const shownTemplates = visibleNodes.reduce((s, n) => s + n.templates.length, 0);
-  const allExpanded = visibleNodes.length > 0 && visibleNodes.every((n) => expanded[n.type.Id ?? ''] || q !== '');
+  const shownTemplates =
+    visibleNodes.reduce((s, n) => s + n.templates.length, 0) + visibleUnmatched.length;
+  const nodeId = (type: BllxRecord, idx: number) => type.Id ?? `node-${idx}`;
+  const allExpanded =
+    visibleNodes.length > 0 && visibleNodes.every((n, i) => expanded[nodeId(n.type, i)] || q !== '');
 
   function toggleAll() {
     if (!tree) return;
     const next: Record<string, boolean> = {};
     if (!allExpanded) {
-      for (const n of tree.nodes) next[n.type.Id ?? ''] = true;
+      tree.nodes.forEach((n, i) => {
+        next[nodeId(n.type, i)] = true;
+      });
     }
     setExpanded(next);
   }
@@ -134,25 +151,38 @@ export function BllxTree() {
           />
         </label>
         <div>
-          <AppButton variant="secondary" onClick={toggleAll}>
+          <AppButton variant="secondary" onClick={toggleAll} disabled={q !== ''}>
             {allExpanded ? 'Thu gọn tất cả' : 'Mở rộng tất cả'}
           </AppButton>
+          {q !== '' ? (
+            <p className="mt-1 text-xs text-slate-500">
+              Đang tìm kiếm nên các loại khớp luôn mở; xóa từ khóa để mở/thu gọn thủ công.
+            </p>
+          ) : null}
         </div>
       </div>
 
       <p className="mb-2 mt-4 text-sm text-slate-600" data-testid="bllx-tree-count">
         {`Tìm thấy ${tree.counts.types} loại bệnh án, ${totalTemplates} mẫu bệnh án thật.`}
-        {q !== '' ? ` Khớp tìm kiếm: ${shownTemplates} mẫu trong ${visibleNodes.length} loại.` : ''}
+        {q !== ''
+          ? ` Khớp tìm kiếm “${query.trim()}”: ${shownTemplates} mẫu trong ${visibleNodes.length} loại${
+              visibleUnmatched.length > 0 ? ` và ${visibleUnmatched.length} mẫu chưa ghép được vào loại` : ''
+            }.`
+          : ''}
       </p>
 
-      {visibleNodes.length === 0 ? (
+      {visibleNodes.length === 0 && visibleUnmatched.length === 0 ? (
         <p className="rounded-md border border-slate-200 bg-white p-4 text-sm text-slate-700" role="status">
-          Không tìm thấy mẫu bệnh án nào với điều kiện trên.
+          {q !== ''
+            ? `Không có mẫu bệnh án nào khớp từ khóa “${query.trim()}” trong dữ liệu đã tải (kể cả mẫu chưa ghép được vào loại).`
+            : tree.counts.types === 0 && totalTemplates === 0
+              ? 'Hệ thống gốc không trả loại bệnh án hay mẫu bệnh án nào trong lần tải này.'
+              : 'Hệ thống gốc không trả loại bệnh án nào trong lần tải này.'}
         </p>
-      ) : (
+      ) : visibleNodes.length === 0 ? null : (
         <ul className="flex flex-col gap-2">
-          {visibleNodes.map((node) => {
-            const id = node.type.Id ?? '';
+          {visibleNodes.map((node, nodeIdx) => {
+            const id = nodeId(node.type, nodeIdx);
             const isOpen = q !== '' || Boolean(expanded[id]);
             return (
               <li
@@ -181,7 +211,10 @@ export function BllxTree() {
                     {fmt(node.type.Bllxmc)}
                   </button>
                   <span className="text-sm text-slate-600">
-                    Mã loại {fmt(node.type.Bllx)} · {node.templates.length} mẫu
+                    Mã loại {fmt(node.type.Bllx)} ·{' '}
+                    {q !== ''
+                      ? `${node.templates.length}/${node.totalTemplates} mẫu khớp tìm kiếm`
+                      : `${node.templates.length} mẫu`}
                   </span>
                 </div>
                 {isOpen ? (
@@ -213,9 +246,35 @@ export function BllxTree() {
       )}
 
       {tree.unmatched.length > 0 ? (
-        <p className="mt-3 rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900" role="status">
-          {`Có ${tree.unmatched.length} mẫu không ghép được vào loại nào (mã loại lạ trong dữ liệu gốc).`}
-        </p>
+        <section
+          aria-label="Mẫu chưa ghép được vào loại"
+          className="mt-3 rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900"
+          role="status"
+        >
+          <p>
+            {q !== ''
+              ? `Có ${tree.unmatched.length} mẫu không ghép được vào loại nào (mã loại lạ trong dữ liệu gốc), trong đó ${visibleUnmatched.length} mẫu khớp từ khóa đang tìm.`
+              : `Có ${tree.unmatched.length} mẫu không ghép được vào loại nào (mã loại lạ trong dữ liệu gốc).`}
+          </p>
+          {visibleUnmatched.length > 0 ? (
+            <ul className="mt-1">
+              {visibleUnmatched.map((tpl) => (
+                <li key={tpl.Id ?? `${tpl.Mbbm}`} className="py-1">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSelectedTemplate(tpl);
+                      setSelectedType(null);
+                    }}
+                    className="min-h-[44px] text-left text-sm text-amber-900 underline decoration-amber-300 underline-offset-2 outline-none focus:ring-2 focus:ring-teal-600"
+                  >
+                    ↳ {fmt(tpl.Mbmc)} ({fmt(tpl.Mbbm)})
+                  </button>
+                </li>
+              ))}
+            </ul>
+          ) : null}
+        </section>
       ) : null}
 
       {selected ? (

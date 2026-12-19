@@ -1,3 +1,4 @@
+import { formatDateISO } from '@his-next/i18n';
 import Link from 'next/link';
 import { Shell } from '@/components/Shell';
 import { ManageBrowse } from '@/components/ManageBrowse';
@@ -13,11 +14,14 @@ export const dynamic = 'force-dynamic';
  */
 export default async function MessageBoxPage() {
   const operator = await requireOperator();
-  const now = new Date();
-  const p = (n: number) => String(n).padStart(2, '0');
-  const ksrq = `${now.getFullYear()}-${p(now.getMonth() + 1)}-01`;
-  const lastDay = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
-  const jsrq = `${now.getFullYear()}-${p(now.getMonth() + 1)}-${p(lastDay)}`;
+  // dot-1599 (residual dot-1242): tháng mặc định theo ngày ICT qua
+  // formatDateISO (helper dot-1242), không theo múi giờ máy chủ — quanh
+  // nửa đêm đầu tháng ICT, giờ máy chủ UTC còn ở tháng trước.
+  const ym = formatDateISO().slice(0, 7);
+  const [year, month] = ym.split('-').map(Number);
+  const lastDay = new Date(Date.UTC(year, month, 0)).getUTCDate();
+  const ksrq = `${ym}-01`;
+  const jsrq = `${ym}-${String(lastDay).padStart(2, '0')}`;
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Hộp tin nhắn</h1>

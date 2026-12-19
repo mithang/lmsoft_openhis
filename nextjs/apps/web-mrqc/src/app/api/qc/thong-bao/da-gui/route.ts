@@ -1,4 +1,4 @@
-import { friendlyErrorMessage } from '@his-next/i18n';
+import { formatDateISO, friendlyErrorMessage } from '@his-next/i18n';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { getSession, SESSION_COOKIE } from '@/lib/session';
@@ -26,11 +26,15 @@ function toDateTime(v: string | undefined, endOfDay: boolean): string | undefine
 }
 
 function monthRange(): { ksrq: string; jsrq: string } {
-  const now = new Date();
-  const p = (n: number) => String(n).padStart(2, '0');
-  const first = `${now.getFullYear()}-${p(now.getMonth() + 1)}-01 00:00:00`;
-  const lastDay = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
-  return { ksrq: first, jsrq: `${now.getFullYear()}-${p(now.getMonth() + 1)}-${p(lastDay)} 23:59:59` };
+  // dot-1599 (residual dot-1242): tháng mặc định theo ngày ICT qua
+  // formatDateISO (helper dot-1242), không theo múi giờ máy chủ.
+  const ym = formatDateISO().slice(0, 7);
+  const [year, month] = ym.split('-').map(Number);
+  const lastDay = new Date(Date.UTC(year, month, 0)).getUTCDate();
+  return {
+    ksrq: `${ym}-01 00:00:00`,
+    jsrq: `${ym}-${String(lastDay).padStart(2, '0')} 23:59:59`,
+  };
 }
 
 export async function GET(req: NextRequest) {
