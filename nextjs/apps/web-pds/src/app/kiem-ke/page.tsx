@@ -6,7 +6,20 @@ import { YFBM_OPTIONS } from '@/lib/yfbm-options';
 
 export const dynamic = 'force-dynamic';
 
-/** /kiem-ke — dot-151 parity lõi kho PDS (bọc controller gốc, dữ liệu thật). */
+/**
+ * /kiem-ke — dot-151 parity lõi kho PDS (bọc controller gốc, dữ liệu thật).
+ * dot-1794: lưới trước đây chỉ 5 cột (ypCode/ypmc/llsl/sjslstr/pc) trong
+ * khi colModel hiển thị gốc InventoryQueryV2 (cùng endpoint
+ * SelectInventoryInfoList) có 25 cột — bổ sung đủ đúng thứ tự/nhãn gốc:
+ * ypgg/pdscy/zsm/sfcl (1 Có/2 Không như select gốc)/spje/pqje/ykje/
+ * pdlsjcy/pdpfjcy/ph/yxq/jj/lsj/llpfje/lllsje/sjpfje/sjlsje/deptdw/
+ * ycmc/py; SQL SelectInventoryInfoList select đủ + InventoryInfoVO đủ
+ * field nên dữ liệu thật, không sửa backend. Cột hidden gốc
+ * (deptSjsl/llsl_zxbz/pdmxId/zhyz/minSjsl/zxdw/CreateTime) không thêm.
+ * Tiền gốc không formatter toFixed nên không gắn money2 (verify
+ * dot-1787); zsm/sfcl gốc sửa inline trên lưới, cổng hiện chỉ đọc —
+ * lưu kiểm kê vẫn qua panel dưới, ghi rõ residual.
+ */
 export default async function Page() {
   const operator = await requireOperator();
   return (
@@ -18,8 +31,25 @@ export default async function Page() {
         listEndpoint: '/api/PharmacyDrugStorage/SelectInventoryInfoList', paged: true,
         columns: [
           { key: 'ypCode', header: 'Mã thuốc' }, { key: 'ypmc', header: 'Tên thuốc' },
+          { key: 'ypgg', header: 'Quy cách' },
           { key: 'llsl', header: 'Số lý thuyết', align: 'right' }, { key: 'sjslstr', header: 'Số thực tế', align: 'right' },
-          { key: 'pc', header: 'Lô' },
+          { key: 'pdscy', header: 'Thừa thiếu số lượng', align: 'right' },
+          { key: 'zsm', header: 'Mã truy xuất', align: 'center' },
+          { key: 'sfcl', header: 'Có tách lẻ không', align: 'center', labels: { '1': 'Có', '2': 'Không' } },
+          { key: 'spje', header: 'Số tiền kiểm kê thực tế', align: 'right' },
+          { key: 'pqje', header: 'Số tiền trước kiểm kê', align: 'right' },
+          { key: 'ykje', header: 'Số tiền thừa thiếu', align: 'right' },
+          { key: 'pdlsjcy', header: 'Chênh lệch giá bán lẻ kiểm kê', align: 'right' },
+          { key: 'pdpfjcy', header: 'Chênh lệch giá nhập kiểm kê', align: 'right' },
+          { key: 'ph', header: 'Số lô', align: 'center' }, { key: 'pc', header: 'Lô' },
+          { key: 'yxq', header: 'Hạn sử dụng' },
+          { key: 'jj', header: 'Giá nhập', align: 'right' }, { key: 'lsj', header: 'Giá bán lẻ', align: 'right' },
+          { key: 'llpfje', header: 'Tiền giá nhập(Lý thuyết)', align: 'right' },
+          { key: 'lllsje', header: 'Tiền bán lẻ(Lý thuyết)', align: 'right' },
+          { key: 'sjpfje', header: 'Tiền giá nhập(Thực tế)', align: 'right' },
+          { key: 'sjlsje', header: 'Tiền bán lẻ(Thực tế)', align: 'right' },
+          { key: 'deptdw', header: 'Đơn vị' }, { key: 'ycmc', header: 'Xuất xứ' },
+          { key: 'py', header: 'Pinyin' },
         ],
         rowKey: 'ypCode',
         // dot-1588: gốc StockInventory nạp ddlRQ từ GetPDDateDropdownList
