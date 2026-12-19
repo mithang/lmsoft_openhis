@@ -56,7 +56,8 @@ export const ROUNDING_FILTER_LABELS: Record<RoundingFilter, string> = {
  * 'in' — cùng định nghĩa với #49 (web-sett in-hos-list.ts).
  */
 export function roundingStatus(row: InHosPatientRow): 'in' | 'discharged' {
-  return String(row.zybz ?? '') === '3' ? 'discharged' : 'in';
+  // dot-1535: trim như zybzLabel cùng field — ' 3 ' là đã ra viện, không phải đang nằm.
+  return String(row.zybz ?? '').trim() === '3' ? 'discharged' : 'in';
 }
 
 /** Lọc danh sách đi buồng theo trạng thái + khu/buồng (bqmc, '' = tất cả). */
@@ -84,8 +85,9 @@ export function wardOptions(rows: RoundingRow[]): string[] {
  * đang nằm thì ghi rõ mã trạng thái thô (không đoán nghĩa mã khác).
  */
 export function roundingStatusText(row: InHosPatientRow): string {
-  if (String(row.zybz ?? '') === '3') return 'Đã ra viện (mã 3)';
-  if (row.zybz) return `Đang nằm (mã ${row.zybz})`;
+  const code = String(row.zybz ?? '').trim();
+  if (code === '3') return 'Đã ra viện (mã 3)';
+  if (code) return `Đang nằm (mã ${code})`;
   return 'Đang nằm';
 }
 

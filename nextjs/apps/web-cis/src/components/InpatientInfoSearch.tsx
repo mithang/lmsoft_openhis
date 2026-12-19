@@ -35,17 +35,20 @@ function cell(v: unknown): string {
  * (EntryRegistrationDmnService.cs:206): 1 → Nam, 2 → Nữ, khác → Không rõ.
  */
 export function sexLabel(sex: string | null | undefined): string {
-  if (sex === '1') return 'Nam';
-  if (sex === '2') return 'Nữ';
-  if (sex === null || sex === undefined || sex === '') return '—';
+  // dot-1535: mã cột char có thể đệm khoảng trắng; chỉ khoảng trắng = trống.
+  const code = (sex ?? '').trim();
+  if (code === '1') return 'Nam';
+  if (code === '2') return 'Nữ';
+  if (code === '') return '—';
   return 'Không rõ';
 }
 
 /** Trạng thái nội trú: mã 3 = đã xuất viện (bằng chứng Sett/mobile); mã khác giữ mã, không đoán. */
 export function zybzLabel(v: string | null | undefined): string {
-  if (v === null || v === undefined || v === '') return '—';
-  if (String(v).trim() === '3') return 'Đã xuất viện (mã 3)';
-  return `Đang nằm (mã ${String(v).trim()})`;
+  const code = String(v ?? '').trim();
+  if (code === '') return '—';
+  if (code === '3') return 'Đã xuất viện (mã 3)';
+  return `Đang nằm (mã ${code})`;
 }
 
 function field(label: string, value: unknown, testId?: string) {

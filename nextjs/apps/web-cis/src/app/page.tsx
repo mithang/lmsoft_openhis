@@ -242,8 +242,8 @@ export default async function DashboardPage({ searchParams }: PageProps) {
                   { key: 'yfCode', header: 'Mã', render: (r) => r.yfCode },
                   { key: 'yfmc', header: 'Tên cách dùng', render: (r) => r.yfmc },
                   { key: 'py', header: 'Mã vần', render: (r) => r.py ?? '—' },
-                  { key: 'yplx', header: 'Loại', render: (r) => (r.yplx === '1' ? 'Thuốc tây' : r.yplx === '2' ? 'Thuốc đông y' : `Loại ${r.yplx ?? '—'}`) },
-                  { key: 'zt', header: 'Hiệu lực', render: (r) => (r.zt === '1' ? '✓ Hiệu lực' : r.zt === '0' ? 'Ngừng dùng' : `Hiệu lực ${r.zt ?? '—'}`) },
+                  { key: 'yplx', header: 'Loại', render: (r) => { const c = (r.yplx ?? '').trim(); return c === '1' ? 'Thuốc tây' : c === '2' ? 'Thuốc đông y' : c ? `Loại ${c}` : '—'; } },
+                  { key: 'zt', header: 'Hiệu lực', render: (r) => { const c = (r.zt ?? '').trim(); return c === '1' ? '✓ Hiệu lực' : c === '0' ? 'Ngừng dùng' : c ? `Hiệu lực ${c}` : '—'; } },
                 ]}
                 rows={pageRows}
                 emptyTitle="Không tìm thấy cách dùng thuốc"

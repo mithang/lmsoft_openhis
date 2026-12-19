@@ -63,6 +63,19 @@ export interface AreaWithDepts {
   relations: WardDeptRelation[];
 }
 
+/** Mã khu chuẩn hoá so khớp/selector: cột char đệm khoảng trắng không thành khu lạ. */
+export function areaCodeValue(v: string | null | undefined): string {
+  return (v ?? '').trim();
+}
+
+/** Nhãn option khu bệnh: tên trống/khoảng trắng lùi mã, mã trống chỉ hiện tên, cả hai trống '—'. */
+export function areaOptionLabel(area: PatiArea): string {
+  const name = (area.bqmc ?? '').trim();
+  const code = areaCodeValue(area.bqCode);
+  if (name && code) return `${name} (${code})`;
+  return name || code || '—';
+}
+
 /** Gắn quan hệ khoa–khu vào từng khu theo mã khu (`bq` = `bqCode`). */
 export function groupRelationsByArea(
   areas: PatiArea[],
@@ -70,7 +83,7 @@ export function groupRelationsByArea(
 ): AreaWithDepts[] {
   return areas.map((area) => ({
     area,
-    relations: relations.filter((r) => (r.bq ?? '') === (area.bqCode ?? '')),
+    relations: relations.filter((r) => areaCodeValue(r.bq) === areaCodeValue(area.bqCode)),
   }));
 }
 
@@ -79,8 +92,8 @@ export function orphanRelations(
   areas: PatiArea[],
   relations: WardDeptRelation[],
 ): WardDeptRelation[] {
-  const codes = new Set(areas.map((a) => a.bqCode ?? ''));
-  return relations.filter((r) => !codes.has(r.bq ?? ''));
+  const codes = new Set(areas.map((a) => areaCodeValue(a.bqCode)));
+  return relations.filter((r) => !codes.has(areaCodeValue(r.bq)));
 }
 
 /** Lọc quan hệ theo mã khu; `areaCode=null` = tất cả các khu. */
@@ -88,8 +101,9 @@ export function filterRelationsByArea(
   relations: WardDeptRelation[],
   areaCode: string | null,
 ): WardDeptRelation[] {
-  if (!areaCode) return relations;
-  return relations.filter((r) => (r.bq ?? '') === areaCode);
+  const code = areaCodeValue(areaCode);
+  if (!code) return relations;
+  return relations.filter((r) => areaCodeValue(r.bq) === code);
 }
 
 /** Lọc quan hệ theo từ khóa trên mã/tên khoa + mã/tên khu (contains). */

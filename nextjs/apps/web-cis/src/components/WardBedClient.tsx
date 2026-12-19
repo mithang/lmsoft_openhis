@@ -3,6 +3,8 @@ import { friendlyErrorMessage } from '@his-next/i18n';
 
 import { useEffect, useMemo, useState } from 'react';
 import {
+  areaCodeValue,
+  areaOptionLabel,
   filterRelationsByArea,
   filterRelationsByKeyword,
   groupRelationsByArea,
@@ -128,8 +130,8 @@ export function WardBedClient() {
         >
           <option value={ALL_AREAS}>Tất cả các khu</option>
           {areas.map((a) => (
-            <option key={a.bqId ?? a.bqCode ?? a.bqmc} value={a.bqCode ?? ''}>
-              {a.bqmc ?? a.bqCode ?? '—'} ({a.bqCode ?? '—'})
+            <option key={a.bqId ?? a.bqCode ?? a.bqmc} value={areaCodeValue(a.bqCode)} disabled={!areaCodeValue(a.bqCode)}>
+              {areaOptionLabel(a)}
             </option>
           ))}
         </select>
@@ -163,9 +165,9 @@ export function WardBedClient() {
               data-testid={`area-widget-${area.bqCode ?? ''}`}
               className="rounded-md border border-slate-200 bg-white p-4"
             >
-              <p className="text-base font-semibold text-slate-900">{area.bqmc ?? '—'}</p>
+              <p className="text-base font-semibold text-slate-900">{(area.bqmc ?? '').trim() || '—'}</p>
               <p className="mt-1 text-sm text-slate-600">
-                Mã khu: <span className="font-mono">{area.bqCode ?? '—'}</span>
+                Mã khu: <span className="font-mono">{areaCodeValue(area.bqCode) || '—'}</span>
               </p>
               <p className="mt-2 text-sm text-slate-900">
                 Khoa thuộc khu: <strong>{depts.length}</strong>

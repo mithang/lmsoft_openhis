@@ -4,7 +4,7 @@ import { friendlyErrorMessage } from '@his-next/i18n';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { ErrorState, LoadingState } from '@his-next/ui-web';
-import { lockText, type UserRow } from '../UsersClient';
+import { lockText, ztLabel, type UserRow } from '../UsersClient';
 
 interface DetailResponse {
   ok?: boolean;
@@ -102,7 +102,7 @@ export function UserDetailClient({ account }: { account: string }) {
         <Field label="Ngôn ngữ" value={text(row.languageType)} />
         <Field
           label="Trạng thái khóa"
-          value={`${lockText(row.locked)}${row.zt !== null && row.zt !== undefined && row.zt !== '' ? ` (${row.zt === '1' ? 'Đang dùng' : row.zt === '0' ? 'Ngừng dùng' : `Trạng thái ${row.zt}`})` : ''}`}
+          value={`${lockText(row.locked)}${ztLabel(row.zt) ? ` (${ztLabel(row.zt)})` : ''}`}
         />
       </dl>
 

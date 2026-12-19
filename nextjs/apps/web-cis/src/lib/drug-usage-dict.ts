@@ -20,8 +20,9 @@ export type YplxFilter = '' | '1' | '2';
 
 /** "1" thuốc tây, "2" thuốc đông y, còn lại chưa rõ loại — không bịa nhãn khác. */
 export function yplxLabel(yplx: string | null | undefined): string {
-  if (yplx === '1') return 'Thuốc tây';
-  if (yplx === '2') return 'Thuốc đông y';
+  const code = (yplx ?? '').trim();
+  if (code === '1') return 'Thuốc tây';
+  if (code === '2') return 'Thuốc đông y';
   return 'Chưa rõ loại';
 }
 

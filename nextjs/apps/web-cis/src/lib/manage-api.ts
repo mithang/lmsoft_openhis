@@ -700,8 +700,9 @@ export const GHZT_LABELS: Record<string, string> = {
   '2': 'Đã trả',
 };
 export function ghztLabel(v: string | null | undefined): string {
-  if (v === null || v === undefined || v === '') return 'Không rõ';
-  return GHZT_LABELS[v] ?? `Không rõ (${v})`;
+  const code = (v ?? '').trim();
+  if (code === '') return 'Không rõ';
+  return GHZT_LABELS[code] ?? `Không rõ (${code})`;
 }
 
 export interface OutpRegQuery {

@@ -36,6 +36,15 @@ function text(v: unknown): string {
   return String(v);
 }
 
+/** Nhãn zt dùng chung danh sách/chi tiết: trim mã đệm, trống -> '' (không hiện hậu tố rỗng). */
+export function ztLabel(zt: string | null | undefined): string {
+  const code = (zt ?? '').trim();
+  if (code === '') return '';
+  if (code === '1') return 'Đang dùng';
+  if (code === '0') return 'Ngừng dùng';
+  return `Trạng thái ${code}`;
+}
+
 /** Trạng thái khóa — chỉ ghi đúng giá trị dữ liệu, không suy diễn thêm. */
 export function lockText(locked: boolean | null): string {
   if (locked === true) return 'Đã khóa';
@@ -277,7 +286,7 @@ export function UsersClient() {
               render: (r: UserRow) => (
                 <span>
                   {lockText(r.locked)}
-                  {r.zt !== null && r.zt !== undefined && r.zt !== '' ? ` (${r.zt === '1' ? 'Đang dùng' : r.zt === '0' ? 'Ngừng dùng' : `Trạng thái ${r.zt}`})` : ''}
+                  {ztLabel(r.zt) ? ` (${ztLabel(r.zt)})` : ''}
                 </span>
               ),
             },
