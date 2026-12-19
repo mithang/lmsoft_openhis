@@ -130,7 +130,7 @@ export function StaffClient() {
             { key: 'name', header: 'Họ tên', render: (r: StaffRow) => text(r.name) },
             { key: 'position', header: 'Chức vụ / vị trí', render: (r: StaffRow) => text(r.position) },
             { key: 'title', header: 'Chức danh', render: (r: StaffRow) => text(r.title) },
-            { key: 'deptRole', header: 'Vai trò khoa (LIS)', render: (r: StaffRow) => text(r.deptRole) },
+            { key: 'deptRole', header: 'Vai trò khoa', render: (r: StaffRow) => text(r.deptRole) },
             { key: 'hisCode', header: 'Mã HIS', render: (r: StaffRow) => <span className="font-mono text-[13px]">{text(r.hisCode)}</span> },
             { key: 'phone', header: 'Điện thoại', render: (r: StaffRow) => text(r.phone) },
           ]}

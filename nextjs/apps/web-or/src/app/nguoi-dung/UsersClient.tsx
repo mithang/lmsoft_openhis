@@ -43,11 +43,6 @@ export function lockText(locked: boolean | null): string {
   return 'Không rõ';
 }
 
-function shortOrgId(organizeId: string | null): string {
-  if (!organizeId) return '—';
-  return organizeId.length > 13 ? `${organizeId.slice(0, 8)}…` : organizeId;
-}
-
 const PAGE_SIZES = [5, 10] as const;
 
 /**
@@ -262,14 +257,9 @@ export function UsersClient() {
             {
               key: 'org',
               header: 'Tổ chức',
-              render: (r: UserRow) =>
-                r.organizeName ? (
-                  r.organizeName
-                ) : (
-                  <span title={r.organizeId ?? ''} className="font-mono text-[13px]">
-                    {shortOrgId(r.organizeId)}
-                  </span>
-                ),
+              // dot-1482: tên tổ chức trống hiện '—', không fallback GUID
+              // organizeId rút gọn/title GUID đầy đủ (tiền lệ MRQC dot-1415).
+              render: (r: UserRow) => r.organizeName ?? '—',
             },
             {
               key: 'status',

@@ -11,4 +11,4 @@ export const PHI_MO_TARGET_HREF = '/mau-phi';
 export const PHI_MO_TARGET_LABEL = 'Mở mẫu phí mổ / danh mục hạng mục phí';
 export const PHI_MO_LIMIT_NOTE =
   'Báo cáo phí mổ theo ca/khoa/thời gian chưa có (Report Server chưa mở). Trong lúc chờ, tra cứu khoản phí và đơn giá ở danh mục hạng mục phí thật — chưa phải báo cáo phí theo ca mổ.';
-export const PHI_MO_TARGET_SOURCE = 'Danh mục phí (API gốc, chỉ đọc)';
+export const PHI_MO_TARGET_SOURCE = 'Danh mục phí (hệ thống gốc, chỉ đọc)';

@@ -54,9 +54,9 @@ export function PatientSearch() {
               className="min-h-[44px] rounded-md border border-slate-300 px-3 text-base outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-600"
             >
               <option value="">Tất cả trạng thái</option>
-              <option value="1">1 — Chờ đăng ký</option>
-              <option value="2">2 — Đã đăng ký</option>
-              <option value="3">3 — Đăng ký đã hủy</option>
+              <option value="1">Chờ đăng ký</option>
+              <option value="2">Đã đăng ký</option>
+              <option value="3">Hủy đăng ký</option>
             </select>
           </label>
           <label className="flex flex-col gap-1 text-sm font-medium text-slate-800">
@@ -90,7 +90,7 @@ export function PatientSearch() {
           <BlockedPanel
             kind="BLOCKED-NO-API"
             title="Chưa tải được danh sách bệnh nhân mổ"
-            endpoint={result.endpoint ?? 'POST api/ORPatient/ORPatList (OR.API 5331)'}
+            endpoint="Danh sách bệnh nhân đăng ký mổ (hệ thống gốc)"
             unlock={result.unlock}
           >
             <p className="mt-2 text-sm text-slate-600">{result.detail ?? result.error}</p>
@@ -107,7 +107,7 @@ export function PatientSearch() {
             ]}
             rows={[]}
             emptyTitle="Chưa có bệnh nhân để hiển thị"
-            emptyDescription="Nhập điều kiện lọc rồi bấm “Tìm bệnh nhân mổ”. Danh sách thật chỉ tải được khi API gốc mở khóa — hiện chưa có dòng dữ liệu nào, không phải do bạn lọc sai."
+            emptyDescription="Nhập điều kiện lọc rồi bấm “Tìm bệnh nhân mổ”. Danh sách thật chỉ tải được khi hệ thống gốc mở khóa — hiện chưa có dòng dữ liệu nào, không phải do bạn lọc sai."
           />
         ) : null}
       </div>

@@ -10,9 +10,9 @@ export default async function Page() {
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Cấp bậc vết mổ</h1>
-      <p className="mt-1 text-sm text-slate-600">Mục cấp vết mổ gốc — đọc/ghi thật qua API gốc.</p>
+      <p className="mt-1 text-sm text-slate-600">Danh mục cấp vết mổ gốc — đọc/ghi thật từ hệ thống gốc.</p>
       <CatalogPanel title="Danh mục cấp vết mổ" base="/api/OpNotchGrade"
-        columns={[{key:'Code',label:'Mã cấp'},{key:'Name',label:'Tên cấp'},{key:'Id',label:'Mã'}]}
+        columns={[{key:'Code',label:'Mã cấp'},{key:'Name',label:'Tên cấp'},{key:'Id',label:'Mã bản ghi'}]}
         formFields={[{name:'Code',label:'Mã cấp',required:true},{name:'Name',label:'Tên cấp',required:true}]} />
     </Shell>
   );

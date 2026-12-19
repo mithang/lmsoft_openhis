@@ -20,7 +20,7 @@ describe('dot-225 trường select OR', () => {
     for (const rel of [
       'src/app/bao-cao/Client.tsx',
       'src/app/ca-mo/dang-ky-sau-mo/Client.tsx',
-      'src/app/lich-mo/page.tsx',
+      'src/app/lich-mo/Client.tsx',
     ]) {
       const t = read(rel);
       expect(t).toContain("name:'djzt',label:'Trạng thái đăng ký',type:'select'");
@@ -31,13 +31,13 @@ describe('dot-225 trường select OR', () => {
   });
 
   it('sqlx/sszt/ssjb là select enum gốc', () => {
-    const lich = read('src/app/lich-mo/page.tsx');
+    const lich = read('src/app/lich-mo/Client.tsx');
     expect(lich).toContain("name:'sqlx',label:'Trạng thái đơn',type:'select'");
-    expect(lich).toContain("{value:'1',label:'Đã gửi đơn'}");
+    expect(lich).toContain("{value:'1',label:'Chờ duyệt'}"); // dot-1482: EnumSqzt gốc
     const sap = read('src/app/sap-xep/Client.tsx');
     expect(sap).toContain("name:'sszt',label:'Trạng thái phẫu thuật',type:'select'");
     for (const v of ['1', '2', '3', '4']) expect(sap).toContain(`value:'${v}'`);
-    const ca = read('src/app/ca-mo/page.tsx');
+    const ca = read('src/app/ca-mo/Client.tsx');
     expect(ca).toContain("name:'ssjb',label:'Cấp phẫu thuật',type:'select'");
     expect(ca).toContain("{value:'4',label:'Cấp IV'}");
   });

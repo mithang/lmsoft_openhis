@@ -488,7 +488,7 @@ export function CatalogPanel({
         submitLabel="Lưu"
         confirmText="Lưu bản ghi này vào dữ liệu thật?"
         fields={[
-          { name: 'keyValue', label: 'Mã (để trống khi thêm mới)', placeholder: 'Mã bản ghi khi sửa' },
+          { name: 'keyValue', label: 'Mã bản ghi (để trống khi thêm mới)', placeholder: 'Mã bản ghi khi sửa' },
           ...formFields,
         ]}
         buildParams={(v) => {
