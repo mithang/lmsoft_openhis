@@ -233,6 +233,9 @@ export function Field({
       {type === 'textarea' ? (
         <textarea required={required} rows={3} className={inputCls} value={value} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} />
       ) : type === 'checkbox' ? (
+        // dot-1446: preload nhận cả 'true' (dạng gốc khi ghi) lẫn '1'
+        // (dạng cũ trong DB) như formSerialize gốc; toggle gửi
+        // 'true'/'false' đúng gốc, không phải '1'/'0'.
         <input type="checkbox" className="h-5 w-5" checked={value === 'true' || value === '1'} onChange={(e) => onChange(e.target.checked ? 'true' : 'false')} />
       ) : options ? (
         <select required={required} className={inputCls} value={value} onChange={(e) => onChange(e.target.value)}>
@@ -293,7 +296,8 @@ export function EntityForm({
         if (missing) { setError(`Vui lòng nhập ${labelOf(missing)}`); return; }
         // dot-409: trường gốc là số mà nhập chữ/1e999 thì applyEntityEdits gửi
         // nguyên chuỗi hoặc Infinity (JSON thành null) tới POST ghi. Chặn tiếng
-        // Việt trước onSubmit; âm/rỗng giữ nguyên chính sách cũ của EMR.
+        // Việt trước onSubmit; âm giữ nguyên, rỗng (xóa trắng số gốc) thì
+        // applyEntityEdits bỏ field theo dot-1446.
         const badNum = keys.find(
           (k) => typeof initial[k] === 'number' && (edits[k] ?? '').trim() !== '' && !Number.isFinite(Number(edits[k])),
         );

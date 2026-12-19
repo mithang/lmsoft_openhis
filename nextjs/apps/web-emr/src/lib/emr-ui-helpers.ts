@@ -300,6 +300,33 @@ export function scalarEntries(row: EmrUiRow): [string, string][] {
 }
 
 /**
+ * dot-1446 checkbox điều dưỡng: 6 trường string trong cả 3 entity
+ * bl_hljl_yb/wz/ss. Giá trị GỐC chứng minh từ web .NET: Form/SSForm/
+ * WZForm checkbox không value, formSerialize (framework-ui) post
+ * boolean is(':checked') -> form-encode 'true'/'false' vào string
+ * entity (controller/service không convert), preload formSerialize
+ * nhận cả 'true' lẫn '1' là checked. Vậy '1'/'0' KHÔNG phải dạng gốc
+ * khi ghi (chỉ là dạng cũ có thể còn trong DB) — không map sang
+ * '1'/'0'. Lệch thật trước dot-1446: tạo mới/sửa gốc null mà không
+ * chạm checkbox thì edits '' bị applyEntityEdits bỏ field (lưu null),
+ * gốc '1'/'0' không chạm thì giữ nguyên dạng cũ; trong khi gốc luôn
+ * post đủ 6 checkbox boolean mỗi lần lưu. Chuẩn hóa khi lưu phiếu:
+ * checked ('1'/'true'/true/1) -> 'true', còn lại -> 'false'.
+ */
+export const NURSING_CHECKBOX_FIELDS = [
+  'zbdmbz', 'fcssaqb', 'shssaqb', 'fcssfxpgb', 'shssfxpgb', 'glbz',
+] as const;
+
+export function normalizeNursingCheckboxFields(entity: EmrUiRow): EmrUiRow {
+  const out: EmrUiRow = { ...entity };
+  for (const k of NURSING_CHECKBOX_FIELDS) {
+    const v = entity[k];
+    out[k] = v === true || v === 1 || v === '1' || v === 'true' ? 'true' : 'false';
+  }
+  return out;
+}
+
+/**
  * Gộp giá trị form (chuỗi) vào entity gốc: giữ nguyên trường lồng không sửa,
  * ép lại số/bool theo kiểu gốc khi parse được, chuỗi rỗng giữ rỗng (không
  * tự ý thành null — backend/domain gốc quyết).
@@ -313,8 +340,27 @@ export function applyEntityEdits(original: EmrUiRow, edits: Record<string, strin
     // Newtonsoft bind '' vào int/DateTime/decimal không-nullable là lỗi
     // deserialize (vd Zt/CreateTime của entity cấu trúc, ZDOrder chẩn
     // đoán trang bìa), trong khi bỏ trường thì backend dùng mặc định.
-    // Trường gốc có giá trị mà người dùng xóa trắng vẫn giữ '' (xóa thật).
+    // Trường gốc chuỗi có giá trị mà người dùng xóa trắng vẫn giữ ''
+    // (xóa thật).
     if (raw === '' && (orig === undefined || orig === null)) {
+      delete out[k];
+      continue;
+    }
+    // dot-1446: trường GỐC LÀ SỐ mà xóa trắng (kể cả khoảng trắng) thì
+    // BỎ field thay vì gửi ''/khoảng trắng. Căn cứ DTO đích EntityForm:
+    // nullable (Blctgl qx int?, Blys ListSource/yslx/px int?, BasyOp
+    // SSLX int?/SQZBSJT decimal?, BasyVO decimal? trừ NL) bỏ field =
+    // null khi insert, = giữ giá trị cũ ở update skip-null (Blys
+    // ListSource ?? cũ) — tương đương ''->null đã chứng minh dot-1407;
+    // không-nullable (bl_ElementDomain Id/Zt, detail
+    // Id/ElementId/Table_Column_No/Element_Type/Sybz/Px/Zt, ZDOrder,
+    // SSOrder, NL decimal) '' là lỗi deserialize chắc chắn (harness
+    // dot-1407), bỏ field -> backend mặc định 0 như trường mới
+    // dot-1407. Không gửi null: helper generic không biết DTO và chưa
+    // chứng minh null bind được vào số không-nullable. Hệ quả ghi rõ:
+    // xóa trắng số nullable ở update skip-null không xóa được giá trị
+    // cũ (backend không phân biệt), số không-nullable thành 0.
+    if (typeof orig === 'number' && raw.trim() === '') {
       delete out[k];
       continue;
     }

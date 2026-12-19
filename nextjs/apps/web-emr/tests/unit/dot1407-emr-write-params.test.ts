@@ -35,7 +35,7 @@ describe('dot-1407 — EMR write params', () => {
       .toEqual({ Table_Name: 'T', Px: '2' });
     // Gốc null + trống -> bỏ; gốc có giá trị + xóa trắng -> giữ ''.
     expect(applyEntityEdits({ a: null, b: 'cũ' }, { a: '', b: '' })).toEqual({ b: '' });
-    expect(applyEntityEdits({ px: 1 }, { px: '' })).toEqual({ px: '' });
+    expect(applyEntityEdits({ px: 1 }, { px: '' })).toEqual({}); // dot-1446: xóa trắng số gốc -> bỏ field, không gửi ''
   });
 
   it('BFF/lib/client: isLock int 1/2, không còn boolean', () => {

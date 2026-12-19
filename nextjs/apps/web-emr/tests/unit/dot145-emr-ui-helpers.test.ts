@@ -34,7 +34,7 @@ describe('dot-145 — helper UI EMR', () => {
     const out = applyEntityEdits(orig, { px: '5', zt: 'false', name: 'mới', added: 'x' });
     expect(out).toEqual({ px: 5, zt: false, name: 'mới', nested: { keep: 1 }, added: 'x' });
     expect(applyEntityEdits({ px: 1 }, { px: 'không-phải-số' }).px).toBe('không-phải-số');
-    expect(applyEntityEdits({ px: 1 }, { px: '' }).px).toBe('');
+    expect(applyEntityEdits({ px: 1 }, { px: '' })).toEqual({}); // dot-1446: xóa trắng số gốc -> bỏ field
   });
 
   it('parseSegments/formatSegments lượng vào/ra qua lại được (dot-1407: string[][] như DTO gốc)', () => {

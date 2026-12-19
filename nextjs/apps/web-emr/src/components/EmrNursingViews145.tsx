@@ -3,7 +3,8 @@
 import { useState } from 'react';
 import { DEFAULT_ZYH } from '@/lib/emr-record';
 import {
-  HLJL_COLS, NURSING_PAT_COLS, fieldText, formatSegments, parseSegments, rowKeyValue,
+  HLJL_COLS, NURSING_CHECKBOX_FIELDS, NURSING_PAT_COLS, fieldText, formatSegments,
+  normalizeNursingCheckboxFields, parseSegments, rowKeyValue,
 } from '@/lib/emr-ui-helpers';
 import {
   ConfirmDelete, DataTable, EntityForm, Field, LimitNote, Notice, State,
@@ -114,13 +115,16 @@ export function NursingView({
           title={editing.keyValue ? 'Sửa phiếu điều dưỡng' : 'Thêm phiếu điều dưỡng'}
           initial={editing.entity}
           fields={editing.keyValue ? undefined : sampleFields} requiredFields={['zyh','xm','rq','sj']}
-          ensureFields={['hlgcjg','hlczjg','gms','dghl','jybq','zbdmbz','fcssaqb','shssaqb','fcssfxpgb','shssfxpgb','glbz']}
+          ensureFields={['hlgcjg','hlczjg','gms','dghl','jybq',...NURSING_CHECKBOX_FIELDS]}
           fieldTypes={{ hlgcjg: 'textarea', hlczjg: 'textarea', gms: 'textarea', dghl: 'textarea', jybq: 'textarea', zbdmbz: 'checkbox', fcssaqb: 'checkbox', shssaqb: 'checkbox', fcssfxpgb: 'checkbox', shssfxpgb: 'checkbox', glbz: 'checkbox' }}
           submitLabel="Lưu phiếu"
           busy={busy}
           onCancel={() => setEditing(null)}
           onSubmit={(entity) => {
-            void submit('/api/emr/nursing', { action: 'submit', hllx, entity, keyValue: editing.keyValue },
+            // dot-1446: gốc luôn post đủ 6 checkbox 'true'/'false' mỗi
+            // lần lưu (kể cả không chạm/tạo mới) — chuẩn hóa tại đây,
+            // preload Field vẫn nhận '1'/'true' là checked.
+            void submit('/api/emr/nursing', { action: 'submit', hllx, entity: normalizeNursingCheckboxFields(entity), keyValue: editing.keyValue },
               'Đã lưu phiếu điều dưỡng.').then((r) => { if (r.ok) setEditing(null); });
           }}
         />
