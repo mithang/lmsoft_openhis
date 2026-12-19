@@ -20,10 +20,10 @@ export default async function DoctorAdvicePage({ searchParams }: { searchParams:
       <h1 className="text-2xl font-bold text-slate-900">Y lệnh bệnh nhân trung tâm</h1>
       <p className="mt-1 text-sm text-slate-600">
         Danh sách y lệnh của một bệnh nhân theo số nhập viện và loại y lệnh. Dữ liệu thật
-        từ hệ thống gốc, kết nối bằng quyền truy cập của hệ thống — tổ chức mẫu, chỉ đọc, không ghi.
+        từ hệ thống gốc, kết nối bằng quyền truy cập của hệ thống — chỉ đọc, không ghi.
       </p>
       <p className="mt-1 text-sm text-amber-800">
-        Lưu ý dữ liệu gốc: loại y lệnh hiển thị &quot;Dài h?n&quot; là lỗi mã hóa ký tự từ hệ thống gốc (ký tự
+        Lưu ý dữ liệu gốc: nếu loại y lệnh hiển thị &quot;Dài h?n&quot; thì đó là lỗi mã hóa ký tự từ hệ thống gốc (ký tự
         &quot;ạ&quot; đã bị thay bằng &quot;?&quot; ngay trong dữ liệu trả về), tên thuốc còn tiếng Trung
         gốc — hiển thị đúng như hệ thống gốc trả, không tự dịch.
       </p>

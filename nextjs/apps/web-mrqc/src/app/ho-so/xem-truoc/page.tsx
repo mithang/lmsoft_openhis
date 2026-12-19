@@ -29,8 +29,7 @@ export default async function PreviewPage({ searchParams }: { searchParams: Prom
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Xem trước hồ sơ</h1>
       <p className="mt-1 text-sm text-slate-600">
-        {XEM_TRUOC_LIMIT_NOTE} Dữ liệu thật từ hệ thống gốc, kết nối bằng quyền truy cập của hệ thống — tổ
-        chức mẫu, chỉ đọc, không ghi. Tên văn bản là dữ liệu gốc, có thể còn tiếng Trung — hiển thị đúng như hệ thống gốc trả.
+        {XEM_TRUOC_LIMIT_NOTE} Dữ liệu thật từ hệ thống gốc, kết nối bằng quyền truy cập của hệ thống — chỉ đọc, không ghi. Tên văn bản là dữ liệu gốc, có thể còn tiếng Trung — hiển thị đúng như hệ thống gốc trả.
       </p>
       <p className="mt-2 text-sm">
         <Link prefetch={false} href={XEM_TRUOC_TREE_HREF} className="font-medium text-teal-700 underline">

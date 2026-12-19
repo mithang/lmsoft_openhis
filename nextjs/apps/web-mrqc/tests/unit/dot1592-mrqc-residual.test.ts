@@ -35,13 +35,13 @@ describe('dot-1592 MRQC residual chắc chắn', () => {
     expect(sso).toContain(
       'Danh sách trống ở đây không có nghĩa là chưa có dữ liệu; thử lại sẽ tải đúng từ khóa và trang của lần yêu cầu trước.',
     );
-    expect(sso).toContain(
-      "emptyTitle={state.applied ? 'Không tìm thấy dòng nhật ký nào' : 'Chưa có dòng nhật ký nào'}",
-    );
-    expect(sso).toContain(
-      "emptyTitle={state.applied ? 'Không tìm thấy vai trò nào' : 'Chưa có vai trò nào'}",
-    );
-    expect(sso).toContain('khớp từ khóa đã tìm “${state.applied}” trong dữ liệu trả về');
+    // dot-1608: empty qua emptyProps (thêm phân biệt trang vượt tổng),
+    // wording rỗng thật/không khớp giữ nguyên.
+    expect(sso).toContain("{...emptyProps(state.grid, state.applied, 'dòng nhật ký')}");
+    expect(sso).toContain("{...emptyProps(state.grid, state.applied, 'vai trò')}");
+    expect(sso).toContain('`Không tìm thấy ${noun} nào`');
+    expect(sso).toContain('`Chưa có ${noun} nào`');
+    expect(sso).toContain('khớp từ khóa đã tìm “${applied}” trong dữ liệu trả về');
     expect(sso).not.toContain('hiện đang trống hoặc không khớp từ khóa');
     // Payload giữ nguyên.
     expect(sso).toContain(

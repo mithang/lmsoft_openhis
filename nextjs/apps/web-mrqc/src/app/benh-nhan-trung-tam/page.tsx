@@ -17,8 +17,7 @@ export default async function CenterPatientsPage() {
       <h1 className="text-2xl font-bold text-slate-900">Danh sách bệnh nhân trung tâm</h1>
       <p className="mt-1 text-sm text-slate-600">
         Bệnh nhân trung tâm kiểm soát chất lượng (đang nằm viện / xuất viện / ngoại trú) theo khoảng ngày
-        nhập viện. Dữ liệu thật từ hệ thống gốc, kết nối bằng quyền truy cập của hệ thống — tổ chức mẫu, chỉ
-        đọc, không ghi.
+        nhập viện. Dữ liệu thật từ hệ thống gốc, kết nối bằng quyền truy cập của hệ thống — chỉ đọc, không ghi.
       </p>
       <ManageBrowse
         apiPath="/api/qc/benh-nhan-trung-tam"

@@ -29,13 +29,13 @@ describe('dot-1550 MRQC empty/error residual', () => {
     expect(sysConfig).toContain('!rows.length && !loading && !loadError && loadedKeyword !== null');
     expect(sysConfig).toContain('Không tìm thấy dòng cấu hình nào khớp từ khóa');
     expect(sysConfig).toContain('Chưa có dòng cấu hình nào trong dữ liệu trả về của tổ chức này.');
-    expect(sysConfig).toContain('Số dòng khớp từ khóa: ${rows.length}');
+    expect(sysConfig).toContain('Số dòng khớp từ khóa đã tìm “${loadedKeyword.trim()}”: ${rows.length}'); // dot-1608: đếm gắn từ khóa đã tìm
   });
 
   it('SysConfig: lỗi tải riêng kèm thử lại, giữ nguyên apiPath/payload ghi', () => {
     expect(sysConfig).toContain('const [loadError, setLoadError] = useState(\'\');');
     expect(sysConfig).toContain('Danh sách trống ở đây không có nghĩa là chưa có dòng cấu hình nào.');
-    expect(sysConfig).toContain('onClick={() => void load(keyword)}>Thử lại</button>');
+    expect(sysConfig).toContain('onClick={() => void load(requestedKeyword)}>Thử lại</button>'); // dot-1608: thử lại đúng lần yêu cầu lỗi
     expect(sysConfig).toContain('fetch(`/api/qc/cai-dat?keyword=${encodeURIComponent(kw)}`)');
     expect(sysConfig).toContain("fetch('/api/qc/cai-dat', {");
     expect(sysConfig).toContain('body: JSON.stringify({ code, value }),');

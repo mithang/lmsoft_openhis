@@ -20,8 +20,7 @@ export default async function BllxTreePage() {
       <p className="mt-1 text-sm text-slate-600">
         Cây loại bệnh án theo dữ liệu hệ thống gốc trả về, mỗi loại mở ra các mẫu bệnh án thuộc
         loại đó. Dữ liệu
-        thật từ hệ thống gốc, kết nối bằng quyền truy cập của hệ thống — tổ chức mẫu, chỉ đọc, không
-        ghi. Đường dẫn mẫu là dữ liệu gốc, hiển thị nguyên văn.
+        thật từ hệ thống gốc, kết nối bằng quyền truy cập của hệ thống — chỉ đọc, không ghi. Đường dẫn mẫu là dữ liệu gốc, hiển thị nguyên văn.
       </p>
       <BllxTree />
     </Shell>

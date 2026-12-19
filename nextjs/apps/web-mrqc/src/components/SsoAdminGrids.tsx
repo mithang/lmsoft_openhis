@@ -82,7 +82,14 @@ function GridChrome<T>({
     <div data-testid={testId}>
       <form
         className="mb-4 flex flex-wrap items-end gap-2"
-        onSubmit={(e) => { e.preventDefault(); setPage(1); setApplied(keyword.trim()); }}
+        onSubmit={(e) => {
+          e.preventDefault();
+          const kw = keyword.trim();
+          // (dot-1608) Tìm lại đúng điều kiện/trang hiện tại vẫn phải tải lại,
+          // nếu không nút bấm không có tác dụng vì state không đổi.
+          if (kw === applied && page === 1) void load();
+          else { setPage(1); setApplied(kw); }
+        }}
       >
         <label className="flex min-w-[220px] grow flex-col gap-1 text-sm font-medium text-slate-800">
           {searchLabel}
@@ -96,7 +103,7 @@ function GridChrome<T>({
         </label>
         <button type="submit" className={btnCls}>Tìm kiếm</button>
       </form>
-      {keywordChanged && !loading ? (
+      {keywordChanged ? (
         <p className="mb-2 text-sm text-slate-600" role="status">
           Từ khóa trên biểu mẫu đã thay đổi nhưng chưa được tìm; kết quả bên dưới vẫn thuộc lần tìm trước
           {applied ? ` với từ khóa “${applied}”` : ' (không lọc từ khóa)'}. Bấm Tìm kiếm để áp dụng.
@@ -139,6 +146,23 @@ function GridChrome<T>({
   );
 }
 
+// (dot-1608) Trang vượt tổng (records > 0 nhưng trang này 0 dòng) không
+// có nghĩa là chưa có dữ liệu/không khớp từ khóa.
+function emptyProps(grid: SsoAdminGrid<unknown> | null, applied: string, noun: string) {
+  if (grid && grid.records > 0 && grid.rows.length === 0) {
+    return {
+      emptyTitle: `Trang này không có ${noun} nào`,
+      emptyDescription: `Điều kiện đã tìm có tổng ${grid.records} dòng nhưng trang ${grid.page} không có dòng nào. Quay lại trang trước để xem.`,
+    };
+  }
+  return {
+    emptyTitle: applied ? `Không tìm thấy ${noun} nào` : `Chưa có ${noun} nào`,
+    emptyDescription: applied
+      ? `Không có ${noun} nào khớp từ khóa đã tìm “${applied}” trong dữ liệu trả về. Thử từ khóa khác.`
+      : `Chưa có ${noun} nào trong dữ liệu trả về của tổ chức này.`,
+  };
+}
+
 /** Nhật ký hệ thống Sys_Log (lọc keyword theo Account như lưới gốc). */
 export function SysLogGrid() {
   const state = useSsoGrid<SysLogRow>('GetSysLogGridJson');
@@ -163,12 +187,7 @@ export function SysLogGrid() {
         ]}
         rows={state.grid?.rows ?? []}
         getRowKey={(r: SysLogRow, i: number) => r.id || String(i)}
-        emptyTitle={state.applied ? 'Không tìm thấy dòng nhật ký nào' : 'Chưa có dòng nhật ký nào'}
-        emptyDescription={
-          state.applied
-            ? `Không có dòng nhật ký nào khớp từ khóa đã tìm “${state.applied}” trong dữ liệu trả về. Thử từ khóa khác.`
-            : 'Chưa có dòng nhật ký nào trong dữ liệu trả về của tổ chức này.'
-        }
+        {...emptyProps(state.grid, state.applied, 'dòng nhật ký')}
       />
     </GridChrome>
   );
@@ -195,12 +214,7 @@ export function RoleGrid() {
         ]}
         rows={state.grid?.rows ?? []}
         getRowKey={(r: RoleRow, i: number) => r.id || String(i)}
-        emptyTitle={state.applied ? 'Không tìm thấy vai trò nào' : 'Chưa có vai trò nào'}
-        emptyDescription={
-          state.applied
-            ? `Không có vai trò nào khớp từ khóa đã tìm “${state.applied}” trong dữ liệu trả về. Thử từ khóa khác.`
-            : 'Chưa có vai trò nào trong dữ liệu trả về của tổ chức này.'
-        }
+        {...emptyProps(state.grid, state.applied, 'vai trò')}
       />
     </GridChrome>
   );

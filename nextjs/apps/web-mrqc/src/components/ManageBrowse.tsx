@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { AppButton, AppTable, ErrorState, LoadingState } from '@his-next/ui-web';
 import { distinctFilterOptions, filterRows } from '@/lib/browse-filter';
@@ -11,6 +11,8 @@ import { formatCellValue, friendlyErrorMessage } from '@his-next/i18n';
  * form tìm kiếm (đúng tên field gốc) + bảng + chi tiết dòng chọn + phân trang
  * client 5 dòng/trang (dữ liệu demo ít — đủ để phân trang hoạt động thật).
  * Đủ 4 trạng thái: loading / empty / error / success. Không nút ghi.
+ * dot-1608: phản hồi về muộn không ghi đè lần tìm mới; đếm khi lọc
+ * client-side ghi khớp/tổng đã tải; đổi bộ lọc đóng chi tiết dòng cũ.
  *
  * QUAN TRỌNG (RSC): mọi prop từ Server Component sang Client Component phải
  * serializable — cột/chi tiết khai bằng TÊN FIELD (không truyền function
@@ -130,9 +132,12 @@ export function ManageBrowse({
   // kiện của dữ liệu đang hiển thị. Sửa form sau khi tải không đổi kết luận.
   const [requestedParams, setRequestedParams] = useState<Record<string, string> | null>(null);
   const [loadedParams, setLoadedParams] = useState<Record<string, string> | null>(null);
+  // (dot-1608) Phản hồi về muộn của lần tìm trước không ghi đè lần tìm mới.
+  const seqRef = useRef(0);
 
   const fetchRows = useCallback(
     async (p: Record<string, string>) => {
+      const seq = ++seqRef.current;
       const requested = { ...p };
       setRequestedParams(requested);
       setLoading(true);
@@ -144,14 +149,16 @@ export function ManageBrowse({
         const res = await fetch(`${apiPath}?${qs.toString()}`);
         const json = (await res.json()) as { ok: boolean; data?: Row[]; error?: string };
         if (!res.ok || !json.ok) throw new Error(json.error ?? `Tải dữ liệu thất bại (HTTP ${res.status})`);
+        if (seq !== seqRef.current) return;
         setRows(Array.isArray(json.data) ? json.data : []);
         setLoadedParams(requested);
       } catch (e) {
+        if (seq !== seqRef.current) return;
         setRows(null);
         setLoadedParams(null);
         setError(friendlyErrorMessage(e, 'Không tải được dữ liệu'));
       } finally {
-        setLoading(false);
+        if (seq === seqRef.current) setLoading(false);
       }
     },
     [apiPath],
@@ -187,6 +194,9 @@ export function ManageBrowse({
   const pageRows = filteredPageRows;
   useEffect(() => {
     setPage(1);
+    // (dot-1608) Chi tiết dòng đã chọn có thể không còn trong danh sách sau
+    // khi lọc client-side — đóng lại thay vì trình bày như dòng đang xem.
+    setSelected(null);
   }, [clientQuery, clientFilterValue]);
 
   // (dot-1584) Phân biệt 3 loại rỗng: lọc client-side hết dòng (danh sách đã
@@ -217,9 +227,11 @@ export function ManageBrowse({
         : paramsChanged
           ? 'Không tìm thấy dòng dữ liệu nào với điều kiện đã tìm trước đó; điều kiện hiện tại chưa được áp dụng.'
           : 'Không tìm thấy dòng dữ liệu nào với điều kiện đã tìm.'
-      : paramsChanged
-        ? `Tìm thấy ${filteredRows.length} dòng dữ liệu thật. Danh sách này theo điều kiện đã tìm trước đó; điều kiện hiện tại chưa được áp dụng.`
-        : `Tìm thấy ${filteredRows.length} dòng dữ liệu thật.`;
+      : clientFilterActive
+        ? `Khớp bộ lọc trong danh sách đã tải: ${filteredRows.length}/${rows?.length ?? filteredRows.length} dòng dữ liệu thật.${paramsChanged ? ' Danh sách này theo điều kiện đã tìm trước đó; điều kiện hiện tại trên biểu mẫu chưa được áp dụng.' : ''}`
+        : paramsChanged
+          ? `Tìm thấy ${filteredRows.length} dòng dữ liệu thật. Danh sách này theo điều kiện đã tìm trước đó; điều kiện hiện tại chưa được áp dụng.`
+          : `Tìm thấy ${filteredRows.length} dòng dữ liệu thật.`;
   const requestedChanged =
     requestedParams !== null &&
     [...new Set([...Object.keys(params), ...Object.keys(requestedParams)])].some(

@@ -30,7 +30,7 @@ export default async function UnreadNoticesPage() {
       <h1 className="text-2xl font-bold text-slate-900">Thông báo chưa đọc</h1>
       <p className="mt-1 text-sm text-slate-600">
         Tin nhắn hệ thống chưa đọc và tin đang chờ xử lý của tiến trình thông báo — dữ liệu thật từ
-        hệ thống gốc, kết nối bằng quyền truy cập của hệ thống, tổ chức mẫu, chỉ đọc.
+        hệ thống gốc, kết nối bằng quyền truy cập của hệ thống, chỉ đọc.
         Sau khi đăng nhập, cả hai mục chưa đọc và chờ xử lý đều xem được tại trang này.
       </p>
       <p className="mt-1 text-sm text-slate-600">

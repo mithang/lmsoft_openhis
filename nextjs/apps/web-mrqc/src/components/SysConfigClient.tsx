@@ -7,7 +7,7 @@
  * sau khi tải thành công (theo từ khóa đã áp dụng); lỗi tải hiện riêng kèm
  * thử lại, không khẳng định tĩnh dữ liệu mẫu có 0 dòng.
  */
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { formatCellValue, friendlyErrorMessage } from '@his-next/i18n';
 
 interface SysConfigRow {
@@ -33,20 +33,29 @@ export function SysConfigClient() {
   const [msg, setMsg] = useState('');
   const [loading, setLoading] = useState(false);
   const [busy, setBusy] = useState(false);
+  // (dot-1608) Thử lại đúng từ khóa của lần yêu cầu lỗi; phản hồi về muộn
+  // không ghi đè lần tải mới; kết quả lưu gắn mã đã gửi.
+  const [requestedKeyword, setRequestedKeyword] = useState('');
+  const [savedCode, setSavedCode] = useState('');
+  const seqRef = useRef(0);
 
   const load = useCallback(async (kw: string) => {
+    const seq = ++seqRef.current;
+    setRequestedKeyword(kw);
     setLoading(true); setLoadError('');
     try {
       const res = await fetch(`/api/qc/cai-dat?keyword=${encodeURIComponent(kw)}`);
       const json = (await res.json().catch(() => null)) as { ok?: boolean; data?: SysConfigRow[]; error?: string } | null;
       if (!res.ok || !json?.ok) throw new Error(json?.error || `máy chủ trả HTTP ${res.status}`);
+      if (seq !== seqRef.current) return;
       setRows(json.data ?? []);
       setLoadedKeyword(kw);
     } catch (e) {
+      if (seq !== seqRef.current) return;
       setLoadError(friendlyErrorMessage(e, 'Không tải được cấu hình hệ thống'));
       setLoadedKeyword(null);
       setRows([]);
-    } finally { setLoading(false); }
+    } finally { if (seq === seqRef.current) setLoading(false); }
   }, []);
 
   useEffect(() => { void load(''); }, [load]);
@@ -64,19 +73,28 @@ export function SysConfigClient() {
       </form>
       {loadError ? (
         <div role="alert" className="mb-2 flex flex-wrap items-center gap-2 rounded-md bg-red-50 px-3 py-2 text-sm text-red-800">
-          <span>{loadError} Danh sách trống ở đây không có nghĩa là chưa có dòng cấu hình nào.</span>
+          <span>{loadError} Danh sách trống ở đây không có nghĩa là chưa có dòng cấu hình nào.{keyword !== requestedKeyword ? ' Thử lại sẽ tải đúng từ khóa của lần yêu cầu trước, chưa áp dụng từ khóa hiện tại trên biểu mẫu.' : ''}</span>
           <button type="button" className="min-h-[44px] rounded-md border border-red-300 px-3 font-semibold" disabled={loading}
-            onClick={() => void load(keyword)}>Thử lại</button>
+            onClick={() => void load(requestedKeyword)}>Thử lại</button>
         </div>
       ) : null}
       {error ? <p role="alert" className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-800">{error}</p> : null}
+      {loadedKeyword !== null && keyword !== loadedKeyword && !loadError ? (
+        <p className="mb-2 text-sm text-slate-600" role="status">
+          Từ khóa trên biểu mẫu đã thay đổi nhưng chưa được tìm; danh sách bên dưới vẫn thuộc lần tìm trước
+          {loadedKeyword.trim() ? ` với từ khóa “${loadedKeyword.trim()}”` : ' (không lọc từ khóa)'}. Bấm Truy vấn để áp dụng.
+        </p>
+      ) : null}
+      {loading && loadedKeyword !== null ? (
+        <p className="mb-2 text-sm text-slate-600" role="status">Đang tải lại… Bảng bên dưới là kết quả của lần tải trước, chưa phải điều kiện đang yêu cầu.</p>
+      ) : null}
       <p className="mb-2 text-sm text-slate-600">
         {loading && loadedKeyword === null
           ? 'Đang tải danh sách cấu hình…'
           : loadError
             ? 'Chưa tải được danh sách cấu hình.'
             : loadedKeyword?.trim()
-              ? `Số dòng khớp từ khóa: ${rows.length}`
+              ? `Số dòng khớp từ khóa đã tìm “${loadedKeyword.trim()}”: ${rows.length}`
               : `Tổng số dòng: ${rows.length}`}
       </p>
       <div className="overflow-x-auto rounded-md border border-slate-200 bg-white">
@@ -89,7 +107,7 @@ export function SysConfigClient() {
           <tbody>
             {rows.map((row, i) => (
               <tr key={i} className="cursor-pointer border-t border-slate-100 hover:bg-teal-50"
-                onClick={() => { setCode(row.Code ?? ''); setValue(row.Value ?? ''); }}>
+                onClick={() => { setCode(row.Code ?? ''); setValue(row.Value ?? ''); setMsg(''); setError(''); setSavedCode(''); }}>
                 <td className="break-words px-3 py-2">{row.Code ?? ''}</td>
                 <td className="break-words px-3 py-2">{row.Name ?? ''}</td>
                 <td className="max-w-[240px] break-words px-3 py-2">{row.Value ?? ''}</td>
@@ -120,7 +138,7 @@ export function SysConfigClient() {
             // dot-321: trống chặn tiếng Việt trước hộp xác nhận, không gọi API.
             if (!code.trim()) { setError('Vui lòng nhập Mã cấu hình'); return; }
             if (!value.trim()) { setError('Vui lòng nhập Giá trị mới'); return; }
-            if (!window.confirm('Lưu cấu hình? Thao tác ghi vào dữ liệu thật.')) return;
+            if (!window.confirm(`Lưu cấu hình cho mã “${code.trim()}”? Thao tác ghi vào dữ liệu thật.`)) return;
             setBusy(true); setMsg(''); setError('');
             try {
               const res = await fetch('/api/qc/cai-dat', {
@@ -130,23 +148,24 @@ export function SysConfigClient() {
               });
               const json = (await res.json().catch(() => null)) as { ok?: boolean; message?: string; error?: string } | null;
               if (!res.ok || !json?.ok) throw new Error(json?.error || `máy chủ trả HTTP ${res.status}`);
+              setSavedCode(code);
               setMsg(json.message || 'Đã cập nhật cấu hình hệ thống');
-              void load(keyword);
+              await load(loadedKeyword ?? keyword);
             } catch (err) {
               setError(friendlyErrorMessage(err, 'Không lưu được cấu hình'));
             } finally { setBusy(false); }
           }}>
           <label className="text-sm text-slate-700">Mã cấu hình
-            <input className={inputCls} value={code} onChange={(e) => setCode(e.target.value)} required />
+            <input className={inputCls} value={code} onChange={(e) => { setCode(e.target.value); setMsg(''); setError(''); }} required />
           </label>
           <label className="text-sm text-slate-700">Giá trị mới
-            <input className={inputCls} value={value} onChange={(e) => setValue(e.target.value)} required />
+            <input className={inputCls} value={value} onChange={(e) => { setValue(e.target.value); setMsg(''); setError(''); }} required />
           </label>
           <div className="flex items-end">
             <button className={btnCls} type="submit" disabled={busy}>{busy ? 'Đang lưu…' : 'Lưu cấu hình'}</button>
           </div>
         </form>
-        {msg ? <p className="mt-2 rounded-md bg-teal-50 px-3 py-2 text-sm text-teal-900">{msg}</p> : null}
+        {msg ? <p className="mt-2 rounded-md bg-teal-50 px-3 py-2 text-sm text-teal-900">{msg}{savedCode ? ` (mã đã lưu: ${savedCode})` : ''}</p> : null}
       </section>
     </section>
   );

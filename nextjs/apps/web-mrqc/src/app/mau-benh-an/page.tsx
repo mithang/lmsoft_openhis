@@ -18,7 +18,7 @@ export default async function BlmbPage() {
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Mẫu bệnh án</h1>
       <p className="mt-1 text-sm text-slate-600">
-        Các mẫu bệnh án của tổ chức mẫu (mã mẫu, tên mẫu, loại bệnh án chứa mẫu). Dữ liệu thật từ
+        Các mẫu bệnh án theo dữ liệu hệ thống gốc trả về (mã mẫu, tên mẫu, loại bệnh án chứa mẫu). Dữ liệu thật từ
         hệ thống gốc, kết nối bằng quyền truy cập của hệ thống — chỉ đọc, không ghi. Đường dẫn mẫu
         là dữ liệu gốc từ hệ thống cũ, hiển thị nguyên văn.
       </p>
