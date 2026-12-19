@@ -1,3 +1,4 @@
+import { stripDeniedDynamicColumns } from './dynamic-columns';
 import { settApiUrl } from './env';
 import { settErrorMessage } from './settapi';
 
@@ -272,6 +273,20 @@ export function parityErrorMessage(result: ParityResult): string {
   });
 }
 
+/**
+ * dot-1359: action parity duy nhất strip denylist khỏi payload trả browser.
+ * Order_GetList (order_info: Id/OrderNo/OrderType/CardNo/VisitNo/OrderStu/
+ * OrderAmt/PayFee/PayWay/PayLsh/PayTime/patid/CreatorCode/CreateTime) chỉ
+ * nuôi section 'Danh sách đơn hàng' ở /don-hang — không rowAction/hideWhen,
+ * cột hiển thị còn lại (OrderNo/OrderType/VisitNo/OrderStu/OrderAmt/PayFee)
+ * không thuộc denylist, nên strip CardNo/Id/patid/CreatorCode... an toàn,
+ * nhất quán chính sách số thẻ dot-1353 (orders).
+ * KHÔNG strip diện rộng mọi parity action: HospiterRes_GetCardNoInfo cần
+ * CardNo/patid cho rowAction 'Hủy thẻ' (ho-so-benh-nhan), các action danh
+ * tính/đăng ký giữ field tường minh (contact-identity) — strip mù sẽ vỡ.
+ */
+const STRIP_DENIED_PARITY_ACTIONS = new Set<string>(['Order_GetList']);
+
 export async function callSettParity(
   organizeId: string,
   userCode: string,
@@ -324,7 +339,10 @@ export async function callSettParity(
   return {
     code: json.code ?? 20000,
     msg: json.msg ?? '',
-    data: json.data ?? null,
+    // dot-1359: chỉ Order_GetList strip denylist (xem STRIP_DENIED_PARITY_ACTIONS).
+    data: STRIP_DENIED_PARITY_ACTIONS.has(action)
+      ? stripDeniedDynamicColumns(json.data ?? null)
+      : (json.data ?? null),
     subCode: json.sub_code ?? null,
     subMsg: json.sub_msg ?? null,
   };
