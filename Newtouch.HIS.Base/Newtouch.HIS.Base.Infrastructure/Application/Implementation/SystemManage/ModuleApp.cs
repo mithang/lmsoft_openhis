@@ -4,6 +4,7 @@ using System.Linq;
 using Newtouch.HIS.Application.Interface;
 using Newtouch.HIS.Domain.Entity;
 using Newtouch.HIS.Domain.IRepository;
+using NewtouchHIS.Lib.Base.Exceptions;
 
 namespace Newtouch.HIS.Application.Implementation
 {
@@ -50,7 +51,12 @@ namespace Newtouch.HIS.Application.Implementation
             }
             else
             {
-                _moduleRepository.Delete(t => t.Id == keyValue);
+                // dot-491: delete 0 row (menu khong ton tai/da xoa) -> fail
+                // ro, khong de caller tra "Xoa thanh cong" gia (mau dot-490).
+                if (_moduleRepository.Delete(t => t.Id == keyValue) == 0)
+                {
+                    throw new FailedException("Không tìm thấy menu cần xóa.");
+                }
             }
         }
 

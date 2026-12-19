@@ -1,3 +1,4 @@
+using NewtouchHIS.Lib.Base.Exceptions;
 using Newtouch.HIS.Domain.Entity;
 using Newtouch.HIS.Domain.IDomainServices;
 using Newtouch.HIS.Domain.IRepository;
@@ -157,7 +158,14 @@ order by dept.CreateTime desc";
 
             using (var db = new DbTrans())
             {
-                var deptCode = db.IQueryable<SysDepartmentEntity>(d => d.Id == deptId).FirstOrDefault().Code;
+                // dot-491: khoa khong ton tai truoc day NRE (500 mo ho);
+                // fail ro truoc khi ghi gan khu benh.
+                var dept = db.IQueryable<SysDepartmentEntity>(d => d.Id == deptId).FirstOrDefault();
+                if (dept == null)
+                {
+                    throw new FailedException("Không tìm thấy khoa cần liên kết khu bệnh.");
+                }
+                var deptCode = dept.Code;
                 var oldList = db.IQueryable<SysDepartmentWardRelationEntity>().Where(p => p.DepartmentId == deptId).ToList();
                 for (int i = 0; i < wards.Count; i++)
                 {

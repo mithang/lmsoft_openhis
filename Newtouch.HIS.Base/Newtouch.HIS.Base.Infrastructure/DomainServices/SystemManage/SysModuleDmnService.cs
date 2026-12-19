@@ -9,6 +9,8 @@ using Newtouch.HIS.Domain.IRepository;
 using Newtouch.HIS.Domain.ValueObjects;
 using System.Data.SqlClient;
 using System.Data;
+using NewtouchHIS.Lib.Base.Exceptions;
+using SqlSugar;
 
 namespace Newtouch.HIS.DomainServices
 {
@@ -192,7 +194,12 @@ and (b.TopOrganizeId = '*' or b.TopOrganizeId = @topOrganizeId)", new SqlParamet
             if (!string.IsNullOrEmpty(keyValue))
             {
                 moduleEntity.Modify(keyValue);
-                _sysModuleRepository.Update(moduleEntity);
+                // dot-491: keyValue chi dinh menu can sua; update 0 row
+                // (khong ton tai) -> fail ro thay vi success gia o caller.
+                if (_sysModuleRepository.Update(moduleEntity) == 0)
+                {
+                    throw new FailedException("Không tìm thấy menu cần sửa.");
+                }
             }
             else
             {
@@ -212,7 +219,11 @@ and (b.TopOrganizeId = '*' or b.TopOrganizeId = @topOrganizeId)", new SqlParamet
             if (!string.IsNullOrEmpty(keyValue))
             {
                 moduleButtonEntity.Modify(keyValue);
-                _moduleButtonRepo.Update(moduleButtonEntity);
+                // dot-491: nhu SubmitForm menu — update 0 row -> fail ro.
+                if (_moduleButtonRepo.Update(moduleButtonEntity) == 0)
+                {
+                    throw new FailedException("Không tìm thấy nút chức năng cần sửa.");
+                }
             }
             else
             {
@@ -248,9 +259,11 @@ and (b.TopOrganizeId = '*' or b.TopOrganizeId = @topOrganizeId)", new SqlParamet
         /// <param name="itemType"></param>
         public void UpdateAuthOrganizeList(string moduleId, string orgList, int itemType)
         {
-            var orgIdArr = orgList.Trim(',');
+            var orgIdArr = (orgList ?? "").Trim(',');
             if (string.IsNullOrWhiteSpace(orgIdArr))
             {
+                // orgList rong = xoa het uy quyen (nghia goc, dot-478 giu
+                // nguyen): trang thai dich da dat ke ca khi chua co dong nao.
                 var sql = @"
 delete from Sys_OrganizeAuthorize where ItemId = @moduleId and ItemType = @itemType
 ";
@@ -258,22 +271,60 @@ delete from Sys_OrganizeAuthorize where ItemId = @moduleId and ItemType = @itemT
                     new SqlParameter("@moduleId", moduleId),
                     new SqlParameter("@itemType", itemType),
                 });
+                return;
             }
-            else
+            // dot-491: cap quyen cho menu/nut khong ton tai truoc day van
+            // delete+insert-select (insert 0/partial) roi success gia o
+            // caller (dot-478 chi chan keyValue rong). Kiem tra ton tai +
+            // du so to chuc khop TRUOC delete; partial -> fail ro, khong
+            // thu hoi sach phan quyen cu roi bao success tap con.
+            var exists = this.FindList<int>(@"
+select count(1) from (
+    select Id from Sys_Module where Id = @moduleId and @itemType = 1
+    union all
+    select Id from Sys_ModuleButton where Id = @moduleId and @itemType = 2
+) t", new SqlParameter[] {
+                new SqlParameter("@moduleId", moduleId),
+                new SqlParameter("@itemType", itemType),
+            }).FirstOrDefault();
+            if (exists == 0)
             {
-                var sql = @"
-delete from Sys_OrganizeAuthorize where ItemId = @moduleId and ItemType = @itemType
+                throw new FailedException("Không tìm thấy menu/nút cần phân quyền.");
+            }
+            var requested = orgIdArr.Split(',')
+                .Select(o => o.Trim())
+                .Where(o => o.Length > 0)
+                .Distinct(System.StringComparer.OrdinalIgnoreCase)
+                .Count();
+            var matched = this.FindList<int>(@"
+select count(distinct Id) from Sys_Organize
+where zt = '1' and Id in (select value from dbo.SplitToTable(@orgIdArr, ','))",
+                new SqlParameter[] {
+                    new SqlParameter("@orgIdArr", SqlDbType.VarChar, -1) { Value = orgIdArr }
+                }).FirstOrDefault();
+            if (matched < requested)
+            {
+                throw new FailedException("Chỉ tìm thấy " + matched + "/" + requested + " tổ chức được ủy quyền, chưa thay đổi phân quyền. Vui lòng kiểm tra lại danh sách đã chọn.");
+            }
+            // dot-491: delete+insert boc DbTrans tren cung 1 connection:
+            // insert loi -> rollback ca delete, khong mat phan quyen cu.
+            using (var db = new DbTrans())
+            {
+                db.ExecuteSqlCommand(
+                    "delete from Sys_OrganizeAuthorize where ItemId = @moduleId and ItemType = @itemType",
+                    new SugarParameter("@moduleId", moduleId),
+                    new SugarParameter("@itemType", itemType));
+                db.ExecuteSqlCommand(@"
 insert into Sys_OrganizeAuthorize(Id, TopOrganizeId, ItemId, ItemType, CreateTime, CreatorCode,zt)
 select newid(), Id, @moduleId, @itemType, GETDATE(), @creatorCode, '1'
 from Sys_Organize where zt = '1' and Id in (
     select value from dbo.SplitToTable(@orgIdArr, ',')
-)";
-                Sql.ExecuteCommand(sql, new SqlParameter[] {
-                    new SqlParameter("@moduleId", moduleId),
-                    new SqlParameter("@itemType", itemType),
-                    new SqlParameter("@creatorCode", OperatorProvider.GetCurrent().UserCode),
-                    new SqlParameter("@orgIdArr", SqlDbType.VarChar, -1) { Value = orgIdArr }
-                });
+)",
+                    new SugarParameter("@moduleId", moduleId),
+                    new SugarParameter("@itemType", itemType),
+                    new SugarParameter("@creatorCode", OperatorProvider.GetCurrent().UserCode),
+                    new SugarParameter("@orgIdArr", orgIdArr));
+                db.Commit();
             }
         }
 
@@ -284,19 +335,35 @@ from Sys_Organize where zt = '1' and Id in (
         /// <param name="itemType"></param>
         public void AuthAllOrganize(string moduleId, int itemType)
         {
-            var sql = @"
-if exists (select 1 from Sys_Module where Id = @moduleId and @itemType = 1
-union select 1 from Sys_ModuleButton where Id = @moduleId and @itemType = 2)
-begin
-    delete from Sys_OrganizeAuthorize where ItemId = @moduleId and ItemType = @itemType
-    insert into Sys_OrganizeAuthorize(Id, TopOrganizeId, ItemId, ItemType, CreateTime, CreatorCode,zt)
-    values(newid(), '*', @moduleId, @itemType, GETDATE(), @creatorCode, '1')
-end";
-            Sql.ExecuteCommand(sql, new SqlParameter[] {
+            // dot-491: bo "if exists" no-op im lang — menu/nut khong ton
+            // tai -> fail ro (mau dot-490 Sett); delete+insert boc DbTrans.
+            var exists = this.FindList<int>(@"
+select count(1) from (
+    select Id from Sys_Module where Id = @moduleId and @itemType = 1
+    union all
+    select Id from Sys_ModuleButton where Id = @moduleId and @itemType = 2
+) t", new SqlParameter[] {
                 new SqlParameter("@moduleId", moduleId),
                 new SqlParameter("@itemType", itemType),
-                new SqlParameter("@creatorCode", OperatorProvider.GetCurrent().UserCode)
-            });
+            }).FirstOrDefault();
+            if (exists == 0)
+            {
+                throw new FailedException("Không tìm thấy menu/nút cần phân quyền.");
+            }
+            using (var db = new DbTrans())
+            {
+                db.ExecuteSqlCommand(
+                    "delete from Sys_OrganizeAuthorize where ItemId = @moduleId and ItemType = @itemType",
+                    new SugarParameter("@moduleId", moduleId),
+                    new SugarParameter("@itemType", itemType));
+                db.ExecuteSqlCommand(@"
+insert into Sys_OrganizeAuthorize(Id, TopOrganizeId, ItemId, ItemType, CreateTime, CreatorCode,zt)
+values(newid(), '*', @moduleId, @itemType, GETDATE(), @creatorCode, '1')",
+                    new SugarParameter("@moduleId", moduleId),
+                    new SugarParameter("@itemType", itemType),
+                    new SugarParameter("@creatorCode", OperatorProvider.GetCurrent().UserCode));
+                db.Commit();
+            }
         }
 
         /// <summary>

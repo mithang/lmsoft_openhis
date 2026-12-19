@@ -104,7 +104,12 @@ namespace Newtouch.HIS.Repository
         /// </summary>
         public void DeleteForm(int yfId)
         {
-            this.Delete(a => a.yfId == yfId);
+            // dot-491: DeleteForm chi dinh ban ghi can xoa; delete 0 row
+            // (khong ton tai/khac to chuc) -> fail ro thay vi success gia.
+            if (this.Delete(a => a.yfId == yfId) == 0)
+            {
+                throw new FailedException("Không tìm thấy cách dùng thuốc cần xóa.");
+            }
         }
 
         /// <summary>

@@ -5,6 +5,8 @@ using Newtouch.Infrastructure;
 using System.Collections.Generic;
 using System.Data;
 using System.Data.SqlClient;
+using System.Linq;
+using SqlSugar;
 
 namespace Newtouch.HIS.DomainServices
 {
@@ -47,23 +49,57 @@ else
         /// <param name="appId"></param>
         public void UpdateAuthOrganizeList(string appId, string orgList, string curUserCode)
         {
-            var orgIdArr = orgList.Trim(',');
+            var orgIdArr = (orgList ?? "").Trim(',');
             if (string.IsNullOrWhiteSpace(orgIdArr))
             {
                 throw new FailedException("Tham số không hợp lệ.orgList");
             }
-            var sql = @"
-delete from Sys_OrganizeApplication where ApplicationId = @appId
+            // dot-491: ung dung/to chuc khong ton tai truoc day van
+            // delete+insert-select (insert 0/partial) roi success gia o
+            // caller (dot-478 chi chan key/orgList rong). Kiem tra ton tai
+            // + du so to chuc khop TRUOC delete; partial -> fail ro,
+            // khong thu hoi sach uy quyen cu. Insert-select goc khong loc
+            // zt nen count khop cung khong loc zt (giu success hop le).
+            var exists = this.FindList<int>(
+                "select count(1) from Sys_Application where Id = @appId",
+                new SqlParameter[] { new SqlParameter("@appId", appId) }).FirstOrDefault();
+            if (exists == 0)
+            {
+                throw new FailedException("Không tìm thấy ứng dụng cần ủy quyền.");
+            }
+            var requested = orgIdArr.Split(',')
+                .Select(o => o.Trim())
+                .Where(o => o.Length > 0)
+                .Distinct(System.StringComparer.OrdinalIgnoreCase)
+                .Count();
+            var matched = this.FindList<int>(@"
+select count(distinct Id) from Sys_Organize
+where Id in (select value from dbo.SplitToTable(@orgIdArr, ','))",
+                new SqlParameter[] {
+                    new SqlParameter("@orgIdArr", SqlDbType.VarChar, -1) { Value = orgIdArr }
+                }).FirstOrDefault();
+            if (matched < requested)
+            {
+                throw new FailedException("Chỉ tìm thấy " + matched + "/" + requested + " tổ chức được ủy quyền, chưa thay đổi ủy quyền. Vui lòng kiểm tra lại danh sách đã chọn.");
+            }
+            // dot-491: delete+insert boc DbTrans tren cung 1 connection:
+            // insert loi -> rollback ca delete, khong mat uy quyen cu.
+            using (var db = new DbTrans())
+            {
+                db.ExecuteSqlCommand(
+                    "delete from Sys_OrganizeApplication where ApplicationId = @appId",
+                    new SugarParameter("@appId", appId));
+                db.ExecuteSqlCommand(@"
 insert into Sys_OrganizeApplication(Id, OrganizeId, ApplicationId, CreateTime, CreatorCode,zt)
 select newid(), Id, @appId, GETDATE(), @creatorCode, '1'
 from Sys_Organize where Id in (
     select value from dbo.SplitToTable(@orgIdArr, ',')
-)";
-            Sql.ExecuteCommand(sql, new SqlParameter[] {
-                new SqlParameter("@appId", appId),
-                new SqlParameter("@creatorCode", curUserCode),
-                new SqlParameter("@orgIdArr", SqlDbType.VarChar, -1) { Value = orgIdArr }
-            });
+)",
+                    new SugarParameter("@appId", appId),
+                    new SugarParameter("@creatorCode", curUserCode),
+                    new SugarParameter("@orgIdArr", orgIdArr));
+                db.Commit();
+            }
         }
 
         /// <summary>
@@ -72,17 +108,27 @@ from Sys_Organize where Id in (
         /// <param name="appId"></param>
         public void AuthAllOrganize(string appId, string curUserCode)
         {
-            var sql = @"
-if exists (select 1 from Sys_Application where Id = @appId)
-begin
-    delete from Sys_OrganizeApplication where ApplicationId = @appId
-    insert into Sys_OrganizeApplication(Id, OrganizeId, ApplicationId, CreateTime, CreatorCode,zt)
-    values(newid(), '*', @appId, GETDATE(), @creatorCode, '1')
-end";
-            Sql.ExecuteCommand(sql, new SqlParameter[] {
-                new SqlParameter("@appId", appId),
-                new SqlParameter("@creatorCode", curUserCode)
-            });
+            // dot-491: bo "if exists" no-op im lang — ung dung khong ton
+            // tai -> fail ro; delete+insert boc DbTrans cung 1 connection.
+            var exists = this.FindList<int>(
+                "select count(1) from Sys_Application where Id = @appId",
+                new SqlParameter[] { new SqlParameter("@appId", appId) }).FirstOrDefault();
+            if (exists == 0)
+            {
+                throw new FailedException("Không tìm thấy ứng dụng cần ủy quyền.");
+            }
+            using (var db = new DbTrans())
+            {
+                db.ExecuteSqlCommand(
+                    "delete from Sys_OrganizeApplication where ApplicationId = @appId",
+                    new SugarParameter("@appId", appId));
+                db.ExecuteSqlCommand(@"
+insert into Sys_OrganizeApplication(Id, OrganizeId, ApplicationId, CreateTime, CreatorCode,zt)
+values(newid(), '*', @appId, GETDATE(), @creatorCode, '1')",
+                    new SugarParameter("@appId", appId),
+                    new SugarParameter("@creatorCode", curUserCode));
+                db.Commit();
+            }
         }
 
         /// <summary>

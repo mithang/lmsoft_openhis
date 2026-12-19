@@ -1,3 +1,4 @@
+using NewtouchHIS.Lib.Base.Exceptions;
 using Newtouch.HIS.Domain.Entity;
 using Newtouch.HIS.Repository;
 using Newtouch.HIS.Domain.IRepository;
@@ -50,7 +51,12 @@ namespace Newtouch.HIS.Repository
         /// <param name="keyValue"></param>
         public void DeleteForm(string sfxmdzId, string OrganizeId)
         {
-            this.Delete(a => a.sfxmdzId == sfxmdzId && a.OrganizeId == OrganizeId);
+            // dot-491: DeleteForm chi dinh ban ghi can xoa; delete 0 row
+            // (khong ton tai/khac to chuc) -> fail ro thay vi success gia.
+            if (this.Delete(a => a.sfxmdzId == sfxmdzId && a.OrganizeId == OrganizeId) == 0)
+            {
+                throw new FailedException("Không tìm thấy đối chiếu khoản thu phục hồi chức năng cần xóa.");
+            }
         }
 
 
