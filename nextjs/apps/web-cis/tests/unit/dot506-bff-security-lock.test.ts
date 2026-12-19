@@ -186,8 +186,8 @@ describe('dot-506 khóa tĩnh sanitize identity', () => {
 
   it('toPublicUser xóa userPassword/userSecretkey và schema không chứa 2 field đó', () => {
     const users = read('src/lib/users.ts');
-    expect(users).toContain("delete parsed['userPassword'];");
-    expect(users).toContain("delete parsed['userSecretkey'];");
+    // dot-1376: strip denylist case-insensitive thay xóa đúng-case
+    expect(users).toContain('stripCisSensitive(parsed');
     const schema = users.slice(
       users.indexOf('export const SysUserRowSchema'),
       users.indexOf('export function toPublicUser'),

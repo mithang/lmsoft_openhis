@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getSession, SESSION_COOKIE } from '@/lib/session';
 import { DEMO_ORGANIZE_ID, getOutpReg } from '@/lib/manage-api';
 import { sortOutpReg, validateOutpRegInput } from '@/lib/outp-reg';
+import { stripCisSensitive } from '@/lib/cis-sensitive';
 
 /**
  * GET /api/cis/dang-ky-kham?kh=&mzh= — tra cứu đăng ký khám thật
@@ -23,7 +24,8 @@ export async function GET(req: NextRequest) {
   }
   try {
     const rows = await getOutpReg(validated.query, operator.topOrganizeId ?? DEMO_ORGANIZE_ID);
-    const data = sortOutpReg(rows);
+    // dot-1376: strip passthrough nhạy cảm; kh giữ (OutpRegSearch hiện Số thẻ).
+    const data = stripCisSensitive(sortOutpReg(rows));
     return NextResponse.json({ ok: true, data, total: data.length, count: data.length });
   } catch (e) {
     return NextResponse.json(

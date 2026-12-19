@@ -201,20 +201,22 @@ export async function getInpatientBaseInfo(
 //   — ẨN HẲN, không hiện cả dạng che.
 // ---------------------------------------------------------------------------
 
-/** Lượt khám ngoại trú đã bỏ `zjh` + `kh` — dữ liệu trả browser. */
+/** Lượt khám ngoại trú đã bỏ `zjh` + `kh` + denylist (OrganizeId, passthrough
+ * nhạy cảm — dot-1376) — dữ liệu trả browser. */
 export function publicTreatmentInfo(row: TreatmentInfo): Omit<TreatmentInfo, 'zjh' | 'kh'> {
   const { zjh: _zjh, kh: _kh, ...rest } = row;
   void _zjh;
   void _kh;
-  return rest;
+  return stripCisSensitive(rest);
 }
 
-/** Bệnh nhân nội trú đã bỏ `sfzh` + `cardno` — dữ liệu trả browser. */
+/** Bệnh nhân nội trú đã bỏ `sfzh` + `cardno` + denylist (OrganizeId,
+ * passthrough nhạy cảm — dot-1376); giữ `birth` lâm sàng. */
 export function publicInpatientBaseInfo(row: InpatientBaseInfo): Omit<InpatientBaseInfo, 'sfzh' | 'cardno'> {
   const { sfzh: _sfzh, cardno: _cardno, ...rest } = row;
   void _sfzh;
   void _cardno;
-  return rest;
+  return stripCisSensitive(rest);
 }
 
 /**

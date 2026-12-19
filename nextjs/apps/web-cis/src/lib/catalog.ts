@@ -8,6 +8,7 @@ import { baseApi } from './baseapi';
 import { authCenterUrl } from './env';
 import { getSession, SESSION_COOKIE } from './session';
 import { decodeJwtExp } from './user-token';
+import { stripCisSensitive } from './cis-sensitive';
 
 /**
  * Danh mục dùng chung chỉ-đọc — dot-112 (#124, CIS), mở rộng dot-55 (#60).
@@ -197,10 +198,12 @@ export function catalogOk(
   data: unknown[],
   endpoint: string,
   extra?: Record<string, unknown>,
+  keep?: ReadonlySet<string>,
 ): NextResponse {
   return NextResponse.json({
     ok: true,
-    data,
+    // dot-1376: strip denylist payload danh mục (organizeId/topOrganizeId... không cột nào dùng); khoa-phong giữ organizeId qua keep.
+    data: stripCisSensitive(data, keep),
     total: data.length,
     source: { endpoint },
     ...extra,

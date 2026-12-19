@@ -28,7 +28,8 @@ export async function GET(req: NextRequest) {
       DepartSchema,
     );
     const filtered = filterByOrg(rows, resolveOrganizeId(operator));
-    return catalogOk(filtered, 'GetsysDepartList', { orgFiltered: true });
+    // keep organizeId: cột "Tổ chức" tường minh ở khoa-phong (dot-1376).
+    return catalogOk(filtered, 'GetsysDepartList', { orgFiltered: true }, new Set(['organizeid']));
   } catch (e) {
     return catalogError(e, 'danh sách khoa');
   }

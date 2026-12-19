@@ -6,6 +6,7 @@ import {
   getCatalogOperator,
 } from '@/lib/catalog';
 import { PatiAreaSchema, WardDeptRelationSchema } from '@/lib/ward-bed';
+import { stripCisSensitive } from '@/lib/cis-sensitive';
 
 /**
  * GET /api/quan-ly-giuong — khu bệnh + quan hệ khoa–khu THẬT (dot-117 #130).
@@ -36,7 +37,8 @@ export async function GET(req: NextRequest) {
     ]);
     return NextResponse.json({
       ok: true,
-      data: { areas, relations },
+      // dot-1376: organizeId khu bệnh không consumer hiển thị — strip.
+      data: stripCisSensitive({ areas, relations }),
       total: { areas: areas.length, relations: relations.length },
       found: areas.length > 0 || relations.length > 0,
       source: { endpoint: 'GetsysPatiAreaList+GetsysWardDeptRelation' },

@@ -2,6 +2,7 @@ import { friendlyErrorMessage } from '@his-next/i18n';
 import { NextRequest, NextResponse } from 'next/server';
 import { getMediUsageList } from '@/lib/baseapi';
 import { getSession, SESSION_COOKIE } from '@/lib/session';
+import { stripCisSensitive } from '@/lib/cis-sensitive';
 import { filterDrugUsage } from '@/lib/drug-usage-dict';
 import type { YplxFilter } from '@/lib/drug-usage-dict';
 
@@ -29,7 +30,7 @@ export async function GET(req: NextRequest) {
     const filtered = filterDrugUsage(all, q, yplx);
     const total = filtered.length;
     const pageRows = filtered.slice((page - 1) * rows, page * rows);
-    return NextResponse.json({ ok: true, pagedByBff: true, data: { rows: pageRows, total, page, records: total } });
+    return NextResponse.json({ ok: true, pagedByBff: true, data: { rows: stripCisSensitive(pageRows), total, page, records: total } });
   } catch (e) {
     return NextResponse.json({ ok: false, error: friendlyErrorMessage(e, 'Lỗi máy chủ') }, { status: 502 });
   }

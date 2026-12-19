@@ -7,6 +7,7 @@ import type { OperatorModel } from '@his-next/shared-types';
 import { baseApi } from './baseapi';
 import { getSession, SESSION_COOKIE } from './session';
 import { BFF_APP_ID, getUserToken } from './user-token';
+import { stripCisSensitive } from './cis-sensitive';
 
 /**
  * Bảng người dùng chỉ-đọc — dot-114 (#126, CIS; copy mẫu dot-56/dot-111).
@@ -66,12 +67,13 @@ export const SysUserRowSchema = z
   .passthrough();
 export type SysUserRow = z.infer<typeof SysUserRowSchema>;
 
-/** Loại bỏ mọi field nhạy cảm trước khi trả client (phòng vendor đổi code). */
+/** Loại bỏ mọi field nhạy cảm trước khi trả client (phòng vendor đổi code).
+ * dot-1376: strip denylist case-insensitive (UserPassword/PASSWORD/token...
+ * passthrough) thay xóa đúng-case; giữ organizeId/topOrganizeId — cột tường
+ * minh ở nguoi-dung/UserDetail. */
 export function toPublicUser(raw: unknown): SysUserRow {
   const parsed = SysUserRowSchema.parse(raw) as Record<string, unknown>;
-  delete parsed['userPassword'];
-  delete parsed['userSecretkey'];
-  return parsed as SysUserRow;
+  return stripCisSensitive(parsed, new Set(['organizeid', 'toporganizeid'])) as SysUserRow;
 }
 
 /** Sort client → tên property SysUserVO vendor dùng trong ORDER BY. */

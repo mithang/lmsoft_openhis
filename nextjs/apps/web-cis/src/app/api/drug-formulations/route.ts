@@ -2,6 +2,7 @@ import { friendlyErrorMessage } from '@his-next/i18n';
 import { NextRequest, NextResponse } from 'next/server';
 import { getDrugFormulationUsageList, getMediUsageList } from '@/lib/baseapi';
 import { getSession, SESSION_COOKIE } from '@/lib/session';
+import { stripCisSensitive } from '@/lib/cis-sensitive';
 import { filterJoinedFormulations, joinFormulationUsage, paginate } from '@/lib/drug-usage-dict';
 import type { YplxFilter } from '@/lib/drug-usage-dict';
 
@@ -37,7 +38,7 @@ export async function GET(req: NextRequest) {
       ok: true,
       pagedByBff: true,
       note: 'yfCode là chuỗi nhiều mã cách dùng cách nhau bởi dấu phẩy; yfmc đã join từ dữ liệu gốc. Chưa có tên dạng bào chế từ nguồn đọc công khai nên jxCode hiển thị mã thô.',
-      data: { rows: pageRows, total, page: safePage, records: total, totalPages },
+      data: { rows: stripCisSensitive(pageRows), total, page: safePage, records: total, totalPages },
     });
   } catch (e) {
     return NextResponse.json({ ok: false, error: friendlyErrorMessage(e, 'Lỗi máy chủ') }, { status: 502 });

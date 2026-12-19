@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { ApiClient } from '@his-next/api-client';
 import { authCenterUrl, manageApiUrl } from './env';
 import { decodeJwtExp } from './user-token';
+import { stripCisSensitive } from './cis-sensitive';
 
 /**
  * Client BFF gọi WebAPI.Manage 8016 — dot-72 #89: tra cứu LIS / PACS thật
@@ -359,11 +360,14 @@ export function filterByKeyword<T extends Record<string, unknown>>(
   );
 }
 
-/** Phân trang server-side: page>=1, pageSize 1..100. Trả {data, total, count}. */
+/** Phân trang server-side: page>=1, pageSize 1..100. Trả {data, total, count}.
+ * dot-1376: strip denylist ở trang trả browser (sau lọc keyword BFF-side nên
+ * tìm theo BRSFZH vẫn chạy server-side; BRSFZH/BRLXDH/BRTXDZ/RYLXDH/mobile/
+ * OrganizeId PACS không còn lọt payload — không cột hiển thị nào dùng). */
 export function paginateRows<T>(rows: T[], page: number, pageSize: number): { data: T[]; total: number; count: number } {
   const total = rows.length;
   const start = (page - 1) * pageSize;
-  const data = rows.slice(start, start + pageSize);
+  const data = stripCisSensitive(rows.slice(start, start + pageSize));
   return { data, total, count: data.length };
 }
 

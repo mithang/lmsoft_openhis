@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getMenuListbyAppId, getOrgList } from '@/lib/baseapi';
 import { baseApiAppId } from '@/lib/env';
 import { getSession, SESSION_COOKIE } from '@/lib/session';
+import { stripCisSensitive } from '@/lib/cis-sensitive';
 
 /**
  * GET /api/menu — menu thật theo AppId CIS (BaseAPI POST api/System/GetMenuListbyAppId).
@@ -37,7 +38,9 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({
       ok: true,
       data: {
-        nodes,
+        // dot-1376: node organizeId/appId không consumer; appId/organizeId
+        // cấp trên giữ (RealMenu hiện tổ chức hiện tại).
+        nodes: stripCisSensitive(nodes),
         total: nodes.length,
         appId: baseApiAppId(),
         organizeId,

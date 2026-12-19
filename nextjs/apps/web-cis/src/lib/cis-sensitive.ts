@@ -26,8 +26,8 @@
  * vẫn strip kh qua publicTreatmentInfo), `account` (danh-muc bác sĩ ra
  * khám), `birth/csrq` (dữ liệu lâm sàng thường quy §2.2). Cột tường
  * minh `organizeId` ở khoa-phong và `organizeId/topOrganizeId` ở
- * nguoi-dung đi đường manage-api/users riêng, không qua invokeCis/
- * CisWorkspace nên không bị ảnh hưởng. Strip chỉ ở response — field
+ * nguoi-dung được giữ qua tham số `keep` khi strip (dot-1376 mở strip
+ * sang LIS/PACS, danh mục, census, đăng ký khám, menu node, users). Strip chỉ ở response — field
  * nhập `zjh` của form ghi (cis-write.ts) giữ nguyên.
  */
 export const CIS_SENSITIVE_FIELDS: ReadonlySet<string> = new Set([
@@ -38,6 +38,19 @@ export const CIS_SENSITIVE_FIELDS: ReadonlySet<string> = new Set([
   'appid',
   'rpthost',
   'rpturl',
+  'yljgdm',
+  // creatorCode/lastModifierCode KHÔNG strip: cột hiển thị workspace
+  // tu-van-dinh-duong (dot-1336 expectedCols) — consumer tường minh.
+  // Bí mật/token không bao giờ là cột nghiệp vụ (users passthrough chỉ
+  // xóa đúng-case userPassword/userSecretkey trước dot-1376)
+  'token',
+  'access_token',
+  'accesstoken',
+  'password',
+  'userpassword',
+  'pwd',
+  'secretkey',
+  'usersecretkey',
   // Số giấy tờ/thẻ định danh (mẫu MRMS stripSensitive + certno ở
   // examSearchDTO cùng file ElectronicPrescriptionVO.cs)
   'zjh',
@@ -48,12 +61,27 @@ export const CIS_SENSITIVE_FIELDS: ReadonlySet<string> = new Set([
   'certno',
   'jkkh',
   'healthcardno',
+  // Biến thể có tiền tố BN/BHYT trong VO LIS + hồ sơ trung tâm (dot-1376:
+  // HisPatientInfo.BRSFZH lọt payload /api/lis-pacs/his-patient-info)
+  'brsfzh',
+  'sbkh',
+  'ylzh',
   // Liên hệ cá nhân trong payload ngoài slice (SysStaffEntity:
   // MobilePhone/Email/WeChat; lxrdh theo đề xuất scan §10.1)
   'lxrdh',
   'mobilephone',
   'email',
   'wechat',
+  // Liên hệ/địa chỉ biến thể tiền tố (dot-1376: BRLXDH/BRTXDZ bệnh nhân,
+  // RYLXDH nhân viên, KSLXDH khoa, mobile LIS — không cột hiển thị nào dùng)
+  'brlxdh',
+  'rylxdh',
+  'kslxdh',
+  'mobile',
+  'brtxdz',
+  'lxrdz',
+  'gzdwjdz',
+  'address',
   // Khóa kỹ thuật không bao giờ là cột nghiệp vụ (như dot-531 phía request)
   '__proto__',
 ]);
@@ -68,13 +96,15 @@ export function isCisSensitiveField(name: string): boolean {
  * hoa/thường) khỏi dữ liệu response. Không mutate input; giá trị
  * nguyên thủy/null giữ nguyên; thứ tự khóa còn lại giữ nguyên.
  */
-export function stripCisSensitive<T>(data: T): T {
-  if (Array.isArray(data)) return data.map((d) => stripCisSensitive(d)) as T;
+export function stripCisSensitive<T>(data: T, keep?: ReadonlySet<string>): T {
+  if (Array.isArray(data)) return data.map((d) => stripCisSensitive(d, keep)) as T;
   if (data && typeof data === 'object') {
     const out: Record<string, unknown> = {};
     for (const [k, v] of Object.entries(data as Record<string, unknown>)) {
-      if (isCisSensitiveField(k)) continue;
-      out[k] = stripCisSensitive(v);
+      // `keep` (lowercase) = consumer nghiệp vụ tường minh, vd cột Tổ chức
+      // khoa-phong / organizeId+topOrganizeId nguoi-dung (dot-1376).
+      if (isCisSensitiveField(k) && !keep?.has(k.toLowerCase())) continue;
+      out[k] = stripCisSensitive(v, keep);
     }
     return out as T;
   }

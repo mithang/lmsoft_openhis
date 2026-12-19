@@ -1,4 +1,5 @@
 import type { InHosPatientRow } from './settapi';
+import { stripCisSensitive } from './cis-sensitive';
 
 /**
  * Danh sách đi buồng nội trú (rounding list) — tính năng #121 (nghiên
@@ -30,9 +31,13 @@ export interface RoundingRow extends InHosPatientRow {
   cqCount: number | null;
 }
 
-/** Chuyển 1 dòng census thành dòng rounding list (gắn số y lệnh đã đếm). */
+/** Chuyển 1 dòng census thành dòng rounding list (gắn số y lệnh đã đếm).
+ * dot-1376: strip denylist + `kh` (số thẻ census không cột hiển thị nào ở
+ * RoundingList dùng; passthrough Sett.API không lọt trường nhạy cảm). */
 export function toRoundingRow(row: InHosPatientRow, cqCount: number | null): RoundingRow {
-  return { ...row, cqCount };
+  const { kh: _kh, ...rest } = row;
+  void _kh;
+  return { ...stripCisSensitive(rest), cqCount };
 }
 
 /** Trạng thái lọc của danh sách đi buồng: tất cả / đang nằm / đã ra viện. */
