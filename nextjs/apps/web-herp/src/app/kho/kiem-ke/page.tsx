@@ -6,8 +6,9 @@ export const dynamic = 'force-dynamic';
 
 /**
  * kho/kiem-ke — Kiểm kê kho (dot-1314: dropdown đợt kiểm kê InventoryDates
- * cấp pdId đúng gốc InventoryAction; component riêng vì HerpGridView
- * generic không nạp options từ action. Lưu số thực tế chưa chuyển đổi.)
+ * cấp pdId đúng gốc InventoryAction; dot-1320: sửa deptSjsl/minSjsl + Lưu
+ * SaveInventory diff bản nạp; component riêng vì HerpGridView generic
+ * không nạp options từ action và không có ô sửa.)
  */
 export default async function Page() {
   const operator = await requireOperator();

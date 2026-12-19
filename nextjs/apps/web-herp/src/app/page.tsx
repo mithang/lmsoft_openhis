@@ -102,7 +102,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
     { href: '/kho/xuat-kho', name: 'Xuất kho', desc: 'Xuất vật tư khỏi kho cho khoa sử dụng.', status: 'Dữ liệu thật qua API gốc' },
     { href: '/kho/cap-phat', name: 'Cấp phát cho khoa', desc: 'Khoa xin lĩnh, kho duyệt và cấp phát vật tư.', status: 'Dữ liệu thật qua API gốc' },
     { href: '/kho/ton-kho', name: 'Tồn kho', desc: 'Tồn kho theo kho, theo lô và hạn dùng.', status: 'Dữ liệu thật qua API gốc' },
-    { href: '/kho/kiem-ke', name: 'Kiểm kê kho', desc: 'Kiểm kê định kỳ: bắt đầu, nhập thực tế, kết thúc.', status: 'Dữ liệu thật qua API gốc' },
+    { href: '/kho/kiem-ke', name: 'Kiểm kê kho', desc: 'Kiểm kê định kỳ: bắt đầu, sửa số thực tế và lưu, hủy/kết thúc đợt.', status: 'Dữ liệu thật qua API gốc' },
     { href: '/kho/het-han', name: 'Vật tư hết hạn', desc: 'Vật tư sắp/đã hết hạn theo lô — cảnh báo cố định.', status: 'Dữ liệu thật qua API gốc' },
     { href: '/chung-tu/duyet', name: 'Duyệt chứng từ kho', desc: 'Duyệt chứng từ nhập/xuất kho chờ duyệt.', status: 'Dữ liệu thật qua API gốc' },
     { href: '/vat-tu', name: 'Danh mục vật tư', desc: 'Danh mục vật tư y tế, loại, đơn vị, phương thức nhập/xuất.', status: 'Dữ liệu thật qua API gốc' },

@@ -102,6 +102,8 @@ test.describe('Herp — shell + trạng thái chặn (đã login)', () => {
       await expect(page.getByRole('heading', { name: s.heading }).first()).toBeVisible();
       if (s.href === '/kho/kiem-ke') {
         await expect(page.getByLabel(/Ngày kiểm kê/)).toBeVisible();
+        // dot-1320: đã có nút Lưu kiểm kê (sửa deptSjsl/minSjsl + SaveInventory).
+        await expect(page.getByRole('button', { name: /Lưu kiểm kê/ })).toBeVisible();
       } else if (s.href !== '/gioi-thieu') {
         await expect(page.getByTestId('blocked-panel').first()).toHaveAttribute('data-block-kind', s.kind);
       }

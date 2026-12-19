@@ -2,15 +2,18 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { formatCellValue, friendlyErrorMessage } from '@his-next/i18n';
+import { buildSaveInventoryPayload, kiemKeRowKey, type KiemKeEdit } from '@/lib/kiem-ke-save';
 
 /**
- * Kiểm kê kho (dot-1314) — component riêng thay HerpGridView generic vì
- * pdId (đợt kiểm kê kc_pdxx.Id) nằm ở dropdown "Ngày kiểm kê" nạp từ
- * InventoryDates như gốc InventoryAction.cshtml (ddlRQ), không nằm ở dòng
+ * Kiểm kê kho (dot-1314 + dot-1320 Save) — component riêng thay HerpGridView
+ * generic vì pdId (đợt kiểm kê kc_pdxx.Id) nằm ở dropdown "Ngày kiểm kê" nạp
+ * từ InventoryDates như gốc InventoryAction.cshtml (ddlRQ), không nằm ở dòng
  * lưới; generic không nạp được options từ action và rowAction không lấy
  * được pdId từ state. Không tự StartInventory khi mở trang như gốc — giữ
- * nút + confirm (an toàn hơn, lệch gốc có chủ đích). Sửa số thực tế +
- * SaveInventory chưa làm ở đợt này (dot B riêng) nên lưới chỉ đọc.
+ * nút + confirm (an toàn hơn, lệch gốc có chủ đích). Cột deptSjsl/minSjsl
+ * sửa được như gốc; Lưu (F8 gốc) chỉ gửi dòng đã sửa so với bản nạp của
+ * trang hiện tại: theo lô pdmxId + sjsl tuyệt đối, không lô productId +
+ * sjsl delta (xem lib/kiem-ke-save.ts).
  */
 
 type Row = Record<string, unknown>;
@@ -90,6 +93,8 @@ export function KiemKeClient() {
   const [theoLo, setTheoLo] = useState(false);
   const [autoCarryDown, setAutoCarryDown] = useState(true);
   const [rows, setRows] = useState<Row[]>([]);
+  // Bản sửa deptSjsl/minSjsl theo khóa dòng; rows là bản nạp để diff khi Lưu.
+  const [edits, setEdits] = useState<Record<string, KiemKeEdit>>({});
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(true);
@@ -100,6 +105,7 @@ export function KiemKeClient() {
   const loadGrid = useCallback(async (p: number, selectedPdId: string, f: Filters, lot: boolean) => {
     if (!selectedPdId) {
       setRows([]);
+      setEdits({});
       setTotal(0);
       setLoading(false);
       return;
@@ -120,10 +126,12 @@ export function KiemKeClient() {
       const d = (data ?? {}) as { rows?: Row[]; records?: unknown; total?: unknown };
       const list = Array.isArray(d.rows) ? d.rows : [];
       setRows(list);
+      setEdits({});
       setTotal(Number(d.records ?? d.total ?? list.length));
     } catch (e) {
       setError(friendlyErrorMessage(e, 'Không tải được chi tiết kiểm kê'));
       setRows([]);
+      setEdits({});
       setTotal(0);
     } finally {
       setLoading(false);
@@ -182,7 +190,49 @@ export function KiemKeClient() {
   const columns = theoLo ? [...BASE_COLUMNS, ...LOT_COLUMNS, ...TAIL_COLUMNS] : [...BASE_COLUMNS, ...TAIL_COLUMNS];
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
 
+  // Dòng đã sửa so với bản nạp (rows); ô sai định dạng cũng tính là đã sửa
+  // để không bị bỏ lặng lẽ khi đổi đợt/trang/chế độ.
+  const changedCount = rows.reduce((count, r, i) => {
+    const edit = edits[kiemKeRowKey(r, i, theoLo)];
+    if (!edit) return count;
+    const deptChanged = Number(edit.deptSjsl) !== Number(r.deptSjsl ?? 0) || edit.deptSjsl.trim() === '';
+    const minChanged = Number(edit.minSjsl) !== Number(r.minSjsl ?? 0) || edit.minSjsl.trim() === '';
+    return deptChanged || minChanged ? count + 1 : count;
+  }, 0);
+
+  function confirmDiscardEdits(): boolean {
+    if (changedCount === 0) return true;
+    return window.confirm(
+      `Có ${changedCount} dòng đã sửa số thực tế chưa lưu. Bỏ các thay đổi này và tiếp tục?`,
+    );
+  }
+
+  async function saveInventory() {
+    if (!pdId) return;
+    const built = buildSaveInventoryPayload({ rows, edits, theoLo, pdId });
+    if (!built.ok) {
+      // "Không có dữ liệu cần lưu" như gốc F8 khi không dòng nào thay đổi.
+      setNotice('');
+      setError(built.error);
+      return;
+    }
+    setBusy(true);
+    setNotice('');
+    setError('');
+    try {
+      const data = await bffPost('SaveInventory', { ...built.payload });
+      setNotice(`Lưu thành công ${built.changed} dòng kiểm kê. ${ackMessage(data)}`);
+      // Nạp lại lưới như gốc (trigger search) để bản nạp khớp số đã lưu.
+      await loadGrid(page, pdId, filters, theoLo);
+    } catch (e) {
+      setError(friendlyErrorMessage(e, 'Không lưu được kiểm kê'));
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function startInventory() {
+    if (!confirmDiscardEdits()) return;
     if (!window.confirm('Bắt đầu đợt kiểm kê mới cho kho hiện tại?')) return;
     setBusy(true);
     setNotice('');
@@ -207,6 +257,7 @@ export function KiemKeClient() {
 
   async function cancelOrEnd(action: 'CancelInventory' | 'EndInventory') {
     if (!pdId) return;
+    if (!confirmDiscardEdits()) return;
     const confirmText =
       action === 'CancelInventory'
         ? `Hủy đợt kiểm kê ${selectedPdsj}? Đợt chưa kết thúc sẽ bị xóa.`
@@ -241,7 +292,9 @@ export function KiemKeClient() {
       <h1 className="text-2xl font-bold text-slate-900">Kiểm kê kho</h1>
       <p className="mt-1 text-sm text-slate-600">
         Chọn đợt kiểm kê theo ngày của kho hiện tại, tra cứu chi tiết theo lô hoặc không theo lô,
-        bắt đầu/hủy/kết thúc đợt kiểm kê. Sửa số thực tế và lưu kiểm kê chưa chuyển đổi ở đợt này.
+        sửa số thực tế rồi lưu, bắt đầu/hủy/kết thúc đợt kiểm kê. Khi lưu chỉ các dòng đã sửa trên
+        trang hiện tại được gửi, đúng bản gốc. (Thực tế) Số khoa phòng là số đơn vị khoa phòng,
+        (Thực tế) Số nhỏ nhất là số đơn vị nhỏ nhất — vui lòng sử dụng kết hợp hai số này.
       </p>
 
       <div className="mt-4 flex flex-wrap items-end gap-2">
@@ -252,6 +305,7 @@ export function KiemKeClient() {
             value={pdId}
             disabled={!dates.length}
             onChange={(e) => {
+              if (!confirmDiscardEdits()) return;
               setPdId(e.target.value);
               setPage(1);
               void loadGrid(1, e.target.value, filters, theoLo);
@@ -274,6 +328,7 @@ export function KiemKeClient() {
             onChange={(e) => setFilters({ ...filters, keyWord: e.target.value })}
             onKeyDown={(e) => {
               if (e.key === 'Enter') {
+                if (!confirmDiscardEdits()) return;
                 setPage(1);
                 void loadGrid(1, pdId, filters, theoLo);
               }
@@ -327,6 +382,7 @@ export function KiemKeClient() {
             className="h-5 w-5"
             checked={theoLo}
             onChange={(e) => {
+              if (!confirmDiscardEdits()) return;
               setTheoLo(e.target.checked);
               setPage(1);
               void loadGrid(1, pdId, filters, e.target.checked);
@@ -339,6 +395,7 @@ export function KiemKeClient() {
           className={btnCls}
           disabled={!pdId}
           onClick={() => {
+            if (!confirmDiscardEdits()) return;
             setPage(1);
             void loadGrid(1, pdId, filters, theoLo);
           }}
@@ -350,6 +407,14 @@ export function KiemKeClient() {
       <div className="mt-3 flex flex-wrap items-center gap-2">
         <button type="button" className={btn2Cls} disabled={busy} onClick={() => void startInventory()}>
           Bắt đầu kiểm kê
+        </button>
+        <button
+          type="button"
+          className={btnCls}
+          disabled={busy || !pdId || rows.length === 0}
+          onClick={() => void saveInventory()}
+        >
+          Lưu kiểm kê{changedCount > 0 ? ` (${changedCount} dòng đã sửa)` : ''}
         </button>
         <button
           type="button"
@@ -421,15 +486,47 @@ export function KiemKeClient() {
                     </td>
                   </tr>
                 ) : (
-                  rows.map((r, i) => (
-                    <tr key={String(r.pdmxId ?? r.productId ?? i)} className="border-b border-slate-100">
-                      {columns.map((c) => (
-                        <td key={c.key} className="px-2 py-2 text-slate-800">
-                          {formatCellValue(r[c.key], c.key)}
-                        </td>
-                      ))}
-                    </tr>
-                  ))
+                  rows.map((r, i) => {
+                    const rowKey = kiemKeRowKey(r, i, theoLo);
+                    const edit = edits[rowKey];
+                    return (
+                      <tr key={rowKey} className="border-b border-slate-100">
+                        {columns.map((c) =>
+                          c.key === 'deptSjsl' || c.key === 'minSjsl' ? (
+                            <td key={c.key} className="px-2 py-2 text-slate-800">
+                              <input
+                                type="number"
+                                min={0}
+                                step={1}
+                                inputMode="numeric"
+                                aria-label={`${c.label} — ${String(r.wzmc ?? `dòng ${i + 1}`)}`}
+                                className={`min-h-[44px] w-24 rounded-md border px-2 text-right text-base outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-600 ${
+                                  edit && edit[c.key as keyof KiemKeEdit] !== String(r[c.key] ?? '')
+                                    ? 'border-amber-500 bg-amber-50'
+                                    : 'border-slate-300'
+                                }`}
+                                value={edit ? edit[c.key as keyof KiemKeEdit] : String(r[c.key] ?? '')}
+                                onChange={(e) =>
+                                  setEdits((prev) => ({
+                                    ...prev,
+                                    [rowKey]: {
+                                      deptSjsl: prev[rowKey]?.deptSjsl ?? String(r.deptSjsl ?? ''),
+                                      minSjsl: prev[rowKey]?.minSjsl ?? String(r.minSjsl ?? ''),
+                                      [c.key]: e.target.value,
+                                    },
+                                  }))
+                                }
+                              />
+                            </td>
+                          ) : (
+                            <td key={c.key} className="px-2 py-2 text-slate-800">
+                              {formatCellValue(r[c.key], c.key)}
+                            </td>
+                          ),
+                        )}
+                      </tr>
+                    );
+                  })
                 )}
               </tbody>
             </table>
@@ -442,6 +539,7 @@ export function KiemKeClient() {
                 className={btn2Cls}
                 disabled={page <= 1}
                 onClick={() => {
+                  if (!confirmDiscardEdits()) return;
                   const p = page - 1;
                   setPage(p);
                   void loadGrid(p, pdId, filters, theoLo);
@@ -457,6 +555,7 @@ export function KiemKeClient() {
                 className={btn2Cls}
                 disabled={page >= totalPages}
                 onClick={() => {
+                  if (!confirmDiscardEdits()) return;
                   const p = page + 1;
                   setPage(p);
                   void loadGrid(p, pdId, filters, theoLo);

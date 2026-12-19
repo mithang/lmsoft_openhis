@@ -105,9 +105,12 @@ describe('dot1314 KiemKeClient source-lock', () => {
     expect(client).not.toContain("row['pdId']");
   });
 
-  it('description trung thực: không hứa lưu/sửa số thực tế, trang không dùng HerpGridView generic', () => {
-    expect(client).toContain('Sửa số thực tế và lưu kiểm kê chưa chuyển đổi ở đợt này');
-    expect(client).not.toContain('SaveInventory {');
+  it('description trung thực: dot-1320 đã có sửa/lưu số thực tế, trang không dùng HerpGridView generic', () => {
+    // dot-1314 từng ghi "chưa chuyển đổi"; dot-1320 (dot B) đã nối Save nên
+    // description phải hứa đúng phần đã làm, không còn câu chưa chuyển đổi.
+    expect(client).toContain('sửa số thực tế rồi lưu');
+    expect(client).not.toContain('lưu kiểm kê chưa chuyển đổi');
+    expect(client).toContain("bffPost('SaveInventory'");
     expect(page).toContain('KiemKeClient');
     expect(page).not.toContain("from '@/components/HerpViews'");
   });
