@@ -148,8 +148,10 @@ export async function DELETE(req: NextRequest) {
   // body; đây là route ghi phá hủy duy nhất không có body schema).
   // Client thật fetch DELETE ?id= không body; nay body không rỗng là
   // 400 trước deleteQcItem, request sạch giữ nguyên.
-  const body = await req.text().catch(() => '');
-  if (body.length > 0) {
+  // dot-1738: như logout — đọc body lỗi trước đây catch rỗng
+  // (fail-open) nên vẫn xóa thật dù body không đọc được; nay dùng
+  // chung hasUnexpectedBody dot-1729, lỗi đọc cũng 400 trước xóa.
+  if (await hasUnexpectedBody(req)) {
     return NextResponse.json({ ok: false, error: 'Tham số truy vấn không hợp lệ' }, { status: 400 });
   }
   const idRaw = sp.get('id') ?? '';

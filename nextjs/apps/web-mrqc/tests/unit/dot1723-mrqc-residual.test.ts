@@ -27,7 +27,8 @@ describe('dot-1723: logout POST đòi Content-Type application/json', () => {
     expect(logout.split('if (!hasJsonContentType(req))').length - 1).toBe(1);
     expect(logout).toContain("import { hasJsonContentType } from '@/lib/content-type';");
     expect(logout).toContain('{ status: 415 }');
-    expect(logout.indexOf('body.length > 0')).toBeLessThan(
+    // dot-1738: guard body nay là hasUnexpectedBody, vẫn trước 415.
+    expect(logout.indexOf('await hasUnexpectedBody(req)')).toBeLessThan(
       logout.indexOf('if (!hasJsonContentType(req))'),
     );
     expect(logout.indexOf('if (!hasJsonContentType(req))')).toBeLessThan(

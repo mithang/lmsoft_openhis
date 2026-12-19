@@ -54,7 +54,10 @@ describe('dot-1729: GET MRQC chặn body lạ', () => {
     expect(GET_ROUTES.length).toBe(27);
     for (const p of GET_ROUTES) {
       const route = read(p);
-      expect(route.split('if (await hasUnexpectedBody(req))').length - 1, p).toBe(1);
+      // dot-1738: hang-muc thêm guard DELETE nên tổng 2, còn lại 1 (GET).
+      expect(route.split('if (await hasUnexpectedBody(req))').length - 1, p).toBe(
+        p === 'app/api/qc/hang-muc/route.ts' ? 2 : 1,
+      );
       expect(route, p).toContain("import { hasUnexpectedBody } from '@/lib/request-body';");
       const guard = route.indexOf('if (await hasUnexpectedBody(req))');
       // 401 phiên (hoặc usersUnauthorized ở nguoi-dung) vẫn đứng trước.

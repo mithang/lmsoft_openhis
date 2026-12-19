@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { hasJsonContentType } from '@/lib/content-type';
 import { hasInvalidQueryParams } from '@/lib/query-param';
+import { hasUnexpectedBody } from '@/lib/request-body';
 import { clearSessionCookieHeader, destroySession, SESSION_COOKIE } from '@/lib/session';
 
 export async function POST(req: NextRequest) {
@@ -8,8 +9,13 @@ export async function POST(req: NextRequest) {
   // đây bị bỏ qua im lặng rồi vẫn hủy phiên thật; client thật fetch
   // '/api/auth/logout' POST không query, không body. Chặn 400 trước
   // destroySession, phiên giữ nguyên khi request sai dạng.
-  const body = await req.text().catch(() => '');
-  if (hasInvalidQueryParams(req.nextUrl.searchParams, []) || body.length > 0) {
+  // dot-1738: đọc body lỗi trước đây catch rỗng (fail-open) nên vẫn
+  // hủy phiên dù body kèm theo không đọc được; nay dùng chung
+  // hasUnexpectedBody dot-1729 — lỗi đọc cũng 400, phiên giữ nguyên.
+  if (
+    hasInvalidQueryParams(req.nextUrl.searchParams, []) ||
+    (await hasUnexpectedBody(req))
+  ) {
     return NextResponse.json({ ok: false, error: 'Tham số không hợp lệ' }, { status: 400 });
   }
   // dot-1723: POST không body không header là simple request — form/

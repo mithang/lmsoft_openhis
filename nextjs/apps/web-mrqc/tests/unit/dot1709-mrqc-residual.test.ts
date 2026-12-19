@@ -21,11 +21,14 @@ describe('dot-1709: DELETE hang-muc chặn body lạ', () => {
   it('guard body rỗng đứng sau 401/query guard, trước deleteQcItem', () => {
     const route = read('app/api/qc/hang-muc/route.ts');
     const del = route.slice(route.indexOf('export async function DELETE'));
-    expect(del.split('body.length > 0').length - 1).toBe(1);
+    // dot-1738: guard body nay là hasUnexpectedBody (lỗi đọc cũng chặn).
+    expect(del.split('if (await hasUnexpectedBody(req))').length - 1).toBe(1);
     expect(del.indexOf("hasInvalidQueryParams(sp, ['id'])")).toBeLessThan(
-      del.indexOf('body.length > 0'),
+      del.indexOf('if (await hasUnexpectedBody(req))'),
     );
-    expect(del.indexOf('body.length > 0')).toBeLessThan(del.indexOf('deleteQcItem('));
+    expect(del.indexOf('if (await hasUnexpectedBody(req))')).toBeLessThan(
+      del.indexOf('deleteQcItem('),
+    );
     expect(read('components/HangMucClient.tsx')).toContain(
       "fetch(`/api/qc/hang-muc?id=${encodeURIComponent(String(id))}`, { method: 'DELETE' })",
     );

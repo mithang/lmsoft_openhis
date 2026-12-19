@@ -10,7 +10,8 @@
  * sai dạng: 400 sau 401 phiên + query guard, trước mọi gọi gốc.
  * Không đụng health (monitoring), sso-adopt (luồng auth redirect),
  * drug-usage (quyết định dot-1629). Body đọc lỗi cũng coi là sai dạng
- * (fail-closed) thay vì bỏ qua như logout/DELETE catch rỗng cũ.
+ * (fail-closed); dot-1738 logout/DELETE hang-muc bỏ catch rỗng cũ
+ * và dùng chung helper này nên lỗi đọc ở đó cũng chặn 400.
  */
 export async function hasUnexpectedBody(req: {
   text: () => Promise<string>;

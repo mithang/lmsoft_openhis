@@ -32,8 +32,11 @@ describe('dot-1703: auth POST chặn query/body lạ', () => {
   it('logout: allowlist rỗng + body rỗng, đứng trước destroySession', () => {
     const logout = read('app/api/auth/logout/route.ts');
     expect(logout.split('hasInvalidQueryParams(req.nextUrl.searchParams, [])').length - 1).toBe(1);
-    expect(logout).toContain('body.length > 0');
-    expect(logout.indexOf('body.length > 0')).toBeLessThan(logout.indexOf('destroySession('));
+    // dot-1738: guard body nay là hasUnexpectedBody (lỗi đọc cũng chặn).
+    expect(logout).toContain('await hasUnexpectedBody(req)');
+    expect(logout.indexOf('await hasUnexpectedBody(req)')).toBeLessThan(
+      logout.indexOf('destroySession('),
+    );
     expect(read('components/LogoutButton.tsx')).toContain("fetch('/api/auth/logout', {");
     expect(read('components/LogoutButton.tsx')).toContain(
       "headers: { 'Content-Type': 'application/json' }",
