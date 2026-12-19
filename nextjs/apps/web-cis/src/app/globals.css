@@ -39,4 +39,27 @@ body {
   .overflow-x-auto {
     overflow: visible !important;
   }
+  /* dot-437: bảng rộng min-w-[860..1100px] (CIS/EMR/Herp/Base/OR/PDS) vượt
+     khổ in A4 (lề 16mm) nên cột phải bị cắt; in thì bỏ min-width, bảng
+     vừa khổ giấy, đầu bảng lặp mỗi trang, dòng không tách đôi trang. */
+  table {
+    min-width: 0 !important;
+    width: 100% !important;
+    font-size: 9.5pt;
+  }
+  thead {
+    display: table-header-group;
+  }
+  tr {
+    break-inside: avoid;
+  }
+  /* dot-437: padding px-3/px-4 + whitespace-nowrap làm bảng vẫn tràn khổ
+     in dù đã bỏ min-width (đo live PDS 923px > 794px); in thì ô hẹp lại,
+     cho xuống dòng để vừa giấy. */
+  th,
+  td {
+    padding: 2pt 3pt !important;
+    white-space: normal !important;
+    overflow-wrap: anywhere;
+  }
 }
