@@ -1,3 +1,15 @@
+// Ghim múi giờ test = Asia/Ho_Chi_Minh (dot-1503): kỳ vọng ngày/giờ trong
+// suite mobile (dot-1414/dot-1469: ISO-Z quy về +07) chỉ đúng ở múi giờ VN;
+// máy/CI chạy UTC thì 2 test dot-1469 fail dù test tự gán process.env.TZ ở
+// đầu file — gán trong test file/setupFilesAfterEnv là quá muộn vì worker +
+// test environment (jest-expo) đã khởi động theo TZ của máy chủ. File config
+// này được Jest nạp ở main process TRƯỚC khi fork worker, và jest-worker
+// fork với env {...process.env} nên worker thừa hưởng TZ này ngay từ lúc
+// khởi động. Cách này áp cả khi chạy jest trực tiếp (không qua pnpm script)
+// và không phụ thuộc cú pháp `TZ=... jest` của POSIX shell (vỡ trên Windows
+// cmd; repo không có cross-env). Chỉ ghim TZ cho test, không đổi logic ngày.
+process.env.TZ = 'Asia/Ho_Chi_Minh';
+
 module.exports = {
   preset: 'jest-expo',
   setupFilesAfterEnv: ['<rootDir>/jest.setup.js'],
