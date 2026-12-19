@@ -13,6 +13,8 @@ function fmt(v: unknown): string {
 /**
  * Nhân viên theo chức vụ (SystemManage/Common/GetStaffListByDutyCode gốc,
  * dot-143) — selector hỗ trợ chọn người nhận/phụ trách QC.
+ * dot-1576: empty chỉ kết luận cho đúng mã chức vụ/từ khóa đã tải thành
+ * công; chưa tìm/lỗi tải/điều kiện đã đổi hiện riêng kèm thử lại.
  */
 export function StaffByDuty() {
   const [dutyCode, setDutyCode] = useState('');
@@ -20,24 +22,32 @@ export function StaffByDuty() {
   const [rows, setRows] = useState<Row[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [loadedFor, setLoadedFor] = useState<{ dutyCode: string; keyword: string } | null>(null);
+  const [requestedFor, setRequestedFor] = useState<{ dutyCode: string; keyword: string } | null>(null);
 
-  async function load(e: React.FormEvent) {
-    e.preventDefault();
+  async function load(requested: { dutyCode: string; keyword: string }) {
     setLoading(true);
     setError(null);
+    setRequestedFor(requested);
     try {
-      const qs = new URLSearchParams({ dutyCode, keyword });
+      const qs = new URLSearchParams(requested);
       const res = await fetch(`/api/qc/nhan-vien?${qs.toString()}`);
       const json = (await res.json()) as { ok: boolean; data?: Row[]; error?: string };
-      if (!json.ok) throw new Error(json.error ?? 'Không tải được danh sách nhân viên');
+      if (!res.ok || !json.ok) throw new Error(json.error ?? 'Không tải được danh sách nhân viên');
       setRows(json.data ?? []);
+      setLoadedFor(requested);
     } catch (err) {
       setError(friendlyErrorMessage(err, 'Không kết nối được máy chủ'));
+      setLoadedFor(null);
       setRows([]);
     } finally {
       setLoading(false);
     }
   }
+
+  const filtersChanged =
+    loadedFor !== null && (loadedFor.dutyCode !== dutyCode || loadedFor.keyword !== keyword);
+  const loadedCurrent = loadedFor !== null && !filtersChanged;
 
   const inputCls =
     'min-h-[44px] rounded-md border border-slate-300 px-3 text-base outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-600';
@@ -45,7 +55,12 @@ export function StaffByDuty() {
   return (
     <section className="mt-6" aria-label="Nhân viên theo chức vụ">
       <h2 className="text-lg font-semibold text-slate-900">Nhân viên theo chức vụ</h2>
-      <form onSubmit={load} className="mt-2 flex flex-col gap-4 rounded-md border border-slate-200 bg-white p-4" role="search">
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          void load({ dutyCode, keyword });
+        }}
+        className="mt-2 flex flex-col gap-4 rounded-md border border-slate-200 bg-white p-4" role="search">
         <div className="grid gap-4 md:grid-cols-2">
           <label className="flex flex-col gap-1 text-sm font-medium text-slate-800">
             Mã chức vụ (để trống = tất cả)
@@ -63,9 +78,11 @@ export function StaffByDuty() {
         </div>
       </form>
       {error ? (
-        <p className="mt-4 rounded-md bg-red-50 px-3 py-2 text-sm text-red-800" role="alert">
-          {error}
-        </p>
+        <div className="mt-4 flex flex-wrap items-center gap-2 rounded-md bg-red-50 px-3 py-2 text-sm text-red-800" role="alert">
+          <span>{error} Danh sách trống ở đây không có nghĩa là không có nhân viên nào.</span>
+          <button type="button" className="min-h-[44px] rounded-md border border-red-300 px-3 font-semibold" disabled={loading}
+            onClick={() => void load(requestedFor ?? { dutyCode, keyword })}>Thử lại</button>
+        </div>
       ) : null}
       <div className="mt-4">
         <AppTable
@@ -78,8 +95,30 @@ export function StaffByDuty() {
           rows={rows}
           loading={loading}
           getRowKey={(r: Row, i: number) => `${String(r.StaffGh ?? i)}`}
-          emptyTitle="Chưa có nhân viên để hiển thị"
-          emptyDescription="Nhập mã chức vụ hoặc từ khóa rồi bấm Tìm nhân viên."
+          emptyTitle={
+            error
+              ? 'Chưa tải được danh sách nhân viên'
+              : loading
+                ? 'Đang tải danh sách nhân viên…'
+                : loadedCurrent
+                  ? 'Không tìm thấy nhân viên nào'
+                  : filtersChanged
+                    ? 'Điều kiện tìm kiếm đã thay đổi'
+                    : 'Chưa tìm nhân viên'
+          }
+          emptyDescription={
+            error
+              ? 'Kiểm tra lỗi phía trên rồi bấm Thử lại.'
+              : loading
+                ? 'Danh sách sẽ hiện khi tải xong.'
+                : loadedCurrent
+                  ? loadedFor?.dutyCode || loadedFor?.keyword
+                    ? 'Không có nhân viên nào khớp điều kiện đã tìm trong dữ liệu trả về.'
+                    : 'Chưa có nhân viên nào trong dữ liệu trả về.'
+                  : filtersChanged
+                    ? 'Bấm Tìm nhân viên để tải theo điều kiện mới; danh sách trống đang thuộc lần tìm trước.'
+                    : 'Nhập mã chức vụ hoặc từ khóa rồi bấm Tìm nhân viên.'
+          }
         />
       </div>
     </section>

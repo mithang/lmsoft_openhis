@@ -15,6 +15,9 @@ function fmt(v: unknown): string {
  * Worklist trung tâm QC (MedicalCenter/Index gốc, dot-143): danh sách hồ sơ
  * thật từ /api/qc/patients (MedicalCenterPatInfo), chọn hồ sơ để mở cây văn
  * bản / chẩn đoán / y lệnh / cận lâm sàng / chấm điểm / gửi tin với cùng zyh.
+ * dot-1576: empty chỉ kết luận cho đúng bộ lọc đã tải thành công; chưa tải/
+ * lỗi tải/điều kiện đã đổi hiện riêng kèm thử lại, bỏ khẳng định tĩnh tổ
+ * chức mẫu có 1 bệnh nhân nội trú.
  */
 export function PatientSearch() {
   const [loading, setLoading] = useState(false);
@@ -22,19 +25,24 @@ export function PatientSearch() {
   const [rows, setRows] = useState<Row[]>([]);
   const [selected, setSelected] = useState<Row | null>(null);
   const [filters, setFilters] = useState({ brbz: '1', ksrq: '2024-10-01', jsrq: '2024-12-31', srz: '' });
+  const [loadedFilters, setLoadedFilters] = useState<typeof filters | null>(null);
+  const [requestedFilters, setRequestedFilters] = useState<typeof filters | null>(null);
 
   const load = useCallback(async (f: typeof filters) => {
     setLoading(true);
     setError(null);
+    setRequestedFilters(f);
     try {
       const qs = new URLSearchParams(Object.fromEntries(Object.entries(f).filter(([, v]) => v !== '')));
       const res = await fetch(`/api/qc/patients?${qs.toString()}`);
       const json = (await res.json()) as { ok: boolean; data?: Row[]; error?: string };
-      if (!json.ok) throw new Error(json.error ?? 'Không tải được danh sách hồ sơ');
+      if (!res.ok || !json.ok) throw new Error(json.error ?? 'Không tải được danh sách hồ sơ');
       setRows(json.data ?? []);
+      setLoadedFilters(f);
       setSelected((json.data ?? [])[0] ?? null);
     } catch (e) {
       setError(friendlyErrorMessage(e, 'Không kết nối được máy chủ, vui lòng thử lại'));
+      setLoadedFilters(null);
       setRows([]);
       setSelected(null);
     } finally {
@@ -47,6 +55,13 @@ export function PatientSearch() {
   }, [load]);
 
   const zyh = selected ? String(selected.Zyh ?? '') : '';
+  const filtersChanged =
+    loadedFilters !== null &&
+    (loadedFilters.brbz !== filters.brbz ||
+      loadedFilters.ksrq !== filters.ksrq ||
+      loadedFilters.jsrq !== filters.jsrq ||
+      loadedFilters.srz !== filters.srz);
+  const loadedCurrent = loadedFilters !== null && !filtersChanged;
 
   return (
     <div className="mt-4">
@@ -107,9 +122,11 @@ export function PatientSearch() {
       </form>
 
       {error ? (
-        <p className="mt-4 rounded-md bg-red-50 px-3 py-2 text-sm text-red-800" role="alert">
-          {error}
-        </p>
+        <div className="mt-4 flex flex-wrap items-center gap-2 rounded-md bg-red-50 px-3 py-2 text-sm text-red-800" role="alert">
+          <span>{error} Danh sách trống ở đây không có nghĩa là không có hồ sơ nào.</span>
+          <button type="button" className="min-h-[44px] rounded-md border border-red-300 px-3 font-semibold" disabled={loading}
+            onClick={() => void load(requestedFilters ?? filters)}>Thử lại</button>
+        </div>
       ) : null}
 
       <div className="mt-4" data-testid="patient-search-result">
@@ -138,8 +155,28 @@ export function PatientSearch() {
           rows={rows}
           loading={loading}
           getRowKey={(r: Row, i: number) => `${String(r.Zyh ?? i)}`}
-          emptyTitle="Không tìm thấy hồ sơ nào"
-          emptyDescription="Thử nới khoảng ngày hoặc đổi loại bệnh nhân. Tổ chức mẫu hiện có 1 bệnh nhân nội trú trong khoảng mặc định."
+          emptyTitle={
+            error
+              ? 'Chưa tải được danh sách hồ sơ'
+              : loading
+                ? 'Đang tải danh sách hồ sơ…'
+                : loadedCurrent
+                  ? 'Không tìm thấy hồ sơ nào'
+                  : filtersChanged
+                    ? 'Điều kiện tìm kiếm đã thay đổi'
+                    : 'Chưa tải danh sách hồ sơ'
+          }
+          emptyDescription={
+            error
+              ? 'Kiểm tra lỗi phía trên rồi bấm Thử lại.'
+              : loading
+                ? 'Danh sách sẽ hiện khi tải xong.'
+                : loadedCurrent
+                  ? 'Không có hồ sơ nào khớp loại bệnh nhân, khoảng ngày và từ khóa đã tìm trong dữ liệu trả về. Thử nới khoảng ngày hoặc đổi loại bệnh nhân.'
+                  : filtersChanged
+                    ? 'Bấm Tìm hồ sơ để tải theo điều kiện mới; danh sách trống đang thuộc lần tìm trước.'
+                    : 'Danh sách sẽ hiện khi tải xong.'
+          }
         />
       </div>
 
