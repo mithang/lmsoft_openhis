@@ -35,9 +35,9 @@ export default async function Page() {
           { name: 'XT_YP_LS_NBFYMXK', label: 'Chi tiết phát', type: 'json', required: true, placeholder: '[{"ypCode":"...","slsl":1,"bbmzhyz":1}]' },
         ] }} />
       <StockActionPanel config={{ title: 'Cấp phát theo chứng từ', endpoint: '/api/OutOrInStored/SubmitDeliveryToDepartment',
-        confirmText: 'Ghi cấp phát cho khoa theo DjInfoDTO?',
+        confirmText: 'Ghi cấp phát cho khoa theo chứng từ này?',
         fields: [ { name: 'yfbmCode', label: 'Kho hiện tại', type: 'select', required: true, defaultValue: '00000020', options: [{ value: '00000018', label: 'Nhà thuốc Y học cổ truyền' }, { value: '00000019', label: 'Nhà thuốc Tây y' }, { value: '00000020', label: 'Kho thuốc Tây y' }, { value: '00000021', label: 'Kho thuốc Y học cổ truyền' }] },
-          { name: 'djInfoDTO', label: 'Chứng từ (djInfoDTO JSON)', type: 'json', required: true, placeholder: '{"djh":"...","djlx":2,"fyfs":"...","rkbm":"...","ckbm":"...","mx":[{"ypdm":"...","sl":1,"ph":"...","pc":"...","ckzhyz":1,"rkzhyz":1}]}' },
+          { name: 'djInfoDTO', label: 'Thông tin chứng từ', type: 'json', required: true, placeholder: '{"djh":"...","djlx":2,"fyfs":"...","rkbm":"...","ckbm":"...","mx":[{"ypdm":"...","sl":1,"ph":"...","pc":"...","ckzhyz":1,"rkzhyz":1}]}' },
         ] }} />
       <StockActionPanel config={{ title: 'Xuất kho theo phiếu lĩnh', endpoint: '/api/Bill/SubmitApplyOutStock',
         confirmText: 'Xuất kho theo phiếu lĩnh đã chọn?',

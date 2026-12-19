@@ -34,7 +34,7 @@ export default async function Page() {
         fields: [{ name: 'fyls', label: 'Tiết phát', type: 'json', required: true, placeholder: '[{"yzId":"...","zxId":"...","ypCode":"...","ph":"...","pc":"...","yfbmCode":"..."}]' }] }} />
       <StockActionPanel config={{ title: 'Trả thuốc nội trú', endpoint: '/api/HospitalizationPharmacy/ExecuteReturnDrugV2',
         confirmText: 'Thực hiện trả thuốc nội trú và cộng tồn?',
-        fields: [{ name: 'tyParams', label: 'Chi tiết trả (tyParams JSON mảng)', type: 'json', required: true, placeholder: '[{"yzId":"...","zxId":"...","ypCode":"...","ph":"...","pc":"...","yfbmCode":"..."}]' }] }} />
+        fields: [{ name: 'tyParams', label: 'Chi tiết thuốc trả', type: 'json', required: true, placeholder: '[{"yzId":"...","zxId":"...","ypCode":"...","ph":"...","pc":"...","yfbmCode":"..."}]' }] }} />
       <StockActionPanel config={{ title: 'Phát theo đơn xin của khoa', endpoint: '/api/HospitalizationPharmacy/ApplyNoSendDrugs',
         confirmText: 'Phát thuốc theo đơn xin đã chọn?',
         fields: [{ name: 'SqdArr', label: 'Số đơn xin', required: true }] }} />

@@ -36,7 +36,7 @@ export default async function Page() {
           { name: 'sldh', label: 'Số đơn lĩnh', required: true },
           { name: 'fybmCode', label: 'Bộ phận xuất', required: true, defaultValue: '00000020' },
           { name: 'slbmCode', label: 'Bộ phận lĩnh', required: true, defaultValue: '00000019' },
-          { name: 'slmxList', label: 'Chi tiết thuốc lĩnh (slmxList JSON mảng)', type: 'json', required: true, placeholder: '[{"ypCode":"...","slsl":1,"bbmzhyz":1}]' },
+          { name: 'slmxList', label: 'Chi tiết thuốc lĩnh', type: 'json', required: true, placeholder: '[{"ypCode":"...","slsl":1,"bbmzhyz":1}]' },
         ] }} />
     </Shell>
   );
