@@ -13,7 +13,10 @@ export default async function Page() {
       <p className="mt-1 text-sm text-slate-600">Hồ sơ BHYT đọc/thêm/xóa mềm thật. Tích hợp BHYT BHYT gốc chưa triển khai — không giả lập, không tải lên.</p>
       <SettParityPanel sections={[
         { title: 'Hồ sơ BHYT', action: 'MedicalInsurance_SelectFilingList', autoLoad: true,
-          fields: [{ name: 'keyword', label: 'Từ khóa (tên/mã bệnh nhân)'}],
+          // dot-1505: ô keyword gốc Index.cshtml:26 placeholder 'số hồ
+          // sơ bệnh án' (blh); backend FilingList nay khớp thêm blh
+          // đúng, ngoài xm chứa/mã bệnh nhân đúng như trước.
+          fields: [{ name: 'keyword', label: 'Từ khóa (số hồ sơ bệnh án/tên/mã bệnh nhân)'}],
           // dot-1468: nhãn blh đúng gốc MedicalInsurance/Index.cshtml:61
           // 'Số hồ sơ bệnh án' (Form.cshtml:16 cùng nhãn), không phải
           // 'Mã hồ sơ'; chỉ đổi nhãn, key/payload blh giữ nguyên.
@@ -34,14 +37,22 @@ export default async function Page() {
         // insert xt_ybbab/xt_sbbab không có cột blh; blh ở danh sách là join xt_brjbxx.
         // dot-1481: nhãn form đúng gốc MedicalInsurance/Form.cshtml —
         // patId 'mã nội bộ bệnh nhân' (22, chuẩn hóa viết hoa đầu; gốc
-        // readonly tự điền qua tra cứu blh, Next chưa có selector nên
-        // vẫn nhập tay, name/payload giữ nguyên), ksrq 'Ngày bắt đầu'
+        // readonly tự điền qua tra cứu blh), ksrq 'Ngày bắt đầu'
         // (38), jsrq 'Ngày kết thúc' (42), zcs 'Tổng số lần' (48),
         // sycs chuẩn hóa 'Số lần còn lại' (52, dot-1438). Thứ tự/name
         // field giữ nguyên khóa payload dot-1412/dot-1471.
+        // dot-1505: selector tra bệnh nhân đúng gốc Form.cshtml:16-22
+        // (nhập blh -> chọn -> patId tự điền): action sẵn
+        // OutpatientReg_PatSearchInfo (xt_brjbxx, keyword khớp blh/zjh
+        // đúng hoặc xm chứa), hiện blh/xm/zjh/csny để nhận diện, chọn
+        // ghi khóa patid của dòng vào field patId — không gửi blh,
+        // payload submit giữ nguyên. Field patId vẫn sửa tay được làm
+        // dự phòng khi tra cứu không có dòng.
         { title: 'Đăng ký hồ sơ BHYT', action: 'MedicalInsurance_SubmitForm',
           fields: [{ name: 'patId', label: 'Mã nội bộ bệnh nhân' , required: true}, { name: 'ksrq', label: 'Ngày bắt đầu', type: 'date' , required: true}, { name: 'jsrq', label: 'Ngày kết thúc', type: 'date' , required: true}, { name: 'zcs', label: 'Tổng số lần', type: 'number', required: true }, { name: 'sycs', label: 'Số lần còn lại', type: 'number', required: true, derivedFrom: 'zcs' }],
-          columns: [{ key: 'patId', label: 'Mã nội bộ bệnh nhân' }], submitLabel: 'Đăng ký', confirm: 'Đăng ký hồ sơ BHYT?' },
+          columns: [{ key: 'patId', label: 'Mã nội bộ bệnh nhân' }],
+          selectors: [{ targetField: 'patId', label: 'Tra cứu bệnh nhân (số hồ sơ bệnh án / họ tên / số giấy tờ)', action: 'OutpatientReg_PatSearchInfo', valueKey: 'patid', requireKeyword: true, displayColumns: [{ key: 'blh', label: 'Số hồ sơ bệnh án' }, { key: 'xm', label: 'Họ tên' }, { key: 'zjh', label: 'Số giấy tờ' }, { key: 'csny', label: 'Ngày sinh' }], pickedKeys: ['blh', 'xm'], hint: 'Số hồ sơ bệnh án và số giấy tờ khớp đúng, họ tên khớp một phần. Chọn dòng để tự điền mã nội bộ bệnh nhân.' }],
+          submitLabel: 'Đăng ký', confirm: 'Đăng ký hồ sơ BHYT?' },
         { title: 'Loại bệnh nhân theo loại BHYT', action: 'HospiterRes_GetBrxzbyxzlx', autoLoad: true,
           fields: [{ name: 'insutype', label: 'Loại BHYT' }],
           columns: [{ key: 'brxz', label: 'Mã loại bệnh nhân' }, { key: 'brxzmc', label: 'Tên loại' }, { key: 'insutype', label: 'Loại BHYT' }] },

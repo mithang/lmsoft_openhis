@@ -34,7 +34,10 @@ export default async function Page() {
           fields: [{ name: 'bxCode', label: 'Mã' , required: true}, { name: 'Name', label: 'Tên công ty' , required: true}, { name: 'EnglishName', label: 'Tiếng Anh' , required: true}, { name: 'bxbl', label: 'Tỷ lệ thanh toán', type: 'number', step: 'any' , required: true}],
           columns: [{ key: 'bxCode', label: 'Mã' }], submitLabel: 'Thêm', confirm: 'Thêm bảo hiểm thương mại?' },
         { title: 'Hồ sơ bảo hiểm thương mại', action: 'CommercialInsuranceFiling_SelectList', autoLoad: true,
-          fields: [{ name: 'keyword', label: 'Từ khóa (tên/mã bệnh nhân/mã bảo hiểm)'}],
+          // dot-1505: ô keyword gốc Index.cshtml:26 placeholder 'Số hồ
+          // sơ bệnh án' (blh); backend FilingList nay khớp thêm blh
+          // đúng, ngoài xm chứa/mã bệnh nhân/mã bảo hiểm đúng như trước.
+          fields: [{ name: 'keyword', label: 'Từ khóa (số hồ sơ bệnh án/tên/mã bệnh nhân/mã bảo hiểm)'}],
           // dot-1438: cột blh backend FilingList trả (join xt_brjbxx) mà FE chưa hiện;
           // gốc Index.cshtml blh 'Số hồ sơ bệnh án' là cột hiện đầu tiên, trước xm.
           // dot-1447: cột zcs/sycs backend FilingList đã select f.zcs,f.sycs mà FE
@@ -57,17 +60,31 @@ export default async function Page() {
         // insert xt_ybbab/xt_sbbab không có cột blh; blh ở danh sách là join xt_brjbxx.
         // dot-1481: nhãn form đúng gốc CommercialInsuranceFiling/Form.cshtml
         // — patId 'mã nội bộ bệnh nhân' (27, chuẩn hóa viết hoa đầu; gốc
-        // readonly tự điền qua tra cứu blh, Next chưa có selector nên vẫn
-        // nhập tay, name/payload giữ nguyên), bxCode 'Mã công ty bảo hiểm'
+        // readonly tự điền qua tra cứu blh), bxCode 'Mã công ty bảo hiểm'
         // (gốc hiện bxName 'Công ty bảo hiểm':20, bxCode ẩn ở data-label
-        // :97/:180, selector cột bxCode 'Mã':155 — Next nhập thẳng mã nên
-        // nhãn phải nói rõ mã, không ghi tên công ty), ksrq 'Ngày bắt đầu'
+        // :97/:180, selector cột bxCode 'Mã':155), ksrq 'Ngày bắt đầu'
         // (51), jsrq 'Ngày kết thúc' (55), zcs 'Tổng số lần' (61), sycs
         // chuẩn hóa 'Số lần còn lại' (65, dot-1438). Thứ tự/name field giữ
         // nguyên khóa payload dot-1412/dot-1479.
+        // dot-1505: hai selector đúng gốc Form.cshtml — tra bệnh nhân
+        // theo blh (SysPatEntitiesblhView -> patid) qua action sẵn
+        // OutpatientReg_PatSearchInfo (xt_brjbxx, hiện blh/xm/zjh/csny,
+        // chọn ghi patid vào patId, không gửi blh) và chọn công ty bảo
+        // hiểm (selector bxName: cột bxCode 'Mã'/Name 'Tên'/EnglishName
+        // 'Tiếng Anh', chọn hiện Name và ghi bxCode vào field bxCode,
+        // không gửi tên công ty) qua action sẵn
+        // CommercialInsurance_GetListJson tải danh mục rồi lọc chứa
+        // trong mã/tên/tiếng Anh (gốc chỉ lọc chứa trong bxCode).
+        // Payload submit giữ nguyên; hai field khóa vẫn sửa tay được
+        // làm dự phòng.
         { title: 'Đăng ký hồ sơ', action: 'CommercialInsuranceFiling_SubmitForm',
           fields: [{ name: 'patId', label: 'Mã nội bộ bệnh nhân' , required: true}, { name: 'bxCode', label: 'Mã công ty bảo hiểm' , required: true}, { name: 'ksrq', label: 'Ngày bắt đầu', type: 'date' , required: true}, { name: 'jsrq', label: 'Ngày kết thúc', type: 'date' , required: true}, { name: 'zcs', label: 'Tổng số lần', type: 'number', required: true }, { name: 'sycs', label: 'Số lần còn lại', type: 'number', required: true, derivedFrom: 'zcs' }],
-          columns: [{ key: 'patId', label: 'Mã nội bộ bệnh nhân' }], submitLabel: 'Đăng ký', confirm: 'Đăng ký hồ sơ bảo hiểm?' },
+          columns: [{ key: 'patId', label: 'Mã nội bộ bệnh nhân' }],
+          selectors: [
+            { targetField: 'patId', label: 'Tra cứu bệnh nhân (số hồ sơ bệnh án / họ tên / số giấy tờ)', action: 'OutpatientReg_PatSearchInfo', valueKey: 'patid', requireKeyword: true, displayColumns: [{ key: 'blh', label: 'Số hồ sơ bệnh án' }, { key: 'xm', label: 'Họ tên' }, { key: 'zjh', label: 'Số giấy tờ' }, { key: 'csny', label: 'Ngày sinh' }], pickedKeys: ['blh', 'xm'], hint: 'Số hồ sơ bệnh án và số giấy tờ khớp đúng, họ tên khớp một phần. Chọn dòng để tự điền mã nội bộ bệnh nhân.' },
+            { targetField: 'bxCode', label: 'Chọn công ty bảo hiểm (mã / tên / tiếng Anh)', action: 'CommercialInsurance_GetListJson', valueKey: 'bxCode', loadAll: true, clientFilter: 'commercialInsurance', displayColumns: [{ key: 'bxCode', label: 'Mã' }, { key: 'Name', label: 'Tên' }, { key: 'EnglishName', label: 'Tiếng Anh' }], pickedKeys: ['Name', 'bxCode'], hint: 'Để trống từ khóa để tải toàn bộ danh mục (tối đa 100 công ty hiệu lực). Chọn dòng để tự điền mã công ty bảo hiểm.' },
+          ],
+          submitLabel: 'Đăng ký', confirm: 'Đăng ký hồ sơ bảo hiểm?' },
       ]} />
     </Shell>
   );

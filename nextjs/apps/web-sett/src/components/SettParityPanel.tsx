@@ -3,6 +3,12 @@
 import { useCallback, useEffect, useState } from 'react';
 import { formatCellValue, friendlyErrorMessage } from '@his-next/i18n';
 import { settCatalogColumns, type SettCatalogKind } from '@/lib/sett-catalog-columns';
+import {
+  filterCommercialInsurance,
+  selectorPickedLabel,
+  selectorPickValue,
+  type SelectorRow,
+} from '@/lib/sett-selector';
 
 /**
  * dot-154: panel dùng chung cho các trang Sett parity — gọi BFF
@@ -29,6 +35,28 @@ export interface ParityColumn {
   key: string;
   label: string;
 }
+/**
+ * dot-1505: selector tra cứu ngoài form submit — chọn dòng thật từ
+ * action parity đã allowlist rồi ghi khóa vào field đích có sẵn
+ * (targetField, vd patId/bxCode); keyword/kết quả selector không vào
+ * payload submit. valueKey là khóa của dòng kết quả (vd patid thường
+ * của xt_brjbxx, bxCode của xt_sybx), displayColumns/pickedKeys chỉ
+ * để nhận diện (blh/xm, Name) như gốc .NET.
+ */
+export interface ParitySelector {
+  targetField: string;
+  label: string;
+  action: string;
+  valueKey: string;
+  displayColumns: ParityColumn[];
+  pickedKeys: string[];
+  hint?: string;
+  /** Tải toàn bộ danh mục (keyword rỗng) rồi lọc phía client. */
+  loadAll?: boolean;
+  clientFilter?: 'commercialInsurance';
+  /** Bắt buộc nhập từ khóa trước khi tra (tránh đổ toàn bộ bệnh nhân). */
+  requireKeyword?: boolean;
+}
 export interface ParitySection {
   title: string;
   action: string;
@@ -39,6 +67,7 @@ export interface ParitySection {
   /** dot-1398: section catalog nhập tay — cột theo loại danh mục đã gửi
    * (sett-catalog-columns.ts) thay cột tĩnh chỉ khớp mặc định. */
   catalogColumns?: SettCatalogKind;
+  selectors?: ParitySelector[];
   confirm?: string;
   rowAction?: { label: string; action: string; paramKey: string; rowKey: string; confirm: string; hideWhen?: { key: string; values: string[] } };
 }
@@ -86,6 +115,142 @@ async function callParity(action: string, params: Record<string, unknown>) {
     json.msg = json.msg?.trim() ? `${json.msg.trim()} — ${subMsg}` : subMsg;
   }
   return json;
+}
+
+function SelectorBlock({
+  selector,
+  currentValue,
+  onPick,
+}: {
+  selector: ParitySelector;
+  currentValue: string;
+  onPick: (targetField: string, value: string) => void;
+}) {
+  const [keyword, setKeyword] = useState('');
+  const [rows, setRows] = useState<SelectorRow[] | null>(null);
+  const [picked, setPicked] = useState<{ value: string; label: string } | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
+
+  async function onSearch() {
+    const kw = keyword.trim();
+    if (selector.requireKeyword && kw === '') {
+      setError('Vui lòng nhập từ khóa tra cứu');
+      setRows(null);
+      return;
+    }
+    setLoading(true);
+    setError(null);
+    try {
+      const json = await callParity(selector.action, {
+        keyword: selector.loadAll ? '' : kw,
+      });
+      let found = toRows(json.data).rows as SelectorRow[];
+      if (selector.clientFilter === 'commercialInsurance') {
+        found = filterCommercialInsurance(found, kw);
+      }
+      setRows(found);
+    } catch (e) {
+      setError(friendlyErrorMessage(e, 'Lỗi không xác định'));
+      setRows(null);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  function pick(row: SelectorRow) {
+    const value = selectorPickValue(row, selector.valueKey);
+    if (value === null) {
+      setError('Dòng đã chọn thiếu khóa, không ghi vào form');
+      return;
+    }
+    onPick(selector.targetField, value);
+    setPicked({ value, label: selectorPickedLabel(row, selector.pickedKeys) });
+    setRows(null);
+    setError(null);
+  }
+
+  return (
+    <div className="mt-3 rounded-md border border-slate-200 bg-slate-50 p-3">
+      <label className="flex flex-col gap-1 text-sm font-medium text-slate-800">
+        {selector.label}
+        <span className="flex flex-wrap gap-2">
+          <input
+            type="text"
+            value={keyword}
+            onChange={(e) => setKeyword(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                e.preventDefault();
+                void onSearch();
+              }
+            }}
+            className="min-h-[44px] min-w-[220px] flex-1 rounded-md border border-slate-300 bg-white px-3 text-base outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-600"
+          />
+          <button
+            type="button"
+            disabled={loading}
+            onClick={() => void onSearch()}
+            className="min-h-[44px] rounded-md border border-teal-700 px-4 font-medium text-teal-800 disabled:opacity-60"
+          >
+            {loading ? 'Đang tra…' : 'Tra cứu'}
+          </button>
+        </span>
+      </label>
+      {selector.hint ? <p className="mt-1 text-sm text-slate-600">{selector.hint}</p> : null}
+      {picked && picked.value === currentValue ? (
+        <p className="mt-2 text-sm text-teal-800">
+          Đã chọn: {picked.label || picked.value} (khóa {selector.targetField}: {picked.value})
+        </p>
+      ) : null}
+      {error ? (
+        <p role="alert" className="mt-2 rounded-md bg-red-50 p-3 text-sm text-red-800">
+          {error}
+        </p>
+      ) : null}
+      {rows !== null ? (
+        rows.length === 0 ? (
+          <p className="mt-2 text-sm text-slate-600">Không có dòng khớp (kết quả thật từ Sett.API).</p>
+        ) : (
+          <div className="mt-2 overflow-x-auto">
+            <table className="min-w-full border-collapse text-sm">
+              <thead>
+                <tr>
+                  {selector.displayColumns.map((c) => (
+                    <th key={c.key} className="border-b border-slate-200 px-2 py-2 text-left font-semibold text-slate-800">
+                      {c.label}
+                    </th>
+                  ))}
+                  <th className="border-b border-slate-200 px-2 py-2 text-left">Thao tác</th>
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((row, i) => (
+                  <tr key={i} className="odd:bg-white">
+                    {selector.displayColumns.map((c) => (
+                      <td key={c.key} className="whitespace-nowrap px-2 py-2 text-slate-800">
+                        {cell(row[c.key], c.key)}
+                      </td>
+                    ))}
+                    <td className="px-2 py-2">
+                      <button
+                        type="button"
+                        disabled={loading}
+                        onClick={() => pick(row)}
+                        className="min-h-[36px] rounded-md border border-teal-700 px-3 text-teal-800 disabled:opacity-60"
+                      >
+                        Chọn
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )
+      ) : null}
+    </div>
+  );
 }
 
 function Section({ section }: { section: ParitySection }) {
@@ -195,6 +360,14 @@ function Section({ section }: { section: ParitySection }) {
   return (
     <section className="mt-6 rounded-md border border-slate-200 bg-white p-4">
       <h2 className="text-lg font-semibold text-slate-900">{section.title}</h2>
+      {(section.selectors ?? []).map((s) => (
+        <SelectorBlock
+          key={s.targetField + s.action}
+          selector={s}
+          currentValue={values[s.targetField] ?? ''}
+          onPick={setField}
+        />
+      ))}
       <form noValidate onSubmit={onSubmit} className="mt-3 flex flex-wrap items-end gap-3">
         {(section.fields ?? []).map((f) => (
           <label key={f.name} className="flex min-w-[160px] flex-1 flex-col gap-1 text-sm font-medium text-slate-800">

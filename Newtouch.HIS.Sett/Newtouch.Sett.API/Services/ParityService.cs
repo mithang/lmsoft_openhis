@@ -1667,15 +1667,20 @@ values (@id,@org,@code,@name,@eng,@bl,@remark,0,@user,getdate(),'1')",
             // dot-1478) vì panel Next.js hiện key nlshow trực tiếp; csny
             // giữ nguyên trong payload như gốc cần cho formatter. Chỉ
             // select đọc, không ghi tiền/BHYT.
+            // dot-1505: keyword khớp thêm br.blh đúng — ô tìm gốc cả hai
+            // Index.cshtml:26 placeholder 'số hồ sơ bệnh án' nhưng trước
+            // đây keyword chỉ khớp xm/patId(/bxCode) nên gõ đúng blh ra
+            // 0 dòng; khớp đúng như PatSearch blh=@kw trong file này,
+            // giữ nguyên các khớp cũ.
             var sql = medical
                 ? @"select top 100 f.ybbabId id,f.patId,br.xm,br.blh,br.csny,br.zjh,f.ksrq,f.jsrq,f.zcs,f.sycs,f.CreatorCode,f.CreateTime
 from xt_ybbab f with(nolock) left join xt_brjbxx br with(nolock) on br.patid=f.patId and br.OrganizeId=f.OrganizeId
-where f.OrganizeId=@org and f.zt='1' and (@kw='' or br.xm like @like or cast(f.patId as varchar)=@kw)
+where f.OrganizeId=@org and f.zt='1' and (@kw='' or br.blh=@kw or br.xm like @like or cast(f.patId as varchar)=@kw)
 order by f.CreateTime desc"
                 : @"select top 100 f.sbbabId id,f.patId,br.xm,br.blh,br.csny,br.zjh,f.bxCode,sb.Name bxName,f.ksrq,f.jsrq,f.zcs,f.sycs,f.CreatorCode,f.CreateTime
 from xt_sbbab f with(nolock) left join xt_brjbxx br with(nolock) on br.patid=f.patId and br.OrganizeId=f.OrganizeId
 left join xt_sybx sb with(nolock) on sb.bxCode=f.bxCode and sb.OrganizeId=f.OrganizeId and sb.zt='1'
-where f.OrganizeId=@org and f.zt='1' and (@kw='' or br.xm like @like or cast(f.patId as varchar)=@kw or f.bxCode=@kw)
+where f.OrganizeId=@org and f.zt='1' and (@kw='' or br.blh=@kw or br.xm like @like or cast(f.patId as varchar)=@kw or f.bxCode=@kw)
 order by f.CreateTime desc";
             var list = Q(sql, SettDb.P("@org", org), SettDb.P("@kw", kw), SettDb.P("@like", "%" + kw + "%"));
             foreach (var row in list)
