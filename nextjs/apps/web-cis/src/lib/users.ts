@@ -243,7 +243,9 @@ export interface SysUserPageResult {
 const SysUserPageDataSchema = z.object({
   // dot-1767: như baseapi — hex/khoa học không phải total, boolean/
   // object không vỡ parse, '+12'/'1 000' đọc được qua safeCount.
-  total: z.unknown().transform((v) => safeCount(v)),
+  // dot-1795 (verify dot-1767 §4): refine undefined như baseapi —
+  // total thiếu hẳn ném tường minh thay qua parse thành 0.
+  total: z.unknown().refine((v) => v !== undefined).transform((v) => safeCount(v)),
   rows: z.array(z.unknown()).nullable().optional(),
 });
 

@@ -93,6 +93,28 @@ export function catalogRowKey(row: Row, rowKeyFields: string[], index: number): 
 }
 
 /**
+ * Khóa duy nhất cho từng dòng trong 1 trang (dot-1795, verify
+ * dot-1767 §4): select testid cũ dùng indexOf trên pageRows nên cùng
+ * 1 tham chiếu object xuất hiện 2 lần (hoặc 2 dòng trùng mã khóa)
+ * ra trùng testid/khóa React. Nay khóa gốc trùng nhau được thêm
+ * hậu tố vị trí dòng; khóa không trùng giữ nguyên như cũ.
+ */
+export function catalogUniqueRowKeys(rows: Row[], rowKeyFields: string[]): string[] {
+  const bases = rows.map((r, i) => catalogRowKey(r, rowKeyFields, i));
+  const counts = new Map<string, number>();
+  for (const b of bases) counts.set(b, (counts.get(b) ?? 0) + 1);
+  const used = new Set<string>();
+  return bases.map((b, i) => {
+    // Hậu tố vị trí cho khóa trùng; lặp lại nếu hậu tố vẫn va khóa
+    // gốc của dòng khác (vd ['KS01','KS01','KS01-0']).
+    let key = (counts.get(b) ?? 0) > 1 ? `${b}-${i}` : b;
+    while (used.has(key)) key = `${key}-${i}`;
+    used.add(key);
+    return key;
+  });
+}
+
+/**
  * Bảng danh mục dùng chung chỉ-đọc (dot-55 #60): tải qua BFF
  * GET /api/danh-muc/<slug> → {ok:true, data:[...]} hoặc {ok:false, error}.
  * Tìm kiếm theo tên/mã + phân trang client-side. Trạng thái
@@ -198,6 +220,10 @@ export function CatalogClient({
   const totalPages = Math.max(1, Math.ceil(filtered.length / safePageSize));
   const safePage = Math.min(Math.max(1, page), totalPages);
   const pageRows = filtered.slice((safePage - 1) * safePageSize, safePage * safePageSize);
+  // dot-1795: bọc dòng kèm chỉ số trang + khóa duy nhất — AppTable
+  // render không truyền index, indexOf trùng khi cùng tham chiếu.
+  const pageKeys = catalogUniqueRowKeys(pageRows, rowKeyFields);
+  const indexedRows = pageRows.map((row, index) => ({ row, index }));
 
   if (loadError) {
     return (
@@ -248,11 +274,11 @@ export function CatalogClient({
               // dot-1756: 2 cột trùng key từng trùng khóa React/AppTable.
               key: `${c.key}-${ci}`,
               header: c.header,
-              render: (r: Row) =>
+              render: (r: { row: Row; index: number }) =>
                 c.mono ? (
-                  <span className="break-all font-mono text-[13px]">{catalogCellText(r[c.field ?? c.key], c.format, c.field ?? c.key)}</span>
+                  <span className="break-all font-mono text-[13px]">{catalogCellText(r.row[c.field ?? c.key], c.format, c.field ?? c.key)}</span>
                 ) : (
-                  catalogCellText(r[c.field ?? c.key], c.format, c.field ?? c.key)
+                  catalogCellText(r.row[c.field ?? c.key], c.format, c.field ?? c.key)
                 ),
             })),
             ...(onSelectRow
@@ -265,11 +291,11 @@ export function CatalogClient({
                     // đều ra select-0 trùng nhau).
                     key: '__select-action',
                     header: '',
-                    render: (r: Row) => (
+                    render: (r: { row: Row; index: number }) => (
                       <button
                         type="button"
-                        data-testid={`${safeTestId}-select-${normalizeTestId(catalogRowKey(r, rowKeyFields, pageRows.indexOf(r)), 'row')}`}
-                        onClick={() => onSelectRow(r)}
+                        data-testid={`${safeTestId}-select-${normalizeTestId(pageKeys[r.index], 'row')}`}
+                        onClick={() => onSelectRow(r.row)}
                         className="inline-flex min-h-[44px] items-center justify-center rounded-md border border-slate-300 px-3 text-sm font-medium text-slate-800 hover:bg-slate-100"
                       >
                         {selectLabel}
@@ -279,8 +305,8 @@ export function CatalogClient({
                 ]
               : []),
           ]}
-          rows={pageRows}
-          getRowKey={(row, i) => catalogRowKey(row, rowKeyFields, i)}
+          rows={indexedRows}
+          getRowKey={(r) => pageKeys[r.index]}
           emptyTitle={
             query.trim()
               ? 'Không tìm thấy dòng nào'

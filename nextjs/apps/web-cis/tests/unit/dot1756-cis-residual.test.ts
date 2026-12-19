@@ -230,7 +230,7 @@ describe('dot-1756 catalog testid/cache prune/form-key-label/BFF (khóa tĩnh)',
   it('CatalogClient testid chuẩn hoá + select theo khóa dòng + cột trùng key', () => {
     const code = src('components/CatalogClient.tsx');
     expect(code).toContain("normalizeTestId(testId, 'catalog')");
-    expect(code).toContain('catalogRowKey(r, rowKeyFields, pageRows.indexOf(r))'); // dot-1767 verify dot-1756 §4: vị trí dòng thật thay 0
+    expect(code).toContain('pageKeys[r.index]'); // dot-1795 verify dot-1767 §4: khóa duy nhất theo vị trí, indexOf trùng tham chiếu đã bỏ
     expect(code).toContain('key: `${c.key}-${ci}`');
     expect(code).not.toContain('${testId}-');
   });

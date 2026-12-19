@@ -322,7 +322,11 @@ export async function getSysUserPage(page: number, rows: number, keyword?: strin
       // dot-1767: Number(trim) từng nhận hex/khoa học ('0x10'=16,
       // '1e2'=100) và boolean/object vỡ parse; safeCount dot-1756
       // đọc '+12'/'1 000', lạ thành 0 rồi kẹp theo số dòng dưới.
-      total: z.unknown().transform((v) => safeCount(v)),
+      // dot-1795 (verify dot-1767 §4): z.unknown() trần cho field
+      // total thiếu hẳn qua parse thành 0 che lỗi contract upstream;
+      // refine undefined để thiếu field ném tường minh, total có mặt
+      // sai kiểu (null/object/boolean) vẫn safeCount thành 0 như cũ.
+      total: z.unknown().refine((v) => v !== undefined).transform((v) => safeCount(v)),
       rows: z.array(SysUserVOSchema).nullable().optional(),
     }) as z.ZodType<{ total: number; rows?: z.infer<typeof SysUserVOSchema>[] | null }>, await svcAuth(operator));
   // dot-1619: total vendor âm/thập phân/nhỏ hơn số dòng hiện thô ở trang chủ.

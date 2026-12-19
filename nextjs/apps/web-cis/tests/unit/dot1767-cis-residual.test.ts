@@ -51,10 +51,10 @@ describe('dot-1767 looseStr/nullableStr object không vỡ danh sách', () => {
 describe('dot-1767 total/DRG schema', () => {
   it('total qua safeCount, không Number(trim) hex/khoa học', () => {
     expect(src('lib/baseapi.ts')).toContain(
-      'total: z.unknown().transform((v) => safeCount(v))',
+      'total: z.unknown().refine((v) => v !== undefined).transform((v) => safeCount(v))',
     );
     expect(src('lib/users.ts')).toContain(
-      'total: z.unknown().transform((v) => safeCount(v))',
+      'total: z.unknown().refine((v) => v !== undefined).transform((v) => safeCount(v))',
     );
     expect(src('lib/baseapi.ts')).not.toContain('Number(v.trim())');
     expect(src('lib/users.ts')).not.toContain('Number(v.trim())');
@@ -188,7 +188,7 @@ describe('dot-1767 cache/key/label khóa tĩnh', () => {
     // Verify dot-1756 §4: select testid theo vị trí dòng, khóa cột
     // select không trùng cột dữ liệu '__select'.
     expect(src('components/CatalogClient.tsx')).toContain(
-      'catalogRowKey(r, rowKeyFields, pageRows.indexOf(r))',
+      'catalogUniqueRowKeys(pageRows, rowKeyFields)',
     );
     expect(src('components/CatalogClient.tsx')).toContain(
       "key: '__select-action'",

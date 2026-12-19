@@ -756,7 +756,10 @@ export type DrgMedRecord = z.infer<typeof DrgMedRecordSchema>;
 // dot-1767: Index/status/messages boolean/object/null từng ném vỡ
 // kết quả DRG (union chỉ string/number); sai kiểu thành rỗng như
 // số không hữu hạn, không hiện 'true'/'[object Object]'.
-const drgStr = z.unknown().transform((v) =>
+// dot-1795 (verify dot-1767 §4): refine undefined — field DRG thiếu
+// hẳn (Index/status/mdc/...) ném tường minh thay qua parse thành
+// ''/[] che lỗi contract engine; field có mặt sai kiểu vẫn rỗng như cũ.
+const drgStr = z.unknown().refine((v) => v !== undefined).transform((v) =>
   typeof v === 'string' ||
   (typeof v === 'number' && Number.isFinite(v))
     ? String(v)
@@ -764,7 +767,7 @@ const drgStr = z.unknown().transform((v) =>
 );
 // dot-1767: messages chuỗi đơn/object từng vỡ parse; chuỗi/số đơn
 // thành 1 thông điệp, mảng lọc phần tử sai kiểu, lạ thành rỗng.
-const drgMessages = z.unknown().transform((v) => {
+const drgMessages = z.unknown().refine((v) => v !== undefined).transform((v) => {
   const one = (x: unknown): string =>
     typeof x === 'string' ||
     (typeof x === 'number' && Number.isFinite(x))

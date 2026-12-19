@@ -42,7 +42,17 @@ export function validateOutpRegInput(rawKh?: string | null, rawMzh?: string | nu
 }
 
 /** Tổng phí 1 đăng ký = ghf + zlf + ckf + gbf (null coi như 0). */
-export function outpRegTotalFee(row: Pick<OutpReg, 'ghf' | 'zlf' | 'ckf' | 'gbf'>): number {
+// dot-1795 (fix-forward verify dot-1775 FAIL): kiểu tham số khớp
+// contract runtime — từng thành phần qua parseDecimalNumber(unknown)
+// nên phí chuỗi thập phân/thiếu field là hợp lệ; Pick<OutpReg> cũ
+// (ghf: number|null) làm typecheck đỏ ở test dot-126/1662/1767 dù
+// runtime đúng. Caller thật truyền OutpReg vẫn gán được.
+export function outpRegTotalFee(row: {
+  ghf?: unknown;
+  zlf?: unknown;
+  ckf?: unknown;
+  gbf?: unknown;
+}): number {
   // dot-1640: 1 thành phần NaN/Infinity làm tổng NaN dù các phí còn
   // lại thật; thành phần không hữu hạn coi như thiếu như formatFee.
   // dot-1662: phí chuỗi số thập phân (vendor đổi kiểu) từng bị tính
