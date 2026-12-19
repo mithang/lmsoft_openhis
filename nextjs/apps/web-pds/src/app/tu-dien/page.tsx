@@ -41,7 +41,7 @@ export default async function DictionariesPage() {
           { name: 'syyy', label: 'Nguyên nhân lãi/lỗ', required: true },
           { name: 'sybz', label: 'Cờ thừa thiếu', type: 'select', required: true, options: [{ value: '0', label: 'Báo hỏng' }, { value: '1', label: 'Báo thừa' }] },
           { name: 'px', label: 'Sắp xếp', type: 'number' },
-          { name: 'zt', label: 'Trạng thái', type: 'select', options: [{ value: '1', label: 'Đang dùng' }, { value: '0', label: 'Đã tắt' }] },
+          { name: 'zt', label: 'Hiệu lực', type: 'select', options: [{ value: '1', label: 'Đang dùng' }, { value: '0', label: 'Đã tắt' }] },
         ],
         submitEndpoint: '/api/Dictionaries/SubmitSyyyForm',
         keyParam: 'keyValue', keyField: 'syyyId',
@@ -72,7 +72,7 @@ export default async function DictionariesPage() {
         formFields: [
           { name: 'ykCode', label: 'Kho thuốc', required: true, optionsEndpoint: '/api/Dictionaries/GetCodeSelectJson', optionsParams: { yjbmjb: '1' } },
           { name: 'yfCode', label: 'Nhà thuốc', required: true, optionsEndpoint: '/api/Dictionaries/GetCodeSelectJson', optionsParams: { yjbmjb: '2' } },
-          { name: 'zt', label: 'Trạng thái', type: 'select', options: [{ value: '1', label: 'Đang dùng' }, { value: '0', label: 'Đã tắt' }] },
+          { name: 'zt', label: 'Hiệu lực', type: 'select', options: [{ value: '1', label: 'Đang dùng' }, { value: '0', label: 'Đã tắt' }] },
         ],
         submitEndpoint: '/api/Dictionaries/SubmitFypzForm',
         keyParam: 'keyValue', keyField: 'Id',
@@ -100,7 +100,7 @@ export default async function DictionariesPage() {
         formFields: [
           { name: 'ksCode', label: 'Khoa', required: true, optionsEndpoint: '/api/Dictionaries/GetKsCodeSelectJson', optionsParams: { yjbmjb: '2' } },
           { name: 'yfCode', label: 'Nhà thuốc', required: true, optionsEndpoint: '/api/Dictionaries/GetCodeSelectJson', optionsParams: { yjbmjb: '2' } },
-          { name: 'zt', label: 'Trạng thái', type: 'select', options: [{ value: '1', label: 'Đang dùng' }, { value: '0', label: 'Đã tắt' }] },
+          { name: 'zt', label: 'Hiệu lực', type: 'select', options: [{ value: '1', label: 'Đang dùng' }, { value: '0', label: 'Đã tắt' }] },
         ],
         submitEndpoint: '/api/Dictionaries/SubmitKsFypzForm',
         keyParam: 'keyValue', keyField: 'Id',

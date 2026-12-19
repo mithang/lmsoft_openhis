@@ -30,6 +30,10 @@ interface PageProps {
  * - Bảng cảnh báo thuốc + phát thuốc hôm nay (pattern Epic Willow / Cerner
  *   PharmNet): khung bảng cảnh báo hết hạn + hàng đợi phát thuốc, dữ liệu
  *   BLOCKED-NO-API / BLOCKED-JWT — không thuốc hay đơn thuốc giả.
+ * - dot-1724: panel cảnh báo (cùng endpoint ExpiredDrugsQuery + cùng
+ *   7 cột với trang Thuốc quá hạn) header yxq 'Hạn sử dụng', kcslStr
+ *   'Số lượng tồn kho' đúng gốc ExpiredDrugsView (trước 'Hạn dùng'/'Tồn',
+ *   đồng bộ dot-1711 ở trang Thuốc quá hạn).
  */
 export default async function DashboardPage({ searchParams }: PageProps) {
   const operator = await requireOperator();
@@ -171,7 +175,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
             columns: [
               { key: 'ypdm', header: 'Mã thuốc' }, { key: 'ypmc', header: 'Tên thuốc' },
               { key: 'gg', header: 'Quy cách' }, { key: 'ph', header: 'Số lô' },
-              { key: 'yxq', header: 'Hạn dùng' }, { key: 'kcslStr', header: 'Tồn', align: 'right' },
+              { key: 'yxq', header: 'Hạn sử dụng' }, { key: 'kcslStr', header: 'Số lượng tồn kho', align: 'right' },
               { key: 'sccj', header: 'Nhà sản xuất' },
             ],
             rowKey: 'ypdm', filters: [{ name: 'yfbmCode', label: 'Kho / nhà thuốc', ...YFBM_OPTIONS, defaultFirstOption: true }],
