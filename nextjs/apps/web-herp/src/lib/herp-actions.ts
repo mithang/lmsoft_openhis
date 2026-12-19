@@ -343,6 +343,10 @@ function wrapBillPayGridPayload(
 const HERP_FLAT_DATE_END_ACTIONS = new Set([
   'PlanInfo', 'AuditPlanInfo', 'AdoptPlanInfo',
   'AdoptWaitingPlanInfo', 'OrderInfo', 'TempOrderInfo',
+  // dot-1672: ApplyBillQuery/V2 kssj/jssj phẳng, SQL
+  // SelectApplyBillInfo CreateTime BETWEEN @kssj AND @jssj,
+  // gốc endTime là datetime hôm nay+1 giờ (ApplyOutStock).
+  'ApplyBillQuery', 'ApplyBillQueryV2',
 ]);
 
 export function wrapHerpParamPayload(
@@ -360,7 +364,24 @@ export function wrapHerpParamPayload(
     return payload;
   }
   const spec = HERP_PARAM_WRAP[action];
-  if (!spec || payload.param) return payload;
+  if (!spec) return payload;
+  if (payload.param) {
+    // dot-1672 (residual verify dot-1658): client tự bọc param
+    // vẫn cộng cuối ngày cho dateEndKeys ngày thuần trong param
+    // (không bọc lồng lần hai, không gộp khóa phẳng); param
+    // không phải object thuần/datetime/kiểu lạ giữ nguyên.
+    const nested = payload.param;
+    if (nested && typeof nested === 'object' && !Array.isArray(nested)) {
+      const p = nested as Record<string, unknown>;
+      for (const k of spec.dateEndKeys ?? []) {
+        const v = p[k];
+        if (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v)) {
+          p[k] = `${v}T23:59:59`;
+        }
+      }
+    }
+    return payload;
+  }
   const param: Record<string, unknown> = {};
   for (const k of spec.keys) {
     const v = payload[k];

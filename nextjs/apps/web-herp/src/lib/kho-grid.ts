@@ -53,6 +53,31 @@ export const APPLY_TYPE_LABELS: Record<string, string> = {
   '2': 'Kho lĩnh',
 };
 
+/** dot-1672: ddl applyProcess ApplyOutStock gốc chỉ lọc
+ * AuditApproved/Distributing/PartialCompletion (2,4,5) + Tất cả;
+ * applyProcesses cố định cùng tập — trước Next gửi 1..5 nên hiện
+ * cả Chờ xử lý/Không duyệt mà gốc cấp phát không hiện. */
+export const APPLY_OUT_STOCK_PROCESS_OPTIONS = ['2', '4', '5'].map(
+  (value) => ({ value, label: APPLY_PROCESS_LABELS[value] }),
+);
+export const APPLY_OUT_STOCK_PROCESSES = '2,4,5';
+/** dot-1672: ddl applyType ApplyOutStock gốc = EnumApplyType + Tất cả. */
+export const APPLY_TYPE_OPTIONS = Object.entries(APPLY_TYPE_LABELS).map(
+  ([value, label]) => ({ value, label }),
+);
+/** dot-1672: startTime gốc AddMonths(-1) 00:00, endTime hôm nay
+ * +1 giờ (ô date + BFF cuối ngày); kẹp cuối tháng như AddMonths. */
+export function herpApplyOutStockSearchDates(now = new Date()): {
+  oneMonthAgo: string; today: string;
+} {
+  const pad = (n: number) => String(n).padStart(2, '0');
+  const fmt = (y: number, m: number, d: number) => `${y}-${pad(m + 1)}-${pad(d)}`;
+  const y = now.getFullYear(); const m = now.getMonth(); const d = now.getDate();
+  const py = m === 0 ? y - 1 : y; const pm = m === 0 ? 11 : m - 1;
+  const lastDay = new Date(py, pm + 1, 0).getDate();
+  return { oneMonthAgo: fmt(py, pm, Math.min(d, lastDay)), today: fmt(y, m, d) };
+}
+
 /** cap-phat chính; CreatorCode/ckbmId/rkbmId trong row nhưng không hiện. */
 export const APPLY_BILL_COLUMNS: ChungTuColumn[] = [
   { key: 'applyProcess', label: 'Trạng thái xử lý', format: APPLY_PROCESS_LABELS },

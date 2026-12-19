@@ -154,7 +154,7 @@ describe('dot-1393 Herp kho columns tranche 2', () => {
     const page = (d: string) => read(`src/app/kho/${d}/page.tsx`);
     expect(page('cap-phat')).toContain('columns: APPLY_BILL_COLUMNS, detailColumns: APPLY_BILL_DETAIL_COLUMNS');
     expect(page('cap-phat')).toContain("action: 'ApplyBillQueryV2'");
-    expect(page('cap-phat')).toContain("applyProcesses: '1,2,3,4,5', applyType: '0', applyProcess: '0'");
+    expect(page('cap-phat')).toContain("applyProcesses: APPLY_OUT_STOCK_PROCESSES, applyType: '0', applyProcess: '0'"); // dot-1672: 2,4,5 đúng ApplyOutStock gốc
     expect(page('cap-phat')).toContain("detailAction: 'ApplyBillDetailBySldh', detailParam: 'sldId'");
     expect(page('het-han')).toContain('columns: EXPIRED_STORAGE_COLUMNS');
     expect(page('het-han')).toContain("action: 'ExpiredStorage'");

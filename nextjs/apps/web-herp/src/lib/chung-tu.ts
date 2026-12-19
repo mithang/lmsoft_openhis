@@ -334,3 +334,17 @@ export const RECEIPT_DJLX_OPTIONS: { value: string; label: string }[] = [
 export const RECEIPT_APPROVAL_DJLX_OPTIONS = RECEIPT_DJLX_OPTIONS.filter(
   (o) => o.value !== '7',
 );
+
+/** dot-1672: Approval/MyTemporaryCrkdj gốc đọc querystring djlx —
+ * có djlx thì txtStartDate=1970-01-01 + ddlDJLX=djlx (link từ
+ * trang chủ/pending mở mọi thời gian theo loại phiếu). Chỉ nhận
+ * giá trị thuộc dropdown trang đó (fail-closed): giá trị lạ/mảng
+ * bỏ qua, giữ mặc định hôm nay như không có querystring — gốc
+ * jQuery .val() giá trị ngoài dropdown cũng không chọn được. */
+export function herpReceiptDjlxFromQuery(
+  raw: string | string[] | undefined,
+  allowed: readonly { value: string }[],
+): string | undefined {
+  if (typeof raw !== 'string') return undefined;
+  return allowed.some((o) => o.value === raw) ? raw : undefined;
+}
