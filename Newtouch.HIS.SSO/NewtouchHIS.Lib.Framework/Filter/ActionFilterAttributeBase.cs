@@ -47,7 +47,11 @@ namespace NewtouchHIS.Lib.Framework.Filter
         public int GetRouteIntVal(string name, int dftVal = 0)
         {
             if (string.IsNullOrEmpty(name)) return dftVal;
-            return this.GetRouteIntVal(name);
+            // dot-496: ban port truoc day tu goi lai chinh no (de quy vo han ->
+            // StackOverflow, chet process) vi phan tra cuu route/request chua port
+            // (base khong giu HttpContext). Tra gia tri mac dinh nhu fallback trong
+            // code goc da comment ben duoi, thay vi crash.
+            return dftVal;
             //object rVal = null;
             //if (rVal == null)
             //    rVal = this.request.Params[name];
@@ -68,7 +72,9 @@ namespace NewtouchHIS.Lib.Framework.Filter
         /// <returns></returns>
         public string GetRouteStringVal(string name, string dftVal = null)
         {
-            return this.GetRouteStringVal(name);
+            // dot-496: nhu GetRouteIntVal - ban port tu goi lai chinh no (de quy
+            // vo han). Tra gia tri mac dinh thay vi crash.
+            return dftVal;
             //if (string.IsNullOrEmpty(name)) return (dftVal ?? string.Empty);
             //object rVal = null;
             //if (rVal == null)
