@@ -18,7 +18,7 @@ import { ManageBrowse } from './ManageBrowse';
  * gửi, 1=Đã gửi, 2=Đã đọc, 9=Chờ xử lý; GroupYwlx 0=Chung, 1=Ngoại trú,
  * 2=Nằm viện; QueueExecType 1=Ngay lập tức, 2=Trì hoãn, 3=Định kỳ;
  * RecipientType 1=Người dùng, 2=Nhóm người dùng. `px` là thứ tự sắp xếp
- * của vendor (cột "Ưu tiên (px)"), không phải mức độ nghiêm trọng.
+ * của vendor (cột "Ưu tiên"), không phải mức độ nghiêm trọng.
  */
 const NOTICE_STU_MAP: Record<string, string> = {
   '0': 'Chưa gửi',
@@ -96,7 +96,7 @@ export function NoticeTabs() {
           rowKeyFields={['Id', 'NoticeId']}
           caption="Tin đã gửi chưa đọc"
           emptyTitle="Không có tin chưa đọc"
-          emptyDescription="Hàng đợi thông báo trên bản mẫu đang có 0 dòng nên chưa có tin nào đã gửi quá 1 giờ mà chưa đọc. Đây là dữ liệu thật, không phải lỗi tải — khi có tin mới, bảng sẽ hiện tại đây."
+          emptyDescription="Hiện không có tin đã gửi quá 1 giờ mà chưa đọc. Nếu tải lỗi, trang hiện lỗi kèm nút thử lại thay vì danh sách trống."
           searchLabel="Tải lại danh sách"
           clientSearchFields={['Title', 'Content', 'SendFrom', 'Recipient']}
           clientSearchLabel="Tìm trong tin chưa đọc đã tải"
@@ -111,7 +111,7 @@ export function NoticeTabs() {
           rowKeyFields={['Id', 'NoticeId']}
           caption="Tin chờ xử lý"
           emptyTitle="Không có tin chờ xử lý"
-          emptyDescription="Hàng đợi thông báo trên bản mẫu đang có 0 dòng nên chưa có tin nào đang chờ xử lý. Đây là dữ liệu thật, không phải lỗi tải — khi tiến trình thông báo tạo tin chờ xử lý, bảng sẽ hiện tại đây."
+          emptyDescription="Hiện không có tin đang chờ xử lý ngay. Nếu tải lỗi, trang hiện lỗi kèm nút thử lại thay vì danh sách trống."
           searchLabel="Tải lại danh sách"
           clientSearchFields={['Title', 'Content', 'SendFrom', 'Recipient']}
           clientSearchLabel="Tìm trong tin chờ xử lý đã tải"
