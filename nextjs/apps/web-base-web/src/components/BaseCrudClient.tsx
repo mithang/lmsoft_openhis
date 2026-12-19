@@ -29,6 +29,7 @@ import {
 } from '@/lib/code-selector';
 import { isOptionalTextCleared } from '@/lib/optional-text-clear';
 import { applyAutoInitials } from '@/lib/py-initials';
+import { applyConditionalClear, isFieldVisible } from '@/lib/conditional-field';
 import { optionalNumberClearValue } from '@/lib/optional-number-clear';
 
 /**
@@ -90,6 +91,12 @@ export interface BaseField {
    * toShouPin gốc (`py` từ tên, xem lib/py-initials). Chỉ khai ở
    * 14 trang gốc có bind đó; sửa tay field này vẫn được. */
   autoFrom?: string;
+  /** dot-1733: chỉ hiện + bắt buộc (nếu required) khi field nguồn
+   * đúng giá trị, như ssdj SysChargeItem chỉ khi sfdlCode == "13"
+   * (handler change gốc ẩn hàng + xóa giá trị khi khác "13").
+   * Ẩn thì không render, không validate, submit gửi '' tường minh
+   * xóa thật như formSerialize gốc post rỗng. Xem lib/conditional-field. */
+  visibleWhen?: { field: string; value: string };
 }
 
 /** dot-1343: field hiện cột bảng (loại form-only/createOnly/password, giữ cột-only). */
@@ -463,11 +470,14 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
 
   function openAdd() {
     if (!requireType()) return;
-    const init: Record<string, string> = {};
+    let init: Record<string, string> = {};
     for (const f of formFields(config.fields)) init[f.name] = f.defaultValue ?? (f.name === 'zt' ? '1' : f.type === 'checkbox' ? '0' : '');
     // dot-1444: thêm mới lấy ItemId từ loại đang chọn trên cây (gốc Form
     // luôn gửi ItemId của node đang chọn), vẫn đổi được trong select form.
     if (config.itemsTypeFilter) init.ItemId = selectedTypeId;
+    // dot-1733: field điều kiện chưa thỏa (ssdj khi chưa chọn nhóm
+    // "13") ẩn + rỗng ngay từ đầu như change gốc lúc nạp form.
+    init = applyConditionalClear(config.fields, init);
     setEditingId('');
     setForm(init);
     setInitialForm(init);
@@ -490,7 +500,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
         setError(friendlyErrorMessage(e, 'Không tải được bản ghi để sửa'));
       }
     }
-    const init: Record<string, string> = {};
+    let init: Record<string, string> = {};
     for (const f of formFields(config.fields)) {
       // createOnly (mật khẩu) không bao giờ nạp từ bản ghi khi sửa.
       const v = f.createOnly ? null : src[f.name];
@@ -502,6 +512,10 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
     // dot-1485: ParentId '0' là gốc (ChargeCategory int?/ItemsType chuẩn
     // hóa '0' -> null ở API) — hiện lựa chọn rỗng thay vì mục lạ.
     if (parentField && init[parentField.name] === '0') init[parentField.name] = '';
+    // dot-1733: nạp sửa mà điều kiện không thỏa (nhóm khác "13" mà
+    // bản ghi còn ssdj cũ) thì xóa + ẩn như gốc trigger change khi
+    // nạp sfdlCode; submit gửi '' xóa thật ở DB.
+    init = applyConditionalClear(config.fields, init);
     setForm(init);
     setInitialForm(init);
   }
@@ -566,6 +580,14 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
     const nested: Record<string, Record<string, unknown>> = {};
     let hasValue = false;
     for (const f of formFields(config.fields)) {
+      // dot-1733: field đang ẩn theo visibleWhen (ssdj khi nhóm khác
+      // "13") không validate required, gửi '' tường minh như gốc
+      // post rỗng — đổi nhóm khỏi "13" khi sửa xóa thật ssdj cũ,
+      // tạo mới ssdj rỗng thay vì ép chọn cấp phẫu thuật.
+      if (!isFieldVisible(f, form)) {
+        if (!f.createOnly && !f.submitAs && f.type !== 'password') entity[f.name] = '';
+        continue;
+      }
       if (f.createOnly && editingId) continue;
       // Mật khẩu không trim (khoảng trắng có thể là một phần mật khẩu).
       const v = f.type === 'password' ? (form[f.name] ?? '') : (form[f.name] ?? '').trim();
@@ -1133,7 +1155,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
             {editingId ? 'Sửa bản ghi' : 'Thêm mới'}
           </h3>
           <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
-            {formFields(config.fields).map((f) => (
+            {formFields(config.fields).filter((f) => isFieldVisible(f, form)).map((f) => (
               <label key={f.name} className="min-w-0 text-sm text-slate-700">
                 {f.label}
                 {f.required ? ' *' : ''}
@@ -1141,17 +1163,17 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
                   <input className={inputCls} type="password" value="******" disabled aria-label={`${f.label} (không đổi khi sửa)`} />
                 ) : f.type === 'textarea' ? (
                   <textarea rows={3} className={inputCls} value={form[f.name] ?? ''} placeholder={f.placeholder ?? f.label}
-                    onChange={(e) => setForm(applyAutoInitials(config.fields, form, f.name, e.target.value))} />
+                    onChange={(e) => setForm(applyConditionalClear(config.fields, applyAutoInitials(config.fields, form, f.name, e.target.value)))} />
                 ) : f.name === 'zt' || f.type === 'checkbox' ? (
                   <input type="checkbox" checked={(form[f.name] ?? f.defaultValue ?? (f.name === 'zt' ? '1' : '0')) === '1' || form[f.name] === 'true'}
-                    onChange={(e) => setForm({ ...form, [f.name]: e.target.checked ? '1' : '0' })} className="h-5 w-5" />
+                    onChange={(e) => setForm(applyConditionalClear(config.fields, { ...form, [f.name]: e.target.checked ? '1' : '0' }))} className="h-5 w-5" />
                 ) : f.type === 'select' ? (
                   <select
                     className={inputCls}
                     aria-required={f.required || undefined}
                     value={form[f.name] ?? (f.name === 'zt' ? '1' : '')}
                     disabled={(Boolean(f.parentTree) && parentState !== 'ready') || (Boolean(f.codeSelector) && codeStates[f.name] !== 'ready')}
-                    onChange={(e) => setForm(applyAutoInitials(config.fields, form, f.name, e.target.value))}
+                    onChange={(e) => setForm(applyConditionalClear(config.fields, applyAutoInitials(config.fields, form, f.name, e.target.value)))}
                   >
                     {(f.parentTree
                       ? [
@@ -1224,7 +1246,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
                     min={f.type === 'number' && !f.allowNegative ? 0 : undefined}
                     step={f.type === 'number' ? (f.step ?? 'any') : undefined}
                     value={form[f.name] ?? ''}
-                    onChange={(e) => setForm(applyAutoInitials(config.fields, form, f.name, e.target.value))}
+                    onChange={(e) => setForm(applyConditionalClear(config.fields, applyAutoInitials(config.fields, form, f.name, e.target.value)))}
                     placeholder={f.placeholder ?? f.label}
                   />
                 )}
