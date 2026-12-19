@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { hasJsonContentType } from '@/lib/content-type';
 import { hasInvalidQueryParams } from '@/lib/query-param';
 import { clearSessionCookieHeader, destroySession, SESSION_COOKIE } from '@/lib/session';
 
@@ -10,6 +11,16 @@ export async function POST(req: NextRequest) {
   const body = await req.text().catch(() => '');
   if (hasInvalidQueryParams(req.nextUrl.searchParams, []) || body.length > 0) {
     return NextResponse.json({ ok: false, error: 'Tham số không hợp lệ' }, { status: 400 });
+  }
+  // dot-1723: POST không body không header là simple request — form/
+  // fetch no-cors từ origin khác cùng site (cookie SameSite=Lax vẫn
+  // gửi kèm) hủy được phiên mà không cần preflight CORS (mặt còn lại
+  // dot-1715 ghi vòng riêng). Nay đòi Content-Type application/json
+  // như 7 route POST JSON: header này buộc preflight cross-origin,
+  // form không đặt được; client thật LogoutButton gửi kèm header,
+  // vẫn không body. Sai dạng 415 trước destroySession, phiên giữ.
+  if (!hasJsonContentType(req)) {
+    return NextResponse.json({ ok: false, error: 'Định dạng nội dung yêu cầu không được hỗ trợ' }, { status: 415 });
   }
   destroySession(req.cookies.get(SESSION_COOKIE)?.value);
   const res = NextResponse.json({ ok: true });

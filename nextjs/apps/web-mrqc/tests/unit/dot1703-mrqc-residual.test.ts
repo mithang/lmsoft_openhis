@@ -34,8 +34,9 @@ describe('dot-1703: auth POST chặn query/body lạ', () => {
     expect(logout.split('hasInvalidQueryParams(req.nextUrl.searchParams, [])').length - 1).toBe(1);
     expect(logout).toContain('body.length > 0');
     expect(logout.indexOf('body.length > 0')).toBeLessThan(logout.indexOf('destroySession('));
+    expect(read('components/LogoutButton.tsx')).toContain("fetch('/api/auth/logout', {");
     expect(read('components/LogoutButton.tsx')).toContain(
-      "fetch('/api/auth/logout', { method: 'POST' })",
+      "headers: { 'Content-Type': 'application/json' }",
     );
   });
 

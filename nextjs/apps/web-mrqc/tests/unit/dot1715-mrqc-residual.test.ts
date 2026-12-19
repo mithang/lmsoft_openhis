@@ -53,8 +53,8 @@ describe('dot-1715: POST JSON MRQC đòi Content-Type application/json', () => {
       );
       expect(route).toContain("{ status: 415 }");
     }
-    // Route không body JSON không bị kéo vào: logout/health giữ nguyên.
-    expect(read('app/api/auth/logout/route.ts')).not.toContain('hasJsonContentType');
+    // health giữ nguyên không guard; logout đã được dot-1723 kéo vào
+    // cùng guard (POST không body vẫn simple request) — khóa ở test đó.
     expect(read('app/api/health/route.ts')).not.toContain('hasJsonContentType');
   });
 

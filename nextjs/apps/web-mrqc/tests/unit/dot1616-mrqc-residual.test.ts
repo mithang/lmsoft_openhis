@@ -60,7 +60,8 @@ describe('dot-1616 MRQC residual chắc chắn', () => {
   });
 
   it('LogoutButton: chỉ về /login khi máy chủ xác nhận, lỗi hiện rõ, chặn bấm đúp', () => {
-    expect(logout).toContain("const res = await fetch('/api/auth/logout', { method: 'POST' });");
+    expect(logout).toContain("const res = await fetch('/api/auth/logout', {");
+    expect(logout).toContain("headers: { 'Content-Type': 'application/json' }");
     expect(logout).toContain('if (!res.ok || !json?.ok) throw new Error');
     expect(logout).toContain('Chưa đăng xuất được — phiên có thể vẫn còn. Vui lòng thử lại.');
     expect(logout).toContain('if (busyRef.current) return;');
