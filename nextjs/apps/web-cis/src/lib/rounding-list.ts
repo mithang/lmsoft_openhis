@@ -1,5 +1,6 @@
 import type { InHosPatientRow } from './settapi';
 import { stripCisSensitive } from './cis-sensitive';
+import { normalizeNumericCode } from './text-normalize';
 
 /**
  * Danh sách đi buồng nội trú (rounding list) — tính năng #121 (nghiên
@@ -63,7 +64,8 @@ const codeText = (v: unknown): string =>
 export function roundingStatus(row: InHosPatientRow): 'in' | 'discharged' {
   // dot-1535: trim như zybzLabel cùng field — ' 3 ' là đã ra viện, không phải đang nằm.
   // dot-1662: zybz boolean/object/NaN không phải mã trạng thái.
-  return codeText(row.zybz) === '3' ? 'discharged' : 'in';
+  // dot-1743: zybz '03'/'+3'/'3.0' là đã ra viện, không phải đang nằm.
+  return normalizeNumericCode(row.zybz) === '3' ? 'discharged' : 'in';
 }
 
 /** Lọc danh sách đi buồng theo trạng thái + khu/buồng (bqmc, '' = tất cả). */
@@ -97,7 +99,7 @@ export function wardOptions(rows: RoundingRow[]): string[] {
  */
 export function roundingStatusText(row: InHosPatientRow): string {
   const code = codeText(row.zybz);
-  if (code === '3') return 'Đã ra viện (mã 3)';
+  if (normalizeNumericCode(code) === '3') return 'Đã ra viện (mã 3)';
   if (code) return `Đang nằm (mã ${code})`;
   return 'Đang nằm';
 }
@@ -134,8 +136,11 @@ export function formatRoundingDate(value: unknown): string {
   if (!v) return '—';
   // dot-1640: hậu tố rác/giờ không tồn tại ('2026-01-05abc',
   // '... 25:99') từng bị cắt thành ngày hợp lệ hiển thị.
+  // dot-1743: tháng/ngày/giờ 1 chữ số và slash năm-tháng-ngày
+  // ('2024-10-6'/'2024/10/16 08:30') cùng ngày thật từng giữ
+  // nguyên văn thay dd/mm/yyyy như dạng chuẩn.
   const m =
-    /^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?)?$/.exec(v);
+    /^(\d{4})[-\/](\d{1,2})[-\/](\d{1,2})(?:[T ](\d{1,2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?)?$/.exec(v);
   if (!m) return v;
   if (
     m[4] !== undefined &&
@@ -153,7 +158,7 @@ export function formatRoundingDate(value: unknown): string {
   ) {
     return v;
   }
-  return `${m[3]}/${m[2]}/${m[1]}`;
+  return `${m[3].padStart(2, '0')}/${m[2].padStart(2, '0')}/${m[1]}`;
 }
 
 /** Ghi chú giới hạn dữ liệu thật hiển thị dưới bảng (1 nguồn duy nhất cho component + test). */

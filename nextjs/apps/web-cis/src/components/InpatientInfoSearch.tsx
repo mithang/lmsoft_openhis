@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { AppButton } from '@his-next/ui-web';
 import { formatCellValue } from '@his-next/i18n';
-import { displayText, errorText } from '@/lib/text-normalize';
+import { displayText, errorText, normalizeNumericCode } from '@/lib/text-normalize';
 
 /** 1 bệnh nhân nội trú đã strip sfzh + cardno (xem lib/cis-api.ts publicInpatientBaseInfo). */
 export interface InpatientRow {
@@ -49,7 +49,8 @@ export function sexLabel(sex: string | number | null | undefined): string {
     return '—';
   }
   if (typeof sex === 'number' && !Number.isFinite(sex)) return '—';
-  const code = String(sex ?? '').trim();
+  // dot-1743: sex '01'/'+1'/'1.0' là Nam như mã Sex DRG đã chuẩn hoá.
+  const code = normalizeNumericCode(sex);
   if (code === '1') return 'Nam';
   if (code === '2') return 'Nữ';
   if (code === '') return '—';
@@ -71,7 +72,7 @@ export function zybzLabel(v: string | number | null | undefined): string {
   if (typeof v === 'number' && !Number.isFinite(v)) return '—';
   const code = String(v ?? '').trim();
   if (code === '') return '—';
-  if (code === '3') return 'Đã xuất viện (mã 3)';
+  if (normalizeNumericCode(code) === '3') return 'Đã xuất viện (mã 3)';
   return `Đang nằm (mã ${code})`;
 }
 

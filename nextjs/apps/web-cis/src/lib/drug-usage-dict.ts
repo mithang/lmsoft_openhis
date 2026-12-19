@@ -1,5 +1,5 @@
 import type { DrugFormulationUsage, DrugUsage } from '@his-next/shared-types';
-import { searchText } from './text-normalize';
+import { normalizeNumericCode, searchText } from './text-normalize';
 
 /**
  * Từ điển cách dùng thuốc — helper thuần (dễ unit test).
@@ -38,13 +38,14 @@ export function normalizeYplxCode(yplx: unknown): string {
 
 /** Parse tham số lọc yplx (?yplx=): đệm khoảng trắng vẫn nhận, lạ/trống = không lọc. */
 export function parseYplxFilter(raw: string | null | undefined): YplxFilter {
-  const code = normalizeYplxCode(raw);
+  // dot-1743: yplx là mã enum nguyên — '01'/'+1'/'1.0' = 1 như Sex DRG.
+  const code = normalizeNumericCode(raw);
   return code === '1' || code === '2' ? code : '';
 }
 
 /** "1" thuốc tây, "2" thuốc đông y, còn lại chưa rõ loại — không bịa nhãn khác. */
 export function yplxLabel(yplx: string | null | undefined): string {
-  const code = normalizeYplxCode(yplx);
+  const code = normalizeNumericCode(yplx);
   if (code === '1') return 'Thuốc tây';
   if (code === '2') return 'Thuốc đông y';
   return 'Chưa rõ loại';
@@ -75,7 +76,7 @@ export function filterDrugUsage(rows: DrugUsage[], q: string, yplx: YplxFilter):
   // dot-1607: gộp khoảng trắng liên tiếp hai phía như filterByKeyword.
   const needle = searchText(q);
   return rows.filter((r) => {
-    if (yplx !== '' && normalizeYplxCode(r.yplx) !== yplx) return false;
+    if (yplx !== '' && normalizeNumericCode(r.yplx) !== yplx) return false;
     if (needle === '') return true;
     // dot-1652: khớp từng field — nối chuỗi từng khớp giả qua ranh
     // giới field (yfmc 'abc' + yfCode '123' khớp từ khóa 'c 1').
@@ -129,7 +130,8 @@ export function joinFormulationUsage(
     } else if (
       prev !== null &&
       (normalizeYplxCode(prev.yfmc) !== normalizeYplxCode(u.yfmc) ||
-        normalizeYplxCode(prev.yplx) !== normalizeYplxCode(u.yplx))
+        // dot-1743: yplx '01' vs '1' là cùng loại, không phải trùng mâu thuẫn.
+        normalizeNumericCode(prev.yplx) !== normalizeNumericCode(u.yplx))
     ) {
       byCode.set(code, null);
     }
@@ -142,7 +144,8 @@ export function joinFormulationUsage(
     const present = matched.filter((m): m is DrugUsage => m !== null);
     const counts = new Map<string, number>();
     for (const m of present) {
-      const v = normalizeYplxCode(m.yplx);
+      // dot-1743: '01'/'1' cùng một phiếu chủ đạo, không chia phiếu.
+      const v = normalizeNumericCode(m.yplx);
       if (v !== '') counts.set(v, (counts.get(v) ?? 0) + 1);
     }
     let dominant = '';
@@ -164,7 +167,7 @@ export function joinFormulationUsage(
         const name = normalizeYplxCode(m?.yfmc);
         return name === '' ? null : name;
       }),
-      yplxValues: [...new Set(present.map((m) => normalizeYplxCode(m.yplx)).filter((v) => v !== ''))],
+      yplxValues: [...new Set(present.map((m) => normalizeNumericCode(m.yplx)).filter((v) => v !== ''))],
       yplxDominant: dominant,
       zt: f.zt ?? null,
       usageCount: codes.length,
@@ -181,7 +184,7 @@ export function joinFormulationUsage(
 export function filterJoinedFormulations(rows: JoinedFormulation[], q: string, yplx: YplxFilter): JoinedFormulation[] {
   const needle = searchText(q);
   return rows.filter((r) => {
-    if (yplx !== '' && normalizeYplxCode(r.yplxDominant) !== yplx) return false;
+    if (yplx !== '' && normalizeNumericCode(r.yplxDominant) !== yplx) return false;
     if (needle === '') return true;
     // dot-1652: khớp từng field/mã/tên như filterDrugUsage — nối
     // chuỗi khớp giả qua ranh giới jxCode/yfCode/tên cách dùng.

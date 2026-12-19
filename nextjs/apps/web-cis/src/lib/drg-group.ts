@@ -57,7 +57,9 @@ export function parseAge(value: unknown): number | null {
   // tuổi >150 không thể là tuổi người, coi như dữ liệu hỏng.
   // dot-1652: sau số phải là hết chuỗi/khoảng trắng ('25 tuoi' gốc) —
   // '25abc'/'25.9' từng thành tuổi 25; dấu '+' đầu vẫn là số tuổi.
-  const m = /^[+-]?\d+(?=$|\s)/.exec(value.trim());
+  // dot-1743: '25.0 tuoi'/'25. tuoi' là tuổi 25 như Sex '1.0'/'1.';
+  // '25.5' vẫn không phải tuổi nguyên -> null như cũ.
+  const m = /^[+-]?\d+(?:\.0*)?(?=$|\s)/.exec(value.trim());
   if (!m) return null;
   const age = Number.parseInt(m[0], 10);
   return age >= 0 && age <= 150 ? age : null;
@@ -78,8 +80,11 @@ export function parseRyrqCalendarDate(
   raw: string,
 ): { year: number; month: number; day: number } | null {
   const text = raw.trim();
+  // dot-1743 (verify dot-1732 §5): tab/nhiều khoảng trắng trước
+  // giờ, 'a.m.'/'p.m.', offset chỉ giờ ('+07') cùng ngày thật;
+  // offset được validate ở dưới ('+99:99' fail-closed).
   const time =
-    '(?:[Tt ](\\d{1,2}):(\\d{2})(?::(\\d{2})(?:\\.\\d+)?)?\\s*(?:([AaPp])[Mm])?\\s*(?:[Zz]|[+-]\\d{2}:?\\d{2})?)?';
+    '(?:(?:[Tt]|[ \\t]+)(\\d{1,2}):(\\d{2})(?::(\\d{2})(?:\\.\\d+)?)?\\s*(?:([AaPp])\\.?[Mm]\\.?)?\\s*(?:[Zz]|([+-])(\\d{2})(?::?(\\d{2}))?)?)?';
   const ymd = new RegExp(
     `^(\\d{4})[-/.](\\d{1,2})[-/.](\\d{1,2})${time}$`,
   ).exec(text);
@@ -105,6 +110,12 @@ export function parseRyrqCalendarDate(
     const hour = Number(m[4]);
     const hourOk = m[7] ? hour >= 1 && hour <= 12 : hour <= 23;
     if (!hourOk || Number(m[5]) > 59 || Number(m[6] ?? 0) > 59) {
+      return null;
+    }
+    if (
+      m[9] !== undefined &&
+      (Number(m[9]) > 14 || Number(m[10] ?? 0) > 59)
+    ) {
       return null;
     }
   }

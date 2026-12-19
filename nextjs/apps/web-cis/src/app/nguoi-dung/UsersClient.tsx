@@ -4,7 +4,7 @@ import { friendlyErrorMessage } from '@his-next/i18n';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { AppTable, ErrorState, LoadingState } from '@his-next/ui-web';
-import { errorText, objectRows, safeCount } from '@/lib/text-normalize';
+import { errorText, normalizeNumericCode, objectRows, safeCount } from '@/lib/text-normalize';
 
 /**
  * Dòng user thật qua BFF GET /api/nguoi-dung (BaseAPI POST api/sysuser/GetSysUserPage,
@@ -96,8 +96,9 @@ export function ztLabel(zt: unknown): string {
   }
   const code = String(zt).trim();
   if (code === '') return '';
-  if (code === '1') return 'Đang dùng';
-  if (code === '0') return 'Ngừng dùng';
+  // dot-1743: zt '01'/'00'/'1.0' là trạng thái thật, không phải lạ.
+  if (normalizeNumericCode(code) === '1') return 'Đang dùng';
+  if (normalizeNumericCode(code) === '0') return 'Ngừng dùng';
   return `Trạng thái ${code}`;
 }
 
@@ -109,8 +110,8 @@ export function lockText(locked: unknown): string {
   if (locked === false || locked === 0) return 'Không khóa';
   if (typeof locked === 'string') {
     const code = locked.trim().toLowerCase();
-    if (code === '1' || code === 'true') return 'Đã khóa';
-    if (code === '0' || code === 'false') return 'Không khóa';
+    if (normalizeNumericCode(code) === '1' || code === 'true') return 'Đã khóa';
+    if (normalizeNumericCode(code) === '0' || code === 'false') return 'Không khóa';
   }
   return 'Không rõ';
 }

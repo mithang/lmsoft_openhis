@@ -3,7 +3,7 @@ import { ApiClient } from '@his-next/api-client';
 import { authCenterUrl, manageApiUrl } from './env';
 import { tokenCacheExpiresAtMs } from './user-token';
 import { stripCisSensitive } from './cis-sensitive';
-import { firstNonBlank, searchText } from './text-normalize';
+import { firstNonBlank, normalizeNumericCode, searchText } from './text-normalize';
 
 /**
  * Client BFF gọi WebAPI.Manage 8016 — dot-72 #89: tra cứu LIS / PACS thật
@@ -304,9 +304,10 @@ export const PacsDeptSchema = z
       .transform((v) =>
         v === null || v === undefined
           ? v
-          : v === true || v === 1 || v === '1' || (typeof v === 'string' && v.trim().toLowerCase() === 'true')
+          : // dot-1743: yjbz đệm/'01'/'1.0' từng thành null như thiếu.
+            v === true || normalizeNumericCode(v) === '1' || (typeof v === 'string' && v.trim().toLowerCase() === 'true')
             ? true
-            : v === false || v === 0 || v === '0' || (typeof v === 'string' && v.trim().toLowerCase() === 'false')
+            : v === false || normalizeNumericCode(v) === '0' || (typeof v === 'string' && v.trim().toLowerCase() === 'false')
               ? false
               : null,
       ),
@@ -570,12 +571,13 @@ export function yzztLabel(
   // dot-1619: Yzzt NaN/Infinity hiện 'Không rõ' thay 'Không rõ (NaN)'.
   // dot-1662: Yzzt chuỗi số ('3') từng mất ngữ cảnh dòng mã 3/4;
   // boolean/object không phải mã trạng thái.
-  const code =
-    typeof v === 'number'
+  // dot-1743: '+3'/'3.0'/'3.' là mã 3 như '03' đã nhận.
+  const codeText = normalizeNumericCode(v);
+  const code = /^-?\d+$/.test(codeText)
+    ? Number(codeText)
+    : typeof v === 'number' && Number.isFinite(v)
       ? v
-      : typeof v === 'string' && /^-?\d+$/.test(v.trim())
-        ? Number(v.trim())
-        : NaN;
+      : NaN;
   if (!Number.isFinite(code)) return 'Không rõ';
   v = code;
   // dot-1607: Zxsj chỉ-khoảng-trắng = chưa thực hiện (trước truthy nên
@@ -588,7 +590,8 @@ export function yzztLabel(
 /** Lọc theo trạng thái Yzzt (BFF-side, trên dữ liệu 1 tab đã lấy về). */
 export function filterByYzzt(rows: DoctorAdvice[], yzzt: number | null): DoctorAdvice[] {
   if (yzzt === null) return rows;
-  return rows.filter((r) => r.Yzzt === yzzt);
+  // dot-1743: Yzzt chuỗi '04'/'+4' từng bị lọc trượt dù nhãn đọc được.
+  return rows.filter((r) => normalizeNumericCode(r.Yzzt) === String(yzzt));
 }
 
 /**
@@ -823,14 +826,16 @@ export const GHZT_LABELS: Record<string, string> = {
 export function ghztLabel(v: unknown): string {
   // dot-1662: ghzt 'constructor'/'toString' lấy hàm kế thừa từ
   // prototype làm nhãn; mã số vẫn đọc, boolean/object là thiếu.
-  const code =
+  const raw =
     typeof v === 'string' || (typeof v === 'number' && Number.isFinite(v))
       ? String(v).trim()
       : '';
-  if (code === '') return 'Không rõ';
+  if (raw === '') return 'Không rõ';
+  // dot-1743: '01'/'+1'/'0.0' là mã ghzt thật; mã lạ giữ nguyên văn.
+  const code = normalizeNumericCode(raw);
   return Object.hasOwn(GHZT_LABELS, code)
     ? GHZT_LABELS[code]
-    : `Không rõ (${code})`;
+    : `Không rõ (${raw})`;
 }
 
 export interface OutpRegQuery {

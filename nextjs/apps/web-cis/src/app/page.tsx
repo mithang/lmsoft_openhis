@@ -6,7 +6,7 @@ import { filterDrugUsage, normalizeYplxCode, paginate, parsePaginationParam, par
 import { requireOperator } from '@/lib/require-operator';
 import { BlockedPanel } from '@/components/BlockedPanel';
 import { Shell } from '@/components/Shell';
-import { displayText, firstNonBlank, reasonText, unambiguousQueryValue } from '@/lib/text-normalize';
+import { displayText, firstNonBlank, normalizeNumericCode, reasonText, unambiguousQueryValue } from '@/lib/text-normalize';
 
 export const dynamic = 'force-dynamic';
 
@@ -159,7 +159,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
           {formulations ? <p className="text-3xl font-bold text-teal-700">{formatNumber(formulations.length)}</p> : <ErrorState title="Không tải được" />}
         </AppCard>
         <AppCard title="Thuốc đông y" subtitle="Cách dùng thuốc đông y — dữ liệu thật">
-          {drugs ? <p className="text-3xl font-bold text-teal-700">{formatNumber(drugs.filter((d) => normalizeYplxCode(d.yplx) === '2').length)}</p> : <ErrorState title="Không tải được" />}
+          {drugs ? <p className="text-3xl font-bold text-teal-700">{formatNumber(drugs.filter((d) => normalizeNumericCode(d.yplx) === '2').length)}</p> : <ErrorState title="Không tải được" />}
         </AppCard>
       </div>
 
@@ -289,8 +289,8 @@ export default async function DashboardPage({ searchParams }: PageProps) {
                   { key: 'yfCode', header: 'Mã', render: (r) => displayText(r.yfCode) },
                   { key: 'yfmc', header: 'Tên cách dùng', render: (r) => displayText(r.yfmc) },
                   { key: 'py', header: 'Mã vần', render: (r) => displayText(r.py) },
-                  { key: 'yplx', header: 'Loại', render: (r) => { const c = normalizeYplxCode(r.yplx); return c === '1' ? 'Thuốc tây' : c === '2' ? 'Thuốc đông y' : c ? `Loại ${c}` : '—'; } },
-                  { key: 'zt', header: 'Hiệu lực', render: (r) => { const c = normalizeYplxCode(r.zt); return c === '1' ? '✓ Hiệu lực' : c === '0' ? 'Ngừng dùng' : c ? `Hiệu lực ${c}` : '—'; } },
+                  { key: 'yplx', header: 'Loại', render: (r) => { const c = normalizeYplxCode(r.yplx); const n = normalizeNumericCode(c); return n === '1' ? 'Thuốc tây' : n === '2' ? 'Thuốc đông y' : c ? `Loại ${c}` : '—'; } },
+                  { key: 'zt', header: 'Hiệu lực', render: (r) => { const c = normalizeYplxCode(r.zt); const n = normalizeNumericCode(c); return n === '1' ? '✓ Hiệu lực' : n === '0' ? 'Ngừng dùng' : c ? `Hiệu lực ${c}` : '—'; } },
                 ]}
                 rows={pageRows}
                 emptyTitle="Không tìm thấy cách dùng thuốc"

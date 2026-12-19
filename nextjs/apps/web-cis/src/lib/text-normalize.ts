@@ -204,7 +204,31 @@ export function unambiguousQueryValue(
 export function hasConflictingQueryValue(
   value: string | string[] | null | undefined,
 ): boolean {
-  return Array.isArray(value) && unambiguousQueryValue(value) === undefined;
+  // dot-1743 (verify dot-1732 §5): mảng rỗng không phải mâu thuẫn.
+  return (
+    Array.isArray(value) &&
+    value.length > 0 &&
+    unambiguousQueryValue(value) === undefined
+  );
+}
+
+/** Mã enum số nguyên vendor (dot-1743): Sex DRG đã chuẩn hoá
+ * '01'/'+1'/'1.0'/'1.' = 1 từ dot-1713/1732, nhưng các mã enum
+ * nguyên khác (yplx/ghzt/yzzt/zybz/sex/zt/locked/yjbz) còn so
+ * nguyên văn nên cùng giá trị đó thành "không rõ"/lọc trượt/đang
+ * nằm sai. Chỉ dạng nguyên thập phân (dấu +/-, số 0 đầu, phần
+ * thập phân toàn 0) mới chuẩn hoá; mã lạ giữ nguyên văn đã trim
+ * để hiển thị, boolean/object là thiếu. KHÔNG dùng cho mã định
+ * danh có số 0 đầu thật (yfCode '008', DeptCode '01', zyh). */
+export function normalizeNumericCode(v: unknown): string {
+  const text =
+    typeof v === 'string' || (typeof v === 'number' && Number.isFinite(v))
+      ? String(v).trim()
+      : '';
+  const m = /^([+-]?)(\d+)(?:\.0*)?$/.exec(text);
+  if (!m) return text;
+  const digits = m[2].replace(/^0+(?=\d)/, '');
+  return digits === '0' ? '0' : `${m[1] === '-' ? '-' : ''}${digits}`;
 }
 
 /** Param query API lặp với giá trị mâu thuẫn (dot-1690): sp.get()

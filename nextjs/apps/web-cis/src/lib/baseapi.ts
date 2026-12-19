@@ -140,6 +140,15 @@ export function hasUserInfoPayload(raw: unknown): boolean {
         'ok',
         'success',
         'successful',
+        // dot-1743 (residual verify dot-1727 §5): '+0'/'-0' là số 0,
+        // không phải mã; '000000' không chạm nhánh này.
+        '+0',
+        '-0',
+        // dot-1743 (verify dot-1732 §5): chuỗi trạng thái trần khác.
+        'done',
+        'valid',
+        'authenticated',
+        'authorized',
       ].includes(text)
     ) {
       return false;
@@ -157,6 +166,11 @@ export function hasUserInfoPayload(raw: unknown): boolean {
     // mã hoá hai lớp '"null"'/'"[null]"') xét theo nội dung đã
     // parse như payload thật; parse hỏng thì giữ là chuỗi có nội
     // dung như cũ.
+    // dot-1743: ngoặc đơn một lớp ("'null'"/"'true'") xét nội dung
+    // như ngoặc kép hai lớp dot-1727; "'000000'" vẫn là mã thật.
+    if (text.startsWith("'") && text.endsWith("'") && text.length > 1) {
+      return hasUserInfoPayload(raw.trim().slice(1, -1));
+    }
     if (
       text.startsWith('[') ||
       text.startsWith('{') ||
@@ -198,6 +212,8 @@ export function hasUserInfoPayload(raw: unknown): boolean {
       'retmsg',
       'retmessage',
       'statuscode',
+      // dot-1743 (verify dot-1732 §5): {successFlag:1} chỉ trạng thái.
+      'successflag',
     ];
     // Khóa lưỡng nghĩa: giá trị nguyên thuỷ là trạng thái
     // ({result:'ok'}/{authenticated:1}), object lồng nhau có thể
