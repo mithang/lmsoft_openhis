@@ -78,12 +78,18 @@ const QTY_KEY_RE = /(quantity|qty|count|soluong|kcsl|kysl|djsl|^sl$|_sl$)/i;
 const STATUS_LABELS: Record<string, Record<string, string>> = {
   zt: { '1': 'Đang dùng', '0': 'Ngừng dùng' },
   ghzt: { '0': 'Chưa thu phí', '2': 'Đã hủy' },
+  // dot-1364: isSynch tính trong SQL gốc (SysChargeItemDmnService:44, cùng
+  // công thức SysMedicine/CommonLibrary) — '2' khi ybdm IS NULL (chưa có mã
+  // BHYT, formatter .NET gốc trả '' không nút upload), '1' khi có ybdm và
+  // LastYBUploadTime >= LastModifyTime (đã tải BHYT, nút upload disabled),
+  // còn lại '0' (có mã BHYT nhưng chưa tải hoặc sửa sau lần tải — nút active).
+  issynch: { '2': 'Chưa có mã BHYT', '1': 'Đã đồng bộ', '0': 'Chưa đồng bộ' },
 };
 
 /**
  * Định dạng một ô dữ liệu bảng (dot-189): ngày ISO -> dd/MM/yyyy [HH:mm:ss],
  * tiền/số lượng (theo khóa cột) -> phân cách vi-VN, mã/ID giữ nguyên,
- * boolean Có/Không, trạng thái zt/ghzt kèm nhãn đã biết chắc.
+ * boolean Có/Không, trạng thái zt/ghzt/isSynch kèm nhãn đã biết chắc.
  * Chỉ dùng cho hiển thị — không dùng cho payload/id gửi API.
  */
 export function formatCellValue(value: unknown, key?: string): string {
