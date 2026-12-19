@@ -51,8 +51,9 @@ export async function GET(req: NextRequest) {
       parsed.data.yzlx as DoctorAdviceYzlx,
       operator.topOrganizeId ?? DEMO_ORGANIZE_ID,
     );
-    // Yzlb service trả bị lỗi mã hóa ('Dài h?n') — chuẩn hóa bằng nhãn tab
-    // (Yzlb xác định bởi yzlx, xem lib/manage-api.ts).
+    // Yzlb service trả bị lỗi mã hóa ('Dài h?n') — sửa mojibake theo giá
+    // trị gốc từng dòng, không ghi đè nhãn tab (dr/zx chứa cả dài hạn +
+    // tạm thời, xem lib/manage-api.ts dot-1491).
     const normalized = normalizeDoctorAdviceYzlb(rows, parsed.data.yzlx as DoctorAdviceYzlx);
     const filtered = filterByYzzt(normalized, parsed.data.yzzt ?? null);
     const page = paginateRows(filtered, parsed.data.page, parsed.data.pageSize);

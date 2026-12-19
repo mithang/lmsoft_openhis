@@ -483,20 +483,45 @@ export function filterByYzzt(rows: DoctorAdvice[], yzzt: number | null): DoctorA
 }
 
 /**
- * Chuẩn hóa `Yzlb` trả về (dot-101, verify live): service trả Yzlb bị lỗi
- * mã hóa — `ạ` (U+1EA1) thành `?`, vd `'Dài h?n'` thay vì `'Dài hạn'`
- * (cùng họ lỗi mojibake C-G39-2). Theo SQL service, Yzlb HOÀN TOÀN xác
- * định bởi yzlx đã hỏi (cq → 'Dài hạn', ls → 'Tạm thời'; dr/zx cũng chỉ
- * trả 2 giá trị này), nên BFF thay bằng nhãn chuẩn của tab đã hỏi thay vì
- * hiện ký tự lỗi cho người dùng. Giá trị lạ khác giữ nguyên văn.
+ * Chuẩn hóa `Yzlb` trả về (dot-101, verify live; dot-1491 sửa cách chuẩn
+ * hóa): service trả Yzlb bị lỗi mã hóa — `ạ` (U+1EA1) thành `?`, vd
+ * `'Dài h?n'` thay vì `'Dài hạn'` (cùng họ lỗi mojibake C-G39-2).
+ * Sửa mojibake THEO GIÁ TRỊ GỐC từng dòng, KHÔNG ghi đè nhãn tab: SQL
+ * service gộp #yzdata = 'Dài hạn' (zy_cqyz) ∪ 'Tạm thời' (zy_lsyz) rồi
+ * mới lọc — cq theo yzlb='Dài hạn', ls theo yzlb='Tạm thời', nhưng dr
+ * lọc CreateTime hôm nay và zx lọc Yzzt=2 nên 2 tab này chứa CẢ HAI
+ * loại. Ghi đè nhãn tab ('Hôm nay'/'Đã thực hiện') làm mất 'Tạm thời'
+ * nên yzztLabel mã 4 hiện 'Dừng' thay 'Hủy bỏ', trái formatter gốc
+ * AdviceList.cshtml (yzzt TZ: yzlb='Dài hạn' → 'Dừng', còn lại →
+ * 'Hủy bỏ'). Khớp khung 2 literal gốc với `?`/`�` thay ký tự có dấu bị
+ * lỗi (ạ/ờ) hoặc mất dấu → trả literal chuẩn. Giá trị lạ/thiếu: cq/ls
+ * dùng loại SQL đã lọc sẵn (chắc chắn đúng), dr/zx giữ nguyên văn,
+ * không bịa loại. Field/key khác của dòng không đổi.
  */
+function canonicalDoctorAdviceYzlb(v: string | null | undefined): string | null {
+  if (!v) return null;
+  const folded = v
+    .trim()
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/đ/g, 'd')
+    .replace(/\s+/g, ' ');
+  if (/^d[?�a]i h[?�a]n$/.test(folded)) return 'Dài hạn';
+  if (/^t[?�a]m th[?�o]i$/.test(folded)) return 'Tạm thời';
+  return null;
+}
+
 export function normalizeDoctorAdviceYzlb(
   rows: DoctorAdvice[],
   yzlx: DoctorAdviceYzlx,
 ): DoctorAdvice[] {
-  const label = DOCTOR_ADVICE_TABS.find((t) => t.value === yzlx)?.label;
-  if (!label) return rows;
-  return rows.map((r) => ({ ...r, Yzlb: label }));
+  const fallback = yzlx === 'cq' ? 'Dài hạn' : yzlx === 'ls' ? 'Tạm thời' : null;
+  return rows.map((r) => {
+    const canonical = canonicalDoctorAdviceYzlb(r.Yzlb);
+    if (canonical) return canonical === r.Yzlb ? r : { ...r, Yzlb: canonical };
+    return fallback ? { ...r, Yzlb: fallback } : r;
+  });
 }
 
 /** Y lệnh nội trú của 1 số nhập viện (zyh) theo loại (yzlx). */
