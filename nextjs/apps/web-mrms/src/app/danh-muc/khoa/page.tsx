@@ -18,10 +18,10 @@ export default async function Page() {
         fields={[{name:'hisdept',label:'Mã khoa HIS',required:true},{name:'hisdeptname',label:'Tên khoa HIS',required:true},{name:'baksId',label:'Mã khoa lưu trữ',required:true}]} />
       <ParityWriteForm title="Thêm/sửa khoa lưu trữ" endpoint="/api/MrDept/SubmitDicDept"
         submitLabel="Lưu khoa lưu trữ"
-        fields={[{name:'keyValue',label:'Mã (để trống khi thêm)'},{name:'ksbm',label:'Mã khoa',required:true},{name:'ksmc',label:'Tên khoa',required:true}]}
+        fields={[{name:'keyValue',label:'Mã bản ghi (Id, để trống khi thêm)'},{name:'ksbm',label:'Mã khoa',required:true},{name:'ksmc',label:'Tên khoa',required:true}]}
         wrapKind="dicdept" />
       <ParityWriteForm title="Xóa khoa lưu trữ" endpoint="/api/MrDept/DeleteData"
-        submitLabel="Xóa khoa lưu trữ" fields={[{name:'keyValue',label:'Mã khoa lưu trữ',required:true}]} />
+        submitLabel="Xóa khoa lưu trữ" fields={[{name:'keyValue',label:'Mã bản ghi khoa lưu trữ (Id)',required:true}]} />
     </Shell>
   );
 }

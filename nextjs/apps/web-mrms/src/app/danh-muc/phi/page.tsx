@@ -15,10 +15,11 @@ export default async function Page() {
       <ParityGrid endpoint="/api/MrFee/GetFeeOne" columns={[{key:'code',label:'Mã loại phí cấp 1'},{key:'name',label:'Tên loại phí cấp 1'}]} filters={[]} note="" />
       <ParityWriteForm title="Thêm/sửa loại phí" endpoint="/api/MrFee/submitForm"
         submitLabel="Lưu loại phí"
-        fields={[{name:'keyValue',label:'Mã (để trống khi thêm)'},{name:'code1',label:'Nhóm thu phí cấp 1'},{name:'code2',label:'Nhóm thu phí cấp 2'},{name:'Name',label:'Tên',required:true},{name:'ShortCode',label:'ShortCode'}]}
-        wrapKind="mrfee" />
+        fields={[{name:'keyValue',label:'Mã bản ghi (Id, để trống khi thêm)'},{name:'code1',label:'Nhóm thu phí cấp 1'},{name:'code2',label:'Nhóm thu phí cấp 2'},{name:'Name',label:'Tên',required:true},{name:'ShortCode',label:'ShortCode'}]}
+        wrapKind="mrfee"
+        note="Khi sửa (có Mã bản ghi): điền lại Nhóm thu phí cấp 1/2 của nhóm cha hiện tại — để trống cả hai sẽ chuyển loại phí thành nhóm cấp 1 và tính lại mã. Mã bản ghi là Id (id1/id2/id3 trong chi tiết dòng), không phải mã loại phí." />
       <ParityWriteForm title="Xóa loại phí" endpoint="/api/MrFee/DeleteData"
-        submitLabel="Xóa loại phí" fields={[{name:'keyValue',label:'Mã loại phí',required:true}]} />
+        submitLabel="Xóa loại phí" fields={[{name:'keyValue',label:'Mã bản ghi loại phí (Id)',required:true}]} />
     </Shell>
   );
 }

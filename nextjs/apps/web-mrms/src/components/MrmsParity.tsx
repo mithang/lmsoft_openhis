@@ -191,7 +191,17 @@ export function ParityWriteForm(props: {
           // dot-289: số âm/không hữu hạn chặn tiếng Việt (form noValidate).
           const badNum = props.fields.find((f) => f.type === 'number' && (values[f.name] ?? '').trim() !== '' && (!Number.isFinite(Number(values[f.name])) || Number(values[f.name]) < 0));
           if (badNum) { setError(`Trường ${badNum.label} phải là số không âm`); return; }
-          if (!window.confirm(`${props.submitLabel}? Thao tác ghi vào dữ liệu thật.`)) return;
+          // dot-1404: MrFeeRepo.SubmitForm khi sửa mà code1/code2 đều null
+          // thì hạ Lev=1, ParentCode=null và tính lại Code (không merge-skip
+          // như name/ShortCode) — sửa tên mà để trống nhóm cha là chuyển cấp
+          // âm thầm. Cảnh báo riêng trong confirm, không chặn cứng (chuyển
+          // lên cấp 1 có thể là chủ đích).
+          const mrfeeLevReset = props.wrapKind === 'mrfee' && !!(values.keyValue ?? '').trim()
+            && !(values.code1 ?? '').trim() && !(values.code2 ?? '').trim();
+          const confirmMsg = mrfeeLevReset
+            ? `${props.submitLabel}? Đang sửa loại phí mà Nhóm thu phí cấp 1/2 đều trống: loại phí sẽ chuyển thành nhóm cấp 1 và được tính lại mã. Thao tác ghi vào dữ liệu thật.`
+            : `${props.submitLabel}? Thao tác ghi vào dữ liệu thật.`;
+          if (!window.confirm(confirmMsg)) return;
           setBusy(true); setMsg(''); setError('');
           try {
             const v = values;

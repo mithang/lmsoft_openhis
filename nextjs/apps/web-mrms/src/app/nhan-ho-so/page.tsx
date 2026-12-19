@@ -14,7 +14,7 @@ export default async function Page() {
       <ParityGrid endpoint="/api/Record/PatList" columns={[{"key": "zyh", "label": "Số nhập viện"}, {"key": "xm", "label": "Họ tên"}, {"key": "DeptName", "label": "Khoa"}, {"key": "cyzdmc", "label": "Chẩn đoán ra viện"}, {"key": "RecordStu", "label": "Trạng thái"}, {"key": "bah", "label": "Số lưu trữ"}]} filters={[{"name": "keyword", "label": "Từ khóa"}, {"name": "zyh", "label": "Số nhập viện"}, {"name": "type", "label": "Loại truy vấn"}, {"name": "blzt", "label": "Trạng thái bệnh án", "defaultValue": "1", "options": [{"value":"1","label":"1 — Đã gửi"},{"value":"2","label":"2 — Đã trả lại"},{"value":"3","label":"3 — Đã ký nhận"},{"value":"4","label":"4 — Chưa gửi"}]}]} note="" />
       <ParityWriteForm title="Cập nhật trạng thái ký nhận" endpoint="/api/Record/updateRecordStu"
         submitLabel="Cập nhật trạng thái"
-        fields={[{name:'recordId',label:'Mã bệnh nhân',required:true},{name:'blzt',label:'Trạng thái ký nhận',required:true,options:[{value:'',label:'— Chọn trạng thái —'},{value:'1',label:'1 — Đã gửi'},{value:'2',label:'2 — Đã trả lại'},{value:'3',label:'3 — Đã ký nhận'},{value:'4',label:'4 — Chưa gửi'}]}]} />
+        fields={[{name:'recordId',label:'Mã hồ sơ ký nhận (Id dòng, nhiều mã cách nhau dấu phẩy)',required:true},{name:'blzt',label:'Trạng thái ký nhận',required:true,options:[{value:'',label:'— Chọn trạng thái —'},{value:'1',label:'1 — Đã gửi'},{value:'2',label:'2 — Đã trả lại'},{value:'3',label:'3 — Đã ký nhận'},{value:'4',label:'4 — Chưa gửi'}]}]} />
     </Shell>
   );
 }

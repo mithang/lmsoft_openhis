@@ -17,7 +17,7 @@ export default async function Page() {
         submitLabel="Gán khoản thu"
         fields={[{name:'code',label:'Mã loại phí bệnh án',required:true},{name:'hissfdl',label:'Loại thu HIS',required:true}]} />
       <ParityWriteForm title="Xóa quan hệ chi tiết phí" endpoint="/api/MrFeeItem/DeleteForm"
-        submitLabel="Xóa quan hệ" fields={[{name:'keyValue',label:'Mã quan hệ',required:true}]} />
+        submitLabel="Xóa quan hệ" fields={[{name:'keyValue',label:'Mã bản ghi quan hệ (Id)',required:true}]} />
     </Shell>
   );
 }
