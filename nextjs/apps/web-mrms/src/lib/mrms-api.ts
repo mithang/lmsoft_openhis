@@ -109,20 +109,22 @@ export function sanitizeParityParams(
 ): Record<string, unknown> {
   const out: Record<string, unknown> = {};
   for (const [k, v] of Object.entries(params)) {
+    // dot-527: __proto__ gán qua out[k] sẽ đặt prototype thay vì own
+    // property — loại cùng identity (case-variant identity đã so lowercase).
+    if (k.toLowerCase() === '__proto__') continue;
     if (PARITY_IDENTITY_KEYS.has(k.toLowerCase())) continue;
-    if (Array.isArray(v)) {
-      out[k] = v.map((item) =>
-        item && typeof item === 'object' && !Array.isArray(item)
-          ? sanitizeParityParams(item as Record<string, unknown>)
-          : item,
-      );
-    } else if (v && typeof v === 'object') {
-      out[k] = sanitizeParityParams(v as Record<string, unknown>);
-    } else {
-      out[k] = v;
-    }
+    out[k] = sanitizeParityValue(v);
   }
   return out;
+}
+
+/** dot-527: đệ quy cả mảng lồng mảng (carry dot-510/519), primitive giữ nguyên. */
+function sanitizeParityValue(v: unknown): unknown {
+  if (Array.isArray(v)) return v.map((item) => sanitizeParityValue(item));
+  if (v && typeof v === 'object') {
+    return sanitizeParityParams(v as Record<string, unknown>);
+  }
+  return v;
 }
 
 /** Envelope body chuẩn MRMS.API cho endpoint parity. */
@@ -151,6 +153,8 @@ export function stripSensitive<T>(data: T): T {
   if (data && typeof data === 'object') {
     const out: Record<string, unknown> = {};
     for (const [k, v] of Object.entries(data as Record<string, unknown>)) {
+      // dot-527: cùng mẫu __proto__ như sanitizeParityParams.
+      if (k.toLowerCase() === '__proto__') continue;
       if (SENSITIVE_FIELDS.has(k.toLowerCase())) continue;
       out[k] = stripSensitive(v);
     }
