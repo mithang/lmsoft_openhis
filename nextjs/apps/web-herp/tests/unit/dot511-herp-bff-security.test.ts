@@ -21,7 +21,8 @@ import {
  * dot-511: khóa tĩnh BFF security web-herp tại base caac49cc1.
  * Chỉ đọc nguồn + hàm thuần — không login/DB/mạng/upstream (không gọi
  * PurchaseUpload/YY hay bất kỳ service ngoài nào).
- * Số liệu là của Herp thật: 14 route file, allowlist đọc 128 / ghi 69.
+ * Số liệu là của Herp thật: 15 route file (gồm health unauth dot-1264),
+ * allowlist đọc 128 / ghi 69.
  * Hành vi chưa đúng ngoài phạm vi sửa (vd action trùng tên thuộc tính
  * prototype, parse JSON trước guard ở herpBffPost) KHÔNG khóa thành
  * expected ở đây — ghi carry trong dot-511-report.md.
@@ -56,12 +57,20 @@ const routeFiles = (
   .filter((p) => p.endsWith('route.ts'))
   .sort();
 
-/** Ngoại lệ không session-guard: login/logout/sso-adopt (khóa riêng bên dưới). */
-const EXCEPTIONS = ['auth/login/route.ts', 'auth/logout/route.ts', 'auth/sso-adopt/route.ts'];
+/**
+ * Ngoại lệ không session-guard: login/logout/sso-adopt + health unauth
+ * hằng số (dot-1264) — tất cả khóa riêng bên dưới, không nới guard khác.
+ */
+const EXCEPTIONS = [
+  'auth/login/route.ts',
+  'auth/logout/route.ts',
+  'auth/sso-adopt/route.ts',
+  'health/route.ts',
+];
 const GUARDED = routeFiles.filter((p) => !EXCEPTIONS.includes(p));
 
 describe('dot511 inventory BFF route Herp', () => {
-  it('đúng 14 route file; route mới chưa phân loại guard/ngoại lệ sẽ làm test đỏ', () => {
+  it('đúng 15 route file; route mới chưa phân loại guard/ngoại lệ sẽ làm test đỏ', () => {
     expect(routeFiles).toEqual([
       'auth/login/route.ts',
       'auth/logout/route.ts',
@@ -71,6 +80,7 @@ describe('dot511 inventory BFF route Herp', () => {
       'drug-formulations/route.ts',
       'drug-usage/route.ts',
       'he-thong/route.ts',
+      'health/route.ts',
       'herp/route.ts',
       'herp/stock/route.ts',
       'herp/upload/route.ts',
@@ -78,6 +88,7 @@ describe('dot511 inventory BFF route Herp', () => {
       'nguoi-dung/route.ts',
       'orgs/route.ts',
     ]);
+    // 15 route - 4 ngoại lệ (login/logout/sso-adopt/health) = 11 guarded.
     expect(GUARDED).toHaveLength(11);
   });
 
@@ -216,7 +227,7 @@ describe('dot511 session guard 401 trước parse/allowlist/upstream', () => {
   });
 });
 
-describe('dot511 ngoại lệ login/logout/sso-adopt', () => {
+describe('dot511 ngoại lệ login/logout/sso-adopt/health', () => {
   it('login: parse 400 trước checkPwd, createSession chỉ sau khi verify user.id', () => {
     const login = code(`${API}/auth/login/route.ts`);
     expect(login).not.toContain('getSession(');
@@ -251,6 +262,19 @@ describe('dot511 ngoại lệ login/logout/sso-adopt', () => {
     const target = segment(lib, 'export function resolveAdoptTarget', 'export function adoptTargetFromRequest');
     expect(target).toContain("next.startsWith('//')");
     expect(target).toContain(String.raw`next.includes('\\')`);
+  });
+
+  it('health dot-1264: unauth nhưng hằng số, middleware exempt exact-match', () => {
+    const health = code(`${API}/health/route.ts`);
+    expect(health).toContain("NextResponse.json({ ok: true, app: 'web-herp', port: 3536 })");
+    expect(health).not.toContain('getSession(');
+    expect(health).not.toContain('fetch(');
+    expect(health).not.toContain('process.env');
+    expect(health).not.toMatch(/Authorization|Bearer/);
+
+    const middleware = code('src/middleware.ts');
+    expect(middleware).toContain("pathname === '/api/health'");
+    expect(middleware).not.toContain("pathname.startsWith('/api/health')");
   });
 });
 
@@ -288,7 +312,7 @@ describe('dot511 allowlist Herp exact-match', () => {
 });
 
 describe('dot511 sanitize identity/envelope', () => {
-  it('forbidden đúng 11 khóa thường của Herp', () => {
+  it('forbidden đúng 12 khóa thường của Herp (gồm toporganizeid dot-520)', () => {
     expect([...HERP_FORBIDDEN_FIELDS].sort()).toEqual([
       'appid',
       'deptcode',
@@ -299,6 +323,7 @@ describe('dot511 sanitize identity/envelope', () => {
       'timestamp',
       'token',
       'tokentype',
+      'toporganizeid',
       'usercode',
       'username',
     ]);
