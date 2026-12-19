@@ -95,6 +95,30 @@ function invokePageArg(value: unknown, fallback: number, max: number): number {
     : fallback;
 }
 
+/**
+ * Ngày invoke hợp lệ (dot-1704, residual verify dot-1690 §7): field
+ * type 'date' phía client là <input type="date"> nên payload chuẩn
+ * luôn yyyy-mm-dd hoặc rỗng; trước đây chuỗi bất kỳ ('abc',
+ * '2026-02-30', '2026/01/01') forward thẳng xuống domain gốc thành
+ * lỗi binder/rỗng im lặng. Chỉ nhận ngày lịch thật đúng định dạng
+ * đó (kiểm vòng tròn UTC, bắt 30/02 và tháng 13).
+ */
+export function isValidInvokeDate(value: string): boolean {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  if (!m) return false;
+  const year = Number(m[1]);
+  const month = Number(m[2]);
+  const day = Number(m[3]);
+  if (year < 1) return false;
+  const d = new Date(Date.UTC(2000, month - 1, day));
+  d.setUTCFullYear(year);
+  return (
+    d.getUTCFullYear() === year &&
+    d.getUTCMonth() === month - 1 &&
+    d.getUTCDate() === day
+  );
+}
+
 export function pickInvokeArgs(
   service: string,
   method: string,
@@ -127,7 +151,23 @@ export function pickInvokeArgs(
     if (field.options && !field.options.some((o) => o.value === value)) {
       return { ok: false, error: `Tham số ${name} không hợp lệ` };
     }
+    if (field.type === 'date' && !isValidInvokeDate(value)) {
+      return { ok: false, error: `Tham số ${name} không hợp lệ` };
+    }
     out[name] = value;
+  }
+  // dot-1704: khoảng ngày ngược (từ > đến) từng forward thành danh
+  // sách rỗng im lặng như không có dữ liệu; yyyy-mm-dd so chuỗi là
+  // so thời gian. Chỉ xét cặp cả hai đều có mặt sau pick.
+  for (const [start, end] of [
+    ['kssj', 'jssj'],
+    ['zxsj', 'zxsjend'],
+  ] as const) {
+    const from = out[start];
+    const to = out[end];
+    if (typeof from === 'string' && typeof to === 'string' && from > to) {
+      return { ok: false, error: 'Khoảng ngày không hợp lệ — ngày bắt đầu sau ngày kết thúc' };
+    }
   }
   return { ok: true, args: out };
 }

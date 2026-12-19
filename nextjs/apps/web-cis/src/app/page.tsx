@@ -35,9 +35,17 @@ interface PageProps {
 export default async function DashboardPage({ searchParams }: PageProps) {
   const operator = await requireOperator();
   const sp = await searchParams;
-  const q = (unambiguousQueryValue(sp.q) ?? '').trim();
+  const qRaw = unambiguousQueryValue(sp.q);
+  const q = (qRaw ?? '').trim();
+  const pageRaw = unambiguousQueryValue(sp.page);
   // dot-1607: page thập phân/Infinity chuẩn hoá số nguyên (kẹp cuối ở paginate dưới).
-  const page = parsePaginationParam(unambiguousQueryValue(sp.page), 1);
+  const page = parsePaginationParam(pageRaw, 1);
+  // dot-1704 (residual dot-1696): q/page lặp mâu thuẫn (?q=a&q=b,
+  // ?page=2&page=3) từng bỏ lọc/về trang 1 im lặng — người dùng tưởng
+  // đang xem kết quả đã lọc. Cảnh báo như yplx lặp mâu thuẫn; lặp
+  // giống hệt/đệm vẫn là một giá trị, không cảnh báo.
+  const qConflict = Array.isArray(sp.q) && qRaw === undefined;
+  const pageConflict = Array.isArray(sp.page) && pageRaw === undefined;
   const rowsPerPage = 10;
   const yplxRaw = unambiguousQueryValue(sp.yplx);
   const yplxFilter = parseYplxFilter(yplxRaw);
@@ -247,6 +255,16 @@ export default async function DashboardPage({ searchParams }: PageProps) {
           {yplxInvalid ? (
             <p role="alert" className="mb-3 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
               Tham số loại thuốc không hợp lệ — chỉ nhận thuốc tây hoặc thuốc đông y; danh sách dưới đây chưa lọc theo loại.
+            </p>
+          ) : null}
+          {qConflict || pageConflict ? (
+            <p role="alert" className="mb-3 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+              Tham số {qConflict && pageConflict ? 'tìm kiếm và phân trang' : qConflict ? 'tìm kiếm' : 'phân trang'} bị lặp với giá trị khác nhau
+              {' — '}
+              {qConflict ? 'danh sách dưới đây chưa lọc theo từ khóa' : ''}
+              {qConflict && pageConflict ? ' và ' : ''}
+              {pageConflict ? 'đang hiển thị trang đầu' : ''}
+              . Hãy tìm kiếm lại để lọc đúng.
             </p>
           ) : null}
           {filtered ? (

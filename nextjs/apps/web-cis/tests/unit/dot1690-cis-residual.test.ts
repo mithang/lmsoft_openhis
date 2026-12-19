@@ -15,12 +15,16 @@ const src = (p: string) =>
 describe('dot-1690 dept options cap 100', () => {
   it('gom tiếp trang khi total > 100, dừng đúng trần/hết dữ liệu', () => {
     // Cũ: chỉ offset 0 limit 100 -> khoa của user 101+ thiếu dropdown.
-    expect(deptOptionsNextOffset(100, 150, 100)).toBe(100);
-    expect(deptOptionsNextOffset(200, 150, 50)).toBeNull();
-    expect(deptOptionsNextOffset(100, 100, 100)).toBeNull();
-    expect(deptOptionsNextOffset(1000, 5000, 100)).toBeNull();
-    // Trang trả ít hơn limit = hết, dù total khai lớn (không lặp vô hạn).
-    expect(deptOptionsNextOffset(130, 5000, 30)).toBeNull();
+    // dot-1704: tham số đầu là offset hiện tại (cửa sổ vendor), bước
+    // offset+limit — các kỳ vọng dưới là cùng kịch bản dot-1690 viết
+    // lại theo chữ ký mới, không nới điều kiện dừng.
+    expect(deptOptionsNextOffset(0, 150, 100)).toBe(100);
+    expect(deptOptionsNextOffset(100, 150, 50)).toBeNull();
+    expect(deptOptionsNextOffset(0, 100, 100)).toBeNull();
+    expect(deptOptionsNextOffset(900, 5000, 100)).toBeNull();
+    // dot-1704 (verify dot-1690 §3): trang ngắn do BFF lọc null mà
+    // total còn -> gom tiếp, không còn coi là hết dữ liệu.
+    expect(deptOptionsNextOffset(100, 5000, 30)).toBe(200);
     const rows = [
       ...Array.from({ length: 100 }, () => ({
         departmentCode: 'A',

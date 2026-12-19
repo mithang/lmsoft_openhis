@@ -151,23 +151,35 @@ function shortOrgId(organizeId: unknown): string {
 }
 
 /**
- * Offset trang tiếp theo để gom dropdown khoa (dot-1690): route cap
- * limit 100 nên trước đây chỉ 100 user đầu được xét — khoa chỉ có
- * user từ vị trí 101 trở đi không bao giờ vào dropdown, không lọc
- * được. Gom tiếp tới khi đủ total hoặc trần 1000 (cùng trần BFF lọc
- * khoa DEPT_FILTER_FETCH_LIMIT); trang trả ít hơn limit = hết dữ liệu
- * dù total khai lớn hơn (total co/lệch không vòng lặp vô hạn).
+ * Offset trang tiếp theo để gom dropdown khoa (dot-1690, sửa dot-1704):
+ * route cap limit 100 nên trước đây chỉ 100 user đầu được xét — khoa
+ * chỉ có user từ vị trí 101 trở đi không bao giờ vào dropdown. Gom
+ * tiếp tới khi đủ total hoặc trần 1000 (cùng trần BFF lọc khoa
+ * DEPT_FILTER_FETCH_LIMIT).
+ * dot-1704 (verify dot-1690 §3): BFF đã lọc dòng null/vô hướng của
+ * vendor trước khi trả nên trang vendor đủ 100 dòng có thể về client
+ * chỉ 98 (hoặc 0) dòng — coi trang ngắn là hết dữ liệu từng dừng gom
+ * sớm, khoa ở trang sau vẫn thiếu dù total còn. Offset là cửa sổ
+ * phía vendor [offset, offset+limit) nên bước tiếp luôn là
+ * offset+limit bất kể số dòng lọc còn lại (pageRows chỉ giữ trong
+ * chữ ký để caller/test cũ rõ ngữ cảnh); dừng khi cửa sổ kế chạm
+ * min(total, cap). Total hỏng caller đã lùi về offset+số dòng trả
+ * nên vẫn dừng như cũ; total khai lớn giả + trang rỗng vẫn bị trần
+ * cap chặn (tối đa cap/limit fetch), không lặp vô hạn.
  */
 export function deptOptionsNextOffset(
-  collected: number,
+  currentOffset: number,
   total: number,
   pageRows: number,
   limit = 100,
   cap = 1000,
 ): number | null {
-  if (pageRows < limit) return null;
-  const next = collected;
-  if (next >= Math.min(total, cap)) return null;
+  void pageRows;
+  if (!Number.isFinite(total) || !Number.isFinite(currentOffset)) return null;
+  const lim = Number.isFinite(limit) && limit > 0 ? Math.trunc(limit) : 100;
+  const ceiling = Number.isFinite(cap) && cap > 0 ? Math.trunc(cap) : 1000;
+  const next = Math.max(0, Math.trunc(currentOffset)) + lim;
+  if (next >= Math.min(Math.trunc(total), ceiling)) return null;
   return next;
 }
 
@@ -250,10 +262,11 @@ export function UsersClient() {
           if (!r.ok || !body?.ok || !Array.isArray(body.data)) break;
           const pageRows = objectRows<UserRow>(body.data);
           collected.push(...pageRows);
-          // pageRows đếm theo dòng thô: dòng null bị lọc không được
-          // làm tưởng đã hết trang khi raw vẫn đủ 100.
+          // dot-1704: bước theo cửa sổ vendor offset+100, không theo
+          // số dòng BFF trả (đã lọc null nên có thể <100 dù chưa hết);
+          // total hỏng lùi offset+số dòng -> dừng như cũ.
           offset = deptOptionsNextOffset(
-            offset + body.data.length,
+            offset,
             safeCount(body.total, offset + body.data.length),
             body.data.length,
           );
