@@ -115,7 +115,8 @@ describe('dot-1418 OR cyfs dictionary cqfs thật', () => {
   it('BFF: session + org session, không demo fallback, chỉ nhóm cqfs', () => {
     const route = read('src/app/api/dictionary/cqfs/route.ts');
     expect(route).toContain('getSession(req.cookies.get(SESSION_COOKIE)?.value)');
-    expect(route).toContain('operator.topOrganizeId ?? operator.organizeId');
+    expect(route).toContain('operator.topOrganizeId?.trim()'); // dot-1750 trim-pick
+    expect(route).not.toContain('operator.topOrganizeId ?? operator.organizeId');
     expect(route).toContain('status: 401');
     expect(route).toContain('status: 502');
     expect(route).not.toContain('DEMO');

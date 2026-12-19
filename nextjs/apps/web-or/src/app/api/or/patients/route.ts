@@ -34,8 +34,10 @@ export async function GET(req: NextRequest) {
   try {
     const data = await callParity(
       {
-        organizeId: operator.organizeId ?? operator.topOrganizeId,
-        topOrganizeId: operator.topOrganizeId,
+        // dot-1750: trim-pick, org toàn khoảng trắng không che org thật
+        // (or-api fallback demo giữ nguyên residual union, không chạm).
+        organizeId: operator.organizeId?.trim() || operator.topOrganizeId?.trim() || undefined,
+        topOrganizeId: operator.topOrganizeId?.trim() || operator.organizeId?.trim() || undefined,
         userCode: operator.userCode,
       },
       '/api/ORPatient/ORPatList',

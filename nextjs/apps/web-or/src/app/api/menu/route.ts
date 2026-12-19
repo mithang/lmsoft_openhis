@@ -23,16 +23,19 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ ok: false, error: 'Phiên đăng nhập không hợp lệ' }, { status: 401 });
   }
   try {
-    const organizeId = operator.topOrganizeId ?? operator.organizeId ?? null;
+    const organizeId = operator.topOrganizeId?.trim()
+      ? operator.topOrganizeId.trim()
+      : operator.organizeId?.trim() || null;
     const [nodes, orgs] = await Promise.all([
       getMenuListbyAppId(operator),
       // Tên cơ sở thật thay GUID thô (dot-179); OrgList lỗi thì menu vẫn trả,
       // organizeName=null để UI hiện '—' (dot-1606: không fallback GUID).
       getOrgList(operator).catch(() => []),
     ]);
+    // dot-1750: bỏ fallback org đầu danh sách — org session không khớp danh sách thì
+    // gắn tên cơ sở đầu tiên là sai cơ sở; null để UI hiện '—' (dot-1606).
     const organizeName =
       orgs.find((o) => o.organizeId && organizeId && o.organizeId.toLowerCase() === organizeId.toLowerCase())?.name ??
-      orgs[0]?.name ??
       null;
     return NextResponse.json({
       ok: true,

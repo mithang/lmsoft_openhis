@@ -45,8 +45,9 @@ export default async function DashboardPage({ searchParams }: PageProps) {
   const todayStr = `${today.getFullYear()}-${pad(today.getMonth() + 1)}-${pad(today.getDate())}`;
   const ssoToken = (await cookies()).get(SSO_COOKIE)?.value;
   const parityOperator = {
-    organizeId: operator.organizeId ?? operator.topOrganizeId,
-    topOrganizeId: operator.topOrganizeId,
+    // dot-1750: trim-pick như BFF parity.
+    organizeId: operator.organizeId?.trim() || operator.topOrganizeId?.trim() || undefined,
+    topOrganizeId: operator.topOrganizeId?.trim() || operator.organizeId?.trim() || undefined,
     userCode: operator.userCode,
   };
   const [drugRes, formRes, orgRes, deptRes, userRes, menuRes, appsRes, patRes, arrangeRes, roomRes] =

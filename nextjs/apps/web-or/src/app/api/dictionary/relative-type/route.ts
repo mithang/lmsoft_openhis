@@ -20,7 +20,10 @@ export async function GET(req: NextRequest) {
   if (!operator) {
     return NextResponse.json({ ok: false, error: 'Phiên đăng nhập không hợp lệ' }, { status: 401 });
   }
-  const organizeId = operator.topOrganizeId ?? operator.organizeId ?? '';
+  // dot-1750: trim-pick, topOrganizeId toàn khoảng trắng không che organizeId thật.
+  const organizeId = operator.topOrganizeId?.trim()
+    ? operator.topOrganizeId.trim()
+    : (operator.organizeId?.trim() ?? '');
   if (!organizeId.trim()) {
     return NextResponse.json(
       { ok: false, error: 'Phiên đăng nhập thiếu mã tổ chức' },

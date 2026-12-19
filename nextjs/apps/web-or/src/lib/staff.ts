@@ -2,7 +2,7 @@ import { friendlyErrorMessage } from '@his-next/i18n';
 import { NextRequest, NextResponse } from 'next/server';
 import { ApiError } from '@his-next/api-client';
 import type { OperatorModel } from '@his-next/shared-types';
-import { DEMO_ORGANIZE_ID, getHisDoctor, type HisDoctor } from './manage-api';
+import { getHisDoctor, type HisDoctor } from './manage-api';
 import { getSession, SESSION_COOKIE } from './session';
 
 /**
@@ -69,9 +69,13 @@ export function countDistinctPeople(rows: StaffRow[]): number {
   return new Set(rows.map((r) => r.code).filter((c): c is string => c !== null)).size;
 }
 
-/** OrganizeId gửi upstream: org của user trong session; thiếu → demo org (như EMR dot-120). */
+/** OrganizeId gửi upstream: org của user trong session (trim, top trước).
+ * dot-1750: thiếu org -> '' fail-closed như dictionary dot-1418/1556,
+ * KHÔNG fallback org demo (đọc nhân viên cơ sở khác khi session thiếu org);
+ * ?? cũ cũng để org toàn khoảng trắng che organizeId thật. */
 export function resolveStaffOrganizeId(operator: OperatorModel): string {
-  return operator.topOrganizeId ?? operator.organizeId ?? DEMO_ORGANIZE_ID;
+  if (operator.topOrganizeId?.trim()) return operator.topOrganizeId.trim();
+  return operator.organizeId?.trim() ?? '';
 }
 
 export interface StaffListResult {
@@ -86,7 +90,9 @@ export async function fetchStaffList(
   operator: OperatorModel,
   keyword: string,
 ): Promise<StaffListResult> {
-  const raw = await getHisDoctor(resolveStaffOrganizeId(operator));
+  const organizeId = resolveStaffOrganizeId(operator);
+  if (!organizeId) throw new Error('Phiên đăng nhập thiếu mã tổ chức');
+  const raw = await getHisDoctor(organizeId);
   const all = raw.map(normalizeStaff);
   const rows = filterStaff(all, keyword);
   return {

@@ -140,7 +140,8 @@ describe('dot-1556 OR residual chắc chắn gốc', () => {
   it('BFF relative-type: session + org session, không demo fallback', () => {
     const route = read('src/app/api/dictionary/relative-type/route.ts');
     expect(route).toContain('getSession(req.cookies.get(SESSION_COOKIE)?.value)');
-    expect(route).toContain('operator.topOrganizeId ?? operator.organizeId');
+    expect(route).toContain('operator.topOrganizeId?.trim()'); // dot-1750 trim-pick
+    expect(route).not.toContain('operator.topOrganizeId ?? operator.organizeId');
     expect(route).toContain('status: 401');
     expect(route).toContain('status: 502');
     expect(route).not.toContain('DEMO');

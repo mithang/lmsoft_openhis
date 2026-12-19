@@ -14,7 +14,16 @@ export const dynamic = 'force-dynamic';
 export default async function OrgChoosePage() {
   const operator = await requireOperator();
   const orgs = await getOrgList(operator).catch(() => []);
-  const org = orgs.find((o) => o.organizeId === operator.topOrganizeId || o.topOrganizeId === operator.topOrganizeId) ?? orgs[0];
+  // dot-1750: bỏ fallback org đầu danh sách (gắn sai tên cơ sở khi không khớp);
+  // khớp trim/không phân biệt hoa-thường theo topOrganizeId/organizeId session.
+  const sessionOrgIds = [operator.topOrganizeId, operator.organizeId]
+    .filter((o): o is string => typeof o === 'string' && o.trim() !== '')
+    .map((o) => o.trim().toLowerCase());
+  const org = orgs.find(
+    (o) =>
+      (o.organizeId && sessionOrgIds.includes(o.organizeId.trim().toLowerCase())) ||
+      (o.topOrganizeId && sessionOrgIds.includes(o.topOrganizeId.trim().toLowerCase())),
+  );
   return (
     <Shell userCode={operatorShellText(operator.userCode, operator.userName)}>
       <h1 className="text-2xl font-bold text-slate-900">Chọn cơ sở y tế</h1>

@@ -191,7 +191,10 @@ export async function getMenuListbyAppId(operator: OperatorModel): Promise<MenuN
   const token = await getUserToken(operator);
   const userId = operator.userId ?? '';
   if (!userId) throw new Error('Phiên đăng nhập thiếu mã người dùng');
-  const organizeId = operator.topOrganizeId ?? operator.organizeId ?? '';
+  // dot-1750: trim-pick, org toàn khoảng trắng không che org thật.
+  const organizeId = operator.topOrganizeId?.trim()
+    ? operator.topOrganizeId.trim()
+    : (operator.organizeId?.trim() ?? '');
   if (!organizeId) throw new Error('Phiên đăng nhập thiếu mã tổ chức');
   const req = MenuAuthRequestSchema.parse({
     UserId: userId,

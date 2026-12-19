@@ -3,7 +3,6 @@ import { NextRequest, NextResponse } from 'next/server';
 import { ApiError } from '@his-next/api-client';
 import type { OperatorModel } from '@his-next/shared-types';
 import {
-  DEMO_ORGANIZE_ID,
   getChargeItemPage,
   mzzybzLabel,
   type CatalogPage,
@@ -69,10 +68,12 @@ export function normalizeChargeItem(raw: ChargeItem): ChargeItemRow {
   };
 }
 
-/** OrganizeId gửi upstream: org của user trong session; thiếu → demo org (như staff dot-125). */
+/** OrganizeId gửi upstream: org của user trong session (trim, top trước).
+ * dot-1750: thiếu org -> '' fail-closed như dictionary dot-1418/1556,
+ * KHÔNG fallback org demo (đọc hạng mục phí cơ sở khác). */
 export function resolveChargeOrganizeId(operator: OperatorModel): string {
-  const org = operator.topOrganizeId?.trim() ? operator.topOrganizeId : operator.organizeId;
-  return org?.trim() ? org : DEMO_ORGANIZE_ID;
+  if (operator.topOrganizeId?.trim()) return operator.topOrganizeId.trim();
+  return operator.organizeId?.trim() ?? '';
 }
 
 export interface ChargeItemPageResult {
@@ -88,7 +89,9 @@ export async function fetchChargeItemPage(
   operator: OperatorModel,
   opts: { keyword: string; page: number; pageSize: number },
 ): Promise<ChargeItemPageResult> {
-  const page: CatalogPage<ChargeItem> = await getChargeItemPage(resolveChargeOrganizeId(operator), opts);
+  const organizeId = resolveChargeOrganizeId(operator);
+  if (!organizeId) throw new Error('Phiên đăng nhập thiếu mã tổ chức');
+  const page: CatalogPage<ChargeItem> = await getChargeItemPage(organizeId, opts);
   return {
     rows: page.rows.map(normalizeChargeItem),
     total: page.total,

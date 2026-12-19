@@ -82,10 +82,11 @@ describe('manage-api envelope + organizeId', () => {
 
 
 
-  it('organizeId: session trước, thiếu → demo org', () => {
+  it('organizeId: session trước, thiếu → rỗng fail-closed (dot-1750, hết demo org)', () => {
     expect(resolveStaffOrganizeId({ topOrganizeId: 'org-a' } as never)).toBe('org-a');
     expect(resolveStaffOrganizeId({ organizeId: 'org-b' } as never)).toBe('org-b');
-    expect(resolveStaffOrganizeId({} as never)).toBe(DEMO_ORGANIZE_ID);
+    expect(resolveStaffOrganizeId({ topOrganizeId: ' ', organizeId: 'org-b' } as never)).toBe('org-b');
+    expect(resolveStaffOrganizeId({} as never)).toBe('');
   });
 });
 

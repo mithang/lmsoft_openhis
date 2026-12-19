@@ -88,10 +88,10 @@ describe('parsePageParams / pageOffset / toCatalogPage / buildChargeItemPageQuer
 });
 
 describe('resolveChargeOrganizeId', () => {
-  it('ưu tiên topOrganizeId, thiếu → organizeId, thiếu cả hai → demo org', () => {
+  it('ưu tiên topOrganizeId, thiếu → organizeId, thiếu cả hai → rỗng fail-closed (dot-1750)', () => {
     expect(resolveChargeOrganizeId({ topOrganizeId: 'org-a', organizeId: 'org-b' } as never)).toBe('org-a');
     expect(resolveChargeOrganizeId({ topOrganizeId: ' ', organizeId: 'org-b' } as never)).toBe('org-b');
-    expect(resolveChargeOrganizeId({} as never)).toBe(DEMO_ORGANIZE_ID);
+    expect(resolveChargeOrganizeId({} as never)).toBe('');
   });
 });
 
