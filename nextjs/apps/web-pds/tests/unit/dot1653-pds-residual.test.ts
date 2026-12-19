@@ -61,7 +61,7 @@ describe('dot-1653 PDS residual keyWork non-paged + cơ chế ParityPanel', () =
     );
   });
 
-  it('bao-cao panel phát thuốc non-paged khai keyWork, cột không có CardNo/fph', () => {
+  it('bao-cao panel phát thuốc non-paged khai keyWork (dot-1800 cột đã có CardNo/fph)', () => {
     const page = readApp('src/app/bao-cao/page.tsx');
     expect(page).toContain("listEndpoint: '/api/ReportManage/GetDrugDeliveryList',\n");
     expect(page).not.toContain(
@@ -70,9 +70,12 @@ describe('dot-1653 PDS residual keyWork non-paged + cơ chế ParityPanel', () =
     expect(page).toContain(
       "searchPlaceholder: 'Họ tên/Số thẻ/Số hóa đơn', searchParam: 'keyWork'",
     );
-    // Lý do phải bỏ lọc client: CardNo/Fph không nằm trong cột hiển thị.
-    expect(page).not.toContain("{ key: 'CardNo'");
-    expect(page).not.toContain("{ key: 'fph'");
+    // dot-1800: CardNo/fph nay nằm trong cột hiển thị (đủ 14 cột
+    // SQL/entity) nhưng cơ chế gửi keyWork + bỏ lọc client giữ
+    // nguyên — server đã lọc LIKE xm/CardNo/Fph, lọc client lại
+    // trên chuỗi hiển thị vẫn có thể loại dòng khớp.
+    expect(page).toContain("{ key: 'CardNo', header: 'Số thẻ' }");
+    expect(page).toContain("{ key: 'fph', header: 'Số hóa đơn' }");
   });
 
   it('rà soát panel: đúng 1 non-paged có searchParam (bao-cao), 3 non-paged còn lại không khai', () => {

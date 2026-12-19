@@ -97,7 +97,8 @@ describe('dot-1794 PDS cột lưới kiem-ke đúng gốc InventoryQueryV2', () 
       prev = i;
     }
     expect(page).not.toContain("format: 'money2'");
-    for (const hidden of ['deptSjsl', 'llsl_zxbz', 'minSjsl', 'zxdw'])
+    // dot-1800 fix-forward verify-1794: khóa đủ 7 khóa hidden duy nhất.
+    for (const hidden of ['deptSjsl', 'llsl_zxbz', 'pdmxId', 'zhyz', 'minSjsl', 'zxdw', 'CreateTime'])
       expect(page).not.toContain(`{ key: '${hidden}'`);
   });
 });
