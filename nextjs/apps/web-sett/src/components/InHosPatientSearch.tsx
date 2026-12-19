@@ -1,5 +1,6 @@
 'use client';
 
+import { bffErrorText, bffNoteText, bffObjectRows } from '@/lib/bff-envelope';
 import { useState } from 'react';
 import { AppButton, AppTable } from '@his-next/ui-web';
 import { BlockedPanel } from './BlockedPanel';
@@ -37,13 +38,13 @@ export function InHosPatientSearch() {
     try {
       const qs = new URLSearchParams(Object.fromEntries(Object.entries(filters).filter(([, v]) => v !== '')));
       const res = await fetch(`/api/sett/in-hos-patients?${qs.toString()}`);
-      const json = (await res.json()) as { ok: boolean; error?: string; note?: string; data?: InHosRow[] };
-      if (!json.ok || !Array.isArray(json.data)) {
-        setError(typeof json.error === 'string' && json.error.trim() ? json.error : 'Không tải được dữ liệu');
+      const json = (await res.json().catch(() => null)) as { ok: boolean; error?: string; note?: string; data?: InHosRow[] };
+      if (!json?.ok || !Array.isArray(json.data)) {
+        setError(bffErrorText(json?.error, 'Không tải được dữ liệu'));
         return;
       }
-      setRows(json.data);
-      setNote(typeof json.note === 'string' && json.note.trim() ? json.note : null);
+      setRows(bffObjectRows<InHosRow>(json.data));
+      setNote(bffNoteText(json?.note));
     } catch {
       setError('Không kết nối được máy chủ, vui lòng thử lại');
     } finally {

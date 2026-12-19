@@ -1,6 +1,6 @@
 'use client';
 
-import { bffNoteText } from '@/lib/bff-envelope';
+import { bffNoteText, bffObject, bffObjectRows } from '@/lib/bff-envelope';
 import { fieldLabel, formatCellValue } from '@his-next/i18n';
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
@@ -87,14 +87,14 @@ export function InHosSummary() {
 
   async function fetchJson(url: string): Promise<{ ok: boolean; data?: unknown; note?: string; error?: string }> {
     const res = await fetch(url);
-    return (await res.json()) as { ok: boolean; data?: unknown; note?: string; error?: string };
+    return (bffObject(await res.json().catch(() => null)) ?? { ok: false }) as { ok: boolean; data?: unknown; note?: string; error?: string };
   }
 
   async function fetchSection(url: string): Promise<{ rows: Row[]; note: string | null }> {
     try {
       const json = await fetchJson(url);
-      if (json.ok && Array.isArray(json.data)) return { rows: json.data as Row[], note: bffNoteText(json.note) };
-      return { rows: [] as Row[], note: bffNoteText(json.note) ?? bffNoteText(json.error) };
+      if (json.ok && Array.isArray(json.data)) return { rows: bffObjectRows<Row>(json.data), note: bffNoteText(json?.note) };
+      return { rows: [] as Row[], note: bffNoteText(json?.note) ?? bffNoteText(json?.error) };
     } catch {
       return { rows: [] as Row[], note: 'Không kết nối được máy chủ.' };
     }

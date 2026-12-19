@@ -150,12 +150,21 @@ async function postSettEnvelope<T>(
     }
     throw new SettApiError(res.status, `Sett.API trả HTTP ${res.status} ở ${path}`);
   }
-  const json = (await res.json()) as unknown;
-  const env = SettResponseSchema.parse(json);
-  if (env.code !== SettApiCode.OK) {
-    throw new SettApiError(env.code, settErrorMessage(env), env.sub_code ?? null, env.sub_msg ?? null);
+  // dot-1621: body không phải JSON / JSON null / envelope sai dạng /
+  // data chứa entry null (schema dòng object) -> SettApiError trung thực,
+  // không ném SyntaxError/ZodError thô lên BFF/UI.
+  const env = SettResponseSchema.safeParse(await res.json().catch(() => null));
+  if (!env.success) {
+    throw new SettApiError(SettApiCode.ERROR, `Sett.API trả dữ liệu không hợp lệ ở ${path}`);
   }
-  return { data: dataSchema.parse(env.data), subMsg: env.sub_msg ?? null };
+  if (env.data.code !== SettApiCode.OK) {
+    throw new SettApiError(env.data.code, settErrorMessage(env.data), env.data.sub_code ?? null, env.data.sub_msg ?? null);
+  }
+  const data = dataSchema.safeParse(env.data.data);
+  if (!data.success) {
+    throw new SettApiError(SettApiCode.ERROR, `Sett.API trả dữ liệu không hợp lệ ở ${path}`);
+  }
+  return { data: data.data, subMsg: env.data.sub_msg ?? null };
 }
 
 /** 1 dòng đăng ký chờ khám (đúng cột proc usp_interface_OutPatientRegistrationQuery trả về). */

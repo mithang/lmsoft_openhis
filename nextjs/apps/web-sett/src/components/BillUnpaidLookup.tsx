@@ -1,6 +1,6 @@
 'use client';
 
-import { bffErrorText, bffNoteText } from '@/lib/bff-envelope';
+import { bffErrorText, bffNoteText, bffObjectRows } from '@/lib/bff-envelope';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppButton, AppTable } from '@his-next/ui-web';
 import { BlockedPanel } from './BlockedPanel';
@@ -79,13 +79,13 @@ export function BillUnpaidLookup({ initialMzh = '' }: { initialMzh?: string }) {
       const qs = new URLSearchParams({ presId: pid });
       if (forMzh) qs.set('mzh', forMzh);
       const res = await fetch(`/api/sett/bill-items?${qs.toString()}`);
-      const json = (await res.json()) as { ok: boolean; error?: string; note?: string; data?: BookingRow[] };
-      if (!json.ok || !Array.isArray(json.data)) {
-        setDetailError(bffErrorText(json.error, 'Không tải được chi tiết đơn thuốc'));
+      const json = (await res.json().catch(() => null)) as { ok: boolean; error?: string; note?: string; data?: BookingRow[] };
+      if (!json?.ok || !Array.isArray(json.data)) {
+        setDetailError(bffErrorText(json?.error, 'Không tải được chi tiết đơn thuốc'));
         return;
       }
-      setDetailRows(json.data);
-      setDetailNote(bffNoteText(json.note));
+      setDetailRows(bffObjectRows<BookingRow>(json.data));
+      setDetailNote(bffNoteText(json?.note));
     } catch {
       setDetailError('Không kết nối được máy chủ, vui lòng thử lại');
     } finally {
@@ -106,13 +106,13 @@ export function BillUnpaidLookup({ initialMzh = '' }: { initialMzh?: string }) {
     setSearchedMzh(null);
     try {
       const res = await fetch(`/api/sett/bill-unpaid?mzh=${encodeURIComponent(m)}`);
-      const json = (await res.json()) as { ok: boolean; error?: string; note?: string; data?: BookingRow[] };
-      if (!json.ok || !Array.isArray(json.data)) {
-        setError(bffErrorText(json.error, 'Không tải được dữ liệu'));
+      const json = (await res.json().catch(() => null)) as { ok: boolean; error?: string; note?: string; data?: BookingRow[] };
+      if (!json?.ok || !Array.isArray(json.data)) {
+        setError(bffErrorText(json?.error, 'Không tải được dữ liệu'));
         return;
       }
-      setUnpaid(json.data);
-      setUnpaidNote(bffNoteText(json.note));
+      setUnpaid(bffObjectRows<BookingRow>(json.data));
+      setUnpaidNote(bffNoteText(json?.note));
       setSearchedMzh(m);
     } catch {
       setError('Không kết nối được máy chủ, vui lòng thử lại');

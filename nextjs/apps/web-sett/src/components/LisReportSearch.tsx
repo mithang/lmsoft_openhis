@@ -1,6 +1,6 @@
 'use client';
 
-import { bffErrorText, bffNoteText } from '@/lib/bff-envelope';
+import { bffErrorText, bffNoteText, bffObjectRows } from '@/lib/bff-envelope';
 import { useEffect, useState } from 'react';
 import { fieldLabel } from '@his-next/i18n';
 import { AppButton, AppTable } from '@his-next/ui-web';
@@ -64,13 +64,13 @@ export function LisReportSearch({ initialMzh = '' }: { initialMzh?: string }) {
     try {
       const qs = new URLSearchParams({ sqdh, ywlx });
       const res = await fetch(`/api/sett/lis-report-detail?${qs.toString()}`);
-      const json = (await res.json()) as { ok: boolean; error?: string; note?: string; data?: Row[] };
-      if (!json.ok || !Array.isArray(json.data)) {
-        setDetailError(bffErrorText(json.error, 'Không tải được chi tiết báo cáo'));
+      const json = (await res.json().catch(() => null)) as { ok: boolean; error?: string; note?: string; data?: Row[] };
+      if (!json?.ok || !Array.isArray(json.data)) {
+        setDetailError(bffErrorText(json?.error, 'Không tải được chi tiết báo cáo'));
         return;
       }
-      setDetailRows(json.data);
-      setDetailNote(bffNoteText(json.note));
+      setDetailRows(bffObjectRows<Row>(json.data));
+      setDetailNote(bffNoteText(json?.note));
     } catch {
       setDetailError('Không kết nối được máy chủ, vui lòng thử lại');
     } finally {
@@ -96,13 +96,14 @@ export function LisReportSearch({ initialMzh = '' }: { initialMzh?: string }) {
         Object.fromEntries(Object.entries(f).filter(([k, v]) => k !== 'sqdh' && v !== '')),
       );
       const res = await fetch(`/api/sett/lis-report?${qs.toString()}`);
-      const json = (await res.json()) as { ok: boolean; error?: string; note?: string; data?: Row[] };
-      if (!json.ok || !Array.isArray(json.data)) {
-        setError(bffErrorText(json.error, 'Không tải được dữ liệu'));
+      const json = (await res.json().catch(() => null)) as { ok: boolean; error?: string; note?: string; data?: Row[] };
+      if (!json?.ok || !Array.isArray(json.data)) {
+        setError(bffErrorText(json?.error, 'Không tải được dữ liệu'));
         return;
       }
-      setRows(json.data);
-      setNote(bffNoteText(json.note));
+      const rows = bffObjectRows<Row>(json.data);
+      setRows(rows);
+      setNote(bffNoteText(json?.note));
       // Lịch sử tra cứu gần đây (#27): chỉ ghi khi tra cứu đã chạy xong (kể
       // cả 0 dòng) và có mã BN (mzh/kh/zyh); tra thẳng sqdh thì không ghi
       // (sqdh là số phiếu, không phải mã BN). Ghi kèm TRƯỜNG đã dùng
@@ -118,7 +119,7 @@ export function LisReportSearch({ initialMzh = '' }: { initialMzh?: string }) {
         setRecent(
           recordRecentLookup({
             code: patientCode,
-            name: nameFromRows(json.data),
+            name: nameFromRows(rows),
             at: new Date().toISOString(),
             field,
             ywlx: f.ywlx === '2' ? '2' : '1',

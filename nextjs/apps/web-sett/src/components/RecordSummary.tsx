@@ -1,6 +1,6 @@
 'use client';
 
-import { bffNoteText } from '@/lib/bff-envelope';
+import { bffNoteText, bffObject, bffObjectRows } from '@/lib/bff-envelope';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { AppButton } from '@his-next/ui-web';
@@ -78,7 +78,7 @@ export function RecordSummary() {
 
   async function fetchJson(url: string): Promise<{ ok: boolean; data?: unknown; note?: string; error?: string }> {
     const res = await fetch(url);
-    return (await res.json()) as { ok: boolean; data?: unknown; note?: string; error?: string };
+    return (bffObject(await res.json().catch(() => null)) ?? { ok: false }) as { ok: boolean; data?: unknown; note?: string; error?: string };
   }
 
   /** Chạy tra cứu mới cho 1 mã (dùng chung cho submit form + chọn từ lịch sử gần đây). */
@@ -96,8 +96,8 @@ export function RecordSummary() {
           timelineRegRecordCalls(c).map(async (call) => {
             try {
               const json = await fetchJson(call.url);
-              if (json.ok && Array.isArray(json.data)) return { rows: json.data as Row[], note: bffNoteText(json.note), failed: false };
-              return { rows: [] as Row[], note: bffNoteText(json.note) ?? bffNoteText(json.error), failed: false };
+              if (json.ok && Array.isArray(json.data)) return { rows: bffObjectRows<Row>(json.data), note: bffNoteText(json?.note), failed: false };
+              return { rows: [] as Row[], note: bffNoteText(json?.note) ?? bffNoteText(json?.error), failed: false };
             } catch {
               return { rows: [] as Row[], note: 'Không kết nối được máy chủ cho hồ sơ đăng ký.', failed: true };
             }
@@ -107,8 +107,8 @@ export function RecordSummary() {
           summaryCalls(c).map(async (call) => {
             try {
               const json = await fetchJson(call.url);
-              if (json.ok && Array.isArray(json.data)) return { section: call.section, rows: json.data as Row[], note: bffNoteText(json.note), failed: false };
-              return { section: call.section, rows: [] as Row[], note: bffNoteText(json.note) ?? bffNoteText(json.error), failed: false };
+              if (json.ok && Array.isArray(json.data)) return { section: call.section, rows: bffObjectRows<Row>(json.data), note: bffNoteText(json?.note), failed: false };
+              return { section: call.section, rows: [] as Row[], note: bffNoteText(json?.note) ?? bffNoteText(json?.error), failed: false };
             } catch {
               return { section: call.section, rows: [] as Row[], note: 'Không kết nối được máy chủ cho đợt nằm viện.', failed: true };
             }
@@ -125,9 +125,9 @@ export function RecordSummary() {
           try {
             const json = await fetchJson(call.url);
             if (json.ok && json.data && typeof json.data === 'object' && Array.isArray((json.data as { list?: unknown[] }).list)) {
-              return { rows: (json.data as { list: Row[] }).list, note: bffNoteText(json.note), failed: false };
+              return { rows: bffObjectRows<Row>((json.data as { list?: unknown }).list), note: bffNoteText(json?.note), failed: false };
             }
-            return { rows: [] as Row[], note: bffNoteText(json.note) ?? bffNoteText(json.error), failed: false };
+            return { rows: [] as Row[], note: bffNoteText(json?.note) ?? bffNoteText(json?.error), failed: false };
           } catch {
             return { rows: [] as Row[], note: 'Không kết nối được máy chủ cho đăng ký chờ khám.', failed: true };
           }

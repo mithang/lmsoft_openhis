@@ -1,6 +1,6 @@
 'use client';
 
-import { bffErrorText } from '@/lib/bff-envelope';
+import { bffErrorText, bffObjectRows } from '@/lib/bff-envelope';
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 import {
@@ -40,13 +40,13 @@ export function DischargeList() {
     setError(null);
     try {
       const res = await fetch('/api/sett/in-hos-patients');
-      const json = (await res.json()) as { ok: boolean; data?: unknown; error?: string };
-      if (!json.ok || !Array.isArray(json.data)) {
-        setError(bffErrorText(json.error, 'Không tải được danh sách nội trú.'));
+      const json = (await res.json().catch(() => null)) as { ok: boolean; data?: unknown; error?: string };
+      if (!json?.ok || !Array.isArray(json.data)) {
+        setError(bffErrorText(json?.error, 'Không tải được danh sách nội trú.'));
         setEntries(null);
         return;
       }
-      const rows = json.data as Row[];
+      const rows = bffObjectRows<Row>(json.data);
       setTotalInHos(rows.length);
       setEntries(filterDischarged(rows).map(toDischargeEntry));
       setLastRefresh(new Date());

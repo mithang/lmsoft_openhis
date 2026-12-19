@@ -1,6 +1,6 @@
 'use client';
 
-import { bffErrorText } from '@/lib/bff-envelope';
+import { bffErrorText, bffObjectRows } from '@/lib/bff-envelope';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AppButton } from '@his-next/ui-web';
 import { formatCountValue } from '@/lib/booking-esb';
@@ -72,8 +72,8 @@ const EMPTY_DATA: LoadedData = {
 
 async function fetchJson<T>(url: string): Promise<T> {
   const res = await fetch(url);
-  const json = (await res.json()) as { ok: boolean; error?: string; data?: unknown } | null;
-  if (!json || typeof json !== 'object' || !json.ok) {
+  const json = (await res.json().catch(() => null)) as { ok: boolean; error?: string; data?: unknown } | null;
+  if (!json || typeof json !== 'object' || !json?.ok) {
     throw new Error(bffErrorText(json?.error, `máy chủ trả lỗi ở ${url}`));
   }
   return json.data as T;
@@ -109,15 +109,15 @@ export function AdminOpsDashboard() {
       const v = r.value;
       switch (source) {
         case 'registration':
-          next.opdRows = Array.isArray((v as { list?: unknown }).list) ? (v as { list: OpdRow[] }).list : null;
+          next.opdRows = Array.isArray((v as { list?: unknown }).list) ? bffObjectRows<OpdRow>((v as { list?: unknown }).list) : null;
           if (next.opdRows === null) nextErrors.push({ source, message: 'Máy chủ trả dữ liệu không đúng dạng' });
           break;
         case 'in-hos-patients':
-          next.inHosRows = Array.isArray(v) ? (v as InHosRow[]) : null;
+          next.inHosRows = Array.isArray(v) ? bffObjectRows<InHosRow>(v) : null;
           if (next.inHosRows === null) nextErrors.push({ source, message: 'Máy chủ trả dữ liệu không đúng dạng' });
           break;
         case 'reg-record':
-          next.regRecordRows = Array.isArray(v) ? (v as RegRecordFeeRow[]) : null;
+          next.regRecordRows = Array.isArray(v) ? bffObjectRows<RegRecordFeeRow>(v) : null;
           if (next.regRecordRows === null) nextErrors.push({ source, message: 'Máy chủ trả dữ liệu không đúng dạng' });
           break;
         case 'drug-usage':
@@ -137,15 +137,15 @@ export function AdminOpsDashboard() {
           if (next.drugFormulationCount === null) nextErrors.push({ source, message: 'Máy chủ trả dữ liệu không đúng dạng' });
           break;
         case 'khoa':
-          next.departments = Array.isArray(v) ? (v as DeptRow[]) : null;
+          next.departments = Array.isArray(v) ? bffObjectRows<DeptRow>(v) : null;
           if (next.departments === null) nextErrors.push({ source, message: 'Máy chủ trả dữ liệu không đúng dạng' });
           break;
         case 'khu-benh':
-          next.areas = Array.isArray(v) ? (v as AreaRow[]) : null;
+          next.areas = Array.isArray(v) ? bffObjectRows<AreaRow>(v) : null;
           if (next.areas === null) nextErrors.push({ source, message: 'Máy chủ trả dữ liệu không đúng dạng' });
           break;
         case 'khu-theo-khoa':
-          next.relations = Array.isArray(v) ? (v as RelationRow[]) : null;
+          next.relations = Array.isArray(v) ? bffObjectRows<RelationRow>(v) : null;
           if (next.relations === null) nextErrors.push({ source, message: 'Máy chủ trả dữ liệu không đúng dạng' });
           break;
       }

@@ -10,6 +10,13 @@
  * + hosp-api — envelope null/mảng, data entry hỏng, msg/sub_msg không phải
  * chuỗi (`.trim()` crash sau khi ghi đã thành công -> báo lỗi giả, nguy cơ
  * gửi lại), khóa account/dept object thành URL `[object Object]`.
+ *
+ * dot-1621 (residual dot-1611): cùng lớp ở MỌI envelope client còn lại —
+ * `res.json()` không catch + `!json.ok` crash khi body là JSON `null`/
+ * không phải JSON (rơi vào catch "không kết nối" sai sự thật), và
+ * `data: [null, ...]` lọt vào state render `row.field` crash panel.
+ * Chuẩn: `.json().catch(() => null)` + `json?.ok`/`json?.error` +
+ * bffObjectRows trước khi setRows; fetchJson helper normalize bffObject.
  */
 export function bffErrorText(value: unknown, fallback: string): string {
   return typeof value === 'string' && value.trim() !== '' ? value : fallback;

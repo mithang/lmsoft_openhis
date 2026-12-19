@@ -191,15 +191,15 @@ export function QueueBoard({
     try {
       const qs = new URLSearchParams({ q, rows: '50', page: '1' });
       const res = await fetch(`/api/sett/registration?${qs.toString()}`);
-      const json = (await res.json()) as {
+      const json = (await res.json().catch(() => null)) as {
         ok: boolean;
         error?: string;
         data?: { list: QueueRow[]; pagination?: { records?: number } };
       };
-      if (!json.ok || !json.data || !Array.isArray(json.data.list)) {
+      if (!json?.ok || !json?.data || !Array.isArray(json.data.list)) {
         // BFF trả lỗi (máy chủ còn trả lời): KHÔNG dùng snapshot — snapshot
         // chỉ dành cho mất mạng (fetch throw), không che lỗi server.
-        setError(bffErrorText(json.error, 'Không tải được dữ liệu'));
+        setError(bffErrorText(json?.error, 'Không tải được dữ liệu'));
         setRows(null);
         return;
       }

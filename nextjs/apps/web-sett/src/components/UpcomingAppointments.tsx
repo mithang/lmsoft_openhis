@@ -1,6 +1,6 @@
 'use client';
 
-import { bffNoteText } from '@/lib/bff-envelope';
+import { bffNoteText, bffObject, bffObjectRows } from '@/lib/bff-envelope';
 import { useState } from 'react';
 import Link from 'next/link';
 import { AppButton, AppTable } from '@his-next/ui-web';
@@ -86,7 +86,7 @@ export function UpcomingAppointments({ initialCode = '' }: { initialCode?: strin
 
   async function fetchJson(url: string): Promise<{ ok: boolean; data?: unknown; note?: string; error?: string }> {
     const res = await fetch(url);
-    return (await res.json()) as { ok: boolean; data?: unknown; note?: string; error?: string };
+    return (bffObject(await res.json().catch(() => null)) ?? { ok: false }) as { ok: boolean; data?: unknown; note?: string; error?: string };
   }
 
   async function onSubmit(e: React.FormEvent) {
@@ -114,8 +114,8 @@ export function UpcomingAppointments({ initialCode = '' }: { initialCode?: strin
         timelineRegRecordCalls(c).map(async (call) => {
           try {
             const json = await fetchJson(call.url);
-            if (json.ok && Array.isArray(json.data)) return { rows: json.data as Row[], note: bffNoteText(json.note) };
-            return { rows: [] as Row[], note: bffNoteText(json.note) ?? bffNoteText(json.error) };
+            if (json.ok && Array.isArray(json.data)) return { rows: bffObjectRows<Row>(json.data), note: bffNoteText(json?.note) };
+            return { rows: [] as Row[], note: bffNoteText(json?.note) ?? bffNoteText(json?.error) };
           } catch {
             return { rows: [] as Row[], note: 'Không kết nối được máy chủ cho hồ sơ đăng ký.' };
           }
@@ -131,9 +131,9 @@ export function UpcomingAppointments({ initialCode = '' }: { initialCode?: strin
           try {
             const json = await fetchJson(call.url);
             if (json.ok && json.data && typeof json.data === 'object' && Array.isArray((json.data as { list?: unknown[] }).list)) {
-              return { rows: (json.data as { list: Row[] }).list, note: bffNoteText(json.note) };
+              return { rows: bffObjectRows<Row>((json.data as { list?: unknown }).list), note: bffNoteText(json?.note) };
             }
-            return { rows: [] as Row[], note: bffNoteText(json.note) ?? bffNoteText(json.error) };
+            return { rows: [] as Row[], note: bffNoteText(json?.note) ?? bffNoteText(json?.error) };
           } catch {
             return { rows: [] as Row[], note: 'Không kết nối được máy chủ cho đăng ký chờ khám.' };
           }

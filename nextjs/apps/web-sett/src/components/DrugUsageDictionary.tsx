@@ -1,5 +1,6 @@
 'use client';
 
+import { bffErrorText, bffObjectRows } from '@/lib/bff-envelope';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppButton, AppTable } from '@his-next/ui-web';
 import { dedupeFormulationsByJxCode, reverseFormulations, usagesForFormulation, yplxLabel } from '@/lib/drug-usage-dict';
@@ -57,10 +58,10 @@ export function DrugUsageDictionary() {
     if (!isLatest()) return;
     if (uRes.status === 'fulfilled') {
       try {
-        const json = (await uRes.value.json()) as { ok: boolean; error?: string; data?: UsagePage };
+        const json = (await uRes.value.json().catch(() => null)) as { ok: boolean; error?: string; data?: UsagePage };
         if (!isLatest()) return;
-        if (!json.ok || !json.data || !Array.isArray(json.data.rows)) setUsageError(typeof json.error === 'string' && json.error.trim() ? json.error : 'Không tải được danh mục cách dùng');
-        else setUsage(json.data);
+        if (!json?.ok || !json?.data || !Array.isArray(json.data.rows)) setUsageError(bffErrorText(json?.error, 'Không tải được danh mục cách dùng'));
+        else setUsage({ ...json.data, rows: bffObjectRows<DrugUsage>(json.data.rows) });
       } catch {
         if (!isLatest()) return;
         setUsageError('Không kết nối được máy chủ, vui lòng thử lại');
@@ -73,10 +74,10 @@ export function DrugUsageDictionary() {
     }
     if (fRes.status === 'fulfilled') {
       try {
-        const json = (await fRes.value.json()) as { ok: boolean; error?: string; data?: FormPage };
+        const json = (await fRes.value.json().catch(() => null)) as { ok: boolean; error?: string; data?: FormPage };
         if (!isLatest()) return;
-        if (!json.ok || !json.data || !Array.isArray(json.data.rows)) setFormError(typeof json.error === 'string' && json.error.trim() ? json.error : 'Không tải được quan hệ dạng bào chế');
-        else setForms(json.data);
+        if (!json?.ok || !json?.data || !Array.isArray(json.data.rows)) setFormError(bffErrorText(json?.error, 'Không tải được quan hệ dạng bào chế'));
+        else setForms({ ...json.data, rows: bffObjectRows<JoinedFormulation>(json.data.rows) });
       } catch {
         if (!isLatest()) return;
         setFormError('Không kết nối được máy chủ, vui lòng thử lại');
@@ -104,13 +105,13 @@ export function DrugUsageDictionary() {
     try {
       const qs = new URLSearchParams({ page: '1', rows: '50', ...(y ? { yplx: y } : {}) });
       const res = await fetch(`/api/drug-formulations?${qs}`);
-      const json = (await res.json()) as { ok: boolean; error?: string; data?: FormPage };
-      if (!json.ok || !json.data || !Array.isArray(json.data.rows)) {
-        setReverseError(typeof json.error === 'string' && json.error.trim() ? json.error : 'Không tải được quan hệ dạng bào chế');
+      const json = (await res.json().catch(() => null)) as { ok: boolean; error?: string; data?: FormPage };
+      if (!json?.ok || !json?.data || !Array.isArray(json.data.rows)) {
+        setReverseError(bffErrorText(json?.error, 'Không tải được quan hệ dạng bào chế'));
         setReverseForms(null);
         return;
       }
-      const rows = dedupeFormulationsByJxCode(reverseFormulations(json.data.rows, y));
+      const rows = dedupeFormulationsByJxCode(reverseFormulations(bffObjectRows<JoinedFormulation>(json.data.rows), y));
       setReverseForms(rows);
       setSelectedJx((prev) => (prev && rows.some((r) => r.jxCode === prev) ? prev : (rows[0]?.jxCode ?? null)));
     } catch {

@@ -107,7 +107,7 @@ export function OpsDashboard() {
         fetch('/api/sett/registration?rows=50&page=1'),
         fetch('/api/sett/in-hos-patients'),
       ]);
-      const regJson = (await regRes.json()) as {
+      const regJson = (await regRes.json().catch(() => null)) as {
         ok: boolean;
         error?: string;
         data?: { list?: OpdRow[] };
@@ -121,7 +121,7 @@ export function OpsDashboard() {
         loadedOpd = regJson.data.list.filter((r) => typeof r === 'object' && r !== null && !Array.isArray(r));
         setOpdRows(loadedOpd);
       }
-      const inhJson = (await inhRes.json()) as {
+      const inhJson = (await inhRes.json().catch(() => null)) as {
         ok: boolean;
         error?: string;
         note?: string;
@@ -147,12 +147,12 @@ export function OpsDashboard() {
           const allRecords: PaymentObjectRegRecordRow[] = [];
           for (const call of calls) {
             const res = await fetch(call.url);
-            const json = (await res.json()) as {
+            const json = (await res.json().catch(() => null)) as {
               ok: boolean;
               error?: string;
               data?: PaymentObjectRegRecordRow[];
             };
-            if (!json || typeof json !== 'object' || !json.ok || !Array.isArray(json.data)) {
+            if (!json || typeof json !== 'object' || !json?.ok || !Array.isArray(json.data)) {
               throw new Error(bffErrorText(json?.error, 'Không tải được hồ sơ đăng ký'));
             }
             allRecords.push(...json.data.filter((r) => typeof r === 'object' && r !== null && !Array.isArray(r)));

@@ -34,13 +34,13 @@ export function DeptWaitingBoard() {
     try {
       const qs = new URLSearchParams({ q: '', rows: '50', page: '1' });
       const res = await fetch(`/api/sett/registration?${qs.toString()}`);
-      const json = (await res.json()) as {
+      const json = (await res.json().catch(() => null)) as {
         ok: boolean;
         error?: string;
         data?: { list: QueueRow[]; pagination?: { records?: number } };
       };
-      if (!json.ok || !json.data || !Array.isArray(json.data.list)) {
-        setError(bffErrorText(json.error, 'Không tải được dữ liệu'));
+      if (!json?.ok || !json?.data || !Array.isArray(json.data.list)) {
+        setError(bffErrorText(json?.error, 'Không tải được dữ liệu'));
         setDepts(null);
         return;
       }

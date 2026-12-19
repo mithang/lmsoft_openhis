@@ -56,13 +56,13 @@ export function CashierDesk() {
     setError(null);
     try {
       const res = await fetch('/api/sett/cashier-desk');
-      const json = (await res.json()) as {
+      const json = (await res.json().catch(() => null)) as {
         ok: boolean;
         error?: string;
         data?: { rows: CashierDeskRow[]; total: number; unpaidCases: number; fetchedAt?: string };
       };
-      if (!json.ok || !json.data || !Array.isArray(json.data.rows)) {
-        setError(bffErrorText(json.error, 'Không tải được dữ liệu'));
+      if (!json?.ok || !json?.data || !Array.isArray(json.data.rows)) {
+        setError(bffErrorText(json?.error, 'Không tải được dữ liệu'));
         setRows(null);
         return;
       }

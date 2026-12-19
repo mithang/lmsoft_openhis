@@ -70,15 +70,15 @@ export function DoctorSchedule() {
       if (filters.ks.trim()) qs.set('ks', filters.ks.trim());
       if (filters.ysgh.trim()) qs.set('ysgh', filters.ysgh.trim());
       const res = await fetch(`/api/sett/booking-schedule?${qs.toString()}`);
-      const json = (await res.json()) as {
+      const json = (await res.json().catch(() => null)) as {
         ok: boolean;
         error?: string;
         note?: string;
         data?: BookingRow[];
         pagination?: { page: number; rows: number; records: number | null };
       };
-      if (!json.ok || !Array.isArray(json.data)) {
-        setError(bffErrorText(json.error, 'Không tải được lịch trực'));
+      if (!json?.ok || !Array.isArray(json.data)) {
+        setError(bffErrorText(json?.error, 'Không tải được lịch trực'));
         return;
       }
       setRows(json.data.filter((r) => typeof r === 'object' && r !== null && !Array.isArray(r)));
@@ -96,7 +96,7 @@ export function DoctorSchedule() {
             }
           : { page: p, rows: 20, records: null },
       );
-      setNote(bffNoteText(json.note));
+      setNote(bffNoteText(json?.note));
       setPage(p);
       setSearched(`${formatCellValue(filters.ksrq)} → ${formatCellValue(filters.jsrq)}`);
     } catch {

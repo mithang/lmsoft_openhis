@@ -48,7 +48,7 @@ export function ChargeItemCatalog() {
       const res = await fetch(
         `/api/danh-muc/phi?keyword=${encodeURIComponent(kw)}&page=${p}&pageSize=${PAGE_SIZE}`,
       );
-      const json = (await res.json()) as {
+      const json = (await res.json().catch(() => null)) as {
         ok: boolean;
         error?: string;
         data?: ChargeItem[];
@@ -57,8 +57,8 @@ export function ChargeItemCatalog() {
         totalPages?: number;
       };
       if (seq !== seqRef.current) return;
-      if (!res.ok || !json.ok || !Array.isArray(json.data)) {
-        setError(bffErrorText(json.error, `Không tải được danh mục phí (HTTP ${res.status})`));
+      if (!res.ok || !json?.ok || !Array.isArray(json.data)) {
+        setError(bffErrorText(json?.error, `Không tải được danh mục phí (HTTP ${res.status})`));
         setRows(null);
       } else {
         const rows = json.data.filter((r) => typeof r === 'object' && r !== null && !Array.isArray(r));

@@ -1,5 +1,6 @@
 'use client';
 
+import { bffObject, bffObjectRows } from '@/lib/bff-envelope';
 import { useEffect, useRef, useState } from 'react';
 import { dedupeRows, lookupQuerySets, normalizeLookupCode, type Row } from '@/lib/patient-lookup';
 import {
@@ -77,7 +78,7 @@ const CAMERA_STATUS_TEXT: Record<CameraStatus, string> = {
 
 async function fetchJson(url: string): Promise<{ ok: boolean; data?: unknown; note?: string; error?: string }> {
   const res = await fetch(url);
-  return (await res.json()) as { ok: boolean; data?: unknown; note?: string; error?: string };
+  return (bffObject(await res.json().catch(() => null)) ?? { ok: false }) as { ok: boolean; data?: unknown; note?: string; error?: string };
 }
 
 export function KioskLookup() {
@@ -130,14 +131,14 @@ export function KioskLookup() {
     try {
       const json = await fetchJson(call.url);
       if (json.ok && Array.isArray(json.data))
-        return { section: call.section, rows: json.data as Row[], failed: false };
+        return { section: call.section, rows: bffObjectRows<Row>(json.data), failed: false };
       if (
         json.ok &&
         json.data &&
         typeof json.data === 'object' &&
         Array.isArray((json.data as { list?: unknown[] }).list)
       ) {
-        return { section: call.section, rows: (json.data as { list: Row[] }).list, failed: false };
+        return { section: call.section, rows: bffObjectRows<Row>((json.data as { list?: unknown }).list), failed: false };
       }
       return { section: call.section, rows: [] as Row[], failed: false };
     } catch {

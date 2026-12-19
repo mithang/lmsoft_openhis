@@ -1,6 +1,6 @@
 'use client';
 
-import { bffErrorText, bffNoteText } from '@/lib/bff-envelope';
+import { bffErrorText, bffNoteText, bffObjectRows } from '@/lib/bff-envelope';
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 import { AppTable } from '@his-next/ui-web';
@@ -80,13 +80,13 @@ export function ShiftHandoverBoard() {
     setInHosError(null);
     try {
       const res = await fetch(`/api/sett/booking-schedule?ksrq=${today}&jsrq=${today}`);
-      const json = (await res.json()) as { ok: boolean; data?: BookingRow[]; note?: string; error?: string };
-      if (!json.ok || !Array.isArray(json.data)) {
-        setScheduleError(bffErrorText(json.error, 'Không tải được lịch trực hôm nay.'));
+      const json = (await res.json().catch(() => null)) as { ok: boolean; data?: BookingRow[]; note?: string; error?: string };
+      if (!json?.ok || !Array.isArray(json.data)) {
+        setScheduleError(bffErrorText(json?.error, 'Không tải được lịch trực hôm nay.'));
         setScheduleRows(null);
       } else {
-        setScheduleRows(json.data);
-        setScheduleNote(bffNoteText(json.note));
+        setScheduleRows(bffObjectRows<BookingRow>(json.data));
+        setScheduleNote(bffNoteText(json?.note));
       }
     } catch {
       setScheduleError('Không kết nối được máy chủ, vui lòng thử lại.');
@@ -96,13 +96,13 @@ export function ShiftHandoverBoard() {
     }
     try {
       const res = await fetch('/api/sett/in-hos-patients');
-      const json = (await res.json()) as { ok: boolean; data?: Row[]; error?: string };
-      if (!json.ok || !Array.isArray(json.data)) {
-        setInHosError(bffErrorText(json.error, 'Không tải được danh sách nội trú.'));
+      const json = (await res.json().catch(() => null)) as { ok: boolean; data?: Row[]; error?: string };
+      if (!json?.ok || !Array.isArray(json.data)) {
+        setInHosError(bffErrorText(json?.error, 'Không tải được danh sách nội trú.'));
         setInHos(null);
         setDischarged(null);
       } else {
-        const part = partitionInHosByDischarge(json.data);
+        const part = partitionInHosByDischarge(bffObjectRows<Row>(json.data));
         setInHos(part.inHos);
         setDischarged(part.discharged);
       }

@@ -1,6 +1,7 @@
 import { stripDeniedDynamicColumns } from './dynamic-columns';
 import { settApiUrl } from './env';
 import { settErrorMessage } from './settapi';
+import { bffNoteText, bffObject } from './bff-envelope';
 
 /**
  * dot-154 Sett parity phần 1 — BFF client gọi Sett.API /api/Parity/{action}.
@@ -460,13 +461,20 @@ export async function callSettParity(
   } catch {
     throw new Error('Không kết nối được Sett.API (mất kết nối hoặc quá thời gian chờ), vui lòng thử lại');
   }
-  const json = (await res.json().catch(() => null)) as {
-    code?: number;
-    msg?: string;
-    data?: unknown;
-    sub_code?: string | null;
-    sub_msg?: string | null;
-  } | null;
+  // dot-1621: envelope null/mảng/chuỗi -> null; msg/sub_msg/sub_code chỉ
+  // chuỗi có nội dung (object/số crash .trim() hoặc lọt object ra route);
+  // code chỉ số nguyên hữu hạn, còn lại 20000 fail-closed.
+  const raw = bffObject(await res.json().catch(() => null));
+  const json = raw
+    ? {
+        code:
+          typeof raw.code === 'number' && Number.isInteger(raw.code) ? raw.code : undefined,
+        msg: bffNoteText(raw.msg) ?? undefined,
+        data: raw.data,
+        sub_code: bffNoteText(raw.sub_code),
+        sub_msg: bffNoteText(raw.sub_msg),
+      }
+    : null;
   if (!res.ok) {
     // dot-469: HTTP lỗi kèm envelope thì giữ msg/sub_code/sub_msg qua
     // ParityResult để route map thành lỗi, không nuốt thành "HTTP <status>"

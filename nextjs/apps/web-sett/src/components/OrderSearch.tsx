@@ -1,6 +1,6 @@
 'use client';
 
-import { bffErrorText, bffNoteText } from '@/lib/bff-envelope';
+import { bffErrorText, bffNoteText, bffObjectRows } from '@/lib/bff-envelope';
 import { useState } from 'react';
 import { AppButton, AppTable } from '@his-next/ui-web';
 import { BlockedPanel } from './BlockedPanel';
@@ -28,13 +28,13 @@ export function OrderSearch() {
     try {
       const qs = new URLSearchParams(Object.fromEntries(Object.entries(filters).filter(([, v]) => v !== '')));
       const res = await fetch(`/api/sett/orders?${qs.toString()}`);
-      const json = (await res.json()) as { ok: boolean; error?: string; note?: string; data?: Record<string, unknown>[] };
-      if (!json.ok || !Array.isArray(json.data)) {
-        setError(bffErrorText(json.error, 'Không tải được dữ liệu'));
+      const json = (await res.json().catch(() => null)) as { ok: boolean; error?: string; note?: string; data?: Record<string, unknown>[] };
+      if (!json?.ok || !Array.isArray(json.data)) {
+        setError(bffErrorText(json?.error, 'Không tải được dữ liệu'));
         return;
       }
-      setRows(json.data);
-      setNote(bffNoteText(json.note));
+      setRows(bffObjectRows<Record<string, unknown>>(json.data));
+      setNote(bffNoteText(json?.note));
     } catch {
       setError('Không kết nối được máy chủ, vui lòng thử lại');
     } finally {
