@@ -89,8 +89,13 @@ namespace Newtouch.OR.API.Controllers
                 if (!string.IsNullOrEmpty(entity.oporder) && entity.oporder.Length > 2)
                     throw new FailedException("Thứ tự mổ tối đa 2 ký tự");
                 var arrangeId = _arrangementDmnService.getArrangeIdByApplyId(applyId, r.OrganizeId);
-                _arrangementRepo.SubmitForm(entity, applyId, arrangeId);
-                _applyInfoRepo.UpdateSqzt(applyId, "2");
+                // dot-474 (rows-affected): repo trả số dòng SqlSugar ghi;
+                // mỗi write đúng 1 dòng (Insert mới/Update theo khóa), 0 dòng
+                // nghĩa là không ghi được — fail rõ thay vì success giả.
+                EnsureWritten(_arrangementRepo.SubmitForm(entity, applyId, arrangeId),
+                    "Lưu lịch xếp phẫu thuật không thành công, vui lòng tải lại dữ liệu và thử lại");
+                EnsureWritten(_applyInfoRepo.UpdateSqzt(applyId, "2"),
+                    "Cập nhật trạng thái đơn phẫu thuật không thành công, vui lòng tải lại dữ liệu và thử lại");
                 resp.data = new { message = "Thao tác thành công." };
                 resp.code = ResponseResultCode.SUCCESS;
             }, req));
@@ -190,10 +195,20 @@ namespace Newtouch.OR.API.Controllers
                     throw new FailedException("Không tìm thấy lịch xếp phẫu thuật");
                 var arrange = _arrangementRepo.FindEntity(arrangeId);
                 var wasArranged = arrange != null && arrange.sqzt == "2";
-                _arrangementRepo.DeleteForm(arrangeId);
-                if (wasArranged) _applyInfoRepo.UpdateSqzt(r.keyValue, "1");
+                EnsureWritten(_arrangementRepo.DeleteForm(arrangeId),
+                    "Xóa lịch xếp phẫu thuật không thành công, vui lòng tải lại dữ liệu và thử lại");
+                if (wasArranged)
+                    EnsureWritten(_applyInfoRepo.UpdateSqzt(r.keyValue, "1"),
+                        "Cập nhật trạng thái đơn phẫu thuật không thành công, vui lòng tải lại dữ liệu và thử lại");
                 resp.data = new { message = "Thao tác thành công." };
                 resp.code = ResponseResultCode.SUCCESS;
             }, req));
+
+        // dot-474: rows <= 0 = write không chạm dòng nào (vd dòng bị xóa/
+        // đổi giữa lúc kiểm tra tồn tại và lúc ghi) — không được báo success.
+        private static void EnsureWritten(int rows, string message)
+        {
+            if (rows <= 0) throw new FailedException(message);
+        }
     }
 }

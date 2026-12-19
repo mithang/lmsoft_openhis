@@ -125,9 +125,16 @@ namespace Newtouch.OR.API.Controllers
                     ? (string.IsNullOrWhiteSpace(entity.ssxh) ? regEntity.ssxh : entity.ssxh)
                     : EFDBBaseFuncHelper.GetOPSsxh(r.OrganizeId);
                 var staffRecordList = BuildStaffRecordList(entity, ssxh, r.OrganizeId);
-                _registrationRepo.SubmitForm(entity, r.keyValue, ssxh);
-                foreach (var ent in staffRecordList) _staffRecordRepo.SubmitForm(ent, "");
-                _arrangementRepo.UpdateSqzt(entity.arrangeId, "4");
+                // dot-474 (rows-affected): repo trả số dòng SqlSugar ghi;
+                // mỗi write đúng 1 dòng (Insert mới/Update theo khóa), 0 dòng
+                // nghĩa là không ghi được — fail rõ thay vì success giả.
+                EnsureWritten(_registrationRepo.SubmitForm(entity, r.keyValue, ssxh),
+                    "Lưu đăng ký phẫu thuật không thành công, vui lòng tải lại dữ liệu và thử lại");
+                foreach (var ent in staffRecordList)
+                    EnsureWritten(_staffRecordRepo.SubmitForm(ent, ""),
+                        "Lưu nhân viên phẫu thuật không thành công, vui lòng tải lại dữ liệu và thử lại");
+                EnsureWritten(_arrangementRepo.UpdateSqzt(entity.arrangeId, "4"),
+                    "Cập nhật trạng thái lịch xếp phẫu thuật không thành công, vui lòng tải lại dữ liệu và thử lại");
                 resp.data = new { message = "Thao tác thành công.", ssxh };
                 resp.code = ResponseResultCode.SUCCESS;
             }, req));
@@ -155,13 +162,24 @@ namespace Newtouch.OR.API.Controllers
                 var arrangement = _arrangementRepo.FindEntity(r.arrangeId);
                 if (arrangement == null || arrangement.OrganizeId != r.OrganizeId || arrangement.zt != "1")
                     throw new FailedException("Không tìm thấy lịch xếp phẫu thuật");
-                _arrangementRepo.UpdateSqzt(r.arrangeId, "2");
+                EnsureWritten(_arrangementRepo.UpdateSqzt(r.arrangeId, "2"),
+                    "Cập nhật trạng thái lịch xếp phẫu thuật không thành công, vui lòng tải lại dữ liệu và thử lại");
                 var list = _staffRecordRepo.getIdBySsxh(dbEntity.ssxh);
-                foreach (var obj in list) _staffRecordRepo.DeleteForm(obj.Id);
-                _registrationRepo.DeleteForm(r.keyValue);
+                foreach (var obj in list)
+                    EnsureWritten(_staffRecordRepo.DeleteForm(obj.Id),
+                        "Xóa nhân viên phẫu thuật không thành công, vui lòng tải lại dữ liệu và thử lại");
+                EnsureWritten(_registrationRepo.DeleteForm(r.keyValue),
+                    "Xóa đăng ký phẫu thuật không thành công, vui lòng tải lại dữ liệu và thử lại");
                 resp.data = new { message = "Thao tác thành công." };
                 resp.code = ResponseResultCode.SUCCESS;
             }, req));
+
+        // dot-474: rows <= 0 = write không chạm dòng nào (vd dòng bị xóa/
+        // đổi giữa lúc kiểm tra tồn tại và lúc ghi) — không được báo success.
+        private static void EnsureWritten(int rows, string message)
+        {
+            if (rows <= 0) throw new FailedException(message);
+        }
 
         private string GetStaffNameByGh(string gh, string organizeId)
         {
