@@ -112,6 +112,18 @@ export const YZ_COLS_LS = ['xmmc', 'yzpcmc', 'kssj', 'zfsj', 'ysgh', 'wardname',
 /** bl_ElementDomainEntity: Table_Name/Table_EngLish_Name/Bllx/Px/Zt/Id. */
 export const STRUCTURE_COLS = ['Table_Name', 'Table_EngLish_Name', 'Bllx', 'Id', 'Px', 'Zt'];
 /**
+ * dot-1529 cột chi tiết cấu trúc đúng lưới Bljgh/Index.cshtml gốc:
+ * cột hiện Table_Column_Code/Colunn_Name/Column_Type/Column_No/
+ * Element_ID/Element_Name/Element_Type/Element_Type_Name/AreValuemc/
+ * Sybz; Id/AreValue/ysmxId/Px gốc hidden. Trước đây DataTable không
+ * preferred nên tự lấp Id/ElementId/Table_Name rồi cắt ở 9 cột trước
+ * Element_Type/Sybz, header các khóa chi tiết rơi về 'Trường dữ liệu'.
+ */
+export const STRUCTURE_DETAIL_COLS = [
+  'Table_Column_Code', 'Table_Colunn_Name', 'Table_Column_Type', 'Table_Column_No',
+  'Element_ID', 'Element_Name', 'Element_Type', 'Element_Type_Name', 'AreValuemc', 'Sybz',
+];
+/**
  * dot-1489 fallback thêm cấu trúc khi cây rỗng, đúng BlmlAdd.cshtml gốc:
  * hiện Table_EngLish_Name/Table_Name/Regex (bắt buộc) + Px, ẩn Id/Bllx (Bllx do
  * floating selector của Table_Name gán). dot-1498 đã wire selector đó
@@ -145,6 +157,35 @@ export function blTableSelectorEdits(row: EmrUiRow): Record<string, string> {
     Table_Name: fieldText(row, ['bllxmc']),
     Bllx: fieldText(row, ['bllx']),
     Table_EngLish_Name: fieldText(row, ['relTB']),
+  };
+}
+
+/**
+ * dot-1529 floating selector Element_Name đúng Bljgh/Index.cshtml +
+ * ElementFloatingSelector (page.common.js) gốc: click/gõ vào
+ * Element_Name mới tải GET /MedicalRecordManage/Bljgh/GetYsList
+ * ?keyword=<giá trị Element_Name> — gốc GetYsList gọi repo GetBlys,
+ * đúng EMR.API GetBlysList và BFF allowlist sẵn có action=blys-list.
+ * Cột hiện gốc: ysdm 'Mã phần tử', ysmc 'Tên phần tử', yslxmc 'Tên
+ * loại phần tử', ysdl 'Phần tử cha' (ysId/yslx/BindingPath ẩn). Chọn
+ * dòng gán đúng handler gốc: Element_Name=ysmc, Element_Type=yslx,
+ * Element_ID=BindingPath, ysmxId=ysId — chuỗi nguyên văn ('001' giữ
+ * nguyên, BindingPath rỗng thành '' để required chặn như gốc).
+ * Selector Table_Column_Code gốc (GetTableColumnList) chưa có trong
+ * EMR.API/BFF nên không wire vòng này; AreValuemc gốc
+ * (GetElementMx=GetBlysmx theo ysmxId) cần selector thứ hai theo
+ * edits hiện tại, để vòng riêng.
+ */
+export function elementSelectorUrl(keyword: string): string {
+  return `/api/emr/structure?${new URLSearchParams({ action: 'blys-list', keyword })}`;
+}
+
+export function elementSelectorEdits(row: EmrUiRow): Record<string, string> {
+  return {
+    Element_Name: fieldText(row, ['ysmc']),
+    Element_Type: fieldText(row, ['yslx']),
+    Element_ID: fieldText(row, ['BindingPath']),
+    ysmxId: fieldText(row, ['ysId']),
   };
 }
 
@@ -292,6 +333,23 @@ export const EMR_FIELD_LABELS: Record<string, string> = {
   yslx: 'Loại phần tử (mã)', yslxmc: 'Tên loại phần tử',
   ysbm: 'Mã yếu tố',
   Regex: 'Khớp biểu thức chính quy', czlx: 'Loại thao tác',
+  // dot-1529 nhãn chi tiết cấu trúc Bljgh/Index+Form.cshtml gốc (khóa
+  // required ternary dot-1475 quét sót nên form/lưới hiện 'Trường dữ
+  // liệu' trùng lặp): Index 'Mã trường/Tên trường/Kiểu trường/Số thứ
+  // tự trường/Phần tử mã/Tên phần tử/Loại phần tử/Loại phần tử tên/
+  // Giá trị mặc định/Cờ sử dụng', Form Element_ID 'Phần tử ID' ->
+  // 'Mã phần tử'. AreValue gốc hidden (mã), AreValuemc hiện (tên) nên
+  // phân biệt '(mã)'. ElementId/ysmxId gốc hidden không nhãn — nhãn
+  // mô tả theo FK trong code (ElementId=bl_ElementDomain.Id,
+  // ysmxId=ysId phần tử đã chọn). ysdm/ysdl theo colModel
+  // ElementFloatingSelector gốc (lưới phụ blys-list dùng chung).
+  Table_Column_Code: 'Mã trường', Table_Colunn_Name: 'Tên trường',
+  Table_Column_Type: 'Kiểu trường', Table_Column_No: 'Số thứ tự trường',
+  Element_ID: 'Mã phần tử', Element_Name: 'Tên phần tử',
+  Element_Type: 'Loại phần tử', Element_Type_Name: 'Tên loại phần tử',
+  Sybz: 'Cờ sử dụng', AreValue: 'Giá trị mặc định (mã)',
+  AreValuemc: 'Giá trị mặc định', ElementId: 'Mã yếu tố cấu trúc',
+  ysmxId: 'Mã chi tiết yếu tố', ysdm: 'Mã phần tử', ysdl: 'Phần tử cha',
 };
 
 const EMR_FIELD_LABELS_LOWER: Record<string, string> = Object.fromEntries(

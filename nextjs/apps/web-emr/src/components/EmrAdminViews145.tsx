@@ -6,8 +6,9 @@ import { fieldLabel } from '@his-next/i18n';
 import { DEFAULT_ZYH } from '@/lib/emr-record';
 import {
   BLCTGL_COLS, BLCTGL_FIELD_KINDS, DIAG_COLS, OUTPATIENT_COLS, OUTPATIENT_TREE_COLS, RULES_FIELD_KINDS,
-  RULES_TREE_COLS, STRUCTURE_ADD_FIELDS, STRUCTURE_COLS, STRUCTURE_DETAIL_FIELD_KINDS, STRUCTURE_ELEMENT_FIELD_KINDS,
+  RULES_TREE_COLS, STRUCTURE_ADD_FIELDS, STRUCTURE_COLS, STRUCTURE_DETAIL_COLS, STRUCTURE_DETAIL_FIELD_KINDS, STRUCTURE_ELEMENT_FIELD_KINDS,
   TEMPLATE_DUTY_FIELD_KINDS, blTableSelectorEdits, blTableSelectorUrl, blctglSubmitFields,
+  elementSelectorEdits, elementSelectorUrl,
   emrFieldLabel, fieldText, isDeniedAutoColumn, rowKeyValue, ruleFormFromItem,
 } from '@/lib/emr-ui-helpers';
 import {
@@ -79,7 +80,7 @@ export function StructureView() {
       </h2>
       <State loading={detail.loading} res={detail.res} hasData={detailRows.length > 0}
         emptyText="Yếu tố chưa có chi tiết nào." />
-      <DataTable rows={detailRows} maxCols={9}
+      <DataTable rows={detailRows} preferred={STRUCTURE_DETAIL_COLS} maxCols={10}
         actions={(r) => (
           <>
             <button type="button" className={ghostCls}
@@ -119,6 +120,43 @@ export function StructureView() {
           fields={editing.keyValue ? undefined : sampleFieldsOf(editing.detail ? detailRows : treeRows)}
           fieldKinds={editing.detail ? STRUCTURE_DETAIL_FIELD_KINDS : STRUCTURE_ELEMENT_FIELD_KINDS}
           requiredFields={editing.detail ? ['Table_Column_Code','Table_Colunn_Name','Table_Column_Type','Table_Column_No','Element_Name','Sybz','Element_ID','Element_Type','Px'] : ['Table_EngLish_Name','Table_Name','Regex']}
+          fieldOptions={editing.detail ? {
+            // dot-1529 select gốc Bljgh/Form: Sybz 1 Có/0 Không,
+            // Element_Type theo EnumBlys (gồm -1 Danh mục để giá trị
+            // cũ từ selector không mất hiển thị); '' placeholder giữ
+            // required chặn trống như trước, không tự mặc định.
+            Sybz: [{ value: '', label: '— Chọn cờ sử dụng —' }, { value: '1', label: '1 — Có' }, { value: '0', label: '0 — Không' }],
+            Element_Type: [
+              { value: '', label: '— Chọn loại phần tử —' },
+              { value: '-1', label: '-1 — Danh mục' }, { value: '0', label: '0 — Văn bản' },
+              { value: '1', label: '1 — Danh sách thả xuống' }, { value: '2', label: '2 — Danh sách thả xuống nhiều chọn' },
+              { value: '3', label: '3 — Ngày (yyyy-MM-dd)' }, { value: '4', label: '4 — Giờ (HH:mm)' },
+              { value: '5', label: '5 — Ngày giờ (yyyy-MM-dd HH:mm)' }, { value: '6', label: '6 — Số' },
+            ],
+          } : undefined}
+          floatingSelector={editing.detail ? {
+            // dot-1529 ElementFloatingSelector gốc trên Element_Name:
+            // click/gõ mới tải GetYsList qua BFF blys-list sẵn có
+            // (không tự tải lúc mount), cột ysdm/ysmc/yslxmc/ysdl,
+            // chọn gán Element_Name/Element_Type/Element_ID/ysmxId
+            // nguyên văn. Caption gốc 'Chọn chẩn đoán' là copy-paste
+            // nên dùng 'Chọn phần tử' theo comment selector gốc.
+            field: 'Element_Name',
+            caption: 'Chọn phần tử',
+            columns: [
+              { key: 'ysdm', label: 'Mã phần tử' },
+              { key: 'ysmc', label: 'Tên phần tử' },
+              { key: 'yslxmc', label: 'Tên loại phần tử' },
+              { key: 'ysdl', label: 'Phần tử cha' },
+            ],
+            load: async (keyword) => {
+              const resp = await fetch(elementSelectorUrl(keyword));
+              const j = (await resp.json()) as { ok: boolean; error?: string; data?: unknown };
+              if (!j.ok) throw new Error(j.error ?? 'không rõ');
+              return rowsOf(j);
+            },
+            apply: elementSelectorEdits,
+          } : undefined}
           submitLabel={editing.detail ? 'Lưu chi tiết' : 'Lưu yếu tố'}
           busy={busy}
           onCancel={() => setEditing(null)}

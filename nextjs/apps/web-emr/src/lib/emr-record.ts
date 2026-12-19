@@ -120,6 +120,17 @@ const EMR_STATUS_LABELS: Record<string, Record<string, string>> = {
   ghzt: { '1': 'Đã thu phí' },
   blzt: { '0': 'Chưa ký', '1': 'Đã ký' },
   recordstu: { '0': 'Chưa nộp', '1': 'Đã nộp', '2': 'Trả lại', '3': 'Đã nhận' },
+  // dot-1529 chi tiết cấu trúc Bljgh: Sybz formatter lưới gốc
+  // 1='Có', còn lại 'Không' (EnumSybz Y=1/N=0 — chỉ map 1/0 chắc
+  // chắn, giá trị lạ giữ mã thô); Element_Type theo EnumBlys
+  // (EnumDB.cs, backend SubmitForm cũng suy Element_Type_Name từ
+  // enum này), giá trị ngoài -1..6 giữ mã thô.
+  sybz: { '1': 'Có', '0': 'Không' },
+  element_type: {
+    '-1': 'Danh mục', '0': 'Văn bản', '1': 'Danh sách thả xuống',
+    '2': 'Danh sách thả xuống nhiều chọn', '3': 'Ngày (yyyy-MM-dd)',
+    '4': 'Giờ (HH:mm)', '5': 'Ngày giờ (yyyy-MM-dd HH:mm)', '6': 'Số',
+  },
 };
 
 export function cellText(v: unknown, key?: string): string {
