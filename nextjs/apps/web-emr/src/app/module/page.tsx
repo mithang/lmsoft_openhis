@@ -56,7 +56,8 @@ export default async function ModulePage() {
               columns={[
                 { key: 'name', header: 'Tên mục', render: (r: MenuNode) => r.name },
                 { key: 'code', header: 'Mã', render: (r: MenuNode) => r.code ?? '—' },
-                { key: 'appId', header: 'Ứng dụng', render: (r: MenuNode) => r.appId ?? '—' },
+                // dot-1369: bỏ cột Ứng dụng (AppId mã kỹ thuật, denylist dot-1344/1356);
+                // appId vẫn giữ trong MenuNode schema/payload, chỉ không hiển thị.
                 { key: 'url', header: 'Đường dẫn gốc', render: (r: MenuNode) => r.urlAddress ?? '—' },
                 { key: 'zt', header: 'Trạng thái', render: (r: MenuNode) => (r.zt === '1' ? 'Đang hoạt động' : r.zt ?? '—') },
               ]}
