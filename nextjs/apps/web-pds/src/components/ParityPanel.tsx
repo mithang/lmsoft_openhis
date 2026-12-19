@@ -129,6 +129,14 @@ export interface ParityConfig {
    * trang chứng từ khai searchParam: 'pdh', không khai giữ 'keyword' cũ.
    */
   searchParam?: string;
+  /**
+   * dot-1612: ẩn ô tìm khi gốc không có ô tìm text và API không đọc
+   * keyword (mua-thuoc Purchase/Index chỉ kssj/jssj; xuat-kho
+   * DirectDeliveryBatch chỉ kho hiện tại + đích rkbm). Trước đây ô tìm
+   * hiện nhưng gõ gì cũng không lọc (keyword gửi đi bị API bỏ qua).
+   * Panel không khai giữ ô tìm cũ; nút Tìm vẫn tải lại theo filter.
+   */
+  hideSearch?: boolean;
   emptyTitle?: string;
   note?: string;
   pageSize?: number;
@@ -232,7 +240,8 @@ export function ParityPanel({ config }: { config: ParityConfig }) {
         if (config.paged) {
           params.page = p;
           params.rows = pageSize;
-          params[config.searchParam ?? 'keyword'] = kw;
+          // dot-1612: hideSearch thì không gửi param tìm chết nữa.
+          if (!config.hideSearch) params[config.searchParam ?? 'keyword'] = kw;
         }
         const data = await callParity<unknown>(config.listEndpoint, params);
         if (my !== seq.current) return;
@@ -553,18 +562,20 @@ export function ParityPanel({ config }: { config: ParityConfig }) {
   return (
     <div className="mt-4">
       <div className="flex flex-wrap items-end gap-3">
-        <label className="flex flex-col gap-1 text-sm">
-          <span className="font-medium text-slate-700">Từ khóa</span>
-          <input
-            className="min-h-[44px] rounded-md border border-slate-300 px-3 py-2"
-            value={keyword}
-            placeholder={config.searchPlaceholder ?? 'Tìm kiếm'}
-            onChange={(e) => setKeyword(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') void load(1, keyword, filters);
-            }}
-          />
-        </label>
+        {config.hideSearch ? null : (
+          <label className="flex flex-col gap-1 text-sm">
+            <span className="font-medium text-slate-700">Từ khóa</span>
+            <input
+              className="min-h-[44px] rounded-md border border-slate-300 px-3 py-2"
+              value={keyword}
+              placeholder={config.searchPlaceholder ?? 'Tìm kiếm'}
+              onChange={(e) => setKeyword(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') void load(1, keyword, filters);
+              }}
+            />
+          </label>
+        )}
         {(config.filters ?? []).map((f) => (
           <label key={f.name} className="flex flex-col gap-1 text-sm">
             <span className="font-medium text-slate-700">{f.label}</span>

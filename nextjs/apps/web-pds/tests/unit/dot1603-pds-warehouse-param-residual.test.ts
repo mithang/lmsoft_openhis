@@ -48,7 +48,9 @@ describe('dot-1603 PDS param kho chắc chắn: xuat-kho thiếu yfbmCode, Selec
     }
     expect(p).not.toContain("{ key: 'kcsl'");
     expect(p).not.toContain("{ key: 'pc'");
-    expect(p).toContain("searchPlaceholder: 'Không lọc theo từ khóa'");
+    // dot-1612: ô tìm chết ẩn hẳn bằng hideSearch thay placeholder.
+    expect(p).toContain('hideSearch: true,');
+    expect(p).not.toContain("searchPlaceholder: 'Không lọc theo từ khóa'");
   });
 
   it('ParityPanel: filter không mặc định hiện option trống Vui lòng chọn', () => {

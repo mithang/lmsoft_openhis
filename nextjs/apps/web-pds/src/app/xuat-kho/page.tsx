@@ -38,7 +38,10 @@ export default async function Page() {
           { name: 'yfbmCode', label: 'Kho hiện tại', ...YFBM_OPTIONS, defaultFirstOption: true },
           { name: 'rkbm', label: 'Nhà thuốc đích', ...YFBM_OPTIONS },
         ],
-        searchPlaceholder: 'Không lọc theo từ khóa',
+        // dot-1612: gốc DirectDeliveryBatch chỉ chọn kho đích, API
+        // GetDirectDeliveryDrugsList không đọc keyword -> ẩn ô tìm chết
+        // (dot-1603 mới ghi placeholder "Không lọc theo từ khóa").
+        hideSearch: true,
         emptyTitle: 'Chưa có thuốc chờ xuất trực tiếp',
         note: 'Chọn nhà thuốc đích để xem thuốc xuất trực tiếp từ kho hiện tại (gốc DirectDeliveryBatch bắt buộc chọn đích trước khi tra).',
       }} />

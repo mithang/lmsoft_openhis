@@ -36,7 +36,10 @@ export default async function Page() {
             confirmLabel: 'Bạn có chắc muốn đổi số hóa đơn thành {value} không?',
             notice: 'Đã bổ sung số hóa đơn.' },
         ],
-        searchPlaceholder: 'Từ khóa đơn mua',
+        // dot-1612: gốc Purchase/Index chỉ lọc kssj/jssj, không ô tìm
+        // text; API GetPurchaseGridJson không đọc keyword -> ẩn ô tìm
+        // chết (trước đây gõ gì cũng không lọc).
+        hideSearch: true,
         emptyTitle: 'Chưa có đơn mua',
         note: 'Danh sách gồm đơn mua mọi trạng thái trong khoảng ngày lọc; bảng trống nghĩa là chưa có đơn mua nào trong khoảng này. Nghiệm thu chỉ hiện với đơn Đã gửi báo cáo; bổ sung số hóa đơn chỉ hiện khi đơn chưa có số. Tạo đơn mua ở biểu mẫu dưới.',
       }} />

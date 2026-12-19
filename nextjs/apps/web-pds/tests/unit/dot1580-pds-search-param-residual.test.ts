@@ -72,9 +72,11 @@ describe('dot-1580 PDS ô tìm gửi param gốc fph/djh/sldh/srm thay keyword b
       );
       expect(src.split('searchParam:').length - 1, page).toBe(1);
     }
-    // Panel đơn mua chính giữ nguyên (gốc không có ô tìm text).
+    // Panel đơn mua chính: gốc không có ô tìm text -> dot-1612 ẩn ô
+    // tìm chết bằng hideSearch (không tự đoán searchParam ddbh).
     const mua = readApp('src/app/mua-thuoc/page.tsx');
-    expect(mua).toContain("searchPlaceholder: 'Từ khóa đơn mua',");
+    expect(mua).toContain('hideSearch: true,');
+    expect(mua).not.toContain("searchPlaceholder: 'Từ khóa đơn mua',");
     expect(mua).not.toContain("searchParam: 'ddbh'");
   });
 
