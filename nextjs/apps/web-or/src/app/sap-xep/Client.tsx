@@ -2,9 +2,12 @@
 
 import { GridPanel, ActionForm, useCatalogOptions } from '@/components/OrParity';
 import { catalogField, catalogNameLabel, parseAnesList, parseBqList, parseRoomList, parseStaffList } from '@/lib/or-catalog-options';
-import { ssztLabel } from '@/lib/or-enum-labels';
+import { arrangeListSsztLabel } from '@/lib/or-enum-labels';
 
-/** dot-178: tách client để buildParams (function) không truyền từ Server Component (500 RSC). */
+/** dot-178: tách client để buildParams (function) không truyền từ Server Component (500 RSC).
+ * dot-1649: sqzt GetGridList là b.sqzt left join (null = chưa xếp,
+ * filter sszt isnull=1, formatter gốc else Chờ xếp lịch) ->
+ * arrangeListSsztLabel + formatEmpty, không còn '—' khi lọc Chờ xếp. */
 export function SapXepClient() {
   // dot-1528: selector danh mục gốc bq/room/oproom/AnesCode (bindSelect
   // Getbqlist/GetRoomlist/GetAneslist, allowlist sẵn có); chưa tải/lỗi/rỗng
@@ -30,7 +33,7 @@ export function SapXepClient() {
       <h1 className="text-2xl font-bold text-slate-900">Sắp xếp ca mổ</h1>
       <p className="mt-1 text-sm text-slate-600">Lịch sắp xếp thật — xếp phòng/thứ tự/ekip và hủy xếp từ hệ thống gốc.</p>
       <GridPanel title="Lịch sắp xếp" endpoint="/api/OpArrangement/GetGridList"
-        columns={[{key:'Applyno',label:'Số đơn'},{key:'zyh',label:'Số nhập viện'},{key:'xm',label:'Họ tên'},{key:'ssmc',label:'Phẫu thuật'},{key:'sssj',label:'Thời gian mổ'},{key:'oproom',label:'Phòng mổ',format:(v)=>catalogNameLabel(v,roomOptions)},{key:'oporder',label:'Thứ tự'},{key:'sqzt',label:'Trạng thái',format:ssztLabel},{key:'Id',label:'Mã đơn'},{key:'arrangeId',label:'Mã lịch'}]}
+        columns={[{key:'Applyno',label:'Số đơn'},{key:'zyh',label:'Số nhập viện'},{key:'xm',label:'Họ tên'},{key:'ssmc',label:'Phẫu thuật'},{key:'sssj',label:'Thời gian mổ'},{key:'oproom',label:'Phòng mổ',format:(v)=>catalogNameLabel(v,roomOptions)},{key:'oporder',label:'Thứ tự'},{key:'sqzt',label:'Trạng thái',format:arrangeListSsztLabel,formatEmpty:true},{key:'Id',label:'Mã đơn'},{key:'arrangeId',label:'Mã lịch'}]}
         filters={[{name:'keyword',label:'Từ khóa'},bqField,roomField,{name:'sszt',label:'Trạng thái phẫu thuật',type:'select',options:[
           {value:'',label:'Tất cả'},{value:'1',label:'Chờ xếp lịch'},{value:'2',label:'Đã xếp lịch'},
           {value:'3',label:'Đã hủy bỏ'},{value:'4',label:'Đã đăng ký'}]}]}

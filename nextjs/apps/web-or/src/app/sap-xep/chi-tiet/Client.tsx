@@ -2,7 +2,7 @@
 
 import { LookupPanel, useCatalogOptions } from '@/components/OrParity';
 import { catalogNameLabel, parseAnesList, parseBqList, parseRoomList, parseStaffList } from '@/lib/or-catalog-options';
-import { genderLabel, sqztLabel, ssztLabel, yesNoLabel } from '@/lib/or-enum-labels';
+import { arrangeListSsztLabel, genderLabel, sqztLabel, yesNoLabel } from '@/lib/or-enum-labels';
 import { departmentNameLabel } from '@/lib/department-dictionary';
 import { useDepartmentNames } from '@/lib/use-department-names';
 
@@ -35,7 +35,7 @@ export function SapXepChiTietClient() {
       <h1 className="text-2xl font-bold text-slate-900">Chi tiết sắp xếp</h1>
       <p className="mt-1 text-sm text-slate-600">Chi tiết lịch xếp và đơn gốc theo mã đơn — dữ liệu thật từ hệ thống gốc.</p>
       <LookupPanel title="Lịch xếp theo đơn" endpoint="/api/OpArrangement/GetArrangeObjByApplyId"
-        columns={[{key:'Applyno',label:'Số đơn'},{key:'ssxh',label:'Số đăng ký'},{key:'zyh',label:'Số nhập viện'},{key:'xm',label:'Họ tên'},{key:'xb',label:'Giới tính',format:genderLabel},{key:'nl',label:'Tuổi'},{key:'ks',label:'Khoa',format:(v)=>departmentNameLabel(v,deptNames)},{key:'bq',label:'Khu bệnh',format:(v)=>catalogNameLabel(v,bqOptions)},{key:'ch',label:'Số giường'},{key:'zd',label:'Chẩn đoán'},{key:'sqzt',label:'Trạng thái phẫu thuật',format:ssztLabel},{key:'ssmc',label:'Phẫu thuật'},{key:'ssdm',label:'Mã phẫu thuật'},{key:'sssj',label:'Thời gian mổ'},{key:'oproom',label:'Phòng mổ',format:(v)=>catalogNameLabel(v,roomOptions)},{key:'oporder',label:'Thứ tự mổ'},{key:'AnesCode',label:'Phương pháp gây mê',format:(v)=>catalogNameLabel(v,anesOptions)},{key:'ssbw',label:'Vị trí mổ'},{key:'ysgh',label:'Mã bác sĩ mổ chính'},{key:'ysxm',label:'Bác sĩ mổ chính'},{key:'zlys1name',label:'Phụ mổ 1'},{key:'zlys2name',label:'Phụ mổ 2'},{key:'zlys3',label:'Phụ mổ 3',format:(v)=>catalogNameLabel(v,staffOptions)},{key:'zlys4',label:'Phụ mổ 4',format:(v)=>catalogNameLabel(v,staffOptions)},{key:'xhhsname',label:'Y tá lưu động'},{key:'xshsname',label:'Y tá rửa tay'},{key:'arrangeId',label:'Mã lịch'}]}
+        columns={[{key:'Applyno',label:'Số đơn'},{key:'ssxh',label:'Số đăng ký'},{key:'zyh',label:'Số nhập viện'},{key:'xm',label:'Họ tên'},{key:'xb',label:'Giới tính',format:genderLabel},{key:'nl',label:'Tuổi'},{key:'ks',label:'Khoa',format:(v)=>departmentNameLabel(v,deptNames)},{key:'bq',label:'Khu bệnh',format:(v)=>catalogNameLabel(v,bqOptions)},{key:'ch',label:'Số giường'},{key:'zd',label:'Chẩn đoán'},{key:'sqzt',label:'Trạng thái phẫu thuật',format:arrangeListSsztLabel,formatEmpty:true},{key:'ssmc',label:'Phẫu thuật'},{key:'ssdm',label:'Mã phẫu thuật'},{key:'sssj',label:'Thời gian mổ'},{key:'oproom',label:'Phòng mổ',format:(v)=>catalogNameLabel(v,roomOptions)},{key:'oporder',label:'Thứ tự mổ'},{key:'AnesCode',label:'Phương pháp gây mê',format:(v)=>catalogNameLabel(v,anesOptions)},{key:'ssbw',label:'Vị trí mổ'},{key:'ysgh',label:'Mã bác sĩ mổ chính'},{key:'ysxm',label:'Bác sĩ mổ chính'},{key:'zlys1name',label:'Phụ mổ 1'},{key:'zlys2name',label:'Phụ mổ 2'},{key:'zlys3',label:'Phụ mổ 3',format:(v)=>catalogNameLabel(v,staffOptions)},{key:'zlys4',label:'Phụ mổ 4',format:(v)=>catalogNameLabel(v,staffOptions)},{key:'xhhsname',label:'Y tá lưu động'},{key:'xshsname',label:'Y tá rửa tay'},{key:'arrangeId',label:'Mã lịch'}]}
         fields={[{name:'ApplyId',label:'Mã đơn',required:true}]}
         buildParams={(v) => ({ ApplyId: v.ApplyId })} />
       <LookupPanel title="Đơn gốc theo khóa" endpoint="/api/OpArrangement/GetApplyInfoByKey"

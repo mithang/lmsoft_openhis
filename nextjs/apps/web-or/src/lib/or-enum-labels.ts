@@ -90,6 +90,24 @@ export function ssztLabel(value: unknown): string {
   return labelFrom(SSZT_LABELS, value);
 }
 
+/**
+ * dot-1649: sqzt của grid/chi tiết sắp xếp (OpArrangementDmnService
+ * GetArrangeList/GetArrangeObjByApplyId: b.sqzt là OR_Arrangement.sqzt
+ * qua left join từ OR_ApplyInfo nên chưa xếp lịch thì sqzt null;
+ * filter sszt dùng isnull(b.sqzt,1)=@sszt nên lọc "Chờ xếp lịch" gồm
+ * cả null; formatter gốc OpArrangement/Index else -> "Chờ xếp lịch",
+ * ArrangementDetail nhánh else cùng hành vi dpb=1). Rỗng/null/toàn
+ * khoảng trắng ở các endpoint này là chưa xếp -> "Chờ xếp lịch" như
+ * gốc; mã lạ không rỗng giữ chưa xác minh, không mượn nhánh else.
+ * Chỉ dùng cho bề mặt left-join này — ssztLabel thường (dòng lịch xếp
+ * thật) rỗng vẫn '—'. Cột phải khai formatEmpty (dot-1649) kẻo guard
+ * ô rỗng dot-1424 chặn trước formatter.
+ */
+export function arrangeListSsztLabel(value: unknown): string {
+  if (!codeOf(value)) return 'Chờ xếp lịch';
+  return ssztLabel(value);
+}
+
 const DJZT_LABELS: Record<string, string> = {
   '1': 'Chờ đăng ký',
   '2': 'Đã đăng ký',
@@ -112,7 +130,9 @@ export function djztLabel(value: unknown): string {
  * "Đã xếp lịch", lọc Chờ đăng ký thấy "Đã xếp lịch" thay vì
  * "Chờ đăng ký". Rỗng/null/toàn khoảng trắng ở endpoint này là
  * chưa đăng ký -> "Chờ đăng ký" như gốc; mã lạ không rỗng giữ chưa
- * xác minh, không mượn nhánh else. Chỉ dùng cho endpoint này —
+ * xác minh, không mượn nhánh else. Cột phải khai formatEmpty
+ * (dot-1649) kẻo guard ô rỗng dot-1424 chặn trước formatter. Chỉ
+ * dùng cho endpoint này —
  * djztLabel thường (dòng đăng ký thật) rỗng vẫn '—'.
  */
 export function registrationListDjztLabel(value: unknown): string {

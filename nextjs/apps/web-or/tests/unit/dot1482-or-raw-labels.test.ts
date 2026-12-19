@@ -60,8 +60,10 @@ describe('dot-1482 nhãn enum OR theo gốc .NET', () => {
   });
 
   it('cột sqzt/ssjb/xb/isgl/mẫu phí gắn đúng format theo nguồn endpoint', () => {
+    // dot-1649: sqzt GetGridList left join null = chờ xếp lịch ->
+    // arrangeListSsztLabel + formatEmpty (ssztLabel thường rỗng vẫn —).
     expect(read('src/app/sap-xep/Client.tsx')).toContain(
-      "{key:'sqzt',label:'Trạng thái',format:ssztLabel}",
+      "{key:'sqzt',label:'Trạng thái',format:arrangeListSsztLabel,formatEmpty:true}",
     );
     expect(read('src/app/lich-mo/Client.tsx')).toContain(
       "{key:'sqzt',label:'Trạng thái',format:sqztLabel}",
@@ -71,7 +73,7 @@ describe('dot-1482 nhãn enum OR theo gốc .NET', () => {
     );
     expect(read('src/app/lich-mo/chi-tiet/Client.tsx')).toContain('format:sqztLabel');
     expect(read('src/app/sap-xep/chi-tiet/Client.tsx')).toContain(
-      "{key:'sqzt',label:'Trạng thái phẫu thuật',format:ssztLabel}",
+      "{key:'sqzt',label:'Trạng thái phẫu thuật',format:arrangeListSsztLabel,formatEmpty:true}",
     );
     expect(read('src/app/ca-mo/Client.tsx')).toContain(
       "{key:'ssjb',label:'Cấp phẫu thuật',format:ssjbLabel}",

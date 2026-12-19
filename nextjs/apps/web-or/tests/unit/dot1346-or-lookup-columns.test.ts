@@ -28,7 +28,8 @@ import { lookupObjectRows } from '@/lib/or-lookup';
  * nhãn 'Phương pháp gây mê' (dot-1574), ks/DeptCode join tên khoa nhãn
  * 'Khoa'/'Khoa hạng mục thu phí' (dot-1623), ch/bedcode nhãn gốc
  * 'Số giường', mẫu phí mzzybz/zt nhãn hiện hành, sqzt panel Arrange
- * 'Trạng thái phẫu thuật' (ssztLabel); regex declaredColumns nhận cả
+ * 'Trạng thái phẫu thuật' (dot-1649 arrangeListSsztLabel+formatEmpty);
+ * regex declaredColumns nhận cả formatEmpty:true và
  * format arrow (v)=>helper(v,options) — trước đây cột format arrow bị
  * bỏ qua im lặng khỏi phép so key+nhãn+thứ tự.
  */
@@ -161,7 +162,7 @@ function declaredColumns(panel: Panel): [string, string][] {
   expect(at, panel.endpoint).toBeGreaterThanOrEqual(0);
   const m = src.slice(at).match(/columns=\{\[([\s\S]*?)\]\}/);
   expect(m, `${panel.endpoint} phải khai columns`).toBeTruthy();
-  return [...m![1].matchAll(/\{key:'([^']+)',label:'([^']+)'(?:,format:(?:\w+|\(v\)=>\w+\(v,\w+\)))?\}/g)].map(
+  return [...m![1].matchAll(/\{key:'([^']+)',label:'([^']+)'(?:,format:(?:\w+|\(v\)=>\w+\(v,\w+\)))?(?:,formatEmpty:true)?\}/g)].map(
     (x) => [x[1], x[2]] as [string, string],
   );
 }

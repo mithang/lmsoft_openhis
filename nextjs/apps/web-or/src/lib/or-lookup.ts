@@ -20,6 +20,14 @@ export interface LookupColumn {
   label: string;
   /** dot-1403: formatter hiển thị riêng của cột (vd nhãn enum Pat); không khai -> format mặc định. Payload/filter/edit-delete không đổi. */
   format?: (value: unknown) => string;
+  /**
+   * dot-1649: opt-in cho cột mà giá trị rỗng có nghĩa nghiệp vụ chắc
+   * chắn theo gốc .NET (left join chưa xếp/chưa đăng ký:
+   * arrangeListSsztLabel/registrationListDjztLabel) — formatter được
+   * gọi cả khi rỗng thay vì guard dot-1424 trả '—'/bỏ dòng. Cột không
+   * khai cờ này giữ nguyên guard dot-1424/1445.
+   */
+  formatEmpty?: boolean;
 }
 
 export interface LookupNestedSection {
@@ -165,13 +173,24 @@ export function actionSuccessText(message: unknown, applyno: unknown, ssxh: unkn
   return parts.length > 0 ? parts.join(' — ') : 'Thao tác thành công.';
 }
 
-/** Text 1 ô DataTable array-mode: rỗng -> '—' bất kể cột có format hay không. */
+/**
+ * Text 1 ô DataTable array-mode: rỗng -> '—' bất kể cột có format hay
+ * không (dot-1424), trừ cột khai formatEmpty (dot-1649: rỗng là trạng
+ * thái nghiệp vụ chắc chắn của left join gốc) thì formatter quyết;
+ * formatter trả rỗng/toàn khoảng trắng vẫn '—'.
+ */
 export function columnCellText(
   col: LookupColumn,
   value: unknown,
   format: (value: unknown, key: string) => string,
 ): string {
-  if (isEmptyCellValue(value)) return '—';
+  if (isEmptyCellValue(value)) {
+    if (col.formatEmpty && col.format) {
+      const text = col.format(value);
+      return text.trim() === '' ? '—' : text;
+    }
+    return '—';
+  }
   if (col.format) return col.format(value);
   return format(value, col.key.split('.').pop() ?? col.key);
 }
@@ -204,7 +223,17 @@ export function lookupObjectRows(
       if (parts.length > 0) rows.push({ field: col.label, value: parts.join(', ') });
       continue;
     }
-    if (isEmptyCellValue(value) || typeof value === 'object') continue;
+    if (isEmptyCellValue(value)) {
+      // dot-1649: cột formatEmpty (rỗng = trạng thái left join gốc,
+      // vd sqzt chưa xếp lịch) vẫn hiện dòng qua formatter; cột thường
+      // giữ convention bỏ dòng rỗng dot-1424.
+      if (col.formatEmpty && col.format) {
+        const text = col.format(value);
+        if (text.trim() !== '') rows.push({ field: col.label, value: text });
+      }
+      continue;
+    }
+    if (typeof value === 'object') continue;
     rows.push({ field: col.label, value: fmt(value) });
   }
   return rows;

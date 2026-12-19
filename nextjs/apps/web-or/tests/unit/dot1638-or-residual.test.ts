@@ -42,8 +42,10 @@ describe('dot-1638 djzt grid đăng ký theo gốc .NET', () => {
   });
 
   it('3 grid GetPagintionListForRegistration hiện cột djzt, không còn sqzt/sszt ở grid đăng ký', () => {
+    // dot-1649: thêm formatEmpty kẻo guard ô rỗng dot-1424 chặn
+    // nhánh djzt rỗng = Chờ đăng ký trước formatter.
     const col =
-      "{key:'djzt',label:'Trạng thái đăng ký',format:registrationListDjztLabel}";
+      "{key:'djzt',label:'Trạng thái đăng ký',format:registrationListDjztLabel,formatEmpty:true}";
     for (const f of [
       'src/app/bao-cao/Client.tsx',
       'src/app/phi-mo/Client.tsx',
@@ -56,12 +58,13 @@ describe('dot-1638 djzt grid đăng ký theo gốc .NET', () => {
         "{key:'ssxh',label:'Số đăng ký'},{key:'sqzt'",
       );
     }
-    // bao-cao/dang-ky-sau-mo không còn ssztLabel; phi-mo giữ ssztLabel
-    // cho grid lịch xếp GetGridList (OR_Arrangement.sqzt thật).
+    // bao-cao/dang-ky-sau-mo không còn ssztLabel; phi-mo giữ nhãn
+    // sqzt cho grid lịch xếp GetGridList (dot-1649: arrangeListSsztLabel
+    // + formatEmpty vì b.sqzt left join null = chờ xếp lịch).
     expect(read('src/app/bao-cao/Client.tsx')).not.toContain('ssztLabel');
     expect(read('src/app/ca-mo/dang-ky-sau-mo/Client.tsx')).not.toContain('ssztLabel');
     const phi = read('src/app/phi-mo/Client.tsx');
-    expect(phi).toContain("{key:'sqzt',label:'Trạng thái',format:ssztLabel}");
+    expect(phi).toContain("{key:'sqzt',label:'Trạng thái',format:arrangeListSsztLabel,formatEmpty:true}");
     expect(phi).toContain('endpoint="/api/OpArrangement/GetGridList"');
   });
 

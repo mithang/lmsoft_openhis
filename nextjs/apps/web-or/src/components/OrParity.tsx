@@ -74,6 +74,8 @@ export interface Column {
   label: string;
   /** dot-1403: formatter hiển thị riêng của cột (vd nhãn enum Pat); không khai -> cell mặc định. */
   format?: (value: unknown) => string;
+  /** dot-1649: rỗng là trạng thái nghiệp vụ chắc chắn (left join gốc) -> formatter quyết thay guard '—' dot-1424; xem or-lookup. */
+  formatEmpty?: boolean;
 }
 
 export interface Field {
