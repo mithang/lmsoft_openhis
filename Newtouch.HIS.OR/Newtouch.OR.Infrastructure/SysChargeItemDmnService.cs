@@ -274,9 +274,11 @@ a.kflb ,
 a.zll ,
 a.zxcs ,
 a.zxks, a.yzpc,
-a.bw
+a.bw,
+sfdl.dlmc sfdlmc
 from [NewtouchHIS_Sett].[dbo].xt_sfmbxm(nolock) a
 left join NewtouchHIS_Base.[dbo].V_S_xt_sfxm b on a.sfxm = b.sfxmCode and b.OrganizeId = @orgId
+left join NewtouchHIS_Base.[dbo].V_S_xt_sfdl(nolock) sfdl on sfdl.dlCode = b.sfdlCode and sfdl.OrganizeId = @orgId and sfdl.zt = '1'
                 where a.OrganizeId = @orgId and a.sfmbbh = @sfmbbh
                 and a.zt = '1' and b.zt = '1'";
             return this.FindList<SysChargeItemTemplateVO>(sql, new[] { new SugarParameter("@sfmbbh", sfmbbh)

@@ -12,8 +12,8 @@ import { lookupObjectRows } from '@/lib/or-lookup';
  * Test khóa: đúng key+nhãn+thứ tự từng panel, key thuộc VO thật, không cột
  * denied dot-1339 (OrganizeId/birth/csrq/lxrdh/sfzh/sfz/cardno...), nhãn
  * không phải 'Trường dữ liệu'. Residual ss/SysList + ssdm/ssmcn string[]
- * đã chốt ở dot-1371 (nestedSections whitelist + nối mảng scalar; ssmcn
- * chỉ tên phẫu thuật chính nên nhãn 'Phẫu thuật chính').
+ * đã chốt ở dot-1371 (nestedSections whitelist + nối mảng scalar) và
+ * dot-1384 (ssmcn = tên mọi phẫu thuật expand nên nhãn 'Tên phẫu thuật').
  * dot-1352 bổ sung cột nghiệp vụ còn thiếu theo nhận xét verify W253:
  * Registration bq/ch/zd/ryzdmc/ssjb/sssqsj/ssapsj/shuxl/shixl/zrxl/zcxl/
  * shbq/memo (SQL getRegistrationInfo có select), Pat cyzdmc/Memo,
@@ -73,7 +73,7 @@ const PANELS: Panel[] = [
     vo: [`${INFRA}/DTO/InputDto/OpApplyDTO.cs`],
     columns: [
       ['Applyno', 'Số đơn'], ['zyh', 'Số nhập viện'], ['bqmc', 'Khu bệnh'], ['bedcode', 'Giường'],
-      ['zdmc', 'Chẩn đoán'], ['ssmcn', 'Phẫu thuật chính'], ['ssdm', 'Mã phẫu thuật'],
+      ['zdmc', 'Chẩn đoán'], ['ssmcn', 'Tên phẫu thuật'], ['ssdm', 'Mã phẫu thuật'],
       ['sssj', 'Thời gian mổ dự kiến'], ['ssbw', 'Vị trí mổ'],
       ['AnesCode', 'Mã gây mê'], ['ysgh', 'Mã bác sĩ mổ'], ['ysxm', 'Tên bác sĩ mổ'],
       ['mzys', 'Mã bác sĩ gây mê'], ['mzysxm', 'Tên bác sĩ gây mê'], ['isgl', 'Cách ly'],

@@ -179,7 +179,12 @@ on a.applyno=b.applyno and b.px=1
             if (ssEty != null && ssEty.Count > 0)
             {
                 applyInfo.ssdm = ssEty.Select(p => p.ssdm).ToArray();
-                //applyInfo.ssmcn = ssEty.Select(p => p.ssmcn).ToArray();
+                // dot-1384: ten MOI phau thuat expand (chinh + kem theo) theo
+                // dung index ssdm; dong goc bi comment vi entity khong co
+                // ssmcn (truong ten la ssmc). ssmcn[0] = ssmc px nho nhat =
+                // ten phau thuat chinh nhu truoc (SubmitApplyForm ghi
+                // ety.ssmcn va expand[0].ssmc cung cong thuc dto.ssmcn[0]).
+                applyInfo.ssmcn = ssEty.Select(p => p.ssmc).ToArray();
             }
             if (!string.IsNullOrWhiteSpace(applyInfo.mzys) && string.IsNullOrWhiteSpace(applyInfo.mzysxm))
             {

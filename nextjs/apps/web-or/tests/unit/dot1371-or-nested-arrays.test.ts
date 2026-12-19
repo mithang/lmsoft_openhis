@@ -76,6 +76,8 @@ const NESTED: NestedDecl[] = [
     columns: [
       ['sfxmCode', 'Mã hạng mục'], ['sfxmmc', 'Tên hạng mục thu phí'],
       ['dw', 'Đơn vị'], ['sl', 'Số lượng'],
+      // dot-1384: bw (VO bổ sung property) + sfdlmc (SQL join V_S_xt_sfdl)
+      ['bw', 'Vị trí'], ['sfdlmc', 'Nhóm thu phí lớn'],
     ],
   },
 ];
@@ -125,15 +127,16 @@ describe('dot-1371 OR LookupPanel mảng lồng ss/SysList/ssdm/ssmcn', () => {
     for (const col of ['b.sfxmCode', 'b.sfxmmc', 'b.dw', 'a.sl']) {
       expect(listSql, col).toContain(col);
     }
-    // sfdlmc không select → cột gốc rỗng, không khai; bw không có property VO.
-    expect(listSql).not.toContain('sfdlmc');
-    expect(voProps(`${INFRA}/ValueObjects/SysChargeItemTemplateVO.cs`).has('bw')).toBe(false);
+    // dot-1384 đã chốt residual: sfdlmc select qua join, bw có property VO.
+    expect(listSql).toContain('sfdl.dlmc sfdlmc');
+    expect(voProps(`${INFRA}/ValueObjects/SysChargeItemTemplateVO.cs`).has('bw')).toBe(true);
 
     const applySvc = readRepo(`${INFRA}/OPApplyDmnService.cs`);
     expect(applySvc).toContain('applyInfo.ssdm = ssEty.Select(p => p.ssdm).ToArray()');
     expect(applySvc).toContain('applyInfo.ssmcn = new string[] { ety.ssmcn }');
-    // Tên expand không populate (dòng comment) → nhãn 'Phẫu thuật chính'.
-    expect(applySvc).toContain('//applyInfo.ssmcn = ssEty.Select');
+    // dot-1384: tên mọi expand populate từ ssmc → nhãn 'Tên phẫu thuật'.
+    expect(applySvc).toContain('applyInfo.ssmcn = ssEty.Select(p => p.ssmc).ToArray()');
+    expect(applySvc).not.toContain('//applyInfo.ssmcn = ssEty.Select');
   });
 
   it('OrParity render nestedSections qua lookupNestedRows', () => {
@@ -173,7 +176,7 @@ describe('dot-1371 OR LookupPanel mảng lồng ss/SysList/ssdm/ssmcn', () => {
         emptyArr: [],
       },
       [
-        { key: 'ssmcn', label: 'Phẫu thuật chính' },
+        { key: 'ssmcn', label: 'Tên phẫu thuật' },
         { key: 'ssdm', label: 'Mã phẫu thuật' },
         { key: 'ss', label: 'Danh sách phẫu thuật' },
         { key: 'SysList', label: 'Hạng mục' },
@@ -182,7 +185,7 @@ describe('dot-1371 OR LookupPanel mảng lồng ss/SysList/ssdm/ssmcn', () => {
       (v) => String(v),
     );
     expect(rows).toEqual([
-      { field: 'Phẫu thuật chính', value: 'Cắt ruột thừa' },
+      { field: 'Tên phẫu thuật', value: 'Cắt ruột thừa' },
       { field: 'Mã phẫu thuật', value: 'SS1, SS2' },
     ]);
   });
