@@ -55,35 +55,35 @@ export default async function DashboardPage({ searchParams }: PageProps) {
       endpoint: 'Hệ thống gốc',
       status: orgRes.status,
       detail: orgRes.status === 'rejected' ? String(orgRes.reason) : `${orgRes.value.length} tổ chức`,
-      unlock: 'Đã kết nối bằng mã truy cập dịch vụ; nếu vẫn lỗi, kiểm tra hệ thống xác thực và cấu hình máy chủ.',
+      unlock: 'Đã kết nối bằng quyền truy cập của hệ thống; nếu vẫn lỗi, kiểm tra đăng nhập và cấu hình máy chủ.',
     },
     {
       name: 'Khoa / Phòng',
       endpoint: 'Hệ thống gốc',
       status: deptRes.status,
       detail: deptRes.status === 'rejected' ? String(deptRes.reason) : `${deptRes.value.length} khoa`,
-      unlock: 'Đã kết nối bằng mã truy cập dịch vụ; nếu vẫn lỗi, kiểm tra hệ thống xác thực và cấu hình máy chủ.',
+      unlock: 'Đã kết nối bằng quyền truy cập của hệ thống; nếu vẫn lỗi, kiểm tra đăng nhập và cấu hình máy chủ.',
     },
     {
       name: 'Người dùng',
       endpoint: 'Hệ thống gốc',
       status: userRes.status,
       detail: userRes.status === 'rejected' ? String(userRes.reason) : `${userRes.value.total} người dùng`,
-      unlock: 'Đã kết nối bằng mã truy cập dịch vụ; nếu vẫn lỗi, kiểm tra hệ thống xác thực và cấu hình máy chủ.',
+      unlock: 'Đã kết nối bằng quyền truy cập của hệ thống; nếu vẫn lỗi, kiểm tra đăng nhập và cấu hình máy chủ.',
     },
     {
       name: 'Menu theo vai trò',
       endpoint: 'Hệ thống gốc',
       status: menuRes.status,
       detail: menuRes.status === 'rejected' ? String(menuRes.reason) : `${menuRes.value.length} mục menu`,
-      unlock: 'Đã kết nối bằng mã truy cập dịch vụ; nếu vẫn lỗi, kiểm tra hệ thống xác thực và cấu hình máy chủ.',
+      unlock: 'Đã kết nối bằng quyền truy cập của hệ thống; nếu vẫn lỗi, kiểm tra đăng nhập và cấu hình máy chủ.',
     },
     {
       name: 'Ứng dụng đã đăng ký',
       endpoint: 'Hệ thống gốc',
       status: appsRes.status,
       detail: appsRes.status === 'rejected' ? String(appsRes.reason) : `${appsRes.value.length} ứng dụng`,
-      unlock: 'Đã kết nối bằng mã truy cập dịch vụ; nếu vẫn lỗi, kiểm tra hệ thống xác thực và cấu hình máy chủ.',
+      unlock: 'Đã kết nối bằng quyền truy cập của hệ thống; nếu vẫn lỗi, kiểm tra đăng nhập và cấu hình máy chủ.',
     },
   ];
   const blockedCount = gated.filter((g) => g.status === 'rejected').length;
@@ -111,7 +111,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
       {blockedCount > 0 ? (
         <div className="mb-6" data-testid="jwt-blocked-banner">
           <AppAlert tone="danger" title={`Chưa kết nối được — ${blockedCount}/5 nguồn dữ liệu chưa kết nối được`}>
-            Các nguồn dữ liệu có phân quyền yêu cầu mã truy cập dịch vụ; trang chủ đã kết nối bằng mã truy cập dịch vụ, lỗi còn lại là lỗi kết nối thật tới hệ thống gốc. Các mô-đun QC bên dưới vì vậy
+            Các nguồn dữ liệu có phân quyền yêu cầu quyền truy cập của hệ thống; trang chủ đã kết nối bằng quyền này, lỗi còn lại là lỗi kết nối thật tới hệ thống gốc. Các mô-đun QC bên dưới vì vậy
             chưa có dữ liệu thật — xem chi tiết ở từng trang.
           </AppAlert>
         </div>

@@ -257,7 +257,7 @@ export function UsersClient() {
             {
               key: 'org',
               header: 'Tổ chức',
-              render: (r: UserRow) => r.organizeName ?? '—',
+              render: (r: UserRow) => (r.organizeName?.trim() ? r.organizeName : '—'),
             },
             {
               key: 'status',

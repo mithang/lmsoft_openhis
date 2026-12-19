@@ -94,7 +94,7 @@ export function UserDetailClient({ account }: { account: string }) {
         />
         <Field
           label="Tên tổ chức"
-          value={row.organizeName ?? '— (dữ liệu gốc trống — xem ghi chú ở trang danh sách)'}
+          value={row.organizeName?.trim() ? row.organizeName : '— (dữ liệu gốc trống — xem ghi chú ở trang danh sách)'}
         />
         <Field label="Ngôn ngữ" value={text(row.languageType)} />
         <Field

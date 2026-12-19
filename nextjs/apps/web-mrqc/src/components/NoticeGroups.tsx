@@ -8,6 +8,10 @@ import { GROUP_YWLX_LABELS } from '@/lib/notice-group';
  * qua BFF /api/qc/thong-bao/nhom (MsgQueue/GetNoticeGroup). Dùng chung cho
  * /tin-nhan và /thong-bao. Không nút gửi/sửa nhóm (ghi #1 chờ quyết).
  * NoticeRange hiện mã thô (chưa có tài liệu enum, không bịa nhãn).
+ * dot-1451: AppId/DefaultContentData/DefaultOpenPath là cấu hình kỹ thuật
+ * (web .NET gốc không hiển thị danh sách nhóm; backend ghi AppId từ envelope,
+ * DefaultContentData là JSON liên kết, DefaultOpenPath là đường dẫn chuyển)
+ * nên ẩn khỏi cột/chi tiết; payload BFF, rowKey và logic giữ nguyên.
  */
 const COLUMNS = [
   { key: 'GroupTag', label: 'Mã nhóm', field: 'GroupTag' },
@@ -15,15 +19,12 @@ const COLUMNS = [
   { key: 'GroupDesc', label: 'Mô tả', field: 'GroupDesc' },
   { key: 'GroupYwlx', label: 'Nhóm nghiệp vụ', field: 'GroupYwlx', map: GROUP_YWLX_LABELS },
   { key: 'NoticeRange', label: 'Phạm vi', field: 'NoticeRange' },
-  { key: 'AppId', label: 'Ứng dụng', field: 'AppId' },
 ];
 
 const DETAILS = [
   ...COLUMNS,
   { key: 'DefaultTitle', label: 'Tiêu đề mặc định', field: 'DefaultTitle' },
   { key: 'DefaultContent', label: 'Mẫu nội dung', field: 'DefaultContent' },
-  { key: 'DefaultContentData', label: 'Dữ liệu mẫu', field: 'DefaultContentData' },
-  { key: 'DefaultOpenPath', label: 'Đường dẫn mở', field: 'DefaultOpenPath' },
   { key: 'CreateTime', label: 'Tạo lúc', field: 'CreateTime' },
   { key: 'CreatorCode', label: 'Người tạo', field: 'CreatorCode' },
   { key: 'zt', label: 'Trạng thái', field: 'zt', map: { '1': 'Đang dùng', '0': 'Ngừng dùng' } },
