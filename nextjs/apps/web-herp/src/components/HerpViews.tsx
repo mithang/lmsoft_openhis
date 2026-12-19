@@ -30,6 +30,12 @@ export interface HerpRowAction {
   action: string;
   /** Tham số cố định + map từ dòng: {param: 'fieldName'} hoặc {param: '=literal'} */
   params?: Record<string, string>;
+  /** dot-1429 opt-in: tham số lấy từ ô tìm kiếm đã chọn, không phải dòng
+   * (vd pdId kiểm kê: gốc Cancel/EndInventory gửi ddlRQ option:selected,
+   * row VInventoryInfoEntity không có pdId). Trống thì chặn, không gửi 0. */
+  paramsFromSearch?: Record<string, string>;
+  /** dot-1429 opt-in: ép số cho param long/int của backend (vd pdId). */
+  numberParams?: string[];
   /** Payload lồng 1 cấp (vd duyệt chứng từ {dto:{djId,djlx,shzt}} dot-160);
    * numberParams ép số cho trường long/int của backend. */
   nestedParams?: { key: string; params: Record<string, string>; numberParams?: string[] };
@@ -250,10 +256,25 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
 
   async function runRowAction(a: HerpRowAction, row?: Row): Promise<boolean> {
+    // dot-1429: param từ ô tìm kiếm (pdId phiếu đã chọn) phải có thật
+    // trước confirm/POST — trống mà gửi '' thành pdId=0 ở backend.
+    for (const src of Object.values(a.paramsFromSearch ?? {})) {
+      if (!(search[src] ?? '').trim()) {
+        const label = (config.searchFields ?? []).find((f) => f.name === src)?.label ?? src;
+        setNotice('');
+        setError(`Vui lòng nhập ${label} trước khi thực hiện thao tác này`);
+        return false;
+      }
+    }
     if (a.confirm && !window.confirm(a.confirm)) return false;
     const payload: Record<string, unknown> = {};
     for (const [param, src] of Object.entries(a.params ?? {})) {
-      payload[param] = src.startsWith('=') ? src.slice(1) : row ? fmt(row[src] ?? '') : '';
+      const raw = src.startsWith('=') ? src.slice(1) : row ? fmt(row[src] ?? '') : '';
+      payload[param] = a.numberParams?.includes(param) ? Number(raw) : raw;
+    }
+    for (const [param, src] of Object.entries(a.paramsFromSearch ?? {})) {
+      const raw = (search[src] ?? '').trim();
+      payload[param] = a.numberParams?.includes(param) ? Number(raw) : raw;
     }
     if (a.nestedParams) {
       const nested: Record<string, unknown> = {};

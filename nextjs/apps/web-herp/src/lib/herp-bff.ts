@@ -1,6 +1,6 @@
 import { friendlyErrorMessage } from '@his-next/i18n';
 import { NextRequest, NextResponse } from 'next/server';
-import { HERP_READ_ACTIONS, HERP_WRITE_ACTIONS, sanitizeHerpPayload } from './herp-actions';
+import { HERP_READ_ACTIONS, HERP_WRITE_ACTIONS, sanitizeHerpPayload, wrapHerpParamPayload } from './herp-actions';
 import { callHerp, identityFromOperator, type HerpCallContext } from './herp-api';
 import { getSession, SESSION_COOKIE } from './session';
 
@@ -62,6 +62,9 @@ async function dispatch(
       }
       if (Object.keys(param).length) payload.param = param;
     }
+    // dot-1429: kiem-ke/thong-ke cùng mẫu lồng `param`
+    // (InventorySearchDTO/PsiStatisticsDTO) — bọc ở herp-actions.
+    wrapHerpParamPayload(action, payload);
     // page/rows từ query là chuỗi — ép số cho backend Pagination.
     for (const k of ['page', 'rows']) {
       if (typeof payload[k] === 'string') {

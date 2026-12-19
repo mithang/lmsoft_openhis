@@ -117,3 +117,55 @@ export function sanitizeHerpPayload(input: Record<string, unknown>): Record<stri
   }
   return out;
 }
+
+/**
+ * dot-1429: InventoryQueryList/NoPc + PsiStatistics nhận điều kiện lồng
+ * dưới `param` (InventoryQueryRequest.param = InventorySearchDTO
+ * {pdId,pdsj,keyWord,wzzt,lb,kcxs}; PsiStatisticsRequest.param =
+ * PsiStatisticsDTO {ksjzsj,jsjzsj,wzzt,srm,dl,rate,noPSI}) — gửi phẳng
+ * bị backend bỏ: kiem-ke param.pdId<=0 trả rows null (lưới luôn rỗng),
+ * thong-ke lọc ngày/từ khóa không tác dụng. BFF nhận phẳng từ query rồi
+ * bọc đúng contract như ReceiptMain (dot-160, giữ nguyên trong herp-bff).
+ * warehouseId/page/rows ở HerpRequestBase/HerpPagedRequest, giữ phẳng
+ * (warehouseId thô là residual riêng). pdId (long)/kcxs (int) ép số;
+ * pdId không phải số dương thì bỏ khỏi param (backend pdId=0, rỗng
+ * thật) thay vì gửi chuỗi/NaN làm hỏng binding long.
+ */
+const HERP_PARAM_WRAP: Record<string, { keys: string[]; numberKeys: string[] }> = {
+  InventoryQueryList: {
+    keys: ['pdId', 'pdsj', 'keyWord', 'wzzt', 'lb', 'kcxs'],
+    numberKeys: ['pdId', 'kcxs'],
+  },
+  InventoryQueryNoPc: {
+    keys: ['pdId', 'pdsj', 'keyWord', 'wzzt', 'lb', 'kcxs'],
+    numberKeys: ['pdId', 'kcxs'],
+  },
+  PsiStatistics: {
+    keys: ['ksjzsj', 'jsjzsj', 'wzzt', 'srm', 'dl', 'rate', 'noPSI'],
+    numberKeys: [],
+  },
+};
+
+export function wrapHerpParamPayload(
+  action: string,
+  payload: Record<string, unknown>,
+): Record<string, unknown> {
+  const spec = HERP_PARAM_WRAP[action];
+  if (!spec || payload.param) return payload;
+  const param: Record<string, unknown> = {};
+  for (const k of spec.keys) {
+    const v = payload[k];
+    delete payload[k];
+    if (v === undefined || v === '') continue;
+    if (spec.numberKeys.includes(k)) {
+      const n = Number(v);
+      if (!Number.isFinite(n)) continue;
+      if (k === 'pdId' && n <= 0) continue;
+      param[k] = Math.trunc(n);
+    } else {
+      param[k] = v;
+    }
+  }
+  if (Object.keys(param).length) payload.param = param;
+  return payload;
+}
