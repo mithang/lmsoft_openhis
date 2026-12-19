@@ -106,8 +106,8 @@ export function PatientsView() {
           <p className="mt-4 text-sm text-slate-600">{rows.length} bệnh nhân nội trú</p>
           <Table head={['Số nhập viện', 'Họ tên', 'Giới', 'Tuổi', 'Khoa', 'Giường', 'Ngày vào', 'Ngày ra', 'Loại phí', '']}
             rows={rows.map((r) => [
-              cellText(r.Zyh), cellText(r.Xm), sexLabel(r.Sex as string), cellText(r.Age),
-              cellText(r.DeptName), cellText(r.BedName), cellText(r.Ryrq), cellText(r.Cyrq), cellText(r.Fylb),
+              cellText(r.Zyh, 'Zyh'), cellText(r.Xm, 'Xm'), sexLabel(r.Sex as string), cellText(r.Age, 'Age'),
+              cellText(r.DeptName, 'DeptName'), cellText(r.BedName, 'BedName'), cellText(r.Ryrq, 'Ryrq'), cellText(r.Cyrq, 'Cyrq'), cellText(r.Fylb, 'Fylb'),
               <Link prefetch={false} key="l" className="text-blue-700 underline" href={`/benh-an/thong-tin?zyh=${encodeURIComponent(String(r.Zyh ?? ''))}`}>Bệnh án</Link>,
             ])} />
         </>
@@ -124,14 +124,14 @@ export function PatientDetailView({ initialZyh }: { initialZyh: string }) {
   const p = rows.find((r) => String(r.Zyh) === applied);
   // dot-1356: dt chi tiết lọc theo denylist dot-1344 trên TÊN TRƯỜNG gốc
   // (Lxrdh bị strip khỏi hiển thị; dữ liệu row p giữ nguyên cho thao tác).
-  const fields: [string, unknown][] = p ? ([
+  const fields: [string, string, unknown][] = p ? ([
     ['Zyh', 'Số nhập viện', p.Zyh], ['Xm', 'Họ tên', p.Xm], ['Sex', 'Giới', sexLabel(p.Sex as string)], ['Age', 'Tuổi', p.Age],
     ['DeptName', 'Khoa', p.DeptName], ['BedName', 'Giường', p.BedName], ['Ryrq', 'Ngày vào viện', p.Ryrq], ['Cyrq', 'Ngày ra viện', p.Cyrq],
     ['Fylb', 'Loại phí', p.Fylb], ['HealthCardNo', 'Thẻ y tế', p.HealthCardNo], ['RyysGh', 'Bác sĩ vào viện (mã)', p.RyysGh],
     ['Zyys', 'Bác sĩ điều trị', p.Zyys], ['Lxrxm', 'Người liên hệ', p.Lxrxm], ['Lxrdh', 'Điện thoại liên hệ', p.Lxrdh],
   ] as [string, string, unknown][])
     .filter(([key]) => !isDeniedAutoColumn(key))
-    .map(([, label, v]) => [label, v] as [string, unknown]) : [];
+    .map(([key, label, v]) => [key, label, v] as [string, string, unknown]) : [];
   return (
     <>
       <ZyhForm zyh={zyh} setZyh={setZyh} onSubmit={() => setApplied(zyh.trim())} />
@@ -142,9 +142,9 @@ export function PatientDetailView({ initialZyh }: { initialZyh: string }) {
       {p && (
         <>
           <dl className="mt-4 grid grid-cols-1 gap-2 rounded border border-slate-200 bg-white p-4 text-sm sm:grid-cols-2">
-            {fields.map(([k, v]) => (
+            {fields.map(([key, k, v]) => (
               <div key={k} className="flex justify-between gap-4 border-b border-slate-100 pb-1">
-                <dt className="text-slate-500">{labelOf(k)}</dt><dd className="font-medium">{cellText(v)}</dd>
+                <dt className="text-slate-500">{labelOf(k)}</dt><dd className="font-medium">{cellText(v, key)}</dd>
               </div>
             ))}
           </dl>
@@ -171,7 +171,7 @@ export function DiagView({ initialZyh }: { initialZyh: string }) {
       <State loading={loading} res={res} emptyText="Bệnh nhân chưa có chẩn đoán nào trong bệnh án." />
       {rows.length > 0 && (
         <Table head={['Thứ tự', 'Loại', 'Mã chẩn đoán', 'Tên chẩn đoán', 'Ngày chẩn đoán', 'Bác sĩ']}
-          rows={rows.map((r) => [cellText(r.ZdOrder), cellText(r.ZdType), cellText(r.Zddm), cellText(r.Zdmc), cellText(r.Zdrq), cellText(r.Zdys)])} />
+          rows={rows.map((r) => [cellText(r.ZdOrder, 'ZdOrder'), cellText(r.ZdType, 'ZdType'), cellText(r.Zddm, 'Zddm'), cellText(r.Zdmc, 'Zdmc'), cellText(r.Zdrq, 'Zdrq'), cellText(r.Zdys, 'Zdys')])} />
       )}
     </>
   );
@@ -192,8 +192,8 @@ export function TreeView({ initialZyh, docsOnly }: { initialZyh: string; docsOnl
           <p className="mt-4 text-sm text-slate-600">{roots.length} nhóm văn bản · {docs.length} văn bản đã ghi</p>
           <Table head={['Văn bản / nhóm', 'Người ghi', 'Ngày ghi', 'Trạng thái']}
             rows={(docsOnly ? docs : rows).map((r) => [
-              `${r.IsRoot === '1' ? '▸ ' : '— '}${cellText(r.Blmc)}`,
-              cellText(r.Docname), cellText(r.Blrq), cellText(r.Blzt),
+              `${r.IsRoot === '1' ? '▸ ' : '— '}${cellText(r.Blmc, 'Blmc')}`,
+              cellText(r.Docname, 'Docname'), cellText(r.Blrq, 'Blrq'), cellText(r.Blzt, 'Blzt'),
             ])} />
           <p className="mt-3 text-sm text-slate-600">Đọc nội dung từng văn bản và soạn bệnh án cần API bọc nghiệp vụ gốc — chưa có API, không hiển thị nội dung giả.</p>
         </>
@@ -215,7 +215,7 @@ export function HomeRecordView({ initialZyh }: { initialZyh: string }) {
         <dl className="mt-4 grid grid-cols-1 gap-2 rounded border border-slate-200 bg-white p-4 text-sm sm:grid-cols-2">
           {detailEntries(data).map(([k, v]) => (
             <div key={k} className="flex justify-between gap-4 border-b border-slate-100 pb-1">
-              <dt className="text-slate-500">{labelOf(k)}</dt><dd className="font-medium">{cellText(v)}</dd>
+              <dt className="text-slate-500">{labelOf(k)}</dt><dd className="font-medium">{cellText(v, k)}</dd>
             </div>
           ))}
         </dl>
@@ -243,7 +243,7 @@ export function TemplatesView() {
         <>
           <p className="mt-4 text-sm text-slate-600">{rows.length}{res?.total ? ` / ${res.total}` : ''} mẫu bệnh án (chỉ đọc — không sửa nội dung mẫu gốc)</p>
           <Table head={['Mã mẫu', 'Tên mẫu', 'Loại bệnh án', 'Đường dẫn mẫu gốc']}
-            rows={rows.map((r) => [cellText(r.Mbbm), cellText(r.Mbmc), cellText(r.Bllxmc), cellText(r.Mblj)])} />
+            rows={rows.map((r) => [cellText(r.Mbbm, 'Mbbm'), cellText(r.Mbmc, 'Mbmc'), cellText(r.Bllxmc, 'Bllxmc'), cellText(r.Mblj, 'Mblj')])} />
           <p className="mt-3 text-sm text-slate-600">Soạn/sửa mẫu cần API ghi và trình soạn thay thế DCSoft — chưa mở, không lưu mẫu giả.</p>
         </>
       )}

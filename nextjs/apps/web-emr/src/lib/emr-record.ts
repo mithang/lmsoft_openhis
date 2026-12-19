@@ -103,6 +103,28 @@ export function sexLabel(sex: string | null | undefined): string {
   return sex ?? '';
 }
 
+/**
+ * dot-1425 nhãn trạng thái cục bộ EMR (formatter chung @his-next/i18n chỉ có
+ * zt 0/1 + ghzt 0/2; allowed-path vòng này không sửa packages). Căn cứ gốc:
+ * - ghzt=1 'Đã thu phí': ParityService.cs:13 (mz_gh.ghzt 0=chưa thu,1=đã
+ *   thu,2=đã hủy) + BookingService.Reg ghzt='1' kèm jsrq=now + view Sett
+ *   OutpatientReg2018 1='Đã quyết toán' (0/2 giữ nhãn formatter chung).
+ * - blzt 0/1 'Chưa ký'/'Đã ký': formatter cột Blzt cây văn bản gốc EMR
+ *   (PatMedRecordList.cshtml + Outpatient/Index.cshtml); đây là trạng thái
+ *   văn bản meddocsrelation, KHÔNG phải tham số lọc blzt (=RecordStu).
+ * - RecordStu 0..3: EnumRecordStu (EMR EnumDB.cs) wtj/ytj/th/yqs — trường
+ *   thật của PatListVO/PAT_COLS. bazt không có trường/enum gốc nên giữ mã thô.
+ */
+const EMR_STATUS_LABELS: Record<string, Record<string, string>> = {
+  ghzt: { '1': 'Đã thu phí' },
+  blzt: { '0': 'Chưa ký', '1': 'Đã ký' },
+  recordstu: { '0': 'Chưa nộp', '1': 'Đã nộp', '2': 'Trả lại', '3': 'Đã nhận' },
+};
+
 export function cellText(v: unknown, key?: string): string {
+  if (v !== null && v !== undefined && v !== '' && key) {
+    const label = EMR_STATUS_LABELS[key.toLowerCase()]?.[String(v)];
+    if (label) return `${String(v)} — ${label}`;
+  }
   return formatCellValue(v, key);
 }

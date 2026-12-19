@@ -175,8 +175,8 @@ export function DataTable({
               onClick={onRowClick ? () => onRowClick(r) : undefined}
             >
               {cols.map((c) => (
-                <td key={c} className="max-w-[16rem] truncate whitespace-nowrap px-3 py-2" title={cellText(r[c])}>
-                  {cellText(r[c])}
+                <td key={c} className="max-w-[16rem] truncate whitespace-nowrap px-3 py-2" title={cellText(r[c], c)}>
+                  {cellText(r[c], c)}
                 </td>
               ))}
               {actions ? (
@@ -208,7 +208,7 @@ export function DetailList({ data, title }: { data: Row | null; title?: string }
         {entries.map(([k, v]) => (
           <div key={k} className="flex min-w-0 justify-between gap-4 border-b border-slate-100 pb-1">
             <dt className="shrink-0 text-slate-500">{labelOf(k)}</dt>
-            <dd className="min-w-0 break-words text-right font-medium">{cellText(v)}</dd>
+            <dd className="min-w-0 break-words text-right font-medium">{cellText(v, k)}</dd>
           </div>
         ))}
       </dl>

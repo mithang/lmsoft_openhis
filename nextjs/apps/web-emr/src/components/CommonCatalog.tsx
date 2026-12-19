@@ -154,7 +154,7 @@ export function CommonCatalog({ fixedKind }: { fixedKind?: CatalogKind }) {
                   <tr key={i} className="border-b border-slate-100 last:border-0">
                     {config.columns.map((c) => (
                       <td key={c.field} className="whitespace-nowrap px-3 py-2 text-slate-800">
-                        {cellText(row[c.field])}
+                        {cellText(row[c.field], c.field)}
                       </td>
                     ))}
                   </tr>
