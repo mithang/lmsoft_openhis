@@ -128,6 +128,11 @@ export const commonLibraryTabConfigs: Record<'sfdl' | 'hc' | 'sfxm' | 'yzpc', Ba
       { name: 'mzzybz', label: 'Cờ ngoại trú/nội trú', type: 'select', hideInForm: true, options: [{ value: '0', label: 'Chung' }, { value: '1', label: 'Ngoại trú' }, { value: '2', label: 'Nội trú' }] },
       { name: 'cxjje', label: 'Giá trần BHYT', type: 'number', step: 'any', hideInForm: true },
       { name: 'ypzsm', label: 'Số chuẩn thuốc quốc gia', hideInForm: true },
+      { name: 'CreatorCode', label: 'Người tạo', hideInForm: true },
+      { name: 'CreateTime', label: 'Thời gian tạo', hideInForm: true },
+      { name: 'LastModifierCode', label: 'Sửa cuối', hideInForm: true },
+      { name: 'LastModifyTime', label: 'Thời gian sửa cuối', hideInForm: true },
+      { name: 'px', label: 'Thứ tự', type: 'number', step: '1', hideInForm: true },
     ],
     note: 'Tích chọn nhiều vật tư rồi bấm Đồng bộ: hệ thống gửi Type=hc kèm danh sách mã vật tư đã chọn (idList) vào cơ sở hiện tại, đúng nút Đồng bộ của tab Vật tư cơ bản gốc; vật tư đã đồng bộ sẽ bị từ chối. Thêm mới/Sửa ghi thẳng vào thư viện chung như form gốc.',
     toolbarActions: [
