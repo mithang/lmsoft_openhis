@@ -10,7 +10,7 @@ export default async function Page() {
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Hoàn tiền ngoại trú</h1>
-      <p className="mt-1 text-sm text-slate-600">Hóa đơn/quyết toán thật và hoàn tiền ghi sổ (bản sao bản sao đảo ngược như demo gốc). Hoàn qua cổng thanh toán gốc chưa khả dụng — đối soát thủ công.</p>
+      <p className="mt-1 text-sm text-slate-600">Hóa đơn/quyết toán thật và hoàn tiền ghi sổ (bản ghi đảo ngược như hệ thống gốc). Hoàn qua cổng thanh toán gốc chưa khả dụng — đối soát thủ công.</p>
       <SettParityPanel sections={[
         { title: 'Tra hóa đơn / quyết toán', action: 'Refund_btnQueryFph', autoLoad: true,
           fields: [{ name: 'kh', label: 'Số hóa đơn / bệnh án / jsnm' }],

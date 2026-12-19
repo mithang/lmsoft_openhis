@@ -88,7 +88,7 @@ export const BLOCKED_INTEGRATIONS: BlockedIntegration[] = [
   },
   {
     id: 'master-data',
-    name: 'Dữ liệu danh mục quản trị (17 controller: từ điển, cơ sở, ứng dụng, cấu hình, thuốc, phục hồi, chẩn đoán...)',
+    name: 'Dữ liệu danh mục quản trị (17 nhóm nghiệp vụ: từ điển, cơ sở, ứng dụng, cấu hình, thuốc, phục hồi, chẩn đoán...)',
     endpoint: 'Dữ liệu gốc của cổng tương ứng',
     kind: 'BLOCKED-NO-API',
     unlock: NO_API_UNLOCK,

@@ -18,7 +18,7 @@ export default async function TuVungBacSiPage() {
         kind="BLOCKED-NO-API"
         title="Hệ gốc không có dữ liệu từ vựng bác sĩ"
         endpoint="Gốc rỗng — chỉ kế thừa từ dữ liệu gốc, không thao tác, không dịch vụ nghiệp vụ, không bảng từ vựng."
-        unlock="Không phải chờ API: muốn có tính năng này phải xây mới (bảng + nghiệp vụ + UI) theo quyết nghiệp vụ riêng; cổng không bịa cụm từ mẫu."
+        unlock="Không phải chờ kết nối dữ liệu: muốn có tính năng này phải xây mới (bảng dữ liệu + nghiệp vụ + giao diện) theo quyết nghiệp vụ riêng; cổng không bịa cụm từ mẫu."
       />
     </Shell>
   );

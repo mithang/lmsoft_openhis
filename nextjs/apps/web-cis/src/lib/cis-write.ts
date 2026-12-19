@@ -60,7 +60,7 @@ export const CIS_WRITE_ACTIONS: Record<string, CisWriteAction[]> = {
       action: 'SubmitDiag', title: 'Lưu chẩn đoán thường dùng',
       service: 'IComDiagnosisRepo', method: 'SubmitDiag',
       fields: [{ name: 'entity', label: 'Chẩn đoán', type: 'json', required: true, placeholder: '{"cyzdmc":"...","cyzdbm":"...","icd10":"...","cyzdtype":"1"}' }],
-      note: 'Bản gốc; tổ chức/người tạo/zt/Id tự điền từ phiên đăng nhập như controller gốc.',
+      note: 'Bản gốc; tổ chức/người tạo/trạng thái/mã tự điền từ phiên đăng nhập như hệ thống gốc.',
     },
     {
       action: 'SaveReservationData', title: 'Lưu hẹn tái khám',
@@ -149,7 +149,7 @@ export const CIS_WRITE_ACTIONS: Record<string, CisWriteAction[]> = {
         { name: 'tags', label: 'Mã chai truyền (danh sách mã dạng JSON)', type: 'json', required: true, placeholder: '[1,2]' },
         { name: 'seatNum', required: true, label: 'Số ghế' },
       ],
-      note: 'Gốc; = thời điểm gửi như controller gốc.', irreversible: true,
+      note: 'Gốc; thời gian bắt đầu = thời điểm gửi như hệ thống gốc.', irreversible: true,
     },
     {
       action: 'EndInfusion', title: 'Kết thúc truyền dịch',
@@ -269,7 +269,7 @@ export const CIS_WRITE_ACTIONS: Record<string, CisWriteAction[]> = {
       action: 'SaveAllergyInfo', title: 'Lưu thông tin dị ứng',
       service: 'IAllergyManageDmnService', method: 'SaveAllergyInfo',
       fields: [{ name: 'entity', label: 'Dị ứng', type: 'json', required: true, placeholder: '{"blh":"...","xm":"...","xmmc":"...","Result":"..."}' }],
-      note: 'Gốc; Id/tổ chức/người tạo/tên người tạo/thời gian tạo/zt tự điền từ phiên đăng nhập như controller gốc.',
+      note: 'Gốc; mã/tổ chức/người tạo/tên người tạo/thời gian tạo/trạng thái tự điền từ phiên đăng nhập như hệ thống gốc.',
     },
     {
       action: 'DeleteExecutedGmxx', title: 'Xóa thông tin dị ứng',

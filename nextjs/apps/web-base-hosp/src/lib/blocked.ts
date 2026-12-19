@@ -124,7 +124,7 @@ export const BLOCKED_INTEGRATIONS: BlockedIntegration[] = [
   },
   {
     id: 'master-data',
-    name: 'Dữ liệu danh mục quản trị (60 class controller: tổ chức, khoa/phòng, nhân viên, vai trò/quyền, thuốc, thanh toán, phục hồi, sản phẩm...)',
+    name: 'Dữ liệu danh mục quản trị (60 nhóm nghiệp vụ: tổ chức, khoa/phòng, nhân viên, vai trò/quyền, thuốc, thanh toán, phục hồi, sản phẩm...)',
     endpoint: 'Dữ liệu gốc của cổng tương ứng',
     kind: 'BLOCKED-NO-API',
     unlock: `${NO_API_UNLOCK} Ngoại lệ đã mở: phần ĐỌC danh mục thuốc / nhóm thu phí / hạng mục thu phí / vật tư qua API gốc; phần GHI của các danh mục này vẫn chặn, chờ quyết.`,
