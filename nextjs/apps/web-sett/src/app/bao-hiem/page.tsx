@@ -15,8 +15,23 @@ export default async function Page() {
         { title: 'Danh mục bảo hiểm thương mại', action: 'CommercialInsurance_GetListJson', autoLoad: true,
           fields: [{ name: 'keyword', label: 'Từ khóa (mã/tên)'}],
           columns: [{ key: 'bxCode', label: 'Mã' }, { key: 'Name', label: 'Tên' }, { key: 'EnglishName', label: 'Tên tiếng Anh' }, { key: 'bxbl', label: 'Tỷ lệ' }], rowAction: { label: 'Xóa', action: 'CommercialInsurance_DeleteForm', paramKey: 'Id', rowKey: 'Id', confirm: 'Xóa bảo hiểm này?' } },
+        // dot-1486: nhãn form danh mục đúng gốc CommercialInsurance/
+        // Form.cshtml — Name 'Tên công ty' (98, required 100),
+        // EnglishName 'Tiếng Anh' (102, required 104), bxbl 'Tỷ lệ
+        // thanh toán' (108, required 110); thứ tự gốc Name ->
+        // EnglishName -> bxbl giữ nguyên. bxCode không có trong form
+        // gốc nhưng backend SybxSubmit bắt buộc bxCode/Name nên vẫn
+        // hiện nhập tay đầu form, nhãn 'Mã' đúng cột Index.cshtml:60 —
+        // không ẩn field bắt buộc của payload. Residual ngoài scope
+        // label-only: remark 'Ghi chú' (112, backend nhận tùy chọn mà
+        // FE chưa có field), selector sfxmList 'có thể báo Khoản mục'
+        // (118-119, payload kbxm backend chưa ghi), zt 'Hiệu lực'
+        // checkbox (120-123, backend ghi cứng zt='1'), CreatorCode/
+        // CreateTime readonly (127-133, backend tự ghi); cột danh mục
+        // ở section trên vẫn Tên/Tên tiếng Anh/Tỷ lệ so với Index:61-63
+        // Tên công ty/Tiếng Anh/Tỷ lệ thanh toán — dot riêng.
         { title: 'Thêm bảo hiểm thương mại', action: 'CommercialInsurance_SubmitForm',
-          fields: [{ name: 'bxCode', label: 'Mã' , required: true}, { name: 'Name', label: 'Tên' , required: true}, { name: 'EnglishName', label: 'Tên tiếng Anh' , required: true}, { name: 'bxbl', label: 'Tỷ lệ', type: 'number', step: 'any' , required: true}],
+          fields: [{ name: 'bxCode', label: 'Mã' , required: true}, { name: 'Name', label: 'Tên công ty' , required: true}, { name: 'EnglishName', label: 'Tiếng Anh' , required: true}, { name: 'bxbl', label: 'Tỷ lệ thanh toán', type: 'number', step: 'any' , required: true}],
           columns: [{ key: 'bxCode', label: 'Mã' }], submitLabel: 'Thêm', confirm: 'Thêm bảo hiểm thương mại?' },
         { title: 'Hồ sơ bảo hiểm thương mại', action: 'CommercialInsuranceFiling_SelectList', autoLoad: true,
           fields: [{ name: 'keyword', label: 'Từ khóa (tên/mã bệnh nhân/mã bảo hiểm)'}],
