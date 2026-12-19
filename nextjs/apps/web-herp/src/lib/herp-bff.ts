@@ -75,6 +75,26 @@ async function dispatch(
       }
       if (Object.keys(param).length) payload.param = param;
     }
+    // InventoryQueryList/NoPc (dot-1314): InventorySearchDTO lồng dưới
+    // `param` (InventoryQueryRequest); nhận phẳng từ query rồi bọc lại —
+    // thiếu bọc thì req.param=null và backend trả lưới rỗng. pdId là đợt
+    // kiểm kê (kc_pdxx.Id, từ dropdown InventoryDates), không phải mã kho;
+    // pdId/kcxs ép số (long/int), pdId<=0/không phải số thì bỏ để backend
+    // tự trả rỗng như gốc. warehouseId giữ top-level cho envelope seed kho.
+    if ((action === 'InventoryQueryList' || action === 'InventoryQueryNoPc') && !payload.param) {
+      const param: Record<string, unknown> = {};
+      const pdId = Number(payload.pdId);
+      if (Number.isFinite(pdId) && pdId > 0) param.pdId = Math.trunc(pdId);
+      for (const k of ['pdsj', 'keyWord', 'wzzt', 'lb']) {
+        if (payload[k] !== undefined && payload[k] !== '') param[k] = payload[k];
+      }
+      if (payload.kcxs !== undefined && payload.kcxs !== '') {
+        const kcxs = Number(payload.kcxs);
+        if (Number.isFinite(kcxs)) param.kcxs = Math.trunc(kcxs);
+      }
+      for (const k of ['pdId', 'pdsj', 'keyWord', 'wzzt', 'lb', 'kcxs']) delete payload[k];
+      if (Object.keys(param).length) payload.param = param;
+    }
     // page/rows từ query là chuỗi — ép số cho backend Pagination.
     for (const k of ['page', 'rows']) {
       if (typeof payload[k] === 'string') {

@@ -75,7 +75,8 @@ test.describe('Herp — shell + trạng thái chặn (đã login)', () => {
       { href: '/kho/tra-ve', heading: /Trả về kho/, kind: 'BLOCKED-NO-API' },
       { href: '/kho/cap-phat', heading: /Cấp phát cho khoa/, kind: 'BLOCKED-NO-API' },
       { href: '/kho/ton-kho', heading: /^Tồn kho$/, kind: 'BLOCKED-NO-API' },
-      { href: '/kho/kiem-ke', heading: /Kiểm kê kho/, kind: 'BLOCKED-NO-API' },
+      // dot-1314: kiểm kê đã nối thật (dropdown đợt InventoryDates) — không còn blocked-panel.
+      { href: '/kho/kiem-ke', heading: /Kiểm kê kho/, kind: 'REAL' },
       { href: '/kho/ket-chuyen', heading: /Kết chuyển kho/, kind: 'BLOCKED-NO-API' },
       { href: '/kho/thong-ke', heading: /Thống kê nhập–xuất–tồn/, kind: 'BLOCKED-NO-API' },
       { href: '/kho/het-han', heading: /Vật tư hết hạn/, kind: 'BLOCKED-NO-API' },
@@ -99,7 +100,9 @@ test.describe('Herp — shell + trạng thái chặn (đã login)', () => {
     for (const s of shells) {
       await page.goto(s.href);
       await expect(page.getByRole('heading', { name: s.heading }).first()).toBeVisible();
-      if (s.href !== '/gioi-thieu') {
+      if (s.href === '/kho/kiem-ke') {
+        await expect(page.getByLabel(/Ngày kiểm kê/)).toBeVisible();
+      } else if (s.href !== '/gioi-thieu') {
         await expect(page.getByTestId('blocked-panel').first()).toHaveAttribute('data-block-kind', s.kind);
       }
     }

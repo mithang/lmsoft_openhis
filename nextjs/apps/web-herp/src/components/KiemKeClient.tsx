@@ -1,0 +1,475 @@
+'use client';
+
+import { useCallback, useEffect, useState } from 'react';
+import { formatCellValue, friendlyErrorMessage } from '@his-next/i18n';
+
+/**
+ * Kiểm kê kho (dot-1314) — component riêng thay HerpGridView generic vì
+ * pdId (đợt kiểm kê kc_pdxx.Id) nằm ở dropdown "Ngày kiểm kê" nạp từ
+ * InventoryDates như gốc InventoryAction.cshtml (ddlRQ), không nằm ở dòng
+ * lưới; generic không nạp được options từ action và rowAction không lấy
+ * được pdId từ state. Không tự StartInventory khi mở trang như gốc — giữ
+ * nút + confirm (an toàn hơn, lệch gốc có chủ đích). Sửa số thực tế +
+ * SaveInventory chưa làm ở đợt này (dot B riêng) nên lưới chỉ đọc.
+ */
+
+type Row = Record<string, unknown>;
+interface InventoryDate { pdId: number; pdsj: string }
+
+const PAGE_SIZE = 20;
+
+// EnumKCXS gốc (Herp EnumDB.cs): -1 tất cả; DTO mặc định 0 = chỉ hiện
+// tồn bằng 0 nên client luôn gửi kcxs tường minh, mặc định -1.
+const KCXS_OPTIONS = [
+  { value: '-1', label: 'Tất cả' },
+  { value: '0', label: 'Hiện tồn kho bằng 0' },
+  { value: '1', label: 'Không hiện số lượng lý thuyết bằng 0' },
+  { value: '2', label: 'Không hiện số lượng thực tế bằng 0' },
+  { value: '4', label: 'Không hiện khi cả hai bằng 0' },
+];
+
+const BASE_COLUMNS = [
+  { key: 'wzmc', label: 'Tên vật tư' },
+  { key: 'gg', label: 'Quy cách' },
+  { key: 'llsl', label: 'Số lý thuyết' },
+  { key: 'deptSjsl', label: 'Số thực tế (đơn vị khoa phòng)' },
+  { key: 'deptdw', label: 'Đơn vị khoa phòng' },
+  { key: 'minSjsl', label: 'Số thực tế (đơn vị nhỏ nhất)' },
+  { key: 'zxdw', label: 'Đơn vị nhỏ nhất' },
+  { key: 'zhyz', label: 'Hệ số quy đổi' },
+];
+const LOT_COLUMNS = [
+  { key: 'ph', label: 'Số lô' },
+  { key: 'pc', label: 'Lô hàng' },
+  { key: 'yxq', label: 'Hạn dùng' },
+];
+const TAIL_COLUMNS = [
+  { key: 'lsj', label: 'Đơn giá bán lẻ' },
+  { key: 'lllsje', label: 'Tổng giá bán lẻ lý thuyết' },
+  { key: 'sjlsje', label: 'Tổng giá bán lẻ thực tế' },
+  { key: 'py', label: 'Mã tra nhanh' },
+];
+
+async function bffGet(action: string, params: Record<string, string>): Promise<unknown> {
+  const qs = new URLSearchParams({ action, ...params });
+  const res = await fetch(`/api/herp?${qs.toString()}`, { headers: { accept: 'application/json' } });
+  const json = (await res.json().catch(() => null)) as { ok?: boolean; data?: unknown; error?: string } | null;
+  if (!res.ok || !json?.ok) throw new Error(json?.error || `Lỗi ${res.status}`);
+  return json.data;
+}
+
+async function bffPost(action: string, payload: Record<string, unknown>): Promise<unknown> {
+  const res = await fetch('/api/herp', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', accept: 'application/json' },
+    body: JSON.stringify({ action, ...payload }),
+  });
+  const json = (await res.json().catch(() => null)) as { ok?: boolean; data?: unknown; error?: string } | null;
+  if (!res.ok || !json?.ok) throw new Error(json?.error || `Lỗi ${res.status}`);
+  return json.data;
+}
+
+function ackMessage(data: unknown): string {
+  const r = (data as { result?: unknown } | null)?.result;
+  if (r && typeof r === 'object') {
+    const m = (r as Row).message ?? (r as Row).msg;
+    if (typeof m === 'string' && m) return m;
+  }
+  if (typeof r === 'string' && r) return r;
+  return 'Thao tác thành công';
+}
+
+interface Filters { keyWord: string; wzzt: string; lb: string; kcxs: string }
+
+export function KiemKeClient() {
+  const [dates, setDates] = useState<InventoryDate[]>([]);
+  const [datesLoaded, setDatesLoaded] = useState(false);
+  const [pdId, setPdId] = useState('');
+  const [lbOptions, setLbOptions] = useState<{ value: string; label: string }[]>([]);
+  const [filters, setFilters] = useState<Filters>({ keyWord: '', wzzt: '', lb: '', kcxs: '-1' });
+  const [theoLo, setTheoLo] = useState(false);
+  const [autoCarryDown, setAutoCarryDown] = useState(true);
+  const [rows, setRows] = useState<Row[]>([]);
+  const [total, setTotal] = useState(0);
+  const [page, setPage] = useState(1);
+  const [loading, setLoading] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
+
+  const loadGrid = useCallback(async (p: number, selectedPdId: string, f: Filters, lot: boolean) => {
+    if (!selectedPdId) {
+      setRows([]);
+      setTotal(0);
+      setLoading(false);
+      return;
+    }
+    setLoading(true);
+    setError('');
+    try {
+      const params: Record<string, string> = {
+        pdId: selectedPdId,
+        kcxs: f.kcxs,
+        page: String(p),
+        rows: String(PAGE_SIZE),
+      };
+      if (f.keyWord.trim()) params.keyWord = f.keyWord.trim();
+      if (f.wzzt) params.wzzt = f.wzzt;
+      if (f.lb) params.lb = f.lb;
+      const data = await bffGet(lot ? 'InventoryQueryList' : 'InventoryQueryNoPc', params);
+      const d = (data ?? {}) as { rows?: Row[]; records?: unknown; total?: unknown };
+      const list = Array.isArray(d.rows) ? d.rows : [];
+      setRows(list);
+      setTotal(Number(d.records ?? d.total ?? list.length));
+    } catch (e) {
+      setError(friendlyErrorMessage(e, 'Không tải được chi tiết kiểm kê'));
+      setRows([]);
+      setTotal(0);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  /** Nạp lại dropdown đợt; chọn preferPdId nếu còn, không thì đợt mới nhất. */
+  const reloadDates = useCallback(
+    async (preferPdId: string, f: Filters, lot: boolean) => {
+      const data = await bffGet('InventoryDates', {});
+      const list: InventoryDate[] = (Array.isArray(data) ? data : [])
+        .map((r) => ({ pdId: Number((r as Row).pdId), pdsj: String((r as Row).pdsj ?? '') }))
+        .filter((d) => Number.isFinite(d.pdId) && d.pdId > 0);
+      setDates(list);
+      setDatesLoaded(true);
+      const selected = list.some((d) => String(d.pdId) === preferPdId)
+        ? preferPdId
+        : list.length
+          ? String(list[0].pdId)
+          : '';
+      setPdId(selected);
+      setPage(1);
+      await loadGrid(1, selected, f, lot);
+      return list;
+    },
+    [loadGrid],
+  );
+
+  useEffect(() => {
+    void (async () => {
+      try {
+        await reloadDates('', { keyWord: '', wzzt: '', lb: '', kcxs: '-1' }, false);
+      } catch (e) {
+        setDatesLoaded(true);
+        setLoading(false);
+        setError(friendlyErrorMessage(e, 'Không tải được danh sách đợt kiểm kê'));
+      }
+      try {
+        const data = await bffGet('BmWzLb', {});
+        const list = Array.isArray(data) ? data : [];
+        setLbOptions(
+          list
+            .map((r) => ({ value: String((r as Row).Id ?? ''), label: String((r as Row).lbmc ?? '') }))
+            .filter((o) => o.value),
+        );
+      } catch {
+        // Loại vật tư chỉ là bộ lọc phụ — lỗi nạp không chặn lưới kiểm kê.
+        setLbOptions([]);
+      }
+    })();
+    // Chỉ nạp lần đầu khi mở trang; không tự bắt đầu kiểm kê như gốc.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const selectedPdsj = dates.find((d) => String(d.pdId) === pdId)?.pdsj ?? '';
+  const columns = theoLo ? [...BASE_COLUMNS, ...LOT_COLUMNS, ...TAIL_COLUMNS] : [...BASE_COLUMNS, ...TAIL_COLUMNS];
+  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+
+  async function startInventory() {
+    if (!window.confirm('Bắt đầu đợt kiểm kê mới cho kho hiện tại?')) return;
+    setBusy(true);
+    setNotice('');
+    setError('');
+    try {
+      const data = await bffPost('StartInventory', {});
+      const result = ((data as { result?: Row } | null)?.result ?? {}) as Row;
+      const inventory = result.inventory as Row | null | undefined;
+      const newPdId = inventory ? String(inventory.pdId ?? '') : '';
+      await reloadDates(newPdId, filters, theoLo);
+      setNotice(
+        newPdId
+          ? 'Đã bắt đầu đợt kiểm kê mới.'
+          : 'Đã có đợt kiểm kê chưa kết thúc cho kho hiện tại — không tạo đợt mới, đang chọn đợt mới nhất.',
+      );
+    } catch (e) {
+      setError(friendlyErrorMessage(e, 'Không bắt đầu được kiểm kê'));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function cancelOrEnd(action: 'CancelInventory' | 'EndInventory') {
+    if (!pdId) return;
+    const confirmText =
+      action === 'CancelInventory'
+        ? `Hủy đợt kiểm kê ${selectedPdsj}? Đợt chưa kết thúc sẽ bị xóa.`
+        : `Kết thúc đợt kiểm kê ${selectedPdsj}?${autoCarryDown ? ' Hệ thống sẽ tự động kết chuyển kho sau khi kết thúc.' : ''}`;
+    if (!window.confirm(confirmText)) return;
+    setBusy(true);
+    setNotice('');
+    setError('');
+    try {
+      const payload: Record<string, unknown> =
+        action === 'EndInventory'
+          ? { pdId: Number(pdId), autoCarryDown: autoCarryDown ? '1' : '0' }
+          : { pdId: Number(pdId) };
+      const data = await bffPost(action, payload);
+      setNotice(ackMessage(data));
+      await reloadDates('', filters, theoLo);
+    } catch (e) {
+      setError(friendlyErrorMessage(e, 'Thao tác kiểm kê thất bại'));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const inputCls =
+    'min-h-[44px] rounded-md border border-slate-300 px-3 text-base outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-600';
+  const btnCls = 'min-h-[44px] rounded-md bg-teal-700 px-4 text-sm font-semibold text-white disabled:opacity-50';
+  const btn2Cls =
+    'min-h-[44px] rounded-md border border-slate-300 px-3 text-sm font-medium text-slate-700 disabled:opacity-50';
+
+  return (
+    <div>
+      <h1 className="text-2xl font-bold text-slate-900">Kiểm kê kho</h1>
+      <p className="mt-1 text-sm text-slate-600">
+        Chọn đợt kiểm kê theo ngày của kho hiện tại, tra cứu chi tiết theo lô hoặc không theo lô,
+        bắt đầu/hủy/kết thúc đợt kiểm kê. Sửa số thực tế và lưu kiểm kê chưa chuyển đổi ở đợt này.
+      </p>
+
+      <div className="mt-4 flex flex-wrap items-end gap-2">
+        <label className="flex flex-col gap-1 text-sm text-slate-700">
+          Ngày kiểm kê
+          <select
+            className={inputCls}
+            value={pdId}
+            disabled={!dates.length}
+            onChange={(e) => {
+              setPdId(e.target.value);
+              setPage(1);
+              void loadGrid(1, e.target.value, filters, theoLo);
+            }}
+          >
+            {dates.length === 0 ? <option value="">Chưa có đợt kiểm kê</option> : null}
+            {dates.map((d) => (
+              <option key={d.pdId} value={String(d.pdId)}>
+                {d.pdsj}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="flex flex-col gap-1 text-sm text-slate-700">
+          Từ khóa
+          <input
+            className={inputCls}
+            placeholder="Tên vật tư / mã tra nhanh"
+            value={filters.keyWord}
+            onChange={(e) => setFilters({ ...filters, keyWord: e.target.value })}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                setPage(1);
+                void loadGrid(1, pdId, filters, theoLo);
+              }
+            }}
+          />
+        </label>
+        <label className="flex flex-col gap-1 text-sm text-slate-700">
+          Trạng thái vật tư
+          <select
+            className={inputCls}
+            value={filters.wzzt}
+            onChange={(e) => setFilters({ ...filters, wzzt: e.target.value })}
+          >
+            <option value="">Tất cả</option>
+            <option value="1">Hiệu lực</option>
+            <option value="0">Không hiệu lực</option>
+          </select>
+        </label>
+        <label className="flex flex-col gap-1 text-sm text-slate-700">
+          Loại vật tư
+          <select
+            className={inputCls}
+            value={filters.lb}
+            onChange={(e) => setFilters({ ...filters, lb: e.target.value })}
+          >
+            <option value="">Tất cả</option>
+            {lbOptions.map((o) => (
+              <option key={o.value} value={o.value}>
+                {o.label}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="flex flex-col gap-1 text-sm text-slate-700">
+          Hiển thị tồn kho
+          <select
+            className={inputCls}
+            value={filters.kcxs}
+            onChange={(e) => setFilters({ ...filters, kcxs: e.target.value })}
+          >
+            {KCXS_OPTIONS.map((o) => (
+              <option key={o.value} value={o.value}>
+                {o.label}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="flex min-h-[44px] items-center gap-2 text-sm text-slate-700">
+          <input
+            type="checkbox"
+            className="h-5 w-5"
+            checked={theoLo}
+            onChange={(e) => {
+              setTheoLo(e.target.checked);
+              setPage(1);
+              void loadGrid(1, pdId, filters, e.target.checked);
+            }}
+          />
+          Theo lô
+        </label>
+        <button
+          type="button"
+          className={btnCls}
+          disabled={!pdId}
+          onClick={() => {
+            setPage(1);
+            void loadGrid(1, pdId, filters, theoLo);
+          }}
+        >
+          Tìm kiếm
+        </button>
+      </div>
+
+      <div className="mt-3 flex flex-wrap items-center gap-2">
+        <button type="button" className={btn2Cls} disabled={busy} onClick={() => void startInventory()}>
+          Bắt đầu kiểm kê
+        </button>
+        <button
+          type="button"
+          className={btn2Cls}
+          disabled={busy || !pdId}
+          onClick={() => void cancelOrEnd('CancelInventory')}
+        >
+          Hủy kiểm kê
+        </button>
+        <button
+          type="button"
+          className={btn2Cls}
+          disabled={busy || !pdId}
+          onClick={() => void cancelOrEnd('EndInventory')}
+        >
+          Kết thúc kiểm kê
+        </button>
+        <label className="flex min-h-[44px] items-center gap-2 text-sm text-slate-700">
+          <input
+            type="checkbox"
+            className="h-5 w-5"
+            checked={autoCarryDown}
+            onChange={(e) => setAutoCarryDown(e.target.checked)}
+          />
+          Tự động kết chuyển khi kết thúc
+        </label>
+      </div>
+
+      {notice ? (
+        <p role="status" className="mt-3 rounded-md bg-teal-50 px-3 py-2 text-sm text-teal-800">
+          {notice}
+        </p>
+      ) : null}
+      {error ? (
+        <p role="alert" className="mt-3 rounded-md bg-red-50 px-3 py-2 text-sm text-red-800">
+          {error}
+        </p>
+      ) : null}
+
+      {datesLoaded && dates.length === 0 && !error ? (
+        <p className="mt-4 rounded-md border border-slate-200 bg-white px-4 py-3 text-sm text-slate-600">
+          Chưa có đợt kiểm kê nào cho kho hiện tại. Bấm “Bắt đầu kiểm kê” để tạo đợt mới.
+        </p>
+      ) : (
+        <>
+          <div className="mt-4 overflow-x-auto">
+            <table className="w-full min-w-[720px] border-collapse text-sm">
+              <caption className="sr-only">Chi tiết kiểm kê kho</caption>
+              <thead>
+                <tr className="border-b border-slate-200 text-left text-slate-600">
+                  {columns.map((c) => (
+                    <th key={c.key} className="px-2 py-2 font-semibold">
+                      {c.label}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {loading ? (
+                  <tr>
+                    <td className="px-2 py-4 text-slate-500" colSpan={columns.length}>
+                      Đang tải dữ liệu thật…
+                    </td>
+                  </tr>
+                ) : rows.length === 0 ? (
+                  <tr>
+                    <td className="px-2 py-4 text-slate-500" colSpan={columns.length}>
+                      Không có dòng kiểm kê nào khớp điều kiện lọc của đợt đã chọn.
+                    </td>
+                  </tr>
+                ) : (
+                  rows.map((r, i) => (
+                    <tr key={String(r.pdmxId ?? r.productId ?? i)} className="border-b border-slate-100">
+                      {columns.map((c) => (
+                        <td key={c.key} className="px-2 py-2 text-slate-800">
+                          {formatCellValue(r[c.key], c.key)}
+                        </td>
+                      ))}
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+
+          {totalPages > 1 ? (
+            <div className="mt-3 flex items-center gap-2 text-sm text-slate-700">
+              <button
+                type="button"
+                className={btn2Cls}
+                disabled={page <= 1}
+                onClick={() => {
+                  const p = page - 1;
+                  setPage(p);
+                  void loadGrid(p, pdId, filters, theoLo);
+                }}
+              >
+                Trang trước
+              </button>
+              <span>
+                Trang {page}/{totalPages} — {total} bản ghi
+              </span>
+              <button
+                type="button"
+                className={btn2Cls}
+                disabled={page >= totalPages}
+                onClick={() => {
+                  const p = page + 1;
+                  setPage(p);
+                  void loadGrid(p, pdId, filters, theoLo);
+                }}
+              >
+                Trang sau
+              </button>
+            </div>
+          ) : (
+            <p className="mt-3 text-sm text-slate-600">{total} bản ghi</p>
+          )}
+        </>
+      )}
+    </div>
+  );
+}

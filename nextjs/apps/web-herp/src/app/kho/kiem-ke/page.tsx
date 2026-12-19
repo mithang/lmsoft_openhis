@@ -1,24 +1,19 @@
 import { Shell } from '@/components/Shell';
-import { HerpGridView } from '@/components/HerpViews';
+import { KiemKeClient } from '@/components/KiemKeClient';
 import { requireOperator } from '@/lib/require-operator';
 
 export const dynamic = 'force-dynamic';
 
-/** kho/kiem-ke — Kiểm kê kho (dot-146: dữ liệu thật qua Herp.API bọc logic gốc). */
+/**
+ * kho/kiem-ke — Kiểm kê kho (dot-1314: dropdown đợt kiểm kê InventoryDates
+ * cấp pdId đúng gốc InventoryAction; component riêng vì HerpGridView
+ * generic không nạp options từ action. Lưu số thực tế chưa chuyển đổi.)
+ */
 export default async function Page() {
   const operator = await requireOperator();
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
-      <HerpGridView config={{
-        title: 'Kiểm kê kho', description: 'Bắt đầu/lưu/hủy/kết thúc kiểm kê, truy vấn phiếu kiểm kê — đúng bản gốc.',
-        action: 'InventoryQueryList',
-        searchFields: [{ name: 'warehouseId', label: 'Mã kho' }, { name: 'kssj', label: 'Từ ngày', type: 'date' }, { name: 'jssj', label: 'Đến ngày', type: 'date' }],
-        toolbarActions: [{ label: 'Ngày kiểm kê', action: 'InventoryDates' }, { label: 'Bắt đầu kiểm kê', action: 'StartInventory', confirm: 'Bắt đầu đợt kiểm kê mới?' }],
-        rowActions: [
-          { label: 'Hủy kiểm kê', action: 'CancelInventory', params: { pdId: 'pdId' }, confirm: 'Hủy phiếu kiểm kê này?' },
-          { label: 'Kết thúc kiểm kê', action: 'EndInventory', params: { pdId: 'pdId', autoCarryDown: '=0' }, confirm: 'Kết thúc kiểm kê?' },
-        ],
-      }} />
+      <KiemKeClient />
     </Shell>
   );
 }
