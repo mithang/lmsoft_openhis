@@ -1,6 +1,7 @@
 import { Shell } from '@/components/Shell';
 import { HerpGridView } from '@/components/HerpViews';
 import { requireOperator } from '@/lib/require-operator';
+import { DELIVERY_COLUMNS } from '@/lib/mua-hang';
 
 export const dynamic = 'force-dynamic';
 
@@ -11,7 +12,7 @@ export default async function Page() {
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <HerpGridView config={{
         title: 'Giao hàng', description: 'Hàng mua + truy vấn giao nhập/xuất — đúng bản gốc.',
-        action: 'DeliveryGrid', paged: false,
+        action: 'DeliveryGrid', paged: false, columns: DELIVERY_COLUMNS,
         searchFields: [{ name: 'qybm', label: 'Mã doanh nghiệp' }, { name: 'psmxbhcxtj', label: 'Điều kiện tra cứu giao hàng' }],
       }} />
     </Shell>

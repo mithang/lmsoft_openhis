@@ -1,6 +1,7 @@
 import { Shell } from '@/components/Shell';
 import { HerpGridView } from '@/components/HerpViews';
 import { requireOperator } from '@/lib/require-operator';
+import { RETURNED_COLUMNS, RETURNED_DETAIL_COLUMNS } from '@/lib/mua-hang';
 
 export const dynamic = 'force-dynamic';
 
@@ -13,7 +14,7 @@ export default async function Page() {
         title: 'Trả hàng', description: 'Phiếu trả hàng nhà cung cấp — đúng bản gốc.',
         action: 'ReturnedGrid',
         searchFields: [{ name: 'kssj', label: 'Từ ngày', type: 'date' }, { name: 'jssj', label: 'Đến ngày', type: 'date' }],
-        detailAction: 'ReturnedDetailById', detailParam: 'thId', idField: 'thId',
+        columns: RETURNED_COLUMNS, detailAction: 'ReturnedDetailById', detailParam: 'thId', detailColumns: RETURNED_DETAIL_COLUMNS, idField: 'thId',
         rowActions: [{ label: 'Xóa phiếu trả', action: 'ReturnedDelete', params: { thId: 'thId' }, confirm: 'Xóa phiếu trả này?' }],
       }} />
     </Shell>

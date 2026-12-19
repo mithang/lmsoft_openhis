@@ -1,6 +1,7 @@
 import { Shell } from '@/components/Shell';
 import { HerpGridView } from '@/components/HerpViews';
 import { requireOperator } from '@/lib/require-operator';
+import { PURCHASE_COLUMNS, PURCHASE_DETAIL_COLUMNS } from '@/lib/mua-hang';
 
 export const dynamic = 'force-dynamic';
 
@@ -13,7 +14,7 @@ export default async function Page() {
         title: 'Mua hàng', description: 'Phiếu mua hàng vật tư: truy vấn, chi tiết, xóa, đổi trạng thái — đúng bản gốc. Gửi lên hệ thống ngoài chưa hỗ trợ qua API.',
         action: 'PurchaseGrid',
         searchFields: [{ name: 'kssj', label: 'Từ ngày', type: 'date' }, { name: 'jssj', label: 'Đến ngày', type: 'date' }, { name: 'ddzt', label: 'Trạng thái đơn' }],
-        detailAction: 'PurchaseDetailById', detailParam: 'cgId', idField: 'cgId',
+        columns: PURCHASE_COLUMNS, detailAction: 'PurchaseDetailById', detailParam: 'cgId', detailColumns: PURCHASE_DETAIL_COLUMNS, idField: 'cgId',
         rowActions: [{ label: 'Xóa phiếu', action: 'PurchaseDelete', params: { cgId: 'cgId' }, confirm: 'Xóa phiếu mua này?' }],
       }} />
     </Shell>

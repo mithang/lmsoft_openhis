@@ -1,6 +1,7 @@
 import { Shell } from '@/components/Shell';
 import { HerpGridView } from '@/components/HerpViews';
 import { requireOperator } from '@/lib/require-operator';
+import { BILL_PAY_COLUMNS } from '@/lib/mua-hang';
 
 export const dynamic = 'force-dynamic';
 
@@ -11,7 +12,7 @@ export default async function Page() {
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <HerpGridView config={{
         title: 'Thanh toán', description: 'Toán hóa đơn mua — đúng bản gốc.',
-        action: 'BillPayGrid', paged: false,
+        action: 'BillPayGrid', paged: false, columns: BILL_PAY_COLUMNS,
         searchFields: [{ name: 'qybm', label: 'Mã doanh nghiệp' }],
       }} />
     </Shell>
