@@ -163,7 +163,7 @@ describe('dot-1343 cấu trúc BaseCrudClient (mirror tối thiểu)', () => {
 });
 
 describe('dot-1343 danh-muc-thuoc jxmc cột-only (như dot-1340 BaseHosp)', () => {
-  it('tuple 17 field exact: jxmc hideInForm không required, jx Mã dạng bào chế', () => {
+  it('tuple 19 field exact (dot-1355 thêm sfdlMc/ypflMc): jxmc hideInForm không required, jx Mã dạng bào chế', () => {
     expect(tuples('danh-muc-thuoc')).toEqual([
       ['ypCode', 'Mã thuốc', false, false, true],
       ['ypmc', 'Tên thuốc', false, false, true],
@@ -173,6 +173,8 @@ describe('dot-1343 danh-muc-thuoc jxmc cột-only (như dot-1340 BaseHosp)', () 
       ['lsj', 'Giá bán lẻ', false, false, true],
       ['px', 'Thứ tự', false, false, false],
       ['dlCode', 'Nhóm lớn (mã)', false, false, true],
+      ['sfdlMc', 'Tên nhóm phí', false, true, false],
+      ['ypflMc', 'Tên phân loại thuốc', false, true, false],
       ['ypgg', 'Quy cách thuốc', false, false, true],
       ['jxmc', 'Dạng bào chế', false, true, false],
       ['jldw', 'Đơn vị liều', false, false, true],
@@ -194,7 +196,7 @@ describe('dot-1343 danh-muc-thuoc jxmc cột-only (như dot-1340 BaseHosp)', () 
     const tableNames = tableFields(asBaseFields('danh-muc-thuoc')).map((f) => f.name);
     expect(tableNames).toContain('jx');
     expect(tableNames).toContain('jxmc');
-    expect(tableNames).toHaveLength(17);
+    expect(tableNames).toHaveLength(19);
     const formNames = formFields(asBaseFields('danh-muc-thuoc')).map((f) => f.name);
     expect(formNames).toContain('jx');
     expect(formNames).not.toContain('jxmc');
@@ -231,12 +233,18 @@ describe('dot-1343 quét toàn bộ config BaseWeb', () => {
     }
   });
 
-  it('chỉ danh-muc-thuoc dùng hideInForm, chưa trang nào dùng hideInTable', () => {
+  it('đúng 5 trang tier-2b dùng hideInForm (dot-1355), chưa trang nào dùng hideInTable', () => {
     const pages = allCrudPages(appDir);
     const withHideInForm = pages
       .filter(({ src }) => parseFields(src).some((f) => f.hideInForm))
       .map(({ rel }) => rel);
-    expect(withHideInForm).toEqual(['danh-muc-thuoc/page.tsx']);
+    expect(withHideInForm.sort()).toEqual([
+      'danh-muc-thu-phi/page.tsx',
+      'danh-muc-thuoc/page.tsx',
+      'du-lieu-co-ban/khoa/page.tsx',
+      'phuc-hoi/khoan-thu/page.tsx',
+      'quan-tri/nguoi-dung/page.tsx',
+    ]);
     const withHideInTable = pages
       .filter(({ src }) => parseFields(src).some((f) => f.hideInTable))
       .map(({ rel }) => rel);
