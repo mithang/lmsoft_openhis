@@ -66,7 +66,7 @@ const EXPECTED = {
     fields: [
       'sfxmmc', 'gg', 'sfxmCode', 'ybdm', 'gjybdm', 'gjybmc',
       'sccj', 'dj', 'sfdlmc', 'cxjje', 'zt', 'px',
-      'py', 'sfdlCode', 'dw', 'mzzybz', 'ybbz', 'ssdj', 'jjcl', // dot-1601 +jjcl
+      'py', 'sfdlCode', 'dw', 'mzzybz', 'ybbz', 'ssdj', 'jjcl', 'ssbz', 'tsbz', 'sfbz', // dot-1601 +jjcl, dot-1610 +ssbz/tsbz/sfbz
     ],
   },
   yzpc: {
