@@ -166,7 +166,7 @@ describe('dot-1343 cấu trúc BaseCrudClient (mirror tối thiểu)', () => {
 });
 
 describe('dot-1343 danh-muc-thuoc jxmc cột-only (như dot-1340 BaseHosp)', () => {
-  it('tuple 20 field exact (dot-1355 sfdlMc/ypflMc, dot-1366 isSynch, dot-1515 nhãn selector): jxmc hideInForm không required, jx Dạng bào chế', () => {
+  it('tuple 21 field exact (dot-1355 sfdlMc/ypflMc, dot-1366 isSynch, dot-1515 nhãn selector, dot-1581 CreateTime audit): jxmc hideInForm không required, jx Dạng bào chế', () => {
     expect(tuples('danh-muc-thuoc')).toEqual([
       ['ypCode', 'Mã thuốc', false, false, true],
       ['ypmc', 'Tên thuốc', false, false, true],
@@ -188,6 +188,7 @@ describe('dot-1343 danh-muc-thuoc jxmc cột-only (như dot-1340 BaseHosp)', () 
       ['mzcldw', 'Đơn vị ngoại trú', false, false, true],
       ['isSynch', 'Trạng thái đồng bộ BHYT', false, true, false],
       ['zt', 'Trạng thái', false, false, false],
+      ['CreateTime', 'Thời gian tạo', false, true, false],
     ]);
     const src = page('danh-muc-thuoc');
     expect(src).toContain("listAction: 'SysMedicine_GetGridJson'");
@@ -201,11 +202,13 @@ describe('dot-1343 danh-muc-thuoc jxmc cột-only (như dot-1340 BaseHosp)', () 
     expect(tableNames).toContain('jx');
     expect(tableNames).toContain('jxmc');
     expect(tableNames).toContain('isSynch');
-    expect(tableNames).toHaveLength(20);
+    expect(tableNames).toContain('CreateTime');
+    expect(tableNames).toHaveLength(21);
     const formNames = formFields(asBaseFields('danh-muc-thuoc')).map((f) => f.name);
     expect(formNames).toContain('jx');
     expect(formNames).not.toContain('jxmc');
     expect(formNames).not.toContain('isSynch');
+    expect(formNames).not.toContain('CreateTime');
     expect(formNames).toHaveLength(16);
     // Hết trùng nhãn trong config CRUD: đúng 1 field "Dạng bào chế" (jx selector, dot-1515).
     expect(
@@ -239,17 +242,42 @@ describe('dot-1343 quét toàn bộ config BaseWeb', () => {
     }
   });
 
-  it('đúng 5 trang tier-2b dùng hideInForm (dot-1355), chưa trang nào dùng hideInTable', () => {
+  it('cả 30 trang CRUD dùng hideInForm (dot-1355 tier-2b + dot-1581 cột audit), chưa trang nào dùng hideInTable', () => {
     const pages = allCrudPages(appDir);
     const withHideInForm = pages
       .filter(({ src }) => parseFields(src).some((f) => f.hideInForm))
       .map(({ rel }) => rel);
     expect(withHideInForm.sort()).toEqual([
+      'cau-hinh-toan-cuc/page.tsx',
+      'co-so/chi-tiet/page.tsx',
+      'co-so/page.tsx',
+      'co-so/ung-dung/page.tsx',
       'danh-muc-thu-phi/page.tsx',
       'danh-muc-thuoc/page.tsx',
+      'du-lieu-co-ban/cach-dung-thuoc/page.tsx',
+      'du-lieu-co-ban/chan-doan/page.tsx',
+      'du-lieu-co-ban/chuc-vu/page.tsx',
+      'du-lieu-co-ban/chung-hau-dong-y/page.tsx',
+      'du-lieu-co-ban/dan-toc/page.tsx',
+      'du-lieu-co-ban/dang-bao-che/page.tsx',
+      'du-lieu-co-ban/don-vi-thuoc/page.tsx',
       'du-lieu-co-ban/khoa/page.tsx',
+      'du-lieu-co-ban/khu-benh/page.tsx',
+      'du-lieu-co-ban/ma-loi/page.tsx',
+      'du-lieu-co-ban/nhom-thu-phi/page.tsx',
+      'du-lieu-co-ban/phan-loai-thuoc/page.tsx',
+      'du-lieu-co-ban/phuong-thuc-nhap-xuat/page.tsx',
+      'du-lieu-co-ban/phuong-thuc-tra-tien-mat/page.tsx',
+      'du-lieu-co-ban/quoc-tich/page.tsx',
+      'du-lieu-co-ban/sys-items/page.tsx',
+      'du-lieu-co-ban/tinh-chat-benh-nhan/page.tsx',
+      'du-lieu-co-ban/vi-tri/page.tsx',
       'phuc-hoi/khoan-thu/page.tsx',
+      'phuc-hoi/phan-loai-phi/page.tsx',
       'quan-tri/nguoi-dung/page.tsx',
+      'tu-dien/page.tsx',
+      'ung-dung/co-so/page.tsx',
+      'ung-dung/page.tsx',
     ]);
     const withHideInTable = pages
       .filter(({ src }) => parseFields(src).some((f) => f.hideInTable))

@@ -15,7 +15,7 @@ export default async function Page() {
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Vị trí hệ thống</h1>
-      <BaseCrudClient config={{ title: "Vị trí hệ thống", description: "Vị trí chức danh hệ thống: mã + tên + mô tả + thứ tự. Dữ liệu thật qua API gốc — đọc/ghi đúng thao tác gốc.", listAction: 'Duty_GetGridJson', idField: 'Id', fields: [{ name: 'Code', label: 'Mã vị trí' , required: true}, { name: 'Name', label: 'Tên vị trí' , required: true}, { name: 'Description', label: 'Mô tả' }, { name: 'px', label: 'Thứ tự', type: 'number', step: '1' }, { name: 'zt', label: 'Trạng thái' }], formAction: 'Duty_GetFormJson', submitAction: 'Duty_SubmitForm' }} />
+      <BaseCrudClient config={{ title: "Vị trí hệ thống", description: "Vị trí chức danh hệ thống: mã + tên + mô tả + thứ tự. Dữ liệu thật qua API gốc — đọc/ghi đúng thao tác gốc.", listAction: 'Duty_GetGridJson', idField: 'Id', fields: [{ name: 'Code', label: 'Mã vị trí' , required: true}, { name: 'Name', label: 'Tên vị trí' , required: true}, { name: 'Description', label: 'Mô tả' }, { name: 'px', label: 'Thứ tự', type: 'number', step: '1' }, { name: 'zt', label: 'Trạng thái' }, { name: 'CreateTime', label: 'Thời gian tạo', hideInForm: true }, { name: 'LastModifyTime', label: 'Thời gian sửa cuối', hideInForm: true }], formAction: 'Duty_GetFormJson', submitAction: 'Duty_SubmitForm' }} />
     </Shell>
   );
 }

@@ -62,7 +62,7 @@ export default async function Page() {
           source="Dữ liệu thật từ hệ thống gốc."
         />
       </div>
-      <BaseCrudClient config={{ title: "Quản trị khu bệnh", description: "Đọc/ghi thật qua API gốc, đúng thao tác của hệ thống Base gốc. Phần đọc phía trên giữ nguyên.", listAction: 'Ward_GetGridJson', idField: 'bqId', fields: [{ name: 'bqCode', label: 'Mã khu bệnh' , required: true}, { name: 'bqmc', label: 'Tên khu bệnh' , required: true}, { name: 'py', label: 'Mã vần' , required: true}, { name: 'px', label: 'Thứ tự', type: 'number', step: '1' }, { name: 'zt', label: 'Trạng thái' }], formAction: 'Ward_GetFormJson', submitAction: 'Ward_SubmitForm' }} />
+      <BaseCrudClient config={{ title: "Quản trị khu bệnh", description: "Đọc/ghi thật qua API gốc, đúng thao tác của hệ thống Base gốc. Phần đọc phía trên giữ nguyên.", listAction: 'Ward_GetGridJson', idField: 'bqId', fields: [{ name: 'bqCode', label: 'Mã khu bệnh' , required: true}, { name: 'bqmc', label: 'Tên khu bệnh' , required: true}, { name: 'py', label: 'Mã vần' , required: true}, { name: 'px', label: 'Thứ tự', type: 'number', step: '1' }, { name: 'zt', label: 'Trạng thái' }, { name: 'CreatorCode', label: 'Người tạo', hideInForm: true }, { name: 'CreateTime', label: 'Thời gian tạo', hideInForm: true }, { name: 'LastModifyTime', label: 'Thời gian sửa cuối', hideInForm: true }], formAction: 'Ward_GetFormJson', submitAction: 'Ward_SubmitForm' }} />
     </CatalogPageShell>
   );
 }

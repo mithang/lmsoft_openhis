@@ -64,6 +64,8 @@ describe('dot-1450 BaseWeb ItemsData không còn ParentId nhập tay', () => {
         'Description',
         'px',
         'zt',
+        'CreateTime',
+        'LastModifyTime',
       ]);
       expect(src, rel).not.toContain('ParentId');
       expect(src, rel).not.toContain('Mục cha');
