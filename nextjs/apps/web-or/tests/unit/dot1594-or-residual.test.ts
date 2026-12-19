@@ -118,6 +118,6 @@ describe('dot-1594 ysxm bỏ required theo gốc + backend tự suy tên', () =>
     expect(vo).toContain('public string zlys3 { get; set; }');
     expect(vo).toContain('public string zlys4 { get; set; }');
     const arrange = readRepo('Newtouch.HIS.OR/Newtouch.OR.Infrastructure/OpArrangementDmnService.cs');
-    expect(arrange).toContain('zlys1name=(select top 1 ryxm from [dbo].[OR_OpStaffRecord] where rygh=');
+    expect(arrange).toContain("zlys1name=(select top 1 ryxm from [dbo].[OR_OpStaffRecord] where OrganizeId=@OrganizeId and zt='1' and rygh="); // dot-1698 loc co so/hieu luc
   });
 });

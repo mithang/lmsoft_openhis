@@ -120,7 +120,14 @@ where a.zt='1' and a.sqzt<> " + (int)EnumSqzt.yqx;
 
         public string getArrangeIdByApplyId(string ApplyId, string OrganizeId)
         {
-            string sql = "select b.Id from [dbo].[OR_ApplyInfo] a left join [dbo].[OR_Arrangement] b on a.Id=b.ApplyId where 1=1 and b.zt='1'";
+            // dot-1698: ApplyId/OrganizeId rong truoc day bo loc tuong ung
+            // nen tra ma lich DAU TIEN cua co so (hoac xuyen co so) thay vi
+            // rong; caller ghi (submit/DeleteForm) da guard khoa truoc,
+            // endpoint doc truc tiep thi khong. Fail-closed nhu
+            // GetArrangeObjByApplyId/getRegistrationInfo. Chi doc.
+            if (string.IsNullOrWhiteSpace(ApplyId) || string.IsNullOrWhiteSpace(OrganizeId))
+                return null;
+            string sql = "select b.Id from [dbo].[OR_ApplyInfo] a left join [dbo].[OR_Arrangement] b on a.Id=b.ApplyId where 1=1 and a.zt='1' and b.zt='1'";
             var para = new List<SugarParameter>();
             if (!string.IsNullOrWhiteSpace(OrganizeId))
             {
@@ -137,6 +144,12 @@ where a.zt='1' and a.sqzt<> " + (int)EnumSqzt.yqx;
 
         public ArrangeListVO GetArrangeObjByApplyId(string ApplyId, string OrganizeId)
         {
+            // dot-1698: OrganizeId rong truoc day bo loc co so (doc chi
+            // tiet don co so khac neu biet ApplyId) va subquery ten nhan
+            // vien o duoi tham chieu @ApplyId vo dieu kien. Fail-closed;
+            // controller da tra VO rong khi result null. Chi doc.
+            if (string.IsNullOrWhiteSpace(ApplyId) || string.IsNullOrWhiteSpace(OrganizeId))
+                return null;
             // dot-1674: AnesCode truoc day chi b.AnesCode (OR_Arrangement)
             // nen chua xep lich (left join b null/sqzt='1') cot Phuong
             // phap gay me trong du don a.AnesCode co gia tri, lech ysgh/
@@ -145,10 +158,10 @@ where a.zt='1' and a.sqzt<> " + (int)EnumSqzt.yqx;
             string sql = @"select Top 1 a.OrganizeId,b.Id,b.Id as arrangeId,a.id ApplyId,a.Applyno,ssxh,a.zyh,a.xm,a.xb,a.ks,a.bq,a.ch,a.zd,b.sqzt,ssmcn as ssmc,a.ssdm,a.sssj,
 case when b.sqzt='1' or b.sqzt is null then a.ysgh else b.ysgh end ysgh,
 case when b.sqzt='1' or b.sqzt is null then a.ysxm else b.ysxm end ysxm,
-case when b.sqzt='1' or b.sqzt is null then a.AnesCode else b.AnesCode end AnesCode,oproom,oporder,zlys1,zlys2,zlys3,zlys4,zlys1name=(select top 1 ryxm from [dbo].[OR_OpStaffRecord] where rygh=(select top 1 zlys1 from [dbo].OR_Arrangement where applyId=@ApplyId)),
-zlys2name=(select top 1 ryxm from [dbo].[OR_OpStaffRecord] where rygh=(select top 1 zlys2 from [dbo].OR_Arrangement where applyId=@ApplyId)),
-xhhsname=(select top 1 ryxm from [dbo].[OR_OpStaffRecord] where rygh=(select top 1 xhhs from [dbo].OR_Arrangement where applyId=@ApplyId)),
-xshsname=(select top 1 ryxm from [dbo].[OR_OpStaffRecord] where rygh=(select top 1 xshs from [dbo].OR_Arrangement where applyId=@ApplyId)),
+case when b.sqzt='1' or b.sqzt is null then a.AnesCode else b.AnesCode end AnesCode,oproom,oporder,zlys1,zlys2,zlys3,zlys4,zlys1name=(select top 1 ryxm from [dbo].[OR_OpStaffRecord] where OrganizeId=@OrganizeId and zt='1' and rygh=(select top 1 zlys1 from [dbo].OR_Arrangement where applyId=@ApplyId and OrganizeId=@OrganizeId and zt='1')),
+zlys2name=(select top 1 ryxm from [dbo].[OR_OpStaffRecord] where OrganizeId=@OrganizeId and zt='1' and rygh=(select top 1 zlys2 from [dbo].OR_Arrangement where applyId=@ApplyId and OrganizeId=@OrganizeId and zt='1')),
+xhhsname=(select top 1 ryxm from [dbo].[OR_OpStaffRecord] where OrganizeId=@OrganizeId and zt='1' and rygh=(select top 1 xhhs from [dbo].OR_Arrangement where applyId=@ApplyId and OrganizeId=@OrganizeId and zt='1')),
+xshsname=(select top 1 ryxm from [dbo].[OR_OpStaffRecord] where OrganizeId=@OrganizeId and zt='1' and rygh=(select top 1 xshs from [dbo].OR_Arrangement where applyId=@ApplyId and OrganizeId=@OrganizeId and zt='1')),
 xhhs,xshs,case when b.sqzt='1' or b.sqzt is null then a.ssbw else b.ssbw end ssbw,a.zt,a.CreateTime,a.CreatorCode,a.LastModifyTime,a.LastModifierCode,(case when datediff(yy,csrq,getdate())>=1 then convert(varchar(3),datediff(yy,csrq,getdate()))+' tuổi' else convert(varchar(2),datediff(mm,csrq,getdate()))+' tháng' end  )nl  
 from [dbo].OR_ApplyInfo a 
 left join [dbo].OR_Arrangement b on a.Id=b.ApplyId and a.OrganizeId=b.OrganizeId  and a.zt=b.zt 
@@ -171,6 +184,13 @@ where a.zt='1'";
 
         public ORApplyInfoEntity GetApplyInfoByKey(string keyValue, string OrganizeId)
         {
+            // dot-1698: keyValue rong truoc day bo loc Id nen
+            // FirstOrDefault tra don DAU TIEN cua co so (sai benh nhan),
+            // OrganizeId rong thi doc xuyen co so neu biet Id; controller
+            // khong guard nhu GetFormJson/GetGridListOP ke ben. Fail-
+            // closed, controller tra VO rong khi entity null. Chi doc.
+            if (string.IsNullOrWhiteSpace(keyValue) || string.IsNullOrWhiteSpace(OrganizeId))
+                return null;
             string sql = "";
             var para = new List<SugarParameter>();
             sql = @"SELECT a.[OrganizeId],[Id] ,[Applyno],[zyh],[xm] ,[xb] ,[csrq] ,[sfz] ,[ks],bqmc bq,[ch],[ryrq],[zd] ,[sqzt] ,[ssmcn],[ssdm],[sssj],[ysgh] ,[ysxm] ,mzys,[AnesCode] ,[ssbw] ,[isgl] ,a.[zt],a.[CreateTime] ,a.[CreatorCode],a.[LastModifyTime],a.[LastModifierCode],(case when datediff(yy,csrq,getdate())>=1 then convert(varchar(3),datediff(yy,csrq,getdate()))+' tuổi' else convert(varchar(2),datediff(mm,csrq,getdate()))+' tháng' end  )nl FROM [dbo].[OR_ApplyInfo] a left join [NewtouchHIS_Base].dbo.xt_bq b on a.bq=b.bqCode  and a.OrganizeId=b.OrganizeId  and a.zt=b.zt  where a.zt!=0 ";

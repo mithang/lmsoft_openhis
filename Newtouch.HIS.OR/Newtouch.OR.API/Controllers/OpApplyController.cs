@@ -106,6 +106,17 @@ namespace Newtouch.OR.API.Controllers
         public IActionResult GetPatInfo([FromBody] PatRequest req) =>
             CreateResponse(CommonExecute<PatRequest, DefaultResponse>((r, resp) =>
             {
+                // dot-1698: zyh va keyword deu rong thi GetPatList bo loc
+                // benh nhan va pat[0] la benh nhan DAU TIEN trong khu cua
+                // nhan vien (sai benh nhan); FE bat buoc zyh, endpoint doc
+                // truc tiep thi khong. Tra null nhu khong tim thay, nhu
+                // GetGridListOP guard zyh rong ke ben. Chi doc.
+                if (string.IsNullOrWhiteSpace(r.zyh) && string.IsNullOrWhiteSpace(r.keyword))
+                {
+                    resp.data = null;
+                    resp.code = ResponseResultCode.SUCCESS;
+                    return;
+                }
                 var pat = _applyDmnService.GetPatList(r.keyword, r.zyh, r.bq, r.rygh, r.OrganizeId, 1);
                 resp.data = pat.Count > 0 ? (object)pat[0] : null;
                 resp.code = ResponseResultCode.SUCCESS;

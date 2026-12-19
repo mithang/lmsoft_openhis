@@ -140,12 +140,17 @@ namespace Newtouch.OR.ManageSystem.DomainServices
 
         public IList<ORApplyInfoEntity> GetOpApplybyzyh(string zyh, string sqlx, string orgId)
         {
+            // dot-1698: Applyno cap theo co so (GetOPApplyNo orgId) nen
+            // trung so don xuyen co so la that; join expand truoc day chi
+            // applyno+px nen keo ssmcn/ssdm cua don co so khac (va dong
+            // expand da xoa zt<>1, tien le getApplyExtendByApplyno loc
+            // zt=1+OrganizeId). Chi doc.
             string sql = @"SELECT a.[OrganizeId],a.[Id],a.[Applyno],a.[zyh],[xm],[xb],[csrq],[sfz],[ks]
 ,[bq],[ch],[ryrq],[zd],[sqzt],b.ssmc ssmcn,b.[ssdm],[sssj],[ysgh],[ysxm]
 ,[AnesCode],ssbw,isgl,mzys,a.[zt],a.[CreateTime],a.[CreatorCode],a.[LastModifyTime],a.[LastModifierCode]
 FROM [dbo].[OR_ApplyInfo] a with(nolock) 
 left join [dbo].[OR_ApplyInfo_Expand] b
-on a.applyno=b.applyno and b.px=1 
+on a.applyno=b.applyno and a.OrganizeId=b.OrganizeId and b.zt=1 and b.px=1
     where a.zt='1' and a.[OrganizeId]=@orgId ";
             if (!string.IsNullOrWhiteSpace(zyh))
             {

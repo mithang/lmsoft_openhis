@@ -19,24 +19,32 @@ namespace Newtouch.OR.ManageSystem.DomainServices
         }
         public RegistrationListVO getRegistrationInfo(string OrganizeId,string ArrangeId, string sqzt)
         {
+            // dot-1698: OrganizeId rong truoc day vua bo loc co so o b
+            // (doc xuyen co so neu biet ArrangeId) vua thieu tham so
+            // @OrganizeId ma join OR_Operation tham chieu vo dieu kien
+            // (loi SQL); ArrangeId rong tuong tu voi @arrangeId o nhanh
+            // chua dang ky. Fail-closed nhu controller guard ArrangeId
+            // (result null -> VO rong). Chi doc.
+            if (string.IsNullOrWhiteSpace(OrganizeId) || string.IsNullOrWhiteSpace(ArrangeId))
+                return null;
             string sql = "select b.OrganizeId,a.id,b.id as arrangeId,b.applyId,b.applyno,b.xm,c.xb,b.zyh,b.bq,b.ch,b.zd,a.sszd,a.sszdmc,a.shbq,a.memo,a.ssxh,";
             sql += "(case when datediff(yy,csrq,getdate())>=1 then convert(varchar(3),datediff(yy,csrq,getdate()))+' tuổi' else convert(varchar(2),datediff(mm,csrq,getdate()))+' tháng' end  )nl,";
             var para = new List<SugarParameter>();
             if (sqzt == "4" || sqzt=="Đã đăng ký")
             { //Đã đăng ký
                 sql += "d.ssjb,a.ssmc as ssmc,d.ssdm,c.sssj as sssqsj,b.sssj as ssapsj,a.sskssj,a.ssjssj,a.oproom,a.oporder,a.AnesCode,a.ssbw,a.qkdj,a.isgl,a.isjun,a.shuxl,a.shixl,a.zrxl,a.zcxl,a.ryzd,a.ryzdmc,";
-                sql += "ysgh=(select rygh from [dbo].[OR_OpStaffRecord] where ssxh=a.ssxh and rylb='1' and px='1' and zt='1'),zlys1 = (select rygh from[dbo].[OR_OpStaffRecord] where ssxh = a.ssxh and rylb = '2' and px = '1' and zt='1'),zlys2=(select rygh from[dbo].[OR_OpStaffRecord] where ssxh = a.ssxh and rylb = '2' and px = '2' and zt='1'),xhhs=(select rygh from[dbo].[OR_OpStaffRecord] where ssxh = a.ssxh and rylb = '3' and px = '1' and zt='1'),xshs=(select rygh from[dbo].[OR_OpStaffRecord] where ssxh = a.ssxh and rylb = '4' and px = '1' and zt='1'),mzys=(select rygh from[dbo].[OR_OpStaffRecord] where ssxh = a.ssxh and rylb = '5' and px = '1' and zt='1')";
-				sql += ",ysxm=(select ryxm from [dbo].[OR_OpStaffRecord] where ssxh=a.ssxh and rylb='1' and px='1' and zt='1'), zlys1name = (select ryxm from[dbo].[OR_OpStaffRecord] where ssxh = a.ssxh and rylb = '2' and px = '1' and zt = '1'), zlys2name = (select ryxm from[dbo].[OR_OpStaffRecord] where ssxh = a.ssxh and rylb = '2' and px = '2' and zt = '1'), xhhsname = (select ryxm from[dbo].[OR_OpStaffRecord] where ssxh = a.ssxh and rylb = '3' and px = '1' and zt = '1'), xshsname = (select ryxm from[dbo].[OR_OpStaffRecord] where ssxh = a.ssxh and rylb = '4' and px = '1' and zt = '1'), mzysname = (select ryxm from[dbo].[OR_OpStaffRecord] where ssxh = a.ssxh and rylb = '5' and px = '1' and zt = '1')";
+                sql += "ysgh=(select rygh from [dbo].[OR_OpStaffRecord] where OrganizeId=@OrganizeId and ssxh=a.ssxh and rylb='1' and px='1' and zt='1'),zlys1 = (select rygh from[dbo].[OR_OpStaffRecord] where OrganizeId=@OrganizeId and ssxh = a.ssxh and rylb = '2' and px = '1' and zt='1'),zlys2=(select rygh from[dbo].[OR_OpStaffRecord] where OrganizeId=@OrganizeId and ssxh = a.ssxh and rylb = '2' and px = '2' and zt='1'),xhhs=(select rygh from[dbo].[OR_OpStaffRecord] where OrganizeId=@OrganizeId and ssxh = a.ssxh and rylb = '3' and px = '1' and zt='1'),xshs=(select rygh from[dbo].[OR_OpStaffRecord] where OrganizeId=@OrganizeId and ssxh = a.ssxh and rylb = '4' and px = '1' and zt='1'),mzys=(select rygh from[dbo].[OR_OpStaffRecord] where OrganizeId=@OrganizeId and ssxh = a.ssxh and rylb = '5' and px = '1' and zt='1')";
+				sql += ",ysxm=(select ryxm from [dbo].[OR_OpStaffRecord] where OrganizeId=@OrganizeId and ssxh=a.ssxh and rylb='1' and px='1' and zt='1'), zlys1name = (select ryxm from[dbo].[OR_OpStaffRecord] where OrganizeId=@OrganizeId and ssxh = a.ssxh and rylb = '2' and px = '1' and zt = '1'), zlys2name = (select ryxm from[dbo].[OR_OpStaffRecord] where OrganizeId=@OrganizeId and ssxh = a.ssxh and rylb = '2' and px = '2' and zt = '1'), xhhsname = (select ryxm from[dbo].[OR_OpStaffRecord] where OrganizeId=@OrganizeId and ssxh = a.ssxh and rylb = '3' and px = '1' and zt = '1'), xshsname = (select ryxm from[dbo].[OR_OpStaffRecord] where OrganizeId=@OrganizeId and ssxh = a.ssxh and rylb = '4' and px = '1' and zt = '1'), mzysname = (select ryxm from[dbo].[OR_OpStaffRecord] where OrganizeId=@OrganizeId and ssxh = a.ssxh and rylb = '5' and px = '1' and zt = '1')";
 			}
             else
             {//Đã xếp lịch
                 sql += "d.ssjb,b.ssmc,d.ssdm,c.sssj as sssqsj,b.sssj as ssapsj,a.sskssj,a.ssjssj,b.oproom,b.oporder,b.AnesCode,b.ssbw,a.qkdj,c.isgl,a.isjun,a.shuxl,a.shixl,a.zrxl,a.zcxl,b.zd as ryzd,b.zd as ryzdmc,";
                 sql += "b.ysgh,b.zlys1,b.zlys2,b.xhhs,b.xshs,";
                 sql += "c.mzys";
-				sql += ",b.ysxm,zlys1name = (select top 1 staffname from NewtouchHIS_Base..V_C_Sys_StaffWard  where staffPY = (select top 1 zlys1 from[dbo].OR_Arrangement where id = @arrangeId)),zlys2name = (select top 1 staffname from NewtouchHIS_Base..V_C_Sys_StaffWard  where staffPY = (select top 1 zlys2 from[dbo].OR_Arrangement where id = @arrangeId)),xhhsname = (select top 1 staffname from NewtouchHIS_Base..V_C_Sys_StaffWard  where staffPY = (select top 1 xhhs from[dbo].OR_Arrangement where id = @arrangeId)),xshsname = (select top 1 staffname from NewtouchHIS_Base..V_C_Sys_StaffWard  where staffPY = (select top 1 xshs from[dbo].OR_Arrangement where id = @arrangeId))";
+				sql += ",b.ysxm,zlys1name = (select top 1 StaffName from NewtouchHIS_Base..V_C_Sys_StaffWard  where StaffGh = (select top 1 zlys1 from[dbo].OR_Arrangement where id = @arrangeId and OrganizeId=@OrganizeId and zt='1') and OrganizeId=@OrganizeId and zt='1'),zlys2name = (select top 1 StaffName from NewtouchHIS_Base..V_C_Sys_StaffWard  where StaffGh = (select top 1 zlys2 from[dbo].OR_Arrangement where id = @arrangeId and OrganizeId=@OrganizeId and zt='1') and OrganizeId=@OrganizeId and zt='1'),xhhsname = (select top 1 StaffName from NewtouchHIS_Base..V_C_Sys_StaffWard  where StaffGh = (select top 1 xhhs from[dbo].OR_Arrangement where id = @arrangeId and OrganizeId=@OrganizeId and zt='1') and OrganizeId=@OrganizeId and zt='1'),xshsname = (select top 1 StaffName from NewtouchHIS_Base..V_C_Sys_StaffWard  where StaffGh = (select top 1 xshs from[dbo].OR_Arrangement where id = @arrangeId and OrganizeId=@OrganizeId and zt='1') and OrganizeId=@OrganizeId and zt='1')";
 
 			}
-            sql += "from [OR_Arrangement] b left join [OR_Registration] a on a.ArrangeId = b.Id left join[OR_ApplyInfo] c on b.ApplyId = c.Id left join [dbo].[OR_ApplyInfo_Expand] e on e.Applyno=c.Applyno and e.px=1 left join[OR_Operation] d on e.ssmc = d.ssmc and d.organizeId=@OrganizeId where b.zt=1 ";
+            sql += "from [OR_Arrangement] b left join [OR_Registration] a on a.ArrangeId = b.Id left join[OR_ApplyInfo] c on b.ApplyId = c.Id left join [dbo].[OR_ApplyInfo_Expand] e on e.Applyno=c.Applyno and e.OrganizeId=@OrganizeId and e.zt=1 and e.px=1 left join[OR_Operation] d on e.ssmc = d.ssmc and d.organizeId=@OrganizeId where b.zt=1 ";
             if (!string.IsNullOrWhiteSpace(OrganizeId))
             {
 	            sql += " and b.OrganizeId=@OrganizeId ";

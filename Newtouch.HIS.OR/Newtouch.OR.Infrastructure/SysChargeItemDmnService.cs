@@ -27,6 +27,12 @@ namespace Newtouch.OR.ManageSystem.DomainServices
         /// <returns></returns>
         public IList<SysChargeTemplateGridVO> Search(Pagination pagination, string keyword,string ks, string organizeId)
         {
+            // dot-1698: join xm/sfxm truoc day khong loc zt nen zje cong
+            // ca khoan da xoa (sua mau phi dat zt='0' cho item cu roi
+            // insert item moi zt='1', GetChargeTemplateChargeItemList loc
+            // a.zt='1' va b.zt='1') -> Tong so tien nhan doi sau moi lan
+            // sua. Loc zt o join (left join giu mau khong con khoan hieu
+            // luc). Chi doc, khong dung form Luu mau phi.
             var sql = @"SELECT  SUM(ISNULL(sfxm.dj, '0.00') * ISNULL(xm.sl, 0)) zje ,
         mb.sfmb ,
         mb.sfmbbh ,
@@ -36,8 +42,8 @@ namespace Newtouch.OR.ManageSystem.DomainServices
         mb.ks ,
         mb.CreateTime
 FROM    [NewtouchHIS_Sett].dbo.xt_sfmb(NOLOCK) mb
-       LEFT JOIN [NewtouchHIS_Sett].dbo.xt_sfmbxm xm ON xm.sfmbbh = mb.sfmbbh AND xm.OrganizeId = mb.OrganizeId
-        LEFT JOIN NewtouchHIS_Base.dbo.V_S_xt_sfxm sfxm ON sfxm.sfxmCode = xm.sfxm AND sfxm.OrganizeId = xm.OrganizeId
+       LEFT JOIN [NewtouchHIS_Sett].dbo.xt_sfmbxm xm ON xm.sfmbbh = mb.sfmbbh AND xm.OrganizeId = mb.OrganizeId AND xm.zt = '1'
+        LEFT JOIN NewtouchHIS_Base.dbo.V_S_xt_sfxm sfxm ON sfxm.sfxmCode = xm.sfxm AND sfxm.OrganizeId = xm.OrganizeId AND sfxm.zt = '1'
 WHERE mb.OrganizeId = @orgId and mb.zt='1' and mb.ks=@ks
 and exists(select 1 from [NewtouchHIS_Base].dbo.V_S_Sys_Department d with(nolock) where mb.ks=d.code  and mb.organizeid =d.organizeid and d.zt='1')";
             var pars = new List<SugarParameter>();

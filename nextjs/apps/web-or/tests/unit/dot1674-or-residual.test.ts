@@ -66,7 +66,7 @@ describe('dot-1674 mẫu phí chi tiết mzzybz/kffw không còn byte 0 giả', 
 describe('dot-1674 mzysname nhánh chưa đăng ký', () => {
   it('provenance: SQL 2 nhánh + tiền lệ GetNameByGh(mzys), ghi không đọc mzysname', () => {
     const svc = readRepo(`${INFRA}/OPRegisterDmnService.cs`);
-    expect(svc).toContain("mzysname = (select ryxm from [dbo].[OR_OpStaffRecord] where ssxh = a.ssxh and rylb = '5'");
+    expect(svc).toContain("mzysname = (select ryxm from [dbo].[OR_OpStaffRecord] where OrganizeId=@OrganizeId and ssxh = a.ssxh and rylb = '5'"); // dot-1698 loc co so
     expect(svc).toContain('"c.mzys"');
     const apply = readRepo(`${INFRA}/OPApplyDmnService.cs`);
     expect(apply).toContain('applyInfo.mzysxm = _SysStaffRepo.GetNameByGh(applyInfo.mzys, orgId);');
