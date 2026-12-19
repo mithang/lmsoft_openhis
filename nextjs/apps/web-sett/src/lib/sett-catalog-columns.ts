@@ -18,7 +18,9 @@ import { dynamicColumnKeys } from './dynamic-columns';
  *   dlmc/ybmc đã có bằng chứng (dot-1331). zdinfo/dic_jx `select *`,
  *   schema không có trong repo (chỉ biết yb_zdinfo.label qua discovery
  *   DB) -> cột động từ key thật của row qua denylist, nhãn = tên cột gốc
- *   (không đoán nhãn), ghi residual.
+ *   (không đoán nhãn); từ dot-1432 cùng tập denylist + cấm phụ đó cũng
+ *   bị strip khỏi payload BFF zdinfo/dic_jx (sett-parity.ts), key ngoài
+ *   denylist vẫn hiện + về browser — residual cần schema thật.
  * - SystemManage_GetCatalogList (ParityService.CatalogList): mọi nhánh
  *   alias `code`/`name`, cột còn lại khác theo loại (py/Description/
  *   DepartmentCode/sfdlCode+dw+dj/brxz/mzzybz...); loại lạ/rỗng rơi về

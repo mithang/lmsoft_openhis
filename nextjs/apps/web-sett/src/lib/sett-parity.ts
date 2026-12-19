@@ -325,30 +325,64 @@ const STRIP_DENIED_PARITY_ACTIONS = new Map<string, readonly string[]>([
  * action + đúng loại rybl21 (rỗng/thiếu catalog = mặc định rybl21 của
  * backend, chuẩn hóa Trim + hạ thường như backend/panel dot-1398; key
  * catalog khớp không phân biệt hoa/thường, bất kỳ biến thể nào chỉ về
- * rybl21/rỗng cũng strip để không lách qua case). Loại catalog khác
- * (dic_sfdl/zdinfo/dic_jx) và mọi action khác — gồm lookup jyyzm và các
- * action ghi HospiterRes_S0xsubmit/XnhCancelRybl — không strip.
+ * rybl21/rỗng cũng strip để không lách qua case). dic_sfdl và mọi action
+ * khác — gồm lookup jyyzm và các action ghi HospiterRes_S0xsubmit/
+ * XnhCancelRybl — không strip theo nhánh này.
  * dot-1420 (verify W371): .NET Trim coi U+0085 (NEL) là whitespace, JS
  * trim() thì không — catalog "\u0085rybl21\u0085" lách strip trong khi
  * backend vẫn chuẩn hóa thành rybl21. Chuẩn hóa thêm \u0085 ở hai đầu
  * (lệch duy nhất trong tập whitespace .NET; U+FEFF lệch ngược hướng
  * over-strip an toàn, U+200B cả hai đều không coi là whitespace).
+ *
+ * dot-1432: đóng residual zdinfo/dic_jx của dot-1398/1408. Backend
+ * YbCatalogue `select top 50 *` từ yb_zdinfo/yb_upload_dic_jx, schema
+ * không có trong repo (chỉ biết yb_zdinfo.label qua discovery DB) nên
+ * KHÔNG bịa thêm denylist/allowlist cột. Chỉ strip đúng tập key đã có
+ * bằng chứng không consumer ở hai loại này: hiển thị dot-1398 đã là cột
+ * động qua denylist chung (dynamic-columns: OrganizeId/Id/CreatorCode/
+ * sfzh/CardNo/token-pattern...) + cấm phụ prm_aac001/prm_aac002/jyyzm,
+ * và cả hai section CatalogueData (bao-hiem-y-te, dang-ky-giu-cho) đều
+ * không rowAction/hideWhen/rowKey — key bị ẩn hiển thị không có consumer
+ * FE nào khác, nên bỏ khỏi payload BFF không đổi hành vi. Key nghiệp vụ
+ * ngoài denylist (label, cột catalog thật khác) giữ nguyên cả hiển thị
+ * lẫn payload; cột lạ nhạy cảm ngoài denylist vẫn là residual cần schema
+ * thật. Gate đúng action + loại zdinfo/dic_jx, chuẩn hóa như rybl21
+ * (Trim + U+0085 + hạ thường, key catalog không phân biệt hoa/thường,
+ * bất kỳ biến thể nào chỉ về zdinfo/dic_jx cũng strip).
  */
 const RYBL21_STRIP_KEYS = ['prm_aac001', 'prm_aac002', 'jyyzm'] as const;
 
-function isRybl21Catalogue(
+/** Giá trị catalog đã chuẩn hóa như backend; null nếu không phải action. */
+function catalogueValues(
   action: SettParityAction,
   params: Record<string, unknown>,
-): boolean {
-  if (action !== 'HospiterRes_CatalogueData') return false;
-  const values = Object.entries(params)
+): string[] | null {
+  if (action !== 'HospiterRes_CatalogueData') return null;
+  return Object.entries(params)
     .filter(([k]) => k.toLowerCase() === 'catalog')
     .map(([, v]) =>
       v === null || v === undefined
         ? ''
         : String(v).replace(/^[\s\u0085]+|[\s\u0085]+$/g, '').toLowerCase(),
     );
+}
+
+function isRybl21Catalogue(
+  action: SettParityAction,
+  params: Record<string, unknown>,
+): boolean {
+  const values = catalogueValues(action, params);
+  if (values === null) return false;
   return values.length === 0 || values.some((v) => v === '' || v === 'rybl21');
+}
+
+function isZdinfoDicJxCatalogue(
+  action: SettParityAction,
+  params: Record<string, unknown>,
+): boolean {
+  const values = catalogueValues(action, params);
+  if (values === null) return false;
+  return values.some((v) => v === 'zdinfo' || v === 'dic_jx');
 }
 
 /** Strip key phụ theo action (đệ quy, không phân biệt hoa/thường, không mutate). */
@@ -424,15 +458,22 @@ export async function callSettParity(
     msg: json.msg ?? '',
     // dot-1359/dot-1378: chỉ action trong map strip denylist + key phụ
     // (xem STRIP_DENIED_PARITY_ACTIONS); dot-1408: rybl21 strip hẹp 3 key
-    // định danh/mã xác thực (isRybl21Catalogue), còn lại nguyên payload.
+    // định danh/mã xác thực (isRybl21Catalogue); dot-1432: zdinfo/dic_jx
+    // strip denylist chung + cùng 3 key cấm phụ (isZdinfoDicJxCatalogue),
+    // còn lại nguyên payload.
     data: STRIP_DENIED_PARITY_ACTIONS.has(action)
       ? stripExtraParityKeys(
           stripDeniedDynamicColumns(json.data ?? null),
           STRIP_DENIED_PARITY_ACTIONS.get(action) ?? [],
         )
-      : isRybl21Catalogue(action, params)
-        ? stripExtraParityKeys(json.data ?? null, RYBL21_STRIP_KEYS)
-        : (json.data ?? null),
+      : isZdinfoDicJxCatalogue(action, params)
+        ? stripExtraParityKeys(
+            stripDeniedDynamicColumns(json.data ?? null),
+            RYBL21_STRIP_KEYS,
+          )
+        : isRybl21Catalogue(action, params)
+          ? stripExtraParityKeys(json.data ?? null, RYBL21_STRIP_KEYS)
+          : (json.data ?? null),
     subCode: json.sub_code ?? null,
     subMsg: json.sub_msg ?? null,
   };
