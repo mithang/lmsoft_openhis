@@ -128,17 +128,31 @@ export const CIS_SERVER_CONFIG_ARG_FIELDS: ReadonlySet<string> = new Set([
   'conflinktoor',
 ]);
 
-/** Bỏ param cấu hình server khỏi args client; không mutate input. */
+/** Bỏ param cấu hình server khỏi args client; không mutate input.
+ * dot-1690: strip đệ quy mọi cấp object/mảng — trước đây chỉ
+ * top-level nên {pagination:{hospitalCode}} / {items:[{confLinkToOr}]}
+ * vẫn lọt xuống binder DTO lồng của backend; khóa nguy hiểm
+ * __proto__/constructor/prototype cũng bỏ (gán out['__proto__']
+ * từng đổi prototype object args thay vì thành khóa dữ liệu). */
 export function stripServerConfigArgs(
   args: Record<string, unknown>,
 ): Record<string, unknown> {
-  const out: Record<string, unknown> = {};
-  for (const [k, v] of Object.entries(args)) {
-    // dot-1607: khóa đệm ' hospitalname ' cũng là param cấu hình server.
-    if (CIS_SERVER_CONFIG_ARG_FIELDS.has(k.trim().toLowerCase())) continue;
-    out[k] = v;
-  }
-  return out;
+  const stripValue = (value: unknown): unknown => {
+    if (Array.isArray(value)) return value.map(stripValue);
+    if (value && typeof value === 'object') {
+      const out: Record<string, unknown> = {};
+      for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
+        // dot-1607: khóa đệm ' hospitalname ' cũng là param cấu hình server.
+        const key = k.trim().toLowerCase();
+        if (CIS_SERVER_CONFIG_ARG_FIELDS.has(key)) continue;
+        if (key === '__proto__' || key === 'constructor' || key === 'prototype') continue;
+        out[k] = stripValue(v);
+      }
+      return out;
+    }
+    return value;
+  };
+  return stripValue(args) as Record<string, unknown>;
 }
 
 /** Tên cột có thuộc denylist không — không phân biệt hoa/thường. */

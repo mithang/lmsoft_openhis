@@ -8,6 +8,7 @@ import {
   getInpatientBaseInfo,
   publicInpatientBaseInfo,
 } from '@/lib/cis-api';
+import { conflictingQueryParams } from '@/lib/text-normalize';
 
 /**
  * GET /api/cis/inpatient-info?zyh=...&xm=... — thông tin cơ bản nội trú (dot-76 E5).
@@ -28,6 +29,15 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ ok: false, error: 'Phiên đăng nhập không hợp lệ' }, { status: 401 });
   }
   const sp = req.nextUrl.searchParams;
+  // dot-1690: param lặp mâu thuẫn từng bị sp.get() bỏ giá trị sau
+  // im lặng (tra nhầm bệnh nhân/trang) — 400 tường minh.
+  const conflicting = conflictingQueryParams(sp, ['zyh', 'xm']);
+  if (conflicting.length > 0) {
+    return NextResponse.json(
+      { ok: false, error: `Tham số truy vấn bị lặp với giá trị khác nhau: ${conflicting.join(', ')}` },
+      { status: 400 },
+    );
+  }
   const parsed = QuerySchema.safeParse({ zyh: sp.get('zyh') ?? undefined, xm: sp.get('xm') ?? undefined });
   if (!parsed.success) {
     return NextResponse.json(

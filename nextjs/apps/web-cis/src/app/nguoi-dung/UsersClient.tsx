@@ -150,6 +150,27 @@ function shortOrgId(organizeId: unknown): string {
   return id.length > 13 ? `${id.slice(0, 8)}…` : id;
 }
 
+/**
+ * Offset trang tiếp theo để gom dropdown khoa (dot-1690): route cap
+ * limit 100 nên trước đây chỉ 100 user đầu được xét — khoa chỉ có
+ * user từ vị trí 101 trở đi không bao giờ vào dropdown, không lọc
+ * được. Gom tiếp tới khi đủ total hoặc trần 1000 (cùng trần BFF lọc
+ * khoa DEPT_FILTER_FETCH_LIMIT); trang trả ít hơn limit = hết dữ liệu
+ * dù total khai lớn hơn (total co/lệch không vòng lặp vô hạn).
+ */
+export function deptOptionsNextOffset(
+  collected: number,
+  total: number,
+  pageRows: number,
+  limit = 100,
+  cap = 1000,
+): number | null {
+  if (pageRows < limit) return null;
+  const next = collected;
+  if (next >= Math.min(total, cap)) return null;
+  return next;
+}
+
 const PAGE_SIZES = [5, 10] as const;
 
 /**
@@ -211,16 +232,39 @@ export function UsersClient() {
     void load();
   }, [load]);
 
-  // Dropdown khoa: lấy từ khoa có thật trong dữ liệu trả về (1 lần, limit lớn).
+  // Dropdown khoa: lấy từ khoa có thật trong dữ liệu trả về.
+  // dot-1690: phân trang gom tới total/trần 1000 thay vì chỉ 100
+  // user đầu (khoa của user thứ 101+ từng thiếu khỏi dropdown).
   useEffect(() => {
     let cancelled = false;
-    fetch('/api/nguoi-dung?offset=0&limit=100&sort=Account&order=asc', { credentials: 'same-origin' })
-      .then(async (r) => {
-        const body = (await r.json().catch(() => null)) as ListResponse | null;
-        if (!r.ok || !body?.ok || !Array.isArray(body.data)) return;
-        if (!cancelled) setDeptOptions(deptOptionsFromRows(objectRows<UserRow>(body.data)));
-      })
-      .catch(() => undefined);
+    void (async () => {
+      const collected: UserRow[] = [];
+      let offset: number | null = 0;
+      while (offset !== null && !cancelled) {
+        try {
+          const r = await fetch(
+            `/api/nguoi-dung?offset=${offset}&limit=100&sort=Account&order=asc`,
+            { credentials: 'same-origin' },
+          );
+          const body = (await r.json().catch(() => null)) as ListResponse | null;
+          if (!r.ok || !body?.ok || !Array.isArray(body.data)) break;
+          const pageRows = objectRows<UserRow>(body.data);
+          collected.push(...pageRows);
+          // pageRows đếm theo dòng thô: dòng null bị lọc không được
+          // làm tưởng đã hết trang khi raw vẫn đủ 100.
+          offset = deptOptionsNextOffset(
+            offset + body.data.length,
+            safeCount(body.total, offset + body.data.length),
+            body.data.length,
+          );
+        } catch {
+          break;
+        }
+      }
+      if (!cancelled && collected.length > 0) {
+        setDeptOptions(deptOptionsFromRows(collected));
+      }
+    })();
     return () => {
       cancelled = true;
     };

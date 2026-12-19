@@ -2,7 +2,7 @@ import { friendlyErrorMessage } from '@his-next/i18n';
 import { NextRequest, NextResponse } from 'next/server';
 import { getSession, SESSION_COOKIE } from '@/lib/session';
 import { invokeCis } from '@/lib/cis-api';
-import { firstNonBlank } from '@/lib/text-normalize';
+import { firstNonBlank, conflictingQueryParams } from '@/lib/text-normalize';
 
 /**
  * GET /api/cis/encounter — lượt khám ngoại trú thật (dot-148).
@@ -14,6 +14,15 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ ok: false, error: 'Phiên đăng nhập không hợp lệ' }, { status: 401 });
   }
   const sp = req.nextUrl.searchParams;
+  // dot-1690: param lặp mâu thuẫn từng bị sp.get() bỏ giá trị sau
+  // im lặng (tra nhầm bệnh nhân/trang) — 400 tường minh.
+  const conflicting = conflictingQueryParams(sp, ['mzh', 'xm', 'jzId']);
+  if (conflicting.length > 0) {
+    return NextResponse.json(
+      { ok: false, error: `Tham số truy vấn bị lặp với giá trị khác nhau: ${conflicting.join(', ')}` },
+      { status: 400 },
+    );
+  }
   // dot-1578: mzh trắng không chọn nhánh SelectTreatmentEntitie với
   // mã trắng (lùi nhánh danh sách theo xm), mã/tên đệm trim.
   const mzh = firstNonBlank(sp.get('mzh'));

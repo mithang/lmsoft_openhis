@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { getSession, SESSION_COOKIE } from '@/lib/session';
 import { DEMO_ORGANIZE_ID, invokeCis } from '@/lib/cis-api';
-import { CIS_WORKSPACES } from '@/lib/cis-workspaces';
+import { CIS_WORKSPACES, pickInvokeArgs } from '@/lib/cis-workspaces';
 import { stripServerConfigArgs } from '@/lib/cis-sensitive';
 import { cleanOperatorIdentity } from '@/lib/operator-identity';
 import { firstNonBlank } from '@/lib/text-normalize';
@@ -32,11 +32,26 @@ export async function POST(req: NextRequest) {
   if (!INVOKE_ALLOWLIST.has(`${parsed.data.service}.${parsed.data.method}`)) {
     return NextResponse.json({ ok: false, error: 'Method không nằm trong danh sách cho phép invoke' }, { status: 403 });
   }
+  // dot-1690: args không còn tự do — chỉ field workspace khai báo +
+  // rows/page kẹp trần được qua (organizeId/param lạ client gửi kèm
+  // từng forward thẳng xuống domain gốc); field sai kiểu/ngoài
+  // options 400 tường minh thay 502 binder.
+  const picked = pickInvokeArgs(
+    parsed.data.service,
+    parsed.data.method,
+    parsed.data.args ?? {},
+  );
+  if (!picked) {
+    return NextResponse.json({ ok: false, error: 'Method không nằm trong danh sách cho phép invoke' }, { status: 403 });
+  }
+  if (!picked.ok) {
+    return NextResponse.json({ ok: false, error: picked.error }, { status: 400 });
+  }
   try {
     // dot-1465: không forward param cấu hình server (mã/tên bệnh viện,
     // cờ liên kết OR) client gửi kèm — backend tự điền từ cấu hình
     // (dot-1416/1421), nhất quán pick allowlist phía write dot-1406.
-    const args = stripServerConfigArgs({ ...(parsed.data.args ?? {}) });
+    const args = stripServerConfigArgs(picked.args);
     // dot-161 Rehab: interface GetSfxmZxksSelectJson(string zyh, string kspy)
     // nhưng zyh thực chất là orgId (impl DoctorserviceDmnService + RehabController
     // truyền OrganizeId) — BFF tiêm OrganizeId của session, không tin client gửi.

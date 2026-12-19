@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { cleanQueryParam } from '@/lib/text-normalize';
+import { cleanQueryParam, conflictingQueryParams } from '@/lib/text-normalize';
 import { z } from 'zod';
 import {
   fetchSysUserPage,
@@ -39,6 +39,16 @@ const QuerySchema = z.object({
 export async function GET(req: NextRequest) {
   const operator = getUsersOperator(req);
   if (!operator) return usersUnauthorized();
+  // dot-1690: param lặp mâu thuẫn (?limit=5&limit=100) từng lấy
+  // giá trị cuối im lặng qua Object.fromEntries, ngược sp.get()
+  // lấy giá trị đầu ở route khác — 400 tường minh.
+  const conflicting = conflictingQueryParams(req.nextUrl.searchParams, ['keyword', 'offset', 'limit', 'sort', 'order', 'departmentCode']);
+  if (conflicting.length > 0) {
+    return NextResponse.json(
+      { ok: false, error: `Tham số truy vấn bị lặp với giá trị khác nhau: ${conflicting.join(', ')}`, kind: 'VALIDATION' },
+      { status: 400 },
+    );
+  }
   // dot-1597: param trắng = thiếu (sort trắng từng gửi upstream thay
   // mặc định account, limit trắng coerce 0 -> 400), đệm trim (order
   // ' asc ' từng trượt enum).

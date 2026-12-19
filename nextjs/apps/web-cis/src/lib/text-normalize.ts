@@ -178,6 +178,23 @@ export function firstQueryValue(
   return undefined;
 }
 
+/** Param query API lặp với giá trị mâu thuẫn (dot-1690): sp.get()
+ * lấy giá trị đầu, bỏ giá trị sau im lặng (?zyh=001&zyh=002 tra
+ * bệnh nhân 001 như không có 002; ?zyh=&zyh=002 trắng che mã thật),
+ * riêng nguoi-dung Object.fromEntries lại lấy giá trị cuối — ngược
+ * nhau. Trả danh sách khóa (trong `keys` route thật sự đọc) có >1
+ * giá trị phân biệt sau trim để route 400 tường minh; lặp giống hệt
+ * (?page=1&page=1, đệm khác nhau) không mâu thuẫn, param lạ không xét. */
+export function conflictingQueryParams(
+  sp: URLSearchParams,
+  keys: readonly string[],
+): string[] {
+  return keys.filter((key) => {
+    const values = new Set(sp.getAll(key).map((v) => v.trim()));
+    return values.size > 1;
+  });
+}
+
 /** Lỗi + chi tiết panel chặn: trắng = thiếu từng phần, cả hai
  * thiếu -> câu mặc định thay đoạn trắng (dot-1597). */
 export function blockedErrorText(

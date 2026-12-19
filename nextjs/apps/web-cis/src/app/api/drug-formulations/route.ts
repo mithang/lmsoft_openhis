@@ -4,6 +4,7 @@ import { getDrugFormulationUsageList, getMediUsageList } from '@/lib/baseapi';
 import { getSession, SESSION_COOKIE } from '@/lib/session';
 import { stripCisSensitive } from '@/lib/cis-sensitive';
 import { filterJoinedFormulations, joinFormulationUsage, paginate, parsePaginationParam, parseYplxFilter } from '@/lib/drug-usage-dict';
+import { conflictingQueryParams } from '@/lib/text-normalize';
 
 /**
  * GET /api/drug-formulations?q=&page=&rows=&yplx= — dạng bào chế ↔ cách dùng,
@@ -23,6 +24,15 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ ok: false, error: 'Phiên đăng nhập không hợp lệ' }, { status: 401 });
   }
   const sp = req.nextUrl.searchParams;
+  // dot-1690: param lặp mâu thuẫn từng bị sp.get() bỏ giá trị sau
+  // im lặng (tra nhầm bệnh nhân/trang) — 400 tường minh.
+  const conflicting = conflictingQueryParams(sp, ['q', 'page', 'rows', 'yplx']);
+  if (conflicting.length > 0) {
+    return NextResponse.json(
+      { ok: false, error: `Tham số truy vấn bị lặp với giá trị khác nhau: ${conflicting.join(', ')}` },
+      { status: 400 },
+    );
+  }
   const q = (sp.get('q') ?? '').trim();
   // dot-1607: page/rows thập phân/Infinity chuẩn hoá số nguyên.
   const page = parsePaginationParam(sp.get('page'), 1);

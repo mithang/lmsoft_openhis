@@ -65,3 +65,69 @@ export const CIS_WORKSPACES: Record<string, CisWorkspaceConfig> = {
   // OrganizeId vào args.zyh; field tra cứu là kspy (impl: keyword).
   'vat-ly-tri-lieu': { service: 'IDoctorserviceDmnService', method: 'GetSfxmZxksSelectJson', fields: [{ name: 'kspy', label: 'Từ khóa khoa thực hiện' }], note: 'Khoa thực hiện gốc' },
 };
+
+/**
+ * dot-1690 — pick args invoke theo đúng field workspace khai báo.
+ * Trước đây allowlist chỉ khóa service/method, args client tự do:
+ * gửi kèm organizeId/topOrganizeId/userCode/param lạ đều forward
+ * xuống domain gốc (chỉ strip 4 param cấu hình server top-level),
+ * rows=99999 kéo trang khổng lồ, field object/mảng/bool vỡ binder
+ * thành 502, field có options nhận giá trị ngoài danh sách chọn.
+ * Nay: chỉ field của (các) workspace khớp service/method + rows/page
+ * (CisWorkspace gửi cố định rows:20/page:1) được qua; khóa lạ bỏ;
+ * field trắng bỏ như cleanSearchFilters; số hữu hạn ép chuỗi như
+ * form gửi; kiểu khác hoặc giá trị ngoài options -> lỗi tường minh.
+ * Trả null khi service/method ngoài allowlist (route trả 403).
+ */
+export type PickInvokeArgsResult =
+  | { ok: true; args: Record<string, unknown> }
+  | { ok: false; error: string };
+
+function invokePageArg(value: unknown, fallback: number, max: number): number {
+  const n =
+    typeof value === 'number'
+      ? value
+      : typeof value === 'string' && /^\d+$/.test(value.trim())
+        ? Number(value.trim())
+        : NaN;
+  return Number.isFinite(n)
+    ? Math.min(Math.max(1, Math.trunc(n)), max)
+    : fallback;
+}
+
+export function pickInvokeArgs(
+  service: string,
+  method: string,
+  args: Record<string, unknown>,
+): PickInvokeArgsResult | null {
+  const configs = Object.values(CIS_WORKSPACES).filter(
+    (w) => w.service === service && w.method === method,
+  );
+  if (configs.length === 0) return null;
+  const fields = new Map<string, CisField>();
+  for (const cfg of configs) {
+    for (const f of cfg.fields) if (!fields.has(f.name)) fields.set(f.name, f);
+  }
+  const out: Record<string, unknown> = {
+    rows: invokePageArg(args.rows, 20, 100),
+    page: invokePageArg(args.page, 1, 100000),
+  };
+  for (const [name, field] of fields) {
+    if (!Object.hasOwn(args, name)) continue;
+    const raw = args[name];
+    if (raw === null || raw === undefined) continue;
+    if (
+      typeof raw !== 'string' &&
+      !(typeof raw === 'number' && Number.isFinite(raw))
+    ) {
+      return { ok: false, error: `Tham số ${name} không hợp lệ` };
+    }
+    const value = String(raw).trim();
+    if (value === '') continue;
+    if (field.options && !field.options.some((o) => o.value === value)) {
+      return { ok: false, error: `Tham số ${name} không hợp lệ` };
+    }
+    out[name] = value;
+  }
+  return { ok: true, args: out };
+}

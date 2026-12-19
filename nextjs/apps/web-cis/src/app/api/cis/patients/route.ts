@@ -2,7 +2,7 @@ import { friendlyErrorMessage } from '@his-next/i18n';
 import { NextRequest, NextResponse } from 'next/server';
 import { getSession, SESSION_COOKIE } from '@/lib/session';
 import { invokeCis } from '@/lib/cis-api';
-import { compareIsoDateParam, firstNonBlank, isValidIsoDateParam } from '@/lib/text-normalize';
+import { compareIsoDateParam, firstNonBlank, isValidIsoDateParam, conflictingQueryParams } from '@/lib/text-normalize';
 
 /**
  * GET /api/cis/patients — danh sách lượt khám ngoại trú thật (dot-148).
@@ -13,6 +13,15 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ ok: false, error: 'Phiên đăng nhập không hợp lệ' }, { status: 401 });
   }
   const sp = req.nextUrl.searchParams;
+  // dot-1690: param lặp mâu thuẫn từng bị sp.get() bỏ giá trị sau
+  // im lặng (tra nhầm bệnh nhân/trang) — 400 tường minh.
+  const conflicting = conflictingQueryParams(sp, ['mzh', 'kh', 'ksrq', 'jsrq', 'xm']);
+  if (conflicting.length > 0) {
+    return NextResponse.json(
+      { ok: false, error: `Tham số truy vấn bị lặp với giá trị khác nhau: ${conflicting.join(', ')}` },
+      { status: 400 },
+    );
+  }
   // dot-1631: ksrq/jsrq là DateTime? gốc — ngày rác/không tồn tại
   // hoặc khoảng đảo từng gửi thẳng upstream thành 502/rỗng khó hiểu.
   // dot-1640: mzh không phải tham số GetPatientVisitList gốc

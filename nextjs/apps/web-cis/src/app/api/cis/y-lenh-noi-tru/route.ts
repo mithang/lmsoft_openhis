@@ -12,7 +12,7 @@ import {
   paginateRows,
   type DoctorAdviceYzlx,
 } from '@/lib/manage-api';
-import { cleanQueryParam } from '@/lib/text-normalize';
+import { cleanQueryParam, conflictingQueryParams } from '@/lib/text-normalize';
 
 /**
  * GET /api/cis/y-lenh-noi-tru?zyh=&yzlx=cq|ls|dr|zx&yzzt=&page=&pageSize=
@@ -37,6 +37,15 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ ok: false, error: 'Phiên đăng nhập không hợp lệ' }, { status: 401 });
   }
   const sp = req.nextUrl.searchParams;
+  // dot-1690: param lặp mâu thuẫn từng bị sp.get() bỏ giá trị sau
+  // im lặng (tra nhầm bệnh nhân/trang) — 400 tường minh.
+  const conflicting = conflictingQueryParams(sp, ['zyh', 'yzlx', 'yzzt', 'page', 'pageSize']);
+  if (conflicting.length > 0) {
+    return NextResponse.json(
+      { ok: false, error: `Tham số truy vấn bị lặp với giá trị khác nhau: ${conflicting.join(', ')}` },
+      { status: 400 },
+    );
+  }
   const parsed = QuerySchema.safeParse({
     zyh: cleanQueryParam(sp.get('zyh')),
     yzlx: cleanQueryParam(sp.get('yzlx')),

@@ -190,7 +190,7 @@ describe('dot-1619 guard tĩnh component/cache', () => {
     expect(read('src/components/CatalogClient.tsx')).toContain('collapseSearchWhitespace');
     expect(read('src/components/DictionaryLookup.tsx')).toContain('page > totalPages');
     expect(read('src/components/LisPacsBrowser.tsx')).toContain('page > totalPages');
-    expect(read('src/app/nguoi-dung/UsersClient.tsx')).toContain('safeCount(body.total, body.data.length)');
+    expect(read('src/app/nguoi-dung/UsersClient.tsx')).toContain('safeCount(body.total, rows.length)'); // dot-1690: stale từ dot-1662 lọc dòng null (rows=objectRows) — kỳ vọng cũ body.data.length
     expect(read('src/components/DrugUsageDictionary.tsx')).toContain('Array.isArray(json.data.rows)');
     expect(read('src/components/RealMenu.tsx')).toContain('Array.isArray(json.data.nodes)');
     expect(read('src/components/BlockedPanel.tsx')).toContain('firstNonBlank(endpoint)');
