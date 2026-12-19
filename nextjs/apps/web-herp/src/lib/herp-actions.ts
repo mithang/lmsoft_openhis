@@ -300,6 +300,43 @@ export function herpRefreshedSelectValue(
 }
 
 /**
+ * dot-1777: optionsError là một câu chung liệt kê nhãn các select
+ * nạp lỗi ("Không tải được danh sách A, B từ hệ thống gốc, vui
+ * lòng thử lại sau"). Trước đây chỉ đường refresh kiểm kê
+ * (dot-1769, khớp nguyên văn một nhãn) tự xóa khi nạp lại thành
+ * công; nạp đầu/phụ thuộc/reload-all thành công vẫn để câu lỗi cũ
+ * hiện mãi dù danh sách đã tươi, người dùng tưởng hệ thống gốc
+ * vẫn lỗi. Helper này gỡ đúng nhãn vừa nạp thành công khỏi câu
+ * cũ, giữ nguyên lỗi của field chưa nạp lại và mọi thông báo
+ * không đúng mẫu. Khớp nhãn nguyên văn theo biên ", " nên nhãn
+ * chứa dấu phẩy (vd "Kiểu mẫu, quy cách") không bị cắt vụn và
+ * nhãn con (vd "Kho") không xóa oan nhãn dài ("Kho dược").
+ * Nhãn trùng (search/form cùng nhãn) gỡ một lần xuất hiện cho
+ * mỗi lần nạp thành công. Hết nhãn thì '' thật.
+ */
+export function herpClearOptionsError(
+  prev: string,
+  succeededLabels: string[],
+): string {
+  const prefix = 'Không tải được danh sách ';
+  const suffix = ' từ hệ thống gốc, vui lòng thử lại sau';
+  if (!prev.startsWith(prefix) || !prev.endsWith(suffix)) return prev;
+  let middle = prev.slice(prefix.length, prev.length - suffix.length);
+  for (const label of succeededLabels) {
+    if (!label || !middle) continue;
+    if (middle === label) middle = '';
+    else if (middle.startsWith(`${label}, `)) {
+      middle = middle.slice(label.length + 2);
+    } else if (middle.endsWith(`, ${label}`)) {
+      middle = middle.slice(0, -(label.length + 2));
+    } else if (middle.includes(`, ${label}, `)) {
+      middle = middle.replace(`, ${label}, `, ', ');
+    }
+  }
+  return middle ? `${prefix}${middle}${suffix}` : '';
+}
+
+/**
  * dot-1467: YyQuery nhận điều kiện lồng dưới `main`
  * (YyQueryRequest {yy, main:JObject}, controller deserialize vào
  * PurchaseMainYY* theo yy) — gửi phẳng qybm như trang cũ bị backend

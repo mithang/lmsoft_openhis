@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  HERP_READ_ACTIONS, herpAckNestedSelectValue, herpRefreshedSelectValue,
+  HERP_READ_ACTIONS, herpAckNestedSelectValue, herpClearOptionsError,
+  herpRefreshedSelectValue,
   mapHerpSelectOptions, reconcileHerpSelectValue,
   type HerpSelectOption,
 } from '@/lib/herp-actions';
@@ -522,6 +523,8 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
     const fields = selectOptionFields();
     if (!fields.length) return;
     const failedLabels: string[] = [];
+    // dot-1777: nhãn nạp thành công để gỡ khỏi optionsError cũ.
+    const succeededLabels: string[] = [];
     const loadFields = async (
       batch: (HerpField & { optionsKey: string })[],
       parentValues: (f: HerpField & { optionsKey: string }) => string,
@@ -556,6 +559,7 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
         if (r.status === 'rejected') { failedLabels.push(batch[i].label); continue; }
         if (r.value.seq !== optionsSeq.current[r.value.field.optionsKey]) continue;
         const f = r.value.field;
+        succeededLabels.push(f.label);
         loaded[f.optionsKey] = r.value.options;
         const isForm = f.optionsKey.startsWith('form:');
         const isDetail = f.optionsKey.startsWith('detail:');
@@ -606,6 +610,10 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
       setOptionsError(
         `Không tải được danh sách ${failedLabels.join(', ')} từ hệ thống gốc, vui lòng thử lại sau`,
       );
+    } else if (succeededLabels.length) {
+      // dot-1777: nạp lại thành công hết thì gỡ lỗi cũ của các
+      // field này, không để câu lỗi ma hiện mãi.
+      setOptionsError((prev) => herpClearOptionsError(prev, succeededLabels));
     }
   }
 
@@ -671,16 +679,23 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
       if (cancelled) return;
       const loaded: Record<string, HerpSelectOption[]> = {};
       const failedLabels: string[] = [];
+      const succeededLabels: string[] = [];
       for (let i = 0; i < results.length; i++) {
         const r = results[i];
-        if (r.status === 'fulfilled') loaded[r.value.field.optionsKey] = r.value.options;
-        else failedLabels.push(fields[i].label);
+        if (r.status === 'fulfilled') {
+          loaded[r.value.field.optionsKey] = r.value.options;
+          succeededLabels.push(fields[i].label);
+        } else failedLabels.push(fields[i].label);
       }
       setDynamicOptions((prev) => ({ ...prev, ...loaded }));
       if (failedLabels.length) {
         setOptionsError(
           `Không tải được danh sách ${failedLabels.join(', ')} từ hệ thống gốc, vui lòng thử lại sau`,
         );
+      } else if (succeededLabels.length) {
+        // dot-1777: nạp đầu (đổi trang/action) thành công hết thì
+        // gỡ lỗi cũ của các field này khỏi câu chung.
+        setOptionsError((prev) => herpClearOptionsError(prev, succeededLabels));
       }
       const updates: Record<string, string> = {};
       for (const f of fields) {
@@ -879,10 +894,12 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
     const loaded: Record<string, HerpSelectOption[]> = {};
     const updates: Record<string, string> = {};
     const failedLabels: string[] = [];
+    const succeededLabels: string[] = [];
     for (let i = 0; i < results.length; i++) {
       const r = results[i];
       if (r.status === 'fulfilled') {
         if (r.value.seq !== optionsSeq.current[scope === 'form' ? `form:${r.value.field.name}` : r.value.field.name]) continue;
+        succeededLabels.push(r.value.field.label);
         loaded[scope === 'form' ? `form:${r.value.field.name}` : r.value.field.name] = r.value.options;
         // dot-1589: mở Sửa nạp lại option ô con theo cha đã prefill
         // nhưng giữ giá trị con của dòng (fillInput gốc trigger
@@ -929,6 +946,10 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
       setOptionsError(
         `Không tải được danh sách ${failedLabels.join(', ')} từ hệ thống gốc, vui lòng thử lại sau`,
       );
+    } else if (succeededLabels.length) {
+      // dot-1777: đổi cha nạp lại ô con thành công thì gỡ lỗi cũ
+      // của đúng ô con đó (vd đổi kho, pdId tươi lại).
+      setOptionsError((prev) => herpClearOptionsError(prev, succeededLabels));
     }
   }
 
@@ -1205,7 +1226,7 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
             // field này (không xóa lỗi của field khác đang hiện).
             setOptionsError((prev) => (prev
               === `Không tải được danh sách ${refreshField.label} từ hệ thống gốc, vui lòng thử lại sau`
-              ? '' : prev));
+              ? '' : herpClearOptionsError(prev, [refreshField.label])));
           }
         } catch {
           setOptionsError(
