@@ -15,13 +15,11 @@ import { callSettParity } from '@/lib/sett-parity';
  *   'Tổng số lần' (Index:78, Form:48). sycs giữ chuẩn hóa 'Số lần còn
  *   lại' (gốc 'còn lại Số lần', dot-1438).
  * Chỉ sửa cột hiển thị FE, không đổi payload/field submit/rowAction.
- * Residual backend (ngoài scope web-sett): ParityService.FilingList
- * nhánh medical chưa select nlshow/zjh/csny (chỉ id/patId/xm/blh/
- * ksrq/jsrq/zcs/sycs/CreatorCode/CreateTime) nên 2 cột mới trống tới
- * khi backend bổ sung br.zjh + tuổi từ br.csny (xt_brjbxx có csny/zjh:
- * PatSearch/HospForm cùng file đã select). Test dưới khóa đúng select
- * hiện tại để backend sửa xong thì test đỏ nhắc cập nhật, không giả
- * lập dữ liệu ở FE/BFF.
+ * Residual backend lúc dot-1471: FilingList medical chưa select
+ * nlshow/zjh/csny nên 2 cột mới trống — dot-1478 đã bổ sung br.csny/
+ * br.zjh + nlshow tính từ csny theo getAgeFromBirthTime gốc
+ * (AgeTextFromBirthTime), khóa ở test backend dưới; không giả lập
+ * dữ liệu ở FE/BFF.
  */
 
 const read = (rel: string) => readFileSync(join(process.cwd(), rel), 'utf8');
@@ -106,22 +104,65 @@ describe('dot-1471 Sett list BHYT cột đúng gốc Index:61-79', () => {
     expect(fields).toContain("derivedFrom: 'zcs'");
   });
 
-  it('backend residual: FilingList medical chưa select nlshow/zjh/csny; xt_brjbxx có csny/zjh', () => {
+  it('backend dot-1478: FilingList medical select br.csny/br.zjh + nlshow từ csny đúng getAgeFromBirthTime', () => {
     const cs = readRepo('Newtouch.HIS.Sett/Newtouch.Sett.API/Services/ParityService.cs');
-    // Khóa select hiện tại: backend bổ sung br.zjh/tuổi thì cập nhật test này.
+    // Select medical mới: giữ nguyên key cũ, thêm csny/zjh từ xt_brjbxx
+    // (join br sẵn có); commercial không đổi ở dot-1478.
     expect(cs).toContain(
-      'select top 100 f.ybbabId id,f.patId,br.xm,br.blh,f.ksrq,f.jsrq,f.zcs,f.sycs,f.CreatorCode,f.CreateTime',
+      'select top 100 f.ybbabId id,f.patId,br.xm,br.blh,br.csny,br.zjh,f.ksrq,f.jsrq,f.zcs,f.sycs,f.CreatorCode,f.CreateTime',
+    );
+    expect(cs).toContain(
+      'select top 100 f.sbbabId id,f.patId,br.xm,br.blh,f.bxCode,sb.Name bxName,f.ksrq,f.jsrq,f.zcs,f.sycs,f.CreatorCode,f.CreateTime',
+    );
+    expect(cs).not.toContain(
+      'select top 100 f.ybbabId id,f.patId,br.xm,br.blh,f.ksrq',
     );
     // Cột nguồn có thật ở xt_brjbxx (PatSearch/HospForm cùng ParityService).
     expect(cs).toContain('select top 50 patid,blh,xm,xb,csny,zjlx,zjh,phone,dh');
     expect(cs).toContain('select patid,blh,xm,xb,csny,zjlx,zjh,phone,dh,email,brly,bz');
+    // nlshow gán từ csny, chỉ nhánh medical; thuật toán sao gốc
+    // getAgeFromBirthTime: mượn 30 ngày/12 tháng, tháng dư >=6 tròn lên
+    // tuổi, thang tuổi/tháng/ngày(>=3)/giờ(tối thiểu 1), csny
+    // trống/tương lai -> ''.
+    expect(cs).toContain('row["nlshow"] = AgeTextFromBirthTime(');
+    expect(cs).toContain('row.TryGetValue("csny", out csny) ? csny : null, DateTime.Now)');
+    const age = cs.slice(
+      cs.indexOf('private static string AgeTextFromBirthTime'),
+      cs.indexOf('private ResponseBaseOld FilingSubmit'),
+    );
+    for (const token of [
+      'if (begin >= end) return "";',
+      'days = 30 + days',
+      'month = 12 + month',
+      'if (year >= 1) return (year + (month >= 6 ? 1 : 0)) + " tuổi";',
+      'if (month >= 1) return month + " tháng";',
+      'if (days >= 3) return days + " ngày";',
+      'if (nl == 0) nl = 1;',
+      'return nl + " giờ";',
+    ]) {
+      expect(age).toContain(token);
+    }
+    // Gốc JS cùng thuật toán (đối chiếu nguồn formatter).
+    const ui = readRepo('docker/static/js/Newtouch-ui.source.js');
+    const fn = ui.slice(ui.indexOf('function getAgeFromBirthTime'));
+    for (const token of [
+      'days = 30 + days',
+      'month = 12 + month',
+      'if (month >= 6)',
+      "nlStr = nl + ' tuổi'",
+      "nlStr = nl + ' tháng'",
+      "nlStr = nl + ' ngày'",
+      "nlStr = nl + ' giờ'",
+    ]) {
+      expect(fn).toContain(token);
+    }
   });
 
-  it('payload list BHYT: nlshow/zjh phân biệt giữ nguyên qua BFF, không strip/đổi tên', async () => {
+  it('payload list BHYT: nlshow/zjh/csny phân biệt giữ nguyên qua BFF, không strip/đổi tên', async () => {
     const orig = globalThis.fetch;
     const row = {
       id: 'Y1', patId: 'P1', blh: 'BA-1471', xm: 'Nguyen Van A',
-      nlshow: '36 tuổi', zjh: '001234567890',
+      csny: '1990-06-15T00:00:00', nlshow: '36 tuổi', zjh: '001234567890',
       ksrq: '2026-01-01', jsrq: '2026-12-31', zcs: 12, sycs: 5,
     };
     globalThis.fetch = (async () => ({
