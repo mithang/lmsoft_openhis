@@ -11,9 +11,11 @@ export const dynamic = 'force-dynamic';
  * thì không hiện (xem note trên trang nếu có).
  * dot-1477: đủ 5 tab gốc (Thuốc/Nhóm thu phí lớn/Vật tư/Hạng mục thu
  * phí/Tần suất y lệnh) qua CommonLibraryTabs; config tab Thuốc (yp)
- * giữ inline tại trang này, 4 tab còn lại trong component. Thêm/sửa
- * bản ghi thư viện chung (form SysCommon* orgId="*" gốc) chưa wiring:
- * trang ghi rõ, không nút Thêm/Sửa giả.
+ * giữ inline tại trang này, 4 tab còn lại trong component.
+ * dot-1480: Thêm/Sửa bản ghi thư viện chung đúng form SysCommon*
+ * orgId="*" gốc ở cả 5 tab (libraryScope + formAction/submitAction,
+ * BFF cấp orgScope="*", backend ghi bảng Base/xt_yzpc "*"); Đồng bộ
+ * vẫn ghi vào tổ chức session. Chi tiết ở CommonLibraryTabs.
  */
 export default async function Page() {
   const operator = await requireOperator();
@@ -22,10 +24,10 @@ export default async function Page() {
       <h1 className="text-2xl font-bold text-slate-900">Thư viện dùng chung</h1>
       <p className="mt-2 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
         Năm tab dưới đây đọc thư viện chung và đồng bộ mục đã chọn vào cơ sở hiện tại, đúng trang gốc.
-        Thêm/sửa bản ghi ngay trong thư viện chung chưa mở ở cổng mới — không có nút Thêm/Sửa tại đây;
-        quản trị danh mục của cơ sở hiện tại dùng các trang danh mục tương ứng.
+        Thêm mới/Sửa tại đây ghi thẳng vào thư viện chung dùng cho mọi cơ sở — cân nhắc trước khi lưu;
+        quản trị danh mục riêng của cơ sở hiện tại dùng các trang danh mục tương ứng.
       </p>
-      <CommonLibraryTabs medicineConfig={{ title: "Thư viện dùng chung", description: "Thuốc trong thư viện dùng chung + đồng bộ các thuốc đã chọn vào cơ sở hiện tại. Dữ liệu thật qua API gốc — đọc/ghi đúng thao tác gốc.", listAction: 'CommonLibrary_GetGridJson', idField: 'ypId', fields: [{ name: 'ypmc', label: 'Tên thuốc' }, { name: 'ypCode', label: 'Mã thuốc' }, { name: 'py', label: 'Mã vần' }, { name: 'ypgg', label: 'Quy cách' }, { name: 'ycmc', label: 'Nhà sản xuất' }, { name: 'sfdlMc', label: 'Nhóm lớn' }, { name: 'ypflMc', label: 'Phân loại' }, { name: 'lsj', label: 'Giá bán' }, { name: 'zt', label: 'Trạng thái' }], note: "Tích chọn nhiều thuốc rồi bấm Đồng bộ: hệ thống gửi Type=yp kèm danh sách mã thuốc đã chọn (idList) vào cơ sở hiện tại, đúng nút Đồng bộ của tab Thuốc cơ bản gốc; thuốc đã đồng bộ sẽ bị từ chối. Đồng bộ toàn bộ danh mục BHYT (SyncYbyp) không mở — máy chủ chặn, cần quyết định riêng.", toolbarActions: [{ label: 'Đồng bộ thuốc đã chọn', action: 'CommonLibrary_Sync', params: { Type: '=yp' }, selectedIdsParam: 'idList', confirm: 'Đồng bộ các thuốc đã chọn từ thư viện chung vào cơ sở hiện tại?' }] }} />
+      <CommonLibraryTabs medicineConfig={{ title: "Thư viện dùng chung", description: "Thuốc trong thư viện dùng chung + đồng bộ các thuốc đã chọn vào cơ sở hiện tại. Dữ liệu thật qua API gốc — đọc/ghi đúng thao tác gốc.", listAction: 'CommonLibrary_GetGridJson', libraryScope: true, formAction: 'CommonLibrary_GetFormJson', submitAction: 'SysMedicine_SubmitForm', idField: 'ypId', fields: [{ name: 'ypmc', label: 'Tên thuốc', required: true }, { name: 'ypCode', label: 'Mã thuốc', required: true }, { name: 'py', label: 'Mã vần', required: true }, { name: 'ypgg', label: 'Quy cách', required: true }, { name: 'ycmc', label: 'Nhà sản xuất' }, { name: 'sfdlMc', label: 'Nhóm lớn' }, { name: 'ypflMc', label: 'Phân loại' }, { name: 'lsj', label: 'Giá bán', type: 'number', step: 'any', required: true }, { name: 'zt', label: 'Trạng thái' }, { name: 'dlCode', label: 'Nhóm lớn (mã)', required: true, hideInTable: true }, { name: 'bzdw', label: 'Đơn vị đóng gói', required: true, hideInTable: true }, { name: 'jldw', label: 'Đơn vị liều', required: true, hideInTable: true }, { name: 'jl', label: 'Hệ số chuyển đổi liều', type: 'number', required: true, hideInTable: true }, { name: 'ybbz', label: 'Cờ BHYT', type: 'select', required: true, hideInTable: true, options: [{ value: '', label: '==Vui lòng chọn==' }, { value: '1', label: 'Có' }, { value: '0', label: 'Không' }] }, { name: 'zfxz', label: 'Tính chất tự trả', type: 'select', required: true, hideInTable: true, options: [{ value: '', label: '==Vui lòng chọn==' }, { value: '1', label: 'Tự trả' }, { value: '4', label: 'Loại A' }, { value: '5', label: 'Loại B' }, { value: '6', label: 'Loại C' }] }, { name: 'zycldw', label: 'Đơn vị nội trú', required: true, hideInTable: true }, { name: 'mzcldw', label: 'Đơn vị ngoại trú', required: true, hideInTable: true }, { name: 'jx', label: 'Mã dạng bào chế', hideInTable: true }], note: "Tích chọn nhiều thuốc rồi bấm Đồng bộ: hệ thống gửi Type=yp kèm danh sách mã thuốc đã chọn (idList) vào cơ sở hiện tại, đúng nút Đồng bộ của tab Thuốc cơ bản gốc; thuốc đã đồng bộ sẽ bị từ chối. Thêm mới/Sửa ghi thẳng vào thư viện chung như form gốc. Đồng bộ toàn bộ danh mục BHYT (SyncYbyp) không mở — máy chủ chặn, cần quyết định riêng.", toolbarActions: [{ label: 'Đồng bộ thuốc đã chọn', action: 'CommonLibrary_Sync', params: { Type: '=yp' }, selectedIdsParam: 'idList', confirm: 'Đồng bộ các thuốc đã chọn từ thư viện chung vào cơ sở hiện tại?' }] }} />
     </Shell>
   );
 }

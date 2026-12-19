@@ -52,13 +52,27 @@ export const COMMON_LIBRARY_GRID_ACTIONS = new Set([
   'SysMedicalOrderFrequency_GetGridJson',
 ]);
 
+export const COMMON_LIBRARY_FORM_ACTIONS = new Set([
+  'CommonLibrary_GetFormJson',
+  'ChargeCategory_GetFormJson',
+  'SysChargeItem_GetFormJson',
+  'SysMedicalOrderFrequency_GetFormJson',
+  'SysMedicine_SubmitForm',
+  'ChargeCategory_SubmitForm',
+  'SysChargeItem_SubmitForm',
+  'SysMedicalOrderFrequency_SubmitForm',
+]);
+
 export function withBaseOrgScope(
   action: string,
   payload: Record<string, unknown>,
 ): Record<string, unknown> {
   const { libraryScope, ...rest } = payload;
   if (action === 'CommonLibrary_GetGridJson') return { ...rest, orgScope: '*' };
-  if (libraryScope === 'common' && COMMON_LIBRARY_GRID_ACTIONS.has(action)) {
+  if (
+    libraryScope === 'common' &&
+    (COMMON_LIBRARY_GRID_ACTIONS.has(action) || COMMON_LIBRARY_FORM_ACTIONS.has(action))
+  ) {
     return { ...rest, orgScope: '*' };
   }
   return rest;

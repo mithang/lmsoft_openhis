@@ -16,7 +16,8 @@
 // libraryScope='common' + action luoi trong allowlist, de trang danh
 // muc thuong dung chung action van doc to chuc session.
 // Them/sua ban ghi thu vien chung (SysCommon*Form orgId="*" goc) chua
-// wiring: khong submitAction/nut gia, trang ghi ro.
+// wiring o dot nay; dot-1480 da wiring (test dot1480 khoa chi tiet,
+// test nay cap nhat fields/submitAction/BFF/backend theo trang thai moi).
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -49,13 +50,13 @@ const EXPECTED = {
     listAction: 'ChargeCategory_GetTreeGridJson',
     idField: 'dlId',
     fixedParams: { libraryScope: 'common' },
-    fields: ['dlmc', 'dlCode', 'mzzybz', 'dllb', 'fjmc', 'sn', 'zt', 'px'],
+    fields: ['dlmc', 'dlCode', 'mzzybz', 'dllb', 'fjmc', 'sn', 'zt', 'px', 'py', 'ParentId'],
   },
   hc: {
     listAction: 'CommonLibrary_GetGridJson',
     idField: 'ypId',
     fixedParams: { dlCode: '18' },
-    fields: ['ypmc', 'ypCode', 'py', 'ypgg', 'ycmc', 'sfdlMc', 'ypflMc', 'lsj', 'zt'],
+    fields: ['ypmc', 'ypCode', 'py', 'ypgg', 'ycmc', 'sfdlMc', 'ypflMc', 'lsj', 'zt', 'dlCode', 'bzdw', 'jldw', 'jl', 'ybbz', 'zfxz', 'zycldw', 'mzcldw', 'jx'],
   },
   sfxm: {
     listAction: 'SysChargeItem_GetGridJson',
@@ -64,6 +65,7 @@ const EXPECTED = {
     fields: [
       'sfxmmc', 'gg', 'sfxmCode', 'ybdm', 'gjybdm', 'gjybmc',
       'sccj', 'dj', 'sfdlmc', 'cxjje', 'zt', 'px',
+      'py', 'sfdlCode', 'dw', 'mzzybz', 'ybbz', 'ssdj',
     ],
   },
   yzpc: {
@@ -93,14 +95,17 @@ describe('dot-1477 CommonLibrary 5 tab sfdl/hc/sfxm/yzpc', () => {
   });
 
   it.each(Object.entries(EXPECTED))(
-    'tab %s: listAction/idField/fixedParams/fields dung goc, Sync Type+idList, khong submit gia',
+    'tab %s: listAction/idField/fixedParams/fields dung goc, Sync Type+idList, submit thu vien chung dot-1480',
     (key, exp) => {
       const cfg = commonLibraryTabConfigs[key as keyof typeof EXPECTED];
       expect(cfg.listAction).toBe(exp.listAction);
       expect(cfg.idField).toBe(exp.idField);
       expect(cfg.fixedParams).toEqual(exp.fixedParams);
       expect(cfg.fields.map((f) => f.name)).toEqual([...exp.fields]);
-      expect(cfg.submitAction).toBeUndefined();
+      // dot-1480: Them/Sua thu vien chung da wiring that.
+      expect(cfg.libraryScope).toBe(true);
+      expect(cfg.formAction).toBeTruthy();
+      expect(cfg.submitAction).toBeTruthy();
       expect(cfg.deleteAction).toBeUndefined();
       expect(cfg.toolbarActions).toHaveLength(1);
       const sync = cfg.toolbarActions![0];
@@ -116,10 +121,10 @@ describe('dot-1477 CommonLibrary 5 tab sfdl/hc/sfxm/yzpc', () => {
     expect(settlement).toContain('P(r, "sfdl")');
   });
 
-  it('trang: 5 tab qua CommonLibraryTabs, yp inline, ghi ro them/sua chua mo', () => {
+  it('trang: 5 tab qua CommonLibraryTabs, yp inline, ghi ro them/sua ghi vao thu vien chung (dot-1480)', () => {
     expect(page).toContain('<CommonLibraryTabs medicineConfig={');
     expect(page).toContain("params: { Type: '=yp' }, selectedIdsParam: 'idList'");
-    expect(page).toContain('Thêm/sửa bản ghi ngay trong thư viện chung chưa mở');
+    expect(page).toContain('Thêm mới/Sửa tại đây ghi thẳng vào thư viện chung');
     expect(page).not.toContain("action: 'CommonLibrary_SyncYbyp'");
     // Chi tab dang chon mount + key theo tab (yp/hc cung listAction).
     expect(tabs).toContain('<BaseCrudClient key={active} config={config} />');
@@ -148,9 +153,13 @@ describe('dot-1477 CommonLibrary 5 tab sfdl/hc/sfxm/yzpc', () => {
     expect(
       withBaseOrgScope('CommonLibrary_Sync', { libraryScope: 'common', Type: 'sfdl', idList: [1] }),
     ).toEqual({ Type: 'sfdl', idList: [1] });
-    // Action ghi khac co marker cung khong duoc cap orgScope.
+    // dot-1480: submit form thu vien chung co marker duoc cap orgScope;
+    // action ghi ngoai allowlist form/grid van khong duoc cap.
     expect(
       withBaseOrgScope('SysMedicalOrderFrequency_SubmitForm', { libraryScope: 'common' }),
+    ).toEqual({ orgScope: '*' });
+    expect(
+      withBaseOrgScope('SysMedicalOrderFrequency_DeleteForm', { libraryScope: 'common' }),
     ).toEqual({});
     // yp/hc: CommonLibrary_GetGridJson luon orgScope nhu dot-1470, dlCode giu nguyen.
     expect(withBaseOrgScope('CommonLibrary_GetGridJson', { dlCode: '18' })).toEqual({
@@ -163,7 +172,7 @@ describe('dot-1477 CommonLibrary 5 tab sfdl/hc/sfxm/yzpc', () => {
     });
   });
 
-  it('backend: sfdl/sfxm da ScopeOrg; yzpc GetGridJson ScopeOrg, Submit/Delete giu Org', () => {
+  it('backend: sfdl/sfxm da ScopeOrg; yzpc GetGridJson+GetForm/Submit ScopeOrg dot-1480, Delete giu Org', () => {
     const tree = settlement.slice(
       settlement.indexOf('ChargeCategory_GetTreeGridJson'),
       settlement.indexOf('ChargeCategory_GetFormJson'),
@@ -185,8 +194,8 @@ describe('dot-1477 CommonLibrary 5 tab sfdl/hc/sfxm/yzpc', () => {
       settlement.indexOf('SysMedicalOrderFrequency_SubmitForm'),
       settlement.indexOf('SysAgriInsuranceChargeCategory'),
     );
-    expect(yzpcWrite).toContain('ForceIdentity(entity, r, Org(r), yzpcId.HasValue)');
+    expect(yzpcWrite).toContain('var org = ScopeOrg(r);');
+    expect(yzpcWrite).toContain('ForceIdentity(entity, r, org, yzpcId.HasValue)');
     expect(yzpcWrite).toContain('DeleteForm(Org(r), yzpcId.Value)');
-    expect(yzpcWrite).not.toContain('ScopeOrg');
   });
 });

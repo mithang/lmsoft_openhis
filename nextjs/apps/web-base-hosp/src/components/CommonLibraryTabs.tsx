@@ -20,9 +20,23 @@ import { BaseCrudClient, type BaseCrudConfig } from './BaseCrudClient';
  * sfdl/sfxm/yzpc khai fixedParams libraryScope='common' để BFF cấp
  * orgScope="*" cho đúng 3 action lưới này — trang danh mục thường
  * dùng chung action (phân loại phí/hạng mục phí/tần suất) không khai
- * marker nên vẫn đọc tổ chức session. Thêm/sửa bản ghi thư viện
- * chung (form SysCommon* orgId="*" gốc) chưa wiring ở dot này:
- * không hiện nút Thêm/Sửa giả, ghi rõ trên trang.
+ * marker nên vẫn đọc tổ chức session.
+ * dot-1480: Thêm/Sửa bản ghi thư viện chung đúng gốc btn_add/edit1-5
+ * (SysCommonMedicineAdd/SysCommonStuffAdd orgId="*" ->
+ * /SysMedicine/submitForm OrganizeId='*', preload
+ * /CommonLibrary/GetFormJson đọc xt_yp_base; SysCommonChargeCategoryForm
+ * -> /ChargeCategory/SubmitForm?orgId=* preload GetFormJson orgId='*';
+ * ChargeItemForm orgId="*" -> /SysChargeItem/SubmitForm
+ * organizeId='*' preload GetFormJson; SysMedicalOrderFrequencyForm
+ * orgId="*" -> SubmitForm preload GetFormJson orgId). Config khai
+ * libraryScope + formAction/submitAction tương ứng, BFF cấp
+ * orgScope="*" chỉ cho các action đó; backend ScopeOrg ghi bảng
+ * Base (yzpc cùng xt_yzpc OrganizeId="*"). Field bắt buộc theo form
+ * gốc/trang danh mục cùng entity, field form-only hideInTable để cột
+ * lưới giữ nguyên dot-1477; sửa preload bản ghi "*" rồi Ent merge
+ * old nên field ngoài form không bị xóa. Không nút Xóa (gốc không có)
+ * và không ủy quyền khoa dược (kho của tổ chức session, không phải
+ * "*"; submit thuốc không gửi p nên backend empowerment no-op).
  */
 
 export const commonLibraryTabConfigs: Record<'sfdl' | 'hc' | 'sfxm' | 'yzpc', BaseCrudConfig> = {
@@ -32,18 +46,23 @@ export const commonLibraryTabConfigs: Record<'sfdl' | 'hc' | 'sfxm' | 'yzpc', Ba
       'Nhóm thu phí lớn trong thư viện dùng chung + đồng bộ các nhóm đã chọn vào cơ sở hiện tại. Dữ liệu thật qua API gốc — đọc/ghi đúng thao tác gốc.',
     listAction: 'ChargeCategory_GetTreeGridJson',
     fixedParams: { libraryScope: 'common' },
+    libraryScope: true,
+    formAction: 'ChargeCategory_GetFormJson',
+    submitAction: 'ChargeCategory_SubmitForm',
     idField: 'dlId',
     fields: [
-      { name: 'dlmc', label: 'Tên' },
-      { name: 'dlCode', label: 'Mã' },
-      { name: 'mzzybz', label: 'Cờ ngoại trú/nội trú' },
+      { name: 'dlmc', label: 'Tên', required: true },
+      { name: 'dlCode', label: 'Mã', required: true },
+      { name: 'mzzybz', label: 'Cờ ngoại trú/nội trú', type: 'select', required: true, options: [{ value: '', label: '==Vui lòng chọn==' }, { value: '0', label: 'Chung' }, { value: '1', label: 'Ngoại trú' }, { value: '2', label: 'Nội trú' }] },
       { name: 'dllb', label: 'Loại nhóm lớn' },
       { name: 'fjmc', label: 'Phân loại sở thuộc' },
       { name: 'sn', label: 'Thuế suất' },
       { name: 'zt', label: 'Hiệu lực' },
       { name: 'px', label: 'Thứ tự' },
+      { name: 'py', label: 'Mã vần', required: true, hideInTable: true },
+      { name: 'ParentId', label: 'Nhóm lớn cha (mã dlId)', hideInTable: true },
     ],
-    note: 'Tích chọn nhiều nhóm rồi bấm Đồng bộ: hệ thống gửi Type=sfdl kèm danh sách mã nhóm đã chọn (idList) vào cơ sở hiện tại, đúng nút Đồng bộ của tab Nhóm thu phí lớn cơ bản gốc; nhóm đã đồng bộ sẽ bị từ chối.',
+    note: 'Tích chọn nhiều nhóm rồi bấm Đồng bộ: hệ thống gửi Type=sfdl kèm danh sách mã nhóm đã chọn (idList) vào cơ sở hiện tại, đúng nút Đồng bộ của tab Nhóm thu phí lớn cơ bản gốc; nhóm đã đồng bộ sẽ bị từ chối. Thêm mới/Sửa ghi thẳng vào thư viện chung như form gốc.',
     toolbarActions: [
       {
         label: 'Đồng bộ nhóm thu phí đã chọn',
@@ -60,19 +79,31 @@ export const commonLibraryTabConfigs: Record<'sfdl' | 'hc' | 'sfxm' | 'yzpc', Ba
       'Vật tư (nhóm lớn 18) trong thư viện dùng chung + đồng bộ các vật tư đã chọn vào cơ sở hiện tại. Dữ liệu thật qua API gốc — đọc/ghi đúng thao tác gốc.',
     listAction: 'CommonLibrary_GetGridJson',
     fixedParams: { dlCode: '18' },
+    libraryScope: true,
+    formAction: 'CommonLibrary_GetFormJson',
+    submitAction: 'SysMedicine_SubmitForm',
     idField: 'ypId',
     fields: [
-      { name: 'ypmc', label: 'Tên vật tư' },
-      { name: 'ypCode', label: 'Mã vật tư' },
-      { name: 'py', label: 'Mã vần' },
-      { name: 'ypgg', label: 'Quy cách' },
+      { name: 'ypmc', label: 'Tên vật tư', required: true },
+      { name: 'ypCode', label: 'Mã vật tư', required: true },
+      { name: 'py', label: 'Mã vần', required: true },
+      { name: 'ypgg', label: 'Quy cách', required: true },
       { name: 'ycmc', label: 'Nhà sản xuất' },
       { name: 'sfdlMc', label: 'Nhóm lớn' },
       { name: 'ypflMc', label: 'Phân loại' },
-      { name: 'lsj', label: 'Giá bán' },
+      { name: 'lsj', label: 'Giá bán', type: 'number', step: 'any', required: true },
       { name: 'zt', label: 'Trạng thái' },
+      { name: 'dlCode', label: 'Nhóm lớn (mã)', required: true, hideInTable: true },
+      { name: 'bzdw', label: 'Đơn vị đóng gói', required: true, hideInTable: true },
+      { name: 'jldw', label: 'Đơn vị liều', required: true, hideInTable: true },
+      { name: 'jl', label: 'Hệ số chuyển đổi liều', type: 'number', required: true, hideInTable: true },
+      { name: 'ybbz', label: 'Cờ BHYT', type: 'select', required: true, hideInTable: true, options: [{ value: '', label: '==Vui lòng chọn==' }, { value: '1', label: 'Có' }, { value: '0', label: 'Không' }] },
+      { name: 'zfxz', label: 'Tính chất tự trả', type: 'select', required: true, hideInTable: true, options: [{ value: '', label: '==Vui lòng chọn==' }, { value: '1', label: 'Tự trả' }, { value: '4', label: 'Loại A' }, { value: '5', label: 'Loại B' }, { value: '6', label: 'Loại C' }] },
+      { name: 'zycldw', label: 'Đơn vị nội trú', required: true, hideInTable: true },
+      { name: 'mzcldw', label: 'Đơn vị ngoại trú', required: true, hideInTable: true },
+      { name: 'jx', label: 'Mã dạng bào chế', hideInTable: true },
     ],
-    note: 'Tích chọn nhiều vật tư rồi bấm Đồng bộ: hệ thống gửi Type=hc kèm danh sách mã vật tư đã chọn (idList) vào cơ sở hiện tại, đúng nút Đồng bộ của tab Vật tư cơ bản gốc; vật tư đã đồng bộ sẽ bị từ chối.',
+    note: 'Tích chọn nhiều vật tư rồi bấm Đồng bộ: hệ thống gửi Type=hc kèm danh sách mã vật tư đã chọn (idList) vào cơ sở hiện tại, đúng nút Đồng bộ của tab Vật tư cơ bản gốc; vật tư đã đồng bộ sẽ bị từ chối. Thêm mới/Sửa ghi thẳng vào thư viện chung như form gốc.',
     toolbarActions: [
       {
         label: 'Đồng bộ vật tư đã chọn',
@@ -89,23 +120,32 @@ export const commonLibraryTabConfigs: Record<'sfdl' | 'hc' | 'sfxm' | 'yzpc', Ba
       'Hạng mục thu phí trong thư viện dùng chung + đồng bộ các hạng mục đã chọn vào cơ sở hiện tại. Dữ liệu thật qua API gốc — đọc/ghi đúng thao tác gốc.',
     listAction: 'SysChargeItem_GetGridJson',
     fixedParams: { libraryScope: 'common' },
+    libraryScope: true,
+    formAction: 'SysChargeItem_GetFormJson',
+    submitAction: 'SysChargeItem_SubmitForm',
     searchFields: [{ name: 'sfdl', label: 'Mã nhóm thu phí lớn', placeholder: 'Mã nhóm (sfdlCode)' }],
     idField: 'sfxmId',
     fields: [
-      { name: 'sfxmmc', label: 'Tên' },
+      { name: 'sfxmmc', label: 'Tên', required: true },
       { name: 'gg', label: 'Quy cách' },
-      { name: 'sfxmCode', label: 'Mã' },
+      { name: 'sfxmCode', label: 'Mã', required: true },
       { name: 'ybdm', label: 'Mã BHYT' },
       { name: 'gjybdm', label: 'Mã BHYT quốc gia' },
       { name: 'gjybmc', label: 'Tên BHYT quốc gia' },
       { name: 'sccj', label: 'Nhà sản xuất' },
-      { name: 'dj', label: 'Đơn giá' },
-      { name: 'sfdlmc', label: 'Nhóm thu phí lớn' },
+      { name: 'dj', label: 'Đơn giá', type: 'number', step: 'any', required: true },
+      { name: 'sfdlmc', label: 'Nhóm thu phí lớn', hideInForm: true },
       { name: 'cxjje', label: 'Số tiền vượt giá trần' },
       { name: 'zt', label: 'Hiệu lực' },
       { name: 'px', label: 'Thứ tự' },
+      { name: 'py', label: 'Mã vần', required: true, hideInTable: true },
+      { name: 'sfdlCode', label: 'Mã nhóm thu phí lớn', required: true, hideInTable: true },
+      { name: 'dw', label: 'Đơn vị', required: true, hideInTable: true },
+      { name: 'mzzybz', label: 'Cờ ngoại trú/nội trú', type: 'select', required: true, hideInTable: true, options: [{ value: '', label: '==Vui lòng chọn==' }, { value: '0', label: 'Chung' }, { value: '1', label: 'Ngoại trú' }, { value: '2', label: 'Nội trú' }] },
+      { name: 'ybbz', label: 'Cờ BHYT', type: 'select', required: true, hideInTable: true, options: [{ value: '', label: '==Vui lòng chọn==' }, { value: '1', label: 'Có' }, { value: '0', label: 'Không' }] },
+      { name: 'ssdj', label: 'Cấp phẫu thuật', type: 'select', hideInTable: true, options: [{ value: '', label: '==Vui lòng chọn==' }, { value: '1', label: 'Phẫu thuật cấp 1' }, { value: '2', label: 'Phẫu thuật cấp 2' }, { value: '3', label: 'Phẫu thuật cấp 3' }, { value: '4', label: 'Phẫu thuật cấp 4' }] },
     ],
-    note: 'Tích chọn nhiều hạng mục rồi bấm Đồng bộ: hệ thống gửi Type=sfxm kèm danh sách mã hạng mục đã chọn (idList) vào cơ sở hiện tại, đúng nút Đồng bộ của tab Hạng mục thu phí cơ bản gốc; hạng mục đã đồng bộ sẽ bị từ chối.',
+    note: 'Tích chọn nhiều hạng mục rồi bấm Đồng bộ: hệ thống gửi Type=sfxm kèm danh sách mã hạng mục đã chọn (idList) vào cơ sở hiện tại, đúng nút Đồng bộ của tab Hạng mục thu phí cơ bản gốc; hạng mục đã đồng bộ sẽ bị từ chối. Thêm mới/Sửa ghi thẳng vào thư viện chung như form gốc.',
     toolbarActions: [
       {
         label: 'Đồng bộ hạng mục đã chọn',
@@ -122,19 +162,22 @@ export const commonLibraryTabConfigs: Record<'sfdl' | 'hc' | 'sfxm' | 'yzpc', Ba
       'Tần suất y lệnh trong thư viện dùng chung + đồng bộ các tần suất đã chọn vào cơ sở hiện tại. Dữ liệu thật qua API gốc — đọc/ghi đúng thao tác gốc.',
     listAction: 'SysMedicalOrderFrequency_GetGridJson',
     fixedParams: { libraryScope: 'common' },
+    libraryScope: true,
+    formAction: 'SysMedicalOrderFrequency_GetFormJson',
+    submitAction: 'SysMedicalOrderFrequency_SubmitForm',
     idField: 'yzpcId',
     fields: [
-      { name: 'yzpcCode', label: 'Mã' },
-      { name: 'yzpcmc', label: 'Tên tần suất' },
-      { name: 'yzpcmcsm', label: 'Mô tả tên' },
-      { name: 'zxcs', label: 'Số lần thực hiện' },
-      { name: 'zxzq', label: 'Chu kỳ thực hiện' },
-      { name: 'zxzqdw', label: 'Đơn vị thời gian chu kỳ' },
-      { name: 'zbz', label: 'Cờ tuần' },
-      { name: 'zxsj', label: 'Thời gian thực hiện' },
+      { name: 'yzpcCode', label: 'Mã', required: true },
+      { name: 'yzpcmc', label: 'Tên tần suất', required: true },
+      { name: 'yzpcmcsm', label: 'Mô tả tên', required: true },
+      { name: 'zxcs', label: 'Số lần thực hiện', type: 'number', step: '1', required: true },
+      { name: 'zxzq', label: 'Chu kỳ thực hiện', type: 'number', step: '1', required: true },
+      { name: 'zxzqdw', label: 'Đơn vị thời gian chu kỳ', type: 'select', required: true, defaultValue: '1', options: [{ value: '1', label: 'ngày' }, { value: '2', label: 'giờ' }, { value: '3', label: 'Phút' }] },
+      { name: 'zbz', label: 'Cờ tuần', type: 'select', required: true, defaultValue: '1', options: [{ value: '1', label: 'Có' }, { value: '0', label: 'Không' }] },
+      { name: 'zxsj', label: 'Thời gian thực hiện', required: true },
       { name: 'zt', label: 'Hiệu lực' },
     ],
-    note: 'Tích chọn nhiều tần suất rồi bấm Đồng bộ: hệ thống gửi Type=yzpc kèm danh sách mã tần suất đã chọn (idList) vào cơ sở hiện tại, đúng nút Đồng bộ của tab Tần suất y lệnh gốc; tần suất đã đồng bộ sẽ bị từ chối.',
+    note: 'Tích chọn nhiều tần suất rồi bấm Đồng bộ: hệ thống gửi Type=yzpc kèm danh sách mã tần suất đã chọn (idList) vào cơ sở hiện tại, đúng nút Đồng bộ của tab Tần suất y lệnh gốc; tần suất đã đồng bộ sẽ bị từ chối. Thêm mới/Sửa ghi thẳng vào thư viện chung như form gốc.',
     toolbarActions: [
       {
         label: 'Đồng bộ tần suất đã chọn',

@@ -21,13 +21,16 @@ describe('dot-1321 BaseHosp shape A', () => {
     expect(src).toContain("idField: 'id'");
   });
 
-  it('thu-vien-chung: cột SysMedicineVO, bỏ Name/Code + formAction chết', () => {
+  it('thu-vien-chung: cột SysMedicineVO, bỏ Name/Code (dot-1480 thêm field form hideInTable + formAction gốc)', () => {
     const src = page('he-thong/thu-vien-chung');
     expect(fieldsOf(src)).toEqual([
       'ypmc', 'ypCode', 'py', 'ypgg', 'ycmc', 'sfdlMc', 'ypflMc', 'lsj', 'zt',
+      'dlCode', 'bzdw', 'jldw', 'jl', 'ybbz', 'zfxz', 'zycldw', 'mzcldw', 'jx',
     ]);
     expect(src).toContain("idField: 'ypId'");
-    expect(src).not.toContain('CommonLibrary_GetFormJson');
+    // dot-1480: preload sửa đúng gốc SysCommonMedicineAdd
+    // /CommonLibrary/GetFormJson (xt_yp_base), không còn formAction chết.
+    expect(src).toContain("formAction: 'CommonLibrary_GetFormJson'");
     // Sync chọn dòng là dot C — toolbar giữ nguyên, không tự wiring.
     expect(src).toContain('CommonLibrary_Sync');
   });

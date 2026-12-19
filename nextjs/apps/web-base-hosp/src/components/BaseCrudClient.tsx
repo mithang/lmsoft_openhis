@@ -219,6 +219,13 @@ export interface BaseCrudConfig {
    * kèm Staff_SubmitForm. Chỉ gửi khi tải thành công: vắng mặt backend
    * giữ nguyên gán cũ (PListOrClear), gửi rỗng là xóa hết vị trí. */
   staffDutyList?: boolean;
+  /** dot-1480: form Thêm/Sửa thư viện chung (CommonLibrary gốc
+   * SysCommon*Form orgId="*"): preload + submit kèm marker
+   * libraryScope='common' để BFF cấp orgScope="*" cho đúng action
+   * form/submit trong allowlist; lưới đã khai fixedParams marker
+   * (hoặc CommonLibrary_GetGridJson BFF tự cấp). Không khai = trang
+   * danh mục thường đọc/ghi tổ chức session như cũ. */
+  libraryScope?: boolean;
   note?: string;
 }
 
@@ -301,6 +308,12 @@ const btnCls =
   'inline-flex min-h-[40px] items-center rounded-md bg-teal-700 px-4 py-2 text-sm font-medium text-white hover:bg-teal-800 disabled:opacity-50';
 const btnGhostCls =
   'inline-flex min-h-[36px] items-center rounded-md border border-slate-300 px-3 py-1.5 text-sm text-slate-700 hover:bg-slate-50 disabled:opacity-50';
+
+/** dot-1480: marker thư viện chung gửi kèm preload/submit (BFF strip
+ * marker, chỉ cấp orgScope="*" cho action form/submit allowlist). */
+export function libraryScopePayload(config: BaseCrudConfig): Record<string, string> {
+  return config.libraryScope ? { libraryScope: 'common' } : {};
+}
 
 export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
   const [rows, setRows] = useState<Row[]>([]);
@@ -459,7 +472,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
               ]),
             )
           : { keyValue: id };
-        const data = await bffGet(config.formAction, params);
+        const data = await bffGet(config.formAction, { ...params, ...libraryScopePayload(config) });
         if (config.updateAction) {
           const picked = pickFormSource(data);
           if (!picked) {
@@ -554,6 +567,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
         ...nested,
         ...topLevel,
         ...(dutyList !== undefined ? { dutyList } : {}),
+        ...libraryScopePayload(config),
         entity,
       });
       setNotice(ackMessage(data));

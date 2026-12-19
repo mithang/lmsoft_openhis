@@ -435,7 +435,7 @@ namespace Newtouch.HIS.Base.HOSP.API.Controllers
             // Tan suat y lenh cua CommonLibrary doc duoc thu vien chung
             // orgScope="*" (goc GetGridJson(keyword, orgId="*"),
             // Index.cshtml gridList5); khong orgScope thi van Org session
-            // nhu trang tan suat thuong. Chi doc: Submit/Delete giu Org.
+            // nhu trang tan suat thuong.
             return Run(req, r => Svc<ISysMedicalOrderFrequencyRepo>()
                 .GetOrderFrequencyList(ScopeOrg(r), Keyword(r)));
         }
@@ -443,8 +443,12 @@ namespace Newtouch.HIS.Base.HOSP.API.Controllers
         [HttpPost("SysMedicalOrderFrequency_GetFormJson")]
         public ContentResult SysMedicalOrderFrequency_GetFormJson([FromBody] BaseRequest req)
         {
+            // dot-1480: form CommonLibrary SysMedicalOrderFrequencyForm
+            // orgId="*" preload GetFormJson(yzpcId, orgId) goc; ScopeOrg
+            // de doc ban ghi "*" khi BFF cap orgScope, khong marker van
+            // Org session nhu trang tan suat thuong.
             return Run(req, r => Svc<ISysMedicalOrderFrequencyRepo>()
-                .GetOrderFrequencyEntity(KeyInt(r, "yzpcId", "keyValue"), Org(r)));
+                .GetOrderFrequencyEntity(KeyInt(r, "yzpcId", "keyValue"), ScopeOrg(r)));
         }
 
         [HttpPost("SysMedicalOrderFrequency_SubmitForm")]
@@ -454,11 +458,17 @@ namespace Newtouch.HIS.Base.HOSP.API.Controllers
             {
                 var repo = Svc<ISysMedicalOrderFrequencyRepo>();
                 var yzpcId = KeyInt(r, "yzpcId", "keyValue");
-                var old = yzpcId.HasValue ? repo.GetOrderFrequencyEntity(yzpcId.Value, Org(r)) : null;
+                // dot-1480: SubmitForm goc nhan entity.OrganizeId tu form
+                // (CommonLibrary orgId="*", trang thuong org session);
+                // ScopeOrg nhu ChargeCategory/SysChargeItem, cung bang
+                // xt_yzpc, repo kiem trung theo entity.OrganizeId.
+                // DeleteForm giu Org: goc CommonLibrary khong co nut xoa.
+                var org = ScopeOrg(r);
+                var old = yzpcId.HasValue ? repo.GetOrderFrequencyEntity(yzpcId.Value, org) : null;
                 var entity = Ent<SysMedicalOrderFrequencyEntity>(r, old);
                 entity.zbz = entity.zbz ?? "";
                 ApplyFlag(entity, r, "zt", yzpcId.HasValue);
-                ForceIdentity(entity, r, Org(r), yzpcId.HasValue);
+                ForceIdentity(entity, r, org, yzpcId.HasValue);
                 repo.SubmitForm(entity, yzpcId);
                 return Ok("Thao tác thành công.");
             });

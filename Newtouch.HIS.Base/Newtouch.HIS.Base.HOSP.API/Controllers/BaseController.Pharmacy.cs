@@ -74,11 +74,18 @@ namespace Newtouch.HIS.Base.HOSP.API.Controllers
             return Run(req, r =>
             {
                 var keyValue = KeyInt(r);
-                var old = keyValue.HasValue ? Svc<ISysMedicineDmnService>().GetFormJson(keyValue.Value) : null;
+                var org = ScopeOrg(r);
+                // dot-1480: sua ban ghi thu vien chung "*" phai merge old
+                // tu xt_yp_base (CommonLibrary GetFormJson goc), khong
+                // phai xt_yp cua co so: old sai/rong lam model null cac
+                // field ngoai form va SubmitMedicine ghi de len ban Base.
+                var old = !keyValue.HasValue ? null
+                    : org == "*"
+                        ? Svc<ICommonLibraryDmnService>().GetFormJson(keyValue.Value)
+                        : Svc<ISysMedicineDmnService>().GetFormJson(keyValue.Value);
                 var model = Ent<SysMedicineVO>(r, old);
                 ApplyFlag(model, r, "zt", keyValue.HasValue);
                 model.ycmc = model.ycmc ?? "";
-                var org = ScopeOrg(r);
                 RequireMedicalOrg(org, allowStar: true);
                 ForceIdentity(model, r, org, keyValue.HasValue);
                 Svc<ISysMedicineDmnService>().SubmitMedicine(model, keyValue);
