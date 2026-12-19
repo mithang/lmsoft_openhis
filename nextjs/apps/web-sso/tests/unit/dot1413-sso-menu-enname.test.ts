@@ -44,7 +44,9 @@ describe('dot1413 MenuWrite EnName theo gốc SysModule/Form', () => {
 
   it('field hiển thị: nhãn gốc "Menu tiếng Anh", không required, maxLength 50 theo entity', () => {
     expect(menu).toContain('Menu tiếng Anh (EnName)');
-    const field = menu.match(/<input data-testid="menu-enname"[^>]*>/)?.[0] ?? '';
+    // dot-1442: [^>]* cắt cụt tại '>' của '=>' trong onChange nên assert
+    // set('enName', ...) tự hỏng dù production đúng; khớp tới '/>' đóng input.
+    const field = menu.match(/<input data-testid="menu-enname"[\s\S]*?\/>/)?.[0] ?? '';
     expect(field).not.toBe('');
     expect(field).toContain('maxLength={50}');
     expect(field).toContain('value={form.enName}');
