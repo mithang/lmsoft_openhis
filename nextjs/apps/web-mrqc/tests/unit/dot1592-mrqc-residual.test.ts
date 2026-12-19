@@ -37,8 +37,11 @@ describe('dot-1592 MRQC residual chắc chắn', () => {
     );
     // dot-1608: empty qua emptyProps (thêm phân biệt trang vượt tổng),
     // wording rỗng thật/không khớp giữ nguyên.
-    expect(sso).toContain("{...emptyProps(state.grid, state.applied, 'dòng nhật ký')}");
-    expect(sso).toContain("{...emptyProps(state.grid, state.applied, 'vai trò')}");
+    // dot-1629 (verify dot-1624 FAIL): emptyProps nhận loadedApplied
+    // (từ khóa đã tải thành công), không còn state.applied.
+    expect(sso).toContain("{...emptyProps(state.grid, state.loadedApplied, 'dòng nhật ký')}");
+    expect(sso).toContain("{...emptyProps(state.grid, state.loadedApplied, 'vai trò')}");
+    expect(sso).not.toContain('state.applied');
     expect(sso).toContain('`Không tìm thấy ${noun} nào`');
     expect(sso).toContain('`Chưa có ${noun} nào`');
     expect(sso).toContain('khớp từ khóa đã tải “${loadedApplied}” trong dữ liệu trả về');

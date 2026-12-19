@@ -31,7 +31,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ ok: false, error: 'Tham số không hợp lệ' }, { status: 400 });
   }
   if (!isSsoAdminReadAction(parsed.data.action)) {
-    return NextResponse.json({ ok: false, error: 'Tác không nằm trong danh sách cho phép' }, { status: 403 });
+    return NextResponse.json({ ok: false, error: 'Thao tác không nằm trong danh sách cho phép' }, { status: 403 });
   }
   const { action, keyword, page, rows } = parsed.data;
   try {

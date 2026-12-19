@@ -98,7 +98,12 @@ export function UsersClient() {
       }
       if (seq !== seqRef.current) return;
       setRows(body.data);
-      setTotal(typeof body.total === 'number' ? body.total : body.data.length);
+      // dot-1629: total âm/lẻ/không hữu hạn không hiện thẳng lên đếm/trang.
+      setTotal(
+        typeof body.total === 'number' && Number.isFinite(body.total) && body.total >= 0
+          ? Math.floor(body.total)
+          : body.data.length,
+      );
       setLoaded({ keyword: appliedKeyword, dept, page, pageSize });
     } catch (e: unknown) {
       if (seq !== seqRef.current) return;
@@ -136,7 +141,7 @@ export function UsersClient() {
           .map(([code, name]) => ({ code, name }))
           .sort((a, b) => a.name.localeCompare(b.name, 'vi')),
       );
-      setDeptTruncated(typeof body.total === 'number' && body.total > body.data.length);
+      setDeptTruncated(typeof body.total === 'number' && Number.isFinite(body.total) && body.total > body.data.length);
     } catch (e: unknown) {
       setDeptOptions([]);
       setDeptTruncated(false);

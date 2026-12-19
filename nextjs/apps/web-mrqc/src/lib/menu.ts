@@ -11,6 +11,8 @@
  * dịch/thêm dấu.
  */
 
+import { normalizeSearchText } from './browse-filter';
+
 export interface MenuNode {
   id: string;
   parentId: string | null;
@@ -47,10 +49,7 @@ export const WORKSPACE_ORDER: Workspace[] = ['Ngoại trú', 'Nội trú', 'Vi�
  * vẫn chuẩn hóa để dữ liệu sau này có dấu cũng xếp đúng).
  */
 export function workspaceOf(name: string): Workspace {
-  const norm = (name ?? '')
-    .toLowerCase()
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '');
+  const norm = normalizeSearchText(name ?? '');
   if (norm.includes('ngoai tru')) return 'Ngoại trú';
   if (norm.includes('noi tru')) return 'Nội trú';
   if (norm.includes('thu phi') || norm.includes('chi phi') || norm.includes('vien phi')) return 'Viện phí';

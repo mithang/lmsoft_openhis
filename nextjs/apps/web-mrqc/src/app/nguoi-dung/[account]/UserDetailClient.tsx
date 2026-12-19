@@ -1,7 +1,7 @@
 'use client';
 import { friendlyErrorMessage } from '@his-next/i18n';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { ErrorState, LoadingState } from '@his-next/ui-web';
 import { lockText, type UserRow } from '../UsersClient';
@@ -35,37 +35,48 @@ export function UserDetailClient({ account }: { account: string }) {
   const [row, setRow] = useState<UserRow | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
 
-  useEffect(() => {
-    let cancelled = false;
+  // dot-1629: lỗi tải có nút thử lại đúng tài khoản đang xem (trước đây
+  // chỉ có đường quay lại danh sách); phản hồi muộn của tài khoản cũ
+  // không ghi đè tài khoản mới.
+  const seqRef = useRef(0);
+  const load = useCallback(async () => {
+    const seq = ++seqRef.current;
     setRow(null);
     setLoadError(null);
-    fetch(`/api/nguoi-dung/${encodeURIComponent(account)}`, { credentials: 'same-origin' })
-      .then(async (r) => {
-        const body = (await r.json().catch(() => null)) as DetailResponse | null;
-        if (!r.ok || !body?.ok || !body.data) {
-          throw new Error(
-            body?.error ??
-              (r.status === 401
-                ? 'Phiên đăng nhập đã hết hạn — đăng nhập lại.'
-                : r.status === 404
-                  ? `Không tìm thấy người dùng có tài khoản “${account}”.`
-                  : `Không tải được dữ liệu (HTTP ${r.status})`),
-          );
-        }
-        if (!cancelled) setRow(body.data);
-      })
-      .catch((e: unknown) => {
-        if (!cancelled) setLoadError(friendlyErrorMessage(e, 'Không tải được dữ liệu'));
+    try {
+      const r = await fetch(`/api/nguoi-dung/${encodeURIComponent(account)}`, {
+        credentials: 'same-origin',
       });
-    return () => {
-      cancelled = true;
-    };
+      const body = (await r.json().catch(() => null)) as DetailResponse | null;
+      if (!r.ok || !body?.ok || !body.data) {
+        throw new Error(
+          body?.error ??
+            (r.status === 401
+              ? 'Phiên đăng nhập đã hết hạn — đăng nhập lại.'
+              : r.status === 404
+                ? `Không tìm thấy người dùng có tài khoản “${account}”.`
+                : `Không tải được dữ liệu (HTTP ${r.status})`),
+        );
+      }
+      if (seq !== seqRef.current) return;
+      setRow(body.data);
+    } catch (e: unknown) {
+      if (seq !== seqRef.current) return;
+      setLoadError(friendlyErrorMessage(e, 'Không tải được dữ liệu'));
+    }
   }, [account]);
+
+  useEffect(() => {
+    void load();
+    return () => {
+      seqRef.current += 1;
+    };
+  }, [load]);
 
   if (loadError) {
     return (
       <div data-testid="nguoi-dung-detail-error">
-        <ErrorState title="Không tải được hồ sơ người dùng" description={loadError} />
+        <ErrorState title="Không tải được hồ sơ người dùng" description={loadError} onRetry={() => void load()} />
         <p className="mt-4">
           <Link prefetch={false} href="/nguoi-dung" className="text-sm font-medium text-teal-800 underline hover:text-teal-900">
             ← Quay lại danh sách người dùng

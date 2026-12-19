@@ -6,6 +6,8 @@
  * (0=Chung, 1=Ngoại trú, 2=Nằm viện); NoticeRange chưa có tài liệu enum
  * trong repo nên chỉ hiện mã thô, không bịa nhãn.
  */
+import { normalizeSearchText } from './browse-filter';
+
 export interface NoticeGroupRow {
   Id?: string | null;
   GroupTag?: string | null;
@@ -39,11 +41,11 @@ export function normalizeNoticeGroups(rows: NoticeGroupRow[]): NoticeGroupRow[] 
     .sort((a, b) => String(a.GroupTag ?? '').localeCompare(String(b.GroupTag ?? '')));
 }
 
-/** Lọc client-side theo từ khóa trên mã/tên/mô tả nhóm (không phân biệt hoa thường). */
+/** Lọc client-side theo từ khóa trên mã/tên/mô tả nhóm (không phân biệt hoa thường/dấu, dot-1629). */
 export function filterNoticeGroups(rows: NoticeGroupRow[], keyword: string): NoticeGroupRow[] {
-  const k = keyword.trim().toLowerCase();
+  const k = normalizeSearchText(keyword).trim();
   if (!k) return rows;
   return rows.filter((r) =>
-    [r.GroupTag, r.GroupName, r.GroupDesc].some((v) => String(v ?? '').toLowerCase().includes(k)),
+    [r.GroupTag, r.GroupName, r.GroupDesc].some((v) => normalizeSearchText(v).includes(k)),
   );
 }

@@ -152,10 +152,15 @@ export function ManageBrowse({
       try {
         const qs = new URLSearchParams(Object.fromEntries(Object.entries(requested).filter(([, v]) => v !== '')));
         const res = await fetch(`${apiPath}?${qs.toString()}`);
-        const json = (await res.json()) as { ok: boolean; data?: Row[]; error?: string };
-        if (!res.ok || !json.ok) throw new Error(json.error ?? `Tải dữ liệu thất bại (HTTP ${res.status})`);
+        // dot-1629: body rỗng/không phải JSON hoặc data không phải mảng
+        // là lỗi tải (kèm HTTP), không nuốt thành danh sách trống.
+        const json = (await res.json().catch(() => null)) as
+          | { ok?: boolean; data?: Row[]; error?: string }
+          | null;
+        if (!res.ok || !json?.ok || !Array.isArray(json.data))
+          throw new Error(json?.error ?? `Tải dữ liệu thất bại (HTTP ${res.status})`);
         if (seq !== seqRef.current) return;
-        setRows(Array.isArray(json.data) ? json.data : []);
+        setRows(json.data as Row[]);
         setLoadedParams(requested);
       } catch (e) {
         if (seq !== seqRef.current) return;

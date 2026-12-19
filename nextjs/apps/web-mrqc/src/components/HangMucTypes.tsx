@@ -1,7 +1,7 @@
 'use client';
 import { friendlyErrorMessage } from '@his-next/i18n';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { ErrorState, LoadingState } from '@his-next/ui-web';
 import type { BllxRecord, BlmbRecord } from '@/lib/manage-api';
@@ -15,7 +15,7 @@ import { summarizeHangMucTypes } from '@/lib/hang-muc';
  * Đủ loading / empty / error / success. Tên loại giữ nguyên văn API.
  */
 interface TreeResponse {
-  ok: boolean;
+  ok?: boolean;
   data?: { types: BllxRecord[]; templates: BlmbRecord[] };
   error?: string;
 }
@@ -25,25 +25,35 @@ export function HangMucTypes() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    let cancelled = false;
-    (async () => {
-      try {
-        const res = await fetch('/api/qc/cay-loai-mau');
-        const json = (await res.json()) as TreeResponse;
-        if (!res.ok || !json.ok || !json.data)
-          throw new Error(json.error ?? `Tải dữ liệu thất bại (HTTP ${res.status})`);
-        if (!cancelled) setData(json.data);
-      } catch (e) {
-        if (!cancelled) setError(friendlyErrorMessage(e, 'Không tải được cây loại mẫu bệnh án'));
-      } finally {
-        if (!cancelled) setLoading(false);
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
+  // dot-1629: thử lại tại chỗ, body rỗng/data sai shape là lỗi kèm HTTP.
+  const seqRef = useRef(0);
+  const load = useCallback(async () => {
+    const seq = ++seqRef.current;
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await fetch('/api/qc/cay-loai-mau');
+      const json = (await res.json().catch(() => null)) as TreeResponse | null;
+      const data = json?.data;
+      if (!res.ok || !json?.ok || !data || !Array.isArray(data.types) || !Array.isArray(data.templates))
+        throw new Error(json?.error ?? `Tải dữ liệu thất bại (HTTP ${res.status})`);
+      if (seq !== seqRef.current) return;
+      setData(data);
+    } catch (e) {
+      if (seq !== seqRef.current) return;
+      setData(null);
+      setError(friendlyErrorMessage(e, 'Không tải được cây loại mẫu bệnh án'));
+    } finally {
+      if (seq === seqRef.current) setLoading(false);
+    }
   }, []);
+
+  useEffect(() => {
+    void load();
+    return () => {
+      seqRef.current += 1;
+    };
+  }, [load]);
 
   const summary = useMemo(
     () => (data ? summarizeHangMucTypes(data.types, data.templates) : null),
@@ -56,7 +66,7 @@ export function HangMucTypes() {
       <ErrorState
         title="Không tải được cây loại mẫu bệnh án"
         description={error ?? 'Không tải được dữ liệu'}
-        onRetry={() => window.location.reload()}
+        onRetry={() => void load()}
       />
     );
 

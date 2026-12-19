@@ -59,12 +59,14 @@ describe('dot-1608 MRQC residual chắc chắn', () => {
   });
 
   it('lưới nhật ký/vai trò: trang vượt tổng phân biệt, tìm lại đúng điều kiện vẫn tải', () => {
-    expect(sso).toContain('function emptyProps(grid: SsoAdminGrid<unknown> | null, applied: string, noun: string)');
+    expect(sso).toContain('function emptyProps(grid: SsoAdminGrid<unknown> | null, loadedApplied: string, noun: string)');
     expect(sso).toContain('grid.records > 0 && grid.rows.length === 0');
     expect(sso).toContain('Trang này không có ${noun} nào');
     expect(sso).toContain('Điều kiện đã tìm có tổng ${grid.records} dòng nhưng trang ${grid.page} không có dòng nào.');
-    expect(sso).toContain("{...emptyProps(state.grid, state.applied, 'dòng nhật ký')}");
-    expect(sso).toContain("{...emptyProps(state.grid, state.applied, 'vai trò')}");
+    // dot-1629 (verify dot-1624 FAIL): emptyProps nhận loadedApplied.
+    expect(sso).toContain("{...emptyProps(state.grid, state.loadedApplied, 'dòng nhật ký')}");
+    expect(sso).toContain("{...emptyProps(state.grid, state.loadedApplied, 'vai trò')}");
+    expect(sso).not.toContain('state.applied');
     expect(sso).toContain('if (kw === applied && page === 1) void load();');
     expect(sso).toContain('{keywordChanged ? (');
     expect(sso).not.toContain('{keywordChanged && !loading ? (');

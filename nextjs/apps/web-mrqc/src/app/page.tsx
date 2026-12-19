@@ -4,6 +4,7 @@ import { formatNumber } from '@his-next/i18n';
 import { getDepartList, getDrugFormulationUsageList, getMediUsageList, getMenuList, getOrgList, getSysUserPage, getRegAppList } from '@/lib/baseapi';
 import { requireOperator } from '@/lib/require-operator';
 import { Shell } from '@/components/Shell';
+import { normalizeSearchText } from '@/lib/browse-filter';
 
 export const dynamic = 'force-dynamic';
 
@@ -30,7 +31,10 @@ export default async function DashboardPage({ searchParams }: PageProps) {
   const operator = await requireOperator();
   const sp = await searchParams;
   const q = (sp.q ?? '').trim();
-  const page = Math.max(1, Number(sp.page ?? '1') || 1);
+  // dot-1629: page phải là số nguyên >= 1 (?page=2.5 trước đây hiện
+  // "Trang 2.5" và cắt dòng lệch trang).
+  const pageRaw = Number(sp.page ?? '1');
+  const page = Number.isFinite(pageRaw) ? Math.max(1, Math.floor(pageRaw)) : 1;
   const rowsPerPage = 10;
   const yplx = sp.yplx === '1' || sp.yplx === '2' ? Number(sp.yplx) : undefined;
 
@@ -48,7 +52,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
   const formulations = formRes.status === 'fulfilled' ? formRes.value : null;
   const filtered = drugs
     ? q
-      ? drugs.filter((r) => `${r.yfmc ?? ''} ${r.yfCode ?? ''} ${r.py ?? ''}`.toLowerCase().includes(q.toLowerCase()))
+      ? drugs.filter((r) => normalizeSearchText(`${r.yfmc ?? ''} ${r.yfCode ?? ''} ${r.py ?? ''}`).includes(normalizeSearchText(q)))
       : drugs
     : null;
   const totalPages = filtered ? Math.max(1, Math.ceil(filtered.length / rowsPerPage)) : 1;

@@ -62,15 +62,35 @@ type Tab = 'cho-xu-ly' | 'chua-doc';
 
 export function NoticeTabs() {
   const [tab, setTab] = useState<Tab>('chua-doc');
+  // dot-1629: tab có id/aria-controls + vùng tabpanel tương ứng, phím
+  // mũi tên/Home/End chuyển tab theo mẫu ARIA tabs (trước đây chỉ có
+  // role=tab/aria-selected trơ, trình đọc màn hình không biết vùng nội dung).
+  const onTabKeyDown = (e: React.KeyboardEvent) => {
+    const order: Tab[] = ['chua-doc', 'cho-xu-ly'];
+    const idx = order.indexOf(tab);
+    let next: Tab | null = null;
+    if (e.key === 'ArrowRight') next = order[(idx + 1) % order.length];
+    else if (e.key === 'ArrowLeft') next = order[(idx - 1 + order.length) % order.length];
+    else if (e.key === 'Home') next = order[0];
+    else if (e.key === 'End') next = order[order.length - 1];
+    if (!next) return;
+    e.preventDefault();
+    setTab(next);
+    document.getElementById(`notice-tab-${next}`)?.focus();
+  };
   return (
     <div className="mt-4" data-testid="notice-tabs">
       <div role="tablist" aria-label="Thông báo chưa đọc / chờ xử lý" className="flex flex-wrap gap-1">
         <button
           type="button"
           role="tab"
+          id="notice-tab-chua-doc"
+          aria-controls="notice-panel-chua-doc"
           aria-selected={tab === 'chua-doc'}
+          tabIndex={tab === 'chua-doc' ? 0 : -1}
           data-testid="notice-tab-chua-doc"
           onClick={() => setTab('chua-doc')}
+          onKeyDown={onTabKeyDown}
           className={`min-h-[44px] rounded-md px-4 py-2 text-sm font-medium ${tab === 'chua-doc' ? 'bg-teal-700 text-white' : 'bg-white text-slate-800 ring-1 ring-slate-300 hover:bg-slate-100'}`}
         >
           Chưa đọc
@@ -78,15 +98,20 @@ export function NoticeTabs() {
         <button
           type="button"
           role="tab"
+          id="notice-tab-cho-xu-ly"
+          aria-controls="notice-panel-cho-xu-ly"
           aria-selected={tab === 'cho-xu-ly'}
+          tabIndex={tab === 'cho-xu-ly' ? 0 : -1}
           data-testid="notice-tab-cho-xu-ly"
           onClick={() => setTab('cho-xu-ly')}
+          onKeyDown={onTabKeyDown}
           className={`min-h-[44px] rounded-md px-4 py-2 text-sm font-medium ${tab === 'cho-xu-ly' ? 'bg-teal-700 text-white' : 'bg-white text-slate-800 ring-1 ring-slate-300 hover:bg-slate-100'}`}
         >
           Chờ xử lý
         </button>
       </div>
       {tab === 'chua-doc' ? (
+        <div role="tabpanel" id="notice-panel-chua-doc" aria-labelledby="notice-tab-chua-doc">
         <ManageBrowse
           apiPath="/api/qc/thong-bao/chua-doc"
           defaultParams={{}}
@@ -101,7 +126,9 @@ export function NoticeTabs() {
           clientSearchFields={['Title', 'Content', 'SendFrom', 'Recipient']}
           clientSearchLabel="Tìm trong tin chưa đọc đã tải"
         />
+        </div>
       ) : (
+        <div role="tabpanel" id="notice-panel-cho-xu-ly" aria-labelledby="notice-tab-cho-xu-ly">
         <ManageBrowse
           apiPath="/api/qc/thong-bao/cho-xu-ly"
           defaultParams={{}}
@@ -116,6 +143,7 @@ export function NoticeTabs() {
           clientSearchFields={['Title', 'Content', 'SendFrom', 'Recipient']}
           clientSearchLabel="Tìm trong tin chờ xử lý đã tải"
         />
+        </div>
       )}
     </div>
   );

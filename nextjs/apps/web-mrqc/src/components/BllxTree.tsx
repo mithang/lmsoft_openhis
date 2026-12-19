@@ -1,10 +1,11 @@
 'use client';
 import { friendlyErrorMessage } from '@his-next/i18n';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AppButton, ErrorState, LoadingState } from '@his-next/ui-web';
 import type { BllxRecord, BlmbRecord } from '@/lib/manage-api';
 import { buildBllxTree } from '@/lib/bllx-tree';
+import { normalizeSearchText } from '@/lib/browse-filter';
 
 /**
  * Cây loại bệnh án → mẫu con (dot-83 #86a).
@@ -22,7 +23,7 @@ import { buildBllxTree } from '@/lib/bllx-tree';
  */
 
 interface TreeResponse {
-  ok: boolean;
+  ok?: boolean;
   data?: { types: BllxRecord[]; templates: BlmbRecord[] };
   error?: string;
 }
@@ -41,39 +42,49 @@ export function BllxTree() {
   const [selectedType, setSelectedType] = useState<BllxRecord | null>(null);
   const [selectedTemplate, setSelectedTemplate] = useState<BlmbRecord | null>(null);
 
-  useEffect(() => {
-    let cancelled = false;
-    (async () => {
-      try {
-        const res = await fetch('/api/qc/cay-loai-mau');
-        const json = (await res.json()) as TreeResponse;
-        if (!res.ok || !json.ok || !json.data) throw new Error(json.error ?? `Tải dữ liệu thất bại (HTTP ${res.status})`);
-        if (cancelled) return;
-        setTypes(json.data.types);
-        setTemplates(json.data.templates);
-      } catch (e) {
-        if (!cancelled) {
-          setTypes(null);
-          setTemplates(null);
-          setError(friendlyErrorMessage(e, 'Không tải được cây loại mẫu bệnh án'));
-        }
-      } finally {
-        if (!cancelled) setLoading(false);
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
+  // dot-1629: thử lại tải lại tại chỗ (không reload cả trang mất từ khóa),
+  // body rỗng/data sai shape là lỗi kèm HTTP, phản hồi muộn không ghi đè.
+  const seqRef = useRef(0);
+  const load = useCallback(async () => {
+    const seq = ++seqRef.current;
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await fetch('/api/qc/cay-loai-mau');
+      const json = (await res.json().catch(() => null)) as TreeResponse | null;
+      const data = json?.data;
+      if (!res.ok || !json?.ok || !data || !Array.isArray(data.types) || !Array.isArray(data.templates))
+        throw new Error(json?.error ?? `Tải dữ liệu thất bại (HTTP ${res.status})`);
+      if (seq !== seqRef.current) return;
+      setTypes(data.types);
+      setTemplates(data.templates);
+    } catch (e) {
+      if (seq !== seqRef.current) return;
+      setTypes(null);
+      setTemplates(null);
+      setError(friendlyErrorMessage(e, 'Không tải được cây loại mẫu bệnh án'));
+    } finally {
+      if (seq === seqRef.current) setLoading(false);
+    }
   }, []);
+
+  useEffect(() => {
+    void load();
+    return () => {
+      seqRef.current += 1;
+    };
+  }, [load]);
 
   const tree = useMemo(
     () => (types && templates ? buildBllxTree(types, templates) : null),
     [types, templates],
   );
 
-  const q = query.trim().toLowerCase();
+  // dot-1629: tìm không phân biệt dấu (dữ liệu gốc không dấu, người dùng
+  // gõ có dấu vẫn khớp) — cùng chuẩn hóa với ManageBrowse.
+  const q = normalizeSearchText(query).trim();
   const matches = (t: BlmbRecord) =>
-    fmt(t.Mbmc).toLowerCase().includes(q) || fmt(t.Mbbm).toLowerCase().includes(q);
+    normalizeSearchText(t.Mbmc).includes(q) || normalizeSearchText(t.Mbbm).includes(q);
   const visibleNodes = useMemo(() => {
     if (!tree) return [];
     return tree.nodes
@@ -116,7 +127,7 @@ export function BllxTree() {
       <ErrorState
         title="Không tải được cây loại mẫu bệnh án"
         description={error ?? 'Không tải được dữ liệu'}
-        onRetry={() => window.location.reload()}
+        onRetry={() => void load()}
       />
     );
 
@@ -144,7 +155,13 @@ export function BllxTree() {
           <input
             type="text"
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
+            onChange={(e) => {
+              setQuery(e.target.value);
+              // dot-1629: chi tiết đã chọn có thể không còn khớp từ khóa
+              // mới — đóng lại như ManageBrowse (dot-1608).
+              setSelectedType(null);
+              setSelectedTemplate(null);
+            }}
             placeholder="vd. 00338 hoặc Nhap vien…"
             aria-label="Tìm mẫu bệnh án (tên hoặc mã mẫu)"
             className="min-h-[44px] rounded-md border border-slate-300 px-3 text-base outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-600"
