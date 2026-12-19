@@ -180,43 +180,47 @@ namespace Newtouch.Infrastructure
             return BeginTrans();
         }
 
-        public void Insert(object entity)
+        // dot-486: tra rows-affected de caller kiem tra write quan trong
+        // (truoc day void, nuot ExecuteCommand -> success gia khi 0 dong).
+        // Khong throw toan cuc: nhieu caller cu co the update/delete 0
+        // dong hop le, chua truy vet het; noi nao contract ro thi check.
+        public int Insert(object entity)
         {
-            if (entity == null) return;
+            if (entity == null) return 0;
             dynamic db = _db;
             if (entity is System.Collections.IEnumerable en && !(entity is string))
             {
                 var items = en.Cast<object>().ToList();
-                if (items.Count == 0) return;
+                if (items.Count == 0) return 0;
                 var elemType = items[0].GetType();
                 var listType = typeof(List<>).MakeGenericType(elemType);
                 var typedList = Activator.CreateInstance(listType);
                 var add = listType.GetMethod("Add");
                 foreach (var o in items) add.Invoke(typedList, new[] { o });
-                ((dynamic)db.Insertable((dynamic)typedList)).ExecuteCommand();
+                return ((dynamic)db.Insertable((dynamic)typedList)).ExecuteCommand();
             }
             else
             {
-                ((dynamic)db.Insertable((dynamic)entity)).ExecuteCommand();
+                return ((dynamic)db.Insertable((dynamic)entity)).ExecuteCommand();
             }
         }
 
-        public void Update(object entity)
+        public int Update(object entity)
         {
-            if (entity == null) return;
-            UpdatePartialHelper.UpdateEntity(_db, entity, null, null);
+            if (entity == null) return 0;
+            return UpdatePartialHelper.UpdateEntity(_db, entity, null, null);
         }
 
-        public void Delete(object entity)
+        public int Delete(object entity)
         {
-            if (entity == null) return;
+            if (entity == null) return 0;
             dynamic db = _db;
-            ((dynamic)db.Deleteable((dynamic)entity)).ExecuteCommand();
+            return ((dynamic)db.Deleteable((dynamic)entity)).ExecuteCommand();
         }
 
-        public void Delete<T>(Expression<Func<T, bool>> where) where T : class, new()
+        public int Delete<T>(Expression<Func<T, bool>> where) where T : class, new()
         {
-            _db.Deleteable<T>().Where(where).ExecuteCommand();
+            return _db.Deleteable<T>().Where(where).ExecuteCommand();
         }
 
         public int ExecuteSqlCommand(string sql, params SugarParameter[] parameters)

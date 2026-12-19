@@ -1061,8 +1061,12 @@ WHERE rdb.applyNo=@applyNo
 
                         foreach (var zxpc in tyParam.executeBatchDetail)
                         {
+                            // dot-486: khong co chi tiet tra hieu luc / khong cap nhat duoc co
+                            // tra thuoc thi fail ro (return trong using -> rollback), khong
+                            // Complete+SUCCESS khi chua tra dong nao. Success hop le giu nguyen.
+                            if (zxpc.tyRpDetail == null || zxpc.tyRpDetail.Count == 0) return string.Format("Đơn trả thuốc【{0}】Không có chi tiết thuốc trả hiệu lực!", rd.applyNo);
                             //Sửa cờ phát thuốc
-                            zyyzxxRepo.UpdateFybzTy(tyParam.yzId, zxpc.zxId, rd.userCode, rd.organizeId, db);
+                            if (zyyzxxRepo.UpdateFybzTy(tyParam.yzId, zxpc.zxId, rd.userCode, rd.organizeId, db) <= 0) return string.Format("Đơn trả thuốc【{0}】Không cập nhật được cờ trả thuốc của y lệnh, vui lòng tải lại dữ liệu và thử lại!", rd.applyNo);
                             var ypyzxxid= yzxxRepo.SelectDataByYzId(tyParam.yzId,zxpc.zxId, rd.organizeId);
                             zxpc.tyRpDetail.ForEach(yp =>
                             {
@@ -1087,13 +1091,13 @@ WHERE rdb.applyNo=@applyNo
                                     zsm = yp.zsm,
                                     sfcl = yp.sfcl
                                 };
-                                db.Insert(czjl);
+                                if (db.Insert(czjl) <= 0) throw new Exception(string.Format("【{0}】Không ghi được bản ghi trả thuốc!", yp.ypmc));
 
                                 yp.drugBatch.ForEach(batch =>
                                 {
 
                                     //Trả tồn kho
-                                    kcxxRepo.UpdateKcslWithTrans(batch.sl * yp.zhyz, batch.pc, batch.ph, yp.ypCode, rd.yfbmCode, rd.organizeId, rd.userCode, db);
+                                    if (kcxxRepo.UpdateKcslWithTrans(batch.sl * yp.zhyz, batch.pc, batch.ph, yp.ypCode, rd.yfbmCode, rd.organizeId, rd.userCode, db) <= 0) throw new Exception(string.Format("Thuốc【{0}】không có tồn kho khớp ở kho đã chọn để trả lại, vui lòng tải lại dữ liệu và thử lại!", yp.ypCode));
                                     var tymxEntity = new ZyTymxEntity
                                     {
                                         OrganizeId = rd.organizeId,
@@ -1111,12 +1115,12 @@ WHERE rdb.applyNo=@applyNo
                                         ypCode = yp.ypCode,
                                         sl = batch.sl
                                     };
-                                    db.Insert(tymxEntity);
+                                    if (db.Insert(tymxEntity) <= 0) throw new Exception(string.Format("【{0}】Không ghi được chi tiết trả thuốc!", yp.ypmc));
                                 });
                             });
                         }
                     }
-                    rdbRepo.UpdateProcessStateCompleteWithTrans(rd.applyNo, rd.userCode, rd.organizeId, db);
+                    if (rdbRepo.UpdateProcessStateCompleteWithTrans(rd.applyNo, rd.userCode, rd.organizeId, db) <= 0) return string.Format("Đơn trả thuốc【{0}】Không cập nhật được trạng thái hoàn thành, vui lòng tải lại dữ liệu và thử lại!", rd.applyNo);
 
                     db.Commit();
                     return "";
@@ -1442,8 +1446,12 @@ a.Id, a.yzId, a.zxId, a.ypCode, b.yzxz, b.zlff, c.ycmc, b.dj, c.djdw, a.CreateTi
 
                         foreach (var zxpc in tyParam.executeBatchDetail)
                         {
+                            // dot-486: khong co chi tiet tra hieu luc / khong cap nhat duoc co
+                            // tra thuoc thi fail ro (return trong using -> rollback), khong
+                            // Complete+SUCCESS khi chua tra dong nao. Success hop le giu nguyen.
+                            if (zxpc.tyRpDetail == null || zxpc.tyRpDetail.Count == 0) return string.Format("Đơn trả thuốc【{0}】Không có chi tiết thuốc trả hiệu lực!", rd.applyNo);
                             //Sửa cờ phát thuốc
-                            zyyzxxRepo.UpdateFybzTy(tyParam.yzId, zxpc.zxId, rd.userCode, rd.organizeId, db);
+                            if (zyyzxxRepo.UpdateFybzTy(tyParam.yzId, zxpc.zxId, rd.userCode, rd.organizeId, db) <= 0) return string.Format("Đơn trả thuốc【{0}】Không cập nhật được cờ trả thuốc của y lệnh, vui lòng tải lại dữ liệu và thử lại!", rd.applyNo);
                             var ypyzxxid = yzxxRepo.SelectDataByYzId(tyParam.yzId, zxpc.zxId, rd.organizeId);
                             zxpc.tyRpDetail.ForEach(yp =>
                             {
@@ -1469,13 +1477,13 @@ a.Id, a.yzId, a.zxId, a.ypCode, b.yzxz, b.zlff, c.ycmc, b.dj, c.djdw, a.CreateTi
                                     zsm = yp.zsm,
                                     sfcl= yp.sfcl,
                                 };
-                                db.Insert(czjl);
+                                if (db.Insert(czjl) <= 0) throw new Exception(string.Format("【{0}】Không ghi được bản ghi trả thuốc!", yp.ypmc));
 
                                 yp.drugBatch.ForEach(batch =>
                                 {
 
                                     //Trả tồn kho
-                                    kcxxRepo.UpdateKcslWithTrans(batch.sl * yp.zhyz, batch.pc, batch.ph, yp.ypCode, rd.yfbmCode, rd.organizeId, rd.userCode, db);
+                                    if (kcxxRepo.UpdateKcslWithTrans(batch.sl * yp.zhyz, batch.pc, batch.ph, yp.ypCode, rd.yfbmCode, rd.organizeId, rd.userCode, db) <= 0) throw new Exception(string.Format("Thuốc【{0}】không có tồn kho khớp ở kho đã chọn để trả lại, vui lòng tải lại dữ liệu và thử lại!", yp.ypCode));
                                     var tymxEntity = new ZyTymxEntity
                                     {
                                         OrganizeId = rd.organizeId,
@@ -1494,12 +1502,12 @@ a.Id, a.yzId, a.zxId, a.ypCode, b.yzxz, b.zlff, c.ycmc, b.dj, c.djdw, a.CreateTi
                                         sl = batch.sl,
                                         zytyapplyno = zytyapplyno
                                     };
-                                    db.Insert(tymxEntity);
+                                    if (db.Insert(tymxEntity) <= 0) throw new Exception(string.Format("【{0}】Không ghi được chi tiết trả thuốc!", yp.ypmc));
                                 });
                             });
                         }
                     }
-                    rdbRepo.UpdateProcessStateCompleteWithTrans(rd.applyNo, rd.userCode, rd.organizeId, db);
+                    if (rdbRepo.UpdateProcessStateCompleteWithTrans(rd.applyNo, rd.userCode, rd.organizeId, db) <= 0) return string.Format("Đơn trả thuốc【{0}】Không cập nhật được trạng thái hoàn thành, vui lòng tải lại dữ liệu và thử lại!", rd.applyNo);
 
                     db.Commit();
                     return "";
