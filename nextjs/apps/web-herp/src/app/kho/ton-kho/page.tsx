@@ -13,8 +13,8 @@ export default async function Page() {
       <HerpGridView config={{
  title: 'Tồn kho', description: 'Tồn kho theo kho/lô/hạn dùng — đúng bản gốc.',
  action: 'WarehouseStorage', columns: WAREHOUSE_STORAGE_COLUMNS, detailColumns: WAREHOUSE_STORAGE_DETAIL_COLUMNS,
- searchFields: [{ name: 'keyWord', label: 'Từ khóa vật tư' }, { name: 'warehouseId', label: 'Kho', type: 'select', optionsAction: 'CurrentUserKfList', optionsValueKey: 'kfId', optionsTextKey: 'kfName', optionsEmptyLabel: 'Kho hiện tại (mặc định)', optionsAutoSelectFirst: true }, { name: 'ygq', label: 'Đã hết hạn', type: 'checkbox', defaultValue: '0' }, { name: 'mxyx', label: 'Chỉ tồn hiệu lực', type: 'checkbox', defaultValue: '1', uncheckedValue: '' }],
- detailAction: 'WarehouseStorageDetail', detailParam: 'proId', idField: 'productId',
+ searchFields: [{ name: 'keyWord', label: 'Từ khóa vật tư' }, { name: 'warehouseId', label: 'Kho', type: 'select', optionsAction: 'CurrentUserKfList', optionsValueKey: 'kfId', optionsTextKey: 'kfName', optionsEmptyLabel: 'Kho hiện tại (mặc định)', optionsAutoSelectFirst: true }, { name: 'ygq', label: 'Đã hết hạn', type: 'checkbox', defaultValue: 'false', checkedValue: 'true', uncheckedValue: 'false' }, { name: 'mxyx', label: 'Chỉ tồn hiệu lực', type: 'checkbox', defaultValue: 'true', checkedValue: 'true', uncheckedValue: 'false' }],
+ detailAction: 'WarehouseStorageDetail', detailParam: 'proId', idField: 'productId', detailParamsFromSearch: { zt: { field: 'mxyx', whenValue: 'true', value: '1' } },
 }} />
     </Shell>
   );

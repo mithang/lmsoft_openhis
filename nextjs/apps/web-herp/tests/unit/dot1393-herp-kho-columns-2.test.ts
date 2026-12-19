@@ -158,7 +158,7 @@ describe('dot-1393 Herp kho columns tranche 2', () => {
     expect(page('cap-phat')).toContain("detailAction: 'ApplyBillDetailBySldh', detailParam: 'sldId'");
     expect(page('het-han')).toContain('columns: EXPIRED_STORAGE_COLUMNS');
     expect(page('het-han')).toContain("action: 'ExpiredStorage'");
-    expect(page('het-han')).toContain("{ name: 'mxyx', label: 'Chỉ tồn hiệu lực', type: 'checkbox', defaultValue: '1', uncheckedValue: '' }");
+    expect(page('het-han')).toContain("{ name: 'mxyx', label: 'Chỉ tồn hiệu lực', type: 'checkbox', defaultValue: 'true', checkedValue: 'true', uncheckedValue: 'false' }");
     expect(page('ket-chuyen')).toContain('columns: CARRY_OVER_COLUMNS');
     expect(page('ket-chuyen')).toContain("{ label: 'Kết chuyển ngay', action: 'CarryOverProduct'");
     expect(page('kiem-ke')).toContain('columns: INVENTORY_COLUMNS');

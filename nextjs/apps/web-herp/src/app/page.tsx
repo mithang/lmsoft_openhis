@@ -5,6 +5,8 @@ import { getDepartList, getDrugFormulationUsageList, getMediUsageList, getMenuLi
 import { requireOperator } from '@/lib/require-operator';
 import { HerpGridView } from '@/components/HerpViews';
 import { Shell } from '@/components/Shell';
+import { PENDING_COUNT_COLUMNS } from '@/lib/danh-muc-grid';
+import { WAREHOUSE_STORAGE_COLUMNS } from '@/lib/kho-grid';
 
 export const dynamic = 'force-dynamic';
 
@@ -169,7 +171,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
           config={{
             title: 'Việc chờ xử lý',
             description: 'Số việc chờ xử lý theo kho — đúng bản gốc qua API gốc.',
-            action: 'PendingCount',
+            action: 'PendingCount', columns: PENDING_COUNT_COLUMNS,
             paged: false,
             headingLevel: 2,
           }}
@@ -179,7 +181,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
             config={{
               title: 'Tồn kho',
               description: 'Tồn kho thật theo kho/lô/hạn dùng — đúng bản gốc.',
-              action: 'WarehouseStorage',
+              action: 'WarehouseStorage', columns: WAREHOUSE_STORAGE_COLUMNS,
               headingLevel: 2,
               searchFields: [{ name: 'keyWord', label: 'Từ khóa vật tư' }, { name: 'warehouseId', label: 'Kho', type: 'select', optionsAction: 'CurrentUserKfList', optionsValueKey: 'kfId', optionsTextKey: 'kfName', optionsEmptyLabel: 'Kho hiện tại (mặc định)', optionsAutoSelectFirst: true }],
             }}

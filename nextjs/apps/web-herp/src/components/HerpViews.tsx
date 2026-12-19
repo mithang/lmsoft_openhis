@@ -24,7 +24,11 @@ export interface HerpField {
   required?: boolean;
   /** Giá trị mặc định khi thêm mới (select/checkbox gốc, vd zt=1, crkbz=0). */
   defaultValue?: string;
-  /** Giá trị checkbox khi bỏ chọn (mặc định '0'; mxyx gốc gửi ''). */
+  /** dot-1560 opt-in: giá trị checkbox khi chọn (mặc định '1';
+   * mxyx/ygq gốc formSerialize gửi boolean 'true'/'false' và
+   * backend chỉ nhận "true" — gửi '1' thì lọc không bao giờ chạy). */
+  checkedValue?: string;
+  /** Giá trị checkbox khi bỏ chọn (mặc định '0'; mxyx/ygq gốc 'false'). */
   uncheckedValue?: string;
   /** dot-1431 opt-in: select nạp option thật từ action đọc BFF (bindSelect
    * gốc, vd ddlRQ InventoryDates pdId/pdsj, ddlKSSJ/ddlJSSJ
@@ -141,6 +145,10 @@ export interface HerpGridConfig {
   rowActions?: HerpRowAction[];
   detailAction?: string;
   detailParam?: string;
+  /** dot-1560 opt-in: param chi tiết suy từ ô tìm kiếm (vd tồn kho
+   * gốc ondblClickRow gửi zt='1' khi mxyx checked, '' khi bỏ —
+   * backend (kcxx.zt=@zt OR ''=@zt) nên bỏ chọn thì không gửi). */
+  detailParamsFromSearch?: Record<string, { field: string; whenValue: string; value: string }>;
   /** dot-1311 opt-in: cột panel chi tiết khai tường minh (thiếu = slice(0,8) cũ). */
   detailColumns?: HerpColumn[];
   /** dot-1311 opt-in: nút trên từng dòng panel chi tiết (params map từ dòng
@@ -701,7 +709,11 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
     if (!config.detailAction) return;
     const param = config.detailParam ?? 'id';
     try {
-      const data = await bffGet(config.detailAction, { [param]: fmt(row[idField] ?? row[param] ?? '') });
+      const detailParams: Record<string, string> = { [param]: fmt(row[idField] ?? row[param] ?? '') };
+      for (const [k, rule] of Object.entries(config.detailParamsFromSearch ?? {})) {
+        if ((search[rule.field] ?? '').trim() === rule.whenValue) detailParams[k] = rule.value;
+      }
+      const data = await bffGet(config.detailAction, detailParams);
       const list = Array.isArray(data)
         ? (data as Row[])
         : data && typeof data === 'object' && Array.isArray((data as Row).rows)
@@ -804,8 +816,8 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
                   ) : null}
                 </span>
               ) : f.type === 'checkbox' ? (
-                <input type="checkbox" checked={(search[f.name] ?? f.defaultValue ?? '0') === '1'}
-                  onChange={(e) => setSearch({ ...search, [f.name]: e.target.checked ? '1' : (f.uncheckedValue ?? '0') })} className="h-5 w-5" />
+                <input type="checkbox" checked={(search[f.name] ?? f.defaultValue ?? '0') === (f.checkedValue ?? '1')}
+                  onChange={(e) => setSearch({ ...search, [f.name]: e.target.checked ? (f.checkedValue ?? '1') : (f.uncheckedValue ?? '0') })} className="h-5 w-5" />
               ) : f.type === 'select' ? (
                 <select
                   className={inputCls}
@@ -883,8 +895,8 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
                 <textarea rows={3} className={inputCls} placeholder={f.placeholder ?? f.label} value={form[f.name] ?? ''}
                   onChange={(e) => setForm({ ...form, [f.name]: e.target.value })} />
               ) : f.type === 'checkbox' ? (
-                <input type="checkbox" checked={(form[f.name] ?? f.defaultValue ?? '0') === '1' || form[f.name] === 'true'}
-                  onChange={(e) => setForm({ ...form, [f.name]: e.target.checked ? '1' : (f.uncheckedValue ?? '0') })} className="h-5 w-5" />
+                <input type="checkbox" checked={(form[f.name] ?? f.defaultValue ?? '0') === (f.checkedValue ?? '1') || (!f.checkedValue && form[f.name] === 'true')}
+                  onChange={(e) => setForm({ ...form, [f.name]: e.target.checked ? (f.checkedValue ?? '1') : (f.uncheckedValue ?? '0') })} className="h-5 w-5" />
               ) : f.type === 'select' ? (
                 <select
                   className={inputCls}

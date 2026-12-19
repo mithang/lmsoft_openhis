@@ -387,6 +387,7 @@ SELECT * FROM (
     ,ISNULL(CONVERT(NUMERIC(11,4),wz.lsj*rpu.zhyz),0) lsj, CONVERT(NUMERIC(11,2),SUM(ISNULL(CONVERT(NUMERIC(11,4),wz.lsj*kcxx.kcsl),0))) lsze
     ,CONVERT(NUMERIC(11,2),SUM(ISNULL(CONVERT(NUMERIC(11,4),kcxx.jj/kcxx.zhyz*kcxx.kcsl),0))) jjze, ISNULL(bmdw.name,'') bmdwmc
     ,wz.gg, ISNULL(wz.brand,'') brand, gys.name sccj,wz.kcyjz,wz.lsj wzlsj,wz.jj wzjj
+    ,MIN(kcxx.yxq) yxq -- dot-1560: outer ygq loc a.yxq<GETDATE() nhung subquery chua chon yxq (loi cot khong ton tai khi ygq=true); MIN = han som nhat cua cac lo
     FROM dbo.rel_productWarehouse(NOLOCK) rpw
     INNER JOIN dbo.wz_product(NOLOCK) wz ON wz.Id=rpw.productId AND wz.OrganizeId=rpw.OrganizeId
     LEFT JOIN dbo.rel_productUnit(NOLOCK) rpu ON rpu.productId=rpw.productId AND rpu.unitId=rpw.unitId AND rpu.zt='1'

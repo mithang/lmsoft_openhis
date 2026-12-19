@@ -194,12 +194,14 @@ describe('dot-1440 Herp ket-chuyen jzsj select + kiem-ke autoCarryDown', () => {
       "a.confirmFromSearch && (search[a.confirmFromSearch.field] ?? '').trim() === a.confirmFromSearch.value",
     );
     expect(views).toContain('if (confirmMessage && !window.confirm(confirmMessage)) return false;');
-    // Checkbox search: checked khi '1', bỏ chọn gửi uncheckedValue ('0').
+    // Checkbox search: checked khi checkedValue (mặc định '1' dot-1560),
+    // bỏ chọn gửi uncheckedValue ('0').
     expect(views).toContain(
-      "checked={(search[f.name] ?? f.defaultValue ?? '0') === '1'}",
+      "checked={(search[f.name] ?? f.defaultValue ?? '0') === (f.checkedValue ?? '1')}",
     );
     expect(views).toContain(
-      "onChange={(e) => setSearch({ ...search, [f.name]: e.target.checked ? '1' : (f.uncheckedValue ?? '0') })}",
+      // dot-1560: checkedValue opt-in (mxyx/ygq 'true'), mặc định vẫn '1'.
+      "onChange={(e) => setSearch({ ...search, [f.name]: e.target.checked ? (f.checkedValue ?? '1') : (f.uncheckedValue ?? '0') })}",
     );
     // Guard paramsFromSearch dot-1429 giữ nguyên: '0'/'1' đều qua,
     // pdId trống vẫn chặn trước confirm/POST.
