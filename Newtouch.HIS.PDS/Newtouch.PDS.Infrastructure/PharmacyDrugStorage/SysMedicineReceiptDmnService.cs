@@ -138,7 +138,7 @@ namespace Newtouch.HIS.DomainServices
                 crkdj.shzt = dstnShzt;
                 crkdj.Shczy = curUser.UserCode;
                 crkdj.Modify();
-                db.Update(crkdj);
+                if (db.Update(crkdj) <= 0) throw new FailedException("Không cập nhật được trạng thái duyệt chứng từ " + crkId);
                 #endregion
 
                 if (dstnShzt == ((int)EnumDjShzt.Cancelled).ToString())
@@ -147,7 +147,7 @@ namespace Newtouch.HIS.DomainServices
                     djsh.Qxczy = curUser.UserCode;
                     djsh.Qxsj = DateTime.Now;
                     djsh.Modify();
-                    db.Update(djsh);
+                    if (db.Update(djsh) <= 0) throw new FailedException("Không cập nhật được bản ghi duyệt chứng từ " + crkId);
                 }
                 else if (djsh == null)   //Xuống rồi thì phải luôn đúng
                 {
@@ -162,7 +162,7 @@ namespace Newtouch.HIS.DomainServices
                         CreateTime = DateTime.Now,
                         CreatorCode = curUser.UserCode
                     };
-                    db.Insert(djsh);
+                    if (db.Insert(djsh) <= 0) throw new FailedException("Không ghi được bản ghi duyệt chứng từ " + crkId);
                 }
 
                 db.Commit();
@@ -188,7 +188,7 @@ namespace Newtouch.HIS.DomainServices
                 djsh.LastModifierCode = curUser.UserCode;
                 djsh.LastModifyTime = DateTime.Now;
                 djsh.Modify();
-                db.Update(djsh);
+                if (db.Update(djsh) <= 0) throw new FailedException("Không cập nhật được trạng thái duyệt chứng từ dự trữ khoa " + byId);
                 db.Commit();
             }
             return true;
@@ -227,7 +227,7 @@ namespace Newtouch.HIS.DomainServices
                     cd = mx.cd, //Danh mục nơi sản xuất
                 };
                 entity.Create();
-                db.Insert(entity);
+                if (db.Insert(entity) <= 0) throw new FailedException("Không ghi được tồn kho nhập kho thuốc " + mx.Ypdm + " lô " + mx.pc);
             }
             else if (crkdj.shzt == ((int)EnumDjShzt.WaitingApprove).ToString() && dstnShzt == ((int)EnumDjShzt.Rejected).ToString())   //Loại thao tác:Duyệt không đạt
             {
@@ -245,7 +245,7 @@ namespace Newtouch.HIS.DomainServices
                     throw new FailedException("Tồn kho kho thuốc không đủ, không thể hủy bỏ");
                 }
                 entity.kcsl -= mx.Sl * mx.Rkzhyz;
-                db.Update(entity);
+                if (db.Update(entity) <= 0) throw new FailedException("Không cập nhật được tồn kho hủy nhập kho thuốc " + mx.Ypdm + " lô " + mx.pc);
             }
         }
 
@@ -293,7 +293,7 @@ namespace Newtouch.HIS.DomainServices
                         ckbmkcEntity.djsl -= curMin;  //Khi gửi phát thuốc sẽ đóng băng số lượng
                         sysl = sysl - curMin;
                     }
-                    db.Update(ckbmkcEntity);
+                    if (db.Update(ckbmkcEntity) <= 0) throw new FailedException("Không cập nhật được tồn kho xuất kho ngoài thuốc " + mx.Ypdm + " lô " + mx.pc);
                 }
             }
             else if (crkdj.shzt == ((int)EnumDjShzt.WaitingApprove).ToString() && dstnShzt == ((int)EnumDjShzt.Rejected).ToString())   //Loại thao tác:Duyệt không đạt
@@ -325,7 +325,7 @@ namespace Newtouch.HIS.DomainServices
                             p.djsl = 0;
                             sysl -= p.djsl;
                         }
-                        db.Update(p);
+                        if (db.Update(p) <= 0) throw new FailedException("Không trả lại được tồn kho đóng băng xuất kho ngoài thuốc " + mx.Ypdm + " lô " + mx.pc);
                     }
                 }
             }
@@ -339,7 +339,7 @@ namespace Newtouch.HIS.DomainServices
                     && p.pc == mx.pc);
                 if (ckbmkcEntity == null) throw new FailedException("Bộ phận nhập kho gốc không tìm thấy tồn kho lô/số lô này");
                 ckbmkcEntity.kcsl += mx.Sl * mx.Ckzhyz;
-                db.Update(ckbmkcEntity);
+                if (db.Update(ckbmkcEntity) <= 0) throw new FailedException("Không cập nhật được tồn kho hủy xuất kho ngoài thuốc " + mx.Ypdm + " lô " + mx.pc);
             }
         }
 
@@ -362,7 +362,7 @@ namespace Newtouch.HIS.DomainServices
                 }
                 entity.kcsl -= mx.Sl * mx.Ckzhyz;
                 entity.djsl -= mx.Sl * mx.Ckzhyz;   //Khi xin xuất kho sẽ đóng băng
-                db.Update(entity);
+                if (db.Update(entity) <= 0) throw new FailedException("Không cập nhật được tồn kho xuất kho ngoài thuốc " + mx.Ypdm + " lô " + mx.pc);
             }
             else if (crkdj.shzt == ((int)EnumDjShzt.WaitingApprove).ToString() && dstnShzt == ((int)EnumDjShzt.Rejected).ToString())   //Loại thao tác:Duyệt không đạt
             {
@@ -370,7 +370,7 @@ namespace Newtouch.HIS.DomainServices
                 var entity = db.IQueryable<SysMedicineStockInfoEntity>().Single(p => p.OrganizeId == curUser.OrganizeId && p.yfbmCode == crkdj.Ckbm && p.pc == mx.pc);
                 //Trả lại số lượng đóng băng
                 entity.djsl -= mx.Sl * mx.Ckzhyz;  //Phần này không còn bị đóng băng,Không trả cho nhà cung cấp.Có thể dùng được
-                db.Update(entity);
+                if (db.Update(entity) <= 0) throw new FailedException("Không cập nhật được tồn kho đóng băng xuất kho ngoài thuốc " + mx.Ypdm + " lô " + mx.pc);
             }
             else if (crkdj.shzt == ((int)EnumDjShzt.Approved).ToString() && dstnShzt == ((int)EnumDjShzt.Cancelled).ToString())   //Loại thao tác:Hủy bỏ
             {
@@ -384,7 +384,7 @@ namespace Newtouch.HIS.DomainServices
                 //    throw new FailedException("Tồn kho không đủ,Không thể hủy bỏ");
                 //}
                 entity.kcsl += mx.Sl * mx.Ckzhyz;
-                db.Update(entity);
+                if (db.Update(entity) <= 0) throw new FailedException("Không cập nhật được tồn kho hủy xuất kho ngoài thuốc " + mx.Ypdm + " lô " + mx.pc);
             }
         }
 
@@ -434,8 +434,8 @@ namespace Newtouch.HIS.DomainServices
                 if (sldmxEntity.yfsl < 0) throw new FailedException("Thao tác thất bại, số lượng chi tiết đơn lĩnh không cho phép là số âm");
                 sldEntity.ffzt = sldmxList.Any(p => p.yfsl > 0) ? (int)EnumSLDDeliveryStatus.Part : (int)EnumSLDDeliveryStatus.None;//Không thể phát hết
 
-                db.Update(sldmxEntity);
-                db.Update(sldEntity);
+                if (db.Update(sldmxEntity) <= 0) throw new FailedException("Không cập nhật được chi tiết đơn lĩnh " + sldmxEntity.sldmxId);
+                if (db.Update(sldEntity) <= 0) throw new FailedException("Không cập nhật được đơn lĩnh " + sldEntity.sldId);
             }
 
         }
@@ -507,7 +507,7 @@ namespace Newtouch.HIS.DomainServices
                         ckbmkcEntity.djsl -= curMin;  //Khi gửi phát thuốc sẽ đóng băng số lượng
                         sysl = sysl - curMin;
                     }
-                    db.Update(ckbmkcEntity);
+                    if (db.Update(ckbmkcEntity) <= 0) throw new FailedException("Không cập nhật được tồn kho kho xuất thuốc " + mx.Ypdm + " lô " + mx.pc);
                 }
                 var rkbmkcEntity = _sysMedicineStockInfoRepo.FindEntity(p => p.yfbmCode == crkdj.Rkbm &&
                 p.OrganizeId == curUser.OrganizeId &&
@@ -519,7 +519,7 @@ namespace Newtouch.HIS.DomainServices
                 if (rkbmkcEntity != null)//Nhà thuốc Tăng tồn kho
                 {
                     rkbmkcEntity.kcsl += mx.Sl * mx.Ckzhyz;
-                    db.Update(rkbmkcEntity);
+                    if (db.Update(rkbmkcEntity) <= 0) throw new FailedException("Không cập nhật được tồn kho kho nhận thuốc " + mx.Ypdm + " lô " + mx.pc);
                 }
                 else
                 {
@@ -545,7 +545,7 @@ namespace Newtouch.HIS.DomainServices
                         cd = mx.cd, //Danh mục nơi sản xuất
                     };
                     entity.Create();
-                    db.Insert(entity);
+                    if (db.Insert(entity) <= 0) throw new FailedException("Không ghi được tồn kho kho nhận thuốc " + mx.Ypdm + " lô " + mx.pc);
                 }
             }
             else if (crkdj.shzt == ((int)EnumDjShzt.WaitingApprove).ToString() && dstnShzt == ((int)EnumDjShzt.Rejected).ToString())   //Loại thao tác:Duyệt không đạt
@@ -577,7 +577,7 @@ namespace Newtouch.HIS.DomainServices
                             p.djsl = 0;
                             sysl -= p.djsl;
                         }
-                        db.Update(p);
+                        if (db.Update(p) <= 0) throw new FailedException("Không trả lại được tồn kho đóng băng thuốc " + mx.Ypdm + " lô " + mx.pc);
                     }
                 }
             }
@@ -609,11 +609,11 @@ namespace Newtouch.HIS.DomainServices
                         rkSysl = rkSysl - rkbmkcEntity.kcsl;
                         rkbmkcEntity.kcsl = 0;
                     }
-                    db.Update(rkbmkcEntity);
+                    if (db.Update(rkbmkcEntity) <= 0) throw new FailedException("Không cập nhật được tồn kho kho nhận khi hủy phát thuốc " + mx.Ypdm + " lô " + mx.pc);
                 }
                 var ckbmkcEntity = ckbmkcEntities.FirstOrDefault();
                 ckbmkcEntity.kcsl += ckSysl;
-                db.Update(ckbmkcEntity);
+                if (db.Update(ckbmkcEntity) <= 0) throw new FailedException("Không cập nhật được tồn kho kho xuất khi hủy phát thuốc " + mx.Ypdm + " lô " + mx.pc);
             }
         }
 

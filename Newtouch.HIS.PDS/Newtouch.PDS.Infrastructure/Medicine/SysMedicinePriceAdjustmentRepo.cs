@@ -131,7 +131,7 @@ namespace Newtouch.HIS.Repository
                             break;
                     }
                     entity.Modify();
-                    db.Update(entity);
+                    if (db.Update(entity) <= 0) return "Không cập nhật được điều chỉnh giá thuốc " + entity.ypCode + ", thao tác thất bại";
                 }
                 db.Commit();
             }

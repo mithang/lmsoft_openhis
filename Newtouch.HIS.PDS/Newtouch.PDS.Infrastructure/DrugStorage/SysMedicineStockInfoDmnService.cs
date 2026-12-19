@@ -128,7 +128,7 @@ namespace Newtouch.HIS.DomainServices.DrugStorage
                         syxx.CreatorCode, db);
 
                     syxx.Sykc = curKcsl + syxx.Sysl;
-                    db.Insert(syxx);
+                    if (db.Insert(syxx) <= 0) throw new Exception("Không ghi được thông tin lãi lỗ thuốc " + syxx.Ypdm);
 
                     db.Commit();
                     return "";
