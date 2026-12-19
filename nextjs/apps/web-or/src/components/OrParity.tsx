@@ -32,7 +32,8 @@ export async function callParity<T = unknown>(
 }
 
 /**
- * dot-1528: tải danh mục selector gốc (GetAneslist/GetRoomlist/Getbqlist,
+ * dot-1528/dot-1586: tải danh mục selector gốc (GetAneslist/GetRoomlist/
+ * Getbqlist/GetStafflist,
  * allowlist sẵn có) cho form/filter. Không gửi code lọc: service gốc lọc
  * exact-match theo code khi có code, bindSelect gốc tải toàn danh mục.
  * Chưa tải/lỗi tải -> null để catalogField fallback nhập mã tay.

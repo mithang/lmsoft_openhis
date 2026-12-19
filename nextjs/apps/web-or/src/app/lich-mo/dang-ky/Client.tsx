@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { ActionForm, LookupPanel, useCatalogOptions } from '@/components/OrParity';
-import { catalogField, parseAnesList } from '@/lib/or-catalog-options';
+import { catalogField, parseAnesList, parseStaffList } from '@/lib/or-catalog-options';
 import { cyfsLabel, itemDictionaryLabel, parseCqfsResponse, parseItemDictionaryResponse } from '@/lib/cyfs-dictionary';
 import { cardtypeLabel, ryfsLabel, zybzLabel } from '@/lib/pat-enum-labels';
 import { genderLabel, hljbLabel, wzjbLabel } from '@/lib/or-enum-labels';
@@ -46,6 +46,13 @@ export function LichMoDangKyClient() {
   // chưa tải/lỗi/rỗng fallback nhập mã tay, payload giữ nguyên.
   const anesOptions = useCatalogOptions('/api/Common/GetAneslist', parseAnesList);
   const anesField = catalogField({ name: 'AnesCode', label: 'Phương pháp gây mê', options: anesOptions, emptyLabel: 'Chưa chọn', fallbackLabel: 'Phương pháp gây mê (mã gây mê)' });
+  // dot-1586: bác sĩ mổ/gây mê chọn nhân viên thật GetStafflist (value
+  // rygh=StaffGh như bindSelect/floating selector gốc ApplyOPDetail;
+  // backend SubmitForm1 tự suy ysxm từ ysgh qua GetNameByGh); chưa tải/
+  // lỗi/rỗng fallback nhập mã tay, payload ysgh/ysxm/mzys giữ nguyên.
+  const staffOptions = useCatalogOptions('/api/Common/GetStafflist', parseStaffList);
+  const ysghField = catalogField({ name: 'ysgh', label: 'Bác sĩ mổ', required: true, options: staffOptions, emptyLabel: 'Vui lòng chọn', fallbackLabel: 'Mã bác sĩ mổ' });
+  const mzysField = catalogField({ name: 'mzys', label: 'Bác sĩ gây mê', options: staffOptions, emptyLabel: 'Chưa chọn', fallbackLabel: 'Mã bác sĩ gây mê' });
   return (
     <>
       <h1 className="text-2xl font-bold text-slate-900">Đăng ký đơn mổ</h1>
@@ -59,9 +66,9 @@ export function LichMoDangKyClient() {
           {name:'sssj',label:'Thời gian mổ dự kiến',type:'datetime-local',required:true},
           {name:'ssbw',label:'Vị trí mổ'},
           anesField,
-          {name:'ysgh',label:'Mã bác sĩ mổ',required:true},
+          ysghField,
           {name:'ysxm',label:'Tên bác sĩ mổ',required:true},
-          {name:'mzys',label:'Mã bác sĩ gây mê'},
+          mzysField,
           {name:'isgl',label:'Cách ly',type:'select',required:true,options:[
           {value:'',label:'Vui lòng chọn'},{value:'0',label:'Không'},{value:'1',label:'Có'}]},
           {name:'keyValue',label:'Số đơn khi sửa (để trống khi tạo mới)'},

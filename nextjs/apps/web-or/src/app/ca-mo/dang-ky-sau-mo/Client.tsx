@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { GridPanel, ActionForm, LookupPanel, callParity, useCatalogOptions, type Field } from '@/components/OrParity';
-import { catalogField, catalogNameLabel, parseAnesList, parseBqList, parseRoomList } from '@/lib/or-catalog-options';
+import { catalogField, catalogNameLabel, parseAnesList, parseBqList, parseRoomList, parseStaffList } from '@/lib/or-catalog-options';
 import {
   genderLabel,
   parseNotchGradeList,
@@ -44,6 +44,17 @@ export function CaMoDangKySauMoClient() {
   const bqField = catalogField({ name: 'bq', label: 'Khu bệnh', options: bqOptions, emptyLabel: 'Tất cả khu bệnh', fallbackLabel: 'Khu bệnh (mã khu bệnh)' });
   const oproomField = catalogField({ name: 'oproom', label: 'Phòng mổ', required: true, options: roomOptions, emptyLabel: 'Vui lòng chọn', fallbackLabel: 'Phòng mổ (mã phòng)' });
   const anesField = catalogField({ name: 'AnesCode', label: 'Phương pháp gây mê', required: true, options: anesOptions, emptyLabel: 'Vui lòng chọn', fallbackLabel: 'Phương pháp gây mê (mã gây mê)' });
+  // dot-1586: ekip mổ chọn nhân viên thật GetStafflist (value rygh=StaffGh
+  // như bindSelect/floating selector gốc PostoperativeReg; backend ghi tra
+  // tên qua GetStafflist(gh)); chưa tải/lỗi/rỗng fallback nhập mã tay,
+  // payload ysgh/zlys/xhhs/xshs/mzys giữ nguyên.
+  const staffOptions = useCatalogOptions('/api/Common/GetStafflist', parseStaffList);
+  const ysghField = catalogField({ name: 'ysgh', label: 'Bác sĩ mổ chính', required: true, options: staffOptions, emptyLabel: 'Vui lòng chọn', fallbackLabel: 'Mã bác sĩ mổ chính' });
+  const zlys1Field = catalogField({ name: 'zlys1', label: 'Phụ mổ 1', options: staffOptions, emptyLabel: 'Chưa chọn', fallbackLabel: 'Mã phụ mổ 1' });
+  const zlys2Field = catalogField({ name: 'zlys2', label: 'Phụ mổ 2', options: staffOptions, emptyLabel: 'Chưa chọn', fallbackLabel: 'Mã phụ mổ 2' });
+  const xhhsField = catalogField({ name: 'xhhs', label: 'Y tá lưu động', options: staffOptions, emptyLabel: 'Chưa chọn', fallbackLabel: 'Mã y tá lưu động' });
+  const xshsField = catalogField({ name: 'xshs', label: 'Y tá rửa tay', options: staffOptions, emptyLabel: 'Chưa chọn', fallbackLabel: 'Mã y tá rửa tay' });
+  const mzysField = catalogField({ name: 'mzys', label: 'Bác sĩ gây mê', options: staffOptions, emptyLabel: 'Chưa chọn', fallbackLabel: 'Mã bác sĩ gây mê' });
   const qkdjField: Field = notchGrades?.length
     ? {
         name: 'qkdj',
@@ -79,8 +90,8 @@ export function CaMoDangKySauMoClient() {
         fields={[
           {name:'arrangeId',label:'Mã lịch đã xếp',required:true},
           {name:'keyValue',label:'Mã đăng ký khi sửa (trống khi tạo mới)'},
-          {name:'ysgh',label:'Mã bác sĩ mổ chính',required:true},{name:'zlys1',label:'Mã phụ mổ 1'},{name:'zlys2',label:'Mã phụ mổ 2'},
-          {name:'xhhs',label:'Mã y tá lưu động'},{name:'xshs',label:'Mã y tá rửa tay'},{name:'mzys',label:'Mã bác sĩ gây mê'},
+          ysghField,zlys1Field,zlys2Field,
+          xhhsField,xshsField,mzysField,
           oproomField,{name:'oporder',label:'Thứ tự mổ',required:true},anesField,{name:'isgl',label:'Cách ly',type:'select',required:true,options:[
           {value:'',label:'Vui lòng chọn'},{value:'0',label:'Không'},{value:'1',label:'Có'}]},{name:'isjun',label:'Vô khuẩn',type:'select',required:true,options:[
           {value:'',label:'Vui lòng chọn'},{value:'0',label:'Không'},{value:'1',label:'Có'}]},

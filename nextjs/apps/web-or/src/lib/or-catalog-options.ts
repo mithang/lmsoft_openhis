@@ -13,6 +13,23 @@
  *   filter backend WardCode=@bq / a.bq=@bq nên value là bqcode).
  * Chưa tải/lỗi tải/danh mục rỗng -> field nhập mã tay (mẫu qkdj
  * dot-1497), payload/filter không đổi.
+ *
+ * dot-1586 (residual dot-1574): field nhân viên ekip mổ còn nhập mã tay
+ * (ysgh/zlys1/zlys2/xhhs/xshs/mzys ở sap-xep, dang-ky-sau-mo,
+ * lich-mo/dang-ky) trong khi gốc chọn nhân viên thật: view gốc
+ * ArrangementDetail/PostoperativeReg/ApplyOPDetail bindSelect (đã comment
+ * khi chuyển staffFloatingSelector) GetStafflist id=rygh text=ryxm cho
+ * đúng các field này, floating selector hiện hành cũng ghi data-code vào
+ * field mã ẩn. CommonDmnService.GetStafflist SELECT StaffGh rygh,
+ * StaffName ryxm FROM V_C_Sys_StaffWard zt='1' theo org (lọc exact
+ * StaffGh=@rygh khi có code nên hook không gửi code, tải toàn danh mục
+ * như bindSelect gốc); OpRegister ghi đăng ký tra tên qua chính
+ * GetStafflist(gh)[0].ryxm nên value gửi đi là StaffGh như payload cũ.
+ * Endpoint /api/Common/GetStafflist đã có sẵn allowlist parity, không mở
+ * mới. V_C_Sys_StaffWard có thể trùng nhân viên theo khu -> parse dedupe
+ * theo rygh giữ mục đầu. Chưa tải/lỗi/rỗng -> nhập mã tay như cũ.
+ * ks (mã khoa, chưa có danh mục khoa allowlist) và ch (writer gốc lẫn
+ * pat.ch/pat.cwmc) không chứng minh được nên không đụng.
  */
 
 /** Một mục danh mục (value Code, text Name như bindSelect gốc). */
@@ -59,6 +76,11 @@ export function parseRoomList(data: unknown): CatalogOption[] | null {
 /** Parse Getbqlist (SysBqListVO bqcode/bqmc). */
 export function parseBqList(data: unknown): CatalogOption[] | null {
   return parseCatalogOptions(data, ['bqcode', 'bqCode'], ['bqmc', 'bqMc']);
+}
+
+/** Parse GetStafflist (StaffListVO rygh=StaffGh, ryxm=StaffName). */
+export function parseStaffList(data: unknown): CatalogOption[] | null {
+  return parseCatalogOptions(data, ['rygh', 'Rygh'], ['ryxm', 'Ryxm']);
 }
 
 /**

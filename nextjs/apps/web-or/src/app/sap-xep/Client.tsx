@@ -1,7 +1,7 @@
 'use client';
 
 import { GridPanel, ActionForm, useCatalogOptions } from '@/components/OrParity';
-import { catalogField, catalogNameLabel, parseAnesList, parseBqList, parseRoomList } from '@/lib/or-catalog-options';
+import { catalogField, catalogNameLabel, parseAnesList, parseBqList, parseRoomList, parseStaffList } from '@/lib/or-catalog-options';
 import { ssztLabel } from '@/lib/or-enum-labels';
 
 /** dot-178: tách client để buildParams (function) không truyền từ Server Component (500 RSC). */
@@ -16,6 +16,15 @@ export function SapXepClient() {
   const roomField = catalogField({ name: 'room', label: 'Phòng mổ', options: roomOptions, emptyLabel: 'Tất cả phòng mổ', fallbackLabel: 'Phòng mổ (mã phòng)' });
   const oproomField = catalogField({ name: 'oproom', label: 'Phòng mổ', required: true, options: roomOptions, emptyLabel: 'Vui lòng chọn', fallbackLabel: 'Phòng mổ (mã phòng, tối đa 20 ký tự)' });
   const anesField = catalogField({ name: 'AnesCode', label: 'Phương pháp gây mê', required: true, options: anesOptions, emptyLabel: 'Vui lòng chọn', fallbackLabel: 'Phương pháp gây mê (mã gây mê)' });
+  // dot-1586: ekip mổ chọn nhân viên thật GetStafflist (value rygh=StaffGh
+  // như bindSelect/floating selector gốc ArrangementDetail); chưa tải/lỗi/
+  // rỗng fallback nhập mã tay, payload ysgh/zlys/xhhs/xshs giữ nguyên.
+  const staffOptions = useCatalogOptions('/api/Common/GetStafflist', parseStaffList);
+  const zlys1Field = catalogField({ name: 'zlys1', label: 'Phụ mổ 1', options: staffOptions, emptyLabel: 'Chưa chọn', fallbackLabel: 'Mã phụ mổ 1' });
+  const zlys2Field = catalogField({ name: 'zlys2', label: 'Phụ mổ 2', options: staffOptions, emptyLabel: 'Chưa chọn', fallbackLabel: 'Mã phụ mổ 2' });
+  const xhhsField = catalogField({ name: 'xhhs', label: 'Y tá lưu động', options: staffOptions, emptyLabel: 'Chưa chọn', fallbackLabel: 'Mã y tá lưu động' });
+  const xshsField = catalogField({ name: 'xshs', label: 'Y tá rửa tay', options: staffOptions, emptyLabel: 'Chưa chọn', fallbackLabel: 'Mã y tá rửa tay' });
+  const ysghField = catalogField({ name: 'ysgh', label: 'Bác sĩ mổ chính', required: true, options: staffOptions, emptyLabel: 'Vui lòng chọn', fallbackLabel: 'Mã bác sĩ mổ chính' });
   return (
     <>
       <h1 className="text-2xl font-bold text-slate-900">Sắp xếp ca mổ</h1>
@@ -33,10 +42,10 @@ export function SapXepClient() {
           oproomField,
           {name:'oporder',label:'Thứ tự mổ (tối đa 2 ký tự)'},
           {name:'sssj',label:'Thời gian mổ',type:'datetime-local',required:true},
-          {name:'zlys1',label:'Mã phụ mổ 1'},{name:'zlys2',label:'Mã phụ mổ 2'},
-          {name:'xhhs',label:'Mã y tá lưu động'},{name:'xshs',label:'Mã y tá rửa tay'},
+          zlys1Field,zlys2Field,
+          xhhsField,xshsField,
           anesField,
-          {name:'ysgh',label:'Mã bác sĩ mổ chính',required:true},{name:'isgl',label:'Cách ly',type:'select',required:true,options:[
+          ysghField,{name:'isgl',label:'Cách ly',type:'select',required:true,options:[
           {value:'',label:'Vui lòng chọn'},{value:'0',label:'Không'},{value:'1',label:'Có'}]},
         ]}
         buildParams={(v) => ({ keyValue: v.keyValue, entity: {
