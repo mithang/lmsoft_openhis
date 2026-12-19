@@ -84,12 +84,17 @@ export function formatExportTimestamp(date: Date): string {
  * được, không bị coi là công thức); chuỗi bắt đầu bằng `= + - @` (kể cả sau
  * khoảng trắng/tab đầu) thêm tiền tố `'`; chuỗi chứa `, " \n \r` thì bọc
  * ngoặc kép, ngoặc kép trong chuỗi nhân đôi (RFC 4180).
+ * dot-1561: object/array (kể cả lồng trong cột động generic PatientLookup)
+ * trước đây String(value) thành "[object Object]"/"1,2" lọt ra file; nay
+ * mọi giá trị không phải chuỗi/số hữu hạn/bool -> ô trống fail-closed,
+ * không đoán key lạ, số thô hữu hạn giữ nguyên cho Excel.
  */
 export function escapeCsvCell(value: unknown): string {
   if (value === null || value === undefined) return '';
   if (typeof value === 'number') return Number.isFinite(value) ? String(value) : '';
   if (typeof value === 'boolean') return value ? 'Có' : 'Không';
-  let s = String(value);
+  if (typeof value !== 'string') return '';
+  let s = value;
   if (/^[\s]*[=+\-@]/.test(s)) s = `'${s}`;
   if (/[",\n\r]/.test(s)) return `"${s.replace(/"/g, '""')}"`;
   return s;
@@ -173,11 +178,20 @@ export function downloadCsv(fileName: string, content: string): boolean {
   return true;
 }
 
-/** Giá trị thô Sett.API -> chuỗi hiển thị trong CSV: null -> '' (ô trống). */
+/**
+ * Giá trị thô Sett.API -> ô CSV: null -> '' (ô trống), chuỗi/số hữu hạn
+ * giữ thô cho Excel. dot-1561: bool trước đây String(v) thành
+ * "true"/"false" (lệch escapeCsvCell Có/Không) và object/array thành
+ * "[object Object]"/"1,2" trước khi tới escape; nay bool -> Có/Không,
+ * số không hữu hạn/object/array/giá trị lạ -> '' fail-closed như
+ * escapeCsvCell (hai lớp cùng một quy tắc, section nào cũng đúng).
+ */
 function text(v: unknown): string | number | '' {
   if (v === null || v === undefined) return '';
-  if (typeof v === 'string' || typeof v === 'number') return v;
-  return String(v);
+  if (typeof v === 'string') return v;
+  if (typeof v === 'number') return Number.isFinite(v) ? v : '';
+  if (typeof v === 'boolean') return v ? 'Có' : 'Không';
+  return '';
 }
 
 /** Hàng đợi #3: đúng các dòng ĐANG HIỂN THỊ (đã lọc theo từ khóa ở component). */
@@ -237,12 +251,14 @@ export function paymentObjectGroupsToSection(groups: PaymentObjectGroup[]): CsvS
   return {
     title: 'Chờ khám + phí khám theo đối tượng thanh toán (góc nhìn thu ngân)',
     headers: ['Đối tượng thanh toán', 'Số ca chờ khám', 'Số ca có dữ liệu phí', 'Tổng phí khám đã trả (VND)', 'Phí trung bình/ca (VND)'],
+    // dot-1561: qua text() như mọi ô khác — số hữu hạn giữ thô, object/
+    // không hữu hạn runtime -> '' thay vì chờ escape ở lớp cuối.
     rows: groups.map((g) => [
       text(g.label),
-      g.count,
-      g.feeCases,
-      g.totalFee,
-      g.avgFee === null ? '' : g.avgFee,
+      text(g.count),
+      text(g.feeCases),
+      text(g.totalFee),
+      text(g.avgFee),
     ]),
   };
 }
@@ -275,7 +291,14 @@ export function visitTimelineToSection(entries: VisitTimelineEntry[]): CsvSectio
       text(e.queno),
       text(e.ghf),
       text(e.zlf),
-      e.ghf === null && e.zlf === null ? '' : (e.ghf ?? 0) + (e.zlf ?? 0),
+      // dot-1561: tổng chỉ khi mọi phí có mặt đều hữu hạn; một bên
+      // Infinity/object runtime -> '' (trước cộng thô ra Infinity/
+      // "[object Object]0" rồi mới bị escape chặn một phần).
+      e.ghf === null && e.zlf === null
+        ? ''
+        : (e.ghf === null || Number.isFinite(e.ghf)) && (e.zlf === null || Number.isFinite(e.zlf))
+          ? (e.ghf ?? 0) + (e.zlf ?? 0)
+          : '',
       text(e.brxzmc ?? e.brxz),
       text(e.mjzbzValue ?? e.mjzbz),
     ]),
@@ -350,7 +373,7 @@ export function dischargeEntriesToSection(entries: DischargeEntry[]): CsvSection
       text(e.zyh),
       formatDischargeDate(e.ryrq),
       formatDischargeDate(e.cyrq),
-      e.zyts === null ? '' : e.zyts,
+      text(e.zyts), // dot-1561: null -> '', số hữu hạn giữ thô, object -> ''
       text(e.bqmc),
       text(e.cw),
       text(e.brxzmc),

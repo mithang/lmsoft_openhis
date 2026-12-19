@@ -23,6 +23,7 @@
  * nguyên (vd mjzbzValue có thể còn chữ Trung) — không tự dịch bừa.
  */
 
+import { formatCountValue } from './booking-esb';
 import { dedupeRows, normalizeLookupCode, type Row } from './patient-lookup';
 import { formatDateTimeVi, formatVND } from './money';
 
@@ -322,12 +323,50 @@ export interface VisitCompareField {
   different: boolean;
 }
 
+/**
+ * dot-1561 residual dot-1545: VisitTimeline entry.queno đã qua
+ * formatCountValue nhưng compareVisits còn String(queno) thô — asNumber ở
+ * mergeVisitTimeline chỉ chặn NaN nên Infinity lọt thành "Infinity" (NaN
+ * runtime thành "NaN"), và text rỗng/toàn khoảng trắng/object runtime
+ * hiện ô trống/"BS   "/"[object Object]" thay vì '—', đồng thời cờ
+ * different tính trên giá trị thô nên hai ô cùng hiện '—' vẫn bị tô khác.
+ * Chuẩn hoá fail-closed cho CẢ hiển thị lẫn different: text chỉ nhận
+ * chuỗi có nội dung (số hữu hạn runtime -> chuỗi như asString) còn lại
+ * null; count/fee chỉ nhận số hữu hạn (chuỗi số runtime cho count) còn
+ * lại null — 0 thật vẫn khác null, fee hữu hạn giữ nguyên amount/format.
+ */
+function compareTextOf(v: unknown): string | null {
+  if (typeof v === 'string' && v.trim() !== '') return v;
+  if (typeof v === 'number' && Number.isFinite(v)) return String(v);
+  return null;
+}
+
+function compareCountOf(v: unknown): number | null {
+  const n =
+    typeof v === 'number'
+      ? v
+      : typeof v === 'string' && v.trim() !== ''
+        ? Number(v.trim())
+        : NaN;
+  return Number.isFinite(n) ? n : null;
+}
+
+function compareFeeOf(v: unknown): number | null {
+  return typeof v === 'number' && Number.isFinite(v) ? v : null;
+}
+
 function compareStatusOf(e: VisitTimelineEntry): string | null {
-  return e.mjzbzValue ?? (e.mjzbz ? `Mã ${e.mjzbz}` : null);
+  const value = compareTextOf(e.mjzbzValue);
+  if (value) return value;
+  const code = compareTextOf(e.mjzbz);
+  return code ? `Mã ${code}` : null;
 }
 
 function compareObjectOf(e: VisitTimelineEntry): string | null {
-  return e.brxzmc ?? (e.brxz ? `Mã ${e.brxz}` : null);
+  const value = compareTextOf(e.brxzmc);
+  if (value) return value;
+  const code = compareTextOf(e.brxz);
+  return code ? `Mã ${code}` : null;
 }
 
 function dash(v: string | null): string {
@@ -335,50 +374,60 @@ function dash(v: string | null): string {
 }
 
 export function compareVisits(a: VisitTimelineEntry, b: VisitTimelineEntry): VisitCompareField[] {
-  const totalA = visitTotalFee(a);
-  const totalB = visitTotalFee(b);
+  const totalA = compareFeeOf(visitTotalFee(a));
+  const totalB = compareFeeOf(visitTotalFee(b));
+  const visitDateA = compareTextOf(a.visitDate);
+  const visitDateB = compareTextOf(b.visitDate);
+  const ksmcA = compareTextOf(a.ksmc);
+  const ksmcB = compareTextOf(b.ksmc);
+  const ysxmA = compareTextOf(a.ysxm);
+  const ysxmB = compareTextOf(b.ysxm);
+  const ghfA = compareFeeOf(a.ghf);
+  const ghfB = compareFeeOf(b.ghf);
+  const zlfA = compareFeeOf(a.zlf);
+  const zlfB = compareFeeOf(b.zlf);
   return [
     {
       key: 'visitDate',
       label: 'Ngày/giờ đăng ký',
-      a: formatDateTimeVi(a.visitDate),
-      b: formatDateTimeVi(b.visitDate),
-      different: (a.visitDate ?? null) !== (b.visitDate ?? null),
+      a: formatDateTimeVi(visitDateA),
+      b: formatDateTimeVi(visitDateB),
+      different: visitDateA !== visitDateB,
     },
     {
       key: 'ksmc',
       label: 'Khoa',
-      a: dash(a.ksmc),
-      b: dash(b.ksmc),
-      different: (a.ksmc ?? null) !== (b.ksmc ?? null),
+      a: dash(ksmcA),
+      b: dash(ksmcB),
+      different: ksmcA !== ksmcB,
     },
     {
       key: 'ysxm',
       label: 'Bác sĩ',
-      a: a.ysxm ? `BS ${a.ysxm}` : '—',
-      b: b.ysxm ? `BS ${b.ysxm}` : '—',
-      different: (a.ysxm ?? null) !== (b.ysxm ?? null),
+      a: ysxmA ? `BS ${ysxmA}` : '—',
+      b: ysxmB ? `BS ${ysxmB}` : '—',
+      different: ysxmA !== ysxmB,
     },
     {
       key: 'queno',
       label: 'Số thứ tự',
-      a: a.queno === null ? '—' : String(a.queno),
-      b: b.queno === null ? '—' : String(b.queno),
-      different: a.queno !== b.queno,
+      a: formatCountValue(a.queno),
+      b: formatCountValue(b.queno),
+      different: compareCountOf(a.queno) !== compareCountOf(b.queno),
     },
     {
       key: 'ghf',
       label: 'Phí khám',
-      a: formatVND(a.ghf),
-      b: formatVND(b.ghf),
-      different: a.ghf !== b.ghf,
+      a: formatVND(ghfA),
+      b: formatVND(ghfB),
+      different: ghfA !== ghfB,
     },
     {
       key: 'zlf',
       label: 'Phí chẩn đoán',
-      a: formatVND(a.zlf),
-      b: formatVND(b.zlf),
-      different: a.zlf !== b.zlf,
+      a: formatVND(zlfA),
+      b: formatVND(zlfB),
+      different: zlfA !== zlfB,
     },
     {
       key: 'totalFee',

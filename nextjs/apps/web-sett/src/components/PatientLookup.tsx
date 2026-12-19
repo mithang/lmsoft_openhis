@@ -12,7 +12,9 @@ import { dynamicColumnKeys } from '@/lib/dynamic-columns';
 import { PrintButton, PrintFooter, PrintHeader } from './PrintButton';
 import { hasPrintableData, printSectionClassName } from '@/lib/print';
 import { BLOCKED_INTEGRATIONS } from '@/lib/blocked';
-import { formatCountVi, formatDateTimeVi, formatDecimalVi, formatVND } from '@/lib/money';
+import { formatCountValue } from '@/lib/booking-esb';
+import { formatStatementValue } from '@/lib/itemized-statement';
+import { formatDateTimeVi, formatVND } from '@/lib/money';
 import { dedupeRows, lookupQuerySets, normalizeLookupCode, orderNoOf, sqdhOf, type Row } from '@/lib/patient-lookup';
 import { RecentLookups } from './RecentLookups';
 import {
@@ -80,12 +82,11 @@ export function PatientLookup({ initialCode = '' }: { initialCode?: string }) {
     setRecent(loadRecentLookups());
   }, []);
 
-  const val = (v: unknown): string => {
-    if (v === null || v === undefined) return '—';
-    if (typeof v === 'number') return Number.isInteger(v) ? formatCountVi(v) : formatDecimalVi(v, 2);
-    if (typeof v === 'boolean') return v ? 'Có' : 'Không';
-    return String(v);
-  };
+  // dot-1561: val cũ là bản sao formatStatementValue trước dot-1531/1545 —
+  // object/array hiện "[object Object]"/"1,2", chuỗi rỗng/toàn khoảng
+  // trắng hiện ô trống, Infinity hiện "∞". Dùng chung helper đã fail-closed
+  // đó: 0 thật/chuỗi thật/bool giữ nguyên, còn lại -> '—'. Chỉ hiển thị.
+  const val = (v: unknown): string => formatStatementValue(v);
 
   /** Cột bảng = hợp key Sett.API trả về, đã lọc denylist dot-1338. */
   const columnsOf = (rs: Row[]) =>
@@ -328,7 +329,9 @@ export function PatientLookup({ initialCode = '' }: { initialCode?: string }) {
                   { key: 'ghsj', header: 'Giờ đăng ký', render: (r: Row) => formatDateTimeVi(typeof r.ghsj === 'string' ? r.ghsj : null) },
                   { key: 'mjzbzValue', header: 'Loại khám', render: (r: Row) => val(r.mjzbzValue ?? r.mjzbz) },
                   { key: 'brxzmc', header: 'Đối tượng', render: (r: Row) => val(r.brxzmc) },
-                  { key: 'queno', header: 'Số thứ tự', render: (r: Row) => val(r.queno) },
+                  // dot-1561: queno là count (short? nullable) như dot-1545 —
+                  // chuỗi chữ/object/bool/rỗng/NaN/Infinity -> '—', 0 thật giữ 0.
+                  { key: 'queno', header: 'Số thứ tự', render: (r: Row) => formatCountValue(r.queno) },
                 ]}
                 rows={sections.registration.rows}
                 emptyTitle="Không có ca chờ khám khớp mã này"
@@ -363,8 +366,10 @@ export function PatientLookup({ initialCode = '' }: { initialCode?: string }) {
                   { key: 'mzh', header: 'Số khám bệnh', render: (r: Row) => val(r.mzh) },
                   { key: 'kh', header: 'Số thẻ', render: (r: Row) => val(r.kh) },
                   { key: 'blh', header: 'Số bệnh án', render: (r: Row) => val(r.blh) },
-                  { key: 'ghf', header: 'Phí khám', render: (r: Row) => formatVND(typeof r.ghf === 'number' ? r.ghf : null) },
-                  { key: 'zlf', header: 'Phí chẩn đoán', render: (r: Row) => formatVND(typeof r.zlf === 'number' ? r.zlf : null) },
+                  // dot-1561: chỉ chặn số không hữu hạn hiện "∞ ₫"; số tiền
+                  // hữu hạn/không phải số giữ đúng hành vi cũ, không đổi amount.
+                  { key: 'ghf', header: 'Phí khám', render: (r: Row) => formatVND(typeof r.ghf === 'number' && Number.isFinite(r.ghf) ? r.ghf : null) },
+                  { key: 'zlf', header: 'Phí chẩn đoán', render: (r: Row) => formatVND(typeof r.zlf === 'number' && Number.isFinite(r.zlf) ? r.zlf : null) },
                   { key: 'ghrq', header: 'Ngày đăng ký', render: (r: Row) => formatDateTimeVi(typeof r.ghrq === 'string' ? r.ghrq : null) },
                   { key: 'brxz', header: 'Đối tượng', render: (r: Row) => val(r.brxz) },
                 ]}
@@ -457,7 +462,8 @@ export function PatientLookup({ initialCode = '' }: { initialCode?: string }) {
                   { key: 'bqmc', header: 'Khoa', render: (r: Row) => val(r.bqmc) },
                   { key: 'cw', header: 'Giường', render: (r: Row) => val(r.cw) },
                   { key: 'ryrq', header: 'Ngày nhập viện', render: (r: Row) => formatDateTimeVi(typeof r.ryrq === 'string' ? r.ryrq : null) },
-                  { key: 'zyts', header: 'Số ngày nằm viện', render: (r: Row) => val(r.zyts) },
+                  // dot-1561: zyts là count ngày nằm viện, cùng lớp queno trên.
+                  { key: 'zyts', header: 'Số ngày nằm viện', render: (r: Row) => formatCountValue(r.zyts) },
                 ]}
                 rows={sections['in-hos-patients'].rows}
                 emptyTitle="Không có bệnh nhân nội trú khớp mã này"
