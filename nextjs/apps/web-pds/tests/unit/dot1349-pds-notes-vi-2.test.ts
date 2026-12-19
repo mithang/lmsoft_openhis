@@ -10,6 +10,14 @@ import { describe, expect, it } from 'vitest';
  * viết lại tiếng Việt nghiệp vụ.
  * Không đổi logic/form field name/type/placeholder/payload/endpoint
  * (placeholder JSON là ví dụ định dạng nhập, giữ nguyên).
+ * dot-1464: kỳ vọng placeholder tyParams của ExecuteReturnDrugV2 cập nhật
+ * theo contract 2021 mà dot-1435 đã sửa ở runtime (applyNo/ypmc/sl/zhyz/
+ * zytyapplyno/zsm/sfcl theo tyParam + HospitalizatiionReturnMedicineV2:
+ * sl/zhyz>0, zytyapplyno bắt buộc; process V2 dùng applyNo/yzId/zxId/
+ * ypCode/ypmc/ph/pc/sl/zhyz) — placeholder cũ thiếu các trường bắt buộc
+ * đó và thừa yfbmCode trong từng dòng (yfbmCode là field riêng của panel).
+ * Assert giữ nguyên văn đầy đủ, kèm placeholder bản 2019 (zyh thay
+ * zytyapplyno) để phân biệt hai contract.
  * ypId hiển thị thuộc dot-1119-labels-vi, không duplicate ở đây.
  * 'API gốc' chung chung không kèm tên method/field giữ nguyên theo scan.
  */
@@ -130,11 +138,19 @@ describe('dot-1349 PDS note kỹ thuật Việt hóa tranche 2', () => {
     expect(nhapKho).toContain("{ name: 'djInfoDTO', label: 'Thông tin chứng từ', type: 'json', required: true,");
     expect(nhapKho).toContain("endpoint: '/api/DrugStorage/SaveInStorageInfo'");
     expect(nhapKho).toContain("endpoint: '/api/OutOrInStored/SubmitInStorage'");
+    // dot-1464: placeholder V2 đúng contract 2021 (dot-1435), nguyên văn.
     expect(read(PAGES[3])).toContain(
-      `{ name: 'tyParams', label: 'Chi tiết thuốc trả', type: 'json', required: true, placeholder: '[{"yzId":"...","zxId":"...","ypCode":"...","ph":"...","pc":"...","yfbmCode":"..."}]' }`,
+      `{ name: 'tyParams', label: 'Chi tiết thuốc trả', type: 'json', required: true, placeholder: '[{"applyNo":"...","yzId":"...","zxId":"...","ypCode":"...","ypmc":"...","ph":"...","pc":"...","sl":1,"zhyz":1,"zytyapplyno":"...","zsm":"","sfcl":2}]' }`,
     );
     expect(read(PAGES[3])).toContain(
       "endpoint: '/api/HospitalizationPharmacy/ExecuteReturnDrugV2'",
+    );
+    // Bản 2019 (V1) phân biệt bằng zyh thay zytyapplyno, không trộn contract.
+    expect(read(PAGES[3])).toContain(
+      `{ name: 'tyParams', label: 'Chi tiết thuốc trả', type: 'json', required: true, placeholder: '[{"applyNo":"...","yzId":"...","zxId":"...","ypCode":"...","ypmc":"...","ph":"...","pc":"...","sl":1,"zhyz":1,"zyh":"...","zsm":"","sfcl":2}]' }`,
+    );
+    expect(read(PAGES[3])).toContain(
+      "endpoint: '/api/HospitalizationPharmacy/ExecuteReturnDrug',",
     );
     expect(read(PAGES[4])).toContain(
       "endpoint: '/api/OutOrInStored/SubmitReturnInward'",
