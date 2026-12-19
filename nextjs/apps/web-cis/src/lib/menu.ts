@@ -23,20 +23,35 @@ import { firstNonBlank } from './text-normalize';
 const menuStr = z
   .union([z.string(), z.number(), z.boolean()])
   .transform((v) => String(v));
+// dot-1652: các field chuỗi còn lại cùng họ id/name dot-1640 —
+// parentId/code/zt số từng làm normalizeMenuNode ném vỡ toàn menu;
+// px chuỗi số cũng vậy. Ép về đúng kiểu hiển thị/so khớp.
+const menuOptStr = menuStr.nullable().optional();
+const menuPx = z
+  .union([z.number(), z.string()])
+  .nullable()
+  .optional()
+  .transform((v) => {
+    if (v === null || v === undefined) return v;
+    const n = typeof v === 'number' ? v : Number(v.trim());
+    return Number.isFinite(n) && (typeof v !== 'string' || v.trim() !== '')
+      ? n
+      : null;
+  });
 export const MenuNodeSchema = z.object({
   id: menuStr,
-  organizeId: z.string().nullable().optional(),
-  parentId: z.string().nullable().optional(),
+  organizeId: menuOptStr,
+  parentId: menuOptStr,
   name: menuStr,
-  enName: z.string().nullable().optional(),
-  code: z.string().nullable().optional(),
-  appId: z.string().nullable().optional(),
-  icon: z.string().nullable().optional(),
-  urlAddress: z.string().nullable().optional(),
-  target: z.string().nullable().optional(),
-  px: z.number().nullable().optional(),
-  description: z.string().nullable().optional(),
-  zt: z.string().nullable().optional(),
+  enName: menuOptStr,
+  code: menuOptStr,
+  appId: menuOptStr,
+  icon: menuOptStr,
+  urlAddress: menuOptStr,
+  target: menuOptStr,
+  px: menuPx,
+  description: menuOptStr,
+  zt: menuOptStr,
 });
 export type MenuNode = z.infer<typeof MenuNodeSchema>;
 
@@ -57,7 +72,10 @@ export function orgStatusLabel(
   const name = firstNonBlank(organizeName);
   if (name) return name;
   const id = firstNonBlank(organizeId);
-  return id ? `${id.slice(0, 8)}…` : '—';
+  // dot-1652: mã ngắn <=8 ký tự hiện nguyên văn — trước đây 'abc'
+  // thành 'abc…' như bị cắt ngắn dù không thiếu ký tự nào.
+  if (!id) return '—';
+  return id.length > 8 ? `${id.slice(0, 8)}…` : id;
 }
 
 /**
@@ -132,7 +150,9 @@ export function groupMenuByWorkspace(nodes: MenuNode[]): { groups: WorkspaceGrou
     const seen = new Set<MenuNode>([root]);
     const visit = (parent: MenuNode): void => {
       for (const child of childrenByParent.get(idKey(parent)) ?? []) {
-        if (seen.has(child)) continue;
+        // dot-1652: 2 gốc trùng id từng nhân đôi toàn bộ con dưới cả
+        // hai gốc; con đã hiện dưới gốc trước không hiện lại.
+        if (seen.has(child) || reached.has(child)) continue;
         seen.add(child);
         reached.add(child);
         out.push(child);

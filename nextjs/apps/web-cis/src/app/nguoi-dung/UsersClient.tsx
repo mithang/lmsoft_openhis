@@ -4,7 +4,7 @@ import { friendlyErrorMessage } from '@his-next/i18n';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { AppTable, ErrorState, LoadingState } from '@his-next/ui-web';
-import { errorText, safeCount } from '@/lib/text-normalize';
+import { errorText, objectRows, safeCount } from '@/lib/text-normalize';
 
 /**
  * Dòng user thật qua BFF GET /api/nguoi-dung (BaseAPI POST api/sysuser/GetSysUserPage,
@@ -61,11 +61,20 @@ export function deptOptionsFromRows(
 ): { code: string; name: string }[] {
   const seen = new Map<string, { code: string; name: string }>();
   for (const row of rows) {
-    const code = (row.departmentCode ?? '').trim();
-    if (!code) continue;
+    // dot-1652: mã/tên khoa số từng vỡ .trim() cả dropdown.
+    const code =
+      typeof row.departmentCode === 'string' ||
+      typeof row.departmentCode === 'number'
+        ? String(row.departmentCode).trim()
+        : '';
+    if (!code || code === 'NaN' || code === 'Infinity') continue;
     const key = code.toLowerCase();
     if (!seen.has(key)) {
-      const name = (row.departmentName ?? '').trim();
+      const name =
+        typeof row.departmentName === 'string' ||
+        typeof row.departmentName === 'number'
+          ? String(row.departmentName).trim()
+          : '';
       seen.set(key, { code, name: name || code });
     }
   }
@@ -106,7 +115,11 @@ export function userRowKey(
   row: Pick<UserRow, 'account' | 'id'>,
   index: number,
 ): string {
-  return (row.account ?? '').trim() || (row.id ?? '').trim() || String(index);
+  const keyText = (v: unknown): string =>
+    typeof v === 'string' || typeof v === 'number'
+      ? String(v).trim()
+      : '';
+  return keyText(row.account) || keyText(row.id) || String(index);
 }
 
 function shortOrgId(organizeId: string | null): string {
@@ -162,8 +175,9 @@ export function UsersClient() {
         );
       }
       if (seq !== seqRef.current) return;
-      setRows(body.data);
-      setTotal(safeCount(body.total, body.data.length));
+      const rows = objectRows<UserRow>(body.data);
+      setRows(rows);
+      setTotal(safeCount(body.total, rows.length));
     } catch (e: unknown) {
       if (seq === seqRef.current) {
         setLoadError(friendlyErrorMessage(e, 'Không tải được dữ liệu'));
@@ -182,7 +196,7 @@ export function UsersClient() {
       .then(async (r) => {
         const body = (await r.json().catch(() => null)) as ListResponse | null;
         if (!r.ok || !body?.ok || !Array.isArray(body.data)) return;
-        if (!cancelled) setDeptOptions(deptOptionsFromRows(body.data));
+        if (!cancelled) setDeptOptions(deptOptionsFromRows(objectRows<UserRow>(body.data)));
       })
       .catch(() => undefined);
     return () => {

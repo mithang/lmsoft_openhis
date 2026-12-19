@@ -45,12 +45,19 @@ export function yplxLabel(yplx: string | null | undefined): string {
   return 'Chưa rõ loại';
 }
 
-/** Tách chuỗi yfCode nhiều mã ("5,402,601") thành ["5","402","601"]. */
+/** Tách chuỗi yfCode nhiều mã ("5,402,601") thành ["5","402","601"].
+ * dot-1652: mã trùng trong chuỗi ('5,5,402') là một cách dùng —
+ * trước đây usageCount đếm 2 lần và phiếu chủ đạo yplx bị nhân đôi
+ * phiếu của mã trùng. Giữ thứ tự xuất hiện đầu tiên. */
 export function splitYfCodes(raw: string | null | undefined): string[] {
-  return (raw ?? '')
-    .split(',')
-    .map((s) => s.trim())
-    .filter((s) => s !== '');
+  return [
+    ...new Set(
+      (raw ?? '')
+        .split(',')
+        .map((s) => s.trim())
+        .filter((s) => s !== ''),
+    ),
+  ];
 }
 
 /** Lọc cách dùng thuốc: chuỗi con không phân biệt hoa/thường trên yfmc/yfCode/py + lọc yplx. */
@@ -60,7 +67,9 @@ export function filterDrugUsage(rows: DrugUsage[], q: string, yplx: YplxFilter):
   return rows.filter((r) => {
     if (yplx !== '' && normalizeYplxCode(r.yplx) !== yplx) return false;
     if (needle === '') return true;
-    return searchText(`${r.yfmc ?? ''} ${r.yfCode ?? ''} ${r.py ?? ''}`).includes(needle);
+    // dot-1652: khớp từng field — nối chuỗi từng khớp giả qua ranh
+    // giới field (yfmc 'abc' + yfCode '123' khớp từ khóa 'c 1').
+    return [r.yfmc, r.yfCode, r.py].some((v) => searchText(v).includes(needle));
   });
 }
 
@@ -148,8 +157,11 @@ export function filterJoinedFormulations(rows: JoinedFormulation[], q: string, y
   return rows.filter((r) => {
     if (yplx !== '' && normalizeYplxCode(r.yplxDominant) !== yplx) return false;
     if (needle === '') return true;
-    const hay = searchText(`${r.jxCode} ${r.yfCode} ${r.yfNames.filter((n): n is string => n !== null).join(' ')}`);
-    return hay.includes(needle);
+    // dot-1652: khớp từng field/mã/tên như filterDrugUsage — nối
+    // chuỗi khớp giả qua ranh giới jxCode/yfCode/tên cách dùng.
+    return [r.jxCode, ...r.yfCodes, ...r.yfNames].some((v) =>
+      searchText(v).includes(needle),
+    );
   });
 }
 

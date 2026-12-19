@@ -25,8 +25,30 @@ import { searchText } from './text-normalize';
  */
 
 const looseStr = z.union([z.string(), z.number(), z.boolean()]).nullable().optional();
-const optStr = z.string().nullable().optional();
-const optNum = z.number().nullable().optional();
+// dot-1652: bqCode/ks/bq số, bqId chuỗi số từng vỡ parse cả danh
+// sách khu/quan hệ; ép về đúng kiểu so khớp/hiển thị.
+const optStr = z
+  .union([z.string(), z.number()])
+  .nullable()
+  .optional()
+  .transform((v) =>
+    v === null || v === undefined
+      ? v
+      : typeof v === 'number' && !Number.isFinite(v)
+        ? null
+        : String(v),
+  );
+const optNum = z
+  .union([z.number(), z.string()])
+  .nullable()
+  .optional()
+  .transform((v) => {
+    if (v === null || v === undefined) return v;
+    const n = typeof v === 'number' ? v : Number(v.trim());
+    return Number.isFinite(n) && (typeof v !== 'string' || v.trim() !== '')
+      ? n
+      : null;
+  });
 
 /** 1 khu bệnh — GetsysPatiAreaList, 3 dòng probe dot-117. */
 export const PatiAreaSchema = z

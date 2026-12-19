@@ -12,7 +12,7 @@ import {
   type PatiArea,
   type WardDeptRelation,
 } from '@/lib/ward-bed';
-import { displayText, errorText } from '@/lib/text-normalize';
+import { displayText, errorText, objectRows } from '@/lib/text-normalize';
 
 /**
  * Khu bệnh / quan hệ khoa–khu — client CHỈ ĐỌC (dot-117 #130, CIS).
@@ -64,8 +64,8 @@ export function WardBedClient() {
     try {
       const data = await fetchWardBed();
       if (seq !== seqRef.current) return;
-      setAreas(data.areas);
-      setRelations(data.relations);
+      setAreas(objectRows<PatiArea>(data.areas));
+      setRelations(objectRows<WardDeptRelation>(data.relations));
     } catch (e) {
       if (seq === seqRef.current) {
         setLoadError(friendlyErrorMessage(e, 'Lỗi máy chủ'));

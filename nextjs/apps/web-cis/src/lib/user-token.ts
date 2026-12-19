@@ -111,6 +111,11 @@ export async function getUserToken(operator: OperatorModel): Promise<string> {
     },
     TokenSchema,
   );
+  // dot-1652: dọn token hết hạn mỗi lần ghi như session store
+  // dot-1631 — cache theo user từng phình vô hạn theo lượt đăng nhập.
+  for (const [k, v] of cache) {
+    if (v.expiresAtMs <= Date.now()) cache.delete(k);
+  }
   cache.set(key, { token: res.Token, expiresAtMs: tokenCacheExpiresAtMs(res.Token) });
   return res.Token;
   })();
@@ -145,7 +150,11 @@ export function serviceTokenCacheKey(
   account: string | null | undefined,
 ): string {
   const acc = (account ?? '').trim();
-  return acc ? `${acc}@${(organizeId ?? '').trim()}` : 'app-token';
+  // dot-1652: encode từng phần như userTokenCacheKey — '@' trong
+  // tài khoản/tổ chức không va chạm khóa token tổ chức khác.
+  return acc
+    ? `${encodeURIComponent(acc)}@${encodeURIComponent((organizeId ?? '').trim())}`
+    : 'app-token';
 }
 
 const serviceTokenCache = new Map<string, CachedToken>();
@@ -186,6 +195,9 @@ export async function getServiceToken(organizeId?: string | null): Promise<strin
         { AppId: BFF_APP_ID, Data: BASE_API_LICENSE },
         TokenSchema,
       );
+  for (const [k, v] of serviceTokenCache) {
+    if (v.expiresAtMs <= Date.now()) serviceTokenCache.delete(k);
+  }
   serviceTokenCache.set(key, { token: res.Token, expiresAtMs: tokenCacheExpiresAtMs(res.Token) });
   return res.Token;
   })();

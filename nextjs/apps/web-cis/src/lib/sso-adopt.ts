@@ -80,7 +80,11 @@ export function normalizeOperator(raw: unknown): OperatorModel | null {
   const o = raw as Record<string, unknown>;
   // dot-1578: field đệm trim, chỉ-khoảng-trắng -> null; mảng mã bỏ
   // phần tử trắng (role đệm từng không khớp menu theo vai trò).
+  // dot-1652: UserId/UserCode/role id số từ Redis từng thành null/
+  // bị lọc mất nên adopt từ chối phiên thật/menu rỗng vai trò;
+  // cờ admin dạng 1/'true' của serializer khác cũng là boolean thật.
   const asStr = (v: unknown): string | null => {
+    if (typeof v === 'number') return Number.isFinite(v) ? String(v) : null;
     if (typeof v !== 'string') return null;
     const s = v.trim();
     return s === '' ? null : s;
@@ -88,12 +92,15 @@ export function normalizeOperator(raw: unknown): OperatorModel | null {
   const asStrArr = (v: unknown): string[] | null =>
     Array.isArray(v)
       ? v
-          .filter((x): x is string => typeof x === 'string')
-          .map((x) => x.trim())
-          .filter((x) => x !== '')
+          .map((x) => asStr(x))
+          .filter((x): x is string => x !== null)
       : null;
-  const asBool = (v: unknown): boolean | undefined =>
-    typeof v === 'boolean' ? v : undefined;
+  const asBool = (v: unknown): boolean | undefined => {
+    if (typeof v === 'boolean') return v;
+    if (v === 1 || v === '1' || (typeof v === 'string' && v.trim().toLowerCase() === 'true')) return true;
+    if (v === 0 || v === '0' || (typeof v === 'string' && v.trim().toLowerCase() === 'false')) return false;
+    return undefined;
+  };
   const candidate = {
     userId: asStr(o['UserId']),
     staffId: asStr(o['StaffId']),

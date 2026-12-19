@@ -103,7 +103,9 @@ export async function getUserInfoByToken(accessToken: string): Promise<boolean> 
   if (!token) return false;
   try {
     const raw = await baseApi().post('/api/login/GetUserInfo', envelope({ access_token: token }), z.unknown());
-    return raw !== null && raw !== undefined;
+    // dot-1652: payload false/''/0 là không có thông tin user —
+    // trước đây mọi giá trị non-null đều coi token còn hiệu lực.
+    return raw !== null && raw !== undefined && raw !== false && raw !== '' && raw !== 0;
   } catch {
     return false;
   }
@@ -166,7 +168,14 @@ export async function getSysUserPage(page: number, rows: number, keyword?: strin
     search: kw,
     queryParams: { keyword: kw },
   });
-  const page = await baseApi().post('/api/sysuser/GetSysUserPage', svcEnvelope(req, operator), z.object({ total: z.number(), rows: z.array(SysUserVOSchema).nullable().optional() }), await svcAuth(operator));
+  const page = await baseApi().post('/api/sysuser/GetSysUserPage', svcEnvelope(req, operator), z.object({
+      // dot-1652: total chuỗi số như users.ts.
+      total: z.union([z.number(), z.string()]).transform((v) => {
+        const n = typeof v === 'number' ? v : Number(v.trim());
+        return Number.isFinite(n) ? n : 0;
+      }),
+      rows: z.array(SysUserVOSchema).nullable().optional(),
+    }) as z.ZodType<{ total: number; rows?: z.infer<typeof SysUserVOSchema>[] | null }>, await svcAuth(operator));
   // dot-1619: total vendor âm/thập phân/nhỏ hơn số dòng hiện thô ở trang chủ.
   return { ...page, total: safeCount(page.total, page.rows?.length ?? 0) };
 }
@@ -175,9 +184,23 @@ export async function getSysUserPage(page: number, rows: number, keyword?: strin
  * trùng bỏ — role ['   '] từng chặn enrich BuildLoginStatusOpr và
  * gửi vai trò trắng lên GetMenuList nên menu rỗng. */
 export function normalizeRoleIdList(
-  roles: readonly (string | null | undefined)[] | null | undefined,
+  roles: readonly (string | number | null | undefined)[] | null | undefined,
 ): string[] {
-  return [...new Set((roles ?? []).map((r) => (r ?? '').trim()).filter((r) => r !== ''))];
+  // dot-1652: role id số (kiểu thật vendor hay trả int) từng vỡ
+  // .trim() cả menu; NaN/Infinity không phải mã vai trò.
+  return [
+    ...new Set(
+      (roles ?? [])
+        .map((r) =>
+          typeof r === 'number'
+            ? Number.isFinite(r)
+              ? String(r)
+              : ''
+            : (r ?? '').trim(),
+        )
+        .filter((r) => r !== ''),
+    ),
+  ];
 }
 
 export async function getMenuList(operator: SvcOperatorContext) {

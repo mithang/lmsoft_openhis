@@ -23,7 +23,7 @@ import {
   type Patient360TabId,
 } from '@/lib/patient-360';
 import { adviceTime } from '@/components/DoctorAdviceSearch';
-import { errorText } from '@/lib/text-normalize';
+import { errorText, objectRows } from '@/lib/text-normalize';
 
 function cell(v: unknown, key?: string): string {
   // dot-1578: chuỗi trắng/đệm trim trước formatCellValue — ô trắng
@@ -122,10 +122,10 @@ export function PatientRecord360Search({
       if (seq !== seqRef.current) return;
       if (!res.ok || !json?.ok || !Array.isArray(json.data)) {
         setTreatment({ status: 'error', error: errorText(`Không tải được lượt khám (HTTP ${res.status})`, json?.error), data: null });
-      } else if (json.data.length === 0) {
+      } else if (objectRows<TreatmentInfo>(json.data).length === 0) {
         setTreatment({ status: 'empty', error: null, data: [] });
       } else {
-        setTreatment({ status: 'found', error: null, data: json.data });
+        setTreatment({ status: 'found', error: null, data: objectRows<TreatmentInfo>(json.data) });
       }
     } catch {
       if (seq !== seqRef.current) return;
@@ -164,10 +164,10 @@ export function PatientRecord360Search({
       if (!isLatest()) return;
       if (!res.ok || !json?.ok || !Array.isArray(json.data)) {
         setAdvice({ status: 'error', error: errorText(`Không tải được y lệnh (HTTP ${res.status})`, json?.error), data: null });
-      } else if (json.data.length === 0) {
+      } else if (objectRows<DoctorAdvice>(json.data).length === 0) {
         setAdvice({ status: 'empty', error: null, data: [] });
       } else {
-        setAdvice({ status: 'found', error: null, data: json.data });
+        setAdvice({ status: 'found', error: null, data: objectRows<DoctorAdvice>(json.data) });
       }
     } catch {
       if (!isLatest()) return;

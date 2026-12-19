@@ -4,7 +4,7 @@ import { useRef, useState } from 'react';
 import { formatCellValue } from '@his-next/i18n';
 import { ghztLabel, type OutpReg } from '@/lib/manage-api';
 import { formatFee, outpRegTotalFee, validateOutpRegInput } from '@/lib/outp-reg';
-import { displayText, errorText } from '@/lib/text-normalize';
+import { displayText, errorText, objectRows } from '@/lib/text-normalize';
 
 /**
  * Tra cứu đăng ký khám — dot-126 #139 (Outpatient/OutpRegQuery qua BFF
@@ -48,7 +48,7 @@ export function OutpRegSearch() {
         setRows(null);
         return;
       }
-      setRows(json.data as OutpReg[]);
+      setRows(objectRows<OutpReg>(json.data as unknown[]));
     } catch {
       if (seq === seqRef.current) {
         setError('Không kết nối được máy chủ, vui lòng thử lại.');
@@ -139,11 +139,11 @@ export function OutpRegSearch() {
                       <td className={tdCls}>{displayText(r.mzh)}</td>
                       <td className={tdCls}>
                         {displayText(r.xm)}
-                        {(r.kh ?? '').trim() ? <span className="block text-xs text-slate-500">Số thẻ: {(r.kh ?? '').trim()}</span> : null}
+                        {displayText(r.kh) !== '—' ? <span className="block text-xs text-slate-500">Số thẻ: {displayText(r.kh)}</span> : null}
                       </td>
                       <td className={tdCls}>{displayText(r.ks)}</td>
                       <td className={tdCls}>{displayText(r.ys)}</td>
-                      <td className={tdCls}>{formatCellValue((r.ghrq ?? '').trim() || null, 'ghrq')}</td>
+                      <td className={tdCls}>{formatCellValue(typeof r.ghrq === 'string' ? r.ghrq.trim() || null : (r.ghrq ?? null), 'ghrq')}</td>
                       <td className={tdCls}>
                         {ghztLabel(r.ghzt)}
                       </td>

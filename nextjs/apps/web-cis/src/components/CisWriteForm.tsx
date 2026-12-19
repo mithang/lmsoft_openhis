@@ -13,7 +13,10 @@ import { errorText, firstNonBlank } from '@/lib/text-normalize';
  * và phải tích xác nhận mới gửi được.
  */
 export function CisWriteForm({ slug }: { slug: string }) {
-  const actions = CIS_WRITE_ACTIONS[slug.trim()] ?? [];
+  // dot-1652: slug 'constructor' lấy hàm prototype, actions.find vỡ.
+  const actions = Object.hasOwn(CIS_WRITE_ACTIONS, slug.trim())
+    ? (CIS_WRITE_ACTIONS[slug.trim()] ?? [])
+    : [];
   const [actionName, setActionName] = useState(actions[0]?.action ?? '');
   const cfg = actions.find((a) => a.action === actionName) ?? actions[0];
   const [values, setValues] = useState<Record<string, string>>({});

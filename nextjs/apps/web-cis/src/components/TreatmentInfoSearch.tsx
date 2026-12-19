@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { AppButton } from '@his-next/ui-web';
-import { displayText, errorText } from '@/lib/text-normalize';
+import { displayText, errorText, objectRows } from '@/lib/text-normalize';
 
 /** 1 lượt khám ngoại trú đã strip zjh + kh (xem lib/cis-api.ts publicTreatmentInfo). */
 export interface TreatmentRow {
@@ -75,7 +75,7 @@ export function TreatmentInfoSearch({ initialMzh }: { initialMzh?: string }) {
         setError(errorText(`Không tải được thông tin điều trị (HTTP ${res.status})`, json?.error));
         setRows(null);
       } else {
-        setRows(json.data);
+        setRows(objectRows<TreatmentRow>(json.data));
       }
       setSearched(true);
     } catch {

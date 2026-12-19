@@ -5,7 +5,7 @@ import { AppButton, AppTable } from '@his-next/ui-web';
 import { yplxLabel } from '@/lib/drug-usage-dict';
 import type { JoinedFormulation } from '@/lib/drug-usage-dict';
 import type { DrugUsage } from '@his-next/shared-types';
-import { displayText, errorText, safeCount } from '@/lib/text-normalize';
+import { displayText, errorText, objectRows, safeCount } from '@/lib/text-normalize';
 
 const ROWS_PER_PAGE = 10;
 
@@ -67,7 +67,8 @@ export function DrugUsageDictionary() {
         if (!uRes.value.ok || !json?.ok || !json.data || !Array.isArray(json.data.rows)) {
           setUsageError(errorText('Không tải được danh mục cách dùng', json?.error));
         } else {
-          setUsage({ ...json.data, total: safeCount(json.data.total, json.data.rows.length) });
+          const rows = objectRows<DrugUsage>(json.data.rows);
+          setUsage({ ...json.data, rows, total: safeCount(json.data.total, rows.length) });
         }
       } catch {
         if (!isLatest()) return;
@@ -88,7 +89,8 @@ export function DrugUsageDictionary() {
         if (!fRes.value.ok || !json?.ok || !json.data || !Array.isArray(json.data.rows)) {
           setFormError(errorText('Không tải được quan hệ dạng bào chế', json?.error));
         } else {
-          setForms({ ...json.data, total: safeCount(json.data.total, json.data.rows.length) });
+          const rows = objectRows<JoinedFormulation>(json.data.rows);
+          setForms({ ...json.data, rows, total: safeCount(json.data.total, rows.length) });
         }
       } catch {
         if (!isLatest()) return;

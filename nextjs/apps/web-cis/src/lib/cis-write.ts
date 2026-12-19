@@ -373,7 +373,11 @@ export function pickCisWriteArgs(
 export function findCisWriteAction(slug: string, action: string): CisWriteAction | null {
   // dot-1607: slug/action đệm trim như Body schema route dot-1597
   // (allowlist không đổi — action ngoài danh sách vẫn null).
-  return CIS_WRITE_ACTIONS[slug.trim()]?.find((a) => a.action === action.trim()) ?? null;
+  // dot-1652: slug 'constructor'/'toString' lấy hàm kế thừa từ
+  // prototype rồi .find vỡ TypeError (500) thay vì null/403.
+  const key = slug.trim();
+  if (!Object.hasOwn(CIS_WRITE_ACTIONS, key)) return null;
+  return CIS_WRITE_ACTIONS[key]?.find((a) => a.action === action.trim()) ?? null;
 }
 
 /** Giá trị option hợp lệ của field (bỏ option trống '— Chọn —'). */
@@ -505,7 +509,13 @@ export function validateCisWriteArgs(
       continue;
     }
     if (f.type !== 'json') {
-      if (typeof v === 'object' || typeof v === 'boolean') {
+      // dot-1652: text dạng số NaN/Infinity từng lọt validate rồi
+      // JSON.stringify thành null gửi upstream như field trống.
+      if (
+        typeof v === 'object' ||
+        typeof v === 'boolean' ||
+        (typeof v === 'number' && !Number.isFinite(v))
+      ) {
         return { error: `Giá trị không hợp lệ ở trường: ${f.label}` };
       }
       continue;
@@ -559,7 +569,13 @@ export function verifyConsultationStatusResult(requestedSqzt: number, readBack: 
   if (!readBack || typeof readBack !== 'object') {
     return 'Không tìm thấy đơn hội chẩn thuộc tổ chức hiện tại — trạng thái chưa được cập nhật.';
   }
-  const current = Number((readBack as { sqzt?: unknown }).sqzt);
+  // dot-1652: sqzt boolean true Number()=1 từng xác nhận giả yêu
+  // cầu sqzt=1; chỉ số/chuỗi số mới là trạng thái đọc lại thật.
+  const rawSqzt = (readBack as { sqzt?: unknown }).sqzt;
+  const current =
+    typeof rawSqzt === 'number' || typeof rawSqzt === 'string'
+      ? Number(rawSqzt)
+      : NaN;
   if (!Number.isInteger(current) || current !== requestedSqzt) {
     return `Chưa xác nhận được trạng thái hội chẩn (yêu cầu ${requestedSqzt}, hiện tại ${Number.isInteger(current) ? current : 'không rõ'}) — kiểm tra lại danh sách trước khi gửi lại.`;
   }

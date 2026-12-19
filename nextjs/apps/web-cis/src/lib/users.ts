@@ -39,8 +39,32 @@ import { safeCount } from './text-normalize';
  * node cây. Xem `/tmp/dot56-probe-summary.md` §2.
  */
 
-const optStr = z.string().nullable().optional();
-const optBool = z.boolean().nullable().optional();
+// dot-1652: account/gh/departmentCode số, locked 1/0, total chuỗi
+// số từng vỡ parse cả trang người dùng vì 1 dòng/1 field.
+const optStr = z
+  .union([z.string(), z.number()])
+  .nullable()
+  .optional()
+  .transform((v) =>
+    v === null || v === undefined
+      ? v
+      : typeof v === 'number' && !Number.isFinite(v)
+        ? null
+        : String(v),
+  );
+const optBool = z
+  .union([z.boolean(), z.number(), z.string()])
+  .nullable()
+  .optional()
+  .transform((v) =>
+    v === null || v === undefined
+      ? v
+      : v === true || v === 1 || v === '1' || (typeof v === 'string' && v.trim().toLowerCase() === 'true')
+        ? true
+        : v === false || v === 0 || v === '0' || (typeof v === 'string' && v.trim().toLowerCase() === 'false')
+          ? false
+          : null,
+  );
 const looseStr = z.union([z.string(), z.number(), z.boolean()]).nullable().optional();
 
 /**
@@ -204,7 +228,12 @@ export interface SysUserPageResult {
 }
 
 const SysUserPageDataSchema = z.object({
-  total: z.number(),
+  total: z
+    .union([z.number(), z.string()])
+    .transform((v) => {
+      const n = typeof v === 'number' ? v : Number(v.trim());
+      return Number.isFinite(n) ? n : 0;
+    }),
   rows: z.array(z.unknown()).nullable().optional(),
 });
 
@@ -238,7 +267,7 @@ export async function fetchSysUserPage(
         order: opts.order,
         keyword: opts.keyword,
       }),
-      SysUserPageDataSchema,
+      SysUserPageDataSchema as z.ZodType<z.infer<typeof SysUserPageDataSchema>>,
       { headers },
     );
     const filtered = filterByDepartmentCode((page.rows ?? []).map(toPublicUser), dept);
@@ -254,7 +283,7 @@ export async function fetchSysUserPage(
   const page = await baseApi().post(
     '/api/sysuser/GetSysUserPage',
     buildSysUserPageBody(organizeId, opts),
-    SysUserPageDataSchema,
+    SysUserPageDataSchema as z.ZodType<z.infer<typeof SysUserPageDataSchema>>,
     { headers },
   );
   const rows = (page.rows ?? []).map(toPublicUser);

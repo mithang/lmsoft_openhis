@@ -22,8 +22,30 @@ import { PatiAreaSchema } from './ward-bed';
  */
 
 const looseStr = z.union([z.string(), z.number(), z.boolean()]).nullable().optional();
-const optStr = z.string().nullable().optional();
-const optNum = z.number().nullable().optional();
+// dot-1652: dutyCode/mzCode/gjCode số, mzId/gjId chuỗi số từng vỡ
+// parse cả danh mục nền vì 1 dòng.
+const optStr = z
+  .union([z.string(), z.number()])
+  .nullable()
+  .optional()
+  .transform((v) =>
+    v === null || v === undefined
+      ? v
+      : typeof v === 'number' && !Number.isFinite(v)
+        ? null
+        : String(v),
+  );
+const optNum = z
+  .union([z.number(), z.string()])
+  .nullable()
+  .optional()
+  .transform((v) => {
+    if (v === null || v === undefined) return v;
+    const n = typeof v === 'number' ? v : Number(v.trim());
+    return Number.isFinite(n) && (typeof v !== 'string' || v.trim() !== '')
+      ? n
+      : null;
+  });
 
 /** 1 dòng gán chức vụ nhân viên — GetsysStaffDutyList, 10 dòng probe. */
 export const StaffDutySchema = z

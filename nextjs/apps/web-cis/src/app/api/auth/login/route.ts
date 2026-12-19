@@ -24,8 +24,14 @@ export async function POST(req: NextRequest) {
   }
   try {
     const user = await checkPwd(parsed.data.username, parsed.data.password);
-    const userId = firstNonBlank(user?.id);
-    const account = firstNonBlank(user?.account);
+    // dot-1652: id/account/topOrganizeId số từ CheckPwd từng bị
+    // firstNonBlank bỏ qua thành 401 dù mật khẩu đúng.
+    const idText = (v: unknown): string =>
+      firstNonBlank(
+        typeof v === 'number' && Number.isFinite(v) ? String(v) : (v as string),
+      );
+    const userId = idText(user?.id);
+    const account = idText(user?.account);
     if (!userId || !account) {
       return NextResponse.json({ ok: false, error: 'Tên đăng nhập hoặc mật khẩu không đúng' }, { status: 401 });
     }
@@ -33,7 +39,7 @@ export async function POST(req: NextRequest) {
       userId,
       userCode: account,
       userName: account,
-      topOrganizeId: firstNonBlank(user?.topOrganizeId) || null,
+      topOrganizeId: idText(user?.topOrganizeId) || null,
     });
     const res = NextResponse.json({ ok: true, user: { userCode: account, userId } });
     res.headers.set('Set-Cookie', sessionCookieHeader(session.id, session.expiresAt));

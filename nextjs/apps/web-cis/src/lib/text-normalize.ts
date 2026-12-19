@@ -186,6 +186,31 @@ export function cleanSearchFilters(
   return out;
 }
 
+/** So sánh 2 mốc ISO đã qua isValidIsoDateParam theo đúng instant
+ * (dot-1652): so chuỗi thô coi '2026-01-05 10:00:00' > '2026-01-05
+ * 10:00' nên khoảng ngày bằng nhau khác format bị 400 oan; ngày
+ * không giờ = 00:00:00 như DateTime gốc. Trả âm/0/dương. */
+export function compareIsoDateParam(a: string, b: string): number {
+  const key = (v: string): string => {
+    const m =
+      /^(\d{4}-\d{2}-\d{2})(?:[T ](\d{2}):(\d{2})(?::(\d{2}))?)?$/.exec(v.trim());
+    if (!m) return v.trim();
+    return `${m[1]} ${m[2] ?? '00'}:${m[3] ?? '00'}:${m[4] ?? '00'}`;
+  };
+  const ka = key(a);
+  const kb = key(b);
+  return ka < kb ? -1 : ka > kb ? 1 : 0;
+}
+
+/** Chỉ dòng object thật trong mảng BFF (dot-1652): phần tử
+ * null/vô hướng/mảng lồng từng vỡ render/khóa dòng ở các bảng chỉ
+ * kiểm Array.isArray(data) như CatalogClient dot-1640 đã sửa. */
+export function objectRows<T>(rows: readonly unknown[]): T[] {
+  return rows.filter(
+    (r): r is T => r !== null && typeof r === 'object' && !Array.isArray(r),
+  );
+}
+
 /**
  * Đích redirect sau đăng nhập/adopt — CHỈ path tương đối cùng origin.
  * Đệm khoảng trắng quanh path thật vẫn nhận (trim trước); URL tuyệt

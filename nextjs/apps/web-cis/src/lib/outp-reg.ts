@@ -66,7 +66,10 @@ export function sortOutpReg(rows: OutpReg[]): OutpReg[] {
   // hòa giữ thứ tự gốc (sort ổn định).
   const stamp = (v: string | null | undefined): number => {
     const m =
-      /^(\d{4})-(\d{1,2})-(\d{1,2})(?:[T ](\d{1,2}):(\d{2})(?::(\d{2}))?)?/.exec(
+      // dot-1652: neo cuối chuỗi — hậu tố rác '2026-01-10junk'/
+      // '... 10:00xyz' từng parse thành mốc thật xếp trên đăng ký
+      // hợp lệ; mili giây '.123' là dạng vendor thật vẫn nhận.
+      /^(\d{4})-(\d{1,2})-(\d{1,2})(?:[T ](\d{1,2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?)?$/.exec(
         (v ?? '').trim(),
       );
     if (!m) return Number.NEGATIVE_INFINITY;

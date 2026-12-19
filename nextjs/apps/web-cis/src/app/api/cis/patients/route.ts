@@ -2,7 +2,7 @@ import { friendlyErrorMessage } from '@his-next/i18n';
 import { NextRequest, NextResponse } from 'next/server';
 import { getSession, SESSION_COOKIE } from '@/lib/session';
 import { invokeCis } from '@/lib/cis-api';
-import { firstNonBlank, isValidIsoDateParam } from '@/lib/text-normalize';
+import { compareIsoDateParam, firstNonBlank, isValidIsoDateParam } from '@/lib/text-normalize';
 
 /**
  * GET /api/cis/patients — danh sách lượt khám ngoại trú thật (dot-148).
@@ -30,7 +30,9 @@ export async function GET(req: NextRequest) {
   if (
     (ksrq && !isValidIsoDateParam(ksrq)) ||
     (jsrq && !isValidIsoDateParam(jsrq)) ||
-    (ksrq && jsrq && ksrq.replace('T', ' ') > jsrq.replace('T', ' '))
+    // dot-1652: so instant đã chuẩn hoá — mốc bằng nhau khác format
+    // ('10:00:00' vs '10:00') không còn bị coi khoảng đảo.
+    (ksrq && jsrq && compareIsoDateParam(ksrq, jsrq) > 0)
   ) {
     return NextResponse.json(
       { ok: false, error: 'Khoảng ngày khám không hợp lệ (từ ngày phải trước hoặc bằng đến ngày)' },

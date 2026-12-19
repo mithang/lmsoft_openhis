@@ -15,7 +15,7 @@ import {
   type RoundingFilter,
   type RoundingRow,
 } from '@/lib/rounding-list';
-import { displayText, errorText } from '@/lib/text-normalize';
+import { displayText, errorText, objectRows } from '@/lib/text-normalize';
 
 /**
  * Danh sách đi buồng nội trú — tính năng #121 (nghiên cứu đợt 12 §3 #121).
@@ -61,7 +61,7 @@ export function RoundingList() {
         setEntries(null);
         return;
       }
-      setEntries(json.data as RoundingRow[]);
+      setEntries(objectRows<RoundingRow>(json.data as unknown[]));
       setLastRefresh(new Date());
     } catch {
       if (seq === seqRef.current) {

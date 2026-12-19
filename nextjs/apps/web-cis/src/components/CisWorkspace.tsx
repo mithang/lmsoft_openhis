@@ -13,7 +13,11 @@ import { cleanSearchFilters, errorText, safeCount } from '@/lib/text-normalize';
  * Lỗi backend hiện nguyên văn (không dữ liệu giả).
  */
 export function CisWorkspace({ slug }: { slug: string }) {
-  const cfg = CIS_WORKSPACES[slug.trim()];
+  // dot-1652: slug 'constructor' lấy hàm prototype làm cfg rồi vỡ
+  // render cfg.fields; slug lạ phải là không có workspace.
+  const cfg = Object.hasOwn(CIS_WORKSPACES, slug.trim())
+    ? CIS_WORKSPACES[slug.trim()]
+    : undefined;
   const [values, setValues] = useState<Record<string, string>>(() => Object.fromEntries((cfg?.fields ?? []).filter((f) => f.defaultValue !== undefined).map((f) => [f.name, f.defaultValue as string])));
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);

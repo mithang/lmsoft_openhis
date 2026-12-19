@@ -15,11 +15,19 @@ const SSO_URL = (() => {
     const u = new URL(raw);
     // dot-1640: query/fragment/userinfo từng ghép thành
     // 'http://host?x=1/Login/Index' như env URL dot-1631.
+    // dot-1652: như envUrl — '?'/'#'/'@' rỗng qua kiểm tra parsed
+    // nhưng ghép '/Login/Index' thành query/fragment; khoảng
+    // trắng/backslash trong chuỗi thô cũng sai đích.
+    const authority = raw.split('://')[1]?.split('/')[0] ?? '';
     return (u.protocol === 'http:' || u.protocol === 'https:') &&
       !u.search &&
       !u.hash &&
       !u.username &&
-      !u.password
+      !u.password &&
+      !raw.includes('?') &&
+      !raw.includes('#') &&
+      !/[\s\\\u0000-\u001f\u007f]/.test(raw) &&
+      !authority.includes('@')
       ? raw
       : 'http://127.0.0.1:5208';
   } catch {

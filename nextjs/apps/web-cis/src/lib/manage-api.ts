@@ -106,9 +106,15 @@ export function manageEnvelope<T>(data: T, organizeId: string) {
   return { AppId: MANAGE_APP_ID, OrganizeId: organizeId.trim(), Timestamp: formatManageTimestamp(), Data: data };
 }
 
-async function callManage<T>(path: string, data: unknown, schema: z.ZodType<T>, organizeId: string): Promise<T> {
+async function callManage<T>(
+  path: string,
+  data: unknown,
+  // dot-1652: schema có transform kiểu số<->chuỗi nên Input khác Output.
+  schema: z.ZodType<T, z.ZodTypeDef, unknown>,
+  organizeId: string,
+): Promise<T> {
   const token = await getAppToken();
-  return manageClient().post(path, manageEnvelope(data, organizeId), schema, {
+  return manageClient().post(path, manageEnvelope(data, organizeId), schema as z.ZodType<T>, {
     headers: { Authorization: `Bearer ${token}` },
   });
 }
@@ -123,8 +129,31 @@ async function callManage<T>(path: string, data: unknown, schema: z.ZodType<T>, 
 // PacsDept.yjbz là boolean thật, mzzybz là number; LisFeeItem.money là number.
 // ---------------------------------------------------------------------------
 
-const nullableStr = z.string().nullable().optional();
-const nullableNum = z.number().nullable().optional();
+// dot-1652: field mã/tên/số của vendor đổi kiểu số<->chuỗi giữa các
+// endpoint (E4/E5 int, HisPatientInfo string, Yzzt/Yzlx int) từng
+// làm schema ném vỡ cả danh sách vì 1 dòng; ép về đúng kiểu dùng.
+const nullableStr = z
+  .union([z.string(), z.number()])
+  .nullable()
+  .optional()
+  .transform((v) =>
+    v === null || v === undefined
+      ? v
+      : typeof v === 'number' && !Number.isFinite(v)
+        ? null
+        : String(v),
+  );
+const nullableNum = z
+  .union([z.number(), z.string()])
+  .nullable()
+  .optional()
+  .transform((v) => {
+    if (v === null || v === undefined) return v;
+    const n = typeof v === 'number' ? v : Number(v.trim());
+    return Number.isFinite(n) && (typeof v !== 'string' || v.trim() !== '')
+      ? n
+      : null;
+  });
 
 /** Khoa HIS — ep01 (18 dòng). */
 export const HisDeptSchema = z
@@ -261,7 +290,19 @@ export const PacsDeptSchema = z
     OrganizeId: nullableStr,
     ks: nullableStr,
     ksmc: nullableStr,
-    yjbz: z.boolean().nullable().optional(),
+    yjbz: z
+      .union([z.boolean(), z.number(), z.string()])
+      .nullable()
+      .optional()
+      .transform((v) =>
+        v === null || v === undefined
+          ? v
+          : v === true || v === 1 || v === '1' || (typeof v === 'string' && v.trim().toLowerCase() === 'true')
+            ? true
+            : v === false || v === 0 || v === '0' || (typeof v === 'string' && v.trim().toLowerCase() === 'false')
+              ? false
+              : null,
+      ),
     mzzybz: nullableNum,
     zt: nullableStr,
   })
@@ -418,6 +459,11 @@ export async function getCachedFullList<T>(key: string, loader: () => Promise<T[
   if (pending) return pending as Promise<T[]>;
   const promise = (async (): Promise<T[]> => {
     const rows = await loader();
+    // dot-1652: dọn full-list hết TTL mỗi lần ghi — key theo tổ chức
+    // từng giữ bảng 37.781 dòng của mọi tổ chức đã qua vô hạn.
+    for (const [k, v] of fullListCache) {
+      if (Date.now() - v.fetchedAtMs >= FULL_LIST_TTL_MS) fullListCache.delete(k);
+    }
     fullListCache.set(cacheKey, { rows, fetchedAtMs: Date.now() });
     return rows;
   })();
@@ -459,7 +505,7 @@ export const DoctorAdviceSchema = z
     Tzsj: nullableStr,
     Tzr: nullableStr,
     Zxr: nullableStr,
-    Yzzt: z.number().nullable().optional(),
+    Yzzt: nullableNum,
     Shsj: nullableStr,
     Zxsj: nullableStr,
     DeptName: nullableStr,
@@ -689,15 +735,22 @@ export type DrgMedRecord = z.infer<typeof DrgMedRecordSchema>;
  * Kết quả 1 dòng engine trả — khớp đúng field response thật đã probe
  * (90-group-real.json). `record` luôn null ở probe.
  */
+const drgStr = z
+  .union([z.string(), z.number()])
+  .transform((v) =>
+    typeof v === 'number' && !Number.isFinite(v) ? '' : String(v),
+  );
 export const DrgGroupResultSchema = z
   .object({
-    Index: z.string(),
-    status: z.string(),
-    messages: z.array(z.string()),
-    mdc: z.string(),
-    adrg: z.string(),
-    drg: z.string(),
-    record: z.unknown().nullable(),
+    Index: drgStr,
+    status: drgStr,
+    messages: z.array(drgStr),
+    mdc: drgStr,
+    adrg: drgStr,
+    drg: drgStr,
+    // dot-1652: engine bỏ field record khi không có hồ sơ từng vỡ
+    // parse thành 502 thay vì kết quả nhóm thật.
+    record: z.unknown().nullable().optional().transform((v) => v ?? null),
   })
   .passthrough();
 export type DrgGroupResult = z.infer<typeof DrgGroupResultSchema>;

@@ -84,9 +84,43 @@ export async function getCatalogAppToken(): Promise<string> {
 
 /* ---- Kiểu lỏng dùng chung: string/number/bool đều chấp nhận, null OK ---- */
 const looseStr = z.union([z.string(), z.number(), z.boolean()]).nullable().optional();
-const optStr = z.string().nullable().optional();
-const optNum = z.number().nullable().optional();
-const optBool = z.boolean().nullable().optional();
+// dot-1652: code/id khoa số, mzzybz chuỗi số, yjbz 1/0 từng vỡ
+// parse cả danh sách khoa vì 1 dòng.
+const optStr = z
+  .union([z.string(), z.number()])
+  .nullable()
+  .optional()
+  .transform((v) =>
+    v === null || v === undefined
+      ? v
+      : typeof v === 'number' && !Number.isFinite(v)
+        ? null
+        : String(v),
+  );
+const optNum = z
+  .union([z.number(), z.string()])
+  .nullable()
+  .optional()
+  .transform((v) => {
+    if (v === null || v === undefined) return v;
+    const n = typeof v === 'number' ? v : Number(v.trim());
+    return Number.isFinite(n) && (typeof v !== 'string' || v.trim() !== '')
+      ? n
+      : null;
+  });
+const optBool = z
+  .union([z.boolean(), z.number(), z.string()])
+  .nullable()
+  .optional()
+  .transform((v) =>
+    v === null || v === undefined
+      ? v
+      : v === true || v === 1 || v === '1' || (typeof v === 'string' && v.trim().toLowerCase() === 'true')
+        ? true
+        : v === false || v === 0 || v === '0' || (typeof v === 'string' && v.trim().toLowerCase() === 'false')
+          ? false
+          : null,
+  );
 
 /** Khoa — GetsysDepartList, 18 dòng probe (17 org demo + 1 org khác). */
 export const DepartSchema = z
@@ -190,7 +224,7 @@ export interface CatalogCall {
 export async function fetchCatalog<T>(
   operator: OperatorModel,
   call: CatalogCall,
-  rowSchema: z.ZodType<T>,
+  rowSchema: z.ZodType<T, z.ZodTypeDef, unknown>,
 ): Promise<T[]> {
   const organizeId = call.withOrganizeId ? resolveOrganizeId(operator) : '';
   if (call.withOrganizeId && !organizeId) {
@@ -200,7 +234,7 @@ export async function fetchCatalog<T>(
   const rows = await baseApi().post(
     `/${call.path.replace(/^\/+/, '')}`,
     catalogEnvelope(call.withOrganizeId ? organizeId : undefined),
-    z.array(rowSchema).nullable(),
+    z.array(rowSchema as z.ZodType<T>).nullable(),
     { headers: { Authorization: `Bearer ${token}` } },
   );
   return rows ?? [];

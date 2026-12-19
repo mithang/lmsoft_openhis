@@ -38,6 +38,17 @@ function cell(v: unknown): string {
 export function sexLabel(sex: string | number | null | undefined): string {
   // dot-1535: mã cột char có thể đệm khoảng trắng; chỉ khoảng trắng = trống.
   // dot-1640: sex số (kiểu thật E5 zybz/sex int) không vỡ .trim().
+  // dot-1652: boolean/object/NaN từ payload lệch kiểu hiện '—' như
+  // thiếu, không hiện 'Không rõ' cho '[object Object]'/'NaN'.
+  if (
+    sex !== null &&
+    sex !== undefined &&
+    typeof sex !== 'string' &&
+    typeof sex !== 'number'
+  ) {
+    return '—';
+  }
+  if (typeof sex === 'number' && !Number.isFinite(sex)) return '—';
   const code = String(sex ?? '').trim();
   if (code === '1') return 'Nam';
   if (code === '2') return 'Nữ';
@@ -46,7 +57,18 @@ export function sexLabel(sex: string | number | null | undefined): string {
 }
 
 /** Trạng thái nội trú: mã 3 = đã xuất viện (bằng chứng Sett/mobile); mã khác giữ mã, không đoán. */
-export function zybzLabel(v: string | null | undefined): string {
+export function zybzLabel(v: string | number | null | undefined): string {
+  // dot-1652: như sexLabel — object/boolean/NaN không thành
+  // 'Đang nằm (mã [object Object])'/'(mã NaN)'.
+  if (
+    v !== null &&
+    v !== undefined &&
+    typeof v !== 'string' &&
+    typeof v !== 'number'
+  ) {
+    return '—';
+  }
+  if (typeof v === 'number' && !Number.isFinite(v)) return '—';
   const code = String(v ?? '').trim();
   if (code === '') return '—';
   if (code === '3') return 'Đã xuất viện (mã 3)';

@@ -31,6 +31,9 @@ export function catalogCellText(value: unknown, format: CatalogColumn['format'],
   }
   // dot-1607: số không hữu hạn hiện '—' như displayText.
   if (typeof value === 'number' && !Number.isFinite(value)) return '—';
+  // dot-1652: boolean ở cột count/keys từng hiện 'true'/'false'
+  // tiếng Anh như displayText trước dot-1640.
+  if (typeof value === 'boolean') return value ? 'Có' : 'Không';
   if (format === 'count') {
     if (typeof value === 'object') return `${Object.keys(value as Record<string, unknown>).length} mục`;
     return String(value);
@@ -47,7 +50,6 @@ export function catalogCellText(value: unknown, format: CatalogColumn['format'],
     }
     return String(value);
   }
-  if (typeof value === 'boolean') return value ? 'Có' : 'Không';
   // dot-1631: object ở cột text hiện '[object Object]'; mảng vô
   // hướng nối ', ', object coi như thiếu (count/keys xử lý riêng trên).
   if (Array.isArray(value)) {
@@ -169,10 +171,16 @@ export function CatalogClient({
     // cách từng trượt dòng 1 dấu cách như các tìm kiếm dot-1607.
     const q = collapseSearchWhitespace(foldSearchText(query.trim()));
     if (!q) return rows;
+    // dot-1652: khớp từng field — nối chuỗi khớp giả qua ranh giới
+    // field, và ô thiếu hiện '—' từng khớp từ khóa '—' mọi dòng.
     return rows.filter((r) =>
-      collapseSearchWhitespace(
-        foldSearchText(searchKeys.map((k) => catalogCellText(r[k], 'text')).join(' ')),
-      ).includes(q),
+      searchKeys.some((k) => {
+        const cell = catalogCellText(r[k], 'text');
+        return (
+          cell !== '—' &&
+          collapseSearchWhitespace(foldSearchText(cell)).includes(q)
+        );
+      }),
     );
   }, [rows, query, searchKeys]);
 

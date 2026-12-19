@@ -53,7 +53,9 @@ export function parseAge(value: string | number | null | undefined): number | nu
   }
   // dot-1631: neo đầu chuỗi — 'abc25' từng thành tuổi 25 gửi engine;
   // tuổi >150 không thể là tuổi người, coi như dữ liệu hỏng.
-  const m = /^-?\d+/.exec(value.trim());
+  // dot-1652: sau số phải là hết chuỗi/khoảng trắng ('25 tuoi' gốc) —
+  // '25abc'/'25.9' từng thành tuổi 25; dấu '+' đầu vẫn là số tuổi.
+  const m = /^[+-]?\d+(?=$|\s)/.exec(value.trim());
   if (!m) return null;
   const age = Number.parseInt(m[0], 10);
   return age >= 0 && age <= 150 ? age : null;
@@ -68,10 +70,29 @@ export function calcInHospitalDays(ryrq: string | null | undefined, now: Date): 
   // dot-1631: JS cuộn '2026-02-30' thành 02/03 nên số ngày nội trú
   // lệch im lặng; ngày ISO không tồn tại -> null như ngày hỏng.
   const iso =
-    /^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?)?$/.exec(raw);
+    /^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})?)?$/.exec(raw);
   // dot-1640: ryrq dạng ISO nhưng hậu tố rác/giờ 25:99 từng parse
   // cuộn sang ngày khác; dạng không-ISO khác giữ đường parse cũ.
-  if (/^\d{4}-\d{2}-\d{2}/.test(raw) && !iso) return null;
+  // dot-1652: ISO có Z/offset là dạng hợp lệ thật từng bị trả null;
+  // ngược lại '2026/02/30'/'2026-2-30'/'02/30/2026' JS cuộn thành
+  // 02/03 nên số ngày lệch im lặng như ISO không tồn tại dot-1631.
+  if (/^\d{4}-\d{1,2}-\d{1,2}/.test(raw) && !iso) return null;
+  const slash =
+    /^(\d{4})\/(\d{1,2})\/(\d{1,2})/.exec(raw) ??
+    (() => {
+      const m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})/.exec(raw);
+      return m ? [m[0], m[3], m[1], m[2]] : null;
+    })();
+  if (slash) {
+    const check = new Date(Date.UTC(Number(slash[1]), Number(slash[2]) - 1, Number(slash[3])));
+    if (
+      check.getUTCFullYear() !== Number(slash[1]) ||
+      check.getUTCMonth() !== Number(slash[2]) - 1 ||
+      check.getUTCDate() !== Number(slash[3])
+    ) {
+      return null;
+    }
+  }
   if (
     iso?.[4] !== undefined &&
     (Number(iso[4]) > 23 || Number(iso[5]) > 59 || Number(iso[6] ?? 0) > 59)
@@ -90,7 +111,11 @@ export function calcInHospitalDays(ryrq: string | null | undefined, now: Date): 
   }
   const d = new Date(raw.replace(' ', 'T'));
   if (Number.isNaN(d.getTime())) return null;
-  const start = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  // dot-1652: ngày dương lịch ghi trong chuỗi ISO là ngày vào viện;
+  // parse instant có Z/offset rồi lấy ngày local có thể lệch 1 ngày.
+  const start = iso
+    ? new Date(Number(iso[1]), Number(iso[2]) - 1, Number(iso[3]))
+    : new Date(d.getFullYear(), d.getMonth(), d.getDate());
   const end = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   return Math.max(0, Math.round((end.getTime() - start.getTime()) / 86_400_000));
 }

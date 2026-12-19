@@ -20,6 +20,15 @@ export async function GET(req: NextRequest) {
   const xm = firstNonBlank(sp.get('xm'));
   // dot-1640: jzId không phải tham số SelectTreatmentEntitie/
   // GetPatientVisitList gốc — báo 400 thay vì bỏ qua im lặng.
+  // dot-1652: nhập cả mzh lẫn xm từng bỏ qua xm im lặng (nhánh mzh
+  // SelectTreatmentEntitie không nhận xm) rồi báo kết quả như đã lọc
+  // theo cả hai; gốc chỉ tra theo một trong hai.
+  if (mzh && xm) {
+    return NextResponse.json(
+      { ok: false, error: 'Chỉ tra theo một trong hai: số khám bệnh hoặc họ tên' },
+      { status: 400 },
+    );
+  }
   if (firstNonBlank(sp.get('jzId'))) {
     return NextResponse.json(
       { ok: false, error: 'Tham số jzId không được hỗ trợ; tra theo số khám bệnh hoặc họ tên' },

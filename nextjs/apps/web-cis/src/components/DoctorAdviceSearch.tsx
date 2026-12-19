@@ -9,7 +9,7 @@ import {
   type DoctorAdvice,
   type DoctorAdviceYzlx,
 } from '@/lib/manage-api';
-import { displayText, errorText } from '@/lib/text-normalize';
+import { displayText, errorText, objectRows } from '@/lib/text-normalize';
 
 function cell(v: unknown): string {
   // dot-1578: ô chỉ-khoảng-trắng hiện '—', đệm trim (displayText).
@@ -24,6 +24,23 @@ export function adviceTime(v: string | null | undefined): string {
   if (!s) return '—';
   // dot-1640: mili giây khác .000 (.123) cũng cắt như comment trên;
   // chỉ cắt khi đúng dạng ngày-giờ, không cắt số thập phân lạ.
+  // dot-1652: ngày/giờ không tồn tại ('2026-02-30 25:99:99.123')
+  // giữ nguyên văn như formatRoundingDate — cắt mili giây từng làm
+  // mốc hỏng trông như mốc thật đã chuẩn hoá.
+  const m =
+    /^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2}):(\d{2})(?:\.\d+)?$/.exec(s);
+  if (!m) return s;
+  const check = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])));
+  if (
+    check.getUTCFullYear() !== Number(m[1]) ||
+    check.getUTCMonth() !== Number(m[2]) - 1 ||
+    check.getUTCDate() !== Number(m[3]) ||
+    Number(m[4]) > 23 ||
+    Number(m[5]) > 59 ||
+    Number(m[6]) > 59
+  ) {
+    return s;
+  }
   return s.replace(
     /^(\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}:\d{2})\.\d+$/,
     '$1',
@@ -69,7 +86,7 @@ export function DoctorAdviceSearch({ initialZyh, initialYzlx }: { initialZyh?: s
         setError(errorText(`Không tải được y lệnh nội trú (HTTP ${res.status})`, json?.error));
         setRows([]);
       } else {
-        setRows(json.data);
+        setRows(objectRows<DoctorAdvice>(json.data));
       }
       setSearched(true);
     } catch {

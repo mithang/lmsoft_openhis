@@ -24,6 +24,14 @@ export async function GET(req: NextRequest) {
   const page = parsePaginationParam(sp.get('page'), 1);
   const rows = parsePaginationParam(sp.get('rows'), 10, 50);
   const yplx = parseYplxFilter(sp.get('yplx'));
+  // dot-1652: yplx lạ ('3'/'abc') từng thành không lọc im lặng trả
+  // đủ tây+đông y như đã lọc đúng loại yêu cầu.
+  if ((sp.get('yplx') ?? '').trim() !== '' && yplx === '') {
+    return NextResponse.json(
+      { ok: false, error: 'Tham số yplx chỉ nhận 1 (thuốc tây) hoặc 2 (thuốc đông y)' },
+      { status: 400 },
+    );
+  }
   try {
     const all = await getMediUsageList();
     const filtered = filterDrugUsage(all, q, yplx);

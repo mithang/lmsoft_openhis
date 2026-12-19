@@ -21,13 +21,23 @@ function envUrl(name: string, example: string): string {
     name === 'REDIS_URL'
       ? ['redis:', 'rediss:']
       : ['http:', 'https:'];
+  // dot-1652: '?'/'#' rỗng và '@' rỗng qua được parsed.search/hash/
+  // username (đều '') nhưng ghép '/api/...' phía sau thành query/
+  // fragment nuốt mất path; khoảng trắng/backslash trong URL cũng
+  // được URL parser nuốt/đổi nghĩa trong khi chuỗi thô trả về giữ
+  // nguyên nên fetch sai đích. Chặn trên chuỗi thô.
+  const authority = v.split('://')[1]?.split('/')[0] ?? '';
   if (
     !allowed.includes(parsed.protocol) ||
     !parsed.hostname ||
     parsed.search !== '' ||
     parsed.hash !== '' ||
     parsed.username !== '' ||
-    parsed.password !== ''
+    parsed.password !== '' ||
+    v.includes('?') ||
+    v.includes('#') ||
+    /[\s\\\u0000-\u001f\u007f]/.test(v) ||
+    authority.includes('@')
   ) {
     throw new Error(`Cấu hình ${name} không hợp lệ (vd ${example})`);
   }

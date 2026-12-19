@@ -64,5 +64,7 @@ export function userTokenCacheKey(
   // dot-1607: lùi userName như operatorAccount — phiên chỉ có userName
   // trước đây khóa '@org' dùng chung mọi user cùng tổ chức (trùng token cache).
   const who = firstNonBlank(operator.userId, operator.userCode, operator.userName);
-  return `${who}@${organizeId.trim()}`;
+  // dot-1652: mã chứa '@' từng va chạm khóa (who 'a@b'@org 'c' =
+  // who 'a'@org 'b@c') trả token của người/tổ chức khác.
+  return `${encodeURIComponent(who)}@${encodeURIComponent(organizeId.trim())}`;
 }

@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppButton, AppTable } from '@his-next/ui-web';
 import { cellValue } from './LisPacsBrowser';
-import { errorText, safeCount } from '@/lib/text-normalize';
+import { errorText, objectRows, safeCount } from '@/lib/text-normalize';
 
 export interface DictionaryColumn {
   key: string;
@@ -82,10 +82,12 @@ export function DictionaryLookup({
           setResult(null);
         } else {
           // dot-1619: total/count âm/thập phân/nhỏ hơn số dòng hiện thô.
+          // dot-1652: dòng null/vô hướng trong data từng vỡ render ô.
+          const rows = objectRows<Record<string, unknown>>(json.data);
           setResult({
-            data: json.data,
-            total: safeCount(json.total, json.data.length),
-            count: safeCount(json.count, json.data.length),
+            data: rows,
+            total: safeCount(json.total, rows.length),
+            count: safeCount(json.count, rows.length),
           });
         }
       } catch {

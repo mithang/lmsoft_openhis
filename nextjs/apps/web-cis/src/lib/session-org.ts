@@ -90,8 +90,20 @@ export function resolveSessionOrg(
   }
   if (!org) {
     const topMatches = orgs.filter((o) => norm(o.topOrganizeId) === sessionOrgId);
-    if (topMatches.length > 1) return { status: 'blocked', reason: 'org-ambiguous' };
-    org = topMatches[0];
+    // dot-1652: bản trùng identical qua top (cùng organizeId/tên/top)
+    // là một tổ chức như trùng exact dot-1527 — trước đây 2 bản sao
+    // giống hệt nhau vẫn blocked org-ambiguous.
+    const distinctTop = topMatches.filter(
+      (o, i) =>
+        topMatches.findIndex(
+          (x) =>
+            norm(x.organizeId) === norm(o.organizeId) &&
+            (x.name ?? '').trim() === (o.name ?? '').trim() &&
+            norm(x.topOrganizeId) === norm(o.topOrganizeId),
+        ) === i,
+    );
+    if (distinctTop.length > 1) return { status: 'blocked', reason: 'org-ambiguous' };
+    org = distinctTop[0];
   }
   if (!org) return { status: 'blocked', reason: 'org-not-found' };
   const name = (org.name ?? '').trim();
