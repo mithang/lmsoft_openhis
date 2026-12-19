@@ -78,6 +78,25 @@ export function sqztLabel(value: unknown): string {
   return labelFrom(SQZT_LABELS, value);
 }
 
+/**
+ * dot-1657: sqzt của GetApplyInfoByKey KHÔNG còn là mã — controller gốc
+ * (cả OR Web lẫn OR.API OpArrangementController) đã đổi
+ * entity.sqzt = ((EnumSqzt)int.Parse(sqzt)).GetDescription() trước khi
+ * gán ApplyVO.sqzt, nên payload là text "Chờ duyệt"/"Đã duyệt"/
+ * "Đã hủy đơn" (mã lạ ngoài 1-3: GetDescription trả chính số đó).
+ * Cột cũ qua sqztLabel (map mã) nên hiện
+ * "Mã Chờ duyệt (chưa xác minh ý nghĩa)". Helper này nhận cả text
+ * Description lẫn mã 1/2/3 (nếu backend thôi đổi text), rỗng '—',
+ * còn lại giữ mã chưa xác minh. Chỉ dùng cho GetApplyInfoByKey —
+ * GetGridListOP/GetFormJson sqzt vẫn là mã, giữ sqztLabel.
+ */
+export function applyInfoSqztLabel(value: unknown): string {
+  const code = codeOf(value);
+  if (!code) return '—';
+  if (Object.values(SQZT_LABELS).includes(code)) return code;
+  return sqztLabel(code);
+}
+
 const SSZT_LABELS: Record<string, string> = {
   '1': 'Chờ xếp lịch',
   '2': 'Đã xếp lịch',

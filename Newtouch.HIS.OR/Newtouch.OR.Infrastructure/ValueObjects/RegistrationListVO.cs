@@ -59,6 +59,16 @@ namespace Newtouch.OR.ManageSystem.Domain.ValueObjects
         /// <returns></returns>
         public string zyh { get; set; }
         /// <summary>
+        /// dot-1657: trạng thái đăng ký OR_Registration.sqzt
+        /// (EnumSSdjzt 1 Chờ/2 Đã/3 Hủy đăng ký). SQL
+        /// GetPatOpRegistList đã select [sqzt] và lọc djzt theo cột
+        /// này nhưng VO thiếu property nên SqlSugar bỏ giá trị,
+        /// payload ORPatList không có sqzt và cột Trạng thái FE
+        /// luôn '—' kể cả khi lọc Đã/Hủy đăng ký. Repo ghi vẫn
+        /// hardcode sqzt="2"/"3", không đọc entity.sqzt từ client.
+        /// </summary>
+        public string sqzt { get; set; }
+        /// <summary>
         /// Khoa
         /// </summary>
         /// <returns></returns>

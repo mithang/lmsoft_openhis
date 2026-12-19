@@ -2,7 +2,7 @@
 
 import { LookupPanel, useCatalogOptions } from '@/components/OrParity';
 import { catalogNameLabel, parseAnesList, parseBqList, parseRoomList, parseStaffList } from '@/lib/or-catalog-options';
-import { arrangeListSsztLabel, genderLabel, sqztLabel, yesNoLabel } from '@/lib/or-enum-labels';
+import { applyInfoSqztLabel, arrangeListSsztLabel, genderLabel, yesNoLabel } from '@/lib/or-enum-labels';
 import { departmentNameLabel } from '@/lib/department-dictionary';
 import { useDepartmentNames } from '@/lib/use-department-names';
 
@@ -38,8 +38,10 @@ export function SapXepChiTietClient() {
         columns={[{key:'Applyno',label:'Số đơn'},{key:'ssxh',label:'Số đăng ký'},{key:'zyh',label:'Số nhập viện'},{key:'xm',label:'Họ tên'},{key:'xb',label:'Giới tính',format:genderLabel},{key:'nl',label:'Tuổi'},{key:'ks',label:'Khoa',format:(v)=>departmentNameLabel(v,deptNames)},{key:'bq',label:'Khu bệnh',format:(v)=>catalogNameLabel(v,bqOptions)},{key:'ch',label:'Số giường'},{key:'zd',label:'Chẩn đoán'},{key:'sqzt',label:'Trạng thái phẫu thuật',format:arrangeListSsztLabel,formatEmpty:true},{key:'ssmc',label:'Phẫu thuật'},{key:'ssdm',label:'Mã phẫu thuật'},{key:'sssj',label:'Thời gian mổ'},{key:'oproom',label:'Phòng mổ',format:(v)=>catalogNameLabel(v,roomOptions)},{key:'oporder',label:'Thứ tự mổ'},{key:'AnesCode',label:'Phương pháp gây mê',format:(v)=>catalogNameLabel(v,anesOptions)},{key:'ssbw',label:'Vị trí mổ'},{key:'ysgh',label:'Mã bác sĩ mổ chính'},{key:'ysxm',label:'Bác sĩ mổ chính'},{key:'zlys1name',label:'Phụ mổ 1'},{key:'zlys2name',label:'Phụ mổ 2'},{key:'zlys3',label:'Phụ mổ 3',format:(v)=>catalogNameLabel(v,staffOptions)},{key:'zlys4',label:'Phụ mổ 4',format:(v)=>catalogNameLabel(v,staffOptions)},{key:'xhhsname',label:'Y tá lưu động'},{key:'xshsname',label:'Y tá rửa tay'},{key:'arrangeId',label:'Mã lịch'}]}
         fields={[{name:'ApplyId',label:'Mã đơn',required:true}]}
         buildParams={(v) => ({ ApplyId: v.ApplyId })} />
+      {/* dot-1657: sqzt GetApplyInfoByKey đã là text Description EnumSqzt
+          do controller gốc đổi, không phải mã — applyInfoSqztLabel. */}
       <LookupPanel title="Đơn gốc theo khóa" endpoint="/api/OpArrangement/GetApplyInfoByKey"
-        columns={[{key:'Applyno',label:'Số đơn'},{key:'zyh',label:'Số nhập viện'},{key:'xm',label:'Họ tên'},{key:'xb',label:'Giới tính',format:genderLabel},{key:'ks',label:'Khoa',format:(v)=>departmentNameLabel(v,deptNames)},{key:'bq',label:'Khu bệnh'},{key:'ch',label:'Số giường'},{key:'ryrq',label:'Ngày nhập viện'},{key:'zd',label:'Chẩn đoán'},{key:'sqzt',label:'Trạng thái đơn',format:sqztLabel},{key:'ssmcn',label:'Phẫu thuật'},{key:'ssdm',label:'Mã phẫu thuật'},{key:'sssj',label:'Thời gian mổ'},{key:'ysgh',label:'Mã bác sĩ mổ chính'},{key:'ysxm',label:'Bác sĩ mổ chính'},{key:'mzys',label:'Mã bác sĩ gây mê'},{key:'mzysName',label:'Tên bác sĩ gây mê'},{key:'AnesCode',label:'Phương pháp gây mê',format:(v)=>catalogNameLabel(v,anesOptions)},{key:'ssbw',label:'Vị trí mổ'},{key:'isgl',label:'Cách ly',format:yesNoLabel}]}
+        columns={[{key:'Applyno',label:'Số đơn'},{key:'zyh',label:'Số nhập viện'},{key:'xm',label:'Họ tên'},{key:'xb',label:'Giới tính',format:genderLabel},{key:'ks',label:'Khoa',format:(v)=>departmentNameLabel(v,deptNames)},{key:'bq',label:'Khu bệnh'},{key:'ch',label:'Số giường'},{key:'ryrq',label:'Ngày nhập viện'},{key:'zd',label:'Chẩn đoán'},{key:'sqzt',label:'Trạng thái đơn',format:applyInfoSqztLabel},{key:'ssmcn',label:'Phẫu thuật'},{key:'ssdm',label:'Mã phẫu thuật'},{key:'sssj',label:'Thời gian mổ'},{key:'ysgh',label:'Mã bác sĩ mổ chính'},{key:'ysxm',label:'Bác sĩ mổ chính'},{key:'mzys',label:'Mã bác sĩ gây mê'},{key:'mzysName',label:'Tên bác sĩ gây mê'},{key:'AnesCode',label:'Phương pháp gây mê',format:(v)=>catalogNameLabel(v,anesOptions)},{key:'ssbw',label:'Vị trí mổ'},{key:'isgl',label:'Cách ly',format:yesNoLabel}]}
         nestedSections={[{key:'ss',title:'Danh sách phẫu thuật',columns:[{key:'px',label:'Thứ tự'},{key:'ssmc',label:'Tên phẫu thuật'},{key:'ssdm',label:'Mã phẫu thuật'}]}]}
         fields={[{name:'keyValue',label:'Mã đơn',required:true}]}
         buildParams={(v) => ({ keyValue: v.keyValue })} />

@@ -173,6 +173,18 @@ on a.applyno=b.applyno and b.px=1
                 throw new FailedException("Không tìm thấy thông tin đơn phẫu thuật hợp lệ!");
             }
             var applyInfo = ety.MapperTo<ORApplyInfoEntity, OpApplySubmitDTO>();
+            // dot-1657: DTO bqmc/bedcode/zdmc không cùng tên trường
+            // entity (bq/ch/zd) nên MapperTo same-name bỏ qua, payload
+            // GetFormJson luôn null 3 trường và dòng Khu bệnh/Số
+            // giường/Chẩn đoán ở chi tiết đơn không bao giờ hiện.
+            // Writer gốc: ety.bq=pat.WardCode (MÃ khu — FE join tên
+            // qua Getbqlist, không coi bqmc là tên sẵn), ety.ch=
+            // pat.ch (BedCode; nhánh NewApplyInfo pat.cwmc, giữ
+            // nguyên văn như cột ch dot-1623), ety.zd=pat.zdmc (tên
+            // chẩn đoán). Chỉ điền khi đọc, payload ghi không đổi.
+            applyInfo.bqmc = ety.bq;
+            applyInfo.bedcode = ety.ch;
+            applyInfo.zdmc = ety.zd;
             applyInfo.ssdm = new string[] { ety.ssdm };
             applyInfo.ssmcn = new string[] { ety.ssmcn };
             var ssEty = _ORApplyInfoExpandRepo.getApplyExtendByApplyno(orgId, applyNo);

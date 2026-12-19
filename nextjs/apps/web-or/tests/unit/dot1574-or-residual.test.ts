@@ -115,10 +115,13 @@ describe('dot-1574 wiring từng bề mặt theo semantics endpoint', () => {
     expect(t).not.toContain("label:'Mã gây mê'");
   });
 
-  it('lich-mo/chi-tiet AnesCode join AnesName, bqmc tên giữ nguyên; gay-me giữ mã+tên', () => {
+  it('lich-mo/chi-tiet AnesCode join AnesName, bqmc mã join tên dot-1657; gay-me giữ mã+tên', () => {
     const t = read('src/app/lich-mo/chi-tiet/Client.tsx');
     expect(count(t, 'catalogNameLabel(v,anesOptions)')).toBe(1);
-    expect(t).toContain("{key:'bqmc',label:'Khu bệnh'}");
+    // dot-1657: bqmc GetFormJson không phải tên sẵn — trước đây luôn
+    // null (MapperTo bỏ qua bqmc/bedcode/zdmc khác tên entity), nay
+    // backend điền bqmc=ety.bq MÃ WardCode nên join Getbqlist.
+    expect(t).toContain("{key:'bqmc',label:'Khu bệnh',format:(v)=>catalogNameLabel(v,bqOptions)}");
     const gm = read('src/app/gay-me/page.tsx');
     expect(gm).toContain("{key:'AnesCode',label:'Mã gây mê'}");
     expect(gm).toContain("{key:'AnesName',label:'Tên gây mê'}");
