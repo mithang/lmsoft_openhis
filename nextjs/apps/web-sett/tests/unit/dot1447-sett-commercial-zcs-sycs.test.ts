@@ -11,7 +11,8 @@ import { callSettParity } from '@/lib/sett-parity';
  * (ParityService.cs, nhánh commercial) đã select f.zcs,f.sycs nên chỉ thêm
  * cột FE, không đụng backend. Nhãn sycs chuẩn hóa 'Số lần còn lại' như cột
  * BHYT + form đăng ký (dot-1438); zcs giữ nguyên nhãn gốc 'Số lần'
- * (khác BHYT gốc 'Tổng số lần' -> FE 'Tổng lần').
+ * (khác BHYT gốc 'Tổng số lần'; FE BHYT 'Tổng lần' cũ đã sửa đúng gốc
+ * ở dot-1471).
  * BHYT: list đã có zcs/sycs sau jsrq từ trước, không thiếu tương tự;
  * nhãn blh BHYT lúc đó 'Mã hồ sơ' (dot-1468 sau này sửa thành
  * 'Số hồ sơ bệnh án' đúng gốc MedicalInsurance/Index.cshtml:61).
@@ -65,7 +66,8 @@ describe('dot-1447 Sett list thương mại cột zcs/sycs', () => {
   it('BHYT không thiếu tương tự: đã có zcs/sycs sau jsrq, nhãn blh đúng gốc dot-1468', () => {
     const cols = columnsOf(read('src/app/bao-hiem-y-te/page.tsx'), 'MedicalInsurance_SelectFilingList');
     expect(cols).toContain("{ key: 'blh', label: 'Số hồ sơ bệnh án' }");
-    expect(cols).toContain("{ key: 'zcs', label: 'Tổng lần' }");
+    // dot-1471: nhãn zcs BHYT sửa 'Tổng lần' -> 'Tổng số lần' đúng gốc.
+    expect(cols).toContain("{ key: 'zcs', label: 'Tổng số lần' }");
     expect(cols).toContain("{ key: 'sycs', label: 'Số lần còn lại' }");
     expect(cols.indexOf("key: 'jsrq'")).toBeLessThan(cols.indexOf("key: 'zcs'"));
     expect(cols.indexOf("key: 'zcs'")).toBeLessThan(cols.indexOf("key: 'sycs'"));

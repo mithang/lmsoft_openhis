@@ -6,7 +6,9 @@ import { callSettParity, type SettParityAction } from '@/lib/sett-parity';
 /**
  * dot-1378 (xếp chồng dot-1359): rà cột tường minh nhạy cảm/kỹ thuật còn lại
  * trong mọi SettParityPanel config web-sett.
- * - Không còn cột sfzh/zjh/organizeid/email/mobile/lxrdh/jkkh/sbkh nào.
+ * - Không còn cột sfzh/zjh/organizeid/email/mobile/lxrdh/jkkh/sbkh nào
+ *   (dot-1471 ngoại lệ hẹp: cột zjh 'Số giấy tờ' list BHYT đúng gốc
+ *   MedicalInsurance/Index.cshtml:68, đúng 1 cột ở bao-hiem-y-te).
  * - Cột thừa duy nhất: kh 'Số thẻ' ở danh sách đăng ký khám (rowAction mzh,
  *   hideWhen ghzt) + danh sách nội trú (rowAction zyh) -> bỏ cột 3 trang,
  *   strip payload hẹp theo action (+ alias cùng backend RegList/
@@ -48,6 +50,14 @@ describe('dot-1378 Sett parity cột nhạy cảm còn lại', () => {
       const t = readFileSync(page, 'utf8');
       if (!t.includes('SettParityPanel')) continue;
       for (const key of banned) {
+        // dot-1471: zjh chỉ được hiện đúng 1 cột ở list BHYT (gốc
+        // MedicalInsurance/Index.cshtml:68 'Số giấy tờ'); mọi trang
+        // khác vẫn cấm như cũ.
+        if (key === 'zjh' && page.endsWith('bao-hiem-y-te/page.tsx')) {
+          expect(t.split("{ key: 'zjh', label: 'Số giấy tờ' }")).toHaveLength(2);
+          expect(t.toLowerCase().split("key: 'zjh'")).toHaveLength(2);
+          continue;
+        }
         expect(t.toLowerCase(), `${page} cột ${key}`).not.toContain(`key: '${key}'`);
       }
     }

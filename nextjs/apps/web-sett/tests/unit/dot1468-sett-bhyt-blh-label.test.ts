@@ -48,8 +48,9 @@ describe('dot-1468 Sett nhãn blh BHYT Số hồ sơ bệnh án', () => {
     expect(cols).toContain("{ key: 'blh', label: 'Số hồ sơ bệnh án' }");
     expect(cols).not.toContain("{ key: 'blh', label: 'Mã hồ sơ' }");
     expect(cols.split("key: 'blh'")).toHaveLength(2);
-    // Các cột lân cận giữ nguyên nhãn/thứ tự (chỉ đổi nhãn blh).
-    const order = ['patId', 'xm', 'blh', 'ksrq', 'jsrq', 'zcs', 'sycs'].map((k) =>
+    // dot-1471 supersede thứ tự cũ: cột hiện đúng gốc Index:61-79
+    // (blh đầu, thêm nlshow/zjh, bỏ patId hidden, nhãn ksrq/jsrq/zcs gốc).
+    const order = ['blh', 'xm', 'nlshow', 'zjh', 'ksrq', 'jsrq', 'zcs', 'sycs'].map((k) =>
       cols.indexOf(`key: '${k}'`),
     );
     expect(order.every((at) => at >= 0)).toBe(true);

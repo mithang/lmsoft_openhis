@@ -17,7 +17,16 @@ export default async function Page() {
           // dot-1468: nhãn blh đúng gốc MedicalInsurance/Index.cshtml:61
           // 'Số hồ sơ bệnh án' (Form.cshtml:16 cùng nhãn), không phải
           // 'Mã hồ sơ'; chỉ đổi nhãn, key/payload blh giữ nguyên.
-          columns: [{ key: 'patId', label: 'Mã bệnh nhân' }, { key: 'xm', label: 'Họ tên' }, { key: 'blh', label: 'Số hồ sơ bệnh án' }, { key: 'ksrq', label: 'Từ ngày' }, { key: 'jsrq', label: 'Đến ngày' }, { key: 'zcs', label: 'Tổng lần' }, { key: 'sycs', label: 'Số lần còn lại' }], rowAction: { label: 'Xóa hồ sơ', action: 'MedicalInsurance_DeleteForm', paramKey: 'id', rowKey: 'id', confirm: 'Xóa hồ sơ BHYT này?' } },
+          // dot-1471: cột hiện đúng gốc Index.cshtml:61-79 — blh đầu,
+          // xm, nlshow 'Tuổi' (gốc formatter getAgeFromBirthTime từ
+          // csny), zjh 'Số giấy tờ', ksrq 'Ngày bắt đầu', jsrq 'Ngày
+          // kết thúc', zcs 'Tổng số lần', sycs chuẩn hóa 'Số lần còn
+          // lại' (dot-1438); patId gốc hidden (Index:69) nên bỏ cột
+          // hiện (payload/id xóa giữ nguyên). Residual backend:
+          // ParityService.FilingList (medical) chưa select
+          // nlshow/zjh/csny nên 2 cột mới trống tới khi backend bổ
+          // sung br.zjh + tuổi — không bịa dữ liệu ở FE.
+          columns: [{ key: 'blh', label: 'Số hồ sơ bệnh án' }, { key: 'xm', label: 'Họ tên' }, { key: 'nlshow', label: 'Tuổi' }, { key: 'zjh', label: 'Số giấy tờ' }, { key: 'ksrq', label: 'Ngày bắt đầu' }, { key: 'jsrq', label: 'Ngày kết thúc' }, { key: 'zcs', label: 'Tổng số lần' }, { key: 'sycs', label: 'Số lần còn lại' }], rowAction: { label: 'Xóa hồ sơ', action: 'MedicalInsurance_DeleteForm', paramKey: 'id', rowKey: 'id', confirm: 'Xóa hồ sơ BHYT này?' } },
         // dot-1438: sycs gốc 'còn lại Số lần' readonly tự =zcs (Form.cshtml
         // newtouch_Readonly + zcs change -> sycs), không phải 'Đã dùng';
         // payload sycs giữ nguyên tên/giá trị =zcs như gốc.

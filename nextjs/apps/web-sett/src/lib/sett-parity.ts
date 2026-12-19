@@ -297,6 +297,10 @@ export function parityErrorMessage(result: ParityResult): string {
  * (Hủy thẻ/cấp thẻ), patid/patId + csny + phone (tra cứu/nhận diện bệnh
  * nhân, nhập patid đăng ký), jyyzm (mục đích section tra mã xác thực),
  * Id/id/CreatorCode/Account/IP (quản trị/audit, rowAction Id).
+ * dot-1471 ngoại lệ hẹp: cột zjh 'Số giấy tờ' ở list BHYT
+ * (bao-hiem-y-te) là cột hiện đúng gốc MedicalInsurance/Index.cshtml:68,
+ * action MedicalInsurance_SelectFilingList không nằm trong map strip
+ * dưới đây nên zjh/nlshow giữ nguyên payload khi backend trả về.
  * Map: action -> key phụ strip thêm ngoài denylist (hạ thường).
  */
 const STRIP_DENIED_PARITY_ACTIONS = new Map<string, readonly string[]>([
