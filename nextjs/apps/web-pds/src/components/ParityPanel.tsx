@@ -583,6 +583,12 @@ export function ParityPanel({ config }: { config: ParityConfig }) {
                     ? (f.emptyOptionsLabel ?? 'Chưa có kho được gán')
                     : 'Đang tải…'}
                 </option>
+              ) : !(filters[f.name] ?? '') ? (
+                // dot-1603: filter không mặc định (vd nhà thuốc đích rkbm
+                // xuat-kho) phải hiện ô trống bắt buộc chọn; trước đây
+                // select hiện phần tử đầu trong khi state vẫn '' nên
+                // không chọn lại được chính phần tử đầu đó.
+                <option value="">Vui lòng chọn</option>
               ) : null}
               {(f.options ?? options[f.name] ?? []).map((o) => (
                 <option key={o.value} value={o.value}>

@@ -6,7 +6,11 @@ import { YFBM_OPTIONS } from '@/lib/yfbm-options';
 
 export const dynamic = 'force-dynamic';
 
-/** /bao-cao — dot-151 parity lõi kho PDS (bọc controller gốc, dữ liệu thật). */
+/** /bao-cao — dot-151 parity lõi kho PDS (bọc controller gốc, dữ liệu thật).
+ * dot-1603: panel SelectStockTotal bỏ filter yfbmCode chết (API không
+ * truyền req.yfbmCode, service lấy Constants.CurrentYfbm của phiên —
+ * cùng lớp kiem-ke dot-1588) và cột dw trống (SQL không select dw)
+ * thay gg/deptName có thật trong SQL/VO. */
 export default async function Page() {
   const operator = await requireOperator();
   return (
@@ -30,10 +34,11 @@ export default async function Page() {
         listParams: { sidx: 'ypCode', sord: 'asc' },
         columns: [
           { key: 'ypCode', header: 'Mã thuốc' }, { key: 'ypmc', header: 'Tên thuốc' },
-          { key: 'Kcslstr', header: 'Tồn kho', align: 'right' }, { key: 'dw', header: 'Đơn vị' },
+          { key: 'gg', header: 'Quy cách' }, { key: 'deptName', header: 'Kho / bộ phận' },
+          { key: 'Kcslstr', header: 'Tồn kho', align: 'right' },
         ],
-        rowKey: 'ypCode', filters: [{ name: 'yfbmCode', label: 'Kho / nhà thuốc', ...YFBM_OPTIONS, defaultFirstOption: true }], searchPlaceholder: 'Mã/tên thuốc', searchParam: 'inputCode', emptyTitle: 'Chưa có tồn kho',
-        note: 'Tổng tồn theo kho (gốc).',
+        rowKey: 'ypCode', searchPlaceholder: 'Mã/tên thuốc', searchParam: 'inputCode', emptyTitle: 'Chưa có tồn kho',
+        note: 'Tổng tồn tại kho hiện tại của phiên đăng nhập (gốc StockQuery lấy kho hiện tại phía máy chủ, không chọn kho ở panel này).',
       }} />
       <StockActionPanel config={{ title: 'Danh sách đại loại thuốc', endpoint: '/api/ReportManage/GetDlList', fields: [],
         resultColumns: [

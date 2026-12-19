@@ -7,7 +7,9 @@ import { describe, expect, it } from 'vitest';
  * tên property C# (Newtonsoft, không camelCase), ParityPanel tra row[key]
  * exact — key sai case/tên là cột hiện "—". Khóa 19 occurrence sai mới
  * + bao-cao kcsl->Kcslstr cùng họ dot-1304, theo từng panel/VO:
- * - SelectStockTotal -> MedicineStockQueryVO: Kcslstr/dw, rowKey ypCode
+ * - SelectStockTotal -> MedicineStockQueryVO: Kcslstr, rowKey ypCode
+ *   (dot-1603: cột dw bỏ vì SQL SelectStockTotal không select dw,
+ *   thay gg/deptName có thật; VO có dw nhưng luôn null).
  *   (không ypdw/cfh; cfh chỉ đúng ở panel GetDrugDeliveryList cùng trang).
  * - DrugStorage/RequestInfo + OutOrInStored/RequestInfo ->
  *   SysMedicineReInfoVO {sldId,Sldh,Slbm,Ckbm,yfbmmc,ffzt,CreateTime};
@@ -36,11 +38,13 @@ const panel = (src: string, endpoint: string) => {
 };
 
 describe('dot-1316 PDS case-sensitive keys theo panel', () => {
-  it('bao-cao SelectStockTotal: Kcslstr/dw/rowKey ypCode; panel phát thuốc giữ cfh', () => {
+  it('bao-cao SelectStockTotal: Kcslstr/gg/deptName/rowKey ypCode; panel phát thuốc giữ cfh', () => {
     const page = read('src/app/bao-cao/page.tsx');
     const stock = panel(page, '/api/PharmacyDrugStorage/SelectStockTotal');
     expect(stock).toContain("{ key: 'Kcslstr', header: 'Tồn kho'");
-    expect(stock).toContain("{ key: 'dw', header: 'Đơn vị' }");
+    expect(stock).toContain("{ key: 'gg', header: 'Quy cách' }");
+    expect(stock).toContain("{ key: 'deptName', header: 'Kho / bộ phận' }");
+    expect(stock).not.toContain("{ key: 'dw'");
     expect(stock).toContain("rowKey: 'ypCode'");
     expect(stock).not.toContain("'kcsl'");
     expect(stock).not.toContain("'ypdw'");

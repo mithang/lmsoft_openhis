@@ -6,7 +6,18 @@ import { YFBM_OPTIONS } from '@/lib/yfbm-options';
 
 export const dynamic = 'force-dynamic';
 
-/** /xuat-kho — dot-151 parity lõi kho PDS (bọc controller gốc, dữ liệu thật). */
+/** /xuat-kho — dot-151 parity lõi kho PDS (bọc controller gốc, dữ liệu thật).
+ * dot-1603: panel danh sách trước đây chỉ gửi rkbm (kho nhận, lại
+ * defaultFirstOption) mà thiếu yfbmCode kho hiện tại — API
+ * GetDirectDeliveryDrugsList(p, req.yfbmCode, req.rkbm) + SQL
+ * direct_delivery_batch_search WHERE kcxx.yfbmCode=@yfbmCode nên
+ * yfbmCode null khiến danh sách trống luôn. Gốc DirectDeliveryBatch:
+ * kho hiện tại = CurrentYfbm phiên, nhà thuốc đích lybm bắt buộc chọn
+ * (btn_search chặn khi trống) rồi postData {rkbm}. Nay yfbmCode
+ * defaultFirstOption như kho hiện tại, rkbm không mặc định (phải chọn
+ * đích). Cột kcsl/pc cũ trống luôn vì SQL tổng hợp theo thuốc không
+ * select kcsl/pc (chỉ ypdm/ypmc/dlmc/gg/ycmc/slStr/lsj/lsze/dw/
+ * lsjdjdw) — thay bằng gg/ycmc/slStr/lsjdjdw/lsze như lưới gốc. */
 export default async function Page() {
   const operator = await requireOperator();
   return (
@@ -18,10 +29,18 @@ export default async function Page() {
         listEndpoint: '/api/DrugStorage/GetDirectDeliveryDrugsList', paged: true,
         columns: [
           { key: 'ypdm', header: 'Mã thuốc' }, { key: 'ypmc', header: 'Tên thuốc' },
-          { key: 'kcsl', header: 'Tồn kho', align: 'right' }, { key: 'pc', header: 'Lô' },
+          { key: 'gg', header: 'Quy cách' }, { key: 'ycmc', header: 'Nhà sản xuất' },
+          { key: 'slStr', header: 'Số lượng', align: 'right' },
+          { key: 'lsjdjdw', header: 'Đơn giá lẻ', align: 'right' },
+          { key: 'lsze', header: 'Tổng tiền bán lẻ', align: 'right' },
         ],
-        rowKey: 'ypdm', filters: [{ name: 'rkbm', label: 'Kho nhận', ...YFBM_OPTIONS, defaultFirstOption: true }],
+        rowKey: 'ypdm', filters: [
+          { name: 'yfbmCode', label: 'Kho hiện tại', ...YFBM_OPTIONS, defaultFirstOption: true },
+          { name: 'rkbm', label: 'Nhà thuốc đích', ...YFBM_OPTIONS },
+        ],
+        searchPlaceholder: 'Không lọc theo từ khóa',
         emptyTitle: 'Chưa có thuốc chờ xuất trực tiếp',
+        note: 'Chọn nhà thuốc đích để xem thuốc xuất trực tiếp từ kho hiện tại (gốc DirectDeliveryBatch bắt buộc chọn đích trước khi tra).',
       }} />
       <StockActionPanel config={{ title: 'Tạo phiếu xuất kho', endpoint: '/api/DrugStorage/SaveOutStorageInfo',
         confirmText: 'Ghi phiếu xuất kho và trừ tồn kho?',

@@ -12,6 +12,10 @@ export const dynamic = 'force-dynamic';
  * Gốc .NET: PharmacyDrugStorageController — tồn tổng theo kho
  * (SelectStockTotal) + tồn chi tiết theo lô (SelectStockDetail) thật qua
  * PDS.API parity, thay panel chặn cũ.
+ * dot-1603: panel SelectStockTotal bỏ filter yfbmCode chết (API không
+ * truyền req.yfbmCode, service lấy Constants.CurrentYfbm của phiên —
+ * cùng lớp kiem-ke dot-1588); panel chi tiết theo lô vẫn chọn kho vì
+ * SelectStockDetail nhận yfbmCode thật.
  */
 export default async function PharmacyDrugStoragePage() {
   const operator = await requireOperator();
@@ -34,10 +38,10 @@ export default async function PharmacyDrugStoragePage() {
           { key: 'gg', header: 'Quy cách' }, { key: 'deptName', header: 'Kho / bộ phận' },
           { key: 'Kcslstr', header: 'Tồn', align: 'right' }, { key: 'ycmc', header: 'Nhà sản xuất' },
         ],
-        rowKey: 'ypCode', filters: [{ name: 'yfbmCode', label: 'Kho / nhà thuốc', ...YFBM_OPTIONS, defaultFirstOption: true }],
+        rowKey: 'ypCode',
         searchPlaceholder: 'Mã/tên thuốc', searchParam: 'inputCode',
-        emptyTitle: 'Chưa có tồn kho ở kho đã chọn',
-        note: 'Tổng tồn theo kho (gốc).',
+        emptyTitle: 'Chưa có tồn kho ở kho hiện tại',
+        note: 'Tổng tồn tại kho hiện tại của phiên đăng nhập (gốc StockQuery lấy kho hiện tại phía máy chủ, không chọn kho ở panel này).',
       }} />
       <StockActionPanel config={{ title: 'Tồn chi tiết theo lô', endpoint: '/api/PharmacyDrugStorage/SelectStockDetail',
         note: 'Nhập mã thuốc để xem tồn từng lô/hạn dùng/vị trí kho của kho đã chọn (gốc).',
