@@ -9,6 +9,10 @@ import { fieldLabel, formatCellValue, friendlyErrorMessage } from '@his-next/i18
 import {
   buildDetailFormPayload, validateDetailForm, type DetailFormConfig,
 } from '@/lib/herp-detail-form';
+import {
+  buildCheckTreePayload, checkTreesNotReady, initialCheckTreeState,
+  type CheckTreeConfig, type CheckTreeState,
+} from '@/lib/herp-check-tree';
 
 /**
  * View nghiệp vụ Herp dùng chung (dot-146): lưới dữ liệu thật từ BFF
@@ -159,6 +163,14 @@ export interface HerpGridConfig {
   formFields?: HerpField[];
   /** Tên property entity trong payload ghi (mặc định 'entity'); rỗng = trải phẳng. */
   entityKey?: string;
+  /** dot-1625 opt-in: tab cây checkbox trong form thêm/sửa
+   * (Warehouse/Form gốc: Khoa phòng GetDeptmentSelecotrTree +
+   * Nhân sự GetStaffSelecotrTree, checkstate theo rel kho).
+   * Mở form nạp cây theo keyWord=Id đang sửa ('' thêm mới),
+   * Lưu gửi departmentIds/staffghs CSV cấp trên như
+   * AcceptClick gốc; cây chưa nạp đúng bản ghi thì chặn Lưu
+   * (gửi rỗng sẽ xóa sạch rel phía backend). */
+  formCheckTrees?: CheckTreeConfig[];
   deleteAction?: string;
   rowActions?: HerpRowAction[];
   detailAction?: string;
@@ -295,6 +307,12 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
   const [search, setSearch] = useState<Record<string, string>>(() => Object.fromEntries((config.searchFields ?? []).filter((f) => f.defaultValue != null).map((f) => [f.name, f.defaultValue as string])));
   const [form, setForm] = useState<Record<string, string> | null>(null);
   const [editingId, setEditingId] = useState('');
+  // dot-1625: cây checkbox tab Khoa phòng/Nhân sự của form
+  // đang mở, khóa theo tên trường payload; seq chống race khi
+  // đóng/mở form bản ghi khác lúc cây đang nạp.
+  const [checkTrees, setCheckTrees] = useState<Record<string, CheckTreeState>>({});
+  const [checkTreesLoading, setCheckTreesLoading] = useState(false);
+  const checkTreesSeq = useRef(0);
   const [detail, setDetail] = useState<{ title: string; rows: Row[]; source?: Row } | null>(null);
   // dot-1614: ô form chi tiết + Id dòng đang sửa (#hdId gốc).
   const [detailForm, setDetailForm] = useState<Record<string, string>>({});
@@ -632,6 +650,54 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
     }
   }
 
+  /** dot-1625: mở form thêm/sửa nạp cây Khoa phòng/Nhân sự
+   * như initControl gốc (treeview url ...?keyWord=Id kho,
+   * thêm mới keyWord rỗng -> checkstate toàn 0). Lỗi nạp:
+   * hiện thông báo, cây giữ chưa sẵn sàng để submitForm chặn
+   * Lưu thay vì gửi CSV rỗng xóa rel. */
+  async function loadCheckTrees(forEditingId: string) {
+    const configs = config.formCheckTrees ?? [];
+    if (!configs.length) return;
+    const seq = checkTreesSeq.current + 1;
+    checkTreesSeq.current = seq;
+    setCheckTrees({});
+    setCheckTreesLoading(true);
+    const results = await Promise.allSettled(
+      configs.map(async (cfg) => ({
+        cfg,
+        data: await bffGet(cfg.action, forEditingId ? { keyWord: forEditingId } : {}),
+      })),
+    );
+    if (seq !== checkTreesSeq.current) return;
+    const loaded: Record<string, CheckTreeState> = {};
+    const failedLabels: string[] = [];
+    for (let i = 0; i < results.length; i++) {
+      const r = results[i];
+      if (r.status === 'fulfilled') {
+        loaded[r.value.cfg.name] = initialCheckTreeState(r.value.data, forEditingId);
+      } else {
+        failedLabels.push(configs[i].label);
+      }
+    }
+    setCheckTrees(loaded);
+    setCheckTreesLoading(false);
+    if (failedLabels.length) {
+      setError(
+        `Không tải được danh sách ${failedLabels.join(', ')} từ hệ thống gốc, vui lòng đóng form và thử lại`,
+      );
+    }
+  }
+
+  /** dot-1625: đóng form thì bỏ cây đã nạp, không mang tick
+   * của kho trước sang form sau. */
+  function closeForm() {
+    checkTreesSeq.current += 1;
+    setForm(null);
+    setEditingId('');
+    setCheckTrees({});
+    setCheckTreesLoading(false);
+  }
+
   /** dot-1431: tìm kiếm qua guard khoảng mốc gốc (nếu khai) trước load. */
   function submitSearch() {
     // dot-1493: btn_search gốc chặn khi chưa chọn nhà cung cấp.
@@ -843,12 +909,25 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
     const payload: Record<string, unknown> =
       config.entityKey === '' ? { ...entity } : { [config.entityKey ?? 'entity']: entity };
     if (editingId) payload.keyValue = editingId;
+    // dot-1625: departmentIds/staffghs CSV cấp trên như
+    // AcceptClick gốc; cây chưa nạp đúng bản ghi (đang nạp/
+    // lỗi nạp) thì chặn Lưu — gửi thiếu/rỗng backend xóa
+    // sạch rel khoa/nhân sự của kho.
+    if (config.formCheckTrees?.length) {
+      const notReady = checkTreesNotReady(config.formCheckTrees, checkTrees, editingId);
+      if (notReady.length) {
+        setError(
+          `Chưa tải được danh sách ${notReady.join(', ')} từ hệ thống gốc, vui lòng đóng form và thử lại`,
+        );
+        return;
+      }
+      Object.assign(payload, buildCheckTreePayload(config.formCheckTrees, checkTrees));
+    }
     setError('');
     try {
       const data = await bffPost(config.submitAction, payload);
       setNotice(ackMessage(data));
-      setForm(null);
-      setEditingId('');
+      closeForm();
       await load(page, search);
     } catch (e) {
       setError(friendlyErrorMessage(e, 'Lưu thất bại'));
@@ -1017,7 +1096,7 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
             <button
               type="button"
               className={btnCls}
-              onClick={() => { const init: Record<string, string> = {}; for (const fld of config.formFields ?? []) if (fld.defaultValue != null) init[fld.name] = fld.defaultValue; setForm(init); setEditingId(''); reloadFormDependents(init, false); }}
+              onClick={() => { const init: Record<string, string> = {}; for (const fld of config.formFields ?? []) if (fld.defaultValue != null) init[fld.name] = fld.defaultValue; setForm(init); setEditingId(''); reloadFormDependents(init, false); void loadCheckTrees(''); }}
             >
               Thêm mới
             </button>
@@ -1082,9 +1161,58 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
               )}
             </label>
           ))}
+          {(config.formCheckTrees ?? []).map((cfg) => {
+            const state = checkTrees[cfg.name];
+            return (
+              <fieldset key={cfg.name} className="rounded-md border border-slate-200 p-3 md:col-span-2">
+                <legend className="px-1 text-sm font-semibold text-slate-700">{cfg.label}</legend>
+                {!state || state.loadedFor !== editingId ? (
+                  <p className="text-sm text-slate-500">
+                    {checkTreesLoading
+                      ? `Đang tải danh sách ${cfg.label.toLowerCase()}…`
+                      : `Chưa tải được danh sách ${cfg.label.toLowerCase()} từ hệ thống gốc.`}
+                  </p>
+                ) : state.nodes.length === 0 ? (
+                  <p className="text-sm text-slate-500">
+                    {`Không có ${cfg.label.toLowerCase()} (rỗng thật từ hệ thống gốc).`}
+                  </p>
+                ) : (
+                  <div className="max-h-[240px] overflow-y-auto">
+                    {state.nodes.map((n) => (
+                      <label
+                        key={n.id}
+                        className="flex min-h-[36px] items-center gap-2 text-sm text-slate-700"
+                        style={{ paddingLeft: `${n.depth * 20}px` }}
+                      >
+                        <input
+                          type="checkbox"
+                          className="h-5 w-5 shrink-0"
+                          checked={state.checked.includes(n.id)}
+                          onChange={(e) => setCheckTrees((prev) => {
+                            const cur = prev[cfg.name];
+                            if (!cur) return prev;
+                            return {
+                              ...prev,
+                              [cfg.name]: {
+                                ...cur,
+                                checked: e.target.checked
+                                  ? [...cur.checked, n.id]
+                                  : cur.checked.filter((id) => id !== n.id),
+                              },
+                            };
+                          })}
+                        />
+                        {n.text}
+                      </label>
+                    ))}
+                  </div>
+                )}
+              </fieldset>
+            );
+          })}
           <div className="flex gap-2 md:col-span-2">
             <button type="submit" className={btnCls}>Lưu</button>
-            <button type="button" className={btn2Cls} onClick={() => { setForm(null); setEditingId(''); }}>
+            <button type="button" className={btn2Cls} onClick={closeForm}>
               Hủy
             </button>
           </div>
@@ -1134,6 +1262,7 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
                               setForm(f);
                               setEditingId(String(r[idField] ?? ''));
                               reloadFormDependents(f, true);
+                              void loadCheckTrees(String(r[idField] ?? ''));
                             }}
                           >
                             Sửa

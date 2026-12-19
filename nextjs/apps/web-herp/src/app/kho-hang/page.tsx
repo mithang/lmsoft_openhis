@@ -19,8 +19,13 @@ export default async function Page() {
         // GetPatientTreeSelectJson ('' ==Vui lòng chọn==, nhãn Cấp
         // trên) -> WarehouseTypeTree id/text, bổ sung px Thứ tự,
         // py bắt buộc, level '' ==Vui lòng chọn==, zt/isDefSyn
-        // checkbox Tùy chọn. Tab Khoa phòng/Nhân sự tree gốc chưa
-        // có ở Next (residual, không bịa).
+        // checkbox Tùy chọn.
+        // dot-1625 tab Khoa phòng/Nhân sự gốc: cây checkbox
+        // GetDeptmentSelecotrTree/GetStaffSelecotrTree ->
+        // WarehouseDeptTree/WarehouseStaffTree (checkstate theo
+        // rel kho), Lưu gửi departmentIds/staffghs CSV như
+        // AcceptClick gốc; trước đây không gửi nên sửa kho xóa
+        // sạch rel khoa/nhân sự phía backend.
         formFields: [
           { name: 'parentId', label: 'Cấp trên', type: 'select', optionsAction: 'WarehouseTypeTree', optionsValueKey: 'id', optionsTextKey: 'text', optionsEmptyLabel: '==Vui lòng chọn==' },
           { name: 'name', label: 'Tên', required: true, placeholder: 'Nhập tên' },
@@ -31,6 +36,10 @@ export default async function Page() {
           { name: 'isDefSyn', label: 'Đồng bộ mặc định', type: 'checkbox', defaultValue: '0' },
           { name: 'address', label: 'Địa chỉ', type: 'textarea' },
           { name: 'remark', label: 'Ghi chú', type: 'textarea' },
+        ],
+        formCheckTrees: [
+          { name: 'departmentIds', label: 'Khoa phòng', action: 'WarehouseDeptTree' },
+          { name: 'staffghs', label: 'Nhân sự', action: 'WarehouseStaffTree' },
         ],
         deleteAction: 'WarehouseDelete',
         detailAction: 'WarehouseProducts', detailParam: 'warehouseId', detailColumns: WAREHOUSE_PRODUCT_COLUMNS,
