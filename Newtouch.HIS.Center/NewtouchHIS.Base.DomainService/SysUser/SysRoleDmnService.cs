@@ -76,7 +76,16 @@ namespace NewtouchHIS.Base.DomainService
             {
                 throw new FailedException("Mã Administrator được hệ thống giữ lại,không thể xóa");
             }
-            await Delete<SysRoleEntity>(sysRoleEntity);
+            // dot-482: Delete tra rows (long) truoc day bi discard — row vua
+            // pre-check ton tai (zt=1) ma xoa 0 dong (race xoa truoc, hoac
+            // Context khac DB chua row) thi vai tro chua bi xoa, khong duoc
+            // bao success va khong xoa tiep authorize cua vai tro con song.
+            if (await Delete<SysRoleEntity>(sysRoleEntity) <= 0)
+            {
+                throw new FailedException("Xóa vai trò thất bại");
+            }
+            // ExecuteCommandSql tra bool = rows>0, nhung vai tro co the
+            // khong co dong authorize nao: 0 dong o day la hop le, giu nguyen.
             var sql = "delete from " + DbNames.Name("UnionDb", "Newtouch_Union") + "..Sys_RoleAuthorize where RoleId=@RoleId";
 
             await ExecuteCommandSql(sql, new SugarParameter[] {
@@ -129,21 +138,41 @@ namespace NewtouchHIS.Base.DomainService
                     sysRoleEntity.zt = "1";
                     sysRoleEntity.Description = roleEntity.Description;
                     sysRoleEntity.ModifiedEntity(orgId, UserCode, false);
-                    await Update<SysRoleEntity>(sysRoleEntity);
+                    // dot-482: Update tra bool = rows>0 (theo PK) truoc day
+                    // bi discard. Row vua pre-check ton tai; 0 dong = chua
+                    // ghi duoc (race xoa) — fail ro truoc khi xoa/ghi lai
+                    // authorize, tranh success gia kem mat authorize cu.
+                    if (!await Update<SysRoleEntity>(sysRoleEntity))
+                    {
+                        throw new FailedException("Cập nhật vai trò thất bại");
+                    }
                 }
             }
             else
             {
-                await Add<SysRoleEntity>(roleEntity);
+                // dot-482: insert single tra rows (long); 0 = chua tao duoc
+                // vai tro, fail ro truoc khi ghi authorize mo coi.
+                if (await Add<SysRoleEntity>(roleEntity) <= 0)
+                {
+                    throw new FailedException("Thêm vai trò thất bại");
+                }
             }
             //var RoleAuthorize = await GetFirstOrDefaultWithAttr<SysRoleAuthorizeEntity>(p => p.zt == "1" && p.RoleId == roleEntity.Id);
+            // dot-482: xoa authorize cu 0 dong la hop le (vai tro chua co
+            // authorize, hoac nhanh insert keyValue rong) — khong check bool.
             var sql = "delete from " + DbNames.Name("UnionDb", "Newtouch_Union") + "..Sys_RoleAuthorize where RoleId=@RoleId";
 
             await ExecuteCommandSql(sql, new SugarParameter[] {
                 new SugarParameter("@RoleId",keyValue) });
             for (int i = 0; i < roleAuthorizeEntitys.Count; i++)
             {
-                await Add(roleAuthorizeEntitys[i]);
+                // dot-482: moi authorize la insert single; 0 dong = quyen
+                // chua duoc luu, khong bao success gia. (Khong transaction
+                // san co: cac dong truoc da ghi — fail ro van hon im lang.)
+                if (await Add(roleAuthorizeEntitys[i]) <= 0)
+                {
+                    throw new FailedException("Lưu ủy quyền vai trò thất bại");
+                }
             }
         }
         public async Task<List<SysRoleEntity>> GetRoleList(string orgId)

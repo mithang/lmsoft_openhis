@@ -58,7 +58,12 @@ namespace NewtouchHIS.Base.DomainService
         public async Task submitRoleUser(string roleId, List<FirstSecond> userList, string usercode)
         {
             var roleEntity = await GetByWhere<SysRoleEntity>(p => p.Id == roleId);
-            if (roleEntity == null)
+            // dot-482: GetByWhere tra [] chu khong tra null khi khong co row
+            // (tien le NX8-003 o SysRoleDmnService) — guard cu chet nen role
+            // ma + userList rong bao success 0 dong, role ma + userList co
+            // phan tu nem IndexOutOfRange o roleEntity[0] duoi. Role that +
+            // userList rong (go het user) van hop le, giu nguyen.
+            if (roleEntity == null || roleEntity.Count == 0)
             {
                 throw new FailedException("Gửi sai,Truy vấn vai trò bị lỗi");
             }
@@ -78,7 +83,13 @@ namespace NewtouchHIS.Base.DomainService
                 foreach (var item in SysUserRole)
                 {
                     //Trước tiên del
-                    await Delete<SysUserRoleEntity>(item);
+                    // dot-482: Delete tra rows (long) truoc day bi discard;
+                    // dong vua truy van ma xoa 0 dong = lien ket cu con do,
+                    // them lai se trung — fail ro thay vi success gia.
+                    if (await Delete<SysUserRoleEntity>(item) <= 0)
+                    {
+                        throw new FailedException("Hủy liên kết vai trò gốc thất bại");
+                    }
                 }
             }
             //rồi thêm
@@ -91,7 +102,12 @@ namespace NewtouchHIS.Base.DomainService
                     userRoleEntity.RoleId = roleId;
                     userRoleEntity.UserId = user.First;
                     userRoleEntity.NewEntity(usercode);
-                    await Add(userRoleEntity);
+                    // dot-482: insert single tra rows (long); 0 = lien ket
+                    // chua duoc luu, khong bao success gia.
+                    if (await Add(userRoleEntity) <= 0)
+                    {
+                        throw new FailedException("Liên kết quan hệ vai trò thất bại");
+                    }
                 }
             }
         }
