@@ -1,0 +1,185 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { NextRequest } from 'next/server';
+import { BASE_READ_ACTIONS, BASE_WRITE_ACTIONS, sanitizeBasePayload } from '@/lib/base-actions';
+import { buildBaseEnvelope } from '@/lib/base-api';
+import { baseBffGet, baseBffPost } from '@/lib/base-bff';
+import { createSession, SESSION_COOKIE } from '@/lib/session';
+
+/**
+ * dot-523 — khóa hành vi sửa production BFF Base Web theo 5 CARRY dot-517:
+ * (1) allowlist prototype bypass, (2) sanitize mảng lồng mảng, (3) __proto__,
+ * (4) envelope case-variant, (5) session trước parse body.
+ * Upstream callBase mock hoàn toàn — không gọi external/BHYT, không probe.
+ */
+const mockCallBase = vi.hoisted(() => vi.fn());
+vi.mock('../../src/lib/base-api', async (importOriginal) => {
+  const mod = await importOriginal<typeof import('../../src/lib/base-api')>();
+  return { ...mod, callBase: mockCallBase };
+});
+
+const operator = {
+  userCode: '000000',
+  userName: 'Quản trị',
+  topOrganizeId: 'org-1',
+} as Parameters<typeof createSession>[0];
+
+function authedGet(action: string): NextRequest {
+  const { id } = createSession(operator);
+  return new NextRequest(
+    `http://127.0.0.1:3538/api/base?action=${encodeURIComponent(action)}`,
+    { headers: { cookie: `${SESSION_COOKIE}=${id}` } },
+  );
+}
+
+function authedPost(body: Record<string, unknown>): NextRequest {
+  const { id } = createSession(operator);
+  return new NextRequest('http://127.0.0.1:3538/api/base', {
+    method: 'POST',
+    headers: { cookie: `${SESSION_COOKIE}=${id}`, 'content-type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+}
+
+beforeEach(() => {
+  mockCallBase.mockReset();
+  mockCallBase.mockResolvedValue([]);
+});
+
+describe('dot523 CARRY1 allowlist prototype bypass', () => {
+  const protoActions = ['constructor', 'toString', 'valueOf', 'hasOwnProperty', '__proto__'];
+
+  it('GET action kế thừa Object.prototype → 403, upstream không bị gọi', async () => {
+    for (const action of protoActions) {
+      const res = await baseBffGet(authedGet(action));
+      expect(res.status, action).toBe(403);
+    }
+    expect(mockCallBase).not.toHaveBeenCalled();
+  });
+
+  it('POST action kế thừa Object.prototype → 403, upstream không bị gọi', async () => {
+    for (const action of protoActions) {
+      const res = await baseBffPost(authedPost({ action }));
+      expect(res.status, action).toBe(403);
+    }
+    expect(mockCallBase).not.toHaveBeenCalled();
+  });
+
+  it('action hợp lệ vẫn qua, kind đúng; nội dung allowlist không đổi 77/47', async () => {
+    const res = await baseBffGet(authedGet('SysNation_GetGridJson'));
+    expect(res.status).toBe(200);
+    expect(mockCallBase).toHaveBeenCalledWith(
+      'SysNation_GetGridJson',
+      expect.any(Object),
+      { identity: { userCode: '000000', userName: 'Quản trị' }, organizeId: 'org-1' },
+      'paged',
+    );
+    expect(Object.keys(BASE_READ_ACTIONS)).toHaveLength(77);
+    expect(Object.keys(BASE_WRITE_ACTIONS)).toHaveLength(47);
+  });
+});
+
+describe('dot523 CARRY2+3 sanitize đệ quy + __proto__', () => {
+  it('mảng lồng mảng mọi cấp bỏ identity, giữ nghiệp vụ + scalar lồng nhau', () => {
+    const out = sanitizeBasePayload({
+      items: [[{ TOKEN: 'x', OrganizeId: 'org-khac', creatorcode: 'hacker', px: 1 }]],
+      deep: [[[{ UserCode: 'hacker', name: 'A' }]], ['giữ', 2, null, [true]]],
+      entity: { rows: [[{ orgScope: '*', zt: '1' }]] },
+    });
+    expect(out).toEqual({
+      items: [[{ px: 1 }]],
+      deep: [[[{ name: 'A' }]], ['giữ', 2, null, [true]]],
+      entity: { rows: [[{ zt: '1' }]] },
+    });
+  });
+
+  it('payload __proto__ mọi cấp không đổi prototype kết quả, không pollute toàn cục', () => {
+    const payload = JSON.parse(
+      '{"__proto__":{"polluted523":1},"keyword":"gạc",'
+      + '"entity":{"__proto__":{"polluted523":2},"name":"A"},'
+      + '"items":[[{"__proto__":{"polluted523":3},"px":1}]]}',
+    ) as Record<string, unknown>;
+    const out = sanitizeBasePayload(payload);
+    expect(Object.getPrototypeOf(out)).toBe(Object.prototype);
+    expect(Object.hasOwn(out, '__proto__')).toBe(false);
+    expect(out).toEqual({ keyword: 'gạc', entity: { name: 'A' }, items: [[{ px: 1 }]] });
+    expect(({} as Record<string, unknown>).polluted523).toBeUndefined();
+    expect((Object.prototype as Record<string, unknown>).polluted523).toBeUndefined();
+  });
+
+  it('dispatch POST: identity trong mảng lồng không lên upstream', async () => {
+    const res = await baseBffPost(authedPost({
+      action: 'SysNation_SubmitForm',
+      items: [[{ TOKEN: 'x', OrganizeId: 'org-khac', px: 1 }]],
+    }));
+    expect(res.status).toBe(200);
+    expect(mockCallBase).toHaveBeenCalledWith(
+      'SysNation_SubmitForm',
+      { items: [[{ px: 1 }]] },
+      expect.any(Object),
+      'ack',
+    );
+  });
+});
+
+describe('dot523 CARRY4 buildBaseEnvelope strip case-variant', () => {
+  it('bỏ organizeid/TOKEN/UserCode/appid/timestamp/tokentype/username cạnh canonical', () => {
+    const env = buildBaseEnvelope(
+      {
+        keyword: 'gạc',
+        organizeid: 'org-khac',
+        TOKEN: 'x',
+        UserCode: 'hacker',
+        appid: 'His.Khac',
+        timestamp: '2000-01-01T00:00:00',
+        tokentype: 'khac',
+        username: 'hacker',
+        entity: { Name: 'A' },
+      },
+      'tok',
+      { userCode: '000000', userName: 'Quản trị' },
+      'org-1',
+      new Date(2026, 11, 15, 22, 0, 0),
+    );
+    expect(env).toEqual({
+      keyword: 'gạc',
+      entity: { Name: 'A' },
+      OrganizeId: 'org-1',
+      Token: 'tok',
+      TokenType: 'base.api',
+      Timestamp: '2026-12-15T22:00:00',
+      userCode: '000000',
+      userName: 'Quản trị',
+    });
+  });
+});
+
+describe('dot523 CARRY5 baseBffPost kiểm session trước parse', () => {
+  it('unauth → 401 và req.json() không được gọi', async () => {
+    const json = vi.fn(async () => { throw new Error('body hỏng'); });
+    const req = {
+      cookies: { get: () => undefined },
+      json,
+    } as unknown as NextRequest;
+    const res = await baseBffPost(req);
+    expect(res.status).toBe(401);
+    expect(json).not.toHaveBeenCalled();
+    expect(mockCallBase).not.toHaveBeenCalled();
+  });
+
+  it('authed body hỏng → 400; body không phải object → 400', async () => {
+    const { id } = createSession(operator);
+    const cookies = { get: () => ({ value: id }) };
+    const badJson = {
+      cookies,
+      json: vi.fn(async () => { throw new Error('body hỏng'); }),
+    } as unknown as NextRequest;
+    expect((await baseBffPost(badJson)).status).toBe(400);
+
+    const arrayBody = {
+      cookies,
+      json: vi.fn(async () => [1, 2]),
+    } as unknown as NextRequest;
+    expect((await baseBffPost(arrayBody)).status).toBe(400);
+    expect(mockCallBase).not.toHaveBeenCalled();
+  });
+});
