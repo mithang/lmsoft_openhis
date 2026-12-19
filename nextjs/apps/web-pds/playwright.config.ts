@@ -1,7 +1,7 @@
 import { defineConfig, devices } from '@playwright/test';
 
 /**
- * E2E OR — chạy trên Firefox đã có sẵn trong ~/.cache/ms-playwright
+ * E2E PDS — chạy trên Firefox đã có sẵn trong ~/.cache/ms-playwright
  * (firefox-1555, khớp @playwright/test 1.55.0 — không tải thêm browser).
  * Base URL: portal PDS dev/prod chạy ở 127.0.0.1:3537 (xem package.json).
  * Login đúng cần env PDS_E2E_PASSWORD (mật khẩu tài khoản demo 000000 —

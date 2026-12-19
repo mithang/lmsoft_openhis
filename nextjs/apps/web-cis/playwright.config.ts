@@ -7,7 +7,7 @@ import { defineConfig, devices } from '@playwright/test';
  * Login đúng cần env CIS_E2E_PASSWORD (mật khẩu tài khoản demo 000000 —
  * đọc từ README vận hành .NET lúc chạy, KHÔNG ghi vào file/test).
  */
-const baseURL = process.env.PDS_E2E_BASE_URL ?? 'http://127.0.0.1:3534';
+const baseURL = process.env.CIS_E2E_BASE_URL ?? 'http://127.0.0.1:3534';
 
 export default defineConfig({
   testDir: './tests/e2e',
