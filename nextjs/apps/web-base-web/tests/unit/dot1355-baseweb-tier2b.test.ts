@@ -186,7 +186,9 @@ describe('dot-1355 tier-2b: 11 cột VO hideInForm ở 5 trang', () => {
     // 11 tier-2b + jxmc dot-1343 + isSynch thuốc/OrganizeName người dùng
     // dot-1366 = 14 + 67 cột audit dot-1581 + 8 LastModifierCode
     // dot-1591 = 89 + 3 SysMedicine audit dot-1598 = 92
-    // + 2 UploadYB/RevokeYB Department dot-1613 = 94.
-    expect(hideInFormCount).toBe(94);
+    // + 2 UploadYB/RevokeYB Department dot-1613 = 94
+    // + 6 dot-1626 (fjmc ChargeCategory, Description User,
+    // djdw/ypbzdm/mzzybz/cxjje SysMedicine) = 100.
+    expect(hideInFormCount).toBe(100);
   });
 });

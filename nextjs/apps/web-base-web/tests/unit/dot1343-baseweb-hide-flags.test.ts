@@ -242,7 +242,7 @@ describe('dot-1343 quét toàn bộ config BaseWeb', () => {
     }
   });
 
-  it('cả 30 trang CRUD dùng hideInForm (dot-1355 tier-2b + dot-1581 cột audit), hideInTable chỉ khoa (dot-1613 checkbox form-only yjbz/zxks/zlks)', () => {
+  it('cả 30 trang CRUD dùng hideInForm (dot-1355 tier-2b + dot-1581 cột audit), hideInTable khoa + nhom-thu-phi fjCode + danh-muc-thuoc spm (dot-1626 form-only/grid ẩn gốc)', () => {
     const pages = allCrudPages(appDir);
     const withHideInForm = pages
       .filter(({ src }) => parseFields(src).some((f) => f.hideInForm))
@@ -282,6 +282,10 @@ describe('dot-1343 quét toàn bộ config BaseWeb', () => {
     const withHideInTable = pages
       .filter(({ src }) => parseFields(src).some((f) => f.hideInTable))
       .map(({ rel }) => rel);
-    expect(withHideInTable).toEqual(['du-lieu-co-ban/khoa/page.tsx']);
+    expect(withHideInTable.sort()).toEqual([
+      'danh-muc-thuoc/page.tsx',
+      'du-lieu-co-ban/khoa/page.tsx',
+      'du-lieu-co-ban/nhom-thu-phi/page.tsx',
+    ]);
   });
 });

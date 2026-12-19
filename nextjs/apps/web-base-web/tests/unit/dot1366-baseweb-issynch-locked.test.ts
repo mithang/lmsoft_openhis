@@ -163,22 +163,38 @@ describe('dot-1366 cột bổ sung hideInForm', () => {
     expect(form).not.toContain('Locked');
   });
 
-  it('valueLabels chỉ ở đúng field đã duyệt (dot-1613 thêm UploadYB/RevokeYB cột-only + CollectionMethod select required), không lậu trang khác', () => {
+  it('valueLabels chỉ ở đúng field đã duyệt (dot-1626 thêm zfxz/cxjje SysChargeItem, dllb/sn ChargeCategory, mzzybz/cxjje SysMedicine), không lậu trang khác', () => {
     const found: string[] = [];
     for (const { rel, src } of allCrudPages(appDir)) {
       for (const f of parseFields(src)) {
         if (f.valueLabels) {
           found.push(`${rel}:${f.name}`);
           if (
-            `${rel}:${f.name}` === 'phuc-hoi/khoan-thu/page.tsx:CollectionMethod' ||
-            `${rel}:${f.name}` === 'danh-muc-thuoc/page.tsx:zfxz'
+            [
+              'phuc-hoi/khoan-thu/page.tsx:CollectionMethod',
+              'danh-muc-thuoc/page.tsx:zfxz',
+              // dot-1626: zfxz SysChargeItem + dllb ChargeCategory
+              // select required form gốc, nhãn cột theo enum/formatter.
+              'danh-muc-thu-phi/page.tsx:zfxz',
+              'du-lieu-co-ban/nhom-thu-phi/page.tsx:dllb',
+            ].includes(`${rel}:${f.name}`)
           ) {
             // dot-1613: CollectionMethod select required form gốc
             // RehabChargeItem, nhãn cột theo enum; zfxz select required
             // dot-1427 (danh sách cũ thiếu, test đỏ sẵn từ dot-1427).
-            // Cả hai không phải cột-only.
+            // Không phải cột-only.
             expect(f.hideInForm, `${rel}:${f.name}`).toBe(false);
             expect(f.required, `${rel}:${f.name}`).toBe(true);
+          } else if (
+            [
+              // dot-1626: cxjje/sn number tùy chọn form gốc, nhãn cột
+              // formatter 0/null (cxjje 0.00, sn null->0).
+              'danh-muc-thu-phi/page.tsx:cxjje',
+              'du-lieu-co-ban/nhom-thu-phi/page.tsx:sn',
+            ].includes(`${rel}:${f.name}`)
+          ) {
+            expect(f.hideInForm, `${rel}:${f.name}`).toBe(false);
+            expect(f.required, `${rel}:${f.name}`).toBe(false);
           } else {
             expect(f.hideInForm, `${rel}:${f.name}`).toBe(true);
             expect(f.required, `${rel}:${f.name}`).toBe(false);
@@ -187,11 +203,17 @@ describe('dot-1366 cột bổ sung hideInForm', () => {
       }
     }
     expect(found.sort()).toEqual([
+      'danh-muc-thu-phi/page.tsx:cxjje',
       'danh-muc-thu-phi/page.tsx:isSynch',
+      'danh-muc-thu-phi/page.tsx:zfxz',
+      'danh-muc-thuoc/page.tsx:cxjje',
       'danh-muc-thuoc/page.tsx:isSynch',
+      'danh-muc-thuoc/page.tsx:mzzybz',
       'danh-muc-thuoc/page.tsx:zfxz',
       'du-lieu-co-ban/khoa/page.tsx:RevokeYB',
       'du-lieu-co-ban/khoa/page.tsx:UploadYB',
+      'du-lieu-co-ban/nhom-thu-phi/page.tsx:dllb',
+      'du-lieu-co-ban/nhom-thu-phi/page.tsx:sn',
       'phuc-hoi/khoan-thu/page.tsx:CollectionMethod',
       'quan-tri/nguoi-dung/page.tsx:Locked',
     ]);
