@@ -117,6 +117,18 @@ export function normalizeNotice(raw: unknown): NoticeRow {
   };
 }
 
+/**
+ * dot-1419: điều kiện đánh dấu đã đọc đúng gốc .NET SSO
+ * (Notice/Index.cshtml noticeReadProc): chỉ khi có id và
+ * NoticeStu == Send (1) — UnSend 0 / Read 2 / Wait 9 / null / lạ đều không.
+ * Gốc không gate theo hướng thư (msgtype 1/2/999) hay role
+ * (IsHospAdministrator chỉ thêm option msgtype 999); backend
+ * NoticeStuModify(Read) cũng không guard trạng thái nên gate nằm ở FE.
+ */
+export function canMarkNoticeRead(row: Pick<NoticeRow, 'id' | 'noticeStu'>): boolean {
+  return !!row.id && row.noticeStu === 1;
+}
+
 export function noticeStuLabel(stu: number | null): string {
   switch (stu) {
     case 0: return 'Chưa gửi';
