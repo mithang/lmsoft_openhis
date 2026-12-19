@@ -1,6 +1,5 @@
 import { createHash } from 'node:crypto';
 import { z } from 'zod';
-import { ApiClient } from '@his-next/api-client';
 import type { OperatorModel } from '@his-next/shared-types';
 import { hospApiUrl, svcNextjsAccount, svcNextjsPassword } from './env';
 
@@ -9,9 +8,13 @@ import { hospApiUrl, svcNextjsAccount, svcNextjsPassword } from './env';
  * Contract: POST {HOSP_API_URL}/api/Base/<Controller>_<ActionGốc>
  * (vd SysMedicineUnit_GetGridJson), body envelope
  * {Token, TokenType:"base.api", Timestamp, OrganizeId, userCode, userName,
- * ...params phẳng: keyword, keyValue, entity:{...}}; trả {code:10000,msg,data}
- * với data là list / {rows,total} / object / {message} khi ghi (ApiClient
- * unwrap + throw khi code != 10000).
+ * ...params phẳng: keyword, keyValue, entity:{...}}; trả envelope
+ * {code, sub_code, sub_msg, data} (ResponseBase HOSP.API — KHÔNG có trường
+ * msg): code 10000 thành công, FAIL 40004 / ERROR 20000 kèm sub_msg tiếng
+ * Việt chi tiết, data là list / {rows,total} / object / {message} khi ghi.
+ * dot-467: parse envelope tại đây thay ApiClient dùng chung — BusResultSchema
+ * của shared chỉ khai {code,msg,data} nên sub_msg bị strip và mọi lỗi CRUD
+ * chỉ còn "Lỗi nghiệp vụ (mã 40004)" tới UI.
  * Token svc-nextjs qua Auth/GetToken như hosp-api.ts (credential chỉ qua env
  * SVC_NEXTJS_*, BFF tự MD5 lúc gọi; token GUID Redis TTL trượt 20 phút nên
  * cache 15 phút; token bị từ chối thì xin mới + retry đúng 1 lần — request
@@ -90,10 +93,176 @@ export type BaseAck = z.infer<typeof BaseAckSchema>;
 
 const GetTokenDataSchema = z.object({ token: z.string().min(1) }).passthrough();
 
-let _client: ApiClient | null = null;
-function client(): ApiClient {
-  _client ??= new ApiClient({ baseUrl: hospApiUrl(), timeoutMs: 30000, maxRetries: 1 });
-  return _client;
+export class BaseApiError extends Error {
+  readonly code: number | string;
+  readonly subCode?: string;
+  constructor(message: string, code: number | string, subCode?: string) {
+    super(message);
+    this.name = 'BaseApiError';
+    this.code = code;
+    this.subCode = subCode;
+  }
+}
+
+interface BaseEnvelope {
+  code: number;
+  msg?: string | null;
+  sub_code?: string | null;
+  sub_msg?: string | null;
+  data?: unknown;
+}
+
+/** Message lỗi từ envelope: sub_msg (chi tiết nghiệp vụ) trước, msg dự phòng,
+ * rỗng cả hai thì giữ sub_code/mã để còn chẩn đoán được (dot-467). */
+export function baseEnvelopeErrorMessage(env: {
+  code: number;
+  msg?: string | null;
+  sub_code?: string | null;
+  sub_msg?: string | null;
+}): string {
+  const subMsg = typeof env.sub_msg === 'string' ? env.sub_msg.trim() : '';
+  if (subMsg) return subMsg;
+  const msg = typeof env.msg === 'string' ? env.msg.trim() : '';
+  if (msg) return msg;
+  const subCode = typeof env.sub_code === 'string' ? env.sub_code.trim() : '';
+  if (subCode) return `Thao tác thất bại (${subCode})`;
+  return env.code === 20000
+    ? 'Lỗi hệ thống, vui lòng thử lại sau'
+    : `Lỗi nghiệp vụ (mã ${env.code})`;
+}
+
+/**
+ * Unwrap envelope HOSP.API (kể cả dạng bọc {httpStatus,message,busData} của
+ * BaseAPI nếu qua gateway): code != 10000 throw BaseApiError giữ nguyên
+ * sub_msg/sub_code; data null trả null (đọc form/list rỗng thật — ack ghi
+ * được guard riêng ở baseAckError); data sai schema throw generic.
+ */
+export function parseBaseEnvelope<T>(json: unknown, dataSchema: z.ZodType<T>): T {
+  if (!json || typeof json !== 'object' || Array.isArray(json)) {
+    throw new BaseApiError('Dữ liệu trả về không đúng định dạng', 'BAD_SCHEMA');
+  }
+  const outer = json as Record<string, unknown>;
+  const wrappedStatus = (outer['httpStatus'] ?? outer['HttpStatus']) as number | undefined;
+  if (typeof wrappedStatus === 'number' && wrappedStatus >= 400) {
+    const wrappedMsg = (outer['message'] ?? outer['Message']) as string | undefined;
+    throw new BaseApiError(
+      typeof wrappedMsg === 'string' && wrappedMsg.trim()
+        ? wrappedMsg.trim()
+        : `Lỗi máy chủ (mã ${wrappedStatus})`,
+      `HTTP_${wrappedStatus}`,
+    );
+  }
+  const envJson: unknown =
+    'busData' in outer ? outer['busData'] : 'BusData' in outer ? outer['BusData'] : json;
+  if (!envJson || typeof envJson !== 'object' || Array.isArray(envJson)) {
+    throw new BaseApiError('Dữ liệu trả về không đúng định dạng', 'BAD_SCHEMA');
+  }
+  const env = envJson as BaseEnvelope;
+  if (typeof env.code !== 'number') {
+    throw new BaseApiError('Dữ liệu trả về không đúng định dạng', 'BAD_SCHEMA');
+  }
+  if (env.code !== 10000) {
+    throw new BaseApiError(
+      baseEnvelopeErrorMessage(env),
+      env.code,
+      typeof env.sub_code === 'string' && env.sub_code.trim() ? env.sub_code.trim() : undefined,
+    );
+  }
+  if (env.data == null) return null as T;
+  const parsed = dataSchema.safeParse(env.data);
+  if (!parsed.success) {
+    throw new BaseApiError('Dữ liệu trả về không đúng định dạng', 'BAD_SCHEMA');
+  }
+  return parsed.data;
+}
+
+/**
+ * Guard thành công giả cho ack ghi (dot-467): mọi action ghi BaseController
+ * trả Ok({message}) kèm code 10000, nên ack false/null/thiếu là hệ thống
+ * không xác nhận — không được báo thành công. Riêng ReportManagement_*:
+ * domain SysReportDmnService trả "" khi thành công và chuỗi lỗi (trùng mã,
+ * "Chỉ được bật một báo cáo!", ex.Message) khi thất bại, backend bọc nguyên
+ * vào Ok(isSuccess) kèm code 10000 — message khác rỗng ở nhóm này là LỖI.
+ * (SysMedicine_SubmitForm message chứa cảnh báo ủy quyền một phần vẫn là
+ * lưu thuốc thành công — không chặn, UI hiện nguyên văn.)
+ */
+export function baseAckError(action: string, data: unknown): string | null {
+  const result = (data as { result?: unknown } | null)?.result;
+  if (result === false || result == null) {
+    return 'Thao tác không thành công (hệ thống không xác nhận kết quả)';
+  }
+  if (
+    action.startsWith('ReportManagement_') &&
+    result &&
+    typeof result === 'object' &&
+    typeof (result as Record<string, unknown>).message === 'string' &&
+    ((result as Record<string, unknown>).message as string).trim() !== ''
+  ) {
+    return ((result as Record<string, unknown>).message as string).trim();
+  }
+  return null;
+}
+
+const BASE_TIMEOUT_MS = 30000;
+
+function sleep(ms: number): Promise<void> {
+  return new Promise((r) => setTimeout(r, ms));
+}
+
+/**
+ * POST HOSP.API giữ nguyên ngữ nghĩa transport cũ của ApiClient (timeout
+ * 30s, retry đúng 1 lần khi mạng/timeout/HTTP 5xx, không retry lỗi nghiệp
+ * vụ) nhưng parse envelope bằng parseBaseEnvelope để không mất sub_msg.
+ */
+async function postBase<T>(path: string, body: unknown, dataSchema: z.ZodType<T>): Promise<T> {
+  const url = `${hospApiUrl()}${path}`;
+  let lastError: unknown = null;
+  for (let attempt = 0; attempt <= 1; attempt++) {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), BASE_TIMEOUT_MS);
+    try {
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+        signal: ctrl.signal,
+      });
+      clearTimeout(timer);
+      if (!res.ok) {
+        if (res.status >= 500 && attempt < 1) {
+          lastError = new BaseApiError(`HTTP ${res.status}`, `HTTP_${res.status}`);
+          await sleep(300);
+          continue;
+        }
+        throw new BaseApiError(`HTTP ${res.status}`, `HTTP_${res.status}`);
+      }
+      let json: unknown;
+      try {
+        json = await res.json();
+      } catch {
+        if (attempt < 1) {
+          lastError = new BaseApiError('Dữ liệu trả về không đúng định dạng', 'BAD_SCHEMA');
+          await sleep(300);
+          continue;
+        }
+        throw new BaseApiError('Dữ liệu trả về không đúng định dạng', 'BAD_SCHEMA');
+      }
+      return parseBaseEnvelope(json, dataSchema);
+    } catch (e) {
+      clearTimeout(timer);
+      if (e instanceof BaseApiError) throw e;
+      lastError =
+        e instanceof Error && e.name === 'AbortError'
+          ? new BaseApiError('Hết thời gian chờ phản hồi', 'TIMEOUT')
+          : new BaseApiError(e instanceof Error ? e.message : 'Lỗi mạng', 'NETWORK');
+      if (attempt < 1) {
+        await sleep(300);
+        continue;
+      }
+      throw lastError;
+    }
+  }
+  throw lastError instanceof Error ? lastError : new BaseApiError('Lỗi không xác định', 'UNKNOWN');
 }
 
 interface BaseTokenStore {
@@ -112,6 +281,11 @@ export function baseTokenCacheValid(nowMs: number, expiresAtMs: number): boolean
 }
 
 export function isBaseTokenInvalidError(e: unknown): boolean {
+  // dot-467: envelope có sub_code thì chỉ TOKEN_IS_EXPIRED mới là token hết
+  // hạn (Authorize chặn trước khi action chạy — retry không ghi trùng);
+  // lỗi nghiệp vụ khác dù message nhắc token cũng không retry.
+  const subCode = (e as { subCode?: unknown } | null)?.subCode;
+  if (typeof subCode === 'string' && subCode) return subCode === 'TOKEN_IS_EXPIRED';
   const msg = e instanceof Error ? e.message : String(e ?? '');
   return /token/i.test(msg) && /(không hợp lệ|hết hạn|invalid|expired|bắt buộc|required)/i.test(msg);
 }
@@ -122,7 +296,7 @@ export async function getBaseToken(): Promise<string> {
   }
   tokenStore.inFlight ??= (async () => {
     const passwordMd5 = createHash('md5').update(svcNextjsPassword(), 'utf-8').digest('hex');
-    const res = await client().post(
+    const res = await postBase(
       '/api/Auth/GetToken',
       {
         Account: svcNextjsAccount(),
@@ -132,6 +306,7 @@ export async function getBaseToken(): Promise<string> {
       },
       GetTokenDataSchema,
     );
+    if (!res?.token) throw new BaseApiError('Không lấy được token dịch vụ', 'TOKEN_EMPTY');
     tokenStore.cached = { token: res.token, expiresAtMs: Date.now() + BASE_TOKEN_CACHE_MS };
     return res.token;
   })().finally(() => {
@@ -169,12 +344,24 @@ export async function callBase(
             ? (BaseAckSchema as unknown as z.ZodType<unknown>)
             : (z.unknown() as z.ZodType<unknown>);
   const token = await getBaseToken();
+  const run = async (t: string): Promise<unknown> => {
+    const data = await postBase(
+      `/api/Base/${action}`,
+      buildBaseEnvelope(payload, t, ctx.identity, ctx.organizeId),
+      schema,
+    );
+    if (kind === 'ack') {
+      const ackErr = baseAckError(action, data);
+      if (ackErr) throw new BaseApiError(ackErr, 'ACK_NOT_CONFIRMED', 'ACK_NOT_CONFIRMED');
+    }
+    return data;
+  };
   try {
-    return await client().post(`/api/Base/${action}`, buildBaseEnvelope(payload, token, ctx.identity, ctx.organizeId), schema);
+    return await run(token);
   } catch (e) {
     if (!isBaseTokenInvalidError(e)) throw e;
     invalidateBaseToken(token);
     const fresh = await getBaseToken();
-    return client().post(`/api/Base/${action}`, buildBaseEnvelope(payload, fresh, ctx.identity, ctx.organizeId), schema);
+    return run(fresh);
   }
 }
