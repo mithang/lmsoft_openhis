@@ -234,9 +234,10 @@ describe('dot-1329 bốn trang đích đúng bảng spec §4', () => {
     const src = page('he-thong/bao-cao');
     expect(parseFields(src).map((f) => f.name)).not.toContain('Name');
     expect(src).not.toContain('hideEdit');
-    // Toàn bộ wiring sau fields phải giống hệt parent (dot C mới quyết).
+    // Wiring sau fields: dot-1449 sửa rowAction ReportStopOrON theo
+    // backend/gốc (ReportId=ismx + ReportStatus 0/1), phần còn lại giữ nguyên.
     expect(src).toContain(
-      "formAction: 'ReportManagement_GetReportMXData', submitAction: 'ReportManagement_SubmitFormMain', deleteAction: 'ReportManagement_ReportDelMain', rowActions: [{ label: 'Bật/tắt báo cáo', action: 'ReportManagement_ReportStopOrON', params: { keyValue: 'Id' } }]",
+      "formAction: 'ReportManagement_GetReportMXData', submitAction: 'ReportManagement_SubmitFormMain', deleteAction: 'ReportManagement_ReportDelMain', rowActions: [{ label: 'Bật/tắt báo cáo', action: 'ReportManagement_ReportStopOrON', params: { ReportId: 'ismx' }, promptField: { name: 'ReportStatus', label: 'Trạng thái báo cáo mới (1 = bật, 0 = vô hiệu; chỉ dòng chi tiết ismx khác 0)', allowedValues: ['0', '1'] } }]",
     );
   });
 

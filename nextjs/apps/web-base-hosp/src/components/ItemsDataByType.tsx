@@ -16,9 +16,9 @@ import { BaseCrudClient, type BaseCrudConfig } from './BaseCrudClient';
  * theo DB), text=Name, value=Code, parentId, hasChildren,...} — value
  * là Code, KHÔNG phải ItemId; ItemId lọc/ghi phải lấy node.id thật từ
  * API, tuyệt đối không hardcode GUID.
- * Quyết định: mặc định bắt buộc chọn như gốc (không "Tất cả" — gốc
- * không có, lưới chưa chọn là trống). Ô ItemId trong form giữ sửa tay
- * được (chính sách dot-1436, superset có chủ đích so với gốc ép cứng):
+ * Quyết định: mặc định bắt buộc chọn như gốc (không có lựa chọn
+ * mặc định — gốc không có, lưới chưa chọn là trống). Ô ItemId trong
+ * form giữ sửa tay được (chính sách dot-1436, superset có chủ đích so với gốc ép cứng):
  * thêm mới điền sẵn node.id đã chọn, required cả thêm mới lẫn sửa.
  */
 
