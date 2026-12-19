@@ -1194,8 +1194,16 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
     }
   }
 
-  const actionVisible = (a: HerpRowAction, row: Row) =>
-    !a.visibleWhenEmptyField || row[a.visibleWhenEmptyField] == null || String(row[a.visibleWhenEmptyField]).trim() === '';
+  // dot-1758: điều kiện hiện nút (fph ở Duyệt/Tạm lưu) qua fallback
+  // casing như ô lưới/prefill dot-1731/1755 — dòng chỉ mang FPH
+  // trước đây bị coi trống nên nút bổ sung số hóa đơn hiện dù đã
+  // có số. Chỉ quyết định hiển thị: exact thắng (kể cả null/''
+  // tường minh), payload/id gửi đi giữ exact, không case-fold.
+  const actionVisible = (a: HerpRowAction, row: Row) => {
+    if (!a.visibleWhenEmptyField) return true;
+    const v = herpFallbackCellValue(row, a.visibleWhenEmptyField);
+    return v == null || String(v).trim() === '';
+  };
 
   async function submitForm() {
     if (!config.submitAction || !form) return;
@@ -1268,7 +1276,12 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
           : data && typeof data === 'object'
             ? [data as Row]
             : [];
-      const titleName = config.detailTitleField ? fmt(row[config.detailTitleField] ?? '') : '';
+      // dot-1758: tên đi kèm tiêu đề panel (name nhà cung cấp/vật
+      // tư) qua fallback casing — dòng Name trước đây mất tên ở
+      // tiêu đề dù ô lưới hiện đúng. Chỉ hiển thị, param/id exact.
+      const titleName = config.detailTitleField
+        ? fmt(herpFallbackCellValue(row, config.detailTitleField) ?? '')
+        : '';
       setDetail({
         title: config.detailTitle
           ? (titleName && titleName !== '—' ? `${config.detailTitle} — ${titleName}` : config.detailTitle)
