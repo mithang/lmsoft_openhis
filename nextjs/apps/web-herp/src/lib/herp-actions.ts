@@ -254,6 +254,52 @@ export function reconcileHerpSelectValue(
 }
 
 /**
+ * dot-1761: giá trị select lấy từ ack ghi lồng nhau (StartInventory
+ * Herp.API trả {message, inventory:{pdId,pdsj}|null} — gốc
+ * InventoryAction prepend option pdId/pdsj rồi trigger change +
+ * btn_search; inventory null khi đang treo phiếu chưa kết thúc thì
+ * gốc giữ nguyên ddlRQ). BFF ack chuẩn hóa {result:{...}}. Khóa
+ * ackKey/valueKey tra exact như payload/id, không case-fold: biến
+ * thể casing không tự thành id gửi đi. Chỉ số/chuỗi không rỗng mới
+ * nhận, còn lại null (không bịa giá trị).
+ */
+export function herpAckNestedSelectValue(
+  data: unknown,
+  ackKey: string,
+  valueKey: string,
+): string | null {
+  if (!data || typeof data !== 'object' || Array.isArray(data)) return null;
+  const result = (data as Record<string, unknown>).result;
+  if (!result || typeof result !== 'object' || Array.isArray(result)) return null;
+  const nested = (result as Record<string, unknown>)[ackKey];
+  if (!nested || typeof nested !== 'object' || Array.isArray(nested)) return null;
+  const raw = (nested as Record<string, unknown>)[valueKey];
+  if (typeof raw === 'number' && Number.isFinite(raw)) return String(raw);
+  if (typeof raw === 'string' && raw.trim() !== '') return raw;
+  return null;
+}
+
+/**
+ * dot-1761: chọn lại giá trị select tìm kiếm sau khi nạp lại option
+ * (GetPdsj gốc sau Start/Cancel/EndInventory + btn_search). Ack có
+ * giá trị (phiếu kiểm kê vừa bắt đầu) thì chọn đúng giá trị đó kể
+ * cả khi danh sách nạp lại chưa kịp chứa (gốc prepend option);
+ * không ack thì giữ giá trị hiện tại còn trong danh sách (Start
+ * treo phiếu/End phiếu còn trong GetPdsj), giá trị đã biến mất
+ * (Cancel phiếu đang chọn) thì chọn option đầu như bindSelect gốc,
+ * danh sách rỗng thì '' thật.
+ */
+export function herpRefreshedSelectValue(
+  current: string,
+  options: HerpSelectOption[],
+  ackValue: string | null,
+): string {
+  if (ackValue) return ackValue;
+  if (current && options.some((o) => o.value === current)) return current;
+  return options[0]?.value ?? '';
+}
+
+/**
  * dot-1467: YyQuery nhận điều kiện lồng dưới `main`
  * (YyQueryRequest {yy, main:JObject}, controller deserialize vào
  * PurchaseMainYY* theo yy) — gửi phẳng qybm như trang cũ bị backend

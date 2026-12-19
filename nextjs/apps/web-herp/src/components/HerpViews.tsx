@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  HERP_READ_ACTIONS, mapHerpSelectOptions, reconcileHerpSelectValue,
+  HERP_READ_ACTIONS, herpAckNestedSelectValue, herpRefreshedSelectValue,
+  mapHerpSelectOptions, reconcileHerpSelectValue,
   type HerpSelectOption,
 } from '@/lib/herp-actions';
 import {
@@ -166,6 +167,18 @@ export interface HerpRowAction {
    * thay ack chung/backend 'Thao tác thành công'. Thiếu = ack cũ
    * (giữ số phiếu sinh ra ở toolbar đọc). */
   successMessage?: string;
+  /** dot-1761 opt-in: ghi xong nạp lại option một select tìm kiếm
+   * rồi tải lưới theo giá trị chọn lại (gốc InventoryAction:
+   * Start/Cancel/EndInventory đều GetPdsj() nạp lại ddlRQ +
+   * btn_search; Start còn prepend/chọn phiếu mới từ ack
+   * inventory.pdId). Thiếu = chỉ tải lại lưới với search cũ như
+   * trước (phiếu mới không vào select, phiếu đã hủy vẫn chọn). */
+  refreshSearchSelect?: {
+    field: string;
+    ackKey?: string;
+    ackValueKey?: string;
+    ackTextKey?: string;
+  };
 }
 
 export interface HerpColumn {
@@ -1139,7 +1152,64 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
       // dot-1639: xóa danh mục ở panel này -> select panel khác
       // cùng trang bỏ Id đã xóa, không chờ tải lại trang.
       if (a.action === config.deleteAction) broadcastHerpMutation(a.action);
-      await load(page, search);
+      // dot-1761: nạp lại select tìm kiếm khai refreshSearchSelect
+      // (pdId kiểm kê) trước khi tải lưới — lưới phải theo phiếu
+      // chọn lại (mới bắt đầu/đầu danh sách sau hủy), không theo
+      // search cũ. Lỗi nạp option: giữ option/giá trị cũ + thông
+      // báo như nạp đầu, lưới vẫn tải lại, không nuốt ack thành công.
+      let nextSearch = search;
+      const refresh = a.refreshSearchSelect;
+      const refreshField = refresh
+        ? (config.searchFields ?? []).find((f) => f.name === refresh.field)
+        : undefined;
+      if (refresh && refreshField?.optionsAction) {
+        try {
+          const seq = (optionsSeq.current[refreshField.name] ?? 0) + 1;
+          optionsSeq.current[refreshField.name] = seq;
+          const options = mapHerpSelectOptions(
+            await bffGet(
+              refreshField.optionsAction,
+              refreshField.optionsDependsOn
+                ? {
+                  [refreshField.optionsDependsParam ?? refreshField.optionsDependsOn]:
+                    search[refreshField.optionsDependsOn] ?? '',
+                }
+                : {},
+            ),
+            refreshField.optionsValueKey ?? 'value',
+            refreshField.optionsTextKey ?? 'text',
+          );
+          if (seq === optionsSeq.current[refreshField.name]) {
+            const ackValue = refresh.ackKey && refresh.ackValueKey
+              ? herpAckNestedSelectValue(data, refresh.ackKey, refresh.ackValueKey)
+              : null;
+            const ackLabel = refresh.ackKey && refresh.ackTextKey
+              ? herpAckNestedSelectValue(data, refresh.ackKey, refresh.ackTextKey)
+              : null;
+            // Gốc prepend option phiếu mới: ack có pdId mà danh
+            // sách nạp lại chưa chứa thì vẫn hiện/chọn được.
+            const mergedOptions = ackValue && !options.some((o) => o.value === ackValue)
+              ? [{ value: ackValue, label: ackLabel ?? ackValue }, ...options]
+              : options;
+            setDynamicOptions((prev) => ({ ...prev, [refreshField.name]: mergedOptions }));
+            nextSearch = {
+              ...search,
+              [refreshField.name]: herpRefreshedSelectValue(
+                search[refreshField.name] ?? '', mergedOptions, ackValue,
+              ),
+            };
+            setSearch(nextSearch);
+          }
+        } catch {
+          setOptionsError(
+            `Không tải được danh sách ${refreshField.label} từ hệ thống gốc, vui lòng thử lại sau`,
+          );
+        }
+        setPage(1);
+        await load(1, nextSearch);
+      } else {
+        await load(page, search);
+      }
       return true;
     } catch (e) {
       setError(friendlyErrorMessage(e, 'Thao tác thất bại'));
