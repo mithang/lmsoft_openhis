@@ -59,6 +59,26 @@ export function ssoAdminIdentity(operator: OperatorModel) {
 }
 
 /**
+ * Data gửi BaseAPI: identity session ghi đè params (chống giả danh tính),
+ * TRỪ GetRoleList — ở action này `userId` là tham số nghiệp vụ "người dùng
+ * đích" (gốc SysRole/GetRoleList(orgId, userId), backend chỉ dùng để đánh dấu
+ * selected, không dùng làm danh tính/phân quyền). dot-1401: trước đây identity
+ * ghi đè userId đích bằng userId operator nên cây vai trò hiện vai trò của
+ * chính operator, rồi UpdateUserRole ghi tập sai đó cho người dùng đích.
+ */
+export function buildSsoAdminData(
+  full: OperatorModel,
+  action: SsoAdminAction,
+  params: Record<string, unknown> = {},
+) {
+  const data = { ...params, ...ssoAdminIdentity(full) };
+  if (action === 'GetRoleList' && typeof params.userId === 'string') {
+    data.userId = params.userId;
+  }
+  return data;
+}
+
+/**
  * Gọi 1 action ssoadmin. `params` là tham số nghiệp vụ từ trang (keyword,
  * keyValue, roleId...); trường danh tính trong params bị ghi đè bởi identity
  * server-side. Operator được enrich qua BuildLoginStatusOpr khi session thiếu
@@ -76,7 +96,7 @@ export async function callSsoAdmin<T = unknown>(
   const token = await getUserToken(full);
   const organizeId = full.topOrganizeId ?? full.organizeId ?? '';
   if (!organizeId) throw new Error('Phiên đăng nhập thiếu mã tổ chức');
-  const data = { ...params, ...ssoAdminIdentity(full) };
+  const data = buildSsoAdminData(full, action, params);
   return baseApi().post(
     `/api/ssoadmin/${action}`,
     { AppId: BFF_APP_ID, OrganizeId: organizeId, Timestamp: formatDotNetTimestamp(), Data: data },

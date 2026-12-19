@@ -175,6 +175,10 @@ export async function addApplication(app: AppWriteInput, operator: OperatorModel
 }
 
 export async function delApplication(app: AppWriteInput, operator: OperatorModel) {
+  // dot-1401: DelAuthApp backend chỉ đọc/Require AuthId (thiếu -> FailedException
+  // "Vui lòng truyền quyền hệ thống Id"); trước đây FE chỉ check appId nên dòng
+  // thiếu authId gửi AuthId='' và chắc chắn Fail ở backend.
+  if (!app.authId?.trim()) throw new Error('Thiếu mã ủy quyền (AuthId) của ứng dụng cần xóa');
   if (!app.appId.trim()) throw new Error('Thiếu mã ứng dụng cần xóa');
   const organizeId = operator.topOrganizeId ?? DEMO_ORGANIZE_ID;
   const token = await getAppToken();
