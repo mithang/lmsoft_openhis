@@ -153,3 +153,90 @@ export function isUnknownChangedCode(
   if (!v || v === clean(initial)) return false;
   return !isKnownCode(options, v);
 }
+
+/**
+ * dot-1525 — selector checkbox nhiều mã cho rowAction (residual
+ * dot-1515: prompt yfCode nhập tay 1 mã). Bằng chứng gốc:
+ * SysMedicineFormulation/CorrelationUsage.cshtml là cây checkbox
+ * showcheck=true nạp /SysMedicineFormulation/GetDosageTree?jxCode=
+ * <jxCode dòng>, submit postData.yfCode =
+ * String(tree.getCheckedValues()) (chuỗi mã ngăn phẩy, rỗng =
+ * bỏ hết liên hệ) tới submitUsage?jxCode=<jxCode>. Backend API
+ * SysMedicineFormulation_GetDosageTree (đã allowlist 'any') trả
+ * node {id=yfId, text=yfmc, value=yfCode, checkstate=số lần mã
+ * có trong liên hệ hiện tại} cho cách dùng zt='1';
+ * SysMedicineFormulation_SubmitUsage (đã allowlist 'ack') đọc
+ * jxCode + yfCode (PList) rồi repo xóa/ghi lại theo jxCode.
+ * Payload giữ nguyên: gửi mã yfCode ngăn phẩy đúng field cũ,
+ * chỉ nhãn checkbox hiện tên. Cách dùng zt='0' không có trong
+ * cây gốc nên lưu sẽ ghi đúng tập đã chọn như gốc (UI ghi rõ).
+ */
+export interface CheckedCodeOption {
+  /** Mã nghiệp vụ thật — giá trị gửi lên đúng field cũ. */
+  value: string;
+  /** Nhãn checkbox: "Tên (mã)". */
+  label: string;
+  name: string;
+  /** Đang liên hệ hiện tại (checkstate gốc > 0). */
+  checked: boolean;
+}
+
+function isCheckedState(v: unknown): boolean {
+  if (v === true) return true;
+  const n = Number(v);
+  return Number.isFinite(n) && n > 0;
+}
+
+/**
+ * Node cây checkbox → options. Thiếu mã/tên bị bỏ; trùng mã cùng
+ * tên gộp một mục (checked = OR); trùng mã khác tên là mơ hồ →
+ * bỏ mã đó (không hiện tên có thể sai, mirror parse ở trên).
+ * Shape lạ → [] (UI fail-soft: lỗi tải thì không cho lưu, tránh
+ * xóa liên hệ vì danh sách rỗng giả).
+ */
+export function parseCheckedCodeOptions(
+  data: unknown,
+  spec: Pick<CodeSelectorSpec, 'valueFields' | 'labelFields'>,
+): CheckedCodeOption[] {
+  if (!Array.isArray(data)) return [];
+  const byValue = new Map<string, CheckedCodeOption>();
+  const ambiguous = new Set<string>();
+  const out: CheckedCodeOption[] = [];
+  for (const raw of data) {
+    if (!raw || typeof raw !== 'object') continue;
+    const rec = raw as Record<string, unknown>;
+    const value = pick(rec, spec.valueFields);
+    const name = pick(rec, spec.labelFields);
+    if (!value || !name || ambiguous.has(value)) continue;
+    const checked = isCheckedState(rec.checkstate ?? rec.checkState ?? rec.checked);
+    const prev = byValue.get(value);
+    if (prev) {
+      if (prev.name !== name) {
+        byValue.delete(value);
+        ambiguous.add(value);
+        const i = out.indexOf(prev);
+        if (i >= 0) out.splice(i, 1);
+      } else if (checked) {
+        prev.checked = true;
+      }
+      continue;
+    }
+    const opt: CheckedCodeOption = { value, label: `${name} (${value})`, name, checked };
+    byValue.set(value, opt);
+    out.push(opt);
+  }
+  return out;
+}
+
+/**
+ * Tập mã đã chọn → chuỗi payload ngăn phẩy theo thứ tự options
+ * gốc, chỉ mã thuộc danh sách (mã lạ bị loại), khử trùng. Rỗng
+ * → '' đúng gốc (bỏ hết liên hệ), không ép required như prompt cũ.
+ */
+export function checkedCodesPayload(
+  options: readonly CheckedCodeOption[],
+  selected: Iterable<string>,
+): string {
+  const sel = new Set([...selected].map((s) => clean(s)).filter(Boolean));
+  return options.filter((o) => sel.has(o.value)).map((o) => o.value).join(',');
+}

@@ -34,14 +34,40 @@ export function linkedUsageLabel(
   yfCode: string | null | undefined,
   names: ReadonlyMap<string, string>,
 ): string {
-  const codes = splitLinkedUsageCodes(yfCode);
-  if (!codes.length) return '—';
-  return codes
-    .map((code) => {
-      const name = names.get(code);
-      return name && name !== code ? `${name} (${code})` : code;
-    })
-    .join(', ');
+  const items = linkedUsageItems(yfCode, names);
+  if (!items.length) return '—';
+  return items.map((i) => i.label).join(', ');
+}
+
+/**
+ * dot-1525 — từng mã liên hệ kèm nhãn "Tên cách dùng (mã)" cho
+ * tab FormulationUsageLink (chip hiện tên thay mã thô; tên có thể
+ * chứa dấu phẩy nên không tách ngược từ yfLabel đã nối chuỗi).
+ * Lookup lỗi/mã lạ giữ nguyên mã (fail-soft như linkedUsageLabel).
+ */
+export function linkedUsageItems(
+  yfCode: string | null | undefined,
+  names: ReadonlyMap<string, string>,
+): { code: string; label: string }[] {
+  return splitLinkedUsageCodes(yfCode).map((code) => {
+    const name = names.get(code);
+    return { code, label: name && name !== code ? `${name} (${code})` : code };
+  });
+}
+
+/**
+ * dot-1525 — nhãn dạng bào chế "Tên (mã)" từ map jxCode→jxmc
+ * (SysMedicineFormulation_GetListSelectJson đã allowlist, zt='1');
+ * mã ngoài danh sách/lookup lỗi giữ nguyên mã, rỗng → "—".
+ */
+export function formulationLabel(
+  jxCode: string | null | undefined,
+  names: ReadonlyMap<string, string>,
+): string {
+  const code = (jxCode ?? '').trim();
+  if (!code) return '—';
+  const name = names.get(code);
+  return name && name !== code ? `${name} (${code})` : code;
 }
 
 export type CatalogRow = Record<string, unknown>;

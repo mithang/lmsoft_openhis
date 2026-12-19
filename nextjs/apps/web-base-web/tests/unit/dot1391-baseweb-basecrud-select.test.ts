@@ -34,10 +34,11 @@ describe('dot-1391 dang-bao-che SubmitUsage gửi jxCode thật', () => {
     // idField sửa/xóa vẫn là PK jxId, field mã vẫn khai để row có jxCode
     expect(src).toContain("idField: 'jxId'");
     expect(src).toContain("{ name: 'jxCode'");
-    expect(src).toContain("promptField: { name: 'yfCode'");
+    // dot-1525: prompt nhập mã yfCode -> panel checkbox GetDosageTree
+    expect(src).toContain("checkSelector: { name: 'yfCode'");
   });
 
-  it('payload runAction: jxCode lấy từ row.jxCode, kèm yfCode prompt', () => {
+  it('payload runAction: jxCode lấy từ row.jxCode, kèm yfCode chuỗi mã đã chọn (dot-1525 checkbox)', () => {
     // Mirror BaseCrudClient.runAction: payload[param] = fmt(row[src] ?? '')
     const row = { jxId: 7, jxCode: 'JX01', jxmc: 'Viên nén' };
     const params: Record<string, string> = { jxCode: 'jxCode' };

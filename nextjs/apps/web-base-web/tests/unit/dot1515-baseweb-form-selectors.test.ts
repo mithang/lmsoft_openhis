@@ -101,7 +101,7 @@ describe('dot-1515 BaseWeb form selector mã nghiệp vụ', () => {
     }
     const med = read('src/app/danh-muc-thuoc/page.tsx');
     expect(med).toContain(
-      "{ name: 'jx', label: 'Dạng bào chế', type: 'select', codeSelector: { action: 'SysMedicineFormulation_GetListSelectJson', valueFields: ['jxCode'], labelFields: ['jxmc'] } }",
+      "{ name: 'jx', label: 'Dạng bào chế', type: 'select', required: true, codeSelector: { action: 'SysMedicineFormulation_GetListSelectJson', valueFields: ['jxCode'], labelFields: ['jxmc'] } }",
     );
     expect(med).toContain(
       "{ name: 'dlCode', label: 'Nhóm lớn', type: 'select', required: true, codeSelector: { action: 'ChargeCategory_GetTreeSelectJson', valueFields: ['id', 'value'], labelFields: ['text'], tree: true } }",

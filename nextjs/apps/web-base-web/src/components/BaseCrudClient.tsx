@@ -17,9 +17,12 @@ import {
   type ParentOption,
 } from '@/lib/parent-tree';
 import {
+  checkedCodesPayload,
   codeDisplayLabel,
   isUnknownChangedCode,
+  parseCheckedCodeOptions,
   parseCodeSelectorOptions,
+  type CheckedCodeOption,
   type CodeSelectorOption,
   type CodeSelectorSpec,
 } from '@/lib/code-selector';
@@ -100,6 +103,21 @@ export interface BaseRowAction {
   params?: Record<string, string>;
   confirm?: string;
   promptField?: { name: string; label: string; required?: boolean; allowedValues?: string[] };
+  /** dot-1525: chọn nhiều mã bằng checkbox từ cây gốc (CorrelationUsage:
+   * GetDosageTree checkstate) thay prompt nhập tay 1 mã. Options nạp từ
+   * action (đã allowlist BFF) với params của dòng (vd jxCode), nhãn hiện
+   * tên, payload gửi chuỗi mã ngăn phẩy đúng field `name` cũ; bỏ chọn
+   * hết = gửi rỗng như gốc. Lỗi tải thì không cho lưu (tránh xóa liên
+   * hệ vì danh sách rỗng giả), không rơi về nhập tay. Xem lib/code-selector. */
+  checkSelector?: {
+    name: string;
+    label: string;
+    action: string;
+    valueFields: string[];
+    labelFields: string[];
+    /** Field tên của dòng để hiện tiêu đề panel (vd jxmc), thiếu thì chỉ hiện nhãn thao tác. */
+    rowTitleField?: string;
+  };
 }
 
 export interface BaseCrudConfig {
@@ -225,6 +243,16 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
   // dot-1515: options selector mã theo tên field (nếu config khai codeSelector).
   const [codeOptions, setCodeOptions] = useState<Record<string, CodeSelectorOption[]>>({});
   const [codeStates, setCodeStates] = useState<Record<string, 'loading' | 'ready' | 'error'>>({});
+  // dot-1525: panel checkbox liên hệ (rowAction checkSelector) đang mở.
+  const [checkPanel, setCheckPanel] = useState<{
+    action: BaseRowAction;
+    payload: Record<string, string>;
+    title: string;
+    options: CheckedCodeOption[];
+    selected: string[];
+  } | null>(null);
+  const [checkState, setCheckState] = useState<'loading' | 'ready' | 'error'>('loading');
+  const [checkSaving, setCheckSaving] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [keyword, setKeyword] = useState('');
@@ -492,7 +520,9 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
       // Mật khẩu không trim (khoảng trắng có thể là một phần mật khẩu).
       const v = f.type === 'password' ? (form[f.name] ?? '') : (form[f.name] ?? '').trim();
       if (f.required && v.trim() === '') {
-        setError(`Vui lòng nhập ${f.label}`);
+        // dot-1525: field select/selector (jx/dlCode/…) báo "chọn" như
+        // gốc required; mã cũ ngoài danh sách vẫn có giá trị nên qua.
+        setError(f.type === 'select' ? `Vui lòng chọn ${f.label}` : `Vui lòng nhập ${f.label}`);
         return;
       }
       if (f.type === 'number' && v !== '' && (!Number.isFinite(Number(v)) || Number(v) < 0)) {
@@ -555,11 +585,75 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
     }
   }
 
+  // dot-1525: nạp cây checkbox liên hệ cho 1 dòng (params = khóa dòng,
+  // vd jxCode). Lỗi tải giữ panel ở trạng thái error + nút tải lại,
+  // tuyệt đối không POST khi chưa ready để không xóa liên hệ cũ.
+  async function loadCheckPanel(a: BaseRowAction, payload: Record<string, string>, title: string) {
+    const spec = a.checkSelector;
+    if (!spec) return;
+    setCheckState('loading');
+    setCheckPanel({ action: a, payload, title, options: [], selected: [] });
+    try {
+      const data = await bffGet(spec.action, payload);
+      const options = parseCheckedCodeOptions(data, spec);
+      setCheckPanel({
+        action: a,
+        payload,
+        title,
+        options,
+        selected: options.filter((o) => o.checked).map((o) => o.value),
+      });
+      setCheckState('ready');
+    } catch {
+      setCheckPanel({ action: a, payload, title, options: [], selected: [] });
+      setCheckState('error');
+    }
+  }
+
+  async function saveCheckPanel() {
+    if (!checkPanel || checkState !== 'ready' || checkSaving) return;
+    const spec = checkPanel.action.checkSelector;
+    if (!spec) return;
+    setCheckSaving(true);
+    setNotice('');
+    setError('');
+    try {
+      const data = await bffPost(checkPanel.action.action, {
+        ...checkPanel.payload,
+        [spec.name]: checkedCodesPayload(checkPanel.options, checkPanel.selected),
+      });
+      setNotice(ackMessage(data));
+      setCheckPanel(null);
+      await load(page, keyword, search);
+    } catch (e) {
+      // Giữ panel + lựa chọn để thử lại, không mất tập đã chọn.
+      setError(friendlyErrorMessage(e, 'Thao tác thất bại'));
+    } finally {
+      setCheckSaving(false);
+    }
+  }
+
   async function runAction(a: BaseRowAction, row?: Row) {
     if (a.confirm && !window.confirm(a.confirm)) return;
     const payload: Record<string, unknown> = {};
     for (const [param, src] of Object.entries(a.params ?? {})) {
       payload[param] = src.startsWith('=') ? src.slice(1) : row ? fmt(row[src] ?? '') : '';
+    }
+    if (a.checkSelector) {
+      const params = Object.fromEntries(
+        Object.entries(payload).map(([k, v]) => [k, String(v ?? '')]),
+      );
+      if (Object.values(params).some((v) => !v || v === '—')) {
+        setNotice('');
+        setError('Bản ghi thiếu mã để mở danh sách chọn');
+        return;
+      }
+      const titleField = a.checkSelector.rowTitleField;
+      const title = titleField && row ? fmt(row[titleField] ?? '') : '';
+      setNotice('');
+      setError('');
+      await loadCheckPanel(a, params, title && title !== '—' ? title : '');
+      return;
     }
     if (a.promptField) {
       const v = window.prompt(a.promptField.label, '');
@@ -833,6 +927,94 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
         </button>
       </div>
 
+      {checkPanel && checkPanel.action.checkSelector ? (
+        <div
+          className="mt-4 rounded-md border border-slate-200 p-4"
+          role="region"
+          aria-label={`${checkPanel.action.label}${checkPanel.title ? ` — ${checkPanel.title}` : ''}`}
+        >
+          <h3 className="text-base font-semibold text-slate-900">
+            {checkPanel.action.label}
+            {checkPanel.title ? ` — ${checkPanel.title}` : ''}
+          </h3>
+          <p className="mt-1 text-sm text-slate-600">
+            Chọn {checkPanel.action.checkSelector.label.toLowerCase()} đang dùng cho bản ghi này.
+            Lưu sẽ ghi đúng các mục đã chọn như hệ thống gốc; bỏ chọn hết là bỏ hết liên hệ.
+          </p>
+          {checkState === 'loading' ? (
+            <p className="mt-3 text-sm text-slate-600" role="status">
+              Đang tải danh sách {checkPanel.action.checkSelector.label.toLowerCase()}…
+            </p>
+          ) : checkState === 'error' ? (
+            <div className="mt-3 flex flex-wrap items-end gap-2">
+              <p role="alert" className="min-w-0 flex-1 basis-64 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+                Không tải được danh sách {checkPanel.action.checkSelector.label.toLowerCase()}.
+                Liên hệ hiện tại được giữ nguyên; tải lại được danh sách mới lưu được.
+              </p>
+              <button
+                type="button"
+                className={btnGhostCls}
+                onClick={() => void loadCheckPanel(checkPanel.action, checkPanel.payload, checkPanel.title)}
+              >
+                Tải lại danh sách chọn
+              </button>
+            </div>
+          ) : checkPanel.options.length === 0 ? (
+            <p className="mt-3 text-sm text-slate-600">
+              Chưa có {checkPanel.action.checkSelector.label.toLowerCase()} nào đang dùng trong danh mục.
+            </p>
+          ) : (
+            <>
+              <p className="mt-3 text-sm text-slate-600" role="status">
+                Đã chọn {checkPanel.selected.length}/{checkPanel.options.length} mục.
+              </p>
+              <div className="mt-2 grid max-h-72 grid-cols-1 gap-1 overflow-y-auto sm:grid-cols-2">
+                {checkPanel.options.map((o) => (
+                  <label
+                    key={o.value}
+                    className="flex min-h-[44px] min-w-0 items-center gap-2 rounded-md px-2 py-1 text-sm text-slate-800 hover:bg-slate-50"
+                  >
+                    <input
+                      type="checkbox"
+                      className="h-5 w-5 shrink-0"
+                      checked={checkPanel.selected.includes(o.value)}
+                      disabled={checkSaving}
+                      onChange={(e) =>
+                        setCheckPanel({
+                          ...checkPanel,
+                          selected: e.target.checked
+                            ? [...checkPanel.selected, o.value]
+                            : checkPanel.selected.filter((v) => v !== o.value),
+                        })
+                      }
+                    />
+                    <span className="min-w-0 break-words">{o.label}</span>
+                  </label>
+                ))}
+              </div>
+            </>
+          )}
+          <div className="mt-3 flex flex-wrap gap-2">
+            <button
+              type="button"
+              className={btnCls}
+              disabled={checkState !== 'ready' || checkSaving}
+              onClick={() => void saveCheckPanel()}
+            >
+              {checkSaving ? 'Đang lưu…' : 'Lưu liên hệ'}
+            </button>
+            <button
+              type="button"
+              className={btnGhostCls}
+              disabled={checkSaving}
+              onClick={() => setCheckPanel(null)}
+            >
+              Hủy
+            </button>
+          </div>
+        </div>
+      ) : null}
+
       {form && config.submitAction ? (
         <div className="mt-4 rounded-md border border-slate-200 p-4">
           <h3 className="text-base font-semibold text-slate-900">
@@ -854,6 +1036,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
                 ) : f.type === 'select' ? (
                   <select
                     className={inputCls}
+                    aria-required={f.required || undefined}
                     value={form[f.name] ?? (f.name === 'zt' ? '1' : '')}
                     disabled={(Boolean(f.parentTree) && parentState !== 'ready') || (Boolean(f.codeSelector) && codeStates[f.name] !== 'ready')}
                     onChange={(e) => setForm({ ...form, [f.name]: e.target.value })}

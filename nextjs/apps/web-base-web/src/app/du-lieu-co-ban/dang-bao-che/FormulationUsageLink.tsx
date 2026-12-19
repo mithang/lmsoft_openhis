@@ -8,9 +8,12 @@ import { splitLinkedUsageCodes, type CatalogRow } from '@/lib/drug-dictionary';
 /**
  * dot-113 #125 — tab "Liên hệ cách dùng" (SysMedicineFormulation/CorrelationUsage, bản chỉ-đọc).
  * Cùng dữ liệu liên hệ với bảng dạng bào chế: response GetDrugFormulationUsageList
- * chỉ có jxCode/yfCode/zt — chọn một dạng bào chế (jxCode) để xem các mã cách dùng
+ * chỉ có jxCode/yfCode/zt — chọn một dạng bào chế để xem các cách dùng
  * liên hệ của nó (đúng trường yfCode trong response, tách chuỗi ngăn bởi dấu phẩy).
- * Không suy thêm quan hệ, không ghi liên hệ mới (thao tác liên hệ là ghi, chờ quyết #1).
+ * dot-1525: BFF gắn jxLabel/yfLabels ("Tên (mã)", tra selector gốc đã
+ * allowlist) nên select/chip hiện tên thay mã thô; lookup lỗi/mã ngoài
+ * danh sách zt='1' giữ nguyên mã (fail-soft). Ghi liên hệ ở mục quản
+ * trị dạng bào chế bên dưới (panel checkbox GetDosageTree như gốc).
  */
 export function FormulationUsageLink() {
   const [rows, setRows] = useState<CatalogRow[] | null>(null);
@@ -43,26 +46,38 @@ export function FormulationUsageLink() {
     };
   }, []);
 
-  const linkedCodes = useMemo(() => {
-    if (!rows || !jxCode) return [];
-    const row = rows.find((r) => String(r['jxCode'] ?? '') === jxCode);
-    if (!row) return [];
-    return splitLinkedUsageCodes(typeof row['yfCode'] === 'string' ? row['yfCode'] : null);
+  const selectedRow = useMemo(() => {
+    if (!rows || !jxCode) return null;
+    return rows.find((r) => String(r['jxCode'] ?? '') === jxCode) ?? null;
   }, [rows, jxCode]);
 
-  // Mã dạng bào chế riêng biệt, sắp theo số — dữ liệu thật có mã 34 trùng 2 dòng giống hệt nhau.
-  const jxCodes = useMemo(() => {
+  // Nhãn từng cách dùng liên hệ ("Tên (mã)"); BFF cũ/lỗi lookup thiếu
+  // yfLabels thì giữ mã tách từ yfCode như trước, không bịa tên.
+  const linkedLabels = useMemo(() => {
+    if (!selectedRow) return [];
+    const labels = selectedRow['yfLabels'];
+    if (Array.isArray(labels) && labels.every((l) => typeof l === 'string')) {
+      return labels as string[];
+    }
+    return splitLinkedUsageCodes(typeof selectedRow['yfCode'] === 'string' ? selectedRow['yfCode'] : null);
+  }, [selectedRow]);
+
+  // Dạng bào chế riêng biệt, sắp theo mã số — dữ liệu thật có mã 34 trùng 2 dòng giống hệt nhau.
+  const jxOptions = useMemo(() => {
     if (!rows) return [];
     const seen = new Set<string>();
-    const out: string[] = [];
+    const out: { code: string; label: string }[] = [];
     for (const r of rows) {
-      const c = String(r['jxCode'] ?? '');
-      if (!c || seen.has(c)) continue;
-      seen.add(c);
-      out.push(c);
+      const code = String(r['jxCode'] ?? '');
+      if (!code || seen.has(code)) continue;
+      seen.add(code);
+      const label = typeof r['jxLabel'] === 'string' && r['jxLabel'] ? r['jxLabel'] : code;
+      out.push({ code, label });
     }
-    return out.sort((a, b) => Number(a) - Number(b));
+    return out.sort((a, b) => Number(a.code) - Number(b.code));
   }, [rows]);
+
+  const selectedLabel = jxOptions.find((o) => o.code === jxCode)?.label ?? jxCode;
 
   if (loadError) {
     return (
@@ -85,38 +100,37 @@ export function FormulationUsageLink() {
   return (
     <div>
       <p className="text-sm text-slate-600">
-        Chọn một dạng bào chế để xem các mã cách dùng liên hệ của nó — đúng trường mã cách dùng trong
-        response (danh sách mã ngăn bởi dấu phẩy). Liên hệ cách dùng mới ghi ở mục quản trị dạng bào chế bên dưới.
+        Chọn một dạng bào chế để xem các cách dùng liên hệ của nó. Liên hệ cách dùng mới ghi ở mục quản trị dạng bào chế bên dưới.
       </p>
       <label className="mt-3 flex max-w-sm flex-col gap-1 text-sm font-medium text-slate-800">
-        Mã dạng bào chế
+        Dạng bào chế
         <select
           data-testid="lien-he-jxcode"
           value={jxCode}
           onChange={(e) => setJxCode(e.target.value)}
           className="min-h-[44px] rounded-md border border-slate-300 px-3 text-base outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-600"
         >
-          {jxCodes.map((c) => (
-            <option key={c} value={c}>
-              {c}
+          {jxOptions.map((o) => (
+            <option key={o.code} value={o.code}>
+              {o.label}
             </option>
           ))}
         </select>
       </label>
       <p className="mt-3 text-sm text-slate-600" data-testid="lien-he-count">
-        Dạng bào chế {jxCode} liên hệ {linkedCodes.length} mã cách dùng.
+        Dạng bào chế {selectedLabel} liên hệ {linkedLabels.length} cách dùng.
       </p>
-      {linkedCodes.length > 0 ? (
+      {linkedLabels.length > 0 ? (
         <ul className="mt-2 flex flex-wrap gap-2" data-testid="lien-he-codes">
-          {linkedCodes.map((c) => (
-            <li key={c} className="rounded-md border border-slate-300 bg-slate-50 px-2 py-1 font-mono text-[13px]">
-              {c}
+          {linkedLabels.map((label) => (
+            <li key={label} className="rounded-md border border-slate-300 bg-slate-50 px-2 py-1 text-[13px]">
+              {label}
             </li>
           ))}
         </ul>
       ) : (
         <p className="mt-2 text-sm text-slate-600" data-testid="lien-he-codes-empty">
-          Dạng bào chế này chưa liên hệ mã cách dùng nào.
+          Dạng bào chế này chưa liên hệ cách dùng nào.
         </p>
       )}
       <p className="mt-4 text-sm text-slate-600">
