@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { AppTable } from '@his-next/ui-web';
 import { btnCls, btnGhostCls, inputCls, labelCls, ssoAdmin } from '@/lib/sso-admin-client';
 import { normalizeShortcutMenu, type ShortcutMenu } from '@/lib/sso-admin-shared';
+import { totalColumnsForDuty } from '@/lib/workspace-totals';
 
 interface DutyOption { id: string; text: string }
 type TotalRow = Record<string, unknown>;
@@ -29,6 +30,8 @@ export function WorkspaceClient({
   const [dutycode, setDutycode] = useState(duties[0]?.id ?? 'Doctor');
   const [tjrq, setTjrq] = useState(() => new Date().toISOString().slice(0, 10));
   const [totals, setTotals] = useState<TotalRow[] | null>(null);
+  // dot-1333: cột theo vai trò tại thời điểm tải; đổi select sau đó không đổi cột dữ liệu cũ.
+  const [loadedDuty, setLoadedDuty] = useState<string | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -59,11 +62,13 @@ export function WorkspaceClient({
   };
 
   const loadTotals = () => run(async () => {
-    const raw = await ssoAdmin<TotalRow[]>('GetDutyTotalList', { dutycode, tjrq });
+    const duty = dutycode;
+    const raw = await ssoAdmin<TotalRow[]>('GetDutyTotalList', { dutycode: duty, tjrq });
     setTotals(raw ?? []);
+    setLoadedDuty(duty);
   });
 
-  const totalCols = totals && totals.length > 0 ? Object.keys(totals[0]) : [];
+  const totalCols = totalColumnsForDuty(loadedDuty);
 
   return (
     <div className="mt-4 space-y-8">
@@ -92,7 +97,7 @@ export function WorkspaceClient({
           <label className={labelCls}>Đường dẫn
             <input data-testid="shortcut-url" className={inputCls} required value={returnUrl} onChange={(e) => setReturnUrl(e.target.value)} placeholder="/Home/Index" />
           </label>
-          <label className={labelCls}>AppId (nếu thuộc app khác)
+          <label className={labelCls}>Mã ứng dụng (nếu thuộc app khác)
             <input data-testid="shortcut-appid" className={inputCls} value={appId} onChange={(e) => setAppId(e.target.value)} placeholder="His.SSO" />
           </label>
           <div><button type="submit" className={btnCls} disabled={busy} data-testid="shortcut-save">Ghim menu phím tắt</button></div>
@@ -102,12 +107,12 @@ export function WorkspaceClient({
       <section aria-label="Thống kê theo vai trò">
         <h2 className="text-lg font-semibold text-slate-900">Thống kê theo vai trò đăng nhập</h2>
         <p className="mt-1 text-sm text-slate-600" data-testid="duty-list">
-          Vị trí của bạn: {duties.length > 0 ? duties.map((d) => `${d.text} (${d.id})`).join(', ') : 'không có vị trí thu ngân/bác sĩ/điều dưỡng'}
+          Vị trí của bạn: {duties.length > 0 ? duties.map((d) => d.text).join(', ') : 'không có vị trí thu ngân/bác sĩ/điều dưỡng'}
         </p>
         <div className="mt-2 flex flex-wrap items-end gap-2">
           <label className={labelCls}>Vai trò / vị trí
             <select data-testid="duty-code" className={inputCls} value={dutycode} onChange={(e) => setDutycode(e.target.value)}>
-              <option value="tollman">Ngân</option>
+              <option value="tollman">Thu ngân</option>
               <option value="Doctor">Bác sĩ</option>
               <option value="Nurse">Điều dưỡng</option>
             </select>
@@ -122,7 +127,7 @@ export function WorkspaceClient({
             <p className="mb-2 text-sm text-slate-600">{totals.length} dòng thống kê (kèm dòng Tổng cộng như bản gốc khi có dữ liệu)</p>
             {totals.length > 0 ? (
               <AppTable caption="Thống kê theo vai trò"
-                columns={totalCols.map((c) => ({ key: c, header: c, render: (r: TotalRow) => formatCellValue(r[c], c) }))}
+                columns={totalCols.map((c) => ({ key: c.key, header: c.header, render: (r: TotalRow) => formatCellValue(r[c.key], c.key) }))}
                 rows={totals} getRowKey={(r: TotalRow) => String(r.brxz ?? JSON.stringify(r))} />
             ) : null}
           </div>
