@@ -16,7 +16,7 @@ import { fieldLabel, formatCellValue, friendlyErrorMessage } from '@his-next/i18
 export interface BaseField {
   name: string;
   label: string;
-  type?: 'text' | 'date' | 'number' | 'select' | 'password' | 'textarea' | 'checkbox';
+  type?: 'text' | 'date' | 'number' | 'select' | 'password' | 'textarea' | 'checkbox' | 'email';
   options?: { value: string; label: string }[];
   placeholder?: string;
   required?: boolean;
@@ -66,6 +66,13 @@ export interface BaseCrudConfig {
 }
 
 type Row = Record<string, unknown>;
+
+/** dot-455: định dạng email theo đúng regex checkEamil gốc .NET
+ * (StaffController.checkEamil / Staff_CheckEamil). Form gốc Organize/Staff
+ * để Email là text tự do, không validate, nên bản ghi cũ có thể sai định
+ * dạng: chỉ kiểm khi email khác rỗng VÀ đã thay đổi so với giá trị nạp
+ * lúc mở form (thêm mới: giá trị đầu rỗng) để không khóa sửa bản ghi cũ. */
+const EMAIL_RE = /^\w+([-+.]\w+)*@\w+([-.]\w+)*\.\w+([-.]\w+)*$/;
 
 function fmt(v: unknown): string {
   if (v == null) return '—';
@@ -148,6 +155,8 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
   const [keyword, setKeyword] = useState('');
   const [search, setSearch] = useState<Record<string, string>>({});
   const [form, setForm] = useState<Record<string, string> | null>(null);
+  // dot-455: giá trị nạp lúc mở form, để phân biệt email cũ chưa sửa.
+  const [initialForm, setInitialForm] = useState<Record<string, string>>({});
   const [empRow, setEmpRow] = useState<Row | null>(null);
   const [empDepts, setEmpDepts] = useState<Row[]>([]);
   const [empSelected, setEmpSelected] = useState<string[]>([]);
@@ -204,6 +213,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
     for (const f of config.fields) init[f.name] = f.defaultValue ?? (f.name === 'zt' ? '1' : f.type === 'checkbox' ? '0' : '');
     setEditingId('');
     setForm(init);
+    setInitialForm(init);
     setNotice('');
     setError('');
   }
@@ -229,6 +239,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
       init[f.name] = v == null ? (f.defaultValue ?? (f.name === 'zt' ? '1' : '')) : String(v);
     }
     setForm(init);
+    setInitialForm(init);
   }
 
   async function submitForm() {
@@ -248,6 +259,12 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
       }
       if (f.type === 'number' && v !== '' && (!Number.isFinite(Number(v)) || Number(v) < 0)) {
         setError(`Trường ${f.label} phải là số không âm`);
+        return;
+      }
+      // dot-455: email rỗng vẫn được (gốc không bắt buộc); email cũ chưa
+      // sửa giữ nguyên payload như trước, chỉ chặn giá trị mới sai định dạng.
+      if (f.type === 'email' && v !== '' && v !== (initialForm[f.name] ?? '').trim() && !EMAIL_RE.test(v)) {
+        setError(`Trường ${f.label} chưa đúng định dạng email`);
         return;
       }
       if (v !== '') {
@@ -614,8 +631,8 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
                 ) : (
                   <input
                     className={inputCls}
-                    type={f.type === 'date' ? 'date' : f.type === 'number' ? 'number' : f.type === 'password' ? 'password' : 'text'}
-                    autoComplete={f.type === 'password' ? 'new-password' : undefined}
+                    type={f.type === 'date' ? 'date' : f.type === 'number' ? 'number' : f.type === 'password' ? 'password' : f.type === 'email' ? 'email' : 'text'}
+                    autoComplete={f.type === 'password' ? 'new-password' : f.type === 'email' ? 'email' : undefined}
                     min={f.type === 'number' ? 0 : undefined}
                     step={f.type === 'number' ? (f.step ?? 'any') : undefined}
                     value={form[f.name] ?? ''}
