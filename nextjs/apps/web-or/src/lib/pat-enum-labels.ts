@@ -17,15 +17,31 @@
  *   dịch thô hơn, cùng nghĩa). KHÔNG map hệ EnumRYTJ EMR/MRMS (1/2/3/4/9,
  *   đường nhập viện trang đầu bệnh án RYTJ) vì chưa chứng minh cột
  *   zy_brxxk.ryfs chứa hệ đó — giá trị 1/2/3/4 hiện mã chưa xác minh.
- *   Provenance còn hở: ryfs vào zy_brxxk qua CIS SavePatInfo từ
- *   InPatientDetailQueryDto.ryfs (Sett API /api/patient/InPatientDetailQuery,
- *   implementation không có trong repo) nên chỉ map tập mã med_type không
- *   trùng hệ nào khác trong repo.
+ *   Provenance (dot-1434 truy gốc, test khóa dot1434): OR đọc thẳng
+ *   zy_brxxk.ryfs (OPApplyDmnService GetPatList/GetPatInfobyzyh, PatListVO
+ *   string; cshtml OR gốc không hiển thị ryfs/cardtype nên không formatter
+ *   gốc). Writer duy nhất trong repo là CIS EntryRegistrationDmnService
+ *   (3 insert InpatientPatientInfoEntity, đều ryfs=patInfoRes.ryfs) lấy từ
+ *   Sett API /api/patient/InPatientDetailQuery (InPatientDetailQueryDto.ryfs;
+ *   implementation endpoint vendor không có trong repo). Phía Sett, đăng ký
+ *   nhập viện Register.cshtml dropdown rytj = EnumRYTJ Sett (hệ med_type
+ *   trên) lưu zy_brjbxx.rytj, InPatientQuery sel_ryfs 21/9925, ZFToYBForm
+ *   med_type: ryfs (21/9925) — ryfs/rytj/med_type cùng một hệ Sett. Hệ
+ *   EMR/MRMS 1/2/3/4/9 chỉ dùng cho trường RYTJ trang đầu bệnh án
+ *   (MainPatInfo select, MRHomePage/MainRecord vo.RYTJ), không writer nào
+ *   ghi vào zy_brxxk. Map hiện tại đúng hệ; 1/2/3/4 nếu xuất hiện (dữ liệu
+ *   vendor/lạ) giữ mã chưa xác minh, không mượn nhãn EMR.
  * - cardtype: EnumCardType Sett (Enums.cs, controller HospiterRes dùng
  *   Newtouch.Sett.Domain): CTK=0/XNK=1/YBJYK=2/ybdzpz=3/sfz=4/XNHJYK=5/
  *   YBfACE=6; colModel gốc CardManagement formatter
  *   $.enum.getDescByValue("EnumCardType", cellvalue). Bản ClientEnum trùng
  *   mã 0-5 (2='Thẻ bảo hiểm xã hội', 4='CMND(BHYT)', không có 6).
+ *   Provenance (dot-1434): zy_brxxk.cardtype không có writer trong repo —
+ *   3 insert CIS trên không gán cardtype (DTO có CardType/CardTypeName từ
+ *   Sett nhưng CIS chỉ copy idCardNo->cardno; EMR copy CardType->cardtype
+ *   vào bảng EMR riêng). Cột hiện hành vì vậy NULL ('—'); nếu dữ liệu
+ *   legacy/vendor có giá trị thì hệ duy nhất trong repo là EnumCardType
+ *   Sett/Base nên map 0-6 giữ nguyên, lạ giữ mã chưa xác minh.
  * - cyfs: dot-1418 đã nối dictionary thật (spec residual dot-1403 đóng ở
  *   code, còn residual verify live). Giá trị lấy từ dictionary DB SysItem
  *   Type='cqfs' (CIS OutAreaForm sel_cqfs, từ 20190313 'sửa thành từ điển
