@@ -126,8 +126,10 @@ namespace NewtouchHIS.Lib.Redis
             var qty = await _database.StringIncrementAsync(InitKey(key));
             if (qty == 1)
             {
-                //Thiết lập thời gian hết hạn
-                await _database.KeyExpireAsync(key, expTimeSpan);
+                //Thiết lập thời gian hết hạn (cùng key đã InitKey như StringIncrement;
+                //trước đây thiếu tiền tố OHIS_ nên expire trúng key khác và kết quả false bị bỏ qua)
+                if (!await _database.KeyExpireAsync(InitKey(key), expTimeSpan))
+                    throw new InvalidOperationException($"Không đặt được thời gian hết hạn cho key đếm '{key}'.");
             }
 
             return qty;
@@ -135,7 +137,8 @@ namespace NewtouchHIS.Lib.Redis
 
         public async Task<int> SetHashFieldCache<T>(string key, string fieldKey, T fieldValue)
         {
-            return await SetHashFieldCache<T>(InitKey(key), new Dictionary<string, T> { { fieldKey, fieldValue } });
+            // Không InitKey ở đây: overload Dictionary đã InitKey, tránh tiền tố kép OHIS_OHIS_
+            return await SetHashFieldCache<T>(key, new Dictionary<string, T> { { fieldKey, fieldValue } });
         }
 
         public async Task<int> SetHashFieldCache<T>(string key, Dictionary<string, T> dict)
@@ -155,7 +158,7 @@ namespace NewtouchHIS.Lib.Redis
 
         public async Task<T> GetHashFieldCache<T>(string key, string fieldKey)
         {
-            var dict = await GetHashFieldCache<T>(InitKey(key), new Dictionary<string, T> { { fieldKey, default(T) } });
+            var dict = await GetHashFieldCache<T>(key, new Dictionary<string, T> { { fieldKey, default(T) } });
             return dict[fieldKey];
         }
 
@@ -194,7 +197,7 @@ namespace NewtouchHIS.Lib.Redis
         public async Task<bool> RemoveHashFieldCache(string key, string fieldKey)
         {
             var dict = new Dictionary<string, bool> { { fieldKey, false } };
-            dict = await RemoveHashFieldCache(InitKey(key), dict);
+            dict = await RemoveHashFieldCache(key, dict);
             return dict[fieldKey];
         }
 
@@ -247,7 +250,7 @@ namespace NewtouchHIS.Lib.Redis
 
         public void Dispose()
         {
-            throw new NotImplementedException();
+            _connectionMultiplexer?.Dispose();
         }
     }
 }
