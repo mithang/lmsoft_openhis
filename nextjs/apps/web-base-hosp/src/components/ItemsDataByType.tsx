@@ -1,0 +1,244 @@
+'use client';
+
+import { useEffect, useMemo, useState } from 'react';
+import { friendlyErrorMessage } from '@his-next/i18n';
+import { BaseCrudClient, type BaseCrudConfig } from './BaseCrudClient';
+
+/**
+ * dot-1441: cây chọn loại từ điển cho quản trị ItemsData (residual
+ * dot-1436/1399). Gốc .NET HOSP ItemsData/Index: cây trái
+ * /ItemsType/GetTreeJson, CHƯA chọn nút thì tìm/thêm/sửa đều bị chặn
+ * ("Vui lòng chọn nhóm từ điển lớn bên trái trước."), lưới trống; chọn
+ * nút -> GetGridJson {itemId: node.id}; thêm/sửa form gốc không có ô
+ * ItemId, submit ép postData.ItemId = node.id.
+ * Contract API HOSP ItemsType_GetTreeJson (đã có sẵn trong BFF allowlist
+ * base-actions.ts, kind 'any'): mảng phẳng Node{id=Sys_Items.Id (GUID
+ * theo DB), text=Name, value=Code, parentId, hasChildren,...} — value
+ * là Code, KHÔNG phải ItemId; ItemId lọc/ghi phải lấy node.id thật từ
+ * API, tuyệt đối không hardcode GUID.
+ * Quyết định: mặc định bắt buộc chọn như gốc (không "Tất cả" — gốc
+ * không có, lưới chưa chọn là trống). Ô ItemId trong form giữ sửa tay
+ * được (chính sách dot-1436, superset có chủ đích so với gốc ép cứng):
+ * thêm mới điền sẵn node.id đã chọn, required cả thêm mới lẫn sửa.
+ */
+
+export interface ItemsTypeNode {
+  id: string;
+  text: string;
+  /** Code của loại (Node.value gốc) — chỉ để hiển thị/tìm, không làm ItemId. */
+  code: string;
+  parentId: string;
+}
+
+/** Chuẩn hóa mảng phẳng GetTreeJson; bỏ nút thiếu id/text, trùng id giữ nút đầu. */
+export function itemsTypeNodesFromData(data: unknown): ItemsTypeNode[] {
+  if (!Array.isArray(data)) return [];
+  const seen = new Set<string>();
+  const out: ItemsTypeNode[] = [];
+  for (const r of data) {
+    if (!r || typeof r !== 'object') continue;
+    const row = r as Record<string, unknown>;
+    const id = row.id == null ? '' : String(row.id).trim();
+    const text = row.text == null ? '' : String(row.text).trim();
+    if (!id || !text || seen.has(id)) continue;
+    seen.add(id);
+    out.push({
+      id,
+      text,
+      code: row.value == null ? '' : String(row.value),
+      parentId: row.parentId == null ? '' : String(row.parentId),
+    });
+  }
+  return out;
+}
+
+/** Duyệt DFS theo parentId để thụt lề cây; gốc = parentId rỗng/'0'/không
+ * có trong tập; nút mồ côi/vòng lặp vẫn hiện (depth 0) thay vì biến mất. */
+export function flattenItemsTypeTree(
+  nodes: ItemsTypeNode[],
+): { node: ItemsTypeNode; depth: number }[] {
+  const ids = new Set(nodes.map((n) => n.id));
+  const children = new Map<string, ItemsTypeNode[]>();
+  const roots: ItemsTypeNode[] = [];
+  for (const n of nodes) {
+    if (!n.parentId || n.parentId === '0' || !ids.has(n.parentId) || n.parentId === n.id) {
+      roots.push(n);
+    } else {
+      const arr = children.get(n.parentId) ?? [];
+      arr.push(n);
+      children.set(n.parentId, arr);
+    }
+  }
+  const out: { node: ItemsTypeNode; depth: number }[] = [];
+  const visited = new Set<string>();
+  const walk = (n: ItemsTypeNode, depth: number) => {
+    if (visited.has(n.id)) return;
+    visited.add(n.id);
+    out.push({ node: n, depth });
+    for (const c of children.get(n.id) ?? []) walk(c, depth + 1);
+  };
+  for (const r of roots) walk(r, 0);
+  for (const n of nodes) if (!visited.has(n.id)) walk(n, 0);
+  return out;
+}
+
+/** Config CRUD ItemsData lọc theo loại đã chọn: list gửi itemId=node.id
+ * thật, thêm mới ItemId điền sẵn node.id (sửa tay được, required). */
+export function itemsDataConfigForType(selected: ItemsTypeNode): BaseCrudConfig {
+  return {
+    title: 'Quản trị mục từ điển',
+    description:
+      'Đọc/ghi thật qua API gốc, đúng thao tác của hệ thống Base gốc. Phần đọc phía trên giữ nguyên.',
+    listAction: 'ItemsData_GetGridJson',
+    fixedParams: { itemId: selected.id },
+    idField: 'Id',
+    fields: [
+      { name: 'Name', label: 'Tên mục', required: true },
+      { name: 'Code', label: 'Mã mục', required: true },
+      {
+        name: 'ItemId',
+        label: 'Loại từ điển (ItemId)',
+        required: true,
+        placeholder: 'Mã loại từ điển (ItemId)',
+        defaultValue: selected.id,
+      },
+      { name: 'ParentId', label: 'Mục cha' },
+      { name: 'Description', label: 'Mô tả', type: 'textarea' },
+      { name: 'px', label: 'Thứ tự', type: 'number', step: '1' },
+      { name: 'zt', label: 'Trạng thái' },
+    ],
+    formAction: 'ItemsData_GetFormJson',
+    submitAction: 'ItemsData_SubmitForm',
+    note: `Đang lọc theo loại từ điển “${selected.text}” đã chọn ở cây phía trên. Khi thêm mới, ItemId được điền sẵn mã loại đã chọn; khi thêm mới hoặc sửa, ItemId đều bắt buộc (sửa tay được nếu cần chuyển mục sang loại khác).`,
+  };
+}
+
+export function ItemsDataByType() {
+  const [nodes, setNodes] = useState<ItemsTypeNode[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [selectedId, setSelectedId] = useState('');
+  const [filter, setFilter] = useState('');
+  const [reloadTick, setReloadTick] = useState(0);
+
+  useEffect(() => {
+    let cancelled = false;
+    setLoading(true);
+    setError('');
+    fetch('/api/base?action=ItemsType_GetTreeJson', { headers: { accept: 'application/json' } })
+      .then(async (res) => {
+        const json = (await res.json().catch(() => null)) as {
+          ok?: boolean;
+          data?: unknown;
+          error?: string;
+        } | null;
+        if (!res.ok || !json?.ok) throw new Error(json?.error || `Lỗi ${res.status}`);
+        if (!cancelled) setNodes(itemsTypeNodesFromData(json.data));
+      })
+      .catch((e) => {
+        if (!cancelled) {
+          setNodes([]);
+          setError(
+            friendlyErrorMessage(
+              e,
+              'Không tải được cây loại từ điển. Vui lòng thử lại; phần tra cứu phía trên vẫn dùng được.',
+            ),
+          );
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [reloadTick]);
+
+  const flat = useMemo(() => flattenItemsTypeTree(nodes), [nodes]);
+  const visible = useMemo(() => {
+    const kw = filter.trim().toLowerCase();
+    if (!kw) return flat;
+    return flat.filter(
+      ({ node }) =>
+        node.text.toLowerCase().includes(kw) || node.code.toLowerCase().includes(kw),
+    );
+  }, [flat, filter]);
+  const selected = nodes.find((n) => n.id === selectedId) ?? null;
+
+  return (
+    <section aria-label="Chọn loại từ điển" className="mt-6">
+      <h2 className="text-lg font-semibold text-slate-900">Loại từ điển</h2>
+      <p className="mt-1 text-sm text-slate-600">
+        Chọn một loại trong cây để xem và quản trị các mục thuộc loại đó, như trang gốc.
+      </p>
+      {loading ? (
+        <p className="mt-3 text-sm text-slate-600">Đang tải cây loại từ điển…</p>
+      ) : error ? (
+        <div className="mt-3 rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-800">
+          <p>{error}</p>
+          <button
+            type="button"
+            onClick={() => setReloadTick((t) => t + 1)}
+            className="mt-2 inline-flex min-h-[36px] items-center rounded-md border border-red-300 px-3 py-1.5 font-medium hover:bg-red-100"
+          >
+            Tải lại cây loại từ điển
+          </button>
+        </div>
+      ) : nodes.length === 0 ? (
+        <p className="mt-3 text-sm text-slate-600">
+          Chưa có loại từ điển nào trong hệ thống gốc.
+        </p>
+      ) : (
+        <>
+          <input
+            value={filter}
+            onChange={(e) => setFilter(e.target.value)}
+            placeholder="Tìm loại từ điển theo tên/mã"
+            aria-label="Tìm loại từ điển theo tên hoặc mã"
+            className="mt-3 min-h-[40px] w-full max-w-md rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-900"
+          />
+          <div
+            role="tree"
+            aria-label="Cây loại từ điển"
+            className="mt-2 max-h-72 overflow-y-auto rounded-md border border-slate-200 p-1"
+          >
+            {visible.length === 0 ? (
+              <p className="p-2 text-sm text-slate-600">Không có loại từ điển khớp từ khóa.</p>
+            ) : (
+              visible.map(({ node, depth }) => (
+                <button
+                  key={node.id}
+                  type="button"
+                  role="treeitem"
+                  aria-selected={node.id === selectedId}
+                  onClick={() => setSelectedId(node.id)}
+                  style={{ paddingLeft: `${12 + depth * 20}px` }}
+                  className={`block min-h-[36px] w-full rounded px-3 py-1.5 text-left text-sm ${
+                    node.id === selectedId
+                      ? 'bg-teal-700 font-medium text-white'
+                      : 'text-slate-800 hover:bg-slate-100'
+                  }`}
+                >
+                  {node.text}
+                  {node.code ? (
+                    <span className={node.id === selectedId ? 'text-teal-100' : 'text-slate-500'}>
+                      {' '}
+                      ({node.code})
+                    </span>
+                  ) : null}
+                </button>
+              ))
+            )}
+          </div>
+        </>
+      )}
+      {selected ? (
+        <BaseCrudClient key={selected.id} config={itemsDataConfigForType(selected)} />
+      ) : !loading && !error && nodes.length > 0 ? (
+        <p className="mt-4 rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
+          Vui lòng chọn nhóm từ điển lớn bên trái trước.
+        </p>
+      ) : null}
+    </section>
+  );
+}

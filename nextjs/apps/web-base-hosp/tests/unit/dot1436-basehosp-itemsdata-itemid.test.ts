@@ -17,24 +17,28 @@ const appRoot = join(unitDir, '../..');
 const readApp = (rel: string) => readFileSync(join(appRoot, rel), 'utf8');
 
 describe('dot-1436 ItemsData ItemId bat buoc, khong fixedParams bia', () => {
-  it('config tu-dien: ItemId required + placeholder + note pham vi chua loc', () => {
-    const src = readApp('src/app/tu-dien/page.tsx');
+  it('config tu-dien: ItemId required + placeholder + note them/sua (dot-1441 cay loc)', () => {
+    // dot-1441: config chuyen vao ItemsDataByType (cay ItemsType loc theo
+    // node.id that); page chi mount component. Note ghi dung ca them/sua.
+    const page = readApp('src/app/tu-dien/page.tsx');
+    expect(page).toContain('<ItemsDataByType />');
+    const src = readApp('src/components/ItemsDataByType.tsx');
     expect(src).toContain("listAction: 'ItemsData_GetGridJson'");
-    expect(src).toContain(
-      "{ name: 'ItemId', label: 'Loại từ điển (ItemId)', required: true, placeholder: 'Mã loại từ điển (ItemId)' }",
-    );
-    // Khong bia GUID loai tu dien co dinh (gia tri theo DB, goc lay tu cay)
-    expect(src).not.toContain('fixedParams');
-    expect(src).toContain('không lọc theo loại từ điển');
-    expect(src).toContain('phải nhập ItemId là mã loại từ điển');
+    expect(src).toContain("name: 'ItemId'");
+    expect(src).toContain("label: 'Loại từ điển (ItemId)'");
+    expect(src).toContain('required: true');
+    expect(src).toContain("placeholder: 'Mã loại từ điển (ItemId)'");
+    // fixedParams dong tu node da chon, khong bia GUID co dinh
+    expect(src).toContain('fixedParams: { itemId: selected.id }');
+    expect(src).toContain('khi thêm mới hoặc sửa, ItemId đều bắt buộc');
     // Field/action con lai giu nguyen
     expect(src).toContain("idField: 'Id'");
-    expect(src).toContain("{ name: 'Name', label: 'Tên mục' , required: true}");
-    expect(src).toContain("{ name: 'Code', label: 'Mã mục' , required: true}");
+    expect(src).toContain("{ name: 'Name', label: 'Tên mục', required: true }");
+    expect(src).toContain("{ name: 'Code', label: 'Mã mục', required: true }");
     expect(src).toContain("{ name: 'ParentId', label: 'Mục cha' }");
     expect(src).toContain("formAction: 'ItemsData_GetFormJson'");
     expect(src).toContain("submitAction: 'ItemsData_SubmitForm'");
-    expect(src).toContain('title: "Quản trị mục từ điển"');
+    expect(src).toContain("title: 'Quản trị mục từ điển'");
   });
 
   it('chi 1 config ItemsData trong app (khong sot trang cung benh)', () => {
@@ -42,10 +46,10 @@ describe('dot-1436 ItemsData ItemId bat buoc, khong fixedParams bia', () => {
       readdirSync(join(appRoot, dir), { withFileTypes: true }).flatMap((e) =>
         e.isDirectory() ? walk(join(dir, e.name)) : [join(dir, e.name)],
       );
-    const hits = walk('src/app')
+    const hits = [...walk('src/app'), ...walk('src/components')]
       .filter((f) => f.endsWith('.tsx'))
       .filter((f) => readApp(f).includes("listAction: 'ItemsData_GetGridJson'"));
-    expect(hits).toEqual(['src/app/tu-dien/page.tsx']);
+    expect(hits).toEqual(['src/components/ItemsDataByType.tsx']);
   });
 
   it('mo phong submitForm: ItemId rong bi chan, co ItemId thi vao entity', () => {
@@ -74,4 +78,3 @@ describe('dot-1436 ItemsData ItemId bat buoc, khong fixedParams bia', () => {
     expect(ok.entity).toEqual({ Name: 'Muc A', Code: 'A01', ItemId: 'type-guid-1' });
   });
 });
-

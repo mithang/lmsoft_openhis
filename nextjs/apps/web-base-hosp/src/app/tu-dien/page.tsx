@@ -1,4 +1,4 @@
-import { BaseCrudClient } from '@/components/BaseCrudClient';
+import { ItemsDataByType } from '@/components/ItemsDataByType';
 import { Shell } from '@/components/Shell';
 import { SysDictionary } from '@/components/SysDictionary';
 import { requireOperator } from '@/lib/require-operator';
@@ -33,7 +33,7 @@ export default async function DictionaryPage({
         hoặc là loại test của hệ thống gốc, hiển thị đúng dữ liệu, không lọc bỏ.
       </p>
       <SysDictionary initialType={type ?? null} />
-      <BaseCrudClient config={{ title: "Quản trị mục từ điển", description: "Đọc/ghi thật qua API gốc, đúng thao tác của hệ thống Base gốc. Phần đọc phía trên giữ nguyên.", listAction: 'ItemsData_GetGridJson', idField: 'Id', fields: [{ name: 'Name', label: 'Tên mục' , required: true}, { name: 'Code', label: 'Mã mục' , required: true}, { name: 'ItemId', label: 'Loại từ điển (ItemId)', required: true, placeholder: 'Mã loại từ điển (ItemId)' }, { name: 'ParentId', label: 'Mục cha' }, { name: 'Description', label: 'Mô tả', type: 'textarea' }, { name: 'px', label: 'Thứ tự', type: 'number', step: '1' }, { name: 'zt', label: 'Trạng thái' }], formAction: 'ItemsData_GetFormJson', submitAction: 'ItemsData_SubmitForm', note: "Danh sách này là toàn bộ mục từ điển dùng chung, không lọc theo loại từ điển (chưa có cây chọn loại như trang gốc). Khi thêm mới phải nhập ItemId là mã loại từ điển (xem cột Loại từ điển)." }} />
+      <ItemsDataByType />
     </Shell>
   );
 }
