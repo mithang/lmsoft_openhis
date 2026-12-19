@@ -226,25 +226,29 @@ const IDENTITY_KEYS = new Set([
   'appid',
 ]);
 
+// dot-524: key prototype client khai (kể cả biến thể hoa-thường) không được
+// đi vào paradata — __proto__ qua phép gán sẽ đổi prototype object kết quả.
+const PROTOTYPE_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+
+function sanitizeParityValue(v: unknown): unknown {
+  // dot-524: đệ quy mọi cấp mảng — [[{OrganizeId}]] trước đây được giữ nguyên.
+  if (Array.isArray(v)) return v.map((item) => sanitizeParityValue(item));
+  if (v && typeof v === 'object') {
+    return sanitizeParityParams(v as Record<string, unknown>);
+  }
+  return v;
+}
+
 export function sanitizeParityParams(
   params: Record<string, unknown>,
 ): Record<string, unknown> {
   const out: Record<string, unknown> = {};
   for (const [k, v] of Object.entries(params)) {
-    if (IDENTITY_KEYS.has(k.toLowerCase())) continue;
+    const lower = k.toLowerCase();
+    if (IDENTITY_KEYS.has(lower) || PROTOTYPE_KEYS.has(lower)) continue;
     if (v === undefined || v === null || v === '') continue;
     // dot-244: entity/mảng lồng nhau cũng bỏ identity client khai.
-    if (Array.isArray(v)) {
-      out[k] = v.map((item) =>
-        item && typeof item === 'object' && !Array.isArray(item)
-          ? sanitizeParityParams(item as Record<string, unknown>)
-          : item,
-      );
-    } else if (v && typeof v === 'object') {
-      out[k] = sanitizeParityParams(v as Record<string, unknown>);
-    } else {
-      out[k] = v;
-    }
+    out[k] = sanitizeParityValue(v);
   }
   return out;
 }
