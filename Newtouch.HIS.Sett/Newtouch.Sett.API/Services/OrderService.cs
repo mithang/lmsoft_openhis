@@ -614,14 +614,19 @@ group by dd.dlCode,dd.dlmc,dd.sfxm,dd.sfxmmc,dd.dj,dd.jfdw,dd.zfxz,dd.zzfbz,dd.z
                     return ResponseBaseOld.Fail("Thông tin đơn hàng bất thường hoặc không khớp thông tin thẻ khám bệnh");
                 var terminal = Terminal(req);
                 var memo = (SettDb.Str(order, "Memo") ?? "") + "|(appid:" + terminal + " khóa đơn hàng(" + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss.fff") + "))";
-                using (var cmd = new SqlCommand("update order_info set OrderStu=@zfz, Memo=@memo, LastModifierCode=@user, LastModifyTime=getdate() where OrderNo=@no and OrganizeId=@org", conn))
+                // dot-477: guard đúng trạng thái pre-check (dzf + zt='1') trong UPDATE và
+                // kiểm rows-affected — trước đây n=0 (đơn bị xóa/đổi trạng thái giữa
+                // pre-check nolock và update) vẫn trả Ok "đã khóa" im lặng.
+                using (var cmd = new SqlCommand("update order_info set OrderStu=@zfz, Memo=@memo, LastModifierCode=@user, LastModifyTime=getdate() where OrderNo=@no and OrganizeId=@org and OrderStu=@dzf and zt='1'", conn))
                 {
                     cmd.Parameters.Add(SettDb.P("@zfz", SettConstants.OrderStuZfz));
                     cmd.Parameters.Add(SettDb.P("@memo", memo));
                     cmd.Parameters.Add(SettDb.P("@user", terminal));
                     cmd.Parameters.Add(SettDb.P("@no", orderNo));
                     cmd.Parameters.Add(SettDb.P("@org", req.OrganizeId));
-                    cmd.ExecuteNonQuery();
+                    cmd.Parameters.Add(SettDb.P("@dzf", SettConstants.OrderStuDzf));
+                    if (cmd.ExecuteNonQuery() == 0)
+                        return ResponseBaseOld.Fail("Không tìm thấy đơn hàng, vui lòng xác nhận lại trạng thái đơn hàng");
                 }
                 // Quirk gốc giữ nguyên: LockExpTime = Now - expConfig.
                 return ResponseBaseOld.Ok(new

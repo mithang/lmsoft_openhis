@@ -1734,7 +1734,9 @@ values (@id,@org,@patid,@bx,@ksrq,@jsrq,@zcs,@sycs,0,@user,getdate(),'1')",
                     : "update " + table + " set " + nameCol + "=@name,LastModifierCode=@user,LastModifyTime=getdate() where zt='1' and " + codeCol + "=@code" + orgCond;
                 var n = Exec(updSql,
                     SettDb.P("@name", name), SettDb.P("@user", user), SettDb.P("@code", code), SettDb.P("@org", org));
-                return ResponseBaseOld.Ok(new { catalog = catalog, code = code, updated = n }, "Đã cập nhật danh mục");
+                // dot-477: existing check là nolock, dòng có thể bị xóa mềm giữa chừng -> n=0 không được Ok im lặng.
+                return n > 0 ? ResponseBaseOld.Ok(new { catalog = catalog, code = code, updated = n }, "Đã cập nhật danh mục")
+                             : ResponseBaseOld.Fail("Không có danh mục hiệu lực code=" + code);
             }
             if (catalog == "brxz")
                 Exec(@"insert into xt_brxz (brxzbh,OrganizeId,brxz,brxzmc,py,pzbz,mzzybz,zt,CreatorCode,CreateTime,px)
@@ -2183,7 +2185,9 @@ values (@id,@org,@name,@code,@desc,0,getdate(),@user,'1')",
             if (Convert.ToInt32(used[0]["c"]) > 0) return ResponseBaseOld.Fail("Vai trò đang gán cho người dùng, không xóa");
             var n = Exec("update " + BaseT("Sys_Role") + " set zt='0',LastModifierCode=@user,LastModifyTime=getdate() where zt='1' and Id=@id",
                 SettDb.P("@user", user), SettDb.P("@id", id));
-            return ResponseBaseOld.Ok(new { Id = id, deleted = n }, "Đã xóa vai trò (mềm)");
+            // dot-477: pre-check nolock, n=0 (đã bị xóa mềm giữa chừng) phải Fail như pre-check.
+            return n > 0 ? ResponseBaseOld.Ok(new { Id = id, deleted = n }, "Đã xóa vai trò (mềm)")
+                         : ResponseBaseOld.Fail("Không có vai trò hiệu lực Id=" + id);
         }
 
         private ResponseBaseOld ZdList(string org, ParaData para)
@@ -2678,7 +2682,9 @@ union all select convert(varchar(7),CreateTime,120),zje from zy_js with(nolock) 
                     try { n = Exec("update " + c.Table + " set " + sets + (c.Audit ? ",LastModifierCode=@user,LastModifyTime=getdate()" : "") + " where zt='1'"
                         + OrgCond158(c) + " and cast(" + c.IdCol + " as varchar(100))=@id", ps.ToArray()); }
                     catch (SqlException ex) { return ResponseBaseOld.Fail("Không cập nhật được (dữ liệu vượt độ dài cột?): " + ex.Message); }
-                    return ResponseBaseOld.Ok(new { id = idVal, updated = n }, "Đã cập nhật");
+                    // dot-477: exist check nolock, n=0 phải Fail như nhánh delete của Generic158.
+                    return n > 0 ? ResponseBaseOld.Ok(new { id = idVal, updated = n }, "Đã cập nhật")
+                                 : ResponseBaseOld.Fail("Không có bản ghi hiệu lực " + c.IdCol + "=" + idVal);
                 }
             }
             // insert
@@ -3115,7 +3121,9 @@ from " + BaseT("Sys_StaffSignature") + @" with(nolock) where OrganizeId=@org and
                 foreach (var id in ids)
                     n += Exec("update zls_zljy set zt='0',LastModifierCode=@user,LastModifyTime=getdate() where OrganizeId=@org and zt='1' and jyId=@id",
                         SettDb.P("@user", user), SettDb.P("@org", org), SettDb.P("@id", id.Trim()));
-                return ResponseBaseOld.Ok(new { deleted = n }, "Đã xóa gợi ý điều trị (mềm)");
+                // dot-477: có id gửi lên mà không xóa được dòng nào -> Fail; xóa một phần vẫn Ok kèm deleted=n.
+                return n > 0 || ids.Length == 0 ? ResponseBaseOld.Ok(new { deleted = n }, "Đã xóa gợi ý điều trị (mềm)")
+                                                : ResponseBaseOld.Fail("Không có gợi ý điều trị hiệu lực để xóa");
             }
             return Generic158(org, user, para, "zljy", "submit");
         }
