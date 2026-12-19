@@ -1,3 +1,4 @@
+using NewtouchHIS.Lib.Base.Exceptions;
 using Newtouch.HIS.Domain.Entity;
 using Newtouch.Tools;
 using Newtouch.HIS.Repository;
@@ -26,6 +27,7 @@ namespace Newtouch.HIS.Repository
             if (!string.IsNullOrEmpty(entity.Id))
             {
                 var dbEntity = this.FindEntity(p => p.Id == entity.Id && p.OrganizeId == entity.OrganizeId);
+                if (dbEntity == null) throw new FailedException("Không tìm thấy thông tin kháng sinh của thuốc cần sửa.");
                 //AppLogger.WriteEntityChangeRecordLog(dbEntity, entity, "xt_ypKss", entity.Id.ToString());
                 dbEntity.kssLevel1TypeId = entity.kssLevel1TypeId;
                 dbEntity.kssLevel2TypeId = entity.kssLevel2TypeId;
@@ -42,7 +44,7 @@ namespace Newtouch.HIS.Repository
                 dbEntity.kp = entity.kp ?? "";
                 dbEntity.LastModifierCode = entity.LastModifierCode;
                 dbEntity.LastModifyTime = entity.LastModifyTime;
-                this.Update(dbEntity);
+                if (this.Update(dbEntity) == 0) throw new FailedException("Không tìm thấy thông tin kháng sinh của thuốc cần sửa.");
             }
             else
             {
