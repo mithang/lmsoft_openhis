@@ -1,5 +1,5 @@
 'use client';
-import { bffErrorText, bffNoteText } from '@/lib/bff-envelope';
+import { bffErrorText, bffNoteText, bffObjectRows } from '@/lib/bff-envelope';
 import { friendlyErrorMessage } from '@his-next/i18n';
 
 import Link from 'next/link';
@@ -115,33 +115,34 @@ export function OpsDashboard() {
         fetch('/api/sett/in-hos-patients'),
       ]);
       if (seq !== seqRef.current) return;
+      // dot-1778: envelope unknown + guard/bffObjectRows, không cast thẳng.
       const regJson = (await regRes.json().catch(() => null)) as {
-        ok: boolean;
-        error?: string;
-        data?: { list?: OpdRow[] };
-      };
+        ok?: unknown;
+        error?: unknown;
+        data?: { list?: unknown } | null;
+      } | null;
       let loadedOpd: OpdRow[] | null = null;
       if (!regJson || typeof regJson !== 'object' || !regJson.ok || !regJson.data || !Array.isArray(regJson.data.list)) {
         setOpdRows(null);
         setOpdError(bffErrorText(regJson?.error, 'Không tải được danh sách chờ khám'));
         setFeeGroups(null);
       } else {
-        loadedOpd = regJson.data.list.filter((r) => typeof r === 'object' && r !== null && !Array.isArray(r));
+        loadedOpd = bffObjectRows<OpdRow>(regJson.data.list);
         setOpdRows(loadedOpd);
       }
       const inhJson = (await inhRes.json().catch(() => null)) as {
-        ok: boolean;
-        error?: string;
-        note?: string;
-        data?: InHosRow[];
-      };
+        ok?: unknown;
+        error?: unknown;
+        note?: unknown;
+        data?: unknown;
+      } | null;
       if (seq !== seqRef.current) return;
       let loadedInh: InHosRow[] | null = null;
       if (!inhJson || typeof inhJson !== 'object' || !inhJson.ok || !Array.isArray(inhJson.data)) {
         setInHosRows(null);
         setInHosError(bffErrorText(inhJson?.error, 'Không tải được danh sách nội trú'));
       } else {
-        loadedInh = inhJson.data.filter((r) => typeof r === 'object' && r !== null && !Array.isArray(r));
+        loadedInh = bffObjectRows<InHosRow>(inhJson.data);
         setInHosRows(loadedInh);
         setInHosNote(bffNoteText(inhJson?.note));
       }
@@ -166,14 +167,14 @@ export function OpsDashboard() {
           for (const call of calls) {
             const res = await fetch(call.url);
             const json = (await res.json().catch(() => null)) as {
-              ok: boolean;
-              error?: string;
-              data?: PaymentObjectRegRecordRow[];
-            };
+              ok?: unknown;
+              error?: unknown;
+              data?: unknown;
+            } | null;
             if (!json || typeof json !== 'object' || !json?.ok || !Array.isArray(json.data)) {
               throw new Error(bffErrorText(json?.error, 'Không tải được hồ sơ đăng ký'));
             }
-            allRecords.push(...json.data.filter((r) => typeof r === 'object' && r !== null && !Array.isArray(r)));
+            allRecords.push(...bffObjectRows<PaymentObjectRegRecordRow>(json.data));
           }
           if (seq !== seqRef.current) return;
           loadedFees = groupByPaymentObject(loadedOpd, allRecords);

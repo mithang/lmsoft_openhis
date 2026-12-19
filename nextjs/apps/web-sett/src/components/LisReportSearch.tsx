@@ -65,7 +65,7 @@ export function LisReportSearch({ initialMzh = '' }: { initialMzh?: string }) {
     try {
       const qs = new URLSearchParams({ sqdh, ywlx });
       const res = await fetch(`/api/sett/lis-report-detail?${qs.toString()}`);
-      const json = (await res.json().catch(() => null)) as { ok: boolean; error?: string; note?: string; data?: Row[] };
+      const json = (await res.json().catch(() => null)) as { ok?: unknown; error?: unknown; note?: unknown; data?: unknown } | null; // dot-1778 envelope unknown
       if (seq !== seqRef.current) return;
       if (!json?.ok || !Array.isArray(json.data)) {
         setDetailError(bffErrorText(json?.error, 'Không tải được chi tiết báo cáo'));
@@ -103,7 +103,7 @@ export function LisReportSearch({ initialMzh = '' }: { initialMzh?: string }) {
         Object.fromEntries(Object.entries(f).filter(([k, v]) => k !== 'sqdh' && v !== '')),
       );
       const res = await fetch(`/api/sett/lis-report?${qs.toString()}`);
-      const json = (await res.json().catch(() => null)) as { ok: boolean; error?: string; note?: string; data?: Row[] };
+      const json = (await res.json().catch(() => null)) as { ok?: unknown; error?: unknown; note?: unknown; data?: unknown } | null; // dot-1778 envelope unknown
       if (seq !== seqRef.current) return;
       if (!json?.ok || !Array.isArray(json.data)) {
         setError(bffErrorText(json?.error, 'Không tải được dữ liệu'));

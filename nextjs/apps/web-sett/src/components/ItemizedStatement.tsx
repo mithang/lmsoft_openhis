@@ -94,7 +94,7 @@ export function ItemizedStatement({ initialVisitNo = '' }: { initialVisitNo?: st
     try {
       const qs = new URLSearchParams({ presId, mzh: forMzh });
       const res = await fetch(`/api/sett/bill-items?${qs.toString()}`);
-      const json = (await res.json().catch(() => null)) as { ok: boolean; error?: string; note?: string; data?: BookingRow[] };
+      const json = (await res.json().catch(() => null)) as { ok?: unknown; error?: unknown; note?: unknown; data?: unknown } | null; // dot-1778 envelope unknown
       if (seq !== seqRef.current) return;
       if (!json?.ok || !Array.isArray(json.data)) {
         setUnpaidDetailError(bffErrorText(json?.error, 'Không tải được chi tiết đơn thuốc'));
@@ -123,7 +123,7 @@ export function ItemizedStatement({ initialVisitNo = '' }: { initialVisitNo?: st
     setUnpaidMzh(forMzh);
     try {
       const res = await fetch(`/api/sett/bill-unpaid?mzh=${encodeURIComponent(forMzh)}`);
-      const json = (await res.json().catch(() => null)) as { ok: boolean; error?: string; note?: string; data?: BookingRow[] };
+      const json = (await res.json().catch(() => null)) as { ok?: unknown; error?: unknown; note?: unknown; data?: unknown } | null; // dot-1778 envelope unknown
       if (seq !== seqRef.current) return;
       if (!json?.ok || !Array.isArray(json.data)) {
         setUnpaidError(bffErrorText(json?.error, 'Không tải được đơn chưa thanh toán'));
@@ -152,7 +152,7 @@ export function ItemizedStatement({ initialVisitNo = '' }: { initialVisitNo?: st
     try {
       const qs = new URLSearchParams({ orderNo });
       const res = await fetch(`/api/sett/order-detail?${qs.toString()}`);
-      const json = (await res.json().catch(() => null)) as { ok: boolean; error?: string; note?: string; data?: StatementRow[] };
+      const json = (await res.json().catch(() => null)) as { ok?: unknown; error?: unknown; note?: unknown; data?: unknown } | null; // dot-1778 envelope unknown
       if (seq !== seqRef.current) return;
       if (!json?.ok || !Array.isArray(json.data)) {
         setDetailError(bffErrorText(json?.error, 'Không tải được chi tiết đơn hàng'));
@@ -204,7 +204,7 @@ export function ItemizedStatement({ initialVisitNo = '' }: { initialVisitNo?: st
     try {
       const qs = new URLSearchParams(keys);
       const res = await fetch(`/api/sett/orders?${qs.toString()}`);
-      const json = (await res.json().catch(() => null)) as { ok: boolean; error?: string; note?: string; data?: StatementRow[] };
+      const json = (await res.json().catch(() => null)) as { ok?: unknown; error?: unknown; note?: unknown; data?: unknown } | null; // dot-1778 envelope unknown
       if (seq !== seqRef.current) return;
       if (!json?.ok || !Array.isArray(json.data)) {
         setError(bffErrorText(json?.error, 'Không tải được dữ liệu'));

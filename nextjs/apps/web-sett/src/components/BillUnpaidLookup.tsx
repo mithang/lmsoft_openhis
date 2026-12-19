@@ -82,7 +82,7 @@ export function BillUnpaidLookup({ initialMzh = '' }: { initialMzh?: string }) {
       const qs = new URLSearchParams({ presId: pid });
       if (forMzh) qs.set('mzh', forMzh);
       const res = await fetch(`/api/sett/bill-items?${qs.toString()}`);
-      const json = (await res.json().catch(() => null)) as { ok: boolean; error?: string; note?: string; data?: BookingRow[] };
+      const json = (await res.json().catch(() => null)) as { ok?: unknown; error?: unknown; note?: unknown; data?: unknown } | null; // dot-1778 envelope unknown
       if (seq !== seqRef.current) return;
       if (!json?.ok || !Array.isArray(json.data)) {
         setDetailError(bffErrorText(json?.error, 'Không tải được chi tiết đơn thuốc'));
@@ -113,7 +113,7 @@ export function BillUnpaidLookup({ initialMzh = '' }: { initialMzh?: string }) {
     setSearchedMzh(null);
     try {
       const res = await fetch(`/api/sett/bill-unpaid?mzh=${encodeURIComponent(m)}`);
-      const json = (await res.json().catch(() => null)) as { ok: boolean; error?: string; note?: string; data?: BookingRow[] };
+      const json = (await res.json().catch(() => null)) as { ok?: unknown; error?: unknown; note?: unknown; data?: unknown } | null; // dot-1778 envelope unknown
       if (seq !== seqRef.current) return;
       if (!json?.ok || !Array.isArray(json.data)) {
         setError(bffErrorText(json?.error, 'Không tải được dữ liệu'));
