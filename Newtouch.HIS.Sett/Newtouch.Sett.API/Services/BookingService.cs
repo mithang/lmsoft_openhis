@@ -633,9 +633,13 @@ a.RegFee, a.IsBook, a.ghlx, a.zlxm, a.weekdd, a.IsCancel";
                 if (rec == null) return ResponseBaseOld.Fail("Hủy đặt hẹn thất bại, trạng thái đặt hẹn hiện tại không thể hủy");
                 if (SettDb.Str(rec, "kh") != para.Get("kh")) return ResponseBaseOld.Fail("Thao tác thất bại, thông tin thẻ bất thường");
                 if (SettDb.Str(rec, "yyzt") != SettConstants.YyBook) return ResponseBaseOld.Fail("Hủy đặt hẹn thất bại, trạng thái đặt hẹn hiện tại không thể hủy");
+                // dot-477: guard yyzt=YyBook như pre-check trong UPDATE — trước đây
+                // đặt hẹn đã bị hủy/đăng ký giữa pre-check nolock và update vẫn n=1
+                // và trả Ok hủy thành công lần nữa.
                 using (var cmd = new SqlCommand(@"update mz_gh_book set yyzt=@cancel, CancelReason=@cr, CancelTime=getdate(), LastModifyTime=getdate()
-where BookId=@bid and OrganizeId=@org and zt='1'", conn))
+where BookId=@bid and OrganizeId=@org and zt='1' and yyzt=@book", conn))
                 {
+                    cmd.Parameters.Add(SettDb.P("@book", SettConstants.YyBook));
                     cmd.Parameters.Add(SettDb.P("@cancel", SettConstants.YyCancel));
                     cmd.Parameters.Add(SettDb.P("@cr", req.AppId + ";" + para.Get("lxdh")));
                     cmd.Parameters.Add(SettDb.P("@bid", para.Get("bookId")));
