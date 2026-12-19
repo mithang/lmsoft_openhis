@@ -18,7 +18,9 @@ interface TypeOption {
 /**
  * Bảo trì hạng mục QC (SysItem/Index + Form gốc, dot-143): chọn loại mẫu
  * bệnh án (cây loại thật), danh sách hạng mục GetZkxmList, thêm/sửa
- * SubmitForm, xóa ZkDetailDel — ghi thật qua MRQC.API.
+ * SubmitForm, xóa ZkDetailDel — ghi thật qua MRQC.API. dot-1550: empty chỉ
+ * kết luận cho loại mẫu đã tải thành công; chưa tải/lỗi tải hiện riêng,
+ * không khẳng định tĩnh dữ liệu mẫu chưa có hạng mục.
  */
 export function HangMucClient() {
   const [types, setTypes] = useState<TypeOption[]>([]);
@@ -27,6 +29,8 @@ export function HangMucClient() {
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [loadedFor, setLoadedFor] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [form, setForm] = useState({ Id: '', Name: '', Bllmbmc: '', zklx: '', Score: '0', Remark: '', Px: '' });
 
@@ -55,14 +59,16 @@ export function HangMucClient() {
 
   const load = useCallback(async (id: string) => {
     setLoading(true);
-    setError(null);
+    setLoadError(null);
     try {
       const res = await fetch(`/api/qc/hang-muc?blmbId=${encodeURIComponent(id)}`);
       const json = (await res.json()) as { ok: boolean; data?: Row[]; error?: string };
       if (!json.ok) throw new Error(json.error ?? 'Không tải được hạng mục QC');
       setRows(json.data ?? []);
+      setLoadedFor(id);
     } catch (e) {
-      setError(friendlyErrorMessage(e, 'Không kết nối được máy chủ'));
+      setLoadError(friendlyErrorMessage(e, 'Không kết nối được máy chủ'));
+      setLoadedFor(null);
       setRows([]);
     } finally {
       setLoading(false);
@@ -153,7 +159,7 @@ export function HangMucClient() {
         </label>
         <label className="flex flex-col gap-1 text-sm font-medium text-slate-800">
           Hoặc nhập mã loại mẫu trực tiếp
-          <input value={blmbId} onChange={(e) => setBlmbId(e.target.value)} placeholder="bản gốc" className={inputCls} />
+          <input value={blmbId} onChange={(e) => setBlmbId(e.target.value)} placeholder="Mã loại mẫu bệnh án" className={inputCls} />
         </label>
         <div>
           <AppButton type="submit" loading={loading}>
@@ -162,6 +168,13 @@ export function HangMucClient() {
         </div>
       </form>
 
+      {loadError ? (
+        <div className="mt-4 flex flex-wrap items-center gap-2 rounded-md bg-red-50 px-3 py-2 text-sm text-red-800" role="alert">
+          <span>{loadError} Danh sách trống ở đây không có nghĩa là loại mẫu chưa có hạng mục.</span>
+          <button type="button" className="min-h-[44px] rounded-md border border-red-300 px-3 font-semibold" disabled={loading}
+            onClick={() => void load(blmbId)}>Thử lại</button>
+        </div>
+      ) : null}
       {error ? (
         <p className="mt-4 rounded-md bg-red-50 px-3 py-2 text-sm text-red-800" role="alert">
           {error}
@@ -219,8 +232,20 @@ export function HangMucClient() {
           rows={rows}
           loading={loading}
           getRowKey={(r: Row, i: number) => `${String(r.Id ?? i)}`}
-          emptyTitle="Chưa có hạng mục nào cho loại mẫu này"
-          emptyDescription="Chọn loại mẫu bệnh án rồi bấm Tải hạng mục. Dữ liệu mẫu hiện chưa có hạng mục gắn loại mẫu — thêm mới bằng biểu mẫu bên dưới."
+          emptyTitle={
+            loadError
+              ? 'Chưa tải được hạng mục'
+              : loadedFor === blmbId && blmbId !== ''
+                ? 'Chưa có hạng mục nào cho loại mẫu này'
+                : 'Chưa tải hạng mục'
+          }
+          emptyDescription={
+            loadError
+              ? 'Kiểm tra lỗi phía trên rồi bấm Thử lại hoặc Tải hạng mục.'
+              : loadedFor === blmbId && blmbId !== ''
+                ? 'Loại mẫu đã chọn chưa có hạng mục trong dữ liệu trả về — thêm mới bằng biểu mẫu bên dưới.'
+                : 'Chọn loại mẫu bệnh án rồi bấm Tải hạng mục.'
+          }
         />
       </div>
 

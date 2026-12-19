@@ -8,7 +8,8 @@ export const dynamic = 'force-dynamic';
 /**
  * /cai-dat — Cài đặt hệ thống MRQC (dot-160): Sys_Config thật qua MRQC.API
  * Default/SysConfigList + SysConfigSubmit (BFF /api/qc/cai-dat, allowlist cố định).
- * DB demo có 0 dòng nên danh sách rỗng là đúng, không phải lỗi.
+ * dot-1550: trống/lỗi do kết quả tải thật quyết định, không khẳng định tĩnh
+ * dữ liệu mẫu có 0 dòng trên giao diện.
  */
 export default async function SettingsPage() {
   const operator = await requireOperator();

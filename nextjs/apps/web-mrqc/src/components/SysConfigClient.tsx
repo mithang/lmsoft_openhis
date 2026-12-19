@@ -3,7 +3,9 @@
 /**
  * dot-160 — cài đặt hệ thống MRQC: đọc Sys_Config thật qua BFF /api/qc/cai-dat
  * (MRQC.API Default/SysConfigList) + sửa Value theo Code (SysConfigSubmit,
- * đảo ngược bằng ghi lại giá trị cũ). DB demo 0 dòng → danh sách rỗng là đúng.
+ * đảo ngược bằng ghi lại giá trị cũ). dot-1550: danh sách trống chỉ kết luận
+ * sau khi tải thành công (theo từ khóa đã áp dụng); lỗi tải hiện riêng kèm
+ * thử lại, không khẳng định tĩnh dữ liệu mẫu có 0 dòng.
  */
 import { useCallback, useEffect, useState } from 'react';
 import { formatCellValue, friendlyErrorMessage } from '@his-next/i18n';
@@ -26,19 +28,23 @@ export function SysConfigClient() {
   const [code, setCode] = useState('');
   const [value, setValue] = useState('');
   const [error, setError] = useState('');
+  const [loadError, setLoadError] = useState('');
+  const [loadedKeyword, setLoadedKeyword] = useState<string | null>(null);
   const [msg, setMsg] = useState('');
   const [loading, setLoading] = useState(false);
   const [busy, setBusy] = useState(false);
 
   const load = useCallback(async (kw: string) => {
-    setLoading(true); setError('');
+    setLoading(true); setLoadError('');
     try {
       const res = await fetch(`/api/qc/cai-dat?keyword=${encodeURIComponent(kw)}`);
       const json = (await res.json().catch(() => null)) as { ok?: boolean; data?: SysConfigRow[]; error?: string } | null;
       if (!res.ok || !json?.ok) throw new Error(json?.error || `máy chủ trả HTTP ${res.status}`);
       setRows(json.data ?? []);
+      setLoadedKeyword(kw);
     } catch (e) {
-      setError(friendlyErrorMessage(e, 'Không tải được cấu hình hệ thống'));
+      setLoadError(friendlyErrorMessage(e, 'Không tải được cấu hình hệ thống'));
+      setLoadedKeyword(null);
       setRows([]);
     } finally { setLoading(false); }
   }, []);
@@ -56,8 +62,23 @@ export function SysConfigClient() {
           <button className={btnCls} type="submit" disabled={loading}>{loading ? 'Đang tải…' : 'Truy vấn'}</button>
         </div>
       </form>
+      {loadError ? (
+        <div role="alert" className="mb-2 flex flex-wrap items-center gap-2 rounded-md bg-red-50 px-3 py-2 text-sm text-red-800">
+          <span>{loadError} Danh sách trống ở đây không có nghĩa là chưa có dòng cấu hình nào.</span>
+          <button type="button" className="min-h-[44px] rounded-md border border-red-300 px-3 font-semibold" disabled={loading}
+            onClick={() => void load(keyword)}>Thử lại</button>
+        </div>
+      ) : null}
       {error ? <p role="alert" className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-800">{error}</p> : null}
-      <p className="mb-2 text-sm text-slate-600">Tổng số dòng: {rows.length}</p>
+      <p className="mb-2 text-sm text-slate-600">
+        {loading && loadedKeyword === null
+          ? 'Đang tải danh sách cấu hình…'
+          : loadError
+            ? 'Chưa tải được danh sách cấu hình.'
+            : loadedKeyword?.trim()
+              ? `Số dòng khớp từ khóa: ${rows.length}`
+              : `Tổng số dòng: ${rows.length}`}
+      </p>
       <div className="overflow-x-auto rounded-md border border-slate-200 bg-white">
         <table className="min-w-full text-left text-sm">
           <thead className="bg-slate-100"><tr>
@@ -77,9 +98,12 @@ export function SysConfigClient() {
                 <td className="break-words px-3 py-2">{formatCellValue(row.LastModifyTime ?? '', 'lastModifyTime')}</td>
               </tr>
             ))}
-            {!rows.length && !loading ? (
+            {!rows.length && !loading && !loadError && loadedKeyword !== null ? (
               <tr><td className="px-3 py-4 text-slate-500" colSpan={6}>
-                Không có dòng cấu hình nào (dữ liệu thật từ hệ thống gốc; dữ liệu mẫu MRQC hiện có 0 dòng cấu hình).</td></tr>
+                {loadedKeyword.trim()
+                  ? `Không tìm thấy dòng cấu hình nào khớp từ khóa “${loadedKeyword.trim()}”.`
+                  : 'Chưa có dòng cấu hình nào trong dữ liệu trả về của tổ chức này.'}
+              </td></tr>
             ) : null}
           </tbody>
         </table>
