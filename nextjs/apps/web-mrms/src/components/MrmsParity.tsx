@@ -12,6 +12,16 @@ import { fieldLabel, formatCellValue, formatNumber, friendlyErrorMessage } from 
 export interface Field { name: string; label: string; type?: string; placeholder?: string; required?: boolean; options?: { value: string; label: string }[]; defaultValue?: string; step?: string }
 export interface Column { key: string; label: string }
 
+/**
+ * dot-453: nhãn cột kỹ thuật "Id"/"id"/"ID" (cột tự động/scaffold) hiển thị
+ * tiếng Việt theo key; chỉ đổi nhãn, giữ nguyên key/payload.
+ */
+export function columnLabel(c: Column): string {
+  if (!/^id$/i.test(c.label.trim())) return c.label;
+  const label = fieldLabel(c.key);
+  return label === 'Trường dữ liệu' ? 'Mã' : label;
+}
+
 async function callParity(endpoint: string, params: Record<string, unknown>) {
   const res = await fetch('/api/mrms/parity', {
     method: 'POST',
@@ -75,9 +85,10 @@ export function ParityGrid(props: {
     ? [...Object.keys(rows[0])].sort((a, b) =>
         Number(/^id\d*$/i.test(a) || /Id$/.test(a)) - Number(/^id\d*$/i.test(b) || /Id$/.test(b)))
     : [];
-  const cols: Column[] = props.columns?.length
+  const cols: Column[] = (props.columns?.length
     ? props.columns
-    : autoKeys.slice(0, 8).map((k) => ({ key: k, label: fieldLabel(k) }));
+    : autoKeys.slice(0, 8).map((k) => ({ key: k, label: fieldLabel(k) })))
+    .map((c) => ({ ...c, label: columnLabel(c) }));
 
   return (
     <section className="mt-4" data-testid="parity-grid">
