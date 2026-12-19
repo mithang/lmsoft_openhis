@@ -21,8 +21,15 @@ import { GET as sessionGET } from '@/app/api/auth/session/route';
 /**
  * dot-517 — khóa tĩnh BFF security cho web-base-web (đối chiếu code thật tại
  * base caac49cc1, không copy số portal khác):
- * - 33 route /api/**: đúng 3 miễn guard session (auth/login, auth/logout,
- *   auth/sso-adopt), 30 còn lại guard 401 trước parse/query/params/upstream.
+ * - 34 route /api/**: đúng 4 miễn guard session (auth/login, auth/logout,
+ *   auth/sso-adopt, health), 30 còn lại guard 401 trước
+ *   parse/query/params/upstream.
+ * - dot-1281: thêm health/route.ts unauth của dot-1272 vào inventory +
+ *   exempt (33→34 route, guarded giữ 30), khóa health hằng số
+ *   { ok, app, port: 3538 } không session/env và middleware exempt
+ *   exact-match '/api/health'. Thứ tự merge parent:
+ *   dot-523 → dot-540 → dot-517 → dot-1281 → dot-1272 (1281+1272 là một
+ *   cặp: lock này chỉ xanh sau khi health của dot-1272 đã vào).
  * - Parity route /api/base (base-bff.ts): 401 trước 403 (allowlist exact-match
  *   77 đọc / 47 ghi) trước sanitize trước upstream; body hỏng 400 chỉ sau khi
  *   đã qua session. Upstream `callBase` mock hoàn toàn — không gọi mạng/DB,
@@ -111,16 +118,26 @@ describe('dot517 khóa tĩnh mọi BFF route web-base-web', () => {
     }))
     .sort((a, b) => a.rel.localeCompare(b.rel));
 
-  it('đúng 33 route; miễn guard session chỉ login/logout/sso-adopt', () => {
-    expect(routes).toHaveLength(33);
+  it('đúng 34 route; miễn guard session chỉ login/logout/sso-adopt/health', () => {
+    expect(routes).toHaveLength(34);
     // sso-adopt có đọc getSession (đã có phiên thì redirect) nhưng không phải
-    // guard 401 — miễn theo path tường minh, 30 route còn lại bắt buộc guard.
-    const exempt = ['auth/login/route.ts', 'auth/logout/route.ts', 'auth/sso-adopt/route.ts'];
+    // guard 401; health (dot-1272) unauth hằng số, không đọc session/DB/env
+    // (khóa riêng bên dưới) — cả hai miễn theo path tường minh, 30 route còn
+    // lại bắt buộc guard. Thêm exempt mới phải sửa test này có chủ đích.
+    const exempt = [
+      'auth/login/route.ts',
+      'auth/logout/route.ts',
+      'auth/sso-adopt/route.ts',
+      'health/route.ts',
+    ];
+    expect(exempt).toHaveLength(4);
     for (const rel of exempt) {
       expect(routes.some((r) => r.rel === rel), rel).toBe(true);
     }
     const guarded = routes.filter((r) => !exempt.includes(r.rel));
+    // 30 guarded + 4 exempt = 34; health không làm nới guard route nào khác.
     expect(guarded).toHaveLength(30);
+    expect(guarded.length + exempt.length).toBe(routes.length);
     for (const route of guarded) {
       expect(
         /getSession\(|getCatalogOperator\(|getUsersOperator\(|baseBffGet|baseBffPost/.test(route.src),
@@ -133,7 +150,12 @@ describe('dot517 khóa tĩnh mọi BFF route web-base-web', () => {
     const guardTokens = ['getSession(', 'getCatalogOperator(', 'getUsersOperator(', 'baseBffGet', 'baseBffPost'];
     const riskTokens = ['req.json', 'req.text', 'req.formData', 'searchParams', 'await params'];
     for (const route of routes) {
-      if (route.rel.startsWith('auth/login') || route.rel.startsWith('auth/logout') || route.rel.startsWith('auth/sso-adopt')) {
+      if (
+        route.rel.startsWith('auth/login') ||
+        route.rel.startsWith('auth/logout') ||
+        route.rel.startsWith('auth/sso-adopt') ||
+        route.rel === 'health/route.ts'
+      ) {
         continue;
       }
       const guardIdx = Math.min(
@@ -150,6 +172,29 @@ describe('dot517 khóa tĩnh mọi BFF route web-base-web', () => {
         /baseBff(Get|Post)/.test(route.src);
       expect(has401, `${route.rel}: thiếu đường 401`).toBe(true);
     }
+  });
+
+  it('health (dot-1272): unauth hằng số {ok,web-base-web,3538}; middleware exempt exact-match /api/health', () => {
+    const health = routes.find((r) => r.rel === 'health/route.ts');
+    expect(health?.src).toContain('export function GET()');
+    expect(health?.src).toContain(
+      "NextResponse.json({ ok: true, app: 'web-base-web', port: 3538 })",
+    );
+    // Unauth thật: không session/cookie/query/env/upstream, không 401-guard giả.
+    expect(health?.src).not.toMatch(
+      /getSession|SESSION_COOKIE|cookies|searchParams|process\.env|fetch\(/,
+    );
+    expect(health?.src).not.toContain('{ status: 401 }');
+
+    const mw = readFileSync(join(process.cwd(), 'src/middleware.ts'), 'utf8');
+    // Exact-match duy nhất cho health — prefix '/api/health*' không được exempt.
+    expect(mw.split("pathname === '/api/health'")).toHaveLength(2);
+    expect(mw).not.toContain("pathname.startsWith('/api/health')");
+    // Các exempt cũ giữ nguyên, không nới guard khác nhân tiện health.
+    expect(mw).toContain("pathname === '/login'");
+    expect(mw).toContain("pathname.startsWith('/api/auth/')");
+    expect(mw).toContain("pathname.startsWith('/_next/')");
+    expect(mw).toContain("pathname === '/favicon.ico'");
   });
 
   it('helper guard catalog/users thật sự về getSession + 401; base route ủy quyền baseBff', () => {
