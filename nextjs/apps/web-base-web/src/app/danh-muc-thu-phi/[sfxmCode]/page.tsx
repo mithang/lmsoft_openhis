@@ -4,7 +4,7 @@ import { Shell } from '@/components/Shell';
 import { DetailGroups, fmtDetail } from '@/components/DetailGroups';
 import { DEMO_ORGANIZE_ID, getChargeItemByCode } from '@/lib/manage-api';
 import { requireOperator } from '@/lib/require-operator';
-import { flagLabel } from '@/lib/code-labels';
+import { flagLabel, zfxzLabel } from '@/lib/code-labels';
 
 export const dynamic = 'force-dynamic';
 
@@ -52,7 +52,7 @@ export default async function ChargeItemDetailPage({
               { label: 'Tên hạng mục', value: fmtDetail(row.sfxmmc) },
               { label: 'Mã phiên âm', value: fmtDetail(row.py) },
               { label: 'Mã nhóm thu phí', value: fmtDetail(row.sfdlCode) },
-              { label: 'Loại hạng mục', value: fmtDetail(row.dllx) },
+              { label: 'Loại hạng mục', value: fmtDetail(row.dllx) } /* dllx = Name loại sẵn từ backend, không phải mã */,
               { label: 'Mã phân loại', value: fmtDetail(row.flCode) },
             ],
           },
@@ -62,7 +62,7 @@ export default async function ChargeItemDetailPage({
               { label: 'Đơn giá', value: fmtDetail(row.dj, 'dj') },
               { label: 'Đơn vị', value: fmtDetail(row.dw) },
               { label: 'Tỷ lệ tự trả', value: fmtDetail(row.zfbl) },
-              { label: 'Tính chất tự trả', value: fmtDetail(row.zfxz) },
+              { label: 'Tính chất tự trả', value: zfxzLabel(row.zfxz) },
               { label: 'Mã BHYT', value: fmtDetail(row.ybdm) },
               { label: 'Mã BHYT quốc gia', value: fmtDetail(row.gjybdm) },
               { label: 'Tên BHYT quốc gia', value: fmtDetail(row.gjybmc) },

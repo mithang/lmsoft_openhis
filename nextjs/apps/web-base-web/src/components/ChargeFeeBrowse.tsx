@@ -189,7 +189,7 @@ export function ChargeFeeBrowse() {
             columns={[
               { key: 'sfxmCode', label: 'Mã hạng mục', field: 'sfxmCode' },
               { key: 'sfxmmc', label: 'Tên hạng mục', field: 'sfxmmc' },
-              { key: 'dllx', label: 'Loại', field: 'dllx' },
+              { key: 'dllx', label: 'Loại hạng mục', field: 'dllx' },
               { key: 'dw', label: 'Đơn vị', field: 'dw' },
               { key: 'dj', label: 'Đơn giá', field: 'dj' },
               { key: 'ybdm', label: 'Mã BHYT', field: 'ybdm' },

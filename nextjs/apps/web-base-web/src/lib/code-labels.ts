@@ -32,6 +32,20 @@
  * - sys-items `type`: GetItemDetailsList trả Type = Sys_Items.Code
  *   (khóa consumer, vd OrganizeType), không kèm Name của loại; không
  *   hardcode dictionary tên loại.
+ * - zfxz (thuốc + hạng mục thu phí): formatter colModel gốc
+ *   SysMedicine/Index.cshtml và SysChargeItem/Index.cshtml cùng map
+ *   0 Được thanh toán/1 Tự trả/2 Tự trả theo loại/3 Tự túc hoàn toàn/
+ *   4 Loại A/5 Loại B/6 Loại C = EnumZiFuXingZhi (EnumDB.cs);
+ *   EnumZFXZv2/form chỉ cho chọn 1/4/5/6 nhưng hiển thị gốc phủ 0–6.
+ * - jzlx (thuốc): form SysMedicineAdd.cshtml nhãn "Loại ghi sổ khu
+ *   bệnh", dropdown EnumBQJZQZ (EnumDB.cs) Day=1 "Làm tròn theo ngày",
+ *   Times=2 "Làm tròn theo lần"; CIS DoctorserviceDmnService CASE
+ *   1 day/2 times khớp. Giá trị 0 mâu thuẫn nguồn (CIS
+ *   InpatientOrderPackage 0=times; comment SysMedicinePropertyEntity
+ *   0=mỗi bữa/1=mỗi lần) nên 0 giữ mã, không đoán.
+ * - dllx (hạng mục thu phí): KHÔNG phải mã — ChargeItemService
+ *   (Center) select lxmc.Name dllx (tên loại ChargeCateType từ
+ *   V_C_Sys_ItemsDetail) nên hiển thị text sẵn, không map.
  * - zxks (hạng mục thu phí): SysChargeItem Form.cshtml "Khoa thực hiện
  *   mặc định" bindSelect Department/GetTreeSelectJson — giá trị là mã
  *   khoa, chi tiết không có lookup tên khoa nên giữ mã, sửa nhãn đúng.
@@ -41,6 +55,21 @@ export const DLLB_LABELS: Record<string, string> = {
   '1': 'Thuốc',
   '2': 'Hạng mục điều trị',
   '3': 'Hạng mục không điều trị',
+};
+
+export const ZFXZ_LABELS: Record<string, string> = {
+  '0': 'Được thanh toán',
+  '1': 'Tự trả',
+  '2': 'Tự trả theo loại',
+  '3': 'Tự túc hoàn toàn',
+  '4': 'Loại A',
+  '5': 'Loại B',
+  '6': 'Loại C',
+};
+
+export const JZLX_LABELS: Record<string, string> = {
+  '1': 'Làm tròn theo ngày',
+  '2': 'Làm tròn theo lần',
 };
 
 export const BRXZLB_LABELS: Record<string, string> = {
@@ -59,6 +88,16 @@ export function labelFromMap(v: unknown, labels: Record<string, string>): string
   const s = codeText(v);
   if (s === null) return '—';
   return labels[s] ?? s;
+}
+
+/** zfxz theo formatter gốc/EnumZiFuXingZhi; rỗng "—", mã lạ giữ mã. */
+export function zfxzLabel(v: unknown): string {
+  return labelFromMap(v, ZFXZ_LABELS);
+}
+
+/** jzlx theo EnumBQJZQZ/form gốc (1/2); 0 mâu thuẫn nguồn nên giữ mã. */
+export function jzlxLabel(v: unknown): string {
+  return labelFromMap(v, JZLX_LABELS);
 }
 
 /** languageType: "en" → Tiếng Anh; rỗng → Mặc định; mã lạ giữ mã. */

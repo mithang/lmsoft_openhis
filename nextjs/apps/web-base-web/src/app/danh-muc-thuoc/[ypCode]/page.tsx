@@ -4,7 +4,7 @@ import { Shell } from '@/components/Shell';
 import { DetailGroups, fmtDetail } from '@/components/DetailGroups';
 import { DEMO_ORGANIZE_ID, getMedicineByCode } from '@/lib/manage-api';
 import { requireOperator } from '@/lib/require-operator';
-import { flagLabel } from '@/lib/code-labels';
+import { flagLabel, jzlxLabel, zfxzLabel } from '@/lib/code-labels';
 
 export const dynamic = 'force-dynamic';
 
@@ -49,12 +49,12 @@ export default async function MedicineDetailPage({ params }: { params: Promise<{
           {
             title: 'Dạng / liều',
             rows: [
-              { label: 'Dạng bào chế', value: fmtDetail(row.jx) },
+              { label: 'Dạng bào chế (mã)', value: fmtDetail(row.jx) },
               { label: 'Hàm lượng', value: jl },
               { label: 'Quy cách', value: fmtDetail(row.ypgg) },
               { label: 'Số lượng / đơn vị đóng gói', value: `${fmtDetail(row.bzs)} / ${fmtDetail(row.bzdw)}` },
               { label: 'Liều dùng', value: `${fmtDetail(row.cfl)} / ${fmtDetail(row.cfdw)}` },
-              { label: 'Loại kê đơn', value: fmtDetail(row.jzlx) },
+              { label: 'Loại ghi sổ khu bệnh', value: jzlxLabel(row.jzlx) },
             ],
           },
           {
@@ -62,10 +62,10 @@ export default async function MedicineDetailPage({ params }: { params: Promise<{
             rows: [
               { label: 'Nhà sản xuất', value: fmtDetail(row.ycmc) },
               { label: 'Đơn vị cung ứng', value: fmtDetail(row.ghdw) },
-              { label: 'Nhóm thuốc', value: fmtDetail(row.dlCode) },
-              { label: 'Đường dùng', value: fmtDetail(row.yfCode) },
-              { label: 'Phân loại thuốc', value: fmtDetail(row.ypflCode) },
-              { label: 'Xuất xứ', value: fmtDetail(row.ypcd) },
+              { label: 'Nhóm thuốc (mã)', value: fmtDetail(row.dlCode) },
+              { label: 'Đường dùng (mã)', value: fmtDetail(row.yfCode) },
+              { label: 'Phân loại thuốc (mã)', value: fmtDetail(row.ypflCode) },
+              { label: 'Xuất xứ (mã)', value: fmtDetail(row.ypcd) },
             ],
           },
           {
@@ -78,7 +78,7 @@ export default async function MedicineDetailPage({ params }: { params: Promise<{
               { label: 'Giá bán lẻ', value: fmtDetail(row.lsj, 'lsj') },
               { label: 'Giá sỉ', value: fmtDetail(row.pfj, 'pfj') },
               { label: 'Tỷ lệ tự trả', value: fmtDetail(row.zfbl) },
-              { label: 'Tính chất tự trả', value: fmtDetail(row.zfxz) },
+              { label: 'Tính chất tự trả', value: zfxzLabel(row.zfxz) },
             ],
           },
         ]}

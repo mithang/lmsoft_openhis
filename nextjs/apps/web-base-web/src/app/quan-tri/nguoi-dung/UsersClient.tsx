@@ -258,7 +258,7 @@ export function UsersClient() {
               key: 'org',
               header: 'Tổ chức',
               // dot-1410: chi ten to chuc; organizeId la GUID ky thuat, khong hien tho.
-              render: (r: UserRow) => r.organizeName ?? '—',
+              render: (r: UserRow) => r.organizeName?.trim() || '—',
             },
             {
               key: 'status',
