@@ -325,15 +325,25 @@ describe('dot-1329 bốn trang đích đúng bảng spec §4', () => {
     expect(src).not.toContain('promptField');
   });
 
-  it('uy-quyen-thuoc: rel_lxname/rel_name cột-only, rel_value required giữ nguyên', () => {
+  it('uy-quyen-thuoc: rel_*name/rel_value cột-only, 3 field dieu kien dot-1726', () => {
+    // dot-1726: ypsxCode/sfdlCode/kssCode hideInTable+required dieu
+    // kien theo rel_lxcode, rel_value hideInForm; audit dot-1677
+    // (tuples cu thieu 4 audit, fix-forward exact day du 14 field).
     expect(tuples('thanh-toan/uy-quyen-thuoc')).toEqual([
       ['qxCode', false, false, true],
       ['qxmc', false, false, false],
       ['rel_lxcode', false, false, true],
       ['rel_lxname', false, true, false],
-      ['rel_value', false, false, true],
+      ['ypsxCode', true, false, true],
+      ['sfdlCode', true, false, true],
+      ['kssCode', true, false, true],
+      ['rel_value', false, true, false],
       ['rel_name', false, true, false],
       ['zt', false, false, false],
+      ['CreatorCode', false, true, false],
+      ['CreateTime', false, true, false],
+      ['LastModifierCode', false, true, false],
+      ['LastModifyTime', false, true, false],
     ]);
     const src = page('thanh-toan/uy-quyen-thuoc');
     expect(src).toContain("idField: 'qxId'");

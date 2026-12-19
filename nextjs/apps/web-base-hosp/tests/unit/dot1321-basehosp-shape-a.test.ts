@@ -44,13 +44,15 @@ describe('dot-1321 BaseHosp shape A', () => {
     expect(fieldsOf(src)).toContain('ssdj');
   });
 
-  it('uy-quyen-thuoc: xóa 4 field ma div_*/sfdlCode, rel_value required', () => {
+  it('uy-quyen-thuoc: xóa 3 field ma div_*, 3 field dieu kien that dot-1726', () => {
     const src = page('thanh-toan/uy-quyen-thuoc');
-    for (const ghost of ['div_ypsx', 'div_sfdl', 'div_kss', 'sfdlCode']) {
+    for (const ghost of ['div_ypsx', 'div_sfdl', 'div_kss']) {
       expect(src).not.toContain(ghost);
     }
-    expect(src).toContain("{ name: 'rel_value', label: 'Giá trị liên hệ', required: true }");
-    expect(fieldsOf(src)).toEqual(['qxCode', 'qxmc', 'rel_lxcode', 'rel_lxname', 'rel_value', 'rel_name', 'zt', 'CreatorCode', 'CreateTime', 'LastModifierCode', 'LastModifyTime']); // +rel_*name hideInForm dot-1329, +audit hideInForm dot-1677
+    // dot-1726: sfdlCode/ypsxCode/kssCode la field dieu kien that cua
+    // form goc (showWhen rel_lxcode), rel_value cot-only hideInForm.
+    expect(src).toContain("{ name: 'rel_value', label: 'Giá trị liên hệ', hideInForm: true }");
+    expect(fieldsOf(src)).toEqual(['qxCode', 'qxmc', 'rel_lxcode', 'rel_lxname', 'ypsxCode', 'sfdlCode', 'kssCode', 'rel_value', 'rel_name', 'zt', 'CreatorCode', 'CreateTime', 'LastModifierCode', 'LastModifyTime']); // +rel_*name hideInForm dot-1329, +audit hideInForm dot-1677, +ypsx/sfdl/kss dieu kien dot-1726
   });
 
   it('quan-he-uy-quyen-thuoc: phần cột nhân viên SysStaffVO, bỏ qxCode', () => {

@@ -216,7 +216,7 @@ describe('dot-1627 FK selectors + dict live + typelevel BaseHosp', () => {
     expect(anti).toContain("{ name: 'qxjbmc', label: 'Cấp quyền', hideInForm: true }");
     expect(anti).not.toContain("{ name: 'zt'");
     // exact-set toan src: khong selector FK ngoai nhom da ra
-    expect(srcCount("optionsAction: 'ChargeCategory_GetTreeSelectJson'")).toBe(13);
+    expect(srcCount("optionsAction: 'ChargeCategory_GetTreeSelectJson'")).toBe(14); // dot-1726 +sfdlCode uy-quyen-thuoc dieu kien rel_lxcode=2
     expect(srcCount("optionsAction: 'Department_GetTreeSelectJson'")).toBe(7); // dot-1705 +tab sfxm zxks
     expect(srcCount("optionsDependsOn: 'bqCode'")).toBe(1); // chi bfCode giuong benh
     expect(srcCount("name: 'nbdlCode'")).toBe(0);

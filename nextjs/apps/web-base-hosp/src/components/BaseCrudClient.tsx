@@ -46,6 +46,23 @@ export interface BaseField {
    * optionsAction (select FK): cột bảng giữ nguyên giá trị gốc,
    * không map nhãn. */
   suggestionsAction?: string;
+  /** dot-1726: field dieu kien nhu div_ypsx/div_sfdl/div_kss form goc
+   * SysMedicineAuthority/Form (getSelectByLx theo rel_lxcode): chi
+   * render + validate required + vao payload khi form[field] ===
+   * equals; field an khong gui (goc chi suy rel_value tu div dang
+   * hien). Khong khai = hien moi luc nhu cu. */
+  showWhen?: { field: string; equals: string };
+  /** dot-1726: gui entity[submitAsEntity] thay entity[name] (ypsxCode/
+   * sfdlCode/kssCode deu suy thanh rel_value nhu submitForm goc). */
+  submitAsEntity?: string;
+  /** dot-1726: field entity suy ra gui kem khi field nay hien va co
+   * gia tri (rel_lxywcode/rel_lxywdesc theo loai nhu goc). */
+  submitDerived?: Record<string, string>;
+  /** dot-1726: preload sua lay tu src[preloadFrom] thay src[name]
+   * (entity chi co rel_value, khong co ypsxCode/sfdlCode/kssCode);
+   * chi nap khi showWhen khop ban ghi, khong khop giu defaultValue
+   * nhu select goc van giu selected mac dinh khi doi loai. */
+  preloadFrom?: string;
   placeholder?: string;
   required?: boolean;
   /** Giá trị mặc định khi thêm mới (select gốc không có option rỗng, vd qxjb=0). */
@@ -74,6 +91,33 @@ export const tableFields = (fields: BaseField[]) =>
   fields.filter((f) => !f.hideInTable && !f.createOnly && f.type !== 'password');
 /** dot-1329: field vào form/payload (loại cột-only, giữ form-only kể cả required). */
 export const formFields = (fields: BaseField[]) => fields.filter((f) => !f.hideInForm);
+
+/** dot-1726: field dieu kien (showWhen) co hien trong form hien tai
+ * khong; khong khai showWhen = luon hien. Gia tri thieu = ''. */
+export function fieldVisibleInForm(
+  field: BaseField,
+  form: Record<string, string>,
+): boolean {
+  if (!field.showWhen) return true;
+  return (form[field.showWhen.field] ?? '') === field.showWhen.equals;
+}
+
+/** dot-1726: gia tri preload field preloadFrom khi sua: chi nap
+ * src[preloadFrom] khi showWhen khop ban ghi (optionValue goc chi ap
+ * vao div cua dung loai), khong khop/thieu -> defaultValue ?? ''. */
+export function conditionalPreloadValue(
+  field: BaseField,
+  src: Record<string, unknown>,
+): string {
+  if (
+    field.showWhen &&
+    String(src[field.showWhen.field] ?? '') !== field.showWhen.equals
+  ) {
+    return field.defaultValue ?? '';
+  }
+  const v = src[field.preloadFrom ?? field.name];
+  return v == null ? (field.defaultValue ?? '') : String(v);
+}
 /** dot-1329: nguồn preload sửa — object dùng luôn, mảng lấy phần tử đầu
  * (Project_GetMlByKmdm trả List<ProjectZbVO>), rỗng/null/không-object -> null. */
 export function pickFormSource(data: unknown): Row | null {
@@ -959,6 +1003,11 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
     }
     const init: Record<string, string> = {};
     for (const f of formFields(config.fields)) {
+      // dot-1726: field dieu kien preload tu rel_value dung loai.
+      if (f.preloadFrom && !f.createOnly) {
+        init[f.name] = conditionalPreloadValue(f, src);
+        continue;
+      }
       // createOnly (mật khẩu) không bao giờ nạp từ bản ghi khi sửa.
       const v = f.createOnly ? null : src[f.name];
       init[f.name] =
@@ -983,6 +1032,9 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
     let hasValue = false;
     for (const f of formFields(config.fields)) {
       if (f.createOnly && editingId) continue;
+      // dot-1726: div an theo loai khong validate/khong gui nhu goc
+      // chi suy rel_value tu div dang hien.
+      if (!fieldVisibleInForm(f, form)) continue;
       // Mật khẩu không trim (khoảng trắng có thể là một phần mật khẩu).
       const v = f.type === 'password' ? (form[f.name] ?? '') : (form[f.name] ?? '').trim();
       if (f.required && v.trim() === '') {
@@ -1007,7 +1059,9 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
         } else if (f.submitTopLevel) {
           topLevel[f.name] = value;
         } else {
-          entity[f.name] = value;
+          entity[f.submitAsEntity ?? f.name] = value;
+          // dot-1726: rel_lxywcode/rel_lxywdesc suy theo loai nhu goc.
+          if (f.submitDerived) Object.assign(entity, f.submitDerived);
         }
         if (f.name !== 'zt' && f.type !== 'password' && !f.submitTopLevel) hasValue = true;
       }
@@ -1727,6 +1781,8 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
               // hẳn khi sửa như gốc ẩn #divCreateAsLoginUser; mật khẩu giữ
               // ô ****** disabled như trước.
               .filter((f) => !(f.createOnly && editingId && f.type !== 'password'))
+              // dot-1726: div dieu kien theo loai (getSelectByLx goc).
+              .filter((f) => fieldVisibleInForm(f, form))
               .map((f) => (
               <label key={f.name} className="min-w-0 text-sm text-slate-700">
                 {f.label}
