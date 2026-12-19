@@ -37,6 +37,8 @@ export function cell(v: unknown, key?: string): string {
 export interface Column {
   key: string;
   label: string;
+  /** dot-1403: formatter hiển thị riêng của cột (vd nhãn enum Pat); không khai -> cell mặc định. */
+  format?: (value: unknown) => string;
 }
 
 export interface Field {
@@ -123,7 +125,7 @@ export function DataTable({ columns, rows }: { columns: Column[]; rows: Row[] })
             <tr key={String(r.Id ?? r.id ?? i)} className="border-b border-slate-100">
               {columns.map((c) => (
                 <td key={c.key} className="px-2 py-2 align-top">
-                  {cell(r[c.key], c.key)}
+                  {c.format ? c.format(r[c.key]) : cell(r[c.key], c.key)}
                 </td>
               ))}
             </tr>

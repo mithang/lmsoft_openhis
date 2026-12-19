@@ -18,6 +18,8 @@
 export interface LookupColumn {
   key: string;
   label: string;
+  /** dot-1403: formatter hiển thị riêng của cột (vd nhãn enum Pat); không khai -> format mặc định. Payload/filter/edit-delete không đổi. */
+  format?: (value: unknown) => string;
 }
 
 export interface LookupNestedSection {
@@ -44,17 +46,18 @@ export function lookupObjectRows(
   for (const col of columns) {
     const value = lookupValue(result, col.key);
     const leaf = col.key.split('.').pop() ?? col.key;
+    const fmt = col.format ? (v: unknown) => col.format!(v) : (v: unknown) => format(v, leaf);
     if (Array.isArray(value)) {
       // dot-1371: chỉ nối mảng scalar (ssdm/ssmcn string[]); mảng object
       // (ss/SysList) thuộc nestedSections, không render thô JSON ở đây.
       const parts = value
         .filter((v) => v !== null && v !== undefined && v !== '' && typeof v !== 'object')
-        .map((v) => format(v, leaf));
+        .map((v) => fmt(v));
       if (parts.length > 0) rows.push({ field: col.label, value: parts.join(', ') });
       continue;
     }
     if (value === null || value === undefined || value === '' || typeof value === 'object') continue;
-    rows.push({ field: col.label, value: format(value, leaf) });
+    rows.push({ field: col.label, value: fmt(value) });
   }
   return rows;
 }

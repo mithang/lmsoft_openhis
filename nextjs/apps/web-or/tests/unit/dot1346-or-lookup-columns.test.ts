@@ -90,9 +90,9 @@ const PANELS: Panel[] = [
       ['WardName', 'Khu bệnh'], ['ch', 'Giường'], ['cwmc', 'Tên giường'],
       ['zybz', 'Dấu hiệu đang nằm viện'], ['ryrq', 'Ngày nhập viện'],
       ['rqrq', 'Ngày vào khu'], ['cqrq', 'Ngày ra khỏi khu'], ['zdmc', 'Chẩn đoán'],
-      ['cyzdmc', 'Chẩn đoán ra viện'], ['ryfs', 'Mã hình thức nhập viện'],
+      ['cyzdmc', 'Chẩn đoán ra viện'], ['ryfs', 'Hình thức nhập viện'],
       ['cyfs', 'Mã phương thức ra khu'], ['brxzmc', 'Loại bệnh nhân'],
-      ['cardtype', 'Mã loại thẻ'], ['hljb', 'Cấp chăm sóc'], ['wzjb', 'Cấp bệnh nặng'],
+      ['cardtype', 'Loại thẻ'], ['hljb', 'Cấp chăm sóc'], ['wzjb', 'Cấp bệnh nặng'],
       ['ysgh', 'Mã bác sĩ điều trị'], ['lxr', 'Người liên hệ'],
       ['lxrgx', 'Quan hệ người liên hệ'], ['Memo', 'Ghi chú'],
     ],
@@ -154,7 +154,7 @@ function declaredColumns(panel: Panel): [string, string][] {
   expect(at, panel.endpoint).toBeGreaterThanOrEqual(0);
   const m = src.slice(at).match(/columns=\{\[([\s\S]*?)\]\}/);
   expect(m, `${panel.endpoint} phải khai columns`).toBeTruthy();
-  return [...m![1].matchAll(/\{key:'([^']+)',label:'([^']+)'\}/g)].map(
+  return [...m![1].matchAll(/\{key:'([^']+)',label:'([^']+)'(?:,format:\w+)?\}/g)].map(
     (x) => [x[1], x[2]] as [string, string],
   );
 }

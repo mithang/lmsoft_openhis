@@ -29,9 +29,9 @@ const ADDED: [string, string][] = [
   ['zybz', 'Dấu hiệu đang nằm viện'],
   ['rqrq', 'Ngày vào khu'],
   ['cqrq', 'Ngày ra khỏi khu'],
-  ['ryfs', 'Mã hình thức nhập viện'],
+  ['ryfs', 'Hình thức nhập viện'],
   ['cyfs', 'Mã phương thức ra khu'],
-  ['cardtype', 'Mã loại thẻ'],
+  ['cardtype', 'Loại thẻ'],
 ];
 
 describe('dot-1365 OR PatList cột ryfs/cyfs + mã còn lại', () => {
@@ -41,7 +41,7 @@ describe('dot-1365 OR PatList cột ryfs/cyfs + mã còn lại', () => {
     expect(at).toBeGreaterThanOrEqual(0);
     const m = src.slice(at).match(/columns=\{\[([\s\S]*?)\]\}/);
     expect(m).toBeTruthy();
-    const cols = [...m![1].matchAll(/\{key:'([^']+)',label:'([^']+)'\}/g)].map(
+    const cols = [...m![1].matchAll(/\{key:'([^']+)',label:'([^']+)'(?:,format:\w+)?\}/g)].map(
       (x) => [x[1], x[2]] as [string, string],
     );
     expect(cols).toHaveLength(26);

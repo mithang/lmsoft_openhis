@@ -1,6 +1,7 @@
 'use client';
 
 import { ActionForm, LookupPanel } from '@/components/OrParity';
+import { cardtypeLabel, ryfsLabel, zybzLabel } from '@/lib/pat-enum-labels';
 
 /** dot-178: tách client để buildParams (function) không truyền từ Server Component (500 RSC). */
 export function LichMoDangKyClient() {
@@ -31,7 +32,7 @@ export function LichMoDangKyClient() {
           ysgh: v.ysgh || null, ysxm: v.ysxm || null, mzys: v.mzys || null, isgl: v.isgl || null,
         } })} />
       <LookupPanel title="Tra bệnh nhân" endpoint="/api/OpApply/GetPatInfo"
-        columns={[{key:'zyh',label:'Số nhập viện'},{key:'blh',label:'Số bệnh án'},{key:'xm',label:'Họ tên'},{key:'sex',label:'Giới tính'},{key:'nl',label:'Tuổi'},{key:'DeptCode',label:'Mã khoa'},{key:'WardCode',label:'Mã khu bệnh'},{key:'WardName',label:'Khu bệnh'},{key:'ch',label:'Giường'},{key:'cwmc',label:'Tên giường'},{key:'zybz',label:'Dấu hiệu đang nằm viện'},{key:'ryrq',label:'Ngày nhập viện'},{key:'rqrq',label:'Ngày vào khu'},{key:'cqrq',label:'Ngày ra khỏi khu'},{key:'zdmc',label:'Chẩn đoán'},{key:'cyzdmc',label:'Chẩn đoán ra viện'},{key:'ryfs',label:'Mã hình thức nhập viện'},{key:'cyfs',label:'Mã phương thức ra khu'},{key:'brxzmc',label:'Loại bệnh nhân'},{key:'cardtype',label:'Mã loại thẻ'},{key:'hljb',label:'Cấp chăm sóc'},{key:'wzjb',label:'Cấp bệnh nặng'},{key:'ysgh',label:'Mã bác sĩ điều trị'},{key:'lxr',label:'Người liên hệ'},{key:'lxrgx',label:'Quan hệ người liên hệ'},{key:'Memo',label:'Ghi chú'}]}
+        columns={[{key:'zyh',label:'Số nhập viện'},{key:'blh',label:'Số bệnh án'},{key:'xm',label:'Họ tên'},{key:'sex',label:'Giới tính'},{key:'nl',label:'Tuổi'},{key:'DeptCode',label:'Mã khoa'},{key:'WardCode',label:'Mã khu bệnh'},{key:'WardName',label:'Khu bệnh'},{key:'ch',label:'Giường'},{key:'cwmc',label:'Tên giường'},{key:'zybz',label:'Dấu hiệu đang nằm viện',format:zybzLabel},{key:'ryrq',label:'Ngày nhập viện'},{key:'rqrq',label:'Ngày vào khu'},{key:'cqrq',label:'Ngày ra khỏi khu'},{key:'zdmc',label:'Chẩn đoán'},{key:'cyzdmc',label:'Chẩn đoán ra viện'},{key:'ryfs',label:'Hình thức nhập viện',format:ryfsLabel},{key:'cyfs',label:'Mã phương thức ra khu'},{key:'brxzmc',label:'Loại bệnh nhân'},{key:'cardtype',label:'Loại thẻ',format:cardtypeLabel},{key:'hljb',label:'Cấp chăm sóc'},{key:'wzjb',label:'Cấp bệnh nặng'},{key:'ysgh',label:'Mã bác sĩ điều trị'},{key:'lxr',label:'Người liên hệ'},{key:'lxrgx',label:'Quan hệ người liên hệ'},{key:'Memo',label:'Ghi chú'}]}
         fields={[{name:'zyh',label:'Số nhập viện',required:true}]}
         buildParams={(v) => ({ zyh: v.zyh })} />
       <LookupPanel title="Tra phẫu thuật" endpoint="/api/Common/GetOperations"
