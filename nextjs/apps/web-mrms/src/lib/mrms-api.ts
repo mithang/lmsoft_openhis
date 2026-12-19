@@ -23,6 +23,25 @@ export class ParityError extends Error {
   }
 }
 
+/**
+ * dot-466 — message lỗi envelope MRMS.API: ưu tiên sub_msg/msg nghiệp vụ
+ * (vd updateRecordStu FailedException "Không tìm thấy thông tin bệnh nhân.");
+ * khi backend chỉ trả sub_code (ArgumentsRequired/Timestamp thiếu, sub_msg
+ * null phía CommonExecute) thì giữ sub_code trong message thay vì chỉ còn
+ * "mã 40004" (BFF route chỉ trả chuỗi error, ParityError.code bị bỏ ở đó).
+ * sub_msg toàn khoảng trắng coi như trống.
+ */
+export function parityErrorMessage(
+  json: { code?: number; sub_code?: string | null; sub_msg?: string | null; msg?: string | null },
+  fallback?: string,
+): string {
+  const detail = json.sub_msg?.trim() || json.msg?.trim();
+  if (detail) return detail;
+  const subCode = json.sub_code?.trim();
+  if (subCode) return `API gốc lỗi ${subCode} (mã ${json.code ?? 'không rõ'})`;
+  return fallback ?? `API gốc lỗi mã ${json.code ?? 'không rõ'}`;
+}
+
 export interface ParityOperator {
   organizeId?: string | null;
   topOrganizeId?: string | null;
@@ -52,9 +71,18 @@ async function fetchToken(): Promise<string> {
     signal: AbortSignal.timeout(30000),
   });
   if (!res.ok) throw new ParityError(`API gốc trả HTTP ${res.status}`, `HTTP_${res.status}`);
-  const json = (await res.json()) as { code?: number; sub_msg?: string; data?: { token?: string } };
+  const json = (await res.json()) as {
+    code?: number;
+    sub_code?: string | null;
+    sub_msg?: string | null;
+    msg?: string | null;
+    data?: { token?: string };
+  };
   if (json.code !== 10000 || !json.data?.token) {
-    throw new ParityError(json.sub_msg || 'Không lấy được mã truy cập API gốc', json.code ?? 'UNKNOWN');
+    throw new ParityError(
+      parityErrorMessage(json, 'Không lấy được mã truy cập API gốc'),
+      json.sub_code || json.code || 'UNKNOWN',
+    );
   }
   return json.data.token;
 }
@@ -163,7 +191,7 @@ export async function callParity<T = unknown>(
       cachedToken = null;
     }
     throw new ParityError(
-      json.sub_msg || json.msg || `API gốc lỗi mã ${json.code ?? 'không rõ'}`,
+      parityErrorMessage(json),
       json.sub_code || json.code || 'UNKNOWN',
     );
   }
