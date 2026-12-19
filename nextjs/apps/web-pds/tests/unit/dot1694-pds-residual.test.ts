@@ -79,8 +79,9 @@ describe('dot-1694 PDS khang-sinh parentId + header gốc', () => {
     expect(linh).toContain("{ key: 'ckbmmc', header: 'Khoa phát thuốc' }");
     expect(linh).toContain("{ key: 'CreateTime', header: 'Thời gian lĩnh' }");
     expect(linh).not.toContain("{ key: 'ckbmmc', header: 'Bộ phận xuất' }");
-    // Field tạo đơn fybmCode giữ nhãn 'Bộ phận xuất' (không phải cột lưới).
-    expect(linh).toContain("{ name: 'fybmCode', label: 'Bộ phận xuất'");
+    // dot-1740: field tạo đơn fybmCode 'Khoa phát thuốc' đúng formTitle
+    // RequisitionForm (trước 'Bộ phận xuất' không có ở view gốc).
+    expect(linh).toContain("{ name: 'fybmCode', label: 'Khoa phát thuốc'");
 
     const don = readApp('src/app/don-hang/page.tsx');
     expect(don).toContain("{ key: 'Sldh', header: 'Số đơn lĩnh' }");

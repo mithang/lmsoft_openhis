@@ -114,9 +114,9 @@ describe('dot-1487 yfbmCode dynamic', () => {
     expect(all.match(/defaultFirstOption: true/g)).toHaveLength(40);
     for (const seg of [
       "{ name: 'yfbmCode', label: 'Kho đích', type: 'select', required: true, ...YFBM_OPTIONS }",
-      "{ name: 'fybmCode', label: 'Bộ phận xuất', type: 'select', required: true, ...YFBM_OPTIONS }",
+      "{ name: 'fybmCode', label: 'Khoa phát thuốc', type: 'select', required: true, ...YFBM_OPTIONS }", // dot-1740: nhãn gốc RequisitionForm
       "{ name: 'rkbm', label: 'Nhà thuốc đích', type: 'select', required: true, optionsEndpoint: '/api/DrugStorage/GetTheLowerYfbmCodeList'",
-      "{ name: 'slbmCode', label: 'Bộ phận lĩnh', type: 'select', required: true, ...YFBM_OPTIONS, defaultFirstOption: true }",
+      "{ name: 'slbmCode', label: 'Khoa lĩnh', type: 'select', required: true, ...YFBM_OPTIONS, defaultFirstOption: true }", // dot-1740
     ]) {
       expect(all).toContain(seg);
     }
