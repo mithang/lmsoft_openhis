@@ -27,6 +27,10 @@ namespace Newtouch.OR.ManageSystem.DomainServices
         /// <returns></returns>
         public IList<SysBqListVO> GetBqlist(string bqcode, string orgId, string staffgh)
         {
+            // dot-1707: orgId null truoc day fallback co so "1" nen thieu
+            // co so van doc khu benh co so 1; method ke ben (GetOplist/
+            // GetStafflist/GetRoomlist) truyen raw orgId fail-closed.
+            // Nay null -> rong, khong khop co so nao. Chi doc.
             string sql = @"select bqcode,bqmc from [NewtouchHIS_Base].dbo.xt_bq a with(nolock)
 where zt='1' and organizeid=@orgId
 ";
@@ -46,7 +50,7 @@ where zt='1' and organizeid=@orgId
             }
 
             return this.FindList<SysBqListVO>(sql, new SugarParameter[] {
-                new SugarParameter("@orgId",orgId??"1"),
+                new SugarParameter("@orgId",orgId??""),
                 new SugarParameter("@bqcode",bqcode==null?"":bqcode),
                 new SugarParameter("@ysgh",staffgh==null?"":staffgh)
             });
@@ -86,13 +90,16 @@ where zt='1' and organizeid=@orgId
             // ssdm rong (toan danh muc, dot-1682) nen chua lo. Loc tien
             // to ma/ten bang tham so nhu y goc (exact hoac prefix, OR
             // ma/ten nhu FilterOperations mot tu). Chi doc.
+            // dot-1707: orgId null khong fallback co so "1" nua (caller
+            // Web ClientsData tu truyen ro rang neu muon, API session
+            // thieu co so thi fail-closed nhu GetOplist ke ben).
             if (!string.IsNullOrWhiteSpace(ssdm))
             {
                 sql += " and (ssdm=@ssdm or ssdm like @ssdmLike or ssmc=@ssdm or ssmc like @ssdmLike) ";
             }
 
             return this.FindList<OperationDicVO>(sql, new SugarParameter[] {
-                new SugarParameter("@orgId",orgId??"1"),
+                new SugarParameter("@orgId",orgId??""),
                 new SugarParameter("@ssdm",ssdm==null?"":ssdm),
                 new SugarParameter("@ssdmLike",(ssdm==null?"":ssdm)+"%")
             });
@@ -141,6 +148,7 @@ where zt='1'  and organizeid=@orgId ";
 
         public IList<ORAnesthesiaEntity> GetAneslistlist(string AnesCode, string orgId)
         {
+            // dot-1707: orgId null khong fallback co so "1" (xem GetBqlist).
             string sql = @"select [OrganizeId],[Id],[AnesCode],[AnesName],[Aneszjm],[zt]
 ,[CreateTime],[CreatorCode],[LastModifyTime],[LastModifierCode]
 from [OR_Anesthesia] with(nolock) 
@@ -152,7 +160,7 @@ where organizeid=@orgId and zt='1' ";
             }
 
             return this.FindList<ORAnesthesiaEntity>(sql, new SugarParameter[] {
-                new SugarParameter("@orgId",orgId??"1"),
+                new SugarParameter("@orgId",orgId??""),
                 new SugarParameter("@AnesCode",AnesCode==null?"":AnesCode)
             });
         }

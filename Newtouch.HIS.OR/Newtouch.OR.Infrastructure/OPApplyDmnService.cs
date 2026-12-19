@@ -47,8 +47,14 @@ namespace Newtouch.OR.ManageSystem.DomainServices
         {
             string sql = "";
             var para = new List<SugarParameter>();
-            para.Add(new SugarParameter("@OrgId", OrgId??"1"));
-            para.Add(new SugarParameter("@ysgh", ysgh??"1"));
+            // dot-1707: OrgId/ysgh null truoc day fallback "1" nen thieu
+            // co so/ma nhan vien van doc benh nhan co so 1 theo khu cua
+            // staffgh "1" (exists StaffWard + type=0 loc a.ysgh). Caller
+            // API/Web deu truyen OrganizeId/rygh session/identity that;
+            // GetPatInfobyzyh ke ben truyen raw fail-closed. Nay null ->
+            // rong, khong khop benh nhan nao. Chi doc.
+            para.Add(new SugarParameter("@OrgId", OrgId??""));
+            para.Add(new SugarParameter("@ysgh", ysgh??""));
 
             if (!string.IsNullOrWhiteSpace(zyh))
             {
@@ -106,7 +112,7 @@ namespace Newtouch.OR.ManageSystem.DomainServices
             }
             else if (type == 0)
             {
-                if (!string.IsNullOrWhiteSpace(ysgh??"1"))
+                if (!string.IsNullOrWhiteSpace(ysgh))
                 {
                     sql += " and a.ysgh=@ysgh ";
                 }
