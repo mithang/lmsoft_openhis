@@ -52,17 +52,22 @@ function clean(v: string | null | undefined): string | null {
   return s ? s : null;
 }
 
+/** dot-1768: NaN/Infinity là typeof number nhưng không phải giá/id thật. */
+function finiteNum(v: number | null | undefined): number | null {
+  return typeof v === 'number' && Number.isFinite(v) ? v : null;
+}
+
 /** Chuẩn hóa 1 dòng SysChargeItemVO → ChargeItemRow (field lạ bị loại, rỗng → null). */
 export function normalizeChargeItem(raw: ChargeItem): ChargeItemRow {
   return {
-    id: typeof raw.sfxmId === 'number' ? raw.sfxmId : null,
+    id: finiteNum(raw.sfxmId),
     code: clean(raw.sfxmCode),
     name: clean(raw.sfxmmc),
     categoryCode: clean(raw.sfdlCode),
     categoryName: clean(raw.dllx),
     unit: clean(raw.dw),
-    price: typeof raw.dj === 'number' ? raw.dj : null,
-    selfPayRatio: typeof raw.zfbl === 'number' ? raw.zfbl : null,
+    price: finiteNum(raw.dj),
+    selfPayRatio: finiteNum(raw.zfbl),
     selfPayKind: clean(raw.zfxz),
     scopeLabel: mzzybzLabel(clean(raw.mzzybz)),
   };

@@ -84,6 +84,11 @@ export function extractItemDetailsItems(groups: unknown, type: string): CqfsItem
     for (const rawItem of rawItems) {
       const item = asRecord(rawItem);
       if (!item) continue;
+      // dot-1768: mục dictionary zt có giá trị khác '1'/'true' là ngừng
+      // dùng (backend GetItemDetailsList đã lọc zt='1' như department
+      // dot-1763) -> không đưa vào nhãn/select; zt rỗng là vắng mặt.
+      const zt = textOf(pick(item, 'zt', 'Zt')).toLowerCase();
+      if (zt !== '' && zt !== '1' && zt !== 'true') continue;
       const code = textOf(pick(item, 'code', 'Code'));
       const name = textOf(pick(item, 'name', 'Name'));
       if (!code || !name || seen.has(code)) continue;

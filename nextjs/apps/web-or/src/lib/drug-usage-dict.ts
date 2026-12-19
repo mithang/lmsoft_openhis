@@ -20,8 +20,10 @@ export type YplxFilter = '' | '1' | '2';
 
 /** "1" thuốc tây, "2" thuốc đông y, còn lại chưa rõ loại — không bịa nhãn khác. */
 export function yplxLabel(yplx: string | null | undefined): string {
-  if (yplx === '1') return 'Thuốc tây';
-  if (yplx === '2') return 'Thuốc đông y';
+  // dot-1768: yplx ' 1 '/' 2 ' qua so khớp trần thành chưa rõ loại.
+  const code = (yplx ?? '').trim();
+  if (code === '1') return 'Thuốc tây';
+  if (code === '2') return 'Thuốc đông y';
   return 'Chưa rõ loại';
 }
 
@@ -98,7 +100,7 @@ export function splitYfCodes(raw: string | null | undefined): string[] {
 export function filterDrugUsage(rows: DrugUsage[], q: string, yplx: YplxFilter): DrugUsage[] {
   const needle = q.trim().toLowerCase();
   return rows.filter((r) => {
-    if (yplx !== '' && (r.yplx ?? '') !== yplx) return false;
+    if (yplx !== '' && (r.yplx ?? '').trim() !== yplx) return false;
     if (needle === '') return true;
     return `${r.yfmc ?? ''} ${r.yfCode ?? ''} ${r.py ?? ''}`.toLowerCase().includes(needle);
   });
@@ -135,14 +137,19 @@ export function joinFormulationUsage(
   usages: DrugUsage[],
 ): JoinedFormulation[] {
   const byCode = new Map<string, DrugUsage>();
-  for (const u of usages) byCode.set(u.yfCode, u);
+  // dot-1768: yfCode có khoảng trắng bao quanh không khớp mã đã tách/trim;
+  // mã trùng giữ mục đầu như catalog khác (trước đây mục sau ghi đè).
+  for (const u of usages) {
+    const code = (u.yfCode ?? '').trim();
+    if (code && !byCode.has(code)) byCode.set(code, u);
+  }
   return formulations.map((f) => {
     const codes = splitYfCodes(f.yfCode);
     const matched = codes.map((c) => byCode.get(c) ?? null);
     const present = matched.filter((m): m is DrugUsage => m !== null);
     const counts = new Map<string, number>();
     for (const m of present) {
-      const v = m.yplx ?? '';
+      const v = (m.yplx ?? '').trim();
       if (v !== '') counts.set(v, (counts.get(v) ?? 0) + 1);
     }
     let dominant = '';
@@ -158,9 +165,9 @@ export function joinFormulationUsage(
       yfCode: f.yfCode ?? '',
       yfCodes: codes,
       yfNames: matched.map((m) => m?.yfmc ?? null),
-      yplxValues: [...new Set(present.map((m) => m.yplx ?? '').filter((v) => v !== ''))],
+      yplxValues: [...new Set(present.map((m) => (m.yplx ?? '').trim()).filter((v) => v !== ''))],
       yplxDominant: dominant,
-      zt: f.zt ?? null,
+      zt: f.zt?.trim() ? f.zt.trim() : null,
       usageCount: codes.length,
     };
   });
