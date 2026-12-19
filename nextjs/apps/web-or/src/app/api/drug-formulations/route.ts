@@ -26,7 +26,8 @@ export async function GET(req: NextRequest) {
   const q = (sp.get('q') ?? '').trim();
   const page = Math.max(1, Number(sp.get('page') ?? '1') || 1);
   const rows = Math.min(50, Math.max(1, Number(sp.get('rows') ?? '10') || 10));
-  const rawYplx = sp.get('yplx') ?? '';
+  // dot-1797: yplx=' 1 ' qua so khớp trần thành '' (bỏ lọc, trả mọi loại).
+  const rawYplx = (sp.get('yplx') ?? '').trim();
   const yplx: YplxFilter = rawYplx === '1' || rawYplx === '2' ? rawYplx : '';
   try {
     const [formulations, usages] = await Promise.all([getDrugFormulationUsageList(), getMediUsageList()]);

@@ -159,8 +159,11 @@ export function departmentText(name: unknown, code: unknown): string {
 export function userZtSuffix(zt: unknown): string {
   if (isEmptyCellValue(zt)) return '';
   const code = String(zt).trim();
-  if (code === '1') return ' (Đang dùng)';
-  if (code === '0') return ' (Ngừng dùng)';
+  // dot-1797: zt bool/'True'/'False' (.NET) như ztLabel dot-1763,
+  // trước đây hiện mã chưa xác minh oan ở danh sách/chi tiết người dùng.
+  const lower = code.toLowerCase();
+  if (code === '1' || lower === 'true') return ' (Đang dùng)';
+  if (code === '0' || lower === 'false') return ' (Ngừng dùng)';
   return ` (Mã ${code} (chưa xác minh ý nghĩa))`;
 }
 
@@ -213,7 +216,9 @@ export function departmentOptionsFromRows(
     if (isEmptyCellValue(row.departmentCode)) continue;
     const code = String(row.departmentCode).trim();
     const key = code.toLowerCase();
-    const name = isEmptyCellValue(row.departmentName) ? '' : String(row.departmentName);
+    // dot-1797 (residual tuy chon verify dot-1788): ten khoa bao khoang
+    // trang giu nguyen van hien thi/sort -> trim nhu ma khoa dot-1788.
+    const name = isEmptyCellValue(row.departmentName) ? '' : String(row.departmentName).trim();
     const prev = seen.get(key);
     if (!prev) seen.set(key, { code, name });
     else if (prev.name === '' && name !== '') prev.name = name;

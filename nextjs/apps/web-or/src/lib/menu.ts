@@ -51,7 +51,9 @@ export function dedupeMenuNodes(nodes: MenuNode[]): MenuNode[] {
     // zt rỗng/thiếu là vắng mặt. Id trim khi dedupe (' id ' trùng 'id').
     const zt = (n.zt ?? '').trim().toLowerCase();
     if (zt !== '' && zt !== '1' && zt !== 'true') return false;
-    const id = n.id.trim();
+    // dot-1797: id module là GUID — bản sao khác hoa/thường là cùng node
+    // (khớp org/mã khoa đã không phân biệt hoa-thường), giữ mục đầu.
+    const id = n.id.trim().toLowerCase();
     if (seen.has(id)) return false;
     seen.add(id);
     return true;
@@ -106,8 +108,10 @@ export function groupMenuByWorkspace(nodes: MenuNode[]): { groups: WorkspaceGrou
   // dot-1768: parentId toàn khoảng trắng truthy thành node mồ côi thay vì
   // gốc; parentId/id có khoảng trắng bao quanh không khớp nhau -> con bị
   // tách mồ côi oan. Chuẩn hóa trim khi khớp (không đổi node gốc).
-  const parentOf = (n: MenuNode) => (n.parentId ?? '').trim();
-  const byId = new Map(nodes.map((n) => [n.id.trim(), n]));
+  // dot-1797: parentId/id GUID khác hoa/thường vẫn là cha-con, không
+  // tách con thành mồ côi oan; node gốc giữ nguyên văn.
+  const parentOf = (n: MenuNode) => (n.parentId ?? '').trim().toLowerCase();
+  const byId = new Map(nodes.map((n) => [n.id.trim().toLowerCase(), n]));
   const roots = nodes.filter((n) => !parentOf(n));
   const orphans = nodes.filter((n) => parentOf(n) && !byId.has(parentOf(n)));
   const childrenByParent = new Map<string, MenuNode[]>();
@@ -127,7 +131,7 @@ export function groupMenuByWorkspace(nodes: MenuNode[]): { groups: WorkspaceGrou
       g = { workspace, roots: [] };
       groups.push(g);
     }
-    g.roots.push({ node: root, children: childrenByParent.get(root.id.trim()) ?? [] });
+    g.roots.push({ node: root, children: childrenByParent.get(root.id.trim().toLowerCase()) ?? [] });
   }
   return { groups, orphans };
 }

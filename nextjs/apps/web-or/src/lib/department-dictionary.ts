@@ -72,7 +72,10 @@ export function extractDepartmentItems(
     const zt = pick(rec, 'zt', 'Zt');
     // dot-1763: zt ''/toàn khoảng trắng là vắng mặt (backend GetList đã
     // lọc zt='1'), không phải ngừng dùng; zt có giá trị khác '1' vẫn bỏ.
-    if (zt !== null && zt !== undefined && textOf(zt) !== '' && textOf(zt) !== '1') continue;
+    // dot-1797: bản sao sót của cyfs/menu dot-1768 — zt 'True'/true
+    // (.NET bool) là hiệu lực, trước đây khoa bị bỏ khỏi dictionary.
+    const ztCode = textOf(zt).toLowerCase();
+    if (ztCode !== '' && ztCode !== '1' && ztCode !== 'true') continue;
     const code = textOf(pick(rec, 'code', 'Code'));
     const name = textOf(pick(rec, 'name', 'Name'));
     // dot-1776: mã khoa trùng khác hoa/thường là cùng khoa (lọc khoa
