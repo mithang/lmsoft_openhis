@@ -70,7 +70,11 @@ export function settEnvelopeErrorMessage(env: {
   if (subMsg && !subMsg.startsWith('{') && !subMsg.startsWith('[')) return subMsg;
   const subCode = typeof env.sub_code === 'string' ? env.sub_code.trim() : '';
   if (subCode) return `Máy chủ viện phí báo lỗi (${subCode}), vui lòng thử lại`;
-  return `Máy chủ viện phí báo lỗi (mã ${env.code}), vui lòng thử lại`;
+  // dot-1593: code vô cực (JSON 1e999 qua z.number) -> generic không mã,
+  // không hiện "mã Infinity" (lớp tiền/sao kê đã fail-closed dot-1585).
+  return Number.isFinite(env.code)
+    ? `Máy chủ viện phí báo lỗi (mã ${env.code}), vui lòng thử lại`
+    : 'Máy chủ viện phí báo lỗi, vui lòng thử lại';
 }
 
 async function postSettEnvelope<T>(
@@ -297,9 +301,14 @@ export const BillItemRowSchema = z
 
 export type BillItemRow = z.infer<typeof BillItemRowSchema>;
 
-/** Đọc field của 1 dòng không phân biệt hoa/thường (Sett.API trả key lẫn lộn). */
+/**
+ * Đọc field của 1 dòng không phân biệt hoa/thường (Sett.API trả key lẫn
+ * lộn). dot-1593: key có khoảng trắng quanh (" cfnm ") cũng khớp — nhãn
+ * sao kê đã trim key ở dot-1585 nhưng helper đọc field thì chưa, nên mã
+ * đơn/tổng tiền/khung giờ dưới key lệch khoảng trắng bị coi như thiếu.
+ */
 export function bookingFieldOf(row: Record<string, unknown>, name: string): unknown {
-  const key = Object.keys(row).find((k) => k.toLowerCase() === name.toLowerCase());
+  const key = Object.keys(row).find((k) => k.trim().toLowerCase() === name.trim().toLowerCase());
   return key ? row[key] : undefined;
 }
 
@@ -314,7 +323,9 @@ function bookingNumOf(row: Record<string, unknown>, name: string): number | null
 export function presIdOf(row: Record<string, unknown>): string | null {
   const v = bookingFieldOf(row, 'cfnm');
   if (typeof v === 'string' && v.trim()) return v.trim();
-  if (typeof v === 'number' && !Number.isNaN(v)) return String(v);
+  // dot-1593: cfnm vô cực (JSON 1e999) -> null fail-closed như
+  // formatTextValue, không hiện/gửi mã đơn "Infinity"; 0/mã thật giữ nguyên.
+  if (typeof v === 'number' && Number.isFinite(v)) return String(v);
   return null;
 }
 
@@ -470,14 +481,30 @@ export function buildBookRecordParadata(params: {
   return paradata;
 }
 
-/** Parse sub_msg Pagination của Y009 optype=1 -> {page, rows, records} hoặc null khi không parse được. */
+/**
+ * Parse sub_msg Pagination của Y009 optype=1 -> {page, rows, records}
+ * hoặc null khi không parse được. dot-1593: page/rows/records phải là
+ * số nguyên khả thi (page/rows >= 1, records >= 0) — JSON 1e999 (vô
+ * cực), số âm hay thập phân không phải phân trang thật, trả null để
+ * getDoctorSchedule fallback {page, rows, records: data.length}.
+ */
 export function parseSchedulePagination(
   subMsg: string | null | undefined,
 ): { page: number; rows: number; records: number } | null {
   if (!subMsg) return null;
   try {
     const parsed = JSON.parse(subMsg) as { page?: unknown; rows?: unknown; records?: unknown };
-    if (typeof parsed.page === 'number' && typeof parsed.rows === 'number' && typeof parsed.records === 'number') {
+    if (
+      typeof parsed.page === 'number' &&
+      Number.isInteger(parsed.page) &&
+      parsed.page >= 1 &&
+      typeof parsed.rows === 'number' &&
+      Number.isInteger(parsed.rows) &&
+      parsed.rows >= 1 &&
+      typeof parsed.records === 'number' &&
+      Number.isInteger(parsed.records) &&
+      parsed.records >= 0
+    ) {
       return { page: parsed.page, rows: parsed.rows, records: parsed.records };
     }
     return null;
@@ -814,9 +841,13 @@ export async function getInHosPatients(
   }
 }
 
-/** Lấy giá trị field của 1 dòng nội trú không phân biệt hoa/thường. */
+/**
+ * Lấy giá trị field của 1 dòng nội trú không phân biệt hoa/thường.
+ * dot-1593: trim key như bookingFieldOf — " zybz "="3" phải là đã xuất
+ * viện, không bị xếp nhầm đang nằm vì key lệch khoảng trắng.
+ */
 export function inHosFieldOf(row: Record<string, unknown>, name: string): unknown {
-  const key = Object.keys(row).find((k) => k.toLowerCase() === name.toLowerCase());
+  const key = Object.keys(row).find((k) => k.trim().toLowerCase() === name.trim().toLowerCase());
   return key ? row[key] : undefined;
 }
 
@@ -1267,9 +1298,13 @@ export async function getOrderDetailQuery(organizeId: string, orderNo: string): 
  * hình dùng formatMoneyVnd/formatMoneyVndFixed.
  */
 
-/** Số đơn hàng của 1 dòng (tìm key `OrderNo` không phân biệt hoa/thường). */
+/**
+ * Số đơn hàng của 1 dòng (tìm key `OrderNo` không phân biệt hoa/thường;
+ * dot-1593: key khoảng trắng quanh " OrderNo " cũng khớp như nhãn
+ * statementLabel dot-1585, không còn hiện "Đơn —" kèm dòng Mã đơn thật).
+ */
 export function orderNoOf(row: StatementRow): string | null {
-  const key = Object.keys(row).find((k) => k.toLowerCase() === 'orderno');
+  const key = Object.keys(row).find((k) => k.trim().toLowerCase() === 'orderno');
   const v = key ? row[key] : undefined;
   return typeof v === 'string' && v.trim() ? v.trim() : null;
 }

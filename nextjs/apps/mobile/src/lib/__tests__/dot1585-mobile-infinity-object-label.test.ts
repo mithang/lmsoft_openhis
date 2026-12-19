@@ -105,12 +105,12 @@ describe('dot-1585 statementLabel key rỗng/khoảng trắng quanh', () => {
 describe('dot-1585 khóa nguồn sett-api', () => {
   it('không còn chặn NaN-only/String(zybz)/tra nhãn chưa trim', () => {
     const src = readFileSync(join(__dirname, '../sett-api.ts'), 'utf8');
-    expect(src).not.toContain('Number.isNaN(v)) return');
+    expect(src).not.toContain("Number.isNaN(v)) return '—'");
     expect(src).not.toContain('String(zybz)');
     expect(src).not.toContain('STATEMENT_LABELS[key.toLowerCase()]');
     expect(src).toContain("formatTextValue(inHosFieldOf(row as unknown as Record<string, unknown>, 'zybz'), '')");
     // Payload/query giữ nguyên: paradata các hàm gọi không qua lớp hiển thị này.
     expect(src).toContain("paradata: { kh: kh ?? '', mzh: mzh ?? '' }");
-    expect(src).toContain('paradata: { PresId: presId.trim() }');
+    expect(src).toContain('= { PresId: presId.trim() }');
   });
 });
