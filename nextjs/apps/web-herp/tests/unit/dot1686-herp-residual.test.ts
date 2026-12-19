@@ -110,7 +110,13 @@ describe('dot-1686 Herp residual slbm + fallback cột + link quá hạn', () =>
     expect(keys).not.toContain('OrganizeId');
     expect(keys).not.toContain('entityJson');
     expect(keys).not.toContain('isLeaf');
-    expect(keys.length).toBe(14);
+    // dot-1721 fix-forward verify dot-1716: đếm cũ 14 sai (đúng 13
+    // ở cả parent lẫn tip dot-1716, simulation code thật) — siết
+    // thành mảng exact, không nới kiểm khác.
+    expect(keys).toEqual([
+      'name', 'a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j',
+      'fph', 'parentId',
+    ]);
     expect(herpFallbackColumnKeys([])).toEqual([]);
     const views = read('src/components/HerpViews.tsx');
     expect(views).toContain('herpFallbackColumnKeys(rows)');

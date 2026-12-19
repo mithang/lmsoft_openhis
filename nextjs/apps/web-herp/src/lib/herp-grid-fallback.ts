@@ -20,6 +20,12 @@
  * (cấp kho nghiệp vụ 1-6, dot-238 trong TreeModels). Cột ưu tiên
  * quen thuộc đưa lên trước, còn lại giữ thứ tự xuất hiện đầu tiên
  * (sort ổn định).
+ * dot-1721: entityJson mang khóa PascalCase của entity (Id) còn
+ * TreeGridJson chèn thêm bản camelCase cùng giá trị (id =
+ * item.Id, WarehouseList/TypeList) — seen cũ phân biệt hoa/thường
+ * nên fallback hiện hai cột trùng hệt (cùng nhãn Mã), tương tự
+ * ParentId/parentId ở dòng muộn. Nay dedupe không phân biệt
+ * hoa/thường, giữ khóa xuất hiện đầu tiên.
  */
 const HERP_FALLBACK_STRUCTURAL_KEYS = new Set([
   'entityjson', 'isleaf', 'expanded', 'checkstate', 'showcheck',
@@ -39,8 +45,9 @@ export function herpFallbackColumnKeys(
   for (const r of rows) {
     if (!r || typeof r !== 'object') continue;
     for (const k of Object.keys(r)) {
-      if (seen.has(k)) continue;
-      seen.add(k);
+      const lower = k.toLowerCase();
+      if (seen.has(lower)) continue;
+      seen.add(lower);
       if (/organizeid/i.test(k)) continue;
       if (HERP_FALLBACK_STRUCTURAL_KEYS.has(k.toLowerCase())) continue;
       keys.push(k);
