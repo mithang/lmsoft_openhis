@@ -15,7 +15,7 @@ export default async function Page() {
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Quan hệ ủy quyền thuốc</h1>
-      <BaseCrudClient config={{ title: "Quan hệ ủy quyền thuốc", description: "Hệ ủy quyền thuốc: gán ủy quyền thuốc cho nhân viên theo chức vụ. Dữ liệu thật qua API gốc — đọc/ghi đúng thao tác gốc.", listAction: 'SysMedicineAuthorityRelation_GetGridJson', idField: 'Id', fields: [{ name: 'qxCode', label: 'Mã ủy quyền' }, { name: 'gh', label: 'Mã bác sĩ' }, { name: 'zt', label: 'Trạng thái' }], formAction: 'SysMedicineAuthorityRelation_GetFormJson', submitAction: 'SysMedicineAuthorityRelation_SubmitForm', rowActions: [{ label: 'Cập nhật ủy quyền', action: 'SysMedicineAuthorityRelation_UpdateAuthority', params: { keyValue: 'Id' } }] }} />
+      <BaseCrudClient config={{ title: "Quan hệ ủy quyền thuốc", description: "Hệ ủy quyền thuốc: gán ủy quyền thuốc cho nhân viên theo chức vụ. Dữ liệu thật qua API gốc — đọc/ghi đúng thao tác gốc.", listAction: 'SysMedicineAuthorityRelation_GetGridJson', idField: 'Id', fields: [{ name: 'Name', label: 'Nhân viên' }, { name: 'gh', label: 'Mã bác sĩ' }, { name: 'DepartmentName', label: 'Khoa' }, { name: 'DepartmentCode', label: 'Mã khoa' }, { name: 'zt', label: 'Trạng thái' }], formAction: 'SysMedicineAuthorityRelation_GetFormJson', submitAction: 'SysMedicineAuthorityRelation_SubmitForm', rowActions: [{ label: 'Cập nhật ủy quyền', action: 'SysMedicineAuthorityRelation_UpdateAuthority', params: { keyValue: 'Id' } }] }} />
     </Shell>
   );
 }

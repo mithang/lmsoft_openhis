@@ -1,0 +1,71 @@
+import { readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { describe, expect, it } from 'vitest';
+
+// dot-1321 (BaseHosp shape dot A, FE-only): cột phải khớp shape thật của
+// list endpoint (Node / VO / entity), không khai field ma (id <tr> form gốc,
+// param tạo, property của type khác) — cột trống + form/submit sai.
+// Nguồn: basehosp-node-shape-scan.md (W170), kiểm độc lập tại base 8663b8879.
+const appDir = join(dirname(fileURLToPath(import.meta.url)), '../../src/app');
+const page = (rel: string) => readFileSync(join(appDir, rel, 'page.tsx'), 'utf8');
+const fieldsOf = (src: string) =>
+  [...src.matchAll(/\{ name: '([^']+)'/g)].map((m) => m[1]);
+
+describe('dot-1321 BaseHosp shape A', () => {
+  it('phan-quyen: Node text/value/checkstate/parentId, không Name/Code', () => {
+    const src = page('to-chuc/phan-quyen');
+    // RoleAuthorize_GetPermissionTree trả Node(id, Name->text, Code->value,
+    // ParentId->parentId, checkstate=số quyền đã gán); Code của Node = null.
+    expect(fieldsOf(src)).toEqual(['text', 'value', 'checkstate', 'parentId', 'roleId']);
+    expect(src).toContain("idField: 'id'");
+  });
+
+  it('thu-vien-chung: cột SysMedicineVO, bỏ Name/Code + formAction chết', () => {
+    const src = page('he-thong/thu-vien-chung');
+    expect(fieldsOf(src)).toEqual([
+      'ypmc', 'ypCode', 'py', 'ypgg', 'ycmc', 'sfdlMc', 'ypflMc', 'lsj', 'zt',
+    ]);
+    expect(src).toContain("idField: 'ypId'");
+    expect(src).not.toContain('CommonLibrary_GetFormJson');
+    // Sync chọn dòng là dot C — toolbar giữ nguyên, không tự wiring.
+    expect(src).toContain('CommonLibrary_Sync');
+  });
+
+  it('hang-muc-phi: xóa trSSDJ (id <tr> form gốc), giữ dj/ssdj thật', () => {
+    const src = page('thanh-toan/hang-muc-phi');
+    expect(src).not.toContain('trSSDJ');
+    expect(fieldsOf(src)).toContain('dj');
+    expect(fieldsOf(src)).toContain('ssdj');
+  });
+
+  it('uy-quyen-thuoc: xóa 4 field ma div_*/sfdlCode, rel_value required', () => {
+    const src = page('thanh-toan/uy-quyen-thuoc');
+    for (const ghost of ['div_ypsx', 'div_sfdl', 'div_kss', 'sfdlCode']) {
+      expect(src).not.toContain(ghost);
+    }
+    expect(src).toContain("{ name: 'rel_value', label: 'Giá trị liên hệ', required: true }");
+    expect(fieldsOf(src)).toEqual(['qxCode', 'qxmc', 'rel_lxcode', 'rel_value', 'zt']);
+  });
+
+  it('quan-he-uy-quyen-thuoc: phần cột nhân viên SysStaffVO, bỏ qxCode', () => {
+    const src = page('thanh-toan/quan-he-uy-quyen-thuoc');
+    expect(fieldsOf(src)).toEqual(['Name', 'gh', 'DepartmentName', 'DepartmentCode', 'zt']);
+    expect(src).not.toContain("{ name: 'qxCode'");
+    // Wiring gán quyền (form/submit/rowAction) là dot C — không đụng ở dot A.
+    expect(src).toContain('SysMedicineAuthorityRelation_UpdateAuthority');
+  });
+
+  it('cach-dung-thuoc: catalog bỏ cột zt, quản trị SysMedicineUsage giữ zt', () => {
+    const src = page('du-lieu-co-ban/cach-dung-thuoc');
+    expect(src).not.toContain("{ key: 'zt'");
+    expect(src).not.toContain('trạng thái “1”');
+    expect(src).toContain("{ name: 'zt', label: 'Trạng thái' }");
+  });
+
+  it('doi-chieu-hang-muc: bỏ field zt (VO/SQL không select zt)', () => {
+    const src = page('phuc-hoi/doi-chieu-hang-muc');
+    expect(fieldsOf(src)).toEqual(['kfsfxmName', 'xtsfxmName', 'kfsfxmCode', 'xtsfxmCode']);
+    expect(src).not.toContain("{ name: 'zt'");
+  });
+});

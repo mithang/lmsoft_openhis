@@ -15,7 +15,7 @@ export default async function Page() {
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Đối chiếu hạng mục</h1>
-      <BaseCrudClient config={{ title: "Đối chiếu hạng mục", description: "Đối chiếu hạng mục phục hồi: liên hệ hạng mục phục hồi với hạng mục hệ thống. Dữ liệu thật qua API gốc — đọc/ghi đúng thao tác gốc.", listAction: 'RehabChargeItemComparison_GetRehabChargeItemComparisonList', idField: 'sfxmdzId', fields: [{ name: 'kfsfxmName', label: 'Tên hạng mục phục hồi' , required: true}, { name: 'xtsfxmName', label: 'Tên hạng mục hệ thống' , required: true}, { name: 'kfsfxmCode', label: 'Mã phục hồi' , required: true}, { name: 'xtsfxmCode', label: 'Mã hệ thống' , required: true}, { name: 'zt', label: 'Trạng thái' }], formAction: 'RehabChargeItemComparison_GetFormJson', submitAction: 'RehabChargeItemComparison_SubmitForm', deleteAction: 'RehabChargeItemComparison_DeleteForm' }} />
+      <BaseCrudClient config={{ title: "Đối chiếu hạng mục", description: "Đối chiếu hạng mục phục hồi: liên hệ hạng mục phục hồi với hạng mục hệ thống. Dữ liệu thật qua API gốc — đọc/ghi đúng thao tác gốc.", listAction: 'RehabChargeItemComparison_GetRehabChargeItemComparisonList', idField: 'sfxmdzId', fields: [{ name: 'kfsfxmName', label: 'Tên hạng mục phục hồi' , required: true}, { name: 'xtsfxmName', label: 'Tên hạng mục hệ thống' , required: true}, { name: 'kfsfxmCode', label: 'Mã phục hồi' , required: true}, { name: 'xtsfxmCode', label: 'Mã hệ thống' , required: true}], formAction: 'RehabChargeItemComparison_GetFormJson', submitAction: 'RehabChargeItemComparison_SubmitForm', deleteAction: 'RehabChargeItemComparison_DeleteForm' }} />
     </Shell>
   );
 }
