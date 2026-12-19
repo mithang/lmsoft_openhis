@@ -146,10 +146,14 @@ describe('dot-1343 helper thuần tableFields/formFields (mirror dot-1329)', () 
 describe('dot-1343 cấu trúc BaseCrudClient (mirror tối thiểu)', () => {
   it('cột duyệt tableFields; openAdd/openEdit/submit/xóa-mật-khẩu/render duyệt formFields', () => {
     expect(client.match(/tableFields\(config\.fields\)/g)).toHaveLength(1);
-    // 5 chỗ duyệt form như dot-1329: openAdd, openEdit init, submitForm
-    // validate+payload, xóa mật khẩu khi lưu lỗi, render ô nhập. Đổi 1 chỗ
-    // về config.fields là field cột-only lọt form/payload -> test phải đỏ.
-    expect(client.match(/formFields\(config\.fields\)/g)).toHaveLength(5);
+    // 8 chỗ duyệt form (dot-1752 fix-forward verify dot-1745: pin cũ 5
+    // đã đỏ sẵn ở parent 7, tip dot-1745 thành 8): openAdd, openEdit
+    // init, precheck positiveInteger dot-1745, submitForm
+    // validate+payload, optional-text-clear dot-1571,
+    // optional-number-clear dot-1644, xóa mật khẩu khi lưu lỗi, render
+    // ô nhập. Đổi 1 chỗ về config.fields là field cột-only lọt
+    // form/payload -> test phải đỏ.
+    expect(client.match(/formFields\(config\.fields\)/g)).toHaveLength(8);
     expect(client).not.toContain('for (const f of config.fields)');
     expect(client).not.toContain('{config.fields.map');
     // dot-1515: đúng 1 config.fields.filter, chỉ để lấy field
@@ -194,7 +198,7 @@ describe('dot-1343 danh-muc-thuoc jxmc cột-only (như dot-1340 BaseHosp)', () 
       ['djdw', 'Đơn vị định giá', false, true, false],
       ['ypbzdm', 'Mã đóng gói thuốc', false, true, false],
       ['mzzybz', 'Cờ ngoại trú/nội trú', false, true, false],
-      ['cxjje', 'Giá trần BHYT', false, true, false],
+      ['cxjje', 'Giá trần BHYT', false, false, false], // dot-1752: form gốc ybdj=cxjje nên vào cả form+cột
       ['ypflCode', 'Phân loại thuốc', true, false, false],
       ['pzwh', 'Số đăng ký', true, false, false],
       ['mrjl', 'Liều dùng mặc định', true, false, false],

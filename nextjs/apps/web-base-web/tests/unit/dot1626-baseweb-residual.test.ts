@@ -41,8 +41,9 @@ const infra = 'Newtouch.HIS.Base/Newtouch.HIS.Base.Infrastructure/';
  *   (formatter 0/1/2 else Khác)/cxjje (0/null -> 0.00), spm hidden
  *   grid nhưng form text tùy chọn (hideInTable); form còn
  *   mzcls/zycls/zfbl number tùy chọn + ycmc text (nhãn * nhưng class
- *   không required nên tùy chọn); djdw/ypbzdm/mzzybz/cxjje không có
- *   input form nên hideInForm. SELECT list+form nạp đủ x.* các cột.
+ *   không required nên tùy chọn); djdw/ypbzdm/mzzybz không có input
+ *   form nên hideInForm (cxjje sửa dot-1752: input alias ybdj nạp
+ *   data.cxjje nên vào form). SELECT list+form nạp đủ x.* các cột.
  * flCode/badlCode/nbdlCode không tự mở allowlist.
  */
 describe('dot-1626 BaseWeb SysChargeItem gg/ybdm/gjybdm/gjybmc/sccj/zfxz/cxjje/px', () => {
@@ -198,7 +199,7 @@ describe('dot-1626 BaseWeb User Description + SysMedicine columns', () => {
     }
   });
 
-  it('FE danh-muc-thuoc: spm hideInTable, ycmc/mzcls/zycls/zfbl form, djdw/ypbzdm/mzzybz/cxjje hideInForm', () => {
+  it('FE danh-muc-thuoc: spm hideInTable, ycmc/mzcls/zycls/zfbl/cxjje form (dot-1752 ybdj alias), djdw/ypbzdm/mzzybz hideInForm', () => {
     const page = read('src/app/danh-muc-thuoc/page.tsx');
     for (const s of [
       "{ name: 'spm', label: 'Tên thương mại', hideInTable: true }",
@@ -208,7 +209,7 @@ describe('dot-1626 BaseWeb User Description + SysMedicine columns', () => {
       "{ name: 'zfbl', label: 'Tỷ lệ tự trả', type: 'number', step: 'any', allowNegative: true }",
       "{ name: 'djdw', label: 'Đơn vị định giá', hideInForm: true }",
       "{ name: 'ypbzdm', label: 'Mã đóng gói thuốc', hideInForm: true }",
-      "{ name: 'cxjje', label: 'Giá trần BHYT', hideInForm: true, valueLabels: { '0': '0.00', '': '0.00' } }",
+      "{ name: 'cxjje', label: 'Giá trần BHYT', type: 'number', step: 'any', valueLabels: { '0': '0.00', '': '0.00' } }",
     ]) {
       expect(page).toContain(s);
     }
