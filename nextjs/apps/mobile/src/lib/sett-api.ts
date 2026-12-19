@@ -1109,7 +1109,8 @@ export function formatCountValue(v: unknown): string {
  * WaitingRow), dot-1544 áp thêm màn noi-tru (InHosSummaryCard/
  * InpatientRow/DischargeRow), dot-1553 áp thêm màn thu-phi
  * (UnpaidRow/BillItemCard), dot-1559 áp thêm màn lich-truc
- * (ScheduleCard/BookRecordCard); các màn khác còn `?? '—'`
+ * (ScheduleCard/BookRecordCard), dot-1565 áp thêm màn thuoc
+ * (UsageRow/FormulationRow); các màn khác còn `?? '—'`
  * để dot riêng từng màn, không sweep mù.
  */
 export function formatTextValue(v: unknown, fallback = '—'): string {
