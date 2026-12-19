@@ -1,7 +1,7 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { HERP_READ_ACTIONS } from '@/lib/herp-actions';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { HERP_READ_ACTIONS, mapHerpSelectOptions, type HerpSelectOption } from '@/lib/herp-actions';
 import { fieldLabel, formatCellValue, friendlyErrorMessage } from '@his-next/i18n';
 
 /**
@@ -23,6 +23,19 @@ export interface HerpField {
   defaultValue?: string;
   /** Giá trị checkbox khi bỏ chọn (mặc định '0'; mxyx gốc gửi ''). */
   uncheckedValue?: string;
+  /** dot-1431 opt-in: select nạp option thật từ action đọc BFF (bindSelect
+   * gốc, vd ddlRQ InventoryDates pdId/pdsj, ddlKSSJ/ddlJSSJ
+   * CarryLsjzDate/CarryJzJssjDate value/text). Value giữ nguyên văn
+   * backend (exact-match), lỗi nạp hiện thông báo, không bịa option. */
+  optionsAction?: string;
+  optionsValueKey?: string;
+  optionsTextKey?: string;
+  /** Nhãn option rỗng value='' (mặc định 'Tất cả'); backend đã trả
+   * option '' (vd 'Hiện tại') thì không thêm option rỗng thứ hai. */
+  optionsEmptyLabel?: string;
+  /** dot-1431: tự chọn option đầu như ddl gốc (bindSelect chọn sẵn dòng
+   * đầu) khi ô còn trống, rồi tải lại lưới với mốc đã chọn. */
+  optionsAutoSelectFirst?: boolean;
 }
 
 export interface HerpRowAction {
@@ -83,6 +96,10 @@ export interface HerpGridConfig {
   /** Nút toolbar gọi action ghi không cần dòng (vd sinh số, kết chuyển). */
   toolbarActions?: HerpRowAction[];
   note?: string;
+  /** dot-1431 opt-in: chặn tìm kiếm khi mốc bắt đầu >= mốc kết thúc
+   * (btn_search gốc PSIStatistics: chỉ chặn khi kết thúc khác rỗng,
+   * so chuỗi datetime 'yyyy-MM-dd HH:mm:ss' như gốc). */
+  searchRangeGuard?: { startField: string; endField: string; message: string };
   /** Cấp heading tiêu đề; trang nhúng nhiều lưới (trang chủ) dùng 2 để giữ 1 h1/trang. */
   headingLevel?: 1 | 2;
 }
@@ -179,6 +196,12 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
   const [form, setForm] = useState<Record<string, string> | null>(null);
   const [editingId, setEditingId] = useState('');
   const [detail, setDetail] = useState<{ title: string; rows: Row[]; source?: Row } | null>(null);
+  // dot-1431: option select động (mốc kiểm kê/kết chuyển) + lỗi nạp riêng
+  // (không bị load lưới xóa mất, trang không vỡ khi action mốc lỗi).
+  const [dynamicOptions, setDynamicOptions] = useState<Record<string, HerpSelectOption[]>>({});
+  const [optionsError, setOptionsError] = useState('');
+  const searchRef = useRef(search);
+  searchRef.current = search;
   const pageSize = 20;
   const idField = config.idField ?? 'Id';
 
@@ -233,7 +256,63 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
   );
 
   useEffect(() => {
+    // dot-1431: có select tự chọn mốc đầu thì chờ nạp mốc xong mới tải
+    // lưới 1 lần (effect dưới), tránh load trống ghi đè load có mốc.
+    if ((config.searchFields ?? []).some((f) => f.optionsAction && f.optionsAutoSelectFirst)) return;
     void load(1, Object.fromEntries((config.searchFields ?? []).filter((f) => f.defaultValue != null).map((f) => [f.name, f.defaultValue as string])));
+  }, [config.action]);
+
+  // dot-1431: nạp option cho select có optionsAction (bindSelect gốc).
+  // Tự chọn option đầu (ddl gốc chọn sẵn) khi ô còn trống rồi tải lại
+  // lưới 1 lần với mốc đã chọn; ô người dùng đã đổi không bị ghi đè.
+  // Lỗi từng action: hiện thông báo tiếng Việt, option giữ rỗng thật.
+  useEffect(() => {
+    const fields = (config.searchFields ?? []).filter((f) => f.optionsAction);
+    if (!fields.length) return;
+    let cancelled = false;
+    void (async () => {
+      const results = await Promise.allSettled(
+        fields.map(async (f) => ({
+          field: f,
+          options: mapHerpSelectOptions(
+            await bffGet(f.optionsAction as string, {}),
+            f.optionsValueKey ?? 'value',
+            f.optionsTextKey ?? 'text',
+          ),
+        })),
+      );
+      if (cancelled) return;
+      const loaded: Record<string, HerpSelectOption[]> = {};
+      const failedLabels: string[] = [];
+      for (let i = 0; i < results.length; i++) {
+        const r = results[i];
+        if (r.status === 'fulfilled') loaded[r.value.field.name] = r.value.options;
+        else failedLabels.push(fields[i].label);
+      }
+      setDynamicOptions((prev) => ({ ...prev, ...loaded }));
+      if (failedLabels.length) {
+        setOptionsError(
+          `Không tải được danh sách ${failedLabels.join(', ')} từ hệ thống gốc, vui lòng thử lại sau`,
+        );
+      }
+      const updates: Record<string, string> = {};
+      for (const f of fields) {
+        if (!f.optionsAutoSelectFirst) continue;
+        const first = loaded[f.name]?.[0];
+        if (first && first.value !== '' && !(searchRef.current[f.name] ?? '').trim()) {
+          updates[f.name] = first.value;
+        }
+      }
+      const merged = { ...searchRef.current, ...updates };
+      if (Object.keys(updates).length) setSearch(merged);
+      // Load đầu bị hoãn ở effect trên khi có auto-select: tải lưới tại
+      // đây kể cả mốc rỗng/lỗi nạp (rỗng thật, thông báo đã hiện riêng).
+      if (fields.some((f) => f.optionsAutoSelectFirst)) {
+        setPage(1);
+        void load(1, merged);
+      }
+    })();
+    return () => { cancelled = true; };
   }, [config.action]);
 
   const columns = useMemo(() => {
@@ -254,6 +333,22 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
   }, [rows, config.columns]);
 
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
+
+  /** dot-1431: tìm kiếm qua guard khoảng mốc gốc (nếu khai) trước load. */
+  function submitSearch() {
+    const guard = config.searchRangeGuard;
+    if (guard) {
+      const start = (search[guard.startField] ?? '').trim();
+      const end = (search[guard.endField] ?? '').trim();
+      if (end !== '' && start >= end) {
+        setNotice('');
+        setError(guard.message);
+        return;
+      }
+    }
+    setPage(1);
+    void load(1, search);
+  }
 
   async function runRowAction(a: HerpRowAction, row?: Row): Promise<boolean> {
     // dot-1429: param từ ô tìm kiếm (pdId phiếu đã chọn) phải có thật
@@ -405,10 +500,14 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
                   className={inputCls}
                   value={search[f.name] ?? ''}
                   onChange={(e) => setSearch({ ...search, [f.name]: e.target.value })}
-                  onKeyDown={(e) => { if (e.key === 'Enter') { setPage(1); void load(1, search); } }}
+                  onKeyDown={(e) => { if (e.key === 'Enter') submitSearch(); }}
                 >
-                  <option value="">Tất cả</option>
-                  {(f.options ?? []).map((o) => (
+                  {/* dot-1431: backend đã trả option '' (vd 'Hiện tại')
+                      thì không thêm option rỗng thứ hai trùng value. */}
+                  {(dynamicOptions[f.name] ?? f.options ?? []).some((o) => o.value === '')
+                    ? null
+                    : <option value="">{f.optionsEmptyLabel ?? 'Tất cả'}</option>}
+                  {(dynamicOptions[f.name] ?? f.options ?? []).map((o) => (
                     <option key={o.value} value={o.value}>{o.label}</option>
                   ))}
                 </select>
@@ -419,13 +518,13 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
                   placeholder={f.placeholder ?? f.label}
                   value={search[f.name] ?? ''}
                   onChange={(e) => setSearch({ ...search, [f.name]: e.target.value })}
-                  onKeyDown={(e) => { if (e.key === 'Enter') { setPage(1); void load(1, search); } }}
+                  onKeyDown={(e) => { if (e.key === 'Enter') submitSearch(); }}
                 />
               )}
             </label>
           ))}
           {config.searchFields?.length ? (
-            <button type="button" className={btnCls} onClick={() => { setPage(1); void load(1, search); }}>
+            <button type="button" className={btnCls} onClick={submitSearch}>
               Tìm kiếm
             </button>
           ) : null}
@@ -451,6 +550,9 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
       ) : null}
       {error ? (
         <p role="alert" className="mt-3 rounded-md bg-red-50 px-3 py-2 text-sm text-red-800">{error}</p>
+      ) : null}
+      {optionsError ? (
+        <p role="alert" className="mt-3 rounded-md bg-red-50 px-3 py-2 text-sm text-red-800">{optionsError}</p>
       ) : null}
 
       {form !== null && config.formFields ? (

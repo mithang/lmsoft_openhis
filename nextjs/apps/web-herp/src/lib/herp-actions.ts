@@ -146,6 +146,45 @@ const HERP_PARAM_WRAP: Record<string, { keys: string[]; numberKeys: string[] }> 
   },
 };
 
+export interface HerpSelectOption {
+  value: string;
+  label: string;
+}
+
+/**
+ * dot-1431: map danh sách mốc gốc thành option select, value GIỮ NGUYÊN
+ * VĂN (không trim/chuẩn hóa): pdId kiểm kê (GetPdsj/InventoryDates:
+ * {pdId long, pdsj}) và mốc kết chuyển (GetlsjzDateTime/CarryLsjzDate +
+ * CarryJzJssjDate: SelectVo {value,text} = jzsj 'yyyy-MM-dd HH:mm:ss')
+ * phải khớp exact-match backend (qc/qm CONVERT(VARCHAR(19),jzsj,120)=
+ * @kssj/@jssj) — ô date yyyy-mm-dd cũ không bao giờ khớp. Value '' giữ
+ * lại (jsjzsj '' = 'Hiện tại', qm lấy tồn hiện tại; placeholder rỗng
+ * khi chưa kết chuyển), chỉ bỏ dòng không phải object/thiếu khóa value
+ * hoặc value null. Trùng value giữ dòng đầu (CarryJzJssjDate chèn
+ * ''/'Hiện tại' trước placeholder '' của GetlsjzDateTime khi rỗng).
+ * Dữ liệu không phải mảng -> [] (không bịa option).
+ */
+export function mapHerpSelectOptions(
+  data: unknown,
+  valueKey: string,
+  textKey: string,
+): HerpSelectOption[] {
+  if (!Array.isArray(data)) return [];
+  const seen = new Set<string>();
+  const out: HerpSelectOption[] = [];
+  for (const row of data) {
+    if (!row || typeof row !== 'object' || Array.isArray(row)) continue;
+    const r = row as Record<string, unknown>;
+    if (!(valueKey in r) || r[valueKey] == null) continue;
+    const value = String(r[valueKey]);
+    if (seen.has(value)) continue;
+    seen.add(value);
+    const label = r[textKey] == null ? value : String(r[textKey]);
+    out.push({ value, label });
+  }
+  return out;
+}
+
 export function wrapHerpParamPayload(
   action: string,
   payload: Record<string, unknown>,

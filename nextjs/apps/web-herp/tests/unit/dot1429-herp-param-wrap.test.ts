@@ -164,7 +164,10 @@ describe('dot-1429 Herp param wrap kiem-ke/thong-ke', () => {
       "{ label: 'Kết thúc kiểm kê', action: 'EndInventory', params: { autoCarryDown: '=0' }, paramsFromSearch: { pdId: 'pdId' }, numberParams: ['pdId']",
     );
     expect(kiem).not.toContain("params: { pdId: 'pdId' }");
-    expect(kiem).toContain("{ label: 'Ngày kiểm kê', action: 'InventoryDates' }");
+    // dot-1431: nút toolbar 'Ngày kiểm kê' workaround bỏ, InventoryDates
+    // thành nguồn select pdId (khóa ở dot1431 test).
+    expect(kiem).not.toContain("{ label: 'Ngày kiểm kê', action: 'InventoryDates' }");
+    expect(kiem).toContain("optionsAction: 'InventoryDates'");
 
     const thong = read('src/app/kho/thong-ke/page.tsx');
     expect(searchNames(thong)).toEqual(['warehouseId', 'ksjzsj', 'jsjzsj', 'srm']);

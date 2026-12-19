@@ -14,6 +14,12 @@ export const dynamic = 'force-dynamic';
  * Cancel/EndInventory gửi pdId của phiếu đã chọn, không phải của dòng
  * (VInventoryInfoEntity không có pdId). BFF bọc pdId/keyWord vào param;
  * warehouseId giữ phẳng ở request base (residual riêng).
+ * dot-1431: pdId không nhập tay nữa — select nạp InventoryDates
+ * (Herp.API bọc GetPdsj(currentKf, OrganizeId), trả {pdId,pdsj} mới
+ * nhất trước), value pdId/text pdsj như ddlRQ bindSelect gốc, tự chọn
+ * phiếu đầu + tải lưới; nút toolbar 'Ngày kiểm kê' workaround bỏ.
+ * Chưa chọn phiếu (danh sách rỗng/lỗi nạp) thì Cancel/End vẫn bị chặn
+ * trống như dot-1429, không gửi pdId=0.
  */
 export default async function Page() {
   const operator = await requireOperator();
@@ -22,8 +28,8 @@ export default async function Page() {
       <HerpGridView config={{
         title: 'Kiểm kê kho', description: 'Bắt đầu/lưu/hủy/kết thúc kiểm kê, truy vấn phiếu kiểm kê — đúng bản gốc.',
         action: 'InventoryQueryList', columns: INVENTORY_COLUMNS,
-        searchFields: [{ name: 'warehouseId', label: 'Mã kho' }, { name: 'pdId', label: 'Mã phiếu kiểm kê', type: 'number', placeholder: 'pdId từ Ngày kiểm kê' }, { name: 'keyWord', label: 'Từ khóa vật tư', placeholder: 'Tên vật tư/Phiên âm' }],
-        toolbarActions: [{ label: 'Ngày kiểm kê', action: 'InventoryDates' }, { label: 'Bắt đầu kiểm kê', action: 'StartInventory', confirm: 'Bắt đầu đợt kiểm kê mới?' }],
+        searchFields: [{ name: 'warehouseId', label: 'Mã kho' }, { name: 'pdId', label: 'Ngày kiểm kê', type: 'select', optionsAction: 'InventoryDates', optionsValueKey: 'pdId', optionsTextKey: 'pdsj', optionsEmptyLabel: '— Chọn phiếu kiểm kê —', optionsAutoSelectFirst: true }, { name: 'keyWord', label: 'Từ khóa vật tư', placeholder: 'Tên vật tư/Phiên âm' }],
+        toolbarActions: [{ label: 'Bắt đầu kiểm kê', action: 'StartInventory', confirm: 'Bắt đầu đợt kiểm kê mới?' }],
         rowActions: [
           { label: 'Hủy kiểm kê', action: 'CancelInventory', paramsFromSearch: { pdId: 'pdId' }, numberParams: ['pdId'], confirm: 'Hủy phiếu kiểm kê này?' },
           { label: 'Kết thúc kiểm kê', action: 'EndInventory', params: { autoCarryDown: '=0' }, paramsFromSearch: { pdId: 'pdId' }, numberParams: ['pdId'], confirm: 'Kết thúc kiểm kê?' },
