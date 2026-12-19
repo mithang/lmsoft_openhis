@@ -44,8 +44,18 @@ export default async function Page() {
         ] }], emptyTitle: 'Chưa có tồn kho',
         note: 'Tổng tồn theo kho (gốc).',
       }} />
-      <StockActionPanel config={{ title: 'Danh sách đại loại thuốc', endpoint: '/api/ReportManage/GetDlList', fields: [] }} />
-      <StockActionPanel config={{ title: 'Phân loại thuốc', endpoint: '/api/ReportManage/GetMedicineClassification', fields: [] }} />
+      <StockActionPanel config={{ title: 'Danh sách đại loại thuốc', endpoint: '/api/ReportManage/GetDlList', fields: [],
+        resultColumns: [
+          { key: 'dlcode', header: 'Mã đại loại' }, { key: 'dlmc', header: 'Tên đại loại' },
+        ],
+        resultEmptyText: 'Chưa có đại loại thuốc.' }} />
+      <StockActionPanel config={{ title: 'Phân loại thuốc', endpoint: '/api/ReportManage/GetMedicineClassification', fields: [],
+        resultColumns: [
+          { key: 'ypflCode', header: 'Mã phân loại' }, { key: 'ypflmc', header: 'Tên phân loại' },
+          { key: 'py', header: 'Mã vần' }, { key: 'bz', header: 'Ghi chú' },
+          { key: 'zt', header: 'Trạng thái', align: 'center', labels: { '1': 'Hiệu lực', '0': 'Không hiệu lực' } },
+        ],
+        resultEmptyText: 'Chưa có phân loại thuốc.' }} />
     </Shell>
   );
 }

@@ -49,7 +49,13 @@ export default async function StockPage() {
           { name: 'ypCode', label: 'Mã thuốc', required: true },
           { name: 'yfbmCode', label: 'Kho / nhà thuốc', type: 'select', required: true, defaultValue: '00000019', options: [{ value: '00000018', label: 'Nhà thuốc Y học cổ truyền' }, { value: '00000019', label: 'Nhà thuốc Tây y' }, { value: '00000020', label: 'Kho thuốc Tây y' }, { value: '00000021', label: 'Kho thuốc Y học cổ truyền' }] },
           { name: 'fybm', label: 'Mã dược' },
-        ] }} />
+        ],
+        resultColumns: [
+          { key: 'kcslandDw', header: 'Tồn kho + đơn vị' },
+          { key: 'kcsl', header: 'Số lượng tồn (đơn vị nhỏ nhất)', align: 'right' },
+          { key: 'dw', header: 'Đơn vị tại kho' }, { key: 'fybmdw', header: 'Đơn vị bộ phận phát thuốc' },
+        ],
+        resultEmptyText: 'Chưa có số tồn cho thuốc/kho đã chọn.' }} />
     </Shell>
   );
 }

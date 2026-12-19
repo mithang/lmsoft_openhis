@@ -15,9 +15,8 @@ export default async function Page() {
         listEndpoint: '/api/AntibioticType/SelectGridList',
         columns: [
           { key: 'typeName', header: 'Tên loại kháng sinh' },
-          { key: 'typelevel', header: 'Cấp loại', align: 'center' },
+          { key: 'typelevel', header: 'Cấp phân loại', align: 'center', labels: { '1': 'Phân loại cấp 1', '2': 'Phân loại cấp 2' } },
           { key: 'qxjbmc', header: 'Cấp quyền' },
-          { key: 'parentId', header: 'Mã cấp trên' },
           { key: 'zt', header: 'Trạng thái', labels: { '1': 'Đang dùng', '0': 'Đã tắt' } },
         ],
         rowKey: 'Id',

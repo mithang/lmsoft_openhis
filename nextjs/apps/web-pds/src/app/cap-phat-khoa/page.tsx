@@ -18,7 +18,7 @@ export default async function Page() {
         listParams: { txtStartDate: '2020-01-01', txtEndDate: '2030-01-01' },
         columns: [
           { key: 'Sldh', header: 'Số đơn lĩnh' }, { key: 'yfbmmc', header: 'Khoa lĩnh' },
-          { key: 'Ckbm', header: 'Mã kho xuất' }, { key: 'ffzt', header: 'Trạng thái phát', align: 'center' },
+          { key: 'Ckbm', header: 'Mã kho xuất' }, { key: 'ffzt', header: 'Trạng thái phát', align: 'center', labels: { '0': 'Chưa phát', '1': 'Đã phát một phần', '2': 'Đã phát hết', '3': 'Đã kết thúc' } },
           { key: 'CreateTime', header: 'Ngày tạo' },
         ],
         rowKey: 'sldId', emptyTitle: 'Chưa có yêu cầu lĩnh của khoa',

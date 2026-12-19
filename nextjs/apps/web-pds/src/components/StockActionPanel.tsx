@@ -23,10 +23,24 @@ export interface StockField {
   options?: { value: string; label: string }[];
 }
 
+export interface StockResultColumn {
+  key: string;
+  header: string;
+  align?: 'left' | 'center' | 'right';
+  labels?: Record<string, string>;
+}
+
 export interface StockActionConfig {
   title: string;
   endpoint: string;
   fields: StockField[];
+  /**
+   * dot-1385: panel đọc (kết quả mảng/object) khai cột tường minh theo
+   * VO/SQL/colModel gốc — chỉ hiện các cột này, không đổ JSON thô
+   * (lộ OrganizeId/khóa kỹ thuật). Panel ghi không khai: giữ thông điệp cũ.
+   */
+  resultColumns?: StockResultColumn[];
+  resultEmptyText?: string;
   fixedParams?: Record<string, unknown>;
   submitLabel?: string;
   confirmText?: string;
@@ -40,6 +54,7 @@ export function StockActionPanel({ config }: { config: StockActionConfig }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [result, setResult] = useState('');
+  const [resultRows, setResultRows] = useState<Record<string, unknown>[] | null>(null);
 
   async function submit() {
     const params: Record<string, unknown> = { ...(config.fixedParams ?? {}) };
@@ -72,6 +87,7 @@ export function StockActionPanel({ config }: { config: StockActionConfig }) {
     setBusy(true);
     setError('');
     setResult('');
+    setResultRows(null);
     try {
       const res = await fetch('/api/pds/parity', {
         method: 'POST',
@@ -84,13 +100,25 @@ export function StockActionPanel({ config }: { config: StockActionConfig }) {
         error?: string;
       } | null;
       if (!res.ok || !json?.ok) throw new Error(json?.error || `Lỗi ${res.status}`);
-      const text =
-        json.data === null || json.data === undefined
-          ? 'Đã thực hiện thành công.'
-          : typeof json.data === 'string'
-            ? json.data
-            : JSON.stringify(json.data).slice(0, 600);
-      setResult(text);
+      if (config.resultColumns && (json.data === null || json.data === undefined)) {
+        setResultRows([]);
+      } else if (config.resultColumns && Array.isArray(json.data)) {
+        setResultRows(json.data as Record<string, unknown>[]);
+      } else if (
+        config.resultColumns &&
+        json.data !== null &&
+        typeof json.data === 'object'
+      ) {
+        setResultRows([json.data as Record<string, unknown>]);
+      } else {
+        const text =
+          json.data === null || json.data === undefined
+            ? 'Đã thực hiện thành công.'
+            : typeof json.data === 'string'
+              ? json.data
+              : 'Đã thực hiện thành công.';
+        setResult(text);
+      }
     } catch (e) {
       setError(friendlyErrorMessage(e, 'Thực hiện thất bại'));
     } finally {
@@ -163,6 +191,62 @@ export function StockActionPanel({ config }: { config: StockActionConfig }) {
         <p className="mt-3 break-words rounded-md bg-green-50 px-3 py-2 text-sm text-green-800">
           {result}
         </p>
+      ) : null}
+      {resultRows && config.resultColumns ? (
+        resultRows.length === 0 ? (
+          <p className="mt-3 rounded-md bg-slate-50 px-3 py-2 text-sm text-slate-600">
+            {config.resultEmptyText ?? 'Chưa có dữ liệu.'}
+          </p>
+        ) : (
+          <div className="mt-3 overflow-x-auto">
+            <table className="min-w-full text-left text-sm">
+              <caption className="sr-only">{config.title}</caption>
+              <thead>
+                <tr>
+                  {config.resultColumns.map((c) => (
+                    <th
+                      key={c.key}
+                      scope="col"
+                      className={`border-b border-slate-200 px-2 py-1 font-semibold text-slate-700 ${
+                        c.align === 'right' ? 'text-right' : c.align === 'center' ? 'text-center' : ''
+                      }`}
+                    >
+                      {c.header}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {resultRows.slice(0, 100).map((row, i) => (
+                  <tr key={i}>
+                    {config.resultColumns!.map((c) => {
+                      const v = row[c.key];
+                      const s =
+                        v === null || v === undefined || v === ''
+                          ? '—'
+                          : (c.labels?.[String(v)] ?? String(v));
+                      return (
+                        <td
+                          key={c.key}
+                          className={`border-b border-slate-100 px-2 py-1 text-slate-800 ${
+                            c.align === 'right' ? 'text-right' : c.align === 'center' ? 'text-center' : ''
+                          }`}
+                        >
+                          {s}
+                        </td>
+                      );
+                    })}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            {resultRows.length > 100 ? (
+              <p className="mt-1 text-xs text-slate-500">
+                Hiển thị 100 dòng đầu trên tổng {resultRows.length} dòng.
+              </p>
+            ) : null}
+          </div>
+        )
       ) : null}
     </section>
   );

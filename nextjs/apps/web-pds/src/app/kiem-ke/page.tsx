@@ -31,7 +31,11 @@ export default async function Page() {
       }} />
       <StockActionPanel config={{ title: 'Bắt đầu kiểm kê', endpoint: '/api/PharmacyDrugStorage/StartInventory',
         confirmText: 'Bắt đầu đợt kiểm kê mới cho kho đã chọn?',
-        fields: [ { name: 'yfbmCode', label: 'Kho hiện tại', type: 'select', required: true, defaultValue: '00000020', options: [{ value: '00000018', label: 'Nhà thuốc Y học cổ truyền' }, { value: '00000019', label: 'Nhà thuốc Tây y' }, { value: '00000020', label: 'Kho thuốc Tây y' }, { value: '00000021', label: 'Kho thuốc Y học cổ truyền' }] } ] }} />
+        fields: [ { name: 'yfbmCode', label: 'Kho hiện tại', type: 'select', required: true, defaultValue: '00000020', options: [{ value: '00000018', label: 'Nhà thuốc Y học cổ truyền' }, { value: '00000019', label: 'Nhà thuốc Tây y' }, { value: '00000020', label: 'Kho thuốc Tây y' }, { value: '00000021', label: 'Kho thuốc Y học cổ truyền' }] } ],
+        resultColumns: [
+          { key: 'pdId', header: 'Mã đợt kiểm kê' }, { key: 'pdsj', header: 'Thời gian kiểm kê' },
+        ],
+        resultEmptyText: 'Đã có đợt kiểm kê chưa hoàn thành — dùng mã đợt hiện có.' }} />
       <StockActionPanel config={{ title: 'Lưu kết quả kiểm kê', endpoint: '/api/PharmacyDrugStorage/SaveInventoryInfo',
         confirmText: 'Lưu số lượng kiểm kê thực tế?',
         fields: [

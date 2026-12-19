@@ -17,7 +17,7 @@ export default async function Page() {
         columns: [
           { key: 'Sldh', header: 'Số phiếu lĩnh' }, { key: 'slbmmc', header: 'Bộ phận lĩnh' },
           { key: 'ckbmmc', header: 'Bộ phận xuất' },
-          { key: 'ffzt', header: 'Trạng thái phát', align: 'center', labels: { '0': 'Chưa phát', '1': 'Đã phát một phần', '2': 'Đã phát', '3': 'Đã trả' } },
+          { key: 'ffzt', header: 'Trạng thái phát', align: 'center', labels: { '0': 'Chưa phát', '1': 'Đã phát một phần', '2': 'Đã phát hết', '3': 'Đã kết thúc' } },
           { key: 'CreateTime', header: 'Ngày tạo' }, { key: 'CreatorCode', header: 'Người tạo' },
         ],
         rowKey: 'sldId', filters: [{ name: 'yfbmCode', label: 'Kho / nhà thuốc', defaultValue: '00000019', options: [
