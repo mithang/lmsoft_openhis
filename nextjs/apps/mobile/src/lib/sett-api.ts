@@ -1218,9 +1218,13 @@ export function statementLabel(key: string): string {
 
 /**
  * Giá trị 1 ô: số nguyên -> đếm vi-VN, số thập phân -> 2 chữ số, bool ->
- * Có/Không, chuỗi ngày/giờ dạng máy (yyyy-MM-dd[ HH:mm[:ss]]) -> dd/MM/yyyy
- * (kèm giờ nếu có, dot-1409); chuỗi khác giữ nguyên (mã đơn/thẻ là consumer
- * tra cứu thật).
+ * Có/Không, chuỗi ngày/giờ dạng máy -> dd/MM/yyyy (kèm giờ nếu có) qua
+ * helper ngày dot-1414 (formatInHosDate): nhận ISO kèm múi giờ/phần lẻ
+ * giây (quy về giờ địa phương), ngày/giờ giả (2024-13-45, 25:00) -> '—'
+ * thay vì format như thật/trả thô (dot-1469, residual dot-1414; regex
+ * dot-1409 trước đây sót cả hai). Chỉ chuỗi dạng ngày CÓ dấu phân cách
+ * mới qua helper — mã đơn (ORD-...), mã thuần số (thẻ/lần khám, kể cả
+ * 8 số giống yyyyMMdd) và chữ thường giữ nguyên, payload tra cứu không đổi.
  */
 export function formatStatementValue(v: unknown): string {
   if (v === null || v === undefined) return '—';
@@ -1232,10 +1236,9 @@ export function formatStatementValue(v: unknown): string {
   }
   if (typeof v === 'boolean') return v ? 'Có' : 'Không';
   if (typeof v === 'string') {
-    const m = v.trim().match(/^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2})(?::(\d{2}))?)?$/);
-    if (m) {
-      const date = `${m[3]}/${m[2]}/${m[1]}`;
-      return m[4] ? `${m[4]}:${m[5]}${m[6] ? `:${m[6]}` : ''} ${date}` : date;
+    const s = v.trim();
+    if (/^(?:\d{4}[-/]\d{1,2}[-/]\d{1,2}|\d{1,2}[-/]\d{1,2}[-/]\d{4})(?:[T ].*)?$/.test(s)) {
+      return formatInHosDate(s);
     }
   }
   return String(v);
