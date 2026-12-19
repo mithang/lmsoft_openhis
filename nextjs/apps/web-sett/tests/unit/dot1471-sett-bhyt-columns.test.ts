@@ -107,12 +107,13 @@ describe('dot-1471 Sett list BHYT cột đúng gốc Index:61-79', () => {
   it('backend dot-1478: FilingList medical select br.csny/br.zjh + nlshow từ csny đúng getAgeFromBirthTime', () => {
     const cs = readRepo('Newtouch.HIS.Sett/Newtouch.Sett.API/Services/ParityService.cs');
     // Select medical mới: giữ nguyên key cũ, thêm csny/zjh từ xt_brjbxx
-    // (join br sẵn có); commercial không đổi ở dot-1478.
+    // (join br sẵn có); commercial lúc dot-1478 chưa đổi, dot-1479 đã
+    // bổ sung tương tự (khóa chi tiết ở dot1479 test).
     expect(cs).toContain(
       'select top 100 f.ybbabId id,f.patId,br.xm,br.blh,br.csny,br.zjh,f.ksrq,f.jsrq,f.zcs,f.sycs,f.CreatorCode,f.CreateTime',
     );
     expect(cs).toContain(
-      'select top 100 f.sbbabId id,f.patId,br.xm,br.blh,f.bxCode,sb.Name bxName,f.ksrq,f.jsrq,f.zcs,f.sycs,f.CreatorCode,f.CreateTime',
+      'select top 100 f.sbbabId id,f.patId,br.xm,br.blh,br.csny,br.zjh,f.bxCode,sb.Name bxName,f.ksrq,f.jsrq,f.zcs,f.sycs,f.CreatorCode,f.CreateTime',
     );
     expect(cs).not.toContain(
       'select top 100 f.ybbabId id,f.patId,br.xm,br.blh,f.ksrq',
@@ -120,7 +121,8 @@ describe('dot-1471 Sett list BHYT cột đúng gốc Index:61-79', () => {
     // Cột nguồn có thật ở xt_brjbxx (PatSearch/HospForm cùng ParityService).
     expect(cs).toContain('select top 50 patid,blh,xm,xb,csny,zjlx,zjh,phone,dh');
     expect(cs).toContain('select patid,blh,xm,xb,csny,zjlx,zjh,phone,dh,email,brly,bz');
-    // nlshow gán từ csny, chỉ nhánh medical; thuật toán sao gốc
+    // nlshow gán từ csny (medical dot-1478, commercial dot-1479 dùng
+    // chung vòng gán); thuật toán sao gốc
     // getAgeFromBirthTime: mượn 30 ngày/12 tháng, tháng dư >=6 tròn lên
     // tuổi, thang tuổi/tháng/ngày(>=3)/giờ(tối thiểu 1), csny
     // trống/tương lai -> ''.

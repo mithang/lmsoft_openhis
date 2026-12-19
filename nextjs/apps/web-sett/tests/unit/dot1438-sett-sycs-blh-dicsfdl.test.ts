@@ -200,7 +200,8 @@ describe('dot-1438 Sett sycs/blh/dic_sfdl', () => {
 
   it('blh thương mại: backend trả br.blh, gốc cột hiện đầu tiên, FE hiện đúng nhãn/thứ tự', () => {
     const cs = readRepo('Newtouch.HIS.Sett/Newtouch.Sett.API/Services/ParityService.cs');
-    expect(cs).toContain('f.sbbabId id,f.patId,br.xm,br.blh,f.bxCode');
+    // dot-1479: select thương mại thêm br.csny,br.zjh sau br.blh.
+    expect(cs).toContain('f.sbbabId id,f.patId,br.xm,br.blh,br.csny,br.zjh,f.bxCode');
     const index = readRepo(
       'Newtouch.Sett.Web/Areas/InsuranceManage/Views/CommercialInsuranceFiling/Index.cshtml',
     );
@@ -213,7 +214,8 @@ describe('dot-1438 Sett sycs/blh/dic_sfdl', () => {
     const cols = section.slice(section.indexOf('columns:'), section.indexOf('rowAction'));
     expect(cols).toContain("{ key: 'blh', label: 'Số hồ sơ bệnh án' }");
     expect(cols.indexOf("key: 'blh'")).toBeLessThan(cols.indexOf("key: 'xm'"));
-    expect(cols.indexOf("key: 'blh'")).toBeLessThan(cols.indexOf("key: 'patId'"));
+    // dot-1479: patId gốc hidden (Index:72) nên không còn cột hiện.
+    expect(cols).not.toContain("key: 'patId'");
     // Submit form vẫn không field blh (dot-1412): blh chỉ cột danh sách.
     const submit = page.slice(page.indexOf("action: 'CommercialInsuranceFiling_SubmitForm'"));
     expect(submit.slice(0, submit.indexOf('columns:'))).not.toContain("name: 'blh'");

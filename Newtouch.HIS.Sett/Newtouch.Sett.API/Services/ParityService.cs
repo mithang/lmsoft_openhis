@@ -1657,31 +1657,33 @@ values (@id,@org,@code,@name,@eng,@bl,@remark,0,@user,getdate(),'1')",
         private ResponseBaseOld FilingList(string org, ParaData para, bool medical)
         {
             var kw = S(para, "keyword") ?? "";
-            // dot-1478: nhánh medical bổ sung br.csny/br.zjh (xt_brjbxx, cùng
-            // nguồn PatSearch/HospForm trong file này) cho 2 cột BHYT dot-1471
-            // đúng gốc MedicalInsurance/Index.cshtml:64-68: zjh 'Số giấy tờ'
-            // đọc thẳng, nlshow 'Tuổi' formatter getAgeFromBirthTime({begin:
-            // b.csny}).text — tính ở backend theo đúng thuật toán gốc
-            // (AgeTextFromBirthTime) vì panel Next.js hiện key nlshow trực
-            // tiếp; csny giữ nguyên trong payload như gốc cần cho formatter.
+            // dot-1478 (medical) + dot-1479 (commercial): cả hai nhánh bổ
+            // sung br.csny/br.zjh (xt_brjbxx, cùng nguồn PatSearch/HospForm
+            // trong file này) đúng gốc MedicalInsurance/Index.cshtml:64-68
+            // và CommercialInsuranceFiling/Index.cshtml:65-69: zjh 'Số giấy
+            // tờ' đọc thẳng, nlshow 'Tuổi' formatter
+            // getAgeFromBirthTime({begin: b.csny}).text — tính ở backend
+            // theo đúng thuật toán gốc (AgeTextFromBirthTime, dùng lại
+            // dot-1478) vì panel Next.js hiện key nlshow trực tiếp; csny
+            // giữ nguyên trong payload như gốc cần cho formatter. Chỉ
+            // select đọc, không ghi tiền/BHYT.
             var sql = medical
                 ? @"select top 100 f.ybbabId id,f.patId,br.xm,br.blh,br.csny,br.zjh,f.ksrq,f.jsrq,f.zcs,f.sycs,f.CreatorCode,f.CreateTime
 from xt_ybbab f with(nolock) left join xt_brjbxx br with(nolock) on br.patid=f.patId and br.OrganizeId=f.OrganizeId
 where f.OrganizeId=@org and f.zt='1' and (@kw='' or br.xm like @like or cast(f.patId as varchar)=@kw)
 order by f.CreateTime desc"
-                : @"select top 100 f.sbbabId id,f.patId,br.xm,br.blh,f.bxCode,sb.Name bxName,f.ksrq,f.jsrq,f.zcs,f.sycs,f.CreatorCode,f.CreateTime
+                : @"select top 100 f.sbbabId id,f.patId,br.xm,br.blh,br.csny,br.zjh,f.bxCode,sb.Name bxName,f.ksrq,f.jsrq,f.zcs,f.sycs,f.CreatorCode,f.CreateTime
 from xt_sbbab f with(nolock) left join xt_brjbxx br with(nolock) on br.patid=f.patId and br.OrganizeId=f.OrganizeId
 left join xt_sybx sb with(nolock) on sb.bxCode=f.bxCode and sb.OrganizeId=f.OrganizeId and sb.zt='1'
 where f.OrganizeId=@org and f.zt='1' and (@kw='' or br.xm like @like or cast(f.patId as varchar)=@kw or f.bxCode=@kw)
 order by f.CreateTime desc";
             var list = Q(sql, SettDb.P("@org", org), SettDb.P("@kw", kw), SettDb.P("@like", "%" + kw + "%"));
-            if (medical)
-                foreach (var row in list)
-                {
-                    object csny;
-                    row["nlshow"] = AgeTextFromBirthTime(
-                        row.TryGetValue("csny", out csny) ? csny : null, DateTime.Now);
-                }
+            foreach (var row in list)
+            {
+                object csny;
+                row["nlshow"] = AgeTextFromBirthTime(
+                    row.TryGetValue("csny", out csny) ? csny : null, DateTime.Now);
+            }
             return ResponseBaseOld.Ok(list);
         }
 

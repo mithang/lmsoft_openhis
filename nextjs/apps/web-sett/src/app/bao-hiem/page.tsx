@@ -26,7 +26,14 @@ export default async function Page() {
           // chưa hiện; gốc Index.cshtml:89-90 zcs 'Số lần', sycs 'còn lại Số lần'
           // là 2 cột hiện cuối, sau jsrq — nhãn sycs chuẩn hóa 'Số lần còn lại'
           // như cột BHYT/form (dot-1438), thứ tự giữ nguyên gốc.
-          columns: [{ key: 'blh', label: 'Số hồ sơ bệnh án' }, { key: 'patId', label: 'Mã bệnh nhân' }, { key: 'xm', label: 'Họ tên' }, { key: 'bxCode', label: 'Mã BH' }, { key: 'bxName', label: 'Tên BH' }, { key: 'ksrq', label: 'Từ ngày' }, { key: 'jsrq', label: 'Đến ngày' }, { key: 'zcs', label: 'Số lần' }, { key: 'sycs', label: 'Số lần còn lại' }], rowAction: { label: 'Xóa hồ sơ', action: 'CommercialInsuranceFiling_DeleteForm', paramKey: 'id', rowKey: 'id', confirm: 'Xóa hồ sơ này?' } },
+          // dot-1479: cột hiện đúng gốc CommercialInsuranceFiling/Index.cshtml:
+          // 62-90 — blh, xm, nlshow 'Tuổi' (65-68, formatter
+          // getAgeFromBirthTime từ csny, backend dot-1479 tính nlshow),
+          // zjh 'Số giấy tờ' (69), bxName 'Công ty bảo hiểm' (70), ksrq
+          // 'Ngày bắt đầu' (74), jsrq 'Ngày kết thúc' (82), zcs/sycs;
+          // bxCode (71) + patId (72) gốc hidden nên bỏ cột hiện
+          // (payload/keyword/xóa theo id giữ nguyên).
+          columns: [{ key: 'blh', label: 'Số hồ sơ bệnh án' }, { key: 'xm', label: 'Họ tên' }, { key: 'nlshow', label: 'Tuổi' }, { key: 'zjh', label: 'Số giấy tờ' }, { key: 'bxName', label: 'Công ty bảo hiểm' }, { key: 'ksrq', label: 'Ngày bắt đầu' }, { key: 'jsrq', label: 'Ngày kết thúc' }, { key: 'zcs', label: 'Số lần' }, { key: 'sycs', label: 'Số lần còn lại' }], rowAction: { label: 'Xóa hồ sơ', action: 'CommercialInsuranceFiling_DeleteForm', paramKey: 'id', rowKey: 'id', confirm: 'Xóa hồ sơ này?' } },
         // dot-1438: sycs gốc 'còn lại Số lần' readonly tự =zcs (Form.cshtml
         // newtouch_Readonly + zcs keyup/blur/keyup -> sycs), không phải 'Đã dùng';
         // payload sycs giữ nguyên tên/giá trị =zcs như gốc.

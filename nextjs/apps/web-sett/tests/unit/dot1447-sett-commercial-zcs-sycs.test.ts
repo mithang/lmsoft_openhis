@@ -43,8 +43,10 @@ describe('dot-1447 Sett list thương mại cột zcs/sycs', () => {
 
     const cs = readRepo('Newtouch.HIS.Sett/Newtouch.Sett.API/Services/ParityService.cs');
     // Nhánh commercial (xt_sbbab) và medical (xt_ybbab) đều select zcs/sycs.
-    expect(cs).toContain('f.bxCode,sb.Name bxName,f.ksrq,f.jsrq,f.zcs,f.sycs');
-    expect(cs).toContain('br.blh,f.ksrq,f.jsrq,f.zcs,f.sycs');
+    // dot-1478/1479: cả hai thêm br.csny,br.zjh sau br.blh (khóa cũ
+    // 'br.blh,f.ksrq' đã hết đúng từ dot-1478).
+    expect(cs).toContain('br.blh,br.csny,br.zjh,f.bxCode,sb.Name bxName,f.ksrq,f.jsrq,f.zcs,f.sycs');
+    expect(cs).toContain('br.blh,br.csny,br.zjh,f.ksrq,f.jsrq,f.zcs,f.sycs');
   });
 
   it('FE thương mại: thêm zcs/sycs đúng nhãn, sau jsrq, sycs cuối; blh dot-1438 còn đầu', () => {
