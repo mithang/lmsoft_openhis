@@ -2,6 +2,7 @@ import { friendlyErrorMessage } from '@his-next/i18n';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { identityFromOperator, type EmrCallContext } from './emr-api';
+import { sanitizeEmrValue } from './emr-sanitize';
 import { DEMO_ORGANIZE_ID } from './manage-api';
 import { getSession, SESSION_COOKIE } from './session';
 
@@ -30,10 +31,20 @@ export const emrDate = z
   .transform((v) => (v ? v : undefined));
 export const emrPage = z.coerce.number().int().min(1).max(10000).optional().default(1);
 export const emrRows = z.coerce.number().int().min(1).max(500).optional().default(50);
-export const emrEntity = z.record(z.string(), z.unknown());
+// dot-521: entity/list/docData là payload tự do từ client nên phải strip đệ
+// quy identity/envelope lồng object/mảng-lồng-mảng (mọi biến thể hoa-thường)
+// trước khi run/upstream; identity thật chỉ lấy từ session ở envelope.
+export const emrEntity = z
+  .record(z.string(), z.unknown())
+  .transform((v) => sanitizeEmrValue(v));
 export const emrEntityList = z.array(emrEntity).max(500);
 export const emrHtml = z.string().max(2_000_000);
-export const emrDocData = z.array(z.unknown()).max(1000).optional().default([]);
+export const emrDocData = z
+  .array(z.unknown())
+  .max(1000)
+  .transform((v) => sanitizeEmrValue(v))
+  .optional()
+  .default([]);
 
 export interface EmrActionHandler<T> {
   schema: z.ZodType<T>;
@@ -84,7 +95,10 @@ async function dispatch(
   if (!ctx) {
     return NextResponse.json({ ok: false, error: 'Phiên đăng nhập không hợp lệ' }, { status: 401 });
   }
-  const handler = handlers[action];
+  // dot-521: chỉ action khai trực tiếp trong map mới hợp lệ; lookup thẳng
+  // handlers[action] sẽ lấy thành viên prototype (constructor/toString/
+  // __proto__...) rồi crash ở handler.schema thay vì trả 403.
+  const handler = Object.hasOwn(handlers, action) ? handlers[action] : undefined;
   if (!handler) {
     return NextResponse.json(
       { ok: false, error: `Thao tác không nằm trong allowlist: ${action || '(thiếu action)'}` },

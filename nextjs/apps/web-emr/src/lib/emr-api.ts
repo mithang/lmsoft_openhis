@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { z } from 'zod';
 import { ApiClient } from '@his-next/api-client';
 import type { OperatorModel } from '@his-next/shared-types';
+import { sanitizeEmrValue } from './emr-sanitize';
 import { emrApiUrl, svcNextjsAccount, svcNextjsPassword } from './env';
 
 /**
@@ -63,8 +64,11 @@ export function formatEmrTimestamp(d = new Date()): string {
 }
 
 /**
- * Envelope request: payload nghiệp vụ trước, envelope + identity sau để
- * payload (dù lọt qua BFF) không ghi đè được Token/AppId/identity/OrganizeId.
+ * Envelope request: payload nghiệp vụ (đã sanitize đệ quy identity/envelope
+ * mọi biến thể hoa-thường — dot-521: khóa USERCODE/organizeid/token/appid
+ * không được sống sót cạnh khóa canonical vì backend .NET binding không phân
+ * biệt hoa-thường) trước, envelope + identity canonical sau để payload (dù
+ * lọt qua BFF) không ghi đè được Token/AppId/identity/OrganizeId.
  */
 export function buildEmrEnvelope(
   payload: Record<string, unknown>,
@@ -74,7 +78,7 @@ export function buildEmrEnvelope(
   now = new Date(),
 ): Record<string, unknown> {
   return {
-    ...payload,
+    ...sanitizeEmrValue(payload),
     AppId: EMR_APP_ID,
     OrganizeId: organizeId,
     Token: token,
