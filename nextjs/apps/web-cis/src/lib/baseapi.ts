@@ -102,16 +102,64 @@ export async function buildLoginStatusOpr(userId: string) {
  * dù không mang danh tính nào. Đệ quy: chỉ chuỗi có nội dung (không
  * 'false'/'0'/'null'/'undefined'/'[]'/'{}'), số hữu hạn khác 0,
  * mảng/object có ít nhất 1 giá trị thật mới tính; boolean không
- * phải thông tin user. */
+ * phải thông tin user.
+ * dot-1713 (verify dot-1696 §6): '0.0' và {code:0,msg:'ok'} còn
+ * true — chuỗi 0 dạng thập phân/khoa học, 'true'/'NaN'/'Infinity',
+ * chuỗi JSON rỗng ngữ nghĩa ('[null]') cũng không phải danh tính;
+ * khóa trạng thái envelope (code/msg/message/success) không tự
+ * tính là thông tin user, nhưng data/userId thật kèm theo vẫn tính.
+ * Chuỗi mã toàn số 0 nguyên ('000000') giữ nguyên là mã thật. */
 export function hasUserInfoPayload(raw: unknown): boolean {
   if (typeof raw === 'string') {
     const text = raw.trim().toLowerCase();
-    return !['', 'false', '0', 'null', 'undefined', '[]', '{}'].includes(text);
+    if (
+      [
+        '',
+        'false',
+        'true',
+        '0',
+        'null',
+        'undefined',
+        'nan',
+        'infinity',
+        '-infinity',
+        '+infinity',
+        '[]',
+        '{}',
+      ].includes(text)
+    ) {
+      return false;
+    }
+    // 0 thập phân/khoa học ('0.0'/'-0.00'/'.0'/'0e5') là số 0,
+    // không phải mã; '000000' không có '.'/e nên không chạm nhánh này.
+    if (
+      /[.]|[eE]/.test(text) &&
+      /^[+-]?(\d+(\.\d*)?|\.\d+)([eE][+-]?\d+)?$/.test(text) &&
+      Number(text) === 0
+    ) {
+      return false;
+    }
+    // Chuỗi JSON ('[null]'/'{"code":0,"msg":"ok"}') xét theo nội
+    // dung đã parse như payload object/mảng thật; parse hỏng thì
+    // giữ là chuỗi có nội dung như cũ.
+    if (text.startsWith('[') || text.startsWith('{')) {
+      try {
+        return hasUserInfoPayload(JSON.parse(raw.trim()));
+      } catch {
+        return true;
+      }
+    }
+    return true;
   }
   if (typeof raw === 'number') return Number.isFinite(raw) && raw !== 0;
   if (Array.isArray(raw)) return raw.some(hasUserInfoPayload);
   if (raw !== null && typeof raw === 'object') {
-    return Object.values(raw).some(hasUserInfoPayload);
+    return Object.entries(raw)
+      .filter(
+        ([key]) =>
+          !['code', 'msg', 'message', 'success'].includes(key.toLowerCase()),
+      )
+      .some(([, value]) => hasUserInfoPayload(value));
   }
   return false;
 }

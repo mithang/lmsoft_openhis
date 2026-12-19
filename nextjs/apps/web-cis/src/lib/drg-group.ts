@@ -200,7 +200,13 @@ export function buildDrgRecordFromData(
  * (' KS01 ' vs 'KS01', Age 25 vs '25', Sex 1 vs '1') bị coi mơ hồ
  * nên không nhóm được hồ sơ thật. Chuẩn hoá trim + số-chuỗi; tuổi
  * so theo parseAge ('25 tuoi' = 25) khi cả hai parse được. Khác
- * thật (khoa/giới/tuổi/ngày khác) vẫn mơ hồ như dot-1662. */
+ * thật (khoa/giới/tuổi/ngày khác) vẫn mơ hồ như dot-1662.
+ * dot-1713 (verify dot-1696 §6): Sex mã số '01'/'+1'/'1.0' = 1 và
+ * Ryrq datetime/slash cùng ngày dương lịch với date thuần còn mơ
+ * hồ oan. Chỉ Sex (mã giới số) mới bỏ số 0 đầu — DeptCode '01'
+ * vs '1' giữ phân biệt như mã khoa thật; Ryrq chỉ chuẩn hoá khi
+ * ngày tồn tại thật và giờ hợp lệ, ngày/giờ hỏng giữ nguyên văn
+ * fail-closed. Boolean Sex vẫn khác số như dot-1696. */
 export function sameDrgPatientIdentity(
   a: CenterPatient,
   b: CenterPatient,
@@ -213,15 +219,52 @@ export function sameDrgPatientIdentity(
         : v === null || v === undefined
           ? ''
           : `\0${typeof v}`;
+  const sexNorm = (v: unknown): string => {
+    const text = norm(v);
+    const m = /^([+-]?)(\d+)(?:\.0+)?$/.exec(text);
+    if (!m) return text;
+    const digits = m[2].replace(/^0+(?=\d)/, '');
+    return digits === '0' ? '0' : `${m[1] === '-' ? '-' : ''}${digits}`;
+  };
+  const ryrqNorm = (v: unknown): string => {
+    const text = norm(v);
+    const iso =
+      /^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})?)?$/.exec(
+        text,
+      );
+    const slash =
+      /^(\d{4})\/(\d{1,2})\/(\d{1,2})$/.exec(text) ??
+      (() => {
+        const m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(text);
+        return m ? [m[0], m[3], m[1], m[2]] : null;
+      })();
+    const parts = iso ?? slash;
+    if (!parts) return text;
+    const [year, month, day] = [Number(parts[1]), Number(parts[2]), Number(parts[3])];
+    const check = new Date(Date.UTC(year, month - 1, day));
+    if (
+      check.getUTCFullYear() !== year ||
+      check.getUTCMonth() !== month - 1 ||
+      check.getUTCDate() !== day ||
+      (iso?.[4] !== undefined &&
+        (Number(iso[4]) > 23 ||
+          Number(iso[5]) > 59 ||
+          Number(iso[6] ?? 0) > 59))
+    ) {
+      return text;
+    }
+    const pad = (n: number) => String(n).padStart(2, '0');
+    return `${year}-${pad(month)}-${pad(day)}`;
+  };
   const ageA = parseAge(a.Age);
   const ageB = parseAge(b.Age);
   const sameAge =
     ageA !== null && ageB !== null ? ageA === ageB : norm(a.Age) === norm(b.Age);
   return (
     sameAge &&
-    norm(a.Sex) === norm(b.Sex) &&
+    sexNorm(a.Sex) === sexNorm(b.Sex) &&
     norm(a.DeptCode) === norm(b.DeptCode) &&
-    norm(a.Ryrq) === norm(b.Ryrq)
+    ryrqNorm(a.Ryrq) === ryrqNorm(b.Ryrq)
   );
 }
 
