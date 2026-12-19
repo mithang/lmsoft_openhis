@@ -195,3 +195,28 @@ export const LOSS_PROFIT_COLUMNS: ChungTuColumn[] = [
   { key: 'Yxq', label: 'Hạn sử dụng' },
   { key: 'Zrr', label: 'Người chịu trách nhiệm' },
 ];
+
+/**
+ * dot-1570: filter tồn-kho/hết-hạn còn thiếu so form gốc
+ * WarehouseStorageQuery/ExpiredStorageQuery (lb/kzbz/wzzt/xslkc
+ * đều vào formSerialize; API WarehouseStorage/ExpiredStorage đã
+ * nhận đủ, SQL lọc wz.typeId/rpw.zt/wz.zt và xslkc='0' bỏ tồn 0).
+ * lb nạp TypeTree (API bọc GetPatientTreeSelectJson gốc:
+ * zt='1', id=Id/text=name) như bindSelect gốc. Mặc định khác
+ * nhau theo view: tồn-kho kzbz/wzzt='' (Tất cả, không gửi =
+ * backend '') + xslkc='1'; hết-hạn kzbz='1'/wzzt='1' (selected
+ * gốc) + xslkc='0' — trước đây Next không gửi nên hết-hạn lẫn
+ * vật tư kiểm soát/không hiệu lực/tồn 0 khác gốc.
+ */
+export const STORAGE_KZBZ_OPTIONS = [
+  { value: '1', label: 'Bình thường' },
+  { value: '0', label: 'Kiểm soát' },
+];
+export const STORAGE_WZZT_OPTIONS = [
+  { value: '1', label: 'Hiệu lực' },
+  { value: '0', label: 'Không hiệu lực' },
+];
+export const STORAGE_XSLKC_OPTIONS = [
+  { value: '1', label: 'Có' },
+  { value: '0', label: 'Không' },
+];

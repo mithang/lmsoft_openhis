@@ -76,3 +76,55 @@ export const PENDING_COUNT_COLUMNS: ChungTuColumn[] = [
   { key: 'rkdshCount', label: 'Nhập kho chờ duyệt' },
   { key: 'expriedWzCount', label: 'Số lượng vật tư quá hạn' },
 ];
+
+/**
+ * dot-1570: 3 panel chi tiết còn tự suy Object.keys slice(0,8)
+ * (lộ Id/OrganizeId/supplierId/unitId/productId, cắt cột sau) ->
+ * cột tường minh đúng colModel/SQL gốc:
+ * - WarehouseProducts (kho-hang): WarehouseProductQuery colModel
+ *   (lsj/productId hidden) trên VWarehouseProductEntity; formatter
+ *   kzbz 1 Bình thường/khác Kiểm soát, wzzt 1 Có thể dùng/khác
+ *   Không hiệu lực, sflkc/sffy/sfgt 1 Có/khác Không.
+ * - SupplierContacts (nha-cung-cap): Supplier/Form colModel
+ *   (Id/OrganizeId hidden, cột Thao tác là nút) trên
+ *   GysContactsEntity; zt/Creator/supplierId gốc không hiện.
+ * - ProductUnits (vat-tu): SQL SelectProductUnits chọn
+ *   unitId/dwmc/zhyz/productId; gốc Product/Form lưới đơn vị
+ *   (unitId hidden) hiện Đơn vị + Hệ số chuyển đổi, nên dwmc/zhyz.
+ * Chỉ hiển thị: row/action/detailParam giữ nguyên.
+ */
+export const WAREHOUSE_PRODUCT_COLUMNS: ChungTuColumn[] = [
+  { key: 'kzbz', label: 'Cờ kiểm soát', format: { '1': 'Bình thường', '0': 'Kiểm soát' } },
+  { key: 'wzzt', label: 'Trạng thái vật tư', format: { '1': 'Có thể dùng', '0': 'Không hiệu lực' } },
+  { key: 'wzmc', label: 'Tên' },
+  { key: 'gjybdm', label: 'Mã bảo hiểm y tế quốc gia' },
+  { key: 'py', label: 'Pinyin' },
+  { key: 'lb', label: 'Loại' },
+  { key: 'zxqds', label: 'Số lượng đặt tối thiểu' },
+  { key: 'zxdwmc', label: 'Đơn vị' },
+  { key: 'gg', label: 'Quy cách' },
+  { key: 'brand', label: 'Thương hiệu' },
+  { key: 'sccj', label: 'Nhà sản xuất' },
+  { key: 'sflkc', label: 'Có tồn kho bằng 0 không', format: { '1': 'Có', '0': 'Không' } },
+  { key: 'sffy', label: 'Có tái sử dụng không', format: { '1': 'Có', '0': 'Không' } },
+  { key: 'sfgt', label: 'Có theo ca không', format: { '1': 'Có', '0': 'Không' } },
+];
+
+export const SUPPLIER_CONTACT_COLUMNS: ChungTuColumn[] = [
+  { key: 'contactName', label: 'Họ tên' },
+  { key: 'duties', label: 'Chức vụ' },
+  { key: 'phone', label: 'Điện thoại cố định' },
+  { key: 'telphone', label: 'Di động' },
+  { key: 'email', label: 'Email' },
+];
+
+export const PRODUCT_UNIT_COLUMNS: ChungTuColumn[] = [
+  { key: 'dwmc', label: 'Đơn vị' },
+  { key: 'zhyz', label: 'Hệ số chuyển đổi' },
+];
+
+/** dot-1570: formatter crkbz gốc ProductCrkfs/Index (1 Xuất/0 Nhập). */
+export const CRKBZ_LABELS: Record<string, string> = {
+  '1': 'Xuất kho',
+  '0': 'Nhập kho',
+};
