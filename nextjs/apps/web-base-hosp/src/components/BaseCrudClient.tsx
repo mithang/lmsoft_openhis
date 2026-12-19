@@ -50,6 +50,12 @@ export interface BaseField {
    * kssType1/2/qxjb/... ghi qua SysMedicine_SubmitKssForm rieng nhu
    * SaveKss goc), khong vao entity chinh; van render/validate. */
   submitExclude?: boolean;
+  /** dot-1749: field so de trong gui 0 nhu submitForm goc
+   * ChargeCategory/Form (+ ChargeCategoryBase/SysCommonCharge
+   * CategoryForm): postData.sn rong/null thi postData.sn = 0.
+   * Khong khai = rong thi bo khoi entity nhu cu (Ent merge old
+   * giu gia tri cu khi sua, null khi tao). */
+  submitEmptyAsZero?: boolean;
   /** dot-1714: combobox free-text như floating selector gốc
    * (ypdwFloatingSelector đơn vị thuốc): input text vẫn gõ tự do,
    * datalist gợi ý nạp live từ action catalog (optionsValueField/
@@ -112,6 +118,23 @@ export function fieldVisibleInForm(
 ): boolean {
   if (!field.showWhen) return true;
   return (form[field.showWhen.field] ?? '') === field.showWhen.equals;
+}
+
+/** dot-1749: gia tri gui entity cua 1 field form: rong + khong khai
+ * submitEmptyAsZero = khong gui (include=false, Ent merge old giu
+ * cu); rong + submitEmptyAsZero = gui 0 nhu postData.sn goc
+ * ChargeCategory (xoa sn khi sua phai ve 0, tao moi sn=0 khong
+ * null); co gia tri thi number ep Number nhu cu, con lai chuoi. */
+export function fieldSubmitValue(
+  field: BaseField,
+  v: string,
+): { include: boolean; value?: unknown } {
+  if (v === '') {
+    return field.submitEmptyAsZero
+      ? { include: true, value: 0 }
+      : { include: false };
+  }
+  return { include: true, value: field.type === 'number' ? Number(v) : v };
 }
 
 /** dot-1726: gia tri preload field preloadFrom khi sua: chi nap
@@ -1200,8 +1223,9 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
       }
       // dot-1737: subfield tab khang sinh khong vao entity thuoc,
       // ghi rieng qua SubmitKssForm truoc khi luu thuoc nhu SaveKss.
-      if (v !== '' && !f.submitExclude) {
-        const value = f.type === 'number' ? Number(v) : v;
+      const submitted = fieldSubmitValue(f, v);
+      if (submitted.include && !f.submitExclude) {
+        const value = submitted.value;
         if (f.submitAs) {
           const [outer, inner] = f.submitAs.split('.');
           if (outer && inner) (nested[outer] ??= {})[inner] = value;
@@ -1212,7 +1236,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
           // dot-1726: rel_lxywcode/rel_lxywdesc suy theo loai nhu goc.
           if (f.submitDerived) Object.assign(entity, f.submitDerived);
         }
-        if (f.name !== 'zt' && f.type !== 'password' && !f.submitTopLevel) hasValue = true;
+        if (v !== '' && f.name !== 'zt' && f.type !== 'password' && !f.submitTopLevel) hasValue = true;
       }
     }
     if (!hasValue && !editingId) {

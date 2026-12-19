@@ -194,7 +194,7 @@ describe('dot-1737 BaseHosp tab khang sinh isKss/kssId 2 trang thuoc', () => {
     expect(client).toContain('entity: antibioticKssEntity(form)');
     expect(client).toContain('entity.kssId = kssId;');
     expect(client).toContain("entity.kssId = '';");
-    expect(client).toContain('if (v !== \'\' && !f.submitExclude)');
+    expect(client).toContain('if (submitted.include && !f.submitExclude)'); // dot-1749 fieldSubmitValue
     expect(client).toContain('[dependsParam || dependsOn]: parentValue');
     expect(client).toContain('rawParentValue.split(dependsSplit)[0]');
     expect(client).toContain('antibioticQxjbFromType(f.name, e.target.value)');

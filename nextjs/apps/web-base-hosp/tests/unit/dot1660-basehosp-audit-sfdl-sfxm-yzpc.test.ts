@@ -96,7 +96,7 @@ describe('dot-1660 cot audit sfdl/sfxm/yzpc BaseHosp', () => {
     // phan-loai-phi: sn/px form number, khong hideInForm/hideInTable
     const phanLoai = page('thanh-toan/phan-loai-phi');
     expect(phanLoai).toContain(
-      "{ name: 'sn', label: 'Thuế suất', type: 'number', step: 'any' }",
+      "{ name: 'sn', label: 'Thuế suất', type: 'number', step: 'any', submitEmptyAsZero: true, placeholder: 'Giữ tối đa 4 chữ số thập phân' }", // dot-1749 sn rong gui 0
     );
     expect(phanLoai).toContain(
       "{ name: 'px', label: 'Thứ tự', type: 'number', step: '1' }",
