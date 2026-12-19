@@ -115,9 +115,14 @@ namespace Newtouch.MRQC.API.Controllers
 
         /// <summary>
         /// Parse shbhlist đúng cách domain (split ',' + trim + bỏ token rỗng)
-        /// nhưng token chứa ký tự ngoài [chữ/số/-] thì throw rõ thay vì bị
-        /// domain lọc bỏ im lặng. Distinct không phân biệt hoa/thường (collation
-        /// SQL Server mặc định) để id trùng không gây false-partial.
+        /// nhưng token chứa ký tự ngoài [chữ/số/gạch nối/gạch dưới] thì throw rõ thay vì bị
+        /// domain lọc bỏ im lặng. dot-545: cho phép '_' — domain dot-489 đã
+        /// bỏ lọc charset + chạy UPDATE trong transaction với rows-check,
+        /// nên id hợp lệ chứa '_' phải qua được tới pre-check/domain thay
+        /// vì bị guard dot-470 chặn oan; id '_' không có dòng thật vẫn fail
+        /// rõ ở pre-check matchedCount phía trên. Distinct không phân biệt
+        /// hoa/thường (collation SQL Server mặc định) để id trùng không gây
+        /// false-partial.
         /// </summary>
         private static List<string> ParseApplyIds(string shbhlist)
         {
@@ -125,7 +130,7 @@ namespace Newtouch.MRQC.API.Controllers
                 .Select(s => s.Trim())
                 .Where(s => s.Length > 0)
                 .ToList();
-            if (tokens.Count == 0 || tokens.Any(s => !s.All(c => char.IsLetterOrDigit(c) || c == '-')))
+            if (tokens.Count == 0 || tokens.Any(s => !s.All(c => char.IsLetterOrDigit(c) || c == '-' || c == '_')))
             {
                 throw new FailedException(
                     "Phê duyệt thất bại, không tìm thấy đơn chờ phê duyệt, vui lòng làm mới danh sách chờ phê duyệt");
