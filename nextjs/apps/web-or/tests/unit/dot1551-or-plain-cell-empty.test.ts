@@ -40,14 +40,19 @@ describe('dot-1551 ô hiển thị thường rỗng -> —', () => {
 
   it('mọi nơi hiển thị cũ dùng helper chung, mẫu ?? — đã hết ngoài comment', () => {
     const page = read('src/app/page.tsx');
-    for (const key of ['Applyno', 'xm', 'ssmc', 'sssj']) {
+    for (const key of ['Applyno', 'xm', 'ssmc']) {
       expect(page).toContain(`plainCellText(r.${key})`);
     }
+    // dot-1667: sssj sang dateTimeCellText (ISO -> dd/MM/yyyy HH:mm:ss,
+    // rỗng vẫn '—' như plainCellText) — kỳ vọng cũ hết.
+    expect(page).toContain("dateTimeCellText(r.sssj, 'sssj')");
     // dot-1615: oproom đã sang catalogNameLabel từ dot-1574 (join tên
     // phòng thật, rỗng vẫn '—') — kỳ vọng cũ plainCellText(r.oproom) hết.
     expect(page).toContain('catalogNameLabel(r.oproom, roomOptions)');
-    expect(page).toContain('`Loại ${plainCellText(r.yplx)}`');
-    expect(page).toContain('`Hiệu lực ${plainCellText(r.zt)}`');
+    // dot-1667: fallback Loại/Hiệu lực sang helper cell (rỗng '—',
+    // mã lạ chưa xác minh) — kỳ vọng cũ hết, khóa ở dot1667.
+    expect(page).toContain('drugUsageYplxCellText(r.yplx)');
+    expect(page).toContain('drugUsageZtCellText(r.zt)');
 
     const org = read('src/app/chon-co-so/page.tsx');
     expect(org).toContain('plainCellText(org?.name)');

@@ -2,13 +2,13 @@ import Link from 'next/link';
 import { AppAlert, AppCard, AppTable, ErrorState } from '@his-next/ui-web';
 import { formatNumber } from '@his-next/i18n';
 import { getDepartList, getDrugFormulationUsageList, getMediUsageList, getMenuList, getOrgList, getSysUserPage, getRegAppList } from '@/lib/baseapi';
-import { drugUsagePyText, filterDrugUsage, type YplxFilter } from '@/lib/drug-usage-dict';
+import { drugUsagePyText, drugUsageYplxCellText, drugUsageZtCellText, filterDrugUsage, type YplxFilter } from '@/lib/drug-usage-dict';
 import { requireOperator } from '@/lib/require-operator';
 import { cookies } from 'next/headers';
 import { SSO_COOKIE } from '@/lib/cookies';
 import { asArray, callParity, normalizeGrid } from '@/lib/or-api';
 import { Shell } from '@/components/Shell';
-import { operatorGreetingText, plainCellText, operatorShellText } from '@/lib/or-lookup';
+import { dateTimeCellText, operatorGreetingText, plainCellText, operatorShellText } from '@/lib/or-lookup';
 import { catalogNameLabel, parseRoomList } from '@/lib/or-catalog-options';
 
 export const dynamic = 'force-dynamic';
@@ -214,7 +214,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
                   { key: 'Applyno', header: 'Số đơn', render: (r) => plainCellText(r.Applyno) },
                   { key: 'xm', header: 'Họ tên', render: (r) => plainCellText(r.xm) },
                   { key: 'ssmc', header: 'Phẫu thuật', render: (r) => plainCellText(r.ssmc) },
-                  { key: 'sssj', header: 'Thời gian mổ', render: (r) => plainCellText(r.sssj) },
+                  { key: 'sssj', header: 'Thời gian mổ', render: (r) => dateTimeCellText(r.sssj, 'sssj') },
                   { key: 'oproom', header: 'Phòng mổ', render: (r) => catalogNameLabel(r.oproom, roomOptions) },
                 ]}
                 rows={arrangeGrid.rows.slice(0, 5)}
@@ -283,8 +283,8 @@ export default async function DashboardPage({ searchParams }: PageProps) {
                   { key: 'yfCode', header: 'Mã', render: (r) => plainCellText(r.yfCode) },
                   { key: 'yfmc', header: 'Tên cách dùng', render: (r) => plainCellText(r.yfmc) },
                   { key: 'py', header: 'Mã vần', render: (r) => drugUsagePyText(r.py) },
-                  { key: 'yplx', header: 'Loại', render: (r) => (r.yplx === '1' ? 'Thuốc tây' : r.yplx === '2' ? 'Thuốc đông y' : `Loại ${plainCellText(r.yplx)}`) },
-                  { key: 'zt', header: 'Hiệu lực', render: (r) => (r.zt === '1' ? '✓ Hiệu lực' : r.zt === '0' ? 'Ngừng dùng' : `Hiệu lực ${plainCellText(r.zt)}`) },
+                  { key: 'yplx', header: 'Loại', render: (r) => drugUsageYplxCellText(r.yplx) },
+                  { key: 'zt', header: 'Hiệu lực', render: (r) => drugUsageZtCellText(r.zt) },
                 ]}
                 rows={pageRows}
                 emptyTitle="Không tìm thấy cách dùng thuốc"

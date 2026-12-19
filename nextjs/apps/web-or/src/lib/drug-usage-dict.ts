@@ -26,6 +26,28 @@ export function yplxLabel(yplx: string | null | undefined): string {
 }
 
 /**
+ * dot-1667: ô Loại/Hiệu lực dashboard — fallback cũ `Loại ${plainCellText}`
+ * hiện 'Loại —'/'Hiệu lực —' khi rỗng và 'Loại 9' không ghi chưa xác minh
+ * khi mã lạ, lệch convention nhãn enum web-or (rỗng '—', lạ giữ mã +
+ * chưa xác minh). Nhãn đã biết giữ nguyên văn dashboard (Thuốc tây/đông y,
+ * ✓ Hiệu lực/Ngừng dùng); mã trim như nhãn enum khác.
+ */
+export function drugUsageYplxCellText(yplx: string | null | undefined): string {
+  const code = (yplx ?? '').trim();
+  if (code === '') return '—';
+  if (code === '1' || code === '2') return yplxLabel(code);
+  return `Mã ${code} (chưa xác minh ý nghĩa)`;
+}
+
+export function drugUsageZtCellText(zt: string | null | undefined): string {
+  const code = (zt ?? '').trim();
+  if (code === '') return '—';
+  if (code === '1') return '✓ Hiệu lực';
+  if (code === '0') return 'Ngừng dùng';
+  return `Mã ${code} (chưa xác minh ý nghĩa)`;
+}
+
+/**
  * dot-1542 (residual dot-1528): ô `py` rỗng hiện '—' nhất quán như ô rỗng
  * DataTable dot-1424/dot-1445. `DrugUsage.py` nullable/optional
  * (shared-types): trang chủ cũ `py ?? '—'` còn lọt ''/toàn khoảng trắng,

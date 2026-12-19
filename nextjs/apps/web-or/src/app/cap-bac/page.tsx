@@ -5,7 +5,9 @@ import { requireOperator } from '@/lib/require-operator';
 
 export const dynamic = 'force-dynamic';
 
-/** dot-152 parity: dữ liệu/ghi thật qua OR.API bọc controller gốc OR Web. */
+/** dot-152 parity: dữ liệu/ghi thật qua OR.API bọc controller gốc OR Web.
+ * dot-1667: cột audit CreateTime/CreatorCode như grid gốc Index.cshtml
+ * (entity select * nên payload có sẵn; Id gốc hidden, Next giữ Mã bản ghi cuối). */
 export default async function Page() {
   const operator = await requireOperator();
   return (
@@ -13,7 +15,7 @@ export default async function Page() {
       <h1 className="text-2xl font-bold text-slate-900">Cấp bậc vết mổ</h1>
       <p className="mt-1 text-sm text-slate-600">Danh mục cấp vết mổ gốc — đọc/ghi thật từ hệ thống gốc.</p>
       <CatalogPanel title="Danh mục cấp vết mổ" base="/api/OpNotchGrade"
-        columns={[{key:'Code',label:'Mã cấp'},{key:'Name',label:'Tên cấp'},{key:'Id',label:'Mã bản ghi'}]}
+        columns={[{key:'Code',label:'Mã cấp'},{key:'Name',label:'Tên cấp'},{key:'CreateTime',label:'Thời gian tạo'},{key:'CreatorCode',label:'Người tạo'},{key:'Id',label:'Mã bản ghi'}]}
         formFields={[{name:'Code',label:'Mã cấp',required:true},{name:'Name',label:'Tên cấp',required:true}]} />
     </Shell>
   );

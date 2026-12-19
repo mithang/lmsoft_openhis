@@ -1,3 +1,5 @@
+import { formatCellValue } from '@his-next/i18n';
+
 /**
  * dot-1346: hàng trường/giá trị cho LookupPanel object-mode khi panel khai
  * `columns` tường minh — chỉ hiện đúng key đã khai theo thứ tự khai, nhãn
@@ -78,6 +80,18 @@ export function isEmptyCellValue(value: unknown): boolean {
  */
 export function plainCellText(value: unknown): string {
   return isEmptyCellValue(value) ? '—' : String(value);
+}
+
+/**
+ * dot-1667: ô ngày/giờ ngoài DataTable (dashboard sssj lịch sắp xếp) —
+ * plainCellText cũ hiện ISO thô '2026-…T…' lệch grid sap-xep qua
+ * cell()->formatCellValue dd/MM/yyyy HH:mm:ss. Rỗng/toàn khoảng trắng
+ * '—' như plainCellText (formatCellValue chỉ chặn ''), giá trị ngày
+ * format như cột grid, giá trị không phải ISO giữ nguyên văn qua
+ * formatCellValue. Chỉ hiển thị; payload/filter/key không đổi.
+ */
+export function dateTimeCellText(value: unknown, key?: string): string {
+  return isEmptyCellValue(value) ? '—' : formatCellValue(value, key);
 }
 
 /**

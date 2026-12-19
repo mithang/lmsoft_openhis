@@ -3,11 +3,15 @@
 import { GridPanel, ActionForm, useCatalogOptions } from '@/components/OrParity';
 import { catalogField, catalogNameLabel, parseAnesList, parseBqList, parseRoomList, parseStaffList } from '@/lib/or-catalog-options';
 import { arrangeListSsztLabel } from '@/lib/or-enum-labels';
+import { arrangeDateFilterDefaults } from '@/lib/or-date-defaults';
 
 /** dot-178: tách client để buildParams (function) không truyền từ Server Component (500 RSC).
  * dot-1649: sqzt GetGridList là b.sqzt left join (null = chưa xếp,
  * filter sszt isnull=1, formatter gốc else Chờ xếp lịch) ->
- * arrangeListSsztLabel + formatEmpty, không còn '—' khi lọc Chờ xếp. */
+ * arrangeListSsztLabel + formatEmpty, không còn '—' khi lọc Chờ xếp.
+ * dot-1667: filter gốc còn thiếu — ksrq/jsrq mặc định 01 tháng này ->
+ * +1 tháng (Index.cshtml txt_ksrq/txt_jsrq) và Bác sĩ mổ chính ysgh
+ * (stafflist gốc; backend lọc b.ysgh, 'undefined'/rỗng bỏ lọc). */
 export function SapXepClient() {
   // dot-1528: selector danh mục gốc bq/room/oproom/AnesCode (bindSelect
   // Getbqlist/GetRoomlist/GetAneslist, allowlist sẵn có); chưa tải/lỗi/rỗng
@@ -28,6 +32,8 @@ export function SapXepClient() {
   const xhhsField = catalogField({ name: 'xhhs', label: 'Y tá lưu động', options: staffOptions, emptyLabel: 'Chưa chọn', fallbackLabel: 'Mã y tá lưu động' });
   const xshsField = catalogField({ name: 'xshs', label: 'Y tá rửa tay', options: staffOptions, emptyLabel: 'Chưa chọn', fallbackLabel: 'Mã y tá rửa tay' });
   const ysghField = catalogField({ name: 'ysgh', label: 'Bác sĩ mổ chính', required: true, options: staffOptions, emptyLabel: 'Vui lòng chọn', fallbackLabel: 'Mã bác sĩ mổ chính' });
+  const ysghFilterField = catalogField({ name: 'ysgh', label: 'Bác sĩ mổ chính', options: staffOptions, emptyLabel: 'Tất cả bác sĩ', fallbackLabel: 'Bác sĩ mổ chính (mã bác sĩ)' });
+  const dateDefaults = arrangeDateFilterDefaults();
   return (
     <>
       <h1 className="text-2xl font-bold text-slate-900">Sắp xếp ca mổ</h1>
@@ -36,8 +42,11 @@ export function SapXepClient() {
         columns={[{key:'Applyno',label:'Số đơn'},{key:'zyh',label:'Số nhập viện'},{key:'xm',label:'Họ tên'},{key:'ssmc',label:'Phẫu thuật'},{key:'sssj',label:'Thời gian mổ'},{key:'oproom',label:'Phòng mổ',format:(v)=>catalogNameLabel(v,roomOptions)},{key:'oporder',label:'Thứ tự'},{key:'sqzt',label:'Trạng thái',format:arrangeListSsztLabel,formatEmpty:true},{key:'Id',label:'Mã đơn'},{key:'arrangeId',label:'Mã lịch'}]}
         filters={[{name:'keyword',label:'Từ khóa'},bqField,roomField,{name:'sszt',label:'Trạng thái phẫu thuật',type:'select',options:[
           {value:'',label:'Tất cả'},{value:'1',label:'Chờ xếp lịch'},{value:'2',label:'Đã xếp lịch'},
-          {value:'3',label:'Đã hủy bỏ'},{value:'4',label:'Đã đăng ký'}]}]}
-        buildParams={(v,p) => ({ page:p, rows:20, queryParams:{ keyword:v.keyword||null, bq:v.bq||null, room:v.room||null, sszt:v.sszt||null } })} />
+          {value:'3',label:'Đã hủy bỏ'},{value:'4',label:'Đã đăng ký'}]},
+          {name:'ksrq',label:'Từ ngày',type:'date',defaultValue:dateDefaults.ksrq},
+          {name:'jsrq',label:'Đến ngày',type:'date',defaultValue:dateDefaults.jsrq},
+          ysghFilterField]}
+        buildParams={(v,p) => ({ page:p, rows:20, queryParams:{ keyword:v.keyword||null, bq:v.bq||null, room:v.room||null, sszt:v.sszt||null, ksrq:v.ksrq||null, jsrq:v.jsrq||null, ysgh:v.ysgh||null } })} />
       <ActionForm title="Xếp lịch cho đơn" endpoint="/api/OpArrangement/submitForm" submitLabel="Lưu xếp lịch"
         confirmText="Lưu xếp lịch này vào dữ liệu thật?"
         fields={[
