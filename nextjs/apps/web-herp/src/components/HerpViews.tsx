@@ -1,7 +1,10 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { HERP_READ_ACTIONS, mapHerpSelectOptions, type HerpSelectOption } from '@/lib/herp-actions';
+import {
+  HERP_READ_ACTIONS, mapHerpSelectOptions, reconcileHerpSelectValue,
+  type HerpSelectOption,
+} from '@/lib/herp-actions';
 import {
   buildYySupplierQuery, mapYySupplierOptions, type YySupplierOption,
 } from '@/lib/mua-hang-yy';
@@ -375,6 +378,11 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
   // dot-1639: giá trị form hiện tại cho listener nạp lại option.
   const formRef = useRef(form);
   formRef.current = form;
+  // dot-1645: giá trị form chi tiết hiện tại (unitId tab Đơn vị
+  // khả dụng) cho cùng listener — trước đây detail: bị ép '' nên
+  // đơn vị đã xóa/ngừng dùng vẫn giữ Id + unitName ma để submit.
+  const detailFormRef = useRef(detailForm);
+  detailFormRef.current = detailForm;
   const pageSize = 20;
   const idField = config.idField ?? 'Id';
 
@@ -461,6 +469,8 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
             optionsValueKey: f.optionsValueKey,
             optionsTextKey: f.optionsTextKey,
             optionsEmptyLabel: f.optionsEmptyLabel,
+            // dot-1645: unitName đi kèm để xóa/làm mới khi nạp lại.
+            derivedTextField: f.derivedTextField,
           } as HerpField,
           key: `detail:${f.name}`,
         })),
@@ -474,7 +484,9 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
    * thì giữ, đã bị xóa thì xóa trắng (+ derivedTextField) thay vì
    * giữ Id ma gửi lên backend. Ô con phụ thuộc nạp theo cha hiện
    * tại (sau khi cha có thể vừa bị xóa trắng), giữ giá trị con
-   * còn tồn tại. Lỗi nạp: giữ option cũ + thông báo như nạp đầu. */
+   * còn tồn tại. dot-1645: áp cả ô chi tiết (detail:) như
+   * search/form và làm mới derivedTextField khi bản ghi đổi tên.
+   * Lỗi nạp: giữ option cũ + thông báo như nạp đầu. */
   async function reloadAllSelectOptions() {
     const fields = selectOptionFields();
     if (!fields.length) return;
@@ -501,6 +513,7 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
       const loaded: Record<string, HerpSelectOption[]> = {};
       const searchClears: Record<string, string> = {};
       const formClears: Record<string, string> = {};
+      const detailClears: Record<string, string> = {};
       for (let i = 0; i < results.length; i++) {
         const r = results[i];
         if (r.status === 'rejected') { failedLabels.push(batch[i].label); continue; }
@@ -508,16 +521,20 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
         const f = r.value.field;
         loaded[f.optionsKey] = r.value.options;
         const isForm = f.optionsKey.startsWith('form:');
-        const current = isForm
-          ? (formRef.current?.[f.name] ?? '')
-          : f.optionsKey.startsWith('detail:')
-            ? ''
-            : (searchRef.current[f.name] ?? '');
-        if (current && !r.value.options.some((o) => o.value === current)) {
-          const clears = isForm ? formClears : searchClears;
-          clears[f.name] = '';
-          if (f.derivedTextField) clears[f.derivedTextField] = '';
-        }
+        const isDetail = f.optionsKey.startsWith('detail:');
+        const scope = isForm
+          ? formRef.current
+          : isDetail
+            ? detailFormRef.current
+            : searchRef.current;
+        const clears = isForm ? formClears : isDetail ? detailClears : searchClears;
+        Object.assign(clears, reconcileHerpSelectValue(
+          f.name,
+          scope?.[f.name] ?? '',
+          r.value.options,
+          f.derivedTextField,
+          f.derivedTextField ? scope?.[f.derivedTextField] : undefined,
+        ));
       }
       if (Object.keys(loaded).length) {
         setDynamicOptions((prev) => ({ ...prev, ...loaded }));
@@ -528,7 +545,10 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
       if (Object.keys(formClears).length) {
         setForm((prev) => (prev ? { ...prev, ...formClears } : prev));
       }
-      return { searchClears, formClears };
+      if (Object.keys(detailClears).length) {
+        setDetailForm((prev) => ({ ...prev, ...detailClears }));
+      }
+      return { searchClears, formClears, detailClears };
     };
     const independent = fields.filter((f) => !f.optionsDependsOn);
     const dependent = fields.filter((f) => f.optionsDependsOn);
@@ -536,9 +556,13 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
     if (dependent.length) {
       await loadFields(dependent, (f) => {
         const parent = f.optionsDependsOn as string;
-        return f.optionsKey.startsWith('form:')
-          ? (parent in cleared.formClears ? '' : (formRef.current?.[parent] ?? ''))
-          : (parent in cleared.searchClears ? '' : (searchRef.current[parent] ?? ''));
+        if (f.optionsKey.startsWith('form:')) {
+          return parent in cleared.formClears ? '' : (formRef.current?.[parent] ?? '');
+        }
+        if (f.optionsKey.startsWith('detail:')) {
+          return parent in cleared.detailClears ? '' : (detailFormRef.current[parent] ?? '');
+        }
+        return parent in cleared.searchClears ? '' : (searchRef.current[parent] ?? '');
       });
     }
     if (failedLabels.length) {
@@ -1695,6 +1719,25 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
                                       f[fld.derivedTextField] = String(
                                         r[fld.derivedRowField ?? fld.derivedTextField] ?? '',
                                       );
+                                    }
+                                    // dot-1645: đơn vị của dòng đã
+                                    // bị xóa/ngừng dùng (không còn
+                                    // trong UnitSelect zt='1' gốc)
+                                    // thì ô hiện trống như bindSelect
+                                    // gốc, không giữ Id/unitName ma
+                                    // để Xác nhận gửi lên. Option
+                                    // chưa nạp/lỗi nạp (chưa có khóa)
+                                    // thì giữ nguyên, không xóa oan.
+                                    if (fld.type === 'select' && fld.optionsAction) {
+                                      const opts = dynamicOptions[`detail:${fld.name}`];
+                                      if (opts) {
+                                        Object.assign(f, reconcileHerpSelectValue(
+                                          fld.name, f[fld.name], opts,
+                                          fld.derivedTextField,
+                                          fld.derivedTextField
+                                            ? f[fld.derivedTextField] : undefined,
+                                        ));
+                                      }
                                     }
                                   }
                                   setDetailForm(f);

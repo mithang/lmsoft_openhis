@@ -81,8 +81,9 @@ describe('dot-1639 Herp residual nạp lại select sau bảo trì cùng trang',
       'const cleared = await loadFields(independent, () => \'\');',
       'parent in cleared.formClears',
       'parent in cleared.searchClears',
-      'if (current && !r.value.options.some((o) => o.value === current))',
-      'if (f.derivedTextField) clears[f.derivedTextField] = \'\';',
+      // dot-1645: đối chiếu giữ/xóa/làm mới tên tách helper
+      // reconcileHerpSelectValue (test dot1645), áp cả detail:.
+      'Object.assign(clears, reconcileHerpSelectValue(',
       'if (r.value.seq !== optionsSeq.current[r.value.field.optionsKey]) continue;',
       'const formRef = useRef(form);',
     ]) expect(views).toContain(text);

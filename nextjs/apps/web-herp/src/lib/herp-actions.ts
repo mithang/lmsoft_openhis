@@ -202,6 +202,38 @@ export function mapHerpSelectOptions(
 }
 
 /**
+ * dot-1645: đối chiếu giá trị select đang giữ với danh sách
+ * option vừa nạp lại (bindSelect gốc nạp tươi mỗi lần mở Form:
+ * giá trị không còn trong danh sách thì ô hiện trống, Submit
+ * lấy '' và câu chặn bắt buộc chạy). Trả updates để áp vào
+ * state của ô: giá trị đã bị xóa/ngừng dùng -> xóa trắng kèm
+ * derivedTextField (unitName/sfdlmc... không gửi tên ma);
+ * giá trị còn -> chỉ làm mới derivedTextField theo nhãn mới
+ * (đơn vị vừa đổi tên thì unitName gửi kèm không còn tên cũ,
+ * backend ưu tiên unitName gửi lên). Giá trị rỗng -> không đụng.
+ */
+export function reconcileHerpSelectValue(
+  name: string,
+  current: string,
+  options: HerpSelectOption[],
+  derivedTextField?: string,
+  currentDerived?: string,
+): Record<string, string> {
+  if (!current) return {};
+  const found = options.find((o) => o.value === current);
+  if (!found) {
+    return {
+      [name]: '',
+      ...(derivedTextField ? { [derivedTextField]: '' } : {}),
+    };
+  }
+  if (derivedTextField && currentDerived !== found.label) {
+    return { [derivedTextField]: found.label };
+  }
+  return {};
+}
+
+/**
  * dot-1467: YyQuery nhận điều kiện lồng dưới `main`
  * (YyQueryRequest {yy, main:JObject}, controller deserialize vào
  * PurchaseMainYY* theo yy) — gửi phẳng qybm như trang cũ bị backend
