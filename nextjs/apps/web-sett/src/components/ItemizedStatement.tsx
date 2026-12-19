@@ -16,6 +16,7 @@ import {
 } from '@/lib/itemized-statement';
 import {
   formatBookingMoney,
+  formatCountValue,
   presIdOf,
   unpaidTotal,
   type BookingRow,
@@ -451,7 +452,7 @@ export function ItemizedStatement({ initialVisitNo = '' }: { initialVisitNo?: st
                     {
                       key: 'sl',
                       header: 'Số lượng',
-                      render: (r: BookingRow) => formatStatementValue(r.sl ?? r.SL),
+                      render: (r: BookingRow) => formatCountValue(r.sl ?? r.SL),
                     },
                     {
                       key: 'je',

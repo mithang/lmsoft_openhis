@@ -143,7 +143,7 @@ describe('formatBookingMoney', () => {
     expect(formatBookingMoney('25.5')).toBe('25,50 ₫');
     expect(formatBookingMoney(null)).toBe('—');
     expect(formatBookingMoney('')).toBe('—');
-    expect(formatBookingMoney('không phải số')).toBe('không phải số');
+    expect(formatBookingMoney('không phải số')).toBe('—'); // dot-1526 fail-closed, không chuỗi thô
   });
 });
 

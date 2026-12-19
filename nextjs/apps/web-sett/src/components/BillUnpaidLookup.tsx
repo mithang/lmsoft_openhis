@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppButton, AppTable } from '@his-next/ui-web';
 import { BlockedPanel } from './BlockedPanel';
 import { BLOCKED_INTEGRATIONS } from '@/lib/blocked';
-import { formatBookingMoney, presIdOf, unpaidTotal, billItemsTotal, type BookingRow } from '@/lib/booking-esb';
+import { formatBookingMoney, formatCountValue, presIdOf, unpaidTotal, billItemsTotal, type BookingRow } from '@/lib/booking-esb';
 import { formatStatementValue } from '@/lib/itemized-statement';
 import { formatDateTimeVi } from '@/lib/money';
 import { PrintButton, PrintFooter, PrintHeader } from './PrintButton';
@@ -332,7 +332,7 @@ export function BillUnpaidLookup({ initialMzh = '' }: { initialMzh?: string }) {
               columns={[
                 { key: 'yp', header: 'Mã thuốc', render: (r: BookingRow) => formatStatementValue(cell(r, 'yp')) },
                 { key: 'dj', header: 'Đơn giá', render: (r: BookingRow) => moneyCell(r, 'dj') },
-                { key: 'sl', header: 'Số lượng', render: (r: BookingRow) => formatStatementValue(cell(r, 'sl')) },
+                { key: 'sl', header: 'Số lượng', render: (r: BookingRow) => formatCountValue(cell(r, 'sl')) },
                 { key: 'je', header: 'Thành tiền', render: (r: BookingRow) => moneyCell(r, 'je') },
                 { key: 'dw', header: 'Đơn vị', render: (r: BookingRow) => formatStatementValue(cell(r, 'dw')) },
                 { key: 'yl', header: 'Liều dùng', render: (r: BookingRow) => formatStatementValue(cell(r, 'yl')) },

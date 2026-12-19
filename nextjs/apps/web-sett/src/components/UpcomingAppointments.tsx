@@ -24,6 +24,7 @@ import {
 } from '@/lib/visit-timeline';
 import {
   formatBookingMoney,
+  formatCountValue,
   formatDateVi,
   outDateOf,
   partitionBookRecords,
@@ -412,10 +413,8 @@ export function UpcomingAppointments({ initialCode = '' }: { initialCode?: strin
                     {
                       key: 'QueueNo',
                       header: 'Số thứ tự',
-                      render: (r: BookingRow) =>
-                        r.QueueNo !== null && r.QueueNo !== undefined && String(r.QueueNo).trim() !== ''
-                          ? String(r.QueueNo)
-                          : '—',
+                      // dot-1526: QueueNo short/int gốc, rỗng/NaN/object -> '—', giữ 0 thật.
+                      render: (r: BookingRow) => formatCountValue(r.QueueNo),
                     },
                     {
                       key: 'RegFee',

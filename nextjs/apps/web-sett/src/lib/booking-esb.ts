@@ -63,14 +63,24 @@ export function billItemsTotal(rows: BookingRow[]): number {
   return rows.reduce((sum, r) => sum + (numOf(r, 'je') ?? 0), 0);
 }
 
-/** Giá trị tiền hiển thị: số -> "6,50 ₫" (vi-VN); chuỗi số -> parse rồi format; khác -> thô. */
+/**
+ * Giá trị tiền hiển thị (dot-1526 fail-closed, residual dot-1523): gốc
+ * RegFee/PayFee/dj/je/zje đều decimal (SettDb.Dec, MzCfmxEntity dj/je
+ * decimal) qua SettDb.Read (DBNull -> null) nên giá trị tới web là
+ * số/chuỗi số/null/rỗng. Số hữu hạn/chuỗi số (kể cả 0 thật) -> "6,50 ₫"
+ * vi-VN; rỗng/toàn khoảng trắng/chữ/object/bool/NaN/Infinity -> '—'
+ * (trước đây hiện ô trống/chuỗi thô/"— ₫"/"∞ ₫"). Chỉ hiển thị, không
+ * đổi dữ liệu/tổng/write; CSV giữ số thô cho Excel (csv-export.ts).
+ */
 export function formatBookingMoney(v: unknown): string {
-  if (typeof v === 'number') return `${formatDecimalVi(v, 2)} ₫`;
-  if (typeof v === 'string' && v.trim() !== '' && !Number.isNaN(Number(v.trim()))) {
-    return `${formatDecimalVi(Number(v.trim()), 2)} ₫`;
-  }
-  if (v === null || v === undefined || v === '') return '—';
-  return String(v);
+  const n =
+    typeof v === 'number'
+      ? v
+      : typeof v === 'string' && v.trim() !== ''
+        ? Number(v.trim())
+        : NaN;
+  if (!Number.isFinite(n)) return '—';
+  return `${formatDecimalVi(n, 2)} ₫`;
 }
 
 /**
@@ -83,7 +93,9 @@ export function formatBookingMoney(v: unknown): string {
  * như formatStatementValue cũ cho số nguyên; rỗng/toàn khoảng trắng/
  * chữ/object/bool/NaN/Infinity -> '—' fail-closed (trước đây
  * DoctorSchedule hiện ô trống/chuỗi thô, ShiftHandover hiện NaN thô,
- * SettParityPanel hiện trống cho null). Không đổi dữ liệu/payload —
+ * SettParityPanel hiện trống cho null). dot-1526 dùng chung cho QueueNo
+ * (short spGetJZXH, CIS OutpatientRegistVO int) và sl Y029 (mz_cfmx.sl).
+ * Không đổi dữ liệu/payload —
  * chỉ hiển thị; CSV lịch trực giữ số thô cho Excel (csv-export.ts).
  */
 export function formatCountValue(v: unknown): string {
