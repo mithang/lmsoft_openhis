@@ -1,5 +1,6 @@
 import { Shell } from '@/components/Shell';
 import { ParityPanel } from '@/components/ParityPanel';
+import { formatLocalDate } from '@/lib/local-date';
 import { requireOperator } from '@/lib/require-operator';
 
 export const dynamic = 'force-dynamic';
@@ -20,21 +21,34 @@ export const dynamic = 'force-dynamic';
  * cung cấp, chi tiết chứng từ, sửa chứng từ chờ duyệt, phiếu in,
  * thêm đơn mới (tạo đơn ở trang Mua thuốc / Đặt hàng). dot-1568: ô
  * tìm gửi yyjhdh như #yyjhdh "Số chứng từ" gốc (keyword cũ bị API bỏ
- * qua); lọc nhà cung cấp selgys/gysCode vẫn chưa có.
+ * qua); lọc nhà cung cấp selgys/gysCode vẫn chưa có. dot-1641: kssj/jssj
+ * gốc PurchaseApproval (kssj = ngày 01 tháng này, jssj = hôm nay)
+ * trước đây bị hardcode listParams 2020-2030, không đổi kỳ được — nay
+ * filter date mặc định đúng gốc (SQL createtime BETWEEN @kssj AND
+ * @jssj+' 23:59:59' nên jssj không endOfDay; ngày không clearable vì
+ * API DateTime không nullable).
  */
 export default async function Page() {
   const operator = await requireOperator();
+  // dot-1641: gốc PurchaseApproval kssj = DateTime.Now "yyyy-MM-01",
+  // jssj = hôm nay (lịch local, xem local-date.ts).
+  const now = new Date();
+  const kssj = formatLocalDate(new Date(now.getFullYear(), now.getMonth(), 1));
+  const jssj = formatLocalDate(now);
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Duyệt chứng từ mua hàng</h1>
       <p className="mt-1 text-sm text-slate-600">Chứng từ mua thuốc thật từ API gốc, duyệt theo trạng thái như màn duyệt gốc.</p>
       <ParityPanel config={{
         listEndpoint: '/api/Purchase/GetPurchaseGridJson', paged: true,
-        listParams: { kssj: '2020-01-01', jssj: '2030-01-01' },
-        filters: [{ name: 'ddzt', label: 'Trạng thái duyệt', numeric: true, defaultValue: '1', options: [
-          { value: '0', label: 'Tất cả' }, { value: '1', label: 'Chờ duyệt' },
-          { value: '2', label: 'Đã duyệt' }, { value: '3', label: 'Đã hủy' },
-        ] }],
+        filters: [
+          { name: 'kssj', label: 'Thời gian đơn hàng từ', type: 'date', defaultValue: kssj },
+          { name: 'jssj', label: 'Đến', type: 'date', defaultValue: jssj },
+          { name: 'ddzt', label: 'Trạng thái duyệt', numeric: true, defaultValue: '1', options: [
+            { value: '0', label: 'Tất cả' }, { value: '1', label: 'Chờ duyệt' },
+            { value: '2', label: 'Đã duyệt' }, { value: '3', label: 'Đã hủy' },
+          ] },
+        ],
         columns: [
           { key: 'ddsj', header: 'Thời gian đơn hàng' },
           { key: 'ddlx', header: 'Loại đơn hàng', labels: { '1': 'Mua thường xuyên', '2': 'Mua khẩn cấp' } },

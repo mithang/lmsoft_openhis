@@ -109,9 +109,11 @@ describe('dot-1460 PDS panel KcApplyNoReturnDrugs (F6 Trả lại)', () => {
     ).toContain('if (ddzt != 0)');
 
     const don = readApp('src/app/don-hang/page.tsx');
+    // dot-1641: ffzt/ngày filter gốc ApplyOutStock thay listParams hardcode.
     expect(don).toContain(
-      "listParams: { ffzt: -1, djh: '', startTime: '2020-01-01', endTime: '2030-01-01' }",
+      "{ name: 'ffzt', label: 'Trạng thái phát thuốc', numeric: true, defaultValue: '-1'",
     );
+    expect(don).not.toContain("listParams: { ffzt: -1");
 
     const cap = readApp('src/app/cap-phat-khoa/page.tsx');
     // dot-1622: filter gốc ApplyDelivery thay listParams hardcode.

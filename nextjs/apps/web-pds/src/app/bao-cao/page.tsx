@@ -1,6 +1,7 @@
 import { Shell } from '@/components/Shell';
 import { ParityPanel } from '@/components/ParityPanel';
 import { StockActionPanel } from '@/components/StockActionPanel';
+import { formatLocalDate } from '@/lib/local-date';
 import { requireOperator } from '@/lib/require-operator';
 import { YFBM_OPTIONS } from '@/lib/yfbm-options';
 
@@ -10,9 +11,18 @@ export const dynamic = 'force-dynamic';
  * dot-1603: panel SelectStockTotal bỏ filter yfbmCode chết (API không
  * truyền req.yfbmCode, service lấy Constants.CurrentYfbm của phiên —
  * cùng lớp kiem-ke dot-1588) và cột dw trống (SQL không select dw)
- * thay gg/deptName có thật trong SQL/VO. */
+ * thay gg/deptName có thật trong SQL/VO. dot-1641: panel phát thuốc
+ * gốc DrugDeliveryStatistics (startTime = hôm nay 00:00, endTime =
+ * hôm nay+1 giờ, ô txtSRM "Họ tên/Số thẻ/Số hóa đơn") trước đây bị
+ * hardcode listParams 2020-2030 và ô tìm gửi keyword bị API bỏ qua
+ * (param gốc keyWork, SQL LIKE xm/CardNo/Fph) — nay filter date mặc
+ * định hôm nay (endTime cuối ngày, SQL CreateTime BETWEEN; không
+ * clearable vì API DateTime không nullable) + searchParam keyWork. */
 export default async function Page() {
   const operator = await requireOperator();
+  // dot-1641: gốc DrugDeliveryStatistics startTime = hôm nay 00:00,
+  // endTime = DateTime.Now.AddHours(1) (lịch local).
+  const today = formatLocalDate(new Date());
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Báo cáo dược</h1>
@@ -20,13 +30,16 @@ export default async function Page() {
 
       <ParityPanel config={{ 
         listEndpoint: '/api/ReportManage/GetDrugDeliveryList',
-        listParams: { startTime: '2020-01-01', endTime: '2030-01-01' },
         columns: [
           { key: 'xm', header: 'Bệnh nhân' }, { key: 'cfh', header: 'Số đơn thuốc' },
           { key: 'ypmc', header: 'Tên thuốc' }, { key: 'sl', header: 'Số lượng phát', align: 'right' },
           { key: 'fyrq', header: 'Ngày phát' },
         ],
-        rowKey: 'cfh', filters: [{ name: 'yfbmCode', label: 'Kho / nhà thuốc', ...YFBM_OPTIONS, defaultFirstOption: true }], emptyTitle: 'Chưa có số liệu phát thuốc trong kỳ',
+        rowKey: 'cfh', filters: [
+          { name: 'yfbmCode', label: 'Kho / nhà thuốc', ...YFBM_OPTIONS, defaultFirstOption: true },
+          { name: 'startTime', label: 'Ngày bắt đầu', type: 'date', defaultValue: today },
+          { name: 'endTime', label: 'Ngày kết thúc', type: 'date', endOfDay: true, defaultValue: today },
+        ], searchPlaceholder: 'Họ tên/Số thẻ/Số hóa đơn', searchParam: 'keyWork', emptyTitle: 'Chưa có số liệu phát thuốc trong kỳ',
         note: 'Thống kê phát thuốc ngoại trú.',
       }} />
       <ParityPanel config={{ 

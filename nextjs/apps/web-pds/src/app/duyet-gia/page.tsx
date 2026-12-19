@@ -7,7 +7,7 @@ import { YFBM_OPTIONS } from '@/lib/yfbm-options';
 
 export const dynamic = 'force-dynamic';
 
-/** /duyet-gia — dot-151 parity lõi kho PDS (bọc controller gốc, dữ liệu thật). */
+/** /duyet-gia — dot-151 parity lõi kho PDS (bọc controller gốc, dữ liệu thật). dot-1641: panel lịch sử txtStartTime/txtEndTime gốc PriceAdjustmentHistory (mặc định hôm nay-31 00:00 .. hôm nay) trước đây bị hardcode listParams 2020-2030 — nay filter date thật (API startTime/endTime string, SQL zxsj>@startTime AND zxsj<@endTime, trống bỏ lọc nên clearable; endTime gửi cuối ngày để không cắt lịch sử hiệu lực hôm nay). */
 export default async function Page() {
   const operator = await requireOperator();
   // dot-230/1558: gốc PriceAdjustmentRequest mặc định zxsj =
@@ -17,6 +17,10 @@ export default async function Page() {
   // mặc định lùi thành hôm nay (đã qua 00:00) trái minDate gốc.
   const now = new Date();
   const tomorrow = formatLocalDate(new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1));
+  // dot-1641: gốc PriceAdjustmentHistory txtStartTime =
+  // DateTime.Now.AddDays(-31) 00:00, txtEndTime = DateTime.Now.
+  const historyStart = formatLocalDate(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 31));
+  const historyEnd = formatLocalDate(now);
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Điều chỉnh và duyệt giá thuốc</h1>
@@ -50,7 +54,10 @@ export default async function Page() {
         ] }} />
       <ParityPanel config={{ 
         listEndpoint: '/api/DrugStorage/SelectMedicineAdjustPriceHistoryInfoList', paged: true,
-        listParams: { startTime: '2020-01-01', endTime: '2030-01-01' },
+        filters: [
+          { name: 'startTime', label: 'Từ ngày', type: 'date', defaultValue: historyStart, clearable: true },
+          { name: 'endTime', label: 'Đến ngày', type: 'date', endOfDay: true, defaultValue: historyEnd, clearable: true },
+        ],
         columns: [
           { key: 'ypcode', header: 'Mã thuốc' }, { key: 'ypmc', header: 'Tên thuốc' },
           { key: 'pfj', header: 'Giá buôn', align: 'right' }, { key: 'lsj', header: 'Giá lẻ', align: 'right' },

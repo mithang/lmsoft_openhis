@@ -31,7 +31,9 @@ describe('dot-1495 PDS PurchaseApproval ddzt (màn duyệt riêng)', () => {
     const page = readApp('src/app/duyet-mua-thuoc/page.tsx');
     expect(page).toContain('<h1 className="text-2xl font-bold text-slate-900">Duyệt chứng từ mua hàng</h1>');
     expect(page).toContain("listEndpoint: '/api/Purchase/GetPurchaseGridJson', paged: true,");
-    expect(page).toContain("listParams: { kssj: '2020-01-01', jssj: '2030-01-01' },");
+    // dot-1641: kssj/jssj filter date mặc định gốc thay listParams hardcode.
+    expect(page).toContain("{ name: 'kssj', label: 'Thời gian đơn hàng từ', type: 'date', defaultValue: kssj }");
+    expect(page).not.toContain("listParams: { kssj: '2020-01-01'");
     expect(page).toContain("filters: [{ name: 'ddzt', label: 'Trạng thái duyệt', numeric: true, defaultValue: '1', options: [");
     expect(page).toContain("{ value: '0', label: 'Tất cả' }, { value: '1', label: 'Chờ duyệt' },");
     expect(page).toContain("{ value: '2', label: 'Đã duyệt' }, { value: '3', label: 'Đã hủy' },");
