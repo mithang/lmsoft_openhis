@@ -1,0 +1,178 @@
+import { readdirSync, readFileSync } from 'node:fs';
+import { join, relative, sep } from 'node:path';
+import { describe, expect, it } from 'vitest';
+
+/**
+ * dot-506: khóa TĨNH bảo mật BFF web-cis (chỉ đọc text, không import
+ * production code, không secret). Khóa 3 lớp theo evidence tại base:
+ * 1) session guard mọi route trừ login/logout công khai có chủ đích;
+ * 2) allowlist invoke/write (403) sau guard (401), trước upstream;
+ * 3) sanitize identity: identity từ session, không trả token/password.
+ * Thêm route mới / bỏ guard / nới allowlist / lộ identity đều làm đỏ —
+ * muốn đổi phải sửa test này có chủ đích kèm quyết định auth tương ứng.
+ * Giới hạn: khóa tĩnh theo text; alias/import vòng hoặc guard đặt trong
+ * helper mới nằm ngoài khóa (sẽ đỏ để người sửa khai báo lại ở đây).
+ * LƯU Ý: viết khi cổng tài nguyên đóng — CHƯA chạy, queued cho verifier.
+ */
+const APP = process.cwd();
+const read = (rel: string) => readFileSync(join(APP, rel), 'utf8');
+
+function routeFiles(dir: string): string[] {
+  const out: string[] = [];
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const full = join(dir, entry.name);
+    if (entry.isDirectory()) out.push(...routeFiles(full));
+    else if (entry.name === 'route.ts') {
+      out.push(relative(APP, full).split(sep).join('/'));
+    }
+  }
+  return out.sort();
+}
+
+const ROUTES = routeFiles(join(APP, 'src/app/api'));
+const PUBLIC = ['src/app/api/auth/login/route.ts', 'src/app/api/auth/logout/route.ts'];
+const SSO_ADOPT = 'src/app/api/auth/sso-adopt/route.ts';
+const CATALOG = [
+  'src/app/api/danh-muc/[slug]/route.ts',
+  'src/app/api/danh-muc/khoa/route.ts',
+  'src/app/api/quan-ly-giuong/route.ts',
+];
+const USERS = [
+  'src/app/api/nguoi-dung/[account]/route.ts',
+  'src/app/api/nguoi-dung/route.ts',
+];
+const DIRECT = ROUTES.filter(
+  (r) => !PUBLIC.includes(r) && r !== SSO_ADOPT && !CATALOG.includes(r) && !USERS.includes(r),
+);
+const GUARD = 'getSession(req.cookies.get(SESSION_COOKIE)?.value)';
+
+describe('dot-506 khóa tĩnh session guard BFF web-cis', () => {
+  it('đúng 35 route; phân loại guard khớp evidence (27 trực tiếp + sso-adopt + 3 catalog + 2 users + 2 công khai)', () => {
+    expect(ROUTES).toHaveLength(35);
+    expect(DIRECT).toHaveLength(27);
+    for (const r of [...PUBLIC, SSO_ADOPT, ...CATALOG, ...USERS]) {
+      expect(ROUTES, r).toContain(r);
+    }
+  });
+
+  it('mọi route trực tiếp: getSession từ SESSION_COOKIE và trả 401 khi không có session', () => {
+    for (const r of DIRECT) {
+      const src = read(r);
+      expect(src, r).toContain(GUARD);
+      expect(src, r).toMatch(/if \(!operator\)|if \(!getSession\(/);
+      expect(src, r).toContain('status: 401');
+    }
+  });
+
+  it('route catalog/users: guard qua helper + unauthorized helper; helper thật sự gọi getSession và trả 401', () => {
+    for (const r of CATALOG) {
+      expect(read(r), r).toContain('getCatalogOperator(req)');
+      expect(read(r), r).toContain('catalogUnauthorized()');
+    }
+    for (const r of USERS) {
+      expect(read(r), r).toContain('getUsersOperator(req)');
+      expect(read(r), r).toContain('usersUnauthorized()');
+    }
+    const catalog = read('src/lib/catalog.ts');
+    const users = read('src/lib/users.ts');
+    expect(catalog).toContain(`return ${GUARD};`);
+    expect(users).toContain(`return ${GUARD};`);
+    expect(catalog).toMatch(/catalogUnauthorized\(\)[\s\S]*?status: 401/);
+    expect(users).toMatch(/usersUnauthorized\(\)[\s\S]*?status: 401/);
+  });
+
+  it('sso-adopt: đã có session thì qua, chưa có phải validate token SSO, hỏng thì về /login (không mint session mù)', () => {
+    const src = read(SSO_ADOPT);
+    expect(src).toContain(`if (${GUARD})`);
+    expect(src).toContain('validateSsoToken(ssoToken)');
+    expect(src).toContain('if (!operator) return redirectTo(loginLocation)');
+    expect(src.indexOf('await validateSsoToken(ssoToken)')).toBeLessThan(src.indexOf('createSession(operator)'));
+  });
+
+  it('login/logout công khai đúng vai: login verify CheckPwd mới createSession; logout destroy + clear cookie', () => {
+    const login = read(PUBLIC[0]);
+    expect(login).toContain('checkPwd(parsed.data.username, parsed.data.password)');
+    expect(login.indexOf('await checkPwd(')).toBeLessThan(login.indexOf('createSession({'));
+    const logout = read(PUBLIC[1]);
+    expect(logout).toContain('destroySession(req.cookies.get(SESSION_COOKIE)?.value)');
+    expect(logout).toContain('clearSessionCookieHeader()');
+  });
+});
+
+describe('dot-506 khóa tĩnh allowlist invoke/write', () => {
+  it('invoke: guard 401 → allowlist CIS_WORKSPACES 403 → invokeCis; không gọi service/method client khai ngoài danh sách', () => {
+    const src = read('src/app/api/cis/invoke/route.ts');
+    expect(src).toContain('Object.values(CIS_WORKSPACES).map((w) => `${w.service}.${w.method}`)');
+    expect(src).toContain('INVOKE_ALLOWLIST.has(`${parsed.data.service}.${parsed.data.method}`)');
+    const guard = src.indexOf('status: 401');
+    const allow = src.indexOf('status: 403');
+    const upstream = src.indexOf('await invokeCis(');
+    expect(guard).toBeGreaterThan(-1);
+    expect(guard).toBeLessThan(allow);
+    expect(allow).toBeLessThan(upstream);
+  });
+
+  it('write: guard 401 → findCisWriteAction 403 → invokeCis bằng service/method từ allowlist server-side', () => {
+    const src = read('src/app/api/cis/write/route.ts');
+    expect(src).toContain('findCisWriteAction(parsed.data.slug, parsed.data.action)');
+    expect(src).toContain('invokeCis(cfg.service, cfg.method,');
+    const guard = src.indexOf('status: 401');
+    const allow = src.indexOf('status: 403');
+    const upstream = src.indexOf('await invokeCis(');
+    expect(guard).toBeGreaterThan(-1);
+    expect(guard).toBeLessThan(allow);
+    expect(allow).toBeLessThan(upstream);
+  });
+});
+
+describe('dot-506 khóa tĩnh sanitize identity', () => {
+  it('Body invoke/write không nhận identity từ client; identity tiêm từ operator của session', () => {
+    const invoke = read('src/app/api/cis/invoke/route.ts');
+    const write = read('src/app/api/cis/write/route.ts');
+    expect(invoke).toMatch(/const Body = z\.object\(\{\s*service: z\.string\(\)\.min\(1\),\s*method: z\.string\(\)\.min\(1\),\s*args: z\.record\(z\.unknown\(\)\)\.optional\(\),\s*\}\);/);
+    expect(write).toMatch(/const Body = z\.object\(\{\s*slug: z\.string\(\)\.min\(1\),\s*action: z\.string\(\)\.min\(1\),\s*args: z\.record\(z\.unknown\(\)\)\.optional\(\),\s*\}\);/);
+    for (const src of [invoke, write]) {
+      expect(src).toContain('account: operator.userCode');
+      expect(src).toContain('userId: operator.userId');
+      expect(src).toContain('organizeId: operator.organizeId ?? operator.topOrganizeId');
+      expect(src).not.toContain('parsed.data.account');
+      expect(src).not.toContain('parsed.data.userId');
+      expect(src).not.toContain('parsed.data.organizeId');
+    }
+  });
+
+  it('auth/session chỉ trả userCode/userName/userId; không route nào trả token/password/secret trong JSON', () => {
+    const session = read('src/app/api/auth/session/route.ts');
+    expect(session).toContain(
+      'user: { userCode: operator.userCode, userName: operator.userName, userId: operator.userId }',
+    );
+    expect(session).not.toContain('...operator');
+    for (const r of ROUTES) {
+      for (const line of read(r).split('\n')) {
+        if (line.includes('NextResponse.json')) {
+          expect(line, `${r}: ${line.trim()}`).not.toMatch(/token|password|secret/i);
+        }
+      }
+    }
+  });
+
+  it('toPublicUser xóa userPassword/userSecretkey và schema không chứa 2 field đó', () => {
+    const users = read('src/lib/users.ts');
+    expect(users).toContain("delete parsed['userPassword'];");
+    expect(users).toContain("delete parsed['userSecretkey'];");
+    const schema = users.slice(
+      users.indexOf('export const SysUserRowSchema'),
+      users.indexOf('export function toPublicUser'),
+    );
+    expect(schema.length).toBeGreaterThan(0);
+    expect(schema).not.toContain('userPassword:');
+    expect(schema).not.toContain('userSecretkey:');
+  });
+
+  it('cookie session HttpOnly + SameSite=Lax + Secure ở production; clear cookie Max-Age=0', () => {
+    const session = read('src/lib/session.ts');
+    expect(session).toContain('HttpOnly; SameSite=Lax; Path=/; Max-Age=');
+    expect(session).toContain("process.env.NODE_ENV === 'production' ? '; Secure' : ''");
+    expect(session).toContain('HttpOnly; SameSite=Lax; Path=/; Max-Age=0');
+  });
+});
