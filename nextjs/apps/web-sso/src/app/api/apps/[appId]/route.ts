@@ -17,8 +17,14 @@ export async function GET(req: NextRequest, ctx: { params: Promise<{ appId: stri
   if (!operator) {
     return NextResponse.json({ ok: false, error: 'Phiên đăng nhập không hợp lệ' }, { status: 401 });
   }
-  const { appId } = await ctx.params;
-  const cleanId = decodeURIComponent(appId ?? '').trim();
+  let cleanId = '';
+  try {
+    const { appId } = await ctx.params;
+    cleanId = decodeURIComponent(appId ?? '').trim();
+  } catch {
+    // dot-530: appId hỏng mã hóa (%) ném URIError — trả 400, không 500.
+    return NextResponse.json({ ok: false, error: 'Mã ứng dụng không hợp lệ' }, { status: 400 });
+  }
   if (!cleanId) {
     return NextResponse.json({ ok: false, error: 'Thiếu ứng dụng cần xem chi tiết' }, { status: 400 });
   }
