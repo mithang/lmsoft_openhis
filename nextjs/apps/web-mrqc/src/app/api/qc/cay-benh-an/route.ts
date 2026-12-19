@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { getSession, SESSION_COOKIE } from '@/lib/session';
 import { hasInvalidQueryParams } from '@/lib/query-param';
+import { hasUnexpectedBody } from '@/lib/request-body';
 import { DEMO_ORGANIZE_ID, getCenterBlwsTree } from '@/lib/manage-api';
 
 /**
@@ -27,6 +28,11 @@ export async function GET(req: NextRequest) {
   const sp = req.nextUrl.searchParams;
   // dot-1681: khóa query trùng/lạ bị bỏ qua im lặng + rơi mặc định.
   if (hasInvalidQueryParams(sp, ['zyh'])) {
+    return NextResponse.json({ ok: false, error: 'Tham số truy vấn không hợp lệ' }, { status: 400 });
+  }
+  // dot-1729: body GET lạ trước đây bị bỏ qua, trả dữ liệu phiên như
+  // đã lọc theo body (xem lib/request-body); client thật GET không body.
+  if (await hasUnexpectedBody(req)) {
     return NextResponse.json({ ok: false, error: 'Tham số truy vấn không hợp lệ' }, { status: 400 });
   }
   const parsed = QuerySchema.safeParse({ zyh: sp.get('zyh') ?? undefined });

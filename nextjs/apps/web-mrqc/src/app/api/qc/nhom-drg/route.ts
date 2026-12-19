@@ -2,6 +2,7 @@ import { friendlyErrorMessage } from '@his-next/i18n';
 import { NextRequest, NextResponse } from 'next/server';
 import { getSession, SESSION_COOKIE } from '@/lib/session';
 import { hasInvalidQueryParams } from '@/lib/query-param';
+import { hasUnexpectedBody } from '@/lib/request-body';
 import { DEMO_ORGANIZE_ID, groupByMedRecord, groupByMedRecordList } from '@/lib/manage-api';
 import { buildDrgRecord, DrgRecordNotFoundError, VENDOR_EXAMPLE_RECORD } from '@/lib/drg-group';
 
@@ -33,6 +34,11 @@ export async function GET(req: NextRequest) {
   const sp = req.nextUrl.searchParams;
   // dot-1681: khóa query trùng/lạ bị bỏ qua im lặng + rơi mặc định.
   if (hasInvalidQueryParams(sp, ['zyh', 'batch'])) {
+    return NextResponse.json({ ok: false, error: 'Tham số truy vấn không hợp lệ' }, { status: 400 });
+  }
+  // dot-1729: body GET lạ trước đây bị bỏ qua, trả dữ liệu phiên như
+  // đã lọc theo body (xem lib/request-body); client thật GET không body.
+  if (await hasUnexpectedBody(req)) {
     return NextResponse.json({ ok: false, error: 'Tham số truy vấn không hợp lệ' }, { status: 400 });
   }
 
