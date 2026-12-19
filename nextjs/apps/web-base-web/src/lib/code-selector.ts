@@ -1,0 +1,155 @@
+/**
+ * dot-1515 — selector mã nghiệp vụ cho form CRUD BaseWeb (residual
+ * dot-1506: form còn nhập tay jx/dlCode/sfdlCode/sfflCode).
+ *
+ * Bằng chứng gốc .NET (form/selector/action đều đã trong
+ * BASE_READ_ACTIONS, không mở rộng allowlist):
+ * - jx (SysMedicine/SysMedicineAdd.cshtml): ô jxmc floating selector
+ *   /SysMedicineFormulation/GetListSelectJson, chọn ghi jx=jxCode,
+ *   hiện jxmc; repo GetValidList xt_ypjx zt='1' {jxCode, jxmc}.
+ * - dlCode (thuốc, cùng form): <select required> bindSelect
+ *   /ChargeCategory/GetTreeSelectJson?organizeId=<org bản ghi>, mặc
+ *   định treeidFieldName="Code" → node {id=dlCode, text=dlmc,
+ *   value=dlCode, parentId=dlCode cha}.
+ * - sfdlCode (SysChargeItem/Form.cshtml): <select required> bindSelect
+ *   cùng ChargeCategory_GetTreeSelectJson như dlCode.
+ * - sfflCode (RehabChargeItem/Form.cshtml): <select required>
+ *   bindSelect /RehabChargeItem/GetsfflBindSelect?OrganizeId=<org>;
+ *   backend Node(Code, Name, Code, "0") → {id=Code, text=Name,
+ *   value=Code, parentId="0"}.
+ * Payload giữ nguyên: value gửi lên vẫn là mã (jxCode/dlCode/Code)
+ * đúng field cũ; chỉ nhãn hiển thị đổi thành tên. Mã của mục zt='0'
+ * không có trong GetValidList nên khi sửa giữ lựa chọn hiện tại
+ * (fail-soft), không ép đổi, không hiện GUID thô.
+ */
+
+export interface CodeSelectorOption {
+  /** Mã nghiệp vụ thật — giá trị gửi lên đúng field cũ. */
+  value: string;
+  /** Nhãn select: "Tên (mã)", cây thì thụt cấp "— Tên (mã)". */
+  label: string;
+  name: string;
+  parentId: string;
+  depth: number;
+}
+
+export interface CodeSelectorSpec {
+  action: string;
+  params?: Record<string, string>;
+  /** Field chứa mã theo thứ tự ưu tiên (entity jxCode / node id). */
+  valueFields: string[];
+  /** Field chứa tên theo thứ tự ưu tiên (entity jxmc / node text). */
+  labelFields: string[];
+  /** Node cây có parentId là mã cha (ChargeCategory/Rehab) → thụt cấp. */
+  tree?: boolean;
+}
+
+function clean(v: unknown): string {
+  return v === null || v === undefined ? '' : String(v).trim();
+}
+
+function pick(rec: Record<string, unknown>, fields: readonly string[]): string {
+  for (const f of fields) {
+    const s = clean(rec[f]);
+    if (s) return s;
+  }
+  return '';
+}
+
+/**
+ * Rows entity/node → options. Thiếu mã/tên bị bỏ; trùng mã cùng tên
+ * giữ dòng đầu; trùng mã khác tên là mơ hồ → bỏ mã đó khỏi options
+ * (không hiện tên có thể sai; giá trị cũ vẫn giữ qua lựa chọn hiện
+ * tại phía UI). Cây: cha trước con, parentId lạ/tự trỏ/chu trình →
+ * coi như gốc, không mất node. Shape lạ → [] (fail-soft phía UI).
+ */
+export function parseCodeSelectorOptions(
+  data: unknown,
+  spec: Pick<CodeSelectorSpec, 'valueFields' | 'labelFields' | 'tree'>,
+): CodeSelectorOption[] {
+  if (!Array.isArray(data)) return [];
+  interface Node { value: string; name: string; parentId: string }
+  const nodes: Node[] = [];
+  const byValue = new Map<string, Node>();
+  const ambiguous = new Set<string>();
+  for (const raw of data) {
+    if (!raw || typeof raw !== 'object') continue;
+    const rec = raw as Record<string, unknown>;
+    const value = pick(rec, spec.valueFields);
+    const name = pick(rec, spec.labelFields);
+    if (!value || !name || ambiguous.has(value)) continue;
+    const prev = byValue.get(value);
+    if (prev) {
+      if (prev.name !== name) {
+        byValue.delete(value);
+        ambiguous.add(value);
+      }
+      continue;
+    }
+    const parentId = spec.tree ? clean(rec.parentId ?? rec.ParentId) : '';
+    const node: Node = { value, name, parentId: parentId === '0' ? '' : parentId };
+    nodes.push(node);
+    byValue.set(value, node);
+  }
+  const live = nodes.filter((n) => byValue.has(n.value));
+  const children = new Map<string, Node[]>();
+  const roots: Node[] = [];
+  for (const node of live) {
+    const parent =
+      node.parentId && node.parentId !== node.value ? byValue.get(node.parentId) : undefined;
+    if (parent) {
+      const list = children.get(parent.value) ?? [];
+      list.push(node);
+      children.set(parent.value, list);
+    } else {
+      roots.push(node);
+    }
+  }
+  const out: CodeSelectorOption[] = [];
+  const seen = new Set<string>();
+  const walk = (node: Node, depth: number) => {
+    if (seen.has(node.value)) return;
+    seen.add(node.value);
+    out.push({
+      value: node.value,
+      label: `${'— '.repeat(depth)}${node.name} (${node.value})`,
+      name: node.name,
+      parentId: node.parentId,
+      depth,
+    });
+    for (const child of children.get(node.value) ?? []) walk(child, depth + 1);
+  };
+  for (const root of roots) walk(root, 0);
+  for (const node of live) if (!seen.has(node.value)) walk(node, 0);
+  return out;
+}
+
+export function isKnownCode(options: readonly CodeSelectorOption[], code: unknown): boolean {
+  const s = clean(code);
+  return s !== '' && options.some((o) => o.value === s);
+}
+
+/** Cột bảng: "Tên (mã)" khi tra được; lạ/lỗi lookup giữ mã; rỗng → —. */
+export function codeDisplayLabel(options: readonly CodeSelectorOption[], code: unknown): string {
+  const s = clean(code);
+  if (!s) return '—';
+  const found = options.find((o) => o.value === s);
+  if (!found || found.name === s) return s;
+  return `${found.name} (${s})`;
+}
+
+/**
+ * Chặn trước POST khi giá trị MỚI đổi sang mã không thuộc selector
+ * (kể cả lookup lỗi/rỗng mà somehow đổi được). Giữ nguyên mã cũ
+ * ngoài danh sách (zt='0'/dữ liệu cũ) hoặc chọn rỗng (required do
+ * luật required cũ xử lý) thì không chặn — fail-soft giữ mã cũ.
+ */
+export function isUnknownChangedCode(
+  options: readonly CodeSelectorOption[],
+  initial: unknown,
+  current: unknown,
+): boolean {
+  const v = clean(current);
+  if (!v || v === clean(initial)) return false;
+  return !isKnownCode(options, v);
+}

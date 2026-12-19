@@ -24,6 +24,26 @@ export function splitLinkedUsageCodes(yfCode: string | null | undefined): string
   return out;
 }
 
+/**
+ * dot-1515 — cột yfCode dạng bào chế: hiện "Tên cách dùng (mã)" cho
+ * từng mã liên hệ, tên từ SysMedicine_GetUsageFloat (xt_ypyf zt='1',
+ * đã allowlist; xem code-lookups dot-1506). Lookup lỗi/rỗng/mã lạ
+ * giữ nguyên mã (fail-soft); không có mã nào → "—".
+ */
+export function linkedUsageLabel(
+  yfCode: string | null | undefined,
+  names: ReadonlyMap<string, string>,
+): string {
+  const codes = splitLinkedUsageCodes(yfCode);
+  if (!codes.length) return '—';
+  return codes
+    .map((code) => {
+      const name = names.get(code);
+      return name && name !== code ? `${name} (${code})` : code;
+    })
+    .join(', ');
+}
+
 export type CatalogRow = Record<string, unknown>;
 
 /**

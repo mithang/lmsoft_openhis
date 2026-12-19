@@ -16,6 +16,13 @@ import {
   parseParentTree,
   type ParentOption,
 } from '@/lib/parent-tree';
+import {
+  codeDisplayLabel,
+  isUnknownChangedCode,
+  parseCodeSelectorOptions,
+  type CodeSelectorOption,
+  type CodeSelectorSpec,
+} from '@/lib/code-selector';
 
 /**
  * CRUD danh mục Base dùng chung (dot-147): bảng dữ liệu thật từ BFF /api/base
@@ -55,6 +62,11 @@ export interface BaseField {
    * value là Id/dlId thật gửi nguyên định dạng cũ, cột hiện tên cấp cha.
    * Mỗi config tối đa một field parentTree. Xem lib/parent-tree. */
   parentTree?: { action: string; params?: Record<string, string> };
+  /** dot-1515: mã nghiệp vụ chọn từ selector gốc (bindSelect/floating)
+   * thay nhập tay: options nạp từ action (đã allowlist BFF), value là
+   * mã thật gửi nguyên field cũ, nhãn/cột hiện tên. Một config có thể
+   * có nhiều field codeSelector. Xem lib/code-selector. */
+  codeSelector?: CodeSelectorSpec;
 }
 
 /** dot-1343: field hiện cột bảng (loại form-only/createOnly/password, giữ cột-only). */
@@ -210,6 +222,9 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
   // dot-1485: cây cấp cha cho field ParentId (nếu config khai parentTree).
   const [parentOptions, setParentOptions] = useState<ParentOption[]>([]);
   const [parentState, setParentState] = useState<'idle' | 'loading' | 'ready' | 'error'>('idle');
+  // dot-1515: options selector mã theo tên field (nếu config khai codeSelector).
+  const [codeOptions, setCodeOptions] = useState<Record<string, CodeSelectorOption[]>>({});
+  const [codeStates, setCodeStates] = useState<Record<string, 'loading' | 'ready' | 'error'>>({});
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [keyword, setKeyword] = useState('');
@@ -288,6 +303,35 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [parentField?.parentTree?.action]);
 
+  const codeFields = config.fields.filter((f) => f.codeSelector);
+
+  const loadCodeSelectors = useCallback(async () => {
+    const fields = codeFields;
+    if (!fields.length) return;
+    setCodeStates(Object.fromEntries(fields.map((f) => [f.name, 'loading' as const])));
+    await Promise.all(
+      fields.map(async (f) => {
+        const spec = f.codeSelector as CodeSelectorSpec;
+        try {
+          const data = await bffGet(spec.action, spec.params ?? {});
+          setCodeOptions((prev) => ({ ...prev, [f.name]: parseCodeSelectorOptions(data, spec) }));
+          setCodeStates((prev) => ({ ...prev, [f.name]: 'ready' }));
+        } catch {
+          // Fail-soft: list vẫn tải, cột/form giữ mã cũ, không rơi về
+          // nhập tay; có nút tải lại selector.
+          setCodeOptions((prev) => ({ ...prev, [f.name]: [] }));
+          setCodeStates((prev) => ({ ...prev, [f.name]: 'error' }));
+        }
+      }),
+    );
+  }, [config]);
+
+  useEffect(() => {
+    if (codeFields.length) void loadCodeSelectors();
+    // Chỉ tải selector mã lần đầu theo action khai trong config.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [codeFields.map((f) => f.codeSelector?.action).join(',')]);
+
   useEffect(() => {
     if (config.itemsTypeFilter) {
       void loadTree();
@@ -324,7 +368,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
   }
 
   const columns = useMemo(() => {
-    if (config.fields.length) return tableFields(config.fields).map((f) => ({ key: f.name, label: f.label, valueLabels: f.valueLabels, parentTree: Boolean(f.parentTree) }));
+    if (config.fields.length) return tableFields(config.fields).map((f) => ({ key: f.name, label: f.label, valueLabels: f.valueLabels, parentTree: Boolean(f.parentTree), codeSelector: Boolean(f.codeSelector) }));
     const keys: string[] = [];
     for (const r of rows.slice(0, 20)) {
       for (const k of Object.keys(r)) {
@@ -334,7 +378,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
         if (!keys.includes(k) && !/(^id$|id$|organizeid|creator|modifier|createtime|lastmodify)/i.test(k)) keys.push(k);
       }
     }
-    return keys.slice(0, 8).map((k) => ({ key: k, label: fieldLabel(k), valueLabels: undefined as Record<string, string> | undefined, parentTree: false }));
+    return keys.slice(0, 8).map((k) => ({ key: k, label: fieldLabel(k), valueLabels: undefined as Record<string, string> | undefined, parentTree: false, codeSelector: false }));
   }, [rows, config.fields]);
 
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
@@ -428,6 +472,15 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
         !excludeSelfAndDescendants(parentOptions, editingId).some((o) => o.value === v)
       ) {
         setError(`${f.label} không thể chọn chính bản ghi hoặc cấp dưới làm cấp cha`);
+        return;
+      }
+    }
+    // dot-1515: mã selector đổi sang giá trị lạ (không thuộc danh sách
+    // gốc) bị chặn trước POST; giữ nguyên mã cũ ngoài danh sách vẫn
+    // cho qua để không khóa bản ghi cũ (mirror dot-1485).
+    for (const f of codeFields) {
+      if (isUnknownChangedCode(codeOptions[f.name] ?? [], initialForm[f.name], form[f.name])) {
+        setError(`Vui lòng chọn ${f.label} trong danh sách`);
         return;
       }
     }
@@ -629,6 +682,17 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
         </p>
       ) : null}
 
+      {codeFields.some((f) => codeStates[f.name] === 'error') ? (
+        <div className="mt-3 flex flex-wrap items-end gap-2">
+          <p role="alert" className="min-w-0 flex-1 basis-64 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+            Không tải được danh sách chọn ({codeFields.filter((f) => codeStates[f.name] === 'error').map((f) => f.label).join(', ')}). Danh sách vẫn xem được; khi sửa, giá trị hiện tại được giữ nguyên cho tới khi tải lại được danh sách.
+          </p>
+          <button type="button" className={btnGhostCls} onClick={() => void loadCodeSelectors()}>
+            Tải lại danh sách chọn
+          </button>
+        </div>
+      ) : null}
+
       <div className="mt-3 flex flex-wrap items-end gap-2">
         {!config.hideKeyword ? (
           <label className="min-w-0 flex-1 basis-48 text-sm text-slate-700">
@@ -706,9 +770,13 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
                             : parentState === 'error'
                               ? 'Chưa tải được cấp cha'
                               : 'Đang tải cấp cha…'
-                        : config.itemsTypeFilter && c.key === 'ItemId'
-                          ? itemsTypeDisplayLabel(treeOptions, row[c.key])
-                          : cellDisplayValue({ name: c.key, valueLabels: c.valueLabels }, row[c.key])}
+                        : c.codeSelector
+                          ? codeStates[c.key] === 'ready'
+                            ? codeDisplayLabel(codeOptions[c.key] ?? [], row[c.key])
+                            : cellDisplayValue({ name: c.key, valueLabels: c.valueLabels }, row[c.key])
+                          : config.itemsTypeFilter && c.key === 'ItemId'
+                            ? itemsTypeDisplayLabel(treeOptions, row[c.key])
+                            : cellDisplayValue({ name: c.key, valueLabels: c.valueLabels }, row[c.key])}
                     </td>
                   ))}
                   {hasRowButtons ? (
@@ -787,7 +855,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
                   <select
                     className={inputCls}
                     value={form[f.name] ?? (f.name === 'zt' ? '1' : '')}
-                    disabled={Boolean(f.parentTree) && parentState !== 'ready'}
+                    disabled={(Boolean(f.parentTree) && parentState !== 'ready') || (Boolean(f.codeSelector) && codeStates[f.name] !== 'ready')}
                     onChange={(e) => setForm({ ...form, [f.name]: e.target.value })}
                   >
                     {(f.parentTree
@@ -811,6 +879,28 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
                                 label: isKnownParent(parentOptions, form[f.name])
                                   ? 'Cấp cha hiện tại của bản ghi'
                                   : 'Cấp cha hiện tại của bản ghi (không còn trong cây)',
+                              }]
+                            : []),
+                        ]
+                      : f.codeSelector
+                      ? [
+                          {
+                            value: '',
+                            label: codeStates[f.name] === 'loading' || !codeStates[f.name]
+                              ? `Đang tải danh sách ${f.label}…`
+                              : codeStates[f.name] === 'error'
+                                ? `Chưa tải được danh sách ${f.label}`
+                                : '==Vui lòng chọn==',
+                          },
+                          ...(codeOptions[f.name] ?? []).map((o) => ({ value: o.value, label: o.label })),
+                          // Sửa bản ghi có mã đã rời danh sách (zt='0'/dữ
+                          // liệu cũ/lookup lỗi): giữ lựa chọn hiện tại
+                          // theo mã, submit chặn đổi sang giá trị lạ.
+                          ...(form[f.name] &&
+                          !(codeOptions[f.name] ?? []).some((o) => o.value === form[f.name])
+                            ? [{
+                                value: form[f.name],
+                                label: `${f.label} hiện tại của bản ghi (mã ${form[f.name]})`,
                               }]
                             : []),
                         ]

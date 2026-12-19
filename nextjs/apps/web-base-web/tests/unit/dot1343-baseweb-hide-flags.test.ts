@@ -11,7 +11,7 @@ import { describe, expect, it, vi } from 'vitest';
 // (BaseWeb không có trang tạo-only/Node cần chúng). Áp jxmc ở
 // danh-muc-thuoc như dot-1340 BaseHosp: jxmc chỉ ở SysMedicineVO, service
 // chỉ đọc model.jx (grep model.jxmc = 0) nên ô tên required cũ chặn lưu
-// oan; jx là mã ghi thật, nhãn "Mã dạng bào chế", không hideInTable (cột
+// oan; jx là mã ghi thật (dot-1515: selector nhãn "Dạng bào chế"), không hideInTable (cột
 // mã trống là lỗi SQL backend, dot riêng). Không tier-2b, không backend.
 vi.mock('@his-next/i18n', () => ({
   fieldLabel: (k: string) => k,
@@ -152,7 +152,10 @@ describe('dot-1343 cấu trúc BaseCrudClient (mirror tối thiểu)', () => {
     expect(client.match(/formFields\(config\.fields\)/g)).toHaveLength(5);
     expect(client).not.toContain('for (const f of config.fields)');
     expect(client).not.toContain('{config.fields.map');
-    expect(client).not.toContain('config.fields.filter');
+    // dot-1515: đúng 1 config.fields.filter, chỉ để lấy field
+    // codeSelector nạp options (không duyệt form/payload/cột).
+    expect(client.match(/config\.fields\.filter/g)).toHaveLength(1);
+    expect(client).toContain('config.fields.filter((f) => f.codeSelector)');
   });
 
   it('không mirror hideEdit/updateAction/formActionParams/pickFormSource', () => {
@@ -163,20 +166,20 @@ describe('dot-1343 cấu trúc BaseCrudClient (mirror tối thiểu)', () => {
 });
 
 describe('dot-1343 danh-muc-thuoc jxmc cột-only (như dot-1340 BaseHosp)', () => {
-  it('tuple 20 field exact (dot-1355 sfdlMc/ypflMc, dot-1366 isSynch): jxmc hideInForm không required, jx Mã dạng bào chế', () => {
+  it('tuple 20 field exact (dot-1355 sfdlMc/ypflMc, dot-1366 isSynch, dot-1515 nhãn selector): jxmc hideInForm không required, jx Dạng bào chế', () => {
     expect(tuples('danh-muc-thuoc')).toEqual([
       ['ypCode', 'Mã thuốc', false, false, true],
       ['ypmc', 'Tên thuốc', false, false, true],
       ['py', 'Mã vần', false, false, true],
-      ['jx', 'Mã dạng bào chế', false, false, false],
+      ['jx', 'Dạng bào chế', false, false, false],
       ['bzdw', 'Đơn vị đóng gói', false, false, true],
       ['lsj', 'Giá bán lẻ', false, false, true],
       ['px', 'Thứ tự', false, false, false],
-      ['dlCode', 'Nhóm lớn (mã)', false, false, true],
+      ['dlCode', 'Nhóm lớn', false, false, true],
       ['sfdlMc', 'Tên nhóm phí', false, true, false],
       ['ypflMc', 'Tên phân loại thuốc', false, true, false],
       ['ypgg', 'Quy cách thuốc', false, false, true],
-      ['jxmc', 'Dạng bào chế', false, true, false],
+      ['jxmc', 'Tên dạng bào chế', false, true, false],
       ['jldw', 'Đơn vị liều', false, false, true],
       ['jl', 'Hệ số chuyển đổi liều', false, false, true],
       ['ybbz', 'Cờ BHYT', false, false, true],
@@ -204,12 +207,12 @@ describe('dot-1343 danh-muc-thuoc jxmc cột-only (như dot-1340 BaseHosp)', () 
     expect(formNames).not.toContain('jxmc');
     expect(formNames).not.toContain('isSynch');
     expect(formNames).toHaveLength(16);
-    // Hết trùng nhãn trong config CRUD: đúng 1 field "Dạng bào chế" (jxmc).
+    // Hết trùng nhãn trong config CRUD: đúng 1 field "Dạng bào chế" (jx selector, dot-1515).
     expect(
       parseFields(src)
         .filter((f) => f.label === 'Dạng bào chế')
         .map((f) => f.name),
-    ).toEqual(['jxmc']);
+    ).toEqual(['jx']);
   });
 });
 
