@@ -10,6 +10,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { fieldLabel, formatCellValue, formatNumber, friendlyErrorMessage } from '@his-next/i18n';
 import { visibleAutoColumnKeys } from '@/lib/mrms-auto-columns';
 import { parityRowsOf, visibleDetailEntries } from '@/lib/mrms-parity-shape';
+import { PARITY_PREFILL_ID_EVENT, prefillIdForChannel, prefillIdFromRow } from '@/lib/mrms-prefill-id';
 
 export interface Field { name: string; label: string; type?: string; placeholder?: string; required?: boolean; options?: { value: string; label: string }[]; defaultValue?: string; step?: string }
 export interface Column { key: string; label: string }
@@ -61,6 +62,13 @@ export function ParityGrid(props: {
   filters?: Field[];
   initialParams?: Record<string, unknown>;
   note?: string;
+  /**
+   * dot-1437 opt-in: chọn dòng thì phát Id (theo prefillRowKeys, ưu
+   * tiên trước thắng) cho ParityWriteForm cùng prefillIdChannel trên
+   * trang điền sẵn field Id. Không gắn = giữ nguyên hành vi cũ.
+   */
+  prefillIdChannel?: string;
+  prefillRowKeys?: string[];
 }) {
   const [values, setValues] = useState<Record<string, string>>(() => Object.fromEntries((props.filters ?? []).filter((f) => f.defaultValue !== undefined).map((f) => [f.name, f.defaultValue as string])));
   const [rows, setRows] = useState<Record<string, unknown>[]>([]);
@@ -135,7 +143,19 @@ export function ParityGrid(props: {
           <tbody>
             {rows.map((row, i) => (
               <tr key={i} className="cursor-pointer border-t border-slate-100 hover:bg-teal-50"
-                onClick={() => setDetail(row)}>
+                onClick={() => {
+                  setDetail(row);
+                  // dot-1437: chỉ phát khi trang opt-in và dòng có Id dùng
+                  // được; dòng không Id không xóa giá trị form đã gõ tay.
+                  if (props.prefillIdChannel && props.prefillRowKeys?.length) {
+                    const id = prefillIdFromRow(row, props.prefillRowKeys);
+                    if (id) {
+                      window.dispatchEvent(new CustomEvent(PARITY_PREFILL_ID_EVENT, {
+                        detail: { channel: props.prefillIdChannel, id },
+                      }));
+                    }
+                  }
+                }}>
                 {cols.map((c) => <td key={c.key} className="max-w-[240px] break-words px-3 py-2">{cell(row[c.key], c.key)}</td>)}
               </tr>
             ))}
@@ -174,15 +194,40 @@ export function ParityWriteForm(props: {
   /** Kiểu bọc params (xử lý client-side, không truyền function từ server page). */
   wrapKind?: 'zd' | 'op' | 'patbasic' | 'dicdept' | 'mrfee' | 'lock';
   note?: string;
+  /**
+   * dot-1437 opt-in: nghe Id từ ParityGrid cùng channel và điền sẵn
+   * đúng field prefillIdField (keyValue/recordId/dataId). Chỉ field đó
+   * đổi; vẫn sửa tay được, không tự submit. Không gắn = không nghe.
+   */
+  prefillIdChannel?: string;
+  prefillIdField?: string;
 }) {
   const [values, setValues] = useState<Record<string, string>>(() => Object.fromEntries(props.fields.filter((f) => f.defaultValue !== undefined).map((f) => [f.name, f.defaultValue as string])));
   const [msg, setMsg] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const prefillChannel = props.prefillIdChannel;
+  const prefillField = props.prefillIdField;
+  const fieldNames = props.fields.map((f) => f.name).join(',');
+  useEffect(() => {
+    if (!prefillChannel || !prefillField) return;
+    // Field khai sai tên thì không nghe — tránh điền vào khóa lạ không
+    // hiển thị nhưng vẫn lọt vào params khi submit dạng {...values}.
+    if (!fieldNames.split(',').includes(prefillField)) return;
+    const onPrefill = (e: Event) => {
+      const id = prefillIdForChannel((e as CustomEvent).detail, prefillChannel);
+      if (id) setValues((prev) => ({ ...prev, [prefillField]: id }));
+    };
+    window.addEventListener(PARITY_PREFILL_ID_EVENT, onPrefill);
+    return () => window.removeEventListener(PARITY_PREFILL_ID_EVENT, onPrefill);
+  }, [prefillChannel, prefillField, fieldNames]);
   return (
     <section className="mt-4 rounded-md border border-slate-200 bg-white p-3" data-testid="parity-write">
       <h2 className="font-semibold">{props.title}</h2>
       {props.note ? <p className="mt-1 text-sm text-slate-600">{props.note}</p> : null}
+      {props.prefillIdChannel && props.prefillIdField ? (
+        <p className="mt-1 text-sm text-slate-600">Chọn một dòng ở lưới phía trên để điền sẵn mã bản ghi (Id); vẫn sửa tay được và không tự gửi.</p>
+      ) : null}
       <form noValidate className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3"
         onSubmit={async (e) => {
           e.preventDefault();
