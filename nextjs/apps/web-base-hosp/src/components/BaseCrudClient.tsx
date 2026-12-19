@@ -41,7 +41,7 @@ export interface BaseField {
   identityBlur?: boolean;
   /** dot-1329: chỉ ở form (param tạo/ghi, list không có) — ẩn cột, vẫn nhập/gửi như cũ. */
   hideInTable?: boolean;
-  /** dot-1329: chỉ ở cột (giá trị list/VO tính sẵn) — không render form, không validate, không vào payload. Cấm kèm required/hideInTable/createOnly/submitAs/password (test khóa). */
+  /** dot-1329: chỉ ở cột (giá trị list/VO tính sẵn) — không render form, không validate, không vào payload. Cấm kèm required/hideInTable/createOnly/submitAs/password (test khóa); ngoại lệ hide-both duy nhất dot-1534: bao-cao ismx/isty/parentId (mã nội bộ gốc hidden, VO ghi không có — hiện form/payload là sai gốc). */
   hideInForm?: boolean;
 }
 

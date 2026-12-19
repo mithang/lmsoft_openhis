@@ -12,6 +12,8 @@ import { describe, expect, it, vi } from 'vitest';
 // dot-1456: quét config toàn app gồm cả component (ItemsDataByType của
 // dot-1441) và khóa exact 57 config, sửa đếm thiếu 56<57 tiền tồn tại.
 // dot-1477: +4 config tab thư viện chung = exact 61 config / 58 file.
+// dot-1534: ngoại lệ hide-both hẹp duy nhất bao-cao ismx/isty/parentId
+// (xem HIDE_BOTH_EXCEPTIONS) — invariant toàn cục không nới.
 vi.mock('@his-next/i18n', () => ({
   fieldLabel: (k: string) => k,
   formatCellValue: (v: unknown) => String(v ?? ''),
@@ -128,6 +130,37 @@ function crudSourceFiles(): { rel: string; src: string }[] {
       (name) => name.endsWith('.tsx') && name !== 'BaseCrudClient.tsx',
     ),
   ];
+}
+
+/** dot-1534: ngoại lệ tường minh DUY NHẤT cho invariant
+ * hideInForm ⇒ hideInTable=false, đúng 3 field nội bộ bao-cao.
+ * Bằng chứng gốc/payload: list ReortListVO mang parentId/ismx/isty chỉ
+ * để dựng cây + formatter Index.cshtml (ismx hidden:true, parentId/isty
+ * không có cột hiện, chỉ đọc trong formatter/rowAction Bật/Vô hiệu);
+ * Form/MianForm gốc không có 3 field này và VO ghi ReortMXListVO
+ * (SubmitFormMain) cũng không có — bỏ hideInForm (chỉ hideInTable) sẽ
+ * đưa chúng vào formFields: hiện ô nhập mã nội bộ trong form + lọt
+ * payload entity, trái gốc. Giữ hide-both: tableFields/formFields đều
+ * loại, rowAction/showWhen đọc thẳng row nên không ảnh hưởng.
+ * Thêm field hide-both khác, đổi tên/xóa 1 trong 3, hay hiện lại 1
+ * trong 3 ở bảng/form đều làm exact-set dưới đây đỏ để rà soát lại. */
+const HIDE_BOTH_EXCEPTIONS = [
+  'he-thong/bao-cao/page.tsx:ismx',
+  'he-thong/bao-cao/page.tsx:isty',
+  'he-thong/bao-cao/page.tsx:parentId',
+] as const;
+
+/** Mọi field ẩn cả bảng lẫn form, khóa dạng `rel:name`, đã sắp xếp. */
+function hideBothKeys(
+  configs: { rel: string; fields: ParsedField[] }[],
+): string[] {
+  return configs
+    .flatMap(({ rel, fields }) =>
+      fields
+        .filter((f) => f.hideInForm && f.hideInTable)
+        .map((f) => `${rel}:${f.name}`),
+    )
+    .sort();
 }
 
 /** Một entry cho mỗi config thật (mỗi mảng fields: trong file nguồn CRUD). */
@@ -335,7 +368,7 @@ describe('dot-1329 bốn trang đích đúng bảng spec §4', () => {
 });
 
 describe('dot-1329 cấm cấu hình toàn app', () => {
-  it('61 config: không hideInForm+required/hideInTable/createOnly/submitAs/password, không bảng 0 cột', () => {
+  it('61 config: không hideInForm+required/createOnly/submitAs/password, hide-both chỉ đúng 3 ngoại lệ bao-cao, không bảng 0 cột', () => {
     const configs = allCrudConfigs();
     // dot-1456: khóa exact tổng config thật = 56 page inline + 1 config
     // tu-dien trong components/ItemsDataByType.tsx (dot-1441). Thiếu/thừa
@@ -361,11 +394,24 @@ describe('dot-1329 cấm cấu hình toàn app', () => {
       ['px', false, false, false],
       ['zt', false, false, false],
     ]);
+    // dot-1534: exact-set hide-both toàn app = đúng 3 ngoại lệ bao-cao.
+    // Field khác ẩn cả hai (dù ở trang nào) -> thừa key -> đỏ; ngoại lệ
+    // stale (field bị xóa/đổi tên/hiện lại) -> thiếu key -> đỏ.
+    expect(hideBothKeys(configs)).toEqual([...HIDE_BOTH_EXCEPTIONS]);
     for (const { rel, fields } of configs) {
       for (const f of fields) {
         if (f.hideInForm) {
           expect(f.required, `${rel}:${f.name} hideInForm+required`).toBe(false);
-          expect(f.hideInTable, `${rel}:${f.name} hideInForm+hideInTable`).toBe(false);
+          // Invariant gốc giữ nguyên ngoài ngoại lệ: hideInForm thì
+          // không hideInTable; 3 field ngoại lệ bắt buộc vẫn hide-both.
+          expect(
+            f.hideInTable,
+            `${rel}:${f.name} hideInForm+hideInTable`,
+          ).toBe(
+            (HIDE_BOTH_EXCEPTIONS as readonly string[]).includes(
+              `${rel}:${f.name}`,
+            ),
+          );
           expect(f.createOnly, `${rel}:${f.name} hideInForm+createOnly`).toBe(false);
           expect(f.submitAs, `${rel}:${f.name} hideInForm+submitAs`).toBe(false);
           expect(f.password, `${rel}:${f.name} hideInForm+password`).toBe(false);
@@ -378,6 +424,48 @@ describe('dot-1329 cấm cấu hình toàn app', () => {
         ).toBe(false);
       }
     }
+  });
+
+  it('dot-1534 discriminating: field khác ẩn cả hai không lọt exact-set ngoại lệ', () => {
+    const field = (name: string): ParsedField => ({
+      name,
+      hideInTable: true,
+      hideInForm: true,
+      required: false,
+      createOnly: false,
+      submitAs: false,
+      password: false,
+    });
+    // Đúng 3 ngoại lệ bao-cao thì khớp exact-set.
+    expect(
+      hideBothKeys([
+        {
+          rel: 'he-thong/bao-cao/page.tsx',
+          fields: [field('ismx'), field('isty'), field('parentId')],
+        },
+      ]),
+    ).toEqual([...HIDE_BOTH_EXCEPTIONS]);
+    // Field khác ẩn cả hai — kể cả thêm ngay trong bao-cao hay trang
+    // khác — đều cho key ngoài exact-set nên invariant trên phải đỏ.
+    expect(
+      hideBothKeys([
+        {
+          rel: 'he-thong/bao-cao/page.tsx',
+          fields: [
+            field('ismx'),
+            field('isty'),
+            field('parentId'),
+            field('ReportCode'),
+          ],
+        },
+      ]),
+    ).not.toEqual([...HIDE_BOTH_EXCEPTIONS]);
+    expect(
+      hideBothKeys([{ rel: 'he-thong/tu-van/page.tsx', fields: [field('zsCode')] }]),
+    ).toEqual(['he-thong/tu-van/page.tsx:zsCode']);
+    expect(
+      hideBothKeys([{ rel: 'he-thong/tu-van/page.tsx', fields: [field('zsCode')] }]),
+    ).not.toEqual([...HIDE_BOTH_EXCEPTIONS]);
   });
 
   it('hideEdit chỉ tu-van, updateAction/formActionParams chỉ du-an trong dot B', () => {
