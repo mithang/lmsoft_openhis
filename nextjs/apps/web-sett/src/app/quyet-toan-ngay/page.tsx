@@ -22,13 +22,15 @@ export default async function Page() {
             { value: '0', label: 'Ngoại trú' }, { value: '1', label: 'Nội trú' },
           ] }],
           columns: [{ key: 'mzzybz', label: 'Loại' }, { key: 'bcje', label: 'Số tiền' }, { key: 'LastJsTime', label: 'Thời điểm' }] },
+        // dot-458: DaySettSave/DaySettCancel trả anonymous { Id = ... } -> AddNewtonsoftJson
+        // camelCase thành 'id' (khác list dictionary giữ 'Id' ở section đầu) nên cột Mã submit đọc 'id'.
         { title: 'Quyết toán ngày ngoại trú', action: 'DaySettle_SaveOutpatientDaySettle', submitLabel: 'Quyết toán ngoại trú', confirm: 'Chốt quyết toán ngày ngoại trú tới hiện tại?',
-          columns: [{ key: 'Id', label: 'Mã' }, { key: 'bcje', label: 'Số tiền' }, { key: 'jsCount', label: 'Số quyết toán' }] },
+          columns: [{ key: 'id', label: 'Mã' }, { key: 'bcje', label: 'Số tiền' }, { key: 'jsCount', label: 'Số quyết toán' }] },
         { title: 'Quyết toán ngày nội trú', action: 'DaySettle_SaveInpatientDaySettle', submitLabel: 'Quyết toán nội trú', confirm: 'Chốt quyết toán ngày nội trú tới hiện tại?',
-          columns: [{ key: 'Id', label: 'Mã' }, { key: 'bcje', label: 'Số tiền' }, { key: 'jsCount', label: 'Số quyết toán' }] },
+          columns: [{ key: 'id', label: 'Mã' }, { key: 'bcje', label: 'Số tiền' }, { key: 'jsCount', label: 'Số quyết toán' }] },
         { title: 'Hủy quyết toán ngày', action: 'DaySettle_CancleDaySettleInfo', submitLabel: 'Hủy', confirm: 'Hủy quyết toán ngày này?',
           fields: [{ name: 'Id', label: 'Mã quyết toán ngày' , required: true}],
-          columns: [{ key: 'Id', label: 'Mã' }, { key: 'cancelled', label: 'Đã hủy' }] },
+          columns: [{ key: 'id', label: 'Mã' }, { key: 'cancelled', label: 'Đã hủy' }] },
       ]} />
     </Shell>
   );
