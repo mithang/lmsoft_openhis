@@ -110,7 +110,8 @@ describe('dot-1585 khóa nguồn sett-api', () => {
     expect(src).not.toContain('STATEMENT_LABELS[key.toLowerCase()]');
     expect(src).toContain("formatTextValue(inHosFieldOf(row as unknown as Record<string, unknown>, 'zybz'), '')");
     // Payload/query giữ nguyên: paradata các hàm gọi không qua lớp hiển thị này.
-    expect(src).toContain("paradata: { kh: kh ?? '', mzh: mzh ?? '' }");
+    // dot-1618: kh/mzh trim (payload hợp lệ không đổi, xem test dot-1618).
+    expect(src).toContain("paradata: { kh: (kh ?? '').trim(), mzh: (mzh ?? '').trim() }");
     expect(src).toContain('= { PresId: presId.trim() }');
   });
 });

@@ -193,7 +193,8 @@ describe('dot-1600 khóa nguồn', () => {
     expect(src).not.toContain('params.page && params.page >= 1');
     expect(src).not.toContain("(row.bqmc ?? '').trim()");
     // Payload/query hợp lệ giữ nguyên: paradata các hàm gọi không đổi.
-    expect(src).toContain("paradata: { kh: kh ?? '', mzh: mzh ?? '' }");
+    // dot-1618: kh/mzh trim (payload hợp lệ không đổi, xem test dot-1618).
+    expect(src).toContain("paradata: { kh: (kh ?? '').trim(), mzh: (mzh ?? '').trim() }");
     expect(src).toContain('= { PresId: presId.trim() }');
     expect(src).toContain("pagination: JSON.stringify({ page, rows, sidx: '', sord: '' })");
   });

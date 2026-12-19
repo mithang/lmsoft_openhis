@@ -132,7 +132,8 @@ describe('dot-1593 khóa nguồn sett-api', () => {
     expect(src).toContain("k.trim().toLowerCase() === 'orderno'");
     expect(src).toContain('Number.isInteger(parsed.page)');
     // Payload/query giữ nguyên: paradata các hàm gọi không qua lớp này.
-    expect(src).toContain("paradata: { kh: kh ?? '', mzh: mzh ?? '' }");
+    // dot-1618: kh/mzh trim (payload hợp lệ không đổi, xem test dot-1618).
+    expect(src).toContain("paradata: { kh: (kh ?? '').trim(), mzh: (mzh ?? '').trim() }");
     expect(src).toContain('= { PresId: presId.trim() }');
   });
 });

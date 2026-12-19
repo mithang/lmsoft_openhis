@@ -85,8 +85,13 @@ export async function saveIdentity(
   identity: Omit<VerifiedIdentity, 'verifiedAt' | 'token'>,
   storage: SessionStorage = defaultStorage,
 ): Promise<VerifiedIdentity> {
+  // dot-1618: trim mọi field danh tính khi lưu (topOrganizeId khoảng
+  // trắng quanh gửi nguyên cho Sett.API thành rỗng giả).
   const record: VerifiedIdentity = {
-    ...identity,
+    userId: identity.userId.trim(),
+    account: identity.account.trim(),
+    topOrganizeId: identity.topOrganizeId.trim(),
+    appId: identity.appId.trim(),
     verifiedAt: new Date().toISOString(),
     token: null,
   };
@@ -114,7 +119,18 @@ export async function getIdentity(
       field('account') !== '' &&
       field('topOrganizeId') !== ''
     ) {
-      return parsed as VerifiedIdentity;
+      // dot-1618: trả bản chuẩn hoá, không trả nguyên JSON đã lưu —
+      // field khoảng trắng quanh trim, appId/verifiedAt sai kiểu -> '',
+      // token LUÔN null (JSON lưu bị sửa thành token giả cũng không qua;
+      // token thật chỉ từ AuthCenter, hiện BLOCKED F-API-01).
+      return {
+        userId: field('userId'),
+        account: field('account'),
+        topOrganizeId: field('topOrganizeId'),
+        appId: field('appId'),
+        verifiedAt: field('verifiedAt'),
+        token: null,
+      };
     }
     return null;
   } catch {

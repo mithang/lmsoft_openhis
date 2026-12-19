@@ -148,6 +148,21 @@ async function postSett<T>(path: string, body: unknown, dataSchema: z.ZodType<T>
   return data;
 }
 
+/**
+ * OrganizeId đã trim để gửi (dot-1618, residual dot-1609): các getter
+ * trước đây chỉ kiểm trim để xét rỗng rồi gửi nguyên bản chưa trim, nên
+ * topOrganizeId khoảng trắng quanh từ CheckPwd/session (schema/session
+ * không trim) làm mọi tra cứu Sett thành rỗng giả 40004. Rỗng/toàn
+ * khoảng trắng vẫn ném lỗi rõ ràng như cũ; mã hợp lệ không đổi payload.
+ */
+function requireOrganizeId(organizeId: string): string {
+  const orgId = typeof organizeId === 'string' ? organizeId.trim() : '';
+  if (orgId === '') {
+    throw new Error('Thiếu mã cơ sở — cần phiên đăng nhập.');
+  }
+  return orgId;
+}
+
 /** 1 dòng đăng ký chờ khám (đúng cột proc usp_interface_OutPatientRegistrationQuery trả về). */
 export const RegistrationRowSchema = z
   .object({
@@ -234,13 +249,13 @@ export async function getOutpatRegRecord(
   kh?: string,
   mzh?: string,
 ): Promise<RegRecordRow[]> {
-  if (!organizeId || organizeId.trim() === '') {
-    throw new Error('Thiếu mã cơ sở — cần phiên đăng nhập.');
-  }
+  const orgId = requireOrganizeId(organizeId);
   try {
     return await postSett(
       '/api/PatientAnon/OutpatRegRecord',
-      { AppId: 'Sett', OrganizeId: organizeId, methodcode: 'OutpatRegRecord', paradata: { kh: kh ?? '', mzh: mzh ?? '' } },
+      // dot-1618: kh/mzh khoảng trắng quanh trim như mọi mã tra cứu
+      // khác (toàn khoảng trắng -> '' giữ nguyên key như payload cũ).
+      { AppId: 'Sett', OrganizeId: orgId, methodcode: 'OutpatRegRecord', paradata: { kh: (kh ?? '').trim(), mzh: (mzh ?? '').trim() } },
       z.array(RegRecordRowSchema),
     );
   } catch (e) {
@@ -276,7 +291,9 @@ export const BillUnpaidRowSchema = z
     cfh: z.string().nullable().optional(),
     cflx: z.union([z.string(), z.number()]).nullable().optional(),
     cflxmc: z.string().nullable().optional(),
-    zje: z.number().nullable().optional(),
+    // dot-1618: tiền có thể là chuỗi số như cfnm/cflx (bookingNumOf đã
+    // cộng chuỗi số từ trước) — schema number thuần làm hỏng cả danh sách.
+    zje: z.union([z.string(), z.number()]).nullable().optional(),
     ksmc: z.string().nullable().optional(),
     ysmc: z.string().nullable().optional(),
     klsj: z.string().nullable().optional(),
@@ -292,9 +309,9 @@ export const BillItemRowSchema = z
     cfnm: z.union([z.string(), z.number()]).nullable().optional(),
     yp: z.string().nullable().optional(),
     dl: z.string().nullable().optional(),
-    dj: z.number().nullable().optional(),
-    sl: z.number().nullable().optional(),
-    je: z.number().nullable().optional(),
+    dj: z.union([z.string(), z.number()]).nullable().optional(),
+    sl: z.union([z.string(), z.number()]).nullable().optional(),
+    je: z.union([z.string(), z.number()]).nullable().optional(),
     zfbl: z.number().nullable().optional(),
     zfxz: z.string().nullable().optional(),
     dw: z.string().nullable().optional(),
@@ -320,11 +337,24 @@ export function bookingFieldOf(row: Record<string, unknown>, name: string): unkn
   return key ? row[key] : undefined;
 }
 
-function bookingNumOf(row: Record<string, unknown>, name: string): number | null {
-  const v = bookingFieldOf(row, name);
-  if (typeof v === 'number' && !Number.isNaN(v)) return v;
-  if (typeof v === 'string' && v.trim() !== '' && !Number.isNaN(Number(v.trim()))) return Number(v.trim());
+/**
+ * Số thập phân từ field có thể là chuỗi số (dot-1618): Number() trần
+ * nhận cả hex/binary/octal ("0x10" -> 16, "0b101" -> 5) thành tiền/số
+ * đếm giả — cột số của Sett.API không bao giờ là hex. Chỉ nhận dạng
+ * thập phân (kể cả khoa học "1e3"; "1e999" -> Infinity để lớp hiển thị
+ * fail-closed '—' như dot-1585), còn lại null.
+ */
+function decimalNumberOf(v: unknown): number | null {
+  if (typeof v === 'number') return Number.isNaN(v) ? null : v;
+  if (typeof v === 'string') {
+    const t = v.trim();
+    if (/^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/.test(t)) return Number(t);
+  }
   return null;
+}
+
+function bookingNumOf(row: Record<string, unknown>, name: string): number | null {
+  return decimalNumberOf(bookingFieldOf(row, name));
 }
 
 /** Mã đơn thuốc (cfnm) của 1 dòng Y028 — khóa để gọi Y029. cfnm có thể là số hoặc chuỗi. */
@@ -353,9 +383,12 @@ export function billItemsTotal(rows: Record<string, unknown>[]): number {
  * bookingNumOf) -> '—' fail-closed như formatMoneyVndValue dot-1510,
  * không hiện "∞ ₫" (Number.isNaN không chặn Infinity).
  */
-export function formatMoneyVndFixed(v: number | null | undefined): string {
-  if (v === null || v === undefined || !Number.isFinite(v)) return '—';
-  return `${v.toLocaleString('vi-VN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ₫`;
+export function formatMoneyVndFixed(v: unknown): string {
+  // dot-1618: nhận cả chuỗi số thập phân (zje/dj/je union string|number)
+  // giữ đúng 2 chữ số thập phân; hex/rỗng/object/vô cực -> '—'.
+  const n = decimalNumberOf(v);
+  if (n === null || !Number.isFinite(n)) return '—';
+  return `${n.toLocaleString('vi-VN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ₫`;
 }
 
 /**
@@ -372,12 +405,9 @@ async function callBookingESB<T>(
   dataSchema: z.ZodType<T>,
   optype?: string | null,
 ): Promise<{ data: T; subMsg: string | null }> {
-  if (!organizeId || organizeId.trim() === '') {
-    throw new Error('Thiếu mã cơ sở — cần phiên đăng nhập.');
-  }
   const body: Record<string, unknown> = {
     AppId: 'Sett',
-    OrganizeId: organizeId,
+    OrganizeId: requireOrganizeId(organizeId),
     methodcode,
     paradata,
   };
@@ -750,6 +780,8 @@ function parseMachineDateTime(value: string | null | undefined): MachineDateTime
 }
 
 const pad2 = (n: number): string => String(n).padStart(2, '0');
+/** Năm hiển thị luôn 4 chữ số (dot-1618: 0999 không thành "999"). */
+const padYear = (y: number): string => String(y).padStart(4, '0');
 
 /** Giờ hiển thị HH:mm từ giờ thuần (HH:mm[:ss]) hoặc datetime dạng máy; sai -> null. */
 function machineTimeHm(value: unknown): string | null {
@@ -894,15 +926,13 @@ export async function getInHosPatients(
   organizeId: string,
   zyh?: string,
 ): Promise<InHosPatientRow[]> {
-  if (!organizeId || organizeId.trim() === '') {
-    throw new Error('Thiếu mã cơ sở — cần phiên đăng nhập.');
-  }
+  const orgId = requireOrganizeId(organizeId);
   const paradata: Record<string, unknown> = {};
   if (zyh && zyh.trim()) paradata.zyh = zyh.trim();
   try {
     return await postSett(
       '/api/PatientAnon/InHosPatientQuery',
-      { AppId: 'Sett', OrganizeId: organizeId, methodcode: 'InHosPatientQuery', paradata },
+      { AppId: 'Sett', OrganizeId: orgId, methodcode: 'InHosPatientQuery', paradata },
       z.array(InHosPatientRowSchema),
     );
   } catch (e) {
@@ -1020,7 +1050,7 @@ export function inHosStatusText(row: InHosPatientRow): string {
 export function formatInHosDate(value: string | null | undefined): string {
   const p = parseMachineDateTime(value);
   if (!p) return '—';
-  const date = `${pad2(p.d)}/${pad2(p.mo)}/${p.y}`;
+  const date = `${pad2(p.d)}/${pad2(p.mo)}/${padYear(p.y)}`;
   if (p.h === undefined) return date;
   const time =
     p.sec === undefined
@@ -1223,12 +1253,8 @@ export function formatMoneyVnd(v: number | null | undefined): string {
  * cột này dù schema đã khai RegFee union string|number.
  */
 export function formatMoneyVndValue(v: unknown): string {
-  if (typeof v === 'number') return Number.isFinite(v) ? formatMoneyVnd(v) : '—';
-  if (typeof v === 'string' && v.trim() !== '') {
-    const n = Number(v.trim());
-    return Number.isFinite(n) ? formatMoneyVnd(n) : '—';
-  }
-  return '—';
+  const n = decimalNumberOf(v);
+  return n !== null && Number.isFinite(n) ? formatMoneyVnd(n) : '—';
 }
 
 /**
@@ -1246,12 +1272,7 @@ export function formatMoneyVndValue(v: unknown): string {
  * không qua hàm này.
  */
 export function formatCountValue(v: unknown): string {
-  const n =
-    typeof v === 'number'
-      ? v
-      : typeof v === 'string' && v.trim() !== ''
-        ? Number(v.trim())
-        : NaN;
+  const n = decimalNumberOf(v) ?? NaN;
   return Number.isFinite(n)
     ? n.toLocaleString('vi-VN', { minimumFractionDigits: 0, maximumFractionDigits: 2 })
     : '—';
@@ -1289,14 +1310,14 @@ export function formatQueueTime(ghsj: string | null | undefined): string {
   const p = parseMachineDateTime(ghsj);
   if (!p) return '—';
   return p.h === undefined
-    ? `${pad2(p.d)}/${pad2(p.mo)}/${p.y}`
+    ? `${pad2(p.d)}/${pad2(p.mo)}/${padYear(p.y)}`
     : `${pad2(p.h)}:${pad2(p.mi ?? 0)} ${pad2(p.d)}/${pad2(p.mo)}`;
 }
 
 /** "2024-10-12T08:30:00" -> "12/10/2024"; không parse được -> '—', không hiện chuỗi thô. */
 export function formatDateVi(s: string | null | undefined): string {
   const p = parseMachineDateTime(s);
-  return p ? `${pad2(p.d)}/${pad2(p.mo)}/${p.y}` : '—';
+  return p ? `${pad2(p.d)}/${pad2(p.mo)}/${padYear(p.y)}` : '—';
 }
 
 // ---------------------------------------------------------------------------
@@ -1346,9 +1367,7 @@ export function buildOrderQueryParadata(params: OrderQueryParams): Record<string
  * 40004 -> [] (demo 0 đơn hàng: không có đơn khớp là kết quả đúng).
  */
 export async function getOrderQuery(organizeId: string, params: OrderQueryParams): Promise<OrderRow[]> {
-  if (!organizeId || organizeId.trim() === '') {
-    throw new Error('Thiếu mã cơ sở — cần phiên đăng nhập.');
-  }
+  const orgId = requireOrganizeId(organizeId);
   const paradata = buildOrderQueryParadata(params);
   if (Object.keys(paradata).length === 0) {
     throw new Error('Cần ít nhất một mã tra cứu: mã đơn, mã thẻ hoặc mã lần khám.');
@@ -1356,7 +1375,7 @@ export async function getOrderQuery(organizeId: string, params: OrderQueryParams
   try {
     return await postSett(
       '/api/OrderCenter/OrderQuery',
-      { AppId: 'Sett', OrganizeId: organizeId, methodcode: 'OrderQuery', paradata },
+      { AppId: 'Sett', OrganizeId: orgId, methodcode: 'OrderQuery', paradata },
       z.array(OrderRowSchema),
     );
   } catch (e) {
@@ -1393,9 +1412,7 @@ const OrderDetailDataSchema = z.union([
  * OrganizeId + OrderNo bắt buộc. 40004 -> [].
  */
 export async function getOrderDetailQuery(organizeId: string, orderNo: string): Promise<OrderRow[]> {
-  if (!organizeId || organizeId.trim() === '') {
-    throw new Error('Thiếu mã cơ sở — cần phiên đăng nhập.');
-  }
+  const orgId = requireOrganizeId(organizeId);
   const no = orderNo?.trim() ?? '';
   if (no === '') {
     throw new Error('Thiếu mã đơn — cần mã đơn để tra chi tiết.');
@@ -1403,7 +1420,7 @@ export async function getOrderDetailQuery(organizeId: string, orderNo: string): 
   try {
     return await postSett(
       '/api/OrderCenter/OrderDetailQuery',
-      { AppId: 'Sett', OrganizeId: organizeId, methodcode: 'OrderDetailQuery', paradata: { OrderNo: no } },
+      { AppId: 'Sett', OrganizeId: orgId, methodcode: 'OrderDetailQuery', paradata: { OrderNo: no } },
       OrderDetailDataSchema,
     );
   } catch (e) {

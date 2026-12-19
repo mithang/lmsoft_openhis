@@ -213,7 +213,8 @@ describe('dot-1609 khóa nguồn', () => {
     expect(src).not.toContain('keyword: keyword ||');
     expect(src).not.toContain('JSON.stringify(r, Object.keys');
     // Payload/query hợp lệ giữ nguyên: paradata các hàm gọi không đổi.
-    expect(src).toContain("paradata: { kh: kh ?? '', mzh: mzh ?? '' }");
+    // dot-1618: kh/mzh trim (payload hợp lệ không đổi, xem test dot-1618).
+    expect(src).toContain("paradata: { kh: (kh ?? '').trim(), mzh: (mzh ?? '').trim() }");
     expect(src).toContain('= { PresId: presId.trim() }');
     expect(src).toContain("pagination: JSON.stringify({ page, rows, sidx: '', sord: '' })");
   });
