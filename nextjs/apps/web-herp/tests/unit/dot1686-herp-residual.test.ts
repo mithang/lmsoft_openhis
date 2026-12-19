@@ -128,11 +128,17 @@ describe('dot-1686 Herp residual slbm + fallback cột + link quá hạn', () =>
     expect(home).toContain(
       "menuName='Vật tư quá hạn' menuUrl='/StorageManage/Storage/ExpiredStorageQuery'",
     );
-    const dash = read('src/app/page.tsx');
-    expect(dash).toContain(
+    // dot-1708: hai đích nằm trong helper chọn theo cấp kho,
+    // dashboard chỉ chèn đúng một entry (không còn cả hai cứng).
+    const khoGrid = read('src/lib/kho-grid.ts');
+    expect(khoGrid).toContain(
       "{ href: '/kho/ton-kho?ygq=true', name: 'Vật tư quá hạn'",
     );
-    expect(dash).toContain("{ href: '/kho/het-han', name: 'Vật tư hết hạn'");
+    expect(khoGrid).toContain("{ href: '/kho/het-han', name: 'Vật tư hết hạn'");
+    const dash = read('src/app/page.tsx');
+    expect(dash).toContain('herpDashboardExpiredModule(');
+    expect(dash).not.toContain("href: '/kho/het-han'");
+    expect(dash).not.toContain("href: '/kho/ton-kho?ygq=true'");
     // Đầu nhận dot-1679 giữ nguyên.
     const tonKho = read('src/app/kho/ton-kho/page.tsx');
     expect(tonKho).toContain('herpWarehouseYgqFromQuery');

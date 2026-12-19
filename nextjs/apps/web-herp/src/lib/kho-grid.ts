@@ -95,6 +95,31 @@ export function herpWarehouseYgqFromQuery(
   return raw === 'true';
 }
 
+/**
+ * dot-1708: widget Vật tư quá hạn dashboard gốc HomeApp
+ * AssembleNeedDealHtml chọn ĐÚNG MỘT đích theo cấp kho hiện tại —
+ * EnumWarehouseLevel.OneLevel (1, tổng kho) ->
+ * ExpiredStorageQuery; mọi cấp còn lại (default, kho khoa phòng)
+ * -> WarehouseStorageQuery?ygq=true. Trước Next hiện cả hai entry
+ * het-han + ton-kho?ygq vô điều kiện nên kho cấp 1 thấy thêm link
+ * tồn-kho-quá-hạn không có ở gốc và ngược lại. Kho hiện tại =
+ * phần tử đầu CurrentUserKfList (LoginController.OprBeforeSave
+ * currentKfLevel = kflist[0].kfLeve; Herp.API CurrentUserKfList
+ * trả Constants.CurrentKf.kfList {kfId,kfName,kfLeve}); rỗng/lỗi/
+ * kfLeve lạ rơi về default gốc như switch default.
+ */
+export interface HerpDashboardModule {
+  href: string; name: string; desc: string; status: string;
+}
+export function herpDashboardExpiredModule(
+  kfRows: readonly Record<string, unknown>[] | null | undefined,
+): HerpDashboardModule {
+  const level = Number(kfRows?.[0]?.kfLeve);
+  return level === 1
+    ? { href: '/kho/het-han', name: 'Vật tư hết hạn', desc: 'Vật tư sắp/đã hết hạn theo lô — cảnh báo cố định.', status: 'Dữ liệu thật qua API gốc' }
+    : { href: '/kho/ton-kho?ygq=true', name: 'Vật tư quá hạn', desc: 'Tồn kho đã quá hạn theo lô — mở sẵn lọc Đã hết hạn như dashboard gốc.', status: 'Dữ liệu thật qua API gốc' };
+}
+
 /** dot-1672: startTime gốc AddMonths(-1) 00:00, endTime hôm nay
  * +1 giờ (ô date + BFF cuối ngày); kẹp cuối tháng như AddMonths. */
 export function herpApplyOutStockSearchDates(now = new Date()): {

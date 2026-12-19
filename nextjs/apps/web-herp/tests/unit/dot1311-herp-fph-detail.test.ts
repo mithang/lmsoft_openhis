@@ -42,7 +42,11 @@ describe('dot-1311 Herp fph detail (phương án A)', () => {
   });
 
   it('HerpViews opt-in: detailColumns/detailRowActions/visibleWhenEmptyField, mặc định giữ hành vi cũ', () => {
-    expect(views).toContain('detailColumns?: { key: string; label: string }[]');
+    // dot-1708 fix-forward (verify dot-1701): dot-1367 đổi sang
+    // HerpColumn[] (key/label + format opt-in), assert cũ stale.
+    expect(views).toContain('detailColumns?: HerpColumn[]');
+    expect(views).toContain('export interface HerpColumn {');
+    expect(views).toContain('format?: Record<string, string>;');
     expect(views).toContain('detailRowActions?: HerpRowAction[]');
     expect(views).toContain('visibleWhenEmptyField?: string');
     // Không khai detailColumns -> fallback mọi cột dot-1686 (trước slice(0,8) cắt cột);
