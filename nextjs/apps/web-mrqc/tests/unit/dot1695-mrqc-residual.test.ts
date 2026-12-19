@@ -4,8 +4,8 @@ import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
 
 /**
- * dot-1695 MRQC residual (stacked dot-1688; không có verify-report
- * dot-1688, dot-1681-verify PASS tĩnh): khóa lạ trong POST body trước
+ * dot-1695 MRQC residual (stacked dot-1688; dot-1688-verify và
+ * dot-1681-verify PASS tĩnh): khóa lạ trong POST body trước
  * đây bị zod strip im lặng rồi vẫn ghi thật — {shbhlist,dryRun:true}
  * vẫn phê duyệt, {code,value,organizeId} ghi tổ chức của phiên như
  * đã lọc (song song query lạ dot-1688). Nay .strict() mọi POST body

@@ -129,6 +129,16 @@ export async function DELETE(req: NextRequest) {
   if (hasInvalidQueryParams(sp, ['id'])) {
     return NextResponse.json({ ok: false, error: 'Tham số truy vấn không hợp lệ' }, { status: 400 });
   }
+  // dot-1709: body DELETE trước đây không bao giờ được đọc — gửi kèm
+  // {dryRun:true} hoặc {id:<khác>} vẫn xóa thật hạng mục ở query như
+  // đã chạy thử/đã chọn id trong body (mặt còn lại sau dot-1703 logout
+  // body; đây là route ghi phá hủy duy nhất không có body schema).
+  // Client thật fetch DELETE ?id= không body; nay body không rỗng là
+  // 400 trước deleteQcItem, request sạch giữ nguyên.
+  const body = await req.text().catch(() => '');
+  if (body.length > 0) {
+    return NextResponse.json({ ok: false, error: 'Tham số truy vấn không hợp lệ' }, { status: 400 });
+  }
   const idRaw = sp.get('id') ?? '';
   if (!isCanonicalPositiveId(idRaw)) {
     return NextResponse.json({ ok: false, error: 'Thiếu mã hạng mục cần xóa' }, { status: 400 });

@@ -93,8 +93,10 @@ describe('dot-1646 MRQC residual chắc chắn', () => {
     expect(hangMuc).toContain('Px: z.number().int().min(0).refine(Number.isSafeInteger).nullable().optional(),');
     // dot-1688: literal cũ có dấu ';' cuối đã stale từ dot-1659 (thêm
     // refine insert/BlmbId) — khóa cả ba refine, chặt hơn, không nới.
+    // dot-1709 (fix-forward verify dot-1695): item thêm .strict() ở
+    // dot-1695 nên literal thành }).strict().refine — khóa luôn strict.
     expect(hangMuc).toContain(
-      "}).refine((item) => item.czlx !== 'update' || (item.Id !== null && item.Id !== undefined))",
+      "}).strict().refine((item) => item.czlx !== 'update' || (item.Id !== null && item.Id !== undefined))",
     );
     expect(hangMuc).toContain(
       ".refine((item) => item.czlx !== 'insert' || item.Id === null || item.Id === undefined);",
