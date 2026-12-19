@@ -65,6 +65,19 @@ export const APPLY_OUT_STOCK_PROCESSES = '2,4,5';
 export const APPLY_TYPE_OPTIONS = Object.entries(APPLY_TYPE_LABELS).map(
   ([value, label]) => ({ value, label }),
 );
+/**
+ * dot-1679: WarehouseStorageQuery.cshtml gốc đọc querystring ygq —
+ * chỉ đúng 'true' mới tick Đã hết hạn (link dashboard gốc HomeApp
+ * '/WarehouseStorageQuery?ygq=true' Vật tư quá hạn); giá trị
+ * khác/mảng/undefined bỏ qua, giữ chưa tick (fail-closed, backend
+ * cũng chỉ lọc khi ygq='true').
+ */
+export function herpWarehouseYgqFromQuery(
+  raw: string | string[] | undefined,
+): boolean {
+  return raw === 'true';
+}
+
 /** dot-1672: startTime gốc AddMonths(-1) 00:00, endTime hôm nay
  * +1 giờ (ô date + BFF cuối ngày); kẹp cuối tháng như AddMonths. */
 export function herpApplyOutStockSearchDates(now = new Date()): {

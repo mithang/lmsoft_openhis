@@ -335,6 +335,18 @@ export const RECEIPT_APPROVAL_DJLX_OPTIONS = RECEIPT_DJLX_OPTIONS.filter(
   (o) => o.value !== '7',
 );
 
+/**
+ * dot-1679: ngày mặc định lưới ReceiptMain theo Query.cshtml gốc
+ * (txtStartDate hôm nay 00:00, txtEndDate hôm nay+2 giờ; ô date +
+ * BFF jssj cuối ngày). Dùng cho kho/nhap-kho|xuat-kho|
+ * xuat-truc-tiep — trước ngày trống nên backend MinDate..hiện mọi
+ * thời gian, khác chung-tu/duyet/tam-luu đã đúng từ dot-1658.
+ */
+export function herpReceiptSearchToday(now = new Date()): string {
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+}
+
 /** dot-1672: Approval/MyTemporaryCrkdj gốc đọc querystring djlx —
  * có djlx thì txtStartDate=1970-01-01 + ddlDJLX=djlx (link từ
  * trang chủ/pending mở mọi thời gian theo loại phiếu). Chỉ nhận

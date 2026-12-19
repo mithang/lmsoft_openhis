@@ -132,7 +132,7 @@ describe('dot-1570 Herp residual detail auto-grid + filters + zt', () => {
       "{ name: 'xslkc', label: 'Hiển thị tồn kho bằng 0', type: 'select', defaultValue: '1', options: STORAGE_XSLKC_OPTIONS, optionsNoEmpty: true }",
     );
     // mxyx/ygq dot-1560 giữ nguyên.
-    expect(ton).toContain("name: 'ygq', label: 'Đã hết hạn', type: 'checkbox', defaultValue: 'false', checkedValue: 'true', uncheckedValue: 'false'");
+    expect(ton).toContain("name: 'ygq', label: 'Đã hết hạn', type: 'checkbox', defaultValue: ygq ? 'true' : 'false', checkedValue: 'true', uncheckedValue: 'false'");
     expect(ton).toContain("name: 'mxyx', label: 'Chỉ tồn hiệu lực', type: 'checkbox', defaultValue: 'true', checkedValue: 'true', uncheckedValue: 'false'");
 
     const het = read('src/app/kho/het-han/page.tsx');

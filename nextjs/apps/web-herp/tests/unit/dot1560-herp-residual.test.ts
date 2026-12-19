@@ -121,7 +121,7 @@ describe('dot-1560 Herp residual auto-grid + mxyx/ygq', () => {
     expect(read('src/app/kho/het-han/page.tsx')).toContain(mxyx);
     const ton = read('src/app/kho/ton-kho/page.tsx');
     expect(ton).toContain(
-      "{ name: 'ygq', label: 'Đã hết hạn', type: 'checkbox', defaultValue: 'false', checkedValue: 'true', uncheckedValue: 'false' }",
+      "{ name: 'ygq', label: 'Đã hết hạn', type: 'checkbox', defaultValue: ygq ? 'true' : 'false', checkedValue: 'true', uncheckedValue: 'false' }",
     );
     expect(ton).toContain(
       "detailParamsFromSearch: { zt: { field: 'mxyx', whenValue: 'true', value: '1' } }",
