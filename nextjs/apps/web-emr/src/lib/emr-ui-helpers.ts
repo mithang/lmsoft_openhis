@@ -327,9 +327,38 @@ export function normalizeNursingCheckboxFields(entity: EmrUiRow): EmrUiRow {
 }
 
 /**
+ * dot-1453: khóa DateTime KHÔNG-nullable duy nhất trong mọi DTO đích của
+ * EntityForm (rà EmrRequests.cs + entity/VO/DTO, residual dot-1446):
+ * CreateTime (bl_ElementDomain/detail, Blctgl, Blys, BasyVO, nursing
+ * bl_hljl_yb/wz/ss) và SSJCZRQ (BasyOpDto). ''/khoảng trắng vào các khóa
+ * này là lỗi deserialize chắc chắn: ViDateTimeJsonConverter (đăng ký
+ * AddNewtonsoftJson EMR.API) ném JsonSerializationException "Cannot
+ * convert empty value to System.DateTime"; nursing qua JObject.ToObject
+ * Newtonsoft mặc định cũng lỗi ''->DateTime (dot-1407). Bỏ field an toàn
+ * như numeric dot-1446: CreateTime update không nơi nào copy từ payload
+ * (repo copy chọn lọc lên dbEntity / nursing ignoreProps / PatBasyInfoSet
+ * không copy), insert backend tự set DateTime.Now (element/detail/
+ * blctgl/blys/nursing) — riêng HljldataVO.CreateTime là DateTime? nhưng
+ * BtnSubmit bỏ qua (insert getdate()) nên bỏ field tương đương ''->null;
+ * SSJCZRQ bỏ field = default -> OpListSubmit chặn bằng FailedException
+ * "Ngày phẫu thuật không đúng định dạng." (không ghi hỏng, ngày phẫu
+ * thuật không xóa trắng được). Ngược lại DateTime? (LastModifyTime mọi
+ * entity, HljldataVO Create/LastModify, BasyOpDto
+ * SSKSSJ/SSJSSJ/SQYFKJGYS/MZKSSJNYR) '' bind null đúng gốc
+ * (ViNullableDateTimeJsonConverter trả null) nên GIỮ '' để xóa thật;
+ * trường ngày dạng string (BasyVO CSRQ/RYSJ/CYSJ, HljldataVO
+ * jlrq/jlwzsj) '' cũng là xóa thật — không đụng.
+ */
+export const EMR_NON_NULLABLE_DATETIME_FIELDS = ['CreateTime', 'SSJCZRQ'] as const;
+const NON_NULLABLE_DATETIME_LOWER = new Set(
+  EMR_NON_NULLABLE_DATETIME_FIELDS.map((k) => k.toLowerCase()),
+);
+
+/**
  * Gộp giá trị form (chuỗi) vào entity gốc: giữ nguyên trường lồng không sửa,
  * ép lại số/bool theo kiểu gốc khi parse được, chuỗi rỗng giữ rỗng (không
- * tự ý thành null — backend/domain gốc quyết).
+ * tự ý thành null — backend/domain gốc quyết), trừ số gốc (dot-1446) và
+ * khóa DateTime không-nullable (dot-1453) xóa trắng thì bỏ field.
  */
 export function applyEntityEdits(original: EmrUiRow, edits: Record<string, string>): EmrUiRow {
   const out: EmrUiRow = { ...original };
@@ -361,6 +390,15 @@ export function applyEntityEdits(original: EmrUiRow, edits: Record<string, strin
     // xóa trắng số nullable ở update skip-null không xóa được giá trị
     // cũ (backend không phân biệt), số không-nullable thành 0.
     if (typeof orig === 'number' && raw.trim() === '') {
+      delete out[k];
+      continue;
+    }
+    // dot-1453: xóa trắng khóa DateTime không-nullable (CreateTime/
+    // SSJCZRQ, xem EMR_NON_NULLABLE_DATETIME_FIELDS) thì BỎ field thay
+    // vì gửi '' gây lỗi deserialize toàn request. So khớp không phân
+    // biệt hoa/thường vì Newtonsoft bind property cũng vậy. DateTime?
+    // và ngày string không nằm trong danh sách nên vẫn giữ '' (xóa thật).
+    if (raw.trim() === '' && NON_NULLABLE_DATETIME_LOWER.has(k.toLowerCase())) {
       delete out[k];
       continue;
     }

@@ -20,7 +20,7 @@ function expectNoDeadNames(preferred: string[], voKeys: string[]) {
 }
 
 describe('dot-1332 — preferred khớp VO từng endpoint', () => {
-  it('PAT_COLS hợp nhất 4 scope (gộp phần dot-1312): sex/age|birth/cqrq/RecordStu, không xb/nl/bqmc/cyrq/blh/bazt', () => {
+  it('PAT_COLS hợp nhất 4 scope (gộp phần dot-1312): sex/age/birth/cqrq/RecordStu, không xb/nl/cyrq/blh/bazt; bqmc chỉ list/home (dot-1439/1453)', () => {
     // PatientzbqResponseDto (+PatientmyResponseDto kế thừa) / PatientycqResponseDto
     const my = ['id', 'cwmc', 'xm', 'sex', 'age', 'zyh', 'ryrq', 'hljb', 'wzjb', 'brzt',
       'brxzmc', 'ysmc', 'zdmc', 'nlshow', 'gms', 'cardno', 'cqrq', 'zybz', 'blh',
@@ -28,15 +28,27 @@ describe('dot-1332 — preferred khớp VO từng endpoint', () => {
     const ward = my.slice(0, 15);
     const discharged = ['id', 'xm', 'zyh', 'cardno', 'cwmc', 'sex', 'age', 'ryrq',
       'cqrq', 'ysmc', 'zdmc', 'nlshow'];
-    // PatListVO : ZybrjbxxEntity
+    // PatListVO : ZybrjbxxEntity — dot-1439 bổ sung bqmc (string) + age
+    // (int?) sau cwmc đúng thứ tự property VO; dot-1453 cập nhật fixture
+    // này (trước đây thiếu age/bqmc nên assert "list không có age" đã sai).
     const list = ['Id', 'OrganizeId', 'zyh', 'blh', 'xm', 'py', 'wb', 'sfzh', 'sex',
       'birth', 'zybz', 'DeptCode', 'WardCode', 'ysgh', 'BedCode', 'BedName', 'ryrq',
       'rqrq', 'cqrq', 'brxzmc', 'cardno', 'zdmc', 'zt', 'RecordStu', 'CommitTime',
-      'Commitor', 'nlshow', 'isCheck', 'cyts', 'cwmc', 'RecordStusm', 'zybzmc'];
+      'Commitor', 'nlshow', 'isCheck', 'cyts', 'cwmc', 'bqmc', 'age', 'RecordStusm', 'zybzmc'];
     expectNoDeadNames(PAT_COLS, [...my, ...list]);
-    for (const dead of ['xb', 'nl', 'bqmc', 'cyrq', 'blh', 'bazt']) {
+    for (const dead of ['xb', 'nl', 'cyrq', 'blh', 'bazt']) {
       expect(lower(PAT_COLS)).not.toContain(dead);
     }
+    // bqmc không chết: chỉ scope list có (3 DTO my/ward/discharged không
+    // có) nên PAT_COLS chung vẫn loại bqmc, home đọc r.bqmc trực tiếp
+    // (dot-1439). Không nới assert cũ: age nay PHẢI có ở list.
+    expect(list).toContain('age');
+    expect(list).toContain('bqmc');
+    for (const scope of [my, ward, discharged]) {
+      expect(lower(scope)).not.toContain('bqmc');
+    }
+    expect(lower(PAT_COLS)).not.toContain('bqmc');
+    expect(lower(PAT_COLS)).toContain('age');
     const row = (keys: string[]) => Object.fromEntries(keys.map((k) => [k, 'x']));
     // Mỗi scope: cột ưu tiên thật đứng trước, sex luôn có mặt.
     for (const keys of [my, ward, discharged, list]) {
@@ -44,8 +56,14 @@ describe('dot-1332 — preferred khớp VO từng endpoint', () => {
       expect(cols.slice(0, 3)).toEqual(['zyh', 'xm', 'sex']);
     }
     expect(pickColumns([row(my)], PAT_COLS, 11)).toContain('RecordStu');
-    expect(pickColumns([row(list)], PAT_COLS, 11)).toContain('birth');
-    expect(pickColumns([row(list)], PAT_COLS, 11)).not.toContain('age');
+    // dot-1453: list nay có cả age (dot-1439) lẫn birth — PAT_COLS ưu
+    // tiên age trước birth, cả hai đều hiện trong 11 cột; bqmc không
+    // thuộc PAT_COLS nên không được pickColumns lôi vào cột ưu tiên.
+    const listCols = pickColumns([row(list)], PAT_COLS, 11);
+    expect(listCols).toContain('age');
+    expect(listCols).toContain('birth');
+    expect(listCols.indexOf('age')).toBeLessThan(listCols.indexOf('birth'));
+    expect(listCols).not.toContain('bqmc');
   });
 
   it('cây văn bản Name thay blmc; outpatient-tree cùng VO', () => {
