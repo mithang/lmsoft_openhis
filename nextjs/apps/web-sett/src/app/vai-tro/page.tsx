@@ -19,9 +19,13 @@ export default async function Page() {
           fields: [{ name: 'Name', label: 'Tên vai trò', required: true }, { name: 'Code', label: 'Mã vai trò', required: true }, { name: 'Description', label: 'Mô tả', type: 'textarea' }],
           columns: [{ key: 'Code', label: 'Mã' }], submitLabel: 'Thêm vai trò', confirm: 'Thêm vai trò mới?' },
               // dot-158 phần 5
+        // dot-1299 (W93): UserTree158 select u.Account,...,s.Name staffName,
+        // s.DepartmentCode qua Q() -> dictionary key nguyên văn r.GetName(i);
+        // Newtonsoft không camelCase dictionary key nên cột Tài khoản đọc
+        // 'Account' (trước đọc 'mã tài khoản' — không tồn tại nên luôn trống).
         { title: 'Người dùng hệ thống', action: 'User_GetSysUserSelectorTree', autoLoad: true,
           fields: [{ name: 'keyword', label: 'Tài khoản/họ tên' }],
-          columns: [{ key: 'mã tài khoản', label: 'Tài khoản' }, { key: 'staffName', label: 'Họ tên' }, { key: 'DepartmentCode', label: 'Khoa' }] },
+          columns: [{ key: 'Account', label: 'Tài khoản' }, { key: 'staffName', label: 'Họ tên' }, { key: 'DepartmentCode', label: 'Khoa' }] },
         { title: 'Vai trò của người dùng', action: 'User_Roles',
           fields: [{ name: 'account', label: 'Tài khoản', required: true }],
           columns: [{ key: 'roleName', label: 'Vai trò' }, { key: 'roleCode', label: 'Mã' }, { key: 'RoleId', label: 'Mã vai trò' }] },
