@@ -170,10 +170,13 @@ function sanitizeRecord(
       // của SysChargeItem khi sửa, mirror ParentId); dot-1543 thêm
       // entity.sqlx: null (xóa loại đăng ký tùy chọn, cùng form gốc);
       // dot-1552 thêm entity.zdlx: null (xóa loại chẩn đoán tùy chọn
-      // SysDiagnosis, select DiagnosisType không required như gốc).
+      // SysDiagnosis, select DiagnosisType không required như gốc);
+      // dot-1604 thêm entity.kzr_gh/hsz_gh/kfzlsz_gh: null (xóa
+      // trưởng khoa/y tá trưởng/trưởng KTV PHCN tùy chọn của Ward,
+      // selector Ward_Selectzccx xz=1/2/3 không required như gốc).
       // Null ở mọi vị trí khác (kể cả cấp cao nhất/trong mảng/entity
       // lồng khác) vẫn bị bỏ như cũ.
-      if (v === null && inEntity && ['parentid', 'zxks', 'sqlx', 'zdlx'].includes(k.toLowerCase())) out[k] = null;
+      if (v === null && inEntity && ['parentid', 'zxks', 'sqlx', 'zdlx', 'kzr_gh', 'hsz_gh', 'kfzlsz_gh'].includes(k.toLowerCase())) out[k] = null;
       continue;
     }
     if (typeof v === 'string') {

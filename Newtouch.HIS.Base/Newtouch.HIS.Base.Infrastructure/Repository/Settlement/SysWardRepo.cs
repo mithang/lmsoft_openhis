@@ -72,7 +72,7 @@ from Sys_Staff staff where OrganizeId=@organizeId and zt = '1' and zc = 'hsz'";
             else
             {
                  sql = @"select  Name,gh,(case zc when 'zlsz' then 'Trưởng kỹ thuật viên phục hồi chức năng' end)zc
-from Sys_Staff staff where  OrganizeId='9bb029d0-5da0-4118-9d19-06b829eede46' and zt='1' and zc='zlsz'";
+from Sys_Staff staff where  OrganizeId=@organizeId and zt='1' and zc='zlsz'";
                 
             }
             return this.FindList<Getcz>(sql, pargh.ToArray());

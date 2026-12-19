@@ -40,6 +40,15 @@
  *   code="OrganizeType" (không phân biệt tổ chức) → {id=Code,
  *   text=Name}; grid gốc Index.cshtml hiện tên phân loại qua
  *   dataItems['OrganizeType']. Trước đây form Next nhập tay mã.
+ * - kzr_gh/hsz_gh/kfzlsz_gh (dot-1604, Ward/Form.cshtml HOSP.Web
+ *   "Trưởng khoa"/"Y tá trưởng"/"Trưởng kỹ thuật viên phục hồi
+ *   chức năng"): floating selector /Ward/Selectzccx xz=1/2/3 chọn
+ *   ghi gh nhân viên (zc zrys/hsz/zlsz, zt='1', cùng tổ chức);
+ *   action Ward_Selectzccx đã allowlist 'rows' sẵn, trả Getcz
+ *   {gh, Name, zc}. Grid gốc hiện 3 cột này và SELECT list nạp
+ *   staff.Name alias đúng 3 field (cột hiện tên; form sửa nạp mã
+ *   gh thật qua Ward_GetFormJson FindEntity). Tùy chọn như gốc:
+ *   chọn rỗng khi sửa xóa thật null tường minh.
  * Payload giữ nguyên: value gửi lên vẫn là mã (jxCode/dlCode/Code)
  * đúng field cũ; chỉ nhãn hiển thị đổi thành tên. Mã của mục zt='0'
  * không có trong GetValidList nên khi sửa giữ lựa chọn hiện tại
