@@ -31,6 +31,64 @@ shots-roles.zip
 .env
 .env.local
 
+# Secret env theo môi trường (S1) — giữ file mẫu
+.env.*
+!.env.example
+!.env.local.example
+
+# Mobile signing / keystore (K1-K3) — chặn ở gốc, mọi nơi đặt nhầm
+*.keystore
+*.jks
+keystore.properties
+signing.properties
+local.properties
+*.p8
+*.mobileprovision
+*.provisionprofile
+
+# Cert / private key / strong-name (S2-S3)
+# Chưa áp *.pem/*.cer/*.crt/*.der: cert công khai chờ parent quyết (dot-1213)
+*.key
+*.pfx
+*.p12
+*.snk
+*.pvk
+
+# Secret trung bình (S4-S10)
+# SSH / PuTTY (S4) — chỉ khóa private mặc định, không nuốt .pub (chờ parent quyết)
+id_rsa
+id_ed25519
+*.ppk
+# Auth token registry (S5)
+.npmrc
+.netrc
+.pypirc
+# Credentials JSON (S6)
+credentials.json
+service-account*.json
+*credentials*.json
+# appsettings override local (S7) — không chặn appsettings.json nói chung
+appsettings.Local.json
+appsettings.local.json
+appsettings.*.local.json
+# Docker override local (S8)
+docker-compose.override.yml
+docker-compose.override.yaml
+# Phòng thủ chiều sâu (S9)
+secrets.json
+*.secret
+.aws/
+.azure/
+.kube/
+# DB / backup (S10)
+*.bak
+*.mdf
+*.ldf
+*.ndf
+*.sqlite
+*.db
+*.dump
+
 # Next.js / Expo (merged from branch nextjs, 2026-12-13)
 node_modules/
 .pnpm-store/
@@ -41,3 +99,51 @@ dist/
 coverage/
 # Playwright test output (coordinator 2026-12-11: ca 3 app dot 2 deu sinh ra)
 test-results/
+
+# Build output bổ sung (B1-B10) + IDE/OS/temp
+# Android/Gradle + Expo (B1-B2)
+build/
+.expo/
+web-build/
+# Artifact mobile (B3)
+*.apk
+*.aab
+*.ipa
+# iOS native + Gradle state (B4-B5)
+Pods/
+DerivedData/
+*.xcarchive
+*.dSYM
+.gradle/
+captures/
+# Đóng gói .NET (B6)
+artifacts/
+AppPackages/
+BundleArtifacts/
+*.nupkg
+*.snupkg
+# Test report / cache JS (B7-B9)
+playwright-report/
+blob-report/
+.playwright/
+.turbo/
+.vercel/
+.swc/
+.cache/
+.parcel-cache/
+.nyc_output/
+*.coverage
+*.coveragexml
+# Thư mục log (B10)
+logs/
+# IDE / OS / temp phụ
+.idea/
+*.swp
+*~
+*.tmp
+*.temp
+*.orig
+*.rej
+desktop.ini
+ehthumbs.db
+$RECYCLE.BIN/
