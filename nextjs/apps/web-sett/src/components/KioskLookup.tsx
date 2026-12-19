@@ -297,6 +297,11 @@ export function KioskLookup() {
         } catch {
           // 1 frame lỗi thì bỏ qua, quét tiếp frame sau.
         }
+        // dot-1700 (steer verify dot-1692): detect reject sau khi Dừng/quét
+        // lại rơi xuống đây (guard sau await chỉ ở nhánh resolve) — token
+        // cũ thì dừng hẳn, không set no-code đè idle/scanning mới, không
+        // schedule raf mồ côi.
+        if (cameraSeq !== cameraSeqRef.current) return;
         // Quét hơn 20 giây chưa đọc được mã: hiện gợi ý ánh sáng, vẫn quét tiếp.
         if (!noCodeShownRef.current && Date.now() - scanStartRef.current > 20_000) {
           noCodeShownRef.current = true;

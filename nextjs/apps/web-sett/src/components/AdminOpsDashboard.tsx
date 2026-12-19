@@ -1,7 +1,7 @@
 'use client';
 
 import { bffErrorText, bffObjectRows } from '@/lib/bff-envelope';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AppButton } from '@his-next/ui-web';
 import { formatCountValue } from '@/lib/booking-esb';
 import { formatCountVi, formatDateTimeVi, formatTextValue, formatVND } from '@/lib/money';
@@ -84,8 +84,13 @@ export function AdminOpsDashboard() {
   const [data, setData] = useState<LoadedData>(EMPTY_DATA);
   const [errors, setErrors] = useState<{ source: SourceKey; message: string }[]>([]);
   const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
+  // dot-1700: component fetch duy nhất còn thiếu seq — bấm Làm mới đúp
+  // trước khi nút kịp disabled (hoặc load đầu chồng refresh) thì bản cũ
+  // chậm ghi đè bản mới + tắt loading sớm. Chỉ bản mới nhất được ghi.
+  const seqRef = useRef(0);
 
   const load = useCallback(async () => {
+    const seq = ++seqRef.current;
     setLoading(true);
     const next: LoadedData = { ...EMPTY_DATA };
     const nextErrors: { source: SourceKey; message: string }[] = [];
@@ -100,6 +105,7 @@ export function AdminOpsDashboard() {
       ['khu-theo-khoa', fetchJson<RelationRow[]>('/api/danh-muc/khu-theo-khoa')],
     ];
     const settled = await Promise.allSettled(calls.map(([, p]) => p));
+    if (seq !== seqRef.current) return;
     settled.forEach((r, i) => {
       const source = calls[i][0];
       if (r.status === 'rejected') {

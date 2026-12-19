@@ -315,6 +315,13 @@ function Section({ section }: { section: ParitySection }) {
   const [msg, setMsg] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  // dot-1700: Section POST parity gồm action ghi tiền/BHYT — Enter trong ô
+  // nhập submit lại khi nút đã disabled (cùng lớp Login dot-1692), bấm
+  // rowAction lúc submit đang chạy (và ngược lại), autoLoad chồng submit
+  // tay: mỗi lần đều gửi ghi lần 2 / kết quả cũ ghi đè. busyRef khóa cả 3
+  // cửa vào (submit/rowAction/autoLoad); run() nội bộ (reload sau
+  // rowAction) không qua khóa. Payload/confirm/validate giữ nguyên.
+  const busyRef = useRef(false);
   // dot-1398: snapshot params đã gửi thành công — cột catalog theo loại
   // đã tra, không nhảy cột khi người dùng đang gõ lại field.
   const [submitted, setSubmitted] = useState<Record<string, unknown> | null>(null);
@@ -345,11 +352,19 @@ function Section({ section }: { section: ParitySection }) {
   );
 
   useEffect(() => {
-    if (section.autoLoad) void run(values);
+    if (section.autoLoad && !busyRef.current) {
+      busyRef.current = true;
+      void run(values).finally(() => {
+        busyRef.current = false;
+      });
+    }
   }, [section.autoLoad]);
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
+    // dot-1700: đang chạy thì bỏ qua submit lại (Enter) ngay từ đầu —
+    // validate-rỗng lúc này cũng không đặt lỗi để kết quả đang chạy ghi đè.
+    if (busyRef.current) return;
     const missing = (section.fields ?? []).find((f) => f.required && !(values[f.name] ?? '').trim());
     if (missing) {
       setError(`Vui lòng nhập ${missing.label}`);
@@ -381,12 +396,20 @@ function Section({ section }: { section: ParitySection }) {
       setError(`Trường ${badDate.label} phải là ngày hợp lệ`);
       return;
     }
-    if (section.confirm && !window.confirm(section.confirm)) return;
-    await run(values);
+    busyRef.current = true;
+    try {
+      if (section.confirm && !window.confirm(section.confirm)) return;
+      await run(values);
+    } finally {
+      busyRef.current = false;
+    }
   }
 
   async function onRowAction(row: Row) {
     if (!section.rowAction) return;
+    // dot-1700: submit/autoLoad đang chạy thì không gửi rowAction chồng;
+    // lỗi thiếu khóa lúc đang chạy cũng không đặt để bị ghi đè.
+    if (busyRef.current) return;
     // dot-1637: dòng thiếu khóa (key vắng/rỗng/toàn khoảng trắng/object/
     // array/bool/Infinity) trước đây vẫn confirm rồi gửi param
     // undefined/object xuống action xóa/hủy — khóa thật (chuỗi có nội
@@ -401,22 +424,27 @@ function Section({ section }: { section: ParitySection }) {
       setError('Dòng đã chọn thiếu khóa, không thực hiện thao tác');
       return;
     }
-    if (!window.confirm(section.rowAction.confirm)) return;
-    setLoading(true);
-    setError(null);
+    busyRef.current = true;
     try {
-      const json = await callParity(section.rowAction.action, {
-        [section.rowAction.paramKey]: keyValue,
-      });
-      const actionMsg = bffNoteText(json.msg) ?? 'Đã thực hiện';
-      setMsg(actionMsg);
-      // dot-469: reload danh sách không được nuốt msg của thao tác vừa xong.
-      if (await run(values)) setMsg(actionMsg);
-    } catch (e) {
-      setMsg(null);
-      setError(friendlyErrorMessage(e, 'Lỗi không xác định'));
+      if (!window.confirm(section.rowAction.confirm)) return;
+      setLoading(true);
+      setError(null);
+      try {
+        const json = await callParity(section.rowAction.action, {
+          [section.rowAction.paramKey]: keyValue,
+        });
+        const actionMsg = bffNoteText(json.msg) ?? 'Đã thực hiện';
+        setMsg(actionMsg);
+        // dot-469: reload danh sách không được nuốt msg của thao tác vừa xong.
+        if (await run(values)) setMsg(actionMsg);
+      } catch (e) {
+        setMsg(null);
+        setError(friendlyErrorMessage(e, 'Lỗi không xác định'));
+      } finally {
+        setLoading(false);
+      }
     } finally {
-      setLoading(false);
+      busyRef.current = false;
     }
   }
 
