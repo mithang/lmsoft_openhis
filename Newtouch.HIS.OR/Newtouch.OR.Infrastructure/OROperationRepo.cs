@@ -37,6 +37,17 @@ namespace Newtouch.OR.ManageSystem.Repository
         /// <param name="keyword">Từ khóa lọc</param>
         public IList<OROperationEntity> GetPagintionList(Pagination pagination, string keyword,string organizeId)
         {
+            // dot-1725: organizeId rong truoc day bo loc co so nen doc
+            // danh muc moi co so (caller API truyen r.OrganizeId session
+            // co the rong, Web OpOperation truyen OrganizeId session;
+            // Web OROperation.GetPagintionGridJson truyen "" cung se
+            // nhan rong thay vi danh muc moi co so); fail-closed nhu
+            // OPRegister GetPagintionList dot-1718. Chi doc.
+            if (string.IsNullOrWhiteSpace(organizeId))
+            {
+                if (pagination != null) pagination.records = 0;
+                return new List<OROperationEntity>();
+            }
             var sql = new StringBuilder();
             sql.Append("select * from OR_Operation(nolock) where zt != 0");
             List <SugarParameter> pars = null;
@@ -195,6 +206,10 @@ namespace Newtouch.OR.ManageSystem.Repository
         /// <returns></returns>
         public IList<OROperationEntity> GetOperationList(string organizeId,string keyword)
         {
+            // dot-1725: organizeId rong truoc day bo loc co so nen doc
+            // danh muc phau thuat moi co so (OpList ke ben loc
+            // OrganizeId=@orgId vo dieu kien); fail-closed. Chi doc.
+            if (string.IsNullOrWhiteSpace(organizeId)) return new List<OROperationEntity>();
             string sql = @"select * from OR_Operation(nolock) where zt != 0";
             if (!string.IsNullOrWhiteSpace(organizeId))
             {
@@ -206,7 +221,9 @@ namespace Newtouch.OR.ManageSystem.Repository
             //}
             var result = this.FindList<OROperationEntity>(sql, new SugarParameter[] {
                 new SugarParameter("@organizeId", organizeId),
-                new SugarParameter("@keyword", "%" + keyword.Trim() + "%"),
+                // dot-1725: keyword null truoc day NRE o keyword.Trim()
+                // (tien le FA-009 GetFloatStaffList); null coi nhu rong.
+                new SugarParameter("@keyword", "%" + (keyword ?? "").Trim() + "%"),
             });
             return result;
         }

@@ -32,6 +32,15 @@ namespace Newtouch.OR.ManageSystem.Repository
         /// <param name="keyword">Từ khóa lọc</param>
         public IList<ORRoomEntity> GetPagintionList(Pagination pagination, string keyword,string organizeId)
         {
+            // dot-1725: organizeId rong truoc day bo loc co so nen doc
+            // danh muc moi co so (caller API truyen r.OrganizeId session
+            // co the rong, Web truyen OrganizeId session); fail-closed
+            // nhu OPRegister GetPagintionList dot-1718. Chi doc.
+            if (string.IsNullOrWhiteSpace(organizeId))
+            {
+                if (pagination != null) pagination.records = 0;
+                return new List<ORRoomEntity>();
+            }
             var sql = new StringBuilder();
             sql.Append("select * from OR_Room(nolock) where zt != 0");
             List<SugarParameter> pars = null;

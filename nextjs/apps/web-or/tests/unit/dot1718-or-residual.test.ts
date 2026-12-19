@@ -14,10 +14,13 @@ import { describe, expect, it } from 'vitest';
  *   getApplyExtendByApplyno/dot-1698.
  * - OPRegister GetPagintionList: OrganizeId rỗng bỏ lọc cơ sở, đọc
  *   lịch/đăng ký mọi cơ sở; join đăng ký b chỉ theo ArrangeId nên
- *   đăng ký đã xóa (DeleteForm zt='0') vẫn cấp ssxh/djzt và nhân
- *   đôi dòng khi đăng ký lại; join expand c thiếu zt.
- * - getRegistrationInfo: join đăng ký a chỉ theo ArrangeId (đăng ký
- *   đã xóa cấp ssxh/giờ mổ, nhân đôi FirstOrDefault), join đơn c
+ *   nhân đôi dòng khi đăng ký lại; join expand c thiếu zt.
+ *   Fix-forward dot-1725 (verify dot-1718 CHƯA PASS): lọc thẳng
+ *   zt='1' làm mất đăng ký đã hủy zt='0'/sqzt='3' (bucket djzt='3'
+ *   Hủy đăng ký có chủ đích, filter 3 chết) nên join giữ cơ sở +
+ *   ưu tiên bản hiệu lực, chỉ lộ bản hủy khi không có bản hiệu lực.
+ * - getRegistrationInfo: join đăng ký a chỉ theo ArrangeId (nhân
+ *   đôi FirstOrDefault; cùng fix-forward ưu tiên hiệu lực), join đơn c
  *   không cơ sở, join danh mục phẫu thuật d không zt (DeleteForm
  *   zt='0', GetOperations lọc zt='1').
  * Chỉ đọc backend OR, payload ghi/key/endpoint nguyên, không
@@ -66,11 +69,14 @@ describe('dot-1718 OPRegister list/detail join đăng ký đã xóa + thiếu c�
     expect(api).toContain('_registerDmnService.GetPagintionList(pagination, r.OrganizeId, r.keyword, r.bq, r.djzt)');
   });
 
-  it('GetPagintionList: join đăng ký b cơ sở + zt, expand c zt', () => {
+  it('GetPagintionList: join đăng ký b cơ sở + ưu tiên hiệu lực, expand c zt', () => {
     const list = segment(svc, 'public IList<ArrangeRegVO> GetPagintionList', 'public IList<RegistrationListVO> GetPatOpRegistList');
+    // dot-1725 fix-forward verify dot-1718: hủy-only còn djzt='3',
+    // hủy+active đúng 1 dòng hiệu lực; cấm zt='1' trần giết bucket hủy.
     expect(list).toContain(
-      "left join [OR_Registration] b on a.id = b.ArrangeId and a.OrganizeId=b.OrganizeId and b.zt='1'",
+      "left join [OR_Registration] b on a.id = b.ArrangeId and a.OrganizeId=b.OrganizeId and (b.zt='1' or not exists (select 1 from [OR_Registration] b2 where b2.ArrangeId=a.Id and b2.OrganizeId=a.OrganizeId and b2.zt='1'))",
     );
+    expect(list).not.toContain("a.OrganizeId=b.OrganizeId and b.zt='1' left join");
     expect(list).toContain('a.applyno=c.applyno and c.px=1 and c.zt=1');
     // Writer xóa đăng ký đặt zt='0' — provenance lọc zt.
     const repo = readRepo(`${INFRA}/ORRegistrationRepo.cs`);
@@ -80,8 +86,9 @@ describe('dot-1718 OPRegister list/detail join đăng ký đã xóa + thiếu c�
   it('getRegistrationInfo: join đăng ký a/đơn c/danh mục d thêm cơ sở/hiệu lực', () => {
     const info = segment(svc, 'public RegistrationListVO getRegistrationInfo', 'public IList<ArrangeRegVO> GetPagintionList');
     expect(info).toContain(
-      "left join [OR_Registration] a on a.ArrangeId = b.Id and a.OrganizeId=b.OrganizeId and a.zt='1'",
+      "left join [OR_Registration] a on a.ArrangeId = b.Id and a.OrganizeId=b.OrganizeId and (a.zt='1' or not exists (select 1 from [OR_Registration] a2 where a2.ArrangeId=b.Id and a2.OrganizeId=b.OrganizeId and a2.zt='1'))",
     );
+    expect(info).not.toContain("a.OrganizeId=b.OrganizeId and a.zt='1' left join");
     expect(info).toContain('left join[OR_ApplyInfo] c on b.ApplyId = c.Id and c.OrganizeId=b.OrganizeId');
     expect(info).toContain("d.organizeId=@OrganizeId and d.zt='1'");
     // Writer xóa danh mục phẫu thuật đặt zt='0', GetOperations lọc zt='1'.
@@ -91,7 +98,7 @@ describe('dot-1718 OPRegister list/detail join đăng ký đã xóa + thiếu c�
     expect(common).toContain("where zt='1' and organizeid=@orgId");
   });
 
-  it('logic: cơ sở rỗng cũ xuyên cơ sở, mới rỗng; đăng ký xóa không nhân đôi', () => {
+  it('logic: cơ sở rỗng xuyên cơ sở; hủy-only djzt=3, hủy+active 1 dòng', () => {
     const applies = [
       { org: 'A', xm: 'P-A' },
       { org: 'B', xm: 'P-B' },
@@ -104,14 +111,31 @@ describe('dot-1718 OPRegister list/detail join đăng ký đã xóa + thiếu c�
     expect(newList(' ')).toHaveLength(0);
     expect(newList('A')).toHaveLength(1);
 
-    const regs = [
-      { arr: 'X', org: 'A', zt: '1', ssxh: 'S-new' },
-      { arr: 'X', org: 'A', zt: '0', ssxh: 'S-deleted' },
-      { arr: 'X', org: 'B', zt: '1', ssxh: 'S-other-org' },
+    type Reg = { arr: string; org: string; zt: string; sqzt: string; ssxh: string };
+    // Mô hình join dot-1725: cơ sở + (zt='1' or not exists bản hiệu lực).
+    const joinNew = (regs: Reg[], org: string) =>
+      regs.filter(
+        (r) =>
+          r.org === org &&
+          (r.zt === '1' || !regs.some((x) => x.arr === r.arr && x.org === org && x.zt === '1')),
+      );
+    const join1718 = (regs: Reg[], org: string) =>
+      regs.filter((r) => r.org === org && r.zt === '1');
+    // Hủy-only: dot-1718 mất dòng (djzt null, filter 3 chết), mới còn djzt='3'.
+    const cancelledOnly: Reg[] = [{ arr: 'X', org: 'A', zt: '0', sqzt: '3', ssxh: 'S-cancelled' }];
+    expect(join1718(cancelledOnly, 'A')).toHaveLength(0);
+    expect(joinNew(cancelledOnly, 'A')).toHaveLength(1);
+    expect(joinNew(cancelledOnly, 'A')[0].sqzt).toBe('3');
+    // Hủy + đăng ký lại: đúng 1 dòng bản hiệu lực, cơ sở khác bị loại.
+    const regs: Reg[] = [
+      { arr: 'X', org: 'A', zt: '1', sqzt: '2', ssxh: 'S-new' },
+      { arr: 'X', org: 'A', zt: '0', sqzt: '3', ssxh: 'S-cancelled' },
+      { arr: 'X', org: 'B', zt: '1', sqzt: '2', ssxh: 'S-other-org' },
     ];
     expect(regs.filter((r) => r.arr === 'X')).toHaveLength(3);
-    const joined = regs.filter((r) => r.arr === 'X' && r.org === 'A' && r.zt === '1');
+    const joined = joinNew(regs, 'A');
     expect(joined).toHaveLength(1);
     expect(joined[0].ssxh).toBe('S-new');
+    expect(joined[0].sqzt).toBe('2');
   });
 });

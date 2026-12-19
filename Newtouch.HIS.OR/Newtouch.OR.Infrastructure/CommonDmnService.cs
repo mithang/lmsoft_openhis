@@ -232,6 +232,13 @@ where organizeid=@orgId and zt='1' ";
 
         public IList<SysFailedCodeMessageMappVO> FailMessage(string orgId, string appId)
         {
+            // dot-1725: orgId rong truoc day bo loc co so nen tra thong
+            // diep loi moi co so; fail-closed nhu dot-1718. appId rong
+            // giu nguyen wildcard moi app trong co so (caller Web
+            // ClientsData truyen FailMessage(orgId, null) co chu dich,
+            // orgId = opr?.OrganizeId ?? "1" explicit nhu dot-1707).
+            // Chi doc.
+            if (string.IsNullOrWhiteSpace(orgId)) return new List<SysFailedCodeMessageMappVO>();
             string sql = @"select  code , msg 
 from [Sys_FailedCodeMessageMapp]
 where msg>''  and code>''
