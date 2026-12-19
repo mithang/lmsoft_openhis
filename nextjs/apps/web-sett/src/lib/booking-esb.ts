@@ -1,4 +1,4 @@
-import { formatCountVi, formatDecimalVi } from './money';
+import { decimalValueOf, formatCountVi, formatDecimalVi, hasNonexistentIsoDate } from './money';
 
 /**
  * BookingESB chỉ-đọc — logic thuần (dot-34, user duyệt 2026-12-12:
@@ -43,10 +43,8 @@ function textOf(row: BookingRow, name: string): string | null {
 function numOf(row: BookingRow, name: string): number | null {
   // dot-1575: chỉ chặn NaN nên Infinity và chuỗi "Infinity"/"1e999" lọt
   // vào unpaidTotal/billItemsTotal thành tổng Infinity. Chỉ số hữu hạn.
-  const v = fieldOf(row, name);
-  if (typeof v === 'number' && Number.isFinite(v)) return v;
-  if (typeof v === 'string' && v.trim() !== '' && Number.isFinite(Number(v.trim()))) return Number(v.trim());
-  return null;
+  // dot-1664: "0x10"/"1e3" không cộng vào tổng tiền chưa trả giả.
+  return decimalValueOf(fieldOf(row, name));
 }
 
 /** Mã đơn thuốc (cfnm) của 1 dòng Y028 — khóa để gọi Y029. cfnm có thể là số (probe Y029: cfnm 100000) hoặc chuỗi. */
@@ -78,13 +76,8 @@ export function billItemsTotal(rows: BookingRow[]): number {
  * đổi dữ liệu/tổng/write; CSV giữ số thô cho Excel (csv-export.ts).
  */
 export function formatBookingMoney(v: unknown): string {
-  const n =
-    typeof v === 'number'
-      ? v
-      : typeof v === 'string' && v.trim() !== ''
-        ? Number(v.trim())
-        : NaN;
-  if (!Number.isFinite(n)) return '—';
+  const n = decimalValueOf(v); // dot-1664: hex/exponent không thành tiền/số giả
+  if (n === null) return '—';
   return `${formatDecimalVi(n, 2)} ₫`;
 }
 
@@ -109,13 +102,8 @@ export function formatBookingMoney(v: unknown): string {
  * chỉ hiển thị; CSV lịch trực giữ số thô cho Excel (csv-export.ts).
  */
 export function formatCountValue(v: unknown): string {
-  const n =
-    typeof v === 'number'
-      ? v
-      : typeof v === 'string' && v.trim() !== ''
-        ? Number(v.trim())
-        : NaN;
-  if (!Number.isFinite(n)) return '—';
+  const n = decimalValueOf(v); // dot-1664: hex/exponent không thành tiền/số giả
+  if (n === null) return '—';
   return Number.isInteger(n) ? formatCountVi(n) : formatDecimalVi(n, 2);
 }
 
@@ -230,8 +218,11 @@ export function parseSchedulePagination(
 export function outDateOf(row: BookingRow): string | null {
   const v = textOf(row, 'OutDate');
   if (!v) return null;
-  const m = v.match(/^(\d{4})-(\d{2})-(\d{2})/);
-  return m ? `${m[1]}-${m[2]}-${m[3]}` : null;
+  // dot-1664: "2026-13-40"/"2026-02-31" trước đây thành ngày hẹn thật
+  // (so chuỗi còn xếp "sắp tới"); đuôi rác "2026-01-011" bị cắt cụt.
+  const m = v.match(/^(\d{4})-(\d{2})-(\d{2})(?=$|[T ])/);
+  if (!m || hasNonexistentIsoDate(v)) return null;
+  return `${m[1]}-${m[2]}-${m[3]}`;
 }
 
 /** Ngày yyyy-MM-dd -> "12/10/2024" (chỉ đổi thứ tự, không parse Date — tránh lệch múi giờ). */
@@ -239,14 +230,17 @@ export function formatDateVi(value: string | null | undefined): string {
   // dot-1575: toàn khoảng trắng -> '—' (trước trả '' ô trống), runtime
   // không phải chuỗi -> '—' thay vì crash .trim.
   if (typeof value !== 'string' || value.trim() === '') return '—';
-  const m = value.trim().match(/^(\d{4})-(\d{2})-(\d{2})/);
-  return m ? `${m[3]}/${m[2]}/${m[1]}` : value.trim();
+  const m = value.trim().match(/^(\d{4})-(\d{2})-(\d{2})(?=$|[T ])/);
+  // dot-1664: ngày không tồn tại giữ thô, không format thành ngày giả.
+  return m && !hasNonexistentIsoDate(value.trim()) ? `${m[3]}/${m[2]}/${m[1]}` : value.trim();
 }
 
 /** 1 bản ghi đặt lịch còn trong tương lai không (OutDate >= hôm nay, so chuỗi yyyy-MM-dd). */
 export function isUpcomingBookRecord(row: BookingRow, today: string): boolean {
   const d = outDateOf(row);
-  return d !== null && d >= today;
+  const t = typeof today === 'string' ? today.trim() : '';
+  // dot-1664: today hỏng/không tồn tại thì không kết luận sắp tới giả.
+  return d !== null && /^\d{4}-\d{2}-\d{2}$/.test(t) && !hasNonexistentIsoDate(t) && d >= t;
 }
 
 /** Tách bản ghi đặt lịch thành sắp tới / đã qua (sắp tới lên đầu, theo OutDate tăng dần). */
@@ -254,8 +248,11 @@ export function partitionBookRecords(
   rows: BookingRow[],
   today: string,
 ): { upcoming: BookingRow[]; past: BookingRow[] } {
-  const upcoming = rows.filter((r) => isUpcomingBookRecord(r, today));
-  const past = rows.filter((r) => !isUpcomingBookRecord(r, today));
+  const list = (Array.isArray(rows) ? rows : []).filter(
+    (r) => typeof r === 'object' && r !== null && !Array.isArray(r),
+  );
+  const upcoming = list.filter((r) => isUpcomingBookRecord(r, today));
+  const past = list.filter((r) => !isUpcomingBookRecord(r, today));
   const byDate = (a: BookingRow, b: BookingRow) => (outDateOf(a) ?? '').localeCompare(outDateOf(b) ?? '');
   upcoming.sort(byDate);
   past.sort((a, b) => byDate(b, a));

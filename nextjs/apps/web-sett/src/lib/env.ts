@@ -49,7 +49,10 @@ export function redisUrl(): string {
  * buộc auth nên thiếu là adopt thất bại (về form login, không crash).
  */
 export function redisPassword(): string {
-  return process.env.REDIS_PASSWORD || '';
+  const v = process.env.REDIS_PASSWORD;
+  // dot-1664: mật khẩu toàn khoảng trắng = chưa cấu hình (không thử auth
+  // bằng "   "); giá trị thật có khoảng trắng quanh giữ nguyên.
+  return !v || v.trim() === '' ? '' : v;
 }
 
 /** HOSP.API 5333 — BaseController (dot-162: User_SubmitPersonalPassword). */

@@ -25,7 +25,7 @@
 
 import { formatCountValue } from './booking-esb';
 import { dedupeRows, normalizeLookupCode, type Row } from './patient-lookup';
-import { formatDateTimeVi, formatVND } from './money';
+import { formatDateTimeVi, formatVND, parseSettDateTimeMs, decimalValueOf } from './money';
 
 /** Một lần khám ngoại trú sau khi gộp 2 nguồn theo khóa mzh. */
 export interface VisitTimelineEntry {
@@ -152,17 +152,7 @@ export function distinctMzhs(rows: Row[]): string[] {
  * Cùng quy ước múi giờ với lib/money.ts formatDateTimeVi (naive = +07:00).
  */
 export function parseVisitDate(value: string | null | undefined): number | null {
-  if (typeof value !== 'string' || value.trim() === '') return null;
-  const s = value.trim();
-  let d: Date;
-  if (/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}(:\d{2})?$/.test(s)) {
-    d = new Date(`${s.replace(' ', 'T')}+07:00`);
-  } else if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2})?(\.\d+)?$/.test(s)) {
-    d = new Date(`${s}+07:00`);
-  } else {
-    d = new Date(s);
-  }
-  return Number.isNaN(d.getTime()) ? null : d.getTime();
+  return parseSettDateTimeMs(value); // dot-1664: ngày không tồn tại không lăn tháng
 }
 
 /** Gộp reg-record + registration theo khóa mzh, mới nhất lên đầu. */
@@ -354,13 +344,7 @@ function compareTextOf(v: unknown): string | null {
 }
 
 function compareCountOf(v: unknown): number | null {
-  const n =
-    typeof v === 'number'
-      ? v
-      : typeof v === 'string' && v.trim() !== ''
-        ? Number(v.trim())
-        : NaN;
-  return Number.isFinite(n) ? n : null;
+  return decimalValueOf(v); // dot-1664: "0x10"/"1e3" không thành số đếm giả
 }
 
 function compareFeeOf(v: unknown): number | null {

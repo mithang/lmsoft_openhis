@@ -36,7 +36,9 @@ export function selectorPickValue(row: SelectorRow, valueKey: string): string | 
 
 /** Nhãn nhận diện sau khi chọn, ghép các key hiển thị có giá trị. */
 export function selectorPickedLabel(row: SelectorRow, pickedKeys: string[]): string {
-  return pickedKeys
+  // dot-1664: pickedKeys runtime không-mảng crash; key trùng lặp nhãn trùng.
+  const keys = [...new Set((Array.isArray(pickedKeys) ? pickedKeys : []).filter((k) => typeof k === 'string'))];
+  return keys
     .map((k) => selectorPickValue(row, k))
     .filter((v): v is string => v !== null)
     .join(' — ');

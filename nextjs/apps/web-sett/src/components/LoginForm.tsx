@@ -8,7 +8,9 @@ import { AccessibilityToolbar } from './AccessibilityToolbar';
 import { bffErrorText, bffObject } from '@/lib/bff-envelope';
 import { resolveSafeNextPath } from '@/lib/safe-next';
 
-const SSO_URL = process.env.NEXT_PUBLIC_SSO_URL ?? 'http://127.0.0.1:5208';
+// dot-1664: env trắng/khoảng trắng quanh/dấu / cuối làm link SSO hỏng
+// ("   /Login/Index", "//Login/Index"); trắng = mặc định như env server.
+const SSO_URL = (process.env.NEXT_PUBLIC_SSO_URL?.trim() || 'http://127.0.0.1:5208').replace(/\/+$/, '');
 
 export function LoginForm() {
   const router = useRouter();
@@ -29,7 +31,7 @@ export function LoginForm() {
       const res = await fetch('/api/auth/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ username, password }),
+        body: JSON.stringify({ username: username.trim(), password }), // dot-1664: không gửi khoảng trắng quanh tên đăng nhập
       });
       // dot-1611: envelope null/mảng/error object-blank không crash panel
       // lỗi; HTTP lỗi không là thành công kể cả body ok=true; next chỉ

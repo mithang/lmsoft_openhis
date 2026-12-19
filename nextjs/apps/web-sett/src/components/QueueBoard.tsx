@@ -147,6 +147,7 @@ export function QueueBoard({
     text: string;
   } | null>(null);
   const [recentCalls, setRecentCalls] = useState<CalledEntry[]>([]);
+  const seqRef = useRef(0); // dot-1664: auto-refresh/tìm kiếm chồng load, bản cũ không ghi đè
   const audioCtxRef = useRef<AudioContext | null>(null);
   // Fallback "Đang đọc…" (dot-32): 1 instance cho cả component, arm lại mỗi
   // lần đọc mới (arm hủy hẹn cũ), cancel khi onend/onerror hoặc unmount.
@@ -186,6 +187,7 @@ export function QueueBoard({
   }, []);
 
   const load = useCallback(async (q: string) => {
+    const seq = ++seqRef.current;
     setLoading(true);
     setError(null);
     try {
@@ -196,6 +198,7 @@ export function QueueBoard({
         error?: string;
         data?: { list: QueueRow[]; pagination?: { records?: number } };
       };
+      if (seq !== seqRef.current) return;
       if (!json?.ok || !json?.data || !Array.isArray(json.data.list)) {
         // BFF trả lỗi (máy chủ còn trả lời): KHÔNG dùng snapshot — snapshot
         // chỉ dành cho mất mạng (fetch throw), không che lỗi server.
@@ -213,13 +216,14 @@ export function QueueBoard({
       setSnapshotAt(null);
       setShowingSnapshot(false);
     } catch {
+      if (seq !== seqRef.current) return;
       // Mất mạng / không tới được BFF: hiện snapshot đã tải gần nhất (kèm giờ).
       if (!restoreSnapshot()) {
         setError('Không kết nối được máy chủ, vui lòng thử lại');
         setRows(null);
       }
     } finally {
-      setLoading(false);
+      if (seq === seqRef.current) setLoading(false);
     }
   }, [restoreSnapshot]);
 

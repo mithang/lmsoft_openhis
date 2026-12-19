@@ -1,3 +1,5 @@
+import { hasNonexistentIsoDate } from './money';
+
 /**
  * Lịch sử tra cứu gần đây — tính năng #27, Sett dot-20 (nghiên cứu đợt 4,
  * pattern "Recent Patients" iSalus OfficeEMR + "Recent Requests" PMP AWARxE).
@@ -75,6 +77,7 @@ export function isRecentLookup(v: unknown): v is RecentLookup {
     v.code.trim().length > 0 &&
     (v.name === null || (typeof v.name === 'string' && v.name.trim().length > 0)) &&
     typeof v.at === 'string' &&
+    !hasNonexistentIsoDate(v.at.trim()) && // dot-1664: giờ tra cứu 31/02 không lăn tháng
     Number.isFinite(Date.parse(v.at.trim())) &&
     fieldOk &&
     ywlxOk
@@ -124,7 +127,7 @@ export function addRecentLookup(list: RecentLookup[], entry: RecentLookup): Rece
   // lại (lịch sử biến mất im lặng). Fail-closed giữ danh sách cũ.
   if (!isRecord(entry) || typeof entry.code !== 'string') return safeList;
   const code = entry.code.trim();
-  if (!code || typeof entry.at !== 'string' || !Number.isFinite(Date.parse(entry.at.trim()))) return safeList;
+  if (!code || typeof entry.at !== 'string' || hasNonexistentIsoDate(entry.at.trim()) || !Number.isFinite(Date.parse(entry.at.trim()))) return safeList;
   const name = typeof entry.name === 'string' && entry.name.trim() !== '' ? entry.name.trim() : null;
   const clean: RecentLookup = { code, name, at: entry.at.trim() };
   if (entry.field === 'mzh' || entry.field === 'kh' || entry.field === 'zyh') clean.field = entry.field;
@@ -165,9 +168,11 @@ export function clearRecentLookups(storage: StorageLike | null = browserStorage(
  */
 export function maskLookupCode(code: string): string {
   const c = (typeof code === 'string' ? code : typeof code === 'number' && Number.isFinite(code) ? String(code) : '').trim();
-  if (c.length === 0) return '';
-  if (c.length <= 4) return '•'.repeat(c.length - 1) + c.slice(-1);
-  return '•'.repeat(c.length - 4) + c.slice(-4);
+  // dot-1664: cắt theo code point, không tách surrogate pair thành ký tự hỏng.
+  const chars = [...c];
+  if (chars.length === 0) return '';
+  if (chars.length <= 4) return '•'.repeat(chars.length - 1) + chars[chars.length - 1];
+  return '•'.repeat(chars.length - 4) + chars.slice(-4).join('');
 }
 
 /**
@@ -179,9 +184,11 @@ export function nameFromRows(rows: Record<string, unknown>[], keys: string[] = [
   const wanted = (Array.isArray(keys) ? keys : []).filter((k) => typeof k === 'string').map((k) => k.toLowerCase());
   for (const row of Array.isArray(rows) ? rows : []) {
     if (!isRecord(row)) continue;
-    for (const k of Object.keys(row)) {
-      if (!wanted.includes(k.toLowerCase())) continue;
-      const v = row[k];
+    // dot-1664: ưu tiên theo thứ tự keys (brxm trước xm) như doc, không
+    // theo thứ tự key trong JSON (xm đứng trước thì lấy nhầm nguồn tên).
+    for (const want of wanted) {
+      const k = Object.keys(row).find((x) => x.toLowerCase() === want);
+      const v = k ? row[k] : undefined;
       if (typeof v === 'string' && v.trim()) return v.trim();
     }
   }

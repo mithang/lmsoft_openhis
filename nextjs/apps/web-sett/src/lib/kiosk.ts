@@ -77,8 +77,10 @@ export function maskLookupCode(code: string | null | undefined): string {
   const raw = typeof code === 'string' ? code : typeof code === 'number' && Number.isFinite(code) ? String(code) : '';
   const c = raw.trim();
   if (c === '') return '—';
-  if (c.length <= 3) return c[0] + '*'.repeat(c.length - 1);
-  return c.slice(0, 2) + '*'.repeat(c.length - 3) + c.slice(-1);
+  // dot-1664: cắt theo code point, không tách surrogate pair.
+  const chars = [...c];
+  if (chars.length <= 3) return chars[0] + '*'.repeat(chars.length - 1);
+  return chars.slice(0, 2).join('') + '*'.repeat(chars.length - 3) + chars[chars.length - 1];
 }
 
 /** Đầu vào phiếu số chờ — đúng dữ liệu đã hiển thị, KHÔNG gọi thêm API. */

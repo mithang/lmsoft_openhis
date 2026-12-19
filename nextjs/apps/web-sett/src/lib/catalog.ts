@@ -49,9 +49,13 @@ export function filterByOrg<T extends OrgRow>(rows: T[], organizeId: string): T[
   if (typeof organizeId !== 'string' || organizeId.trim() === '') return list;
   const want = organizeId.trim().toLowerCase();
   return list.filter((r) => {
-    if (typeof r !== 'object' || r === null) return false;
-    const org = typeof r['organizeId'] === 'string' ? r['organizeId'].toLowerCase() : null;
-    const top = typeof r['topOrganizeId'] === 'string' ? r['topOrganizeId'].toLowerCase() : null;
+    if (typeof r !== 'object' || r === null || Array.isArray(r)) return false;
+    // dot-1664: org " org1 "/"   " trước đây không khớp/không rỗng nên
+    // dòng khoa thật bị loại; trim + trắng = không có thông tin org.
+    const orgRaw = typeof r['organizeId'] === 'string' ? r['organizeId'].trim().toLowerCase() : '';
+    const topRaw = typeof r['topOrganizeId'] === 'string' ? r['topOrganizeId'].trim().toLowerCase() : '';
+    const org = orgRaw === '' ? null : orgRaw;
+    const top = topRaw === '' ? null : topRaw;
     if (!org && !top) return true;
     return org === want || top === want;
   });

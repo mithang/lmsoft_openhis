@@ -1,7 +1,7 @@
 'use client';
 
 import { bffCount, bffErrorText } from '@/lib/bff-envelope';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { BlockedPanel } from './BlockedPanel';
 import { formatDateTimeVi } from '@/lib/money';
@@ -27,8 +27,10 @@ export function DeptWaitingBoard() {
   const [error, setError] = useState<string | null>(null);
   const [autoRefresh, setAutoRefresh] = useState(true);
   const [lastRefresh, setLastRefresh] = useState<Date | null>(null);
+  const seqRef = useRef(0); // dot-1664: auto-refresh chồng load chậm, bản cũ không ghi đè bản mới
 
   const load = useCallback(async () => {
+    const seq = ++seqRef.current;
     setLoading(true);
     setError(null);
     try {
@@ -39,6 +41,7 @@ export function DeptWaitingBoard() {
         error?: string;
         data?: { list: QueueRow[]; pagination?: { records?: number } };
       };
+      if (seq !== seqRef.current) return;
       if (!json?.ok || !json?.data || !Array.isArray(json.data.list)) {
         setError(bffErrorText(json?.error, 'Không tải được dữ liệu'));
         setDepts(null);
@@ -49,10 +52,11 @@ export function DeptWaitingBoard() {
       setTotal(bffCount(json.data.pagination?.records, list.length));
       setLastRefresh(new Date());
     } catch {
+      if (seq !== seqRef.current) return;
       setError('Không kết nối được máy chủ, vui lòng thử lại');
       setDepts(null);
     } finally {
-      setLoading(false);
+      if (seq === seqRef.current) setLoading(false);
     }
   }, []);
 

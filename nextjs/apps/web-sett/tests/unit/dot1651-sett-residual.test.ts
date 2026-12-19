@@ -87,7 +87,9 @@ describe('dot-1651 OrganizeId/identity trắng fail-closed, thật giữ nguyên
   });
 
   it('session cookie header: id lạ/expires hỏng không chèn/không Max-Age giả', () => {
-    expect(sessionCookieHeader('sid-1', Date.now() + 30 * 60 * 1000)).toContain('Max-Age=1800');
+    // dot-1664 (verify dot-1651 CONDITIONAL): 1ms trôi giữa hai Date.now()
+    // làm Max-Age thành 1799 — chấp nhận cả hai, logic clamp không đổi.
+    expect(sessionCookieHeader('sid-1', Date.now() + 30 * 60 * 1000)).toMatch(/Max-Age=(1799|1800)(;|$)/);
     expect(sessionCookieHeader('x; Secure', Date.now() + 1000)).toContain('Max-Age=0');
     expect(sessionCookieHeader('sid-1', Infinity)).toContain('Max-Age=0');
     expect(sessionCookieHeader('sid-1', NaN)).not.toContain('NaN');

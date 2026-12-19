@@ -4,7 +4,7 @@ import { bffErrorText, bffNoteText, bffObjectRows } from '@/lib/bff-envelope';
 import { useState } from 'react';
 import { AppButton, AppTable } from '@his-next/ui-web';
 import { BlockedPanel } from './BlockedPanel';
-import { formatVND } from '@/lib/money';
+import { decimalValueOf, formatVND } from '@/lib/money';
 
 /**
  * Tra cứu đơn hàng — dữ liệu THẬT qua BFF /api/sett/orders
@@ -54,13 +54,8 @@ export function OrderSearch() {
     // thô ở cột tiền; cột mã object/array/toàn khoảng trắng/Infinity cũng
     // hiện thô. Chỉ số hữu hạn/chuỗi số thật mới là tiền, mã thật giữ thô.
     if (key === 'OrderAmt') {
-      const n =
-        typeof v === 'number'
-          ? v
-          : typeof v === 'string' && v.trim() !== ''
-            ? Number(v.trim())
-            : NaN;
-      return Number.isFinite(n) ? formatVND(n) : '—';
+      const n = decimalValueOf(v); // dot-1664: "0x10"/"1e3" không thành tiền đơn giả
+      return n !== null ? formatVND(n) : '—';
     }
     if (typeof v === 'string') return v.trim() === '' ? '—' : v;
     if (typeof v === 'number') return Number.isFinite(v) ? String(v) : '—';

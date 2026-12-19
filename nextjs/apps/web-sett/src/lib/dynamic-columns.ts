@@ -89,7 +89,10 @@ const SECRET_COLUMN_PATTERN = /pwd|password|token|secret/i;
 
 /** True nếu cột không được hiện ở bảng động/CSV, bất kể hoa/thường. */
 export function isDeniedDynamicColumn(key: string): boolean {
-  return typeof key === 'string' && (DENIED_DYNAMIC_COLUMNS.has(key.toLowerCase()) || SECRET_COLUMN_PATTERN.test(key));
+  // dot-1664: key " zjh "/" token " lách denylist bằng khoảng trắng quanh.
+  if (typeof key !== 'string') return false;
+  const k = key.trim().toLowerCase();
+  return DENIED_DYNAMIC_COLUMNS.has(k) || SECRET_COLUMN_PATTERN.test(k);
 }
 
 /**

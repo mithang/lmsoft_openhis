@@ -28,6 +28,7 @@ import { formatDischargeDate, type DischargeEntry } from './discharge-list';
 import { formatDateVi, outDateOf, type BookingRow } from './booking-esb';
 import { fieldLabel, formatCellValue } from '@his-next/i18n';
 import { dynamicColumnKeys } from './dynamic-columns';
+import { hasNonexistentIsoDate } from './money';
 
 /** Tra cứu ô theo tên cột, không phân biệt hoa/thường — như các component Sett.API. */
 function validRows<T>(rows: T[]): T[] {
@@ -127,7 +128,11 @@ export function buildCsvDocument(args: {
 }): string {
   const safeArgs = (args ?? {}) as typeof args;
   const exportedAt = safeArgs.exportedAt ?? new Date();
-  const source = typeof safeArgs.source === 'string' && safeArgs.source.trim() !== '' ? safeArgs.source : 'web-sett';
+  // dot-1664: source/title chứa CR/LF (vd presId người dùng gõ trong
+  // tiêu đề khối) chèn dòng CSV giả/công thức; gộp về một dòng tiêu đề.
+  const oneLine = (v: unknown, fallback: string): string =>
+    typeof v === 'string' && v.trim() !== '' ? v.replace(/[\r\n]+/g, ' ').trim() : fallback;
+  const source = oneLine(safeArgs.source, 'web-sett');
   const lines: string[] = [
     `# Xuất từ: ${source}`,
     `# Ngày giờ xuất: ${formatExportTimestamp(exportedAt)} (giờ Việt Nam)`,
@@ -138,7 +143,7 @@ export function buildCsvDocument(args: {
     const rows = section.rows.filter((r) => Array.isArray(r));
     if (rows.length === 0) continue;
     lines.push('');
-    lines.push(`# ${typeof section.title === 'string' && section.title.trim() !== '' ? section.title : 'Dữ liệu'}`);
+    lines.push(`# ${oneLine(section.title, 'Dữ liệu')}`);
     lines.push(csvLine(Array.isArray(section.headers) ? section.headers : []));
     for (const row of rows) lines.push(csvLine(row));
   }
@@ -413,7 +418,8 @@ export function genericRowsToSection(title: string, rows: Record<string, unknown
     rows: valid.map((r) =>
       keys.map((k) => {
         const v = r[k];
-        if (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}([T ]\d{2}:\d{2})?/.test(v)) return formatCellValue(v, k);
+        // dot-1664: ngày không tồn tại giữ thô, không qua formatCellValue lăn tháng.
+        if (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}([T ]\d{2}:\d{2})?/.test(v) && !hasNonexistentIsoDate(v)) return formatCellValue(v, k);
         return text(v as string | number | null | undefined);
       }),
     ),

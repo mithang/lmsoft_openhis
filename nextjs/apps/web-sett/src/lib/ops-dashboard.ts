@@ -17,6 +17,8 @@
  * không tự dịch. Không mock, không hardcode bệnh nhân.
  */
 
+import { parseSettDateTimeMs } from './money';
+
 export interface OpdRow {
   mzh?: string | null;
   brxm?: string | null;
@@ -97,17 +99,7 @@ export function wardLabel(bqmc: string | null | undefined): string {
  * formatDateTimeVi ở money.ts.
  */
 export function parseSettDateTime(value: string | null | undefined): number | null {
-  if (typeof value !== 'string' || value.trim() === '') return null; // dot-1602: runtime lạ crash .trim
-  const s = value.trim();
-  let d: Date;
-  if (/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}(:\d{2})?$/.test(s)) {
-    d = new Date(`${s.replace(' ', 'T')}+07:00`);
-  } else if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2})?(\.\d+)?$/.test(s)) {
-    d = new Date(`${s}+07:00`);
-  } else {
-    d = new Date(s);
-  }
-  return Number.isNaN(d.getTime()) ? null : d.getTime();
+  return parseSettDateTimeMs(value); // dot-1664: ngày không tồn tại không lăn tháng
 }
 
 export interface OpdSummary {

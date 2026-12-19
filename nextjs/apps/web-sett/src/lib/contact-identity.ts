@@ -39,6 +39,7 @@
  *   gắn nhãn chưa dịch: đây là số + đơn vị tuổi, không phải chuỗi cần dịch.
  */
 
+import { hasNonexistentIsoDate } from './money';
 import type { Row } from './patient-lookup';
 import type { VisitTimelineEntry } from './visit-timeline';
 
@@ -170,8 +171,9 @@ export function formatBirthDate(value: string | null | undefined): string {
   if (typeof value !== 'string' || value.trim() === '') return '—'; // dot-1575: runtime lạ không crash .trim
   const s = value.trim();
   if (!s) return '—';
-  const m = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
-  if (m) return `${m[3]}/${m[2]}/${m[1]}`;
+  const m = s.match(/^(\d{4})-(\d{2})-(\d{2})(?=$|[T ])/);
+  // dot-1664: ngày sinh không tồn tại (31/02) giữ thô, không thành ngày giả.
+  if (m && !hasNonexistentIsoDate(s)) return `${m[3]}/${m[2]}/${m[1]}`;
   return s;
 }
 

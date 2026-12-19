@@ -1,4 +1,5 @@
 import { deptLabel, groupQueueByDept } from './queue-board';
+import { parseSettDateTimeMs } from './money';
 import type { QueueRow } from './queue-board';
 
 /**
@@ -21,17 +22,7 @@ export interface DeptWaitingRow {
 /** Parse ghsj thô ("2024-10-12 17:08:11", giờ địa phương không kèm múi giờ)
  * thành timestamp; trả null khi không parse được. */
 export function parseGhsj(value: string | null | undefined): number | null {
-  const s = typeof value === 'string' ? value.trim() : ''; // dot-1575: runtime lạ không crash
-  if (s === '') return null;
-  let d: Date;
-  if (/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}(:\d{2})?$/.test(s)) {
-    d = new Date(`${s.replace(' ', 'T')}+07:00`);
-  } else if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2})?(\.\d+)?$/.test(s)) {
-    d = new Date(`${s}+07:00`);
-  } else {
-    d = new Date(s);
-  }
-  return Number.isNaN(d.getTime()) ? null : d.getTime();
+  return parseSettDateTimeMs(value); // dot-1664: ngày không tồn tại không lăn tháng
 }
 
 /** Gom các dòng hàng đợi theo khoa: số ca chờ + giờ đăng ký sớm nhất mỗi khoa.

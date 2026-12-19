@@ -81,6 +81,58 @@ export function formatTextValue(v: unknown): string {
   return '—';
 }
 
+/**
+ * dot-1664: JS Date tự lăn ngày không tồn tại sang tháng sau
+ * ("2026-02-31" -> 03/03) nên ngày vào/ra viện, đăng ký, ngày sinh,
+ * snapshot hỏng hiện thành ngày thật khác. Chỉ tiền tố ISO
+ * yyyy-MM-dd (kết thúc hoặc theo sau T/khoảng trắng) mới kiểm tra lịch
+ * thật (kể cả năm nhuận); chuỗi khác giữ nguyên cách parse cũ.
+ */
+export function hasNonexistentIsoDate(value: string): boolean {
+  const m = typeof value === 'string' ? value.trim().match(/^(\d{4})-(\d{2})-(\d{2})(?=$|[T ])/) : null;
+  if (!m) return false;
+  const y = Number(m[1]); const mo = Number(m[2]); const d = Number(m[3]);
+  if (mo < 1 || mo > 12 || d < 1) return true;
+  const leap = y % 4 === 0 && (y % 100 !== 0 || y % 400 === 0);
+  const days = [31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][mo - 1] as number;
+  return d > days;
+}
+
+/**
+ * Parse ngày/giờ Sett.API thành ms epoch dùng chung (naive = +07:00 như
+ * formatDateTimeVi); ngày không tồn tại/không parse được -> null, không
+ * lăn tháng, không đoán. dot-1664 gom 4 bản sao dept-waiting/ops/visit/
+ * queue (bản queue còn parse naive theo múi giờ máy, lệch khi trộn Z).
+ */
+export function parseSettDateTimeMs(value: string | null | undefined): number | null {
+  if (typeof value !== 'string' || value.trim() === '') return null;
+  const s = value.trim();
+  if (hasNonexistentIsoDate(s)) return null;
+  let d: Date;
+  if (/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}(:\d{2})?$/.test(s)) {
+    d = new Date(`${s.replace(' ', 'T')}+07:00`);
+  } else if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2})?(\.\d+)?$/.test(s)) {
+    d = new Date(`${s}+07:00`);
+  } else {
+    d = new Date(s);
+  }
+  return Number.isNaN(d.getTime()) ? null : d.getTime();
+}
+
+/**
+ * dot-1664: chuỗi số từ API decimal/int gốc chỉ có dạng thập phân;
+ * Number() còn nhận "0x10"->16, "0b101"->5, "1e3"->1000 thành tiền/số
+ * đếm/tổng giả. Chỉ số hữu hạn hoặc chuỗi thập phân thuần mới thật.
+ */
+export function decimalValueOf(value: unknown): number | null {
+  if (typeof value === 'number') return Number.isFinite(value) ? value : null;
+  if (typeof value !== 'string') return null;
+  const s = value.trim();
+  if (!/^[+-]?(\d+(\.\d*)?|\.\d+)$/.test(s)) return null;
+  const n = Number(s);
+  return Number.isFinite(n) ? n : null;
+}
+
 /** Ngày giờ -> "12/10/2024 17:08:11" (Asia/Ho_Chi_Minh, vi-VN).
  * Sett.API trả ngày giờ địa phương KHÔNG kèm múi giờ ("2024-10-12 17:08:11")
  * — chuỗi naive được hiểu là giờ Việt Nam (+07:00), KHÔNG parse thành UTC
@@ -92,6 +144,9 @@ export function formatDateTimeVi(value: string | null | undefined): string {
   // không parse được vẫn giữ thô như cũ (không bịa ngày).
   if (typeof value !== 'string' || value.trim() === '') return '—';
   const s = value.trim();
+  // dot-1664: ngày không tồn tại giữ thô như chuỗi không parse được,
+  // không hiện ngày lăn tháng giả.
+  if (hasNonexistentIsoDate(s)) return s;
   let d: Date;
   if (/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}(:\d{2})?$/.test(s)) {
     d = new Date(`${s.replace(' ', 'T')}+07:00`);

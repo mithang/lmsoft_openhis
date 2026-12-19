@@ -74,6 +74,7 @@ export function OpsDashboard() {
   const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
   const [wallMode, setWallMode] = useState(false);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const seqRef = useRef(0); // dot-1664: interval 60s chồng load/pha phí chậm, bản cũ không ghi đè
   // Snapshot offline #30: giờ lưu snapshot đang hiển thị (null = dữ liệu tươi).
   const [snapshotAt, setSnapshotAt] = useState<string | null>(null);
   const [showingSnapshot, setShowingSnapshot] = useState(false);
@@ -98,6 +99,7 @@ export function OpsDashboard() {
   }, []);
 
   const load = useCallback(async () => {
+    const seq = ++seqRef.current;
     setLoading(true);
     setOpdError(null);
     setInHosError(null);
@@ -107,6 +109,7 @@ export function OpsDashboard() {
         fetch('/api/sett/registration?rows=50&page=1'),
         fetch('/api/sett/in-hos-patients'),
       ]);
+      if (seq !== seqRef.current) return;
       const regJson = (await regRes.json().catch(() => null)) as {
         ok: boolean;
         error?: string;
@@ -127,6 +130,7 @@ export function OpsDashboard() {
         note?: string;
         data?: InHosRow[];
       };
+      if (seq !== seqRef.current) return;
       let loadedInh: InHosRow[] | null = null;
       if (!inhJson || typeof inhJson !== 'object' || !inhJson.ok || !Array.isArray(inhJson.data)) {
         setInHosRows(null);
@@ -157,13 +161,15 @@ export function OpsDashboard() {
             }
             allRecords.push(...json.data.filter((r) => typeof r === 'object' && r !== null && !Array.isArray(r)));
           }
+          if (seq !== seqRef.current) return;
           loadedFees = groupByPaymentObject(loadedOpd, allRecords);
           setFeeGroups(loadedFees);
         } catch (e) {
+          if (seq !== seqRef.current) return;
           setFeeGroups(null);
           setFeeError(friendlyErrorMessage(e, 'Không tải được phí khám theo đối tượng'));
         } finally {
-          setFeeLoading(false);
+          if (seq === seqRef.current) setFeeLoading(false);
         }
       }
       // Snapshot offline #30: chỉ lưu khi cả 2 BFF chính đều tải tươi thành
@@ -178,6 +184,7 @@ export function OpsDashboard() {
         setShowingSnapshot(false);
       }
     } catch {
+      if (seq !== seqRef.current) return;
       // Mất mạng / không tới được BFF: hiện snapshot đã tải gần nhất (kèm giờ).
       if (!restoreSnapshot()) {
         setOpdRows(null);
@@ -188,7 +195,7 @@ export function OpsDashboard() {
         setFeeError('Không kết nối được máy chủ, vui lòng thử lại');
       }
     } finally {
-      setLoading(false);
+      if (seq === seqRef.current) setLoading(false);
     }
   }, [restoreSnapshot]);
 

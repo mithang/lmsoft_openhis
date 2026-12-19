@@ -19,7 +19,7 @@
  */
 
 import { dedupeRows, type Row } from './patient-lookup';
-import { formatDateTimeVi } from './money';
+import { formatDateTimeVi, hasNonexistentIsoDate } from './money';
 
 /** Mã trạng thái nội trú = đã xuất viện (đã probe live, zyh 01000). */
 export const DISCHARGED_ZYBZ = '3';
@@ -107,6 +107,7 @@ export function formatDischargeDate(value: string | null | undefined): string {
   const s = value.trim();
   if (!s) return '—';
   if (/^\d{4}-\d{2}-\d{2}$/.test(s)) {
+    if (hasNonexistentIsoDate(s)) return s; // dot-1664: 31/02 không thành ngày ra viện giả
     const [y, m, d] = s.split('-');
     return `${d}/${m}/${y}`;
   }

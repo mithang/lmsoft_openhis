@@ -1,7 +1,7 @@
 'use client';
 
 import { bffCount, bffErrorText } from '@/lib/bff-envelope';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { BlockedPanel } from './BlockedPanel';
 import { formatCountValue } from '@/lib/booking-esb';
@@ -50,8 +50,10 @@ export function CashierDesk() {
   const [dept, setDept] = useState('');
   const [autoRefresh, setAutoRefresh] = useState(true);
   const [lastRefresh, setLastRefresh] = useState<Date | null>(null);
+  const seqRef = useRef(0); // dot-1664: auto-refresh chồng load chậm, bản cũ không ghi đè bản mới
 
   const load = useCallback(async () => {
+    const seq = ++seqRef.current;
     setLoading(true);
     setError(null);
     try {
@@ -61,6 +63,7 @@ export function CashierDesk() {
         error?: string;
         data?: { rows: CashierDeskRow[]; total: number; unpaidCases: number; fetchedAt?: string };
       };
+      if (seq !== seqRef.current) return;
       if (!json?.ok || !json?.data || !Array.isArray(json.data.rows)) {
         setError(bffErrorText(json?.error, 'Không tải được dữ liệu'));
         setRows(null);
@@ -71,10 +74,11 @@ export function CashierDesk() {
       setTotal(bffCount(json.data.total, rows.length));
       setLastRefresh(new Date());
     } catch {
+      if (seq !== seqRef.current) return;
       setError('Không kết nối được máy chủ, vui lòng thử lại');
       setRows(null);
     } finally {
-      setLoading(false);
+      if (seq === seqRef.current) setLoading(false);
     }
   }, []);
 

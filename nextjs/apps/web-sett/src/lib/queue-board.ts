@@ -1,3 +1,5 @@
+import { parseSettDateTimeMs } from './money';
+
 /**
  * Bảng hàng đợi khám ngoại trú — helper thuần (dễ unit test).
  * Dữ liệu THẬT từ Sett.API OutPatientRegistrationQuery qua BFF đã có
@@ -77,10 +79,10 @@ export function compareQueueByQueno(a: QueueRow, b: QueueRow): number {
 /** Parse ghsj thành timestamp; null/rỗng/không parse được -> null (xếp cuối
  * khi sắp theo ghsj). Dạng thật: "2024-10-12 17:08:11" hoặc "2024-10-12". */
 function ghsjTime(ghsj: string | null | undefined): number | null {
-  const s = typeof ghsj === 'string' ? ghsj.trim() : ''; // dot-1575
-  if (s === '') return null;
-  const t = Date.parse(s.replace(' ', 'T'));
-  return Number.isNaN(t) ? null : t;
+  // dot-1664: naive = +07:00 như mọi parser Sett (trước parse theo múi
+  // giờ máy nên trộn chuỗi Z/naive lệch thứ tự) + ngày không tồn tại
+  // không lăn tháng thành ca chờ giả.
+  return parseSettDateTimeMs(ghsj);
 }
 
 /** So sánh theo thời gian đăng ký tăng dần (ca đăng ký sớm nhất lên đầu);
