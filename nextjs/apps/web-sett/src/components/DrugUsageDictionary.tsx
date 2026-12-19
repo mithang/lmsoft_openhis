@@ -44,6 +44,10 @@ export function DrugUsageDictionary() {
   // Chặn ghi đè cũ (race): bấm Tìm/lọc liên tiếp tạo nhiều lần load song song;
   // chỉ lần load mới nhất được phép cập nhật state.
   const seqRef = useRef(0);
+  // dot-1712: loadReverse (tab tra ngược) chưa có seq như load() — bấm
+  // lọc yplx liên tiếp (nút không disabled khi reverseLoading) thì bản cũ
+  // chậm ghi đè danh sách/selectedJx của bộ lọc mới + tắt loading sớm.
+  const reverseSeqRef = useRef(0);
 
   const load = useCallback(async (q: string, y: '' | '1' | '2', up: number, fp: number) => {
     const seq = ++seqRef.current;
@@ -100,12 +104,14 @@ export function DrugUsageDictionary() {
    * client lọc lại lần nữa cho chắc (reverseFormulations).
    */
   const loadReverse = useCallback(async (y: '' | '1' | '2') => {
+    const seq = ++reverseSeqRef.current;
     setReverseLoading(true);
     setReverseError(null);
     try {
       const qs = new URLSearchParams({ page: '1', rows: '50', ...(y ? { yplx: y } : {}) });
       const res = await fetch(`/api/drug-formulations?${qs}`);
       const json = (await res.json().catch(() => null)) as { ok: boolean; error?: string; data?: FormPage };
+      if (seq !== reverseSeqRef.current) return;
       if (!json?.ok || !json?.data || !Array.isArray(json.data.rows)) {
         setReverseError(bffErrorText(json?.error, 'Không tải được quan hệ dạng bào chế'));
         setReverseForms(null);
@@ -115,10 +121,11 @@ export function DrugUsageDictionary() {
       setReverseForms(rows);
       setSelectedJx((prev) => (prev && rows.some((r) => r.jxCode === prev) ? prev : (rows[0]?.jxCode ?? null)));
     } catch {
+      if (seq !== reverseSeqRef.current) return;
       setReverseError('Không kết nối được máy chủ, vui lòng thử lại');
       setReverseForms(null);
     } finally {
-      setReverseLoading(false);
+      if (seq === reverseSeqRef.current) setReverseLoading(false);
     }
   }, []);
 
