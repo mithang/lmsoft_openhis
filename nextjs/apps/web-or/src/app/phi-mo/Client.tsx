@@ -13,7 +13,7 @@ export function PhiMoClient() {
         filters={[{name:'keyword',label:'Từ khóa'}]}
         buildParams={(v,p) => ({ page:p, rows:20, queryParams:{ keyword:v.keyword||null } })} />
       <GridPanel title="Ca mổ đã đăng ký" endpoint="/api/OpRegister/GetPagintionListForRegistration"
-        columns={[{key:'applyno',label:'Số đơn'},{key:'xm',label:'Họ tên'},{key:'ssmc',label:'Phẫu thuật'},{key:'ssxh',label:'Số đăng ký'},{key:'sqzt',label:'Trạng thái'}]}
+        columns={[{key:'Applyno',label:'Số đơn'},{key:'xm',label:'Họ tên'},{key:'ssmc',label:'Phẫu thuật'},{key:'ssxh',label:'Số đăng ký'},{key:'sqzt',label:'Trạng thái'}]}
         filters={[{name:'keyword',label:'Từ khóa'}]} />
     </>
   );
