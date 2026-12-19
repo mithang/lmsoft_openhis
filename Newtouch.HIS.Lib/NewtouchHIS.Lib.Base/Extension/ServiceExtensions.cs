@@ -7,6 +7,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
+using NewtouchHIS.Lib.Base.Exceptions;
 using NewtouchHIS.Lib.Base.Filter;
 using NewtouchHIS.Lib.Base.Model;
 using NewtouchHIS.Lib.Base.Utilities;
@@ -295,84 +296,128 @@ namespace NewtouchHIS.Lib.Base.Extension
         #region SqlSugar
         public static IServiceCollection AddSqlsugarSetup(this IServiceCollection services, IConfiguration configuration)
         {
-            var BusinessDBConf = configuration.GetSection("BusinessDB").Get<BusinessDB>();
-            if (BusinessDBConf != null && BusinessDBConf.DBConf != null && BusinessDBConf.DBConf.Count > 0 && !string.IsNullOrWhiteSpace(BusinessDBConf.MainDB))
+            // dot-500 (residual dot-499): trước đây config BusinessDB thiếu/sai
+            // bị bỏ qua im lặng (ISqlSugarClient không hề được đăng ký, lỗi chỉ
+            // lộ khi resolve), entry Enabled=false vẫn được đăng ký, và DBConn
+            // null (mọi appsettings hiện hành chỉ có DBName + DefaultConn chứa
+            // "{0}", không có DBConn) bị đăng ký nguyên ConnectionString=null.
+            // Nay khớp contract của SqlSugarDbContext (Lib.DataBaseSvr): chỉ
+            // entry Enabled, DBConn thiếu thì resolve từ DefaultConn/DBName,
+            // config không resolve được thì fail rõ FAILOfConfigInit ngay lúc
+            // setup — chỉ nêu tên key/ConnId, không bao giờ lộ connection string.
+            var BusinessDBConf = configuration?.GetSection("BusinessDB").Get<BusinessDB>();
+            if (BusinessDBConf == null || BusinessDBConf.DBConf == null || BusinessDBConf.DBConf.Count == 0
+                || string.IsNullOrWhiteSpace(BusinessDBConf.MainDB))
             {
-                var configConnection = new List<ConnectionConfig>();
-                BusinessDBConf.DBConf.ForEach(option =>
-                {
-                    configConnection.Add(new ConnectionConfig()
-                    {
-                        ConfigId = option.ConnId/*.ToLower()*/,
-                        ConnectionString = option.DBConn,
-                        DbType = (DbType)option.DBType,
-                        IsAutoCloseConnection = true,
-                        MoreSettings = new ConnMoreSettings()
-                        {
-                            IsAutoRemoveDataCache = true,
-                            IsWithNoLockQuery = true,
-                            DisableNvarchar = true,
-                        }
-                        //InitKeyType = InitKeyType.SystemTable
-                    });
-                });
-
-
-                services.AddSingleton<ISqlSugarClient>(o =>
-                {
-                    //Thêm vòng lặp đa thuê bao AOP
-                    SqlSugarScope sqlSugar = new SqlSugarScope(configConnection);
-                    configConnection.ForEach(c =>
-                    {
-                        SqlSugarScopeProvider client = sqlSugar.GetConnectionScope(c.ConfigId);
-                        //Sự kiện trước mỗi lần thực thi Sql
-                        client.Aop.OnLogExecuting = (sql, pars) =>
-                        {
-                            //var queryString = new KeyValuePair<string, SugarParameter[]>(sql, pars);
-                            //if (sql.StartsWith("UPDATE") || sql.StartsWith("INSERT"))
-                            //{
-                            //    Console.ForegroundColor = ConsoleColor.Blue;
-                            //    Console.WriteLine($"==============Thao tác thêm mới/sửa đổi==============");
-                            //    Console.WriteLine(ToSqlExplain.GetSql(queryString));
-                            //}
-                            //if (sql.StartsWith("DELETE"))
-                            //{
-                            //    Console.ForegroundColor = ConsoleColor.Red;
-                            //    Console.WriteLine($"==============Thao tác xóa==============");
-                            //}
-                            //if (sql.StartsWith("SELECT"))
-                            //{
-                            //    Console.ForegroundColor = ConsoleColor.Green;
-                            //    Console.WriteLine($"==============Thao tác truy vấn==============");
-                            //}
-                            //Console.WriteLine(ToSqlExplain.GetSql(queryString));
-                            //Console.ForegroundColor = ConsoleColor.White;
-                        };
-                        //Sự kiện sau mỗi lần thực thi Sql
-                        client.Aop.OnLogExecuted = (sql, pars) =>
-                        {
-                            //Thời gian thực thi vượt quá 10 giây
-                            if (client.Ado.SqlExecutionTime.TotalSeconds > 5)
-                            {
-                                Console.WriteLine(sql);
-                            }
-                        };
-
-                        ////SQL Báo lỗi
-                        //client.Aop.OnError = (exp) =>
-                        //{
-                        //    var data = new Result
-                        //    {
-                        //        HttpStatus = HttpStatusCode.ServiceUnavailable,
-                        //        Message = exp!.Message,
-                        //        BusData = exp!.Sql
-
-                        //    };
-                        //};
-                    });
-                    return sqlSugar;
-                });
+                throw new FailedException(ResponseResultCode.FAILOfConfigInit, "BusinessDB");
             }
+            var configConnection = new List<ConnectionConfig>();
+            var connIds = new HashSet<string>(StringComparer.Ordinal);
+            BusinessDBConf.DBConf.ForEach(option =>
+            {
+                if (option == null)
+                {
+                    throw new FailedException(ResponseResultCode.FAILOfConfigInit, "BusinessDB.DBConf");
+                }
+                if (!option.Enabled)
+                {
+                    return;
+                }
+                if (string.IsNullOrWhiteSpace(option.ConnId) || !connIds.Add(option.ConnId))
+                {
+                    throw new FailedException(ResponseResultCode.FAILOfConfigInit, $"BusinessDB.DBConf.ConnId: {option.ConnId}");
+                }
+                var dbConn = option.DBConn;
+                if (string.IsNullOrWhiteSpace(dbConn))
+                {
+                    if (string.IsNullOrWhiteSpace(BusinessDBConf.DefaultConn)
+                        || string.IsNullOrWhiteSpace(option.DBName)
+                        || !BusinessDBConf.DefaultConn.Contains("{0}"))
+                    {
+                        throw new FailedException(ResponseResultCode.FAILOfConfigInit, $"BusinessDB.DBConf[{option.ConnId}]");
+                    }
+                    try
+                    {
+                        dbConn = string.Format(BusinessDBConf.DefaultConn, option.DBName);
+                    }
+                    catch (FormatException)
+                    {
+                        throw new FailedException(ResponseResultCode.FAILOfConfigInit, "BusinessDB.DefaultConn");
+                    }
+                }
+                configConnection.Add(new ConnectionConfig()
+                {
+                    ConfigId = option.ConnId/*.ToLower()*/,
+                    ConnectionString = dbConn,
+                    DbType = (DbType)option.DBType,
+                    IsAutoCloseConnection = true,
+                    MoreSettings = new ConnMoreSettings()
+                    {
+                        IsAutoRemoveDataCache = true,
+                        IsWithNoLockQuery = true,
+                        DisableNvarchar = true,
+                    }
+                    //InitKeyType = InitKeyType.SystemTable
+                });
+            });
+            if (configConnection.Count == 0 || !connIds.Contains(BusinessDBConf.MainDB))
+            {
+                throw new FailedException(ResponseResultCode.FAILOfConfigInit, $"BusinessDB.MainDB: {BusinessDBConf.MainDB}");
+            }
+            services.AddSingleton<ISqlSugarClient>(o =>
+            {
+                //Thêm vòng lặp đa thuê bao AOP
+                SqlSugarScope sqlSugar = new SqlSugarScope(configConnection);
+                configConnection.ForEach(c =>
+                {
+                    SqlSugarScopeProvider client = sqlSugar.GetConnectionScope(c.ConfigId);
+                    //Sự kiện trước mỗi lần thực thi Sql
+                    client.Aop.OnLogExecuting = (sql, pars) =>
+                    {
+                        //var queryString = new KeyValuePair<string, SugarParameter[]>(sql, pars);
+                        //if (sql.StartsWith("UPDATE") || sql.StartsWith("INSERT"))
+                        //{
+                        //    Console.ForegroundColor = ConsoleColor.Blue;
+                        //    Console.WriteLine($"==============Thao tác thêm mới/sửa đổi==============");
+                        //    Console.WriteLine(ToSqlExplain.GetSql(queryString));
+                        //}
+                        //if (sql.StartsWith("DELETE"))
+                        //{
+                        //    Console.ForegroundColor = ConsoleColor.Red;
+                        //    Console.WriteLine($"==============Thao tác xóa==============");
+                        //}
+                        //if (sql.StartsWith("SELECT"))
+                        //{
+                        //    Console.ForegroundColor = ConsoleColor.Green;
+                        //    Console.WriteLine($"==============Thao tác truy vấn==============");
+                        //}
+                        //Console.WriteLine(ToSqlExplain.GetSql(queryString));
+                        //Console.ForegroundColor = ConsoleColor.White;
+                    };
+                    //Sự kiện sau mỗi lần thực thi Sql
+                    client.Aop.OnLogExecuted = (sql, pars) =>
+                    {
+                        //Thời gian thực thi vượt quá 10 giây
+                        if (client.Ado.SqlExecutionTime.TotalSeconds > 5)
+                        {
+                            Console.WriteLine(sql);
+                        }
+                    };
+
+                    ////SQL Báo lỗi
+                    //client.Aop.OnError = (exp) =>
+                    //{
+                    //    var data = new Result
+                    //    {
+                    //        HttpStatus = HttpStatusCode.ServiceUnavailable,
+                    //        Message = exp!.Message,
+                    //        BusData = exp!.Sql
+
+                    //    };
+                    //};
+                });
+                return sqlSugar;
+            });
             return services;
         }
 
