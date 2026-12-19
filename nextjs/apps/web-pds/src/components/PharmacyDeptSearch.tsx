@@ -85,7 +85,7 @@ export function PharmacyDeptSearch() {
   function onSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!/^\d+$/.test(ypId.trim())) {
-      setError('ypId phải là số (ví dụ: 980).');
+      setError('Mã thuốc nội bộ phải là số (ví dụ: 980).');
       return;
     }
     void lookup(ypId.trim());
@@ -112,7 +112,7 @@ export function PharmacyDeptSearch() {
       </form>
 
       <div className="mt-4 rounded-md border border-slate-200 bg-white p-4">
-        <h2 className="font-semibold text-slate-900">Chưa biết ypId? Tìm thuốc để lấy ypId</h2>
+        <h2 className="font-semibold text-slate-900">Chưa biết mã thuốc? Tìm thuốc để lấy mã</h2>
         <div className="mt-2 flex flex-col gap-2 sm:flex-row">
           <input
             value={drugKeyword}
@@ -139,7 +139,7 @@ export function PharmacyDeptSearch() {
                     void lookup(String(m.ypId ?? ''));
                   }}
                 >
-                  {m.ypmc} <span className="font-mono text-slate-500">({m.ypCode})</span> — ypId{' '}
+                  {m.ypmc} <span className="font-mono text-slate-500">({m.ypCode})</span> — mã thuốc nội bộ{' '}
                   <strong>{m.ypId}</strong>
                   {m.ypgg ? ` · ${m.ypgg}` : ''}
                   {m.zxdw ? ` · ${m.zxdw}` : ''}
@@ -159,13 +159,13 @@ export function PharmacyDeptSearch() {
       {result ? (
         <div className="mt-4">
           <p className="text-sm text-slate-700" data-testid="dept-summary">
-            ypId <strong>{result.ypId}</strong>
+            Mã thuốc nội bộ: <strong>{result.ypId}</strong>
             {result.drug ? (
               <>
                 {' '}— {result.drug.ypmc} <span className="font-mono">({result.drug.ypCode})</span>
               </>
             ) : (
-              ' — không tìm thấy thuốc này trong danh mục (chỉ tra bộ phận theo ypId đã nhập)'
+              ' — không tìm thấy thuốc này trong danh mục (chỉ tra bộ phận theo mã thuốc nội bộ đã nhập)'
             )}
             : <strong>{result.total}</strong> bộ phận nhà thuốc được ủy quyền.
           </p>
@@ -182,7 +182,7 @@ export function PharmacyDeptSearch() {
               ]}
               rows={result.rows}
               emptyTitle="Thuốc này chưa được ủy quyền cho dược nào"
-              emptyDescription="Danh sách rỗng thật — không phải lỗi. Thử ypId khác."
+              emptyDescription="Danh sách rỗng thật — không phải lỗi. Thử mã thuốc nội bộ khác."
               getRowKey={(r) => r.yfbmCode ?? String(r.yfbmId)}
             />
           </div>

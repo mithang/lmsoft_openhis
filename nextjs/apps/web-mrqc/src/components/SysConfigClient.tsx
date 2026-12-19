@@ -112,10 +112,10 @@ export function SysConfigClient() {
               setError(friendlyErrorMessage(err, 'Không lưu được cấu hình'));
             } finally { setBusy(false); }
           }}>
-          <label className="text-sm text-slate-700">Mã cấu hình (Code)
+          <label className="text-sm text-slate-700">Mã cấu hình
             <input className={inputCls} value={code} onChange={(e) => setCode(e.target.value)} required />
           </label>
-          <label className="text-sm text-slate-700">Giá trị mới (Value)
+          <label className="text-sm text-slate-700">Giá trị mới
             <input className={inputCls} value={value} onChange={(e) => setValue(e.target.value)} required />
           </label>
           <div className="flex items-end">

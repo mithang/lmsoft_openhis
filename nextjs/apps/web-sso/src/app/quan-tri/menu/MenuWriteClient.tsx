@@ -93,7 +93,7 @@ export function MenuWriteClient() {
       {msg ? <p className="mt-2 rounded-md border border-teal-300 bg-teal-50 px-3 py-2 text-sm text-teal-900" data-testid="menu-write-msg">{msg}</p> : null}
       {error ? <p className="mt-2 rounded-md border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-900" data-testid="menu-write-error">{error}</p> : null}
       <div className="mt-3 flex flex-wrap items-end gap-2">
-        <label className={`${labelCls} grow`}>Mã menu cần sửa (GetFormJson)
+        <label className={`${labelCls} grow`}>Mã menu cần sửa
           <input data-testid="menu-load-id" className={inputCls} value={loadId} onChange={(e) => setLoadId(e.target.value)} placeholder="Mã menu" />
         </label>
         <button type="button" className={btnGhostCls} disabled={busy || !loadId.trim()} onClick={() => void load()}>Tải menu</button>
@@ -112,16 +112,16 @@ export function MenuWriteClient() {
             {parents.map((p) => <option key={p.id} value={p.id}>{p.text}</option>)}
           </select>
         </label>
-        <label className={labelCls}>Ứng dụng (AppId)
+        <label className={labelCls}>Ứng dụng
           <input data-testid="menu-appid" className={inputCls} value={form.appId} onChange={(e) => set('appId', e.target.value)} />
         </label>
-        <label className={labelCls}>Đường dẫn (UrlAddress)
+        <label className={labelCls}>Đường dẫn
           <input data-testid="menu-url" className={inputCls} value={form.urlAddress} onChange={(e) => set('urlAddress', e.target.value)} placeholder="/Home/Index" />
         </label>
-        <label className={labelCls}>Icon
+        <label className={labelCls}>Biểu tượng
           <input data-testid="menu-icon" className={inputCls} value={form.icon} onChange={(e) => set('icon', e.target.value)} placeholder="fa fa-laptop" />
         </label>
-        <label className={labelCls}>Mục tiêu (Target)
+        <label className={labelCls}>Mục tiêu mở
           <select data-testid="menu-target" className={inputCls} required value={form.target} onChange={(e) => set('target', e.target.value)}>
             <option value="">==vui lòng chọn==</option>
             <option value="expand">Không có trang</option>

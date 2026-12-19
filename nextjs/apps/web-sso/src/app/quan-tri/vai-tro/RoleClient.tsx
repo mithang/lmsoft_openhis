@@ -166,7 +166,7 @@ export function RoleClient() {
             <label className={labelCls}>Mô tả
               <textarea rows={3} data-testid="role-desc" className={inputCls} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} />
             </label>
-            <label className={labelCls}>Tổ chức (OrganizeId)
+            <label className={labelCls}>Tổ chức
               <input data-testid="role-organize" className={inputCls} required disabled={!!selected} value={form.organizeId} onChange={(e) => setForm({ ...form, organizeId: e.target.value })} />
             </label>
             <label className={labelCls}>Thứ tự
