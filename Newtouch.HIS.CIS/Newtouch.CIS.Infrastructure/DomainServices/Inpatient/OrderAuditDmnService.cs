@@ -1488,9 +1488,12 @@ select yfbm,bqbm,ksbm,djh,shzt from  zy_bqksby where  OrganizeId=@orgId and zt='
             };
                 
                 var bYDjInfoDTO=FindList<BYDjInfoSubmit>(strSql.ToString(), param.ToArray());
-                if (bYDjInfoDTO == null)
+                // dot-487: FindList không bao giờ null (rỗng khi không thấy
+                // phiếu) nên check cũ là dead code — phiếu không tồn tại vẫn
+                // gọi API nhà thuốc với header rỗng rồi báo "thành công".
+                if (bYDjInfoDTO == null || bYDjInfoDTO.Count == 0)
                 {
-                    return "gửi thất bại, phiếu cứ Tra cứu thất bại!";
+                    return "gửi thất bại, không tìm thấy phiếu chuẩn bị thuốc hợp lệ, vui lòng tải lại dữ liệu và thử lại!";
                 }
                 BYDjInfoDTO bYDjInfo = new BYDjInfoDTO();
                 foreach (var item in bYDjInfoDTO)
@@ -1511,9 +1514,9 @@ select * from  zy_bqksbymx where  OrganizeId=@orgId and zt='1' and byId=@byId
                 new SqlParameter("@byId", (ById??"").Trim())
             };
                 bYDjInfo.mx = FindList<DjDetailDTO>(strSql2.ToString(), param2.ToArray());
-                if (bYDjInfo.mx==null)
+                if (bYDjInfo.mx==null || bYDjInfo.mx.Count == 0)
                 {
-                    return "gửi thất bại, phiếu cứ chi tiết Tra cứu thất bại!";
+                    return "gửi thất bại, phiếu chuẩn bị thuốc không có chi tiết thuốc, vui lòng kiểm tra lại phiếu!";
                 }
                 var request = new
                 {
@@ -1529,7 +1532,10 @@ select * from  zy_bqksbymx where  OrganizeId=@orgId and zt='1' and byId=@byId
                             new SqlParameter("@Id", ById),
                             new SqlParameter("@orgId", orgId)
                 };
-                    ExecuteSqlCommand(sql, para);
+                    if (ExecuteSqlCommand(sql, para) <= 0)
+                    {
+                        return "gửi thất bại, nhà thuốc đã nhận nhưng không cập nhật được trạng thái phiếu, vui lòng tải lại dữ liệu và kiểm tra lại!";
+                    }
                     return "thành công";
                 }
                 else
@@ -1568,7 +1574,10 @@ select * from  zy_bqksbymx where  OrganizeId=@orgId and zt='1' and byId=@byId
                             new SqlParameter("@djh", Djh),
                             new SqlParameter("@orgId", orgId)
                 };
-                    ExecuteSqlCommand(sql, para);
+                    if (ExecuteSqlCommand(sql, para) <= 0)
+                    {
+                        return "rút về thất bại, không tìm thấy phiếu chuẩn bị thuốc hợp lệ để cập nhật trạng thái, vui lòng tải lại dữ liệu và kiểm tra lại!";
+                    }
                     return "thành công";
                 }
                 else
@@ -1597,7 +1606,12 @@ select * from  zy_bqksbymx where  OrganizeId=@orgId and zt='1' and byId=@byId
                 SqlParameter[] para = {
                             new SqlParameter("@ById", ById),
                             new SqlParameter("@orgId", orgId) };
-               ExecuteSqlCommand(sql, para);
+               // dot-487: Id sai/khác tổ chức trước đây update 0 dòng vẫn
+               // "thành công".
+               if (ExecuteSqlCommand(sql, para) <= 0)
+               {
+                   return "hủy thất bại, không tìm thấy phiếu chuẩn bị thuốc hợp lệ, vui lòng tải lại dữ liệu và thử lại!";
+               }
                return "thành công";
             }
             catch (Exception ex)
