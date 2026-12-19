@@ -46,7 +46,9 @@ export interface EmrIdentity {
 /** Rút identity từ OperatorModel của session; thiếu trường thì để rỗng, không bịa. */
 export function identityFromOperator(operator: OperatorModel): EmrIdentity {
   const extra = operator as Record<string, unknown>;
-  const str = (v: unknown) => (typeof v === 'string' ? v : v == null ? '' : String(v));
+  // dot-459: trim để mã người dùng toàn khoảng trắng không lọt guard ghi
+  // (CreatorCode backend suy từ userCode ?? rygh, cả hai trống → rỗng).
+  const str = (v: unknown) => (typeof v === 'string' ? v : v == null ? '' : String(v)).trim();
   return {
     userCode: str(operator.userCode),
     rygh: str(operator.rygh),
@@ -55,6 +57,15 @@ export function identityFromOperator(operator: OperatorModel): EmrIdentity {
     deptName: str(extra.departmentName ?? extra.deptName),
     staffId: str(operator.staffId),
   };
+}
+
+/**
+ * dot-459: identity có mã người dùng để backend suy CreatorCode không
+ * (UserCode(req) = userCode ?? rygh, trim, cả hai trống → '').
+ * Thiếu cả hai thì BFF phải chặn ghi, không bịa user.
+ */
+export function hasEmrIdentityCode(identity: EmrIdentity): boolean {
+  return identity.userCode.trim() !== '' || identity.rygh.trim() !== '';
 }
 
 /** Timestamp EMR.API: ISO local "yyyy-MM-ddTHH:mm:ss" (mẫu MRQC/CIS.API). */

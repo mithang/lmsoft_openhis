@@ -37,6 +37,15 @@ export async function POST(req: NextRequest) {
   if (!ctx) {
     return NextResponse.json({ ok: false, error: 'Phiên đăng nhập không hợp lệ' }, { status: 401 });
   }
+  // dot-459: đường ghi trực tiếp ngoài emrBffPost; backend SysConfigSubmit
+  // dùng req.userCode trực tiếp (không fallback rygh) nên đòi riêng userCode
+  // non-blank, chặn trước khi gọi backend.
+  if (ctx.identity.userCode.trim() === '') {
+    return NextResponse.json(
+      { ok: false, error: 'Phiên đăng nhập thiếu mã người dùng (CreatorCode), vui lòng đăng nhập lại' },
+      { status: 401 },
+    );
+  }
   const parsed = SubmitSchema.safeParse(await req.json().catch(() => null));
   if (!parsed.success) {
     return NextResponse.json({ ok: false, error: 'Thiếu mã/giá trị cấu hình' }, { status: 400 });
