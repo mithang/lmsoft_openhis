@@ -63,7 +63,8 @@ export function DonXinClient() {
         body: JSON.stringify({ shbhlist }),
       });
       const json = (await res.json()) as { ok: boolean; message?: string; error?: string };
-      if (!json.ok) throw new Error(json.error ?? 'Phê duyệt thất bại');
+      // dot-460: HTTP lỗi (vd 409) luôn là thất bại kể cả khi body mâu thuẫn.
+      if (!res.ok || !json.ok) throw new Error(json.error ?? 'Phê duyệt thất bại');
       setMessage(json.message ?? 'Phê duyệt thành công');
       await load(status);
     } catch (e) {
