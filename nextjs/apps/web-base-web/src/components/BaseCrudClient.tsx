@@ -28,7 +28,17 @@ export interface BaseField {
   createOnly?: boolean;
   /** Gửi lồng ngoài entity, vd 'logOnEntity.UserPassword' đúng backend User_SubmitForm. */
   submitAs?: string;
+  /** dot-1343 (mirror dot-1329 BaseHosp): chỉ ở form (param tạo/ghi, list không có) — ẩn cột, vẫn nhập/gửi như cũ. */
+  hideInTable?: boolean;
+  /** dot-1343 (mirror dot-1329 BaseHosp): chỉ ở cột (giá trị list/VO tính sẵn) — không render form, không validate, không vào payload. Cấm kèm required/hideInTable/createOnly/submitAs/password (test khóa). */
+  hideInForm?: boolean;
 }
+
+/** dot-1343: field hiện cột bảng (loại form-only/createOnly/password, giữ cột-only). */
+export const tableFields = (fields: BaseField[]) =>
+  fields.filter((f) => !f.hideInTable && !f.createOnly && f.type !== 'password');
+/** dot-1343: field vào form/payload (loại cột-only, giữ form-only kể cả required). */
+export const formFields = (fields: BaseField[]) => fields.filter((f) => !f.hideInForm);
 
 export interface BaseRowAction {
   label: string;
@@ -190,7 +200,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
   }, [config.listAction]);
 
   const columns = useMemo(() => {
-    if (config.fields.length) return config.fields.filter((f) => !f.createOnly && f.type !== 'password').map((f) => ({ key: f.name, label: f.label }));
+    if (config.fields.length) return tableFields(config.fields).map((f) => ({ key: f.name, label: f.label }));
     const keys: string[] = [];
     for (const r of rows.slice(0, 20)) {
       for (const k of Object.keys(r)) {
@@ -204,7 +214,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
 
   function openAdd() {
     const init: Record<string, string> = {};
-    for (const f of config.fields) init[f.name] = f.defaultValue ?? (f.name === 'zt' ? '1' : f.type === 'checkbox' ? '0' : '');
+    for (const f of formFields(config.fields)) init[f.name] = f.defaultValue ?? (f.name === 'zt' ? '1' : f.type === 'checkbox' ? '0' : '');
     setEditingId('');
     setForm(init);
     setInitialForm(init);
@@ -227,7 +237,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
       }
     }
     const init: Record<string, string> = {};
-    for (const f of config.fields) {
+    for (const f of formFields(config.fields)) {
       // createOnly (mật khẩu) không bao giờ nạp từ bản ghi khi sửa.
       const v = f.createOnly ? null : src[f.name];
       init[f.name] = v == null ? (f.defaultValue ?? (f.name === 'zt' ? '1' : '')) : String(v);
@@ -243,7 +253,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
     const entity: Record<string, unknown> = {};
     const nested: Record<string, Record<string, unknown>> = {};
     let hasValue = false;
-    for (const f of config.fields) {
+    for (const f of formFields(config.fields)) {
       if (f.createOnly && editingId) continue;
       // Mật khẩu không trim (khoảng trắng có thể là một phần mật khẩu).
       const v = f.type === 'password' ? (form[f.name] ?? '') : (form[f.name] ?? '').trim();
@@ -293,7 +303,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
       setForm((prev) => {
         if (!prev) return prev;
         const next = { ...prev };
-        for (const f of config.fields) if (f.type === 'password') next[f.name] = '';
+        for (const f of formFields(config.fields)) if (f.type === 'password') next[f.name] = '';
         return next;
       });
       setError(friendlyErrorMessage(e, 'Lưu thất bại'));
@@ -510,7 +520,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
             {editingId ? `Sửa bản ghi ${editingId}` : 'Thêm mới'}
           </h3>
           <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
-            {config.fields.map((f) => (
+            {formFields(config.fields).map((f) => (
               <label key={f.name} className="min-w-0 text-sm text-slate-700">
                 {f.label}
                 {f.required ? ' *' : ''}

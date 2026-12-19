@@ -1,0 +1,245 @@
+import { readFileSync, readdirSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { describe, expect, it, vi } from 'vitest';
+
+// dot-1343 (BaseWeb mirror hideInTable/hideInForm, FE-only) theo
+// basehosp-tier2-scan.md §4.2/5.2 (W222), copy đúng ngữ nghĩa dot-1329
+// BaseHosp: hideInTable = form-only (ẩn cột, vẫn nhập/gửi/validate),
+// hideInForm = cột-only (không render form, không validate, không vào
+// payload). Mirror tối thiểu: KHÔNG hideEdit/updateAction/formActionParams
+// (BaseWeb không có trang tạo-only/Node cần chúng). Áp jxmc ở
+// danh-muc-thuoc như dot-1340 BaseHosp: jxmc chỉ ở SysMedicineVO, service
+// chỉ đọc model.jx (grep model.jxmc = 0) nên ô tên required cũ chặn lưu
+// oan; jx là mã ghi thật, nhãn "Mã dạng bào chế", không hideInTable (cột
+// mã trống là lỗi SQL backend, dot riêng). Không tier-2b, không backend.
+vi.mock('@his-next/i18n', () => ({
+  fieldLabel: (k: string) => k,
+  formatCellValue: (v: unknown) => String(v ?? ''),
+  friendlyErrorMessage: (e: unknown, fallback: string) =>
+    e instanceof Error && e.message ? e.message : fallback,
+}));
+
+import { formFields, tableFields, type BaseField } from '@/components/BaseCrudClient';
+
+const srcDir = join(dirname(fileURLToPath(import.meta.url)), '../../src');
+const appDir = join(srcDir, 'app');
+const page = (rel: string) => readFileSync(join(appDir, rel, 'page.tsx'), 'utf8');
+const client = readFileSync(join(srcDir, 'components/BaseCrudClient.tsx'), 'utf8');
+
+/**
+ * Trích đoạn fields: [{...}] của config CRUD cân bằng ngoặc (bỏ qua
+ * options lồng). Neo 'fields: [{' vì danh-muc-thuoc còn fields: ['jl',...]
+ * của ServerPagedBrowse đứng trước config.
+ */
+function fieldsSegment(src: string): string {
+  const start = src.indexOf('fields: [{');
+  expect(start).toBeGreaterThanOrEqual(0);
+  let depth = 0;
+  let quote = '';
+  for (let i = start + 'fields: '.length; i < src.length; i++) {
+    const c = src[i];
+    if (quote) {
+      if (c === quote && src[i - 1] !== '\\') quote = '';
+    } else if (c === "'" || c === '"' || c === '`') quote = c;
+    else if (c === '[' || c === '{') depth++;
+    else if (c === ']' || c === '}') {
+      depth--;
+      if (depth === 0) return src.slice(start, i + 1);
+    }
+  }
+  throw new Error('fields segment không đóng ngoặc');
+}
+
+interface ParsedField {
+  name: string;
+  label: string;
+  hideInTable: boolean;
+  hideInForm: boolean;
+  required: boolean;
+  createOnly: boolean;
+  submitAs: boolean;
+  password: boolean;
+}
+
+function parseFields(src: string): ParsedField[] {
+  const seg = fieldsSegment(src);
+  const starts = [...seg.matchAll(/\{ name: '([^']+)', label: '([^']+)'/g)];
+  return starts.map((m, i) => {
+    const chunk = seg.slice(m.index, starts[i + 1]?.index ?? seg.length);
+    return {
+      name: m[1],
+      label: m[2],
+      hideInTable: /hideInTable: true/.test(chunk),
+      hideInForm: /hideInForm: true/.test(chunk),
+      required: /required: true/.test(chunk),
+      createOnly: /createOnly: true/.test(chunk),
+      submitAs: /submitAs:/.test(chunk),
+      password: /type: 'password'/.test(chunk),
+    };
+  });
+}
+
+const tuples = (rel: string) =>
+  parseFields(page(rel)).map((f) => [f.name, f.label, f.hideInTable, f.hideInForm, f.required]);
+
+const asBaseFields = (rel: string): BaseField[] =>
+  parseFields(page(rel)).map((f) => ({
+    name: f.name,
+    label: f.label,
+    hideInTable: f.hideInTable || undefined,
+    hideInForm: f.hideInForm || undefined,
+    required: f.required || undefined,
+  }));
+
+function allCrudPages(dir: string, prefix = ''): { rel: string; src: string }[] {
+  const out: { rel: string; src: string }[] = [];
+  for (const e of readdirSync(dir, { withFileTypes: true })) {
+    const rel = prefix ? `${prefix}/${e.name}` : e.name;
+    if (e.isDirectory()) out.push(...allCrudPages(join(dir, e.name), rel));
+    else if (e.name === 'page.tsx') {
+      const src = readFileSync(join(dir, e.name), 'utf8');
+      if (src.includes('BaseCrudClient config')) out.push({ rel, src });
+    }
+  }
+  return out;
+}
+
+describe('dot-1343 helper thuần tableFields/formFields (mirror dot-1329)', () => {
+  const fields: BaseField[] = [
+    { name: 'colOnly', label: 'Cột', hideInForm: true },
+    { name: 'formOnly', label: 'Form', hideInTable: true, required: true },
+    { name: 'both', label: 'Cả hai' },
+    { name: 'pw', label: 'Mật khẩu', type: 'password', createOnly: true },
+    { name: 'createOnlyText', label: 'Chỉ tạo', createOnly: true },
+  ];
+
+  it('tableFields loại hideInTable/createOnly/password, giữ hideInForm', () => {
+    expect(tableFields(fields).map((f) => f.name)).toEqual(['colOnly', 'both']);
+  });
+
+  it('formFields loại hideInForm, giữ hideInTable+required và createOnly/password', () => {
+    expect(formFields(fields).map((f) => f.name)).toEqual([
+      'formOnly',
+      'both',
+      'pw',
+      'createOnlyText',
+    ]);
+  });
+
+  it('config cũ không flag: cột/form giữ nguyên hành vi trước mirror', () => {
+    // Trước dot-1343: cột = fields.filter(!createOnly && type!=='password'),
+    // form/submit/validate duyệt toàn bộ fields.
+    const old: BaseField[] = [
+      { name: 'code', label: 'Mã', required: true },
+      { name: 'name', label: 'Tên', required: true },
+      { name: 'UserPassword', label: 'Mật khẩu', type: 'password', createOnly: true },
+      { name: 'zt', label: 'Trạng thái' },
+    ];
+    expect(tableFields(old).map((f) => f.name)).toEqual(['code', 'name', 'zt']);
+    expect(formFields(old).map((f) => f.name)).toEqual(['code', 'name', 'UserPassword', 'zt']);
+    expect(tableFields([])).toEqual([]);
+    expect(formFields([])).toEqual([]);
+  });
+});
+
+describe('dot-1343 cấu trúc BaseCrudClient (mirror tối thiểu)', () => {
+  it('cột duyệt tableFields; openAdd/openEdit/submit/xóa-mật-khẩu/render duyệt formFields', () => {
+    expect(client.match(/tableFields\(config\.fields\)/g)).toHaveLength(1);
+    // 5 chỗ duyệt form như dot-1329: openAdd, openEdit init, submitForm
+    // validate+payload, xóa mật khẩu khi lưu lỗi, render ô nhập. Đổi 1 chỗ
+    // về config.fields là field cột-only lọt form/payload -> test phải đỏ.
+    expect(client.match(/formFields\(config\.fields\)/g)).toHaveLength(5);
+    expect(client).not.toContain('for (const f of config.fields)');
+    expect(client).not.toContain('{config.fields.map');
+    expect(client).not.toContain('config.fields.filter');
+  });
+
+  it('không mirror hideEdit/updateAction/formActionParams/pickFormSource', () => {
+    for (const banned of ['hideEdit', 'updateAction', 'formActionParams', 'pickFormSource']) {
+      expect(client, banned).not.toContain(banned);
+    }
+  });
+});
+
+describe('dot-1343 danh-muc-thuoc jxmc cột-only (như dot-1340 BaseHosp)', () => {
+  it('tuple 17 field exact: jxmc hideInForm không required, jx Mã dạng bào chế', () => {
+    expect(tuples('danh-muc-thuoc')).toEqual([
+      ['ypCode', 'Mã thuốc', false, false, true],
+      ['ypmc', 'Tên thuốc', false, false, true],
+      ['py', 'Mã vần', false, false, true],
+      ['jx', 'Mã dạng bào chế', false, false, false],
+      ['bzdw', 'Đơn vị đóng gói', false, false, true],
+      ['lsj', 'Giá bán lẻ', false, false, true],
+      ['px', 'Thứ tự', false, false, false],
+      ['dlCode', 'Nhóm lớn (mã)', false, false, true],
+      ['ypgg', 'Quy cách thuốc', false, false, true],
+      ['jxmc', 'Dạng bào chế', false, true, false],
+      ['jldw', 'Đơn vị liều', false, false, true],
+      ['jl', 'Hệ số chuyển đổi liều', false, false, true],
+      ['ybbz', 'Cờ BHYT', false, false, true],
+      ['zfxz', 'Tính chất tự trả', false, false, true],
+      ['zycldw', 'Đơn vị nội trú', false, false, true],
+      ['mzcldw', 'Đơn vị ngoại trú', false, false, true],
+      ['zt', 'Trạng thái', false, false, false],
+    ]);
+    const src = page('danh-muc-thuoc');
+    expect(src).toContain("listAction: 'SysMedicine_GetGridJson'");
+    expect(src).toContain("idField: 'ypId'");
+    expect(src).toContain("formAction: 'SysMedicine_GetFormJson'");
+    expect(src).toContain("submitAction: 'SysMedicine_SubmitForm'");
+    // Không hideInTable cho jx (cột mã trống là lỗi SQL backend, dot riêng):
+    // bảng giữ cả jx + jxmc, form chỉ loại jxmc, jx vẫn nhập/gửi.
+    expect(src).not.toContain('hideInTable');
+    const tableNames = tableFields(asBaseFields('danh-muc-thuoc')).map((f) => f.name);
+    expect(tableNames).toContain('jx');
+    expect(tableNames).toContain('jxmc');
+    expect(tableNames).toHaveLength(17);
+    const formNames = formFields(asBaseFields('danh-muc-thuoc')).map((f) => f.name);
+    expect(formNames).toContain('jx');
+    expect(formNames).not.toContain('jxmc');
+    expect(formNames).toHaveLength(16);
+    // Hết trùng nhãn trong config CRUD: đúng 1 field "Dạng bào chế" (jxmc).
+    expect(
+      parseFields(src)
+        .filter((f) => f.label === 'Dạng bào chế')
+        .map((f) => f.name),
+    ).toEqual(['jxmc']);
+  });
+});
+
+describe('dot-1343 quét toàn bộ config BaseWeb', () => {
+  it('cấm hideInForm kèm required/hideInTable/createOnly/submitAs/password; bảng không 0 cột', () => {
+    const pages = allCrudPages(appDir);
+    expect(pages.length).toBeGreaterThanOrEqual(30);
+    for (const { rel, src } of pages) {
+      const fields = parseFields(src);
+      expect(fields.length, rel).toBeGreaterThan(0);
+      for (const f of fields) {
+        if (f.hideInForm) {
+          expect(f.required, `${rel}:${f.name} hideInForm+required`).toBe(false);
+          expect(f.hideInTable, `${rel}:${f.name} hideInForm+hideInTable`).toBe(false);
+          expect(f.createOnly, `${rel}:${f.name} hideInForm+createOnly`).toBe(false);
+          expect(f.submitAs, `${rel}:${f.name} hideInForm+submitAs`).toBe(false);
+          expect(f.password, `${rel}:${f.name} hideInForm+password`).toBe(false);
+        }
+      }
+      // Cột suy từ tableFields không được rỗng (trừ config fields rỗng,
+      // hiện không có): hideInTable toàn bộ sẽ làm bảng mất cột khai báo.
+      const cols = fields.filter((f) => !f.hideInTable && !f.createOnly && !f.password);
+      expect(cols.length, `${rel} cột`).toBeGreaterThan(0);
+    }
+  });
+
+  it('chỉ danh-muc-thuoc dùng hideInForm, chưa trang nào dùng hideInTable', () => {
+    const pages = allCrudPages(appDir);
+    const withHideInForm = pages
+      .filter(({ src }) => parseFields(src).some((f) => f.hideInForm))
+      .map(({ rel }) => rel);
+    expect(withHideInForm).toEqual(['danh-muc-thuoc/page.tsx']);
+    const withHideInTable = pages
+      .filter(({ src }) => parseFields(src).some((f) => f.hideInTable))
+      .map(({ rel }) => rel);
+    expect(withHideInTable).toEqual([]);
+  });
+});
