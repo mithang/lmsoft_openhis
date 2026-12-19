@@ -67,7 +67,10 @@ export function LoginForm() {
         | null;
       // dot-1619: HTTP lỗi kèm ok:true không được đẩy sang trang đích
       // như đăng nhập thành công (như CisWriteForm dot-463).
-      if (!res.ok || !json?.ok) {
+      // dot-1792: ok phải đúng true — ok:'false'/1 (truthy) từng qua
+      // guard như thành công; giữ nguyên văn tiền tố guard dot-1619
+      // (source-lock) và chặt thêm mệnh đề !== true phía sau.
+      if (!res.ok || !json?.ok || json?.ok !== true) {
         setError(errorText('Đăng nhập thất bại', json?.error));
         return;
       }

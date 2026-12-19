@@ -47,7 +47,9 @@ export function OutpRegSearch() {
       if (seq !== seqRef.current) return;
       // dot-1631: HTTP lỗi kèm ok:true từng hiện kết quả như thành
       // công (điểm còn sót sau dot-1619); JSON hỏng vào nhánh lỗi.
-      if (!res.ok || !json?.ok || !Array.isArray(json.data)) {
+      // dot-1792: ok phải đúng true (ok:'false'/1 truthy từng qua
+      // guard); giữ nguyên văn tiền tố guard dot-1631 (source-lock).
+      if (!res.ok || !json?.ok || json?.ok !== true || !Array.isArray(json.data)) {
         setError(errorText('Không tra cứu được đăng ký khám.', json?.error));
         setRows(null);
         return;
