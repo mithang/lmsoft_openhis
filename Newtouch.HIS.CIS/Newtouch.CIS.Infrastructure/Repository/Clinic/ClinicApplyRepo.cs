@@ -32,17 +32,31 @@ namespace Newtouch.Repository.Clinic
         /// <param name="sqzt"></param>
         public void Updatesqzt(string Id, int sqzt,string orgId)
         {
-            //var dbEntity = this.FindEntity(Id);
-
-            var dbEntity = this.IQueryable().Where(p => p.Id == Id && p.zt == "1" && p.OrganizeId== orgId).FirstOrDefault();
-            if (dbEntity != null)
+            // dot-487: trước đây không thấy entity (Id sai/khác tổ chức/zt<>1)
+            // thì im lặng không làm gì và mọi caller vẫn báo thành công
+            // (web-cis dot-463 phải đọc lại ở BFF để phát hiện). Fail rõ ngay
+            // tại repo; entity hợp lệ giữ nguyên hành vi cũ. sqzt hợp lệ theo
+            // Emunzlzt (1-6).
+            if (string.IsNullOrWhiteSpace(Id))
             {
-                //properties
-                dbEntity.sqzt = sqzt;
-                dbEntity.Modify(Id);
-                this.Update(dbEntity);
+                throw new FailedException("Vui lòng truyền mã phiếu hội chẩn cần cập nhật trạng thái");
             }
-
+            if (sqzt < 1 || sqzt > 6)
+            {
+                throw new FailedException("Trạng thái phiếu hội chẩn không hợp lệ");
+            }
+            var dbEntity = this.IQueryable().Where(p => p.Id == Id && p.zt == "1" && p.OrganizeId== orgId).FirstOrDefault();
+            if (dbEntity == null)
+            {
+                throw new FailedException("Không tìm thấy phiếu hội chẩn hợp lệ, chưa cập nhật trạng thái nào, vui lòng tải lại dữ liệu và thử lại");
+            }
+            //properties
+            dbEntity.sqzt = sqzt;
+            dbEntity.Modify(Id);
+            if (this.Update(dbEntity) <= 0)
+            {
+                throw new FailedException("Cập nhật trạng thái phiếu hội chẩn thất bại, vui lòng tải lại dữ liệu và thử lại");
+            }
         }
 
         public ClinicApplyInfoEntity GetYczl(string Id, string orgId)

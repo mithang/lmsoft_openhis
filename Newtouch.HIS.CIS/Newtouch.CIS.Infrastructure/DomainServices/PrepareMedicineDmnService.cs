@@ -691,7 +691,10 @@ where ypdm=@ypbm and ph=@ph and pc=@pc and OrganizeId=@orgId  and yfbmCode=@yfbm
                             new SqlParameter("@djh", Djh),
                             new SqlParameter("@orgId", orgId)
                 };
-                    ExecuteSqlCommand(sql, para);
+                    if (ExecuteSqlCommand(sql, para) <= 0)
+                    {
+                        return "rút về thất bại, không tìm thấy phiếu trả thuốc tồn kho khoa hợp lệ để cập nhật trạng thái, vui lòng tải lại dữ liệu và kiểm tra lại!";
+                    }
                     return "thành công";
                 }
                 else
@@ -720,7 +723,12 @@ where ypdm=@ypbm and ph=@ph and pc=@pc and OrganizeId=@orgId  and yfbmCode=@yfbm
                 SqlParameter[] para = {
                             new SqlParameter("@ById", ById),
                             new SqlParameter("@orgId", orgId) };
-                ExecuteSqlCommand(sql, para);
+                // dot-487: Id sai/khác tổ chức trước đây update 0 dòng vẫn
+                // "thành công".
+                if (ExecuteSqlCommand(sql, para) <= 0)
+                {
+                    return "hủy thất bại, không tìm thấy phiếu trả thuốc tồn kho khoa hợp lệ, vui lòng tải lại dữ liệu và thử lại!";
+                }
                 return "thành công";
             }
             catch (Exception ex)
