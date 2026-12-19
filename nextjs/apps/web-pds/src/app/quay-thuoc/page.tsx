@@ -29,7 +29,7 @@ export default async function Page() {
         submitEndpoint: '/api/PharmacyWindow/submitForm',
         keyParam: 'keyValue', keyField: 'yfckId',
         searchPlaceholder: 'Mã/tên cửa sổ',
-        note: 'Tạo mới cần tổ chức cơ sở y tế — hệ thống kiểm tra như bản gốc; nếu bị từ chối, thông điệp gốc sẽ hiện ở trên.',
+        note: 'Tạo mới thuộc tổ chức của phiên đăng nhập; hệ thống vẫn kiểm tra cơ sở y tế như bản gốc, nếu bị từ chối thông điệp gốc sẽ hiện ở trên.',
       }} />
     </Shell>
   );
