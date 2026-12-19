@@ -17,12 +17,14 @@ export default async function Page() {
           columns: [{ key: 'Date', label: 'Thời gian' }, { key: 'mã tài khoản', label: 'Tài khoản' }, { key: 'NickName', label: 'Tên' }, { key: 'Type', label: 'Loại' }, { key: 'ModuleName', label: 'Mô-đun' }, { key: 'Result', label: 'Kết quả' }, { key: 'Description', label: 'Mô tả' }] },
         { title: 'Lọc IP', action: 'FilterIP_GetGridJson', autoLoad: true,
           fields: [{ name: 'keyword', label: 'Từ khóa IP/mô tả'}],
-          columns: [{ key: 'F_Type', label: 'Loại' }, { key: 'F_StartIP', label: 'IP từ' }, { key: 'F_EndIP', label: 'IP đến' }, { key: 'F_Description', label: 'Mô tả' }], rowAction: { label: 'Xóa dải IP', action: 'FilterIP_DeleteForm', paramKey: 'Id', rowKey: 'Id', confirm: 'Xóa mềm dải IP này?' } },
+          columns: [{ key: 'Id', label: 'Mã' }, { key: 'F_Type', label: 'Loại' }, { key: 'F_StartIP', label: 'IP từ' }, { key: 'F_EndIP', label: 'IP đến' }, { key: 'F_Description', label: 'Mô tả' }], rowAction: { label: 'Xóa dải IP', action: 'FilterIP_DeleteForm', paramKey: 'Id', rowKey: 'Id', confirm: 'Xóa mềm dải IP này?' } },
+        // dot-452: grid trả dictionary key 'Id' nguyên văn; kết quả submit là
+        // anonymous { Id } bị Newtonsoft camelCase thành 'id' — cột Mã phải đọc 'id'.
         { title: 'Thêm dải IP lọc', action: 'FilterIP_SubmitForm',
           fields: [{ name: 'F_StartIP', label: 'IP từ' , required: true}, { name: 'F_EndIP', label: 'IP đến' , required: true}, { name: 'F_Type', label: 'Loại chính sách', type: 'select', required: true, options: [
             { value: '', label: 'Vui lòng chọn' }, { value: 'true', label: 'Cho phép truy cập' }, { value: 'false', label: 'Từ chối truy cập' },
           ] }, { name: 'F_Description', label: 'Mô tả', type: 'textarea' , required: true}],
-          columns: [{ key: 'Id', label: 'Mã' }], submitLabel: 'Thêm dải IP', confirm: 'Thêm dải IP lọc? (chỉ CRUD danh mục)' },
+          columns: [{ key: 'id', label: 'Mã' }], submitLabel: 'Thêm dải IP', confirm: 'Thêm dải IP lọc? (chỉ CRUD danh mục)' },
         { title: 'Danh sách sao lưu cơ sở dữ liệu', action: 'DbBackup_GetGridJson', autoLoad: true,
           fields: [], columns: [{ key: 'F_DbName', label: 'Cơ sở dữ liệu' }, { key: 'F_FileName', label: 'Tệp' }, { key: 'F_FileSize', label: 'Kích thước' }, { key: 'F_BackupTime', label: 'Thời gian' }] },
         { title: 'Sao lưu cơ sở dữ liệu (cần quyết vận hành)', action: 'DbBackup_SubmitForm',
