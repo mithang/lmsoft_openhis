@@ -46,7 +46,15 @@ export function CisWorkspace({ slug }: { slug: string }) {
       }
       if (seq !== seqRef.current) return;
       const d = json.data as { rows?: unknown; records?: number } | unknown[];
-      const list = Array.isArray(d) ? d : Array.isArray(d?.rows) ? (d.rows as unknown[]) : d ? [d] : [];
+      // dot-1662: data vô hướng false/0/'' từng thành danh sách
+      // rỗng như không có dữ liệu; chỉ null/undefined mới rỗng.
+      const list = Array.isArray(d)
+        ? d
+        : Array.isArray(d?.rows)
+          ? (d.rows as unknown[])
+          : d !== null && d !== undefined
+            ? [d]
+            : [];
       setRows(list.map((r) => (r && typeof r === 'object' ? (r as Record<string, unknown>) : { value: r })));
       // dot-1619: records âm/thập phân/nhỏ hơn số dòng hiện thô.
       setTotal(

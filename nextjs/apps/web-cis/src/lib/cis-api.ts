@@ -50,7 +50,12 @@ const nullableStr = z
   .optional()
   // dot-1619: số không hữu hạn -> null (trước String(NaN)='NaN' hiện thô).
   .transform((v) =>
-    v === null || v === undefined || (typeof v === 'number' && !Number.isFinite(v))
+    // dot-1662: sex/zybz boolean thành 'true' nên nhãn hiện
+    // 'Không rõ'/'Đang nằm (mã true)' thay thiếu như sexLabel.
+    v === null ||
+    v === undefined ||
+    typeof v === 'boolean' ||
+    (typeof v === 'number' && !Number.isFinite(v))
       ? null
       : String(v),
   );

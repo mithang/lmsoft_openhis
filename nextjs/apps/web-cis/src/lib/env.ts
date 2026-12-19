@@ -41,7 +41,10 @@ function envUrl(name: string, example: string): string {
   ) {
     throw new Error(`Cấu hình ${name} không hợp lệ (vd ${example})`);
   }
-  return v.replace(/\/+$/, '');
+  // dot-1662: trả URL đã chuẩn hoá của parser thay chuỗi thô —
+  // '/a/../b', host hoa, cổng mặc định từng giữ nguyên văn rồi
+  // ghép path phía sau thành đích khác dự định của cấu hình.
+  return parsed.href.replace(/\/+$/, '');
 }
 export function baseApiUrl(): string {
   return envUrl('BASE_API_URL', 'http://127.0.0.1:7001');

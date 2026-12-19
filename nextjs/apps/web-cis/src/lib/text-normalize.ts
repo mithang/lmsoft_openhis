@@ -147,14 +147,35 @@ export function collapseSearchWhitespace(v: string): string {
  * nguyên >= minimum (thường = số dòng thật đã có); chuỗi số đệm
  * vẫn đọc được, giá trị lạ lùi minimum. */
 export function safeCount(value: unknown, minimum = 0): number {
-  const min = Number.isFinite(minimum) ? Math.max(0, Math.trunc(minimum)) : 0;
+  const min = Number.isFinite(minimum)
+    ? Math.min(Math.max(0, Math.trunc(minimum)), Number.MAX_SAFE_INTEGER)
+    : 0;
+  // dot-1662: chuỗi hex/khoa học ('0x10'/'1e3') không phải số đếm
+  // thập phân vendor; tổng cực lớn kẹp MAX_SAFE_INTEGER để phân
+  // trang/format không ra số không biểu diễn chính xác được.
+  const text = typeof value === 'string' ? value.trim() : '';
   const n =
     typeof value === 'number'
       ? value
-      : typeof value === 'string' && value.trim() !== ''
-        ? Number(value.trim())
+      : /^\d+(\.\d+)?$/.test(text)
+        ? Number(text)
         : NaN;
-  return Number.isFinite(n) && n >= 0 ? Math.max(Math.trunc(n), min) : min;
+  return Number.isFinite(n) && n >= 0
+    ? Math.min(Math.max(Math.trunc(n), min), Number.MAX_SAFE_INTEGER)
+    : min;
+}
+
+/** Giá trị đầu tiên của searchParams Next (dot-1662): param lặp
+ * (?q=a&q=b) Next trả string[] — .trim() trên mảng từng vỡ 500
+ * trang chủ/deep-link; chỉ chuỗi đầu tiên mới là giá trị dùng. */
+export function firstQueryValue(
+  value: string | string[] | null | undefined,
+): string | undefined {
+  if (typeof value === 'string') return value;
+  if (Array.isArray(value)) {
+    return value.find((v): v is string => typeof v === 'string');
+  }
+  return undefined;
 }
 
 /** Lỗi + chi tiết panel chặn: trắng = thiếu từng phần, cả hai
@@ -180,6 +201,10 @@ export function cleanSearchFilters(
 ): Record<string, string> {
   const out: Record<string, string> = {};
   for (const [k, v] of Object.entries(filters)) {
+    // dot-1662: khóa __proto__/constructor/prototype không phải
+    // filter nghiệp vụ; giá trị sai kiểu runtime không vỡ .trim().
+    if (['__proto__', 'constructor', 'prototype'].includes(k)) continue;
+    if (typeof v !== 'string') continue;
     const s = v.trim();
     if (s !== '') out[k] = s;
   }
@@ -224,9 +249,13 @@ export function resolveSafeNextPath(next: string | null | undefined): string {
   // nhưng URL parser xoá tab/newline thành '//evil.example'
   // open-redirect qua ?next=/%09/evil.example. Reject, không nới guard khác.
   if (
-    /[\t\r\n]/.test(target) ||
+    // dot-1662: mọi ký tự điều khiển (không chỉ tab/CR/LF) và dấu
+    // phân cách mã hóa ngay sau '/' ('/%2f', '/%5c', '/%2e%2e')
+    // từng qua guard rồi router/server chuẩn hoá thành đường khác.
+    /[\u0000-\u001f\u007f]/.test(target) ||
     !target.startsWith('/') ||
     target.startsWith('//') ||
+    /^\/%(?:2f|5c|2e)/i.test(target) ||
     target.includes('\\')
   ) {
     return '/';

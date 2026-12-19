@@ -34,7 +34,10 @@ export async function GET(
   try {
     const page = await fetchSysUserPage(operator, {
       offset: 0,
-      limit: 10,
+      // dot-1662: keyword khớp chứa cả tên nên >10 dòng chứa chuỗi
+      // tài khoản từng đẩy dòng khớp chính xác ra ngoài trang đầu
+      // thành 404 oan; lấy trang lớn như lọc khoa dot-114.
+      limit: 1000,
       sort: 'account',
       order: 'asc',
       keyword: account,

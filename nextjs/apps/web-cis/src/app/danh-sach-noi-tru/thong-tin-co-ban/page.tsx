@@ -1,4 +1,5 @@
 import { Shell } from '@/components/Shell';
+import { firstQueryValue } from '@/lib/text-normalize'; // dot-1662: param lặp là string[]
 import { InpatientInfoSearch } from '@/components/InpatientInfoSearch';
 import { requireOperator } from '@/lib/require-operator';
 
@@ -16,7 +17,7 @@ export const dynamic = 'force-dynamic';
 export default async function ThongTinCoBanPage({
   searchParams,
 }: {
-  searchParams: Promise<{ zyh?: string; xm?: string }>;
+  searchParams: Promise<{ zyh?: string | string[]; xm?: string | string[] }>;
 }) {
   const operator = await requireOperator();
   const sp = await searchParams;
@@ -28,7 +29,7 @@ export default async function ThongTinCoBanPage({
         API gốc 5334 qua máy chủ, chỉ đọc. Số CCCD không hiển thị.
       </p>
       <div className="mt-4">
-        <InpatientInfoSearch initialZyh={sp.zyh} initialXm={sp.xm} />
+        <InpatientInfoSearch initialZyh={firstQueryValue(sp.zyh)} initialXm={firstQueryValue(sp.xm)} />
       </div>
     </Shell>
   );

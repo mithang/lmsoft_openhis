@@ -43,7 +43,15 @@ export function UserDetailClient({ account }: { account: string }) {
     fetch(`/api/nguoi-dung/${encodeURIComponent(account.trim())}`, { credentials: 'same-origin' })
       .then(async (r) => {
         const body = (await r.json().catch(() => null)) as DetailResponse | null;
-        if (!r.ok || !body?.ok || !body.data) {
+        // dot-1662: data vô hướng/mảng từng setRow rồi hiện hồ sơ
+        // toàn '—' như tìm thấy người dùng.
+        if (
+          !r.ok ||
+          !body?.ok ||
+          !body.data ||
+          typeof body.data !== 'object' ||
+          Array.isArray(body.data)
+        ) {
           throw new Error(
             errorText(
               r.status === 401
@@ -93,12 +101,12 @@ export function UserDetailClient({ account }: { account: string }) {
         <Field label="Mã nhân viên" value={text(row.gh)} />
         <Field
           label="Khoa"
-          value={(row.departmentName ?? '').trim() ? `${(row.departmentName ?? '').trim()} (${text(row.departmentCode)})` : text(row.departmentCode)}
+          value={text(row.departmentName) !== '—' ? `${text(row.departmentName)} (${text(row.departmentCode)})` : text(row.departmentCode)}
         />
         <Field label="Mã tổ chức" value={text(row.organizeId)} />
         <Field
           label="Tên tổ chức"
-          value={(row.organizeName ?? '').trim() || '— (dữ liệu gốc trống — xem ghi chú ở trang danh sách)'}
+          value={text(row.organizeName) !== '—' ? text(row.organizeName) : '— (dữ liệu gốc trống — xem ghi chú ở trang danh sách)'}
         />
         <Field label="Mã người dùng" value={text(row.id)} />
         <Field label="Tổ chức cấp trên" value={text(row.topOrganizeId)} />

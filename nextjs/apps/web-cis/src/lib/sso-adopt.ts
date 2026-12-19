@@ -62,12 +62,15 @@ export function redisClient(): Redis {
 type RedisReader = Pick<Redis, 'get' | 'expire'>;
 
 function withTimeout<T>(p: Promise<T>, ms: number): Promise<T> {
+  // dot-1662: timer timeout không được xóa từng giữ event loop
+  // thêm 5s sau mỗi adopt thành công.
+  let timer: ReturnType<typeof setTimeout> | undefined;
   return Promise.race([
     p,
-    new Promise<never>((_, reject) =>
-      setTimeout(() => reject(new Error('Redis timeout')), ms),
-    ),
-  ]);
+    new Promise<never>((_, reject) => {
+      timer = setTimeout(() => reject(new Error('Redis timeout')), ms);
+    }),
+  ]).finally(() => clearTimeout(timer));
 }
 
 /**
@@ -89,16 +92,18 @@ export function normalizeOperator(raw: unknown): OperatorModel | null {
     const s = v.trim();
     return s === '' ? null : s;
   };
-  const asStrArr = (v: unknown): string[] | null =>
-    Array.isArray(v)
-      ? v
-          .map((x) => asStr(x))
-          .filter((x): x is string => x !== null)
+  const asStrArr = (v: unknown): string[] | null => {
+    // dot-1662: roleIdList dạng 1 mã vô hướng (serializer khác)
+    // từng thành null làm menu rỗng vai trò như mảng bị mất.
+    const list = Array.isArray(v) ? v : v === null || v === undefined ? null : [v];
+    return list
+      ? [...new Set(list.map((x) => asStr(x)).filter((x): x is string => x !== null))]
       : null;
+  };
   const asBool = (v: unknown): boolean | undefined => {
     if (typeof v === 'boolean') return v;
-    if (v === 1 || v === '1' || (typeof v === 'string' && v.trim().toLowerCase() === 'true')) return true;
-    if (v === 0 || v === '0' || (typeof v === 'string' && v.trim().toLowerCase() === 'false')) return false;
+    if (v === 1 || (typeof v === 'string' && ['1', 'true'].includes(v.trim().toLowerCase()))) return true;
+    if (v === 0 || (typeof v === 'string' && ['0', 'false'].includes(v.trim().toLowerCase()))) return false;
     return undefined;
   };
   const candidate = {
@@ -158,10 +163,13 @@ export async function validateSsoToken(
   if (!operator || !firstNonBlank(operator.userId, operator.userCode)) return null;
   try {
     // dot-1640: expire treo từng treo cả adopt dù get đã có timeout.
-    await withTimeout(
+    const refreshed = await withTimeout(
       redis.expire(ssoRedisKey(token), SSO_SESSION_TTL_SECONDS),
       5000,
     );
+    // dot-1662: key bị xóa/đá (SIDELINED) giữa get và expire thì
+    // expire trả 0 — phiên cũ không còn sống, không mint session.
+    if (refreshed === 0) return null;
   } catch {
     // Refresh TTL là best-effort (đúng GetCurrent nhưng không chặn adopt).
   }

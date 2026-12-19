@@ -44,7 +44,9 @@ async function fetchWardBed(): Promise<{ areas: PatiArea[]; relations: WardDeptR
   return json.data;
 }
 
-const ALL_AREAS = 'all';
+// dot-1662: mã khu thật có thể là 'all' — dùng '' cho tất cả
+// như các selector khác, không va chạm sentinel.
+const ALL_AREAS = '';
 
 export function WardBedClient() {
   const [areas, setAreas] = useState<PatiArea[]>([]);
@@ -179,7 +181,7 @@ export function WardBedClient() {
               data-testid={`area-widget-${areaCodeValue(area.bqCode)}`}
               className="rounded-md border border-slate-200 bg-white p-4"
             >
-              <p className="text-base font-semibold text-slate-900">{(area.bqmc ?? '').trim() || '—'}</p>
+              <p className="text-base font-semibold text-slate-900">{displayText(area.bqmc)}</p>
               <p className="mt-1 text-sm text-slate-600">
                 Mã khu: <span className="font-mono">{areaCodeValue(area.bqCode) || '—'}</span>
               </p>

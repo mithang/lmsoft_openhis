@@ -11,7 +11,7 @@ import { cleanSearchFilters, blockedErrorText } from '@/lib/text-normalize';
  */
 export function PatientSearch() {
   const [loading, setLoading] = useState(false);
-  const [result, setResult] = useState<{ ok: boolean; error?: string; detail?: string; endpoint?: string; unlock?: string } | null>(null);
+  const [result, setResult] = useState<{ ok: boolean; error?: string; detail?: string; endpoint?: string; unlock?: string; data?: unknown } | null>(null);
   // dot-1640: gốc PatientListController.SelectPatientVisitList nhận
   // kh (mã thẻ) chứ không mzh; ô mzh cũ bị route bỏ qua im lặng.
   const [filters, setFilters] = useState({kh: '', xm: '', ksrq: '', jsrq: ''});
@@ -28,13 +28,22 @@ export function PatientSearch() {
       const qs = new URLSearchParams(cleanSearchFilters(filters));
       const res = await fetch(`/api/cis/patients?${qs.toString()}`);
       const json = (await res.json().catch(() => null)) as
-        | { ok: boolean; error?: string; detail?: string; endpoint?: string; unlock?: string }
+        | { ok: boolean; error?: string; detail?: string; endpoint?: string; unlock?: string; data?: unknown }
         | null;
       if (seq !== seqRef.current) return;
       // dot-1619: HTTP lỗi kèm ok:true không hiện 'Đã tải dữ liệu'.
+      // dot-1662: ok:true nhưng thiếu data từng báo 'Đã tải dữ
+      // liệu' dù không có kết quả nào được trả.
       setResult(
         json
-          ? { ...json, ok: res.ok && json.ok }
+          ? {
+              ...json,
+              ok: res.ok && json.ok && json.data !== undefined,
+              error:
+                res.ok && json.ok && json.data === undefined
+                  ? 'Máy chủ trả kết quả không đúng định dạng'
+                  : json.error,
+            }
           : { ok: false, error: 'Không kết nối được máy chủ, vui lòng thử lại' },
       );
     } catch {

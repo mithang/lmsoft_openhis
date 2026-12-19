@@ -121,6 +121,10 @@ export function InpatientInfoSearch({ initialZyh, initialXm }: { initialZyh?: st
       if (
         !res.ok ||
         !json?.ok ||
+        // dot-1662: found:false kèm data object từng hiện hồ sơ
+        // như tìm thấy; found:true thiếu data cũng là sai shape.
+        (json.found === false && json.data != null) ||
+        (json.found === true && json.data == null) ||
         (json.data !== null &&
           json.data !== undefined &&
           (typeof json.data !== 'object' || Array.isArray(json.data)))
@@ -215,9 +219,9 @@ export function InpatientInfoSearch({ initialZyh, initialXm }: { initialZyh?: st
               {field('Số nhập viện', row.zyh, 'inpatient-search-zyh-value')}
               {field('Họ tên', row.xm)}
               {field('Giới tính', sexLabel(row.sex))}
-              {field('Ngày sinh', formatCellValue((row.birth ?? '').trim() || null, 'birth'))}
+              {field('Ngày sinh', formatCellValue(typeof row.birth === 'string' ? row.birth.trim() || null : (row.birth ?? null), 'birth'))}
               {field('Số bệnh án', row.blh)}
-              {field('Ngày nhập viện', formatCellValue((row.ryrq ?? '').trim() || null, 'ryrq'))}
+              {field('Ngày nhập viện', formatCellValue(typeof row.ryrq === 'string' ? row.ryrq.trim() || null : (row.ryrq ?? null), 'ryrq'))}
               {field('Khoa (mã)', row.DeptCode)}
               {field('Buồng (mã)', row.WardCode)}
               {field('Giường (mã)', row.BedCode, 'inpatient-search-bed-value')}

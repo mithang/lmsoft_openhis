@@ -87,26 +87,30 @@ const looseStr = z.union([z.string(), z.number(), z.boolean()]).nullable().optio
 // dot-1652: code/id khoa số, mzzybz chuỗi số, yjbz 1/0 từng vỡ
 // parse cả danh sách khoa vì 1 dòng.
 const optStr = z
-  .union([z.string(), z.number()])
+  .union([z.string(), z.number(), z.boolean()])
   .nullable()
   .optional()
   .transform((v) =>
-    v === null || v === undefined
-      ? v
+    v === null || v === undefined || typeof v === 'boolean'
+      ? null
       : typeof v === 'number' && !Number.isFinite(v)
         ? null
         : String(v),
   );
 const optNum = z
-  .union([z.number(), z.string()])
+  .union([z.number(), z.string(), z.boolean()])
   .nullable()
   .optional()
   .transform((v) => {
-    if (v === null || v === undefined) return v;
-    const n = typeof v === 'number' ? v : Number(v.trim());
-    return Number.isFinite(n) && (typeof v !== 'string' || v.trim() !== '')
-      ? n
-      : null;
+    if (v === null || v === undefined || typeof v === 'boolean') return null;
+    const text = typeof v === 'string' ? v.trim() : '';
+    const n =
+      typeof v === 'number'
+        ? v
+        : /^-?\d+(\.\d+)?$/.test(text)
+          ? Number(text)
+          : NaN;
+    return Number.isFinite(n) ? n : null;
   });
 const optBool = z
   .union([z.boolean(), z.number(), z.string()])
@@ -115,9 +119,9 @@ const optBool = z
   .transform((v) =>
     v === null || v === undefined
       ? v
-      : v === true || v === 1 || v === '1' || (typeof v === 'string' && v.trim().toLowerCase() === 'true')
+      : v === true || v === 1 || (typeof v === 'string' && ['1', 'true'].includes(v.trim().toLowerCase()))
         ? true
-        : v === false || v === 0 || v === '0' || (typeof v === 'string' && v.trim().toLowerCase() === 'false')
+        : v === false || v === 0 || (typeof v === 'string' && ['0', 'false'].includes(v.trim().toLowerCase()))
           ? false
           : null,
   );
@@ -178,7 +182,12 @@ export function catalogEnvelope(organizeId?: string | null, data?: unknown) {
  * trim để envelope/lọc cùng một dạng.
  */
 export function resolveOrganizeId(operator: OperatorModel): string {
-  return (operator.organizeId ?? '').trim() || (operator.topOrganizeId ?? '').trim();
+  // dot-1662: mã tổ chức số từ phiên lệch kiểu từng vỡ .trim().
+  const text = (v: unknown): string =>
+    typeof v === 'string' || (typeof v === 'number' && Number.isFinite(v))
+      ? String(v).trim()
+      : '';
+  return text(operator.organizeId) || text(operator.topOrganizeId);
 }
 
 type OrgRow = Record<string, unknown>;
@@ -195,8 +204,16 @@ export function filterByOrg<T extends OrgRow>(rows: T[], organizeId: string): T[
   // org (giữ dòng như rỗng/null, không loại oan).
   const want = organizeId.trim().toLowerCase();
   if (!want) return rows;
-  const norm = (v: unknown): string | null =>
-    typeof v === 'string' && v.trim() !== '' ? v.trim().toLowerCase() : null;
+  // dot-1662: organizeId/topOrganizeId dạng số từng bị coi không
+  // có cột org nên dòng tổ chức khác được giữ (fail-open); mã số
+  // so khớp như chuỗi, boolean/object vẫn là không có thông tin.
+  const norm = (v: unknown): string | null => {
+    const text =
+      typeof v === 'string' || (typeof v === 'number' && Number.isFinite(v))
+        ? String(v).trim()
+        : '';
+    return text !== '' ? text.toLowerCase() : null;
+  };
   return rows.filter((r) => {
     const org = norm(r['organizeId']);
     const top = norm(r['topOrganizeId']);

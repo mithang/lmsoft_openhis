@@ -9,7 +9,7 @@ import {
   type DoctorAdvice,
   type DoctorAdviceYzlx,
 } from '@/lib/manage-api';
-import { displayText, errorText, objectRows } from '@/lib/text-normalize';
+import { displayText, errorText, objectRows, safeCount } from '@/lib/text-normalize';
 
 function cell(v: unknown): string {
   // dot-1578: ô chỉ-khoảng-trắng hiện '—', đệm trim (displayText).
@@ -17,10 +17,13 @@ function cell(v: unknown): string {
 }
 
 /** Hiển thị mốc giờ vendor "yyyy-MM-dd HH:mm:ss.fff" — giữ nguyên văn, chỉ cắt phần mili giây. */
-export function adviceTime(v: string | null | undefined): string {
+export function adviceTime(v: unknown): string {
   // dot-1578: giờ trắng -> '—', đệm trim trước cắt mili giây
   // (trước đây ' 2026-…:00.000 ' giữ nguyên cả đệm lẫn .000).
-  const s = (v ?? '').trim();
+  const s =
+    typeof v === 'string' || (typeof v === 'number' && Number.isFinite(v))
+      ? String(v).trim()
+      : '';
   if (!s) return '—';
   // dot-1640: mili giây khác .000 (.123) cũng cắt như comment trên;
   // chỉ cắt khi đúng dạng ngày-giờ, không cắt số thập phân lạ.
@@ -63,6 +66,7 @@ export function DoctorAdviceSearch({ initialZyh, initialYzlx }: { initialZyh?: s
   const [tab, setTab] = useState<DoctorAdviceYzlx>(initialYzlx ?? 'cq');
   const [status, setStatus] = useState<string>('all');
   const [rows, setRows] = useState<DoctorAdvice[]>([]);
+  const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [searched, setSearched] = useState(false);
@@ -79,20 +83,26 @@ export function DoctorAdviceSearch({ initialZyh, initialYzlx }: { initialZyh?: s
       // dot-1640: body null/JSON hỏng/data không phải mảng từng ném
       // generic hoặc setRows(object) rồi vỡ rows.filter khi lọc.
       const json = (await res.json().catch(() => null)) as
-        | { ok: boolean; error?: string; data?: DoctorAdvice[] }
+        | { ok: boolean; error?: string; data?: DoctorAdvice[]; total?: number }
         | null;
       if (seq !== seqRef.current) return;
       if (!res.ok || !json?.ok || !Array.isArray(json.data)) {
         setError(errorText(`Không tải được y lệnh nội trú (HTTP ${res.status})`, json?.error));
         setRows([]);
+        setTotal(0);
       } else {
-        setRows(objectRows<DoctorAdvice>(json.data));
+        const objectData = objectRows<DoctorAdvice>(json.data);
+        setRows(objectData);
+        // dot-1662: chỉ tải trang 100 dòng đầu nhưng từng báo số
+        // dòng đã tải như tổng; giữ total BFF để hiện trunc rõ.
+        setTotal(safeCount(json.total, objectData.length));
       }
       setSearched(true);
     } catch {
       if (seq !== seqRef.current) return;
       setError('Không kết nối được máy chủ, vui lòng thử lại');
       setRows([]);
+      setTotal(0);
       setSearched(true);
     } finally {
       if (seq === seqRef.current) setLoading(false);
@@ -228,9 +238,9 @@ export function DoctorAdviceSearch({ initialZyh, initialYzlx }: { initialZyh?: s
                 <tr key={`${r.Xmdm ?? ''}-${i}`} className="border-b border-slate-100 last:border-0" data-testid="doctor-advice-row">
                   <td className="px-3 py-2 font-medium text-slate-900">
                     {cell(r.Yzmc)}
-                    {(r.YztagName ?? '').trim() ? (
+                    {displayText(r.YztagName) !== '—' ? (
                       <span className="ml-2 rounded bg-amber-100 px-1.5 py-0.5 text-xs font-normal text-amber-800">
-                        {(r.YztagName ?? '').trim()}
+                        {displayText(r.YztagName)}
                       </span>
                     ) : null}
                     <span className="block text-xs font-normal text-slate-500">{cell(r.Yzlb)}</span>
@@ -256,7 +266,10 @@ export function DoctorAdviceSearch({ initialZyh, initialYzlx }: { initialZyh?: s
 
       {searched && !loading && !error && (
         <p className="text-sm text-slate-600" data-testid="doctor-advice-count">
-          {visibleRows.length} y lệnh {tabLabel.toLowerCase()} cho số nhập viện {searchedZyh}.
+          {status === 'all'
+            ? `${visibleRows.length} / ${total} y lệnh ${tabLabel.toLowerCase()}`
+            : `${visibleRows.length} y lệnh ở trạng thái đã chọn (trong ${rows.length} / ${total} dòng đã tải)`}{' '}
+          cho số nhập viện {searchedZyh}.
         </p>
       )}
 

@@ -44,16 +44,35 @@ export function validateOutpRegInput(rawKh?: string | null, rawMzh?: string | nu
 export function outpRegTotalFee(row: Pick<OutpReg, 'ghf' | 'zlf' | 'ckf' | 'gbf'>): number {
   // dot-1640: 1 thành phần NaN/Infinity làm tổng NaN dù các phí còn
   // lại thật; thành phần không hữu hạn coi như thiếu như formatFee.
-  const part = (v: number | null | undefined): number =>
-    typeof v === 'number' && Number.isFinite(v) ? v : 0;
+  // dot-1662: phí chuỗi số thập phân (vendor đổi kiểu) từng bị tính
+  // 0 làm tổng thiếu; hex/khoa học/trắng vẫn là thiếu.
+  const part = (v: unknown): number => {
+    if (typeof v === 'number') return Number.isFinite(v) ? v : 0;
+    if (typeof v === 'string' && /^-?\d+(\.\d+)?$/.test(v.trim())) {
+      return Number(v.trim());
+    }
+    return 0;
+  };
   return part(row.ghf) + part(row.zlf) + part(row.ckf) + part(row.gbf);
 }
 
 /** Format tiền vi-VN, giữ tối đa 2 số lẻ như dữ liệu gốc. */
-export function formatFee(v: number | null | undefined): string {
+export function formatFee(v: number | string | null | undefined): string {
   // dot-1607: NaN/Infinity hiện '—' như thiếu, không hiện thô.
-  if (v === null || v === undefined || !Number.isFinite(v)) return '—';
-  return v.toLocaleString('vi-VN', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+  // dot-1662: phí chuỗi số thập phân hiện đúng số thay '—'; số âm
+  // rất nhỏ làm tròn thành '-0' từng hiện tiền âm bằng không.
+  const n =
+    typeof v === 'number'
+      ? v
+      : typeof v === 'string' && /^-?\d+(\.\d+)?$/.test(v.trim())
+        ? Number(v.trim())
+        : NaN;
+  if (!Number.isFinite(n)) return '—';
+  const rounded = Math.round(n * 100) / 100;
+  return (rounded === 0 ? 0 : rounded).toLocaleString('vi-VN', {
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 2,
+  });
 }
 
 /** Sắp xếp đăng ký mới nhất trước theo ghrq (chuỗi yyyy-MM-dd HH:mm:ss so sánh được).
@@ -69,11 +88,11 @@ export function sortOutpReg(rows: OutpReg[]): OutpReg[] {
       // dot-1652: neo cuối chuỗi — hậu tố rác '2026-01-10junk'/
       // '... 10:00xyz' từng parse thành mốc thật xếp trên đăng ký
       // hợp lệ; mili giây '.123' là dạng vendor thật vẫn nhận.
-      /^(\d{4})-(\d{1,2})-(\d{1,2})(?:[T ](\d{1,2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?)?$/.exec(
+      /^(\d{4})-(\d{1,2})-(\d{1,2})(?:[T ](\d{1,2}):(\d{2})(?::(\d{2})(?:\.(\d+))?)?(?:Z|([+-])(\d{2}):?(\d{2}))?)?$/.exec(
         (v ?? '').trim(),
       );
     if (!m) return Number.NEGATIVE_INFINITY;
-    const [, y, mo, d, hh, mm, ss] = m;
+    const [, y, mo, d, hh, mm, ss, frac, tzSign, tzHh, tzMm] = m;
     // dot-1640: giờ/phút/giây không tồn tại (10:99) từng cuộn thành
     // 11:39 và xếp trên đăng ký 11:00 thật cùng ngày.
     if (
@@ -83,15 +102,29 @@ export function sortOutpReg(rows: OutpReg[]): OutpReg[] {
     ) {
       return Number.NEGATIVE_INFINITY;
     }
-    const t = Date.UTC(
-      Number(y),
-      Number(mo) - 1,
-      Number(d),
-      Number(hh ?? 0),
-      Number(mm ?? 0),
-      Number(ss ?? 0),
-    );
-    const check = new Date(t);
+    // dot-1662: mili giây từng bị bỏ nên đăng ký .900 xếp hòa/thua
+    // .100 cùng giây; offset múi giờ ISO hợp lệ từng xuống cuối.
+    if (tzHh !== undefined && (Number(tzHh) > 14 || Number(tzMm) > 59)) {
+      return Number.NEGATIVE_INFINITY;
+    }
+    const ms = frac ? Number((frac + '000').slice(0, 3)) : 0;
+    const offsetMs =
+      tzSign === undefined
+        ? 0
+        : (tzSign === '+' ? 1 : -1) *
+          (Number(tzHh) * 60 + Number(tzMm)) *
+          60_000;
+    const t =
+      Date.UTC(
+        Number(y),
+        Number(mo) - 1,
+        Number(d),
+        Number(hh ?? 0),
+        Number(mm ?? 0),
+        Number(ss ?? 0),
+        ms,
+      ) - offsetMs;
+    const check = new Date(t + offsetMs);
     return check.getUTCFullYear() === Number(y) &&
       check.getUTCMonth() === Number(mo) - 1 &&
       check.getUTCDate() === Number(d)

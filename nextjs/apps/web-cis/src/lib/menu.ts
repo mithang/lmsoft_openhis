@@ -22,7 +22,13 @@ import { firstNonBlank } from './text-normalize';
 // từng làm normalizeMenuNode ném và vỡ toàn bộ menu vì 1 node.
 const menuStr = z
   .union([z.string(), z.number(), z.boolean()])
-  .transform((v) => String(v));
+  // dot-1662: id/name boolean/NaN từng hiện 'true'/'NaN' làm mục
+  // menu thật; sai kiểu thành rỗng để hiện '—'/mồ côi tường minh.
+  .transform((v) =>
+    typeof v === 'boolean' || (typeof v === 'number' && !Number.isFinite(v))
+      ? ''
+      : String(v),
+  );
 // dot-1652: các field chuỗi còn lại cùng họ id/name dot-1640 —
 // parentId/code/zt số từng làm normalizeMenuNode ném vỡ toàn menu;
 // px chuỗi số cũng vậy. Ép về đúng kiểu hiển thị/so khớp.
@@ -33,10 +39,14 @@ const menuPx = z
   .optional()
   .transform((v) => {
     if (v === null || v === undefined) return v;
-    const n = typeof v === 'number' ? v : Number(v.trim());
-    return Number.isFinite(n) && (typeof v !== 'string' || v.trim() !== '')
-      ? n
-      : null;
+    const text = typeof v === 'string' ? v.trim() : '';
+    const n =
+      typeof v === 'number'
+        ? v
+        : /^-?\d+(\.\d+)?$/.test(text)
+          ? Number(text)
+          : NaN;
+    return Number.isFinite(n) ? n : null;
   });
 export const MenuNodeSchema = z.object({
   id: menuStr,
@@ -102,13 +112,17 @@ export function workspaceOf(rootName: string): string {
     .replace(/[\u0300-\u036f]/g, '')
     .replace(/đ/g, 'd')
     .replace(/\s+/g, ' ');
-  if (n.includes('ngoai tru')) return 'Khám ngoại trú';
-  if (n.includes('noi tru')) return 'Nội trú';
-  if (n.includes('vat tu') || n.includes('thuoc') || n.includes('duoc')) return 'Dược / Vật tư';
-  if (n.includes('vien phi') || n.includes('thu phi')) return 'Viện phí';
-  if (n.includes('tu xa')) return 'Khám từ xa';
-  if (n.includes('benh an')) return 'Bệnh án';
-  if (n.includes('dieu duong')) return 'Điều dưỡng';
+  // dot-1662: khớp theo ranh giới từ — 'noi truong'/'duoc lieu'
+  // chứa chuỗi con từng xếp nhầm nhóm Nội trú/Dược.
+  const has = (phrase: string) =>
+    new RegExp(`(^|[^a-z0-9])${phrase}([^a-z0-9]|$)`).test(n);
+  if (has('ngoai tru')) return 'Khám ngoại trú';
+  if (has('noi tru')) return 'Nội trú';
+  if (has('vat tu') || has('thuoc') || has('duoc')) return 'Dược / Vật tư';
+  if (has('vien phi') || has('thu phi')) return 'Viện phí';
+  if (has('tu xa')) return 'Khám từ xa';
+  if (has('benh an')) return 'Bệnh án';
+  if (has('dieu duong')) return 'Điều dưỡng';
   return 'Quản trị, mẫu & kỹ thuật';
 }
 
@@ -148,18 +162,27 @@ export function groupMenuByWorkspace(nodes: MenuNode[]): { groups: WorkspaceGrou
   const descendantsOf = (root: MenuNode): MenuNode[] => {
     const out: MenuNode[] = [];
     const seen = new Set<MenuNode>([root]);
-    const visit = (parent: MenuNode): void => {
-      for (const child of childrenByParent.get(idKey(parent)) ?? []) {
-        // dot-1652: 2 gốc trùng id từng nhân đôi toàn bộ con dưới cả
-        // hai gốc; con đã hiện dưới gốc trước không hiện lại.
-        if (seen.has(child) || reached.has(child)) continue;
-        seen.add(child);
-        reached.add(child);
-        out.push(child);
-        visit(child);
+    // dot-1662: duyệt DFS bằng stack tường minh — cây menu sâu
+    // bất thường từng đệ quy tràn stack vỡ cả sidebar.
+    const stack: { parent: MenuNode; index: number }[] = [
+      { parent: root, index: 0 },
+    ];
+    while (stack.length > 0) {
+      const frame = stack[stack.length - 1];
+      const children = childrenByParent.get(idKey(frame.parent)) ?? [];
+      if (frame.index >= children.length) {
+        stack.pop();
+        continue;
       }
-    };
-    visit(root);
+      const child = children[frame.index++];
+      // dot-1652: 2 gốc trùng id từng nhân đôi toàn bộ con dưới cả
+      // hai gốc; con đã hiện dưới gốc trước không hiện lại.
+      if (seen.has(child) || reached.has(child)) continue;
+      seen.add(child);
+      reached.add(child);
+      out.push(child);
+      stack.push({ parent: child, index: 0 });
+    }
     return out;
   };
   const groups: WorkspaceGroup[] = [];

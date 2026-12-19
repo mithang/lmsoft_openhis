@@ -25,6 +25,10 @@ export function OutpRegSearch() {
   async function search() {
     const validated = validateOutpRegInput(kh, mzh);
     if (!validated.ok) {
+      // dot-1662: submit không hợp lệ từng không vô hiệu request
+      // cũ đang bay — response cũ về sau ghi đè lỗi vừa hiện.
+      seqRef.current += 1;
+      setLoading(false);
       setError(validated.error);
       setRows(null);
       return;

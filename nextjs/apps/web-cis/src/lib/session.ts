@@ -31,13 +31,31 @@ const store = new Map<string, SessionRecord>();
 export function normalizeSessionOperator(operator: OperatorModel): OperatorModel {
   const out: Record<string, unknown> = {};
   for (const [k, v] of Object.entries(operator)) {
+    // dot-1662: khóa __proto__ object từng đặt prototype của
+    // session operator (userId kế thừa giả); constructor/prototype
+    // cũng không phải field phiên nghiệp vụ.
+    if (['__proto__', 'constructor', 'prototype'].includes(k)) continue;
     if (typeof v === 'string') {
       const s = v.trim();
       out[k] = s === '' ? null : s;
     } else if (Array.isArray(v)) {
-      out[k] = v
-        .map((x) => (typeof x === 'string' ? x.trim() : x))
-        .filter((x) => x !== '');
+      // dot-1662: phần tử null/object/trùng trong roleIdList từng
+      // lan tới menu/token; chỉ mã vô hướng phân biệt mới giữ.
+      out[k] = [
+        ...new Set(
+          v
+            .map((x) => (typeof x === 'string' ? x.trim() : x))
+            .filter(
+              (x) =>
+                x !== '' &&
+                x !== null &&
+                x !== undefined &&
+                (typeof x === 'string' ||
+                  typeof x === 'boolean' ||
+                  (typeof x === 'number' && Number.isFinite(x))),
+            ),
+        ),
+      ];
     } else {
       out[k] = v;
     }
@@ -77,7 +95,11 @@ export function destroySession(id: string | undefined | null): void {
 
 export function sessionCookieHeader(id: string, expiresAt: number): string {
   const secure = process.env.NODE_ENV === 'production' ? '; Secure' : '';
-  return `${SESSION_COOKIE}=${id}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${Math.max(0, Math.floor((expiresAt - Date.now()) / 1000))}${secure}`;
+  // dot-1662: expiresAt NaN/Infinity từng ra Max-Age=NaN/Infinity.
+  const maxAge = Number.isFinite(expiresAt)
+    ? Math.max(0, Math.floor((expiresAt - Date.now()) / 1000))
+    : 0;
+  return `${SESSION_COOKIE}=${id}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${maxAge}${secure}`;
 }
 
 export function clearSessionCookieHeader(): string {

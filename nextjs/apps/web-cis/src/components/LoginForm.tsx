@@ -28,7 +28,7 @@ const SSO_URL = (() => {
       !raw.includes('#') &&
       !/[\s\\\u0000-\u001f\u007f]/.test(raw) &&
       !authority.includes('@')
-      ? raw
+      ? u.href.replace(/\/+$/, '')
       : 'http://127.0.0.1:5208';
   } catch {
     return 'http://127.0.0.1:5208';

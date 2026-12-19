@@ -55,9 +55,15 @@ export const ROUNDING_FILTER_LABELS: Record<RoundingFilter, string> = {
  * probe live; chấp nhận cả số 3 phòng khi service trả số), còn lại là
  * 'in' — cùng định nghĩa với #49 (web-sett in-hos-list.ts).
  */
+const codeText = (v: unknown): string =>
+  typeof v === 'string' || (typeof v === 'number' && Number.isFinite(v))
+    ? String(v).trim()
+    : '';
+
 export function roundingStatus(row: InHosPatientRow): 'in' | 'discharged' {
   // dot-1535: trim như zybzLabel cùng field — ' 3 ' là đã ra viện, không phải đang nằm.
-  return String(row.zybz ?? '').trim() === '3' ? 'discharged' : 'in';
+  // dot-1662: zybz boolean/object/NaN không phải mã trạng thái.
+  return codeText(row.zybz) === '3' ? 'discharged' : 'in';
 }
 
 /** Lọc danh sách đi buồng theo trạng thái + khu/buồng (bqmc, '' = tất cả). */
@@ -73,7 +79,7 @@ export function filterRoundingRows(
   // và 'Khu 1' là một khu, lọc theo dạng đã trim không loại dòng đệm;
   // ward chỉ-khoảng-trắng = tất cả (như filterRelationsByArea).
   const want = ward.trim();
-  if (want) out = out.filter((r) => (r.bqmc ?? '').trim() === want);
+  if (want) out = out.filter((r) => codeText(r.bqmc) === want);
   return out;
 }
 
@@ -81,7 +87,7 @@ export function filterRoundingRows(
  * dot-1563: trim trước dedupe, bỏ tên chỉ-khoảng-trắng (không option trắng). */
 export function wardOptions(rows: RoundingRow[]): string[] {
   return [
-    ...new Set(rows.map((r) => (r.bqmc ?? '').trim()).filter((w) => w !== '')),
+    ...new Set(rows.map((r) => codeText(r.bqmc)).filter((w) => w !== '')),
   ].sort((a, b) => a.localeCompare(b, 'vi-VN'));
 }
 
@@ -90,7 +96,7 @@ export function wardOptions(rows: RoundingRow[]): string[] {
  * đang nằm thì ghi rõ mã trạng thái thô (không đoán nghĩa mã khác).
  */
 export function roundingStatusText(row: InHosPatientRow): string {
-  const code = String(row.zybz ?? '').trim();
+  const code = codeText(row.zybz);
   if (code === '3') return 'Đã ra viện (mã 3)';
   if (code) return `Đang nằm (mã ${code})`;
   return 'Đang nằm';
@@ -101,8 +107,8 @@ export function roundingStatusText(row: InHosPatientRow): string {
  * theo giá trị đã trim nên param đệm/trắng chỉ làm link chết). */
 export function patient360Url(row: InHosPatientRow): string {
   const qs = new URLSearchParams();
-  const zyh = (row.zyh ?? '').trim();
-  const xm = (row.xm ?? '').trim();
+  const zyh = codeText(row.zyh);
+  const xm = codeText(row.xm);
   if (zyh) qs.set('zyh', zyh);
   if (xm) qs.set('xm', xm);
   const q = qs.toString();
@@ -112,7 +118,7 @@ export function patient360Url(row: InHosPatientRow): string {
 /** Link sang trang Y lệnh nội trú của BN đó, tab Dài hạn (dot-101). */
 export function doctorAdviceUrl(row: InHosPatientRow): string {
   const qs = new URLSearchParams();
-  const zyh = (row.zyh ?? '').trim();
+  const zyh = codeText(row.zyh);
   if (zyh) qs.set('zyh', zyh);
   qs.set('yzlx', 'cq');
   return `/danh-sach-noi-tru/y-lenh?${qs.toString()}`;
@@ -123,8 +129,8 @@ export function doctorAdviceUrl(row: InHosPatientRow): string {
  * 'YYYY-MM-DD HH:mm:ss' (SQL convert 120); chuỗi khác giữ nguyên văn,
  * rỗng/null -> '—'. Không tự suy giờ/ngày khác.
  */
-export function formatRoundingDate(value: string | null | undefined): string {
-  const v = (value ?? '').trim();
+export function formatRoundingDate(value: unknown): string {
+  const v = codeText(value);
   if (!v) return '—';
   // dot-1640: hậu tố rác/giờ không tồn tại ('2026-01-05abc',
   // '... 25:99') từng bị cắt thành ngày hợp lệ hiển thị.

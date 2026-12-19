@@ -1,4 +1,5 @@
 import { Shell } from '@/components/Shell';
+import { firstQueryValue } from '@/lib/text-normalize'; // dot-1662: param lặp là string[]
 import { DoctorAdviceSearch } from '@/components/DoctorAdviceSearch';
 import { requireOperator } from '@/lib/require-operator';
 
@@ -20,12 +21,12 @@ export const dynamic = 'force-dynamic';
 export default async function DoctorAdvicePage({
   searchParams,
 }: {
-  searchParams: Promise<{ zyh?: string; yzlx?: string }>;
+  searchParams: Promise<{ zyh?: string | string[]; yzlx?: string | string[] }>;
 }) {
   const operator = await requireOperator();
   const sp = await searchParams;
   // dot-1597: yzlx đệm trim trước khớp tab (trước rơi mặc định cq).
-  const yzlxRaw = (sp.yzlx ?? '').trim();
+  const yzlxRaw = (firstQueryValue(sp.yzlx) ?? '').trim();
   const yzlx = (['cq', 'ls', 'dr', 'zx'] as const).includes(yzlxRaw as 'cq' | 'ls' | 'dr' | 'zx')
     ? (yzlxRaw as 'cq' | 'ls' | 'dr' | 'zx')
     : undefined;
@@ -37,7 +38,7 @@ export default async function DoctorAdvicePage({
         thời / Hôm nay / Đã thực hiện. Dữ liệu thật từ hệ thống gốc, chỉ đọc.
       </p>
       <div className="mt-4">
-        <DoctorAdviceSearch initialZyh={sp.zyh} initialYzlx={yzlx} />
+        <DoctorAdviceSearch initialZyh={firstQueryValue(sp.zyh)} initialYzlx={yzlx} />
       </div>
     </Shell>
   );

@@ -6,12 +6,12 @@ import { filterDrugUsage, normalizeYplxCode, paginate, parsePaginationParam, par
 import { requireOperator } from '@/lib/require-operator';
 import { BlockedPanel } from '@/components/BlockedPanel';
 import { Shell } from '@/components/Shell';
-import { displayText, firstNonBlank, reasonText } from '@/lib/text-normalize';
+import { displayText, firstNonBlank, firstQueryValue, reasonText } from '@/lib/text-normalize';
 
 export const dynamic = 'force-dynamic';
 
 interface PageProps {
-  searchParams: Promise<{ q?: string; page?: string; yplx?: string }>;
+  searchParams: Promise<{ q?: string | string[]; page?: string | string[]; yplx?: string | string[] }>;
 }
 
 /**
@@ -35,11 +35,15 @@ interface PageProps {
 export default async function DashboardPage({ searchParams }: PageProps) {
   const operator = await requireOperator();
   const sp = await searchParams;
-  const q = (sp.q ?? '').trim();
+  const q = (firstQueryValue(sp.q) ?? '').trim();
   // dot-1607: page thập phân/Infinity chuẩn hoá số nguyên (kẹp cuối ở paginate dưới).
-  const page = parsePaginationParam(sp.page, 1);
+  const page = parsePaginationParam(firstQueryValue(sp.page), 1);
   const rowsPerPage = 10;
-  const yplxFilter = parseYplxFilter(sp.yplx);
+  const yplxRaw = firstQueryValue(sp.yplx);
+  const yplxFilter = parseYplxFilter(yplxRaw);
+  // dot-1662: yplx lạ trên URL từng thành không lọc im lặng như
+  // route drug-usage dot-1652 đã 400; trang chủ hiện cảnh báo rõ.
+  const yplxInvalid = (yplxRaw ?? '').trim() !== '' && yplxFilter === '';
   const yplx = yplxFilter === '' ? undefined : Number(yplxFilter);
 
   const [drugRes, formRes, orgRes, deptRes, userRes, menuRes, appsRes] = await Promise.allSettled([
@@ -236,6 +240,11 @@ export default async function DashboardPage({ searchParams }: PageProps) {
               Tìm kiếm
             </button>
           </form>
+          {yplxInvalid ? (
+            <p role="alert" className="mb-3 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+              Tham số loại thuốc không hợp lệ — chỉ nhận thuốc tây hoặc thuốc đông y; danh sách dưới đây chưa lọc theo loại.
+            </p>
+          ) : null}
           {filtered ? (
             <>
               <div className="overflow-x-auto">
@@ -245,8 +254,8 @@ export default async function DashboardPage({ searchParams }: PageProps) {
                   { key: 'yfCode', header: 'Mã', render: (r) => displayText(r.yfCode) },
                   { key: 'yfmc', header: 'Tên cách dùng', render: (r) => displayText(r.yfmc) },
                   { key: 'py', header: 'Mã vần', render: (r) => displayText(r.py) },
-                  { key: 'yplx', header: 'Loại', render: (r) => { const c = (r.yplx ?? '').trim(); return c === '1' ? 'Thuốc tây' : c === '2' ? 'Thuốc đông y' : c ? `Loại ${c}` : '—'; } },
-                  { key: 'zt', header: 'Hiệu lực', render: (r) => { const c = (r.zt ?? '').trim(); return c === '1' ? '✓ Hiệu lực' : c === '0' ? 'Ngừng dùng' : c ? `Hiệu lực ${c}` : '—'; } },
+                  { key: 'yplx', header: 'Loại', render: (r) => { const c = normalizeYplxCode(r.yplx); return c === '1' ? 'Thuốc tây' : c === '2' ? 'Thuốc đông y' : c ? `Loại ${c}` : '—'; } },
+                  { key: 'zt', header: 'Hiệu lực', render: (r) => { const c = normalizeYplxCode(r.zt); return c === '1' ? '✓ Hiệu lực' : c === '0' ? 'Ngừng dùng' : c ? `Hiệu lực ${c}` : '—'; } },
                 ]}
                 rows={pageRows}
                 emptyTitle="Không tìm thấy cách dùng thuốc"

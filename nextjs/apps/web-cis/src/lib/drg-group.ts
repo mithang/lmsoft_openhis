@@ -43,8 +43,10 @@ export class DrgRecordNotFoundError extends Error {
 }
 
 /** Parse số tuổi: số nguyên đầu chuỗi ("25 tuoi" → 25, 25 → 25). */
-export function parseAge(value: string | number | null | undefined): number | null {
-  if (value === null || value === undefined) return null;
+export function parseAge(value: unknown): number | null {
+  // dot-1662: Age boolean/object từng vỡ .trim() cả nhóm DRG.
+  if (value === null || value === undefined || typeof value === 'boolean') return null;
+  if (typeof value !== 'string' && typeof value !== 'number') return null;
   // dot-1607: tuổi âm không hợp lệ -> null (trước gửi age âm vào engine).
   if (typeof value === 'number') {
     return Number.isFinite(value) && value >= 0 && value <= 150
@@ -155,11 +157,21 @@ export function buildDrgRecordFromData(
   if (age === null) {
     throw new DrgRecordNotFoundError(`Hồ sơ ${zyh} không xác định được tuổi (thiếu tuổi hoặc tuổi không hợp lệ)`);
   }
-  const dept = patient.DeptCode?.trim();
+  const dept =
+    typeof patient.DeptCode === 'string' ||
+    (typeof patient.DeptCode === 'number' && Number.isFinite(patient.DeptCode))
+      ? String(patient.DeptCode).trim()
+      : '';
   if (!dept) {
     throw new DrgRecordNotFoundError(`Hồ sơ ${zyh} không có mã khoa`);
   }
-  const gender = patient.Sex === null || patient.Sex === undefined ? '' : String(patient.Sex).trim();
+  // dot-1662: Sex boolean/object/NaN từng gửi 'true'/'[object
+  // Object]'/'NaN' vào engine như giới tính thật.
+  const gender =
+    typeof patient.Sex === 'string' ||
+    (typeof patient.Sex === 'number' && Number.isFinite(patient.Sex))
+      ? String(patient.Sex).trim()
+      : '';
   if (!gender) {
     throw new DrgRecordNotFoundError(`Hồ sơ ${zyh} không xác định được giới tính`);
   }
@@ -191,7 +203,27 @@ export async function buildDrgRecord(zyh: string, organizeId: string, now = new 
     { brbz: '1', ksrq: '2024-10-01 00:00:00', jsrq: '2024-12-31 23:59:59', srz: cleanZyh },
     organizeId.trim(),
   );
-  const patient = patients.find((p) => p.Zyh?.trim() === cleanZyh);
+  const exactPatients = patients.filter(
+    (p) =>
+      p !== null &&
+      typeof p === 'object' &&
+      (typeof p.Zyh === 'string' || typeof p.Zyh === 'number') &&
+      String(p.Zyh).trim() === cleanZyh,
+  );
+  // dot-1662: trùng zyh khác tuổi/giới/khoa/ngày vào từng lấy bản
+  // đầu theo thứ tự upstream; mơ hồ thì không nhóm sai hồ sơ.
+  const firstPatient = exactPatients[0];
+  const patient =
+    firstPatient &&
+    exactPatients.every(
+      (p) =>
+        String(p.Age ?? '') === String(firstPatient.Age ?? '') &&
+        String(p.Sex ?? '') === String(firstPatient.Sex ?? '') &&
+        String(p.DeptCode ?? '') === String(firstPatient.DeptCode ?? '') &&
+        String(p.Ryrq ?? '') === String(firstPatient.Ryrq ?? ''),
+    )
+      ? firstPatient
+      : undefined;
   const diags = await getCenterDiaglist(cleanZyh, organizeId.trim());
   return buildDrgRecordFromData(cleanZyh, patient, diags, now);
 }

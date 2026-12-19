@@ -50,7 +50,16 @@ export type SessionOrgName =
         | 'org-ambiguous';
     };
 
-const norm = (v: string | null | undefined): string => (v ?? '').trim().toLowerCase();
+const norm = (v: unknown): string =>
+  // dot-1662: mã/tên tổ chức số hoặc dòng OrgList null/sai kiểu
+  // từng vỡ resolver cả menu/phiếu nhiệt độ.
+  typeof v === 'string' || (typeof v === 'number' && Number.isFinite(v))
+    ? String(v).trim().toLowerCase()
+    : '';
+const nameText = (v: unknown): string =>
+  typeof v === 'string' || (typeof v === 'number' && Number.isFinite(v))
+    ? String(v).trim()
+    : '';
 
 /**
  * Mã tổ chức phiên (dot-1578): topOrganizeId trước, trắng/đệm coi như
@@ -78,18 +87,22 @@ export function resolveSessionOrg(
   // được thắng tổ chức gốc chỉ vì đứng trước trong OrgList (dot-1511).
   // Trùng exact khác tên/top là dữ liệu hỏng mơ hồ (dot-1527): không
   // lấy bản đầu theo thứ tự; giống hệt nhau thì dùng như một bản.
-  const exactMatches = orgs.filter((o) => norm(o.organizeId) === sessionOrgId);
+  const exactMatches = orgs.filter(
+    (o) => o !== null && typeof o === 'object' && norm(o.organizeId) === sessionOrgId,
+  );
   let org: SessionOrg | undefined = exactMatches[0];
   if (org && exactMatches.length > 1) {
-    const firstName = (org.name ?? '').trim();
+    const firstName = nameText(org.name);
     const firstTop = norm(org.topOrganizeId);
     const identical = exactMatches.every(
-      (o) => (o.name ?? '').trim() === firstName && norm(o.topOrganizeId) === firstTop,
+      (o) => nameText(o.name) === firstName && norm(o.topOrganizeId) === firstTop,
     );
     if (!identical) return { status: 'blocked', reason: 'org-ambiguous' };
   }
   if (!org) {
-    const topMatches = orgs.filter((o) => norm(o.topOrganizeId) === sessionOrgId);
+    const topMatches = orgs.filter(
+      (o) => o !== null && typeof o === 'object' && norm(o.topOrganizeId) === sessionOrgId,
+    );
     // dot-1652: bản trùng identical qua top (cùng organizeId/tên/top)
     // là một tổ chức như trùng exact dot-1527 — trước đây 2 bản sao
     // giống hệt nhau vẫn blocked org-ambiguous.
@@ -98,7 +111,7 @@ export function resolveSessionOrg(
         topMatches.findIndex(
           (x) =>
             norm(x.organizeId) === norm(o.organizeId) &&
-            (x.name ?? '').trim() === (o.name ?? '').trim() &&
+            nameText(x.name) === nameText(o.name) &&
             norm(x.topOrganizeId) === norm(o.topOrganizeId),
         ) === i,
     );
@@ -106,7 +119,7 @@ export function resolveSessionOrg(
     org = distinctTop[0];
   }
   if (!org) return { status: 'blocked', reason: 'org-not-found' };
-  const name = (org.name ?? '').trim();
+  const name = nameText(org.name);
   if (!name) return { status: 'blocked', reason: 'org-name-empty' };
   return { status: 'ok', name };
 }

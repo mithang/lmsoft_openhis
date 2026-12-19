@@ -1,4 +1,5 @@
 import { Shell } from '@/components/Shell';
+import { firstQueryValue } from '@/lib/text-normalize'; // dot-1662: param lặp là string[]
 import { PatientRecord360Search } from '@/components/PatientRecord360Search';
 import { requireOperator } from '@/lib/require-operator';
 
@@ -15,7 +16,7 @@ export const dynamic = 'force-dynamic';
 export default async function PatientRecord360Page({
   searchParams,
 }: {
-  searchParams: Promise<{ zyh?: string; xm?: string }>;
+  searchParams: Promise<{ zyh?: string | string[]; xm?: string | string[] }>;
 }) {
   const operator = await requireOperator();
   const sp = await searchParams;
@@ -27,7 +28,7 @@ export default async function PatientRecord360Page({
         thay vì mở 4 trang rời rạc. Dữ liệu thật qua máy chủ, chỉ đọc; mỗi mục hiện đúng trạng thái của nó.
       </p>
       <div className="mt-4">
-        <PatientRecord360Search initialZyh={sp.zyh} initialXm={sp.xm} />
+        <PatientRecord360Search initialZyh={firstQueryValue(sp.zyh)} initialXm={firstQueryValue(sp.xm)} />
       </div>
     </Shell>
   );

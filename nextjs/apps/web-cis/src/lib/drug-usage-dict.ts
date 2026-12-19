@@ -27,8 +27,13 @@ export type YplxFilter = '' | '1' | '2';
  * thành giá trị/chủ đạo '   '. Mọi so khớp yplx dùng chung hàm này;
  * payload gốc không đổi.
  */
-export function normalizeYplxCode(yplx: string | null | undefined): string {
-  return (yplx ?? '').trim();
+export function normalizeYplxCode(yplx: unknown): string {
+  // dot-1662: yplx số từ backend đổi kiểu từng vỡ .trim() cả lọc/
+  // đếm trang chủ; boolean/object không phải mã loại thuốc.
+  return typeof yplx === 'string' ||
+    (typeof yplx === 'number' && Number.isFinite(yplx))
+    ? String(yplx).trim()
+    : '';
 }
 
 /** Parse tham số lọc yplx (?yplx=): đệm khoảng trắng vẫn nhận, lạ/trống = không lọc. */
@@ -49,10 +54,15 @@ export function yplxLabel(yplx: string | null | undefined): string {
  * dot-1652: mã trùng trong chuỗi ('5,5,402') là một cách dùng —
  * trước đây usageCount đếm 2 lần và phiếu chủ đạo yplx bị nhân đôi
  * phiếu của mã trùng. Giữ thứ tự xuất hiện đầu tiên. */
-export function splitYfCodes(raw: string | null | undefined): string[] {
+export function splitYfCodes(raw: unknown): string[] {
+  const text =
+    typeof raw === 'string' ||
+    (typeof raw === 'number' && Number.isFinite(raw))
+      ? String(raw)
+      : '';
   return [
     ...new Set(
-      (raw ?? '')
+      text
         .split(',')
         .map((s) => s.trim())
         .filter((s) => s !== ''),
@@ -103,14 +113,30 @@ export function joinFormulationUsage(
   formulations: DrugFormulationUsage[],
   usages: DrugUsage[],
 ): JoinedFormulation[] {
-  const byCode = new Map<string, DrugUsage>();
+  const byCode = new Map<string, DrugUsage | null>();
   // Mã trong chuỗi yfCode đã trim ở splitYfCodes; khóa phía usage cũng
   // trim hai phía (dot-1548) kẻo yfCode đệm ' 1 ' không join được tên.
+  // dot-1662: trùng yfCode khác tên/yplx từng lấy bản cuối theo thứ
+  // tự danh sách (đảo thứ tự là đổi tên/loại chủ đạo); trùng khác
+  // nhau là mơ hồ -> không join, giống hệt nhau vẫn dùng như một.
   for (const u of usages) {
-    const code = (u.yfCode ?? '').trim();
-    if (code !== '') byCode.set(code, u);
+    if (!u || typeof u !== 'object') continue;
+    const code = normalizeYplxCode(u.yfCode);
+    if (code === '') continue;
+    const prev = byCode.get(code);
+    if (prev === undefined) {
+      byCode.set(code, u);
+    } else if (
+      prev !== null &&
+      (normalizeYplxCode(prev.yfmc) !== normalizeYplxCode(u.yfmc) ||
+        normalizeYplxCode(prev.yplx) !== normalizeYplxCode(u.yplx))
+    ) {
+      byCode.set(code, null);
+    }
   }
-  return formulations.map((f) => {
+  return formulations
+    .filter((f) => f !== null && typeof f === 'object')
+    .map((f) => {
     const codes = splitYfCodes(f.yfCode);
     const matched = codes.map((c) => byCode.get(c) ?? null);
     const present = matched.filter((m): m is DrugUsage => m !== null);
@@ -131,11 +157,11 @@ export function joinFormulationUsage(
       // dot-1578: mã dạng bào chế đệm/trắng hiển thị đã trim; tên cách
       // dùng chỉ-khoảng-trắng coi như chưa khớp (null) để UI lùi mã —
       // trước đây '' không phải null nên join tên ra đoạn trống ', ,'.
-      jxCode: (f.jxCode ?? '').trim(),
-      yfCode: f.yfCode ?? '',
+      jxCode: normalizeYplxCode(f.jxCode),
+      yfCode: typeof f.yfCode === 'string' ? f.yfCode : normalizeYplxCode(f.yfCode),
       yfCodes: codes,
       yfNames: matched.map((m) => {
-        const name = (m?.yfmc ?? '').trim();
+        const name = normalizeYplxCode(m?.yfmc);
         return name === '' ? null : name;
       }),
       yplxValues: [...new Set(present.map((m) => normalizeYplxCode(m.yplx)).filter((v) => v !== ''))],
@@ -173,7 +199,10 @@ export function parsePaginationParam(
   fallback: number,
   max?: number,
 ): number {
-  const n = Number((raw ?? '').trim());
+  // dot-1662: page '0x2'/'1e2' từng thành trang 2/100; chỉ số
+  // thập phân nguyên văn mới là tham số phân trang.
+  const text = (raw ?? '').trim();
+  const n = /^\d+(\.\d+)?$/.test(text) ? Number(text) : NaN;
   const v = Number.isFinite(n) && n >= 1 ? Math.trunc(n) : fallback;
   return max !== undefined ? Math.min(v, max) : v;
 }

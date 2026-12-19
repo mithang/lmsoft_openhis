@@ -15,7 +15,7 @@ import {
   type RoundingFilter,
   type RoundingRow,
 } from '@/lib/rounding-list';
-import { displayText, errorText, objectRows } from '@/lib/text-normalize';
+import { displayText, errorText, objectRows, safeCount } from '@/lib/text-normalize';
 
 /**
  * Danh sách đi buồng nội trú — tính năng #121 (nghiên cứu đợt 12 §3 #121).
@@ -192,7 +192,7 @@ export function RoundingList() {
             </thead>
             <tbody>
               {visible.map((row, rowIndex) => (
-                <tr key={`${(row.zyh ?? '').trim() || 'row'}-${rowIndex}`} className="border-b border-slate-100 last:border-0">
+                <tr key={`${displayText(row.zyh)}-${rowIndex}`} className="border-b border-slate-100 last:border-0">
                   <td className="px-3 py-2">
                     <Link prefetch={false}
                       href={patient360Url(row)}
@@ -210,11 +210,12 @@ export function RoundingList() {
                   <td className="px-3 py-2">{displayText(row.zyts)}</td>
                   <td className="px-3 py-2">{roundingStatusText(row)}</td>
                   <td className="px-3 py-2">
-                    {row.cqCount === null ? (
+                    {row.cqCount === null || row.cqCount === undefined ? (
                       <span title="Chưa đếm được y lệnh (máy chủ lỗi)">—</span>
                     ) : (
                       <>
-                        <span className="font-medium">{row.cqCount}</span>{' '}
+                        {/* dot-1662: cqCount âm/thập phân/chuỗi từng hiện thô. */}
+                        <span className="font-medium">{safeCount(row.cqCount)}</span>{' '}
                         <Link prefetch={false} href={doctorAdviceUrl(row)} className="text-teal-700 hover:underline">
                           Xem y lệnh
                         </Link>

@@ -84,10 +84,17 @@ export function deptOptionsFromRows(
 /** Nhãn zt dùng chung danh sách/chi tiết: trim mã đệm, trống -> '' (không hiện hậu tố rỗng).
  * dot-1548: zt có thể là SỐ (BFF looseStr, test dot-114 khóa zt:1) nên
  * String(...) trước trim — (zt ?? '').trim() vỡ cả list/detail khi zt số. */
-export function ztLabel(zt: string | number | null | undefined): string {
+export function ztLabel(zt: unknown): string {
   // dot-1607: zt NaN/Infinity không hiện hậu tố 'Trạng thái NaN'.
-  if (typeof zt === 'number' && !Number.isFinite(zt)) return '';
-  const code = String(zt ?? '').trim();
+  // dot-1662: zt boolean/object từng hiện 'Trạng thái true'/
+  // '[object Object]'.
+  if (
+    typeof zt !== 'string' &&
+    !(typeof zt === 'number' && Number.isFinite(zt))
+  ) {
+    return '';
+  }
+  const code = String(zt).trim();
   if (code === '') return '';
   if (code === '1') return 'Đang dùng';
   if (code === '0') return 'Ngừng dùng';
@@ -95,9 +102,16 @@ export function ztLabel(zt: string | number | null | undefined): string {
 }
 
 /** Trạng thái khóa — chỉ ghi đúng giá trị dữ liệu, không suy diễn thêm. */
-export function lockText(locked: boolean | null): string {
-  if (locked === true) return 'Đã khóa';
-  if (locked === false) return 'Không khóa';
+export function lockText(locked: unknown): string {
+  // dot-1662: locked 1/0/'true'/'false' từ vendor đổi kiểu từng
+  // hiện 'Không rõ' dù trạng thái khóa đọc được.
+  if (locked === true || locked === 1) return 'Đã khóa';
+  if (locked === false || locked === 0) return 'Không khóa';
+  if (typeof locked === 'string') {
+    const code = locked.trim().toLowerCase();
+    if (code === '1' || code === 'true') return 'Đã khóa';
+    if (code === '0' || code === 'false') return 'Không khóa';
+  }
   return 'Không rõ';
 }
 
@@ -105,8 +119,12 @@ export function lockText(locked: boolean | null): string {
  * Link chi tiết người dùng (dot-1578): account đệm trim; account
  * trống/trắng -> null (không link chết /nguoi-dung/ hay /%20%20).
  */
-export function userDetailHref(account: string | null | undefined): string | null {
-  const a = (account ?? '').trim();
+export function userDetailHref(account: unknown): string | null {
+  const a =
+    typeof account === 'string' ||
+    (typeof account === 'number' && Number.isFinite(account))
+      ? String(account).trim()
+      : '';
   return a === '' ? null : `/nguoi-dung/${encodeURIComponent(a)}`;
 }
 
@@ -122,8 +140,12 @@ export function userRowKey(
   return keyText(row.account) || keyText(row.id) || String(index);
 }
 
-function shortOrgId(organizeId: string | null): string {
-  const id = (organizeId ?? '').trim();
+function shortOrgId(organizeId: unknown): string {
+  const id =
+    typeof organizeId === 'string' ||
+    (typeof organizeId === 'number' && Number.isFinite(organizeId))
+      ? String(organizeId).trim()
+      : '';
   if (!id) return '—';
   return id.length > 13 ? `${id.slice(0, 8)}…` : id;
 }
@@ -331,7 +353,7 @@ export function UsersClient() {
                 return href ? (
                   <Link prefetch={false}
                     href={href}
-                    data-testid={`nguoi-dung-row-${(r.account ?? '').trim()}`}
+                    data-testid={`nguoi-dung-row-${text(r.account)}`}
                     className="font-mono text-[13px] font-medium text-teal-800 underline hover:text-teal-900"
                   >
                     {text(r.account)}
@@ -346,18 +368,18 @@ export function UsersClient() {
               key: 'dept',
               header: 'Khoa',
               render: (r: UserRow) =>
-                (r.departmentName ?? '').trim()
-                  ? `${(r.departmentName ?? '').trim()} (${text(r.departmentCode)})`
+                text(r.departmentName) !== '—'
+                  ? `${text(r.departmentName)} (${text(r.departmentCode)})`
                   : text(r.departmentCode),
             },
             {
               key: 'org',
               header: 'Tổ chức',
               render: (r: UserRow) =>
-                (r.organizeName ?? '').trim() ? (
-                  (r.organizeName ?? '').trim()
+                text(r.organizeName) !== '—' ? (
+                  text(r.organizeName)
                 ) : (
-                  <span title={(r.organizeId ?? '').trim()} className="font-mono text-[13px]">
+                  <span title={text(r.organizeId)} className="font-mono text-[13px]">
                     {shortOrgId(r.organizeId)}
                   </span>
                 ),

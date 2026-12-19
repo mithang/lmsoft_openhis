@@ -81,9 +81,12 @@ export function catalogRowKey(row: Row, rowKeyFields: string[], index: number): 
   const k = rowKeyFields
     .map((f) => {
       const v = row[f];
-      return v === null || v === undefined || typeof v === 'object'
-        ? ''
-        : String(v).trim();
+      // dot-1662: khóa boolean/NaN/Infinity thành 'true'/'NaN'
+      // trùng mọi dòng sai kiểu; chỉ chuỗi/số hữu hạn mới là mã.
+      return typeof v === 'string' ||
+        (typeof v === 'number' && Number.isFinite(v))
+        ? String(v).trim()
+        : '';
     })
     .join('|');
   return k.replace(/\|+$/, '') || String(index);
@@ -136,7 +139,8 @@ export function CatalogClient({
     setLoadError(null);
     setPage(1);
     setQuery('');
-    fetch(`/api/danh-muc/${slug}`, { credentials: 'same-origin' })
+    // dot-1662: slug chứa '/'/'?' từng đổi endpoint BFF được gọi.
+    fetch(`/api/danh-muc/${encodeURIComponent(slug.trim())}`, { credentials: 'same-origin' })
       .then(async (r) => {
         const body = (await r.json().catch(() => null)) as { ok?: boolean; data?: unknown; error?: string } | null;
         if (!r.ok || !body?.ok) {

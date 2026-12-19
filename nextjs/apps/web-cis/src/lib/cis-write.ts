@@ -443,7 +443,9 @@ export function coerceWriteArgs(
     if (f.type === 'json') {
       try { args[f.name] = JSON.parse(raw); } catch { return { error: `JSON không hợp lệ ở trường: ${f.label}` }; }
     } else if (f.type === 'number') {
-      const n = Number(raw);
+      // dot-1662: số hex/khoa học ('0x10'/'1e3') không phải số
+      // form thập phân gốc; Number() từng nhận im lặng.
+      const n = /^-?\d+(\.\d+)?$/.test(raw) ? Number(raw) : NaN;
       if (!Number.isFinite(n)) return { error: `Số không hợp lệ ở trường: ${f.label}` };
       // dot-289: trường số CIS (thứ tự/mã chai/loại) không âm theo gốc.
       if (n < 0) return { error: `Trường ${f.label} phải là số không âm` };
@@ -494,7 +496,7 @@ export function validateCisWriteArgs(
       const n =
         typeof v === 'number'
           ? v
-          : typeof v === 'string'
+          : typeof v === 'string' && /^-?\d+(\.\d+)?$/.test(v.trim())
             ? Number(v.trim())
             : NaN;
       if (!Number.isFinite(n) || n < 0) {
@@ -557,7 +559,12 @@ export function validateConsultationStatusArgs(
 ): { Id: string; sqzt: number } | { error: string } {
   const Id = typeof args.Id === 'string' ? args.Id.trim() : '';
   if (!Id) return { error: 'Thiếu mã đơn hội chẩn' };
-  const sqzt = typeof args.sqzt === 'number' || typeof args.sqzt === 'string' ? Number(args.sqzt) : NaN;
+  const sqzt =
+    typeof args.sqzt === 'number'
+      ? args.sqzt
+      : typeof args.sqzt === 'string' && /^\d+$/.test(args.sqzt.trim())
+        ? Number(args.sqzt.trim())
+        : NaN;
   if (!Number.isInteger(sqzt) || sqzt < 1 || sqzt > 4) {
     return { error: 'Trạng thái hội chẩn phải là một trong các giá trị 1, 2, 3, 4' };
   }
@@ -573,9 +580,11 @@ export function verifyConsultationStatusResult(requestedSqzt: number, readBack: 
   // cầu sqzt=1; chỉ số/chuỗi số mới là trạng thái đọc lại thật.
   const rawSqzt = (readBack as { sqzt?: unknown }).sqzt;
   const current =
-    typeof rawSqzt === 'number' || typeof rawSqzt === 'string'
-      ? Number(rawSqzt)
-      : NaN;
+    typeof rawSqzt === 'number'
+      ? rawSqzt
+      : typeof rawSqzt === 'string' && /^\d+$/.test(rawSqzt.trim())
+        ? Number(rawSqzt.trim())
+        : NaN;
   if (!Number.isInteger(current) || current !== requestedSqzt) {
     return `Chưa xác nhận được trạng thái hội chẩn (yêu cầu ${requestedSqzt}, hiện tại ${Number.isInteger(current) ? current : 'không rõ'}) — kiểm tra lại danh sách trước khi gửi lại.`;
   }

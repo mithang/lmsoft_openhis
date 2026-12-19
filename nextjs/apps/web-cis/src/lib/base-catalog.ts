@@ -25,26 +25,32 @@ const looseStr = z.union([z.string(), z.number(), z.boolean()]).nullable().optio
 // dot-1652: dutyCode/mzCode/gjCode số, mzId/gjId chuỗi số từng vỡ
 // parse cả danh mục nền vì 1 dòng.
 const optStr = z
-  .union([z.string(), z.number()])
+  .union([z.string(), z.number(), z.boolean()])
   .nullable()
   .optional()
   .transform((v) =>
-    v === null || v === undefined
-      ? v
+    // dot-1662: mã/tên boolean là sai kiểu -> thiếu, không vỡ cả
+    // danh sách và không hiện 'true' như mã thật.
+    v === null || v === undefined || typeof v === 'boolean'
+      ? null
       : typeof v === 'number' && !Number.isFinite(v)
         ? null
         : String(v),
   );
 const optNum = z
-  .union([z.number(), z.string()])
+  .union([z.number(), z.string(), z.boolean()])
   .nullable()
   .optional()
   .transform((v) => {
-    if (v === null || v === undefined) return v;
-    const n = typeof v === 'number' ? v : Number(v.trim());
-    return Number.isFinite(n) && (typeof v !== 'string' || v.trim() !== '')
-      ? n
-      : null;
+    if (v === null || v === undefined || typeof v === 'boolean') return null;
+    const text = typeof v === 'string' ? v.trim() : '';
+    const n =
+      typeof v === 'number'
+        ? v
+        : /^-?\d+(\.\d+)?$/.test(text)
+          ? Number(text)
+          : NaN;
+    return Number.isFinite(n) ? n : null;
   });
 
 /** 1 dòng gán chức vụ nhân viên — GetsysStaffDutyList, 10 dòng probe. */

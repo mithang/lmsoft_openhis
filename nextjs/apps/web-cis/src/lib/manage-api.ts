@@ -133,26 +133,33 @@ async function callManage<T>(
 // endpoint (E4/E5 int, HisPatientInfo string, Yzzt/Yzlx int) từng
 // làm schema ném vỡ cả danh sách vì 1 dòng; ép về đúng kiểu dùng.
 const nullableStr = z
-  .union([z.string(), z.number()])
+  // dot-1662: field mã/tên/isUse dạng boolean từng vỡ parse cả
+  // danh sách; boolean không phải mã/tên nên thành thiếu (null),
+  // cờ thật đã có schema optBool riêng ở PacsDept.yjbz.
+  .union([z.string(), z.number(), z.boolean()])
   .nullable()
   .optional()
   .transform((v) =>
-    v === null || v === undefined
-      ? v
+    v === null || v === undefined || typeof v === 'boolean'
+      ? null
       : typeof v === 'number' && !Number.isFinite(v)
         ? null
         : String(v),
   );
 const nullableNum = z
-  .union([z.number(), z.string()])
+  .union([z.number(), z.string(), z.boolean()])
   .nullable()
   .optional()
   .transform((v) => {
-    if (v === null || v === undefined) return v;
-    const n = typeof v === 'number' ? v : Number(v.trim());
-    return Number.isFinite(n) && (typeof v !== 'string' || v.trim() !== '')
-      ? n
-      : null;
+    if (v === null || v === undefined || typeof v === 'boolean') return null;
+    const text = typeof v === 'string' ? v.trim() : '';
+    const n =
+      typeof v === 'number'
+        ? v
+        : /^-?\d+(\.\d+)?$/.test(text)
+          ? Number(text)
+          : NaN;
+    return Number.isFinite(n) ? n : null;
   });
 
 /** Khoa HIS — ep01 (18 dòng). */
@@ -557,11 +564,20 @@ export const YZZT_LABELS: Record<number, string> = {
  * Giá trị mã và Yzlb của dòng không đổi.
  */
 export function yzztLabel(
-  v: number | null | undefined,
+  v: number | string | null | undefined,
   row?: { Yzlb?: string | null; Zxsj?: string | null },
 ): string {
   // dot-1619: Yzzt NaN/Infinity hiện 'Không rõ' thay 'Không rõ (NaN)'.
-  if (v === null || v === undefined || !Number.isFinite(v)) return 'Không rõ';
+  // dot-1662: Yzzt chuỗi số ('3') từng mất ngữ cảnh dòng mã 3/4;
+  // boolean/object không phải mã trạng thái.
+  const code =
+    typeof v === 'number'
+      ? v
+      : typeof v === 'string' && /^-?\d+$/.test(v.trim())
+        ? Number(v.trim())
+        : NaN;
+  if (!Number.isFinite(code)) return 'Không rõ';
+  v = code;
   // dot-1607: Zxsj chỉ-khoảng-trắng = chưa thực hiện (trước truthy nên
   // hiện 'Thực hiện'); Yzlb đệm trim trước so nhánh gốc.
   if (row && v === 3) return firstNonBlank(row.Zxsj) ? 'Thực hiện' : 'Duyệt';
@@ -804,10 +820,17 @@ export const GHZT_LABELS: Record<string, string> = {
   '1': 'Đã quyết toán',
   '2': 'Đã trả',
 };
-export function ghztLabel(v: string | null | undefined): string {
-  const code = (v ?? '').trim();
+export function ghztLabel(v: unknown): string {
+  // dot-1662: ghzt 'constructor'/'toString' lấy hàm kế thừa từ
+  // prototype làm nhãn; mã số vẫn đọc, boolean/object là thiếu.
+  const code =
+    typeof v === 'string' || (typeof v === 'number' && Number.isFinite(v))
+      ? String(v).trim()
+      : '';
   if (code === '') return 'Không rõ';
-  return GHZT_LABELS[code] ?? `Không rõ (${code})`;
+  return Object.hasOwn(GHZT_LABELS, code)
+    ? GHZT_LABELS[code]
+    : `Không rõ (${code})`;
 }
 
 export interface OutpRegQuery {

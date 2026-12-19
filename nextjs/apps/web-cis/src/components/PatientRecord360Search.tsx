@@ -23,7 +23,7 @@ import {
   type Patient360TabId,
 } from '@/lib/patient-360';
 import { adviceTime } from '@/components/DoctorAdviceSearch';
-import { errorText, objectRows } from '@/lib/text-normalize';
+import { errorText, objectRows, safeCount } from '@/lib/text-normalize';
 
 function cell(v: unknown, key?: string): string {
   // dot-1578: chuỗi trắng/đệm trim trước formatCellValue — ô trắng
@@ -96,6 +96,7 @@ export function PatientRecord360Search({
   const [treatment, setTreatment] = useState<TabState<TreatmentInfo[]>>(idleTab());
   const [inpatient, setInpatient] = useState<TabState<InpatientBaseInfo>>(idleTab());
   const [advice, setAdvice] = useState<TabState<DoctorAdvice[]>>(idleTab());
+  const [adviceTotal, setAdviceTotal] = useState(0);
   const [drg, setDrg] = useState<TabState<DrgPayload>>(idleTab());
   const seqRef = useRef(0);
   // dot-1640: đổi tab y lệnh từng ++seqRef chung làm response
@@ -160,14 +161,19 @@ export function PatientRecord360Search({
     try {
       const qs = new URLSearchParams({ zyh: z, yzlx: t, pageSize: '100' });
       const res = await fetch(`/api/cis/y-lenh-noi-tru?${qs}`);
-      const json = (await res.json().catch(() => null)) as { ok: boolean; error?: string; data?: DoctorAdvice[] } | null;
+      const json = (await res.json().catch(() => null)) as { ok: boolean; error?: string; data?: DoctorAdvice[]; total?: number } | null;
       if (!isLatest()) return;
       if (!res.ok || !json?.ok || !Array.isArray(json.data)) {
         setAdvice({ status: 'error', error: errorText(`Không tải được y lệnh (HTTP ${res.status})`, json?.error), data: null });
+        setAdviceTotal(0);
       } else if (objectRows<DoctorAdvice>(json.data).length === 0) {
         setAdvice({ status: 'empty', error: null, data: [] });
+        setAdviceTotal(safeCount(json.total, 0));
       } else {
-        setAdvice({ status: 'found', error: null, data: objectRows<DoctorAdvice>(json.data) });
+        const objectData = objectRows<DoctorAdvice>(json.data);
+        setAdvice({ status: 'found', error: null, data: objectData });
+        // dot-1662: trang 100 dòng đầu không phải tổng y lệnh.
+        setAdviceTotal(safeCount(json.total, objectData.length));
       }
     } catch {
       if (!isLatest()) return;
@@ -366,7 +372,7 @@ export function PatientRecord360Search({
           {treatment.status === 'found' &&
             (treatment.data ?? []).map((row, rowIndex) => (
               <section
-                key={treatmentRowKey(row, rowIndex)}
+                key={`${treatmentRowKey(row, rowIndex)}-${rowIndex}`}
                 aria-label="Thông tin lượt khám"
                 className="rounded-lg border border-slate-200 bg-white p-4"
                 data-testid="patient-360-treatment-row"
@@ -442,9 +448,9 @@ export function PatientRecord360Search({
                 {field('Số nhập viện', inpatient.data.zyh)}
                 {field('Họ tên', inpatient.data.xm)}
                 {field('Giới tính', sexLabel(inpatient.data.sex))}
-                {field('Ngày sinh', formatCellValue((inpatient.data.birth ?? '').trim() || null, 'birth'))}
+                {field('Ngày sinh', formatCellValue(typeof inpatient.data.birth === 'string' ? inpatient.data.birth.trim() || null : (inpatient.data.birth ?? null), 'birth'))}
                 {field('Số bệnh án', inpatient.data.blh)}
-                {field('Ngày nhập viện', formatCellValue((inpatient.data.ryrq ?? '').trim() || null, 'ryrq'))}
+                {field('Ngày nhập viện', formatCellValue(typeof inpatient.data.ryrq === 'string' ? inpatient.data.ryrq.trim() || null : (inpatient.data.ryrq ?? null), 'ryrq'))}
                 {field('Khoa (mã)', inpatient.data.DeptCode)}
                 {field('Buồng (mã)', inpatient.data.WardCode)}
                 {field('Giường (mã)', inpatient.data.BedCode)}
@@ -530,9 +536,9 @@ export function PatientRecord360Search({
                         >
                           {cell(r.Yzmc)}
                         </Link>
-                        {(r.YztagName ?? '').trim() ? (
+                        {cell(r.YztagName) !== '—' ? (
                           <span className="ml-2 rounded bg-amber-100 px-1.5 py-0.5 text-xs font-normal text-amber-800">
-                            {(r.YztagName ?? '').trim()}
+                            {cell(r.YztagName)}
                           </span>
                         ) : null}
                         <span className="block text-xs font-normal text-slate-500">{cell(r.Yzlb)}</span>
@@ -551,7 +557,7 @@ export function PatientRecord360Search({
           )}
           {advice.status === 'found' && (
             <p className="mt-2 text-sm text-slate-600" data-testid="patient-360-advice-count">
-              {advice.data?.length ?? 0} y lệnh{' '}
+              {advice.data?.length ?? 0} / {adviceTotal} y lệnh{' '}
               {DOCTOR_ADVICE_TABS.find((t) => t.value === adviceTab)?.label.toLowerCase()} cho số nhập viện{' '}
               {searchedZyh}. Bấm tên 1 y lệnh để mở trang y lệnh nội trú đầy đủ.
             </p>

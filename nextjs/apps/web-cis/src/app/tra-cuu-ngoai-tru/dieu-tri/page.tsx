@@ -1,4 +1,5 @@
 import { Shell } from '@/components/Shell';
+import { firstQueryValue } from '@/lib/text-normalize'; // dot-1662: param lặp là string[]
 import { TreatmentInfoSearch } from '@/components/TreatmentInfoSearch';
 import { requireOperator } from '@/lib/require-operator';
 
@@ -15,7 +16,7 @@ export const dynamic = 'force-dynamic';
 export default async function DieuTriPage({
   searchParams,
 }: {
-  searchParams: Promise<{ mzh?: string }>;
+  searchParams: Promise<{ mzh?: string | string[] }>;
 }) {
   const operator = await requireOperator();
   const sp = await searchParams;
@@ -27,7 +28,7 @@ export default async function DieuTriPage({
         chỉ đọc. Số giấy tờ không hiển thị.
       </p>
       <div className="mt-4">
-        <TreatmentInfoSearch initialMzh={sp.mzh} />
+        <TreatmentInfoSearch initialMzh={firstQueryValue(sp.mzh)} />
       </div>
     </Shell>
   );

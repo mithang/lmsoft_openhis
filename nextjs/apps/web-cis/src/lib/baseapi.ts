@@ -105,7 +105,17 @@ export async function getUserInfoByToken(accessToken: string): Promise<boolean> 
     const raw = await baseApi().post('/api/login/GetUserInfo', envelope({ access_token: token }), z.unknown());
     // dot-1652: payload false/''/0 là không có thông tin user —
     // trước đây mọi giá trị non-null đều coi token còn hiệu lực.
-    return raw !== null && raw !== undefined && raw !== false && raw !== '' && raw !== 0;
+    // dot-1662: chuỗi trắng/'false'/'0', object/mảng rỗng cũng
+    // không phải thông tin user thật.
+    if (typeof raw === 'string') {
+      const text = raw.trim().toLowerCase();
+      return text !== '' && text !== 'false' && text !== '0';
+    }
+    if (Array.isArray(raw)) return raw.length > 0;
+    if (raw !== null && typeof raw === 'object') {
+      return Object.keys(raw).length > 0;
+    }
+    return raw !== null && raw !== undefined && raw !== false && raw !== 0;
   } catch {
     return false;
   }

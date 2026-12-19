@@ -176,7 +176,19 @@ export function cisWorkspaceColumns(
   max = 10,
 ): string[] {
   if (!rows || rows.length === 0) return [];
-  return Object.keys(rows[0])
-    .filter((c) => !isCisSensitiveField(c))
-    .slice(0, max);
+  // dot-1662: cột chỉ xuất hiện ở dòng sau từng bị ẩn im lặng;
+  // dòng null/sai kiểu và max âm/NaN từng vỡ/cắt sai cột.
+  const limit = Number.isFinite(max)
+    ? Math.min(Math.max(0, Math.trunc(max)), 100)
+    : 10;
+  const columns: string[] = [];
+  for (const row of rows) {
+    if (!row || typeof row !== 'object' || Array.isArray(row)) continue;
+    for (const key of Object.keys(row)) {
+      if (isCisSensitiveField(key) || columns.includes(key)) continue;
+      columns.push(key);
+      if (columns.length >= limit) return columns;
+    }
+  }
+  return columns;
 }

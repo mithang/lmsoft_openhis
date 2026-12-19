@@ -42,12 +42,14 @@ import { safeCount } from './text-normalize';
 // dot-1652: account/gh/departmentCode số, locked 1/0, total chuỗi
 // số từng vỡ parse cả trang người dùng vì 1 dòng/1 field.
 const optStr = z
-  .union([z.string(), z.number()])
+  .union([z.string(), z.number(), z.boolean()])
   .nullable()
   .optional()
   .transform((v) =>
-    v === null || v === undefined
-      ? v
+    // dot-1662: mã/tên boolean là sai kiểu -> thiếu, không vỡ cả
+    // danh sách và không hiện 'true' như mã thật.
+    v === null || v === undefined || typeof v === 'boolean'
+      ? null
       : typeof v === 'number' && !Number.isFinite(v)
         ? null
         : String(v),
@@ -59,9 +61,9 @@ const optBool = z
   .transform((v) =>
     v === null || v === undefined
       ? v
-      : v === true || v === 1 || v === '1' || (typeof v === 'string' && v.trim().toLowerCase() === 'true')
+      : v === true || v === 1 || (typeof v === 'string' && ['1', 'true'].includes(v.trim().toLowerCase()))
         ? true
-        : v === false || v === 0 || v === '0' || (typeof v === 'string' && v.trim().toLowerCase() === 'false')
+        : v === false || v === 0 || (typeof v === 'string' && ['0', 'false'].includes(v.trim().toLowerCase()))
           ? false
           : null,
   );
@@ -179,7 +181,12 @@ export function resolveUserOrganizeId(operator: OperatorModel): string {
   // dot-1563: top trống/chỉ-khoảng-trắng lùi sang organizeId (như
   // session-org norm) thay vì chặn ở '   ' rồi báo thiếu cơ sở; mã
   // trả về đã trim để body upstream không mang đệm khoảng trắng.
-  return (operator.topOrganizeId ?? '').trim() || (operator.organizeId ?? '').trim();
+  // dot-1662: mã tổ chức số từ phiên lệch kiểu từng vỡ .trim().
+  const text = (v: unknown): string =>
+    typeof v === 'string' || (typeof v === 'number' && Number.isFinite(v))
+      ? String(v).trim()
+      : '';
+  return text(operator.topOrganizeId) || text(operator.organizeId);
 }
 
 /**
@@ -270,7 +277,12 @@ export async function fetchSysUserPage(
       SysUserPageDataSchema as z.ZodType<z.infer<typeof SysUserPageDataSchema>>,
       { headers },
     );
-    const filtered = filterByDepartmentCode((page.rows ?? []).map(toPublicUser), dept);
+    // dot-1662: dòng null/vô hướng trong rows từng vỡ toPublicUser
+    // cả trang như các bảng BFF dot-1652 đã lọc.
+    const objectRows = (page.rows ?? []).filter(
+      (r) => r !== null && typeof r === 'object' && !Array.isArray(r),
+    );
+    const filtered = filterByDepartmentCode(objectRows.map(toPublicUser), dept);
     // dot-1607: slice cùng offset/limit đã chuẩn hoá như body upstream.
     const offset = Number.isFinite(opts.offset) ? Math.max(0, Math.trunc(opts.offset)) : 0;
     const limit = Number.isFinite(opts.limit) ? Math.max(1, Math.trunc(opts.limit)) : 1;
@@ -286,7 +298,9 @@ export async function fetchSysUserPage(
     SysUserPageDataSchema as z.ZodType<z.infer<typeof SysUserPageDataSchema>>,
     { headers },
   );
-  const rows = (page.rows ?? []).map(toPublicUser);
+  const rows = (page.rows ?? [])
+    .filter((r) => r !== null && typeof r === 'object' && !Array.isArray(r))
+    .map(toPublicUser);
   return {
     rows,
     // dot-1619: total vendor âm/thập phân/nhỏ hơn số dòng trang hiện thô.

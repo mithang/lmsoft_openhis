@@ -87,17 +87,30 @@ const looseStr = z
   .nullable()
   .optional()
   .transform((v) =>
-    v === null || v === undefined || (typeof v === 'number' && !Number.isFinite(v))
+    // dot-1662: zybz/xb boolean thành 'true' hiện mã thô; boolean
+    // không phải mã/trạng thái census nên thành thiếu.
+    v === null ||
+    v === undefined ||
+    typeof v === 'boolean' ||
+    (typeof v === 'number' && !Number.isFinite(v))
       ? null
       : String(v),
   );
 const looseNum = z
-  .union([z.number(), z.string()])
+  .union([z.number(), z.string(), z.boolean()])
   .nullable()
   .optional()
   .transform((v) => {
-    if (v === null || v === undefined) return null;
-    const n = typeof v === 'number' ? v : Number(v.trim());
+    // dot-1662: zyts chuỗi trắng Number('')=0 từng hiện 0 ngày nằm
+    // thay thiếu; hex/khoa học/boolean cũng không phải số ngày.
+    if (v === null || v === undefined || typeof v === 'boolean') return null;
+    const text = typeof v === 'string' ? v.trim() : '';
+    const n =
+      typeof v === 'number'
+        ? v
+        : /^-?\d+(\.\d+)?$/.test(text)
+          ? Number(text)
+          : NaN;
     return Number.isFinite(n) ? n : null;
   });
 

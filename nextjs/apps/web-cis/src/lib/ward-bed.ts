@@ -28,26 +28,32 @@ const looseStr = z.union([z.string(), z.number(), z.boolean()]).nullable().optio
 // dot-1652: bqCode/ks/bq số, bqId chuỗi số từng vỡ parse cả danh
 // sách khu/quan hệ; ép về đúng kiểu so khớp/hiển thị.
 const optStr = z
-  .union([z.string(), z.number()])
+  .union([z.string(), z.number(), z.boolean()])
   .nullable()
   .optional()
   .transform((v) =>
-    v === null || v === undefined
-      ? v
+    // dot-1662: mã/tên boolean là sai kiểu -> thiếu, không vỡ cả
+    // danh sách và không hiện 'true' như mã thật.
+    v === null || v === undefined || typeof v === 'boolean'
+      ? null
       : typeof v === 'number' && !Number.isFinite(v)
         ? null
         : String(v),
   );
 const optNum = z
-  .union([z.number(), z.string()])
+  .union([z.number(), z.string(), z.boolean()])
   .nullable()
   .optional()
   .transform((v) => {
-    if (v === null || v === undefined) return v;
-    const n = typeof v === 'number' ? v : Number(v.trim());
-    return Number.isFinite(n) && (typeof v !== 'string' || v.trim() !== '')
-      ? n
-      : null;
+    if (v === null || v === undefined || typeof v === 'boolean') return null;
+    const text = typeof v === 'string' ? v.trim() : '';
+    const n =
+      typeof v === 'number'
+        ? v
+        : /^-?\d+(\.\d+)?$/.test(text)
+          ? Number(text)
+          : NaN;
+    return Number.isFinite(n) ? n : null;
   });
 
 /** 1 khu bệnh — GetsysPatiAreaList, 3 dòng probe dot-117. */
@@ -87,13 +93,15 @@ export interface AreaWithDepts {
 }
 
 /** Mã khu chuẩn hoá so khớp/selector: cột char đệm khoảng trắng không thành khu lạ. */
-export function areaCodeValue(v: string | null | undefined): string {
-  return (v ?? '').trim();
+export function areaCodeValue(v: unknown): string {
+  return typeof v === 'string' || (typeof v === 'number' && Number.isFinite(v))
+    ? String(v).trim()
+    : '';
 }
 
 /** Nhãn option khu bệnh: tên trống/khoảng trắng lùi mã, mã trống chỉ hiện tên, cả hai trống '—'. */
 export function areaOptionLabel(area: PatiArea): string {
-  const name = (area.bqmc ?? '').trim();
+  const name = areaCodeValue(area.bqmc);
   const code = areaCodeValue(area.bqCode);
   if (name && code) return `${name} (${code})`;
   return name || code || '—';
