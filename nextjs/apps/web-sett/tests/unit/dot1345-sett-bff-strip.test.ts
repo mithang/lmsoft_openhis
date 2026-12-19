@@ -18,9 +18,9 @@ import {
  * Nay strip ở tầng BFF (settapi getter) cho đúng 5 endpoint nuôi bảng động
  * đã rà consumer: in-hos-bill-unpaid, orders, order-detail, lis-report,
  * lis-report-detail. KHÔNG strip mù: registration giữ zjh cho khối danh
- * tính tường minh (contact-identity.ts đọc sections.registration), và
- * orders giữ riêng CardNo vì OrderSearch khai báo cột 'Số thẻ' tường minh
- * từ chính endpoint đó — CardNo ở endpoint động khác vẫn bị strip.
+ * tính tường minh (contact-identity.ts đọc sections.registration).
+ * dot-1353: orders KHÔNG còn giữ CardNo (cột 'Số thẻ' OrderSearch đã gỡ,
+ * consumer orders còn lại chỉ dùng cột động) — kỳ vọng dưới đã cập nhật.
  */
 
 const read = (rel: string) => readFileSync(join(process.cwd(), rel), 'utf8');
@@ -79,17 +79,17 @@ describe('dot-1345 Sett strip payload BFF bảng động', () => {
     }
   });
 
-  it('orders: strip OrganizeId/sfzh/zjh/token/patid nhưng GIỮ CardNo tường minh của OrderSearch', async () => {
+  it('orders: strip hết denied kể cả CardNo (dot-1353 bỏ keep), giữ nghiệp vụ', async () => {
     const restore = mockSettFetch([DIRTY_ROW]);
     try {
       const rows = (await getOrderQuery('org', { VisitNo: 'MZ1' })) as Record<string, unknown>[];
-      expect(Object.keys(rows[0] ?? {})).toEqual(['CardNo', ...CLEAN_KEYS]);
+      expect(Object.keys(rows[0] ?? {})).toEqual(CLEAN_KEYS);
       const payload = JSON.stringify(rows);
-      for (const leaked of ['org-1', '001122', 'tok-1', 'pwd-1']) {
+      for (const leaked of ['org-1', 'KH001', '001122', 'tok-1', 'pwd-1']) {
         expect(payload).not.toContain(leaked);
       }
-      // Chứng minh consumer tường minh thật: cột 'Số thẻ' đọc CardNo.
-      expect(read('src/components/OrderSearch.tsx')).toContain(
+      // dot-1353: OrderSearch không còn cột 'Số thẻ' đọc CardNo.
+      expect(read('src/components/OrderSearch.tsx')).not.toContain(
         "{ key: 'CardNo', header: 'Số thẻ', render: (r) => val(r, 'CardNo') }",
       );
     } finally {

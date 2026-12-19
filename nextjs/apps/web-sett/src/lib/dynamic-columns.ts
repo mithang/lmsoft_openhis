@@ -81,9 +81,9 @@ export function dynamicColumnKeys(rows: Record<string, unknown>[]): string[] {
  * tường minh (contact-identity.ts), in-hos-patients giữ field tường minh.
  *
  * `keep` = ngoại lệ tường minh đã chứng minh consumer cần (không phân biệt
- * hoa/thường) — hiện chỉ CardNo của OrderQuery vì OrderSearch khai báo cột
- * 'Số thẻ' tường minh; mọi cột denied còn lại của orders vẫn bị strip, và
- * CardNo ở endpoint động khác vẫn bị strip như thường.
+ * hoa/thường) — dot-1353 bỏ ngoại lệ duy nhất (CardNo của OrderQuery, cột
+ * 'Số thẻ' OrderSearch đã gỡ) nên hiện không caller nào dùng keep; cơ chế
+ * giữ lại cho ngoại lệ tương lai có bằng chứng consumer.
  */
 export function stripDeniedDynamicColumns<T>(value: T, keep: readonly string[] = []): T {
   const keepLower = new Set(keep.map((k) => k.toLowerCase()));

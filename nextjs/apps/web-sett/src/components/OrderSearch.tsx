@@ -45,7 +45,9 @@ export function OrderSearch() {
     const v = r[key];
     if (v === null || v === undefined || v === '') return '—';
     // dot-439/dot-1317: chỉ OrderAmt (cột tiền thật của order_info) định dạng tiền (số hoặc chuỗi số);
-    // số đơn/thẻ/khám là mã, trạng thái chưa có nhãn chắc — giữ nguyên.
+    // số đơn/khám là mã, trạng thái chưa có nhãn chắc — giữ nguyên.
+    // dot-1353: không còn cột 'Số thẻ' (CardNo là định danh nhạy cảm, payload
+    // orders đã strip; ô nhập số thẻ vẫn là khóa tra cứu do người dùng tự gõ).
     if (key === 'OrderAmt') {
       const n = typeof v === 'number' ? v : Number(v);
       return Number.isFinite(n) ? formatVND(n) : String(v);
@@ -94,7 +96,6 @@ export function OrderSearch() {
               caption="Danh sách đơn hàng"
               columns={[
                 { key: 'OrderNo', header: 'Số đơn', render: (r) => val(r, 'OrderNo') },
-                { key: 'CardNo', header: 'Số thẻ', render: (r) => val(r, 'CardNo') },
                 { key: 'VisitNo', header: 'Số khám', render: (r) => val(r, 'VisitNo') },
                 { key: 'OrderStu', header: 'Trạng thái', render: (r) => val(r, 'OrderStu') },
                 { key: 'OrderAmt', header: 'Tổng tiền', render: (r) => val(r, 'OrderAmt') },

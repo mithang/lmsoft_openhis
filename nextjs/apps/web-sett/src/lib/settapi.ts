@@ -250,15 +250,17 @@ export async function getInHosBillUnpaid(organizeId: string, params: { kh?: stri
 /** Đơn hàng — POST api/OrderCenter/OrderQuery (cần 1 trong OrderNo/CardNo/VisitNo). */
 export async function getOrderQuery(organizeId: string, params: { OrderNo?: string; CardNo?: string; VisitNo?: string }) {
   // dot-1345: select * order_info nuôi bảng động (PatientLookup/
-  // ItemizedStatement + CSV) nên strip denylist ở payload; NGOẠI LỆ giữ
-  // CardNo vì OrderSearch khai báo cột 'Số thẻ' tường minh từ chính
-  // endpoint này (consumer đã rà) — OrganizeId/sfzh/zjh/token/patid...
-  // vẫn bị strip. Bảng động/CSV vẫn ẩn CardNo nhờ denylist dot-1338.
+  // ItemizedStatement + CSV) nên strip denylist ở payload.
+  // dot-1353: bỏ ngoại lệ keep CardNo của dot-1345 — OrderSearch không còn
+  // cột 'Số thẻ' tường minh, 2 consumer orders còn lại (PatientLookup/
+  // ItemizedStatement) chỉ render cột động (denylist dot-1338 đã ẩn CardNo)
+  // + orderNoOf cho chi tiết; cardNo chỉ còn là khóa tra cứu đầu vào.
+  // Payload orders nay strip hết denied kể cả CardNo.
   return stripDeniedDynamicColumns(await postSett(
     '/api/OrderCenter/OrderQuery',
     { AppId: 'Sett', OrganizeId: organizeId, methodcode: 'OrderQuery', paradata: params },
     z.array(z.object({}).passthrough()),
-  ), ['CardNo']);
+  ));
 }
 
 /** Chi tiết đơn hàng — POST api/OrderCenter/OrderDetailQuery. */
