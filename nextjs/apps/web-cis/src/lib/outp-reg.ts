@@ -57,7 +57,33 @@ export function formatFee(v: number | null | undefined): string {
  * trước mọi ngày thật (khoảng trắng < chữ số) nên đăng ký mới nhất
  * đệm rơi xuống cuối; ghrq trắng coi như thiếu. */
 export function sortOutpReg(rows: OutpReg[]): OutpReg[] {
-  return [...rows].sort((a, b) =>
-    (b.ghrq ?? '').trim().localeCompare((a.ghrq ?? '').trim()),
-  );
+  // dot-1631: so chuỗi thô xếp '2026-1-5' trước '2026-01-10' (mới
+  // nhất sai); parse thành phần ngày/giờ, thiếu/hỏng xuống cuối,
+  // hòa giữ thứ tự gốc (sort ổn định).
+  const stamp = (v: string | null | undefined): number => {
+    const m =
+      /^(\d{4})-(\d{1,2})-(\d{1,2})(?:[T ](\d{1,2}):(\d{2})(?::(\d{2}))?)?/.exec(
+        (v ?? '').trim(),
+      );
+    if (!m) return Number.NEGATIVE_INFINITY;
+    const [, y, mo, d, hh, mm, ss] = m;
+    const t = Date.UTC(
+      Number(y),
+      Number(mo) - 1,
+      Number(d),
+      Number(hh ?? 0),
+      Number(mm ?? 0),
+      Number(ss ?? 0),
+    );
+    const check = new Date(t);
+    return check.getUTCFullYear() === Number(y) &&
+      check.getUTCMonth() === Number(mo) - 1 &&
+      check.getUTCDate() === Number(d)
+      ? t
+      : Number.NEGATIVE_INFINITY;
+  };
+  return [...rows].sort((a, b) => {
+    const diff = stamp(b.ghrq) - stamp(a.ghrq);
+    return Number.isNaN(diff) ? 0 : diff;
+  });
 }

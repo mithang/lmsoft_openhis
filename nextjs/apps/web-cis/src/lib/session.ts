@@ -46,6 +46,12 @@ export function normalizeSessionOperator(operator: OperatorModel): OperatorModel
 }
 
 export function createSession(operator: OperatorModel): { id: string; expiresAt: number } {
+  // dot-1631: phiên hết hạn chỉ bị xóa khi chính nó được tra lại nên
+  // store phình vô hạn theo lượt đăng nhập; dọn phiên hết hạn mỗi lần tạo.
+  const now = Date.now();
+  for (const [key, rec] of store) {
+    if (rec.expiresAt < now) store.delete(key);
+  }
   const id = randomUUID();
   const expiresAt = Date.now() + SESSION_TTL_MS;
   store.set(id, { operator: normalizeSessionOperator(operator), expiresAt });
@@ -71,7 +77,7 @@ export function destroySession(id: string | undefined | null): void {
 
 export function sessionCookieHeader(id: string, expiresAt: number): string {
   const secure = process.env.NODE_ENV === 'production' ? '; Secure' : '';
-  return `${SESSION_COOKIE}=${id}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${Math.floor((expiresAt - Date.now()) / 1000)}${secure}`;
+  return `${SESSION_COOKIE}=${id}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${Math.max(0, Math.floor((expiresAt - Date.now()) / 1000))}${secure}`;
 }
 
 export function clearSessionCookieHeader(): string {

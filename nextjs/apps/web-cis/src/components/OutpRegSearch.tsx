@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { formatCellValue } from '@his-next/i18n';
 import { ghztLabel, type OutpReg } from '@/lib/manage-api';
 import { formatFee, outpRegTotalFee, validateOutpRegInput } from '@/lib/outp-reg';
@@ -20,6 +20,8 @@ export function OutpRegSearch() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  // dot-1631: tra cứu lại khi request cũ chưa về, response cũ ghi đè.
+  const seqRef = useRef(0);
   async function search() {
     const validated = validateOutpRegInput(kh, mzh);
     if (!validated.ok) {
@@ -27,6 +29,7 @@ export function OutpRegSearch() {
       setRows(null);
       return;
     }
+    const seq = ++seqRef.current;
     setLoading(true);
     setError(null);
     try {
@@ -34,18 +37,25 @@ export function OutpRegSearch() {
       if (validated.query.kh) params.set('kh', validated.query.kh);
       if (validated.query.mzh) params.set('mzh', validated.query.mzh);
       const res = await fetch(`/api/cis/dang-ky-kham?${params.toString()}`);
-      const json = (await res.json()) as { ok: boolean; data?: unknown; error?: string };
-      if (!json.ok || !Array.isArray(json.data)) {
-        setError(errorText('Không tra cứu được đăng ký khám.', json.error));
+      const json = (await res.json().catch(() => null)) as
+        | { ok: boolean; data?: unknown; error?: string }
+        | null;
+      if (seq !== seqRef.current) return;
+      // dot-1631: HTTP lỗi kèm ok:true từng hiện kết quả như thành
+      // công (điểm còn sót sau dot-1619); JSON hỏng vào nhánh lỗi.
+      if (!res.ok || !json?.ok || !Array.isArray(json.data)) {
+        setError(errorText('Không tra cứu được đăng ký khám.', json?.error));
         setRows(null);
         return;
       }
       setRows(json.data as OutpReg[]);
     } catch {
-      setError('Không kết nối được máy chủ, vui lòng thử lại.');
-      setRows(null);
+      if (seq === seqRef.current) {
+        setError('Không kết nối được máy chủ, vui lòng thử lại.');
+        setRows(null);
+      }
     } finally {
-      setLoading(false);
+      if (seq === seqRef.current) setLoading(false);
     }
   }
 

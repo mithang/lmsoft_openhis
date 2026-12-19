@@ -128,6 +128,16 @@ export function formatRoundingDate(value: string | null | undefined): string {
   if (!v) return '—';
   const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(v);
   if (!m) return v;
+  // dot-1631: '2026-02-30' từng hiện '30/02/2026' — ngày không tồn tại
+  // giữ nguyên văn như chuỗi lạ, không bịa ngày hiển thị.
+  const check = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])));
+  if (
+    check.getUTCFullYear() !== Number(m[1]) ||
+    check.getUTCMonth() !== Number(m[2]) - 1 ||
+    check.getUTCDate() !== Number(m[3])
+  ) {
+    return v;
+  }
   return `${m[3]}/${m[2]}/${m[1]}`;
 }
 

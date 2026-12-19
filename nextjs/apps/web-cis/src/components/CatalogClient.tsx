@@ -48,6 +48,16 @@ export function catalogCellText(value: unknown, format: CatalogColumn['format'],
     return String(value);
   }
   if (typeof value === 'boolean') return value ? 'Có' : 'Không';
+  // dot-1631: object ở cột text hiện '[object Object]'; mảng vô
+  // hướng nối ', ', object coi như thiếu (count/keys xử lý riêng trên).
+  if (Array.isArray(value)) {
+    const parts = value
+      .filter((x) => x !== null && x !== undefined && typeof x !== 'object')
+      .map((x) => String(x).trim())
+      .filter((x) => x !== '');
+    return parts.length > 0 ? parts.join(', ') : '—';
+  }
+  if (typeof value === 'object') return '—';
   return formatCellValue(value, key);
 }
 
@@ -58,7 +68,16 @@ export function catalogCellText(value: unknown, format: CatalogColumn['format'],
  * '   ' truthy nên nhiều dòng không mã trùng khóa trắng).
  */
 export function catalogRowKey(row: Row, rowKeyFields: string[], index: number): string {
-  const k = rowKeyFields.map((f) => String(row[f] ?? '').trim()).join('|');
+  // dot-1631: field khóa là object thành '[object Object]' trùng khóa
+  // mọi dòng; chỉ vô hướng mới làm khóa, còn lại lùi chỉ số.
+  const k = rowKeyFields
+    .map((f) => {
+      const v = row[f];
+      return v === null || v === undefined || typeof v === 'object'
+        ? ''
+        : String(v).trim();
+    })
+    .join('|');
   return k.replace(/\|+$/, '') || String(index);
 }
 

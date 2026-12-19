@@ -1,7 +1,7 @@
 'use client';
 import { friendlyErrorMessage } from '@his-next/i18n';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   areaCodeValue,
   areaOptionLabel,
@@ -54,37 +54,33 @@ export function WardBedClient() {
   const [selectedArea, setSelectedArea] = useState<string>(ALL_AREAS);
   const [keyword, setKeyword] = useState('');
 
+  // dot-1631: tải đầu + nút thử lại dùng chung seq — response cũ về
+  // muộn không ghi đè, và load() sau unmount không setState nữa.
+  const seqRef = useRef(0);
   async function load() {
+    const seq = ++seqRef.current;
     setLoading(true);
     setLoadError(null);
     try {
       const data = await fetchWardBed();
+      if (seq !== seqRef.current) return;
       setAreas(data.areas);
       setRelations(data.relations);
     } catch (e) {
-      setLoadError(friendlyErrorMessage(e, 'Lỗi máy chủ'));
+      if (seq === seqRef.current) {
+        setLoadError(friendlyErrorMessage(e, 'Lỗi máy chủ'));
+      }
     } finally {
-      setLoading(false);
+      if (seq === seqRef.current) setLoading(false);
     }
   }
 
   useEffect(() => {
-    let cancelled = false;
-    (async () => {
-      try {
-        const data = await fetchWardBed();
-        if (cancelled) return;
-        setAreas(data.areas);
-        setRelations(data.relations);
-      } catch (e) {
-        if (!cancelled) setLoadError(friendlyErrorMessage(e, 'Lỗi máy chủ'));
-      } finally {
-        if (!cancelled) setLoading(false);
-      }
-    })();
+    void load();
     return () => {
-      cancelled = true;
+      seqRef.current += 1;
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const grouped = useMemo(() => groupRelationsByArea(areas, relations), [areas, relations]);

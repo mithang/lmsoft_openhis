@@ -39,6 +39,7 @@ export function DrugUsageDictionary() {
   const [formError, setFormError] = useState<string | null>(null);
   // Mã yfCode vừa chép (client-side, không ghi DB).
   const [copiedCode, setCopiedCode] = useState<string | null>(null);
+  const [copyFailed, setCopyFailed] = useState(false);
   // Chặn ghi đè cũ (race): bấm Tìm/lọc liên tiếp tạo nhiều lần load song song;
   // chỉ lần load mới nhất được phép cập nhật state.
   const seqRef = useRef(0);
@@ -122,23 +123,27 @@ export function DrugUsageDictionary() {
 
   /** Chép mã yfCode vào clipboard (client-side, không ghi DB). */
   async function copyYfCode(code: string) {
+    // dot-1631: clipboard bị chặn/execCommand trả false từng vẫn hiện
+    // nút 'Đã chép' (thành công giả); nay chỉ báo đã chép khi thật,
+    // thất bại vẫn hiện mã vào ô để chép tay kèm cảnh báo.
+    let ok = false;
     try {
       if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
         await navigator.clipboard.writeText(code);
+        ok = true;
       } else {
         const ta = document.createElement('textarea');
         ta.value = code;
         document.body.appendChild(ta);
         ta.select();
-        document.execCommand('copy');
+        ok = document.execCommand('copy');
         document.body.removeChild(ta);
       }
     } catch {
-      // Clipboard bị chặn (quyền trình duyệt): vẫn hiện mã vào ô "Mã đã chép"
-      // để bác sĩ tự sao chép thủ công — không báo thành công giả.
-    } finally {
-      setCopiedCode(code);
+      ok = false;
     }
+    setCopyFailed(!ok);
+    setCopiedCode(code);
   }
 
   const usageTotalPages = usage ? Math.max(1, Math.ceil(usage.total / ROWS_PER_PAGE)) : 1;
@@ -185,7 +190,11 @@ export function DrugUsageDictionary() {
             value={copiedCode}
             className="mt-1 w-full max-w-xs rounded-md border border-slate-300 bg-white px-3 py-2 text-sm"
           />
-          <p className="mt-1 text-xs text-slate-600">Chỉ chép mã trên trình duyệt, không ghi vào cơ sở dữ liệu.</p>
+          <p className="mt-1 text-xs text-slate-600">
+            {copyFailed
+              ? 'Trình duyệt chặn chép tự động — hãy tự sao chép mã trong ô trên.'
+              : 'Chỉ chép mã trên trình duyệt, không ghi vào cơ sở dữ liệu.'}
+          </p>
         </div>
       )}
 
@@ -232,7 +241,7 @@ export function DrugUsageDictionary() {
                       header: 'Chép mã',
                       render: (r) => (
                         <AppButton type="button" variant="secondary" disabled={!r.yfCode.trim()} onClick={() => void copyYfCode(r.yfCode.trim())}>
-                          {copiedCode !== null && copiedCode === r.yfCode.trim() ? 'Đã chép' : `Chép mã ${displayText(r.yfCode)}`}
+                          {copiedCode !== null && copiedCode === r.yfCode.trim() && !copyFailed ? 'Đã chép' : `Chép mã ${displayText(r.yfCode)}`}
                         </AppButton>
                       ),
                     },

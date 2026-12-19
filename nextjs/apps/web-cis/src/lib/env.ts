@@ -8,6 +8,29 @@ function envTrimmed(name: string): string {
 function envUrl(name: string, example: string): string {
   const v = envTrimmed(name);
   if (!v) throw new Error(`Thiếu cấu hình ${name} (vd ${example})`);
+  // dot-1631: URL có ?query/#fragment/userinfo hoặc scheme lạ từng
+  // ghép thành 'http://host?x=1/api/...' fetch sai đích im lặng;
+  // chặn ngay lúc đọc cấu hình. Path tiền tố (reverse proxy) vẫn nhận.
+  let parsed: URL;
+  try {
+    parsed = new URL(v);
+  } catch {
+    throw new Error(`Cấu hình ${name} không phải URL hợp lệ (vd ${example})`);
+  }
+  const allowed =
+    name === 'REDIS_URL'
+      ? ['redis:', 'rediss:']
+      : ['http:', 'https:'];
+  if (
+    !allowed.includes(parsed.protocol) ||
+    !parsed.hostname ||
+    parsed.search !== '' ||
+    parsed.hash !== '' ||
+    parsed.username !== '' ||
+    parsed.password !== ''
+  ) {
+    throw new Error(`Cấu hình ${name} không hợp lệ (vd ${example})`);
+  }
   return v.replace(/\/+$/, '');
 }
 export function baseApiUrl(): string {

@@ -27,6 +27,16 @@ export function displayText(v: unknown): string {
   // dot-1607: số không hữu hạn (NaN/Infinity từ upstream) hiện '—'
   // như thiếu, không hiện thô 'NaN'/'Infinity' trong ô dữ liệu.
   if (typeof v === 'number' && !Number.isFinite(v)) return '—';
+  // dot-1631: object lồng từ upstream hiện '[object Object]' trong ô;
+  // mảng vô hướng nối ', ', object coi như thiếu.
+  if (Array.isArray(v)) {
+    const parts = v
+      .filter((x) => x !== null && x !== undefined && typeof x !== 'object')
+      .map((x) => String(x).trim())
+      .filter((x) => x !== '');
+    return parts.length > 0 ? parts.join(', ') : '—';
+  }
+  if (typeof v === 'object') return '—';
   const s = String(v).trim();
   return s === '' ? '—' : s;
 }
@@ -65,7 +75,42 @@ export function reasonText(fallback: string, reason: unknown): string {
  * liên tiếp + thường — từ khóa 'khoa  noi' (2 dấu cách) từng trượt
  * dòng 'Khoa Noi', tên dòng đệm/gộp khác nhau cũng trượt. */
 export function searchText(v: unknown): string {
-  return String(v ?? '').trim().toLowerCase().replace(/\s+/g, ' ');
+  // dot-1631: object thành '[object object]' nên từ khóa 'object'
+  // khớp giả mọi dòng có field lồng; chỉ vô hướng/mảng vô hướng mới tìm.
+  if (Array.isArray(v)) {
+    return v
+      .filter((x) => x !== null && x !== undefined && typeof x !== 'object')
+      .map((x) => searchText(x))
+      .filter((x) => x !== '')
+      .join(' ');
+  }
+  if (v === null || v === undefined || typeof v === 'object') return '';
+  return String(v).trim().toLowerCase().replace(/\s+/g, ' ');
+}
+
+/** Ngày/giờ query ISO hợp lệ thật (dot-1631): tham số ksrq/jsrq gọi
+ * thẳng BFF từng gửi '2026-02-30'/chuỗi rác cho DateTime? gốc
+ * (GetPatientVisitList) thành 502 khó hiểu. Nhận yyyy-MM-dd và
+ * yyyy-MM-dd[T ]HH:mm(:ss), kiểm ngày tồn tại thật. */
+export function isValidIsoDateParam(value: string): boolean {
+  const m =
+    /^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2})(?::(\d{2}))?)?$/.exec(
+      value.trim(),
+    );
+  if (!m) return false;
+  const [, y, mo, d, hh, mm, ss] = m;
+  const date = new Date(Date.UTC(Number(y), Number(mo) - 1, Number(d)));
+  if (
+    date.getUTCFullYear() !== Number(y) ||
+    date.getUTCMonth() !== Number(mo) - 1 ||
+    date.getUTCDate() !== Number(d)
+  ) {
+    return false;
+  }
+  return (
+    hh === undefined ||
+    (Number(hh) <= 23 && Number(mm) <= 59 && (ss === undefined || Number(ss) <= 59))
+  );
 }
 
 /** Gộp khoảng trắng liên tiếp (dot-1619): tìm kiếm danh mục qua

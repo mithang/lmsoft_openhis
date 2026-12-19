@@ -1,7 +1,7 @@
 'use client';
 import { friendlyErrorMessage } from '@his-next/i18n';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { AppTable, ErrorState, LoadingState } from '@his-next/ui-web';
 import { errorText, safeCount } from '@/lib/text-normalize';
@@ -39,6 +39,8 @@ function text(v: unknown): string {
   if (typeof v === 'number' && !Number.isFinite(v)) return '—';
   // dot-1563: chuỗi chỉ-khoảng-trắng hiện '—' như rỗng (không ô trắng),
   // giá trị đệm hiển thị đã trim như các nhãn mã dot-1535/1548.
+  // dot-1631: object hiện '[object Object]' như displayText.
+  if (typeof v === 'object') return '—';
   const s = String(v).trim();
   return s === '' ? '—' : s;
 }
@@ -131,7 +133,11 @@ export function UsersClient() {
   const [pageSize, setPageSize] = useState<number>(5);
   const [order, setOrder] = useState<'asc' | 'desc'>('asc');
 
+  // dot-1631: đổi khoa/trang/thứ tự nhanh, response cũ về muộn từng
+  // ghi đè danh sách mới (rows/total lệch trang đang xem).
+  const seqRef = useRef(0);
   const load = useCallback(async () => {
+    const seq = ++seqRef.current;
     setRows(null);
     setLoadError(null);
     const params = new URLSearchParams({
@@ -153,10 +159,13 @@ export function UsersClient() {
           ),
         );
       }
+      if (seq !== seqRef.current) return;
       setRows(body.data);
       setTotal(safeCount(body.total, body.data.length));
     } catch (e: unknown) {
-      setLoadError(friendlyErrorMessage(e, 'Không tải được dữ liệu'));
+      if (seq === seqRef.current) {
+        setLoadError(friendlyErrorMessage(e, 'Không tải được dữ liệu'));
+      }
     }
   }, [page, pageSize, order, appliedKeyword, dept]);
 

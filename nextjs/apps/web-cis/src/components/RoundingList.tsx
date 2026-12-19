@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ROUNDING_FILTER_LABELS,
   ROUNDING_LIMITS,
@@ -41,24 +41,35 @@ export function RoundingList() {
   const [filter, setFilter] = useState<RoundingFilter>('all');
   const [ward, setWard] = useState('');
 
+  // dot-1631: nút làm mới không khóa khi đang tải, bấm 2 lần response
+  // cũ về muộn ghi đè danh sách + giờ cập nhật mới.
+  const seqRef = useRef(0);
   const load = useCallback(async () => {
+    const seq = ++seqRef.current;
     setLoading(true);
     setError(null);
     try {
       const res = await fetch('/api/cis/danh-sach-noi-tru');
-      const json = (await res.json()) as { ok: boolean; data?: unknown; error?: string };
-      if (!json.ok || !Array.isArray(json.data)) {
-        setError(errorText('Không tải được danh sách đi buồng.', json.error));
+      const json = (await res.json().catch(() => null)) as
+        | { ok: boolean; data?: unknown; error?: string }
+        | null;
+      if (seq !== seqRef.current) return;
+      // dot-1631: HTTP lỗi kèm ok:true từng hiện danh sách như thành
+      // công (điểm còn sót sau dot-1619); JSON hỏng cũng vào nhánh lỗi.
+      if (!res.ok || !json?.ok || !Array.isArray(json.data)) {
+        setError(errorText('Không tải được danh sách đi buồng.', json?.error));
         setEntries(null);
         return;
       }
       setEntries(json.data as RoundingRow[]);
       setLastRefresh(new Date());
     } catch {
-      setError('Không kết nối được máy chủ, vui lòng thử lại.');
-      setEntries(null);
+      if (seq === seqRef.current) {
+        setError('Không kết nối được máy chủ, vui lòng thử lại.');
+        setEntries(null);
+      }
     } finally {
-      setLoading(false);
+      if (seq === seqRef.current) setLoading(false);
     }
   }, []);
 

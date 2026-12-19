@@ -62,9 +62,13 @@ export function decodeJwtExp(token: string): number | null {
 export function tokenCacheExpiresAtMs(token: string, nowMs = Date.now()): number {
   const exp = decodeJwtExp(token);
   if (exp === null) return nowMs + 60_000;
-  const expMs = exp * 1000;
-  if (!Number.isFinite(expMs) || expMs <= nowMs) return nowMs;
-  return Math.min(expMs, nowMs + 3_600_000);
+  // dot-1631 (verify dot-1619 FAIL): exp cực lớn (1e308) nhân 1000
+  // tràn Infinity nên nhánh không-hữu-hạn trả now (cache chết ngay,
+  // xin token lại mỗi request) thay vì trần 1h như test khóa. So exp
+  // (giây) với mốc giây trước khi nhân để không tràn.
+  if (exp <= nowMs / 1000) return nowMs;
+  if (exp >= (nowMs + 3_600_000) / 1000) return nowMs + 3_600_000;
+  return exp * 1000;
 }
 
 interface CachedToken {

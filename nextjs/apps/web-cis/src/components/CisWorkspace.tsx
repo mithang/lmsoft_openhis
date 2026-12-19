@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { AppButton } from '@his-next/ui-web';
 import { CIS_WORKSPACES } from '@/lib/cis-workspaces';
 import { cisWorkspaceColumns } from '@/lib/cis-sensitive';
@@ -20,8 +20,12 @@ export function CisWorkspace({ slug }: { slug: string }) {
   const [rows, setRows] = useState<Record<string, unknown>[] | null>(null);
   const [total, setTotal] = useState<number | null>(null);
 
+  // dot-1631: tải tự động + tra cứu tay song song, response cũ về
+  // muộn ghi đè kết quả mới như các search đã có seqRef.
+  const seqRef = useRef(0);
   async function load(args: Record<string, unknown>) {
     if (!cfg) return;
+    const seq = ++seqRef.current;
     setLoading(true);
     setError(null);
     try {
@@ -36,6 +40,7 @@ export function CisWorkspace({ slug }: { slug: string }) {
       if (!res.ok || !json?.ok) {
         throw new Error(errorText('Lỗi tải dữ liệu', json?.error));
       }
+      if (seq !== seqRef.current) return;
       const d = json.data as { rows?: unknown; records?: number } | unknown[];
       const list = Array.isArray(d) ? d : Array.isArray(d?.rows) ? (d.rows as unknown[]) : d ? [d] : [];
       setRows(list.map((r) => (r && typeof r === 'object' ? (r as Record<string, unknown>) : { value: r })));
@@ -44,10 +49,12 @@ export function CisWorkspace({ slug }: { slug: string }) {
         !Array.isArray(d) ? safeCount(d?.records, list.length) : list.length,
       );
     } catch (e) {
-      setError(friendlyErrorMessage(e, 'Không kết nối được máy chủ'));
-      setRows(null);
+      if (seq === seqRef.current) {
+        setError(friendlyErrorMessage(e, 'Không kết nối được máy chủ'));
+        setRows(null);
+      }
     } finally {
-      setLoading(false);
+      if (seq === seqRef.current) setLoading(false);
     }
   }
 

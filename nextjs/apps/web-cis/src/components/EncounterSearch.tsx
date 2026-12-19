@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { AppButton } from '@his-next/ui-web';
 import { BlockedPanel } from './BlockedPanel';
 import { cleanSearchFilters, blockedErrorText } from '@/lib/text-normalize';
@@ -14,8 +14,11 @@ export function EncounterSearch() {
   const [result, setResult] = useState<{ ok: boolean; error?: string; detail?: string; endpoint?: string; unlock?: string } | null>(null);
   const [filters, setFilters] = useState({jzId: '', mzh: '', xm: ''});
 
+  // dot-1631: submit lại khi request cũ chưa về, response cũ ghi đè.
+  const seqRef = useRef(0);
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
+    const seq = ++seqRef.current;
     setLoading(true);
     setResult(null);
     try {
@@ -25,6 +28,7 @@ export function EncounterSearch() {
       const json = (await res.json().catch(() => null)) as
         | { ok: boolean; error?: string; detail?: string; endpoint?: string; unlock?: string }
         | null;
+      if (seq !== seqRef.current) return;
       // dot-1619: HTTP lỗi kèm ok:true không hiện 'Đã tải dữ liệu'.
       setResult(
         json
@@ -32,9 +36,11 @@ export function EncounterSearch() {
           : { ok: false, error: 'Không kết nối được máy chủ, vui lòng thử lại' },
       );
     } catch {
-      setResult({ ok: false, error: 'Không kết nối được máy chủ, vui lòng thử lại' });
+      if (seq === seqRef.current) {
+        setResult({ ok: false, error: 'Không kết nối được máy chủ, vui lòng thử lại' });
+      }
     } finally {
-      setLoading(false);
+      if (seq === seqRef.current) setLoading(false);
     }
   }
 

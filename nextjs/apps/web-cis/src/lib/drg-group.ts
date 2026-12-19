@@ -46,11 +46,17 @@ export class DrgRecordNotFoundError extends Error {
 export function parseAge(value: string | number | null | undefined): number | null {
   if (value === null || value === undefined) return null;
   // dot-1607: tuổi âm không hợp lệ -> null (trước gửi age âm vào engine).
-  if (typeof value === 'number') return Number.isFinite(value) && value >= 0 ? Math.trunc(value) : null;
-  const m = /-?\d+/.exec(value.trim());
+  if (typeof value === 'number') {
+    return Number.isFinite(value) && value >= 0 && value <= 150
+      ? Math.trunc(value)
+      : null;
+  }
+  // dot-1631: neo đầu chuỗi — 'abc25' từng thành tuổi 25 gửi engine;
+  // tuổi >150 không thể là tuổi người, coi như dữ liệu hỏng.
+  const m = /^-?\d+/.exec(value.trim());
   if (!m) return null;
   const age = Number.parseInt(m[0], 10);
-  return age >= 0 ? age : null;
+  return age >= 0 && age <= 150 ? age : null;
 }
 
 /** Số ngày nội trú: hiệu ngày dương lịch (bỏ giờ) từ ryrq tới hôm nay, tối thiểu 0. */
@@ -59,6 +65,19 @@ export function calcInHospitalDays(ryrq: string | null | undefined, now: Date): 
   // 'T2024-..' không parse được dù ngày thật hợp lệ.
   const raw = (ryrq ?? '').trim();
   if (!raw) return null;
+  // dot-1631: JS cuộn '2026-02-30' thành 02/03 nên số ngày nội trú
+  // lệch im lặng; ngày ISO không tồn tại -> null như ngày hỏng.
+  const iso = /^(\d{4})-(\d{2})-(\d{2})/.exec(raw);
+  if (iso) {
+    const check = new Date(Date.UTC(Number(iso[1]), Number(iso[2]) - 1, Number(iso[3])));
+    if (
+      check.getUTCFullYear() !== Number(iso[1]) ||
+      check.getUTCMonth() !== Number(iso[2]) - 1 ||
+      check.getUTCDate() !== Number(iso[3])
+    ) {
+      return null;
+    }
+  }
   const d = new Date(raw.replace(' ', 'T'));
   if (Number.isNaN(d.getTime())) return null;
   const start = new Date(d.getFullYear(), d.getMonth(), d.getDate());
