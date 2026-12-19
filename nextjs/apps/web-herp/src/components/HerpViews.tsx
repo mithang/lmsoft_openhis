@@ -6,6 +6,9 @@ import {
   buildYySupplierQuery, mapYySupplierOptions, type YySupplierOption,
 } from '@/lib/mua-hang-yy';
 import { fieldLabel, formatCellValue, friendlyErrorMessage } from '@his-next/i18n';
+import {
+  buildDetailFormPayload, validateDetailForm, type DetailFormConfig,
+} from '@/lib/herp-detail-form';
 
 /**
  * View nghiệp vụ Herp dùng chung (dot-146): lưới dữ liệu thật từ BFF
@@ -169,6 +172,15 @@ export interface HerpGridConfig {
   /** dot-1311 opt-in: nút trên từng dòng panel chi tiết (params map từ dòng
    * chi tiết, vd crkmxId của kf_crkmx); thiếu = panel read-only như cũ. */
   detailRowActions?: HerpRowAction[];
+  /** dot-1614 opt-in: tiêu đề panel chi tiết theo tab gốc (vd
+   * 'Người liên hệ' Supplier/Form) + trường tên dòng cha đi kèm;
+   * thiếu = 'Chi tiết {id}' như cũ. */
+  detailTitle?: string;
+  detailTitleField?: string;
+  /** dot-1614 opt-in: form thêm/sửa ngay trong panel chi tiết
+   * (tab Người liên hệ gốc: ô + Xóa trắng/Xác nhận + lưới, sửa
+   * bằng btn_edit nạp dòng lên ô); thiếu = panel chỉ xem như cũ. */
+  detailForm?: DetailFormConfig;
   /** Nút toolbar gọi action ghi không cần dòng (vd sinh số, kết chuyển). */
   toolbarActions?: HerpRowAction[];
   note?: string;
@@ -284,6 +296,9 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
   const [form, setForm] = useState<Record<string, string> | null>(null);
   const [editingId, setEditingId] = useState('');
   const [detail, setDetail] = useState<{ title: string; rows: Row[]; source?: Row } | null>(null);
+  // dot-1614: ô form chi tiết + Id dòng đang sửa (#hdId gốc).
+  const [detailForm, setDetailForm] = useState<Record<string, string>>({});
+  const [detailEditingId, setDetailEditingId] = useState('');
   // dot-1431: option select động (mốc kiểm kê/kết chuyển) + lỗi nạp riêng
   // (không bị load lưới xóa mất, trang không vỡ khi action mốc lỗi).
   const [dynamicOptions, setDynamicOptions] = useState<Record<string, HerpSelectOption[]>>({});
@@ -741,7 +756,44 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
   /** dot-1311: ghi từ dòng chi tiết xong tải lại panel (fph mới) từ dòng nguồn. */
   async function runDetailRowAction(a: HerpRowAction, detailRow: Row) {
     const ok = await runRowAction(a, detailRow);
-    if (ok && detail?.source) await showDetail(detail.source);
+    if (ok) {
+      // dot-1614: xóa đúng dòng đang nạp lên ô thì xóa trắng ô
+      // (LoadContacts gốc cleanContactInput sau mỗi ghi).
+      if (detailEditingId && String(detailRow[idField] ?? '') === detailEditingId) {
+        setDetailForm({});
+        setDetailEditingId('');
+      }
+      if (detail?.source) await showDetail(detail.source);
+    }
+  }
+
+  /** dot-1614: Xác nhận tab Người liên hệ gốc — validate đúng câu
+   * gốc, POST ContactSubmit {contact:{...,keyWord,id?}}, xong
+   * tải lại lưới liên hệ + xóa trắng ô như LoadContacts gốc. */
+  async function submitDetailForm() {
+    const cfg = config.detailForm;
+    if (!cfg || !detail?.source) return;
+    const parentId = String(detail.source[idField] ?? '');
+    const invalid = validateDetailForm(cfg, detailForm, parentId);
+    if (invalid) {
+      setNotice('');
+      setError(invalid);
+      return;
+    }
+    setNotice('');
+    setError('');
+    try {
+      const data = await bffPost(
+        cfg.submitAction,
+        buildDetailFormPayload(cfg, detailForm, parentId, detailEditingId),
+      );
+      setNotice(ackMessage(data));
+      setDetailForm({});
+      setDetailEditingId('');
+      await showDetail(detail.source);
+    } catch (e) {
+      setError(friendlyErrorMessage(e, 'Lưu thất bại'));
+    }
   }
 
   const actionVisible = (a: HerpRowAction, row: Row) =>
@@ -801,7 +853,18 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
           : data && typeof data === 'object'
             ? [data as Row]
             : [];
-      setDetail({ title: `Chi tiết ${fmt(row[idField] ?? '')}`, rows: list, source: row });
+      const titleName = config.detailTitleField ? fmt(row[config.detailTitleField] ?? '') : '';
+      setDetail({
+        title: config.detailTitle
+          ? (titleName && titleName !== '—' ? `${config.detailTitle} — ${titleName}` : config.detailTitle)
+          : `Chi tiết ${fmt(row[idField] ?? '')}`,
+        rows: list, source: row,
+      });
+      // dot-1614: mở/tải lại panel thì xóa trắng ô liên hệ như
+      // LoadContacts/cleanContactInput gốc, không mang ô của
+      // nhà cung cấp trước sang.
+      setDetailForm({});
+      setDetailEditingId('');
     } catch (e) {
       setError(friendlyErrorMessage(e, 'Không tải được chi tiết'));
     }
@@ -1107,8 +1170,37 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
         <section className="mt-6 rounded-md border border-slate-200 p-4" aria-label="Chi tiết">
           <div className="flex items-center justify-between">
             <h2 className="font-semibold text-slate-900">{detail.title}</h2>
-            <button type="button" className={btn2Cls} onClick={() => setDetail(null)}>Đóng</button>
+            <button type="button" className={btn2Cls} onClick={() => { setDetail(null); setDetailForm({}); setDetailEditingId(''); }}>Đóng</button>
           </div>
+          {config.detailForm ? (
+            <form
+              noValidate
+              className="mt-3 grid gap-3 md:grid-cols-3"
+              onSubmit={(e) => { e.preventDefault(); void submitDetailForm(); }}
+            >
+              {config.detailForm.fields.map((f) => (
+                <label key={f.name} className="flex flex-col gap-1 text-sm text-slate-700">
+                  {f.label}{f.required ? ' *' : ''}
+                  <input
+                    className={inputCls}
+                    type="text"
+                    placeholder={f.placeholder ?? f.label}
+                    value={detailForm[f.name] ?? ''}
+                    onChange={(e) => setDetailForm({ ...detailForm, [f.name]: e.target.value })}
+                  />
+                </label>
+              ))}
+              <div className="flex items-end gap-2">
+                <button
+                  type="button" className={btn2Cls}
+                  onClick={() => { setDetailForm({}); setDetailEditingId(''); }}
+                >
+                  Xóa trắng
+                </button>
+                <button type="submit" className={btnCls}>Xác nhận</button>
+              </div>
+            </form>
+          ) : null}
           {detail.rows.length === 0 ? (
             <p className="mt-2 text-sm text-slate-500">Không có dòng chi tiết.</p>
           ) : (
@@ -1119,7 +1211,7 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
                     {(config.detailColumns ?? Object.keys(detail.rows[0]).filter((k) => !/organizeid/i.test(k)).slice(0, 8).map((k) => ({ key: k, label: LABELS[k] ?? fieldLabel(k) }))).map((c) => (
                       <th key={c.key} className="px-2 py-2 font-semibold">{c.label}</th>
                     ))}
-                    {config.detailRowActions?.length ? (
+                    {(config.detailRowActions?.length || config.detailForm) ? (
                       <th className="px-2 py-2 font-semibold">Thao tác</th>
                     ) : null}
                   </tr>
@@ -1130,10 +1222,25 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
                       {(config.detailColumns ?? Object.keys(detail.rows[0]).filter((k) => !/organizeid/i.test(k)).slice(0, 8).map((k) => ({ key: k, label: LABELS[k] ?? fieldLabel(k) }))).map((c) => (
                         <td key={c.key} className="px-2 py-2 text-slate-800">{formatColumnCell(c, r[c.key])}</td>
                       ))}
-                      {config.detailRowActions?.length ? (
+                      {(config.detailRowActions?.length || config.detailForm) ? (
                         <td className="px-2 py-2">
                           <div className="flex flex-wrap gap-1">
-                            {config.detailRowActions.filter((a) => actionVisible(a, r)).map((a) => (
+                            {config.detailForm ? (
+                              <button
+                                type="button" className={btn2Cls}
+                                onClick={() => {
+                                  const f: Record<string, string> = {};
+                                  for (const fld of config.detailForm!.fields) {
+                                    f[fld.name] = String(r[fld.name] ?? '');
+                                  }
+                                  setDetailForm(f);
+                                  setDetailEditingId(String(r[idField] ?? ''));
+                                }}
+                              >
+                                Sửa
+                              </button>
+                            ) : null}
+                            {(config.detailRowActions ?? []).filter((a) => actionVisible(a, r)).map((a) => (
                               <button key={a.label} type="button" className={btn2Cls} onClick={() => void runDetailRowAction(a, r)}>
                                 {a.label}
                               </button>

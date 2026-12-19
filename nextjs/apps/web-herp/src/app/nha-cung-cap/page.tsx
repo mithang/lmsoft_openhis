@@ -32,7 +32,7 @@ export default async function Page() {
         // gốc (Tên/Viết tắt đầu/Điện thoại công ty/Loại công ty
         // mặc định Distributor=2), zt checkbox Hiệu lực checked.
         // Tab Người liên hệ gốc: panel chi tiết SupplierContacts
-        // bên dưới (thêm/sửa/xóa liên hệ chưa có ở Next).
+        // bên dưới kèm form thêm/sửa/xóa liên hệ (dot-1614).
         formFields: [
           { name: 'name', label: 'Tên', required: true, placeholder: 'Vui lòng nhập tên' },
           { name: 'py', label: 'Viết tắt đầu', required: true },
@@ -48,6 +48,26 @@ export default async function Page() {
         ],
         deleteAction: 'SupplierDelete',
         detailAction: 'SupplierContacts', detailParam: 'id', detailColumns: SUPPLIER_CONTACT_COLUMNS,
+        // dot-1614 tab Người liên hệ Supplier/Form gốc: ô Họ tên*/
+        // Di động*/Chức vụ/Điện thoại cố định/Email + Xóa trắng/
+        // Xác nhận, lưới cột Thao tác Xóa (DeleteContacts), sửa
+        // nạp dòng lên ô (btn_edit). ContactSubmit nhận
+        // {contact:{...,keyWord:supplierId,id?}}, ContactDelete
+        // nhận {id} (HerpIdRequest) — allowlist đã có sẵn.
+        detailTitle: 'Người liên hệ', detailTitleField: 'name',
+        detailForm: {
+          title: 'Người liên hệ', submitAction: 'ContactSubmit',
+          entityKey: 'contact', parentParam: 'keyWord',
+          parentRequiredMessage: 'Vui lòng lưu thông tin cơ bản của nhà cung cấp trước khi sửa thông tin người liên hệ',
+          fields: [
+            { name: 'contactName', label: 'Họ tên', required: true, placeholder: 'Vui lòng nhập tên', requiredMessage: 'Họ tên người liên hệ là bắt buộc' },
+            { name: 'telphone', label: 'Di động', required: true, requiredMessage: 'Số di động của người liên hệ là bắt buộc' },
+            { name: 'duties', label: 'Chức vụ' },
+            { name: 'phone', label: 'Điện thoại cố định' },
+            { name: 'email', label: 'Email' },
+          ],
+        },
+        detailRowActions: [{ label: 'Xóa', action: 'ContactDelete', params: { id: 'Id' } }],
       }} />
     </Shell>
   );
