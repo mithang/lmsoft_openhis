@@ -41,7 +41,8 @@ export function CisWriteForm({ slug }: { slug: string }) {
         body: JSON.stringify({ slug, action: cfg.action, args: coerced.args }),
       });
       const json = (await res.json()) as { ok: boolean; error?: string; data?: unknown };
-      if (!json.ok) throw new Error(json.error || 'Lỗi ghi dữ liệu');
+      // dot-463: HTTP lỗi không được báo thành công dù body có ok:true.
+      if (!res.ok || !json.ok) throw new Error(json.error || 'Lỗi ghi dữ liệu');
       setResult(typeof json.data === 'string' ? json.data || 'Thành công' : JSON.stringify(json.data ?? { ok: true }, null, 2));
     } catch (e) {
       setError(friendlyErrorMessage(e, 'Không kết nối được máy chủ'));

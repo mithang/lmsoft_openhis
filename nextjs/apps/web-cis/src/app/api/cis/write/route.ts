@@ -3,7 +3,13 @@ import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { getSession, SESSION_COOKIE } from '@/lib/session';
 import { invokeCis } from '@/lib/cis-api';
-import { findCisWriteAction, validateCisWriteArgs } from '@/lib/cis-write';
+import {
+  CONSULTATION_STATUS_SCOPE,
+  findCisWriteAction,
+  validateCisWriteArgs,
+  validateConsultationStatusArgs,
+  verifyConsultationStatusResult,
+} from '@/lib/cis-write';
 
 /**
  * POST /api/cis/write — BFF ghi CIS theo allowlist action gốc (dot-149).
@@ -28,19 +34,44 @@ export async function POST(req: NextRequest) {
   if (!cfg) {
     return NextResponse.json({ ok: false, error: `Thao tác ghi không nằm trong allowlist: ${parsed.data.slug}/${parsed.data.action}` }, { status: 403 });
   }
+  const identity = {
+    account: operator.userCode ?? undefined,
+    userId: operator.userId ?? undefined,
+    userName: operator.userName ?? undefined,
+    rygh: operator.rygh ?? undefined,
+    departmentCode: operator.departmentCode ?? undefined,
+    organizeId: operator.organizeId ?? operator.topOrganizeId ?? undefined,
+  };
+  const args = parsed.data.args ?? {};
   // dot-454: deep-validate required/hình dạng JSON lồng nhau ở BFF trước
   // khi gọi domain gốc; args hợp lệ giữ nguyên, không mutate.
-  const invalid = validateCisWriteArgs(cfg, parsed.data.args ?? {});
+  const invalid = validateCisWriteArgs(cfg, args);
   if (invalid) return NextResponse.json({ ok: false, error: invalid.error }, { status: 400 });
+  // dot-463: Updatesqzt void/no-op im lặng khi không thấy đơn — kiểm trước,
+  // đọc lại sau; entity đọc lại chỉ dùng nội bộ (có zjh/kh), không trả browser.
+  const isConsultationStatus = parsed.data.slug === 'hoi-chan' && cfg.action === 'Updatesqzt';
+  const consultation = isConsultationStatus ? validateConsultationStatusArgs(args) : null;
+  if (consultation && 'error' in consultation) {
+    return NextResponse.json({ ok: false, error: consultation.error }, { status: 400 });
+  }
   try {
-    const data = await invokeCis(cfg.service, cfg.method, parsed.data.args ?? {}, {
-      account: operator.userCode ?? undefined,
-      userId: operator.userId ?? undefined,
-      userName: operator.userName ?? undefined,
-      rygh: operator.rygh ?? undefined,
-      departmentCode: operator.departmentCode ?? undefined,
-      organizeId: operator.organizeId ?? operator.topOrganizeId ?? undefined,
-    });
+    const data = await invokeCis(cfg.service, cfg.method, consultation ? { Id: consultation.Id, sqzt: consultation.sqzt } : args, identity);
+    if (consultation) {
+      let readBack: unknown;
+      try {
+        readBack = await invokeCis('IClinicApplyRepo', 'GetYczl', { Id: consultation.Id }, identity);
+      } catch (e) {
+        throw new Error(
+          `Đã gửi cập nhật nhưng chưa xác nhận được trạng thái hội chẩn: ${friendlyErrorMessage(e, 'Lỗi API gốc')} — kiểm tra lại danh sách trước khi gửi lại.`,
+        );
+      }
+      const verifyError = verifyConsultationStatusResult(consultation.sqzt, readBack);
+      if (verifyError) throw new Error(verifyError);
+      return NextResponse.json({
+        ok: true,
+        data: { ok: true, sqzt: consultation.sqzt, scope: CONSULTATION_STATUS_SCOPE },
+      });
+    }
     return NextResponse.json({ ok: true, data });
   } catch (e) {
     return NextResponse.json({ ok: false, error: friendlyErrorMessage(e, 'Lỗi API gốc') }, { status: 502 });

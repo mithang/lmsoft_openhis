@@ -293,7 +293,7 @@ export const CIS_WRITE_ACTIONS: Record<string, CisWriteAction[]> = {
         { name: 'Id', label: 'Mã đơn hội chẩn', required: true },
         { name: 'sqzt', label: 'Trạng thái', type: 'number', required: true, options: [{ value: '', label: '— Chọn trạng thái —' }, { value: '1', label: '1 — Chờ xác nhận' }, { value: '2', label: '2 — Đang khám bệnh' }, { value: '3', label: '3 — Đã kết thúc' }, { value: '4', label: '4 — Đã trả lại' }] },
       ],
-      note: 'Bản gốc; tổ chức từ phiên đăng nhập. /bản gốc gọi API phòng khám từ xa bên ngoài — chưa có API tương đương, không giả lập.',
+      note: 'Chỉ cập nhật trạng thái nội bộ (tổ chức từ phiên đăng nhập) và đọc lại để xác nhận; chưa thông báo API phòng khám từ xa bên ngoài — không giả lập.',
     },
   ],
   'lich-hen-phong-kham': [
@@ -411,6 +411,41 @@ export function validateCisWriteArgs(
         }
       }
     }
+  }
+  return null;
+}
+
+/**
+ * dot-463: Updatesqzt gốc là void và im lặng không làm gì khi không tìm thấy
+ * đơn (Id sai/khác tổ chức/zt≠1), nhưng CisController vẫn trả code 10000 +
+ * {ok:true} — UI sẽ báo thành công giả. BFF phải kiểm tham số trước khi ghi
+ * và đọc lại GetYczl sau khi ghi; chỉ báo thành công khi sqzt khớp yêu cầu.
+ * Phạm vi thành công chỉ là trạng thái nội bộ: luồng gốc Accept/Back còn gọi
+ * API phòng khám từ xa bên ngoài, đường này không gọi và không giả lập.
+ */
+export const CONSULTATION_STATUS_SCOPE =
+  'Chỉ cập nhật trạng thái hội chẩn nội bộ; chưa thông báo API phòng khám từ xa bên ngoài.';
+
+export function validateConsultationStatusArgs(
+  args: Record<string, unknown>,
+): { Id: string; sqzt: number } | { error: string } {
+  const Id = typeof args.Id === 'string' ? args.Id.trim() : '';
+  if (!Id) return { error: 'Thiếu mã đơn hội chẩn' };
+  const sqzt = typeof args.sqzt === 'number' || typeof args.sqzt === 'string' ? Number(args.sqzt) : NaN;
+  if (!Number.isInteger(sqzt) || sqzt < 1 || sqzt > 4) {
+    return { error: 'Trạng thái hội chẩn phải là một trong các giá trị 1, 2, 3, 4' };
+  }
+  return { Id, sqzt };
+}
+
+/** null = đã xác nhận; ngược lại là thông báo lỗi, không được báo thành công. */
+export function verifyConsultationStatusResult(requestedSqzt: number, readBack: unknown): string | null {
+  if (!readBack || typeof readBack !== 'object') {
+    return 'Không tìm thấy đơn hội chẩn thuộc tổ chức hiện tại — trạng thái chưa được cập nhật.';
+  }
+  const current = Number((readBack as { sqzt?: unknown }).sqzt);
+  if (!Number.isInteger(current) || current !== requestedSqzt) {
+    return `Chưa xác nhận được trạng thái hội chẩn (yêu cầu ${requestedSqzt}, hiện tại ${Number.isInteger(current) ? current : 'không rõ'}) — kiểm tra lại danh sách trước khi gửi lại.`;
   }
   return null;
 }
