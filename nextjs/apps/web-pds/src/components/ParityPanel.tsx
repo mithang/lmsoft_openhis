@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppButton, AppTable } from '@his-next/ui-web';
 import { foldSearchText, formatCellValue, friendlyErrorMessage } from '@his-next/i18n';
+import { fetchParityOptions } from '@/lib/yfbm-options';
 
 /**
  * dot-150 — bảng + form dùng chung cho các trang parity PDS.
@@ -35,12 +36,25 @@ export interface ParityField {
   optionsParams?: Record<string, unknown>;
   idField?: string;
   textField?: string;
+  /**
+   * dot-1487: mặc định = phần tử đầu options động (gốc: CurrentYfbm =
+   * FirstOrDefault danh sách kho của user). Chỉ khai cho "kho hiện tại";
+   * kho đích/nhận không khai — người dùng phải chọn.
+   */
+  defaultFirstOption?: boolean;
 }
 
 export interface ParityFilter {
   name: string;
   label: string;
-  options: { value: string; label: string }[];
+  /** Options tĩnh; bỏ trống khi dùng optionsEndpoint (dot-1487 kho động). */
+  options?: { value: string; label: string }[];
+  optionsEndpoint?: string;
+  optionsParams?: Record<string, unknown>;
+  idField?: string;
+  textField?: string;
+  /** Mặc định phần tử đầu options động — xem ParityField.defaultFirstOption. */
+  defaultFirstOption?: boolean;
   defaultValue?: string;
   /** Bước nhập số (vd '1' cho số nguyên); mặc định 'any' để nhập thập phân giá. */
   step?: string;
@@ -134,7 +148,7 @@ export function ParityPanel({ config }: { config: ParityConfig }) {
   const [page, setPage] = useState(1);
   const [keyword, setKeyword] = useState('');
   const [filters, setFilters] = useState<Record<string, string>>(() =>
-    Object.fromEntries((config.filters ?? []).map((f) => [f.name, f.defaultValue ?? f.options[0]?.value ?? ''])),
+    Object.fromEntries((config.filters ?? []).map((f) => [f.name, f.defaultValue ?? f.options?.[0]?.value ?? ''])),
   );
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -186,7 +200,38 @@ export function ParityPanel({ config }: { config: ParityConfig }) {
   );
 
   useEffect(() => {
-    void load(1, '', filters);
+    // dot-1487: filter động (kho theo phiên) phải nạp options trước lần tải
+    // đầu để mặc định phần tử đầu áp dụng ngay — không tải với kho rỗng rồi
+    // tải lại. Options lỗi/rỗng vẫn tải một lần với giá trị hiện có (trung
+    // thực: backend trả lỗi/rỗng nguyên văn, không bịa kho demo).
+    const dynamicFilters = (config.filters ?? []).filter((f) => f.optionsEndpoint);
+    if (dynamicFilters.length === 0) {
+      void load(1, '', filters);
+      return;
+    }
+    void (async () => {
+      const next = { ...filters };
+      await Promise.all(
+        dynamicFilters.map(async (f) => {
+          try {
+            const opts = await fetchParityOptions(
+              f.optionsEndpoint!,
+              f.optionsParams ?? {},
+              f.idField ?? 'id',
+              f.textField ?? 'text',
+            );
+            setOptions((prev) => ({ ...prev, [f.name]: opts }));
+            if (f.defaultFirstOption && !next[f.name] && opts[0]) next[f.name] = opts[0].value;
+          } catch {
+            setOptions((prev) => ({ ...prev, [f.name]: [] }));
+          }
+        }),
+      );
+      setFilters(next);
+      void load(1, '', next);
+    })();
+    // Chỉ chạy một lần khi mount (filters khởi tạo từ config tĩnh).
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
@@ -194,22 +239,23 @@ export function ParityPanel({ config }: { config: ParityConfig }) {
       if (!f.optionsEndpoint) continue;
       void (async () => {
         try {
-          const data = await callParity<unknown>(f.optionsEndpoint!, f.optionsParams ?? {});
-          const arr = Array.isArray(data) ? (data as Row[]) : [];
-          setOptions((prev) => ({
-            ...prev,
-            [f.name]: arr
-              .map((r) => ({
-                value: String(r[f.idField ?? 'id'] ?? ''),
-                label: String(r[f.textField ?? 'text'] ?? r[f.idField ?? 'id'] ?? ''),
-              }))
-              .filter((o) => o.value !== ''),
-          }));
+          const opts = await fetchParityOptions(
+            f.optionsEndpoint!,
+            f.optionsParams ?? {},
+            f.idField ?? 'id',
+            f.textField ?? 'text',
+          );
+          setOptions((prev) => ({ ...prev, [f.name]: opts }));
+          if (f.defaultFirstOption && opts[0]) {
+            setForm((prev) => (prev[f.name] ? prev : { ...prev, [f.name]: opts[0].value }));
+          }
         } catch {
           /* lookup lỗi: select trống, form vẫn gửi được giá trị nhập tay nếu text */
+          setOptions((prev) => ({ ...prev, [f.name]: [] }));
         }
       })();
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
@@ -217,7 +263,7 @@ export function ParityPanel({ config }: { config: ParityConfig }) {
   function openCreate() {
     setEditing(null);
     setEditingBase(null);
-    setForm(Object.fromEntries((config.formFields ?? []).map((f) => [f.name, f.defaultValue ?? ''])));
+    setForm(Object.fromEntries((config.formFields ?? []).map((f) => [f.name, f.defaultValue ?? (f.defaultFirstOption ? (options[f.name]?.[0]?.value ?? '') : '')])));
     setFormOpen(true);
     setNotice('');
   }
@@ -425,9 +471,14 @@ export function ParityPanel({ config }: { config: ParityConfig }) {
                 void load(1, keyword, next);
               }}
             >
-              {f.options.map((o) => (
+              {(f.options ?? options[f.name] ?? []).length === 0 ? (
+                <option value="">
+                  {f.optionsEndpoint && options[f.name] ? 'Chưa có kho được gán' : 'Đang tải…'}
+                </option>
+              ) : null}
+              {(f.options ?? options[f.name] ?? []).map((o) => (
                 <option key={o.value} value={o.value}>
-                  {o.label}
+                  {f.optionsEndpoint ? `${o.label} (${o.value})` : o.label}
                 </option>
               ))}
             </select>

@@ -1,7 +1,8 @@
 'use client';
 import { friendlyErrorMessage } from '@his-next/i18n';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { fetchParityOptions, type SelectOption } from '@/lib/yfbm-options';
 import { AppButton } from '@his-next/ui-web';
 
 /**
@@ -21,6 +22,14 @@ export interface StockField {
   /** Bước nhập số (vd '1' cho số nguyên); mặc định 'any' để nhập thập phân giá. */
   step?: string;
   options?: { value: string; label: string }[];
+  /** dot-1487: options động từ endpoint allowlist (kho theo phiên). */
+  optionsEndpoint?: string;
+  optionsParams?: Record<string, unknown>;
+  idField?: string;
+  textField?: string;
+  /** Mặc định phần tử đầu options động (gốc CurrentYfbm = FirstOrDefault);
+   * chỉ cho "kho hiện tại", kho đích/nhận/xuất phải tự chọn. */
+  defaultFirstOption?: boolean;
 }
 
 export interface StockResultColumn {
@@ -55,6 +64,32 @@ export function StockActionPanel({ config }: { config: StockActionConfig }) {
   const [error, setError] = useState('');
   const [result, setResult] = useState('');
   const [resultRows, setResultRows] = useState<Record<string, unknown>[] | null>(null);
+  const [options, setOptions] = useState<Record<string, SelectOption[]>>({});
+
+  useEffect(() => {
+    for (const f of config.fields) {
+      if (!f.optionsEndpoint) continue;
+      void (async () => {
+        try {
+          const opts = await fetchParityOptions(
+            f.optionsEndpoint!,
+            f.optionsParams ?? {},
+            f.idField ?? 'id',
+            f.textField ?? 'text',
+          );
+          setOptions((prev) => ({ ...prev, [f.name]: opts }));
+          if (f.defaultFirstOption && opts[0]) {
+            setForm((prev) => (prev[f.name] ? prev : { ...prev, [f.name]: opts[0].value }));
+          }
+        } catch {
+          /* lookup lỗi: select trống trung thực, trường bắt buộc chặn gửi */
+          setOptions((prev) => ({ ...prev, [f.name]: [] }));
+        }
+      })();
+    }
+    // Chỉ nạp options một lần khi mount.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   async function submit() {
     const params: Record<string, unknown> = { ...(config.fixedParams ?? {}) };
@@ -143,16 +178,20 @@ export function StockActionPanel({ config }: { config: StockActionConfig }) {
             {f.type === 'checkbox' ? (
               <input type="checkbox" checked={(form[f.name] ?? '0') === '1'}
                 onChange={(e) => setForm({ ...form, [f.name]: e.target.checked ? '1' : '0' })} className="h-5 w-5" />
-            ) : f.type === 'select' ? (
+            ) : f.type === 'select' || f.optionsEndpoint ? (
               <select
                 className="min-h-[44px] rounded-md border border-slate-300 px-3 py-2"
                 value={form[f.name] ?? ''}
                 onChange={(e) => setForm({ ...form, [f.name]: e.target.value })}
               >
-                <option value="">Chưa chọn</option>
-                {(f.options ?? []).map((o) => (
+                <option value="">
+                  {f.optionsEndpoint && options[f.name]?.length === 0
+                    ? 'Chưa có kho được gán'
+                    : 'Chưa chọn'}
+                </option>
+                {(f.options ?? options[f.name] ?? []).map((o) => (
                   <option key={o.value} value={o.value}>
-                    {o.label}
+                    {f.optionsEndpoint ? `${o.label} (${o.value})` : o.label}
                   </option>
                 ))}
               </select>

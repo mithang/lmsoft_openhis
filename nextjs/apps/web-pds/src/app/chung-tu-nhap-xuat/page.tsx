@@ -2,6 +2,7 @@ import { Shell } from '@/components/Shell';
 import { ParityPanel } from '@/components/ParityPanel';
 import { StockActionPanel } from '@/components/StockActionPanel';
 import { requireOperator } from '@/lib/require-operator';
+import { YFBM_OPTIONS } from '@/lib/yfbm-options';
 
 export const dynamic = 'force-dynamic';
 
@@ -20,12 +21,7 @@ export default async function Page() {
           { key: 'yxq', header: 'Hạn dùng' }, { key: 'kcslStr', header: 'Tồn', align: 'right' },
           { key: 'djslStr', header: 'Đóng băng', align: 'right' },
         ],
-        rowKey: 'ypdm', filters: [{ name: 'yfbmCode', label: 'Kho / nhà thuốc', defaultValue: '00000019', options: [
-          { value: '00000018', label: 'Nhà thuốc Y học cổ truyền' },
-          { value: '00000019', label: 'Nhà thuốc Tây y' },
-          { value: '00000020', label: 'Kho thuốc Tây y' },
-          { value: '00000021', label: 'Kho thuốc Y học cổ truyền' },
-        ] }],
+        rowKey: 'ypdm', filters: [{ name: 'yfbmCode', label: 'Kho / nhà thuốc', ...YFBM_OPTIONS, defaultFirstOption: true }],
         searchPlaceholder: 'Mã/tên thuốc',
         note: 'Duyệt chứng từ ở biểu mẫu dưới. Bổ sung số hóa đơn cho chi tiết chứng từ chưa mở trên cổng mới: chưa có danh sách chi tiết theo dòng để chỉ bổ sung khi số hóa đơn đang trống như trang gốc, và hệ thống gốc không chặn sửa số hóa đơn của chứng từ đã duyệt — mở ghi tay có rủi ro ghi đè hóa đơn.',
       }} />

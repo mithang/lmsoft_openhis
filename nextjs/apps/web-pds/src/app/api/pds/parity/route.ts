@@ -36,6 +36,7 @@ export async function POST(req: NextRequest) {
         organizeId: operator.organizeId ?? operator.topOrganizeId,
         topOrganizeId: operator.topOrganizeId,
         userCode: operator.userCode,
+        userId: operator.userId,
       },
       endpoint,
       params,

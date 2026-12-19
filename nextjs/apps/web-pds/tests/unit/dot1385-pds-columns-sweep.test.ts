@@ -172,7 +172,8 @@ describe('dot-1385 PDS columns sweep', () => {
   it('payload/filter panel đọc giữ nguyên (fields không đổi)', () => {
     const chuyen = readApp('src/app/chuyen-kho/page.tsx');
     expect(chuyen).toContain("{ name: 'keyword', label: 'Từ khóa thuốc', required: true }");
-    expect(chuyen).toContain("{ name: 'yfbmCode', label: 'Kho đích', required: true, defaultValue: '00000019' }");
+    // dot-1487: kho đích động theo phiên, không mặc định demo (phải tự chọn).
+    expect(chuyen).toContain("{ name: 'yfbmCode', label: 'Kho đích', type: 'select', required: true, ...YFBM_OPTIONS }");
     const ton = readApp('src/app/ton-kho/page.tsx');
     expect(ton).toContain("{ name: 'ypCode', label: 'Mã thuốc', required: true }");
     expect(ton).toContain("{ name: 'fybm', label: 'Mã dược' }");

@@ -2,6 +2,7 @@ import { Shell } from '@/components/Shell';
 import { ParityPanel } from '@/components/ParityPanel';
 import { StockActionPanel } from '@/components/StockActionPanel';
 import { requireOperator } from '@/lib/require-operator';
+import { YFBM_OPTIONS } from '@/lib/yfbm-options';
 
 export const dynamic = 'force-dynamic';
 
@@ -21,26 +22,21 @@ export default async function Page() {
           { key: 'ckbmmc', header: 'Kho xuất' }, { key: 'rkbmmc', header: 'Kho nhập' },
           { key: 'gysmc', header: 'Nhà cung cấp' }, { key: 'czsj', header: 'Ngày tạo' },
         ],
-        rowKey: 'crkId', filters: [{ name: 'yfbmCode', label: 'Kho / nhà thuốc', defaultValue: '00000020', options: [
-          { value: '00000018', label: 'Nhà thuốc Y học cổ truyền' },
-          { value: '00000019', label: 'Nhà thuốc Tây y' },
-          { value: '00000020', label: 'Kho thuốc Tây y' },
-          { value: '00000021', label: 'Kho thuốc Y học cổ truyền' },
-        ] }],
+        rowKey: 'crkId', filters: [{ name: 'yfbmCode', label: 'Kho / nhà thuốc', ...YFBM_OPTIONS, defaultFirstOption: true }],
         emptyTitle: 'Chưa có chứng từ',
         note: 'Sách chứng từ nhập/xuất của kho đã chọn (gốc).',
       }} />
       <StockActionPanel config={{ title: 'Tạo phiếu nhập kho', endpoint: '/api/DrugStorage/SaveInStorageInfo',
         confirmText: 'Ghi phiếu nhập kho và cộng tồn kho?',
         note: 'Nhập đầu phiếu và chi tiết thuốc nhập; hệ thống kiểm tra và ghi tồn như quy trình gốc.',
-        fields: [ { name: 'yfbmCode', label: 'Kho hiện tại', type: 'select', required: true, defaultValue: '00000020', options: [{ value: '00000018', label: 'Nhà thuốc Y học cổ truyền' }, { value: '00000019', label: 'Nhà thuốc Tây y' }, { value: '00000020', label: 'Kho thuốc Tây y' }, { value: '00000021', label: 'Kho thuốc Y học cổ truyền' }] },
-          { name: 'crkdj', label: 'Thông tin đầu phiếu', type: 'json', required: true, placeholder: '{"Pdh":"...","Rkbm":"00000020","Crkfsdm":"...","gysCode":"..."}' },
+        fields: [ { name: 'yfbmCode', label: 'Kho hiện tại', type: 'select', required: true, ...YFBM_OPTIONS, defaultFirstOption: true },
+          { name: 'crkdj', label: 'Thông tin đầu phiếu', type: 'json', required: true, placeholder: '{"Pdh":"...","Rkbm":"...","Crkfsdm":"...","gysCode":"..."}' },
           { name: 'crkdjmx', label: 'Chi tiết thuốc', type: 'json', required: true, placeholder: '[{"Ypdm":"...","Sl":1,"Ph":"...","Fph":"...","pc":"...","yxq":"2030-01-01","Rkzhyz":1,"Ckzhyz":1,"Zje":0}]' },
         ] }} />
       <StockActionPanel config={{ title: 'Nhập kho theo chứng từ', endpoint: '/api/OutOrInStored/SubmitInStorage',
         confirmText: 'Ghi nhập kho theo chứng từ này?',
-        fields: [ { name: 'yfbmCode', label: 'Kho hiện tại', type: 'select', required: true, defaultValue: '00000020', options: [{ value: '00000018', label: 'Nhà thuốc Y học cổ truyền' }, { value: '00000019', label: 'Nhà thuốc Tây y' }, { value: '00000020', label: 'Kho thuốc Tây y' }, { value: '00000021', label: 'Kho thuốc Y học cổ truyền' }] },
-          { name: 'djInfoDTO', label: 'Thông tin chứng từ', type: 'json', required: true, placeholder: '{"Pdh":"...","Rkbm":"00000020","Crkfsdm":"...","gysCode":"..."}' },
+        fields: [ { name: 'yfbmCode', label: 'Kho hiện tại', type: 'select', required: true, ...YFBM_OPTIONS, defaultFirstOption: true },
+          { name: 'djInfoDTO', label: 'Thông tin chứng từ', type: 'json', required: true, placeholder: '{"Pdh":"...","Rkbm":"...","Crkfsdm":"...","gysCode":"..."}' },
         ] }} />
     </Shell>
   );

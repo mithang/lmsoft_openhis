@@ -1,6 +1,7 @@
 import { Shell } from '@/components/Shell';
 import { ParityPanel } from '@/components/ParityPanel';
 import { requireOperator } from '@/lib/require-operator';
+import { YFBM_OPTIONS } from '@/lib/yfbm-options';
 
 export const dynamic = 'force-dynamic';
 
@@ -25,12 +26,7 @@ export default async function Page() {
         deleteButtonLabel: 'Kết thúc', deleteNotice: 'Đã kết thúc phiếu lĩnh.',
         deleteLabel: 'Bạn có chắc muốn chấm dứt không? Sau khi chấm dứt sẽ không thể tiếp tục phát thuốc!',
         deleteWhen: { field: 'ffzt', values: ['0', '1'] },
-        filters: [{ name: 'yfbmCode', label: 'Kho / nhà thuốc', defaultValue: '00000019', options: [
-          { value: '00000018', label: 'Nhà thuốc Y học cổ truyền' },
-          { value: '00000019', label: 'Nhà thuốc Tây y' },
-          { value: '00000020', label: 'Kho thuốc Tây y' },
-          { value: '00000021', label: 'Kho thuốc Y học cổ truyền' },
-        ] }],
+        filters: [{ name: 'yfbmCode', label: 'Kho / nhà thuốc', ...YFBM_OPTIONS, defaultFirstOption: true }],
         emptyTitle: 'Chưa có phiếu lĩnh',
         note: 'Tiết phiếu qua API và xuất kho qua bản gốc đã bọc; nút xuất kho thật chưa gắn vòng này.',
       }} />

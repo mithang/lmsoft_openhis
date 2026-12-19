@@ -2,6 +2,7 @@ import { Shell } from '@/components/Shell';
 import { ParityPanel } from '@/components/ParityPanel';
 import { StockActionPanel } from '@/components/StockActionPanel';
 import { requireOperator } from '@/lib/require-operator';
+import { YFBM_OPTIONS } from '@/lib/yfbm-options';
 
 export const dynamic = 'force-dynamic';
 
@@ -19,12 +20,7 @@ export default async function Page() {
           { key: 'slStr', header: 'Số lượng', align: 'right' }, { key: 'pcmc', header: 'Tần suất' },
           { key: 'ksrq', header: 'Ngày bắt đầu' },
         ],
-        rowKey: 'zyh', filters: [{ name: 'yfbmCode', label: 'Kho / nhà thuốc', defaultValue: '00000019', options: [
-          { value: '00000018', label: 'Nhà thuốc Y học cổ truyền' },
-          { value: '00000019', label: 'Nhà thuốc Tây y' },
-          { value: '00000020', label: 'Kho thuốc Tây y' },
-          { value: '00000021', label: 'Kho thuốc Y học cổ truyền' },
-        ] }],
+        rowKey: 'zyh', filters: [{ name: 'yfbmCode', label: 'Kho / nhà thuốc', ...YFBM_OPTIONS, defaultFirstOption: true }],
         emptyTitle: 'Chưa có bệnh nhân chờ phát',
         note: 'Hiện chưa có bệnh nhân chờ phát ở kho đã chọn — danh sách trống là dữ liệu thật. tác phát/trả thuốc thật ở các biểu mẫu dưới.',
       }} />
@@ -32,7 +28,7 @@ export default async function Page() {
       <StockActionPanel config={{ title: 'Phát thuốc nội trú', endpoint: '/api/HospitalizationPharmacy/DispensingDrugs',
         confirmText: 'Phát thuốc cho bệnh nhân nội trú và trừ tồn?',
         fields: [
-          { name: 'yfbmCode', label: 'Kho / nhà thuốc', type: 'select', required: true, defaultValue: '00000019', options: [{ value: '00000018', label: 'Nhà thuốc Y học cổ truyền' }, { value: '00000019', label: 'Nhà thuốc Tây y' }, { value: '00000020', label: 'Kho thuốc Tây y' }, { value: '00000021', label: 'Kho thuốc Y học cổ truyền' }] },
+          { name: 'yfbmCode', label: 'Kho / nhà thuốc', type: 'select', required: true, ...YFBM_OPTIONS, defaultFirstOption: true },
           { name: 'fyls', label: 'Tiết phát', type: 'json', required: true, placeholder: '[{"yzId":"...","zxId":"...","ypCode":"...","ph":"...","pc":"...","yfbmCode":"..."}]' }] }} />
       <StockActionPanel config={{ title: 'Xóa y lệnh nội trú', endpoint: '/api/HospitalizationPharmacy/DeleteYzxx',
         confirmText: 'Bạn có chắc thực hiện xóa y lệnh không?',
@@ -44,7 +40,7 @@ export default async function Page() {
         confirmText: 'Bạn có chắc thực hiện hủy xếp thuốc không?',
         note: 'Trang gốc phát thuốc nội trú, phím Hủy xếp thuốc: nhập đúng dòng chi tiết đã xếp (y lệnh, thực hiện y lệnh, mã thuốc, số lô, lô) và chọn kho/nhà thuốc đã xếp; hủy sẽ giải phóng tồn kho đóng băng.',
         fields: [
-          { name: 'yfbmCode', label: 'Kho / nhà thuốc', type: 'select', required: true, defaultValue: '00000019', options: [{ value: '00000018', label: 'Nhà thuốc Y học cổ truyền' }, { value: '00000019', label: 'Nhà thuốc Tây y' }, { value: '00000020', label: 'Kho thuốc Tây y' }, { value: '00000021', label: 'Kho thuốc Y học cổ truyền' }] },
+          { name: 'yfbmCode', label: 'Kho / nhà thuốc', type: 'select', required: true, ...YFBM_OPTIONS, defaultFirstOption: true },
           { name: 'yzId', label: 'Mã y lệnh', required: true },
           { name: 'zxId', label: 'Mã thực hiện y lệnh', required: true },
           { name: 'ypCode', label: 'Mã thuốc', required: true },
@@ -54,24 +50,24 @@ export default async function Page() {
         confirmText: 'Xác nhận thực hiện trả thuốc nội trú theo đơn xin trả thuốc và cộng tồn?',
         note: 'Bản 2021: mỗi dòng chi tiết phải kèm số đơn xin trả thuốc (zytyapplyno), số lượng trả (sl) và hệ số quy đổi (zhyz).',
         fields: [
-          { name: 'yfbmCode', label: 'Kho / nhà thuốc', type: 'select', required: true, defaultValue: '00000019', options: [{ value: '00000018', label: 'Nhà thuốc Y học cổ truyền' }, { value: '00000019', label: 'Nhà thuốc Tây y' }, { value: '00000020', label: 'Kho thuốc Tây y' }, { value: '00000021', label: 'Kho thuốc Y học cổ truyền' }] },
+          { name: 'yfbmCode', label: 'Kho / nhà thuốc', type: 'select', required: true, ...YFBM_OPTIONS, defaultFirstOption: true },
           { name: 'tyParams', label: 'Chi tiết thuốc trả', type: 'json', required: true, placeholder: '[{"applyNo":"...","yzId":"...","zxId":"...","ypCode":"...","ypmc":"...","ph":"...","pc":"...","sl":1,"zhyz":1,"zytyapplyno":"...","zsm":"","sfcl":2}]' }] }} />
       <StockActionPanel config={{ title: 'Trả thuốc nội trú (bản 2019)', endpoint: '/api/HospitalizationPharmacy/ExecuteReturnDrug',
         confirmText: 'Xác nhận thực hiện trả thuốc nội trú (bản 2019) và cộng tồn?',
         note: 'Bản gốc mặc định 2019: chi tiết trả kèm số nội trú (zyh), số lượng trả (sl) và hệ số quy đổi (zhyz), không kèm số đơn xin trả thuốc riêng như bản 2021; sau khi trả, hệ thống đồng bộ phí theo số nội trú.',
         fields: [
-          { name: 'yfbmCode', label: 'Kho / nhà thuốc', type: 'select', required: true, defaultValue: '00000019', options: [{ value: '00000018', label: 'Nhà thuốc Y học cổ truyền' }, { value: '00000019', label: 'Nhà thuốc Tây y' }, { value: '00000020', label: 'Kho thuốc Tây y' }, { value: '00000021', label: 'Kho thuốc Y học cổ truyền' }] },
+          { name: 'yfbmCode', label: 'Kho / nhà thuốc', type: 'select', required: true, ...YFBM_OPTIONS, defaultFirstOption: true },
           { name: 'tyParams', label: 'Chi tiết thuốc trả', type: 'json', required: true, placeholder: '[{"applyNo":"...","yzId":"...","zxId":"...","ypCode":"...","ypmc":"...","ph":"...","pc":"...","sl":1,"zhyz":1,"zyh":"...","zsm":"","sfcl":2}]' }] }} />
       <StockActionPanel config={{ title: 'Phát theo đơn xin của khoa', endpoint: '/api/HospitalizationPharmacy/ApplyNoSendDrugs',
         confirmText: 'Phát thuốc theo đơn xin đã chọn?',
         fields: [
-          { name: 'yfbmCode', label: 'Kho / nhà thuốc', type: 'select', required: true, defaultValue: '00000019', options: [{ value: '00000018', label: 'Nhà thuốc Y học cổ truyền' }, { value: '00000019', label: 'Nhà thuốc Tây y' }, { value: '00000020', label: 'Kho thuốc Tây y' }, { value: '00000021', label: 'Kho thuốc Y học cổ truyền' }] },
+          { name: 'yfbmCode', label: 'Kho / nhà thuốc', type: 'select', required: true, ...YFBM_OPTIONS, defaultFirstOption: true },
           { name: 'SqdArr', label: 'Số đơn xin', required: true }] }} />
       <StockActionPanel config={{ title: 'Xác nhận trả thuốc tồn kho khoa', endpoint: '/api/HospitalizationPharmacy/KcApplyNoReturnDrugsConfirm',
         confirmText: 'Bạn có chắc muốn nhận trả tất cả thuốc trong đơn đăng ký đã chọn vào tồn kho không?',
         note: 'Trang gốc Trả thuốc khoa, nút Xác nhận: nhập số đơn xin trả thuốc của khoa và chọn kho/nhà thuốc nhận trả.',
         fields: [
-          { name: 'yfbmCode', label: 'Kho / nhà thuốc', type: 'select', required: true, defaultValue: '00000019', options: [{ value: '00000018', label: 'Nhà thuốc Y học cổ truyền' }, { value: '00000019', label: 'Nhà thuốc Tây y' }, { value: '00000020', label: 'Kho thuốc Tây y' }, { value: '00000021', label: 'Kho thuốc Y học cổ truyền' }] },
+          { name: 'yfbmCode', label: 'Kho / nhà thuốc', type: 'select', required: true, ...YFBM_OPTIONS, defaultFirstOption: true },
           { name: 'Sqd', label: 'Số đơn xin trả thuốc khoa', required: true }] }} />
       <StockActionPanel config={{ title: 'Trả lại đơn xin trả thuốc tồn kho khoa', endpoint: '/api/HospitalizationPharmacy/KcApplyNoReturnDrugs',
         confirmText: 'Bạn có chắc muốn trả lại đơn đăng ký đã chọn không?',

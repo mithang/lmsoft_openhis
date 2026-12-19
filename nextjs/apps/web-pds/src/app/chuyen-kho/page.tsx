@@ -2,6 +2,7 @@ import { Shell } from '@/components/Shell';
 import { ParityPanel } from '@/components/ParityPanel';
 import { StockActionPanel } from '@/components/StockActionPanel';
 import { requireOperator } from '@/lib/require-operator';
+import { YFBM_OPTIONS } from '@/lib/yfbm-options';
 
 export const dynamic = 'force-dynamic';
 
@@ -21,19 +22,14 @@ export default async function Page() {
           { key: 'Ckbm', header: 'Mã bộ phận xuất' }, { key: 'ffzt', header: 'Trạng thái phát', align: 'center', labels: { '0': 'Chưa phát', '1': 'Đã phát một phần', '2': 'Đã phát hết', '3': 'Đã kết thúc' } },
           { key: 'CreateTime', header: 'Ngày tạo' },
         ],
-        rowKey: 'sldId', filters: [{ name: 'yfbmCode', label: 'Kho / nhà thuốc', defaultValue: '00000020', options: [
-          { value: '00000018', label: 'Nhà thuốc Y học cổ truyền' },
-          { value: '00000019', label: 'Nhà thuốc Tây y' },
-          { value: '00000020', label: 'Kho thuốc Tây y' },
-          { value: '00000021', label: 'Kho thuốc Y học cổ truyền' },
-        ] }],
+        rowKey: 'sldId', filters: [{ name: 'yfbmCode', label: 'Kho / nhà thuốc', ...YFBM_OPTIONS, defaultFirstOption: true }],
         emptyTitle: 'Chưa có yêu cầu điều chuyển/lĩnh',
       }} />
       <StockActionPanel config={{ title: 'Tra tồn kho đích', endpoint: '/api/OutOrInStored/DrugStockSearch',
         fields: [
           { name: 'keyword', label: 'Từ khóa thuốc', required: true },
-          { name: 'yfbmCode', label: 'Kho đích', required: true, defaultValue: '00000019' },
-          { name: 'curYfbmCode', label: 'Hiện tại', defaultValue: '00000020' },
+          { name: 'yfbmCode', label: 'Kho đích', type: 'select', required: true, ...YFBM_OPTIONS },
+          { name: 'curYfbmCode', label: 'Hiện tại', type: 'select', ...YFBM_OPTIONS, defaultFirstOption: true },
         ],
         resultColumns: [
           { key: 'ypdm', header: 'Mã thuốc' }, { key: 'ypmc', header: 'Tên thuốc' },
@@ -44,7 +40,7 @@ export default async function Page() {
         ],
         resultEmptyText: 'Không có thuốc khớp từ khóa ở kho đã chọn.' }} />
       <StockActionPanel config={{ title: 'Danh sách kho đích', endpoint: '/api/OutOrInStored/GetYfbmList',
-        fields: [ { name: 'keyword', label: 'Từ khóa kho' }, { name: 'yfbmCode', label: 'Kho hiện tại (loại trừ)', defaultValue: '00000020' } ],
+        fields: [ { name: 'keyword', label: 'Từ khóa kho' }, { name: 'yfbmCode', label: 'Kho hiện tại (loại trừ)', type: 'select', ...YFBM_OPTIONS, defaultFirstOption: true } ],
         resultColumns: [
           { key: 'yfbmCode', header: 'Mã kho / nhà thuốc' }, { key: 'yfbmmc', header: 'Tên kho / nhà thuốc' },
         ],

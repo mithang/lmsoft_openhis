@@ -2,6 +2,7 @@ import { Shell } from '@/components/Shell';
 import { ParityPanel } from '@/components/ParityPanel';
 import { StockActionPanel } from '@/components/StockActionPanel';
 import { requireOperator } from '@/lib/require-operator';
+import { YFBM_OPTIONS } from '@/lib/yfbm-options';
 
 export const dynamic = 'force-dynamic';
 
@@ -27,7 +28,7 @@ export default async function Page() {
       }} />
       <StockActionPanel config={{ title: 'Gửi yêu cầu điều chỉnh giá', endpoint: '/api/DrugStorage/SubmitRequuest',
         confirmText: 'Gửi yêu cầu điều chỉnh giá thuốc này?',
-        fields: [ { name: 'yfbmCode', label: 'Kho hiện tại', type: 'select', required: true, defaultValue: '00000020', options: [{ value: '00000018', label: 'Nhà thuốc Y học cổ truyền' }, { value: '00000019', label: 'Nhà thuốc Tây y' }, { value: '00000020', label: 'Kho thuốc Tây y' }, { value: '00000021', label: 'Kho thuốc Y học cổ truyền' }] },
+        fields: [ { name: 'yfbmCode', label: 'Kho hiện tại', type: 'select', required: true, ...YFBM_OPTIONS, defaultFirstOption: true },
           { name: 'ypCode', label: 'Mã thuốc', required: true },
           { name: 'pfj', label: 'Giá buôn mới', type: 'number', step: 'any', required: true }, { name: 'lsj', label: 'Giá lẻ mới', type: 'number', step: 'any', required: true },
           { name: 'ypfj', label: 'Giá buôn cũ', type: 'number', step: 'any', required: true }, { name: 'ylsj', label: 'Giá lẻ cũ', type: 'number', step: 'any', required: true },

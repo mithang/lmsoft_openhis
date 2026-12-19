@@ -2,6 +2,7 @@ import { Shell } from '@/components/Shell';
 import { ParityPanel } from '@/components/ParityPanel';
 import { StockActionPanel } from '@/components/StockActionPanel';
 import { requireOperator } from '@/lib/require-operator';
+import { YFBM_OPTIONS } from '@/lib/yfbm-options';
 
 export const dynamic = 'force-dynamic';
 
@@ -19,28 +20,25 @@ export default async function Page() {
           { key: 'ypdm', header: 'Mã thuốc' }, { key: 'ypmc', header: 'Tên thuốc' },
           { key: 'kcsl', header: 'Tồn kho', align: 'right' }, { key: 'pc', header: 'Lô' },
         ],
-        rowKey: 'ypdm', filters: [{ name: 'rkbm', label: 'Kho nhận', defaultValue: '00000019', options: [
-          { value: '00000018', label: 'Nhà thuốc Y học cổ truyền' }, { value: '00000019', label: 'Nhà thuốc Tây y' },
-          { value: '00000020', label: 'Kho thuốc Tây y' }, { value: '00000021', label: 'Kho thuốc Y học cổ truyền' },
-        ] }],
+        rowKey: 'ypdm', filters: [{ name: 'rkbm', label: 'Kho nhận', ...YFBM_OPTIONS, defaultFirstOption: true }],
         emptyTitle: 'Chưa có thuốc chờ xuất trực tiếp',
       }} />
       <StockActionPanel config={{ title: 'Tạo phiếu xuất kho', endpoint: '/api/DrugStorage/SaveOutStorageInfo',
         confirmText: 'Ghi phiếu xuất kho và trừ tồn kho?',
-        fields: [ { name: 'yfbmCode', label: 'Kho hiện tại', type: 'select', required: true, defaultValue: '00000020', options: [{ value: '00000018', label: 'Nhà thuốc Y học cổ truyền' }, { value: '00000019', label: 'Nhà thuốc Tây y' }, { value: '00000020', label: 'Kho thuốc Tây y' }, { value: '00000021', label: 'Kho thuốc Y học cổ truyền' }] },
-          { name: 'crkdj', label: 'Thông tin đầu phiếu', type: 'json', required: true, placeholder: '{"Pdh":"...","Ckbm":"00000020","Crkfsdm":"...","gysCode":"..."}' },
+        fields: [ { name: 'yfbmCode', label: 'Kho hiện tại', type: 'select', required: true, ...YFBM_OPTIONS, defaultFirstOption: true },
+          { name: 'crkdj', label: 'Thông tin đầu phiếu', type: 'json', required: true, placeholder: '{"Pdh":"...","Ckbm":"...","Crkfsdm":"...","gysCode":"..."}' },
           { name: 'crkdjmx', label: 'Chi tiết thuốc', type: 'json', required: true, placeholder: '[{"Ypdm":"...","Sl":1,"Ph":"...","Fph":"...","pc":"...","yxq":"2030-01-01","Rkzhyz":1,"Ckzhyz":1,"Zje":0}]' },
         ] }} />
       <StockActionPanel config={{ title: 'Xuất trực tiếp hàng loạt', endpoint: '/api/DrugStorage/DirectDeliveryBatchSubmit',
         confirmText: 'Xuất trực tiếp các thuốc đã chọn?',
-        fields: [ { name: 'yfbmCode', label: 'Kho hiện tại', type: 'select', required: true, defaultValue: '00000020', options: [{ value: '00000018', label: 'Nhà thuốc Y học cổ truyền' }, { value: '00000019', label: 'Nhà thuốc Tây y' }, { value: '00000020', label: 'Kho thuốc Tây y' }, { value: '00000021', label: 'Kho thuốc Y học cổ truyền' }] },
-          { name: 'rkbm', label: 'Nhận', required: true, placeholder: '00000019' },
+        fields: [ { name: 'yfbmCode', label: 'Kho hiện tại', type: 'select', required: true, ...YFBM_OPTIONS, defaultFirstOption: true },
+          { name: 'rkbm', label: 'Nhận', type: 'select', required: true, ...YFBM_OPTIONS },
           { name: 'ypCodes', label: 'Mã thuốc (cách nhau dấu phẩy)', required: true },
           { name: 'djh', label: 'Số chứng từ', required: true }, { name: 'fyfs', label: 'Phương thức phát', required: true },
         ] }} />
       <StockActionPanel config={{ title: 'Xuất trực tiếp theo chứng từ', endpoint: '/api/OutOrInStored/SubmitDeliveryDirect',
         confirmText: 'Ghi xuất trực tiếp theo chứng từ này?',
-        fields: [ { name: 'yfbmCode', label: 'Kho hiện tại', type: 'select', required: true, defaultValue: '00000020', options: [{ value: '00000018', label: 'Nhà thuốc Y học cổ truyền' }, { value: '00000019', label: 'Nhà thuốc Tây y' }, { value: '00000020', label: 'Kho thuốc Tây y' }, { value: '00000021', label: 'Kho thuốc Y học cổ truyền' }] },
+        fields: [ { name: 'yfbmCode', label: 'Kho hiện tại', type: 'select', required: true, ...YFBM_OPTIONS, defaultFirstOption: true },
           { name: 'djInfoDTO', label: 'Thông tin chứng từ', type: 'json', required: true, placeholder: '{"djh":"...","djlx":2,"fyfs":"...","rkbm":"...","ckbm":"...","mx":[{"ypdm":"...","sl":1,"ph":"...","pc":"...","ckzhyz":1,"rkzhyz":1}]}' },
         ] }} />
     </Shell>

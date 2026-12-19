@@ -132,7 +132,7 @@ describe('dot-1349 PDS note kỹ thuật Việt hóa tranche 2', () => {
     );
     const nhapKho = read(PAGES[2]);
     expect(nhapKho).toContain(
-      `{ name: 'crkdj', label: 'Thông tin đầu phiếu', type: 'json', required: true, placeholder: '{"Pdh":"...","Rkbm":"00000020","Crkfsdm":"...","gysCode":"..."}' }`,
+      `{ name: 'crkdj', label: 'Thông tin đầu phiếu', type: 'json', required: true, placeholder: '{"Pdh":"...","Rkbm":"...","Crkfsdm":"...","gysCode":"..."}' }`,
     );
     expect(nhapKho).toContain("{ name: 'crkdjmx', label: 'Chi tiết thuốc', type: 'json', required: true,");
     expect(nhapKho).toContain("{ name: 'djInfoDTO', label: 'Thông tin chứng từ', type: 'json', required: true,");

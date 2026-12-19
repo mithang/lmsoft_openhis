@@ -2,6 +2,7 @@ import { Shell } from '@/components/Shell';
 import { ParityPanel } from '@/components/ParityPanel';
 import { StockActionPanel } from '@/components/StockActionPanel';
 import { requireOperator } from '@/lib/require-operator';
+import { YFBM_OPTIONS } from '@/lib/yfbm-options';
 
 export const dynamic = 'force-dynamic';
 
@@ -20,18 +21,13 @@ export default async function Page() {
           { key: 'llsl', header: 'Tồn sổ sách', align: 'right' }, { key: 'sjsl', header: 'Số kiểm kê', align: 'right' },
           { key: 'pc', header: 'Lô' },
         ],
-        rowKey: 'ypCode', filters: [{ name: 'yfbmCode', label: 'Kho / nhà thuốc', defaultValue: '00000020', options: [
-          { value: '00000018', label: 'Nhà thuốc Y học cổ truyền' },
-          { value: '00000019', label: 'Nhà thuốc Tây y' },
-          { value: '00000020', label: 'Kho thuốc Tây y' },
-          { value: '00000021', label: 'Kho thuốc Y học cổ truyền' },
-        ] }],
+        rowKey: 'ypCode', filters: [{ name: 'yfbmCode', label: 'Kho / nhà thuốc', ...YFBM_OPTIONS, defaultFirstOption: true }],
         emptyTitle: 'Chưa có dữ liệu kiểm kê',
         note: 'Chọn kho rồi tìm; khi có đợt kiểm kê, danh sách lọc theo đợt và thời gian kiểm kê.',
       }} />
       <StockActionPanel config={{ title: 'Bắt đầu kiểm kê', endpoint: '/api/PharmacyDrugStorage/StartInventory',
         confirmText: 'Bắt đầu đợt kiểm kê mới cho kho đã chọn?',
-        fields: [ { name: 'yfbmCode', label: 'Kho hiện tại', type: 'select', required: true, defaultValue: '00000020', options: [{ value: '00000018', label: 'Nhà thuốc Y học cổ truyền' }, { value: '00000019', label: 'Nhà thuốc Tây y' }, { value: '00000020', label: 'Kho thuốc Tây y' }, { value: '00000021', label: 'Kho thuốc Y học cổ truyền' }] } ],
+        fields: [ { name: 'yfbmCode', label: 'Kho hiện tại', type: 'select', required: true, ...YFBM_OPTIONS, defaultFirstOption: true } ],
         resultColumns: [
           { key: 'pdId', header: 'Mã đợt kiểm kê' }, { key: 'pdsj', header: 'Thời gian kiểm kê' },
         ],
@@ -44,7 +40,7 @@ export default async function Page() {
         ] }} />
       <StockActionPanel config={{ title: 'Kết thúc kiểm kê', endpoint: '/api/PharmacyDrugStorage/EndInventory',
         confirmText: 'Kết thúc kiểm kê và xử lý chênh lệch tồn?',
-        fields: [ { name: 'yfbmCode', label: 'Kho hiện tại', type: 'select', required: true, defaultValue: '00000020', options: [{ value: '00000018', label: 'Nhà thuốc Y học cổ truyền' }, { value: '00000019', label: 'Nhà thuốc Tây y' }, { value: '00000020', label: 'Kho thuốc Tây y' }, { value: '00000021', label: 'Kho thuốc Y học cổ truyền' }] },
+        fields: [ { name: 'yfbmCode', label: 'Kho hiện tại', type: 'select', required: true, ...YFBM_OPTIONS, defaultFirstOption: true },
           { name: 'pdId', label: 'Mã đợt kiểm kê', required: true },
           { name: 'autoCarryDown', label: 'Tự kết chuyển', type: 'checkbox', defaultValue: '1' },
         ] }} />

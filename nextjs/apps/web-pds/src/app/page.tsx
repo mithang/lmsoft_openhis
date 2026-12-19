@@ -4,6 +4,7 @@ import { formatNumber } from '@his-next/i18n';
 import { getDepartList, getDrugFormulationUsageList, getMediUsageList, getMenuList, getOrgList, getSysUserPage, getRegAppList } from '@/lib/baseapi';
 import { filterDrugUsage, type YplxFilter } from '@/lib/drug-usage-dict';
 import { requireOperator } from '@/lib/require-operator';
+import { YFBM_OPTIONS } from '@/lib/yfbm-options';
 import { BlockedPanel } from '@/components/BlockedPanel';
 import { ParityPanel } from '@/components/ParityPanel';
 import { Shell } from '@/components/Shell';
@@ -172,12 +173,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
               { key: 'yxq', header: 'Hạn dùng' }, { key: 'kcslStr', header: 'Tồn', align: 'right' },
               { key: 'sccj', header: 'Nhà sản xuất' },
             ],
-            rowKey: 'ypdm', filters: [{ name: 'yfbmCode', label: 'Kho / nhà thuốc', defaultValue: '00000019', options: [
-          { value: '00000018', label: 'Nhà thuốc Y học cổ truyền' },
-          { value: '00000019', label: 'Nhà thuốc Tây y' },
-          { value: '00000020', label: 'Kho thuốc Tây y' },
-          { value: '00000021', label: 'Kho thuốc Y học cổ truyền' },
-        ] }],
+            rowKey: 'ypdm', filters: [{ name: 'yfbmCode', label: 'Kho / nhà thuốc', ...YFBM_OPTIONS, defaultFirstOption: true }],
             searchPlaceholder: 'Mã/tên thuốc',
             emptyTitle: 'Không có thuốc quá hạn / sắp hết hạn ở kho đã chọn',
             note: 'Thuốc quá hạn/sắp hết hạn theo lô thật (gốc) — cùng dữ liệu trang Thuốc quá hạn.',

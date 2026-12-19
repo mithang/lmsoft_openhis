@@ -14,6 +14,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { ErrorState, LoadingState } from '@his-next/ui-web';
 import { formatCellValue, friendlyErrorMessage } from '@his-next/i18n';
+import { fetchYfbmOptions, type SelectOption } from '@/lib/yfbm-options';
 
 type Row = Record<string, unknown>;
 const pick = (r: Row, ...keys: string[]): string => {
@@ -118,6 +119,8 @@ export function OutpatientPharmacyClient() {
   const [mainRows, setMainRows] = useState<Row[] | null>(null);
   const [mainError, setMainError] = useState('');
   const [yfbmCode, setYfbmCode] = useState('');
+  // dot-1487: options kho động theo phiên; để trống vẫn = tất cả hàng chờ.
+  const [yfbmOptions, setYfbmOptions] = useState<SelectOption[]>([]);
   const [yxq, setYxq] = useState('');
   const [waitRows, setWaitRows] = useState<Row[] | null>(null);
   const [waitError, setWaitError] = useState('');
@@ -155,6 +158,9 @@ export function OutpatientPharmacyClient() {
   useEffect(() => {
     void loadMain('');
     void loadWaiting('', '');
+    void fetchYfbmOptions()
+      .then(setYfbmOptions)
+      .catch(() => setYfbmOptions([]));
   }, [loadMain, loadWaiting]);
 
   const openDetail = async (row: Row) => {
@@ -372,13 +378,19 @@ export function OutpatientPharmacyClient() {
         }}
       >
         <label className="text-sm font-medium text-slate-800">
-          Mã nhà thuốc nhận
-          <input
+          Nhà thuốc nhận
+          <select
             className={inputCls}
             value={yfbmCode}
             onChange={(e) => setYfbmCode(e.target.value)}
-            placeholder="Để trống = tất cả"
-          />
+          >
+            <option value="">Tất cả kho được gán</option>
+            {yfbmOptions.map((o) => (
+              <option key={o.value} value={o.value}>
+                {o.label} ({o.value})
+              </option>
+            ))}
+          </select>
         </label>
         <label className="text-sm font-medium text-slate-800">
           Hạn phát (ngày)

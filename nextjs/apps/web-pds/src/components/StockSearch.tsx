@@ -56,7 +56,8 @@ interface DeptRow {
 const PAGE_SIZE = 15;
 
 export function StockSearch() {
-  const [yfbm, setYfbm] = useState('00000018');
+  // dot-1487: kho động theo phiên — rỗng = BFF lấy kho đầu danh sách user.
+  const [yfbm, setYfbm] = useState('');
   const [keyword, setKeyword] = useState('');
   const [appliedKeyword, setAppliedKeyword] = useState('');
   const [lowOnly, setLowOnly] = useState(false);
@@ -79,7 +80,7 @@ export function StockSearch() {
     setError(null);
     try {
       const qs = new URLSearchParams({
-        yfbm: fb,
+        ...(fb ? { yfbm: fb } : {}),
         keyword: q,
         lowOnly: low ? '1' : '0',
         lowThreshold: String(th),
@@ -90,7 +91,10 @@ export function StockSearch() {
       const json = (await res.json()) as { ok: boolean; error?: string } & Partial<StockPage>;
       if (!isLatest()) return;
       if (!json.ok) setError(json.error ?? 'Không tải được tồn kho');
-      else setData(json as StockPage);
+      else {
+        setData(json as StockPage);
+        if (!fb && json.kho?.code) setYfbm(json.kho.code);
+      }
     } catch {
       if (isLatest()) setError('Không kết nối được máy chủ, vui lòng thử lại');
     } finally {
@@ -99,7 +103,7 @@ export function StockSearch() {
   }, []);
 
   useEffect(() => {
-    void load('00000018', '', false, 10, 1);
+    void load('', '', false, 10, 1);
   }, [load]);
 
   function onSubmit(e: React.FormEvent) {
@@ -147,12 +151,10 @@ export function StockSearch() {
               onChange={(e) => setYfbm(e.target.value)}
               className="min-h-[44px] rounded-md border border-slate-300 px-3 text-base outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-600"
             >
-              {(data?.pharmacies ?? [
-                { code: '00000018', name: 'Nha thuoc Y hoc co truyen' },
-                { code: '00000019', name: 'Nha thuoc Tay y' },
-                { code: '00000020', name: 'Kho thuoc Tay y' },
-                { code: '00000021', name: 'Kho thuoc Y hoc co truyen' },
-              ]).map((p) => (
+              {(data?.pharmacies ?? []).length === 0 ? (
+                <option value="">{data ? 'Chưa có kho được gán' : 'Đang tải…'}</option>
+              ) : null}
+              {(data?.pharmacies ?? []).map((p) => (
                 <option key={p.code} value={p.code}>
                   {p.name} ({p.code})
                 </option>

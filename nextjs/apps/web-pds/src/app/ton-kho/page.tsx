@@ -3,6 +3,7 @@ import { Shell } from '@/components/Shell';
 import { ParityPanel } from '@/components/ParityPanel';
 import { StockActionPanel } from '@/components/StockActionPanel';
 import { requireOperator } from '@/lib/require-operator';
+import { YFBM_OPTIONS } from '@/lib/yfbm-options';
 
 export const dynamic = 'force-dynamic';
 
@@ -33,12 +34,7 @@ export default async function StockPage() {
           { key: 'kykc', header: 'Khả dụng', align: 'right' },
           { key: 'slStr', header: 'Tồn quy đổi' }, { key: 'sccj', header: 'Nhà sản xuất' },
         ],
-        rowKey: 'ypdm', filters: [{ name: 'yfbmCode', label: 'Kho / nhà thuốc', defaultValue: '00000019', options: [
-          { value: '00000018', label: 'Nhà thuốc Y học cổ truyền' },
-          { value: '00000019', label: 'Nhà thuốc Tây y' },
-          { value: '00000020', label: 'Kho thuốc Tây y' },
-          { value: '00000021', label: 'Kho thuốc Y học cổ truyền' },
-        ] }],
+        rowKey: 'ypdm', filters: [{ name: 'yfbmCode', label: 'Kho / nhà thuốc', ...YFBM_OPTIONS, defaultFirstOption: true }],
         searchPlaceholder: 'Tên thuốc',
         emptyTitle: 'Chưa có tồn kho ở kho đã chọn',
         note: 'Tồn tổng hợp theo thuốc/kho: số lượng tồn, số khả dụng và tồn quy đổi; không hiển thị lô/hạn dùng từng dòng.',
@@ -47,7 +43,7 @@ export default async function StockPage() {
         note: 'Số lượng tồn và đơn vị thuốc đúng bản gốc.',
         fields: [
           { name: 'ypCode', label: 'Mã thuốc', required: true },
-          { name: 'yfbmCode', label: 'Kho / nhà thuốc', type: 'select', required: true, defaultValue: '00000019', options: [{ value: '00000018', label: 'Nhà thuốc Y học cổ truyền' }, { value: '00000019', label: 'Nhà thuốc Tây y' }, { value: '00000020', label: 'Kho thuốc Tây y' }, { value: '00000021', label: 'Kho thuốc Y học cổ truyền' }] },
+          { name: 'yfbmCode', label: 'Kho / nhà thuốc', type: 'select', required: true, ...YFBM_OPTIONS, defaultFirstOption: true },
           { name: 'fybm', label: 'Mã dược' },
         ],
         resultColumns: [
@@ -60,7 +56,7 @@ export default async function StockPage() {
         confirmText: 'Bạn có chắc muốn đổi trạng thái hiệu lực của lô tồn kho này?',
         note: 'Trang gốc tra cứu tồn kho, nút bật/tắt trạng thái trên dòng chi tiết lô: nhập mã thuốc, số lô, lô và chọn kho cùng trạng thái đích; lô không hiệu lực sẽ không được cấp phát.',
         fields: [
-          { name: 'yfbmCode', label: 'Kho / nhà thuốc', type: 'select', required: true, defaultValue: '00000019', options: [{ value: '00000018', label: 'Nhà thuốc Y học cổ truyền' }, { value: '00000019', label: 'Nhà thuốc Tây y' }, { value: '00000020', label: 'Kho thuốc Tây y' }, { value: '00000021', label: 'Kho thuốc Y học cổ truyền' }] },
+          { name: 'yfbmCode', label: 'Kho / nhà thuốc', type: 'select', required: true, ...YFBM_OPTIONS, defaultFirstOption: true },
           { name: 'ypdm', label: 'Mã thuốc', required: true },
           { name: 'ph', label: 'Số lô', required: true },
           { name: 'pc', label: 'Lô', required: true },
