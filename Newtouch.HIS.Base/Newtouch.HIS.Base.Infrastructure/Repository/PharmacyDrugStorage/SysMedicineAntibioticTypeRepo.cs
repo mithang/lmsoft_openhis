@@ -1,3 +1,4 @@
+using NewtouchHIS.Lib.Base.Exceptions;
 using Newtouch.HIS.Domain.Entity;
 using Newtouch.HIS.Repository;
 using Newtouch.HIS.Domain.IRepository;
@@ -82,13 +83,14 @@ namespace Newtouch.HIS.Repository
             if (!string.IsNullOrEmpty(entity.Id))
             {
                 var dbEntity = this.FindEntity(p => p.Id == entity.Id && p.OrganizeId == entity.OrganizeId);
+                if (dbEntity == null) throw new FailedException("Không tìm thấy loại kháng sinh cần sửa.");
                 dbEntity.typeName = entity.typeName;
                 dbEntity.typelevel = entity.typelevel;
                 dbEntity.qxjb = entity.qxjb;
                 dbEntity.qxjbmc = entity.qxjbmc;
                 dbEntity.zt = entity.zt;
                 dbEntity.Modify(entity.Id);
-                this.Update(dbEntity);
+                if (this.Update(dbEntity) == 0) throw new FailedException("Không tìm thấy loại kháng sinh cần sửa.");
             }
             else
             {
