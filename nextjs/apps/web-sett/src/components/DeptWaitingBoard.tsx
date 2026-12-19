@@ -23,6 +23,9 @@ const AUTO_REFRESH_MS = 30_000;
 export function DeptWaitingBoard() {
   const [depts, setDepts] = useState<DeptWaitingRow[] | null>(null);
   const [total, setTotal] = useState<number | null>(null);
+  // dot-1734: BFF cap rows=50 nên total>50 thì số ca theo khoa chỉ gom từ
+  // 50 dòng đầu — phải ghi rõ, không để tổng và số theo khoa lệch âm thầm.
+  const [fetchedCount, setFetchedCount] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [autoRefresh, setAutoRefresh] = useState(true);
@@ -45,16 +48,21 @@ export function DeptWaitingBoard() {
       if (!json?.ok || !json?.data || !Array.isArray(json.data.list)) {
         setError(bffErrorText(json?.error, 'Không tải được dữ liệu'));
         setDepts(null);
+        setTotal(null);
+        setFetchedCount(null);
         return;
       }
       const list = json.data.list.filter((r) => typeof r === 'object' && r !== null && !Array.isArray(r));
       setDepts(groupDeptWaiting(list));
       setTotal(bffCount(json.data.pagination?.records, list.length));
+      setFetchedCount(list.length);
       setLastRefresh(new Date());
     } catch {
       if (seq !== seqRef.current) return;
       setError('Không kết nối được máy chủ, vui lòng thử lại');
       setDepts(null);
+      setTotal(null);
+      setFetchedCount(null);
     } finally {
       if (seq === seqRef.current) setLoading(false);
     }
@@ -125,6 +133,19 @@ export function DeptWaitingBoard() {
           <p className="mt-1 text-sm text-slate-600">
             Không có ca chờ khám nào lúc này — danh sách rỗng là kết quả đúng, không phải lỗi.
             Khoa không có bệnh nhân chờ thì không xuất hiện trong bảng này.
+          </p>
+        </div>
+      ) : null}
+
+      {total !== null && fetchedCount !== null && total > fetchedCount ? (
+        <div
+          data-testid="dept-waiting-truncated"
+          role="status"
+          className="mt-4 rounded-md border border-amber-300 bg-amber-50 p-4"
+        >
+          <p className="text-sm text-amber-800">
+            Đang có {total} ca chờ nhưng bảng chỉ gom được {fetchedCount} ca đầu tiên — số ca
+            theo từng khoa bên dưới có thể thấp hơn thực tế. Xem đủ tại Bảng hàng đợi khám.
           </p>
         </div>
       ) : null}
