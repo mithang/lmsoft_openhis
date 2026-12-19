@@ -36,6 +36,12 @@ import { buildSysUserPageBody, resolveVendorSort, toPublicUser } from '@/lib/use
  * Carry KHÔNG khóa thành expected (ghi ở dot-510-report.md): sanitize mảng
  * lồng mảng, fallback DEMO_ORGANIZE_ID khi session thiếu org, stripSensitive
  * ngoài set field, clear-cookie thiếu Secure, biên hết hạn session.
+ *
+ * dot-1279: thêm health/route.ts unauth của dot-1273 vào inventory + EXEMPT
+ * (17→18 route, guarded giữ 14), khóa health hằng số { ok, app, port } và
+ * middleware exempt exact-match '/api/health'. Thứ tự merge parent:
+ * dot-527 → dot-538 → dot-510 → dot-1279 → dot-1273 (1279+1273 là một cặp:
+ * lock này chỉ xanh sau khi health của dot-1273 đã vào).
  */
 
 const root = process.cwd();
@@ -53,7 +59,7 @@ function walkRoutes(dir: string): string[] {
 
 const ROUTES = walkRoutes(join(root, 'src/app/api'));
 
-/** Inventory exact tại base: 17 route, mỗi route đúng 1 handler. */
+/** Inventory exact: 18 route (17 tại base + health dot-1273), mỗi route đúng 1 handler. */
 const EXPECTED_METHOD: Record<string, string> = {
   'src/app/api/auth/login/route.ts': 'POST',
   'src/app/api/auth/logout/route.ts': 'POST',
@@ -64,6 +70,7 @@ const EXPECTED_METHOD: Record<string, string> = {
   'src/app/api/danh-muc/phi/route.ts': 'GET',
   'src/app/api/drug-formulations/route.ts': 'GET',
   'src/app/api/drug-usage/route.ts': 'GET',
+  'src/app/api/health/route.ts': 'GET',
   'src/app/api/menu/route.ts': 'GET',
   'src/app/api/mrms/parity/route.ts': 'POST',
   'src/app/api/nguoi-dung/[account]/route.ts': 'GET',
@@ -74,10 +81,16 @@ const EXPECTED_METHOD: Record<string, string> = {
   'src/app/api/sso-admin/route.ts': 'POST',
 };
 
+/**
+ * Ngoại lệ không session-guard-401: login/logout/sso-adopt + health
+ * (dot-1273: unauth, hằng số { ok, app, port }, không đọc session/env;
+ * khóa riêng bên dưới). Thêm ngoại lệ mới phải sửa test này có chủ đích.
+ */
 const EXEMPT = new Set([
   'src/app/api/auth/login/route.ts',
   'src/app/api/auth/logout/route.ts',
   'src/app/api/auth/sso-adopt/route.ts',
+  'src/app/api/health/route.ts',
 ]);
 
 const DIRECT_GUARD = 'getSession(req.cookies.get(SESSION_COOKIE)?.value)';
@@ -175,14 +188,17 @@ const AFTER_GUARD: Record<string, string[]> = {
 };
 
 describe('dot-510 MRMS inventory BFF route', () => {
-  it('đúng 17 route, exempt đúng login/logout/sso-adopt, guarded 14', () => {
+  it('đúng 18 route, exempt đúng login/logout/sso-adopt/health, guarded 14', () => {
     expect(ROUTES).toEqual(Object.keys(EXPECTED_METHOD).sort());
-    expect(ROUTES).toHaveLength(17);
+    expect(ROUTES).toHaveLength(18);
     expect([...EXEMPT].sort()).toEqual([
       'src/app/api/auth/login/route.ts',
       'src/app/api/auth/logout/route.ts',
       'src/app/api/auth/sso-adopt/route.ts',
+      'src/app/api/health/route.ts',
     ]);
+    // 14 guarded + 4 exempt = 18; health không làm nới guard route nào khác.
+    expect(14 + EXEMPT.size).toBe(ROUTES.length);
     expect(ROUTES.filter((r) => !EXEMPT.has(r))).toHaveLength(14);
     expect(Object.keys(AFTER_GUARD).sort()).toEqual(
       ROUTES.filter((r) => !EXEMPT.has(r)).sort(),
@@ -192,7 +208,7 @@ describe('dot-510 MRMS inventory BFF route', () => {
   it('mỗi route đúng 1 handler với method đã đối chiếu', () => {
     for (const rel of ROUTES) {
       const src = read(rel);
-      const handlers = [...src.matchAll(/export async function (\w+)/g)].map((m) => m[1]);
+      const handlers = [...src.matchAll(/export (?:async )?function (\w+)/g)].map((m) => m[1]);
       expect(handlers, rel).toEqual([EXPECTED_METHOD[rel]]);
     }
   });
@@ -251,6 +267,25 @@ describe('dot-510 MRMS session guard 401 trước parse/allowlist/upstream', () 
 });
 
 describe('dot-510 MRMS route exempt giữ hình dạng an toàn', () => {
+  it('health (dot-1273): unauth hằng số {ok,web-mrms,3532}; middleware exempt exact-match /api/health', () => {
+    const src = read('src/app/api/health/route.ts');
+    expect(src).toContain('export function GET()');
+    expect(src).toContain("NextResponse.json({ ok: true, app: 'web-mrms', port: 3532 })");
+    // Unauth thật: không session/cookie/query/env/upstream, không 401-guard giả.
+    expect(src).not.toMatch(/getSession|SESSION_COOKIE|cookies|searchParams|process\.env|fetch\(/);
+    expect(src).not.toContain('{ status: 401 }');
+
+    const mw = read('src/middleware.ts');
+    // Exact-match duy nhất cho health — prefix '/api/health*' không được exempt.
+    expect(mw.split("pathname === '/api/health'")).toHaveLength(2);
+    expect(mw).not.toContain("pathname.startsWith('/api/health')");
+    // Các exempt cũ giữ nguyên, không nới guard khác nhân tiện health.
+    expect(mw).toContain("pathname === '/login'");
+    expect(mw).toContain("pathname.startsWith('/api/auth/')");
+    expect(mw).toContain("pathname.startsWith('/_next/')");
+    expect(mw).toContain("pathname === '/favicon.ico'");
+  });
+
   it('login: không guard session, parse 400 trước checkPwd, mint cookie sau verify', () => {
     const src = read('src/app/api/auth/login/route.ts');
     expect(src).not.toContain('getSession(');
