@@ -124,16 +124,16 @@ describe('dot-1770 typed envelope unknown (4 client)', () => {
 
   it('Registration/DeptWaiting list+records unknown, bffCount literal cũ giữ', () => {
     const reg = src('src/components/RegistrationSearch.tsx');
-    expect(reg).toContain('data?: { list?: unknown; pagination?: { records?: unknown } | null } | null;');
+    expect(reg).toContain('data?: unknown; // dot-1801: data/pagination qua bffObject duoi');
     expect(reg).not.toContain('list: RegRow[]');
-    expect(reg).toContain('bffObjectRows<RegRow>(json.data.list)');
-    expect(reg).toContain('bffCount(json.data.pagination?.records, list.length)');
+    expect(reg).toContain('bffObjectRows<RegRow>(data.list)'); // dot-1801
+    expect(reg).toContain('bffCount(bffObject(data.pagination)?.records, list.length)'); // dot-1801
     const dept = src('src/components/DeptWaitingBoard.tsx');
-    expect(dept).toContain('data?: { list?: unknown; pagination?: { records?: unknown } | null } | null;');
+    expect(dept).toContain('data?: unknown; // dot-1801: data/pagination qua bffObject duoi');
     expect(dept).not.toContain('list: QueueRow[]');
-    expect(dept).toContain('bffObjectRows<QueueRow>(json.data.list)');
+    expect(dept).toContain('bffObjectRows<QueueRow>(data.list)'); // dot-1801
     // Literal dot-1734/dot-1602 lớp: tổng + fetchedCount giữ nguyên.
-    expect(dept).toContain('setTotal(bffCount(json.data.pagination?.records, list.length));');
+    expect(dept).toContain('setTotal(bffCount(bffObject(data.pagination)?.records, list.length));'); // dot-1801
     expect(dept).toContain('setFetchedCount(list.length);');
   });
 });

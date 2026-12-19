@@ -129,8 +129,8 @@ export function RecordSummary() {
         regCalls.map(async (call) => {
           try {
             const json = await fetchJson(call.url);
-            if (json.ok && json.data && typeof json.data === 'object' && Array.isArray((json.data as { list?: unknown[] }).list)) {
-              return { rows: bffObjectRows<Row>((json.data as { list?: unknown }).list), note: bffNoteText(json?.note), failed: false };
+            if (json.ok && Array.isArray(bffObject(json.data)?.list)) {
+              return { rows: bffObjectRows<Row>(bffObject(json.data)?.list), note: bffNoteText(json?.note), failed: false };
             }
             return { rows: [] as Row[], note: bffNoteText(json?.note) ?? bffNoteText(json?.error), failed: false };
           } catch {

@@ -1,5 +1,5 @@
 'use client';
-import { bffErrorText, bffNoteText, bffObjectRows } from '@/lib/bff-envelope';
+import { bffErrorText, bffNoteText, bffObject, bffObjectRows } from '@/lib/bff-envelope';
 import { friendlyErrorMessage } from '@his-next/i18n';
 
 import Link from 'next/link';
@@ -119,15 +119,16 @@ export function OpsDashboard() {
       const regJson = (await regRes.json().catch(() => null)) as {
         ok?: unknown;
         error?: unknown;
-        data?: { list?: unknown } | null;
+        data?: unknown; // dot-1801: qua bffObject duoi
       } | null;
       let loadedOpd: OpdRow[] | null = null;
-      if (!regJson || typeof regJson !== 'object' || !regJson.ok || !regJson.data || !Array.isArray(regJson.data.list)) {
+      const regData = bffObject(regJson?.data);
+      if (!regJson || typeof regJson !== 'object' || !regJson.ok || !regData || !Array.isArray(regData.list)) {
         setOpdRows(null);
         setOpdError(bffErrorText(regJson?.error, 'Không tải được danh sách chờ khám'));
         setFeeGroups(null);
       } else {
-        loadedOpd = bffObjectRows<OpdRow>(regJson.data.list);
+        loadedOpd = bffObjectRows<OpdRow>(regData.list);
         setOpdRows(loadedOpd);
       }
       const inhJson = (await inhRes.json().catch(() => null)) as {

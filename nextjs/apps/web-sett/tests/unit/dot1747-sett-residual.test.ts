@@ -29,7 +29,7 @@ describe('dot-1747 banner snapshot tắt khi không còn hiện snapshot', () =>
     const s = src('src/components/QueueBoard.tsx');
     const bffError = s.slice(
       s.indexOf('KHÔNG dùng snapshot'),
-      s.indexOf('const list = json.data.list'),
+      s.indexOf('const list = bffObjectRows<QueueRow>(data.list)') // dot-1801 fix-forward dot-1796,
     );
     expect(bffError.length).toBeGreaterThan(0);
     expect(bffError).toContain('setRows(null);');

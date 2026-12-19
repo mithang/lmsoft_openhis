@@ -33,7 +33,7 @@ describe('dot-1734 DeptWaitingBoard cắt 50 dòng phải ghi rõ', () => {
     expect(s.match(/setTotal\(null\);/g)).toHaveLength(2);
     expect(s.match(/setFetchedCount\(null\);/g)).toHaveLength(2);
     expect(s).toContain("rows: '50'");
-    expect(s).toContain('setTotal(bffCount(json.data.pagination?.records, list.length));');
+    expect(s).toContain('setTotal(bffCount(bffObject(data.pagination)?.records, list.length));'); // dot-1801
   });
 });
 

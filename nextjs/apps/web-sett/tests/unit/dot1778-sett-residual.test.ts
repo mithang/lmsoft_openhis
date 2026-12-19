@@ -79,14 +79,14 @@ describe('dot-1778 source: 6 client không còn cast thẳng envelope', () => {
     expect(s).not.toContain('data?: InHosRow[]');
     expect(s).not.toContain('data?: PaymentObjectRegRecordRow[]');
     expect(s).not.toContain("filter((r) => typeof r === 'object'");
-    expect(s).toContain('loadedOpd = bffObjectRows<OpdRow>(regJson.data.list);');
+    expect(s).toContain('loadedOpd = bffObjectRows<OpdRow>(regData.list);'); // dot-1801
     expect(s).toContain('loadedInh = bffObjectRows<InHosRow>(inhJson.data);');
     expect(s).toContain(
       'allRecords.push(...bffObjectRows<PaymentObjectRegRecordRow>(json.data));',
     );
     expect(count(s, 'ok?: unknown;')).toBe(3);
     // Guard pha 1/pha 2 giữ nguyên.
-    expect(s).toContain('!regJson.ok || !regJson.data || !Array.isArray(regJson.data.list)');
+    expect(s).toContain('!regJson.ok || !regData || !Array.isArray(regData.list)'); // dot-1801
     expect(s).toContain('!inhJson.ok || !Array.isArray(inhJson.data)');
     expect(s).toContain('!json?.ok || !Array.isArray(json.data)');
   });

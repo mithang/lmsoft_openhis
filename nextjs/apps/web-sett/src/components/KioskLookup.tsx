@@ -139,11 +139,9 @@ export function KioskLookup() {
         return { section: call.section, rows: bffObjectRows<Row>(json.data), failed: false };
       if (
         json.ok &&
-        json.data &&
-        typeof json.data === 'object' &&
-        Array.isArray((json.data as { list?: unknown[] }).list)
+        Array.isArray(bffObject(json.data)?.list) // dot-1801: bffObject thay cast list
       ) {
-        return { section: call.section, rows: bffObjectRows<Row>((json.data as { list?: unknown }).list), failed: false };
+        return { section: call.section, rows: bffObjectRows<Row>(bffObject(json.data)?.list), failed: false };
       }
       return { section: call.section, rows: [] as Row[], failed: false };
     } catch {

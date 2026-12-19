@@ -89,11 +89,11 @@ describe('dot-1754 QueueBoard/AdminOps typed + total cũ', () => {
   it('QueueBoard: envelope unknown, guard narrowing, lỗi xóa rows+total+banner', () => {
     const s = src('src/components/QueueBoard.tsx');
     expect(s).toContain('ok?: unknown;');
-    expect(s).toContain('data?: { list?: unknown; pagination?: { records?: unknown } } | null;');
+    expect(s).toContain('data?: unknown; // dot-1796: data/pagination qua bffObject duoi'); // dot-1801 fix-forward
     expect(s).not.toContain('list: QueueRow[]');
-    expect(s).toContain('(r: unknown): r is QueueRow =>');
-    expect(s).toContain('bffCount(json.data.pagination?.records, list.length)');
-    const bffError = s.slice(s.indexOf('KHÔNG dùng snapshot'), s.indexOf('const list = json.data.list'));
+    expect(s).toContain('const list = bffObjectRows<QueueRow>(data.list);'); // dot-1801 fix-forward dot-1796
+    expect(s).toContain('bffCount(bffObject(data.pagination)?.records, list.length)'); // dot-1801 fix-forward
+    const bffError = s.slice(s.indexOf('KHÔNG dùng snapshot'), s.indexOf('const list = bffObjectRows<QueueRow>(data.list)'));
     expect(bffError).toContain('setRows(null);');
     expect(bffError).toContain('setTotal(null);');
     expect(bffError).toContain('setShowingSnapshot(false);');

@@ -5,7 +5,7 @@ import { AppButton, AppTable } from '@his-next/ui-web';
 import { BlockedPanel } from './BlockedPanel';
 import { formatCountValue } from '@/lib/booking-esb';
 import { formatDateTimeVi, formatTextValue } from '@/lib/money';
-import { bffCount, bffErrorText, bffObjectRows } from '@/lib/bff-envelope';
+import { bffCount, bffErrorText, bffObject, bffObjectRows } from '@/lib/bff-envelope';
 
 /**
  * Tra cứu đăng ký chờ khám — dữ liệu THẬT qua BFF /api/sett/registration
@@ -48,18 +48,19 @@ export function RegistrationSearch() {
       const json = (await res.json().catch(() => null)) as {
         ok?: unknown;
         error?: unknown;
-        data?: { list?: unknown; pagination?: { records?: unknown } | null } | null;
+        data?: unknown; // dot-1801: data/pagination qua bffObject duoi
       } | null;
       if (seq !== seqRef.current) return;
-      if (!json?.ok || !json?.data || !Array.isArray(json.data.list)) {
+      const data = bffObject(json?.data);
+      if (!json?.ok || !data || !Array.isArray(data.list)) {
         setError(bffErrorText(json?.error, 'Không tải được dữ liệu'));
         return;
       }
       // dot-1611: entry hỏng bỏ (không crash render), records âm/lẻ/
       // Infinity không thành tổng giả — fallback số dòng thật.
-      const list = bffObjectRows<RegRow>(json.data.list);
+      const list = bffObjectRows<RegRow>(data.list);
       setRows(list);
-      setTotal(bffCount(json.data.pagination?.records, list.length));
+      setTotal(bffCount(bffObject(data.pagination)?.records, list.length));
     } catch {
       if (seq === seqRef.current) setError('Không kết nối được máy chủ, vui lòng thử lại');
     } finally {

@@ -70,14 +70,16 @@ const EMPTY_DATA: LoadedData = {
   relations: null,
 };
 
-async function fetchJson<T>(url: string): Promise<T> {
+// dot-1801: data chua tin cay tra unknown; consumer duoi guard
+// Array.isArray/bffObjectRows/total nguyen, generic cu chi la type noi doi.
+async function fetchJson(url: string): Promise<unknown> {
   const res = await fetch(url);
   // dot-1754: ok/error unknown đúng runtime, narrowing qua guard/bffErrorText.
   const json = (await res.json().catch(() => null)) as { ok?: unknown; error?: unknown; data?: unknown } | null;
   if (!json || typeof json !== 'object' || !json?.ok) {
     throw new Error(bffErrorText(json?.error, `máy chủ trả lỗi ở ${url}`));
   }
-  return json.data as T;
+  return json.data;
 }
 
 export function AdminOpsDashboard() {
@@ -96,14 +98,14 @@ export function AdminOpsDashboard() {
     const next: LoadedData = { ...EMPTY_DATA };
     const nextErrors: { source: SourceKey; message: string }[] = [];
     const calls: [SourceKey, Promise<unknown>][] = [
-      ['registration', fetchJson<{ list?: OpdRow[] }>('/api/sett/registration?rows=50&page=1')],
-      ['in-hos-patients', fetchJson<InHosRow[]>('/api/sett/in-hos-patients')],
-      ['reg-record', fetchJson<RegRecordFeeRow[]>('/api/sett/reg-record?kh=10000')],
-      ['drug-usage', fetchJson<{ total?: number }>('/api/drug-usage?rows=1')],
-      ['drug-formulations', fetchJson<{ total?: number }>('/api/drug-formulations?rows=1')],
-      ['khoa', fetchJson<DeptRow[]>('/api/danh-muc/khoa')],
-      ['khu-benh', fetchJson<AreaRow[]>('/api/danh-muc/khu-benh')],
-      ['khu-theo-khoa', fetchJson<RelationRow[]>('/api/danh-muc/khu-theo-khoa')],
+      ['registration', fetchJson('/api/sett/registration?rows=50&page=1')],
+      ['in-hos-patients', fetchJson('/api/sett/in-hos-patients')],
+      ['reg-record', fetchJson('/api/sett/reg-record?kh=10000')],
+      ['drug-usage', fetchJson('/api/drug-usage?rows=1')],
+      ['drug-formulations', fetchJson('/api/drug-formulations?rows=1')],
+      ['khoa', fetchJson('/api/danh-muc/khoa')],
+      ['khu-benh', fetchJson('/api/danh-muc/khu-benh')],
+      ['khu-theo-khoa', fetchJson('/api/danh-muc/khu-theo-khoa')],
     ];
     const settled = await Promise.allSettled(calls.map(([, p]) => p));
     if (seq !== seqRef.current) return;

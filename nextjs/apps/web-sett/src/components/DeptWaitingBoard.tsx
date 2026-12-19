@@ -1,6 +1,6 @@
 'use client';
 
-import { bffCount, bffErrorText, bffObjectRows } from '@/lib/bff-envelope';
+import { bffCount, bffErrorText, bffObject, bffObjectRows } from '@/lib/bff-envelope';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { BlockedPanel } from './BlockedPanel';
@@ -43,19 +43,20 @@ export function DeptWaitingBoard() {
       const json = (await res.json().catch(() => null)) as {
         ok?: unknown;
         error?: unknown;
-        data?: { list?: unknown; pagination?: { records?: unknown } | null } | null;
+        data?: unknown; // dot-1801: data/pagination qua bffObject duoi
       } | null;
       if (seq !== seqRef.current) return;
-      if (!json?.ok || !json?.data || !Array.isArray(json.data.list)) {
+      const data = bffObject(json?.data);
+      if (!json?.ok || !data || !Array.isArray(data.list)) {
         setError(bffErrorText(json?.error, 'Không tải được dữ liệu'));
         setDepts(null);
         setTotal(null);
         setFetchedCount(null);
         return;
       }
-      const list = bffObjectRows<QueueRow>(json.data.list);
+      const list = bffObjectRows<QueueRow>(data.list);
       setDepts(groupDeptWaiting(list));
-      setTotal(bffCount(json.data.pagination?.records, list.length));
+      setTotal(bffCount(bffObject(data.pagination)?.records, list.length));
       setFetchedCount(list.length);
       setLastRefresh(new Date());
     } catch {

@@ -261,7 +261,8 @@ describe('dot-1602 component source-assert', () => {
     for (const name of ['BillUnpaidLookup', 'ItemizedStatement', 'LisReportSearch', 'OrderSearch', 'DoctorSchedule']) {
       expect(src(`src/components/${name}.tsx`), name).toContain('!Array.isArray(json.data)');
     }
-    expect(src('src/components/QueueBoard.tsx')).toContain('bffCount(json.data.pagination?.records, list.length)');
+    // dot-1801 fix-forward dot-1796: pagination qua bffObject.
+    expect(src('src/components/QueueBoard.tsx')).toContain('bffCount(bffObject(data.pagination)?.records, list.length)');
     expect(src('src/components/CashierDesk.tsx')).toContain('bffCount(json.data.total, rows.length)');
     expect(src('src/components/ChargeItemCatalog.tsx')).toContain('bffCount(json.totalPages, 1)');
     // dot-1754 fix-forward tiền lệ dot-1637: literal theo source hiện tại
