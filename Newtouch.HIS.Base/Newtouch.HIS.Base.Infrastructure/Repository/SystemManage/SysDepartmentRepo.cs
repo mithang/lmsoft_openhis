@@ -119,7 +119,12 @@ namespace Newtouch.HIS.Repository
                     SysDepartmentEntity.CreatorCode = oldEntity.CreatorCode;
                     SysDepartmentEntity.CreateTime = oldEntity.CreateTime;
                 }
-                this.Update(SysDepartmentEntity);
+                // dot-553: nhanh update chi dinh ban ghi can sua; Update 0 row
+                // (keyValue khong ton tai) -> fail ro thay vi success gia.
+                if (this.Update(SysDepartmentEntity) == 0)
+                {
+                    throw new FailedException("Không tìm thấy khoa cần sửa.");
+                }
 
                 if (oldEntity != null)
                 {
