@@ -130,11 +130,24 @@ const MEDICINE_TUPLES = [
   ['cxjje', 'Giá trần BHYT', false, true, false],
   ['ycmc', 'Tên nhà sản xuất', false, false, false],
   ['kcyjz', 'Giá trị cảnh báo tồn kho', true, false, false],
+  ['isKss', 'Kháng sinh', true, false, false], // dot-1737 tab khang sinh
+  ['kssType1', 'Phân loại kháng sinh cấp 1', true, false, true],
+  ['kssType2', 'Phân loại kháng sinh cấp 2', true, false, false],
+  ['qxjb', 'Cấp quyền kháng sinh', true, false, false],
+  ['jlfwks', 'Liều một lần từ', true, false, false],
+  ['jlfwjs', 'Liều một lần đến', true, false, false],
+  ['pcfwks', 'Phạm vi tần suất từ (lần/giờ)', true, false, false],
+  ['pcfwjs', 'Phạm vi tần suất đến (lần/giờ)', true, false, false],
+  ['DDDnum', 'Giá trị DDD', true, false, false],
+  ['DDDdw', 'Đơn vị DDD', true, false, false],
+  ['kssjldw', 'Đơn vị liều kháng sinh (g)', true, false, false],
+  ['xj', 'Hiệu giá (mg)', true, false, false],
+  ['kp', 'Bình rỗng', true, false, false],
   ['CreatorCode', 'Người tạo', false, true, false],
   ['CreateTime', 'Thời gian tạo', false, true, false],
   ['LastModifierCode', 'Sửa cuối', false, true, false],
   ['LastModifyTime', 'Thời gian sửa cuối', false, true, false],
-]; // dot-1684: exact day du (dot-1647/1656/1684 them field sau zt, jx select catalog hideInTable, +ypflCode/mrpc/mryf)
+]; // dot-1737: +13 field tab khang sinh truoc audit; dot-1684: exact day du (dot-1647/1656/1684 them field sau zt, jx select catalog hideInTable, +ypflCode/mrpc/mryf)
 
 describe('dot-1340 tier-2 hideInForm BaseHosp', () => {
   it('doi-chieu-hang-muc: 2 tên cột-only không required, 2 mã required giữ nguyên', () => {

@@ -38,6 +38,18 @@ export interface BaseField {
    * bqCode như SysWardBed/Form gốc: đổi khu bệnh nạp lại phòng và
    * xóa lựa chọn phòng cũ); param gửi backend trùng tên field cha. */
   optionsDependsOn?: string;
+  /** dot-1737: ten param gui backend cho options phu thuoc khi khac
+   * ten field cha (kssType2 theo kssType1 gui parentId nhu
+   * /AntibioticType/GetSelectJson goc); thieu = ten field cha. */
+  optionsDependsOnParam?: string;
+  /** dot-1737: gia tri field cha dang "Id|qxjb" (option
+   * AntibioticType_GetSelectJson goc id=Id|qxjb) thi param chi lay
+   * phan truoc dau tach (parentId=typeval.split("|")[0] goc). */
+  optionsDependsOnSplit?: string;
+  /** dot-1737: field form chi de suy payload phu (tab khang sinh
+   * kssType1/2/qxjb/... ghi qua SysMedicine_SubmitKssForm rieng nhu
+   * SaveKss goc), khong vao entity chinh; van render/validate. */
+  submitExclude?: boolean;
   /** dot-1714: combobox free-text như floating selector gốc
    * (ypdwFloatingSelector đơn vị thuốc): input text vẫn gõ tự do,
    * datalist gợi ý nạp live từ action catalog (optionsValueField/
@@ -118,6 +130,111 @@ export function conditionalPreloadValue(
   const v = src[field.preloadFrom ?? field.name];
   return v == null ? (field.defaultValue ?? '') : String(v);
 }
+
+/** dot-1737: tab khang sinh form thuoc goc (SysMedicineAdd /
+ * SysCommonMedicineAdd / SysCommonStuffAdd, #antibioticInfo):
+ * isKss=1 moi hien tab, kssType1 required, kssType2 theo parentId=
+ * kssType1.split("|")[0], doi type1/type2 suy qxjb=split("|")[1]
+ * (type1 rong -> qxjb 0), preload GetKssById{kssId} nap
+ * kssLevel1/2TypeId+qxjb+jlfw/pcfw/DDD/xj/kp/kssjldw, submit
+ * SaveKss truoc (SubmitKssForm) lay Id gan kssId, isKss=0 thi
+ * kssId="" nhu postData goc. */
+export function antibioticQxjbFromType(
+  fieldName: string,
+  value: string,
+): string | null {
+  if (fieldName === 'kssType1') return value ? (value.split('|')[1] ?? '0') : '0';
+  if (fieldName === 'kssType2') return value ? (value.split('|')[1] ?? null) : null;
+  return null;
+}
+
+export function antibioticFormFromKss(
+  data: Record<string, unknown> | null | undefined,
+): Record<string, string> {
+  if (!data || typeof data !== 'object') return {};
+  const str = (v: unknown) => (v == null ? '' : String(v));
+  const qxjb = str(data.qxjb) || '0';
+  const type = (v: unknown) => {
+    const id = str(v);
+    return id ? `${id}|${qxjb}` : '';
+  };
+  return {
+    kssType1: type(data.kssLevel1TypeId),
+    kssType2: type(data.kssLevel2TypeId),
+    qxjb,
+    jlfwks: str(data.jlfwBegin),
+    jlfwjs: str(data.jlfwEnd),
+    pcfwks: str(data.pcfwBegin),
+    pcfwjs: str(data.pcfwEnd),
+    DDDnum: str(data.DDDnum),
+    DDDdw: str(data.DDDdw),
+    kssjldw: str(data.kssjldw),
+    xj: str(data.xj),
+    kp: str(data.kp) || '0',
+  };
+}
+
+export function antibioticKssEntity(
+  form: Record<string, string>,
+): Record<string, unknown> {
+  const num = (v: string | undefined) => {
+    const t = (v ?? '').trim();
+    return t === '' ? undefined : Number(t);
+  };
+  const str = (v: string | undefined) => {
+    const t = (v ?? '').trim();
+    return t === '' ? undefined : t;
+  };
+  const entity: Record<string, unknown> = {
+    Id: str(form.kssId),
+    kssLevel1TypeId: str((form.kssType1 ?? '').split('|')[0]),
+    kssLevel2TypeId: str((form.kssType2 ?? '').split('|')[0]),
+    qxjb: str(form.qxjb) ?? '0',
+    jlfwBegin: num(form.jlfwks),
+    jlfwEnd: num(form.jlfwjs),
+    pcfwBegin: num(form.pcfwks),
+    pcfwEnd: num(form.pcfwjs),
+    DDDnum: num(form.DDDnum),
+    DDDdw: str(form.DDDdw),
+    xj: num(form.xj),
+    kssjldw: str(form.kssjldw),
+    kp: str(form.kp) ?? '0',
+  };
+  for (const k of Object.keys(entity)) {
+    if (entity[k] === undefined) delete entity[k];
+  }
+  return entity;
+}
+
+/** dot-1737: Id tra ve tu SubmitKssForm (API Ok("", {id}) -> BFF ack
+ * {result:{id,message}}; phong ca {id}/chuoi thang). */
+export function antibioticAckId(data: unknown): string {
+  const r = (data as { result?: unknown } | null)?.result;
+  if (typeof r === 'string' && r) return r;
+  const id =
+    (r as Record<string, unknown> | null)?.id ??
+    (data as Record<string, unknown> | null)?.id;
+  return id == null ? '' : String(id);
+}
+
+/** dot-1737: validate khoang lieu/tan suat goc (min khong lon hon
+ * max khi ca hai co gia tri); chi khi isKss=1. */
+export function antibioticRangeError(
+  form: Record<string, string>,
+): string | null {
+  if ((form.isKss ?? '') !== '1') return null;
+  const pair = (a: string, b: string, msg: string) => {
+    const va = (form[a] ?? '').trim();
+    const vb = (form[b] ?? '').trim();
+    return va !== '' && vb !== '' && Number(va) > Number(vb) ? msg : null;
+  };
+  return (
+    pair('jlfwks', 'jlfwjs', 'Liều kháng sinh một lần, liều tối thiểu không được lớn hơn liều tối đa!') ??
+    pair('pcfwks', 'pcfwjs', 'Phạm vi tần suất kháng sinh, tần suất tối thiểu không được lớn hơn tần suất tối đa!')
+  );
+}
+
+
 /** dot-1329: nguồn preload sửa — object dùng luôn, mảng lấy phần tử đầu
  * (Project_GetMlByKmdm trả List<ProjectZbVO>), rỗng/null/không-object -> null. */
 export function pickFormSource(data: unknown): Row | null {
@@ -600,6 +717,14 @@ export interface BaseCrudConfig {
    * kèm Staff_SubmitForm. Chỉ gửi khi tải thành công: vắng mặt backend
    * giữ nguyên gán cũ (PListOrClear), gửi rỗng là xóa hết vị trí. */
   staffDutyList?: boolean;
+  /** dot-1737: tab khang sinh form thuoc goc: field isKss + subfield
+   * showWhen isKss=1 (submitExclude) khai trong fields; preload sua
+   * co kssId thi nap SysMedicine_GetKssById, submit isKss=1 thi
+   * SysMedicine_SubmitKssForm truoc lay Id gan entity.kssId,
+   * isKss=0 thi entity.kssId="" nhu goc. Kss org session ke ca form
+   * thu vien chung (goc cung /SysMedicine/GetKssById+SubmitKssForm),
+   * khong gui libraryScope cho 2 action nay. */
+  medicineAntibiotic?: boolean;
   /** dot-1480: form Thêm/Sửa thư viện chung (CommonLibrary gốc
    * SysCommon*Form orgId="*"): preload + submit kèm marker
    * libraryScope='common' để BFF cấp orgScope="*" cho đúng action
@@ -851,6 +976,8 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
         f.optionsAction ?? '',
         f.optionsDependsOn ?? '',
         form?.[f.optionsDependsOn ?? ''] ?? '',
+        f.optionsDependsOnParam ?? '',
+        f.optionsDependsOnSplit ?? '',
         f.optionsParams ?? {},
         f.optionsValueField ?? '',
         f.optionsLabelField ?? '',
@@ -862,20 +989,26 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
       string,
       string,
       string,
+      string,
+      string,
       Record<string, string>,
       string,
       string,
     ][];
     if (!specs.length) return;
     let cancelled = false;
-    for (const [name, action, dependsOn, parentValue, params, valueField, labelField] of specs) {
+    for (const [name, action, dependsOn, rawParentValue, dependsParam, dependsSplit, params, valueField, labelField] of specs) {
+      // dot-1737: kssType2 gui parentId=kssType1.split("|")[0] nhu goc.
+      const parentValue = dependsSplit
+        ? (rawParentValue.split(dependsSplit)[0] ?? '')
+        : rawParentValue;
       if (!parentValue) {
         setDictOptions((prev) => (prev[name]?.length ? { ...prev, [name]: [] } : prev));
         continue;
       }
       bffGet(action, {
         ...params,
-        [dependsOn]: parentValue,
+        [dependsParam || dependsOn]: parentValue,
         ...(libraryScopeKey ? { libraryScope: libraryScopeKey } : {}),
       })
         .then((data) => {
@@ -1017,6 +1150,20 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
             ? dateInputValue(v)
             : String(v);
     }
+    // dot-1737: preload tab khang sinh theo kssId nhu goc
+    // GetKssById; loi nap thi de trong (kssType1 required chan luu
+    // khi isKss=1, khong ghi de du lieu cu) va bao loi.
+    if (config.medicineAntibiotic && src.kssId != null && String(src.kssId) !== '') {
+      init.kssId = String(src.kssId);
+      try {
+        const kss = await bffGet('SysMedicine_GetKssById', { Id: init.kssId });
+        if (kss && typeof kss === 'object' && !Array.isArray(kss)) {
+          Object.assign(init, antibioticFormFromKss(kss as Row));
+        }
+      } catch (e) {
+        setError(friendlyErrorMessage(e, 'Không tải được thông tin kháng sinh của thuốc'));
+      }
+    }
     setForm(init);
     setInitialForm(init);
     loadDuties(id === '—' ? '' : id);
@@ -1051,7 +1198,9 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
         setError(`Trường ${f.label} chưa đúng định dạng email`);
         return;
       }
-      if (v !== '') {
+      // dot-1737: subfield tab khang sinh khong vao entity thuoc,
+      // ghi rieng qua SubmitKssForm truoc khi luu thuoc nhu SaveKss.
+      if (v !== '' && !f.submitExclude) {
         const value = f.type === 'number' ? Number(v) : v;
         if (f.submitAs) {
           const [outer, inner] = f.submitAs.split('.');
@@ -1073,7 +1222,27 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
     if (editingId) entity[idField] = editingId;
     const action = editingId ? (config.updateAction ?? config.submitAction) : config.submitAction;
     if (!action) return;
+    // dot-1737: validate khoang + SaveKss truoc nhu submitForm goc.
+    if (config.medicineAntibiotic) {
+      const rangeError = antibioticRangeError(form);
+      if (rangeError) {
+        setError(rangeError);
+        return;
+      }
+    }
     try {
+      if (config.medicineAntibiotic) {
+        if ((form.isKss ?? '') === '1') {
+          const kssData = await bffPost('SysMedicine_SubmitKssForm', {
+            entity: antibioticKssEntity(form),
+          });
+          const kssId = antibioticAckId(kssData);
+          if (!kssId) throw new Error('Lưu kháng sinh thất bại');
+          entity.kssId = kssId;
+        } else {
+          entity.kssId = '';
+        }
+      }
       const dutyList = config.staffDutyList
         ? dutyListSubmitValue(dutyLoaded, dutySelected)
         : undefined;
@@ -1806,6 +1975,12 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
                       const next = { ...form, [f.name]: e.target.value };
                       for (const dep of config.fields) {
                         if (dep.optionsDependsOn === f.name) next[dep.name] = '';
+                      }
+                      // dot-1737: doi kssType1/2 suy qxjb tu
+                      // "Id|qxjb" nhu change handler goc.
+                      if (config.medicineAntibiotic) {
+                        const qxjb = antibioticQxjbFromType(f.name, e.target.value);
+                        if (qxjb !== null) next.qxjb = qxjb;
                       }
                       setForm(next);
                     }}

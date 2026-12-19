@@ -72,7 +72,7 @@ describe('dot-1684 FK/catalog thuốc BaseHosp', () => {
       expect(form).toContain('name="jxmc"');
       expect(form).toContain('name="jx"');
       expect(form).toContain("url: '/SysMedicineFormulation/GetListSelectJson'");
-      // isKss/kssId gốc có nhưng residual tab kháng sinh, FE chưa thêm
+      // isKss/kssId gốc có; dot-1737 FE 2 trang thuốc đã thêm, yp/hc còn residual
       expect(form).toContain('name="isKss"');
       expect(form).toContain('name="kssId"');
     }
@@ -95,7 +95,9 @@ describe('dot-1684 FK/catalog thuốc BaseHosp', () => {
       for (const f of [JX, YPFL, MRYF, mrpc('SysMedicine_GetPcSelectJson')]) {
         expect(count(src, f)).toBe(1);
       }
-      expect(src).not.toContain("name: 'isKss'");
+      // dot-1737: tab khang sinh da lam o 2 trang thuoc (isKss +
+      // subfield showWhen, kssId suy tu SubmitKssForm khong phai field)
+      expect(src).toContain("name: 'isKss'");
       expect(src).not.toContain("name: 'kssId'");
       // dot-1714: combobox don vi free-text da lam (5 field/trang)
       expect(count(src, "suggestionsAction: 'SysMedicineUnit_GetListSelectJson'")).toBe(5);
