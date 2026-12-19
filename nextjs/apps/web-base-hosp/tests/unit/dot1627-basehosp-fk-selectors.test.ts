@@ -194,12 +194,12 @@ describe('dot-1627 FK selectors + dict live + typelevel BaseHosp', () => {
     expect(page('du-lieu-co-ban/chan-doan')).toContain(
       "{ name: 'zdlx', label: 'Loại chẩn đoán', type: 'select', dictCode: 'DiagnosisType' }",
     );
-    // thu vien chung: sfdl ParentId + sfxm sfdl/badl/sqlx (khong zxks), hc dlCode 18
+    // thu vien chung: sfdl ParentId + sfxm sfdl/badl/zxks/sqlx (zxks dot-1705), hc dlCode 18
     const t = tabs();
     expect(t.split(CC).length - 1).toBe(2);
     expect(t).toContain("name: 'badlCode'");
     expect(t).toContain("dictCode: 'ExamTypeID'");
-    expect(t).not.toContain("name: 'zxks'");
+    expect(t.split("name: 'zxks'").length - 1).toBe(1); // dot-1705 tab sfxm
     expect(t).toContain("defaultValue: '18', options: [{ value: '18', label: 'Phí vật tư' }]");
     expect(t).not.toContain("dictCode: 'MedicineTenderMethod'"); // hc zbbz comment-out
     const common = page('he-thong/thu-vien-chung');
@@ -217,7 +217,7 @@ describe('dot-1627 FK selectors + dict live + typelevel BaseHosp', () => {
     expect(anti).not.toContain("{ name: 'zt'");
     // exact-set toan src: khong selector FK ngoai nhom da ra
     expect(srcCount("optionsAction: 'ChargeCategory_GetTreeSelectJson'")).toBe(13);
-    expect(srcCount("optionsAction: 'Department_GetTreeSelectJson'")).toBe(6);
+    expect(srcCount("optionsAction: 'Department_GetTreeSelectJson'")).toBe(7); // dot-1705 +tab sfxm zxks
     expect(srcCount("optionsDependsOn: 'bqCode'")).toBe(1); // chi bfCode giuong benh
     expect(srcCount("name: 'nbdlCode'")).toBe(0);
     // giu nguyen text goc: khoa duoc/tu van ksCode, loai tu dien ParentId

@@ -132,7 +132,7 @@ describe('dot-1643 SysChargeItem form fields BaseHosp', () => {
     }
     expect(byName.has('xnhybdm')).toBe(false);
     expect(byName.has('nbdlCode')).toBe(false);
-    expect(byName.has('zxks')).toBe(false); // residual dot-1627 giu nguyen
+    expect(byName.get('zxks')).toMatchObject({ label: 'Khoa thực hiện mặc định', type: 'select', hideInTable: true }); // dot-1705 residual dot-1627 da lam
   });
 
   it('backend san: VO ke thua entity + luoi a.* + Ent merge', () => {

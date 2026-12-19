@@ -135,11 +135,11 @@ describe('dot-1610 checkbox flags thieu ssbz/tsbz/sfbz/zxks/zlks/mxb BaseHosp', 
     expect(page('to-chuc/khoa-phong')).toContain(ZX);
     expect(page('to-chuc/khoa-phong')).toContain(ZL);
     expect(page('du-lieu-co-ban/chan-doan')).toContain(MX);
-    // exact-set trong src: ssbz/tsbz/sfbz x4 (3 trang + tab), zxks/zlks/mxb x1
+    // exact-set trong src: ssbz/tsbz/sfbz x4 (3 trang + tab), zxks x5 (khoa-phong checkbox + 3 trang sfxm dot-1627 + tab sfxm dot-1705), zlks/mxb x1
     expect(srcCount("name: 'ssbz'")).toBe(4);
     expect(srcCount("name: 'tsbz'")).toBe(4);
     expect(srcCount("name: 'sfbz'")).toBe(4);
-    expect(srcCount("name: 'zxks'")).toBe(1);
+    expect(srcCount("name: 'zxks'")).toBe(5);
     expect(srcCount("name: 'zlks'")).toBe(1);
     expect(srcCount("name: 'mxb'")).toBe(1);
     // tab sfxm: vao form/payload, khong vao cot

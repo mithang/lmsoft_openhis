@@ -24,10 +24,10 @@ describe('dot-1321 BaseHosp shape A', () => {
   it('thu-vien-chung: cột SysMedicineVO, bỏ Name/Code (dot-1480 thêm field form hideInTable + formAction gốc)', () => {
     const src = page('he-thong/thu-vien-chung');
     expect(fieldsOf(src)).toEqual([
-      'ypmc', 'ypCode', 'py', 'ypgg', 'ycmc', 'sfdlMc', 'ypflMc', 'lsj',
+      'ypmc', 'ypCode', 'py', 'ypgg', 'ycmc', 'sfdlMc', 'ypflMc', 'ypflCode', 'lsj', // dot-1705 fix-forward dot-1684: ypflCode sau ypflMc
       'jzlx', 'jybz', 'zt', 'dlCode', 'bzdw', 'jldw', 'jl', 'ybbz', 'zfxz',
       'zycldw', 'mzcldw', 'jx', 'zbbz', 'yptssx', 'tsypbz', // dot-1601 jzlx/jybz, dot-1627 dict
-      'spm', 'pzwh', 'mrjl', 'gjybdm', 'gjybmc', 'ybdm', 'ybgg', 'zfbl', 'bz', 'pfj', 'zxdw', 'zycls', 'mzcls', 'bzs', 'dcxl', 'mbxl', 'djdw', 'ypbzdm', 'mzzybz', 'cxjje', 'ypzsm', 'CreatorCode', 'CreateTime', 'LastModifierCode', 'LastModifyTime', 'px', // dot-1647 field thuốc, dot-1656 audit/px
+      'spm', 'pzwh', 'mrjl', 'mrpc', 'mryf', 'gjybdm', // dot-1705 fix-forward dot-1684: mrpc/mryf sau mrjl 'gjybmc', 'ybdm', 'ybgg', 'zfbl', 'bz', 'pfj', 'zxdw', 'zycls', 'mzcls', 'bzs', 'dcxl', 'mbxl', 'djdw', 'ypbzdm', 'mzzybz', 'cxjje', 'ypzsm', 'CreatorCode', 'CreateTime', 'LastModifierCode', 'LastModifyTime', 'px', // dot-1647 field thuốc, dot-1656 audit/px
     ]);
     expect(src).toContain("idField: 'ypId'");
     // dot-1480: preload sửa đúng gốc SysCommonMedicineAdd
