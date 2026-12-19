@@ -1225,6 +1225,10 @@ export function statementLabel(key: string): string {
  * dot-1409 trước đây sót cả hai). Chỉ chuỗi dạng ngày CÓ dấu phân cách
  * mới qua helper — mã đơn (ORD-...), mã thuần số (thẻ/lần khám, kể cả
  * 8 số giống yyyyMMdd) và chữ thường giữ nguyên, payload tra cứu không đổi.
+ * dot-1473: ô rỗng/toàn khoảng trắng -> '—' (trước đây hiện trống, residual
+ * ghi ở dot-1469); giá trị object/mảng (cột lồng nhau trong schema động)
+ * -> '—' thay vì chuỗi máy thô "[object Object]"/nối phẩy. Chuỗi thường
+ * trả bản đã trim để không hiện khoảng trắng thừa quanh nhãn.
  */
 export function formatStatementValue(v: unknown): string {
   if (v === null || v === undefined) return '—';
@@ -1237,11 +1241,15 @@ export function formatStatementValue(v: unknown): string {
   if (typeof v === 'boolean') return v ? 'Có' : 'Không';
   if (typeof v === 'string') {
     const s = v.trim();
+    if (s === '') return '—';
     if (/^(?:\d{4}[-/]\d{1,2}[-/]\d{1,2}|\d{1,2}[-/]\d{1,2}[-/]\d{4})(?:[T ].*)?$/.test(s)) {
       return formatInHosDate(s);
     }
+    return s;
   }
-  return String(v);
+  // Object/mảng/hàm/symbol: không có nhãn hiển thị trung thực -> '—',
+  // không đưa chuỗi máy thô ("[object Object]") ra UI.
+  return '—';
 }
 
 /** Key React ổn định cho 1 dòng đơn: OrderNo thật, nếu không có thì theo vị trí. */
