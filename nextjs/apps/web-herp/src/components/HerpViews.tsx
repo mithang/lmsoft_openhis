@@ -74,6 +74,17 @@ export interface HerpRowAction {
    * thường, giữ xác nhận an toàn thay vì bỏ confirm như gốc). */
   confirmFromSearch?: { field: string; value: string; message: string };
   promptField?: { name: string; label: string; required?: boolean; allowedValues?: string[] };
+  /** dot-1530 opt-in: form nghiệm thu gốc nhiều ô (DeliveryForm
+   * psyslx/ystgs/ysbgs/ysbzsm, BillForm/BillPayForm FPHSZJE prefill
+   * từ dòng) — hỏi lần lượt như ô form gốc, giá trị vào object
+   * nestedParams (main/vo) nếu khai, không thì payload phẳng.
+   * Hủy giữa chừng = không POST như đóng form gốc. requiredMessage
+   * giữ đúng câu DataValidate gốc; number ép decimal backend. */
+  promptFields?: {
+    name: string; label: string; required?: boolean;
+    allowedValues?: string[]; defaultFromRow?: string;
+    number?: boolean; requiredMessage?: string;
+  }[];
   /** dot-1311: chỉ hiện nút khi trường này trống (gốc: bổ sung số hóa đơn
    * khi fph rỗng, đã có thì hiện text không sửa — Approval/MyTemporary). */
   visibleWhenEmptyField?: string;
@@ -517,6 +528,30 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
         return false;
       }
       payload[a.promptField.name] = a.promptField.allowedValues || a.promptField.required ? value : v;
+    }
+    // dot-1530: form nhiều ô gốc (Delivery/Bill/BillPay btn_accept).
+    for (const f of a.promptFields ?? []) {
+      const prefill = f.defaultFromRow && row ? fmt(row[f.defaultFromRow] ?? '') : '';
+      const v = window.prompt(f.label, prefill === '—' ? '' : prefill);
+      if (v == null) return false;
+      const value = v.trim();
+      if (f.required && !value) {
+        setNotice('');
+        setError(f.requiredMessage ?? `Vui lòng nhập ${f.label}`);
+        return false;
+      }
+      if (f.allowedValues && !f.allowedValues.includes(value)) {
+        setNotice('');
+        setError(`Vui lòng nhập đúng ${f.label}`);
+        return false;
+      }
+      if (value && f.number && !Number.isFinite(Number(value))) {
+        setNotice('');
+        setError(`Vui lòng nhập đúng ${f.label}`);
+        return false;
+      }
+      const target = a.nestedParams ? (payload[a.nestedParams.key] as Record<string, unknown>) : payload;
+      target[f.name] = f.number && value ? Number(value) : value;
     }
     setNotice('');
     setError('');
