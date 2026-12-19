@@ -35,6 +35,9 @@ namespace Newtouch.EMR.Repository
             if (!string.IsNullOrEmpty(keyValue))
             {
                 var dbEntity = this.FindEntity(keyValue);
+                // dot-488: keyValue khong ton tai truoc day NRE o dong duoi
+                // (sinh doi ZymeddocsrelationRepo, mau G17 cac repo benh an).
+                if (dbEntity == null) throw new FailedException("Không tìm thấy bệnh án.");
                 //properties
                 dbEntity.LastModifierCode = entity.LastModifierCode;
                 dbEntity.LastModifyTime = DateTime.Now;
@@ -55,7 +58,12 @@ namespace Newtouch.EMR.Repository
         /// <param name="keyValue">Giá trị khóa chính</param>
         public void DeleteForm(string keyValue)
         {
-            this.Delete(p => p.Id == keyValue);
+            // dot-488: xoa 0 dong (khoa ao/rong) truoc day van Success im
+            // lang; mau DeleteForm Blys/Blctgl/bl_bllx throw ro rang.
+            if (this.Delete(p => p.Id == keyValue) == 0)
+            {
+                throw new FailedException("Không tìm thấy bệnh án.");
+            }
         }
 
         /// <summary>
@@ -68,6 +76,10 @@ namespace Newtouch.EMR.Repository
         /// <param name="OrgId"></param>
         public void SubmitEntity(MzmeddocsrelationEntity entity)
         {
+            if (entity == null)
+            {
+                throw new FailedException("Thông tin bệnh án bất thường");
+            }
             //Tìm bệnh án duy nhất
             var ety = FindEntity(p => p.blId == entity.blId && p.OrganizeId == entity.OrganizeId);
 
@@ -85,8 +97,12 @@ namespace Newtouch.EMR.Repository
                     ety.ysxm = entity.ysxm;
                     ety.zt = entity.zt;
 
-                    var dbEntity = this.FindEntity(ety.Id);
-                    this.Update(dbEntity);
+                    // dot-488: sinh doi loi G18 cua ZymeddocsrelationRepo —
+                    // truoc day lay lai ban SAO MOI (FindEntity) roi Update
+                    // ban sao chua sua, moi thay doi tren ety (ke ca zt="0"
+                    // khi xoa benh an ngoai tru) deu mat ma van Success.
+                    // Update chinh ety da sua.
+                    this.Update(ety);
                 }
                 else
                 {
