@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { fieldLabel, formatCellValue, friendlyErrorMessage } from '@his-next/i18n';
 
 /**
@@ -38,6 +38,14 @@ export interface BaseField {
    * bqCode như SysWardBed/Form gốc: đổi khu bệnh nạp lại phòng và
    * xóa lựa chọn phòng cũ); param gửi backend trùng tên field cha. */
   optionsDependsOn?: string;
+  /** dot-1714: combobox free-text như floating selector gốc
+   * (ypdwFloatingSelector đơn vị thuốc): input text vẫn gõ tự do,
+   * datalist gợi ý nạp live từ action catalog (optionsValueField/
+   * optionsLabelField dùng chung, vd ypdwmc/ypdwmc — giá trị gửi là
+   * tên đơn vị như gốc, không ép chọn trong danh sách). Khác
+   * optionsAction (select FK): cột bảng giữ nguyên giá trị gốc,
+   * không map nhãn. */
+  suggestionsAction?: string;
   placeholder?: string;
   required?: boolean;
   /** Giá trị mặc định khi thêm mới (select gốc không có option rỗng, vd qxjb=0). */
@@ -645,6 +653,9 @@ export function libraryScopePayload(config: BaseCrudConfig): Record<string, stri
 }
 
 export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
+  // dot-1714: id datalist duy nhất theo instance (nhiều client cùng
+  // trang có thể trùng tên field đơn vị).
+  const datalistIdPrefix = useId().replace(/[^a-zA-Z0-9]/g, '');
   const [rows, setRows] = useState<Row[]>([]);
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
@@ -725,15 +736,16 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
     // Chỉ tải lần đầu theo listAction; tìm kiếm/phân trang gọi load trực tiếp.
   }, [config.listAction]);
 
-  // dot-1383 dictCode + dot-1627 optionsAction (không phụ thuộc field
-  // khác): nạp options live một lần theo khai báo field.
+  // dot-1383 dictCode + dot-1627 optionsAction + dot-1714
+  // suggestionsAction (không phụ thuộc field khác): nạp options live
+  // một lần theo khai báo field.
   const liveFieldsKey = JSON.stringify(
     config.fields
-      .filter((f) => (f.dictCode || f.optionsAction) && !f.optionsDependsOn)
+      .filter((f) => (f.dictCode || f.optionsAction || f.suggestionsAction) && !f.optionsDependsOn)
       .map((f) => [
         f.name,
         f.dictCode ?? '',
-        f.optionsAction ?? '',
+        f.optionsAction ?? f.suggestionsAction ?? '',
         f.optionsParams ?? {},
         f.optionsValueField ?? '',
         f.optionsLabelField ?? '',
@@ -751,13 +763,21 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
     ][];
     if (!specs.length) return;
     let cancelled = false;
+    // dot-1714: nhiều field cùng action/param (5 field đơn vị cùng
+    // SysMedicineUnit) dùng chung một request thay vì gọi lặp.
+    const reqCache = new Map<string, ReturnType<typeof bffGet>>();
     for (const [name, code, action, params, valueField, labelField] of specs) {
-      const req = code
-        ? bffGet('ItemsData_GetSelectJson', { code })
-        : bffGet(action, {
-            ...params,
-            ...(libraryScopeKey ? { libraryScope: libraryScopeKey } : {}),
-          });
+      const cacheKey = JSON.stringify([code, action, params, valueField, labelField]);
+      let req = reqCache.get(cacheKey);
+      if (!req) {
+        req = code
+          ? bffGet('ItemsData_GetSelectJson', { code })
+          : bffGet(action, {
+              ...params,
+              ...(libraryScopeKey ? { libraryScope: libraryScopeKey } : {}),
+            });
+        reqCache.set(cacheKey, req);
+      }
       req
         .then((data) => {
           if (!cancelled)
@@ -1745,8 +1765,10 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
                     ))}
                   </select>
                 ) : (
+                  <>
                   <input
                     className={inputCls}
+                    list={f.suggestionsAction ? `${datalistIdPrefix}-${f.name}` : undefined}
                     type={f.type === 'date' ? 'date' : f.type === 'number' ? 'number' : f.type === 'password' ? 'password' : f.type === 'email' ? 'email' : 'text'}
                     autoComplete={f.type === 'password' ? 'new-password' : f.type === 'email' ? 'email' : undefined}
                     min={f.type === 'number' ? 0 : undefined}
@@ -1763,6 +1785,14 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
                     }
                     placeholder={f.placeholder ?? f.label}
                   />
+                  {f.suggestionsAction ? (
+                    <datalist id={`${datalistIdPrefix}-${f.name}`}>
+                      {(dictOptions[f.name] ?? []).map((o) => (
+                        <option key={o.value} value={o.value} label={o.label} />
+                      ))}
+                    </datalist>
+                  ) : null}
+                  </>
                 )}
               </label>
             ))}

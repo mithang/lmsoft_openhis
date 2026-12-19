@@ -27,7 +27,7 @@ describe('dot-1321 BaseHosp shape A', () => {
       'ypmc', 'ypCode', 'py', 'ypgg', 'ycmc', 'sfdlMc', 'ypflMc', 'ypflCode', 'lsj', // dot-1705 fix-forward dot-1684: ypflCode sau ypflMc
       'jzlx', 'jybz', 'zt', 'dlCode', 'bzdw', 'jldw', 'jl', 'ybbz', 'zfxz',
       'zycldw', 'mzcldw', 'jx', 'zbbz', 'yptssx', 'tsypbz', // dot-1601 jzlx/jybz, dot-1627 dict
-      'spm', 'pzwh', 'mrjl', 'mrpc', 'mryf', 'gjybdm', // dot-1705 fix-forward dot-1684: mrpc/mryf sau mrjl 'gjybmc', 'ybdm', 'ybgg', 'zfbl', 'bz', 'pfj', 'zxdw', 'zycls', 'mzcls', 'bzs', 'dcxl', 'mbxl', 'djdw', 'ypbzdm', 'mzzybz', 'cxjje', 'ypzsm', 'CreatorCode', 'CreateTime', 'LastModifierCode', 'LastModifyTime', 'px', // dot-1647 field thuốc, dot-1656 audit/px
+      'spm', 'pzwh', 'mrjl', 'mrpc', 'mryf', 'gjybdm', 'gjybmc', 'ybdm', 'ybgg', 'zfbl', 'bz', 'pfj', 'zxdw', 'zycls', 'mzcls', 'bzs', 'dcxl', 'mbxl', 'djdw', 'ypbzdm', 'mzzybz', 'cxjje', 'ypzsm', 'CreatorCode', 'CreateTime', 'LastModifierCode', 'LastModifyTime', 'px', // dot-1647 field thuốc, dot-1656 audit/px; dot-1714 fix-forward dot-1705-verify: comment dot-1705 (mrpc/mryf sau mrjl) chuyen cuoi dong, exact 52
     ]);
     expect(src).toContain("idField: 'ypId'");
     // dot-1480: preload sửa đúng gốc SysCommonMedicineAdd

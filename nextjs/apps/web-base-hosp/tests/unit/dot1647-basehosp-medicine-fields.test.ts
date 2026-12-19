@@ -52,7 +52,7 @@ const COMMON = [
   "{ name: 'zfbl', label: 'Tỷ lệ tự trả', type: 'number', step: 'any' }",
   "{ name: 'bz', label: 'Ghi chú', type: 'textarea', hideInTable: true }",
   "{ name: 'pfj', label: 'Giá bán buôn', type: 'number', step: 'any', hideInTable: true }",
-  "{ name: 'zxdw', label: 'Đơn vị nhỏ nhất', hideInTable: true }",
+  "{ name: 'zxdw', label: 'Đơn vị nhỏ nhất', hideInTable: true, suggestionsAction: 'SysMedicineUnit_GetListSelectJson', optionsValueField: 'ypdwmc', optionsLabelField: 'ypdwmc' }", // dot-1714 combobox don vi
   "{ name: 'zycls', label: 'Số lượng lẻ nội trú', type: 'number', step: 'any' }",
   "{ name: 'mzcls', label: 'Số lượng lẻ ngoại trú', type: 'number', step: 'any' }",
   "{ name: 'bzs', label: 'Hệ số chuyển đổi kho thuốc', type: 'number', step: 'any', hideInTable: true }",

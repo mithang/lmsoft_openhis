@@ -97,7 +97,8 @@ describe('dot-1684 FK/catalog thuốc BaseHosp', () => {
       }
       expect(src).not.toContain("name: 'isKss'");
       expect(src).not.toContain("name: 'kssId'");
-      expect(src).not.toContain('SysMedicineUnit_GetListSelectJson');
+      // dot-1714: combobox don vi free-text da lam (5 field/trang)
+      expect(count(src, "suggestionsAction: 'SysMedicineUnit_GetListSelectJson'")).toBe(5);
     }
     const yp = page('he-thong/thu-vien-chung');
     for (const f of [JX, YPFL, MRYF, mrpc('CommonLibrary_GetPcSelectJson')]) {
