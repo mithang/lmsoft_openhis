@@ -63,7 +63,8 @@ const SLUGS: Record<string, SlugConfig> = {
 export async function GET(req: NextRequest, { params }: { params: Promise<{ slug: string }> }) {
   const operator = getCatalogOperator(req);
   if (!operator) return catalogUnauthorized();
-  const { slug } = await params;
+  // dot-1597: slug đệm trim trước tra bảng (trước 404 oan).
+  const slug = (await params).slug.trim();
   const config = SLUGS[slug];
   if (!config) {
     return NextResponse.json(

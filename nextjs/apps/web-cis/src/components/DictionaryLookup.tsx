@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppButton, AppTable } from '@his-next/ui-web';
 import { cellValue } from './LisPacsBrowser';
+import { errorText } from '@/lib/text-normalize';
 
 export interface DictionaryColumn {
   key: string;
@@ -77,7 +78,7 @@ export function DictionaryLookup({
         };
         if (!isLatest()) return;
         if (!res.ok || !json.ok || !Array.isArray(json.data)) {
-          setError(json.error ?? `Không tải được dữ liệu (HTTP ${res.status})`);
+          setError(errorText(`Không tải được dữ liệu (HTTP ${res.status})`, json.error));
           setResult(null);
         } else {
           setResult({ data: json.data, total: json.total ?? 0, count: json.count ?? json.data.length });

@@ -16,8 +16,9 @@ const INVOKE_ALLOWLIST = new Set(
   Object.values(CIS_WORKSPACES).map((w) => `${w.service}.${w.method}`),
 );
 const Body = z.object({
-  service: z.string().min(1),
-  method: z.string().min(1),
+  // dot-1597: đệm trim để khớp allowlist, trắng -> 400 (trước qua min(1) rồi 403).
+  service: z.string().trim().min(1),
+  method: z.string().trim().min(1),
   args: z.record(z.unknown()).optional(),
 });
 

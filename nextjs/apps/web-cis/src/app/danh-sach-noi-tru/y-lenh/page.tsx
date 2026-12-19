@@ -24,8 +24,10 @@ export default async function DoctorAdvicePage({
 }) {
   const operator = await requireOperator();
   const sp = await searchParams;
-  const yzlx = (['cq', 'ls', 'dr', 'zx'] as const).includes(sp.yzlx as 'cq' | 'ls' | 'dr' | 'zx')
-    ? (sp.yzlx as 'cq' | 'ls' | 'dr' | 'zx')
+  // dot-1597: yzlx đệm trim trước khớp tab (trước rơi mặc định cq).
+  const yzlxRaw = (sp.yzlx ?? '').trim();
+  const yzlx = (['cq', 'ls', 'dr', 'zx'] as const).includes(yzlxRaw as 'cq' | 'ls' | 'dr' | 'zx')
+    ? (yzlxRaw as 'cq' | 'ls' | 'dr' | 'zx')
     : undefined;
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>

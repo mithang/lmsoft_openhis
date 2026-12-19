@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { AppButton } from '@his-next/ui-web';
 import { formatCellValue } from '@his-next/i18n';
-import { displayText } from '@/lib/text-normalize';
+import { displayText, errorText } from '@/lib/text-normalize';
 
 /** 1 bệnh nhân nội trú đã strip sfzh + cardno (xem lib/cis-api.ts publicInpatientBaseInfo). */
 export interface InpatientRow {
@@ -73,8 +73,8 @@ function field(label: string, value: unknown, testId?: string) {
  * 360° — đủ cả 2 thì tự tra cứu ngay khi mở trang; không có thì giữ hành vi cũ.
  */
 export function InpatientInfoSearch({ initialZyh, initialXm }: { initialZyh?: string; initialXm?: string }) {
-  const [zyh, setZyh] = useState(initialZyh ?? '');
-  const [xm, setXm] = useState(initialXm ?? '');
+  const [zyh, setZyh] = useState((initialZyh ?? '').trim());
+  const [xm, setXm] = useState((initialXm ?? '').trim());
   const [row, setRow] = useState<InpatientRow | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -92,7 +92,7 @@ export function InpatientInfoSearch({ initialZyh, initialXm }: { initialZyh?: st
       const json = (await res.json()) as { ok: boolean; error?: string; found?: boolean; data?: InpatientRow | null };
       if (seq !== seqRef.current) return;
       if (!res.ok || !json.ok) {
-        setError(json.error ?? `Không tải được thông tin nội trú (HTTP ${res.status})`);
+        setError(errorText(`Không tải được thông tin nội trú (HTTP ${res.status})`, json.error));
         setRow(null);
       } else {
         setRow(json.data ?? null);

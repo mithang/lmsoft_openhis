@@ -10,6 +10,7 @@ import {
   LIS_PACS_SEARCH_FIELDS,
   paginateRows,
 } from '@/lib/manage-api';
+import { cleanQueryParam } from '@/lib/text-normalize';
 
 /**
  * GET /api/lis-pacs/pacs-doc?keyword=&page=&pageSize= — 2 bác sĩ PACS thật
@@ -31,9 +32,9 @@ export async function GET(req: NextRequest) {
   }
   const sp = req.nextUrl.searchParams;
   const parsed = QuerySchema.safeParse({
-    keyword: sp.get('keyword') ?? undefined,
-    page: sp.get('page') ?? undefined,
-    pageSize: sp.get('pageSize') ?? undefined,
+    keyword: cleanQueryParam(sp.get('keyword')),
+    page: cleanQueryParam(sp.get('page')),
+    pageSize: cleanQueryParam(sp.get('pageSize')),
   });
   if (!parsed.success) {
     return NextResponse.json({ ok: false, error: 'Tham số truy vấn không hợp lệ' }, { status: 400 });

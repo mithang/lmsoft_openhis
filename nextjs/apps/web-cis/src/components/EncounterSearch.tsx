@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { AppButton } from '@his-next/ui-web';
 import { BlockedPanel } from './BlockedPanel';
-import { cleanSearchFilters } from '@/lib/text-normalize';
+import { cleanSearchFilters, blockedErrorText } from '@/lib/text-normalize';
 
 /**
  * Tra cứu lượt khám — form lọc thật (đúng tên field gốc .NET). Submit gọi BFF /api/cis/encounter;
@@ -78,7 +78,7 @@ export function EncounterSearch() {
               endpoint={result.endpoint ?? ''}
               unlock={result.unlock ?? ''}
             >
-              <p className="mt-2 text-sm text-slate-600">{result.error ?? ''}{result.detail ? ` — ${result.detail}` : ''}</p>
+              <p className="mt-2 text-sm text-slate-600">{blockedErrorText(result.error, result.detail)}</p>
             </BlockedPanel>
           )}
         </div>

@@ -12,7 +12,7 @@ import {
   type PatiArea,
   type WardDeptRelation,
 } from '@/lib/ward-bed';
-import { displayText } from '@/lib/text-normalize';
+import { displayText, errorText } from '@/lib/text-normalize';
 
 /**
  * Khu bệnh / quan hệ khoa–khu — client CHỈ ĐỌC (dot-117 #130, CIS).
@@ -33,7 +33,7 @@ async function fetchWardBed(): Promise<{ areas: PatiArea[]; relations: WardDeptR
   const res = await fetch('/api/quan-ly-giuong');
   const json = (await res.json()) as BffResponse;
   if (!res.ok || !json.ok || !json.data) {
-    throw new Error(json.error ?? 'Không tải được khu bệnh / quan hệ khoa–khu');
+    throw new Error(errorText('Không tải được khu bệnh / quan hệ khoa–khu', json.error));
   }
   return json.data;
 }

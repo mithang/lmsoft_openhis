@@ -4,9 +4,10 @@ import { useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { AppAlert } from '@his-next/ui-web';
 import { AppButton } from '@his-next/ui-web';
-import { resolveSafeNextPath } from '@/lib/text-normalize';
+import { resolveSafeNextPath, errorText } from '@/lib/text-normalize';
 
-const SSO_URL = process.env.NEXT_PUBLIC_SSO_URL ?? 'http://127.0.0.1:5208';
+// dot-1597: env trắng/đệm -> mặc định/trim (trước link SSO trắng/hỏng).
+const SSO_URL = (process.env.NEXT_PUBLIC_SSO_URL ?? '').trim().replace(/\/+$/, '') || 'http://127.0.0.1:5208';
 
 export function LoginForm() {
   const router = useRouter();
@@ -32,7 +33,7 @@ export function LoginForm() {
       });
       const json = (await res.json()) as { ok: boolean; error?: string };
       if (!json.ok) {
-        setError(json.error ?? 'Đăng nhập thất bại');
+        setError(errorText('Đăng nhập thất bại', json.error));
         return;
       }
       // dot-1578: next chỉ path nội bộ (trước đây đẩy nguyên văn —

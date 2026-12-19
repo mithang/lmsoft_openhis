@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { AppTable, ErrorState, LoadingState } from '@his-next/ui-web';
 import { foldSearchText, formatCellValue, friendlyErrorMessage } from '@his-next/i18n';
+import { errorText } from '@/lib/text-normalize';
 
 export type Row = Record<string, unknown>;
 
@@ -108,8 +109,10 @@ export function CatalogClient({
         const body = (await r.json().catch(() => null)) as { ok?: boolean; data?: unknown; error?: string } | null;
         if (!r.ok || !body?.ok) {
           throw new Error(
-            body?.error ??
-              (r.status === 401 ? 'Phiên đăng nhập đã hết hạn — đăng nhập lại.' : `Không tải được dữ liệu (HTTP ${r.status})`),
+            errorText(
+              r.status === 401 ? 'Phiên đăng nhập đã hết hạn — đăng nhập lại.' : `Không tải được dữ liệu (HTTP ${r.status})`,
+              body?.error,
+            ),
           );
         }
         if (!Array.isArray(body.data)) throw new Error('máy chủ trả dữ liệu không phải danh sách.');

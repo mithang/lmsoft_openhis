@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { AppButton, AppTable } from '@his-next/ui-web';
-import { displayText } from '@/lib/text-normalize';
+import { displayText, errorText } from '@/lib/text-normalize';
 
 export interface LisPacsColumn {
   key: string;
@@ -246,7 +246,7 @@ export function LisPacsBrowser({ variant, testIdPrefix }: { variant: LisPacsVari
       const json = (await res.json()) as { ok: boolean; error?: string; data?: Record<string, unknown>[]; total?: number; count?: number };
       if (!isLatest()) return;
       if (!res.ok || !json.ok || !Array.isArray(json.data)) {
-        setError(json.error ?? `Không tải được dữ liệu (HTTP ${res.status})`);
+        setError(errorText(`Không tải được dữ liệu (HTTP ${res.status})`, json.error));
         setResult(null);
       } else {
         setResult({ data: json.data, total: json.total ?? 0, count: json.count ?? json.data.length });

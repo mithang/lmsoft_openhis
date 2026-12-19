@@ -4,6 +4,7 @@ import { friendlyErrorMessage } from '@his-next/i18n';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { AppTable, ErrorState, LoadingState } from '@his-next/ui-web';
+import { errorText } from '@/lib/text-normalize';
 
 /**
  * Dòng user thật qua BFF GET /api/nguoi-dung (BaseAPI POST api/sysuser/GetSysUserPage,
@@ -142,8 +143,10 @@ export function UsersClient() {
       const body = (await r.json().catch(() => null)) as ListResponse | null;
       if (!r.ok || !body?.ok || !Array.isArray(body.data)) {
         throw new Error(
-          body?.error ??
-            (r.status === 401 ? 'Phiên đăng nhập đã hết hạn — đăng nhập lại.' : `Không tải được dữ liệu (HTTP ${r.status})`),
+          errorText(
+            r.status === 401 ? 'Phiên đăng nhập đã hết hạn — đăng nhập lại.' : `Không tải được dữ liệu (HTTP ${r.status})`,
+            body?.error,
+          ),
         );
       }
       setRows(body.data);

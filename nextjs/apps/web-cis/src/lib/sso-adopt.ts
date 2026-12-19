@@ -37,7 +37,8 @@ export const SSO_SESSION_TTL_SECONDS = 1800;
 export const REDIS_KEY_PREFIX = 'OHIS';
 
 export function ssoRedisKey(token: string): string {
-  return `${REDIS_KEY_PREFIX}:${token}`;
+  // dot-1597: token cookie đệm trim — key Redis không mang đệm.
+  return `${REDIS_KEY_PREFIX}:${token.trim()}`;
 }
 
 let _client: Redis | null = null;
@@ -130,7 +131,7 @@ export async function validateSsoToken(
   token: string | undefined | null,
   client?: RedisReader,
 ): Promise<OperatorModel | null> {
-  if (!token) return null;
+  if (!token.trim()) return null;
   const redis = client ?? redisClient();
   let raw: string | null;
   try {
@@ -138,7 +139,7 @@ export async function validateSsoToken(
   } catch {
     return null;
   }
-  if (!raw || raw === 'SIDELINED') return null;
+  if (!raw || raw.trim() === 'SIDELINED') return null;
   let parsed: unknown;
   try {
     parsed = JSON.parse(raw);

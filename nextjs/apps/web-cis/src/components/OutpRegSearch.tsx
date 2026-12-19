@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { formatCellValue } from '@his-next/i18n';
 import { ghztLabel, type OutpReg } from '@/lib/manage-api';
 import { formatFee, outpRegTotalFee, validateOutpRegInput } from '@/lib/outp-reg';
-import { displayText } from '@/lib/text-normalize';
+import { displayText, errorText } from '@/lib/text-normalize';
 
 /**
  * Tra cứu đăng ký khám — dot-126 #139 (Outpatient/OutpRegQuery qua BFF
@@ -36,7 +36,7 @@ export function OutpRegSearch() {
       const res = await fetch(`/api/cis/dang-ky-kham?${params.toString()}`);
       const json = (await res.json()) as { ok: boolean; data?: unknown; error?: string };
       if (!json.ok || !Array.isArray(json.data)) {
-        setError(json.error ?? 'Không tra cứu được đăng ký khám.');
+        setError(errorText('Không tra cứu được đăng ký khám.', json.error));
         setRows(null);
         return;
       }

@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { ErrorState, LoadingState } from '@his-next/ui-web';
 import { lockText, ztLabel, type UserRow } from '../UsersClient';
-import { displayText } from '@/lib/text-normalize';
+import { displayText, errorText } from '@/lib/text-normalize';
 
 interface DetailResponse {
   ok?: boolean;
@@ -45,12 +45,14 @@ export function UserDetailClient({ account }: { account: string }) {
         const body = (await r.json().catch(() => null)) as DetailResponse | null;
         if (!r.ok || !body?.ok || !body.data) {
           throw new Error(
-            body?.error ??
-              (r.status === 401
+            errorText(
+              r.status === 401
                 ? 'Phiên đăng nhập đã hết hạn — đăng nhập lại.'
                 : r.status === 404
-                  ? `Không tìm thấy người dùng có tài khoản “${account}”.`
-                  : `Không tải được dữ liệu (HTTP ${r.status})`),
+                  ? `Không tìm thấy người dùng có tài khoản “${account.trim()}”.`
+                  : `Không tải được dữ liệu (HTTP ${r.status})`,
+              body?.error,
+            ),
           );
         }
         if (!cancelled) setRow(body.data);

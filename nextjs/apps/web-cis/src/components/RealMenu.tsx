@@ -3,7 +3,7 @@ import { friendlyErrorMessage } from '@his-next/i18n';
 
 import { useEffect, useState } from 'react';
 import { groupMenuByWorkspace, normalizeMenuNode, orgStatusLabel, type MenuNode } from '@/lib/menu';
-import { displayText } from '@/lib/text-normalize';
+import { displayText, errorText } from '@/lib/text-normalize';
 
 /**
  * Mục menu thật trên sidebar (dot-54, #59 — phần admin).
@@ -34,7 +34,7 @@ export function RealMenu() {
         const res = await fetch('/api/menu', { credentials: 'same-origin' });
         const json = (await res.json().catch(() => null)) as { ok?: boolean; data?: MenuPayload; detail?: string; error?: string } | null;
         if (!res.ok || !json?.ok || !json.data) {
-          throw new Error(json?.detail || json?.error || `HTTP ${res.status}`);
+          throw new Error(errorText(`HTTP ${res.status}`, json?.detail, json?.error));
         }
         if (!cancelled) setPayload(json.data);
       } catch (e) {

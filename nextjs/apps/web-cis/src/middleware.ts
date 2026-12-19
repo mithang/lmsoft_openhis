@@ -35,11 +35,12 @@ export function middleware(req: NextRequest) {
   ) {
     return NextResponse.next();
   }
-  if (!req.cookies.get(SESSION_COOKIE)?.value) {
+  // dot-1597: cookie chỉ-khoảng-trắng = không có cookie (trước chặn adopt SSO).
+  if (!req.cookies.get(SESSION_COOKIE)?.value?.trim()) {
     if (pathname.startsWith('/api/')) {
       return NextResponse.json({ ok: false, error: 'Phiên đăng nhập không hợp lệ' }, { status: 401 });
     }
-    if (req.cookies.get(SSO_COOKIE)?.value) {
+    if (req.cookies.get(SSO_COOKIE)?.value?.trim()) {
       const adopt = new URL('/api/auth/sso-adopt', req.url);
       adopt.searchParams.set('next', pathname + req.nextUrl.search);
       // Rewrite làm mất searchParams đặt trên URL (chứng minh live

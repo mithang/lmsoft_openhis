@@ -9,7 +9,7 @@ import {
   type DoctorAdvice,
   type DoctorAdviceYzlx,
 } from '@/lib/manage-api';
-import { displayText } from '@/lib/text-normalize';
+import { displayText, errorText } from '@/lib/text-normalize';
 
 function cell(v: unknown): string {
   // dot-1578: ô chỉ-khoảng-trắng hiện '—', đệm trim (displayText).
@@ -36,7 +36,8 @@ export function adviceTime(v: string | null | undefined): string {
  * không có thì giữ hành vi cũ.
  */
 export function DoctorAdviceSearch({ initialZyh, initialYzlx }: { initialZyh?: string; initialYzlx?: DoctorAdviceYzlx }) {
-  const [zyh, setZyh] = useState(initialZyh ?? '');
+  // dot-1597: deep-link đệm trim ngay ở ô nhập (trước hiện nguyên văn).
+  const [zyh, setZyh] = useState((initialZyh ?? '').trim());
   const [tab, setTab] = useState<DoctorAdviceYzlx>(initialYzlx ?? 'cq');
   const [status, setStatus] = useState<string>('all');
   const [rows, setRows] = useState<DoctorAdvice[]>([]);
@@ -56,7 +57,7 @@ export function DoctorAdviceSearch({ initialZyh, initialYzlx }: { initialZyh?: s
       const json = (await res.json()) as { ok: boolean; error?: string; data?: DoctorAdvice[] };
       if (seq !== seqRef.current) return;
       if (!res.ok || !json.ok) {
-        setError(json.error ?? `Không tải được y lệnh nội trú (HTTP ${res.status})`);
+        setError(errorText(`Không tải được y lệnh nội trú (HTTP ${res.status})`, json.error));
         setRows([]);
       } else {
         setRows(json.data ?? []);

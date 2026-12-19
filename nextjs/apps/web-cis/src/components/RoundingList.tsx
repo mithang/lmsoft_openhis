@@ -15,7 +15,7 @@ import {
   type RoundingFilter,
   type RoundingRow,
 } from '@/lib/rounding-list';
-import { displayText } from '@/lib/text-normalize';
+import { displayText, errorText } from '@/lib/text-normalize';
 
 /**
  * Danh sách đi buồng nội trú — tính năng #121 (nghiên cứu đợt 12 §3 #121).
@@ -48,7 +48,7 @@ export function RoundingList() {
       const res = await fetch('/api/cis/danh-sach-noi-tru');
       const json = (await res.json()) as { ok: boolean; data?: unknown; error?: string };
       if (!json.ok || !Array.isArray(json.data)) {
-        setError(json.error ?? 'Không tải được danh sách đi buồng.');
+        setError(errorText('Không tải được danh sách đi buồng.', json.error));
         setEntries(null);
         return;
       }

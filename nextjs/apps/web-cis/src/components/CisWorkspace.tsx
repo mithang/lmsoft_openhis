@@ -5,7 +5,7 @@ import { AppButton } from '@his-next/ui-web';
 import { CIS_WORKSPACES } from '@/lib/cis-workspaces';
 import { cisWorkspaceColumns } from '@/lib/cis-sensitive';
 import { fieldLabel, formatCellValue, friendlyErrorMessage } from '@his-next/i18n';
-import { cleanSearchFilters } from '@/lib/text-normalize';
+import { cleanSearchFilters, errorText } from '@/lib/text-normalize';
 
 /**
  * dot-148: workspace dữ liệu thật cho trang CIS — form đúng tên tham số gốc,
@@ -31,7 +31,7 @@ export function CisWorkspace({ slug }: { slug: string }) {
         body: JSON.stringify({ service: cfg.service, method: cfg.method, args: { rows: 20, page: 1, ...args } }),
       });
       const json = (await res.json()) as { ok: boolean; error?: string; data?: unknown };
-      if (!json.ok) throw new Error(json.error || 'Lỗi tải dữ liệu');
+      if (!json.ok) throw new Error(errorText('Lỗi tải dữ liệu', json.error));
       const d = json.data as { rows?: unknown; records?: number } | unknown[];
       const list = Array.isArray(d) ? d : Array.isArray(d?.rows) ? (d.rows as unknown[]) : d ? [d] : [];
       setRows(list.map((r) => (r && typeof r === 'object' ? (r as Record<string, unknown>) : { value: r })));

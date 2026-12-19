@@ -4,6 +4,7 @@ import { friendlyErrorMessage } from '@his-next/i18n';
 import { useState } from 'react';
 import { AppButton } from '@his-next/ui-web';
 import { CIS_WRITE_ACTIONS, coerceWriteArgs } from '@/lib/cis-write';
+import { errorText } from '@/lib/text-normalize';
 
 /**
  * dot-149: form ghi thật CIS — action chính của controller .NET gốc, field
@@ -42,7 +43,7 @@ export function CisWriteForm({ slug }: { slug: string }) {
       });
       const json = (await res.json()) as { ok: boolean; error?: string; data?: unknown };
       // dot-463: HTTP lỗi không được báo thành công dù body có ok:true.
-      if (!res.ok || !json.ok) throw new Error(json.error || 'Lỗi ghi dữ liệu');
+      if (!res.ok || !json.ok) throw new Error(errorText('Lỗi ghi dữ liệu', json.error));
       setResult(typeof json.data === 'string' ? json.data || 'Thành công' : JSON.stringify(json.data ?? { ok: true }, null, 2));
     } catch (e) {
       setError(friendlyErrorMessage(e, 'Không kết nối được máy chủ'));

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { cleanQueryParam } from '@/lib/text-normalize';
 import { z } from 'zod';
 import {
   fetchSysUserPage,
@@ -38,7 +39,16 @@ const QuerySchema = z.object({
 export async function GET(req: NextRequest) {
   const operator = getUsersOperator(req);
   if (!operator) return usersUnauthorized();
-  const parsed = QuerySchema.safeParse(Object.fromEntries(req.nextUrl.searchParams.entries()));
+  // dot-1597: param trắng = thiếu (sort trắng từng gửi upstream thay
+  // mặc định account, limit trắng coerce 0 -> 400), đệm trim (order
+  // ' asc ' từng trượt enum).
+  const parsed = QuerySchema.safeParse(
+    Object.fromEntries(
+      [...req.nextUrl.searchParams.entries()]
+        .map(([k, v]) => [k, cleanQueryParam(v)] as const)
+        .filter(([, v]) => v !== undefined),
+    ),
+  );
   if (!parsed.success) {
     return NextResponse.json(
       { ok: false, error: 'Tham số truy vấn không hợp lệ', kind: 'VALIDATION' },

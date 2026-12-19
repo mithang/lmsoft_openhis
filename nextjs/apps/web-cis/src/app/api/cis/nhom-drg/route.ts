@@ -28,7 +28,8 @@ export async function GET(req: NextRequest) {
   const organizeId = sessionOrgCode(operator) || DEMO_ORGANIZE_ID;
   const sp = req.nextUrl.searchParams;
 
-  const zyh = sp.get('zyh');
+  // dot-1597: zyh đệm từ deep-link trim trước kiểm định dạng (trước 400 oan).
+  const zyh = (sp.get('zyh') ?? '').trim();
   if (!zyh || !ZYH_RE.test(zyh)) {
     return NextResponse.json(
       { ok: false, error: 'Tham số zyh bắt buộc: 1–20 ký tự chữ/số' },

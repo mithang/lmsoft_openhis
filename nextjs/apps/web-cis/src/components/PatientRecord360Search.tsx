@@ -23,6 +23,7 @@ import {
   type Patient360TabId,
 } from '@/lib/patient-360';
 import { adviceTime } from '@/components/DoctorAdviceSearch';
+import { errorText } from '@/lib/text-normalize';
 
 function cell(v: unknown, key?: string): string {
   // dot-1578: chuỗi trắng/đệm trim trước formatCellValue — ô trắng
@@ -84,8 +85,8 @@ export function PatientRecord360Search({
   initialXm?: string;
 } = {}) {
   const [mzh, setMzh] = useState('');
-  const [zyh, setZyh] = useState(initialZyh);
-  const [xm, setXm] = useState(initialXm);
+  const [zyh, setZyh] = useState(initialZyh.trim());
+  const [xm, setXm] = useState(initialXm.trim());
   const [tab, setTab] = useState<Patient360TabId>('treatment');
   const [adviceTab, setAdviceTab] = useState<DoctorAdviceYzlx>('cq');
   const [searched, setSearched] = useState(false);
@@ -117,7 +118,7 @@ export function PatientRecord360Search({
       const json = (await res.json()) as { ok: boolean; error?: string; data?: TreatmentInfo[] };
       if (seq !== seqRef.current) return;
       if (!res.ok || !json.ok || !Array.isArray(json.data)) {
-        setTreatment({ status: 'error', error: json.error ?? `Không tải được lượt khám (HTTP ${res.status})`, data: null });
+        setTreatment({ status: 'error', error: errorText(`Không tải được lượt khám (HTTP ${res.status})`, json.error), data: null });
       } else if (json.data.length === 0) {
         setTreatment({ status: 'empty', error: null, data: [] });
       } else {
@@ -137,7 +138,7 @@ export function PatientRecord360Search({
       const json = (await res.json()) as { ok: boolean; error?: string; data?: InpatientBaseInfo | null };
       if (seq !== seqRef.current) return;
       if (!res.ok || !json.ok) {
-        setInpatient({ status: 'error', error: json.error ?? `Không tải được thông tin nội trú (HTTP ${res.status})`, data: null });
+        setInpatient({ status: 'error', error: errorText(`Không tải được thông tin nội trú (HTTP ${res.status})`, json.error), data: null });
       } else if (!json.data) {
         setInpatient({ status: 'empty', error: null, data: null });
       } else {
@@ -157,7 +158,7 @@ export function PatientRecord360Search({
       const json = (await res.json()) as { ok: boolean; error?: string; data?: DoctorAdvice[] };
       if (seq !== seqRef.current) return;
       if (!res.ok || !json.ok || !Array.isArray(json.data)) {
-        setAdvice({ status: 'error', error: json.error ?? `Không tải được y lệnh (HTTP ${res.status})`, data: null });
+        setAdvice({ status: 'error', error: errorText(`Không tải được y lệnh (HTTP ${res.status})`, json.error), data: null });
       } else if (json.data.length === 0) {
         setAdvice({ status: 'empty', error: null, data: [] });
       } else {
@@ -178,7 +179,7 @@ export function PatientRecord360Search({
       if (res.status === 404 || (!res.ok && res.status !== 502)) {
         setDrg({ status: 'empty', error: null, data: null });
       } else if (!res.ok || !json.ok || !json.result || !json.input) {
-        setDrg({ status: 'error', error: json.error ?? `Không nhóm được DRG (HTTP ${res.status})`, data: null });
+        setDrg({ status: 'error', error: errorText(`Không nhóm được DRG (HTTP ${res.status})`, json.error), data: null });
       } else {
         setDrg({ status: 'found', error: null, data: { input: json.input, result: json.result } });
       }

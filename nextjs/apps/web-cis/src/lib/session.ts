@@ -54,6 +54,8 @@ export function createSession(operator: OperatorModel): { id: string; expiresAt:
 
 /** Lấy session + sliding expiry. Trả null nếu không có/hết hạn. */
 export function getSession(id: string | undefined | null): OperatorModel | null {
+  // dot-1597: cookie đệm trim, chỉ-khoảng-trắng = không có phiên.
+  id = (id ?? '').trim();
   if (!id) return null;
   const rec = store.get(id);
   if (!rec) return null;
@@ -63,7 +65,8 @@ export function getSession(id: string | undefined | null): OperatorModel | null 
 }
 
 export function destroySession(id: string | undefined | null): void {
-  if (id) store.delete(id);
+  const key = (id ?? '').trim();
+  if (key) store.delete(key);
 }
 
 export function sessionCookieHeader(id: string, expiresAt: number): string {

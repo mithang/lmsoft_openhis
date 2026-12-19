@@ -12,6 +12,7 @@ import {
   paginateRows,
   type DoctorAdviceYzlx,
 } from '@/lib/manage-api';
+import { cleanQueryParam } from '@/lib/text-normalize';
 
 /**
  * GET /api/cis/y-lenh-noi-tru?zyh=&yzlx=cq|ls|dr|zx&yzzt=&page=&pageSize=
@@ -37,11 +38,11 @@ export async function GET(req: NextRequest) {
   }
   const sp = req.nextUrl.searchParams;
   const parsed = QuerySchema.safeParse({
-    zyh: sp.get('zyh') ?? undefined,
-    yzlx: sp.get('yzlx') ?? undefined,
-    yzzt: sp.get('yzzt') ?? undefined,
-    page: sp.get('page') ?? undefined,
-    pageSize: sp.get('pageSize') ?? undefined,
+    zyh: cleanQueryParam(sp.get('zyh')),
+    yzlx: cleanQueryParam(sp.get('yzlx')),
+    yzzt: cleanQueryParam(sp.get('yzzt')),
+    page: cleanQueryParam(sp.get('page')),
+    pageSize: cleanQueryParam(sp.get('pageSize')),
   });
   if (!parsed.success) {
     return NextResponse.json({ ok: false, error: 'Tham số truy vấn không hợp lệ' }, { status: 400 });

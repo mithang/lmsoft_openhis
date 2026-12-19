@@ -20,8 +20,9 @@ import {
  * session — không nhận identity từ client.
  */
 const Body = z.object({
-  slug: z.string().min(1),
-  action: z.string().min(1),
+  // dot-1597: đệm trim để khớp allowlist, trắng -> 400 (trước qua min(1) rồi 403).
+  slug: z.string().trim().min(1),
+  action: z.string().trim().min(1),
   args: z.record(z.unknown()).optional(),
 });
 

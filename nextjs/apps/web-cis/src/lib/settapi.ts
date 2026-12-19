@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { settApiUrl } from './env';
+import { errorText } from './text-normalize';
 
 /**
  * BFF client gọi Sett.API .NET THẬT (http://127.0.0.1:7002) — portal CIS.
@@ -62,7 +63,7 @@ async function postSett<T>(path: string, body: unknown, dataSchema: z.ZodType<T>
   const json = (await res.json()) as unknown;
   const env = SettResponseSchema.parse(json);
   if (env.code !== SettApiCode.OK) {
-    throw new SettApiError(env.code, env.msg || `Hệ thống viện phí trả mã ${env.code}`);
+    throw new SettApiError(env.code, errorText(`Hệ thống viện phí trả mã ${env.code}`, env.msg));
   }
   return dataSchema.parse(env.data);
 }

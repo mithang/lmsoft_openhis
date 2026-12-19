@@ -28,6 +28,40 @@ export function displayText(v: unknown): string {
   return s === '' ? '—' : s;
 }
 
+/** Tham số query BFF: đệm trim, chỉ-khoảng-trắng/thiếu -> undefined
+ * (dot-1597: `sp.get(x) ?? undefined` giữ '   ' nên z.coerce.number
+ * biến yzzt trắng thành 0 lọc nhầm trạng thái, page/limit trắng
+ * thành 0 -> 400, enum yzlx/order đệm -> 400, sort trắng gửi
+ * nguyên văn upstream thay mặc định). */
+export function cleanQueryParam(
+  v: string | null | undefined,
+): string | undefined {
+  const s = (v ?? '').trim();
+  return s === '' ? undefined : s;
+}
+
+/** Chuỗi lỗi hiển thị: lỗi trắng/đệm từ BFF/upstream không chặn
+ * fallback (dot-1597: `json.error ?? fallback`/`|| fallback` với
+ * error='   ' hiện hộp lỗi trắng; đệm giữ nguyên văn). */
+export function errorText(
+  fallback: string,
+  ...values: readonly (string | null | undefined)[]
+): string {
+  return firstNonBlank(...values, fallback);
+}
+
+/** Lỗi + chi tiết panel chặn: trắng = thiếu từng phần, cả hai
+ * thiếu -> câu mặc định thay đoạn trắng (dot-1597). */
+export function blockedErrorText(
+  error: string | null | undefined,
+  detail: string | null | undefined,
+): string {
+  const e = firstNonBlank(error);
+  const d = firstNonBlank(detail);
+  if (e && d) return `${e} — ${d}`;
+  return e || d || 'Không tải được dữ liệu';
+}
+
 /**
  * Lọc tìm kiếm gửi BFF/upstream: trim từng giá trị, bỏ khóa
  * trống/chỉ-khoảng-trắng (trước đây `v !== ''` giữ cả '   ' và mã
@@ -53,7 +87,16 @@ export function cleanSearchFilters(
  */
 export function resolveSafeNextPath(next: string | null | undefined): string {
   const target = (next ?? '').trim();
-  if (!target.startsWith('/') || target.startsWith('//') || target.includes('\\')) {
+  // dot-1597 (verify dot-1578 CONDITIONAL): ký tự điều khiển giữa
+  // chuỗi — '/\t/evil.example' (và \n/\r) qua được guard '/' + '//'
+  // nhưng URL parser xoá tab/newline thành '//evil.example'
+  // open-redirect qua ?next=/%09/evil.example. Reject, không nới guard khác.
+  if (
+    /[\t\r\n]/.test(target) ||
+    !target.startsWith('/') ||
+    target.startsWith('//') ||
+    target.includes('\\')
+  ) {
     return '/';
   }
   return target;

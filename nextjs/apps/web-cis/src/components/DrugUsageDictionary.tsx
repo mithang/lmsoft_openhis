@@ -5,7 +5,7 @@ import { AppButton, AppTable } from '@his-next/ui-web';
 import { yplxLabel } from '@/lib/drug-usage-dict';
 import type { JoinedFormulation } from '@/lib/drug-usage-dict';
 import type { DrugUsage } from '@his-next/shared-types';
-import { displayText } from '@/lib/text-normalize';
+import { displayText, errorText } from '@/lib/text-normalize';
 
 const ROWS_PER_PAGE = 10;
 
@@ -58,7 +58,7 @@ export function DrugUsageDictionary() {
       try {
         const json = (await uRes.value.json()) as { ok: boolean; error?: string; data?: UsagePage };
         if (!isLatest()) return;
-        if (!json.ok || !json.data) setUsageError(json.error ?? 'Không tải được danh mục cách dùng');
+        if (!json.ok || !json.data) setUsageError(errorText('Không tải được danh mục cách dùng', json.error));
         else setUsage(json.data);
       } catch {
         if (!isLatest()) return;
@@ -74,7 +74,7 @@ export function DrugUsageDictionary() {
       try {
         const json = (await fRes.value.json()) as { ok: boolean; error?: string; data?: FormPage };
         if (!isLatest()) return;
-        if (!json.ok || !json.data) setFormError(json.error ?? 'Không tải được quan hệ dạng bào chế');
+        if (!json.ok || !json.data) setFormError(errorText('Không tải được quan hệ dạng bào chế', json.error));
         else setForms(json.data);
       } catch {
         if (!isLatest()) return;
