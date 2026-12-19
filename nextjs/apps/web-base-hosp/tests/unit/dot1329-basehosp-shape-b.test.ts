@@ -11,6 +11,7 @@ import { describe, expect, it, vi } from 'vitest';
 // Project_GetMlByKmdm + chốt không mở form sửa trống khi preload lỗi/rỗng.
 // dot-1456: quét config toàn app gồm cả component (ItemsDataByType của
 // dot-1441) và khóa exact 57 config, sửa đếm thiếu 56<57 tiền tồn tại.
+// dot-1477: +4 config tab thư viện chung = exact 61 config / 58 file.
 vi.mock('@his-next/i18n', () => ({
   fieldLabel: (k: string) => k,
   formatCellValue: (v: unknown) => String(v ?? ''),
@@ -109,7 +110,12 @@ function crudSourceFiles(): { rel: string; src: string }[] {
       if (e.isDirectory()) out.push(...walk(join(dir, e.name), rel, accept));
       else if (accept(e.name)) {
         const src = readFileSync(join(dir, e.name), 'utf8');
-        if (src.includes('<BaseCrudClient')) out.push({ rel, src });
+        // dot-1477: thu-vien-chung render <CommonLibraryTabs> voi config
+        // yp inline truyen prop — van phai quet de config yp khong thoat
+        // cac cam duoi day (4 config tab con lai o CommonLibraryTabs).
+        if (src.includes('<BaseCrudClient') || src.includes('<CommonLibraryTabs')) {
+          out.push({ rel, src });
+        }
       }
     }
     return out;
@@ -324,14 +330,17 @@ describe('dot-1329 bốn trang đích đúng bảng spec §4', () => {
 });
 
 describe('dot-1329 cấm cấu hình toàn app', () => {
-  it('57 config: không hideInForm+required/hideInTable/createOnly/submitAs/password, không bảng 0 cột', () => {
+  it('61 config: không hideInForm+required/hideInTable/createOnly/submitAs/password, không bảng 0 cột', () => {
     const configs = allCrudConfigs();
     // dot-1456: khóa exact tổng config thật = 56 page inline + 1 config
     // tu-dien trong components/ItemsDataByType.tsx (dot-1441). Thiếu/thừa
     // 1 config đều đỏ; thêm config mới phải nâng số này có chủ đích kèm
     // rà soát cấm cấu hình dưới đây, không hạ ngưỡng cho xanh.
-    expect(configs.length).toBe(57);
-    expect(crudSourceFiles().length).toBe(57);
+    // dot-1477: +4 config tab thu vien chung (sfdl/hc/sfxm/yzpc) trong
+    // components/CommonLibraryTabs.tsx = 61 config / 58 file (config yp
+    // van inline o page thu-vien-chung, quet qua <CommonLibraryTabs>).
+    expect(configs.length).toBe(61);
+    expect(crudSourceFiles().length).toBe(58);
     // Config tu-dien phải nằm trong tập quét và đủ 7 field như trước
     // dot-1441 (Name/Code/ItemId required, ParentId/Description/px/zt).
     const tuDien = configs.filter((c) => c.rel === 'components/ItemsDataByType.tsx');

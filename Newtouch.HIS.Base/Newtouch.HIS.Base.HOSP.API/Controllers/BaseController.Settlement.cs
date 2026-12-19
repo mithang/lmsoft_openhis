@@ -431,8 +431,13 @@ namespace Newtouch.HIS.Base.HOSP.API.Controllers
         [HttpPost("SysMedicalOrderFrequency_GetGridJson")]
         public ContentResult SysMedicalOrderFrequency_GetGridJson([FromBody] BaseRequest req)
         {
+            // dot-1477: ScopeOrg nhu ChargeCategory/SysChargeItem de tab
+            // Tan suat y lenh cua CommonLibrary doc duoc thu vien chung
+            // orgScope="*" (goc GetGridJson(keyword, orgId="*"),
+            // Index.cshtml gridList5); khong orgScope thi van Org session
+            // nhu trang tan suat thuong. Chi doc: Submit/Delete giu Org.
             return Run(req, r => Svc<ISysMedicalOrderFrequencyRepo>()
-                .GetOrderFrequencyList(Org(r), Keyword(r)));
+                .GetOrderFrequencyList(ScopeOrg(r), Keyword(r)));
         }
 
         [HttpPost("SysMedicalOrderFrequency_GetFormJson")]

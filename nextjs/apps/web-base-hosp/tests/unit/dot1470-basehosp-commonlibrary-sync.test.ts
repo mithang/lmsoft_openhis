@@ -72,10 +72,13 @@ describe('dot-1470 CommonLibrary_Sync Type+idList multi-select', () => {
     // Khong mo SyncYbyp (backend Blocked) va ghi ro tren trang.
     expect(page).not.toContain("action: 'CommonLibrary_SyncYbyp'");
     expect(page).toContain('SyncYbyp) không mở — máy chủ chặn');
-    // Khong bia Type cua 4 tab chua co luoi tren trang nay.
+    // dot-1477: 4 tab con lai da co luoi that trong CommonLibraryTabs
+    // (khoa chi tiet o dot1477 test); trang nay giu config yp inline.
+    const tabs = read(join(appRoot, 'src/components/CommonLibraryTabs.tsx'));
     for (const t of ["'=sfdl'", "'=hc'", "'=sfxm'", "'=yzpc'"]) {
-      expect(page).not.toContain(t);
+      expect(tabs).toContain(t);
     }
+    expect(page).toContain('<CommonLibraryTabs medicineConfig={');
   });
 
   it('client: checkbox dong + chon ca trang, kiem chon truoc confirm, xoa chon khi tai lai', () => {

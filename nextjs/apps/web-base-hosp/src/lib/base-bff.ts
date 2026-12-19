@@ -36,12 +36,32 @@ export function baseResultCount(data: unknown): number {
  * cơ bản, CommonLibrary/Index.cshtml gridList1/3) nên BFF tự truyền
  * orgScope="*" cho riêng CommonLibrary_GetGridJson — client không khai
  * được (sanitize bỏ orgscope). CommonLibrary_Sync KHÔNG nhận orgScope:
- * đích đồng bộ là tổ chức session như backend Org(r). */
+ * đích đồng bộ là tổ chức session như backend Org(r).
+ * dot-1477: 3 tab còn lại (gridList2/4/5) dùng chung action lưới với
+ * trang danh mục thường (ChargeCategory_GetTreeGridJson,
+ * SysChargeItem_GetGridJson, SysMedicalOrderFrequency_GetGridJson) nên
+ * không cấp orgScope theo action một cách vô điều kiện — trang thư
+ * viện khai marker libraryScope='common' (fixedParams) thì BFF mới cấp
+ * orgScope="*" và luôn bỏ marker khỏi payload gửi backend; trang danh
+ * mục thường không khai marker vẫn đọc tổ chức session. Marker chỉ mở
+ * quyền ĐỌC thư viện chung "*" như gốc organizeId="*", không đổi đích
+ * ghi: Sync/ghi khác không nằm trong danh sách này. */
+export const COMMON_LIBRARY_GRID_ACTIONS = new Set([
+  'ChargeCategory_GetTreeGridJson',
+  'SysChargeItem_GetGridJson',
+  'SysMedicalOrderFrequency_GetGridJson',
+]);
+
 export function withBaseOrgScope(
   action: string,
   payload: Record<string, unknown>,
 ): Record<string, unknown> {
-  return action === 'CommonLibrary_GetGridJson' ? { ...payload, orgScope: '*' } : payload;
+  const { libraryScope, ...rest } = payload;
+  if (action === 'CommonLibrary_GetGridJson') return { ...rest, orgScope: '*' };
+  if (libraryScope === 'common' && COMMON_LIBRARY_GRID_ACTIONS.has(action)) {
+    return { ...rest, orgScope: '*' };
+  }
+  return rest;
 }
 
 async function dispatch(
