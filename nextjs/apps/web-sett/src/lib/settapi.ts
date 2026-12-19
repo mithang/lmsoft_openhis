@@ -53,7 +53,11 @@ import { settApiUrl } from './env';
 export const SettApiCode = { OK: 10000, NOT_FOUND: 40004, ERROR: 20000 } as const;
 
 const SettResponseSchema = z.object({
-  code: z.number(),
+  // dot-1637: code 1e999 -> Infinity / lẻ qua z.number() thành
+  // SettApiError code Infinity (route JSON code:null, message "mã
+  // Infinity"); code gốc là số nguyên (10000/40004/20000) — sai dạng
+  // fail-closed 20000 như parity dot-1621.
+  code: z.number().int(),
   msg: z.string().nullable().optional(),
   data: z.unknown().nullable().optional(),
   sub_code: z.string().nullable().optional(),

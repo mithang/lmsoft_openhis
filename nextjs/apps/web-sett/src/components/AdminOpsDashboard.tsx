@@ -107,9 +107,16 @@ export function AdminOpsDashboard() {
         return;
       }
       const v = r.value;
+      // dot-1637: envelope ok nhưng data:null/số/chuỗi — (v).list/.total
+      // crash trong forEach làm load() kẹt loading, không nguồn nào hiện.
+      // Chỉ object thường mới đọc list/total, còn lại lỗi dạng dữ liệu.
+      const obj =
+        v !== null && typeof v === 'object' && !Array.isArray(v)
+          ? (v as { list?: unknown; total?: unknown })
+          : null;
       switch (source) {
         case 'registration':
-          next.opdRows = Array.isArray((v as { list?: unknown }).list) ? bffObjectRows<OpdRow>((v as { list?: unknown }).list) : null;
+          next.opdRows = Array.isArray(obj?.list) ? bffObjectRows<OpdRow>(obj.list) : null;
           if (next.opdRows === null) nextErrors.push({ source, message: 'Máy chủ trả dữ liệu không đúng dạng' });
           break;
         case 'in-hos-patients':
@@ -121,18 +128,18 @@ export function AdminOpsDashboard() {
           if (next.regRecordRows === null) nextErrors.push({ source, message: 'Máy chủ trả dữ liệu không đúng dạng' });
           break;
         case 'drug-usage':
-          next.drugUsageCount = typeof (v as { total?: unknown }).total === 'number' &&
-            Number.isInteger((v as { total: number }).total) &&
-            (v as { total: number }).total >= 0
-            ? (v as { total: number }).total
+          next.drugUsageCount = typeof obj?.total === 'number' &&
+            Number.isInteger(obj.total) &&
+            obj.total >= 0
+            ? obj.total
             : null;
           if (next.drugUsageCount === null) nextErrors.push({ source, message: 'Máy chủ trả dữ liệu không đúng dạng' });
           break;
         case 'drug-formulations':
-          next.drugFormulationCount = typeof (v as { total?: unknown }).total === 'number' &&
-            Number.isInteger((v as { total: number }).total) &&
-            (v as { total: number }).total >= 0
-            ? (v as { total: number }).total
+          next.drugFormulationCount = typeof obj?.total === 'number' &&
+            Number.isInteger(obj.total) &&
+            obj.total >= 0
+            ? obj.total
             : null;
           if (next.drugFormulationCount === null) nextErrors.push({ source, message: 'Máy chủ trả dữ liệu không đúng dạng' });
           break;

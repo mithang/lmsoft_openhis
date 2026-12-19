@@ -362,12 +362,26 @@ function Section({ section }: { section: ParitySection }) {
 
   async function onRowAction(row: Row) {
     if (!section.rowAction) return;
+    // dot-1637: dòng thiếu khóa (key vắng/rỗng/toàn khoảng trắng/object/
+    // array/bool/Infinity) trước đây vẫn confirm rồi gửi param
+    // undefined/object xuống action xóa/hủy — khóa thật (chuỗi có nội
+    // dung/số hữu hạn, giữ nguyên giá trị + kiểu như cũ) mới được gửi.
+    const keyValue = row[section.rowAction.rowKey];
+    if (
+      !(
+        (typeof keyValue === 'string' && keyValue.trim() !== '') ||
+        (typeof keyValue === 'number' && Number.isFinite(keyValue))
+      )
+    ) {
+      setError('Dòng đã chọn thiếu khóa, không thực hiện thao tác');
+      return;
+    }
     if (!window.confirm(section.rowAction.confirm)) return;
     setLoading(true);
     setError(null);
     try {
       const json = await callParity(section.rowAction.action, {
-        [section.rowAction.paramKey]: row[section.rowAction.rowKey],
+        [section.rowAction.paramKey]: keyValue,
       });
       const actionMsg = bffNoteText(json.msg) ?? 'Đã thực hiện';
       setMsg(actionMsg);

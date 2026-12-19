@@ -39,8 +39,11 @@ export function validatePersonalPassword(newpwd: unknown, renewpwd: unknown): st
 }
 
 export function formatHospTimestamp(d = new Date()): string {
+  // dot-1637: Date invalid thành "NaN-NaN-NaNTNaN:NaN:NaN" trong
+  // envelope; fallback giờ hiện tại như manage/csv.
+  const safe = d instanceof Date && Number.isFinite(d.getTime()) ? d : new Date();
   const p = (n: number) => String(n).padStart(2, '0');
-  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
+  return `${String(safe.getFullYear()).padStart(4, '0')}-${p(safe.getMonth() + 1)}-${p(safe.getDate())}T${p(safe.getHours())}:${p(safe.getMinutes())}:${p(safe.getSeconds())}`;
 }
 
 /**

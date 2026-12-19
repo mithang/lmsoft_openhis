@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { resolveSafeNextPath } from '@/lib/safe-next';
+import { encodeRedirectLocation, resolveSafeNextPath } from '@/lib/safe-next';
 import { billItemsTotal, buildScheduleParadata, unpaidTotal } from '@/lib/booking-esb';
 import { paginate } from '@/lib/drug-usage-dict';
 import { decodeJwtExp as decodeAdminExp } from '@/lib/admin-ops';
@@ -45,12 +45,21 @@ describe('dot-1633 safe-next DEL/C1 + Location tiếng Việt', () => {
     expect(resolveSafeNextPath([] as unknown as string)).toBe('/');
   });
 
-  it('Location encodeURI không ném ByteString với tiếng Việt, giữ %XX/query', () => {
+  it('Location chỉ encode ngoài ASCII: hết ByteString, giữ %XX/query/loginLocation', () => {
+    // dot-1637 sửa assertion sai của dot-1633 (verify FAIL): encodeURI
+    // mã hóa cả '%' thành %25 — a%20b thành a%2520b và loginLocation
+    // next=%2Fca-truc thành %252Fca-truc mất deep-link. Helper mới chỉ
+    // mã hóa ký tự ngoài ASCII, không nới guard safe-next ở trên.
+    expect(encodeURI('/nguoi-dung/a%20b')).toBe('/nguoi-dung/a%2520b');
     expect(() => new Headers({ Location: '/tổng-quan' })).toThrow();
-    const h = new Headers({ Location: encodeURI('/tổng-quan?x=1#muc') });
+    const h = new Headers({ Location: encodeRedirectLocation('/tổng-quan?x=1#muc') });
     expect(h.get('location')).toBe('/t%E1%BB%95ng-quan?x=1#muc');
-    expect(encodeURI('/nguoi-dung/a%20b')).toBe('/nguoi-dung/a%20b');
-    expect(src('src/app/api/auth/sso-adopt/route.ts')).toContain('Location: encodeURI(location)');
+    expect(encodeRedirectLocation('/nguoi-dung/a%20b')).toBe('/nguoi-dung/a%20b');
+    const loginLocation = `/login?next=${encodeURIComponent('/ca-truc')}`;
+    expect(encodeRedirectLocation(loginLocation)).toBe('/login?next=%2Fca-truc');
+    expect(resolveSafeNextPath(new URLSearchParams(loginLocation.split('?')[1]).get('next'))).toBe('/ca-truc');
+    expect(src('src/app/api/auth/sso-adopt/route.ts')).toContain('Location: encodeRedirectLocation(location)');
+    expect(src('src/app/api/auth/sso-adopt/route.ts')).not.toContain('encodeURI(location)');
   });
 });
 

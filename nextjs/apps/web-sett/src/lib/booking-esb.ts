@@ -121,18 +121,31 @@ export function formatCountValue(v: unknown): string {
 
 /** Ngày hôm nay (yyyy-MM-dd, giờ địa phương) — mặc định lọc lịch trực. */
 export function todayStr(d = new Date()): string {
-  const y = d.getFullYear();
-  const m = String(d.getMonth() + 1).padStart(2, '0');
-  const day = String(d.getDate()).padStart(2, '0');
+  // dot-1637: Date invalid/runtime lạ thành "NaN-NaN-NaN" làm mặc định
+  // lọc lịch trực; fallback hôm nay thật như todayStrVn/csv.
+  const safe = d instanceof Date && Number.isFinite(d.getTime()) ? d : new Date();
+  const y = String(safe.getFullYear()).padStart(4, '0');
+  const m = String(safe.getMonth() + 1).padStart(2, '0');
+  const day = String(safe.getDate()).padStart(2, '0');
   return `${y}-${m}-${day}`;
 }
 
 /** Cộng n ngày vào chuỗi yyyy-MM-dd (vd mặc định đến ngày = hôm nay + 30). */
 export function addDaysStr(dateStr: string, days: number): string | null {
+  // dot-1637: ngày không tồn tại (2026-02-31) tự lăn sang tháng sau,
+  // days Infinity/NaN/lẻ thành "NaN-NaN-NaN"/lệch ngày, runtime không
+  // phải chuỗi crash .match — fail-closed null như chuỗi sai dạng.
+  if (typeof dateStr !== 'string' || !Number.isInteger(days)) return null;
   const m = dateStr.match(/^(\d{4})-(\d{2})-(\d{2})$/);
   if (!m) return null;
-  const d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]) + days);
-  return todayStr(d);
+  const d = new Date(0);
+  d.setHours(0, 0, 0, 0);
+  d.setFullYear(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+  if (d.getFullYear() !== Number(m[1]) || d.getMonth() !== Number(m[2]) - 1 || d.getDate() !== Number(m[3])) {
+    return null;
+  }
+  d.setDate(d.getDate() + days);
+  return Number.isFinite(d.getTime()) ? todayStr(d) : null;
 }
 
 /** Paradata Y028: chỉ mzh. */

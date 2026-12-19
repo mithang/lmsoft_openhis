@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { SSO_COOKIE, SESSION_COOKIE } from '@/lib/cookies';
 import { createSession, getSession, sessionCookieHeader } from '@/lib/session';
 import { adoptTargetFromRequest, validateSsoToken } from '@/lib/sso-adopt';
+import { encodeRedirectLocation } from '@/lib/safe-next';
 
 /**
  * GET /api/auth/sso-adopt?next=/... — nhận phiên SSO .NET đã đăng nhập
@@ -25,9 +26,11 @@ import { adoptTargetFromRequest, validateSsoToken } from '@/lib/sso-adopt';
 function redirectTo(location: string, setCookie?: string): NextResponse {
   // dot-1633: đích hợp lệ có thể chứa tiếng Việt (?next=/tổng-quan đã
   // decode) — Location header thô chứa ký tự >255 làm Headers ném
-  // TypeError (500 / rơi về login dù SSO hợp lệ). encodeURI giữ nguyên
-  // path/query/hash tương đối + %XX sẵn có, chỉ mã hóa ký tự ngoài ASCII.
-  const headers: Record<string, string> = { Location: encodeURI(location) };
+  // TypeError (500 / rơi về login dù SSO hợp lệ).
+  // dot-1637 (verify dot-1633 FAIL): encodeURI mã hóa cả '%' -> %25,
+  // loginLocation '/login?next=%2Fca-truc' thành next=%252Fca-truc mất
+  // deep-link; chỉ mã hóa ký tự ngoài ASCII, giữ nguyên %XX sẵn có.
+  const headers: Record<string, string> = { Location: encodeRedirectLocation(location) };
   if (setCookie) headers['Set-Cookie'] = setCookie;
   return new NextResponse(null, { status: 302, headers });
 }

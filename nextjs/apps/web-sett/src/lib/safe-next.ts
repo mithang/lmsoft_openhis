@@ -19,3 +19,25 @@ export function resolveSafeNextPath(next: string | null | undefined): string {
   if (!next.startsWith('/') || next.startsWith('//') || next.includes('\\')) return '/';
   return next;
 }
+
+/**
+ * Mã hóa Location header: CHỈ ký tự ngoài ASCII (tiếng Việt) thành %XX
+ * UTF-8 để Headers không ném ByteString TypeError. KHÔNG dùng encodeURI:
+ * encodeURI mã hóa cả '%' thành %25 nên đích đã mã hóa sẵn bị mã hóa
+ * hai lần — '/nguoi-dung/a%20b' thành a%2520b (tra sai account) và
+ * loginLocation '/login?next=%2Fca-truc' thành next=%252Fca-truc,
+ * LoginForm đọc next='%2Fca-truc' -> resolveSafeNextPath trả '/' mất
+ * deep-link mọi luồng sso-adopt chưa có session (verify dot-1633 FAIL,
+ * vá dot-1637). %XX/query/hash ASCII giữ nguyên từng ký tự.
+ */
+export function encodeRedirectLocation(location: string): string {
+  // Cờ u để emoji (cặp surrogate) mã hóa theo code point; surrogate
+  // đơn lẻ runtime lạ -> ký tự thay thế, không ném URIError.
+  return location.replace(/[^\x00-\x7F]/gu, (c) => {
+    try {
+      return encodeURIComponent(c);
+    } catch {
+      return '%EF%BF%BD';
+    }
+  });
+}

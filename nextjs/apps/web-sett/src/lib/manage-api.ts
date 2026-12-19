@@ -78,15 +78,21 @@ export async function getManageAppToken(): Promise<string> {
     { AppId: MANAGE_APP_ID, Data: MANAGE_TOKEN_TARGET },
     AppTokenSchema,
   );
-  const exp = decodeJwtExp(res.Token);
-  cachedAppToken = { token: res.Token, expiresAtMs: exp ? exp * 1000 : Date.now() + 60_000 };
-  return res.Token;
+  // dot-1637: như admin-ops — Token trắng không cache/gửi, token thật trim.
+  const token = res.Token.trim();
+  if (!token) throw new Error('API gốc cấp mã truy cập không hợp lệ');
+  const exp = decodeJwtExp(token);
+  cachedAppToken = { token, expiresAtMs: exp ? exp * 1000 : Date.now() + 60_000 };
+  return token;
 }
 
 /** Timestamp envelope vendor: "yyyy-MM-dd HH:mm:ss" (đúng format probe đã gọi thành công). */
 export function formatManageTimestamp(d = new Date()): string {
+  // dot-1637: Date invalid/runtime lạ thành "NaN-NaN-NaN NaN:NaN:NaN"
+  // gửi xuống gốc; fallback giờ hiện tại như csv/shift-handover.
+  const safe = d instanceof Date && Number.isFinite(d.getTime()) ? d : new Date();
   const p = (n: number) => String(n).padStart(2, '0');
-  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
+  return `${String(safe.getFullYear()).padStart(4, '0')}-${p(safe.getMonth() + 1)}-${p(safe.getDate())} ${p(safe.getHours())}:${p(safe.getMinutes())}:${p(safe.getSeconds())}`;
 }
 
 /** Envelope `RequestBus<T>` gửi WebAPI.Manage. */

@@ -78,9 +78,13 @@ export async function getAppToken(): Promise<string> {
     { AppId: ADMIN_OPS_APP_ID, Data: BASE_API_LICENSE },
     AppTokenSchema,
   );
-  const exp = decodeJwtExp(res.Token);
-  cachedAppToken = { token: res.Token, expiresAtMs: exp ? exp * 1000 : Date.now() + 60_000 };
-  return res.Token;
+  // dot-1637: Token toàn khoảng trắng qua min(1) rồi cache/gửi Bearer
+  // trắng; token thật có khoảng trắng quanh phải trim như hosp dot-1633.
+  const token = res.Token.trim();
+  if (!token) throw new Error('API gốc cấp mã truy cập không hợp lệ');
+  const exp = decodeJwtExp(token);
+  cachedAppToken = { token, expiresAtMs: exp ? exp * 1000 : Date.now() + 60_000 };
+  return token;
 }
 
 /** Envelope BaseAPI cho endpoint danh mục khoa/khu (probe đã verify). */

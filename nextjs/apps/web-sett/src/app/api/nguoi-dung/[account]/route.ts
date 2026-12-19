@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import {
+  DEPT_FILTER_FETCH_LIMIT,
   fetchSysUserPage,
   getUsersOperator,
   usersError,
@@ -32,9 +33,13 @@ export async function GET(
     );
   }
   try {
+    // dot-1637: keyword gốc khớp Contains(Account) HOẶC Contains(Name)
+    // (SysUserDmnService) — limit 10 làm account thật rơi khỏi trang
+    // đầu khi >10 dòng chứa chuỗi (tên chứa account) -> 404 giả. Lấy
+    // cùng trần 1000 như lọc khoa ở fetchSysUserPage rồi khớp chính xác.
     const page = await fetchSysUserPage(operator, {
       offset: 0,
-      limit: 10,
+      limit: DEPT_FILTER_FETCH_LIMIT,
       sort: 'account',
       order: 'asc',
       keyword: account,
