@@ -283,8 +283,10 @@ export interface NursingGridQuery {
 export const getNursingGrid = (q: NursingGridQuery, ctx: EmrCallContext) => paged('GetNursingGrid', { ...q }, ctx);
 export const getNursingForm = (hllx: string, keyValue: string, ctx: EmrCallContext) =>
   row('GetNursingForm', { hllx, keyValue }, ctx);
+// dot-1407: GetSrlScl backend trả object {srl:[...], scl:[...]}, không
+// phải mảng — parse bằng schema object, schema mảng cũ luôn fail zod.
 export const getSrlScl = (zyh: string, rq: string, sj: string, bllx: string, ctx: EmrCallContext) =>
-  rows('GetSrlScl', { zyh, rq, sj, bllx }, ctx);
+  row('GetSrlScl', { zyh, rq, sj, bllx }, ctx);
 
 export interface HljlQuery { zyh?: string; blId?: string; kssj?: string; jssj?: string; page?: number; rows?: number }
 export const getHljlData = (q: HljlQuery, ctx: EmrCallContext) => paged('GetHljlData', { ...q }, ctx);
@@ -346,9 +348,10 @@ export const submitNursing = (hllx: string, entity: EmrRow, keyValue: string, ct
 export const deleteNursing = (hllx: string, keyValue: string, ctx: EmrCallContext) =>
   ack('DeleteNursing', { hllx, keyValue }, ctx);
 
-export interface SrlSclSegment { [key: string]: unknown }
+// dot-1407: segments là List<string[]> [mc,ml,dw,tj|ysxz] như gốc
+// SubmitSrl/SubmitScl, không phải mảng object.
 export const saveSrlScl = (
-  kind: 'srl' | 'scl', segments: SrlSclSegment[], zyh: string, rq: string, sj: string, bllx: string,
+  kind: 'srl' | 'scl', segments: string[][], zyh: string, rq: string, sj: string, bllx: string,
   ctx: EmrCallContext,
 ) => ack('SaveSrlScl', { kind, segments, zyh, rq, sj, bllx }, ctx);
 
@@ -361,7 +364,9 @@ export const deleteElementDetail = (keyValue: string, ctx: EmrCallContext) =>
   ack('DeleteElementDetail', { keyValue }, ctx);
 
 export interface RuleForm {
-  bllx?: string; rulesType?: string; rulesDay?: string; remark?: string; px?: string;
+  // dot-1407: SubmitRuleRequest.rulesDay là int, px là int? — BFF ép số
+  // trước khi gọi (chuỗi rỗng bind vào int không-nullable là lỗi).
+  bllx?: string; rulesType?: string; rulesDay?: number; remark?: string; px?: number | null;
   id?: string; czlx?: string;
 }
 export const submitRule = (form: RuleForm, ctx: EmrCallContext) => ack('SubmitRule', { ...form }, ctx);
@@ -382,7 +387,12 @@ export const backRecord = (zyh: string, ctx: EmrCallContext) => ack('BackRecord'
 
 export const submitHomeBasic = (vo: EmrRow, reldto: EmrRow | null, blmbId: string, ctx: EmrCallContext) =>
   ack('SubmitHomeBasic', { vo, reldto, blmbId }, ctx);
-export const submitHomeDiag = (list: EmrRow[], ctx: EmrCallContext) => ack('SubmitHomeDiag', { list }, ctx);
+// dot-1407: gốc SubmitZdList gửi kèm zyh + Code="DiagnosticSave" (tham
+// số đồng bộ chẩn đoán); thiếu code thì backend không bao giờ chạy
+// SynchronizationZD sau khi lưu. DTO SubmitHomeDiagRequest có sẵn
+// zyh/code, BFF phải truyền kèm như comment contract của backend.
+export const submitHomeDiag = (list: EmrRow[], zyh: string, ctx: EmrCallContext) =>
+  ack('SubmitHomeDiag', { list, zyh, code: 'DiagnosticSave' }, ctx);
 export const submitHomeOp = (list: EmrRow[], ctx: EmrCallContext) => ack('SubmitHomeOp', { list }, ctx);
 
 // dot-1328: DTO list là JSON string [{gxId,...}] — map Id→gxId + stringify
@@ -395,7 +405,9 @@ export const submitHljl = (data: EmrRow, blId: string, zyh: string, ctx: EmrCall
   ack('SubmitHljl', hljlSubmitPayload(data, blId, zyh), ctx);
 export const deleteHljl = (id: string, ctx: EmrCallContext) => ack('DeleteHljl', { id }, ctx);
 
-export const lockRecord = (blid: string, bllx: string, isLock: boolean, ctx: EmrCallContext) =>
+// dot-1407: LockRecordRequest.isLock là int (gốc LockRecord isToLock:
+// 1=khóa, 2=mở khóa) — gửi boolean thì Newtonsoft không bind được.
+export const lockRecord = (blid: string, bllx: string, isLock: 1 | 2, ctx: EmrCallContext) =>
   ack('LockRecord', { blid, bllx, isLock }, ctx);
 
 /**

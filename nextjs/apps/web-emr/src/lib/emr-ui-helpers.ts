@@ -306,6 +306,16 @@ export function applyEntityEdits(original: EmrUiRow, edits: Record<string, strin
   const out: EmrUiRow = { ...original };
   for (const [k, raw] of Object.entries(edits)) {
     const orig = original[k];
+    // dot-1407: trường form thêm mới (không có trong entity gốc hoặc gốc
+    // null) mà để trống thì BỎ khỏi payload thay vì gửi '' — backend
+    // Newtonsoft bind '' vào int/DateTime/decimal không-nullable là lỗi
+    // deserialize (vd Zt/CreateTime của entity cấu trúc, ZDOrder chẩn
+    // đoán trang bìa), trong khi bỏ trường thì backend dùng mặc định.
+    // Trường gốc có giá trị mà người dùng xóa trắng vẫn giữ '' (xóa thật).
+    if (raw === '' && (orig === undefined || orig === null)) {
+      delete out[k];
+      continue;
+    }
     if (typeof orig === 'number' && raw.trim() !== '' && !Number.isNaN(Number(raw))) {
       out[k] = Number(raw);
     } else if (typeof orig === 'boolean' && (raw === 'true' || raw === 'false')) {
@@ -318,34 +328,37 @@ export function applyEntityEdits(original: EmrUiRow, edits: Record<string, strin
 }
 
 /**
- * Đoạn lượng vào/ra điều dưỡng: mỗi dòng "khóa=giá trị; khóa=giá trị".
- * Dòng trống bỏ qua; đoạn không có '=' giữ ở trường `value`.
+ * dot-1407 đoạn lượng vào/ra điều dưỡng đúng contract backend
+ * SaveSrlSclRequest.segments = List<string[]> (gốc .NET SubmitSrl/
+ * SubmitScl nhận srlstr "mc|ml|dw|tj,mc|ml|dw|ysxz"): mỗi dòng text là
+ * một đoạn "tên|số lượng|đơn vị|cách dùng (lượng vào) hoặc tính chất
+ * (lượng ra)". Trước đây parse thành object {khóa:giá trị} nên
+ * Newtonsoft không bind được vào string[] — lưu luôn lỗi.
+ * Dòng trống bỏ qua; phần thừa sau phần thứ 4 giữ nguyên để backend
+ * kiểm (backend lấy 4 phần đầu, chặn phần rỗng).
  */
-export function parseSegments(text: string): EmrUiRow[] {
+export function parseSegments(text: string): string[][] {
   return text
     .split(/\r?\n/)
     .map((line) => line.trim())
     .filter(Boolean)
-    .map((line) => {
-      const seg: EmrUiRow = {};
-      for (const part of line.split(';')) {
-        const p = part.trim();
-        if (!p) continue;
-        const eq = p.indexOf('=');
-        if (eq > 0) seg[p.slice(0, eq).trim()] = p.slice(eq + 1).trim();
-        else seg.value = p;
-      }
-      return seg;
-    });
+    .map((line) => line.split('|').map((p) => p.trim()));
 }
 
+/**
+ * Dòng bl_hljl_srscl thật (GetSrlScl trả {srl:[...], scl:[...]}) →
+ * text đoạn: mc|ml|dw|tj (lượng vào) hoặc mc|ml|dw|ysxz (lượng ra),
+ * đúng thứ tự parts[0..3] của SaveSrlBatch/SaveSclBatch.
+ */
 export function formatSegments(rows: EmrUiRow[]): string {
   return rows
     .map((r) =>
-      Object.entries(r)
-        .filter(([, v]) => v === null || typeof v !== 'object')
-        .map(([k, v]) => `${k}=${v ?? ''}`)
-        .join('; '),
+      [
+        fieldText(r, ['mc']),
+        fieldText(r, ['ml']),
+        fieldText(r, ['dw']),
+        fieldText(r, ['tj', 'ysxz']),
+      ].join('|'),
     )
     .join('\n');
 }

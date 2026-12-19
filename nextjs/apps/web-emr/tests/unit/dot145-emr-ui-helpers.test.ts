@@ -37,16 +37,19 @@ describe('dot-145 — helper UI EMR', () => {
     expect(applyEntityEdits({ px: 1 }, { px: '' }).px).toBe('');
   });
 
-  it('parseSegments/formatSegments lượng vào/ra qua lại được', () => {
-    const text = 'sllx=Dịch truyền; sl=500; dw=ml\nsllx=Uống; sl=200';
+  it('parseSegments/formatSegments lượng vào/ra qua lại được (dot-1407: string[][] như DTO gốc)', () => {
+    const text = 'Dịch truyền|500|ml|truyền tĩnh mạch\nNước uống|200|ml|uống';
     const segs = parseSegments(text);
     expect(segs).toEqual([
-      { sllx: 'Dịch truyền', sl: '500', dw: 'ml' },
-      { sllx: 'Uống', sl: '200' },
+      ['Dịch truyền', '500', 'ml', 'truyền tĩnh mạch'],
+      ['Nước uống', '200', 'ml', 'uống'],
     ]);
-    expect(formatSegments(segs)).toBe(text);
+    // Dòng entity thật bl_hljl_srscl: mc|ml|dw|tj (vào) / ysxz (ra).
+    expect(formatSegments([
+      { mc: 'Dịch truyền', ml: '500', dw: 'ml', tj: 'truyền tĩnh mạch' },
+      { mc: 'Nước tiểu', ml: '300', dw: 'ml', ysxz: 'vàng' },
+    ])).toBe('Dịch truyền|500|ml|truyền tĩnh mạch\nNước tiểu|300|ml|vàng');
     expect(parseSegments('\n  \n')).toEqual([]);
-    expect(parseSegments('ghi chú tự do')).toEqual([{ value: 'ghi chú tự do' }]);
   });
 
   it('sanitizeRecordHtml bỏ script/iframe/on*/javascript: nhưng giữ nội dung', () => {

@@ -132,7 +132,7 @@ export function NursingView({
   );
 }
 
-/** Lượng vào/ra (Srl/Scl): nạp đoạn thật, sửa dạng khóa=giá trị, lưu SaveSrlScl. */
+/** Lượng vào/ra (Srl/Scl): nạp đoạn thật, sửa dạng tên|số lượng|đơn vị|cách dùng, lưu SaveSrlScl. */
 function SrlSclPanel({ initialZyh }: { initialZyh: string }) {
   const [zyh, setZyh] = useState(initialZyh);
   const [rq, setRq] = useState('');
@@ -145,7 +145,10 @@ function SrlSclPanel({ initialZyh }: { initialZyh: string }) {
     const r = await fetch(`/api/emr/nursing?${new URLSearchParams({ action: 'srlscl', zyh, rq, sj, bllx })}`);
     const j = await r.json();
     if (j.ok) {
-      const rows = Array.isArray(j.data) ? (j.data as Row[]) : rowsOf(j);
+      // dot-1407: GetSrlScl trả {srl:[...], scl:[...]} — lấy đúng nhánh
+      // theo loại đang chọn (trước đây đọc như mảng nên luôn trống).
+      const data = (j.data ?? {}) as { srl?: Row[]; scl?: Row[] };
+      const rows = (kind === 'scl' ? data.scl : data.srl) ?? [];
       setText(formatSegments(rows));
       setMsg({ ok: true, text: `Đã nạp ${rows.length} đoạn lượng vào/ra.` });
     } else setMsg({ ok: false, text: `Lỗi: ${j.error ?? 'không rõ'}` });
@@ -168,10 +171,10 @@ function SrlSclPanel({ initialZyh }: { initialZyh: string }) {
         <button type="button" className={ghostCls} onClick={() => void load()}>Nạp đoạn</button>
       </div>
       <label className="mt-3 flex flex-col gap-1 text-sm text-slate-600">
-        Các đoạn (mỗi dòng: khóa=giá trị; khóa=giá trị)
+        Các đoạn (mỗi dòng: tên|số lượng|đơn vị|cách dùng hoặc tính chất)
         <textarea className={`${inputCls} min-h-28 w-full font-mono`} value={text}
           onChange={(e) => setText(e.target.value)}
-          placeholder={'vd: sllx=Dịch truyền; sl=500; dw=ml'} />
+          placeholder={'vd: Dịch truyền|500|ml|truyền tĩnh mạch'} />
       </label>
       <button type="button" className={`${btnCls} mt-3`} disabled={busy}
         onClick={() => void submit('/api/emr/nursing',

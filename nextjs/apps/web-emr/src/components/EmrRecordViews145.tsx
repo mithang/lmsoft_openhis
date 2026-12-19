@@ -236,11 +236,11 @@ export function EditorView({ initial }: { initial: Record<string, string> }) {
         {blid && (
           <>
             <button type="button" className={ghostCls} disabled={busy}
-              onClick={() => void submit('/api/emr/records', { action: 'lock', blid, bllx, isLock: true }, 'Đã khóa văn bản.')}>
+              onClick={() => void submit('/api/emr/records', { action: 'lock', blid, bllx, isLock: 1 }, 'Đã khóa văn bản.')}>
               Khóa văn bản
             </button>
             <button type="button" className={ghostCls} disabled={busy}
-              onClick={() => void submit('/api/emr/records', { action: 'lock', blid, bllx, isLock: false }, 'Đã mở khóa văn bản.')}>
+              onClick={() => void submit('/api/emr/records', { action: 'lock', blid, bllx, isLock: 2 }, 'Đã mở khóa văn bản.')}>
               Mở khóa
             </button>
             <ConfirmDelete label="Xóa văn bản" busy={busy}
@@ -689,7 +689,7 @@ export function HomeEditView({ initialZyh }: { initialZyh: string }) {
         emptyText="Trang bìa chưa có chẩn đoán." />
       <EditableList title="Chẩn đoán trang bìa" rows={rowsOf(diag.res)} busy={busy} requiredFields={['JBDM','JBMC']}
         emptyText="Chưa có dòng chẩn đoán — thêm dòng rồi lưu."
-        onSave={(list) => void submit('/api/emr/home', { action: 'submit-diag', list },
+        onSave={(list) => void submit('/api/emr/home', { action: 'submit-diag', list, zyh: applied },
           'Đã lưu chẩn đoán trang bìa.')} />
       <State loading={op.loading} res={op.res} hasData={rowsOf(op.res).length > 0}
         emptyText="Trang bìa chưa có phẫu thuật." />
