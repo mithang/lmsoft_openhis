@@ -165,7 +165,9 @@ describe('dot-1393 Herp kho columns tranche 2', () => {
     // dot-1429: pdId lấy từ phiếu đã chọn ở ô tìm kiếm (gốc ddlRQ),
     // không phải row (VInventoryInfoEntity không có pdId).
     expect(page('kiem-ke')).toContain("{ label: 'Hủy kiểm kê', action: 'CancelInventory', paramsFromSearch: { pdId: 'pdId' }");
-    expect(page('kiem-ke')).toContain("params: { autoCarryDown: '=0' }, paramsFromSearch: { pdId: 'pdId' }");
+    // dot-1440: autoCarryDown từ checkbox mặc định '1' đúng gốc, bỏ '=0' cố định.
+    expect(page('kiem-ke')).toContain("paramsFromSearch: { pdId: 'pdId', autoCarryDown: 'autoCarryDown' }");
+    expect(page('kiem-ke')).not.toContain("autoCarryDown: '=0'");
     expect(page('thong-ke')).toContain('columns: PSI_STATISTICS_COLUMNS');
     expect(page('thong-ke')).toContain("action: 'PsiStatistics'");
     expect(page('ton-kho')).toContain('columns: WAREHOUSE_STORAGE_COLUMNS, detailColumns: WAREHOUSE_STORAGE_DETAIL_COLUMNS');

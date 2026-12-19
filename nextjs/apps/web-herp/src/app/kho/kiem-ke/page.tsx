@@ -20,6 +20,16 @@ export const dynamic = 'force-dynamic';
  * phiếu đầu + tải lưới; nút toolbar 'Ngày kiểm kê' workaround bỏ.
  * Chưa chọn phiếu (danh sách rỗng/lỗi nạp) thì Cancel/End vẫn bị chặn
  * trống như dot-1429, không gửi pdId=0.
+ * dot-1440: autoCarryDown đúng gốc InventoryAction — checkbox
+ * #autoCarryDown checked sẵn, nhãn 'Tự động kết chuyển:', F3 kết thúc
+ * gửi {pdId: ddlRQ đã chọn, autoCarryDown: checked ? '1' : '0'}
+ * (InventoryPdRequest{pdId long, autoCarryDown string}; backend
+ * EndInventory chỉ CarryOverProduct khi '1'.Equals(autoCarryDown)),
+ * checked thì confirm riêng 'Xác nhận tự động tạo kết chuyển?'.
+ * FE cũ cố định '=0' nên không bao giờ tự kết chuyển như mặc định
+ * gốc. Checkbox nằm ở thanh tìm kiếm nhưng excludeFromSearch (không
+ * gửi kèm InventoryQueryList), chỉ nuôi payload EndInventory qua
+ * paramsFromSearch; bỏ chọn gửi '0' chuỗi, không ép số.
  */
 export default async function Page() {
   const operator = await requireOperator();
@@ -28,11 +38,11 @@ export default async function Page() {
       <HerpGridView config={{
         title: 'Kiểm kê kho', description: 'Bắt đầu/lưu/hủy/kết thúc kiểm kê, truy vấn phiếu kiểm kê — đúng bản gốc.',
         action: 'InventoryQueryList', columns: INVENTORY_COLUMNS,
-        searchFields: [{ name: 'warehouseId', label: 'Mã kho' }, { name: 'pdId', label: 'Ngày kiểm kê', type: 'select', optionsAction: 'InventoryDates', optionsValueKey: 'pdId', optionsTextKey: 'pdsj', optionsEmptyLabel: '— Chọn phiếu kiểm kê —', optionsAutoSelectFirst: true }, { name: 'keyWord', label: 'Từ khóa vật tư', placeholder: 'Tên vật tư/Phiên âm' }],
+        searchFields: [{ name: 'warehouseId', label: 'Mã kho' }, { name: 'pdId', label: 'Ngày kiểm kê', type: 'select', optionsAction: 'InventoryDates', optionsValueKey: 'pdId', optionsTextKey: 'pdsj', optionsEmptyLabel: '— Chọn phiếu kiểm kê —', optionsAutoSelectFirst: true }, { name: 'keyWord', label: 'Từ khóa vật tư', placeholder: 'Tên vật tư/Phiên âm' }, { name: 'autoCarryDown', label: 'Tự động kết chuyển', type: 'checkbox', defaultValue: '1', uncheckedValue: '0', excludeFromSearch: true }],
         toolbarActions: [{ label: 'Bắt đầu kiểm kê', action: 'StartInventory', confirm: 'Bắt đầu đợt kiểm kê mới?' }],
         rowActions: [
           { label: 'Hủy kiểm kê', action: 'CancelInventory', paramsFromSearch: { pdId: 'pdId' }, numberParams: ['pdId'], confirm: 'Hủy phiếu kiểm kê này?' },
-          { label: 'Kết thúc kiểm kê', action: 'EndInventory', params: { autoCarryDown: '=0' }, paramsFromSearch: { pdId: 'pdId' }, numberParams: ['pdId'], confirm: 'Kết thúc kiểm kê?' },
+          { label: 'Kết thúc kiểm kê', action: 'EndInventory', paramsFromSearch: { pdId: 'pdId', autoCarryDown: 'autoCarryDown' }, numberParams: ['pdId'], confirm: 'Kết thúc kiểm kê?', confirmFromSearch: { field: 'autoCarryDown', value: '1', message: 'Xác nhận tự động tạo kết chuyển?' } },
         ],
       }} />
     </Shell>

@@ -172,9 +172,11 @@ describe('dot-1431 Herp dropdown mốc kiểm kê/kết chuyển', () => {
     expect(kiem).toContain(
       "{ label: 'Hủy kiểm kê', action: 'CancelInventory', paramsFromSearch: { pdId: 'pdId' }, numberParams: ['pdId']",
     );
+    // dot-1440: autoCarryDown từ checkbox gốc mặc định '1', không '=0' cố định.
     expect(kiem).toContain(
-      "{ label: 'Kết thúc kiểm kê', action: 'EndInventory', params: { autoCarryDown: '=0' }, paramsFromSearch: { pdId: 'pdId' }, numberParams: ['pdId']",
+      "{ label: 'Kết thúc kiểm kê', action: 'EndInventory', paramsFromSearch: { pdId: 'pdId', autoCarryDown: 'autoCarryDown' }, numberParams: ['pdId']",
     );
+    expect(kiem).not.toContain("autoCarryDown: '=0'");
 
     const thong = read('src/app/kho/thong-ke/page.tsx');
     expect(thong).toContain(

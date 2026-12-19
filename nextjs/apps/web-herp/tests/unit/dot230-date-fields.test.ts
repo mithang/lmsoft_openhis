@@ -7,6 +7,8 @@ const read = (rel: string) => readFileSync(join(process.cwd(), rel), 'utf8');
 
 describe('dot-230 trường ngày/giờ', () => {
   it('config ngày/giờ đã sửa', () => {
-    expect(read("src/app/kho/ket-chuyen/page.tsx")).toContain("placeholder: 'yyyy-MM-dd HH:mm:ss'");
+    // dot-1440: jzsj select CarryLsjzDate thay nhập tay datetime.
+    expect(read("src/app/kho/ket-chuyen/page.tsx")).toContain("optionsAction: 'CarryLsjzDate'");
+    expect(read("src/app/kho/ket-chuyen/page.tsx")).not.toContain("placeholder: 'yyyy-MM-dd HH:mm:ss'");
   });
 });

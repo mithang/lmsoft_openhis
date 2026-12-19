@@ -36,6 +36,11 @@ export interface HerpField {
   /** dot-1431: tự chọn option đầu như ddl gốc (bindSelect chọn sẵn dòng
    * đầu) khi ô còn trống, rồi tải lại lưới với mốc đã chọn. */
   optionsAutoSelectFirst?: boolean;
+  /** dot-1440 opt-in: ô hiện ở thanh tìm kiếm nhưng KHÔNG gửi kèm
+   * action đọc lưới — chỉ giữ state nuôi paramsFromSearch của row
+   * action (vd checkbox autoCarryDown kiểm kê gốc: mặc định checked
+   * '1', chỉ vào payload EndInventory, không vào InventoryQueryList). */
+  excludeFromSearch?: boolean;
 }
 
 export interface HerpRowAction {
@@ -53,6 +58,11 @@ export interface HerpRowAction {
    * numberParams ép số cho trường long/int của backend. */
   nestedParams?: { key: string; params: Record<string, string>; numberParams?: string[] };
   confirm?: string;
+  /** dot-1440 opt-in: confirm riêng khi ô tìm kiếm bằng giá trị khai
+   * (vd autoCarryDown='1' gốc InventoryAction hỏi 'Xác nhận tự động
+   * tạo kết chuyển?' trước EndInventory; khác giá trị dùng confirm
+   * thường, giữ xác nhận an toàn thay vì bỏ confirm như gốc). */
+  confirmFromSearch?: { field: string; value: string; message: string };
   promptField?: { name: string; label: string; required?: boolean; allowedValues?: string[] };
   /** dot-1311: chỉ hiện nút khi trường này trống (gốc: bổ sung số hóa đơn
    * khi fph rỗng, đã có thì hiện text không sửa — Approval/MyTemporary). */
@@ -211,7 +221,12 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
       setError('');
       try {
         const params: Record<string, string> = { ...(config.fixedParams ?? {}) };
-        for (const [k, v] of Object.entries(s)) if (v.trim()) params[k] = v.trim();
+        // dot-1440: ô excludeFromSearch (autoCarryDown) không vào
+        // query lưới, chỉ nuôi payload row action qua search state.
+        const excludedFromSearch = new Set(
+          (config.searchFields ?? []).filter((f) => f.excludeFromSearch).map((f) => f.name),
+        );
+        for (const [k, v] of Object.entries(s)) if (v.trim() && !excludedFromSearch.has(k)) params[k] = v.trim();
         if (config.paged !== false) {
           params.page = String(p);
           params.rows = String(pageSize);
@@ -361,7 +376,13 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
         return false;
       }
     }
-    if (a.confirm && !window.confirm(a.confirm)) return false;
+    // dot-1440: confirm động theo ô tìm kiếm (autoCarryDown='1' hỏi
+    // đúng câu gốc trước khi tự tạo kết chuyển).
+    const confirmMessage =
+      a.confirmFromSearch && (search[a.confirmFromSearch.field] ?? '').trim() === a.confirmFromSearch.value
+        ? a.confirmFromSearch.message
+        : a.confirm;
+    if (confirmMessage && !window.confirm(confirmMessage)) return false;
     const payload: Record<string, unknown> = {};
     for (const [param, src] of Object.entries(a.params ?? {})) {
       const raw = src.startsWith('=') ? src.slice(1) : row ? fmt(row[src] ?? '') : '';
