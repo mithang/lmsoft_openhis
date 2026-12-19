@@ -75,7 +75,11 @@ describe('dot-1689 mẫu phí chi tiết lọc cơ sở', () => {
 describe('dot-1689 GetOperations(string) SQL tiền tố', () => {
   it('không còn like literal/thiếu ngoặc, lọc OR mã/tên bằng tham số', () => {
     const svc = readRepo(`${INFRA}/CommonDmnService.cs`);
-    expect(svc).not.toContain("like '@ssdm%'");
+    // dot-1706 fix-forward verify dot-1689: khóa đúng dòng SQL cũ;
+    // literal trần còn trong comment CommonDmnService.cs:84 nên
+    // assertion trần tự mâu thuẫn (đỏ trên chính tip).
+    expect(svc).not.toContain("ssdm like '@ssdm%'");
+    expect(svc).not.toContain("ssmc like '@ssdm%'");
     expect(svc).toContain(
       '" and (ssdm=@ssdm or ssdm like @ssdmLike or ssmc=@ssdm or ssmc like @ssdmLike) "',
     );
