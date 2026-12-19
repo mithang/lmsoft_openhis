@@ -27,6 +27,7 @@ import {
   type CodeSelectorOption,
   type CodeSelectorSpec,
 } from '@/lib/code-selector';
+import { isOptionalTextCleared } from '@/lib/optional-text-clear';
 
 /**
  * CRUD danh mục Base dùng chung (dot-147): bảng dữ liệu thật từ BFF /api/base
@@ -565,6 +566,17 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
     for (const f of codeFields) {
       if (isCodeSelectorCleared(editingId, f.required, initialForm[f.name], form[f.name])) {
         entity[f.name] = null;
+      }
+    }
+    // dot-1571: field text tùy chọn (WeChat/Fax/Description Organize,
+    // ShortName/Email/Memo/wb/icd10…) xóa rỗng khi sửa mà giá trị cũ
+    // có thật → '' tường minh xóa thật như form gốc post rỗng; vòng
+    // lặp trên bỏ field rỗng nên thiếu bước này backend Ent overlay
+    // giữ giá trị cũ (mirror dot-1496/1533). Required/tạo mới/select/
+    // number/date/password/zt không vào đây (xem optional-text-clear).
+    for (const f of formFields(config.fields)) {
+      if (isOptionalTextCleared(editingId, f, initialForm[f.name], form[f.name])) {
+        entity[f.name] = '';
       }
     }
     if (!hasValue && !editingId) {
