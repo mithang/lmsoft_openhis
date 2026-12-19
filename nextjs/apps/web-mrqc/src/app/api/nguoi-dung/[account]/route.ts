@@ -8,6 +8,7 @@ import {
 import { stripPayload } from '@/lib/strip-payload';
 import { hasInvalidQueryParams } from '@/lib/query-param';
 import { hasUnexpectedBody } from '@/lib/request-body';
+import { decodeAccountParam } from '@/lib/account-param';
 
 /**
  * GET /api/nguoi-dung/[account] — chi tiết 1 người dùng (chỉ-đọc).
@@ -36,7 +37,9 @@ export async function GET(
   if (await hasUnexpectedBody(req)) {
     return NextResponse.json({ ok: false, error: 'Tham số truy vấn không hợp lệ' }, { status: 400 });
   }
-  const account = decodeURIComponent((await params).account ?? '').trim();
+  // dot-1799: '%' trần trong segment ném URIError thành 500 thay vì
+  // 400/404 — decodeAccountParam giữ nguyên segment thô khi lỗi.
+  const account = decodeAccountParam((await params).account ?? '').trim();
   if (!account) {
     return NextResponse.json(
       { ok: false, error: 'Thiếu mã tài khoản', kind: 'VALIDATION' },
@@ -44,16 +47,29 @@ export async function GET(
     );
   }
   try {
-    const page = await fetchSysUserPage(operator, {
-      offset: 0,
-      limit: 10,
-      sort: 'account',
-      order: 'asc',
-      keyword: account,
-    });
-    const row = page.rows.find(
-      (r) => typeof r.account === 'string' && r.account.toLowerCase() === account.toLowerCase(),
-    );
+    // dot-1799: trước đây chỉ lấy 10 dòng đầu của keyword=account rồi
+    // khớp exact — keyword là tìm chứa (account/tên/gh) nên tài khoản
+    // thật vẫn 404 giả khi hơn 10 dòng chứa chuỗi đó sắp xếp trước nó
+    // (vd account ngắn "a" đứng sau mọi mã chứa "a" bắt đầu bằng số).
+    // Nay quét từng trang 100 tới khi khớp exact hoặc hết total, trần
+    // quét 1000 dòng (cùng tiền lệ DEPT_FILTER_FETCH_LIMIT lọc khoa);
+    // trường hợp thường khớp ngay trang đầu như cũ, 404/502 giữ nguyên.
+    let row: Awaited<ReturnType<typeof fetchSysUserPage>>['rows'][number] | undefined;
+    let scanned = 0;
+    while (!row && scanned < 1000) {
+      const page = await fetchSysUserPage(operator, {
+        offset: scanned,
+        limit: 100,
+        sort: 'account',
+        order: 'asc',
+        keyword: account,
+      });
+      row = page.rows.find(
+        (r) => typeof r.account === 'string' && r.account.toLowerCase() === account.toLowerCase(),
+      );
+      scanned += page.rows.length;
+      if (page.rows.length === 0 || scanned >= page.total) break;
+    }
     if (!row) {
       return NextResponse.json(
         { ok: false, error: 'Không tìm thấy người dùng', kind: 'NOT_FOUND' },

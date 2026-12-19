@@ -1,4 +1,5 @@
 import { requireOperator } from '@/lib/require-operator';
+import { decodeAccountParam } from '@/lib/account-param';
 import { Shell } from '@/components/Shell';
 import { UserDetailClient } from './UserDetailClient';
 
@@ -12,7 +13,9 @@ export const dynamic = 'force-dynamic';
 export default async function UserDetailPage({ params }: { params: Promise<{ account: string }> }) {
   const operator = await requireOperator();
   const { account } = await params;
-  const decoded = decodeURIComponent(account);
+  // dot-1799: '%' trần trong segment ném URIError vỡ trang 500 —
+  // decodeAccountParam giữ nguyên segment thô khi giải mã lỗi.
+  const decoded = decodeAccountParam(account);
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">
