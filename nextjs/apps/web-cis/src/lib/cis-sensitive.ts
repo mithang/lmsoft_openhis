@@ -39,6 +39,14 @@ export const CIS_SENSITIVE_FIELDS: ReadonlySet<string> = new Set([
   'rpthost',
   'rpturl',
   'yljgdm',
+  // dot-1465: cặp tên/mã cơ sở backend điền từ cấu hình server
+  // (yljgmc + YBJBJG_BM/YBJBJG_MC trong DRGDIPDTO, dot-1458) — cùng
+  // nhóm kỹ thuật/tổ chức với yljgdm, không cột hiển thị nào dùng.
+  // Không strip tên bệnh viện dạng generic: nội dung hiển thị hợp lệ
+  // khi phiếu nhiệt độ gốc (header tên bệnh viện) được chuyển đổi.
+  'yljgmc',
+  'ybjbjg_bm',
+  'ybjbjg_mc',
   // creatorCode/lastModifierCode KHÔNG strip: cột hiển thị workspace
   // tu-van-dinh-duong (dot-1336 expectedCols) — consumer tường minh.
   // Bí mật/token không bao giờ là cột nghiệp vụ (users passthrough chỉ
@@ -105,6 +113,32 @@ export const CIS_SENSITIVE_FIELDS: ReadonlySet<string> = new Set([
   // Khóa kỹ thuật không bao giờ là cột nghiệp vụ (như dot-531 phía request)
   '__proto__',
 ]);
+
+/**
+ * dot-1465 — param cấu hình server backend tự điền (Bind CIS.API
+ * dot-1416/1421 ghi đè giá trị client): mã/tên bệnh viện từ cấu hình
+ * + cờ liên kết OR. BFF không forward các khóa này từ client xuống
+ * backend (write đã pick allowlist dot-1406; invoke strip tại đây).
+ * Tên khóa lowercase, so khớp không phân biệt hoa/thường.
+ */
+export const CIS_SERVER_CONFIG_ARG_FIELDS: ReadonlySet<string> = new Set([
+  'hospitalcode',
+  'hospitalname',
+  'organizecodesd',
+  'conflinktoor',
+]);
+
+/** Bỏ param cấu hình server khỏi args client; không mutate input. */
+export function stripServerConfigArgs(
+  args: Record<string, unknown>,
+): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(args)) {
+    if (CIS_SERVER_CONFIG_ARG_FIELDS.has(k.toLowerCase())) continue;
+    out[k] = v;
+  }
+  return out;
+}
 
 /** Tên cột có thuộc denylist không — không phân biệt hoa/thường. */
 export function isCisSensitiveField(name: string): boolean {

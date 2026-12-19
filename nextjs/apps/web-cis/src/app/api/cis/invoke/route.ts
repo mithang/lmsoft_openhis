@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { getSession, SESSION_COOKIE } from '@/lib/session';
 import { DEMO_ORGANIZE_ID, invokeCis } from '@/lib/cis-api';
 import { CIS_WORKSPACES } from '@/lib/cis-workspaces';
+import { stripServerConfigArgs } from '@/lib/cis-sensitive';
 
 /** POST /api/cis/invoke — BFF gọi domain gốc CIS (dot-148), session bắt buộc.
  * dot-183: chỉ cặp service/method khai trong CIS_WORKSPACES (đọc) mới được
@@ -29,7 +30,10 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ ok: false, error: 'Method không nằm trong danh sách cho phép invoke' }, { status: 403 });
   }
   try {
-    const args = { ...(parsed.data.args ?? {}) };
+    // dot-1465: không forward param cấu hình server (mã/tên bệnh viện,
+    // cờ liên kết OR) client gửi kèm — backend tự điền từ cấu hình
+    // (dot-1416/1421), nhất quán pick allowlist phía write dot-1406.
+    const args = stripServerConfigArgs({ ...(parsed.data.args ?? {}) });
     // dot-161 Rehab: interface GetSfxmZxksSelectJson(string zyh, string kspy)
     // nhưng zyh thực chất là orgId (impl DoctorserviceDmnService + RehabController
     // truyền OrganizeId) — BFF tiêm OrganizeId của session, không tin client gửi.
