@@ -1,0 +1,61 @@
+/**
+ * dot-1686: cột fallback khi trang chưa khai columns/detailColumns
+ * tường minh. Trước đây lưới chính + panel chi tiết cắt
+ * slice(0, 8) theo thứ tự khóa JSON — cột nghiệp vụ thứ 9 trở đi
+ * bị che lặng lẽ, panel chi tiết còn chỉ nhìn dòng đầu nên khóa
+ * chỉ xuất hiện ở dòng sau cũng mất. Nay hiện MỌI khóa nghiệp vụ
+ * thấy trong 20 dòng đầu (bảng đã overflow-x-auto), chỉ bỏ khóa
+ * cấu trúc không phải dữ liệu nghiệp vụ: organizeId (identity tổ
+ * chức, BFF tự truyền) và khóa cây TreeGrid/TreeView (entityJson
+ * là JSON lồng của chính dòng, isLeaf/expanded/checkstate... là
+ * trạng thái hiển thị cây). Cột ưu tiên quen thuộc đưa lên trước,
+ * còn lại giữ thứ tự xuất hiện đầu tiên (sort ổn định).
+ */
+const HERP_FALLBACK_STRUCTURAL_KEYS = new Set([
+  'entityjson', 'isleaf', 'expanded', 'checkstate', 'showcheck',
+  'complete', 'haschildren', 'isexpand',
+]);
+
+const HERP_FALLBACK_PREFERRED_KEYS = [
+  'productCode', 'name', 'wzmc', 'djh', 'cgdh', 'kcmc', 'kfmc', 'py', 'gg', 'zt',
+];
+
+export function herpFallbackColumnKeys(
+  rows: readonly Record<string, unknown>[],
+): string[] {
+  const keys: string[] = [];
+  for (const r of rows.slice(0, 20)) {
+    if (!r || typeof r !== 'object') continue;
+    for (const k of Object.keys(r)) {
+      if (/organizeid/i.test(k)) continue;
+      if (HERP_FALLBACK_STRUCTURAL_KEYS.has(k.toLowerCase())) continue;
+      if (!keys.includes(k)) keys.push(k);
+    }
+  }
+  keys.sort((a, b) => {
+    const ia = HERP_FALLBACK_PREFERRED_KEYS.indexOf(a);
+    const ib = HERP_FALLBACK_PREFERRED_KEYS.indexOf(b);
+    return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
+  });
+  return keys;
+}
+
+/**
+ * dot-1686: action nạp option đổi theo giá trị ô cha (slbm
+ * cap-phat: applyType '1' nạp cây khoa, '2' nạp cây kho, '' Tất cả
+ * không nạp gì như trigger change gốc). Fail-closed: chỉ khớp
+ * đúng khóa khai tường minh với action chuỗi khác rỗng; giá trị
+ * lạ/rỗng/undefined trả null (ô con chỉ còn option Tất cả, không
+ * gọi BFF, không giữ option của loại phiếu trước).
+ */
+export function herpOptionsActionForParentValue(
+  actionByParentValue: Record<string, string> | undefined,
+  parentValue: string | undefined,
+): string | null {
+  if (!actionByParentValue || parentValue == null) return null;
+  if (!Object.prototype.hasOwnProperty.call(actionByParentValue, parentValue)) {
+    return null;
+  }
+  const action = actionByParentValue[parentValue];
+  return typeof action === 'string' && action.trim() ? action : null;
+}

@@ -66,6 +66,22 @@ export const APPLY_TYPE_OPTIONS = Object.entries(APPLY_TYPE_LABELS).map(
   ([value, label]) => ({ value, label }),
 );
 /**
+ * dot-1686: selector Khoa lĩnh slbm ApplyOutStock gốc đổi nguồn
+ * theo applyType — '1' Khoa phòng lĩnh nạp
+ * GetDeptmentSelecotrTree (khoa zt Enable, id/text), '2' Kho lĩnh
+ * nạp Warehouse/GetPatientTreeSelectJson (kho zt Enable, id/text),
+ * '' Tất cả chỉ còn option Tất cả (trigger change gốc không nạp).
+ * BFF đã có đúng hai action tương ứng: WarehouseDeptTree (cùng
+ * GetList khoa Enable + TreeViewModel id/text) và
+ * WarehouseTypeTree (cùng IQueryable kho Enable + TreeSelectModel
+ * id/text, tên action lệch nhưng contract khớp gốc). Backend
+ * ApplyBillQueryV2 đã lọc rkbmId == slbm khi slbm khác rỗng.
+ */
+export const APPLY_SLBM_OPTIONS_ACTION_BY_TYPE: Record<string, string> = {
+  '1': 'WarehouseDeptTree',
+  '2': 'WarehouseTypeTree',
+};
+/**
  * dot-1679: WarehouseStorageQuery.cshtml gốc đọc querystring ygq —
  * chỉ đúng 'true' mới tick Đã hết hạn (link dashboard gốc HomeApp
  * '/WarehouseStorageQuery?ygq=true' Vật tư quá hạn); giá trị

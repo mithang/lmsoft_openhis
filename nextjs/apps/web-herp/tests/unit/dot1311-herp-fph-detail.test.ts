@@ -45,8 +45,10 @@ describe('dot-1311 Herp fph detail (phương án A)', () => {
     expect(views).toContain('detailColumns?: { key: string; label: string }[]');
     expect(views).toContain('detailRowActions?: HerpRowAction[]');
     expect(views).toContain('visibleWhenEmptyField?: string');
-    // Không khai detailColumns -> slice(0,8) cũ; không khai detailRowActions -> không cột Thao tác chi tiết.
-    expect(views).toContain('.slice(0, 8)');
+    // Không khai detailColumns -> fallback mọi cột dot-1686 (trước slice(0,8) cắt cột);
+    // không khai detailRowActions -> không cột Thao tác chi tiết.
+    expect(views).toContain('herpFallbackColumnKeys(detail.rows)');
+    expect(views).not.toContain('.slice(0, 8)');
     expect(views).toContain('config.detailRowActions?.length');
     // Lọc nút theo trường trống + label dự phòng.
     expect(views).toContain('actionVisible');

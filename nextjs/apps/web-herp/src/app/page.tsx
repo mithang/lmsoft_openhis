@@ -106,6 +106,11 @@ export default async function DashboardPage({ searchParams }: PageProps) {
     { href: '/kho/ton-kho', name: 'Tồn kho', desc: 'Tồn kho theo kho, theo lô và hạn dùng.', status: 'Dữ liệu thật qua API gốc' },
     { href: '/kho/kiem-ke', name: 'Kiểm kê kho', desc: 'Kiểm kê định kỳ: bắt đầu, nhập thực tế, kết thúc.', status: 'Dữ liệu thật qua API gốc' },
     { href: '/kho/het-han', name: 'Vật tư hết hạn', desc: 'Vật tư sắp/đã hết hạn theo lô — cảnh báo cố định.', status: 'Dữ liệu thật qua API gốc' },
+    // dot-1686: widget Vật tư quá hạn kho khoa phòng HomeApp gốc
+    // trỏ WarehouseStorageQuery?ygq=true (kho cấp 1 trỏ
+    // ExpiredStorageQuery = het-han ở trên) — đầu nhận ton-kho
+    // đã tick sẵn Đã hết hạn từ dot-1679, thiếu entry-point này.
+    { href: '/kho/ton-kho?ygq=true', name: 'Vật tư quá hạn', desc: 'Tồn kho đã quá hạn theo lô — mở sẵn lọc Đã hết hạn như dashboard gốc.', status: 'Dữ liệu thật qua API gốc' },
     { href: '/chung-tu/duyet', name: 'Duyệt chứng từ kho', desc: 'Duyệt chứng từ nhập/xuất kho chờ duyệt.', status: 'Dữ liệu thật qua API gốc' },
     { href: '/vat-tu', name: 'Danh mục vật tư', desc: 'Danh mục vật tư y tế, loại, đơn vị, phương thức nhập/xuất.', status: 'Dữ liệu thật qua API gốc' },
     { href: '/nha-cung-cap', name: 'Nhà cung cấp', desc: 'Nhà cung cấp vật tư và giấy phép.', status: 'Dữ liệu thật qua API gốc' },

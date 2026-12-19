@@ -19,6 +19,9 @@ import {
 import {
   buildProducerQuery, mapProducerOptions, type ProducerOption,
 } from '@/lib/herp-producer';
+import {
+  herpFallbackColumnKeys, herpOptionsActionForParentValue,
+} from '@/lib/herp-grid-fallback';
 
 /**
  * View nghiệp vụ Herp dùng chung (dot-146): lưới dữ liệu thật từ BFF
@@ -77,6 +80,14 @@ export interface HerpField {
    * khi ô cha là productTypeId; API ProductByType nhận typId/
    * typeId). Thiếu = gửi đúng tên ô cha như cũ. */
   optionsDependsParam?: string;
+  /** dot-1686 opt-in: action nạp option đổi theo giá trị ô cha
+   * optionsDependsOn (slbm cap-phat gốc: applyType '1' nạp cây
+   * khoa GetDeptmentSelecotrTree, '2' nạp cây kho
+   * GetPatientTreeSelectJson, '' Tất cả không nạp — chỉ còn
+   * option Tất cả). Giá trị cha lạ/rỗng fail-closed: option con
+   * xóa trắng + reset giá trị, không gọi BFF, không giữ option
+   * của loại trước. Thiếu = optionsAction cố định như cũ. */
+  optionsActionByParentValue?: Record<string, string>;
   /** dot-1440 opt-in: ô hiện ở thanh tìm kiếm nhưng KHÔNG gửi kèm
    * action đọc lưới — chỉ giữ state nuôi paramsFromSearch của row
    * action (vd checkbox autoCarryDown kiểm kê gốc: mặc định checked
@@ -197,7 +208,7 @@ export interface HerpGridConfig {
    * gốc ondblClickRow gửi zt='1' khi mxyx checked, '' khi bỏ —
    * backend (kcxx.zt=@zt OR ''=@zt) nên bỏ chọn thì không gửi). */
   detailParamsFromSearch?: Record<string, { field: string; whenValue: string; value: string }>;
-  /** dot-1311 opt-in: cột panel chi tiết khai tường minh (thiếu = slice(0,8) cũ). */
+  /** dot-1311 opt-in: cột panel chi tiết khai tường minh (thiếu = fallback mọi cột nghiệp vụ dot-1686). */
   detailColumns?: HerpColumn[];
   /** dot-1311 opt-in: nút trên từng dòng panel chi tiết (params map từ dòng
    * chi tiết, vd crkmxId của kf_crkmx); thiếu = panel read-only như cũ. */
@@ -474,7 +485,7 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
           } as HerpField,
           key: `detail:${f.name}`,
         })),
-    ].filter(({ f, key }) => f.optionsAction && !seen.has(key) && seen.add(key))
+    ].filter(({ f, key }) => (f.optionsAction || f.optionsActionByParentValue) && !seen.has(key) && seen.add(key))
       .map(({ f, key }) => ({ ...f, optionsKey: key }));
   }
 
@@ -499,11 +510,17 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
         batch.map(async (f) => {
           const seq = (optionsSeq.current[f.optionsKey] ?? 0) + 1;
           optionsSeq.current[f.optionsKey] = seq;
-          const params = f.optionsDependsOn
+          // dot-1686: action theo giá trị cha (slbm); cha ''/lạ
+          // thì option rỗng thật, không gọi BFF.
+          const action = f.optionsActionByParentValue
+            ? herpOptionsActionForParentValue(f.optionsActionByParentValue, parentValues(f))
+            : (f.optionsAction as string);
+          if (!action) return { field: f, options: [] as HerpSelectOption[], seq };
+          const params = f.optionsDependsOn && !f.optionsActionByParentValue
             ? { [f.optionsDependsParam ?? f.optionsDependsOn]: parentValues(f) }
             : {};
           const options = mapHerpSelectOptions(
-            await bffGet(f.optionsAction as string, params),
+            await bffGet(action, params),
             f.optionsValueKey ?? 'value',
             f.optionsTextKey ?? 'text',
           );
@@ -597,14 +614,39 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
     let cancelled = false;
     void (async () => {
       const results = await Promise.allSettled(
-        fields.map(async (f) => ({
-          field: f,
-          options: mapHerpSelectOptions(
-            await bffGet(f.optionsAction as string, {}),
-            f.optionsValueKey ?? 'value',
-            f.optionsTextKey ?? 'text',
-          ),
-        })),
+        fields.map(async (f) => {
+          // dot-1686: slbm mở trang applyType '' (Tất cả) như
+          // trigger change gốc — không nạp cây nào, chỉ Tất cả;
+          // cha có defaultValue khớp khóa thì nạp đúng nguồn đó.
+          if (f.optionsActionByParentValue) {
+            const parentField = [...(config.searchFields ?? []), ...(config.formFields ?? [])]
+              .find((x) => x.name === f.optionsDependsOn);
+            const parentValue = (f.optionsKey.startsWith('form:')
+              ? formRef.current?.[f.optionsDependsOn as string]
+              : searchRef.current[f.optionsDependsOn as string])
+              ?? parentField?.defaultValue ?? '';
+            const action = herpOptionsActionForParentValue(
+              f.optionsActionByParentValue, parentValue,
+            );
+            if (!action) return { field: f, options: [] as HerpSelectOption[] };
+            return {
+              field: f,
+              options: mapHerpSelectOptions(
+                await bffGet(action, {}),
+                f.optionsValueKey ?? 'value',
+                f.optionsTextKey ?? 'text',
+              ),
+            };
+          }
+          return {
+            field: f,
+            options: mapHerpSelectOptions(
+              await bffGet(f.optionsAction as string, {}),
+              f.optionsValueKey ?? 'value',
+              f.optionsTextKey ?? 'text',
+            ),
+          };
+        }),
       );
       if (cancelled) return;
       const loaded: Record<string, HerpSelectOption[]> = {};
@@ -644,19 +686,10 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
 
   const columns = useMemo(() => {
     if (config.columns?.length) return config.columns;
-    const keys: string[] = [];
-    for (const r of rows.slice(0, 20)) {
-      for (const k of Object.keys(r)) {
-        if (!keys.includes(k) && !/organizeid/i.test(k)) keys.push(k);
-      }
-    }
-    const preferred = ['productCode', 'name', 'wzmc', 'djh', 'cgdh', 'kcmc', 'kfmc', 'py', 'gg', 'zt'];
-    keys.sort((a, b) => {
-      const ia = preferred.indexOf(a);
-      const ib = preferred.indexOf(b);
-      return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
-    });
-    return keys.slice(0, 8).map((k) => ({ key: k, label: LABELS[k] ?? fieldLabel(k) }));
+    // dot-1686: fallback hiện mọi cột nghiệp vụ, không cắt 8 cột
+    // che dữ liệu phía sau (helper bỏ khóa cấu trúc/organizeId).
+    return herpFallbackColumnKeys(rows)
+      .map((k) => ({ key: k, label: LABELS[k] ?? fieldLabel(k) }));
   }, [rows, config.columns]);
 
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
@@ -787,7 +820,8 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
     preserveValue = false,
   ) {
     const fields = ((scope === 'form' ? config.formFields : config.searchFields) ?? []).filter(
-      (f) => f.optionsAction && f.optionsDependsOn === changedName,
+      (f) => (f.optionsAction || f.optionsActionByParentValue)
+        && f.optionsDependsOn === changedName,
     );
     if (!fields.length) return;
     const results = await Promise.allSettled(
@@ -795,11 +829,21 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
         const seqKey = scope === 'form' ? `form:${f.name}` : f.name;
         const seq = (optionsSeq.current[seqKey] ?? 0) + 1;
         optionsSeq.current[seqKey] = seq;
-        const options = mapHerpSelectOptions(
-          await bffGet(f.optionsAction as string, { [f.optionsDependsParam ?? changedName]: changedValue }),
-          f.optionsValueKey ?? 'value',
-          f.optionsTextKey ?? 'text',
-        );
+        // dot-1686: đổi applyType thì đổi nguồn slbm; về '' Tất cả
+        // (hoặc giá trị lạ) xóa option + reset như gốc, không gọi
+        // BFF và không gửi param applyType cho action cây.
+        const action = f.optionsActionByParentValue
+          ? herpOptionsActionForParentValue(f.optionsActionByParentValue, changedValue)
+          : (f.optionsAction as string);
+        const options = action
+          ? mapHerpSelectOptions(
+            await bffGet(action, f.optionsActionByParentValue
+              ? {}
+              : { [f.optionsDependsParam ?? changedName]: changedValue }),
+            f.optionsValueKey ?? 'value',
+            f.optionsTextKey ?? 'text',
+          )
+          : [];
         return { field: f, options, seq };
       }),
     );
@@ -890,7 +934,7 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
     if (preserveValue) formRef.current = values;
     const parents = new Set(
       (config.formFields ?? [])
-        .filter((f) => f.optionsAction && f.optionsDependsOn)
+        .filter((f) => (f.optionsAction || f.optionsActionByParentValue) && f.optionsDependsOn)
         .map((f) => f.optionsDependsOn as string),
     );
     for (const parent of parents) {
@@ -1742,7 +1786,7 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
               <table className="w-full min-w-[560px] border-collapse text-sm">
                 <thead>
                   <tr className="border-b border-slate-200 text-left text-slate-600">
-                    {(config.detailColumns ?? Object.keys(detail.rows[0]).filter((k) => !/organizeid/i.test(k)).slice(0, 8).map((k) => ({ key: k, label: LABELS[k] ?? fieldLabel(k) }))).map((c) => (
+                    {(config.detailColumns ?? herpFallbackColumnKeys(detail.rows).map((k) => ({ key: k, label: LABELS[k] ?? fieldLabel(k) }))).map((c) => (
                       <th key={c.key} className="px-2 py-2 font-semibold">{c.label}</th>
                     ))}
                     {(config.detailRowActions?.length || config.detailForm) ? (
@@ -1753,7 +1797,7 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
                 <tbody>
                   {detail.rows.map((r, i) => (
                     <tr key={i} className="border-b border-slate-100">
-                      {(config.detailColumns ?? Object.keys(detail.rows[0]).filter((k) => !/organizeid/i.test(k)).slice(0, 8).map((k) => ({ key: k, label: LABELS[k] ?? fieldLabel(k) }))).map((c) => (
+                      {(config.detailColumns ?? herpFallbackColumnKeys(detail.rows).map((k) => ({ key: k, label: LABELS[k] ?? fieldLabel(k) }))).map((c) => (
                         <td key={c.key} className="px-2 py-2 text-slate-800">{formatColumnCell(c, r[c.key])}</td>
                       ))}
                       {(config.detailRowActions?.length || config.detailForm) ? (
