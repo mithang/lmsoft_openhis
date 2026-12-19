@@ -42,7 +42,9 @@ async function dispatch(
   if (!ctx) {
     return NextResponse.json({ ok: false, error: 'Phiên đăng nhập không hợp lệ' }, { status: 401 });
   }
-  const kind = allowlist[action];
+  // dot-523 (CARRY dot-517 #1): hasOwn — action 'constructor'/'toString'/
+  // '__proto__'... không được kế thừa truthy từ Object.prototype qua cổng 403.
+  const kind = Object.hasOwn(allowlist, action) ? allowlist[action] : undefined;
   if (!kind) {
     return NextResponse.json(
       { ok: false, error: `Thao tác không nằm trong allowlist: ${action || '(thiếu action)'}` },
@@ -79,19 +81,18 @@ export async function baseBffGet(req: NextRequest): Promise<NextResponse> {
 }
 
 export async function baseBffPost(req: NextRequest): Promise<NextResponse> {
+  // dot-523 (CARRY dot-517 #5): guard session trước khi parse body — unauth
+  // trả 401 ngay, không chạm req.json() (không lộ 400/403, không parse thừa).
+  if (!baseContextFromSession(req)) {
+    return NextResponse.json({ ok: false, error: 'Phiên đăng nhập không hợp lệ' }, { status: 401 });
+  }
   let body: unknown;
   try {
     body = await req.json();
   } catch {
-    if (!baseContextFromSession(req)) {
-      return NextResponse.json({ ok: false, error: 'Phiên đăng nhập không hợp lệ' }, { status: 401 });
-    }
     return NextResponse.json({ ok: false, error: 'Tham số không hợp lệ (dữ liệu gửi lên không đúng định dạng)' }, { status: 400 });
   }
   if (!body || typeof body !== 'object' || Array.isArray(body)) {
-    if (!baseContextFromSession(req)) {
-      return NextResponse.json({ ok: false, error: 'Phiên đăng nhập không hợp lệ' }, { status: 401 });
-    }
     return NextResponse.json({ ok: false, error: 'Tham số không hợp lệ (dữ liệu gửi lên phải là đối tượng)' }, { status: 400 });
   }
   const { action, ...rest } = body as Record<string, unknown>;

@@ -153,10 +153,27 @@ export const BASE_FORBIDDEN_FIELDS = new Set([
   'usercode', 'rygh', 'username', 'creatorcode', 'lastmodifiercode', 'orgscope',
 ]);
 
+/** dot-523 (CARRY dot-517 #2): đệ quy mảng lồng mảng mọi cấp — entity trong
+ * `[[{...}]]` cũng bỏ identity client khai (dot-183 mới xử lý mảng cấp 1);
+ * scalar (kể cả null) trong mảng giữ nguyên như cũ. */
+function sanitizeArray(input: unknown[], key: string): unknown[] {
+  if (input.length > 1000) throw new Error(`Tham số ${key} quá nhiều phần tử`);
+  return input.map((item) => {
+    if (Array.isArray(item)) return sanitizeArray(item, key);
+    if (item && typeof item === 'object') {
+      return sanitizeRecord(item as Record<string, unknown>);
+    }
+    return item;
+  });
+}
+
 function sanitizeRecord(input: Record<string, unknown>): Record<string, unknown> {
   const out: Record<string, unknown> = {};
   for (const [k, v] of Object.entries(input)) {
     if (BASE_FORBIDDEN_FIELDS.has(k.toLowerCase())) continue;
+    // dot-523 (CARRY dot-517 #3): bỏ `__proto__` mọi cấp — gán out['__proto__']
+    // sẽ đổi prototype của object kết quả thay vì tạo khóa thường.
+    if (k === '__proto__') continue;
     if (v === undefined || v === null) continue;
     if (typeof v === 'string') {
       if (v.length > 200_000) throw new Error(`Tham số ${k} quá dài`);
@@ -166,13 +183,7 @@ function sanitizeRecord(input: Record<string, unknown>): Record<string, unknown>
     } else if (typeof v === 'number' || typeof v === 'boolean') {
       out[k] = v;
     } else if (Array.isArray(v)) {
-      if (v.length > 1000) throw new Error(`Tham số ${k} quá nhiều phần tử`);
-      // dot-183: entity trong mảng cũng bỏ identity client khai.
-      out[k] = v.map((item) =>
-        item && typeof item === 'object' && !Array.isArray(item)
-          ? sanitizeRecord(item as Record<string, unknown>)
-          : item,
-      );
+      out[k] = sanitizeArray(v, k);
     } else if (typeof v === 'object') {
       // entity lồng nhau cũng phải bỏ identity/OrganizeId client khai.
       out[k] = sanitizeRecord(v as Record<string, unknown>);

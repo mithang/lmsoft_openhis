@@ -44,6 +44,14 @@ export function formatBaseTimestamp(d = new Date()): string {
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
 }
 
+/** Khóa envelope/identity (thường hóa) client không được khai kèm biến thể
+ * hoa-thường: backend .NET bind JSON không phân biệt hoa-thường nên
+ * `organizeid`/`TOKEN` cạnh khóa canonical là trùng khóa mơ hồ (dot-523,
+ * CARRY dot-517 #4 — defense-in-depth tại builder, sanitize đã bỏ trước). */
+const BASE_ENVELOPE_FIELDS = new Set([
+  'appid', 'token', 'tokentype', 'timestamp', 'organizeid', 'usercode', 'username',
+]);
+
 /** Payload trước, envelope + identity sau: client không ghi đè được. */
 export function buildBaseEnvelope(
   payload: Record<string, unknown>,
@@ -52,8 +60,13 @@ export function buildBaseEnvelope(
   organizeId: string,
   now = new Date(),
 ): Record<string, unknown> {
+  const filtered: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(payload)) {
+    if (k === '__proto__' || BASE_ENVELOPE_FIELDS.has(k.toLowerCase())) continue;
+    filtered[k] = v;
+  }
   return {
-    ...payload,
+    ...filtered,
     OrganizeId: organizeId,
     Token: token,
     TokenType: BASE_TOKEN_TYPE,
