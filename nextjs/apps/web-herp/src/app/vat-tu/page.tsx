@@ -18,13 +18,30 @@ export default async function Page() {
         searchFields: [{ name: 'keyWord', label: 'Từ khóa (mã/tên/py)' }, { name: 'lb', label: 'Loại', type: 'select', optionsAction: 'TypeTree', optionsValueKey: 'id', optionsTextKey: 'text' }, { name: 'zt', label: 'Trạng thái', type: 'select', options: [{ value: '1', label: 'Đang dùng' }, { value: '0', label: 'Ngừng dùng' }] }],
         columns: [{ key: 'productCode', label: 'Mã vật tư' }, { key: 'name', label: 'Tên vật tư' }, { key: 'py', label: 'Mã tra nhanh' }, { key: 'gg', label: 'Quy cách' }, { key: 'brand', label: 'Nhãn hiệu' }, { key: 'supplierName', label: 'Nhà cung cấp' }, { key: 'jj', label: 'Giá nhập' }, { key: 'lsj', label: 'Giá bán lẻ' }, { key: 'zt', label: 'Hiệu lực', format: ZT_LABELS }],
         submitAction: 'ProductSubmit',
+        // dot-1589 form đúng Product/Form gốc: typeId select
+        // GetPatientTreeSelectJson ('' ==Vui lòng chọn==), minUnit
+        // select GetProductUnitSelectJson Id/name ('' =Vui lòng
+        // chọn=), supplierId floating GetProducers (hiện tên, hidden
+        // Id) -> select Producers Id/name + derived supplierName;
+        // bổ sung ô gốc còn thiếu zxqds/zfxz(EnumZFXZv2 1/4/5/6)/
+        // zfbl/ybdm/gjybdm/hcgjybdm/zblb/hslb/kcyjz (entity nhận đủ).
+        // productCode giữ nguyên (dot-1310 BLOCKED không mở lại).
         formFields: [
-          { name: 'productCode', label: 'Mã vật tư', required: true }, { name: 'name', label: 'Tên vật tư', required: true },
-          { name: 'typeId', label: 'Mã loại vật tư', required: true }, { name: 'py', label: 'Mã tra nhanh', required: true },
-          { name: 'gg', label: 'Quy cách' }, { name: 'brand', label: 'Nhãn hiệu' }, { name: 'zczh', label: 'Số đăng ký' },
-          { name: 'supplierId', label: 'Mã nhà cung cấp' }, { name: 'minUnit', label: 'Đơn vị nhỏ nhất', required: true },
+          { name: 'name', label: 'Tên vật tư', required: true }, { name: 'py', label: 'Phiên âm đầu', required: true },
+          { name: 'typeId', label: 'Loại', type: 'select', required: true, optionsAction: 'TypeTree', optionsValueKey: 'id', optionsTextKey: 'text', optionsEmptyLabel: '==Vui lòng chọn==' },
+          { name: 'minUnit', label: 'Đơn vị nhỏ nhất', type: 'select', required: true, optionsAction: 'UnitSelect', optionsValueKey: 'Id', optionsTextKey: 'name', optionsEmptyLabel: '=Vui lòng chọn=' },
           { name: 'jj', label: 'Giá nhập', type: 'number', required: true }, { name: 'lsj', label: 'Giá bán lẻ', type: 'number', required: true },
-          { name: 'zt', label: 'Trạng thái', type: 'select', defaultValue: '1', options: [{ value: '1', label: 'Hiệu lực' }, { value: '0', label: 'Không hiệu lực' }] }, { name: 'imageUrl', label: 'Đường dẫn ảnh' }, { name: 'sffy', label: 'Tái sử dụng', type: 'checkbox', defaultValue: '0' }, { name: 'sfgt', label: 'Theo ca mổ', type: 'checkbox', defaultValue: '0' }, { name: 'sflkc', label: 'Cho phép tồn kho 0', type: 'checkbox', defaultValue: '0' }, { name: 'iswzsame', label: 'Vật tư tiêu hao', type: 'checkbox', defaultValue: '0' },
+          { name: 'productCode', label: 'Mã vật tư', required: true },
+          { name: 'supplierId', label: 'Nhà sản xuất', type: 'select', optionsAction: 'Producers', optionsValueKey: 'Id', optionsTextKey: 'name', optionsEmptyLabel: '==Vui lòng chọn==', derivedTextField: 'supplierName' },
+          { name: 'brand', label: 'Thương hiệu' }, { name: 'zxqds', label: 'Số lượng đặt tối thiểu', type: 'number' },
+          { name: 'zczh', label: 'Số giấy đăng ký' }, { name: 'gg', label: 'Kiểu mẫu, quy cách' },
+          { name: 'sffy', label: 'Có tái sử dụng không', type: 'checkbox', defaultValue: '0' }, { name: 'sfgt', label: 'Có theo ca mổ không', type: 'checkbox', defaultValue: '0' }, { name: 'sflkc', label: 'Có tồn kho bằng 0 không', type: 'checkbox', defaultValue: '0' },
+          { name: 'zfxz', label: 'Tính chất tự trả', type: 'select', optionsEmptyLabel: '==Vui lòng chọn==', options: [{ value: '1', label: 'Tự trả' }, { value: '4', label: 'Loại A' }, { value: '5', label: 'Loại B' }, { value: '6', label: 'Loại C' }] },
+          { name: 'zfbl', label: 'Tỷ lệ tự trả', type: 'number' }, { name: 'ybdm', label: 'Mã bảo hiểm y tế tỉnh' },
+          { name: 'gjybdm', label: 'Mã bảo hiểm y tế quốc gia' }, { name: 'hcgjybdm', label: 'Mã chi tiết (Mua hàng)' },
+          { name: 'zblb', label: 'Loại sổ sách' }, { name: 'hslb', label: 'Loại hạch toán' }, { name: 'kcyjz', label: 'Ngưỡng cảnh báo tồn kho', type: 'number' },
+          { name: 'zt', label: 'Hiệu lực', type: 'checkbox', defaultValue: '1' }, { name: 'iswzsame', label: 'Vật tư y tế tiêu hao', type: 'checkbox', defaultValue: '0' },
+          { name: 'imageUrl', label: 'Đường dẫn ảnh' },
         ],
         deleteAction: 'ProductDelete',
         detailAction: 'ProductUnits', detailParam: 'productId', detailColumns: PRODUCT_UNIT_COLUMNS,

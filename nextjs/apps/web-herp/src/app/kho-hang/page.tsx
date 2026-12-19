@@ -15,7 +15,23 @@ export default async function Page() {
         action: 'WarehouseList', paged: false, searchFields: [{ name: 'keyWord', label: 'Từ khóa' }],
         columns: [{ key: 'name', label: 'Tên kho' }, { key: 'py', label: 'Mã tra nhanh' }, { key: 'address', label: 'Địa chỉ' }, { key: 'level', label: 'Cấp kho' }, { key: 'zt', label: 'Hiệu lực', format: ZT_LABELS }],
         submitAction: 'WarehouseSubmit',
-        formFields: [{ name: 'name', label: 'Tên kho', required: true }, { name: 'py', label: 'Mã tra nhanh' }, { name: 'address', label: 'Địa chỉ', type: 'textarea' }, { name: 'level', label: 'Cấp kho', type: 'select', required: true, options: [{ value: '1', label: 'Cấp 1' }, { value: '2', label: 'Cấp 2' }, { value: '3', label: 'Cấp 3' }, { value: '4', label: 'Cấp 4' }, { value: '5', label: 'Cấp 5' }, { value: '6', label: 'Cấp 6' }] }, { name: 'parentId', label: 'Mã kho cha' }, { name: 'remark', label: 'Ghi chú', type: 'textarea' }, { name: 'isDefSyn', label: 'Đồng bộ mặc định', type: 'checkbox', defaultValue: '0' }, { name: 'zt', label: 'Trạng thái', type: 'select', defaultValue: '1', options: [{ value: '1', label: 'Hiệu lực' }, { value: '0', label: 'Không hiệu lực' }] }],
+        // dot-1589 form đúng Warehouse/Form gốc: parentId select
+        // GetPatientTreeSelectJson ('' ==Vui lòng chọn==, nhãn Cấp
+        // trên) -> WarehouseTypeTree id/text, bổ sung px Thứ tự,
+        // py bắt buộc, level '' ==Vui lòng chọn==, zt/isDefSyn
+        // checkbox Tùy chọn. Tab Khoa phòng/Nhân sự tree gốc chưa
+        // có ở Next (residual, không bịa).
+        formFields: [
+          { name: 'parentId', label: 'Cấp trên', type: 'select', optionsAction: 'WarehouseTypeTree', optionsValueKey: 'id', optionsTextKey: 'text', optionsEmptyLabel: '==Vui lòng chọn==' },
+          { name: 'name', label: 'Tên', required: true, placeholder: 'Nhập tên' },
+          { name: 'py', label: 'Viết tắt đầu', required: true },
+          { name: 'level', label: 'Cấp', type: 'select', required: true, optionsEmptyLabel: '==Vui lòng chọn==', options: [{ value: '1', label: 'Cấp 1' }, { value: '2', label: 'Cấp 2' }, { value: '3', label: 'Cấp 3' }, { value: '4', label: 'Cấp 4' }, { value: '5', label: 'Cấp 5' }, { value: '6', label: 'Cấp 6' }] },
+          { name: 'px', label: 'Thứ tự', type: 'number', placeholder: 'Nhập thứ tự' },
+          { name: 'zt', label: 'Hiệu lực', type: 'checkbox', defaultValue: '1' },
+          { name: 'isDefSyn', label: 'Đồng bộ mặc định', type: 'checkbox', defaultValue: '0' },
+          { name: 'address', label: 'Địa chỉ', type: 'textarea' },
+          { name: 'remark', label: 'Ghi chú', type: 'textarea' },
+        ],
         deleteAction: 'WarehouseDelete',
         detailAction: 'WarehouseProducts', detailParam: 'warehouseId', detailColumns: WAREHOUSE_PRODUCT_COLUMNS,
       }} />

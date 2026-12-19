@@ -55,6 +55,11 @@ export interface HerpField {
    * optionsAutoSelectFirst, không thì '' (jsjzsj 'Hiện tại'). Thiếu =
    * nạp 1 lần khi mở như cũ. */
   optionsDependsOn?: string;
+  /** dot-1589 opt-in: tên param gửi cho optionsAction khi nạp ô con
+   * khác tên ô cha (ProductSfxm/Form GetProductbyType?typId trong
+   * khi ô cha là productTypeId; API ProductByType nhận typId/
+   * typeId). Thiếu = gửi đúng tên ô cha như cũ. */
+  optionsDependsParam?: string;
   /** dot-1440 opt-in: ô hiện ở thanh tìm kiếm nhưng KHÔNG gửi kèm
    * action đọc lưới — chỉ giữ state nuôi paramsFromSearch của row
    * action (vd checkbox autoCarryDown kiểm kê gốc: mặc định checked
@@ -67,6 +72,16 @@ export interface HerpField {
    * dòng thì search[name]=py (payload qybm nguyên), ô hiện tên;
    * sửa tay xóa py đã chọn; chỉ gọi khi bấm/gõ, không tự tải. */
   supplierSelector?: boolean;
+  /** dot-1589 opt-in (form): chọn select thì ghi nhãn option vào
+   * trường text đi kèm như gốc (ProductSfxm/Form sfxmmc/sfdlmc =
+   * option:selected text, Product/Form supplierName của floating
+   * selector GetProducers) — submit kèm derived, không ô nhập tay
+   * dễ lệch mã/tên. */
+  derivedTextField?: string;
+  /** dot-1589 opt-in (form): ô chỉ để chọn/nạp ô con, không gửi
+   * trong payload như gốc (ProductSfxm/Form selProductType chỉ nạp
+   * selProduct, postData không có productTypeId). */
+  excludeFromSubmit?: boolean;
 }
 
 export interface HerpRowAction {
@@ -360,12 +375,18 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
   // Lỗi từng action: hiện thông báo tiếng Việt, option giữ rỗng thật.
   useEffect(() => {
     // dot-1582: formFields cũng nạp optionsAction (vd parentId loại
-    // vật tư bindSelect TypeTree gốc ProductType/Form) — dedupe theo
-    // name, searchFields thắng khi trùng tên; auto-select/tải lưới
-    // chỉ xét searchFields như cũ.
+    // vật tư bindSelect TypeTree gốc ProductType/Form).
+    // dot-1589: option form khóa riêng `form:<name>` — trùng tên với
+    // search (belongedId/licenceTypeId giấy phép, sfdlCode/
+    // productTypeId chi phí) mà phụ thuộc ô cha khác nhau, dùng
+    // chung khóa thì đổi cha ở form ghi đè option của thanh tìm.
+    // auto-select/tải lưới chỉ xét searchFields như cũ.
     const seen = new Set<string>();
-    const fields = [...(config.searchFields ?? []), ...(config.formFields ?? [])]
-      .filter((f) => f.optionsAction && !seen.has(f.name) && seen.add(f.name));
+    const fields = [
+      ...(config.searchFields ?? []).map((f) => ({ f, key: f.name })),
+      ...(config.formFields ?? []).map((f) => ({ f, key: `form:${f.name}` })),
+    ].filter(({ f, key }) => f.optionsAction && !seen.has(key) && seen.add(key))
+      .map(({ f, key }) => ({ ...f, optionsKey: key }));
     if (!fields.length) return;
     let cancelled = false;
     void (async () => {
@@ -384,7 +405,7 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
       const failedLabels: string[] = [];
       for (let i = 0; i < results.length; i++) {
         const r = results[i];
-        if (r.status === 'fulfilled') loaded[r.value.field.name] = r.value.options;
+        if (r.status === 'fulfilled') loaded[r.value.field.optionsKey] = r.value.options;
         else failedLabels.push(fields[i].label);
       }
       setDynamicOptions((prev) => ({ ...prev, ...loaded }));
@@ -395,8 +416,8 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
       }
       const updates: Record<string, string> = {};
       for (const f of fields) {
-        if (!f.optionsAutoSelectFirst) continue;
-        const first = loaded[f.name]?.[0];
+        if (!f.optionsAutoSelectFirst || f.optionsKey.startsWith('form:')) continue;
+        const first = loaded[f.optionsKey]?.[0];
         if (first && first.value !== '' && !(searchRef.current[f.name] ?? '').trim()) {
           updates[f.name] = first.value;
         }
@@ -484,17 +505,23 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
    * thuộc (pdId/mốc kết chuyển của đúng kho), reset giá trị con cũ
    * của kho trước; lỗi nạp hiện thông báo, option con giữ rỗng thật
    * qua updates '' (không gửi mốc của kho khác). */
-  async function reloadDependentOptions(changedName: string, changedValue: string) {
-    const fields = (config.searchFields ?? []).filter(
+  async function reloadDependentOptions(
+    changedName: string,
+    changedValue: string,
+    scope: 'search' | 'form' = 'search',
+    preserveValue = false,
+  ) {
+    const fields = ((scope === 'form' ? config.formFields : config.searchFields) ?? []).filter(
       (f) => f.optionsAction && f.optionsDependsOn === changedName,
     );
     if (!fields.length) return;
     const results = await Promise.allSettled(
       fields.map(async (f) => {
-        const seq = (optionsSeq.current[f.name] ?? 0) + 1;
-        optionsSeq.current[f.name] = seq;
+        const seqKey = scope === 'form' ? `form:${f.name}` : f.name;
+        const seq = (optionsSeq.current[seqKey] ?? 0) + 1;
+        optionsSeq.current[seqKey] = seq;
         const options = mapHerpSelectOptions(
-          await bffGet(f.optionsAction as string, { [changedName]: changedValue }),
+          await bffGet(f.optionsAction as string, { [f.optionsDependsParam ?? changedName]: changedValue }),
           f.optionsValueKey ?? 'value',
           f.optionsTextKey ?? 'text',
         );
@@ -507,21 +534,31 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
     for (let i = 0; i < results.length; i++) {
       const r = results[i];
       if (r.status === 'fulfilled') {
-        if (r.value.seq !== optionsSeq.current[r.value.field.name]) continue;
-        loaded[r.value.field.name] = r.value.options;
-        updates[r.value.field.name] = r.value.field.optionsAutoSelectFirst
-          ? (r.value.options.find((o) => o.value !== '')?.value ?? '')
-          : '';
+        if (r.value.seq !== optionsSeq.current[scope === 'form' ? `form:${r.value.field.name}` : r.value.field.name]) continue;
+        loaded[scope === 'form' ? `form:${r.value.field.name}` : r.value.field.name] = r.value.options;
+        // dot-1589: mở Sửa nạp lại option ô con theo cha đã prefill
+        // nhưng giữ giá trị con của dòng (fillInput gốc trigger
+        // change rồi val con); đổi cha tay thì reset như cũ.
+        if (!preserveValue) {
+          updates[r.value.field.name] = r.value.field.optionsAutoSelectFirst && scope === 'search'
+            ? (r.value.options.find((o) => o.value !== '')?.value ?? '')
+            : '';
+          if (r.value.field.derivedTextField) updates[r.value.field.derivedTextField] = '';
+        }
       } else {
         failedLabels.push(fields[i].label);
-        updates[fields[i].name] = '';
+        if (!preserveValue) {
+          updates[fields[i].name] = '';
+          if (fields[i].derivedTextField) updates[fields[i].derivedTextField] = '';
+        }
       }
     }
     if (Object.keys(loaded).length) {
       setDynamicOptions((prev) => ({ ...prev, ...loaded }));
     }
     if (Object.keys(updates).length) {
-      setSearch((prev) => ({ ...prev, ...updates }));
+      if (scope === 'form') setForm((prev) => (prev ? { ...prev, ...updates } : prev));
+      else setSearch((prev) => ({ ...prev, ...updates }));
     }
     if (failedLabels.length) {
       setOptionsError(
@@ -533,6 +570,36 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
   function onSearchFieldChange(f: HerpField, value: string) {
     setSearch((prev) => ({ ...prev, [f.name]: value }));
     void reloadDependentOptions(f.name, value);
+  }
+
+  /** dot-1589: đổi ô form — ghi derivedTextField = nhãn option đã
+   * chọn (sfxmmc/sfdlmc/supplierName gốc), nạp lại ô con phụ thuộc
+   * (licenceType theo belonged, sfxm theo sfdl, product theo
+   * productType) và reset con cũ của cha trước. */
+  function onFormFieldChange(f: HerpField, value: string) {
+    setForm((prev) => {
+      if (!prev) return prev;
+      const next = { ...prev, [f.name]: value };
+      if (f.derivedTextField) {
+        const opts = dynamicOptions[`form:${f.name}`] ?? f.options ?? [];
+        next[f.derivedTextField] = opts.find((o) => o.value === value)?.label ?? '';
+      }
+      return next;
+    });
+    void reloadDependentOptions(f.name, value, 'form');
+  }
+
+  /** dot-1589: mở form (thêm/sửa) nạp option ô con theo giá trị cha
+   * hiện có; sửa thì giữ giá trị con prefill từ dòng. */
+  function reloadFormDependents(values: Record<string, string>, preserveValue: boolean) {
+    const parents = new Set(
+      (config.formFields ?? [])
+        .filter((f) => f.optionsAction && f.optionsDependsOn)
+        .map((f) => f.optionsDependsOn as string),
+    );
+    for (const parent of parents) {
+      void reloadDependentOptions(parent, values[parent] ?? '', 'form', preserveValue);
+    }
   }
 
   /** dot-1431: tìm kiếm qua guard khoảng mốc gốc (nếu khai) trước load. */
@@ -693,7 +760,14 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
         setError(`Trường ${f.label} phải là số không âm`);
         return;
       }
+      if (f.excludeFromSubmit) continue;
       if (v) entity[f.name] = f.type === 'number' ? Number(v) : v;
+      // dot-1589: tên đi kèm mã (sfxmmc/sfdlmc/supplierName) lấy từ
+      // nhãn option đã chọn/prefill dòng, gửi kèm như postData gốc.
+      if (f.derivedTextField) {
+        const derived = (form[f.derivedTextField] ?? '').trim();
+        if (derived) entity[f.derivedTextField] = derived;
+      }
     }
     if (editingId) entity[idField] = editingId;
     const payload: Record<string, unknown> =
@@ -862,7 +936,7 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
             <button
               type="button"
               className={btnCls}
-              onClick={() => { const init: Record<string, string> = {}; for (const fld of config.formFields ?? []) if (fld.defaultValue != null) init[fld.name] = fld.defaultValue; setForm(init); setEditingId(''); }}
+              onClick={() => { const init: Record<string, string> = {}; for (const fld of config.formFields ?? []) if (fld.defaultValue != null) init[fld.name] = fld.defaultValue; setForm(init); setEditingId(''); reloadFormDependents(init, false); }}
             >
               Thêm mới
             </button>
@@ -907,10 +981,10 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
                 <select
                   className={inputCls}
                   value={form[f.name] ?? ''}
-                  onChange={(e) => setForm({ ...form, [f.name]: e.target.value })}
+                  onChange={(e) => onFormFieldChange(f, e.target.value)}
                 >
                   <option value="">{f.optionsEmptyLabel ?? '— Chọn —'}</option>
-                  {(dynamicOptions[f.name] ?? f.options ?? []).map((o) => (
+                  {(dynamicOptions[`form:${f.name}`] ?? f.options ?? []).map((o) => (
                     <option key={o.value} value={o.value}>{o.label}</option>
                   ))}
                 </select>
@@ -972,9 +1046,13 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
                             className={btn2Cls}
                             onClick={() => {
                               const f: Record<string, string> = {};
-                              for (const fld of config.formFields ?? []) f[fld.name] = fmt(r[fld.name] ?? '') === '—' ? (fld.defaultValue ?? '') : String(r[fld.name] ?? '');
+                              for (const fld of config.formFields ?? []) {
+                                f[fld.name] = fmt(r[fld.name] ?? '') === '—' ? (fld.defaultValue ?? '') : String(r[fld.name] ?? '');
+                                if (fld.derivedTextField) f[fld.derivedTextField] = String(r[fld.derivedTextField] ?? '');
+                              }
                               setForm(f);
                               setEditingId(String(r[idField] ?? ''));
+                              reloadFormDependents(f, true);
                             }}
                           >
                             Sửa
