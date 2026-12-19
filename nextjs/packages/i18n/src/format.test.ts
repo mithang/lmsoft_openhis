@@ -46,6 +46,12 @@ describe('formatCellValue — ô bảng dot-189', () => {
     expect(formatCellValue(123456, 'ypdm')).toBe('123456');
     expect(formatCellValue('01000', 'zyh')).toBe('01000');
   });
+  it('tài khoản dạng mã số giữ nguyên văn, không bị QTY khớp count trong account (dot-1300)', () => {
+    expect(formatCellValue('000000', 'Account')).toBe('000000');
+    expect(formatCellValue('001234', 'Account')).toBe('001234');
+    expect(formatCellValue('000000', 'account')).toBe('000000');
+    expect(formatCellValue('001234', 'account')).toBe('001234');
+  });
   it('trạng thái kèm nhãn, boolean, rỗng', () => {
     expect(formatCellValue('1', 'zt')).toBe('1 — Đang dùng');
     expect(formatCellValue(2, 'ghzt')).toBe('2 — Đã hủy');

@@ -13,7 +13,9 @@ import { describe, expect, it } from 'vitest';
  * camelCase dictionary key. Nên JSON giữ key 'Account' — cột phải đọc
  * 'Account', không phải 'mã tài khoản' (key không tồn tại, luôn trống).
  * SettParityPanel đọc row[key] đúng case; formatCellValue với key
- * 'Account' trả chuỗi nguyên văn (không khớp money/qty).
+ * 'Account' trả chuỗi nguyên văn nhờ dot-1300 thêm 'account' vào
+ * CODE_KEY_RE (kiểm tra trước money/qty) — nếu không, QTY_KEY_RE khớp
+ * chuỗi con 'count' trong 'account' và '000000' hiện thành '0'.
  */
 const read = (rel: string) => readFileSync(join(process.cwd(), rel), 'utf8');
 
