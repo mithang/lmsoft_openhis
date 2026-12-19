@@ -15,7 +15,8 @@
 // Hien qxmc (qxCode), khong hien qxId GUID. Tim kiem loc client-side
 // giu selection (goc reload cay theo keyword roi luu se xoa quyen
 // ngoai ket qua loc — khong replicate loi mat du lieu).
-// Residual explicit tren trang: luoi phai GetGridQx chua mo.
+// Residual dot-1501 (luoi phai GetGridQx chua mo) da dong o dot-1520:
+// nut Quyen da gan read-only GetGridQx, khoa chi tiet o dot1520 test.
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -73,7 +74,7 @@ describe('dot-1501 BaseHosp quan-he assignment', () => {
     expect(authorityListCsv(groups, ['guid-go-tay', '2'])).toBe('');
   });
 
-  it('page: assignment flag, khong prompt/form/submit gia, note residual GetGridQx', () => {
+  it('page: assignment flag, khong prompt/form/submit gia, dot-1520 mo GetGridQx', () => {
     expect(page).toContain("listAction: 'SysMedicineAuthorityRelation_GetGridJson'");
     expect(page).toContain('medicineAuthorityAssignment: true');
     expect(page).not.toContain('promptField');
@@ -81,7 +82,8 @@ describe('dot-1501 BaseHosp quan-he assignment', () => {
     expect(page).not.toContain('SysMedicineAuthorityRelation_SubmitForm');
     expect(page).not.toContain('SysMedicineAuthorityRelation_GetFormJson');
     expect(page).toContain('GetGridQx');
-    expect(page).toContain('Chưa mở ở cổng mới');
+    expect(page).toContain('Quyền đã gán');
+    expect(page).not.toContain('Chưa mở ở cổng mới');
   });
 
   it('client: wire dung endpoint/allowlist, payload {gh, AuthorityList}, khong GUID raw', () => {

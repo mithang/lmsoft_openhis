@@ -217,6 +217,52 @@ export function authorityListCsv(groups: AuthorityGroup[], selected: string[]): 
   return out.join(',');
 }
 
+export interface AuthorityGridRow { name: string; qxCode: string; qxmc: string }
+
+/** dot-1520: luoi phai goc SysMedicineAuthorityRelation Index
+ * gridListQx (GetGridQx {gh, organizeId, keyword txt_keyword_Qx},
+ * colModel name/qxCode/qxmc, Id hidden) — residual dot-1501. API
+ * HOSP.API tra list phang (allowlist kind rows) nhung van nhan
+ * page/rows qua Pagination (mac dinh rows=15 neu khong gui, cap 500)
+ * va khong tra total, nen gui tuong minh page/rows=20 nhu luoi chinh
+ * va chi biet "con trang sau" khi trang day; organizeId BFF lay tu
+ * session (sanitize bo client khai) nhu GetAuthorityList dot-1501. */
+export const AUTHORITY_GRID_PAGE_SIZE = 20;
+
+export function authorityGridParams(
+  gh: string,
+  keyword: string,
+  page: number,
+): Record<string, string> {
+  return {
+    gh: gh.trim(),
+    keyword: keyword.trim(),
+    page: String(Math.max(1, Math.trunc(page) || 1)),
+    rows: String(AUTHORITY_GRID_PAGE_SIZE),
+  };
+}
+
+/** dot-1520: rows GetGridQx (SysMedicineAuthorityRelationVO:
+ * name/qxCode/qxmc + b.* gom id/qxId/gh noi bo) -> dung 3 cot hien
+ * cua luoi goc, khong lo GUID. Giu nguyen thu tu/trung lap nhu
+ * jqGrid goc (quan he trung trong DB hien trung, khong tu dedupe
+ * che du lieu); null -> '' de UI hien '—'; phan tu khong phai
+ * object bi bo, data khong phai mang -> []. */
+export function authorityGridRowsFromRows(data: unknown): AuthorityGridRow[] {
+  if (!Array.isArray(data)) return [];
+  const out: AuthorityGridRow[] = [];
+  for (const r of data) {
+    if (!r || typeof r !== 'object' || Array.isArray(r)) continue;
+    const row = r as Row;
+    out.push({
+      name: row.name == null ? '' : String(row.name),
+      qxCode: row.qxCode == null ? '' : String(row.qxCode),
+      qxmc: row.qxmc == null ? '' : String(row.qxmc),
+    });
+  }
+  return out;
+}
+
 export interface BaseRowAction {
   label: string;
   action: string;
@@ -308,7 +354,11 @@ export interface BaseCrudConfig {
    * nut dong "Gan quyen" tai SysMedicineAuthorityRelation_GetAuthorityList
    * {gh} (checkstate>0 = dang gan), luu
    * SysMedicineAuthorityRelation_UpdateAuthority {gh, AuthorityList csv}
-   * nguyen payload goc. Hien ten/ma quyen, khong prompt GUID raw. */
+   * nguyen payload goc. Hien ten/ma quyen, khong prompt GUID raw.
+   * dot-1520: kem nut "Quyen da gan" read-only mo luoi phai goc
+   * SysMedicineAuthorityRelation_GetGridQx {gh, keyword, page, rows}
+   * (cot name/qxCode/qxmc), tai lai sau khi luu gan quyen nhu
+   * reloadGrid Qx goc. */
   medicineAuthorityAssignment?: boolean;
   /** dot-1462: bước 2 form Staff gốc — checkbox vị trí (Duty_GetDutyList
    * {staffId}, checkstate>0 = đang gán), gửi dutyList csv cấp cao nhất
@@ -447,6 +497,17 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
   const [authLoading, setAuthLoading] = useState(false);
   const [authKeyword, setAuthKeyword] = useState('');
   const authReqRef = useRef(0);
+  // dot-1520: panel read-only quyen da gan (GetGridQx). qxSearch la
+  // keyword da ap dung (nut tim/Enter), tach khoi o nhap qxKeyword de
+  // chuyen trang khong doi loc giua chung nhu postData jqGrid goc.
+  const [qxRow, setQxRow] = useState<Row | null>(null);
+  const [qxRows, setQxRows] = useState<AuthorityGridRow[]>([]);
+  const [qxPage, setQxPage] = useState(1);
+  const [qxKeyword, setQxKeyword] = useState('');
+  const [qxSearch, setQxSearch] = useState('');
+  const [qxLoading, setQxLoading] = useState(false);
+  const [qxError, setQxError] = useState('');
+  const qxReqRef = useRef(0);
   const pageSize = 20;
   const idField = config.idField ?? 'Id';
 
@@ -801,6 +862,42 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
     }
   }
 
+  async function loadAuthorityGrid(row: Row, page: number, keyword: string) {
+    const gh = row.gh == null ? '' : String(row.gh).trim();
+    if (!gh) {
+      // Thieu gh thi khong goi GetGridQx: backend loc b.gh=@gh rong
+      // se tra [] va UI se bao "chua gan quyen" gia cho nhan vien
+      // khong xac dinh duoc (goc chi tai Qx khi chon dong co gh).
+      setError('Vui lòng chọn nhân viên có mã nhân viên để xem quyền đã gán');
+      return;
+    }
+    const params = authorityGridParams(gh, keyword, page);
+    const req = ++qxReqRef.current;
+    setQxRow(row);
+    setQxPage(Number(params.page));
+    setQxSearch(params.keyword);
+    setQxLoading(true);
+    setQxError('');
+    try {
+      const data = await bffGet('SysMedicineAuthorityRelation_GetGridQx', params);
+      if (qxReqRef.current !== req) return;
+      setQxRows(authorityGridRowsFromRows(data));
+    } catch (e) {
+      if (qxReqRef.current !== req) return;
+      setQxRows([]);
+      setQxError(friendlyErrorMessage(e, 'Không tải được quyền đã gán'));
+    } finally {
+      if (qxReqRef.current === req) setQxLoading(false);
+    }
+  }
+
+  function openAuthorityGrid(row: Row) {
+    setNotice('');
+    setError('');
+    setQxKeyword('');
+    void loadAuthorityGrid(row, 1, '');
+  }
+
   async function openAuthorityAssignment(row: Row) {
     const gh = row.gh == null ? '' : String(row.gh).trim();
     setNotice('');
@@ -860,6 +957,12 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
       setAuthGroups(tree.groups);
       setAuthSelected(tree.selected);
       setAuthLoaded(true);
+      // dot-1520: luoi Qx dang mo cho cung nhan vien thi tai lai dung
+      // trang/loc dang xem (goc reloadGrid Qx sau khi dong Form);
+      // loi tai Qx hien trong panel Qx, khong che thong bao luu thanh cong.
+      if (qxRow && String(qxRow.gh ?? '').trim() === gh) {
+        await loadAuthorityGrid(qxRow, qxPage, qxSearch);
+      }
     } catch (e) {
       setError(friendlyErrorMessage(e, 'Lưu gán quyền thất bại'));
     } finally {
@@ -1017,9 +1120,14 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
                           </button>
                         ) : null}
                         {config.medicineAuthorityAssignment ? (
-                          <button type="button" className={btnGhostCls} disabled={authLoading} onClick={() => void openAuthorityAssignment(row)}>
-                            Gán quyền
-                          </button>
+                          <>
+                            <button type="button" className={btnGhostCls} disabled={qxLoading} onClick={() => openAuthorityGrid(row)}>
+                              Quyền đã gán
+                            </button>
+                            <button type="button" className={btnGhostCls} disabled={authLoading} onClick={() => void openAuthorityAssignment(row)}>
+                              Gán quyền
+                            </button>
+                          </>
                         ) : null}
                         {(config.rowActions ?? []).filter((a) => rowActionVisible(a, row)).map((a) => (
                           <button key={a.action + a.label} type="button" className={btnGhostCls} onClick={() => void runAction(a, row)}>
@@ -1100,6 +1208,113 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
             </button>
             <button type="button" className={btnGhostCls} onClick={() => setEmpRow(null)}>
               Đóng
+            </button>
+          </div>
+        </div>
+      ) : null}
+
+      {qxRow && config.medicineAuthorityAssignment ? (
+        <div className="mt-4 rounded-md border border-slate-200 p-4">
+          <h3 className="text-base font-semibold text-slate-900">
+            Quyền đã gán — {fmt(qxRow.Name ?? '')} ({fmt(qxRow.gh ?? '')})
+          </h3>
+          <p className="mt-1 text-sm text-slate-600">
+            Lưới quyền ủy quyền thuốc hiện tại của nhân viên, chỉ đọc như lưới phía phải trang gốc. Muốn thay đổi, bấm Gán quyền.
+          </p>
+          <div className="mt-3 flex flex-wrap items-end gap-2">
+            <label className="min-w-0 flex-1 basis-48 text-sm text-slate-700">
+              Mã quyền / Tên quyền
+              <input
+                className={inputCls}
+                value={qxKeyword}
+                onChange={(e) => setQxKeyword(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') void loadAuthorityGrid(qxRow, 1, qxKeyword);
+                }}
+                placeholder="Mã quyền/Tên quyền"
+              />
+            </label>
+            <button
+              type="button"
+              className={btnCls}
+              disabled={qxLoading}
+              onClick={() => void loadAuthorityGrid(qxRow, 1, qxKeyword)}
+            >
+              Tìm quyền
+            </button>
+            <button
+              type="button"
+              className={btnGhostCls}
+              onClick={() => {
+                qxReqRef.current += 1;
+                setQxRow(null);
+                setQxRows([]);
+                setQxError('');
+                setQxLoading(false);
+              }}
+            >
+              Đóng
+            </button>
+          </div>
+          {qxError ? (
+            <p role="alert" className="mt-3 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">
+              {qxError}
+            </p>
+          ) : null}
+          <div className="mt-3 max-w-full overflow-x-auto rounded-md border border-slate-200">
+            <table className="min-w-[480px] w-full text-left text-sm">
+              <caption className="sr-only">Quyền ủy quyền thuốc đã gán</caption>
+              <thead className="bg-slate-50 text-slate-700">
+                <tr>
+                  <th className="whitespace-nowrap px-3 py-2 font-semibold">Họ tên</th>
+                  <th className="whitespace-nowrap px-3 py-2 font-semibold">Mã quyền</th>
+                  <th className="whitespace-nowrap px-3 py-2 font-semibold">Quyền</th>
+                </tr>
+              </thead>
+              <tbody>
+                {qxLoading ? (
+                  <tr><td className="px-3 py-3 text-slate-600" colSpan={3}>Đang tải quyền đã gán…</td></tr>
+                ) : qxRows.length === 0 ? (
+                  <tr>
+                    <td className="px-3 py-3 text-slate-600" colSpan={3}>
+                      {qxError
+                        ? 'Chưa tải được quyền đã gán.'
+                        : qxSearch
+                          ? `Không có quyền nào khớp “${qxSearch}”.`
+                          : 'Nhân viên này chưa được gán quyền ủy quyền thuốc.'}
+                    </td>
+                  </tr>
+                ) : (
+                  qxRows.map((r, i) => (
+                    <tr key={`${r.qxCode}-${r.qxmc}-${i}`} className="border-t border-slate-100">
+                      <td className="max-w-[240px] break-words px-3 py-2 text-slate-800">{r.name || '—'}</td>
+                      <td className="max-w-[240px] break-words px-3 py-2 text-slate-800">{r.qxCode || '—'}</td>
+                      <td className="max-w-[240px] break-words px-3 py-2 text-slate-800">{r.qxmc || '—'}</td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+          <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-slate-600">
+            <span>
+              Trang {qxPage} — {qxRows.length} quyền trên trang này
+            </span>
+            <button
+              type="button"
+              className={btnGhostCls}
+              disabled={qxPage <= 1 || qxLoading}
+              onClick={() => void loadAuthorityGrid(qxRow, qxPage - 1, qxSearch)}
+            >
+              Trang trước
+            </button>
+            <button
+              type="button"
+              className={btnGhostCls}
+              disabled={qxLoading || qxRows.length < AUTHORITY_GRID_PAGE_SIZE}
+              onClick={() => void loadAuthorityGrid(qxRow, qxPage + 1, qxSearch)}
+            >
+              Trang sau
             </button>
           </div>
         </div>
