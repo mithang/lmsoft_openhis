@@ -35,6 +35,10 @@ export function stripSensitiveDeep<T>(data: T): T {
   if (data && typeof data === 'object') {
     const out: Record<string, unknown> = {};
     for (const [k, v] of Object.entries(data as Record<string, unknown>)) {
+      // dot-527 (fix-forward dot-1341): __proto__ gán qua out[k] sẽ đặt
+      // prototype thay vì own property — loại cùng khóa nhạy cảm, mọi cấp.
+      // constructor/prototype là own property thường, giữ nguyên như dot-527.
+      if (k.toLowerCase() === '__proto__') continue;
       if (isSensitiveParityKey(k)) continue;
       out[k] = stripSensitiveDeep(v);
     }

@@ -48,6 +48,52 @@ describe('dot-1341 strip nhạy cảm MRMS (case-insensitive)', () => {
       .toEqual({ record: { zyh: 'Z1' } });
   });
 
+  // dot-527 (fix-forward): guard __proto__ chuyển từ thân stripSensitive cũ
+  // vào stripSensitiveDeep — payload JSON.parse chứa __proto__ không được
+  // đặt prototype của object trả về, không nhiễm Object.prototype, không
+  // mất khóa nghiệp vụ. constructor/prototype giữ nguyên như dot-527.
+  it('loại __proto__ mọi cấp (mảng lồng mảng + cấp trên, mọi casing), không pollute', () => {
+    const inner = JSON.parse('{"__proto__":{"polluted":"x"},"xm":"A","SFZH":"001"}') as Record<
+      string,
+      unknown
+    >;
+    const out = stripSensitive({ rows: [[inner]], BAH: 'BA1' }) as {
+      rows: Record<string, unknown>[][];
+      BAH: string;
+    };
+    expect(out).toEqual({ rows: [[{ xm: 'A' }]], BAH: 'BA1' });
+    expect(Object.prototype.hasOwnProperty.call(out.rows[0][0], '__proto__')).toBe(false);
+    expect(Object.getPrototypeOf(out.rows[0][0])).toBe(Object.prototype);
+    expect(({} as Record<string, unknown>).polluted).toBeUndefined();
+
+    const top = stripSensitive(
+      JSON.parse('{"__proto__":{"polluted":"y"},"__PROTO__":{"polluted":"z"},"zyh":"1"}') as Record<
+        string,
+        unknown
+      >,
+    ) as Record<string, unknown>;
+    expect(top).toEqual({ zyh: '1' });
+    expect(Object.prototype.hasOwnProperty.call(top, '__proto__')).toBe(false);
+    expect(Object.prototype.hasOwnProperty.call(top, '__PROTO__')).toBe(false);
+    expect(Object.getPrototypeOf(top)).toBe(Object.prototype);
+    expect(({} as Record<string, unknown>).polluted).toBeUndefined();
+
+    const detail = visibleDetailEntries(
+      JSON.parse('{"__proto__":{"polluted":"w"},"BAH":"BA1"}') as Record<string, unknown>,
+    );
+    expect(detail).toEqual([['BAH', 'BA1']]);
+    expect(({} as Record<string, unknown>).polluted).toBeUndefined();
+  });
+
+  it('constructor/prototype là own property thường, giữ nguyên, không pollute', () => {
+    const out = stripSensitive({
+      constructor: { prototype: { polluted: 'x' } },
+      zyh: '1',
+    });
+    expect(out).toEqual({ constructor: { prototype: { polluted: 'x' } }, zyh: '1' });
+    expect(({} as Record<string, unknown>).polluted).toBeUndefined();
+  });
+
   it('cột tự động không hiện khóa nhạy cảm trong slice(0,8)', () => {
     const keys = visibleAutoColumnKeys(Object.keys(basy)).slice(0, 8);
     expect(keys).toEqual(['USERNAME', 'YLFKFS', 'BAH', 'ZYH', 'XM', 'zdlist']);
