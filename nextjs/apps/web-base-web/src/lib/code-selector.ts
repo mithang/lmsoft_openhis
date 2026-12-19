@@ -29,6 +29,12 @@
  *   Sys_ItemsDetail zt='1' (org '*' hoặc org phiên); action
  *   ItemsData_GetSelectJson đã allowlist 'rows'. Chọn rỗng khi
  *   sửa xóa thật null tường minh như zxks.
+ * - zdlx (dot-1552, SysDiagnosis/Form.cshtml Base.Web "Loại chẩn
+ *   đoán"): <select> không required bindSelect
+ *   /ItemsData/GetSelectJson param code="DiagnosisType" → node
+ *   {id=Code, text=Name} như sqlx; CRUD Next trước đây chưa có
+ *   field zdlx lẫn icd10fjm (form/grid gốc đều có). Chọn rỗng khi
+ *   sửa xóa thật null tường minh như zxks/sqlx.
  * - CategoryCode (dot-1543, Organize/Form.cshtml "Phân loại"):
  *   <select required> bindSelect /ItemsData/GetSelectJson param
  *   code="OrganizeType" (không phân biệt tổ chức) → {id=Code,
@@ -268,7 +274,8 @@ export function checkedCodeOptionsOrNull(
  * thực hiện mặc định, form gốc SysChargeItem select không
  * required bindSelect Department/GetTreeSelectJson — action đã
  * allowlist; dot-1543 sqlx loại đăng ký cùng form, select không
- * required bindSelect ItemsData/GetSelectJson ExamTypeID):
+ * required bindSelect ItemsData/GetSelectJson ExamTypeID;
+ * dot-1552 zdlx loại chẩn đoán SysDiagnosis DiagnosisType):
  * chọn rỗng mà mã cũ có thật → gửi null tường minh
  * (backend Ent overlay: vắng mặt giữ cũ, null mới xóa; mirror
  * dot-1496 ParentId). Tạo mới/required/mã cũ đã rỗng/vẫn chọn

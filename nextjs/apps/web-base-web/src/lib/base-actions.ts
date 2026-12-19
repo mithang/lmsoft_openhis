@@ -168,11 +168,12 @@ function sanitizeRecord(
       // int?, Organize bắt buộc nên backend tự chặn null). dot-1533:
       // thêm entity.zxks: null (xóa khoa thực hiện mặc định tùy chọn
       // của SysChargeItem khi sửa, mirror ParentId); dot-1543 thêm
-      // entity.sqlx: null (xóa loại đăng ký tùy chọn, cùng form gốc).
+      // entity.sqlx: null (xóa loại đăng ký tùy chọn, cùng form gốc);
+      // dot-1552 thêm entity.zdlx: null (xóa loại chẩn đoán tùy chọn
+      // SysDiagnosis, select DiagnosisType không required như gốc).
       // Null ở mọi vị trí khác (kể cả cấp cao nhất/trong mảng/entity
-      // lồng khác) vẫn bị
-      // bỏ như cũ.
-      if (v === null && inEntity && ['parentid', 'zxks', 'sqlx'].includes(k.toLowerCase())) out[k] = null;
+      // lồng khác) vẫn bị bỏ như cũ.
+      if (v === null && inEntity && ['parentid', 'zxks', 'sqlx', 'zdlx'].includes(k.toLowerCase())) out[k] = null;
       continue;
     }
     if (typeof v === 'string') {
