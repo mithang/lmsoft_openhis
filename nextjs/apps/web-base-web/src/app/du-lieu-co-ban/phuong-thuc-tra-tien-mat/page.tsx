@@ -31,7 +31,7 @@ export default async function Page() {
         columns={[
           { key: 'xjzffs', header: 'Mã phương thức', mono: true },
           { key: 'xjzffsmc', header: 'Tên phương thức' },
-          { key: 'zhxz', header: 'Tính chất', mono: true },
+          { key: 'zhxz', header: 'Tính chất tài khoản (mã)', mono: true },
         ]}
         rowKeyFields={['xjzffsbh']}
         source="Dữ liệu thật từ hệ thống gốc."

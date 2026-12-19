@@ -2,6 +2,7 @@ import { requireOperator } from '@/lib/require-operator';
 import { BaseCrudClient } from '@/components/BaseCrudClient';
 import { CatalogClient } from '../CatalogClient';
 import { CatalogPageShell } from '../CatalogPageShell';
+import { DLLB_LABELS } from '@/lib/code-labels';
 
 export const dynamic = 'force-dynamic';
 
@@ -32,7 +33,7 @@ export default async function Page() {
           { key: 'dlCode', header: 'Mã nhóm', mono: true },
           { key: 'dlmc', header: 'Tên nhóm thu phí' },
           { key: 'py', header: 'Mã vần', mono: true },
-          { key: 'dllb', header: 'Loại', mono: true },
+          { key: 'dllb', header: 'Loại nhóm lớn', valueLabels: DLLB_LABELS },
         ]}
         rowKeyFields={['dlId']}
         source="Dữ liệu thật từ hệ thống gốc."

@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { ErrorState, LoadingState } from '@his-next/ui-web';
 import { lockText, type UserRow } from '../UsersClient';
+import { languageTypeLabel } from '@/lib/code-labels';
 
 interface DetailResponse {
   ok?: boolean;
@@ -97,7 +98,7 @@ export function UserDetailClient({ account }: { account: string }) {
           label="Tên tổ chức"
           value={row.organizeName ?? '— (dữ liệu gốc trống — xem ghi chú ở trang danh sách)'}
         />
-        <Field label="Ngôn ngữ" value={text(row.languageType)} />
+        <Field label="Ngôn ngữ" value={languageTypeLabel(row.languageType)} />
         <Field
           label="Trạng thái khóa"
           value={`${lockText(row.locked)}${row.zt !== null && row.zt !== undefined && row.zt !== '' ? ` (${row.zt === '1' ? 'Đang dùng' : row.zt === '0' ? 'Ngừng dùng' : `Trạng thái ${row.zt}`})` : ''}`}

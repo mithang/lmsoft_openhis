@@ -4,6 +4,7 @@ import { Shell } from '@/components/Shell';
 import { DetailGroups, fmtDetail } from '@/components/DetailGroups';
 import { DEMO_ORGANIZE_ID, getChargeItemByCode } from '@/lib/manage-api';
 import { requireOperator } from '@/lib/require-operator';
+import { flagLabel } from '@/lib/code-labels';
 
 export const dynamic = 'force-dynamic';
 
@@ -65,7 +66,7 @@ export default async function ChargeItemDetailPage({
               { label: 'Mã BHYT', value: fmtDetail(row.ybdm) },
               { label: 'Mã BHYT quốc gia', value: fmtDetail(row.gjybdm) },
               { label: 'Tên BHYT quốc gia', value: fmtDetail(row.gjybmc) },
-              { label: 'Cờ BHYT', value: fmtDetail(row.ybbz) },
+              { label: 'Cờ BHYT', value: flagLabel(row.ybbz, 'Không', 'Có') },
               { label: 'Mã BHYT nông thôn', value: fmtDetail(row.xnhybdm) },
             ],
           },
@@ -73,10 +74,10 @@ export default async function ChargeItemDetailPage({
             title: 'Phạm vi / thực hiện',
             rows: [
               { label: 'Ngoại trú / nội trú', value: mzzybzLabel(row.mzzybz) },
-              { label: 'Cờ phẫu thuật', value: fmtDetail(row.ssbz) },
-              { label: 'Cờ đặc biệt', value: fmtDetail(row.tsbz) },
-              { label: 'Cờ thu phí', value: fmtDetail(row.sfbz) },
-              { label: 'Thực hiện', value: fmtDetail(row.zxks) },
+              { label: 'Cờ thực hiện', value: flagLabel(row.ssbz, 'Không cần thực hiện', 'Cần thực hiện') },
+              { label: 'Cờ đặc biệt', value: flagLabel(row.tsbz, 'Hạng mục thông thường', 'Hạng mục đặc biệt') },
+              { label: 'Cờ thu phí', value: flagLabel(row.sfbz, 'Hạng mục không thu phí', 'Hạng mục thu phí') },
+              { label: 'Khoa thực hiện mặc định (mã)', value: fmtDetail(row.zxks) },
               { label: 'Quy cách', value: fmtDetail(row.gg) },
               { label: 'Nhà sản xuất', value: fmtDetail(row.sccj) },
               { label: 'Số đăng ký', value: fmtDetail(row.pzwh) },

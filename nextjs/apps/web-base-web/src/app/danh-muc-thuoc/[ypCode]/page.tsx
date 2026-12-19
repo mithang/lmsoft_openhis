@@ -4,6 +4,7 @@ import { Shell } from '@/components/Shell';
 import { DetailGroups, fmtDetail } from '@/components/DetailGroups';
 import { DEMO_ORGANIZE_ID, getMedicineByCode } from '@/lib/manage-api';
 import { requireOperator } from '@/lib/require-operator';
+import { flagLabel } from '@/lib/code-labels';
 
 export const dynamic = 'force-dynamic';
 
@@ -71,8 +72,8 @@ export default async function MedicineDetailPage({ params }: { params: Promise<{
             title: 'Trạng thái / giá',
             rows: [
               { label: 'Trạng thái', value: fmtDetail(row.zt, 'zt') },
-              { label: 'Cờ bán lẻ', value: fmtDetail(row.lsbz) },
-              { label: 'Cờ BHYT', value: fmtDetail(row.ybbz) },
+              { label: 'Cờ bán lẻ', value: flagLabel(row.lsbz, 'Không', 'Có') },
+              { label: 'Cờ BHYT', value: flagLabel(row.ybbz, 'Không', 'Có') },
               { label: 'Mã BHYT', value: fmtDetail(row.ybdm) },
               { label: 'Giá bán lẻ', value: fmtDetail(row.lsj, 'lsj') },
               { label: 'Giá sỉ', value: fmtDetail(row.pfj, 'pfj') },

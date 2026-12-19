@@ -2,6 +2,7 @@ import { requireOperator } from '@/lib/require-operator';
 import { BaseCrudClient } from '@/components/BaseCrudClient';
 import { CatalogClient } from '../CatalogClient';
 import { CatalogPageShell } from '../CatalogPageShell';
+import { BRXZLB_LABELS } from '@/lib/code-labels';
 
 export const dynamic = 'force-dynamic';
 
@@ -32,7 +33,7 @@ export default async function Page() {
           { key: 'brxz', header: 'Mã tính chất', mono: true },
           { key: 'brxzmc', header: 'Tên tính chất' },
           { key: 'py', header: 'Mã vần', mono: true },
-          { key: 'brxzlb', header: 'Loại', mono: true },
+          { key: 'brxzlb', header: 'Loại thẻ giao dịch', valueLabels: BRXZLB_LABELS },
         ]}
         rowKeyFields={['brxzbh']}
         source="Dữ liệu thật từ hệ thống gốc."

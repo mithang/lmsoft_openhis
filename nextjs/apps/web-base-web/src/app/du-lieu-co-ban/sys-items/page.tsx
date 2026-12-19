@@ -29,7 +29,7 @@ export default async function Page() {
         searchKeys={['type']}
         searchPlaceholder="Tìm kiếm nhóm (loại)"
         columns={[
-          { key: 'type', header: 'Loại', mono: true },
+          { key: 'type', header: 'Loại (mã)', mono: true },
           { key: 'items-count', field: 'items', header: 'Số mục', format: 'count' },
           { key: 'items-keys', field: 'items', header: 'Các mục', format: 'keys' },
         ]}
