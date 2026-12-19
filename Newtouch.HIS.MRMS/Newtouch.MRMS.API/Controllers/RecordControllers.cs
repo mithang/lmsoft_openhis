@@ -103,8 +103,24 @@ namespace Newtouch.MRMS.API.Controllers
             if (string.IsNullOrWhiteSpace(r.blzt)) throw new FailedException("Trạng thái bệnh án không được để trống.");
             if (r.blzt != "1" && r.blzt != "2" && r.blzt != "3" && r.blzt != "4")
                 throw new FailedException("Trạng thái bệnh án không hợp lệ.");
+            // dot-473: recordId la danh sach Id cach nhau dau phay (domain
+            // tach/trim/distinct roi UPDATE ... IN (...)). Truoc day rows>0
+            // la Ok du mot phan Id khong khop (khong ton tai/khac OrganizeId)
+            // = thanh cong gia mot phan, caller khong phat hien duoc.
+            // Distinct OrdinalIgnoreCase: collation SQL Server khong phan
+            // biet hoa/thuong nen "ABC,abc" chi khop 1 dong, khong bao
+            // partial gia. rows < so Id phan biet -> fail ro kem so luong;
+            // dong da cap nhat giu nguyen (retry cung blzt idempotent).
+            var distinctIds = r.recordId.Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries)
+                .Select(s => s.Trim())
+                .Where(s => s.Length > 0)
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .Count();
             var rows = _rec.updateRecordStu(r.recordId, r.OrganizeId, r.UserCode, DateTime.Now, r.blzt);
             if (rows <= 0) throw new FailedException("Không tìm thấy thông tin bệnh nhân.");
+            if (rows < distinctIds)
+                throw new FailedException("Chỉ cập nhật được " + rows + "/" + distinctIds
+                    + " hồ sơ; các hồ sơ còn lại không tồn tại hoặc không thuộc tổ chức hiện tại. Vui lòng kiểm tra danh sách hồ sơ trước khi thử lại.");
             return Ok();
         });
     }
