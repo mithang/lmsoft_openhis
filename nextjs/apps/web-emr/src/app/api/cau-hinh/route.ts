@@ -15,7 +15,12 @@ export async function GET(req: NextRequest) {
   if (!ctx) {
     return NextResponse.json({ ok: false, error: 'Phiên đăng nhập không hợp lệ' }, { status: 401 });
   }
-  const keyword = (req.nextUrl.searchParams.get('keyword') ?? '').trim().slice(0, 200);
+  // dot-2047: keyword >200 truoc day bi slice cat cut im lang thanh tu
+  // khoa khac (mau MRQC dot-1681); POST cung route da max(200) cho code.
+  const keyword = (req.nextUrl.searchParams.get('keyword') ?? '').trim();
+  if (keyword.length > 200) {
+    return NextResponse.json({ ok: false, error: 'Từ khóa tìm kiếm quá dài' }, { status: 400 });
+  }
   try {
     const data = await getSysConfigList(keyword, ctx);
     return NextResponse.json({ ok: true, data, count: data.length });

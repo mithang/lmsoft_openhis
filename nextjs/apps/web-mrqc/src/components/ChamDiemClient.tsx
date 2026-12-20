@@ -10,7 +10,13 @@ type Row = Record<string, unknown>;
 
 function fmt(v: unknown): string {
   // dot-1860: giá trị toàn khoảng trắng (cột char đệm) hiện '—', không hiện trắng.
-  return v === null || v === undefined || String(v).trim() === '' ? '—' : String(v);
+  // dot-2047: object/array truoc day String(v) thanh '[object Object]' /
+  // 'a,b' mo ho, bool thanh 'true'/'false' (mau String(reason)); nay nhu
+  // formatCellValue: bool Co/Khong, object JSON, con lai giu nguyen.
+  if (v === null || v === undefined) return '—';
+  if (typeof v === 'boolean') return v ? 'Có' : 'Không';
+  if (typeof v === 'object') return JSON.stringify(v);
+  return String(v).trim() === '' ? '—' : String(v);
 }
 
 /**

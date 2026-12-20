@@ -35,9 +35,39 @@ function csvCell(value: unknown): string {
   return /[",\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
 }
 
-/** CSV UTF-8 có BOM để bảng tính đọc đúng tiếng Việt; CRLF theo RFC 4180. */
-export function buildRecordsCsv(rows: readonly Record<string, unknown>[]): string {
-  const lines = [RECORDS_EXPORT_COLUMNS.map((c) => csvCell(c.label)).join(',')];
+/** Tong so dong payload luoi ({records} jqGrid / {total}); khong ro -> undefined. */
+export function recordsTotalOf(data: unknown): number | undefined {
+  const d = data as { records?: unknown; total?: unknown } | null;
+  for (const v of [d?.records, d?.total]) {
+    if (typeof v === 'number' && Number.isFinite(v) && v >= 0) return Math.floor(v);
+  }
+  return undefined;
+}
+
+/**
+ * CSV UTF-8 có BOM để bảng tính đọc đúng tiếng Việt; CRLF theo RFC 4180.
+ * dot-2047: bi cat o tran 500 dong thi dong dau file ghi ro da xuat bao
+ * nhieu tren tong bao nhieu (truoc day file cat im lang, nhin nhu du);
+ * khong cat thi giu nguyen header o dong dau nhu cu.
+ */
+export function buildRecordsCsv(
+  rows: readonly Record<string, unknown>[],
+  total?: number,
+): string {
+  const exported = Math.min(rows.length, RECORDS_EXPORT_MAX_ROWS);
+  const knownTotal =
+    typeof total === 'number' && Number.isFinite(total) && total > exported
+      ? Math.floor(total)
+      : rows.length > exported
+        ? rows.length
+        : undefined;
+  const lines: string[] = [];
+  if (knownTotal !== undefined) {
+    lines.push(
+      `# Chỉ xuất ${exported} dòng đầu trên tổng ${knownTotal} dòng — thu hẹp bộ lọc để xuất phần còn lại.`,
+    );
+  }
+  lines.push(RECORDS_EXPORT_COLUMNS.map((c) => csvCell(c.label)).join(','));
   for (const row of rows.slice(0, RECORDS_EXPORT_MAX_ROWS)) {
     lines.push(RECORDS_EXPORT_COLUMNS.map((c) => csvCell(row[c.key])).join(','));
   }

@@ -62,7 +62,11 @@ export function RealMenu() {
             Tổng {payload.total} mục · tên mục giữ nguyên dữ liệu gốc (chưa có dấu)
           </p>
           <p data-testid="org-status" className="mt-2 break-words rounded-md bg-slate-100 px-2 py-2 text-xs text-slate-700">
-            Tổ chức hiện tại: {orgStatusLabel(payload.organizeName, payload.organizeId)} — mẫu chỉ có
+            Tổ chức hiện tại:{' '}
+            <span title={payload.organizeId ?? undefined}>
+              {orgStatusLabel(payload.organizeName, payload.organizeId)}
+            </span>{' '}
+            — mẫu chỉ có
             1 tổ chức (không có tổ chức con), nên không hiển thị bộ chọn tổ chức giả.
           </p>
           <p data-testid="admin-menu-note" className="mt-2 break-words rounded-md bg-amber-50 px-2 py-2 text-xs text-amber-900">

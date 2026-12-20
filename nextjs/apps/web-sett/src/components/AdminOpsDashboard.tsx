@@ -248,7 +248,7 @@ export function AdminOpsDashboard() {
           {loading ? 'Đang cập nhật...' : 'Cập nhật ngay (góc quản trị)'}
         </AppButton>
         <p className="text-sm text-slate-600">
-          {lastUpdated ? `Cập nhật lần cuối: ${lastUpdated.toLocaleString('vi-VN')}.` : ''}
+          {lastUpdated ? `Cập nhật lần cuối: ${lastUpdated.toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' })}.` : ''}
         </p>
       </div>
 

@@ -104,7 +104,7 @@ export function DeptWaitingBoard() {
         </label>
         <p className="text-sm text-slate-600">
           {lastRefresh
-            ? `Cập nhật lần cuối: ${lastRefresh.toLocaleTimeString('vi-VN', { hour12: false })}`
+            ? `Cập nhật lần cuối: ${lastRefresh.toLocaleTimeString('vi-VN', { hour12: false, timeZone: 'Asia/Ho_Chi_Minh' })}`
             : 'Chưa cập nhật.'}
           {total !== null ? ` · Tổng ${total} ca chờ khám (dữ liệu thật từ Sett.API).` : ''}
         </p>

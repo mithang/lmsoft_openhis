@@ -31,7 +31,8 @@ describe('dot-2007 MRMS xuất CSV danh sách trang đầu', () => {
 
   it('trần 500 dòng + recordsRowsOf nhận {rows}/mảng, bỏ phần tử không phải object', () => {
     const many = Array.from({ length: RECORDS_EXPORT_MAX_ROWS + 5 }, (_, i) => ({ BAH: `BA${i}` }));
-    expect(buildRecordsCsv(many).trimEnd().split('\r\n')).toHaveLength(RECORDS_EXPORT_MAX_ROWS + 1);
+    // dot-2047: +1 dong bao cat o dau file (khong cat im lang).
+    expect(buildRecordsCsv(many).trimEnd().split('\r\n')).toHaveLength(RECORDS_EXPORT_MAX_ROWS + 2);
     expect(recordsRowsOf({ rows: [{ BAH: '1' }, null, 'x', [1]] })).toEqual([{ BAH: '1' }]);
     expect(recordsRowsOf([{ BAH: '2' }])).toEqual([{ BAH: '2' }]);
     expect(recordsRowsOf(null)).toEqual([]);

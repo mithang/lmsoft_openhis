@@ -377,7 +377,7 @@ export function QueueBoard({
 
   function callNumber(row: QueueRow) {
     const key = queueRowKey(row);
-    const now = new Date().toLocaleTimeString('vi-VN', { hour12: false });
+    const now = new Date().toLocaleTimeString('vi-VN', { hour12: false, timeZone: 'Asia/Ho_Chi_Minh' });
     // dot-1930: row dong tho bffObjectRows/snapshot khong lop trim
     // upstream, entry luot goi (brxm/ksmc/ysxm) giu dem quanh CHAR
     // lech queueRowKey/buildCallAnnouncement/formatTextValue da trim
@@ -409,7 +409,7 @@ export function QueueBoard({
 
   /** Gọi lại một lượt trong danh sách "Vừa gọi" (ghép câu từ dữ liệu lượt đó). */
   function recallEntry(entry: CalledEntry) {
-    const now = new Date().toLocaleTimeString('vi-VN', { hour12: false });
+    const now = new Date().toLocaleTimeString('vi-VN', { hour12: false, timeZone: 'Asia/Ho_Chi_Minh' });
     const next: CalledEntry = { ...entry, calledAt: now };
     const text = buildCallAnnouncement({
       queno: entry.queno,
@@ -504,7 +504,7 @@ export function QueueBoard({
           </button>
           <p className="text-sm text-slate-600">
             {lastRefresh
-              ? `Cập nhật lần cuối: ${lastRefresh.toLocaleTimeString('vi-VN', { hour12: false })}`
+              ? `Cập nhật lần cuối: ${lastRefresh.toLocaleTimeString('vi-VN', { hour12: false, timeZone: 'Asia/Ho_Chi_Minh' })}`
               : 'Chưa cập nhật.'}
             {total !== null ? ` · Tổng ${total} ca chờ khám (dữ liệu thật từ Sett.API).` : ''}
             {` · Tự làm mới mỗi 60 giây.`}
@@ -522,7 +522,7 @@ export function QueueBoard({
             <input
               value={keyword}
               onChange={(e) => setKeyword(e.target.value)}
-              placeholder="Ví dụ: A Binh, AB (mã), 2410120860003..."
+              placeholder="Ví dụ: A Binh, AB (mã), 2410120860003…"
               aria-label="Tìm nhanh theo tên, số khám bệnh, số bệnh án hoặc mã vần"
               className="min-h-[44px] min-w-0 rounded-md border border-slate-300 px-3 text-base outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-600"
             />
@@ -607,7 +607,7 @@ export function QueueBoard({
         </p>
         <p className="text-sm text-slate-600">
           {lastRefresh
-            ? `Cập nhật lần cuối: ${lastRefresh.toLocaleTimeString('vi-VN', { hour12: false })}`
+            ? `Cập nhật lần cuối: ${lastRefresh.toLocaleTimeString('vi-VN', { hour12: false, timeZone: 'Asia/Ho_Chi_Minh' })}`
             : 'Chưa cập nhật.'}
           {total !== null ? ` · Tổng ${total} ca chờ khám (dữ liệu thật từ Sett.API).` : ''}
         </p>

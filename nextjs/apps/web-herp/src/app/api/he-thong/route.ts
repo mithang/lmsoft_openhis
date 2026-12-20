@@ -25,7 +25,15 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ ok: false, error: 'Phiên đăng nhập không hợp lệ' }, { status: 401 });
   }
   const action = req.nextUrl.searchParams.get('action') ?? '';
-  const keyword = (req.nextUrl.searchParams.get('keyword') ?? '').trim().slice(0, 200);
+  // dot-2047: keyword >200 truoc day bi slice cat cut im lang thanh tu
+  // khoa khac (mau MRQC dot-1681); POST cung route da max(200) cho code.
+  const keyword = (req.nextUrl.searchParams.get('keyword') ?? '').trim();
+  if (keyword.length > 200) {
+    return withSessionRefresh(
+      req,
+      NextResponse.json({ ok: false, error: 'Từ khóa tìm kiếm quá dài' }, { status: 400 }),
+    );
+  }
   const page = Math.min(10000, Math.max(1, Number(req.nextUrl.searchParams.get('page') ?? '1') || 1));
   const rows = Math.min(100, Math.max(1, Number(req.nextUrl.searchParams.get('rows') ?? '20') || 20));
   try {

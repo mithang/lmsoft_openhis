@@ -240,7 +240,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
               id="q"
               name="q"
               defaultValue={q}
-              placeholder="Tìm theo tên / mã / mã tra nhanh..."
+              placeholder="Tìm theo tên / mã / mã tra nhanh…"
               className="min-h-[44px] flex-1 rounded-md border border-slate-300 px-3 text-base outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-600"
             />
             <label className="sr-only" htmlFor="yplx">

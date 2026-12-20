@@ -28,7 +28,11 @@ const PAGE_ROWS = 20;
 
 function text(v: unknown): string {
   // dot-1860: giá trị toàn khoảng trắng (cột char đệm) hiện '—', không hiện trắng.
-  return v === null || v === undefined || String(v).trim() === '' ? '—' : String(v);
+  // dot-2047: object/bool như fmt anh em (không '[object Object]'/'true').
+  if (v === null || v === undefined) return '—';
+  if (typeof v === 'boolean') return v ? 'Có' : 'Không';
+  if (typeof v === 'object') return JSON.stringify(v);
+  return String(v).trim() === '' ? '—' : String(v);
 }
 
 function useSsoGrid<T>(action: string) {

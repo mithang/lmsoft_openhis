@@ -10,7 +10,13 @@ type Row = Record<string, unknown>;
 
 function fmt(v: unknown): string {
   // dot-1860: giá trị toàn khoảng trắng (cột char đệm) hiện '—', không hiện trắng.
-  return v === null || v === undefined || String(v).trim() === '' ? '—' : String(v);
+  // dot-2047: object/array truoc day String(v) thanh '[object Object]' /
+  // 'a,b' mo ho, bool thanh 'true'/'false' (mau String(reason)); nay nhu
+  // formatCellValue: bool Co/Khong, object JSON, con lai giu nguyen.
+  if (v === null || v === undefined) return '—';
+  if (typeof v === 'boolean') return v ? 'Có' : 'Không';
+  if (typeof v === 'object') return JSON.stringify(v);
+  return String(v).trim() === '' ? '—' : String(v);
 }
 
 /**
@@ -104,7 +110,7 @@ export function PatientSearch() {
             <input
               value={filters.srz}
               onChange={(e) => setFilters({ ...filters, srz: e.target.value })}
-              placeholder="Tên / số nhập viện / số giường..."
+              placeholder="Tên / số nhập viện / số giường…"
               className="min-h-[44px] rounded-md border border-slate-300 px-3 text-base outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-600"
             />
           </label>
