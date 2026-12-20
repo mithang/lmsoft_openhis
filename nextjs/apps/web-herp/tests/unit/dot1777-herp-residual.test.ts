@@ -74,8 +74,11 @@ describe('dot-1777 Herp residual optionsError tự xóa khi nạp lại thành c
     expect(views.match(/herpClearOptionsError\(prev, succeededLabels\)/g))
       .toHaveLength(3);
     expect(views).toContain('herpClearOptionsError(prev, [refreshField.label])');
-    expect(views.match(/const succeededLabels: string\[\] = \[\];/g)).toHaveLength(3);
-    expect(views).toContain('succeededLabels.push(f.label);');
+    // dot-1809: reload-all chuyển sang entry kèm seq nên khai
+    // báo string[] còn 2 (nạp đầu + dependent), entry đúng 1.
+    expect(views.match(/const succeededLabels: string\[\] = \[\];/g)).toHaveLength(2);
+    expect(views.match(/const succeededLabelEntries: HerpOptionsLabelEntry\[\] = \[\];/g)).toHaveLength(1);
+    expect(views).toContain('label: f.label, optionsKey: f.optionsKey, seq: r.value.seq,');
     expect(views).toContain('succeededLabels.push(fields[i].label);');
     expect(views).toContain('succeededLabels.push(r.value.field.label);');
     // Câu lỗi khi nạp hỏng giữ nguyên văn (pin dot-1431) ở cả

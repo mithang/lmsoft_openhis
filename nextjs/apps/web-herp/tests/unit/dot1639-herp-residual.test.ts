@@ -88,7 +88,8 @@ describe('dot-1639 Herp residual nạp lại select sau bảo trì cùng trang',
       'const formRef = useRef(form);',
     ]) expect(views).toContain(text);
     // Lỗi nạp giữ option cũ + thông báo tiếng Việt như nạp đầu.
-    expect(views).toContain('failedLabels.push(batch[i].label);');
+    // dot-1809: nhãn lỗi reload-all là entry kèm seq.
+    expect(views).toContain('label: batch[i].label, optionsKey: batch[i].optionsKey, seq: seqs[i],');
   });
 
   it('productCode dot-1310 BLOCKED giữ nguyên, không đụng Shell', () => {

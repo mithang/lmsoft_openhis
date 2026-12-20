@@ -64,7 +64,9 @@ describe('dot-1789 Herp residual lỗi nạp select stale không ghi đè lần 
     expect(views).toContain(
       'herpOptionsSeqIsCurrent(seqs[i], optionsSeq.current[batch[i].optionsKey])',
     );
-    expect(views).toContain('failedLabels.push(batch[i].label);');
+    // dot-1809: nhãn lỗi reload-all là entry kèm seq, re-check
+    // trước ghi cuối (fix-forward verify dot-1789 mục 1).
+    expect(views).toContain('label: batch[i].label, optionsKey: batch[i].optionsKey, seq: seqs[i],');
     // Dependent: stale thì continue trước failedLabels/xóa giá trị.
     const depGuard = views.indexOf('optionsSeq.current[scope === \'form\' ? `form:${fields[i].name}` : fields[i].name]');
     const depFailed = views.indexOf('failedLabels.push(fields[i].label);', depGuard);

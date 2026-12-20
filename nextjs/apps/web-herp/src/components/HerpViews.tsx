@@ -3,9 +3,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   HERP_READ_ACTIONS, herpAckNestedSelectValue, herpClearOptionsError,
-  herpOptionsSeqIsCurrent, herpRefreshedSelectValue,
-  mapHerpSelectOptions, reconcileHerpSelectValue,
-  type HerpSelectOption,
+  herpCurrentOptionsLabels, herpOptionsSeqIsCurrent,
+  herpRefreshedSelectValue, mapHerpSelectOptions,
+  reconcileHerpSelectValue,
+  type HerpOptionsLabelEntry, type HerpSelectOption,
 } from '@/lib/herp-actions';
 import {
   buildYySupplierQuery, mapYySupplierOptions, type YySupplierOption,
@@ -522,9 +523,13 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
   async function reloadAllSelectOptions() {
     const fields = selectOptionFields();
     if (!fields.length) return;
-    const failedLabels: string[] = [];
+    // dot-1809: nhãn lưu kèm optionsKey + seq (verify dot-1789
+    // mục 1) để re-check ngay trước ghi optionsError cuối, sau
+    // khi chờ batch dependent — đợt nạp khác kết thúc xen giữa
+    // thì nhãn già không ghi đè/gỡ oan kết quả tươi.
+    const failedLabelEntries: HerpOptionsLabelEntry[] = [];
     // dot-1777: nhãn nạp thành công để gỡ khỏi optionsError cũ.
-    const succeededLabels: string[] = [];
+    const succeededLabelEntries: HerpOptionsLabelEntry[] = [];
     const loadFields = async (
       batch: (HerpField & { optionsKey: string })[],
       parentValues: (f: HerpField & { optionsKey: string }) => string,
@@ -563,13 +568,17 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
         const r = results[i];
         if (r.status === 'rejected') {
           if (herpOptionsSeqIsCurrent(seqs[i], optionsSeq.current[batch[i].optionsKey])) {
-            failedLabels.push(batch[i].label);
+            failedLabelEntries.push({
+              label: batch[i].label, optionsKey: batch[i].optionsKey, seq: seqs[i],
+            });
           }
           continue;
         }
         if (r.value.seq !== optionsSeq.current[r.value.field.optionsKey]) continue;
         const f = r.value.field;
-        succeededLabels.push(f.label);
+        succeededLabelEntries.push({
+          label: f.label, optionsKey: f.optionsKey, seq: r.value.seq,
+        });
         loaded[f.optionsKey] = r.value.options;
         const isForm = f.optionsKey.startsWith('form:');
         const isDetail = f.optionsKey.startsWith('detail:');
@@ -616,6 +625,11 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
         return parent in cleared.searchClears ? '' : (searchRef.current[parent] ?? '');
       });
     }
+    // dot-1809: re-check seq còn mới nhất ngay trước ghi cuối ở
+    // cả nhánh lỗi lẫn xóa lỗi (nhãn batch independent có thể đã
+    // già trong lúc chờ batch dependent).
+    const failedLabels = herpCurrentOptionsLabels(failedLabelEntries, optionsSeq.current);
+    const succeededLabels = herpCurrentOptionsLabels(succeededLabelEntries, optionsSeq.current);
     if (failedLabels.length) {
       setOptionsError(
         `Không tải được danh sách ${failedLabels.join(', ')} từ hệ thống gốc, vui lòng thử lại sau`,

@@ -354,6 +354,30 @@ export function herpOptionsSeqIsCurrent(
 }
 
 /**
+ * dot-1809 (fix-forward verify dot-1789 mục 1): reload-all ghi
+ * nhãn lỗi/thành công ở batch independent nhưng chỉ ghi
+ * optionsError cuối sau khi chờ batch dependent — đợt nạp lại
+ * khác kết thúc xen giữa thì nhãn cũ của đợt trước vẫn ghi đè
+ * (lỗi ma, hoặc gỡ oan lỗi tươi). Nhãn vì vậy lưu kèm
+ * optionsKey + seq của lần nạp, và ngay trước ghi cuối chỉ giữ
+ * nhãn còn là lần nạp mới nhất của field đó.
+ */
+export interface HerpOptionsLabelEntry {
+  label: string;
+  optionsKey: string;
+  seq: number | undefined;
+}
+
+export function herpCurrentOptionsLabels(
+  entries: HerpOptionsLabelEntry[],
+  currentSeqs: Record<string, number | undefined>,
+): string[] {
+  return entries
+    .filter((e) => herpOptionsSeqIsCurrent(e.seq, currentSeqs[e.optionsKey]))
+    .map((e) => e.label);
+}
+
+/**
  * dot-1467: YyQuery nhận điều kiện lồng dưới `main`
  * (YyQueryRequest {yy, main:JObject}, controller deserialize vào
  * PurchaseMainYY* theo yy) — gửi phẳng qybm như trang cũ bị backend
